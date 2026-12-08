@@ -1,0 +1,1075 @@
+# Handoff: the front door (the Waystone Hall)
+
+> **Status (2026-12-08, at v0.108.12):** a plan, not started. Written 2026-12-08 at v0.108.11 (`d033d37`) from a survey
+> of the play file, its build and tests, Emberdeep, the devices and 52in1, from four designs scored by three judges,
+> and from measurements in headless Chromium (section 2.3). Line numbers are as of v0.108.11: search by name where
+> they have moved. It is temporary: when a part is done, its row in [Progress](#progress) says where it landed; when
+> all are done (A8), what lasts lives in `src/front/DESIGN.md`, `docs/DECISIONS.md` and the README, and this file
+> goes once the owner has answered section 8.
+
+The plan for the play file's home: the page `index.html` opens at its root, which 52in1 shows as my-3D2dge's entry.
+Today it is the Labs list (`src/labs.template.html`, built in play mode by `tools/build.mjs:151`), a static column of
+75 cards. This plan replaces it with **the Waystone Hall**: Emberdeep's Rune Hall, running live on the engine, where
+every page of `src/labs.json` is a place to walk to. It is for the agent that builds it (section 11 has the prompts)
+and for the owner, who answers section 8.
+
+**The brief (from the owner, with a screenshot of the list as 52in1 shows it):** "make a plan to replace (this front
+end), with something that reflects a frontend of our flagship game and game engine (hint use the my-3d2dge) and make
+it fun, like what https://github.com/michaelcrosato/shardfall did."
+
+**The plan in brief:**
+1. **The home is a place, not a list.** You stand in Emberdeep's Rune Hall, drawn by the engine from the first frame:
+   braziers, the rune circle, and the Wanderer dropping onto it in a motion-captured landing. Every page is a station
+   to walk to; stepping onto its ring raises one card with one big **Play**.
+2. **The stations are made from `src/labs.json` at run time,** from the list's own links: a new kit, note or section
+   needs no edit here (section 3.3).
+3. **The flagship knows you.** The Ember Gate reads Emberdeep's save: "Continue as Wanderer, level 7".
+4. **It is fun between pages:** a sword kata on training dummies, cold braziers to light, seven embers to find, and
+   rune pads that turn the running engine's own knobs and show the call that did it (section 3.5).
+5. **The owner's review gets faster.** To check is one tap from the first paint, on a bar over everything; each note
+   costs one tap, and coming back opens the next.
+6. **Nothing else changes.** The 11 pages the file carries (127 routes) play letter for letter; `labs-test`'s
+   contract for the root holds (`#list` keeps its 192 links); `?list` is today's list with no engine at all; any
+   failure falls back to the list at once.
+7. **It lands safely.** No engine change. It launches dark at `#hall` and is switched on by one word in its own pull
+   request (A4), which a revert undoes. Only A1 touches the build and pays the full suite (about an hour); every
+   other part runs three suites and the fast checks (about 15-25 minutes).
+
+## Read this first
+
+- `CLAUDE.md`, `DOCTRINE.md`, `docs/CONTROLS.md`, `src/emberdeep/DESIGN.md`, then this file.
+- The code this plan changes, whole: `tools/play.mjs` (123 lines), `src/labs.template.html`, `tools/build.mjs:286-350`
+  (the directives), `tools/labs-test.mjs`, `tools/test-run.mjs:18-66`, `tools/replay.mjs:70-95`,
+  `tools/replay-test.mjs:160-195`, `tools/lines.mjs`.
+- The code it copies from and never edits: `src/emberdeep/00-core.js`, `18-characters.js`, `20-hero.js`,
+  `55-town-core.js`, `70-audio.js`, `90-scenes.js:1-20` and `:170-250`, `96-hero-clips.js`, `99-start.js`;
+  `src/stress.game.js:43-66`; `src/starter/10-adventure.js:151-162`; `src/starter/90-start.js`.
+
+## How to work
+
+- Every part follows `CLAUDE.md`: a branch, the version section 6 names, its `CHANGELOG.md` lines,
+  `node tools/build.mjs`, `npm run test:changed`, a pull request squash-merged as soon as it passes, then the full
+  `npm test` in the background (a failure is fixed forward at once, or the merge reverted). Report each with its
+  version and commit, and fill in its row in [Progress](#progress).
+- One part, one pull request, in the order of section 6. Branch each from a freshly fetched `origin/main` after the
+  previous merge: `test:changed` measures against the merge-base (`tools/test-run.mjs:76-78`), so a stale branch counts
+  A1's build edits again and runs every suite.
+- Run `npm run test:which` before every push. After A1 it must name no path in `EVERYTHING` (`tools/test-run.mjs:54`:
+  `engine/`, `tools/build.mjs`, `tools/engine-lib.mjs`, `package.json`, `package-lock.json`; a version bump alone
+  doesn't count, :88-99). If it does, stop, and move that edit out of the part.
+- A reversible call is made at once, in its own commit, flagged in the pull request and logged in `docs/DECISIONS.md`
+  (D122 is the last at v0.108.11; this plan's are D123 to D132, section 7). A call that is hard to undo waits, as
+  `CLAUDE.md` says: publishing anything (a 52in1 upload, a host, a repository setting) is one, and none is in this
+  plan. `docs/DECISIONS.md` and `docs/FEEDBACK-LOG.md` (F9 is the last source) are never cleaned up.
+- Set up first. On the owner's machine: `npm install --no-audit --no-fund --no-package-lock`, then
+  `npm install --no-save --no-audit --no-fund --no-package-lock playwright@1.63`. A cloud session's start hook installs
+  and sets `CHROMIUM_PATH`. Keep no `package-lock.json`: the test runner counts one as a change to everything. Without
+  `acorn` and `terser` the build skips the kits, saying so only in a warning.
+- One browser suite at a time on the owner's machine. One part's background `npm test` can overlap the next part's
+  `test:changed`: run that one with `FRONT_TIMING=report`, so the front suite's timings report and never fail
+  (section 5).
+- Look at what you change: screenshots at phone (390x844) and TV (1920x1080) sizes, and a filmstrip of any animation
+  (`node tools/filmstrip.mjs index.html#hall --steps "…" --seed 1`, `--compare` the previous part's build).
+
+## 1. What the owner asked, and what it means here
+
+| The brief | Here |
+| --- | --- |
+| "replace this front end" | the root of `index.html`: the Labs list as 52in1 shows it. The 11 pages the file carries (`?play=<id>`) stay as they are, and so does `examples/labs.html` |
+| "a frontend of our flagship game" | Emberdeep's own world: its Rune Hall title room (`src/emberdeep/90-scenes.js:189-203`), palette, sounds, hero, Ilsa's waystone, and a Gate that continues your save |
+| "and game engine (use the my-3d2dge)" | it runs on `engine/my-3d2dge.js`, the copy the carried pages already share (no second megabyte), on the public API only, and it shows the engine off (section 3.7) |
+| "make it fun, like Shardfall" | Shardfall's model (section 2.2): a place you walk; landmarks with one-button cards; the game as a gate that knows you; toys between pages |
+
+## 2. What is there today
+
+### 2.1 The play file
+
+- `index.html` is 13,748,408 B, with an 8,574 B head. 52in1 takes one page of at most 15 MiB, refuses a head over
+  128 KB, keeps a game's storage under the game's own keys (never `clear()`), holds any game whose code sends its own
+  page elsewhere for a quick look, and passes `?lang=` (its catalogue).
+- `tools/build.mjs:151` builds it from `src/labs.template.html` with `play: true` and an intro holding **Play Emberdeep
+  →**. `tools/play.mjs` makes what it carries:
+  - `pages(root)`: each `labs.json` page found in `examples/`, plus `2d` (`dist/my-3d2dge.html`) and `3d`
+    (`dist/my-3d2dge-3d.html`): 11 pages;
+  - `prepare(html, ids)`: links become routes; a link to `labs.html` or `index.html` becomes `'?'` (:54);
+  - `pack()`: script bodies of at least 20,000 characters (`SHARE`, :21) that two pages share become shared parts;
+    parts, pages and the 3D libraries are emitted as `<script type="text/plain">` data, with `<` escaped as U+E000 and
+    a part's mark U+E001;
+  - `boot()`, in the head: at the root it sets `window.__play = { page, ids }` and returns (:73-74); on `?play=<id>`
+    it hides the body and `document.write`s the page at `DOMContentLoaded` (:75-77); an unknown id shows a "missing"
+    paragraph (:80).
+- The engine is one shared part (`56dd1065d05c` at v0.108.11, about 1 MB), about 0.07 MiB into the file. A script
+  placed right after it can run it long before the file has parsed (2.3).
+- The root's list: the IIFE in `src/labs.template.html` builds `#list` from the inlined `labs.json` (:99): sections
+  with their ids (:123), and `article.card`s with a main link (`h3 a`) and `.links` (`L.links.filter(carried)`;
+  `?set=library` is not carried, :115). Routes come from `play()` (:108-112). Today `labs.json` holds check 31,
+  line 5, kits 35 (8 of them 3D), keep 2 and temporary 2: 75 entries, and 192 links at the root (127 routes).
+- `tools/labs-test.mjs` holds the root to a contract, which this plan keeps:
+  - the first `h1` reads `my-3D2dge` (:90);
+  - the `#list a` links number the Labs page's less the one not carried (192), all `?play=` routes on the home's
+    path (:91-93);
+  - `__play.ids()` lists the pages, and `__play.page(id)` is the page's file as `prepare()` makes it (:98-100);
+  - every route plays, loading nothing but the file (:104-121);
+  - the way back (`a.to-labs` on `?play=arena`, and Emberdeep's **All labs ↗**) reaches an address without `?play=`
+    whose first `h1` is right (:139-146).
+- Emberdeep already sends its own frame home: **All labs ↗** calls `location.assign('labs.html')`
+  (`62-developer.js:776`, `64-menu.js:176`), which the file carries as `location.assign('?')`.
+
+### 2.2 Shardfall's model
+
+From reading the owner's other game: a walkable plaza of glowing stations, each with a card that rises when you are
+near it and one big button; the game itself as a rift that knows you ("Continue as NAME, level N"); a teleport list of
+every station; coming back puts you in front of the station you left; no attract mode.
+
+### 2.3 What planning measured
+
+Headless Chromium on a 4-core 2.3 GHz Xeon, from `file://` unless a link is named. "4x" is CPU throttling; the phone
+link is 9 Mbps and 60 ms at 4x, at 390x844@3. The probes were scratch pages with the readable engine at the top of a
+13 MB file, as A1 lays it out.
+
+| What | Measured |
+| --- | --- |
+| waiting for `DOMContentLoaded` (the whole file) | 3.4 s at 40 Mbps and 4x; 11.7 s at 10 Mbps |
+| the engine run right after its part | ready at 0.5 s and at 1.6 s on those links |
+| a scratch hall's first frame | 80-89 ms on a desktop; 452-644 ms at 4x; 742-779 ms on the phone link |
+| today's home, first paint | 100-140 ms; 280 ms at 4x; 252 ms on the phone link |
+| a 3D page opening | about 11.5 s on a desktop; about 28 s at 4x |
+| a phone at 4x | unlit: 11.9 fps panning at a fixed zoom, 18.1 resting; lit: 6.7 and 8.6; a `setZoom` glide 2-3 fps (the walls re-bake at every zoom, engine:6414-6418; the floor past 1.25x, :6339-6373) |
+| 1x, median ms (p90) | phone: 3.9 unlit, 10.9 lit, the pan 3.6 (10.2); desktop: 2.6 unlit, 8.8 lit; TV 1920x1080: 2.3 unlit, 10.0 lit |
+| `labs.json`'s words as lines | 322 ids, a 61,295 B block; the engine core's block is 14,005 B |
+| slugs as keys | full slugs give 75 unique keys; a 24-character cap collides (`check/the_controls_standard`) |
+
+## 3. The design
+
+### 3.1 The first ten seconds
+
+1. **The head** (about 100 KB, never over 120,000 B) carries the bootstrap, the lines block and the CSS. The bootstrap
+   sets `html.front`: the hall will run.
+2. **First paint:** the engine's boot splash (`#e3-boot`, "Starting · my-3D2dge v…"), and over it a static bar
+   (z-index 41 to the splash's 40, engine:3913-3917) of three real 44 px links, live from this moment: **To check ·
+   31** (`#board`), **Every page** (`#list`), **Play Emberdeep** (`?play=emberdeep`). The list's tail fills in the
+   count; the hall later makes it "N left".
+3. **First frame:** a runner right after the engine's part runs it, then the hall. The hall draws the Ember Gate at
+   Emberdeep's resting zoom (1.25, `src/emberdeep/00-core.js:82`): the logo MY-3D2DGE, ash falling, the Gate's fire.
+   `game.start({ boot: false })` takes the splash away (a start hook, not an `E.Game` option: engine:3437).
+4. **Until `DOMContentLoaded` the camera holds still**; embers rise and braziers flicker. Any tap, click or press skips
+   to the end.
+5. **From `DOMContentLoaded`:** the hall runs the late motion-capture parts, and the camera pans from the Gate down the
+   road to the rune circle: 2.4 s of game time, `inOutCubic`, by `game.focus` at a fixed zoom, never a `setZoom` glide.
+6. **The landing:** the Wanderer drops onto the circle with `Land_Three_Point` (`96-hero-clips.js:39`, from .47 s in;
+   an `E.move` drop when Mocap is absent), with dust and a thud (heard only after a gesture). The logo fades, the circle
+   pulses, Ilsa turns.
+7. **Control:** the stick, WASD or the d-pad at once; Ilsa's first line as a toast; the title song from the first
+   input.
+
+Later visits: the same version (`front:opened`) gets a 0.6 s iris on the circle; a return (`#at/…`, `#board/…`,
+`#<page id>`) irises on the station left and never plays the opening; reduced motion cuts (D130, owner question 4).
+
+Expected, from 2.3: on a phone through 52in1, first paint at about 0.3 s (To check usable from then), the first frame
+at about 0.8 s, `DOMContentLoaded` at about 5 s, and an untouched landing at about 9 s, because frames are capped at
+50 ms (engine:3494-3497); a real phone's 1x is far faster. On a desktop: the first frame under 0.1 s, the landing at
+about 3 s. On a TV (4x desktop standing in): the first frame at about 0.5 s, the landing at about 4.7 s.
+
+### 3.2 The map
+
+74 x 62 cells of 16 px, in Emberdeep's iso view (north, -y, is up-right on screen). Coordinates are cells; the drawing
+is a schematic, not to scale.
+
+```
+ x: 0          15 17         29   35          46 49 51                   71 73
+ y0                +----------- GATE APSE (17..46, 0..13) -----------+
+                   |  Codex banner   EMBER GATE (32,3)   Dan banner  |
+                   |  ash weather · one cold brazier                 |
+ y13               +-----------+  ROAD (29..35)  +-------------------+
+                               | (32,18) Stress test |     +----- VAULT (51..71, 18..38) -----+
+                               | (32,23) Perspective |     | FAR GATE (61,20): 3D in one file |
+                               | (32,28) Emberwell   |     | 7 rifts on an arc (9 slots)      |
+                               | (32,33) Scarfrunner |     | the 3D notice on every card      |
+ y36 +-- WORKSHOP --+  +-------+-- north door 30-34 -+--+  +--------- door 58-61 --------------+
+     | (1..15,      |  | RUNE HALL (17..46, 36..59)     |  +------ FORGE (49..73, 40..61) -------+
+     |  36..60)     |  | pillars  (23,41) (39,41)       |  | anvils in rows of 6 (30 slots)     |
+     | benches (4): |  | braziers (27,44) (37,44)       |  | Animation lab: a mannequin         |
+     |  Mocap Lab   W  | NOTICE BOARD (19,47)           E  | GREAT ANVIL (61,51): All in one    |
+     |  Asset Lab   |  | RUNE CIRCLE (32,48) + 6 pads   |  |   file                             |
+     | scaffolds(4):|  | ILSA + WAYSTONE (44,47)        |  | one cold brazier, one ember        |
+     |  Vehicle Lab |  | braziers (27,52) (37,52)       |  |                                    |
+     |  Track Lab   |  | pillars  (23,53) (39,53)       |  |                                    |
+     |              |  | DUMMIES (29,57) (32,57) (35,57)|  |                                    |
+ y59 |              |  +---- south door (Annex only) ---+  +------------------------------------+
+ y61 +--------------+       ANNEX (y61 and down): unknown sections and any overflow, sized to fit
+```
+
+- Doors: west x15-17 y46-49; east x46-49 y50-53; north (the Hall to the road) x30-34 at y36; the Forge to the Vault
+  x58-61 y38-40; south to the Annex only when the plan needs one.
+- The view: scene options `view: 'iso'`, `views: ['iso', 'threequarter']`, `camera: { zoom: [.75, 2], start: 1.25,
+  tall: 1.5 }` (engine:3351-3368). The hall never animates the zoom; the VIEW pad's change is one step.
+- Walls: the stress test's rune-hall wall, type 1 (`h 46`, `cut`, `cutH 7`: `src/stress.game.js:59-66`), see-through
+  while the Wanderer passes behind; `E.TileMap` chunks on.
+- Sightlines: from the circle the north door frames the road with the Gate's fire at its end, a beacon up-right; the
+  Board and the west door on one side, Ilsa and the east door on the other, the dummies in front. Through the east
+  door the Forge's great anvil glows straight ahead. The opening's pan travels the road, so the first thing anyone
+  sees is how the world fits together.
+- Upright phone: `camera.tall` zooms 1.5x when the screen is taller than 1.3 times its width (engine:3131), framing
+  the circle with the Board, Ilsa and the dummies at its edges; the rest is a press away (the waystone, the map).
+
+### 3.3 Stations
+
+**Made at run time from the list's own data.** A pure function, `plan(LABS, cards)` (`src/front/10-plan.js`), places
+them. `LABS` is `labs.json`, already inlined in the list's IIFE; `cards` are the list's own anchors, which a play-only
+tail at the IIFE's end (`src/front/page/list-tail.js`) exports as `window.__play.labs = { data: LABS, cards: [[section
+index, entry index, main anchor, [[label, anchor], …]], …] }`, each card's anchors paired with
+`L.links.filter(carried)` in the order the IIFE made them. A new kit, note or section needs no edit here: the list
+makes its anchor, `plan()` gives it a slot, and `labsLines()` (3.10) its words.
+
+**Keys:** `<section id>/<slug>`, the slug the whole title, lowercased, accents dropped, other runs `_`. An entry may
+carry an optional `key` to keep its slug through a retitle. `plan()` and `labsLines()` throw on a duplicate.
+
+| Section | Wing | How |
+| --- | --- | --- |
+| `check` (31) | the Notice Board (19,47) | one station whose card is the inbox (3.4). Each note also hangs a bobbing **!** over its target: the station whose route (play id and hash) is the note's; else the first station outside `check` with the same play id; else the Board alone. "Roguelike on your phone" (`?play=2d#roguelike`) marks the Roguelike anvil; "The controls standard on a TV" (`?play=emberdeep`) marks the Gate |
+| `line` (5) | the road | Emberdeep (`page: emberdeep`) is the Ember Gate (32,3); the others are milestones in `labs.json` order from the Hall north, 5 cells apart (2.5 apart past 4; past 8, the Annex) |
+| `kits` (35) | by the route the list made (`play()`, `src/labs.template.html:108-112`), never by a title | `?play=2d…` to the Forge: the genre kits and the Animation lab (a mannequin) on anvils in rows of 6 (30 slots); All in one file (`?play=2d`) the great anvil (61,51). `?play=3d…` to the Vault: 3D in one file (`?play=3d`) the Far Gate (61,20); the slices rifts on an arc (9 slots) |
+| `keep` (2) | the Workshop | benches (4 slots): Mocap Lab, Asset Lab |
+| `temporary` (2) | the Workshop | scaffolds (4 slots), each with its question on a sign: Vehicle Lab, Track Lab |
+| any other | the Annex | a room south of the Hall sized to its entries, one plinth each, its sign the section's title. Any wing's overflow goes there too: nothing is ever dropped |
+
+Coverage: each of the 192 `#list a` is reachable from exactly one card (75 main anchors and 117 carried links).
+
+### 3.4 Cards, the Gate and the inbox
+
+**A station's card** is an `E.Shell` screen with 44 px buttons and the focus on Play.
+- Kicker: the wing and the section ("THE FORGE · STARTER KITS"). Title: the entry's title. Text: its `what`; for a note
+  "Look for: <look>"; for a Temporary lab its question, "Deviates: …", "Led to: …" and "Added <date> · <age>" (the age
+  as the list's `age()` works it out, `src/labs.template.html:118`: words on a card, never game state); for the road
+  "Made <made>".
+- Status: for a note, "Tried on vX" or "Not tried yet". In the Vault, the 3D notice: it checks WebGL 2 and WebAssembly
+  and names what is missing, or says the 3D edition takes about 11 s to open on a desktop. It informs, and never
+  disables Play.
+- Buttons: **Play** (the entry's main anchor), one per carried link with its label, **Back**. A note adds **Open and
+  record** (its route with `&record=1` before the `#`), **Mark tried** or **Mark untried**, **Next note ▸**, **All
+  notes**, and **Copy a note** (`<title> · v<version> <build> · <E.diagnose().short> · <route>`; a selectable text box
+  where there is no clipboard).
+
+**The Ember Gate's card** (the `line` section's Emberdeep entry) reads Emberdeep's save and never writes it.
+- The character is `E.store` `ed:character`, default `wanderer` (`18-characters.js:55`); its save is `ed:save` for the
+  Wanderer and `ed:save:<id>` for the others (`characterSaveKey`, :60, :72-77). `E.store` keys are the same on every
+  page of the file (only settings, save slots and language are per page: engine:93-99), so the root reads what
+  Emberdeep wrote. A save counts only as Emberdeep's `loadSave` counts it: an object with `v`
+  (`90-scenes.js:11-13`); the card shows its `level` and `maxDepth`.
+- With a save: **Continue as Wanderer, level 7 · Depth 5 reached**, the list's own Town link (`?play=emberdeep#town`:
+  it loads the save and arrives at the waystone, `99-start.js:14`). Another character with a save adds **Continue as
+  Codex, level 3** through an anchor the hall makes, `?play=emberdeep&character=codex#town`.
+- **Begin the descent** (the main anchor, `?play=emberdeep`), first when there is no save; then the entry's links
+  (Depth 7, Proving Grounds, Gallery, Bestiary: husk, Three-quarter view).
+- A bad save (unparsable, fields missing) shows no Continue and throws nothing. The characters' ids, names and
+  colours are copied with provenance (`18-characters.js`, `21-codex.js:441`, `22-char-dan.js:517`) and checked
+  against `__ed.CHARACTERS` (section 5).
+
+**The inbox** (the Board's card): a paged Shell list, 6 rows a page at ten feet, of the notes in `labs.json` order.
+Untried notes are bright; tried ones are dimmed with "Tried on v…". The first untried note has the focus; choosing one
+opens its card.
+
+**Tried marks** (D129): `E.store` `front:tried` holds, for each note tried, an FNV-1a hash of its words (title, what,
+look and route) with the version it was tried on. A reworded note comes back untried; an unchanged one stays tried
+across versions, its card saying "Tried on vX" (owner question 6).
+
+### 3.5 Fun
+
+**The first minute.**
+1. The landing (3.1).
+2. Ilsa speaks, two or three lines. The first time: "The waystone remembers every page this engine has made. Touch
+   it and go anywhere." On a return: "Back already? The Board still holds {n} notes." When every note is tried:
+   "Every rune is lit. Emberdeep waits." Her waystone is the directory (3.6).
+3. Two steps south, three training dummies. **SWING** plays Emberdeep's kata as an `E.Combo` chain: slash, backslash,
+   spin, thrust (`90-scenes.js:177`). Each hit throws `game.hitFx` sparks and a clang, and the dummy wobbles on a
+   spring; the fourth step spins all three, with a chime.
+4. Walking is browsing: a ring glows under every station, **!** marks bob over stations with untried notes, and
+   stepping onto a ring raises its card.
+
+**Verbs:** **USE** (its touch label follows what is near: OPEN, LIGHT, TALK or USE), **SWING**, **WAYSTONE**.
+
+**Toys.**
+- *Braziers.* The Hall's four burn from the first frame (the flagship look is Emberdeep's lit title room). Six cold
+  ones wait: one per wing, two on the road, one at the Gate. LIGHT one and it catches, with embers and a chime; all six
+  make the Gate's fire roar. Kept in `front:braziers`.
+- *Embers.* Seven hide in fixed places (one per wing, one behind the Board, one behind a pillar). Walking over one
+  picks it up, with a sparkle and "Embers 3/7" in the HUD; all seven make the Gate flare and the Wanderer pump a fist
+  (Victory Fist Pump, `96-hero-clips.js:22`). Kept in `front:embers`.
+- *Rune pads,* six round the circle and RESET. Each USE changes the running engine for this visit only, and a tip
+  shows the public call that did it (a `{code}` value in a line):
+
+| Pad | The call |
+| --- | --- |
+| VIEW | `game.setView('threequarter')`, and back |
+| TURN | `game.rotateView(90)` |
+| WEATHER | `game.weather = { kind: 'rain' }`, then snow, ash, leaves, sand |
+| LAMP | `game.lights.enabled = true`: on a phone the step-down (3.8) turns them off again past 30 ms, and the tip says so |
+| FILTER | `game.screen.filter = 'scanlines'`, then crt, clean |
+| SLOW | `game.timeScale = .25` for 4 s |
+| RESET | restores the view, weather, lights, filter and time; leaving the Hall does too |
+
+- *Runes,* one per To check note round the circle's rim (31 today), each lit when its note is marked tried. All lit:
+  the circle flares, a chime, a fist pump.
+
+**Idle** (never under reduced motion): after 8 s without input the Wanderer runs the kata in the air; after 30 s, one
+loop of a camera-only tour by `game.focus` at a fixed zoom (the road, the Gate, the Forge, the Vault, the Workshop,
+back). Any input ends it.
+
+**Small rewards:** the Board's plaque counts down; the bar reads "To check · 4 left"; Ilsa's line changes; the Gate's
+fire grows with the braziers and embers.
+
+**Left out on purpose:** scores, timers, fail states and locks (every station is open from the first frame, and no toy
+gates a page); a gameplay attract demo; section 10's list.
+
+### 3.6 Navigation and returns
+
+**The waystone is the directory.** Ilsa's stone (44,47) opens from anywhere with △, T, the WAYSTONE button or the
+pause menu's Directory: two short Shell lists, never tabbed (Q and E switch tabs only on a tabbed screen,
+engine:10226) and never a dense web screen (`docs/CONTROLS.md:23`):
+1. the wings with their counts: To check · 27 left, The road (5), The Forge (27), The Vault (8), The Workshop (4),
+   [The Annex (n)], Every page;
+2. that wing's stations, paged.
+
+Picking one carries the Wanderer there with a swirl and opens its card; the directory reopens at the wing used last.
+It is the pad's path to every page: the map's pick is pointer-only (engine:10563-10565).
+
+**The map.** M, Tab, Create (Pad8) or the touchpad click (Pad17) open the Shell map of the plan, with the wings, the
+**!** marks and the Wanderer; a click or tap on a station walks there. On desktop and TV a minimap sits top-right,
+under the corner button.
+
+**The list view.** `#list`, the bar's Every page, L, or the pause menu's Every page show today's list in place:
+`html.listview` shows `main` and hides the canvas, the touch buttons go, and the bar's Every page becomes **Back to
+the hall** (`#hall`). The hall switches to a list scene whose input map is only cancel (Escape, Backspace, Pad1), the
+d-pad (scrolling), Pad0 (follow the focused link) and Pad9, so Tab, Enter, Space and the arrows stay the browser's.
+Without the switch the list would be trapped: the engine calls `preventDefault` on every bound code (engine:854-858),
+and `stop()` only cancels the frame (:3463). ○, Escape or Back to the hall return. `?list` is today's page with no
+engine at all.
+
+**Deep links.** The hall reads `location.hash` at start, on `hashchange` and on `pageshow`:
+
+| Hash | What happens |
+| --- | --- |
+| none | the hall (until A4's flip: today's list) |
+| `#hall` | the hall, in every part |
+| `#at/<section>/<slug>` | arrive at that station |
+| `#gate` | the Gate's card |
+| `#board` | the inbox, at the next untried note |
+| `#board/<slug>` | a return from a note (below) |
+| `#wing/<section>` | the directory, at that wing |
+| `#<page id>` | arrive at that page's station (one outside To check first) |
+| `#list`, `#check`, `#line`, `#kits`, `#keep`, `#temporary` | the list view, scrolled to that section (the IIFE gives each section its id, :123) |
+| anything else | the circle, and a toast |
+
+**Leaving** (Play, or a link on a card):
+1. `E.store` `front:left = { key, v }` (no date);
+2. `history.replaceState` to `#at/<key>`, or `#board/<slug>` for a note;
+3. a 0.35 s swirl in game time with the portal sound (a plain fade under reduced motion);
+4. `anchor.click()` on the list's own anchor, so the address is exactly the one the list opens. With `?lang=` in the
+   address the hall clicks a copy with `&lang=` put before the `#`, as Open and record adds `&record=1`.
+
+**Coming back** to the station left:
+- The browser's or the hub's Back lands on `?#at/<key>` or `?#board/<slug>`. A bfcache restore comes through
+  `pageshow` with `persisted`, and the hall clears its leaving state.
+- A carried page's All labs lands on `?#<page id>`: `prepare(html, ids, self)` maps a carried page's `labs.html` and
+  `index.html` links to `'?#' + self` (today `'?'`, `tools/play.mjs:54`). The pages with one: arena (Emberwell),
+  perspective-lab and stress-test (milestones), mocap-lab and asset-lab (benches), emberdeep (the Gate: Settings,
+  **All labs ↗**).
+- `front:left` refines the arrival when its page matches. Nothing needs storage: with storage blocked the hash alone
+  brings you back.
+- The starters (`?play=2d`, `?play=3d`) have no labs link: a kit's way home is Back or the hub (owner question 5).
+
+**The one-tap rule.** One tap or press from the first paint: To check and Every page (the bar, C and L, the pause
+menu). Any page is two: Every page and then the page, or the Board or the waystone and then Play. `?list` stays the
+literal list. `DOCTRINE.md:188` is amended to say so (D132, A4).
+
+**The To check flow.**
+- On a phone: tap **To check · 27 left** (it works during the splash and the opening, a real link above the canvas,
+  and it ends the opening); the inbox opens at the first untried note with Play focused; tap Play, or Open and record;
+  come back (Back, the hub's back, the page's All labs): the hall marks the note tried, lights its rune, and opens the
+  next untried note's card with Play focused. One tap per note. Mark untried undoes a mark; Copy a note puts a ready
+  report on the clipboard.
+- On a TV: L1 (the inbox) or the pause menu's To check; ✕ on Play; back in the hall, ✕ again plays the next. ○ goes
+  back, △ opens the waystone, ✕ on Open and record records that one load.
+
+### 3.7 The engine on show
+
+The front door is a live demo of the engine, on its public API only.
+
+| Part | What the hall uses |
+| --- | --- |
+| Scenes | `E.Game` scenes: the hall, and the list scene with its own input map |
+| Camera | iso and three-quarter views (`setView`, `rotateView`: engine:3092-3106); the player's own zoom (wheel, -/=, pinch); `game.focus` pans; `go()` with an iris or a swirl (engine:3520-3525) |
+| World | `E.TileMap` with chunks and see-through cut walls; `E.tex` floors with baked glow; `E.PROPS` (brazier, pillar, banner, sign, torch, crystal, cobweb, chest, lantern) and `E.SHAPES` (anvil, bench, shelf, table, crate, barrel) |
+| Logo | `E.font.title` |
+| Lights | desktop and TV: `game.lights` with shadows from the braziers, the rune light and the Gate; phones: baked glow and emissive discs |
+| Particles and weather | embers, dust, sparks (`game.particles`, `game.hitFx`); `game.weather` (ash over the Gate; the WEATHER pad) |
+| Characters | two `E.Humanoid`s: the Wanderer in `HERO_LOOK` with the cape (`20-hero.js:10-13`), Ilsa in robe, staff and hood |
+| Motion | motion capture (`src/mocap`): `Land_Three_Point` and Victory Fist Pump, driven as `96-hero-clips.js` drives them; `E.Combo` for the kata; `E.move` for the fallback drop and the dummies' wobble |
+| `E.Shell` | cards, the waystone directory, the inbox, the pause menu's items, toasts, the map and minimap, the HUD counts |
+| The controls standard | glyphs by `input.label`; `touchButtons` and `touchSet` relabels; the pad; the corner button; one action per key |
+| Words | every word a line: `E.t`, `?lang`, the en-XA pseudo-locale |
+| Sessions | `?record=1`, Save session, exact replays (`tools/replay.mjs`) |
+| Comfort | `game.timeScale` (SLOW), `game.screen.filter` (FILTER), reduced motion |
+
+How it teaches: each wing's sign is a line saying what lives there (the Forge: "Each anvil is a starter kit: one genre
+in one file, on the public API"; the Vault: "Each rift is a 3D slice: the same game API over a real 3D world"; the
+Workshop: "The tools the engine is made with, and prototypes still being judged"; the road: "Every game that led to
+Emberdeep"). Each card carries its entry's `what`, and a note's `look`. Each pad shows the call that changed the hall,
+so a person or a model learns the API by touching it. The Vault's notice says what 3D needs and costs, and Ilsa
+explains the waystone. That is how Shardfall's rooms teach: what the room shows, what to try, and the controls in the
+glyphs of the device in use.
+
+### 3.8 Devices
+
+**Pad and TV, at ten feet.** `E.Shell`'s TV scale (engine:10231-10233) and 44 px screen buttons. One action per key
+(`docs/CONTROLS.md:58`); the keys mirror the adventure kit's `ADV_KEYS` (`src/starter/10-adventure.js:160-162`):
+
+| Action | Pad | Keys |
+| --- | --- | --- |
+| move | the stick, the d-pad | WASD, the arrows |
+| use | ✕ Pad0 | E, F, Enter, NumpadEnter, Space, Z |
+| cancel | ○ Pad1 | Escape, Backspace, K |
+| swing | □ Pad2 | J, X |
+| waystone | △ Pad3 | T |
+| inbox | L1 Pad4 | C |
+| map | Create Pad8 (a tap) and the touchpad Pad17 | M, Tab |
+| pause | Options Pad9 | P, Escape |
+| the list view | | L |
+
+- `escape: 'back'` lets Escape close a card first (engine:3351-3368).
+- Pad17 is bound with Pad8 by hand, as `docs/CONTROLS.md:62-64` pairs them (the engine's `THIRDPERSON` map lacks it,
+  engine:1584-1587; Emberdeep binds it too, `00-core.js:42`). Pad16 (PS) is never bound; Create's quarter-second hold
+  and the Create+Options chord are the engine's (engine:1427-1434).
+- At the first pad input the bar fades to 0.35; glyphs follow `input.label`.
+- A click on a station walks there (a BFS over the plan's walkable cells) and opens it. The wheel and -/= are the
+  player's zoom.
+
+**Touch, upright.** `camera.tall` 1.5 (engine:3131). The stick on the left; USE, SWING and WAYSTONE on the right, all
+`touchButtons` of at least 44 px (engine:1034-1047), USE relabelled by `touchSet` and hidden when nothing is near.
+None is an `.esh-hb` HUD button (about 27 px, engine:10128-10134). The bar's links run along the top, 44 px tall and
+at least 60 px clear of the engine's corner button. A tap on a station walks there; the phone's back gesture closes a
+card (the scene's `back()`). On `html.front`: `touch-action: manipulation`, `overscroll-behavior: none`, safe-area
+padding, `height: 100dvh`. On its side: the same without the tall zoom, the bar compact.
+
+**52in1.**
+- `new E.Game({ fullscreen: false })` (engine:54-55): the hub frames the game, so the home never offers full screen.
+  PS and Create+Options stay with the hub.
+- `?lang` comes from the hub: `E.lang` reads it (engine:1844-1861), its own picker stays away (:1884), and the hall
+  carries it into every route it opens.
+- Storage only through `E.store` (its `my3d2dge:` prefix): `front:left`, `front:tried`, `front:opened`,
+  `front:braziers`, `front:embers`; never `clear()`, never the hub's keys. Everything works with storage blocked, its
+  marks lasting the visit (owner question 3).
+- Nothing uses WebHID or the light bar: inside 52in1 the DualSense reaches a page only through the hub's channel
+  (`engine/modules/dualsense.js:7-8`), and the hall needs none of it.
+- The file stays at most 14.5 MiB and the head at most 120,000 B (4.8).
+
+**Accessibility.** Every action has a key. The list view is plain HTML with the browser's own Tab and Enter. Shell
+cards are DOM buttons with real text. The **!** marks are shapes, not only colour. Sounds are decoration. The bar's
+words are real text, translated by `data-line`.
+
+**Reduced motion** (the media query, or Settings › Reduce motion: engine:3005): no pan (a cut), no idle tour, no shake
+on the kata, plain fades for the iris and the swirl (engine:3520-3525), the landing a plain appearance. Embers still
+drift.
+
+**Lights** (D131).
+- Desktop and TV (no coarse pointer): `game.lights`. Braziers r124, flickering `.85 + .1·sin 9t + .05·sin 23t`, with
+  shadow casters; the rune light r78 at `.55 + .12·sin 1.7t`, `#4fe0cc`; the Gate's fire.
+- Phones (`(pointer: coarse)`): no `game.lights`. The glow is baked into the floor around the braziers, the circle and
+  the Gate, plus cached emissive discs, whose flicker reads game time, never `Math.random`. The adventure kit has the
+  same rule (`src/starter/10-adventure.js:151-156`); the engine has no "fast lighting" of its own.
+- The step-down is render-only: when the median `updateMs + renderMs` (engine:3051-3053) passes 30 ms over 2 s,
+  lights go off and the baked glow on. It never touches update, emission or game state, and nothing in the hall reads
+  the frame rate.
+
+### 3.9 Look and sound
+
+Every value from Emberdeep is copied with a provenance comment and a drift check in `front-test` (section 5).
+Emberdeep's files are never edited.
+- Emberdeep's core: `bg '#05040a'`, the iso view, the resting zoom 1.25 (`00-core.js:55`, `:82`).
+- The Rune Hall title room (`90-scenes.js:189-203`): the pillars; braziers `'#ff9a4a'` with a light radius of 4.5
+  cells; ambient `.1`; the rune light on the circle (:237); the logo (:241) and the version text (:248).
+- The stress test's rune hall (`src/stress.game.js:43-44`, `:59-66`): wall type 1 (`'#57506a'` over `'#3d3750'`);
+  `RUNE` and `RUNE_HI` for the runes and pads; the moss colour.
+- Characters: `HERO_LOOK` for the Wanderer (`20-hero.js:10-13`); the characters' colours on the Gate's banners; Ilsa
+  as her town figure (`55-town-core.js:107`).
+- Props: the Forge's anvils glow at their hearths; the Vault's rifts are crystals ringed with drifting motes; the
+  Workshop has benches with crates, and scaffolds of fence and planks.
+- Particles: embers from the braziers at a fixed rate in update; ash over the Gate (`game.weather`, with its own
+  seeded stream, engine:4228-4231); dust on the landing; sparks on hits; motes in the Vault.
+- The logo: `E.font.title` MY-3D2DGE at scale 3 in Emberdeep's title colours, over the Gate during the opening, with
+  `E.versionLabel()` small beneath. It is a line (`front.logo`), noted "do not translate".
+- Sound (`src/emberdeep/70-audio.js:7-13`, `:39-42`, copied with provenance): the title song from the first input;
+  portal on leaving, clang on hits, thud on the landing, chime for braziers, runes and embers. Nothing sounds before a
+  gesture; 52in1's music and effects volumes apply through the engine's audio.
+
+### 3.10 Words
+
+Every word a player reads is a line, read with `E.t(id, values, English)` (engine:1894-1898). Without the English
+`E.t` shows the bare id, so the hall always passes it.
+1. **The hall's own words** are `src/front/*.lines.json` beside the parts (`front.*`, and `action.*` for its touch
+   labels), read by `gameLines` (`tools/lines.mjs:47-62`), which throws on a line that conflicts with the engine's.
+2. **`labs.json`'s prose** becomes lines at build time through a new export, `labsLines(labs)` in `tools/lines.mjs`:
+   `labs.section.<id>.{title,short,about,empty}`, `labs.<section>.<slug>.{title,what,look,question,deviates,made}` and
+   `labs.<section>.<slug>.link.<label slug>`: 322 ids today, a 61,295 B block. It throws on a duplicate id, a brace
+   (`E.t` would read it as a placeholder; `labs.json` has none), an id outside `tools/lines.mjs:25`'s pattern, or empty
+   text. The hall calls `E.t('labs.kits.rpg.what', null, L.what)`: the English is the data itself, so no id ever shows.
+3. **The block:** `@play-lines src/front` (the play build only) writes one `#game-lines` block into the head: the
+   hall's lines, the labs lines and the engine core's (14,005 B), about 75 KB plus the hall's. The head comes to about
+   97-100 KB against the build's limit of 120,000 B (a warning past 112,000). The head is where 52in1's translator
+   looks; `E.lang` finds the block anywhere (engine:1844-1861). The block's `brief` gains one note for every `labs.*`
+   line: "the Labs list's prose; page, kit and engine names stay as they are".
+4. **The bar's words** carry `data-line`: English until the engine runs, then `E.lang.fillPage()` (engine:1971).
+5. **The HTML list stays English** (`#list`, the list view, `?list`), a logged deviation (D126): its IIFE runs before
+   the engine, and it is shared with `examples/labs.html`, which must stay byte for byte.
+6. Code in a pad's tip is a value, not words: `E.t('front.pad.tip', { code: "game.setView('threequarter')" }, …)`.
+7. The boot splash's words are the engine's own, as on every page.
+
+## 4. How it is built
+
+### 4.1 The template (`src/labs.template.html`)
+
+Everything added is a play-only directive: a non-play build removes each one with its line, so `examples/labs.html`
+stays byte for byte. No build var is added: every play-only piece of markup, CSS or code lives in `src/front/`.
+- In the head: `<!-- @play-boot list -->` (today's `<!-- @play-boot -->` with its default home; A4 makes it `hall`),
+  `<!-- @play-lines src/front -->`, and `<!-- @play-raw src/front/page/head.html -->`: the hall's CSS, every rule under
+  `html.front` or `html.listview`, including `html:not(.front) #e3-boot{display:none!important}` (the splash's display
+  is an inline style).
+- At the start of the body: `<!-- @play-splash my-3D2dge -->` (the build's `bootSplash`, `tools/build.mjs:292-294`)
+  and `<!-- @play-raw src/front/page/bar.html -->` (the bar and `<canvas id="front-screen">`, shown only under
+  `html.front`).
+- `main` is untouched: the `h1`, the intro, `nav#jump`, `#list` and the footer.
+- The list's IIFE gains a last line, `<!-- @play-raw src/front/page/list-tail.js -->`: it sets `__play.labs` and the
+  bar's count, inside the IIFE's scope.
+- After the IIFE: `<!-- @play-run engine/my-3d2dge.js -->`, `<!-- @play-run src/front -->`,
+  `<!-- @play-late src/mocap/readable.js -->`, `<!-- @play-late src/mocap/mocap.js -->`,
+  `<!-- @play-late src/mocap/sets/hero.js -->` (Emberdeep's own order: `src/emberdeep.template.html:53-56`), then
+  `<!-- @play-data -->`.
+
+### 4.2 `tools/build.mjs` (A1 only)
+
+- It parses the new directives; a non-play build strips every `<!-- @play-… -->` with its line.
+- It runs the play step last, after `@lines` and every `@inline`. Today it runs first (:303-307), so later directives
+  run over the carried pages: their `<` is U+E000, so no `<!-- @… -->` in them matches, but `@lines`' finder (:309-312)
+  is a bare `@inline-parts (\S+)` and does search them. `@play-lines` names its folder.
+- It makes run bodies with the helpers `@inline` and `@inline-parts` use (`read()` escapes `</script`, :286;
+  :315-344), and hands them to `pack`.
+- It fails on: a head (the bytes before `</head>`) over 120,000 B (a warning past 112,000); an `index.html` over
+  15,204,352 B (14.5 MiB); a `src/front` part over 196,608 B; a run or late file whose prepared body differs from the
+  part a carried page holds for the same file.
+- An unchanged tree still rebuilds byte for byte.
+
+### 4.3 `tools/play.mjs` (A1 only)
+
+- `prepare(html, ids, self = '')`: a link to `labs.html` or `index.html` becomes `'?' + (self ? '#' + self : '')`;
+  `pack` passes each page's id. Today only Emberdeep's game script (2.26 MB, in one page) holds such a link inside a
+  script over `SHARE`, so no shared part changes; a labs link inside a shared script would unshare it and grow the
+  file by its size, so the build's count of shared parts must not drop.
+- `pack(root, { run, late, lists, home })` prepares each run or late body inside `<script>…</script>`, as a page's
+  script is prepared, hashes it, and force-shares it: a page carrying the same body refers to it by its mark, even
+  under `SHARE`. It emits each body once, in template order, as `<script type="text/plain" data-part="<hash>"
+  data-file="<file>">`: the run parts, then a runner script, then the late parts (`data-late`), then the data
+  (everything `pack` emits today, :99-123: the other shared parts, the pages, the 3D libraries).
+- `boot(ESC, MARK, LISTS, HOME)`, in the head, gives the root `window.__play = { page, ids, part, run, fail, hall,
+  late }`:
+  - `page` and `ids` as today (:73-74);
+  - `part(file)`: a run part's text;
+  - `run(file)`: appends a classic `<script>` whose text is the part and `//# sourceURL=play:/<file>`, with a window
+    `error` listener around the append to catch a throw; each file runs once. Classic, so the mocap files' top-level
+    names are global (`tools/ed-syntax.mjs`'s `PAGE` lists `Mocap`);
+  - `hall`: true when there is no `?list` and either `HOME === 'hall'` or the hash is a hall form (`hall`, `at/`,
+    `gate`, `board`, `wing/`);
+  - `fail(why)`: removes `html.front` and `#e3-boot`, shows `main`, maps a hall hash to its list section (`#board` to
+    `#check`), and logs why;
+  - `late`: the late files, in order.
+- `boot` sets `html.front` when `hall` is true and the hash is not a list form (`LISTS`: `list`, `check`, `line`,
+  `kits`, `keep`, `temporary`); with a list form it sets `html.listview`, and keeps the classes in step on
+  `hashchange` until the hall takes over.
+- On `?play=` routes nothing changes: the body is hidden, then `DOMContentLoaded`, then `document.write`. The missing
+  page's branch (:80) also removes `#e3-boot`.
+- The runner does nothing unless `window.__play && __play.hall`. Then it runs the engine part and checks
+  `window.My3D2dge`, runs the hall part and checks `window.__front`, and on any failure calls `__play.fail` at once.
+- A watchdog falls back if the hall has drawn no frame (`__front.frames === 0`) after 3 s of *visible* time from
+  `DOMContentLoaded`: `requestAnimationFrame` stops in a hidden tab, so a hall opened in a background tab counts no
+  time until it is shown. It is off while `E.session` records or replays (recording frames wait for readyState
+  `complete`, engine:11517).
+- The hall runs the late parts at `DOMContentLoaded`, after its first frame: never on the first frame's path.
+
+### 4.4 Boot order in `index.html`
+
+1. The head: the bootstrap, the lines block, the CSS (the Labs page's, then the hall's).
+2. The body: the splash, the bar and its canvas.
+3. `main`, and the list's IIFE with its tail.
+4. The engine part: the pages' own shared copy, now at about 0.07 MiB.
+5. The hall part.
+6. The runner.
+7. The late motion-capture parts.
+8. The data: the pages, the other shared parts, the 3D libraries.
+
+### 4.5 `src/front/`
+
+The parts are joined in name order into one script by `@play-run`'s folder form, wrapped in an IIFE as Emberdeep's
+are (`src/emberdeep/00-core.js:22`).
+
+| File | Holds | Part |
+| --- | --- | --- |
+| `00-core.js` | the header (the hall's manual); constants; the `front:*` store helpers; `new E.Game({ canvas: 'front-screen', res: 'ps1', expand: true, view: 'iso', bg: '#05040a', fullscreen: false })`; the input maps | A1 |
+| `05-look.js` | the palette, floor textures, glow, walls, props | A3, A5 |
+| `10-plan.js` | `plan()`, pure: slugs, keys, wings, slots, the Annex, the **!** targets | A2 |
+| `20-world.js` | the TileMap and rooms from the plan; doors, rings, signs | A1 (one room), A2, A5 |
+| `30-hero.js` | the Wanderer, Ilsa, movement, the kata, motion capture | A1 (walking), A3, A6 |
+| `40-cards.js` | station and Gate cards, the inbox, the waystone, the pause menu's items, the map | A2, A3, A5 |
+| `50-arrive.js` | hashes, `leave()`, returns, `pageshow`, the opening | A2, A3 |
+| `55-list.js` | the list scene | A2 |
+| `60-toys.js` | braziers, embers, pads, runes, idle | A3 (the runes), A6 |
+| `70-audio.js` | sounds and the song | A3 |
+| `99-start.js` | the scenes, start, the handles | A1 |
+
+Also in `src/front/`: `*.lines.json` (the words); `page/` (`head.html`, `bar.html`, `list-tail.js`, spliced by
+`@play-raw`: not run parts, since `@play-run` and `ed-syntax` read only the folder's own `.js`); and `DESIGN.md` (the
+contract, A7).
+
+### 4.6 Handles, for agents and tests
+
+- `window.__front = { game, ui, hero, plan, stations, station(key), near(), go(key), open(key), leave(key, label),
+  list(on), opening, tried, frames, budget }`.
+- `window.__game = { game, front: __front }`: the house's shape (`src/starter/90-start.js:9`), read as `__game.game`
+  by `tools/labs-test.mjs:172` and `tools/phone-test.mjs:133`.
+- `game.debug = { snapshot(), teleport(x, y) }`: `tools/replay.mjs` logs `debug.snapshot()`.
+- `game.stateHash`: the hero's cell and facing, the open card's key, the toys' bits and the scene. It goes into the
+  session's checksum (engine:11494-11499).
+- `performance.mark('front:frame')` at the first frame.
+
+### 4.7 Replay (D128)
+
+`tools/replay.mjs` keeps its per-folder lookup first (:88). Then, in the repository only (where `tools/play.mjs`
+exists; the handoff package has none), a session whose path is `/` or a root `…/index.html`, not under `game/`,
+`game3d/` or `handoff/`, recorded at v0.109.0 or later, replays on `./index.html` with its own query and hash (:75,
+:95). Versions compare number by number: as strings, `0.99.0` sorts after `0.109.0`. Below v0.109.0, `/` keeps D86's
+Emberdeep (:87). A session recorded inside 52in1 carries the hub's file name; where `replay.mjs` finds no page it
+already says to give one with `--page` (:93), and its message names `index.html`.
+
+Record the hall with `index.html?record=1#hall` (the query before the hash: engine:11396); never with
+`E.session.record(true)`, which sets a flag for the whole origin (engine:11387). What keeps a hall session exact: time
+only from `dt` and the game's clocks; randomness only from `Math.random` or `E.rng`, never in `draw` (the weather has
+its own seed); in a session the late parts run before frame 0, since recording frames wait for `complete`; and the
+opening's branch comes from `E.store`, which a replay restores (engine:11416-11425).
+
+### 4.8 Budgets
+
+| What | Today | With the hall | Limit (the build fails past it) |
+| --- | --- | --- | --- |
+| `index.html` | 13,748,408 B | about 14.0 MB (code 150-190 KB, lines about 90 KB, CSS and markup about 6 KB) | 15,204,352 B (14.5 MiB; 52in1 takes 15 MiB) |
+| the head | 8,574 B | about 97-100 KB | 120,000 B, a warning past 112,000 (52in1 refuses over 128 KB) |
+| the `src/front` part | | 150-190 KB | 196,608 B |
+| copies of the engine | 1 | 1 | 1 (`front-test` counts its banner) |
+
+About 20 KB of the head is left: about 15 more To check notes at about 1.3 KB of lines each. To check is meant to
+empty: retire tried notes before moving the block out of the head, which would hide it from 52in1's translator and
+needs a logged deviation first.
+
+## 5. Tests
+
+**A new suite, `front`** (`tools/front-test.mjs`, `npm run test:front`). It serves the repository as `labs-test` does
+(`tools/routes.json`), uses `CHROMIUM_PATH`, takes about 4-6 minutes, and with `FRONT_TIMING=report` (set by
+`test-run --all`) prints its timings and never fails on them. Its groups, each with the part that adds it:
+
+1. **Build shape (A1).** One `/* ---- inlined from engine/my-3d2dge.js ---- */` in `index.html`; the head at most
+   120,000 B, the file at most 15,204,352 B, the `data-file="src/front"` part at most 196,608 B; every run and late
+   part has `data-file`, and `readable.js`, `mocap.js` and `sets/hero.js` appear once each; `examples/labs.html` holds
+   no `@play`, `front-bar` or `game-lines`; `labsLines` throws on a fixture with a duplicate title, a brace and an
+   empty field.
+2. **Routes untouched (A1).** On `?play=arena`, `?play=emberdeep`, `?play=2d#rpg` and `?play=3d#horror` (its first
+   2 s): no `window.__front`, no `html.front`, `My3D2dge.current` the page's own game (`__ed.game` for Emberdeep),
+   `#front-bar` hidden, no page errors. `?play=nope`: the missing notice, `#e3-boot` gone, the bar and the canvas
+   hidden, no `__front`. `?list`: no `window.My3D2dge`, no `html.front`, 192 `#list a`.
+3. **Dark launch (A1; flipped in A4).** Until A4, the root is today's list with no engine, and `#hall` runs the hall.
+   From A4, the root runs the hall.
+4. **Fallback (A1).** A copy of `index.html` in `check-output/` whose hall part is `throw new Error(1)`: `html.front`
+   gone, `main` visible and `#e3-boot` gone within 200 ms of `DOMContentLoaded`. A copy whose hall defines `__front`
+   but never starts: back to the list by `DOMContentLoaded` + 3.5 s. A good copy opened hidden (a background tab) and
+   shown after 5 s: no fallback.
+5. **Plan (A2).** `__front.stations.length` is the number of `labs.json` entries, the keys are unique, and the Gate is
+   the `line` entry whose page is `emberdeep`. Every `#list a` is exactly one station's main or link anchor (the
+   element itself). `__front.plan(data + 100 extra kits + a 'misc' section)` places every entry (the overflow and
+   `misc` in the Annex), a BFS from the circle reaches every ring, no two stations share a cell, and two calls give
+   equal plans.
+6. **Walk and cards (A2).** Teleported onto a station's ring, `near()` is its key; Enter opens its card with
+   `document.activeElement` on Play; Escape closes it. A click on a station's place on screen walks there and opens it.
+7. **Leave and return (A2).** Play on Emberwell's card: the address becomes `?play=arena`, and the history entry
+   before it `#at/line/emberwell`. Its `a.to-labs` lands on `?#arena`, the hero within 2 cells of Emberwell. The same
+   with `localStorage` throwing (an init script).
+8. **The inbox loop (A2).** `#board`: the focused row is the first untried note; Play leaves with `#board/<slug>`.
+   After `page.goBack()`: `front:tried` holds the hash of that note's words with `E.version`, the next untried note's
+   card is open with Play focused, and the bar's count is one fewer. Mark untried takes the mark back; a note whose
+   words changed shows untried.
+9. **The Gate (A3).** In a `?play=emberdeep` page, start, set the level and save with `__ed`'s own `saveGame`; then
+   the root at `#gate`: the first button reads "Continue as Wanderer, level N", and clicking it gives
+   `?play=emberdeep#town` with Emberdeep's hero at level N. The same with `ed:character` `codex` and a save at
+   `ed:save:codex` gives `&character=codex`. A corrupt save: no Continue, no error. The `ed:*` keys are the same before
+   and after 20 s in the hall.
+10. **Drift (A3).** Equal to Emberdeep's, read from `__ed` where it has them, else parsed from the sources: the
+    characters (ids, names, colours), `HERO_LOOK`, `SAVE_KEYS`' `level` and `maxDepth`, the brazier and rune colours
+    and the wall recipe, the sounds and the title song; `Land_Three_Point` and Victory Fist Pump present in
+    `window.MOCAP.HERO`.
+11. **Controls (A2).** In the hall scene's map no code is in two actions, `map` holds Pad8 and Pad17, no action holds
+    Pad16, and `escape` is `back`. The list scene's map holds no Enter, Space, Tab or arrow. In the list view, Tab to a
+    `#list a` and press Enter: the address gains `?play=`.
+12. **Touch (A2; every target A5), 390x844@3 with touch.** Every touch button and bar link is at least 44x44. Tapping
+    the bar's To check during the opening opens the inbox. A tap on the canvas skips the opening. No hall action
+    exists only as an `.esh-hb` button.
+13. **Lights (A3).** With `(pointer: coarse)` emulated, `game.lights.enabled` is false after 3 s; on a desktop it is
+    true. `__front.budget.force(40)` turns the lights off within 2 s, and the `stateHash` over 300 frames is the same
+    with and without it.
+14. **Opening (A3).** `game.zoom` is 1.25 on every frame from the first to the landing; the camera stays put until
+    `DOMContentLoaded`; a key skips it; a reload on the same version irises; `#at/…` never opens it;
+    `emulateMedia({ reducedMotion: 'reduce' })` cuts it; no audio source starts before the first gesture.
+15. **Timing (A5; best of 3, reported only under `--all`).** The desktop first frame (`front:frame`), reported. At
+    390x844@3 and 4x: the first frame at most 1,500 ms. On the slow link (CDP: 9 Mbps, 60 ms, 4x, 390x844@3): the first
+    paint under 600 ms (reported), the first frame at most 1,500 ms. At 1x at phone, desktop and 1920x1080 sizes over
+    3 s: the median `renderMs + updateMs` under 30 ms, as `tools/phone-test.mjs:237-249` measures it.
+16. **Lines (A2; the whole pass A7).** `node tools/lines-scan.mjs index.html '#hall'` and `'#board'` find no words
+    outside a line; under `?lang=en-XA` the visible text of `#front-bar` and the HUD is pseudo-localised.
+17. **Pad and TV (A5), 1920x1080 with a stubbed `navigator.getGamepads()`.** △ opens the waystone; every station is
+    reachable by wing, page and item presses; the bar's opacity is 0.35 after a pad input.
+18. **Toys (A6).** Through `__front`: the kata hits all three dummies in four swings; six lit braziers set
+    `front:braziers`; seven embers set `front:embers`; each pad changes its engine state and shows its tip, and RESET
+    restores the view, weather, lights, filter and `timeScale`; the idle kata starts after 8 s.
+
+**`tools/labs-test.mjs` (A1).** The outside-request listener (:106) also watches the root's own loads: it is
+registered before the loop over the root (:88), with the served root's address counted as the file itself. :100
+compares with `prepare(file, ids, id)`. `?list` runs no engine. The way back (:139-146) passes as written: `?#arena`
+has no `?play=`.
+
+**`tools/replay-test.mjs` (A1).** Case 8 pins `S.version = '0.91.0'` beside its `S.href` (:169), so it still replays
+on Emberdeep. A new case 10 records `index.html?record=1#hall` (`index.html?record=1` from A4) and replays it with
+every checksum matched and the same snapshot: in A1 a walk across the room; from A2 a walk to the Forge and an anvil's
+card opened and closed; from A6 the kata and a pad too. Unit checks of `replay.mjs`'s choice: `/` at 0.91.0 gives
+Emberdeep; `/` at 0.109.0 gives `index.html`; `/game/index.html` in a folder shaped like the handoff package keeps
+`game/index.html`.
+
+**`tools/test-run.mjs` (A1).** The `front` suite (after `labs`), its paths `src/front/`, `src/labs.template.html`,
+`src/labs.json`, `src/mocap/`, `tools/play.mjs`, `tools/lines.mjs`, `tools/front-test.mjs`, the Emberdeep files the
+drift check reads (`src/emberdeep/` `00-core.js`, `18-characters.js`, `20-hero.js`, `21-codex.js`,
+`22-char-dan.js`, `55-town-core.js`, `70-audio.js`, `90-scenes.js`, `96-hero-clips.js`, `99-start.js`, each a whole
+path) and `src/stress.game.js`. `replay`'s paths gain `src/front/`. `syntax` also runs
+`node tools/ed-syntax.mjs --all --dir src/front` (the suites run in a shell, :131, so `&&` joins them). `--all` sets
+`FRONT_TIMING=report`. Afterwards `npm run test:which` for a change to `src/front/60-toys.js` names `labs`, `replay`,
+`front` and the three `*` suites, and no `EVERYTHING` path. The README's count (:357) goes from 31 to 32 with the
+build.
+
+**Filmstrips** (read, not asserted): `node tools/filmstrip.mjs index.html#hall --steps "…" --seed 1` for the opening
+(A3) and the kata (A6), with `--compare` against the previous part's build.
+
+## 6. The parts
+
+Each part is one pull request at the version named, in this order. Every part after A1 changes only `src/front/`,
+its tests, docs and the template's lines, and runs `labs`, `replay`, `front` and the three `*` suites.
+
+### A1. The plumbing and a first room (dark) · v0.109.0
+
+Every edit to the build and the shared tooling, so no later part reopens them:
+1. `tools/play.mjs`: `prepare`'s `self`; `pack`'s `run`, `late`, `lists` and `home`; `boot`'s `part`, `run`, `fail`,
+   `hall` and `late`; the runner and the watchdog (4.3).
+2. `tools/build.mjs`: the `@play-*` directives, the play step last, non-play builds stripping them, the budgets and
+   the hash match (4.2).
+3. `tools/lines.mjs`: `labsLines` (3.10).
+4. `tools/test-run.mjs` and `package.json` (`test:front`): section 5.
+5. `tools/labs-test.mjs`, `tools/replay.mjs` (D128), `tools/replay-test.mjs` (cases 8 and 10): section 5.
+6. `tools/front-test.mjs`: groups 1 to 4.
+7. `src/labs.template.html`: every directive of 4.1, with `@play-boot list`, so the root is still today's list.
+8. `src/front/`: a first room, at `#hall` and the other hall hashes only: `00-core.js`; `20-world.js` (the Rune Hall's
+   floor and walls, plain); `30-hero.js` (the Wanderer walking, a plain `E.Humanoid`); `99-start.js` (the scene,
+   `game.start({ boot: false })`, the handles of 4.6); `page/head.html`, `page/bar.html` (the bar),
+   `page/list-tail.js` (`__play.labs` and the bar's count); a sign whose words are a `labs.*` line, to prove the block
+   end to end. Every word a line.
+9. `README.md`: the suite count and `test:front`. `docs/DECISIONS.md`: D123 (dark), D124 to D128.
+
+Suites: every one, since `tools/build.mjs` and `package.json` are `EVERYTHING` paths: the 30 and `front`, about an
+hour (the last full run took 57 min 47 s). No other part pays this. If one unrelated suite flakes, rerun it alone.
+
+Done when:
+1. `node tools/build.mjs` twice leaves `git status` clean, and `git diff origin/main -- examples/labs.html` is empty.
+2. The build prints the head, the file and the `src/front` part against their limits, and fails past each (tried
+   once by lowering a limit locally, not committed).
+3. `index.html` holds one engine banner, and every part shared at v0.108.11 is still shared (the count only grows,
+   by the run and late parts).
+4. The root and `?list` are today's list with no `window.My3D2dge`; `#hall` draws the room, with `__front.frames`
+   counting.
+5. The four routes and `?play=nope` run no hall code and show no splash or bar.
+6. The throwing and the never-drawing copies fall back to the list; the hidden one does not.
+7. `labs-test`, `replay-test` (case 8 pinned, case 10 exact) and `front-test` pass, and `test:changed` is green.
+8. Squash-merged, and the full `npm test` started in the background.
+
+### A2. The stations, the cards and the review loop (dark) · v0.110.0
+
+1. `10-plan.js`: `plan()` (3.3).
+2. `20-world.js`: the rooms from the plan, plain: the Hall, the road, the Gate's apse, the Forge, the Vault, the
+   Workshop, and the Annex when needed; doors, plinths, rings and signs.
+3. `40-cards.js`: station cards (3.4, less the Gate's save, Copy a note and Open and record); the waystone directory;
+   the Board's inbox and tried marks (D129); the pause menu's Directory, To check and Every page.
+4. `50-arrive.js`: the hashes, leaving, coming back, `pageshow` (3.6).
+5. `55-list.js`: the list view and its scene.
+6. The bar's "N left"; C and L; a click to walk.
+7. The words, as lines.
+8. `front-test` groups 5 to 8, 11, 12 (the bar and the touch buttons) and 16; `replay-test` case 10 adds a card.
+
+Done when `front-test` proves: one station per entry, and each of the 192 `#list a` reachable from exactly one card;
+the plan with 100 extra kits and an unknown section; walking and cards; leaving and coming back, also with storage
+blocked; the inbox loop at one tap a note; the list view's Tab and Enter; the scenes' input maps. `test:which` names
+no `EVERYTHING` path; `test:changed` is green; merged.
+
+### A3. Emberdeep's look, the Gate and the opening (dark) · v0.111.0
+
+1. The look (3.9), with provenance comments and drift checks.
+2. The lights (3.8, D131).
+3. The logo and the version label.
+4. The Ember Gate's card (3.4).
+5. The opening (3.1, D130).
+6. Sound (3.9).
+7. Ilsa and her lines; the waystone as her stone.
+8. The **!** marks over the notes' targets; the runes, one per note, and the all-lit flare.
+9. `front-test` groups 9, 10, 13 and 14. `docs/DECISIONS.md`: D130, D131.
+
+Done when `front-test` proves: the opening (zoom 1.25 throughout, still until `DOMContentLoaded`, skipped by a key, a
+tap or a click, an iris on a second load, never on `#at/`, cut under reduced motion); no sound before a gesture; the
+lights' rule and the step-down (the same `stateHash`); the Gate's Continue (Wanderer and Codex; a corrupt save); no
+`ed:*` key written; the drift checks. The opening's filmstrip has been read; `test:changed` is green; merged.
+
+### A4. The flip: the Waystone Hall becomes the home · v0.112.0
+
+Its own pull request. The flip is its own flagged commit: `@play-boot list` becomes `@play-boot hall` in
+`src/labs.template.html`. With it:
+- `DOCTRINE.md:188` amended (D132): every page two taps from the home's first paint; To check and the list one tap;
+  `?list` the plain list. D123 recorded as landed.
+- The README's lines on the home (:5, :121, :125, and the versions paragraph near :399).
+- `docs/HANDOFF-FINISH.md` B1: its pointer to the To check cards becomes the Notice Board (or `index.html#list`), and
+  it gains the front door to play: on a phone through 52in1 and on a TV with a DualSense (the landing, the bar's one
+  tap, a note's round trip, the Gate's Continue, the list view by pad). Not a To check note: a note's link must be a
+  `?play=` route (labs-test, :93), and the home is none.
+- `front-test`'s dark-launch group flipped; `replay-test`'s case 10 recorded at `index.html?record=1`.
+
+Done when: the root opens the hall; `labs-test` passes as A1 left it (the `h1`, the 192 routes, the pages letter for
+letter, both ways back); `?list` is today's list with no engine; the bar's To check opens the inbox in one tap from
+the first paint at phone size; `test:changed` is green; squash-merged; and the full `npm test` in the background is
+green or fixed forward.
+
+### A5. The wings dressed, the map, and the devices · v0.113.0
+
+1. The Forge: anvils with hearths, the great anvil, the Animation lab's mannequin.
+2. The Vault: rifts and the Far Gate, with the 3D notice (it checks WebGL 2 and WebAssembly, informs, and never
+   disables Play).
+3. The Workshop: benches, and scaffolds that show their question.
+4. The road's milestones; the Annex with its section's sign.
+5. The Shell map with the **!** marks and a pointer pick; the minimap on desktop and TV.
+6. Copy a note (`E.diagnose().short`, with a selectable fallback) and Open and record (`&record=1` before the `#`).
+7. The TV pass: 1920x1080, ten-foot sizes, pad glyphs, the bar at 0.35, the directory's paging.
+8. The phone pass: upright framing with `camera.tall`, safe areas, `touch-action`, overscroll, `100dvh`, 44 px
+   targets.
+9. `front-test` groups 12 (every target), 15 and 17.
+
+Done when `front-test` proves: every touch target the hall makes is at least 44 px at 390x844@3; a stubbed pad at
+1920x1080 reaches every station through the waystone; Copy a note puts the version and the route on the clipboard, or
+shows the text box when the clipboard is denied; Open and record opens `?play=<id>&record=1#…` and that page records;
+a Vault card shows the notice and Play still goes; the slow-link run reports a first paint under 600 ms and a first
+frame at most 1,500 ms, best of 3. Screenshots of every wing at phone and TV sizes have been read; `test:changed` is
+green; merged.
+
+### A6. The toys · v0.114.0
+
+1. The kata at the dummies: `E.Combo` slash, backslash, spin, thrust; `hitFx`; the clang; the dummies' wobble.
+2. Six cold braziers to light (`front:braziers`); the Gate roars when all are lit.
+3. Seven embers (`front:embers`), the HUD's count, the fist pump.
+4. The six rune pads and RESET with their `{code}` tips; their state lasts the visit and is restored on leaving the
+   Hall.
+5. Idle: the kata at 8 s, the camera tour at 30 s, neither under reduced motion.
+6. Ilsa's line once every note is tried.
+7. `front-test` group 18; `replay-test` case 10 adds the kata and a pad.
+
+Done when `front-test` drives every toy through `__front` (group 18), no toy reads the frame rate, case 10 replays
+exactly, and the kata's filmstrip (`--seed 1`) has been read; `test:changed` is green; merged.
+
+### A7. Languages, budgets, filmstrips and docs · v0.115.0
+
+1. The `lines-scan` pass on `index.html#hall` and `#board` in en-XA, every straggler made a line.
+2. `?lang` carried into the routes.
+3. The owner's answers to section 8, where any came; otherwise the proposed defaults stand, as logged.
+4. The budgets' final numbers recorded here (4.8).
+5. Filmstrips of the opening, the kata and a return, with `--compare` against A6's build.
+6. `src/front/DESIGN.md`: the contract (stations from `labs.json`, the plan's rules, the handles, the budgets, how to
+   add a wing).
+7. The README's home section.
+8. `docs/FEEDBACK-LOG.md`: the five engine gaps of section 9, counted by theme.
+
+Done when: `lines-scan` reports no unlined words in the hall's Shell screens, toasts and corner, and `front-test`
+finds the bar and the HUD pseudo-localised; a route opened under `?lang=de` keeps `lang=de`; `doctrine:check` passes
+(no `_` member used outside `engine/`); the filmstrips have been read and `--compare` touches only what each change
+meant to; `test:changed` is green; merged.
+
+### A8. Fold the plan in · v0.115.1
+
+This file marked done, with each part's version and commit and the last full `npm test`'s result; the decisions'
+"Landed in" lines filled in; the CHANGELOG section. What lasts already lives in `src/front/DESIGN.md` (A7). The file
+stays while section 8 waits on the owner, then goes as finished plans do (its text stays in git). Done when the full
+`npm test` after A7 is green (or its failures were fixed forward), [Progress](#progress) lists v0.109.0 to v0.115.1
+with their commits, and `test:changed` is green; merged.
+
+## 7. The doctrine: calls made without the owner
+
+Each is reversible (a revert undoes it), made in its own commit, flagged in its pull request and logged in
+`docs/DECISIONS.md` in the house's form (`## D<n> · date · the call`, then Principle, Call, Why, Answered, Landed in).
+
+| D | Part | The call | Principle |
+| --- | --- | --- | --- |
+| D123 | A1, landed in A4 | the Waystone Hall replaces the Labs list as `index.html`'s home (D87 made the list the home). It launches dark at `#hall` and is switched on by one word, `@play-boot hall`, in its own pull request; `#list` and `?list` keep the list one tap away. Emberdeep's values are copied with provenance and drift checks, never shared by editing Emberdeep | 3 (humans judge from the built pages, from the home) |
+| D124 | A1 | the root runs the engine early through text/plain run parts and a guarded runner, only at the root and never on a `?play=` route; the engine's body is the pages' own shared part (one copy); the hall's part is the root's alone; any failure falls back to the list at once, and a watchdog counts visible time only | 7 (the build's directives, D5) |
+| D125 | A1 | `tools/build.mjs` runs the play step last, so no directive searches the carried pages; `@play-lines` names its folder; a non-play build strips every `@play-*`, keeping `examples/labs.html` byte for byte | 7 |
+| D126 | A1 | every word in the hall is a line: the hall's own in `src/front/*.lines.json`; `labs.json`'s prose as `labs.<section>.<slug>.*` lines through `labsLines`, in the head's block (at most 120,000 B). Deviation, logged: the HTML list stays English | the lines contract (AI Hub Languages v1) |
+| D127 | A1 | returns ride the address: `prepare`'s `'?#<page id>'`, and `#at/<key>` and `#board/<slug>` through `replaceState`; `E.store` `front:left` only refines them, so the hall works with storage blocked | 2 (agent-operable: deep links) |
+| D128 | A1 | `replay.mjs` keeps its per-folder lookup first; then, in the repository only, a `/` or root `index.html` session recorded at v0.109.0 or later (compared by number) replays on `./index.html`; below that `/` keeps D86's Emberdeep; `replay-test`'s case 8 pinned at 0.91.0 | 5 (deterministic: any session replays) |
+| D129 | A2 | tried marks keyed by an FNV-1a hash of the note's words and stamped with the version: a reworded note comes back untried, and the card says "Tried on vX" | the owner's review loop (owner question 6) |
+| D130 | A3 | the opening keeps the camera still until `DOMContentLoaded`, then pans by focus for 2.4 s at a fixed zoom; `setZoom` is never animated; it plays in full only on the first visit of a version, any input skips it, reduced motion cuts it | 10 (good enough on a phone) |
+| D131 | A3 | no engine lights on coarse pointers (baked glow and emissive discs); desktop and TV lit, with a render-only step-down at a 30 ms median frame over 2 s; nothing reads the frame rate | 6 (lighting only draws) and 5 |
+| D132 | A4 | `DOCTRINE.md:188` amended: every page two taps from the home's first paint (Every page, then the page); To check and the list one tap; `?list` the plain list | 3 |
+
+## 8. Questions for the owner
+
+Each has a proposed default the run goes ahead with; an answer becomes a change in A7, or later.
+1. **The name.** "The Waystone Hall", after Ilsa's waystone, which is the directory. Or "The Rune Hall" (Emberdeep's
+   own name for the room) or "The Ember Gate". It is one line, `front.name`.
+2. **52in1's hold.** 52in1 holds a game for a quick look when its code sends its own page elsewhere. The hall leaves
+   by clicking the list's own anchors after your tap or press, and the file already sends its frame home from
+   Emberdeep's All labs. Is a click on a real anchor from a game's handler fine, or should the cards show a real link?
+3. **Storage in 52in1's frame.** Its catalogue says games keep their storage; the engine's comment (engine:321-323)
+   says a sandboxed frame has none. The hall works either way, but tried marks, the opening's once a version and the
+   Gate's Continue need storage. Which is it on your devices?
+4. **The opening.** Proposed: in full on the first visit of each version, else a 0.6 s iris, never on a return. Or
+   every visit, or once ever.
+5. **The kits' way home.** On a TV the starters (`?play=2d`, `?play=3d`) have no way home but the hub. Should the
+   engine's pause menu gain an "All pages" item for pages inside the play file? That is an engine change: its own
+   plan and a full suite.
+6. **Tried marks.** Proposed: a note stays tried until its words change. Or every mark clears with each version.
+7. **`ed:card`.** Should Emberdeep publish a small card (name, level, depth) for the front door, through a part
+   listening on its BUS, instead of the hall reading its save under a drift check?
+8. **The DualSense's light bar,** a colour per wing (through the hub's channel)? Out of this run's scope.
+9. **Is this the plan `docs/HANDOFF-FINISH.md`'s B3 waits for** (the plan that replaces co-op)? If so, B3 can point
+   here.
+
+## 9. Engine gaps, for the feedback log
+
+Found while designing; none is fixed here (no engine change). A7 logs each in `docs/FEEDBACK-LOG.md`, counted by
+theme, as a candidate for a plan of its own.
+1. Shell HUD buttons (`.esh-hb`) are about 27 px, under the 44 px touch standard (engine:10128-10134).
+2. A carried kit has no way home on a pad (owner question 5).
+3. `E.store`'s comment says a sandboxed frame such as the hub's has no storage (engine:321-323); 52in1's catalogue says
+   its games keep theirs.
+4. `THIRDPERSON`'s map lacks Pad17 (engine:1584-1587), which `docs/CONTROLS.md:62-64` pairs with Create; the hall and
+   Emberdeep bind it by hand.
+5. The engine has no lighting tier for phones: "fast" lighting is the adventure kit's (`10-adventure.js:151-156`), so
+   each game makes the coarse-pointer rule again.
+
+## 10. Traps, and what is out of scope
+
+**Traps.**
+- `labs-test`'s root contract is the hard edge: the first `h1` (no `h1` in the splash, the bar or any Shell screen the
+  hall shows: only the Shell's title screen has one, engine:10549), the 192 `#list a` (the hall clicks them and never
+  adds anchors to `#list`), and `page(id)` against `prepare(file, ids, id)`.
+- After A1, no part touches an `EVERYTHING` path: no engine edit, no `tools/build.mjs`, no `package.json`.
+- The run part for the engine must equal the carried pages' shared part byte for byte: build it as `@inline` builds
+  it (`'\n/* ---- inlined from ' + file + ' ---- */\n' + read(file) + '\n'` inside its `<script>`), then prepare it.
+  The build fails on a mismatch, and `front-test` counts one banner.
+- `prepare`'s `self` must unshare nothing (4.3): watch the build's count of shared parts.
+- `requestAnimationFrame` stops in a hidden tab, and recording frames wait for readyState `complete`: the watchdog
+  counts visible time only and sleeps in a session.
+- `game.start({ boot: false })` hides the splash; it is a start hook, not an `E.Game` option (engine:3437).
+- `E.t(id)` without the English shows the id.
+- The engine calls `preventDefault` on every bound code: the list view needs its own scene's map.
+- `.esh-hb` buttons are about 27 px: touch actions are `touchButtons`. `THIRDPERSON` lacks Pad17: bind it.
+- No `setZoom` animation (2-3 fps at 4x on a phone), and no "fast lighting" in the engine.
+- `E.session.record(true)` sets a flag for the whole origin: record with `?record=1` only.
+- Emberdeep's save: read only, counted as its `loadSave` counts it, its key from `characterSaveKey`.
+- Determinism: time from `dt` and the game's clocks, randomness from `Math.random` or `E.rng`, never in `draw`. The
+  list's `age()` reads `Date.now()`: words on a card only, never state.
+- `ed-syntax`'s browser globals have no `history` or `sessionStorage`: write `window.history`.
+- The head: about 1.3 KB of lines a note; retire notes rather than move the block.
+- The list's tail runs inside the IIFE: it sees `LABS`, `carried` and `list`, and publishes only `window.__play.labs`.
+- Timing tests: best of 3, reported only under `--all`, never asserted while the background full run goes.
+
+**Out of scope.**
+1. Publishing anywhere: a 52in1 package or upload, a host, the repository's settings. Hard to undo: escalate.
+2. Any change to `engine/` or `engine/modules/` (section 9).
+3. Booting only a deep-linked 3D slice; a 3D hall; WebGL or WebGPU in the front door.
+4. Pip's hide-and-seek, NPCs beyond Ilsa, the statue, shrines, mannequin and prop carousels, cabinets and families,
+   a RECORD lectern.
+5. LANGUAGE and SONG pads, the light bar per wing, a gameplay attract demo.
+6. Translating the HTML list (D126) and the boot splash's words.
+7. Kit cards naming their modules, or "ask a model for one like it".
+8. Edits to the starters' shells (`src/starter/00-shell.js`, `src/starter3d/00-shell.js`) or to Emberdeep's files.
+9. An `ed:card` contract, unless the owner asks (question 7).
+10. Changing any route, `examples/labs.html`'s markup, or how a carried page behaves.
+
+## 11. Effort and the prompts
+
+Run it at extra (xhigh) effort: A1 changes the build every page goes through, and a subtle mistake there (a second
+engine copy, a route that changes, a session that won't replay) costs more than the time to get it right. Where the
+session can run multi-agent workflows, use one per part: check the facts the part relies on, build it, then review
+the diff adversarially against this plan, `CLAUDE.md` and `labs-test`'s contract before pushing.
+
+**The whole run, as one goal** (Claude Code's `/goal`):
+
+```
+/goal docs/HANDOFF-FRONT.md is carried out to the end: parts A1 to A8 are squash-merged into main in order as v0.109.0,
+v0.110.0, v0.111.0, v0.112.0, v0.113.0, v0.114.0, v0.115.0 and v0.115.1, each with its CHANGELOG section, its
+decisions in docs/DECISIONS.md and its row in the plan's Progress table (version and commit); index.html's root opens
+the Waystone Hall while ?list and #list still give the Labs list; and a full `npm test` on main after A8 passes every
+suite. The transcript shows, for each part, the `npm run test:which` choice (no EVERYTHING path after A1), the
+`npm run test:changed` result and the merge commit, and at the end the full `npm test` summary.
+How: read CLAUDE.md, DOCTRINE.md, docs/CONTROLS.md, src/emberdeep/DESIGN.md and the whole plan first; its "How to
+work" and CLAUDE.md are the rules. One part per pull request, in order, on your session's branch restarted from a
+fresh origin/main after each merge; you may open and squash-merge these pull requests yourself. For each part run a
+workflow: check the facts it relies on against today's code (line numbers are from v0.108.11; fix the plan in the same
+pull request where it is wrong), build it, then review the diff adversarially against the plan, CLAUDE.md and
+labs-test's root contract before pushing. Keep: no engine/ edit; no binary files, dependencies or network; public API
+only outside engine/; time only from dt and the game's clocks, randomness only from Math.random or E.rng; every word a
+player reads is a line; every carried page letter for letter. Each reversible call in its own commit, flagged and
+logged. Publish nothing (no 52in1 upload, no host, no repository settings). Section 8's questions take the plan's
+defaults unless the owner has answered. Read your screenshots at phone and TV sizes and the filmstrips the plan names.
+Stop early, with the goal unmet, only if a part's suites still fail after three rounds of fixes, main's full test
+fails and neither a fix nor a revert makes it pass, or the work needs a call only the owner can make; then say where
+it stands, in Progress and in the transcript.
+```
+
+**One part at a time:**
+
+```
+Read CLAUDE.md, DOCTRINE.md, docs/CONTROLS.md and src/emberdeep/DESIGN.md, then docs/HANDOFF-FRONT.md. Carry out part
+A<N> exactly as it says, on one branch and in one pull request, at the version it names. Before writing code, check
+the facts it relies on against the code (line numbers are as of v0.108.11; search by name) and fix the plan where it
+is wrong, in the same pull request. Run `npm run test:which` before pushing: after A1 it names no EVERYTHING path.
+Add the tests the part names and make them pass. When it is merged, fill in its row in Progress (version, commit,
+what you measured, anything left over) and start the full `npm test` in the background.
+```
+
+## Done means
+
+- A1 to A8 merged in order, each with its version (v0.109.0 to v0.115.1), changelog lines, pull request and row in
+  [Progress](#progress).
+- `index.html`'s root is the Waystone Hall; `#list` and `?list` keep the list; `labs-test`'s root contract (2.1)
+  holds.
+- The full `npm test` passes after the last merge.
+- The owner has, in one message: what to try (on 52in1 on a phone and on a TV), the calls made without them
+  (D123 to D132), and the questions of section 8.
+
+## Progress
+
+| Part | State | Version and commit | Notes |
+| --- | --- | --- | --- |
+| this plan | written | v0.108.12 | from a survey at v0.108.11 (`d033d37`), four designs, three judges and the measurements of 2.3 |
+| A1 the plumbing and a first room | not started | | |
+| A2 the stations, the cards and the review loop | not started | | |
+| A3 Emberdeep's look, the Gate and the opening | not started | | |
+| A4 the flip | not started | | |
+| A5 the wings dressed, the map, and the devices | not started | | |
+| A6 the toys | not started | | |
+| A7 languages, budgets, filmstrips and docs | not started | | |
+| A8 fold the plan in | not started | | |
+| the full test | after A8 | | |
