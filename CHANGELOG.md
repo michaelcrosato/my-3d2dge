@@ -5,6 +5,15 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.108.12 (2026-12-08)
+
+- **Docs**: `docs/HANDOFF-FRONT.md`, the plan to replace the play file's home (the Labs list at `index.html`'s root)
+  with the Waystone Hall: Emberdeep's Rune Hall running live on the engine, every page of `src/labs.json` a station to
+  walk to, the Ember Gate reading Emberdeep's save, To check one tap from the first paint, and the list kept at `#list`
+  and `?list`. Eight parts, v0.109.0 to v0.115.1, with no engine change: launched dark at `#hall`, the wings, the map
+  and the phone and TV passes before the flip (A5), which one word switches on in its own pull request; the owner's
+  questions in its section 8.
+
 ## 0.108.11 (2026-11-20)
 
 - **Docs**: `docs/HANDOFF-FINISH.md`'s Progress is current: A4 landed in v0.108.10 (`f5788d1`), and the full `npm test`
