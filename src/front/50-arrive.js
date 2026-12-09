@@ -80,6 +80,7 @@ function leave(s, a) {
 /** the leave scene: the background, while the list's own anchor takes the browser to the page */
 const leaveScene = {
   enter(d) {
+    lightsFor(false);
     if (!d || !d.a) return;
     let a = d.a;
     if (d.lang && !/[?&]lang=/.test(a.getAttribute('href'))) {   // (a copy that carries the language, as Open and record carries &record=1)
@@ -92,6 +93,7 @@ const leaveScene = {
 };
 /** the blank scene a return irises in from: the background, then the hall */
 const blankScene = {
+  enter() { lightsFor(false); },
   update() { const R = F.arrival; if (!R) return; F.arrival = null; const p = P.placeOf[R.at]; game.go('hall', R, { fade: 'iris', seconds: .3, at: p ? { x: p.x, y: p.y, z: 0 } : undefined }); },
   draw() { }
 };

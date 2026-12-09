@@ -5,7 +5,8 @@
  * for a kit, by the route the list made (?play=2d: the Forge; ?play=3d: the Vault), never by a title; its slot the next
  * free one in its wing, in the list's order. Past a wing's slots, and for any section the hall doesn't know, the Annex:
  * a room south of the Hall sized to fit, a row per section, so nothing is ever dropped. The To check notes are the
- * Board's, each with the station its ! hangs over. A new kit, note or section needs no edit here */
+ * Board's, each with the station its ! hangs over. The Rune Hall is Emberdeep's title room (05-look.js): its pillars
+ * are wall cells, its braziers blocked cells, as are the Gate's posts. A new kit, note or section needs no edit here */
 
 /** a station's slug: an entry's key, else its title, NFD-normalised without its accents, lowercased, each run of other
  *  characters an _, trimmed of _ (the same function as tools/lines.mjs slug, which names this one: keep them equal) */
@@ -103,6 +104,12 @@ function plan(labs, cards) {
   for (const s of stations) if (!s.note) { Object.assign(s, place(s.key, s.wing, s.kind, s.cx, s.cy)); places.push(s); }
   const floor = blocked.map(b => b ? 0 : 1);   // (the cells with a floor, whatever stands on them)
   for (const p of places.concat(signs)) blocked[p.cy * w + p.cx] = 1;
+  // the Rune Hall as Emberdeep's title room (05-look.js): its pillars wall cells of type 2, its braziers each on its
+  // own blocked cell; and the Gate's two posts, the cells either side of it
+  for (const [x, y] of TITLE_ROOM.pillars) for (let k = 0; k < 4; k++) { const i = (HALL.y0 + y + (k >> 1)) * w + HALL.x0 + x + (k & 1); cells[i] = 2; blocked[i] = 1; floor[i] = 0; }
+  const braziers = TITLE_ROOM.braziers.map(([x, y], i) => ({ cx: HALL.x0 + x, cy: HALL.y0 + y, x: (HALL.x0 + x + .5) * T, y: (HALL.y0 + y + .5) * T, phase: i * 2.3 }));
+  for (const b of braziers) blocked[b.cy * w + b.cx] = 1;
+  if (gate) for (const d of [-1, 1]) blocked[gate.cy * w + gate.cx + d] = 1;
   const placeOf = Object.create(null); for (const p of places) placeOf[p.key] = p;
   // each note's !: the station outside To check whose own address is the note's; else one with a link to it; else the
   // first with its page; else the Board alone
@@ -111,5 +118,5 @@ function plan(labs, cards) {
     const t = outside.find(s => s.route === n.route) || outside.find(s => s.links.some(([, a]) => hrefOf(a) === n.route)) || outside.find(s => s.play && s.play === n.play);
     marks[n.key] = t ? t.key : 'board';
   }
-  return { w, h, cells, blocked, floor, rooms: Object.assign({}, ROOMS, annex ? { annex } : null), doors, stations, byKey, places, placeOf, wings, gate: gate ? gate.key : null, signs, marks };
+  return { w, h, cells, blocked, floor, rooms: Object.assign({}, ROOMS, annex ? { annex } : null), doors, stations, byKey, places, placeOf, wings, gate: gate ? gate.key : null, signs, marks, braziers };
 }

@@ -24,11 +24,19 @@
 //   8. the inbox loop (A2): #board focuses the first untried note; its Play and Back mark it tried (its words' hash, the
 //      version) and open the next note's card with Play focused, one fewer left; Mark untried; a reworded note untried;
 //      back by the back-forward cache, stubbed on the live hall and once for real (reported, never failed, when the
-//      browser keeps the page out of its cache)
+//      browser keeps the page out of its cache); and (A3) a rune lit per tried note, the last mark's flare (none on a
+//      load that finds them all lit), the waystone directory's footer the version
+//  10. drift (A3; extended as later parts copy more): every value the hall copies from Emberdeep and the stress test's
+//      rune hall equal to theirs, read live from a ?play=emberdeep page (__ed) where Emberdeep has it, else from the
+//      sources: bg, the resting zoom, the title room's pillars, braziers, ambient, embers, rune light, logo, version
+//      colour and band, flicker, the braziers' drawing and light, the moss, the stones, runes and wall, the pillars'
+//      wall and the banners' colours
 //  11. controls (A2): the hall's keys one action each but the menus' pairs; the list view's none of the browser's;
 //      the jump bar keeps the list view; Tab and Enter there open a page
 //  12. touch (A2), 390x844 at 3x with touch: the touch buttons and the bar's links 44x44 or more, the bar 60 px from
 //      the corner button, no action only a HUD button
+//  13. lights (A3): a coarse pointer leaves them off; a desktop's rule lights the hall, force(40) turns them off within
+//      2 s, the list view (L) off; 300 frames stepped by hand give the same stateHash with and without the step-down
 //  16. lines (A2): lines-scan at #hall and #board, and under ?lang=en-XA the inbox, a card and the bar all lines
 // It serves the repository as tools/labs-test.mjs does (tools/routes.json) and opens the file from disk; CHROMIUM_PATH
 // picks a browser. FRONT_TIMING=report (tools/test-run.mjs --all sets it) prints the timings the later groups take and
@@ -41,6 +49,7 @@ import { pathToFileURL } from 'node:url';
 import { LIMITS } from './play.mjs';
 import { labsLines, slug } from './lines.mjs';
 import { spawnSync } from 'node:child_process';
+import { runInNewContext } from 'node:vm';
 
 const root = resolve('.'), out = join(root, 'check-output/front-test'); mkdirSync(out, { recursive: true });
 const failures = [], fail = m => { failures.push(m); console.log('  FAIL ' + m); }, ok = m => console.log('  ok   ' + m);
@@ -636,6 +645,83 @@ console.log('8. the inbox loop');
   await B2.close();
 }
 
+{
+  // the runes (A3): one per note round the circle, lit as its note is marked tried; the mark that lights the last flares
+  // the circle, a load that finds them all lit doesn't; and the waystone directory's footer is the version (3.9)
+  const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
+  const snap = () => p.evaluate(() => { const s = __front.game.debug.snapshot(); return { runes: s.runes, flare: s.flare }; });
+  const keys = await p.evaluate(() => __front.stations.filter(s => s.note).map(s => s.key)), s0 = await snap();
+  await p.evaluate(ks => ks.slice(0, -1).forEach(k => __front.tried.mark(k, true)), keys); await p.waitForTimeout(200);
+  const s1 = await snap();
+  await p.evaluate(k => __front.tried.mark(k, true), keys.at(-1)); await p.waitForTimeout(300);
+  const s2 = await snap();
+  await p.reload(); await hallRuns(p); await p.waitForTimeout(300);
+  const s3 = await snap(), n = keys.length;
+  check(n > 1 && s0.runes === 0 && s0.flare === null && s1.runes === n - 1 && s1.flare === null && s2.runes === n && s2.flare !== null && s3.runes === n && s3.flare === null && !errors.length,
+    `the runes: ${n}, none lit, then ${n - 1} with no flare, the last mark lighting all ${n} and flaring the circle, a reload with all lit not`, `the runes: ${JSON.stringify({ n, s0, s1, s2, s3 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await p.evaluate(() => __front.open('waystone')); await p.waitForFunction(() => __front.ui.screen === 'stone', null, { timeout: 5000 }).catch(() => {});
+  const foot = await p.evaluate(() => ({ label: My3D2dge.versionLabel(), shown: [...document.querySelectorAll('.esh-sh .esh-m')].filter(e => e.getBoundingClientRect().width > 0).map(e => e.textContent.trim()) }));
+  check(foot.shown.includes(foot.label) && !errors.length, `the waystone directory's footer: ${foot.label}`, `the waystone directory's footer: ${JSON.stringify(foot)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+
+console.log('10. drift');
+{
+  // every value the hall copies from Emberdeep (and the stress test's rune hall), against Emberdeep's own: its live
+  // registries where it has them (a ?play=emberdeep page: __ed), else its sources. The hall's side: 05-look.js's
+  // constants, evaluated alone (E.hex is all they call), and the other parts' sources
+  const src = f => readFileSync(join(root, f), 'utf8'), front = f => src('src/front/' + f), m = (text, re) => re.exec(text) || [], cap = (text, re) => { const r = re.exec(text); return r ? r.slice(1) : undefined; };
+  const look = runInNewContext(front('05-look.js') + '\n;({ TITLE_ROOM, PILLAR_WALL, BRAZIER, flicker, EMBERS, RUNE_LIGHT, TITLE_AMBIENT, LOGO, BANNERS, MOSS })', { E: { hex: s => s } });
+  const scenes = src('src/emberdeep/90-scenes.js'), levels = src('src/emberdeep/50-levels-core.js'), core = src('src/emberdeep/00-core.js'), stress = src('src/stress.game.js'), world = front('20-world.js');
+  const same = (what, mine, theirs, whose = 'Emberdeep\'s') => { const a = JSON.stringify(mine), b = JSON.stringify(theirs), short = b && b.length > 90 ? b.slice(0, 87) + '...' : b;
+    check(b !== undefined && a === b, `drift: ${what}, as ${whose} (${short})`, `drift: ${what}: the hall's ${a}, ${whose} ${b}`); };
+  const num = s => s === undefined ? undefined : Number(s), list = s => s === undefined ? undefined : JSON.parse(s.replace(/'/g, '"'));
+  // Emberdeep's core: bg and the resting zoom (00-core.js:55, :82)
+  same('bg (00-core.js)', m(front('00-core.js'), /const BG = '(#\w+)'/)[1], m(core, /view: [^,]+, bg: '(#\w+)'/)[1]);
+  same('the resting zoom (00-core.js)', num(m(front('99-start.js'), /start: ([\d.]+), tall/)[1]), num(m(core, /const OPT_DEFAULT = \{[^}]*?zoom: ([\d.]+)/)[1]));
+  // the title room (90-scenes.js:195, :198, :200, :224, :237, :240, :241, :248)
+  same('the title room\'s pillars', look.TITLE_ROOM.pillars, list(m(scenes, /for \(const \[px0, py0\] of (\[\[[^;]*?\]\])\) for \(let k = 0; k < 4; k\+\+\) cells\[[^\]]*\] = 2;/)[1]));
+  const br = m(scenes, /for \(const \[x, y\] of (\[\[[^;]*?\]\])\) L0\.torches\.push\(\{[^}]*?kind: 'brazier', color: '(#\w+)', r: ([\d.]+)/);
+  same('the title room\'s braziers, their colour and body', [look.TITLE_ROOM.braziers, look.BRAZIER.color, look.BRAZIER.r], br[1] && [list(br[1]), br[2], num(br[3])]);
+  same('the title room\'s ambient', look.TITLE_AMBIENT, num(m(scenes, /enterWorld\(L0\); L\.ambient = ([\d.]+);/)[1]));
+  const em = m(scenes, /Math\.random\(\) < dt \* (\d+)\) \{ const b = rnd\.pick\(ED\.L\.torches\); P\.add\(\{ kind: 'ember', x: b\.x \+ \(Math\.random\(\) - \.5\) \* (\d+), [^}]*?z: (\d+), vx: \(Math\.random\(\) - \.5\) \* (\d+), [^}]*?vz: (\d+) \+ Math\.random\(\) \* (\d+), max: ([\d.]+), color: '(#\w+)'/);
+  same('the embers', look.EMBERS, em[1] && { rate: num(em[1]), z: num(em[3]), spread: num(em[2]), v: num(em[4]), vz: [num(em[5]), num(em[6])], max: num(em[7]), color: em[8] });
+  const rl = m(scenes, /L\.add\(L0\.w \* 8, L0\.h \* 8, (\d+), (\d+), ([\d.]+) \+ ([\d.]+) \* Math\.sin\(game\.time \* ([\d.]+)\), \{ color: '(#\w+)'/);
+  const ts = [0, .4, 1.3, 2.9, 7.7];
+  same('the rune light (height, radius, colour, intensity over time)', [look.RUNE_LIGHT.z, look.RUNE_LIGHT.radius, look.RUNE_LIGHT.color, ts.map(t => +look.RUNE_LIGHT.i(t).toFixed(9))],
+    rl[1] && [num(rl[1]), num(rl[2]), rl[6], ts.map(t => +(num(rl[3]) + num(rl[4]) * Math.sin(t * num(rl[5]))).toFixed(9))]);
+  const lg = m(scenes, /E\.font\.title\(g, 'EMBERDEEP', [^;]*?scale: H < (\d+) \? (\d) : (\d), colors: (\[[^\]]*\]), depth: (\d)/);
+  same('the logo (colours, depth, scale either side of its height)', [look.LOGO.colors, look.LOGO.depth, look.LOGO.scale(num(lg[1]) - 1), look.LOGO.scale(num(lg[1]))], lg[1] && [list(lg[4]), num(lg[5]), num(lg[2]), num(lg[3])]);
+  same('the version\'s colour', look.LOGO.version, m(scenes, /\('v' \+ E\.version \+ ' • ' \+ E\.build\)\.toUpperCase\(\), [^;]*?'(#\w+)', UI_tf/)[1]);
+  const band = m(scenes, /px\.blend\(g, ([\d.]+) \* a, 'normal', \(\) => \{ for \(let y = 0; y < 64 \+ top; y\+\+\) px\.rect\(g, 0, y, W, 1, '(#\w+)'\)/);
+  same('the logo\'s band', [look.LOGO.band, m(front('00-core.js'), /const BG = '(#\w+)'/)[1]], band[1] && [num(band[1]), band[2]]);
+  // the braziers (50-levels-core.js:454-476): flicker, the bowl and fire as drawn, the light
+  same('flicker', String(look.flicker).replace(/^t => /, ''), m(levels, /const flicker = t => (.+);/)[1]);
+  const body = (text, name) => { const i = text.indexOf('function ' + name + '('); if (i < 0) return undefined; for (let k = text.indexOf('{', i), d = 0; k < text.length; k++) { if (text[k] === '{') d++; else if (text[k] === '}' && !--d) return text.slice(i, k + 1); } };
+  for (const f of ['drawBrazierBase', 'drawBrazierFlame']) same(`${f}, as drawn (E.px for px)`, (body(front('05-look.js'), f) || '').replace(/E\.px\./g, 'px.'), body(levels, f));
+  const li = m(levels, /L\.add\(b\.x, b\.y, (\d+), b\.radius \|\| (\d+), \(b\.i \|\| ([\d.]+)\) \* flicker\(b\.t\)/);
+  same('a brazier\'s light (height, radius, intensity)', [look.BRAZIER.z, look.BRAZIER.radius, look.BRAZIER.i], li[1] && [num(li[1]), num(li[2]), num(li[3])]);
+  // the moss's rule (50-levels-core.js:323-324): a type-1 wall beside the cell, noise over .55
+  const rule = /E\.noise2\(x \* \.13, y \* \.13\) > \.55/;
+  check(rule.test(levels) && /m\.cell\(cx \+ ox, cy \+ oy\) === 1\) wall = 1/.test(levels) && rule.test(world) && /P\.cells\[y \* P\.w \+ x\] === 1/.test(world), 'drift: the moss\'s rule, as Emberdeep\'s (a wall of type 1 beside, noise over .55)', 'drift: the moss\'s rule differs from Emberdeep\'s (50-levels-core.js:323-324)');
+  // the stress test's rune hall (src/stress.game.js:43-44, :62): its stones, runes, moss and wall
+  same('the stones', m(world, /^const PAL = (.*);$/m)[1], m(stress, /^const PAL = (.*);$/m)[1], 'the stress test\'s');
+  same('the runes', m(world, /^const (RUNE = \[[^\]]*\], RUNE_HI = \[[^\]]*\])/m)[1], m(stress, /^const (RUNE = \[[^\]]*\], RUNE_HI = \[[^\]]*\])/m)[1], 'the stress test\'s');
+  same('the runes\' colours (60-toys.js)', cap(front('60-toys.js'), /RUNE_COL = \{ off: '(#\w+)', on: '(#\w+)'/), cap(stress, /RUNE = \[\.\.\.E\.hex\('(#\w+)'\)[^\]]*\], RUNE_HI = \[\.\.\.E\.hex\('(#\w+)'\)/), 'the stress test\'s');
+  same('the moss', look.MOSS, cap(stress, /MOSS = \[E\.hex\('(#\w+)'\), E\.hex\('(#\w+)'\)\]/), 'the stress test\'s');
+  same('the walls (type 1)', m(world, /const WALLS = \{ 1: (\{[^}]*\})/)[1], m(stress, /^\s*1: (\{ h: \d+, cut: [^}]*\}),$/m)[1], 'the stress test\'s');
+  // live: the pillars' wall (REG.themes.crypt.walls[2], 50-levels-core.js:228) and the banners' colours (the characters')
+  const { p, ctx, errors } = await open(PLAY + '?play=emberdeep');
+  await p.waitForFunction(() => window.__ed && __ed.REG && __ed.CHARACTERS, null, { timeout: 30000 }).catch(() => {});
+  const ed = await p.evaluate(ids => window.__ed ? { wall: __ed.REG.themes.crypt.walls[2], colors: ids.map(id => __ed.CHARACTERS[id] && __ed.CHARACTERS[id].color) } : null, look.BANNERS.map(b => b.id));
+  const W2 = ed && ed.wall, pick = o => o && { h: o.h, top: o.top, side: o.side, line: o.line, course: o.course, roof: o.roof };
+  same('the pillars\' wall (wall type 2, live)', pick(look.PILLAR_WALL), pick(W2));
+  check(ed && W2 && Object.keys(W2).sort().join() === Object.keys(look.PILLAR_WALL).sort().join(), 'drift: the pillars\' wall holds nothing the hall\'s copy lacks', `drift: the pillars' wall: Emberdeep's keys ${W2 && Object.keys(W2).join(', ')}, the hall's ${Object.keys(look.PILLAR_WALL).join(', ')}`);
+  same('the banners\' colours (live)', look.BANNERS.map(b => b.color), ed && ed.colors);
+  check(!errors.length, 'drift: Emberdeep\'s page loaded without an error', 'drift: Emberdeep\'s page: ' + errors.slice(0, 3).join(' | '));
+  await ctx.close();
+}
+
 console.log('11. controls');
 {
   const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
@@ -680,6 +766,58 @@ console.log('12. touch (390x844, 3x, touch)');
   check(r.touch.length >= 2 && !small.length && !close.length && !only.length && !errors.length, `${r.touch.length} touch buttons (${r.touch.map(b => b.text).join(', ')}) and ${r.bar.length} bar links each at least 44x44, the bar 60 px or more from the corner button, no action only a HUD button`,
     `touch: ${JSON.stringify({ touch: r.touch.map(b => b.text), small, close, only, corner: !!r.corner })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
+}
+
+console.log('13. lights');
+{
+  // a phone ((pointer: coarse), as Playwright's touch devices report): no canvas lighting, the glow baked in
+  const { p, ctx, errors } = await open(PLAY + '#hall', { ctxo: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true } }); await hallRuns(p);
+  await p.waitForTimeout(3000);
+  const b = await p.evaluate(() => ({ coarse: matchMedia('(pointer: coarse)').matches, rule: __front.budget.rule, lit: __front.game.lights.enabled }));
+  check(b.coarse && !b.rule && !b.lit && !errors.length, 'a coarse pointer: the lights off after 3 s', `a coarse pointer: ${JSON.stringify(b)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+{
+  // a desktop: the rule lights it (whether the step-down has turned them off on this machine is its frame costs'); a
+  // forced cost of 40 ms turns them off within 2 s; the list view turns them off
+  const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
+  await p.waitForTimeout(2200);   // (a whole window of real frames first)
+  const b0 = await p.evaluate(() => ({ rule: __front.budget.rule, lit: __front.budget.lit, median: __front.budget.median }));
+  check(b0.rule && !errors.length, `a desktop: the rule lights the hall (lit ${b0.lit}, the median frame ${b0.median.toFixed(1)} ms)`, `a desktop: ${JSON.stringify(b0)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  const t0 = Date.now();
+  await p.evaluate(() => __front.budget.force(40));
+  const off = await p.waitForFunction(() => !__front.budget.lit, null, { timeout: 2000, polling: 50 }).then(() => true, () => false), took = Date.now() - t0;
+  const b1 = await p.evaluate(() => ({ lit: __front.budget.lit, enabled: __front.game.lights.enabled, median: __front.budget.median }));
+  check(off && !b1.enabled && b1.median >= 40 && !errors.length, `force(40): the lights off in ${took} ms (2 s at most), the median ${b1.median} ms`, `force(40): ${JSON.stringify({ off, took, b1 })}`);
+  await ctx.close();
+  const L = await open(PLAY + '#hall'); await hallRuns(L.p);
+  await L.p.keyboard.press('l'); await L.p.waitForFunction(() => __front.game.sceneName === 'list', null, { timeout: 5000 }).catch(() => {});
+  await L.p.waitForTimeout(300);
+  const lv = await L.p.evaluate(() => ({ scene: __front.game.sceneName, lit: __front.game.lights.enabled }));
+  check(lv.scene === 'list' && !lv.lit && !L.errors.length, 'the list view (L): the lights off', `the list view: ${JSON.stringify(lv)}${L.errors.length ? ' errors: ' + L.errors.join(' | ') : ''}`);
+  await L.ctx.close();
+}
+{
+  // the step-down only draws: 300 frames stepped by hand (the loop stopped; frame costs zeroed, so only force steps
+  // down) from the same place, walking, with and without force(40), give the same stateHash every frame
+  const run = async force => {
+    const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
+    const r = await p.evaluate(force => {
+      const F = __front, G = F.game, hs = []; G.stop();
+      G.debug.teleport(520, 776); F.hero.facing = 1; G.stats.updateMs = G.stats.renderMs = 0;
+      if (force) F.budget.force(40);
+      const lit0 = G.lights.enabled; G.input.hold('right'); G.input.hold('down');
+      for (let i = 0; i < 300; i++) { if (i === 150) G.input.hold('down', false); G.advance(1 / 60, { draw: true }); hs.push(G.stateHash().join(',')); }
+      G.input.hold('right', false);
+      return { hs, lit0, lit: G.lights.enabled };
+    }, force);
+    await ctx.close();
+    return Object.assign(r, { errors });
+  };
+  const a = await run(false), b = await run(true), diff = a.hs.findIndex((h, i) => h !== b.hs[i]);
+  check(a.hs.length === 300 && diff < 0 && a.lit0 && a.lit && b.lit0 && !b.lit && new Set(a.hs).size > 100 && !a.errors.length && !b.errors.length,
+    `the step-down: 300 frames walking, the same stateHash with and without force(40) (lit throughout without it, stepped down with it; ${new Set(a.hs).size} distinct states)`,
+    `the step-down: ${JSON.stringify({ frames: a.hs.length, firstDiff: diff, a: diff < 0 ? null : a.hs[diff], b: diff < 0 ? null : b.hs[diff], lit: [a.lit0, a.lit, b.lit0, b.lit] })}${a.errors.concat(b.errors).length ? ' errors: ' + a.errors.concat(b.errors).join(' | ') : ''}`);
 }
 
 console.log('16. lines');

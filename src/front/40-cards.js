@@ -22,7 +22,7 @@ const NOTES = P.wings.board, HASH = new Map(NOTES.map(n => [n.key, fnv([n.entry.
  *  read them), and read again when another page of the origin changes them */
 let MARKS = null;
 const marks = () => { if (!MARKS) { const m = keep.get('tried', {}); MARKS = m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } return MARKS; };
-addEventListener('storage', e => { if (!e.key || e.key === 'my3d2dge:front:tried') { MARKS = null; barCount(); } });
+addEventListener('storage', e => { if (!e.key || e.key === 'my3d2dge:front:tried') { MARKS = null; barCount(); runesChanged(); } });
 /** the version a note was tried on, or null */
 const triedOn = n => { const v = marks()[HASH.get(n.key)]; return typeof v === 'string' ? v : null; };
 const untried = () => NOTES.filter(n => !triedOn(n));
@@ -36,7 +36,7 @@ function markTried(n, on) {
   if (on) m[h] = E.version; else delete m[h];
   MARKS = m;
   if (!keep.set('tried', m) && !unkept) { unkept = true; ui.toast(say('front.toast.unkept', null, 'Marks not kept'), say('front.toast.unkept.text', null, 'This browser keeps nothing for this page: the marks last until it closes.')); }
-  barCount();
+  barCount(); runesChanged();   // (the runes round the circle: 60-toys.js)
 }
 /** the stations whose ! shows: the targets of the notes still to try */
 function markedPlaces() { const out = new Set(); for (const n of untried()) out.add(P.marks[n.key]); return out; }
@@ -104,8 +104,11 @@ function inbox(o = {}) {
   ui.show('inbox', { kicker: wingName('board'), title: sectionTitle('check'), text: inboxText, actions: inboxRows, back: null });
 }
 
-/* ---------- the waystone's directory: the wings, then a wing's stations ---------- */
+/* ---------- the waystone's directory: the wings, then a wing's stations; its footer the engine's version and build (the
+ * logo's line, 05-look.js), there once the opening is over ---------- */
 let wingAt = null, wingPage = 0;
+/** the version line: E.versionLabel()'s words as they are, through a line (front.version), so en-XA marks it */
+const versionLine = () => say('front.version', { version: E.versionLabel() }, '{version}');
 const DIR_WINGS = ['road', 'forge', 'vault', 'workshop', 'annex'];
 /** open the directory, fresh: the wings (the one used last focused), and over them the wing used last at its page, as
  *  the player left it (Back: the wings) */
@@ -117,7 +120,7 @@ function directory() {
     return out;
   };
   ui.hide();
-  ui.show('stone', { kicker: say('front.waystone', null, 'The waystone'), title: say('front.stone.title', null, 'Where to?'), text: say('front.stone.text', null, 'Every page this engine has made, by where it stands in the hall.'), actions: rows, back: null });
+  ui.show('stone', { kicker: say('front.waystone', null, 'The waystone'), title: say('front.stone.title', null, 'Where to?'), text: say('front.stone.text', null, 'Every page this engine has made, by where it stands in the hall.'), actions: rows, back: null, footer: versionLine });
   if (wingAt && wingAt !== 'board' && P.wings[wingAt] && P.wings[wingAt].length) wing(wingAt);
 }
 /** open a wing's stations, page by page; picking one carries the Wanderer there */
@@ -128,7 +131,7 @@ function wing(w, page) {
   const rows = list.slice(wingPage * PER, wingPage * PER + PER).map((s, i) => ({ label: titleOf(s), primary: i === 0, fn: () => jump(s.key) }));
   if (pages > 1) rows.push({ label: say('front.page.prev', null, '◂ Previous'), primary: false, fn: () => { wing(w, wingPage - 1); refocus(say('front.page.prev', null, '◂ Previous')); } },
     { label: say('front.page.next', null, 'Next ▸'), primary: false, fn: () => { wing(w, wingPage + 1); refocus(say('front.page.next', null, 'Next ▸')); } });
-  ui.show('wing', { kicker: say('front.waystone', null, 'The waystone'), title: wingName(w), text: pages > 1 ? say('front.page.of', { page: wingPage + 1, pages }, 'Page {page} of {pages}') : '', actions: rows, back: null });
+  ui.show('wing', { kicker: say('front.waystone', null, 'The waystone'), title: wingName(w), text: pages > 1 ? say('front.page.of', { page: wingPage + 1, pages }, 'Page {page} of {pages}') : '', actions: rows, back: null, footer: versionLine });
 }
 /** the directory at a wing (#wing/<id>): its stations over the wings */
 function directoryAt(w) { if (w !== wingAt) { wingAt = w; wingPage = 0; } directory(); }

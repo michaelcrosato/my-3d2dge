@@ -6,8 +6,9 @@
  * by plan(): 10-plan.js), their cards, the Board's inbox of notes to try, the waystone's directory and the way out and
  * back (50-arrive.js), all plain; the look, the Gate's save, the map, the toys and the languages follow. Until the flip
  * (A5) the root is still the list, and the hall runs only at its own addresses (#hall, #at/..., #gate, #board, #wing/...).
- * Its parts: 00 core; 10 the plan; 20 the world (map, floor, stations drawn); 30 the Wanderer; 40 the cards (E.Shell);
- * 50 arriving and leaving; 55 the list view's pad; 99 the scenes (blank, hall, list, leave), the start and the handles.
+ * Its parts: 00 core; 05 the look (Emberdeep's Rune Hall: its values, copied, and the logo); 10 the plan; 20 the world
+ * (map, floor, stations drawn); 25 the lights; 30 the Wanderer; 40 the cards (E.Shell); 50 arriving and leaving; 55
+ * the list view's pad; 60 the toys (the runes); 99 the scenes (blank, hall, list, leave), the start and the handles.
  * Keys: move (WASD, the arrows, the stick, the d-pad), USE (E, Enter, Space, ✕: open what is near), T or △ the
  * waystone, C or L1 the notes to try, L the list of every page, P or Options the pause menu; a click or a tap walks there.
  * How it runs: the play file's runner (tools/play.mjs) runs the engine's part, then this one, at the root only (never
@@ -19,7 +20,7 @@
  * with E.t(id, values, the English) so no id ever shows; the build puts them in the play file's head (@play-lines).
  * Handles, for agents and tests: window.__front { game, ui, hero, frames, card, leaving, arrival, redirect, plan(labs,
  * cards), layout, stations, station(key), near(), go(key), open(key), leave(key, label), list(on), tried { on, mark,
- * left } }, window.__game
+ * left }, budget { rule, lit, median, force(ms) } }, window.__game
  * { game, front }, game.debug { snapshot(), teleport(x, y) }, game.stateHash.
  * Source: src/front/*.js, joined in name order into one script by tools/build.mjs (@play-run src/front).
  * ============================================================================= */
@@ -32,7 +33,7 @@ if (!PLAY || !PLAY.hall || PLAY.failed) return;   // (the runner runs it only wh
 const T = 16, MW = 74, MH = 62;   // the map: 74 x 62 cells of 16 units (docs/HANDOFF-FRONT.md 3.2)
 const HALL = { x0: 17, y0: 36, x1: 46, y1: 59 };   // the Rune Hall's walls, in cells, inclusive
 const CIRCLE = { cx: 32, cy: 48 };   // the rune circle, where the Wanderer starts
-const BG = '#05040a';   // the void around the rooms, and the canvas behind it
+const BG = '#05040a';   // the void around the rooms, and the canvas behind it (Emberdeep's bg: src/emberdeep/00-core.js:55)
 /** the centre of a cell, in world units */
 const at = (cx, cy) => ({ x: (cx + .5) * T, y: (cy + .5) * T });
 /** a line in the player's language, with its English (E.t shows the bare id without one) */
