@@ -48,6 +48,9 @@ it fun, like what https://github.com/michaelcrosato/shardfall did."
   draws her: her rig, her circlet, her lantern), `70-audio.js`, `90-scenes.js:1-20`, `:120-140` (`dropIn`, the
   landing) and `:170-250`, `92-gallery.js:18-23` (the training dummy's spring), `96-hero-clips.js`, `99-start.js`;
   `src/stress.game.js:43-66`; `src/starter/10-adventure.js:151-162`; `src/starter/90-start.js`.
+- For A4, also: the engine's cut walls (`isFront`, engine:6394-6401), the Shell's map and minimap (engine:10276,
+  :10337-10347, :10543, :10563-10650), the 3D edition's renderer (`engine/my-3d2dge-3d.js:319-325`) and its physics'
+  build (`tools/vendor-3d.mjs:19-21`), and the hall's `20-world.js`, `40-cards.js` and `99-start.js` as A3 left them.
 
 ## How to work
 
@@ -190,7 +193,7 @@ link is 9 Mbps and 60 ms at 4x, at 390x844@3. The probes were scratch pages with
    engine:3604: the hall sees `game.zoom` leave the start zoom) end it too, so no pan runs at a zoom the player chose.
 5. **From `DOMContentLoaded`:** the hall runs the late motion-capture parts, and the camera pans from the Gate down the
    road to the rune circle: 2.4 s of game time, `inOutCubic`, by `game.focus` at a fixed zoom, never a `setZoom` glide.
-   While it runs, `game.follow(null)` (the hall's `enter` follows him, `99-start.js:52`, and a follow re-focuses after
+   While it runs, `game.follow(null)` (the hall's `enter` follows him, `99-start.js:62`, and a follow re-focuses after
    every update, engine:3617-3621) and `cam.smooth = 0` (a locked camera, engine:3346; the default .18, engine:3020,
    trails the pan, and `_enter` never puts it back, so the opening does). The first frame focuses the Gate with
    `cam.snap`. The pan ends on the circle at z 16, so `game.follow(hero)` (z 16 by default, a snap: engine:3319) takes
@@ -262,14 +265,14 @@ the first frame at about 0.5 s, the landing at about 4.7 s.
 
 ### 3.2 The map
 
-74 x 62 cells of 16 px, in Emberdeep's iso view (north, -y, is up-right on screen). Coordinates are cells; the drawing
-is a schematic, not to scale.
+74 x 62 cells of 16 world units (taller when the plan has an Annex: `10-plan.js:90`), in Emberdeep's iso view (north,
+-y, is up-right on screen). Coordinates are cells; the drawing is a schematic, not to scale.
 
 ```
  x: 0          15 17         29   35          46 49 51                   71 73
  y0                +----------- GATE APSE (17..46, 0..13) -----------+
                    |  Codex banner   EMBER GATE (32,3)   Dan banner  |
-                   |  ash weather · one cold brazier                 |
+                   |  falling ash (particles) · one cold brazier     |
  y13               +-----------+  ROAD (29..35)  +-------------------+
                                | (32,18) Stress test |     +----- VAULT (51..71, 18..38) -----+
                                | (32,23) Perspective |     | FAR GATE (61,20): 3D in one file |
@@ -281,29 +284,46 @@ is a schematic, not to scale.
      | benches (4): |  | braziers (27,44) (37,44)       |  | Animation lab: a mannequin         |
      |  Mocap Lab   W  | NOTICE BOARD (19,42)           E  | GREAT ANVIL (61,51): All in one    |
      |  Asset Lab   |  | RUNE CIRCLE (32,48) + 6 pads   |  |   file                             |
-     | scaffolds(4):|  | ILSA + WAYSTONE (44,46)        |  | one cold brazier, one ember        |
+     | scaffolds(4):|  | WAYSTONE (44,46), ILSA (42,46) |  | one cold brazier, one ember        |
      |  Vehicle Lab |  | braziers (27,52) (37,52)       |  |                                    |
      |  Track Lab   |  | pillars  (23,53) (39,53)       |  |                                    |
      |              |  | DUMMIES (29,57) (32,57) (35,57)|  |                                    |
  y59 |              |  +---- south door (Annex only) ---+  +------------------------------------+
- y61 +--------------+       ANNEX (y61 and down): unknown sections and any overflow, sized to fit
+ y60 +--------------+       ANNEX (y62 and down, through the south door x30-34 y59-62): unknown sections and any
+                            overflow, sized to fit
 ```
 
-- Doors: west x15-17 y46-49; east x46-49 y50-53; north (the Hall to the road) x30-34 at y36; the Forge to the Vault
-  x58-61 y38-40; south to the Annex only when the plan needs one.
+- Doors (`DOORS` and `SOUTH`, `10-plan.js:18`; cut at :91-96): the road to the Gate's apse x30-34 at y13; the Hall to
+  the road x30-34 at y36; west x15-17 y46-49; east x46-49 y50-53; the Forge to the Vault x58-61 y38-40; south to the
+  Annex x30-34 y59-62, only when the plan has one.
 - The view: scene options `view: 'iso'`, `views: ['iso', 'threequarter']`, `camera: { zoom: [.75, 2], start: 1.25,
   tall: 1.5 }` (engine:3351-3368). The hall never animates the zoom; the VIEW pad's change is one step.
 - Walls: the stress test's rune-hall wall, type 1 (`h 46`, `cut`, `cutH 7`: `src/stress.game.js:59-66`): in each view
-  the walls between the camera and the floor are cut down to 7 (engine:6394-6402), whoever stands there, and the
-  Wanderer and Ilsa are drawn with `r.actor(…, { xray: true })`, so their silhouettes show through anything else in
-  front (`src/stress.game.js:602`; Emberdeep's `HERO_XRAY`, `20-hero.js:403`). A cut that follows the hero would be a
-  `map.isFront` replacement (engine:6394-6395); the hall needs none. `E.TileMap` chunks on.
-- Sightlines: from the circle the north door frames the road with the Gate's fire at its end, a beacon up-right; the
-  Board and the west door on one side, Ilsa and the east door on the other, the dummies in front. Through the east
-  door the Forge's great anvil glows straight ahead. The opening's pan travels the road, so the first thing anyone
-  sees is how the world fits together.
-- Upright phone: `camera.tall` zooms 1.5x when the screen is taller than 1.3 times its width (engine:3131), framing
-  the circle with the Board, Ilsa and the dummies at its edges; the rest is a press away (the waystone, the map).
+  a wall is cut down to 7 when floor lies behind it, away from the camera (engine:6396-6401), whoever stands there.
+  The engine reads cell 0 behind a wall as floor, and the hall's void is cell 0 (`10-plan.js:90`), so left alone it
+  cuts the far walls too: 414 of the 452 type-1 cells in iso, 24 of the Hall's north wall's 25 (the other 5 are the
+  door). The stress test escapes this only because its far walls sit on the map's edge, where `cell()` is -1
+  (engine:5960). A4 sets `map.isFront = (cx, cy, v) => …` (public: engine:6394-6395) right after `20-world.js:43`: the
+  engine's test (engine:6396-6400) with `cell === 0 && !isVoid(x, y)` (`20-world.js:15`) in place of `cell === 0`.
+  That cuts 220 in iso and leaves the north wall standing but for x35, by the door. It also corrects `20-world.js`'s
+  header (:4-5), which repeats the old claim. The Wanderer is drawn with `r.actor(…, { xray: HERO_XRAY })`
+  (Emberdeep's, `20-hero.js:403`, copied at `30-hero.js:9`, :57), so his silhouette shows through anything in front;
+  Ilsa is outlined as Emberdeep's townsfolk are (`30-hero.js:183-190`) and is not seen through walls. `E.TileMap`
+  chunks on.
+- Sightlines, as he walks (the camera follows him at 1.25, `99-start.js:62`: 427 game px wide on a 1280x800 desktop,
+  480 on a 1920x1080 TV, 20 px of Δx−Δy a cell): from the circle the picture holds the Hall's middle (the Board, the
+  four braziers, two of the dummies). The north door sits at the top-right edge on a TV and just past it on a
+  desktop, with Ilsa and the east door at the same right edge; the west door lies past the left one. Walking north
+  brings the road up-right with the Gate's fire at its end (once the north wall stands: the Walls bullet). Inside the
+  Forge the great anvil comes into view. The opening's pan travels the road, so the first thing anyone sees is how the
+  world fits together.
+- Upright phone: `camera.tall` is the start zoom while the screen is taller than 1.3 times its width (engine:3131,
+  :3139): 1.5 in place of 1.25. On a 390x844@3 phone the picture is 320 x 693 game px (engine:706-708), so at 1.5 it
+  holds the circle, two of the braziers ((27,44), (37,52)) and the east dummy (35,57). The Board (−168), Ilsa (+288),
+  the waystone (+336), the other two dummies (−216, −288) and the other two braziers (±216) sit past the sides (24 px
+  of Δx−Δy a cell against a half-width of 160). A4's phone pass picks one: keep 1.5 and say so, or use a `tall` of
+  about .8, which frames the Board, Ilsa and the dummies. The waystone is a press away (TRAVEL); the map's phone path
+  is 3.6's.
 
 ### 3.3 Stations
 
@@ -332,7 +352,7 @@ other. `plan()` and `labsLines()` throw on a duplicate.
 | `line` (5) | the road | Emberdeep (`page: emberdeep`) is the Ember Gate (32,3); the others are milestones in `labs.json` order from the Hall north, 5 cells apart (2.5 apart past 4; past 8, the Annex) |
 | `kits` (35) | by the route the list made (`play()`, `src/labs.template.html:112-116`), never by a title | `?play=2d…` to the Forge: the genre kits and the Animation lab (a mannequin) on anvils in rows of 6 (30 slots); All in one file (`?play=2d`) the great anvil (61,51). `?play=3d…` to the Vault: 3D in one file (`?play=3d`) the Far Gate (61,20); the slices rifts on an arc (9 slots) |
 | `keep` (2) | the Workshop | benches (4 slots): Mocap Lab, Asset Lab |
-| `temporary` (2) | the Workshop | scaffolds (4 slots), each with its question on a sign: Vehicle Lab, Track Lab |
+| `temporary` (2) | the Workshop | scaffolds (4 slots): Vehicle Lab, Track Lab. Standing on a scaffold's ring shows its question as the HUD's tip (`tip: { title, text }` in the hall's one `hud()` call a step, A4's item 5), and its card leads with it (`40-cards.js:58`). At 259 and 433 characters a question is too long for words drawn in the world (on a phone the longer tip runs to about 8 lines) |
 | any other | the Annex | a room south of the Hall sized to its entries, a row of 8 plinths (or more rows) per section in the list's order, each section's sign at its first row's west end, and the Annex's name at the Hall's south door. Any wing's overflow goes there too: nothing is ever dropped |
 
 Coverage: each of the 192 `#list a` is reachable from exactly one card (75 main anchors and 117 carried links).
@@ -345,13 +365,33 @@ Coverage: each of the 192 `#list a` is reachable from exactly one card (75 main 
   "Look for: <look>"; for a Temporary lab its question, "Deviates: …", "Led to: …" and "Added <date> · <age>" (the age
   as the list's `age()` works it out, `src/labs.template.html:122`: words on a card, never game state); for the road
   "Made <made>".
-- Status: for a note, "Tried on vX" or "Not tried yet". In the Vault, the 3D notice: it checks WebGL 2 and WebAssembly
-  and names what is missing, or says the 3D edition takes about 11 s to open on a desktop. It informs, and never
-  disables Play.
+- Status: for a note, "Tried on vX" or "Not tried yet". On every card whose page is the 3D edition (`play` `'3d'`: the
+  Vault's eight, and the five 3D notes on the Board: HORROR, 3D ACTION, RACING, FLIGHT, CRAWLER), the 3D notice. It
+  checks, without loading the 3D libraries: WebGL 2 (one throwaway `getContext('webgl2')` on a 1x1 canvas, released
+  with `WEBGL_lose_context`, once a visit, the answer kept); WebAssembly with SIMD (`WebAssembly.validate` of a module
+  holding one v128 instruction, since the vendored Rapier is its SIMD build: `tools/vendor-3d.mjs:19-21`); and import
+  maps (`HTMLScriptElement.supports('importmap')` where `supports` exists). It names what is missing, or says the 3D
+  edition takes a while to open (2.3 timed about 11.5 s in headless Chromium drawing WebGL in software; no real device
+  has been timed, so the line gives no number). It informs, and never disables Play. The 3D edition draws with WebGPU
+  where there is one, else with WebGL 2 (`engine/my-3d2dge-3d.js:319-325`); WebGL 2 is the floor the notice asks for,
+  since a WebGPU adapter is only asked for asynchronously, and a browser with WebGPU but no WebGL 2 is the one case it
+  misreads (it only informs).
 - Buttons: **Play** (the entry's main anchor), one per carried link with its label, **Back**. A note adds **Open and
-  record** (its route with `&record=1` before the `#`), **Mark tried** or **Mark untried**, **Next note ▸**, **All
-  notes**, and **Copy a note** (`<title> · <E.diagnose().short> · <route>`; a selectable text box where there is no
-  clipboard).
+  record** (its route with `&record=1` added to its query, before the `#` where the route has one: `withParam`,
+  `50-arrive.js:19`; the TV note, whose route has none, opens `?play=emberdeep&record=1`), **Mark tried** or **Mark
+  untried**, **Next note ▸**, **All notes**, and **Copy a note** (`<title> · <E.diagnose().short> · <route>`, `.short`
+  being `v<version> · <build> · <browser> · <screen> · <scene>`, engine:3956).
+- Open and record: the card says where the session is kept: save it from that page's pause menu (Save session), or in
+  Emberdeep from Settings · Tools · Save this session, before coming back, because Back drops it (a recording lives
+  only in that page's memory: engine:11532-11541).
+- Copy a note: the clipboard may be missing (`navigator.clipboard` undefined at an insecure http address) or refuse
+  (`writeText` rejects in a frame without clipboard-write, with no user activation, or with no focus). Then the same
+  text shows in a read-only `<textarea>` of the hall's own (set as its `.value`), focused and selected with
+  `setSelectionRange(0, length)`, so ⌘C or Ctrl+C copies it: keys typed in a text field never reach the game
+  (engine:849-857), whereas over a selected paragraph the engine prevents Ctrl+C's default, C being bound to the
+  hall's inbox (`00-core.js:55`). The field is never put into a Shell screen's DOM after `ui.show`, because each render
+  replaces that DOM (engine:10591). It has its own Escape and Back, since an Escape typed in it reaches nothing else.
+  The screen is the same whatever the clipboard answers (section 10's determinism).
 
 **The Ember Gate's card** (the `line` section's Emberdeep entry) reads Emberdeep's save and never writes it.
 - The character is `E.store` `ed:character`, default `wanderer` (`18-characters.js:55`); its save is `ed:save` for the
@@ -463,9 +503,16 @@ engine:10226) and never a dense web screen (`docs/CONTROLS.md:23`):
 Picking one carries the Wanderer there with a swirl and opens its card; the directory reopens at the wing used last.
 It is the pad's path to every page: the map's pick is pointer-only (engine:10563-10565).
 
-**The map.** M, Tab, Create (Pad8) or the touchpad click (Pad17) open the Shell map of the plan, with the wings, the
-**!** marks and the Wanderer; a click or tap on a station walks there. On desktop and TV the Shell's minimap sits
-bottom-right (engine:10147), above the touch buttons where they show.
+**The map.** M, Tab, Create (Pad8) or the touchpad click (Pad17) open the Shell map of the plan, and so does a **Map**
+item A4 adds to the pause menu (beside Directory, To check and Every page, `40-cards.js:11-15`: a phone's only way in,
+with no `.esh-hb` button, 3.8), with the wings, the **!** marks and the Wanderer. A click on a station closes the map
+and carries the Wanderer there with a swirl, opening its card, as the directory does (`jump(key)`,
+`40-cards.js:177-181`). A click on open floor closes it (`ui.hide()` first: `onPick` runs with the map still open,
+engine:10565, and an open screen ends a walk, `30-hero.js:27`) and walks there. A walk across the map takes up to
+about 21 s today (from the Gate's ring to the Far Gate) and nears the 30 s give-up with an Annex (`30-hero.js:32`). On
+a coarse pointer the map is about 4 CSS px a cell (the Forge's anvils 12-16 px apart at 390x844), so a tap there opens
+the directory at the nearest wing (`directoryAt(w)`, `40-cards.js:175`) rather than picking a station. On desktop and
+TV the Shell's minimap sits bottom-right (engine:10147); a click on it opens the map.
 
 **The list view.** `#list`, the bar's Every page, L, or the pause menu's Every page show today's list in place:
 `html.listview` shows `main` and hides the canvas, the touch buttons go, and the bar's Every page becomes **Back to
@@ -498,8 +545,11 @@ engine at all.
 1. `E.store` `front:left = { key, v, lang }` (no date), where `lang` is the address's `?lang=`, if any;
 2. `history.replaceState` to `#at/<key>`, or `#board/<slug>` for a note;
 3. a 0.35 s swirl in game time with the portal sound (a plain fade under reduced motion);
-4. `anchor.click()` on the list's own anchor, so the address is exactly the one the list opens. With `?lang=` in the
-   address the hall clicks a copy with `&lang=` put before the `#`, as Open and record adds `&record=1`.
+4. `anchor.click()` on the list's own anchor, so the address is exactly the one the list opens. Or, on an anchor the
+   hall makes from that anchor's `href` with `withParam` (`50-arrive.js:19`: another hero's Continue at the Gate,
+   `character=<id>`; Open and record, `record=1`), put in `document.body`, hidden, only while the `leave` scene clicks
+   it, then taken out (`50-arrive.js:84-95`); never in `#list`. With `?lang=` in the address the hall clicks a copy
+   with `&lang=` put before the `#` (a made copy of a made anchor for Open and record).
 
 **Transitions.** Iris and swirl are `game.go` transitions (engine:3520-3535); `seconds` is each way. Entering a scene,
 the hall again included, clears the weather (engine:4248), the particles and the camera's follow (:3552), and the
@@ -515,8 +565,10 @@ scene: 'blank' })`, whose first update calls `game.go('hall', data, { fade: 'iri
 unseen on the frozen blank for its first .3 s (:3594, :3539) and opens on the hall in the next .3 s.
 
 **Coming back** to the station left:
-- The browser's Back lands on `?#at/<key>` or `?#board/<slug>` (so does the hub's, if it steps the frame's history:
-  owner question 10). A bfcache restore comes through `pageshow` with `persisted`, in the `leave` scene (Transitions,
+- The browser's Back lands on `#at/<key>` or `#board/<slug>` on the address as it was, its path and query kept
+  (`index.html#at/<key>`; `index.html?lang=fr#at/<key>`): `leave()` replaces only the hash (`50-arrive.js:76`), and
+  only a carried page's All labs gives `?#` (below). So does the hub's back, if it steps the frame's history (owner
+  question 10). A bfcache restore comes through `pageshow` with `persisted`, in the `leave` scene (Transitions,
   above): entering it cleared any pause (engine:3549), and `pagehide` paused it only if that scene is pausable
   (`pauseReason` `'focus'`, engine:3200, :3177); nothing resumes it (:3176). After its own leave the hall calls
   `game.resume()` if `game.paused`, whatever the reason (it was the hall that left), clears its Shell stack and
@@ -548,7 +600,8 @@ literal list. `DOCTRINE.md:188` is amended to say so (D132, A5).
   card with Play focused. One tap per note after the first. Mark untried undoes a mark; Copy a note puts a ready
   report on the clipboard.
 - On a TV: L1 (the inbox) or the pause menu's To check; ✕ on the note, ✕ on Play; back in the hall, ✕ again plays the
-  next. ○ goes back, △ opens the waystone, ✕ on Open and record records that one load.
+  next. ○ goes back, △ opens the waystone, ✕ on Open and record records that one load (saved from that page's pause
+  menu before coming back: 3.4).
 
 ### 3.7 The engine on show
 
@@ -558,29 +611,39 @@ The front door is a live demo of the engine, on its public API only.
 | --- | --- |
 | Scenes | `E.Game` scenes: the hall, and the list scene with its own input map |
 | Camera | iso and three-quarter views (`setView`, `rotateView`: engine:3092-3106); the player's own zoom (wheel, -/=, pinch); `game.focus` pans; `go()` with an iris or a swirl (engine:3520-3535; what a scene change resets: 3.6's Transitions) |
-| World | `E.TileMap` with chunks and cut walls; `E.tex` floors with baked glow; `E.PROPS` (brazier, pillar, banner, sign, torch, crystal, cobweb, chest, lantern) and `E.SHAPES` (anvil, bench, shelf, table, crate, barrel) |
+| World | `E.TileMap` with chunks and cut walls; `E.tex` floors with baked glow; `E.PROPS` (sign, crystal, pillar, banner, door) and `E.SHAPES` (anvil, table, crate, fence: `20-world.js:79-89`, :120, :125); Emberdeep's braziers as Emberdeep draws them (`queueBrazier`, `05-look.js:41`). If A4 should also show torch, cobweb, chest, lantern, bench, shelf and barrel, give them wing cells in `plan()` (section 10: blocked before `20-world.js:43`) |
 | Logo | `E.font.title` |
 | Lights | desktop and TV: `game.lights` (canvas lighting: pools of light, no shadows; shadows need `game.enableGPU`, out of scope in section 10) from the braziers, the rune light and the Gate; phones: baked glow and emissive discs |
 | Particles and weather | embers, dust, sparks (`game.particles`, `game.hitFx`); ash over the Gate: `game.particles` emitted over the Gate and the road at a fixed rate in update (like the embers), or `game.weather = { kind: 'ash' }` set only while the camera frames the road and cleared when it leaves (and set again in the hall's `enter`); `game.weather` for the WEATHER pad |
 | Characters | two `E.Humanoid`s: the Wanderer in `HERO_LOOK` with the cape (`20-hero.js:10-13`), Ilsa as Emberhold draws her: a heroic build (size 1.02), armour, a tunic, a blonde ponytail under a gold circlet (no helmet), a cape, a sword, and a teal lantern raised in her left hand (`src/emberdeep/56-town.js:1216-1258`, `townNPC('ilsa')`: her rig :1219-1220; the circlet `ilsaCirclet` :1204-1215; the lantern as `paintItem` draws it, :829-833, held up by the rig hook's IK, :786-805 and :1227; its light `L.add(…, 52, .65 × fl, { color: '#6fd6cc' })` with her own `fl = .9 + .1·sin 7t·sin 3.3t`, :1244-1246; copied with provenance). `55-town-core.js:107-109` is the fallback green's waykeeper, built only when no `TOWN.build` is set (`90-scenes.js:272`), and `56-town.js:1841` sets one |
 | Motion | motion capture (`src/mocap`): `Land_Three_Point` and Victory Fist Pump, driven as `96-hero-clips.js` drives them; `30-hero.js` loads the clips when it first needs them, after `__play.late` has run (`Mocap.load(window.MOCAP.HERO)` then, null before), never at load time as `96-hero-clips.js:30` does: the late parts run after the hall's part; `E.Combo` for the kata; the landing's fall is Emberdeep's `dropIn`, copied with provenance (`90-scenes.js:123-130`: gravity 520, then a .35 s crouch), the same with Mocap or without: Mocap adds only `Land_Three_Point` at touchdown (`96-hero-clips.js:39`, :91), and `30-hero.js` reads `hero.z` in `rig.update` and `r.actor` (3.1); the dummies' wobble is Emberdeep's training-dummy spring, copied with provenance (`src/emberdeep/92-gallery.js:18-23`: `hit(ang, k)` adds velocity, `update(dt)` springs back at 90 with damping 7, the lean clamped to ±1.2) |
-| `E.Shell` | cards, the waystone directory, the inbox, the pause menu's items, toasts, the map and minimap, the HUD counts |
+| `E.Shell` | cards, the waystone directory, the inbox, the pause menu's items, toasts, the map (its void blacked out by a `fog` of the plan's floor, `20-world.js:15`, and its canvas capped by the hall's own CSS so the map screen fits a 16:9 window without scrolling; `onPick` reads the canvas's drawn size, engine:10565) and minimap, the HUD counts |
 | The controls standard | glyphs by `input.label`; `touchButtons` and `touchSet` relabels; the pad; the corner button; one action per key |
 | Words | every word a line: `E.t`, `?lang`, the en-XA pseudo-locale |
 | Sessions | `?record=1`, Save session, exact replays (`tools/replay.mjs`) |
 | Comfort | `game.timeScale` (SLOW), `game.screen.filter` (FILTER), reduced motion |
 
-How it teaches: each wing's sign is a line saying what lives there (the Forge: "Each anvil is a starter kit: one genre
-in one file, on the public API"; the Vault: "Each rift is a 3D slice: the same game API over a real 3D world"; the
-Workshop: "The tools the engine is made with, and prototypes still being judged"; the road: "Every game that led to
-Emberdeep"). Each card carries its entry's `what`, and a note's `look`. Each pad shows the call that changed the hall,
-so a person or a model learns the API by touching it. The Vault's notice says what 3D needs and costs, and Ilsa
-explains the waystone. That is how Shardfall's rooms teach: what the room shows, what to try, and the controls in the
-glyphs of the device in use.
+How it teaches: each wing's sign carries its name (today the name alone: `signWords`, `20-world.js:55`) and, beneath it,
+a line saying what lives there, wrapped with `E.font.wrap(line, 160)` (engine:1702: three rows for the Forge's and the
+Workshop's, two for the Vault's and the road's; unwrapped, three of the four are wider than a phone's 320 px), each a
+`front.wing.<id>.line` line (the Forge: "Each anvil is a starter kit: one genre in one file, on the public API"; the
+Vault: "Each rift is a 3D slice: the same game API over a real 3D world"; the Workshop: "The tools the engine is made
+with, and prototypes still being judged"; the road: "Every game that led to Emberdeep"). A4 adds them with the wings
+(items 1-4). Each card carries its entry's `what`, and a note's `look`. Each pad shows the call that changed the hall,
+so a person or a model learns the API by touching it. The Vault's notice says what 3D needs and costs, and Ilsa explains
+the waystone. That is how Shardfall's rooms teach: what the room shows, what to try, and the controls in the glyphs of
+the device in use.
 
 ### 3.8 Devices
 
-**Pad and TV, at ten feet.** `E.Shell`'s TV scale (engine:10231-10233) and 44 px screen buttons. One action per key
+**Pad and TV, at ten feet.** The hall's Shell takes the engine's default scale, which grows with the window
+(`40-cards.js:11`; engine:10231-10232: 2.19 at 1920x1080, 1.46 at 1280x800, 1 on a phone), and its screen buttons are
+at least 44 px. At 16:9 sizes a page of 6 rows with its ◂ Previous and Next ▸ overflows the panel: 374 CSS px of
+content at 1920x1080 for about 535 (engine:10152, :10156, :10159, :10169; the directory's wings screen, about 440, too).
+So the TV pass fits a page to the panel (rows a page from the room it has) and checks `.esh-mod`'s `scrollHeight`
+against its `clientHeight` at 1920x1080 and 1280x800. The bar gets a ten-foot size of its own in CSS, since the
+Shell's scale does not reach it (`page/head.html:13`); the engine's 44 px corner button stays as it is (no engine
+edits). One action per key
 (`docs/CONTROLS.md:58`), but for the pairs the engine's menu keys make (`MENU_KEYS`, engine:1537-1540: Escape in
 cancel and pause; Enter, NumpadEnter and Pad9 also in `start` where the map keeps it, as `ADV_KEYS` does; group 11);
 the keys mirror the adventure kit's `ADV_KEYS` (`src/starter/10-adventure.js:160-162`):
@@ -609,19 +672,34 @@ the keys mirror the adventure kit's `ADV_KEYS` (`src/starter/10-adventure.js:160
 - Pad17 is bound beside Pad8 by hand (`docs/CONTROLS.md:64`: the touchpad opens the map, always with another button as
   well; the engine's `THIRDPERSON` map lacks it, engine:1584-1587; Emberdeep binds it too, `00-core.js:42`). Pad16 (PS)
   is never bound; Create's quarter-second hold and the Create+Options chord are the engine's (engine:1427-1434).
-- At the first pad input the bar fades to 0.35; glyphs follow `input.label`.
+- At the first pad input (`input.lastDevice` becomes `'gamepad'`: engine:1120, :1388) the bar fades to 0.35 in the
+  hall only (`html.front`). The list view's pad focuses the bar's own links (`55-list.js:7`), so there it stays whole.
+  Glyphs: the Shell's hints already draw ✕ and ○ for a pad (engine:10597-10604, PlayStation symbols by default, :839).
+  Any keys strip the hall adds names actions as `{ act }` (`ui.hud({ keys })`), never a written key.
 - A click on a station walks there (a BFS over the plan's walkable cells) and opens it. The wheel and -/= are the
   player's zoom.
 
-**Touch, upright.** `camera.tall` 1.5 (engine:3362-3365; read at :3139 while `game.upright`, :3131). The stick on the left; USE, SWING and WAYSTONE (its touch label TRAVEL: WAYSTONE clips in a 62 px circle) on the right, all
+**Touch, upright.** `camera.tall` 1.5 (engine:3362-3365; read at :3139 while `game.upright`, :3131; what it frames:
+3.2). The stick on the left; USE and WAYSTONE (its touch label TRAVEL: WAYSTONE clips in a 62 px circle) on the right
+(`99-start.js:60`), and SWING from A6, with the kata, all
 `touchButtons` (engine:1034-1047) of at least 44 px (the player's Button size, 62 by default, 44 at least, engine:3726), USE relabelled by `touchSet` and hidden when nothing is near.
-None is an `.esh-hb` HUD button (about 27 px, engine:10128-10134). The bar's links run along the top, 44 px tall and
-at least 60 px clear of the engine's corner button. A tap on a station walks there. On a page of its own, the phone's
+None is an `.esh-hb` HUD button (about 27 px, engine:10128-10134). The Shell map is a pointer's: on a phone its pick
+is about 4 CSS px a cell (one canvas, engine:10563-10565), no 44 px target, so its way in there is the pause menu's
+Map, and a tap on it opens the directory at the nearest wing, never a station (3.6). The bar's links run along the
+top, 44 px tall and at least 60 px clear of the engine's corner button. While a Shell screen is open the bar is
+hidden or kept clear of it: it stands over the Shell (z-index 41 over 20, `page/head.html:12`, engine:10124), over
+its Back at the top left (engine:10154, shown on any screen over another, :10582) and, wrapped to two rows on a phone
+(`05-look.js:118-119`), over a tall card's top (the Shell starts its screens at 60 px, engine:10152). A tap on a
+station walks there. On a page of its own, the phone's
 back gesture closes a card (engine:3207 pushes the guard, :3211 reads it; `game.back()`, :3237-3243: an open Shell
 screen first, then the scene's `back()`, then the pause menu). Inside a frame such as 52in1's, the engine installs no
-guard, the gesture steps the page's history, and a card closes with its Back or ○. On `html.front`:
-`touch-action: manipulation`, `overscroll-behavior: none`, safe-area padding, `height: 100dvh`. On its side: the same
-without the tall zoom, the bar compact.
+guard, the gesture steps the page's history, and a card closes with its Back or ○. On `html.front`, already since A1
+(`page/head.html`): `overscroll-behavior: none` (the engine sets it too, engine:3876), the canvas's `touch-action:
+none` and the bar's `manipulation`, the bar's top and left inside the safe area, and the stage fixed at `inset: 0`,
+which follows the browser's bars as `100dvh` would. A4 adds the bar's right-hand reserve with the insets: `max-width:
+calc(100% - 128px - env(safe-area-inset-left) - env(safe-area-inset-right))` (today `calc(100% - 128px)`,
+`page/head.html:12`), so it stays 60 px clear of the corner's menu button on a notched phone on its side. On its side:
+the same without the tall zoom, the bar compact.
 
 **52in1.**
 - `new E.Game({ fullscreen: false })` (engine:54-55): the hub frames the game, so the home never offers full screen.
@@ -671,16 +749,15 @@ drift.
 Every value from Emberdeep is copied with a provenance comment and a drift check in `front-test` (section 5).
 Emberdeep's files are never edited.
 - Emberdeep's core: `bg '#05040a'`, the iso view, the resting zoom 1.25 (`00-core.js:55`, `:82`).
-- The Rune Hall title room (`90-scenes.js:189-203`): the pillars, four 2x2 blocks of wall type 2 (:195; Emberdeep's
-  type 2: h 36, `'#6a6280'` over `'#4a4360'`, line `'#302a40'`, course 10, roof `'slab'`, `50-levels-core.js:228`),
-  added to the hall's `WALLS` (`20-world.js:8`, type 1 alone today) and set in `plan()`'s cells and blocked (section
-  10); ambient `.1` (:200; 3.8 on what lies outside a light); the rune light on the circle (:237: `'#4fe0cc'`, radius
-  78, `.55 + .12·sin 1.7t`); the logo (:241: colours `'#fff6c8'`, `'#ffd36a'`, `'#ff8a3a'`, `'#b83a1a'`, depth 3,
-  scale 3 below a height of 260, else 4) and the version text's colour `'#6f6788'` (:248, where Emberdeep draws its
-  own upper-cased `'v… • build'` at the bottom right; the hall shows `E.versionLabel()`'s text, engine:92, as it is);
-  braziers `'#ff9a4a'`, each a light at height 16 with radius 124
-  (7.75 cells) and intensity 1.25 × `flicker`, on a body of radius 4.5 (`90-scenes.js:198`, `50-levels-core.js:454`,
-  `:476`).
+- The Rune Hall title room (`90-scenes.js:189-203`): the pillars, four 2x2 blocks of wall type 2 (:195; Emberdeep's type
+  2: h 36, `'#6a6280'` over `'#4a4360'`, line `'#302a40'`, course 10, roof `'slab'`, `50-levels-core.js:228`), added to
+  the hall's `WALLS` (`20-world.js:11`, as `PILLAR_WALL`, `05-look.js:14`) and set in `plan()`'s cells and blocked
+  (section 10); ambient `.1` (:200; 3.8 on what lies outside a light); the rune light on the circle (:237: `'#4fe0cc'`,
+  radius 78, `.55 + .12·sin 1.7t`); the logo (:241: colours `'#fff6c8'`, `'#ffd36a'`, `'#ff8a3a'`, `'#b83a1a'`, depth 3,
+  scale 3 below a height of 260, else 4) and the version text's colour `'#6f6788'` (:248, where Emberdeep draws its own
+  upper-cased `'v… • build'` at the bottom right; the hall shows `E.versionLabel()`'s text, engine:92, as it is);
+  braziers `'#ff9a4a'`, each a light at height 16 with radius 124 (7.75 cells) and intensity 1.25 × `flicker`, on a body
+  of radius 4.5 (`90-scenes.js:198`, `50-levels-core.js:454`, `:476`).
 - The stress test's rune hall (`src/stress.game.js:43-44`, `:59-66`): wall type 1 (`'#57506a'` over `'#3d3750'`);
   `RUNE` and `RUNE_HI` for the runes and pads; the moss colour.
 - Characters: `HERO_LOOK` for the Wanderer (`20-hero.js:10-13`); the characters' colours on the Gate's banners; Ilsa
@@ -699,10 +776,11 @@ Emberdeep's files are never edited.
   Emberdeep's rule has it (`50-levels-core.js:323-324`).
 - Props: the Forge's anvils glow at their hearths; the Vault's rifts are crystals ringed with drifting motes; the
   Workshop has benches with crates, and scaffolds of fence and planks.
-- Particles: embers from the braziers at a fixed rate in update; dust on the landing; sparks on hits; motes in the
-  Vault; and ash over the Gate: `game.particles` emitted over the Gate and the road at a fixed rate in update (like the
-  embers), or `game.weather = { kind: 'ash' }` (its own seeded stream, engine:4228-4231) set only while the camera
-  frames the road and cleared when it leaves (and set again in the hall's `enter`).
+- Particles: embers from the braziers at a fixed rate in update; dust on the landing; sparks on hits (the Vault's motes
+  are drawn, not particles: three a rift on game time, `motes()`, `20-world.js:71-78`); and ash over the Gate:
+  `game.particles` emitted over the Gate and the road at a fixed rate in update (like the embers), or `game.weather = {
+  kind: 'ash' }` (its own seeded stream, engine:4228-4231) set only while the camera frames the road and cleared when it
+  leaves (and set again in the hall's `enter`).
 - Made at A3: the ash is `game.particles` (grey bits, a few embers among them) over the Gate's apse and the road at a
   fixed rate in update, never `game.weather`.
 - The logo: `E.font.title` MY-3D2DGE at scale 3 in Emberdeep's title colours, over the Gate during the opening, its
@@ -888,17 +966,17 @@ read of a `const` a later part declares (`P`, `map`, `hero`, `F`) is a TDZ error
 | File | Holds | Part |
 | --- | --- | --- |
 | `00-core.js` | the header (the hall's manual); constants; the `front:*` store helpers; `new E.Game({ canvas: 'front-screen', res: 'ps1', expand: true, view: 'iso', bg: '#05040a', fullscreen: false })`; the input maps | A1, A2 |
-| `05-look.js` | what the look adds beyond `20-world.js`'s palette, walls, floor and props (A2's `PAL`, `RUNE`, `RUNE_HI`, `VOID`, `WALLS`, `floorTex`, `PROP`, `TALL`: :6-8, :16-30, :51-60): the brazier and logo values, the pillars' wall type (put into `WALLS`), glow; constants and functions only, no top-level read of `P`, `map` or `hero` | A3, A4 |
+| `05-look.js` | what the look adds beyond `20-world.js`'s palette, walls, floor and props (A2's `PAL`, `RUNE`, `RUNE_HI`, `VOID`, `WALLS`, `floorTex`, `PROP`, `TALL`: `20-world.js:9-11`, :23-42, :79-89): the brazier and logo values, the pillars' wall type (put into `WALLS`), glow; constants and functions only, no top-level read of `P`, `map` or `hero` | A3, A4 |
 | `10-plan.js` | `plan()`, pure: slugs, keys, wings, slots, the Annex, the **!** targets | A2 |
 | `25-lights.js` | the lights' rule by the pointer, `lightsFor(hall)` (each scene's `enter`), the step-down (`budgetFrame()`, called by the hall's draw) and `LIGHT`, which `__front.budget` reads (3.8, D131) | A3 |
-| `20-world.js` | the TileMap and rooms from the plan; doors, rings, signs, the **!** marks (A2, :67) | A1 (one room), A2, A3 (the pillars, the Hall's four braziers and the Gate drawn), A4 |
+| `20-world.js` | the TileMap and rooms from the plan; doors, rings, signs, the **!** marks (A2, :123) | A1 (one room), A2, A3 (the pillars, the Hall's four braziers and the Gate drawn), A4 |
 | `30-hero.js` | the Wanderer, Ilsa, movement, the kata, motion capture | A1 (walking), A2 (walking where sent), A3, A6 |
 | `40-cards.js` | station and Gate cards, the inbox, the waystone, the pause menu's items, the map | A2, A3, A4 |
 | `50-arrive.js` | hashes, `leave()`, returns, `pageshow`, the opening | A2, A3 |
 | `55-list.js` | the list view's pad: its scroll and follow (A1's list scene, `follow()`, `to()` and Back to the hall are in `99-start.js`; the pause menu's Every page is in `40-cards.js`, with the hall's other pause items) | A2 |
 | `60-toys.js` | braziers, embers, pads, runes, idle | A3 (the runes), A6 |
 | `70-audio.js` | sounds and the song | A3 |
-| `99-start.js` | the scenes, start, the handles | A1, A2, A3 (the `opening` and `budget` handles, the opening in the hall scene, `stateHash`) |
+| `99-start.js` | the scenes, start, the handles | A1, A2, A3 (the `opening` and `budget` handles, the opening in the hall scene, `stateHash`), A4 (the map's key in the hall scene's update, its one `hud()` call a step, the leave and blank scenes clearing it) |
 
 Also in `src/front/`: `*.lines.json` (the words); `page/` (`head.html`, `bar.html`, `list-tail.js`, spliced by
 `@play-raw`: not run parts, since `@play-run` and `ed-syntax` read only the folder's own `.js`); and `DESIGN.md` (the
@@ -948,13 +1026,14 @@ opening's branch comes from `E.store`, which a replay restores (engine:11416-114
 
 | What | Today | With the hall | Limit (the build fails past it) |
 | --- | --- | --- | --- |
-| `index.html` | 13,748,408 B at v0.108.11; 13,851,202 B at A1; 13,900,199 B at A2 (v0.110.0) | about 14.0 MB (code 150-190 KB, lines about 90 KB, CSS and markup about 6 KB) | 15,204,352 B (14.5 MiB; 52in1 takes 15 MiB) |
-| the head | 8,567 B at v0.108.11; 91,166 B at A1; 97,915 B at A2 | about 104-106 KB (8.6 KB before the hall; the bootstrap 3.8 KB more, its script 5.9 KB for the list's 2.1 KB; the hall's CSS 1.9 KB at A1, about 4-5 KB at the end; the lines 76.9 KB at A1, 83.6 KB at A2, about 90 KB at the end) | 120,000 B, a warning past 112,000 (52in1 refuses over 128 KB) |
-| the `src/front` part | 15,581 B at A1; 57,707 B at A2 | 150-190 KB | 196,608 B |
+| `index.html` | 13,748,408 B at v0.108.11; 13,851,202 B at A1; 13,900,199 B at A2 (v0.110.0); 13,963,214 B at A3 (v0.111.0) | about 14.0 MB (code 150-190 KB, lines about 90 KB, CSS and markup about 6 KB) | 15,204,352 B (14.5 MiB; 52in1 takes 15 MiB) |
+| the head | 8,567 B at v0.108.11; 91,166 B at A1; 97,915 B at A2; 100,499 B at A3 (its lines 86,133 B, the bootstrap's script 5,860 B, the hall's CSS 1,933 B) | about 104-106 KB (8.6 KB before the hall; the bootstrap 3.8 KB more, its script 5.9 KB for the list's 2.1 KB; the hall's CSS 1.9 KB at A1, about 4-5 KB at the end; the lines 76.9 KB at A1, 83.6 KB at A2, 86.1 KB at A3, about 90 KB at the end) | 120,000 B, a warning past 112,000 (52in1 refuses over 128 KB) |
+| the `src/front` part | 15,581 B at A1; 57,707 B at A2; 118,138 B at A3 (78,470 B under the limit for A4 to A7) | 150-190 KB (near its top: A3 alone added about 60 KB) | 196,608 B |
 | readable copies of the engine | 1 | 1 | 1 (`front-test` counts the exact banner); the 3D starter keeps its own minified engine (about 0.5 MB) |
 
-At A2 the head is 97,915 B: 14,085 B under the warning and 22,085 B under the limit. A3's lines (Ilsa's, the logo,
-the version, the Gate's card, the opening) come out of that. At the end about 14-16 KB of the head is left: about 11
+At A3 the head is 100,499 B: 11,501 B under the warning and 19,501 B under the limit (A3's lines, Ilsa's, the logo,
+the version, the Gate's card and the opening, took 2,584 B). A4's lines (the wings' signs, the map, Copy a note, Open
+and record, the 3D notice) come out of that. At the end about 14-16 KB of the head is left: about 11
 more To check notes at about 1.3 KB of lines each (the 31 notes' `labs.check.*` lines average 1,260 B at A2). To
 check is meant to empty: retire tried notes before moving the block out of the head, which would hide it from 52in1's
 translator and needs a logged deviation first.
@@ -995,22 +1074,34 @@ translator and needs a logged deviation first.
    then Back to the hall falls back. Every page tapped while the file still loads (served with its late parts held
    back): at the list's top once the load ends. A late part that throws (an init script swaps the first one's text) gives one warning and no error
    panel, no console error and no fallback.
-5. **Plan (A2).** `__front.stations.length` is the number of `labs.json` entries, the keys are unique, and the Gate is
-   the `line` entry whose page is `emberdeep`. Every `#list a` is exactly one station's main or link anchor (the
-   element itself), and `E.lang.has(id)` (engine:1886) is true for every `labs.*` id the hall reads: the ids built from
-   the list, and the ids the hall itself asks `E.t` for while every card, the inbox and the waystone open (en-XA can't
-   tell a wrong id: it fakes the English given).
-   `__front.plan(data + 100 extra kits + a 'misc' section)` places every entry (the overflow and `misc` in the Annex),
-   a BFS from the circle reaches every ring, no two stations outside `check` share a cell (the notes are all the
-   Board's), and two calls give equal plans.
-6. **Walk and cards (A2; Copy a note, Open and record and the 3D notice A4).** Teleported onto a station's ring,
-   `near()` is its key; Enter opens its card with `document.activeElement` on Play; Escape closes it. A click on a
-   station's place on screen walks there and opens it; a click on an anvil itself (`r.pick`), from the cell behind
-   it, walks round it to its ring; a click on the floor by a wall walks to that cell and stops. An address the hall
-   doesn't know (`#nowhere`, `#at/constructor`, `#wing/__proto__`) puts him on the circle with a toast. The waystone's
-   T, after a jump into the Forge, opens again at the Forge. From A4: Copy a note puts the version and the route on the
-   clipboard, or shows the text box when the clipboard is denied; Open and record opens `?play=<id>&record=1#…`, and
-   that page records; a Vault card shows the 3D notice, and its Play still goes.
+5. **Plan (A2; the Annex drawn A4).** `__front.stations.length` is the number of `labs.json` entries, the keys are
+   unique, and the Gate is the `line` entry whose page is `emberdeep`. Every `#list a` is exactly one station's main or
+   link anchor (the element itself), and `E.lang.has(id)` (engine:1886) is true for every `labs.*` id the hall reads:
+   the ids built from the list, and the ids the hall itself asks `E.t` for while every card, the inbox and the waystone
+   open (en-XA can't tell a wrong id: it fakes the English given). `__front.plan(data + 100 extra kits + a 'misc'
+   section)` places every entry (the overflow and `misc` in the Annex), a BFS from the circle reaches every ring, no two
+   stations outside `check` share a cell (the notes are all the Board's), and two calls give equal plans. That stretched
+   plan is only computed, never drawn, and today's list makes no Annex (every wing has room): from A4, a hall whose list
+   has one (entries added by a test before the hall's part runs, since `P` and `map` are made once, `20-world.js:8`,
+   :43: an init script, or a copy of `index.html` in `check-output/` whose inlined `labs.json` gains a section the hall
+   doesn't know, as group 4 makes its copies) draws its Annex with its plinths and signs, and its screenshot is read.
+6. **Walk and cards (A2; the map, Copy a note, Open and record and the 3D notice A4).** Teleported onto a station's
+   ring, `near()` is its key; Enter opens its card with `document.activeElement` on Play; Escape closes it. A click on a
+   station's place on screen walks there and opens it; a click on an anvil itself (`r.pick`), from the cell behind it,
+   walks round it to its ring; a click on the floor by a wall walks to that cell and stops. An address the hall doesn't
+   know (`#nowhere`, `#at/constructor`, `#wing/__proto__`) puts him on the circle with a toast. The waystone's T, after
+   a jump into the Forge, opens again at the Forge. From A4: M opens the map with one **!** marker per `markedPlaces()`
+   entry; a click on a station's point on its canvas closes it, carries the Wanderer there and opens that card; a click
+   on open floor closes it and walks there. Copy a note hands `navigator.clipboard.writeText` a text holding
+   `E.versionLabel()` and the note's route (an init script stubs `writeText` to keep what it is given and resolve). With
+   `writeText` stubbed to reject, and again with `navigator.clipboard` undefined, it shows the text box: a `<textarea>`
+   holding the same text, selected. `game.stateHash()` is the same in all three cases (Playwright can grant the
+   clipboard but never deny it). Open and record on a note whose route has a `#` (Roguelike on your phone) opens
+   `?play=2d&record=1#roguelike`, and on the TV note `?play=emberdeep&record=1`; there `My3D2dge.session.recording` is
+   true, as replay-test's case 7 waits for it (a route never sets `__play`, so the root's runner returns and the page's
+   own engine records). A Vault card and a 3D note's card (HORROR) show the 3D notice; with an init script making
+   `getContext('webgl2')` return null, the notice names WebGL 2; and Play still goes (the address becomes `?play=3d…`,
+   and the test does not wait for the slice to open).
 7. **Leave and return (A2).** Play on Emberwell's card: the address becomes `?play=arena`, and the history entry
    before it `#at/line/emberwell`; its `a.to-labs` leads to `?#arena`. `page.goBack()` from `?play=arena` lands on
    `#at/line/emberwell` (the address left, `#hall`, replaced: `history.length` one more than before Play) with the hero within 2 cells of Emberwell; the same with `localStorage` throwing (an init
@@ -1087,9 +1178,14 @@ translator and needs a logged deviation first.
     view, entered from `#hall` with L (until the flip, A5, a `#list` load is the plain list with no engine):
     `game.sceneName` is the list scene; a click on every `nav#jump a` keeps `html.listview`; Tab to a `#list a` and
     press Enter: the address gains `?play=`.
-12. **Touch (A2; every target A4), 390x844@3 with touch.** Every touch button and bar link is at least 44x44, and
-    every bar link's box is at least 60 px from the corner button's box. No hall action exists only as an `.esh-hb`
-    button.
+12. **Touch (A2; every target A4), 390x844@3 with touch.** Every touch button and bar link is at least 44x44 (A2;
+    `tools/front-test.mjs:990-1012`). From A4 every target the hall makes is too: the touch buttons, the bar's links,
+    the Shell's buttons and its close and back (`.esh-nav`) on a station's card, a card opened from the inbox, the
+    inbox, the directory and a wing's page, and Copy a note's box. Each is what a tap at its centre hits
+    (`document.elementFromPoint` is it or inside it), so none lies under the bar; and every bar link's box is at least
+    60 px from the corner button's box. No hall action exists only as an `.esh-hb` button. From A4, too: the pause
+    menu's Map opens the map, and a tap on it opens the directory at the wing nearest the tap, never a station (3.6);
+    no minimap shows (`(pointer: coarse)`).
 13. **Lights (A3).** With `(pointer: coarse)` emulated, `game.lights.enabled` is false after 3 s; on a desktop the
     lights' rule says lit (`__front.budget.rule`, apart from the step-down: real frame costs vary on a loaded machine,
     and in a recorded or replayed session they read 0, `performance.now` being the frame clock, engine:3406, :11438).
@@ -1117,12 +1213,21 @@ translator and needs a logged deviation first.
     (`hero.HCL.id` `'levelUp'` after the last mark); group 10 compares dropIn's values and use, the clip player
     (`HCL_play`, `HCL_stop`, `HCL_step`, the two moments, a celebration's 3 s) and Ilsa's kick as she speaks, her turn
     and smile when near and her shadow (`56-town.js:912`, `55-town-core.js:56`, :63).
-15. **Timing (A4; best of 3, reported only under `--all`).** The desktop first frame (`front:frame`), reported. At
-    390x844@3 and 4x: the first frame at most 1,500 ms. On the slow link (CDP: 9 Mbps, 60 ms, 4x, 390x844@3, served
-    over HTTP: CDP's throttle does not apply to `file://`): the first paint at most 600 ms. The first frame is
-    reported, not asserted: about 1.35 MB precede the runner, which is reached at about 1.3 s, and the first frame
-    comes at about 1.6-2 s (2.3). At 1x at phone, desktop and 1920x1080 sizes over 3 s: the median
-    `renderMs + updateMs` under 30 ms, as `tools/phone-test.mjs:237-249` measures it.
+15. **Timing (A4; best of 3, reported only under `--all`).** Each run in a fresh context: a reload finds
+    `front:opened` (written at the opening's end, `50-arrive.js:179`) and starts with the blank scene's .6 s iris
+    (`99-start.js:179-181`), so its `front:frame` comes late. Each run's CDP session (`ctx.newCDPSession(page)`) is set
+    before its `goto`, since the suite's `open()` navigates as it opens (`tools/front-test.mjs:137-143`), and its
+    `goto` waits only for `commit` (the 14 MB take about 12.5 s to `load` at 9 Mbps). The desktop first frame
+    (`front:frame`), reported. At 390x844@3 and 4x (`Emulation.setCPUThrottlingRate`, rate 4), from `file://`: the
+    first frame at most 1,500 ms. On the slow link (`Network.enable`, then `Network.emulateNetworkConditions` with
+    `offline` false, `downloadThroughput` 1,125,000, which is bytes a second: 9 Mbps; `uploadThroughput` -1; `latency`
+    60; and 4x, at 390x844@3, served over HTTP at `SITE + '/#hall'`, since CDP's throttle does not apply to
+    `file://`): the first paint (`performance.getEntriesByName('first-paint')`) at most 600 ms. The first frame is
+    reported, not asserted: about 1.32 MB precede the runner at A3 (from byte 1,316,576), which is reached at about
+    1.3 s, and the first frame comes at about 1.6-2 s (2.3). At 1x at phone, desktop and 1920x1080 sizes over 3 s: the
+    median `renderMs + updateMs` under 30 ms, as `tools/phone-test.mjs:237-249` measures it. On the lit sizes
+    `__front.budget.force(0)` is set first and `__front.budget.lit` is reported with it: the step-down, one-way, would
+    otherwise turn the lights off mid-window (`25-lights.js:45`) and the median would read the unlit hall.
 16. **Lines (A2; the whole pass A7).** `node tools/lines-scan.mjs index.html '#hall'` and
     `node tools/lines-scan.mjs index.html '#board' --keys down` (it never confirms: `down` only moves the focus, and it
     reads the pause menu over the inbox, so the inbox's own pages are `front-test`'s, every page by its Next ▸) both find no
@@ -1131,9 +1236,16 @@ translator and needs a logged deviation first.
     letters or more carries en-XA's brackets or accents (lines-scan's own test, `tools/lines-scan.mjs:55`; a card's
     paragraphs are one text node, so it splits them). Under `?lang=en-XA`, the visible text of `#front-bar` and the
     HUD is pseudo-localised: the hall's touch labels on a phone (A2), the rest of the HUD with the whole pass (A7).
-17. **Pad and TV (A4), 1920x1080 with a stubbed `navigator.getGamepads()`.** △ opens the waystone; every station is
-    reachable by wing, page and item presses; the bar's opacity is 0.35 after a pad input; the minimap is shown, at
-    the bottom right (engine:10147).
+17. **Pad and TV (A4), 1920x1080 with a stubbed `navigator.getGamepads()`** of 18 buttons (Pad17 included; group
+    14's stub, `tools/front-test.mjs:1197-1199`, has 17 and presses ✕ alone). Each press is held a few frames and let
+    go between presses, since the engine reads the pad once a step (engine:1368, :1389). The opening is skipped first
+    (`hallRuns`), since a press during it only skips it (`50-arrive.js:152`). △ opens the waystone; every station is
+    reachable by wing, page and item presses (the d-pad and ✕); the bar's opacity is 0.35 after a pad input, read once
+    its fade has ended; the minimap is shown, at the bottom right (engine:10147), read with no Shell screen open (it
+    hides under one, engine:10543, and a jump arrives with the station's card open, `40-cards.js:179-180`). Create
+    (Pad8) opens the map as a tap let go within .25 s or a hold past it, never with Options down (engine:1427-1436).
+    At 1920x1080 and 1280x800 no Shell screen the hall opens scrolls (`.esh-mod`'s `scrollHeight` at most its
+    `clientHeight`: a page of the inbox and of a wing, the directory's wings, the map; 3.8).
 18. **Toys (A6).** Through `__front`: the kata hits all three dummies in four swings; six lit braziers set
     `front:braziers`; seven embers set `front:embers`; each pad changes its engine state and shows its tip, and RESET
     restores the view, weather, lights, filter and `timeScale`; the idle kata starts after 8 s. After 30 s without
@@ -1272,7 +1384,7 @@ input maps. `test:which` names no `EVERYTHING` path; `test:changed` is green; me
 6. Sound (3.9): the four sounds defined, the title song passed as its object, nothing before the first gesture.
 7. Ilsa and her three lines (3.5 item 2): the first one while `front:opened` is unset, the return line on a return
    (`#at/`, `#board/`) and on any later load, the all-tried line once `untried()` is empty (A6's item 6 then only
-   checks it). The waystone is A2's (its crystal at (44,46), `20-world.js:52`, opened by T, △, Travel and the
+   checks it). The waystone is A2's (its crystal at (44,46), `20-world.js:80`, opened by T, △, Travel and the
    Directory); A3 adds Ilsa beside it, as Emberhold draws her (3.7), on her own blocked cell, not on its ring (44,47).
    She is a place `nearest()` returns (it reads only `P.places`, within 10 units: `99-start.js:3-7`), so USE and the
    touch button read TALK (`front.touch.talk`: `99-start.lines.json` holds only `front.touch.open` and
@@ -1283,7 +1395,7 @@ input maps. `test:which` names no `EVERYTHING` path; `test:changed` is green; me
    return's mark, `50-arrive.js:48`; another tab's, `40-cards.js:25`), never on a load that finds them lit already or
    when there are no notes; its chime sounds only after a gesture, and its fist pump (Victory Fist Pump, speed 1.2,
    `96-hero-clips.js:49`) plays only with Mocap present. The **!** marks over the notes' targets are A2's
-   (`20-world.js:67`, `r.marker`, which bobs, and not under reduced motion: engine:2458) and stay as they are.
+   (`20-world.js:123`, `r.marker`, which bobs, and not under reduced motion: engine:2458) and stay as they are.
 9. `front-test` groups 9, 10, 13 and 14; `tools/test-run.mjs`: `56-town.js` among the front suite's Emberdeep paths
    (Ilsa). `docs/DECISIONS.md`: D130, D131.
 
@@ -1299,24 +1411,65 @@ visible with the directory open. The opening's filmstrip has been read; `test:ch
 Still dark: until A5 the root is today's list, so this part's checks and screenshots, and any try on a device, open
 `index.html#hall` (or another hall hash), and nothing here waits on the flip.
 
-1. The Forge: anvils with hearths, the great anvil, the Animation lab's mannequin.
-2. The Vault: rifts and the Far Gate, with the 3D notice (it checks WebGL 2 and WebAssembly, informs, and never
-   disables Play).
-3. The Workshop: benches, and scaffolds that show their question.
-4. The road's milestones; the Annex with its section's sign.
-5. The Shell map with the **!** marks and a pointer pick; the minimap on desktop and TV.
-6. Copy a note (`E.diagnose().short`, with a selectable fallback) and Open and record (`&record=1` before the `#`).
-7. The TV pass: 1920x1080, ten-foot sizes, pad glyphs, the bar at 0.35, the directory's paging.
-8. The phone pass: upright framing with `camera.tall`, safe areas, `touch-action`, overscroll, `100dvh`, 44 px
-   targets.
-9. `front-test` groups 6 (Copy a note, Open and record, the 3D notice), 12 (every target), 15 and 17.
+1. The Forge: the anvils and the great anvil are A2's, their hearths A3's (`20-world.js:65-70`, :82). A4 adds the
+   Animation lab's mannequin. `plan()` gives the kit whose route is `?play=2d#animlab` (by route, never by title: 3.3;
+   today the anvil at (56,59)) the kind `mannequin` on its anvil slot (`10-plan.js:68`). `20-world.js` gets a
+   `PROP.mannequin` (a posed `E.Humanoid` drawn with `r.actor(…, { pick: p.key })`, or `r.prop('statue', …)`) and a
+   `TALL.mannequin`: `drawWorld` calls `PROP[p.kind]` for every place and puts its **!** and name at `TALL[p.kind]`
+   (`20-world.js:122-123`, :126), so a kind without both throws in draw. `front-test` picks the Forge's anvils by kind
+   `'anvil'` (`tools/front-test.mjs:457`, :469), so the mannequin drops out of those checks.
+2. The Vault: the rifts' crystals and the Far Gate are A2's, their motes A3's (`20-world.js:71-78`, :83). A4 adds the
+   3D notice to every card whose Play opens `?play=3d…` (`s.play === '3d'`: the Vault's eight and the five 3D notes on
+   the Board), as 3.4 says: it checks WebGL 2, WebAssembly with SIMD and import maps, names what is missing, informs,
+   and never disables Play (`card()` has no notice today, `40-cards.js:55-82`).
+3. The Workshop: the benches and scaffolds are A2's, their crates and planks A3's (`20-world.js:84-85`). A4 shows a
+   scaffold's question as the HUD's tip while the Wanderer stands on its ring (3.3).
+4. The road's milestones and the Annex's plinths and signs are A2's (`10-plan.js:59-62`, :76-88; `20-world.js:81`, :86,
+   :125). A4 proves the Annex drawn: a test adds entries to the list before the hall's part runs (`P` and `map` are
+   made once, `20-world.js:8`, :43; group 5), and its screenshot is read, since today's list makes no Annex. The wings'
+   signs gain their lines (3.7's How it teaches), and `map.isFront` keeps the far walls standing (3.2's Walls).
+5. The Shell map and the minimap (none exists yet: `KEYS.map`, `00-core.js:55`, is read nowhere).
+   - The hall scene's update (`99-start.js`) opens `ui.show('map', { map, at: hero, markers, labels, onPick })` on
+     `I.pressed('map')` with no screen open, and so does the pause menu's Map (3.6): the **!** as markers with
+     `label: '!'` (`markedPlaces()`, `40-cards.js:43`), and the wings' names as `labels` in world units (marker labels
+     and `labels` draw only on the large map, engine:10641, :10648). Its void is blacked out by a `fog` of the plan's
+     floor, and the map screen fits a 16:9 window without scrolling (3.7's `E.Shell` row; section 10). `onPick` hides
+     the screen first (3.6).
+   - It calls `ui.hud({ … })` once a step, with `minimap: { map, at: hero, markers: [{ x, y, kind: 'diamond', color:
+     '#ffcc55' }], onClick: () => openMap(), camera: true }` only where `LIGHT.rule` holds (no coarse pointer,
+     `25-lights.js:14`; `at` reads `hero.facing`, in radians, `30-hero.js:13`). That is the single `hud()` call the
+     scaffolds' tip (item 3) and A6's counts join: each `hud()` call hides the pieces it leaves out
+     (engine:10337-10347).
+   - The leave and blank scenes clear it with `ui.hud()`: nothing hides it on a scene change (only a Shell screen does,
+     engine:10543), so it would stay over the swirl and the iris.
+6. Copy a note (`<title> · E.diagnose().short · <route>`; where the clipboard is missing or refuses, a read-only
+   `<textarea>` of the hall's own, selected; the same screen whatever the clipboard answers) and Open and record
+   (`&record=1` added to the route's query, before its `#` where it has one, by an anchor the hall makes, which the
+   leave scene clicks; the card says to save the session on that page before coming back): 3.4.
+7. The TV pass at 1920x1080 (and 1280x800): a page of the inbox and of a wing (paged since A2, 6 a page,
+   `40-cards.js:16`), the directory's wings and the map each fit their panel at the Shell's default scale (2.19 at
+   1920x1080), without scrolling; the bar at a ten-foot size of its own; the Shell's hints showing ✕ and ○ after a pad
+   press; the bar at 0.35 after a pad input, in the hall only (3.8).
+8. The phone pass: the upright framing read from screenshots (`camera.tall` 1.5 is set, `99-start.js:59`, and group
+   14 holds it; keep it or lower it, 3.2; overscroll and touch-action are in since A1); the bar's right-hand reserve
+   with the safe-area insets, and the bar compact on its side; the bar off the Shell's screens (it covers the Shell's
+   Back and, wrapped on a phone, a tall card's top); 44 px for every target A4 adds (the map on touch: a tap opens the
+   nearest wing's page of the directory, 3.6) (3.8).
+9. `front-test` groups 5 (the Annex drawn), 6 (the map, Copy a note, Open and record, the 3D notice), 12 (every
+   target), 15 and 17.
 
-Done when `front-test` proves: every touch target the hall makes is at least 44 px at 390x844@3; a stubbed pad at
-1920x1080 reaches every station through the waystone; Copy a note puts the version and the route on the clipboard, or
-shows the text box when the clipboard is denied; Open and record opens `?play=<id>&record=1#…` and that page records;
-a Vault card shows the notice and Play still goes; the slow-link run reports a first paint under 600 ms and its first
-frame, best of 3; all at `#hall`. Screenshots of every wing at phone and TV sizes have been read; `test:changed` is
-green; merged.
+Done when `front-test` proves: every touch target the hall makes is at least 44 px at 390x844@3 and is what a tap at
+its centre hits (none under the bar), and a tap on the map opens the directory at the nearest wing; a stubbed pad at
+1920x1080 reaches every station through the waystone; M opens the map with one **!** marker per `markedPlaces()`
+entry, and a click on a station's point on its canvas closes it, carries the Wanderer there and opens that card; no
+Shell screen the hall opens scrolls at 1920x1080 or 1280x800 (the map, a page of the inbox and of a wing, the
+directory); the minimap shows at 1920x1080 and not under `(pointer: coarse)`; an Annex made by a test is drawn; Copy a
+note puts the version and the route on the (stubbed) clipboard, and with the clipboard refused or missing shows the
+text box, selected, with the hall's state the same either way; Open and record opens the note's route with
+`&record=1` before its `#` (where it has one), and there `My3D2dge.session.recording` is true; a Vault card and a 3D
+note's card show the notice, and Play still goes; the slow-link run reports a first paint under 600 ms and its first
+frame, best of 3; all at `#hall`. Screenshots of every wing (the Annex's included) at phone and TV sizes have been
+read, the Hall's north wall standing in both views; `test:changed` is green; merged.
 
 ### A5. The flip: the Waystone Hall becomes the home · v0.113.0
 
@@ -1484,18 +1637,29 @@ theme, as a candidate for a plan of its own.
 - `30-hero.js` loads the clips when it first needs them, after `__play.late` has run (`Mocap.load(window.MOCAP.HERO)`
   then, null before), never at load time as `96-hero-clips.js:30` does: the late parts run after the hall's part.
 - `E.t(id)` without the English shows the id.
-- The engine calls `preventDefault` on every bound code: the list view needs its own scene's map.
+- The engine calls `preventDefault` on every bound code, whatever the modifier, except in a text field (engine:849-857):
+  the list view needs its own scene's map, and Copy a note's fallback is a `<textarea>`, since over a selected
+  paragraph ⌘C or Ctrl+C is the hall's C, the inbox (`00-core.js:55`), its default prevented.
 - `.esh-hb` buttons are about 27 px: touch actions are `touchButtons`. `THIRDPERSON` lacks Pad17: bind it.
 - No `setZoom` animation (2-3 fps at 4x on a phone), and no "fast lighting" in the engine.
-- `E.session.record(true)` sets a flag for the whole origin: record with `?record=1` only.
+- `E.session.record(true)` sets a flag for the whole origin: record with `?record=1` only. A session Open and record
+  makes on a 3D note records, but `tools/replay.mjs` opens `?play=3d` as `dist/my-3d2dge-3d.html` from disk
+  (`tools/replay.mjs:77-81`, :103), where its `/vendor/` import map cannot load (a 3D page is served: D27). Replay it
+  on the play file instead, with `--page "index.html?play=3d#<part>"`, whose bootstrap makes the libraries into blob
+  modules (`tools/play.mjs:138-146`).
 - Emberdeep's save: read only, counted as its `loadSave` counts it (a truthy `v`, nothing more: a save without `level`
   is a level-1 hero to Emberdeep, 3.4), its key from `characterSaveKey`. `E.store` values are JSON under `my3d2dge:`
   (engine:324-326): a raw `localStorage` string fails to parse and reads as the fallback.
 - Determinism: time from `dt` and the game's clocks, randomness from `Math.random` or `E.rng`, never in `draw`. The
-  list's `age()` reads `Date.now()`: words on a card only, never state.
+  list's `age()` reads `Date.now()`: words on a card only, never state. Nothing the browser answers outside a
+  session's record may change state either. Copy a note opens the same screen (or none) whether `writeText` resolves
+  or rejects, its outcome showing only as words in it, and the 3D notice's checks change only its words:
+  `game.stateHash` holds `ui.screen` (`99-start.js:160`), and a replay's events are untrusted, so they give no user
+  activation (engine:11571-11582).
 - `ed-syntax` knows only Node's globals and its BROWSER and PAGE lists (`tools/ed-syntax.mjs:31-40`). Write any other
   browser name through `window.`: `window.history`, `window.__play`, `window.top`, `window.PageTransitionEvent`,
-  `window.removeEventListener`, ….
+  `window.removeEventListener`, `window.HTMLScriptElement`, `window.WebGL2RenderingContext`, …. (`WebAssembly`,
+  `navigator` and `document` it knows.)
 - The head: about 1.3 KB of lines a note; retire notes rather than move the block.
 - The list's tail runs inside the IIFE: it sees `LABS`, `carried` and `list`, and publishes only `window.__play.labs`.
   It runs on every route too, where boot sets no `__play` (only the home's branch makes it, `tools/play.mjs:86`, `window.__play` at :98):
@@ -1512,7 +1676,7 @@ theme, as a candidate for a plan of its own.
   pause the game on a phone.
 - A 74x62 map (4,588 cells, under the default's 128x128: engine:5894, :5953) needs `chunks: true` given, or its whole
   floor bakes into one map-sized canvas at each view (engine:6273), drawn as one image (:6380). The hall gives it
-  (`20-world.js:31`).
+  (`20-world.js:43`).
 - Show a hidden canvas again, then call `game.screen.resize()`: it measured nothing while hidden.
 - Count a frame once its draw has finished, so a draw that throws never counts: the hall scene's `draw` ends with
   `F.frames++` (the first frame's mark; the watchdog and the late parts wait on it). Never count another scene's draws
@@ -1536,9 +1700,10 @@ theme, as a candidate for a plan of its own.
 - The screen measures its canvas (`getBoundingClientRect`, engine:696-698): a game made while the stage is hidden is a
   pixel wide. The bootstrap sets `.front` for a hall address before the hall's part runs (`tools/play.mjs:128-129`),
   so the game is made on a laid-out canvas; one opened at `#list` is refitted on the way back (the trap above).
-- The opening's camera: a follow re-focuses after every update (engine:3617-3621), so a `game.focus` in update loses
-  to the hall's `game.follow(hero)` (`99-start.js:52`), and `cam.smooth` .18 (engine:3020) trails a pan, which no scene
-  change resets (:3552). The opening clears the follow, sets `cam.smooth = 0` and puts both back (3.1).
+- The opening's camera: a follow re-focuses after every update (engine:3617-3621), so a `game.focus` in update loses to
+  the hall's `game.follow(hero)` (`99-start.js:62`; the opening's end, `50-arrive.js:182`), and `cam.smooth` .18
+  (engine:3020) trails a pan, which no scene change resets (:3552). The opening clears the follow, sets `cam.smooth = 0`
+  and puts both back (3.1).
 - A scene change cancels the tweens and timers not kept, without their `onDone` (engine:3549, :4048, :4075): what an
   end must do (the opening's) runs from one function the leaving paths call too (3.1).
 - `reduceMotion` is read once, when the game is made (engine:3005): a test emulates the media before `goto`.
@@ -1554,11 +1719,27 @@ theme, as a candidate for a plan of its own.
   `Math.random` phase (`90-scenes.js:198`), and its `L.heat`, `shadow: true` and `L.caster` (:474, :476-477) are GPU
   lighting's (engine:2128-2137).
 - `E.TileMap` copies `blocked` when it is made (engine:5926; `cells` it keeps by reference, :5921), at
-  `20-world.js:31`: the pillars', braziers' and Ilsa's cells go into `plan()`'s cells and blocked, which the click's
-  walk reads too (`99-start.js:44`). After :31 only `map.set` and `map.block` reach the map (they bump its version,
-  engine:5962, :5998), and `P` must follow them.
+  `20-world.js:43`: the pillars', braziers' and Ilsa's cells, and any cell A4's dressing stands on (a mannequin moved
+  off its slot, a torch, a wider Far Gate), go into `plan()`'s cells and blocked (`10-plan.js:106-112`). The click
+  reads them there (`99-start.js:54`), and the walk reads the map's copy of them (`30-hero.js:17`). After :43 only
+  `map.set` and `map.block` reach the map (they bump its version, engine:5962, :5998), and `P` must follow them: a
+  cell blocked later with `map.block` alone stops the walk but not the click.
 - The canvas lighting lights any scene while `lights.enabled` is on (engine:2871-2872): the list, blank and leave
   scenes clear it.
+- Cut walls: the engine's `isFront` reads cell 0 behind a wall as floor (engine:6396-6400), and the hall's void is cell
+  0 (`10-plan.js:90`), so its far walls are cut too unless `map.isFront` asks `!isVoid` as well (3.2's Walls).
+- The Shell map: `_map` paints floor and void the same `'#1f2b2c'` (engine:10634), so the hall shows as one sheet of
+  floor unless a `fog` (`{ visible: ([x, y]) => !isVoid(x, y), seen: () => false }`, duck-typed: engine:10650)
+  blacks the void out; the fog paints after the markers and labels, so those sit on floor. Its canvas is 720 wide at
+  `width: 100%` (engine:10564, :10167) in an `.esh-wide` box, so at 16:9 sizes the map screen scrolls (about 418 CSS
+  px left for 596 at 1920x1080), and `_render` focuses Back, under the map, with `scrollIntoView` (:10592-10593),
+  which scrolls the map's top away as it opens: cap the canvas in the hall's CSS. `onPick` runs with the map still
+  open (:10565), and an open screen ends a walk (`30-hero.js:27`): hide it first.
+- The minimap is a HUD piece: each `hud()` call hides the pieces it leaves out (engine:10337-10347), so the hall makes
+  one call a step with every piece; it hides under a Shell screen (:10543) but not on a scene change, so the leave and
+  blank scenes clear it. `.esh-mini` shows a pointer cursor, but a click reaches only `onClick` (:10147, :10255-10258).
+- The bar stands over the Shell (z-index 41 over 20): over its Back at the top left (engine:10154, on any screen over
+  another, :10582) and, wrapped on a phone, over a tall card's top. A 44 px target under it is no target (3.8).
 - Ilsa: `55-town-core.js:107-109` is the fallback green's waykeeper (helmet, lantern in the right hand, no sword),
   built only without `TOWN.build`; the Ilsa players meet is `56-town.js:1216-1258` (3.7).
 - Emberdeep's version text (`90-scenes.js:248`) is its own upper-cased `'v… • build'`, not `E.versionLabel()`, and a
@@ -1569,7 +1750,9 @@ theme, as a candidate for a plan of its own.
    this run, even when an escalation's 15-minute wake-up fires unanswered: say so in the pull request and go on
    without it.
 2. Any change to `engine/` or `engine/modules/` (section 9).
-3. Booting only a deep-linked 3D slice; a 3D hall; WebGL or WebGPU in the front door.
+3. Booting only a deep-linked 3D slice; a 3D hall; drawing with WebGL or WebGPU in the front door (the 3D notice's
+   check asks for one 1x1 WebGL 2 context once a visit, keeps the answer, and releases the context at once with
+   `WEBGL_lose_context`: 3.4).
 4. Pip's hide-and-seek, NPCs beyond Ilsa, the statue, shrines, mannequin and prop carousels, cabinets and families,
    a RECORD lectern.
 5. LANGUAGE and SONG pads, the light bar per wing, a gameplay attract demo.
