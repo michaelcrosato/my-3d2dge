@@ -970,7 +970,10 @@ translator and needs a logged deviation first.
    browser launched with `ignoreDefaultArgs: ['--disable-back-forward-cache']` and an init script that records
    `pageshow` (its `goBack()` waits for `commit`: a page from the cache fires no `load`): Play must leave and Back must come to the next note's card either way; when `persisted` was not seen the
    test also prints `performance.getEntriesByType('navigation')[0].notRestoredReasons`, so a cache refusal for an
-   unrelated reason (the page loads again) does not break the suite.
+   unrelated reason (the page loads again) does not break the suite. From A3: the runes, none lit on a fresh store,
+   one more lit per mark with no flare until the mark that lights the last (`debug.snapshot()`'s `runes` and
+   `flare`), no flare on a reload that finds them all lit; and the waystone directory's footer, `E.versionLabel()`'s
+   text (group 14 checks it again after the opening).
 9. **The Gate (A3).** In a `?play=emberdeep` page, start (`__ed.startGame`, which makes and saves the hero:
    `90-scenes.js:140`), set the level and save with `__ed`'s own `saveGame`; choose a character with
    `__ed.selectCharacter(id)`, which writes `ed:character` (`63-character-menu.js:2-4`), or by hand only through
