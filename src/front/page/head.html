@@ -15,9 +15,15 @@ html.front #front-bar a:focus-visible,html.listview #front-bar a:focus-visible{o
 html.front #front-bar b,html.listview #front-bar b{color:#ffd36a}
 /* the Shell's map (A4): its canvas no taller than its screen leaves room for (the title, the words, Back and the hints
    above and below it), so the map fits without scrolling; its width follows, and its pick reads the drawn size (the
-   engine's onPick) */
+   engine's onPick). On a screen wider than tall (a TV, a desktop, a phone on its side) the map stands beside its words,
+   as tall as the screen, so it is drawn twice the size or more */
 html.front .esh-sh{container-type:size}
 html.front .esh-map{width:auto;max-width:100%;max-height:calc(100cqh - 250px);margin-inline:auto}
+@container (orientation:landscape){
+html.front .esh-mod:has(>.esh-map){display:grid;grid-template-columns:minmax(220px,1fr) auto;grid-template-rows:auto auto auto auto 1fr;column-gap:28px}
+html.front .esh-mod:has(>.esh-map)>*{grid-column:1}
+html.front .esh-mod:has(>.esh-map)>.esh-map{grid-column:2;grid-row:1/-1;max-height:calc(100cqh - 52px);margin-top:0}
+}
 /* the list view: the bar in the page's flow above the list (fixed, it would cover the list's own jump bar), and none
    of the hall's own controls over it (the engine's corner button sets its display inline) */
 html.listview #front-bar{max-width:1080px;margin:0 auto 12px}

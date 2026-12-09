@@ -528,7 +528,9 @@ one. The pause menu's **Map** comes right after Directory; the screen is titled 
 what a click does (on a coarse pointer, what a tap does). "A coarse pointer" is read as the lights read it
 (`LIGHT.rule`, `25-lights.js`), so the minimap shows and a click picks a station exactly where the lights are lit.
 The minimap takes no fog (the Shell's minimap draws the cells only, so its void and floor share a colour there): the
-large map is the one that names the wings.
+large map is the one that names the wings. On a screen wider than tall (a TV, a desktop, a phone on its side) the
+map stands beside its words, as tall as the screen (a grid in `page/head.html` under a container query on the Shell's
+screen), 959x803 CSS px at 1920x1080 against 440x368 stacked; upright it stays under them, capped so nothing scrolls.
 
 **The list view.** `#list`, the bar's Every page, L, or the pause menu's Every page show today's list in place:
 `html.listview` shows `main` and hides the canvas, the touch buttons go, and the bar's Every page becomes **Back to
