@@ -227,6 +227,31 @@ circle empty for half a second and then showed him for a quarter of one, mostly 
 runs to its end, at its own pace, and control comes once the pan and the crouch are both done, so every landing below
 comes about .6 s sooner than it says.
 
+Made at A3, the rest of the opening's calls (`OPEN`, `openingKind`, `openBegin`, `stepOpening` and `openEnd` in
+`50-arrive.js`):
+- What a load plays is its `kind` (`__front.opening.kind`, beside the `phase` 4.6 names): `'full'`, `'iris'` (a later
+  visit of the version), `'cut'` (reduced motion on a first visit: the hall at once, with no fade, the version kept as
+  opened; a later visit under reduced motion keeps its iris, which the engine draws as a plain fade) or `'none'` (any
+  address that asks for something). Its phases: `'armed'` until the hall's first `enter`, then `'gate'`, `'pan'`,
+  `'fall'`, `'land'` and `'done'`.
+- The first frame looks at the Gate's ring (the cell south of its arch; the Gate's slot where the list has no
+  Emberdeep) at z 16. The Wanderer waits at z 150 out of sight (`hero.hidden`: nothing drawn, not even his shadow)
+  until his fall begins. A skip lands him on the circle at once (no dust, no clip) and follows him again.
+- At touchdown the circle pulses (a ring of the runes' lit teal from 8 out past the rim, `particles.ring`), Ilsa
+  watches him for 2.5 s wherever he stands (`ilsa.look`, `30-hero.js`) and the logo starts to fade. On an iris or a
+  cut visit the logo shows as before, until the first input, a screen or a step off the circle.
+- Beyond the ends 3.1 lists, `stand()` (an address's place, `__front.go`) and `debug.teleport` end it too, and so does
+  a screen found open. P and Pad9 hold it under the pause menu; a resume by P is a press, so it skips. Ilsa's line
+  comes at its end when nothing is open, else once the screen closes (the hall's update welcomes as before).
+- `stateHash` gains his height (whole units) and the opening's phase; `debug.snapshot()` both.
+- `30-hero.js` copies `HCL_play`, `HCL_stop` and `HCL_step` word for word (`96-hero-clips.js:60-84`, `clamp` as
+  `E.clamp`) with two moments (`land`, `levelUp`: :39, :49); `clips()` makes the library the first time a step finds
+  `window.Mocap` (null before); moving faster than 20 cuts a clip, as `HCL_cancel` does (:103). The fist pump (A3 item
+  8) is a wish set at the runes' flare, played once he stands still if that is within 3 s (:94-98).
+- Tests: `front-test`'s `hallRuns` skips the opening (`hallDrawn` waits for the frames alone), so each group's first
+  key is its own; `replay-test`'s case 10 lets the opening play out before its first key, so its session replays the
+  opening too.
+
 Expected, from 2.3, on the 9 Mbps phone link (a phone through 52in1): first paint at about 0.3 s (To check usable from
 then), the first frame at about 1.6-2 s, `DOMContentLoaded` at about 12.5 s (the 14 MB file; 2.3: 11.7 s at 10 Mbps),
 and an untouched landing about 4 s after it, because frames are capped at 50 ms (engine:3494-3497); a real phone's 1x
@@ -684,9 +709,9 @@ Emberdeep's files are never edited.
   directory's footer (the `stone` screen's `footer`, engine:10575, set in `directory()`, `40-cards.js:120`).
 - Made at A3: the logo takes Emberdeep's scale (3 under a height of 260, else 4), one smaller while the word would not
   fit the width, over Emberdeep's dark band (bg at .55, `90-scenes.js:240`) drawn from the top down to the version's
-  foot, so the version's dim `'#6f6788'` reads over any floor. Until the opening (D130) drives it, the logo shows on a
-  fresh load of the hall (no card, no return) and fades at the first input, an open screen or a step off the circle
-  (`LOGO_A`, `99-start.js`); the opening takes that over.
+  foot, so the version's dim `'#6f6788'` reads over any floor. The logo shows on a fresh load of the hall (no card,
+  no return) and fades at the first input, an open screen or a step off the circle (`LOGO_A`, `99-start.js`); in the
+  opening (D130) it shows from the first frame and starts to fade as his feet touch (3.1).
 - Sound (`src/emberdeep/70-audio.js:7`, `:8`, `:9`, `:13`, `:39-42`, copied with provenance into `70-audio.js`):
   portal, clang, thud and chime defined with `game.audio.define` (they are Emberdeep's, not engine presets: `sfx()`
   only warns on an unknown name, engine:8528). The title song is passed as the copied object, `game.audio.music(SONG)`,
@@ -882,7 +907,9 @@ contract, A7).
   force(ms) }` (`rule`: the lights' rule's choice by pointer, apart from the step-down; `lit`: the lights on now;
   `median`: the last 2 s's median `updateMs + renderMs`; `force(ms)`: that median taken as `ms`, for group 13) and
   `ilsa: { said, talk() }` (the kind of line she said last, `'first'`, `'back'` or `'done'`; TALK by her). Each
-  has a doc comment and a place in the header's handle list (`src/front/00-core.js:20-23`). `hero` is the Wanderer's
+  has a doc comment and a place in the header's handle list (`src/front/00-core.js:20-23`). Made at A3: `opening`
+  also has `kind` (`'full'`, `'iris'`, `'cut'` or `'none'`: 3.1), and its phases are `'gate'`, `'pan'`, `'fall'`,
+  `'land'` and `'done'` (`'armed'` before the hall's first `enter`, `'none'` where it never plays). `hero` is the Wanderer's
   object: his `E.Humanoid` is `hero.rig`, and the clip he plays `hero.HCL` (`{ id, … }`, as `96-hero-clips.js:64`
   keeps it), so the clip needs no handle of its own.
 - `window.__game = { game, front: __front }`: the house's shape (`src/starter/90-start.js:9`), read as `__game.game`
@@ -1070,6 +1097,13 @@ translator and needs a logged deviation first.
     plays after it (headless Chromium here makes a running `AudioContext` with no gesture, so the check is the hall's
     own gate, not the browser's policy). After the opening, the open waystone directory shows `E.versionLabel()`'s
     text in its footer (3.9).
+    Made at A3: the still camera is read on `/front-slow` (the play file with its late parts held), each frame's
+    camera, zoom and phase recorded by an init script: its target is the Gate's ring while the page loads, with no
+    motion capture yet; then the phases run in order. Without Mocap (`__play.late` emptied) the crouch holds for its
+    .35 s with no clip. Each skip also leaves him where he was, says Ilsa's first line and keeps the version as opened;
+    P holds the opening paused. The sound check lets the opening play out untouched before its first key. Group 8's
+    runes check gains the fist pump (`hero.HCL.id` `'levelUp'` after the last mark); group 10 compares dropIn's values
+    and use and the clip player (`HCL_play`, `HCL_stop`, `HCL_step`, the two moments, a celebration's 3 s).
 15. **Timing (A4; best of 3, reported only under `--all`).** The desktop first frame (`front:frame`), reported. At
     390x844@3 and 4x: the first frame at most 1,500 ms. On the slow link (CDP: 9 Mbps, 60 ms, 4x, 390x844@3, served
     over HTTP: CDP's throttle does not apply to `file://`): the first paint at most 600 ms. The first frame is
