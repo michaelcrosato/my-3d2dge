@@ -1,0 +1,115 @@
+/* ---------- the plan: where each page of the list stands (docs/HANDOFF-FRONT.md 3.2, 3.3) ----------
+ * plan(labs, cards) is pure: the list (labs.json, as the list's script read it) and the list's own cards in
+ * ([section index, entry index, main anchor, [[label, anchor], ...]]: an anchor, or its href as a string), the hall's
+ * layout out, the same for the same list. A station per entry, keyed <section id>/<slug>; its wing by its section and,
+ * for a kit, by the route the list made (?play=2d: the Forge; ?play=3d: the Vault), never by a title; its slot the next
+ * free one in its wing, in the list's order. Past a wing's slots, and for any section the hall doesn't know, the Annex:
+ * a room south of the Hall sized to fit, a row per section, so nothing is ever dropped. The To check notes are the
+ * Board's, each with the station its ! hangs over. A new kit, note or section needs no edit here */
+
+/** a station's slug: an entry's key, else its title, NFD-normalised without its accents, lowercased, each run of other
+ *  characters an _, trimmed of _ (the same function as tools/lines.mjs slug, which names this one: keep them equal) */
+const slug = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+/** the hall's own address words (#hall, #gate, #board, #at/..., #wing/..., #list): no section's id may be one */
+const WORDS = ['hall', 'gate', 'board', 'at', 'wing', 'list'];
+/** the rooms, in cells [x0, y0, x1, y1], walls inclusive; the doors, floor cut through the walls and the void between */
+const ROOMS = { apse: [17, 0, 46, 13], road: [29, 13, 35, 36], hall: [HALL.x0, HALL.y0, HALL.x1, HALL.y1], workshop: [1, 36, 15, 60], vault: [51, 18, 71, 38], forge: [49, 40, 73, 61] };
+const DOORS = [[30, 13, 34, 13], [30, 36, 34, 36], [15, 46, 17, 49], [46, 50, 49, 53], [58, 38, 61, 40]], SOUTH = [30, 59, 34, 62];
+/** the slots, in cells: where each thing stands (its ring, where the Wanderer stands to use it, the cell south of it) */
+const SLOTS = {
+  board: [19, 42], waystone: [44, 46], gate: [32, 3], great: [61, 51], fargate: [61, 20],
+  forge: [43, 47, 51, 55, 59].flatMap(y => [53, 56, 59, 63, 66, 69].map(x => [x, y])),   // rows of 6, the great anvil amid them
+  vault: [10, 30, 50, 70, 90, 110, 130, 150, 170].map(d => [61 + Math.round(8 * Math.cos(d * Math.PI / 180)), 22 + Math.round(8 * Math.sin(d * Math.PI / 180))]),   // an arc of 9 before the Far Gate
+  bench: [3, 6, 9, 12].map(x => [x, 40]), scaffold: [3, 6, 9, 12].map(x => [x, 55])
+};
+/** the wings, in the directory's order, and the signs at their doors (the road's and the Board's words are their
+ *  sections' titles; the others' the wings' names) */
+const WINGS = ['board', 'road', 'forge', 'vault', 'workshop', 'annex'];
+const SIGNS_AT = { road: [29, 38], forge: [45, 49], workshop: [18, 45], vault: [57, 41] };
+const ANNEX = { x0: 17, x1: 46, y0: 62, cols: [21, 24, 27, 30, 33, 36, 39, 42] };   // a row of 8 plinths a section, 4 cells apart
+
+/** an anchor's address as the list wrote it (a string stands for one) */
+const hrefOf = a => !a ? '' : typeof a === 'string' ? a : a.getAttribute('href') || '';
+/** the page id an address opens (?play=<id>), or '' */
+const playOf = h => { const m = /^\?play=([^&#]*)/.exec(h); return m ? m[1] : ''; };
+
+function plan(labs, cards) {
+  const secs = (labs && labs.sections) || [], card = new Map((cards || []).map(c => [c[0] + ':' + c[1], c]));
+  const stations = [], byKey = Object.create(null), wings = {}, annexQ = [];   // (byKey, placeOf, marks: no inherited names: #at/constructor is no place)
+  for (const w of WINGS) wings[w] = [];
+  const ids = new Set();
+  secs.forEach((S, si) => S.entries.forEach((L, ei) => { const c = card.get(si + ':' + ei); if (c) ids.add(playOf(hrefOf(c[2]))); }));
+  for (const S of secs) {
+    if (WORDS.includes(S.id)) throw new Error('plan: the section id ' + S.id + ' is one of the hall\'s own words (' + WORDS.join(', ') + ')');
+    if (ids.has(S.id)) throw new Error('plan: the section id ' + S.id + ' is a page\'s id too: #' + S.id + ' would mean both');
+  }
+  // every entry a station, in the list's order
+  secs.forEach((S, si) => S.entries.forEach((L, ei) => {
+    const c = card.get(si + ':' + ei) || [si, ei, '', []], s = { key: S.id + '/' + slug(L.key || L.title), slug: slug(L.key || L.title), section: S.id, si, ei, entry: L,
+      main: c[2], links: c[3] || [], route: hrefOf(c[2]), play: playOf(hrefOf(c[2])), note: S.id === 'check', wing: '', kind: '', cx: 0, cy: 0 };
+    if (byKey[s.key]) throw new Error('plan: two entries make the key ' + s.key + ': give one of them a key in src/labs.json');
+    byKey[s.key] = s; stations.push(s);
+  }));
+  // the wings and their slots
+  const put = (s, wing, kind, xy) => { s.wing = wing; s.kind = kind; s.cx = xy[0]; s.cy = xy[1]; wings[wing].push(s); };
+  const fill = (list, wing, kind, slots) => list.forEach((s, i) => i < slots.length ? put(s, wing, kind, slots[i]) : annexQ.push(s));
+  const of = id => stations.filter(s => s.section === id);
+  of('check').forEach(s => put(s, 'board', 'note', SLOTS.board));
+  // the road: Emberdeep is the Gate; the rest milestones up the road from the Hall, 5 cells apart (2.5 past 4; past 8, the Annex)
+  const line = of('line'), gate = line.find(s => s.entry.page === 'emberdeep') || null, miles = line.filter(s => s !== gate);
+  if (gate) put(gate, 'road', 'gate', SLOTS.gate);
+  fill(miles, 'road', 'milestone', Array.from({ length: 8 }, (_, i) => [32, 33 - Math.floor(i * (miles.length > 4 ? 2.5 : 5))]));
+  // the kits by the route the list made: ?play=2d to the Forge (?play=2d itself the great anvil), ?play=3d to the Vault
+  // (?play=3d itself the Far Gate); any other, the Annex
+  const kits = of('kits'), K2 = kits.filter(s => s.play === '2d'), K3 = kits.filter(s => s.play === '3d');
+  const great = K2.find(s => s.route === '?play=2d') || null, far = K3.find(s => s.route === '?play=3d') || null;
+  if (great) put(great, 'forge', 'great', SLOTS.great);
+  fill(K2.filter(s => s !== great), 'forge', 'anvil', SLOTS.forge);
+  if (far) put(far, 'vault', 'fargate', SLOTS.fargate);
+  const rifts = K3.filter(s => s !== far), r0 = Math.max(0, Math.floor((SLOTS.vault.length - rifts.length) / 2));
+  fill(rifts, 'vault', 'rift', SLOTS.vault.slice(r0).concat(SLOTS.vault.slice(0, r0)));   // (centred on the arc)
+  for (const s of kits) if (s.play !== '2d' && s.play !== '3d') annexQ.push(s);
+  fill(of('keep'), 'workshop', 'bench', SLOTS.bench);
+  fill(of('temporary'), 'workshop', 'scaffold', SLOTS.scaffold);
+  for (const S of secs) if (!['check', 'line', 'kits', 'keep', 'temporary'].includes(S.id)) annexQ.push(...of(S.id));
+  // the Annex: a row (or more) per section, in the list's order, each with its sign at the row's west end
+  const signs = Object.entries(SIGNS_AT).map(([wing, [cx, cy]]) => ({ wing, section: wing === 'road' ? 'line' : null, cx, cy }));
+  let annex = null;
+  if (annexQ.length) {
+    annexQ.sort((a, b) => a.si - b.si || a.ei - b.ei);
+    let y = ANNEX.y0 + 3, col = 0, sec = null;
+    for (const s of annexQ) {
+      if (s.si !== sec || col === ANNEX.cols.length) { if (sec !== null) y += 4; col = 0; if (s.si !== sec) signs.push({ wing: 'annex', section: s.section, cx: 19, cy: y }); sec = s.si; }
+      put(s, 'annex', 'plinth', [ANNEX.cols[col++], y]);
+    }
+    annex = [ANNEX.x0, ANNEX.y0, ANNEX.x1, y + 3];
+    signs.push({ wing: 'annex', section: null, cx: 28, cy: 58 });   // (its name at the Hall's south door)
+  }
+  // the map: void (blocked) but for the rooms' floors and the doors; the rooms' walls type 1; void beside a door a wall
+  const w = MW, h = annex ? annex[3] + 1 : MH, cells = new Array(w * h).fill(0), blocked = new Uint8Array(w * h).fill(1);
+  const rooms = Object.values(ROOMS).concat(annex ? [annex] : []), doors = DOORS.concat(annex ? [SOUTH] : []);
+  for (const [x0, y0, x1, y1] of rooms) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const i = y * w + x, edge = x === x0 || x === x1 || y === y0 || y === y1;
+    if (edge) { if (blocked[i]) cells[i] = 1; } else { cells[i] = 0; blocked[i] = 0; }
+  }
+  for (const [x0, y0, x1, y1] of doors) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { cells[y * w + x] = 0; blocked[y * w + x] = 0; }
+  for (const [x0, y0, x1, y1] of doors) for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) {
+    const i = y * w + x; if (x >= 0 && y >= 0 && x < w && y < h && blocked[i] && !cells[i]) cells[i] = 1;   // (a corridor's sides)
+  }
+  // the places the Wanderer walks to: the Board, the waystone and every station outside To check, each standing on its
+  // cell (blocked: walked round) with its ring the cell south of it; the signs stand on theirs
+  const place = (key, wing, kind, cx, cy) => ({ key, wing, kind, cx, cy, rx: cx, ry: cy + 1, x: (cx + .5) * T, y: (cy + 1.5) * T, px: (cx + .5) * T, py: (cy + .5) * T });
+  const places = [place('board', 'board', 'board', ...SLOTS.board), place('waystone', 'hall', 'waystone', ...SLOTS.waystone)];
+  for (const s of stations) if (!s.note) { Object.assign(s, place(s.key, s.wing, s.kind, s.cx, s.cy)); places.push(s); }
+  const floor = blocked.map(b => b ? 0 : 1);   // (the cells with a floor, whatever stands on them)
+  for (const p of places.concat(signs)) blocked[p.cy * w + p.cx] = 1;
+  const placeOf = Object.create(null); for (const p of places) placeOf[p.key] = p;
+  // each note's !: the station outside To check whose own address is the note's; else one with a link to it; else the
+  // first with its page; else the Board alone
+  const outside = stations.filter(s => !s.note), marks = Object.create(null);
+  for (const n of of('check')) {
+    const t = outside.find(s => s.route === n.route) || outside.find(s => s.links.some(([, a]) => hrefOf(a) === n.route)) || outside.find(s => s.play && s.play === n.play);
+    marks[n.key] = t ? t.key : 'board';
+  }
+  return { w, h, cells, blocked, floor, rooms: Object.assign({}, ROOMS, annex ? { annex } : null), doors, stations, byKey, places, placeOf, wings, gate: gate ? gate.key : null, signs, marks };
+}

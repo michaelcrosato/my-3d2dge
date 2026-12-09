@@ -1,7 +1,30 @@
 /* ---------- the scenes, the start, the address and the handles ---------- */
+/** the nearest place to the Wanderer (its key: a station's, 'board', 'waystone'), within reach of its ring, or null */
+function nearest() {
+  let best = null, bd = 10;
+  for (const p of P.places) { const d = Math.hypot(hero.x - p.x, hero.y - p.y); if (d < bd) { bd = d; best = p.key; } }
+  return best;
+}
 // frames: the hall scene's draws, counted once whole, which the runner's watchdog reads (the list view's are not: a hall
-// opened at #list has its first frame of the hall guarded once the player goes there)
-const F = window.__front = { game, hero, frames: 0 };
+// opened at #list has its first frame of the hall guarded once the player goes there). The rest: docs/HANDOFF-FRONT.md 4.6
+const F = window.__front = {
+  game, ui, hero, frames: 0,
+  /** card: the key of the station whose card is open, or null; leaving: the leave under way ({ key, a: the anchor, lang }) or null;
+   *  arrival: the return the hall enters with (routeOf); redirect: an address that changed during that return's iris */
+  card: null, leaving: null, arrival: null, redirect: null,
+  /** plan(labs, cards): the layout of any list (10-plan.js); layout: the one the hall stands on; stations: its stations */
+  plan: (labs, cards) => plan(labs, cards), layout: P, stations: P.stations,
+  /** a station (or the Board, the waystone) by its key */
+  station: key => P.byKey[key] || P.placeOf[key] || null,
+  near: nearest,
+  /** stand the Wanderer on a place's ring; open what it holds; leave by a station's Play (or by its link of that label) */
+  go: key => stand(key), open: key => openPlace(key),
+  leave: (key, label) => { const s = P.byKey[key]; if (!s) return false; const l = label && s.links.find(([t]) => t === label); leave(s, l ? l[1] : s.main); return true; },
+  /** the list view (true) or the hall (false) */
+  list: on => to(on ? 'list' : 'hall'),
+  /** the notes' tried marks: on(key), the version a note was tried on (or null); mark(key, on); left(), the notes still to try */
+  tried: { on: key => P.byKey[key] ? triedOn(P.byKey[key]) : null, mark: (key, on) => { if (P.byKey[key]) markTried(P.byKey[key], on !== false); }, left: () => untried().map(n => n.key) }
+};
 window.__game = { game, front: F };   // the house's shape (src/starter/90-start.js), for the tools and tests
 const de = document.documentElement;
 /** the address's place: its hash, decoded */
@@ -9,14 +32,42 @@ const place = () => { const h = location.hash.slice(1); try { return decodeURICo
 /** is the address one of the list's forms (#list, #<section id>: the list shown over the hall)? */
 const listForm = () => PLAY.lists.includes(place());
 
+/** a click or a tap in the hall: on a station's thing (as drawn: r.pick) or its ring, walk there and open it; on the
+ *  floor, walk there */
+function clickAt(c) {
+  const hit = game.r.pick(c[0], c[1]).find(k => typeof k === 'string' && P.placeOf[k]);
+  if (hit) { const p = P.placeOf[hit]; walkTo(p.x, p.y, hit); return; }
+  const g = game.view.toGround(c[0] + game.r.ix, c[1] + game.r.iy); if (!g) return;
+  const ring = P.places.find(p => Math.hypot(g[0] - p.x, g[1] - p.y) < 9);
+  if (ring) { walkTo(ring.x, ring.y, ring.key); return; }
+  const cx = Math.floor(g[0] / T), cy = Math.floor(g[1] / T);
+  if (cx >= 0 && cy >= 0 && cx < P.w && cy < P.h && !P.blocked[cy * P.w + cx] && !P.cells[cy * P.w + cx]) { const c = at(cx, cy); walkTo(c.x, c.y, null); }   // (the cell's centre: a point by a wall is out of his reach)
+}
+let wasOpen = false;
 const hallScene = {
   view: 'iso', views: ['iso', 'threequarter'], input: KEYS, pausable: true, escape: 'back',
   camera: { zoom: [.75, 2], start: 1.25, tall: 1.5 },
-  enter() { game.follow(hero); game.cam.snap = true; },
+  touch: { buttons: ['confirm', 'waystone'], layout: 'row' },   // (USE first: it comes and goes)
+  enter(d) {
+    game.timeScale = 1; game.follow(hero); game.cam.snap = true; F.leaving = null;   // (a leave cut short, by the list view: Play works again)
+    if (F.redirect) { d = F.redirect; F.redirect = null; }   // (the address changed during a return's iris: what it names now)
+    if (d) arrive(d);
+  },
   update(dt) {
-    if (game.input.pressed('list')) { game.input.consumeAll(); to('list'); return; }
+    const I = game.input, open = !!ui.screen, near = nearest();
+    I.touchSet('confirm', say('front.touch.open', null, 'OPEN'), !!near && !open);
+    I.touchSet('waystone', say('front.touch.waystone', null, 'TRAVEL'), !open);
+    const c = open || wasOpen ? null : I.clicked(); wasOpen = open;   // (a click in the step a screen closed was the screen's)
+    if (!open) {   // (while a screen is open the Shell holds every action back)
+      if (I.pressed('list')) { I.consumeAll(); to('list'); return; }
+      if (I.pressed('waystone')) { directory(); return; }
+      if (I.pressed('inbox')) { inbox(); return; }
+      if (I.pressed('confirm') && near) { openPlace(near); return; }
+      if (c) clickAt(c);
+    }
     stepHero(dt);
   },
+  back() { if (!goal) return false; goal = null; return true; },   // (Escape stops a walk; else the pause menu)
   draw(r) {
     drawWorld(r); drawHero(r);
     if (!F.frames++) try { performance.mark('front:frame'); } catch (e) { /* no performance marks here */ }   // (counted once the draw is whole)
@@ -26,7 +77,7 @@ const hallScene = {
  *  bring the hall back, so the page's own links, Tab and scrolling are the browser's */
 const listScene = {
   input: LIST_KEYS,
-  update() { if (game.input.pressed('cancel')) { game.input.consumeAll(); to('hall'); } },
+  update() { if (game.input.pressed('cancel')) { game.input.consumeAll(); to('hall'); return; } listPad(); },
   draw() { }
 };
 
@@ -34,8 +85,8 @@ const listScene = {
  * over it) and follows the address as it changes ---------- */
 PLAY.taken = true;
 /** the hall or the list, as the address says (the canvas refitted on the way back: a resize while it was hidden left
- *  it a pixel wide) */
-function follow() {
+ *  it a pixel wide); in the hall, what the address asks (arrived: at start the start did that) */
+function follow(arrived) {
   if (PLAY.failed) return;
   const l = listForm(); de.classList.toggle('front', !l); de.classList.toggle('listview', l);
   // the bar's Every page is Back to the hall while the list shows (its click reads the address at the time)
@@ -44,18 +95,21 @@ function follow() {
   // the Shell over the hall only: its screens closed (a menu left open would take the list's first Escape, unseen) and
   // its HUD hidden (its hidden toast's shadow shows on the list's light page)
   if (l && game.shell && game.shell.screen) game.shell.hide();
+  if (l && F.leaving) { F.leaving = null; keep.remove('left'); }   // (a leave cut short: its swirl never reached the page)
   if (game.shell && game.shell.root) game.shell.root.style.display = l ? 'none' : '';
-  if (l && game.sceneName !== 'list') game.go('list', null, { fade: 0 });
-  else if (!l && game.sceneName === 'list') { game.screen.resize(); game.go('hall', null, { fade: 0 }); }
+  if (l && game.sceneName !== 'list') { F.arrival = F.redirect = null; game.go('list', null, { fade: 0 }); }
+  else if (!l && arrived !== true && game.sceneName === 'blank') { const R = routeOf(place()); if (F.arrival) F.arrival = R; F.redirect = R; }   // (a return's iris under way: it lands where the address now says)
+  else if (!l && game.sceneName === 'list') { game.screen.resize(); game.go('hall', routeOf(place()), { fade: 0 }); }
+  else if (!l && arrived !== true && game.sceneName === 'hall') arrive(routeOf(place()));
 }
-addEventListener('hashchange', follow);
+addEventListener('hashchange', () => follow());
 /** go to one of the page's own places (#list, #hall, ...) as a new history entry. pushState, not a fragment link's own
  *  navigation: that fires popstate, which the engine reads as the phone's back gesture once a tap has armed it (it
  *  would open the pause menu) */
 function to(hash) {
-  if (place() === hash) return;
+  if (place() === hash) { if (!listForm()) follow(); return; }   // (the address already says it: do it again, as #board's To check after the inbox closed)
   try { window.history.pushState(null, '', '#' + hash); } catch (e) { location.hash = hash; return; }   // (a sandboxed frame: the plain way)
-  follow();
+  follow(hash === 'hall');
   if (hash === 'list') window.scrollTo(0, 0);   // (the page's top: its title, and the bar's Back to the hall)
   else if (listForm()) { const el = document.getElementById(hash); if (el && el.scrollIntoView) el.scrollIntoView(); }
 }
@@ -64,16 +118,17 @@ for (const a of document.querySelectorAll('#front-bar a[href^="#"]')) a.addEvent
   e.preventDefault(); to(a.hash.slice(1));
 });
 
-// the words the page holds (the bar's), in the player's language, and the count of notes to check
+// the words the page holds (the bar's), in the player's language, and the count of notes left to try
+const START = listForm() ? null : place(), R0 = START === null ? null : routeOf(START);
+if (START !== null) returned(START);   // (a return's language back in the address before a word shows)
 E.lang.fillPage(document.getElementById('front-bar'));
-const count = document.getElementById('front-count'), check = sectionOf('check');
-if (count) count.textContent = say('front.bar.left', { count: check ? check.entries.length : 0 }, '{count} left');
+barCount();
 
-/** the session's checksum: the hero's place (tenths of a unit) and facing (hundredths of a radian); the engine adds the
- *  time, the camera and the scene */
-game.stateHash = () => [Math.round(hero.x * 10), Math.round(hero.y * 10), Math.round(hero.facing * 100)];
+/** the session's checksum: the hero's place (tenths of a unit) and facing (hundredths of a radian), the open screen and
+ *  card, and a leave under way; the engine adds the time, the camera and the scene */
+game.stateHash = () => [Math.round(hero.x * 10), Math.round(hero.y * 10), Math.round(hero.facing * 100), ui.screen || '', ui.screen === 'card' ? F.card : '', F.leaving ? 1 : 0];
 game.debug = {
-  snapshot() { return { scene: game.sceneName, frames: F.frames, hero: { x: Math.round(hero.x), y: Math.round(hero.y), cx: Math.floor(hero.x / T), cy: Math.floor(hero.y / T), facing: +hero.facing.toFixed(2) } }; },
+  snapshot() { return { scene: game.sceneName, frames: F.frames, screen: ui.screen, card: ui.screen === 'card' ? F.card : null, near: nearest(), hero: { x: Math.round(hero.x), y: Math.round(hero.y), cx: Math.floor(hero.x / T), cy: Math.floor(hero.y / T), facing: +hero.facing.toFixed(2) } }; },
   teleport(x, y) { hero.x = x; hero.y = y; hero.vx = hero.vy = 0; game.cam.snap = true; }
 };
 
@@ -87,6 +142,8 @@ const SESSION = E.session, late = () => {
 const whenDrawn = () => { if (PLAY.failed) return; if (F.frames > 0 || (SESSION && (SESSION.recording || SESSION.replaying))) late(); else requestAnimationFrame(whenDrawn); };
 if (document.readyState === 'loading') addEventListener('DOMContentLoaded', whenDrawn); else whenDrawn();
 
-game.start({ scenes: { hall: hallScene, list: listScene }, scene: listForm() ? 'list' : 'hall' });
-follow();
+// a return irises in from the blank scene; any other address starts in the hall (or the list view) at once
+if (R0 && R0.iris) F.arrival = R0;
+game.start({ scenes: { blank: blankScene, hall: hallScene, list: listScene, leave: leaveScene }, scene: START === null ? 'list' : R0.iris ? 'blank' : 'hall', data: R0 && !R0.iris ? R0 : undefined });
+follow(true);
 })();

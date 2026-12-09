@@ -13,6 +13,23 @@
 //      before it runs starts in the list view and stays (Back to the hall, L and Escape; a menu left open over the hall
 //      closed on the way; one tapped while the file loads stays at the list's top), and one that throws in its first
 //      draw falls back only once the hall shows; a late part that throws only warns
+//   5. the plan (A2): a station for each of the list's entries, their keys unique, the Gate the road's Emberdeep; each #list a
+//      one station's Play or link (the element itself); every labs.* line the hall reads in the file; plan() over the
+//      list with 100 more kits and a section it doesn't know (each placed, the overflow in the Annex, every ring reached
+//      from the circle, no two things on one cell, the same plan twice) and its refusals
+//   6. walk and cards (A2): on a ring, near() its key, Enter its card with Play focused, Escape closing it; a click on a
+//      ring walks there and opens its card
+//   7. leave and return (A2): Play on Emberwell's card goes to ?play=arena, and Back comes to #at/line/emberwell, its
+//      card open (with storage blocked too); its All labs goes to ?#arena (the list until the flip, A5)
+//   8. the inbox loop (A2): #board focuses the first untried note; its Play and Back mark it tried (its words' hash, the
+//      version) and open the next note's card with Play focused, one fewer left; Mark untried; a reworded note untried;
+//      back by the back-forward cache, stubbed on the live hall and once for real (reported, never failed, when the
+//      browser keeps the page out of its cache)
+//  11. controls (A2): the hall's keys one action each but the menus' pairs; the list view's none of the browser's;
+//      the jump bar keeps the list view; Tab and Enter there open a page
+//  12. touch (A2), 390x844 at 3x with touch: the touch buttons and the bar's links 44x44 or more, the bar 60 px from
+//      the corner button, no action only a HUD button
+//  16. lines (A2): lines-scan at #hall and #board, and under ?lang=en-XA the inbox, a card and the bar all lines
 // It serves the repository as tools/labs-test.mjs does (tools/routes.json) and opens the file from disk; CHROMIUM_PATH
 // picks a browser. FRONT_TIMING=report (tools/test-run.mjs --all sets it) prints the timings the later groups take and
 // never fails on them. Usage: node tools/front-test.mjs (run node tools/build.mjs first). Exit code 1 on a failure.
@@ -22,7 +39,8 @@ import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync } from 'no
 import { resolve, join, extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LIMITS } from './play.mjs';
-import { labsLines } from './lines.mjs';
+import { labsLines, slug } from './lines.mjs';
+import { spawnSync } from 'node:child_process';
 
 const root = resolve('.'), out = join(root, 'check-output/front-test'); mkdirSync(out, { recursive: true });
 const failures = [], fail = m => { failures.push(m); console.log('  FAIL ' + m); }, ok = m => console.log('  ok   ' + m);
@@ -84,8 +102,8 @@ console.log('1. build shape');
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 /** a page with its errors collected (page errors, and console errors: the engine reports its own with console.error) */
-async function open(url, { init, viewport = { width: 1280, height: 800 }, wait } = {}) {
-  const ctx = await browser.newContext({ viewport }), p = await ctx.newPage(), errors = [];
+async function open(url, { init, viewport = { width: 1280, height: 800 }, wait, ctxo } = {}) {
+  const ctx = await browser.newContext(ctxo || { viewport }), p = await ctx.newPage(), errors = [];
   if (init) await p.addInitScript(init);
   p.on('pageerror', e => errors.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/\/favicon\.ico$/.test(m.location().url || '')) errors.push('console: ' + m.text()); });   // (a served page's favicon is the browser's ask, not the page's)
   await p.goto(url, wait ? { waitUntil: wait } : undefined);   // (wait: 'commit' for a page still loading)
@@ -307,6 +325,395 @@ const LISTFIRST = `new MutationObserver((m, o) => { if (document.getElementById(
   const ran = await hallRuns(p); await p.waitForTimeout(1500);
   const st = await state(p), warned = await p.evaluate(() => window.__warned.filter(w => /could not run/.test(w)));
   check(ran && st.front && !st.failed && !st.err && warned.length === 1 && !errors.length, `a late part that throws: one warning (${warned[0]}), the hall goes on with no error panel`, `a late part that throws: ${JSON.stringify({ st, warned })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+
+// the hall's helpers, in the page: a world point's client pixel (the inverse of game.screen.clientToScreen over
+// view.p), and a station's words as a note's tried mark hashes them (40-cards.js)
+const toClient = (p, x, y, z = 0) => p.evaluate(([x, y, z]) => {
+  const G = __front.game, sc = G.screen, q = G.view.p(x, y, z), rc = sc.canvas.getBoundingClientRect();
+  return [rc.left + ((q[0] - sc.ix) * sc.S + sc.OX - Math.round(sc.fx * sc.S)) / sc.dpr, rc.top + ((q[1] - sc.iy) * sc.S + sc.OY - Math.round(sc.fy * sc.S)) / sc.dpr];
+}, [x, y, z]);
+const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(16).padStart(8, '0'); };
+const noteWords = n => [n.title, n.what, n.look || '', n.route].join('\n');
+/** a note's words and route, read from the page's stations */
+const noteOf = (p, key) => p.evaluate(k => { const s = __front.station(k); return { key: k, slug: s.slug, title: s.entry.title, what: s.entry.what, look: s.entry.look, route: s.route }; }, key);
+const hallState = p => p.evaluate(() => { const F = __front, a = document.activeElement; return { scene: F.game.sceneName, paused: F.game.paused, screen: F.ui.screen, card: F.card, focus: a && a.tagName === 'BUTTON' ? a.textContent.trim() : null,
+  left: (document.getElementById('front-count') || {}).textContent, hash: location.hash, next: F.tried.left()[0] || null }; });
+/** the button of the open screen that reads text, clicked */
+const press = (p, text) => p.evaluate(t => { const b = [...document.querySelectorAll('.esh-sh button')].find(b => b.textContent.trim() === t); if (b) b.click(); return !!b; }, text);
+// storage blocked: localStorage throws, as in a browser set to keep nothing
+const NOSTORE = `Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('blocked', 'SecurityError'); } });`;
+
+console.log('5. the plan');
+{
+  const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
+  const r = await p.evaluate(() => {
+    const F = __front, S = F.stations, data = __play.labs.data, n = data.sections.reduce((k, s) => k + s.entries.length, 0), keys = new Set(S.map(s => s.key)), g = F.layout.gate && F.station(F.layout.gate);
+    const as = [...document.querySelectorAll('#list a')], own = as.map(a => S.filter(s => s.main === a || s.links.some(l => l[1] === a)).length);
+    const mine = S.reduce((k, s) => k + (s.main ? 1 : 0) + s.links.length, 0);
+    return { n, stations: S.length, keys: keys.size, gate: g ? [g.section, g.entry.page] : null, anchors: as.length, once: own.filter(k => k === 1).length, mine,
+      st: S.map(s => ({ section: s.section, slug: s.slug, key: s.entry.key, title: s.entry.title, fields: ['question', 'deviates', 'look', 'made'].filter(f => s.entry[f]), links: s.links.map(l => l[0]) })), sections: data.sections.map(s => s.id) };
+  });
+  check(r.stations === r.n && r.keys === r.n && r.gate && r.gate[0] === 'line' && r.gate[1] === 'emberdeep', `a station for each of the list's ${r.n} entries, their keys unique, the Gate the road's Emberdeep`, `the stations: ${JSON.stringify({ n: r.n, stations: r.stations, keys: r.keys, gate: r.gate })}`);
+  check(r.anchors === LINKS && r.once === r.anchors && r.mine === r.anchors, `each of the ${r.anchors} #list a is one station's Play or link, the element itself`, `the anchors: ${r.once} of ${r.anchors} #list a are exactly one station's (the stations hold ${r.mine})`);
+  const ids = [], wrong = r.st.filter(s => s.slug !== slug(s.key || s.title));
+  for (const s of r.st) { const id = 'labs.' + s.section + '.' + s.slug; ids.push(id + '.title', id + '.what', ...s.fields.map(f => id + '.' + f), ...s.links.map(l => id + '.link.' + slug(l))); }
+  ids.push(...r.sections.map(s => 'labs.section.' + s + '.title'));
+  const missing = await p.evaluate(ids => ids.filter(id => !My3D2dge.lang.has(id)), ids);
+  check(!wrong.length && !missing.length, `the ${ids.length} labs.* lines the hall reads are each in the file (its slugs are tools/lines.mjs's)`, `labs.* lines: ${wrong.length} slugs not lines.mjs's (${wrong.slice(0, 3).map(s => s.title).join(', ')}), ${missing.length} ids missing (${missing.slice(0, 5).join(', ')})`);
+  // and the ids the hall itself asks for (E.t, watched while every station's card, the inbox and the waystone open): each
+  // a line, and each of the ids above among them (en-XA can't tell a wrong id: it fakes the English given)
+  const asked = await p.evaluate(() => {
+    const E = My3D2dge, F = __front, seen = new Set(), t0 = E.t;
+    E.t = function (id, ...r) { seen.add(id); return t0.call(this, id, ...r); };
+    try { for (const s of F.stations) F.open(s.key); F.open('board'); F.open('waystone'); } finally { E.t = t0; F.ui.hide(); }
+    const ids = [...seen].filter(id => /^(labs|front)\./.test(id));
+    return { n: ids.length, all: ids, missing: ids.filter(id => !E.lang.has(id)) };
+  });
+  const unasked = ids.filter(id => !/\.section\./.test(id) && !asked.all.includes(id));
+  check(asked.n && !asked.missing.length && !unasked.length, `the ${asked.n} ids the hall asks for (every card, the inbox, the waystone) are each a line, the list's among them`, `ids asked: ${asked.missing.length} not lines (${asked.missing.slice(0, 5).join(', ')}), ${unasked.length} of the list's never asked (${unasked.slice(0, 5).join(', ')})`);
+  // the plan stretched: 100 more kits (half 2D, half 3D: past the Forge's and the Vault's slots) and a section the hall
+  // doesn't know; then a section named as one of the hall's words, one named as a page, two entries of one key
+  const q = await p.evaluate(() => {
+    const F = __front, href = a => a ? (typeof a === 'string' ? a : a.getAttribute('href')) : '';
+    const D = JSON.parse(JSON.stringify(__play.labs.data)), C = __play.labs.cards.map(c => [c[0], c[1], href(c[2]), (c[3] || []).map(([t, a]) => [t, href(a)])]);
+    const ki = D.sections.findIndex(s => s.id === 'kits'), K = D.sections[ki];
+    for (let i = 0; i < 100; i++) { C.push([ki, K.entries.length, '?play=' + (i % 2 ? '3d' : '2d') + '#extra' + i, []]); K.entries.push({ title: 'Extra kit ' + i, page: i % 2 ? '3d' : '2d', what: 'A kit.', links: [] }); }
+    D.sections.push({ id: 'misc', title: 'Misc', entries: [0, 1, 2].map(i => ({ title: 'Misc ' + i, page: 'arena', what: 'A page.', links: [] })) });
+    for (let i = 0; i < 3; i++) C.push([D.sections.length - 1, i, '?play=arena', []]);
+    const A = F.plan(D, C), B = F.plan(D, C), n = D.sections.reduce((k, s) => k + s.entries.length, 0);
+    // a walk from the circle (32, 48): every ring reached
+    const free = i => !A.blocked[i] && !A.cells[i], seen = new Uint8Array(A.w * A.h), Q = [48 * A.w + 32]; seen[Q[0]] = 1;
+    while (Q.length) { const i = Q.pop(), x = i % A.w, y = (i - x) / A.w; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy, j = Y * A.w + X; if (X >= 0 && Y >= 0 && X < A.w && Y < A.h && !seen[j] && free(j)) { seen[j] = 1; Q.push(j); } } }
+    const cut = A.places.filter(pl => !seen[pl.ry * A.w + pl.rx]).map(pl => pl.key);
+    const cells = A.places.concat(A.signs).map(pl => pl.cx + ',' + pl.cy), shared = cells.length - new Set(cells).size;
+    const misc = A.stations.filter(s => s.section === 'misc'), annex = A.stations.filter(s => s.wing === 'annex').length;
+    const throws = f => { try { f(); return false; } catch (e) { return true; } };
+    const sec = (id, at) => { const d = JSON.parse(JSON.stringify(D)); d.sections.push({ id, title: 'X', entries: [{ title: 'X', page: 'x', what: 'X.', links: [] }] }); return d; };
+    const dup = JSON.parse(JSON.stringify(D)); dup.sections[ki].entries.push({ title: 'Extra kit 0', page: '2d', what: 'Again.', links: [] });
+    return { n, stations: A.stations.length, placed: A.stations.filter(s => s.wing).length, misc: misc.map(s => s.wing), annex, cut, shared, same: JSON.stringify(A) === JSON.stringify(B),
+      word: throws(() => F.plan(sec('board'), C)), page: throws(() => F.plan(sec('arena'), C)), twice: throws(() => F.plan(dup, C)) };
+  });
+  check(q.stations === q.n && q.placed === q.n && q.misc.every(w => w === 'annex') && q.annex >= 100 - 30 - 8 + 3, `the plan of ${q.n} entries (100 more kits, a section it doesn't know): each placed, ${q.annex} in the Annex`, `the stretched plan: ${JSON.stringify(q)}`);
+  check(!q.cut.length && !q.shared && q.same, 'the stretched plan: every ring reached from the circle, no two things on one cell, the same plan twice', `the stretched plan: unreached ${q.cut.slice(0, 5).join(', ')}, ${q.shared} shared cells, the same twice: ${q.same}`);
+  check(q.word && q.page && q.twice, 'plan() refuses a section named as one of the hall\'s words or as a page, and two entries of one key', `plan() throws on: a hall word ${q.word}, a page id ${q.page}, a key twice ${q.twice}`);
+  const real = await p.evaluate(() => {
+    const A = __front.layout, free = i => !A.blocked[i] && !A.cells[i], seen = new Uint8Array(A.w * A.h), Q = [48 * A.w + 32]; seen[Q[0]] = 1;
+    while (Q.length) { const i = Q.pop(), x = i % A.w, y = (i - x) / A.w; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy, j = Y * A.w + X; if (X >= 0 && Y >= 0 && X < A.w && Y < A.h && !seen[j] && free(j)) { seen[j] = 1; Q.push(j); } } }
+    const cells = A.places.concat(A.signs).map(pl => pl.cx + ',' + pl.cy);
+    return { cut: A.places.filter(pl => !seen[pl.ry * A.w + pl.rx]).map(pl => pl.key), shared: cells.length - new Set(cells).size, notes: A.wings.board.length, board: A.stations.filter(s => s.note).every(s => s.wing === 'board') };
+  });
+  check(!real.cut.length && !real.shared && real.board && !errors.length, `the hall's own plan: every ring reached, no two things on one cell, the ${real.notes} notes the Board's`, `the hall's plan: ${JSON.stringify(real)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+
+console.log('6. walk and cards');
+{
+  const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
+  const key = 'line/emberwell';
+  await p.evaluate(k => __front.go(k), key); await p.waitForTimeout(250);
+  const near = await p.evaluate(() => __front.near());
+  await p.keyboard.press('Enter'); await p.waitForFunction(() => __front.ui.screen === 'card', null, { timeout: 5000 }).catch(() => {});
+  const c = await hallState(p);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  const shut = await hallState(p);
+  check(near === key && c.screen === 'card' && c.card === key && c.focus === 'Play' && shut.screen === null && !shut.paused, `on Emberwell's ring, near() is its key; Enter opens its card with Play focused, Escape closes it`, `the card by its ring: ${JSON.stringify({ near, c, shut })}`);
+  // a click on the next anvil along (3 cells east) walks him there and opens its card
+  const pair = await p.evaluate(() => { const F = __front, a = F.layout.wings.forge.filter(s => s.kind === 'anvil'); for (const s of a) { const t = a.find(u => u.cy === s.cy && u.cx > s.cx); if (t) return [s.key, t.key, t.x, t.y]; } return null; });
+  if (!pair) fail('no two anvils on one row of the Forge to walk between');
+  else {
+    await p.evaluate(k => __front.go(k), pair[0]); await p.waitForTimeout(400);
+    const xy = await toClient(p, pair[2], pair[3]);
+    await p.mouse.click(xy[0], xy[1]);
+    await p.waitForFunction(k => __front.ui.screen === 'card' && __front.card === k, pair[1], { timeout: 10000 }).catch(() => {});
+    const w = await p.evaluate(k => { const s = __front.station(k); return { d: Math.hypot(__front.hero.x - s.x, __front.hero.y - s.y), screen: __front.ui.screen, card: __front.card }; }, pair[1]);
+    check(w.screen === 'card' && w.card === pair[1] && w.d < 4 && !errors.length, `a click on ${pair[1]}'s ring walks him there from ${pair[0]} and opens its card`, `a click to walk: ${JSON.stringify({ pair, xy, w })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  }
+  // a click on an anvil itself (as drawn: r.pick), from the cell behind it: he walks round it to its ring, and its card
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  const behind = await p.evaluate(() => { const L = __front.layout; for (const s of L.wings.forge.filter(t => t.kind === 'anvil')) { const i = (s.cy - 1) * L.w + s.cx; if (!L.blocked[i] && !L.blocked[i - 1] && !L.blocked[i + 1]) return [s.key, s.px, s.py, (s.cx + .5) * 16, (s.cy - .5) * 16]; } return null; });
+  if (!behind) fail('no anvil in the Forge with open floor behind it');
+  else {
+    await p.evaluate(([x, y]) => { __front.game.debug.teleport(x, y); __front.game.cam.snap = true; }, behind.slice(3)); await p.waitForTimeout(400);
+    const xy = await toClient(p, behind[1], behind[2], 6);
+    await p.evaluate(() => { const r = __front.game.r, o = r.pick; window.__picks = []; r.pick = function (...a) { const out = o.apply(this, a); __picks.push(out.filter(k => typeof k === 'string')); return out; }; });   // (what the click picked)
+    await p.mouse.click(xy[0], xy[1]);
+    await p.waitForFunction(k => __front.ui.screen === 'card' && __front.card === k, behind[0], { timeout: 10000 }).catch(() => {});
+    const w = await p.evaluate(k => { const s = __front.station(k); delete __front.game.r.pick; return { d: Math.hypot(__front.hero.x - s.x, __front.hero.y - s.y), screen: __front.ui.screen, card: __front.card }; }, behind[0]), hit = await p.evaluate(() => window.__picks);
+    check(hit.some(h => h[0] === behind[0]) && w.screen === 'card' && w.card === behind[0] && w.d < 4 && !errors.length, `a click on ${behind[0]}'s anvil itself, from behind it: he walks round it to its ring and its card opens`, `a click on the anvil: ${JSON.stringify({ behind, xy, hit, w })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  }
+  // a click on the floor a unit from a wall: he walks to that cell's middle and stops (a point by the wall is out of reach)
+  await p.keyboard.press('Escape'); await p.evaluate(() => __front.game.debug.teleport(24.5 * 16, 40.5 * 16)); await p.waitForTimeout(400);
+  const wall = await toClient(p, 18 * 16 + 1, 40.5 * 16); await p.mouse.click(wall[0], wall[1]);
+  await p.waitForFunction(() => { const h = __front.hero; return !h.vx && !h.vy && Math.floor(h.x / 16) === 18; }, null, { timeout: 8000 }).catch(() => {});
+  const by = await p.evaluate(() => { const h = __front.hero; return { cx: Math.floor(h.x / 16), cy: Math.floor(h.y / 16), moving: !!(h.vx || h.vy) }; });
+  check(by.cx === 18 && by.cy === 40 && !by.moving, 'a click on the floor by a wall: he walks to that cell and stops', `a click by the wall: ${JSON.stringify(by)}`);
+  // an address the hall doesn't know, after start (one an object's own names would match too): the circle and a toast
+  const lost = [];
+  for (const h of ['nowhere', 'at/constructor', 'wing/__proto__', 'board/toString']) {
+    await p.evaluate(() => __front.go('line/emberwell'));
+    await p.evaluate(h => { location.hash = h; }, h); await p.waitForTimeout(400);
+    lost.push(await p.evaluate(() => { const h = __front.hero; return [Math.round(h.x / 16 - .5), Math.round(h.y / 16 - .5), document.querySelector('.esh-toast') ? 1 : 0, __front.ui.screen]; }));
+    await p.evaluate(() => { location.hash = 'hall'; }); await p.waitForTimeout(150);
+  }
+  check(lost.slice(0, 3).every(l => l[0] === 32 && l[1] === 48 && l[3] === null) && lost[3][3] === 'inbox' && !errors.length, 'an address the hall doesn\'t know (#nowhere, #at/constructor, #wing/__proto__): the rune circle and a toast; #board/toString: the inbox', `unknown addresses: ${JSON.stringify(lost)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // the waystone reopens at the wing used last
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200); await p.keyboard.press('t'); await p.waitForFunction(() => __front.ui.screen === 'stone', null, { timeout: 5000 }).catch(() => {});
+  for (let i = 0; i < 8 && !(await p.evaluate(() => /Forge/.test(document.activeElement.textContent))); i++) { await p.keyboard.press('ArrowDown'); await p.waitForTimeout(150); }   // (a press a step)
+  await p.keyboard.press('Enter'); await p.waitForTimeout(250); await p.keyboard.press('Enter');
+  await p.waitForFunction(() => __front.ui.screen === 'card', null, { timeout: 5000 }).catch(() => {});
+  const went = await p.evaluate(() => __front.card);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200); await p.keyboard.press('t'); await p.waitForTimeout(300);
+  const again = await p.evaluate(() => [__front.ui.screen, document.activeElement && document.activeElement.textContent.trim()]);
+  check(/^kits\//.test(went || '') && again[0] === 'wing', `the waystone: the Forge's first station (${went}), then T again opens at the Forge`, `the waystone again: ${JSON.stringify({ went, again })}`);
+  await ctx.close();
+}
+
+console.log('7. leave and return');
+for (const [name, init] of [['', undefined], [', storage blocked', NOSTORE]]) {
+  const { p, ctx, errors } = await open(PLAY + '#hall', { init }); await hallRuns(p);
+  await p.evaluate(() => { __front.go('line/emberwell'); __front.open('line/emberwell'); });
+  await p.waitForFunction(() => document.activeElement && document.activeElement.textContent.trim() === 'Play', null, { timeout: 5000 }).catch(() => {});
+  const len0 = await p.evaluate(() => history.length);   // (the address left replaces #hall: one entry more, the page's)
+  await Promise.all([p.waitForURL(u => /[?&]play=arena\b/.test(u), { timeout: 20000 }).catch(() => {}), p.keyboard.press('Enter')]);
+  const away = p.url();
+  await p.goBack();   // (Playwright turns the back-forward cache off: the page loads again, at the address left)
+  await p.waitForFunction(() => window.__front && __front.game.sceneName === 'hall' && __front.ui.screen === 'card', null, { timeout: 30000 }).catch(() => {});
+  const back = await p.evaluate(() => { const s = __front.station('line/emberwell'); return { hash: location.hash, cells: +(Math.hypot(__front.hero.x - s.x, __front.hero.y - s.y) / 16).toFixed(2), screen: __front.ui.screen, card: __front.card, len: history.length }; });
+  check(/\?play=arena$/.test(away) && back.hash === '#at/line/emberwell' && back.len === len0 + 1 && back.cells <= 2 && back.card === 'line/emberwell' && !errors.length,
+    `Play on Emberwell's card${name}: ?play=arena; Back comes to #at/line/emberwell (it replaced #hall: ${len0} entries, then ${back.len}), ${back.cells} cells from it, its card open`, `leave and return${name}: ${JSON.stringify({ away, len0, back })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  if (!init) {
+    // the page's All labs: ?#arena, which until the flip (A5) is the list (a page's id is not a hall form while the
+    // list is the home)
+    await p.goForward(); await p.waitForFunction(() => document.querySelector('a.to-labs'), null, { timeout: 20000 }).catch(() => {});
+    await Promise.all([p.waitForURL(u => !new URL(u).searchParams.get('play'), { timeout: 20000 }).catch(() => {}), p.locator('a.to-labs').click()]);
+    const u = new URL(p.url()), st = await state(p);
+    check(u.hash === '#arena' && !u.search && (HOME === 'hall' || !st.front), `Emberwell's All labs: ?#arena${HOME === 'hall' ? '' : ', the list (no hall)'}`, `All labs: ${p.url()} ${JSON.stringify(st)}`);
+  }
+  await ctx.close();
+}
+
+{
+  // a leave cut short: Play, then Every page during the swirl; back in the hall, Play still goes
+  const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
+  await p.evaluate(() => { __front.go('line/emberwell'); __front.open('line/emberwell'); }); await p.waitForTimeout(200);
+  await p.evaluate(() => { HTMLAnchorElement.prototype.click = function () { window.__clicked = this.getAttribute('href'); }; });
+  // Play (the Shell runs it at the next step), then Every page in the frame the leave began: within the swirl
+  await p.evaluate(() => new Promise(r => { document.activeElement.click(); const t = () => { if (!__front.leaving) return requestAnimationFrame(t); document.getElementById('front-list').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); r(); }; t(); }));   // (a real click: the stub above stands in for anchors' click())
+  await p.waitForFunction(() => __front.game.sceneName === 'list', null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(600);
+  const cut = await p.evaluate(() => [__front.game.sceneName, !!window.__clicked, !!__front.leaving]);
+  await p.click('#front-list'); await hallRuns(p);
+  await p.evaluate(() => { delete HTMLAnchorElement.prototype.click; __front.open('line/emberwell'); }); await p.waitForTimeout(200);
+  await Promise.all([p.waitForURL(u => /[?&]play=arena\b/.test(u), { timeout: 20000 }).catch(() => {}), p.keyboard.press('Enter')]);
+  check(cut[0] === 'list' && !cut[1] && !cut[2] && /\?play=arena$/.test(p.url()) && !errors.length, 'Play, then Every page during the swirl: the list view, nothing followed; back in the hall Play goes', `a leave cut short: ${JSON.stringify({ cut, url: p.url() })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+{
+  // a return under way (the blank scene, before its iris) when the address changes: it lands where the address now says
+  const SWAP = `{ let F; Object.defineProperty(window, '__front', { configurable: true, get() { return F; }, set(v) { F = v; setTimeout(() => { window.__sceneAt = F.game.sceneName; history.pushState(null, '', '#board'); dispatchEvent(new HashChangeEvent('hashchange')); }, 0); } }); }`;
+  const { p, ctx, errors } = await open(PLAY + '#at/line/emberwell', { init: SWAP }); await hallRuns(p);
+  await p.waitForFunction(() => __front.ui.screen, null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(300);
+  const r = await p.evaluate(() => [window.__sceneAt, __front.ui.screen, location.hash]);
+  check(r[0] === 'blank' && r[1] === 'inbox' && r[2] === '#board' && !errors.length, 'a return to #at/line/emberwell turned to #board before its iris: the inbox', `a return redirected: ${JSON.stringify(r)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+
+console.log('8. the inbox loop');
+{
+  const { p, ctx, errors } = await open(PLAY + '#board'); await hallRuns(p);
+  await p.waitForFunction(() => __front.ui.screen === 'inbox', null, { timeout: 5000 }).catch(() => {});
+  const s0 = await hallState(p), n0 = await noteOf(p, s0.next), total = +String(s0.left).replace(/\D+/g, '');
+  check(s0.screen === 'inbox' && s0.focus === n0.title, `#board: the inbox, its first untried note focused (${n0.title})`, `#board: ${JSON.stringify(s0)}`);
+  await p.keyboard.press('Enter'); await p.waitForFunction(k => __front.card === k && document.activeElement.textContent.trim() === 'Play', n0.key, { timeout: 5000 }).catch(() => {});
+  await Promise.all([p.waitForURL(u => /[?&]play=/.test(u), { timeout: 30000 }).catch(() => {}), p.keyboard.press('Enter')]);
+  const away = p.url();
+  await p.goBack();
+  await p.waitForFunction(() => window.__front && __front.game.sceneName === 'hall' && __front.ui.screen === 'card', null, { timeout: 30000 }).catch(() => {});
+  const s1 = await hallState(p), marks = await p.evaluate(() => { try { return JSON.parse(localStorage.getItem('my3d2dge:front:tried')); } catch (e) { return null; } }), ver = await p.evaluate(() => My3D2dge.version);
+  check(away.includes(n0.route) && s1.hash === '#at/' + s1.next && !s1.paused && marks && marks[fnv(noteWords(n0))] === ver && s1.card === s1.next && s1.focus === 'Play' && s1.left === (total - 1) + ' left',
+    `a note's Play, then Back: marked tried on v${ver} (its words' hash), the next note's card open with Play focused, ${s1.left}, the address settled on it`, `the inbox loop: ${JSON.stringify({ away, n0: n0.key, s1, marks })}`);
+  await p.evaluate(k => __front.open(k), n0.key); await p.waitForTimeout(200);
+  const un = await press(p, 'Mark untried'); await p.waitForTimeout(200);
+  const s2 = await hallState(p), on = await p.evaluate(k => __front.tried.on(k), n0.key);
+  check(un && on === null && s2.left === total + ' left', 'Mark untried takes the mark back', `Mark untried: ${JSON.stringify({ button: un, on, s2 })}`);
+  await p.reload(); await hallRuns(p); await p.waitForTimeout(300);
+  const s3 = await p.evaluate(k => [__front.tried.on(k), location.hash], n0.key);
+  check(s3[0] === null, `a reload at the settled address (${s3[1]}) marks nothing again`, `a reload after Mark untried: ${JSON.stringify(s3)}`);
+  // the bar's To check, twice: the inbox both times (the address already #board the second time)
+  await p.keyboard.press('Escape'); await p.click('#front-check'); await p.waitForFunction(() => __front.ui.screen === 'inbox', null, { timeout: 5000 }).catch(() => {});
+  const first = await p.evaluate(() => [__front.ui.screen, location.hash]);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200); await p.click('#front-check'); await p.waitForTimeout(400);
+  const second = await p.evaluate(() => [__front.ui.screen, location.hash]);
+  check(first[0] === 'inbox' && second[0] === 'inbox' && second[1] === '#board', 'the bar\'s To check opens the inbox, and again once it is closed', `To check twice: ${JSON.stringify({ first, second })}`);
+  // Next note from a card with no links, its focus on Next note: the next card opens with Play focused
+  const nl = await p.evaluate(() => { const F = __front, ns = F.stations.filter(s => s.note), i = ns.findIndex((s, k) => !s.links.length && ns[k + 1] && ns[k + 1].links.length); return i < 0 ? null : [ns[i].key, ns[i + 1].key]; });
+  if (nl) {
+    await p.evaluate(k => __front.open(k), nl[0]); await p.waitForTimeout(150);
+    await p.evaluate(() => [...document.querySelectorAll('.esh-sh button')].find(b => b.textContent.trim() === 'Next note ▸').focus());
+    await p.keyboard.press('Enter'); await p.waitForTimeout(250);
+    const nf = await hallState(p);
+    check(nf.card === nl[1] && nf.focus === 'Play', 'Next note ▸ from a card with no links: the next note\'s card (with links) opens with Play focused', `Next note: ${JSON.stringify({ nl, nf })}`);
+  } else fail('no note without links before one with links, for Next note');
+  // the inbox's pages: Next ▸ keeps the focus on itself to the last page (a shorter one) and round
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200); await p.evaluate(() => __front.open('board')); await p.waitForTimeout(150);
+  await p.evaluate(() => [...document.querySelectorAll('.esh-sh button')].find(b => b.textContent.trim() === 'Next ▸').focus());
+  const pages = [];
+  for (let i = 0; i < 7; i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(120); pages.push(await p.evaluate(() => document.activeElement.textContent.trim())); }
+  check(pages.every(t => t === 'Next ▸'), 'the inbox\'s Next ▸ keeps the focus on itself, page after page', `the inbox's pages: the focus on ${JSON.stringify(pages)}`);
+  // a mark made in another page of the site: the bar's count follows
+  const before = await p.evaluate(() => document.getElementById('front-count').textContent);
+  await p.evaluate(k => { const s = __front.station(k), fnv = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(16).padStart(8, '0'); };
+    const m = JSON.parse(localStorage.getItem('my3d2dge:front:tried') || '{}'); m[fnv([s.entry.title, s.entry.what, s.entry.look || '', s.route].join('\n'))] = '0.1.0';
+    localStorage.setItem('my3d2dge:front:tried', JSON.stringify(m)); dispatchEvent(new StorageEvent('storage', { key: 'my3d2dge:front:tried' })); }, (await p.evaluate(() => __front.tried.left()[0])));
+  const after = await p.evaluate(() => document.getElementById('front-count').textContent);
+  check(parseInt(after) === parseInt(before) - 1, `a mark made in another page: the bar's count follows (${before}, then ${after})`, `the storage event: ${before} then ${after}`);
+  // a mark is of a note's words: one saved for other words is no mark (a reworded note comes back), one for these words
+  // on an older version still is (an unchanged note stays tried)
+  const n1 = await noteOf(p, await p.evaluate(k => __front.tried.left().find(x => x !== k), n0.key));
+  await p.evaluate(m => localStorage.setItem('my3d2dge:front:tried', JSON.stringify(m)), { [fnv(noteWords(Object.assign({}, n0, { what: n0.what + ' (as it read before)' })))]: '0.100.0', [fnv(noteWords(n1))]: '0.100.0' });
+  await p.goto('about:blank'); await p.goto(PLAY + '#hall'); await hallRuns(p);   // (not a reload: #board/<slug> marks its note again)
+  const t = await p.evaluate(([a, b]) => [__front.tried.on(a), __front.tried.on(b)], [n0.key, n1.key]);
+  check(t[0] === null && t[1] === '0.100.0' && !errors.length, 'a note whose words changed shows untried; an unchanged one stays tried across versions', `reworded and unchanged: ${JSON.stringify(t)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+{
+  // back by the back-forward cache, on the live hall: the anchor's click stubbed, so Play swirls into the leave scene and
+  // stays; then a pause and the pageshow a restored page gets
+  const STUB = `HTMLAnchorElement.prototype.click = function () { window.__clicked = this.getAttribute('href'); };`;
+  const { p, ctx, errors } = await open(PLAY + '#board', { init: STUB }); await hallRuns(p);
+  await p.waitForFunction(() => __front.ui.screen === 'inbox', null, { timeout: 5000 }).catch(() => {});
+  const s0 = await hallState(p), n0 = await noteOf(p, s0.next);
+  await p.keyboard.press('Enter'); await p.waitForFunction(k => __front.card === k, n0.key, { timeout: 5000 }).catch(() => {});
+  await p.keyboard.press('Enter'); await p.waitForFunction(() => __front.game.sceneName === 'leave' && window.__clicked, null, { timeout: 5000 }).catch(() => {});
+  const left = await p.evaluate(() => [__front.game.sceneName, window.__clicked, location.hash]);
+  await p.evaluate(() => { __front.game.pause('focus'); window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); });
+  await p.waitForFunction(() => __front.game.sceneName === 'hall' && __front.ui.screen === 'card', null, { timeout: 5000 }).catch(() => {});
+  await p.waitForTimeout(300);
+  const s1 = await hallState(p);
+  check(left[0] === 'leave' && left[2] === '#board/' + n0.slug && s1.scene === 'hall' && !s1.paused && s1.screen === 'card' && s1.card === s1.next && s1.card !== n0.key && s1.focus === 'Play' && !errors.length,
+    'back by the back-forward cache (pageshow, persisted, the page paused): the hall, unpaused, the next note\'s card open with Play focused', `the restore path: ${JSON.stringify({ left, s1 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+{
+  // from the middle of the list: the first seven notes and the ninth tried, the inbox opens on page 2 at the eighth;
+  // its Play, then Back: the eighth marked, and the tenth's card (the ninth is tried) with Play focused
+  const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
+  const ns = await p.evaluate(() => { const ns = __front.stations.filter(s => s.note).map(s => s.key); for (const k of [...ns.slice(0, 7), ns[8]]) __front.tried.mark(k, true); __front.open('board'); return ns; });
+  await p.waitForFunction(() => __front.ui.screen === 'inbox', null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(150);
+  const m0 = await hallState(p), n7 = await noteOf(p, ns[7]), pg = await p.evaluate(() => document.querySelector('.esh-sh').textContent);
+  await p.keyboard.press('Enter'); await p.waitForFunction(k => __front.card === k && document.activeElement.textContent.trim() === 'Play', n7.key, { timeout: 5000 }).catch(() => {});
+  await Promise.all([p.waitForURL(u => /[?&]play=/.test(u), { timeout: 30000 }).catch(() => {}), p.keyboard.press('Enter')]);
+  await p.goBack();
+  await p.waitForFunction(() => window.__front && __front.game.sceneName === 'hall' && __front.ui.screen === 'card', null, { timeout: 30000 }).catch(() => {});
+  const m1 = await hallState(p), on7 = await p.evaluate(k => __front.tried.on(k), n7.key);
+  check(m0.focus === n7.title && /Page 2 of/.test(pg) && on7 && m1.card === ns[9] && m1.focus === 'Play' && m1.hash === '#at/' + ns[9] && !errors.length,
+    `from the middle (seven notes and the ninth tried): the inbox on page 2 at the eighth; its Play, then Back: it marked, the tenth's card with Play`,
+    `from the middle: ${JSON.stringify({ m0, page: pg.slice(0, 80), on7, m1, want: ns[9] })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+{
+  // once for real: a browser that keeps the back-forward cache (Playwright's default turns it off). Play must leave and
+  // Back come to the next note's card; a page the cache refuses for its own reasons (it loads again) is only reported
+  const B2 = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, ignoreDefaultArgs: ['--disable-back-forward-cache'] });
+  const ctx = await B2.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage(), errors = [];
+  p.on('pageerror', e => errors.push(String(e)));
+  await p.addInitScript(() => addEventListener('pageshow', e => { (window.__shows = window.__shows || []).push(e.persisted); }));
+  await p.goto(SITE + '/#board'); await hallRuns(p);
+  await p.waitForFunction(() => __front.ui.screen === 'inbox', null, { timeout: 5000 }).catch(() => {});
+  const s0 = await hallState(p);
+  await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+  await Promise.all([p.waitForURL(u => /[?&]play=/.test(u), { timeout: 30000 }).catch(() => {}), p.keyboard.press('Enter')]);
+  const away = p.url();
+  await p.waitForTimeout(500); await p.goBack({ waitUntil: 'commit' }).catch(() => {});   // (a page from the cache fires no load)
+  await p.waitForFunction(() => window.__front && __front.game.sceneName === 'hall' && __front.ui.screen === 'card', null, { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(300);
+  const r = await p.evaluate(() => ({ shows: window.__shows, why: (performance.getEntriesByType('navigation')[0] || {}).notRestoredReasons || null })).catch(e => ({ err: String(e) }));
+  const cached = !!(r.shows && r.shows.includes(true)), s1 = await hallState(p).catch(e => ({ err: String(e) }));
+  // Play must leave and Back must come to the next note's card either way; only the cache's own refusal is a note
+  check(/[?&]play=/.test(away) && !r.err && s1.scene === 'hall' && !s1.paused && s1.screen === 'card' && s1.card === s1.next && s1.focus === 'Play' && s1.left !== s0.left && !errors.length,
+    `back from a real Play on the served root${cached ? ', by the real back-forward cache' : ''}: the hall, the next note's card open, one note fewer`, `the real back-forward cache: ${JSON.stringify({ away, cached, r, s1 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  if (!cached) console.log(`  note the back-forward cache did not restore the page (not a failure: it loaded again): ${JSON.stringify(r).slice(0, 600)}`);
+  await B2.close();
+}
+
+console.log('11. controls');
+{
+  const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
+  const read = () => p.evaluate(() => { const G = __front.game; return { map: Object.fromEntries(Object.entries(G.input.map).map(([a, cs]) => [a, cs.filter(c => !/^(Act:|PadAxis|PadRAxis)/.test(c))])), escape: G.scene.escape, scene: G.sceneName }; });
+  const m = await read(), where = {};
+  for (const [a, cs] of Object.entries(m.map)) for (const c of cs) (where[c] = where[c] || []).push(a);
+  const PAIRS = { Escape: 'cancel,pause', Enter: 'confirm,start', NumpadEnter: 'confirm,start', Pad9: 'pause,start' };
+  const twice = Object.entries(where).filter(([c, as]) => as.length > 1 && as.slice().sort().join() !== PAIRS[c]).map(([c, as]) => c + ': ' + as.join('+'));
+  const has = (a, c) => (m.map[a] || []).includes(c);
+  const rules = { 'J and X swing alone': has('swing', 'KeyJ') && has('swing', 'KeyX') && where.KeyJ.length === 1 && where.KeyX.length === 1, 'no skill (L is the list\'s)': !m.map.skill && where.KeyL && where.KeyL.join() === 'list',
+    'the map holds Pad8 and Pad17': has('map', 'Pad8') && has('map', 'Pad17'), 'nothing holds Pad16': !where.Pad16, 'escape: back': m.escape === 'back' };
+  const broken = Object.entries(rules).filter(([, v]) => !v).map(([k]) => k);
+  check(!twice.length && !broken.length, 'the hall\'s keys: no code in two actions but the menus\' pairs; J and X swing alone; L the list\'s; the map Pad8 and Pad17; no Pad16; escape: back', `the hall's keys: ${twice.join('; ')} ${broken.join('; ')}`);
+  await p.keyboard.press('l'); await p.waitForFunction(() => document.documentElement.classList.contains('listview'), null, { timeout: 5000 }).catch(() => {});
+  const lm = await read(), lcodes = Object.values(lm.map).flat(), held = lcodes.filter(c => /^(Enter|NumpadEnter|Space|Tab|Arrow)/.test(c));
+  check(lm.scene === 'list' && !held.length, 'the list view\'s keys hold no Enter, Space, Tab or arrow (the browser\'s)', `the list view: ${lm.scene}, holding ${held.join(', ')}`);
+  const jumps = await p.locator('nav#jump a').count(), lost = [];
+  for (let i = 0; i < jumps; i++) { await p.locator('nav#jump a').nth(i).click(); await p.waitForTimeout(120); if (!(await p.evaluate(() => document.documentElement.classList.contains('listview') && __front.game.sceneName === 'list'))) lost.push(i); }
+  check(jumps > 0 && !lost.length, `each of the jump bar's ${jumps} links keeps the list view`, `the jump bar: ${jumps} links, the list view lost after ${lost.join(', ')}`);
+  let reached = false;
+  for (let i = 0; i < 80 && !reached; i++) { await p.keyboard.press('Tab'); reached = await p.evaluate(() => !!document.activeElement && !!document.activeElement.closest('#list') && document.activeElement.tagName === 'A'); }
+  if (reached) await Promise.all([p.waitForURL(u => /[?&]play=/.test(u), { timeout: 10000 }).catch(() => {}), p.keyboard.press('Enter')]);
+  check(reached && /[?&]play=/.test(p.url()) && !errors.length, 'in the list view, Tab reaches a #list a and Enter opens it', `the list view's Tab and Enter: reached ${reached}, at ${p.url()}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+
+console.log('12. touch (390x844, 3x, touch)');
+{
+  const { p, ctx, errors } = await open(PLAY + '#hall', { ctxo: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true } }); await hallRuns(p);
+  await p.evaluate(() => __front.go('line/emberwell')); await p.waitForTimeout(500);
+  const r = await p.evaluate(() => {
+    const box = e => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: Math.round(b.width), h: Math.round(b.height), text: e.textContent.trim() }; };
+    const shown = e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+    const touch = [...document.querySelectorAll('[data-act]')].filter(e => !e.closest('#front-bar') && shown(e)).map(box), bar = [...document.querySelectorAll('#front-bar a')].filter(shown).map(box);
+    const c = document.getElementById('e3-corner'), corner = c && shown(c) ? box(c) : null;
+    return { touch, bar, corner, hb: [...document.querySelectorAll('.esh-hb button')].filter(shown).map(e => e.textContent.trim()) };
+  });
+  const small = r.touch.concat(r.bar).filter(b => b.w < 44 || b.h < 44).map(b => `${b.text} ${b.w}x${b.h}`);
+  const gap = (a, b) => Math.hypot(Math.max(0, a.l - b.r, b.l - a.r), Math.max(0, a.t - b.b, b.t - a.b));
+  const close = r.corner ? r.bar.filter(b => gap(b, r.corner) < 60).map(b => `${b.text} ${Math.round(gap(b, r.corner))} px`) : [];
+  const only = r.hb.filter(l => !r.touch.concat(r.bar).some(b => b.text === l));
+  check(r.touch.length >= 2 && !small.length && !close.length && !only.length && !errors.length, `${r.touch.length} touch buttons (${r.touch.map(b => b.text).join(', ')}) and ${r.bar.length} bar links each at least 44x44, the bar 60 px or more from the corner button, no action only a HUD button`,
+    `touch: ${JSON.stringify({ touch: r.touch.map(b => b.text), small, close, only, corner: !!r.corner })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+
+console.log('16. lines');
+for (const args of [['#hall'], ['#board', '--keys', 'down']]) {
+  const q = spawnSync(process.execPath, ['tools/lines-scan.mjs', 'index.html', ...args], { cwd: root, encoding: 'utf8', timeout: 180000 }), said = ((q.stdout || '') + (q.stderr || '')).trim().split('\n');
+  check(q.status === 0, `lines-scan ${args.join(' ')}: ${said.at(-1)}`, `lines-scan ${args.join(' ')}: ${said.slice(-8).join(' / ')}`);
+}
+{
+  // en-XA brackets or accents every line: a text of three letters or more without them is a word the code wrote
+  const plain = s => /\p{L}{3,}/u.test(s) && !/[[\]áéíóúñçÁÉÍÓÚÑÇ]/.test(s);
+  const texts = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(el => el.getBoundingClientRect().width > 0).flatMap(el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), out = []; let n; while ((n = w.nextNode())) { for (const t of n.textContent.split('\n').map(x => x.trim())) if (t) out.push(t); } return out; }), sel);
+  const { p, ctx, errors } = await open(PLAY + '?lang=en-XA#board'); await hallRuns(p);
+  await p.waitForFunction(() => __front.ui.screen === 'inbox', null, { timeout: 5000 }).catch(() => {});
+  const inbox = await texts(p, '.esh-sh'), bar = await texts(p, '#front-bar');
+  // every page of the inbox (its Next ▸, a line too: the button with the page's own words)
+  const pages = await p.evaluate(() => Math.ceil(__front.stations.filter(t => t.note).length / 6));
+  for (let i = 1; i < pages; i++) {
+    await p.evaluate(() => { [...document.querySelectorAll('.esh-sh button')].find(b => b.textContent.includes('▸')).focus(); }); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+    inbox.push(...await texts(p, '.esh-sh'));
+  }
+  await p.evaluate(() => { const s = __front.stations.find(t => t.entry.question && t.links.length) || __front.stations.find(t => t.links.length); __front.open(s.key); }); await p.waitForTimeout(300);
+  const card = await texts(p, '.esh-sh');
+  const made = await p.evaluate(() => { const s = __front.stations.find(t => t.entry.made); __front.open(s.key); return s.entry.made; }); await p.waitForTimeout(300);
+  const road = await texts(p, '.esh-sh'), bad = [...inbox, ...card, ...bar].filter(plain).concat(road.filter(t => t.includes(made)));
+  check(inbox.length && card.length && bar.length && !bad.length && !errors.length, `under ?lang=en-XA: the inbox's ${pages} pages (${inbox.length} texts), a card (${card.length}), a road card's Made and the bar (${bar.length}) all lines`, `under ?lang=en-XA, not lines: ${JSON.stringify(bad.slice(0, 8))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+
+{
+  // the HUD on a phone under en-XA: the hall's touch labels (USE's, by a station, and the waystone's)
+  const { p, ctx, errors } = await open(PLAY + '?lang=en-XA#hall', { ctxo: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true } }); await hallRuns(p);
+  await p.evaluate(() => __front.go('line/emberwell')); await p.waitForTimeout(500);
+  const hud = await p.evaluate(() => ['confirm', 'waystone'].map(a => { const e = document.querySelector(`[data-act="${a}"]`); return e && e.getBoundingClientRect().width > 0 ? e.textContent.trim() : null; }));
+  check(hud.every(t => t && /[[\]]/.test(t)) && !errors.length, `under ?lang=en-XA on a phone: the touch labels ${JSON.stringify(hud)} are lines`, `the touch labels under en-XA: ${JSON.stringify(hud)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
 }
 

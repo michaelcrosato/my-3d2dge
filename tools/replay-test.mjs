@@ -17,7 +17,7 @@
 //      the controller's touchpad turns the bag's page; the replay, with no hub, hears the touchpad as recorded
 //      (E.session.stream) and turns it too
 //  10. a session recorded in the play file's Waystone Hall (index.html?record=1#hall, src/front; D128) replays on the play
-//      file: a walk across the room (the hero off the circle). And where replay.mjs replays each kind of address: /
+//      file: the waystone to the Forge, an anvil's card opened and closed (A2), and a walk (the hero off the circle). And where replay.mjs replays each kind of address: /
 //      recorded on v0.91.0 on Emberdeep, on v0.109.0 on the play file; a clone's index.html from disk on the play file,
 //      even under a folder named game; the handoff package's /game/index.html on its own game/index.html
 // Usage: node tools/replay-test.mjs   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on failure.
@@ -198,16 +198,29 @@ console.log('9. inside 52in1 with a DualSense: a touchpad flick turns the bag\'s
   check('emberdeep-52in1-touchpad', inHub, PROBE9);
 }
 
-console.log('10. the play file\'s Waystone Hall: a walk, replayed on the play file; where each address replays');
+console.log('10. the play file\'s Waystone Hall: the waystone to the Forge, an anvil\'s card opened and closed, and a walk, replayed on the play file; where each address replays');
 {
-  const PROBE10 = '[__front.hero.x, __front.hero.y, __front.hero.facing, __front.game.sceneName, My3D2dge.session.frame]';
+  const PROBE10 = '[__front.hero.x, __front.hero.y, __front.hero.facing, __front.game.sceneName, My3D2dge.session.frame, __front.ui.screen, __front.card]';
+  let opened = null, ring = null;   // (the card opened, and where the swirl left him: that station's ring, and him on it)
   const hall = await record('front-hall', 'index.html?record=1#hall', { viewport: { width: 960, height: 540 } }, async p => {
     await p.waitForFunction(() => window.__front && __front.frames > 0, null, { timeout: 60000 }); await p.waitForTimeout(800);
+    // the waystone (T), the Forge, its first anvil: the swirl carries him to its ring and opens its card; Escape closes it
+    const on = (f, a) => p.waitForFunction(f, a, { timeout: 5000 }).then(() => true, () => false);
+    await p.keyboard.press('KeyT'); await on(() => __front.ui.screen === 'stone');
+    for (let i = 0; i < 8 && !(await p.evaluate(() => /Forge/.test(document.activeElement.textContent))); i++) { await p.keyboard.press('ArrowDown'); await p.waitForTimeout(150); }
+    await p.keyboard.press('Enter'); await on(() => __front.ui.screen === 'wing');
+    await p.keyboard.press('Enter');
+    if (await on(() => __front.ui.screen === 'card')) [opened, ring] = await p.evaluate(() => { const k = __front.card, s = __front.station(k); return [k, s && [s.x, s.y, __front.hero.x, __front.hero.y]]; });
+    await p.waitForTimeout(600); await p.keyboard.press('Escape');
+    if (!(await on(() => !__front.ui.screen))) opened = null;
+    await p.waitForTimeout(300);
     for (const [k, ms] of [['KeyD', 700], ['KeyS', 500], ['KeyW', 400], ['KeyA', 900], ['ArrowUp', 300]]) { await p.keyboard.down(k); await p.waitForTimeout(ms); await p.keyboard.up(k); await p.waitForTimeout(120); }
     await p.waitForTimeout(300);
   }, PROBE10);
   const r = check('front-hall', hall, PROBE10), end = JSON.parse(hall.state), from = { x: 32.5 * 16, y: 48.5 * 16 };   // (the circle, src/front/00-core.js)
-  if (!(Math.hypot(end[0] - from.x, end[1] - from.y) > 8)) fail(`front-hall: the hero never left the circle (${end[0]}, ${end[1]}): the walk replayed nothing`);
+  if (!opened || !/^kits\//.test(opened) || end[5] !== null) fail(`front-hall: the Forge's anvil card was ${opened ? 'opened (' + opened + ') but left open' : 'never opened'} (${hall.state})`);
+  if (!ring || !(Math.hypot(ring[2] - ring[0], ring[3] - ring[1]) < 8)) fail(`front-hall: the swirl did not leave him on the anvil's ring (${JSON.stringify(ring)})`);
+  else if (!(Math.hypot(end[0] - ring[2], end[1] - ring[3]) > 8)) fail(`front-hall: the hero never left the anvil's ring (${end[0]}, ${end[1]}): the walk replayed nothing`);
   const onFile = f => '  on ' + pathToFileURL(resolve(f)).href;   // (replay.mjs's line: the page, then its ?query and #hash)
   if (!r.text.includes(onFile('index.html') + '?record=1#hall,')) fail('the hall\'s session was not replayed on the play file:\n' + r.text);
   // where replay.mjs replays a session, read from its "on" line (it prints it before the browser starts): a session of
