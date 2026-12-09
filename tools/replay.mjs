@@ -5,8 +5,9 @@
 //                                      [--log "<js>"] [--keep-going]
 //   --page   the page to replay on; by default the one the session was recorded on (the site's address, read through
 //            tools/routes.json's rewrites, or a local file's name), with the address's ?query and #hash; a session
-//            played in the play file (index.html?play=<id>, whatever the file was called) replays on that page's own file,
-//            and one recorded at the old site's root (/, which played Emberdeep until v0.92.0) on Emberdeep
+//            played in the play file (index.html?play=<id>, whatever the file was called) replays on that page's own file;
+//            one at its root (/, or a root .../index.html), recorded on v0.109.0 or later, on the play file itself, the
+//            Waystone Hall's (D128); and one at the old site's root (/, which played Emberdeep until v0.92.0) on Emberdeep
 //   --to     stop at this frame (default: the end); --shots saves a screenshot at each of these frames (and at the end)
 //   --log    JavaScript evaluated in the page at the end, printed (e.g. "__ed.ED.hero.x"); without it, the game's own
 //            game.debug.snapshot() when it has one
@@ -18,8 +19,8 @@
 // A session recorded on another build may play differently: it says so when the version or the build differs.
 import { chromium } from 'playwright';
 import { readFileSync, existsSync, mkdirSync } from 'node:fs';
-import { resolve, join, basename } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { resolve, join, basename, dirname } from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const file = args.find((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--') && args[i - 1] !== '--keep-going'));
@@ -81,16 +82,23 @@ if (!page && href.searchParams.get('play')) {   // the play file: the page it pl
 }
 if (!page) {
   const p = decodeURIComponent(href.pathname);
-  // the site's root played Emberdeep until v0.92.0 (D86): a session recorded there replays on it. Never on the play
-  // file's home (index.html, the root's page today): it plays nothing, and a session played in the play file names its
-  // page (?play=, above)
-  if (p === '/' && existsSync(join(root, 'examples/emberdeep.html'))) page = 'examples/emberdeep.html';
-  else if (p.endsWith('.html')) page = ['examples', 'dist', 'dist/kits', 'game', '.'].map(d => d + '/' + basename(p)).find(f => f !== './index.html' && existsSync(join(root, f)));
+  // the play file's root: the Waystone Hall (src/front) for a session recorded on v0.109.0 or later (D128), in the
+  // repository only (the handoff package has no play file). Versions compare number by number (as text, 0.99 > 0.109).
+  // Before it the site's root played Emberdeep until v0.92.0 (D86), and a session recorded there replays on it; a session
+  // played in the play file's pages names its page (?play=, above)
+  const newer = (v, w) => { const a = String(v).split('.').map(Number), b = w.split('.').map(Number); for (let i = 0; i < 3; i++) if ((a[i] || 0) !== b[i]) return (a[i] || 0) > b[i]; return true; };
+  const hall = newer(S.version, '0.109.0') && existsSync(fileURLToPath(new URL('./play.mjs', import.meta.url))) && existsSync(join(root, 'index.html'));
+  if (p === '/' && hall) page = 'index.html';
+  else if (p === '/' && existsSync(join(root, 'examples/emberdeep.html'))) page = 'examples/emberdeep.html';
+  else if (p.endsWith('.html')) {
+    page = ['examples', 'dist', 'dist/kits', 'game', '.'].map(d => d + '/' + basename(p)).find(f => f !== './index.html' && existsSync(join(root, f)));
+    if (!page && hall && basename(p) === 'index.html' && !['game', 'game3d', 'handoff'].includes(basename(dirname(p)))) page = 'index.html';   // (the folder that holds it only: a session from disk names the whole path)
+  }
   else if (existsSync(join(root, 'tools/routes.json'))) for (const r of JSON.parse(readFileSync(join(root, 'tools/routes.json'), 'utf8')).rewrites) {
     const re = new RegExp('^' + r.source.replace(/:(\w+)\(([^)]+)\)/g, '(?<$1>$2)').replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'), m = re.exec(p);
     if (m) { page = r.destination.replace(/:(\w+)/g, (_, k) => m.groups[k]).replace(/^\//, ''); break; }
   }
-  if (!page) { console.error('no local page for ' + S.href + ': give one with --page'); process.exit(2); }
+  if (!page) { console.error('no local page for ' + S.href + ': give one with --page (a session recorded in 52in1 names the hub\'s file: --page index.html for the play file\'s)'); process.exit(2); }
 }
 const url = pathToFileURL(resolve(page.replace(/[?#].*$/, ''))).href + (/[?#]/.test(page) ? page.slice(page.search(/[?#]/)) : tail);
 console.log(`replaying ${file}: ${S.frames.length} frames (${(((S.frames.at(-1) || 0) - (S.frames[0] || 0)) / 1000).toFixed(1)} s), ${S.events.length} inputs, recorded ${S.started} on v${S.version} ${S.build}`);

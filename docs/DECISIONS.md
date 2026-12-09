@@ -2366,3 +2366,116 @@ An entry:
   on a part a kit's engine lacks are the only detail a kit carries that it can't use.
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request
 - **Landed in:** v0.108.8
+
+## D123 · 2026-12-09 · The Waystone Hall becomes the play file's home, launched dark
+
+- **Principle:** 3 (humans judge from the built pages: from the page the play file opens on)
+- **Call:**
+  - `index.html`'s home becomes the Waystone Hall (`src/front/`, `docs/HANDOFF-FRONT.md`): a hall of Emberdeep's, run
+    on the engine at the play file's root, where every page the Labs list names is a station the Wanderer walks to. D86
+    made the list `index.html`'s home and D87 kept it as the play file's; the list stays one tap away, at `#list` and
+    the bar's Every page, and `?list` is the list with no engine at all.
+  - It launches dark: until one word in the labs template, `<!-- @play-boot list -->`, becomes `hall` (A5, its own pull
+    request), the root is still the list, and the hall runs only at its own addresses (`#hall`, `#at/…`, `#gate`,
+    `#board`, `#wing/…`).
+  - Emberdeep's values (the hero's look, the rune hall's stones and wall) are copied into `src/front/` with where they
+    came from, and checked against Emberdeep for drift (the front suite, from A3); Emberdeep is never edited for the
+    hall.
+- **Why:** the owner asked for a front door that shows the flagship game and engine, and makes the file fun to open.
+  Building it dark keeps the root exactly as it is while the hall grows, part by part, and the switch is one word to
+  revert.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the owner asked for the front door,
+  and the plan is `docs/HANDOFF-FRONT.md`
+- **Landed in:** v0.109.0 (dark); switched on in A5
+
+## D124 · 2026-12-09 · The play file's root runs the engine and the hall from parts, and falls back to the list
+
+- **Principle:** 7 (the build's directives, D5), and the play file's one-file contract (D87)
+- **Call:**
+  - At the root only, never on a `?play=` route, the play file runs parts it carries as `<script type="text/plain">`
+    text: the engine (the pages' own shared part: one engine in the file), then the hall (`src/front`, the root's
+    alone), each as a classic script by a guarded runner (`tools/play.mjs`); the motion capture runs late, once the hall
+    has drawn (`@play-run`, `@play-late`).
+  - Any failure before the hall's first frame falls back to the list for good (`window.__play.fail`): the engine or the
+    hall throwing, the hall not starting, or no frame of the hall drawn in 3 s of the hall's visible time (a hidden tab
+    counts none, nor the list view shown over the hall; off while a session records or replays). The fallback disposes the hall's game and removes the boot screen and the error
+    panel, so the list is the page's, its links and Tab included. After the first frame a failure is the engine's to
+    report, as on every page, and the bar's Every page still reaches the list.
+  - The page's classes say which shows: `html.front` (the hall), `html.listview` (the list over it), set by the
+    bootstrap from the address and taken over by the hall once it runs.
+- **Why:** the engine must run at the root for the hall, and the file must stay one file that plays from disk. Running
+  the pages' own shared engine adds no second copy (13.85 MB, not 14.9); running it only where the hall runs keeps every
+  page exactly as it was. A failure leaves the list, never a blank or broken page.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request
+- **Landed in:** v0.109.0
+
+## D125 · 2026-12-09 · The play step runs last in the build, and a Labs page build strips it
+
+- **Principle:** 7 (the build's directives, D5)
+- **Call:**
+  - `tools/build.mjs` runs the play file's directives (`@play-boot <home>`, `@play-lines`, `@play-raw`,
+    `@play-splash`, `@play-run`, `@play-late`, `@play-data`) after every other, so no other directive ever searches the
+    pages the play file carries. `@play-lines` names its folder.
+  - A build that is not the play file's (`examples/labs.html`) removes each new directive with its line, and empties
+    `@play-boot` and `@play-data` in place as before, so the Labs page stays byte for byte but for its footer's version.
+  - The build fails past three budgets, kept in `tools/play.mjs` (`LIMITS`): the head 120,000 B (a warning past
+    112,000: 52in1 refuses a head over 128 KB), the file 15,204,352 B (14.5 MiB: 52in1 takes 15 MiB), the hall's part
+    196,608 B. A run or late part must be, byte for byte, what any carried page holds under the same banner. It prints
+    the head, the file and the hall's part against their limits, and its `data-part` count (9).
+- **Why:** today no directive searches the carried pages only because the labs template holds no `@lines`; running the
+  play step last makes that hold by construction. The budgets keep the file inside what 52in1 takes, and the hall's
+  words in the head, where its translator reads them.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request
+- **Landed in:** v0.109.0
+
+## D126 · 2026-12-09 · Every word in the hall is a line, the list's prose included; the HTML list stays English
+
+- **Principle:** the lines contract (AI Hub Languages v1, `docs/LANGUAGES.md`)
+- **Call:**
+  - The hall's own words are `src/front/*.lines.json` (`front.*`). The Labs list's prose (`src/labs.json`) becomes
+    lines at build time, `labsLines` in `tools/lines.mjs`: `labs.section.<id>.{title,short,about,empty}`,
+    `labs.<section>.<slug>.{title,what,look,question,deviates,made}` and `labs.<section>.<slug>.link.<label's slug>`
+    (322 ids today). The hall reads each with its English as the fallback, so no id ever shows. They go in the play
+    file's one lines block, in its head, with the engine core's; the block's brief names what `labs.*` lines are.
+  - The build refuses a duplicate id, a brace (`E.t` would read it as a blank), an id of the wrong shape or empty
+    text; it also refuses an `engine.*` id among the hall's or the list's (the engine's lines win over them), and a hall
+    id that is also a list id.
+  - Deviation: the HTML list (`#list`, the list view, `?list`) stays English. Its script runs before the engine, and it
+    is shared with `examples/labs.html`, which stays byte for byte.
+- **Why:** 52in1's translator reads one block in the head; putting the list's prose there lets the hall show the
+  same words in any language the hub gives, while the list itself keeps working with no engine at all.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request
+- **Landed in:** v0.109.0
+
+## D127 · 2026-12-09 · Returns ride the address: a carried page's way home names its own station
+
+- **Principle:** 2 (agent-operable: every place has an address)
+- **Call:**
+  - `prepare(html, ids, self)` makes a carried page's links to the Labs page (`labs.html`, `index.html`) `'?#<its id>'`,
+    not `'?'`: the arena's All labs comes back to `?#arena`, Emberdeep's to `?#emberdeep`.
+  - The hall (from A2) writes `#at/<key>` and `#board/<slug>` with `replaceState` before it leaves, so the browser's
+    Back lands where the player was; `E.store`'s `front:left` only refines that. With storage blocked the address
+    alone brings the player back.
+  - Until the hall is the home (A5), `?#<page id>` is the list, as `?` was.
+- **Why:** a return that needs storage fails in a sandboxed frame (52in1) or a private window; an address works
+  everywhere, and an agent can open one.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request
+- **Landed in:** v0.109.0
+
+## D128 · 2026-12-09 · A session recorded at the play file's root replays on the play file
+
+- **Principle:** 5 (deterministic: any session replays)
+- **Call:**
+  - `tools/replay.mjs`, in the repository only (where `tools/play.mjs` is; the handoff package has no play file): a
+    session whose address is `/` or a root `…/index.html` (its folder not named `game`, `game3d` or `handoff`, the
+    handoff package's own: a clone inside a folder named `game` is still the play file), recorded on v0.109.0 or later,
+    replays on `./index.html`, with its own query and hash. Versions compare number by number (as
+    text, 0.99 would sort after 0.109).
+  - Its per-folder lookup still comes first for an `.html` address (`examples/`, `dist/`, the handoff package's
+    `game/`). Below v0.109.0, `/` keeps the Emberdeep it played until v0.92.0 (D86).
+  - `replay-test`'s case 8 is pinned to v0.91.0; its new case 10 records a walk in the hall and replays it exactly, and
+    checks where each kind of address replays.
+- **Why:** the hall is a game like any other: a session recorded there (`index.html?record=1#hall`) must replay
+  exactly. The version tells the two meanings of `/` apart.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request
+- **Landed in:** v0.109.0
