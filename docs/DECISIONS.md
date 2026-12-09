@@ -2497,6 +2497,33 @@ An entry:
   way (every mark clears with each version)
 - **Landed in:** v0.110.0
 
+## D130 · 2026-12-09 · The hall's opening: still until the page is parsed, a pan at a fixed zoom, once a version
+
+- **Principle:** 10 (good enough on a phone)
+- **Call:**
+  - A fresh start of the Waystone Hall (no address, or `#hall`) on a version it has not opened on (`E.store`
+    `front:opened`) plays the opening, a state of the hall scene and never a scene of its own (the runner's watchdog
+    and the late parts count the hall's own frames): the first frame on the Ember Gate at the start zoom (1.25; 1.5 on
+    an upright phone), the camera still while the page is still parsed (until `DOMContentLoaded`: the embers rise and
+    the braziers flicker), then 2.4 s of game time panning down the road to the rune circle, by `game.focus` along
+    `inOutCubic` at that zoom (the follow off and `cam.smooth` 0 meanwhile, both put back), then the Wanderer's fall
+    onto the circle as Emberdeep's `dropIn` makes it (`Land_Three_Point` from .47 s at touchdown with motion capture,
+    the crouch without), the logo fading, and the hall his. `setZoom` is never animated.
+  - Any key, click or tap skips to the end and does nothing else; Escape too (the hall's `back()`). P and Pad9 pause
+    it, held in game time. A zoom, a screen opening (the bar's To check: the inbox), an address that asks for something
+    and leaving the hall scene end it. Its end is one function every way out calls, never a tween's or a timer's
+    `onDone` (a scene change drops those unrun); it plays once a load.
+  - A later visit on the same version gets a 0.6 s iris on the circle; a return, or any address that asks for
+    something at start (`#gate`, `#board`, `#wing/…`, a lost one), never plays it; reduced motion, read once when the
+    game is made, cuts it: the hall at once.
+- **Why:** on a phone in 52in1 the 14 MB file is still being parsed for about 12 s after the first frame shows; a
+  camera that holds still until then costs nothing, and the bar's To check works from the first paint. A pan at a fixed
+  zoom bakes each floor and wall view once, where a zoom glide would bake one at every step. A player who has seen it
+  on this version, or came for a page, waits for nothing.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request; owner question 4 offers the other
+  ways (every visit, or once ever)
+- **Landed in:** v0.111.0
+
 ## D131 · 2026-12-09 · The hall's lights: none on a coarse pointer, and a step-down that only draws
 
 - **Principle:** 6 (gameplay on the CPU: lighting only draws) and 5 (deterministic: nothing a step reads depends on a
