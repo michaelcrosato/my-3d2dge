@@ -360,7 +360,9 @@ Coverage: each of the 192 `#list a` is reachable from exactly one card (75 main 
 Made at A4: the Animation lab's mannequin is a seeded `E.Humanoid` (bald, a sleeveless shirt, no weapon, in pale wood
 tones) on a low wooden stand in its anvil's slot, the slot's hearth kept beside it as every anvil's; it faces its ring
 and takes a pose in turn every 2.5 s of game time (hips, cheer, guard, wave, cast, kneel), stepped in update, never in
-draw (`MANNEQUIN`, `20-world.js`). A Temporary lab whose entry has no question shows no tip.
+draw (`MANNEQUIN`, `20-world.js`). Each scaffold carries a small sign at its front corner, within the scaffold's own
+cell: the sign its question is on, read as the HUD's tip while the Wanderer stands on its ring, since the words are
+too long for the world. A Temporary lab whose entry has no question shows no tip.
 
 ### 3.4 Cards, the Gate and the inbox
 

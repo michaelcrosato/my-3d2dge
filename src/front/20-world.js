@@ -86,8 +86,8 @@ const titleOf = p => p.key === 'board' ? sectionTitle('check') : p.key === 'ways
 
 /* ---------- the stations: each a thing on its cell, its ring on the floor before it, the near one's name above it, and
  * a ! over each with a note still to try (A3 dresses them as 3.9 says: the Gate's fire, the anvils' hearths, the
- * rifts' motes, the benches' crates, the scaffolds' planks; A4 the mannequin, A6 the rest;
- * every one is picked by a click or a tap: pick) ---------- */
+ * rifts' motes, the benches' crates, the scaffolds' planks; A4 the mannequin and the scaffolds' small signs, A6 the
+ * rest; every one is picked by a click or a tap: pick) ---------- */
 /** a hearth beside an anvil: a stone box, its coals glowing on game time (a phase of its own, from its place) */
 function hearth(r, x, y, k) {
   const t = game.time + x * .07 + y * .05, f = flicker(t);
@@ -108,7 +108,7 @@ const PROP = {
   anvil: (r, p) => { r.shape('anvil', p.px, p.py, 0, { pick: p.key }); hearth(r, p.px + 6, p.py - 6, 1); }, great: (r, p) => { r.shape('anvil', p.px, p.py, 0, { scale: 1.6, pick: p.key }); hearth(r, p.px + 8, p.py - 9, 1.5); },
   rift: (r, p) => { r.prop('crystal', p.px, p.py, 0, { pick: p.key }); motes(r, p.px, p.py); }, fargate: (r, p) => r.prop('door', p.px, p.py, 0, { size: 1.6, pick: p.key }),
   bench: (r, p) => { r.shape('table', p.px, p.py, 0, { pick: p.key }); r.shape('crate', p.px + 2, p.py - 1, 9, { scale: .45 }); },
-  scaffold: (r, p) => { r.shape('fence', p.px, p.py, 0, { pick: p.key }); r.queue(p.px, p.py, 11, g => { r.box(g, p.px - 9, p.py - 2, 11, p.px + 9, p.py + 2, 12.5, '#b08a5a', '#7a5a3a'); r.box(g, p.px - 7, p.py - 2, 13.5, p.px + 6, p.py + 2, 15, '#a07a4a', '#6a4a2a'); }); },
+  scaffold: (r, p) => { r.shape('fence', p.px, p.py, 0, { pick: p.key }); r.queue(p.px, p.py, 11, g => { r.box(g, p.px - 9, p.py - 2, 11, p.px + 9, p.py + 2, 12.5, '#b08a5a', '#7a5a3a'); r.box(g, p.px - 7, p.py - 2, 13.5, p.px + 6, p.py + 2, 15, '#a07a4a', '#6a4a2a'); }); r.prop('sign', p.px + 7, p.py + 5, 0, { size: .7, pick: p.key }); },   // (the small sign: its question, the tip on its ring, 99-start.js hudFor)
   plinth: (r, p) => r.shape('crate', p.px, p.py, 0, { pick: p.key }), ilsa: r => drawIlsa(r),   // (her figure: 30-hero.js)
   mannequin: (r, p) => drawMannequin(r, p)
 };
