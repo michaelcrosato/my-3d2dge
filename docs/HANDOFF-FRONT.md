@@ -43,9 +43,11 @@ it fun, like what https://github.com/michaelcrosato/shardfall did."
   (the directives), `tools/labs-test.mjs`, `tools/test-run.mjs:18-66`, `tools/replay.mjs:70-95`,
   `tools/replay-test.mjs:160-195`, `tools/lines.mjs`.
 - The code it copies from and never edits: `src/emberdeep/00-core.js`, `18-characters.js`, `20-hero.js`,
-  `50-levels-core.js:453-478` (the braziers' drawing, light and flicker), `55-town-core.js`, `70-audio.js`,
-  `90-scenes.js:1-20` and `:170-250`, `92-gallery.js:18-23` (the training dummy's spring), `96-hero-clips.js`,
-  `99-start.js`; `src/stress.game.js:43-66`; `src/starter/10-adventure.js:151-162`; `src/starter/90-start.js`.
+  `50-levels-core.js:453-479` (the braziers' flicker, drawing and light: copy `flicker` and the two drawing functions,
+  never `drawTorches`, section 10), `55-town-core.js`, `56-town.js:786-833` and `:1196-1258` (Ilsa as Emberhold
+  draws her: her rig, her circlet, her lantern), `70-audio.js`, `90-scenes.js:1-20`, `:120-140` (`dropIn`, the
+  landing) and `:170-250`, `92-gallery.js:18-23` (the training dummy's spring), `96-hero-clips.js`, `99-start.js`;
+  `src/stress.game.js:43-66`; `src/starter/10-adventure.js:151-162`; `src/starter/90-start.js`.
 
 ## How to work
 
@@ -174,24 +176,49 @@ link is 9 Mbps and 60 ms at 4x, at 390x844@3. The probes were scratch pages with
    31** (`#board`), **Every page** (`#list`), **Play Emberdeep** (`?play=emberdeep`). The list's tail writes the bare
    count into `#front-count`, beside the words' `data-line` span, never inside it (`fillPage()` sets that element's
    whole text: 3.10); the hall later writes "N left" there.
-3. **First frame:** a runner right after the engine's part runs it, then the hall. The hall draws the Ember Gate at
+3. **First frame:** the runner, after all the run parts (`tools/play.mjs:216-217`), runs the engine's part and then
+   the hall's (:157-182). The hall draws the Ember Gate at
    Emberdeep's resting zoom (1.25, `src/emberdeep/00-core.js:82`; 1.5 on an upright phone, `camera.tall`): the logo
    MY-3D2DGE, ash falling, the Gate's fire. The engine takes over the page's `#e3-boot` when it loads (engine:4030) and
    closes it once the hall has drawn two frames (:3670); the hall never passes `boot` to `game.start` (section 10).
 4. **Until `DOMContentLoaded` the camera holds still**; embers rise and braziers flicker. Any tap, click or press skips
-   to the end.
+   to the end. The hall's update reads `I.anyPressed() || I.clicked()` (engine:1192, :1213: a click is not a press)
+   and `consumeAll()`s it, so the press does nothing else (a click would also walk him, `99-start.js:60`, :66).
+   `back()` returns true during the opening, so Escape skips instead of pausing (engine:3596). P and Pad9 still pause
+   (before the update, engine:3596, :3603): the opening holds under the menu, in game time. A bar link (`to()`,
+   `99-start.js:109-119`), an `arrive()` and a zoom by the wheel, a pinch or - and = (applied before the update,
+   engine:3604: the hall sees `game.zoom` leave the start zoom) end it too, so no pan runs at a zoom the player chose.
 5. **From `DOMContentLoaded`:** the hall runs the late motion-capture parts, and the camera pans from the Gate down the
    road to the rune circle: 2.4 s of game time, `inOutCubic`, by `game.focus` at a fixed zoom, never a `setZoom` glide.
-6. **The landing:** the Wanderer drops onto the circle with `Land_Three_Point` (`96-hero-clips.js:39`, from .47 s in;
-   a tweened drop when Mocap is absent), with dust and a thud (heard only after a gesture). The logo fades, the circle
-   pulses, Ilsa turns.
+   While it runs, `game.follow(null)` (the hall's `enter` follows him, `99-start.js:52`, and a follow re-focuses after
+   every update, engine:3617-3621) and `cam.smooth = 0` (a locked camera, engine:3346; the default .18, engine:3020,
+   trails the pan, and `_enter` never puts it back, so the opening does). The first frame focuses the Gate with
+   `cam.snap`. The pan ends on the circle at z 16, so `game.follow(hero)` (z 16 by default, a snap: engine:3319) takes
+   over without a jump.
+6. **The landing:** the Wanderer falls onto the circle as Emberdeep's `dropIn` falls him (`90-scenes.js:123-130`, copied
+   with provenance): z from 150 under `vz -= 520·dt`, in the `{ air: true, expr: 'shout' }` pose, then at touchdown
+   dust (14, speed 70), a ring `'#bff6ff'`, a shake of 4, the thud (heard only after a gesture) and `rig.kick(-6)`, and
+   a .35 s crouch. The fall is the hall's in every case. At touchdown `Land_Three_Point` plays from .47 s (fade .06,
+   out .3: `96-hero-clips.js:39`, started when his feet touch, as :91 starts it) where Mocap is present; without it the
+   crouch alone. `30-hero.js` poses and draws him at a literal z of 0 (:11, :35, :40): all three must read `hero.z`.
+   The logo fades, the circle pulses, Ilsa turns.
 7. **Control:** the stick, WASD or the d-pad at once; Ilsa's first line as a toast; the title song from the first
-   input.
+   key, click or tap (a pad press unlocks no sound: 3.9).
 
 Later visits: the same version (`front:opened`) gets a 0.6 s iris on the circle; a return (`#at/…`, `#board/…`,
-`#<page id>`) irises on the station left and never plays the opening; reduced motion cuts (D130, owner question 4).
+`#<page id>`) irises on the station left and never plays the opening; nor does any address that asks for something
+at start (`#gate`, `#board`, `#wing/…`, a lost one: `routeOf`, `50-arrive.js:25-42`): the opening plays only for an
+empty route (no hash, or `#hall`). Reduced motion cuts the opening (either iris becomes a plain fade by itself:
+engine:3523, :3666) (D130, owner question 4).
 Either iris is a `game.go` transition from a `blank` scene that draws only the background, since `go()` plays none before a scene runs
 (3.6's Transitions); a bfcache restore irises from the `leave` scene instead (3.6's Coming back).
+
+The opening is a state of the hall scene (its update and draw), never a scene of its own: the watchdog and the late
+parts wait on the hall's own drawn frames (`__front.frames`, `99-start.js:73`, :142; `tools/play.mjs:171-181`). It ends
+in one function (the hero followed again, `cam.smooth` back, the logo gone, `front:opened` written, Ilsa's line). Its
+last step calls it, and so do a skip, an `enter` of the hall once it has begun, and anything that leaves the hall
+scene during it (L, the bar's Every page, Play, a waystone jump). It never runs only from a tween's or a timer's
+`onDone`: a scene change cancels those without it (engine:3549, :4048, :4075). Re-entering the hall never restarts it.
 
 Expected, from 2.3, on the 9 Mbps phone link (a phone through 52in1): first paint at about 0.3 s (To check usable from
 then), the first frame at about 1.6-2 s, `DOMContentLoaded` at about 12.5 s (the 14 MB file; 2.3: 11.7 s at 10 Mbps),
@@ -302,13 +329,16 @@ Coverage: each of the 192 `#list a` is reachable from exactly one card (75 main 
   names (default `wanderer`, an unknown id counting as the Wanderer, as `characterId` does, `18-characters.js:51`) is
   the list's own Town link, which opens that character (`?play=emberdeep#town`: it loads the save, `99-start.js:6`,
   and arrives at the waystone, `:14`). A Continue of any other character with a save, the Wanderer included, is an anchor the
-  hall makes, `?play=emberdeep&character=<id>#town`: **Continue as Codex, level 3** while the Wanderer is the one
+  hall makes from the Town link's href with `withParam` (`src/front/50-arrive.js:19`), never in `#list` (section 10),
+  `?play=emberdeep&character=<id>#town`: **Continue as Codex, level 3** while the Wanderer is the one
   named. When the named character has no save, the Town link stays on the card as **Town**.
 - **Begin the descent** (the main anchor, `?play=emberdeep`), first when there is no save; then the entry's links
   (Depth 7, Proving Grounds, Gallery, Bestiary: husk, Three-quarter view).
-- A bad save (unparsable, fields missing) shows no Continue and throws nothing. The characters' ids, names and
-  colours are copied with provenance (`18-characters.js`, `21-codex.js:441`, `22-char-dan.js:517`) and checked
-  against `__ed.CHARACTERS` (section 5).
+- A bad save (unparsable, which `E.store.get` returns as its fallback, engine:325, or without a truthy `v`) shows no
+  Continue and throws nothing. A save with `v` but no usable `level` or `maxDepth` shows Emberdeep's defaults, level 1
+  and depth 1 (`makeHero`, `20-hero.js:19`, :22, then the save over them, :24), since Emberdeep continues it. The
+  characters' ids, names and colours are copied with provenance (`18-characters.js`, `21-codex.js:441`,
+  `22-char-dan.js:517`) and checked against `__ed.CHARACTERS` (section 5).
 
 **The inbox** (the Board's card): a paged Shell list, 6 rows a page at ten feet, of the notes in `labs.json` order.
 Untried notes are bright; tried ones are dimmed with "Tried on v…". The first untried note has the focus; choosing one
@@ -322,11 +352,14 @@ across versions, its card saying "Tried on vX" (owner question 6).
 
 **The first minute.**
 1. The landing (3.1).
-2. Ilsa speaks, two or three lines. The first time: "The waystone remembers every page this engine has made. Touch
-   it and go anywhere." On a return: "Back already? The Board still holds {n} notes." When every note is tried:
-   "Every rune is lit. Emberdeep waits." Her waystone is the directory (3.6).
+2. Ilsa speaks, two or three lines. The first time (`front:opened` unset): "The waystone remembers every page this
+   engine has made. Touch it and go anywhere." On a return (`#at/…`, `#board/…`) and on any later load: "Back
+   already? The Board still holds {count} notes.", a line with plural forms (`one`: "… holds {count} note."), filled
+   with `{ count: untried().length }`: `E.t` picks a form by `values.count` alone (engine:1906). When every note is
+   tried: "Every rune is lit. Emberdeep waits." Her waystone is the directory (3.6).
 3. Two steps south, three training dummies. **SWING** plays Emberdeep's kata as an `E.Combo` chain: slash, backslash,
-   spin, thrust (`90-scenes.js:177`). Each hit throws `game.hitFx` sparks and a clang, and the dummy wobbles on
+   spin, thrust (`90-scenes.js:177`). Each hit throws `game.hitFx` sparks and a clang (`{ sound: 'clang' }`: else it
+   plays `'hit'` or `'kick'`, engine:3302), and the dummy wobbles on
    Emberdeep's training-dummy spring (3.7); the fourth step spins all three, with a chime.
 4. Walking is browsing: a ring glows under every station, **!** marks bob over stations with untried notes, and
    stepping onto a ring shows its name over it; USE, a click or a tap opens its card (a card that opened by itself
@@ -479,8 +512,8 @@ The front door is a live demo of the engine, on its public API only.
 | Logo | `E.font.title` |
 | Lights | desktop and TV: `game.lights` (canvas lighting: pools of light, no shadows; shadows need `game.enableGPU`, out of scope in section 10) from the braziers, the rune light and the Gate; phones: baked glow and emissive discs |
 | Particles and weather | embers, dust, sparks (`game.particles`, `game.hitFx`); ash over the Gate: `game.particles` emitted over the Gate and the road at a fixed rate in update (like the embers), or `game.weather = { kind: 'ash' }` set only while the camera frames the road and cleared when it leaves (and set again in the hall's `enter`); `game.weather` for the WEATHER pad |
-| Characters | two `E.Humanoid`s: the Wanderer in `HERO_LOOK` with the cape (`20-hero.js:10-13`), Ilsa as her town figure: a heroic build, armour, a helmet, a cape and a lantern in her right hand, no weapon (`src/emberdeep/55-town-core.js:107-109`; the lantern drawn as Emberdeep's `heldItem` draws it, :15-31, its lantern branch :26, copied with provenance) |
-| Motion | motion capture (`src/mocap`): `Land_Three_Point` and Victory Fist Pump, driven as `96-hero-clips.js` drives them; `30-hero.js` loads the clips when it first needs them, after `__play.late` has run (`Mocap.load(window.MOCAP.HERO)` then, null before), never at load time as `96-hero-clips.js:30` does: the late parts run after the hall's part; `E.Combo` for the kata; `game.tween` for the fallback drop (`game.tween(hero, { z: 0 }, .35, { ease: 'outBounce' })`, engine:4077-4083); the dummies' wobble is Emberdeep's training-dummy spring, copied with provenance (`src/emberdeep/92-gallery.js:18-23`: `hit(ang, k)` adds velocity, `update(dt)` springs back at 90 with damping 7) |
+| Characters | two `E.Humanoid`s: the Wanderer in `HERO_LOOK` with the cape (`20-hero.js:10-13`), Ilsa as Emberhold draws her: a heroic build (size 1.02), armour, a tunic, a blonde ponytail under a gold circlet (no helmet), a cape, a sword, and a teal lantern raised in her left hand (`src/emberdeep/56-town.js:1216-1258`, `townNPC('ilsa')`: her rig :1219-1220; the circlet `ilsaCirclet` :1204-1215; the lantern as `paintItem` draws it, :829-833, held up by the rig hook's IK, :786-805 and :1227; its light `L.add(…, 52, .65 × fl, { color: '#6fd6cc' })` with her own `fl = .9 + .1·sin 7t·sin 3.3t`, :1244-1246; copied with provenance). `55-town-core.js:107-109` is the fallback green's waykeeper, built only when no `TOWN.build` is set (`90-scenes.js:272`), and `56-town.js:1841` sets one |
+| Motion | motion capture (`src/mocap`): `Land_Three_Point` and Victory Fist Pump, driven as `96-hero-clips.js` drives them; `30-hero.js` loads the clips when it first needs them, after `__play.late` has run (`Mocap.load(window.MOCAP.HERO)` then, null before), never at load time as `96-hero-clips.js:30` does: the late parts run after the hall's part; `E.Combo` for the kata; the landing's fall is Emberdeep's `dropIn`, copied with provenance (`90-scenes.js:123-130`: gravity 520, then a .35 s crouch), the same with Mocap or without: Mocap adds only `Land_Three_Point` at touchdown (`96-hero-clips.js:39`, :91), and `30-hero.js` reads `hero.z` in `rig.update` and `r.actor` (3.1); the dummies' wobble is Emberdeep's training-dummy spring, copied with provenance (`src/emberdeep/92-gallery.js:18-23`: `hit(ang, k)` adds velocity, `update(dt)` springs back at 90 with damping 7, the lean clamped to ±1.2) |
 | `E.Shell` | cards, the waystone directory, the inbox, the pause menu's items, toasts, the map and minimap, the HUD counts |
 | The controls standard | glyphs by `input.label`; `touchButtons` and `touchSet` relabels; the pad; the corner button; one action per key |
 | Words | every word a line: `E.t`, `?lang`, the en-XA pseudo-locale |
@@ -566,6 +599,11 @@ drift.
   (`src/emberdeep/50-levels-core.js:454`: `.9 + .05·sin 13t + .04·sin 29t + .04·sin 7.3t`), t in game time plus a fixed
   phase per brazier (never `Math.random` in draw); the rune light r78 at `.55 + .12·sin 1.7t`, `#4fe0cc`; the Gate's
   fire.
+- Lit, everything outside a light falls to `ambient` (the canvas lighting fills the frame with it, engine:2150;
+  Emberdeep's title room uses .1, `90-scenes.js:200`, its core .14, `00-core.js:57`). The hall's ambient is high
+  enough, or a light stands at the road and at every station, that nothing a phone shows goes dark on a desktop.
+  `lights.enabled` is set in the hall's `enter` (where the rule and the step-down allow) and cleared in the other
+  scenes' (the renderer lights any scene while it is on, engine:2871-2872).
 - Phones (`(pointer: coarse)`): no `game.lights`. The glow is baked into the floor around the braziers, the circle and
   the Gate, plus cached emissive discs, whose flicker reads game time, never `Math.random`. The adventure kit has a
   pointer rule of its own for GPU lighting (on only with `(pointer: fine)`, `src/starter/10-adventure.js:154`), and the
@@ -580,26 +618,45 @@ drift.
 Every value from Emberdeep is copied with a provenance comment and a drift check in `front-test` (section 5).
 Emberdeep's files are never edited.
 - Emberdeep's core: `bg '#05040a'`, the iso view, the resting zoom 1.25 (`00-core.js:55`, `:82`).
-- The Rune Hall title room (`90-scenes.js:189-203`): the pillars; ambient `.1`; the rune light on the circle (:237);
-  the logo (:241) and the version text (:248); braziers `'#ff9a4a'`, each a light at height 16 with radius 124
+- The Rune Hall title room (`90-scenes.js:189-203`): the pillars, four 2x2 blocks of wall type 2 (:195; Emberdeep's
+  type 2: h 36, `'#6a6280'` over `'#4a4360'`, line `'#302a40'`, course 10, roof `'slab'`, `50-levels-core.js:228`),
+  added to the hall's `WALLS` (`20-world.js:8`, type 1 alone today) and set in `plan()`'s cells and blocked (section
+  10); ambient `.1` (:200; 3.8 on what lies outside a light); the rune light on the circle (:237: `'#4fe0cc'`, radius
+  78, `.55 + .12·sin 1.7t`); the logo (:241: colours `'#fff6c8'`, `'#ffd36a'`, `'#ff8a3a'`, `'#b83a1a'`, depth 3,
+  scale 3 below a height of 260, else 4) and the version text's colour `'#6f6788'` (:248, where Emberdeep draws its
+  own upper-cased `'v… • build'` at the bottom right; the hall shows `E.versionLabel()`'s text, engine:92, as it is);
+  braziers `'#ff9a4a'`, each a light at height 16 with radius 124
   (7.75 cells) and intensity 1.25 × `flicker`, on a body of radius 4.5 (`90-scenes.js:198`, `50-levels-core.js:454`,
   `:476`).
 - The stress test's rune hall (`src/stress.game.js:43-44`, `:59-66`): wall type 1 (`'#57506a'` over `'#3d3750'`);
   `RUNE` and `RUNE_HI` for the runes and pads; the moss colour.
 - Characters: `HERO_LOOK` for the Wanderer (`20-hero.js:10-13`); the characters' colours on the Gate's banners; Ilsa
-  as her town figure (`55-town-core.js:107`).
+  as Emberhold draws her (`56-town.js:1216-1258`: the circlet, the ponytail, the sword, the lantern in her left hand;
+  3.7), on her own blocked cell beside the waystone, not on its ring.
 - Props: the Forge's anvils glow at their hearths; the Vault's rifts are crystals ringed with drifting motes; the
   Workshop has benches with crates, and scaffolds of fence and planks.
 - Particles: embers from the braziers at a fixed rate in update; dust on the landing; sparks on hits; motes in the
   Vault; and ash over the Gate: `game.particles` emitted over the Gate and the road at a fixed rate in update (like the
   embers), or `game.weather = { kind: 'ash' }` (its own seeded stream, engine:4228-4231) set only while the camera
   frames the road and cleared when it leaves (and set again in the hall's `enter`).
-- The logo: `E.font.title` MY-3D2DGE at scale 3 in Emberdeep's title colours, over the Gate during the opening, with
-  `E.versionLabel()` small beneath. It is a line (`front.logo`), noted "do not translate". `E.versionLabel()` also
-  stays in the hall after the opening, as a small line in the waystone directory (a line, `front.version`).
-- Sound (`src/emberdeep/70-audio.js:7-13`, `:39-42`, copied with provenance): the title song from the first input;
-  portal on leaving, clang on hits, thud on the landing, chime for braziers, runes and embers. Nothing sounds before a
-  gesture; 52in1's music and effects volumes apply through the engine's audio.
+- The logo: `E.font.title` MY-3D2DGE at scale 3 in Emberdeep's title colours, over the Gate during the opening, its
+  top below the bar's measured bottom (`#front-bar`'s `getBoundingClientRect`, in logical pixels: the bar wraps to two
+  rows on a phone, `src/front/page/head.html`), never at Emberdeep's top + 5 or 14, with `E.versionLabel()` small
+  beneath, as a line too: `E.t('front.version', { version: E.versionLabel() }, '{version}')`, so en-XA brackets it
+  (a bare `'v0.111.0 · dev-build'` is a drawn word to `lines-scan`, `tools/lines-scan.mjs:55`). The logo is a line
+  (`front.logo`), noted "do not translate". After the opening the same `front.version` line is the waystone
+  directory's footer (the `stone` screen's `footer`, engine:10575, set in `directory()`, `40-cards.js:120`).
+- Sound (`src/emberdeep/70-audio.js:7`, `:8`, `:9`, `:13`, `:39-42`, copied with provenance into `70-audio.js`):
+  portal, clang, thud and chime defined with `game.audio.define` (they are Emberdeep's, not engine presets: `sfx()`
+  only warns on an unknown name, engine:8528). The title song is passed as the copied object, `game.audio.music(SONG)`,
+  as Emberdeep's `playSong` passes it (`70-audio.js:44`): `music('title')` would play the engine's own `E.songs.title`
+  (bpm 112, engine:8725-8726). Portal on leaving, clang on hits (`hitFx`'s `sound`, 3.5), thud on the landing, chime
+  for braziers, runes and embers. Nothing sounds before a gesture: the hall keeps its own flag, set by the first
+  `pointerdown`, `keydown` or `touchstart` (the events the engine resumes on, engine:8450; a pad press is none of
+  them), and until it is set nothing calls `game.audio` (the context is made at the first call, engine:8436, and may
+  run with no gesture: headless Chromium's does, and so may a frame that lets audio play). The title song starts then;
+  a song started earlier would begin mid-loop (it is clocked on `game.real`, engine:8583, :8685). 52in1's music and
+  effects volumes apply through the engine's audio.
 
 ### 3.10 Words
 
@@ -610,7 +667,9 @@ Every word a player reads is a line, read with `E.t(id, values, English)` (engin
    parts give one id different words (:55). The engine's lines are merged after and silently win (:65). Every engine
    id starts with `engine.`, so no hall or labs id may start with `engine.`: given the labs lines as `extra`, as
    `@play-lines` gives them (`tools/build.mjs:324-327`), `gameLines` throws on one that does (:63), and on a `labs.*` id
-   that is also a hall id (:61).
+   that is also a hall id (:61). Each line sits in the lines file of the part that says it (`partLines`,
+   `tools/lines.mjs:47`), and the proper names (Ilsa, MY-3D2DGE) in that file's `names` (`docs/LANGUAGES.md:31`). A
+   count is always `{count}`: `E.t` picks a line's plural forms by `values.count` alone (engine:1906).
 2. **`labs.json`'s prose** becomes lines at build time through a new export, `labsLines(labs)` in `tools/lines.mjs`:
    `labs.section.<id>.{title,short,about,empty}`, `labs.<section>.<slug>.{title,what,look,question,deviates,made}` and
    `labs.<section>.<slug>.link.<label slug>`: 322 ids today, a 61,295 B block. Each slug is made by 3.3's rule (from an
@@ -633,6 +692,7 @@ Every word a player reads is a line, read with `E.t(id, values, English)` (engin
    the engine, and it is shared with `examples/labs.html`, which must stay byte for byte but for the footer's version,
    which every bump changes, and for the two edits A2 and A5 make (`$about`'s `key` sentence, the head comment).
 6. Code in a pad's tip is a value, not words: `E.t('front.pad.tip', { code: "game.setView('threequarter')" }, …)`.
+   So is the version label, inside its own line (`front.version`, 3.9).
 7. The boot splash's words are the engine's own, as on every page.
 
 ## 4. How it is built
@@ -746,21 +806,23 @@ piece of markup, CSS or code lives in `src/front/`.
 ### 4.5 `src/front/`
 
 The parts are joined in name order into one script by `@play-run`'s folder form, wrapped in an IIFE as Emberdeep's
-are (`src/emberdeep/00-core.js:22`).
+are (`src/emberdeep/00-core.js:22`; the hall's opens at `src/front/00-core.js:26` and closes at the end of
+`99-start.js`). One scope: a name declared in two parts is a SyntaxError (`ed-syntax` catches it), and a top-level
+read of a `const` a later part declares (`P`, `map`, `hero`, `F`) is a TDZ error at load, which it does not.
 
 | File | Holds | Part |
 | --- | --- | --- |
-| `00-core.js` | the header (the hall's manual); constants; the `front:*` store helpers; `new E.Game({ canvas: 'front-screen', res: 'ps1', expand: true, view: 'iso', bg: '#05040a', fullscreen: false })`; the input maps | A1 |
-| `05-look.js` | the palette, floor textures, glow, walls, props | A3, A4 |
+| `00-core.js` | the header (the hall's manual); constants; the `front:*` store helpers; `new E.Game({ canvas: 'front-screen', res: 'ps1', expand: true, view: 'iso', bg: '#05040a', fullscreen: false })`; the input maps | A1, A2 |
+| `05-look.js` | what the look adds beyond `20-world.js`'s palette, walls, floor and props (A2's `PAL`, `RUNE`, `RUNE_HI`, `VOID`, `WALLS`, `floorTex`, `PROP`, `TALL`: :6-8, :16-30, :51-60): the brazier and logo values, the pillars' wall type (put into `WALLS`), glow; constants and functions only, no top-level read of `P`, `map` or `hero` | A3, A4 |
 | `10-plan.js` | `plan()`, pure: slugs, keys, wings, slots, the Annex, the **!** targets | A2 |
-| `20-world.js` | the TileMap and rooms from the plan; doors, rings, signs | A1 (one room), A2, A4 |
-| `30-hero.js` | the Wanderer, Ilsa, movement, the kata, motion capture | A1 (walking), A3, A6 |
+| `20-world.js` | the TileMap and rooms from the plan; doors, rings, signs, the **!** marks (A2, :67) | A1 (one room), A2, A3 (the pillars, the Hall's four braziers and the Gate drawn), A4 |
+| `30-hero.js` | the Wanderer, Ilsa, movement, the kata, motion capture | A1 (walking), A2 (walking where sent), A3, A6 |
 | `40-cards.js` | station and Gate cards, the inbox, the waystone, the pause menu's items, the map | A2, A3, A4 |
 | `50-arrive.js` | hashes, `leave()`, returns, `pageshow`, the opening | A2, A3 |
 | `55-list.js` | the list view's pad: its scroll and follow (A1's list scene, `follow()`, `to()` and Back to the hall are in `99-start.js`; the pause menu's Every page is in `40-cards.js`, with the hall's other pause items) | A2 |
 | `60-toys.js` | braziers, embers, pads, runes, idle | A3 (the runes), A6 |
 | `70-audio.js` | sounds and the song | A3 |
-| `99-start.js` | the scenes, start, the handles | A1 |
+| `99-start.js` | the scenes, start, the handles | A1, A2, A3 (the `opening` and `budget` handles, the opening in the hall scene, `stateHash`) |
 
 Also in `src/front/`: `*.lines.json` (the words); `page/` (`head.html`, `bar.html`, `list-tail.js`, spliced by
 `@play-raw`: not run parts, since `@play-run` and `ed-syntax` read only the folder's own `.js`); and `DESIGN.md` (the
@@ -768,9 +830,15 @@ contract, A7).
 
 ### 4.6 Handles, for agents and tests
 
-- `window.__front = { game, ui, hero, plan, stations, station(key), near(), go(key), open(key), leave(key, label),
-  list(on), opening, tried, frames, budget }` (`frames`: the hall scene's whole draws, which the runner's watchdog
-  reads).
+- `window.__front = { game, ui, hero, frames, card, leaving, arrival, redirect, plan(labs, cards), layout, stations,
+  station(key), near(), go(key), open(key), leave(key, label), list(on), tried: { on(key), mark(key, on), left() } }`
+  at A2 (`src/front/99-start.js:10-27`; `frames`: the hall scene's whole draws, which the runner's watchdog reads). A3
+  adds `opening: { phase, skip() }` (its step by name, `'done'` at its end) and `budget: { rule, lit, median,
+  force(ms) }` (`rule`: the lights' rule's choice by pointer, apart from the step-down; `lit`: the lights on now;
+  `median`: the last 2 s's median `updateMs + renderMs`; `force(ms)`: that median taken as `ms`, for group 13). Each
+  has a doc comment and a place in the header's handle list (`src/front/00-core.js:20-23`). `hero` is the Wanderer's
+  object: his `E.Humanoid` is `hero.rig`, and the clip he plays `hero.HCL` (`{ id, … }`, as `96-hero-clips.js:64`
+  keeps it), so the clip needs no handle of its own.
 - `window.__game = { game, front: __front }`: the house's shape (`src/starter/90-start.js:9`), read as `__game.game`
   by `tools/labs-test.mjs:183` and `tools/phone-test.mjs:133`.
 - `game.debug = { snapshot(), teleport(x, y) }`: `tools/replay.mjs` logs `debug.snapshot()`.
@@ -800,14 +868,16 @@ opening's branch comes from `E.store`, which a replay restores (engine:11416-114
 
 | What | Today | With the hall | Limit (the build fails past it) |
 | --- | --- | --- | --- |
-| `index.html` | 13,748,408 B | about 14.0 MB (code 150-190 KB, lines about 90 KB, CSS and markup about 6 KB) | 15,204,352 B (14.5 MiB; 52in1 takes 15 MiB) |
-| the head | 8,567 B | about 104-106 KB (8.6 KB today, the lines about 90 KB, the hall's CSS about 4-5 KB, the bootstrap about 2 KB more) | 120,000 B, a warning past 112,000 (52in1 refuses over 128 KB) |
-| the `src/front` part | | 150-190 KB | 196,608 B |
+| `index.html` | 13,748,408 B at v0.108.11; 13,851,202 B at A1; 13,900,199 B at A2 (v0.110.0) | about 14.0 MB (code 150-190 KB, lines about 90 KB, CSS and markup about 6 KB) | 15,204,352 B (14.5 MiB; 52in1 takes 15 MiB) |
+| the head | 8,567 B at v0.108.11; 91,166 B at A1; 97,915 B at A2 | about 104-106 KB (8.6 KB before the hall; the bootstrap 3.8 KB more, its script 5.9 KB for the list's 2.1 KB; the hall's CSS 1.9 KB at A1, about 4-5 KB at the end; the lines 76.9 KB at A1, 83.6 KB at A2, about 90 KB at the end) | 120,000 B, a warning past 112,000 (52in1 refuses over 128 KB) |
+| the `src/front` part | 15,581 B at A1; 57,707 B at A2 | 150-190 KB | 196,608 B |
 | readable copies of the engine | 1 | 1 | 1 (`front-test` counts the exact banner); the 3D starter keeps its own minified engine (about 0.5 MB) |
 
-About 14-16 KB of the head is left: about 11 more To check notes at about 1.3 KB of lines each. To check is meant to
-empty: retire tried notes before moving the block out of the head, which would hide it from 52in1's translator and
-needs a logged deviation first.
+At A2 the head is 97,915 B: 14,085 B under the warning and 22,085 B under the limit. A3's lines (Ilsa's, the logo,
+the version, the Gate's card, the opening) come out of that. At the end about 14-16 KB of the head is left: about 11
+more To check notes at about 1.3 KB of lines each (the 31 notes' `labs.check.*` lines average 1,260 B at A2). To
+check is meant to empty: retire tried notes before moving the block out of the head, which would hide it from 52in1's
+translator and needs a logged deviation first.
 
 ## 5. Tests
 
@@ -884,21 +954,37 @@ needs a logged deviation first.
    `pageshow` (its `goBack()` waits for `commit`: a page from the cache fires no `load`): Play must leave and Back must come to the next note's card either way; when `persisted` was not seen the
    test also prints `performance.getEntriesByType('navigation')[0].notRestoredReasons`, so a cache refusal for an
    unrelated reason (the page loads again) does not break the suite.
-9. **The Gate (A3).** In a `?play=emberdeep` page, start, set the level and save with `__ed`'s own `saveGame`; then
+9. **The Gate (A3).** In a `?play=emberdeep` page, start (`__ed.startGame`, which makes and saves the hero:
+   `90-scenes.js:140`), set the level and save with `__ed`'s own `saveGame`; choose a character with
+   `__ed.selectCharacter(id)`, which writes `ed:character` (`63-character-menu.js:2-4`), or by hand only through
+   `My3D2dge.store.set` (`E.store` holds JSON under `my3d2dge:`, engine:324-326: a raw `localStorage` string fails to
+   parse and reads as `wanderer`). Then
    the root at `#gate`: the first button reads "Continue as Wanderer, level N", and clicking it gives
    `?play=emberdeep#town` with Emberdeep's hero at level N. With `ed:character` `codex` and saves at `ed:save` and
    `ed:save:codex`: the first button reads "Continue as Codex, level N" and opens `?play=emberdeep#town` with
    `__ed.CHAR.selected === 'codex'` and Codex at level N; "Continue as Wanderer" opens
    `?play=emberdeep&character=wanderer#town` with the Wanderer at his level. With `ed:character` `wanderer` and the
    same saves, the second Continue opens `?play=emberdeep&character=codex#town`. With no save, the card holds the
-   Town anchor. A corrupt save: no Continue, no error. The `ed:*` keys are the same before and after 20 s in the hall.
-10. **Drift (A3).** Equal to Emberdeep's, read from `__ed` where it has them, else parsed from the sources: the
-    characters (ids, names, colours), `HERO_LOOK`, `SAVE_KEYS`' `level` and `maxDepth`, the brazier and rune colours
-    and the wall recipe, the braziers' `flicker` (`50-levels-core.js:454`), the dummies' spring (its 90 and 7,
-    `92-gallery.js:23`), the sounds and the title song; `Land_Three_Point` and Victory Fist Pump present in
-    `window.MOCAP.HERO`. And `loadSave`'s guard: in a `?play=emberdeep` page, a save without `v` makes
-    `__ed.loadHeroOrNew()` a new level-1 hero and the Gate shows no Continue, while one with `v: 1` loads in both (or
-    parse `if (!s || !s.v) return null` and `o.v = 1` from `90-scenes.js`).
+   Town anchor. A corrupt save (unparsable, or without `v`): no Continue, no error; one with `v` and no `level`: a
+   Continue at level 1, as Emberdeep continues it (3.4). The `ed:*` keys are the same before and after 20 s in the hall.
+10. **Drift (A3).** Every value the hall copies from Emberdeep (3.1, 3.4, 3.7 to 3.9) equal to Emberdeep's, read from
+    `__ed` where it has them, else parsed from the sources: the characters (ids, names, colours, and each one's save
+    key: `__ed.characterSaveKey(id)` against the hall's copy of `C.saveKey || 'ed:save:' + id`, `18-characters.js:60`,
+    :77), the choice's key `ed:character`, its default `wanderer` and the unknown-id rule (`18-characters.js:55`, :51);
+    `HERO_LOOK` and `HERO_XRAY` (`20-hero.js:10-13`, :403); `SAVE_KEYS`' `level` and `maxDepth`; `bg` and the resting
+    zoom (`00-core.js:55`, :82); the title room's pillars (wall type 2, `50-levels-core.js:228`), its ambient (:200,
+    where the hall uses it), its rune light (`'#4fe0cc'`, 78, `.55 + .12·sin 1.7t`: `90-scenes.js:237`) and the logo's
+    colours (:241); the braziers' colour, `flicker` (`50-levels-core.js:454`) and light (height 16, radius 124,
+    intensity 1.25: :476); the stress test's rune colours and wall recipe; Ilsa (`__ed.REG.npcs.ilsa`: its `rig`,
+    `items()` and circlet, `56-town.js:1216-1258`); the landing's fall (`dropIn`'s 520 and .35 s,
+    `90-scenes.js:123-130`); the dummies' spring (its 90 and 7 and its ±1.2 clamp, `92-gallery.js:23`); the four
+    sounds (`__ed.game.audio.presets`, engine:8427) and the title song (`__ed.REG.songs.title`), read live;
+    `Land_Three_Point` and Victory Fist Pump present in `window.MOCAP.HERO.clips` (and
+    `Mocap.load(window.MOCAP.HERO).clip(name)` not null, as `96-hero-clips.js:62` finds them). And `loadSave`'s guard:
+    in a `?play=emberdeep` page, a save without `v` makes `__ed.loadHeroOrNew('wanderer')` a new level-1 hero and the
+    Gate shows no Continue, while one with `v: 1` loads in both (the save under test at a level above 1, its slot
+    named, since the default is `CHAR.selected`, `90-scenes.js:139`), or parse `if (!s || !s.v) return null` and
+    `o.v = 1` from `90-scenes.js`.
 11. **Controls (A2).** In the hall scene's map no code is in two actions except the pairs `MENU_KEYS` makes
     (engine:1537-1540): Escape in cancel and pause (`escape: 'back'` needs Escape in pause and a pausable scene,
     engine:3596), and, where
@@ -913,15 +999,23 @@ needs a logged deviation first.
 12. **Touch (A2; every target A4), 390x844@3 with touch.** Every touch button and bar link is at least 44x44, and
     every bar link's box is at least 60 px from the corner button's box. No hall action exists only as an `.esh-hb`
     button.
-13. **Lights (A3).** With `(pointer: coarse)` emulated, `game.lights.enabled` is false after 3 s; on a desktop it is
-    true. `__front.budget.force(40)` turns the lights off within 2 s, and the `stateHash` over 300 frames is the same
-    with and without it.
+13. **Lights (A3).** With `(pointer: coarse)` emulated, `game.lights.enabled` is false after 3 s; on a desktop the
+    lights' rule says lit (`__front.budget.rule`, apart from the step-down: real frame costs vary on a loaded machine,
+    and in a recorded or replayed session they read 0, `performance.now` being the frame clock, engine:3406, :11438).
+    `__front.budget.force(40)` turns the lights off within 2 s, and the `stateHash` over 300 frames is the same
+    with and without it. On a desktop, `game.lights.enabled` is false in the list view (L).
 14. **Opening (A3), at 1280x800.** `game.zoom` is 1.25 on every frame from the first to the landing (1.5 at
-    390x844@3); the camera stays put until `DOMContentLoaded`; a key or a click skips it; at 390x844@3 with touch, a
-    tap on the canvas skips it, and a tap on the bar's To check during it opens the inbox; with Mocap present, the
-    landing plays `Land_Three_Point` (through `__front.hero`), not the tweened drop; a reload on the same version
-    irises; `#at/…` never opens it; `emulateMedia({ reducedMotion: 'reduce' })` cuts it; no audio source starts
-    before the first gesture. After the opening, the open waystone directory shows `E.versionLabel()`'s text (3.9).
+    390x844@3); the camera stays put until `DOMContentLoaded`; a key, a click and Escape skip it (Escape opens no
+    pause menu); at 390x844@3 with touch, a tap on the canvas skips it, and a tap on the bar's To check during it
+    opens the inbox; with Mocap present, the landing plays `Land_Three_Point` from its .47 s at touchdown
+    (`__front.hero.HCL.id` is `'land'` and `__front.hero.rig.mocap` set, as `96-hero-clips.js:64`, :83 keep them; the
+    fall before it is the hall's either way), and without Mocap the crouch alone; a reload on the same version
+    irises; `#at/…`, `#gate`, `#board` and `#wing/…` never open it; `emulateMedia({ reducedMotion: 'reduce' })`, set
+    before `goto` (the engine reads it once, at `new E.Game`: engine:3005), cuts it; `game.audio.ctx` stays null (no
+    `game.audio` call: 3.9) through the opening and the landing until the first key, click or tap, and the title song
+    plays after it (headless Chromium here makes a running `AudioContext` with no gesture, so the check is the hall's
+    own gate, not the browser's policy). After the opening, the open waystone directory shows `E.versionLabel()`'s
+    text in its footer (3.9).
 15. **Timing (A4; best of 3, reported only under `--all`).** The desktop first frame (`front:frame`), reported. At
     390x844@3 and 4x: the first frame at most 1,500 ms. On the slow link (CDP: 9 Mbps, 60 ms, 4x, 390x844@3, served
     over HTTP: CDP's throttle does not apply to `file://`): the first paint at most 600 ms. The first frame is
@@ -966,7 +1060,8 @@ run with `cwd: 'dist/handoff'` and the package's own `tools/replay.mjs`, keeps `
 `src/labs.json`, `src/mocap/`, `tools/play.mjs`, `tools/lines.mjs`, `tools/lines-scan.mjs`, `tools/routes.json`,
 `tools/front-test.mjs`, the Emberdeep files the drift check reads (`src/emberdeep/` `00-core.js`, `18-characters.js`,
 `20-hero.js`, `21-codex.js`, `22-char-` (a prefix: `npm run new:character` writes `src/emberdeep/22-char-<id>.js`,
-and the drift check reads every character), `50-levels-core.js`, `55-town-core.js`, `70-audio.js`, `90-scenes.js`,
+and the drift check reads every character), `50-levels-core.js`, `55-town-core.js`, `56-town.js` (Ilsa: A3 adds it,
+`tools/test-run.mjs:49-50`, not an `EVERYTHING` path, :59), `70-audio.js`, `90-scenes.js`,
 `92-gallery.js`, `96-hero-clips.js`, `99-start.js`, each a whole path but `22-char-`) and `src/stress.game.js`.
 `replay`'s paths gain `src/front/`. `syntax` also runs `node tools/ed-syntax.mjs --all --dir src/front` (the suites
 run in a shell, :131, so `&&` joins them). `--all` sets `FRONT_TIMING=report`. Afterwards
@@ -1060,19 +1155,41 @@ input maps. `test:which` names no `EVERYTHING` path; `test:changed` is green; me
 
 ### A3. Emberdeep's look, the Gate and the opening (dark) · v0.111.0
 
-1. The look (3.9), with provenance comments and drift checks.
-2. The lights (3.8, D131).
-3. The logo and the version label, which stays in the waystone directory after the opening (3.9).
+1. The look (3.9), with provenance comments and drift checks: the pillars (wall type 2, in `plan()`'s cells and
+   blocked), the Hall's four braziers lit from the first frame, the Gate.
+2. The lights (3.8, D131): an ambient high enough, or a light at the road and every station, that nothing a phone
+   shows goes dark on a desktop (lit, everything outside a light falls to `ambient`: engine:2150; Emberdeep's title
+   room uses .1, `90-scenes.js:200`); `lights.enabled` set in the hall's `enter` and cleared in the other scenes' (the
+   renderer lights any scene while it is on: engine:2871-2872).
+3. The logo, below the bar, and the version label, both lines; after the opening the label is the waystone
+   directory's footer (3.9).
 4. The Ember Gate's card (3.4).
-5. The opening (3.1, D130).
-6. Sound (3.9).
-7. Ilsa and her lines; the waystone as her stone.
-8. The **!** marks over the notes' targets; the runes, one per note, and the all-lit flare.
-9. `front-test` groups 9, 10, 13 and 14. `docs/DECISIONS.md`: D130, D131.
+5. The opening (3.1, D130), as a state of the hall scene (its update and draw), never a scene of its own: the
+   watchdog and the late parts wait on the hall's own drawn frames (`__front.frames`, `99-start.js:73`, :142;
+   `tools/play.mjs:171-181`). The landing's fall is the hall's, as Emberdeep's `dropIn` makes it; `30-hero.js` reads
+   `hero.z`.
+6. Sound (3.9): the four sounds defined, the title song passed as its object, nothing before the first gesture.
+7. Ilsa and her three lines (3.5 item 2): the first one while `front:opened` is unset, the return line on a return
+   (`#at/`, `#board/`) and on any later load, the all-tried line once `untried()` is empty (A6's item 6 then only
+   checks it). The waystone is A2's (its crystal at (44,46), `20-world.js:52`, opened by T, △, Travel and the
+   Directory); A3 adds Ilsa beside it, as Emberhold draws her (3.7), on her own blocked cell, not on its ring (44,47).
+   She is a place `nearest()` returns (it reads only `P.places`, within 10 units: `99-start.js:3-7`), so USE and the
+   touch button read TALK (`front.touch.talk`: `99-start.lines.json` holds only `front.touch.open` and
+   `front.touch.waystone`). Her lines are in her part's lines file, with Ilsa and MY-3D2DGE in its `names` (3.10).
+8. The runes, one per note, round the circle's rim: decals drawn each frame from the tried marks, `RUNE` unlit and
+   `RUNE_HI` lit, placed with the baked glyph band at 48.5 (`20-world.js:21-25`), never baked into the floor (a mark
+   would re-bake it). The all-lit flare fires when a mark makes every rune lit (`markTried`, `40-cards.js:34-40`; a
+   return's mark, `50-arrive.js:48`; another tab's, `40-cards.js:25`), never on a load that finds them lit already or
+   when there are no notes; its chime sounds only after a gesture, and its fist pump (Victory Fist Pump, speed 1.2,
+   `96-hero-clips.js:49`) plays only with Mocap present. The **!** marks over the notes' targets are A2's
+   (`20-world.js:67`, `r.marker`, which bobs, and not under reduced motion: engine:2458) and stay as they are.
+9. `front-test` groups 9, 10, 13 and 14; `tools/test-run.mjs`: `56-town.js` among the front suite's Emberdeep paths
+   (Ilsa). `docs/DECISIONS.md`: D130, D131.
 
 Done when `front-test` proves: the opening (the start zoom throughout, still until `DOMContentLoaded`, skipped by a
-key, a tap or a click, the bar's To check opening the inbox during it, an iris on a second load, never on `#at/`, cut
-under reduced motion); no sound before a gesture; the lights' rule and the step-down (the same `stateHash`); the
+key, Escape, a tap or a click, the bar's To check opening the inbox during it, the landing's clip at touchdown, an
+iris on a second load, never on `#at/`, `#gate`, `#board` or `#wing/`, cut under reduced motion); no sound before a
+gesture; the lights' rule and the step-down (the same `stateHash`); the
 Gate's Continue (Wanderer and Codex; a corrupt save); no `ed:*` key written; the drift checks; the version label
 visible with the directory open. The opening's filmstrip has been read; `test:changed` is green; merged.
 
@@ -1270,7 +1387,9 @@ theme, as a candidate for a plan of its own.
 - `.esh-hb` buttons are about 27 px: touch actions are `touchButtons`. `THIRDPERSON` lacks Pad17: bind it.
 - No `setZoom` animation (2-3 fps at 4x on a phone), and no "fast lighting" in the engine.
 - `E.session.record(true)` sets a flag for the whole origin: record with `?record=1` only.
-- Emberdeep's save: read only, counted as its `loadSave` counts it, its key from `characterSaveKey`.
+- Emberdeep's save: read only, counted as its `loadSave` counts it (a truthy `v`, nothing more: a save without `level`
+  is a level-1 hero to Emberdeep, 3.4), its key from `characterSaveKey`. `E.store` values are JSON under `my3d2dge:`
+  (engine:324-326): a raw `localStorage` string fails to parse and reads as the fallback.
 - Determinism: time from `dt` and the game's clocks, randomness from `Math.random` or `E.rng`, never in `draw`. The
   list's `age()` reads `Date.now()`: words on a card only, never state.
 - `ed-syntax` knows only Node's globals and its BROWSER and PAGE lists (`tools/ed-syntax.mjs:31-40`). Write any other
@@ -1290,8 +1409,9 @@ theme, as a candidate for a plan of its own.
   link fires `popstate`, which the engine reads as the back gesture (`game.back()`: the pause menu). The hall changes
   its own hash with `window.history.pushState` and handles the bar's `#` links in code; a plain `href="#list"` would
   pause the game on a phone.
-- A 74x62 map needs `chunks: true` given (the `TileMap` default only chunks past its own size), or every floor tile
-  draws every frame.
+- A 74x62 map (4,588 cells, under the default's 128x128: engine:5894, :5953) needs `chunks: true` given, or its whole
+  floor bakes into one map-sized canvas at each view (engine:6273), drawn as one image (:6380). The hall gives it
+  (`20-world.js:31`).
 - Show a hidden canvas again, then call `game.screen.resize()`: it measured nothing while hidden.
 - Count a frame once its draw has finished, so a draw that throws never counts: the hall scene's `draw` ends with
   `F.frames++` (the first frame's mark; the watchdog and the late parts wait on it). Never count another scene's draws
@@ -1313,8 +1433,35 @@ theme, as a candidate for a plan of its own.
 - `Input.use` adds `Act:menu` to the scene's map for `start` and `pause`: the list view's own map has neither (cancel,
   and from A2 the pad's link keys under names of their own, 3.6).
 - The screen measures its canvas (`getBoundingClientRect`, engine:696-698): a game made while the stage is hidden is a
-  pixel wide. The bootstrap sets `.front` for a hall address before the hall's part runs (`tools/play.mjs:123`), so the
-  game is made on a laid-out canvas; one opened at `#list` is refitted on the way back (the trap above).
+  pixel wide. The bootstrap sets `.front` for a hall address before the hall's part runs (`tools/play.mjs:128-129`),
+  so the game is made on a laid-out canvas; one opened at `#list` is refitted on the way back (the trap above).
+- The opening's camera: a follow re-focuses after every update (engine:3617-3621), so a `game.focus` in update loses
+  to the hall's `game.follow(hero)` (`99-start.js:52`), and `cam.smooth` .18 (engine:3020) trails a pan, which no scene
+  change resets (:3552). The opening clears the follow, sets `cam.smooth = 0` and puts both back (3.1).
+- A scene change cancels the tweens and timers not kept, without their `onDone` (engine:3549, :4048, :4075): what an
+  end must do (the opening's) runs from one function the leaving paths call too (3.1).
+- `reduceMotion` is read once, when the game is made (engine:3005): a test emulates the media before `goto`.
+- The hall's hero is posed and drawn at a literal z of 0 (`30-hero.js:11`, :35, :40): a fall shows nothing until those
+  read `hero.z`.
+- Sound: a context may run with no gesture (headless Chromium's does) and a pad press resumes none (engine:8450), so
+  the hall calls no `game.audio` before its own gesture flag (3.9). `music('title')` plays the engine's song
+  (engine:8725): pass Emberdeep's as its object. Portal, clang, thud and chime are Emberdeep's: `game.audio.define`
+  them.
+- Emberdeep's braziers: copy `flicker`, `drawBrazierBase` and `drawBrazierFlame` (`50-levels-core.js:454-469`), the
+  colour spelled `'#ff9a4a'` exactly (the flame's colours key on that string, :461-462), its `b.t` set from game time
+  plus a fixed phase, and the light's numbers (:476). Never `drawTorches`: its clock steps 1/60 a draw (:473) from a
+  `Math.random` phase (`90-scenes.js:198`), and its `L.heat`, `shadow: true` and `L.caster` (:474, :476-477) are GPU
+  lighting's (engine:2128-2137).
+- `E.TileMap` copies `blocked` when it is made (engine:5926; `cells` it keeps by reference, :5921), at
+  `20-world.js:31`: the pillars', braziers' and Ilsa's cells go into `plan()`'s cells and blocked, which the click's
+  walk reads too (`99-start.js:44`). After :31 only `map.set` and `map.block` reach the map (they bump its version,
+  engine:5962, :5998), and `P` must follow them.
+- The canvas lighting lights any scene while `lights.enabled` is on (engine:2871-2872): the list, blank and leave
+  scenes clear it.
+- Ilsa: `55-town-core.js:107-109` is the fallback green's waykeeper (helmet, lantern in the right hand, no sword),
+  built only without `TOWN.build`; the Ilsa players meet is `56-town.js:1216-1258` (3.7).
+- Emberdeep's version text (`90-scenes.js:248`) is its own upper-cased `'v… • build'`, not `E.versionLabel()`, and a
+  bare version string drawn is a word to `lines-scan`: draw it through `front.version` (3.9).
 
 **Out of scope.**
 1. Publishing anywhere: a 52in1 package or upload, a host, the repository's settings. Hard to undo, and never made in
