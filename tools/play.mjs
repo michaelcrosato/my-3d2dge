@@ -23,7 +23,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 
-const ESC = '', MARK = '', SHARE = 20000;   // the escape for '<'; a shared part's mark; a part's least size
+const ESC = '\uE000', MARK = '\uE001', SHARE = 20000;   // the escape for '<'; a shared part's mark; a part's least size
 /** the play file's budgets, in bytes (the build fails past each; front-test checks them): its head (what comes before
  *  </head>, where 52in1's translator reads the lines block: 52in1 refuses one over 128 KB), a warning past headWarn; the
  *  whole file (52in1 takes 15 MiB); the hall's own part (src/front). Past one, trim first: a raise is a call of its own */
@@ -155,15 +155,18 @@ function runner(RUN, ENGINE) {
     for (const f of RUN) { P.run(f); if (f === ENGINE && !window.My3D2dge) throw new Error('the engine did not run'); }
     if (!window.__front) throw new Error('the hall did not start (no window.__front)');
   } catch (e) { P.fail('the hall did not start: ' + (e && e.message || e)); return; }
-  // the watchdog: no frame in 3 s of visible time from DOMContentLoaded (a hidden tab draws nothing, and counts no time
-  // until it is shown); asleep in a recorded or replayed session, whose frames wait for the page to load
+  // the watchdog: no whole frame drawn by any of the hall's scenes (__front.drawn, the list view's included) in 3 s of
+  // visible time from DOMContentLoaded; asleep in a recorded or replayed session, whose frames wait for the page to load.
+  // Visible time: a tick counts only when the page was visible at both its ends, and never more than 250 ms (a hidden
+  // tab draws nothing and its timers are slowed or stopped, so the first tick once shown can span minutes)
   const S = window.My3D2dge.session;
   if (S && (S.recording || S.replaying)) return;
   const watch = () => {
-    let seen = 0, t = performance.now();
+    const vis = () => document.visibilityState === 'visible';
+    let seen = 0, t = performance.now(), was = vis();
     const id = setInterval(() => {
-      const now = performance.now(); if (document.visibilityState === 'visible') seen += now - t; t = now;
-      if (P.failed || (window.__front && window.__front.frames > 0)) { clearInterval(id); return; }
+      const now = performance.now(), v = vis(); if (v && was) seen += Math.min(now - t, 250); was = v; t = now;
+      if (P.failed || (window.__front && window.__front.drawn > 0)) { clearInterval(id); return; }
       if (seen >= 3000) { clearInterval(id); P.fail('the hall drew no frame in 3 s'); }
     }, 100);
   };

@@ -712,9 +712,11 @@ piece of markup, CSS or code lives in `src/front/`.
   page's branch (:80) also removes `#e3-boot`.
 - The runner does nothing unless `window.__play && __play.hall`. Then it runs the engine part and checks
   `window.My3D2dge`, runs the hall part and checks `window.__front`, and on any failure calls `__play.fail` at once.
-- A watchdog falls back if the hall has drawn no frame (`__front.frames === 0`) after 3 s of *visible* time from
+- A watchdog falls back if none of the hall's scenes has drawn a whole frame (`__front.drawn === 0`, the list view's
+  included: a hall opened at `#list` draws only that) after 3 s of *visible* time from
   `DOMContentLoaded`: `requestAnimationFrame` stops in a hidden tab, so a hall opened in a background tab counts no
-  time until it is shown. It is off while `E.session` records or replays (recording frames wait for readyState
+  time until it is shown. Its timers are slowed or stopped too, so a tick counts only when the page was visible at both
+  its ends, and never more than 250 ms (the first tick once shown can span minutes). It is off while `E.session` records or replays (recording frames wait for readyState
   `complete`, engine:11517).
 - The hall runs the late parts at `DOMContentLoaded`, after its first frame: never on the first frame's path.
 

@@ -1,5 +1,7 @@
 /* ---------- the scenes, the start, the address and the handles ---------- */
-const F = window.__front = { game, hero, frames: 0 };   // (frames: drawn whole; the runner's watchdog reads it)
+// frames: the hall scene's draws, counted once whole; drawn: any scene's (the list view's too: a hall opened at #list
+// draws only that), which the runner's watchdog reads
+const F = window.__front = { game, hero, frames: 0, drawn: 0 };
 window.__game = { game, front: F };   // the house's shape (src/starter/90-start.js), for the tools and tests
 const de = document.documentElement;
 /** the address's place: its hash, decoded */
@@ -16,7 +18,7 @@ const hallScene = {
     stepHero(dt);
   },
   draw(r) {
-    drawWorld(r); drawHero(r);
+    drawWorld(r); drawHero(r); F.drawn++;
     if (!F.frames++) try { performance.mark('front:frame'); } catch (e) { /* no performance marks here */ }   // (counted once the draw is whole)
   }
 };
@@ -25,7 +27,7 @@ const hallScene = {
 const listScene = {
   input: LIST_KEYS,
   update() { if (game.input.pressed('cancel')) { game.input.consumeAll(); to('hall'); } },
-  draw() {}
+  draw() { F.drawn++; }
 };
 
 /* ---------- the address: the hall takes the page's classes over from the bootstrap (html.front; html.listview, the list

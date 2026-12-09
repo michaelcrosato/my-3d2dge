@@ -150,12 +150,16 @@ const copy = (name, fn) => {
 // when the page was parsed, and when it fell back (the bootstrap's __play.fail says so in the console)
 const CLOCK = `document.addEventListener('DOMContentLoaded', () => { window.__dcl = performance.now(); });
   { const w = console.warn; console.warn = (...a) => { if (/fell back to the list/.test(String(a[0])) && window.__off === undefined) window.__off = performance.now(); return w.apply(console, a); }; }`;
-// a background tab, shown 5 s after the page is parsed: the page says it is hidden, and its animation frames wait
-const HIDDEN = `{ let hidden = true; const held = [], raf = window.requestAnimationFrame.bind(window);
+// a background tab, shown 5 s after the page is parsed: the page says it is hidden, its animation frames wait, and its
+// intervals stop (as a browser throttles or freezes a hidden tab's timers); once shown, each interval ticks first, the
+// whole time hidden behind it, and then the held frames run
+const HIDDEN = `{ let hidden = true; const held = [], ticks = new Set(), raf = window.requestAnimationFrame.bind(window), si = window.setInterval.bind(window), ci = window.clearInterval.bind(window);
   Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get() { return hidden ? 'hidden' : 'visible'; } });
   Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get() { return hidden; } });
   window.requestAnimationFrame = cb => { if (!hidden) return raf(cb); held.push(cb); return -held.length; };
-  document.addEventListener('DOMContentLoaded', () => setTimeout(() => { hidden = false; window.__shown = performance.now(); const t = performance.now(); for (const cb of held.splice(0)) cb(t); document.dispatchEvent(new Event('visibilitychange')); }, 5000)); }`;
+  window.setInterval = (cb, ms, ...a) => { const f = () => cb(...a), id = si(() => { if (!hidden) f(); }, ms); f.id = id; ticks.add(f); return id; };
+  window.clearInterval = id => { for (const f of ticks) if (f.id === id) ticks.delete(f); ci(id); };
+  document.addEventListener('DOMContentLoaded', () => setTimeout(() => { hidden = false; window.__shown = performance.now(); for (const f of [...ticks]) f(); const t = performance.now(); for (const cb of held.splice(0)) cb(t); document.dispatchEvent(new Event('visibilitychange')); }, 5000)); }`;
 /** after a fallback the list is the page's: Tab reaches its first link, and Enter opens it */
 async function tabToList(p, name) {
   for (let i = 0; i < 60; i++) {
@@ -178,7 +182,7 @@ const fellBack = st => !st.front && st.main && !st.boot && !st.err && st.failed;
     await tabToList(p, 'a hall that throws'); await ctx.close();
   }
 }
-const NEVER = () => 'window.__front = { frames: 0 };';   // (it starts nothing: no game, no frame)
+const NEVER = () => 'window.__front = { frames: 0, drawn: 0 };';   // (it starts nothing: no game, no frame)
 {
   const url = copy('never-draws', NEVER);
   if (url) {
@@ -217,6 +221,20 @@ const NEVER = () => 'window.__front = { frames: 0 };';   // (it starts nothing: 
     check(fellBack(st) && after >= 2500 && after <= 4500, `a hall that never draws, opened hidden: back to the list ${Math.round(after)} ms after it was shown`, `a hall that never draws, opened hidden: ${JSON.stringify({ st, shown: t[0], off: t[1] })}`);
     await tabToList(p, 'a hall that never draws, opened hidden'); await ctx.close();
   }
+}
+{
+  // a hall that starts in the list view (the address turned to #list before the hall ran, as a tap on the bar's Every
+  // page during the load does): it draws only the list scene, and the watchdog must not take that for a dead hall
+  const LISTFIRST = `new MutationObserver((m, o) => { if (document.getElementById('front-bar')) { o.disconnect(); history.replaceState(null, '', '#list'); window.dispatchEvent(new HashChangeEvent('hashchange')); } }).observe(document, { childList: true, subtree: true });`;
+  const { p, ctx, errors } = await open(PLAY + '#hall', { init: CLOCK + '\n' + LISTFIRST });
+  await p.waitForFunction(() => window.__dcl !== undefined, null, { timeout: 30000 });
+  await p.waitForFunction(() => performance.now() > window.__dcl + 4500, null, { timeout: 20000, polling: 250 });
+  const st = await state(p), scene = await p.evaluate(() => window.__front && __front.game.sceneName);
+  check(st.listview && !st.front && st.main && !st.failed && scene === 'list' && !errors.length, 'a hall started at #list: the list over it, no fallback 4.5 s on', `a hall started at #list: ${JSON.stringify({ st, scene })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await p.keyboard.press('Escape');
+  const back = await hallRuns(p), st2 = await state(p);
+  check(back && st2.front && !st2.listview && !st2.failed, `a hall started at #list: Escape brings the hall (${st2.frames} frames)`, `a hall started at #list, then Escape: ${JSON.stringify(st2)}`);
+  await ctx.close();
 }
 
 await browser.close(); server.close();

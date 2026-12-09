@@ -13058,7 +13058,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="310092f8fb0d" data-file="src/front">
+<script type="text/plain" data-part="4abbeb7a0789" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 20-world.js, 30-hero.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -13069,11 +13069,11 @@ root.My3D2dge = E;
  * its own addresses (#hall, #at/..., #gate, #board, #wing/...).
  * How it runs: the play file's runner (tools/play.mjs) runs the engine's part, then this one, at the root only (never
  * on a ?play= page), and falls back to the list for good (window.__play.fail) when either throws, when this sets no
- * window.__front, or when no frame is drawn in 3 s of visible time. window.__play gives it the list (labs: LABS and the
+ * window.__front, or when none of its scenes has drawn a whole frame in 3 s of visible time (__front.drawn). window.__play gives it the list (labs: LABS and the
  * very anchors the list made), the address's list forms (lists) and the parts it runs late (late: the motion capture).
  * Its words: src/front/*.lines.json (front.*), and the list's prose as labs.* lines (tools/lines.mjs labsLines), read
  * with E.t(id, values, the English) so no id ever shows; the build puts them in the play file's head (@play-lines).
- * Handles, for agents and tests: window.__front { game, hero, frames }, window.__game { game, front }, game.debug
+ * Handles, for agents and tests: window.__front { game, hero, frames, drawn }, window.__game { game, front }, game.debug
  * { snapshot(), teleport(x, y) }, game.stateHash.
  * Source: src/front/*.js, joined in name order into one script by tools/build.mjs (@play-run src/front).
  * ============================================================================= */
@@ -13177,7 +13177,9 @@ function drawHero(r) {
 }
 
 /* ---------- the scenes, the start, the address and the handles ---------- */
-const F = window.__front = { game, hero, frames: 0 };   // (frames: drawn whole; the runner's watchdog reads it)
+// frames: the hall scene's draws, counted once whole; drawn: any scene's (the list view's too: a hall opened at #list
+// draws only that), which the runner's watchdog reads
+const F = window.__front = { game, hero, frames: 0, drawn: 0 };
 window.__game = { game, front: F };   // the house's shape (src/starter/90-start.js), for the tools and tests
 const de = document.documentElement;
 /** the address's place: its hash, decoded */
@@ -13194,7 +13196,7 @@ const hallScene = {
     stepHero(dt);
   },
   draw(r) {
-    drawWorld(r); drawHero(r);
+    drawWorld(r); drawHero(r); F.drawn++;
     if (!F.frames++) try { performance.mark('front:frame'); } catch (e) { /* no performance marks here */ }   // (counted once the draw is whole)
   }
 };
@@ -13203,7 +13205,7 @@ const hallScene = {
 const listScene = {
   input: LIST_KEYS,
   update() { if (game.input.pressed('cancel')) { game.input.consumeAll(); to('hall'); } },
-  draw() {}
+  draw() { F.drawn++; }
 };
 
 /* ---------- the address: the hall takes the page's classes over from the bootstrap (html.front; html.listview, the list
@@ -13265,15 +13267,18 @@ follow();
     for (const f of RUN) { P.run(f); if (f === ENGINE && !window.My3D2dge) throw new Error('the engine did not run'); }
     if (!window.__front) throw new Error('the hall did not start (no window.__front)');
   } catch (e) { P.fail('the hall did not start: ' + (e && e.message || e)); return; }
-  // the watchdog: no frame in 3 s of visible time from DOMContentLoaded (a hidden tab draws nothing, and counts no time
-  // until it is shown); asleep in a recorded or replayed session, whose frames wait for the page to load
+  // the watchdog: no whole frame drawn by any of the hall's scenes (__front.drawn, the list view's included) in 3 s of
+  // visible time from DOMContentLoaded; asleep in a recorded or replayed session, whose frames wait for the page to load.
+  // Visible time: a tick counts only when the page was visible at both its ends, and never more than 250 ms (a hidden
+  // tab draws nothing and its timers are slowed or stopped, so the first tick once shown can span minutes)
   const S = window.My3D2dge.session;
   if (S && (S.recording || S.replaying)) return;
   const watch = () => {
-    let seen = 0, t = performance.now();
+    const vis = () => document.visibilityState === 'visible';
+    let seen = 0, t = performance.now(), was = vis();
     const id = setInterval(() => {
-      const now = performance.now(); if (document.visibilityState === 'visible') seen += now - t; t = now;
-      if (P.failed || (window.__front && window.__front.frames > 0)) { clearInterval(id); return; }
+      const now = performance.now(), v = vis(); if (v && was) seen += Math.min(now - t, 250); was = v; t = now;
+      if (P.failed || (window.__front && window.__front.drawn > 0)) { clearInterval(id); return; }
       if (seen >= 3000) { clearInterval(id); P.fail('the hall drew no frame in 3 s'); }
     }, 100);
   };
