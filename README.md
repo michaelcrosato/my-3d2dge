@@ -348,13 +348,14 @@ This writes:
 - the engine alone as `dist/my-3d2dge.js` and `dist/my-3d2dge.min.js`, for multi-file projects;
 - the agent edition as `dist/my-3d2dge-agent.js` (copied from `engine/my-3d2dge-agent.js`);
 - the 3D engine as `dist/my-3d2dge-3d.js` (copied from `engine/my-3d2dge-3d.js`).
+- `index.html`, the play file: every page inside one file, its home the Labs list (`tools/play.mjs`).
 
 To test any game file in a headless browser, run the checker:
 
 ```
 npx playwright install chromium   # once
 node tools/check.mjs dist/my-3d2dge.html#platformer
-npm test                         # every suite, 31 with the build (about 40 minutes)
+npm test                         # every suite, 32 with the build (about an hour)
 npm run test:changed              # before a push: the suites that cover what you changed against main (npm run test:which lists them)
 npm run test:smoke -- --secs 2    # title, town, gallery, proving, depths 1–20
 npm run test:smoke -- --character codex --secs 2 --out check-output/codex-smoke
@@ -364,6 +365,7 @@ npm run test:mocap                # both animation sets on the mannequin and the
 npm run doctrine:check            # the doctrine's quick checks: binary files, the manuals' token budgets, the API boundary, the decisions log
 npm run test:determinism          # a fight in Emberdeep and in a starter game, played twice under the harness: the same pixels
 npm run test:replay               # sessions recorded in real time (desk, phone touch, a starter) replay to the same state
+npm run test:front                # the play file's front door, the Waystone Hall (src/front): its build, its routes, the dark launch, the fallback to the list
 npm run test:kit3d                # the 3D engine and kits: their rules, the manual's quick start, every 3D kit on WebGL 2 and WebGPU (the same proof hash), a phone
 npm run test:phone                # the starter kits on an emulated phone, upright and on its side (about seven minutes): first tap, steering, reach, frame time, thumb-sized buttons
 npm run test:kits                 # every kit: its title, its slice's proof twice (the same hash), nothing the kit diet left out called; the reference editions' title menu

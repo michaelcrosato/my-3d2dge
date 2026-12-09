@@ -1,0 +1,15 @@
+{
+  "lines": {
+    "front.bar.check": "To check",
+    "front.bar.left": "{count} left",
+    "front.bar.list": "Every page",
+    "front.bar.play": "Play Emberdeep"
+  },
+  "notes": {
+    "front.bar.check": "The play file's top bar: a link to the notes the owner has yet to try. The number of them follows it, as front.bar.left.",
+    "front.bar.left": "The bar's count of notes left to try, after front.bar.check.",
+    "front.bar.list": "The bar's link to the list of every page in the file.",
+    "front.bar.play": "The bar's link that opens Emberdeep, the game, from the start."
+  },
+  "brief": "Lines with ids starting front. are the Waystone Hall's: the play file's front door, a hall where each page of the file is a station. Emberdeep is the game's name, and my-3D2dge the engine's: both stay as they are."
+}

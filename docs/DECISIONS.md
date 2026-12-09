@@ -2366,3 +2366,24 @@ An entry:
   on a part a kit's engine lacks are the only detail a kit carries that it can't use.
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request
 - **Landed in:** v0.108.8
+
+## D123 · 2026-12-09 · The Waystone Hall becomes the play file's home, launched dark
+
+- **Principle:** 3 (humans judge from the built pages: from the page the play file opens on)
+- **Call:**
+  - `index.html`'s home becomes the Waystone Hall (`src/front/`, `docs/HANDOFF-FRONT.md`): a hall of Emberdeep's, run
+    on the engine at the play file's root, where every page the Labs list names is a station the Wanderer walks to. D86
+    made the list `index.html`'s home and D87 kept it as the play file's; the list stays one tap away, at `#list` and
+    the bar's Every page, and `?list` is the list with no engine at all.
+  - It launches dark: until one word in the labs template, `<!-- @play-boot list -->`, becomes `hall` (A5, its own pull
+    request), the root is still the list, and the hall runs only at its own addresses (`#hall`, `#at/…`, `#gate`,
+    `#board`, `#wing/…`).
+  - Emberdeep's values (the hero's look, the rune hall's stones and wall) are copied into `src/front/` with where they
+    came from, and checked against Emberdeep for drift (the front suite, from A3); Emberdeep is never edited for the
+    hall.
+- **Why:** the owner asked for a front door that shows the flagship game and engine, and makes the file fun to open.
+  Building it dark keeps the root exactly as it is while the hall grows, part by part, and the switch is one word to
+  revert.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the owner asked for the front door,
+  and the plan is `docs/HANDOFF-FRONT.md`
+- **Landed in:** v0.109.0 (dark); switched on in A5

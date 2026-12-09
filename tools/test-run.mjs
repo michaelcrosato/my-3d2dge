@@ -9,7 +9,8 @@
 // only changes are version numbers (the bump touches the engine, the docs and the kits) counts as unchanged. A change to
 // the engine, the build, the engine's loader or the dependencies runs everything; a change to a module (engine/modules/)
 // runs contract, agent and modules, and the kits and phone tests (kit3d, in 3D) of the kits that carry it. The quick
-// checks (version, syntax, doctrine) always run.
+// checks (version, syntax, doctrine) always run. --all reports the front suite's timings and never fails on them
+// (FRONT_TIMING=report: set it by hand for a run that shares the machine with another).
 // Exit code 1 when a suite fails (all chosen suites run; the failures are listed at the end).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -17,7 +18,7 @@ import { modules as allModules, resolve as resolveModules, sliceModules } from '
 
 const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path)]
   ['version', 'node tools/version.mjs --check', ['*']],
-  ['syntax', 'node tools/ed-syntax.mjs --all', ['*']],
+  ['syntax', 'node tools/ed-syntax.mjs --all && node tools/ed-syntax.mjs --all --dir src/front', ['*']],   // (Emberdeep's parts, then the Waystone Hall's)
   ['doctrine', 'node tools/doctrine-check.mjs', ['*']],
   ['ed-controls', 'node tools/ed-controls-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-controls-test.mjs', 'engine/modules/dualsense.js']],
   ['ed-codex', 'node tools/ed-codex-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-codex-test.mjs']],
@@ -40,9 +41,13 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
   ['mocap', 'node tools/mocap-test.mjs', ['src/mocap/', 'src/mocap.template.html', 'src/mocap.game.js', 'tools/mocap-test.mjs', 'tools/mocap-lib.mjs', 'tools/anim-']],
   ['ed-clips', 'node tools/ed-clips-test.mjs', ['src/emberdeep/', 'src/mocap/', 'tools/ed-clips-test.mjs']],
   ['determinism', 'node tools/determinism-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/starter/', 'src/starter.template.html', 'tools/filmstrip.mjs', 'tools/determinism-test.mjs']],
-  ['replay', 'node tools/replay-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/starter/', 'src/starter.template.html', 'src/labs.template.html', 'tools/play.mjs', 'tools/replay.mjs', 'tools/replay-test.mjs']],
+  ['replay', 'node tools/replay-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/starter/', 'src/starter.template.html', 'src/labs.template.html', 'src/front/', 'tools/play.mjs', 'tools/replay.mjs', 'tools/replay-test.mjs']],
   ['assets', 'node tools/assets-test.mjs', ['docs/ASSETS.md', 'docs/ASSET-IMPORT.md', 'tools/assets-test.mjs', 'tools/asset-', 'src/assets/']],
   ['labs', 'node tools/labs-test.mjs', ['src/', 'tools/routes.json', 'tools/play.mjs', 'tools/labs-test.mjs']],
+  // the play file's Waystone Hall (src/front: docs/HANDOFF-FRONT.md section 5), and the Emberdeep files it is drawn from
+  // and checks against (its drift check reads every character: 22-char- is a prefix, the files new:character writes)
+  ['front', 'node tools/front-test.mjs', ['src/front/', 'src/labs.template.html', 'src/labs.json', 'src/mocap/', 'tools/play.mjs', 'tools/lines.mjs', 'tools/lines-scan.mjs', 'tools/routes.json', 'tools/front-test.mjs',
+    ...['00-core.js', '18-characters.js', '20-hero.js', '21-codex.js', '22-char-', '50-levels-core.js', '55-town-core.js', '70-audio.js', '90-scenes.js', '92-gallery.js', '96-hero-clips.js', '99-start.js'].map(f => 'src/emberdeep/' + f), 'src/stress.game.js']],
   ['audio', 'node tools/audio-test.mjs', ['engine/modules/songs.js', 'engine/modules/rhythm.js', 'tools/audio-test.mjs', 'tools/fixtures/audio.html']],
   ['stress', 'node tools/stress-test.mjs', ['src/stress.', 'engine/modules/mode7.js', 'tools/routes.json', 'tools/stress-test.mjs']],
   ['kit3d', 'node tools/kit3d-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter3d', 'vendor/', 'tools/routes.json', 'API.md', 'tools/kit3d-test.mjs', 'tools/vendor-3d.mjs', 'tools/diet.mjs', 'src/handoff/', 'tools/check.mjs']]
@@ -123,6 +128,7 @@ else {
   if (skipped.length) console.log(`  skipped: ${skipped.join(', ')}`);
 }
 if (opt('list')) process.exit(0);
+if (opt('all')) process.env.FRONT_TIMING = 'report';   // (every suite: the front suite's timings are reported, never failed on)
 
 // build first (what the suites open), then each chosen suite in order
 const t0 = Date.now(), times = [], failed = [];
