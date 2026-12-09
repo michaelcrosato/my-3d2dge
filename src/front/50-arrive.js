@@ -109,14 +109,15 @@ const blankScene = {
  * (front:opened) plays it: the first frame on the Ember Gate at the start zoom, the camera still while the page is
  * still parsed (until DOMContentLoaded: the embers rise, the braziers flicker), then 2.4 s of game time panning down
  * the road to the rune circle (game.focus along inOutCubic at a fixed zoom: the follow off and cam.smooth 0 meanwhile,
- * since a follow re-focuses after every update and .18 trails a pan), then the Wanderer's fall onto the circle as
- * Emberdeep's dropIn falls him, Ilsa turning to him and the circle pulsing as he lands, the logo fading, and the hall
- * his. Any key, click or tap skips to the end, the press doing nothing else; Escape too (the hall's back()); P and Pad9
- * pause it, held in game time. A zoom (the wheel, a pinch, - and =), a screen opening, an address that asks for
- * something (the bar's To check: arrive) and leaving the hall scene (its exit: L, Every page, Play, a waystone jump)
- * end it. A later visit on the same version irises in on the circle; under reduced motion (read once, at new E.Game)
- * it is cut; a return, or an address with something to open, never plays it. Its end is one function (openEnd), never
- * a tween's or a timer's onDone, which a scene change drops unrun ---------- */
+ * since a follow re-focuses after every update and .18 trails a pan), and the Wanderer's fall onto the circle as
+ * Emberdeep's dropIn falls him, begun in the pan's last stretch so that his feet touch just after the camera comes to
+ * rest (a fall from 150 is above the screen for its first half), Ilsa turning to him and the circle pulsing as he
+ * lands, the logo fading, and the hall his. Any key, click or tap skips to the end, the press doing nothing else;
+ * Escape too (the hall's back()); P and Pad9 pause it, held in game time. A zoom (the wheel, a pinch, - and =), a
+ * screen opening, an address that asks for something (the bar's To check: arrive) and leaving the hall scene (its exit:
+ * L, Every page, Play, a waystone jump) end it. A later visit on the same version irises in on the circle; under
+ * reduced motion (read once, at new E.Game) it is cut; a return, or an address with something to open, never plays it.
+ * Its end is one function (openEnd), never a tween's or a timer's onDone, which a scene change drops unrun ---------- */
 /** the opening: kind ('full', 'iris', 'cut' or 'none': openingKind, at the start), phase ('armed' until the hall first
  *  enters, then 'gate', 'pan', 'fall', 'land' and 'done'; 'none' when it never plays), t (the pan's seconds), vz (the
  *  fall's speed), land (the crouch's seconds left), smooth (the cam.smooth it puts back), zoom (game.zoom and the
@@ -126,6 +127,9 @@ const OPEN = { kind: 'none', phase: 'none', t: 0, vz: 0, land: 0, smooth: .18, z
 // of his landing: dropIn's (src/emberdeep/90-scenes.js:123-128), copied (front-test group 10 compares them)
 const OPEN_PAN = 2.4;
 const DROP = { from: 150, g: 520, land: .35, dust: 14, speed: 70, ring: '#bff6ff', shake: 4, kick: -6 };
+/** the pan's second his fall begins at: his feet touch .15 s after the camera comes to rest (the fall lasts about
+ *  sqrt(2 from / g), .76 s) */
+const OPEN_FALL = OPEN_PAN + .15 - Math.sqrt(2 * DROP.from / DROP.g);
 /** what a load plays (R: the start's route): the opening on a fresh start of a version not yet opened, an iris on a later
  *  one, a cut under reduced motion; nothing at any address that asks for something (a return included) */
 const openingKind = R => !R || Object.keys(R).length ? 'none' : OPENED === E.version ? 'iris' : game.reduceMotion ? 'cut' : 'full';
@@ -146,12 +150,11 @@ function stepOpening(dt) {
   const O = OPEN, I = game.input, h = hero; if (!opening()) return false;
   if (I.anyPressed() || I.clicked() || ui.screen || game.zoom !== O.zoom[0] || game.settings.zoom !== O.zoom[1]) { I.consumeAll(); openEnd(true); return false; }
   if (O.phase === 'gate') { if (document.readyState === 'loading') return true; O.phase = 'pan'; }   // (still while the page is parsed)
-  if (O.phase === 'pan') {
-    O.t += dt; const u = E.ease.inOutCubic(Math.min(1, O.t / OPEN_PAN));
+  if (O.t < OPEN_PAN) {   // the pan, run to its end whatever the fall is doing
+    O.t = Math.min(OPEN_PAN, O.t + dt); const u = E.ease.inOutCubic(O.t / OPEN_PAN);
     game.focus(O.from.x + (O.to.x - O.from.x) * u, O.from.y + (O.to.y - O.from.y) * u, 16);
-    if (O.t < OPEN_PAN) return true;
-    O.phase = 'fall'; O.vz = 0; h.hidden = false;
   }
+  if (O.phase === 'pan') { if (O.t < OPEN_FALL) return true; O.phase = 'fall'; O.vz = 0; h.hidden = false; }   // (out of sight above the screen as he starts)
   if (O.phase === 'fall') {   // dropIn's fall (90-scenes.js:127): in the air, shouting, until his feet touch
     O.vz -= DROP.g * dt; h.z = Math.max(0, h.z + O.vz * dt);
     if (h.z <= 0) {   // touchdown: dust, a ring, a shake, the thud (once a gesture has come: 70-audio.js), a kick
@@ -163,7 +166,7 @@ function stepOpening(dt) {
     poseHero(dt, { air: true, expr: 'shout' }); return true;
   }
   poseHero(dt, { pose: 'crouch' });   // (90-scenes.js:128: crouched as he lands)
-  if ((O.land -= dt) > 0) return true;
+  if ((O.land -= dt) > 0 || O.t < OPEN_PAN) return true;
   openEnd(true); return true;
 }
 /** the opening's end, whichever way it comes (its last step, a skip, an address that asks for something, the hall's

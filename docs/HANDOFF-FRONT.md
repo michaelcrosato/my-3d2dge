@@ -220,6 +220,13 @@ last step calls it, and so do a skip, an `enter` of the hall once it has begun, 
 scene during it (L, the bar's Every page, Play, a waystone jump). It never runs only from a tween's or a timer's
 `onDone`: a scene change cancels those without it (engine:3549, :4048, :4075). Re-entering the hall never restarts it.
 
+Made at A3, from the opening's filmstrip: the fall begins in the pan's last stretch, at its second
+`2.4 + .15 - √(2·150/520)` (about 1.79 s: `OPEN_FALL`, `50-arrive.js`), so his feet touch .15 s after the camera comes
+to rest. A fall from 150 is above the screen at the start zoom for its first half: begun after the pan, it left the
+circle empty for half a second and then showed him for a quarter of one, mostly under the logo's band. The pan still
+runs to its end, at its own pace, and control comes once the pan and the crouch are both done, so every landing below
+comes about .6 s sooner than it says.
+
 Expected, from 2.3, on the 9 Mbps phone link (a phone through 52in1): first paint at about 0.3 s (To check usable from
 then), the first frame at about 1.6-2 s, `DOMContentLoaded` at about 12.5 s (the 14 MB file; 2.3: 11.7 s at 10 Mbps),
 and an untouched landing about 4 s after it, because frames are capped at 50 ms (engine:3494-3497); a real phone's 1x
