@@ -2461,3 +2461,20 @@ An entry:
   everywhere, and an agent can open one.
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request
 - **Landed in:** v0.109.0
+
+## D128 · 2026-12-09 · A session recorded at the play file's root replays on the play file
+
+- **Principle:** 5 (deterministic: any session replays)
+- **Call:**
+  - `tools/replay.mjs`, in the repository only (where `tools/play.mjs` is; the handoff package has no play file): a
+    session whose address is `/` or a root `…/index.html` (not under `game/`, `game3d/` or `handoff/`), recorded on
+    v0.109.0 or later, replays on `./index.html`, with its own query and hash. Versions compare number by number (as
+    text, 0.99 would sort after 0.109).
+  - Its per-folder lookup still comes first for an `.html` address (`examples/`, `dist/`, the handoff package's
+    `game/`). Below v0.109.0, `/` keeps the Emberdeep it played until v0.92.0 (D86).
+  - `replay-test`'s case 8 is pinned to v0.91.0; its new case 10 records a walk in the hall and replays it exactly, and
+    checks where each kind of address replays.
+- **Why:** the hall is a game like any other: a session recorded there (`index.html?record=1#hall`) must replay
+  exactly. The version tells the two meanings of `/` apart.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request
+- **Landed in:** v0.109.0

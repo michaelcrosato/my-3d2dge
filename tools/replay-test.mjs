@@ -11,11 +11,14 @@
 //   6. two players on one keyboard (the brawler: player 2 drops in on the right half with 2): both heroes, replayed
 //   7. a session recorded in the play file (index.html?play=emberdeep, tools/play.mjs) replays on Emberdeep's own page,
 //      with what the player had set there (vibration off, stored under the play file's page) moved to the page's own name
-//   8. a session recorded at the old site's root (/, Emberdeep until v0.92.0: case 1's, its address changed) replays on
-//      Emberdeep, not on the play file's home
+//   8. a session recorded at the old site's root (/, Emberdeep until v0.92.0: case 1's, its address and version changed)
+//      replays on Emberdeep, not on the play file's root
 //   9. a session recorded inside 52in1 with a DualSense (a stand-in for its companion, window.AIHubSettings): a flick on
 //      the controller's touchpad turns the bag's page; the replay, with no hub, hears the touchpad as recorded
 //      (E.session.stream) and turns it too
+//  10. a session recorded in the play file's Waystone Hall (index.html?record=1#hall, src/front; D128) replays on the play
+//      file: a walk across the room. And where replay.mjs replays each kind of address: / recorded on v0.91.0 on
+//      Emberdeep, on v0.109.0 on the play file; the handoff package's /game/index.html on its own game/index.html
 // Usage: node tools/replay-test.mjs   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on failure.
 // Sessions and pictures in check-output/replay-test/.
 import { chromium } from 'playwright';
@@ -166,7 +169,7 @@ console.log('7. recorded in the play file, replayed on the page it played');
 console.log('8. recorded at the old site\'s root (/, Emberdeep until v0.92.0), replayed on Emberdeep');
 {
   const S = JSON.parse(readFileSync(desk.file, 'utf8')), file = join(out, 'emberdeep-old-root.json');
-  S.href = '/?record=1#depth-3';
+  S.href = '/?record=1#depth-3'; S.version = '0.91.0';   // (from v0.109.0 the root is the play file's: case 10)
   writeFileSync(file, JSON.stringify(S));
   const r = check('emberdeep-old-root', { file, state: desk.state, S }, ED_PROBE);
   if (!/on file:.*\/examples\/emberdeep\.html\?record=1#depth-3,/.test(r.text)) fail('a session recorded at / was not replayed on examples/emberdeep.html:\n' + r.text);
@@ -192,6 +195,33 @@ console.log('9. inside 52in1 with a DualSense: a touchpad flick turns the bag\'s
   if (st.at(-2) !== 'stats' || st.at(-1) !== true) fail('the touchpad flick did not turn the bag\'s page inside the stand-in 52in1: ' + inHub.state);
   if (!(inHub.S.streams && inHub.S.streams.dualsense && inHub.S.streams.dualsense.length > 2)) fail('the session kept no DualSense readings (E.session.stream)');
   check('emberdeep-52in1-touchpad', inHub, PROBE9);
+}
+
+console.log('10. the play file\'s Waystone Hall: a walk, replayed on the play file; where each address replays');
+{
+  const PROBE10 = '[__front.hero.x, __front.hero.y, __front.hero.facing, __front.game.sceneName, My3D2dge.session.frame]';
+  const hall = await record('front-hall', 'index.html?record=1#hall', { viewport: { width: 960, height: 540 } }, async p => {
+    await p.waitForFunction(() => window.__front && __front.frames > 0, null, { timeout: 60000 }); await p.waitForTimeout(800);
+    for (const [k, ms] of [['KeyD', 700], ['KeyS', 500], ['KeyW', 400], ['KeyA', 900], ['ArrowUp', 300]]) { await p.keyboard.down(k); await p.waitForTimeout(ms); await p.keyboard.up(k); await p.waitForTimeout(120); }
+    await p.waitForTimeout(300);
+  }, PROBE10);
+  const r = check('front-hall', hall, PROBE10);
+  const onFile = f => '  on ' + pathToFileURL(resolve(f)).href;   // (replay.mjs's line: the page, then its ?query and #hash)
+  if (!r.text.includes(onFile('index.html') + '?record=1#hall,')) fail('the hall\'s session was not replayed on the play file:\n' + r.text);
+  // where replay.mjs replays a session, read from its "on" line (it prints it before the browser starts): a session of
+  // case 1's with only its address and version changed; the handoff package's from its own folder, with its own copy
+  const S0 = JSON.parse(readFileSync(desk.file, 'utf8'));
+  for (const [what, href, version, cwd, want] of [
+    ['/ on v0.91.0', '/?record=1#depth-3', '0.91.0', '.', onFile('examples/emberdeep.html') + '?record=1#depth-3,'],
+    ['/ on v0.109.0', '/?record=1#hall', '0.109.0', '.', onFile('index.html') + '?record=1#hall,'],
+    ['the handoff package\'s /game/index.html', '/game/index.html?record=1#depth-3', S0.version, 'dist/handoff', onFile('dist/handoff/game/index.html') + '?record=1#depth-3,']]) {
+    const file = join(out, 'choice-' + what.replace(/\W+/g, '-') + '.json');
+    writeFileSync(file, JSON.stringify(Object.assign({}, S0, { href, version })));
+    const q = spawnSync(process.execPath, ['tools/replay.mjs', file, '--to', '0', '--out', join(out, 'pictures')], { cwd: resolve(cwd), encoding: 'utf8', timeout: 120000 });
+    const on = ((q.stdout || '') + (q.stderr || '')).match(/^ {2}on .*$/m);
+    if (!on || !on[0].startsWith(want)) fail(`a session recorded at ${what} was replayed ${on ? on[0].trim() : '(no page: ' + ((q.stdout || '') + (q.stderr || '')).trim().slice(0, 300) + ')'}`);
+    else console.log(`  ok   ${what}: ${on[0].trim().replace(/,.*$/, '')}`);
+  }
 }
 
 await browser.close();
