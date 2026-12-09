@@ -115,15 +115,17 @@ it fun, like what https://github.com/michaelcrosato/shardfall did."
     (`dist/my-3d2dge-3d.html`): 11 pages;
   - `prepare(html, ids)`: links become routes; a link to `labs.html` or `index.html` becomes `'?'` (:54);
   - `pack()`: script bodies of at least 20,000 characters (`SHARE`, :21) that two pages share become shared parts;
-    parts, pages and the 3D libraries are emitted as `<script type="text/plain">` data, with `<` escaped as U+E000 and
-    a part's mark U+E001;
+    parts, pages and the 3D libraries are emitted as `<script type="text/plain">` data, with each `<` that could open a
+    comment or a script tag escaped as U+E000 (:106) and a part's mark U+E001;
   - `boot()`, in the head: at the root it sets `window.__play = { page, ids }` and returns (:73-74); on `?play=<id>`
-    it hides the body and `document.write`s the page at `DOMContentLoaded` (:75-77); an unknown id shows a "missing"
+    it hides the body and `document.write`s the page at `DOMContentLoaded` (:75-95; the hide at :75-77, the write at
+    :90); an unknown id shows a "missing"
     paragraph (:80).
 - The engine is one shared part (`56dd1065d05c` at v0.108.11, about 1 MB), about 0.07 MiB into the file. A script
   placed right after it can run it long before the file has parsed (2.3).
 - The root's list: the IIFE in `src/labs.template.html` builds `#list` from the inlined `labs.json` (:99): sections
-  with their ids (:123), and `article.card`s with a main link (`h3 a`) and `.links` (`L.links.filter(carried)`;
+  with their ids (:123), and `article.card`s with a main link (`h3 a`) and `.links` (`L.links.filter(([, add]) =>
+  carried(add))`, :141;
   `?set=library` is not carried, :115). Routes come from `play()` (:108-112). Today `labs.json` holds check 31,
   line 5, kits 35 (8 of them 3D), keep 2 and temporary 2: 75 entries, and 192 links at the root (127 routes).
 - `tools/labs-test.mjs` holds the root to a contract, which this plan keeps:
@@ -248,7 +250,9 @@ is a schematic, not to scale.
 them. `LABS` is `labs.json`, already inlined in the list's IIFE; `cards` are the list's own anchors, which a play-only
 tail at the IIFE's end (`src/front/page/list-tail.js`) exports, when `window.__play` exists, as `window.__play.labs = {
 data: LABS, cards: [[section index, entry index, main anchor, [[label, anchor], …]], …] }`, each card's anchors paired
-with `L.links.filter(carried)` in the order the IIFE made them. A new kit, note or section needs no edit here: the list
+with `L.links.filter(([, add]) => carried(add))` (:141) in the order the IIFE made them (it keeps no reference to
+them: the tail walks `#list` again, a `section.sec` a section, an empty one with no grid, :127, each `article.card`
+its `h3 a`, then its `.links a`). A new kit, note or section needs no edit here: the list
 makes its anchor, `plan()` gives it a slot, and `labsLines()` (3.10) its words.
 
 **Keys:** `<section id>/<slug>`. The slug is the entry's `key` (optional: it keeps a slug through a retitle), else its
@@ -507,7 +511,8 @@ the keys mirror the adventure kit's `ADV_KEYS` (`src/starter/10-adventure.js:160
   `touchSet('confirm', E.t('front.touch.open', …), near)`, as the adventure kit does
   (`src/starter/10-adventure.js:336`), not with an `action.confirm` line, which would rename confirm in every Shell
   hint (engine:10191).
-- `escape: 'back'` lets Escape close a card first (engine:3351-3368).
+- `escape: 'back'` (read only in a pausable scene with Escape in pause, engine:3596) lets Escape reach the scene's own
+  `back()` before the pause when no Shell screen is open; a Shell card closes on cancel by itself (engine:10801-10812).
 - Pad17 is bound beside Pad8 by hand (`docs/CONTROLS.md:64`: the touchpad opens the map, always with another button as
   well; the engine's `THIRDPERSON` map lacks it, engine:1584-1587; Emberdeep binds it too, `00-core.js:42`). Pad16 (PS)
   is never bound; Create's quarter-second hold and the Create+Options chord are the engine's (engine:1427-1434).
@@ -516,10 +521,11 @@ the keys mirror the adventure kit's `ADV_KEYS` (`src/starter/10-adventure.js:160
   player's zoom.
 
 **Touch, upright.** `camera.tall` 1.5 (engine:3131). The stick on the left; USE, SWING and WAYSTONE on the right, all
-`touchButtons` of at least 44 px (engine:1034-1047), USE relabelled by `touchSet` and hidden when nothing is near.
+`touchButtons` (engine:1034-1047) of at least 44 px (the player's Button size, 62 by default, 44 at least, engine:3726), USE relabelled by `touchSet` and hidden when nothing is near.
 None is an `.esh-hb` HUD button (about 27 px, engine:10128-10134). The bar's links run along the top, 44 px tall and
 at least 60 px clear of the engine's corner button. A tap on a station walks there. On a page of its own, the phone's
-back gesture closes a card (the scene's `back()`, engine:3207). Inside a frame such as 52in1's, the engine installs no
+back gesture closes a card (engine:3207 pushes the guard, :3211 reads it; `game.back()`, :3237-3243: an open Shell
+screen first, then the scene's `back()`, then the pause menu). Inside a frame such as 52in1's, the engine installs no
 guard, the gesture steps the page's history, and a card closes with its Back or ○. On `html.front`:
 `touch-action: manipulation`, `overscroll-behavior: none`, safe-area padding, `height: 100dvh`. On its side: the same
 without the tall zoom, the bar compact.
@@ -631,7 +637,7 @@ piece of markup, CSS or code lives in `src/front/`.
   `<!-- @play-lines src/front -->`, and `<!-- @play-raw src/front/page/head.html -->`: the hall's CSS, every rule under
   `html.front` or `html.listview`, including `html:not(.front) #e3-boot{display:none!important}` (the splash's display
   is an inline style).
-- At the start of the body: `<!-- @play-splash my-3D2dge -->` (the build's `bootSplash`, `tools/build.mjs:292-294`)
+- At the start of the body: `<!-- @play-splash my-3D2dge -->` (the build's `bootSplash`, `tools/build.mjs:292-293`)
   and `<!-- @play-raw src/front/page/bar.html -->` (the bar and `<canvas id="front-screen">`, shown only under
   `html.front`).
 - `main` is untouched: the `h1`, the intro, `nav#jump`, `#list` and the footer.
@@ -648,11 +654,12 @@ piece of markup, CSS or code lives in `src/front/`.
 
 - It parses the new directives. A non-play build removes each new one (`@play-lines`, `@play-raw`, `@play-splash`,
   `@play-run`, `@play-late`) together with its line, and replaces `<!-- @play-boot list -->` (`hall` from A5) and
-  `<!-- @play-data -->` by nothing, keeping their lines, as today (:304-305; the test at :303 must match the new
-  `@play-boot <home>` form). Any other edit to the template, a comment included, shows up in `examples/labs.html`.
+  `<!-- @play-data -->` by nothing, keeping their lines, as today (:304-305; the test at :303 and the literal replace
+  at :305 must both match the new `@play-boot <home>` form). Any other edit to the template, a comment included, shows up in `examples/labs.html`.
 - It runs the play step last, after `@lines` and every `@inline`. Today it runs first (:303-307), so later directives
   run over the carried pages: their `<` is U+E000, so no `<!-- @… -->` in them matches, but `@lines`' finder (:309-312)
-  is a bare `@inline-parts (\S+)` and does search them. `@play-lines` names its folder.
+  is a bare `@inline-parts (\S+)` and would search them if the template held `<!-- @lines -->` (it holds none, and no
+  carried page holds the text `@inline-parts`): last is a safeguard. `@play-lines` names its folder.
 - It makes run bodies with the helpers `@inline` and `@inline-parts` use (`read()` escapes `</script`, :286;
   :315-344), and hands them to `pack`.
 - It fails on: a head (the bytes before `</head>`) over 120,000 B (a warning past 112,000); an `index.html` over
@@ -720,7 +727,7 @@ piece of markup, CSS or code lives in `src/front/`.
 5. The hall part.
 6. The runner.
 7. The late motion-capture parts.
-8. The data: the pages, the other shared parts, the 3D libraries.
+8. The data: the other shared parts, the pages, the 3D libraries (today's order, `tools/play.mjs:108-121`).
 
 ### 4.5 `src/front/`
 
@@ -758,7 +765,9 @@ contract, A7).
 
 ### 4.7 Replay (D128)
 
-`tools/replay.mjs` keeps its per-folder lookup first (:88). Then, in the repository only (where `tools/play.mjs`
+`tools/replay.mjs` keeps its `?play=` branch first (:76-81), then, for an `.html` address, its per-folder lookup
+(:88, which skips `./index.html`). The new rule comes after that lookup's miss and before the error (:93), and the `/`
+rule (:87) becomes version-gated. In the repository only (where `tools/play.mjs`
 exists; the handoff package has none), a session whose path is `/` or a root `…/index.html`, not under `game/`,
 `game3d/` or `handoff/`, recorded at v0.109.0 or later, replays on `./index.html` with its own query and hash (:75,
 :95). Versions compare number by number: as strings, `0.99.0` sorts after `0.109.0`. Below v0.109.0, `/` keeps the
@@ -856,7 +865,8 @@ needs a logged deviation first.
     `__ed.loadHeroOrNew()` a new level-1 hero and the Gate shows no Continue, while one with `v: 1` loads in both (or
     parse `if (!s || !s.v) return null` and `o.v = 1` from `90-scenes.js`).
 11. **Controls (A2).** In the hall scene's map no code is in two actions except the pairs `MENU_KEYS` makes
-    (engine:1537-1540): Escape in cancel and pause (`escape: 'back'` needs Escape in pause, engine:3596), and, where
+    (engine:1537-1540): Escape in cancel and pause (`escape: 'back'` needs Escape in pause and a pausable scene,
+    engine:3596), and, where
     the map keeps `start` as `ADV_KEYS` does (`src/starter/10-adventure.js:160-162`), Enter and NumpadEnter in confirm
     and start and Pad9 in start and pause. USE is the map's `confirm`, so J and X are SWING's alone (`MENU_KEYS`' KeyJ
     and KeyX leave confirm and cancel, as `ADV_KEYS` drops them), and `DEFAULT`'s skill (KeyL) goes. No code of the
@@ -909,8 +919,9 @@ no engine. The way back (:139-146) passes as written: `?#arena` has no `?play=`.
 on Emberdeep. A new case 10 records `index.html?record=1#hall` (`index.html?record=1` from A5) and replays it with
 every checksum matched and the same snapshot: in A1 a walk across the room; from A2 a walk to the Forge and an anvil's
 card opened and closed; from A6 the kata and a pad too. Checks of `replay.mjs`'s choice, each a spawn like the one
-`replay()` makes (:53), with `--to 0`, matching its `on file:` line (`tools/replay.mjs:97`): a session at `/` pinned
-to 0.91.0 gives Emberdeep; the same at 0.109.0 gives `index.html`; `/game/index.html`, run with
+`replay()` makes (:53), with `--to 0`, matching its `on file:` line (`tools/replay.mjs:97`, printed before the browser
+starts; the exit code is not asserted: `--to 0` still waits for the page to replay): a session at `/` pinned to 0.91.0
+gives Emberdeep; one at `/?record=1#hall` on 0.109.0 gives `index.html` (a hall address, so the engine starts in A1); `/game/index.html`, run with
 `cwd: 'dist/handoff'` and the package's own `tools/replay.mjs`, keeps `game/index.html`.
 
 **`tools/test-run.mjs` (A1).** The `front` suite (after `labs`), its paths `src/front/`, `src/labs.template.html`,
@@ -957,7 +968,8 @@ Every edit to the build and the shared tooling, so no later part reopens them:
    (A5 makes it the Waystone Hall). `docs/DECISIONS.md`: D123 (dark), D124 to D128.
 10. The comments that call the list the home, worded for both states (the Labs list while `@play-boot list`, then the
     Waystone Hall, `src/front`, with the list at `#list` and `?list`; D123): `tools/build.mjs:128-129` and
-    `:149-150`, `tools/play.mjs:1-4`, `tools/labs-test.mjs:7` and `:83-84`. After A1 `tools/build.mjs` is an
+    `:149-150`, `tools/play.mjs:1-4`, `:8` and `:15-16`, `tools/labs-test.mjs:7`, `:10` and `:83-84`,
+    `tools/replay.mjs:6-9` and `:84-86`, and `tools/replay-test.mjs:14-15`. After A1 `tools/build.mjs` is an
     `EVERYTHING` path and `tools/play.mjs` is A1's alone, so the flip (A5) edits none of them.
 
 Suites: every one, since `tools/build.mjs` and `package.json` are `EVERYTHING` paths: the 30 and `front`, about an
@@ -1229,6 +1241,24 @@ theme, as a candidate for a plan of its own.
   It runs on every route too, where boot sets no `__play` (`tools/play.mjs:74`): guard it with
   `if (window.__play) { … }`, so it writes `__play.labs` only when `window.__play` exists.
 - Timing tests: best of 3, reported only under `--all`, never asserted while the background full run goes.
+- The touch back guard (engine:3207-3211): a touch's `pointerup` pushes a history entry, and a later move to a `#`
+  link fires `popstate`, which the engine reads as the back gesture (`game.back()`: the pause menu). The hall changes
+  its own hash with `window.history.pushState` and handles the bar's `#` links in code; a plain `href="#list"` would
+  pause the game on a phone.
+- A 74x62 map needs `chunks: true` given (the `TileMap` default only chunks past its own size), or every floor tile
+  draws every frame.
+- Show a hidden canvas again, then call `game.screen.resize()`: it measured nothing while hidden.
+- Count a frame once its draw has finished (`F.frames` at the end of the hall's `draw`), so a draw that throws never
+  counts: the watchdog's never-drew and throws-in-draw cases rest on it.
+- The engine never calls `E.lang.fillPage`: the hall calls it for the bar's `data-line` words.
+- `__play.fail` and the late parts warn with `console.warn`, never `console.error`: the replay and every page check
+  count console errors as failures.
+- A served page's browser asks for `/favicon.ico` by itself (not a request the page makes): a check that fails on
+  console errors leaves that one out.
+- `Input.use` adds `Act:menu` to the scene's map for `start` and `pause`: the list view's own map is `cancel` only.
+- The screen measures its canvas (`getBoundingClientRect`, engine:696-698): a game made while the stage is hidden is a
+  pixel wide. The bootstrap sets `.front` for a hall address before the hall's part runs (`tools/play.mjs:123`), so the
+  game is made on a laid-out canvas; one opened at `#list` is refitted on the way back (the trap above).
 
 **Out of scope.**
 1. Publishing anywhere: a 52in1 package or upload, a host, the repository's settings. Hard to undo, and never made in
@@ -1316,7 +1346,7 @@ the version and the merge commit, with the `npm run test:which` choice and the `
 | Part | State | Version and commit | Notes |
 | --- | --- | --- | --- |
 | this plan | written | v0.108.12 | from a survey at v0.108.11 (`d033d37`), four designs, three judges and the measurements of 2.3; then a review whose 97 kept findings (of 100) were applied and checked, A4 and A5 swapped so the devices come before the flip |
-| A1 the plumbing and a first room | not started | | |
+| A1 the plumbing and a first room | merged | v0.109.0 (its commit added by A2's pull request) | D123 to D128; the plan's line numbers checked against v0.108.12 and corrected where they were wrong (2.1, 3.3, 3.8, 4.1, 4.2, 4.4, 4.7, A1's tests and list), and nine traps added to section 10 from the build |
 | A2 the stations, the cards and the review loop | not started | | |
 | A3 Emberdeep's look, the Gate and the opening | not started | | |
 | A4 the wings dressed, the map, and the devices | not started | | |

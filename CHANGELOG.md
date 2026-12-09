@@ -5,6 +5,30 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.109.0 (2026-12-09)
+
+- **Tools**: the play file (`index.html`) can run a home of its own at its root (D124): its parts, the engine (the
+  pages' own shared copy: one engine in the file) and the Waystone Hall (`src/front`), run there only, never on a
+  `?play=` page, by a runner that falls back to the list for good if either throws or no frame is drawn in 3 s of
+  visible time; the motion capture runs late. `window.__play` gains `part`, `run`, `fail`, `hall`, `lists` and `late`.
+- **Tools**: `tools/build.mjs` runs the play step last (D125), with new directives (`@play-boot list|hall`,
+  `@play-lines`, `@play-raw`, `@play-splash`, `@play-run`, `@play-late`), which the Labs page's build strips: it stays
+  byte for byte. It fails past three budgets (`LIMITS` in `tools/play.mjs`: the head 120,000 B, the file 15,204,352 B,
+  the hall's part 196,608 B) and prints each, with its 9 `data-part` elements.
+- **Tools**: `tools/lines.mjs` `labsLines` turns `src/labs.json`'s prose into `labs.*` lines (322 ids) in the play
+  file's head, with the hall's own and the engine's (D126); the HTML list stays English.
+- **Tools**: a page the play file carries comes home to `?#<its id>` (D127): the arena's All labs to `?#arena`.
+- **Tools**: `tools/replay.mjs` replays a session recorded at the play file's root on v0.109.0 or later on the play
+  file itself (D128); an older one at `/` still on Emberdeep.
+- **Tools**: a new suite, `front` (`npm run test:front`, `tools/front-test.mjs`): the play file's shape and budgets,
+  the pages it carries untouched by the hall, the dark launch, and the fallback (a hall that throws, never draws, or
+  throws in its first draw; one opened in a background tab). `labs-test` checks the root loads nothing from outside the
+  file and `?list` runs no engine; `replay-test`'s case 10 replays a walk in the hall. 32 suites with the build.
+- **Emberdeep**: the Waystone Hall's first room, dark (D123): at `index.html#hall` the Wanderer walks the Rune Hall
+  (the stress test's floor and wall), past a sign whose words are a line of the list's; a bar keeps To check, Every
+  page and Play Emberdeep one tap away. The root is still the list until A5 of `docs/HANDOFF-FRONT.md`.
+- **Docs**: `docs/HANDOFF-FRONT.md`'s facts checked against the code for A1 and corrected; D123 to D128 logged.
+
 ## 0.108.12 (2026-12-08)
 
 - **Docs**: `docs/HANDOFF-FRONT.md`, the plan to replace the play file's home (the Labs list at `index.html`'s root)
