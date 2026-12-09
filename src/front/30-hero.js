@@ -2,12 +2,15 @@
  * His look is Emberdeep's HERO_LOOK (src/emberdeep/20-hero.js:10-13), copied: the hall never loads Emberdeep. The move
  * is the stick's or the keys' screen direction put on the ground (view.screenDirToGround), so up is up in every view. A
  * click or a tap sends him: on a station, to its ring, where its card opens; on the floor, there (E.FlowField over the
- * plan's cells); a move of his own ends it */
+ * plan's cells); a move of his own ends it. He has a height (z: the opening's fall, 50-arrive.js) and, once the late
+ * parts have run, motion capture (below) */
 const LOOK = { outfit: 'tunic', hair: 'short', sleeves: 'short', armor: false, hat: null, weapon: 'sword', bladeLen: 11, cape: { len: 6, width: 5, seg: 2.5 },
   colors: { skin: '#f1c7a0', hair: '#2e2230', cloth: '#2f8f86', pants: '#3b3552', boot: '#6a4128', belt: '#e0a84a', cape: '#c8452f', capeIn: '#7a2622', metal: '#dce8f1', metalDk: '#7f93ab', hilt: '#e8b04e', glove: null, trim: null } };
 const HERO_XRAY = { color: '#8fe3ff', outline: '#e8fdff', actors: true };   // (Emberdeep's: his outline shows through a wall in front)
 const SPEED = 70;   // units a second
-const hero = Object.assign(at(CIRCLE.cx, CIRCLE.cy), { z: 0, vx: 0, vy: 0, r: 4.5, facing: Math.PI / 2 * .9, rig: new E.Humanoid(JSON.parse(JSON.stringify(LOOK))) });
+/** the Wanderer: where he is (z: his height), his speed, his facing, his body (rig), whether the opening keeps him out of
+ *  sight (hidden), and the clip he plays (HCL: { id, ... }, or none) */
+const hero = Object.assign(at(CIRCLE.cx, CIRCLE.cy), { z: 0, vx: 0, vy: 0, r: 4.5, facing: Math.PI / 2 * .9, hidden: false, rig: new E.Humanoid(JSON.parse(JSON.stringify(LOOK))) });
 hero.rig.update(0, { x: hero.x, y: hero.y, z: 0, facing: hero.facing });
 /** a walk the Wanderer was sent on, by a click or a tap: { x, y, key (the place to open on arrival, or null), t } */
 let goal = null;
@@ -16,8 +19,8 @@ const ff = new E.FlowField(map);
 function walkTo(x, y, key) { goal = { x, y, key: key || null, t: 0 }; }
 /** stand the Wanderer on the rune circle (where he starts, and where an address the hall doesn't know leaves him) */
 function toCircle() { const c = at(CIRCLE.cx, CIRCLE.cy); hero.x = c.x; hero.y = c.y; hero.vx = hero.vy = 0; goal = null; game.cam.snap = true; }
-/** stand the Wanderer on a place's ring, facing it */
-function stand(key) { const p = P.placeOf[key]; if (!p) return false; hero.x = p.x; hero.y = p.y; hero.vx = hero.vy = 0; hero.facing = -Math.PI / 2; goal = null; game.cam.snap = true; return true; }
+/** stand the Wanderer on a place's ring, facing it (an opening under way ends: he is there now) */
+function stand(key) { const p = P.placeOf[key]; if (!p) return false; openEnd(false); hero.x = p.x; hero.y = p.y; hero.vx = hero.vy = 0; hero.facing = -Math.PI / 2; goal = null; game.cam.snap = true; return true; }
 function stepHero(dt) {
   const h = hero, open = !!ui.screen, mv = open ? [0, 0] : game.input.move(), d = game.view.screenDirToGround(mv[0], mv[1]);   // (a screen holds him: the stick still reads under it)
   let n = Math.min(1, Math.hypot(d[0], d[1])), a = Math.atan2(d[1], d[0]);
@@ -32,12 +35,72 @@ function stepHero(dt) {
   if (n > .1) { h.vx = Math.cos(a) * SPEED * n; h.vy = Math.sin(a) * SPEED * n; h.facing = E.approachAng(h.facing, a, dt * 14); }
   else { h.vx = 0; h.vy = 0; }
   h.x += h.vx * dt; h.y += h.vy * dt; map.collide(h);
-  h.rig.update(dt, { x: h.x, y: h.y, z: 0, vx: h.vx, vy: h.vy, facing: h.facing });
+  // a celebration he has earned (the fist pump at the runes' flare: 60-toys.js) plays once he stands still and no
+  // other clip holds him, if that is within 3 s; moving cuts a clip short (96-hero-clips.js:94-98, :103)
+  const w = h.HCL_wish, k = h.HCL;
+  if (w && game.time > w.until) h.HCL_wish = null;
+  else if (w && clips() && Math.hypot(h.vx, h.vy) < 20 && (!k || k.out || k.walk)) { h.HCL_wish = null; HCL_play(h, w.id); }
+  poseHero(dt);
+  if (h.HCL && !h.HCL.out && !h.HCL.walk && Math.hypot(h.vx, h.vy) > 20) HCL_stop(h, HCL_MOVES[h.HCL.id].out || .15);
 }
-function drawHero(r) {
+/** his pose this step: his clip's first (it hands the rig a pose before the rig updates: 96-hero-clips.js:69), then his
+ *  rig at his height; o, the pose's own options (the fall's air and shout, the landing's crouch: 50-arrive.js) */
+function poseHero(dt, o) {
   const h = hero;
+  if (clips()) HCL_step(h, dt);
+  h.rig.update(dt, Object.assign({ x: h.x, y: h.y, z: h.z, vx: h.vx, vy: h.vy, facing: h.facing }, o));
+}
+/** him and his shadow (nothing while the opening keeps him out of sight: hero.hidden) */
+function drawHero(r) {
+  const h = hero; if (h.hidden) return;
   r.shadow(h.x, h.y, 5.5, .55);
-  r.actor(h.x, h.y, 0, (g, ox, oy) => h.rig.draw(g, ox, oy, r.view), { xray: HERO_XRAY });
+  r.actor(h.x, h.y, h.z, (g, ox, oy) => h.rig.draw(g, ox, oy, r.view), { xray: HERO_XRAY });
+}
+
+/* ---------- his motion capture: Emberdeep's clip player (src/emberdeep/96-hero-clips.js), copied, for the two moments
+ * the hall has: the landing at the opening's touchdown (50-arrive.js) and the fist pump when the last rune lights
+ * (60-toys.js). Its library is the late parts' (Mocap and MOCAP.HERO: window.__play.late), which run once the hall has
+ * drawn (99-start.js): until they have, and where one threw, he moves by his rig alone (the landing's crouch is his
+ * rig's own). On dt only; in a session the late parts run before the first frame, so a replay plays what was
+ * played ---------- */
+const HCL = { lib: null };
+/** the clip library (Mocap.load of the hero's set, made once the late parts have run), or null */
+function clips() {
+  if (HCL.lib === null && window.Mocap && window.MOCAP && window.MOCAP.HERO) HCL.lib = window.Mocap.load(window.MOCAP.HERO);
+  return HCL.lib;
+}
+const clamp = E.clamp;   // (the name HCL_step reads, as Emberdeep's core names it)
+// the moments (96-hero-clips.js:39, :49): the landing from just before his feet touch (the hall drops him), and the
+// fist pump. Their fields: speed, fade (seconds in and out), out (the fade when it ends), at (clip seconds to start from)
+const HCL_MOVES = {
+  land: { clip: 'Land_Three_Point', at: .47, fade: .06, out: .3 },
+  levelUp: { clip: 'Victory Fist Pump', speed: 1.2 }
+};
+// HCL_play, HCL_stop and HCL_step: 96-hero-clips.js:60-84, word for word (front-test group 10 compares them)
+/** start a moment (crossfading from whatever clip is on him); o.instant: at full weight from the first frame */
+function HCL_play(h, id, o = {}) {
+  const M = HCL_MOVES[id], c = M && HCL.lib.clip(M.clip); if (!c) return null;
+  const was = h.HCL, from = was && was.w > 0 && h.HCL_pose ? Float32Array.from(h.HCL_pose) : null;
+  h.HCL = { id, c, t: o.at !== undefined ? o.at : M.at || 0, speed: M.speed || 1, fade: M.fade || .12, w: o.instant || M.instant ? 1 : was ? was.w : 0, out: false, hold: !!(M.hold || o.hold), mask: o.full ? null : M.mask || null, walk: !!M.walk, from, blend: from ? .18 : 0, gal: !!o.gal };
+  return h.HCL;
+}
+/** let the clip go: it fades out over `fade` seconds and the rig's own animation takes the body back */
+function HCL_stop(h, fade = .15) { const k = h.HCL; if (k && !k.out) { k.out = true; k.fade = fade; } }
+/** advance the clip and hand this step's pose to the rig (call before the rig updates) */
+function HCL_step(h, dt) {
+  const rig = h.rig, k = h.HCL, L = HCL.lib;
+  if (rig.HCL !== L) { Mocap.drive(rig, L); rig.HCL = L; }   // a new rig (new gear dresses him again) is driven again
+  if (!k) { rig.mocap = null; return; }
+  k.t += dt * k.speed;
+  if (k.t >= k.c.dur && !k.c.loop && !k.hold && !k.out) {
+    const next = HCL_MOVES[k.id].next; if (next && !k.gal) { HCL_play(h, next); return HCL_step(h, 0); }   // one moment runs into the next
+    k.out = true; k.fade = HCL_MOVES[k.id].out || .2;
+  }
+  k.w = k.out ? k.w - dt / k.fade : Math.min(1, k.w + dt / k.fade);
+  if (k.w <= 0) { h.HCL = null; rig.mocap = null; return; }
+  const pose = L.sample(k.c, k.t, h.HCL_pose || (h.HCL_pose = new Float32Array(L.P * 3)));
+  if (k.from) { k.blend -= dt; if (k.blend <= 0) k.from = null; else L.blend(k.from, pose, 1 - k.blend / .18, pose); }
+  rig.mocap = pose; rig.mocapW = E.ease.inOut(clamp(k.w, 0, 1)); rig.mocapMask = k.mask; rig.mocapBlade = false;
 }
 
 /* ---------- Ilsa, the waykeeper, by her waystone (docs/HANDOFF-FRONT.md 3.5 item 2, 3.7) ----------
@@ -65,8 +128,9 @@ const ILSA = {
 const TAU = Math.PI * 2;
 /** her flicker at time t (56-town.js:1244: her own, not the braziers') */
 const ilsaFlicker = t => .9 + .1 * Math.sin(t * 7) * Math.sin(t * 3.3);
-/** Ilsa: where she stands (her place's cell), her facing, the kind of line she said last (ilsaSay), her body */
-const ilsa = { x: 0, y: 0, facing: ILSA.guard.face, said: null, rig: new E.Humanoid(JSON.parse(JSON.stringify(ILSA.rig))) };
+/** Ilsa: where she stands (her place's cell), her facing, the kind of line she said last (ilsaSay), the game time she
+ *  watches the Wanderer until wherever he is (look: the opening's landing, 50-arrive.js), her body */
+const ilsa = { x: 0, y: 0, facing: ILSA.guard.face, said: null, look: -1, rig: new E.Humanoid(JSON.parse(JSON.stringify(ILSA.rig))) };
 { const p = P.placeOf.ilsa; if (p) { ilsa.x = p.px; ilsa.y = p.py; } }
 ilsa.rig.update(0, { x: ilsa.x, y: ilsa.y, z: 0, facing: ilsa.facing });
 /** a point in a rig's own frame -> screen pixels, in the view it was drawn in (src/emberdeep/55-town-core.js:15) */
@@ -101,10 +165,10 @@ function ilsaIK() {
   const b = J.shC, [el, hd] = E.ik3(J.shL, [b[0] + T[0], b[1] + T[1], b[2] + T[2]], o.armUpper, o.armLower, ILSA.hint);
   J.elbowL = el; J.handL = hd;
 }
-/** her step: looking about, or turned to the Wanderer when he is near */
+/** her step: looking about, or turned to the Wanderer when he is near (or as he lands: look) */
 function stepIlsa(dt) {
   const n = ilsa, G = ILSA.guard, near = Math.hypot(hero.x - n.x, hero.y - n.y) < ILSA.talkR;
-  const want = near ? Math.atan2(hero.y - n.y, hero.x - n.x) : G.face + Math.sin((game.time % G.d) / G.d * TAU) * G.sway;
+  const want = near || game.time < n.look ? Math.atan2(hero.y - n.y, hero.x - n.x) : G.face + Math.sin((game.time % G.d) / G.d * TAU) * G.sway;
   n.facing = E.approachAng(n.facing, want, dt * (near ? 5 : G.turn));
   n.rig.update(dt, { x: n.x, y: n.y, z: 0, facing: n.facing, expr: near ? 'smile' : null });
   ilsaIK();

@@ -13193,7 +13193,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="d4a47a3bec64" data-file="src/front">
+<script type="text/plain" data-part="2b6732190220" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -13204,9 +13204,9 @@ root.My3D2dge = E;
  * back (50-arrive.js), all plain; the look, the Gate's save, the map, the toys and the languages follow. Until the flip
  * (A5) the root is still the list, and the hall runs only at its own addresses (#hall, #at/..., #gate, #board, #wing/...).
  * Its parts: 00 core; 05 the look (Emberdeep's Rune Hall: its values, copied, and the logo); 10 the plan; 20 the world
- * (map, floor, stations drawn); 25 the lights; 30 the Wanderer and Ilsa; 40 the cards (E.Shell); 50 arriving and
- * leaving; 55 the list view's pad; 60 the toys (the runes); 70 the sound; 99 the scenes (blank, hall, list, leave), the
- * start and the handles.
+ * (map, floor, stations drawn); 25 the lights; 30 the Wanderer (his motion capture) and Ilsa; 40 the cards (E.Shell);
+ * 50 arriving (the opening: D130) and leaving; 55 the list view's pad; 60 the toys (the runes); 70 the sound; 99 the
+ * scenes (blank, hall, list, leave), the start and the handles.
  * Keys: move (WASD, the arrows, the stick, the d-pad), USE (E, Enter, Space, ✕: open what is near), T or △ the
  * waystone, C or L1 the notes to try, L the list of every page, P or Options the pause menu; a click or a tap walks there.
  * How it runs: the play file's runner (tools/play.mjs) runs the engine's part, then this one, at the root only (never
@@ -13218,8 +13218,8 @@ root.My3D2dge = E;
  * with E.t(id, values, the English) so no id ever shows; the build puts them in the play file's head (@play-lines).
  * Handles, for agents and tests: window.__front { game, ui, hero, frames, card, leaving, arrival, redirect, plan(labs,
  * cards), layout, stations, station(key), near(), go(key), open(key), leave(key, label), list(on), tried { on, mark,
- * left }, ilsa { said, talk() }, budget { rule, lit, median, force(ms) } }, window.__game
- * { game, front }, game.debug { snapshot(), teleport(x, y) }, game.stateHash.
+ * left }, ilsa { said, talk() }, opening { kind, phase, skip() }, budget { rule, lit, median, force(ms) } },
+ * window.__game { game, front }, game.debug { snapshot(), teleport(x, y) }, game.stateHash.
  * Source: src/front/*.js, joined in name order into one script by tools/build.mjs (@play-run src/front).
  * ============================================================================= */
 (() => {
@@ -13696,12 +13696,15 @@ function budgetFrame() {
  * His look is Emberdeep's HERO_LOOK (src/emberdeep/20-hero.js:10-13), copied: the hall never loads Emberdeep. The move
  * is the stick's or the keys' screen direction put on the ground (view.screenDirToGround), so up is up in every view. A
  * click or a tap sends him: on a station, to its ring, where its card opens; on the floor, there (E.FlowField over the
- * plan's cells); a move of his own ends it */
+ * plan's cells); a move of his own ends it. He has a height (z: the opening's fall, 50-arrive.js) and, once the late
+ * parts have run, motion capture (below) */
 const LOOK = { outfit: 'tunic', hair: 'short', sleeves: 'short', armor: false, hat: null, weapon: 'sword', bladeLen: 11, cape: { len: 6, width: 5, seg: 2.5 },
   colors: { skin: '#f1c7a0', hair: '#2e2230', cloth: '#2f8f86', pants: '#3b3552', boot: '#6a4128', belt: '#e0a84a', cape: '#c8452f', capeIn: '#7a2622', metal: '#dce8f1', metalDk: '#7f93ab', hilt: '#e8b04e', glove: null, trim: null } };
 const HERO_XRAY = { color: '#8fe3ff', outline: '#e8fdff', actors: true };   // (Emberdeep's: his outline shows through a wall in front)
 const SPEED = 70;   // units a second
-const hero = Object.assign(at(CIRCLE.cx, CIRCLE.cy), { z: 0, vx: 0, vy: 0, r: 4.5, facing: Math.PI / 2 * .9, rig: new E.Humanoid(JSON.parse(JSON.stringify(LOOK))) });
+/** the Wanderer: where he is (z: his height), his speed, his facing, his body (rig), whether the opening keeps him out of
+ *  sight (hidden), and the clip he plays (HCL: { id, ... }, or none) */
+const hero = Object.assign(at(CIRCLE.cx, CIRCLE.cy), { z: 0, vx: 0, vy: 0, r: 4.5, facing: Math.PI / 2 * .9, hidden: false, rig: new E.Humanoid(JSON.parse(JSON.stringify(LOOK))) });
 hero.rig.update(0, { x: hero.x, y: hero.y, z: 0, facing: hero.facing });
 /** a walk the Wanderer was sent on, by a click or a tap: { x, y, key (the place to open on arrival, or null), t } */
 let goal = null;
@@ -13710,8 +13713,8 @@ const ff = new E.FlowField(map);
 function walkTo(x, y, key) { goal = { x, y, key: key || null, t: 0 }; }
 /** stand the Wanderer on the rune circle (where he starts, and where an address the hall doesn't know leaves him) */
 function toCircle() { const c = at(CIRCLE.cx, CIRCLE.cy); hero.x = c.x; hero.y = c.y; hero.vx = hero.vy = 0; goal = null; game.cam.snap = true; }
-/** stand the Wanderer on a place's ring, facing it */
-function stand(key) { const p = P.placeOf[key]; if (!p) return false; hero.x = p.x; hero.y = p.y; hero.vx = hero.vy = 0; hero.facing = -Math.PI / 2; goal = null; game.cam.snap = true; return true; }
+/** stand the Wanderer on a place's ring, facing it (an opening under way ends: he is there now) */
+function stand(key) { const p = P.placeOf[key]; if (!p) return false; openEnd(false); hero.x = p.x; hero.y = p.y; hero.vx = hero.vy = 0; hero.facing = -Math.PI / 2; goal = null; game.cam.snap = true; return true; }
 function stepHero(dt) {
   const h = hero, open = !!ui.screen, mv = open ? [0, 0] : game.input.move(), d = game.view.screenDirToGround(mv[0], mv[1]);   // (a screen holds him: the stick still reads under it)
   let n = Math.min(1, Math.hypot(d[0], d[1])), a = Math.atan2(d[1], d[0]);
@@ -13726,12 +13729,72 @@ function stepHero(dt) {
   if (n > .1) { h.vx = Math.cos(a) * SPEED * n; h.vy = Math.sin(a) * SPEED * n; h.facing = E.approachAng(h.facing, a, dt * 14); }
   else { h.vx = 0; h.vy = 0; }
   h.x += h.vx * dt; h.y += h.vy * dt; map.collide(h);
-  h.rig.update(dt, { x: h.x, y: h.y, z: 0, vx: h.vx, vy: h.vy, facing: h.facing });
+  // a celebration he has earned (the fist pump at the runes' flare: 60-toys.js) plays once he stands still and no
+  // other clip holds him, if that is within 3 s; moving cuts a clip short (96-hero-clips.js:94-98, :103)
+  const w = h.HCL_wish, k = h.HCL;
+  if (w && game.time > w.until) h.HCL_wish = null;
+  else if (w && clips() && Math.hypot(h.vx, h.vy) < 20 && (!k || k.out || k.walk)) { h.HCL_wish = null; HCL_play(h, w.id); }
+  poseHero(dt);
+  if (h.HCL && !h.HCL.out && !h.HCL.walk && Math.hypot(h.vx, h.vy) > 20) HCL_stop(h, HCL_MOVES[h.HCL.id].out || .15);
 }
-function drawHero(r) {
+/** his pose this step: his clip's first (it hands the rig a pose before the rig updates: 96-hero-clips.js:69), then his
+ *  rig at his height; o, the pose's own options (the fall's air and shout, the landing's crouch: 50-arrive.js) */
+function poseHero(dt, o) {
   const h = hero;
+  if (clips()) HCL_step(h, dt);
+  h.rig.update(dt, Object.assign({ x: h.x, y: h.y, z: h.z, vx: h.vx, vy: h.vy, facing: h.facing }, o));
+}
+/** him and his shadow (nothing while the opening keeps him out of sight: hero.hidden) */
+function drawHero(r) {
+  const h = hero; if (h.hidden) return;
   r.shadow(h.x, h.y, 5.5, .55);
-  r.actor(h.x, h.y, 0, (g, ox, oy) => h.rig.draw(g, ox, oy, r.view), { xray: HERO_XRAY });
+  r.actor(h.x, h.y, h.z, (g, ox, oy) => h.rig.draw(g, ox, oy, r.view), { xray: HERO_XRAY });
+}
+
+/* ---------- his motion capture: Emberdeep's clip player (src/emberdeep/96-hero-clips.js), copied, for the two moments
+ * the hall has: the landing at the opening's touchdown (50-arrive.js) and the fist pump when the last rune lights
+ * (60-toys.js). Its library is the late parts' (Mocap and MOCAP.HERO: window.__play.late), which run once the hall has
+ * drawn (99-start.js): until they have, and where one threw, he moves by his rig alone (the landing's crouch is his
+ * rig's own). On dt only; in a session the late parts run before the first frame, so a replay plays what was
+ * played ---------- */
+const HCL = { lib: null };
+/** the clip library (Mocap.load of the hero's set, made once the late parts have run), or null */
+function clips() {
+  if (HCL.lib === null && window.Mocap && window.MOCAP && window.MOCAP.HERO) HCL.lib = window.Mocap.load(window.MOCAP.HERO);
+  return HCL.lib;
+}
+const clamp = E.clamp;   // (the name HCL_step reads, as Emberdeep's core names it)
+// the moments (96-hero-clips.js:39, :49): the landing from just before his feet touch (the hall drops him), and the
+// fist pump. Their fields: speed, fade (seconds in and out), out (the fade when it ends), at (clip seconds to start from)
+const HCL_MOVES = {
+  land: { clip: 'Land_Three_Point', at: .47, fade: .06, out: .3 },
+  levelUp: { clip: 'Victory Fist Pump', speed: 1.2 }
+};
+// HCL_play, HCL_stop and HCL_step: 96-hero-clips.js:60-84, word for word (front-test group 10 compares them)
+/** start a moment (crossfading from whatever clip is on him); o.instant: at full weight from the first frame */
+function HCL_play(h, id, o = {}) {
+  const M = HCL_MOVES[id], c = M && HCL.lib.clip(M.clip); if (!c) return null;
+  const was = h.HCL, from = was && was.w > 0 && h.HCL_pose ? Float32Array.from(h.HCL_pose) : null;
+  h.HCL = { id, c, t: o.at !== undefined ? o.at : M.at || 0, speed: M.speed || 1, fade: M.fade || .12, w: o.instant || M.instant ? 1 : was ? was.w : 0, out: false, hold: !!(M.hold || o.hold), mask: o.full ? null : M.mask || null, walk: !!M.walk, from, blend: from ? .18 : 0, gal: !!o.gal };
+  return h.HCL;
+}
+/** let the clip go: it fades out over `fade` seconds and the rig's own animation takes the body back */
+function HCL_stop(h, fade = .15) { const k = h.HCL; if (k && !k.out) { k.out = true; k.fade = fade; } }
+/** advance the clip and hand this step's pose to the rig (call before the rig updates) */
+function HCL_step(h, dt) {
+  const rig = h.rig, k = h.HCL, L = HCL.lib;
+  if (rig.HCL !== L) { Mocap.drive(rig, L); rig.HCL = L; }   // a new rig (new gear dresses him again) is driven again
+  if (!k) { rig.mocap = null; return; }
+  k.t += dt * k.speed;
+  if (k.t >= k.c.dur && !k.c.loop && !k.hold && !k.out) {
+    const next = HCL_MOVES[k.id].next; if (next && !k.gal) { HCL_play(h, next); return HCL_step(h, 0); }   // one moment runs into the next
+    k.out = true; k.fade = HCL_MOVES[k.id].out || .2;
+  }
+  k.w = k.out ? k.w - dt / k.fade : Math.min(1, k.w + dt / k.fade);
+  if (k.w <= 0) { h.HCL = null; rig.mocap = null; return; }
+  const pose = L.sample(k.c, k.t, h.HCL_pose || (h.HCL_pose = new Float32Array(L.P * 3)));
+  if (k.from) { k.blend -= dt; if (k.blend <= 0) k.from = null; else L.blend(k.from, pose, 1 - k.blend / .18, pose); }
+  rig.mocap = pose; rig.mocapW = E.ease.inOut(clamp(k.w, 0, 1)); rig.mocapMask = k.mask; rig.mocapBlade = false;
 }
 
 /* ---------- Ilsa, the waykeeper, by her waystone (docs/HANDOFF-FRONT.md 3.5 item 2, 3.7) ----------
@@ -13759,8 +13822,9 @@ const ILSA = {
 const TAU = Math.PI * 2;
 /** her flicker at time t (56-town.js:1244: her own, not the braziers') */
 const ilsaFlicker = t => .9 + .1 * Math.sin(t * 7) * Math.sin(t * 3.3);
-/** Ilsa: where she stands (her place's cell), her facing, the kind of line she said last (ilsaSay), her body */
-const ilsa = { x: 0, y: 0, facing: ILSA.guard.face, said: null, rig: new E.Humanoid(JSON.parse(JSON.stringify(ILSA.rig))) };
+/** Ilsa: where she stands (her place's cell), her facing, the kind of line she said last (ilsaSay), the game time she
+ *  watches the Wanderer until wherever he is (look: the opening's landing, 50-arrive.js), her body */
+const ilsa = { x: 0, y: 0, facing: ILSA.guard.face, said: null, look: -1, rig: new E.Humanoid(JSON.parse(JSON.stringify(ILSA.rig))) };
 { const p = P.placeOf.ilsa; if (p) { ilsa.x = p.px; ilsa.y = p.py; } }
 ilsa.rig.update(0, { x: ilsa.x, y: ilsa.y, z: 0, facing: ilsa.facing });
 /** a point in a rig's own frame -> screen pixels, in the view it was drawn in (src/emberdeep/55-town-core.js:15) */
@@ -13795,10 +13859,10 @@ function ilsaIK() {
   const b = J.shC, [el, hd] = E.ik3(J.shL, [b[0] + T[0], b[1] + T[1], b[2] + T[2]], o.armUpper, o.armLower, ILSA.hint);
   J.elbowL = el; J.handL = hd;
 }
-/** her step: looking about, or turned to the Wanderer when he is near */
+/** her step: looking about, or turned to the Wanderer when he is near (or as he lands: look) */
 function stepIlsa(dt) {
   const n = ilsa, G = ILSA.guard, near = Math.hypot(hero.x - n.x, hero.y - n.y) < ILSA.talkR;
-  const want = near ? Math.atan2(hero.y - n.y, hero.x - n.x) : G.face + Math.sin((game.time % G.d) / G.d * TAU) * G.sway;
+  const want = near || game.time < n.look ? Math.atan2(hero.y - n.y, hero.x - n.x) : G.face + Math.sin((game.time % G.d) / G.d * TAU) * G.sway;
   n.facing = E.approachAng(n.facing, want, dt * (near ? 5 : G.turn));
   n.rig.update(dt, { x: n.x, y: n.y, z: 0, facing: n.facing, expr: near ? 'smile' : null });
   ilsaIK();
@@ -14081,8 +14145,10 @@ function routeOf(h) {
   if (s) return s.note ? { at: 'board', open: s.key, iris: true } : { at: s.key, open: s.key, iris: true };
   return { lost: h };
 }
-/** do what an address asks, the hall scene running (now: at start, from its enter; or on a hashchange) */
+/** do what an address asks, the hall scene running (now: at start, from its enter; or on a hashchange). One that asks
+ *  for anything ends an opening under way (the bar's To check during it: the inbox over the circle) */
 function arrive(R) {
+  if (Object.keys(R).length) openEnd(false);
   if (R.at) stand(R.at);
   if (R.lost) { toCircle(); ui.toast(say('front.toast.lost', null, 'Nowhere here by that name'), say('front.toast.lost.text', { place: R.lost }, '#{place} names no place in the hall: here is the rune circle.')); }
   if (R.mark) {
@@ -14134,12 +14200,89 @@ const leaveScene = {
   },
   draw() { }
 };
-/** the blank scene a return irises in from: the background, then the hall */
+/** the blank scene a return irises in from (.3 s, on the station left), and a later visit of the same version (.6 s, on
+ *  the circle: the opening's iris): the background, then the hall */
 const blankScene = {
   enter() { lightsFor(false); },
-  update() { const R = F.arrival; if (!R) return; F.arrival = null; const p = P.placeOf[R.at]; game.go('hall', R, { fade: 'iris', seconds: .3, at: p ? { x: p.x, y: p.y, z: 0 } : undefined }); },
+  update() { const R = F.arrival; if (!R) return; F.arrival = null; const p = R.at ? P.placeOf[R.at] : C0; game.go('hall', R, { fade: 'iris', seconds: R.at ? .3 : .6, at: p ? { x: p.x, y: p.y, z: 0 } : undefined }); },
   draw() { }
 };
+
+/* ---------- the opening (docs/HANDOFF-FRONT.md 3.1; D130) ----------
+ * A state of the hall scene (its update and draw), never a scene of its own: the runner's watchdog and the late parts
+ * count the hall's own drawn frames. A fresh start (no address, or #hall) on a version the hall has not opened on
+ * (front:opened) plays it: the first frame on the Ember Gate at the start zoom, the camera still while the page is
+ * still parsed (until DOMContentLoaded: the embers rise, the braziers flicker), then 2.4 s of game time panning down
+ * the road to the rune circle (game.focus along inOutCubic at a fixed zoom: the follow off and cam.smooth 0 meanwhile,
+ * since a follow re-focuses after every update and .18 trails a pan), then the Wanderer's fall onto the circle as
+ * Emberdeep's dropIn falls him, Ilsa turning to him and the circle pulsing as he lands, the logo fading, and the hall
+ * his. Any key, click or tap skips to the end, the press doing nothing else; Escape too (the hall's back()); P and Pad9
+ * pause it, held in game time. A zoom (the wheel, a pinch, - and =), a screen opening, an address that asks for
+ * something (the bar's To check: arrive) and leaving the hall scene (its exit: L, Every page, Play, a waystone jump)
+ * end it. A later visit on the same version irises in on the circle; under reduced motion (read once, at new E.Game)
+ * it is cut; a return, or an address with something to open, never plays it. Its end is one function (openEnd), never
+ * a tween's or a timer's onDone, which a scene change drops unrun ---------- */
+/** the opening: kind ('full', 'iris', 'cut' or 'none': openingKind, at the start), phase ('armed' until the hall first
+ *  enters, then 'gate', 'pan', 'fall', 'land' and 'done'; 'none' when it never plays), t (the pan's seconds), vz (the
+ *  fall's speed), land (the crouch's seconds left), smooth (the cam.smooth it puts back), zoom (game.zoom and the
+ *  player's settings.zoom as it began: either changing is a zoom asked for), from and to (the pan's ends) */
+const OPEN = { kind: 'none', phase: 'none', t: 0, vz: 0, land: 0, smooth: .18, zoom: null, from: null, to: null };
+// the pan's seconds (3.1), the height he falls from and its gravity, the crouch's seconds, and the dust, ring and shake
+// of his landing: dropIn's (src/emberdeep/90-scenes.js:123-128), copied (front-test group 10 compares them)
+const OPEN_PAN = 2.4;
+const DROP = { from: 150, g: 520, land: .35, dust: 14, speed: 70, ring: '#bff6ff', shake: 4, kick: -6 };
+/** what a load plays (R: the start's route): the opening on a fresh start of a version not yet opened, an iris on a later
+ *  one, a cut under reduced motion; nothing at any address that asks for something (a return included) */
+const openingKind = R => !R || Object.keys(R).length ? 'none' : OPENED === E.version ? 'iris' : game.reduceMotion ? 'cut' : 'full';
+/** is the opening under way (begun, not ended)? */
+const opening = () => OPEN.phase === 'gate' || OPEN.phase === 'pan' || OPEN.phase === 'fall' || OPEN.phase === 'land';
+/** its first frame, from the hall's first enter: the camera locked on the Gate (its ring, the cell south of its arch: the
+ *  Gate's slot where the list has no Emberdeep), the Wanderer up out of sight, the logo shown */
+function openBegin() {
+  const O = OPEN, g = P.gate && P.placeOf[P.gate];
+  O.phase = 'gate'; O.t = 0; O.smooth = game.cam.smooth; O.zoom = [game.zoom, game.settings.zoom];
+  O.from = g ? { x: g.x, y: g.y } : at(SLOTS.gate[0], SLOTS.gate[1] + 1); O.to = { x: C0.x, y: C0.y };
+  game.follow(null); game.cam.smooth = 0; game.focus(O.from.x, O.from.y, 16); game.cam.snap = true;   // (z 16: the follow's, so it takes over with no jump)
+  hero.z = DROP.from; hero.vx = hero.vy = 0; hero.hidden = true; LOGO_A.a = LOGO_A.to = 1;
+}
+/** the opening's step, first in the hall's update: true while it holds the step (the hall's own keys and his walking
+ *  wait); a skip ends it and lets the step go on, the press consumed */
+function stepOpening(dt) {
+  const O = OPEN, I = game.input, h = hero; if (!opening()) return false;
+  if (I.anyPressed() || I.clicked() || ui.screen || game.zoom !== O.zoom[0] || game.settings.zoom !== O.zoom[1]) { I.consumeAll(); openEnd(true); return false; }
+  if (O.phase === 'gate') { if (document.readyState === 'loading') return true; O.phase = 'pan'; }   // (still while the page is parsed)
+  if (O.phase === 'pan') {
+    O.t += dt; const u = E.ease.inOutCubic(Math.min(1, O.t / OPEN_PAN));
+    game.focus(O.from.x + (O.to.x - O.from.x) * u, O.from.y + (O.to.y - O.from.y) * u, 16);
+    if (O.t < OPEN_PAN) return true;
+    O.phase = 'fall'; O.vz = 0; h.hidden = false;
+  }
+  if (O.phase === 'fall') {   // dropIn's fall (90-scenes.js:127): in the air, shouting, until his feet touch
+    O.vz -= DROP.g * dt; h.z = Math.max(0, h.z + O.vz * dt);
+    if (h.z <= 0) {   // touchdown: dust, a ring, a shake, the thud (once a gesture has come: 70-audio.js), a kick
+      const PA = game.particles; O.phase = 'land'; O.land = DROP.land;
+      PA.dust(h.x, h.y, 0, DROP.dust, { speed: DROP.speed }); PA.ring(h.x, h.y, 4, 30, DROP.ring, .35); game.shake(DROP.shake); sound('thud'); h.rig.kick(DROP.kick);
+      if (clips()) HCL_play(h, 'land');   // (Land_Three_Point from .47 s as his feet touch, with motion capture: 96-hero-clips.js:39, :91)
+      PA.ring(C0.x, C0.y, 8, RUNE_R + 6, RUNE_COL.on, .7); ilsa.look = game.time + 2.5; LOGO_A.to = 0;   // (the circle pulses, Ilsa turns to him, the logo fades)
+    }
+    poseHero(dt, { air: true, expr: 'shout' }); return true;
+  }
+  poseHero(dt, { pose: 'crouch' });   // (90-scenes.js:128: crouched as he lands)
+  if ((O.land -= dt) > 0) return true;
+  openEnd(true); return true;
+}
+/** the opening's end, whichever way it comes (its last step, a skip, an address that asks for something, the hall's
+ *  exit or a later enter, a stand or a teleport): the Wanderer down on the circle and followed again, cam.smooth put
+ *  back, the logo going, the version kept as opened (front:opened) and, speak, Ilsa's welcome (else the hall's update
+ *  says it once nothing is open). Once a load: it never plays again */
+function openEnd(speak) {
+  const O = OPEN, was = O.phase; if (was === 'none' || was === 'done') return;
+  O.phase = 'done'; keep.set('opened', E.version);
+  if (was === 'armed') return;   // (ended before the hall entered: it never begins)
+  hero.z = 0; hero.hidden = false; hero.vx = hero.vy = 0;
+  game.cam.smooth = O.smooth; game.follow(hero); LOGO_A.to = 0;   // (the follow: z 16 and a snap, where the pan ends)
+  if (speak && !ui.screen) welcome(true, false);
+}
 // back from the page by the back-forward cache: the page as it was left, in the leave scene (entering it cleared any
 // pause; pagehide pauses only a pausable scene, and it is not): resume whatever paused it, close the Shell, and go to
 // the hall as the address now says
@@ -14180,7 +14323,8 @@ function listPad() {
  * the floor again). When a mark lights the last of them (Mark tried, a return's mark, another page's: markTried and
  * the storage event, 40-cards.js), the circle flares: a ring of light runs out from its centre, the runes blaze white
  * and sparks rise from each, with Emberdeep's chime (heard only after a gesture: 70-audio.js). Never on a load that finds
- * them all lit, nor with no notes. The Wanderer's fist pump is motion capture's (30-hero.js) */
+ * them all lit, nor with no notes. The Wanderer pumps his fist (Victory Fist Pump, 96-hero-clips.js:49), with motion
+ * capture only, as Emberdeep celebrates a level: a wish played once he stands still, if that is within 3 s (30-hero.js) */
 const RUNE_R = 48.5, RUNE_COL = { off: '#2f7f82', on: '#6fd6cc', blaze: '#e8fdff' };   // (RUNE's, RUNE_HI's: 20-world.js)
 /** the flare: the game time it began (null: none yet), one waiting for the hall's next step, and whether every rune
  *  was lit when last seen (a load's own reading: no flare for it) */
@@ -14202,6 +14346,7 @@ const runeStrokes = i => [[[-2.5, 0], [2.5, 0]], TWIGS[i % 6], TWIGS[(i % 6 + 1 
 function stepRunes() {
   if (!FLARE.pending) return;
   FLARE.pending = false; FLARE.t = game.time; sound('chime');   // (once a gesture has come: 70-audio.js)
+  hero.HCL_wish = { id: 'levelUp', rank: 1, until: game.time + 3 };   // (HCL_wishFor(h, 'levelUp', 1): 96-hero-clips.js:98, :142)
   const n = NOTES.length, PA = game.particles;
   for (let i = 0; i < n; i++) { const [x, y] = runeAt(i, n); PA.add({ kind: 'spark', x, y, z: 1, vx: (Math.random() - .5) * 30, vy: (Math.random() - .5) * 30, vz: 70 + Math.random() * 60, g: 160, drag: 2, max: .5 + Math.random() * .3, color: RUNE_COL.on }); }
 }
@@ -14297,6 +14442,10 @@ const F = window.__front = {
   tried: { on: key => P.byKey[key] ? triedOn(P.byKey[key]) : null, mark: (key, on) => { if (P.byKey[key]) markTried(P.byKey[key], on !== false); }, left: () => untried().map(n => n.key) },
   /** Ilsa (30-hero.js): said, the kind of line she said last ('first', 'back', 'done': ilsaKind) or null; talk(), TALK by her */
   ilsa: { get said() { return ilsa.said; }, talk: () => talk() },
+  /** the opening (50-arrive.js, D130): kind, what this load plays ('full', 'iris' on a later visit of the version,
+   *  'cut' under reduced motion, 'none' at an address that asks for something); phase, its step by name ('gate', 'pan',
+   *  'fall', 'land'; 'done' at its end; 'none' when it never plays); skip(), its end at once, as a key's */
+  opening: { get kind() { return OPEN.kind; }, get phase() { return OPEN.phase; }, skip: () => openEnd(true) },
   /** the lights (25-lights.js, D131): rule, the rule's choice by the pointer, apart from the step-down (true: lit); lit,
    *  the lights on now; median, the last 2 s's median frame cost (game.stats.updateMs + renderMs, ms); force(ms), that
    *  cost read as ms from now on (null: the real one again), so a test can make the step-down come */
@@ -14331,12 +14480,15 @@ const hallScene = {
     songFor(true);   // (the title song, once a gesture has come: 70-audio.js)
     if (F.redirect) { d = F.redirect; F.redirect = null; }   // (the address changed during a return's iris: what it names now)
     if (d && d.lost) welcome(false, false, true);   // (an address that names no place: its toast, and Ilsa quiet this visit)
+    if (OPEN.phase === 'armed') openBegin(); else openEnd(false);   // (the opening, on the first enter of a load that plays it; never again)
     if (d) arrive(d);
   },
+  exit() { openEnd(false); },   // (leaving the hall during the opening: L, Every page, Play, a waystone jump)
   update(dt) {
     const I = game.input, open = !!ui.screen, near = nearest();
     I.touchSet('confirm', near === 'ilsa' ? say('front.touch.talk', null, 'TALK') : say('front.touch.open', null, 'OPEN'), !!near && !open);
     I.touchSet('waystone', say('front.touch.waystone', null, 'TRAVEL'), !open);
+    if (stepOpening(dt)) { stepIlsa(dt); stepWorld(dt); stepRunes(); LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2); return; }   // (the opening holds the step: 50-arrive.js)
     const c = open || wasOpen ? null : I.clicked(); wasOpen = open;   // (a click in the step a screen closed was the screen's)
     if (!open) welcome(START !== null && R0 && !Object.keys(R0).length, !!(R0 && R0.iris));   // (Ilsa's word, once a visit: 30-hero.js)
     if (!open) {   // (while a screen is open the Shell holds every action back)
@@ -14347,18 +14499,18 @@ const hallScene = {
       if (c) clickAt(c);
     }
     stepHero(dt); stepIlsa(dt); stepWorld(dt); stepRunes();
-    // the logo fades once he moves off the circle, a key is pressed or a screen opens (until the opening, A3 item 5,
-    // takes it over)
+    // the logo fades once he moves off the circle, a key is pressed or a screen opens (the opening's at his landing)
     if (LOGO_A.to && (I.anyPressed() || open || Math.hypot(hero.x - C0.x, hero.y - C0.y) > 12)) LOGO_A.to = 0;
     LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2);
   },
-  back() { if (!goal) return false; goal = null; return true; },   // (Escape stops a walk; else the pause menu)
+  back() { if (opening()) { openEnd(true); game.input.consumeAll(); return true; } if (!goal) return false; goal = null; return true; },   // (Escape skips the opening, stops a walk; else the pause menu)
   draw(r) {
     drawWorld(r); drawHero(r); drawLogo(r, LOGO_A.a); budgetFrame();
     if (!F.frames++) try { performance.mark('front:frame'); } catch (e) { /* no performance marks here */ }   // (counted once the draw is whole)
   }
 };
-/** the logo's opacity (a) and what it heads for (to): shown over a fresh start (no address, or #hall), then fading */
+/** the logo's opacity (a) and what it heads for (to): shown over a fresh start (no address, or #hall: over the Gate in
+ *  the opening, 50-arrive.js), then fading */
 const LOGO_A = { a: 0, to: 0 };
 /** the list view: the list shown over the hall (html.listview, the canvas hidden), the engine holding only the keys that
  *  bring the hall back, so the page's own links, Tab and scrolling are the browser's */
@@ -14412,12 +14564,13 @@ if (START !== null) returned(START);   // (a return's language back in the addre
 E.lang.fillPage(document.getElementById('front-bar'));
 barCount();
 
-/** the session's checksum: the hero's place (tenths of a unit) and facing (hundredths of a radian), the open screen and
- *  card, and a leave under way; the engine adds the time, the camera and the scene */
-game.stateHash = () => [Math.round(hero.x * 10), Math.round(hero.y * 10), Math.round(hero.facing * 100), ui.screen || '', ui.screen === 'card' ? F.card : '', F.leaving ? 1 : 0];
+/** the session's checksum: the hero's place (tenths of a unit; his height, whole units) and facing (hundredths of a
+ *  radian), the open screen and card, a leave under way and the opening's step; the engine adds the time, the camera
+ *  and the scene */
+game.stateHash = () => [Math.round(hero.x * 10), Math.round(hero.y * 10), Math.round(hero.z), Math.round(hero.facing * 100), ui.screen || '', ui.screen === 'card' ? F.card : '', F.leaving ? 1 : 0, OPEN.phase];
 game.debug = {
-  snapshot() { return { scene: game.sceneName, frames: F.frames, screen: ui.screen, card: ui.screen === 'card' ? F.card : null, near: nearest(), lit: game.lights.enabled, runes: NOTES.length - untried().length, flare: FLARE.t, ilsa: ilsa.said, hero: { x: Math.round(hero.x), y: Math.round(hero.y), cx: Math.floor(hero.x / T), cy: Math.floor(hero.y / T), facing: +hero.facing.toFixed(2) } }; },
-  teleport(x, y) { hero.x = x; hero.y = y; hero.vx = hero.vy = 0; game.cam.snap = true; }
+  snapshot() { return { scene: game.sceneName, frames: F.frames, screen: ui.screen, card: ui.screen === 'card' ? F.card : null, near: nearest(), lit: game.lights.enabled, runes: NOTES.length - untried().length, flare: FLARE.t, ilsa: ilsa.said, opening: OPEN.phase, hero: { x: Math.round(hero.x), y: Math.round(hero.y), z: Math.round(hero.z), cx: Math.floor(hero.x / T), cy: Math.floor(hero.y / T), facing: +hero.facing.toFixed(2) } }; },
+  teleport(x, y) { openEnd(false); hero.x = x; hero.y = y; hero.vx = hero.vy = 0; game.cam.snap = true; }
 };
 
 // the late parts (the motion capture: window.__play.late) run once the page is parsed and the hall has drawn, never on
@@ -14430,10 +14583,12 @@ const SESSION = E.session, late = () => {
 const whenDrawn = () => { if (PLAY.failed) return; if (F.frames > 0 || (SESSION && (SESSION.recording || SESSION.replaying))) late(); else requestAnimationFrame(whenDrawn); };
 if (document.readyState === 'loading') addEventListener('DOMContentLoaded', whenDrawn); else whenDrawn();
 
-// a return irises in from the blank scene; any other address starts in the hall (or the list view) at once
-if (R0 && R0.iris) F.arrival = R0;
+// a return irises in from the blank scene, and so does a later visit of the version (on the circle); a first one plays
+// the opening in the hall (50-arrive.js); any other address starts in the hall (or the list view) at once
+OPEN.kind = openingKind(R0); if (OPEN.kind === 'full') OPEN.phase = 'armed';
+if (R0 && R0.iris) F.arrival = R0; else if (OPEN.kind === 'iris') F.arrival = {};
 if (R0 && !Object.keys(R0).length) LOGO_A.a = LOGO_A.to = 1;   // (a fresh start: the logo over the hall)
-game.start({ scenes: { blank: blankScene, hall: hallScene, list: listScene, leave: leaveScene }, scene: START === null ? 'list' : R0.iris ? 'blank' : 'hall', data: R0 && !R0.iris ? R0 : undefined });
+game.start({ scenes: { blank: blankScene, hall: hallScene, list: listScene, leave: leaveScene }, scene: START === null ? 'list' : F.arrival ? 'blank' : 'hall', data: R0 && !F.arrival ? R0 : undefined });
 follow(true);
 })();
 
