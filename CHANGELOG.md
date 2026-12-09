@@ -5,6 +5,39 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.111.0 (2026-12-09)
+
+- **Emberdeep**: the Waystone Hall takes Emberdeep's look, dark: the title room's pillars (wall type 2) and four
+  braziers, banners in the heroes' colours, moss beside the old walls, embers and ash, the Ember Gate (posts and lintel
+  of pillar stone, a sheet of fire), the logo and the version label below the bar on Emberdeep's dark band; every
+  value copied from Emberdeep's sources with its file and line, and checked against them (`src/front/05-look.js`).
+- **Emberdeep**: the hall's lights (D131): the braziers, the rune light and the Gate lit over an ambient of .58,
+  none on a coarse pointer (a phone's floor bakes their glow instead), and a step-down that turns them off for the
+  visit when the median frame costs more than 30 ms over 2 s; it only draws, so the game's state is the same either way
+  (`__front.budget`).
+- **Emberdeep**: the Ember Gate's card: a Continue for each hero with a save ("Continue as Codex, level 3 · Depth 2
+  reached"), landing in that hero's town at its level; then Begin the descent and Emberdeep's own links. It reads
+  Emberdeep's saves the way Emberdeep does (a corrupt one shows no Continue) and never writes them.
+- **Emberdeep**: the opening (D130): a first visit of a version starts on the Ember Gate, holds while the page is
+  parsed, pans 2.4 s down the road at a fixed zoom, and the Wanderer drops onto the rune circle as Emberdeep's
+  `dropIn` makes it (dust, a ring, the thud, Land_Three_Point with Mocap, the crouch without). A key the hall binds, a
+  click, a tap, Escape, the bar's links or a zoom end it at once; a later visit gets an iris; reduced motion cuts;
+  returns and `#gate`, `#board` and `#wing/` never play it (`__front.opening`).
+- **Emberdeep**: sound: Emberdeep's portal, clang, thud and chime and its title song (passed as its own song, at its
+  bpm of 70), nothing until the first key, click or tap; the portal on leaving and on the waystone, the song in the
+  hall and not in the list view.
+- **Emberdeep**: Ilsa, drawn as Emberhold draws her (circlet, lantern, guard step), stands by the waystone: TALK by
+  her; a first line, a return line that counts the notes left, and a line once every note is tried (`__front.ilsa`).
+- **Emberdeep**: the runes, one per note round the circle, lit as notes are tried; the last one lit flares (sparks
+  from their own `E.rng`, the chime, Victory Fist Pump with Mocap), never on a load that finds them all lit.
+- **Tools**: `front-test` groups 9 (the Gate, with saves Emberdeep makes), 10 (drift: every copied value against
+  Emberdeep's sources and live), 13 (the lights' rule, the step-down, the same `stateHash`) and 14 (the opening, its
+  skips and ends, no sound before a gesture, the footer); group 8 the runes and the flare; `replay-test`'s case 10
+  replays the opening; `tools/test-run.mjs` runs the front suite when Emberdeep's town or character menu changes.
+- **Docs**: `docs/HANDOFF-FRONT.md`'s facts checked against v0.110.0 and corrected for A3 (3.1, 3.4, 3.5, 3.7 to 3.10,
+  4.5, 4.6, 4.8, section 5's groups 8 to 14, section 10's traps), A3's calls written in; D130 and D131 logged; A2's
+  commit in Progress.
+
 ## 0.110.0 (2026-12-09)
 
 - **Emberdeep**: the Waystone Hall's stations, dark: a station for every entry of `src/labs.json`, placed by `plan()`
