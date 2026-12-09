@@ -190,7 +190,7 @@ link is 9 Mbps and 60 ms at 4x, at 390x844@3. The probes were scratch pages with
 
 Later visits: the same version (`front:opened`) gets a 0.6 s iris on the circle; a return (`#at/…`, `#board/…`,
 `#<page id>`) irises on the station left and never plays the opening; reduced motion cuts (D130, owner question 4).
-Either iris is a `game.go` transition from a one-frame `blank` scene, since `go()` plays none before a scene runs
+Either iris is a `game.go` transition from a `blank` scene that draws only the background, since `go()` plays none before a scene runs
 (3.6's Transitions); a bfcache restore irises from the `leave` scene instead (3.6's Coming back).
 
 Expected, from 2.3, on the 9 Mbps phone link (a phone through 52in1): first paint at about 0.3 s (To check usable from
@@ -218,9 +218,9 @@ is a schematic, not to scale.
      | (1..15,      |  | RUNE HALL (17..46, 36..59)     |  +------ FORGE (49..73, 40..61) -------+
      |  36..60)     |  | pillars  (23,41) (39,41)       |  | anvils in rows of 6 (30 slots)     |
      | benches (4): |  | braziers (27,44) (37,44)       |  | Animation lab: a mannequin         |
-     |  Mocap Lab   W  | NOTICE BOARD (19,47)           E  | GREAT ANVIL (61,51): All in one    |
+     |  Mocap Lab   W  | NOTICE BOARD (19,42)           E  | GREAT ANVIL (61,51): All in one    |
      |  Asset Lab   |  | RUNE CIRCLE (32,48) + 6 pads   |  |   file                             |
-     | scaffolds(4):|  | ILSA + WAYSTONE (44,47)        |  | one cold brazier, one ember        |
+     | scaffolds(4):|  | ILSA + WAYSTONE (44,46)        |  | one cold brazier, one ember        |
      |  Vehicle Lab |  | braziers (27,52) (37,52)       |  |                                    |
      |  Track Lab   |  | pillars  (23,53) (39,53)       |  |                                    |
      |              |  | DUMMIES (29,57) (32,57) (35,57)|  |                                    |
@@ -250,8 +250,8 @@ is a schematic, not to scale.
 them. `LABS` is `labs.json`, already inlined in the list's IIFE; `cards` are the list's own anchors, which a play-only
 tail at the IIFE's end (`src/front/page/list-tail.js`) exports, when `window.__play` exists, as `window.__play.labs = {
 data: LABS, cards: [[section index, entry index, main anchor, [[label, anchor], …]], …] }`, each card's anchors paired
-with `L.links.filter(([, add]) => carried(add))` (:141) in the order the IIFE made them (it keeps no reference to
-them: the tail walks `#list` again, a `section.sec` a section, an empty one with no grid, :127, each `article.card`
+with `L.links.filter(([, add]) => carried(add))` (:145) in the order the IIFE made them (it keeps no reference to
+them: the tail walks `#list` again, a `section.sec` a section, an empty one with no grid, :131, each `article.card`
 its `h3 a`, then its `.links a`). A new kit, note or section needs no edit here: the list
 makes its anchor, `plan()` gives it a slot, and `labsLines()` (3.10) its words.
 
@@ -267,12 +267,12 @@ other. `plan()` and `labsLines()` throw on a duplicate.
 
 | Section | Wing | How |
 | --- | --- | --- |
-| `check` (31) | the Notice Board (19,47) | one station whose card is the inbox (3.4). Each note also hangs a bobbing **!** over its target: the station whose route (play id and hash) is the note's; else the first station outside `check` with the same play id; else the Board alone. "Roguelike on your phone" (`?play=2d#roguelike`) marks the Roguelike anvil; "The controls standard on a TV" (`?play=emberdeep`) marks the Gate |
+| `check` (31) | the Notice Board (19,42) | one station whose card is the inbox (3.4). Each note also hangs a bobbing **!** over its target: the station outside `check` whose main anchor's route (play id and hash) is the note's; else the one with a carried link of that route; else the first station outside `check` with the same play id; else the Board alone. "Roguelike on your phone" (`?play=2d#roguelike`) marks the Roguelike anvil; "The controls standard on a TV" (`?play=emberdeep`) marks the Gate; "Shooter: the horizontal stage" (`?play=2d#shooter/horizontal`) marks the Shooter anvil through its Stage 2 link (the Fighting, Kart and RACING notes likewise, through Training, Race and Race). Today every note finds its own station in the first two steps; by play id alone those four would mark the Adventure anvil and the 3D action rift |
 | `line` (5) | the road | Emberdeep (`page: emberdeep`) is the Ember Gate (32,3); the others are milestones in `labs.json` order from the Hall north, 5 cells apart (2.5 apart past 4; past 8, the Annex) |
-| `kits` (35) | by the route the list made (`play()`, `src/labs.template.html:108-112`), never by a title | `?play=2d…` to the Forge: the genre kits and the Animation lab (a mannequin) on anvils in rows of 6 (30 slots); All in one file (`?play=2d`) the great anvil (61,51). `?play=3d…` to the Vault: 3D in one file (`?play=3d`) the Far Gate (61,20); the slices rifts on an arc (9 slots) |
+| `kits` (35) | by the route the list made (`play()`, `src/labs.template.html:112-116`), never by a title | `?play=2d…` to the Forge: the genre kits and the Animation lab (a mannequin) on anvils in rows of 6 (30 slots); All in one file (`?play=2d`) the great anvil (61,51). `?play=3d…` to the Vault: 3D in one file (`?play=3d`) the Far Gate (61,20); the slices rifts on an arc (9 slots) |
 | `keep` (2) | the Workshop | benches (4 slots): Mocap Lab, Asset Lab |
 | `temporary` (2) | the Workshop | scaffolds (4 slots), each with its question on a sign: Vehicle Lab, Track Lab |
-| any other | the Annex | a room south of the Hall sized to its entries, one plinth each, its sign the section's title. Any wing's overflow goes there too: nothing is ever dropped |
+| any other | the Annex | a room south of the Hall sized to its entries, a row of 8 plinths (or more rows) per section in the list's order, each section's sign at its first row's west end, and the Annex's name at the Hall's south door. Any wing's overflow goes there too: nothing is ever dropped |
 
 Coverage: each of the 192 `#list a` is reachable from exactly one card (75 main anchors and 117 carried links).
 
@@ -281,7 +281,7 @@ Coverage: each of the 192 `#list a` is reachable from exactly one card (75 main 
 **A station's card** is an `E.Shell` screen with 44 px buttons and the focus on Play.
 - Kicker: the wing and the section ("THE FORGE · STARTER KITS"). Title: the entry's title. Text: its `what`; for a note
   "Look for: <look>"; for a Temporary lab its question, "Deviates: …", "Led to: …" and "Added <date> · <age>" (the age
-  as the list's `age()` works it out, `src/labs.template.html:118`: words on a card, never game state); for the road
+  as the list's `age()` works it out, `src/labs.template.html:122`: words on a card, never game state); for the road
   "Made <made>".
 - Status: for a note, "Tried on vX" or "Not tried yet". In the Vault, the 3D notice: it checks WebGL 2 and WebAssembly
   and names what is missing, or says the 3D edition takes about 11 s to open on a desktop. It informs, and never
@@ -299,8 +299,8 @@ Coverage: each of the 192 `#list a` is reachable from exactly one card (75 main 
   (`90-scenes.js:11-13`; section 5 checks the guard for drift); the card shows its `level` and `maxDepth`.
 - With a save: **Continue as Wanderer, level 7 · Depth 5 reached**. The Continue of the character that `ed:character`
   names (default `wanderer`, an unknown id counting as the Wanderer, as `characterId` does, `18-characters.js:51`) is
-  the list's own Town link, which opens that character (`?play=emberdeep#town`: it loads the save and arrives at the
-  waystone, `99-start.js:14`). A Continue of any other character with a save, the Wanderer included, is an anchor the
+  the list's own Town link, which opens that character (`?play=emberdeep#town`: it loads the save, `99-start.js:6`,
+  and arrives at the waystone, `:14`). A Continue of any other character with a save, the Wanderer included, is an anchor the
   hall makes, `?play=emberdeep&character=<id>#town`: **Continue as Codex, level 3** while the Wanderer is the one
   named. When the named character has no save, the Town link stays on the card as **Town**.
 - **Begin the descent** (the main anchor, `?play=emberdeep`), first when there is no save; then the entry's links
@@ -328,7 +328,8 @@ across versions, its card saying "Tried on vX" (owner question 6).
    spin, thrust (`90-scenes.js:177`). Each hit throws `game.hitFx` sparks and a clang, and the dummy wobbles on
    Emberdeep's training-dummy spring (3.7); the fourth step spins all three, with a chime.
 4. Walking is browsing: a ring glows under every station, **!** marks bob over stations with untried notes, and
-   stepping onto a ring raises its card.
+   stepping onto a ring shows its name over it; USE, a click or a tap opens its card (a card that opened by itself
+   would take the next Enter as Play: section 5's group 6 opens one with Enter).
 
 **Verbs:** **USE** (the action `confirm`; its touch label follows what is near: OPEN, LIGHT, TALK or USE), **SWING**,
 **WAYSTONE**.
@@ -368,7 +369,7 @@ gates a page); a gameplay attract demo; section 10's list.
 
 ### 3.6 Navigation and returns
 
-**The waystone is the directory.** Ilsa's stone (44,47) opens from anywhere with △, T, the WAYSTONE button or the
+**The waystone is the directory.** Ilsa's stone (44,46) opens from anywhere with △, T, the WAYSTONE button or the
 pause menu's Directory: two short Shell lists, never tabbed (Q and E switch tabs only on a tabbed screen,
 engine:10226) and never a dense web screen (`docs/CONTROLS.md:23`):
 1. the wings with their counts: To check · 27 left, The road (5), The Forge (27), The Vault (8), The Workshop (4),
@@ -384,8 +385,10 @@ bottom-right (engine:10147), above the touch buttons where they show.
 
 **The list view.** `#list`, the bar's Every page, L, or the pause menu's Every page show today's list in place:
 `html.listview` shows `main` and hides the canvas, the touch buttons go, and the bar's Every page becomes **Back to
-the hall** (`#hall`). The hall switches to a list scene whose input map is only cancel (Escape, Backspace, Pad1), the
-d-pad (scrolling), Pad0 (follow the focused link) and Pad9, so Tab, Enter, Space and the arrows stay the browser's.
+the hall** (`#hall`). The hall switches to a list scene whose input map holds cancel (Escape, Backspace, Pad1: A1's `LIST_KEYS`,
+`src/front/00-core.js`) and, from A2, the pad's d-pad up and down (the previous or next link, focused and scrolled to)
+and Pad0 (follow the focused link), each under an action name of its own, never `start` or `pause` (`Input.use` adds
+`Act:menu` to those: section 10), so Tab, Enter, Space and the arrows stay the browser's.
 Without the switch the list would be trapped: the engine calls `preventDefault` on every bound code (engine:854-858),
 and `stop()` only cancels the frame (:3463). ○, Escape or Back to the hall return. `?list` is today's page with no
 engine at all.
@@ -402,7 +405,7 @@ engine at all.
 | `#board/<slug>` | a return from a note (below) |
 | `#wing/<section>` | the directory, at that wing |
 | `#<page id>` | arrive at that page's station (one outside To check first); until A5's flip, today's list |
-| `#list`, and `#<section id>` for every section of `labs.json` (today `#check`, `#line`, `#kits`, `#keep`, `#temporary`) | the list view, scrolled to that section (the IIFE gives each section its id, :123); the hall reads the ids from `__play.labs.data.sections` (`__play.lists` holds the same forms, 4.3) |
+| `#list`, and `#<section id>` for every section of `labs.json` (today `#check`, `#line`, `#kits`, `#keep`, `#temporary`) | the list view, scrolled to that section (the IIFE gives each section its id, :127); the hall reads the ids from `__play.labs.data.sections` (`__play.lists` holds the same forms, 4.3) |
 | anything else | the circle, and a toast |
 
 `plan()` throws when a section id equals a hall word (`hall`, `gate`, `board`, `at`, `wing`, `list`) or a page id.
@@ -419,10 +422,13 @@ the hall again included, clears the weather (engine:4248), the particles and the
 timers and tweens not kept (:3549, :4048), and it resets the scene's view and start zoom (:3554, :3563). A waystone
 jump is `game.go('hall', { at: key }, { fade: 'swirl', seconds: .35, at: { x, y, z } })`. The hall's `enter(data)`
 sets the ash and the follow again, plus the VIEW, TURN and WEATHER pads' choices while the Wanderer stays in the Hall.
-SLOW's restore and every toy tween take `{ keep: true }`. Leaving swirls out for .35 s into a `leave` scene whose
+SLOW's restore and every toy tween take `{ keep: true }`. A fade steps on the scaled `dt` (engine:3509-3510, :3594),
+so `leave()` and a waystone jump set `game.timeScale = 1` before `game.go`. Leaving swirls out for .35 s into a `leave`
+scene whose
 `enter` clicks the anchor (the old scene freezes while it fades out, :3594). `go()` plays no transition before a scene
-runs (:3534), so a reload's iris starts from a one-frame `blank` scene: `game.start({ scenes, scene: 'blank' })`, whose
-first update calls `game.go('hall', data, { fade: 'iris', seconds: .3, at })`.
+runs (:3534), so a reload's iris starts from a `blank` scene that draws only the background: `game.start({ scenes,
+scene: 'blank' })`, whose first update calls `game.go('hall', data, { fade: 'iris', seconds: .3, at })`; the iris closes
+unseen on the frozen blank for its first .3 s (:3594, :3539) and opens on the hall in the next .3 s.
 
 **Coming back** to the station left:
 - The browser's Back lands on `?#at/<key>` or `?#board/<slug>` (so does the hub's, if it steps the frame's history:
@@ -431,9 +437,10 @@ first update calls `game.go('hall', data, { fade: 'iris', seconds: .3, at })`.
   (`pauseReason` `'focus'`, engine:3200, :3177); nothing resumes it (:3176). After its own leave the hall calls
   `game.resume()` if `game.paused`, whatever the reason (it was the hall that left), clears its Shell stack and
   leaving state, goes back to the hall with an iris (`game.go('hall', { at: key }, { fade: 'iris', … })`, 3.1), and
-  opens the return's card.
+  opens the return's card: the station's own, or after a note the next note to try's (3.4).
 - A carried page's All labs lands on `?#<page id>`: `prepare(html, ids, self)` maps a carried page's `labs.html` and
-  `index.html` links to `'?#' + self` (today `'?'`, `tools/play.mjs:54`). The pages with one: arena (Emberwell),
+  `index.html` links to `'?#' + self` (D127, landed in A1: `tools/play.mjs:65`; `pack` passes each page's id, :182,
+  and the root's own run and late parts are prepared with none, so theirs stay `'?'`, :187). The pages with one: arena (Emberwell),
   perspective-lab and stress-test (milestones), mocap-lab and asset-lab (benches), emberdeep (the Gate: Settings,
   **All labs ↗**).
 - `front:left` refines the arrival when its page matches. Nothing needs storage: with storage blocked the hash alone
@@ -509,8 +516,9 @@ the keys mirror the adventure kit's `ADV_KEYS` (`src/starter/10-adventure.js:160
   (engine:10801, :10811) and holds every other action back from the game while it is open (:10803), so Enter, Space
   and ✕ bound under another name would press nothing on a card or list. Its touch button is relabelled with
   `touchSet('confirm', E.t('front.touch.open', …), near)`, as the adventure kit does
-  (`src/starter/10-adventure.js:336`), not with an `action.confirm` line, which would rename confirm in every Shell
-  hint (engine:10191).
+  (`src/starter/10-adventure.js:336`), not with an `action.confirm` line, which would fix confirm's one touch name for
+  every moment (`_actionCaps`, engine:1050, read by `input.label(a, 'touch')`, :987). The Shell's hints name no action
+  (:10597-10603), and confirm is never a Controls row (menu actions are not rebindable, :940).
 - `escape: 'back'` (read only in a pausable scene with Escape in pause, engine:3596) lets Escape reach the scene's own
   `back()` before the pause when no Shell screen is open; a Shell card closes on cancel by itself (engine:10801-10812).
 - Pad17 is bound beside Pad8 by hand (`docs/CONTROLS.md:64`: the touchpad opens the map, always with another button as
@@ -520,7 +528,7 @@ the keys mirror the adventure kit's `ADV_KEYS` (`src/starter/10-adventure.js:160
 - A click on a station walks there (a BFS over the plan's walkable cells) and opens it. The wheel and -/= are the
   player's zoom.
 
-**Touch, upright.** `camera.tall` 1.5 (engine:3131). The stick on the left; USE, SWING and WAYSTONE on the right, all
+**Touch, upright.** `camera.tall` 1.5 (engine:3362-3365; read at :3139 while `game.upright`, :3131). The stick on the left; USE, SWING and WAYSTONE (its touch label TRAVEL: WAYSTONE clips in a 62 px circle) on the right, all
 `touchButtons` (engine:1034-1047) of at least 44 px (the player's Button size, 62 by default, 44 at least, engine:3726), USE relabelled by `touchSet` and hidden when nothing is near.
 None is an `.esh-hb` HUD button (about 27 px, engine:10128-10134). The bar's links run along the top, 44 px tall and
 at least 60 px clear of the engine's corner button. A tap on a station walks there. On a page of its own, the phone's
@@ -546,8 +554,8 @@ without the tall zoom, the bar compact.
 cards are DOM buttons with real text. The **!** marks are shapes, not only colour. Sounds are decoration. The bar's
 words are real text, translated by `data-line`.
 
-**Reduced motion** (the media query, or Settings › Reduce motion: engine:3005): no pan (a cut), no idle tour, no shake
-on the kata, plain fades for the iris and the swirl (engine:3520-3525), the landing a plain appearance. Embers still
+**Reduced motion** (the media query, engine:3005, or Settings › Reduce motion, :3714): no pan (a cut), no idle tour, no
+shake on the kata, plain fades for the iris and the swirl (engine:3520-3525, drawn so at :3666), the landing a plain appearance. Embers still
 drift.
 
 **Lights** (D131).
@@ -596,10 +604,11 @@ Emberdeep's files are never edited.
 Every word a player reads is a line, read with `E.t(id, values, English)` (engine:1894-1898). Without the English
 `E.t` shows the bare id, so the hall always passes it.
 1. **The hall's own words** are `src/front/*.lines.json` beside the parts (`front.*`, and `action.*` for its own
-   actions' names, never `action.confirm`: 3.8), read by `gameLines` (`tools/lines.mjs:49-62`), which throws when two
-   parts give one id different words (:53). The engine's lines are merged after and silently win (:58). Every engine
-   id starts with `engine.`, so no hall or labs id may start with `engine.`: `@play-lines` throws on one that does, and
-   on a `labs.*` id that is also a hall id.
+   actions' names, never `action.confirm`: 3.8), read by `gameLines` (`tools/lines.mjs:48-69`), which throws when two
+   parts give one id different words (:55). The engine's lines are merged after and silently win (:65). Every engine
+   id starts with `engine.`, so no hall or labs id may start with `engine.`: given the labs lines as `extra`, as
+   `@play-lines` gives them (`tools/build.mjs:324-327`), `gameLines` throws on one that does (:63), and on a `labs.*` id
+   that is also a hall id (:61).
 2. **`labs.json`'s prose** becomes lines at build time through a new export, `labsLines(labs)` in `tools/lines.mjs`:
    `labs.section.<id>.{title,short,about,empty}`, `labs.<section>.<slug>.{title,what,look,question,deviates,made}` and
    `labs.<section>.<slug>.link.<label slug>`: 322 ids today, a 61,295 B block. Each slug is made by 3.3's rule (from an
@@ -631,7 +640,7 @@ Every word a player reads is a line, read with `E.t(id, values, English)` (engin
 Everything added is a play-only directive: a non-play build removes each new one with its line, and empties
 `<!-- @play-boot list -->` and `<!-- @play-data -->` in place, as it empties today's two (`tools/build.mjs:303-305`),
 keeping their blank lines (`examples/labs.html:8` and `:739`), so `examples/labs.html` stays byte for byte but for the
-footer's version, which every bump changes (`src/labs.template.html:160`). No build var is added: every play-only
+footer's version, which every bump changes (`src/labs.template.html:164`). No build var is added: every play-only
 piece of markup, CSS or code lives in `src/front/`.
 - In the head: `<!-- @play-boot list -->` (today's `<!-- @play-boot -->` with its default home; A5 makes it `hall`),
   `<!-- @play-lines src/front -->`, and `<!-- @play-raw src/front/page/head.html -->`: the hall's CSS, every rule under
@@ -644,7 +653,7 @@ piece of markup, CSS or code lives in `src/front/`.
 - The list's IIFE gains a last line, `<!-- @play-raw src/front/page/list-tail.js -->`: it begins with
   `if (!window.__play) return;`, then sets `__play.labs` and the bar's count, inside the IIFE's scope. The IIFE runs on
   every `?play=` route too (the root's body is parsed before `DOMContentLoaded`'s `document.write`), where boot sets no
-  `__play` (`tools/play.mjs:74`): there it ends at the guard.
+  `__play` (only the home's branch makes it, `tools/play.mjs:86-93`): there it ends at the guard.
 - After the IIFE: `<!-- @play-run engine/my-3d2dge.js -->`, `<!-- @play-run src/front -->`,
   `<!-- @play-late src/mocap/readable.js -->`, `<!-- @play-late src/mocap/mocap.js -->`,
   `<!-- @play-late src/mocap/sets/hero.js -->` (Emberdeep's own order: `src/emberdeep.template.html:53-56`), then
@@ -746,7 +755,7 @@ are (`src/emberdeep/00-core.js:22`).
 | `30-hero.js` | the Wanderer, Ilsa, movement, the kata, motion capture | A1 (walking), A3, A6 |
 | `40-cards.js` | station and Gate cards, the inbox, the waystone, the pause menu's items, the map | A2, A3, A4 |
 | `50-arrive.js` | hashes, `leave()`, returns, `pageshow`, the opening | A2, A3 |
-| `55-list.js` | the list scene | A2 |
+| `55-list.js` | the list view's remainder: Back to the hall, the pad's scroll and follow, the pause menu's Every page (A1's list scene, `follow()` and `to()` are in `99-start.js`; A2 may move them here) | A1 (in `99-start.js`), A2 |
 | `60-toys.js` | braziers, embers, pads, runes, idle | A3 (the runes), A6 |
 | `70-audio.js` | sounds and the song | A3 |
 | `99-start.js` | the scenes, start, the handles | A1 |
@@ -761,9 +770,10 @@ contract, A7).
   list(on), opening, tried, frames, budget }` (`frames`: the hall scene's whole draws, which the runner's watchdog
   reads).
 - `window.__game = { game, front: __front }`: the house's shape (`src/starter/90-start.js:9`), read as `__game.game`
-  by `tools/labs-test.mjs:172` and `tools/phone-test.mjs:133`.
+  by `tools/labs-test.mjs:183` and `tools/phone-test.mjs:133`.
 - `game.debug = { snapshot(), teleport(x, y) }`: `tools/replay.mjs` logs `debug.snapshot()`.
-- `game.stateHash`: the hero's cell and facing, the open card's key, the toys' bits and the scene. It goes into the
+- `game.stateHash`: the hero's place (tenths of a unit) and facing (A1), the open card's key and the toys' bits; the
+  engine adds the time, the camera and the scene (engine:11496). It goes into the
   session's checksum (engine:11494-11499).
 - `performance.mark('front:frame')` at the first frame.
 
@@ -837,7 +847,8 @@ needs a logged deviation first.
    the `line` entry whose page is `emberdeep`. Every `#list a` is exactly one station's main or link anchor (the
    element itself), and `E.lang.has(id)` (engine:1886) is true for every `labs.*` id the hall reads.
    `__front.plan(data + 100 extra kits + a 'misc' section)` places every entry (the overflow and `misc` in the Annex),
-   a BFS from the circle reaches every ring, no two stations share a cell, and two calls give equal plans.
+   a BFS from the circle reaches every ring, no two stations outside `check` share a cell (the notes are all the
+   Board's), and two calls give equal plans.
 6. **Walk and cards (A2; Copy a note, Open and record and the 3D notice A4).** Teleported onto a station's ring,
    `near()` is its key; Enter opens its card with `document.activeElement` on Play; Escape closes it. A click on a
    station's place on screen walks there and opens it. From A4: Copy a note puts the version and the route on the
@@ -845,7 +856,7 @@ needs a logged deviation first.
    that page records; a Vault card shows the 3D notice, and its Play still goes.
 7. **Leave and return (A2).** Play on Emberwell's card: the address becomes `?play=arena`, and the history entry
    before it `#at/line/emberwell`; its `a.to-labs` leads to `?#arena`. `page.goBack()` from `?play=arena` lands on
-   `?#at/line/emberwell` with the hero within 2 cells of Emberwell; the same with `localStorage` throwing (an init
+   `#at/line/emberwell` (the address left, `#hall`, replaced) with the hero within 2 cells of Emberwell; the same with `localStorage` throwing (an init
    script). Until the flip (A5), `?#arena` is today's list, since a `#<page id>` is not a hall form while the home is
    the list (4.3): A2 asserts the address and no `html.front`. From A5, with group 3's flip, `?#arena` itself arrives
    at Emberwell too, the hero within 2 cells, also with `localStorage` throwing.
@@ -859,7 +870,7 @@ needs a logged deviation first.
    `dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))`: the hall scene again, `game.paused`
    false, no pause screen, and the next untried note's card open with Play focused. It is tested once for real, in a
    browser launched with `ignoreDefaultArgs: ['--disable-back-forward-cache']` and an init script that records
-   `pageshow`: the hall's state is asserted when `persisted` was seen; otherwise the test prints
+   `pageshow` (its `goBack()` waits for `commit`: a page from the cache fires no `load`): the hall's state is asserted when `persisted` was seen; otherwise the test prints
    `performance.getEntriesByType('navigation')[0].notRestoredReasons` and does not fail, so a cache refusal for an
    unrelated reason does not break the suite.
 9. **The Gate (A3).** In a `?play=emberdeep` page, start, set the level and save with `__ed`'s own `saveGame`; then
@@ -930,12 +941,13 @@ no engine. The way back (:139-146) passes as written: `?#arena` has no `?play=`.
 
 **`tools/replay-test.mjs` (A1).** Case 8 pins `S.version = '0.91.0'` beside its `S.href` (:169), so it still replays
 on Emberdeep. A new case 10 records `index.html?record=1#hall` (`index.html?record=1` from A5) and replays it with
-every checksum matched and the same snapshot: in A1 a walk across the room; from A2 a walk to the Forge and an anvil's
-card opened and closed; from A6 the kata and a pad too. Checks of `replay.mjs`'s choice, each a spawn like the one
-`replay()` makes (:53), with `--to 0`, matching its `on file:` line (`tools/replay.mjs:97`, printed before the browser
-starts; the exit code is not asserted: `--to 0` still waits for the page to replay): a session at `/` pinned to 0.91.0
-gives Emberdeep; one at `/?record=1#hall` on 0.109.0 gives `index.html` (a hall address, so the engine starts in A1); `/game/index.html`, run with
-`cwd: 'dist/handoff'` and the package's own `tools/replay.mjs`, keeps `game/index.html`.
+every checksum matched and the same snapshot: in A1 a walk across the room; from A2 the waystone to the Forge (T, the
+Forge, its first anvil: the swirl carries him there and opens its card), that card closed with Escape, and a walk;
+from A6 the kata and a pad too. Checks of `replay.mjs`'s choice, each a spawn like the one `replay()` makes (:53),
+with `--to 0`, matching its `on file:` line (`tools/replay.mjs:97`, printed before the browser starts; the exit code
+is not asserted: `--to 0` still waits for the page to replay): a session at `/` pinned to 0.91.0 gives Emberdeep; one
+at `/?record=1#hall` on 0.109.0 gives `index.html` (a hall address, so the engine starts in A1); `/game/index.html`,
+run with `cwd: 'dist/handoff'` and the package's own `tools/replay.mjs`, keeps `game/index.html`.
 
 **`tools/test-run.mjs` (A1).** The `front` suite (after `labs`), its paths `src/front/`, `src/labs.template.html`,
 `src/labs.json`, `src/mocap/`, `tools/play.mjs`, `tools/lines.mjs`, `tools/lines-scan.mjs`, `tools/routes.json`,
@@ -991,7 +1003,7 @@ hour (the last full run took 57 min 47 s). No other part pays this. If one unrel
 Done when:
 1. `node tools/build.mjs` twice leaves `git status` clean, and `git diff -U0 origin/main -- examples/labs.html` shows
    one changed line only, the footer's version (`my-3D2dge v0.108.x · dev-build` becomes
-   `my-3D2dge v0.109.0 · dev-build`, `src/labs.template.html:160`).
+   `my-3D2dge v0.109.0 · dev-build`, `src/labs.template.html:164`).
 2. The build prints the head, the file and the `src/front` part against their limits, and fails past each (tried
    once by lowering a limit locally, not committed).
 3. `index.html` holds one readable engine banner (`/* ---- inlined from engine/my-3d2dge.js ---- */`; the 3D starter
@@ -1020,8 +1032,10 @@ Done when:
 3. `40-cards.js`: station cards (3.4, less the Gate's save, Copy a note and Open and record); the waystone directory;
    the Board's inbox and tried marks (D129); the pause menu's Directory, To check and Every page.
 4. `50-arrive.js`: the hashes, leaving, coming back, `pageshow` (3.6).
-5. `55-list.js`: the list view and its scene.
-6. The bar's "N left"; C and L; a click to walk.
+5. `55-list.js`: the list view's remainder (A1 made its scene, `follow()`, `to()`, L, and Back to the hall in the bar,
+   in `99-start.js`, its keys in `00-core.js`): the pad's scroll and follow (3.6), the pause menu's Every page.
+6. The bar's "N left" kept current as notes are tried (A1 writes it once, from every note); C (L is A1's); a click to
+   walk.
 7. The words, as lines.
 8. `front-test` groups 5 to 8, 11, 12 (the bar and the touch buttons) and 16; `replay-test` case 10 adds a card.
    `docs/DECISIONS.md`: D129.
@@ -1229,7 +1243,7 @@ theme, as a candidate for a plan of its own.
   it (`'\n/* ---- inlined from ' + file + ' ---- */\n' + read(file) + '\n'` inside its `<script>`), then prepare it.
   The build fails on a mismatch, and `front-test` counts one banner.
 - `prepare`'s `self` must unshare nothing (4.3): watch the build's count of `data-part` elements (9 from A1, 4.2).
-- Splice every `@play-*` output with a function replacer (`html.replace(d, () => text)`), as `tools/build.mjs:305`
+- Splice every `@play-*` output with a function replacer (`html.replace(d, () => text)`), as `tools/build.mjs:324-330`
   does: the engine's text holds `$'` (engine:9788).
 - `requestAnimationFrame` stops in a hidden tab, and recording frames wait for readyState `complete`: the watchdog
   counts visible time only and sleeps in a session.
@@ -1251,8 +1265,13 @@ theme, as a candidate for a plan of its own.
   `window.removeEventListener`, ….
 - The head: about 1.3 KB of lines a note; retire notes rather than move the block.
 - The list's tail runs inside the IIFE: it sees `LABS`, `carried` and `list`, and publishes only `window.__play.labs`.
-  It runs on every route too, where boot sets no `__play` (`tools/play.mjs:74`): guard it with
-  `if (window.__play) { … }`, so it writes `__play.labs` only when `window.__play` exists.
+  It runs on every route too, where boot sets no `__play` (only the home's branch makes it, `tools/play.mjs:86-93`):
+  A1 guards it with `if (!window.__play) return;` (`src/front/page/list-tail.js:5`), so it writes `__play.labs` only
+  when `window.__play` exists.
+- `prepare` runs over the root's own parts too (`tools/play.mjs:187`), and its link rule rewrites any whole quoted
+  string that is an `.html` path: a literal `'index.html'`, `'labs.html'` or `'examples/arena.html'` in `src/front`
+  would silently become `'?'` or `'?play=arena'`. The hall takes every page address from the list's anchors, never
+  from an `.html` literal.
 - Timing tests: best of 3, reported only under `--all`, never asserted while the background full run goes.
 - The touch back guard (engine:3207-3211): a touch's `pointerup` pushes a history entry, and a later move to a `#`
   link fires `popstate`, which the engine reads as the back gesture (`game.back()`: the pause menu). The hall changes
@@ -1278,7 +1297,8 @@ theme, as a candidate for a plan of its own.
   count console errors as failures.
 - A served page's browser asks for `/favicon.ico` by itself (not a request the page makes): a check that fails on
   console errors leaves that one out.
-- `Input.use` adds `Act:menu` to the scene's map for `start` and `pause`: the list view's own map is `cancel` only.
+- `Input.use` adds `Act:menu` to the scene's map for `start` and `pause`: the list view's own map has neither (cancel,
+  and from A2 the pad's link keys under names of their own, 3.6).
 - The screen measures its canvas (`getBoundingClientRect`, engine:696-698): a game made while the stage is hidden is a
   pixel wide. The bootstrap sets `.front` for a hall address before the hall's part runs (`tools/play.mjs:123`), so the
   game is made on a laid-out canvas; one opened at `#list` is refitted on the way back (the trap above).

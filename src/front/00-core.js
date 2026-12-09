@@ -1,10 +1,15 @@
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
  * index.html carries every page a player opens, and the Labs list of them (src/labs.json). At its root this runs on
- * the engine over that list: a hall of Emberdeep's, where the Wanderer walks to each page's station. Built in parts:
- * A1 is its plumbing and a first room, the Rune Hall, plain, with one sign; the stations, cards, look, map, toys and
- * languages follow (the handoff's section 6). Until the flip (A5) the root is still the list, and the hall runs only at
- * its own addresses (#hall, #at/..., #gate, #board, #wing/...).
+ * the engine over that list: a hall of Emberdeep's, where the Wanderer walks to each page's station. Built in parts
+ * (the handoff's section 6): A1 its plumbing and a first room; A2 the stations (a station per entry of the list, placed
+ * by plan(): 10-plan.js), their cards, the Board's inbox of notes to try, the waystone's directory and the way out and
+ * back (50-arrive.js), all plain; the look, the Gate's save, the map, the toys and the languages follow. Until the flip
+ * (A5) the root is still the list, and the hall runs only at its own addresses (#hall, #at/..., #gate, #board, #wing/...).
+ * Its parts: 00 core; 10 the plan; 20 the world (map, floor, stations drawn); 30 the Wanderer; 40 the cards (E.Shell);
+ * 50 arriving and leaving; 55 the list view's pad; 99 the scenes (blank, hall, list, leave), the start and the handles.
+ * Keys: move (WASD, the arrows, the stick, the d-pad), USE (E, Enter, Space, ✕: open what is near), T or △ the
+ * waystone, C or L1 the notes to try, L the list of every page, P or Options the pause menu; a click or a tap walks there.
  * How it runs: the play file's runner (tools/play.mjs) runs the engine's part, then this one, at the root only (never
  * on a ?play= page), and falls back to the list for good (window.__play.fail) when either throws, when this sets no
  * window.__front, or when the hall scene has drawn no whole frame in 3 s of the hall's visible time (__front.frames: the
@@ -12,8 +17,9 @@
  * very anchors the list made), the address's list forms (lists) and the parts it runs late (late: the motion capture).
  * Its words: src/front/*.lines.json (front.*), and the list's prose as labs.* lines (tools/lines.mjs labsLines), read
  * with E.t(id, values, the English) so no id ever shows; the build puts them in the play file's head (@play-lines).
- * Handles, for agents and tests: window.__front { game, hero, frames }, window.__game { game, front }, game.debug
- * { snapshot(), teleport(x, y) }, game.stateHash.
+ * Handles, for agents and tests: window.__front { game, ui, hero, frames, plan(labs, cards), layout, stations,
+ * station(key), near(), go(key), open(key), leave(key, label), list(on), tried { on, mark, left } }, window.__game
+ * { game, front }, game.debug { snapshot(), teleport(x, y) }, game.stateHash.
  * Source: src/front/*.js, joined in name order into one script by tools/build.mjs (@play-run src/front).
  * ============================================================================= */
 (() => {
@@ -47,5 +53,7 @@ const KEYS = {
   pause: ['Escape', 'KeyP', 'Pad9'], start: ['Enter', 'NumpadEnter', 'Pad9'], list: ['KeyL']
 };
 /** the list view's keys: the browser keeps Tab, Enter, Space and the arrows (the engine prevents the default of every
- *  bound code), so the list's own links and scrolling work; Escape, Backspace or ○ go back to the hall */
-const LIST_KEYS = { cancel: ['Escape', 'Backspace', 'Pad1'] };
+ *  bound code), so the list's own links and scrolling work; Escape, Backspace or ○ go back to the hall; the pad's d-pad
+ *  up and down step through the links and ✕ follows one (55-list.js), each an action of its own (never start or pause,
+ *  to which the engine adds its menu's keys) */
+const LIST_KEYS = { cancel: ['Escape', 'Backspace', 'Pad1'], prev: ['Pad12'], next: ['Pad13'], follow: ['Pad0'] };

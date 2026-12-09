@@ -2479,3 +2479,20 @@ An entry:
   exactly. The version tells the two meanings of `/` apart.
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request
 - **Landed in:** v0.109.0
+
+## D129 · 2026-12-09 · A note's tried mark is a hash of its words, stamped with the version
+
+- **Principle:** 3 (humans judge from the built pages: the owner's review loop, owner question 6)
+- **Call:**
+  - `E.store` `front:tried` (`my3d2dge:front:tried`) holds, for each note of To check tried, an FNV-1a hash (32 bits,
+    8 hex digits) of its title, what, look and route joined by new lines, valued with the version it was tried on
+    (`E.version`). Nothing is dated.
+  - A reworded note comes back untried; an unchanged one stays tried across versions, its card saying "Tried on vX".
+  - A note is marked when the player comes back from it by Back (`#board/<slug>`; the address then settles on the next
+    note's card, `#at/<key>`, so a reload marks nothing again) or by Mark tried; Mark untried takes the mark back.
+  - With storage blocked a mark lasts until another page opens, and the hall says so once.
+- **Why:** the owner tries each note once per change to it, not once per version: a mark that follows the words
+  comes back exactly when there is something new to try, and needs no list of ids kept in step with `labs.json`.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request; owner question 6 offers the other
+  way (every mark clears with each version)
+- **Landed in:** v0.110.0

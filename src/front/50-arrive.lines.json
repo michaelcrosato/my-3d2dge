@@ -1,0 +1,10 @@
+{
+  "lines": {
+    "front.toast.lost": "Nowhere here by that name",
+    "front.toast.lost.text": "#{place} names no place in the hall: here is the rune circle."
+  },
+  "notes": {
+    "front.toast.lost": "A notice's title: the address names no place the hall knows.",
+    "front.toast.lost.text": "That notice's words: {place} is the address's part after its #, kept as it is."
+  }
+}

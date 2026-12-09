@@ -1,0 +1,22 @@
+{
+  "lines": {
+    "front.waystone": "The waystone",
+    "front.wing.annex": "The Annex",
+    "front.wing.board": "The Notice Board",
+    "front.wing.forge": "The Forge",
+    "front.wing.hall": "The Rune Hall",
+    "front.wing.road": "The road",
+    "front.wing.vault": "The Vault",
+    "front.wing.workshop": "The Workshop"
+  },
+  "notes": {
+    "front.waystone": "The standing stone in the hall that carries the hero to any page's place: the hall's directory of every page.",
+    "front.wing.annex": "A room of the hall holding the pages of any other section of the list, and any wing's overflow.",
+    "front.wing.board": "The board in the hall where the notes the owner has yet to try hang (the To check section of the list).",
+    "front.wing.forge": "The room of anvils, each a starter kit of the 2D engine (one genre each).",
+    "front.wing.hall": "The great room at the hall's centre, with the rune circle where the hero arrives.",
+    "front.wing.road": "The road from the hall to the Ember Gate, lined with the games that led to Emberdeep, in the order they were made.",
+    "front.wing.vault": "The room of rifts, each a starter kit of the 3D engine.",
+    "front.wing.workshop": "The room of the tools the engine is made with, and prototypes still being judged."
+  }
+}
