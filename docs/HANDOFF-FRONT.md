@@ -609,9 +609,12 @@ drift.
   pointer rule of its own for GPU lighting (on only with `(pointer: fine)`, `src/starter/10-adventure.js:154`), and the
   engine has no "fast lighting" of its own. The hall's rule is canvas lights unless `(pointer: coarse)`, so a TV keeps
   them.
+- Made at A3: the ambient is .58 (`HALL_AMBIENT`, `05-look.js`), so no station needs a light of its own; a fire's halo
+  is drawn only while unlit (lit, its light is its glow, as in Emberdeep, and a disc over it reads as a glass ball).
 - The step-down is render-only: when the median `updateMs + renderMs` (engine:3051-3053) passes 30 ms over 2 s,
   lights go off and the baked glow on. It never touches update, emission or game state, and nothing in the hall reads
-  the frame rate.
+  the frame rate. It is one-way: once stepped down, the lights stay off
+  for the rest of the visit (a hall that struggled once does not flicker between the two; A3).
 
 ### 3.9 Look and sound
 
@@ -633,12 +636,20 @@ Emberdeep's files are never edited.
 - Characters: `HERO_LOOK` for the Wanderer (`20-hero.js:10-13`); the characters' colours on the Gate's banners; Ilsa
   as Emberhold draws her (`56-town.js:1216-1258`: the circlet, the ponytail, the sword, the lantern in her left hand;
   3.7), on her own blocked cell beside the waystone, not on its ring.
+- Made at A3: the rune circle stands on a cell's centre (the hall's `CIRCLE`), Emberdeep's on a cell's corner, so the
+  braziers stand half a cell over, each on its own cell's centre at Emberdeep's distance from the circle (the pillars,
+  whole cells, stand exactly where Emberdeep's do); the Ember Gate is two posts and a lintel of the pillars' stone
+  with a sheet of fire between them, its posts blocked cells; the banners hang on the apse's north wall either side of
+  it, in Codex's and Dan's colours (`21-codex.js:444`, `22-char-dan.js:518`); moss grows only beside type-1 walls, as
+  Emberdeep's rule has it (`50-levels-core.js:323-324`).
 - Props: the Forge's anvils glow at their hearths; the Vault's rifts are crystals ringed with drifting motes; the
   Workshop has benches with crates, and scaffolds of fence and planks.
 - Particles: embers from the braziers at a fixed rate in update; dust on the landing; sparks on hits; motes in the
   Vault; and ash over the Gate: `game.particles` emitted over the Gate and the road at a fixed rate in update (like the
   embers), or `game.weather = { kind: 'ash' }` (its own seeded stream, engine:4228-4231) set only while the camera
   frames the road and cleared when it leaves (and set again in the hall's `enter`).
+- Made at A3: the ash is `game.particles` (grey bits, a few embers among them) over the Gate's apse and the road at a
+  fixed rate in update, never `game.weather`.
 - The logo: `E.font.title` MY-3D2DGE at scale 3 in Emberdeep's title colours, over the Gate during the opening, its
   top below the bar's measured bottom (`#front-bar`'s `getBoundingClientRect`, in logical pixels: the bar wraps to two
   rows on a phone, `src/front/page/head.html`), never at Emberdeep's top + 5 or 14, with `E.versionLabel()` small
@@ -646,6 +657,11 @@ Emberdeep's files are never edited.
   (a bare `'v0.111.0 · dev-build'` is a drawn word to `lines-scan`, `tools/lines-scan.mjs:55`). The logo is a line
   (`front.logo`), noted "do not translate". After the opening the same `front.version` line is the waystone
   directory's footer (the `stone` screen's `footer`, engine:10575, set in `directory()`, `40-cards.js:120`).
+- Made at A3: the logo takes Emberdeep's scale (3 under a height of 260, else 4), one smaller while the word would not
+  fit the width, over Emberdeep's dark band (bg at .55, `90-scenes.js:240`) drawn from the top down to the version's
+  foot, so the version's dim `'#6f6788'` reads over any floor. Until the opening (D130) drives it, the logo shows on a
+  fresh load of the hall (no card, no return) and fades at the first input, an open screen or a step off the circle
+  (`LOGO_A`, `99-start.js`); the opening takes that over.
 - Sound (`src/emberdeep/70-audio.js:7`, `:8`, `:9`, `:13`, `:39-42`, copied with provenance into `70-audio.js`):
   portal, clang, thud and chime defined with `game.audio.define` (they are Emberdeep's, not engine presets: `sfx()`
   only warns on an unknown name, engine:8528). The title song is passed as the copied object, `game.audio.music(SONG)`,
@@ -815,6 +831,7 @@ read of a `const` a later part declares (`P`, `map`, `hero`, `F`) is a TDZ error
 | `00-core.js` | the header (the hall's manual); constants; the `front:*` store helpers; `new E.Game({ canvas: 'front-screen', res: 'ps1', expand: true, view: 'iso', bg: '#05040a', fullscreen: false })`; the input maps | A1, A2 |
 | `05-look.js` | what the look adds beyond `20-world.js`'s palette, walls, floor and props (A2's `PAL`, `RUNE`, `RUNE_HI`, `VOID`, `WALLS`, `floorTex`, `PROP`, `TALL`: :6-8, :16-30, :51-60): the brazier and logo values, the pillars' wall type (put into `WALLS`), glow; constants and functions only, no top-level read of `P`, `map` or `hero` | A3, A4 |
 | `10-plan.js` | `plan()`, pure: slugs, keys, wings, slots, the Annex, the **!** targets | A2 |
+| `25-lights.js` | the lights' rule by the pointer, `lightsFor(hall)` (each scene's `enter`), the step-down (`budgetFrame()`, called by the hall's draw) and `LIGHT`, which `__front.budget` reads (3.8, D131) | A3 |
 | `20-world.js` | the TileMap and rooms from the plan; doors, rings, signs, the **!** marks (A2, :67) | A1 (one room), A2, A3 (the pillars, the Hall's four braziers and the Gate drawn), A4 |
 | `30-hero.js` | the Wanderer, Ilsa, movement, the kata, motion capture | A1 (walking), A2 (walking where sent), A3, A6 |
 | `40-cards.js` | station and Gate cards, the inbox, the waystone, the pause menu's items, the map | A2, A3, A4 |
