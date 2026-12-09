@@ -7,8 +7,9 @@
  * back (50-arrive.js), all plain; the look, the Gate's save, the map, the toys and the languages follow. Until the flip
  * (A5) the root is still the list, and the hall runs only at its own addresses (#hall, #at/..., #gate, #board, #wing/...).
  * Its parts: 00 core; 05 the look (Emberdeep's Rune Hall: its values, copied, and the logo); 10 the plan; 20 the world
- * (map, floor, stations drawn); 25 the lights; 30 the Wanderer; 40 the cards (E.Shell); 50 arriving and leaving; 55
- * the list view's pad; 60 the toys (the runes); 99 the scenes (blank, hall, list, leave), the start and the handles.
+ * (map, floor, stations drawn); 25 the lights; 30 the Wanderer and Ilsa; 40 the cards (E.Shell); 50 arriving and
+ * leaving; 55 the list view's pad; 60 the toys (the runes); 70 the sound; 99 the scenes (blank, hall, list, leave), the
+ * start and the handles.
  * Keys: move (WASD, the arrows, the stick, the d-pad), USE (E, Enter, Space, ✕: open what is near), T or △ the
  * waystone, C or L1 the notes to try, L the list of every page, P or Options the pause menu; a click or a tap walks there.
  * How it runs: the play file's runner (tools/play.mjs) runs the engine's part, then this one, at the root only (never
@@ -20,7 +21,7 @@
  * with E.t(id, values, the English) so no id ever shows; the build puts them in the play file's head (@play-lines).
  * Handles, for agents and tests: window.__front { game, ui, hero, frames, card, leaving, arrival, redirect, plan(labs,
  * cards), layout, stations, station(key), near(), go(key), open(key), leave(key, label), list(on), tried { on, mark,
- * left }, budget { rule, lit, median, force(ms) } }, window.__game
+ * left }, ilsa { said, talk() }, budget { rule, lit, median, force(ms) } }, window.__game
  * { game, front }, game.debug { snapshot(), teleport(x, y) }, game.stateHash.
  * Source: src/front/*.js, joined in name order into one script by tools/build.mjs (@play-run src/front).
  * ============================================================================= */

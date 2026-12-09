@@ -55,8 +55,8 @@ const wingName = w => say('front.wing.' + w, null, WING_EN[w]);
 const signWords = s => s.section ? sectionTitle(s.section) : wingName(s.wing);
 /** a station's line id stem: labs.<section>.<slug> (tools/lines.mjs labsLines) */
 const lineOf = s => 'labs.' + s.section + '.' + s.slug;
-/** a station's title, as its labs.* line; the Board's and the waystone's, theirs */
-const titleOf = p => p.key === 'board' ? sectionTitle('check') : p.key === 'waystone' ? say('front.waystone', null, 'The waystone') : say(lineOf(p) + '.title', null, p.entry.title);
+/** a station's title, as its labs.* line; the Board's, the waystone's and Ilsa's, theirs */
+const titleOf = p => p.key === 'board' ? sectionTitle('check') : p.key === 'waystone' ? say('front.waystone', null, 'The waystone') : p.key === 'ilsa' ? say('front.ilsa.name', null, 'Ilsa') : say(lineOf(p) + '.title', null, p.entry.title);
 
 /* ---------- the stations: each a thing on its cell, its ring on the floor before it, the near one's name above it, and
  * a ! over each with a note still to try (A3 dresses them as 3.9 says: the Gate's fire, the anvils' hearths, the
@@ -83,10 +83,10 @@ const PROP = {
   rift: (r, p) => { r.prop('crystal', p.px, p.py, 0, { pick: p.key }); motes(r, p.px, p.py); }, fargate: (r, p) => r.prop('door', p.px, p.py, 0, { size: 1.6, pick: p.key }),
   bench: (r, p) => { r.shape('table', p.px, p.py, 0, { pick: p.key }); r.shape('crate', p.px + 2, p.py - 1, 9, { scale: .45 }); },
   scaffold: (r, p) => { r.shape('fence', p.px, p.py, 0, { pick: p.key }); r.queue(p.px, p.py, 11, g => { r.box(g, p.px - 9, p.py - 2, 11, p.px + 9, p.py + 2, 12.5, '#b08a5a', '#7a5a3a'); r.box(g, p.px - 7, p.py - 2, 13.5, p.px + 6, p.py + 2, 15, '#a07a4a', '#6a4a2a'); }); },
-  plinth: (r, p) => r.shape('crate', p.px, p.py, 0, { pick: p.key })
+  plinth: (r, p) => r.shape('crate', p.px, p.py, 0, { pick: p.key }), ilsa: r => drawIlsa(r)   // (her figure: 30-hero.js)
 };
 /** how tall each thing stands (world units, about): its ! and its name just above it, so each reads as its own */
-const TALL = { board: 24, waystone: 24, gate: 52, milestone: 20, anvil: 12, great: 19, rift: 20, fargate: 32, bench: 12, scaffold: 16, plinth: 14 };
+const TALL = { board: 24, waystone: 24, gate: 52, milestone: 20, anvil: 12, great: 19, rift: 20, fargate: 32, bench: 12, scaffold: 16, plinth: 14, ilsa: 32 };
 /** the world's look each step: embers from the braziers (lit from the first frame), ash over the Gate and the road,
  *  at fixed rates (Math.random, in update only: a session replays them) */
 function stepWorld(dt) {

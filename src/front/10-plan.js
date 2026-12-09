@@ -18,7 +18,7 @@ const ROOMS = { apse: [17, 0, 46, 13], road: [29, 13, 35, 36], hall: [HALL.x0, H
 const DOORS = [[30, 13, 34, 13], [30, 36, 34, 36], [15, 46, 17, 49], [46, 50, 49, 53], [58, 38, 61, 40]], SOUTH = [30, 59, 34, 62];
 /** the slots, in cells: where each thing stands (its ring, where the Wanderer stands to use it, the cell south of it) */
 const SLOTS = {
-  board: [19, 42], waystone: [44, 46], gate: [32, 3], great: [61, 51], fargate: [61, 20],
+  board: [19, 42], waystone: [44, 46], ilsa: [42, 46], gate: [32, 3], great: [61, 51], fargate: [61, 20],   // (Ilsa beside her stone, off its ring)
   forge: [43, 47, 51, 55, 59].flatMap(y => [53, 56, 59, 63, 66, 69].map(x => [x, y])),   // rows of 6, the great anvil amid them
   vault: [10, 30, 50, 70, 90, 110, 130, 150, 170].map(d => [61 + Math.round(8 * Math.cos(d * Math.PI / 180)), 22 + Math.round(8 * Math.sin(d * Math.PI / 180))]),   // an arc of 9 before the Far Gate
   bench: [3, 6, 9, 12].map(x => [x, 40]), scaffold: [3, 6, 9, 12].map(x => [x, 55])
@@ -97,10 +97,10 @@ function plan(labs, cards) {
   for (const [x0, y0, x1, y1] of doors) for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) {
     const i = y * w + x; if (x >= 0 && y >= 0 && x < w && y < h && blocked[i] && !cells[i]) cells[i] = 1;   // (a corridor's sides)
   }
-  // the places the Wanderer walks to: the Board, the waystone and every station outside To check, each standing on its
-  // cell (blocked: walked round) with its ring the cell south of it; the signs stand on theirs
+  // the places the Wanderer walks to: the Board, the waystone, Ilsa (30-hero.js) and every station outside To check, each
+  // standing on its cell (blocked: walked round) with its ring the cell south of it; the signs stand on theirs
   const place = (key, wing, kind, cx, cy) => ({ key, wing, kind, cx, cy, rx: cx, ry: cy + 1, x: (cx + .5) * T, y: (cy + 1.5) * T, px: (cx + .5) * T, py: (cy + .5) * T });
-  const places = [place('board', 'board', 'board', ...SLOTS.board), place('waystone', 'hall', 'waystone', ...SLOTS.waystone)];
+  const places = [place('board', 'board', 'board', ...SLOTS.board), place('waystone', 'hall', 'waystone', ...SLOTS.waystone), place('ilsa', 'hall', 'ilsa', ...SLOTS.ilsa)];
   for (const s of stations) if (!s.note) { Object.assign(s, place(s.key, s.wing, s.kind, s.cx, s.cy)); places.push(s); }
   const floor = blocked.map(b => b ? 0 : 1);   // (the cells with a floor, whatever stands on them)
   for (const p of places.concat(signs)) blocked[p.cy * w + p.cx] = 1;

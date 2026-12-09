@@ -104,6 +104,10 @@
     "front.wing.road": "The road",
     "front.wing.vault": "The Vault",
     "front.wing.workshop": "The Workshop",
+    "front.ilsa.back": {"one":"Back already? The Board still holds {count} note.","other":"Back already? The Board still holds {count} notes."},
+    "front.ilsa.done": "Every rune is lit. Emberdeep waits.",
+    "front.ilsa.first": "The waystone remembers every page this engine has made. Touch it and go anywhere.",
+    "front.ilsa.name": "Ilsa",
     "front.card.added": "Added {date} · {age}",
     "front.card.all": "All notes",
     "front.card.back": "Back",
@@ -121,6 +125,11 @@
     "front.card.unmark": "Mark untried",
     "front.card.untried": "Not tried yet",
     "front.card.yesterday": "yesterday",
+    "front.gate.begin": "Begin the descent",
+    "front.gate.continue": "Continue as {name}, level {level} · Depth {depth} reached",
+    "front.hero.codex": "Codex",
+    "front.hero.dan": "Dan",
+    "front.hero.wanderer": "Wanderer",
     "front.inbox.done": "Every note is tried.",
     "front.inbox.left": "{count} of {total} left to try",
     "front.inbox.tried": "{title} · tried on v{version}",
@@ -140,6 +149,7 @@
     "front.toast.lost": "Nowhere here by that name",
     "front.toast.lost.text": "#{place} names no place in the hall: here is the rune circle.",
     "front.touch.open": "OPEN",
+    "front.touch.talk": "TALK",
     "front.touch.waystone": "TRAVEL",
     "labs.section.check.title": "To check",
     "labs.section.check.short": "Check",
@@ -746,6 +756,10 @@
     "front.wing.road": "The road from the hall to the Ember Gate, lined with the games that led to Emberdeep, in the order they were made.",
     "front.wing.vault": "The room of rifts, each a starter kit of the 3D engine.",
     "front.wing.workshop": "The room of the tools the engine is made with, and prototypes still being judged.",
+    "front.ilsa.back": "Ilsa's word to a player back in the hall: the notes on the Board still to try ({count}: one or more). Plural forms by {count}. Warm, a little teasing; one line.",
+    "front.ilsa.done": "Ilsa's word once every note on the Board is tried: the runes round the circle are all lit, and Emberdeep (the game, a name) is the one adventure left.",
+    "front.ilsa.first": "Ilsa's first word to a player who has never been in the hall: the waystone (the crystal beside her) is the hall's directory of every page; touching it carries you to any of them.",
+    "front.ilsa.name": "Ilsa's name, over her words (she keeps the waystone, in Emberdeep too). Keep it as it is.",
     "front.card.added": "On a prototype's card: the date it was added ({date}, as written, YYYY-MM-DD) and how long ago that was ({age}: front.card.today, front.card.yesterday or front.card.days).",
     "front.card.all": "A note's card's button: the list of every note to try (the inbox).",
     "front.card.back": "A card's button that closes it.",
@@ -763,6 +777,11 @@
     "front.card.unmark": "A note's card's button: take the tried mark back.",
     "front.card.untried": "On a note's card: nobody has marked it tried yet.",
     "front.card.yesterday": "How long ago a prototype was added: yesterday.",
+    "front.gate.begin": "The Ember Gate's card's button: start Emberdeep (the game) from its title: a new descent, or the hero the game picks.",
+    "front.gate.continue": "The Ember Gate's card's button for a saved hero: go back to Emberdeep's town with that hero ({name}: a hero's name, front.hero.*), at the level they reached ({level}) and the deepest floor they reached ({depth}).",
+    "front.hero.codex": "A hero of Emberdeep, by name, in the Gate's Continue. Keep it as Emberdeep names him.",
+    "front.hero.dan": "A hero of Emberdeep, by name, in the Gate's Continue. Keep it as Emberdeep names him.",
+    "front.hero.wanderer": "Emberdeep's first hero, by name, in the Gate's Continue. Keep it as Emberdeep names him.",
     "front.inbox.done": "The inbox's words when every note is tried.",
     "front.inbox.left": "The inbox's words: how many notes are left to try ({count}) of all of them ({total}).",
     "front.inbox.tried": "A row of the inbox for a note already tried: its title ({title}) and the version it was tried on ({version}).",
@@ -782,9 +801,10 @@
     "front.toast.lost": "A notice's title: the address names no place the hall knows.",
     "front.toast.lost.text": "That notice's words: {place} is the address's part after its #, kept as it is.",
     "front.touch.open": "A touch button's label, shown by a station: open its card. A word or two: it sits in a small round button.",
+    "front.touch.talk": "A touch button's label, shown by Ilsa: hear what she has to say. A word or two: it sits in a small round button.",
     "front.touch.waystone": "A touch button's label: open the waystone's directory, which carries the hero anywhere in the hall. A word or two: it sits in a small round button."
   },
-  "names": ["MY-3D2DGE"],
+  "names": ["MY-3D2DGE","Ilsa","Emberdeep","Wanderer","Codex","Dan"],
   "brief": "Lines with ids starting front. are the Waystone Hall's: the play file's front door, a hall where each page of the file is a station. Emberdeep is the game's name, and my-3D2dge the engine's: both stay as they are.\n\nLines with ids starting labs. are the Labs list's prose; page, kit and engine names stay as they are.\n\nLines with ids starting engine. are the engine's own words: its pause menu, settings, controls screen, save slots, notices and key names, shown on every game made with it. Keep them short: they sit on buttons and in narrow rows."
 }
 </script>
@@ -13173,8 +13193,8 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="c8c6411597e4" data-file="src/front">
-/* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 99-start.js) ---- */
+<script type="text/plain" data-part="d4a47a3bec64" data-file="src/front">
+/* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
  * index.html carries every page a player opens, and the Labs list of them (src/labs.json). At its root this runs on
@@ -13184,8 +13204,9 @@ root.My3D2dge = E;
  * back (50-arrive.js), all plain; the look, the Gate's save, the map, the toys and the languages follow. Until the flip
  * (A5) the root is still the list, and the hall runs only at its own addresses (#hall, #at/..., #gate, #board, #wing/...).
  * Its parts: 00 core; 05 the look (Emberdeep's Rune Hall: its values, copied, and the logo); 10 the plan; 20 the world
- * (map, floor, stations drawn); 25 the lights; 30 the Wanderer; 40 the cards (E.Shell); 50 arriving and leaving; 55
- * the list view's pad; 60 the toys (the runes); 99 the scenes (blank, hall, list, leave), the start and the handles.
+ * (map, floor, stations drawn); 25 the lights; 30 the Wanderer and Ilsa; 40 the cards (E.Shell); 50 arriving and
+ * leaving; 55 the list view's pad; 60 the toys (the runes); 70 the sound; 99 the scenes (blank, hall, list, leave), the
+ * start and the handles.
  * Keys: move (WASD, the arrows, the stick, the d-pad), USE (E, Enter, Space, ✕: open what is near), T or △ the
  * waystone, C or L1 the notes to try, L the list of every page, P or Options the pause menu; a click or a tap walks there.
  * How it runs: the play file's runner (tools/play.mjs) runs the engine's part, then this one, at the root only (never
@@ -13197,7 +13218,7 @@ root.My3D2dge = E;
  * with E.t(id, values, the English) so no id ever shows; the build puts them in the play file's head (@play-lines).
  * Handles, for agents and tests: window.__front { game, ui, hero, frames, card, leaving, arrival, redirect, plan(labs,
  * cards), layout, stations, station(key), near(), go(key), open(key), leave(key, label), list(on), tried { on, mark,
- * left }, budget { rule, lit, median, force(ms) } }, window.__game
+ * left }, ilsa { said, talk() }, budget { rule, lit, median, force(ms) } }, window.__game
  * { game, front }, game.debug { snapshot(), teleport(x, y) }, game.stateHash.
  * Source: src/front/*.js, joined in name order into one script by tools/build.mjs (@play-run src/front).
  * ============================================================================= */
@@ -13293,9 +13314,19 @@ const TITLE_AMBIENT = .1, HALL_AMBIENT = .58;
  *  90-scenes.js:241); its version's colour (:248, where Emberdeep draws its own upper-cased words: the hall shows
  *  E.versionLabel()'s, as a line); the dark band behind it, bg at .55 (:240) */
 const LOGO = { colors: ['#fff6c8', '#ffd36a', '#ff8a3a', '#b83a1a'], depth: 3, scale: H => H < 260 ? 3 : 4, version: '#6f6788', band: .55 };
-/** the banners by the Gate, in the colours of Emberdeep's other heroes (src/emberdeep/21-codex.js:444,
- *  22-char-dan.js:518) */
-const BANNERS = [{ id: 'codex', color: '#9cebdd', cx: 26 }, { id: 'dan', color: '#c890ff', cx: 38 }];
+/** Emberdeep's heroes, the ones a player picks: their ids, names and colours, and each one's save slot (saveKey, else
+ *  'ed:save:' + its id), in the order Emberdeep registers them (src/emberdeep/18-characters.js:72-77, the Wanderer, the
+ *  original slot his; 21-codex.js:441-444; 22-char-dan.js:517-518). The Gate's banners and its card (40-cards.js) */
+const HEROES = { wanderer: { name: 'Wanderer', color: '#6fd6cc', saveKey: 'ed:save' }, codex: { name: 'Codex', color: '#9cebdd' }, dan: { name: 'Dan', color: '#c890ff' } };
+/** the hero Emberdeep opens with: the one its last choice names (E.store ed:character, the Wanderer without one), an id
+ *  it doesn't know counting as the Wanderer (src/emberdeep/18-characters.js:51, :55) */
+const ED_CHOICE = { key: 'ed:character', fallback: 'wanderer' };
+/** a hero's id as Emberdeep reads one: one it doesn't know is the Wanderer's (src/emberdeep/18-characters.js:51) */
+const heroId = id => Object.hasOwn(HEROES, id) ? id : 'wanderer';
+/** a hero's save slot, as Emberdeep's characterSaveKey makes it (src/emberdeep/18-characters.js:60) */
+const saveKeyOf = id => HEROES[heroId(id)].saveKey || 'ed:save:' + heroId(id);
+/** the banners by the Gate, in the colours of Emberdeep's other heroes */
+const BANNERS = [{ id: 'codex', color: HEROES.codex.color, cx: 26 }, { id: 'dan', color: HEROES.dan.color, cx: 38 }];
 /** moss on the flagstones beside a wall (the stress test's colours, src/stress.game.js:44; Emberdeep's rule, a wall
  *  of type 1 beside the cell and noise over .55: 50-levels-core.js:323-324) */
 const MOSS = [E.hex('#3f5a44'), E.hex('#4d6b4b')];
@@ -13383,7 +13414,7 @@ const ROOMS = { apse: [17, 0, 46, 13], road: [29, 13, 35, 36], hall: [HALL.x0, H
 const DOORS = [[30, 13, 34, 13], [30, 36, 34, 36], [15, 46, 17, 49], [46, 50, 49, 53], [58, 38, 61, 40]], SOUTH = [30, 59, 34, 62];
 /** the slots, in cells: where each thing stands (its ring, where the Wanderer stands to use it, the cell south of it) */
 const SLOTS = {
-  board: [19, 42], waystone: [44, 46], gate: [32, 3], great: [61, 51], fargate: [61, 20],
+  board: [19, 42], waystone: [44, 46], ilsa: [42, 46], gate: [32, 3], great: [61, 51], fargate: [61, 20],   // (Ilsa beside her stone, off its ring)
   forge: [43, 47, 51, 55, 59].flatMap(y => [53, 56, 59, 63, 66, 69].map(x => [x, y])),   // rows of 6, the great anvil amid them
   vault: [10, 30, 50, 70, 90, 110, 130, 150, 170].map(d => [61 + Math.round(8 * Math.cos(d * Math.PI / 180)), 22 + Math.round(8 * Math.sin(d * Math.PI / 180))]),   // an arc of 9 before the Far Gate
   bench: [3, 6, 9, 12].map(x => [x, 40]), scaffold: [3, 6, 9, 12].map(x => [x, 55])
@@ -13462,10 +13493,10 @@ function plan(labs, cards) {
   for (const [x0, y0, x1, y1] of doors) for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) {
     const i = y * w + x; if (x >= 0 && y >= 0 && x < w && y < h && blocked[i] && !cells[i]) cells[i] = 1;   // (a corridor's sides)
   }
-  // the places the Wanderer walks to: the Board, the waystone and every station outside To check, each standing on its
-  // cell (blocked: walked round) with its ring the cell south of it; the signs stand on theirs
+  // the places the Wanderer walks to: the Board, the waystone, Ilsa (30-hero.js) and every station outside To check, each
+  // standing on its cell (blocked: walked round) with its ring the cell south of it; the signs stand on theirs
   const place = (key, wing, kind, cx, cy) => ({ key, wing, kind, cx, cy, rx: cx, ry: cy + 1, x: (cx + .5) * T, y: (cy + 1.5) * T, px: (cx + .5) * T, py: (cy + .5) * T });
-  const places = [place('board', 'board', 'board', ...SLOTS.board), place('waystone', 'hall', 'waystone', ...SLOTS.waystone)];
+  const places = [place('board', 'board', 'board', ...SLOTS.board), place('waystone', 'hall', 'waystone', ...SLOTS.waystone), place('ilsa', 'hall', 'ilsa', ...SLOTS.ilsa)];
   for (const s of stations) if (!s.note) { Object.assign(s, place(s.key, s.wing, s.kind, s.cx, s.cy)); places.push(s); }
   const floor = blocked.map(b => b ? 0 : 1);   // (the cells with a floor, whatever stands on them)
   for (const p of places.concat(signs)) blocked[p.cy * w + p.cx] = 1;
@@ -13543,8 +13574,8 @@ const wingName = w => say('front.wing.' + w, null, WING_EN[w]);
 const signWords = s => s.section ? sectionTitle(s.section) : wingName(s.wing);
 /** a station's line id stem: labs.<section>.<slug> (tools/lines.mjs labsLines) */
 const lineOf = s => 'labs.' + s.section + '.' + s.slug;
-/** a station's title, as its labs.* line; the Board's and the waystone's, theirs */
-const titleOf = p => p.key === 'board' ? sectionTitle('check') : p.key === 'waystone' ? say('front.waystone', null, 'The waystone') : say(lineOf(p) + '.title', null, p.entry.title);
+/** a station's title, as its labs.* line; the Board's, the waystone's and Ilsa's, theirs */
+const titleOf = p => p.key === 'board' ? sectionTitle('check') : p.key === 'waystone' ? say('front.waystone', null, 'The waystone') : p.key === 'ilsa' ? say('front.ilsa.name', null, 'Ilsa') : say(lineOf(p) + '.title', null, p.entry.title);
 
 /* ---------- the stations: each a thing on its cell, its ring on the floor before it, the near one's name above it, and
  * a ! over each with a note still to try (A3 dresses them as 3.9 says: the Gate's fire, the anvils' hearths, the
@@ -13571,10 +13602,10 @@ const PROP = {
   rift: (r, p) => { r.prop('crystal', p.px, p.py, 0, { pick: p.key }); motes(r, p.px, p.py); }, fargate: (r, p) => r.prop('door', p.px, p.py, 0, { size: 1.6, pick: p.key }),
   bench: (r, p) => { r.shape('table', p.px, p.py, 0, { pick: p.key }); r.shape('crate', p.px + 2, p.py - 1, 9, { scale: .45 }); },
   scaffold: (r, p) => { r.shape('fence', p.px, p.py, 0, { pick: p.key }); r.queue(p.px, p.py, 11, g => { r.box(g, p.px - 9, p.py - 2, 11, p.px + 9, p.py + 2, 12.5, '#b08a5a', '#7a5a3a'); r.box(g, p.px - 7, p.py - 2, 13.5, p.px + 6, p.py + 2, 15, '#a07a4a', '#6a4a2a'); }); },
-  plinth: (r, p) => r.shape('crate', p.px, p.py, 0, { pick: p.key })
+  plinth: (r, p) => r.shape('crate', p.px, p.py, 0, { pick: p.key }), ilsa: r => drawIlsa(r)   // (her figure: 30-hero.js)
 };
 /** how tall each thing stands (world units, about): its ! and its name just above it, so each reads as its own */
-const TALL = { board: 24, waystone: 24, gate: 52, milestone: 20, anvil: 12, great: 19, rift: 20, fargate: 32, bench: 12, scaffold: 16, plinth: 14 };
+const TALL = { board: 24, waystone: 24, gate: 52, milestone: 20, anvil: 12, great: 19, rift: 20, fargate: 32, bench: 12, scaffold: 16, plinth: 14, ilsa: 32 };
 /** the world's look each step: embers from the braziers (lit from the first frame), ash over the Gate and the road,
  *  at fixed rates (Math.random, in update only: a session replays them) */
 function stepWorld(dt) {
@@ -13703,10 +13734,132 @@ function drawHero(r) {
   r.actor(h.x, h.y, 0, (g, ox, oy) => h.rig.draw(g, ox, oy, r.view), { xray: HERO_XRAY });
 }
 
+/* ---------- Ilsa, the waykeeper, by her waystone (docs/HANDOFF-FRONT.md 3.5 item 2, 3.7) ----------
+ * As Emberhold draws her (src/emberdeep/56-town.js:1196-1258, townNPC('ilsa')), copied; never the fallback green's
+ * waykeeper (55-town-core.js:107-109: a helmet, the lantern in the right hand, no sword), whom Emberdeep builds only
+ * without a TOWN.build, and 56-town.js:1841 sets one. A heroic build, armour, a tunic, a blonde ponytail under a gold
+ * circlet, a cape and a sword (:1219-1220; the circlet, ilsaCirclet, :1204-1215), her lantern in her left hand (:1221),
+ * raised by the hand's two-bone IK as Emberdeep's rig hook raises it (:786-805, to her guard step's mark, :1227), painted
+ * as paintItem paints one (:829-833, with rigScreen, 55-town-core.js:15), and its light (:1244-1246, glowAt :235; unlit,
+ * a halo). She stands guard on her own cell beside the stone (10-plan.js SLOTS.ilsa), looking about as on that step
+ * (:1225), and turns to the Wanderer, smiling, when he comes near (55-town-core.js:56). By her, USE is TALK. Her three
+ * lines (ilsaSay): the first visit's, the waystone explained; the notes still to try, as a count; every one tried. She
+ * says one as the hall welcomes the player (welcome: once a visit) and at each TALK. All on dt and game.time */
+const ILSA = {
+  rig: { build: 'heroic', size: 1.02, weapon: 'sword', bladeLen: 12, armor: true, outfit: 'tunic', hair: 'ponytail', cape: { len: 7, width: 6, seg: 2.5 }, face: { bangs: .45 },
+    colors: { cloth: '#3a5a8a', cape: '#2a3a6a', capeIn: '#1a2440', hair: '#c8a060', trim: '#e8c860', skin: '#e8c0a0', pants: '#2e3448', boot: '#3a3040', belt: '#6a4a2a', metal: '#c8d4e4', metalDk: '#6a7a90', hilt: '#e8c860', eye: '#2a2a3a', iris: '#3a6aa8' } },
+  /** what she holds (:1221), and where her left hand raises it: a mark from her shoulders' centre (:1227), the elbow bent
+   *  by the hint (:794) */
+  items: [{ kind: 'lantern', hand: 'L', color: '#8ff0e0' }], ik: [4.4, -3.4, -2.6, 'sh'], hint: [-1, -.8, -.3],
+  /** her guard step: d seconds, looking about face +- sway, turning at turn (:1225); how near is near (:1217) */
+  guard: { d: 4.6, face: Math.PI / 2, sway: .5, turn: 2.5 }, talkR: 30,
+  /** the lantern's light (radius, intensity times her flicker, colour) and the glow on the ground under it (:1244-1246) */
+  light: { r: 52, i: .65, color: '#6fd6cc' }, glow: { dz: -4, r: 9, k: 1.1, color: '#8ff0e0' }
+};
+const TAU = Math.PI * 2;
+/** her flicker at time t (56-town.js:1244: her own, not the braziers') */
+const ilsaFlicker = t => .9 + .1 * Math.sin(t * 7) * Math.sin(t * 3.3);
+/** Ilsa: where she stands (her place's cell), her facing, the kind of line she said last (ilsaSay), her body */
+const ilsa = { x: 0, y: 0, facing: ILSA.guard.face, said: null, rig: new E.Humanoid(JSON.parse(JSON.stringify(ILSA.rig))) };
+{ const p = P.placeOf.ilsa; if (p) { ilsa.x = p.px; ilsa.y = p.py; } }
+ilsa.rig.update(0, { x: ilsa.x, y: ilsa.y, z: 0, facing: ilsa.facing });
+/** a point in a rig's own frame -> screen pixels, in the view it was drawn in (src/emberdeep/55-town-core.js:15) */
+function rigScreen(rig, p, ox, oy, view) { const v = rig.lastView || view, w = rig.worldOffset(p), s = v.p(w[0], w[1], w[2]); return [ox + s[0], oy + s[1], v.depth(w[0], w[1], w[2])]; }
+/** a gold circlet round her brow with a teal gem at the front (src/emberdeep/56-town.js:1204-1215; px is E.px, and the
+ *  gem's prayer, n.prayK, never comes: she doesn't kneel here) */
+function ilsaCirclet(g, rig, ox, oy, view, n) {
+  const J = rig.J, R = rig.o.headR, H = J.head, v = view.id === 'portrait' ? view : rig.lastView || view;
+  const W = (f, r, z) => rig.worldOffset([H[0] + f * R, H[1] + r * R, H[2] + z * R]), S = w => { const q = v.p(w[0], w[1], w[2]); return [ox + q[0], oy + q[1]]; };
+  const c = rig.worldOffset(H), dc = v.depth(c[0], c[1], c[2]), c0 = S(c), c1 = S(W(0, 1, 0)), rs = Math.hypot(c1[0] - c0[0], c1[1] - c0[1]), lw = Math.max(1, Math.round(rs * .22));
+  let prev = null;
+  for (let i = 0; i <= 20; i++) {   // the band: only the arc on the camera's side of the head
+    const a = i / 20 * TAU, w = W(Math.cos(a) * 1.02, Math.sin(a) * 1.02, .4), d = v.depth(w[0], w[1], w[2]), p = S(w);
+    if (prev && d > dc - .15 && prev.d > dc - .15) { E.px.line(g, prev.p[0], prev.p[1] + 1, p[0], p[1] + 1, '#8a6a2a', lw); E.px.line(g, prev.p[0], prev.p[1], p[0], p[1], '#f0cc60', lw); }
+    prev = { p, d };
+  }
+  const gw = W(1.04, 0, .45); if (v.depth(gw[0], gw[1], gw[2]) > dc) { const q = S(gw), k = n.prayK || 0; E.px.disc(g, q[0], q[1], Math.max(1, rs * .3), '#2a8a8a'); E.px.dot(g, q[0], q[1], k > .4 ? '#ffffff' : '#8ff0e0'); }
+}
+/** a lantern in a rig's hand: an iron lantern on a short chain, a teal flame inside (paintItem's, src/emberdeep/
+ *  56-town.js:807-808 and its lantern, :829-833; px is E.px) */
+function paintLantern(g, rig, ox, oy, view, it) {
+  const H = rig.J['hand' + (it.hand || 'R')], z = (view.zoom || 1) * rig.o.size, [hx, hy] = rigScreen(rig, H, ox, oy, view);
+  const [lx, ly] = [hx, hy + 4 * z], c = it.color || '#8ff0e0';
+  E.px.line(g, hx, hy, lx, ly - 2.5 * z, '#2a2430');
+  E.px.rect(g, lx - 2.2 * z, ly - 3 * z, 4.4 * z, 1.2 * z, '#2a2430'); E.px.rect(g, lx - 2 * z, ly - 1.8 * z, 4 * z, 4.2 * z, c); E.px.rect(g, lx - 1.2 * z, ly - 1.2 * z, 1.4 * z, 2.8 * z, '#f0fffc');
+  E.px.rect(g, lx - 2.2 * z, ly + 2.4 * z, 4.4 * z, 1.2 * z, '#2a2430'); E.px.rect(g, lx - .4 * z, ly - 1.8 * z, Math.max(1, .8 * z), 4.2 * z, '#3a3440');
+}
+/** her left hand to the lantern's mark (the rig hook's IK, src/emberdeep/56-town.js:791-795, at full weight), after each
+ *  step's pose */
+function ilsaIK() {
+  const rig = ilsa.rig, J = rig.J, o = rig.o, T = ILSA.ik; if (!J.shL) return;
+  const b = J.shC, [el, hd] = E.ik3(J.shL, [b[0] + T[0], b[1] + T[1], b[2] + T[2]], o.armUpper, o.armLower, ILSA.hint);
+  J.elbowL = el; J.handL = hd;
+}
+/** her step: looking about, or turned to the Wanderer when he is near */
+function stepIlsa(dt) {
+  const n = ilsa, G = ILSA.guard, near = Math.hypot(hero.x - n.x, hero.y - n.y) < ILSA.talkR;
+  const want = near ? Math.atan2(hero.y - n.y, hero.x - n.x) : G.face + Math.sin((game.time % G.d) / G.d * TAU) * G.sway;
+  n.facing = E.approachAng(n.facing, want, dt * (near ? 5 : G.turn));
+  n.rig.update(dt, { x: n.x, y: n.y, z: 0, facing: n.facing, expr: near ? 'smile' : null });
+  ilsaIK();
+}
+/** her figure, outlined as Emberdeep's townsfolk are (drawNPC, src/emberdeep/55-town-core.js:62-70; a click or a tap
+ *  on it walks to her: pick), the lantern before or behind her as the rig hook paints it (56-town.js:798-802), and its
+ *  light: lit, the canvas lighting's (:1246, glowAt's ground light :235); unlit (a phone), a halo flickering on game
+ *  time, as the fires' are (05-look.js fireHalo) */
+function drawIlsa(r) {
+  const n = ilsa, rig = n.rig, it = ILSA.items[0];
+  r.shadow(n.x, n.y, 5 * ILSA.rig.size, .5);
+  r.actor(n.x, n.y, 0, (g, ox, oy) => {
+    const J = rig.J, v = rig.lastView || r.view, c = rig.worldOffset(E.V3.lerp(J.hipC, J.shC, .5)), w = rig.worldOffset(J.handL);
+    const far = v.depth(w[0], w[1], w[2]) < v.depth(c[0], c[1], c[2]) - .4 * rig.o.size;
+    if (far) paintLantern(g, rig, ox, oy, r.view, it);
+    rig.draw(g, ox, oy, r.view);
+    if (!far) paintLantern(g, rig, ox, oy, r.view, it);
+    ilsaCirclet(g, rig, ox, oy, r.view, n);
+  }, { outline: true, pick: 'ilsa' });
+  if (!r.visible(n.x, n.y, 0, 200, 200, 200)) return;
+  const q = rig.worldOffset(rig.J.handL), x = n.x + q[0], y = n.y + q[1], z = q[2], fl = ilsaFlicker(game.time), Lg = ILSA.light, Gw = ILSA.glow, L = game.lights;
+  if (L.enabled) {
+    const [sx, sy] = r.w(x, y, z + Gw.dz), gp = r.view.toGround(sx + r.ix, sy + r.iy);
+    if (gp) L.add(gp[0], gp[1], 0, Gw.r, Gw.k, { color: Gw.color }); else L.add(x, y, z + Gw.dz, Gw.r, Gw.k, { color: Gw.color });
+    L.add(x, y, z, Lg.r, Lg.i * fl, { color: Lg.color });
+  } else r.queue(x, y, z, g => { const [sx, sy] = r.w(x, y, z); r.glowDisc(g, sx, sy, 7 * fl, Lg.color, .18 * fl); }, { emissive: true, bias: .003 });
+}
+
+/* ---------- her words ---------- */
+/** the version the opening last played on (front:opened), as the page loaded: unset, this is the hall's first visit */
+const OPENED = keep.get('opened', null);
+const ILSA_EN = { first: 'The waystone remembers every page this engine has made. Touch it and go anywhere.', back: 'Back already? The Board still holds {count} notes.', done: 'Every rune is lit. Emberdeep waits.' };
+/** the kind of line that fits now: done once every note is tried; first on a first visit (or with no notes at all);
+ *  else back, the notes still to try */
+const ilsaKind = first => NOTES.length && !untried().length ? 'done' : first || !NOTES.length ? 'first' : 'back';
+/** Ilsa says a line (its kind: ilsaKind), as a toast under her name; she stirs as she speaks (her greeting's kick,
+ *  src/emberdeep/56-town.js:912) */
+function ilsaSay(kind) {
+  ilsa.said = kind; ilsa.rig.kick(2.5);
+  const text = kind === 'back' ? say('front.ilsa.back', { count: untried().length }, ILSA_EN.back) : say('front.ilsa.' + kind, null, ILSA_EN[kind]);
+  ui.toast(say('front.ilsa.name', null, 'Ilsa'), text, 6);
+}
+/** TALK by her: her lines in turn, the waystone's and the notes left (every note tried: that line) */
+function talk() { ilsaSay(ilsaKind(ilsa.said !== 'first')); }
+let welcomed = false;
+/** the hall's welcome, once a visit, the first time the hall shows with nothing open over it (a card or the inbox an
+ *  address opened: once it closes; on a fresh start, the opening's end, A3 item 5): a fresh start (no address, or #hall)
+ *  keeps the version as opened (front:opened), and Ilsa greets: her first line on a first visit that is no return
+ *  (ret), else the notes left (or every one tried). quiet: no word this visit (a lost address's toast says more) */
+function welcome(fresh, ret, quiet) {
+  if (welcomed) return;
+  welcomed = true;
+  if (fresh) keep.set('opened', E.version);
+  if (!quiet) ilsaSay(ilsaKind(!OPENED && !ret));
+}
+
 /* ---------- the cards (E.Shell): a station's card, the Board's inbox, the waystone's directory, the pause menu's items ----------
  * A card: its wing and section, the entry's title and words (its labs.* lines, the list's own prose), and its buttons:
  * Play (the entry's own anchor, which the list made), one for each link the file carries, Back; a note's adds Mark
- * tried (or untried), Next note and All notes. The inbox (the Board's card): the notes in the list's order, 6 a page,
+ * tried (or untried), Next note and All notes; the Ember Gate's reads Emberdeep's save, a Continue for each hero with
+ * one before its Begin the descent (gateActs). The inbox (the Board's card): the notes in the list's order, 6 a page,
  * the untried ones bright and the first of them focused. The directory (the waystone: T, the pad's triangle, the touch
  * button, the pause menu): the wings with their counts, then a wing's stations, 6 a page; picking one carries the
  * Wanderer there and opens its card. Tried marks (D129): front:tried holds, for each note tried, an FNV-1a hash of its
@@ -13767,8 +13920,8 @@ function card(key, o = {}) {
   if (L.added) w.push(say('front.card.added', { date: L.added, age: ago(L.added) }, 'Added {date} · {age}'));
   if (L.made) w.push(say('front.card.made', { date: say(id + '.made', null, L.made) }, 'Made {date}'));   // (made is words, 'in v0.1.0': its labs.* line)
   if (s.note) w.push(v ? say('front.card.tried', { version: v }, 'Tried on v{version}') : say('front.card.untried', null, 'Not tried yet'));
-  const acts = [{ label: say('front.card.play', null, 'Play'), primary: true, fn: () => leave(s, s.main) }];
-  for (const [label, a] of s.links) acts.push({ label: say(id + '.link.' + slug(label), null, label), primary: false, fn: () => leave(s, a) });
+  const acts = key === P.gate ? gateActs(s, id) : [{ label: say('front.card.play', null, 'Play'), primary: true, fn: () => leave(s, s.main) }];
+  if (key !== P.gate) for (const [label, a] of s.links) acts.push({ label: say(id + '.link.' + slug(label), null, label), primary: false, fn: () => leave(s, a) });
   if (s.note) {
     acts.push({ label: v ? say('front.card.unmark', null, 'Mark untried') : say('front.card.mark', null, 'Mark tried'), primary: false, fn: () => { markTried(s, !v); card(key); } });
     // (a new screen over what lay under this card, so its Play takes the focus: the same screen redrawn would keep the
@@ -13783,6 +13936,43 @@ function card(key, o = {}) {
   const kick = s.wing === 'road' || s.wing === 'board' ? sectionTitle(s.section) : say('front.card.kicker', { wing: wingName(s.wing), section: sectionTitle(s.section) }, '{wing} · {section}');
   ui.show('card', { kicker: kick, title: say(id + '.title', null, L.title), text: w.join('\n'), actions: acts, back: null });
   return true;
+}
+
+/* ---------- the Ember Gate's card (the road's Emberdeep; docs/HANDOFF-FRONT.md 3.4): Emberdeep's save, read and never
+ * written (no ed:* key is ever set here). E.store's keys are the same on every page of the file, so the root reads what
+ * Emberdeep wrote. A save counts as Emberdeep's loadSave counts it, a value with a truthy v (src/emberdeep/90-scenes.js:13;
+ * one that won't parse is E.store.get's fallback), and where it has no level or deepest depth, Emberdeep's defaults, 1
+ * and 1, are what it continues with (makeHero, 20-hero.js:19, :22, the save over them, :24). The hero Emberdeep opens
+ * with (05-look.js ED_CHOICE) continues by the list's own Town link, which loads his save and arrives at the waystone
+ * (src/emberdeep/99-start.js:6, :14); any other with a save by an anchor the hall makes from that link's address with
+ * character=<id> (50-arrive.js withParam), never put in #list (the list's anchors stay the list's own: the handoff's
+ * section 10) ---------- */
+/** a saved number (a level, a depth) as Emberdeep continues it: the saved one, or 1 where it has none it can use */
+const savedNum = v => typeof v === 'number' && v >= 1 && v < Infinity ? Math.floor(v) : 1;
+/** Emberdeep's saves: the hero it opens with (named), and [{ id, level, depth }] for each hero with a save, that one first */
+function edSaves() {
+  const named = heroId(E.store.get(ED_CHOICE.key, ED_CHOICE.fallback)), saves = [];
+  for (const id of [named].concat(Object.keys(HEROES).filter(k => k !== named))) {
+    const s = E.store.get(saveKeyOf(id), null);
+    if (s && s.v) saves.push({ id, level: savedNum(s.level), depth: savedNum(s.maxDepth) });
+  }
+  return { named, saves };
+}
+/** the Gate's buttons: a Continue for each hero with a save (the one Emberdeep opens with first, by the Town link),
+ *  Begin the descent (the entry's own anchor: Emberdeep's title), then the entry's links, the Town link among them
+ *  only while that hero has no save (else it is his Continue). The first is focused */
+function gateActs(s, id) {
+  const { named, saves } = edSaves(), town = s.links.find(([, a]) => /#town$/.test(hrefOf(a))), acts = [];
+  for (const v of town ? saves : []) {
+    let a = town[1];
+    if (v.id !== named) { a = document.createElement('a'); a.setAttribute('href', withParam(hrefOf(town[1]), 'character=' + encodeURIComponent(v.id))); }   // (the leave scene puts it in the page to click it)
+    const name = say('front.hero.' + v.id, null, HEROES[v.id].name);
+    acts.push({ label: say('front.gate.continue', { name, level: v.level, depth: v.depth }, 'Continue as {name}, level {level} · Depth {depth} reached'), primary: !acts.length, fn: () => leave(s, a) });
+  }
+  acts.push({ label: say('front.gate.begin', null, 'Begin the descent'), primary: !acts.length, fn: () => leave(s, s.main) });
+  const continued = town && saves.length && saves[0].id === named;
+  for (const [label, a] of s.links) if (!(continued && a === town[1])) acts.push({ label: say(id + '.link.' + slug(label), null, label), primary: false, fn: () => leave(s, a) });
+  return acts;
 }
 
 /* ---------- the inbox: the Board's notes (its rows and words read again at every render: a card closed over it after a
@@ -13843,11 +14033,11 @@ function directoryAt(w) { if (w !== wingAt) { wingAt = w; wingPage = 0; } direct
 /** carry the Wanderer to a place with a swirl, and open it there */
 function jump(key) {
   const p = P.placeOf[key]; if (!p) return;
-  ui.hide(); goal = null; game.timeScale = 1;   // (a fade steps on the scaled dt)
+  ui.hide(); goal = null; game.timeScale = 1; sound('portal');   // (a fade steps on the scaled dt; the sound: 70-audio.js)
   game.go('hall', { at: key, open: key }, { fade: 'swirl', seconds: .35, at: { x: p.x, y: p.y, z: 0 } });
 }
-/** open what a place holds: the Board's inbox, the waystone's directory, a station's card */
-function openPlace(key) { if (key === 'board') inbox(); else if (key === 'waystone') directory(); else card(key); }
+/** open what a place holds: the Board's inbox, the waystone's directory, Ilsa's word (30-hero.js), a station's card */
+function openPlace(key) { if (key === 'board') inbox(); else if (key === 'waystone') directory(); else if (key === 'ilsa') talk(); else card(key); }
 
 /* ---------- arriving and leaving: the address (docs/HANDOFF-FRONT.md 3.6) ----------
  * The hall reads location.hash at start, on hashchange and on pageshow: #hall (where he is; at start the rune circle),
@@ -13882,7 +14072,7 @@ function routeOf(h) {
   if (h.startsWith('at/')) {
     const k = h.slice(3), s = P.byKey[k];
     if (s && s.note) return { at: 'board', open: k, iris: true };
-    return P.placeOf[k] ? { at: k, open: k === 'waystone' ? null : k, iris: true } : { lost: h };
+    return P.placeOf[k] ? { at: k, open: k === 'waystone' || k === 'ilsa' ? null : k, iris: true } : { lost: h };
   }
   // a page's id (a carried page's All labs: ?#<its id>): its station outside To check, the one left if it was this page's
   const left = keep.get('left', null), mine = left && P.byKey[left.key] && P.byKey[left.key].play === h ? P.byKey[left.key] : null;
@@ -13923,22 +14113,24 @@ function leave(s, a) {
   const lang = langOf();
   keep.set('left', { key: s.key, v: E.version, lang });
   try { window.history.replaceState(window.history.state, '', '#' + (s.note ? 'board/' + s.slug : 'at/' + s.key)); } catch (e) { /* a sandboxed frame: the hash stays */ }
-  goal = null; ui.hide(); game.timeScale = 1;   // (a fade steps on the scaled dt)
+  goal = null; ui.hide(); game.timeScale = 1; sound('portal');   // (a fade steps on the scaled dt; the sound: 70-audio.js)
   const p = P.placeOf[s.note ? 'board' : s.key];
   F.leaving = { key: s.key, a, lang };
   game.go('leave', F.leaving, { fade: 'swirl', seconds: .35, at: p ? { x: p.x, y: p.y, z: 0 } : undefined });
 }
-/** the leave scene: the background, while the list's own anchor takes the browser to the page */
+/** the leave scene: the background, while the list's own anchor takes the browser to the page (or one the hall made,
+ *  the Gate's Continue of another hero: put in the page, hidden, to be clicked, and taken out again) */
 const leaveScene = {
   enter(d) {
     lightsFor(false);
     if (!d || !d.a) return;
     let a = d.a;
     if (d.lang && !/[?&]lang=/.test(a.getAttribute('href'))) {   // (a copy that carries the language, as Open and record carries &record=1)
-      a = document.createElement('a'); a.href = withParam(d.a.getAttribute('href'), 'lang=' + encodeURIComponent(d.lang)); a.hidden = true; document.body.appendChild(a);
+      a = document.createElement('a'); a.href = withParam(d.a.getAttribute('href'), 'lang=' + encodeURIComponent(d.lang));
     }
+    const made = !a.isConnected; if (made) { a.hidden = true; document.body.appendChild(a); }
     a.click();
-    if (a !== d.a) a.remove();
+    if (made) a.remove();
   },
   draw() { }
 };
@@ -13987,8 +14179,8 @@ function listPad() {
  * (RUNE_HI) after. Drawn each frame from the tried marks, a decal on the floor, never baked into it (a mark would bake
  * the floor again). When a mark lights the last of them (Mark tried, a return's mark, another page's: markTried and
  * the storage event, 40-cards.js), the circle flares: a ring of light runs out from its centre, the runes blaze white
- * and sparks rise from each. Never on a load that finds them all lit, nor with no notes. The flare's chime and the
- * Wanderer's fist pump are the hall's sound and motion capture's (70-audio.js, 30-hero.js) */
+ * and sparks rise from each, with Emberdeep's chime (heard only after a gesture: 70-audio.js). Never on a load that finds
+ * them all lit, nor with no notes. The Wanderer's fist pump is motion capture's (30-hero.js) */
 const RUNE_R = 48.5, RUNE_COL = { off: '#2f7f82', on: '#6fd6cc', blaze: '#e8fdff' };   // (RUNE's, RUNE_HI's: 20-world.js)
 /** the flare: the game time it began (null: none yet), one waiting for the hall's next step, and whether every rune
  *  was lit when last seen (a load's own reading: no flare for it) */
@@ -14009,7 +14201,7 @@ const runeStrokes = i => [[[-2.5, 0], [2.5, 0]], TWIGS[i % 6], TWIGS[(i % 6 + 1 
 /** the hall's step: a flare waiting starts, its sparks thrown up from every rune (Math.random, in update only) */
 function stepRunes() {
   if (!FLARE.pending) return;
-  FLARE.pending = false; FLARE.t = game.time;
+  FLARE.pending = false; FLARE.t = game.time; sound('chime');   // (once a gesture has come: 70-audio.js)
   const n = NOTES.length, PA = game.particles;
   for (let i = 0; i < n; i++) { const [x, y] = runeAt(i, n); PA.add({ kind: 'spark', x, y, z: 1, vx: (Math.random() - .5) * 30, vy: (Math.random() - .5) * 30, vz: 70 + Math.random() * 60, g: 160, drag: 2, max: .5 + Math.random() * .3, color: RUNE_COL.on }); }
 }
@@ -14033,8 +14225,52 @@ function drawRunes(r) {
   }
 }
 
+/* ---------- the sound (docs/HANDOFF-FRONT.md 3.9): Emberdeep's, never before a gesture ----------
+ * Four of Emberdeep's sounds and its title song, copied (src/emberdeep/70-audio.js:7, :8, :9, :13 and :39-42): the
+ * portal as the hall carries the Wanderer off (leaving for a page, a jump from the waystone), the clang of a hit, the
+ * thud of a landing, the chime of a rune or a fire lit. They are Emberdeep's own, not the engine's presets, so the hall
+ * defines them (game.audio.sfx only warns at a name it doesn't know); and the song goes to game.audio.music as the
+ * object, as Emberdeep's playSong passes it (:44): music('title') would play the engine's own title song (E.songs.title,
+ * bpm 112), not Emberdeep's (bpm 70). Nothing sounds before a gesture: the hall keeps its own flag, set by the first
+ * pointerdown, keydown or touchstart (the events the engine wakes its sound on; a pad's press is none of them), and until
+ * then calls nothing of game.audio, which makes its AudioContext at the first call, and a context may run with no gesture
+ * at all (headless Chromium's does; so may a frame that lets sound play). The song starts at that gesture, in the hall
+ * (a song started earlier would begin part way through: it keeps time on game.real), and stops while the list shows.
+ * 52in1's music and effects volumes reach it through the engine's sound */
+
+/** the sounds the hall plays, Emberdeep's (src/emberdeep/70-audio.js:7, :8, :9, :13) */
+const SOUNDS = {
+  portal: { wave: 'sine', freq: 180, to: 900, dur: .7, vol: .3, vib: [9, .08] },
+  clang: [{ wave: 'square', freq: 1250, to: 1150, dur: .16, vol: .14 }, { wave: 'triangle', freq: 2500, dur: .25, vol: .1 }, { wave: 'noise', freq: 3000, dur: .05, vol: .2 }],
+  thud: [{ wave: 'sine', freq: 90, to: 40, dur: .2, vol: .55 }, { wave: 'noise', freq: 400, to: 100, dur: .12, vol: .3, filter: 'lowpass' }],
+  chime: { wave: 'triangle', freq: 1320, arp: [0, 7, 12], step: .06, dur: .4, vol: .2 }
+};
+/** Emberdeep's title song (src/emberdeep/70-audio.js:39-42), as its object */
+const SONG = { bpm: 70, steps: 4, tracks: [
+  { wave: 'pulse', vol: .09, notes: 'A4 - - - - - - - E5 - - - - - D5 - | C5 - - - - - B4 - A4 - - - - - - - | F4 - - - - - - - C5 - - - - - B4 - | A4 - - - G#4 - - - A4 - - - - - - -' },
+  { wave: 'triangle', vol: .3, notes: 'A2 - - - - - - - A2 - - - - - - - | F2 - - - - - - - F2 - - - - - - - | D2 - - - - - - - D2 - - - - - - - | E2 - - - - - - - E2 - - - - - - -' },
+  { wave: 'square', vol: .03, notes: 'A3 C4 E4 A4 E4 C4 A3 C4 A3 C4 E4 A4 E4 C4 A3 C4 | F3 A3 C4 F4 C4 A3 F3 A3 F3 A3 C4 F4 C4 A3 F3 A3 | D3 F3 A3 D4 A3 F3 D3 F3 D3 F3 A3 D4 A3 F3 D3 F3 | E3 G#3 B3 E4 B3 G#3 E3 G#3 E3 G#3 B3 E4 B3 G#3 E3 G#3' } ] };
+/** on: a gesture has come (key, click or tap), so the hall may sound */
+const SOUND = { on: false };
+/** play one of the hall's sounds (SOUNDS), once a gesture has come; before it, nothing */
+function sound(name, o) { if (SOUND.on && !PLAY.failed) game.audio.sfx(name, o); }
+/** the song as the scene wants it: Emberdeep's title song in the hall (from its start, unless it plays already), none
+ *  elsewhere; before a gesture, nothing */
+function songFor(hall) {
+  if (!SOUND.on || PLAY.failed) return;
+  if (hall) game.audio.music(SONG); else if (game.audio.song) game.audio.stopMusic(.4);
+}
+/** the first gesture: the sounds defined, and the song if the hall shows */
+function unlock() {
+  if (SOUND.on || PLAY.failed) return;
+  SOUND.on = true;
+  for (const k in SOUNDS) game.audio.define(k, SOUNDS[k]);
+  songFor(game.sceneName === 'hall');
+}
+for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, unlock, { capture: true, passive: true });
+
 /* ---------- the scenes, the start, the address and the handles ---------- */
-/** the nearest place to the Wanderer (its key: a station's, 'board', 'waystone'), within reach of its ring, or null */
+/** the nearest place to the Wanderer (its key: a station's, 'board', 'waystone', 'ilsa'), within reach of its ring, or null */
 function nearest() {
   let best = null, bd = 10;
   for (const p of P.places) { const d = Math.hypot(hero.x - p.x, hero.y - p.y); if (d < bd) { bd = d; best = p.key; } }
@@ -14059,6 +14295,8 @@ const F = window.__front = {
   list: on => to(on ? 'list' : 'hall'),
   /** the notes' tried marks: on(key), the version a note was tried on (or null); mark(key, on); left(), the notes still to try */
   tried: { on: key => P.byKey[key] ? triedOn(P.byKey[key]) : null, mark: (key, on) => { if (P.byKey[key]) markTried(P.byKey[key], on !== false); }, left: () => untried().map(n => n.key) },
+  /** Ilsa (30-hero.js): said, the kind of line she said last ('first', 'back', 'done': ilsaKind) or null; talk(), TALK by her */
+  ilsa: { get said() { return ilsa.said; }, talk: () => talk() },
   /** the lights (25-lights.js, D131): rule, the rule's choice by the pointer, apart from the step-down (true: lit); lit,
    *  the lights on now; median, the last 2 s's median frame cost (game.stats.updateMs + renderMs, ms); force(ms), that
    *  cost read as ms from now on (null: the real one again), so a test can make the step-down come */
@@ -14090,14 +14328,17 @@ const hallScene = {
   enter(d) {
     game.timeScale = 1; game.follow(hero); game.cam.snap = true; F.leaving = null;   // (a leave cut short, by the list view: Play works again)
     lightsFor(true);   // (the lights as the rule and the step-down say: 25-lights.js)
+    songFor(true);   // (the title song, once a gesture has come: 70-audio.js)
     if (F.redirect) { d = F.redirect; F.redirect = null; }   // (the address changed during a return's iris: what it names now)
+    if (d && d.lost) welcome(false, false, true);   // (an address that names no place: its toast, and Ilsa quiet this visit)
     if (d) arrive(d);
   },
   update(dt) {
     const I = game.input, open = !!ui.screen, near = nearest();
-    I.touchSet('confirm', say('front.touch.open', null, 'OPEN'), !!near && !open);
+    I.touchSet('confirm', near === 'ilsa' ? say('front.touch.talk', null, 'TALK') : say('front.touch.open', null, 'OPEN'), !!near && !open);
     I.touchSet('waystone', say('front.touch.waystone', null, 'TRAVEL'), !open);
     const c = open || wasOpen ? null : I.clicked(); wasOpen = open;   // (a click in the step a screen closed was the screen's)
+    if (!open) welcome(START !== null && R0 && !Object.keys(R0).length, !!(R0 && R0.iris));   // (Ilsa's word, once a visit: 30-hero.js)
     if (!open) {   // (while a screen is open the Shell holds every action back)
       if (I.pressed('list')) { I.consumeAll(); to('list'); return; }
       if (I.pressed('waystone')) { directory(); return; }
@@ -14105,7 +14346,7 @@ const hallScene = {
       if (I.pressed('confirm') && near) { openPlace(near); return; }
       if (c) clickAt(c);
     }
-    stepHero(dt); stepWorld(dt); stepRunes();
+    stepHero(dt); stepIlsa(dt); stepWorld(dt); stepRunes();
     // the logo fades once he moves off the circle, a key is pressed or a screen opens (until the opening, A3 item 5,
     // takes it over)
     if (LOGO_A.to && (I.anyPressed() || open || Math.hypot(hero.x - C0.x, hero.y - C0.y) > 12)) LOGO_A.to = 0;
@@ -14123,7 +14364,7 @@ const LOGO_A = { a: 0, to: 0 };
  *  bring the hall back, so the page's own links, Tab and scrolling are the browser's */
 const listScene = {
   input: LIST_KEYS,
-  enter() { lightsFor(false); },
+  enter() { lightsFor(false); songFor(false); },
   update() { if (game.input.pressed('cancel')) { game.input.consumeAll(); to('hall'); return; } listPad(); },
   draw() { }
 };
@@ -14175,7 +14416,7 @@ barCount();
  *  card, and a leave under way; the engine adds the time, the camera and the scene */
 game.stateHash = () => [Math.round(hero.x * 10), Math.round(hero.y * 10), Math.round(hero.facing * 100), ui.screen || '', ui.screen === 'card' ? F.card : '', F.leaving ? 1 : 0];
 game.debug = {
-  snapshot() { return { scene: game.sceneName, frames: F.frames, screen: ui.screen, card: ui.screen === 'card' ? F.card : null, near: nearest(), lit: game.lights.enabled, runes: NOTES.length - untried().length, flare: FLARE.t, hero: { x: Math.round(hero.x), y: Math.round(hero.y), cx: Math.floor(hero.x / T), cy: Math.floor(hero.y / T), facing: +hero.facing.toFixed(2) } }; },
+  snapshot() { return { scene: game.sceneName, frames: F.frames, screen: ui.screen, card: ui.screen === 'card' ? F.card : null, near: nearest(), lit: game.lights.enabled, runes: NOTES.length - untried().length, flare: FLARE.t, ilsa: ilsa.said, hero: { x: Math.round(hero.x), y: Math.round(hero.y), cx: Math.floor(hero.x / T), cy: Math.floor(hero.y / T), facing: +hero.facing.toFixed(2) } }; },
   teleport(x, y) { hero.x = x; hero.y = y; hero.vx = hero.vy = 0; game.cam.snap = true; }
 };
 

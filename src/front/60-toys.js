@@ -4,8 +4,8 @@
  * (RUNE_HI) after. Drawn each frame from the tried marks, a decal on the floor, never baked into it (a mark would bake
  * the floor again). When a mark lights the last of them (Mark tried, a return's mark, another page's: markTried and
  * the storage event, 40-cards.js), the circle flares: a ring of light runs out from its centre, the runes blaze white
- * and sparks rise from each. Never on a load that finds them all lit, nor with no notes. The flare's chime and the
- * Wanderer's fist pump are the hall's sound and motion capture's (70-audio.js, 30-hero.js) */
+ * and sparks rise from each, with Emberdeep's chime (heard only after a gesture: 70-audio.js). Never on a load that finds
+ * them all lit, nor with no notes. The Wanderer's fist pump is motion capture's (30-hero.js) */
 const RUNE_R = 48.5, RUNE_COL = { off: '#2f7f82', on: '#6fd6cc', blaze: '#e8fdff' };   // (RUNE's, RUNE_HI's: 20-world.js)
 /** the flare: the game time it began (null: none yet), one waiting for the hall's next step, and whether every rune
  *  was lit when last seen (a load's own reading: no flare for it) */
@@ -26,7 +26,7 @@ const runeStrokes = i => [[[-2.5, 0], [2.5, 0]], TWIGS[i % 6], TWIGS[(i % 6 + 1 
 /** the hall's step: a flare waiting starts, its sparks thrown up from every rune (Math.random, in update only) */
 function stepRunes() {
   if (!FLARE.pending) return;
-  FLARE.pending = false; FLARE.t = game.time;
+  FLARE.pending = false; FLARE.t = game.time; sound('chime');   // (once a gesture has come: 70-audio.js)
   const n = NOTES.length, PA = game.particles;
   for (let i = 0; i < n; i++) { const [x, y] = runeAt(i, n); PA.add({ kind: 'spark', x, y, z: 1, vx: (Math.random() - .5) * 30, vy: (Math.random() - .5) * 30, vz: 70 + Math.random() * 60, g: 160, drag: 2, max: .5 + Math.random() * .3, color: RUNE_COL.on }); }
 }

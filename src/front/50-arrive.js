@@ -31,7 +31,7 @@ function routeOf(h) {
   if (h.startsWith('at/')) {
     const k = h.slice(3), s = P.byKey[k];
     if (s && s.note) return { at: 'board', open: k, iris: true };
-    return P.placeOf[k] ? { at: k, open: k === 'waystone' ? null : k, iris: true } : { lost: h };
+    return P.placeOf[k] ? { at: k, open: k === 'waystone' || k === 'ilsa' ? null : k, iris: true } : { lost: h };
   }
   // a page's id (a carried page's All labs: ?#<its id>): its station outside To check, the one left if it was this page's
   const left = keep.get('left', null), mine = left && P.byKey[left.key] && P.byKey[left.key].play === h ? P.byKey[left.key] : null;
@@ -72,22 +72,24 @@ function leave(s, a) {
   const lang = langOf();
   keep.set('left', { key: s.key, v: E.version, lang });
   try { window.history.replaceState(window.history.state, '', '#' + (s.note ? 'board/' + s.slug : 'at/' + s.key)); } catch (e) { /* a sandboxed frame: the hash stays */ }
-  goal = null; ui.hide(); game.timeScale = 1;   // (a fade steps on the scaled dt)
+  goal = null; ui.hide(); game.timeScale = 1; sound('portal');   // (a fade steps on the scaled dt; the sound: 70-audio.js)
   const p = P.placeOf[s.note ? 'board' : s.key];
   F.leaving = { key: s.key, a, lang };
   game.go('leave', F.leaving, { fade: 'swirl', seconds: .35, at: p ? { x: p.x, y: p.y, z: 0 } : undefined });
 }
-/** the leave scene: the background, while the list's own anchor takes the browser to the page */
+/** the leave scene: the background, while the list's own anchor takes the browser to the page (or one the hall made,
+ *  the Gate's Continue of another hero: put in the page, hidden, to be clicked, and taken out again) */
 const leaveScene = {
   enter(d) {
     lightsFor(false);
     if (!d || !d.a) return;
     let a = d.a;
     if (d.lang && !/[?&]lang=/.test(a.getAttribute('href'))) {   // (a copy that carries the language, as Open and record carries &record=1)
-      a = document.createElement('a'); a.href = withParam(d.a.getAttribute('href'), 'lang=' + encodeURIComponent(d.lang)); a.hidden = true; document.body.appendChild(a);
+      a = document.createElement('a'); a.href = withParam(d.a.getAttribute('href'), 'lang=' + encodeURIComponent(d.lang));
     }
+    const made = !a.isConnected; if (made) { a.hidden = true; document.body.appendChild(a); }
     a.click();
-    if (a !== d.a) a.remove();
+    if (made) a.remove();
   },
   draw() { }
 };

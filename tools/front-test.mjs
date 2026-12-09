@@ -18,7 +18,9 @@
 //      list with 100 more kits and a section it doesn't know (each placed, the overflow in the Annex, every ring reached
 //      from the circle, no two things on one cell, the same plan twice) and its refusals
 //   6. walk and cards (A2): on a ring, near() its key, Enter its card with Play focused, Escape closing it; a click on a
-//      ring walks there and opens its card
+//      ring walks there and opens its card; and (A3) Ilsa: her first line on a first visit (front:opened kept), USE by
+//      her the notes left (one: its form for one), every note tried her last line, a later load and a return the notes
+//      left
 //   7. leave and return (A2): Play on Emberwell's card goes to ?play=arena, and Back comes to #at/line/emberwell, its
 //      card open (with storage blocked too); its All labs goes to ?#arena (the list until the flip, A5)
 //   8. the inbox loop (A2): #board focuses the first untried note; its Play and Back mark it tried (its words' hash, the
@@ -26,18 +28,27 @@
 //      back by the back-forward cache, stubbed on the live hall and once for real (reported, never failed, when the
 //      browser keeps the page out of its cache); and (A3) a rune lit per tried note, the last mark's flare (none on a
 //      load that finds them all lit), the waystone directory's footer the version
+//   9. the Gate (A3): saves Emberdeep made (the Wanderer's, Codex's): with Codex chosen his Continue first (the list's
+//      Town link), the Wanderer's an anchor the hall makes, never in #list; each opens Emberdeep's town with its hero
+//      at its level; the Wanderer chosen, Codex's second; no save, Begin the descent first and Town; a corrupt save no
+//      Continue and no error, one with v alone level 1; the ed:* keys the same after 20 s in the hall
 //  10. drift (A3; extended as later parts copy more): every value the hall copies from Emberdeep and the stress test's
 //      rune hall equal to theirs, read live from a ?play=emberdeep page (__ed) where Emberdeep has it, else from the
 //      sources: bg, the resting zoom, the title room's pillars, braziers, ambient, embers, rune light, logo, version
 //      colour and band, flicker, the braziers' drawing and light, the moss, the stones, runes and wall, the pillars'
-//      wall and the banners' colours
+//      wall and the banners' colours; the heroes (names, colours, save slots), the choice's key, default and unknown-id
+//      rule, the save's fields and loadSave's guard (live too); Ilsa (rig, lantern, circlet, guard step, IK, light);
+//      the four sounds and the title song
 //  11. controls (A2): the hall's keys one action each but the menus' pairs; the list view's none of the browser's;
 //      the jump bar keeps the list view; Tab and Enter there open a page
 //  12. touch (A2), 390x844 at 3x with touch: the touch buttons and the bar's links 44x44 or more, the bar 60 px from
-//      the corner button, no action only a HUD button
+//      the corner button, no action only a HUD button; (A3) USE's label OPEN by a station, TALK by Ilsa
 //  13. lights (A3): a coarse pointer leaves them off; a desktop's rule lights the hall, force(40) turns them off within
 //      2 s, the list view (L) off; 300 frames stepped by hand give the same stateHash with and without the step-down
-//  16. lines (A2): lines-scan at #hall and #board, and under ?lang=en-XA the inbox, a card and the bar all lines
+//  14. the opening (A3): no AudioContext before the first key, click or tap (nor after a pad's press), then Emberdeep's
+//      title song and sounds, the song stopped in the list view (the opening itself: A3 item 5)
+//  16. lines (A2): lines-scan at #hall and #board, and under ?lang=en-XA the inbox, a card and the bar all lines;
+//      (A3) the Gate's card with a Continue, the TALK label and Ilsa's words
 // It serves the repository as tools/labs-test.mjs does (tools/routes.json) and opens the file from disk; CHROMIUM_PATH
 // picks a browser. FRONT_TIMING=report (tools/test-run.mjs --all sets it) prints the timings the later groups take and
 // never fails on them. Usage: node tools/front-test.mjs (run node tools/build.mjs first). Exit code 1 on a failure.
@@ -479,6 +490,46 @@ console.log('6. walk and cards');
   await ctx.close();
 }
 
+{
+  // Ilsa (A3): her first line on a fresh store's first visit (front:opened then kept), TALK by her in turn with the
+  // notes left (a line with plural forms: one note, "note"), every note tried her last line; a later load and a
+  // return the notes left
+  const toast = p => p.evaluate(() => { const t = document.querySelector('.esh-toast'); return t ? [(t.querySelector('b') || {}).textContent, (t.querySelector('p') || {}).textContent] : null; });
+  const FIRST = 'The waystone remembers every page this engine has made. Touch it and go anywhere.', DONE = 'Every rune is lit. Emberdeep waits.', BACK = n => `Back already? The Board still holds ${n} note${n === 1 ? '' : 's'}.`;
+  const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
+  const t0 = await toast(p), s0 = await p.evaluate(() => ({ said: __front.ilsa.said, opened: My3D2dge.store.get('front:opened', null), version: My3D2dge.version, n: __front.tried.left().length }));
+  await p.evaluate(() => __front.go('ilsa')); await p.waitForTimeout(250);
+  const near = await p.evaluate(() => __front.near());
+  await p.keyboard.press('Enter'); await p.waitForTimeout(250);
+  const t1 = await toast(p);
+  await p.keyboard.press('Enter'); await p.waitForTimeout(250);
+  const t2 = await toast(p), screen = await p.evaluate(() => __front.ui.screen);
+  check(t0 && t0[0] === 'Ilsa' && t0[1] === FIRST && s0.said === 'first' && s0.opened === s0.version && near === 'ilsa' && t1 && t1[1] === BACK(s0.n) && t2 && t2[1] === FIRST && screen === null && !errors.length,
+    `Ilsa: her first line as the hall opens (front:opened ${s0.opened} kept); on her ring near() is 'ilsa', and USE has her say the ${s0.n} notes left, then her first line again`, `Ilsa: ${JSON.stringify({ t0, s0, near, t1, t2, screen })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  const keys = await p.evaluate(() => __front.tried.left());
+  await p.evaluate(k => { for (const key of k.slice(1)) __front.tried.mark(key); }, keys); await p.keyboard.press('Enter'); await p.waitForTimeout(250);
+  const t3 = await toast(p);
+  await p.evaluate(k => __front.tried.mark(k), keys[0]); await p.keyboard.press('Enter'); await p.waitForTimeout(250);
+  const t4 = await toast(p), s4 = await p.evaluate(() => __front.ilsa.said);
+  check(t3 && t3[1] === BACK(1) && t4 && t4[1] === DONE && s4 === 'done' && !errors.length, `one note left: "${BACK(1)}" (its form for one); every note tried: "${DONE}"`, `Ilsa's count and last line: ${JSON.stringify({ t3, t4, s4 })}`);
+  await p.evaluate(k => __front.tried.mark(k, false), keys[0]); await p.goto('about:blank'); await p.goto(PLAY + '#hall'); await hallRuns(p);
+  const t5 = await toast(p);
+  check(t5 && t5[1] === BACK(1) && !errors.length, 'a later load: the notes left, not her first line', `a later load: ${JSON.stringify(t5)}`);
+  await ctx.close();
+  const R = await open(PLAY + '#at/line/emberwell'); await hallRuns(R.p);
+  await R.p.waitForFunction(() => __front.ui.screen === 'card', null, { timeout: 5000 }).catch(() => {}); await R.p.waitForTimeout(300);
+  const t6 = await toast(R.p), s6 = await R.p.evaluate(() => __front.ilsa.said);
+  await R.p.keyboard.press('Escape'); await R.p.waitForTimeout(300);
+  const t7 = await toast(R.p), n7 = await R.p.evaluate(() => __front.tried.left().length);
+  check(!s6 && t7 && t7[1] === BACK(n7) && !R.errors.length, 'a return (#at/line/emberwell) on a fresh store: Ilsa quiet while its card shows, then the notes left', `a return: ${JSON.stringify({ t6, s6, t7 })}${R.errors.length ? ' errors: ' + R.errors.join(' | ') : ''}`);
+  // an address that names no place, at start: its toast, and Ilsa quiet
+  const N = await open(PLAY + '#at/nowhere'); await hallRuns(N.p); await N.p.waitForTimeout(500);
+  const t8 = await toast(N.p), s8 = await N.p.evaluate(() => __front.ilsa.said);
+  check(t8 && t8[0] === 'Nowhere here by that name' && !s8 && !N.errors.length, '#at/nowhere at start: its toast, and Ilsa quiet', `#at/nowhere: ${JSON.stringify({ t8, s8 })}${N.errors.length ? ' errors: ' + N.errors.join(' | ') : ''}`);
+  await N.ctx.close();
+  await R.ctx.close();
+}
+
 console.log('7. leave and return');
 for (const [name, init] of [['', undefined], [', storage blocked', NOSTORE]]) {
   const { p, ctx, errors } = await open(PLAY + '#hall', { init }); await hallRuns(p);
@@ -665,13 +716,85 @@ console.log('8. the inbox loop');
   await ctx.close();
 }
 
+console.log('9. the Gate');
+{
+  // saves made as Emberdeep makes them (a ?play=emberdeep page: startGame makes and saves the hero, 90-scenes.js:140;
+  // its own saveGame after the level is set), then the root at #gate in the same browser (E.store's keys are the same
+  // on every page of the file). Each step's buttons are the open card's
+  const ED_PAGE = PLAY + '?play=emberdeep', edUp = p => p.waitForFunction(() => window.__ed && __ed.ED && __ed.ED.mode === 'title', null, { timeout: 60000 }).then(() => true, () => false);
+  const edIn = p => p.waitForFunction(() => window.__ed && __ed.ED && __ed.ED.mode === 'town' && __ed.ED.hero, null, { timeout: 60000 }).then(() => p.evaluate(() => ({ url: location.href, selected: __ed.CHAR.selected, character: __ed.ED.hero.character, level: __ed.ED.hero.level })), () => null);
+  const gate = async p => {
+    if (p.url().split('#')[0] === PLAY) await p.goto('about:blank');   // (a goto to the root at another # would only follow the hash)
+    await p.goto(PLAY + '#gate'); await hallRuns(p);
+    await p.waitForFunction(() => __front.ui.screen === 'card' && __front.card === __front.layout.gate, null, { timeout: 8000 }).catch(() => {});
+    return p.evaluate(() => ({ buttons: [...document.querySelectorAll('.esh-sh button')].map(b => b.textContent.trim()), focus: document.activeElement && document.activeElement.textContent.trim() }));
+  };
+  // the ed:* keys as the root found them as it loaded (window.__edAtStart), and now
+  const ED_KEYS = `window.__edKeys = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^my3d2dge:ed:/.test(k)) o[k] = localStorage.getItem(k); } return o; };
+    if (location.protocol === 'file:' && !/[?&]play=/.test(location.search)) window.__edAtStart = __edKeys();`;
+  const { p, ctx, errors } = await open(ED_PAGE, { init: ED_KEYS }); await edUp(p);
+  const made = await p.evaluate(() => {
+    const save = (id, level, depth) => { __ed.selectCharacter(id); __ed.startGame(true); const h = __ed.ED.hero; h.level = level; h.maxDepth = depth; __ed.saveGame(); };
+    save('wanderer', 5, 4); save('codex', 3, 2);   // (ed:character is Codex's now: selectCharacter wrote it)
+    const S = My3D2dge.store; return { w: S.get('ed:save', null), c: S.get('ed:save:codex', null), named: S.get('ed:character', null) };
+  });
+  check(made.w && made.w.v && made.w.level === 5 && made.c && made.c.v && made.c.level === 3 && made.named === 'codex', 'Emberdeep\'s saves made: the Wanderer at level 5 (ed:save), Codex at level 3 (ed:save:codex), Codex chosen',
+    `the saves Emberdeep made: ${JSON.stringify({ w: made.w && [made.w.v, made.w.level, made.w.maxDepth], c: made.c && [made.c.v, made.c.level, made.c.maxDepth], named: made.named })}`);
+  const W = 'Continue as Wanderer, level 5 · Depth 4 reached', C = 'Continue as Codex, level 3 · Depth 2 reached', BEGIN = 'Begin the descent';
+  // Codex chosen: his Continue first and focused (the list's own Town link), then the Wanderer's, Begin the descent,
+  // the entry's links but Town
+  const g1 = await gate(p), before = await p.evaluate(() => window.__edAtStart);
+  const links = await p.evaluate(() => { const s = __front.station(__front.layout.gate); return s.links.map(([t]) => t); });
+  check(g1.buttons[0] === C && g1.focus === C && g1.buttons[1] === W && g1.buttons[2] === BEGIN && JSON.stringify(g1.buttons.slice(3, -1)) === JSON.stringify(links.filter(t => t !== 'Town')) && !errors.length,
+    `#gate, Codex chosen: "${C}" first and focused, then the Wanderer's, ${BEGIN}, the links but Town`, `#gate, Codex chosen: ${JSON.stringify(g1)}, the links ${JSON.stringify(links)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // 20 s in the hall, the card closed and opened again, Ilsa spoken to: no ed:* key written
+  await p.keyboard.press('Escape'); await p.evaluate(() => { __front.go('ilsa'); __front.ilsa.talk(); }); await p.waitForTimeout(20000);
+  await p.evaluate(() => { __front.go(__front.layout.gate); __front.open(__front.layout.gate); }); await p.waitForTimeout(300);
+  const after = await p.evaluate(() => __edKeys());
+  check(JSON.stringify(after) === JSON.stringify(before) && Object.keys(before).length >= 3, `the ed:* keys (${Object.keys(before).length}) the same before and after 20 s in the hall`, `the ed:* keys changed in the hall: ${JSON.stringify(Object.keys(before))} then ${JSON.stringify(Object.keys(after))}${JSON.stringify(after) === JSON.stringify(before) ? '' : ' (values differ)'}`);
+  // the other hero's Continue: an anchor the hall made, never one of the list's
+  await p.evaluate(() => { HTMLAnchorElement.prototype.click = function () { window.__clicked = { href: this.getAttribute('href'), inList: !!this.closest('#list'), hidden: this.hidden }; }; });
+  await press(p, W); await p.waitForFunction(() => window.__clicked, null, { timeout: 5000 }).catch(() => {});
+  const made2 = await p.evaluate(() => ({ c: window.__clicked, list: [...document.querySelectorAll('#list a')].filter(a => /character=/.test(a.getAttribute('href') || '')).length, stray: [...document.querySelectorAll('a')].filter(a => /character=/.test(a.getAttribute('href') || '')).length }));
+  check(made2.c && /^\?play=emberdeep&character=wanderer#town$/.test(made2.c.href) && !made2.c.inList && !made2.list && !made2.stray, `"Continue as Wanderer" clicks an anchor the hall made (${made2.c && made2.c.href}), not in #list, and takes it out again`, `the Wanderer's Continue: ${JSON.stringify(made2)}`);
+  // clicked for real: Emberdeep's town with the hero each one names
+  await p.evaluate(() => { delete HTMLAnchorElement.prototype.click; });
+  await gate(p);
+  await Promise.all([p.waitForURL(u => /[?&]play=emberdeep\b/.test(u), { timeout: 20000 }).catch(() => {}), press(p, W)]);
+  const t1 = await edIn(p);
+  check(t1 && /\?play=emberdeep&character=wanderer#town$/.test(t1.url) && t1.selected === 'wanderer' && t1.level === 5, '"Continue as Wanderer": ?play=emberdeep&character=wanderer#town, the Wanderer at level 5', `the Wanderer's Continue: ${JSON.stringify(t1)}`);
+  await gate(p);
+  await Promise.all([p.waitForURL(u => /[?&]play=emberdeep\b/.test(u), { timeout: 20000 }).catch(() => {}), press(p, C)]);
+  const t2 = await edIn(p);
+  check(t2 && /\?play=emberdeep#town$/.test(t2.url) && t2.selected === 'codex' && t2.character === 'codex' && t2.level === 3, `"${C}": ?play=emberdeep#town (the Town link), Codex at level 3`, `Codex's Continue: ${JSON.stringify(t2)}`);
+  // the Wanderer chosen: his Continue first, Codex's second, opening ?play=emberdeep&character=codex#town
+  await p.evaluate(() => __ed.selectCharacter('wanderer'));
+  const g3 = await gate(p);
+  await Promise.all([p.waitForURL(u => /[?&]play=emberdeep\b/.test(u), { timeout: 20000 }).catch(() => {}), press(p, C)]);
+  const t3 = await edIn(p);
+  check(g3.buttons[0] === W && g3.buttons[1] === C && t3 && /\?play=emberdeep&character=codex#town$/.test(t3.url) && t3.selected === 'codex' && t3.level === 3, `the Wanderer chosen: his Continue first, Codex's second, opening ?play=emberdeep&character=codex#town`, `the Wanderer chosen: ${JSON.stringify({ g3, t3 })}`);
+  // no save: Begin the descent first, the Town link kept (the saves taken away by the root's page: Emberdeep's own,
+  // left in its town, might save again)
+  await gate(p); await p.evaluate(() => { const S = My3D2dge.store; S.remove('ed:save'); S.remove('ed:save:codex'); S.remove('ed:save:dan'); });
+  const g4 = await gate(p);
+  check(g4.buttons[0] === BEGIN && g4.focus === BEGIN && g4.buttons.includes('Town') && !g4.buttons.some(b => /^Continue/.test(b)), `no save: ${BEGIN} first and focused, the Town link on the card`, `no save: ${JSON.stringify(g4)}`);
+  // a corrupt save (unparsable; an object with no v): no Continue, nothing thrown; one with v and nothing else: level 1, depth 1
+  await p.evaluate(() => { localStorage.setItem('my3d2dge:ed:save', '{not json'); My3D2dge.store.set('ed:save:codex', { level: 3, maxDepth: 2 }); My3D2dge.store.set('ed:save:dan', 'level 9'); });
+  const g5 = await gate(p);
+  check(!g5.buttons.some(b => /^Continue/.test(b)) && g5.buttons[0] === BEGIN && !errors.length, 'a corrupt save (unparsable, no v, a string): no Continue, no error', `a corrupt save: ${JSON.stringify(g5)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await p.evaluate(() => My3D2dge.store.set('ed:save', { v: 1 }));
+  const g6 = await gate(p);
+  check(g6.buttons[0] === 'Continue as Wanderer, level 1 · Depth 1 reached' && !errors.length, 'a save with v alone: "Continue as Wanderer, level 1 · Depth 1 reached", as Emberdeep continues it', `a save with v alone: ${JSON.stringify(g6)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+
 console.log('10. drift');
 {
   // every value the hall copies from Emberdeep (and the stress test's rune hall), against Emberdeep's own: its live
   // registries where it has them (a ?play=emberdeep page: __ed), else its sources. The hall's side: 05-look.js's
   // constants, evaluated alone (E.hex is all they call), and the other parts' sources
   const src = f => readFileSync(join(root, f), 'utf8'), front = f => src('src/front/' + f), m = (text, re) => re.exec(text) || [], cap = (text, re) => { const r = re.exec(text); return r ? r.slice(1) : undefined; };
-  const look = runInNewContext(front('05-look.js') + '\n;({ TITLE_ROOM, PILLAR_WALL, BRAZIER, flicker, EMBERS, RUNE_LIGHT, TITLE_AMBIENT, LOGO, BANNERS, MOSS })', { E: { hex: s => s } });
+  const look = runInNewContext(front('05-look.js') + '\n;({ TITLE_ROOM, PILLAR_WALL, BRAZIER, flicker, EMBERS, RUNE_LIGHT, TITLE_AMBIENT, LOGO, BANNERS, MOSS, HEROES, ED_CHOICE, heroId, saveKeyOf })', { E: { hex: s => s } });
   const scenes = src('src/emberdeep/90-scenes.js'), levels = src('src/emberdeep/50-levels-core.js'), core = src('src/emberdeep/00-core.js'), stress = src('src/stress.game.js'), world = front('20-world.js');
   const same = (what, mine, theirs, whose = 'Emberdeep\'s') => { const a = JSON.stringify(mine), b = JSON.stringify(theirs), short = b && b.length > 90 ? b.slice(0, 87) + '...' : b;
     check(b !== undefined && a === b, `drift: ${what}, as ${whose} (${short})`, `drift: ${what}: the hall's ${a}, ${whose} ${b}`); };
@@ -710,14 +833,65 @@ console.log('10. drift');
   same('the runes\' colours (60-toys.js)', cap(front('60-toys.js'), /RUNE_COL = \{ off: '(#\w+)', on: '(#\w+)'/), cap(stress, /RUNE = \[\.\.\.E\.hex\('(#\w+)'\)[^\]]*\], RUNE_HI = \[\.\.\.E\.hex\('(#\w+)'\)/), 'the stress test\'s');
   same('the moss', look.MOSS, cap(stress, /MOSS = \[E\.hex\('(#\w+)'\), E\.hex\('(#\w+)'\)\]/), 'the stress test\'s');
   same('the walls (type 1)', m(world, /const WALLS = \{ 1: (\{[^}]*\})/)[1], m(stress, /^\s*1: (\{ h: \d+, cut: [^}]*\}),$/m)[1], 'the stress test\'s');
+  // the Gate (A3): the choice's key and default and the unknown-id rule (18-characters.js:51, :55; 63-character-menu.js:4),
+  // the save's guard and its fields (90-scenes.js:10-13; makeHero's level and depth, 20-hero.js:19, :22), as 40-cards.js
+  // reads them
+  const chars = src('src/emberdeep/18-characters.js'), menu = src('src/emberdeep/63-character-menu.js'), heroJs = src('src/emberdeep/20-hero.js'), cards = front('40-cards.js');
+  same('the choice\'s key and default', look.ED_CHOICE, (c => c[1] && { key: c[1], fallback: c[2] })(m(chars, /wanted: qs\.get\('character'\) \|\| E\.store\.get\('(\w[\w:]*)', '(\w+)'\)/)));
+  same('the key a choice is written to (63-character-menu.js)', look.ED_CHOICE.key, m(menu, /E\.store\.set\("([\w:]+)", CHAR\.selected\)/)[1]);
+  same('an unknown id\'s hero', ['nope', '__proto__', 'constructor', 7].map(look.heroId), (f => f && ['nope', '__proto__', 'constructor', 7].map(() => f))(m(chars, /const characterId = id => \(Object\.hasOwn\(CHARACTERS, id\) \? id : '(\w+)'\);/)[1]));
+  const keys = list(m(scenes, /^const SAVE_KEYS = (\[[^\]]*\]);/m)[1]) || [];
+  check(keys.includes('level') && keys.includes('maxDepth') && /\bs\.level\b/.test(cards) && /\bs\.maxDepth\b/.test(cards), 'drift: the save\'s level and maxDepth, among SAVE_KEYS (90-scenes.js:10), are what the Gate reads', `drift: SAVE_KEYS ${JSON.stringify(keys)}; the Gate reads s.level ${/\bs\.level\b/.test(cards)}, s.maxDepth ${/\bs\.maxDepth\b/.test(cards)}`);
+  check(/function loadSave\([^)]*\) \{ const s = characterSave\(identity\); if \(!s \|\| !s\.v\) return null;/.test(scenes) && /o\.v = 1; E\.store\.set\(characterSaveKey\(h\.character\), o\)/.test(scenes) && /if \(s && s\.v\) saves\.push/.test(cards),
+    'drift: loadSave\'s guard (an object with v, 90-scenes.js:13; saveGame sets v 1, :12), the Gate\'s', 'drift: loadSave\'s guard or saveGame\'s v differs from the Gate\'s (90-scenes.js:12-13, 40-cards.js edSaves)');
+  check(/\blevel: 1, xp: 0\b/.test(heroJs) && /\bmaxDepth: 1, unlocked\b/.test(heroJs) && /const savedNum = v => typeof v === 'number' && v >= 1 && v < Infinity \? Math\.floor\(v\) : 1;/.test(cards),
+    'drift: a save with no level or depth: level 1 and depth 1, as makeHero starts them (20-hero.js:19, :22)', 'drift: makeHero\'s level or maxDepth no longer starts at 1 (20-hero.js:19, :22), or the Gate\'s default differs');
+  // Ilsa (A3): her figure, step, lantern and light (src/emberdeep/56-town.js:786-833, :1196-1258), the hall's from 30-hero.js
+  const town = src('src/emberdeep/56-town.js'), townCore = src('src/emberdeep/55-town-core.js'), heroF = front('30-hero.js'), lit = (text, name) => { const i = text.indexOf('const ' + name + ' = {'); if (i < 0) return undefined; for (let k = text.indexOf('{', i), d = 0; k < text.length; k++) { if (text[k] === '{') d++; else if (text[k] === '}' && !--d) return runInNewContext('(' + text.slice(text.indexOf('{', i), k + 1) + ')'); } };
+  const ILSA = lit(heroF, 'ILSA'), px = t => (t || '').replace(/E\.px\./g, 'px.'), trim = t => t && t.split('\n').map(l => l.trim()).join('\n');
+  same('Ilsa\'s circlet, as drawn (E.px for px)', px(body(heroF, 'ilsaCirclet')), body(town, 'ilsaCirclet'));
+  same('rigScreen (55-town-core.js:15)', body(heroF, 'rigScreen'), body(townCore, 'rigScreen'));
+  const lan = m(town, /\} else if \(it\.kind === 'lantern'\) \{[^\n]*\n([\s\S]*?)\n  \} else if/)[1], mine = m(heroF, /function paintLantern\([^)]*\) \{\n[^\n]*\n([\s\S]*?)\n\}/)[1];
+  same('her lantern, as paintItem paints one (E.px for px)', trim(px(mine)), trim(lan));
+  same('the lantern\'s far test and the IK\'s elbow hint (56-town.js:797, :800)', [ILSA.hint, /v\.depth\(w\[0\], w\[1\], w\[2\]\) < v\.depth\(c\[0\], c\[1\], c\[2\]\) - \.4 \* rig\.o\.size/.test(heroF)],
+    (h => h[1] && [[num(h[1]), -num(h[2]), num(h[3])], /return v\.depth\(w\[0\], w\[1\], w\[2\]\) < dc - \.4 \* o\.size;/.test(town)])(m(town, /o\.armUpper, o\.armLower, \[(-?[\d.]+), \(sd === 'L' \? -1 : 1\) \* ([\d.]+), (-?[\d.]+)\]\)/)));
+  const ilsaDef = town.slice(town.indexOf("townNPC('ilsa'")), fl = m(ilsaDef, /after\(n, r\) \{\s*const t = game\.time, fl = (.+?);\n/)[1], ga = m(ilsaDef, /glowAt\(r, p\[0\], p\[1\], p\[2\] - (\d+), (\d+), ([\d.]+), '(#\w+)'\); L\.add\(p\[0\], p\[1\], p\[2\], (\d+), ([\d.]+) \* fl, \{ color: '(#\w+)' \}\);/);
+  same('her lantern\'s light and glow (56-town.js:1244-1246) and its flicker', [ILSA.glow, ILSA.light, m(heroF, /const ilsaFlicker = t => (.+);/)[1]],
+    ga[1] && fl && [{ dz: -num(ga[1]), r: num(ga[2]), k: num(ga[3]), color: ga[4] }, { r: num(ga[5]), i: num(ga[6]), color: ga[7] }, fl]);
+  // the sound (A3): the four sounds and the title song, as 70-audio.js copies them (read live below too)
+  const aud = front('70-audio.js'), SOUNDS = lit(aud, 'SOUNDS'), SONG = lit(aud, 'SONG');
   // live: the pillars' wall (REG.themes.crypt.walls[2], 50-levels-core.js:228) and the banners' colours (the characters')
   const { p, ctx, errors } = await open(PLAY + '?play=emberdeep');
   await p.waitForFunction(() => window.__ed && __ed.REG && __ed.CHARACTERS, null, { timeout: 30000 }).catch(() => {});
-  const ed = await p.evaluate(ids => window.__ed ? { wall: __ed.REG.themes.crypt.walls[2], colors: ids.map(id => __ed.CHARACTERS[id] && __ed.CHARACTERS[id].color) } : null, look.BANNERS.map(b => b.id));
+  const ed = await p.evaluate(ids => {
+    if (!window.__ed) return null;
+    const C = __ed.CHARACTERS, I = __ed.REG.npcs.ilsa, g = I && I.steps[0], A = __ed.game.audio;
+    return { wall: __ed.REG.themes.crypt.walls[2], colors: ids.map(id => C[id] && C[id].color),
+      heroes: Object.fromEntries(Object.keys(C).map(id => [id, { name: C[id].name, color: C[id].color, key: __ed.characterSaveKey(id) }])), unknown: ['nope', '__proto__', 'constructor'].map(id => __ed.characterSaveKey(id)),
+      ilsa: I && { rig: I.rig, items: I.items(), face: String(I.face), talkR: I.talkR, guard: { d: g.d, turn: g.turn, face: String(g.face), ik: g.ik() } },
+      sounds: Object.fromEntries(['portal', 'clang', 'thud', 'chime'].map(k => [k, A.presets[k]])), song: (({ id, ...s }) => s)(__ed.REG.songs.title) };   // (def gives a part its id)
+  }, look.BANNERS.map(b => b.id));
   const W2 = ed && ed.wall, pick = o => o && { h: o.h, top: o.top, side: o.side, line: o.line, course: o.course, roof: o.roof };
   same('the pillars\' wall (wall type 2, live)', pick(look.PILLAR_WALL), pick(W2));
   check(ed && W2 && Object.keys(W2).sort().join() === Object.keys(look.PILLAR_WALL).sort().join(), 'drift: the pillars\' wall holds nothing the hall\'s copy lacks', `drift: the pillars' wall: Emberdeep's keys ${W2 && Object.keys(W2).join(', ')}, the hall's ${Object.keys(look.PILLAR_WALL).join(', ')}`);
   same('the banners\' colours (live)', look.BANNERS.map(b => b.color), ed && ed.colors);
+  // the heroes the Gate names: every one of Emberdeep's, its name, colour and save slot; an unknown id the Wanderer's
+  same('the heroes, their names, colours and save slots (live)', Object.fromEntries(Object.keys(look.HEROES).map(id => [id, { name: look.HEROES[id].name, color: look.HEROES[id].color, key: look.saveKeyOf(id) }])), ed && ed.heroes);
+  same('an unknown id\'s save slot (live)', ['nope', '__proto__', 'constructor'].map(look.saveKeyOf), ed && ed.unknown);
+  // Ilsa, live: her rig, what she holds, her circlet, how near is near and her guard step (56-town.js:1216-1227)
+  const I = ed && ed.ilsa, G = ILSA.guard;
+  same('Ilsa\'s rig (live)', ILSA.rig, I && I.rig);
+  same('what Ilsa holds (live)', ILSA.items, I && I.items);
+  same('Ilsa\'s circlet (live)', String(px(body(heroF, 'ilsaCirclet'))).replace(/\s+/g, ' '), I && I.face.replace(/\s+/g, ' '));
+  const look0 = I && /^\(n, u\) => Math\.PI \/ 2 \+ Math\.sin\(u \* TAU\) \* ([\d.]+)$/.exec(I.guard.face);
+  same('her guard step: seconds, turn, where she looks (about a quarter turn, give or take), her lantern\'s mark; how near is near (live)', [G.d, G.turn, G.face, G.sway, { L: ILSA.ik }, ILSA.talkR],
+    look0 && [I.guard.d, I.guard.turn, Math.PI / 2, num(look0[1]), I.guard.ik, I.talkR]);
+  // the sounds and the title song, live (Emberdeep's own A.define and def('songs', 'title'), 70-audio.js:7-13, :39-42)
+  same('the four sounds (live)', SOUNDS, ed && ed.sounds);
+  same('the title song (live)', SONG, ed && ed.song);
+  // loadSave's guard, live: a save with no v makes a new level-1 hero, one with v: 1 loads (the Wanderer's slot)
+  const guard = await p.evaluate(() => { const S = My3D2dge.store, out = []; for (const s of [{ level: 4, maxDepth: 3 }, { v: 1, level: 4, maxDepth: 3 }, { v: 1 }]) { S.set('ed:save', s); const h = __ed.loadHeroOrNew('wanderer'); out.push([h.level, h.maxDepth]); } S.remove('ed:save'); return out; });
+  same('loadSave\'s guard, live (no v: a new hero; v: loaded; v alone: level 1, depth 1)', [[1, 1], [4, 3], [1, 1]], guard);
   check(!errors.length, 'drift: Emberdeep\'s page loaded without an error', 'drift: Emberdeep\'s page: ' + errors.slice(0, 3).join(' | '));
   await ctx.close();
 }
@@ -765,6 +939,10 @@ console.log('12. touch (390x844, 3x, touch)');
   const only = r.hb.filter(l => !r.touch.concat(r.bar).some(b => b.text === l));
   check(r.touch.length >= 2 && !small.length && !close.length && !only.length && !errors.length, `${r.touch.length} touch buttons (${r.touch.map(b => b.text).join(', ')}) and ${r.bar.length} bar links each at least 44x44, the bar 60 px or more from the corner button, no action only a HUD button`,
     `touch: ${JSON.stringify({ touch: r.touch.map(b => b.text), small, close, only, corner: !!r.corner })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // USE's label follows what is near (A3): OPEN by a station, TALK by Ilsa
+  const use = async key => { await p.evaluate(k => __front.go(k), key); await p.waitForTimeout(300); return p.evaluate(() => { const e = document.querySelector('[data-act="confirm"]'); return e && e.getBoundingClientRect().width > 0 ? e.textContent.trim() : null; }); };
+  const labels = [await use('line/emberwell'), await use('ilsa')];
+  check(labels[0] === 'OPEN' && labels[1] === 'TALK', 'USE\'s touch label: OPEN by a station, TALK by Ilsa', `USE's touch label: ${JSON.stringify(labels)}`);
   await ctx.close();
 }
 
@@ -820,6 +998,33 @@ console.log('13. lights');
     `the step-down: ${JSON.stringify({ frames: a.hs.length, firstDiff: diff, a: diff < 0 ? null : a.hs[diff], b: diff < 0 ? null : b.hs[diff], lit: [a.lit0, a.lit, b.lit0, b.lit] })}${a.errors.concat(b.errors).length ? ' errors: ' + a.errors.concat(b.errors).join(' | ') : ''}`);
 }
 
+console.log('14. the opening (from A3: no sound before a gesture)');
+{
+  // nothing of game.audio before the first key, click or tap: no AudioContext made (headless Chromium runs one with no
+  // gesture, so the check is the hall's own gate, not the browser's), not after a pad's press (a stubbed pad: a press is
+  // no gesture); from a key, Emberdeep's title song (bpm 70, not the engine's own 'title', 112) and its sounds defined;
+  // the list view (L) stops the song, the hall again starts it
+  const AC = `{ const A = window.AudioContext; window.__acs = 0; if (A) window.AudioContext = class extends A { constructor(...a) { super(...a); window.__acs++; } }; }
+    { let on = false; window.__pad = v => { on = v; }; const b = i => ({ pressed: on && i === 0, touched: on && i === 0, value: on && i === 0 ? 1 : 0 });
+      Object.defineProperty(navigator, 'getGamepads', { value: () => [{ id: 'a test pad', index: 0, connected: true, mapping: 'standard', timestamp: performance.now(), axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => b(i)) }] }); }`;
+  const audio = p => p.evaluate(() => { const A = __front.game.audio, s = A.song && A.song.src; return { acs: window.__acs, ctx: !!A.ctx, song: s ? s.bpm : null, sounds: ['portal', 'clang', 'thud', 'chime'].filter(k => A.presets[k]).length }; });
+  const { p, ctx, errors } = await open(PLAY + '#hall', { init: AC }); await hallRuns(p);
+  await p.waitForTimeout(1500);
+  const s0 = await audio(p);
+  await p.evaluate(() => __pad(true)); await p.waitForTimeout(400); await p.evaluate(() => __pad(false)); await p.waitForTimeout(400);
+  const s1 = await audio(p), pad = await p.evaluate(() => __front.game.input.lastDevice || null);
+  await p.keyboard.press('ArrowRight'); await p.waitForTimeout(300);
+  const s2 = await audio(p);
+  await p.keyboard.press('l'); await p.waitForFunction(() => __front.game.sceneName === 'list', null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(300);
+  const s3 = await audio(p);
+  await p.keyboard.press('Escape'); await p.waitForFunction(() => __front.game.sceneName === 'hall', null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(300);
+  const s4 = await audio(p);
+  check(!s0.acs && !s0.ctx && !s0.song && pad === 'gamepad' && !s1.acs && !s1.ctx && !s1.song && !errors.length, 'no AudioContext before a gesture: none as the hall runs, none after a pad\'s press (read: the last device the pad)', `sound before a gesture: ${JSON.stringify({ s0, s1, pad })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  check(s2.acs === 1 && s2.ctx && s2.song === 70 && s2.sounds === 4 && s3.song === null && s4.song === 70 && !errors.length, 'from the first key: one AudioContext, Emberdeep\'s title song (bpm 70) and its four sounds; the list view stops the song, the hall starts it again',
+    `sound from a key: ${JSON.stringify({ s2, s3, s4 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+
 console.log('16. lines');
 for (const args of [['#hall'], ['#board', '--keys', 'down']]) {
   const q = spawnSync(process.execPath, ['tools/lines-scan.mjs', 'index.html', ...args], { cwd: root, encoding: 'utf8', timeout: 180000 }), said = ((q.stdout || '') + (q.stderr || '')).trim().split('\n');
@@ -841,17 +1046,26 @@ for (const args of [['#hall'], ['#board', '--keys', 'down']]) {
   await p.evaluate(() => { const s = __front.stations.find(t => t.entry.question && t.links.length) || __front.stations.find(t => t.links.length); __front.open(s.key); }); await p.waitForTimeout(300);
   const card = await texts(p, '.esh-sh');
   const made = await p.evaluate(() => { const s = __front.stations.find(t => t.entry.made); __front.open(s.key); return s.entry.made; }); await p.waitForTimeout(300);
-  const road = await texts(p, '.esh-sh'), bad = [...inbox, ...card, ...bar].filter(plain).concat(road.filter(t => t.includes(made)));
-  check(inbox.length && card.length && bar.length && !bad.length && !errors.length, `under ?lang=en-XA: the inbox's ${pages} pages (${inbox.length} texts), a card (${card.length}), a road card's Made and the bar (${bar.length}) all lines`, `under ?lang=en-XA, not lines: ${JSON.stringify(bad.slice(0, 8))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  const road = await texts(p, '.esh-sh');
+  await p.evaluate(() => { My3D2dge.store.set('ed:save', { v: 1, level: 2, maxDepth: 3 }); __front.open(__front.layout.gate); }); await p.waitForTimeout(300);   // (the Gate's card with a Continue: A3)
+  const gate = await texts(p, '.esh-sh'), bad = [...inbox, ...card, ...bar, ...gate].filter(plain).concat(road.filter(t => t.includes(made)));
+  check(inbox.length && card.length && bar.length && gate.length && !bad.length && !errors.length, `under ?lang=en-XA: the inbox's ${pages} pages (${inbox.length} texts), a card (${card.length}), a road card's Made, the Gate's card with a Continue (${gate.length}) and the bar (${bar.length}) all lines`, `under ?lang=en-XA, not lines: ${JSON.stringify(bad.slice(0, 8))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
 }
 
 {
   // the HUD on a phone under en-XA: the hall's touch labels (USE's, by a station, and the waystone's)
   const { p, ctx, errors } = await open(PLAY + '?lang=en-XA#hall', { ctxo: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true } }); await hallRuns(p);
+  const plain = s => /\p{L}{3,}/u.test(s) && !/[[\]áéíóúñçÁÉÍÓÚÑÇ]/.test(s);
+  const welcome = await p.evaluate(() => { const t = document.querySelector('.esh-toast'); return t ? [...t.querySelectorAll('b, p')].map(e => e.textContent) : []; });
   await p.evaluate(() => __front.go('line/emberwell')); await p.waitForTimeout(500);
   const hud = await p.evaluate(() => ['confirm', 'waystone'].map(a => { const e = document.querySelector(`[data-act="${a}"]`); return e && e.getBoundingClientRect().width > 0 ? e.textContent.trim() : null; }));
-  check(hud.every(t => t && /[[\]]/.test(t)) && !errors.length, `under ?lang=en-XA on a phone: the touch labels ${JSON.stringify(hud)} are lines`, `the touch labels under en-XA: ${JSON.stringify(hud)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await p.evaluate(() => __front.go('ilsa')); await p.waitForTimeout(500);
+  hud.push(await p.evaluate(() => { const e = document.querySelector('[data-act="confirm"]'); return e && e.getBoundingClientRect().width > 0 ? e.textContent.trim() : null; }));
+  await p.evaluate(() => __front.ilsa.talk()); await p.waitForTimeout(200);
+  const said = await p.evaluate(() => { const t = document.querySelector('.esh-toast'); return t ? [...t.querySelectorAll('b, p')].map(e => e.textContent) : []; });
+  check(hud.every(t => t && /[[\]]/.test(t)) && welcome.length === 2 && said.length === 2 && !welcome.concat(said).some(plain) && !errors.length, `under ?lang=en-XA on a phone: the touch labels ${JSON.stringify(hud)} and Ilsa's name and words are lines`,
+    `the touch labels and Ilsa's words under en-XA: ${JSON.stringify({ hud, welcome, said })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
 }
 

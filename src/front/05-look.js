@@ -54,9 +54,19 @@ const TITLE_AMBIENT = .1, HALL_AMBIENT = .58;
  *  90-scenes.js:241); its version's colour (:248, where Emberdeep draws its own upper-cased words: the hall shows
  *  E.versionLabel()'s, as a line); the dark band behind it, bg at .55 (:240) */
 const LOGO = { colors: ['#fff6c8', '#ffd36a', '#ff8a3a', '#b83a1a'], depth: 3, scale: H => H < 260 ? 3 : 4, version: '#6f6788', band: .55 };
-/** the banners by the Gate, in the colours of Emberdeep's other heroes (src/emberdeep/21-codex.js:444,
- *  22-char-dan.js:518) */
-const BANNERS = [{ id: 'codex', color: '#9cebdd', cx: 26 }, { id: 'dan', color: '#c890ff', cx: 38 }];
+/** Emberdeep's heroes, the ones a player picks: their ids, names and colours, and each one's save slot (saveKey, else
+ *  'ed:save:' + its id), in the order Emberdeep registers them (src/emberdeep/18-characters.js:72-77, the Wanderer, the
+ *  original slot his; 21-codex.js:441-444; 22-char-dan.js:517-518). The Gate's banners and its card (40-cards.js) */
+const HEROES = { wanderer: { name: 'Wanderer', color: '#6fd6cc', saveKey: 'ed:save' }, codex: { name: 'Codex', color: '#9cebdd' }, dan: { name: 'Dan', color: '#c890ff' } };
+/** the hero Emberdeep opens with: the one its last choice names (E.store ed:character, the Wanderer without one), an id
+ *  it doesn't know counting as the Wanderer (src/emberdeep/18-characters.js:51, :55) */
+const ED_CHOICE = { key: 'ed:character', fallback: 'wanderer' };
+/** a hero's id as Emberdeep reads one: one it doesn't know is the Wanderer's (src/emberdeep/18-characters.js:51) */
+const heroId = id => Object.hasOwn(HEROES, id) ? id : 'wanderer';
+/** a hero's save slot, as Emberdeep's characterSaveKey makes it (src/emberdeep/18-characters.js:60) */
+const saveKeyOf = id => HEROES[heroId(id)].saveKey || 'ed:save:' + heroId(id);
+/** the banners by the Gate, in the colours of Emberdeep's other heroes */
+const BANNERS = [{ id: 'codex', color: HEROES.codex.color, cx: 26 }, { id: 'dan', color: HEROES.dan.color, cx: 38 }];
 /** moss on the flagstones beside a wall (the stress test's colours, src/stress.game.js:44; Emberdeep's rule, a wall
  *  of type 1 beside the cell and noise over .55: 50-levels-core.js:323-324) */
 const MOSS = [E.hex('#3f5a44'), E.hex('#4d6b4b')];
