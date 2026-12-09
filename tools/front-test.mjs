@@ -239,13 +239,16 @@ const NEVER = () => 'window.__front = { frames: 0, drawn: 0 };';   // (it starts
     const b = document.getElementById('front-list'), c = document.getElementById('e3-corner'), r = () => [document.getElementById('front-bar').getBoundingClientRect(), document.getElementById('jump').getBoundingClientRect()];
     const over = ([a, n]) => a.bottom > n.top + 1 && a.top < n.bottom - 1 && a.right > n.left && a.left < n.right;
     const top = over(r()); document.documentElement.style.scrollBehavior = 'auto'; document.getElementById('kits').scrollIntoView(); await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
-    return { text: b.textContent.trim(), href: b.getAttribute('href'), corner: !!c && getComputedStyle(c).display !== 'none', top, scrolled: over(r()) };
+    const sh = window.__front && __front.game.shell && __front.game.shell.root;
+    return { text: b.textContent.trim(), href: b.getAttribute('href'), corner: !!c && getComputedStyle(c).display !== 'none', shell: !!sh && getComputedStyle(sh).display !== 'none', top, scrolled: over(r()) };
   });
-  check(lv.text === 'Back to the hall' && lv.href === '#hall' && !lv.corner && !lv.top && !lv.scrolled, 'the list view: Back to the hall in the bar, no corner button, the jump bar uncovered', `the list view: ${JSON.stringify(lv)}`);
+  check(lv.text === 'Back to the hall' && lv.href === '#hall' && !lv.corner && !lv.shell && !lv.top && !lv.scrolled, 'the list view: Back to the hall in the bar, none of the hall\'s corner button or HUD, the jump bar uncovered', `the list view: ${JSON.stringify(lv)}`);
   await p.click('#front-list');
   const back = await hallRuns(p), st2 = await state(p), label = await p.evaluate(() => [document.getElementById('front-list').textContent.trim(), location.hash]);
   check(back && st2.front && !st2.listview && !st2.failed && label[0] === 'Every page' && label[1] === '#hall', `a hall started at #list: Back to the hall brings the hall (${st2.frames} frames), the bar's Every page again`, `a hall started at #list, then Back to the hall: ${JSON.stringify({ st2, label })}`);
   await p.keyboard.press('l'); await p.waitForFunction(() => document.documentElement.classList.contains('listview'), null, { timeout: 5000 }).catch(() => {});
+  const atTop = await p.evaluate(() => [Math.round(scrollY), Math.round(document.getElementById('front-bar').getBoundingClientRect().top)]);
+  check(atTop[0] === 0 && atTop[1] >= 0, 'L opens the list at its top, the bar in sight', `L opened the list scrolled to ${atTop[0]}, the bar at ${atTop[1]}`);
   await p.keyboard.press('Escape'); await p.waitForFunction(() => document.documentElement.classList.contains('front'), null, { timeout: 5000 }).catch(() => {});
   const st3 = await state(p);
   check(st3.front && !st3.listview && !st3.failed, 'the hall: L shows the list, and Escape brings the hall back', `the hall, L then Escape: ${JSON.stringify(st3)}`);

@@ -41,6 +41,7 @@ function follow() {
   // the bar's Every page is Back to the hall while the list shows (its click reads the address at the time)
   const b = document.getElementById('front-list'), w = b && b.querySelector('[data-line]'), id = l ? 'front.bar.hall' : 'front.bar.list';
   if (w && w.dataset.line !== id) { b.setAttribute('href', l ? '#hall' : '#list'); w.dataset.line = id; w.textContent = say(id, null, l ? 'Back to the hall' : 'Every page'); }
+  if (game.shell && game.shell.root) game.shell.root.style.display = l ? 'none' : '';   // (its HUD over the hall only: its hidden toast's shadow shows on the list's light page)
   if (l && game.sceneName !== 'list') game.go('list', null, { fade: 0 });
   else if (!l && game.sceneName === 'list') { game.screen.resize(); game.go('hall', null, { fade: 0 }); }
 }
@@ -52,7 +53,8 @@ function to(hash) {
   if (place() === hash) return;
   try { window.history.pushState(null, '', '#' + hash); } catch (e) { location.hash = hash; return; }   // (a sandboxed frame: the plain way)
   follow();
-  if (listForm()) { const el = document.getElementById(hash); if (el && el.scrollIntoView) el.scrollIntoView(); }
+  if (hash === 'list') window.scrollTo(0, 0);   // (the page's top: its title, and the bar's Back to the hall)
+  else if (listForm()) { const el = document.getElementById(hash); if (el && el.scrollIntoView) el.scrollIntoView(); }
 }
 for (const a of document.querySelectorAll('#front-bar a[href^="#"]')) a.addEventListener('click', e => {
   if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // (a new tab or window: the browser's)
