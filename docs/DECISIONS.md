@@ -2428,6 +2428,25 @@ An entry:
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request
 - **Landed in:** v0.109.0
 
+## D126 · 2026-12-09 · Every word in the hall is a line, the list's prose included; the HTML list stays English
+
+- **Principle:** the lines contract (AI Hub Languages v1, `docs/LANGUAGES.md`)
+- **Call:**
+  - The hall's own words are `src/front/*.lines.json` (`front.*`). The Labs list's prose (`src/labs.json`) becomes
+    lines at build time, `labsLines` in `tools/lines.mjs`: `labs.section.<id>.{title,short,about,empty}`,
+    `labs.<section>.<slug>.{title,what,look,question,deviates,made}` and `labs.<section>.<slug>.link.<label's slug>`
+    (322 ids today). The hall reads each with its English as the fallback, so no id ever shows. They go in the play
+    file's one lines block, in its head, with the engine core's; the block's brief names what `labs.*` lines are.
+  - The build refuses a duplicate id, a brace (`E.t` would read it as a blank), an id of the wrong shape or empty
+    text; it also refuses an `engine.*` id among the hall's or the list's (the engine's lines win over them), and a hall
+    id that is also a list id.
+  - Deviation: the HTML list (`#list`, the list view, `?list`) stays English. Its script runs before the engine, and it
+    is shared with `examples/labs.html`, which stays byte for byte.
+- **Why:** 52in1's translator reads one block in the head; putting the list's prose there lets the hall show the
+  same words in any language the hub gives, while the list itself keeps working with no engine at all.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request
+- **Landed in:** v0.109.0
+
 ## D127 · 2026-12-09 · Returns ride the address: a carried page's way home names its own station
 
 - **Principle:** 2 (agent-operable: every place has an address)

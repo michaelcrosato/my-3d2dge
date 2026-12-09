@@ -45,7 +45,9 @@ export function engineLines({ modules = [], threeD = false } = {}) {
 }
 /** a part's lines file beside it (src/starter/10-adventure.js -> 10-adventure.lines.json), or null */
 export function partLines(file) { const f = join(root, file.replace(/\.js$/, '.lines.json')); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; }
-/** the game-lines object for a page: its parts' lines (in order) after the engine's */
+/** the game-lines object for a page: its parts' lines (in order), then o.extra's ({ lines, brief }: the play file's
+ *  labs.* lines, labsLines below), then the engine's, which silently win: so where extra is given (the play file's hall,
+ *  @play-lines in tools/build.mjs), an id of the page's own starting engine. throws, and so does an extra id a part gives */
 export function gameLines(parts, o = {}) {
   const out = { version: 1, language: 'en', lines: {}, notes: {}, max: {}, names: [], brief: '' }, briefs = [];
   for (const p of parts) {
@@ -55,11 +57,46 @@ export function gameLines(parts, o = {}) {
     if (L.brief) briefs.push(L.brief);
     if (L.wordPlay) out.wordPlay = true;
   }
+  if (o.extra) {
+    for (const [id, v] of Object.entries(o.extra.lines || {})) { if (id in out.lines) throw new Error('line ' + id + ' is the hall\'s and the list\'s too (labs.* ids are the list\'s: tools/lines.mjs labsLines)'); out.lines[id] = v; }
+    if (o.extra.brief) briefs.push(o.extra.brief);
+    for (const id of Object.keys(out.lines)) if (id.startsWith('engine.')) throw new Error('line ' + id + ': engine.* ids are the engine\'s, whose lines would silently win over it');
+  }
   out.lines = Object.assign(out.lines, engineLines(o));
   out.brief = briefs.join('\n\n') + (briefs.length ? '\n\n' : '') + 'Lines with ids starting engine. are the engine\'s own words: its pause menu, settings, controls screen, save slots, notices and key names, shown on every game made with it. Keep them short: they sit on buttons and in narrow rows.';
   if (!Object.keys(out.notes).length) delete out.notes; if (!Object.keys(out.max).length) delete out.max; if (!out.names.length) delete out.names;
   return out;
 }
+/** a station's slug (the play file's hall: src/front/10-plan.js holds the same function, and names this one): an entry's
+ *  key, else its title, or a link's label, NFD-normalised with its combining marks (U+0300-U+036F) gone, lowercased, each
+ *  run of anything but a-z and 0-9 an underscore, trimmed of underscores */
+export const slug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+/** the Labs list's prose as lines (src/labs.json; the hall reads them with E.t(id, null, the English), D126):
+ *  labs.section.<id>.{title,short,about,empty}, labs.<section>.<slug>.{title,what,look,question,deviates,made} and
+ *  labs.<section>.<slug>.link.<label's slug>. Throws on a duplicate id, a brace (E.t would read it as a placeholder), an
+ *  id not of the form a.b_c, or empty text */
+export function labsLines(labs) {
+  const out = {}, put = (id, v, what) => {
+    if (v === undefined || v === null) return;
+    if (!ID.test(id)) throw new Error('labsLines: ' + what + ' makes the id ' + id + ', not of the form a.b_c');
+    if (typeof v !== 'string' || !v.trim()) throw new Error('labsLines: ' + what + ' is empty (' + id + ')');
+    if (/[{}]/.test(v)) throw new Error('labsLines: ' + what + ' holds a brace, which E.t reads as a placeholder (' + id + ')');
+    if (id in out) throw new Error('labsLines: ' + id + ' twice (' + what + '): give one of them a key in src/labs.json');
+    out[id] = v;
+  };
+  for (const S of labs.sections) {
+    for (const k of ['title', 'short', 'about', 'empty']) put('labs.section.' + S.id + '.' + k, S[k], 'section ' + S.id + "'s " + k);
+    for (const L of S.entries) {
+      const at = 'labs.' + S.id + '.' + slug(L.key || L.title), who = S.id + ': ' + (L.key || L.title);
+      if (at + '.title' in out) throw new Error('labsLines: two entries of ' + S.id + ' make the key ' + at.slice(5) + ': give one of them a key in src/labs.json');
+      for (const k of ['title', 'what', 'look', 'question', 'deviates', 'made']) put(at + '.' + k, L[k], who + "'s " + k);
+      for (const [label] of L.links || []) put(at + '.link.' + slug(label), label, who + "'s link " + label);
+    }
+  }
+  return out;
+}
+/** the brief's sentence on the labs.* lines (one, not a note each: 322 notes would add about 39 KB to the head) */
+export const LABS_BRIEF = 'Lines with ids starting labs. are the Labs list\'s prose; page, kit and engine names stay as they are.';
 /** the block's HTML: one line per entry (a person or a model edits it), '<' written < so a line can't end the script */
 export function blockHTML(obj, id = 'game-lines') {
   const j = v => JSON.stringify(v).replace(/</g, '\\u003c'), rows = [];
