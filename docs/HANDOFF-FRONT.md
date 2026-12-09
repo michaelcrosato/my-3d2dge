@@ -339,6 +339,13 @@ Coverage: each of the 192 `#list a` is reachable from exactly one card (75 main 
   and depth 1 (`makeHero`, `20-hero.js:19`, :22, then the save over them, :24), since Emberdeep continues it. The
   characters' ids, names and colours are copied with provenance (`18-characters.js`, `21-codex.js:441`,
   `22-char-dan.js:517`) and checked against `__ed.CHARACTERS` (section 5).
+- Made at A3: every Continue reads "Continue as <name>, level N · Depth M reached" (one line, `front.gate.continue`,
+  so a translator has one form; above, Codex's had no depth), the heroes' names lines of their own
+  (`front.hero.<id>`, in the part's `names`), the one Emberdeep opens with first, then the others in Emberdeep's order,
+  the first focused. The anchor the hall makes for another hero's Continue is put in the page, hidden, only while the
+  leave scene clicks it, and taken out again (as the language's copy already was: `50-arrive.js`); the heroes, the
+  choice's key and default and the save slots are `HEROES`, `ED_CHOICE` and `saveKeyOf` in `05-look.js`, and
+  `gateActs` and `edSaves` in `40-cards.js`.
 
 **The inbox** (the Board's card): a paged Shell list, 6 rows a page at ten feet, of the notes in `labs.json` order.
 Untried notes are bright; tried ones are dimmed with "Tried on v…". The first untried note has the focus; choosing one
@@ -357,6 +364,12 @@ across versions, its card saying "Tried on vX" (owner question 6).
    already? The Board still holds {count} notes.", a line with plural forms (`one`: "… holds {count} note."), filled
    with `{ count: untried().length }`: `E.t` picks a form by `values.count` alone (engine:1906). When every note is
    tried: "Every rune is lit. Emberdeep waits." Her waystone is the directory (3.6).
+   Made at A3: she speaks in an `E.Shell` toast under her name, for 6 s. She greets once a visit, the first time the
+   hall shows with nothing open over it (`welcome()`, `30-hero.js`): at once on a plain load, and once the card or
+   the inbox an address opened is closed, so no card hides her word; an address that names no place keeps its own
+   toast, and she stays quiet that visit. A fresh start (no hash, or `#hall`) writes `front:opened` then; the opening
+   (D130) calls `welcome()` at its end. TALK by her takes her lines in turn: her first line, then the notes left (every
+   note tried: the last line; no notes at all: her first line).
 3. Two steps south, three training dummies. **SWING** plays Emberdeep's kata as an `E.Combo` chain: slash, backslash,
    spin, thrust (`90-scenes.js:177`). Each hit throws `game.hitFx` sparks and a clang (`{ sound: 'clang' }`: else it
    plays `'hit'` or `'kick'`, engine:3302), and the dummy wobbles on
@@ -636,6 +649,11 @@ Emberdeep's files are never edited.
 - Characters: `HERO_LOOK` for the Wanderer (`20-hero.js:10-13`); the characters' colours on the Gate's banners; Ilsa
   as Emberhold draws her (`56-town.js:1216-1258`: the circlet, the ponytail, the sword, the lantern in her left hand;
   3.7), on her own blocked cell beside the waystone, not on its ring.
+- Made at A3: Ilsa stands two cells west of the stone, at (42,46), her ring (42,47). Emberhold has her three cells
+  east of its stone (`ILSA_AT`, `56-town.js:1202`; `WS`, :40), but east of the hall's stone the Hall's east wall
+  (column 46) stands in front of her and hides her feet. She is outlined as Emberdeep's townsfolk are (`drawNPC`,
+  `55-town-core.js:62-70`), not seen through walls as the Wanderer is; her lantern's IK runs after each step's pose
+  (Emberdeep's rig hook runs it in the draw), at full weight.
 - Made at A3: the rune circle stands on a cell's centre (the hall's `CIRCLE`), Emberdeep's on a cell's corner, so the
   braziers stand half a cell over, each on its own cell's centre at Emberdeep's distance from the circle (the pillars,
   whole cells, stand exactly where Emberdeep's do); the Ember Gate is two posts and a lintel of the pillars' stone
@@ -673,6 +691,9 @@ Emberdeep's files are never edited.
   run with no gesture: headless Chromium's does, and so may a frame that lets audio play). The title song starts then;
   a song started earlier would begin mid-loop (it is clocked on `game.real`, engine:8583, :8685). 52in1's music and
   effects volumes apply through the engine's audio.
+- Made at A3: the four sounds are defined at the first gesture too (`define` makes no context, but then every
+  `game.audio` call waits behind the flag); the song stops (a .4 s fade) while the list view shows and starts again
+  in the hall; the portal also sounds on a waystone jump, which swirls as a leave does.
 
 ### 3.10 Words
 
@@ -852,7 +873,8 @@ contract, A7).
   at A2 (`src/front/99-start.js:10-27`; `frames`: the hall scene's whole draws, which the runner's watchdog reads). A3
   adds `opening: { phase, skip() }` (its step by name, `'done'` at its end) and `budget: { rule, lit, median,
   force(ms) }` (`rule`: the lights' rule's choice by pointer, apart from the step-down; `lit`: the lights on now;
-  `median`: the last 2 s's median `updateMs + renderMs`; `force(ms)`: that median taken as `ms`, for group 13). Each
+  `median`: the last 2 s's median `updateMs + renderMs`; `force(ms)`: that median taken as `ms`, for group 13) and
+  `ilsa: { said, talk() }` (the kind of line she said last, `'first'`, `'back'` or `'done'`; TALK by her). Each
   has a doc comment and a place in the header's handle list (`src/front/00-core.js:20-23`). `hero` is the Wanderer's
   object: his `E.Humanoid` is `hero.rig`, and the clip he plays `hero.HCL` (`{ id, … }`, as `96-hero-clips.js:64`
   keeps it), so the clip needs no handle of its own.
@@ -987,6 +1009,11 @@ translator and needs a logged deviation first.
    same saves, the second Continue opens `?play=emberdeep&character=codex#town`. With no save, the card holds the
    Town anchor. A corrupt save (unparsable, or without `v`): no Continue, no error; one with `v` and no `level`: a
    Continue at level 1, as Emberdeep continues it (3.4). The `ed:*` keys are the same before and after 20 s in the hall.
+   Made at A3: Ilsa's checks sit in group 6 (her first line and `front:opened`, TALK in turn, the form for one note,
+   the all-tried line, a later load, a return, an address that names no place), the TALK label in group 12, her words
+   and the Gate's card under en-XA in group 16, and the check of no sound before a gesture opens group 14 (the
+   opening's own checks follow it, with A3 item 5). The front suite's paths also gain `63-character-menu.js`, which
+   group 10 reads for the key a choice is written to.
 10. **Drift (A3).** Every value the hall copies from Emberdeep (3.1, 3.4, 3.7 to 3.9) equal to Emberdeep's, read from
     `__ed` where it has them, else parsed from the sources: the characters (ids, names, colours, and each one's save
     key: `__ed.characterSaveKey(id)` against the hall's copy of `C.saveKey || 'ed:save:' + id`, `18-characters.js:60`,
