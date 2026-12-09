@@ -1,4 +1,5 @@
-/* ---------- the cards (E.Shell): a station's card, the Board's inbox, the waystone's directory, the pause menu's items ----------
+/* ---------- the cards (E.Shell): a station's card, the Board's inbox, the waystone's directory, the pause menu's items,
+ * the map ----------
  * A card: its wing and section, the entry's title and words (its labs.* lines, the list's own prose), and its buttons:
  * Play (the entry's own anchor, which the list made), one for each link the file carries, Back; a note's adds Mark
  * tried (or untried), Next note and All notes; the Ember Gate's reads Emberdeep's save, a Continue for each hero with
@@ -10,6 +11,7 @@
  * unchanged one stays tried across versions */
 const ui = new E.Shell(game, { theme: { accent: '#d9b77c' }, screens: { pause: { actions: () => [
   [say('front.pause.directory', null, 'Directory'), () => { ui.hide(); directory(); }],
+  [say('front.pause.map', null, 'Map'), () => openMap()],
   [say('front.pause.check', null, 'To check'), () => { ui.hide(); inbox(); }],
   [say('front.pause.list', null, 'Every page'), () => { ui.hide(); to('list'); }]
 ] } } });
@@ -51,6 +53,10 @@ const nextUntried = n => { const i = n ? NOTES.indexOf(n) : -1; for (let k = 1; 
 const ago = d => { const n = Math.floor((Date.now() - Date.parse(d + 'T00:00:00')) / 864e5); return n < 1 ? say('front.card.today', null, 'today') : n === 1 ? say('front.card.yesterday', null, 'yesterday') : say('front.card.days', { count: n }, '{count} days ago'); };
 /** the title of the page an entry led to (the list's titleOf: an entry whose page it is) */
 const ledTo = page => { const s = P.stations.find(t => t.entry.page === page); return s ? say(lineOf(s) + '.title', null, s.entry.title) : page; };
+/** the 3D notice on a card whose Play opens ?play=3d... (the Vault's, and the 3D notes on the Board): what 3D needs
+ *  (WebGL 2, WebAssembly with SIMD, import maps) and what this browser lacks of it, a line of the card's words, or ''
+ *  for none. It only informs: Play still goes (A4 item 2, its own piece: the hook the card reads) */
+const notice3d = s => '';
 /** open a station's card (fresh: over nothing, its Play focused) */
 function card(key, o = {}) {
   const s = P.byKey[key]; if (!s) return false;
@@ -63,6 +69,7 @@ function card(key, o = {}) {
   if (L.added) w.push(say('front.card.added', { date: L.added, age: ago(L.added) }, 'Added {date} · {age}'));
   if (L.made) w.push(say('front.card.made', { date: say(id + '.made', null, L.made) }, 'Made {date}'));   // (made is words, 'in v0.1.0': its labs.* line)
   if (s.note) w.push(v ? say('front.card.tried', { version: v }, 'Tried on v{version}') : say('front.card.untried', null, 'Not tried yet'));
+  const n3 = s.play === '3d' && notice3d(s); if (n3) w.push(n3);
   const acts = key === P.gate ? gateActs(s, id) : [{ label: say('front.card.play', null, 'Play'), primary: true, fn: () => leave(s, s.main) }];
   if (key !== P.gate) for (const [label, a] of s.links) acts.push({ label: say(id + '.link.' + slug(label), null, label), primary: false, fn: () => leave(s, a) });
   if (s.note) {
@@ -181,3 +188,49 @@ function jump(key) {
 }
 /** open what a place holds: the Board's inbox, the waystone's directory, Ilsa's word (30-hero.js), a station's card */
 function openPlace(key) { if (key === 'board') inbox(); else if (key === 'waystone') directory(); else if (key === 'ilsa') talk(); else card(key); }
+
+/* ---------- the map (A4; docs/HANDOFF-FRONT.md 3.6): the Shell's map of the plan, its void blacked out, the wings
+ * named, a dot for each place and a ! over each with a note still to try. M, Tab, Create or the touchpad open it (the
+ * hall scene's update), and so does the pause menu's Map; on a desktop and a TV a click on the minimap (99-start.js
+ * hudFor). A click on a station (or its ring) carries the Wanderer there with a swirl, its card open (jump), and one on
+ * open floor walks him there; the map is hidden first, since its pick runs with it still open and an open screen ends
+ * a walk. On a coarse pointer a station is a few pixels across, so a tap there opens the directory at the nearest
+ * wing instead ---------- */
+/** the wings' names on the map, in cells: each at its room's open floor, clear of its stations (the road's in the
+ *  apse, where it ends at the Gate: the road itself is five cells across) */
+const MAP_AT = { hall: [32, 39.4], road: [32, 10.4], forge: [61, 42.55], vault: [61, 35.2], workshop: [8, 47.8], annex: [31.5, 64.6] };
+/** its void: no cell outside the rooms is ever seen */
+const MAP_FOG = { visible: ([x, y]) => !isVoid(x, y), seen: () => false };
+/** the map's markers: a dim dot for each place, then a ! (a diamond in the !'s colour, labelled) over each marked one */
+function mapMarks() {
+  const marked = markedPlaces(), out = [];
+  for (const p of P.places) if (!marked.has(p.key)) out.push({ x: p.px, y: p.py, kind: 'dot', color: '#9a8c6a', size: 3 });
+  for (const p of P.places) if (marked.has(p.key)) out.push({ x: p.px, y: p.py, kind: 'diamond', color: '#ffcc55', label: '!' });
+  return out;
+}
+/** the wings' names as the map's labels ([text, x, y] in world units), the Annex's only where the list makes one */
+const mapLabels = () => Object.entries(MAP_AT).filter(([w]) => w === 'hall' || (P.wings[w] && P.wings[w].length)).map(([w, [cx, cy]]) => [wingName(w), cx * T, cy * T]);
+/** the wing nearest a world point: the wing of the place nearest it (the Board's, a station's; the waystone and Ilsa
+ *  stand in the Hall, no wing of the directory's) */
+function wingNear(x, y) {
+  let best = 'board', bd = Infinity;
+  for (const p of P.places) if (p.wing !== 'hall') { const d = Math.hypot(x - p.px, y - p.py); if (d < bd) { bd = d; best = p.wing; } }
+  return best;
+}
+/** the map picked at a world point (the Shell's onPick): see above */
+function pickMap(x, y) {
+  ui.hide();
+  if (!LIGHT.rule) { directoryAt(wingNear(x, y)); return; }   // (a coarse pointer: 25-lights.js reads it)
+  let best = null, bd = T * 1.2;
+  for (const p of P.places) { const d = Math.hypot(x - p.px, y - p.py); if (d < bd) { bd = d; best = p; } }
+  if (best) { jump(best.key); return; }
+  const cx = Math.floor(x / T), cy = Math.floor(y / T);
+  if (walkable(cx, cy)) { const c = at(cx, cy); walkTo(c.x, c.y, null); }
+}
+/** open the map, fresh (over nothing) */
+function openMap() {
+  ui.hide();
+  ui.show('map', { title: say('front.map.title', null, 'Map of the hall'),
+    text: LIGHT.rule ? say('front.map.text', null, 'Each ! marks a page with a note still to try. Click a place to go there, or the floor to walk there.') : say('front.map.tap', null, 'Each ! marks a page with a note still to try. Tap near a wing to see its pages.'),
+    map, at: hero, markers: mapMarks, labels: mapLabels(), fog: MAP_FOG, onPick: pickMap });
+}

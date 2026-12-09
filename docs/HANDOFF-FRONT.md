@@ -357,6 +357,11 @@ other. `plan()` and `labsLines()` throw on a duplicate.
 
 Coverage: each of the 192 `#list a` is reachable from exactly one card (75 main anchors and 117 carried links).
 
+Made at A4: the Animation lab's mannequin is a seeded `E.Humanoid` (bald, a sleeveless shirt, no weapon, in pale wood
+tones) on a low wooden stand in its anvil's slot, the slot's hearth kept beside it as every anvil's; it faces its ring
+and takes a pose in turn every 2.5 s of game time (hips, cheer, guard, wave, cast, kneel), stepped in update, never in
+draw (`MANNEQUIN`, `20-world.js`). A Temporary lab whose entry has no question shows no tip.
+
 ### 3.4 Cards, the Gate and the inbox
 
 **A station's card** is an `E.Shell` screen with 44 px buttons and the focus on Play.
@@ -514,6 +519,17 @@ a coarse pointer the map is about 4 CSS px a cell (the Forge's anvils 12-16 px a
 the directory at the nearest wing (`directoryAt(w)`, `40-cards.js:175`) rather than picking a station. On desktop and
 TV the Shell's minimap sits bottom-right (engine:10147); a click on it opens the map.
 
+Made at A4: a click picks the place whose thing is within 1.2 cells of it (the nearest), else walks to the cell's
+middle if he can stand there; a click on a wall or the void does nothing. The map shows a dim dot for every place, so
+a station can be aimed at, and over each place with a note left a diamond in the **!**'s colour labelled **!**. The
+wings' names sit on each room's open floor, clear of its stations (`MAP_AT`, `40-cards.js`); the road's in the apse,
+where the road ends at the Gate, since the road itself is five cells across; the Annex's only where the list makes
+one. The pause menu's **Map** comes right after Directory; the screen is titled "Map of the hall", its words saying
+what a click does (on a coarse pointer, what a tap does). "A coarse pointer" is read as the lights read it
+(`LIGHT.rule`, `25-lights.js`), so the minimap shows and a click picks a station exactly where the lights are lit.
+The minimap takes no fog (the Shell's minimap draws the cells only, so its void and floor share a colour there): the
+large map is the one that names the wings.
+
 **The list view.** `#list`, the bar's Every page, L, or the pause menu's Every page show today's list in place:
 `html.listview` shows `main` and hides the canvas, the touch buttons go, and the bar's Every page becomes **Back to
 the hall** (`#hall`). The hall switches to a list scene whose input map holds cancel (Escape, Backspace, Pad1: A1's `LIST_KEYS`,
@@ -633,6 +649,11 @@ with, and prototypes still being judged"; the road: "Every game that led to Embe
 so a person or a model learns the API by touching it. The Vault's notice says what 3D needs and costs, and Ilsa explains
 the waystone. That is how Shardfall's rooms teach: what the room shows, what to try, and the controls in the glyphs of
 the device in use.
+
+Made at A4: the sign's words stand above the sign, the name and its line beneath it, both on the overlay (the name
+in the sign's pale gold, the line dimmer), so neither covers the board; the line shows always, not only when near,
+since it is what tells a first-time visitor what a wing holds. The Annex's sections' signs and its name carry no
+line (the list's sections have none).
 
 ### 3.8 Devices
 

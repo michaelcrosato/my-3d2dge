@@ -11,7 +11,8 @@
  * 50 arriving (the opening: D130) and leaving; 55 the list view's pad; 60 the toys (the runes); 70 the sound; 99 the
  * scenes (blank, hall, list, leave), the start and the handles.
  * Keys: move (WASD, the arrows, the stick, the d-pad), USE (E, Enter, Space, ✕: open what is near), T or △ the
- * waystone, C or L1 the notes to try, L the list of every page, P or Options the pause menu; a click or a tap walks there.
+ * waystone, C or L1 the notes to try, M, Tab, Create or the touchpad the map, L the list of every page, P or Options the
+ * pause menu; a click or a tap walks there.
  * How it runs: the play file's runner (tools/play.mjs) runs the engine's part, then this one, at the root only (never
  * on a ?play= page), and falls back to the list for good (window.__play.fail) when either throws, when this sets no
  * window.__front, or when the hall scene has drawn no whole frame in 3 s of the hall's visible time (__front.frames: the
@@ -21,8 +22,8 @@
  * with E.t(id, values, the English) so no id ever shows; the build puts them in the play file's head (@play-lines).
  * Handles, for agents and tests: window.__front { game, ui, hero, frames, card, leaving, arrival, redirect, plan(labs,
  * cards), layout, stations, station(key), near(), go(key), open(key), leave(key, label), list(on), tried { on, mark,
- * left }, ilsa { said, talk() }, opening { kind, phase, skip() }, budget { rule, lit, median, force(ms) } },
- * window.__game { game, front }, game.debug { snapshot(), teleport(x, y) }, game.stateHash.
+ * left }, ilsa { said, talk() }, opening { kind, phase, skip() }, map { open(), marks(), tiles }, budget { rule, lit,
+ * median, force(ms) } }, window.__game { game, front }, game.debug { snapshot(), teleport(x, y) }, game.stateHash.
  * Source: src/front/*.js, joined in name order into one script by tools/build.mjs (@play-run src/front).
  * ============================================================================= */
 (() => {

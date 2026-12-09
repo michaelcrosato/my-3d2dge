@@ -16,11 +16,15 @@
 //   5. the plan (A2): a station for each of the list's entries, their keys unique, the Gate the road's Emberdeep; each #list a
 //      one station's Play or link (the element itself); every labs.* line the hall reads in the file; plan() over the
 //      list with 100 more kits and a section it doesn't know (each placed, the overflow in the Annex, every ring reached
-//      from the circle, no two things on one cell, the same plan twice) and its refusals
+//      from the circle, no two things on one cell, the same plan twice) and its refusals; (A4) a list with an Annex (two
+//      sections added before the hall's part runs): its room, plinths and signs planned and drawn, a plinth's card; the
+//      far walls standing (map.isFront cuts a wall only with the hall's floor behind it)
 //   6. walk and cards (A2): on a ring, near() its key, Enter its card with Play focused, Escape closing it; a click on a
 //      ring walks there and opens its card; and (A3) Ilsa: her first line on a first visit (front:opened kept), USE by
 //      her the notes left (one: its form for one), every note tried her last line, a later load and a return the notes
-//      left
+//      left; and (A4) the map: M opens it with a ! per place with a note left, a click on a station's point carries him
+//      there with its card open, one on open floor walks him there; the mannequin's card; a scaffold's question as the
+//      HUD's tip on its ring
 //   7. leave and return (A2): Play on Emberwell's card goes to ?play=arena, and Back comes to #at/line/emberwell, its
 //      card open (with storage blocked too); its All labs goes to ?#arena (the list until the flip, A5)
 //   8. the inbox loop (A2): #board focuses the first untried note; its Play and Back mark it tried (its words' hash, the
@@ -47,7 +51,8 @@
 //  11. controls (A2): the hall's keys one action each but the menus' pairs; the list view's none of the browser's;
 //      the jump bar keeps the list view; Tab and Enter there open a page
 //  12. touch (A2), 390x844 at 3x with touch: the touch buttons and the bar's links 44x44 or more, the bar 60 px from
-//      the corner button, no action only a HUD button; (A3) USE's label OPEN by a station, TALK by Ilsa
+//      the corner button, no action only a HUD button; (A3) USE's label OPEN by a station, TALK by Ilsa; (A4) no
+//      minimap, the pause menu's Map opens the map, and a tap on an anvil there the directory at the Forge
 //  13. lights (A3): a coarse pointer leaves them off; a desktop's rule lights the hall, force(40) turns them off within
 //      2 s, the list view (L) off; 300 frames stepped by hand give the same stateHash with and without the step-down
 //  14. the opening (A3): on a page still loading, the first frame on the Gate and the camera still until
@@ -60,7 +65,10 @@
 //      AudioContext through it and its landing until the first key, click or tap (nor after a pad's press), then
 //      Emberdeep's title song and sounds, the song stopped in the list view
 //  16. lines (A2): lines-scan at #hall and #board, and under ?lang=en-XA the inbox, a card and the bar all lines;
-//      (A3) the Gate's card with a Continue, the TALK label and Ilsa's words
+//      (A3) the Gate's card with a Continue, the TALK label and Ilsa's words; (A4) the map's words
+//  17. pad and TV (A4), 1920x1080 with a stubbed pad of 18 buttons: the minimap at the bottom right; Create opens the
+//      map tapped and held, never with Options (the hub's chord), and the touchpad too; the map unscrolled at 1920x1080
+//      and 1280x800
 // It serves the repository as tools/labs-test.mjs does (tools/routes.json) and opens the file from disk; CHROMIUM_PATH
 // picks a browser. FRONT_TIMING=report (tools/test-run.mjs --all sets it) prints the timings the later groups take and
 // never fails on them. Usage: node tools/front-test.mjs (run node tools/build.mjs first). Exit code 1 on a failure.
@@ -378,6 +386,21 @@ const hallState = p => p.evaluate(() => { const F = __front, a = document.active
 const press = (p, text) => p.evaluate(t => { const b = [...document.querySelectorAll('.esh-sh button')].find(b => b.textContent.trim() === t); if (b) b.click(); return !!b; }, text);
 // storage blocked: localStorage throws, as in a browser set to keep nothing
 const NOSTORE = `Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('blocked', 'SecurityError'); } });`;
+// an Annex (A4): two sections the hall doesn't know (10 entries and 3) added to the list the file carries before the
+// hall's part reads it (P and map are made once: 20-world.js), by catching the play script's __play.labs as it is set
+const ANNEX = `{ let P; Object.defineProperty(window, '__play', { configurable: true, get() { return P; }, set(v) { P = v; let L;
+  Object.defineProperty(v, 'labs', { configurable: true, enumerable: true, get() { return L; }, set(x) { L = x; if (!x) return;
+    for (const [id, title, n] of [['misc', 'Miscellany', 10], ['extras', 'Extras', 3]]) { const si = x.data.sections.length;
+      x.data.sections.push({ id, title, entries: Array.from({ length: n }, (_, i) => ({ title: title + ' ' + (i + 1), page: 'arena', what: 'A page.', links: [] })) });
+      for (let i = 0; i < n; i++) x.cards.push([si, i, '?play=arena', []]); } } }); } }); }`;
+/** a world point's client pixel on the open map's canvas (.esh-map): the Shell's large map's transform (a pad of 22, the
+ *  map fitted and centred: engine _map), over the canvas's drawn size */
+const mapClient = (p, x, y) => p.evaluate(([x, y]) => {
+  const cv = document.querySelector('.esh-map'); if (!cv) return null;   // (no map open: the check that asked fails)
+  const b = cv.getBoundingClientRect(), m = __front.map.tiles, W = cv.width, H = cv.height, ww = m.w * m.T, hh = m.h * m.T;
+  const k = Math.min((W - 44) / ww, (H - 44) / hh), ox = (W - ww * k) / 2, oy = (H - hh * k) / 2;
+  return [b.left + (ox + x * k) * b.width / W, b.top + (oy + y * k) * b.height / H];
+}, [x, y]);
 
 console.log('5. the plan');
 {
@@ -439,6 +462,56 @@ console.log('5. the plan');
     return { cut: A.places.filter(pl => !seen[pl.ry * A.w + pl.rx]).map(pl => pl.key), shared: cells.length - new Set(cells).size, notes: A.wings.board.length, board: A.stations.filter(s => s.note).every(s => s.wing === 'board') };
   });
   check(!real.cut.length && !real.shared && real.board && !errors.length, `the hall's own plan: every ring reached, no two things on one cell, the ${real.notes} notes the Board's`, `the hall's plan: ${JSON.stringify(real)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+
+{
+  // the Annex drawn (A4): a list with two sections the hall doesn't know (ANNEX); its room, its 13 plinths, a sign for
+  // each section and its own name at the Hall's south door, every ring reached from the circle; its plinths and signs
+  // drawn (r.shape and E.font.text watched for 4 frames), a plinth's ring opening its card; its screenshot saved
+  const { p, ctx, errors } = await open(PLAY + '#hall', { init: ANNEX }); await hallRuns(p);
+  const a = await p.evaluate(() => {
+    const A = __front.layout, st = A.stations.filter(s => s.wing === 'annex'), free = i => !A.blocked[i] && !A.cells[i], seen = new Uint8Array(A.w * A.h), Q = [48 * A.w + 32]; seen[Q[0]] = 1;
+    while (Q.length) { const i = Q.pop(), x = i % A.w, y = (i - x) / A.w; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy, j = Y * A.w + X; if (X >= 0 && Y >= 0 && X < A.w && Y < A.h && !seen[j] && free(j)) { seen[j] = 1; Q.push(j); } } }
+    return { room: A.rooms.annex || null, n: st.length, plinths: st.every(s => s.kind === 'plinth'), sections: [...new Set(st.map(s => s.section))], signs: A.signs.filter(s => s.wing === 'annex').map(s => s.section), cut: st.filter(s => !seen[s.ry * A.w + s.rx]).map(s => s.key), first: st[0] && st[0].key };
+  });
+  check(a.room && a.n === 13 && a.plinths && a.sections.join() === 'misc,extras' && a.signs.join() === 'misc,extras,' && !a.cut.length, `an Annex made by the list (${a.n} entries in 2 sections it doesn't know): its room, a plinth each, a sign for each section and its name, every ring reached`, `the Annex planned: ${JSON.stringify(a)}`);
+  await p.evaluate(k => __front.go(k), a.first); await p.waitForTimeout(300);
+  const drawn = await p.evaluate(async () => {
+    const E = My3D2dge, r = __front.game.r, shape = r.shape, text = E.font.text, picks = new Set(), words = new Set(), f0 = __front.frames;
+    r.shape = function (name, x, y, z, o) { if (o && o.pick) picks.add(o.pick); return shape.apply(this, arguments); };
+    E.font.text = function (g, s, ...rest) { words.add(s); return text.call(this, g, s, ...rest); };
+    try { await new Promise(res => { const t = () => __front.frames >= f0 + 4 ? res() : requestAnimationFrame(t); t(); }); } finally { delete r.shape; E.font.text = text; }
+    return { plinths: __front.layout.stations.filter(s => s.wing === 'annex' && picks.has(s.key)).length, words: ['Miscellany', 'Extras', 'The Annex'].filter(w => words.has(w)) };
+  });
+  const near = await p.evaluate(() => __front.near());
+  await p.keyboard.press('Enter'); await p.waitForFunction(k => __front.ui.screen === 'card' && __front.card === k, a.first, { timeout: 5000 }).catch(() => {});
+  const c = await hallState(p);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300); await p.screenshot({ path: join(out, 'annex.png') });
+  check(drawn.plinths === 13 && drawn.words.length === 3 && near === a.first && c.screen === 'card' && c.card === a.first && !errors.length, `the Annex drawn: its 13 plinths, its signs' words (${drawn.words.join(', ')}); on a plinth's ring near() is its key and Enter opens its card (check-output/front-test/annex.png)`,
+    `the Annex drawn: ${JSON.stringify({ drawn, near, c })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+{
+  // the far walls standing (A4, 3.2's Walls): in each view the hall's map.isFront cuts a wall only where floor of the
+  // hall lies behind it (never the void, which the engine's own rule counts as floor), so the Hall's north wall stands
+  // but beside the road's door, where the engine's rule would cut nearly all of it
+  const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
+  const v = [];
+  for (const view of ['iso', 'threequarter']) {
+    await p.evaluate(w => __front.game.setView(w), view); await p.waitForTimeout(200);
+    v.push(await p.evaluate(view => {
+      const M = __front.map.tiles, A = __front.layout, V = __front.game.view, own = Object.getPrototypeOf(M).isFront, [x0, , x1] = A.rooms.hall, bx = -Math.round(V.fx), by = -Math.round(V.fy);
+      const floor = (x, y) => x >= 0 && y >= 0 && x < A.w && y < A.h && !A.cells[y * A.w + x] && !!A.floor[y * A.w + x];   // (the plan's floor: whatever stands on it)
+      let cut = 0, bad = 0; const north = [], theirs = [];
+      for (let y = 0; y < A.h; y++) for (let x = 0; x < A.w; x++) if (M.isFront(x, y, V)) { cut++; if (!((bx && floor(x + bx, y)) || (by && floor(x, y + by)))) bad++; }
+      for (let x = x0; x <= x1; x++) { if (M.isFront(x, A.rooms.hall[1], V)) north.push(x); if (own.call(M, x, A.rooms.hall[1], V)) theirs.push(x); }
+      return { view, cut, bad, north, theirs: theirs.length };
+    }, view));
+  }
+  await p.evaluate(() => __front.game.setView('iso'));
+  check(v.every(r => r.cut && !r.bad && r.north.every(x => x === 29 || x === 35) && r.theirs >= 20) && !errors.length, `the far walls standing: in iso and three-quarter (${v.map(r => r.cut).join(' and ')} cut) a wall is cut only with the hall's floor behind it; of the Hall's north wall only the road door's side (${JSON.stringify(v.map(r => r.north))}; the engine's rule: ${v.map(r => r.theirs).join(' and ')} cells)`,
+    `the far walls: ${JSON.stringify(v)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
 }
 
@@ -542,6 +615,54 @@ console.log('6. walk and cards');
   check(t8 && t8[0] === 'Nowhere here by that name' && !s8 && !N.errors.length, '#at/nowhere at start: its toast, and Ilsa quiet', `#at/nowhere: ${JSON.stringify({ t8, s8 })}${N.errors.length ? ' errors: ' + N.errors.join(' | ') : ''}`);
   await N.ctx.close();
   await R.ctx.close();
+}
+
+{
+  // the map (A4, 3.6): M opens it with one ! marker per marked place (markedPlaces: where the notes left show their !)
+  // and a dot for every other place; a click on a station's point on its canvas closes it, carries him there and opens
+  // that card; a click on open floor closes it and walks him there. And the Forge's mannequin (the Animation lab's,
+  // by its route) opens its card from its ring; a scaffold's ring shows its question as the HUD's tip, gone off it
+  const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
+  const shown = sel => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(), c = getComputedStyle(e); return b.width > 0 && c.display !== 'none' && c.visibility !== 'hidden' ? e.textContent : null; }, sel);
+  await p.keyboard.press('m'); await p.waitForFunction(() => __front.ui.screen === 'map', null, { timeout: 5000 }).catch(() => {});
+  const m = await p.evaluate(() => { const A = __front.layout, marks = __front.map.marks(); return { screen: __front.ui.screen, canvas: !!document.querySelector('.esh-map'), bang: marks.filter(k => k.label === '!').length, want: new Set(__front.tried.left().map(k => A.marks[k])).size, all: marks.length, places: A.places.length }; });
+  check(m.screen === 'map' && m.canvas && m.want > 0 && m.bang === m.want && m.all === m.places && !errors.length, `M opens the map: ${m.bang} ! markers, one per place with a note still to try, and a mark for each of the ${m.places} places`, `the map: ${JSON.stringify(m)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  const rift = await p.evaluate(() => { const s = __front.layout.wings.vault.find(t => t.kind === 'rift'); return [s.key, s.px, s.py]; });
+  let xy = await mapClient(p, rift[1], rift[2]); if (xy) await p.mouse.click(xy[0], xy[1]);
+  await p.waitForFunction(k => __front.ui.screen === 'card' && __front.card === k, rift[0], { timeout: 10000 }).catch(() => {});
+  const went = await p.evaluate(k => { const s = __front.station(k); return { d: Math.round(Math.hypot(__front.hero.x - s.x, __front.hero.y - s.y)), screen: __front.ui.screen, card: __front.card, map: !!document.querySelector('.esh-map') }; }, rift[0]);
+  check(went.screen === 'card' && went.card === rift[0] && went.d < 4 && !went.map && !errors.length, `a click on ${rift[0]}'s point on the map closes it, carries him there and opens its card`, `a click on the map's station: ${JSON.stringify({ rift, xy, went })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  if (went.screen) await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  await p.keyboard.press('m'); await p.waitForFunction(() => __front.ui.screen === 'map', null, { timeout: 5000 }).catch(() => {});
+  const cell = await p.evaluate(() => {   // (open floor 3 to 8 cells from him, every place 2 cells or more away)
+    const A = __front.layout, h = __front.hero, hx = Math.floor(h.x / 16), hy = Math.floor(h.y / 16);
+    for (let d = 3; d <= 8; d++) for (let y = hy - d; y <= hy + d; y++) for (let x = hx - d; x <= hx + d; x++) {
+      const i = y * A.w + x; if (x < 0 || y < 0 || x >= A.w || y >= A.h || A.blocked[i] || A.cells[i]) continue;
+      if (A.places.every(pl => Math.hypot((x + .5) * 16 - pl.px, (y + .5) * 16 - pl.py) > 32)) return [x, y];
+    }
+    return null;
+  });
+  if (!cell) fail('no open floor near him to click on the map');
+  else {
+    xy = await mapClient(p, (cell[0] + .5) * 16, (cell[1] + .5) * 16); if (xy) await p.mouse.click(xy[0], xy[1]);
+    await p.waitForFunction(c => { const h = __front.hero; return !h.vx && !h.vy && Math.floor(h.x / 16) === c[0] && Math.floor(h.y / 16) === c[1]; }, cell, { timeout: 10000 }).catch(() => {});
+    const w = await p.evaluate(() => { const h = __front.hero; return { cx: Math.floor(h.x / 16), cy: Math.floor(h.y / 16), screen: __front.ui.screen }; });
+    check(w.cx === cell[0] && w.cy === cell[1] && w.screen === null && !errors.length, `a click on open floor on the map (cell ${cell.join(', ')}) closes it and walks him there`, `a click on the map's floor: ${JSON.stringify({ cell, xy, w })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  }
+  const mq = await p.evaluate(() => { const pl = __front.layout.places.find(t => t.kind === 'mannequin'); return pl ? [pl.key, __front.station(pl.key).route] : null; });
+  if (mq) { await p.evaluate(k => __front.go(k), mq[0]); await p.waitForTimeout(300); }
+  const mqNear = await p.evaluate(() => __front.near());
+  await p.keyboard.press('Enter'); await p.waitForFunction(k => __front.ui.screen === 'card' && __front.card === k, mq && mq[0], { timeout: 5000 }).catch(() => {});
+  const mqCard = await hallState(p);
+  check(mq && mq[1] === '?play=2d#animlab' && mqNear === mq[0] && mqCard.screen === 'card' && mqCard.card === mq[0] && !errors.length, `the Forge's mannequin (${mq && mq[0]}, the route ?play=2d#animlab): on its ring near() is its key and Enter opens its card`, `the mannequin: ${JSON.stringify({ mq, mqNear, mqCard })}`);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  const sc = await p.evaluate(() => { const s = __front.layout.wings.workshop.find(t => t.kind === 'scaffold'); return s ? [s.key, s.entry.question] : null; });
+  if (sc) { await p.evaluate(k => __front.go(k), sc[0]); await p.waitForTimeout(400); }
+  const tip = await shown('.esh-tip');
+  await p.evaluate(() => __front.go('line/emberwell')); await p.waitForTimeout(400);
+  const off = await shown('.esh-tip');
+  check(sc && sc[1] && tip && tip.includes(sc[1]) && !off && !errors.length, `a scaffold's ring (${sc && sc[0]}) shows its question as the HUD's tip, and off it no tip`, `the scaffold's tip: ${JSON.stringify({ sc, tip, off })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
 }
 
 console.log('7. leave and return');
@@ -1008,6 +1129,19 @@ console.log('12. touch (390x844, 3x, touch)');
   const use = async key => { await p.evaluate(k => __front.go(k), key); await p.waitForTimeout(300); return p.evaluate(() => { const e = document.querySelector('[data-act="confirm"]'); return e && e.getBoundingClientRect().width > 0 ? e.textContent.trim() : null; }); };
   const labels = [await use('line/emberwell'), await use('ilsa')];
   check(labels[0] === 'OPEN' && labels[1] === 'TALK', 'USE\'s touch label: OPEN by a station, TALK by Ilsa', `USE's touch label: ${JSON.stringify(labels)}`);
+  // the map on a phone (A4, 3.6): no minimap (a coarse pointer); the pause menu's Map (the corner button, then Map)
+  // opens it, and a tap on a station's point there opens the directory at its wing, never the station
+  const tapAt = async sel => { const b = await p.evaluate(sel => { const e = typeof sel === 'string' ? document.querySelector(sel) : [...document.querySelectorAll('.esh-sh button')].find(b => b.textContent.trim() === sel.text); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel); if (b) await p.touchscreen.tap(b[0], b[1]); return !!b; };
+  const mini = await p.evaluate(() => { const e = document.querySelector('.esh-mini'); return !!e && e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none'; });
+  const corner = await tapAt('#e3-corner'); await p.waitForTimeout(400);
+  const item = await tapAt({ text: 'Map' }); await p.waitForFunction(() => __front.ui.screen === 'map', null, { timeout: 5000 }).catch(() => {});
+  const onMap = await p.evaluate(() => __front.ui.screen);
+  const anvil = await p.evaluate(() => { const s = __front.layout.wings.forge.find(t => t.kind === 'anvil'); return [s.key, s.px, s.py]; });
+  const at = await mapClient(p, anvil[1], anvil[2]); if (at) await p.touchscreen.tap(at[0], at[1]);
+  await p.waitForFunction(() => __front.ui.screen === 'wing', null, { timeout: 5000 }).catch(() => {});
+  const dir = await p.evaluate(k => { const s = __front.station(k); return { screen: __front.ui.screen, words: (document.querySelector('.esh-sh') || {}).textContent || '', d: Math.round(Math.hypot(__front.hero.x - s.x, __front.hero.y - s.y)) }; }, anvil[0]);
+  check(!mini && corner && item && onMap === 'map' && dir.screen === 'wing' && /Forge/.test(dir.words) && dir.d > 16 && !errors.length, 'on a phone: no minimap; the pause menu\'s Map opens the map, and a tap on an anvil there opens the Forge\'s page of the directory, not the anvil',
+    `the map on a phone: ${JSON.stringify({ mini, corner, item, onMap, anvil, at, dir: { screen: dir.screen, d: dir.d, forge: /Forge/.test(dir.words) } })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
 }
 
@@ -1242,7 +1376,9 @@ for (const args of [['#hall'], ['#board', '--keys', 'down']]) {
   const gate = await texts(p, '.esh-sh'), bad = [...inbox, ...card, ...bar, ...gate].filter(plain).concat(road.filter(t => t.includes(made)));
   const cont = await p.evaluate(() => My3D2dge.t('front.gate.continue', { name: My3D2dge.t('front.hero.wanderer', null, 'Wanderer'), level: 2, depth: 3 }, ''));
   if (!gate.includes(cont)) bad.push('no Continue on the Gate\'s card: ' + cont);
-  check(inbox.length && card.length && bar.length && gate.length && !bad.length && !errors.length, `under ?lang=en-XA: the inbox's ${pages} pages (${inbox.length} texts), a card (${card.length}), a road card's Made, the Gate's card with a Continue (${gate.length}) and the bar (${bar.length}) all lines`, `under ?lang=en-XA, not lines: ${JSON.stringify(bad.slice(0, 8))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await p.evaluate(() => __front.map.open()); await p.waitForTimeout(300);   // (the map's words: A4)
+  const mapw = await texts(p, '.esh-sh'); bad.push(...mapw.filter(plain));
+  check(inbox.length && card.length && bar.length && gate.length && mapw.length && !bad.length && !errors.length, `under ?lang=en-XA: the inbox's ${pages} pages (${inbox.length} texts), a card (${card.length}), a road card's Made, the Gate's card with a Continue (${gate.length}), the map (${mapw.length}) and the bar (${bar.length}) all lines`, `under ?lang=en-XA, not lines: ${JSON.stringify(bad.slice(0, 8))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
 }
 
@@ -1259,6 +1395,37 @@ for (const args of [['#hall'], ['#board', '--keys', 'down']]) {
   const said = await p.evaluate(() => { const t = document.querySelector('.esh-toast'); return t ? [...t.querySelectorAll('b, p')].map(e => e.textContent) : []; });
   check(hud.every(t => t && /[[\]]/.test(t)) && welcome.length === 2 && said.length === 2 && !welcome.concat(said).some(plain) && !errors.length, `under ?lang=en-XA on a phone: the touch labels ${JSON.stringify(hud)} and Ilsa's name and words are lines`,
     `the touch labels and Ilsa's words under en-XA: ${JSON.stringify({ hud, welcome, said })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+
+console.log('17. pad and TV (1920x1080, a stubbed pad: the map\'s parts)');
+{
+  // a pad of 18 buttons (Pad17, the touchpad, included), stubbed: __pad([i, ...]) holds those buttons down, __pad([])
+  // lets them go. The engine reads the pad once a step, so each press is held a few frames. The minimap at the bottom
+  // right with no screen open; Create (Pad8) opens the map as a tap let go within .25 s and as a hold past it, never
+  // with Options (Pad9) down with it (the hub's chord: engine _create); the touchpad too. The map scrolls at neither
+  // 1920x1080 nor 1280x800 (its panel's scrollHeight at most its clientHeight)
+  const PAD = `{ let on = new Set(); window.__pad = a => { on = new Set(a); };
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [{ id: 'a test pad', index: 0, connected: true, mapping: 'standard', timestamp: performance.now(), axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, (_, i) => ({ pressed: on.has(i), touched: on.has(i), value: on.has(i) ? 1 : 0 })) }] }); }`;
+  const { p, ctx, errors } = await open(PLAY + '#hall', { init: PAD, viewport: { width: 1920, height: 1080 } }); await hallRuns(p); await p.waitForTimeout(400);
+  const mini = await p.evaluate(() => { const e = document.querySelector('.esh-mini'); if (!e || getComputedStyle(e).display === 'none') return null; const b = e.getBoundingClientRect(); return { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(innerWidth - b.right), b: Math.round(innerHeight - b.bottom), w: Math.round(b.width), screen: __front.ui.screen }; });
+  check(mini && mini.screen === null && mini.w > 100 && mini.l > 960 && mini.t > 540 && mini.r < 120 && mini.b < 120 && !errors.length, `the minimap at 1920x1080, at the bottom right (${mini && mini.w} px wide, ${mini && mini.r} and ${mini && mini.b} px from the edges)`, `the minimap: ${JSON.stringify(mini)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  const pad = async (buttons, ms) => { await p.evaluate(b => __pad(b), buttons); await p.waitForTimeout(ms); await p.evaluate(() => __pad([])); };
+  const after = async () => { await p.waitForTimeout(500); const s = await p.evaluate(() => __front.ui.screen); await p.evaluate(() => __front.ui.hide()); await p.waitForTimeout(300); return s; };
+  await pad([8], 100); const tap = await after();
+  await p.evaluate(() => __pad([8])); await p.waitForFunction(() => __front.ui.screen === 'map', null, { timeout: 3000 }).catch(() => {}); const held = await p.evaluate(() => __front.ui.screen); await p.evaluate(() => __pad([])); await after();
+  await pad([8, 9], 600); const chord = await after();
+  await pad([17], 100); const touchpad = await after();
+  check(tap === 'map' && held === 'map' && chord !== 'map' && touchpad === 'map' && !errors.length, 'the pad: Create opens the map tapped (let go within .25 s) and held past .25 s, not with Options down with it (the hub\'s chord); the touchpad opens it too',
+    `the pad and the map: ${JSON.stringify({ tap, held, chord, touchpad })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  const fit = [];
+  for (const [w, h] of [[1920, 1080], [1280, 800]]) {
+    await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(300);
+    await p.evaluate(() => __front.map.open()); await p.waitForFunction(() => __front.ui.screen === 'map', null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(200);
+    fit.push(await p.evaluate(s => { const m = document.querySelector('.esh-mod'), c = document.querySelector('.esh-map'), b = c && c.getBoundingClientRect(); return { size: s, scroll: m ? m.scrollHeight - m.clientHeight : null, map: b ? [Math.round(b.width), Math.round(b.height)] : null }; }, w + 'x' + h));
+    await p.evaluate(() => __front.ui.hide()); await p.waitForTimeout(200);
+  }
+  check(fit.every(f => f.scroll !== null && f.scroll <= 0 && f.map && f.map[1] >= 300) && !errors.length, `the map fits its panel without scrolling at 1920x1080 and 1280x800 (drawn ${fit.map(f => f.map && f.map.join('x')).join(' and ')})`, `the map's fit: ${JSON.stringify(fit)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
 }
 

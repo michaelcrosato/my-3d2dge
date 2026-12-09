@@ -4,19 +4,27 @@
     "front.wing.annex": "The Annex",
     "front.wing.board": "The Notice Board",
     "front.wing.forge": "The Forge",
+    "front.wing.forge.line": "Each anvil is a starter kit: one genre in one file, on the public API",
     "front.wing.hall": "The Rune Hall",
     "front.wing.road": "The road",
+    "front.wing.road.line": "Every game that led to Emberdeep",
     "front.wing.vault": "The Vault",
-    "front.wing.workshop": "The Workshop"
+    "front.wing.vault.line": "Each rift is a 3D slice: the same game API over a real 3D world",
+    "front.wing.workshop": "The Workshop",
+    "front.wing.workshop.line": "The tools the engine is made with, and prototypes still being judged"
   },
   "notes": {
     "front.waystone": "The standing stone in the hall that carries the hero to any page's place: the hall's directory of every page.",
     "front.wing.annex": "A room of the hall holding the pages of any other section of the list, and any wing's overflow.",
     "front.wing.board": "The board in the hall where the notes the owner has yet to try hang (the To check section of the list).",
     "front.wing.forge": "The room of anvils, each a starter kit of the 2D engine (one genre each).",
+    "front.wing.forge.line": "The Forge's sign, beneath its name: what its anvils are. Wrapped to about 160 pixels in the world's small pixel font (three short rows); keep it about this long.",
     "front.wing.hall": "The great room at the hall's centre, with the rune circle where the hero arrives.",
     "front.wing.road": "The road from the hall to the Ember Gate, lined with the games that led to Emberdeep, in the order they were made.",
+    "front.wing.road.line": "The road's sign, beneath its name: the pages along the road are the games made before Emberdeep, in order. Wrapped to about 160 pixels in the world's small pixel font; keep it about this long.",
     "front.wing.vault": "The room of rifts, each a starter kit of the 3D engine.",
-    "front.wing.workshop": "The room of the tools the engine is made with, and prototypes still being judged."
+    "front.wing.vault.line": "The Vault's sign, beneath its name: what its rifts are (starter kits of the 3D engine, which keeps the 2D engine's game API). Wrapped to about 160 pixels in the world's small pixel font; keep it about this long.",
+    "front.wing.workshop": "The room of the tools the engine is made with, and prototypes still being judged.",
+    "front.wing.workshop.line": "The Workshop's sign, beneath its name: its benches are the tools, its scaffolds the prototypes still on trial. Wrapped to about 160 pixels in the world's small pixel font; keep it about this long."
   }
 }

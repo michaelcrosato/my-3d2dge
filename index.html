@@ -100,10 +100,14 @@
     "front.wing.annex": "The Annex",
     "front.wing.board": "The Notice Board",
     "front.wing.forge": "The Forge",
+    "front.wing.forge.line": "Each anvil is a starter kit: one genre in one file, on the public API",
     "front.wing.hall": "The Rune Hall",
     "front.wing.road": "The road",
+    "front.wing.road.line": "Every game that led to Emberdeep",
     "front.wing.vault": "The Vault",
+    "front.wing.vault.line": "Each rift is a 3D slice: the same game API over a real 3D world",
     "front.wing.workshop": "The Workshop",
+    "front.wing.workshop.line": "The tools the engine is made with, and prototypes still being judged",
     "front.ilsa.back": {"one":"Back already? The Board still holds {count} note.","other":"Back already? The Board still holds {count} notes."},
     "front.ilsa.done": "Every rune is lit. Emberdeep waits.",
     "front.ilsa.first": "The waystone remembers every page this engine has made. Touch it and go anywhere.",
@@ -133,12 +137,16 @@
     "front.inbox.done": "Every note is tried.",
     "front.inbox.left": "{count} of {total} left to try",
     "front.inbox.tried": "{title} · tried on v{version}",
+    "front.map.tap": "Each ! marks a page with a note still to try. Tap near a wing to see its pages.",
+    "front.map.text": "Each ! marks a page with a note still to try. Click a place to go there, or the floor to walk there.",
+    "front.map.title": "Map of the hall",
     "front.page.next": "Next ▸",
     "front.page.of": "Page {page} of {pages}",
     "front.page.prev": "◂ Previous",
     "front.pause.check": "To check",
     "front.pause.directory": "Directory",
     "front.pause.list": "Every page",
+    "front.pause.map": "Map",
     "front.stone.check": "To check · {count} left",
     "front.stone.list": "Every page",
     "front.stone.text": "Every page this engine has made, by where it stands in the hall.",
@@ -752,10 +760,14 @@
     "front.wing.annex": "A room of the hall holding the pages of any other section of the list, and any wing's overflow.",
     "front.wing.board": "The board in the hall where the notes the owner has yet to try hang (the To check section of the list).",
     "front.wing.forge": "The room of anvils, each a starter kit of the 2D engine (one genre each).",
+    "front.wing.forge.line": "The Forge's sign, beneath its name: what its anvils are. Wrapped to about 160 pixels in the world's small pixel font (three short rows); keep it about this long.",
     "front.wing.hall": "The great room at the hall's centre, with the rune circle where the hero arrives.",
     "front.wing.road": "The road from the hall to the Ember Gate, lined with the games that led to Emberdeep, in the order they were made.",
+    "front.wing.road.line": "The road's sign, beneath its name: the pages along the road are the games made before Emberdeep, in order. Wrapped to about 160 pixels in the world's small pixel font; keep it about this long.",
     "front.wing.vault": "The room of rifts, each a starter kit of the 3D engine.",
+    "front.wing.vault.line": "The Vault's sign, beneath its name: what its rifts are (starter kits of the 3D engine, which keeps the 2D engine's game API). Wrapped to about 160 pixels in the world's small pixel font; keep it about this long.",
     "front.wing.workshop": "The room of the tools the engine is made with, and prototypes still being judged.",
+    "front.wing.workshop.line": "The Workshop's sign, beneath its name: its benches are the tools, its scaffolds the prototypes still on trial. Wrapped to about 160 pixels in the world's small pixel font; keep it about this long.",
     "front.ilsa.back": "Ilsa's word to a player back in the hall: the notes on the Board still to try ({count}: one or more). Plural forms by {count}. Warm, a little teasing; one line.",
     "front.ilsa.done": "Ilsa's word once every note on the Board is tried: the runes round the circle are all lit, and Emberdeep (the game, a name) is the one adventure left.",
     "front.ilsa.first": "Ilsa's first word to a player who has never been in the hall: the waystone (the crystal beside her) is the hall's directory of every page; touching it carries you to any of them.",
@@ -785,12 +797,16 @@
     "front.inbox.done": "The inbox's words when every note is tried.",
     "front.inbox.left": "The inbox's words: how many notes are left to try ({count}) of all of them ({total}).",
     "front.inbox.tried": "A row of the inbox for a note already tried: its title ({title}) and the version it was tried on ({version}).",
+    "front.map.tap": "The map screen's words on a phone or a tablet: the ! marks on the map, and what a tap does (it opens the list of the pages in the room nearest the tap). Keep the ! as it is.",
+    "front.map.text": "The map screen's words on a computer or a TV (a mouse): the ! marks on the map, and what a click does (on a page's place the hero is carried there and its card opens; on the floor he walks there). Keep the ! as it is.",
+    "front.map.title": "The map screen's title: a plan of the whole hall seen from above, its rooms named.",
     "front.page.next": "A list's button: its next page. Keep the arrow.",
     "front.page.of": "Which page of a list shows ({page}) of how many ({pages}).",
     "front.page.prev": "A list's button: its previous page. Keep the arrow.",
     "front.pause.check": "The pause menu's button: the notes the owner has yet to try (the inbox).",
     "front.pause.directory": "The pause menu's button: the waystone's directory of every place in the hall.",
     "front.pause.list": "The pause menu's button: the list of every page in the file.",
+    "front.pause.map": "The pause menu's button: the map of the hall (on a phone the only way to it).",
     "front.stone.check": "The directory's first row: the notes to try, and how many are left ({count}).",
     "front.stone.list": "The directory's last row: the list of every page in the file.",
     "front.stone.text": "The directory's words under its title.",
@@ -902,6 +918,11 @@ html.front #front-bar{position:fixed;z-index:41;top:max(8px,env(safe-area-inset-
 html.front #front-bar a,html.listview #front-bar a{min-width:44px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;gap:.3em;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(8,8,18,.72);color:#f4f0ff;font:600 15px/1.2 system-ui,sans-serif;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 html.front #front-bar a:focus-visible,html.listview #front-bar a:focus-visible{outline:2px solid #ffd36a;outline-offset:2px}
 html.front #front-bar b,html.listview #front-bar b{color:#ffd36a}
+/* the Shell's map (A4): its canvas no taller than its screen leaves room for (the title, the words, Back and the hints
+   above and below it), so the map fits without scrolling; its width follows, and its pick reads the drawn size (the
+   engine's onPick) */
+html.front .esh-sh{container-type:size}
+html.front .esh-map{width:auto;max-width:100%;max-height:calc(100cqh - 250px);margin-inline:auto}
 /* the list view: the bar in the page's flow above the list (fixed, it would cover the list's own jump bar), and none
    of the hall's own controls over it (the engine's corner button sets its display inline) */
 html.listview #front-bar{max-width:1080px;margin:0 auto 12px}
@@ -13193,7 +13214,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="a74b1b9721ce" data-file="src/front">
+<script type="text/plain" data-part="b5ec77e86979" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -13208,7 +13229,8 @@ root.My3D2dge = E;
  * 50 arriving (the opening: D130) and leaving; 55 the list view's pad; 60 the toys (the runes); 70 the sound; 99 the
  * scenes (blank, hall, list, leave), the start and the handles.
  * Keys: move (WASD, the arrows, the stick, the d-pad), USE (E, Enter, Space, ✕: open what is near), T or △ the
- * waystone, C or L1 the notes to try, L the list of every page, P or Options the pause menu; a click or a tap walks there.
+ * waystone, C or L1 the notes to try, M, Tab, Create or the touchpad the map, L the list of every page, P or Options the
+ * pause menu; a click or a tap walks there.
  * How it runs: the play file's runner (tools/play.mjs) runs the engine's part, then this one, at the root only (never
  * on a ?play= page), and falls back to the list for good (window.__play.fail) when either throws, when this sets no
  * window.__front, or when the hall scene has drawn no whole frame in 3 s of the hall's visible time (__front.frames: the
@@ -13218,8 +13240,8 @@ root.My3D2dge = E;
  * with E.t(id, values, the English) so no id ever shows; the build puts them in the play file's head (@play-lines).
  * Handles, for agents and tests: window.__front { game, ui, hero, frames, card, leaving, arrival, redirect, plan(labs,
  * cards), layout, stations, station(key), near(), go(key), open(key), leave(key, label), list(on), tried { on, mark,
- * left }, ilsa { said, talk() }, opening { kind, phase, skip() }, budget { rule, lit, median, force(ms) } },
- * window.__game { game, front }, game.debug { snapshot(), teleport(x, y) }, game.stateHash.
+ * left }, ilsa { said, talk() }, opening { kind, phase, skip() }, map { open(), marks(), tiles }, budget { rule, lit,
+ * median, force(ms) } }, window.__game { game, front }, game.debug { snapshot(), teleport(x, y) }, game.stateHash.
  * Source: src/front/*.js, joined in name order into one script by tools/build.mjs (@play-run src/front).
  * ============================================================================= */
 (() => {
@@ -13398,11 +13420,12 @@ function drawLogo(r, a) {
  * plan(labs, cards) is pure: the list (labs.json, as the list's script read it) and the list's own cards in
  * ([section index, entry index, main anchor, [[label, anchor], ...]]: an anchor, or its href as a string), the hall's
  * layout out, the same for the same list. A station per entry, keyed <section id>/<slug>; its wing by its section and,
- * for a kit, by the route the list made (?play=2d: the Forge; ?play=3d: the Vault), never by a title; its slot the next
- * free one in its wing, in the list's order. Past a wing's slots, and for any section the hall doesn't know, the Annex:
- * a room south of the Hall sized to fit, a row per section, so nothing is ever dropped. The To check notes are the
- * Board's, each with the station its ! hangs over. The Rune Hall is Emberdeep's title room (05-look.js): its pillars
- * are wall cells, its braziers blocked cells, as are the Gate's posts. A new kit, note or section needs no edit here */
+ * for a kit, by the route the list made (?play=2d: the Forge, ?play=2d#animlab a mannequin there; ?play=3d: the
+ * Vault), never by a title; its slot the next free one in its wing, in the list's order. Past a wing's slots, and for
+ * any section the hall doesn't know, the Annex: a room south of the Hall sized to fit, a row per section, so nothing is
+ * ever dropped. The To check notes are the Board's, each with the station its ! hangs over. The Rune Hall is
+ * Emberdeep's title room (05-look.js): its pillars are wall cells, its braziers blocked cells, as are the Gate's posts.
+ * A new kit, note or section needs no edit here */
 
 /** a station's slug: an entry's key, else its title, NFD-normalised without its accents, lowercased, each run of other
  *  characters an _, trimmed of _ (the same function as tools/lines.mjs slug, which names this one: keep them equal) */
@@ -13462,6 +13485,7 @@ function plan(labs, cards) {
   const great = K2.find(s => s.route === '?play=2d') || null, far = K3.find(s => s.route === '?play=3d') || null;
   if (great) put(great, 'forge', 'great', SLOTS.great);
   fill(K2.filter(s => s !== great), 'forge', 'anvil', SLOTS.forge);
+  for (const s of wings.forge) if (s.route === '?play=2d#animlab') s.kind = 'mannequin';   // (the Animation lab, by its route: a mannequin on its anvil's slot)
   if (far) put(far, 'vault', 'fargate', SLOTS.fargate);
   const rifts = K3.filter(s => s !== far), r0 = Math.max(0, Math.floor((SLOTS.vault.length - rifts.length) / 2));
   fill(rifts, 'vault', 'rift', SLOTS.vault.slice(r0).concat(SLOTS.vault.slice(0, r0)));   // (centred on the arc)
@@ -13518,10 +13542,11 @@ function plan(labs, cards) {
 }
 
 /* ---------- the world: the map from the plan, its floor and walls, the stations, the signs (A2; A3 dresses it as
- * Emberdeep's Rune Hall, 05-look.js; A4 the wings) ----------
+ * Emberdeep's Rune Hall, 05-look.js; A4 the wings: the mannequin, the signs' lines, the far walls standing) ----------
  * The rooms, doors and slots are the plan's (10-plan.js): every cell outside them is void, drawn in the background's
  * color and walked by nobody. The floor and walls are the stress test's rune hall (src/stress.game.js:43-66): its
- * stones, its rune circle, its moss and its wall, type 1, cut down to 7 between the camera and the floor in every view;
+ * stones, its rune circle, its moss and its wall, type 1, cut down to 7 where the hall's floor lies behind it, away
+ * from the camera (map.isFront: the void behind a far wall is no floor, so the far walls stand in every view);
  * the Hall's pillars are Emberdeep's, type 2. Its four braziers burn from the first frame, embers rising from them;
  * ash drifts down over the Gate and the road; the lights are 25-lights.js's */
 const P = plan(PLAY.labs ? PLAY.labs.data : { sections: [] }, PLAY.labs ? PLAY.labs.cards : []);
@@ -13561,6 +13586,17 @@ function floorBase(x, y) {
 }
 const map = new E.TileMap({ w: P.w, h: P.h, tile: T, cells: P.cells, blocked: P.blocked, types: WALLS, floorTex, chunks: true });   // (chunks: past 128 x 128 cells only, by default)
 game.cam.bounds = v => map.bounds(v);
+// a wall cut down only where the hall's own floor lies behind it, away from the camera: the engine's test (engine
+// TileMap.isFront) with the void read as no floor. The engine reads cell 0 behind a wall as floor, and the void is cell
+// 0 too (10-plan.js), so left to it every far wall with void behind it would be cut (the Hall's north wall among them)
+map.isFront = (cx, cy, v) => {
+  if (!map.cutaway || v.isTop || v.pitchDeg > 75) return false;
+  const t = map.types[map.cell(cx, cy)]; if (!t || !t.cut) return false;
+  const bx = -Math.round(v.fx), by = -Math.round(v.fy), floor = (x, y) => map.cell(x, y) === 0 && !isVoid(x, y);
+  return !!((bx && floor(cx + bx, cy)) || (by && floor(cx, cy + by)));
+};
+/** can the Wanderer stand on the cell: floor, inside the map, with nothing on it? */
+const walkable = (cx, cy) => cx >= 0 && cy >= 0 && cx < P.w && cy < P.h && !P.blocked[cy * P.w + cx] && !P.cells[cy * P.w + cx];
 
 /* ---------- the words on the floor: the signs and the stations' names ---------- */
 /** a section of the list by its id (labs.json, as the list's script read it) */
@@ -13572,6 +13608,20 @@ const WING_EN = { board: 'The Notice Board', road: 'The road', forge: 'The Forge
 const wingName = w => say('front.wing.' + w, null, WING_EN[w]);
 /** a sign's words: its section's title (the road's, a section's in the Annex), else its wing's name */
 const signWords = s => s.section ? sectionTitle(s.section) : wingName(s.wing);
+/** what lives in a wing, beneath its name on its sign (3.7's How it teaches): the road's, the Forge's, the Vault's and
+ *  the Workshop's (the Annex's signs name their sections) */
+const SIGN_EN = { road: 'Every game that led to Emberdeep', forge: 'Each anvil is a starter kit: one genre in one file, on the public API', vault: 'Each rift is a 3D slice: the same game API over a real 3D world', workshop: 'The tools the engine is made with, and prototypes still being judged' };
+const signLine = s => SIGN_EN[s.wing] ? say('front.wing.' + s.wing + '.line', null, SIGN_EN[s.wing]) : '';
+/** a sign's words drawn over it: its name, and beneath it its line wrapped to 160 px (E.font.wrap), dimmer; the block
+ *  stands on the sign's top (its z 26), so the words never cover the sign */
+function signText(r, s) {
+  const x = (s.cx + .5) * T, y = (s.cy + .5) * T, name = signWords(s), line = signLine(s), F = E.font;
+  r.overlay(g => {
+    const [sx, sy] = r.w(x, y, 26), rows = line ? F.wrap(line, 160).length : 0, top = sy - 2 - F.height(1) - (rows ? 3 + F.height(rows) : 0);
+    const h = F.text(g, name, sx, top, '#f1e4c8', { align: 'center', shadow: BG, outline: false }).h;
+    if (line) F.text(g, line, sx, top + h + 3, '#bfb194', { align: 'center', wrap: 160, shadow: BG, outline: false });
+  });
+}
 /** a station's line id stem: labs.<section>.<slug> (tools/lines.mjs labsLines) */
 const lineOf = s => 'labs.' + s.section + '.' + s.slug;
 /** a station's title, as its labs.* line; the Board's, the waystone's and Ilsa's, theirs */
@@ -13579,8 +13629,8 @@ const titleOf = p => p.key === 'board' ? sectionTitle('check') : p.key === 'ways
 
 /* ---------- the stations: each a thing on its cell, its ring on the floor before it, the near one's name above it, and
  * a ! over each with a note still to try (A3 dresses them as 3.9 says: the Gate's fire, the anvils' hearths, the
- * rifts' motes, the benches' crates, the scaffolds' planks; A4 and A6 the rest; every one is picked by a click or a
- * tap: pick) ---------- */
+ * rifts' motes, the benches' crates, the scaffolds' planks; A4 the mannequin, A6 the rest;
+ * every one is picked by a click or a tap: pick) ---------- */
 /** a hearth beside an anvil: a stone box, its coals glowing on game time (a phase of its own, from its place) */
 function hearth(r, x, y, k) {
   const t = game.time + x * .07 + y * .05, f = flicker(t);
@@ -13602,13 +13652,37 @@ const PROP = {
   rift: (r, p) => { r.prop('crystal', p.px, p.py, 0, { pick: p.key }); motes(r, p.px, p.py); }, fargate: (r, p) => r.prop('door', p.px, p.py, 0, { size: 1.6, pick: p.key }),
   bench: (r, p) => { r.shape('table', p.px, p.py, 0, { pick: p.key }); r.shape('crate', p.px + 2, p.py - 1, 9, { scale: .45 }); },
   scaffold: (r, p) => { r.shape('fence', p.px, p.py, 0, { pick: p.key }); r.queue(p.px, p.py, 11, g => { r.box(g, p.px - 9, p.py - 2, 11, p.px + 9, p.py + 2, 12.5, '#b08a5a', '#7a5a3a'); r.box(g, p.px - 7, p.py - 2, 13.5, p.px + 6, p.py + 2, 15, '#a07a4a', '#6a4a2a'); }); },
-  plinth: (r, p) => r.shape('crate', p.px, p.py, 0, { pick: p.key }), ilsa: r => drawIlsa(r)   // (her figure: 30-hero.js)
+  plinth: (r, p) => r.shape('crate', p.px, p.py, 0, { pick: p.key }), ilsa: r => drawIlsa(r),   // (her figure: 30-hero.js)
+  mannequin: (r, p) => drawMannequin(r, p)
 };
 /** how tall each thing stands (world units, about): its ! and its name just above it, so each reads as its own */
-const TALL = { board: 24, waystone: 24, gate: 52, milestone: 20, anvil: 12, great: 19, rift: 20, fargate: 32, bench: 12, scaffold: 16, plinth: 14, ilsa: 32 };
+const TALL = { board: 24, waystone: 24, gate: 52, milestone: 20, anvil: 12, great: 19, rift: 20, fargate: 32, bench: 12, scaffold: 16, plinth: 14, ilsa: 32, mannequin: 30 };
+/* ---------- the Animation lab's mannequin (A4): a jointed wooden figure on a low stand, in its anvil's slot (the
+ * slot's hearth beside it, as every anvil's), facing its ring and taking a pose in turn every 2.5 s of game time. Its
+ * rig is seeded (it draws nothing from Math.random) and stepped in update (stepWorld), never in draw ---------- */
+const MANNEQUIN = { poses: ['hips', 'cheer', 'guard', 'wave', 'cast', 'kneel'], every: 2.5, stand: 3, facing: Math.PI / 2,
+  rig: { seed: 1, size: .9, hair: 'bald', weapon: null, outfit: 'shirt', sleeves: 'none', colors: { skin: '#dcb27a', cloth: '#cfa36a', pants: '#bf935c', boot: '#8a6a44', belt: '#8a6a44', eye: '#6a4a2c' } } };
+/** the mannequin's place (null where the list has no Animation lab) and its body */
+const MQ = P.places.find(p => p.kind === 'mannequin') || null, MQ_RIG = MQ && new E.Humanoid(JSON.parse(JSON.stringify(MANNEQUIN.rig)));
+/** its pose this step: the next in turn every MANNEQUIN.every seconds of game time */
+function stepMannequin(dt) {
+  if (!MQ) return;
+  const M = MANNEQUIN, pose = M.poses[Math.floor(game.time / M.every) % M.poses.length];
+  MQ_RIG.update(dt, { x: MQ.px, y: MQ.py, z: M.stand, facing: M.facing, pose });
+}
+stepMannequin(0);
+/** the mannequin on its stand, picked as its station (a click or a tap walks to its ring), and the slot's hearth */
+function drawMannequin(r, p) {
+  const k = MANNEQUIN.stand;
+  r.queue(p.px, p.py, 0, g => r.box(g, p.px - 5, p.py - 5, 0, p.px + 5, p.py + 5, k, '#6a4a2e', '#4a3220'));
+  r.shadow(p.px, p.py, 5, .4, undefined, k);
+  r.actor(p.px, p.py, k, (g, ox, oy) => MQ_RIG.draw(g, ox, oy, r.view), { pick: p.key });
+  hearth(r, p.px + 6, p.py - 6, 1);
+}
 /** the world's look each step: embers from the braziers (lit from the first frame), ash over the Gate and the road,
  *  at fixed rates (Math.random, in update only: a session replays them) */
 function stepWorld(dt) {
+  stepMannequin(dt);
   const PA = game.particles, B = P.braziers;
   if (B.length && Math.random() < dt * EMBERS.rate) {   // (src/emberdeep/90-scenes.js:224)
     const b = B[Math.floor(Math.random() * B.length)], s = EMBERS.spread, v = EMBERS.v;
@@ -13641,7 +13715,7 @@ function drawWorld(r) {
     PROP[p.kind](r, p);
     if (marked.has(p.key)) r.marker(p.px, p.py, TALL[p.kind], { label: '!', color: '#ffcc55', offscreen: false });
   }
-  for (const s of P.signs) { const x = (s.cx + .5) * T, y = (s.cy + .5) * T; r.prop('sign', x, y, 0, { size: 1.2 }); r.textAt(x, y, 26, signWords(s), '#f1e4c8', { shadow: BG, outline: false }); }
+  for (const s of P.signs) { r.prop('sign', (s.cx + .5) * T, (s.cy + .5) * T, 0, { size: 1.2 }); signText(r, s); }
   const p = near && P.placeOf[near]; if (p) r.textAt(p.px, p.py, TALL[p.kind] + (marked.has(p.key) ? 18 : 8), titleOf(p), '#fff3d6', { shadow: BG, outline: false });
 }
 
@@ -13919,7 +13993,8 @@ function welcome(fresh, ret, quiet) {
   if (!quiet) ilsaSay(ilsaKind(!OPENED && !ret));
 }
 
-/* ---------- the cards (E.Shell): a station's card, the Board's inbox, the waystone's directory, the pause menu's items ----------
+/* ---------- the cards (E.Shell): a station's card, the Board's inbox, the waystone's directory, the pause menu's items,
+ * the map ----------
  * A card: its wing and section, the entry's title and words (its labs.* lines, the list's own prose), and its buttons:
  * Play (the entry's own anchor, which the list made), one for each link the file carries, Back; a note's adds Mark
  * tried (or untried), Next note and All notes; the Ember Gate's reads Emberdeep's save, a Continue for each hero with
@@ -13931,6 +14006,7 @@ function welcome(fresh, ret, quiet) {
  * unchanged one stays tried across versions */
 const ui = new E.Shell(game, { theme: { accent: '#d9b77c' }, screens: { pause: { actions: () => [
   [say('front.pause.directory', null, 'Directory'), () => { ui.hide(); directory(); }],
+  [say('front.pause.map', null, 'Map'), () => openMap()],
   [say('front.pause.check', null, 'To check'), () => { ui.hide(); inbox(); }],
   [say('front.pause.list', null, 'Every page'), () => { ui.hide(); to('list'); }]
 ] } } });
@@ -13972,6 +14048,10 @@ const nextUntried = n => { const i = n ? NOTES.indexOf(n) : -1; for (let k = 1; 
 const ago = d => { const n = Math.floor((Date.now() - Date.parse(d + 'T00:00:00')) / 864e5); return n < 1 ? say('front.card.today', null, 'today') : n === 1 ? say('front.card.yesterday', null, 'yesterday') : say('front.card.days', { count: n }, '{count} days ago'); };
 /** the title of the page an entry led to (the list's titleOf: an entry whose page it is) */
 const ledTo = page => { const s = P.stations.find(t => t.entry.page === page); return s ? say(lineOf(s) + '.title', null, s.entry.title) : page; };
+/** the 3D notice on a card whose Play opens ?play=3d... (the Vault's, and the 3D notes on the Board): what 3D needs
+ *  (WebGL 2, WebAssembly with SIMD, import maps) and what this browser lacks of it, a line of the card's words, or ''
+ *  for none. It only informs: Play still goes (A4 item 2, its own piece: the hook the card reads) */
+const notice3d = s => '';
 /** open a station's card (fresh: over nothing, its Play focused) */
 function card(key, o = {}) {
   const s = P.byKey[key]; if (!s) return false;
@@ -13984,6 +14064,7 @@ function card(key, o = {}) {
   if (L.added) w.push(say('front.card.added', { date: L.added, age: ago(L.added) }, 'Added {date} · {age}'));
   if (L.made) w.push(say('front.card.made', { date: say(id + '.made', null, L.made) }, 'Made {date}'));   // (made is words, 'in v0.1.0': its labs.* line)
   if (s.note) w.push(v ? say('front.card.tried', { version: v }, 'Tried on v{version}') : say('front.card.untried', null, 'Not tried yet'));
+  const n3 = s.play === '3d' && notice3d(s); if (n3) w.push(n3);
   const acts = key === P.gate ? gateActs(s, id) : [{ label: say('front.card.play', null, 'Play'), primary: true, fn: () => leave(s, s.main) }];
   if (key !== P.gate) for (const [label, a] of s.links) acts.push({ label: say(id + '.link.' + slug(label), null, label), primary: false, fn: () => leave(s, a) });
   if (s.note) {
@@ -14103,6 +14184,52 @@ function jump(key) {
 /** open what a place holds: the Board's inbox, the waystone's directory, Ilsa's word (30-hero.js), a station's card */
 function openPlace(key) { if (key === 'board') inbox(); else if (key === 'waystone') directory(); else if (key === 'ilsa') talk(); else card(key); }
 
+/* ---------- the map (A4; docs/HANDOFF-FRONT.md 3.6): the Shell's map of the plan, its void blacked out, the wings
+ * named, a dot for each place and a ! over each with a note still to try. M, Tab, Create or the touchpad open it (the
+ * hall scene's update), and so does the pause menu's Map; on a desktop and a TV a click on the minimap (99-start.js
+ * hudFor). A click on a station (or its ring) carries the Wanderer there with a swirl, its card open (jump), and one on
+ * open floor walks him there; the map is hidden first, since its pick runs with it still open and an open screen ends
+ * a walk. On a coarse pointer a station is a few pixels across, so a tap there opens the directory at the nearest
+ * wing instead ---------- */
+/** the wings' names on the map, in cells: each at its room's open floor, clear of its stations (the road's in the
+ *  apse, where it ends at the Gate: the road itself is five cells across) */
+const MAP_AT = { hall: [32, 39.4], road: [32, 10.4], forge: [61, 42.55], vault: [61, 35.2], workshop: [8, 47.8], annex: [31.5, 64.6] };
+/** its void: no cell outside the rooms is ever seen */
+const MAP_FOG = { visible: ([x, y]) => !isVoid(x, y), seen: () => false };
+/** the map's markers: a dim dot for each place, then a ! (a diamond in the !'s colour, labelled) over each marked one */
+function mapMarks() {
+  const marked = markedPlaces(), out = [];
+  for (const p of P.places) if (!marked.has(p.key)) out.push({ x: p.px, y: p.py, kind: 'dot', color: '#9a8c6a', size: 3 });
+  for (const p of P.places) if (marked.has(p.key)) out.push({ x: p.px, y: p.py, kind: 'diamond', color: '#ffcc55', label: '!' });
+  return out;
+}
+/** the wings' names as the map's labels ([text, x, y] in world units), the Annex's only where the list makes one */
+const mapLabels = () => Object.entries(MAP_AT).filter(([w]) => w === 'hall' || (P.wings[w] && P.wings[w].length)).map(([w, [cx, cy]]) => [wingName(w), cx * T, cy * T]);
+/** the wing nearest a world point: the wing of the place nearest it (the Board's, a station's; the waystone and Ilsa
+ *  stand in the Hall, no wing of the directory's) */
+function wingNear(x, y) {
+  let best = 'board', bd = Infinity;
+  for (const p of P.places) if (p.wing !== 'hall') { const d = Math.hypot(x - p.px, y - p.py); if (d < bd) { bd = d; best = p.wing; } }
+  return best;
+}
+/** the map picked at a world point (the Shell's onPick): see above */
+function pickMap(x, y) {
+  ui.hide();
+  if (!LIGHT.rule) { directoryAt(wingNear(x, y)); return; }   // (a coarse pointer: 25-lights.js reads it)
+  let best = null, bd = T * 1.2;
+  for (const p of P.places) { const d = Math.hypot(x - p.px, y - p.py); if (d < bd) { bd = d; best = p; } }
+  if (best) { jump(best.key); return; }
+  const cx = Math.floor(x / T), cy = Math.floor(y / T);
+  if (walkable(cx, cy)) { const c = at(cx, cy); walkTo(c.x, c.y, null); }
+}
+/** open the map, fresh (over nothing) */
+function openMap() {
+  ui.hide();
+  ui.show('map', { title: say('front.map.title', null, 'Map of the hall'),
+    text: LIGHT.rule ? say('front.map.text', null, 'Each ! marks a page with a note still to try. Click a place to go there, or the floor to walk there.') : say('front.map.tap', null, 'Each ! marks a page with a note still to try. Tap near a wing to see its pages.'),
+    map, at: hero, markers: mapMarks, labels: mapLabels(), fog: MAP_FOG, onPick: pickMap });
+}
+
 /* ---------- arriving and leaving: the address (docs/HANDOFF-FRONT.md 3.6) ----------
  * The hall reads location.hash at start, on hashchange and on pageshow: #hall (where he is; at start the rune circle),
  * #at/<section>/<slug> (that station, its card open), #gate (the Gate's card), #board (the inbox, at the next note to
@@ -14188,7 +14315,7 @@ function leave(s, a) {
  *  the Gate's Continue of another hero: put in the page, hidden, to be clicked, and taken out again) */
 const leaveScene = {
   enter(d) {
-    lightsFor(false);
+    lightsFor(false); ui.hud();   // (the HUD away: nothing hides it on a scene change, and it would stay over the swirl)
     if (!d || !d.a) return;
     let a = d.a;
     if (d.lang && !/[?&]lang=/.test(a.getAttribute('href'))) {   // (a copy that carries the language, as Open and record carries &record=1)
@@ -14203,7 +14330,7 @@ const leaveScene = {
 /** the blank scene a return irises in from (.3 s, on the station left), and a later visit of the same version (.6 s, on
  *  the circle: the opening's iris): the background, then the hall */
 const blankScene = {
-  enter() { lightsFor(false); },
+  enter() { lightsFor(false); ui.hud(); },   // (the HUD away, under the iris)
   update() { const R = F.arrival; if (!R) return; F.arrival = null; const p = R.at ? P.placeOf[R.at] : C0; game.go('hall', R, { fade: 'iris', seconds: R.at ? .3 : .6, at: p ? { x: p.x, y: p.y, z: 0 } : undefined }); },
   draw() { }
 };
@@ -14454,6 +14581,9 @@ const F = window.__front = {
    *  'cut' under reduced motion, 'none' at an address that asks for something); phase, its step by name ('gate', 'pan',
    *  'fall', 'land'; 'done' at its end; 'none' when it never plays); skip(), its end at once, as a key's */
   opening: { get kind() { return OPEN.kind; }, get phase() { return OPEN.phase; }, skip: () => openEnd(true) },
+  /** the map (40-cards.js): open(), the Shell's map of the hall, fresh; marks(), its markers as drawn now (a ! is the
+   *  one labelled '!'); tiles, the E.TileMap the hall stands on (its walls, its isFront) */
+  map: { open: () => openMap(), marks: () => mapMarks(), tiles: map },
   /** the lights (25-lights.js, D131): rule, the rule's choice by the pointer, apart from the step-down (true: lit); lit,
    *  the lights on now; median, the last 2 s's median frame cost (game.stats.updateMs + renderMs, ms); force(ms), that
    *  cost read as ms from now on (null: the real one again), so a test can make the step-down come */
@@ -14475,7 +14605,15 @@ function clickAt(c) {
   const ring = P.places.find(p => Math.hypot(g[0] - p.x, g[1] - p.y) < 9);
   if (ring) { walkTo(ring.x, ring.y, ring.key); return; }
   const cx = Math.floor(g[0] / T), cy = Math.floor(g[1] / T);
-  if (cx >= 0 && cy >= 0 && cx < P.w && cy < P.h && !P.blocked[cy * P.w + cx] && !P.cells[cy * P.w + cx]) { const c = at(cx, cy); walkTo(c.x, c.y, null); }   // (the cell's centre: a point by a wall is out of his reach)
+  if (walkable(cx, cy)) { const c = at(cx, cy); walkTo(c.x, c.y, null); }   // (the cell's centre: a point by a wall is out of his reach)
+}
+/** the HUD, once a hall step (each hud() call hides what it leaves out): a scaffold's question as its tip while he
+ *  stands on its ring (too long for words in the world: 3.3), and on a desktop and a TV the minimap, the ! marks on it
+ *  and a click on it the map (40-cards.js; none under a coarse pointer, where the pause menu's Map is the way) */
+function hudFor(near) {
+  const p = near && P.placeOf[near], q = p && p.kind === 'scaffold' && p.entry.question;
+  ui.hud({ tip: q ? { title: titleOf(p), text: say(lineOf(p) + '.question', null, q) } : null,
+    minimap: LIGHT.rule ? { map, at: hero, markers: [...markedPlaces()].map(k => ({ x: P.placeOf[k].px, y: P.placeOf[k].py, kind: 'diamond', color: '#ffcc55' })), onClick: () => openMap(), camera: true } : null });
 }
 let wasOpen = false;
 const hallScene = {
@@ -14496,17 +14634,18 @@ const hallScene = {
     const I = game.input, open = !!ui.screen, near = nearest();
     I.touchSet('confirm', near === 'ilsa' ? say('front.touch.talk', null, 'TALK') : say('front.touch.open', null, 'OPEN'), !!near && !open);
     I.touchSet('waystone', say('front.touch.waystone', null, 'TRAVEL'), !open);
-    if (stepOpening(dt)) { stepIlsa(dt); stepWorld(dt); stepRunes(); LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2); return; }   // (the opening holds the step: 50-arrive.js)
+    if (stepOpening(dt)) { ui.hud(); stepIlsa(dt); stepWorld(dt); stepRunes(); LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2); return; }   // (the opening holds the step, the HUD away: 50-arrive.js)
     const c = open || wasOpen ? null : I.clicked(); wasOpen = open;   // (a click in the step a screen closed was the screen's)
     if (!open) welcome(START !== null && R0 && !Object.keys(R0).length, !!(R0 && R0.iris));   // (Ilsa's word, once a visit: 30-hero.js)
     if (!open) {   // (while a screen is open the Shell holds every action back)
       if (I.pressed('list')) { I.consumeAll(); to('list'); return; }
       if (I.pressed('waystone')) { directory(); return; }
       if (I.pressed('inbox')) { inbox(); return; }
+      if (I.pressed('map')) { openMap(); return; }
       if (I.pressed('confirm') && near) { openPlace(near); return; }
       if (c) clickAt(c);
     }
-    stepHero(dt); stepIlsa(dt); stepWorld(dt); stepRunes();
+    stepHero(dt); stepIlsa(dt); stepWorld(dt); stepRunes(); hudFor(nearest());
     // the logo fades once he moves off the circle, a key is pressed or a screen opens (the opening's at his landing)
     if (LOGO_A.to && (I.anyPressed() || open || Math.hypot(hero.x - C0.x, hero.y - C0.y) > 12)) LOGO_A.to = 0;
     LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2);
@@ -14524,7 +14663,7 @@ const LOGO_A = { a: 0, to: 0 };
  *  bring the hall back, so the page's own links, Tab and scrolling are the browser's */
 const listScene = {
   input: LIST_KEYS,
-  enter() { lightsFor(false); songFor(false); },
+  enter() { lightsFor(false); songFor(false); ui.hud(); },
   update() { if (game.input.pressed('cancel')) { game.input.consumeAll(); to('hall'); return; } listPad(); },
   draw() { }
 };
