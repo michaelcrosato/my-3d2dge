@@ -38,6 +38,9 @@ PLAY.taken = true;
 function follow() {
   if (PLAY.failed) return;
   const l = listForm(); de.classList.toggle('front', !l); de.classList.toggle('listview', l);
+  // the bar's Every page is Back to the hall while the list shows (its click reads the address at the time)
+  const b = document.getElementById('front-list'), w = b && b.querySelector('[data-line]'), id = l ? 'front.bar.hall' : 'front.bar.list';
+  if (w && w.dataset.line !== id) { b.setAttribute('href', l ? '#hall' : '#list'); w.dataset.line = id; w.textContent = say(id, null, l ? 'Back to the hall' : 'Every page'); }
   if (l && game.sceneName !== 'list') game.go('list', null, { fade: 0 });
   else if (!l && game.sceneName === 'list') { game.screen.resize(); game.go('hall', null, { fade: 0 }); }
 }
@@ -71,9 +74,10 @@ game.debug = {
 
 // the late parts (the motion capture: window.__play.late) run once the page is parsed and the hall has drawn, never on
 // its first frame's path; in a recorded or replayed session the frames wait for the page to load, so they run first
-// there, and a replay sees what the recording saw
+// there, and a replay sees what the recording saw. In order, each needing the ones before it: the first that throws
+// stops the rest, with a warning (never an error: the hall goes on without them)
 const SESSION = E.session, late = () => {
-  for (const f of PLAY.late) try { PLAY.run(f); } catch (e) { console.warn('my-3D2dge: the hall could not run ' + f + ': ' + ((e && e.message) || e)); }
+  for (const f of PLAY.late) try { PLAY.run(f); } catch (e) { console.warn('my-3D2dge: the hall could not run ' + f + ': ' + ((e && e.message) || e)); return; }
 };
 const whenDrawn = () => { if (PLAY.failed) return; if (F.frames > 0 || (SESSION && (SESSION.recording || SESSION.replaying))) late(); else requestAnimationFrame(whenDrawn); };
 if (document.readyState === 'loading') addEventListener('DOMContentLoaded', whenDrawn); else whenDrawn();

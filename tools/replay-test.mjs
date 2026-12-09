@@ -17,8 +17,9 @@
 //      the controller's touchpad turns the bag's page; the replay, with no hub, hears the touchpad as recorded
 //      (E.session.stream) and turns it too
 //  10. a session recorded in the play file's Waystone Hall (index.html?record=1#hall, src/front; D128) replays on the play
-//      file: a walk across the room. And where replay.mjs replays each kind of address: / recorded on v0.91.0 on
-//      Emberdeep, on v0.109.0 on the play file; the handoff package's /game/index.html on its own game/index.html
+//      file: a walk across the room (the hero off the circle). And where replay.mjs replays each kind of address: /
+//      recorded on v0.91.0 on Emberdeep, on v0.109.0 on the play file; a clone's index.html from disk on the play file,
+//      even under a folder named game; the handoff package's /game/index.html on its own game/index.html
 // Usage: node tools/replay-test.mjs   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on failure.
 // Sessions and pictures in check-output/replay-test/.
 import { chromium } from 'playwright';
@@ -205,7 +206,8 @@ console.log('10. the play file\'s Waystone Hall: a walk, replayed on the play fi
     for (const [k, ms] of [['KeyD', 700], ['KeyS', 500], ['KeyW', 400], ['KeyA', 900], ['ArrowUp', 300]]) { await p.keyboard.down(k); await p.waitForTimeout(ms); await p.keyboard.up(k); await p.waitForTimeout(120); }
     await p.waitForTimeout(300);
   }, PROBE10);
-  const r = check('front-hall', hall, PROBE10);
+  const r = check('front-hall', hall, PROBE10), end = JSON.parse(hall.state), from = { x: 32.5 * 16, y: 48.5 * 16 };   // (the circle, src/front/00-core.js)
+  if (!(Math.hypot(end[0] - from.x, end[1] - from.y) > 8)) fail(`front-hall: the hero never left the circle (${end[0]}, ${end[1]}): the walk replayed nothing`);
   const onFile = f => '  on ' + pathToFileURL(resolve(f)).href;   // (replay.mjs's line: the page, then its ?query and #hash)
   if (!r.text.includes(onFile('index.html') + '?record=1#hall,')) fail('the hall\'s session was not replayed on the play file:\n' + r.text);
   // where replay.mjs replays a session, read from its "on" line (it prints it before the browser starts): a session of
@@ -214,6 +216,7 @@ console.log('10. the play file\'s Waystone Hall: a walk, replayed on the play fi
   for (const [what, href, version, cwd, want] of [
     ['/ on v0.91.0', '/?record=1#depth-3', '0.91.0', '.', onFile('examples/emberdeep.html') + '?record=1#depth-3,'],
     ['/ on v0.109.0', '/?record=1#hall', '0.109.0', '.', onFile('index.html') + '?record=1#hall,'],
+    ['a clone in a folder named game, from disk', '/home/someone/game/my-3d2dge/index.html?record=1#hall', '0.109.0', '.', onFile('index.html') + '?record=1#hall,'],
     ['the handoff package\'s /game/index.html', '/game/index.html?record=1#depth-3', S0.version, 'dist/handoff', onFile('dist/handoff/game/index.html') + '?record=1#depth-3,']]) {
     const file = join(out, 'choice-' + what.replace(/\W+/g, '-') + '.json');
     writeFileSync(file, JSON.stringify(Object.assign({}, S0, { href, version })));

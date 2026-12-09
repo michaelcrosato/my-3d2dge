@@ -13,6 +13,8 @@ for (let cy = 0; cy < MH; cy++) for (let cx = 0; cx < MW; cx++) {
   if (!inHall(cx, cy)) blocked[i] = 1;
   else if (cx === HALL.x0 || cx === HALL.x1 || cy === HALL.y0 || cy === HALL.y1) cells[i] = 1;
 }
+const SIGNS = [Object.assign(at(31, 42), { section: 'line' })];   // (the signs, below)
+for (const s of SIGNS) blocked[Math.floor(s.y / T) * MW + Math.floor(s.x / T)] = 1;   // (walked around, never through)
 const C0 = at(CIRCLE.cx, CIRCLE.cy);
 /** the floor's color at a world point: the stress test's flagstones and rune circle (its rings, spokes and glyphs) */
 function floorTex(x, y) {
@@ -30,8 +32,7 @@ const map = new E.TileMap({ w: MW, h: MH, tile: T, cells, blocked, types: WALLS,
 game.cam.bounds = v => map.bounds(v);
 
 /* ---------- the signs: a sign's words are a line (A1: one, the road's, read from the list's own prose, at the circle's
- * north edge, toward the road) ---------- */
-const SIGNS = [Object.assign(at(31, 42), { section: 'line' })];
+ * north edge, toward the road); each stands on its own cell, blocked (above) ---------- */
 /** a section of the list by its id (labs.json, as the list's script read it) */
 const sectionOf = id => (PLAY.labs ? PLAY.labs.data.sections : []).find(S => S.id === id) || null;
 /** a sign's words: its section's title, as a labs.* line */

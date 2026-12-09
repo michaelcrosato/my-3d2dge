@@ -19,20 +19,25 @@
     const de = document.documentElement, hash = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return location.hash.slice(1); } };
     const hallForm = h => h === 'hall' || h === 'gate' || h === 'board' || /^(at|wing|board)\//.test(h), listForm = h => LISTS.includes(h);
     const ran = new Set();
+    // a part's errors are its caller's (the runner falls back, the late parts warn): this listener, added in the head
+    // before the engine's own (listeners on the window run in the order they were added), takes them from the engine's
+    // error panel and from the console while a part runs
+    let running = null;
+    addEventListener('error', e => { if (!running || e.target !== window) return; if (!running.err) running.err = e.error || new Error(e.message); e.preventDefault(); e.stopImmediatePropagation(); });
     const P = window.__play = {
       page, ids: () => [...document.querySelectorAll('script[data-page]')].map(e => e.dataset.page),
       hall: !q.has('list') && (HOME === 'hall' || hallForm(hash())), lists: LISTS, late: LATE, failed: false, taken: false,
       /** a run or late part's text (null: none) */
       part: file => { const el = $('script[data-file="' + file + '"]'); return el ? un(el.textContent) : null; },
-      /** run a part once, as a classic script (its top-level names global); throws what it threw */
+      /** run a part once, as a classic script (its top-level names global); throws what it threw, for the caller to
+       *  handle (kept from the engine's error panel and from the console: above) */
       run(file) {
         if (ran.has(file)) return; ran.add(file);
         const text = P.part(file); if (text === null) throw new Error('the play file has no part ' + file);
-        let err = null; const on = e => { if (!err) err = e.error || new Error(e.message); };
-        addEventListener('error', on);
+        const was = running, r = running = { err: null };
         try { const s = document.createElement('script'); s.textContent = text + '\n//# sourceURL=play:/' + file; (document.body || document.head).appendChild(s); }
-        finally { removeEventListener('error', on); }
-        if (err) throw err;
+        finally { running = was; }
+        if (r.err) throw r.err;
       },
       /** back to the list, for good: the hall's game gone (its listeners, touch controls, sound), the list shown at the
        *  section a hall address names, and why in the console */
@@ -80,7 +85,12 @@
   "version": 1,
   "language": "en",
   "lines": {
+    "action.inbox": "To check",
+    "action.list": "Every page",
+    "action.swing": "Swing",
+    "action.waystone": "Waystone",
     "front.bar.check": "To check",
+    "front.bar.hall": "Back to the hall",
     "front.bar.left": "{count} left",
     "front.bar.list": "Every page",
     "front.bar.play": "Play Emberdeep",
@@ -670,7 +680,12 @@
     "engine.dualsense.reopen": "Open the game again to use it"
   },
   "notes": {
+    "action.inbox": "Its name on the controls screen: the key that opens the notes the owner has yet to try (as front.bar.check).",
+    "action.list": "Its name on the controls screen: the key that shows the list of every page in the file (as front.bar.list).",
+    "action.swing": "Its name on the controls screen: the key that swings the hero's sword.",
+    "action.waystone": "Its name on the controls screen: the key that opens the waystone, the hall's directory of every place in it.",
     "front.bar.check": "The play file's top bar: a link to the notes the owner has yet to try. The number of them follows it, as front.bar.left.",
+    "front.bar.hall": "The bar's link back to the hall, in place of front.bar.list while the list of every page shows.",
     "front.bar.left": "The bar's count of notes left to try, after front.bar.check.",
     "front.bar.list": "The bar's link to the list of every page in the file.",
     "front.bar.play": "The bar's link that opens Emberdeep, the game, from the start."
@@ -767,11 +782,15 @@ html.front body{padding:0}
 html.front main{display:none}
 html.front #front-stage{position:fixed;inset:0;z-index:1}
 html.front #front-screen{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#05040a;touch-action:none}
-html.front #front-bar,html.listview #front-bar{position:fixed;z-index:41;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100% - 128px)}
+html.front #front-bar,html.listview #front-bar{display:flex;flex-wrap:wrap;gap:8px}
+html.front #front-bar{position:fixed;z-index:41;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));max-width:calc(100% - 128px)}
 html.front #front-bar a,html.listview #front-bar a{min-width:44px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;gap:.3em;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(8,8,18,.72);color:#f4f0ff;font:600 15px/1.2 system-ui,sans-serif;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 html.front #front-bar a:focus-visible,html.listview #front-bar a:focus-visible{outline:2px solid #ffd36a;outline-offset:2px}
 html.front #front-bar b,html.listview #front-bar b{color:#ffd36a}
-html.listview body{padding-top:calc(64px + env(safe-area-inset-top))}
+/* the list view: the bar in the page's flow above the list (fixed, it would cover the list's own jump bar), and none
+   of the hall's own controls over it (the engine's corner button sets its display inline) */
+html.listview #front-bar{max-width:1080px;margin:0 auto 12px}
+html.listview #e3-corner{display:none!important}
 </style>
 </head>
 <body>
@@ -13058,7 +13077,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="4abbeb7a0789" data-file="src/front">
+<script type="text/plain" data-part="c199e26e1fe8" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 20-world.js, 30-hero.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -13126,6 +13145,8 @@ for (let cy = 0; cy < MH; cy++) for (let cx = 0; cx < MW; cx++) {
   if (!inHall(cx, cy)) blocked[i] = 1;
   else if (cx === HALL.x0 || cx === HALL.x1 || cy === HALL.y0 || cy === HALL.y1) cells[i] = 1;
 }
+const SIGNS = [Object.assign(at(31, 42), { section: 'line' })];   // (the signs, below)
+for (const s of SIGNS) blocked[Math.floor(s.y / T) * MW + Math.floor(s.x / T)] = 1;   // (walked around, never through)
 const C0 = at(CIRCLE.cx, CIRCLE.cy);
 /** the floor's color at a world point: the stress test's flagstones and rune circle (its rings, spokes and glyphs) */
 function floorTex(x, y) {
@@ -13143,8 +13164,7 @@ const map = new E.TileMap({ w: MW, h: MH, tile: T, cells, blocked, types: WALLS,
 game.cam.bounds = v => map.bounds(v);
 
 /* ---------- the signs: a sign's words are a line (A1: one, the road's, read from the list's own prose, at the circle's
- * north edge, toward the road) ---------- */
-const SIGNS = [Object.assign(at(31, 42), { section: 'line' })];
+ * north edge, toward the road); each stands on its own cell, blocked (above) ---------- */
 /** a section of the list by its id (labs.json, as the list's script read it) */
 const sectionOf = id => (PLAY.labs ? PLAY.labs.data.sections : []).find(S => S.id === id) || null;
 /** a sign's words: its section's title, as a labs.* line */
@@ -13216,6 +13236,9 @@ PLAY.taken = true;
 function follow() {
   if (PLAY.failed) return;
   const l = listForm(); de.classList.toggle('front', !l); de.classList.toggle('listview', l);
+  // the bar's Every page is Back to the hall while the list shows (its click reads the address at the time)
+  const b = document.getElementById('front-list'), w = b && b.querySelector('[data-line]'), id = l ? 'front.bar.hall' : 'front.bar.list';
+  if (w && w.dataset.line !== id) { b.setAttribute('href', l ? '#hall' : '#list'); w.dataset.line = id; w.textContent = say(id, null, l ? 'Back to the hall' : 'Every page'); }
   if (l && game.sceneName !== 'list') game.go('list', null, { fade: 0 });
   else if (!l && game.sceneName === 'list') { game.screen.resize(); game.go('hall', null, { fade: 0 }); }
 }
@@ -13249,9 +13272,10 @@ game.debug = {
 
 // the late parts (the motion capture: window.__play.late) run once the page is parsed and the hall has drawn, never on
 // its first frame's path; in a recorded or replayed session the frames wait for the page to load, so they run first
-// there, and a replay sees what the recording saw
+// there, and a replay sees what the recording saw. In order, each needing the ones before it: the first that throws
+// stops the rest, with a warning (never an error: the hall goes on without them)
 const SESSION = E.session, late = () => {
-  for (const f of PLAY.late) try { PLAY.run(f); } catch (e) { console.warn('my-3D2dge: the hall could not run ' + f + ': ' + ((e && e.message) || e)); }
+  for (const f of PLAY.late) try { PLAY.run(f); } catch (e) { console.warn('my-3D2dge: the hall could not run ' + f + ': ' + ((e && e.message) || e)); return; }
 };
 const whenDrawn = () => { if (PLAY.failed) return; if (F.frames > 0 || (SESSION && (SESSION.recording || SESSION.replaying))) late(); else requestAnimationFrame(whenDrawn); };
 if (document.readyState === 'loading') addEventListener('DOMContentLoaded', whenDrawn); else whenDrawn();

@@ -90,20 +90,25 @@ function boot(ESC, MARK, LISTS, HOME, LATE) {
     const de = document.documentElement, hash = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return location.hash.slice(1); } };
     const hallForm = h => h === 'hall' || h === 'gate' || h === 'board' || /^(at|wing|board)\//.test(h), listForm = h => LISTS.includes(h);
     const ran = new Set();
+    // a part's errors are its caller's (the runner falls back, the late parts warn): this listener, added in the head
+    // before the engine's own (listeners on the window run in the order they were added), takes them from the engine's
+    // error panel and from the console while a part runs
+    let running = null;
+    addEventListener('error', e => { if (!running || e.target !== window) return; if (!running.err) running.err = e.error || new Error(e.message); e.preventDefault(); e.stopImmediatePropagation(); });
     const P = window.__play = {
       page, ids: () => [...document.querySelectorAll('script[data-page]')].map(e => e.dataset.page),
       hall: !q.has('list') && (HOME === 'hall' || hallForm(hash())), lists: LISTS, late: LATE, failed: false, taken: false,
       /** a run or late part's text (null: none) */
       part: file => { const el = $('script[data-file="' + file + '"]'); return el ? un(el.textContent) : null; },
-      /** run a part once, as a classic script (its top-level names global); throws what it threw */
+      /** run a part once, as a classic script (its top-level names global); throws what it threw, for the caller to
+       *  handle (kept from the engine's error panel and from the console: above) */
       run(file) {
         if (ran.has(file)) return; ran.add(file);
         const text = P.part(file); if (text === null) throw new Error('the play file has no part ' + file);
-        let err = null; const on = e => { if (!err) err = e.error || new Error(e.message); };
-        addEventListener('error', on);
+        const was = running, r = running = { err: null };
         try { const s = document.createElement('script'); s.textContent = text + '\n//# sourceURL=play:/' + file; (document.body || document.head).appendChild(s); }
-        finally { removeEventListener('error', on); }
-        if (err) throw err;
+        finally { running = was; }
+        if (r.err) throw r.err;
       },
       /** back to the list, for good: the hall's game gone (its listeners, touch controls, sound), the list shown at the
        *  section a hall address names, and why in the console */

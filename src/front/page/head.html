@@ -8,9 +8,13 @@ html.front body{padding:0}
 html.front main{display:none}
 html.front #front-stage{position:fixed;inset:0;z-index:1}
 html.front #front-screen{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#05040a;touch-action:none}
-html.front #front-bar,html.listview #front-bar{position:fixed;z-index:41;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100% - 128px)}
+html.front #front-bar,html.listview #front-bar{display:flex;flex-wrap:wrap;gap:8px}
+html.front #front-bar{position:fixed;z-index:41;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));max-width:calc(100% - 128px)}
 html.front #front-bar a,html.listview #front-bar a{min-width:44px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;gap:.3em;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(8,8,18,.72);color:#f4f0ff;font:600 15px/1.2 system-ui,sans-serif;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 html.front #front-bar a:focus-visible,html.listview #front-bar a:focus-visible{outline:2px solid #ffd36a;outline-offset:2px}
 html.front #front-bar b,html.listview #front-bar b{color:#ffd36a}
-html.listview body{padding-top:calc(64px + env(safe-area-inset-top))}
+/* the list view: the bar in the page's flow above the list (fixed, it would cover the list's own jump bar), and none
+   of the hall's own controls over it (the engine's corner button sets its display inline) */
+html.listview #front-bar{max-width:1080px;margin:0 auto 12px}
+html.listview #e3-corner{display:none!important}
 </style>

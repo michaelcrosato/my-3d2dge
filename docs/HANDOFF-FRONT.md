@@ -757,7 +757,8 @@ contract, A7).
 ### 4.6 Handles, for agents and tests
 
 - `window.__front = { game, ui, hero, plan, stations, station(key), near(), go(key), open(key), leave(key, label),
-  list(on), opening, tried, frames, budget }`.
+  list(on), opening, tried, frames, drawn, budget }` (`frames`: the hall scene's whole draws; `drawn`: any scene's,
+  the list view's included, which the runner's watchdog reads).
 - `window.__game = { game, front: __front }`: the house's shape (`src/starter/90-start.js:9`), read as `__game.game`
   by `tools/labs-test.mjs:172` and `tools/phone-test.mjs:133`.
 - `game.debug = { snapshot(), teleport(x, y) }`: `tools/replay.mjs` logs `debug.snapshot()`.
@@ -817,11 +818,17 @@ needs a logged deviation first.
    but never starts: back to the list by `DOMContentLoaded` + 3.5 s. A copy whose hall throws in its first draw: after
    the watchdog's fallback, no `#my3d2dge-error`. A good copy opened hidden and shown after 5 s, emulated, since
    headless Chromium never hides a page: an init script makes `document.visibilityState` `'hidden'` and
-   `document.hidden` true and holds `requestAnimationFrame` callbacks; 5 s after `DOMContentLoaded` it flips both,
-   runs the held callbacks (later calls go to the real `requestAnimationFrame`) and dispatches `visibilitychange`: no
-   fallback by `DOMContentLoaded` + 9 s, and frames counting. As a control, the never-starting copy opened the same
-   way falls back about 3 s after it is shown, not 3 s after `DOMContentLoaded`. After each fallback, Tab to the first
-   `#list a` and press Enter: the address gains `?play=`.
+   `document.hidden` true, holds `requestAnimationFrame` callbacks and stops `setInterval`'s ticks (a hidden tab's
+   timers are slowed or frozen); 5 s after `DOMContentLoaded` it flips both, ticks each interval once (the whole time
+   hidden behind it, before any frame), runs the held callbacks (later calls go to the real `requestAnimationFrame`)
+   and dispatches `visibilitychange`: no fallback by `DOMContentLoaded` + 9 s, and frames counting. As a control, the
+   never-starting copy opened the same way falls back about 3 s after it is shown, not 3 s after `DOMContentLoaded`.
+   After each fallback, Tab to the first `#list a` and press Enter: the address gains `?play=`. A hall whose address
+   turns to `#list` before it runs (a tap on the bar's Every page during the load) starts in the list view and is
+   still there, unfailed, 4.5 s on: the bar reads Back to the hall, no corner button of the hall's shows, the bar
+   never covers the list's jump bar (scrolled or not), Back to the hall brings the hall, and L and Escape go to the
+   list and back. A late part that throws (an init script swaps the first one's text) gives one warning and no error
+   panel, no console error and no fallback.
 5. **Plan (A2).** `__front.stations.length` is the number of `labs.json` entries, the keys are unique, and the Gate is
    the `line` entry whose page is `emberdeep`. Every `#list a` is exactly one station's main or link anchor (the
    element itself), and `E.lang.has(id)` (engine:1886) is true for every `labs.*` id the hall reads.
@@ -1250,8 +1257,13 @@ theme, as a candidate for a plan of its own.
 - A 74x62 map needs `chunks: true` given (the `TileMap` default only chunks past its own size), or every floor tile
   draws every frame.
 - Show a hidden canvas again, then call `game.screen.resize()`: it measured nothing while hidden.
-- Count a frame once its draw has finished (`F.frames` at the end of the hall's `draw`), so a draw that throws never
-  counts: the watchdog's never-drew and throws-in-draw cases rest on it.
+- Count a frame once its draw has finished, so a draw that throws never counts: each scene's `draw` ends with
+  `F.drawn++` (the list view's too: a hall opened at `#list` draws only that), which the watchdog reads, and the hall
+  scene's with `F.frames++` (the first frame's mark, and the late parts wait on it). The never-drew, throws-in-draw and
+  started-at-`#list` cases rest on it.
+- Listeners on the window run in the order they were added, a capturing one included (Chromium), so the engine's
+  `error` listener, added when its part runs, would show its error panel for a part that throws before the caller could
+  stop it. The bootstrap adds its own in the head, first, and takes a part's error while the part runs (4.3).
 - The engine never calls `E.lang.fillPage`: the hall calls it for the bar's `data-line` words.
 - `__play.fail` and the late parts warn with `console.warn`, never `console.error`: the replay and every page check
   count console errors as failures.

@@ -1,12 +1,22 @@
 {
   "lines": {
+    "action.inbox": "To check",
+    "action.list": "Every page",
+    "action.swing": "Swing",
+    "action.waystone": "Waystone",
     "front.bar.check": "To check",
+    "front.bar.hall": "Back to the hall",
     "front.bar.left": "{count} left",
     "front.bar.list": "Every page",
     "front.bar.play": "Play Emberdeep"
   },
   "notes": {
+    "action.inbox": "Its name on the controls screen: the key that opens the notes the owner has yet to try (as front.bar.check).",
+    "action.list": "Its name on the controls screen: the key that shows the list of every page in the file (as front.bar.list).",
+    "action.swing": "Its name on the controls screen: the key that swings the hero's sword.",
+    "action.waystone": "Its name on the controls screen: the key that opens the waystone, the hall's directory of every place in it.",
     "front.bar.check": "The play file's top bar: a link to the notes the owner has yet to try. The number of them follows it, as front.bar.left.",
+    "front.bar.hall": "The bar's link back to the hall, in place of front.bar.list while the list of every page shows.",
     "front.bar.left": "The bar's count of notes left to try, after front.bar.check.",
     "front.bar.list": "The bar's link to the list of every page in the file.",
     "front.bar.play": "The bar's link that opens Emberdeep, the game, from the start."

@@ -19,7 +19,7 @@
 // A session recorded on another build may play differently: it says so when the version or the build differs.
 import { chromium } from 'playwright';
 import { readFileSync, existsSync, mkdirSync } from 'node:fs';
-import { resolve, join, basename } from 'node:path';
+import { resolve, join, basename, dirname } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
@@ -92,7 +92,7 @@ if (!page) {
   else if (p === '/' && existsSync(join(root, 'examples/emberdeep.html'))) page = 'examples/emberdeep.html';
   else if (p.endsWith('.html')) {
     page = ['examples', 'dist', 'dist/kits', 'game', '.'].map(d => d + '/' + basename(p)).find(f => f !== './index.html' && existsSync(join(root, f)));
-    if (!page && hall && basename(p) === 'index.html' && !/\/(game|game3d|handoff)\//.test(p)) page = 'index.html';
+    if (!page && hall && basename(p) === 'index.html' && !['game', 'game3d', 'handoff'].includes(basename(dirname(p)))) page = 'index.html';   // (the folder that holds it only: a session from disk names the whole path)
   }
   else if (existsSync(join(root, 'tools/routes.json'))) for (const r of JSON.parse(readFileSync(join(root, 'tools/routes.json'), 'utf8')).rewrites) {
     const re = new RegExp('^' + r.source.replace(/:(\w+)\(([^)]+)\)/g, '(?<$1>$2)').replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'), m = re.exec(p);
