@@ -1,0 +1,11 @@
+{
+  "lines": {
+    "front.logo": "MY-3D2DGE",
+    "front.version": "{version}"
+  },
+  "notes": {
+    "front.logo": "The engine's logo, drawn large over the hall as it opens: its name. Do not translate.",
+    "front.version": "The engine's version and build under the logo and at the foot of the waystone's directory ({version}: as v0.111.0 · dev-build). Keep it as it is."
+  },
+  "names": ["MY-3D2DGE"]
+}

@@ -1,5 +1,5 @@
 /* ---------- the scenes, the start, the address and the handles ---------- */
-/** the nearest place to the Wanderer (its key: a station's, 'board', 'waystone'), within reach of its ring, or null */
+/** the nearest place to the Wanderer (its key: a station's, 'board', 'waystone', 'ilsa'), within reach of its ring, or null */
 function nearest() {
   let best = null, bd = 10;
   for (const p of P.places) { const d = Math.hypot(hero.x - p.x, hero.y - p.y); if (d < bd) { bd = d; best = p.key; } }
@@ -23,7 +23,17 @@ const F = window.__front = {
   /** the list view (true) or the hall (false) */
   list: on => to(on ? 'list' : 'hall'),
   /** the notes' tried marks: on(key), the version a note was tried on (or null); mark(key, on); left(), the notes still to try */
-  tried: { on: key => P.byKey[key] ? triedOn(P.byKey[key]) : null, mark: (key, on) => { if (P.byKey[key]) markTried(P.byKey[key], on !== false); }, left: () => untried().map(n => n.key) }
+  tried: { on: key => P.byKey[key] ? triedOn(P.byKey[key]) : null, mark: (key, on) => { if (P.byKey[key]) markTried(P.byKey[key], on !== false); }, left: () => untried().map(n => n.key) },
+  /** Ilsa (30-hero.js): said, the kind of line she said last ('first', 'back', 'done': ilsaKind) or null; talk(), TALK by her */
+  ilsa: { get said() { return ilsa.said; }, talk: () => talk() },
+  /** the opening (50-arrive.js, D130): kind, what this load plays ('full', 'iris' on a later visit of the version,
+   *  'cut' under reduced motion, 'none' at an address that asks for something); phase, its step by name ('gate', 'pan',
+   *  'fall', 'land'; 'done' at its end; 'none' when it never plays); skip(), its end at once, as a key's */
+  opening: { get kind() { return OPEN.kind; }, get phase() { return OPEN.phase; }, skip: () => openEnd(true) },
+  /** the lights (25-lights.js, D131): rule, the rule's choice by the pointer, apart from the step-down (true: lit); lit,
+   *  the lights on now; median, the last 2 s's median frame cost (game.stats.updateMs + renderMs, ms); force(ms), that
+   *  cost read as ms from now on (null: the real one again), so a test can make the step-down come */
+  budget: { get rule() { return LIGHT.rule; }, get lit() { return game.lights.enabled; }, get median() { return LIGHT.median; }, force: ms => { LIGHT.forced = ms === null || ms === undefined ? null : +ms; } }
 };
 window.__game = { game, front: F };   // the house's shape (src/starter/90-start.js), for the tools and tests
 const de = document.documentElement;
@@ -46,18 +56,25 @@ function clickAt(c) {
 let wasOpen = false;
 const hallScene = {
   view: 'iso', views: ['iso', 'threequarter'], input: KEYS, pausable: true, escape: 'back',
-  camera: { zoom: [.75, 2], start: 1.25, tall: 1.5 },
+  camera: { zoom: [.75, 2], start: 1.25, tall: 1.5 },   // (start: Emberdeep's resting zoom, src/emberdeep/00-core.js:82)
   touch: { buttons: ['confirm', 'waystone'], layout: 'row' },   // (USE first: it comes and goes)
   enter(d) {
     game.timeScale = 1; game.follow(hero); game.cam.snap = true; F.leaving = null;   // (a leave cut short, by the list view: Play works again)
+    lightsFor(true);   // (the lights as the rule and the step-down say: 25-lights.js)
+    songFor(true);   // (the title song, once a gesture has come: 70-audio.js)
     if (F.redirect) { d = F.redirect; F.redirect = null; }   // (the address changed during a return's iris: what it names now)
+    if (d && d.lost) welcome(false, false, true);   // (an address that names no place: its toast, and Ilsa quiet this visit)
+    if (OPEN.phase === 'armed') openBegin(); else openEnd(false);   // (the opening, on the first enter of a load that plays it; never again)
     if (d) arrive(d);
   },
+  exit() { openEnd(false); },   // (leaving the hall during the opening: L, Every page, Play, a waystone jump)
   update(dt) {
     const I = game.input, open = !!ui.screen, near = nearest();
-    I.touchSet('confirm', say('front.touch.open', null, 'OPEN'), !!near && !open);
+    I.touchSet('confirm', near === 'ilsa' ? say('front.touch.talk', null, 'TALK') : say('front.touch.open', null, 'OPEN'), !!near && !open);
     I.touchSet('waystone', say('front.touch.waystone', null, 'TRAVEL'), !open);
+    if (stepOpening(dt)) { stepIlsa(dt); stepWorld(dt); stepRunes(); LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2); return; }   // (the opening holds the step: 50-arrive.js)
     const c = open || wasOpen ? null : I.clicked(); wasOpen = open;   // (a click in the step a screen closed was the screen's)
+    if (!open) welcome(START !== null && R0 && !Object.keys(R0).length, !!(R0 && R0.iris));   // (Ilsa's word, once a visit: 30-hero.js)
     if (!open) {   // (while a screen is open the Shell holds every action back)
       if (I.pressed('list')) { I.consumeAll(); to('list'); return; }
       if (I.pressed('waystone')) { directory(); return; }
@@ -65,18 +82,25 @@ const hallScene = {
       if (I.pressed('confirm') && near) { openPlace(near); return; }
       if (c) clickAt(c);
     }
-    stepHero(dt);
+    stepHero(dt); stepIlsa(dt); stepWorld(dt); stepRunes();
+    // the logo fades once he moves off the circle, a key is pressed or a screen opens (the opening's at his landing)
+    if (LOGO_A.to && (I.anyPressed() || open || Math.hypot(hero.x - C0.x, hero.y - C0.y) > 12)) LOGO_A.to = 0;
+    LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2);
   },
-  back() { if (!goal) return false; goal = null; return true; },   // (Escape stops a walk; else the pause menu)
+  back() { if (opening()) { openEnd(true); game.input.consumeAll(); return true; } if (!goal) return false; goal = null; return true; },   // (Escape skips the opening, stops a walk; else the pause menu)
   draw(r) {
-    drawWorld(r); drawHero(r);
+    drawWorld(r); drawHero(r); drawLogo(r, LOGO_A.a); budgetFrame();
     if (!F.frames++) try { performance.mark('front:frame'); } catch (e) { /* no performance marks here */ }   // (counted once the draw is whole)
   }
 };
+/** the logo's opacity (a) and what it heads for (to): shown over a fresh start (no address, or #hall: over the Gate in
+ *  the opening, 50-arrive.js), then fading */
+const LOGO_A = { a: 0, to: 0 };
 /** the list view: the list shown over the hall (html.listview, the canvas hidden), the engine holding only the keys that
  *  bring the hall back, so the page's own links, Tab and scrolling are the browser's */
 const listScene = {
   input: LIST_KEYS,
+  enter() { lightsFor(false); songFor(false); },
   update() { if (game.input.pressed('cancel')) { game.input.consumeAll(); to('hall'); return; } listPad(); },
   draw() { }
 };
@@ -117,6 +141,12 @@ for (const a of document.querySelectorAll('#front-bar a[href^="#"]')) a.addEvent
   if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // (a new tab or window: the browser's)
   e.preventDefault(); to(a.hash.slice(1));
 });
+// the bar's Play Emberdeep (?play=emberdeep) is a plain link: it leaves the page with the hall scene still running, so
+// its click ends an opening under way first (the version kept as opened: Back finds him on the circle, not the opening)
+for (const a of document.querySelectorAll('#front-bar a:not([href^="#"])')) a.addEventListener('click', e => {
+  if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // (a new tab or window: this page goes on)
+  openEnd(false);
+});
 
 // the words the page holds (the bar's), in the player's language, and the count of notes left to try
 const START = listForm() ? null : place(), R0 = START === null ? null : routeOf(START);
@@ -124,12 +154,13 @@ if (START !== null) returned(START);   // (a return's language back in the addre
 E.lang.fillPage(document.getElementById('front-bar'));
 barCount();
 
-/** the session's checksum: the hero's place (tenths of a unit) and facing (hundredths of a radian), the open screen and
- *  card, and a leave under way; the engine adds the time, the camera and the scene */
-game.stateHash = () => [Math.round(hero.x * 10), Math.round(hero.y * 10), Math.round(hero.facing * 100), ui.screen || '', ui.screen === 'card' ? F.card : '', F.leaving ? 1 : 0];
+/** the session's checksum: the hero's place (tenths of a unit; his height, whole units) and facing (hundredths of a
+ *  radian), the open screen and card, a leave under way and the opening's step; the engine adds the time, the camera
+ *  and the scene */
+game.stateHash = () => [Math.round(hero.x * 10), Math.round(hero.y * 10), Math.round(hero.z), Math.round(hero.facing * 100), ui.screen || '', ui.screen === 'card' ? F.card : '', F.leaving ? 1 : 0, OPEN.phase];
 game.debug = {
-  snapshot() { return { scene: game.sceneName, frames: F.frames, screen: ui.screen, card: ui.screen === 'card' ? F.card : null, near: nearest(), hero: { x: Math.round(hero.x), y: Math.round(hero.y), cx: Math.floor(hero.x / T), cy: Math.floor(hero.y / T), facing: +hero.facing.toFixed(2) } }; },
-  teleport(x, y) { hero.x = x; hero.y = y; hero.vx = hero.vy = 0; game.cam.snap = true; }
+  snapshot() { return { scene: game.sceneName, frames: F.frames, screen: ui.screen, card: ui.screen === 'card' ? F.card : null, near: nearest(), lit: game.lights.enabled, runes: NOTES.length - untried().length, flare: FLARE.t, ilsa: ilsa.said, opening: OPEN.phase, hero: { x: Math.round(hero.x), y: Math.round(hero.y), z: Math.round(hero.z), cx: Math.floor(hero.x / T), cy: Math.floor(hero.y / T), facing: +hero.facing.toFixed(2) } }; },
+  teleport(x, y) { openEnd(false); hero.x = x; hero.y = y; hero.vx = hero.vy = 0; game.cam.snap = true; }
 };
 
 // the late parts (the motion capture: window.__play.late) run once the page is parsed and the hall has drawn, never on
@@ -142,8 +173,11 @@ const SESSION = E.session, late = () => {
 const whenDrawn = () => { if (PLAY.failed) return; if (F.frames > 0 || (SESSION && (SESSION.recording || SESSION.replaying))) late(); else requestAnimationFrame(whenDrawn); };
 if (document.readyState === 'loading') addEventListener('DOMContentLoaded', whenDrawn); else whenDrawn();
 
-// a return irises in from the blank scene; any other address starts in the hall (or the list view) at once
-if (R0 && R0.iris) F.arrival = R0;
-game.start({ scenes: { blank: blankScene, hall: hallScene, list: listScene, leave: leaveScene }, scene: START === null ? 'list' : R0.iris ? 'blank' : 'hall', data: R0 && !R0.iris ? R0 : undefined });
+// a return irises in from the blank scene, and so does a later visit of the version (on the circle); a first one plays
+// the opening in the hall (50-arrive.js); any other address starts in the hall (or the list view) at once
+OPEN.kind = openingKind(R0); if (OPEN.kind === 'full') OPEN.phase = 'armed';
+if (R0 && R0.iris) F.arrival = R0; else if (OPEN.kind === 'iris') F.arrival = {};
+if (R0 && !Object.keys(R0).length) LOGO_A.a = LOGO_A.to = 1;   // (a fresh start: the logo over the hall)
+game.start({ scenes: { blank: blankScene, hall: hallScene, list: listScene, leave: leaveScene }, scene: START === null ? 'list' : F.arrival ? 'blank' : 'hall', data: R0 && !F.arrival ? R0 : undefined });
 follow(true);
 })();

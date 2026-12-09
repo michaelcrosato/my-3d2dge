@@ -198,12 +198,13 @@ console.log('9. inside 52in1 with a DualSense: a touchpad flick turns the bag\'s
   check('emberdeep-52in1-touchpad', inHub, PROBE9);
 }
 
-console.log('10. the play file\'s Waystone Hall: the waystone to the Forge, an anvil\'s card opened and closed, and a walk, replayed on the play file; where each address replays');
+console.log('10. the play file\'s Waystone Hall: its opening, played out, then the waystone to the Forge, an anvil\'s card opened and closed, and a walk, replayed on the play file; where each address replays');
 {
   const PROBE10 = '[__front.hero.x, __front.hero.y, __front.hero.facing, __front.game.sceneName, My3D2dge.session.frame, __front.ui.screen, __front.card]';
   let opened = null, ring = null;   // (the card opened, and where the swirl left him: that station's ring, and him on it)
   const hall = await record('front-hall', 'index.html?record=1#hall', { viewport: { width: 960, height: 540 } }, async p => {
-    await p.waitForFunction(() => window.__front && __front.frames > 0, null, { timeout: 60000 }); await p.waitForTimeout(800);
+    // the opening (a first visit's: the pan, the fall, the landing) plays out untouched, so the replay plays it too
+    await p.waitForFunction(() => window.__front && __front.frames > 0 && __front.opening.phase === 'done', null, { timeout: 60000 }); await p.waitForTimeout(800);
     // the waystone (T), the Forge, its first anvil: the swirl carries him to its ring and opens its card; Escape closes it
     const on = (f, a) => p.waitForFunction(f, a, { timeout: 5000 }).then(() => true, () => false);
     await p.keyboard.press('KeyT'); await on(() => __front.ui.screen === 'stone');

@@ -2496,3 +2496,60 @@ An entry:
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request; owner question 6 offers the other
   way (every mark clears with each version)
 - **Landed in:** v0.110.0
+
+## D130 · 2026-12-09 · The hall's opening: still until the page is parsed, a pan at a fixed zoom, once a version
+
+- **Principle:** 10 (good enough on a phone)
+- **Call:**
+  - A fresh start of the Waystone Hall (no address, or `#hall`) on a version it has not opened on (`E.store`
+    `front:opened`) plays the opening, a state of the hall scene and never a scene of its own (the runner's watchdog
+    and the late parts count the hall's own frames): the first frame on the Ember Gate at the start zoom (1.25; 1.5 on
+    an upright phone), the camera still while the page is still parsed (until `DOMContentLoaded`: the embers rise and
+    the braziers flicker), then 2.4 s of game time panning down the road to the rune circle, by `game.focus` along
+    `inOutCubic` at that zoom (the follow off and `cam.smooth` 0 meanwhile, both put back), and the Wanderer's fall
+    onto the circle as Emberdeep's `dropIn` makes it, begun in the pan's last stretch (`OPEN_FALL`, about 1.79 s) so
+    that his feet touch .15 s after the camera comes to rest, since a fall from 150 begun after the pan starts above
+    the screen (`Land_Three_Point` from .47 s at touchdown with motion capture, the crouch without), the logo fading,
+    and the hall his. `setZoom` is never animated.
+  - Any key the hall binds (`anyPressed`: an action pressed), a click or a tap skips to the end and does nothing else;
+    Escape too (the hall's `back()`). P and Pad9 pause it, held in game time. A zoom, a screen opening (the bar's To
+    check: the inbox), an address that asks for something, leaving the hall scene and leaving the page by the bar's
+    Play Emberdeep (a plain link: its click) end it. Its end is one function every way out calls, never a tween's or a
+    timer's `onDone` (a scene change drops those unrun); it plays once a load.
+  - A later visit on the same version gets a 0.6 s iris on the circle; a return, or any address that asks for
+    something at start (`#gate`, `#board`, `#wing/…`, a lost one), never plays it; reduced motion, read once when the
+    game is made, cuts it: the hall at once.
+- **Why:** on a phone in 52in1 the 14 MB file is still being parsed for about 12 s after the first frame shows; a
+  camera that holds still until then costs nothing, and the bar's To check works from the first paint. A pan at a fixed
+  zoom bakes each floor and wall view once, where a zoom glide would bake one at every step. A player who has seen it
+  on this version, or came for a page, waits for nothing.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request; owner question 4 offers the other
+  ways (every visit, or once ever)
+- **Landed in:** v0.111.0
+
+## D131 · 2026-12-09 · The hall's lights: none on a coarse pointer, and a step-down that only draws
+
+- **Principle:** 6 (gameplay on the CPU: lighting only draws) and 5 (deterministic: nothing a step reads depends on a
+  frame's cost)
+- **Call:**
+  - A desktop and a TV (no `(pointer: coarse)`) light the Waystone Hall with `game.lights`, the canvas lighting (pools
+    of light, no shadows, no casters): the Rune Hall's four braziers as Emberdeep lights them (radius 124, 1.25 times
+    its `flicker`, on game time plus a fixed phase each), the rune light over the circle (`'#4fe0cc'`, radius 78) and
+    the Gate's fire. A phone has none: the fires' and the circle's glow is baked into its floor, and each fire draws a
+    small halo that flickers on game time.
+  - What no light reaches stays at an ambient of .58, not the title room's .1: a phone shows every room at full light,
+    so a desktop dims what lies between the fires and never blacks it out, with no light needed at each station.
+  - The hall scene's `enter` turns the lights on as the rule says; every other scene's (the list view, a leave) turns
+    them off, since the renderer lights any scene while they are on.
+  - The step-down: while lit, when the median of `game.stats.updateMs + renderMs` over the last 2 s of real time
+    (worked out four times a second, judged only over a whole window) passes 30 ms, the lights go off for the rest of
+    the visit and the glow is baked in their place (the floor in view baked once more). It is one-way: a hall that
+    struggled once does not flicker between the two. It runs in the draw; nothing in update, emission or `stateHash`
+    reads it, and in a recorded or replayed session the costs read 0, so it never steps down there.
+    `__front.budget` (`rule`, `lit`, `median`, `force(ms)`) shows it, and `force` stands in for the costs
+    (`front-test` group 13: the same `stateHash` with and without it).
+- **Why:** the engine has no cheaper lighting of its own, and the adventure kit already keeps GPU lighting to a fine
+  pointer (`src/starter/10-adventure.js:154`); a phone gets the look baked, at no cost a frame. A machine too slow for
+  the lights loses the lights, never a step of the walk.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request
+- **Landed in:** v0.111.0

@@ -17,6 +17,11 @@
     "front.card.unmark": "Mark untried",
     "front.card.untried": "Not tried yet",
     "front.card.yesterday": "yesterday",
+    "front.gate.begin": "Begin the descent",
+    "front.gate.continue": "Continue as {name}, level {level} · Depth {depth} reached",
+    "front.hero.codex": "Codex",
+    "front.hero.dan": "Dan",
+    "front.hero.wanderer": "Wanderer",
     "front.inbox.done": "Every note is tried.",
     "front.inbox.left": "{count} of {total} left to try",
     "front.inbox.tried": "{title} · tried on v{version}",
@@ -52,6 +57,11 @@
     "front.card.unmark": "A note's card's button: take the tried mark back.",
     "front.card.untried": "On a note's card: nobody has marked it tried yet.",
     "front.card.yesterday": "How long ago a prototype was added: yesterday.",
+    "front.gate.begin": "The Ember Gate's card's button: start Emberdeep (the game) from its title: a new descent, or the hero the game picks.",
+    "front.gate.continue": "The Ember Gate's card's button for a saved hero: go back to Emberdeep's town with that hero ({name}: a hero's name, front.hero.*), at the level they reached ({level}) and the deepest floor they reached ({depth}).",
+    "front.hero.codex": "A hero of Emberdeep, by name, in the Gate's Continue. Keep it as Emberdeep names him.",
+    "front.hero.dan": "A hero of Emberdeep, by name, in the Gate's Continue. Keep it as Emberdeep names him.",
+    "front.hero.wanderer": "Emberdeep's first hero, by name, in the Gate's Continue. Keep it as Emberdeep names him.",
     "front.inbox.done": "The inbox's words when every note is tried.",
     "front.inbox.left": "The inbox's words: how many notes are left to try ({count}) of all of them ({total}).",
     "front.inbox.tried": "A row of the inbox for a note already tried: its title ({title}) and the version it was tried on ({version}).",
@@ -68,5 +78,11 @@
     "front.stone.wing": "A row of the directory: a room of the hall ({wing}) and how many pages stand there ({count}).",
     "front.toast.unkept": "A notice's title, once: the browser keeps no data for this page (private browsing, or storage blocked).",
     "front.toast.unkept.text": "That notice's words."
-  }
+  },
+  "names": [
+    "Emberdeep",
+    "Wanderer",
+    "Codex",
+    "Dan"
+  ]
 }

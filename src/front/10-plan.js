@@ -5,7 +5,8 @@
  * for a kit, by the route the list made (?play=2d: the Forge; ?play=3d: the Vault), never by a title; its slot the next
  * free one in its wing, in the list's order. Past a wing's slots, and for any section the hall doesn't know, the Annex:
  * a room south of the Hall sized to fit, a row per section, so nothing is ever dropped. The To check notes are the
- * Board's, each with the station its ! hangs over. A new kit, note or section needs no edit here */
+ * Board's, each with the station its ! hangs over. The Rune Hall is Emberdeep's title room (05-look.js): its pillars
+ * are wall cells, its braziers blocked cells, as are the Gate's posts. A new kit, note or section needs no edit here */
 
 /** a station's slug: an entry's key, else its title, NFD-normalised without its accents, lowercased, each run of other
  *  characters an _, trimmed of _ (the same function as tools/lines.mjs slug, which names this one: keep them equal) */
@@ -17,7 +18,7 @@ const ROOMS = { apse: [17, 0, 46, 13], road: [29, 13, 35, 36], hall: [HALL.x0, H
 const DOORS = [[30, 13, 34, 13], [30, 36, 34, 36], [15, 46, 17, 49], [46, 50, 49, 53], [58, 38, 61, 40]], SOUTH = [30, 59, 34, 62];
 /** the slots, in cells: where each thing stands (its ring, where the Wanderer stands to use it, the cell south of it) */
 const SLOTS = {
-  board: [19, 42], waystone: [44, 46], gate: [32, 3], great: [61, 51], fargate: [61, 20],
+  board: [19, 42], waystone: [44, 46], ilsa: [42, 46], gate: [32, 3], great: [61, 51], fargate: [61, 20],   // (Ilsa beside her stone, off its ring)
   forge: [43, 47, 51, 55, 59].flatMap(y => [53, 56, 59, 63, 66, 69].map(x => [x, y])),   // rows of 6, the great anvil amid them
   vault: [10, 30, 50, 70, 90, 110, 130, 150, 170].map(d => [61 + Math.round(8 * Math.cos(d * Math.PI / 180)), 22 + Math.round(8 * Math.sin(d * Math.PI / 180))]),   // an arc of 9 before the Far Gate
   bench: [3, 6, 9, 12].map(x => [x, 40]), scaffold: [3, 6, 9, 12].map(x => [x, 55])
@@ -96,13 +97,19 @@ function plan(labs, cards) {
   for (const [x0, y0, x1, y1] of doors) for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) {
     const i = y * w + x; if (x >= 0 && y >= 0 && x < w && y < h && blocked[i] && !cells[i]) cells[i] = 1;   // (a corridor's sides)
   }
-  // the places the Wanderer walks to: the Board, the waystone and every station outside To check, each standing on its
-  // cell (blocked: walked round) with its ring the cell south of it; the signs stand on theirs
+  // the places the Wanderer walks to: the Board, the waystone, Ilsa (30-hero.js) and every station outside To check, each
+  // standing on its cell (blocked: walked round) with its ring the cell south of it; the signs stand on theirs
   const place = (key, wing, kind, cx, cy) => ({ key, wing, kind, cx, cy, rx: cx, ry: cy + 1, x: (cx + .5) * T, y: (cy + 1.5) * T, px: (cx + .5) * T, py: (cy + .5) * T });
-  const places = [place('board', 'board', 'board', ...SLOTS.board), place('waystone', 'hall', 'waystone', ...SLOTS.waystone)];
+  const places = [place('board', 'board', 'board', ...SLOTS.board), place('waystone', 'hall', 'waystone', ...SLOTS.waystone), place('ilsa', 'hall', 'ilsa', ...SLOTS.ilsa)];
   for (const s of stations) if (!s.note) { Object.assign(s, place(s.key, s.wing, s.kind, s.cx, s.cy)); places.push(s); }
   const floor = blocked.map(b => b ? 0 : 1);   // (the cells with a floor, whatever stands on them)
   for (const p of places.concat(signs)) blocked[p.cy * w + p.cx] = 1;
+  // the Rune Hall as Emberdeep's title room (05-look.js): its pillars wall cells of type 2, its braziers each on its
+  // own blocked cell; and the Gate's two posts, the cells either side of it
+  for (const [x, y] of TITLE_ROOM.pillars) for (let k = 0; k < 4; k++) { const i = (HALL.y0 + y + (k >> 1)) * w + HALL.x0 + x + (k & 1); cells[i] = 2; blocked[i] = 1; floor[i] = 0; }
+  const braziers = TITLE_ROOM.braziers.map(([x, y], i) => ({ cx: HALL.x0 + x, cy: HALL.y0 + y, x: (HALL.x0 + x + .5) * T, y: (HALL.y0 + y + .5) * T, phase: i * 2.3 }));
+  for (const b of braziers) blocked[b.cy * w + b.cx] = 1;
+  if (gate) for (const d of [-1, 1]) blocked[gate.cy * w + gate.cx + d] = 1;
   const placeOf = Object.create(null); for (const p of places) placeOf[p.key] = p;
   // each note's !: the station outside To check whose own address is the note's; else one with a link to it; else the
   // first with its page; else the Board alone
@@ -111,5 +118,5 @@ function plan(labs, cards) {
     const t = outside.find(s => s.route === n.route) || outside.find(s => s.links.some(([, a]) => hrefOf(a) === n.route)) || outside.find(s => s.play && s.play === n.play);
     marks[n.key] = t ? t.key : 'board';
   }
-  return { w, h, cells, blocked, floor, rooms: Object.assign({}, ROOMS, annex ? { annex } : null), doors, stations, byKey, places, placeOf, wings, gate: gate ? gate.key : null, signs, marks };
+  return { w, h, cells, blocked, floor, rooms: Object.assign({}, ROOMS, annex ? { annex } : null), doors, stations, byKey, places, placeOf, wings, gate: gate ? gate.key : null, signs, marks, braziers };
 }

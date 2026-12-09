@@ -1,7 +1,8 @@
 /* ---------- the cards (E.Shell): a station's card, the Board's inbox, the waystone's directory, the pause menu's items ----------
  * A card: its wing and section, the entry's title and words (its labs.* lines, the list's own prose), and its buttons:
  * Play (the entry's own anchor, which the list made), one for each link the file carries, Back; a note's adds Mark
- * tried (or untried), Next note and All notes. The inbox (the Board's card): the notes in the list's order, 6 a page,
+ * tried (or untried), Next note and All notes; the Ember Gate's reads Emberdeep's save, a Continue for each hero with
+ * one before its Begin the descent (gateActs). The inbox (the Board's card): the notes in the list's order, 6 a page,
  * the untried ones bright and the first of them focused. The directory (the waystone: T, the pad's triangle, the touch
  * button, the pause menu): the wings with their counts, then a wing's stations, 6 a page; picking one carries the
  * Wanderer there and opens its card. Tried marks (D129): front:tried holds, for each note tried, an FNV-1a hash of its
@@ -22,7 +23,7 @@ const NOTES = P.wings.board, HASH = new Map(NOTES.map(n => [n.key, fnv([n.entry.
  *  read them), and read again when another page of the origin changes them */
 let MARKS = null;
 const marks = () => { if (!MARKS) { const m = keep.get('tried', {}); MARKS = m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } return MARKS; };
-addEventListener('storage', e => { if (!e.key || e.key === 'my3d2dge:front:tried') { MARKS = null; barCount(); } });
+addEventListener('storage', e => { if (!e.key || e.key === 'my3d2dge:front:tried') { MARKS = null; barCount(); runesChanged(); } });
 /** the version a note was tried on, or null */
 const triedOn = n => { const v = marks()[HASH.get(n.key)]; return typeof v === 'string' ? v : null; };
 const untried = () => NOTES.filter(n => !triedOn(n));
@@ -36,7 +37,7 @@ function markTried(n, on) {
   if (on) m[h] = E.version; else delete m[h];
   MARKS = m;
   if (!keep.set('tried', m) && !unkept) { unkept = true; ui.toast(say('front.toast.unkept', null, 'Marks not kept'), say('front.toast.unkept.text', null, 'This browser keeps nothing for this page: the marks last until it closes.')); }
-  barCount();
+  barCount(); runesChanged();   // (the runes round the circle: 60-toys.js)
 }
 /** the stations whose ! shows: the targets of the notes still to try */
 function markedPlaces() { const out = new Set(); for (const n of untried()) out.add(P.marks[n.key]); return out; }
@@ -62,8 +63,8 @@ function card(key, o = {}) {
   if (L.added) w.push(say('front.card.added', { date: L.added, age: ago(L.added) }, 'Added {date} · {age}'));
   if (L.made) w.push(say('front.card.made', { date: say(id + '.made', null, L.made) }, 'Made {date}'));   // (made is words, 'in v0.1.0': its labs.* line)
   if (s.note) w.push(v ? say('front.card.tried', { version: v }, 'Tried on v{version}') : say('front.card.untried', null, 'Not tried yet'));
-  const acts = [{ label: say('front.card.play', null, 'Play'), primary: true, fn: () => leave(s, s.main) }];
-  for (const [label, a] of s.links) acts.push({ label: say(id + '.link.' + slug(label), null, label), primary: false, fn: () => leave(s, a) });
+  const acts = key === P.gate ? gateActs(s, id) : [{ label: say('front.card.play', null, 'Play'), primary: true, fn: () => leave(s, s.main) }];
+  if (key !== P.gate) for (const [label, a] of s.links) acts.push({ label: say(id + '.link.' + slug(label), null, label), primary: false, fn: () => leave(s, a) });
   if (s.note) {
     acts.push({ label: v ? say('front.card.unmark', null, 'Mark untried') : say('front.card.mark', null, 'Mark tried'), primary: false, fn: () => { markTried(s, !v); card(key); } });
     // (a new screen over what lay under this card, so its Play takes the focus: the same screen redrawn would keep the
@@ -78,6 +79,43 @@ function card(key, o = {}) {
   const kick = s.wing === 'road' || s.wing === 'board' ? sectionTitle(s.section) : say('front.card.kicker', { wing: wingName(s.wing), section: sectionTitle(s.section) }, '{wing} · {section}');
   ui.show('card', { kicker: kick, title: say(id + '.title', null, L.title), text: w.join('\n'), actions: acts, back: null });
   return true;
+}
+
+/* ---------- the Ember Gate's card (the road's Emberdeep; docs/HANDOFF-FRONT.md 3.4): Emberdeep's save, read and never
+ * written (no ed:* key is ever set here). E.store's keys are the same on every page of the file, so the root reads what
+ * Emberdeep wrote. A save counts as Emberdeep's loadSave counts it, a value with a truthy v (src/emberdeep/90-scenes.js:13;
+ * one that won't parse is E.store.get's fallback), and where it has no level or deepest depth, Emberdeep's defaults, 1
+ * and 1, are what it continues with (makeHero, 20-hero.js:19, :22, the save over them, :24). The hero Emberdeep opens
+ * with (05-look.js ED_CHOICE) continues by the list's own Town link, which loads his save and arrives at the waystone
+ * (src/emberdeep/99-start.js:6, :14); any other with a save by an anchor the hall makes from that link's address with
+ * character=<id> (50-arrive.js withParam), never put in #list (the list's anchors stay the list's own: the handoff's
+ * section 10) ---------- */
+/** a saved number (a level, a depth) as Emberdeep continues it: the saved one, or 1 where it has none it can use */
+const savedNum = v => typeof v === 'number' && v >= 1 && v < Infinity ? Math.floor(v) : 1;
+/** Emberdeep's saves: the hero it opens with (named), and [{ id, level, depth }] for each hero with a save, that one first */
+function edSaves() {
+  const named = heroId(E.store.get(ED_CHOICE.key, ED_CHOICE.fallback)), saves = [];
+  for (const id of [named].concat(Object.keys(HEROES).filter(k => k !== named))) {
+    const s = E.store.get(saveKeyOf(id), null);
+    if (s && s.v) saves.push({ id, level: savedNum(s.level), depth: savedNum(s.maxDepth) });
+  }
+  return { named, saves };
+}
+/** the Gate's buttons: a Continue for each hero with a save (the one Emberdeep opens with first, by the Town link),
+ *  Begin the descent (the entry's own anchor: Emberdeep's title), then the entry's links, the Town link among them
+ *  only while that hero has no save (else it is his Continue). The first is focused */
+function gateActs(s, id) {
+  const { named, saves } = edSaves(), town = s.links.find(([, a]) => /#town$/.test(hrefOf(a))), acts = [];
+  for (const v of town ? saves : []) {
+    let a = town[1];
+    if (v.id !== named) { a = document.createElement('a'); a.setAttribute('href', withParam(hrefOf(town[1]), 'character=' + encodeURIComponent(v.id))); }   // (the leave scene puts it in the page to click it)
+    const name = say('front.hero.' + v.id, null, HEROES[v.id].name);
+    acts.push({ label: say('front.gate.continue', { name, level: v.level, depth: v.depth }, 'Continue as {name}, level {level} · Depth {depth} reached'), primary: !acts.length, fn: () => leave(s, a) });
+  }
+  acts.push({ label: say('front.gate.begin', null, 'Begin the descent'), primary: !acts.length, fn: () => leave(s, s.main) });
+  const continued = town && saves.length && saves[0].id === named;
+  for (const [label, a] of s.links) if (!(continued && a === town[1])) acts.push({ label: say(id + '.link.' + slug(label), null, label), primary: false, fn: () => leave(s, a) });
+  return acts;
 }
 
 /* ---------- the inbox: the Board's notes (its rows and words read again at every render: a card closed over it after a
@@ -104,8 +142,11 @@ function inbox(o = {}) {
   ui.show('inbox', { kicker: wingName('board'), title: sectionTitle('check'), text: inboxText, actions: inboxRows, back: null });
 }
 
-/* ---------- the waystone's directory: the wings, then a wing's stations ---------- */
+/* ---------- the waystone's directory: the wings, then a wing's stations; its footer the engine's version and build (the
+ * logo's line, 05-look.js), there once the opening is over ---------- */
 let wingAt = null, wingPage = 0;
+/** the version line: E.versionLabel()'s words as they are, through a line (front.version), so en-XA marks it */
+const versionLine = () => say('front.version', { version: E.versionLabel() }, '{version}');
 const DIR_WINGS = ['road', 'forge', 'vault', 'workshop', 'annex'];
 /** open the directory, fresh: the wings (the one used last focused), and over them the wing used last at its page, as
  *  the player left it (Back: the wings) */
@@ -117,7 +158,7 @@ function directory() {
     return out;
   };
   ui.hide();
-  ui.show('stone', { kicker: say('front.waystone', null, 'The waystone'), title: say('front.stone.title', null, 'Where to?'), text: say('front.stone.text', null, 'Every page this engine has made, by where it stands in the hall.'), actions: rows, back: null });
+  ui.show('stone', { kicker: say('front.waystone', null, 'The waystone'), title: say('front.stone.title', null, 'Where to?'), text: say('front.stone.text', null, 'Every page this engine has made, by where it stands in the hall.'), actions: rows, back: null, footer: versionLine });
   if (wingAt && wingAt !== 'board' && P.wings[wingAt] && P.wings[wingAt].length) wing(wingAt);
 }
 /** open a wing's stations, page by page; picking one carries the Wanderer there */
@@ -128,15 +169,15 @@ function wing(w, page) {
   const rows = list.slice(wingPage * PER, wingPage * PER + PER).map((s, i) => ({ label: titleOf(s), primary: i === 0, fn: () => jump(s.key) }));
   if (pages > 1) rows.push({ label: say('front.page.prev', null, '◂ Previous'), primary: false, fn: () => { wing(w, wingPage - 1); refocus(say('front.page.prev', null, '◂ Previous')); } },
     { label: say('front.page.next', null, 'Next ▸'), primary: false, fn: () => { wing(w, wingPage + 1); refocus(say('front.page.next', null, 'Next ▸')); } });
-  ui.show('wing', { kicker: say('front.waystone', null, 'The waystone'), title: wingName(w), text: pages > 1 ? say('front.page.of', { page: wingPage + 1, pages }, 'Page {page} of {pages}') : '', actions: rows, back: null });
+  ui.show('wing', { kicker: say('front.waystone', null, 'The waystone'), title: wingName(w), text: pages > 1 ? say('front.page.of', { page: wingPage + 1, pages }, 'Page {page} of {pages}') : '', actions: rows, back: null, footer: versionLine });
 }
 /** the directory at a wing (#wing/<id>): its stations over the wings */
 function directoryAt(w) { if (w !== wingAt) { wingAt = w; wingPage = 0; } directory(); }
 /** carry the Wanderer to a place with a swirl, and open it there */
 function jump(key) {
   const p = P.placeOf[key]; if (!p) return;
-  ui.hide(); goal = null; game.timeScale = 1;   // (a fade steps on the scaled dt)
+  ui.hide(); goal = null; game.timeScale = 1; sound('portal');   // (a fade steps on the scaled dt; the sound: 70-audio.js)
   game.go('hall', { at: key, open: key }, { fade: 'swirl', seconds: .35, at: { x: p.x, y: p.y, z: 0 } });
 }
-/** open what a place holds: the Board's inbox, the waystone's directory, a station's card */
-function openPlace(key) { if (key === 'board') inbox(); else if (key === 'waystone') directory(); else card(key); }
+/** open what a place holds: the Board's inbox, the waystone's directory, Ilsa's word (30-hero.js), a station's card */
+function openPlace(key) { if (key === 'board') inbox(); else if (key === 'waystone') directory(); else if (key === 'ilsa') talk(); else card(key); }
