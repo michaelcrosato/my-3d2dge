@@ -5,6 +5,30 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.110.0 (2026-12-09)
+
+- **Emberdeep**: the Waystone Hall's stations, dark: a station for every entry of `src/labs.json`, placed by `plan()`
+  (`src/front/10-plan.js`): the road and the Ember Gate, the Forge's anvils and great anvil, the Vault's rifts and Far
+  Gate, the Workshop's benches, and an Annex sized to fit what is left, so a new kit, note or section needs no edit. A
+  click or a tap walks the Wanderer there (round what stands in the way); USE, a click or a tap on a ring opens its card.
+- **Emberdeep**: a station's card (`E.Shell`): its words as lines, Play (the list's own anchor) and its links; the
+  waystone's directory (T, △, TRAVEL, the pause menu's Directory) carries him to any station with a swirl, and opens
+  again at the wing used last.
+- **Emberdeep**: the Notice Board's inbox (C, L1, the bar's To check, `#board`), six notes a page, opened at the next
+  note to try. Play, then Back, marks the note tried (D129: a hash of its words, stamped with the version) and opens the
+  next note's card with Play focused; Mark tried and Mark untried; the bar's count and the stations' ! marks follow,
+  across tabs too. With storage blocked the hall says a mark lasts until another page opens.
+- **Emberdeep**: the hall's addresses: `#at/<section>/<slug>`, `#gate`, `#board`, `#board/<slug>`, `#wing/<section>`
+  and `#<page id>`; leaving writes the address to come back to (it replaces `#hall`), a return's address settles so a
+  reload marks nothing again, an address the hall doesn't know puts him on the rune circle with a toast, and a return
+  by the back-forward cache comes back unpaused. The list view's pad scrolls and follows.
+- **Tools**: `front-test` groups 5 to 8, 11, 12 and 16 (the plan stretched to 178 entries, walks and cards, leave and
+  return with storage blocked and by the real back-forward cache, the inbox loop from the start and from the middle,
+  the keys, touch at phone size, every id the hall asks for a line, en-XA on every inbox page); `replay-test`'s case 10
+  takes the waystone to a Forge anvil, opens and closes its card, and walks; `src/labs.json`'s `$about` names `key`.
+- **Docs**: `docs/HANDOFF-FRONT.md`'s facts checked against the code for A2 and corrected (3.4, 3.6, 4.5, A2's list,
+  section 5's groups 5 to 8 and 16, `tools/play.mjs`'s lines); D129 logged; A1's commit in Progress.
+
 ## 0.109.0 (2026-12-09)
 
 - **Tools**: the play file (`index.html`) can run a home of its own at its root (D124): its parts, the engine (the
