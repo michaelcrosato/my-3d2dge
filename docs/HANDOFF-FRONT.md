@@ -712,12 +712,13 @@ piece of markup, CSS or code lives in `src/front/`.
   page's branch (:80) also removes `#e3-boot`.
 - The runner does nothing unless `window.__play && __play.hall`. Then it runs the engine part and checks
   `window.My3D2dge`, runs the hall part and checks `window.__front`, and on any failure calls `__play.fail` at once.
-- A watchdog falls back if none of the hall's scenes has drawn a whole frame (`__front.drawn === 0`, the list view's
-  included: a hall opened at `#list` draws only that) after 3 s of *visible* time from
-  `DOMContentLoaded`: `requestAnimationFrame` stops in a hidden tab, so a hall opened in a background tab counts no
-  time until it is shown. Its timers are slowed or stopped too, so a tick counts only when the page was visible at both
-  its ends, and never more than 250 ms (the first tick once shown can span minutes). It is off while `E.session` records or replays (recording frames wait for readyState
-  `complete`, engine:11517).
+- A watchdog falls back if the hall scene has drawn no whole frame (`__front.frames === 0`) after 3 s of the hall's
+  *visible* time from `DOMContentLoaded`: `requestAnimationFrame` stops in a hidden tab, so a hall opened in a
+  background tab counts no time until it is shown. Its timers are slowed or stopped too, so a tick counts only when the
+  page was visible at both its ends, and never more than 250 ms (the first tick once shown can span minutes). The list
+  view's time is not the hall's (`html.listview`: a hall opened at `#list` draws only the list scene), so its first
+  frame of the hall is guarded once the player goes there. It is off while `E.session` records or replays (recording
+  frames wait for readyState `complete`, engine:11517).
 - The hall runs the late parts at `DOMContentLoaded`, after its first frame: never on the first frame's path.
 
 ### 4.4 Boot order in `index.html`
@@ -757,8 +758,8 @@ contract, A7).
 ### 4.6 Handles, for agents and tests
 
 - `window.__front = { game, ui, hero, plan, stations, station(key), near(), go(key), open(key), leave(key, label),
-  list(on), opening, tried, frames, drawn, budget }` (`frames`: the hall scene's whole draws; `drawn`: any scene's,
-  the list view's included, which the runner's watchdog reads).
+  list(on), opening, tried, frames, budget }` (`frames`: the hall scene's whole draws, which the runner's watchdog
+  reads).
 - `window.__game = { game, front: __front }`: the house's shape (`src/starter/90-start.js:9`), read as `__game.game`
   by `tools/labs-test.mjs:172` and `tools/phone-test.mjs:133`.
 - `game.debug = { snapshot(), teleport(x, y) }`: `tools/replay.mjs` logs `debug.snapshot()`.
@@ -771,9 +772,9 @@ contract, A7).
 `tools/replay.mjs` keeps its `?play=` branch first (:76-81), then, for an `.html` address, its per-folder lookup
 (:88, which skips `./index.html`). The new rule comes after that lookup's miss and before the error (:93), and the `/`
 rule (:87) becomes version-gated. In the repository only (where `tools/play.mjs`
-exists; the handoff package has none), a session whose path is `/` or a root `…/index.html`, not under `game/`,
-`game3d/` or `handoff/`, recorded at v0.109.0 or later, replays on `./index.html` with its own query and hash (:75,
-:95). Versions compare number by number: as strings, `0.99.0` sorts after `0.109.0`. Below v0.109.0, `/` keeps the
+exists; the handoff package has none), a session whose path is `/` or a root `…/index.html` (its folder not named
+`game`, `game3d` or `handoff`, the handoff package's own: a clone inside a folder named `game` is still the play file),
+recorded at v0.109.0 or later, replays on `./index.html` with its own query and hash (:75, :95). Versions compare number by number: as strings, `0.99.0` sorts after `0.109.0`. Below v0.109.0, `/` keeps the
 Emberdeep it played until v0.92.0 (D86, :84-87). A session recorded inside 52in1 carries the hub's file name; where
 `replay.mjs` finds no page it already says to give one with `--page` (:93), and its message names `index.html`.
 
@@ -827,7 +828,10 @@ needs a logged deviation first.
    turns to `#list` before it runs (a tap on the bar's Every page during the load) starts in the list view and is
    still there, unfailed, 4.5 s on: the bar reads Back to the hall, no corner button of the hall's shows, the bar
    never covers the list's jump bar (scrolled or not), Back to the hall brings the hall, and L and Escape go to the
-   list and back. A late part that throws (an init script swaps the first one's text) gives one warning and no error
+   list view and back (each asserted where it lands); with the pause menu open, Every page closes it and one Escape
+   brings the hall back. The copy that throws in its first draw, started at `#list`: no fallback while the list shows,
+   then Back to the hall falls back. Every page tapped while the file still loads (served with its late parts held
+   back): at the list's top once the load ends. A late part that throws (an init script swaps the first one's text) gives one warning and no error
    panel, no console error and no fallback.
 5. **Plan (A2).** `__front.stations.length` is the number of `labs.json` entries, the keys are unique, and the Gate is
    the `line` entry whose page is `emberdeep`. Every `#list a` is exactly one station's main or link anchor (the
@@ -1257,10 +1261,15 @@ theme, as a candidate for a plan of its own.
 - A 74x62 map needs `chunks: true` given (the `TileMap` default only chunks past its own size), or every floor tile
   draws every frame.
 - Show a hidden canvas again, then call `game.screen.resize()`: it measured nothing while hidden.
-- Count a frame once its draw has finished, so a draw that throws never counts: each scene's `draw` ends with
-  `F.drawn++` (the list view's too: a hall opened at `#list` draws only that), which the watchdog reads, and the hall
-  scene's with `F.frames++` (the first frame's mark, and the late parts wait on it). The never-drew, throws-in-draw and
+- Count a frame once its draw has finished, so a draw that throws never counts: the hall scene's `draw` ends with
+  `F.frames++` (the first frame's mark; the watchdog and the late parts wait on it). Never count another scene's draws
+  for the watchdog: a hall opened at `#list` draws only the list scene, and counting those left the hall's own first
+  frame unguarded; the watchdog counts no time while `html.listview` shows instead. The never-drew, throws-in-draw and
   started-at-`#list` cases rest on it.
+- Close the Shell's screens on the way to the list view (`shell.hide()`) before hiding its root: a menu left open,
+  unseen, takes the list's first Escape.
+- A tap on Every page while the file still loads: once the load ends the browser scrolls to the address's `#list`,
+  past the bar; `html.listview #list{scroll-margin-top:100000px}` keeps that scroll at the page's top.
 - Listeners on the window run in the order they were added, a capturing one included (Chromium), so the engine's
   `error` listener, added when its part runs, would show its error panel for a part that throws before the caller could
   stop it. The bootstrap adds its own in the head, first, and takes a part's error while the part runs (4.3).

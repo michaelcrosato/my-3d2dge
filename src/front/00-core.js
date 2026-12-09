@@ -7,11 +7,12 @@
  * its own addresses (#hall, #at/..., #gate, #board, #wing/...).
  * How it runs: the play file's runner (tools/play.mjs) runs the engine's part, then this one, at the root only (never
  * on a ?play= page), and falls back to the list for good (window.__play.fail) when either throws, when this sets no
- * window.__front, or when none of its scenes has drawn a whole frame in 3 s of visible time (__front.drawn). window.__play gives it the list (labs: LABS and the
+ * window.__front, or when the hall scene has drawn no whole frame in 3 s of the hall's visible time (__front.frames: the
+ * list view's time is not counted). window.__play gives it the list (labs: LABS and the
  * very anchors the list made), the address's list forms (lists) and the parts it runs late (late: the motion capture).
  * Its words: src/front/*.lines.json (front.*), and the list's prose as labs.* lines (tools/lines.mjs labsLines), read
  * with E.t(id, values, the English) so no id ever shows; the build puts them in the play file's head (@play-lines).
- * Handles, for agents and tests: window.__front { game, hero, frames, drawn }, window.__game { game, front }, game.debug
+ * Handles, for agents and tests: window.__front { game, hero, frames }, window.__game { game, front }, game.debug
  * { snapshot(), teleport(x, y) }, game.stateHash.
  * Source: src/front/*.js, joined in name order into one script by tools/build.mjs (@play-run src/front).
  * ============================================================================= */

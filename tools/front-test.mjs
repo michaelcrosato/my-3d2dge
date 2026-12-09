@@ -10,8 +10,9 @@
 //   4. the fallback (A1): a hall that throws, one that never draws and one that throws in its first draw fall back to the
 //      list (its links reached by Tab); one opened in a background tab (emulated: headless Chromium never hides a page;
 //      its frames held and its timers stopped) counts no time until it is shown; one whose address turns to #list
-//      before it runs starts in the list view and stays (Back to the hall, L and Escape); a late part that throws only
-//      warns
+//      before it runs starts in the list view and stays (Back to the hall, L and Escape; a menu left open over the hall
+//      closed on the way; one tapped while the file loads stays at the list's top), and one that throws in its first
+//      draw falls back only once the hall shows; a late part that throws only warns
 // It serves the repository as tools/labs-test.mjs does (tools/routes.json) and opens the file from disk; CHROMIUM_PATH
 // picks a browser. FRONT_TIMING=report (tools/test-run.mjs --all sets it) prints the timings the later groups take and
 // never fails on them. Usage: node tools/front-test.mjs (run node tools/build.mjs first). Exit code 1 on a failure.
@@ -33,8 +34,15 @@ const rules = JSON.parse(readFileSync(join(root, 'tools/routes.json'), 'utf8')).
   to: r.destination,
 }));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
+// /front-slow: the play file, its bytes up to its late parts (the hall has run by then) sent at once and the rest held
+// until the test calls release(): a page still loading after the hall started
+let release = () => {};
 const server = createServer((req, res) => {
   let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (path === '/front-slow') {
+    const all = readFileSync(join(root, 'index.html')), cut = all.indexOf('data-file="src/mocap/readable.js"');
+    res.writeHead(200, { 'content-type': TYPES['.html'] }); res.write(all.subarray(0, cut)); release = () => res.end(all.subarray(cut)); return;
+  }
   for (const r of rules) { const m = path.match(r.re); if (m) { path = r.to.replace(/:(\w+)/g, (_, k) => m.groups[k]); break; } }
   const file = join(root, path);
   if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end('not found'); return; }
@@ -76,11 +84,11 @@ console.log('1. build shape');
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 /** a page with its errors collected (page errors, and console errors: the engine reports its own with console.error) */
-async function open(url, { init, viewport = { width: 1280, height: 800 } } = {}) {
+async function open(url, { init, viewport = { width: 1280, height: 800 }, wait } = {}) {
   const ctx = await browser.newContext({ viewport }), p = await ctx.newPage(), errors = [];
   if (init) await p.addInitScript(init);
   p.on('pageerror', e => errors.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/\/favicon\.ico$/.test(m.location().url || '')) errors.push('console: ' + m.text()); });   // (a served page's favicon is the browser's ask, not the page's)
-  await p.goto(url);
+  await p.goto(url, wait ? { waitUntil: wait } : undefined);   // (wait: 'commit' for a page still loading)
   return { p, ctx, errors };
 }
 const state = p => p.evaluate(() => {
@@ -184,7 +192,7 @@ const fellBack = st => !st.front && st.main && !st.boot && !st.err && st.failed;
     await tabToList(p, 'a hall that throws'); await ctx.close();
   }
 }
-const NEVER = () => 'window.__front = { frames: 0, drawn: 0 };';   // (it starts nothing: no game, no frame)
+const NEVER = () => 'window.__front = { frames: 0 };';   // (it starts nothing: no game, no frame)
 {
   const url = copy('never-draws', NEVER);
   if (url) {
@@ -224,10 +232,11 @@ const NEVER = () => 'window.__front = { frames: 0, drawn: 0 };';   // (it starts
     await tabToList(p, 'a hall that never draws, opened hidden'); await ctx.close();
   }
 }
+// the address turned to #list before the hall runs (as a tap on the bar's Every page during the load does)
+const LISTFIRST = `new MutationObserver((m, o) => { if (document.getElementById('front-bar')) { o.disconnect(); history.replaceState(null, '', '#list'); window.dispatchEvent(new HashChangeEvent('hashchange')); } }).observe(document, { childList: true, subtree: true });`;
 {
   // a hall that starts in the list view (the address turned to #list before the hall ran, as a tap on the bar's Every
   // page during the load does): it draws only the list scene, and the watchdog must not take that for a dead hall
-  const LISTFIRST = `new MutationObserver((m, o) => { if (document.getElementById('front-bar')) { o.disconnect(); history.replaceState(null, '', '#list'); window.dispatchEvent(new HashChangeEvent('hashchange')); } }).observe(document, { childList: true, subtree: true });`;
   const { p, ctx, errors } = await open(PLAY + '#hall', { init: CLOCK + '\n' + LISTFIRST });
   await p.waitForFunction(() => window.__dcl !== undefined, null, { timeout: 30000 });
   await p.waitForFunction(() => performance.now() > window.__dcl + 4500, null, { timeout: 20000, polling: 250 });
@@ -247,12 +256,48 @@ const NEVER = () => 'window.__front = { frames: 0, drawn: 0 };';   // (it starts
   const back = await hallRuns(p), st2 = await state(p), label = await p.evaluate(() => [document.getElementById('front-list').textContent.trim(), location.hash]);
   check(back && st2.front && !st2.listview && !st2.failed && label[0] === 'Every page' && label[1] === '#hall', `a hall started at #list: Back to the hall brings the hall (${st2.frames} frames), the bar's Every page again`, `a hall started at #list, then Back to the hall: ${JSON.stringify({ st2, label })}`);
   await p.keyboard.press('l'); await p.waitForFunction(() => document.documentElement.classList.contains('listview'), null, { timeout: 5000 }).catch(() => {});
-  const atTop = await p.evaluate(() => [Math.round(scrollY), Math.round(document.getElementById('front-bar').getBoundingClientRect().top)]);
-  check(atTop[0] === 0 && atTop[1] >= 0, 'L opens the list at its top, the bar in sight', `L opened the list scrolled to ${atTop[0]}, the bar at ${atTop[1]}`);
+  const atTop = await p.evaluate(() => [Math.round(scrollY), Math.round(document.getElementById('front-bar').getBoundingClientRect().top), document.documentElement.classList.contains('listview') && location.hash === '#list' && __front.game.sceneName === 'list']);
+  check(atTop[2] && atTop[0] === 0 && atTop[1] >= 0, 'L opens the list view at its top, the bar in sight', `L: the list view ${atTop[2]}, scrolled to ${atTop[0]}, the bar at ${atTop[1]}`);
   await p.keyboard.press('Escape'); await p.waitForFunction(() => document.documentElement.classList.contains('front'), null, { timeout: 5000 }).catch(() => {});
-  const st3 = await state(p);
-  check(st3.front && !st3.listview && !st3.failed, 'the hall: L shows the list, and Escape brings the hall back', `the hall, L then Escape: ${JSON.stringify(st3)}`);
+  const st3 = await state(p), hash3 = await p.evaluate(() => location.hash);
+  check(atTop[2] && st3.front && !st3.listview && !st3.failed && hash3 !== '#list', 'the hall: L shows the list, and Escape brings the hall back', `the hall, L then Escape: ${JSON.stringify({ list: atTop[2], st3, hash3 })}`);
+  // a menu open over the hall closes on the way to the list: one Escape there brings the hall back
+  await p.keyboard.press('p'); await p.waitForFunction(() => __front.game.shell && __front.game.shell.screen === 'pause', null, { timeout: 5000 }).catch(() => {});
+  const paused = await p.evaluate(() => __front.game.shell.screen);
+  await p.click('#front-list'); await p.waitForFunction(() => document.documentElement.classList.contains('listview'), null, { timeout: 5000 }).catch(() => {});
+  const inList = await p.evaluate(() => [__front.game.sceneName, __front.game.shell.screen, __front.game.paused]);
+  await p.keyboard.press('Escape'); await p.waitForFunction(() => document.documentElement.classList.contains('front'), null, { timeout: 5000 }).catch(() => {});
+  const st4 = await state(p);
+  check(paused === 'pause' && inList[0] === 'list' && inList[1] === null && !inList[2] && st4.front && !st4.listview, 'the pause menu open, Every page: the menu closes, and one Escape in the list brings the hall back', `the pause menu, then Every page, then Escape: ${JSON.stringify({ paused, inList, st4 })}`);
   await ctx.close();
+}
+{
+  // Every page tapped while the file still loads: the list view stays at its top once the load ends (the browser then
+  // scrolls to the address's #list, which the list view's own CSS keeps at the top)
+  const { p, ctx, errors } = await open(SITE + '/front-slow#hall', { wait: 'commit' });
+  const ran = await p.waitForFunction(() => window.__front && document.readyState === 'loading', null, { timeout: 20000 }).then(() => true, () => false);
+  if (ran) await p.click('#front-list');
+  release();
+  await p.waitForFunction(() => document.readyState === 'complete', null, { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(1500);
+  const lv = await p.evaluate(() => [document.documentElement.classList.contains('listview'), Math.round(scrollY), Math.round(document.getElementById('front-bar').getBoundingClientRect().top)]);
+  check(ran && lv[0] && lv[1] === 0 && lv[2] >= 0 && !errors.length, 'Every page tapped while the file loads: the list view, at its top once the load ends', `Every page during the load: ${JSON.stringify({ ran, lv })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+{
+  // a hall that throws in its first draw, started in the list view: no fallback while the list shows (its time is not
+  // the hall's), then Back to the hall: its first frame of the hall guarded, back to the list for good
+  const url = copy('throws-in-draw', b => b.includes('drawWorld(r); drawHero(r);') ? b.replace('drawWorld(r); drawHero(r);', "throw new Error('the first draw');") : null);
+  if (url) {
+    const { p, ctx } = await open(url, { init: CLOCK + '\n' + LISTFIRST });
+    await p.waitForFunction(() => window.__dcl !== undefined, null, { timeout: 30000 });
+    await p.waitForFunction(() => performance.now() > window.__dcl + 4500, null, { timeout: 20000, polling: 250 });
+    const st = await state(p);
+    await p.click('#front-list');
+    await p.waitForFunction(() => window.__off !== undefined, null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(800);
+    const st2 = await state(p);
+    check(st.listview && !st.failed && fellBack(st2), 'a hall that throws in its first draw, started at #list: the list, then Back to the hall falls back to the list with no error panel', `a hall that throws in its first draw, started at #list: ${JSON.stringify({ st, st2 })}`);
+    await ctx.close();
+  }
 }
 {
   // a late part that throws: a warning, and the hall goes on (no error panel, no console error, no fallback)

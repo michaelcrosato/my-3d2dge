@@ -160,18 +160,21 @@ function runner(RUN, ENGINE) {
     for (const f of RUN) { P.run(f); if (f === ENGINE && !window.My3D2dge) throw new Error('the engine did not run'); }
     if (!window.__front) throw new Error('the hall did not start (no window.__front)');
   } catch (e) { P.fail('the hall did not start: ' + (e && e.message || e)); return; }
-  // the watchdog: no whole frame drawn by any of the hall's scenes (__front.drawn, the list view's included) in 3 s of
-  // visible time from DOMContentLoaded; asleep in a recorded or replayed session, whose frames wait for the page to load.
-  // Visible time: a tick counts only when the page was visible at both its ends, and never more than 250 ms (a hidden
-  // tab draws nothing and its timers are slowed or stopped, so the first tick once shown can span minutes)
+  // the watchdog: no whole frame of the hall scene (__front.frames) in 3 s of the hall's visible time from
+  // DOMContentLoaded; asleep in a recorded or replayed session, whose frames wait for the page to load. The hall's visible
+  // time: a tick counts only when the page was visible at both its ends, never more than 250 ms (a hidden tab draws
+  // nothing and its timers are slowed or stopped, so the first tick once shown can span minutes), and never while the list
+  // view shows (html.listview: a hall opened at #list draws only the list scene, and its first frame of the hall itself is
+  // guarded once the player goes there)
   const S = window.My3D2dge.session;
   if (S && (S.recording || S.replaying)) return;
   const watch = () => {
     const vis = () => document.visibilityState === 'visible';
     let seen = 0, t = performance.now(), was = vis();
     const id = setInterval(() => {
-      const now = performance.now(), v = vis(); if (v && was) seen += Math.min(now - t, 250); was = v; t = now;
-      if (P.failed || (window.__front && window.__front.drawn > 0)) { clearInterval(id); return; }
+      const now = performance.now(), v = vis(), hall = !document.documentElement.classList.contains('listview');
+      if (v && was && hall) seen += Math.min(now - t, 250); was = v; t = now;
+      if (P.failed || (window.__front && window.__front.frames > 0)) { clearInterval(id); return; }
       if (seen >= 3000) { clearInterval(id); P.fail('the hall drew no frame in 3 s'); }
     }, 100);
   };

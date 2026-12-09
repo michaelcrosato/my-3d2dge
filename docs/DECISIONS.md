@@ -2397,8 +2397,8 @@ An entry:
     alone), each as a classic script by a guarded runner (`tools/play.mjs`); the motion capture runs late, once the hall
     has drawn (`@play-run`, `@play-late`).
   - Any failure before the hall's first frame falls back to the list for good (`window.__play.fail`): the engine or the
-    hall throwing, the hall not starting, or no frame drawn in 3 s of visible time (a hidden tab counts none; off while
-    a session records or replays). The fallback disposes the hall's game and removes the boot screen and the error
+    hall throwing, the hall not starting, or no frame of the hall drawn in 3 s of the hall's visible time (a hidden tab
+    counts none, nor the list view shown over the hall; off while a session records or replays). The fallback disposes the hall's game and removes the boot screen and the error
     panel, so the list is the page's, its links and Tab included. After the first frame a failure is the engine's to
     report, as on every page, and the bar's Every page still reaches the list.
   - The page's classes say which shows: `html.front` (the hall), `html.listview` (the list over it), set by the
@@ -2467,8 +2467,9 @@ An entry:
 - **Principle:** 5 (deterministic: any session replays)
 - **Call:**
   - `tools/replay.mjs`, in the repository only (where `tools/play.mjs` is; the handoff package has no play file): a
-    session whose address is `/` or a root `…/index.html` (not under `game/`, `game3d/` or `handoff/`), recorded on
-    v0.109.0 or later, replays on `./index.html`, with its own query and hash. Versions compare number by number (as
+    session whose address is `/` or a root `…/index.html` (its folder not named `game`, `game3d` or `handoff`, the
+    handoff package's own: a clone inside a folder named `game` is still the play file), recorded on v0.109.0 or later,
+    replays on `./index.html`, with its own query and hash. Versions compare number by number (as
     text, 0.99 would sort after 0.109).
   - Its per-folder lookup still comes first for an `.html` address (`examples/`, `dist/`, the handoff package's
     `game/`). Below v0.109.0, `/` keeps the Emberdeep it played until v0.92.0 (D86).

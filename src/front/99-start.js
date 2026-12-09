@@ -1,7 +1,7 @@
 /* ---------- the scenes, the start, the address and the handles ---------- */
-// frames: the hall scene's draws, counted once whole; drawn: any scene's (the list view's too: a hall opened at #list
-// draws only that), which the runner's watchdog reads
-const F = window.__front = { game, hero, frames: 0, drawn: 0 };
+// frames: the hall scene's draws, counted once whole, which the runner's watchdog reads (the list view's are not: a hall
+// opened at #list has its first frame of the hall guarded once the player goes there)
+const F = window.__front = { game, hero, frames: 0 };
 window.__game = { game, front: F };   // the house's shape (src/starter/90-start.js), for the tools and tests
 const de = document.documentElement;
 /** the address's place: its hash, decoded */
@@ -18,7 +18,7 @@ const hallScene = {
     stepHero(dt);
   },
   draw(r) {
-    drawWorld(r); drawHero(r); F.drawn++;
+    drawWorld(r); drawHero(r);
     if (!F.frames++) try { performance.mark('front:frame'); } catch (e) { /* no performance marks here */ }   // (counted once the draw is whole)
   }
 };
@@ -27,7 +27,7 @@ const hallScene = {
 const listScene = {
   input: LIST_KEYS,
   update() { if (game.input.pressed('cancel')) { game.input.consumeAll(); to('hall'); } },
-  draw() { F.drawn++; }
+  draw() { }
 };
 
 /* ---------- the address: the hall takes the page's classes over from the bootstrap (html.front; html.listview, the list
@@ -41,7 +41,10 @@ function follow() {
   // the bar's Every page is Back to the hall while the list shows (its click reads the address at the time)
   const b = document.getElementById('front-list'), w = b && b.querySelector('[data-line]'), id = l ? 'front.bar.hall' : 'front.bar.list';
   if (w && w.dataset.line !== id) { b.setAttribute('href', l ? '#hall' : '#list'); w.dataset.line = id; w.textContent = say(id, null, l ? 'Back to the hall' : 'Every page'); }
-  if (game.shell && game.shell.root) game.shell.root.style.display = l ? 'none' : '';   // (its HUD over the hall only: its hidden toast's shadow shows on the list's light page)
+  // the Shell over the hall only: its screens closed (a menu left open would take the list's first Escape, unseen) and
+  // its HUD hidden (its hidden toast's shadow shows on the list's light page)
+  if (l && game.shell && game.shell.screen) game.shell.hide();
+  if (game.shell && game.shell.root) game.shell.root.style.display = l ? 'none' : '';
   if (l && game.sceneName !== 'list') game.go('list', null, { fade: 0 });
   else if (!l && game.sceneName === 'list') { game.screen.resize(); game.go('hall', null, { fade: 0 }); }
 }

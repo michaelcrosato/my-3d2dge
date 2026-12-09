@@ -9,8 +9,8 @@ One version number covers the engine, its agent edition, the docs and the games 
 
 - **Tools**: the play file (`index.html`) can run a home of its own at its root (D124): its parts, the engine (the
   pages' own shared copy: one engine in the file) and the Waystone Hall (`src/front`), run there only, never on a
-  `?play=` page, by a runner that falls back to the list for good if either throws or none of the hall's scenes draws
-  a whole frame in 3 s of visible time (a background tab's time not counted); a part's error goes to the runner, never
+  `?play=` page, by a runner that falls back to the list for good if either throws or the hall draws no whole frame
+  in 3 s of its visible time (a background tab's time not counted, nor the list view's); a part's error goes to the runner, never
   to the engine's error panel or the console; the motion capture runs late, and one of its parts that throws only
   warns. `window.__play` gains `part`, `run`, `fail`, `hall`, `lists` and `late`.
 - **Tools**: `tools/build.mjs` runs the play step last (D125), with new directives (`@play-boot list|hall`,
@@ -24,13 +24,13 @@ One version number covers the engine, its agent edition, the docs and the games 
   file itself (D128); an older one at `/` still on Emberdeep.
 - **Tools**: a new suite, `front` (`npm run test:front`, `tools/front-test.mjs`): the play file's shape and budgets,
   the pages it carries untouched by the hall, the dark launch, and the fallback (a hall that throws, never draws, or
-  throws in its first draw; one opened in a background tab, its timers stopped; one started at `#list`; a late part
-  that throws). `labs-test` checks the root loads nothing from outside the
+  throws in its first draw, at once or once the list view it started in is left; one opened in a background tab, its
+  timers stopped; one started at `#list`; Every page tapped while the file loads; a late part that throws). `labs-test` checks the root loads nothing from outside the
   file and `?list` runs no engine; `replay-test`'s case 10 replays a walk in the hall. 32 suites with the build.
 - **Emberdeep**: the Waystone Hall's first room, dark (D123): at `index.html#hall` the Wanderer walks the Rune Hall
   (the stress test's floor and wall), past a sign whose words are a line of the list's; a bar keeps To check, Every
-  page and Play Emberdeep one tap away. Every page (or L, or `#list`) shows the list in place, the bar above it saying
-  Back to the hall (or Escape). The root is still the list until A5 of `docs/HANDOFF-FRONT.md`.
+  page and Play Emberdeep one tap away. Every page (or L, or `#list`) shows the list in place, at its top, any menu
+  closed, the bar above it saying Back to the hall (or Escape). The root is still the list until A5 of `docs/HANDOFF-FRONT.md`.
 - **Docs**: `docs/HANDOFF-FRONT.md`'s facts checked against the code for A1 and corrected; D123 to D128 logged.
 
 ## 0.108.12 (2026-12-08)
