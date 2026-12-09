@@ -97,7 +97,7 @@ it fun, like what https://github.com/michaelcrosato/shardfall did."
 
 | The brief | Here |
 | --- | --- |
-| "replace this front end" | the root of `index.html`: the Labs list as 52in1 shows it. The 11 pages the file carries (`?play=<id>`) stay as they are, and so does `examples/labs.html`, but for its footer's version, which every bump changes |
+| "replace this front end" | the root of `index.html`: the Labs list as 52in1 shows it. The 11 pages the file carries (`?play=<id>`) stay as they are, and so does `examples/labs.html`, but for its footer's version, which every bump changes, the `key` sentence A2 adds to `labs.json`'s `$about` and the head comment A5 rewords |
 | "a frontend of our flagship game" | Emberdeep's own world: its Rune Hall title room (`src/emberdeep/90-scenes.js:189-203`), palette, sounds, hero, Ilsa's waystone, and a Gate that continues your save |
 | "and game engine (use the my-3d2dge)" | it runs on `engine/my-3d2dge.js`, the copy the carried pages already share (no second megabyte), on the public API only, and it shows the engine off (section 3.7) |
 | "make it fun, like Shardfall" | Shardfall's model (section 2.2): a place you walk; landmarks with one-button cards; the game as a gate that knows you; toys between pages |
@@ -153,7 +153,7 @@ link is 9 Mbps and 60 ms at 4x, at 390x844@3. The probes were scratch pages with
 | --- | --- |
 | waiting for `DOMContentLoaded` (the whole file) | 3.4 s at 40 Mbps and 4x; 11.7 s at 10 Mbps |
 | the engine run right after its part | ready at 0.5 s and at 1.6 s on those links |
-| a scratch hall's first frame | 80-89 ms on a desktop; 452-644 ms at 4x (file://); on the phone link, served, the runner is reached at about 1.3 s and the engine has run by about 1.4-1.5 s, so the first frame comes at about 1.6-2 s |
+| a scratch hall's first frame | 80-89 ms on a desktop; 452-644 ms at 4x (file://); on the phone link, served, the runner is reached at about 1.3 s, so the first frame comes at about 1.6-2 s |
 | today's home, first paint | 100-140 ms; 280 ms at 4x; 252 ms on the phone link |
 | a 3D page opening | about 11.5 s on a desktop; about 28 s at 4x |
 | a phone at 4x | unlit: 11.9 fps panning at a fixed zoom, 18.1 resting; lit: 6.7 and 8.6; a `setZoom` glide 2-3 fps (the walls re-bake at every zoom, engine:6414-6418; the floor past 1.25x, :6339-6373) |
@@ -189,7 +189,7 @@ link is 9 Mbps and 60 ms at 4x, at 390x844@3. The probes were scratch pages with
 Later visits: the same version (`front:opened`) gets a 0.6 s iris on the circle; a return (`#at/…`, `#board/…`,
 `#<page id>`) irises on the station left and never plays the opening; reduced motion cuts (D130, owner question 4).
 Either iris is a `game.go` transition from a one-frame `blank` scene, since `go()` plays none before a scene runs
-(3.6's Transitions).
+(3.6's Transitions); a bfcache restore irises from the `leave` scene instead (3.6's Coming back).
 
 Expected, from 2.3, on the 9 Mbps phone link (a phone through 52in1): first paint at about 0.3 s (To check usable from
 then), the first frame at about 1.6-2 s, `DOMContentLoaded` at about 12.5 s (the 14 MB file; 2.3: 11.7 s at 10 Mbps),
@@ -422,10 +422,12 @@ first update calls `game.go('hall', data, { fade: 'iris', seconds: .3, at })`.
 
 **Coming back** to the station left:
 - The browser's Back lands on `?#at/<key>` or `?#board/<slug>` (so does the hub's, if it steps the frame's history:
-  owner question 10). A bfcache restore comes through `pageshow` with `persisted`, paused: leaving fired `pagehide`,
-  which pauses the hall (`pauseReason` `'focus'`, engine:3200; a pause already open keeps its own reason, :3171), and
-  nothing resumes it (:3176). After its own leave the hall calls `game.resume()` if `game.paused`, whatever the reason
-  (it was the hall that left), clears its Shell stack and leaving state, and opens the return's card.
+  owner question 10). A bfcache restore comes through `pageshow` with `persisted`, in the `leave` scene (Transitions,
+  above): entering it cleared any pause (engine:3549), and `pagehide` paused it only if that scene is pausable
+  (`pauseReason` `'focus'`, engine:3200, :3177); nothing resumes it (:3176). After its own leave the hall calls
+  `game.resume()` if `game.paused`, whatever the reason (it was the hall that left), clears its Shell stack and
+  leaving state, goes back to the hall with an iris (`game.go('hall', { at: key }, { fade: 'iris', … })`, 3.1), and
+  opens the return's card.
 - A carried page's All labs lands on `?#<page id>`: `prepare(html, ids, self)` maps a carried page's `labs.html` and
   `index.html` links to `'?#' + self` (today `'?'`, `tools/play.mjs:54`). The pages with one: arena (Emberwell),
   perspective-lab and stress-test (milestones), mocap-lab and asset-lab (benches), emberdeep (the Gate: Settings,
@@ -612,7 +614,7 @@ Every word a player reads is a line, read with `E.t(id, values, English)` (engin
    (it runs before the engine: no `E.t`), the hall "N left" as `E.t('front.bar.left', { count: n }, '{count} left')`.
 5. **The HTML list stays English** (`#list`, the list view, `?list`), a logged deviation (D126): its IIFE runs before
    the engine, and it is shared with `examples/labs.html`, which must stay byte for byte but for the footer's version,
-   which every bump changes.
+   which every bump changes, and for the two edits A2 and A5 make (`$about`'s `key` sentence, the head comment).
 6. Code in a pad's tip is a value, not words: `E.t('front.pad.tip', { code: "game.setView('threequarter')" }, …)`.
 7. The boot splash's words are the engine's own, as on every page.
 
@@ -798,7 +800,7 @@ needs a logged deviation first.
    `#front-bar` hidden, no page errors. `?play=nope`: the missing notice, `#e3-boot` gone, the bar and the canvas
    hidden, no `__front`. `?list`: no `window.My3D2dge`, no `html.front`, 192 `#list a`.
 3. **Dark launch (A1; flipped in A5).** Until A5, the root is today's list with no engine, and `#hall` runs the hall.
-   From A5, the root runs the hall.
+   From A5, the root runs the hall, and `#list` shows the list view: `html.listview`, `main` visible, 192 `#list a`.
 4. **Fallback (A1).** A copy of `index.html` in `check-output/` whose hall part is `throw new Error(1)`: `html.front`
    gone, `main` visible and `#e3-boot` gone within 200 ms of `DOMContentLoaded`. A copy whose hall defines `__front`
    but never starts: back to the list by `DOMContentLoaded` + 3.5 s. A copy whose hall throws in its first draw: after
@@ -814,8 +816,11 @@ needs a logged deviation first.
    element itself), and `E.lang.has(id)` (engine:1886) is true for every `labs.*` id the hall reads.
    `__front.plan(data + 100 extra kits + a 'misc' section)` places every entry (the overflow and `misc` in the Annex),
    a BFS from the circle reaches every ring, no two stations share a cell, and two calls give equal plans.
-6. **Walk and cards (A2).** Teleported onto a station's ring, `near()` is its key; Enter opens its card with
-   `document.activeElement` on Play; Escape closes it. A click on a station's place on screen walks there and opens it.
+6. **Walk and cards (A2; Copy a note, Open and record and the 3D notice A4).** Teleported onto a station's ring,
+   `near()` is its key; Enter opens its card with `document.activeElement` on Play; Escape closes it. A click on a
+   station's place on screen walks there and opens it. From A4: Copy a note puts the version and the route on the
+   clipboard, or shows the text box when the clipboard is denied; Open and record opens `?play=<id>&record=1#…`, and
+   that page records; a Vault card shows the 3D notice, and its Play still goes.
 7. **Leave and return (A2).** Play on Emberwell's card: the address becomes `?play=arena`, and the history entry
    before it `#at/line/emberwell`; its `a.to-labs` leads to `?#arena`. `page.goBack()` from `?play=arena` lands on
    `?#at/line/emberwell` with the hero within 2 cells of Emberwell; the same with `localStorage` throwing (an init
@@ -827,11 +832,12 @@ needs a logged deviation first.
    the next untried note's card is open with Play focused, and the bar's count is one fewer. Mark untried takes the
    mark back; a note whose words changed shows untried. Playwright turns the back-forward cache off
    (`--disable-back-forward-cache`), so `goBack()` reloads the page. The restore path is tested on the live hall
-   (3.6): call `game.pause('focus')`, set the hash to `#board/<slug>`, then
-   `dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))`: `game.paused` false, no pause screen,
-   and the next untried note's card open with Play focused. It is tested once for real, in a browser launched with
-   `ignoreDefaultArgs: ['--disable-back-forward-cache']` and an init script that records `pageshow`: the hall's state
-   is asserted when `persisted` was seen; otherwise the test prints
+   (3.6), from the `leave` scene: an init script stubs `HTMLAnchorElement.prototype.click`, so Play on a note's card
+   swirls into `leave` and stays; then `game.pause('focus')` and
+   `dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))`: the hall scene again, `game.paused`
+   false, no pause screen, and the next untried note's card open with Play focused. It is tested once for real, in a
+   browser launched with `ignoreDefaultArgs: ['--disable-back-forward-cache']` and an init script that records
+   `pageshow`: the hall's state is asserted when `persisted` was seen; otherwise the test prints
    `performance.getEntriesByType('navigation')[0].notRestoredReasons` and does not fail, so a cache refusal for an
    unrelated reason does not break the suite.
 9. **The Gate (A3).** In a `?play=emberdeep` page, start, set the level and save with `__ed`'s own `saveGame`; then
@@ -870,13 +876,13 @@ needs a logged deviation first.
     tap on the canvas skips it, and a tap on the bar's To check during it opens the inbox; with Mocap present, the
     landing plays `Land_Three_Point` (through `__front.hero`), not the tweened drop; a reload on the same version
     irises; `#at/…` never opens it; `emulateMedia({ reducedMotion: 'reduce' })` cuts it; no audio source starts
-    before the first gesture.
+    before the first gesture. After the opening, the open waystone directory shows `E.versionLabel()`'s text (3.9).
 15. **Timing (A4; best of 3, reported only under `--all`).** The desktop first frame (`front:frame`), reported. At
     390x844@3 and 4x: the first frame at most 1,500 ms. On the slow link (CDP: 9 Mbps, 60 ms, 4x, 390x844@3, served
     over HTTP: CDP's throttle does not apply to `file://`): the first paint at most 600 ms. The first frame is
-    reported, not asserted: about 1.35 MB precede the runner, which is reached at about 1.3 s, and the engine has run
-    by about 1.4-1.5 s. At 1x at phone, desktop and 1920x1080 sizes over 3 s: the median `renderMs + updateMs` under
-    30 ms, as `tools/phone-test.mjs:237-249` measures it.
+    reported, not asserted: about 1.35 MB precede the runner, which is reached at about 1.3 s, and the first frame
+    comes at about 1.6-2 s (2.3). At 1x at phone, desktop and 1920x1080 sizes over 3 s: the median
+    `renderMs + updateMs` under 30 ms, as `tools/phone-test.mjs:237-249` measures it.
 16. **Lines (A2; the whole pass A7).** `node tools/lines-scan.mjs index.html '#hall'` and
     `node tools/lines-scan.mjs index.html '#board' --keys down` (it pages the inbox and never confirms) both find no
     words outside a line. `front-test` also checks the Shell's HTML itself: under `?lang=en-XA#board`, and again with
@@ -920,7 +926,7 @@ run in a shell, :131, so `&&` joins them). `--all` sets `FRONT_TIMING=report`. A
 and about an hour.
 
 **Filmstrips** (read, not asserted): for the opening (A3) and the kata (A6), against the previous part's build, saved
-from main first: `git show origin/main:index.html > check-output/front-before.html`, then
+from main first: `mkdir -p check-output && git show origin/main:index.html > check-output/front-before.html`, then
 `node tools/filmstrip.mjs index.html#hall --steps "…" --seed 1 --compare check-output/front-before.html#hall`.
 
 ## 6. The parts
@@ -1018,7 +1024,7 @@ under reduced motion); no sound before a gesture; the lights' rule and the step-
 Gate's Continue (Wanderer and Codex; a corrupt save); no `ed:*` key written; the drift checks; the version label
 visible with the directory open. The opening's filmstrip has been read; `test:changed` is green; merged.
 
-### A4. The wings dressed, the map, and the devices · v0.112.0
+### A4. The wings dressed, the map, and the devices (dark) · v0.112.0
 
 Still dark: until A5 the root is today's list, so this part's checks and screenshots, and any try on a device, open
 `index.html#hall` (or another hall hash), and nothing here waits on the flip.
@@ -1033,7 +1039,7 @@ Still dark: until A5 the root is today's list, so this part's checks and screens
 7. The TV pass: 1920x1080, ten-foot sizes, pad glyphs, the bar at 0.35, the directory's paging.
 8. The phone pass: upright framing with `camera.tall`, safe areas, `touch-action`, overscroll, `100dvh`, 44 px
    targets.
-9. `front-test` groups 12 (every target), 15 and 17.
+9. `front-test` groups 6 (Copy a note, Open and record, the 3D notice), 12 (every target), 15 and 17.
 
 Done when `front-test` proves: every touch target the hall makes is at least 44 px at 390x844@3; a stubbed pad at
 1920x1080 reaches every station through the waystone; Copy a note puts the version and the route on the clipboard, or
@@ -1069,7 +1075,7 @@ flagged commit: `@play-boot list` becomes `@play-boot hall` in `src/labs.templat
 - `front-test`'s dark-launch group (3) flipped, and group 7's All labs half with it (`?#arena` arrives at Emberwell);
   `replay-test`'s case 10 recorded at `index.html?record=1`.
 
-Done when: the root opens the hall; `labs-test` passes as A1 left it (the `h1`, the 192 routes, the pages letter for
+Done when: the root opens the hall; `labs-test` passes as A1 left it (the `h1`, the 192 links, the pages letter for
 letter, both ways back); `?list` is today's list with no engine; a carried page's All labs (`?#arena`) arrives at its
 station; the bar's To check opens the inbox in one tap from the first paint at phone size; `test:changed` is green;
 squash-merged; and the full `npm test` in the background is green or fixed forward.
@@ -1101,7 +1107,7 @@ exactly, and the kata's filmstrip (`--seed 1`) has been read; `test:changed` is 
    rule for a full head: retire To check notes the owner has tried, about 1.3 KB of lines each, and keep the block in
    the head for 52in1's translator; how to add a wing).
 7. The README: the Waystone Hall in `## Try it` (:108), beside the play file's row (:121) as A5 left it.
-8. `docs/FEEDBACK-LOG.md`: the five engine gaps of section 9, counted by theme.
+8. `docs/FEEDBACK-LOG.md`: the six engine gaps of section 9, counted by theme.
 9. `CLAUDE.md`: in its opening paragraph, "the front door, the Waystone Hall at `index.html`'s root (`src/front/`, its
    contract `src/front/DESIGN.md`)"; among the fast checks, `node tools/ed-syntax.mjs --all --dir src/front`.
 
@@ -1182,6 +1188,10 @@ theme, as a candidate for a plan of its own.
    the hall and Emberdeep bind it by hand.
 5. The engine has no lighting tier for phones: "fast" lighting is the adventure kit's (`10-adventure.js:151-156`), so
    each game makes its own pointer rule.
+6. `game.start({ boot: false })` leaves the game booting: engine:3434 sets `this._booting` before that option's early
+   return (:3437), and only a failed boot step or the boot's end clears it (:3442, :3455), so every later `game.go()`
+   is held for a boot that never ends (:3526). `tools/standard-test.mjs:499-500` tests `boot: false` only for the
+   splash and the first scene.
 
 ## 10. Traps, and what is out of scope
 
@@ -1193,7 +1203,7 @@ theme, as a candidate for a plan of its own.
 - The run part for the engine must equal the carried pages' shared part byte for byte: build it as `@inline` builds
   it (`'\n/* ---- inlined from ' + file + ' ---- */\n' + read(file) + '\n'` inside its `<script>`), then prepare it.
   The build fails on a mismatch, and `front-test` counts one banner.
-- `prepare`'s `self` must unshare nothing (4.3): watch the build's count of shared parts.
+- `prepare`'s `self` must unshare nothing (4.3): watch the build's count of `data-part` elements (9 from A1, 4.2).
 - Splice every `@play-*` output with a function replacer (`html.replace(d, () => text)`), as `tools/build.mjs:305`
   does: the engine's text holds `$'` (engine:9788).
 - `requestAnimationFrame` stops in a hidden tab, and recording frames wait for readyState `complete`: the watchdog
@@ -1253,18 +1263,18 @@ request; a last one, at the next patch, adds A8's commit and the full test's res
 docs/DECISIONS.md (D123 to D132, numbered as How to work says). index.html's root opens the Waystone Hall while ?list
 and #list still give the Labs list, and a full `npm test` on main after A8 passes every suite. The transcript shows,
 for each part, the `npm run test:which` choice (no EVERYTHING path after A1), the `npm run test:changed` result and
-the merge commit; at the end, on main, `grep -E '^## 0\.1(09|1[0-5])\.' CHANGELOG.md`,
+the merge commit; at the end, on main, `grep -E '^## 0\.1(09|1[0-9])\.' CHANGELOG.md`,
 `grep -E '^## D(12[3-9]|1[3-9][0-9]) ' docs/DECISIONS.md`, the Progress table and the full `npm test` summary (front
 among the passed: its group 3 is the root's hall and list); and a last message to the owner with what to try on 52in1
 (a phone, a TV), the calls made without them and section 8's questions.
 How: read CLAUDE.md, DOCTRINE.md, docs/CONTROLS.md, src/emberdeep/DESIGN.md and the whole plan first; its "How to
 work" and CLAUDE.md are the rules. One part per pull request, in order, on your session's branch restarted from a
-fresh origin/main after each merge; you may open and squash-merge these pull requests yourself, and the fix-forward or
-revert pull requests CLAUDE.md calls for. For each part run a workflow: check the facts it relies on against today's
-code (line numbers are from v0.108.11; fix the plan in the same pull request where it is wrong), build it, then review
-the diff adversarially against the plan, CLAUDE.md and labs-test's root contract before pushing. Keep: no engine/
-edit but the version numbers tools/version.mjs writes; no binary files, dependencies or network; public API only
-outside engine/; time only from dt and the game's clocks, randomness only from Math.random or E.rng; every word a
+fresh origin/main after each merge; you may open and squash-merge these pull requests and the closing update yourself,
+and the fix-forward or revert ones CLAUDE.md calls for. For each part run a workflow: check the facts it relies on
+against today's code (line numbers are from v0.108.11; fix the plan in the same pull request where it is wrong), build
+it, then review the diff adversarially against the plan, CLAUDE.md and labs-test's root contract before pushing. Keep:
+no engine/ edit but the version numbers tools/version.mjs writes; no binary files, dependencies or network; public API
+only outside engine/; time only from dt and the game's clocks, randomness only from Math.random or E.rng; every word a
 player reads is a line; every carried page letter for letter. Each reversible call in its own commit, flagged and
 logged. Publish nothing (no 52in1 upload, no host, no repository settings), even when an escalation's wake-up fires
 unanswered. Section 8's questions take the plan's defaults unless the owner has answered. Read your screenshots at
@@ -1305,7 +1315,7 @@ the version and the merge commit, with the `npm run test:which` choice and the `
 
 | Part | State | Version and commit | Notes |
 | --- | --- | --- | --- |
-| this plan | written | v0.108.12 | from a survey at v0.108.11 (`d033d37`), four designs, three judges and the measurements of 2.3 |
+| this plan | written | v0.108.12 | from a survey at v0.108.11 (`d033d37`), four designs, three judges and the measurements of 2.3; then a review whose 97 kept findings (of 100) were applied and checked, A4 and A5 swapped so the devices come before the flip |
 | A1 the plumbing and a first room | not started | | |
 | A2 the stations, the cards and the review loop | not started | | |
 | A3 Emberdeep's look, the Gate and the opening | not started | | |
