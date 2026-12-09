@@ -2496,3 +2496,30 @@ An entry:
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request; owner question 6 offers the other
   way (every mark clears with each version)
 - **Landed in:** v0.110.0
+
+## D131 · 2026-12-09 · The hall's lights: none on a coarse pointer, and a step-down that only draws
+
+- **Principle:** 6 (gameplay on the CPU: lighting only draws) and 5 (deterministic: nothing a step reads depends on a
+  frame's cost)
+- **Call:**
+  - A desktop and a TV (no `(pointer: coarse)`) light the Waystone Hall with `game.lights`, the canvas lighting (pools
+    of light, no shadows, no casters): the Rune Hall's four braziers as Emberdeep lights them (radius 124, 1.25 times
+    its `flicker`, on game time plus a fixed phase each), the rune light over the circle (`'#4fe0cc'`, radius 78) and
+    the Gate's fire. A phone has none: the fires' and the circle's glow is baked into its floor, and each fire draws a
+    small halo that flickers on game time.
+  - What no light reaches stays at an ambient of .58, not the title room's .1: a phone shows every room at full light,
+    so a desktop dims what lies between the fires and never blacks it out, with no light needed at each station.
+  - The hall scene's `enter` turns the lights on as the rule says; every other scene's (the list view, a leave) turns
+    them off, since the renderer lights any scene while they are on.
+  - The step-down: while lit, when the median of `game.stats.updateMs + renderMs` over the last 2 s of real time
+    (worked out four times a second, judged only over a whole window) passes 30 ms, the lights go off for the rest of
+    the visit and the glow is baked in their place (the floor in view baked once more). It is one-way: a hall that
+    struggled once does not flicker between the two. It runs in the draw; nothing in update, emission or `stateHash`
+    reads it, and in a recorded or replayed session the costs read 0, so it never steps down there.
+    `__front.budget` (`rule`, `lit`, `median`, `force(ms)`) shows it, and `force` stands in for the costs
+    (`front-test` group 13: the same `stateHash` with and without it).
+- **Why:** the engine has no cheaper lighting of its own, and the adventure kit already keeps GPU lighting to a fine
+  pointer (`src/starter/10-adventure.js:154`); a phone gets the look baked, at no cost a frame. A machine too slow for
+  the lights loses the lights, never a step of the walk.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request
+- **Landed in:** v0.111.0
