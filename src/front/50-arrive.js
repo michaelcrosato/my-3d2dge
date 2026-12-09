@@ -2,9 +2,11 @@
  * The hall reads location.hash at start, on hashchange and on pageshow: #hall (where he is; at start the rune circle),
  * #at/<section>/<slug> (that station, its card open), #gate (the Gate's card), #board (the inbox, at the next note to
  * try), #board/<slug> (back from a note: it is marked tried, and the next note's card opens), #wing/<wing or section>
- * (the directory at that wing), #<page id> (that page's station, one outside To check first, its card open), the list's
- * forms (the list view: 99-start.js), and anything else the circle and a toast. A return (#at/..., #board/<slug>,
- * #<page id>) irises in on the station left, from a blank scene, since go() plays nothing before a scene runs.
+ * (the directory at that wing), #<page id> (that page's station, one outside To check first, its card open; a note's
+ * own return, by front:left, as #board/<slug>), the list's forms (the list view: 99-start.js), and anything else the
+ * circle and a toast. A return (#at/..., #board/<slug>, #<page id>) irises in on the station left, from a blank scene,
+ * since go() plays nothing before a scene runs. A note's return, once marked, settles the address on what shows
+ * (#at/<the next note> or #board), so a reload or a Back to it marks nothing again.
  * Leaving (a card's Play or one of its links): E.store front:left = { key, v, lang } (no date), the address replaced by
  * #at/<key> (#board/<slug> for a note) so the browser's Back comes here, a swirl into the leave scene, then the list's
  * own anchor clicked, so the address is exactly the one the list opens (a copy with &lang= where the address has
@@ -34,17 +36,24 @@ function routeOf(h) {
   // a page's id (a carried page's All labs: ?#<its id>): its station outside To check, the one left if it was this page's
   const left = keep.get('left', null), mine = left && P.byKey[left.key] && P.byKey[left.key].play === h ? P.byKey[left.key] : null;
   const s = mine || P.stations.find(t => !t.note && t.play === h) || P.stations.find(t => t.play === h);
+  if (mine && mine.note) return { at: 'board', mark: mine.key, iris: true };   // (a note's page left by its own card: back from it, as #board/<slug>)
   if (s) return s.note ? { at: 'board', open: s.key, iris: true } : { at: s.key, open: s.key, iris: true };
   return { lost: h };
 }
 /** do what an address asks, the hall scene running (now: at start, from its enter; or on a hashchange) */
 function arrive(R) {
   if (R.at) stand(R.at);
-  if (R.lost) ui.toast(say('front.toast.lost', null, 'Nowhere here by that name'), say('front.toast.lost.text', { place: R.lost }, '#{place} names no place in the hall: here is the rune circle.'));
-  if (R.mark) { markTried(P.byKey[R.mark], true); const n = nextUntried(P.byKey[R.mark]); if (n) card(n.key, { fresh: true }); else inbox(); }
+  if (R.lost) { toCircle(); ui.toast(say('front.toast.lost', null, 'Nowhere here by that name'), say('front.toast.lost.text', { place: R.lost }, '#{place} names no place in the hall: here is the rune circle.')); }
+  if (R.mark) {
+    markTried(P.byKey[R.mark], true); const n = nextUntried(P.byKey[R.mark]);
+    settle(n ? 'at/' + n.key : 'board');   // (the address now names what shows: marked once)
+    if (n) card(n.key, { fresh: true }); else inbox();
+  }
   else if (R.open) openPlace(R.open);
-  else if (R.wing) { directory(); if (R.wing !== 'board') wing(R.wing); else inbox(); }
+  else if (R.wing) { if (R.wing === 'board') inbox(); else directoryAt(R.wing); }
 }
+/** replace the address's hash (no new history entry, no hashchange) */
+const settle = h => { try { window.history.replaceState(window.history.state, '', location.pathname + location.search + '#' + h); } catch (e) { /* a sandboxed frame: the hash stays */ } };
 /** a return described by front:left (the address names its key or its page): put its language back in the address if
  *  the way home dropped it, and forget it */
 function returned(h) {

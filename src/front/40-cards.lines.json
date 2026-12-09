@@ -32,7 +32,7 @@
     "front.stone.title": "Where to?",
     "front.stone.wing": "{wing} ({count})",
     "front.toast.unkept": "Marks not kept",
-    "front.toast.unkept.text": "This browser keeps nothing for this page: the marks last until it closes."
+    "front.toast.unkept.text": "This browser keeps nothing for this page: a mark lasts until you open another page."
   },
   "notes": {
     "front.card.added": "On a prototype's card: the date it was added ({date}, as written, YYYY-MM-DD) and how long ago that was ({age}: front.card.today, front.card.yesterday or front.card.days).",
@@ -42,7 +42,7 @@
     "front.card.deviates": "On a prototype's card: how it departs from the engine's doctrine ({text}: the list's words).",
     "front.card.kicker": "A card's small heading: the room of the hall ({wing}) and the section of the list ({section}).",
     "front.card.look": "On a note's card: what the owner is to look for when trying the page ({text}: the list's words).",
-    "front.card.made": "On a card of the road: when the game was made ({date}, as the list writes it).",
+    "front.card.made": "On a card of the road: when the game was made ({date}: the list's own words for it, such as 'in v0.1.0').",
     "front.card.mark": "A note's card's button: mark the note as tried on this version.",
     "front.card.next": "On a prototype's card: the page it led to ({title}).",
     "front.card.nextnote": "A note's card's button: the next note still to try. Keep the arrow.",

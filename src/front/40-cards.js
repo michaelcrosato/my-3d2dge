@@ -22,11 +22,14 @@ const NOTES = P.wings.board, HASH = new Map(NOTES.map(n => [n.key, fnv([n.entry.
  *  read them), and read again when another page of the origin changes them */
 let MARKS = null;
 const marks = () => { if (!MARKS) { const m = keep.get('tried', {}); MARKS = m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } return MARKS; };
-addEventListener('storage', e => { if (!e.key || e.key === 'my3d2dge:front:tried') MARKS = null; });
+addEventListener('storage', e => { if (!e.key || e.key === 'my3d2dge:front:tried') { MARKS = null; barCount(); } });
 /** the version a note was tried on, or null */
 const triedOn = n => { const v = marks()[HASH.get(n.key)]; return typeof v === 'string' ? v : null; };
 const untried = () => NOTES.filter(n => !triedOn(n));
 let unkept = false;
+/** after a page turned in place (the same screen redrawn keeps the focus's place, which a shorter page moves), the
+ *  focus back on the button that turned it */
+const refocus = label => { const b = ui.root && [...ui.root.querySelectorAll('.esh-sh button')].find(e => e.textContent.trim() === label); if (b) b.focus({ preventScroll: true }); };
 /** mark a note tried on this version, or untried; with storage blocked the marks last the visit (said once) */
 function markTried(n, on) {
   const m = Object.assign({}, marks()), h = HASH.get(n.key); if (!h) return;
@@ -57,13 +60,15 @@ function card(key, o = {}) {
   if (L.look) w.push(say('front.card.look', { text: say(id + '.look', null, L.look) }, 'Look for: {text}'));
   if (L.next) w.push(say('front.card.next', { title: ledTo(L.next) }, 'Led to: {title}'));
   if (L.added) w.push(say('front.card.added', { date: L.added, age: ago(L.added) }, 'Added {date} · {age}'));
-  if (L.made) w.push(say('front.card.made', { date: L.made }, 'Made {date}'));
+  if (L.made) w.push(say('front.card.made', { date: say(id + '.made', null, L.made) }, 'Made {date}'));   // (made is words, 'in v0.1.0': its labs.* line)
   if (s.note) w.push(v ? say('front.card.tried', { version: v }, 'Tried on v{version}') : say('front.card.untried', null, 'Not tried yet'));
   const acts = [{ label: say('front.card.play', null, 'Play'), primary: true, fn: () => leave(s, s.main) }];
   for (const [label, a] of s.links) acts.push({ label: say(id + '.link.' + slug(label), null, label), primary: false, fn: () => leave(s, a) });
   if (s.note) {
     acts.push({ label: v ? say('front.card.unmark', null, 'Mark untried') : say('front.card.mark', null, 'Mark tried'), primary: false, fn: () => { markTried(s, !v); card(key); } });
-    acts.push({ label: say('front.card.nextnote', null, 'Next note ▸'), primary: false, fn: () => card((nextUntried(s) || NOTES[(NOTES.indexOf(s) + 1) % NOTES.length]).key) });
+    // (a new screen over what lay under this card, so its Play takes the focus: the same screen redrawn would keep the
+    // focus's place, on another note's Mark tried or a link)
+    acts.push({ label: say('front.card.nextnote', null, 'Next note ▸'), primary: false, fn: () => { const n = nextUntried(s) || NOTES[(NOTES.indexOf(s) + 1) % NOTES.length]; ui.back(); card(n.key); } });
     acts.push({ label: say('front.card.all', null, 'All notes'), primary: false, fn: () => inbox() });   // (fresh: the cards under it closed)
   }
   acts.push({ label: say('front.card.back', null, 'Back'), primary: false, fn: () => ui.back() });
@@ -84,7 +89,8 @@ function inboxRows() {
     const v = triedOn(n), t = say(lineOf(n) + '.title', null, n.entry.title);
     return { label: v ? say('front.inbox.tried', { title: t, version: v }, '{title} · tried on v{version}') : t, primary: !v, fn: () => card(n.key) };
   });
-  if (pages > 1) rows.push({ label: say('front.page.prev', null, '◂ Previous'), primary: false, fn: () => inbox({ page: inboxAt - 1 }) }, { label: say('front.page.next', null, 'Next ▸'), primary: false, fn: () => inbox({ page: inboxAt + 1 }) });
+  if (pages > 1) rows.push({ label: say('front.page.prev', null, '◂ Previous'), primary: false, fn: () => { inbox({ page: inboxAt - 1 }); refocus(say('front.page.prev', null, '◂ Previous')); } },
+    { label: say('front.page.next', null, 'Next ▸'), primary: false, fn: () => { inbox({ page: inboxAt + 1 }); refocus(say('front.page.next', null, 'Next ▸')); } });
   return rows;
 }
 function inboxText() {
@@ -101,7 +107,8 @@ function inbox(o = {}) {
 /* ---------- the waystone's directory: the wings, then a wing's stations ---------- */
 let wingAt = null, wingPage = 0;
 const DIR_WINGS = ['road', 'forge', 'vault', 'workshop', 'annex'];
-/** open the directory, fresh: the wings, the one used last focused */
+/** open the directory, fresh: the wings (the one used last focused), and over them the wing used last at its page, as
+ *  the player left it (Back: the wings) */
 function directory() {
   const rows = () => {
     const out = [{ label: say('front.stone.check', { count: untried().length }, 'To check · {count} left'), primary: wingAt === 'board' || !wingAt, fn: () => { wingAt = 'board'; inbox(); } }];
@@ -111,6 +118,7 @@ function directory() {
   };
   ui.hide();
   ui.show('stone', { kicker: say('front.waystone', null, 'The waystone'), title: say('front.stone.title', null, 'Where to?'), text: say('front.stone.text', null, 'Every page this engine has made, by where it stands in the hall.'), actions: rows, back: null });
+  if (wingAt && wingAt !== 'board' && P.wings[wingAt] && P.wings[wingAt].length) wing(wingAt);
 }
 /** open a wing's stations, page by page; picking one carries the Wanderer there */
 function wing(w, page) {
@@ -118,9 +126,12 @@ function wing(w, page) {
   if (w !== wingAt) wingPage = 0;
   wingAt = w; if (page !== undefined) wingPage = (page + pages) % pages;
   const rows = list.slice(wingPage * PER, wingPage * PER + PER).map((s, i) => ({ label: titleOf(s), primary: i === 0, fn: () => jump(s.key) }));
-  if (pages > 1) rows.push({ label: say('front.page.prev', null, '◂ Previous'), primary: false, fn: () => wing(w, wingPage - 1) }, { label: say('front.page.next', null, 'Next ▸'), primary: false, fn: () => wing(w, wingPage + 1) });
+  if (pages > 1) rows.push({ label: say('front.page.prev', null, '◂ Previous'), primary: false, fn: () => { wing(w, wingPage - 1); refocus(say('front.page.prev', null, '◂ Previous')); } },
+    { label: say('front.page.next', null, 'Next ▸'), primary: false, fn: () => { wing(w, wingPage + 1); refocus(say('front.page.next', null, 'Next ▸')); } });
   ui.show('wing', { kicker: say('front.waystone', null, 'The waystone'), title: wingName(w), text: pages > 1 ? say('front.page.of', { page: wingPage + 1, pages }, 'Page {page} of {pages}') : '', actions: rows, back: null });
 }
+/** the directory at a wing (#wing/<id>): its stations over the wings */
+function directoryAt(w) { if (w !== wingAt) { wingAt = w; wingPage = 0; } directory(); }
 /** carry the Wanderer to a place with a swirl, and open it there */
 function jump(key) {
   const p = P.placeOf[key]; if (!p) return;

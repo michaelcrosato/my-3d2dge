@@ -35,7 +35,7 @@ const playOf = h => { const m = /^\?play=([^&#]*)/.exec(h); return m ? m[1] : ''
 
 function plan(labs, cards) {
   const secs = (labs && labs.sections) || [], card = new Map((cards || []).map(c => [c[0] + ':' + c[1], c]));
-  const stations = [], byKey = {}, wings = {}, annexQ = [];
+  const stations = [], byKey = Object.create(null), wings = {}, annexQ = [];   // (byKey, placeOf, marks: no inherited names: #at/constructor is no place)
   for (const w of WINGS) wings[w] = [];
   const ids = new Set();
   secs.forEach((S, si) => S.entries.forEach((L, ei) => { const c = card.get(si + ':' + ei); if (c) ids.add(playOf(hrefOf(c[2]))); }));
@@ -103,10 +103,10 @@ function plan(labs, cards) {
   for (const s of stations) if (!s.note) { Object.assign(s, place(s.key, s.wing, s.kind, s.cx, s.cy)); places.push(s); }
   const floor = blocked.map(b => b ? 0 : 1);   // (the cells with a floor, whatever stands on them)
   for (const p of places.concat(signs)) blocked[p.cy * w + p.cx] = 1;
-  const placeOf = {}; for (const p of places) placeOf[p.key] = p;
+  const placeOf = Object.create(null); for (const p of places) placeOf[p.key] = p;
   // each note's !: the station outside To check whose own address is the note's; else one with a link to it; else the
   // first with its page; else the Board alone
-  const outside = stations.filter(s => !s.note), marks = {};
+  const outside = stations.filter(s => !s.note), marks = Object.create(null);
   for (const n of of('check')) {
     const t = outside.find(s => s.route === n.route) || outside.find(s => s.links.some(([, a]) => hrefOf(a) === n.route)) || outside.find(s => s.play && s.play === n.play);
     marks[n.key] = t ? t.key : 'board';

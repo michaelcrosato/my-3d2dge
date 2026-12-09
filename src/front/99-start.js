@@ -8,7 +8,10 @@ function nearest() {
 // frames: the hall scene's draws, counted once whole, which the runner's watchdog reads (the list view's are not: a hall
 // opened at #list has its first frame of the hall guarded once the player goes there). The rest: docs/HANDOFF-FRONT.md 4.6
 const F = window.__front = {
-  game, ui, hero, frames: 0, card: null, leaving: null, arrival: null,
+  game, ui, hero, frames: 0,
+  /** card: the key of the station whose card is open, or null; leaving: the leave under way ({ key, a: the anchor, lang }) or null;
+   *  arrival: the return the hall enters with (routeOf); redirect: an address that changed during that return's iris */
+  card: null, leaving: null, arrival: null, redirect: null,
   /** plan(labs, cards): the layout of any list (10-plan.js); layout: the one the hall stands on; stations: its stations */
   plan: (labs, cards) => plan(labs, cards), layout: P, stations: P.stations,
   /** a station (or the Board, the waystone) by its key */
@@ -38,18 +41,22 @@ function clickAt(c) {
   const ring = P.places.find(p => Math.hypot(g[0] - p.x, g[1] - p.y) < 9);
   if (ring) { walkTo(ring.x, ring.y, ring.key); return; }
   const cx = Math.floor(g[0] / T), cy = Math.floor(g[1] / T);
-  if (cx >= 0 && cy >= 0 && cx < P.w && cy < P.h && !P.blocked[cy * P.w + cx] && !P.cells[cy * P.w + cx]) walkTo(g[0], g[1], null);
+  if (cx >= 0 && cy >= 0 && cx < P.w && cy < P.h && !P.blocked[cy * P.w + cx] && !P.cells[cy * P.w + cx]) { const c = at(cx, cy); walkTo(c.x, c.y, null); }   // (the cell's centre: a point by a wall is out of his reach)
 }
 let wasOpen = false;
 const hallScene = {
   view: 'iso', views: ['iso', 'threequarter'], input: KEYS, pausable: true, escape: 'back',
   camera: { zoom: [.75, 2], start: 1.25, tall: 1.5 },
   touch: { buttons: ['confirm', 'waystone'], layout: 'row' },   // (USE first: it comes and goes)
-  enter(d) { game.timeScale = 1; game.follow(hero); game.cam.snap = true; if (d) arrive(d); },
+  enter(d) {
+    game.timeScale = 1; game.follow(hero); game.cam.snap = true; F.leaving = null;   // (a leave cut short, by the list view: Play works again)
+    if (F.redirect) { d = F.redirect; F.redirect = null; }   // (the address changed during a return's iris: what it names now)
+    if (d) arrive(d);
+  },
   update(dt) {
     const I = game.input, open = !!ui.screen, near = nearest();
-    I.touchSet('confirm', say('front.touch.open', null, 'Open'), !!near && !open);
-    I.touchSet('waystone', say('front.touch.waystone', null, 'Travel'), !open);
+    I.touchSet('confirm', say('front.touch.open', null, 'OPEN'), !!near && !open);
+    I.touchSet('waystone', say('front.touch.waystone', null, 'TRAVEL'), !open);
     const c = open || wasOpen ? null : I.clicked(); wasOpen = open;   // (a click in the step a screen closed was the screen's)
     if (!open) {   // (while a screen is open the Shell holds every action back)
       if (I.pressed('list')) { I.consumeAll(); to('list'); return; }
@@ -88,8 +95,10 @@ function follow(arrived) {
   // the Shell over the hall only: its screens closed (a menu left open would take the list's first Escape, unseen) and
   // its HUD hidden (its hidden toast's shadow shows on the list's light page)
   if (l && game.shell && game.shell.screen) game.shell.hide();
+  if (l && F.leaving) { F.leaving = null; keep.remove('left'); }   // (a leave cut short: its swirl never reached the page)
   if (game.shell && game.shell.root) game.shell.root.style.display = l ? 'none' : '';
-  if (l && game.sceneName !== 'list') { F.arrival = null; game.go('list', null, { fade: 0 }); }
+  if (l && game.sceneName !== 'list') { F.arrival = F.redirect = null; game.go('list', null, { fade: 0 }); }
+  else if (!l && arrived !== true && game.sceneName === 'blank') { const R = routeOf(place()); if (F.arrival) F.arrival = R; F.redirect = R; }   // (a return's iris under way: it lands where the address now says)
   else if (!l && game.sceneName === 'list') { game.screen.resize(); game.go('hall', routeOf(place()), { fade: 0 }); }
   else if (!l && arrived !== true && game.sceneName === 'hall') arrive(routeOf(place()));
 }
@@ -98,7 +107,7 @@ addEventListener('hashchange', () => follow());
  *  navigation: that fires popstate, which the engine reads as the phone's back gesture once a tap has armed it (it
  *  would open the pause menu) */
 function to(hash) {
-  if (place() === hash) return;
+  if (place() === hash) { if (!listForm()) follow(); return; }   // (the address already says it: do it again, as #board's To check after the inbox closed)
   try { window.history.pushState(null, '', '#' + hash); } catch (e) { location.hash = hash; return; }   // (a sandboxed frame: the plain way)
   follow(hash === 'hall');
   if (hash === 'list') window.scrollTo(0, 0);   // (the page's top: its title, and the bar's Back to the hall)

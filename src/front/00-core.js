@@ -17,8 +17,9 @@
  * very anchors the list made), the address's list forms (lists) and the parts it runs late (late: the motion capture).
  * Its words: src/front/*.lines.json (front.*), and the list's prose as labs.* lines (tools/lines.mjs labsLines), read
  * with E.t(id, values, the English) so no id ever shows; the build puts them in the play file's head (@play-lines).
- * Handles, for agents and tests: window.__front { game, ui, hero, frames, plan(labs, cards), layout, stations,
- * station(key), near(), go(key), open(key), leave(key, label), list(on), tried { on, mark, left } }, window.__game
+ * Handles, for agents and tests: window.__front { game, ui, hero, frames, card, leaving, arrival, redirect, plan(labs,
+ * cards), layout, stations, station(key), near(), go(key), open(key), leave(key, label), list(on), tried { on, mark,
+ * left } }, window.__game
  * { game, front }, game.debug { snapshot(), teleport(x, y) }, game.stateHash.
  * Source: src/front/*.js, joined in name order into one script by tools/build.mjs (@play-run src/front).
  * ============================================================================= */

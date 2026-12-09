@@ -1,7 +1,7 @@
 {
   "lines": {
-    "front.touch.open": "Open",
-    "front.touch.waystone": "Travel"
+    "front.touch.open": "OPEN",
+    "front.touch.waystone": "TRAVEL"
   },
   "notes": {
     "front.touch.open": "A touch button's label, shown by a station: open its card. A word or two: it sits in a small round button.",

@@ -14,6 +14,8 @@ let goal = null;
 const ff = new E.FlowField(map);
 /** send the Wanderer walking to a world point (the plan's cells: walls and things walked round), to open key there */
 function walkTo(x, y, key) { goal = { x, y, key: key || null, t: 0 }; }
+/** stand the Wanderer on the rune circle (where he starts, and where an address the hall doesn't know leaves him) */
+function toCircle() { const c = at(CIRCLE.cx, CIRCLE.cy); hero.x = c.x; hero.y = c.y; hero.vx = hero.vy = 0; goal = null; game.cam.snap = true; }
 /** stand the Wanderer on a place's ring, facing it */
 function stand(key) { const p = P.placeOf[key]; if (!p) return false; hero.x = p.x; hero.y = p.y; hero.vx = hero.vy = 0; hero.facing = -Math.PI / 2; goal = null; game.cam.snap = true; return true; }
 function stepHero(dt) {
