@@ -2387,3 +2387,58 @@ An entry:
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the owner asked for the front door,
   and the plan is `docs/HANDOFF-FRONT.md`
 - **Landed in:** v0.109.0 (dark); switched on in A5
+
+## D124 · 2026-12-09 · The play file's root runs the engine and the hall from parts, and falls back to the list
+
+- **Principle:** 7 (the build's directives, D5), and the play file's one-file contract (D87)
+- **Call:**
+  - At the root only, never on a `?play=` route, the play file runs parts it carries as `<script type="text/plain">`
+    text: the engine (the pages' own shared part: one engine in the file), then the hall (`src/front`, the root's
+    alone), each as a classic script by a guarded runner (`tools/play.mjs`); the motion capture runs late, once the hall
+    has drawn (`@play-run`, `@play-late`).
+  - Any failure before the hall's first frame falls back to the list for good (`window.__play.fail`): the engine or the
+    hall throwing, the hall not starting, or no frame drawn in 3 s of visible time (a hidden tab counts none; off while
+    a session records or replays). The fallback disposes the hall's game and removes the boot screen and the error
+    panel, so the list is the page's, its links and Tab included. After the first frame a failure is the engine's to
+    report, as on every page, and the bar's Every page still reaches the list.
+  - The page's classes say which shows: `html.front` (the hall), `html.listview` (the list over it), set by the
+    bootstrap from the address and taken over by the hall once it runs.
+- **Why:** the engine must run at the root for the hall, and the file must stay one file that plays from disk. Running
+  the pages' own shared engine adds no second copy (13.85 MB, not 14.9); running it only where the hall runs keeps every
+  page exactly as it was. A failure leaves the list, never a blank or broken page.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request
+- **Landed in:** v0.109.0
+
+## D125 · 2026-12-09 · The play step runs last in the build, and a Labs page build strips it
+
+- **Principle:** 7 (the build's directives, D5)
+- **Call:**
+  - `tools/build.mjs` runs the play file's directives (`@play-boot <home>`, `@play-lines`, `@play-raw`,
+    `@play-splash`, `@play-run`, `@play-late`, `@play-data`) after every other, so no other directive ever searches the
+    pages the play file carries. `@play-lines` names its folder.
+  - A build that is not the play file's (`examples/labs.html`) removes each new directive with its line, and empties
+    `@play-boot` and `@play-data` in place as before, so the Labs page stays byte for byte but for its footer's version.
+  - The build fails past three budgets, kept in `tools/play.mjs` (`LIMITS`): the head 120,000 B (a warning past
+    112,000: 52in1 refuses a head over 128 KB), the file 15,204,352 B (14.5 MiB: 52in1 takes 15 MiB), the hall's part
+    196,608 B. A run or late part must be, byte for byte, what any carried page holds under the same banner. It prints
+    the head, the file and the hall's part against their limits, and its `data-part` count (9).
+- **Why:** today no directive searches the carried pages only because the labs template holds no `@lines`; running the
+  play step last makes that hold by construction. The budgets keep the file inside what 52in1 takes, and the hall's
+  words in the head, where its translator reads them.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request
+- **Landed in:** v0.109.0
+
+## D127 · 2026-12-09 · Returns ride the address: a carried page's way home names its own station
+
+- **Principle:** 2 (agent-operable: every place has an address)
+- **Call:**
+  - `prepare(html, ids, self)` makes a carried page's links to the Labs page (`labs.html`, `index.html`) `'?#<its id>'`,
+    not `'?'`: the arena's All labs comes back to `?#arena`, Emberdeep's to `?#emberdeep`.
+  - The hall (from A2) writes `#at/<key>` and `#board/<slug>` with `replaceState` before it leaves, so the browser's
+    Back lands where the player was; `E.store`'s `front:left` only refines that. With storage blocked the address
+    alone brings the player back.
+  - Until the hall is the home (A5), `?#<page id>` is the list, as `?` was.
+- **Why:** a return that needs storage fails in a sandboxed frame (52in1) or a private window; an address works
+  everywhere, and an agent can open one.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request
+- **Landed in:** v0.109.0

@@ -28,13 +28,13 @@
 // MODULES (engine/modules/<name>.js, engine/modules/README.md): each loads after the core, in a <script> of its own. The
 // reference editions carry every module; a kit carries the ones its slice names in its header (@modules grid gen) and
 // the ones those need; the examples pages carry none.
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { modules as allModules, resolve as resolveModules, sliceModules } from './engine-lib.mjs';
-import { gameLines, blockHTML } from './lines.mjs';
-import { pack } from './play.mjs';
+import { gameLines, blockHTML, labsLines, LABS_BRIEF } from './lines.mjs';
+import { pack, LIMITS, HEAD_ADVICE } from './play.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ENGINE = 'engine/my-3d2dge.js';
@@ -125,8 +125,8 @@ const builds = [
   { template: 'src/vehicle-lab.template.html', out: 'examples/vehicle-lab.html', vars: {} },
   // Temporary prototypes (src/labs.json; the cc-matrix plan's 7.5): a racer's ribbon track of its own on the 3D engine (a loop, banked bends, a craft in the track's space)
   { template: 'src/track-lab.template.html', out: 'examples/track-lab.html', vars: {} },
-  // one page that links to every lab, test page and demo, from the list in src/labs.json (index.html, the play file, is
-  // the same list with every page inside it: built last, below)
+  // one page that links to every lab, test page and demo, from the list in src/labs.json (index.html, the play file, holds
+  // the same list with every page inside it, built last, below: its home, or the Waystone Hall's #list and ?list)
   { template: 'src/labs.template.html', out: 'examples/labs.html', vars: { HOME: 'labs', TITLE: 'Labs · my-3D2dge', H1: 'Labs', INTRO: 'Every page of my-3D2dge to play, test or judge, one tap away. Each opens in this tab; your browser\'s back button returns here.' } },
   // the signature game: src/emberdeep/*.js (one script, joined in name order)
   { template: 'src/emberdeep.template.html', out: 'examples/emberdeep.html', vars: {}, modules: ['dualsense'] },   // (a DualSense's extras: docs/CONTROLS.md)
@@ -146,8 +146,9 @@ const builds = [
     if (!SLICES3D[id]) throw new Error(STARTER3D + '/' + f + ': name the slice in SLICES3D (tools/build.mjs)');
     return { template: 'src/starter3d.template.html', out: 'dist/kits/my-3d2dge-3d-' + id + '.html', vars: kit3d(id, sliceMods(join(STARTER3D, f))), label: '3D ' + SLICES3D[id].split(' (')[0], compact: true, kit: true, parts: p => /^(00|9)/.test(p) || p === f, modules: sliceMods(join(STARTER3D, f)) };
   }),
-  // the play file, index.html at the repository's root: the list as its home, and every page it opens inside it, so the
-  // one file plays everything, offline (tools/play.mjs, D87). Last: it carries the pages built above
+  // the play file, index.html at the repository's root: its home the one @play-boot names (the Labs list, or the Waystone
+  // Hall, src/front/, with the list at #list and ?list: D123), and every page it opens inside it, so the one file plays
+  // everything, offline (tools/play.mjs, D87). Last: it carries the pages built above
   { template: 'src/labs.template.html', out: 'index.html', play: true, vars: { HOME: 'play', TITLE: 'my-3D2dge', H1: 'my-3D2dge', INTRO: '<a class="go" href="?play=emberdeep">Play Emberdeep →</a> Everything of my-3D2dge is in this one file: the games, the labs and every kit, 2D and 3D, with nothing to install and nothing downloaded. Keep it, open it in a browser, pick anything below; the back button returns here. Send the same file to a friend. On a phone, open it from a web address: the file works as it is on any static host. (The Mocap Lab\'s CMU library, 68 MB, isn\'t in it.)' } }
 ];
 
@@ -291,6 +292,52 @@ const GLOBAL = { VERSION: JSON.parse(readFileSync(join(root, 'package.json'), 'u
 // screen the engine takes it over with never drift apart): it shows while the page's scripts load
 const bootSplash = (() => { const ctx = { console }; vm.createContext(ctx); vm.runInContext(read(ENGINE), ctx); return ctx.My3D2dge.bootSplash; })();
 const boot = html => html.replace(/<!-- @boot ?(.*?) -->/g, (_, t) => bootSplash(t.trim()));
+// THE PLAY FILE (index.html: tools/play.mjs; D124, D125): its directives run last, after every other, so none of those
+// searches the pages it carries. A build that is not the play file's (the Labs page) removes each with its line, and
+// empties <!-- @play-boot <home> --> and <!-- @play-data --> in place, so examples/labs.html is the list as it always was
+//   <!-- @play-boot list|hall -->  the bootstrap (head): the home it opens, the Labs list or the Waystone Hall (D123)
+//   <!-- @play-lines src/front -->  the game-lines block (head): the hall's own lines, labs.json's prose (labsLines), the
+//                                  engine core's
+//   <!-- @play-raw <file> -->      the file as it is (the hall's CSS, its bar and canvas, the list's tail: src/front/page/)
+//   <!-- @play-splash Title -->    the boot screen's splash, as @boot makes it
+//   <!-- @play-run <file|dir> -->  a part the root runs (the engine, then the hall's folder joined as @inline-parts
+//                                  joins one), each the body @inline or @inline-parts would make, shared with the pages
+//   <!-- @play-late <file> -->     a part the hall runs once it has drawn (the motion capture)
+//   <!-- @play-data -->            the run parts, the runner, the late parts, then the pages, shared parts and libraries
+const PLAY_LINE = /^[ \t]*<!-- @play-(lines|raw|splash|run|late)\b.*? -->\n?/gm;
+const partBody = f => {   // a run or late part's body: what @inline (a file) or @inline-parts (a folder) puts in its <script>
+  if (!statSync(join(root, f)).isDirectory()) return '\n/* ---- inlined from ' + f + ' ---- */\n' + read(f) + '\n';
+  const parts = readdirSync(join(root, f)).filter(x => x.endsWith('.js')).sort();
+  return `\n/* ---- inlined from ${f} (${parts.join(', ')}) ---- */\n${parts.map(x => read(join(f, x))).join('\n')}\n`;
+};
+const kb = n => n.toLocaleString('en-US');
+function playStep(b, html) {
+  if (!/<!-- @play-/.test(html)) return html;
+  if (!b.play) return html.replace(PLAY_LINE, '').replace(/<!-- @play-boot(?: \w+)? -->/, '').replace('<!-- @play-data -->', '');
+  const LABS = JSON.parse(readFileSync(join(root, 'src/labs.json'), 'utf8'));
+  const home = (/<!-- @play-boot (\w+) -->/.exec(html) || [])[1] || 'list';
+  if (!['list', 'hall'].includes(home)) throw new Error(b.template + ': @play-boot ' + home + ': the home is list or hall');
+  const take = kind => [...html.matchAll(new RegExp('<!-- @play-' + kind + ' (\\S+) -->', 'g'))].map(m => ({ file: m[1], body: partBody(m[1]) }));
+  const p = pack(root, { run: take('run'), late: take('late'), lists: ['list', ...LABS.sections.map(S => S.id)], home, engine: ENGINE });
+  html = html.replace(/^[ \t]*<!-- @play-(run|late) \S+ -->\n?/gm, '');
+  // the hall's words (D126): its parts' lines files, the list's prose as labs.* lines, the engine core's (no modules)
+  html = html.replace(/<!-- @play-lines (\S+) -->/g, (_, dir) => {
+    const parts = readdirSync(join(root, dir)).filter(f => f.endsWith('.js')).sort().map(f => join(dir, f));
+    return blockHTML(gameLines(parts, { modules: [], extra: { lines: labsLines(LABS), brief: LABS_BRIEF } }));
+  });
+  html = html.replace(/<!-- @play-raw (\S+) -->/g, (_, f) => read(f).replace(/\n$/, ''));
+  html = html.replace(/<!-- @play-splash ?(.*?) -->/g, (_, t) => bootSplash(t.trim()));
+  html = html.replace(/<!-- @play-boot(?: \w+)? -->/, () => p.boot).replace('<!-- @play-data -->', () => p.body);
+  // the budgets (LIMITS in tools/play.mjs): the head, where 52in1's translator reads the lines; the file; the hall's part
+  const head = Buffer.byteLength(html.slice(0, html.indexOf('</head>'))), size = Buffer.byteLength(html), front = p.own.find(o => o.file.startsWith('src/front'));
+  if (head > LIMITS.head) throw new Error(`${b.out}: its head is ${kb(head)} B, past its limit of ${kb(LIMITS.head)} (52in1 refuses a head over 128 KB): ${HEAD_ADVICE}`);
+  if (head > LIMITS.headWarn) console.warn(`  warning: ${b.out}'s head is ${kb(head)} B, past ${kb(LIMITS.headWarn)}: ${kb(LIMITS.head - head)} B left of its limit; ${HEAD_ADVICE}`);
+  if (size > LIMITS.file) throw new Error(`${b.out} is ${kb(size)} B, past its limit of ${kb(LIMITS.file)} (14.5 MiB; 52in1 takes 15 MiB): trim before raising it`);
+  if (front && front.bytes > LIMITS.part) throw new Error(`${b.out}: the hall's part (${front.file}) is ${kb(front.bytes)} B, past its limit of ${kb(LIMITS.part)}: trim before raising it`);
+  const parts = (html.match(/<script type="text\/plain" data-part="/g) || []).length;
+  console.log(`  (the play file: ${p.pages.length} pages, ${parts} data-part elements, ${p.libs} 3D libraries, its home ${home === 'hall' ? 'the Waystone Hall' : 'the Labs list'}; its head ${kb(head)} B of ${kb(LIMITS.head)}, the file ${kb(size)} B of ${kb(LIMITS.file)}` + (front ? `, ${front.file} ${kb(front.bytes)} B of ${kb(LIMITS.part)})` : ')'));
+  return html;
+}
 for (const b of builds) {
   const ke = b.kit ? await kitEngine(b) : null, min = b.compact ? (ke ? ke.min : b.kit ? null : await engineMin()) : null;
   if (b.compact && !min) continue;
@@ -299,12 +346,6 @@ for (const b of builds) {
   const vars = Object.assign({}, GLOBAL, b.vars); if (ke) vars.ENGINE += dietLine(ke.diet, !!ke3 || b.template === 'src/starter3d.template.html'); if (ke3) vars.ENGINE += dietLine3d(ke3.diet);
   for (const [k, v] of Object.entries(vars)) html = html.replaceAll(`{{${k}}}`, v);
   html = boot(html);
-  // the play file's bootstrap and the pages it carries (index.html); the Labs page has none
-  if (/<!-- @play-(boot|data) -->/.test(html)) {
-    const p = b.play ? pack(root) : { boot: '', data: '' };
-    html = html.replace('<!-- @play-boot -->', () => p.boot).replace('<!-- @play-data -->', () => p.data);
-    if (b.play) console.log(`  (the play file: ${p.pages.length} pages, ${p.shared} shared parts, ${p.libs} 3D libraries)`);
-  }
   // the page's game-lines block: the lines of the parts it inlines, then the engine's (its modules', the 3D engine's)
   html = html.replace('<!-- @lines -->', () => {
     const dir = /@inline-parts (\S+)/.exec(html) || /@inline-module (src\/starter3d)/.exec(html), parts = dir ? readdirSync(join(root, dir[1])).filter(f => f.endsWith('.js') && (!b.parts || b.parts(f))).sort().map(f => join(dir[1], f)) : [];
@@ -342,6 +383,7 @@ for (const b of builds) {
     const how = file !== ENGINE || !min ? '' : ke && ke.diet.left.length ? ' (minified, less the sections its game never calls: the header above lists them; the readable engine is in the repo)' : ' (minified; the readable engine is in the repo)';
     return `<script>\n/* ---- inlined from ${file}${how} ---- */\n${src}\n</script>` + (file === ENGINE && mods ? '\n' + mods : '');
   });
+  html = playStep(b, html);   // last: no directive above searches the pages the play file carries (D125)
   mkdirSync(dirname(join(root, b.out)), { recursive: true });
   writeFileSync(join(root, b.out), html);
   console.log('built', b.out, (html.length / 1024).toFixed(1) + ' KB' + (ke && ke.diet.left.length ? ', leaving out ' + ke.diet.left.map(l => l.part).join(', ') : ''));
