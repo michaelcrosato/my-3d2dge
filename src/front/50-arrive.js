@@ -112,10 +112,11 @@ const blankScene = {
  * since a follow re-focuses after every update and .18 trails a pan), and the Wanderer's fall onto the circle as
  * Emberdeep's dropIn falls him, begun in the pan's last stretch so that his feet touch just after the camera comes to
  * rest (a fall from 150 is above the screen for its first half), Ilsa turning to him and the circle pulsing as he
- * lands, the logo fading, and the hall his. Any key, click or tap skips to the end, the press doing nothing else;
- * Escape too (the hall's back()); P and Pad9 pause it, held in game time. A zoom (the wheel, a pinch, - and =), a
- * screen opening, an address that asks for something (the bar's To check: arrive) and leaving the hall scene (its exit:
- * L, Every page, Play, a waystone jump) end it. A later visit on the same version irises in on the circle; under
+ * lands, the logo fading, and the hall his. Any key the hall binds (I.anyPressed: an action pressed), a click or a tap
+ * skips to the end, the press doing nothing else; Escape too (the hall's back()); P and Pad9 pause it, held in game
+ * time. A zoom (the wheel, a pinch, - and =), a screen opening, an address that asks for something (the bar's To check:
+ * arrive), leaving the hall scene (its exit: L, Every page, Play, a waystone jump) and leaving the page by the bar's
+ * Play Emberdeep (its click, 99-start.js) end it. A later visit on the same version irises in on the circle; under
  * reduced motion (read once, at new E.Game) it is cut; a return, or an address with something to open, never plays it.
  * Its end is one function (openEnd), never a tween's or a timer's onDone, which a scene change drops unrun ---------- */
 /** the opening: kind ('full', 'iris', 'cut' or 'none': openingKind, at the start), phase ('armed' until the hall first

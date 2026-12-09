@@ -24,13 +24,17 @@ const runeAt = (i, n) => { const a = -Math.PI / 2 + (i + .5) / n * 2 * Math.PI; 
  *  chosen by its number, so each reads as its own */
 const TWIGS = [[[0, 0], [2, 2]], [[0, 0], [2, -2]], [[0, 2], [-2, 0]], [[0, -2], [-2, 0]], [[1.5, 1.5], [1.5, -1.5]], [[-1, 2], [1, 2]]];
 const runeStrokes = i => [[[-2.5, 0], [2.5, 0]], TWIGS[i % 6], TWIGS[(i % 6 + 1 + Math.floor(i / 6) % 5) % 6]];
-/** the hall's step: a flare waiting starts, its sparks thrown up from every rune (Math.random, in update only) */
+/** the sparks' own stream, never Math.random: another page's mark flares the circle (the storage event), and a recorded
+ *  session holds no storage event, so its replay never flares; a draw of Math.random, which a session counts into its
+ *  checksum (engine:11433-11435), would put the replay off from that frame on. Particles are in no checksum */
+const SPARKS = E.rng(7);
+/** the hall's step: a flare waiting starts, its sparks thrown up from every rune (SPARKS, in update only) */
 function stepRunes() {
   if (!FLARE.pending) return;
   FLARE.pending = false; FLARE.t = game.time; sound('chime');   // (once a gesture has come: 70-audio.js)
   hero.HCL_wish = { id: 'levelUp', rank: 1, until: game.time + 3 };   // (HCL_wishFor(h, 'levelUp', 1): 96-hero-clips.js:98, :142)
   const n = NOTES.length, PA = game.particles;
-  for (let i = 0; i < n; i++) { const [x, y] = runeAt(i, n); PA.add({ kind: 'spark', x, y, z: 1, vx: (Math.random() - .5) * 30, vy: (Math.random() - .5) * 30, vz: 70 + Math.random() * 60, g: 160, drag: 2, max: .5 + Math.random() * .3, color: RUNE_COL.on }); }
+  for (let i = 0; i < n; i++) { const [x, y] = runeAt(i, n); PA.add({ kind: 'spark', x, y, z: 1, vx: (SPARKS() - .5) * 30, vy: (SPARKS() - .5) * 30, vz: 70 + SPARKS() * 60, g: 160, drag: 2, max: .5 + SPARKS() * .3, color: RUNE_COL.on }); }
 }
 /** the runes, and the flare's ring while it runs */
 function drawRunes(r) {

@@ -2506,13 +2506,16 @@ An entry:
     and the late parts count the hall's own frames): the first frame on the Ember Gate at the start zoom (1.25; 1.5 on
     an upright phone), the camera still while the page is still parsed (until `DOMContentLoaded`: the embers rise and
     the braziers flicker), then 2.4 s of game time panning down the road to the rune circle, by `game.focus` along
-    `inOutCubic` at that zoom (the follow off and `cam.smooth` 0 meanwhile, both put back), then the Wanderer's fall
-    onto the circle as Emberdeep's `dropIn` makes it (`Land_Three_Point` from .47 s at touchdown with motion capture,
-    the crouch without), the logo fading, and the hall his. `setZoom` is never animated.
-  - Any key, click or tap skips to the end and does nothing else; Escape too (the hall's `back()`). P and Pad9 pause
-    it, held in game time. A zoom, a screen opening (the bar's To check: the inbox), an address that asks for something
-    and leaving the hall scene end it. Its end is one function every way out calls, never a tween's or a timer's
-    `onDone` (a scene change drops those unrun); it plays once a load.
+    `inOutCubic` at that zoom (the follow off and `cam.smooth` 0 meanwhile, both put back), and the Wanderer's fall
+    onto the circle as Emberdeep's `dropIn` makes it, begun in the pan's last stretch (`OPEN_FALL`, about 1.79 s) so
+    that his feet touch .15 s after the camera comes to rest, since a fall from 150 begun after the pan starts above
+    the screen (`Land_Three_Point` from .47 s at touchdown with motion capture, the crouch without), the logo fading,
+    and the hall his. `setZoom` is never animated.
+  - Any key the hall binds (`anyPressed`: an action pressed), a click or a tap skips to the end and does nothing else;
+    Escape too (the hall's `back()`). P and Pad9 pause it, held in game time. A zoom, a screen opening (the bar's To
+    check: the inbox), an address that asks for something, leaving the hall scene and leaving the page by the bar's
+    Play Emberdeep (a plain link: its click) end it. Its end is one function every way out calls, never a tween's or a
+    timer's `onDone` (a scene change drops those unrun); it plays once a load.
   - A later visit on the same version gets a 0.6 s iris on the circle; a return, or any address that asks for
     something at start (`#gate`, `#board`, `#wing/…`, a lost one), never plays it; reduced motion, read once when the
     game is made, cuts it: the hall at once.

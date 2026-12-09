@@ -240,9 +240,11 @@ Made at A3, the rest of the opening's calls (`OPEN`, `openingKind`, `openBegin`,
 - At touchdown the circle pulses (a ring of the runes' lit teal from 8 out past the rim, `particles.ring`), Ilsa
   watches him for 2.5 s wherever he stands (`ilsa.look`, `30-hero.js`) and the logo starts to fade. On an iris or a
   cut visit the logo shows as before, until the first input, a screen or a step off the circle.
-- Beyond the ends 3.1 lists, `stand()` (an address's place, `__front.go`) and `debug.teleport` end it too, and so does
-  a screen found open. P and Pad9 hold it under the pause menu; a resume by P is a press, so it skips. Ilsa's line
-  comes at its end when nothing is open, else once the screen closes (the hall's update welcomes as before).
+- Beyond the ends 3.1 lists, the bar's Play Emberdeep ends it by its click (a plain link: it leaves the page with the
+  hall scene running, and Back would play the opening again; `99-start.js`), and `stand()` (an address's place,
+  `__front.go`), `debug.teleport` and a screen found open end it too. P and Pad9 hold it under the pause menu; a
+  resume by P is a press, so it skips. Ilsa's line comes at its end when nothing is open, else once the screen closes
+  (the hall's update welcomes as before).
 - `stateHash` gains his height (whole units) and the opening's phase; `debug.snapshot()` both.
 - `30-hero.js` copies `HCL_play`, `HCL_stop` and `HCL_step` word for word (`96-hero-clips.js:60-84`, `clamp` as
   `E.clamp`) with two moments (`land`, `levelUp`: :39, :49); `clips()` makes the library the first time a step finds
@@ -428,13 +430,16 @@ across versions, its card saying "Tried on vX" (owner question 6).
 | VIEW | `game.setView('threequarter')`, and back |
 | TURN | `game.rotateView(90)` |
 | WEATHER | `game.weather = { kind: 'rain' }`, then snow, ash, leaves, sand |
-| LAMP | `game.lights.enabled = true`: on a phone the step-down (3.8) turns them off again past 30 ms, and the tip says so |
+| LAMP | `game.lights.enabled = true`: on a phone the step-down (3.8) turns them off again past 30 ms, and the tip says so (A3's step-down judges only the lights the pointer rule lit, `lit()` in `25-lights.js`: LAMP makes it judge the ones it turns on too) |
 | FILTER | `game.screen.filter = 'scanlines'`, then crt, clean (drawn only at a scale of 2 or more and never under a test harness, engine:740: the test checks the setting, and the look is judged on a device) |
 | SLOW | `game.timeScale = .25` for 4 s, restored by `game.after(1, …, { keep: true })` (one game second at .25); the hall's `enter`, like RESET, sets `timeScale` back to 1 |
 | RESET | restores the view, weather, lights, filter and time; leaving the Hall does too |
 
 - *Runes,* one per To check note round the circle's rim (31 today), each lit when its note is marked tried. All lit:
   the circle flares, a chime, a fist pump.
+- Made at A3: the flare's sparks draw on the hall's own stream (`E.rng`: `SPARKS`, `60-toys.js`), never `Math.random`:
+  another page's mark flares it (a `storage` event), which a recorded session does not hold, so a counted draw
+  (engine:11433-11435) would put the replay off.
 
 **Idle** (never under reduced motion): after 8 s without input the Wanderer runs the kata in the air; after 30 s, one
 loop of a camera-only tour by `game.focus` at a fixed zoom (the road, the Gate, the Forge, the Vault, the Workshop,
@@ -706,7 +711,8 @@ Emberdeep's files are never edited.
   beneath, as a line too: `E.t('front.version', { version: E.versionLabel() }, '{version}')`, so en-XA brackets it
   (a bare `'v0.111.0 · dev-build'` is a drawn word to `lines-scan`, `tools/lines-scan.mjs:55`). The logo is a line
   (`front.logo`), noted "do not translate". After the opening the same `front.version` line is the waystone
-  directory's footer (the `stone` screen's `footer`, engine:10575, set in `directory()`, `40-cards.js:120`).
+  directory's footer (the `stone` screen's `footer`, engine:10575, set in `directory()`, `40-cards.js:161`, and in a
+  wing's, :172).
 - Made at A3: the logo takes Emberdeep's scale (3 under a height of 260, else 4), one smaller while the word would not
   fit the width, over Emberdeep's dark band (bg at .55, `90-scenes.js:240`) drawn from the top down to the version's
   foot, so the version's dim `'#6f6788'` reads over any floor. The logo shows on a fresh load of the hall (no card,
@@ -875,7 +881,7 @@ piece of markup, CSS or code lives in `src/front/`.
 ### 4.5 `src/front/`
 
 The parts are joined in name order into one script by `@play-run`'s folder form, wrapped in an IIFE as Emberdeep's
-are (`src/emberdeep/00-core.js:22`; the hall's opens at `src/front/00-core.js:26` and closes at the end of
+are (`src/emberdeep/00-core.js:22`; the hall's opens at `src/front/00-core.js:28` and closes at the end of
 `99-start.js`). One scope: a name declared in two parts is a SyntaxError (`ed-syntax` catches it), and a top-level
 read of a `const` a later part declares (`P`, `map`, `hero`, `F`) is a TDZ error at load, which it does not.
 
@@ -905,9 +911,10 @@ contract, A7).
   at A2 (`src/front/99-start.js:10-27`; `frames`: the hall scene's whole draws, which the runner's watchdog reads). A3
   adds `opening: { phase, skip() }` (its step by name, `'done'` at its end) and `budget: { rule, lit, median,
   force(ms) }` (`rule`: the lights' rule's choice by pointer, apart from the step-down; `lit`: the lights on now;
-  `median`: the last 2 s's median `updateMs + renderMs`; `force(ms)`: that median taken as `ms`, for group 13) and
-  `ilsa: { said, talk() }` (the kind of line she said last, `'first'`, `'back'` or `'done'`; TALK by her). Each
-  has a doc comment and a place in the header's handle list (`src/front/00-core.js:20-23`). Made at A3: `opening`
+  `median`: the last 2 s's median `updateMs + renderMs`; `force(ms)`: each frame's cost read as `ms` from now on, null
+  the real one, for group 13) and `ilsa: { said, talk() }` (the kind of line she said last, `'first'`, `'back'` or
+  `'done'`; TALK by her). Each has a doc comment and a place in the header's handle list
+  (`src/front/00-core.js:22-25`). Made at A3: `opening`
   also has `kind` (`'full'`, `'iris'`, `'cut'` or `'none'`: 3.1), and its phases are `'gate'`, `'pan'`, `'fall'`,
   `'land'` and `'done'` (`'armed'` before the hall's first `enter`, `'none'` where it never plays). `hero` is the Wanderer's
   object: his `E.Humanoid` is `hero.rig`, and the clip he plays `hero.HCL` (`{ id, … }`, as `96-hero-clips.js:64`
@@ -1028,8 +1035,9 @@ translator and needs a logged deviation first.
    test also prints `performance.getEntriesByType('navigation')[0].notRestoredReasons`, so a cache refusal for an
    unrelated reason (the page loads again) does not break the suite. From A3: the runes, none lit on a fresh store,
    one more lit per mark with no flare until the mark that lights the last (`debug.snapshot()`'s `runes` and
-   `flare`), no flare on a reload that finds them all lit; and the waystone directory's footer, `E.versionLabel()`'s
-   text (group 14 checks it again after the opening).
+   `flare`), no flare on a reload that finds them all lit, nor at a mark there that keeps them lit (a plain reload
+   marks nothing), and another page's last mark (a `storage` event) flaring them with no draw of `Math.random`; and the
+   waystone directory's footer, `E.versionLabel()`'s text (group 14 checks it again after the opening).
 9. **The Gate (A3).** In a `?play=emberdeep` page, start (`__ed.startGame`, which makes and saves the hero:
    `90-scenes.js:140`), set the level and save with `__ed`'s own `saveGame`; choose a character with
    `__ed.selectCharacter(id)`, which writes `ed:character` (`63-character-menu.js:2-4`), or by hand only through
@@ -1047,7 +1055,9 @@ translator and needs a logged deviation first.
    the all-tried line, a later load, a return, an address that names no place), the TALK label in group 12, her words
    and the Gate's card under en-XA in group 16, and the check of no sound before a gesture opens group 14 (the
    opening's own checks follow it, with A3 item 5). The front suite's paths also gain `63-character-menu.js`, which
-   group 10 reads for the key a choice is written to.
+   group 10 reads for the key a choice is written to. The root at `#gate` is loaded again, at most twice, when it
+   reads none of the `ed:*` keys the page before it held: Chromium, under load, now and then gives a `file://` page
+   just loaded storage without them for its whole visit (the next load reads them); the suite says when it did.
 10. **Drift (A3).** Every value the hall copies from Emberdeep (3.1, 3.4, 3.7 to 3.9) equal to Emberdeep's, read from
     `__ed` where it has them, else parsed from the sources: the characters (ids, names, colours, and each one's save
     key: `__ed.characterSaveKey(id)` against the hall's copy of `C.saveKey || 'ed:save:' + id`, `18-characters.js:60`,
@@ -1058,9 +1068,9 @@ translator and needs a logged deviation first.
     colours (:241); the braziers' colour, `flicker` (`50-levels-core.js:454`) and light (height 16, radius 124,
     intensity 1.25: :476); the stress test's rune colours and wall recipe; Ilsa (`__ed.REG.npcs.ilsa`: its `rig`,
     `items()` and circlet, `56-town.js:1216-1258`); the landing's fall (`dropIn`'s 520 and .35 s,
-    `90-scenes.js:123-130`); the dummies' spring (its 90 and 7 and its ±1.2 clamp, `92-gallery.js:23`); the four
-    sounds (`__ed.game.audio.presets`, engine:8427) and the title song (`__ed.REG.songs.title`), read live;
-    `Land_Three_Point` and Victory Fist Pump present in `window.MOCAP.HERO.clips` (and
+    `90-scenes.js:123-130`); the dummies' spring (its 90 and 7 and its ±1.2 clamp, `92-gallery.js:23`; A6, with the
+    dummies); the four sounds (`__ed.game.audio.presets`, engine:8427) and the title song (`__ed.REG.songs.title`),
+    read live; `Land_Three_Point` and Victory Fist Pump present in `window.MOCAP.HERO.clips` (and
     `Mocap.load(window.MOCAP.HERO).clip(name)` not null, as `96-hero-clips.js:62` finds them). And `loadSave`'s guard:
     in a `?play=emberdeep` page, a save without `v` makes `__ed.loadHeroOrNew('wanderer')` a new level-1 hero and the
     Gate shows no Continue, while one with `v: 1` loads in both (the save under test at a level above 1, its slot
@@ -1100,10 +1110,13 @@ translator and needs a logged deviation first.
     Made at A3: the still camera is read on `/front-slow` (the play file with its late parts held), each frame's
     camera, zoom and phase recorded by an init script: its target is the Gate's ring while the page loads, with no
     motion capture yet; then the phases run in order. Without Mocap (`__play.late` emptied) the crouch holds for its
-    .35 s with no clip. Each skip also leaves him where he was, says Ilsa's first line and keeps the version as opened;
-    P holds the opening paused. The sound check lets the opening play out untouched before its first key. Group 8's
-    runes check gains the fist pump (`hero.HCL.id` `'levelUp'` after the last mark); group 10 compares dropIn's values
-    and use and the clip player (`HCL_play`, `HCL_stop`, `HCL_step`, the two moments, a celebration's 3 s).
+    .35 s with no clip. Each skip also leaves him where he was, says Ilsa's first line (the bar's To check: once the
+    inbox closes) and keeps the version as opened, and each starts the title song (a key, a click, a tap); P holds the
+    opening paused; the bar's Play Emberdeep during it, followed for real, brings Back to an iris on the circle. The
+    sound check lets the opening play out untouched before its first key. Group 8's runes check gains the fist pump
+    (`hero.HCL.id` `'levelUp'` after the last mark); group 10 compares dropIn's values and use, the clip player
+    (`HCL_play`, `HCL_stop`, `HCL_step`, the two moments, a celebration's 3 s) and Ilsa's kick as she speaks, her turn
+    and smile when near and her shadow (`56-town.js:912`, `55-town-core.js:56`, :63).
 15. **Timing (A4; best of 3, reported only under `--all`).** The desktop first frame (`front:frame`), reported. At
     390x844@3 and 4x: the first frame at most 1,500 ms. On the slow link (CDP: 9 Mbps, 60 ms, 4x, 390x844@3, served
     over HTTP: CDP's throttle does not apply to `file://`): the first paint at most 600 ms. The first frame is

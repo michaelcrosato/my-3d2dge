@@ -27,19 +27,23 @@
 //      version) and open the next note's card with Play focused, one fewer left; Mark untried; a reworded note untried;
 //      back by the back-forward cache, stubbed on the live hall and once for real (reported, never failed, when the
 //      browser keeps the page out of its cache); and (A3) a rune lit per tried note, the last mark's flare (none on a
-//      load that finds them all lit) and the fist pump with it, the waystone directory's footer the version
+//      load that finds them all lit, nor at a mark that keeps them so) and the fist pump with it, another page's last
+//      mark flaring them with no draw of Math.random (a replay sees no storage event), the waystone directory's footer
+//      the version
 //   9. the Gate (A3): saves Emberdeep made (the Wanderer's, Codex's): with Codex chosen his Continue first (the list's
 //      Town link), the Wanderer's an anchor the hall makes, never in #list; each opens Emberdeep's town with its hero
-//      at its level; the Wanderer chosen, Codex's second; no save, Begin the descent first and Town; a corrupt save no
-//      Continue and no error, one with v alone level 1; the ed:* keys the same after 20 s in the hall
+//      at its level; the Wanderer chosen, his Continue first and focused (the Town link: his town at his level), Codex's
+//      second; no save, Begin the descent first and Town; a corrupt save no Continue and no error, one with v alone
+//      level 1; the ed:* keys the same after 20 s in the hall
 //  10. drift (A3; extended as later parts copy more): every value the hall copies from Emberdeep and the stress test's
 //      rune hall equal to theirs, read live from a ?play=emberdeep page (__ed) where Emberdeep has it, else from the
 //      sources: bg, the resting zoom, the title room's pillars, braziers, ambient, embers, rune light, logo, version
 //      colour and band, flicker, the braziers' drawing and light, the moss, the stones, runes and wall, the pillars'
-//      wall and the banners' colours; the heroes (names, colours, save slots), the choice's key, default and unknown-id
-//      rule, the save's fields and loadSave's guard (live too); Ilsa (rig, lantern, circlet, guard step, IK, light);
-//      the four sounds and the title song; the landing (dropIn's fall, dust, ring, shake and kick) and the clip player
-//      (the landing's and the fist pump's moments, HCL_play, HCL_stop, HCL_step, a celebration's wait)
+//      wall and the banners' colours; the heroes (names, colours, save slots), the Wanderer's look and x-ray, the
+//      choice's key, default and unknown-id rule, the save's fields and loadSave's guard (live too); Ilsa (rig, lantern,
+//      circlet, guard step, IK, light, her kick as she speaks, her turn and smile when near, her shadow); the four
+//      sounds and the title song; the landing (dropIn's fall, dust, ring, shake and kick) and the clip player (the
+//      landing's and the fist pump's moments, HCL_play, HCL_stop, HCL_step, a celebration's wait)
 //  11. controls (A2): the hall's keys one action each but the menus' pairs; the list view's none of the browser's;
 //      the jump bar keeps the list view; Tab and Enter there open a page
 //  12. touch (A2), 390x844 at 3x with touch: the touch buttons and the bar's links 44x44 or more, the bar 60 px from
@@ -49,9 +53,10 @@
 //  14. the opening (A3): on a page still loading, the first frame on the Gate and the camera still until
 //      DOMContentLoaded, then the pan, the fall, the landing and the end in order, at the start zoom on every frame (1.25;
 //      1.5 at 390x844), Land_Three_Point from its .47 s at touchdown (the crouch alone with no motion capture), the
-//      camera's smoothing back after; a key, a click and Escape skip it (doing nothing else; P pauses it, held), and at
-//      390x844 with touch a tap and the bar's To check (the inbox); a reload irises on the circle; #at/, #gate, #board
-//      and #wing/ never play it; reduced motion cuts it; the waystone directory's footer the version after it; no
+//      camera's smoothing back after; a key, a click and Escape skip it (doing nothing else, the title song from it; P
+//      pauses it, held), and at 390x844 with touch a tap and the bar's To check (the inbox); the bar's Play Emberdeep
+//      during it ends it (Back irises on the circle); a reload irises on the circle; #at/, #gate, #board and #wing/
+//      never play it; reduced motion cuts it; the waystone directory's footer the version after it; no
 //      AudioContext through it and its landing until the first key, click or tap (nor after a pad's press), then
 //      Emberdeep's title song and sounds, the song stopped in the list view
 //  16. lines (A2): lines-scan at #hall and #board, and under ?lang=en-XA the inbox, a card and the bar all lines;
@@ -716,9 +721,23 @@ console.log('8. the inbox loop');
   await p.evaluate(k => __front.tried.mark(k, true), keys.at(-1)); await p.waitForTimeout(300);
   const s2 = await snap();
   await p.reload(); await hallRuns(p); await p.waitForTimeout(300);
+  // a load that finds them all lit, then a mark that keeps them so (a note tried again, as a #board/<slug> return marks
+  // its note at load): no flare (a plain reload calls no runesChanged, so s3 alone cannot tell)
   const s3 = await snap(), n = keys.length;
-  check(n > 1 && s0.runes === 0 && s0.flare === null && s1.runes === n - 1 && s1.flare === null && s2.runes === n && s2.flare !== null && s2.clip === 'levelUp' && s3.runes === n && s3.flare === null && !errors.length,
-    `the runes: ${n}, none lit, then ${n - 1} with no flare, the last mark lighting all ${n} and flaring the circle (the Wanderer's fist pump), a reload with all lit not`, `the runes: ${JSON.stringify({ n, s0, s1, s2, s3 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await p.evaluate(k => __front.tried.mark(k, true), keys[0]); await p.waitForTimeout(300);
+  const s4 = await snap();
+  check(n > 1 && s0.runes === 0 && s0.flare === null && s1.runes === n - 1 && s1.flare === null && s2.runes === n && s2.flare !== null && s2.clip === 'levelUp' && s3.runes === n && s3.flare === null && s4.flare === null && !errors.length,
+    `the runes: ${n}, none lit, then ${n - 1} with no flare, the last mark lighting all ${n} and flaring the circle (the Wanderer's fist pump); a reload with all lit not, nor a mark that keeps them lit`, `the runes: ${JSON.stringify({ n, s0, s1, s2, s3, s4 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // another page's mark lighting the last (the storage event, 40-cards.js): the flare, its sparks drawing nothing from
+  // Math.random (a session counts its draws into the checksum and records no storage event, so a replay never flares:
+  // 60-toys.js SPARKS). Each draw is told by its caller, stepRunes, on the stack
+  const all = await p.evaluate(k => { const m = localStorage.getItem('my3d2dge:front:tried'); __front.tried.mark(k, false);
+    window.__runeDraws = 0; const R = Math.random; Math.random = () => { if (/\bstepRunes\b/.test(new Error().stack)) window.__runeDraws++; return R(); }; return m; }, keys[0]);
+  await p.waitForTimeout(200); const s5 = await snap();
+  await p.evaluate(m => { localStorage.setItem('my3d2dge:front:tried', m); dispatchEvent(new StorageEvent('storage', { key: 'my3d2dge:front:tried' })); }, all); await p.waitForTimeout(300);
+  const s6 = await snap(), draws = await p.evaluate(() => window.__runeDraws);
+  check(s5.runes === n - 1 && s6.runes === n && s6.flare !== null && draws === 0 && !errors.length, `another page's mark lighting the last: the flare, its sparks drawing nothing from Math.random (a replay sees no storage event)`,
+    `another page's last mark: ${JSON.stringify({ s5, s6, mathRandomDraws: draws })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await p.evaluate(() => __front.open('waystone')); await p.waitForFunction(() => __front.ui.screen === 'stone', null, { timeout: 5000 }).catch(() => {});
   const foot = await p.evaluate(() => ({ label: My3D2dge.versionLabel(), shown: [...document.querySelectorAll('.esh-sh .esh-m')].filter(e => e.getBoundingClientRect().width > 0).map(e => e.textContent.trim()) }));
   check(foot.shown.includes(foot.label) && !errors.length, `the waystone directory's footer: ${foot.label}`, `the waystone directory's footer: ${JSON.stringify(foot)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
@@ -732,9 +751,19 @@ console.log('9. the Gate');
   // on every page of the file). Each step's buttons are the open card's
   const ED_PAGE = PLAY + '?play=emberdeep', edUp = p => p.waitForFunction(() => window.__ed && __ed.ED && __ed.ED.mode === 'title', null, { timeout: 60000 }).then(() => true, () => false);
   const edIn = p => p.waitForFunction(() => window.__ed && __ed.ED && __ed.ED.mode === 'town' && __ed.ED.hero, null, { timeout: 60000 }).then(() => p.evaluate(() => ({ url: location.href, selected: __ed.CHAR.selected, character: __ed.ED.hero.character, level: __ed.ED.hero.level })), () => null);
+  // the ed:* keys a page holds, by name (window.__edKeys: the init script below)
+  const edNames = p => p.evaluate(() => window.__edKeys ? Object.keys(__edKeys()).sort().join() : null).catch(() => null);
   const gate = async p => {
-    if (p.url().split('#')[0] === PLAY) await p.goto('about:blank');   // (a goto to the root at another # would only follow the hash)
-    await p.goto(PLAY + '#gate'); await hallRuns(p);
+    // a file:// page loaded just after another now and then reads storage without the keys that page holds (Chromium:
+    // about one run in five here, the whole visit, and the next load reads them), so the root is loaded again, at most
+    // twice more, until it reads the ed:* keys the page before it held (said when it was: never a failure)
+    const want = await edNames(p);
+    for (let i = 0; i < 3; i++) {
+      if (p.url().split('#')[0] === PLAY) await p.goto('about:blank');   // (a goto to the root at another # would only follow the hash)
+      await p.goto(PLAY + '#gate'); await hallRuns(p);
+      const got = await edNames(p); if (want === null || got === want) break;
+      console.log(`  note the root read the ed:* keys ${JSON.stringify(got)}, not ${JSON.stringify(want)}: loaded again`);
+    }
     await p.waitForFunction(() => __front.ui.screen === 'card' && __front.card === __front.layout.gate, null, { timeout: 8000 }).catch(() => {});
     return p.evaluate(() => ({ buttons: [...document.querySelectorAll('.esh-sh button')].map(b => b.textContent.trim()), focus: document.activeElement && document.activeElement.textContent.trim() }));
   };
@@ -776,12 +805,18 @@ console.log('9. the Gate');
   await Promise.all([p.waitForURL(u => /[?&]play=emberdeep\b/.test(u), { timeout: 20000 }).catch(() => {}), press(p, C)]);
   const t2 = await edIn(p);
   check(t2 && /\?play=emberdeep#town$/.test(t2.url) && t2.selected === 'codex' && t2.character === 'codex' && t2.level === 3, `"${C}": ?play=emberdeep#town (the Town link), Codex at level 3`, `Codex's Continue: ${JSON.stringify(t2)}`);
-  // the Wanderer chosen: his Continue first, Codex's second, opening ?play=emberdeep&character=codex#town
+  // the Wanderer chosen: his Continue first and focused, Codex's second, opening ?play=emberdeep&character=codex#town
   await p.evaluate(() => __ed.selectCharacter('wanderer'));
   const g3 = await gate(p);
   await Promise.all([p.waitForURL(u => /[?&]play=emberdeep\b/.test(u), { timeout: 20000 }).catch(() => {}), press(p, C)]);
   const t3 = await edIn(p);
-  check(g3.buttons[0] === W && g3.buttons[1] === C && t3 && /\?play=emberdeep&character=codex#town$/.test(t3.url) && t3.selected === 'codex' && t3.level === 3, `the Wanderer chosen: his Continue first, Codex's second, opening ?play=emberdeep&character=codex#town`, `the Wanderer chosen: ${JSON.stringify({ g3, t3 })}`);
+  check(g3.buttons[0] === W && g3.focus === W && g3.buttons[1] === C && t3 && /\?play=emberdeep&character=codex#town$/.test(t3.url) && t3.selected === 'codex' && t3.level === 3, `the Wanderer chosen: his Continue first and focused, Codex's second, opening ?play=emberdeep&character=codex#town`, `the Wanderer chosen: ${JSON.stringify({ g3, t3 })}`);
+  // and his own Continue, the common case (most never choose): the list's Town link, ?play=emberdeep#town, him at level 5
+  // (?character=codex wrote no choice: 18-characters.js:55, CHAR.wanted)
+  await gate(p);
+  await Promise.all([p.waitForURL(u => /[?&]play=emberdeep\b/.test(u), { timeout: 20000 }).catch(() => {}), press(p, W)]);
+  const t4 = await edIn(p);
+  check(t4 && /\?play=emberdeep#town$/.test(t4.url) && t4.selected === 'wanderer' && t4.character === 'wanderer' && t4.level === 5, `the Wanderer chosen, "${W}": ?play=emberdeep#town (the Town link), the Wanderer at level 5`, `the Wanderer's own Continue: ${JSON.stringify(t4)}`);
   // no save: Begin the descent first, the Town link kept (the saves taken away by the root's page: Emberdeep's own,
   // left in its town, might save again)
   await gate(p); await p.evaluate(() => { const S = My3D2dge.store; S.remove('ed:save'); S.remove('ed:save:codex'); S.remove('ed:save:dan'); });
@@ -867,6 +902,15 @@ console.log('10. drift');
   const ilsaDef = town.slice(town.indexOf("townNPC('ilsa'")), fl = m(ilsaDef, /after\(n, r\) \{\s*const t = game\.time, fl = (.+?);\n/)[1], ga = m(ilsaDef, /glowAt\(r, p\[0\], p\[1\], p\[2\] - (\d+), (\d+), ([\d.]+), '(#\w+)'\); L\.add\(p\[0\], p\[1\], p\[2\], (\d+), ([\d.]+) \* fl, \{ color: '(#\w+)' \}\);/);
   same('her lantern\'s light and glow (56-town.js:1244-1246) and its flicker', [ILSA.glow, ILSA.light, m(heroF, /const ilsaFlicker = t => (.+);/)[1]],
     ga[1] && fl && [{ dz: -num(ga[1]), r: num(ga[2]), k: num(ga[3]), color: ga[4] }, { r: num(ga[5]), i: num(ga[6]), color: ga[7] }, fl]);
+  // her stir as she speaks (a greeting's kick, 56-town.js:912), her turn to him and smile when near (55-town-core.js:56)
+  // and her shadow (drawNPC's, :63)
+  const greetKick = m(town, /function greet\(n\) \{\s*[^\n]*?n\.rig\.kick\(([\d.]+)\)/)[1], nearTurn = m(townCore, /if \(n\.near && h && !S\.keepFacing\) \{ n\.facing = E\.approachAng\(n\.facing, angTo\(n, h\), dt \* ([\d.]+)\);[^\n]*?rs\.expr = n\.talking \? null : '(\w+)';/);
+  same('Ilsa\'s kick as she speaks, her turn rate and smile when near, her shadow (56-town.js:912, 55-town-core.js:56, :63)',
+    [num(m(heroF, /ilsa\.rig\.kick\(([\d.]+)\)/)[1]), num(m(heroF, /dt \* \(near \? ([\d.]+) : G\.turn\)/)[1]), m(heroF, /expr: near \? '(\w+)' : null/)[1], cap(heroF, /r\.shadow\(n\.x, n\.y, ([\d.]+) \* ILSA\.rig\.size, ([\d.]+)\);/)],
+    greetKick && nearTurn[1] && [num(greetKick), num(nearTurn[1]), nearTurn[2], cap(townCore, /r\.shadow\(n\.x, n\.y, ([\d.]+) \* \(n\.rig\.o\.size \|\| 1\), ([\d.]+)\);/)]);
+  // the Wanderer's look and x-ray (20-hero.js:10-13, :403), the hall's LOOK and HERO_XRAY (30-hero.js)
+  same('the Wanderer\'s look (20-hero.js:10-13)', lit(heroF, 'LOOK'), lit(heroJs, 'HERO_LOOK'));
+  same('his x-ray (20-hero.js:403)', lit(heroF, 'HERO_XRAY'), lit(heroJs, 'HERO_XRAY'));
   // the opening's landing (A3): dropIn's height, fall, crouch, dust, ring, shake and kick (90-scenes.js:123-128), as
   // 50-arrive.js's DROP holds them and stepOpening uses them; the clip player (96-hero-clips.js:39, :49, :60-84, :98)
   const arr = front('50-arrive.js'), clipsJs = src('src/emberdeep/96-hero-clips.js'), DROP = lit(arr, 'DROP');
@@ -1030,6 +1074,10 @@ const opened = p => p.waitForFunction(() => window.__front && __front.opening.ph
 /** the phases a record went through, in order, each once */
 const phases = R => R.map(r => r.ph).filter((ph, i, a) => ph !== a[i - 1]);
 const PHASES = ['gate', 'pan', 'fall', 'land', 'done'];
+/** after a skip: the opening's phase, what is open, him (height, place, hidden), Ilsa's last line, the version kept as
+ *  opened, and the song playing (its bpm: Emberdeep's title song is 70) */
+const SKIPPED = () => { const F = __front, s = F.game.audio.song; return { ph: F.opening.phase, screen: F.ui.screen, paused: F.game.paused, z: F.hero.z, x: F.hero.x, y: F.hero.y, hidden: F.hero.hidden, said: F.ilsa.said,
+  opened: My3D2dge.store.get('front:opened', null), version: My3D2dge.version, song: s && s.src ? s.src.bpm : null }; };
 {
   // a page still loading (/front-slow: its late parts held): the first frame on the Gate, the camera still while it
   // loads; then the pan, the fall and the landing at the start zoom, Land_Three_Point from its .47 s as his feet touch;
@@ -1063,14 +1111,14 @@ const PHASES = ['gate', 'pan', 'fall', 'land', 'done'];
 }
 {
   // skips, each on a fresh visit (desktop): a key (T: no directory), a click (no walk), Escape (no pause menu), each to
-  // the end at once; P pauses it, held under the menu
+  // the end at once, and each a gesture: the title song from it; P pauses it, held under the menu
   const skip = async (what, act) => {
     const { p, ctx, errors } = await open(PLAY + '#hall'); const drew = await hallDrawn(p);
     const b = await p.evaluate(() => ({ ph: __front.opening.phase, x: __front.hero.x, y: __front.hero.y }));
     await act(p); await p.waitForTimeout(600);
-    const a = await p.evaluate(() => ({ ph: __front.opening.phase, screen: __front.ui.screen, paused: __front.game.paused, z: __front.hero.z, x: __front.hero.x, y: __front.hero.y, said: __front.ilsa.said, opened: My3D2dge.store.get('front:opened', null), version: My3D2dge.version }));
-    check(drew && (b.ph === 'gate' || b.ph === 'pan') && a.ph === 'done' && !a.screen && !a.paused && a.z === 0 && a.x === b.x && a.y === b.y && a.said === 'first' && a.opened === a.version && !errors.length,
-      `${what} during the opening (${b.ph}) skips it: he is on the circle, nothing else done, Ilsa's first line, the version kept as opened`, `${what} during the opening: ${JSON.stringify({ b, a })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+    const a = await p.evaluate(SKIPPED);
+    check(drew && (b.ph === 'gate' || b.ph === 'pan') && a.ph === 'done' && !a.screen && !a.paused && a.z === 0 && a.x === b.x && a.y === b.y && a.said === 'first' && a.opened === a.version && a.song === 70 && !errors.length,
+      `${what} during the opening (${b.ph}) skips it: he is on the circle, nothing else done, Ilsa's first line, the version kept as opened, the title song`, `${what} during the opening: ${JSON.stringify({ b, a })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
     await ctx.close();
   };
   await skip('a key (T)', p => p.keyboard.press('KeyT'));
@@ -1082,10 +1130,23 @@ const PHASES = ['gate', 'pan', 'fall', 'land', 'done'];
   const c1 = await p.evaluate(() => [__front.opening.phase, __front.game.cam.x, __front.game.cam.y, __front.game.paused]);
   check(c0[3] && JSON.stringify(c0) === JSON.stringify(c1) && c0[0] !== 'done' && !errors.length, `P during the opening pauses it, held (${c0[0]})`, `P during the opening: ${JSON.stringify({ c0, c1 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
+  // the bar's Play Emberdeep (a plain link: the page left with the hall scene running) during the opening ends it, so
+  // Back finds the version opened: an iris on the circle, never the opening again. The phase at the click is read by a
+  // capture listener, kept in sessionStorage across the page's leaving
+  const { p: q, ctx: qc, errors: qe } = await open(PLAY + '#hall'); await hallDrawn(q);
+  await q.evaluate(() => addEventListener('click', () => sessionStorage.setItem('front-test:at-click', __front.opening.phase), true));
+  await Promise.all([q.waitForURL(u => /[?&]play=emberdeep\b/.test(u), { timeout: 20000 }).catch(() => {}), q.click('#front-play')]);
+  const away = q.url();
+  await q.goBack(); await hallDrawn(q); await q.waitForTimeout(300);
+  const back = await q.evaluate(() => ({ atClick: sessionStorage.getItem('front-test:at-click'), kind: __front.opening.kind, phase: __front.opening.phase, z: __front.hero.z, hidden: __front.hero.hidden }));
+  check(['gate', 'pan', 'fall', 'land'].includes(back.atClick) && /[?&]play=emberdeep\b/.test(away) && back.kind === 'iris' && back.phase === 'none' && back.z === 0 && !back.hidden && !qe.length,
+    `the bar's Play Emberdeep during the opening (${back.atClick}) ends it: Back irises on the circle`, `the bar's Play Emberdeep during the opening: ${JSON.stringify({ away, back })}${qe.length ? ' errors: ' + qe.join(' | ') : ''}`);
+  await qc.close();
 }
 {
   // a phone held upright (390x844 at 3x, touch): its start zoom (camera.tall, 1.5) on every frame; a tap on the canvas
-  // skips it; the bar's To check opens the inbox and ends it
+  // skips it (him where he was, Ilsa's first line); the bar's To check opens the inbox and ends it (her line waits for
+  // it to close); either keeps the version as opened, and starts the title song (a tap is a gesture)
   const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true };
   {
     const { p, ctx, errors } = await open(PLAY + '#hall', { init: OPENREC, ctxo: PHONE });
@@ -1096,10 +1157,11 @@ const PHASES = ['gate', 'pan', 'fall', 'land', 'done'];
   }
   for (const [what, act, want] of [['a tap on the canvas', p => p.touchscreen.tap(195, 560), null], ['a tap on the bar\'s To check', p => p.tap('#front-check'), 'inbox']]) {
     const { p, ctx, errors } = await open(PLAY + '#hall', { ctxo: PHONE }); const drew = await hallDrawn(p);
-    const b = await p.evaluate(() => __front.opening.phase);
+    const b = await p.evaluate(() => ({ ph: __front.opening.phase, x: __front.hero.x, y: __front.hero.y }));
     await act(p); await p.waitForTimeout(600);
-    const a = await p.evaluate(() => ({ ph: __front.opening.phase, screen: __front.ui.screen, z: __front.hero.z, hidden: __front.hero.hidden }));
-    check(drew && (b === 'gate' || b === 'pan') && a.ph === 'done' && a.screen === want && a.z === 0 && !a.hidden && !errors.length, `390x844: ${what} during the opening (${b}) ends it${want ? ', the ' + want + ' open' : ', nothing else done'}`,
+    const a = await p.evaluate(SKIPPED);
+    check(drew && (b.ph === 'gate' || b.ph === 'pan') && a.ph === 'done' && a.screen === want && a.z === 0 && !a.hidden && a.x === b.x && a.y === b.y && a.said === (want ? null : 'first') && a.opened === a.version && a.song === 70 && !errors.length,
+      `390x844: ${what} during the opening (${b.ph}) ends it${want ? ', the ' + want + ' open' : ', nothing else done, Ilsa\'s first line'}, the version kept as opened, the title song`,
       `390x844, ${what} during the opening: ${JSON.stringify({ b, a })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
     await ctx.close();
   }
@@ -1176,7 +1238,10 @@ for (const args of [['#hall'], ['#board', '--keys', 'down']]) {
   const made = await p.evaluate(() => { const s = __front.stations.find(t => t.entry.made); __front.open(s.key); return s.entry.made; }); await p.waitForTimeout(300);
   const road = await texts(p, '.esh-sh');
   await p.evaluate(() => { My3D2dge.store.set('ed:save', { v: 1, level: 2, maxDepth: 3 }); __front.open(__front.layout.gate); }); await p.waitForTimeout(300);   // (the Gate's card with a Continue: A3)
+  // (the Continue itself on the card, as the hall words it: E.t with the hero's name, a line of names, under en-XA)
   const gate = await texts(p, '.esh-sh'), bad = [...inbox, ...card, ...bar, ...gate].filter(plain).concat(road.filter(t => t.includes(made)));
+  const cont = await p.evaluate(() => My3D2dge.t('front.gate.continue', { name: My3D2dge.t('front.hero.wanderer', null, 'Wanderer'), level: 2, depth: 3 }, ''));
+  if (!gate.includes(cont)) bad.push('no Continue on the Gate\'s card: ' + cont);
   check(inbox.length && card.length && bar.length && gate.length && !bad.length && !errors.length, `under ?lang=en-XA: the inbox's ${pages} pages (${inbox.length} texts), a card (${card.length}), a road card's Made, the Gate's card with a Continue (${gate.length}) and the bar (${bar.length}) all lines`, `under ?lang=en-XA, not lines: ${JSON.stringify(bad.slice(0, 8))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
 }

@@ -141,6 +141,12 @@ for (const a of document.querySelectorAll('#front-bar a[href^="#"]')) a.addEvent
   if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // (a new tab or window: the browser's)
   e.preventDefault(); to(a.hash.slice(1));
 });
+// the bar's Play Emberdeep (?play=emberdeep) is a plain link: it leaves the page with the hall scene still running, so
+// its click ends an opening under way first (the version kept as opened: Back finds him on the circle, not the opening)
+for (const a of document.querySelectorAll('#front-bar a:not([href^="#"])')) a.addEventListener('click', e => {
+  if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // (a new tab or window: this page goes on)
+  openEnd(false);
+});
 
 // the words the page holds (the bar's), in the player's language, and the count of notes left to try
 const START = listForm() ? null : place(), R0 = START === null ? null : routeOf(START);

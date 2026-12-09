@@ -6,7 +6,7 @@
  * parts have run, motion capture (below) */
 const LOOK = { outfit: 'tunic', hair: 'short', sleeves: 'short', armor: false, hat: null, weapon: 'sword', bladeLen: 11, cape: { len: 6, width: 5, seg: 2.5 },
   colors: { skin: '#f1c7a0', hair: '#2e2230', cloth: '#2f8f86', pants: '#3b3552', boot: '#6a4128', belt: '#e0a84a', cape: '#c8452f', capeIn: '#7a2622', metal: '#dce8f1', metalDk: '#7f93ab', hilt: '#e8b04e', glove: null, trim: null } };
-const HERO_XRAY = { color: '#8fe3ff', outline: '#e8fdff', actors: true };   // (Emberdeep's: his outline shows through a wall in front)
+const HERO_XRAY = { color: '#8fe3ff', outline: '#e8fdff', actors: true };   // (Emberdeep's, src/emberdeep/20-hero.js:403: his outline shows through a wall in front)
 const SPEED = 70;   // units a second
 /** the Wanderer: where he is (z: his height), his speed, his facing, his body (rig), whether the opening keeps him out of
  *  sight (hidden), and the clip he plays (HCL: { id, ... }, or none) */
