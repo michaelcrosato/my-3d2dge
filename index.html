@@ -13304,7 +13304,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="62c1a70cbf07" data-file="src/front">
+<script type="text/plain" data-part="56318c46724f" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -14154,7 +14154,7 @@ function markTried(n, on) {
   const m = Object.assign({}, marks()), h = HASH.get(n.key); if (!h) return;
   if (on) m[h] = E.version; else delete m[h];
   MARKS = m;
-  if (!keep.set('tried', m) && !unkept) { unkept = true; ui.toast(say('front.toast.unkept', null, 'Marks not kept'), say('front.toast.unkept.text', null, 'This browser keeps nothing for this page: the marks last until it closes.')); }
+  if (!keep.set('tried', m) && !unkept) { unkept = true; ui.toast(say('front.toast.unkept', null, 'Marks not kept'), say('front.toast.unkept.text', null, 'This browser keeps nothing for this page: a mark lasts until you open another page.')); }
   barCount(); runesChanged();   // (the runes round the circle: 60-toys.js)
 }
 /** the stations whose ! shows: the targets of the notes still to try */

@@ -39,7 +39,7 @@ function markTried(n, on) {
   const m = Object.assign({}, marks()), h = HASH.get(n.key); if (!h) return;
   if (on) m[h] = E.version; else delete m[h];
   MARKS = m;
-  if (!keep.set('tried', m) && !unkept) { unkept = true; ui.toast(say('front.toast.unkept', null, 'Marks not kept'), say('front.toast.unkept.text', null, 'This browser keeps nothing for this page: the marks last until it closes.')); }
+  if (!keep.set('tried', m) && !unkept) { unkept = true; ui.toast(say('front.toast.unkept', null, 'Marks not kept'), say('front.toast.unkept.text', null, 'This browser keeps nothing for this page: a mark lasts until you open another page.')); }
   barCount(); runesChanged();   // (the runes round the circle: 60-toys.js)
 }
 /** the stations whose ! shows: the targets of the notes still to try */

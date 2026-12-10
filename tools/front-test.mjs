@@ -89,7 +89,10 @@
 //      600 ms and the first frame (reported); at 1x a frame's median cost under 30 ms at a phone, a desktop and a TV
 //  16. lines (A2): lines-scan at #hall and #board, and under ?lang=en-XA the inbox, a card and the bar all lines;
 //      (A3) the Gate's card with a Continue, the TALK label and Ilsa's words; (A4) the map's words, a note's card,
-//      Copy a note's box and a Vault card's 3D notice
+//      Copy a note's box and a Vault card's 3D notice; (A7) the desktop HUD (the prompts and their hint, a scaffold's
+//      question, a pad's call, the embers' count), the waystone's directory and a wing's page; every id the hall names
+//      (its parts' literals, the bar's data-line, those built from a prefix for each value) a line of the file's block,
+//      and the English it gives with each its line's
 //  17. pad and TV (A4), 1920x1080 with a stubbed pad of 18 buttons: the minimap at the bottom right; the bar at ten
 //      feet, .35 after a pad's press and whole again at a key, the mouse and in the list view; the prompt by a station
 //      naming USE's key, then the pad's ✕; △ opening the waystone, its hints the pad's glyphs, the gold moving with the
@@ -122,7 +125,7 @@
 // never fails on them. Usage: node tools/front-test.mjs (run node tools/build.mjs first). Exit code 1 on a failure.
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
-import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync, readdirSync } from 'node:fs';
 import { resolve, join, extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LIMITS } from './play.mjs';
@@ -1862,6 +1865,67 @@ for (const args of [['#hall'], ['#board', '--keys', 'down']]) {
   const said = await p.evaluate(() => { const t = document.querySelector('.esh-toast'); return t ? [...t.querySelectorAll('b, p')].map(e => e.textContent) : []; });
   check(hud.every(t => t && /[[\]]/.test(t)) && welcome.length === 2 && said.length === 2 && !welcome.concat(said).some(plain) && !errors.length, `under ?lang=en-XA on a phone: the touch labels ${JSON.stringify(hud)} and Ilsa's name and words are lines`,
     `the touch labels and Ilsa's words under en-XA: ${JSON.stringify({ hud, welcome, said })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+
+{
+  // (A7) the desktop HUD under en-XA, which lines-scan never reads (the prompt, .esh-pr, and the tip, .esh-tip, stand
+  // outside .esh-col; no scan finds an ember): the prompt and its hint by a station, Ilsa, a cold brazier, a pad and the
+  // dummies, a scaffold's question and a pad's call (the tip), and the embers' count (.esh-vit); then the waystone's
+  // directory and a wing's page. Each piece waited for by the line it shows, then every text in it read
+  const plain = s => /\p{L}{3,}/u.test(s) && !/[[\]áéíóúñçÁÉÍÓÚÑÇ]/.test(s);
+  const { p, ctx, errors } = await open(PLAY + '?lang=en-XA#hall'); await hallRuns(p);
+  const seen = {}, bad = [];
+  // (go: what puts him there, run in the page with arg; sel, the piece; line: [id, values, English], the words it shows)
+  const piece = async (what, go, arg, sel, line) => {
+    await p.evaluate(go, arg);
+    const ok = await p.waitForFunction(([sel, [id, v, en]]) => { const e = document.querySelector(sel); return !!e && !e.hidden && e.getBoundingClientRect().width > 0 && e.textContent.includes(My3D2dge.t(id, v, en)); }, [sel, line], { timeout: 5000 }).then(() => true, () => false);
+    const t = await p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => !e.hidden && e.getBoundingClientRect().width > 0).flatMap(e => e.innerText.split('\n').map(x => x.trim()).filter(Boolean)), sel);
+    seen[what] = t.length; if (!ok) bad.push(what + ': no ' + line[0]); bad.push(...t.filter(plain).map(x => what + ': ' + x));
+  };
+  const toy = ([kind, i, dy]) => { const t = __front.layout.toys[kind][i]; My3D2dge.current.debug.teleport(t.x, t.y + dy); }, go = key => __front.go(key);
+  await piece('a station\'s prompt', go, 'line/emberwell', '.esh-pr', ['front.prompt.open', null, 'Open']);
+  await piece('Ilsa\'s prompt', go, 'ilsa', '.esh-pr', ['front.prompt.talk', null, 'Talk']);
+  await piece('a cold brazier\'s prompt', toy, ['braziers', 0, 16], '.esh-pr', ['front.prompt.light', null, 'Light']);
+  await piece('the dummies\' prompt', toy, ['dummies', 1, 16], '.esh-pr', ['action.swing', null, 'Swing']);
+  await piece('a pad\'s prompt', toy, ['pads', 0, 0], '.esh-pr', ['front.prompt.use', null, 'Use']);
+  const code = await p.evaluate(() => __front.toys.use(__front.layout.toys.pads[0].id));
+  await piece('a pad\'s call', () => {}, null, '.esh-tip', ['front.pad.ran', { code }, 'Ran {code}']);
+  const sc = await p.evaluate(() => { const s = __front.stations.find(t => t.kind === 'scaffold' && t.entry.question); return { key: s.key, id: 'labs.' + s.section + '.' + s.slug + '.question', en: s.entry.question }; });
+  await piece('a scaffold\'s question', go, sc.key, '.esh-tip', [sc.id, null, sc.en]);
+  await piece('the embers\' count', toy, ['embers', 0, 0], '.esh-vit', ['front.hud.embers', null, 'Embers']);
+  await piece('the waystone\'s directory', () => __front.open('waystone'), null, '.esh-sh', ['front.stone.title', null, 'Where to?']);
+  const pages = await p.evaluate(() => Math.ceil(__front.layout.wings.forge.length / 6));
+  await piece('a wing\'s page', () => { const b = [...document.querySelectorAll('.esh-sh button')].find(b => b.textContent.includes(My3D2dge.t('front.wing.forge', null, 'The Forge'))); if (b) b.click(); }, null, '.esh-sh', ['front.page.of', { page: 1, pages }, 'Page {page} of {pages}']);
+  check(!bad.length && !errors.length, `under ?lang=en-XA on a desktop: ${Object.entries(seen).map(([w, n]) => `${w} (${n})`).join(', ')}, all lines`, `the desktop HUD and the directory under en-XA: ${JSON.stringify(bad.slice(0, 8))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // (A7) every id the hall asks for by name, checked against the file's block (E.lang.has, engine:1886): en-XA fakes a
+  // missing line from the English given (bracketed like any line), so neither lines-scan nor a bracket check can tell.
+  // The literal ids in the parts (a string 'front.…', 'action.…', 'engine.…' or 'labs.…') and the bar's data-line; the
+  // ids built from a prefix, for each value the code gives them (labs.<section>.<slug>.* are group 5's); and the English
+  // each literal call passes, its line's (the line shows; the English only where the block lacks it)
+  const front = f => readFileSync(join(root, 'src/front', f), 'utf8'), parts = readdirSync(join(root, 'src/front')).filter(f => /\.js$/.test(f)).sort();
+  const block = JSON.parse(/<script type="application\/json" id="game-lines">([\s\S]*?)<\/script>/.exec(html)[1]).lines, en = id => { const L = block[id]; return L && typeof L === 'object' ? L.other : L; };
+  const table = (f, name) => runInNewContext('(' + new RegExp('const ' + name + ' = (\\{[^\\n]*\\});').exec(front(f))[1] + ')');
+  const WING_EN = table('20-world.js', 'WING_EN'), SIGN_EN = table('20-world.js', 'SIGN_EN'), ILSA_EN = table('30-hero.js', 'ILSA_EN');
+  const HEROES = runInNewContext(front('05-look.js') + '\n;HEROES', { E: { hex: s => s } });
+  const BUILT = { 'front.wing.': [...Object.keys(WING_EN), ...Object.keys(SIGN_EN).map(w => w + '.line')], 'front.ilsa.': Object.keys(ILSA_EN), 'front.hero.': Object.keys(HEROES),
+    'labs.section.': LABS.sections.map(S => S.id + '.title'), 'labs.': [] };
+  const ids = new Set(), stray = [], said = [];
+  for (const f of parts) {
+    const s = front(f);
+    for (const [, id] of s.matchAll(/'((?:front|action|engine|labs)\.(?:[a-z0-9_]+\.)*[a-z0-9_]*)'/g)) {
+      if (!id.endsWith('.')) ids.add(id); else if (BUILT[id]) for (const v of BUILT[id]) ids.add(id + v); else stray.push(f + ': ' + id + '…');
+    }
+    for (const [, id, e] of s.matchAll(/say\('([a-z0-9_.]+)', (?:null|\{[^}]*\}), '((?:[^'\\]|\\.)*)'\)/g)) said.push([f, id, e.replace(/\\(.)/g, '$1')]);
+  }
+  for (const [, id, e] of readFileSync(join(root, 'src/front/page/bar.html'), 'utf8').matchAll(/data-line="([^"]+)">([^<]*)</g)) { ids.add(id); said.push(['page/bar.html', id, e]); }
+  for (const [tab, pre] of [[WING_EN, 'front.wing.'], [ILSA_EN, 'front.ilsa.']]) for (const [k, e] of Object.entries(tab)) said.push(['the English of ' + pre + '*', pre + k, e]);
+  for (const [k, e] of Object.entries(SIGN_EN)) said.push(['the English of front.wing.*.line', 'front.wing.' + k + '.line', e]);
+  for (const [k, h] of Object.entries(HEROES)) said.push(['the English of front.hero.*', 'front.hero.' + k, h.name]);
+  const missing = await p.evaluate(ids => ids.filter(id => !My3D2dge.lang.has(id)), [...ids]);
+  const differ = said.filter(([, id, e]) => !id.startsWith('engine.') && en(id) !== undefined && en(id) !== e);
+  check(ids.size > 80 && !missing.length && !stray.length && !differ.length, `the ${ids.size} ids the hall names (its parts' literals, the bar's data-line, those built from a prefix for each value) each a line of the file's block, and the ${said.length} English it gives with them its lines'`,
+    `the ids the hall names: ${missing.length} not in the block (${missing.slice(0, 5).join(', ')}), ${stray.length} built from a prefix this check doesn't know (${stray.join(', ')}), ${differ.length} given English that is not the line's (${differ.slice(0, 3).map(([f, id, e]) => `${f} ${id}: ${JSON.stringify(e)} for ${JSON.stringify(en(id))}`).join('; ')})`);
   await ctx.close();
 }
 
