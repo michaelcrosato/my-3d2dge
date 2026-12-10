@@ -220,10 +220,11 @@ let welcomed = false;
 /** the hall's welcome, once a visit, the first time the hall shows with nothing open over it (a card or the inbox an
  *  address opened: once it closes; on a fresh start, the opening's end, A3 item 5): a fresh start (no address, or #hall)
  *  keeps the version as opened (front:opened), and Ilsa greets: her first line on a first visit that is no return
- *  (ret), else the notes left (or every one tried). quiet: no word this visit (a lost address's toast says more) */
+ *  (ret), else the notes left (or every one tried). quiet: no word this visit (a lost address's toast says more); nor
+ *  while the runes' flare waits (a return's mark lit the last: the flare says her last line, 60-toys.js stepRunes) */
 function welcome(fresh, ret, quiet) {
   if (welcomed) return;
   welcomed = true;
   if (fresh) keep.set('opened', E.version);
-  if (!quiet) ilsaSay(ilsaKind(!OPENED && !ret));
+  if (!quiet && !FLARE.pending) ilsaSay(ilsaKind(!OPENED && !ret));
 }

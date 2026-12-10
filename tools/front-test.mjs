@@ -41,7 +41,8 @@
 //      browser keeps the page out of its cache); and (A3) a rune lit per tried note, the last mark's flare (none on a
 //      load that finds them all lit, nor at a mark that keeps them so) and the fist pump with it (and (A6) Ilsa's last
 //      line), another page's last mark flaring them with no draw of Math.random (a replay sees no storage event), the
-//      waystone directory's footer the version
+//      last mark made under a screen (Mark tried on its card, a #board/<slug> return's inbox) flaring as it closes, her
+//      line said once; the waystone directory's footer the version
 //   9. the Gate (A3): saves Emberdeep made (the Wanderer's, Codex's): with Codex chosen his Continue first (the list's
 //      Town link), the Wanderer's an anchor the hall makes, never in #list; each opens Emberdeep's town with its hero
 //      at its level; the Wanderer chosen, his Continue first and focused (the Town link: his town at his level), Codex's
@@ -1094,6 +1095,23 @@ console.log('8. the inbox loop');
   const s6 = await snap(), draws = await p.evaluate(() => window.__runeDraws);
   check(s5.runes === n - 1 && s6.runes === n && s6.flare !== null && draws === 0 && !errors.length, `another page's mark lighting the last: the flare, its sparks drawing nothing from Math.random (a replay sees no storage event)`,
     `another page's last mark: ${JSON.stringify({ s5, s6, mathRandomDraws: draws })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // the last mark made under a screen: Mark tried on the last note's card (which stays up), and a #board/<slug> return
+  // that marks it (the inbox opens over it, Ilsa's welcome waiting for it to close): the flare, her last line and the
+  // fist pump wait until the screen closes, and her line comes once (under the screen they played unseen)
+  const lines = () => p.evaluate(() => (window.__lines || []).filter(t => /Every rune is lit/.test(t)).length), at = async () => Object.assign(await snap(), { screen: await p.evaluate(() => __front.ui.screen), lines: await lines() });
+  const listen = `window.__lines = []; { const u = __front.ui, t = u.toast; u.toast = function (a, b) { window.__lines.push(a + ' ' + b); return t.apply(this, arguments); }; }`;
+  await p.evaluate(([k, l]) => { __front.tried.mark(k, false); (0, eval)(l); __front.open(k); }, [keys[0], listen]); await p.waitForTimeout(200);
+  const mt = await press(p, 'Mark tried'); await p.waitForTimeout(400); const c1 = await at();
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400); const c2 = await at();
+  check(mt && c1.screen === 'card' && c1.runes === n && c1.flare === s6.flare && !c1.lines && !c2.screen && c2.flare > s6.flare && c2.lines === 1 && c2.said === 'done' && c2.clip === 'levelUp' && !errors.length,
+    'Mark tried on the last note\'s card: the flare, Ilsa\'s last line and the fist pump wait for the card to close, then come, her line once', `the last mark under a card: ${JSON.stringify({ mt, s6, c1, c2 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await p.evaluate(k => __front.tried.mark(k, false), keys.at(-1));
+  await p.goto('about:blank'); await p.goto(PLAY + '#board/' + keys.at(-1).slice(6)); await hallRuns(p);
+  await p.waitForFunction(() => __front.ui.screen === 'inbox', null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(500);
+  const b1 = await at(); await p.evaluate(l => (0, eval)(l), listen);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400); const b2 = await at();
+  check(b1.screen === 'inbox' && b1.runes === n && b1.flare === null && b1.said === null && !b2.screen && b2.flare !== null && b2.said === 'done' && b2.lines === 1 && !errors.length,
+    'a #board/<slug> return that tries the last note: the inbox first, the flare and Ilsa\'s last line once it closes, said once (her welcome quiet)', `the last mark by a return: ${JSON.stringify({ b1, b2 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await p.evaluate(() => __front.open('waystone')); await p.waitForFunction(() => __front.ui.screen === 'stone', null, { timeout: 5000 }).catch(() => {});
   const foot = await p.evaluate(() => ({ label: My3D2dge.versionLabel(), shown: [...document.querySelectorAll('.esh-sh .esh-m')].filter(e => e.getBoundingClientRect().width > 0).map(e => e.textContent.trim()) }));
   check(foot.shown.includes(foot.label) && !errors.length, `the waystone directory's footer: ${foot.label}`, `the waystone directory's footer: ${JSON.stringify(foot)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);

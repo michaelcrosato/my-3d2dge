@@ -488,6 +488,10 @@ across versions, its card saying "Tried on vX" (owner question 6).
    calls `ilsaSay('done')`, `60-toys.js`), so the moment every note is tried has her word with the flare, the chime and
    the fist pump, whether the mark was made by a card, a return or another page; the flare's own rule holds (never on a
    load that finds every rune lit). Group 8's flare checks read `__front.ilsa.said === 'done'`.
+   Made at A6, from the review: the flare waits while a Shell screen is open (Mark tried keeps the last note's card up,
+   a return's mark opens the inbox) and comes, her line and the fist pump with it, as the screen closes; her welcome,
+   waiting for the same close, says nothing then. Under the screen they had played unseen, and a return said her line
+   twice. Group 8 marks the last note on its card and by a `#board/<slug>` return.
 3. South of the circle, by the Hall's south wall, three training dummies at (29,57), (32,57) and (35,57) (3.2), on
    cells `plan()` blocks (section 10: `E.TileMap` copies `blocked` when it is made, `20-world.js:44`; the Annex's door,
    x30-34 at y59, is still reached between them). **SWING** plays Emberdeep's kata as an `E.Combo` chain: slash,

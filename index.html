@@ -13304,7 +13304,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="9a82ebd543e5" data-file="src/front">
+<script type="text/plain" data-part="31c5fbd44f89" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -14104,12 +14104,13 @@ let welcomed = false;
 /** the hall's welcome, once a visit, the first time the hall shows with nothing open over it (a card or the inbox an
  *  address opened: once it closes; on a fresh start, the opening's end, A3 item 5): a fresh start (no address, or #hall)
  *  keeps the version as opened (front:opened), and Ilsa greets: her first line on a first visit that is no return
- *  (ret), else the notes left (or every one tried). quiet: no word this visit (a lost address's toast says more) */
+ *  (ret), else the notes left (or every one tried). quiet: no word this visit (a lost address's toast says more); nor
+ *  while the runes' flare waits (a return's mark lit the last: the flare says her last line, 60-toys.js stepRunes) */
 function welcome(fresh, ret, quiet) {
   if (welcomed) return;
   welcomed = true;
   if (fresh) keep.set('opened', E.version);
-  if (!quiet) ilsaSay(ilsaKind(!OPENED && !ret));
+  if (!quiet && !FLARE.pending) ilsaSay(ilsaKind(!OPENED && !ret));
 }
 
 /* ---------- the cards (E.Shell): a station's card, the Board's inbox, the waystone's directory, the pause menu's items,
@@ -14706,11 +14707,11 @@ function listPad() {
  * 48.5: 20-world.js floorTex), in the notes' order from the north, each dim (RUNE) until its note is tried and lit
  * (RUNE_HI) after. Drawn each frame from the tried marks, a decal on the floor, never baked into it (a mark would bake
  * the floor again). When a mark lights the last of them (Mark tried, a return's mark, another page's: markTried and
- * the storage event, 40-cards.js), the circle flares: a ring of light runs out from its centre, the runes blaze white
- * and sparks rise from each, with Emberdeep's chime (heard only after a gesture: 70-audio.js), and Ilsa says her last
- * line ("Every rune is lit": A6). Never on a load that finds them all lit, nor with no notes. The Wanderer pumps his
- * fist (Victory Fist Pump, 96-hero-clips.js:49), with motion capture only, as Emberdeep celebrates a level: a wish
- * played once he stands still, if that is within 3 s (30-hero.js) */
+ * the storage event, 40-cards.js), the circle flares (under a screen, as it closes): a ring of light runs out from its
+ * centre, the runes blaze white and sparks rise from each, with Emberdeep's chime (heard only after a gesture:
+ * 70-audio.js), and Ilsa says her last line ("Every rune is lit": A6). Never on a load that finds them all lit, nor
+ * with no notes. The Wanderer pumps his fist (Victory Fist Pump, 96-hero-clips.js:49), with motion capture only, as
+ * Emberdeep celebrates a level: a wish played once he stands still, if that is within 3 s (30-hero.js) */
 const RUNE_R = 48.5, RUNE_COL = { off: '#2f7f82', on: '#6fd6cc', blaze: '#e8fdff' };   // (RUNE's, RUNE_HI's: 20-world.js)
 /** the flare: the game time it began (null: none yet), one waiting for the hall's next step, and whether every rune
  *  was lit when last seen (a load's own reading: no flare for it) */
@@ -14732,9 +14733,11 @@ const runeStrokes = i => [[[-2.5, 0], [2.5, 0]], TWIGS[i % 6], TWIGS[(i % 6 + 1 
  *  session holds no storage event, so its replay never flares; a draw of Math.random, which a session counts into its
  *  checksum (engine:11433-11435), would put the replay off from that frame on. Particles are in no checksum */
 const SPARKS = E.rng(7);
-/** the hall's step: a flare waiting starts, its sparks thrown up from every rune (SPARKS, in update only) */
+/** the hall's step: a flare waiting starts, its sparks thrown up from every rune (SPARKS, in update only); never under a
+ *  Shell screen (Mark tried keeps the last note's card up, a return's mark opens the inbox): it waits for that to close,
+ *  so the flare, Ilsa's line and the fist pump are seen (and her welcome, waiting too, says nothing: 30-hero.js) */
 function stepRunes() {
-  if (!FLARE.pending) return;
+  if (!FLARE.pending || ui.screen) return;
   FLARE.pending = false; FLARE.t = game.time; sound('chime'); ilsaSay('done');   // (the chime once a gesture has come: 70-audio.js; Ilsa's last line, A6)
   hero.HCL_wish = { id: 'levelUp', rank: 1, until: game.time + 3 };   // (HCL_wishFor(h, 'levelUp', 1): 96-hero-clips.js:98, :142)
   const n = NOTES.length, PA = game.particles;
