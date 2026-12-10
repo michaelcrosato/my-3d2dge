@@ -546,6 +546,10 @@ out, so a tip set anywhere else is gone at the next step.
   "Embers 3/7" in the HUD; all seven make the Gate flare, and the Wanderer pumps a fist when he stops (Victory Fist
   Pump, `96-hero-clips.js:22`; A3's wish, `60-toys.js:35`: within 3 s of the pickup, standing still, with motion capture
   only, `30-hero.js:40-42`). Kept in `front:embers`.
+  Made at A6, from the review (`60-toys.js` `drawFinds`): an ember is drawn in depth, never emissive. Under the canvas
+  lighting an emissive draw comes back over the lit frame through all but a wall or a body (section 9, gap 17), and the
+  one behind the Board shone on its face on every desktop and TV; lit, the embers now take the floor's light, a little
+  dimmer there than on a phone, and the Board hides its own as a phone's does (group 18 reads its pixels).
 - *Rune pads,* six round the circle and RESET. Each USE changes the running engine while he stays in the Rune Hall
   (A6 item 4), and a tip shows the public call that did it (a `{code}` value in a line):
 
@@ -1979,7 +1983,8 @@ file; `test:changed` is green; squash-merged; and the full `npm test` in the bac
    probe and header (:19-24, :207) with them. The kata's filmstrip skips the opening with a first key
    (`50-arrive.js:152` consumes it), then presses J four times, each within its step's recover (engine:5673-5678; the
    command in section 5's Filmstrips). Progress gets A5's commit (`bc4153d`).
-8. Section 9: the three engine gaps found checking A6's facts (12 to 14), and those found while building it (15, 16), for A7's log.
+8. Section 9: the three engine gaps found checking A6's facts (12 to 14), and those found while building it and at its
+   review (15 to 17), for A7's log.
 
 Done when `front-test` drives every toy through `__front.toys` and the engine's input (group 18); no toy's state reads
 a real clock or the frame rate (`game.fps`, `game.hz`, `game.stats`, `performance.now`, `Date.now`): group 18 steps
@@ -2134,6 +2139,9 @@ Found while building A6, each worked around in the hall:
     flick rule reads (a flick the game read no steer for backs a menu out), so a game can't ask whether a move is held
     without changing how the next flick is read. The idle reads it only where the hall's walk already does (no Shell
     screen open, `60-toys.js` `stepIdle`).
+17. `r.prop` takes no `solid` (its queue's options, engine:2535): under the canvas lighting an emissive draw comes back
+    over the lit frame through everything but a wall or a body (engine:2783, :2873-2877), so a glow behind a sign or a
+    crate shows on its face. The hall draws its embers in depth instead (3.5; found at A6's review).
 
 ## 10. Traps, and what is out of scope
 

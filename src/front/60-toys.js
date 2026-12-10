@@ -210,12 +210,14 @@ function stepFinds() {
     if (TOY.found === ALL_FOUND) { TOY.flare = game.time; gateBurst(); hero.HCL_wish = { id: 'levelUp', rank: 1, until: game.time + 3 }; }   // (as the runes' flare wishes it: 60-toys.js stepRunes)
   });
 }
-/** the embers not yet found: a coal glinting on the floor, its glow pulsing on game time */
+/** the embers not yet found: a coal glinting on the floor, its glow pulsing on game time; drawn in depth, never
+ *  emissive: lit, an emissive draw comes back over the lit frame through everything but a wall or a body, and the one
+ *  behind the Board shone on its face */
 function drawFinds(r) {
   FINDS.forEach((e, i) => {
     if (TOY.found >> i & 1 || !r.visible(e.x, e.y, 0)) return;
     const f = .75 + .25 * Math.sin(game.time * 3 + i * 1.7);
-    r.queue(e.x, e.y, 1, g => { const [sx, sy] = r.w(e.x, e.y, 1); E.px.glow(g, 1); r.glowDisc(g, sx, sy, 5 * f, '#ff8a3a', .35 * f); E.px.poly(g, r.groundPts(e.x, e.y, 1.8, 6, 1), '#ffd36a'); }, { emissive: true, bias: .003 });
+    r.queue(e.x, e.y, 1, g => { const [sx, sy] = r.w(e.x, e.y, 1); E.px.glow(g, 1); r.glowDisc(g, sx, sy, 5 * f, '#ff8a3a', .35 * f); E.px.poly(g, r.groundPts(e.x, e.y, 1.8, 6, 1), '#ffd36a'); }, { bias: .003 });
   });
 }
 /** n embers thrown up from (x, y, z), in colour c (the toys' own stream) */

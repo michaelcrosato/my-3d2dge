@@ -107,12 +107,13 @@
 //      (USE, light(i)) kept in front:braziers, the Gate growing and roaring at the sixth; the seven embers (walked
 //      over) kept in front:embers, the HUD's count, the seventh's flare and fist pump; a reload with all of them
 //      playing nothing again; each pad's engine state and tip (VIEW by USE, TURN, WEATHER, FILTER, LAMP at 1280x800,
-//      SLOW over one game second), RESET (by USE) restoring what was there, the choices surviving the list view and
-//      restored out of the Rune Hall (walking, a jump); the toys' bits in stateHash and the snapshot; on a phone USE,
-//      LIGHT and SWING's touch buttons and LAMP lit, then unlit by force(40) within 2 s, its tip saying so; the idle
-//      kata at 8 s and the tour at 30 s (the camera moving, the zoom fixed, a key ending it and the follow back), none
-//      under reduced motion (the media query, Settings); storage blocked; and no toy reading the frame rate (the same
-//      steps at 60 and 120 frames a second, drawn, the same state; no real clock in 60-toys.js)
+//      SLOW over one game second), the ember behind the Board hidden with the lights on, RESET (by USE) restoring what
+//      was there, the choices surviving the list view and restored out of the Rune Hall (walking, a jump); the toys'
+//      bits in stateHash and the snapshot; on a phone USE, LIGHT and SWING's touch buttons and LAMP lit, then unlit by
+//      force(40) within 2 s, its tip saying so; the idle kata at 8 s and the tour at 30 s (the camera moving, the zoom
+//      fixed, a key ending it and the follow back), none under reduced motion (the media query, Settings); storage
+//      blocked; and no toy reading the frame rate (the same steps at 60 and 120 frames a second, drawn, the same state;
+//      no real clock in 60-toys.js)
 // It serves the repository as tools/labs-test.mjs does (tools/routes.json) and opens the file from disk; CHROMIUM_PATH
 // picks a browser. FRONT_TIMING=report (tools/test-run.mjs --all sets it) prints the timings the later groups take and
 // never fails on them. Usage: node tools/front-test.mjs (run node tools/build.mjs first). Exit code 1 on a failure.
@@ -2167,6 +2168,16 @@ console.log('18. toys (stepped)');
   check(JSON.stringify(s.kept[0].slice(0, 5)) === JSON.stringify(s.kept0.slice(0, 5)) && s.kept[0][5] === 1 && s.kept[1] === 'hall' && s.kept[2] === 'list', `the pads' choices survive the list view (L) and back while he stays in the Rune Hall (${JSON.stringify(s.kept[0])}; SLOW ends there)`, `the list and back: ${JSON.stringify({ before: s.kept0, after: s.kept })}`);
   check(JSON.stringify(s.walked[0]) === B && s.walked[1] === s.none && s.walked[2] === '' && JSON.stringify(s.before) !== B && JSON.stringify(s.jumped[0]) === B && s.jumped[1] === s.none && /^kits\//.test(s.jumped[2] || '') && !errors.length,
     `out of the Rune Hall, walking (to Emberwell) or by a waystone jump (to ${s.jumped[2]}), everything restored and the pads' record cleared (back on the pad used last, no tip)`, `out of the Rune Hall: ${JSON.stringify({ walked: s.walked, before: s.before, jumped: s.jumped })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // the ember hidden behind the Board, the lights on: the Board hides it (none of its coal's colour drawn over the lit
+  // frame where it lies, as an emissive draw would be: the canvas lighting masks a glow behind walls and bodies only)
+  const eb = await p.evaluate(() => {
+    const F = __front, G = F.game, R = G.r, e = F.toys.embers.find(x => Math.floor(x.x / 16) === F.layout.placeOf.board.cx - 1);
+    G.debug.teleport(e.x + 40, e.y + 8); G.advance(1 / 60, { draw: true });
+    const [sx, sy] = R.w(e.x, e.y, 1), d = G.screen.ctx.getImageData(Math.round(sx) - 3, Math.round(sy) - 3, 7, 7).data; let coal = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 211 && d[i + 2] === 106) coal++;
+    return { lit: G.lights.enabled, got: e.got, coal };
+  });
+  check(eb.lit && !eb.got && eb.coal === 0 && !errors.length, 'the ember behind the Board, the lights on: the Board hides it (no coal drawn over it)', `the ember behind the Board: ${JSON.stringify(eb)}`);
   // the toys' bits in the session's checksum: a use, a light, a dummy's lean each change game.stateHash with him still;
   // debug.snapshot() holds them
   const h = await p.evaluate(() => {
