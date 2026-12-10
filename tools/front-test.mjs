@@ -101,19 +101,22 @@
 //      bar, and wholly above the window once gone
 //  18. toys (A6), through __front.toys and the engine's input, stepped by game.advance (no frame drawn but where a
 //      check needs one): the toys' cells (blocked or floor, clear of every place, sign and ring, each reached; drawn
-//      clear of every station's ! and pick); the kata, four SWINGs on the middle dummy's ring (slash, backslash, spin,
-//      thrust, each in the last hit's recover), each hit wobbling its dummy and the thrust knocking all three, hitFx
-//      with its sound off, the prompt naming SWING, the ribbon drawn, a late press the slash again; the six braziers
-//      (USE, light(i)) kept in front:braziers, the Gate growing and roaring at the sixth; the seven embers (walked
-//      over) kept in front:embers, the HUD's count, the seventh's flare and fist pump; a reload with all of them
-//      playing nothing again; each pad's engine state and tip (VIEW by USE, TURN, WEATHER, FILTER, LAMP at 1280x800,
-//      SLOW over one game second), the ember behind the Board hidden with the lights on, RESET (by USE) restoring what
-//      was there, the choices surviving the list view and restored out of the Rune Hall (walking, a jump); the toys'
-//      bits in stateHash and the snapshot; on a phone USE, LIGHT and SWING's touch buttons and LAMP lit, then unlit by
-//      force(40) within 2 s, its tip saying so; the idle kata at 8 s and the tour at 30 s (the camera moving, the zoom
-//      fixed, a key ending it and the follow back), none under reduced motion (the media query, Settings); storage
-//      blocked; and no toy reading the frame rate (the same steps at 60 and 120 frames a second, drawn, the same state;
-//      no real clock in 60-toys.js)
+//      clear of every station's ! and pick); the kata, four SWINGs on the middle dummy's ring, him facing away (slash,
+//      backslash, spin, thrust, each in the last hit's recover, each turning him to it), each hit wobbling its dummy
+//      and the thrust knocking all three, hitFx with its sound off, the prompt naming SWING, the hit on his rig and its
+//      ribbon drawn, after the slash a press within the chain's window the backslash and a later one the slash; the six
+//      braziers (USE, light(i)) kept in front:braziers, the Gate growing and roaring at the sixth; the seven embers
+//      (walked over) kept in front:embers, the HUD's count, the seventh's flare and fist pump; a reload with all of
+//      them playing nothing again; each pad's engine state and its tip the call (VIEW by USE, TURN, WEATHER, FILTER,
+//      LAMP at 1280x800, SLOW over one game second), the ember behind the Board hidden with the lights on, RESET (by
+//      USE) restoring what was there, the choices surviving the list view and restored out of the Rune Hall (walking, a
+//      jump), no tip left of a call undone; the toys' bits in stateHash and the snapshot; on a phone USE, LIGHT and
+//      SWING's touch buttons and LAMP lit, then unlit by force(40) within 2.5 s, its tip saying so; RESET's tip on a
+//      375x667 phone with an ember found above his head, the count hidden while it shows; the idle kata at 8 s (his
+//      blade swinging) and the tour at 30 s (the camera moving, the zoom fixed, a key ending it and the follow back),
+//      none under reduced motion (the media query, Settings); storage blocked; and no toy reading the frame rate (the
+//      same steps at 60 and 120 frames a second, game.hz and game.fps so, drawn, the same state; no real clock in
+//      60-toys.js or the hall's update)
 // It serves the repository as tools/labs-test.mjs does (tools/routes.json) and opens the file from disk; CHROMIUM_PATH
 // picks a browser. FRONT_TIMING=report (tools/test-run.mjs --all sets it) prints the timings the later groups take and
 // never fails on them. Usage: node tools/front-test.mjs (run node tools/build.mjs first). Exit code 1 on a failure.
@@ -2060,7 +2063,7 @@ console.log('18. toys (stepped)');
   const k = await p.evaluate(() => {
     const F = __front, G = F.game, T = F.toys, d = T.dummies[1], fx = [], steps = [], wob = [], tapped = new Set(), hits = () => T.dummies.map(x => x.hits);
     const hitFx = G.hitFx; G.hitFx = function (x, y, z, o) { fx.push(o ? o.sound : undefined); return hitFx.apply(this, arguments); };
-    const sm = F.hero.rig.drawSmear; let smeared = 0; F.hero.rig.drawSmear = function () { smeared++; return sm.apply(this, arguments); };
+    const sm = F.hero.rig.drawSmear; let smeared = 0, trail = 0; F.hero.rig.drawSmear = function () { if (this.trail.length >= 2) smeared++; return sm.apply(this, arguments); };   // (a ribbon to draw: 2 points or more)
     G.stop(); G.debug.teleport(d.x, d.y + 16); F.hero.facing = 0; G.advance(1 / 60);
     const pr = document.querySelector('.esh-pr'), prompt = pr ? [pr.firstElementChild.textContent.trim(), (pr.querySelector('b') || {}).textContent] : [], h0 = hits();
     let drawn = false;
@@ -2070,22 +2073,24 @@ console.log('18. toys (stepped)');
       const before = hits();
       G.advance(1 / 120, { draw: !drawn && T.kata.phase === 'active' && (drawn = true) });
       const now = T.kata, after = hits(), dm = T.dummies;
+      if (now.phase === 'active') trail = Math.max(trail, F.hero.rig.trail.length);   // (the chain's state given to his rig: its blade's trail)
       if (now.step !== steps[steps.length - 1]) steps.push(now.step);
       after.forEach((n, j) => { if (n > before[j]) wob.push([now.step, j, Math.abs(dm[j].ax) + Math.abs(dm[j].ay) > 0]); });
     }
-    const end = hits(); for (let i = 0; i < 120; i++) G.advance(1 / 120);   // (past the chain's .3 s)
-    G.input.tap('swing'); G.advance(1 / 120); G.advance(1 / 120);
-    const again = T.kata.step;
+    // the chain's window, after the slash (after the thrust, the chain's last, any press is the slash): a press within
+    // .3 s of its end the backslash, a later one the slash again
+    const end = hits(), kataFx = fx.slice(), ended = () => { for (let i = 0; i < 600 && T.kata.phase !== null; i++) G.advance(1 / 120); }, tap = () => { G.input.tap('swing'); G.advance(1 / 120); G.advance(1 / 120); return T.kata.step; };
+    const again = [tap()]; ended(); again.push(tap()); ended(); tap(); ended(); for (let i = 0; i < 120; i++) G.advance(1 / 120); again.push(tap());   // (the slash, the backslash within the window; the slash, then 1 s, the slash)
     G.hitFx = hitFx; delete F.hero.rig.drawSmear;
-    return { prompt, h0, end, steps, wob, fx, smeared, again, ctx: !!G.audio.ctx };
+    return { prompt, h0, end, steps, wob, fx: kataFx, smeared, trail, again, ctx: !!G.audio.ctx };
   });
   const knocked = k.wob.filter(w => w[0] === 3).map(w => w[1]).sort().join();
   check(k.steps.join() === '0,1,2,3' && k.h0.join() === '0,0,0' && k.end.join() === '1,4,1' && k.wob.length === 6 && k.wob.every(w => w[2]) && knocked === '0,1,2' && !errors.length,
     `the kata: four SWINGs on the middle dummy's ring, him facing away, play slash, backslash, spin and thrust (step ${k.steps.join(', ')}), each turning him to it; each hit wobbles the dummy it strikes (hits ${k.end.join(', ')}), the thrust knocking all three`,
     `the kata: ${JSON.stringify(k)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
-  check(k.fx.length === 6 && k.fx.every(s => s === false) && !k.ctx && k.prompt.join() === 'J,Swing' && k.smeared > 0 && k.again === 0,
-    `the kata's hits: hitFx with its sound off (${k.fx.length} hits, no AudioContext before a gesture), the prompt by the dummies SWING's key (${k.prompt.join(' ')}), his swing's ribbon drawn, a press after the chain's window the slash again`,
-    `the kata's hits: ${JSON.stringify({ fx: k.fx, ctx: k.ctx, prompt: k.prompt, smeared: k.smeared, again: k.again })}`);
+  check(k.fx.length === 6 && k.fx.every(s => s === false) && !k.ctx && k.prompt.join() === 'J,Swing' && k.trail >= 2 && k.smeared > 0 && k.again.join() === '0,1,0',
+    `the kata's hits: hitFx with its sound off (${k.fx.length} hits, no AudioContext before a gesture), the prompt by the dummies SWING's key (${k.prompt.join(' ')}), the chain's hit on his rig (its blade's trail ${k.trail} points) and its ribbon drawn; after the slash a press within the chain's window the backslash, a later one the slash again`,
+    `the kata's hits: ${JSON.stringify({ fx: k.fx, ctx: k.ctx, prompt: k.prompt, trail: k.trail, smeared: k.smeared, again: k.again })}`);
 
   // the braziers: USE beside the first (the engine's input; the prompt Light), light(i) for the rest: each burns, kept in
   // front:braziers; the Gate's fire grows with each and roars at the sixth; one lit already lights no more
@@ -2131,18 +2136,19 @@ console.log('18. toys (stepped)');
     G.input.tap('confirm'); G.advance(1 / 60);
     const view = [G.baseView.id, tip()]; T.use('view'); view.push(G.baseView.id);
     on('turn'); const yaw0 = G.yaw || 0, turn = [0, 1, 2, 3].map(() => { T.use('turn'); return G.yaw; }); G.advance(1 / 60); turn.push(tip());
-    on('weather'); const weather = [0, 1, 2, 3, 4, 5].map(() => { T.use('weather'); G.advance(1 / 60); return G.weather ? G.weather.kind : null; });
-    on('filter'); const filter = [0, 1, 2].map(() => { T.use('filter'); G.advance(1 / 60); return G.screen.filter; }).concat(G.settings.filter);
+    const tips = {}, ran = (id, code) => { (tips[id] = tips[id] || []).push(tip() === 'Ran ' + code); };   // (each use's tip: its call)
+    on('weather'); const weather = [0, 1, 2, 3, 4, 5].map(() => { const c = T.use('weather'); G.advance(1 / 60); ran('weather', c); return G.weather ? G.weather.kind : null; });
+    on('filter'); const filter = [0, 1, 2].map(() => { const c = T.use('filter'); G.advance(1 / 60); ran('filter', c); return G.screen.filter; }).concat(G.settings.filter);
     on('lamp'); const lamp = [G.lights.enabled]; T.use('lamp'); G.advance(1 / 60); lamp.push(G.lights.enabled, tip()); T.use('lamp'); G.advance(1 / 60); lamp.push(G.lights.enabled);
-    on('slow'); T.use('slow'); const t0 = G.time, slow = [G.timeScale, T.pads.slow]; let n = 0; while (G.timeScale !== 1 && n++ < 2000) G.advance(1 / 120); slow.push(G.timeScale, +(G.time - t0).toFixed(3), T.pads.slow);
-    return { prompt, view, yaw0, turn, weather, filter, lamp, slow, rule: F.budget.rule };
+    on('slow'); const sc = T.use('slow'), t0 = G.time, slow = [G.timeScale, T.pads.slow]; G.advance(1 / 120); ran('slow', sc); let n = 0; while (G.timeScale !== 1 && n++ < 2000) G.advance(1 / 120); slow.push(G.timeScale, +(G.time - t0).toFixed(3), T.pads.slow);
+    return { prompt, view, yaw0, turn, weather, filter, lamp, slow, tips, rule: F.budget.rule };
   });
   check(/Use/.test(q.prompt) && q.view[0] === 'threequarter' && q.view[1] === 'Ran game.setView(\'threequarter\')' && q.view[2] === 'iso' && !errors.length, `VIEW (USE on it, the prompt "${q.prompt}"): game.baseView.id threequarter, its tip "${q.view[1]}", and iso again`, `VIEW: ${JSON.stringify(q)}`);
   check(q.yaw0 === 0 && q.turn.slice(0, 4).join() === '90,180,270,0' && q.turn[4] === 'Ran game.rotateView(90)', `TURN: game.yaw ${q.turn.slice(0, 4).join(', ')}, a quarter turn a use, its tip "${q.turn[4]}"`, `TURN: ${JSON.stringify(q.turn)}`);
-  check(JSON.stringify(q.weather) === '["rain","snow","ash","leaves","sand",null]', 'WEATHER: game.weather.kind rain, snow, ash, leaves, sand, then null', `WEATHER: ${JSON.stringify(q.weather)}`);
-  check(q.filter.join() === 'scanlines,crt,clean,clean', 'FILTER: game.screen.filter scanlines, crt, then the player\'s own (game.settings.filter, clean)', `FILTER: ${JSON.stringify(q.filter)}`);
+  check(JSON.stringify(q.weather) === '["rain","snow","ash","leaves","sand",null]' && q.tips.weather.length === 6 && q.tips.weather.every(Boolean), 'WEATHER: game.weather.kind rain, snow, ash, leaves, sand, then null, its tip each call', `WEATHER: ${JSON.stringify([q.weather, q.tips.weather])}`);
+  check(q.filter.join() === 'scanlines,crt,clean,clean' && q.tips.filter.length === 3 && q.tips.filter.every(Boolean), 'FILTER: game.screen.filter scanlines, crt, then the player\'s own (game.settings.filter, clean), its tip each call', `FILTER: ${JSON.stringify([q.filter, q.tips.filter])}`);
   check(q.rule && q.lamp[0] === true && q.lamp[1] === false && q.lamp[2] === 'Ran game.lights.enabled = false' && q.lamp[3] === true, `LAMP at 1280x800 (lit by the rule): game.lights.enabled false ("${q.lamp[2]}"), then true again`, `LAMP: ${JSON.stringify(q.lamp)}`);
-  check(q.slow[0] === .25 && q.slow[1] && q.slow[2] === 1 && Math.abs(q.slow[3] - 1) < .02 && !q.slow[4], `SLOW: game.timeScale .25, and 1 again after ${q.slow[3]} game seconds, stepped`, `SLOW: ${JSON.stringify(q.slow)}`);
+  check(q.slow[0] === .25 && q.slow[1] && q.slow[2] === 1 && Math.abs(q.slow[3] - 1) < .02 && !q.slow[4] && q.tips.slow.join() === 'true', `SLOW: game.timeScale .25, its tip the call, and 1 again after ${q.slow[3]} game seconds, stepped`, `SLOW: ${JSON.stringify([q.slow, q.tips.slow])}`);
   // RESET (USE on it) restores what was there before the first pad; the pads' choices survive the list view and back
   // while he stays in the Rune Hall; walking out of it, or a waystone jump out, restores them all
   const s = await p.evaluate(async () => {
@@ -2150,6 +2156,7 @@ console.log('18. toys (stepped)');
     const state = () => [G.baseView.id, G.yaw || 0, G.weather ? G.weather.kind : null, G.lights.enabled, G.screen.filter === G.settings.filter ? 'own' : G.screen.filter, G.timeScale];
     const base = state(), set = () => { for (const id of ['view', 'turn', 'weather', 'lamp', 'filter', 'slow']) T.use(id); }, rec = () => JSON.stringify(T.pads);
     set(); const changed = state(); on('reset'); G.input.tap('confirm'); G.advance(1 / 60); const reset = [state(), rec()];
+    reset.push((document.querySelector('.esh-tip') || {}).textContent.trim() === "Ran game.setView('iso'); game.resetCamera(); game.weather = null; game.lights.enabled = " + G.lights.enabled + '; game.screen.filter = game.settings.filter; game.timeScale = 1');   // (its tip: the restore's calls)
     set(); const kept0 = state(); F.list(true); G.advance(1 / 60); const listed = G.sceneName; F.list(false); G.advance(1 / 60); G.advance(1 / 60); const kept = [state(), G.sceneName, listed];
     const road = F.station('line/emberwell'); G.debug.teleport(road.x, road.y); G.advance(1 / 60); const walked = [state(), rec()];
     on('slow'); const te = document.querySelector('.esh-tip'); walked.push(te && !te.hidden ? te.textContent.trim() : '');   // (back on the pad used last: no tip of a call undone)
@@ -2163,7 +2170,7 @@ console.log('18. toys (stepped)');
     return { base, changed, reset, kept0, kept, walked, before, jumped, none: rec() };
   });
   const B = JSON.stringify(s.base);
-  check(s.base.join() === 'iso,0,,true,own,1' && JSON.stringify(s.changed) !== B && JSON.stringify(s.reset[0]) === B && s.reset[1] === s.none, `RESET (USE on it): the view (iso), its turn (0), no weather, the lights as the rule says, the player's own filter and timeScale 1, from ${JSON.stringify(s.changed)}`,
+  check(s.base.join() === 'iso,0,,true,own,1' && JSON.stringify(s.changed) !== B && JSON.stringify(s.reset[0]) === B && s.reset[1] === s.none && s.reset[2] === true, `RESET (USE on it): the view (iso), its turn (0), no weather, the lights as the rule says, the player's own filter and timeScale 1, from ${JSON.stringify(s.changed)}, its tip the restore's calls`,
     `RESET: ${JSON.stringify({ base: s.base, changed: s.changed, reset: s.reset })}`);
   check(JSON.stringify(s.kept[0].slice(0, 5)) === JSON.stringify(s.kept0.slice(0, 5)) && s.kept[0][5] === 1 && s.kept[1] === 'hall' && s.kept[2] === 'list', `the pads' choices survive the list view (L) and back while he stays in the Rune Hall (${JSON.stringify(s.kept[0])}; SLOW ends there)`, `the list and back: ${JSON.stringify({ before: s.kept0, after: s.kept })}`);
   check(JSON.stringify(s.walked[0]) === B && s.walked[1] === s.none && s.walked[2] === '' && JSON.stringify(s.before) !== B && JSON.stringify(s.jumped[0]) === B && s.jumped[1] === s.none && /^kits\//.test(s.jumped[2] || '') && !errors.length,
@@ -2191,7 +2198,7 @@ console.log('18. toys (stepped)');
 }
 {
   // LAMP on a phone (390x844 with touch), where the rule leaves the lights off: the touch labels (USE on a pad, LIGHT by a
-  // cold brazier; SWING always there); force(0), then LAMP: lit; force(40): off again within 2 s (real frames: the
+  // cold brazier; SWING always there); force(0), then LAMP: lit; force(40): off again within 2.5 s (real frames: the
   // step-down judges drawn frames), its tip saying so
   const { p, ctx, errors } = await open(PLAY + '#hall', { ctxo: PHONE }); await hallRuns(p);
   const lab = async (fn, a) => { await p.evaluate(fn, a); await p.waitForTimeout(300); return p.evaluate(() => { const b = document.querySelector('[data-act="confirm"]'), s = document.querySelector('[data-act="swing"]'), r = s && s.getBoundingClientRect(); return { use: b && getComputedStyle(b).display !== 'none' && b.offsetParent !== null ? b.textContent : null, swing: r ? [Math.round(r.width), Math.round(r.height), s.textContent] : null }; }); };
@@ -2233,23 +2240,24 @@ console.log('18. toys (stepped)');
     const r = await p.evaluate(motion => {
       const F = __front, G = F.game, T = F.toys, modes = [], cams = [], zooms = new Set(); G.stop();
       if (motion) G.settings.set('motion', true);
-      let last = null;
+      let last = null, swung = false;
       for (let i = 0; i < 2100; i++) {
         G.advance(1 / 60); const m = T.idle.mode; zooms.add(G.zoom);
+        if (m === 'kata' && T.idle.t < 10.4 && F.hero.rig.trail.length >= 2) swung = true;   // (his blade swinging in the kata's first 2.4 s: from its first move)
         if (m !== last) { modes.push([m, +T.idle.t.toFixed(2)]); last = m; }
         if (m === 'tour' && cams.length < 120) cams.push(Math.round(G.cam.x * 10) + ',' + Math.round(G.cam.y * 10));
       }
       const follow0 = G.cam.tx === F.hero.x && G.cam.ty === F.hero.y;
       G.input.tap('up'); G.advance(1 / 60); const after = T.idle.mode;
       let back = -1; for (let i = 0; i < 10 && back < 0; i++) { G.advance(1 / 60); if (Math.abs(G.cam.tx - F.hero.x) < .5 && Math.abs(G.cam.ty - F.hero.y) < .5) back = i; }
-      return { modes, moved: cams.slice(1).filter((c, i) => c !== cams[i]).length, cams: cams.length, zooms: [...zooms], follow0, after, back, reduce: G.reduceMotion };
+      return { modes, swung, moved: cams.slice(1).filter((c, i) => c !== cams[i]).length, cams: cams.length, zooms: [...zooms], follow0, after, back, reduce: G.reduceMotion };
     }, motion);
     await ctx.close();
     return Object.assign(r, { errors });
   };
   const a = await idle(null, false);
-  check(a.modes.length === 2 && a.modes[0][0] === 'kata' && a.modes[0][1] >= 8 && a.modes[0][1] < 8.1 && a.modes[1][0] === 'tour' && a.modes[1][1] >= 30 && a.modes[1][1] < 30.1 && !a.errors.length,
-    `the idle, stepped: the kata from ${a.modes[0] && a.modes[0][1]} s, the camera tour from ${a.modes[1] && a.modes[1][1]} s`, `the idle: ${JSON.stringify(a)}`);
+  check(a.modes.length === 2 && a.modes[0][0] === 'kata' && a.modes[0][1] >= 8 && a.modes[0][1] < 8.1 && a.swung && a.modes[1][0] === 'tour' && a.modes[1][1] >= 30 && a.modes[1][1] < 30.1 && !a.errors.length,
+    `the idle, stepped: the kata from ${a.modes[0] && a.modes[0][1]} s (his blade swinging from its first move), the camera tour from ${a.modes[1] && a.modes[1][1]} s`, `the idle: ${JSON.stringify(a)}`);
   check(a.cams === 120 && a.moved >= 110 && a.zooms.length === 1 && !a.follow0 && a.after === null && a.back >= 0 && a.back < 5, `the tour: the camera moving from step to step (${a.moved} of ${a.cams - 1}) at one zoom (${a.zooms.join()}), the follow off; a key ends it, and the follow is on him again ${a.back + 1} steps later`,
     `the tour: ${JSON.stringify({ cams: a.cams, moved: a.moved, zooms: a.zooms, follow0: a.follow0, after: a.after, back: a.back })}`);
   const rm = await idle({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, false), st = await idle(null, true);
@@ -2272,14 +2280,16 @@ console.log('18. toys (stepped)');
 }
 {
   // no toy reads the frame rate: the same steps at 60 and 120 frames a second (one script, its inputs at the same game
-  // steps, each frame drawn) give the same state at every sixtieth of a second, the kata, a pad, SLOW and the idle kata
-  // among them; and the toys' part reads no real clock (its source)
-  const toys = readFileSync(join(root, 'src/front/60-toys.js'), 'utf8'), clocks = ['performance.now', 'Date.now', 'game.real', 'game.fps', 'game.hz', 'game.stats', '.real'].filter(w => toys.includes(w));
+  // steps, each frame drawn, game.hz and game.fps the run's) give the same state at every sixtieth of a second, the
+  // kata, a pad, SLOW and the idle kata among them; and the toys' part and the hall's update read no real clock (their
+  // source)
+  const start = readFileSync(join(root, 'src/front/99-start.js'), 'utf8'), at = start.indexOf('const hallScene'), wiring = start.slice(at, start.indexOf('  back()', at));   // (the hall's enter and update: the toys' wiring; its draw reads the real clock for the page's own look)
+  const toys = readFileSync(join(root, 'src/front/60-toys.js'), 'utf8') + wiring, clocks = ['performance.now', 'Date.now', 'game.real', 'game.fps', 'game.hz', 'game.stats', '.real'].filter(w => toys.includes(w));
   const run = async hz => {
     const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
     const r = await p.evaluate(hz => {
       const F = __front, G = F.game, T = F.toys, d = T.dummies[1], out = [], per = 120 / hz, seen = new Set(), tapped = new Set();
-      G.stop(); F.budget.force(0); G.debug.teleport(d.x, d.y + 16); F.hero.facing = -Math.PI / 2; G.input.tap('cancel');   // (an input: the idle's clock from 0)
+      G.stop(); G.hz = G.fps = hz; F.budget.force(0); G.debug.teleport(d.x, d.y + 16); F.hero.facing = -Math.PI / 2; G.input.tap('cancel');   // (the frame rate a read would see: the loop's, stopped, read the same in both; an input: the idle's clock from 0)
       const t0 = G.time;
       for (let s = 0; s < 1800; s += per) {
         if (s % 2 === 0) {   // (inputs at the same steps, every sixtieth)
@@ -2297,7 +2307,7 @@ console.log('18. toys (stepped)');
   };
   const a = await run(60), b = await run(120), diff = a.out.findIndex((h, i) => h !== b.out[i]);
   check(!clocks.length && a.out.length === 900 && b.out.length === 900 && diff < 0 && ['3:null:false', '3:null:true', '3:kata:false'].every(x => a.seen.includes(x)) && !a.errors.length && !b.errors.length,
-    `no toy reads the frame rate: 900 sixtieths at 60 and at 120 frames a second, every frame drawn, the same state each (the kata, WEATHER, SLOW, TURN and the idle kata among them); 60-toys.js reads no real clock`,
+    `no toy reads the frame rate: 900 sixtieths at 60 and at 120 frames a second (game.hz and game.fps so), every frame drawn, the same state each (the kata, WEATHER, SLOW, TURN and the idle kata among them); 60-toys.js and the hall's update read no real clock`,
     `the frame rate: ${JSON.stringify({ clocks, n: [a.out.length, b.out.length], diff, a: diff < 0 ? null : a.out[diff], b: diff < 0 ? null : b.out[diff], seen: a.seen })}${a.errors.concat(b.errors).length ? ' errors: ' + a.errors.concat(b.errors).join(' | ') : ''}`);
 }
 

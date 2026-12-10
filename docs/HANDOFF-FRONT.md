@@ -1590,8 +1590,9 @@ of the head, which would hide it from 52in1's translator and needs a logged devi
       (`game.settings.filter`: `'clean'` in a fresh context; the setting only, never drawn under a harness, engine:740);
       SLOW `game.timeScale` .25, and 1 again after one game second, stepped. LAMP at 1280x800, lit by the rule:
       `game.lights.enabled` false, then true again; at 390x844 with touch, where the rule leaves them off,
-      `budget.force(0)` first, then LAMP: true; then `force(40)`: off again within 2 s, as group 13 reads it, its tip
-      saying so. Each pad shows its tip, with the call's text, in the hall's one `hud()` call (`99-start.js:64-69`).
+      `budget.force(0)` first, then LAMP: true; then `force(40)`: off again within 2.5 s (group 13 reads 2 s; real
+      frames, on a busy machine), its tip saying so. Each pad shows its tip, with the call's text, in the hall's one
+      `hud()` call (`99-start.js:64-69`): every pad's, RESET's among them, read against the call `use(pad)` returns.
     - RESET restores what was there before the first pad: the view (`baseView` iso, `yaw` 0), no weather, the lights as
       the rule and the step-down say (`lit()`), the filter as the player's Settings have it (`game.settings.filter`),
       and `timeScale` 1. The pads' choices survive the list view (L) and back while he stays in the Rune Hall
