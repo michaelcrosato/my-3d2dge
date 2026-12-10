@@ -542,6 +542,16 @@ out, so a tip set anywhere else is gone at the next step.
 | SLOW | `game.timeScale = .25` for 4 s, restored by `game.after(1, …, { keep: true })` (one game second at .25), whose handle SLOW keeps and cancels on a second SLOW and on RESET (`after` returns `{ cancel() }`, engine:3325: a first SLOW's timer would cut a second one short). `leave()`, a waystone jump, `pageshow` and the hall's `enter` already set `timeScale` back to 1 (`50-arrive.js:77`, :193; `40-cards.js:319`; `99-start.js:78`) |
 | RESET | restores the view (`game.setView('iso')`, the scene's) and its turn (`game.resetCamera()`, engine:3106; `setView` keeps the turn, :3091), the weather (`null`), the lights (`lightsFor(true)`, `25-lights.js:27`), the filter to the player's own setting (`game.screen.filter = game.settings.filter`) and time (`timeScale` 1, SLOW's timer cancelled); leaving the Rune Hall does too (A6 item 4) |
 
+- Made at A6, the toys' cells (`10-plan.js` `TOY_CELLS`, each clear of every slot, ring and sign, and every one
+  reached from the circle: group 18): the cold braziers at (61,45) in the Forge (between its anvils' columns, under the
+  Vault's door), (65,34) in the Vault, (8,47) in the Workshop, (30,21) and (34,26) on the road (either side of its
+  milestones' column, x32) and (40,8) in the apse; the embers at (34,31) on the road, (19,2) in the apse, (72,41) in the
+  Forge's far corner, (70,37) in the Vault's, (2,59) in the Workshop's, (18,41) behind the Board and (38,40) behind the
+  north-east pillar; the pads five cells out from the circle's centre, clockwise from the north (VIEW (32,43), TURN
+  (36,45), WEATHER (36,51), LAMP (32,53), FILTER (28,51), SLOW (28,45)), and RESET at (32,55), south of them on the way
+  to the dummies. A pad is a dark plate on the floor ringed in the runes' teal (RESET's in gold) with a glyph of its own,
+  bright while he stands on it or what it set holds; it has no name as a word (4.8). Its near test is 9 units, a cold
+  brazier's 24 (any side of its cell), an ember is picked up within 10.
 - *Runes,* one per To check note round the circle's rim (31 today), each lit when its note is marked tried. All lit:
   the circle flares, a chime, a fist pump.
 - Made at A3: the flare's sparks draw on the hall's own stream (`E.rng`: `SPARKS`, `60-toys.js`), never `Math.random`:
