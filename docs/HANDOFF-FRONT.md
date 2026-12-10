@@ -569,6 +569,12 @@ move stretched to .6 s). After 30 s, one loop of a camera-only tour (the road, t
 Workshop, back): the follow off and `game.focus` stepped at a fixed zoom, as the opening's pan does (`50-arrive.js:145`,
 :156; the follow re-focuses after every update, engine:3617-3621). Any input ends it, and the follow comes back on
 (`game.follow(hero)`, as `openEnd` does, :182).
+Made at A6 (`60-toys.js` `stepIdle`): the idle kata starts at its loop's first move (`titleKata` read from 3.2 s in,
+where its slash begins, `IDLE_AT.moves`), so at 8 s he swings at once rather than 3.2 s later; the tour runs its stops
+at 140 units a second, each leg eased (`inOutCubic`, at least 2 s) and a 1.2 s pause at each stop, about 25 s in all,
+its last leg back to him; once round, the follow comes back and the kata goes on, the tour not again until an input
+has reset the clock. The clock is set back by a walk he was sent on and by a swing under way, as well as by input; a
+Shell screen holds it (not counted, not reset) and ends a kata or a tour.
 
 **Small rewards:** the Board's plaque counts down; the bar reads "To check · 4 left"; Ilsa's line changes; the Gate's
 fire grows with the braziers and embers (its halo, flames and light, never a re-bake: 3.8's Lights).
