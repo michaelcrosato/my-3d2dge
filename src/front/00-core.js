@@ -46,6 +46,24 @@ const say = (id, values, en) => E.t(id, values, en);
 /* ---------- saved values: E.store under front:<key> (the hall's alone; Emberdeep's ed:* keys are never written) ---------- */
 const keep = { get: (k, fallback = null) => E.store.get('front:' + k, fallback), set: (k, v) => E.store.set('front:' + k, v), remove: k => E.store.remove('front:' + k) };
 
+/* ---------- the address ---------- */
+/** the address's place: its hash, decoded */
+const place = () => { const h = location.hash.slice(1); try { return decodeURIComponent(h); } catch (e) { return h; } };
+/** the address's ?lang=, or '' */
+const langOf = () => { try { return new URLSearchParams(location.search).get('lang') || ''; } catch (e) { return ''; } };
+/** an address with key=value put before its # */
+const withParam = (href, kv) => { const i = href.indexOf('#'), a = i < 0 ? href : href.slice(0, i), h = i < 0 ? '' : href.slice(i); return a + (a.includes('?') ? '&' : '?') + kv + h; };
+// a return's language: a load at the address front:left describes (50-arrive.js leave: the key left, #at/<key> or
+// #board/<slug>, or its page, #<page id>, where a carried page's All labs drops the query) with no ?lang= in the address
+// and one in the record has it put back, and E.lang reads the address again, before the game is made: so the words the
+// engine makes with the game (the corner's menu label) come back in it too, as every word the hall shows does
+// (returned(), 50-arrive.js, checks the record against the plan and forgets it)
+{
+  const L = keep.get('left', null), h = place();
+  if (L && typeof L === 'object' && typeof L.lang === 'string' && L.lang && !langOf() && (h === 'at/' + L.key || (h.startsWith('board/') && 'check/' + h.slice(6) === L.key) || (!!L.page && h === L.page)))
+    try { window.history.replaceState(window.history.state, '', withParam(location.pathname + location.search + location.hash, 'lang=' + encodeURIComponent(L.lang))); E.lang.load(); } catch (e) { /* a sandboxed frame: the browser's language */ }
+}
+
 /* ---------- the game ---------- */
 const game = new E.Game({ canvas: 'front-screen', res: 'ps1', expand: true, view: 'iso', bg: BG, fullscreen: false });
 

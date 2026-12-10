@@ -677,7 +677,8 @@ engine at all.
 `plan()` throws when a section id equals a hall word (`hall`, `gate`, `board`, `at`, `wing`, `list`) or a page id.
 
 **Leaving** (Play, or a link on a card):
-1. `E.store` `front:left = { key, v, lang }` (no date), where `lang` is the address's `?lang=`, if any;
+1. `E.store` `front:left = { key, v, lang }` (no date), where `lang` is the address's `?lang=`, if any (and, made at A7,
+   `page`, the page left: below);
 2. `history.replaceState` to `#at/<key>`, or `#board/<slug>` for a note;
 3. a 0.35 s swirl in game time with the portal sound (a plain fade under reduced motion);
 4. `anchor.click()` on the list's own anchor, so the address is exactly the one the list opens. Or, on an anchor the
@@ -726,6 +727,13 @@ unseen on the frozen blank for its first .3 s (:3594, :3539) and opens on the ha
   :203) does not: the corner's menu label (engine:3864, shown on a phone) keeps the language of the address as it came.
   A7 either logs this or puts the language back before `00-core.js:50` makes the game (A7 item 1). With storage
   blocked, the browser's language shows.
+  Made at A7 (a call, its own commit): the language goes back before the game is made. `front:left` names the page
+  left too (`{ key, v, lang, page }`, `leave()`), so `00-core.js` can tell a return it describes (`#at/<key>`,
+  `#board/<slug>` or `#<page>`) before the plan is made: it puts `lang=` into the address and calls `E.lang.load()`
+  just before `new E.Game`, so the corner's menu label comes back in the language with every other word (section 5's
+  group 7 reads it as `[Méñú ··]` after an All labs from `?lang=en-XA#at/line/emberwell`). `returned()` still checks
+  the record against the plan and forgets it, and puts the language back itself only for a record with no `page`,
+  left by v0.114.0 or earlier (after the game is made: its corner keeps the address's first language).
 - Scarfrunner, the Vehicle Lab, the Track Lab and the starters (`?play=2d`, `?play=3d`) have no labs link: their way
   home is Back or the hub (owner question 5).
 

@@ -42,8 +42,6 @@ const F = window.__front = {
 };
 window.__game = { game, front: F };   // the house's shape (src/starter/90-start.js), for the tools and tests
 const de = document.documentElement;
-/** the address's place: its hash, decoded */
-const place = () => { const h = location.hash.slice(1); try { return decodeURIComponent(h); } catch (e) { return h; } };
 /** is the address one of the list's forms (#list, #<section id>: the list shown over the hall)? */
 const listForm = () => PLAY.lists.includes(place());
 

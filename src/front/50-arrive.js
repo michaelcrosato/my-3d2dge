@@ -7,16 +7,12 @@
  * circle and a toast. A return (#at/..., #board/<slug>, #<page id>) irises in on the station left, from a blank scene,
  * since go() plays nothing before a scene runs. A note's return, once marked, settles the address on what shows
  * (#at/<the next note> or #board), so a reload or a Back to it marks nothing again.
- * Leaving (a card's Play or one of its links): E.store front:left = { key, v, lang } (no date), the address replaced by
+ * Leaving (a card's Play or one of its links): E.store front:left = { key, v, lang, page } (no date), the address replaced by
  * #at/<key> (#board/<slug> for a note) so the browser's Back comes here, a swirl into the leave scene, then the list's
  * own anchor clicked, so the address is exactly the one the list opens (a copy with &lang= where the address has
  * ?lang=). Coming back by the back-forward cache (pageshow, persisted) finds the leave scene: the hall again, an iris,
  * and what the return opens. Nothing needs storage: with it blocked the address alone brings him back */
 
-/** the address's ?lang=, or '' */
-const langOf = () => { try { return new URLSearchParams(location.search).get('lang') || ''; } catch (e) { return ''; } };
-/** an address with key=value put before its # */
-const withParam = (href, kv) => { const i = href.indexOf('#'), a = i < 0 ? href : href.slice(0, i), h = i < 0 ? '' : href.slice(i); return a + (a.includes('?') ? '&' : '?') + kv + h; };
 /** the wing a #wing/<id> names: a wing's own id, or a section's (kits: the Forge, the first of its two) */
 const wingFor = id => WINGS.includes(id) ? id : id === 'check' ? 'board' : id === 'line' ? 'road' : id === 'kits' ? 'forge' : id === 'keep' || id === 'temporary' ? 'workshop' : sectionOf(id) ? 'annex' : null;
 
@@ -56,8 +52,9 @@ function arrive(R) {
 }
 /** replace the address's hash (no new history entry, no hashchange) */
 const settle = h => { try { window.history.replaceState(window.history.state, '', location.pathname + location.search + '#' + h); } catch (e) { /* a sandboxed frame: the hash stays */ } };
-/** a return described by front:left (the address names its key or its page): put its language back in the address if
- *  the way home dropped it, and forget it */
+/** a return described by front:left (the address names its key or its page): its language back in the address if the
+ *  way home dropped it (00-core.js has put it back before the game was made, but for a record with no page, left by an
+ *  earlier version), and the record forgotten */
 function returned(h) {
   const left = keep.get('left', null); if (!left || typeof left !== 'object') return;
   const s = P.byKey[left.key], page = s ? s.play : null, key = h.startsWith('at/') ? h.slice(3) : h.startsWith('board/') ? 'check/' + h.slice(6) : null;
@@ -72,7 +69,7 @@ function returned(h) {
 function leave(s, a) {
   if (F.leaving || !a) return;
   const lang = langOf();
-  keep.set('left', { key: s.key, v: E.version, lang });
+  keep.set('left', { key: s.key, v: E.version, lang, page: s.play });
   try { window.history.replaceState(window.history.state, '', '#' + (s.note ? 'board/' + s.slug : 'at/' + s.key)); } catch (e) { /* a sandboxed frame: the hash stays */ }
   goal = null; ui.hide(); game.timeScale = 1; sound('portal');   // (a fade steps on the scaled dt; the sound: 70-audio.js)
   const p = P.placeOf[s.note ? 'board' : s.key];

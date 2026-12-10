@@ -918,6 +918,35 @@ for (const [name, init] of [['', undefined], [', storage blocked', NOSTORE]]) {
   await ctx.close();
 }
 
+{
+  // (A7) a return's language, with storage (it rides front:left; with storage blocked the browser's language shows): from
+  // ?lang=en-XA#at/line/emberwell, Play (its focused button read as the line) goes to ?play=arena&lang=en-XA; the page's
+  // All labs (?#arena: it drops the whole query) comes back to ?lang=en-XA#arena, Emberwell's card open, the card, the bar
+  // and the corner's menu label (made with the game: the language is put back before it) pseudo-localised, and
+  // front:left gone; a later visit with no ?lang and no return hash is English
+  const plain = s => /\p{L}{3,}/u.test(s) && !/[[\]áéíóúñçÁÉÍÓÚÑÇ]/.test(s);
+  const words = () => ({ search: location.search, hash: location.hash, code: My3D2dge.lang.code, screen: __front.ui.screen, card: __front.card, left: My3D2dge.store.get('front:left', null),
+    card_: [...document.querySelectorAll('.esh-sh')].flatMap(e => e.innerText.split('\n').map(x => x.trim()).filter(Boolean)), bar: [...document.querySelectorAll('#front-bar [data-line], #front-count')].map(e => e.textContent.trim()),
+    corner: (document.querySelector('#e3-corner button') || { getAttribute: () => null }).getAttribute('aria-label') });
+  const { p, ctx, errors } = await open(PLAY + '?lang=en-XA#at/line/emberwell'); await hallRuns(p);
+  const play = await p.evaluate(() => My3D2dge.t('front.card.play', null, 'Play'));
+  await p.waitForFunction(t => __front.ui.screen === 'card' && document.activeElement && document.activeElement.textContent.trim() === t, play, { timeout: 8000 }).catch(() => {});
+  await Promise.all([p.waitForURL(u => /[?&]play=arena\b/.test(u), { timeout: 20000 }).catch(() => {}), p.keyboard.press('Enter')]);
+  const away = new URL(p.url()).search;
+  await p.waitForFunction(() => document.querySelector('a.to-labs'), null, { timeout: 20000 }).catch(() => {});
+  const left = await p.evaluate(() => My3D2dge.store.get('front:left', null)).catch(() => null);
+  await Promise.all([p.waitForURL(u => !new URL(u).searchParams.get('play'), { timeout: 20000 }).catch(() => {}), p.locator('a.to-labs').click()]);
+  await p.waitForFunction(() => window.__front && __front.game.sceneName === 'hall' && __front.ui.screen === 'card', null, { timeout: 30000 }).catch(() => {});
+  const back = await p.evaluate(words).catch(e => ({ threw: String(e) }));
+  await p.goto('about:blank'); await p.goto(PLAY); await hallRuns(p);
+  const later = await p.evaluate(words).catch(e => ({ threw: String(e) }));
+  const lined = back.card_ && back.card_.length && back.bar.length === 4 && !back.card_.concat(back.bar).some(plain) && back.bar.every(t => /[[\]]/.test(t)) && /^\[/.test(back.corner || '');
+  check(away === '?play=arena&lang=en-XA' && left && left.lang === 'en-XA' && left.page === 'arena' && back.search === '?lang=en-XA' && back.hash === '#arena' && back.code === 'en-XA' && back.card === 'line/emberwell' && lined && back.left === null
+    && later.code === 'en' && !later.search && later.bar && later.bar.every(t => !/[[\]]/.test(t)) && later.corner && !/[[\]]/.test(later.corner) && !errors.length,
+    `?lang=en-XA#at/line/emberwell: Play goes to ${away}; its All labs comes back to ${back.search}${back.hash} (${back.code}), Emberwell's card, the bar and the corner's ${JSON.stringify(back.corner)} pseudo-localised, front:left gone; a later visit English (${later.code}, ${JSON.stringify(later.corner)})`,
+    `a return's language: ${JSON.stringify({ away, left, back, later })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
 if (HOME === 'hall') {
   // a page opened from the list view (Every page, then the page: D132's two taps) comes back to it: Back is #list, the
   // list over the hall in its list scene, not a station (README: "the station you left, or the list")
