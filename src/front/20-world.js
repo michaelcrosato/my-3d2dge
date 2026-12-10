@@ -157,7 +157,7 @@ function drawWorld(r) {
   map.drawFloor(r); map.queueWalls(r);
   const near = F.near(), marked = markedPlaces(), t = game.time, L = game.lights, on = L.enabled;
   r.decal(() => { for (const p of P.places) r.groundRing(p.x, p.y, 7, RUNE_HI, p.key === near ? .95 : .35); }, { emissive: .6 });
-  drawRunes(r);
+  drawRunes(r); drawToys(r);   // (the runes and the toys: 60-toys.js)
   // the Hall's four braziers, lit from the first frame (05-look.js: Emberdeep's), and the rune light over the circle
   for (const b of P.braziers) {
     const bt = t + b.phase; queueBrazier(r, { x: b.x, y: b.y, t: bt, color: BRAZIER.color }); fireHalo(r, b.x, b.y, 14, bt);

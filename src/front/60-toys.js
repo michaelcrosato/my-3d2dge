@@ -1,4 +1,4 @@
-/* ---------- the toys (docs/HANDOFF-FRONT.md 3.5): A3 the runes; A6 the rest ----------
+/* ---------- the toys (docs/HANDOFF-FRONT.md 3.5): A3 the runes; A6 the rest (below them) ----------
  * The runes: one per To check note round the rune circle's rim, in the band of glyphs the floor holds (its radius
  * 48.5: 20-world.js floorTex), in the notes' order from the north, each dim (RUNE) until its note is tried and lit
  * (RUNE_HI) after. Drawn each frame from the tried marks, a decal on the floor, never baked into it (a mark would bake
@@ -55,3 +55,108 @@ function drawRunes(r) {
     r.queue(x, y, 0, g => { const [sx, sy] = r.w(x, y, 0); r.glowDisc(g, sx, sy, f > 0 ? 4 + 4 * f : 2.5, RUNE_COL.on, f > 0 ? .24 : .1); }, { emissive: true, bias: -.01 });
   }
 }
+
+/* ---------- the dummies and the kata (A6; docs/HANDOFF-FRONT.md 3.5 item 3) ----------
+ * Three straw training dummies by the Hall's south wall (10-plan.js TOY_CELLS), each on Emberdeep's training-dummy spring
+ * and drawn as Emberdeep draws one (src/emberdeep/92-gallery.js:18-42, copied: front-test group 10 compares them). SWING
+ * (J, X, the pad's square, the touch button) plays Emberdeep's title kata as an E.Combo chain: slash, backslash, spin,
+ * thrust (90-scenes.js:177), one press a hit, read as the engine's own example reads it (input.buffered, then consumed:
+ * a press waits .15 s for the chain to take it): a press in a hit's recover, or within the chain's .3 s after it, flows
+ * into the next; a later one starts over at the slash. A swing stops a clip he plays at once (96-hero-clips.js:102). A hit
+ * is the game's (Attack.hits, at Emberdeep's blade's reach and arc: BLADE_HIT, 25-skills-core.js:134-135): game.hitFx's
+ * sparks, star, hit-stop and rumble, with its own sound off (it would make the AudioContext before a gesture:
+ * 70-audio.js), the hall's clang, and the dummy's wobble (react's push, 3 + kb * .02: 92-gallery.js:42). The thrust, the
+ * chain's last, knocks all three with a chime: the hall's own finisher (the outer two stand past any blade's reach of the
+ * middle one's ring). All on dt; the straw flies on the toys' own stream (TOY_RNG), in update only ---------- */
+/** the kata: Emberdeep's title hero's moves, in order (src/emberdeep/90-scenes.js:177) */
+const KATA = ['slash', 'backslash', 'spin', 'thrust'];
+/** the chain SWING plays: the kata's moves as E.MOVES has them, a press within .3 s of a hit's end chaining the next */
+const CHAIN = new E.Combo(KATA);
+/** a blade's reach (world units, a dummy's r added), half its arc (radians) and its knockback, by move: Emberdeep's
+ *  Blade Dance (src/emberdeep/25-skills-core.js:134-135) */
+const BLADE = { slash: { range: 27, half: 1.35, kb: 70 }, backslash: { range: 27, half: 1.35, kb: 70 }, spin: { range: 34, half: Math.PI, kb: 180 }, thrust: { range: 38, half: .45, kb: 220 } };
+/** the toys' own stream: their straw, sparks and embers, drawn in update only (never Math.random, never in a draw) */
+const TOY_RNG = E.rng(11);
+/** a training dummy's body: its lean on a damped spring, hit by a push and drawn as a post, a stuffed body and a sack
+ *  head (src/emberdeep/92-gallery.js:22-40, word for word, E.px for px; its kick, which draws Math.random, left out) */
+const dummyBody = () => ({ ax: 0, ay: 0, vx: 0, vy: 0,
+    hit(ang, k) { this.vx += Math.cos(ang) * k; this.vy += Math.sin(ang) * k; },
+    update(dt) { this.vx += (-this.ax * 90 - this.vx * 7) * dt; this.vy += (-this.ay * 90 - this.vy * 7) * dt; this.ax += this.vx * dt; this.ay += this.vy * dt; this.ax = clamp(this.ax, -1.2, 1.2); this.ay = clamp(this.ay, -1.2, 1.2); },
+    draw(g, ox, oy, view) {
+      const s = (view.zoom || 1), P0 = (x, y, z) => { const q = view.p(x, y, z); return [ox + q[0], oy + q[1]]; };
+      const lean = (z, k = 1) => [this.ax * z * .35 * k, this.ay * z * .35 * k];
+      const wood = E.tones('#7a5634'), straw = E.tones('#d8b25a'), sack = E.tones('#c8a878');
+      const [b0x, b0y] = P0(0, 0, 0), [l1x, l1y] = lean(10), [b1x, b1y] = P0(l1x, l1y, 10);
+      E.px.line(g, b0x, b0y, b1x, b1y, wood.sh, Math.max(2, Math.round(2 * s))); E.px.line(g, b0x - 1, b0y, b1x - 1, b1y, wood.lt);
+      E.px.rect(g, b0x - 3 * s, b0y - 1, 6 * s, 2, wood.deep);
+      const [tx, ty] = lean(17), [c0x, c0y] = P0(l1x, l1y, 10), [c1x, c1y] = P0(tx, ty, 18);
+      E.px.poly(g, [[c0x - 3.5 * s, c0y], [c1x - 4 * s, c1y], [c1x + 4 * s, c1y], [c0x + 3.5 * s, c0y]], straw.sh);
+      E.px.poly(g, [[c0x - 2.5 * s, c0y - 1], [c1x - 3 * s, c1y + 1], [c1x + 1 * s, c1y + 1], [c0x + .5 * s, c0y - 1]], straw.base);
+      for (let i = 0; i < 4; i++) E.px.line(g, c0x - 3 + i * 2 * s, c0y, c0x - 4 + i * 2.2 * s, c0y + 2 * s, straw.lt);
+      const [ax1, ay1] = lean(16, 1.2), [armL, armLy] = P0(ax1 - 1, ay1 - 6, 16), [armR, armRy] = P0(ax1 - 1, ay1 + 6, 16);
+      E.px.line(g, armL, armLy, armR, armRy, wood.base, Math.max(1, Math.round(1.5 * s)));
+      const [hx0, hy0] = lean(23, 1.3), [hx, hy] = P0(hx0, hy0, 23);
+      E.px.disc(g, hx, hy, 3.6 * s, sack.sh); E.px.disc(g, hx - .6, hy - .6, 2.9 * s, sack.base);
+      E.px.rect(g, hx - 2 * s, hy - 1 * s, 1, 1, '#3a2a1a'); E.px.rect(g, hx + 1 * s, hy - 1 * s, 1, 1, '#3a2a1a'); E.px.line(g, hx - 1.5 * s, hy + 1.5 * s, hx + 1.5 * s, hy + 1.5 * s, '#8a3a2a');
+      E.px.line(g, hx - 1, hy - 3.6 * s, hx + 2, hy - 4.6 * s, straw.lt);
+    } });
+/** a dummy's size (Emberdeep's archetype's r, 92-gallery.js:19: a hit test adds it to the reach) */
+const DUMMY_R = 5;
+/** the dummies: where each stands, its ring (where he stands to swing), its body, the hits it has taken */
+const DUMMIES = P.toys.dummies.map(d => Object.assign({ r: DUMMY_R, hits: 0, body: dummyBody() }, d));
+/** SWING: the chain's next hit, or its first (false while a hit winds up or strikes: the press waits in the buffer).
+ *  It stops a clip he plays at once, as an action does in Emberdeep (96-hero-clips.js:102) */
+function swing() {
+  if (!CHAIN.press()) return false;
+  HCL_stop(hero, .07);
+  return true;
+}
+/** a dummy struck: its wobble (react's push, 92-gallery.js:42), a hit counted, the hit's sparks, star, hit-stop and rumble
+ *  where the blade meets it (game.hitFx, its own sound off), and straw flying */
+function strike(d, kb) {
+  const a = Math.atan2(d.y - hero.y, d.x - hero.x);
+  d.body.hit(a, 3 + kb * .02); d.hits++;
+  game.hitFx(hero.x + (d.x - hero.x) * .65, hero.y + (d.y - hero.y) * .65, 11, { sound: false, angle: a });
+  game.particles.add({ kind: 'bit', x: d.x, y: d.y, z: 16, vx: (TOY_RNG() - .5) * 60, vy: (TOY_RNG() - .5) * 60, vz: 60, g: 300, max: .8, color: '#d8b25a' });
+}
+/** the kata's step: the chain's hit swinging on, and while it can connect, each dummy in its blade's reach and arc struck
+ *  once (the thrust's knocking all three, with a chime); the dummies' springs */
+function stepKata(dt) {
+  CHAIN.update(dt);
+  if (CHAIN.active) {
+    const at = CHAIN.current, n = at.spec.name, B = BLADE[n] || BLADE.slash;
+    CHAIN.hits(DUMMIES, d => E.inArc(hero, hero.facing, d, B.range, B.half), d => {
+      strike(d, B.kb); sound('clang');   // (once a gesture has come: 70-audio.js)
+      if (n === 'thrust') { for (const o of DUMMIES) if (!at.hit.has(o)) { at.hit.add(o); strike(o, B.kb); } sound('chime'); }
+    });
+  }
+  for (const d of DUMMIES) d.body.update(dt);
+}
+/** his pose's options this step (30-hero.js poseHero): a hit of the chain, given to the rig as its attack */
+const heroPose = () => CHAIN.busy ? { attack: CHAIN.state } : null;
+/** is he by the dummies (within reach of one), where the prompt names SWING? */
+const byDummies = () => DUMMIES.some(d => Math.hypot(hero.x - d.x, hero.y - d.y) < 28);
+/** the dummies, each on its spring, a ring before each where he stands to swing (the near one's brighter) */
+function drawDummies(r) {
+  r.decal(() => { for (const d of DUMMIES) r.groundRing(d.x, d.y + T, 7, RUNE_COL.on, Math.hypot(hero.x - d.x, hero.y - d.y - T) < 10 ? .95 : .35); }, { emissive: .6 });
+  for (const d of DUMMIES) {
+    if (!r.visible(d.x, d.y, 0)) continue;
+    r.shadow(d.x, d.y, 4, .4);
+    r.actor(d.x, d.y, 0, (g, ox, oy) => d.body.draw(g, ox, oy, r.view));
+  }
+}
+/** the toys drawn (drawWorld, 20-world.js) */
+function drawToys(r) { drawDummies(r); }
+/* ---------- the toys' handle (99-start.js: __front.toys; docs/HANDOFF-FRONT.md 4.6) and their bits in the session's
+ * checksum (game.stateHash) and debug.snapshot() ---------- */
+const toyHandle = {
+  /** the kata: step, the chain's hit (0 slash, 1 backslash, 2 spin, 3 thrust; -1 before its first), and phase, that hit's
+   *  ('wind', 'active', 'recover'; null when no hit swings) */
+  get kata() { return { step: CHAIN.step, phase: CHAIN.busy ? CHAIN.current.phase : null }; },
+  /** the dummies: where each stands (x, y), its lean (ax, ay) and the hits it has taken */
+  get dummies() { return DUMMIES.map(d => ({ x: d.x, y: d.y, ax: d.body.ax, ay: d.body.ay, hits: d.hits })); }
+};
+/** the toys' state for the session's checksum: the kata's step and phase, the dummies' leans (hundredths) */
+const toyHash = () => [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : '', ...DUMMIES.flatMap(d => [Math.round(d.body.ax * 100), Math.round(d.body.ay * 100)])];
+/** the toys for debug.snapshot(): the kata's step and phase, each dummy's hits */
+const toySnap = () => ({ kata: [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : null], dummies: DUMMIES.map(d => d.hits) });

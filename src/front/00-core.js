@@ -8,10 +8,10 @@
  * (A5, v0.113.0) the root runs it; #list shows the list over it, and ?list is the list with no engine.
  * Its parts: 00 core; 05 the look (Emberdeep's Rune Hall: its values, copied, and the logo); 10 the plan; 20 the world
  * (map, floor, stations drawn); 25 the lights; 30 the Wanderer (his motion capture) and Ilsa; 40 the cards (E.Shell);
- * 50 arriving (the opening: D130) and leaving; 55 the list view's pad; 60 the toys (the runes); 70 the sound; 99 the
- * scenes (blank, hall, list, leave), the start and the handles.
- * Keys: move (WASD, the arrows, the stick, the d-pad), USE (E, Enter, Space, ✕: open what is near), T or △ the
- * waystone, C or L1 the notes to try, M, Tab, Create or the touchpad the map, L the list of every page, P or Options the
+ * 50 arriving (the opening: D130) and leaving; 55 the list view's pad; 60 the toys (the runes; A6 the dummies and the
+ * kata); 70 the sound; 99 the scenes (blank, hall, list, leave), the start and the handles.
+ * Keys: move (WASD, the arrows, the stick, the d-pad), USE (E, Enter, Space, ✕: open what is near), J, X or □ SWING (the
+ * kata, at the dummies), T or △ the waystone, C or L1 the notes to try, M, Tab, Create or the touchpad the map, L the list of every page, P or Options the
  * pause menu; a click or a tap walks there.
  * How it runs: the play file's runner (tools/play.mjs) runs the engine's part, then this one, at the root only (never
  * on a ?play= page), and falls back to the list for good (window.__play.fail) when either throws, when this sets no
@@ -23,7 +23,7 @@
  * Handles, for agents and tests: window.__front { game, ui, hero, frames, card, leaving, arrival, redirect, plan(labs,
  * cards), layout, stations, station(key), near(), go(key), open(key), leave(key, label), list(on), tried { on, mark,
  * left }, ilsa { said, talk() }, opening { kind, phase, skip() }, map { open(), marks(), tiles }, budget { rule, lit,
- * median, force(ms) } }, window.__game { game, front }, game.debug { snapshot(), teleport(x, y) }, game.stateHash.
+ * median, force(ms) }, toys { kata, dummies } }, window.__game { game, front }, game.debug { snapshot(), teleport(x, y) }, game.stateHash.
  * Source: src/front/*.js, joined in name order into one script by tools/build.mjs (@play-run src/front).
  * ============================================================================= */
 (() => {
