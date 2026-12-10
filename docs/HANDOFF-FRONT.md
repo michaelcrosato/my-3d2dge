@@ -2230,7 +2230,7 @@ goes as finished plans do (its text stays in git); when it goes, what still cite
 and its Open questions' "the plan's section 8";
 `docs/FEEDBACK-LOG.md:59`, the Pages inside the play file theme's Take it up when, and :398, F10's Builder) adds
 `git show <the commit before the one that deletes it>:docs/HANDOFF-FRONT.md` beside the path (the last commit that
-holds its final text, as `git show 99edafa:docs/HANDOFF-LOOK.md` and `git show b2cc5a1:docs/HANDOFF-COOP.md` do), as
+holds its final text, as in `git show b2cc5a1:docs/HANDOFF-COOP.md`), as
 the feedback log does for `docs/HANDOFF-NEXT.md` (`git show 4746448:docs/HANDOFF-NEXT.md`); the comments that cite
 its sections by number (`tools/front-test.mjs:596`, :615, :748, :797, :1196, :1439, :1536, :1575, :1604, :1637,
 :1731; `src/front/30-hero.js:221`'s "A3 item 5") cite `src/front/DESIGN.md`'s sections by name or lose the number (a
