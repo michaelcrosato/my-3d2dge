@@ -5,6 +5,27 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.113.0 (2026-12-10)
+
+- **Emberdeep**: the flip (D123): the play file's root, `index.html` with no hash, opens the Waystone Hall, with the
+  Gate's opening on a first visit and the iris after; `index.html#list` shows the Labs list over the hall and
+  `index.html?list` is the plain list with no engine, as before. A carried page's All labs (`?#<page id>`) lands at its
+  station with its card open, and a page opened from the list comes back to the list.
+- **Emberdeep**: the bar holds still when the hall starts: from the first paint its To check link counts the notes
+  left in the hall's own words, from the same tried marks, so no button moves under a finger on a phone. With the logo
+  up on a window wider than 640 px, Ilsa's line comes up from the foot, clear of it.
+- **Tools**: `front-test` group 3 checks the root runs the hall, `#list` its list scene, and the bar's To check tapped
+  at phone size before the hall has run (the inbox once it runs, no opening, no fallback), and the bar's words and
+  boxes the same before and after the hall starts at 390x844 and 1920x1080; group 7 checks a carried page's All labs
+  arrives at its station with its card open, storage blocked too, and Back from a page opened at `#list`; group 14
+  checks Ilsa's line at the foot while the logo shows and the logo's release; `replay-test`'s case 10 records at
+  `index.html?record=1`.
+- **Docs**: D132: `DOCTRINE.md`'s one-tap rule now says every page is two taps from the home's first paint, To check
+  and the list one; D123 landed and D87 superseded in part; README, the template's head comment, `src/front`'s header
+  and `docs/HANDOFF-FINISH.md` (B1's front door to try on a phone and a TV, B2's row for D123 to D132) name the hall as
+  the home; `docs/HANDOFF-FRONT.md`'s facts checked against v0.112.0 and corrected, A5's calls written in, A4's commit
+  and main's full test after A4 in Progress.
+
 ## 0.112.0 (2026-12-10)
 
 - **Emberdeep**: the Waystone Hall's wings dressed, dark: the Animation lab's mannequin on its anvil, a seeded
