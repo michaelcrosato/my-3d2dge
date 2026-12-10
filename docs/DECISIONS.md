@@ -2526,6 +2526,9 @@ An entry:
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request; owner question 4 offers the other
   ways (every visit, or once ever)
 - **Landed in:** v0.111.0
+- **Amended:** v0.112.0: the start zoom on an upright phone is 1 (the hall scene's `camera.tall`), not 1.5, read from
+  screenshots at 390x844 of 1.5, 1.25, 1, .9 and .8: at 1.5 its 320 game px across held the rune circle alone, at 1 the
+  Hall's middle, its four braziers, the Board and the road's sign (docs/HANDOFF-FRONT.md 3.2; an A4 call)
 
 ## D131 · 2026-12-09 · The hall's lights: none on a coarse pointer, and a step-down that only draws
 

@@ -186,14 +186,14 @@ link is 9 Mbps and 60 ms at 4x, at 390x844@3. The probes were scratch pages with
    closes it once the hall has drawn two frames (:3670); the hall never passes `boot` to `game.start` (section 10).
 4. **Until `DOMContentLoaded` the camera holds still**; embers rise and braziers flicker. Any tap, click or press skips
    to the end. The hall's update reads `I.anyPressed() || I.clicked()` (engine:1192, :1213: a click is not a press)
-   and `consumeAll()`s it, so the press does nothing else (a click would also walk him, `99-start.js:60`, :66).
+   and `consumeAll()`s it, so the press does nothing else (a click would also walk him, `99-start.js:92`, :100).
    `back()` returns true during the opening, so Escape skips instead of pausing (engine:3596). P and Pad9 still pause
    (before the update, engine:3596, :3603): the opening holds under the menu, in game time. A bar link (`to()`,
    `99-start.js:109-119`), an `arrive()` and a zoom by the wheel, a pinch or - and = (applied before the update,
    engine:3604: the hall sees `game.zoom` leave the start zoom) end it too, so no pan runs at a zoom the player chose.
 5. **From `DOMContentLoaded`:** the hall runs the late motion-capture parts, and the camera pans from the Gate down the
    road to the rune circle: 2.4 s of game time, `inOutCubic`, by `game.focus` at a fixed zoom, never a `setZoom` glide.
-   While it runs, `game.follow(null)` (the hall's `enter` follows him, `99-start.js:62`, and a follow re-focuses after
+   While it runs, `game.follow(null)` (the hall's `enter` follows him, `99-start.js:78`, and a follow re-focuses after
    every update, engine:3617-3621) and `cam.smooth = 0` (a locked camera, engine:3346; the default .18, engine:3020,
    trails the pan, and `_enter` never puts it back, so the opening does). The first frame focuses the Gate with
    `cam.snap`. The pan ends on the circle at z 16, so `game.follow(hero)` (z 16 by default, a snap: engine:3319) takes
@@ -310,7 +310,7 @@ the first frame at about 0.5 s, the landing at about 4.7 s.
   (Emberdeep's, `20-hero.js:403`, copied at `30-hero.js:9`, :57), so his silhouette shows through anything in front;
   Ilsa is outlined as Emberdeep's townsfolk are (`30-hero.js:183-190`) and is not seen through walls. `E.TileMap`
   chunks on.
-- Sightlines, as he walks (the camera follows him at 1.25, `99-start.js:62`: 427 game px wide on a 1280x800 desktop,
+- Sightlines, as he walks (the camera follows him at 1.25, `99-start.js:78`: 427 game px wide on a 1280x800 desktop,
   480 on a 1920x1080 TV, 20 px of Δx−Δy a cell): from the circle the picture holds the Hall's middle (the Board, the
   four braziers, two of the dummies). The north door sits at the top-right edge on a TV and just past it on a
   desktop, with Ilsa and the east door at the same right edge; the west door lies past the left one. Walking north
@@ -542,15 +542,18 @@ Picking one carries the Wanderer there with a swirl and opens its card; the dire
 It is the pad's path to every page: the map's pick is pointer-only (engine:10563-10565).
 
 **The map.** M, Tab, Create (Pad8) or the touchpad click (Pad17) open the Shell map of the plan, and so does a **Map**
-item A4 adds to the pause menu (beside Directory, To check and Every page, `40-cards.js:11-15`: a phone's only way in,
+item A4 adds to the pause menu (beside Directory, To check and Every page, `40-cards.js:13-18`: a phone's only way in,
 with no `.esh-hb` button, 3.8), with the wings, the **!** marks and the Wanderer. A click on a station closes the map
 and carries the Wanderer there with a swirl, opening its card, as the directory does (`jump(key)`,
-`40-cards.js:177-181`). A click on open floor closes it (`ui.hide()` first: `onPick` runs with the map still open,
+`40-cards.js:317-321`). A click on open floor closes it (`ui.hide()` first: `onPick` runs with the map still open,
 engine:10565, and an open screen ends a walk, `30-hero.js:27`) and walks there. A walk across the map takes up to
 about 21 s today (from the Gate's ring to the Far Gate) and nears the 30 s give-up with an Annex (`30-hero.js:32`). On
 a coarse pointer the map is about 4 CSS px a cell (the Forge's anvils 12-16 px apart at 390x844), so a tap there opens
-the directory at the nearest wing (`directoryAt(w)`, `40-cards.js:175`) rather than picking a station. On desktop and
+the directory at the nearest wing (`directoryAt(w)`, `40-cards.js:315`) rather than picking a station. On desktop and
 TV the Shell's minimap sits bottom-right (engine:10147); a click on it opens the map.
+A call, flagged with A4's others (made in A4's facts check, 68e5de2): the plan as reviewed had a click or a tap on a
+station walk him there; a jump with a swirl, as the directory's, spares the walks of up to 21 s, and on a phone a tap
+opens the directory, a station there being a few pixels across.
 
 Made at A4: a click picks the place whose thing is within 1.2 cells of it (the nearest), else walks to the cell's
 middle if he can stand there; a click on a wall or the void does nothing. The map shows a dim dot for every place, so
@@ -696,7 +699,7 @@ name, in both views.
 ### 3.8 Devices
 
 **Pad and TV, at ten feet.** The hall's Shell takes the engine's default scale, which grows with the window
-(`40-cards.js:11`; engine:10231-10232: 2.19 at 1920x1080, 1.46 at 1280x800, 1 on a phone), and its screen buttons are
+(`40-cards.js:13`; engine:10231-10232: 2.19 at 1920x1080, 1.46 at 1280x800, 1 on a phone), and its screen buttons are
 at least 44 px. At 16:9 sizes a page of 6 rows with its ◂ Previous and Next ▸ overflows the panel: 374 CSS px of
 content at 1920x1080 for about 535 (engine:10152, :10156, :10159, :10169; the directory's wings screen, about 440, too).
 So the TV pass fits a page to the panel (rows a page from the room it has) and checks `.esh-mod`'s `scrollHeight`
@@ -740,7 +743,7 @@ the keys mirror the adventure kit's `ADV_KEYS` (`src/starter/10-adventure.js:160
 
 **Touch, upright.** `camera.tall` 1 (A4; engine:3362-3365; read at :3139 while `game.upright`, :3131; what it frames:
 3.2). The stick on the left; USE and WAYSTONE (its touch label TRAVEL: WAYSTONE clips in a 62 px circle) on the right
-(`99-start.js:60`), and SWING from A6, with the kata, all
+(`99-start.js:76`), and SWING from A6, with the kata, all
 `touchButtons` (engine:1034-1047) of at least 44 px (the player's Button size, 62 by default, 44 at least, engine:3726), USE relabelled by `touchSet` and hidden when nothing is near.
 None is an `.esh-hb` HUD button (about 27 px, engine:10128-10134). The Shell map is a pointer's: on a phone its pick
 is about 4 CSS px a cell (one canvas, engine:10563-10565), no 44 px target, so its way in there is the pause menu's
@@ -770,7 +773,11 @@ side, and goes 48 px higher (the TV pass: else its last lines stayed showing und
 its side the bar takes one row (844 px wide, 47 of inset each side: about 420 px of links in 622), so it needs nothing
 more to be compact. The page has no touch gesture of its own (`touch-action: none` on `html.front` and its
 body; a scroller, a tall card's box or the text box, gives panning back to what is in it, and a pinch on the bar or a
-card no longer zooms the page), and is `100dvh` tall where the browser knows it (100% else).
+card no longer zooms the page), and is `100dvh` tall where the browser knows it (100% else). A call, flagged with A4's
+others: the plan as reviewed asked for `touch-action: manipulation` on `html.front`, which keeps pinch-zoom; `none` was
+chosen because a pinch on the bar zoomed the page fivefold under `overflow: hidden`, stranding the player, while the
+canvas had been `none` since A1 and the Shell's screens already pan only (`.esh-sh *{touch-action:pan-y}`,
+engine:10153), so the bar's pinch is all it takes away: no pinch-zoom of the bar's words on a phone (the trade-off).
 Made at A4, from the review: under 640 px the engine stands the HUD's tip mid-screen (`bottom: calc(var(--pb) +
 262px)`, engine:10150), where on an upright phone a scaffold's question, 8 to 10 lines, covered him and the scaffold
 he stood at; the hall stands it under the bar instead (`page/head.html`, its top the bar's foot plus 8 px,
@@ -913,8 +920,8 @@ Emberdeep's files are never edited.
   beneath, as a line too: `E.t('front.version', { version: E.versionLabel() }, '{version}')`, so en-XA brackets it
   (a bare `'v0.111.0 · dev-build'` is a drawn word to `lines-scan`, `tools/lines-scan.mjs:55`). The logo is a line
   (`front.logo`), noted "do not translate". After the opening the same `front.version` line is the waystone
-  directory's footer (the `stone` screen's `footer`, engine:10575, set in `directory()`, `40-cards.js:161`, and in a
-  wing's, :172).
+  directory's footer (the `stone` screen's `footer`, engine:10575, set in `directory()`, `40-cards.js:301`, and in a
+  wing's, :312).
 - Made at A3: the logo takes Emberdeep's scale (3 under a height of 260, else 4), one smaller while the word would not
   fit the width, over Emberdeep's dark band (bg at .55, `90-scenes.js:240`) drawn from the top down to the version's
   foot, so the version's dim `'#6f6788'` reads over any floor. The logo shows on a fresh load of the hall (no card,
@@ -1091,7 +1098,7 @@ read of a `const` a later part declares (`P`, `map`, `hero`, `F`) is a TDZ error
 | --- | --- | --- |
 | `00-core.js` | the header (the hall's manual); constants; the `front:*` store helpers; `new E.Game({ canvas: 'front-screen', res: 'ps1', expand: true, view: 'iso', bg: '#05040a', fullscreen: false })`; the input maps | A1, A2 |
 | `05-look.js` | what the look adds beyond `20-world.js`'s palette, walls, floor and props (A2's `PAL`, `RUNE`, `RUNE_HI`, `VOID`, `WALLS`, `floorTex`, `PROP`, `TALL`: `20-world.js:9-11`, :23-42, :79-89): the brazier and logo values, the pillars' wall type (put into `WALLS`), glow; constants and functions only, no top-level read of `P`, `map` or `hero` | A3, A4 |
-| `10-plan.js` | `plan()`, pure: slugs, keys, wings, slots, the Annex, the **!** targets | A2 |
+| `10-plan.js` | `plan()`, pure: slugs, keys, wings, slots, the Annex, the **!** targets | A2, A4 (the mannequin's kind; the Forge's and the Workshop's signs south of their doors) |
 | `25-lights.js` | the lights' rule by the pointer, `lightsFor(hall)` (each scene's `enter`), the step-down (`budgetFrame()`, called by the hall's draw) and `LIGHT`, which `__front.budget` reads (3.8, D131) | A3 |
 | `20-world.js` | the TileMap and rooms from the plan; doors, rings, signs, the **!** marks (A2, :123) | A1 (one room), A2, A3 (the pillars, the Hall's four braziers and the Gate drawn), A4 |
 | `30-hero.js` | the Wanderer, Ilsa, movement, the kata, motion capture | A1 (walking), A2 (walking where sent), A3, A6 |
@@ -1120,7 +1127,9 @@ contract, A7).
   also has `kind` (`'full'`, `'iris'`, `'cut'` or `'none'`: 3.1), and its phases are `'gate'`, `'pan'`, `'fall'`,
   `'land'` and `'done'` (`'armed'` before the hall's first `enter`, `'none'` where it never plays). `hero` is the Wanderer's
   object: his `E.Humanoid` is `hero.rig`, and the clip he plays `hero.HCL` (`{ id, … }`, as `96-hero-clips.js:64`
-  keeps it), so the clip needs no handle of its own.
+  keeps it), so the clip needs no handle of its own. Made at A4: `map: { open(), marks(), tiles }` (the map, fresh;
+  its markers as drawn now, a **!** the one labelled `'!'`; the `E.TileMap` the hall stands on, its walls and its
+  `isFront`: `99-start.js`, the header's handle list).
 - `window.__game = { game, front: __front }`: the house's shape (`src/starter/90-start.js:9`), read as `__game.game`
   by `tools/labs-test.mjs:183` and `tools/phone-test.mjs:133`.
 - `game.debug = { snapshot(), teleport(x, y) }`: `tools/replay.mjs` logs `debug.snapshot()`.
@@ -1320,7 +1329,7 @@ head, which would hide it from 52in1's translator and needs a logged deviation f
     `game.sceneName` is the list scene; a click on every `nav#jump a` keeps `html.listview`; Tab to a `#list a` and
     press Enter: the address gains `?play=`.
 12. **Touch (A2; every target A4), 390x844@3 with touch.** Every touch button and bar link is at least 44x44 (A2;
-    `tools/front-test.mjs:990-1012`). From A4 every target the hall makes is too: the touch buttons, the bar's links,
+    `tools/front-test.mjs:1271-1284`). From A4 every target the hall makes is too: the touch buttons, the bar's links,
     the Shell's buttons and its close and back (`.esh-nav`) on a station's card, a card opened from the inbox, the
     inbox, the directory and a wing's page, and Copy a note's box. Each is what a tap at its centre hits
     (`document.elementFromPoint` is it or inside it), so none lies under the bar; and every bar link's box is at least
@@ -1357,8 +1366,8 @@ head, which would hide it from 52in1's translator and needs a logged deviation f
     and smile when near and her shadow (`56-town.js:912`, `55-town-core.js:56`, :63).
 15. **Timing (A4; best of 3, reported only under `--all`).** Each run in a fresh context: a reload finds
     `front:opened` (written at the opening's end, `50-arrive.js:179`) and starts with the blank scene's .6 s iris
-    (`99-start.js:179-181`), so its `front:frame` comes late. Each run's CDP session (`ctx.newCDPSession(page)`) is set
-    before its `goto`, since the suite's `open()` navigates as it opens (`tools/front-test.mjs:137-143`), and its
+    (`99-start.js:206-208`), so its `front:frame` comes late. Each run's CDP session (`ctx.newCDPSession(page)`) is set
+    before its `goto`, since the suite's `open()` navigates as it opens (`tools/front-test.mjs:168-173`), and its
     `goto` waits only for `commit` (the 14 MB take about 12.5 s to `load` at 9 Mbps). The desktop first frame
     (`front:frame`), reported. At 390x844@3 and 4x (`Emulation.setCPUThrottlingRate`, rate 4), from `file://`: the
     first frame at most 1,500 ms. On the slow link (`Network.enable`, then `Network.emulateNetworkConditions` with
@@ -1379,12 +1388,12 @@ head, which would hide it from 52in1's translator and needs a logged deviation f
     paragraphs are one text node, so it splits them). Under `?lang=en-XA`, the visible text of `#front-bar` and the
     HUD is pseudo-localised: the hall's touch labels on a phone (A2), the rest of the HUD with the whole pass (A7).
 17. **Pad and TV (A4), 1920x1080 with a stubbed `navigator.getGamepads()`** of 18 buttons (Pad17 included; group
-    14's stub, `tools/front-test.mjs:1197-1199`, has 17 and presses ✕ alone). Each press is held a few frames and let
+    14's stub, `tools/front-test.mjs:1606-1607`, has 17 and presses ✕ alone). Each press is held a few frames and let
     go between presses, since the engine reads the pad once a step (engine:1368, :1389). The opening is skipped first
     (`hallRuns`), since a press during it only skips it (`50-arrive.js:152`). △ opens the waystone; every station is
     reachable by wing, page and item presses (the d-pad and ✕); the bar's opacity is 0.35 after a pad input, read once
     its fade has ended; the minimap is shown, at the bottom right (engine:10147), read with no Shell screen open (it
-    hides under one, engine:10543, and a jump arrives with the station's card open, `40-cards.js:179-180`). Create
+    hides under one, engine:10543, and a jump arrives with the station's card open, `40-cards.js:319-320`). Create
     (Pad8) opens the map as a tap let go within .25 s or a hold past it, never with Options down (engine:1427-1436).
     At 1920x1080 and 1280x800 no Shell screen the hall opens scrolls (`.esh-mod`'s `scrollHeight` at most its
     `clientHeight`: a page of the inbox and of a wing, the directory's wings, the map; 3.8).
@@ -1683,7 +1692,7 @@ exactly, and the kata's filmstrip (`--seed 1`) has been read; `test:changed` is 
    rule for a full head: retire To check notes the owner has tried, about 1.3 KB of lines each, and keep the block in
    the head for 52in1's translator; how to add a wing).
 7. The README: the Waystone Hall in `## Try it` (:108), beside the play file's row (:121) as A5 left it.
-8. `docs/FEEDBACK-LOG.md`: the six engine gaps of section 9, counted by theme.
+8. `docs/FEEDBACK-LOG.md`: the engine gaps of section 9 (eleven at A4), counted by theme.
 9. `CLAUDE.md`: in its opening paragraph, "the front door, the Waystone Hall at `index.html`'s root (`src/front/`, its
    contract `src/front/DESIGN.md`)"; among the fast checks, `node tools/ed-syntax.mjs --all --dir src/front`.
 
@@ -1769,6 +1778,22 @@ theme, as a candidate for a plan of its own.
    is held for a boot that never ends (:3526). `tools/standard-test.mjs:499-500` tests `boot: false` only for the
    splash and the first scene.
 
+Found while building A4 (its builders and its review), each worked around in the hall or left:
+7. The Shell fills a screen's first button with gold (`.esh button.pri`, engine:10161) and rings the focused one with a
+   2 px line (:10162), so once a pad's d-pad moves the focus two buttons are lit, the gold the brighter (at ten feet it
+   reads as the cursor). The hall moves the gold with a shown focus in its own CSS (`page/head.html`, 3.8).
+8. A hidden toast sits at `top: var(--pt)` moved up by its height and 30 px (engine:10137), so it is wholly off the
+   window only while it stands at the Shell's top; a game that brings it lower must work out the hidden offset again
+   (the hall's -78 px, `page/head.html`, 3.8).
+9. The Shell's map draws its labels and its markers' labels in a fixed 12 px canvas font (`(large ? 12 : 7) + 'px '`,
+   engine:10640; a theme sets only the family) on a 720-px canvas scaled to fit: about 5 CSS px on an upright phone
+   (312 CSS px wide at 390x844). No hall-side fix: there a tap opens the directory, which names the wings anyway (3.6).
+10. The Shell scrolls a panel only to keep the focused button in view (`scrollIntoView`, engine:10593, :10829): a
+    screen whose buttons all fit but whose words overflow can't be read to its end with a pad. The hall scrolls its
+    panels by the right stick (3.8).
+11. Under 640 px the HUD's tip stands at `bottom: calc(var(--pb) + 262px)` (engine:10150), mid-screen on an upright
+    phone, where a long tip covers the followed hero. The hall stands it under its bar (3.8).
+
 ## 10. Traps, and what is out of scope
 
 **Traps.**
@@ -1808,7 +1833,7 @@ theme, as a candidate for a plan of its own.
   session's record may change state either. Copy a note opens the same screen (or none) whether `writeText` resolves
   or rejects, its outcome showing only as words in it (and the box, which takes the next Escape: so in a recorded or
   replayed session it asks no clipboard and shows the box, made at A4), and the 3D notice's checks change only its
-  words: `game.stateHash` holds `ui.screen` (`99-start.js:160`), and a replay's events are untrusted, so they give no
+  words: `game.stateHash` holds `ui.screen` (`99-start.js:187`), and a replay's events are untrusted, so they give no
   user activation (engine:11571-11582).
 - `ed-syntax` knows only Node's globals and its BROWSER and PAGE lists (`tools/ed-syntax.mjs:31-40`). Write any other
   browser name through `window.`: `window.history`, `window.__play`, `window.top`, `window.PageTransitionEvent`,
@@ -1855,7 +1880,7 @@ theme, as a candidate for a plan of its own.
   pixel wide. The bootstrap sets `.front` for a hall address before the hall's part runs (`tools/play.mjs:128-129`),
   so the game is made on a laid-out canvas; one opened at `#list` is refitted on the way back (the trap above).
 - The opening's camera: a follow re-focuses after every update (engine:3617-3621), so a `game.focus` in update loses to
-  the hall's `game.follow(hero)` (`99-start.js:62`; the opening's end, `50-arrive.js:182`), and `cam.smooth` .18
+  the hall's `game.follow(hero)` (`99-start.js:78`; the opening's end, `50-arrive.js:182`), and `cam.smooth` .18
   (engine:3020) trails a pan, which no scene change resets (:3552). The opening clears the follow, sets `cam.smooth = 0`
   and puts both back (3.1).
 - A scene change cancels the tweens and timers not kept, without their `onDone` (engine:3549, :4048, :4075): what an
