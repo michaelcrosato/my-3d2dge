@@ -49,8 +49,18 @@ Only the owner can do these. Tell Claude what you find (a line is enough); each 
   ways: `docs/HANDOFF-CONTROLS.md` part 1. Gyro aim's drift first: set the controller down, pick it up, aim slowly.
   D118 rests on the firmware taking the gyro's bias out, which no real controller has confirmed. If the aim creeps,
   record a session (Settings, Tools): it replays exactly.
-- **The 31 cards** in the Labs page's **To check** section (`index.html`): 29 from the genre plan
-  (`docs/HANDOFF-REVIEW.md` part 1) and 2 from the controls standard.
+- **The 31 notes to check** on the Notice Board of `index.html`'s home, the Waystone Hall (its bar's **To check**; or
+  the list's **To check** section, `index.html#list`): 29 from the genre plan (`docs/HANDOFF-REVIEW.md` part 1) and 2
+  from the controls standard.
+- **The front door**, the Waystone Hall (`index.html`'s home since v0.113.0: D123, `docs/HANDOFF-FRONT.md`), on a phone
+  through 52in1 and on a TV with a DualSense: the opening and the Wanderer's landing; the bar's **To check**, one tap
+  from the first paint; a note's round trip (its Play, then back: the note marked tried, the next one's card open); a
+  kit note's round trip inside 52in1, by the hub's back and by the phone's (does it step the frame back to the hall,
+  or close the game? `docs/HANDOFF-FRONT.md` section 8, question 10); the Ember Gate's Continue. On the phone from a
+  web address, does the back gesture with a card open close the card? In 52in1, where a card closes with its Back or
+  ○, does the gesture step the frame back or close the game (the engine guards Back only in a page of its own)? On
+  the TV, the list (**Every page**) by pad. (Not a To check note: a note's link must be a page of the file, a
+  `?play=` route, and the home is none.)
 - **The Vehicle Lab** (Temporary, 2026-10-28): drive both karts (Tab switches) and settle D62: B, the ball with arcade
   handling that `world.vehicle` is, or A, Rapier's ray-cast vehicle on springs.
 - **The Track Lab** (Temporary, 2026-11-05): a track that leaves the ground (a loop, banked bends), kept as data along
@@ -71,6 +81,7 @@ Each is reversible: a revert undoes it. Say which to undo.
 | D119 | the engine's tap is its own finger's | v0.108.2 |
 | D121 | a tall toast with no card to lie under: the prompt sinks under it, then the toast is set tight, then no taller than its room, its last lines faded | v0.108.7 |
 | D122 | a kit's card leaves out its pieces on what its engine leaves out; the kits stay past their soft budgets, by the controls standard; every 2D kit keeps the platform map (6,900 tokens) only for its title's floor: drawing the title another way is your call | v0.108.8 |
+| D123 to D132 | the front door: the Waystone Hall as the home (dark until v0.113.0), the root's early engine and its fallback, the build's play step, the hall's words, returns by the address, the replay of the root, tried marks, the opening, phones unlit, DOCTRINE's one-tap rule | v0.109.0 to v0.113.0 (`docs/HANDOFF-FRONT.md`) |
 
 ### B3. The plan that replaces co-op
 

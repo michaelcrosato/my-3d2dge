@@ -4,8 +4,8 @@
  * the engine over that list: a hall of Emberdeep's, where the Wanderer walks to each page's station. Built in parts
  * (the handoff's section 6): A1 its plumbing and a first room; A2 the stations (a station per entry of the list, placed
  * by plan(): 10-plan.js), their cards, the Board's inbox of notes to try, the waystone's directory and the way out and
- * back (50-arrive.js), all plain; the look, the Gate's save, the map, the toys and the languages follow. Until the flip
- * (A5) the root is still the list, and the hall runs only at its own addresses (#hall, #at/..., #gate, #board, #wing/...).
+ * back (50-arrive.js), all plain; the look, the Gate's save, the map, the toys and the languages follow. Since the flip
+ * (A5, v0.113.0) the root runs it; #list shows the list over it, and ?list is the list with no engine.
  * Its parts: 00 core; 05 the look (Emberdeep's Rune Hall: its values, copied, and the logo); 10 the plan; 20 the world
  * (map, floor, stations drawn); 25 the lights; 30 the Wanderer (his motion capture) and Ilsa; 40 the cards (E.Shell);
  * 50 arriving (the opening: D130) and leaving; 55 the list view's pad; 60 the toys (the runes); 70 the sound; 99 the

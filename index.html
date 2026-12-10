@@ -858,9 +858,9 @@
   The Labs page: one place to open every test page, lab and demo of my-3D2dge. Built by tools/build.mjs from the list in
   src/labs.json, twice. examples/labs.html links to the pages' own files: from the files on disk (examples/mocap-lab.html)
   and from the tools' local server, which gives the pages short addresses (/mocap-lab: tools/routes.json). index.html, at
-  the repository's root, is the play file: this list as its home, with every page it links to inside it (tools/play.mjs),
-  so the one file plays everything, from disk or from any server. Edit the list, not these pages. tools/labs-test.mjs
-  opens every link of both.
+  the repository's root, is the play file: every page it links to inside it (tools/play.mjs), its home the Waystone Hall
+  (src/front) with this list at #list and ?list, so the one file plays everything, from disk or from any server. Edit the
+  list, not these pages. tools/labs-test.mjs opens every link of both.
   Everything is in the list's order. A bar at the top jumps to each section (it marks the one on screen). A card opens its
   page from anywhere on it; its chips are other places to start. A line's cards are numbered, with when each was made; the
   kits are small tiles; the Temporary cards lead with their question and say which page each one led to.
@@ -13273,7 +13273,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="3df1b9002869" data-file="src/front">
+<script type="text/plain" data-part="4294fe5401c3" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -13281,8 +13281,8 @@ root.My3D2dge = E;
  * the engine over that list: a hall of Emberdeep's, where the Wanderer walks to each page's station. Built in parts
  * (the handoff's section 6): A1 its plumbing and a first room; A2 the stations (a station per entry of the list, placed
  * by plan(): 10-plan.js), their cards, the Board's inbox of notes to try, the waystone's directory and the way out and
- * back (50-arrive.js), all plain; the look, the Gate's save, the map, the toys and the languages follow. Until the flip
- * (A5) the root is still the list, and the hall runs only at its own addresses (#hall, #at/..., #gate, #board, #wing/...).
+ * back (50-arrive.js), all plain; the look, the Gate's save, the map, the toys and the languages follow. Since the flip
+ * (A5, v0.113.0) the root runs it; #list shows the list over it, and ?list is the list with no engine.
  * Its parts: 00 core; 05 the look (Emberdeep's Rune Hall: its values, copied, and the logo); 10 the plan; 20 the world
  * (map, floor, stations drawn); 25 the lights; 30 the Wanderer (his motion capture) and Ilsa; 40 the cards (E.Shell);
  * 50 arriving (the opening: D130) and leaving; 55 the list view's pad; 60 the toys (the runes); 70 the sound; 99 the
