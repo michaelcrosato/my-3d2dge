@@ -5,6 +5,25 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.115.0 (2026-12-10)
+
+- **Emberdeep**: the Waystone Hall keeps `?lang` on every way out: the bar's Play Emberdeep (from the first paint) and,
+  under `?lang`, the list view's own links join a card's Play, its links, Open and record and the Continues. A return
+  by All labs from a page left at a station or by Play Emberdeep comes back in its language, the corner's words
+  included, put back before the game is made; a later visit with no `?lang` and no return is in the browser's
+  language. Under a language the bar's words change once when the hall starts (logged under D132).
+- **Tools**: `front-test` group 16 checks the hall under en-XA on a desktop (the prompts, a scaffold's question, a
+  pad's call, the embers' count, the directory, a wing's page) and that every line id the hall asks for is in the
+  file, with its English the line's own; group 7 checks the en-XA round trip from `#at/line/emberwell`, every way out
+  under `?lang=de` (all 192 list links among them) and that a record no return reads is forgotten.
+- **Docs**: `src/front/DESIGN.md`, the Waystone Hall's contract: its files, rooms and stations, the address, the
+  opening, cards, toys, devices, words, handles, replay, budgets (and what to do when the head is full), traps, open
+  questions and engine gaps; every `src/front` comment cites it. The README's Try it names the hall; `CLAUDE.md` names
+  the front door and its syntax check; `docs/FEEDBACK-LOG.md` logs the hall's 20 engine gaps as F10, counted by theme;
+  D132 amended (the bar's words under a language). `docs/HANDOFF-FRONT.md`'s facts checked against v0.114.0 and
+  corrected, A7's calls written in, the final budgets in 4.8, section 8's proposed defaults standing (no answer yet),
+  A6's commit and main's full test after A6 in Progress.
+
 ## 0.114.0 (2026-12-10)
 
 - **Emberdeep**: the Waystone Hall's toys. Three training dummies by the Hall's south wall: SWING (J, □, the touch
