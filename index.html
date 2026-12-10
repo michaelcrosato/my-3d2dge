@@ -13281,7 +13281,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="c8fe26430a99" data-file="src/front">
+<script type="text/plain" data-part="60ea56a2092c" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -14073,7 +14073,8 @@ function welcome(fresh, ret, quiet) {
  * Wanderer there and opens its card. Tried marks (D129): front:tried holds, for each note tried, an FNV-1a hash of its
  * words (title, what, look and route) with the version it was tried on, so a reworded note comes back untried and an
  * unchanged one stays tried across versions */
-const ui = new E.Shell(game, { theme: { accent: '#d9b77c' }, screens: { pause: { actions: () => [
+// (its paper the engine's colour made opaque: at .86 the signs' words and Ilsa's toast read through a screen)
+const ui = new E.Shell(game, { theme: { accent: '#d9b77c', paper: '#0e1216' }, screens: { pause: { actions: () => [
   [say('front.pause.directory', null, 'Directory'), () => { ui.hide(); directory(); }],
   [say('front.pause.map', null, 'Map'), () => openMap()],
   [say('front.pause.check', null, 'To check'), () => { ui.hide(); inbox(); }],

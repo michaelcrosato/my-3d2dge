@@ -809,6 +809,9 @@ the focused one with a 2 px line, so once the d-pad moved the focus off the firs
 brighter (at ten feet it reads as the cursor). Where the focus shows (a key or a pad moved it) the focused button takes
 the gold and the first goes plain; after a click or a tap no focus shows, and the first keeps its gold. Group 17 reads
 it.
+Made at A4, from the review (`40-cards.js`): the hall's Shell paper is opaque (`theme: { paper: '#0e1216' }`, the
+engine's own colour without its .86): over the screen's .8 dim the signs' bright words and Ilsa's toast read through
+the map, the directory and a card at ten feet, and a world label through the tip on a phone. Groups 12 and 17 read it.
 
 **52in1.**
 - `new E.Game({ fullscreen: false })` (engine:54-55): the hub frames the game, so the home never offers full screen.
@@ -1368,7 +1371,8 @@ translator and needs a logged deviation first.
     Board's 31 notes through the directory's To check (the inbox's pages and rows, each card over it). The group also
     reads the bar's ten-foot size, its .35 after a pad's press and whole again at a key, the mouse and in the list view,
     the prompt's E and then ✕, the hints' ✕ and ○, the map's words naming △, and the pause menu unscrolled too; and the
-    gold moving with the focus, and the Shell's toast below the bar and, once gone, above the window.
+    gold moving with the focus, and the Shell's toast below the bar and, once gone, above the window. From the review:
+    every screen it measures is on opaque paper.
 18. **Toys (A6).** Through `__front`: the kata hits all three dummies in four swings; six lit braziers set
     `front:braziers`; seven embers set `front:embers`; each pad changes its engine state and shows its tip, and RESET
     restores the view, weather, lights, filter and `timeScale`; the idle kata starts after 8 s. After 30 s without

@@ -87,8 +87,8 @@
 //      d-pad's focus (one button lit); every station reached by the pad alone through the waystone (wing, page and row;
 //      the notes through its To check); Create opens the map tapped and held, never with Options (the hub's chord), and
 //      the touchpad too, its words naming the waystone's button; no screen scrolling at 1920x1080 and 1280x800 (the
-//      directory, a page of a wing and of the inbox, the pause menu, the map); the Shell's toast there below the bar, and
-//      wholly above the window once gone
+//      directory, a page of a wing and of the inbox, the pause menu, the map), each on opaque paper; the Shell's toast there
+//      below the bar, and wholly above the window once gone
 // It serves the repository as tools/labs-test.mjs does (tools/routes.json) and opens the file from disk; CHROMIUM_PATH
 // picks a browser. FRONT_TIMING=report (tools/test-run.mjs --all sets it) prints the timings the later groups take and
 // never fails on them. Usage: node tools/front-test.mjs (run node tools/build.mjs first). Exit code 1 on a failure.
@@ -1816,12 +1816,13 @@ console.log('17. pad and TV (1920x1080, a stubbed pad)');
     for (const [what, how] of [['the directory', () => { __front.ui.hide(); __front.open('waystone'); if (__front.ui.screen === 'wing') __front.ui.back(); }], ['the Forge\'s page', () => [...document.querySelectorAll('.esh-sh button')].find(b => /Forge/.test(b.textContent)).click()],
       ['the inbox\'s page', () => { __front.ui.hide(); __front.open('board'); }], ['the pause menu', () => { __front.ui.hide(); __front.game.pause(); }], ['the map', () => { __front.game.resume(); __front.ui.hide(); __front.map.open(); }]]) {
       await p.evaluate(how); await p.waitForTimeout(250);
-      fit.push(await p.evaluate(([s, what]) => { const m = document.querySelector('.esh-sh .esh-mod'), c = document.querySelector('.esh-map'), b = c && c.getBoundingClientRect(); return { size: s, what, screen: __front.ui.screen, rows: m ? m.querySelectorAll('button').length : 0, scroll: m ? m.scrollHeight - m.clientHeight : null, map: b ? [Math.round(b.width), Math.round(b.height)] : null }; }, [w + 'x' + h, what]));
+      fit.push(await p.evaluate(([s, what]) => { const m = document.querySelector('.esh-sh .esh-mod'), c = document.querySelector('.esh-map'), b = c && c.getBoundingClientRect(); return { size: s, what, screen: __front.ui.screen, rows: m ? m.querySelectorAll('button').length : 0, scroll: m ? m.scrollHeight - m.clientHeight : null, map: b ? [Math.round(b.width), Math.round(b.height)] : null, paper: m ? getComputedStyle(m).backgroundColor : null }; }, [w + 'x' + h, what]));
     }
     await p.evaluate(() => __front.ui.hide()); await p.waitForTimeout(200);
   }
-  const fits = f => f.scroll !== null && f.scroll <= 0 && f.screen && (f.what !== 'the map' || (f.map && f.map[1] >= 300)) && (!/page/.test(f.what) || f.rows === 8);
-  check(fit.every(fits) && !errors.length, `no screen scrolls at 1920x1080 or 1280x800: the directory, a page of six rows (the Forge's, the inbox's) with its Previous and Next, the pause menu and the map (drawn ${fit.filter(f => f.map).map(f => f.map.join('x')).join(' and ')})`,
+  // (each on the opaque paper the hall gives the Shell, 40-cards.js: at .86 the signs' words and Ilsa's toast read through)
+  const fits = f => f.scroll !== null && f.scroll <= 0 && f.screen && (f.what !== 'the map' || (f.map && f.map[1] >= 300)) && (!/page/.test(f.what) || f.rows === 8) && /^rgb\(/.test(f.paper);
+  check(fit.every(fits) && !errors.length, `no screen scrolls at 1920x1080 or 1280x800, each on opaque paper (${fit[0] && fit[0].paper}): the directory, a page of six rows (the Forge's, the inbox's) with its Previous and Next, the pause menu and the map (drawn ${fit.filter(f => f.map).map(f => f.map.join('x')).join(' and ')})`,
     `screens that scroll: ${JSON.stringify(fit.filter(f => !fits(f)))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   // the Shell's toast, which the hall brings 48 Shell px lower on a screen this wide: shown, below the bar; gone, wholly
   // above the window (risen as far, so none of it is left showing under the bar)

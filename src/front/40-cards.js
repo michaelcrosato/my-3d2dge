@@ -9,7 +9,8 @@
  * Wanderer there and opens its card. Tried marks (D129): front:tried holds, for each note tried, an FNV-1a hash of its
  * words (title, what, look and route) with the version it was tried on, so a reworded note comes back untried and an
  * unchanged one stays tried across versions */
-const ui = new E.Shell(game, { theme: { accent: '#d9b77c' }, screens: { pause: { actions: () => [
+// (its paper the engine's colour made opaque: at .86 the signs' words and Ilsa's toast read through a screen)
+const ui = new E.Shell(game, { theme: { accent: '#d9b77c', paper: '#0e1216' }, screens: { pause: { actions: () => [
   [say('front.pause.directory', null, 'Directory'), () => { ui.hide(); directory(); }],
   [say('front.pause.map', null, 'Map'), () => openMap()],
   [say('front.pause.check', null, 'To check'), () => { ui.hide(); inbox(); }],
