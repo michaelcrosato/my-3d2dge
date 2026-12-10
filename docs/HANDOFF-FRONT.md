@@ -181,7 +181,7 @@ link is 9 Mbps and 60 ms at 4x, at 390x844@3. The probes were scratch pages with
    whole text: 3.10); the hall later writes "N left" there.
 3. **First frame:** the runner, after all the run parts (`tools/play.mjs:216-217`), runs the engine's part and then
    the hall's (:157-182). The hall draws the Ember Gate at
-   Emberdeep's resting zoom (1.25, `src/emberdeep/00-core.js:82`; 1.5 on an upright phone, `camera.tall`): the logo
+   Emberdeep's resting zoom (1.25, `src/emberdeep/00-core.js:82`; 1 on an upright phone, `camera.tall`, A4): the logo
    MY-3D2DGE, ash falling, the Gate's fire. The engine takes over the page's `#e3-boot` when it loads (engine:4030) and
    closes it once the hall has drawn two frames (:3670); the hall never passes `boot` to `game.start` (section 10).
 4. **Until `DOMContentLoaded` the camera holds still**; embers rise and braziers flicker. Any tap, click or press skips
@@ -297,7 +297,7 @@ the first frame at about 0.5 s, the landing at about 4.7 s.
   the road x30-34 at y36; west x15-17 y46-49; east x46-49 y50-53; the Forge to the Vault x58-61 y38-40; south to the
   Annex x30-34 y59-62, only when the plan has one.
 - The view: scene options `view: 'iso'`, `views: ['iso', 'threequarter']`, `camera: { zoom: [.75, 2], start: 1.25,
-  tall: 1.5 }` (engine:3351-3368). The hall never animates the zoom; the VIEW pad's change is one step.
+  tall: 1 }` (engine:3351-3368; `tall` 1.5 until A4, below). The hall never animates the zoom; the VIEW pad's change is one step.
 - Walls: the stress test's rune-hall wall, type 1 (`h 46`, `cut`, `cutH 7`: `src/stress.game.js:59-66`): in each view
   a wall is cut down to 7 when floor lies behind it, away from the camera (engine:6396-6401), whoever stands there.
   The engine reads cell 0 behind a wall as floor, and the hall's void is cell 0 (`10-plan.js:90`), so left alone it
@@ -324,6 +324,13 @@ the first frame at about 0.5 s, the landing at about 4.7 s.
   of Δx−Δy a cell against a half-width of 160). A4's phone pass picks one: keep 1.5 and say so, or use a `tall` of
   about .8, which frames the Board, Ilsa and the dummies. The waystone is a press away (TRAVEL); the map's phone path
   is 3.6's.
+  Made at A4, from screenshots at 390x844@3 of 1.5, 1.25, 1, .9 and .8: `tall` is 1 (`99-start.js`). At 1.5 the
+  picture held the circle, one brazier and two pillars, the rest floor: nothing to walk to. At 1 it holds the Hall's
+  middle: its four braziers, both pillars, the Board, the Workshop's and the road's signs, and the Forge's at the
+  edge (16 px of Δx−Δy a cell: the Board at −112, Ilsa at +192, just past the side); in the Forge a dozen anvils and
+  their **!** at once. The Wanderer stands about 45 CSS px tall there (67 at 1.5), and pixel art draws at its own size.
+  Below .9 the bottom third of the picture is the void south of the Hall, and his ring and the stations' grow small
+  for a thumb. Group 14 holds the opening at the scene's `camera.tall` on every frame at 390x844@3.
 
 ### 3.3 Stations
 
@@ -722,7 +729,7 @@ the keys mirror the adventure kit's `ADV_KEYS` (`src/starter/10-adventure.js:160
 - A click on a station walks there (a BFS over the plan's walkable cells) and opens it. The wheel and -/= are the
   player's zoom.
 
-**Touch, upright.** `camera.tall` 1.5 (engine:3362-3365; read at :3139 while `game.upright`, :3131; what it frames:
+**Touch, upright.** `camera.tall` 1 (A4; engine:3362-3365; read at :3139 while `game.upright`, :3131; what it frames:
 3.2). The stick on the left; USE and WAYSTONE (its touch label TRAVEL: WAYSTONE clips in a 62 px circle) on the right
 (`99-start.js:60`), and SWING from A6, with the kata, all
 `touchButtons` (engine:1034-1047) of at least 44 px (the player's Button size, 62 by default, 44 at least, engine:3726), USE relabelled by `touchSet` and hidden when nothing is near.
@@ -1248,8 +1255,8 @@ translator and needs a logged deviation first.
     and in a recorded or replayed session they read 0, `performance.now` being the frame clock, engine:3406, :11438).
     `__front.budget.force(40)` turns the lights off within 2 s, and the `stateHash` over 300 frames is the same
     with and without it. On a desktop, `game.lights.enabled` is false in the list view (L).
-14. **Opening (A3), at 1280x800.** `game.zoom` is 1.25 on every frame from the first to the landing (1.5 at
-    390x844@3); the camera stays put until `DOMContentLoaded`; a key, a click and Escape skip it (Escape opens no
+14. **Opening (A3), at 1280x800.** `game.zoom` is 1.25 on every frame from the first to the landing (1 at
+    390x844@3, `camera.tall` from A4); the camera stays put until `DOMContentLoaded`; a key, a click and Escape skip it (Escape opens no
     pause menu); at 390x844@3 with touch, a tap on the canvas skips it, and a tap on the bar's To check during it
     opens the inbox; with Mocap present, the landing plays `Land_Three_Point` from its .47 s at touchdown
     (`__front.hero.HCL.id` is `'land'` and `__front.hero.rig.mocap` set, as `96-hero-clips.js:64`, :83 keep them; the
@@ -1507,8 +1514,8 @@ Still dark: until A5 the root is today's list, so this part's checks and screens
    `40-cards.js:16`), the directory's wings and the map each fit their panel at the Shell's default scale (2.19 at
    1920x1080), without scrolling; the bar at a ten-foot size of its own; the Shell's hints showing ✕ and ○ after a pad
    press; the bar at 0.35 after a pad input, in the hall only (3.8).
-8. The phone pass: the upright framing read from screenshots (`camera.tall` 1.5 is set, `99-start.js:59`, and group
-   14 holds it; keep it or lower it, 3.2; overscroll and touch-action are in since A1); the bar's right-hand reserve
+8. The phone pass: the upright framing read from screenshots (`camera.tall` 1.5 was set, `99-start.js:59`, and group
+   14 holds it; keep it or lower it, 3.2: made 1 at A4; overscroll and touch-action are in since A1); the bar's right-hand reserve
    with the safe-area insets, and the bar compact on its side; the bar off the Shell's screens (it covers the Shell's
    Back and, wrapped on a phone, a tall card's top); 44 px for every target A4 adds (the map on touch: a tap opens the
    nearest wing's page of the directory, 3.6) (3.8).

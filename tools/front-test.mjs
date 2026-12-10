@@ -65,7 +65,7 @@
 //      2 s, the list view (L) off; 300 frames stepped by hand give the same stateHash with and without the step-down
 //  14. the opening (A3): on a page still loading, the first frame on the Gate and the camera still until
 //      DOMContentLoaded, then the pan, the fall, the landing and the end in order, at the start zoom on every frame (1.25;
-//      1.5 at 390x844), Land_Three_Point from its .47 s at touchdown (the crouch alone with no motion capture), the
+//      1 at 390x844, camera.tall), Land_Three_Point from its .47 s at touchdown (the crouch alone with no motion capture), the
 //      camera's smoothing back after; a key, a click and Escape skip it (doing nothing else, the title song from it; P
 //      pauses it, held), and at 390x844 with touch a tap and the bar's To check (the inbox); the bar's Play Emberdeep
 //      during it ends it (Back irises on the circle); a reload irises on the circle; #at/, #gate, #board and #wing/
@@ -1483,15 +1483,15 @@ const SKIPPED = () => { const F = __front, s = F.game.audio.song; return { ph: F
   await qc.close();
 }
 {
-  // a phone held upright (390x844 at 3x, touch): its start zoom (camera.tall, 1.5) on every frame; a tap on the canvas
+  // a phone held upright (390x844 at 3x, touch): its start zoom (camera.tall: 1 from A4) on every frame; a tap on the canvas
   // skips it (him where he was, Ilsa's first line); the bar's To check opens the inbox and ends it (her line waits for
   // it to close); either keeps the version as opened, and starts the title song (a tap is a gesture)
   const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true };
   {
     const { p, ctx, errors } = await open(PLAY + '#hall', { init: OPENREC, ctxo: PHONE });
     const done = await opened(p); await p.waitForTimeout(200);
-    const R = await rec(p), til = R.slice(0, R.findIndex(r => r.ph === 'done'));
-    check(done && til.length > 100 && til.every(r => r.zoom === 1.5) && !errors.length, `390x844: zoom 1.5 on every one of the opening's ${til.length} frames`, `390x844's zoom: ${JSON.stringify({ done, zooms: [...new Set(til.map(r => r.zoom))], frames: til.length })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+    const R = await rec(p), til = R.slice(0, R.findIndex(r => r.ph === 'done')), tall = await p.evaluate(() => __front.game.scenes.hall.camera.tall);
+    check(done && til.length > 100 && tall === 1 && til.every(r => r.zoom === tall) && !errors.length, `390x844: zoom ${tall} (camera.tall) on every one of the opening's ${til.length} frames`, `390x844's zoom: ${JSON.stringify({ done, tall, zooms: [...new Set(til.map(r => r.zoom))], frames: til.length })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
     await ctx.close();
   }
   for (const [what, act, want] of [['a tap on the canvas', p => p.touchscreen.tap(195, 560), null], ['a tap on the bar\'s To check', p => p.tap('#front-check'), 'inbox']]) {

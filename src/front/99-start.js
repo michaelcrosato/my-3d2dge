@@ -67,7 +67,9 @@ function hudFor(near) {
 let wasOpen = false;
 const hallScene = {
   view: 'iso', views: ['iso', 'threequarter'], input: KEYS, pausable: true, escape: 'back',
-  camera: { zoom: [.75, 2], start: 1.25, tall: 1.5 },   // (start: Emberdeep's resting zoom, src/emberdeep/00-core.js:82)
+  // (start: Emberdeep's resting zoom, src/emberdeep/00-core.js:82; tall, a phone held upright: 1, so its 320 game px
+  // across hold the Hall's middle, its four braziers, the Board and the road's sign, not the circle alone as 1.5 did)
+  camera: { zoom: [.75, 2], start: 1.25, tall: 1 },
   touch: { buttons: ['confirm', 'waystone'], layout: 'row' },   // (USE first: it comes and goes)
   enter(d) {
     game.timeScale = 1; game.follow(hero); game.cam.snap = true; F.leaving = null;   // (a leave cut short, by the list view: Play works again)
