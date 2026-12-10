@@ -1,4 +1,4 @@
-/* ---------- the toys (docs/HANDOFF-FRONT.md 3.5): A3 the runes; A6 the rest (below them) ----------
+/* ---------- the toys (src/front/DESIGN.md, The toys): A3 the runes; A6 the rest (below them) ----------
  * The runes: one per To check note round the rune circle's rim, in the band of glyphs the floor holds (its radius
  * 48.5: 20-world.js floorTex), in the notes' order from the north, each dim (RUNE) until its note is tried and lit
  * (RUNE_HI) after. Drawn each frame from the tried marks, a decal on the floor, never baked into it (a mark would bake
@@ -59,7 +59,7 @@ function drawRunes(r) {
   }
 }
 
-/* ---------- the dummies and the kata (A6; docs/HANDOFF-FRONT.md 3.5 item 3) ----------
+/* ---------- the dummies and the kata (A6) ----------
  * Three straw training dummies by the Hall's south wall (10-plan.js TOY_CELLS), each on Emberdeep's training-dummy spring
  * and drawn as Emberdeep draws one (src/emberdeep/92-gallery.js:18-42, copied: front-test group 10 compares them). SWING
  * (J, X, the pad's square, the touch button) plays Emberdeep's title kata as an E.Combo chain: slash, backslash, spin,
@@ -157,7 +157,7 @@ function drawDummies(r) {
     r.actor(d.x, d.y, 0, (g, ox, oy) => d.body.draw(g, ox, oy, r.view));
   }
 }
-/* ---------- the cold braziers (A6; 3.5's Toys): six bowls of cold coals at the plan's cells (10-plan.js TOY_CELLS), each
+/* ---------- the cold braziers (A6): six bowls of cold coals at the plan's cells (10-plan.js TOY_CELLS), each
  * lit by USE beside it (LIGHT on touch: its own near test, toyNear, before the places', 99-start.js) or __front.toys.light,
  * catching with a burst of embers and a chime, and burning from then on as the Hall's four do (05-look.js: Emberdeep's
  * bowl, flame and light; a phone's halo, never a glow baked into the floor). Each lit one feeds the Ember Gate's fire
@@ -197,7 +197,7 @@ function lightBrazier(i) {
   if (TOY.lit === ALL_LIT) { TOY.roar = game.time; gateBurst(); }   // (the Gate roars)
   return true;
 }
-/* ---------- the embers to find (A6; 3.5's Toys): seven at the plan's cells, each glinting on the floor until he walks
+/* ---------- the embers to find (A6): seven at the plan's cells, each glinting on the floor until he walks
  * over it, picked up with a sparkle and a chime; the HUD counts them (hudFor, 99-start.js), each feeds the Gate's fire,
  * and the seventh makes it flare and him pump a fist when he stops (the runes' wish: Victory Fist Pump, motion capture
  * only, 30-hero.js). Kept in front:embers; a load that finds them all plays neither ---------- */
@@ -239,7 +239,7 @@ function drawCold(r) {
     if (L.enabled && r.visible(b.x, b.y, 0, 200, 200, 200)) L.add(b.x, b.y, BRAZIER.z, BRAZIER.radius, BRAZIER.i * flicker(bt), { color: BRAZIER.color });
   });
 }
-/* ---------- the rune pads (A6; 3.5's table): six round the circle and RESET (10-plan.js TOY_CELLS), each stood on and
+/* ---------- the rune pads (A6): six round the circle and RESET (10-plan.js TOY_CELLS), each stood on and
  * used (USE, its own near test, toyNear), changing the running engine by its public API while he stays in the Rune Hall,
  * with a tip of the call that did it. The pads keep their own record (PADS, and LAMP's flip in LIGHT.lamp: 25-lights.js),
  * never read back from the engine; the hall's enter sets the view and the weather again from it while he is in the
@@ -302,7 +302,7 @@ function drawPads(r) {
     for (const [p, q] of runeStrokes(i + 7)) { const A = r.w(d.x + p[0] * .9, d.y + p[1] * .9, 0), B = r.w(d.x + q[0] * .9, d.y + q[1] * .9, 0); E.px.line(g, Math.round(A[0]), Math.round(A[1]), Math.round(B[0]), Math.round(B[1]), near || on ? RUNE_COL.blaze : c); }
   }));
 }
-/* ---------- the idle (A6; 3.5's Idle): the hall's own clock (the engine keeps none), in game time, counted while the
+/* ---------- the idle (A6): the hall's own clock (the engine keeps none), in game time, counted while the
  * hall shows with nothing open (no Shell screen, no opening) and set back to 0 by any input (an action pressed, a click
  * or a tap, a move held, the pointer moving, a zoom, the right stick), a walk or a swing under way, and the opening's
  * end. At 8 s the Wanderer runs Emberdeep's title kata in the air (no hits), from its first move; at 30 s the camera
@@ -364,7 +364,7 @@ function drawToys(r) { drawPads(r); drawDummies(r); drawCold(r); drawFinds(r); }
 /** the toys' step, in the hall's update after his (the kata's, before his, is stepKata): the braziers' embers, the
  *  embers found, the pads' restore out of the Rune Hall */
 function stepToys(dt) { stepCold(dt); stepFinds(); stepPads(); }
-/* ---------- the toys' handle (99-start.js: __front.toys; docs/HANDOFF-FRONT.md 4.6) and their bits in the session's
+/* ---------- the toys' handle (99-start.js: __front.toys; src/front/DESIGN.md, Handles) and their bits in the session's
  * checksum (game.stateHash) and debug.snapshot() ---------- */
 const toyHandle = {
   /** the kata: step, the chain's hit (0 slash, 1 backslash, 2 spin, 3 thrust; -1 before its first), and phase, that hit's

@@ -6,7 +6,7 @@ function nearest() {
   return best;
 }
 // frames: the hall scene's draws, counted once whole, which the runner's watchdog reads (the list view's are not: a hall
-// opened at #list has its first frame of the hall guarded once the player goes there). The rest: docs/HANDOFF-FRONT.md 4.6
+// opened at #list has its first frame of the hall guarded once the player goes there). The rest: src/front/DESIGN.md, Handles
 const F = window.__front = {
   game, ui, hero, frames: 0,
   /** card: the key of the station whose card is open, or null; leaving: the leave under way ({ key, a: the anchor, lang }) or null;
@@ -57,7 +57,7 @@ function clickAt(c) {
   if (walkable(cx, cy)) { const c = at(cx, cy); walkTo(c.x, c.y, null); }   // (the cell's centre: a point by a wall is out of his reach)
 }
 /** the HUD, once a hall step (each hud() call hides what it leaves out): a scaffold's question as its tip while he
- *  stands on its ring (too long for words in the world: 3.3); by a place, a prompt naming USE's key or button in the
+ *  stands on its ring (too long for words in the world); by a place, a prompt naming USE's key or button in the
  *  engine's own glyph (E on a keyboard, ✕ on a pad: the Shell's prompt by act), and by the dummies SWING's, but on touch,
  *  where their own buttons say it; and on a desktop and a TV the minimap, the ! marks on it and a click on it the map
  *  (40-cards.js; none under a coarse pointer, where the pause menu's Map is the way) */

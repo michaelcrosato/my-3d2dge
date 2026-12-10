@@ -1,4 +1,4 @@
-/* ---------- arriving and leaving: the address (docs/HANDOFF-FRONT.md 3.6) ----------
+/* ---------- arriving and leaving: the address (src/front/DESIGN.md, The address) ----------
  * The hall reads location.hash at start, on hashchange and on pageshow: #hall (where he is; at start the rune circle),
  * #at/<section>/<slug> (that station, its card open), #gate (the Gate's card), #board (the inbox, at the next note to
  * try), #board/<slug> (back from a note: it is marked tried, and the next note's card opens), #wing/<wing or section>
@@ -100,7 +100,7 @@ const blankScene = {
   draw() { }
 };
 
-/* ---------- the opening (docs/HANDOFF-FRONT.md 3.1; D130) ----------
+/* ---------- the opening (src/front/DESIGN.md, The opening; D130) ----------
  * A state of the hall scene (its update and draw), never a scene of its own: the runner's watchdog and the late parts
  * count the hall's own drawn frames. A fresh start (no address, or #hall) on a version the hall has not opened on
  * (front:opened) plays it: the first frame on the Ember Gate at the start zoom, the camera still while the page is

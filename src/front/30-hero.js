@@ -106,7 +106,7 @@ function HCL_step(h, dt) {
   rig.mocap = pose; rig.mocapW = E.ease.inOut(clamp(k.w, 0, 1)); rig.mocapMask = k.mask; rig.mocapBlade = false;
 }
 
-/* ---------- Ilsa, the waykeeper, by her waystone (docs/HANDOFF-FRONT.md 3.5 item 2, 3.7) ----------
+/* ---------- Ilsa, the waykeeper, by her waystone (src/front/DESIGN.md, Emberdeep's, copied) ----------
  * As Emberhold draws her (src/emberdeep/56-town.js:1196-1258, townNPC('ilsa')), copied; never the fallback green's
  * waykeeper (55-town-core.js:107-109: a helmet, the lantern in the right hand, no sword), whom Emberdeep builds only
  * without a TOWN.build, and 56-town.js:1841 sets one. A heroic build, armour, a tunic, a blonde ponytail under a gold

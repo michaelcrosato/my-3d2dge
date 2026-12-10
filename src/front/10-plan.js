@@ -1,4 +1,4 @@
-/* ---------- the plan: where each page of the list stands (docs/HANDOFF-FRONT.md 3.2, 3.3) ----------
+/* ---------- the plan: where each page of the list stands (src/front/DESIGN.md, Stations from labs.json; The rooms) ----------
  * plan(labs, cards) is pure: the list (labs.json, as the list's script read it) and the list's own cards in
  * ([section index, entry index, main anchor, [[label, anchor], ...]]: an anchor, or its href as a string), the hall's
  * layout out, the same for the same list. A station per entry, keyed <section id>/<slug>; its wing by its section and,
@@ -31,7 +31,7 @@ const SLOTS = {
 const WINGS = ['board', 'road', 'forge', 'vault', 'workshop', 'annex'];
 const SIGNS_AT = { road: [29, 38], forge: [45, 54], workshop: [18, 50], vault: [57, 41] };
 const ANNEX = { x0: 17, x1: 46, y0: 62, cols: [21, 24, 27, 30, 33, 36, 39, 42] };   // a row of 8 plinths a section, 4 cells apart
-/** the toys' cells (A6; docs/HANDOFF-FRONT.md 3.5), clear of every slot, ring and sign: the three training dummies by
+/** the toys' cells (A6; src/front/DESIGN.md, The toys), clear of every slot, ring and sign: the three training dummies by
  *  the Hall's south wall (blocked, each with its ring the cell south of it, where he stands to swing: the Annex's door,
  *  x30-34 at y59, still reached between them); the six cold braziers (blocked), in the Forge (by its west wall, off every
  *  anvil's column: in the iso view an anvil's ! stands over the cells of its own x - y), the Vault, the Workshop,

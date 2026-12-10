@@ -1,11 +1,12 @@
 /* =============================================================================
- * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
+ * THE WAYSTONE HALL  the play file's front door (its contract: src/front/DESIGN.md; D123 to D132)
  * index.html carries every page a player opens, and the Labs list of them (src/labs.json). At its root this runs on
- * the engine over that list: a hall of Emberdeep's, where the Wanderer walks to each page's station. Built in parts
- * (the handoff's section 6): A1 its plumbing and a first room; A2 the stations (a station per entry of the list, placed
- * by plan(): 10-plan.js), their cards, the Board's inbox of notes to try, the waystone's directory and the way out and
- * back (50-arrive.js), all plain; the look, the Gate's save, the map, the toys and the languages follow. Since the flip
- * (A5, v0.113.0) the root runs it; #list shows the list over it, and ?list is the list with no engine.
+ * the engine over that list: a hall of Emberdeep's, where the Wanderer walks to each page's station. Built in seven
+ * parts, all landed (A1 to A7, v0.109.0 to v0.115.0): its plumbing and a first room; the stations (one per entry of
+ * the list, placed by plan(): 10-plan.js), their cards, the Board's inbox of notes to try, the waystone's directory and
+ * the way out and back (50-arrive.js); Emberdeep's look, the Gate's save and the opening; the wings, the map and the
+ * devices; the flip (v0.113.0: the root runs it, #list shows the list over it, ?list is the list with no engine); the
+ * toys; the languages. The rules a change keeps, the budgets and the tests are in src/front/DESIGN.md.
  * Its parts: 00 core; 05 the look (Emberdeep's Rune Hall: its values, copied, and the logo); 10 the plan; 20 the world
  * (map, floor, stations drawn); 25 the lights; 30 the Wanderer (his motion capture) and Ilsa; 40 the cards (E.Shell);
  * 50 arriving (the opening: D130) and leaving; 55 the list view's pad; 60 the toys (the runes; A6 the kata at the
@@ -34,7 +35,7 @@ const E = My3D2dge, PLAY = window.__play;
 if (!PLAY || !PLAY.hall || PLAY.failed) return;   // (the runner runs it only where the hall runs)
 
 /* ---------- constants ---------- */
-const T = 16, MW = 74, MH = 62;   // the map: 74 x 62 cells of 16 units (docs/HANDOFF-FRONT.md 3.2)
+const T = 16, MW = 74, MH = 62;   // the map: 74 x 62 cells of 16 units (src/front/DESIGN.md, The rooms)
 const HALL = { x0: 17, y0: 36, x1: 46, y1: 59 };   // the Rune Hall's walls, in cells, inclusive
 const CIRCLE = { cx: 32, cy: 48 };   // the rune circle, where the Wanderer starts
 const BG = '#05040a';   // the void around the rooms, and the canvas behind it (Emberdeep's bg: src/emberdeep/00-core.js:55)

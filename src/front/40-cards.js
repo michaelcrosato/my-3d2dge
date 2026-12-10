@@ -54,7 +54,7 @@ const nextUntried = n => { const i = n ? NOTES.indexOf(n) : -1; for (let k = 1; 
 const ago = d => { const n = Math.floor((Date.now() - Date.parse(d + 'T00:00:00')) / 864e5); return n < 1 ? say('front.card.today', null, 'today') : n === 1 ? say('front.card.yesterday', null, 'yesterday') : say('front.card.days', { count: n }, '{count} days ago'); };
 /** the title of the page an entry led to (the list's titleOf: an entry whose page it is) */
 const ledTo = page => { const s = P.stations.find(t => t.entry.page === page); return s ? say(lineOf(s) + '.title', null, s.entry.title) : page; };
-/* ---------- the 3D notice (A4; docs/HANDOFF-FRONT.md 3.4): on every card whose Play opens the 3D edition (?play=3d...:
+/* ---------- the 3D notice (A4; src/front/DESIGN.md, Cards): on every card whose Play opens the 3D edition (?play=3d...:
  * the Vault's, and the 3D notes on the Board), what 3D needs, asked of the browser without loading the 3D libraries:
  * WebGL 2 (one throwaway 1x1 context, released at once), WebAssembly with SIMD (the vendored Rapier is its SIMD build:
  * tools/vendor-3d.mjs) and import maps. It names what this browser lacks, or says the 3D edition takes a while to open
@@ -87,7 +87,7 @@ function notice3d(s) {
   return say('front.notice3d.lacks', { missing: E.lang.list(names) }, 'The 3D edition needs WebGL 2, WebAssembly with SIMD and import maps. This browser lacks {missing}: it may not open here.');
 }
 
-/* ---------- a note's Open and record, and Copy a note (A4; docs/HANDOFF-FRONT.md 3.4) ----------
+/* ---------- a note's Open and record, and Copy a note (A4; src/front/DESIGN.md, Cards) ----------
  * Open and record opens the note's route with record=1 put in its query (before its #, where it has one: withParam,
  * 50-arrive.js), by an anchor the hall makes from the list's own (the leave scene puts it in the page, clicks it and
  * takes it out: never in #list), so that page records its own session (the engine's ?record=1). The recording lives
@@ -157,7 +157,7 @@ function closeBox() {
   shellChanged();
 }
 
-/* ---------- the bar over the Shell (docs/HANDOFF-FRONT.md 3.8): it stands over the Shell's screens (z-index 41 over 20),
+/* ---------- the bar over the Shell (src/front/DESIGN.md, Cards): it stands over the Shell's screens (z-index 41 over 20),
  * so while one would lie under it (the Back the Shell shows over another screen at the top left, or a tall card's top
  * under a bar wrapped to two rows on a phone), or Copy a note's box shows, it is hidden (html.front-shell), and back once
  * nothing is under it. Watched on every change of the Shell's screen layer, and on a resize (a phone turned). Its foot,
@@ -221,15 +221,15 @@ function card(key, o = {}) {
   return true;
 }
 
-/* ---------- the Ember Gate's card (the road's Emberdeep; docs/HANDOFF-FRONT.md 3.4): Emberdeep's save, read and never
+/* ---------- the Ember Gate's card (the road's Emberdeep; src/front/DESIGN.md, Cards): Emberdeep's save, read and never
  * written (no ed:* key is ever set here). E.store's keys are the same on every page of the file, so the root reads what
  * Emberdeep wrote. A save counts as Emberdeep's loadSave counts it, a value with a truthy v (src/emberdeep/90-scenes.js:13;
  * one that won't parse is E.store.get's fallback), and where it has no level or deepest depth, Emberdeep's defaults, 1
  * and 1, are what it continues with (makeHero, 20-hero.js:19, :22, the save over them, :24). The hero Emberdeep opens
  * with (05-look.js ED_CHOICE) continues by the list's own Town link, which loads his save and arrives at the waystone
  * (src/emberdeep/99-start.js:6, :14); any other with a save by an anchor the hall makes from that link's address with
- * character=<id> (50-arrive.js withParam), never put in #list (the list's anchors stay the list's own: the handoff's
- * section 10) ---------- */
+ * character=<id> (50-arrive.js withParam), never put in #list (the list's anchors stay the list's own:
+ * src/front/DESIGN.md, Traps that last) ---------- */
 /** a saved number (a level, a depth) as Emberdeep continues it: the saved one, or 1 where it has none it can use */
 const savedNum = v => typeof v === 'number' && v >= 1 && v < Infinity ? Math.floor(v) : 1;
 /** Emberdeep's saves: the hero it opens with (named), and [{ id, level, depth }] for each hero with a save, that one first */
@@ -322,7 +322,7 @@ function jump(key) {
 /** open what a place holds: the Board's inbox, the waystone's directory, Ilsa's word (30-hero.js), a station's card */
 function openPlace(key) { if (key === 'board') inbox(); else if (key === 'waystone') directory(); else if (key === 'ilsa') talk(); else card(key); }
 
-/* ---------- the map (A4; docs/HANDOFF-FRONT.md 3.6): the Shell's map of the plan, its void blacked out, the wings
+/* ---------- the map (A4; src/front/DESIGN.md, Cards): the Shell's map of the plan, its void blacked out, the wings
  * named, a dot for each place and a ! over each with a note still to try. M, Tab, Create or the touchpad open it (the
  * hall scene's update), and so does the pause menu's Map; on a desktop and a TV a click on the minimap (99-start.js
  * hudFor). A click on a station (or its ring) carries the Wanderer there with a swirl, its card open (jump), and one on

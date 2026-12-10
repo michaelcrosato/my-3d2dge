@@ -948,7 +948,7 @@ footer .ver{margin-top:6px;font-size:12px;opacity:.8}
 .intro a.go:hover{filter:brightness(1.08)}.intro a.go:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 </style>
 <style>
-/* the Waystone Hall (src/front; why each rule: docs/HANDOFF-FRONT.md 3.8): html.front where it runs, html.listview
+/* the Waystone Hall (why each rule: src/front/DESIGN.md, Devices): html.front where it runs, html.listview
    where it shows the list (tools/play.mjs) */
 html:not(.front) #e3-boot{display:none!important}
 html:not(.front):not(.listview) #front-bar,html:not(.front) #front-stage{display:none}
@@ -13308,16 +13308,17 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="5acfe24ab5c0" data-file="src/front">
+<script type="text/plain" data-part="058d838d497a" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
- * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
+ * THE WAYSTONE HALL  the play file's front door (its contract: src/front/DESIGN.md; D123 to D132)
  * index.html carries every page a player opens, and the Labs list of them (src/labs.json). At its root this runs on
- * the engine over that list: a hall of Emberdeep's, where the Wanderer walks to each page's station. Built in parts
- * (the handoff's section 6): A1 its plumbing and a first room; A2 the stations (a station per entry of the list, placed
- * by plan(): 10-plan.js), their cards, the Board's inbox of notes to try, the waystone's directory and the way out and
- * back (50-arrive.js), all plain; the look, the Gate's save, the map, the toys and the languages follow. Since the flip
- * (A5, v0.113.0) the root runs it; #list shows the list over it, and ?list is the list with no engine.
+ * the engine over that list: a hall of Emberdeep's, where the Wanderer walks to each page's station. Built in seven
+ * parts, all landed (A1 to A7, v0.109.0 to v0.115.0): its plumbing and a first room; the stations (one per entry of
+ * the list, placed by plan(): 10-plan.js), their cards, the Board's inbox of notes to try, the waystone's directory and
+ * the way out and back (50-arrive.js); Emberdeep's look, the Gate's save and the opening; the wings, the map and the
+ * devices; the flip (v0.113.0: the root runs it, #list shows the list over it, ?list is the list with no engine); the
+ * toys; the languages. The rules a change keeps, the budgets and the tests are in src/front/DESIGN.md.
  * Its parts: 00 core; 05 the look (Emberdeep's Rune Hall: its values, copied, and the logo); 10 the plan; 20 the world
  * (map, floor, stations drawn); 25 the lights; 30 the Wanderer (his motion capture) and Ilsa; 40 the cards (E.Shell);
  * 50 arriving (the opening: D130) and leaving; 55 the list view's pad; 60 the toys (the runes; A6 the kata at the
@@ -13346,7 +13347,7 @@ const E = My3D2dge, PLAY = window.__play;
 if (!PLAY || !PLAY.hall || PLAY.failed) return;   // (the runner runs it only where the hall runs)
 
 /* ---------- constants ---------- */
-const T = 16, MW = 74, MH = 62;   // the map: 74 x 62 cells of 16 units (docs/HANDOFF-FRONT.md 3.2)
+const T = 16, MW = 74, MH = 62;   // the map: 74 x 62 cells of 16 units (src/front/DESIGN.md, The rooms)
 const HALL = { x0: 17, y0: 36, x1: 46, y1: 59 };   // the Rune Hall's walls, in cells, inclusive
 const CIRCLE = { cx: 32, cy: 48 };   // the rune circle, where the Wanderer starts
 const BG = '#05040a';   // the void around the rooms, and the canvas behind it (Emberdeep's bg: src/emberdeep/00-core.js:55)
@@ -13396,7 +13397,7 @@ const KEYS = {
  *  to which the engine adds its menu's keys) */
 const LIST_KEYS = { cancel: ['Escape', 'Backspace', 'Pad1'], prev: ['Pad12'], next: ['Pad13'], follow: ['Pad0'] };
 
-/* ---------- the look: Emberdeep's Rune Hall (docs/HANDOFF-FRONT.md 3.9; A3) ----------
+/* ---------- the look: Emberdeep's Rune Hall (src/front/DESIGN.md, Emberdeep's, copied; A3) ----------
  * Every value here is Emberdeep's, copied with where it lives there (tools/front-test.mjs group 10 checks each against
  * Emberdeep's own: Emberdeep is never edited, and the hall never loads it). The Rune Hall is Emberdeep's title room
  * (src/emberdeep/90-scenes.js:189-203), 30 x 24 cells, its walls the hall's (HALL): its cell (x, y) is the hall's
@@ -13533,7 +13534,7 @@ function drawLogo(r, a) {
   });
 }
 
-/* ---------- the plan: where each page of the list stands (docs/HANDOFF-FRONT.md 3.2, 3.3) ----------
+/* ---------- the plan: where each page of the list stands (src/front/DESIGN.md, Stations from labs.json; The rooms) ----------
  * plan(labs, cards) is pure: the list (labs.json, as the list's script read it) and the list's own cards in
  * ([section index, entry index, main anchor, [[label, anchor], ...]]: an anchor, or its href as a string), the hall's
  * layout out, the same for the same list. A station per entry, keyed <section id>/<slug>; its wing by its section and,
@@ -13566,7 +13567,7 @@ const SLOTS = {
 const WINGS = ['board', 'road', 'forge', 'vault', 'workshop', 'annex'];
 const SIGNS_AT = { road: [29, 38], forge: [45, 54], workshop: [18, 50], vault: [57, 41] };
 const ANNEX = { x0: 17, x1: 46, y0: 62, cols: [21, 24, 27, 30, 33, 36, 39, 42] };   // a row of 8 plinths a section, 4 cells apart
-/** the toys' cells (A6; docs/HANDOFF-FRONT.md 3.5), clear of every slot, ring and sign: the three training dummies by
+/** the toys' cells (A6; src/front/DESIGN.md, The toys), clear of every slot, ring and sign: the three training dummies by
  *  the Hall's south wall (blocked, each with its ring the cell south of it, where he stands to swing: the Annex's door,
  *  x30-34 at y59, still reached between them); the six cold braziers (blocked), in the Forge (by its west wall, off every
  *  anvil's column: in the iso view an anvil's ! stands over the cells of its own x - y), the Vault, the Workshop,
@@ -13856,7 +13857,7 @@ function drawWorld(r) {
   const p = near && P.placeOf[near]; if (p) r.textAt(p.px, p.py, TALL[p.kind] + (marked.has(p.key) ? 18 : 8), titleOf(p), '#fff3d6', { shadow: BG, outline: false });
 }
 
-/* ---------- the lights (docs/HANDOFF-FRONT.md 3.8, D131) ----------
+/* ---------- the lights (src/front/DESIGN.md, Lights and sound; D131) ----------
  * The rule, by the pointer: a desktop and a TV (no coarse pointer) light the hall with the engine's canvas lighting
  * (game.lights: pools of light, no shadows) from the braziers, the rune light and the Gate's fire, and whatever no
  * light reaches at HALL_AMBIENT; a phone ((pointer: coarse)) has no game.lights, the fires' and the circle's glow baked
@@ -14014,7 +14015,7 @@ function HCL_step(h, dt) {
   rig.mocap = pose; rig.mocapW = E.ease.inOut(clamp(k.w, 0, 1)); rig.mocapMask = k.mask; rig.mocapBlade = false;
 }
 
-/* ---------- Ilsa, the waykeeper, by her waystone (docs/HANDOFF-FRONT.md 3.5 item 2, 3.7) ----------
+/* ---------- Ilsa, the waykeeper, by her waystone (src/front/DESIGN.md, Emberdeep's, copied) ----------
  * As Emberhold draws her (src/emberdeep/56-town.js:1196-1258, townNPC('ilsa')), copied; never the fallback green's
  * waykeeper (55-town-core.js:107-109: a helmet, the lantern in the right hand, no sword), whom Emberdeep builds only
  * without a TOWN.build, and 56-town.js:1841 sets one. A heroic build, armour, a tunic, a blonde ponytail under a gold
@@ -14193,7 +14194,7 @@ const nextUntried = n => { const i = n ? NOTES.indexOf(n) : -1; for (let k = 1; 
 const ago = d => { const n = Math.floor((Date.now() - Date.parse(d + 'T00:00:00')) / 864e5); return n < 1 ? say('front.card.today', null, 'today') : n === 1 ? say('front.card.yesterday', null, 'yesterday') : say('front.card.days', { count: n }, '{count} days ago'); };
 /** the title of the page an entry led to (the list's titleOf: an entry whose page it is) */
 const ledTo = page => { const s = P.stations.find(t => t.entry.page === page); return s ? say(lineOf(s) + '.title', null, s.entry.title) : page; };
-/* ---------- the 3D notice (A4; docs/HANDOFF-FRONT.md 3.4): on every card whose Play opens the 3D edition (?play=3d...:
+/* ---------- the 3D notice (A4; src/front/DESIGN.md, Cards): on every card whose Play opens the 3D edition (?play=3d...:
  * the Vault's, and the 3D notes on the Board), what 3D needs, asked of the browser without loading the 3D libraries:
  * WebGL 2 (one throwaway 1x1 context, released at once), WebAssembly with SIMD (the vendored Rapier is its SIMD build:
  * tools/vendor-3d.mjs) and import maps. It names what this browser lacks, or says the 3D edition takes a while to open
@@ -14226,7 +14227,7 @@ function notice3d(s) {
   return say('front.notice3d.lacks', { missing: E.lang.list(names) }, 'The 3D edition needs WebGL 2, WebAssembly with SIMD and import maps. This browser lacks {missing}: it may not open here.');
 }
 
-/* ---------- a note's Open and record, and Copy a note (A4; docs/HANDOFF-FRONT.md 3.4) ----------
+/* ---------- a note's Open and record, and Copy a note (A4; src/front/DESIGN.md, Cards) ----------
  * Open and record opens the note's route with record=1 put in its query (before its #, where it has one: withParam,
  * 50-arrive.js), by an anchor the hall makes from the list's own (the leave scene puts it in the page, clicks it and
  * takes it out: never in #list), so that page records its own session (the engine's ?record=1). The recording lives
@@ -14296,7 +14297,7 @@ function closeBox() {
   shellChanged();
 }
 
-/* ---------- the bar over the Shell (docs/HANDOFF-FRONT.md 3.8): it stands over the Shell's screens (z-index 41 over 20),
+/* ---------- the bar over the Shell (src/front/DESIGN.md, Cards): it stands over the Shell's screens (z-index 41 over 20),
  * so while one would lie under it (the Back the Shell shows over another screen at the top left, or a tall card's top
  * under a bar wrapped to two rows on a phone), or Copy a note's box shows, it is hidden (html.front-shell), and back once
  * nothing is under it. Watched on every change of the Shell's screen layer, and on a resize (a phone turned). Its foot,
@@ -14360,15 +14361,15 @@ function card(key, o = {}) {
   return true;
 }
 
-/* ---------- the Ember Gate's card (the road's Emberdeep; docs/HANDOFF-FRONT.md 3.4): Emberdeep's save, read and never
+/* ---------- the Ember Gate's card (the road's Emberdeep; src/front/DESIGN.md, Cards): Emberdeep's save, read and never
  * written (no ed:* key is ever set here). E.store's keys are the same on every page of the file, so the root reads what
  * Emberdeep wrote. A save counts as Emberdeep's loadSave counts it, a value with a truthy v (src/emberdeep/90-scenes.js:13;
  * one that won't parse is E.store.get's fallback), and where it has no level or deepest depth, Emberdeep's defaults, 1
  * and 1, are what it continues with (makeHero, 20-hero.js:19, :22, the save over them, :24). The hero Emberdeep opens
  * with (05-look.js ED_CHOICE) continues by the list's own Town link, which loads his save and arrives at the waystone
  * (src/emberdeep/99-start.js:6, :14); any other with a save by an anchor the hall makes from that link's address with
- * character=<id> (50-arrive.js withParam), never put in #list (the list's anchors stay the list's own: the handoff's
- * section 10) ---------- */
+ * character=<id> (50-arrive.js withParam), never put in #list (the list's anchors stay the list's own:
+ * src/front/DESIGN.md, Traps that last) ---------- */
 /** a saved number (a level, a depth) as Emberdeep continues it: the saved one, or 1 where it has none it can use */
 const savedNum = v => typeof v === 'number' && v >= 1 && v < Infinity ? Math.floor(v) : 1;
 /** Emberdeep's saves: the hero it opens with (named), and [{ id, level, depth }] for each hero with a save, that one first */
@@ -14461,7 +14462,7 @@ function jump(key) {
 /** open what a place holds: the Board's inbox, the waystone's directory, Ilsa's word (30-hero.js), a station's card */
 function openPlace(key) { if (key === 'board') inbox(); else if (key === 'waystone') directory(); else if (key === 'ilsa') talk(); else card(key); }
 
-/* ---------- the map (A4; docs/HANDOFF-FRONT.md 3.6): the Shell's map of the plan, its void blacked out, the wings
+/* ---------- the map (A4; src/front/DESIGN.md, Cards): the Shell's map of the plan, its void blacked out, the wings
  * named, a dot for each place and a ! over each with a note still to try. M, Tab, Create or the touchpad open it (the
  * hall scene's update), and so does the pause menu's Map; on a desktop and a TV a click on the minimap (99-start.js
  * hudFor). A click on a station (or its ring) carries the Wanderer there with a swirl, its card open (jump), and one on
@@ -14509,7 +14510,7 @@ function openMap() {
   ui.show('map', { title: say('front.map.title', null, 'Map of the hall'), text: mapWords, map, at: hero, markers: mapMarks, labels: mapLabels(), fog: MAP_FOG, onPick: pickMap });
 }
 
-/* ---------- arriving and leaving: the address (docs/HANDOFF-FRONT.md 3.6) ----------
+/* ---------- arriving and leaving: the address (src/front/DESIGN.md, The address) ----------
  * The hall reads location.hash at start, on hashchange and on pageshow: #hall (where he is; at start the rune circle),
  * #at/<section>/<slug> (that station, its card open), #gate (the Gate's card), #board (the inbox, at the next note to
  * try), #board/<slug> (back from a note: it is marked tried, and the next note's card opens), #wing/<wing or section>
@@ -14611,7 +14612,7 @@ const blankScene = {
   draw() { }
 };
 
-/* ---------- the opening (docs/HANDOFF-FRONT.md 3.1; D130) ----------
+/* ---------- the opening (src/front/DESIGN.md, The opening; D130) ----------
  * A state of the hall scene (its update and draw), never a scene of its own: the runner's watchdog and the late parts
  * count the hall's own drawn frames. A fresh start (no address, or #hall) on a version the hall has not opened on
  * (front:opened) plays it: the first frame on the Ember Gate at the start zoom, the camera still while the page is
@@ -14723,7 +14724,7 @@ function listPad() {
   if (I.pressed('follow')) { const a = document.activeElement; if (a && a.tagName === 'A' && listLinks().includes(a)) a.click(); }
 }
 
-/* ---------- the toys (docs/HANDOFF-FRONT.md 3.5): A3 the runes; A6 the rest (below them) ----------
+/* ---------- the toys (src/front/DESIGN.md, The toys): A3 the runes; A6 the rest (below them) ----------
  * The runes: one per To check note round the rune circle's rim, in the band of glyphs the floor holds (its radius
  * 48.5: 20-world.js floorTex), in the notes' order from the north, each dim (RUNE) until its note is tried and lit
  * (RUNE_HI) after. Drawn each frame from the tried marks, a decal on the floor, never baked into it (a mark would bake
@@ -14784,7 +14785,7 @@ function drawRunes(r) {
   }
 }
 
-/* ---------- the dummies and the kata (A6; docs/HANDOFF-FRONT.md 3.5 item 3) ----------
+/* ---------- the dummies and the kata (A6) ----------
  * Three straw training dummies by the Hall's south wall (10-plan.js TOY_CELLS), each on Emberdeep's training-dummy spring
  * and drawn as Emberdeep draws one (src/emberdeep/92-gallery.js:18-42, copied: front-test group 10 compares them). SWING
  * (J, X, the pad's square, the touch button) plays Emberdeep's title kata as an E.Combo chain: slash, backslash, spin,
@@ -14882,7 +14883,7 @@ function drawDummies(r) {
     r.actor(d.x, d.y, 0, (g, ox, oy) => d.body.draw(g, ox, oy, r.view));
   }
 }
-/* ---------- the cold braziers (A6; 3.5's Toys): six bowls of cold coals at the plan's cells (10-plan.js TOY_CELLS), each
+/* ---------- the cold braziers (A6): six bowls of cold coals at the plan's cells (10-plan.js TOY_CELLS), each
  * lit by USE beside it (LIGHT on touch: its own near test, toyNear, before the places', 99-start.js) or __front.toys.light,
  * catching with a burst of embers and a chime, and burning from then on as the Hall's four do (05-look.js: Emberdeep's
  * bowl, flame and light; a phone's halo, never a glow baked into the floor). Each lit one feeds the Ember Gate's fire
@@ -14922,7 +14923,7 @@ function lightBrazier(i) {
   if (TOY.lit === ALL_LIT) { TOY.roar = game.time; gateBurst(); }   // (the Gate roars)
   return true;
 }
-/* ---------- the embers to find (A6; 3.5's Toys): seven at the plan's cells, each glinting on the floor until he walks
+/* ---------- the embers to find (A6): seven at the plan's cells, each glinting on the floor until he walks
  * over it, picked up with a sparkle and a chime; the HUD counts them (hudFor, 99-start.js), each feeds the Gate's fire,
  * and the seventh makes it flare and him pump a fist when he stops (the runes' wish: Victory Fist Pump, motion capture
  * only, 30-hero.js). Kept in front:embers; a load that finds them all plays neither ---------- */
@@ -14964,7 +14965,7 @@ function drawCold(r) {
     if (L.enabled && r.visible(b.x, b.y, 0, 200, 200, 200)) L.add(b.x, b.y, BRAZIER.z, BRAZIER.radius, BRAZIER.i * flicker(bt), { color: BRAZIER.color });
   });
 }
-/* ---------- the rune pads (A6; 3.5's table): six round the circle and RESET (10-plan.js TOY_CELLS), each stood on and
+/* ---------- the rune pads (A6): six round the circle and RESET (10-plan.js TOY_CELLS), each stood on and
  * used (USE, its own near test, toyNear), changing the running engine by its public API while he stays in the Rune Hall,
  * with a tip of the call that did it. The pads keep their own record (PADS, and LAMP's flip in LIGHT.lamp: 25-lights.js),
  * never read back from the engine; the hall's enter sets the view and the weather again from it while he is in the
@@ -15027,7 +15028,7 @@ function drawPads(r) {
     for (const [p, q] of runeStrokes(i + 7)) { const A = r.w(d.x + p[0] * .9, d.y + p[1] * .9, 0), B = r.w(d.x + q[0] * .9, d.y + q[1] * .9, 0); E.px.line(g, Math.round(A[0]), Math.round(A[1]), Math.round(B[0]), Math.round(B[1]), near || on ? RUNE_COL.blaze : c); }
   }));
 }
-/* ---------- the idle (A6; 3.5's Idle): the hall's own clock (the engine keeps none), in game time, counted while the
+/* ---------- the idle (A6): the hall's own clock (the engine keeps none), in game time, counted while the
  * hall shows with nothing open (no Shell screen, no opening) and set back to 0 by any input (an action pressed, a click
  * or a tap, a move held, the pointer moving, a zoom, the right stick), a walk or a swing under way, and the opening's
  * end. At 8 s the Wanderer runs Emberdeep's title kata in the air (no hits), from its first move; at 30 s the camera
@@ -15089,7 +15090,7 @@ function drawToys(r) { drawPads(r); drawDummies(r); drawCold(r); drawFinds(r); }
 /** the toys' step, in the hall's update after his (the kata's, before his, is stepKata): the braziers' embers, the
  *  embers found, the pads' restore out of the Rune Hall */
 function stepToys(dt) { stepCold(dt); stepFinds(); stepPads(); }
-/* ---------- the toys' handle (99-start.js: __front.toys; docs/HANDOFF-FRONT.md 4.6) and their bits in the session's
+/* ---------- the toys' handle (99-start.js: __front.toys; src/front/DESIGN.md, Handles) and their bits in the session's
  * checksum (game.stateHash) and debug.snapshot() ---------- */
 const toyHandle = {
   /** the kata: step, the chain's hit (0 slash, 1 backslash, 2 spin, 3 thrust; -1 before its first), and phase, that hit's
@@ -15118,7 +15119,7 @@ const toyHash = () => [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : '', ...DUM
  *  pads' record, the idle's mode */
 const toySnap = () => ({ kata: [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : null], dummies: DUMMIES.map(d => d.hits), lit: TOY.lit, found: TOY.found, pads: Object.assign({ lamp: LIGHT.lamp }, PADS), idle: IDLE.mode });
 
-/* ---------- the sound (docs/HANDOFF-FRONT.md 3.9): Emberdeep's, never before a gesture ----------
+/* ---------- the sound (src/front/DESIGN.md, Lights and sound): Emberdeep's, never before a gesture ----------
  * Four of Emberdeep's sounds and its title song, copied (src/emberdeep/70-audio.js:7, :8, :9, :13 and :39-42): the
  * portal as the hall carries the Wanderer off (leaving for a page, a jump from the waystone), the clang of a hit, the
  * thud of a landing, the chime of a rune or a fire lit. They are Emberdeep's own, not the engine's presets, so the hall
@@ -15170,7 +15171,7 @@ function nearest() {
   return best;
 }
 // frames: the hall scene's draws, counted once whole, which the runner's watchdog reads (the list view's are not: a hall
-// opened at #list has its first frame of the hall guarded once the player goes there). The rest: docs/HANDOFF-FRONT.md 4.6
+// opened at #list has its first frame of the hall guarded once the player goes there). The rest: src/front/DESIGN.md, Handles
 const F = window.__front = {
   game, ui, hero, frames: 0,
   /** card: the key of the station whose card is open, or null; leaving: the leave under way ({ key, a: the anchor, lang }) or null;
@@ -15221,7 +15222,7 @@ function clickAt(c) {
   if (walkable(cx, cy)) { const c = at(cx, cy); walkTo(c.x, c.y, null); }   // (the cell's centre: a point by a wall is out of his reach)
 }
 /** the HUD, once a hall step (each hud() call hides what it leaves out): a scaffold's question as its tip while he
- *  stands on its ring (too long for words in the world: 3.3); by a place, a prompt naming USE's key or button in the
+ *  stands on its ring (too long for words in the world); by a place, a prompt naming USE's key or button in the
  *  engine's own glyph (E on a keyboard, ✕ on a pad: the Shell's prompt by act), and by the dummies SWING's, but on touch,
  *  where their own buttons say it; and on a desktop and a TV the minimap, the ! marks on it and a click on it the map
  *  (40-cards.js; none under a coarse pointer, where the pause menu's Map is the way) */

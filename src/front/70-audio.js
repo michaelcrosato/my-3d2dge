@@ -1,4 +1,4 @@
-/* ---------- the sound (docs/HANDOFF-FRONT.md 3.9): Emberdeep's, never before a gesture ----------
+/* ---------- the sound (src/front/DESIGN.md, Lights and sound): Emberdeep's, never before a gesture ----------
  * Four of Emberdeep's sounds and its title song, copied (src/emberdeep/70-audio.js:7, :8, :9, :13 and :39-42): the
  * portal as the hall carries the Wanderer off (leaving for a page, a jump from the waystone), the clang of a hit, the
  * thud of a landing, the chime of a rune or a fire lit. They are Emberdeep's own, not the engine's presets, so the hall

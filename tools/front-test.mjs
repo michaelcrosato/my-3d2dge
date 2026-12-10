@@ -1,4 +1,4 @@
-// The play file's Waystone Hall (src/front; docs/HANDOFF-FRONT.md section 5): the front door index.html opens on, run on
+// The play file's Waystone Hall (src/front; its contract src/front/DESIGN.md, Testing): the front door index.html opens on, run on
 // the engine over the Labs list it carries (D123, D124). Each group names the part that added it:
 //   1. build shape (A1): one readable engine in the file; its head, the file and the hall's part within their limits
 //      (tools/play.mjs LIMITS); the run and late parts named, the motion capture's once each; the Labs page untouched by
