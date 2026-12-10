@@ -156,7 +156,7 @@ const ASH = [[18, 1, 46, 13, 16], [30, 13, 35, 36, 7]];
 function drawWorld(r) {
   map.drawFloor(r); map.queueWalls(r);
   const near = F.near(), marked = markedPlaces(), t = game.time, L = game.lights, on = L.enabled;
-  r.decal(() => { for (const p of P.places) r.groundRing(p.x, p.y, 7, RUNE_HI, p.key === near ? .95 : .35); }, { emissive: .6 });
+  r.decal(() => { for (const p of P.places) r.groundRing(p.x, p.y, 7, RUNE_COL.on, p.key === near ? .95 : .35); }, { emissive: .6 });   // (a CSS colour: RUNE_HI's fourth number is the floor's glow, which px.col reads as alpha 1 of 255)
   drawRunes(r); drawToys(r);   // (the runes and the toys: 60-toys.js)
   // the Hall's four braziers, lit from the first frame (05-look.js: Emberdeep's), and the rune light over the circle
   for (const b of P.braziers) {
