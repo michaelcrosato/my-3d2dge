@@ -2556,3 +2556,22 @@ An entry:
   the lights loses the lights, never a step of the walk.
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request
 - **Landed in:** v0.111.0
+
+## D132 · 2026-12-10 · Every page two taps from the home's first paint; To check and the list one tap
+
+- **Principle:** 3 (verifiable without a display: humans judge from the built pages, each reached from the home)
+- **Call:**
+  - `DOCTRINE.md`'s row for principle 3 (In this repository) said every built page is "a tap away on the home page
+    (`index.html`)". With the Waystone Hall as the home (D123) it says: every page is two taps from the home's first
+    paint (the bar's **Every page**, then the page; or the Board or the waystone, then Play), the notes to check (the
+    bar's **To check**) and the list (**Every page**) one tap, and `?list` the plain list with no engine.
+  - The bar's three links are real links, live from the first paint, before the engine or the hall has run: To check
+    is `#board`, which the hall opens as the inbox when it starts. `front-test` holds it: group 3 taps To check at
+    phone size before the hall's part has run (the inbox open once it runs, no opening, no fallback), group 14 during
+    the opening, group 4 taps Every page while the file loads.
+- **Why:** in a hall where each page is a station to walk to, "a tap away" is no longer true of every page: a page is
+  the list and its link, or a station's card and its Play. The bar keeps what a reviewer comes for, the notes and the
+  list, one tap from the first paint, and every page two; the rule now says what is true, and a test holds it. The
+  cost: a page one tap from the old home (the list) is two from the new one; `?list` is the list as it was.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request
+- **Landed in:** v0.113.0
