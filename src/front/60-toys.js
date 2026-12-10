@@ -4,9 +4,10 @@
  * (RUNE_HI) after. Drawn each frame from the tried marks, a decal on the floor, never baked into it (a mark would bake
  * the floor again). When a mark lights the last of them (Mark tried, a return's mark, another page's: markTried and
  * the storage event, 40-cards.js), the circle flares: a ring of light runs out from its centre, the runes blaze white
- * and sparks rise from each, with Emberdeep's chime (heard only after a gesture: 70-audio.js). Never on a load that finds
- * them all lit, nor with no notes. The Wanderer pumps his fist (Victory Fist Pump, 96-hero-clips.js:49), with motion
- * capture only, as Emberdeep celebrates a level: a wish played once he stands still, if that is within 3 s (30-hero.js) */
+ * and sparks rise from each, with Emberdeep's chime (heard only after a gesture: 70-audio.js), and Ilsa says her last
+ * line ("Every rune is lit": A6). Never on a load that finds them all lit, nor with no notes. The Wanderer pumps his
+ * fist (Victory Fist Pump, 96-hero-clips.js:49), with motion capture only, as Emberdeep celebrates a level: a wish
+ * played once he stands still, if that is within 3 s (30-hero.js) */
 const RUNE_R = 48.5, RUNE_COL = { off: '#2f7f82', on: '#6fd6cc', blaze: '#e8fdff' };   // (RUNE's, RUNE_HI's: 20-world.js)
 /** the flare: the game time it began (null: none yet), one waiting for the hall's next step, and whether every rune
  *  was lit when last seen (a load's own reading: no flare for it) */
@@ -31,7 +32,7 @@ const SPARKS = E.rng(7);
 /** the hall's step: a flare waiting starts, its sparks thrown up from every rune (SPARKS, in update only) */
 function stepRunes() {
   if (!FLARE.pending) return;
-  FLARE.pending = false; FLARE.t = game.time; sound('chime');   // (once a gesture has come: 70-audio.js)
+  FLARE.pending = false; FLARE.t = game.time; sound('chime'); ilsaSay('done');   // (the chime once a gesture has come: 70-audio.js; Ilsa's last line, A6)
   hero.HCL_wish = { id: 'levelUp', rank: 1, until: game.time + 3 };   // (HCL_wishFor(h, 'levelUp', 1): 96-hero-clips.js:98, :142)
   const n = NOTES.length, PA = game.particles;
   for (let i = 0; i < n; i++) { const [x, y] = runeAt(i, n); PA.add({ kind: 'spark', x, y, z: 1, vx: (SPARKS() - .5) * 30, vy: (SPARKS() - .5) * 30, vz: 70 + SPARKS() * 60, g: 160, drag: 2, max: .5 + SPARKS() * .3, color: RUNE_COL.on }); }

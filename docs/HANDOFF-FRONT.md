@@ -484,6 +484,10 @@ across versions, its card saying "Tried on vX" (owner question 6).
    toast, and she stays quiet that visit. A fresh start (no hash, or `#hall`) writes `front:opened` then; the opening
    (D130) calls `welcome()` at its end. TALK by her takes her lines in turn: her first line, then the notes left (every
    note tried: the last line; no notes at all: her first line).
+   Made at A6: she also says her last line ("Every rune is lit. Emberdeep waits.") as the last rune flares (`stepRunes`
+   calls `ilsaSay('done')`, `60-toys.js`), so the moment every note is tried has her word with the flare, the chime and
+   the fist pump, whether the mark was made by a card, a return or another page; the flare's own rule holds (never on a
+   load that finds every rune lit). Group 8's flare checks read `__front.ilsa.said === 'done'`.
 3. South of the circle, by the Hall's south wall, three training dummies at (29,57), (32,57) and (35,57) (3.2), on
    cells `plan()` blocks (section 10: `E.TileMap` copies `blocked` when it is made, `20-world.js:44`; the Annex's door,
    x30-34 at y59, is still reached between them). **SWING** plays Emberdeep's kata as an `E.Combo` chain: slash,
@@ -1912,8 +1916,8 @@ file; `test:changed` is green; squash-merged; and the full `npm test` in the bac
 5. Idle (3.5): the hall's own clock, counted only with nothing open and set back by any input; the kata at 8 s
    (`titleKata`, copied), the camera tour at 30 s (the follow off, then back), neither while `game.reduceMotion`.
 6. (Ilsa's all-tried line is A3's: `ilsaKind`, `30-hero.js:203-206`, tested by group 6, `tools/front-test.mjs:681`,
-   :697.) Nothing to build unless she should also say it as the last rune flares: if so, `stepRunes`
-   (`60-toys.js:32-38`) calls `ilsaSay('done')`, and group 8's flare check reads `__front.ilsa.said === 'done'`.
+   :697.) Made at A6 (3.5 item 2): she also says it as the last rune flares (`stepRunes` calls `ilsaSay('done')`), and
+   group 8's flare checks read `__front.ilsa.said === 'done'`.
 7. `__front.toys` (4.6: the kata, the dummies, the braziers and `light`, the embers, the Gate, the pads and `use`, the
    idle), in the header's handle list (`00-core.js:23-26`); the toys' bits in `game.stateHash` and `debug.snapshot()`
    (`99-start.js:201`, :203), never `lights.enabled`. `front-test` group 18, stepped (group 13's way), and its
