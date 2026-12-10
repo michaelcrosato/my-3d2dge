@@ -192,7 +192,9 @@ function card(key, o = {}) {
   if (L.made) w.push(say('front.card.made', { date: say(id + '.made', null, L.made) }, 'Made {date}'));   // (made is words, 'in v0.1.0': its labs.* line)
   if (s.note) w.push(v ? say('front.card.tried', { version: v }, 'Tried on v{version}') : say('front.card.untried', null, 'Not tried yet'));
   const n3 = s.play === '3d' && notice3d(s); if (n3) w.push(n3);
-  // (a note: where Open and record's session is kept, Emberdeep's own menu for its page, the pause menu's for the others)
+  // (a note: where Open and record's session is kept, Emberdeep's own menu for its page: its Settings form, the Tools tab
+  // and its Save this session button, src/emberdeep/64-menu.js:202, :17, 62-developer.js:463, front-test's drift group
+  // checks them; the pause menu's for the others)
   if (s.note) w.push(s.play === 'emberdeep' ? say('front.card.record.ed', null, 'Open and record: save the session in Emberdeep\'s Settings · Tools · Save this session before you come back; Back drops it.')
     : say('front.card.record.how', { save: say('engine.shell.save_session', null, 'Save session') }, 'Open and record: save the session from that page\'s pause menu ({save}) before you come back; Back drops it.'));
   const acts = key === P.gate ? gateActs(s, id) : [{ label: say('front.card.play', null, 'Play'), primary: true, fn: () => leave(s, s.main) }];

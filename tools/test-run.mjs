@@ -47,7 +47,7 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
   // the play file's Waystone Hall (src/front: docs/HANDOFF-FRONT.md section 5), and the Emberdeep files it is drawn from
   // and checks against (its drift check reads every character: 22-char- is a prefix, the files new:character writes)
   ['front', 'node tools/front-test.mjs', ['src/front/', 'src/labs.template.html', 'src/labs.json', 'src/mocap/', 'tools/play.mjs', 'tools/lines.mjs', 'tools/lines-scan.mjs', 'tools/routes.json', 'tools/front-test.mjs',
-    ...['00-core.js', '18-characters.js', '20-hero.js', '21-codex.js', '22-char-', '50-levels-core.js', '55-town-core.js', '56-town.js', '63-character-menu.js', '70-audio.js', '90-scenes.js', '92-gallery.js', '96-hero-clips.js', '99-start.js'].map(f => 'src/emberdeep/' + f), 'src/stress.game.js']],
+    ...['00-core.js', '18-characters.js', '20-hero.js', '21-codex.js', '22-char-', '50-levels-core.js', '55-town-core.js', '56-town.js', '62-developer.js', '63-character-menu.js', '64-menu.js', '70-audio.js', '90-scenes.js', '92-gallery.js', '96-hero-clips.js', '99-start.js'].map(f => 'src/emberdeep/' + f), 'src/stress.game.js']],
   ['audio', 'node tools/audio-test.mjs', ['engine/modules/songs.js', 'engine/modules/rhythm.js', 'tools/audio-test.mjs', 'tools/fixtures/audio.html']],
   ['stress', 'node tools/stress-test.mjs', ['src/stress.', 'engine/modules/mode7.js', 'tools/routes.json', 'tools/stress-test.mjs']],
   ['kit3d', 'node tools/kit3d-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter3d', 'vendor/', 'tools/routes.json', 'API.md', 'tools/kit3d-test.mjs', 'tools/vendor-3d.mjs', 'tools/diet.mjs', 'src/handoff/', 'tools/check.mjs']]

@@ -801,7 +801,7 @@
     "front.card.nextnote": "A note's card's button: the next note still to try. Keep the arrow.",
     "front.card.play": "A card's first button: open the page.",
     "front.card.record": "A note's card's button: open the page recording the session, to replay it exactly for a bug report.",
-    "front.card.record.ed": "On a note's card about Emberdeep. Settings, Tools and Save this session are Emberdeep's menu, in English: keep them.",
+    "front.card.record.ed": "On a note's card about Emberdeep. Settings, Tools and Save this session are Emberdeep's menu, in English: keep them (src/emberdeep/64-menu.js:202, :17; 62-developer.js:463).",
     "front.card.record.how": "On a note's card ({save}: the engine's pause menu button that saves a session).",
     "front.card.today": "How long ago a prototype was added: today.",
     "front.card.tried": "On a note's card: the version of the engine it was tried on ({version}: a number such as 0.110.0, after the letter v).",
@@ -13284,7 +13284,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="49ca51ca8897" data-file="src/front">
+<script type="text/plain" data-part="3df1b9002869" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -14259,7 +14259,9 @@ function card(key, o = {}) {
   if (L.made) w.push(say('front.card.made', { date: say(id + '.made', null, L.made) }, 'Made {date}'));   // (made is words, 'in v0.1.0': its labs.* line)
   if (s.note) w.push(v ? say('front.card.tried', { version: v }, 'Tried on v{version}') : say('front.card.untried', null, 'Not tried yet'));
   const n3 = s.play === '3d' && notice3d(s); if (n3) w.push(n3);
-  // (a note: where Open and record's session is kept, Emberdeep's own menu for its page, the pause menu's for the others)
+  // (a note: where Open and record's session is kept, Emberdeep's own menu for its page: its Settings form, the Tools tab
+  // and its Save this session button, src/emberdeep/64-menu.js:202, :17, 62-developer.js:463, front-test's drift group
+  // checks them; the pause menu's for the others)
   if (s.note) w.push(s.play === 'emberdeep' ? say('front.card.record.ed', null, 'Open and record: save the session in Emberdeep\'s Settings · Tools · Save this session before you come back; Back drops it.')
     : say('front.card.record.how', { save: say('engine.shell.save_session', null, 'Save session') }, 'Open and record: save the session from that page\'s pause menu ({save}) before you come back; Back drops it.'));
   const acts = key === P.gate ? gateActs(s, id) : [{ label: say('front.card.play', null, 'Play'), primary: true, fn: () => leave(s, s.main) }];

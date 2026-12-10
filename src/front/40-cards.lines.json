@@ -71,7 +71,7 @@
     "front.card.nextnote": "A note's card's button: the next note still to try. Keep the arrow.",
     "front.card.play": "A card's first button: open the page.",
     "front.card.record": "A note's card's button: open the page recording the session, to replay it exactly for a bug report.",
-    "front.card.record.ed": "On a note's card about Emberdeep. Settings, Tools and Save this session are Emberdeep's menu, in English: keep them.",
+    "front.card.record.ed": "On a note's card about Emberdeep. Settings, Tools and Save this session are Emberdeep's menu, in English: keep them (src/emberdeep/64-menu.js:202, :17; 62-developer.js:463).",
     "front.card.record.how": "On a note's card ({save}: the engine's pause menu button that saves a session).",
     "front.card.today": "How long ago a prototype was added: today.",
     "front.card.tried": "On a note's card: the version of the engine it was tried on ({version}: a number such as 0.110.0, after the letter v).",

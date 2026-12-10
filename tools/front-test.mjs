@@ -53,7 +53,8 @@
 //      choice's key, default and unknown-id rule, the save's fields and loadSave's guard (live too); Ilsa (rig, lantern,
 //      circlet, guard step, IK, light, her kick as she speaks, her turn and smile when near, her shadow); the four
 //      sounds and the title song; the landing (dropIn's fall, dust, ring, shake and kick) and the clip player (the
-//      landing's and the fist pump's moments, HCL_play, HCL_stop, HCL_step, a celebration's wait)
+//      landing's and the fist pump's moments, HCL_play, HCL_stop, HCL_step, a celebration's wait); (A4) the menu an
+//      Emberdeep note's card names for Open and record's session (Settings · Tools · Save this session)
 //  11. controls (A2): the hall's keys one action each but the menus' pairs; the list view's none of the browser's;
 //      the jump bar keeps the list view; Tab and Enter there open a page
 //  12. touch (A2), 390x844 at 3x with touch: the touch buttons and the bar's links 44x44 or more, the bar 60 px from
@@ -672,8 +673,10 @@ console.log('6. walk and cards');
   // by its route) opens its card from its ring; a scaffold's ring shows its question as the HUD's tip, gone off it
   const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
   const shown = sel => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(), c = getComputedStyle(e); return b.width > 0 && c.display !== 'none' && c.visibility !== 'hidden' ? e.textContent : null; }, sel);
+  // (the markers counted are those M handed the Shell's map: its show wrapped to keep a map's options)
+  await p.evaluate(() => { const U = __front.ui, show = U.show; U.show = function (n, o) { if (n === 'map') window.__mapOpts = o; return show.apply(this, arguments); }; });
   await p.keyboard.press('m'); await p.waitForFunction(() => __front.ui.screen === 'map', null, { timeout: 5000 }).catch(() => {});
-  const m = await p.evaluate(() => { const A = __front.layout, marks = __front.map.marks(); return { screen: __front.ui.screen, canvas: !!document.querySelector('.esh-map'), bang: marks.filter(k => k.label === '!').length, want: new Set(__front.tried.left().map(k => A.marks[k])).size, all: marks.length, places: A.places.length }; });
+  const m = await p.evaluate(() => { const A = __front.layout, o = window.__mapOpts || {}, marks = (typeof o.markers === 'function' ? o.markers() : o.markers) || []; return { screen: __front.ui.screen, canvas: !!document.querySelector('.esh-map'), bang: marks.filter(k => k.label === '!').length, want: new Set(__front.tried.left().map(k => A.marks[k])).size, all: marks.length, places: A.places.length }; });
   check(m.screen === 'map' && m.canvas && m.want > 0 && m.bang === m.want && m.all === m.places && !errors.length, `M opens the map: ${m.bang} ! markers, one per place with a note still to try, and a mark for each of the ${m.places} places`, `the map: ${JSON.stringify(m)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   const rift = await p.evaluate(() => { const s = __front.layout.wings.vault.find(t => t.kind === 'rift'); return [s.key, s.px, s.py]; });
   let xy = await mapClient(p, rift[1], rift[2]); if (xy) await p.mouse.click(xy[0], xy[1]);
@@ -1194,6 +1197,13 @@ console.log('10. drift');
   same('a celebration\'s wait (96-hero-clips.js:98), the fist pump\'s (60-toys.js)', num(m(front('60-toys.js'), /until: game\.time \+ (\d+) \}/)[1]), num(m(clipsJs, /until: game\.time \+ (\d+) \}/)[1]));
   // the sound (A3): the four sounds and the title song, as 70-audio.js copies them (read live below too)
   const aud = front('70-audio.js'), SOUNDS = lit(aud, 'SOUNDS'), SONG = lit(aud, 'SONG');
+  // the menu an Emberdeep note's card names for Open and record's session (A4, 3.4: front.card.record.ed, "Settings ·
+  // Tools · Save this session"): the Settings form (64-menu.js:202), its Tools tab (:17) and the button there while
+  // recording (62-developer.js:463), each still Emberdeep's words
+  const edMenu = src('src/emberdeep/64-menu.js'), edDev = src('src/emberdeep/62-developer.js'), recEd = JSON.parse(front('40-cards.lines.json')).lines['front.card.record.ed'] || '';
+  const menuWords = { 'the Settings form': /openForm\('Settings',/.test(edMenu), 'its Tools tab': /\['tools', 'Tools'\]/.test(edMenu), 'Save this session': /formButton\(el, "Save this session",/.test(edDev), 'the line naming them': recEd.includes('Settings · Tools · Save this session') };
+  const gone = Object.keys(menuWords).filter(k => !menuWords[k]);
+  check(!gone.length, 'drift: Emberdeep\'s Settings · Tools · Save this session, as front.card.record.ed names them (64-menu.js:202, :17; 62-developer.js:463)', `drift: front.card.record.ed names Emberdeep's Settings · Tools · Save this session, but these are gone: ${gone.join(', ')}`);
   // live: the pillars' wall (REG.themes.crypt.walls[2], 50-levels-core.js:228) and the banners' colours (the characters')
   const { p, ctx, errors } = await open(PLAY + '?play=emberdeep');
   await p.waitForFunction(() => window.__ed && __ed.REG && __ed.CHARACTERS, null, { timeout: 30000 }).catch(() => {});
@@ -1746,7 +1756,10 @@ console.log('17. pad and TV (1920x1080, a stubbed pad)');
   const prompt = () => p.evaluate(() => { const e = document.querySelector('.esh-pr'); return e && !e.hidden && e.getBoundingClientRect().width > 0 ? { key: (e.querySelector('kbd') || {}).textContent, words: e.textContent } : null; });
   await p.evaluate(() => __front.go('kits/roguelike')); await p.waitForTimeout(300);
   const b0 = await bar(), pk = await prompt();
-  await btn(13); const dim = await faded('0.35'); const b1 = await bar(), pp = await prompt();
+  // (the d-pad's press walks him: three held steps on a slow machine take him off the ring, so he is stood on it again,
+  // the pad still the device in use)
+  await btn(13); const dim = await faded('0.35'); const b1 = await bar();
+  await p.evaluate(() => __front.go('kits/roguelike')); await p.waitForTimeout(300); const pp = await prompt();
   await p.evaluate(() => __front.go('ilsa')); await p.waitForTimeout(300); const pt = await prompt();
   await p.keyboard.press('KeyA'); const lit = await faded('1'); const b2 = await bar();
   await btn(13); await faded('0.35'); await p.mouse.move(700, 500); await p.mouse.move(760, 540); const lit2 = await faded('1');

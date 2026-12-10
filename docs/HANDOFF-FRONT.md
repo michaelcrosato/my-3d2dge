@@ -1218,8 +1218,9 @@ translator and needs a logged deviation first.
    walks round it to its ring; a click on the floor by a wall walks to that cell and stops. An address the hall doesn't
    know (`#nowhere`, `#at/constructor`, `#wing/__proto__`) puts him on the circle with a toast. The waystone's T, after
    a jump into the Forge, opens again at the Forge. From A4: M opens the map with one **!** marker per `markedPlaces()`
-   entry; a click on a station's point on its canvas closes it, carries the Wanderer there and opens that card; a click
-   on open floor closes it and walks there. Copy a note hands `navigator.clipboard.writeText` a text holding
+   entry (counted in the markers M hands the Shell's map: its `show` wrapped to keep them); a click on a station's
+   point on its canvas closes it, carries the Wanderer there and opens that card; a click on open floor closes it and
+   walks there. Copy a note hands `navigator.clipboard.writeText` a text holding
    `E.versionLabel()` and the note's route (an init script stubs `writeText` to keep what it is given and resolve). With
    `writeText` stubbed to reject, and again with `navigator.clipboard` undefined, it shows the text box: a `<textarea>`
    holding the same text, selected. `game.stateHash()` is the same in all three cases (Playwright can grant the
@@ -1297,7 +1298,10 @@ translator and needs a logged deviation first.
     in a `?play=emberdeep` page, a save without `v` makes `__ed.loadHeroOrNew('wanderer')` a new level-1 hero and the
     Gate shows no Continue, while one with `v: 1` loads in both (the save under test at a level above 1, its slot
     named, since the default is `CHAR.selected`, `90-scenes.js:139`), or parse `if (!s || !s.v) return null` and
-    `o.v = 1` from `90-scenes.js`.
+    `o.v = 1` from `90-scenes.js`. From A4 (the review): the menu an Emberdeep note's card names for Open and record's
+    session, Settings · Tools · Save this session (`front.card.record.ed`), read from `64-menu.js` (the Settings form,
+    :202; its Tools tab, :17) and `62-developer.js` (:463), both among the front suite's Emberdeep paths
+    (`tools/test-run.mjs`).
 11. **Controls (A2).** In the hall scene's map no code is in two actions except the pairs `MENU_KEYS` makes
     (engine:1537-1540): Escape in cancel and pause (`escape: 'back'` needs Escape in pause and a pausable scene,
     engine:3596), and, where
@@ -1387,6 +1391,8 @@ translator and needs a logged deviation first.
     gold moving with the focus, and the Shell's toast below the bar and, once gone, above the window. From the review:
     every screen it measures is on opaque paper.
     The longest note's card (it overflows at both sizes) is scrolled to its last words and back by the right stick.
+    After the d-pad's press he is stood on the ring again before the prompt is read (three held steps carry him off it
+    on a slow machine).
 18. **Toys (A6).** Through `__front`: the kata hits all three dummies in four swings; six lit braziers set
     `front:braziers`; seven embers set `front:embers`; each pad changes its engine state and shows its tip, and RESET
     restores the view, weather, lights, filter and `timeScale`; the idle kata starts after 8 s. After 30 s without
