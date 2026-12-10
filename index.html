@@ -168,6 +168,8 @@
     "front.toast.unkept.text": "This browser keeps nothing for this page: a mark lasts until you open another page.",
     "front.toast.lost": "Nowhere here by that name",
     "front.toast.lost.text": "#{place} names no place in the hall: here is the rune circle.",
+    "front.prompt.open": "Open",
+    "front.prompt.talk": "Talk",
     "front.touch.open": "OPEN",
     "front.touch.talk": "TALK",
     "front.touch.waystone": "TRAVEL",
@@ -840,6 +842,8 @@
     "front.toast.unkept.text": "That notice's words.",
     "front.toast.lost": "A notice's title: the address names no place the hall knows.",
     "front.toast.lost.text": "That notice's words: {place} is the address's part after its #, kept as it is.",
+    "front.prompt.open": "The prompt at the foot of the screen by a station (with a keyboard or a controller): its key or button opens the station's card. A word or two.",
+    "front.prompt.talk": "The prompt at the foot of the screen by Ilsa (with a keyboard or a controller): its key or button hears what she has to say. A word or two.",
     "front.touch.open": "A touch button's label, shown by a station: open its card. A word or two: it sits in a small round button.",
     "front.touch.talk": "A touch button's label, shown by Ilsa: hear what she has to say. A word or two: it sits in a small round button.",
     "front.touch.waystone": "A touch button's label: open the waystone's directory, which carries the hero anywhere in the hall. A word or two: it sits in a small round button."
@@ -13264,7 +13268,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="6f3f32a51913" data-file="src/front">
+<script type="text/plain" data-part="65d7d4abd870" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -14778,11 +14782,14 @@ function clickAt(c) {
   if (walkable(cx, cy)) { const c = at(cx, cy); walkTo(c.x, c.y, null); }   // (the cell's centre: a point by a wall is out of his reach)
 }
 /** the HUD, once a hall step (each hud() call hides what it leaves out): a scaffold's question as its tip while he
- *  stands on its ring (too long for words in the world: 3.3), and on a desktop and a TV the minimap, the ! marks on it
- *  and a click on it the map (40-cards.js; none under a coarse pointer, where the pause menu's Map is the way) */
+ *  stands on its ring (too long for words in the world: 3.3); by a place, a prompt naming USE's key or button in the
+ *  engine's own glyph (E on a keyboard, ✕ on a pad: the Shell's prompt by act), but on touch, where USE's own button says
+ *  it; and on a desktop and a TV the minimap, the ! marks on it and a click on it the map (40-cards.js; none under a
+ *  coarse pointer, where the pause menu's Map is the way) */
 function hudFor(near) {
   const p = near && P.placeOf[near], q = p && p.kind === 'scaffold' && p.entry.question;
   ui.hud({ tip: q ? { title: titleOf(p), text: say(lineOf(p) + '.question', null, q) } : null,
+    prompt: near && game.input.lastDevice !== 'touch' ? { act: 'confirm', label: near === 'ilsa' ? say('front.prompt.talk', null, 'Talk') : say('front.prompt.open', null, 'Open') } : null,
     minimap: LIGHT.rule ? { map, at: hero, markers: [...markedPlaces()].map(k => ({ x: P.placeOf[k].px, y: P.placeOf[k].py, kind: 'diamond', color: '#ffcc55' })), onClick: () => openMap(), camera: true } : null });
 }
 let wasOpen = false;

@@ -57,11 +57,14 @@ function clickAt(c) {
   if (walkable(cx, cy)) { const c = at(cx, cy); walkTo(c.x, c.y, null); }   // (the cell's centre: a point by a wall is out of his reach)
 }
 /** the HUD, once a hall step (each hud() call hides what it leaves out): a scaffold's question as its tip while he
- *  stands on its ring (too long for words in the world: 3.3), and on a desktop and a TV the minimap, the ! marks on it
- *  and a click on it the map (40-cards.js; none under a coarse pointer, where the pause menu's Map is the way) */
+ *  stands on its ring (too long for words in the world: 3.3); by a place, a prompt naming USE's key or button in the
+ *  engine's own glyph (E on a keyboard, ✕ on a pad: the Shell's prompt by act), but on touch, where USE's own button says
+ *  it; and on a desktop and a TV the minimap, the ! marks on it and a click on it the map (40-cards.js; none under a
+ *  coarse pointer, where the pause menu's Map is the way) */
 function hudFor(near) {
   const p = near && P.placeOf[near], q = p && p.kind === 'scaffold' && p.entry.question;
   ui.hud({ tip: q ? { title: titleOf(p), text: say(lineOf(p) + '.question', null, q) } : null,
+    prompt: near && game.input.lastDevice !== 'touch' ? { act: 'confirm', label: near === 'ilsa' ? say('front.prompt.talk', null, 'Talk') : say('front.prompt.open', null, 'Open') } : null,
     minimap: LIGHT.rule ? { map, at: hero, markers: [...markedPlaces()].map(k => ({ x: P.placeOf[k].px, y: P.placeOf[k].py, kind: 'diamond', color: '#ffcc55' })), onClick: () => openMap(), camera: true } : null });
 }
 let wasOpen = false;

@@ -776,6 +776,11 @@ the directory, a page of the inbox and of a wing, a note's card and the pause me
 settings, the controls and the map (`.esh-wide`) keep their own layouts, and a phone, upright or on its side, its one
 column. The buttons stay one list in one column, so the d-pad (which steps the Shell's focus through a list, never a
 grid) moves down them as before.
+Made at A4 (`99-start.js` `hudFor`): by a place the hall names USE's key or button in the engine's own glyph, the
+Shell's prompt by act (`prompt: { act: 'confirm' }`: E on a keyboard, ✕ on a pad, A with Xbox symbols), under the
+engine's Interact, saying Open, or Talk by Ilsa (`front.prompt.*`), at the foot of the screen; not on touch, where
+USE's own button says it. The name over a place said where he stood but not which button opened it, and at ten feet
+with a pad nothing did.
 
 **52in1.**
 - `new E.Game({ fullscreen: false })` (engine:54-55): the hub frames the game, so the home never offers full screen.
