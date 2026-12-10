@@ -792,9 +792,9 @@ own (✕ Select and ○ Back once a pad is in use). The map's pick is a pointer'
 waystone's button instead (`front.map.pad`, its `{key}` `input.label('waystone')`: △), read again whenever the Shell
 draws the screen for another device. The directory pages by pad as A2 made it: ✕ on Next ▸ turns the page and the
 focus stays there, the d-pad steps the rows, and up from the first row is Next ▸; group 17 reaches every station so,
-the 75 in about 390 presses. Measured by group 15 at A4 (best of 3, on the build's machine, twice): the desktop's first
-frame 172-209 ms; at 390x844 and 4x, 931-1,079 ms; on the slow link a first paint at 180-184 ms and a first frame at
-1.9-2.0 s; at 1x a frame's median cost 4.4-5.3 ms on a phone (unlit), 11-12.6 on a desktop and 11.6-12.9 on a TV (lit).
+the 75 in about 390 presses. Measured by group 15 at A4 (best of 3, on the build's machine, four times): the desktop's
+first frame 172-209 ms; at 390x844 and 4x, 931-1,179 ms; on the slow link a first paint at 180-208 ms and a first frame
+at 1.9-2.0 s; at 1x a frame's median cost 4.4-6.2 ms on a phone (unlit), 11-13.3 on a desktop and 11.6-14 on a TV (lit).
 Made at A4 (`page/head.html`), one highlight at ten feet: the Shell fills a screen's first button with gold and rings
 the focused one with a 2 px line, so once the d-pad moved the focus off the first, two buttons were lit, the gold the
 brighter (at ten feet it reads as the cursor). Where the focus shows (a key or a pad moved it) the focused button takes
