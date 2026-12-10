@@ -167,15 +167,15 @@ link is 9 Mbps and 60 ms at 4x, at 390x844@3. The probes were scratch pages with
 | a 3D page opening | about 11.5 s on a desktop; about 28 s at 4x |
 | a phone at 4x | unlit: 11.9 fps panning at a fixed zoom, 18.1 resting; lit: 6.7 and 8.6; a `setZoom` glide 2-3 fps (the walls re-bake at every zoom, engine:6414-6418; the floor past 1.25x, :6339-6373) |
 | 1x, median ms (p90) | phone: 3.9 unlit, 10.9 lit, the pan 3.6 (10.2); desktop: 2.6 unlit, 8.8 lit; TV 1920x1080: 2.3 unlit, 10.0 lit |
-| `labs.json`'s words as lines | 322 ids, a 61,295 B block; the engine core's block is 14,005 B |
+| `labs.json`'s words as lines | 322 ids, a 61,259 B block; the engine core's block is 14,005 B |
 | slugs as keys | full slugs give 75 unique keys; a 24-character cap collides (`check/the_controls_standard_on`: "The controls standard on a TV" and "... on a phone") |
 
 ## 3. The design
 
 ### 3.1 The first ten seconds
 
-1. **The head** (about 105 KB, never over 120,000 B) carries the bootstrap, the lines block and the CSS. The bootstrap
-   sets `html.front`: the hall will run.
+1. **The head** (111,557 B at A6, never over 120,000 B: 4.8) carries the bootstrap, the lines block and the CSS. The
+   bootstrap sets `html.front`: the hall will run.
 2. **First paint:** the engine's boot splash (`#e3-boot`, "Starting · my-3D2dge v…"), and over it a static bar
    (z-index 41 to the splash's 40, engine:3913-3917) of three real 44 px links, live from this moment: **To check ·
    31 left** (`#board`), **Every page** (`#list`), **Play Emberdeep** (`?play=emberdeep`). The list's tail writes the
@@ -720,8 +720,12 @@ unseen on the frozen blank for its first .3 s (:3594, :3539) and opens on the ha
   brings you back (section 5's group 7, with `localStorage` throwing: by Back from A2, by All labs from A5).
 - On a return the left record describes (the hash names its page or key) with no `?lang=` in the address, if
   `front:left` has a `lang`, the hall puts `lang=` back into the address with `history.replaceState` and calls
-  `E.lang.load()` again (engine:1844) before it shows a word; it then clears `front:left`. With storage blocked, the
-  browser's language shows.
+  `E.lang.load()` again (engine:1844), and `fillPage` on the bar, before the game starts (`returned()`,
+  `50-arrive.js:61-69`, run at `99-start.js:203`); it then clears `front:left`. Every word the hall shows is worked out
+  as it shows, so all of them come back in that language. What the engine made at `new E.Game` (`00-core.js:50`, before
+  :203) does not: the corner's menu label (engine:3864, shown on a phone) keeps the language of the address as it came.
+  A7 either logs this or puts the language back before `00-core.js:50` makes the game (A7 item 1). With storage
+  blocked, the browser's language shows.
 - Scarfrunner, the Vehicle Lab, the Track Lab and the starters (`?play=2d`, `?play=3d`) have no labs link: their way
   home is Back or the hub (owner question 5).
 
@@ -942,7 +946,12 @@ the map, the directory and a card at ten feet, and a world label through the tip
 - `new E.Game({ fullscreen: false })` (engine:54-55): the hub frames the game, so the home never offers full screen.
   PS and Create+Options stay with the hub.
 - `?lang` comes from the hub: `E.lang` reads it (engine:1844-1861), its own picker stays away (:1884), and the hall
-  carries it into every route it opens and back from a way home that drops it (`front:left`, 3.6).
+  carries it into the routes its cards open (since A2, a copy of the anchor with `&lang=`: `50-arrive.js:89-91`) and
+  back from a way home that drops it (`front:left`, 3.6). Two ways out drop it until A7 (A7 item 2): the bar's Play
+  Emberdeep (`page/bar.html:4`) and the list view's links (`#list a`, followed by the browser or by the pad's ✕,
+  `55-list.js:19`). The file has a `game-lines` block and no `game-translations` block, so a language it lacks shows
+  as English: under `?lang=de`, `E.lang.code` is `en` and `asked` `de` (engine:1850, :1866-1880), and only the address
+  keeps `de`; en-XA, the test language, the engine makes itself.
 - Storage only through `E.store` (its `my3d2dge:` prefix): `front:left`, `front:tried`, `front:opened`,
   `front:braziers`, `front:embers`; never `clear()`, never the hub's keys. Everything works with storage blocked, its
   marks lasting the visit (owner question 3).
@@ -1065,33 +1074,46 @@ Every word a player reads is a line, read with `E.t(id, values, English)` (engin
    id starts with `engine.`, so no hall or labs id may start with `engine.`: given the labs lines as `extra`, as
    `@play-lines` gives them (`tools/build.mjs:324-327`), `gameLines` throws on one that does (:63), and on a `labs.*` id
    that is also a hall id (:61). Each line sits in the lines file of the part that says it (`partLines`,
-   `tools/lines.mjs:47`), and the proper names (Ilsa, MY-3D2DGE) in that file's `names` (`docs/LANGUAGES.md:31`). A
-   count is always `{count}`: `E.t` picks a line's plural forms by `values.count` alone (engine:1906).
+   `tools/lines.mjs:47`), but two kinds live in `00-core.lines.json`: an action's name, beside the map that binds it
+   (`action.*`; `action.swing` is said by `99-start.js:71` too), and the bar's words (`front.bar.*`, said by
+   `page/bar.html`, `page/list-tail.js:20`, `40-cards.js:48` and `99-start.js:157-158`), since `page/` files have no
+   lines file of their own (the build reads the folder's `.js` parts alone, `tools/build.mjs:325`). The proper names
+   (Ilsa, MY-3D2DGE) sit in that file's `names` (`docs/LANGUAGES.md:31`). A count is always `{count}`: `E.t` picks a
+   line's plural forms by `values.count` alone (engine:1906).
 2. **`labs.json`'s prose** becomes lines at build time through a new export, `labsLines(labs)` in `tools/lines.mjs`:
    `labs.section.<id>.{title,short,about,empty}`, `labs.<section>.<slug>.{title,what,look,question,deviates,made}` and
-   `labs.<section>.<slug>.link.<label slug>`: 322 ids today, a 61,295 B block. Each slug is made by 3.3's rule (from an
+   `labs.<section>.<slug>.link.<label slug>`: 322 ids at A6, a 61,259 B block. Each slug is made by 3.3's rule (from an
    entry's `key`, else its title; a link's from its label), the same function in `tools/lines.mjs` and
    `src/front/10-plan.js`, each naming the other. It throws on a duplicate id, a brace (`E.t` would read it as a
    placeholder; `labs.json` has none), an id outside `tools/lines.mjs:25`'s pattern, or empty text. The hall calls
    `E.t('labs.kits.rpg.what', null, L.what)`: the English is the data itself, so no id ever shows.
 3. **The block:** `@play-lines src/front` (the play build only) writes one `#game-lines` block into the head: the
-   hall's lines, the labs lines and the engine core's (14,005 B), about 75 KB plus the hall's. The head comes to about
-   105 KB against the build's limit of 120,000 B (a warning past 112,000). The head is where 52in1's translator looks;
+   hall's lines, the labs lines and the engine core's (about 13.7 KB, 262 ids): 93,087 B with the hall's 96 lines and
+   their notes at A6. The head comes to 111,557 B at A6 (4.8) against the build's limit of 120,000 B (a warning past
+   112,000). The head is where 52in1's translator looks;
    `E.lang` finds the block anywhere (engine:1844-1861). The block's `brief` (one string) gains one sentence covering
    every `labs.*` line: "Lines with ids starting labs. are the Labs list's prose; page, kit and engine names stay as
    they are." No `notes` entry per `labs.*` line: 322 of them would add about 39 KB to the head.
 4. **The bar's words** carry `data-line` only on elements that hold words alone, English until the engine runs:
-   `<a href="#board"><span data-line="front.bar.check">To check</span> · <b id="front-count">31</b></a>`.
+   `<a href="#board" id="front-check"><span data-line="front.bar.check">To check</span> · <b id="front-count"></b></a>`
+   (`page/bar.html:2`; the `<b>` empty until the tail fills it, `page/list-tail.js:23`).
    `E.lang.fillPage()` (engine:1971) fills those elements, setting each one's whole `textContent` to `E.t(id)` with no
-   values, so a count inside one would go. The tail and the hall write only `#front-count`: the tail the line's English
-   (it runs before the engine: no `E.t`), the hall "N left" as `E.t('front.bar.left', { count: n }, '{count} left')`.
+   values, so a count inside one would go. The tail writes only `#front-count`: the line's English (it runs before the
+   engine: no `E.t`). The hall writes it too, "N left" as `E.t('front.bar.left', { count: n }, '{count} left')`
+   (`barCount`, `40-cards.js:48`), fills the spans with `fillPage` (`99-start.js:204`; again on a return that puts the
+   language back, `50-arrive.js:66`), and swaps Every page's span for Back to the hall while the list shows
+   (`99-start.js:157-158`).
    Made at A5, from the review: the tail wrote the bare number, and the hall's words for it moved the bar under a
    finger aimed at the first paint (D132; at 390x844 "31" for "31 left" wrapped Every page to the second row, and a
    returning reviewer's "9 left" moved it back). The tail now writes the hall's own: `front.bar.left`'s English, read
    from the head's block, filled with the notes not yet tried, counted by the hall's own marks (the same hash:
    `page/list-tail.js` and `40-cards.js` each name the other). In another language the bar's words still change when
-   the engine runs, as `fillPage`'s do (A7). Group 3 holds the bar's words and boxes from the first paint to the
-   hall's, at 390x844 and 1920x1080, with and without marks.
+   the engine runs, as `fillPage`'s do: the tail cannot make en-XA (only the engine fakes it), so at 390x844 en-XA's
+   longer words wrap the bar to a third row once the hall runs (Play Emberdeep from (124, 60) to (8, 112), CSS px; at
+   1920x1080 it stays one row). D132's hold is English's alone. A7 logs that in `src/front/DESIGN.md` and an Amended
+   line under D132, or has the tail fill the spans from a `game-translations` entry that exactly matches `?lang`, where
+   52in1 adds one (A7 item 1). Group 3 holds the bar's words and boxes from the first paint to the hall's, at 390x844
+   and 1920x1080, with and without marks, in English (`tools/front-test.mjs:283-300`).
 5. **The HTML list stays English** (`#list`, the list view, `?list`), a logged deviation (D126): its IIFE runs before
    the engine, and it is shared with `examples/labs.html`, which must stay byte for byte but for the footer's version,
    which every bump changes, and for the two edits A2 and A5 make (`$about`'s `key` sentence, the head comment).
@@ -1306,7 +1328,7 @@ opening's branch comes from `E.store`, which a replay restores (engine:11416-114
 | What | Today | With the hall | Limit (the build fails past it) |
 | --- | --- | --- | --- |
 | `index.html` | 13,748,408 B at v0.108.11; 13,851,202 B at A1; 13,900,199 B at A2 (v0.110.0); 13,963,214 B at A3 (v0.111.0); 13,996,089 B at A4; 13,998,649 B at A5; 14,034,019 B at A6 | about 14.0 MB (code 150-190 KB, lines about 90 KB, CSS and markup about 6 KB) | 15,204,352 B (14.5 MiB; 52in1 takes 15 MiB) |
-| the head | 8,567 B at v0.108.11; 91,166 B at A1; 97,915 B at A2; 100,499 B at A3 (its lines 86,133 B, the bootstrap's script 5,860 B, the hall's CSS 1,933 B); 109,497 B at A4 (its lines 91,701 B, the hall's CSS 5,363 B); 109,817 B at A5 (its lines the same); 111,557 B at A6 (its lines 93,087 B, the hall's CSS 6,063 B) | about 111-114 KB (corrected at A4, which alone passed the first estimate of 104-106: 8.6 KB before the hall; the bootstrap 3.8 KB more, its script 5.9 KB for the list's 2.1 KB; the hall's CSS 1.9 KB at A1, 5.4 KB at A4; the lines 76.9 KB at A1, 83.6 KB at A2, 86.1 KB at A3, 91.7 KB at A4, about 94-96 KB at the end) | 120,000 B, a warning past 112,000 (52in1 refuses over 128 KB) |
+| the head | 8,567 B at v0.108.11; 91,166 B at A1; 97,915 B at A2; 100,499 B at A3 (its lines 86,133 B, the bootstrap's script 5,860 B, the hall's CSS 1,933 B); 109,497 B at A4 (its lines 91,701 B, the hall's CSS 5,363 B); 109,817 B at A5 (its lines the same, the hall's CSS 5,637 B); 111,557 B at A6 (its lines 93,030 B, the hall's CSS 6,048 B: bodies, as A3 and A4 count them; with their tags 93,087 and 6,063 B. The build's log, `tools/build.mjs:338`, gives the head, the file and the part: A7 measures the lines and the CSS the same way) | about 111-114 KB (corrected at A4, which alone passed the first estimate of 104-106: 8.6 KB before the hall; the bootstrap 3.8 KB more, its script 5.9 KB for the list's 2.1 KB; the hall's CSS 1.9 KB at A1, 5.4 KB at A4, 6.0 KB at A6; the lines 76.9 KB at A1, 83.6 KB at A2, 86.1 KB at A3, 91.7 KB at A4, 93.0 KB at A6, about the same at the end: below) | 120,000 B, a warning past 112,000 (52in1 refuses over 128 KB) |
 | the `src/front` part | 15,581 B at A1; 57,707 B at A2; 118,138 B at A3 (78,470 B under the limit for A4 to A7); 142,015 B at A4 (54,593 B under it); 143,021 B at A5 (53,587 B under it); 176,651 B at A6 (19,957 B under it) | 150-190 KB (near its top: A3 alone added about 60 KB) | 196,608 B |
 | readable copies of the engine | 1 | 1 | 1 (`front-test` counts the exact banner); the 3D starter keeps its own minified engine (about 0.5 MB) |
 
@@ -1321,9 +1343,11 @@ the limit. A6 took 1,740 B, within the 1.7-2.7 KB forecast: its lines 1,329 B (t
 embers' count, a pad's tip and LAMP's phone line; a pad shows its call, the `{code}` value in its one tip line, never a
 name of its own as a word; SWING's name is A1's, `action.swing`), the hall's CSS 411 B (a tip as wide as its words, the
 phone's HUD column). The part is 176,651 B (A6 added 33,630 B), 19,957 B under its limit: room for A7's code (`?lang`
-carried into the routes; its DESIGN.md, README and logs are no part of it). A7 adds more lines (its stragglers), so the
-head passes the warning at A7 (accepted: the build only warns, `tools/build.mjs:334`) and ends under the limit with
-about 6-8 KB left; the remedy below is A7's if the limit comes near.
+on the bar's Play Emberdeep and the list view's links, A7 item 2; its DESIGN.md, README and logs are no part of it).
+Corrected in A7's facts check: `lines-scan` finds no straggler at A6 (at `#hall`, and at `#board` with `--keys down`),
+so A7 may add no lines. The head then stays near 111.6 KB, 443 B under the warning and about 8.4 KB under the limit,
+unless an owner's answer or a word A7's new checks find adds lines. A7's `?lang` code belongs to the part, not the
+head. If the head does pass the warning (the build only warns, `tools/build.mjs:334`), the remedy below is A7's.
 Where the warning comes: retire tried To check notes first (about 1.3 KB of lines each: the 31 notes' `labs.check.*`
 lines average 1,260 B at A2), then move the CSS only a screen or the HUD reads (about 3 KB: the toast, Copy a note's
 box, the map, the two columns, the highlight) out of the head, into a `<style>` the hall's part adds at its start,
@@ -1418,6 +1442,17 @@ of the head, which would hide it from 52in1's translator and needs a logged devi
    `tools/front-test.mjs:832-839`); under a hall home it asserts the address alone (:838). From A5, `?#arena` itself
    arrives at Emberwell, its card open, the hero within 2 cells, also with `localStorage` throwing: the group reads the
    home as group 3 does (:139), and A5 writes the arrival's check and runs the half in both passes (A5's list).
+   From A7 (`?lang`), with storage, in the first pass only (a return's language rides `front:left`; with storage
+   blocked the browser's language shows, 3.6): from `?lang=en-XA#at/line/emberwell`, Play (the focused button read as
+   `My3D2dge.t('front.card.play', null, 'Play')`, as group 16 reads Copy a note) goes to `?play=arena&lang=en-XA`. Its
+   All labs (`?#arena`: the page drops the whole query, `tools/play.mjs:65`) comes back to `?lang=en-XA#arena` with
+   Emberwell's card open, `E.lang.code` `en-XA`, the card and the bar pseudo-localised and `front:left` gone
+   (`50-arrive.js:68`); a later `index.html` with no hash is `en`. From `?lang=de`, a card's Play, the bar's Play
+   Emberdeep and a list-view link each keep `lang=de` in the address (read from the address: `E.lang.code` stays `en`,
+   the file having no `de`, 3.8). The round trip holds at A6 already; the bar and the list are A7's (A7 item 2). Copied
+   from the loop above, three of its steps don't hold under `?lang`: its `NOSTORE` pass (`tools/front-test.mjs:889`:
+   the language comes back only through storage), its wait for a button reading `'Play'` (:892: under en-XA it reads
+   "[Pláy ··]", so its `.catch` lets it time out after 5 s, asserting nothing) and All labs' `!u.search` (:909).
 8. **The inbox loop (A2).** `#board`: the focused row is the first untried note; Play leaves with `#board/<slug>`.
    After `page.goBack()`: `game.paused` is false, `front:tried` holds the hash of that note's words with `E.version`,
    the next untried note's card is open with Play focused, and the bar's count is one fewer. Mark untried takes the
@@ -1544,14 +1579,33 @@ of the head, which would hide it from 52in1's translator and needs a logged devi
     median `renderMs + updateMs` under 30 ms, as `tools/phone-test.mjs:237-249` measures it. On the lit sizes
     `__front.budget.force(0)` is set first and `__front.budget.lit` is reported with it: the step-down, one-way, would
     otherwise turn the lights off mid-window (`25-lights.js:45`) and the median would read the unlit hall.
-16. **Lines (A2; the whole pass A7).** `node tools/lines-scan.mjs index.html '#hall'` and
-    `node tools/lines-scan.mjs index.html '#board' --keys down` (it never confirms: `down` only moves the focus, and it
-    reads the pause menu over the inbox, so the inbox's own pages are `front-test`'s, every page by its Next ▸) both find no
-    words outside a line. `front-test` also checks the Shell's HTML itself: under `?lang=en-XA#board`, on every page of
-    the inbox, and again with a station's card open and a road card's Made, every paragraph of `.esh-sh` with three
-    letters or more carries en-XA's brackets or accents (lines-scan's own test, `tools/lines-scan.mjs:55`; a card's
-    paragraphs are one text node, so it splits them). Under `?lang=en-XA`, the visible text of `#front-bar` and the
-    HUD is pseudo-localised: the hall's touch labels on a phone (A2), the rest of the HUD with the whole pass (A7).
+16. **Lines (A2; the whole pass A7).** `node tools/lines-scan.mjs index.html '#hall'` (drawn text, Ilsa's toast, the
+    pause menu, Settings and Controls) and `node tools/lines-scan.mjs index.html '#board' --keys down` both find no
+    words outside a line (`tools/front-test.mjs:1806-1810`). At `#board` it never confirms: `down` only moves the
+    focus, so the inbox stays open, `game.menu()` only pauses under it (engine:3185-3191, :10766), and the scan reads
+    the inbox's first page, then Settings and Controls; the pause menu is the `#hall` scan's. With lines-scan's default
+    keys (confirm, start) `#board` would play the first note and scan Emberdeep, which has no lines. Neither scan reads
+    an attribute (the corner's labels are `aria-label` and `title`, engine:3856-3866) or the HUD's prompt and tip
+    (`.esh-pr` and `.esh-tip` sit on the Shell's root, outside `.esh-col`, the one HUD element it reads:
+    engine:10235-10238, `tools/lines-scan.mjs:48`).
+    `front-test` also reads the Shell's HTML itself (`tools/front-test.mjs:1811-1865`), under `?lang=en-XA#board`:
+    every page of the inbox (each by its Next ▸), a station's card, the Gate's card with a Continue, the map, a note's
+    card, Copy a note's box with the card's words after it, and a Vault card's notice. Each text of `.esh-sh` with
+    three letters or more carries en-XA's brackets or accents (lines-scan's own test, `tools/lines-scan.mjs:55`; a
+    card's paragraphs are one text node, so it splits them on new lines), and a road card shows no Made in its raw
+    English. The visible text of `#front-bar` is pseudo-localised; on a phone, the touch labels (A2) and Ilsa's welcome
+    and TALK toasts (A3).
+    From A7, the desktop HUD too: the prompt and its hint (`.esh-pr`), a scaffold's question and a pad's call
+    (`.esh-tip`), and the embers' count (`.esh-vit`: inside `.esh-col`, which lines-scan reads, but no scan finds an
+    ember); and the waystone directory with a wing's page. And from A7, statically: every literal id the hall's parts
+    pass to `say()` (`src/front/*.js`) and every `data-line` in `page/bar.html` and `99-start.js:157-158` is in the
+    file's block (`E.lang.has`, engine:1886). en-XA fakes a missing line's English (the English given, engine:1898,
+    bracketed like any line, :1907, `max` being undefined, never false), so neither lines-scan nor a bracket check can
+    tell; and group 5's watch covers only the `labs.*` and `front.*` ids asked while the cards, the inbox and the
+    waystone open (`tools/front-test.mjs:514-523`). At A6 each of the 75 whole literal ids is a line; four more are
+    built from a prefix (`'front.wing.' + w`, `20-world.js:65`, :71; `'front.ilsa.' + kind`, `30-hero.js:214`;
+    `'front.hero.' + v.id`, `40-cards.js:252`; `'labs.section.' + S.id`, `20-world.js:62`), checked for each value the
+    code gives them. Prove the check can fail (an id renamed in a part, then restored).
 17. **Pad and TV (A4), 1920x1080 with a stubbed `navigator.getGamepads()`** of 18 buttons (Pad17 included; group
     14's stub, `tools/front-test.mjs:1606-1607`, has 17 and presses ✕ alone). Each press is held a few frames and let
     go between presses, since the engine reads the pad once a step (engine:1368, :1389). The opening is skipped first
@@ -1669,7 +1723,7 @@ check-output/front-before.html`, then `node tools/filmstrip.mjs index.html#hall 
 without it the tool writes `filmstrip.png` in the working directory (`tools/filmstrip.mjs:35`), an untracked binary that
 `doctrine:check`, and so `test:changed`, fails on (it lists untracked files too, `tools/doctrine-check.mjs:55`).
 `--compare` implies `--seed 1` (:36). Each film is a first visit in a fresh page (:82), so the opening plays first:
-Escape skips it (the hall's `back()`, `99-start.js:107`). Steps are split on ` | ` when an `eval:` holds spaces (:34);
+Escape skips it (the hall's `back()`, `99-start.js:116`). Steps are split on ` | ` when an `eval:` holds spaces (:34);
 an `eval:` that throws ends the run (:97), so use only what both builds have (`game.debug.teleport`, `__front.hero`);
 `press:` holds the key 60 ms (:94). The strip is the game's buffer alone (:66), never the HUD or a tip. The kata's (A6):
 `node tools/filmstrip.mjs index.html#hall --out check-output/front-kata.png --compare
@@ -1677,7 +1731,16 @@ check-output/front-before.html#hall --steps "wait:300 | press:Escape | wait:300 
 eval:My3D2dge.current.debug.teleport(X, Y); __front.hero.facing = -Math.PI / 2 | wait:200 | rec:40:2 | press:KeyJ |
 wait:350 | press:KeyJ | wait:350 | press:KeyJ | wait:450 | press:KeyJ | wait:800"`, X, Y the middle dummy's ring, facing it
 (north), each J within the last hit's recover or the .3 s after (the moves' phases, engine:5673-5678, and each hit's
-hit-stop). A5's build has no dummies, so read A and use B only as the before.
+hit-stop). From A6 both builds have `__front.toys`, so the eval can read them: `eval:const d = __front.toys.dummies[1];
+My3D2dge.current.debug.teleport(d.x, d.y + 16); __front.hero.facing = -Math.PI / 2` (520, 936 at v0.114.0: the dummies
+on cells (29,57), (32,57) and (35,57), each ring the cell south, `10-plan.js:41`). Against A5's build, which has no
+dummies, read A and use B only as the before; against A6's, compare both.
+A film cannot follow a leave (Play loads `?play=<id>`, a new document, and an eval that navigates ends the run, :97),
+so a return is filmed as a fresh load at its own hash, which is D127's return by the hash alone (a fresh context has no
+`front:left`). The return's (A7): `node tools/filmstrip.mjs "index.html#at/line/emberwell" --out
+check-output/front-return.png --compare "check-output/front-before.html#at/line/emberwell" --steps "rec:24:2 |
+wait:900"`: the iris from the blank scene onto Emberwell's station, with no opening (no first key: a return never plays
+it, and its card is HTML, outside the strip).
 
 ## 6. The parts
 
@@ -1998,39 +2061,112 @@ does; the toys' bits are in `game.stateHash`; case 10 replays exactly; and the k
 
 ### A7. Languages, budgets, filmstrips and docs · v0.115.0
 
-1. The `lines-scan` pass on `index.html#hall` and `#board` in en-XA, every straggler made a line.
-2. `?lang` carried into the routes.
-3. The owner's answers to section 8, where any came; otherwise the proposed defaults stand, as logged.
-4. The budgets' final numbers recorded here (4.8).
+1. Languages. At v0.114.0 `lines-scan` at `#hall` and at `#board --keys down` reports no word outside a line (group 16
+   has run both since A2: `tools/front-test.mjs:1806-1810`), and under en-XA the desktop HUD (the prompt with its
+   hint, a scaffold's question, the embers' count), the directory, a wing's page and the toasts read as lines too:
+   there are no stragglers. A7 extends group 16 to what lines-scan cannot see (section 5, group 16: the desktop HUD,
+   the directory with a wing's page, and every literal id `say()` asks for, checked against the block statically,
+   since en-XA fakes a missing line's English) and makes a line of anything those checks find. Two seams under another
+   language, each an A7 call (its own commit, written in where the call goes): the bar wraps to a third row under
+   en-XA at 390x844 once the hall runs (3.10 item 4: D132's hold is English's alone), logged in `src/front/DESIGN.md`
+   and an Amended line under D132, or the tail filling the bar's spans from a `game-translations` entry that exactly
+   matches `?lang`; and the corner's menu label, made at `new E.Game` (`00-core.js:50`), which after a return that
+   put the language back keeps the address's first one (3.6's Coming back), logged, or the language put back before
+   the game is made.
+2. `?lang` on every way out. The hall's own leaves have carried it since A2 (a card's Play, its links, Open and record
+   and the Gate's Continue, as a copy with `&lang=`: `50-arrive.js:74-79`, :89-91), and `returned()` puts it back on a
+   return (:61-69, `99-start.js:203`). A7 adds it to the two ways that drop it: the bar's Play Emberdeep
+   (`page/bar.html:4`, a static `?play=emberdeep`; its click at `99-start.js:184-189` only ends the opening), which also
+   writes `front:left` for the Gate so Emberdeep's All labs (`?#emberdeep`, `tools/play.mjs:65`) brings the language
+   back; and, under `?lang`, the list view's anchors (`#list a`, followed by the browser or by the pad's ✕,
+   `55-list.js:19`), with `#list` as labs-test reads it (no anchor added; its 192 hrefs as they are without `?lang`).
+   Both get tests (section 5, group 7). 3.8 says what the file can show under a language it lacks.
+3. The owner's answers to section 8, where any came. Otherwise the proposed defaults stand: D129 and D130 already
+   record questions 6 and 4 (their Answered lines), and the rest (each "nothing changes") go in `src/front/DESIGN.md`'s
+   open questions and the owner's message. Each default is still what the code does at v0.114.0 (checked in A7's facts
+   check).
+4. The budgets' final numbers recorded here (4.8): the head, the file and the part from the build's log
+   (`tools/build.mjs:338`), the lines block and the hall's CSS measured as bodies, as 4.8's rows count them.
 5. Filmstrips of the opening, the kata and a return, with `--compare` against A6's build, taken from main
-   (`mkdir -p check-output && git show origin/main:index.html > check-output/front-before.html`, then
-   `--compare check-output/front-before.html#hall`, each with an `--out` under `check-output/`: section 5's
-   Filmstrips).
-6. `src/front/DESIGN.md`: the contract (stations from `labs.json`, the plan's rules, the handles, the budgets with the
-   rule for a full head: retire To check notes the owner has tried, about 1.3 KB of lines each, and keep the block in
-   the head for 52in1's translator; how to add a wing).
+   (`git fetch origin main && mkdir -p check-output && git show origin/main:index.html > check-output/front-before.html`).
+   The opening and the kata at `index.html#hall` with `--compare check-output/front-before.html#hall` (the kata's
+   command in section 5's Filmstrips, its eval reading `__front.toys`, which both builds have). The return at its own
+   hash on both sides: `node tools/filmstrip.mjs "index.html#at/line/emberwell" --out check-output/front-return.png
+   --compare "check-output/front-before.html#at/line/emberwell" --steps "rec:24:2 | wait:900"` (no first key: a return
+   never plays the opening, and its card is HTML, outside the strip). Each with an `--out` under `check-output/`:
+   section 5's Filmstrips.
+6. `src/front/DESIGN.md`, shaped like `src/emberdeep/DESIGN.md` (its "Files and load order" first, :14, its "Testing"
+   last, :279), the contract the build's head error already names (`HEAD_ADVICE`, `tools/play.mjs:31`):
+   - the files and their load order (4.5's table; one scope; no top-level read of a later part's `const`);
+   - stations from `labs.json` and the plan's rules (`plan()` pure; keys `<section>/<slug>`; the slug equal to
+     `tools/lines.mjs`'s, `10-plan.js:12-14`; kits by route, never by title; a section id never a hall word or a page
+     id, `10-plan.js:57-58`; a duplicate key throws, :64);
+   - the words (every word a line, `front.*` with a note each, the two kinds in `00-core.lines.json`: 3.10; D126);
+   - the handles (4.6, the header's list);
+   - replay and determinism (4.7, D128; section 10's Determinism);
+   - Emberdeep never edited, its values copied under group 10's drift check (D123);
+   - the budgets (`LIMITS`, `tools/play.mjs:30`) and the rule for a full head: retire To check notes the owner has
+     tried (about 1.3 KB of lines each), then move the CSS only a screen or the HUD reads into a `<style>` the hall's
+     part adds (4.8), and keep the lines block in the head for 52in1's translator (moving it is a logged deviation);
+   - how to add a wing: a new `labs.json` section lands in the Annex with no edit (`10-plan.js:10`, :89); a wing of its
+     own is `ROOMS` (:18), `DOORS` (:19), `SLOTS` (:21), `WINGS` (:31, the directory's order), `SIGNS_AT` (:32) and
+     the routing (:89) in `10-plan.js`, `wingFor` (`50-arrive.js:21`, so `#wing/<section id>` reaches it), and its
+     `front.wing.<id>` and `.line` lines with their notes (`20-world.lines.json`), clear of `TOY_CELLS` (:41);
+   - the traps that last (section 10), the open questions (section 8, as item 3 says) and the engine gaps (section 9,
+     F10);
+   - the tests (`npm run test:front`, its groups, `FRONT_TIMING=report`; `replay-test`'s case 10).
+   And the hall's header (`src/front/00-core.js:2-8`) names `src/front/DESIGN.md` as the contract and says every part
+   has landed (A1 to A7: today :7 says "the look, the Gate's save, the map, the toys and the languages follow"). The
+   comments that cite this plan for a lasting rule cite DESIGN.md, which carries it: 20 lines in `src/front`
+   (`page/head.html:2`, 3.8's CSS; `00-core.js:2`, :37; `05-look.js:1`; `10-plan.js:1`, :34; `25-lights.js:1`;
+   `30-hero.js:109`; `40-cards.js:57`, :90, :160, :224, :325; `50-arrive.js:1`, :106; `60-toys.js:1`, :62, :367;
+   `70-audio.js:1`; `99-start.js:9`, 4.6's handles), and `tools/front-test.mjs:1` and `tools/test-run.mjs:47`
+   (section 5's tests).
 7. The README: the Waystone Hall in `## Try it` (:108), beside the Labs row (:121, its play file's clause as A5 left
    it).
-8. `docs/FEEDBACK-LOG.md`: the engine gaps of section 9 (eleven at A4, fourteen from A6's facts check, seventeen after
-   A6's build and review), counted by theme.
+8. `docs/FEEDBACK-LOG.md`: a source `### F10 · <date> · the Waystone Hall's builders (A1 to A7, v0.109.0 to
+   v0.115.0)`, in F8's form (Builder; Handed: the engine at each part; Built: the hall; Acted on: worked around in the
+   hall, no engine change; Not acted on (yet)), with the nineteen gaps of section 9 (eleven at A4, fourteen from A6's
+   facts check, seventeen after A6's build and review, nineteen from A7's facts check) as points `**F10.1**` to
+   `**F10.19**`, each `· theme · text. **Deferred:** …` (or **Watch:**). The log counts sources per theme (a theme's
+   threshold is three sources, or two from different model families: `docs/FEEDBACK-LOG.md:13-14`), and
+   `doctrine:check` reads only `### F<n>` and `**F<n>.<m>**` (`tools/doctrine-check.mjs:156`). The Themes table gains a
+   row per new theme, its Sources `F10` (one source, so none at its threshold), its Take it up when a second source or
+   a plan of its own: E.Shell on a phone and a TV (1, 7 to 11), input maps and reads (4, 13, 16), lighting and glow
+   (5, 17), state a game must reset (6, 14), sound before a gesture (12), colours as arrays (15), pages inside the play
+   file (2, 3: owner questions 5 and 3), the engine's words no language reaches (18, 19).
 9. `CLAUDE.md`: in its opening paragraph, "the front door, the Waystone Hall at `index.html`'s root (`src/front/`, its
    contract `src/front/DESIGN.md`)"; among the fast checks, `node tools/ed-syntax.mjs --all --dir src/front`.
+10. Progress gets A6's commit (`d70ce02`) and main's full test after A6 (its suites and time, as A5's row gives them).
 
-Done when: `lines-scan` reports no unlined words at `#hall` and `#board` (drawn text, the pause menu and its settings,
-toasts, the corner), and `front-test` finds the inbox, a station's card, the bar and the HUD pseudo-localised (group
-16); a route opened under `?lang=de` keeps `lang=de`; an All labs round trip from `?lang=en-XA#at/line/emberwell`
-comes back pseudo-localised, and a later visit with no `?lang` and no return hash is not; `doctrine:check` passes (no
-`_` member used outside `engine/`); the filmstrips have been read and `--compare` touches only what each change meant
-to; `test:changed` is green; merged.
+Done when: `lines-scan` still reports no unlined words at `#hall` (drawn text, Ilsa's toast, the pause menu, Settings
+and Controls) and at `#board --keys down` (drawn text, the inbox's first page, Settings and Controls; with the default
+keys it plays the first note and scans Emberdeep, which has no lines: group 16's form, `tools/front-test.mjs:1807`);
+the corner's words are attributes, which it never reads (the engine's words logged under item 8); `front-test` finds
+the inbox, a station's card, the bar, the directory and the desktop HUD pseudo-localised, and every literal id the hall
+asks for in the block (group 16); a route opened under `?lang=de` has `lang=de` in its address, whether it comes from a
+card's Play, Open and record, a link, the Gate's Continue, the bar's Play Emberdeep or the list view (the test reads
+the address: `E.lang.code` stays `en`, the file having no `de`); an All labs round trip from
+`?lang=en-XA#at/line/emberwell` comes back pseudo-localised (with storage: group 7), and a later visit with no `?lang`
+and no return hash is not; `doctrine:check` passes (no untracked binary: every strip under `check-output/`; no
+engine-private `_` name in `src/` or the modules; the feedback log's F10 written as `### F10` and `**F10.<n>**`
+points, nothing removed; no code after a `//` comment); the filmstrips have been read and `--compare` touches only what
+each change meant to (the opening's version line under the logo differs by the bump alone, `05-look.js:127`; the kata
+and the return should match pixel for pixel); `test:changed` is green; merged.
 
 ### A8. Fold the plan in · v0.115.1
 
 This file marked done, with each part's version and commit (A8's, its version only) and the last full `npm test`'s
-result (after A7); the decisions' "Landed in" lines filled in; the CHANGELOG section. What lasts already lives in
-`src/front/DESIGN.md` (A7). The file stays while section 8 waits on the owner, then goes as finished plans do (its
-text stays in git). Done when the full `npm test` after A7 is green (or its failures were fixed forward),
-[Progress](#progress) lists v0.109.0 to v0.115.0 with their commits and A8's row its version, and `test:changed` is
-green; merged.
+result (after A7); the decisions' "Landed in" lines checked (D123 to D132 all have theirs, v0.109.0 to v0.113.0:
+`docs/DECISIONS.md:2391` to :2581), and an Amended line added, as D130's v0.112.0 one is (:2531), where A7 changed a
+call (an owner's answer to section 8's question 4 or 6 amends D130 or D129; the bar's language, 3.10 item 4, D132);
+the CHANGELOG section. What lasts lives in `src/front/DESIGN.md` (A7). The file stays while section 8 waits on the
+owner, then goes as finished plans do (its text stays in git); when it goes, what still cites it
+(`docs/HANDOFF-FINISH.md:55`, :59, :84, and any comment A7 left) says `git show <A8's commit>:docs/HANDOFF-FRONT.md`,
+as the feedback log does for `docs/HANDOFF-NEXT.md` (`git show 4746448:docs/HANDOFF-NEXT.md`); the decisions that
+name it (D123, D130) keep their words. Done when the full `npm test` after A7 is green (or its failures were fixed
+forward), [Progress](#progress) lists v0.109.0 to v0.115.0 with their commits and A8's row its version, and
+`test:changed` is green; merged.
 
 Then one more pull request at the next free patch (v0.115.2 unless a fix forward took it): Progress brought up to date
 (A8's commit; the full `npm test` after A8, with its time), as v0.108.11 (`d033d37`) did for
@@ -2060,15 +2196,22 @@ Each has a proposed default the run goes ahead with; an answer becomes a change 
 1. **The name.** "The Waystone Hall", after Ilsa's waystone, which is the directory. Or "The Rune Hall" (Emberdeep's
    own name for the room) or "The Ember Gate". It is no line today: the hall never shows its name (its rooms are
    lines: `front.wing.hall` is "The Rune Hall", `src/front/20-world.lines.json:8`). The name lives in the docs A5 and A7
-   write (the README, D123 and D132 with D87's mark, `docs/HANDOFF-FINISH.md` B1 and B2, `CLAUDE.md`,
-   `src/front/DESIGN.md`), in comments (`src/front/00-core.js:2`, `page/head.html:2`, `page/list-tail.js:2`), in the
-   lines block's brief (`src/front/00-core.lines.json:24`) and in the build's log (`tools/build.mjs:338`), so a new
-   name is a docs change; the logged decisions keep their words.
+   write (the README, :5, :121, :125, :351, :368; `DOCTRINE.md:188`; D123 and D132 with D87's mark,
+   `docs/HANDOFF-FINISH.md` B1 and B2, :52, :55, :84; `CLAUDE.md`, `src/front/DESIGN.md`), in comments
+   (`src/front/00-core.js:2`, `page/head.html:2`, `page/list-tail.js:2`, the tools' headers: `tools/build.mjs:129`,
+   :298, `tools/play.mjs:3`, `tools/labs-test.mjs:8`, :86, `tools/replay.mjs:10`, :85, `tools/replay-test.mjs:19`,
+   `tools/test-run.mjs:47`, `tools/front-test.mjs:1`), in the Labs template's head comment
+   (`src/labs.template.html:14`, which every build copies into `examples/labs.html` and `index.html`), in two suites'
+   printed headings (`tools/front-test.mjs:238`, `tools/replay-test.mjs:207`), in the lines block's brief
+   (`src/front/00-core.lines.json:24`) and in the build's log (`tools/build.mjs:338`). So a new name is a docs,
+   comments and template change, rebuilt; the logged decisions keep their words.
 2. **52in1's hold.** 52in1 holds a game for a quick look when its code sends its own page elsewhere. The hall leaves
-   by clicking the list's own anchors after your tap or press, and the file already sends its frame home from
-   Emberdeep's All labs. Is a click on a real anchor from a game's handler fine, or should the cards show a real link?
-   Proposed: the click on the list's own anchor after your tap or press, as the hall does since A2
-   (`src/front/50-arrive.js:93`); if 52in1 holds the hall's Play, the cards show a real link.
+   by clicking a real anchor after your tap or press: the list's own, or, when the address carries `?lang=` (as 52in1
+   passes it) or for another hero's Continue or Open and record, a hidden copy it makes and appends to the page for
+   that click (`src/front/50-arrive.js:84-95`). The file already sends its frame home from Emberdeep's All labs. Is a
+   click on a real anchor from a game's handler fine, or should the cards show a real link? Proposed: the click on a
+   real anchor after your tap or press, as the hall does since A2 (`src/front/50-arrive.js:93`); if 52in1 holds the
+   hall's Play, the cards show a real link.
 3. **Storage in 52in1's frame.** Its catalogue says games keep their storage; the engine's comment (engine:321-323)
    says a sandboxed frame has none. The hall works either way, but tried marks, the opening's once a version and the
    Gate's Continue need storage. Which is it on your devices? Proposed: nothing changes; without storage the marks
@@ -2148,6 +2291,15 @@ Found while building A6, each worked around in the hall:
     over the lit frame through everything but a wall or a body (engine:2783, :2873-2877), so a glow behind a sign or a
     crate shows on its face. The hall draws its embers in depth instead (3.5; found at A6's review).
 
+Found while checking A7's facts (at v0.114.0): two engine words no language reaches, which `lines-scan` cannot see
+(they are attributes, and it reads text nodes alone, `tools/lines-scan.mjs:48`):
+18. The corner's full-screen button sets its `aria-label` and `title` to a hard-coded 'Full screen' or 'Leave full
+    screen' (engine:3268), beside its own lines `engine.shell.fullscreen` and `engine.shell.fullscreen_leave`
+    (engine:2064; its first label is the line, :3865). The hall passes `fullscreen: false`, so there it never shows
+    (engine:3264): a gap seen on other pages.
+19. Each touch button's `aria-label` is its raw action id ('confirm', 'swing', 'waystone': engine:1100), never its
+    label; under `?lang=en-XA` at 390x844 the hall's three read so.
+
 ## 10. Traps, and what is out of scope
 
 **Traps.**
@@ -2172,6 +2324,15 @@ Found while building A6, each worked around in the hall:
 - `30-hero.js` loads the clips when it first needs them, after `__play.late` has run (`Mocap.load(window.MOCAP.HERO)`
   then, null before), never at load time as `96-hero-clips.js:30` does: the late parts run after the hall's part.
 - `E.t(id)` without the English shows the id.
+- With the English, an id that is no line shows the English, and under en-XA bracketed like any line (engine:1898,
+  :1907): neither `lines-scan` nor a bracket check finds a missing line. Check the ids against the block (group 16,
+  from A7).
+- The file has no `game-translations` block, so under a real `?lang` (`de`) `E.lang.code` is `en` (engine:1850,
+  :1866-1880): a test that the language is carried reads the address, never `E.lang.code` (3.8, group 7).
+- `lines-scan` at `#board` takes `--keys down`: its default keys (confirm, start) play the first note and scan
+  Emberdeep, which has no lines. Neither scan reads an attribute or the HUD's prompt and tip (group 16).
+- A filmstrip cannot follow a leave (an eval that navigates ends the run, `tools/filmstrip.mjs:97`): film a return as
+  a fresh load at its own hash (section 5's Filmstrips).
 - The engine calls `preventDefault` on every bound code, whatever the modifier, except in a text field (engine:849-857):
   the list view needs its own scene's map, and Copy a note's fallback is a `<textarea>`, since over a selected
   paragraph ⌘C or Ctrl+C is the hall's C, the inbox (`00-core.js:55`), its default prevented.
