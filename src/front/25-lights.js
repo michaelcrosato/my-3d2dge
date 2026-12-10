@@ -5,7 +5,8 @@
  * into its floor and each fire's halo drawn (05-look.js). The hall's scene turns them on as the rule says, every other
  * scene off (the canvas lighting lights any scene while it is on). The step-down: while lit, when the median cost of a
  * frame (the engine's game.stats.updateMs + renderMs) over the last 2 s of real time passes 30 ms, the lights go off
- * for the visit and the glow is baked in instead (map.floors = {}: the floor in view baked once more). It only draws:
+ * for the visit and the glow is baked in instead (map.floors = {}: the floor in view baked once more), the LAMP pad's
+ * lights too (60-toys.js). It only draws:
  * it never touches update, emission or anything stateHash reads, and nothing in the hall reads the frame rate. In a
  * recorded or replayed session the costs read 0 (performance.now is the session's clock there), so it never steps
  * down; budget.force(ms) reads a cost of ms in their place (front-test group 13) */
@@ -14,6 +15,8 @@ const LIGHT = {
   rule: !(window.matchMedia && matchMedia('(pointer: coarse)').matches),
   /** the step-down has turned the lights off, for the visit */
   down: false,
+  /** the LAMP pad's flip of the rule's choice (60-toys.js): on a phone the lights on, elsewhere off */
+  lamp: false,
   /** a frame cost (ms) read in place of the real one (budget.force), or null */
   forced: null,
   /** the last 2 s of drawn frames, as [real time, cost (ms)] pairs flat; since: when that run of frames began;
@@ -21,8 +24,8 @@ const LIGHT = {
   ring: [], since: 0, median: 0, at: -1
 };
 const LIT_MS = 30, LIT_SPAN = 2;
-/** are the hall's lights on: the rule's choice, unless the step-down has turned them off? */
-const lit = () => LIGHT.rule && !LIGHT.down;
+/** are the hall's lights on: the rule's choice (flipped by LAMP), unless the step-down has turned them off? */
+const lit = () => LIGHT.rule !== LIGHT.lamp && !LIGHT.down;
 /** the lights as a scene wants them: the hall's as lit() says (its ambient the hall's own: 05-look.js), any other's off */
 function lightsFor(hall) { const L = game.lights; L.enabled = !!hall && lit(); L.ambient = HALL_AMBIENT; }
 /** turn the lights off for the visit, the glow baked into the floor in their place */

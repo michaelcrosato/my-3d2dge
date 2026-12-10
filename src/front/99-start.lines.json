@@ -1,16 +1,26 @@
 {
   "lines": {
+    "front.hud.embers": "Embers",
+    "front.prompt.light": "Light",
     "front.prompt.open": "Open",
     "front.prompt.talk": "Talk",
+    "front.prompt.use": "Use",
+    "front.touch.light": "LIGHT",
     "front.touch.open": "OPEN",
     "front.touch.talk": "TALK",
+    "front.touch.use": "USE",
     "front.touch.waystone": "TRAVEL"
   },
   "notes": {
+    "front.hud.embers": "The HUD's count of the glowing embers found round the hall (shown as Embers 3/7): their name. A word.",
+    "front.prompt.light": "The prompt at the foot of the screen by a cold brazier (with a keyboard or a controller): its key or button lights it. A word or two.",
     "front.prompt.open": "The prompt at the foot of the screen by a station (with a keyboard or a controller): its key or button opens the station's card. A word or two.",
     "front.prompt.talk": "The prompt at the foot of the screen by Ilsa (with a keyboard or a controller): its key or button hears what she has to say. A word or two.",
+    "front.prompt.use": "The prompt at the foot of the screen on a rune pad (with a keyboard or a controller): its key or button uses the pad, which changes how the hall is shown. A word or two.",
+    "front.touch.light": "A touch button's label, shown by a cold brazier: light it. A word or two: it sits in a small round button.",
     "front.touch.open": "A touch button's label, shown by a station: open its card. A word or two: it sits in a small round button.",
     "front.touch.talk": "A touch button's label, shown by Ilsa: hear what she has to say. A word or two: it sits in a small round button.",
+    "front.touch.use": "A touch button's label, shown on a rune pad: use it. A word or two: it sits in a small round button.",
     "front.touch.waystone": "A touch button's label: open the waystone's directory, which carries the hero anywhere in the hall. A word or two: it sits in a small round button."
   }
 }

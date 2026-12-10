@@ -92,10 +92,11 @@ function fireHalo(r, x, y, z, t, R = 9) {
 }
 
 /* ---------- the Ember Gate: two posts of the pillars' stone, a lintel, and a sheet of fire between them ---------- */
-/** the Gate at a place p ({ px, py }), its fire flickering on t (game time); pick: what r.pick finds there */
-function queueGate(r, p, t, pick) {
+/** the Gate at a place p ({ px, py }), its fire flickering on t (game time) and k times as tall (it grows with the toys:
+ *  60-toys.js gateSize; roaring, it licks over the lintel); pick: what r.pick finds there */
+function queueGate(r, p, t, pick, k = 1) {
   const x = p.px, y = p.py, S = PILLAR_WALL, H = 42, w = 15;
-  if (!r.visible(x, y, 0, 80, 120, 40)) return;
+  if (!r.visible(x, y, 0, 80, 120 * k, 40)) return;
   const box = () => { const a = r.w(x - w - 3, y, H + 7), b = r.w(x + w + 3, y, 0), c = r.w(x - w - 3, y, 0), d = r.w(x + w + 3, y, H + 7); return [Math.min(a[0], c[0]) - 4, Math.min(a[1], d[1]) - 4, Math.max(b[0], d[0]) + 4, Math.max(b[1], c[1]) + 4]; };
   r.queue(x, y - 2, 0, g => {
     r.box(g, x - w - 3, y - 3, 0, x - w + 3, y + 3, H, S.top, S.side); r.box(g, x + w - 3, y - 3, 0, x + w + 3, y + 3, H, S.top, S.side);
@@ -105,10 +106,10 @@ function queueGate(r, p, t, pick) {
     E.px.glow(g, 1);
     const sc = r.view.scale, [ax, ay] = r.w(x - w + 3, y, 1), [bx, by] = r.w(x + w - 3, y, 1);
     E.px.poly(g, [[ax, ay - 2 * sc], [bx, by - 2 * sc], [bx, by + 1], [ax, ay + 1]], '#ff8a3c');
-    for (let k = 0; k < 7; k++) {
-      const u = (k + .5) / 7, fx = x - w + 3 + u * (2 * w - 6), tt = t + k * 1.3, h = (18 + 10 * Math.sin(u * Math.PI)) * (.8 + .2 * flicker(tt)) + Math.sin(tt * 7) * 3, sw = Math.sin(tt * 5 + k) * 2;
+    for (let i = 0; i < 7; i++) {
+      const u = (i + .5) / 7, fx = x - w + 3 + u * (2 * w - 6), tt = t + i * 1.3, h = Math.min(H + 6, ((18 + 10 * Math.sin(u * Math.PI)) * (.8 + .2 * flicker(tt)) + Math.sin(tt * 7) * 3) * k), sw = Math.sin(tt * 5 + i) * 2 * k;
       const [x0, y0] = r.w(fx, y, 1), [tx, ty] = r.w(fx + sw, y, 1 + h), [mx, my] = r.w(fx + sw * .5, y, 1 + h * .6), hw = 2.6 * sc;
-      E.px.poly(g, [[x0 - hw, y0], [tx, ty], [x0 + hw, y0]], k & 1 ? '#ff7a2a' : '#ff9a4a');
+      E.px.poly(g, [[x0 - hw, y0], [tx, ty], [x0 + hw, y0]], i & 1 ? '#ff7a2a' : '#ff9a4a');
       E.px.poly(g, [[x0 - hw * .5, y0], [mx, my], [x0 + hw * .5, y0]], '#ffd36a');
     }
   }, { emissive: true, bias: .002 });

@@ -36,7 +36,9 @@ const F = window.__front = {
   /** the lights (25-lights.js, D131): rule, the rule's choice by the pointer, apart from the step-down (true: lit); lit,
    *  the lights on now; median, the last 2 s's median frame cost (game.stats.updateMs + renderMs, ms); force(ms), that
    *  cost read as ms from now on (null: the real one again), so a test can make the step-down come */
-  budget: { get rule() { return LIGHT.rule; }, get lit() { return game.lights.enabled; }, get median() { return LIGHT.median; }, force: ms => { LIGHT.forced = ms === null || ms === undefined ? null : +ms; } }
+  budget: { get rule() { return LIGHT.rule; }, get lit() { return game.lights.enabled; }, get median() { return LIGHT.median; }, force: ms => { LIGHT.forced = ms === null || ms === undefined ? null : +ms; } },
+  /** the toys (60-toys.js, A6): the kata and the dummies (SWING needs no handle: game.input.tap('swing') is the engine's) */
+  toys: toyHandle
 };
 window.__game = { game, front: F };   // the house's shape (src/starter/90-start.js), for the tools and tests
 const de = document.documentElement;
@@ -58,13 +60,16 @@ function clickAt(c) {
 }
 /** the HUD, once a hall step (each hud() call hides what it leaves out): a scaffold's question as its tip while he
  *  stands on its ring (too long for words in the world: 3.3); by a place, a prompt naming USE's key or button in the
- *  engine's own glyph (E on a keyboard, ✕ on a pad: the Shell's prompt by act), but on touch, where USE's own button says
- *  it; and on a desktop and a TV the minimap, the ! marks on it and a click on it the map (40-cards.js; none under a
- *  coarse pointer, where the pause menu's Map is the way) */
-function hudFor(near) {
-  const p = near && P.placeOf[near], q = p && p.kind === 'scaffold' && p.entry.question;
-  ui.hud({ tip: q ? { title: titleOf(p), text: say(lineOf(p) + '.question', null, q) } : null,
-    prompt: near && game.input.lastDevice !== 'touch' ? { act: 'confirm', label: near === 'ilsa' ? say('front.prompt.talk', null, 'Talk') : say('front.prompt.open', null, 'Open') } : null,
+ *  engine's own glyph (E on a keyboard, ✕ on a pad: the Shell's prompt by act), and by the dummies SWING's, but on touch,
+ *  where their own buttons say it; and on a desktop and a TV the minimap, the ! marks on it and a click on it the map
+ *  (40-cards.js; none under a coarse pointer, where the pause menu's Map is the way) */
+function hudFor(near, toy) {
+  const p = near && P.placeOf[near], q = p && p.kind === 'scaffold' && p.entry.question, touch = game.input.lastDevice === 'touch';
+  ui.hud({ tip: q ? { title: titleOf(p), text: say(lineOf(p) + '.question', null, q) } : toy && toy.kind === 'pad' ? padTip(toy.id) : null,   // (a pad's call: 60-toys.js)
+    prompt: touch ? null : toy ? { act: 'confirm', label: toy.kind === 'pad' ? say('front.prompt.use', null, 'Use') : say('front.prompt.light', null, 'Light') }
+      : near ? { act: 'confirm', label: near === 'ilsa' ? say('front.prompt.talk', null, 'Talk') : say('front.prompt.open', null, 'Open') }
+      : byDummies() ? { act: 'swing', label: say('action.swing', null, 'Swing') } : null,
+    counts: TOY.found ? [[say('front.hud.embers', null, 'Embers'), nBits(TOY.found) + '/' + FINDS.length]] : null,   // (the embers found: 60-toys.js)
     minimap: LIGHT.rule ? { map, at: hero, markers: [...markedPlaces()].map(k => ({ x: P.placeOf[k].px, y: P.placeOf[k].py, kind: 'diamond', color: '#ffcc55' })), onClick: () => openMap(), camera: true } : null });
 }
 let wasOpen = false;
@@ -73,22 +78,23 @@ const hallScene = {
   // (start: Emberdeep's resting zoom, src/emberdeep/00-core.js:82; tall, a phone held upright: 1, so its 320 game px
   // across hold the Hall's middle, its four braziers, the Board and the road's sign, not the circle alone as 1.5 did)
   camera: { zoom: [.75, 2], start: 1.25, tall: 1 },
-  touch: { buttons: ['confirm', 'waystone'], layout: 'row' },   // (USE first: it comes and goes)
+  touch: { buttons: ['confirm', 'swing', 'waystone'], layout: 'row' },   // (USE first: it comes and goes; SWING always there)
   enter(d) {
-    game.timeScale = 1; game.follow(hero); game.cam.snap = true; F.leaving = null;   // (a leave cut short, by the list view: Play works again)
+    idleEnd(); game.timeScale = 1; game.follow(hero); game.cam.snap = true; F.leaving = null;   // (a leave cut short, by the list view: Play works again)
     lightsFor(true);   // (the lights as the rule and the step-down say: 25-lights.js)
     songFor(true);   // (the title song, once a gesture has come: 70-audio.js)
     if (F.redirect) { d = F.redirect; F.redirect = null; }   // (the address changed during a return's iris: what it names now)
     if (d && d.lost) welcome(false, false, true);   // (an address that names no place: its toast, and Ilsa quiet this visit)
     if (OPEN.phase === 'armed') openBegin(); else openEnd(false);   // (the opening, on the first enter of a load that plays it; never again)
     if (d) arrive(d);
+    padsEnter();   // (the pads' view and weather again in the Rune Hall, or RESET's restore out of it: 60-toys.js)
   },
-  exit() { openEnd(false); },   // (leaving the hall during the opening: L, Every page, Play, a waystone jump)
+  exit() { openEnd(false); idleEnd(); },   // (leaving the hall during the opening: L, Every page, Play, a waystone jump)
   update(dt) {
-    const I = game.input, open = !!ui.screen, near = nearest();
-    I.touchSet('confirm', near === 'ilsa' ? say('front.touch.talk', null, 'TALK') : say('front.touch.open', null, 'OPEN'), !!near && !open);
-    I.touchSet('waystone', say('front.touch.waystone', null, 'TRAVEL'), !open);
-    if (stepOpening(dt)) { ui.hud(); stepIlsa(dt); stepWorld(dt); stepRunes(); LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2); return; }   // (the opening holds the step, the HUD away: 50-arrive.js)
+    const I = game.input, open = !!ui.screen, toy = toyNear(), near = toy ? null : nearest();   // (a toy first: 60-toys.js)
+    I.touchSet('confirm', toy ? (toy.kind === 'pad' ? say('front.touch.use', null, 'USE') : say('front.touch.light', null, 'LIGHT')) : near === 'ilsa' ? say('front.touch.talk', null, 'TALK') : say('front.touch.open', null, 'OPEN'), !!(toy || near) && !open);
+    I.touchSet('waystone', say('front.touch.waystone', null, 'TRAVEL'), !open); I.touchSet('swing', null, !open);   // (SWING's label its action's: action.swing)
+    if (stepOpening(dt)) { ui.hud(); stepIlsa(dt); stepWorld(dt); stepRunes(); stepKata(dt); stepToys(dt); LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2); return; }   // (the opening holds the step, the HUD away: 50-arrive.js)
     const c = open || wasOpen ? null : I.clicked(); wasOpen = open;   // (a click in the step a screen closed was the screen's)
     if (!open) welcome(START !== null && R0 && !Object.keys(R0).length, !!(R0 && R0.iris));   // (Ilsa's word, once a visit: 30-hero.js)
     if (!open) {   // (while a screen is open the Shell holds every action back)
@@ -96,10 +102,13 @@ const hallScene = {
       if (I.pressed('waystone')) { directory(); return; }
       if (I.pressed('inbox')) { inbox(); return; }
       if (I.pressed('map')) { openMap(); return; }
-      if (I.pressed('confirm') && near) { openPlace(near); return; }
+      if (I.pressed('confirm') && toy) useToy(toy);
+      else if (I.pressed('confirm') && near) { openPlace(near); return; }
+      if (I.buffered('swing') && swing()) I.consume('swing');   // (the kata: 60-toys.js)
       if (c) clickAt(c);
     }
-    stepHero(dt); stepIlsa(dt); stepWorld(dt); stepRunes(); hudFor(nearest());
+    stepKata(dt); stepHero(dt); stepIlsa(dt); stepWorld(dt); stepRunes(); stepToys(dt); stepIdle(dt, open);   // (the toys and the idle: 60-toys.js)
+    const t2 = toyNear(); hudFor(t2 ? null : nearest(), t2);
     // the logo fades once he moves off the circle, a key is pressed or a screen opens (the opening's at his landing)
     if (LOGO_A.to && (I.anyPressed() || open || Math.hypot(hero.x - C0.x, hero.y - C0.y) > 12)) LOGO_A.to = 0;
     LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2);
@@ -196,11 +205,12 @@ E.lang.fillPage(document.getElementById('front-bar'));
 barCount();
 
 /** the session's checksum: the hero's place (tenths of a unit; his height, whole units) and facing (hundredths of a
- *  radian), the open screen and card, a leave under way and the opening's step; the engine adds the time, the camera
- *  and the scene */
-game.stateHash = () => [Math.round(hero.x * 10), Math.round(hero.y * 10), Math.round(hero.z), Math.round(hero.facing * 100), ui.screen || '', ui.screen === 'card' ? F.card : '', F.leaving ? 1 : 0, OPEN.phase];
+ *  radian), the open screen and card, a leave under way, the opening's step and the toys' state as the hall records it
+ *  (60-toys.js toyHash; never the lights, which the step-down may change); the engine adds the time, the camera and the
+ *  scene */
+game.stateHash = () => [Math.round(hero.x * 10), Math.round(hero.y * 10), Math.round(hero.z), Math.round(hero.facing * 100), ui.screen || '', ui.screen === 'card' ? F.card : '', F.leaving ? 1 : 0, OPEN.phase, ...toyHash()];
 game.debug = {
-  snapshot() { return { scene: game.sceneName, frames: F.frames, screen: ui.screen, card: ui.screen === 'card' ? F.card : null, near: nearest(), lit: game.lights.enabled, runes: NOTES.length - untried().length, flare: FLARE.t, ilsa: ilsa.said, opening: OPEN.phase, hero: { x: Math.round(hero.x), y: Math.round(hero.y), z: Math.round(hero.z), cx: Math.floor(hero.x / T), cy: Math.floor(hero.y / T), facing: +hero.facing.toFixed(2) } }; },
+  snapshot() { return { scene: game.sceneName, frames: F.frames, screen: ui.screen, card: ui.screen === 'card' ? F.card : null, near: nearest(), lit: game.lights.enabled, runes: NOTES.length - untried().length, flare: FLARE.t, ilsa: ilsa.said, opening: OPEN.phase, toys: toySnap(), hero: { x: Math.round(hero.x), y: Math.round(hero.y), z: Math.round(hero.z), cx: Math.floor(hero.x / T), cy: Math.floor(hero.y / T), facing: +hero.facing.toFixed(2) } }; },
   teleport(x, y) { openEnd(false); hero.x = x; hero.y = y; hero.vx = hero.vy = 0; game.cam.snap = true; }
 };
 

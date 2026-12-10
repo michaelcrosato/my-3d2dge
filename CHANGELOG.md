@@ -5,6 +5,30 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.114.0 (2026-12-10)
+
+- **Emberdeep**: the Waystone Hall's toys. Three training dummies by the Hall's south wall: SWING (J, □, the touch
+  row's SWING) plays Emberdeep's kata as an `E.Combo` chain, one press a step (slash, backslash, spin, thrust), with
+  `hitFx`'s sparks and hit-stop, a clang and the dummies' wobble; a swing turns him to the nearest dummy, and the
+  thrust's finisher knocks all three where it lands.
+- **Emberdeep**: six cold braziers to LIGHT (`front:braziers`) and seven embers to find (`front:embers`, the HUD's
+  "Embers 3/7"); the Gate's fire grows with each, roars when all six burn and flares at the seventh ember, with the
+  Wanderer's fist pump. A load that finds them done plays neither again.
+- **Emberdeep**: six rune pads round the circle and RESET: VIEW, TURN, WEATHER, LAMP, FILTER and SLOW each change the
+  running engine for the visit and show the call that did it ("Ran game.weather = { kind: 'rain' }"); RESET and
+  leaving the Rune Hall put everything back.
+- **Emberdeep**: idle: after 8 s without input the Wanderer runs the kata in the air, after 30 s the camera tours the
+  wings once; never under reduced motion, and any input ends it. Ilsa's last line comes as the last rune flares, once
+  the card or inbox over it closes. The stations' rings are drawn (they never showed: a colour read as `#rrggbbaa`).
+- **Tools**: `front-test` group 18 drives every toy through `__front.toys` by stepped time: the kata's hits and the
+  rig's swing, the braziers, the embers, every pad's effect and tip, RESET, leaving the Rune Hall, idle and its
+  absence under reduced motion, storage blocked, the toys clear of every station's mark, the same state at 60 and
+  120 Hz; group 8 the last rune's flare under a card and the inbox; group 10 the copies of Emberdeep's dummy and
+  kata; `replay-test`'s case 10 replays a pad and the kata exactly.
+- **Docs**: `docs/HANDOFF-FRONT.md`'s facts checked against v0.113.0 and corrected (53 points, 48 confirmed); A6's
+  calls written in where they were made; section 9 gains engine gaps 12 to 17; 4.8's budgets at A6; A5's commit and
+  main's full test after A5 in Progress.
+
 ## 0.113.0 (2026-12-10)
 
 - **Emberdeep**: the flip (D123): the play file's root, `index.html` with no hash, opens the Waystone Hall, with the

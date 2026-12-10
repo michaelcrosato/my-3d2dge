@@ -35,12 +35,13 @@ function stepHero(dt) {
   if (n > .1) { h.vx = Math.cos(a) * SPEED * n; h.vy = Math.sin(a) * SPEED * n; h.facing = E.approachAng(h.facing, a, dt * 14); }
   else { h.vx = 0; h.vy = 0; }
   h.x += h.vx * dt; h.y += h.vy * dt; map.collide(h);
-  // a celebration he has earned (the fist pump at the runes' flare: 60-toys.js) plays once he stands still and no
-  // other clip holds him, if that is within 3 s; moving cuts a clip short (96-hero-clips.js:94-98, :103)
+  // a celebration he has earned (the fist pump at the runes' flare: 60-toys.js) plays once he stands still, no other
+  // clip holds him and no swing of the kata (as Emberdeep's waits for no action, !h.act), if that is within 3 s; moving
+  // cuts a clip short (96-hero-clips.js:94-98, :103)
   const w = h.HCL_wish, k = h.HCL;
   if (w && game.time > w.until) h.HCL_wish = null;
-  else if (w && clips() && Math.hypot(h.vx, h.vy) < 20 && (!k || k.out || k.walk)) { h.HCL_wish = null; HCL_play(h, w.id); }
-  poseHero(dt);
+  else if (w && clips() && !CHAIN.busy && Math.hypot(h.vx, h.vy) < 20 && (!k || k.out || k.walk)) { h.HCL_wish = null; HCL_play(h, w.id); }
+  poseHero(dt, heroPose());   // (a swing of the kata: 60-toys.js)
   if (h.HCL && !h.HCL.out && !h.HCL.walk && Math.hypot(h.vx, h.vy) > 20) HCL_stop(h, HCL_MOVES[h.HCL.id].out || .15);
 }
 /** his pose this step: his clip's first (it hands the rig a pose before the rig updates: 96-hero-clips.js:69), then his
@@ -50,11 +51,13 @@ function poseHero(dt, o) {
   if (clips()) HCL_step(h, dt);
   h.rig.update(dt, Object.assign({ x: h.x, y: h.y, z: h.z, vx: h.vx, vy: h.vy, facing: h.facing }, o));
 }
-/** him and his shadow (nothing while the opening keeps him out of sight: hero.hidden) */
+/** him, his shadow and his swing's ribbon (as Emberdeep's title draws it, 90-scenes.js:236; nothing while the opening
+ *  keeps him out of sight: hero.hidden) */
 function drawHero(r) {
   const h = hero; if (h.hidden) return;
   r.shadow(h.x, h.y, 5.5, .55);
   r.actor(h.x, h.y, h.z, (g, ox, oy) => h.rig.draw(g, ox, oy, r.view), { xray: HERO_XRAY });
+  h.rig.drawSmear(r);
 }
 
 /* ---------- his motion capture: Emberdeep's clip player (src/emberdeep/96-hero-clips.js), copied, for the two moments
@@ -217,10 +220,11 @@ let welcomed = false;
 /** the hall's welcome, once a visit, the first time the hall shows with nothing open over it (a card or the inbox an
  *  address opened: once it closes; on a fresh start, the opening's end, A3 item 5): a fresh start (no address, or #hall)
  *  keeps the version as opened (front:opened), and Ilsa greets: her first line on a first visit that is no return
- *  (ret), else the notes left (or every one tried). quiet: no word this visit (a lost address's toast says more) */
+ *  (ret), else the notes left (or every one tried). quiet: no word this visit (a lost address's toast says more); nor
+ *  while the runes' flare waits (a return's mark lit the last: the flare says her last line, 60-toys.js stepRunes) */
 function welcome(fresh, ret, quiet) {
   if (welcomed) return;
   welcomed = true;
   if (fresh) keep.set('opened', E.version);
-  if (!quiet) ilsaSay(ilsaKind(!OPENED && !ret));
+  if (!quiet && !FLARE.pending) ilsaSay(ilsaKind(!OPENED && !ret));
 }

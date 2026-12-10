@@ -17,8 +17,10 @@
 //      the controller's touchpad turns the bag's page; the replay, with no hub, hears the touchpad as recorded
 //      (E.session.stream) and turns it too
 //  10. a session recorded at the play file's root, its home the Waystone Hall (index.html?record=1, src/front; D123, D128),
-//      replays on the play file: the opening played out, the waystone to the Forge, an anvil's card opened and closed
-//      (A2), and a walk (the hero off the circle). And where replay.mjs replays each kind of address: / recorded on
+//      replays on the play file: the opening played out; (A6) a click on the SLOW pad walking him onto it and E using
+//      it (game.timeScale .25 for one game second), a click at the middle dummy's ring walking him there and J four
+//      times (the kata, the dummies struck); the waystone to the Forge, an anvil's card opened and closed (A2), and a
+//      walk (the hero off the circle). And where replay.mjs replays each kind of address: / recorded on
 //      v0.91.0 on Emberdeep, on v0.109.0 (#hall) and on v0.113.0 (the bare root) on the play file; a clone's index.html
 //      from disk on the play file, even under a folder named game; the handoff package's /game/index.html on its own
 //      game/index.html
@@ -204,13 +206,51 @@ console.log('9. inside 52in1 with a DualSense: a touchpad flick turns the bag\'s
 
 console.log('10. the play file\'s Waystone Hall: its opening, played out, then the waystone to the Forge, an anvil\'s card opened and closed, and a walk, replayed on the play file; where each address replays');
 {
-  const PROBE10 = '[__front.hero.x, __front.hero.y, __front.hero.facing, __front.game.sceneName, My3D2dge.session.frame, __front.ui.screen, __front.card]';
-  let opened = null, ring = null;   // (the card opened, and where the swirl left him: that station's ring, and him on it)
+  const PROBE10 = '[__front.hero.x, __front.hero.y, __front.hero.facing, __front.game.sceneName, My3D2dge.session.frame, __front.ui.screen, __front.card, JSON.stringify(__front.toys.pads), __front.toys.dummies.map(d => d.hits).join()]';
+  let opened = null, ring = null, toys = null;   // (the card opened, and where the swirl left him: that station's ring, and him on it; the pad and the kata)
   const hall = await record('front-hall', 'index.html?record=1', { viewport: { width: 960, height: 540 } }, async p => {
     // the opening (a first visit's: the pan, the fall, the landing) plays out untouched, so the replay plays it too
     await p.waitForFunction(() => window.__front && __front.frames > 0 && __front.opening.phase === 'done', null, { timeout: 60000 }); await p.waitForTimeout(800);
+    const on = (f, a, ms = 5000) => p.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
+    // a pad and the kata (A6), by recorded input alone (a call through __front or a teleport is in no session): a click
+    // on the floor at the SLOW pad walks him onto it (the cell's centre) and E uses it, game.timeScale .25 for one game
+    // second (the checksum sees game.time), ended by its own restore before T (the later walk's keys turn with the
+    // view); a click at the middle dummy's ring walks him there, facing it as he arrives, and J four times, each once
+    // the last hit is in its recover: slash, backslash, spin, thrust, the thrust knocking all three
+    // (a click walks him to the cell clicked; where the point is off the screen, or under the bar or the minimap, a
+    // first click on the way, the cell nearest it that he can stand on and the screen shows)
+    const there = (x, y) => on(([x, y]) => Math.hypot(__front.hero.x - x, __front.hero.y - y) < 3 && !__front.hero.vx && !__front.hero.vy, [x, y], 15000);
+    const goTo = async (x, y) => {
+      for (let n = 0; n < 4; n++) {
+        const pt = await p.evaluate(([x, y]) => {
+          const F = __front, G = F.game, A = F.layout, sc = G.screen, rc = sc.canvas.getBoundingClientRect(), h = F.hero;
+          const cl = (x, y) => { const q = G.view.p(x, y, 0); return [rc.left + ((q[0] - sc.ix) * sc.S + sc.OX - Math.round(sc.fx * sc.S)) / sc.dpr, rc.top + ((q[1] - sc.iy) * sc.S + sc.OY - Math.round(sc.fy * sc.S)) / sc.dpr]; };
+          for (let k = 10; k > 0; k--) {
+            const cx = Math.floor((h.x + (x - h.x) * k / 10) / 16), cy = Math.floor((h.y + (y - h.y) * k / 10) / 16), at = [(cx + .5) * 16, (cy + .5) * 16], c = cl(...at);
+            const shown = c[0] > rc.left + 30 && c[0] < rc.right - 30 && c[1] > rc.top + 70 && c[1] < rc.bottom - 40 && !(c[0] > rc.right - 280 && c[1] > rc.bottom - 240);
+            if (shown && !A.blocked[cy * A.w + cx] && !A.cells[cy * A.w + cx]) return { c, at, last: k === 10 };
+          }
+          return null;
+        }, [x, y]);
+        if (!pt) return false;
+        await p.mouse.click(pt.c[0], pt.c[1]);
+        if (!await there(...pt.at)) return false;
+        if (pt.last) return true;
+        await p.waitForTimeout(150);
+      }
+      return false;
+    };
+    const pad = await p.evaluate(() => { const d = __front.layout.toys.pads.find(x => x.id === 'slow'); return [d.x, d.y]; });
+    const onPad = await goTo(...pad); await p.waitForTimeout(200);
+    await p.keyboard.press('KeyE'); const slowed = await on(() => __front.toys.pads.slow && __front.game.timeScale === .25);
+    const restored = await on(() => !__front.toys.pads.slow && __front.game.timeScale === 1, null, 15000); await p.waitForTimeout(300);
+    const dummy = await p.evaluate(() => { const d = __front.toys.dummies[1]; return [d.x, d.y + 16]; });
+    const onRing = await goTo(...dummy); await p.waitForTimeout(300);
+    await p.keyboard.press('KeyJ');
+    for (let i = 0; i < 3; i++) { await on(k => __front.toys.kata.step === k && __front.toys.kata.phase === 'recover', i); await p.keyboard.press('KeyJ'); }
+    await on(() => __front.toys.kata.step === 3 && __front.toys.kata.phase === null); await p.waitForTimeout(400);
+    toys = { onPad, slowed, restored, onRing, hits: await p.evaluate(() => __front.toys.dummies.map(d => d.hits).join()) };
     // the waystone (T), the Forge, its first anvil: the swirl carries him to its ring and opens its card; Escape closes it
-    const on = (f, a) => p.waitForFunction(f, a, { timeout: 5000 }).then(() => true, () => false);
     await p.keyboard.press('KeyT'); await on(() => __front.ui.screen === 'stone');
     for (let i = 0; i < 8 && !(await p.evaluate(() => /Forge/.test(document.activeElement.textContent))); i++) { await p.keyboard.press('ArrowDown'); await p.waitForTimeout(150); }
     await p.keyboard.press('Enter'); await on(() => __front.ui.screen === 'wing');
@@ -225,6 +265,8 @@ console.log('10. the play file\'s Waystone Hall: its opening, played out, then t
     await p.waitForTimeout(300);
   }, PROBE10);
   const r = check('front-hall', hall, PROBE10), end = JSON.parse(hall.state), from = { x: 32.5 * 16, y: 48.5 * 16 };   // (the circle, src/front/00-core.js)
+  if (!toys || !toys.onPad || !toys.slowed || !toys.restored || !toys.onRing || toys.hits !== '1,4,1') fail(`front-hall: the pad (SLOW, by a click and E) and the kata (by a click and J four times) did not take: ${JSON.stringify(toys)}`);
+  else console.log(`  ok   the pad (SLOW, by a click and E: .25 for a game second) and the kata (by a click and J four times: hits ${toys.hits}) recorded`);
   if (!opened || !/^kits\//.test(opened) || end[5] !== null) fail(`front-hall: the Forge's anvil card was ${opened ? 'opened (' + opened + ') but left open' : 'never opened'} (${hall.state})`);
   if (!ring || !(Math.hypot(ring[2] - ring[0], ring[3] - ring[1]) < 8)) fail(`front-hall: the swirl did not leave him on the anvil's ring (${JSON.stringify(ring)})`);
   else if (!(Math.hypot(end[0] - ring[2], end[1] - ring[3]) > 8)) fail(`front-hall: the hero never left the anvil's ring (${end[0]}, ${end[1]}): the walk replayed nothing`);

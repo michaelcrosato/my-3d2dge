@@ -179,7 +179,7 @@ function openEnd(speak) {
   O.phase = 'done'; keep.set('opened', E.version);
   if (was === 'armed') return;   // (ended before the hall entered: it never begins)
   hero.z = 0; hero.hidden = false; hero.vx = hero.vy = 0;
-  game.cam.smooth = O.smooth; game.follow(hero); LOGO_A.to = 0;   // (the follow: z 16 and a snap, where the pan ends)
+  game.cam.smooth = O.smooth; game.follow(hero); LOGO_A.to = 0; idleEnd();   // (the follow: z 16 and a snap, where the pan ends; the idle's clock from 0: 60-toys.js)
   if (speak && !ui.screen) welcome(true, false);
 }
 // back from the page by the back-forward cache: the page as it was left, in the leave scene (entering it cleared any
