@@ -2192,14 +2192,14 @@ console.log('18. toys (stepped)');
 }
 {
   // storage blocked: the braziers lit and the embers found last the visit, and the pads work
-  const { p, ctx, errors } = await open(PLAY + '#hall', { init: NOSTORE }); await hallRuns(p);
+  const { p, ctx, errors } = await open(PLAY + '#hall', { init: NOSTORE }), ran = await hallRuns(p);
   const n = await p.evaluate(() => {
     const F = __front, G = F.game, T = F.toys; G.stop();
     for (let i = 0; i < 6; i++) T.light(i);
     T.embers.forEach(x => { G.debug.teleport(x.x, x.y); G.advance(1 / 60); });
     T.use('weather'); G.advance(1 / 60);
     return { lit: T.braziers.every(x => x.lit), got: T.embers.every(x => x.got), roar: T.gate.roar, weather: G.weather && G.weather.kind, hud: ((document.querySelector('.esh-vit') || {}).textContent || '').replace(/\s+/g, '') };
-  });
+  }).catch(e => ({ ran, error: String(e) }));   // (a hall that never ran: reported, not thrown)
   check(n.lit && n.got && n.roar && n.weather === 'rain' && n.hud === 'Embers7/7' && !errors.length, 'storage blocked: the braziers lit and the embers found last the visit (the Gate roaring, Embers 7/7), and the pads work',
     `storage blocked: ${JSON.stringify(n)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
