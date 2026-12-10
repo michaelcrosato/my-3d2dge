@@ -1351,9 +1351,9 @@ opening's branch comes from `E.store`, which a replay restores (engine:11416-114
 
 | What | Today | With the hall | Limit (the build fails past it) |
 | --- | --- | --- | --- |
-| `index.html` | 13,748,408 B at v0.108.11; 13,851,202 B at A1; 13,900,199 B at A2 (v0.110.0); 13,963,214 B at A3 (v0.111.0); 13,996,089 B at A4; 13,998,649 B at A5; 14,034,019 B at A6 | about 14.0 MB (code 150-190 KB, lines about 90 KB, CSS and markup about 6 KB) | 15,204,352 B (14.5 MiB; 52in1 takes 15 MiB) |
-| the head | 8,567 B at v0.108.11; 91,166 B at A1; 97,915 B at A2; 100,499 B at A3 (its lines 86,133 B, the bootstrap's script 5,860 B, the hall's CSS 1,933 B); 109,497 B at A4 (its lines 91,701 B, the hall's CSS 5,363 B); 109,817 B at A5 (its lines the same, the hall's CSS 5,637 B); 111,557 B at A6 (its lines 93,030 B, the hall's CSS 6,048 B: bodies, as A3 and A4 count them; with their tags 93,087 and 6,063 B. The build's log, `tools/build.mjs:338`, gives the head, the file and the part: A7 measures the lines and the CSS the same way) | about 111-114 KB (corrected at A4, which alone passed the first estimate of 104-106: 8.6 KB before the hall; the bootstrap 3.8 KB more, its script 5.9 KB for the list's 2.1 KB; the hall's CSS 1.9 KB at A1, 5.4 KB at A4, 6.0 KB at A6; the lines 76.9 KB at A1, 83.6 KB at A2, 86.1 KB at A3, 91.7 KB at A4, 93.0 KB at A6, about the same at the end: below) | 120,000 B, a warning past 112,000 (52in1 refuses over 128 KB) |
-| the `src/front` part | 15,581 B at A1; 57,707 B at A2; 118,138 B at A3 (78,470 B under the limit for A4 to A7); 142,015 B at A4 (54,593 B under it); 143,021 B at A5 (53,587 B under it); 176,651 B at A6 (19,957 B under it) | 150-190 KB (near its top: A3 alone added about 60 KB) | 196,608 B |
+| `index.html` | 13,748,408 B at v0.108.11; 13,851,202 B at A1; 13,900,199 B at A2 (v0.110.0); 13,963,214 B at A3 (v0.111.0); 13,996,089 B at A4; 13,998,649 B at A5; 14,034,019 B at A6; 14,037,200 B at A7 | about 14.0 MB (code 150-190 KB, lines about 90 KB, CSS and markup about 6 KB) | 15,204,352 B (14.5 MiB; 52in1 takes 15 MiB) |
+| the head | 8,567 B at v0.108.11; 91,166 B at A1; 97,915 B at A2; 100,499 B at A3 (its lines 86,133 B, the bootstrap's script 5,860 B, the hall's CSS 1,933 B); 109,497 B at A4 (its lines 91,701 B, the hall's CSS 5,363 B); 109,817 B at A5 (its lines the same, the hall's CSS 5,637 B); 111,557 B at A6 (its lines 93,030 B, the hall's CSS 6,048 B: bodies, as A3 and A4 count them; with their tags 93,087 and 6,063 B. The build's log, `tools/build.mjs:338`, gives the head, the file and the part: A7 measures the lines and the CSS the same way); 111,549 B at A7 (its lines 93,030 B, the hall's CSS 6,040 B: bodies; with their tags 93,087 and 6,055 B) | about 111-114 KB (corrected at A4, which alone passed the first estimate of 104-106: 8.6 KB before the hall; the bootstrap 3.8 KB more, its script 5.9 KB for the list's 2.1 KB; the hall's CSS 1.9 KB at A1, 5.4 KB at A4, 6.0 KB at A6; the lines 76.9 KB at A1, 83.6 KB at A2, 86.1 KB at A3, 91.7 KB at A4, 93.0 KB at A6, about the same at the end: below) | 120,000 B, a warning past 112,000 (52in1 refuses over 128 KB) |
+| the `src/front` part | 15,581 B at A1; 57,707 B at A2; 118,138 B at A3 (78,470 B under the limit for A4 to A7); 142,015 B at A4 (54,593 B under it); 143,021 B at A5 (53,587 B under it); 176,651 B at A6 (19,957 B under it); 179,429 B at A7 (17,179 B under it) | 150-190 KB (near its top: A3 alone added about 60 KB) | 196,608 B |
 | readable copies of the engine | 1 | 1 | 1 (`front-test` counts the exact banner); the 3D starter keeps its own minified engine (about 0.5 MB) |
 
 At A3 the head is 100,499 B: 11,501 B under the warning and 19,501 B under the limit (A3's lines, Ilsa's, the logo, the
@@ -1372,6 +1372,13 @@ Corrected in A7's facts check: `lines-scan` finds no straggler at A6 (at `#hall`
 so A7 may add no lines. The head then stays near 111.6 KB, 443 B under the warning and about 8.4 KB under the limit,
 unless an owner's answer or a word A7's new checks find adds lines. A7's `?lang` code belongs to the part, not the
 head. If the head does pass the warning (the build only warns, `tools/build.mjs:334`), the remedy below is A7's.
+At A7 (its final numbers, from the build's log and the head measured as bodies): the head is 111,549 B, 451 B under
+the warning and 8,451 B under the limit. A7 added no line (group 16's whole pass found no straggler: the HUD, the
+directory and every id the hall names were lines already), and its one change to the head is the CSS comment's pointer,
+now to `src/front/DESIGN.md`, 8 B shorter. The part is 179,429 B (A7 added 2,778 B: a return's language put back
+before the game is made, `?lang=` on the bar's Play Emberdeep and the list's anchors, the comments that cite
+DESIGN.md), 17,179 B under its limit, and the file 14,037,200 B (3,181 B more, the tail's line among them), 1,167,152 B
+under its own.
 Where the warning comes: retire tried To check notes first (about 1.3 KB of lines each: the 31 notes' `labs.check.*`
 lines average 1,260 B at A2), then move the CSS only a screen or the HUD reads (about 3 KB: the toast, Copy a note's
 box, the map, the two columns, the highlight) out of the head, into a `<style>` the hall's part adds at its start,
@@ -2218,6 +2225,9 @@ Each is reversible (a revert undoes it), made in its own commit, flagged in its 
 ## 8. Questions for the owner
 
 Each has a proposed default the run goes ahead with; an answer becomes a change in A7, or later.
+At A7 the owner had not answered: the proposed defaults stand (A7). D129 and D130 record questions 6 and 4 (their
+Answered lines); the rest, each "nothing changes", are in `src/front/DESIGN.md`'s Open questions, and each is still what
+the code does (checked in A7's facts check; question 2's facts brought up to date by A7's call on the list's anchors).
 1. **The name.** "The Waystone Hall", after Ilsa's waystone, which is the directory. Or "The Rune Hall" (Emberdeep's
    own name for the room) or "The Ember Gate". It is no line today: the hall never shows its name (its rooms are
    lines: `front.wing.hall` is "The Rune Hall", `src/front/20-world.lines.json:8`). The name lives in the docs A5 and A7
