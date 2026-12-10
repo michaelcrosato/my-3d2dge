@@ -89,7 +89,7 @@ function notice3d(s) {
 
 /* ---------- a note's Open and record, and Copy a note (A4; src/front/DESIGN.md, Cards) ----------
  * Open and record opens the note's route with record=1 put in its query (before its #, where it has one: withParam,
- * 50-arrive.js), by an anchor the hall makes from the list's own (the leave scene puts it in the page, clicks it and
+ * 00-core.js), by an anchor the hall makes from the list's own (the leave scene puts it in the page, clicks it and
  * takes it out: never in #list), so that page records its own session (the engine's ?record=1). The recording lives
  * only in that page's memory, so the card says to save it there before coming back. Copy a note puts a report on the
  * clipboard: the note's title, the engine's short report (E.diagnose().short: the version and build, the browser, the
@@ -228,7 +228,7 @@ function card(key, o = {}) {
  * and 1, are what it continues with (makeHero, 20-hero.js:19, :22, the save over them, :24). The hero Emberdeep opens
  * with (05-look.js ED_CHOICE) continues by the list's own Town link, which loads his save and arrives at the waystone
  * (src/emberdeep/99-start.js:6, :14); any other with a save by an anchor the hall makes from that link's address with
- * character=<id> (50-arrive.js withParam), never put in #list (the list's anchors stay the list's own:
+ * character=<id> (00-core.js withParam), never put in #list (the list's anchors stay the list's own:
  * src/front/DESIGN.md, Traps that last) ---------- */
 /** a saved number (a level, a depth) as Emberdeep continues it: the saved one, or 1 where it has none it can use */
 const savedNum = v => typeof v === 'number' && v >= 1 && v < Infinity ? Math.floor(v) : 1;

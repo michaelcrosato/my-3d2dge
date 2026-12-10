@@ -13308,7 +13308,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="f69f992659c8" data-file="src/front">
+<script type="text/plain" data-part="5a5181890456" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (its contract: src/front/DESIGN.md; D123 to D132)
@@ -13744,8 +13744,8 @@ const WING_EN = { board: 'The Notice Board', road: 'The road', forge: 'The Forge
 const wingName = w => say('front.wing.' + w, null, WING_EN[w]);
 /** a sign's words: its section's title (the road's, a section's in the Annex), else its wing's name */
 const signWords = s => s.section ? sectionTitle(s.section) : wingName(s.wing);
-/** what lives in a wing, beneath its name on its sign (3.7's How it teaches): the road's, the Forge's, the Vault's and
- *  the Workshop's (the Annex's signs name their sections) */
+/** what lives in a wing, beneath its name on its sign: the road's, the Forge's, the Vault's and the Workshop's (the
+ *  Annex's signs name their sections) */
 const SIGN_EN = { road: 'Every game that led to Emberdeep', forge: 'Each anvil is a starter kit: one genre in one file, on the public API', vault: 'Each rift is a 3D slice: the same game API over a real 3D world', workshop: 'The tools the engine is made with, and prototypes still being judged' };
 const signLine = s => SIGN_EN[s.wing] ? say('front.wing.' + s.wing + '.line', null, SIGN_EN[s.wing]) : '';
 /** a sign's words drawn over it: its name, and beneath it its line wrapped to 160 px (E.font.wrap), dimmer; the block
@@ -13764,9 +13764,9 @@ const lineOf = s => 'labs.' + s.section + '.' + s.slug;
 const titleOf = p => p.key === 'board' ? sectionTitle('check') : p.key === 'waystone' ? say('front.waystone', null, 'The waystone') : p.key === 'ilsa' ? say('front.ilsa.name', null, 'Ilsa') : say(lineOf(p) + '.title', null, p.entry.title);
 
 /* ---------- the stations: each a thing on its cell, its ring on the floor before it, the near one's name above it, and
- * a ! over each with a note still to try (A3 dresses them as 3.9 says: the Gate's fire, the anvils' hearths, the
- * rifts' motes, the benches' crates, the scaffolds' planks; A4 the mannequin and the scaffolds' small signs, A6 the
- * rest; every one is picked by a click or a tap: pick) ---------- */
+ * a ! over each with a note still to try (A3 dressed them: the Gate's fire, the anvils' hearths, the rifts' motes,
+ * the benches' crates, the scaffolds' planks; A4 the mannequin and the scaffolds' small signs, A6 the rest; every one is
+ * picked by a click or a tap: pick) ---------- */
 /** a hearth beside an anvil: a stone box, its coals glowing on game time (a phase of its own, from its place) */
 function hearth(r, x, y, k) {
   const t = game.time + x * .07 + y * .05, f = flicker(t);
@@ -14229,7 +14229,7 @@ function notice3d(s) {
 
 /* ---------- a note's Open and record, and Copy a note (A4; src/front/DESIGN.md, Cards) ----------
  * Open and record opens the note's route with record=1 put in its query (before its #, where it has one: withParam,
- * 50-arrive.js), by an anchor the hall makes from the list's own (the leave scene puts it in the page, clicks it and
+ * 00-core.js), by an anchor the hall makes from the list's own (the leave scene puts it in the page, clicks it and
  * takes it out: never in #list), so that page records its own session (the engine's ?record=1). The recording lives
  * only in that page's memory, so the card says to save it there before coming back. Copy a note puts a report on the
  * clipboard: the note's title, the engine's short report (E.diagnose().short: the version and build, the browser, the
@@ -14368,7 +14368,7 @@ function card(key, o = {}) {
  * and 1, are what it continues with (makeHero, 20-hero.js:19, :22, the save over them, :24). The hero Emberdeep opens
  * with (05-look.js ED_CHOICE) continues by the list's own Town link, which loads his save and arrives at the waystone
  * (src/emberdeep/99-start.js:6, :14); any other with a save by an anchor the hall makes from that link's address with
- * character=<id> (50-arrive.js withParam), never put in #list (the list's anchors stay the list's own:
+ * character=<id> (00-core.js withParam), never put in #list (the list's anchors stay the list's own:
  * src/front/DESIGN.md, Traps that last) ---------- */
 /** a saved number (a level, a depth) as Emberdeep continues it: the saved one, or 1 where it has none it can use */
 const savedNum = v => typeof v === 'number' && v >= 1 && v < Infinity ? Math.floor(v) : 1;
@@ -14634,8 +14634,9 @@ const blankScene = {
  *  fall's speed), land (the crouch's seconds left), smooth (the cam.smooth it puts back), zoom (game.zoom and the
  *  player's settings.zoom as it began: either changing is a zoom asked for), from and to (the pan's ends) */
 const OPEN = { kind: 'none', phase: 'none', t: 0, vz: 0, land: 0, smooth: .18, zoom: null, from: null, to: null };
-// the pan's seconds (3.1), the height he falls from and its gravity, the crouch's seconds, and the dust, ring and shake
-// of his landing: dropIn's (src/emberdeep/90-scenes.js:123-128), copied (front-test group 10 compares them)
+// the pan's seconds (src/front/DESIGN.md, The opening), the height he falls from and its gravity, the crouch's
+// seconds, and the dust, ring and shake of his landing: dropIn's (src/emberdeep/90-scenes.js:123-128), copied
+// (front-test group 10 compares them)
 const OPEN_PAN = 2.4;
 const DROP = { from: 150, g: 520, land: .35, dust: 14, speed: 70, ring: '#bff6ff', shake: 4, kick: -6 };
 /** the pan's second his fall begins at: his feet touch .15 s after the camera comes to rest (the fall lasts about

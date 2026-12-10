@@ -122,8 +122,9 @@ const blankScene = {
  *  fall's speed), land (the crouch's seconds left), smooth (the cam.smooth it puts back), zoom (game.zoom and the
  *  player's settings.zoom as it began: either changing is a zoom asked for), from and to (the pan's ends) */
 const OPEN = { kind: 'none', phase: 'none', t: 0, vz: 0, land: 0, smooth: .18, zoom: null, from: null, to: null };
-// the pan's seconds (3.1), the height he falls from and its gravity, the crouch's seconds, and the dust, ring and shake
-// of his landing: dropIn's (src/emberdeep/90-scenes.js:123-128), copied (front-test group 10 compares them)
+// the pan's seconds (src/front/DESIGN.md, The opening), the height he falls from and its gravity, the crouch's
+// seconds, and the dust, ring and shake of his landing: dropIn's (src/emberdeep/90-scenes.js:123-128), copied
+// (front-test group 10 compares them)
 const OPEN_PAN = 2.4;
 const DROP = { from: 150, g: 520, land: .35, dust: 14, speed: 70, ring: '#bff6ff', shake: 4, kick: -6 };
 /** the pan's second his fall begins at: his feet touch .15 s after the camera comes to rest (the fall lasts about

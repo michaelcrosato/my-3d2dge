@@ -363,8 +363,8 @@ the English `E.t` shows the bare id, so the hall always passes it.
 | What | Limit | At v0.115.0 |
 | --- | --- | --- |
 | the head (the bytes before `</head>`: the bootstrap, the lines block, the CSS) | 120,000 B, a warning past 112,000 (52in1 refuses one over 128 KB) | 111,549 B (its lines block 93,030 B and the hall's CSS 6,040 B, as bodies): 451 B under the warning |
-| the hall's part (`src/front`) | 196,608 B | 179,429 B (17,179 B under it) |
-| `index.html` | 15,204,352 B (14.5 MiB; 52in1 takes 15 MiB) | 14,037,200 B |
+| the hall's part (`src/front`) | 196,608 B | 180,032 B (16,576 B under it) |
+| `index.html` | 15,204,352 B (14.5 MiB; 52in1 takes 15 MiB) | 14,037,803 B |
 | readable copies of the engine | 1 (group 1 counts its banner) | 1 |
 
 - **A full head:** retire To check notes the owner has tried first (about 1.3 KB of lines each: a note's `labs.check.*`
