@@ -2565,8 +2565,10 @@ An entry:
 - **Call:**
   - `DOCTRINE.md`'s row for principle 3 (In this repository) said every built page is "a tap away on the home page
     (`index.html`)". With the Waystone Hall as the home (D123) it says: every page is two taps from the home's first
-    paint (the bar's **Every page**, then the page; or the Board or the waystone, then Play), the notes to check (the
-    bar's **To check**) and the list (**Every page**) one tap, and `?list` the plain list with no engine.
+    paint (the bar's **Every page**, then the page), the notes to check (the bar's **To check**) and the list
+    (**Every page**) one tap, and `?list` the plain list with no engine. By the hall itself a page takes more: a note
+    three (**To check**, its row, Play), any page four or more by the waystone (its TRAVEL or T, a wing, a station,
+    Play).
   - The bar's three links are real links, live from the first paint, before the engine or the hall has run: To check
     is `#board`, which the hall opens as the inbox when it starts. `front-test` holds it: group 3 taps To check at
     phone size before the hall's part has run (the inbox open once it runs, no opening, no fallback), group 14 during

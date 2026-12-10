@@ -644,7 +644,8 @@ unseen on the frozen blank for its first .3 s (:3594, :3539) and opens on the ha
   home is Back or the hub (owner question 5).
 
 **The one-tap rule.** One tap or press from the first paint: To check and Every page (the bar, C and L, the pause
-menu). Any page is two: Every page and then the page, or the Board or the waystone and then Play. `?list` stays the
+menu). Any page is two: Every page and then the page. By the hall itself a page takes more: a note three (To check,
+its row, Play), any page four or more by the waystone (TRAVEL or T, a wing, a station, Play). `?list` stays the
 literal list. `DOCTRINE.md:188` is amended to say so (D132, A5). Section 5's group 3 taps To check before the hall
 runs (from A5), group 14 during the opening, and group 4 Every page while the file loads.
 

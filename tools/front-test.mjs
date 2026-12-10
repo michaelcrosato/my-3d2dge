@@ -892,6 +892,20 @@ for (const [name, init] of [['', undefined], [', storage blocked', NOSTORE]]) {
   await ctx.close();
 }
 
+if (HOME === 'hall') {
+  // a page opened from the list view (Every page, then the page: D132's two taps) comes back to it: Back is #list, the
+  // list over the hall in its list scene, not a station (README: "the station you left, or the list")
+  const { p, ctx, errors } = await open(PLAY + '#list');
+  await p.waitForFunction(() => window.__front && __front.game.sceneName === 'list', null, { timeout: 20000 }).catch(() => {});
+  await Promise.all([p.waitForURL(u => /[?&]play=arena\b/.test(u), { timeout: 20000 }).catch(() => {}), p.locator('#list a[href="?play=arena"]').first().click()]);
+  const away = p.url();
+  await p.goBack();
+  const ran = await p.waitForFunction(() => window.__front && __front.game.sceneName === 'list', null, { timeout: 30000 }).then(() => true, () => false);
+  const st = await p.evaluate(() => ({ hash: location.hash, listview: document.documentElement.classList.contains('listview'), front: document.documentElement.classList.contains('front'), scene: window.__front ? __front.game.sceneName : null }));
+  check(/\?play=arena$/.test(away) && ran && st.hash === '#list' && st.listview && !st.front && !errors.length, 'a page opened from #list (?play=arena): Back comes to #list, the list view in the hall\'s list scene',
+    `Back to the list: ${JSON.stringify({ away, ran, st })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
 {
   // a leave cut short: Play, then Every page during the swirl; back in the hall, Play still goes
   const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
