@@ -93,7 +93,7 @@ const hallScene = {
   update(dt) {
     const I = game.input, open = !!ui.screen, toy = toyNear(), near = toy ? null : nearest();   // (a toy first: 60-toys.js)
     I.touchSet('confirm', toy ? (toy.kind === 'pad' ? say('front.touch.use', null, 'USE') : say('front.touch.light', null, 'LIGHT')) : near === 'ilsa' ? say('front.touch.talk', null, 'TALK') : say('front.touch.open', null, 'OPEN'), !!(toy || near) && !open);
-    I.touchSet('waystone', say('front.touch.waystone', null, 'TRAVEL'), !open);
+    I.touchSet('waystone', say('front.touch.waystone', null, 'TRAVEL'), !open); I.touchSet('swing', null, !open);   // (SWING's label its action's: action.swing)
     if (stepOpening(dt)) { ui.hud(); stepIlsa(dt); stepWorld(dt); stepRunes(); stepKata(dt); stepToys(dt); LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2); return; }   // (the opening holds the step, the HUD away: 50-arrive.js)
     const c = open || wasOpen ? null : I.clicked(); wasOpen = open;   // (a click in the step a screen closed was the screen's)
     if (!open) welcome(START !== null && R0 && !Object.keys(R0).length, !!(R0 && R0.iris));   // (Ilsa's word, once a visit: 30-hero.js)
