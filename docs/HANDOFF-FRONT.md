@@ -133,14 +133,15 @@ it fun, like what https://github.com/michaelcrosato/shardfall did."
   carried(add))`, :141;
   `?set=library` is not carried, :115). Routes come from `play()` (:108-112). Today `labs.json` holds check 31,
   line 5, kits 35 (8 of them 3D), keep 2 and temporary 2: 75 entries, and 192 links at the root (127 routes).
-- `tools/labs-test.mjs` holds the root to a contract, which this plan keeps:
-  - the first `h1` reads `my-3D2dge` (:91);
+- `tools/labs-test.mjs` holds the root to a contract, which this plan keeps (its lines as of v0.112.0: of the parts, A1
+  alone has edited it):
+  - the first `h1` reads `my-3D2dge` (:97);
   - the `#list a` links number the Labs page's less the one not carried (192), all `?play=` routes on the home's
-    path (:93-94);
-  - `__play.ids()` lists the pages, and `__play.page(id)` is the page's file as `prepare()` makes it (:98-100);
-  - every route plays, loading nothing but the file (:104-121);
+    path (:101-102);
+  - `__play.ids()` lists the pages, and `__play.page(id)` is the page's file as `prepare()` makes it (:110-112);
+  - every route plays, loading nothing but the file (:114-132);
   - the way back (`a.to-labs` on `?play=arena`, and Emberdeep's **All labs ↗**) reaches an address without `?play=`
-    whose first `h1` is right (:139-146).
+    whose first `h1` is right (:150-157).
 - Emberdeep already sends its own frame home: **All labs ↗** calls `location.assign('labs.html')`
   (`62-developer.js:776`, `64-menu.js:176`), which the file carries as `location.assign('?')`.
 
@@ -634,7 +635,7 @@ unseen on the frozen blank for its first .3 s (:3594, :3539) and opens on the ha
   perspective-lab and stress-test (milestones), mocap-lab and asset-lab (benches), emberdeep (the Gate: Settings,
   **All labs ↗**).
 - `front:left` refines the arrival when its page matches. Nothing needs storage: with storage blocked the hash alone
-  brings you back.
+  brings you back (section 5's group 7, with `localStorage` throwing: by Back from A2, by All labs from A5).
 - On a return the left record describes (the hash names its page or key) with no `?lang=` in the address, if
   `front:left` has a `lang`, the hall puts `lang=` back into the address with `history.replaceState` and calls
   `E.lang.load()` again (engine:1844) before it shows a word; it then clears `front:left`. With storage blocked, the
@@ -644,7 +645,8 @@ unseen on the frozen blank for its first .3 s (:3594, :3539) and opens on the ha
 
 **The one-tap rule.** One tap or press from the first paint: To check and Every page (the bar, C and L, the pause
 menu). Any page is two: Every page and then the page, or the Board or the waystone and then Play. `?list` stays the
-literal list. `DOCTRINE.md:188` is amended to say so (D132, A5).
+literal list. `DOCTRINE.md:188` is amended to say so (D132, A5). Section 5's group 3 taps To check before the hall
+runs (from A5), group 14 during the opening, and group 4 Every page while the file loads.
 
 **The To check flow.**
 - On a phone: tap **To check · 27 left** (it works during the splash and the opening, a real link above the canvas,
@@ -1140,16 +1142,19 @@ contract, A7).
 
 ### 4.7 Replay (D128)
 
-`tools/replay.mjs` keeps its `?play=` branch first (:76-81), then, for an `.html` address, its per-folder lookup
-(:88, which skips `./index.html`). The new rule comes after that lookup's miss and before the error (:93), and the `/`
-rule (:87) becomes version-gated. In the repository only (where `tools/play.mjs`
-exists; the handoff package has none), a session whose path is `/` or a root `…/index.html` (its folder not named
-`game`, `game3d` or `handoff`, the handoff package's own: a clone inside a folder named `game` is still the play file),
-recorded at v0.109.0 or later, replays on `./index.html` with its own query and hash (:75, :95). Versions compare number by number: as strings, `0.99.0` sorts after `0.109.0`. Below v0.109.0, `/` keeps the
-Emberdeep it played until v0.92.0 (D86, :84-87). A session recorded inside 52in1 carries the hub's file name; where
-`replay.mjs` finds no page it already says to give one with `--page` (:93), and its message names `index.html`.
+`tools/replay.mjs` keeps its `?play=` branch first (:77-82), then, for an `.html` address, its per-folder lookup
+(:94, which skips `./index.html`). The rule for a root `index.html` comes after that lookup's miss and before the error
+(:95; the error :101), and the `/` rule is version-gated (:91, then Emberdeep at :92). In the repository only (where
+`tools/play.mjs` exists, :90; the handoff package has none), a session whose path is `/` or a root `…/index.html` (its
+folder not named `game`, `game3d` or `handoff`, the handoff package's own: a clone inside a folder named `game` is
+still the play file), recorded at v0.109.0 or later, replays on `./index.html` with its own query and hash (:76, :103).
+Versions compare number by number (:89): as strings, `0.99.0` sorts after `0.109.0`. Below v0.109.0, `/` keeps the
+Emberdeep it played until v0.92.0 (D86, :92; its comment :87-88). A session recorded inside 52in1 carries the hub's
+file name; where `replay.mjs` finds no page it says to give one with `--page`, and its message names `index.html`
+(:101).
 
-Record the hall with `index.html?record=1#hall` (the query before the hash: engine:11396); never with
+Record the hall with `index.html?record=1#hall` (the query before the hash: engine:11396), or from A5 with
+`index.html?record=1` (the root is the hall); never with
 `E.session.record(true)`, which sets a flag for the whole origin (engine:11387). What keeps a hall session exact: time
 only from `dt` and the game's clocks; randomness only from `Math.random` or `E.rng`, never in `draw` (the weather has
 its own seed); in a session the late parts run before frame 0, since recording frames wait for `complete`; and the
@@ -1194,6 +1199,12 @@ head, which would hide it from 52in1's translator and needs a logged deviation f
    hidden, no `__front`. `?list`: no `window.My3D2dge`, no `html.front`, 192 `#list a`.
 3. **Dark launch (A1; flipped in A5).** Until A5, the root is today's list with no engine, and `#hall` runs the hall.
    From A5, the root runs the hall, and `#list` shows the list view: `html.listview`, `main` visible, 192 `#list a`.
+   The group reads the home from the template's `@play-boot` (`tools/front-test.mjs:139`) and branches on it
+   (:216-232), so the word flips it with no edit; its hall branch (:222-232) first runs in A5, which makes its `#list`
+   case wait for the list scene: `hallRuns` (:224) waits 20 s (:212) for hall frames a `#list` load never draws, then
+   its fallback passes. From A5 too, To check tapped before the hall runs (D132's one tap from the first paint): the
+   root at 390x844@3 with touch, served with everything from the engine's run part on held back; once it runs, the
+   inbox open at `#board`, no opening, no fallback (A5's list).
 4. **Fallback (A1).** A copy of `index.html` in `check-output/` whose hall part is `throw new Error(1)`: `html.front`
    gone, `main` visible and `#e3-boot` gone within 200 ms of `DOMContentLoaded`. A copy whose hall defines `__front`
    but never starts: back to the list by `DOMContentLoaded` + 3.5 s. A copy whose hall throws in its first draw: after
@@ -1253,8 +1264,10 @@ head, which would hide it from 52in1's translator and needs a logged deviation f
    before it `#at/line/emberwell`; its `a.to-labs` leads to `?#arena`. `page.goBack()` from `?play=arena` lands on
    `#at/line/emberwell` (the address left, `#hall`, replaced: `history.length` one more than before Play) with the hero within 2 cells of Emberwell; the same with `localStorage` throwing (an init
    script). Until the flip (A5), `?#arena` is today's list, since a `#<page id>` is not a hall form while the home is
-   the list (4.3): A2 asserts the address and no `html.front`. From A5, with group 3's flip, `?#arena` itself arrives
-   at Emberwell too, the hero within 2 cells, also with `localStorage` throwing.
+   the list (4.3): A2 asserts the address and no `html.front`, in the first pass only (`if (!init)`,
+   `tools/front-test.mjs:832-839`); under a hall home it asserts the address alone (:838). From A5, `?#arena` itself
+   arrives at Emberwell, its card open, the hero within 2 cells, also with `localStorage` throwing: the group reads the
+   home as group 3 does (:139), and A5 writes the arrival's check and runs the half in both passes (A5's list).
 8. **The inbox loop (A2).** `#board`: the focused row is the first untried note; Play leaves with `#board/<slug>`.
    After `page.goBack()`: `game.paused` is false, `front:tried` holds the hash of that note's words with `E.version`,
    the next untried note's card is open with Play focused, and the bar's count is one fewer. Mark untried takes the
@@ -1415,21 +1428,26 @@ head, which would hide it from 52in1's translator and needs a logged deviation f
     `emulateMedia({ reducedMotion: 'reduce' })`, no idle kata or tour starts within 35 s. Either case can step the
     hall with `game.advance()` instead of waiting.
 
-**`tools/labs-test.mjs` (A1).** The outside-request listener (:106) also watches the root's own loads: `outside` is
-declared and the listener registered before the loop over the root (:89); `outside = []` before each `page.goto(href)`
-there; and after each root load every entry fails (`the play file (${where}) loaded ${u}, outside the file`), with
-`SITE + '/'` counted as well as `PLAY` as the file itself. :100 compares with `prepare(file, ids, id)`. `?list` runs
-no engine. The way back (:139-146) passes as written: `?#arena` has no `?play=`.
+**`tools/labs-test.mjs` (A1).** The outside-request listener (:93) also watches the root's own loads: `outside` is
+declared (:92) and the listener registered before the loop over the root (:94-104); `outside = []` before each
+`page.goto(href)` there; and after each root load every entry fails (`the play file (${where}) loaded ${u}, outside the
+file`, :99), with `SITE + '/'` counted as well as `PLAY` as the file itself. :112 compares with
+`prepare(file, ids, id)`. `?list` runs no engine (:105-107). It passes the flip as written: the root's `h1` (:97,
+:156) is read by its text, there though hidden under the hall (`html.front main{display:none}`,
+`src/front/page/head.html:9`); the list's IIFE still builds the 192 `#list a` (:100-102); `window.__play` is made at
+the root in both states (`tools/play.mjs:98`); and the way back (:150-157) needs no `?play=` in `?#arena`.
 
-**`tools/replay-test.mjs` (A1).** Case 8 pins `S.version = '0.91.0'` beside its `S.href` (:169), so it still replays
-on Emberdeep. A new case 10 records `index.html?record=1#hall` (`index.html?record=1` from A5) and replays it with
-every checksum matched and the same snapshot: in A1 a walk across the room; from A2 the waystone to the Forge (T, the
-Forge, its first anvil: the swirl carries him there and opens its card), that card closed with Escape, and a walk;
-from A6 the kata and a pad too. Checks of `replay.mjs`'s choice, each a spawn like the one `replay()` makes (:53),
-with `--to 0`, matching its `on file:` line (`tools/replay.mjs:97`, printed before the browser starts; the exit code
-is not asserted: `--to 0` still waits for the page to replay): a session at `/` pinned to 0.91.0 gives Emberdeep; one
-at `/?record=1#hall` on 0.109.0 gives `index.html` (a hall address, so the engine starts in A1); `/game/index.html`,
-run with `cwd: 'dist/handoff'` and the package's own `tools/replay.mjs`, keeps `game/index.html`.
+**`tools/replay-test.mjs` (A1).** Case 8 pins `S.version = '0.91.0'` beside its `S.href` (:175), so it still replays
+on Emberdeep. A new case 10 records `index.html?record=1#hall` (`index.html?record=1` from A5, its replay's page check,
+:228, and its header, :19, with it) and replays it with every checksum matched and the same end state (its probe: the
+hero's place and facing, the scene, the frame, the screen and the card, :205): in A1 a walk across the room; from A2
+the waystone to the Forge (T, the Forge, its first anvil: the swirl carries him there and opens its card), that card
+closed with Escape, and a walk; from A6 the kata and a pad too. Checks of `replay.mjs`'s choice (:232-243), each a
+spawn like the one `replay()` makes (:59), with `--to 0`, matching its `on file:` line (`tools/replay.mjs:105`,
+printed before the browser starts; the exit code is not asserted: `--to 0` still waits for the page to replay): a
+session at `/` pinned to 0.91.0 gives Emberdeep; one at `/?record=1#hall` on 0.109.0 gives `index.html` (a hall
+address, so the engine starts in A1); `/game/index.html`, run with `cwd: 'dist/handoff'` and the package's own
+`tools/replay.mjs`, keeps `game/index.html`. From A5, also `/?record=1` on 0.113.0, giving `index.html`.
 
 **`tools/test-run.mjs` (A1).** The `front` suite (after `labs`), its paths `src/front/`, `src/labs.template.html`,
 `src/labs.json`, `src/mocap/`, `tools/play.mjs`, `tools/lines.mjs`, `tools/lines-scan.mjs`, `tools/routes.json`,
@@ -1637,33 +1655,87 @@ read, the Hall's north wall standing in both views; `test:changed` is green; mer
 
 Its own pull request. It comes after A4, so the home it switches on already has its phone and TV passes, its 44 px
 targets and group 15's timing, all proved at `#hall`; the owner's list below rests on them. The flip is its own
-flagged commit: `@play-boot list` becomes `@play-boot hall` in `src/labs.template.html`. With it:
+flagged commit: `<!-- @play-boot list -->` becomes `<!-- @play-boot hall -->` (`src/labs.template.html:8`). With it:
 - `DOCTRINE.md:188` amended (D132): every page two taps from the home's first paint; To check and the list one tap;
-  `?list` the plain list. D123 recorded as landed, and D87, under its entry only, marked
+  `?list` the plain list. D123 recorded as landed (its Landed in, `docs/DECISIONS.md:2389`, "switched on in A5",
+  names v0.113.0), and D87, under its entry only (after its Landed in, :1605), marked
   "**Superseded in part by D123** (v0.113.0): the home is the Waystone Hall; the list is at `#list` and `?list`, and a
   carried page's All labs lands on `?#<page id>` (D127)".
-- The README's lines on the home (:5, :121, :125, and the line A1 added to This writes) now name the hall; the
-  versions paragraph (:399), `CHANGELOG.md:6` and `tools/stamp.mjs:2` kept true: the home shows its build in the
-  opening, the waystone directory and the list view's footer.
-- The template's head comment (`src/labs.template.html:12-14`, "this list as its home"), which `examples/labs.html`
-  carries too: the flip's one change there but the footer's version, a comment `labs-test` doesn't read, noted in the
-  pull request. A1 worded the tools' comments for both states, so the flip edits none of them.
-- `docs/HANDOFF-FINISH.md` B1: its pointer to the To check cards becomes the Notice Board (or `index.html#list`), and
-  it gains the front door to play, on a phone through 52in1 and on a TV with a DualSense: the landing, the bar's one
-  tap, a note's round trip, a kit note's round trip inside 52in1 by the hub's back and by the phone's (owner question
-  10), the Gate's Continue; on the phone, the back gesture with a card open; on the TV, the list view by pad. Not a To
-  check note: a note's link must be a `?play=` route (labs-test, :94), and the home is none.
+- The README's lines on the home now name the hall: :5; :121, the Labs row (`examples/labs.html`), where only the
+  play file's clause changes ("carries the same list with every page inside it, at `#list` and `?list` beside its
+  home, the Waystone Hall") and its All labs parenthetical (in the play file, All labs comes back to that page's
+  station in the hall: `tools/play.mjs:10`, `src/front/50-arrive.js:36-40`); :125; :351, the line A1 added to This
+  writes; and :368, `test:front`'s, which says "the dark launch" ("its build, its routes, the launch (the root runs the
+  hall, `#list` and `?list` the list), the fallback to the list"). The versions paragraph (:401), `CHANGELOG.md:6` and
+  `tools/stamp.mjs:2` stay true with no edit: the home shows its build under the logo on a fresh start
+  (`src/front/05-look.js:126`; `99-start.js:207`), in the waystone directory's and a wing's footer (`40-cards.js:289`,
+  :301, :312) and in the list view's footer (`src/labs.template.html:164`).
+- The template's head comment (`src/labs.template.html:13-15`, "this list as its home" at :14), which
+  `examples/labs.html` (:12-14) and `index.html` carry too: the flip's one change there but the footer's version, a
+  comment `labs-test` doesn't read, noted in the pull request. Its new words hold none of `@play`, `front-bar` or
+  `game-lines`: group 1 fails on any of them in the Labs page (`tools/front-test.mjs:155-156`; section 10). For
+  example: "index.html, at the repository's root, is the play file: every page it links to inside it
+  (tools/play.mjs), its home the Waystone Hall (src/front) with this list at #list and ?list, so the one file plays
+  everything, from disk or from any server."
+- The hall's own header (`src/front/00-core.js:7-8`: "Until the flip (A5) the root is still the list, and the hall
+  runs only at its own addresses (#hall, #at/..., #gate, #board, #wing/...).") becomes "Since the flip (A5, v0.113.0)
+  the root runs it; #list shows the list over it, and ?list is the list with no engine." It is the one dark-launch
+  sentence left in `src/front`. A1 worded its tools' comments for both states (A1's item 10), so the flip edits none of
+  those; the comments beside the tests A5 changes go with them (below).
+- `docs/HANDOFF-FINISH.md` B1: its pointer to the To check cards (:52) becomes the Notice Board (or `index.html#list`),
+  and it gains the front door to play, on a phone through 52in1 and on a TV with a DualSense: the landing, the bar's one
+  tap, a note's round trip, a kit note's round trip inside 52in1 by the hub's back and by the phone's
+  (`docs/HANDOFF-FRONT.md` section 8, question 10), the Gate's Continue; on the phone from a web address, the back
+  gesture with a card open closes it, and in 52in1, where a card closes with its Back or ○, does the gesture step the
+  frame back or close the game (the engine pushes its back guard only in a page of its own, engine:3207, :3211; 3.8);
+  on the TV, the list view by pad. Not a To check note: a note's link must be a `?play=` route (labs-test,
+  `tools/labs-test.mjs:102`), and the home is none.
 - `docs/HANDOFF-FINISH.md` B2 gains a row for D123 to D132: "the front door: the Waystone Hall as the home (dark
   until v0.113.0), the root's early engine and its fallback, the build's play step, the hall's words, returns by the
   address, the replay of the root, tried marks, the opening, phones unlit, DOCTRINE's one-tap rule", landed in
   "v0.109.0 to v0.113.0 (`docs/HANDOFF-FRONT.md`)".
-- `front-test`'s dark-launch group (3) flipped, and group 7's All labs half with it (`?#arena` arrives at Emberwell);
-  `replay-test`'s case 10 recorded at `index.html?record=1`.
+- Noted in the pull request, not edited: Emberdeep's All labs tooltip ("The Labs page: every lab, test page and
+  demo", `src/emberdeep/62-developer.js:776`, `64-menu.js:176`), wide of the mark in the play file, where All labs
+  comes back to the hall: Emberdeep is never edited for it (D123). The two To check notes that say "the home page"
+  (`src/labs.json:14`, :21) keep their words: still true, and a reword would bring their tried marks back untried
+  (D129).
+- `front-test` (section 5):
+  - Group 3 follows the word by itself: it reads `@play-boot` from the template (`tools/front-test.mjs:139`) and
+    branches on it (:216-232). Its hall branch (:222-232) first runs here. Its `#list` case waits for the list scene
+    (`__front.game.sceneName === 'list'`), not for `hallRuns` (:224), which waits 20 s (:212) for hall frames a `#list`
+    load never draws (the list scene starts it: `src/front/99-start.js:179`, :208; `frames` counts only the hall's
+    draws, :110), then passes by its fallback: 40 s lost, never a failure. Its label (:211) and the header's line for
+    it (:8-9) say "the launch", the header naming the tap below too.
+  - Group 3 also taps To check before the hall runs: D132's one tap from the first paint, which no test makes today
+    (group 4's load-time tap is Every page, once `window.__front` exists, :357-368; group 14 taps To check after
+    `hallDrawn`, :1566-1567; group 15 times the first paint and taps nothing, :1653-1658). The root at 390x844@3 with
+    touch, served with everything from the engine's run part on held back, as `/front-slow` holds back the late parts
+    (:118-126, its cut at :124; this one at `data-file="engine/my-3d2dge.js"`, byte 178,701 of v0.112.0's file, the
+    bar's To check at 110,469). Tap `#front-check` once it shows, then release the rest: `location.hash` is `#board`,
+    `__front.ui.screen` is `'inbox'`, `__front.opening.kind` is `'none'` and `__play.failed` is false. Before the
+    runner the link is a plain `href="#board"` (`src/front/page/bar.html:2`), the bootstrap keeps `html.front` for it
+    (`tools/play.mjs:128-129`), and the hall starts at the inbox (`50-arrive.js:28`, :136; `99-start.js:179`). Prove
+    it can fail (the hall's start made to ignore `#board`, then restored).
+  - Group 7's All labs half (:832-839) asserts the arrival when the home is the hall, and runs in both passes (out of
+    `if (!init)`, :832), so with `localStorage` throwing too (D127: the address alone). After the click it waits for
+    `__front.game.sceneName === 'hall' && __front.ui.screen === 'card'` (a return irises in from the blank scene,
+    `99-start.js:208`), then asserts `location.hash === '#arena'` (only a mark settles the address,
+    `50-arrive.js:51`), `__front.card === 'line/emberwell'` and the hero within 2 cells of
+    `__front.station('line/emberwell')` (`routeOf`, `50-arrive.js:36-40`). Its comment (:833-834) and the header's
+    line (:34-35, "the list until the flip, A5") say so.
+- `replay-test`'s case 10 recorded at `index.html?record=1` (`tools/replay-test.mjs:207`), in the flip's commit or
+  after it: before the word flips the bare root runs no engine, and `record()` waits 60 s for a recording and throws
+  (:46). Its replay's page check (:228) becomes `onFile('index.html') + '?record=1,'` (`tools/replay.mjs` prints the
+  session's own query and hash after the file: :76, :103, :105), and its header (:19-22) names the new address. Its
+  choice checks (:232-236) keep their `#hall` rows and gain `/?record=1` on 0.113.0, giving `index.html` (the served
+  home's own address from A5).
 
-Done when: the root opens the hall; `labs-test` passes as A1 left it (the `h1`, the 192 links, the pages letter for
-letter, both ways back); `?list` is today's list with no engine; a carried page's All labs (`?#arena`) arrives at its
-station; the bar's To check opens the inbox in one tap from the first paint at phone size; `test:changed` is green;
-squash-merged; and the full `npm test` in the background is green or fixed forward.
+Done when: the root opens the hall, and `#list` shows the list over it (group 3); `labs-test` passes as A1 left it
+(the `h1`, `tools/labs-test.mjs:97`; the 192 links, each a `?play=` route on the file's own path, :101-102; the pages
+letter for letter, :112; both ways back, :150-157); `?list` is today's list with no engine; a carried page's All labs
+(`?#arena`) arrives at its station with its card open, with storage blocked too (group 7); the bar's To check, tapped
+before the hall runs at phone size, opens the inbox (group 3); case 10 records at the bare root and replays on the play
+file; `test:changed` is green; squash-merged; and the full `npm test` in the background is green or fixed forward.
 
 ### A6. The toys · v0.114.0
 
@@ -1691,7 +1763,8 @@ exactly, and the kata's filmstrip (`--seed 1`) has been read; `test:changed` is 
 6. `src/front/DESIGN.md`: the contract (stations from `labs.json`, the plan's rules, the handles, the budgets with the
    rule for a full head: retire To check notes the owner has tried, about 1.3 KB of lines each, and keep the block in
    the head for 52in1's translator; how to add a wing).
-7. The README: the Waystone Hall in `## Try it` (:108), beside the play file's row (:121) as A5 left it.
+7. The README: the Waystone Hall in `## Try it` (:108), beside the Labs row (:121, its play file's clause as A5 left
+   it).
 8. `docs/FEEDBACK-LOG.md`: the engine gaps of section 9 (eleven at A4), counted by theme.
 9. `CLAUDE.md`: in its opening paragraph, "the front door, the Waystone Hall at `index.html`'s root (`src/front/`, its
    contract `src/front/DESIGN.md`)"; among the fast checks, `node tools/ed-syntax.mjs --all --dir src/front`.
@@ -1728,7 +1801,7 @@ Each is reversible (a revert undoes it), made in its own commit, flagged in its 
 | D125 | A1 | `tools/build.mjs` runs the play step last, so no directive searches the carried pages; `@play-lines` names its folder; a non-play build strips every new `@play-*` with its line and empties `@play-boot` and `@play-data` in place, as today, keeping `examples/labs.html` byte for byte but for the footer's version, which every bump changes | 7 |
 | D126 | A1 | every word in the hall is a line: the hall's own in `src/front/*.lines.json`; `labs.json`'s prose as `labs.<section>.<slug>.*` lines through `labsLines`, in the head's block (at most 120,000 B). Deviation, logged: the HTML list stays English | the lines contract (AI Hub Languages v1) |
 | D127 | A1 | returns ride the address: `prepare`'s `'?#<page id>'`, and `#at/<key>` and `#board/<slug>` through `replaceState`; `E.store` `front:left` only refines them, so the hall works with storage blocked | 2 (agent-operable: deep links) |
-| D128 | A1 | `replay.mjs` keeps its per-folder lookup first; then, in the repository only, a `/` or root `index.html` session recorded at v0.109.0 or later (compared by number) replays on `./index.html`; below that, `/` keeps the Emberdeep it played until v0.92.0 (D86, `tools/replay.mjs:84-87`); `replay-test`'s case 8 pinned at 0.91.0 | 5 (deterministic: any session replays) |
+| D128 | A1 | `replay.mjs` keeps its `?play=` branch first (`tools/replay.mjs:77-82`) and, for an `.html` address, its per-folder lookup (:94); then, in the repository only, a `/` or root `index.html` session (its folder not named `game`, `game3d` or `handoff`) recorded at v0.109.0 or later (compared by number) replays on `./index.html` (:89-91, :95); below that, `/` keeps the Emberdeep it played until v0.92.0 (D86, :92); `replay-test`'s case 8 pinned at 0.91.0 (`tools/replay-test.mjs:175`) | 5 (deterministic: any session replays) |
 | D129 | A2 | tried marks keyed by an FNV-1a hash of the note's words and stamped with the version: a reworded note comes back untried, and the card says "Tried on vX" | the owner's review loop (owner question 6) |
 | D130 | A3 | the opening keeps the camera still until `DOMContentLoaded`, then pans by focus for 2.4 s at a fixed zoom; `setZoom` is never animated; it plays in full only on the first visit of a version, any input skips it, reduced motion cuts it | 10 (good enough on a phone) |
 | D131 | A3 | no engine lights on coarse pointers (baked glow and emissive discs); desktop and TV lit, with a render-only step-down at a 30 ms median frame over 2 s; nothing reads the frame rate | 6 (lighting only draws) and 5 |
@@ -1738,27 +1811,39 @@ Each is reversible (a revert undoes it), made in its own commit, flagged in its 
 
 Each has a proposed default the run goes ahead with; an answer becomes a change in A7, or later.
 1. **The name.** "The Waystone Hall", after Ilsa's waystone, which is the directory. Or "The Rune Hall" (Emberdeep's
-   own name for the room) or "The Ember Gate". It is one line, `front.name`.
+   own name for the room) or "The Ember Gate". It is no line today: the hall never shows its name (its rooms are
+   lines: `front.wing.hall` is "The Rune Hall", `src/front/20-world.lines.json:8`). The name lives in the docs A5 and A7
+   write (the README, D123 and D132 with D87's mark, `docs/HANDOFF-FINISH.md` B1 and B2, `CLAUDE.md`,
+   `src/front/DESIGN.md`), in comments (`src/front/00-core.js:2`, `page/head.html:2`, `page/list-tail.js:2`), in the
+   lines block's brief (`src/front/00-core.lines.json:24`) and in the build's log (`tools/build.mjs:338`), so a new
+   name is a docs change; the logged decisions keep their words.
 2. **52in1's hold.** 52in1 holds a game for a quick look when its code sends its own page elsewhere. The hall leaves
    by clicking the list's own anchors after your tap or press, and the file already sends its frame home from
    Emberdeep's All labs. Is a click on a real anchor from a game's handler fine, or should the cards show a real link?
+   Proposed: the click on the list's own anchor after your tap or press, as the hall does since A2
+   (`src/front/50-arrive.js:93`); if 52in1 holds the hall's Play, the cards show a real link.
 3. **Storage in 52in1's frame.** Its catalogue says games keep their storage; the engine's comment (engine:321-323)
    says a sandboxed frame has none. The hall works either way, but tried marks, the opening's once a version and the
-   Gate's Continue need storage. Which is it on your devices?
+   Gate's Continue need storage. Which is it on your devices? Proposed: nothing changes; without storage the marks
+   last the visit (3.8).
 4. **The opening.** Proposed: in full on the first visit of each version, else a 0.6 s iris, never on a return. Or
    every visit, or once ever.
 5. **The way home.** On a TV the starters (`?play=2d`, `?play=3d`) and three labs (Scarfrunner, the Vehicle Lab and
    the Track Lab) have no way home but the hub. Should the engine's pause menu gain an "All pages" item for pages
-   inside the play file? That is an engine change: its own plan and a full suite.
+   inside the play file? That is an engine change: its own plan and a full suite. Proposed: not in this run (no engine
+   change: section 10); their way home stays Back or the hub.
 6. **Tried marks.** Proposed: a note stays tried until its words change. Or every mark clears with each version.
 7. **`ed:card`.** Should Emberdeep publish a small card (name, level, depth) for the front door, through a part
-   listening on its BUS, instead of the hall reading its save under a drift check?
+   listening on its BUS, instead of the hall reading its save under a drift check? Proposed: no; the hall reads the
+   save, never writes it, under the drift check (section 10's Out of scope, 9).
 8. **The DualSense's light bar,** a colour per wing (through the hub's channel)? Out of this run's scope.
 9. **Is this the plan `docs/HANDOFF-FINISH.md`'s B3 waits for** (the plan that replaces co-op)? If so, B3 can point
-   here.
+   here. Proposed: B3 stays as it is until you say.
 10. **The hub's back.** 30 of the 31 notes open the 2D or 3D edition, which have no All labs link. Inside 52in1 a
     note's round trip needs the hub's back (or a phone's back gesture) to step the frame back to `#board/<slug>`.
-    Does it, or does it close the game?
+    Does it, or does it close the game? Proposed: nothing changes in the hall; if the hub's back closes the game, the
+    reopened file opens on the rune circle (`routeOf`, `src/front/50-arrive.js:26`), and the note stays untried until
+    its card's Mark tried (`40-cards.js:204`; D129).
 
 ## 9. Engine gaps, for the feedback log
 
@@ -1801,6 +1886,9 @@ Found while building A4 (its builders and its review), each worked around in the
   hall shows: only the Shell's title screen has one, engine:10549), the 192 `#list a` (the hall clicks them and never
   adds anchors to `#list`), and `page(id)` against `prepare(file, ids, id)`.
 - After A1, no part touches an `EVERYTHING` path: no engine edit, no `tools/build.mjs`, no `package.json`.
+- The template's head comment ships in `examples/labs.html` (:12-14) and `index.html` too, and front-test's group 1
+  fails if the Labs page holds `@play`, `front-bar` or `game-lines` (`tools/front-test.mjs:155-156`): A5's rewording
+  names none of them (not `@play-boot hall`, not the bar's id).
 - The run part for the engine must equal the carried pages' shared part byte for byte: build it as `@inline` builds
   it (`'\n/* ---- inlined from ' + file + ' ---- */\n' + read(file) + '\n'` inside its `<script>`), then prepare it.
   The build fails on a mismatch, and `front-test` counts one banner.
