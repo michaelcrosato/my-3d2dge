@@ -1,6 +1,6 @@
 # my-3D2dge: rules for every change
 
-my-3D2dge is a 2D game engine for AI models (`engine/my-3d2dge.js`), its agent edition (`engine/my-3d2dge-agent.js`), the 3D engine that puts a real 3D world under a game (`engine/my-3d2dge-3d.js`, `docs/ENGINE-3D.md`), the starter games (`src/starter/`, `src/starter3d/`), the labs, and Emberdeep, the signature game (`src/emberdeep/`). Start with `README.md`; Emberdeep's contract is `src/emberdeep/DESIGN.md`.
+my-3D2dge is a 2D game engine for AI models (`engine/my-3d2dge.js`), its agent edition (`engine/my-3d2dge-agent.js`), the 3D engine that puts a real 3D world under a game (`engine/my-3d2dge-3d.js`, `docs/ENGINE-3D.md`), the starter games (`src/starter/`, `src/starter3d/`), the labs, the front door, the Waystone Hall at `index.html`'s root (`src/front/`, its contract `src/front/DESIGN.md`), and Emberdeep, the signature game (`src/emberdeep/`). Start with `README.md`; Emberdeep's contract is `src/emberdeep/DESIGN.md`.
 
 These rules are for changes to this repository: what merges into its `main`. An agent that clones it to build a game of its own may change the engine in any way it sees fit, and needn't follow them (the owner's word, D76).
 
@@ -35,7 +35,7 @@ A change confined to prototypes (a Temporary lab's own sources and its `labs.jso
 
 - Before pushing: `npm run test:changed`. It runs the version, syntax and doctrine checks and every suite that covers a file you changed (read from git against main; a change that only bumps version numbers doesn't count), says why it chose each and how long each took. A change to the engine, the build or the dependencies runs them all (the 3D engine alone runs the 3D kits' suite: only its pages load it; a module runs contract, agent, modules and the phone test of the kits that carry it). `npm run test:which` shows the choice without running it.
 - Push and merge as soon as it passes (squash merge). Then run the full `npm test` (every suite, about 40 minutes) in the background: a failure there is fixed forward at once, or the merge reverted. In cloud sessions `CHROMIUM_PATH` is set for you.
-- Fast ones while working: `node tools/ed-syntax.mjs --all`, `npm run version:check`, `npm run doctrine:check` (binaries, the manuals' token budgets, the API boundary, the decisions log), `node tools/check.mjs <page>`, `npm run test:phone` (the kits on an emulated phone, about seven minutes: what a player finds in ten).
+- Fast ones while working: `node tools/ed-syntax.mjs --all`, `node tools/ed-syntax.mjs --all --dir src/front`, `npm run version:check`, `npm run doctrine:check` (binaries, the manuals' token budgets, the API boundary, the decisions log), `node tools/check.mjs <page>`, `npm run test:phone` (the kits on an emulated phone, about seven minutes: what a player finds in ten).
 - A bug report with a session file (Settings → Tools → Record a session in Emberdeep; anywhere else `?record=1`, then the pause menu's Save session): `node tools/replay.mjs <file> --shots <frames> --log "<js>"` plays it back exactly, headless (`--pacing`: the device's refreshes, missed ones second by second, for choppy play); replay it again after the fix.
 - Look at what you changed: read the screenshots, record a filmstrip for any animation (`node tools/filmstrip.mjs ... --seed 1`, `--compare <the page before>` to prove a change touches only what it should).
 
