@@ -20,7 +20,7 @@
 //      from the circle, no two things on one cell, the same plan twice) and its refusals; (A4) a list with an Annex (two
 //      sections added before the hall's part runs): its room, plinths and signs planned and drawn, a plinth's card; the
 //      far walls standing (map.isFront cuts a wall only with the hall's floor behind it); the wings' signs' words clear
-//      of Ilsa, the waystone and the Board (and him on their rings), in both views
+//      of Ilsa, the waystone and the Board (and him on their rings), in both views ((A6) at the TURN pad's four turns)
 //   6. walk and cards (A2): on a ring, near() its key, Enter its card with Play focused, Escape closing it; a click on a
 //      ring walks there and opens its card; and (A3) Ilsa: her first line on a first visit (front:opened kept), USE by
 //      her the notes left (one: its form for one), every note tried her last line, a later load and a return the notes
@@ -39,9 +39,9 @@
 //      version) and open the next note's card with Play focused, one fewer left; Mark untried; a reworded note untried;
 //      back by the back-forward cache, stubbed on the live hall and once for real (reported, never failed, when the
 //      browser keeps the page out of its cache); and (A3) a rune lit per tried note, the last mark's flare (none on a
-//      load that finds them all lit, nor at a mark that keeps them so) and the fist pump with it, another page's last
-//      mark flaring them with no draw of Math.random (a replay sees no storage event), the waystone directory's footer
-//      the version
+//      load that finds them all lit, nor at a mark that keeps them so) and the fist pump with it (and (A6) Ilsa's last
+//      line), another page's last mark flaring them with no draw of Math.random (a replay sees no storage event), the
+//      waystone directory's footer the version
 //   9. the Gate (A3): saves Emberdeep made (the Wanderer's, Codex's): with Codex chosen his Continue first (the list's
 //      Town link), the Wanderer's an anchor the hall makes, never in #list; each opens Emberdeep's town with its hero
 //      at its level; the Wanderer chosen, his Continue first and focused (the Town link: his town at his level), Codex's
@@ -56,7 +56,9 @@
 //      circlet, guard step, IK, light, her kick as she speaks, her turn and smile when near, her shadow); the four
 //      sounds and the title song; the landing (dropIn's fall, dust, ring, shake and kick) and the clip player (the
 //      landing's and the fist pump's moments, HCL_play, HCL_stop, HCL_step, a celebration's wait); (A4) the menu an
-//      Emberdeep note's card names for Open and record's session (Settings · Tools · Save this session)
+//      Emberdeep note's card names for Open and record's session (Settings · Tools · Save this session); (A6) the
+//      training dummy (its spring, hit and draw, its size, react's push), the kata's moves, titleKata and the blade's
+//      reach, arc and knockback
 //  11. controls (A2): the hall's keys one action each but the menus' pairs; the list view's none of the browser's;
 //      the jump bar keeps the list view; Tab and Enter there open a page
 //  12. touch (A2), 390x844 at 3x with touch: the touch buttons and the bar's links 44x44 or more, the bar 60 px from
@@ -96,6 +98,20 @@
 //      directory, a page of a wing and of the inbox, the pause menu, the map), each on opaque paper; the longest note's
 //      card, which overflows, scrolled to its last words and back by the right stick; the Shell's toast there below the
 //      bar, and wholly above the window once gone
+//  18. toys (A6), through __front.toys and the engine's input, stepped by game.advance (no frame drawn but where a check
+//      needs one): the toys' cells (blocked or floor, clear of every place, sign and ring, each reached); the kata, four
+//      SWINGs on the middle dummy's ring (slash, backslash, spin, thrust, each in the last hit's recover), each hit
+//      wobbling its dummy and the thrust knocking all three, hitFx with its sound off, the prompt naming SWING, the
+//      ribbon drawn, a late press the slash again; the six braziers (USE, light(i)) kept in front:braziers, the Gate
+//      growing and roaring at the sixth; the seven embers (walked over) kept in front:embers, the HUD's count, the
+//      seventh's flare and fist pump; a reload with all of them playing nothing again; each pad's engine state and tip
+//      (VIEW by USE, TURN, WEATHER, FILTER, LAMP at 1280x800, SLOW over one game second), RESET (by USE) restoring
+//      what was there, the choices surviving the list view and restored out of the Rune Hall (walking, a jump); the
+//      toys' bits in stateHash and the snapshot; on a phone USE, LIGHT and SWING's touch buttons and LAMP lit, then
+//      unlit by force(40) within 2 s, its tip saying so; the idle kata at 8 s and the tour at 30 s (the camera moving,
+//      the zoom fixed, a key ending it and the follow back), none under reduced motion (the media query, Settings);
+//      storage blocked; and no toy reading the frame rate (the same steps at 60 and 120 frames a second, drawn, the
+//      same state; no real clock in 60-toys.js)
 // It serves the repository as tools/labs-test.mjs does (tools/routes.json) and opens the file from disk; CHROMIUM_PATH
 // picks a browser. FRONT_TIMING=report (tools/test-run.mjs --all sets it) prints the timings the later groups take and
 // never fails on them. Usage: node tools/front-test.mjs (run node tools/build.mjs first). Exit code 1 on a failure.
@@ -584,11 +600,12 @@ console.log('5. the plan');
     `the far walls: ${JSON.stringify(v)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   // the wings' signs (A4, 3.7): each one's words (its name, and its line in rows of 160 px, on the overlay over every
   // figure: 20-world.js signText) clear of Ilsa, the waystone and the Board, and of him on their rings, each with its
-  // name as it shows when near, in both views (game px: the zoom scales them alike). The Forge's and the Workshop's
-  // first cells, north of their doors, covered Ilsa and him at the waystone, and ran into the Board's name
+  // name as it shows when near, in both views and (A6) at each of the TURN pad's four quarter turns (game px: the zoom
+  // scales them alike). The Forge's and the Workshop's first cells, north of their doors, covered Ilsa and him at the
+  // waystone, and ran into the Board's name
   const hits = [];
-  for (const view of ['iso', 'threequarter']) {
-    await p.evaluate(w => __front.game.setView(w), view); await p.waitForTimeout(100);
+  for (const view of ['iso', 'threequarter']) for (const yaw of [0, 90, 180, 270]) {
+    await p.evaluate(([w, y]) => { const G = __front.game; G.setView(w); for (let k = 0; k < 4 && (G.yaw || 0) !== y; k++) __front.toys.use('turn'); }, [view, yaw]); await p.waitForTimeout(100);
     hits.push(...await p.evaluate(view => {
       const F = __front, A = F.layout, V = F.game.view, f = My3D2dge.font, t = id => My3D2dge.t(id), at = (x, y, z) => [V.ax * x + V.ay * y, V.bx * x + V.by * y + V.bz * z];
       const meet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], out = [];
@@ -601,13 +618,13 @@ console.log('5. the plan');
         const id = s.wing === 'annex' ? null : 'front.wing.' + s.wing + '.line', line = id && My3D2dge.lang.has(id) ? t(id) : '', name = s.section ? t('labs.section.' + s.section + '.title') : t('front.wing.' + s.wing);
         const rows = line ? f.wrap(line, 160) : [], [sx, sy] = at((s.cx + .5) * 16, (s.cy + .5) * 16, 26), top = sy - 2 - f.height(1) - (rows.length ? 3 + f.height(rows.length) : 0);
         const w = Math.max(f.width(name), ...rows.map(r => f.width(r))) / 2, box = [sx - w, top, sx + w, sy - 2];
-        for (const [what, b] of things) if (meet(box, b)) out.push(`${view}: ${s.wing}'s sign (${s.cx},${s.cy}) over ${what}`);
+        for (const [what, b] of things) if (meet(box, b)) out.push(`${view} at ${F.game.yaw || 0}°: ${s.wing}'s sign (${s.cx},${s.cy}) over ${what}`);
       }
       return out;
     }, view));
   }
-  await p.evaluate(() => __front.game.setView('iso'));
-  check(!hits.length && !errors.length, 'the wings\' signs: each one\'s words clear of Ilsa, the waystone and the Board (and their names), and of him on their rings, in iso and three-quarter', `the signs' words over: ${hits.join('; ')}`);
+  const turns = await p.evaluate(() => { const y = __front.game.yaw || 0; __front.toys.use('reset'); return y; });
+  check(!hits.length && turns === 270 && !errors.length, 'the wings\' signs: each one\'s words clear of Ilsa, the waystone and the Board (and their names), and of him on their rings, in iso and three-quarter, at each of the TURN pad\'s four turns', `the signs' words over: ${hits.join('; ')} (the last turn ${turns})`);
   await ctx.close();
 }
 
@@ -1053,7 +1070,7 @@ console.log('8. the inbox loop');
   // the runes (A3): one per note round the circle, lit as its note is marked tried; the mark that lights the last flares
   // the circle, a load that finds them all lit doesn't; and the waystone directory's footer is the version (3.9)
   const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
-  const snap = () => p.evaluate(() => { const s = __front.game.debug.snapshot(), k = __front.hero.HCL; return { runes: s.runes, flare: s.flare, clip: k ? k.id : null }; });
+  const snap = () => p.evaluate(() => { const s = __front.game.debug.snapshot(), k = __front.hero.HCL; return { runes: s.runes, flare: s.flare, clip: k ? k.id : null, said: __front.ilsa.said }; });
   const keys = await p.evaluate(() => __front.stations.filter(s => s.note).map(s => s.key)), s0 = await snap();
   await p.evaluate(ks => ks.slice(0, -1).forEach(k => __front.tried.mark(k, true)), keys); await p.waitForTimeout(200);
   const s1 = await snap();
@@ -1065,8 +1082,8 @@ console.log('8. the inbox loop');
   const s3 = await snap(), n = keys.length;
   await p.evaluate(k => __front.tried.mark(k, true), keys[0]); await p.waitForTimeout(300);
   const s4 = await snap();
-  check(n > 1 && s0.runes === 0 && s0.flare === null && s1.runes === n - 1 && s1.flare === null && s2.runes === n && s2.flare !== null && s2.clip === 'levelUp' && s3.runes === n && s3.flare === null && s4.flare === null && !errors.length,
-    `the runes: ${n}, none lit, then ${n - 1} with no flare, the last mark lighting all ${n} and flaring the circle (the Wanderer's fist pump); a reload with all lit not, nor a mark that keeps them lit`, `the runes: ${JSON.stringify({ n, s0, s1, s2, s3, s4 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  check(n > 1 && s0.runes === 0 && s0.flare === null && s1.runes === n - 1 && s1.flare === null && s1.said !== 'done' && s2.runes === n && s2.flare !== null && s2.clip === 'levelUp' && s2.said === 'done' && s3.runes === n && s3.flare === null && s4.flare === null && !errors.length,
+    `the runes: ${n}, none lit, then ${n - 1} with no flare, the last mark lighting all ${n} and flaring the circle (the Wanderer's fist pump, Ilsa's last line, A6); a reload with all lit not, nor a mark that keeps them lit`, `the runes: ${JSON.stringify({ n, s0, s1, s2, s3, s4 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   // another page's mark lighting the last (the storage event, 40-cards.js): the flare, its sparks drawing nothing from
   // Math.random (a session counts its draws into the checksum and records no storage event, so a replay never flares:
   // 60-toys.js SPARKS). Each draw is told by its caller, stepRunes, on the stack
@@ -1262,6 +1279,19 @@ console.log('10. drift');
   same('the moments the hall plays: the landing and the fist pump (96-hero-clips.js:39, :49)', lit(heroF, 'HCL_MOVES'), MOVES && { land: MOVES.land, levelUp: MOVES.levelUp });
   for (const f of ['HCL_play', 'HCL_stop', 'HCL_step']) same(`${f} (96-hero-clips.js), word for word`, body(heroF, f), body(clipsJs, f));
   same('a celebration\'s wait (96-hero-clips.js:98), the fist pump\'s (60-toys.js)', num(m(front('60-toys.js'), /until: game\.time \+ (\d+) \}/)[1]), num(m(clipsJs, /until: game\.time \+ (\d+) \}/)[1]));
+  // the toys (A6): the training dummy (92-gallery.js:19-42: its body's spring, hit and draw word for word but E.px for px,
+  // its size, react's push), the kata's moves and titleKata (90-scenes.js:177-188, word for word) and the blade's reach,
+  // arc and knockback (BLADE_HIT, 25-skills-core.js:134-135), as 60-toys.js copies them
+  const gal = src('src/emberdeep/92-gallery.js'), toysF = front('60-toys.js'), skills = src('src/emberdeep/25-skills-core.js');
+  const span = (text, end) => { const i = text.indexOf('    hit(ang, k) {'), j = text.indexOf(end, i); return i < 0 || j < 0 ? undefined : text.slice(i, j); };
+  same('the training dummy\'s spring (90, 7, the lean within 1.2), hit and draw (92-gallery.js:22-40), word for word (E.px for px)', (span(toysF, '\n    } });') || '').replace(/E\.px\./g, 'px.'), span(gal, '\n    } }),'));
+  same('the dummy\'s size and react\'s push, 3 + kb * .02 (92-gallery.js:19, :42)', [num(m(toysF, /const DUMMY_R = (\d+);/)[1]), cap(toysF, /d\.body\.hit\(a, ([\d.]+) \+ kb \* ([\d.]+)\)/)],
+    (r => r[1] && [num(r[1]), cap(gal, /m\.body\.hit\(hit\.ang \|\| 0, ([\d.]+) \+ \(hit\.kb \|\| 0\) \* ([\d.]+)\)/)])(m(gal, /def\('archetypes', 'dummy', \{[^\n]*?\br: (\d+),/)));
+  same('the kata\'s moves (90-scenes.js:177)', list(m(toysF, /^const KATA = (\[[^\]]*\]);/m)[1]), list(m(scenes, /^const KATA = (\[[^\]]*\]);/m)[1]));
+  same('titleKata, the idle kata (90-scenes.js:178-188), word for word', body(toysF, 'titleKata'), body(scenes, 'titleKata'));
+  const blades = (text, re) => [...text.matchAll(re)].map(r => [r[1], num(r[2]), r[3], num(r[4])]);
+  same('the blade\'s reach, arc and knockback by move (BLADE_HIT, 25-skills-core.js:134-135)', blades(m(toysF, /^const BLADE = .*$/m)[0] || '', /(\w+): \{ range: (\d+), half: ([\w.]+), kb: (\d+) \}/g),
+    blades(m(skills, /^const BLADE_HIT = [\s\S]*?\};$/m)[0] || '', /(\w+): \{ range: (\d+), half: ([\w.]+), dmg: [\d.]+, kb: (\d+)/g));
   // the sound (A3): the four sounds and the title song, as 70-audio.js copies them (read live below too)
   const aud = front('70-audio.js'), SOUNDS = lit(aud, 'SOUNDS'), SONG = lit(aud, 'SONG');
   // the menu an Emberdeep note's card names for Open and record's session (A4, 3.4: front.card.record.ed, "Settings ·
@@ -1959,6 +1989,250 @@ console.log('17. pad and TV (1920x1080, a stubbed pad)');
   check(toasts.every(t => t.on[0] >= t.on[1] && t.gone) && !errors.length, `the Shell's toast at 1920x1080 and 1280x800: below the bar while it shows (${toasts.map(t => t.on[0] + ' px, the bar to ' + t.on[1]).join('; ')}), wholly above the window once gone`,
     `the toast on a TV: ${JSON.stringify(toasts)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
+}
+
+console.log('18. toys (stepped)');
+{
+  // the toys' cells (10-plan.js TOY_CELLS): the dummies and the cold braziers blocked, the embers and the pads floor; none
+  // on a place's or a sign's cell or ring, nor two on one cell; every ember, pad and dummy's ring, and a cell beside each
+  // cold brazier, reached from the circle
+  const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
+  const c = await p.evaluate(() => {
+    const A = __front.layout, T = A.toys, free = i => !A.blocked[i] && !A.cells[i], seen = new Uint8Array(A.w * A.h), Q = [48 * A.w + 32]; seen[Q[0]] = 1;
+    while (Q.length) { const i = Q.pop(), x = i % A.w, y = (i - x) / A.w; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy, j = Y * A.w + X; if (X >= 0 && Y >= 0 && X < A.w && Y < A.h && !seen[j] && free(j)) { seen[j] = 1; Q.push(j); } } }
+    const ix = (x, y) => y * A.w + x, all = [...T.dummies, ...T.braziers, ...T.embers, ...T.pads], cells = all.map(t => t.cx + ',' + t.cy);
+    const theirs = new Set(A.places.concat(A.signs).flatMap(pl => [pl.cx + ',' + pl.cy].concat(pl.rx === undefined ? [] : [pl.rx + ',' + pl.ry])));
+    return { n: [T.dummies.length, T.braziers.length, T.embers.length, T.pads.length], shared: cells.length - new Set(cells).size, clash: cells.filter(k => theirs.has(k)),
+      blocked: [...T.dummies, ...T.braziers].filter(t => !A.blocked[ix(t.cx, t.cy)]).length, floor: [...T.embers, ...T.pads].filter(t => !free(ix(t.cx, t.cy))).length,
+      cut: [...T.embers, ...T.pads].filter(t => !seen[ix(t.cx, t.cy)]).concat(T.dummies.filter(t => !seen[ix(t.rx, t.ry)]), T.braziers.filter(t => ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => seen[ix(t.cx + dx, t.cy + dy)]))).map(t => t.cx + ',' + t.cy),
+      pads: T.pads.map(t => t.id).join() };
+  });
+  check(c.n.join() === '3,6,7,7' && c.pads === 'view,turn,weather,lamp,filter,slow,reset' && !c.shared && !c.clash.length && !c.blocked && !c.floor && !c.cut.length && !errors.length,
+    'the toys\' cells: 3 dummies and 6 cold braziers blocked, 7 embers and 7 pads (VIEW to SLOW, RESET) on floor, none on a place\'s or a sign\'s cell or ring, each reached from the circle',
+    `the toys' cells: ${JSON.stringify(c)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+
+  // the kata, stepped (1/120 s a step, no frame drawn but one, to see the swing's ribbon queued): on the middle dummy's
+  // ring, facing it, SWING tapped (the engine's own input) once the handle reads the last hit in its recover, or within
+  // the chain's .3 s after it: slash, backslash, spin and thrust; each hit wobbles the dummy it strikes, the thrust
+  // knocks all three; hitFx with its sound off (no AudioContext: no gesture came); the prompt by them names SWING; and a
+  // press long after the chain starts it over at the slash
+  const k = await p.evaluate(() => {
+    const F = __front, G = F.game, T = F.toys, d = T.dummies[1], fx = [], steps = [], wob = [], tapped = new Set(), hits = () => T.dummies.map(x => x.hits);
+    const hitFx = G.hitFx; G.hitFx = function (x, y, z, o) { fx.push(o ? o.sound : undefined); return hitFx.apply(this, arguments); };
+    const sm = F.hero.rig.drawSmear; let smeared = 0; F.hero.rig.drawSmear = function () { smeared++; return sm.apply(this, arguments); };
+    G.stop(); G.debug.teleport(d.x, d.y + 16); F.hero.facing = -Math.PI / 2; G.advance(1 / 60);
+    const pr = document.querySelector('.esh-pr'), prompt = pr ? [pr.firstElementChild.textContent.trim(), (pr.querySelector('b') || {}).textContent] : [], h0 = hits();
+    let drawn = false;
+    for (let i = 0; i < 1200 && !(tapped.size === 4 && T.kata.phase === null); i++) {
+      const s = T.kata;
+      if (s.step < 0 ? !tapped.has(-1) : (s.phase === 'recover' || s.phase === null) && s.step < 3 && !tapped.has(s.step)) { tapped.add(s.step); G.input.tap('swing'); }
+      const before = hits();
+      G.advance(1 / 120, { draw: !drawn && T.kata.phase === 'active' && (drawn = true) });
+      const now = T.kata, after = hits(), dm = T.dummies;
+      if (now.step !== steps[steps.length - 1]) steps.push(now.step);
+      after.forEach((n, j) => { if (n > before[j]) wob.push([now.step, j, Math.abs(dm[j].ax) + Math.abs(dm[j].ay) > 0]); });
+    }
+    const end = hits(); for (let i = 0; i < 120; i++) G.advance(1 / 120);   // (past the chain's .3 s)
+    G.input.tap('swing'); G.advance(1 / 120); G.advance(1 / 120);
+    const again = T.kata.step;
+    G.hitFx = hitFx; delete F.hero.rig.drawSmear;
+    return { prompt, h0, end, steps, wob, fx, smeared, again, ctx: !!G.audio.ctx };
+  });
+  const knocked = k.wob.filter(w => w[0] === 3).map(w => w[1]).sort().join();
+  check(k.steps.join() === '0,1,2,3' && k.h0.join() === '0,0,0' && k.end.join() === '1,4,1' && k.wob.length === 6 && k.wob.every(w => w[2]) && knocked === '0,1,2' && !errors.length,
+    `the kata: four SWINGs on the middle dummy's ring play slash, backslash, spin and thrust (step ${k.steps.join(', ')}); each hit wobbles the dummy it strikes (hits ${k.end.join(', ')}), the thrust knocking all three`,
+    `the kata: ${JSON.stringify(k)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  check(k.fx.length === 6 && k.fx.every(s => s === false) && !k.ctx && k.prompt.join() === 'J,Swing' && k.smeared > 0 && k.again === 0,
+    `the kata's hits: hitFx with its sound off (${k.fx.length} hits, no AudioContext before a gesture), the prompt by the dummies SWING's key (${k.prompt.join(' ')}), his swing's ribbon drawn, a press after the chain's window the slash again`,
+    `the kata's hits: ${JSON.stringify({ fx: k.fx, ctx: k.ctx, prompt: k.prompt, smeared: k.smeared, again: k.again })}`);
+
+  // the braziers: USE beside the first (the engine's input; the prompt Light), light(i) for the rest: each burns, kept in
+  // front:braziers; the Gate's fire grows with each and roars at the sixth; one lit already lights no more
+  const b = await p.evaluate(() => {
+    const F = __front, G = F.game, T = F.toys, kept = () => localStorage.getItem('my3d2dge:front:braziers'), b0 = T.braziers[0], sizes = [T.gate.size];
+    G.debug.teleport(b0.x, b0.y + 16); G.advance(1 / 60);
+    const prompt = (document.querySelector('.esh-pr') || {}).textContent || '';
+    G.input.tap('confirm'); G.advance(1 / 60); sizes.push(T.gate.size);
+    const first = [T.braziers.map(x => x.lit).join(), kept(), T.gate.roar];
+    for (let i = 1; i < 6; i++) { T.light(i); sizes.push(T.gate.size); }
+    return { prompt, first, sizes, lit: T.braziers.every(x => x.lit), kept: kept(), gate: T.gate, again: T.light(0) };
+  });
+  check(/Light/.test(b.prompt) && b.first[0] === 'true,false,false,false,false,false' && b.first[1] === '1' && !b.first[2] && b.sizes.every((s, i) => !i || s > b.sizes[i - 1]) && b.lit && b.kept === '63' && b.gate.roar && b.gate.roared !== null && b.again === false && !errors.length,
+    `the braziers: USE by the first ("${b.prompt}") lights it, light(i) the rest; front:braziers ${b.kept}; the Gate's fire growing (${b.sizes.map(s => s.toFixed(2)).join(', ')}) and roaring at the sixth`,
+    `the braziers: ${JSON.stringify(b)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+
+  // the embers: each picked up by a teleport onto it and a step; the HUD's count after each; front:embers; the seventh
+  // flares the Gate and has him pump a fist when he stops (with motion capture: the late parts have run)
+  await p.waitForFunction(() => window.Mocap && window.MOCAP, null, { timeout: 30000 }).catch(() => {});
+  const e = await p.evaluate(() => {
+    const F = __front, G = F.game, T = F.toys, hud = [];
+    T.embers.forEach(x => { G.debug.teleport(x.x, x.y); G.advance(1 / 60); hud.push(((document.querySelector('.esh-vit') || {}).textContent || '').replace(/\s+/g, '')); });
+    const flared = T.gate.flared; for (let i = 0; i < 30; i++) G.advance(1 / 60);
+    return { hud, got: T.embers.every(x => x.got), kept: localStorage.getItem('my3d2dge:front:embers'), flared, clip: F.hero.HCL ? F.hero.HCL.id : null, hash: G.stateHash().slice(-15) };
+  });
+  check(e.hud.every((t, i) => t === 'Embers' + (i + 1) + '/7') && e.got && e.kept === '127' && e.flared !== null && e.clip === 'levelUp' && !errors.length,
+    `the embers: each picked up walking over it, the HUD reading ${e.hud[0]} to ${e.hud[6]}, front:embers ${e.kept}; the seventh flares the Gate and he pumps a fist`, `the embers: ${JSON.stringify(e)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // a reload with all lit and all found: the Gate roaring, its roar and flare not played again, no fist pump
+  await p.reload(); await hallRuns(p); await p.waitForTimeout(1500);
+  const r = await p.evaluate(() => ({ gate: __front.toys.gate, lit: __front.toys.braziers.every(x => x.lit), got: __front.toys.embers.every(x => x.got), clip: __front.hero.HCL ? __front.hero.HCL.id : null, hud: (document.querySelector('.esh-vit') || {}).textContent }));
+  check(r.lit && r.got && r.gate.roar && r.gate.roared === null && r.gate.flared === null && r.clip !== 'levelUp' && !errors.length, `a reload with every brazier lit and every ember found: the Gate roaring (size ${r.gate.size.toFixed(2)}), no roar, flare or fist pump played again`,
+    `the reload: ${JSON.stringify(r)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+{
+  // the pads at 1280x800, lit by the rule (the step-down held off: force(0), the loop stopped): each changes its engine
+  // state, read through the engine's own values, and shows the call in the hall's one hud() call; VIEW by USE on it
+  const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
+  const q = await p.evaluate(() => {
+    const F = __front, G = F.game, T = F.toys, tip = () => ((document.querySelector('.esh-tip') || {}).textContent || '').trim(), on = id => { const d = F.layout.toys.pads.find(x => x.id === id); G.debug.teleport(d.x, d.y); G.advance(1 / 60); };
+    G.stop(); F.budget.force(0);
+    on('view'); const prompt = (document.querySelector('.esh-pr') || {}).textContent || '';
+    G.input.tap('confirm'); G.advance(1 / 60);
+    const view = [G.baseView.id, tip()]; T.use('view'); view.push(G.baseView.id);
+    on('turn'); const yaw0 = G.yaw || 0, turn = [0, 1, 2, 3].map(() => { T.use('turn'); return G.yaw; }); G.advance(1 / 60); turn.push(tip());
+    on('weather'); const weather = [0, 1, 2, 3, 4, 5].map(() => { T.use('weather'); G.advance(1 / 60); return G.weather ? G.weather.kind : null; });
+    on('filter'); const filter = [0, 1, 2].map(() => { T.use('filter'); G.advance(1 / 60); return G.screen.filter; }).concat(G.settings.filter);
+    on('lamp'); const lamp = [G.lights.enabled]; T.use('lamp'); G.advance(1 / 60); lamp.push(G.lights.enabled, tip()); T.use('lamp'); G.advance(1 / 60); lamp.push(G.lights.enabled);
+    on('slow'); T.use('slow'); const t0 = G.time, slow = [G.timeScale, T.pads.slow]; let n = 0; while (G.timeScale !== 1 && n++ < 2000) G.advance(1 / 120); slow.push(G.timeScale, +(G.time - t0).toFixed(3), T.pads.slow);
+    return { prompt, view, yaw0, turn, weather, filter, lamp, slow, rule: F.budget.rule };
+  });
+  check(/Use/.test(q.prompt) && q.view[0] === 'threequarter' && q.view[1] === 'Ran game.setView(\'threequarter\')' && q.view[2] === 'iso' && !errors.length, `VIEW (USE on it, the prompt "${q.prompt}"): game.baseView.id threequarter, its tip "${q.view[1]}", and iso again`, `VIEW: ${JSON.stringify(q)}`);
+  check(q.yaw0 === 0 && q.turn.slice(0, 4).join() === '90,180,270,0' && q.turn[4] === 'Ran game.rotateView(90)', `TURN: game.yaw ${q.turn.slice(0, 4).join(', ')}, a quarter turn a use, its tip "${q.turn[4]}"`, `TURN: ${JSON.stringify(q.turn)}`);
+  check(JSON.stringify(q.weather) === '["rain","snow","ash","leaves","sand",null]', 'WEATHER: game.weather.kind rain, snow, ash, leaves, sand, then null', `WEATHER: ${JSON.stringify(q.weather)}`);
+  check(q.filter.join() === 'scanlines,crt,clean,clean', 'FILTER: game.screen.filter scanlines, crt, then the player\'s own (game.settings.filter, clean)', `FILTER: ${JSON.stringify(q.filter)}`);
+  check(q.rule && q.lamp[0] === true && q.lamp[1] === false && q.lamp[2] === 'Ran game.lights.enabled = false' && q.lamp[3] === true, `LAMP at 1280x800 (lit by the rule): game.lights.enabled false ("${q.lamp[2]}"), then true again`, `LAMP: ${JSON.stringify(q.lamp)}`);
+  check(q.slow[0] === .25 && q.slow[1] && q.slow[2] === 1 && Math.abs(q.slow[3] - 1) < .02 && !q.slow[4], `SLOW: game.timeScale .25, and 1 again after ${q.slow[3]} game seconds, stepped`, `SLOW: ${JSON.stringify(q.slow)}`);
+  // RESET (USE on it) restores what was there before the first pad; the pads' choices survive the list view and back
+  // while he stays in the Rune Hall; walking out of it, or a waystone jump out, restores them all
+  const s = await p.evaluate(async () => {
+    const F = __front, G = F.game, T = F.toys, on = id => { const d = F.layout.toys.pads.find(x => x.id === id); G.debug.teleport(d.x, d.y); G.advance(1 / 60); };
+    const state = () => [G.baseView.id, G.yaw || 0, G.weather ? G.weather.kind : null, G.lights.enabled, G.screen.filter === G.settings.filter ? 'own' : G.screen.filter, G.timeScale];
+    const base = state(), set = () => { for (const id of ['view', 'turn', 'weather', 'lamp', 'filter', 'slow']) T.use(id); }, rec = () => JSON.stringify(T.pads);
+    set(); const changed = state(); on('reset'); G.input.tap('confirm'); G.advance(1 / 60); const reset = [state(), rec()];
+    set(); const kept0 = state(); F.list(true); G.advance(1 / 60); const listed = G.sceneName; F.list(false); G.advance(1 / 60); G.advance(1 / 60); const kept = [state(), G.sceneName, listed];
+    const road = F.station('line/emberwell'); G.debug.teleport(road.x, road.y); G.advance(1 / 60); const walked = [state(), rec()];
+    on('view'); T.use('view'); T.use('weather'); T.use('turn'); const before = state();
+    F.open('waystone'); G.advance(1 / 60);
+    const row = f => [...document.querySelectorAll('.esh-sh button')].find(x => f(x.textContent.trim())), title = F.layout.wings.forge[0].entry.title;
+    const forge = row(t => /Forge/.test(t)); if (forge) forge.click(); G.advance(1 / 60);
+    const first = row(t => t === title); if (first) first.click();
+    for (let i = 0; i < 120; i++) G.advance(1 / 60);
+    const jumped = [state(), rec(), F.card, G.sceneName];
+    return { base, changed, reset, kept0, kept, walked, before, jumped, none: rec() };
+  });
+  const B = JSON.stringify(s.base);
+  check(s.base.join() === 'iso,0,,true,own,1' && JSON.stringify(s.changed) !== B && JSON.stringify(s.reset[0]) === B && s.reset[1] === s.none, `RESET (USE on it): the view (iso), its turn (0), no weather, the lights as the rule says, the player's own filter and timeScale 1, from ${JSON.stringify(s.changed)}`,
+    `RESET: ${JSON.stringify({ base: s.base, changed: s.changed, reset: s.reset })}`);
+  check(JSON.stringify(s.kept[0].slice(0, 5)) === JSON.stringify(s.kept0.slice(0, 5)) && s.kept[0][5] === 1 && s.kept[1] === 'hall' && s.kept[2] === 'list', `the pads' choices survive the list view (L) and back while he stays in the Rune Hall (${JSON.stringify(s.kept[0])}; SLOW ends there)`, `the list and back: ${JSON.stringify({ before: s.kept0, after: s.kept })}`);
+  check(JSON.stringify(s.walked[0]) === B && s.walked[1] === s.none && JSON.stringify(s.before) !== B && JSON.stringify(s.jumped[0]) === B && s.jumped[1] === s.none && /^kits\//.test(s.jumped[2] || '') && !errors.length,
+    `out of the Rune Hall, walking (to Emberwell) or by a waystone jump (to ${s.jumped[2]}), everything restored and the pads' record cleared`, `out of the Rune Hall: ${JSON.stringify({ walked: s.walked, before: s.before, jumped: s.jumped })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // the toys' bits in the session's checksum: a use, a light, a dummy's lean each change game.stateHash with him still;
+  // debug.snapshot() holds them
+  const h = await p.evaluate(() => {
+    const F = __front, G = F.game, T = F.toys, hs = () => JSON.stringify(G.stateHash()), out = [];
+    G.debug.teleport(F.layout.toys.pads[0].x, F.layout.toys.pads[0].y); G.advance(1 / 60);
+    for (const f of [() => T.use('weather'), () => T.use('lamp'), () => T.use('filter'), () => T.light(2)]) { const a = hs(); f(); out.push(hs() !== a); }
+    return { out, snap: Object.keys(G.debug.snapshot().toys || {}).join() };
+  });
+  check(h.out.every(Boolean) && h.snap === 'kata,dummies,lit,found,pads,idle' && !errors.length, `game.stateHash carries the toys' bits (a weather, a lamp, a filter, a brazier each change it, him still); debug.snapshot() has ${h.snap}`, `the toys' bits: ${JSON.stringify(h)}`);
+  await ctx.close();
+}
+{
+  // LAMP on a phone (390x844 with touch), where the rule leaves the lights off: the touch labels (USE on a pad, LIGHT by a
+  // cold brazier; SWING always there); force(0), then LAMP: lit; force(40): off again within 2 s (real frames: the
+  // step-down judges drawn frames), its tip saying so
+  const { p, ctx, errors } = await open(PLAY + '#hall', { ctxo: PHONE }); await hallRuns(p);
+  const lab = async (fn, a) => { await p.evaluate(fn, a); await p.waitForTimeout(300); return p.evaluate(() => { const b = document.querySelector('[data-act="confirm"]'), s = document.querySelector('[data-act="swing"]'), r = s && s.getBoundingClientRect(); return { use: b && getComputedStyle(b).display !== 'none' && b.offsetParent !== null ? b.textContent : null, swing: r ? [Math.round(r.width), Math.round(r.height), s.textContent] : null }; }); };
+  const onPad = await lab(() => { const d = __front.layout.toys.pads.find(x => x.id === 'lamp'); __front.game.debug.teleport(d.x, d.y); });
+  const byBrazier = await lab(() => { const b = __front.toys.braziers[2]; __front.game.debug.teleport(b.x, b.y + 16); });
+  await p.evaluate(() => { const d = __front.layout.toys.pads.find(x => x.id === 'lamp'); __front.game.debug.teleport(d.x, d.y); __front.budget.force(0); });
+  const l0 = await p.evaluate(() => [__front.budget.rule, __front.game.lights.enabled]);
+  await p.evaluate(() => __front.toys.use('lamp')); await p.waitForTimeout(300);
+  const l1 = await p.evaluate(() => __front.game.lights.enabled);
+  const t0 = Date.now(); await p.evaluate(() => __front.budget.force(40));
+  const off = await p.waitForFunction(() => !__front.game.lights.enabled, null, { timeout: 4000, polling: 50 }).then(() => true, () => false), took = Date.now() - t0;
+  await p.waitForTimeout(300);
+  const tip = await p.evaluate(() => ((document.querySelector('.esh-tip') || {}).textContent || '').trim());
+  check(onPad.use === 'USE' && byBrazier.use === 'LIGHT' && onPad.swing && onPad.swing[0] >= 44 && onPad.swing[1] >= 44 && !errors.length, `on a phone: USE on a pad, LIGHT by a cold brazier, SWING always there (${onPad.swing && onPad.swing.join('x').replace(/x([^x]*)$/, ', "$1"')})`,
+    `the touch labels: ${JSON.stringify({ onPad, byBrazier })}`);
+  check(!l0[0] && !l0[1] && l1 && off && took <= 2500 && /too slowly/.test(tip) && !errors.length, `LAMP on a phone (the rule unlit): lit, then force(40) off again in ${took} ms, its tip saying so ("${tip.slice(0, 60)}...")`,
+    `LAMP on a phone: ${JSON.stringify({ l0, l1, off, took, tip })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+{
+  // the idle, stepped (no frame drawn): the kata from 8 s, the tour from 30 s, the camera moving at a fixed zoom with the
+  // follow off; a key ends it, the follow on him again
+  const idle = async (ctxo, motion) => {
+    const { p, ctx, errors } = await open(PLAY + '#hall', ctxo ? { ctxo } : undefined); await hallRuns(p);
+    const r = await p.evaluate(motion => {
+      const F = __front, G = F.game, T = F.toys, modes = [], cams = [], zooms = new Set(); G.stop();
+      if (motion) G.settings.set('motion', true);
+      let last = null;
+      for (let i = 0; i < 2100; i++) {
+        G.advance(1 / 60); const m = T.idle.mode; zooms.add(G.zoom);
+        if (m !== last) { modes.push([m, +T.idle.t.toFixed(2)]); last = m; }
+        if (m === 'tour' && cams.length < 120) cams.push(Math.round(G.cam.x * 10) + ',' + Math.round(G.cam.y * 10));
+      }
+      const follow0 = G.cam.tx === F.hero.x && G.cam.ty === F.hero.y;
+      G.input.tap('up'); G.advance(1 / 60); const after = T.idle.mode;
+      let back = -1; for (let i = 0; i < 10 && back < 0; i++) { G.advance(1 / 60); if (Math.abs(G.cam.tx - F.hero.x) < .5 && Math.abs(G.cam.ty - F.hero.y) < .5) back = i; }
+      return { modes, moved: cams.slice(1).filter((c, i) => c !== cams[i]).length, cams: cams.length, zooms: [...zooms], follow0, after, back, reduce: G.reduceMotion };
+    }, motion);
+    await ctx.close();
+    return Object.assign(r, { errors });
+  };
+  const a = await idle(null, false);
+  check(a.modes.length === 2 && a.modes[0][0] === 'kata' && a.modes[0][1] >= 8 && a.modes[0][1] < 8.1 && a.modes[1][0] === 'tour' && a.modes[1][1] >= 30 && a.modes[1][1] < 30.1 && !a.errors.length,
+    `the idle, stepped: the kata from ${a.modes[0] && a.modes[0][1]} s, the camera tour from ${a.modes[1] && a.modes[1][1]} s`, `the idle: ${JSON.stringify(a)}`);
+  check(a.cams === 120 && a.moved >= 110 && a.zooms.length === 1 && !a.follow0 && a.after === null && a.back >= 0 && a.back < 5, `the tour: the camera moving from step to step (${a.moved} of ${a.cams - 1}) at one zoom (${a.zooms.join()}), the follow off; a key ends it, and the follow is on him again ${a.back + 1} steps later`,
+    `the tour: ${JSON.stringify({ cams: a.cams, moved: a.moved, zooms: a.zooms, follow0: a.follow0, after: a.after, back: a.back })}`);
+  const rm = await idle({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, false), st = await idle(null, true);
+  check(rm.reduce && !rm.modes.length && st.reduce && !st.modes.length && !rm.errors.length && !st.errors.length, 'under reduced motion (the media query, and Settings › Reduce motion set later) no idle kata or tour within 35 s, stepped',
+    `reduced motion: ${JSON.stringify({ media: rm.modes, setting: st.modes, reduce: [rm.reduce, st.reduce] })}`);
+}
+{
+  // storage blocked: the braziers lit and the embers found last the visit, and the pads work
+  const { p, ctx, errors } = await open(PLAY + '#hall', { init: NOSTORE }); await hallRuns(p);
+  const n = await p.evaluate(() => {
+    const F = __front, G = F.game, T = F.toys; G.stop();
+    for (let i = 0; i < 6; i++) T.light(i);
+    T.embers.forEach(x => { G.debug.teleport(x.x, x.y); G.advance(1 / 60); });
+    T.use('weather'); G.advance(1 / 60);
+    return { lit: T.braziers.every(x => x.lit), got: T.embers.every(x => x.got), roar: T.gate.roar, weather: G.weather && G.weather.kind, hud: ((document.querySelector('.esh-vit') || {}).textContent || '').replace(/\s+/g, '') };
+  });
+  check(n.lit && n.got && n.roar && n.weather === 'rain' && n.hud === 'Embers7/7' && !errors.length, 'storage blocked: the braziers lit and the embers found last the visit (the Gate roaring, Embers 7/7), and the pads work',
+    `storage blocked: ${JSON.stringify(n)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+{
+  // no toy reads the frame rate: the same steps at 60 and 120 frames a second (one script, its inputs at the same game
+  // steps, each frame drawn) give the same state at every sixtieth of a second, the kata, a pad, SLOW and the idle kata
+  // among them; and the toys' part reads no real clock (its source)
+  const toys = readFileSync(join(root, 'src/front/60-toys.js'), 'utf8'), clocks = ['performance.now', 'Date.now', 'game.real', 'game.fps', 'game.hz', 'game.stats', '.real'].filter(w => toys.includes(w));
+  const run = async hz => {
+    const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
+    const r = await p.evaluate(hz => {
+      const F = __front, G = F.game, T = F.toys, d = T.dummies[1], out = [], per = 120 / hz, seen = new Set(), tapped = new Set();
+      G.stop(); F.budget.force(0); G.debug.teleport(d.x, d.y + 16); F.hero.facing = -Math.PI / 2; G.input.tap('cancel');   // (an input: the idle's clock from 0)
+      const t0 = G.time;
+      for (let s = 0; s < 1800; s += per) {
+        if (s % 2 === 0) {   // (inputs at the same steps, every sixtieth)
+          const k = T.kata;
+          if (s >= 20 && (k.step < 0 ? !tapped.has(-1) : (k.phase === 'recover' || k.phase === null) && k.step < 3 && !tapped.has(k.step))) { tapped.add(k.step); G.input.tap('swing'); }
+          if (s === 300) T.use('weather'); if (s === 320) T.use('slow'); if (s === 360) T.use('turn');
+        }
+        G.advance(per / 120, { draw: true });
+        if ((s + per) % 2 === 0) { out.push(JSON.stringify([G.stateHash(), +(G.time - t0).toFixed(6), Math.round(G.cam.x * 100), Math.round(G.cam.y * 100)])); seen.add(T.kata.step + ':' + T.idle.mode + ':' + T.pads.slow); }
+      }
+      return { out, seen: [...seen] };
+    }, hz);
+    await ctx.close();
+    return Object.assign(r, { errors });
+  };
+  const a = await run(60), b = await run(120), diff = a.out.findIndex((h, i) => h !== b.out[i]);
+  check(!clocks.length && a.out.length === 900 && b.out.length === 900 && diff < 0 && ['3:null:false', '3:null:true', '3:kata:false'].every(x => a.seen.includes(x)) && !a.errors.length && !b.errors.length,
+    `no toy reads the frame rate: 900 sixtieths at 60 and at 120 frames a second, every frame drawn, the same state each (the kata, WEATHER, SLOW, TURN and the idle kata among them); 60-toys.js reads no real clock`,
+    `the frame rate: ${JSON.stringify({ clocks, n: [a.out.length, b.out.length], diff, a: diff < 0 ? null : a.out[diff], b: diff < 0 ? null : b.out[diff], seen: a.seen })}${a.errors.concat(b.errors).length ? ' errors: ' + a.errors.concat(b.errors).join(' | ') : ''}`);
 }
 
 await browser.close(); server.close();
