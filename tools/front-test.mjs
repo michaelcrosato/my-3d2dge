@@ -1267,8 +1267,8 @@ const swipeAt = async (c, x, y, dy) => { await c.send('Input.dispatchTouchEvent'
 {
   // every target the hall makes (A4, 3.8), at 390x844 at 3x with touch: in the hall (the touch buttons, the bar's
   // links, the corner's menu), on a station's card, the inbox, a note's card opened from it (the Shell's Back over the
-  // inbox, at the top left under where the bar stands), Copy a note's box over it, the directory, a wing's page and the
-  // pause menu: each at least 44x44 and what a tap at its centre hits, so none lies under the bar (hidden wherever a
+  // inbox, at the top left under where the bar stands), Copy a note's box over it, the directory, a wing's page, the
+  // map (its canvas the target: a tap opens the directory at the nearest wing) and the pause menu: each at least 44x44 and what a tap at its centre hits, so none lies under the bar (hidden wherever a
   // screen lies under it); the hall's screens closed, the bar back
   const { p, ctx, errors } = await open(PLAY + '#hall', { ctxo: PHONE, init: CLIP.refused }); await hallRuns(p);
   await p.evaluate(() => __front.go('line/emberwell')); await p.waitForTimeout(400);
@@ -1282,6 +1282,7 @@ const swipeAt = async (c, x, y, dy) => { await c.send('Input.dispatchTouchEvent'
   await p.evaluate(() => document.querySelector('#front-copy button').click());
   await see('the directory', () => p.evaluate(() => { __front.ui.hide(); __front.open('waystone'); }));
   await see('a wing\'s page', () => pick('The Forge'));
+  await see('the map', () => p.evaluate(() => { __front.ui.hide(); __front.map.open(); }));
   await see('the pause menu', () => p.evaluate(() => { __front.ui.hide(); __front.game.menu(); }));
   await see('the hall again', () => p.evaluate(() => __front.ui.hide()));
   const bad = Object.entries(seen).flatMap(([s, v]) => v.t.filter(([, w, h, hit]) => w < 44 || h < 44 || !hit).map(([t, w, h, hit]) => `${s}: ${t} ${w}x${h}${hit ? '' : ' (a tap at its centre hits something else)'}`));
