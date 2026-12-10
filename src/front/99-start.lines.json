@@ -1,10 +1,14 @@
 {
   "lines": {
+    "front.prompt.open": "Open",
+    "front.prompt.talk": "Talk",
     "front.touch.open": "OPEN",
     "front.touch.talk": "TALK",
     "front.touch.waystone": "TRAVEL"
   },
   "notes": {
+    "front.prompt.open": "The prompt at the foot of the screen by a station (with a keyboard or a controller): its key or button opens the station's card. A word or two.",
+    "front.prompt.talk": "The prompt at the foot of the screen by Ilsa (with a keyboard or a controller): its key or button hears what she has to say. A word or two.",
     "front.touch.open": "A touch button's label, shown by a station: open its card. A word or two: it sits in a small round button.",
     "front.touch.talk": "A touch button's label, shown by Ilsa: hear what she has to say. A word or two: it sits in a small round button.",
     "front.touch.waystone": "A touch button's label: open the waystone's directory, which carries the hero anywhere in the hall. A word or two: it sits in a small round button."

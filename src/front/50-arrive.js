@@ -83,7 +83,7 @@ function leave(s, a) {
  *  the Gate's Continue of another hero: put in the page, hidden, to be clicked, and taken out again) */
 const leaveScene = {
   enter(d) {
-    lightsFor(false);
+    lightsFor(false); ui.hud();   // (the HUD away: nothing hides it on a scene change, and it would stay over the swirl)
     if (!d || !d.a) return;
     let a = d.a;
     if (d.lang && !/[?&]lang=/.test(a.getAttribute('href'))) {   // (a copy that carries the language, as Open and record carries &record=1)
@@ -98,7 +98,7 @@ const leaveScene = {
 /** the blank scene a return irises in from (.3 s, on the station left), and a later visit of the same version (.6 s, on
  *  the circle: the opening's iris): the background, then the hall */
 const blankScene = {
-  enter() { lightsFor(false); },
+  enter() { lightsFor(false); ui.hud(); },   // (the HUD away, under the iris)
   update() { const R = F.arrival; if (!R) return; F.arrival = null; const p = R.at ? P.placeOf[R.at] : C0; game.go('hall', R, { fade: 'iris', seconds: R.at ? .3 : .6, at: p ? { x: p.x, y: p.y, z: 0 } : undefined }); },
   draw() { }
 };

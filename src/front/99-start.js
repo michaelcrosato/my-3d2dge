@@ -30,6 +30,9 @@ const F = window.__front = {
    *  'cut' under reduced motion, 'none' at an address that asks for something); phase, its step by name ('gate', 'pan',
    *  'fall', 'land'; 'done' at its end; 'none' when it never plays); skip(), its end at once, as a key's */
   opening: { get kind() { return OPEN.kind; }, get phase() { return OPEN.phase; }, skip: () => openEnd(true) },
+  /** the map (40-cards.js): open(), the Shell's map of the hall, fresh; marks(), its markers as drawn now (a ! is the
+   *  one labelled '!'); tiles, the E.TileMap the hall stands on (its walls, its isFront) */
+  map: { open: () => openMap(), marks: () => mapMarks(), tiles: map },
   /** the lights (25-lights.js, D131): rule, the rule's choice by the pointer, apart from the step-down (true: lit); lit,
    *  the lights on now; median, the last 2 s's median frame cost (game.stats.updateMs + renderMs, ms); force(ms), that
    *  cost read as ms from now on (null: the real one again), so a test can make the step-down come */
@@ -51,12 +54,25 @@ function clickAt(c) {
   const ring = P.places.find(p => Math.hypot(g[0] - p.x, g[1] - p.y) < 9);
   if (ring) { walkTo(ring.x, ring.y, ring.key); return; }
   const cx = Math.floor(g[0] / T), cy = Math.floor(g[1] / T);
-  if (cx >= 0 && cy >= 0 && cx < P.w && cy < P.h && !P.blocked[cy * P.w + cx] && !P.cells[cy * P.w + cx]) { const c = at(cx, cy); walkTo(c.x, c.y, null); }   // (the cell's centre: a point by a wall is out of his reach)
+  if (walkable(cx, cy)) { const c = at(cx, cy); walkTo(c.x, c.y, null); }   // (the cell's centre: a point by a wall is out of his reach)
+}
+/** the HUD, once a hall step (each hud() call hides what it leaves out): a scaffold's question as its tip while he
+ *  stands on its ring (too long for words in the world: 3.3); by a place, a prompt naming USE's key or button in the
+ *  engine's own glyph (E on a keyboard, ✕ on a pad: the Shell's prompt by act), but on touch, where USE's own button says
+ *  it; and on a desktop and a TV the minimap, the ! marks on it and a click on it the map (40-cards.js; none under a
+ *  coarse pointer, where the pause menu's Map is the way) */
+function hudFor(near) {
+  const p = near && P.placeOf[near], q = p && p.kind === 'scaffold' && p.entry.question;
+  ui.hud({ tip: q ? { title: titleOf(p), text: say(lineOf(p) + '.question', null, q) } : null,
+    prompt: near && game.input.lastDevice !== 'touch' ? { act: 'confirm', label: near === 'ilsa' ? say('front.prompt.talk', null, 'Talk') : say('front.prompt.open', null, 'Open') } : null,
+    minimap: LIGHT.rule ? { map, at: hero, markers: [...markedPlaces()].map(k => ({ x: P.placeOf[k].px, y: P.placeOf[k].py, kind: 'diamond', color: '#ffcc55' })), onClick: () => openMap(), camera: true } : null });
 }
 let wasOpen = false;
 const hallScene = {
   view: 'iso', views: ['iso', 'threequarter'], input: KEYS, pausable: true, escape: 'back',
-  camera: { zoom: [.75, 2], start: 1.25, tall: 1.5 },   // (start: Emberdeep's resting zoom, src/emberdeep/00-core.js:82)
+  // (start: Emberdeep's resting zoom, src/emberdeep/00-core.js:82; tall, a phone held upright: 1, so its 320 game px
+  // across hold the Hall's middle, its four braziers, the Board and the road's sign, not the circle alone as 1.5 did)
+  camera: { zoom: [.75, 2], start: 1.25, tall: 1 },
   touch: { buttons: ['confirm', 'waystone'], layout: 'row' },   // (USE first: it comes and goes)
   enter(d) {
     game.timeScale = 1; game.follow(hero); game.cam.snap = true; F.leaving = null;   // (a leave cut short, by the list view: Play works again)
@@ -72,17 +88,18 @@ const hallScene = {
     const I = game.input, open = !!ui.screen, near = nearest();
     I.touchSet('confirm', near === 'ilsa' ? say('front.touch.talk', null, 'TALK') : say('front.touch.open', null, 'OPEN'), !!near && !open);
     I.touchSet('waystone', say('front.touch.waystone', null, 'TRAVEL'), !open);
-    if (stepOpening(dt)) { stepIlsa(dt); stepWorld(dt); stepRunes(); LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2); return; }   // (the opening holds the step: 50-arrive.js)
+    if (stepOpening(dt)) { ui.hud(); stepIlsa(dt); stepWorld(dt); stepRunes(); LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2); return; }   // (the opening holds the step, the HUD away: 50-arrive.js)
     const c = open || wasOpen ? null : I.clicked(); wasOpen = open;   // (a click in the step a screen closed was the screen's)
     if (!open) welcome(START !== null && R0 && !Object.keys(R0).length, !!(R0 && R0.iris));   // (Ilsa's word, once a visit: 30-hero.js)
     if (!open) {   // (while a screen is open the Shell holds every action back)
       if (I.pressed('list')) { I.consumeAll(); to('list'); return; }
       if (I.pressed('waystone')) { directory(); return; }
       if (I.pressed('inbox')) { inbox(); return; }
+      if (I.pressed('map')) { openMap(); return; }
       if (I.pressed('confirm') && near) { openPlace(near); return; }
       if (c) clickAt(c);
     }
-    stepHero(dt); stepIlsa(dt); stepWorld(dt); stepRunes();
+    stepHero(dt); stepIlsa(dt); stepWorld(dt); stepRunes(); hudFor(nearest());
     // the logo fades once he moves off the circle, a key is pressed or a screen opens (the opening's at his landing)
     if (LOGO_A.to && (I.anyPressed() || open || Math.hypot(hero.x - C0.x, hero.y - C0.y) > 12)) LOGO_A.to = 0;
     LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2);
@@ -100,7 +117,7 @@ const LOGO_A = { a: 0, to: 0 };
  *  bring the hall back, so the page's own links, Tab and scrolling are the browser's */
 const listScene = {
   input: LIST_KEYS,
-  enter() { lightsFor(false); songFor(false); },
+  enter() { lightsFor(false); songFor(false); ui.hud(); },
   update() { if (game.input.pressed('cancel')) { game.input.consumeAll(); to('hall'); return; } listPad(); },
   draw() { }
 };
@@ -146,6 +163,16 @@ for (const a of document.querySelectorAll('#front-bar a[href^="#"]')) a.addEvent
 for (const a of document.querySelectorAll('#front-bar a:not([href^="#"])')) a.addEventListener('click', e => {
   if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // (a new tab or window: this page goes on)
   openEnd(false);
+});
+// the bar dims while a pad is in use (html.front-pad, .35: page/head.html), the hall's alone (the list view's pad steps
+// through its links, so there it stays whole), and is whole again at a key, a click or a touch; read every step, paused
+// or not, so a press in the pause menu counts. And the right stick scrolls an open screen's panel, 600 px a second at
+// full tilt: the Shell scrolls one only to keep the focus in view, and a card's buttons all stand beside its words on a
+// TV, so a pad never reached a long note's last lines (the page's scroll alone: nothing the game reads)
+game.hook('input', dt => {
+  const I = game.input; de.classList.toggle('front-pad', I.lastDevice === 'gamepad');
+  const a = ui.screen && I.padAim, m = a && a[1] && ui.root && ui.root.querySelector('.esh-sh .esh-mod');
+  if (m) m.scrollTop += a[1] * 600 * dt;
 });
 
 // the words the page holds (the bar's), in the player's language, and the count of notes left to try

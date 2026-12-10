@@ -2,11 +2,12 @@
  * plan(labs, cards) is pure: the list (labs.json, as the list's script read it) and the list's own cards in
  * ([section index, entry index, main anchor, [[label, anchor], ...]]: an anchor, or its href as a string), the hall's
  * layout out, the same for the same list. A station per entry, keyed <section id>/<slug>; its wing by its section and,
- * for a kit, by the route the list made (?play=2d: the Forge; ?play=3d: the Vault), never by a title; its slot the next
- * free one in its wing, in the list's order. Past a wing's slots, and for any section the hall doesn't know, the Annex:
- * a room south of the Hall sized to fit, a row per section, so nothing is ever dropped. The To check notes are the
- * Board's, each with the station its ! hangs over. The Rune Hall is Emberdeep's title room (05-look.js): its pillars
- * are wall cells, its braziers blocked cells, as are the Gate's posts. A new kit, note or section needs no edit here */
+ * for a kit, by the route the list made (?play=2d: the Forge, ?play=2d#animlab a mannequin there; ?play=3d: the
+ * Vault), never by a title; its slot the next free one in its wing, in the list's order. Past a wing's slots, and for
+ * any section the hall doesn't know, the Annex: a room south of the Hall sized to fit, a row per section, so nothing is
+ * ever dropped. The To check notes are the Board's, each with the station its ! hangs over. The Rune Hall is
+ * Emberdeep's title room (05-look.js): its pillars are wall cells, its braziers blocked cells, as are the Gate's posts.
+ * A new kit, note or section needs no edit here */
 
 /** a station's slug: an entry's key, else its title, NFD-normalised without its accents, lowercased, each run of other
  *  characters an _, trimmed of _ (the same function as tools/lines.mjs slug, which names this one: keep them equal) */
@@ -24,9 +25,11 @@ const SLOTS = {
   bench: [3, 6, 9, 12].map(x => [x, 40]), scaffold: [3, 6, 9, 12].map(x => [x, 55])
 };
 /** the wings, in the directory's order, and the signs at their doors (the road's and the Board's words are their
- *  sections' titles; the others' the wings' names) */
+ *  sections' titles; the others' the wings' names). The Forge's and the Workshop's stand south of their doors' mouths:
+ *  north of them (A4's first cells, 45,49 and 18,45) their words, drawn over every figure, covered Ilsa and the
+ *  Wanderer at the waystone, and ran into the Board's name */
 const WINGS = ['board', 'road', 'forge', 'vault', 'workshop', 'annex'];
-const SIGNS_AT = { road: [29, 38], forge: [45, 49], workshop: [18, 45], vault: [57, 41] };
+const SIGNS_AT = { road: [29, 38], forge: [45, 54], workshop: [18, 50], vault: [57, 41] };
 const ANNEX = { x0: 17, x1: 46, y0: 62, cols: [21, 24, 27, 30, 33, 36, 39, 42] };   // a row of 8 plinths a section, 4 cells apart
 
 /** an anchor's address as the list wrote it (a string stands for one) */
@@ -66,6 +69,7 @@ function plan(labs, cards) {
   const great = K2.find(s => s.route === '?play=2d') || null, far = K3.find(s => s.route === '?play=3d') || null;
   if (great) put(great, 'forge', 'great', SLOTS.great);
   fill(K2.filter(s => s !== great), 'forge', 'anvil', SLOTS.forge);
+  for (const s of wings.forge) if (s.route === '?play=2d#animlab') s.kind = 'mannequin';   // (the Animation lab, by its route: a mannequin on its anvil's slot)
   if (far) put(far, 'vault', 'fargate', SLOTS.fargate);
   const rifts = K3.filter(s => s !== far), r0 = Math.max(0, Math.floor((SLOTS.vault.length - rifts.length) / 2));
   fill(rifts, 'vault', 'rift', SLOTS.vault.slice(r0).concat(SLOTS.vault.slice(0, r0)));   // (centred on the arc)

@@ -1,8 +1,9 @@
 /* ---------- the world: the map from the plan, its floor and walls, the stations, the signs (A2; A3 dresses it as
- * Emberdeep's Rune Hall, 05-look.js; A4 the wings) ----------
+ * Emberdeep's Rune Hall, 05-look.js; A4 the wings: the mannequin, the signs' lines, the far walls standing) ----------
  * The rooms, doors and slots are the plan's (10-plan.js): every cell outside them is void, drawn in the background's
  * color and walked by nobody. The floor and walls are the stress test's rune hall (src/stress.game.js:43-66): its
- * stones, its rune circle, its moss and its wall, type 1, cut down to 7 between the camera and the floor in every view;
+ * stones, its rune circle, its moss and its wall, type 1, cut down to 7 where the hall's floor lies behind it, away
+ * from the camera (map.isFront: the void behind a far wall is no floor, so the far walls stand in every view);
  * the Hall's pillars are Emberdeep's, type 2. Its four braziers burn from the first frame, embers rising from them;
  * ash drifts down over the Gate and the road; the lights are 25-lights.js's */
 const P = plan(PLAY.labs ? PLAY.labs.data : { sections: [] }, PLAY.labs ? PLAY.labs.cards : []);
@@ -42,6 +43,17 @@ function floorBase(x, y) {
 }
 const map = new E.TileMap({ w: P.w, h: P.h, tile: T, cells: P.cells, blocked: P.blocked, types: WALLS, floorTex, chunks: true });   // (chunks: past 128 x 128 cells only, by default)
 game.cam.bounds = v => map.bounds(v);
+// a wall cut down only where the hall's own floor lies behind it, away from the camera: the engine's test (engine
+// TileMap.isFront) with the void read as no floor. The engine reads cell 0 behind a wall as floor, and the void is cell
+// 0 too (10-plan.js), so left to it every far wall with void behind it would be cut (the Hall's north wall among them)
+map.isFront = (cx, cy, v) => {
+  if (!map.cutaway || v.isTop || v.pitchDeg > 75) return false;
+  const t = map.types[map.cell(cx, cy)]; if (!t || !t.cut) return false;
+  const bx = -Math.round(v.fx), by = -Math.round(v.fy), floor = (x, y) => map.cell(x, y) === 0 && !isVoid(x, y);
+  return !!((bx && floor(cx + bx, cy)) || (by && floor(cx, cy + by)));
+};
+/** can the Wanderer stand on the cell: floor, inside the map, with nothing on it? */
+const walkable = (cx, cy) => cx >= 0 && cy >= 0 && cx < P.w && cy < P.h && !P.blocked[cy * P.w + cx] && !P.cells[cy * P.w + cx];
 
 /* ---------- the words on the floor: the signs and the stations' names ---------- */
 /** a section of the list by its id (labs.json, as the list's script read it) */
@@ -53,6 +65,20 @@ const WING_EN = { board: 'The Notice Board', road: 'The road', forge: 'The Forge
 const wingName = w => say('front.wing.' + w, null, WING_EN[w]);
 /** a sign's words: its section's title (the road's, a section's in the Annex), else its wing's name */
 const signWords = s => s.section ? sectionTitle(s.section) : wingName(s.wing);
+/** what lives in a wing, beneath its name on its sign (3.7's How it teaches): the road's, the Forge's, the Vault's and
+ *  the Workshop's (the Annex's signs name their sections) */
+const SIGN_EN = { road: 'Every game that led to Emberdeep', forge: 'Each anvil is a starter kit: one genre in one file, on the public API', vault: 'Each rift is a 3D slice: the same game API over a real 3D world', workshop: 'The tools the engine is made with, and prototypes still being judged' };
+const signLine = s => SIGN_EN[s.wing] ? say('front.wing.' + s.wing + '.line', null, SIGN_EN[s.wing]) : '';
+/** a sign's words drawn over it: its name, and beneath it its line wrapped to 160 px (E.font.wrap), dimmer; the block
+ *  stands on the sign's top (its z 26), so the words never cover the sign */
+function signText(r, s) {
+  const x = (s.cx + .5) * T, y = (s.cy + .5) * T, name = signWords(s), line = signLine(s), F = E.font;
+  r.overlay(g => {
+    const [sx, sy] = r.w(x, y, 26), rows = line ? F.wrap(line, 160).length : 0, top = sy - 2 - F.height(1) - (rows ? 3 + F.height(rows) : 0);
+    const h = F.text(g, name, sx, top, '#f1e4c8', { align: 'center', shadow: BG, outline: false }).h;
+    if (line) F.text(g, line, sx, top + h + 3, '#bfb194', { align: 'center', wrap: 160, shadow: BG, outline: false });
+  });
+}
 /** a station's line id stem: labs.<section>.<slug> (tools/lines.mjs labsLines) */
 const lineOf = s => 'labs.' + s.section + '.' + s.slug;
 /** a station's title, as its labs.* line; the Board's, the waystone's and Ilsa's, theirs */
@@ -60,8 +86,8 @@ const titleOf = p => p.key === 'board' ? sectionTitle('check') : p.key === 'ways
 
 /* ---------- the stations: each a thing on its cell, its ring on the floor before it, the near one's name above it, and
  * a ! over each with a note still to try (A3 dresses them as 3.9 says: the Gate's fire, the anvils' hearths, the
- * rifts' motes, the benches' crates, the scaffolds' planks; A4 and A6 the rest; every one is picked by a click or a
- * tap: pick) ---------- */
+ * rifts' motes, the benches' crates, the scaffolds' planks; A4 the mannequin and the scaffolds' small signs, A6 the
+ * rest; every one is picked by a click or a tap: pick) ---------- */
 /** a hearth beside an anvil: a stone box, its coals glowing on game time (a phase of its own, from its place) */
 function hearth(r, x, y, k) {
   const t = game.time + x * .07 + y * .05, f = flicker(t);
@@ -82,14 +108,38 @@ const PROP = {
   anvil: (r, p) => { r.shape('anvil', p.px, p.py, 0, { pick: p.key }); hearth(r, p.px + 6, p.py - 6, 1); }, great: (r, p) => { r.shape('anvil', p.px, p.py, 0, { scale: 1.6, pick: p.key }); hearth(r, p.px + 8, p.py - 9, 1.5); },
   rift: (r, p) => { r.prop('crystal', p.px, p.py, 0, { pick: p.key }); motes(r, p.px, p.py); }, fargate: (r, p) => r.prop('door', p.px, p.py, 0, { size: 1.6, pick: p.key }),
   bench: (r, p) => { r.shape('table', p.px, p.py, 0, { pick: p.key }); r.shape('crate', p.px + 2, p.py - 1, 9, { scale: .45 }); },
-  scaffold: (r, p) => { r.shape('fence', p.px, p.py, 0, { pick: p.key }); r.queue(p.px, p.py, 11, g => { r.box(g, p.px - 9, p.py - 2, 11, p.px + 9, p.py + 2, 12.5, '#b08a5a', '#7a5a3a'); r.box(g, p.px - 7, p.py - 2, 13.5, p.px + 6, p.py + 2, 15, '#a07a4a', '#6a4a2a'); }); },
-  plinth: (r, p) => r.shape('crate', p.px, p.py, 0, { pick: p.key }), ilsa: r => drawIlsa(r)   // (her figure: 30-hero.js)
+  scaffold: (r, p) => { r.shape('fence', p.px, p.py, 0, { pick: p.key }); r.queue(p.px, p.py, 11, g => { r.box(g, p.px - 9, p.py - 2, 11, p.px + 9, p.py + 2, 12.5, '#b08a5a', '#7a5a3a'); r.box(g, p.px - 7, p.py - 2, 13.5, p.px + 6, p.py + 2, 15, '#a07a4a', '#6a4a2a'); }); r.prop('sign', p.px + 7, p.py + 5, 0, { size: .7, pick: p.key }); },   // (the small sign: its question, the tip on its ring, 99-start.js hudFor)
+  plinth: (r, p) => r.shape('crate', p.px, p.py, 0, { pick: p.key }), ilsa: r => drawIlsa(r),   // (her figure: 30-hero.js)
+  mannequin: (r, p) => drawMannequin(r, p)
 };
 /** how tall each thing stands (world units, about): its ! and its name just above it, so each reads as its own */
-const TALL = { board: 24, waystone: 24, gate: 52, milestone: 20, anvil: 12, great: 19, rift: 20, fargate: 32, bench: 12, scaffold: 16, plinth: 14, ilsa: 32 };
+const TALL = { board: 24, waystone: 24, gate: 52, milestone: 20, anvil: 12, great: 19, rift: 20, fargate: 32, bench: 12, scaffold: 16, plinth: 14, ilsa: 32, mannequin: 30 };
+/* ---------- the Animation lab's mannequin (A4): a jointed wooden figure on a low stand, in its anvil's slot (the
+ * slot's hearth beside it, as every anvil's), facing its ring and taking a pose in turn every 2.5 s of game time. Its
+ * rig is seeded (it draws nothing from Math.random) and stepped in update (stepWorld), never in draw ---------- */
+const MANNEQUIN = { poses: ['hips', 'cheer', 'guard', 'wave', 'cast', 'kneel'], every: 2.5, stand: 3, facing: Math.PI / 2,
+  rig: { seed: 1, size: .9, hair: 'bald', weapon: null, outfit: 'shirt', sleeves: 'none', colors: { skin: '#dcb27a', cloth: '#cfa36a', pants: '#bf935c', boot: '#8a6a44', belt: '#8a6a44', eye: '#6a4a2c' } } };
+/** the mannequin's place (null where the list has no Animation lab) and its body */
+const MQ = P.places.find(p => p.kind === 'mannequin') || null, MQ_RIG = MQ && new E.Humanoid(JSON.parse(JSON.stringify(MANNEQUIN.rig)));
+/** its pose this step: the next in turn every MANNEQUIN.every seconds of game time */
+function stepMannequin(dt) {
+  if (!MQ) return;
+  const M = MANNEQUIN, pose = M.poses[Math.floor(game.time / M.every) % M.poses.length];
+  MQ_RIG.update(dt, { x: MQ.px, y: MQ.py, z: M.stand, facing: M.facing, pose });
+}
+stepMannequin(0);
+/** the mannequin on its stand, picked as its station (a click or a tap walks to its ring), and the slot's hearth */
+function drawMannequin(r, p) {
+  const k = MANNEQUIN.stand;
+  r.queue(p.px, p.py, 0, g => r.box(g, p.px - 5, p.py - 5, 0, p.px + 5, p.py + 5, k, '#6a4a2e', '#4a3220'));
+  r.shadow(p.px, p.py, 5, .4, undefined, k);
+  r.actor(p.px, p.py, k, (g, ox, oy) => MQ_RIG.draw(g, ox, oy, r.view), { pick: p.key });
+  hearth(r, p.px + 6, p.py - 6, 1);
+}
 /** the world's look each step: embers from the braziers (lit from the first frame), ash over the Gate and the road,
  *  at fixed rates (Math.random, in update only: a session replays them) */
 function stepWorld(dt) {
+  stepMannequin(dt);
   const PA = game.particles, B = P.braziers;
   if (B.length && Math.random() < dt * EMBERS.rate) {   // (src/emberdeep/90-scenes.js:224)
     const b = B[Math.floor(Math.random() * B.length)], s = EMBERS.spread, v = EMBERS.v;
@@ -122,6 +172,6 @@ function drawWorld(r) {
     PROP[p.kind](r, p);
     if (marked.has(p.key)) r.marker(p.px, p.py, TALL[p.kind], { label: '!', color: '#ffcc55', offscreen: false });
   }
-  for (const s of P.signs) { const x = (s.cx + .5) * T, y = (s.cy + .5) * T; r.prop('sign', x, y, 0, { size: 1.2 }); r.textAt(x, y, 26, signWords(s), '#f1e4c8', { shadow: BG, outline: false }); }
+  for (const s of P.signs) { r.prop('sign', (s.cx + .5) * T, (s.cy + .5) * T, 0, { size: 1.2 }); signText(r, s); }
   const p = near && P.placeOf[near]; if (p) r.textAt(p.px, p.py, TALL[p.kind] + (marked.has(p.key) ? 18 : 8), titleOf(p), '#fff3d6', { shadow: BG, outline: false });
 }
