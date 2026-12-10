@@ -599,7 +599,7 @@ Workshop, back): the follow off and `game.focus` stepped at a fixed zoom, as the
 (`game.follow(hero)`, as `openEnd` does, :182).
 Made at A6 (`60-toys.js` `stepIdle`): the idle kata starts at its loop's first move (`titleKata` read from 3.2 s in,
 where its slash begins, `IDLE_AT.moves`), so at 8 s he swings at once rather than 3.2 s later; the tour runs its stops
-at 140 units a second, each leg eased (`inOutCubic`, at least 2 s) and a 1.2 s pause at each stop, about 25 s in all,
+at 140 units a second, each leg eased (`inOutCubic`, at least 2 s) and a 1.2 s pause at each stop, about 30 s in all,
 its last leg back to him; once round, the follow comes back and the kata goes on, the tour not again until an input
 has reset the clock. The clock is set back by a walk he was sent on and by a swing under way, as well as by input; a
 Shell screen holds it (not counted, not reset) and ends a kata or a tour.
@@ -1095,14 +1095,14 @@ Every word a player reads is a line, read with `E.t(id, values, English)` (engin
 5. **The HTML list stays English** (`#list`, the list view, `?list`), a logged deviation (D126): its IIFE runs before
    the engine, and it is shared with `examples/labs.html`, which must stay byte for byte but for the footer's version,
    which every bump changes, and for the two edits A2 and A5 make (`$about`'s `key` sentence, the head comment).
-6. Code in a pad's tip is a value, not words: `E.t('front.pad.tip', { code: "game.setView('threequarter')" }, …)`.
-   So is the version label, inside its own line (`front.version`, 3.9). A6's other words: the prompts and touch labels
-   by a cold brazier and a pad (`front.prompt.light`, `front.prompt.use`; `front.touch.light`, `front.touch.use`, in
-   `99-start.lines.json` beside OPEN and TALK); the HUD's `counts` label (`front.hud.embers`, "Embers", its value
-   `'3/7'` a number, not words: `ui.hud({ counts })`, engine:10357); LAMP's phone tip; and each pad's name if it is
-   drawn as a word (else shown as its call, a value). SWING's name is already `action.swing`'s (`00-core.lines.json:5`).
-   Each in the lines file of the part that says it, with its note for the translator (about as much again as the
-   English: 4.8).
+6. Code in a pad's tip is a value, not words:
+   `E.t('front.pad.ran', { code: "game.setView('threequarter')" }, 'Ran {code}')`. So is the version label, inside its
+   own line (`front.version`, 3.9). A6's other words: the prompts and touch labels by a cold brazier and a pad
+   (`front.prompt.light`, `front.prompt.use`; `front.touch.light`, `front.touch.use`, in `99-start.lines.json` beside
+   OPEN and TALK); the HUD's `counts` label (`front.hud.embers`, "Embers", its value `'3/7'` a number, not words:
+   `ui.hud({ counts })`, engine:10357); LAMP's phone tip; and each pad's name if it is drawn as a word (else shown as
+   its call, a value). SWING's name is already `action.swing`'s (`00-core.lines.json:5`). Each in the lines file of the
+   part that says it, with its note for the translator (about as much again as the English: 4.8).
 7. The boot splash's words are the engine's own, as on every page.
 
 ## 4. How it is built
@@ -1227,11 +1227,11 @@ read of a `const` a later part declares (`P`, `map`, `hero`, `F`) is a TDZ error
 | `10-plan.js` | `plan()`, pure: slugs, keys, wings, slots, the Annex, the **!** targets | A2, A4 (the mannequin's kind; the Forge's and the Workshop's signs south of their doors), A6 (the toys' cells, blocked before `20-world.js:44` makes the map: the map copies `blocked`, engine:5926, the walk's `FlowField` reads the map, `30-hero.js:17`, and the click reads `walkable`, `20-world.js:56`) |
 | `25-lights.js` | the lights' rule by the pointer, `lightsFor(hall)` (each scene's `enter`), the step-down (`budgetFrame()`, called by the hall's draw) and `LIGHT`, which `__front.budget` reads (3.8, D131) | A3, A6 (LAMP and the step-down) |
 | `20-world.js` | the TileMap and rooms from the plan; doors, rings, signs, the **!** marks (A2, :123) | A1 (one room), A2, A3 (the pillars, the Hall's four braziers and the Gate drawn), A4, A6 (the toys drawn from `drawWorld`; the Gate's light growing, :168) |
-| `30-hero.js` | the Wanderer, Ilsa, movement, the kata, motion capture | A1 (walking), A2 (walking where sent), A3, A6 |
+| `30-hero.js` | the Wanderer, Ilsa, movement, motion capture (his pose takes the kata's from `60-toys.js`) | A1 (walking), A2 (walking where sent), A3, A6 |
 | `40-cards.js` | station and Gate cards, the inbox, the waystone, the pause menu's items, the map | A2, A3, A4 |
 | `50-arrive.js` | hashes, `leave()`, returns, `pageshow`, the opening | A2, A3 |
 | `55-list.js` | the list view's pad: its scroll and follow (A1's list scene, `follow()`, `to()` and Back to the hall are in `99-start.js`; the pause menu's Every page is in `40-cards.js`, with the hall's other pause items) | A2 |
-| `60-toys.js` | the dummies (Emberdeep's spring and draw, `92-gallery.js:18-42`), braziers, embers, pads, runes, idle | A3 (the runes), A6 |
+| `60-toys.js` | the dummies (Emberdeep's spring and draw, `92-gallery.js:18-42`) and the kata (`E.Combo`, `titleKata`), braziers, embers, pads, runes, idle | A3 (the runes), A6 |
 | `70-audio.js` | sounds and the song | A3 |
 | `99-start.js` | the scenes, start, the handles | A1, A2, A3 (the `opening` and `budget` handles, the opening in the hall scene, `stateHash`), A4 (the map's key in the hall scene's update, its one `hud()` call a step, the leave and blank scenes clearing it), A6 (SWING in the touch buttons and the update, the toys' USE, `hudFor`, the `toys` handle, `stateHash`, `snapshot`) |
 
@@ -1305,9 +1305,9 @@ opening's branch comes from `E.store`, which a replay restores (engine:11416-114
 
 | What | Today | With the hall | Limit (the build fails past it) |
 | --- | --- | --- | --- |
-| `index.html` | 13,748,408 B at v0.108.11; 13,851,202 B at A1; 13,900,199 B at A2 (v0.110.0); 13,963,214 B at A3 (v0.111.0); 13,996,089 B at A4; 13,998,649 B at A5 | about 14.0 MB (code 150-190 KB, lines about 90 KB, CSS and markup about 6 KB) | 15,204,352 B (14.5 MiB; 52in1 takes 15 MiB) |
-| the head | 8,567 B at v0.108.11; 91,166 B at A1; 97,915 B at A2; 100,499 B at A3 (its lines 86,133 B, the bootstrap's script 5,860 B, the hall's CSS 1,933 B); 109,497 B at A4 (its lines 91,701 B, the hall's CSS 5,363 B); 109,817 B at A5 (its lines the same) | about 111-114 KB (corrected at A4, which alone passed the first estimate of 104-106: 8.6 KB before the hall; the bootstrap 3.8 KB more, its script 5.9 KB for the list's 2.1 KB; the hall's CSS 1.9 KB at A1, 5.4 KB at A4; the lines 76.9 KB at A1, 83.6 KB at A2, 86.1 KB at A3, 91.7 KB at A4, about 94-96 KB at the end) | 120,000 B, a warning past 112,000 (52in1 refuses over 128 KB) |
-| the `src/front` part | 15,581 B at A1; 57,707 B at A2; 118,138 B at A3 (78,470 B under the limit for A4 to A7); 142,015 B at A4 (54,593 B under it); 143,021 B at A5 (53,587 B under it) | 150-190 KB (near its top: A3 alone added about 60 KB) | 196,608 B |
+| `index.html` | 13,748,408 B at v0.108.11; 13,851,202 B at A1; 13,900,199 B at A2 (v0.110.0); 13,963,214 B at A3 (v0.111.0); 13,996,089 B at A4; 13,998,649 B at A5; 14,034,019 B at A6 | about 14.0 MB (code 150-190 KB, lines about 90 KB, CSS and markup about 6 KB) | 15,204,352 B (14.5 MiB; 52in1 takes 15 MiB) |
+| the head | 8,567 B at v0.108.11; 91,166 B at A1; 97,915 B at A2; 100,499 B at A3 (its lines 86,133 B, the bootstrap's script 5,860 B, the hall's CSS 1,933 B); 109,497 B at A4 (its lines 91,701 B, the hall's CSS 5,363 B); 109,817 B at A5 (its lines the same); 111,557 B at A6 (its lines 93,087 B, the hall's CSS 6,063 B) | about 111-114 KB (corrected at A4, which alone passed the first estimate of 104-106: 8.6 KB before the hall; the bootstrap 3.8 KB more, its script 5.9 KB for the list's 2.1 KB; the hall's CSS 1.9 KB at A1, 5.4 KB at A4; the lines 76.9 KB at A1, 83.6 KB at A2, 86.1 KB at A3, 91.7 KB at A4, about 94-96 KB at the end) | 120,000 B, a warning past 112,000 (52in1 refuses over 128 KB) |
+| the `src/front` part | 15,581 B at A1; 57,707 B at A2; 118,138 B at A3 (78,470 B under the limit for A4 to A7); 142,015 B at A4 (54,593 B under it); 143,021 B at A5 (53,587 B under it); 176,651 B at A6 (19,957 B under it) | 150-190 KB (near its top: A3 alone added about 60 KB) | 196,608 B |
 | readable copies of the engine | 1 | 1 | 1 (`front-test` counts the exact banner); the 3D starter keeps its own minified engine (about 0.5 MB) |
 
 At A3 the head is 100,499 B: 11,501 B under the warning and 19,501 B under the limit (A3's lines, Ilsa's, the logo, the
@@ -1316,12 +1316,14 @@ under the limit. A4 took 8,998 B: its lines 5,568 B (the wings' signs, the map, 
 notice, the prompts; their notes for the translator about as much again as the English), and the hall's CSS 3,430 B (the
 bar at ten feet, the toast, Copy a note's box, the map, the two columns, the highlight, the phone's tip; the review cut
 its comments to one-line pointers, 3.8 saying what each rule is for). At A5 it is 109,817 B: 2,183 B under the warning
-and 10,183 B under the limit (the part 143,021 B). A6's toys add about 1.7-2.7 KB of lines (3.10's item 6: the prompts
-and touch labels, the embers' count, LAMP's phone tip, the pads' names if words; no runes: theirs were A3's, with no
-lines of their own; SWING's name is A1's, `action.swing`), so the head may pass the warning at A6, about 7.5-8.5 KB
-under the limit. To stay under it, a pad shows its call (the `{code}` value in its one tip line) rather than a name of
-its own as a word; otherwise accept the warning (the build only warns, `tools/build.mjs:334`) and leave the remedy below
-to A7. A7 adds more lines (its stragglers), so the head ends past the warning, under the limit, with about 6-9 KB left.
+and 10,183 B under the limit (the part 143,021 B). At A6 it is 111,557 B: 443 B under the warning and 8,443 B under
+the limit. A6 took 1,740 B, within the 1.7-2.7 KB forecast: its lines 1,329 B (the prompts and touch labels, the
+embers' count, a pad's tip and LAMP's phone line; a pad shows its call, the `{code}` value in its one tip line, never a
+name of its own as a word; SWING's name is A1's, `action.swing`), the hall's CSS 411 B (a tip as wide as its words, the
+phone's HUD column). The part is 176,651 B (A6 added 33,630 B), 19,957 B under its limit: room for A7's code (`?lang`
+carried into the routes; its DESIGN.md, README and logs are no part of it). A7 adds more lines (its stragglers), so the
+head passes the warning at A7 (accepted: the build only warns, `tools/build.mjs:334`) and ends under the limit with
+about 6-8 KB left; the remedy below is A7's if the limit comes near.
 Where the warning comes: retire tried To check notes first (about 1.3 KB of lines each: the 31 notes' `labs.check.*`
 lines average 1,260 B at A2), then move the CSS only a screen or the HUD reads (about 3 KB: the toast, Copy a note's
 box, the map, the two columns, the highlight) out of the head, into a `<style>` the hall's part adds at its start,
@@ -1989,8 +1991,9 @@ file; `test:changed` is green; squash-merged; and the full `npm test` in the bac
 
 Done when `front-test` drives every toy through `__front.toys` and the engine's input (group 18); no toy's state reads
 a real clock or the frame rate (`game.fps`, `game.hz`, `game.stats`, `performance.now`, `Date.now`): group 18 steps
-them by `game.advance` with no frame drawn but for LAMP's phone check, and LAMP's step-down only draws, as A3's does;
-the toys' bits are in `game.stateHash`; case 10 replays exactly; and the kata's filmstrip (`--out` under
+them by `game.advance`, drawing a frame only where a check reads one (the swing's ribbon, the toys clear of the !s, the
+Board's ember, LAMP's phone check and the run at 60 and 120 frames a second), and LAMP's step-down only draws, as A3's
+does; the toys' bits are in `game.stateHash`; case 10 replays exactly; and the kata's filmstrip (`--out` under
 `check-output/`, `--compare` implying `--seed 1`) has been read; `test:changed` is green; merged.
 
 ### A7. Languages, budgets, filmstrips and docs · v0.115.0
@@ -2008,7 +2011,8 @@ the toys' bits are in `game.stateHash`; case 10 replays exactly; and the kata's 
    the head for 52in1's translator; how to add a wing).
 7. The README: the Waystone Hall in `## Try it` (:108), beside the Labs row (:121, its play file's clause as A5 left
    it).
-8. `docs/FEEDBACK-LOG.md`: the engine gaps of section 9 (eleven at A4, fourteen from A6's facts check), counted by theme.
+8. `docs/FEEDBACK-LOG.md`: the engine gaps of section 9 (eleven at A4, fourteen from A6's facts check, seventeen after
+   A6's build and review), counted by theme.
 9. `CLAUDE.md`: in its opening paragraph, "the front door, the Waystone Hall at `index.html`'s root (`src/front/`, its
    contract `src/front/DESIGN.md`)"; among the fast checks, `node tools/ed-syntax.mjs --all --dir src/front`.
 
