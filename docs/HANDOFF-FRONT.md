@@ -2224,7 +2224,7 @@ nothing of section 8 but question 10: in B1's front-door bullet, "and section 8'
 answer to `docs/HANDOFF-FRONT.md` section 8 becomes a change (D130 or D129 amended for questions 4 and 6;
 `src/front/DESIGN.md`'s Open questions brought up to date); then that file goes, every reference to it repointed (A8's
 list)"; and this file beside `docs/HANDOFF-REVIEW.md` and `docs/HANDOFF-CONTROLS.md` among those that go before it,
-in its Status (:8-9) and Part C's handoffs line (:107-108). The file stays while section 8 waits on the owner, then
+in its Status (:8-9) and Part C's handoffs line (:107-109). The file stays while section 8 waits on the owner, then
 goes as finished plans do (its text stays in git); when it goes, what still cites it (`docs/HANDOFF-FINISH.md:55`,
 :59-60 and :85; its Status, :9, and Part C, :102-104 and :108, where its lines go with it; `src/front/DESIGN.md:9`,
 and its Open questions' "the plan's section 8";

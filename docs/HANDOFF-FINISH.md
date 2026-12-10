@@ -105,7 +105,8 @@ Yours to give. `docs/HANDOFF-COOP.md` was scrapped for it in v0.108.3; its text 
 - **D55:** the compact edition split, dropped or kept, as the owner says.
 - **A call the owner undoes:** reverted in its own commit; its decision says so.
 - **The handoffs:** a part done, its line goes. `docs/HANDOFF-REVIEW.md`, `docs/HANDOFF-CONTROLS.md` and
-  `docs/HANDOFF-FRONT.md` go when they are done, every reference to them repointed, and this file last.
+  `docs/HANDOFF-FRONT.md` go when nothing in them is left (the front door's once each answer to its section 8 has
+  become a change), every reference to them repointed, and this file last.
 
 ## Done means
 
