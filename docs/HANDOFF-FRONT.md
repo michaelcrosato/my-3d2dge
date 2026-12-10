@@ -1150,17 +1150,23 @@ opening's branch comes from `E.store`, which a replay restores (engine:11416-114
 
 | What | Today | With the hall | Limit (the build fails past it) |
 | --- | --- | --- | --- |
-| `index.html` | 13,748,408 B at v0.108.11; 13,851,202 B at A1; 13,900,199 B at A2 (v0.110.0); 13,963,214 B at A3 (v0.111.0) | about 14.0 MB (code 150-190 KB, lines about 90 KB, CSS and markup about 6 KB) | 15,204,352 B (14.5 MiB; 52in1 takes 15 MiB) |
-| the head | 8,567 B at v0.108.11; 91,166 B at A1; 97,915 B at A2; 100,499 B at A3 (its lines 86,133 B, the bootstrap's script 5,860 B, the hall's CSS 1,933 B) | about 104-106 KB (8.6 KB before the hall; the bootstrap 3.8 KB more, its script 5.9 KB for the list's 2.1 KB; the hall's CSS 1.9 KB at A1, about 4-5 KB at the end; the lines 76.9 KB at A1, 83.6 KB at A2, 86.1 KB at A3, about 90 KB at the end) | 120,000 B, a warning past 112,000 (52in1 refuses over 128 KB) |
-| the `src/front` part | 15,581 B at A1; 57,707 B at A2; 118,138 B at A3 (78,470 B under the limit for A4 to A7) | 150-190 KB (near its top: A3 alone added about 60 KB) | 196,608 B |
+| `index.html` | 13,748,408 B at v0.108.11; 13,851,202 B at A1; 13,900,199 B at A2 (v0.110.0); 13,963,214 B at A3 (v0.111.0); 13,996,105 B at A4 | about 14.0 MB (code 150-190 KB, lines about 90 KB, CSS and markup about 6 KB) | 15,204,352 B (14.5 MiB; 52in1 takes 15 MiB) |
+| the head | 8,567 B at v0.108.11; 91,166 B at A1; 97,915 B at A2; 100,499 B at A3 (its lines 86,133 B, the bootstrap's script 5,860 B, the hall's CSS 1,933 B); 109,497 B at A4 (its lines 91,701 B, the hall's CSS 5,363 B) | about 111-114 KB (corrected at A4, which alone passed the first estimate of 104-106: 8.6 KB before the hall; the bootstrap 3.8 KB more, its script 5.9 KB for the list's 2.1 KB; the hall's CSS 1.9 KB at A1, 5.4 KB at A4; the lines 76.9 KB at A1, 83.6 KB at A2, 86.1 KB at A3, 91.7 KB at A4, about 94-96 KB at the end) | 120,000 B, a warning past 112,000 (52in1 refuses over 128 KB) |
+| the `src/front` part | 15,581 B at A1; 57,707 B at A2; 118,138 B at A3 (78,470 B under the limit for A4 to A7); 142,031 B at A4 (54,577 B under it) | 150-190 KB (near its top: A3 alone added about 60 KB) | 196,608 B |
 | readable copies of the engine | 1 | 1 | 1 (`front-test` counts the exact banner); the 3D starter keeps its own minified engine (about 0.5 MB) |
 
 At A3 the head is 100,499 B: 11,501 B under the warning and 19,501 B under the limit (A3's lines, Ilsa's, the logo,
-the version, the Gate's card and the opening, took 2,584 B). A4's lines (the wings' signs, the map, Copy a note, Open
-and record, the 3D notice) come out of that. At the end about 14-16 KB of the head is left: about 11
-more To check notes at about 1.3 KB of lines each (the 31 notes' `labs.check.*` lines average 1,260 B at A2). To
-check is meant to empty: retire tried notes before moving the block out of the head, which would hide it from 52in1's
-translator and needs a logged deviation first.
+the version, the Gate's card and the opening, took 2,584 B). At A4 it is 109,497 B: 2,503 B under the warning and
+10,503 B under the limit. A4 took 8,998 B: its lines 5,568 B (the wings' signs, the map, Copy a note, Open and record,
+the 3D notice, the prompts; their notes for the translator about as much again as the English), and the hall's CSS
+3,430 B (the bar at ten feet, the toast, Copy a note's box, the map, the two columns, the highlight, the phone's tip;
+the review cut its comments to one-line pointers, 3.8 saying what each rule is for). A5 to A7 add more lines (A6's
+toys and runes, A7's stragglers), so the head ends past the warning, under the limit, with about 6-9 KB left. Where
+the warning comes: retire tried To check notes first (about 1.3 KB of lines each: the 31 notes' `labs.check.*` lines
+average 1,260 B at A2), then move the CSS only a screen or the HUD reads (about 3 KB: the toast, Copy a note's box, the
+map, the two columns, the highlight) out of the head, into a `<style>` the hall's part adds at its start, before any
+screen (a reversible call). To check is meant to empty: retire tried notes before moving the lines' block out of the
+head, which would hide it from 52in1's translator and needs a logged deviation first.
 
 ## 5. Tests
 

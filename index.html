@@ -934,46 +934,37 @@ footer .ver{margin-top:6px;font-size:12px;opacity:.8}
 .intro a.go:hover{filter:brightness(1.08)}.intro a.go:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 </style>
 <style>
-/* the Waystone Hall (src/front; the play file's root only): the bootstrap sets html.front where the hall runs, and
-   html.listview where it shows the list over it (tools/play.mjs). Its bar, canvas and boot screen show only then */
+/* the Waystone Hall (src/front; why each rule: docs/HANDOFF-FRONT.md 3.8): html.front where it runs, html.listview
+   where it shows the list (tools/play.mjs) */
 html:not(.front) #e3-boot{display:none!important}
 html:not(.front):not(.listview) #front-bar,html:not(.front) #front-stage{display:none}
-/* the page never scrolls or zooms under the hall (no touch gesture of its own: a scroller, a tall card, gives panning
-   back), as tall as the browser's bars leave it */
+/* no page scroll, zoom or gesture under the hall (a scroller gives panning back), 100dvh tall */
 html.front,html.front body{height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;touch-action:none;background:#05040a}
 html.front body{padding:0}
 html.front main{display:none}
 html.front #front-stage{position:fixed;inset:0;z-index:1}
 html.front #front-screen{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#05040a;touch-action:none}
 html.front #front-bar,html.listview #front-bar{display:flex;flex-wrap:wrap;gap:8px}
-/* the bar inside the safe area, 60 px or more from the corner button (8 px in from the right inset, 44 wide) */
+/* the bar in the safe area, 60 px from the corner button */
 html.front #front-bar{position:fixed;z-index:41;top:max(8px,env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));max-width:calc(100% - 128px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
 html.front #front-bar a,html.listview #front-bar a{min-width:44px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;gap:.3em;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(8,8,18,.72);color:#f4f0ff;font:600 15px/1.2 system-ui,sans-serif;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 html.front #front-bar a:focus-visible,html.listview #front-bar a:focus-visible{outline:2px solid #ffd36a;outline-offset:2px}
 html.front #front-bar b,html.listview #front-bar b{color:#ffd36a}
-/* the bar at ten feet (A4): its words grow with the window as the Shell's do (15 px to 30 at 1,875 across); .35 once a
-   pad is in use (html.front-pad: 99-start.js) */
+/* at ten feet; .35 under a pad (front-pad: 99-start.js); hidden over a screen (front-shell: 40-cards.js) */
 html.front #front-bar{--bs:clamp(15px,calc(min(100vw,177.78vh)*.016),30px);gap:calc(var(--bs)*.53);transition:opacity .4s}
 html.front #front-bar a{font-size:var(--bs);min-height:calc(var(--bs)*2.93);padding:0 calc(var(--bs)*.8);border-radius:calc(var(--bs)*.67)}
 html.front.front-pad #front-bar{opacity:.35}
 @media (prefers-reduced-motion:reduce){html.front #front-bar{transition:none}}
-/* hidden while a Shell screen lies under it, or Copy a note's box shows (40-cards.js shellChanged) */
 html.front.front-shell #front-bar{visibility:hidden}
-/* where the Shell's toast comes down from the top (wider than 640 px: a phone on its side, a desktop, a TV), below it;
-   gone, it rises the 48 px further too (else its last lines stay showing under the bar) */
+/* the Shell's toast below the bar, and wholly gone; an upright phone's tip under it (--front-bar-b: 40-cards.js) */
 @media (min-width:641px){html.front .esh-toast{top:calc(var(--pt) + 48px)}html.front .esh-toast:not(.on){transform:translate(-50%,calc(-100% - 78px))}}
-/* an upright phone: the Shell's tip (a scaffold's question) under the bar (--front-bar-b: 40-cards.js shellChanged), not
-   mid-screen over him, where the engine stands it under 640 px */
 @media (max-width:640px){html.front .esh-tip{bottom:auto;top:calc(var(--front-bar-b,104px) + 8px)}}
-/* Copy a note's box (40-cards.js copyBox): over the card, as a Shell screen over another */
+/* Copy a note's box (40-cards.js copyBox) */
 html.front #front-copy{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:calc(var(--pt) + 46px) var(--pr) var(--pb) var(--pl);background:#04060aee;pointer-events:auto}
 html.front #front-copy textarea{display:block;width:100%;min-height:96px;margin-top:12px;padding:8px 10px;resize:none;border:1px solid var(--line);border-radius:4px;background:#00000059;color:var(--ink);font:12px/1.45 ui-monospace,monospace;user-select:text;-webkit-user-select:text}
 html.front #front-copy textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 html.front #front-copy button{min-height:44px}
-/* the Shell's map (A4): its canvas no taller than its screen leaves room for (the title, the words, Back and the hints
-   above and below it), so the map fits without scrolling; its width follows, and its pick reads the drawn size (the
-   engine's onPick). On a screen wider than tall (a TV, a desktop, a phone on its side) the map stands beside its words,
-   as tall as the screen, so it is drawn twice the size or more */
+/* the map fitting its screen, beside its words on a wide one (40-cards.js openMap) */
 html.front .esh-sh{container-type:size}
 html.front .esh-map{width:auto;max-width:100%;max-height:calc(100cqh - 250px);margin-inline:auto}
 @container (orientation:landscape){
@@ -981,16 +972,14 @@ html.front .esh-mod:has(>.esh-map){display:grid;grid-template-columns:minmax(220
 html.front .esh-mod:has(>.esh-map)>*{grid-column:1}
 html.front .esh-mod:has(>.esh-map)>.esh-map{grid-column:2;grid-row:1/-1;max-height:calc(100cqh - 52px);margin-top:0}
 }
-/* the hall's screens on a wide window (A4): words left, buttons right; 36 px buttons where the Shell's scale is 1.22 or
-   more (44 CSS px or more), so a page of six rows, the directory and a note's card fit a 16:9 panel unscrolled */
+/* the screens on a wide window: words left, buttons right, 36 px buttons from the Shell's scale 1.22 */
 @media (orientation:landscape) and (min-width:900px) and (min-height:500px){
 html.front .esh-sh .esh-mod:not(.esh-wide){width:min(780px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:repeat(5,auto) 1fr;column-gap:28px;align-items:start}
 html.front .esh-sh .esh-mod:not(.esh-wide)>*{grid-column:1}
 html.front .esh-sh .esh-mod:not(.esh-wide)>.esh-btns{grid-column:2;grid-row:1/-1;margin-top:0;gap:6px}
 }
 @media (orientation:landscape) and (min-width:1070px) and (min-height:602px){html.front .esh-sh .esh-mod:not(.esh-wide) button{min-height:36px;padding:7px 14px}}
-/* one highlight at ten feet (A4): where the focus shows (a key or a pad moved it) the focused button takes the gold the
-   Shell gives a screen's first, and that one goes plain (the engine's .esh button, my-3d2dge.js:10160-10161) */
+/* one highlight: the gold of the engine's .esh button.pri moves with a shown focus */
 html.front .esh-sh .esh-btns:has(button:focus-visible) button.pri:not(:focus-visible){background:#ffffff0f;border-color:#ffffff2c;color:var(--ink)}
 html.front .esh-sh .esh-btns button:focus-visible{background:var(--accent);border-color:var(--accent);color:#16130e}
 /* the list view: the bar in the page's flow above the list (fixed, it would cover the list's own jump bar), and none
