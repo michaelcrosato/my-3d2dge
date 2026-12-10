@@ -219,7 +219,9 @@ console.log('10. the play file\'s Waystone Hall: its opening, played out, then t
     await p.waitForTimeout(600); await p.keyboard.press('Escape');
     if (!(await on(() => !__front.ui.screen))) opened = null;
     await p.waitForTimeout(300);
-    for (const [k, ms] of [['KeyD', 700], ['KeyS', 500], ['KeyW', 400], ['KeyA', 900], ['ArrowUp', 300]]) { await p.keyboard.down(k); await p.waitForTimeout(ms); await p.keyboard.up(k); await p.waitForTimeout(120); }
+    // (the walk ends with a long step up: its legs before it nearly cancel, and the anvil can stop the left one, so
+    // under load he could end within 8 units of the ring he left)
+    for (const [k, ms] of [['KeyD', 700], ['KeyS', 500], ['KeyW', 400], ['KeyA', 900], ['ArrowUp', 700]]) { await p.keyboard.down(k); await p.waitForTimeout(ms); await p.keyboard.up(k); await p.waitForTimeout(120); }
     await p.waitForTimeout(300);
   }, PROBE10);
   const r = check('front-hall', hall, PROBE10), end = JSON.parse(hall.state), from = { x: 32.5 * 16, y: 48.5 * 16 };   // (the circle, src/front/00-core.js)
