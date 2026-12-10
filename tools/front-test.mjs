@@ -76,8 +76,8 @@
 //      box) 44x44 or more and what a tap at its centre hits (the bar hidden over a screen it would cover); a notched
 //      phone's safe areas, upright and on its side (Ilsa's word below the bar there); no page scroll or zoom under a
 //      pinch or a swipe, a tall card's own box still scrolling, the page as tall as the window
-//  13. lights (A3): a coarse pointer leaves them off; a desktop's rule lights the hall, force(40) turns them off within
-//      2 s, the list view (L) off; 300 frames stepped by hand give the same stateHash with and without the step-down
+//  13. lights (A3): a coarse pointer leaves them off; a desktop's rule lights the hall; held lit by force(5) on any
+//      machine, force(40) turns them off within 2 s, the median 40; the list view (L) off; 300 frames stepped by hand give the same stateHash with and without the step-down
 //  14. the opening (A3): on a page still loading, the first frame on the Gate and the camera still until
 //      DOMContentLoaded, then the pan, the fall, the landing and the end in order, at the start zoom on every frame (1.25;
 //      1 at 390x844, camera.tall), Land_Three_Point from its .47 s at touchdown (the crouch alone with no motion capture), the
@@ -1674,12 +1674,23 @@ console.log('13. lights');
   await p.waitForTimeout(2200);   // (a whole window of real frames first)
   const b0 = await p.evaluate(() => ({ rule: __front.budget.rule, lit: __front.budget.lit, median: __front.budget.median }));
   check(b0.rule && !errors.length, `a desktop: the rule lights the hall (lit ${b0.lit}, the median frame ${b0.median.toFixed(1)} ms)`, `a desktop: ${JSON.stringify(b0)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
-  const t0 = Date.now();
-  await p.evaluate(() => __front.budget.force(40));
-  const off = await p.waitForFunction(() => !__front.budget.lit, null, { timeout: 2000, polling: 50 }).then(() => true, () => false), took = Date.now() - t0;
-  const b1 = await p.evaluate(() => ({ lit: __front.budget.lit, enabled: __front.game.lights.enabled, median: __front.budget.median }));
-  check(off && !b1.enabled && b1.median >= 40 && !errors.length, `force(40): the lights off in ${took} ms (2 s at most), the median ${b1.median} ms`, `force(40): ${JSON.stringify({ off, took, b1 })}`);
   await ctx.close();
+  // force(40) on a page held lit by a forced 5 ms from its first frames, whatever this machine's real costs (v0.115.2:
+  // a busy machine's real frames, 30 ms and more, could step it down before force(40) or with a real cost the median,
+  // so the check passed by itself or failed on a median under 40): lit after a whole window, then off within 2 s, the
+  // median exactly 40 (every cost in the window a forced one)
+  {
+    const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
+    await p.evaluate(() => __front.budget.force(5));
+    await p.waitForTimeout(2600);   // (a whole window of forced costs: the real frames before force(5) gone from it)
+    const held = await p.evaluate(() => ({ lit: __front.budget.lit, enabled: __front.game.lights.enabled, median: __front.budget.median }));
+    const t0 = Date.now();
+    await p.evaluate(() => __front.budget.force(40));
+    const off = await p.waitForFunction(() => !__front.budget.lit, null, { timeout: 2000, polling: 50 }).then(() => true, () => false), took = Date.now() - t0;
+    const b1 = await p.evaluate(() => ({ lit: __front.budget.lit, enabled: __front.game.lights.enabled, median: __front.budget.median }));
+    check(held.lit && held.enabled && held.median === 5 && off && !b1.enabled && b1.median === 40 && !errors.length, `force(40): held lit by a forced 5 ms (the median 5), then the lights off in ${took} ms (2 s at most), the median 40 ms`, `force(40): ${JSON.stringify({ held, off, took, b1 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+    await ctx.close();
+  }
   const L = await open(PLAY + '#hall'); await hallRuns(L.p);
   await L.p.keyboard.press('l'); await L.p.waitForFunction(() => __front.game.sceneName === 'list', null, { timeout: 5000 }).catch(() => {});
   await L.p.waitForTimeout(300);
