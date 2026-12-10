@@ -5,6 +5,36 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.112.0 (2026-12-10)
+
+- **Emberdeep**: the Waystone Hall's wings dressed, dark: the Animation lab's mannequin on its anvil, a seeded
+  `E.Humanoid` taking a pose in turn on game time; each wing's sign with its line beneath its name, south of the
+  Forge's and the Workshop's doors so its words stand clear of Ilsa and the Board; a small sign on each scaffold, its
+  question the HUD's tip while the Wanderer stands on its ring; the far walls standing in both views.
+- **Emberdeep**: the hall's map (M, the pause menu's Map): the wings' names and a **!** for each page with a note still
+  to try, beside its words on a window wider than tall; a click on a place carries him there and opens its card, on the
+  floor walks him there; on a phone a tap opens the directory at the nearest wing. A minimap on a desktop and a TV
+  (none under a coarse pointer), and by a place a prompt naming USE's key or button in the engine's glyph.
+- **Emberdeep**: a note's card gains Copy a note (its title, the build and the route; where the clipboard is missing
+  or refuses, and always in a recorded or replayed session, a selected read-only box) and Open and record (the route
+  with `record=1` before its `#`, the card saying to save the session there before coming back). A 3D page's card says
+  what the browser lacks (WebGL 2, WebAssembly with SIMD, import maps) and never stops Play.
+- **Emberdeep**: the phone pass: an upright phone at zoom 1 (D130 amended), the bar hidden over the hall's screens, a
+  scaffold's tip under the bar, every target at least 44 px. The TV pass: the hall's screens in two columns on a wide
+  window, none scrolling at 1920x1080 or 1280x800 but a long note's card, whose words the right stick scrolls; the bar
+  at ten-foot size and dimmed after a pad input; one highlight, the gold moving with the focus; the Shell's paper
+  opaque, so nothing in the world shows through.
+- **Tools**: `front-test` groups 5 (the Annex a test makes, drawn; the signs' words clear), 6 (the map's markers as
+  handed to it, a pick, Copy a note four ways and in a session, Open and record, the 3D notice), 12 (every target at
+  390x844, the tip under the bar), 15 (the slow link's first paint and frame, the frame cost on a phone, a desktop and
+  a TV) and 17 (a stubbed pad at 1920x1080: every station through the waystone, no screen scrolling, the right stick on
+  a long card, the bar's size and dimming); group 10 checks the Emberdeep menu words a card copies; `replay-test`'s
+  case 11 replays Copy a note recorded where the clipboard refuses; `tools/test-run.mjs` runs the front suite when
+  Emberdeep's menu or developer tools change.
+- **Docs**: `docs/HANDOFF-FRONT.md`'s facts checked against v0.111.0 and corrected; A4's calls written in where they
+  were made; section 9 gains five engine gaps the hall met; 4.8's budgets at A4; A3's commit and main's full test after
+  A3 in Progress.
+
 ## 0.111.0 (2026-12-09)
 
 - **Emberdeep**: the Waystone Hall takes Emberdeep's look, dark: the title room's pillars (wall type 2) and four
