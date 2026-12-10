@@ -75,7 +75,8 @@
 //      camera's smoothing back after; a key, a click and Escape skip it (doing nothing else, the title song from it; P
 //      pauses it, held), and at 390x844 with touch a tap and the bar's To check (the inbox); the bar's Play Emberdeep
 //      during it ends it (Back irises on the circle); a reload irises on the circle (A5: wider than a phone, Ilsa's line
-//      with the logo up at the foot, clear of it, and kept there as a key fades the logo); #at/, #gate, #board and #wing/
+//      with the logo up at the foot, clear of it, kept there as a key fades the logo, html.front-logo off once it has
+//      gone); #at/, #gate, #board and #wing/
 //      never play it; reduced motion cuts it; the waystone directory's footer the version after it; no
 //      AudioContext through it and its landing until the first key, click or tap (nor after a pad's press), then
 //      Emberdeep's title song and sounds, the song stopped in the list view
@@ -1660,6 +1661,12 @@ const SKIPPED = () => { const F = __front, s = F.game.audio.song; return { ph: F
   const t0 = await toastAt(); await p.keyboard.press('KeyD'); await p.waitForTimeout(400); const t1 = await toastAt();
   check(t0.said === 'back' && t0.logo && t0.top > t0.h / 2 && t0.bottom <= t0.h && t1.top === t0.top && !errors.length, `a later visit at 1280x800: Ilsa's line with the logo up comes up from the foot (its top at ${t0.top} of ${t0.h}), clear of the logo, and stays there as a key fades the logo`,
     `the toast under the logo: ${JSON.stringify({ t0, t1 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // and once it has gone and its .5 s hold is over, html.front-logo comes off: the key faded the logo, and nothing
+  // leaves the toast's place at the foot
+  const gone = await p.waitForFunction(() => !document.querySelector('.esh-toast.on'), null, { timeout: 10000 }).then(() => true, () => false); await p.waitForTimeout(600);
+  const t2 = await p.evaluate(() => document.documentElement.className);
+  check(gone && !/\bfront-logo\b/.test(t2) && !errors.length, 'and once Ilsa\'s line has gone (its .5 s hold over), html.front-logo is off: the key faded the logo, the toast\'s place given back',
+    `html.front-logo after the toast: ${JSON.stringify({ gone, html: t2 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
   const { p: q, ctx: qc, errors: qe } = await open('about:blank', { init: SCENES }), none = [];
   for (const h of ['#at/line/emberwell', '#gate', '#board', '#wing/forge']) { await q.goto('about:blank'); await q.goto(PLAY + h); await hallDrawn(q); await q.waitForTimeout(200); const v = await visit(q); if (v.kind !== 'none' || v.phase !== 'none' || v.hidden || v.z) none.push(h + ' ' + JSON.stringify(v)); }
