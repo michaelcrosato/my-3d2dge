@@ -23,6 +23,8 @@ html.front.front-pad #front-bar{opacity:.35}
 html.front.front-shell #front-bar{visibility:hidden}
 /* the Shell's toast below the bar, and wholly gone; an upright phone's tip under it (--front-bar-b: 40-cards.js) */
 @media (min-width:641px){html.front .esh-toast{top:calc(var(--pt) + 48px)}html.front .esh-toast:not(.on){transform:translate(-50%,calc(-100% - 78px))}}
+/* while the logo shows (front-logo: 99-start.js), the toast at the foot, clear of it */
+@media (min-width:641px){html.front.front-logo .esh-toast{top:auto;bottom:calc(var(--pb) + 32px)}html.front.front-logo .esh-toast:not(.on){transform:translate(-50%,calc(100% + 64px))}}
 @media (max-width:640px){html.front .esh-tip{bottom:auto;top:calc(var(--front-bar-b,104px) + 8px)}}
 /* Copy a note's box (40-cards.js copyBox) */
 html.front #front-copy{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:calc(var(--pt) + 46px) var(--pr) var(--pb) var(--pl);background:#04060aee;pointer-events:auto}

@@ -16,10 +16,12 @@
 //   9. a session recorded inside 52in1 with a DualSense (a stand-in for its companion, window.AIHubSettings): a flick on
 //      the controller's touchpad turns the bag's page; the replay, with no hub, hears the touchpad as recorded
 //      (E.session.stream) and turns it too
-//  10. a session recorded in the play file's Waystone Hall (index.html?record=1#hall, src/front; D128) replays on the play
-//      file: the waystone to the Forge, an anvil's card opened and closed (A2), and a walk (the hero off the circle). And where replay.mjs replays each kind of address: /
-//      recorded on v0.91.0 on Emberdeep, on v0.109.0 on the play file; a clone's index.html from disk on the play file,
-//      even under a folder named game; the handoff package's /game/index.html on its own game/index.html
+//  10. a session recorded at the play file's root, its home the Waystone Hall (index.html?record=1, src/front; D123, D128),
+//      replays on the play file: the opening played out, the waystone to the Forge, an anvil's card opened and closed
+//      (A2), and a walk (the hero off the circle). And where replay.mjs replays each kind of address: / recorded on
+//      v0.91.0 on Emberdeep, on v0.109.0 (#hall) and on v0.113.0 (the bare root) on the play file; a clone's index.html
+//      from disk on the play file, even under a folder named game; the handoff package's /game/index.html on its own
+//      game/index.html
 //  11. a hall session recorded where the clipboard refuses (Copy a note's box, closed by Escape, then the card) replays
 //      where it would take the text: in a session the hall shows the box either way, so the replay closes the same things
 // Usage: node tools/replay-test.mjs   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on failure.
@@ -204,7 +206,7 @@ console.log('10. the play file\'s Waystone Hall: its opening, played out, then t
 {
   const PROBE10 = '[__front.hero.x, __front.hero.y, __front.hero.facing, __front.game.sceneName, My3D2dge.session.frame, __front.ui.screen, __front.card]';
   let opened = null, ring = null;   // (the card opened, and where the swirl left him: that station's ring, and him on it)
-  const hall = await record('front-hall', 'index.html?record=1#hall', { viewport: { width: 960, height: 540 } }, async p => {
+  const hall = await record('front-hall', 'index.html?record=1', { viewport: { width: 960, height: 540 } }, async p => {
     // the opening (a first visit's: the pan, the fall, the landing) plays out untouched, so the replay plays it too
     await p.waitForFunction(() => window.__front && __front.frames > 0 && __front.opening.phase === 'done', null, { timeout: 60000 }); await p.waitForTimeout(800);
     // the waystone (T), the Forge, its first anvil: the swirl carries him to its ring and opens its card; Escape closes it
@@ -217,7 +219,9 @@ console.log('10. the play file\'s Waystone Hall: its opening, played out, then t
     await p.waitForTimeout(600); await p.keyboard.press('Escape');
     if (!(await on(() => !__front.ui.screen))) opened = null;
     await p.waitForTimeout(300);
-    for (const [k, ms] of [['KeyD', 700], ['KeyS', 500], ['KeyW', 400], ['KeyA', 900], ['ArrowUp', 300]]) { await p.keyboard.down(k); await p.waitForTimeout(ms); await p.keyboard.up(k); await p.waitForTimeout(120); }
+    // (the walk ends with a long step up: its legs before it nearly cancel, and the anvil can stop the left one, so
+    // under load he could end within 8 units of the ring he left)
+    for (const [k, ms] of [['KeyD', 700], ['KeyS', 500], ['KeyW', 400], ['KeyA', 900], ['ArrowUp', 700]]) { await p.keyboard.down(k); await p.waitForTimeout(ms); await p.keyboard.up(k); await p.waitForTimeout(120); }
     await p.waitForTimeout(300);
   }, PROBE10);
   const r = check('front-hall', hall, PROBE10), end = JSON.parse(hall.state), from = { x: 32.5 * 16, y: 48.5 * 16 };   // (the circle, src/front/00-core.js)
@@ -225,13 +229,14 @@ console.log('10. the play file\'s Waystone Hall: its opening, played out, then t
   if (!ring || !(Math.hypot(ring[2] - ring[0], ring[3] - ring[1]) < 8)) fail(`front-hall: the swirl did not leave him on the anvil's ring (${JSON.stringify(ring)})`);
   else if (!(Math.hypot(end[0] - ring[2], end[1] - ring[3]) > 8)) fail(`front-hall: the hero never left the anvil's ring (${end[0]}, ${end[1]}): the walk replayed nothing`);
   const onFile = f => '  on ' + pathToFileURL(resolve(f)).href;   // (replay.mjs's line: the page, then its ?query and #hash)
-  if (!r.text.includes(onFile('index.html') + '?record=1#hall,')) fail('the hall\'s session was not replayed on the play file:\n' + r.text);
+  if (!r.text.includes(onFile('index.html') + '?record=1,')) fail('the hall\'s session was not replayed on the play file:\n' + r.text);
   // where replay.mjs replays a session, read from its "on" line (it prints it before the browser starts): a session of
   // case 1's with only its address and version changed; the handoff package's from its own folder, with its own copy
   const S0 = JSON.parse(readFileSync(desk.file, 'utf8'));
   for (const [what, href, version, cwd, want] of [
     ['/ on v0.91.0', '/?record=1#depth-3', '0.91.0', '.', onFile('examples/emberdeep.html') + '?record=1#depth-3,'],
     ['/ on v0.109.0', '/?record=1#hall', '0.109.0', '.', onFile('index.html') + '?record=1#hall,'],
+    ['/ on v0.113.0', '/?record=1', '0.113.0', '.', onFile('index.html') + '?record=1,'],
     ['a clone in a folder named game, from disk', '/home/someone/game/my-3d2dge/index.html?record=1#hall', '0.109.0', '.', onFile('index.html') + '?record=1#hall,'],
     ['the handoff package\'s /game/index.html', '/game/index.html?record=1#depth-3', S0.version, 'dist/handoff', onFile('dist/handoff/game/index.html') + '?record=1#depth-3,']]) {
     const file = join(out, 'choice-' + what.replace(/\W+/g, '-') + '.json');

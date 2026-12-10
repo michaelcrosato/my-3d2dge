@@ -1603,6 +1603,8 @@ An entry:
 - **Answered:** yes, the ask; the way (the home's own file, not a second file beside it) a reversible call, flagged in
   its pull request
 - **Landed in:** v0.93.0
+- **Superseded in part by D123** (v0.113.0): the home is the Waystone Hall; the list is at `#list` and `?list`, and a
+  carried page's All labs lands on `?#<page id>` (D127).
 
 ## D88 · 2026-11-14 · The ROAD kit is gone; the road module stays
 
@@ -2386,7 +2388,7 @@ An entry:
   revert.
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the owner asked for the front door,
   and the plan is `docs/HANDOFF-FRONT.md`
-- **Landed in:** v0.109.0 (dark); switched on in A5
+- **Landed in:** v0.109.0 (dark); switched on in v0.113.0 (A5: `<!-- @play-boot hall -->`, its own commit)
 
 ## D124 · 2026-12-09 · The play file's root runs the engine and the hall from parts, and falls back to the list
 
@@ -2556,3 +2558,24 @@ An entry:
   the lights loses the lights, never a step of the walk.
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request
 - **Landed in:** v0.111.0
+
+## D132 · 2026-12-10 · Every page two taps from the home's first paint; To check and the list one tap
+
+- **Principle:** 3 (verifiable without a display: humans judge from the built pages, each reached from the home)
+- **Call:**
+  - `DOCTRINE.md`'s row for principle 3 (In this repository) said every built page is "a tap away on the home page
+    (`index.html`)". With the Waystone Hall as the home (D123) it says: every page is two taps from the home's first
+    paint (the bar's **Every page**, then the page), the notes to check (the bar's **To check**) and the list
+    (**Every page**) one tap, and `?list` the plain list with no engine. By the hall itself a page takes more: a note
+    three (**To check**, its row, Play), any page four or more by the waystone (its TRAVEL or T, a wing, a station,
+    Play).
+  - The bar's three links are real links, live from the first paint, before the engine or the hall has run: To check
+    is `#board`, which the hall opens as the inbox when it starts. `front-test` holds it: group 3 taps To check at
+    phone size before the hall's part has run (the inbox open once it runs, no opening, no fallback), group 14 during
+    the opening, group 4 taps Every page while the file loads.
+- **Why:** in a hall where each page is a station to walk to, "a tap away" is no longer true of every page: a page is
+  the list and its link, or a station's card and its Play. The bar keeps what a reviewer comes for, the notes and the
+  list, one tap from the first paint, and every page two; the rule now says what is true, and a test holds it. The
+  cost: a page one tap from the old home (the list) is two from the new one; `?list` is the list as it was.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request
+- **Landed in:** v0.113.0

@@ -18,7 +18,7 @@ const ui = new E.Shell(game, { theme: { accent: '#d9b77c', paper: '#0e1216' }, s
 ] } } });
 const PER = 6;   // rows a page: the inbox's and a wing's (the Shell has no paging of its own)
 
-/* ---------- tried marks ---------- */
+/* ---------- tried marks (the list's tail counts them too, the same way, for the bar's first paint: page/list-tail.js) ---------- */
 /** FNV-1a, 32 bits, as 8 hex digits */
 const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(16).padStart(8, '0'); };
 const NOTES = P.wings.board, HASH = new Map(NOTES.map(n => [n.key, fnv([n.entry.title, n.entry.what, n.entry.look || '', n.route].join('\n'))]));

@@ -5,8 +5,9 @@
 //      the play build's directives; labsLines refusing a duplicate, a brace and an empty field
 //   2. routes untouched (A1): a page the file carries (?play=...) runs no hall code and shows no bar; ?play=nope says so
 //      with nothing of the hall's; ?list is the list with no engine
-//   3. the dark launch (A1, flipped in A5): while the home is the list (<!-- @play-boot list -->) the root is the list,
-//      with no engine, and #hall runs the hall; once it is the hall, the root runs it and #list shows the list over it
+//   3. the launch (A1, flipped in A5): while the home is the list (<!-- @play-boot list -->) the root is the list, with
+//      no engine, and #hall runs the hall; once it is the hall (A5), the root runs it, #list shows the list over it (its
+//      list scene), and the bar's To check, tapped on a phone before the hall has run, opens the inbox (D132)
 //   4. the fallback (A1): a hall that throws, one that never draws and one that throws in its first draw fall back to the
 //      list (its links reached by Tab); one opened in a background tab (emulated: headless Chromium never hides a page;
 //      its frames held and its timers stopped) counts no time until it is shown; one whose address turns to #list
@@ -32,7 +33,8 @@
 //      recording there); the 3D notice on the Vault's cards and a 3D note's, naming WebGL 2 where it is missing, Play
 //      still going
 //   7. leave and return (A2): Play on Emberwell's card goes to ?play=arena, and Back comes to #at/line/emberwell, its
-//      card open (with storage blocked too); its All labs goes to ?#arena (the list until the flip, A5)
+//      card open; its All labs goes to ?#arena, which (A5) arrives at Emberwell with its card open (the list until the
+//      flip); both with storage blocked too (the address alone)
 //   8. the inbox loop (A2): #board focuses the first untried note; its Play and Back mark it tried (its words' hash, the
 //      version) and open the next note's card with Play focused, one fewer left; Mark untried; a reworded note untried;
 //      back by the back-forward cache, stubbed on the live hall and once for real (reported, never failed, when the
@@ -72,7 +74,9 @@
 //      1 at 390x844, camera.tall), Land_Three_Point from its .47 s at touchdown (the crouch alone with no motion capture), the
 //      camera's smoothing back after; a key, a click and Escape skip it (doing nothing else, the title song from it; P
 //      pauses it, held), and at 390x844 with touch a tap and the bar's To check (the inbox); the bar's Play Emberdeep
-//      during it ends it (Back irises on the circle); a reload irises on the circle; #at/, #gate, #board and #wing/
+//      during it ends it (Back irises on the circle); a reload irises on the circle (A5: wider than a phone, Ilsa's line
+//      with the logo up at the foot, clear of it, kept there as a key fades the logo, html.front-logo off once it has
+//      gone); #at/, #gate, #board and #wing/
 //      never play it; reduced motion cuts it; the waystone directory's footer the version after it; no
 //      AudioContext through it and its landing until the first key, click or tap (nor after a pad's press), then
 //      Emberdeep's title song and sounds, the song stopped in the list view
@@ -116,12 +120,14 @@ const rules = JSON.parse(readFileSync(join(root, 'tools/routes.json'), 'utf8')).
 }));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
 // /front-slow: the play file, its bytes up to its late parts (the hall has run by then) sent at once and the rest held
-// until the test calls release(): a page still loading after the hall started
+// until the test calls release(): a page still loading after the hall started. /front-early: the same, held from the
+// engine's run part on (the bar and the list in, nothing of the engine or the hall run yet: the home's first paint)
 let release = () => {};
+const HELD = { '/front-slow': 'data-file="src/mocap/readable.js"', '/front-early': 'data-file="engine/my-3d2dge.js"' };
 const server = createServer((req, res) => {
   let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  if (path === '/front-slow') {
-    const all = readFileSync(join(root, 'index.html')), cut = all.indexOf('data-file="src/mocap/readable.js"');
+  if (HELD[path]) {
+    const all = readFileSync(join(root, 'index.html')), cut = all.indexOf(HELD[path]);
     res.writeHead(200, { 'content-type': TYPES['.html'] }); res.write(all.subarray(0, cut)); release = () => res.end(all.subarray(cut)); return;
   }
   for (const r of rules) { const m = path.match(r.re); if (m) { path = r.to.replace(/:(\w+)/g, (_, k) => m.groups[k]); break; } }
@@ -208,7 +214,7 @@ for (const [route, own] of [['?play=arena', () => window.__game && My3D2dge.curr
   await ctx.close();
 }
 
-console.log(`3. the dark launch (the home: ${HOME === 'hall' ? 'the Waystone Hall' : 'the Labs list'})`);
+console.log(`3. the launch (the home: ${HOME === 'hall' ? 'the Waystone Hall' : 'the Labs list'})`);
 const hallDrawn = p => p.waitForFunction(() => window.__front && __front.frames > 2, null, { timeout: 20000 }).then(() => true, () => false);
 // the hall drawn, its opening (a first #hall's: group 14) skipped, so a test's first key is its own
 const hallRuns = p => hallDrawn(p).then(async ran => { if (ran) await p.evaluate(() => window.__front.opening && __front.opening.skip()).catch(() => {}); return ran; });
@@ -220,16 +226,57 @@ for (const [where, base] of [['file', PLAY], ['served', SITE + '/']]) {
     check(!st.engine && !st.front && !st.bar && st.main && st.links === LINKS && st.h1 === 'my-3D2dge' && !errors.length, `the root (${where}): the list, no engine`, `the root (${where}): ${JSON.stringify(st)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
     await ctx.close();
   } else {
+    // #list: the list view over the hall, in the hall's list scene (which draws no frame of the hall: its first waits
+    // until the player goes there, so hallRuns would wait out its 20 s and then pass by its fallback)
     const { p, ctx, errors } = await open(base + '#list');
-    const ran = await hallRuns(p) || await p.evaluate(() => !!(window.__front && __front.game.sceneName === 'list'));
+    const ran = await p.waitForFunction(() => window.__front && __front.game.sceneName === 'list', null, { timeout: 20000 }).then(() => true, () => false);
     const st = await state(p);
-    check(ran && st.listview && !st.front && st.main && st.links === LINKS && !errors.length, `#list (${where}): the list over the hall`, `#list (${where}): ${JSON.stringify(st)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+    check(ran && st.listview && !st.front && st.main && st.links === LINKS && !st.failed && !errors.length, `#list (${where}): the list over the hall (its list scene)`, `#list (${where}): ${JSON.stringify({ ran, ...st })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
     await ctx.close();
   }
   const { p, ctx, errors } = await open(base + (HOME === 'list' ? '#hall' : ''));
   const ran = await hallRuns(p), st = await state(p), same = await p.evaluate(() => !!window.__front && My3D2dge.current === __front.game);
   check(ran && st.front && st.bar && !st.main && same && !st.failed && !errors.length, `${HOME === 'list' ? '#hall' : 'the root'} (${where}): the hall runs (${st.frames} frames)`, `${HOME === 'list' ? '#hall' : 'the root'} (${where}): ${JSON.stringify(st)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
+}
+if (HOME === 'hall') {
+  // the one tap from the first paint (D132): on a phone, the root's bar's To check tapped before the hall has run (served
+  // as /front-early: everything from the engine's run part on held back), a plain link to #board, which the bootstrap
+  // keeps under html.front; once the rest comes, the hall starts at the inbox: #board, no opening, no fallback
+  const { p, ctx, errors } = await open(SITE + '/front-early', { ctxo: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }, wait: 'commit' });
+  const shown = await p.waitForSelector('#front-check', { state: 'visible', timeout: 30000 }).then(() => true, () => false);
+  const before = await p.evaluate(() => ({ engine: !!window.My3D2dge, hall: !!window.__front, front: document.documentElement.classList.contains('front'), loading: document.readyState === 'loading' }));
+  if (shown) await p.tap('#front-check', { timeout: 10000 }).catch(() => {});
+  const tapped = await p.evaluate(() => location.hash);
+  release();
+  const inbox = await p.waitForFunction(() => window.__front && __front.frames > 0 && __front.ui.screen === 'inbox', null, { timeout: 30000 }).then(() => true, () => false);
+  await p.waitForTimeout(300);
+  const after = await p.evaluate(() => ({ hash: location.hash, screen: window.__front ? __front.ui.screen : null, kind: window.__front ? __front.opening.kind : null, failed: !!(window.__play && __play.failed) }));
+  check(shown && !before.engine && !before.hall && before.front && before.loading && tapped === '#board' && inbox && after.hash === '#board' && after.screen === 'inbox' && after.kind === 'none' && !after.failed && !errors.length,
+    'the bar\'s To check, tapped at 390x844 before the hall has run (nothing of the engine run): once it runs, the inbox at #board, no opening, no fallback',
+    `To check at the first paint: ${JSON.stringify({ shown, before, tapped, inbox, after })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+
+if (HOME === 'hall') {
+  // the bar holds still as the hall starts, so a tap aimed at the first paint lands on the link it was aimed at (D132):
+  // the three links' boxes and words held at /front-early, then once the hall has drawn, the same. A first visit
+  // at 390x844 (every note to try: "31" for "31 left" wrapped Every page to the second row), and 22 notes tried (the
+  // hall's marks, made at #hall first) at 390x844 (a digit fewer moved it back) and at 1920x1080
+  const BAR = () => ['front-check', 'front-list', 'front-play'].map(id => { const e = document.getElementById(id), b = e.getBoundingClientRect(); return `${e.textContent.trim()} [${[b.x, b.y, b.width, b.height].map(Math.round)}]`; }).join(', ');
+  for (const [what, ctxo, tried] of [['390x844', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }, 0],
+    ['390x844, 22 notes tried', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }, 22], ['1920x1080, 22 notes tried', { viewport: { width: 1920, height: 1080 } }, 22]]) {
+    const { p, ctx, errors } = await open(tried ? SITE + '/#hall' : 'about:blank', { ctxo });
+    if (tried) { await hallDrawn(p); await p.evaluate(n => __front.stations.filter(s => s.note).slice(0, n).forEach(s => __front.tried.mark(s.key, true)), tried); }
+    await p.goto(SITE + '/front-early', { waitUntil: 'commit' });
+    const shown = await p.waitForFunction(() => { const c = document.getElementById('front-count'), b = document.getElementById('front-check'); return c && c.textContent && b && b.getBoundingClientRect().width > 0; }, null, { timeout: 30000 }).then(() => true, () => false);
+    const b0 = shown ? await p.evaluate(BAR) : null, early = await p.evaluate(() => !window.__front);
+    release();
+    const ran = await hallDrawn(p), b1 = ran ? await p.evaluate(BAR) : null;
+    check(shown && early && ran && b0 === b1 && !errors.length, `${what}: the bar as the hall starts holds still, its words and boxes as at the first paint (${b1})`,
+      `the bar as the hall starts, ${what}: ${JSON.stringify({ shown, early, ran, firstPaint: b0, hall: b1 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+    await ctx.close();
+  }
 }
 
 console.log('4. the fallback');
@@ -829,17 +876,37 @@ for (const [name, init] of [['', undefined], [', storage blocked', NOSTORE]]) {
   const back = await p.evaluate(() => { const s = __front.station('line/emberwell'); return { hash: location.hash, cells: +(Math.hypot(__front.hero.x - s.x, __front.hero.y - s.y) / 16).toFixed(2), screen: __front.ui.screen, card: __front.card, len: history.length }; });
   check(/\?play=arena$/.test(away) && back.hash === '#at/line/emberwell' && back.len === len0 + 1 && back.cells <= 2 && back.card === 'line/emberwell' && !errors.length,
     `Play on Emberwell's card${name}: ?play=arena; Back comes to #at/line/emberwell (it replaced #hall: ${len0} entries, then ${back.len}), ${back.cells} cells from it, its card open`, `leave and return${name}: ${JSON.stringify({ away, len0, back })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
-  if (!init) {
-    // the page's All labs: ?#arena, which until the flip (A5) is the list (a page's id is not a hall form while the
-    // list is the home)
-    await p.goForward(); await p.waitForFunction(() => document.querySelector('a.to-labs'), null, { timeout: 20000 }).catch(() => {});
-    await Promise.all([p.waitForURL(u => !new URL(u).searchParams.get('play'), { timeout: 20000 }).catch(() => {}), p.locator('a.to-labs').click()]);
+  // the page's All labs: ?#arena (D127). With the hall the home (from A5) it arrives at Emberwell, its card open, with
+  // storage blocked too (the address alone: front:left only refines it); a return irises in from the blank scene, and
+  // only a mark settles the address, so it stays #arena. While the list was the home (until the flip) it was the list
+  await p.goForward(); await p.waitForFunction(() => document.querySelector('a.to-labs'), null, { timeout: 20000 }).catch(() => {});
+  await Promise.all([p.waitForURL(u => !new URL(u).searchParams.get('play'), { timeout: 20000 }).catch(() => {}), p.locator('a.to-labs').click()]);
+  if (HOME === 'hall') {
+    await p.waitForFunction(() => window.__front && __front.game.sceneName === 'hall' && __front.ui.screen === 'card', null, { timeout: 30000 }).catch(() => {});
+    const u = new URL(p.url()), at = await p.evaluate(() => { const s = __front.station('line/emberwell'); return { hash: location.hash, scene: __front.game.sceneName, screen: __front.ui.screen, card: __front.card, cells: s ? +(Math.hypot(__front.hero.x - s.x, __front.hero.y - s.y) / 16).toFixed(2) : null }; }).catch(e => ({ threw: String(e) }));
+    check(!u.search && at.hash === '#arena' && at.scene === 'hall' && at.screen === 'card' && at.card === 'line/emberwell' && at.cells !== null && at.cells <= 2 && !errors.length,
+      `Emberwell's All labs${name}: ?#arena arrives at its station, ${at.cells} cells from it, its card open`, `All labs${name}: ${p.url()} ${JSON.stringify(at)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  } else if (!init) {
     const u = new URL(p.url()), st = await state(p);
-    check(u.hash === '#arena' && !u.search && (HOME === 'hall' || !st.front), `Emberwell's All labs: ?#arena${HOME === 'hall' ? '' : ', the list (no hall)'}`, `All labs: ${p.url()} ${JSON.stringify(st)}`);
+    check(u.hash === '#arena' && !u.search && !st.front, 'Emberwell\'s All labs: ?#arena, the list (no hall)', `All labs: ${p.url()} ${JSON.stringify(st)}`);
   }
   await ctx.close();
 }
 
+if (HOME === 'hall') {
+  // a page opened from the list view (Every page, then the page: D132's two taps) comes back to it: Back is #list, the
+  // list over the hall in its list scene, not a station (README: "the station you left, or the list")
+  const { p, ctx, errors } = await open(PLAY + '#list');
+  await p.waitForFunction(() => window.__front && __front.game.sceneName === 'list', null, { timeout: 20000 }).catch(() => {});
+  await Promise.all([p.waitForURL(u => /[?&]play=arena\b/.test(u), { timeout: 20000 }).catch(() => {}), p.locator('#list a[href="?play=arena"]').first().click()]);
+  const away = p.url();
+  await p.goBack();
+  const ran = await p.waitForFunction(() => window.__front && __front.game.sceneName === 'list', null, { timeout: 30000 }).then(() => true, () => false);
+  const st = await p.evaluate(() => ({ hash: location.hash, listview: document.documentElement.classList.contains('listview'), front: document.documentElement.classList.contains('front'), scene: window.__front ? __front.game.sceneName : null }));
+  check(/\?play=arena$/.test(away) && ran && st.hash === '#list' && st.listview && !st.front && !errors.length, 'a page opened from #list (?play=arena): Back comes to #list, the list view in the hall\'s list scene',
+    `Back to the list: ${JSON.stringify({ away, ran, st })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
 {
   // a leave cut short: Play, then Every page during the swirl; back in the hall, Play still goes
   const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
@@ -1586,6 +1653,20 @@ const SKIPPED = () => { const F = __front, s = F.game.audio.song; return { ph: F
   const v1 = await visit(p);
   check(v0.kind === 'full' && v1.kind === 'iris' && v1.phase === 'none' && v1.scenes[0] === 'blank' && v1.scenes[1] === 'hall' && v1.z === 0 && !v1.hidden && !errors.length, 'a reload on the same version: an iris on the circle (the blank scene first), no opening',
     `a reload: ${JSON.stringify({ v0, v1 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // (A5) there the logo shows until the first input, and Ilsa's line with it: wider than a phone, where a toast comes
+  // down from the top over the logo, hers comes up from the foot (html.front-logo), and a key that fades the logo
+  // leaves it where it is while it shows
+  await p.waitForFunction(() => !!document.querySelector('.esh-toast.on'), null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(500);   // (its slide in: .35 s)
+  const toastAt = () => p.evaluate(() => { const t = document.querySelector('.esh-toast.on'), b = t && t.getBoundingClientRect(); return { logo: document.documentElement.classList.contains('front-logo'), top: b ? Math.round(b.top) : null, bottom: b ? Math.round(b.bottom) : null, h: innerHeight, said: __front.ilsa.said }; });
+  const t0 = await toastAt(); await p.keyboard.press('KeyD'); await p.waitForTimeout(400); const t1 = await toastAt();
+  check(t0.said === 'back' && t0.logo && t0.top > t0.h / 2 && t0.bottom <= t0.h && t1.top === t0.top && !errors.length, `a later visit at 1280x800: Ilsa's line with the logo up comes up from the foot (its top at ${t0.top} of ${t0.h}), clear of the logo, and stays there as a key fades the logo`,
+    `the toast under the logo: ${JSON.stringify({ t0, t1 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // and once it has gone and its .5 s hold is over, html.front-logo comes off: the key faded the logo, and nothing
+  // leaves the toast's place at the foot
+  const gone = await p.waitForFunction(() => !document.querySelector('.esh-toast.on'), null, { timeout: 10000 }).then(() => true, () => false); await p.waitForTimeout(600);
+  const t2 = await p.evaluate(() => document.documentElement.className);
+  check(gone && !/\bfront-logo\b/.test(t2) && !errors.length, 'and once Ilsa\'s line has gone (its .5 s hold over), html.front-logo is off: the key faded the logo, the toast\'s place given back',
+    `html.front-logo after the toast: ${JSON.stringify({ gone, html: t2 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
   const { p: q, ctx: qc, errors: qe } = await open('about:blank', { init: SCENES }), none = [];
   for (const h of ['#at/line/emberwell', '#gate', '#board', '#wing/forge']) { await q.goto('about:blank'); await q.goto(PLAY + h); await hallDrawn(q); await q.waitForTimeout(200); const v = await visit(q); if (v.kind !== 'none' || v.phase !== 'none' || v.hidden || v.z) none.push(h + ' ' + JSON.stringify(v)); }
