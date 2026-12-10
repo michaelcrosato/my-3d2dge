@@ -132,9 +132,10 @@ needs storage).
   the hall with an iris), or by a carried page's All labs (`?#<page id>`). Either irises in on the station left, from
   the blank scene (`go()` plays no transition before a scene runs). `front:left` only refines the arrival.
 - **The language rides along.** Under `?lang=` (52in1 passes one) every way out keeps it: the list's own anchors carry
-  it (`carry`, put on at the hall's start, once the plan has read their addresses; never without `?lang=`), an anchor
-  the hall makes is clicked as a copy with `&lang=`, and the bar's Play Emberdeep carries it from the first paint (the
-  list's tail) and leaves `front:left` for the Gate. A way home that drops the query (All labs) gets it back: before
+  it (`carry`, put on at the hall's start, once the plan has read their addresses; never without `?lang=`), so does an
+  anchor the hall makes from one of them (another hero's Continue), one made without it (Open and record's, from the
+  route) is clicked as a copy with `&lang=`, and the bar's Play Emberdeep carries it from the first paint (the list's
+  tail) and leaves `front:left` for the Gate. A way home that drops the query (All labs) gets it back: before
   the game is made (`00-core.js`), a load at the address `front:left` describes puts `lang=` into the address and has
   `E.lang` read it again, so the engine's own words made with the game come back in it too; `returned()` checks the
   record against the plan and forgets it. With storage blocked, the browser's language shows.
