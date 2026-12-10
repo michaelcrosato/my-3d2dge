@@ -65,8 +65,8 @@ function clickAt(c) {
  *  (40-cards.js; none under a coarse pointer, where the pause menu's Map is the way) */
 function hudFor(near, toy) {
   const p = near && P.placeOf[near], q = p && p.kind === 'scaffold' && p.entry.question, touch = game.input.lastDevice === 'touch';
-  ui.hud({ tip: q ? { title: titleOf(p), text: say(lineOf(p) + '.question', null, q) } : null,
-    prompt: touch ? null : toy ? { act: 'confirm', label: say('front.prompt.light', null, 'Light') }
+  ui.hud({ tip: q ? { title: titleOf(p), text: say(lineOf(p) + '.question', null, q) } : toy && toy.kind === 'pad' ? padTip(toy.id) : null,   // (a pad's call: 60-toys.js)
+    prompt: touch ? null : toy ? { act: 'confirm', label: toy.kind === 'pad' ? say('front.prompt.use', null, 'Use') : say('front.prompt.light', null, 'Light') }
       : near ? { act: 'confirm', label: near === 'ilsa' ? say('front.prompt.talk', null, 'Talk') : say('front.prompt.open', null, 'Open') }
       : byDummies() ? { act: 'swing', label: say('action.swing', null, 'Swing') } : null,
     counts: TOY.found ? [[say('front.hud.embers', null, 'Embers'), nBits(TOY.found) + '/' + FINDS.length]] : null,   // (the embers found: 60-toys.js)
@@ -87,11 +87,12 @@ const hallScene = {
     if (d && d.lost) welcome(false, false, true);   // (an address that names no place: its toast, and Ilsa quiet this visit)
     if (OPEN.phase === 'armed') openBegin(); else openEnd(false);   // (the opening, on the first enter of a load that plays it; never again)
     if (d) arrive(d);
+    padsEnter();   // (the pads' view and weather again in the Rune Hall, or RESET's restore out of it: 60-toys.js)
   },
   exit() { openEnd(false); },   // (leaving the hall during the opening: L, Every page, Play, a waystone jump)
   update(dt) {
     const I = game.input, open = !!ui.screen, toy = toyNear(), near = toy ? null : nearest();   // (a toy first: 60-toys.js)
-    I.touchSet('confirm', toy ? say('front.touch.light', null, 'LIGHT') : near === 'ilsa' ? say('front.touch.talk', null, 'TALK') : say('front.touch.open', null, 'OPEN'), !!(toy || near) && !open);
+    I.touchSet('confirm', toy ? (toy.kind === 'pad' ? say('front.touch.use', null, 'USE') : say('front.touch.light', null, 'LIGHT')) : near === 'ilsa' ? say('front.touch.talk', null, 'TALK') : say('front.touch.open', null, 'OPEN'), !!(toy || near) && !open);
     I.touchSet('waystone', say('front.touch.waystone', null, 'TRAVEL'), !open);
     if (stepOpening(dt)) { ui.hud(); stepIlsa(dt); stepWorld(dt); stepRunes(); stepKata(dt); stepToys(dt); LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2); return; }   // (the opening holds the step, the HUD away: 50-arrive.js)
     const c = open || wasOpen ? null : I.clicked(); wasOpen = open;   // (a click in the step a screen closed was the screen's)

@@ -169,13 +169,17 @@
     "front.toast.unkept.text": "This browser keeps nothing for this page: a mark lasts until you open another page.",
     "front.toast.lost": "Nowhere here by that name",
     "front.toast.lost.text": "#{place} names no place in the hall: here is the rune circle.",
+    "front.pad.down": "This device drew too slowly with the lights on: they stay off for this visit.",
+    "front.pad.ran": "Ran {code}",
     "front.hud.embers": "Embers",
     "front.prompt.light": "Light",
     "front.prompt.open": "Open",
     "front.prompt.talk": "Talk",
+    "front.prompt.use": "Use",
     "front.touch.light": "LIGHT",
     "front.touch.open": "OPEN",
     "front.touch.talk": "TALK",
+    "front.touch.use": "USE",
     "front.touch.waystone": "TRAVEL",
     "labs.section.check.title": "To check",
     "labs.section.check.short": "Check",
@@ -847,13 +851,17 @@
     "front.toast.unkept.text": "That notice's words.",
     "front.toast.lost": "A notice's title: the address names no place the hall knows.",
     "front.toast.lost.text": "That notice's words: {place} is the address's part after its #, kept as it is.",
+    "front.pad.down": "Under front.pad.ran on the LAMP rune pad's tip, on a device too slow for the lights: they will not come on again this visit.",
+    "front.pad.ran": "A rune pad's tip, once used: the engine call it ran ({code}: a line of JavaScript, never translated).",
     "front.hud.embers": "The HUD's count of the glowing embers found round the hall (shown as Embers 3/7): their name. A word.",
     "front.prompt.light": "The prompt at the foot of the screen by a cold brazier (with a keyboard or a controller): its key or button lights it. A word or two.",
     "front.prompt.open": "The prompt at the foot of the screen by a station (with a keyboard or a controller): its key or button opens the station's card. A word or two.",
     "front.prompt.talk": "The prompt at the foot of the screen by Ilsa (with a keyboard or a controller): its key or button hears what she has to say. A word or two.",
+    "front.prompt.use": "The prompt at the foot of the screen on a rune pad (with a keyboard or a controller): its key or button uses the pad, which changes how the hall is shown. A word or two.",
     "front.touch.light": "A touch button's label, shown by a cold brazier: light it. A word or two: it sits in a small round button.",
     "front.touch.open": "A touch button's label, shown by a station: open its card. A word or two: it sits in a small round button.",
     "front.touch.talk": "A touch button's label, shown by Ilsa: hear what she has to say. A word or two: it sits in a small round button.",
+    "front.touch.use": "A touch button's label, shown on a rune pad: use it. A word or two: it sits in a small round button.",
     "front.touch.waystone": "A touch button's label: open the waystone's directory, which carries the hero anywhere in the hall. A word or two: it sits in a small round button."
   },
   "names": ["MY-3D2DGE","Ilsa","Emberdeep","Wanderer","Codex","Dan","WebGL 2","WebAssembly","SIMD"],
@@ -13293,7 +13301,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="2219d207c53a" data-file="src/front">
+<script type="text/plain" data-part="364fc0ad32d0" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -13533,9 +13541,11 @@ const ANNEX = { x0: 17, x1: 46, y0: 62, cols: [21, 24, 27, 30, 33, 36, 39, 42] }
  *  the Hall's south wall (blocked, each with its ring the cell south of it, where he stands to swing: the Annex's door,
  *  x30-34 at y59, still reached between them); the six cold braziers (blocked), in the Forge, the Vault, the Workshop,
  *  two on the road (either side of its milestones) and in the Gate's apse; the seven embers to find (floor, walked over):
- *  on the road, in the apse, the Forge, the Vault and the Workshop, behind the Board and behind a pillar */
+ *  on the road, in the apse, the Forge, the Vault and the Workshop, behind the Board and behind a pillar; the rune
+ *  pads (floor, stood on), six round the circle five cells out, clockwise from the north, and RESET south of them */
 const TOY_CELLS = { dummies: [[29, 57], [32, 57], [35, 57]], braziers: [[61, 45], [65, 34], [8, 47], [30, 21], [34, 26], [40, 8]],
-  embers: [[34, 31], [19, 2], [72, 41], [70, 37], [2, 59], [18, 41], [38, 40]] };
+  embers: [[34, 31], [19, 2], [72, 41], [70, 37], [2, 59], [18, 41], [38, 40]],
+  pads: [['view', 32, 43], ['turn', 36, 45], ['weather', 36, 51], ['lamp', 32, 53], ['filter', 28, 51], ['slow', 28, 45], ['reset', 32, 55]] };
 
 /** an anchor's address as the list wrote it (a string stands for one) */
 const hrefOf = a => !a ? '' : typeof a === 'string' ? a : a.getAttribute('href') || '';
@@ -13623,7 +13633,7 @@ function plan(labs, cards) {
   // of it; the dummies blocked, so the map, its walk and a click all walk round them (the map copies blocked when it is
   // made: 20-world.js)
   const toy = ([cx, cy]) => ({ cx, cy, rx: cx, ry: cy + 1, x: (cx + .5) * T, y: (cy + .5) * T });
-  const toys = { dummies: TOY_CELLS.dummies.map(toy), braziers: TOY_CELLS.braziers.map(toy), embers: TOY_CELLS.embers.map(toy) };
+  const toys = { dummies: TOY_CELLS.dummies.map(toy), braziers: TOY_CELLS.braziers.map(toy), embers: TOY_CELLS.embers.map(toy), pads: TOY_CELLS.pads.map(([id, ...c]) => Object.assign({ id }, toy(c))) };
   for (const t of toys.dummies.concat(toys.braziers)) blocked[t.cy * w + t.cx] = 1;
   const placeOf = Object.create(null); for (const p of places) placeOf[p.key] = p;
   // each note's !: the station outside To check whose own address is the note's; else one with a link to it; else the
@@ -13823,7 +13833,8 @@ function drawWorld(r) {
  * into its floor and each fire's halo drawn (05-look.js). The hall's scene turns them on as the rule says, every other
  * scene off (the canvas lighting lights any scene while it is on). The step-down: while lit, when the median cost of a
  * frame (the engine's game.stats.updateMs + renderMs) over the last 2 s of real time passes 30 ms, the lights go off
- * for the visit and the glow is baked in instead (map.floors = {}: the floor in view baked once more). It only draws:
+ * for the visit and the glow is baked in instead (map.floors = {}: the floor in view baked once more), the LAMP pad's
+ * lights too (60-toys.js). It only draws:
  * it never touches update, emission or anything stateHash reads, and nothing in the hall reads the frame rate. In a
  * recorded or replayed session the costs read 0 (performance.now is the session's clock there), so it never steps
  * down; budget.force(ms) reads a cost of ms in their place (front-test group 13) */
@@ -13832,6 +13843,8 @@ const LIGHT = {
   rule: !(window.matchMedia && matchMedia('(pointer: coarse)').matches),
   /** the step-down has turned the lights off, for the visit */
   down: false,
+  /** the LAMP pad's flip of the rule's choice (60-toys.js): on a phone the lights on, elsewhere off */
+  lamp: false,
   /** a frame cost (ms) read in place of the real one (budget.force), or null */
   forced: null,
   /** the last 2 s of drawn frames, as [real time, cost (ms)] pairs flat; since: when that run of frames began;
@@ -13839,8 +13852,8 @@ const LIGHT = {
   ring: [], since: 0, median: 0, at: -1
 };
 const LIT_MS = 30, LIT_SPAN = 2;
-/** are the hall's lights on: the rule's choice, unless the step-down has turned them off? */
-const lit = () => LIGHT.rule && !LIGHT.down;
+/** are the hall's lights on: the rule's choice (flipped by LAMP), unless the step-down has turned them off? */
+const lit = () => LIGHT.rule !== LIGHT.lamp && !LIGHT.down;
 /** the lights as a scene wants them: the hall's as lit() says (its ambient the hall's own: 05-look.js), any other's off */
 function lightsFor(hall) { const L = game.lights; L.enabled = !!hall && lit(); L.ambient = HALL_AMBIENT; }
 /** turn the lights off for the visit, the glow baked into the floor in their place */
@@ -14909,19 +14922,83 @@ function drawCold(r) {
     if (L.enabled && r.visible(b.x, b.y, 0, 200, 200, 200)) L.add(b.x, b.y, BRAZIER.z, BRAZIER.radius, BRAZIER.i * flicker(bt), { color: BRAZIER.color });
   });
 }
+/* ---------- the rune pads (A6; 3.5's table): six round the circle and RESET (10-plan.js TOY_CELLS), each stood on and
+ * used (USE, its own near test, toyNear), changing the running engine by its public API while he stays in the Rune Hall,
+ * with a tip of the call that did it. The pads keep their own record (PADS, and LAMP's flip in LIGHT.lamp: 25-lights.js),
+ * never read back from the engine; the hall's enter sets the view and the weather again from it while he is in the
+ * Rune Hall (a scene resets the view and clears the weather; the turn and the filter the engine keeps), and the time
+ * back to 1 (SLOW's end); leaving the Rune Hall, walking or by a jump, runs RESET's restore ---------- */
+/** the pads: their id and where each lies */
+const PADS_AT = P.toys.pads;
+/** the pads' own record: view, turn (degrees), weather (a kind, or null), filter (null: the player's own), slow */
+const PADS = { view: 'iso', turn: 0, weather: null, filter: null, slow: false };
+const WEATHERS = ['rain', 'snow', 'ash', 'leaves', 'sand', null], FILTERS = ['scanlines', 'crt', null];
+/** SLOW's timer (game.after's { cancel }), and the pad last used and the call it ran, for its tip */
+let SLOW_T = null, RAN = null;
+/** has a pad changed anything? */
+const padsSet = () => PADS.view !== 'iso' || PADS.turn || PADS.weather || LIGHT.lamp || PADS.filter || PADS.slow;
+/** SLOW's end: its timer cancelled, the time back to 1 */
+function slowEnd() { if (SLOW_T) SLOW_T.cancel(); SLOW_T = null; PADS.slow = false; game.timeScale = 1; }
+/** LAMP flipped (or set): the lights as lit() now says, the floor baked again for them (its glow in while unlit) */
+function lamp(on) { const was = lit(); LIGHT.lamp = on; lightsFor(game.sceneName === 'hall'); if (lit() !== was) map.floors = {}; }
+/** RESET: the view (the scene's) and its turn, no weather, the lights as the rule says, the player's own filter, the
+ *  time at 1; the record cleared */
+function resetPads() {
+  game.setView('iso'); game.resetCamera(); game.weather = null; lamp(false); game.screen.filter = game.settings.filter; slowEnd();
+  Object.assign(PADS, { view: 'iso', turn: 0, weather: null, filter: null });
+}
+/** each pad's use: what it changes, and the call it ran (its tip's {code}) */
+const PAD = {
+  view: () => { PADS.view = PADS.view === 'iso' ? 'threequarter' : 'iso'; game.setView(PADS.view); return "game.setView('" + PADS.view + "')"; },
+  turn: () => { PADS.turn = (PADS.turn + 90) % 360; game.rotateView(90); return 'game.rotateView(90)'; },
+  weather: () => { const w = PADS.weather = WEATHERS[(WEATHERS.indexOf(PADS.weather) + 1) % WEATHERS.length]; game.weather = w ? { kind: w } : null; return w ? "game.weather = { kind: '" + w + "' }" : 'game.weather = null'; },
+  lamp: () => { lamp(!LIGHT.lamp); return 'game.lights.enabled = ' + (LIGHT.rule !== LIGHT.lamp); },
+  filter: () => { const f = PADS.filter = FILTERS[(FILTERS.indexOf(PADS.filter) + 1) % FILTERS.length]; game.screen.filter = f || game.settings.filter; return f ? "game.screen.filter = '" + f + "'" : 'game.screen.filter = game.settings.filter'; },
+  slow: () => { slowEnd(); game.timeScale = .25; PADS.slow = true; SLOW_T = game.after(1, slowEnd, { keep: true }); return 'game.timeScale = .25; game.after(1, () => game.timeScale = 1)'; },
+  reset: () => { resetPads(); return "game.setView('iso'); game.resetCamera(); game.weather = null; game.lights.enabled = " + lit() + '; game.screen.filter = game.settings.filter; game.timeScale = 1'; }
+};
+/** use a pad (by its id): the call it ran, or null for no such pad */
+function usePad(id) { const f = Object.hasOwn(PAD, id) && PAD[id]; if (!f) return null; RAN = { id, code: f() }; return RAN.code; }
+/** the hall entered (its enter, after arrive): in the Rune Hall the view and the weather set again from the record (SLOW
+ *  ended: the enter put the time back); out of it, RESET's restore */
+function padsEnter() {
+  if (SLOW_T || PADS.slow) slowEnd();
+  if (!inHall(Math.floor(hero.x / T), Math.floor(hero.y / T))) { if (padsSet()) resetPads(); return; }
+  if (PADS.view !== 'iso') game.setView(PADS.view);
+  if (PADS.weather) game.weather = { kind: PADS.weather };
+}
+/** his step: out of the Rune Hall, RESET's restore */
+function stepPads() { if (padsSet() && !inHall(Math.floor(hero.x / T), Math.floor(hero.y / T))) resetPads(); }
+/** a pad's tip while he stands on the one he used: the call that ran ({code}: a value, never translated), and on a
+ *  device the step-down has unlit, that LAMP lights nothing more this visit */
+function padTip(id) {
+  if (!RAN || RAN.id !== id) return null;
+  return { title: say('front.pad.ran', { code: RAN.code }, 'Ran {code}'), text: id === 'lamp' && LIGHT.down ? say('front.pad.down', null, 'This device drew too slowly with the lights on: they stay off for this visit.') : '' };
+}
+/** the pads: a dark plate ringed in the runes' teal (RESET's in gold), its glyph; bright while he stands on it or what
+ *  it set holds */
+function drawPads(r) {
+  r.decal(g => PADS_AT.forEach((d, i) => {
+    const near = Math.hypot(hero.x - d.x, hero.y - d.y) < 9, on = d.id === 'lamp' ? LIGHT.lamp : d.id === 'turn' ? !!PADS.turn : d.id === 'view' ? PADS.view !== 'iso' : !!PADS[d.id];
+    const c = d.id === 'reset' ? '#d9b77c' : RUNE_COL.on, k = near ? .95 : on ? .75 : .4;
+    E.px.poly(g, r.groundPts(d.x, d.y, 6.5, 14, 0), '#1a2226'); r.groundRing(d.x, d.y, 6.5, c, k); r.groundRing(d.x, d.y, 4.5, c, k * .6);
+    for (const [p, q] of runeStrokes(i + 7)) { const A = r.w(d.x + p[0] * .9, d.y + p[1] * .9, 0), B = r.w(d.x + q[0] * .9, d.y + q[1] * .9, 0); E.px.line(g, Math.round(A[0]), Math.round(A[1]), Math.round(B[0]), Math.round(B[1]), near || on ? RUNE_COL.blaze : c); }
+  }));
+}
 /** the toy he is by, that USE works (99-start.js, before the places): { kind: 'brazier', i } a cold brazier beside him,
- *  or null */
+ *  { kind: 'pad', id } a pad under him, or null */
 function toyNear() {
   for (let i = 0; i < COLD.length; i++) if (!(TOY.lit >> i & 1) && Math.hypot(hero.x - COLD[i].x, hero.y - COLD[i].y) < 24) return { kind: 'brazier', i };
+  for (const d of PADS_AT) if (Math.hypot(hero.x - d.x, hero.y - d.y) < 9) return { kind: 'pad', id: d.id };
   return null;
 }
 /** USE on the toy he is by */
-function useToy(t) { if (t.kind === 'brazier') lightBrazier(t.i); }
+function useToy(t) { if (t.kind === 'brazier') lightBrazier(t.i); else usePad(t.id); }
 /** the toys drawn (drawWorld, 20-world.js) */
-function drawToys(r) { drawDummies(r); drawCold(r); drawFinds(r); }
+function drawToys(r) { drawPads(r); drawDummies(r); drawCold(r); drawFinds(r); }
 /** the toys' step, in the hall's update after his (the kata's, before his, is stepKata): the braziers' embers, the
- *  embers found */
-function stepToys(dt) { stepCold(dt); stepFinds(); }
+ *  embers found, the pads' restore out of the Rune Hall */
+function stepToys(dt) { stepCold(dt); stepFinds(); stepPads(); }
 /* ---------- the toys' handle (99-start.js: __front.toys; docs/HANDOFF-FRONT.md 4.6) and their bits in the session's
  * checksum (game.stateHash) and debug.snapshot() ---------- */
 const toyHandle = {
@@ -14937,13 +15014,17 @@ const toyHandle = {
   get embers() { return FINDS.map((e, i) => ({ x: e.x, y: e.y, got: !!(TOY.found >> i & 1) })); },
   /** the Ember Gate's fire: size (1, growing with the braziers lit and the embers found), roar (all six lit), roared and
    *  flared (the game time its roar, at the sixth brazier, and its flare, at the seventh ember, began this visit, or null) */
-  get gate() { return { size: gateSize(), roar: TOY.lit === ALL_LIT, roared: TOY.roar, flared: TOY.flare }; }
+  get gate() { return { size: gateSize(), roar: TOY.lit === ALL_LIT, roared: TOY.roar, flared: TOY.flare }; },
+  /** the pads' own record: view ('iso', 'threequarter'), turn (degrees), weather (a kind, or null), lamp (the rule's
+   *  choice flipped), filter (null: the player's own), slow; use(pad), as USE on it does: the call it ran, or null */
+  get pads() { return Object.assign({ lamp: LIGHT.lamp }, PADS); }, use: id => usePad(id)
 };
 /** the toys' state for the session's checksum: the kata's step and phase, the dummies' leans (hundredths), the braziers
- *  lit and the embers found (bitmasks) */
-const toyHash = () => [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : '', ...DUMMIES.flatMap(d => [Math.round(d.body.ax * 100), Math.round(d.body.ay * 100)]), TOY.lit, TOY.found];
-/** the toys for debug.snapshot(): the kata's step and phase, each dummy's hits, the braziers lit, the embers found */
-const toySnap = () => ({ kata: [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : null], dummies: DUMMIES.map(d => d.hits), lit: TOY.lit, found: TOY.found });
+ *  lit and the embers found (bitmasks), the pads' record */
+const toyHash = () => [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : '', ...DUMMIES.flatMap(d => [Math.round(d.body.ax * 100), Math.round(d.body.ay * 100)]), TOY.lit, TOY.found, PADS.view, PADS.turn, PADS.weather || '', LIGHT.lamp ? 1 : 0, PADS.filter || '', PADS.slow ? 1 : 0];
+/** the toys for debug.snapshot(): the kata's step and phase, each dummy's hits, the braziers lit, the embers found, the
+ *  pads' record */
+const toySnap = () => ({ kata: [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : null], dummies: DUMMIES.map(d => d.hits), lit: TOY.lit, found: TOY.found, pads: Object.assign({ lamp: LIGHT.lamp }, PADS) });
 
 /* ---------- the sound (docs/HANDOFF-FRONT.md 3.9): Emberdeep's, never before a gesture ----------
  * Four of Emberdeep's sounds and its title song, copied (src/emberdeep/70-audio.js:7, :8, :9, :13 and :39-42): the
@@ -15056,8 +15137,8 @@ function clickAt(c) {
  *  (40-cards.js; none under a coarse pointer, where the pause menu's Map is the way) */
 function hudFor(near, toy) {
   const p = near && P.placeOf[near], q = p && p.kind === 'scaffold' && p.entry.question, touch = game.input.lastDevice === 'touch';
-  ui.hud({ tip: q ? { title: titleOf(p), text: say(lineOf(p) + '.question', null, q) } : null,
-    prompt: touch ? null : toy ? { act: 'confirm', label: say('front.prompt.light', null, 'Light') }
+  ui.hud({ tip: q ? { title: titleOf(p), text: say(lineOf(p) + '.question', null, q) } : toy && toy.kind === 'pad' ? padTip(toy.id) : null,   // (a pad's call: 60-toys.js)
+    prompt: touch ? null : toy ? { act: 'confirm', label: toy.kind === 'pad' ? say('front.prompt.use', null, 'Use') : say('front.prompt.light', null, 'Light') }
       : near ? { act: 'confirm', label: near === 'ilsa' ? say('front.prompt.talk', null, 'Talk') : say('front.prompt.open', null, 'Open') }
       : byDummies() ? { act: 'swing', label: say('action.swing', null, 'Swing') } : null,
     counts: TOY.found ? [[say('front.hud.embers', null, 'Embers'), nBits(TOY.found) + '/' + FINDS.length]] : null,   // (the embers found: 60-toys.js)
@@ -15078,11 +15159,12 @@ const hallScene = {
     if (d && d.lost) welcome(false, false, true);   // (an address that names no place: its toast, and Ilsa quiet this visit)
     if (OPEN.phase === 'armed') openBegin(); else openEnd(false);   // (the opening, on the first enter of a load that plays it; never again)
     if (d) arrive(d);
+    padsEnter();   // (the pads' view and weather again in the Rune Hall, or RESET's restore out of it: 60-toys.js)
   },
   exit() { openEnd(false); },   // (leaving the hall during the opening: L, Every page, Play, a waystone jump)
   update(dt) {
     const I = game.input, open = !!ui.screen, toy = toyNear(), near = toy ? null : nearest();   // (a toy first: 60-toys.js)
-    I.touchSet('confirm', toy ? say('front.touch.light', null, 'LIGHT') : near === 'ilsa' ? say('front.touch.talk', null, 'TALK') : say('front.touch.open', null, 'OPEN'), !!(toy || near) && !open);
+    I.touchSet('confirm', toy ? (toy.kind === 'pad' ? say('front.touch.use', null, 'USE') : say('front.touch.light', null, 'LIGHT')) : near === 'ilsa' ? say('front.touch.talk', null, 'TALK') : say('front.touch.open', null, 'OPEN'), !!(toy || near) && !open);
     I.touchSet('waystone', say('front.touch.waystone', null, 'TRAVEL'), !open);
     if (stepOpening(dt)) { ui.hud(); stepIlsa(dt); stepWorld(dt); stepRunes(); stepKata(dt); stepToys(dt); LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2); return; }   // (the opening holds the step, the HUD away: 50-arrive.js)
     const c = open || wasOpen ? null : I.clicked(); wasOpen = open;   // (a click in the step a screen closed was the screen's)

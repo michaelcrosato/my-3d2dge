@@ -225,19 +225,83 @@ function drawCold(r) {
     if (L.enabled && r.visible(b.x, b.y, 0, 200, 200, 200)) L.add(b.x, b.y, BRAZIER.z, BRAZIER.radius, BRAZIER.i * flicker(bt), { color: BRAZIER.color });
   });
 }
+/* ---------- the rune pads (A6; 3.5's table): six round the circle and RESET (10-plan.js TOY_CELLS), each stood on and
+ * used (USE, its own near test, toyNear), changing the running engine by its public API while he stays in the Rune Hall,
+ * with a tip of the call that did it. The pads keep their own record (PADS, and LAMP's flip in LIGHT.lamp: 25-lights.js),
+ * never read back from the engine; the hall's enter sets the view and the weather again from it while he is in the
+ * Rune Hall (a scene resets the view and clears the weather; the turn and the filter the engine keeps), and the time
+ * back to 1 (SLOW's end); leaving the Rune Hall, walking or by a jump, runs RESET's restore ---------- */
+/** the pads: their id and where each lies */
+const PADS_AT = P.toys.pads;
+/** the pads' own record: view, turn (degrees), weather (a kind, or null), filter (null: the player's own), slow */
+const PADS = { view: 'iso', turn: 0, weather: null, filter: null, slow: false };
+const WEATHERS = ['rain', 'snow', 'ash', 'leaves', 'sand', null], FILTERS = ['scanlines', 'crt', null];
+/** SLOW's timer (game.after's { cancel }), and the pad last used and the call it ran, for its tip */
+let SLOW_T = null, RAN = null;
+/** has a pad changed anything? */
+const padsSet = () => PADS.view !== 'iso' || PADS.turn || PADS.weather || LIGHT.lamp || PADS.filter || PADS.slow;
+/** SLOW's end: its timer cancelled, the time back to 1 */
+function slowEnd() { if (SLOW_T) SLOW_T.cancel(); SLOW_T = null; PADS.slow = false; game.timeScale = 1; }
+/** LAMP flipped (or set): the lights as lit() now says, the floor baked again for them (its glow in while unlit) */
+function lamp(on) { const was = lit(); LIGHT.lamp = on; lightsFor(game.sceneName === 'hall'); if (lit() !== was) map.floors = {}; }
+/** RESET: the view (the scene's) and its turn, no weather, the lights as the rule says, the player's own filter, the
+ *  time at 1; the record cleared */
+function resetPads() {
+  game.setView('iso'); game.resetCamera(); game.weather = null; lamp(false); game.screen.filter = game.settings.filter; slowEnd();
+  Object.assign(PADS, { view: 'iso', turn: 0, weather: null, filter: null });
+}
+/** each pad's use: what it changes, and the call it ran (its tip's {code}) */
+const PAD = {
+  view: () => { PADS.view = PADS.view === 'iso' ? 'threequarter' : 'iso'; game.setView(PADS.view); return "game.setView('" + PADS.view + "')"; },
+  turn: () => { PADS.turn = (PADS.turn + 90) % 360; game.rotateView(90); return 'game.rotateView(90)'; },
+  weather: () => { const w = PADS.weather = WEATHERS[(WEATHERS.indexOf(PADS.weather) + 1) % WEATHERS.length]; game.weather = w ? { kind: w } : null; return w ? "game.weather = { kind: '" + w + "' }" : 'game.weather = null'; },
+  lamp: () => { lamp(!LIGHT.lamp); return 'game.lights.enabled = ' + (LIGHT.rule !== LIGHT.lamp); },
+  filter: () => { const f = PADS.filter = FILTERS[(FILTERS.indexOf(PADS.filter) + 1) % FILTERS.length]; game.screen.filter = f || game.settings.filter; return f ? "game.screen.filter = '" + f + "'" : 'game.screen.filter = game.settings.filter'; },
+  slow: () => { slowEnd(); game.timeScale = .25; PADS.slow = true; SLOW_T = game.after(1, slowEnd, { keep: true }); return 'game.timeScale = .25; game.after(1, () => game.timeScale = 1)'; },
+  reset: () => { resetPads(); return "game.setView('iso'); game.resetCamera(); game.weather = null; game.lights.enabled = " + lit() + '; game.screen.filter = game.settings.filter; game.timeScale = 1'; }
+};
+/** use a pad (by its id): the call it ran, or null for no such pad */
+function usePad(id) { const f = Object.hasOwn(PAD, id) && PAD[id]; if (!f) return null; RAN = { id, code: f() }; return RAN.code; }
+/** the hall entered (its enter, after arrive): in the Rune Hall the view and the weather set again from the record (SLOW
+ *  ended: the enter put the time back); out of it, RESET's restore */
+function padsEnter() {
+  if (SLOW_T || PADS.slow) slowEnd();
+  if (!inHall(Math.floor(hero.x / T), Math.floor(hero.y / T))) { if (padsSet()) resetPads(); return; }
+  if (PADS.view !== 'iso') game.setView(PADS.view);
+  if (PADS.weather) game.weather = { kind: PADS.weather };
+}
+/** his step: out of the Rune Hall, RESET's restore */
+function stepPads() { if (padsSet() && !inHall(Math.floor(hero.x / T), Math.floor(hero.y / T))) resetPads(); }
+/** a pad's tip while he stands on the one he used: the call that ran ({code}: a value, never translated), and on a
+ *  device the step-down has unlit, that LAMP lights nothing more this visit */
+function padTip(id) {
+  if (!RAN || RAN.id !== id) return null;
+  return { title: say('front.pad.ran', { code: RAN.code }, 'Ran {code}'), text: id === 'lamp' && LIGHT.down ? say('front.pad.down', null, 'This device drew too slowly with the lights on: they stay off for this visit.') : '' };
+}
+/** the pads: a dark plate ringed in the runes' teal (RESET's in gold), its glyph; bright while he stands on it or what
+ *  it set holds */
+function drawPads(r) {
+  r.decal(g => PADS_AT.forEach((d, i) => {
+    const near = Math.hypot(hero.x - d.x, hero.y - d.y) < 9, on = d.id === 'lamp' ? LIGHT.lamp : d.id === 'turn' ? !!PADS.turn : d.id === 'view' ? PADS.view !== 'iso' : !!PADS[d.id];
+    const c = d.id === 'reset' ? '#d9b77c' : RUNE_COL.on, k = near ? .95 : on ? .75 : .4;
+    E.px.poly(g, r.groundPts(d.x, d.y, 6.5, 14, 0), '#1a2226'); r.groundRing(d.x, d.y, 6.5, c, k); r.groundRing(d.x, d.y, 4.5, c, k * .6);
+    for (const [p, q] of runeStrokes(i + 7)) { const A = r.w(d.x + p[0] * .9, d.y + p[1] * .9, 0), B = r.w(d.x + q[0] * .9, d.y + q[1] * .9, 0); E.px.line(g, Math.round(A[0]), Math.round(A[1]), Math.round(B[0]), Math.round(B[1]), near || on ? RUNE_COL.blaze : c); }
+  }));
+}
 /** the toy he is by, that USE works (99-start.js, before the places): { kind: 'brazier', i } a cold brazier beside him,
- *  or null */
+ *  { kind: 'pad', id } a pad under him, or null */
 function toyNear() {
   for (let i = 0; i < COLD.length; i++) if (!(TOY.lit >> i & 1) && Math.hypot(hero.x - COLD[i].x, hero.y - COLD[i].y) < 24) return { kind: 'brazier', i };
+  for (const d of PADS_AT) if (Math.hypot(hero.x - d.x, hero.y - d.y) < 9) return { kind: 'pad', id: d.id };
   return null;
 }
 /** USE on the toy he is by */
-function useToy(t) { if (t.kind === 'brazier') lightBrazier(t.i); }
+function useToy(t) { if (t.kind === 'brazier') lightBrazier(t.i); else usePad(t.id); }
 /** the toys drawn (drawWorld, 20-world.js) */
-function drawToys(r) { drawDummies(r); drawCold(r); drawFinds(r); }
+function drawToys(r) { drawPads(r); drawDummies(r); drawCold(r); drawFinds(r); }
 /** the toys' step, in the hall's update after his (the kata's, before his, is stepKata): the braziers' embers, the
- *  embers found */
-function stepToys(dt) { stepCold(dt); stepFinds(); }
+ *  embers found, the pads' restore out of the Rune Hall */
+function stepToys(dt) { stepCold(dt); stepFinds(); stepPads(); }
 /* ---------- the toys' handle (99-start.js: __front.toys; docs/HANDOFF-FRONT.md 4.6) and their bits in the session's
  * checksum (game.stateHash) and debug.snapshot() ---------- */
 const toyHandle = {
@@ -253,10 +317,14 @@ const toyHandle = {
   get embers() { return FINDS.map((e, i) => ({ x: e.x, y: e.y, got: !!(TOY.found >> i & 1) })); },
   /** the Ember Gate's fire: size (1, growing with the braziers lit and the embers found), roar (all six lit), roared and
    *  flared (the game time its roar, at the sixth brazier, and its flare, at the seventh ember, began this visit, or null) */
-  get gate() { return { size: gateSize(), roar: TOY.lit === ALL_LIT, roared: TOY.roar, flared: TOY.flare }; }
+  get gate() { return { size: gateSize(), roar: TOY.lit === ALL_LIT, roared: TOY.roar, flared: TOY.flare }; },
+  /** the pads' own record: view ('iso', 'threequarter'), turn (degrees), weather (a kind, or null), lamp (the rule's
+   *  choice flipped), filter (null: the player's own), slow; use(pad), as USE on it does: the call it ran, or null */
+  get pads() { return Object.assign({ lamp: LIGHT.lamp }, PADS); }, use: id => usePad(id)
 };
 /** the toys' state for the session's checksum: the kata's step and phase, the dummies' leans (hundredths), the braziers
- *  lit and the embers found (bitmasks) */
-const toyHash = () => [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : '', ...DUMMIES.flatMap(d => [Math.round(d.body.ax * 100), Math.round(d.body.ay * 100)]), TOY.lit, TOY.found];
-/** the toys for debug.snapshot(): the kata's step and phase, each dummy's hits, the braziers lit, the embers found */
-const toySnap = () => ({ kata: [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : null], dummies: DUMMIES.map(d => d.hits), lit: TOY.lit, found: TOY.found });
+ *  lit and the embers found (bitmasks), the pads' record */
+const toyHash = () => [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : '', ...DUMMIES.flatMap(d => [Math.round(d.body.ax * 100), Math.round(d.body.ay * 100)]), TOY.lit, TOY.found, PADS.view, PADS.turn, PADS.weather || '', LIGHT.lamp ? 1 : 0, PADS.filter || '', PADS.slow ? 1 : 0];
+/** the toys for debug.snapshot(): the kata's step and phase, each dummy's hits, the braziers lit, the embers found, the
+ *  pads' record */
+const toySnap = () => ({ kata: [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : null], dummies: DUMMIES.map(d => d.hits), lit: TOY.lit, found: TOY.found, pads: Object.assign({ lamp: LIGHT.lamp }, PADS) });

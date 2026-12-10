@@ -1,0 +1,10 @@
+{
+  "lines": {
+    "front.pad.down": "This device drew too slowly with the lights on: they stay off for this visit.",
+    "front.pad.ran": "Ran {code}"
+  },
+  "notes": {
+    "front.pad.down": "Under front.pad.ran on the LAMP rune pad's tip, on a device too slow for the lights: they will not come on again this visit.",
+    "front.pad.ran": "A rune pad's tip, once used: the engine call it ran ({code}: a line of JavaScript, never translated)."
+  }
+}
