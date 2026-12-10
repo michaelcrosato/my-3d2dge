@@ -507,10 +507,9 @@ across versions, its card saying "Tried on vX" (owner question 6).
    the hall's own. A swing's hit test is the game's (`Attack.hits`, engine:5611), and even Emberdeep's ranges
    (`BLADE_HIT`, `25-skills-core.js:134-135`: 27-38 units, the spin all round at 34) fall short of the outer dummies,
    48 units either side of the middle one.
-   Made at A6 (`60-toys.js` `stepKata`): the finisher knocks all three where the thrust lands on a dummy (any of them,
-   from any ring), so a kata swung elsewhere in the hall knocks nothing across it; each dummy it knocks takes its own
-   `hitFx` and counts a hit. The reach and arc are Emberdeep's Blade Dance's (`BLADE_HIT`'s range, half and kb, copied,
-   group 10), a dummy's `r` of 5 (its archetype's, `92-gallery.js:19`) added to the reach, as `E.inArc` adds it.
+   Made at A6 (`60-toys.js` `stepKata`): the reach and arc are Emberdeep's Blade Dance's (`BLADE_HIT`'s range, half and
+   kb, copied, group 10), a dummy's `r` of 5 (its archetype's, `92-gallery.js:19`) added to the reach, as `E.inArc`
+   adds it.
    Made at A6, from the review (`60-toys.js` `swing`): standing still, each SWING turns him to the nearest dummy within
    the thrust's reach, as Emberdeep's aim assist turns its hero to the foe nearest (`src/emberdeep/20-hero.js:204-208`):
    a key or a stick leaves him facing the way he walked, where only the spin (all round) landed and the thrust's
@@ -600,8 +599,7 @@ Workshop, back): the follow off and `game.focus` stepped at a fixed zoom, as the
 Made at A6 (`60-toys.js` `stepIdle`): the idle kata starts at its loop's first move (`titleKata` read from 3.2 s in,
 where its slash begins, `IDLE_AT.moves`), so at 8 s he swings at once rather than 3.2 s later; the tour runs its stops
 at 140 units a second, each leg eased (`inOutCubic`, at least 2 s) and a 1.2 s pause at each stop, about 25 s in all,
-its last leg back to him; once round, the follow comes back and the kata goes on, the tour not again until an input
-has reset the clock. The clock is set back by a walk he was sent on and by a swing under way, as well as by input; a
+its last leg back to him. The clock is set back by a walk he was sent on and by a swing under way, as well as by input; a
 Shell screen holds it (not counted, not reset) and ends a kata or a tour.
 
 **Small rewards:** the Board's plaque counts down; the bar reads "To check · 4 left"; Ilsa's line changes; the Gate's

@@ -133,13 +133,11 @@ function strike(d, kb) {
 /** the kata's step: the chain's hit swinging on, and while it can connect, each dummy in its blade's reach and arc struck
  *  once (the thrust's knocking all three, with a chime); the dummies' springs */
 function stepKata(dt) {
-  CHAIN.update(dt);
+  const began = CHAIN.update(dt);
   if (CHAIN.active) {
     const at = CHAIN.current, n = at.spec.name, B = BLADE[n] || BLADE.slash;
-    CHAIN.hits(DUMMIES, d => E.inArc(hero, hero.facing, d, B.range, B.half), d => {
-      strike(d, B.kb); sound('clang');   // (once a gesture has come: 70-audio.js)
-      if (n === 'thrust') { for (const o of DUMMIES) if (!at.hit.has(o)) { at.hit.add(o); strike(o, B.kb); } sound('chime'); }
-    });
+    if (n === 'thrust' && began === 'active') { for (const o of DUMMIES) { at.hit.add(o); strike(o, B.kb); } sound('chime'); }   // (the finisher: all three as it strikes)
+    CHAIN.hits(DUMMIES, d => E.inArc(hero, hero.facing, d, B.range, B.half), d => { strike(d, B.kb); sound('clang'); });   // (once a gesture has come: 70-audio.js)
   }
   for (const d of DUMMIES) d.body.update(dt);
 }
@@ -310,8 +308,8 @@ function drawPads(r) {
  * game.focus stepped at a fixed zoom with cam.smooth 0, as the opening's pan. Any input ends either, the follow on again
  * (and the hall's enter and exit). Neither while game.reduceMotion (read each step: Settings can change it) ---------- */
 /** the idle: t, its clock; mode, null, 'kata' or 'tour'; k, the kata's seconds; tour, the tour's leg and its seconds;
- *  toured, the tour played (once an idle); mouse, the pointer last seen; smooth, the cam.smooth the tour puts back */
-const IDLE = { t: 0, mode: null, k: 0, tour: null, toured: false, mouse: '', smooth: .18 };
+ *  mouse, the pointer last seen; smooth, the cam.smooth the tour puts back */
+const IDLE = { t: 0, mode: null, k: 0, tour: null, mouse: '', smooth: .18 };
 /** the kata's and the tour's seconds of idle, the kata's first move in its loop, the tour's stops (cells), its pace
  *  (units a second) and its pause at each stop (s) */
 const IDLE_AT = { kata: 8, tour: 30, moves: 3.2, stops: [[32, 24], [32, 5], [61, 50], [61, 28], [8, 48]], pace: 140, hold: 1.2 };
@@ -330,7 +328,7 @@ function titleKata(t) {
 /** the idle ended (any input, a screen, the hall's enter and exit): the tour's follow back on, the clock at 0 */
 function idleEnd() {
   if (IDLE.mode === 'tour') { game.cam.smooth = IDLE.smooth; game.follow(hero); }
-  IDLE.mode = null; IDLE.t = 0; IDLE.k = 0; IDLE.tour = null; IDLE.toured = false;
+  IDLE.mode = null; IDLE.t = 0; IDLE.k = 0; IDLE.tour = null;
 }
 /** the idle's step (the hall's update, after his; open: a Shell screen is) */
 function stepIdle(dt, open) {
@@ -340,14 +338,14 @@ function stepIdle(dt, open) {
   if (busy || open || game.reduceMotion) { if (IDLE.mode || busy) idleEnd(); return; }   // (a screen holds the clock)
   IDLE.t += dt;
   if (IDLE.mode) IDLE.k += dt;
-  if (IDLE.t >= IDLE_AT.tour && !IDLE.toured) { IDLE.mode = 'tour'; IDLE.toured = true; IDLE.smooth = game.cam.smooth; IDLE.tour = { i: 0, t: 0, from: { x: game.cam.tx, y: game.cam.ty } }; game.follow(null); game.cam.smooth = 0; }
+  if (IDLE.t >= IDLE_AT.tour && IDLE.mode !== 'tour') { IDLE.mode = 'tour'; IDLE.smooth = game.cam.smooth; IDLE.tour = { i: 0, t: 0, from: { x: game.cam.tx, y: game.cam.ty } }; game.follow(null); game.cam.smooth = 0; }
   else if (IDLE.t >= IDLE_AT.kata && !IDLE.mode) IDLE.mode = 'kata';
   if (IDLE.mode === 'tour') {   // a leg to the next stop, eased, then a pause there; the last back to him
     const R = IDLE.tour, stops = IDLE_AT.stops.map(([cx, cy]) => at(cx, cy)).concat([hero]), to = stops[R.i], from = R.i ? stops[R.i - 1] : R.from;
     const dur = Math.max(2, Math.hypot(to.x - from.x, to.y - from.y) / IDLE_AT.pace), u = E.ease.inOutCubic(Math.min(1, (R.t += dt) / dur));
     game.focus(from.x + (to.x - from.x) * u, from.y + (to.y - from.y) * u, 16);
     if (R.t >= dur + IDLE_AT.hold) { R.i++; R.t = 0; }
-    if (R.i >= stops.length) { game.cam.smooth = IDLE.smooth; game.follow(hero); IDLE.mode = 'kata'; IDLE.tour = null; }   // (once round: the kata again)
+    if (R.i >= stops.length) idleEnd();   // (once round: the follow back, the idle over again)
   }
 }
 /** the toy he is by, that USE works (99-start.js, before the places): { kind: 'brazier', i } a cold brazier beside him,
