@@ -133,11 +133,13 @@ function strike(d, kb) {
 /** the kata's step: the chain's hit swinging on, and while it can connect, each dummy in its blade's reach and arc struck
  *  once (the thrust's knocking all three, with a chime); the dummies' springs */
 function stepKata(dt) {
-  const began = CHAIN.update(dt);
+  CHAIN.update(dt);
   if (CHAIN.active) {
     const at = CHAIN.current, n = at.spec.name, B = BLADE[n] || BLADE.slash;
-    if (n === 'thrust' && began === 'active') { for (const o of DUMMIES) { at.hit.add(o); strike(o, B.kb); } sound('chime'); }   // (the finisher: all three as it strikes)
-    CHAIN.hits(DUMMIES, d => E.inArc(hero, hero.facing, d, B.range, B.half), d => { strike(d, B.kb); sound('clang'); });   // (once a gesture has come: 70-audio.js)
+    CHAIN.hits(DUMMIES, d => E.inArc(hero, hero.facing, d, B.range, B.half), d => {
+      strike(d, B.kb); sound('clang');   // (once a gesture has come: 70-audio.js)
+      if (n === 'thrust') { for (const o of DUMMIES) if (!at.hit.has(o)) { at.hit.add(o); strike(o, B.kb); } sound('chime'); }
+    });
   }
   for (const d of DUMMIES) d.body.update(dt);
 }
