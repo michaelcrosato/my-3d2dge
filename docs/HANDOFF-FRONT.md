@@ -787,6 +787,13 @@ he stood at; the hall stands it under the bar instead (`page/head.html`, its top
 is 44 CSS px or more at 390x844@3 and is what a tap at its centre hits; group 12 tests each, the safe areas with
 Chromium's own inset override (`Emulation.setSafeAreaInsetsOverride`) and the gestures as touches a phone sends
 (`Input.dispatchTouchEvent`).
+Made at A5, from the flipped root's screenshots at 1920x1080: on a later visit the logo stands over the circle until
+the first input (3.1), and Ilsa's line ("Back already? …", 6 s) came down from the top over it, the toast across the
+logo's words. Wider than 640 px, while the logo is to show, a toast now comes up from the foot of the screen instead
+(`html.front-logo`, `99-start.js` `logoToast`, drawn only; `page/head.html`), clear of the logo and of the TV's
+minimap, and keeps that place until it has gone (.5 s after), so a key that fades the logo never moves it; its place
+changes only while it is hidden, with no slide. An upright phone keeps its toast at the foot, where the logo never
+reaches. Group 14 tests it at 1280x800 (a reload's iris).
 Made at A4, from the Shell's screens measured at 1920x1080 (the TV pass, `page/head.html`): in one column a page of
 the inbox or of a wing overflowed its panel by 173 Shell px at the Shell's default scale (2.19), the directory by 69,
 the pause menu by 66 and a note's card by 339, and a page fitted to the room (rows a page from it) held three rows. So

@@ -74,7 +74,8 @@
 //      1 at 390x844, camera.tall), Land_Three_Point from its .47 s at touchdown (the crouch alone with no motion capture), the
 //      camera's smoothing back after; a key, a click and Escape skip it (doing nothing else, the title song from it; P
 //      pauses it, held), and at 390x844 with touch a tap and the bar's To check (the inbox); the bar's Play Emberdeep
-//      during it ends it (Back irises on the circle); a reload irises on the circle; #at/, #gate, #board and #wing/
+//      during it ends it (Back irises on the circle); a reload irises on the circle (A5: wider than a phone, Ilsa's line
+//      with the logo up at the foot, clear of it, and kept there as a key fades the logo); #at/, #gate, #board and #wing/
 //      never play it; reduced motion cuts it; the waystone directory's footer the version after it; no
 //      AudioContext through it and its landing until the first key, click or tap (nor after a pad's press), then
 //      Emberdeep's title song and sounds, the song stopped in the list view
@@ -1616,6 +1617,14 @@ const SKIPPED = () => { const F = __front, s = F.game.audio.song; return { ph: F
   const v1 = await visit(p);
   check(v0.kind === 'full' && v1.kind === 'iris' && v1.phase === 'none' && v1.scenes[0] === 'blank' && v1.scenes[1] === 'hall' && v1.z === 0 && !v1.hidden && !errors.length, 'a reload on the same version: an iris on the circle (the blank scene first), no opening',
     `a reload: ${JSON.stringify({ v0, v1 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // (A5) there the logo shows until the first input, and Ilsa's line with it: wider than a phone, where a toast comes
+  // down from the top over the logo, hers comes up from the foot (html.front-logo), and a key that fades the logo
+  // leaves it where it is while it shows
+  await p.waitForFunction(() => !!document.querySelector('.esh-toast.on'), null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(500);   // (its slide in: .35 s)
+  const toastAt = () => p.evaluate(() => { const t = document.querySelector('.esh-toast.on'), b = t && t.getBoundingClientRect(); return { logo: document.documentElement.classList.contains('front-logo'), top: b ? Math.round(b.top) : null, bottom: b ? Math.round(b.bottom) : null, h: innerHeight, said: __front.ilsa.said }; });
+  const t0 = await toastAt(); await p.keyboard.press('KeyD'); await p.waitForTimeout(400); const t1 = await toastAt();
+  check(t0.said === 'back' && t0.logo && t0.top > t0.h / 2 && t0.bottom <= t0.h && t1.top === t0.top && !errors.length, `a later visit at 1280x800: Ilsa's line with the logo up comes up from the foot (its top at ${t0.top} of ${t0.h}), clear of the logo, and stays there as a key fades the logo`,
+    `the toast under the logo: ${JSON.stringify({ t0, t1 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
   const { p: q, ctx: qc, errors: qe } = await open('about:blank', { init: SCENES }), none = [];
   for (const h of ['#at/line/emberwell', '#gate', '#board', '#wing/forge']) { await q.goto('about:blank'); await q.goto(PLAY + h); await hallDrawn(q); await q.waitForTimeout(200); const v = await visit(q); if (v.kind !== 'none' || v.phase !== 'none' || v.hidden || v.z) none.push(h + ' ' + JSON.stringify(v)); }

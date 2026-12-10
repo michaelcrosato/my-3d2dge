@@ -958,6 +958,8 @@ html.front.front-pad #front-bar{opacity:.35}
 html.front.front-shell #front-bar{visibility:hidden}
 /* the Shell's toast below the bar, and wholly gone; an upright phone's tip under it (--front-bar-b: 40-cards.js) */
 @media (min-width:641px){html.front .esh-toast{top:calc(var(--pt) + 48px)}html.front .esh-toast:not(.on){transform:translate(-50%,calc(-100% - 78px))}}
+/* while the logo shows (front-logo: 99-start.js), the toast at the foot, clear of it */
+@media (min-width:641px){html.front.front-logo .esh-toast{top:auto;bottom:calc(var(--pb) + 32px)}html.front.front-logo .esh-toast:not(.on){transform:translate(-50%,calc(100% + 64px))}}
 @media (max-width:640px){html.front .esh-tip{bottom:auto;top:calc(var(--front-bar-b,104px) + 8px)}}
 /* Copy a note's box (40-cards.js copyBox) */
 html.front #front-copy{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:calc(var(--pt) + 46px) var(--pr) var(--pb) var(--pl);background:#04060aee;pointer-events:auto}
@@ -13273,7 +13275,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="4294fe5401c3" data-file="src/front">
+<script type="text/plain" data-part="7809ba19f436" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -14853,13 +14855,27 @@ const hallScene = {
   },
   back() { if (opening()) { openEnd(true); game.input.consumeAll(); return true; } if (!goal) return false; goal = null; return true; },   // (Escape skips the opening, stops a walk; else the pause menu)
   draw(r) {
-    drawWorld(r); drawHero(r); drawLogo(r, LOGO_A.a); budgetFrame();
+    drawWorld(r); drawHero(r); drawLogo(r, LOGO_A.a); budgetFrame(); logoToast();
     if (!F.frames++) try { performance.mark('front:frame'); } catch (e) { /* no performance marks here */ }   // (counted once the draw is whole)
   }
 };
 /** the logo's opacity (a) and what it heads for (to): shown over a fresh start (no address, or #hall: over the Gate in
  *  the opening, 50-arrive.js), then fading */
 const LOGO_A = { a: 0, to: 0 };
+// wider than a phone the Shell's toast comes down from the top, under the bar (page/head.html), where the logo stands:
+// while the logo is to show (on a later visit, until the first input) a toast comes up from the foot instead
+// (html.front-logo), and keeps that place until it has gone (.5 s after), so it never jumps; the place changes only
+// while it is hidden, with no slide. Drawn: the page's look alone, nothing a step reads
+let logoHold = -1;
+const logoToast = () => {
+  const t = ui.root && ui.root.querySelector('.esh-toast'), has = de.classList.contains('front-logo');
+  if (t && t.classList.contains('on')) logoHold = game.real + .5;   // (game.real: the real seconds)
+  const want = LOGO_A.to > 0 || (has && game.real < logoHold);
+  if (want === has) return;
+  if (t) t.style.transition = 'none';
+  de.classList.toggle('front-logo', want);
+  if (t) { void t.offsetHeight; t.style.transition = ''; }
+};
 /** the list view: the list shown over the hall (html.listview, the canvas hidden), the engine holding only the keys that
  *  bring the hall back, so the page's own links, Tab and scrolling are the browser's */
 const listScene = {

@@ -106,13 +106,27 @@ const hallScene = {
   },
   back() { if (opening()) { openEnd(true); game.input.consumeAll(); return true; } if (!goal) return false; goal = null; return true; },   // (Escape skips the opening, stops a walk; else the pause menu)
   draw(r) {
-    drawWorld(r); drawHero(r); drawLogo(r, LOGO_A.a); budgetFrame();
+    drawWorld(r); drawHero(r); drawLogo(r, LOGO_A.a); budgetFrame(); logoToast();
     if (!F.frames++) try { performance.mark('front:frame'); } catch (e) { /* no performance marks here */ }   // (counted once the draw is whole)
   }
 };
 /** the logo's opacity (a) and what it heads for (to): shown over a fresh start (no address, or #hall: over the Gate in
  *  the opening, 50-arrive.js), then fading */
 const LOGO_A = { a: 0, to: 0 };
+// wider than a phone the Shell's toast comes down from the top, under the bar (page/head.html), where the logo stands:
+// while the logo is to show (on a later visit, until the first input) a toast comes up from the foot instead
+// (html.front-logo), and keeps that place until it has gone (.5 s after), so it never jumps; the place changes only
+// while it is hidden, with no slide. Drawn: the page's look alone, nothing a step reads
+let logoHold = -1;
+const logoToast = () => {
+  const t = ui.root && ui.root.querySelector('.esh-toast'), has = de.classList.contains('front-logo');
+  if (t && t.classList.contains('on')) logoHold = game.real + .5;   // (game.real: the real seconds)
+  const want = LOGO_A.to > 0 || (has && game.real < logoHold);
+  if (want === has) return;
+  if (t) t.style.transition = 'none';
+  de.classList.toggle('front-logo', want);
+  if (t) { void t.offsetHeight; t.style.transition = ''; }
+};
 /** the list view: the list shown over the hall (html.listview, the canvas hidden), the engine holding only the keys that
  *  bring the hall back, so the page's own links, Tab and scrolling are the browser's */
 const listScene = {
