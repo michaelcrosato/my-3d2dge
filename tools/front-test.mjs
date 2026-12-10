@@ -72,12 +72,20 @@
 //      never play it; reduced motion cuts it; the waystone directory's footer the version after it; no
 //      AudioContext through it and its landing until the first key, click or tap (nor after a pad's press), then
 //      Emberdeep's title song and sounds, the song stopped in the list view
+//  15. timing (A4; best of 3, each a first visit in a fresh context; with FRONT_TIMING=report reported, never failed on):
+//      the desktop's first frame (front:frame, reported); at 390x844 and 4x the CPU, from file://, the first frame within
+//      1,500 ms; on the slow link (9 Mbps, 60 ms, 4x, served: CDP's throttle never reaches file://) the first paint within
+//      600 ms and the first frame (reported); at 1x a frame's median cost under 30 ms at a phone, a desktop and a TV
 //  16. lines (A2): lines-scan at #hall and #board, and under ?lang=en-XA the inbox, a card and the bar all lines;
 //      (A3) the Gate's card with a Continue, the TALK label and Ilsa's words; (A4) the map's words, a note's card,
 //      Copy a note's box and a Vault card's 3D notice
-//  17. pad and TV (A4), 1920x1080 with a stubbed pad of 18 buttons: the minimap at the bottom right; Create opens the
-//      map tapped and held, never with Options (the hub's chord), and the touchpad too; the map unscrolled at 1920x1080
-//      and 1280x800
+//  17. pad and TV (A4), 1920x1080 with a stubbed pad of 18 buttons: the minimap at the bottom right; the bar at ten
+//      feet, .35 after a pad's press and whole again at a key, the mouse and in the list view; the prompt by a station
+//      naming USE's key, then the pad's ✕; △ opening the waystone, its hints the pad's glyphs; every station reached by
+//      the pad alone through the waystone (wing, page and row; the notes through its To check); Create opens the map
+//      tapped and held, never with Options (the hub's chord), and the touchpad too, its words naming the waystone's
+//      button; no screen scrolling at 1920x1080 and 1280x800 (the directory, a page of a wing and of the inbox, the pause
+//      menu, the map)
 // It serves the repository as tools/labs-test.mjs does (tools/routes.json) and opens the file from disk; CHROMIUM_PATH
 // picks a browser. FRONT_TIMING=report (tools/test-run.mjs --all sets it) prints the timings the later groups take and
 // never fails on them. Usage: node tools/front-test.mjs (run node tools/build.mjs first). Exit code 1 on a failure.
@@ -1555,6 +1563,53 @@ const SKIPPED = () => { const F = __front, s = F.game.audio.song; return { ph: F
   await ctx.close();
 }
 
+const REPORT = process.env.FRONT_TIMING === 'report';
+console.log(`15. timing (best of 3${REPORT ? '; reported, never failed on: FRONT_TIMING=report' : ''})`);
+{
+  // each run in a fresh context, so it is a first visit (a later one irises in from the blank scene, its first frame
+  // late), its CDP session set before it navigates (open() navigates as it opens) and its goto waiting only for the
+  // commit (the 14 MB take about 12.5 s to load on the slow link): the first frame is the hall's performance mark
+  // front:frame, the first paint the browser's own, each from the navigation's start
+  const timed = (good, label, ms, limit) => { const line = `${label}: ${ms === null ? 'none' : (ms < 100 ? ms.toFixed(1) : Math.round(ms)) + ' ms'}${limit ? ` (at most ${limit.toLocaleString('en-US')})` : ''}`; if (!limit || REPORT) ok(line + (limit && !good ? ': over, reported' : '')); else check(good, line); };
+  const mark = (p, name) => p.waitForFunction(n => performance.getEntriesByName(n).length > 0, name, { timeout: 30000 }).then(() => p.evaluate(n => performance.getEntriesByName(n)[0].startTime, name), () => null);
+  /** one run: a fresh context (ctxo), prep(cdp) before it navigates, then measure(page) */
+  const run = async (url, ctxo, prep, measure) => {
+    const ctx = await browser.newContext(ctxo), p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(String(e)));
+    const c = await ctx.newCDPSession(p); if (prep) await prep(c);
+    await p.goto(url, { waitUntil: 'commit' }); const v = await measure(p); await ctx.close();
+    if (errors.length) fail(`timing at ${url}: ${errors.join(' | ')}`);
+    return v;
+  };
+  /** the best (least) of three runs' values (each a number, or an object of them: the least of each) */
+  const best3 = async go => { const all = []; for (let i = 0; i < 3; i++) all.push(await go()); const min = k => { const v = all.map(r => k ? r[k] : r).filter(x => typeof x === 'number'); return v.length ? Math.min(...v) : null; };
+    return typeof all[0] === 'object' && all[0] ? Object.fromEntries(Object.keys(all[0]).map(k => [k, min(k)])) : min(); };
+  const DESK = { viewport: { width: 1280, height: 800 } }, TV = { viewport: { width: 1920, height: 1080 } }, PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true };
+  const cpu4 = c => c.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  // the desktop's first frame (reported)
+  timed(true, 'the desktop\'s first frame (front:frame, from file://)', await best3(() => run(PLAY + '#hall', DESK, null, p => mark(p, 'front:frame'))));
+  // a phone at 4x, from file://: the first frame within 1,500 ms
+  const f4 = await best3(() => run(PLAY + '#hall', PHONE, cpu4, p => mark(p, 'front:frame')));
+  timed(f4 !== null && f4 <= 1500, 'at 390x844 and 4x the CPU (from file://), the first frame', f4, 1500);
+  // the slow link: 9 Mbps (1,125,000 bytes a second) and 60 ms, at 4x, served over HTTP (CDP's throttle never reaches
+  // file://): the first paint within 600 ms (the bar's To check usable from it); the first frame, which comes once the
+  // 1.3 MB before the runner are in, reported
+  const slow = await best3(() => run(SITE + '/#hall', PHONE, async c => { await c.send('Network.enable'); await c.send('Network.emulateNetworkConditions', { offline: false, downloadThroughput: 1125000, uploadThroughput: -1, latency: 60 }); await cpu4(c); },
+    async p => ({ paint: await mark(p, 'first-paint'), frame: await mark(p, 'front:frame') })));
+  timed(slow.paint !== null && slow.paint <= 600, 'on the slow link (9 Mbps, 60 ms, 4x, served), the first paint', slow.paint, 600);
+  timed(true, 'on the slow link, the first frame', slow.frame);
+  // at 1x, a frame's cost (game.stats: update and render) over 3 s, its median within 30 ms (tools/phone-test.mjs's
+  // measure), at a phone (unlit: a coarse pointer), a desktop and a TV (lit: the step-down held off with force(0), since
+  // it would turn the lights off for good mid-window; whether they were lit is said with it)
+  for (const [what, ctxo, lit] of [['a phone (390x844)', PHONE, false], ['a desktop (1280x800)', DESK, true], ['a TV (1920x1080)', TV, true]]) {
+    const r = await best3(() => run(PLAY + '#hall', ctxo, null, async p => {
+      if (!await hallRuns(p)) return { med: null, lit: null };
+      if (lit) await p.evaluate(() => __front.budget.force(0)); await p.waitForTimeout(500);
+      return p.evaluate(() => new Promise(res => { const g = __front.game, d = [], t0 = performance.now(); const tick = () => { d.push(g.stats.renderMs + g.stats.updateMs); if (performance.now() - t0 < 3000) requestAnimationFrame(tick); else { d.sort((a, b) => a - b); res({ med: d[d.length >> 1], lit: g.lights.enabled ? 1 : 0, frames: d.length }); } }; requestAnimationFrame(tick); }));
+    }));
+    timed(r.med !== null && r.med < 30, `at 1x, ${what}${lit ? `, lit (${r.lit ? 'on' : 'off'})` : ', unlit'}: a frame's median cost over 3 s (${r.frames} frames or more)`, r.med, 30);
+  }
+}
+
 console.log('16. lines');
 for (const args of [['#hall'], ['#board', '--keys', 'down']]) {
   const q = spawnSync(process.execPath, ['tools/lines-scan.mjs', 'index.html', ...args], { cwd: root, encoding: 'utf8', timeout: 180000 }), said = ((q.stdout || '') + (q.stderr || '')).trim().split('\n');
@@ -1617,34 +1672,110 @@ for (const args of [['#hall'], ['#board', '--keys', 'down']]) {
   await ctx.close();
 }
 
-console.log('17. pad and TV (1920x1080, a stubbed pad: the map\'s parts)');
+console.log('17. pad and TV (1920x1080, a stubbed pad)');
 {
   // a pad of 18 buttons (Pad17, the touchpad, included), stubbed: __pad([i, ...]) holds those buttons down, __pad([])
-  // lets them go. The engine reads the pad once a step, so each press is held a few frames. The minimap at the bottom
-  // right with no screen open; Create (Pad8) opens the map as a tap let go within .25 s and as a hold past it, never
-  // with Options (Pad9) down with it (the hub's chord: engine _create); the touchpad too. The map scrolls at neither
-  // 1920x1080 nor 1280x800 (its panel's scrollHeight at most its clientHeight)
+  // lets them go. The engine reads the pad once a step, so a press is held until the engine has read it down (its
+  // input's padPrev) and let go until it has read it up: one press a step, however slow the machine
   const PAD = `{ let on = new Set(); window.__pad = a => { on = new Set(a); };
     Object.defineProperty(navigator, 'getGamepads', { value: () => [{ id: 'a test pad', index: 0, connected: true, mapping: 'standard', timestamp: performance.now(), axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, (_, i) => ({ pressed: on.has(i), touched: on.has(i), value: on.has(i) ? 1 : 0 })) }] }); }`;
   const { p, ctx, errors } = await open(PLAY + '#hall', { init: PAD, viewport: { width: 1920, height: 1080 } }); await hallRuns(p); await p.waitForTimeout(400);
+  const until = (fn, arg, ms = 10000) => p.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
+  let presses = 0;
+  const btn = async i => { presses++; await p.evaluate(i => __pad([i]), i); await until(i => !!__front.game.input.padPrev[i], i); await p.evaluate(() => __pad([])); await until(i => !__front.game.input.padPrev[i], i); };
+  // the minimap at the bottom right with no screen open (it hides under one)
   const mini = await p.evaluate(() => { const e = document.querySelector('.esh-mini'); if (!e || getComputedStyle(e).display === 'none') return null; const b = e.getBoundingClientRect(); return { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(innerWidth - b.right), b: Math.round(innerHeight - b.bottom), w: Math.round(b.width), screen: __front.ui.screen }; });
   check(mini && mini.screen === null && mini.w > 100 && mini.l > 960 && mini.t > 540 && mini.r < 120 && mini.b < 120 && !errors.length, `the minimap at 1920x1080, at the bottom right (${mini && mini.w} px wide, ${mini && mini.r} and ${mini && mini.b} px from the edges)`, `the minimap: ${JSON.stringify(mini)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // the bar at ten feet (its words as the Shell's grow, 30 px at 1920 across; 15 on a phone, group 12), whole until a pad
+  // is used, then .35 once its fade has ended (read from its style, settled), whole again at a key and at the mouse; and
+  // whole in the list view, where the pad steps through its links. The prompt by a station names USE's key, then the
+  // pad's button, in the engine's glyph; by Ilsa it says Talk
+  const bar = () => p.evaluate(() => { const b = document.getElementById('front-bar'), a = b.querySelector('a'); return { op: getComputedStyle(b).opacity, font: parseFloat(getComputedStyle(a).fontSize), h: Math.round(a.getBoundingClientRect().height), dev: __front.game.input.lastDevice }; });
+  const faded = op => until(op => getComputedStyle(document.getElementById('front-bar')).opacity === op, op, 5000);
+  const prompt = () => p.evaluate(() => { const e = document.querySelector('.esh-pr'); return e && !e.hidden && e.getBoundingClientRect().width > 0 ? { key: (e.querySelector('kbd') || {}).textContent, words: e.textContent } : null; });
+  await p.evaluate(() => __front.go('kits/roguelike')); await p.waitForTimeout(300);
+  const b0 = await bar(), pk = await prompt();
+  await btn(13); const dim = await faded('0.35'); const b1 = await bar(), pp = await prompt();
+  await p.evaluate(() => __front.go('ilsa')); await p.waitForTimeout(300); const pt = await prompt();
+  await p.keyboard.press('KeyA'); const lit = await faded('1'); const b2 = await bar();
+  await btn(13); await faded('0.35'); await p.mouse.move(700, 500); await p.mouse.move(760, 540); const lit2 = await faded('1');
+  await btn(13); await faded('0.35'); await p.evaluate(() => __front.list(true)); await p.waitForTimeout(600); const lv = await bar(); await p.evaluate(() => __front.list(false)); await p.waitForTimeout(400);
+  check(b0.font >= 28 && b0.h >= 2.9 * b0.font - 1 && b0.op === '1' && b0.dev === 'keyboard' && dim && b1.op === '0.35' && b1.dev === 'gamepad' && lit && b2.op === '1' && lit2 && lv.op === '1' && lv.dev === 'gamepad' && !errors.length,
+    `the bar at ten feet (${b0.font} px words, ${b0.h} px links), .35 after a pad's press, whole again at a key and at the mouse, and whole in the list view`, `the bar on a TV: ${JSON.stringify({ b0, dim, b1, lit, b2, lit2, lv })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  check(pk && pk.key === 'E' && /Open/.test(pk.words) && pp && pp.key === '✕' && /Open/.test(pp.words) && pt && pt.key === '✕' && /Talk/.test(pt.words), `the prompt by a station names USE's key (${pk && pk.key}), then the pad's button (${pp && pp.key}); by Ilsa, Talk`,
+    `the prompt: ${JSON.stringify({ pk, pp, pt })}`);
+  // △ opens the waystone; its hints name the pad's buttons (✕ Select, ○ Back: the engine's glyphs)
+  await btn(3); const stone = await until(() => __front.ui.screen === 'stone', null, 5000);
+  const hints = await p.evaluate(() => [...document.querySelectorAll('.esh-hints kbd')].map(k => k.textContent));
+  check(stone && hints.includes('✕') && hints.includes('○') && !errors.length, `△ opens the waystone, its hints in the pad's glyphs (${hints.join(' ')})`, `△ and the hints: ${JSON.stringify({ stone, hints })}`);
+  // every station through the waystone by the pad alone: ✕ on a wing, Next ▸ (refocused after each turn) until the
+  // station's row is on the page, the d-pad to its row, ✕: carried there, its card open; ○ closes it, and △ opens the
+  // directory again at that wing and page. The Board's notes through the directory's To check: the inbox, its pages and
+  // rows, each note's card over it, ○ back to the inbox
+  const focus = () => p.evaluate(() => { const a = document.activeElement; return a && a.tagName === 'BUTTON' && a.closest('.esh-sh') ? a.textContent.trim() : null; });
+  const labels = () => p.evaluate(() => [...document.querySelectorAll('.esh-sh button')].map(b => b.textContent.trim()));
+  const screen = () => p.evaluate(() => __front.ui.screen);
+  /** the d-pad (13 down, 12 up) until the focus is on a label: at most n presses */
+  const seek = async (label, dir = 13, n = 14) => { for (let i = 0; i < n; i++) { if (await focus() === label) return true; await btn(dir); } return await focus() === label; };
+  const NEXT = await p.evaluate(() => My3D2dge.t('front.page.next', null, 'Next ▸'));
+  /** turn the open page (Next ▸, from wherever the focus is) until a row reads label: at most 8 turns */
+  const pageTo = async label => { for (let i = 0; i < 8; i++) { if ((await labels()).includes(label)) return true; if (!await seek(NEXT, 12)) return false; const was = JSON.stringify(await labels()); await btn(0); await until(w => JSON.stringify([...document.querySelectorAll('.esh-sh button')].map(b => b.textContent.trim())) !== w, was, 5000); } return (await labels()).includes(label); };
+  const plan = await p.evaluate(() => ({ wings: ['road', 'forge', 'vault', 'workshop', 'annex'].map(w => ({ w, name: My3D2dge.t('front.wing.' + w), list: __front.layout.wings[w].map(s => [s.key, s.entry.title]) })).filter(x => x.list.length),
+    notes: __front.layout.wings.board.map(s => [s.key, s.entry.title]), check: My3D2dge.t('front.stone.check', { count: __front.tried.left().length }, '') }));
+  await btn(1); await until(() => !__front.ui.screen, null, 5000);
+  const missed = [], t0 = Date.now(); let reached = 0;
+  /** nothing open, then △: the directory, back at its wings (○ off a wing's page over them) */
+  const wings = async () => { for (let k = 0; k < 4 && await screen(); k++) await btn(1); await btn(3); await until(() => !!__front.ui.screen, null, 5000); if (await screen() === 'wing') { await btn(1); await until(() => __front.ui.screen === 'stone', null, 5000); } };
+  for (const { name, list } of plan.wings) for (const [key, title] of list) {
+    for (let k = 0; k < 4 && await screen(); k++) await btn(1);
+    await btn(3); await until(() => !!__front.ui.screen, null, 5000);
+    if (await screen() !== 'wing' || await p.evaluate(() => (document.querySelector('.esh-sh h2') || {}).textContent) !== name) {   // (another wing's page, or the wings: to this wing)
+      if (await screen() === 'wing') { await btn(1); await until(() => __front.ui.screen === 'stone', null, 5000); }
+      if (!await seek(name + ' (' + list.length + ')')) { missed.push(key + ': no wing row'); continue; }
+      await btn(0); await until(() => __front.ui.screen === 'wing', null, 5000);
+    }
+    if (!await pageTo(title) || !await seek(title)) { missed.push(key + ': no row'); continue; }
+    await btn(0);
+    if (await until(k => __front.ui.screen === 'card' && __front.card === k, key)) reached++; else missed.push(key + ': ' + JSON.stringify(await p.evaluate(() => [__front.ui.screen, __front.card])));
+  }
+  await wings();
+  if (await seek(plan.check)) { await btn(0); await until(() => __front.ui.screen === 'inbox', null, 5000); } else missed.push('the directory\'s To check');
+  for (const [key, title] of plan.notes) {
+    if (await screen() === 'card') { await btn(1); await until(() => __front.ui.screen === 'inbox', null, 5000); }
+    if (!await pageTo(title) || !await seek(title)) { missed.push(key + ': no row'); continue; }
+    await btn(0);
+    if (await until(k => __front.ui.screen === 'card' && __front.card === k, key)) reached++; else missed.push(key);
+  }
+  const all = plan.wings.reduce((n, w) => n + w.list.length, 0) + plan.notes.length;
+  check(reached === all && !missed.length && !errors.length, `by the pad alone, through the waystone: all ${all} stations (${plan.wings.map(w => w.list.length).join(' + ')} by wing, page and row; the ${plan.notes.length} notes through its To check), their cards open, in ${presses} presses (${((Date.now() - t0) / 1000).toFixed(1)} s)`,
+    `the stations the pad reached: ${reached} of ${all}; missed ${JSON.stringify(missed.slice(0, 6))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // Create (Pad8) opens the map as a tap let go within .25 s and as a hold past it, never with Options (Pad9) down with it
+  // (the hub's chord: engine _create); the touchpad too. Its words, with a pad in use, name the waystone's button
+  for (let k = 0; k < 4 && await screen(); k++) await btn(1);
   const pad = async (buttons, ms) => { await p.evaluate(b => __pad(b), buttons); await p.waitForTimeout(ms); await p.evaluate(() => __pad([])); };
   const after = async () => { await p.waitForTimeout(500); const s = await p.evaluate(() => __front.ui.screen); await p.evaluate(() => __front.ui.hide()); await p.waitForTimeout(300); return s; };
-  await pad([8], 100); const tap = await after();
+  await pad([8], 100); await p.waitForTimeout(500); const words = await p.evaluate(() => [...document.querySelectorAll('.esh-sh p')].map(e => e.textContent).join(' ')); const tap = await after();
   await p.evaluate(() => __pad([8])); await p.waitForFunction(() => __front.ui.screen === 'map', null, { timeout: 3000 }).catch(() => {}); const held = await p.evaluate(() => __front.ui.screen); await p.evaluate(() => __pad([])); await after();
   await pad([8, 9], 600); const chord = await after();
   await pad([17], 100); const touchpad = await after();
   check(tap === 'map' && held === 'map' && chord !== 'map' && touchpad === 'map' && !errors.length, 'the pad: Create opens the map tapped (let go within .25 s) and held past .25 s, not with Options down with it (the hub\'s chord); the touchpad opens it too',
     `the pad and the map: ${JSON.stringify({ tap, held, chord, touchpad })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  check(words.includes('(△)') && !/Click/.test(words), `the map's words with a pad in use name the waystone's button: "${words}"`, `the map's words with a pad: "${words}"`);
+  // no screen the hall opens scrolls at 1920x1080 and 1280x800 (each panel's scrollHeight at most its clientHeight): the
+  // directory's wings, a page of a wing (the Forge's, with its Previous and Next) and of the inbox, the pause menu, the map
   const fit = [];
   for (const [w, h] of [[1920, 1080], [1280, 800]]) {
     await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(300);
-    await p.evaluate(() => __front.map.open()); await p.waitForFunction(() => __front.ui.screen === 'map', null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(200);
-    fit.push(await p.evaluate(s => { const m = document.querySelector('.esh-mod'), c = document.querySelector('.esh-map'), b = c && c.getBoundingClientRect(); return { size: s, scroll: m ? m.scrollHeight - m.clientHeight : null, map: b ? [Math.round(b.width), Math.round(b.height)] : null }; }, w + 'x' + h));
+    for (const [what, how] of [['the directory', () => { __front.ui.hide(); __front.open('waystone'); if (__front.ui.screen === 'wing') __front.ui.back(); }], ['the Forge\'s page', () => [...document.querySelectorAll('.esh-sh button')].find(b => /Forge/.test(b.textContent)).click()],
+      ['the inbox\'s page', () => { __front.ui.hide(); __front.open('board'); }], ['the pause menu', () => { __front.ui.hide(); __front.game.pause(); }], ['the map', () => { __front.game.resume(); __front.ui.hide(); __front.map.open(); }]]) {
+      await p.evaluate(how); await p.waitForTimeout(250);
+      fit.push(await p.evaluate(([s, what]) => { const m = document.querySelector('.esh-sh .esh-mod'), c = document.querySelector('.esh-map'), b = c && c.getBoundingClientRect(); return { size: s, what, screen: __front.ui.screen, rows: m ? m.querySelectorAll('button').length : 0, scroll: m ? m.scrollHeight - m.clientHeight : null, map: b ? [Math.round(b.width), Math.round(b.height)] : null }; }, [w + 'x' + h, what]));
+    }
     await p.evaluate(() => __front.ui.hide()); await p.waitForTimeout(200);
   }
-  check(fit.every(f => f.scroll !== null && f.scroll <= 0 && f.map && f.map[1] >= 300) && !errors.length, `the map fits its panel without scrolling at 1920x1080 and 1280x800 (drawn ${fit.map(f => f.map && f.map.join('x')).join(' and ')})`, `the map's fit: ${JSON.stringify(fit)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  const fits = f => f.scroll !== null && f.scroll <= 0 && f.screen && (f.what !== 'the map' || (f.map && f.map[1] >= 300)) && (!/page/.test(f.what) || f.rows === 8);
+  check(fit.every(fits) && !errors.length, `no screen scrolls at 1920x1080 or 1280x800: the directory, a page of six rows (the Forge's, the inbox's) with its Previous and Next, the pause menu and the map (drawn ${fit.filter(f => f.map).map(f => f.map.join('x')).join(' and ')})`,
+    `screens that scroll: ${JSON.stringify(fit.filter(f => !fits(f)))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
 }
 

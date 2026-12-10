@@ -144,6 +144,7 @@
     "front.inbox.done": "Every note is tried.",
     "front.inbox.left": "{count} of {total} left to try",
     "front.inbox.tried": "{title} · tried on v{version}",
+    "front.map.pad": "Each ! marks a page with a note still to try. Close the map, and the waystone ({key}) takes you to any of them.",
     "front.map.tap": "Each ! marks a page with a note still to try. Tap near a wing to see its pages.",
     "front.map.text": "Each ! marks a page with a note still to try. Click a place to go there, or the floor to walk there.",
     "front.map.title": "Map of the hall",
@@ -818,6 +819,7 @@
     "front.inbox.done": "The inbox's words when every note is tried.",
     "front.inbox.left": "The inbox's words: how many notes are left to try ({count}) of all of them ({total}).",
     "front.inbox.tried": "A row of the inbox for a note already tried: its title ({title}) and the version it was tried on ({version}).",
+    "front.map.pad": "The map screen's words while a controller is in use (a TV): the ! marks, and the way to a page by the controller: close the map, then the waystone's button ({key}: the controller's own symbol, such as a triangle). Keep the ! as it is.",
     "front.map.tap": "The map screen's words on a phone or a tablet: the ! marks on the map, and what a tap does (it opens the list of the pages in the room nearest the tap). Keep the ! as it is.",
     "front.map.text": "The map screen's words on a computer or a TV (a mouse): the ! marks on the map, and what a click does (on a page's place the hero is carried there and its card opens; on the floor he walks there). Keep the ! as it is.",
     "front.map.title": "The map screen's title: a plan of the whole hall seen from above, its rooms named.",
@@ -949,6 +951,12 @@ html.front #front-bar{position:fixed;z-index:41;top:max(8px,env(safe-area-inset-
 html.front #front-bar a,html.listview #front-bar a{min-width:44px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;gap:.3em;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(8,8,18,.72);color:#f4f0ff;font:600 15px/1.2 system-ui,sans-serif;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 html.front #front-bar a:focus-visible,html.listview #front-bar a:focus-visible{outline:2px solid #ffd36a;outline-offset:2px}
 html.front #front-bar b,html.listview #front-bar b{color:#ffd36a}
+/* the bar at ten feet (A4): its words grow with the window as the Shell's do (15 px to 30 at 1,875 across); .35 once a
+   pad is in use (html.front-pad: 99-start.js) */
+html.front #front-bar{--bs:clamp(15px,calc(min(100vw,177.78vh)*.016),30px);gap:calc(var(--bs)*.53);transition:opacity .4s}
+html.front #front-bar a{font-size:var(--bs);min-height:calc(var(--bs)*2.93);padding:0 calc(var(--bs)*.8);border-radius:calc(var(--bs)*.67)}
+html.front.front-pad #front-bar{opacity:.35}
+@media (prefers-reduced-motion:reduce){html.front #front-bar{transition:none}}
 /* hidden while a Shell screen lies under it, or Copy a note's box shows (40-cards.js shellChanged) */
 html.front.front-shell #front-bar{visibility:hidden}
 /* where the Shell's toast comes down from the top (wider than 640 px: a phone on its side, a desktop, a TV), below it */
@@ -13268,7 +13276,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="65d7d4abd870" data-file="src/front">
+<script type="text/plain" data-part="5bb392cb04bc" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -14396,12 +14404,14 @@ function pickMap(x, y) {
   const cx = Math.floor(x / T), cy = Math.floor(y / T);
   if (walkable(cx, cy)) { const c = at(cx, cy); walkTo(c.x, c.y, null); }
 }
+/** the map's words, for the device in use (read at each render: the Shell draws a screen again when the player picks up
+ *  another): a pad picks nothing on it, so they name the waystone's button, in the pad's own symbol (input.label) */
+const mapWords = () => game.input.lastDevice === 'gamepad' ? say('front.map.pad', { key: game.input.label('waystone') }, 'Each ! marks a page with a note still to try. Close the map, and the waystone ({key}) takes you to any of them.')
+  : LIGHT.rule ? say('front.map.text', null, 'Each ! marks a page with a note still to try. Click a place to go there, or the floor to walk there.') : say('front.map.tap', null, 'Each ! marks a page with a note still to try. Tap near a wing to see its pages.');
 /** open the map, fresh (over nothing) */
 function openMap() {
   ui.hide();
-  ui.show('map', { title: say('front.map.title', null, 'Map of the hall'),
-    text: LIGHT.rule ? say('front.map.text', null, 'Each ! marks a page with a note still to try. Click a place to go there, or the floor to walk there.') : say('front.map.tap', null, 'Each ! marks a page with a note still to try. Tap near a wing to see its pages.'),
-    map, at: hero, markers: mapMarks, labels: mapLabels(), fog: MAP_FOG, onPick: pickMap });
+  ui.show('map', { title: say('front.map.title', null, 'Map of the hall'), text: mapWords, map, at: hero, markers: mapMarks, labels: mapLabels(), fog: MAP_FOG, onPick: pickMap });
 }
 
 /* ---------- arriving and leaving: the address (docs/HANDOFF-FRONT.md 3.6) ----------
@@ -14889,6 +14899,10 @@ for (const a of document.querySelectorAll('#front-bar a:not([href^="#"])')) a.ad
   if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // (a new tab or window: this page goes on)
   openEnd(false);
 });
+// the bar dims while a pad is in use (html.front-pad, .35: page/head.html), the hall's alone (the list view's pad steps
+// through its links, so there it stays whole), and is whole again at a key, a click or a touch; read every step, paused
+// or not, so a press in the pause menu counts
+game.hook('input', () => de.classList.toggle('front-pad', game.input.lastDevice === 'gamepad'));
 
 // the words the page holds (the bar's), in the player's language, and the count of notes left to try
 const START = listForm() ? null : place(), R0 = START === null ? null : routeOf(START);

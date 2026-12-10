@@ -781,6 +781,19 @@ Shell's prompt by act (`prompt: { act: 'confirm' }`: E on a keyboard, ✕ on a p
 engine's Interact, saying Open, or Talk by Ilsa (`front.prompt.*`), at the foot of the screen; not on touch, where
 USE's own button says it. The name over a place said where he stood but not which button opened it, and at ten feet
 with a pad nothing did.
+Made at A4, the TV pass (`page/head.html`, `99-start.js`, `40-cards.js`): over the hall the bar's words grow with the
+window as the Shell's do, from 15 px up to 937 px across to 30 at 1,875 (`--bs`, the engine's ten-foot rule), its
+links 2.93 times that (44 px on a phone, 88 at 1920x1080) and its gaps with them; the list view keeps its 15 px. A
+`game.hook('input')` reads `input.lastDevice` every step, paused or not, and sets `html.front-pad` while it is
+`'gamepad'`: the bar fades to .35 in .4 s (at once under reduced motion) and is whole again at a key, a click or a
+touch; in the list view, whose pad steps through the bar's links, it stays whole. The Shell's hints are the engine's
+own (✕ Select and ○ Back once a pad is in use). The map's pick is a pointer's, so with a pad in use its words name the
+waystone's button instead (`front.map.pad`, its `{key}` `input.label('waystone')`: △), read again whenever the Shell
+draws the screen for another device. The directory pages by pad as A2 made it: ✕ on Next ▸ turns the page and the
+focus stays there, the d-pad steps the rows, and up from the first row is Next ▸; group 17 reaches every station so,
+the 75 in about 390 presses. Measured by group 15 at A4 (best of 3, on the build's machine, twice): the desktop's first
+frame 172-209 ms; at 390x844 and 4x, 931-1,079 ms; on the slow link a first paint at 180-184 ms and a first frame at
+1.9-2.0 s; at 1x a frame's median cost 4.4-5.3 ms on a phone (unlit), 11-12.6 on a desktop and 11.6-12.9 on a TV (lit).
 
 **52in1.**
 - `new E.Game({ fullscreen: false })` (engine:54-55): the hub frames the game, so the home never offers full screen.
@@ -1327,6 +1340,12 @@ translator and needs a logged deviation first.
     (Pad8) opens the map as a tap let go within .25 s or a hold past it, never with Options down (engine:1427-1436).
     At 1920x1080 and 1280x800 no Shell screen the hall opens scrolls (`.esh-mod`'s `scrollHeight` at most its
     `clientHeight`: a page of the inbox and of a wing, the directory's wings, the map; 3.8).
+    Made at A4: each press is held until the engine's input has read it down (`input.padPrev`) and let go until it has
+    read it up, so none is lost or doubled on a slow machine; the stations are reached wing by wing (△, the wing's row,
+    Next ▸ until the station's row is on the page, its row, ✕: carried there with its card open; ○ closes it), and the
+    Board's 31 notes through the directory's To check (the inbox's pages and rows, each card over it). The group also
+    reads the bar's ten-foot size, its .35 after a pad's press and whole again at a key, the mouse and in the list view,
+    the prompt's E and then ✕, the hints' ✕ and ○, the map's words naming △, and the pause menu unscrolled too.
 18. **Toys (A6).** Through `__front`: the kata hits all three dummies in four swings; six lit braziers set
     `front:braziers`; seven embers set `front:embers`; each pad changes its engine state and shows its tip, and RESET
     restores the view, weather, lights, filter and `timeScale`; the idle kata starts after 8 s. After 30 s without

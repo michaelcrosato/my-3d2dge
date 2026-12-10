@@ -164,6 +164,10 @@ for (const a of document.querySelectorAll('#front-bar a:not([href^="#"])')) a.ad
   if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // (a new tab or window: this page goes on)
   openEnd(false);
 });
+// the bar dims while a pad is in use (html.front-pad, .35: page/head.html), the hall's alone (the list view's pad steps
+// through its links, so there it stays whole), and is whole again at a key, a click or a touch; read every step, paused
+// or not, so a press in the pause menu counts
+game.hook('input', () => de.classList.toggle('front-pad', game.input.lastDevice === 'gamepad'));
 
 // the words the page holds (the bar's), in the player's language, and the count of notes left to try
 const START = listForm() ? null : place(), R0 = START === null ? null : routeOf(START);

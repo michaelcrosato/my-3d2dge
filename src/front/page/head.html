@@ -16,6 +16,12 @@ html.front #front-bar{position:fixed;z-index:41;top:max(8px,env(safe-area-inset-
 html.front #front-bar a,html.listview #front-bar a{min-width:44px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;gap:.3em;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(8,8,18,.72);color:#f4f0ff;font:600 15px/1.2 system-ui,sans-serif;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 html.front #front-bar a:focus-visible,html.listview #front-bar a:focus-visible{outline:2px solid #ffd36a;outline-offset:2px}
 html.front #front-bar b,html.listview #front-bar b{color:#ffd36a}
+/* the bar at ten feet (A4): its words grow with the window as the Shell's do (15 px to 30 at 1,875 across); .35 once a
+   pad is in use (html.front-pad: 99-start.js) */
+html.front #front-bar{--bs:clamp(15px,calc(min(100vw,177.78vh)*.016),30px);gap:calc(var(--bs)*.53);transition:opacity .4s}
+html.front #front-bar a{font-size:var(--bs);min-height:calc(var(--bs)*2.93);padding:0 calc(var(--bs)*.8);border-radius:calc(var(--bs)*.67)}
+html.front.front-pad #front-bar{opacity:.35}
+@media (prefers-reduced-motion:reduce){html.front #front-bar{transition:none}}
 /* hidden while a Shell screen lies under it, or Copy a note's box shows (40-cards.js shellChanged) */
 html.front.front-shell #front-bar{visibility:hidden}
 /* where the Shell's toast comes down from the top (wider than 640 px: a phone on its side, a desktop, a TV), below it */

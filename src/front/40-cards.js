@@ -347,10 +347,12 @@ function pickMap(x, y) {
   const cx = Math.floor(x / T), cy = Math.floor(y / T);
   if (walkable(cx, cy)) { const c = at(cx, cy); walkTo(c.x, c.y, null); }
 }
+/** the map's words, for the device in use (read at each render: the Shell draws a screen again when the player picks up
+ *  another): a pad picks nothing on it, so they name the waystone's button, in the pad's own symbol (input.label) */
+const mapWords = () => game.input.lastDevice === 'gamepad' ? say('front.map.pad', { key: game.input.label('waystone') }, 'Each ! marks a page with a note still to try. Close the map, and the waystone ({key}) takes you to any of them.')
+  : LIGHT.rule ? say('front.map.text', null, 'Each ! marks a page with a note still to try. Click a place to go there, or the floor to walk there.') : say('front.map.tap', null, 'Each ! marks a page with a note still to try. Tap near a wing to see its pages.');
 /** open the map, fresh (over nothing) */
 function openMap() {
   ui.hide();
-  ui.show('map', { title: say('front.map.title', null, 'Map of the hall'),
-    text: LIGHT.rule ? say('front.map.text', null, 'Each ! marks a page with a note still to try. Click a place to go there, or the floor to walk there.') : say('front.map.tap', null, 'Each ! marks a page with a note still to try. Tap near a wing to see its pages.'),
-    map, at: hero, markers: mapMarks, labels: mapLabels(), fog: MAP_FOG, onPick: pickMap });
+  ui.show('map', { title: say('front.map.title', null, 'Map of the hall'), text: mapWords, map, at: hero, markers: mapMarks, labels: mapLabels(), fog: MAP_FOG, onPick: pickMap });
 }
