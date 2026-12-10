@@ -2579,3 +2579,8 @@ An entry:
   cost: a page one tap from the old home (the list) is two from the new one; `?list` is the list as it was.
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request
 - **Landed in:** v0.113.0
+- **Amended:** v0.115.0: the bar's hold as the hall starts (its words and boxes the same at the first paint and once the
+  hall has drawn, docs/HANDOFF-FRONT.md 3.10, made at A5) is English's alone. Under another language its words are
+  English at the first paint (the list's tail runs before the engine and cannot make a language) and the language's
+  once the hall fills them, and en-XA's longer ones wrap it to a third row at 390x844 (Play Emberdeep from (124, 60) to
+  (8, 112), CSS px). Logged, not filled from a translation (an A7 call; src/front/DESIGN.md)

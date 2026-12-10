@@ -1131,6 +1131,13 @@ Every word a player reads is a line, read with `E.t(id, values, English)` (engin
    line under D132, or has the tail fill the spans from a `game-translations` entry that exactly matches `?lang`, where
    52in1 adds one (A7 item 1). Group 3 holds the bar's words and boxes from the first paint to the hall's, at 390x844
    and 1920x1080, with and without marks, in English (`tools/front-test.mjs:283-300`).
+   Made at A7 (a call, its own commit): logged, not filled. D132's hold is English's alone: under another language
+   the bar's words are English at the first paint and the language's once the hall runs, and en-XA's longer ones wrap
+   it to a third row at 390x844 (measured at A7: Every page at (8, 60), Play Emberdeep from (124, 60) to (8, 112), CSS
+   px; one row at 1920x1080), so a tap aimed at Play Emberdeep in the first second can land on the canvas. The tail
+   filling the spans from a `game-translations` entry that exactly matches `?lang` would hold it only for a language
+   52in1 has translated (the file has none today, and none can make en-XA before the engine), at the cost of a second
+   reading of `E.lang`'s choice in the body. Logged in `src/front/DESIGN.md` and in an Amended line under D132.
 5. **The HTML list stays English** (`#list`, the list view, `?list`), a logged deviation (D126): its IIFE runs before
    the engine, and it is shared with `examples/labs.html`, which must stay byte for byte but for the footer's version,
    which every bump changes, and for the two edits A2 and A5 make (`$about`'s `key` sentence, the head comment).
