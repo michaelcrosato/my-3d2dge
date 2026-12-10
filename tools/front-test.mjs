@@ -24,7 +24,11 @@
 //      her the notes left (one: its form for one), every note tried her last line, a later load and a return the notes
 //      left; and (A4) the map: M opens it with a ! per place with a note left, a click on a station's point carries him
 //      there with its card open, one on open floor walks him there; the mannequin's card; a scaffold's question as the
-//      HUD's tip on its ring
+//      HUD's tip on its ring; Copy a note (the note's title, the version and its route to the clipboard; refused or with
+//      no clipboard, the same text in the hall's box, selected, its Escape and Back closing it; the card and stateHash the
+//      same whatever the clipboard answered); Open and record (?play=2d&record=1#roguelike, ?play=emberdeep&record=1,
+//      recording there); the 3D notice on the Vault's cards and a 3D note's, naming WebGL 2 where it is missing, Play
+//      still going
 //   7. leave and return (A2): Play on Emberwell's card goes to ?play=arena, and Back comes to #at/line/emberwell, its
 //      card open (with storage blocked too); its All labs goes to ?#arena (the list until the flip, A5)
 //   8. the inbox loop (A2): #board focuses the first untried note; its Play and Back mark it tried (its words' hash, the
@@ -52,7 +56,11 @@
 //      the jump bar keeps the list view; Tab and Enter there open a page
 //  12. touch (A2), 390x844 at 3x with touch: the touch buttons and the bar's links 44x44 or more, the bar 60 px from
 //      the corner button, no action only a HUD button; (A3) USE's label OPEN by a station, TALK by Ilsa; (A4) no
-//      minimap, the pause menu's Map opens the map, and a tap on an anvil there the directory at the Forge
+//      minimap, the pause menu's Map opens the map, and a tap on an anvil there the directory at the Forge; every target
+//      the hall makes (the hall's, its cards', the inbox's, the directory's, a wing's, the pause menu's, Copy a note's
+//      box) 44x44 or more and what a tap at its centre hits (the bar hidden over a screen it would cover); a notched
+//      phone's safe areas, upright and on its side (Ilsa's word below the bar there); no page scroll or zoom under a
+//      pinch or a swipe, a tall card's own box still scrolling, the page as tall as the window
 //  13. lights (A3): a coarse pointer leaves them off; a desktop's rule lights the hall, force(40) turns them off within
 //      2 s, the list view (L) off; 300 frames stepped by hand give the same stateHash with and without the step-down
 //  14. the opening (A3): on a page still loading, the first frame on the Gate and the camera still until
@@ -65,7 +73,8 @@
 //      AudioContext through it and its landing until the first key, click or tap (nor after a pad's press), then
 //      Emberdeep's title song and sounds, the song stopped in the list view
 //  16. lines (A2): lines-scan at #hall and #board, and under ?lang=en-XA the inbox, a card and the bar all lines;
-//      (A3) the Gate's card with a Continue, the TALK label and Ilsa's words; (A4) the map's words
+//      (A3) the Gate's card with a Continue, the TALK label and Ilsa's words; (A4) the map's words, a note's card,
+//      Copy a note's box and a Vault card's 3D notice
 //  17. pad and TV (A4), 1920x1080 with a stubbed pad of 18 buttons: the minimap at the bottom right; Create opens the
 //      map tapped and held, never with Options (the hub's chord), and the touchpad too; the map unscrolled at 1920x1080
 //      and 1280x800
@@ -665,6 +674,94 @@ console.log('6. walk and cards');
   await ctx.close();
 }
 
+// a note's card's buttons and words (A4, 3.4): the note whose route has a # (Roguelike on your phone), the clipboard as
+// an init script leaves it (Playwright can grant the clipboard but never deny it: writeText kept, refused, or no
+// navigator.clipboard at all, as at an http address)
+const NOTE = 'check/roguelike_on_your_phone', TVNOTE = 'check/the_controls_standard_on_a_tv';
+const CLIP = { kept: `window.__given = []; navigator.clipboard.writeText = t => { window.__given.push(t); return Promise.resolve(); };`,
+  refused: `window.__given = []; navigator.clipboard.writeText = t => { window.__given.push(t); return Promise.reject(new DOMException('refused', 'NotAllowedError')); };`,
+  missing: `window.__given = []; Object.defineProperty(Navigator.prototype, 'clipboard', { configurable: true, get: () => undefined });` };
+/** the open screen's button that reads text, clicked for real (a pointer's click: the Shell runs it in the click) */
+const tap = (p, text) => p.locator('.esh-sh button', { hasText: text }).first().click({ timeout: 5000 }).then(() => true, () => false);
+/** Copy a note's box as it shows (null: closed): its words, its text, whether its text box has the focus and all of it
+ *  selected; with the card's words and the state the session's checksum reads */
+const copied = p => p.evaluate(() => {
+  const box = document.querySelector('#front-copy:not([hidden])'), ta = box && box.querySelector('textarea'), a = document.activeElement;
+  return { given: window.__given[0] || null, box: box ? { text: ta.value, focus: a === ta, all: ta.selectionStart === 0 && ta.selectionEnd === ta.value.length && ta.value.length > 0 } : null,
+    words: (document.querySelector('.esh-sh p') || {}).textContent || '', focus: a && a.tagName === 'BUTTON' ? a.textContent.trim() : a && a.tagName, screen: __front.ui.screen, card: __front.card, hash: __front.game.stateHash().join() };
+});
+{
+  // Copy a note: the note's title, E.diagnose().short (E.versionLabel()'s words among it) and its route, handed to
+  // writeText; refused or missing, the same text in the hall's own box over the card, focused and selected, which its
+  // Escape (typed in it) and its Back close, Copy a note focused again; whatever the clipboard answered, the card open
+  // and game.stateHash the same before and after, and the same in all three cases
+  const runs = {};
+  for (const [name, init] of Object.entries(CLIP)) {
+    const { p, ctx, errors } = await open(PLAY + '#at/' + NOTE, { init }); await hallRuns(p);
+    await p.waitForFunction(k => __front.ui.screen === 'card' && __front.card === k, NOTE, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(300);
+    const want = await p.evaluate(k => ({ label: My3D2dge.versionLabel(), route: __front.station(k).route, title: __front.station(k).entry.title, h0: __front.game.stateHash().join() }), NOTE);
+    const pressed = await tap(p, 'Copy a note');
+    await p.waitForFunction(() => window.__given.length || document.querySelector('#front-copy:not([hidden])'), null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(300);
+    const r = await copied(p), text = r.given || (r.box && r.box.text) || '';
+    const R = runs[name] = { pressed, text, has: [want.title, want.label, want.route].every(w => text.includes(w)), same: r.hash === want.h0 && r.screen === 'card' && r.card === NOTE, hash: r.hash, r, errors: errors.slice() };
+    if (name !== 'kept') {   // the box's Escape, then (again) its Back
+      await p.keyboard.press('Escape'); await p.waitForTimeout(250);
+      const esc = await copied(p);
+      await tap(p, 'Copy a note'); await p.waitForFunction(() => document.querySelector('#front-copy:not([hidden])'), null, { timeout: 5000 }).catch(() => {});
+      await p.locator('#front-copy button').click({ timeout: 5000 }).catch(() => {}); await p.waitForTimeout(250);
+      const back = await copied(p);
+      R.closed = !esc.box && esc.screen === 'card' && esc.focus === 'Copy a note' && !back.box && back.screen === 'card' && back.focus === 'Copy a note';
+      R.after = { esc: { box: !!esc.box, screen: esc.screen, focus: esc.focus }, back: { box: !!back.box, screen: back.screen, focus: back.focus } };
+    }
+    await ctx.close();
+  }
+  const K = runs.kept, F = runs.refused, M = runs.missing;
+  check(K.pressed && K.has && !K.r.box && K.r.words.includes('Copied: ' + K.text) && K.same && !K.errors.length, `Copy a note: writeText given "${K.text}" (the note's title, the version and its route), the card saying it was copied`, `Copy a note, the clipboard kept: ${JSON.stringify(K)}`);
+  check(F.r.given && F.r.box && F.r.box.text === F.r.given && F.r.box.focus && F.r.box.all && F.has && F.r.words.includes('Not copied') && F.same && F.closed && !F.errors.length, 'Copy a note, writeText refused: the same text in the hall\'s box, focused and selected; its Escape and its Back close it, Copy a note focused again', `Copy a note, refused: ${JSON.stringify(F)}`);
+  check(!M.r.given && M.r.box && M.r.box.focus && M.r.box.all && M.has && M.r.words.includes('Not copied') && M.same && M.closed && !M.errors.length, 'Copy a note with no navigator.clipboard: the text box, its words the note\'s title, the version and its route, selected', `Copy a note, no clipboard: ${JSON.stringify(M)}`);
+  check(K.hash === F.hash && F.hash === M.hash, `game.stateHash the same whatever the clipboard answered (${K.hash})`, `game.stateHash after Copy a note: kept ${K.hash}, refused ${F.hash}, missing ${M.hash}`);
+}
+{
+  // Open and record: the note's route with record=1 before its # (Roguelike on your phone, ?play=2d#roguelike), and on the
+  // TV note (?play=emberdeep, no #) after its query; the card says where its session is saved; and there the page's own
+  // engine records (a route never sets __play: the root's runner returns)
+  for (const [key, want, says] of [[NOTE, /\/index\.html\?play=2d&record=1#roguelike$/, 'pause menu (Save session)'], [TVNOTE, /\/index\.html\?play=emberdeep&record=1$/, 'Settings · Tools · Save this session']]) {
+    const { p, ctx, errors } = await open(PLAY + '#at/' + key); await hallRuns(p);
+    await p.waitForFunction(k => __front.ui.screen === 'card' && __front.card === k, key, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(300);
+    const words = await p.evaluate(() => (document.querySelector('.esh-sh p') || {}).textContent || '');
+    const [, pressed] = await Promise.all([p.waitForURL(want, { timeout: 30000 }).catch(() => {}), tap(p, 'Open and record')]);
+    const rec = await p.waitForFunction(() => window.My3D2dge && My3D2dge.current && My3D2dge.session.recording, null, { timeout: 60000 }).then(() => true, () => false);
+    const st = await p.evaluate(() => ({ front: !!window.__front, play: !!window.__play }));
+    check(pressed && want.test(p.url()) && rec && !st.front && words.includes(says) && !errors.length, `Open and record on ${key}: ${p.url().replace(/^.*\//, '')}, recording there (its card: "${says}")`,
+      `Open and record on ${key}: ${JSON.stringify({ pressed, url: p.url(), rec, st, says: words.includes(says) })}${errors.length ? ' errors: ' + errors.slice(0, 3).join(' | ') : ''}`);
+    await ctx.close();
+  }
+}
+{
+  // the 3D notice: a Vault card and a 3D note's card (HORROR) carry it, Emberwell's none; with WebGL 2 missing (an init
+  // script makes getContext('webgl2') null) it names WebGL 2; and Play still goes (the address becomes ?play=3d..., the
+  // slice not waited for)
+  const NOGL = `{ const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return t === 'webgl2' ? null : g.call(this, t, ...a); }; }`;
+  const NEEDS = 'The 3D edition needs WebGL 2';
+  for (const [name, init] of [['', undefined], [', WebGL 2 missing', NOGL]]) {
+    const { p, ctx, errors } = await open(PLAY + '#hall', { init }); await hallRuns(p);
+    const r = await p.evaluate(() => {
+      const F = __front, rift = F.layout.wings.vault.find(s => s.kind === 'rift'), horror = F.stations.find(s => s.note && s.play === '3d'), words = k => { F.open(k); const t = (document.querySelector('.esh-sh p') || {}).textContent || ''; F.ui.hide(); return t.split('\n'); };
+      return { rift: rift.key, horror: horror.key, cards: [rift.key, F.layout.wings.vault.find(s => s.kind === 'fargate').key, horror.key, 'line/emberwell'].map(k => [k, words(k).filter(l => l.startsWith('The 3D edition'))]) };
+    });
+    const [rift, far, horror, plain] = r.cards.map(c => c[1]);
+    await p.evaluate(k => { __front.go(k); __front.open(k); }, r.rift); await p.waitForTimeout(200);
+    const play = await p.evaluate(() => { const b = [...document.querySelectorAll('.esh-sh button')].find(e => e.textContent.trim() === 'Play'); return b ? !b.disabled : null; });
+    const errs = errors.slice();
+    const [, went] = await Promise.all([p.waitForURL(/[?&]play=3d\b/, { timeout: 15000, waitUntil: 'commit' }).catch(() => {}), tap(p, 'Play')]);
+    const url = p.url().replace(/^.*\//, '');
+    const named = init ? rift.concat(far, horror).every(l => /lacks WebGL 2\b/.test(l)) : true;
+    check(rift.length === 1 && far.length === 1 && horror.length === 1 && !plain.length && rift[0].startsWith(NEEDS) && named && play && went && /[?&]play=3d\b/.test(url) && !errs.length,
+      `the 3D notice${name}: on a Vault rift, the Far Gate and ${r.horror} ("${rift[0]}"), none on Emberwell; Play still goes (${url})`, `the 3D notice${name}: ${JSON.stringify({ cards: r.cards, play, went, url })}${errs.length ? ' errors: ' + errs.join(' | ') : ''}`);
+    await ctx.close();
+  }
+}
+
 console.log('7. leave and return');
 for (const [name, init] of [['', undefined], [', storage blocked', NOSTORE]]) {
   const { p, ctx, errors } = await open(PLAY + '#hall', { init }); await hallRuns(p);
@@ -1144,6 +1241,114 @@ console.log('12. touch (390x844, 3x, touch)');
     `the map on a phone: ${JSON.stringify({ mini, corner, item, onMap, anvil, at, dir: { screen: dir.screen, d: dir.d, forge: /Forge/.test(dir.words) } })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
 }
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }, SIDE = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true };
+/** every target shown (the open box's alone while Copy a note's box shows: the screens under it are inert), each scrolled
+ *  into its box: [what it reads, width, height, whether a tap at its centre hits it (it or inside it), its box] */
+const targets = p => p.evaluate(() => {
+  const shown = e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.display !== 'none'; };
+  const box = document.querySelector('#front-copy:not([hidden])');
+  const els = box ? [...box.querySelectorAll('button, textarea')] : [...document.querySelectorAll('#front-bar a, [data-act], #e3-corner button, .esh-sh button, .esh-nav, .esh-map')];
+  return els.filter(shown).map(e => {
+    if (e.closest('.esh-mod')) e.scrollIntoView({ block: 'nearest' });
+    const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return [(e.textContent || e.getAttribute('aria-label') || e.tagName).trim().slice(0, 22), Math.round(r.width), Math.round(r.height), !!hit && (hit === e || e.contains(hit)), [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]];
+  });
+});
+/** two fingers spread apart from a and b ([x, y]: a pinch, each moving 80 px away from the other), and one dragged dy
+ *  from (x, y) (a swipe): touches as a phone sends them (CDP), so the page's own touch-action decides what the browser
+ *  does with them */
+const pinchAt = async (c, a, b) => {
+  const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / d, uy = (b[1] - a[1]) / d, at = i => [{ x: a[0] - ux * 8 * i, y: a[1] - uy * 8 * i, id: 1 }, { x: b[0] + ux * 8 * i, y: b[1] + uy * 8 * i, id: 2 }];
+  await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+  for (let i = 1; i <= 10; i++) await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i) });
+  await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+};
+const swipeAt = async (c, x, y, dy) => { await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); for (let i = 1; i <= 10; i++) await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + dy * i / 10 }] }); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
+{
+  // every target the hall makes (A4, 3.8), at 390x844 at 3x with touch: in the hall (the touch buttons, the bar's
+  // links, the corner's menu), on a station's card, the inbox, a note's card opened from it (the Shell's Back over the
+  // inbox, at the top left under where the bar stands), Copy a note's box over it, the directory, a wing's page and the
+  // pause menu: each at least 44x44 and what a tap at its centre hits, so none lies under the bar (hidden wherever a
+  // screen lies under it); the hall's screens closed, the bar back
+  const { p, ctx, errors } = await open(PLAY + '#hall', { ctxo: PHONE, init: CLIP.refused }); await hallRuns(p);
+  await p.evaluate(() => __front.go('line/emberwell')); await p.waitForTimeout(400);
+  const seen = {}, see = async (name, how) => { if (how) { await how(); await p.waitForTimeout(400); } seen[name] = { t: await targets(p), bar: await p.evaluate(() => getComputedStyle(document.getElementById('front-bar')).visibility) }; };
+  const pick = text => p.evaluate(t => { const b = [...document.querySelectorAll('.esh-sh button')].find(e => e.textContent.trim().startsWith(t)); if (b) b.click(); return !!b; }, text);
+  await see('the hall');
+  await see('a station\'s card', () => p.evaluate(() => __front.open('line/emberwell')));
+  await see('the inbox', () => p.evaluate(() => { __front.ui.hide(); __front.open('board'); }));
+  await see('a note\'s card over the inbox', () => p.evaluate(() => [...document.querySelectorAll('.esh-sh button')].find(b => b.classList.contains('pri')).click()));
+  await see('Copy a note\'s box', () => pick('Copy a note'));
+  await p.evaluate(() => document.querySelector('#front-copy button').click());
+  await see('the directory', () => p.evaluate(() => { __front.ui.hide(); __front.open('waystone'); }));
+  await see('a wing\'s page', () => pick('The Forge'));
+  await see('the pause menu', () => p.evaluate(() => { __front.ui.hide(); __front.game.menu(); }));
+  await see('the hall again', () => p.evaluate(() => __front.ui.hide()));
+  const bad = Object.entries(seen).flatMap(([s, v]) => v.t.filter(([, w, h, hit]) => w < 44 || h < 44 || !hit).map(([t, w, h, hit]) => `${s}: ${t} ${w}x${h}${hit ? '' : ' (a tap at its centre hits something else)'}`));
+  const counts = Object.entries(seen).map(([s, v]) => `${s} ${v.t.length}`), stacked = ['a note\'s card over the inbox', 'Copy a note\'s box', 'a wing\'s page'];
+  const backs = ['a note\'s card over the inbox', 'a wing\'s page'].every(s => seen[s].t.some(([t, , , hit, b]) => t === 'Back' && hit && b[0] < 60 && b[1] < 60));   // (the Shell's own Back, at the top left)
+  check(!bad.length && backs && stacked.every(s => seen[s].bar === 'hidden') && seen['the hall'].bar === 'visible' && seen['the hall again'].bar === 'visible' && !errors.length,
+    `every target at least 44x44 and what a tap at its centre hits (${counts.join(', ')}); the bar hidden over a screen it would cover, back after`,
+    `the targets: ${bad.join('; ') || 'all good'}; the bar: ${JSON.stringify(Object.fromEntries(Object.entries(seen).map(([s, v]) => [s, v.bar])))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+{
+  // the safe areas (A4, 3.8), with a notched phone's insets (CDP): upright (47 at the top, 34 at the bottom) the bar,
+  // the corner, the Shell's back and close and Copy a note's box inside them, the touch buttons above the bottom's; on
+  // its side (47 each side, 21 at the bottom) the bar inside the left's and 60 px or more from the corner inside the
+  // right's, the touch buttons inside, and Ilsa's word (the Shell's toast, from the top on a screen this wide) below the bar
+  const inset = async (ctxo, insets, hash) => {
+    const ctx = await browser.newContext(ctxo), p = await ctx.newPage(), errors = [], c = await ctx.newCDPSession(p);
+    p.on('pageerror', e => errors.push(String(e)));
+    await p.addInitScript(CLIP.refused); await c.send('Emulation.setSafeAreaInsetsOverride', { insets });
+    await p.goto(PLAY + '#' + hash); await hallRuns(p); await p.waitForTimeout(500);
+    return { ctx, p, errors };
+  };
+  const rects = p => p.evaluate(() => { const r = sel => [...document.querySelectorAll(sel)].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && getComputedStyle(e).visibility !== 'hidden'; }).map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.right), Math.round(b.bottom)]; });
+    return { bar: r('#front-bar a'), corner: r('#e3-corner button'), touch: r('[data-act]'), nav: r('.esh-nav'), box: r('#front-copy .esh-mod'), toast: r('.esh-toast.on'), W: innerWidth, H: innerHeight }; });
+  const U = await inset(PHONE, { top: 47, left: 0, bottom: 34, right: 0 }, 'board');
+  await U.p.waitForFunction(() => __front.ui.screen === 'inbox', null, { timeout: 5000 }).catch(() => {});
+  await U.p.evaluate(() => [...document.querySelectorAll('.esh-sh button')].find(b => b.classList.contains('pri')).click()); await U.p.waitForTimeout(400);
+  const u1 = await rects(U.p);
+  await tap(U.p, 'Copy a note'); await U.p.waitForTimeout(400);
+  const u2 = await rects(U.p);
+  await U.p.evaluate(() => { document.querySelector('#front-copy button').click(); __front.ui.hide(); __front.go('line/emberwell'); }); await U.p.waitForTimeout(500);
+  const u3 = await rects(U.p);
+  const up = { bar: u3.bar.every(b => b[1] >= 47), corner: u3.corner.length && u3.corner.every(b => b[1] >= 47), nav: u1.nav.length === 2 && u1.nav.every(b => b[1] >= 47), box: u2.box.length === 1 && u2.box[0][1] >= 47 && u2.box[0][3] <= u2.H - 34, touch: u3.touch.length && u3.touch.every(b => b[3] <= u3.H - 34) };
+  check(Object.values(up).every(Boolean) && !U.errors.length, 'upright with a notch (47 at the top, 34 at the bottom): the bar, the corner, the Shell\'s back and close and Copy a note\'s box inside the safe area, the touch buttons above the bottom\'s', `upright with insets: ${JSON.stringify({ up, u1, u2, u3 })}${U.errors.length ? ' errors: ' + U.errors.join(' | ') : ''}`);
+  await U.ctx.close();
+  const S = await inset(SIDE, { top: 0, left: 47, bottom: 21, right: 47 }, 'hall');
+  await S.p.waitForFunction(() => document.querySelector('.esh-toast.on'), null, { timeout: 5000 }).catch(() => {});
+  await S.p.evaluate(() => __front.go('line/emberwell')); await S.p.waitForTimeout(500);
+  const s = await rects(S.p), bar = s.bar.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]), co = s.corner[0];
+  const side = { left: bar[0] >= 47, corner: !!co && co[2] <= s.W - 47 && co[0] - bar[2] >= 60, touch: s.touch.length && s.touch.every(b => b[2] <= s.W - 47 && b[3] <= s.H - 21), toast: s.toast.length === 1 && s.toast[0][1] >= bar[3] };
+  check(Object.values(side).every(Boolean) && !S.errors.length, `on its side with a notch (47 each side): the bar inside the left inset and ${co ? co[0] - bar[2] : '?'} px from the corner inside the right's, the touch buttons inside, Ilsa's word below the bar`, `on its side with insets: ${JSON.stringify({ side, s, bar })}${S.errors.length ? ' errors: ' + S.errors.join(' | ') : ''}`);
+  await S.ctx.close();
+}
+{
+  // no page scroll or zoom under the hall (A4, 3.8): a pinch on the bar, a swipe on the canvas, a pinch on a card's words
+  // and a swipe on it leave the page where it was (scrollY 0, the visual viewport unscaled and unmoved: with
+  // the page's touch-action left to the browser, the pinch on the bar zooms it fivefold), while a tall card's own box
+  // still scrolls under a finger; the page as tall as the window (100dvh)
+  const { p, ctx, errors } = await open(PLAY + '#hall', { ctxo: PHONE, init: CLIP.kept }); await hallRuns(p);
+  const c = await ctx.newCDPSession(p), still = () => p.evaluate(() => [scrollY, document.scrollingElement.scrollTop, visualViewport.scale, visualViewport.offsetTop, visualViewport.offsetLeft]);
+  const moved = [];
+  const bar = await p.evaluate(() => { const r = document.getElementById('front-check').getBoundingClientRect(); return [r.left + 12, r.right - 12, r.top + r.height / 2]; });
+  await pinchAt(c, [bar[0], bar[2]], [bar[1], bar[2]]); await p.waitForTimeout(300); moved.push(['a pinch on the bar', await still()]);
+  await swipeAt(c, 195, 600, -300); await p.waitForTimeout(300); moved.push(['a swipe on the canvas', await still()]);
+  await p.evaluate(k => __front.open(k), NOTE); await p.waitForTimeout(400);
+  await pinchAt(c, [195, 300], [195, 420]); await p.waitForTimeout(300); moved.push(['a pinch on a card', await still()]);   // (upright: a sideways pinch is the Shell's swipe back)
+  const top = () => p.evaluate(() => { const m = document.querySelector('.esh-sh .esh-mod'); return m ? Math.round(m.scrollTop) : null; });
+  const s0 = await top(); await tap(p, 'Copy a note'); await p.waitForTimeout(300);   // (its words, copied, make the card taller than the phone)
+  const room = await p.evaluate(() => { const m = document.querySelector('.esh-sh .esh-mod'); m.scrollTop = 0; return m.scrollHeight - m.clientHeight; });
+  await swipeAt(c, 195, 700, -300); await p.waitForTimeout(400);
+  const s1 = await top(); moved.push(['a swipe on a card', await still()]);
+  const tall = await p.evaluate(() => [Math.round(document.body.getBoundingClientRect().height), innerHeight]);
+  const off = moved.filter(([, v]) => v[0] || v[1] || v[2] !== 1 || v[3] || v[4]);
+  check(!off.length && s0 !== null && room > 20 && s1 > 0 && tall[0] === tall[1] && !errors.length, `no page scroll or zoom under the hall (${moved.map(m => m[0]).join(', ')}); the card's own box scrolled (from its top to ${s1} of ${room}); the page ${tall[0]} px tall in a window of ${tall[1]}`,
+    `the page moved: ${JSON.stringify({ moved, card: [s0, s1, room], tall })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
 
 console.log('13. lights');
 {
@@ -1358,7 +1563,7 @@ for (const args of [['#hall'], ['#board', '--keys', 'down']]) {
   // en-XA brackets or accents every line: a text of three letters or more without them is a word the code wrote
   const plain = s => /\p{L}{3,}/u.test(s) && !/[[\]áéíóúñçÁÉÍÓÚÑÇ]/.test(s);
   const texts = (p, sel) => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(el => el.getBoundingClientRect().width > 0).flatMap(el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), out = []; let n; while ((n = w.nextNode())) { for (const t of n.textContent.split('\n').map(x => x.trim())) if (t) out.push(t); } return out; }), sel);
-  const { p, ctx, errors } = await open(PLAY + '?lang=en-XA#board'); await hallRuns(p);
+  const { p, ctx, errors } = await open(PLAY + '?lang=en-XA#board', { init: CLIP.refused }); await hallRuns(p);
   await p.waitForFunction(() => __front.ui.screen === 'inbox', null, { timeout: 5000 }).catch(() => {});
   const inbox = await texts(p, '.esh-sh'), bar = await texts(p, '#front-bar');
   // every page of the inbox (its Next ▸, a line too: the button with the page's own words)
@@ -1378,7 +1583,20 @@ for (const args of [['#hall'], ['#board', '--keys', 'down']]) {
   if (!gate.includes(cont)) bad.push('no Continue on the Gate\'s card: ' + cont);
   await p.evaluate(() => __front.map.open()); await p.waitForTimeout(300);   // (the map's words: A4)
   const mapw = await texts(p, '.esh-sh'); bad.push(...mapw.filter(plain));
-  check(inbox.length && card.length && bar.length && gate.length && mapw.length && !bad.length && !errors.length, `under ?lang=en-XA: the inbox's ${pages} pages (${inbox.length} texts), a card (${card.length}), a road card's Made, the Gate's card with a Continue (${gate.length}), the map (${mapw.length}) and the bar (${bar.length}) all lines`, `under ?lang=en-XA, not lines: ${JSON.stringify(bad.slice(0, 8))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // (A4) a note's card (Open and record, Copy a note, where its session is kept), Copy a note's box (the clipboard
+  // refused) and the card's words after it, and a Vault card's 3D notice
+  await p.evaluate(k => __front.open(k), NOTE); await p.waitForTimeout(300);
+  const note = await texts(p, '.esh-sh');
+  await p.evaluate(() => [...document.querySelectorAll('.esh-sh button')].find(b => b.textContent.trim() === My3D2dge.t('front.card.copy', null, 'Copy a note')).click());
+  await p.waitForFunction(() => document.querySelector('#front-copy:not([hidden])'), null, { timeout: 5000 }).catch(() => {});
+  const box = await texts(p, '#front-copy .esh-k, #front-copy h2, #front-copy p, #front-copy button');
+  await p.evaluate(() => document.querySelector('#front-copy button').click()); await p.waitForTimeout(200);
+  const after = await texts(p, '.esh-sh p');
+  await p.evaluate(() => __front.open(__front.layout.wings.vault.find(s => s.kind === 'rift').key)); await p.waitForTimeout(300);
+  const vault = await texts(p, '.esh-sh p');
+  bad.push(...note.concat(box, after, vault).filter(plain));
+  if (box.length < 4) bad.push('Copy a note\'s box: ' + JSON.stringify(box));
+  check(inbox.length && card.length && bar.length && gate.length && mapw.length && note.length && vault.length && !bad.length && !errors.length, `under ?lang=en-XA: the inbox's ${pages} pages (${inbox.length} texts), a card (${card.length}), a road card's Made, the Gate's card with a Continue (${gate.length}), the map (${mapw.length}), a note's card (${note.length}), Copy a note's box (${box.length}), a Vault card's notice and the bar (${bar.length}) all lines`, `under ?lang=en-XA, not lines: ${JSON.stringify(bad.slice(0, 8))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
 }
 

@@ -3,16 +3,28 @@
    html.listview where it shows the list over it (tools/play.mjs). Its bar, canvas and boot screen show only then */
 html:not(.front) #e3-boot{display:none!important}
 html:not(.front):not(.listview) #front-bar,html:not(.front) #front-stage{display:none}
-html.front,html.front body{height:100%;overflow:hidden;overscroll-behavior:none;background:#05040a}
+/* the page never scrolls or zooms under the hall (no touch gesture of its own: a scroller, a tall card, gives panning
+   back), as tall as the browser's bars leave it */
+html.front,html.front body{height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;touch-action:none;background:#05040a}
 html.front body{padding:0}
 html.front main{display:none}
 html.front #front-stage{position:fixed;inset:0;z-index:1}
 html.front #front-screen{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#05040a;touch-action:none}
 html.front #front-bar,html.listview #front-bar{display:flex;flex-wrap:wrap;gap:8px}
-html.front #front-bar{position:fixed;z-index:41;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));max-width:calc(100% - 128px)}
+/* the bar inside the safe area, 60 px or more from the corner button (8 px in from the right inset, 44 wide) */
+html.front #front-bar{position:fixed;z-index:41;top:max(8px,env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));max-width:calc(100% - 128px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
 html.front #front-bar a,html.listview #front-bar a{min-width:44px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;gap:.3em;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(8,8,18,.72);color:#f4f0ff;font:600 15px/1.2 system-ui,sans-serif;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 html.front #front-bar a:focus-visible,html.listview #front-bar a:focus-visible{outline:2px solid #ffd36a;outline-offset:2px}
 html.front #front-bar b,html.listview #front-bar b{color:#ffd36a}
+/* hidden while a Shell screen lies under it, or Copy a note's box shows (40-cards.js shellChanged) */
+html.front.front-shell #front-bar{visibility:hidden}
+/* where the Shell's toast comes down from the top (wider than 640 px: a phone on its side, a desktop, a TV), below it */
+@media (min-width:641px){html.front .esh-toast{top:calc(var(--pt) + 48px)}}
+/* Copy a note's box (40-cards.js copyBox): over the card, as a Shell screen over another */
+html.front #front-copy{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:calc(var(--pt) + 46px) var(--pr) var(--pb) var(--pl);background:#04060aee;pointer-events:auto}
+html.front #front-copy textarea{display:block;width:100%;min-height:96px;margin-top:12px;padding:8px 10px;resize:none;border:1px solid var(--line);border-radius:4px;background:#00000059;color:var(--ink);font:12px/1.45 ui-monospace,monospace;user-select:text;-webkit-user-select:text}
+html.front #front-copy textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html.front #front-copy button{min-height:44px}
 /* the Shell's map (A4): its canvas no taller than its screen leaves room for (the title, the words, Back and the hints
    above and below it), so the map fits without scrolling; its width follows, and its pick reads the drawn size (the
    engine's onPick). On a screen wider than tall (a TV, a desktop, a phone on its side) the map stands beside its words,

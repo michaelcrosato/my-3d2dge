@@ -399,6 +399,24 @@ too long for the world. A Temporary lab whose entry has no question shows no tip
   hall's inbox (`00-core.js:55`). The field is never put into a Shell screen's DOM after `ui.show`, because each render
   replaces that DOM (engine:10591). It has its own Escape and Back, since an Escape typed in it reaches nothing else.
   The screen is the same whatever the clipboard answers (section 10's determinism).
+- Made at A4 (`40-cards.js`): a note's buttons run Play, its links, **Open and record**, Mark tried, Next note ▸, All
+  notes, **Copy a note**, Back, and its words end with where Open and record's session is kept: "save the session from
+  that page's pause menu (Save session) before you come back; Back drops it", the pause menu's button named by the
+  engine's own line (`engine.shell.save_session`), or for Emberdeep's note its own menu, Settings · Tools · Save this
+  session (`src/emberdeep/62-developer.js:463`, English there). Copy a note's text is the note's title as the card
+  shows it, `E.diagnose(game).short` and its route, joined by " · ". Copied, the card is drawn again in place (the same
+  screen, its focus kept) with "Copied: <the text>" as its last words; refused or missing, with "Not copied: this page
+  can't reach the clipboard here." and the box over it. The box is the hall's own element in the Shell's root beside its
+  screen layer (`ui.root`: the Shell's scale on a TV, its look and its safe-area padding), drawn as a screen over
+  another (the note's title, the words saying how to copy it, the text box, Back), at z-index 3 over the Shell's close
+  and back. While it shows, the Shell's screen layer is inert, so a pad's moves and ✕ never reach the card behind it
+  (a redraw's focus can't leave the text box); ○, Escape (the card's own `back`, which closes the box first), an Escape
+  typed in the text box and its Back close it, Copy a note focused again; the card closing by any other way (the pause
+  menu over it, the list view) closes it too. The 3D notice is the card's last line before the note's words on saving:
+  "The 3D edition needs WebGL 2, WebAssembly with SIMD and import maps: this browser has them. It takes a while to
+  open.", or "... This browser lacks <what it lacks, `E.lang.list`>: it may not open here."; its checks run the first
+  time a 3D card opens and are kept for the visit (a module of one `i8x16.splat`, `SIMD_WASM`; the context released
+  with `WEBGL_lose_context`; import maps asked only where `HTMLScriptElement.supports` exists).
 
 **The Ember Gate's card** (the `line` section's Emberdeep entry) reads Emberdeep's save and never writes it.
 - The character is `E.store` `ed:character`, default `wanderer` (`18-characters.js:55`); its save is `ed:save` for the
@@ -725,6 +743,20 @@ which follows the browser's bars as `100dvh` would. A4 adds the bar's right-hand
 calc(100% - 128px - env(safe-area-inset-left) - env(safe-area-inset-right))` (today `calc(100% - 128px)`,
 `page/head.html:12`), so it stays 60 px clear of the corner's menu button on a notched phone on its side. On its side:
 the same without the tall zoom, the bar compact.
+Made at A4, the phone pass (`page/head.html`, `40-cards.js` `shellChanged`): the bar is hidden (`html.front-shell`,
+`visibility: hidden`, its place kept) only while a Shell screen lies under it, measured on every change of the
+Shell's screen layer (a `MutationObserver` on `ui.root`) and on a resize: the Shell's Back (on any screen over another)
+or the open screen's panel meeting the bar's box, or Copy a note's box showing. Over a screen clear of it (a short
+card, the pause menu on a phone, any screen on a desktop that starts below it) it stays, so its Every page still
+closes an open menu (section 5's group 4). Where the Shell's toast comes down from the top (wider than 640 px: a phone
+on its side, a desktop, a TV) it comes 48 Shell px lower, below the bar, which covered Ilsa's name on a phone on its
+side. On its side the bar takes one row (844 px wide, 47 of inset each side: about 420 px of links in 622), so it needs
+nothing more to be compact. The page has no touch gesture of its own (`touch-action: none` on `html.front` and its
+body; a scroller, a tall card's box or the text box, gives panning back to what is in it, and a pinch on the bar or a
+card no longer zooms the page), and is `100dvh` tall where the browser knows it (100% else). Every target the hall makes
+is 44 CSS px or more at 390x844@3 and is what a tap at its centre hits; group 12 tests each, the safe areas with
+Chromium's own inset override (`Emulation.setSafeAreaInsetsOverride`) and the gestures as touches a phone sends
+(`Input.dispatchTouchEvent`).
 
 **52in1.**
 - `new E.Game({ fullscreen: false })` (engine:54-55): the hub frames the game, so the home never offers full screen.

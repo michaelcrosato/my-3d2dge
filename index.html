@@ -115,6 +115,7 @@
     "front.card.added": "Added {date} · {age}",
     "front.card.all": "All notes",
     "front.card.back": "Back",
+    "front.card.copy": "Copy a note",
     "front.card.days": "{count} days ago",
     "front.card.deviates": "Deviates: {text}",
     "front.card.kicker": "{wing} · {section}",
@@ -124,11 +125,17 @@
     "front.card.next": "Led to: {title}",
     "front.card.nextnote": "Next note ▸",
     "front.card.play": "Play",
+    "front.card.record": "Open and record",
+    "front.card.record.ed": "Open and record: save the session in Emberdeep's Settings · Tools · Save this session before you come back; Back drops it.",
+    "front.card.record.how": "Open and record: save the session from that page's pause menu ({save}) before you come back; Back drops it.",
     "front.card.today": "today",
     "front.card.tried": "Tried on v{version}",
     "front.card.unmark": "Mark untried",
     "front.card.untried": "Not tried yet",
     "front.card.yesterday": "yesterday",
+    "front.copy.done": "Copied: {text}",
+    "front.copy.failed": "Not copied: this page can't reach the clipboard here.",
+    "front.copy.text": "This page can't reach the clipboard here. The note is selected below: copy it with Ctrl+C or ⌘C (on a phone, hold it and choose Copy).",
     "front.gate.begin": "Begin the descent",
     "front.gate.continue": "Continue as {name}, level {level} · Depth {depth} reached",
     "front.hero.codex": "Codex",
@@ -140,6 +147,11 @@
     "front.map.tap": "Each ! marks a page with a note still to try. Tap near a wing to see its pages.",
     "front.map.text": "Each ! marks a page with a note still to try. Click a place to go there, or the floor to walk there.",
     "front.map.title": "Map of the hall",
+    "front.notice3d.importmap": "import maps",
+    "front.notice3d.lacks": "The 3D edition needs WebGL 2, WebAssembly with SIMD and import maps. This browser lacks {missing}: it may not open here.",
+    "front.notice3d.ok": "The 3D edition needs WebGL 2, WebAssembly with SIMD and import maps: this browser has them. It takes a while to open.",
+    "front.notice3d.simd": "WebAssembly with SIMD",
+    "front.notice3d.webgl2": "WebGL 2",
     "front.page.next": "Next ▸",
     "front.page.of": "Page {page} of {pages}",
     "front.page.prev": "◂ Previous",
@@ -775,6 +787,7 @@
     "front.card.added": "On a prototype's card: the date it was added ({date}, as written, YYYY-MM-DD) and how long ago that was ({age}: front.card.today, front.card.yesterday or front.card.days).",
     "front.card.all": "A note's card's button: the list of every note to try (the inbox).",
     "front.card.back": "A card's button that closes it.",
+    "front.card.copy": "A note's card's button: a short report of it to the clipboard (its title, the engine's version, the browser, the screen, its address).",
     "front.card.days": "How long ago a prototype was added, two days or more ({count}: the number of days).",
     "front.card.deviates": "On a prototype's card: how it departs from the engine's doctrine ({text}: the list's words).",
     "front.card.kicker": "A card's small heading: the room of the hall ({wing}) and the section of the list ({section}).",
@@ -784,11 +797,17 @@
     "front.card.next": "On a prototype's card: the page it led to ({title}).",
     "front.card.nextnote": "A note's card's button: the next note still to try. Keep the arrow.",
     "front.card.play": "A card's first button: open the page.",
+    "front.card.record": "A note's card's button: open the page recording the session, to replay it exactly for a bug report.",
+    "front.card.record.ed": "On a note's card about Emberdeep. Settings, Tools and Save this session are Emberdeep's menu, in English: keep them.",
+    "front.card.record.how": "On a note's card ({save}: the engine's pause menu button that saves a session).",
     "front.card.today": "How long ago a prototype was added: today.",
     "front.card.tried": "On a note's card: the version of the engine it was tried on ({version}: a number such as 0.110.0, after the letter v).",
     "front.card.unmark": "A note's card's button: take the tried mark back.",
     "front.card.untried": "On a note's card: nobody has marked it tried yet.",
     "front.card.yesterday": "How long ago a prototype was added: yesterday.",
+    "front.copy.done": "On a note's card after Copy a note ({text}: the report copied).",
+    "front.copy.failed": "On a note's card after Copy a note found no clipboard (the report shows in a box instead).",
+    "front.copy.text": "The box with a note's report to copy by hand. Keep Ctrl+C and ⌘C.",
     "front.gate.begin": "The Ember Gate's card's button: start Emberdeep (the game) from its title: a new descent, or the hero the game picks.",
     "front.gate.continue": "The Ember Gate's card's button for a saved hero: go back to Emberdeep's town with that hero ({name}: a hero's name, front.hero.*), at the level they reached ({level}) and the deepest floor they reached ({depth}).",
     "front.hero.codex": "A hero of Emberdeep, by name, in the Gate's Continue. Keep it as Emberdeep names him.",
@@ -800,6 +819,11 @@
     "front.map.tap": "The map screen's words on a phone or a tablet: the ! marks on the map, and what a tap does (it opens the list of the pages in the room nearest the tap). Keep the ! as it is.",
     "front.map.text": "The map screen's words on a computer or a TV (a mouse): the ! marks on the map, and what a click does (on a page's place the hero is carried there and its card opens; on the floor he walks there). Keep the ! as it is.",
     "front.map.title": "The map screen's title: a plan of the whole hall seen from above, its rooms named.",
+    "front.notice3d.importmap": "In front.notice3d.lacks: a browser feature.",
+    "front.notice3d.lacks": "As front.notice3d.ok, with what this browser lacks ({missing}: a list of front.notice3d.webgl2, .simd and .importmap). Play still opens it.",
+    "front.notice3d.ok": "On the card of a page in the 3D edition: what it needs from the browser, all there.",
+    "front.notice3d.simd": "In front.notice3d.lacks. Keep WebAssembly and SIMD.",
+    "front.notice3d.webgl2": "In front.notice3d.lacks. Keep it.",
     "front.page.next": "A list's button: its next page. Keep the arrow.",
     "front.page.of": "Which page of a list shows ({page}) of how many ({pages}).",
     "front.page.prev": "A list's button: its previous page. Keep the arrow.",
@@ -820,7 +844,7 @@
     "front.touch.talk": "A touch button's label, shown by Ilsa: hear what she has to say. A word or two: it sits in a small round button.",
     "front.touch.waystone": "A touch button's label: open the waystone's directory, which carries the hero anywhere in the hall. A word or two: it sits in a small round button."
   },
-  "names": ["MY-3D2DGE","Ilsa","Emberdeep","Wanderer","Codex","Dan"],
+  "names": ["MY-3D2DGE","Ilsa","Emberdeep","Wanderer","Codex","Dan","WebGL 2","WebAssembly","SIMD"],
   "brief": "Lines with ids starting front. are the Waystone Hall's: the play file's front door, a hall where each page of the file is a station. Emberdeep is the game's name, and my-3D2dge the engine's: both stay as they are.\n\nLines with ids starting labs. are the Labs list's prose; page, kit and engine names stay as they are.\n\nLines with ids starting engine. are the engine's own words: its pause menu, settings, controls screen, save slots, notices and key names, shown on every game made with it. Keep them short: they sit on buttons and in narrow rows."
 }
 </script>
@@ -908,16 +932,28 @@ footer .ver{margin-top:6px;font-size:12px;opacity:.8}
    html.listview where it shows the list over it (tools/play.mjs). Its bar, canvas and boot screen show only then */
 html:not(.front) #e3-boot{display:none!important}
 html:not(.front):not(.listview) #front-bar,html:not(.front) #front-stage{display:none}
-html.front,html.front body{height:100%;overflow:hidden;overscroll-behavior:none;background:#05040a}
+/* the page never scrolls or zooms under the hall (no touch gesture of its own: a scroller, a tall card, gives panning
+   back), as tall as the browser's bars leave it */
+html.front,html.front body{height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;touch-action:none;background:#05040a}
 html.front body{padding:0}
 html.front main{display:none}
 html.front #front-stage{position:fixed;inset:0;z-index:1}
 html.front #front-screen{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#05040a;touch-action:none}
 html.front #front-bar,html.listview #front-bar{display:flex;flex-wrap:wrap;gap:8px}
-html.front #front-bar{position:fixed;z-index:41;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));max-width:calc(100% - 128px)}
+/* the bar inside the safe area, 60 px or more from the corner button (8 px in from the right inset, 44 wide) */
+html.front #front-bar{position:fixed;z-index:41;top:max(8px,env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));max-width:calc(100% - 128px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
 html.front #front-bar a,html.listview #front-bar a{min-width:44px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;gap:.3em;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(8,8,18,.72);color:#f4f0ff;font:600 15px/1.2 system-ui,sans-serif;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 html.front #front-bar a:focus-visible,html.listview #front-bar a:focus-visible{outline:2px solid #ffd36a;outline-offset:2px}
 html.front #front-bar b,html.listview #front-bar b{color:#ffd36a}
+/* hidden while a Shell screen lies under it, or Copy a note's box shows (40-cards.js shellChanged) */
+html.front.front-shell #front-bar{visibility:hidden}
+/* where the Shell's toast comes down from the top (wider than 640 px: a phone on its side, a desktop, a TV), below it */
+@media (min-width:641px){html.front .esh-toast{top:calc(var(--pt) + 48px)}}
+/* Copy a note's box (40-cards.js copyBox): over the card, as a Shell screen over another */
+html.front #front-copy{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:calc(var(--pt) + 46px) var(--pr) var(--pb) var(--pl);background:#04060aee;pointer-events:auto}
+html.front #front-copy textarea{display:block;width:100%;min-height:96px;margin-top:12px;padding:8px 10px;resize:none;border:1px solid var(--line);border-radius:4px;background:#00000059;color:var(--ink);font:12px/1.45 ui-monospace,monospace;user-select:text;-webkit-user-select:text}
+html.front #front-copy textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html.front #front-copy button{min-height:44px}
 /* the Shell's map (A4): its canvas no taller than its screen leaves room for (the title, the words, Back and the hints
    above and below it), so the map fits without scrolling; its width follows, and its pick reads the drawn size (the
    engine's onPick). On a screen wider than tall (a TV, a desktop, a phone on its side) the map stands beside its words,
@@ -13220,7 +13256,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="adb3fd733ae9" data-file="src/front">
+<script type="text/plain" data-part="562a44cfc18f" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -14054,10 +14090,123 @@ const nextUntried = n => { const i = n ? NOTES.indexOf(n) : -1; for (let k = 1; 
 const ago = d => { const n = Math.floor((Date.now() - Date.parse(d + 'T00:00:00')) / 864e5); return n < 1 ? say('front.card.today', null, 'today') : n === 1 ? say('front.card.yesterday', null, 'yesterday') : say('front.card.days', { count: n }, '{count} days ago'); };
 /** the title of the page an entry led to (the list's titleOf: an entry whose page it is) */
 const ledTo = page => { const s = P.stations.find(t => t.entry.page === page); return s ? say(lineOf(s) + '.title', null, s.entry.title) : page; };
-/** the 3D notice on a card whose Play opens ?play=3d... (the Vault's, and the 3D notes on the Board): what 3D needs
- *  (WebGL 2, WebAssembly with SIMD, import maps) and what this browser lacks of it, a line of the card's words, or ''
- *  for none. It only informs: Play still goes (A4 item 2, its own piece: the hook the card reads) */
-const notice3d = s => '';
+/* ---------- the 3D notice (A4; docs/HANDOFF-FRONT.md 3.4): on every card whose Play opens the 3D edition (?play=3d...:
+ * the Vault's, and the 3D notes on the Board), what 3D needs, asked of the browser without loading the 3D libraries:
+ * WebGL 2 (one throwaway 1x1 context, released at once), WebAssembly with SIMD (the vendored Rapier is its SIMD build:
+ * tools/vendor-3d.mjs) and import maps. It names what this browser lacks, or says the 3D edition takes a while to open
+ * (no number: no real device has been timed). It only informs: Play still goes, and nothing but the card's words
+ * changes. The 3D edition draws with WebGPU where it has it, else WebGL 2 (engine/my-3d2dge-3d.js): WebGL 2 is the floor
+ * asked for, since a WebGPU adapter is only asked for asynchronously (a browser with WebGPU and no WebGL 2 is told it
+ * lacks what it has: it only informs) ---------- */
+/** a module whose one function holds one v128 instruction (i32.const 0, i8x16.splat): valid only with SIMD */
+const SIMD_WASM = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 8, 1, 6, 0, 65, 0, 253, 15, 11]);
+/** what the 3D edition needs, each with its words: the id lacks3d() names it by, its line and its English */
+const NEEDS_3D = [['webgl2', 'front.notice3d.webgl2', 'WebGL 2'], ['simd', 'front.notice3d.simd', 'WebAssembly with SIMD'], ['importmap', 'front.notice3d.importmap', 'import maps']];
+let LACKS_3D = null;
+/** the ids of what the 3D edition needs and this browser lacks ([] for none), asked once a visit and kept */
+function lacks3d() {
+  if (LACKS_3D) return LACKS_3D;
+  const out = [];
+  try {   // (released at once: a page may hold only so many WebGL contexts)
+    const c = document.createElement('canvas'); c.width = c.height = 1;
+    const gl = c.getContext('webgl2'), lose = gl && gl.getExtension('WEBGL_lose_context');
+    if (!gl) out.push('webgl2'); else if (lose) lose.loseContext();
+  } catch (e) { out.push('webgl2'); }
+  try { if (typeof WebAssembly !== 'object' || !WebAssembly.validate(SIMD_WASM)) out.push('simd'); } catch (e) { out.push('simd'); }
+  try { const S = window.HTMLScriptElement; if (S && typeof S.supports === 'function' && !S.supports('importmap')) out.push('importmap'); } catch (e) { /* no way to ask: counted as there */ }
+  return (LACKS_3D = out);
+}
+/** the 3D notice, a line of the card's words (s: the station; every one opening the 3D edition has the same) */
+function notice3d(s) {
+  const miss = lacks3d(); if (!miss.length) return say('front.notice3d.ok', null, 'The 3D edition needs WebGL 2, WebAssembly with SIMD and import maps: this browser has them. It takes a while to open.');
+  const names = NEEDS_3D.filter(([k]) => miss.includes(k)).map(([, id, en]) => say(id, null, en));
+  return say('front.notice3d.lacks', { missing: E.lang.list(names) }, 'The 3D edition needs WebGL 2, WebAssembly with SIMD and import maps. This browser lacks {missing}: it may not open here.');
+}
+
+/* ---------- a note's Open and record, and Copy a note (A4; docs/HANDOFF-FRONT.md 3.4) ----------
+ * Open and record opens the note's route with record=1 put in its query (before its #, where it has one: withParam,
+ * 50-arrive.js), by an anchor the hall makes from the list's own (the leave scene puts it in the page, clicks it and
+ * takes it out: never in #list), so that page records its own session (the engine's ?record=1). The recording lives
+ * only in that page's memory, so the card says to save it there before coming back. Copy a note puts a report on the
+ * clipboard: the note's title, the engine's short report (E.diagnose().short: the version and build, the browser, the
+ * screen, the scene) and its route. Where the clipboard is missing (an http address) or refuses (a frame without
+ * clipboard-write, no focus, a replay's untrusted click), the same text shows in a text box of the hall's own, over the
+ * card, selected, so Ctrl+C or ⌘C copies it: keys typed in a text field never reach the game, while over a selected
+ * paragraph the engine would take C for the inbox. The box lives in the Shell's root beside its screens, never in a
+ * screen (each render replaces that), and has its own Escape and Back. Whatever the clipboard answers, the card stays
+ * open as it was (game.stateHash reads the screen and the card): only its words, and the box, say how it went ---------- */
+/** an anchor to a note's route with record=1 in its query */
+const recordAnchor = s => { const a = document.createElement('a'); a.setAttribute('href', withParam(s.route, 'record=1')); return a; };
+/** how the last Copy a note went, for its card's words: key (the note's), ok (true: copied; false: the box), text */
+const COPY = { key: null, ok: null, text: '' };
+/** the card's words for it, if the note copied last is this one */
+const copyWords = key => COPY.key !== key || COPY.ok === null ? [] : [COPY.ok ? say('front.copy.done', { text: COPY.text }, 'Copied: {text}') : say('front.copy.failed', null, 'Not copied: this page can\'t reach the clipboard here.')];
+/** Copy a note: see above */
+function copyNote(s) {
+  const text = [say(lineOf(s) + '.title', null, s.entry.title), E.diagnose(game).short, s.route].join(' · ');
+  COPY.key = s.key; COPY.ok = null; COPY.text = text;
+  const done = ok => {
+    if (COPY.key !== s.key || COPY.text !== text || ui.screen !== 'card' || F.card !== s.key) return;   // (the card left meanwhile)
+    COPY.ok = ok; ui.show('card', {});   // (the same card, its words again, its focus kept)
+    if (!ok) copyBox(text);
+  };
+  let p = null;
+  try { const c = navigator.clipboard; p = c && typeof c.writeText === 'function' ? c.writeText(text) : null; } catch (e) { p = null; }
+  if (p && typeof p.then === 'function') p.then(() => done(true), () => done(false)); else done(false);
+}
+/** Copy a note's box: el (made the first time it shows), ta (its text box), key (the note it holds, or null: closed),
+ *  layer (the Shell's screen layer it made inert) */
+const BOX = { el: null, ta: null, key: null, layer: null };
+/** the Shell's screen layer (the screens' parent), found from the open screen; null with none */
+const screenLayer = () => { const sh = ui.root && ui.root.querySelector('.esh-sh'); return sh ? sh.parentElement : null; };
+/** show the box over the note's card, its text selected (the card under it inert, so a pad's moves and ✕ can't reach
+ *  through it; ○, Escape or its Back close it) */
+function copyBox(text) {
+  if (!ui.root) return;
+  if (!BOX.el) {
+    const el = BOX.el = document.createElement('div'), pan = document.createElement('div'), k = document.createElement('div'), h = document.createElement('h2'), t = document.createElement('p'), ta = BOX.ta = document.createElement('textarea'), row = document.createElement('div'), b = document.createElement('button');
+    el.id = 'front-copy'; el.setAttribute('role', 'dialog'); el.hidden = true; pan.className = 'esh-pan esh-mod'; k.className = 'esh-k'; t.className = 'esh-m'; row.className = 'esh-btns'; b.className = 'pri'; b.type = 'button';
+    ta.readOnly = true; ta.rows = 4; ta.spellcheck = false;
+    ta.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeBox(); } });   // (a key typed in it reaches nothing else)
+    b.addEventListener('click', () => closeBox());
+    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); closeBox(); } });   // (before the engine, which holds Enter and Space for the game's own)
+    row.appendChild(b); pan.append(k, h, t, ta, row); el.appendChild(pan); ui.root.appendChild(el);
+  }
+  const el = BOX.el, [k, h, t] = el.firstChild.children;
+  k.textContent = say('front.card.copy', null, 'Copy a note'); h.textContent = say(lineOf(P.byKey[F.card]) + '.title', null, P.byKey[F.card].entry.title);
+  t.textContent = say('front.copy.text', null, 'This page can\'t reach the clipboard here. The note is selected below: copy it with Ctrl+C or ⌘C (on a phone, hold it and choose Copy).');
+  el.querySelector('button').textContent = say('front.card.back', null, 'Back');
+  BOX.key = F.card; BOX.ta.value = text; el.hidden = false;
+  const L = BOX.layer = screenLayer(); if (L) L.inert = true;
+  BOX.ta.focus({ preventScroll: true }); BOX.ta.setSelectionRange(0, text.length);
+  shellChanged();
+}
+/** close the box (the card under it alive again, Copy a note focused), if it shows */
+function closeBox() {
+  if (!BOX.key) return;
+  BOX.key = null; BOX.el.hidden = true;
+  if (BOX.layer) BOX.layer.inert = false; BOX.layer = null;
+  if (ui.screen === 'card') refocus(say('front.card.copy', null, 'Copy a note'));
+  shellChanged();
+}
+
+/* ---------- the bar over the Shell (docs/HANDOFF-FRONT.md 3.8): it stands over the Shell's screens (z-index 41 over 20),
+ * so while one would lie under it (the Back the Shell shows over another screen at the top left, or a tall card's top
+ * under a bar wrapped to two rows on a phone), or Copy a note's box shows, it is hidden (html.front-shell), and back once
+ * nothing is under it. Watched on every change of the Shell's screen layer, and on a resize (a phone turned) ---------- */
+function shellChanged() {
+  if (BOX.key && (ui.screen !== 'card' || F.card !== BOX.key)) closeBox();   // (its card closed or covered: by ○, a pad's Options, the list view)
+  const bar = document.getElementById('front-bar'), sh = ui.root && ui.root.querySelector('.esh-sh');
+  let under = !!BOX.key;
+  if (!under && bar && sh && ui.screen) {
+    const b = bar.getBoundingClientRect(), box = sh.querySelector('.esh-mod, .esh-pan'), nav = ui.root.querySelector('.esh-nav.bk');
+    const hit = r => r.width > 0 && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top;
+    under = (!!nav && hit(nav.getBoundingClientRect())) || (!!box && hit(box.getBoundingClientRect()));
+  }
+  document.documentElement.classList.toggle('front-shell', under);
+}
+if (ui.root && window.MutationObserver) new window.MutationObserver(shellChanged).observe(ui.root, { childList: true, subtree: true });
+addEventListener('resize', () => shellChanged());
 /** open a station's card (fresh: over nothing, its Play focused) */
 function card(key, o = {}) {
   const s = P.byKey[key]; if (!s) return false;
@@ -14071,21 +14220,28 @@ function card(key, o = {}) {
   if (L.made) w.push(say('front.card.made', { date: say(id + '.made', null, L.made) }, 'Made {date}'));   // (made is words, 'in v0.1.0': its labs.* line)
   if (s.note) w.push(v ? say('front.card.tried', { version: v }, 'Tried on v{version}') : say('front.card.untried', null, 'Not tried yet'));
   const n3 = s.play === '3d' && notice3d(s); if (n3) w.push(n3);
+  // (a note: where Open and record's session is kept, Emberdeep's own menu for its page, the pause menu's for the others)
+  if (s.note) w.push(s.play === 'emberdeep' ? say('front.card.record.ed', null, 'Open and record: save the session in Emberdeep\'s Settings · Tools · Save this session before you come back; Back drops it.')
+    : say('front.card.record.how', { save: say('engine.shell.save_session', null, 'Save session') }, 'Open and record: save the session from that page\'s pause menu ({save}) before you come back; Back drops it.'));
   const acts = key === P.gate ? gateActs(s, id) : [{ label: say('front.card.play', null, 'Play'), primary: true, fn: () => leave(s, s.main) }];
   if (key !== P.gate) for (const [label, a] of s.links) acts.push({ label: say(id + '.link.' + slug(label), null, label), primary: false, fn: () => leave(s, a) });
   if (s.note) {
+    acts.push({ label: say('front.card.record', null, 'Open and record'), primary: false, fn: () => leave(s, recordAnchor(s)) });
     acts.push({ label: v ? say('front.card.unmark', null, 'Mark untried') : say('front.card.mark', null, 'Mark tried'), primary: false, fn: () => { markTried(s, !v); card(key); } });
     // (a new screen over what lay under this card, so its Play takes the focus: the same screen redrawn would keep the
     // focus's place, on another note's Mark tried or a link)
     acts.push({ label: say('front.card.nextnote', null, 'Next note ▸'), primary: false, fn: () => { const n = nextUntried(s) || NOTES[(NOTES.indexOf(s) + 1) % NOTES.length]; ui.back(); card(n.key); } });
     acts.push({ label: say('front.card.all', null, 'All notes'), primary: false, fn: () => inbox() });   // (fresh: the cards under it closed)
+    acts.push({ label: say('front.card.copy', null, 'Copy a note'), primary: false, fn: () => copyNote(s) });
   }
   acts.push({ label: say('front.card.back', null, 'Back'), primary: false, fn: () => ui.back() });
   if (o.fresh) ui.hide();
+  closeBox(); if (COPY.key !== key) COPY.key = null;   // (a card opened or redrawn: no box over it, and the words of a copy only on its own card)
   F.card = key;
   // (its kicker: the wing and the section; the road's and the Board's alone, their sections' titles naming them)
   const kick = s.wing === 'road' || s.wing === 'board' ? sectionTitle(s.section) : say('front.card.kicker', { wing: wingName(s.wing), section: sectionTitle(s.section) }, '{wing} · {section}');
-  ui.show('card', { kicker: kick, title: say(id + '.title', null, L.title), text: w.join('\n'), actions: acts, back: null });
+  // (cancel, ○ or Escape: Copy a note's box first, where it shows, then the card)
+  ui.show('card', { kicker: kick, title: say(id + '.title', null, L.title), text: () => w.concat(copyWords(key)).join('\n'), actions: acts, back: () => { if (BOX.key) closeBox(); else ui.back(); } });
   return true;
 }
 

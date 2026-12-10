@@ -53,10 +53,123 @@ const nextUntried = n => { const i = n ? NOTES.indexOf(n) : -1; for (let k = 1; 
 const ago = d => { const n = Math.floor((Date.now() - Date.parse(d + 'T00:00:00')) / 864e5); return n < 1 ? say('front.card.today', null, 'today') : n === 1 ? say('front.card.yesterday', null, 'yesterday') : say('front.card.days', { count: n }, '{count} days ago'); };
 /** the title of the page an entry led to (the list's titleOf: an entry whose page it is) */
 const ledTo = page => { const s = P.stations.find(t => t.entry.page === page); return s ? say(lineOf(s) + '.title', null, s.entry.title) : page; };
-/** the 3D notice on a card whose Play opens ?play=3d... (the Vault's, and the 3D notes on the Board): what 3D needs
- *  (WebGL 2, WebAssembly with SIMD, import maps) and what this browser lacks of it, a line of the card's words, or ''
- *  for none. It only informs: Play still goes (A4 item 2, its own piece: the hook the card reads) */
-const notice3d = s => '';
+/* ---------- the 3D notice (A4; docs/HANDOFF-FRONT.md 3.4): on every card whose Play opens the 3D edition (?play=3d...:
+ * the Vault's, and the 3D notes on the Board), what 3D needs, asked of the browser without loading the 3D libraries:
+ * WebGL 2 (one throwaway 1x1 context, released at once), WebAssembly with SIMD (the vendored Rapier is its SIMD build:
+ * tools/vendor-3d.mjs) and import maps. It names what this browser lacks, or says the 3D edition takes a while to open
+ * (no number: no real device has been timed). It only informs: Play still goes, and nothing but the card's words
+ * changes. The 3D edition draws with WebGPU where it has it, else WebGL 2 (engine/my-3d2dge-3d.js): WebGL 2 is the floor
+ * asked for, since a WebGPU adapter is only asked for asynchronously (a browser with WebGPU and no WebGL 2 is told it
+ * lacks what it has: it only informs) ---------- */
+/** a module whose one function holds one v128 instruction (i32.const 0, i8x16.splat): valid only with SIMD */
+const SIMD_WASM = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 8, 1, 6, 0, 65, 0, 253, 15, 11]);
+/** what the 3D edition needs, each with its words: the id lacks3d() names it by, its line and its English */
+const NEEDS_3D = [['webgl2', 'front.notice3d.webgl2', 'WebGL 2'], ['simd', 'front.notice3d.simd', 'WebAssembly with SIMD'], ['importmap', 'front.notice3d.importmap', 'import maps']];
+let LACKS_3D = null;
+/** the ids of what the 3D edition needs and this browser lacks ([] for none), asked once a visit and kept */
+function lacks3d() {
+  if (LACKS_3D) return LACKS_3D;
+  const out = [];
+  try {   // (released at once: a page may hold only so many WebGL contexts)
+    const c = document.createElement('canvas'); c.width = c.height = 1;
+    const gl = c.getContext('webgl2'), lose = gl && gl.getExtension('WEBGL_lose_context');
+    if (!gl) out.push('webgl2'); else if (lose) lose.loseContext();
+  } catch (e) { out.push('webgl2'); }
+  try { if (typeof WebAssembly !== 'object' || !WebAssembly.validate(SIMD_WASM)) out.push('simd'); } catch (e) { out.push('simd'); }
+  try { const S = window.HTMLScriptElement; if (S && typeof S.supports === 'function' && !S.supports('importmap')) out.push('importmap'); } catch (e) { /* no way to ask: counted as there */ }
+  return (LACKS_3D = out);
+}
+/** the 3D notice, a line of the card's words (s: the station; every one opening the 3D edition has the same) */
+function notice3d(s) {
+  const miss = lacks3d(); if (!miss.length) return say('front.notice3d.ok', null, 'The 3D edition needs WebGL 2, WebAssembly with SIMD and import maps: this browser has them. It takes a while to open.');
+  const names = NEEDS_3D.filter(([k]) => miss.includes(k)).map(([, id, en]) => say(id, null, en));
+  return say('front.notice3d.lacks', { missing: E.lang.list(names) }, 'The 3D edition needs WebGL 2, WebAssembly with SIMD and import maps. This browser lacks {missing}: it may not open here.');
+}
+
+/* ---------- a note's Open and record, and Copy a note (A4; docs/HANDOFF-FRONT.md 3.4) ----------
+ * Open and record opens the note's route with record=1 put in its query (before its #, where it has one: withParam,
+ * 50-arrive.js), by an anchor the hall makes from the list's own (the leave scene puts it in the page, clicks it and
+ * takes it out: never in #list), so that page records its own session (the engine's ?record=1). The recording lives
+ * only in that page's memory, so the card says to save it there before coming back. Copy a note puts a report on the
+ * clipboard: the note's title, the engine's short report (E.diagnose().short: the version and build, the browser, the
+ * screen, the scene) and its route. Where the clipboard is missing (an http address) or refuses (a frame without
+ * clipboard-write, no focus, a replay's untrusted click), the same text shows in a text box of the hall's own, over the
+ * card, selected, so Ctrl+C or ⌘C copies it: keys typed in a text field never reach the game, while over a selected
+ * paragraph the engine would take C for the inbox. The box lives in the Shell's root beside its screens, never in a
+ * screen (each render replaces that), and has its own Escape and Back. Whatever the clipboard answers, the card stays
+ * open as it was (game.stateHash reads the screen and the card): only its words, and the box, say how it went ---------- */
+/** an anchor to a note's route with record=1 in its query */
+const recordAnchor = s => { const a = document.createElement('a'); a.setAttribute('href', withParam(s.route, 'record=1')); return a; };
+/** how the last Copy a note went, for its card's words: key (the note's), ok (true: copied; false: the box), text */
+const COPY = { key: null, ok: null, text: '' };
+/** the card's words for it, if the note copied last is this one */
+const copyWords = key => COPY.key !== key || COPY.ok === null ? [] : [COPY.ok ? say('front.copy.done', { text: COPY.text }, 'Copied: {text}') : say('front.copy.failed', null, 'Not copied: this page can\'t reach the clipboard here.')];
+/** Copy a note: see above */
+function copyNote(s) {
+  const text = [say(lineOf(s) + '.title', null, s.entry.title), E.diagnose(game).short, s.route].join(' · ');
+  COPY.key = s.key; COPY.ok = null; COPY.text = text;
+  const done = ok => {
+    if (COPY.key !== s.key || COPY.text !== text || ui.screen !== 'card' || F.card !== s.key) return;   // (the card left meanwhile)
+    COPY.ok = ok; ui.show('card', {});   // (the same card, its words again, its focus kept)
+    if (!ok) copyBox(text);
+  };
+  let p = null;
+  try { const c = navigator.clipboard; p = c && typeof c.writeText === 'function' ? c.writeText(text) : null; } catch (e) { p = null; }
+  if (p && typeof p.then === 'function') p.then(() => done(true), () => done(false)); else done(false);
+}
+/** Copy a note's box: el (made the first time it shows), ta (its text box), key (the note it holds, or null: closed),
+ *  layer (the Shell's screen layer it made inert) */
+const BOX = { el: null, ta: null, key: null, layer: null };
+/** the Shell's screen layer (the screens' parent), found from the open screen; null with none */
+const screenLayer = () => { const sh = ui.root && ui.root.querySelector('.esh-sh'); return sh ? sh.parentElement : null; };
+/** show the box over the note's card, its text selected (the card under it inert, so a pad's moves and ✕ can't reach
+ *  through it; ○, Escape or its Back close it) */
+function copyBox(text) {
+  if (!ui.root) return;
+  if (!BOX.el) {
+    const el = BOX.el = document.createElement('div'), pan = document.createElement('div'), k = document.createElement('div'), h = document.createElement('h2'), t = document.createElement('p'), ta = BOX.ta = document.createElement('textarea'), row = document.createElement('div'), b = document.createElement('button');
+    el.id = 'front-copy'; el.setAttribute('role', 'dialog'); el.hidden = true; pan.className = 'esh-pan esh-mod'; k.className = 'esh-k'; t.className = 'esh-m'; row.className = 'esh-btns'; b.className = 'pri'; b.type = 'button';
+    ta.readOnly = true; ta.rows = 4; ta.spellcheck = false;
+    ta.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeBox(); } });   // (a key typed in it reaches nothing else)
+    b.addEventListener('click', () => closeBox());
+    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); closeBox(); } });   // (before the engine, which holds Enter and Space for the game's own)
+    row.appendChild(b); pan.append(k, h, t, ta, row); el.appendChild(pan); ui.root.appendChild(el);
+  }
+  const el = BOX.el, [k, h, t] = el.firstChild.children;
+  k.textContent = say('front.card.copy', null, 'Copy a note'); h.textContent = say(lineOf(P.byKey[F.card]) + '.title', null, P.byKey[F.card].entry.title);
+  t.textContent = say('front.copy.text', null, 'This page can\'t reach the clipboard here. The note is selected below: copy it with Ctrl+C or ⌘C (on a phone, hold it and choose Copy).');
+  el.querySelector('button').textContent = say('front.card.back', null, 'Back');
+  BOX.key = F.card; BOX.ta.value = text; el.hidden = false;
+  const L = BOX.layer = screenLayer(); if (L) L.inert = true;
+  BOX.ta.focus({ preventScroll: true }); BOX.ta.setSelectionRange(0, text.length);
+  shellChanged();
+}
+/** close the box (the card under it alive again, Copy a note focused), if it shows */
+function closeBox() {
+  if (!BOX.key) return;
+  BOX.key = null; BOX.el.hidden = true;
+  if (BOX.layer) BOX.layer.inert = false; BOX.layer = null;
+  if (ui.screen === 'card') refocus(say('front.card.copy', null, 'Copy a note'));
+  shellChanged();
+}
+
+/* ---------- the bar over the Shell (docs/HANDOFF-FRONT.md 3.8): it stands over the Shell's screens (z-index 41 over 20),
+ * so while one would lie under it (the Back the Shell shows over another screen at the top left, or a tall card's top
+ * under a bar wrapped to two rows on a phone), or Copy a note's box shows, it is hidden (html.front-shell), and back once
+ * nothing is under it. Watched on every change of the Shell's screen layer, and on a resize (a phone turned) ---------- */
+function shellChanged() {
+  if (BOX.key && (ui.screen !== 'card' || F.card !== BOX.key)) closeBox();   // (its card closed or covered: by ○, a pad's Options, the list view)
+  const bar = document.getElementById('front-bar'), sh = ui.root && ui.root.querySelector('.esh-sh');
+  let under = !!BOX.key;
+  if (!under && bar && sh && ui.screen) {
+    const b = bar.getBoundingClientRect(), box = sh.querySelector('.esh-mod, .esh-pan'), nav = ui.root.querySelector('.esh-nav.bk');
+    const hit = r => r.width > 0 && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top;
+    under = (!!nav && hit(nav.getBoundingClientRect())) || (!!box && hit(box.getBoundingClientRect()));
+  }
+  document.documentElement.classList.toggle('front-shell', under);
+}
+if (ui.root && window.MutationObserver) new window.MutationObserver(shellChanged).observe(ui.root, { childList: true, subtree: true });
+addEventListener('resize', () => shellChanged());
 /** open a station's card (fresh: over nothing, its Play focused) */
 function card(key, o = {}) {
   const s = P.byKey[key]; if (!s) return false;
@@ -70,21 +183,28 @@ function card(key, o = {}) {
   if (L.made) w.push(say('front.card.made', { date: say(id + '.made', null, L.made) }, 'Made {date}'));   // (made is words, 'in v0.1.0': its labs.* line)
   if (s.note) w.push(v ? say('front.card.tried', { version: v }, 'Tried on v{version}') : say('front.card.untried', null, 'Not tried yet'));
   const n3 = s.play === '3d' && notice3d(s); if (n3) w.push(n3);
+  // (a note: where Open and record's session is kept, Emberdeep's own menu for its page, the pause menu's for the others)
+  if (s.note) w.push(s.play === 'emberdeep' ? say('front.card.record.ed', null, 'Open and record: save the session in Emberdeep\'s Settings · Tools · Save this session before you come back; Back drops it.')
+    : say('front.card.record.how', { save: say('engine.shell.save_session', null, 'Save session') }, 'Open and record: save the session from that page\'s pause menu ({save}) before you come back; Back drops it.'));
   const acts = key === P.gate ? gateActs(s, id) : [{ label: say('front.card.play', null, 'Play'), primary: true, fn: () => leave(s, s.main) }];
   if (key !== P.gate) for (const [label, a] of s.links) acts.push({ label: say(id + '.link.' + slug(label), null, label), primary: false, fn: () => leave(s, a) });
   if (s.note) {
+    acts.push({ label: say('front.card.record', null, 'Open and record'), primary: false, fn: () => leave(s, recordAnchor(s)) });
     acts.push({ label: v ? say('front.card.unmark', null, 'Mark untried') : say('front.card.mark', null, 'Mark tried'), primary: false, fn: () => { markTried(s, !v); card(key); } });
     // (a new screen over what lay under this card, so its Play takes the focus: the same screen redrawn would keep the
     // focus's place, on another note's Mark tried or a link)
     acts.push({ label: say('front.card.nextnote', null, 'Next note ▸'), primary: false, fn: () => { const n = nextUntried(s) || NOTES[(NOTES.indexOf(s) + 1) % NOTES.length]; ui.back(); card(n.key); } });
     acts.push({ label: say('front.card.all', null, 'All notes'), primary: false, fn: () => inbox() });   // (fresh: the cards under it closed)
+    acts.push({ label: say('front.card.copy', null, 'Copy a note'), primary: false, fn: () => copyNote(s) });
   }
   acts.push({ label: say('front.card.back', null, 'Back'), primary: false, fn: () => ui.back() });
   if (o.fresh) ui.hide();
+  closeBox(); if (COPY.key !== key) COPY.key = null;   // (a card opened or redrawn: no box over it, and the words of a copy only on its own card)
   F.card = key;
   // (its kicker: the wing and the section; the road's and the Board's alone, their sections' titles naming them)
   const kick = s.wing === 'road' || s.wing === 'board' ? sectionTitle(s.section) : say('front.card.kicker', { wing: wingName(s.wing), section: sectionTitle(s.section) }, '{wing} · {section}');
-  ui.show('card', { kicker: kick, title: say(id + '.title', null, L.title), text: w.join('\n'), actions: acts, back: null });
+  // (cancel, ○ or Escape: Copy a note's box first, where it shows, then the card)
+  ui.show('card', { kicker: kick, title: say(id + '.title', null, L.title), text: () => w.concat(copyWords(key)).join('\n'), actions: acts, back: () => { if (BOX.key) closeBox(); else ui.back(); } });
   return true;
 }
 
