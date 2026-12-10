@@ -13304,7 +13304,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="31c5fbd44f89" data-file="src/front">
+<script type="text/plain" data-part="a12a47c60346" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -14961,10 +14961,10 @@ function slowEnd() { if (SLOW_T) SLOW_T.cancel(); SLOW_T = null; PADS.slow = fal
 /** LAMP flipped (or set): the lights as lit() now says, the floor baked again for them (its glow in while unlit) */
 function lamp(on) { const was = lit(); LIGHT.lamp = on; lightsFor(game.sceneName === 'hall'); if (lit() !== was) map.floors = {}; }
 /** RESET: the view (the scene's) and its turn, no weather, the lights as the rule says, the player's own filter, the
- *  time at 1; the record cleared */
+ *  time at 1; the record cleared, and the call last run with it (no tip names a call undone: RESET's own is set after) */
 function resetPads() {
   game.setView('iso'); game.resetCamera(); game.weather = null; lamp(false); game.screen.filter = game.settings.filter; slowEnd();
-  Object.assign(PADS, { view: 'iso', turn: 0, weather: null, filter: null });
+  Object.assign(PADS, { view: 'iso', turn: 0, weather: null, filter: null }); RAN = null;
 }
 /** each pad's use: what it changes, and the call it ran (its tip's {code}) */
 const PAD = {

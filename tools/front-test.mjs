@@ -2151,6 +2151,7 @@ console.log('18. toys (stepped)');
     set(); const changed = state(); on('reset'); G.input.tap('confirm'); G.advance(1 / 60); const reset = [state(), rec()];
     set(); const kept0 = state(); F.list(true); G.advance(1 / 60); const listed = G.sceneName; F.list(false); G.advance(1 / 60); G.advance(1 / 60); const kept = [state(), G.sceneName, listed];
     const road = F.station('line/emberwell'); G.debug.teleport(road.x, road.y); G.advance(1 / 60); const walked = [state(), rec()];
+    on('slow'); const te = document.querySelector('.esh-tip'); walked.push(te && !te.hidden ? te.textContent.trim() : '');   // (back on the pad used last: no tip of a call undone)
     on('view'); T.use('view'); T.use('weather'); T.use('turn'); const before = state();
     F.open('waystone'); G.advance(1 / 60);
     const row = f => [...document.querySelectorAll('.esh-sh button')].find(x => f(x.textContent.trim())), title = F.layout.wings.forge[0].entry.title;
@@ -2164,8 +2165,8 @@ console.log('18. toys (stepped)');
   check(s.base.join() === 'iso,0,,true,own,1' && JSON.stringify(s.changed) !== B && JSON.stringify(s.reset[0]) === B && s.reset[1] === s.none, `RESET (USE on it): the view (iso), its turn (0), no weather, the lights as the rule says, the player's own filter and timeScale 1, from ${JSON.stringify(s.changed)}`,
     `RESET: ${JSON.stringify({ base: s.base, changed: s.changed, reset: s.reset })}`);
   check(JSON.stringify(s.kept[0].slice(0, 5)) === JSON.stringify(s.kept0.slice(0, 5)) && s.kept[0][5] === 1 && s.kept[1] === 'hall' && s.kept[2] === 'list', `the pads' choices survive the list view (L) and back while he stays in the Rune Hall (${JSON.stringify(s.kept[0])}; SLOW ends there)`, `the list and back: ${JSON.stringify({ before: s.kept0, after: s.kept })}`);
-  check(JSON.stringify(s.walked[0]) === B && s.walked[1] === s.none && JSON.stringify(s.before) !== B && JSON.stringify(s.jumped[0]) === B && s.jumped[1] === s.none && /^kits\//.test(s.jumped[2] || '') && !errors.length,
-    `out of the Rune Hall, walking (to Emberwell) or by a waystone jump (to ${s.jumped[2]}), everything restored and the pads' record cleared`, `out of the Rune Hall: ${JSON.stringify({ walked: s.walked, before: s.before, jumped: s.jumped })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  check(JSON.stringify(s.walked[0]) === B && s.walked[1] === s.none && s.walked[2] === '' && JSON.stringify(s.before) !== B && JSON.stringify(s.jumped[0]) === B && s.jumped[1] === s.none && /^kits\//.test(s.jumped[2] || '') && !errors.length,
+    `out of the Rune Hall, walking (to Emberwell) or by a waystone jump (to ${s.jumped[2]}), everything restored and the pads' record cleared (back on the pad used last, no tip)`, `out of the Rune Hall: ${JSON.stringify({ walked: s.walked, before: s.before, jumped: s.jumped })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   // the toys' bits in the session's checksum: a use, a light, a dummy's lean each change game.stateHash with him still;
   // debug.snapshot() holds them
   const h = await p.evaluate(() => {

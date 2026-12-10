@@ -257,10 +257,10 @@ function slowEnd() { if (SLOW_T) SLOW_T.cancel(); SLOW_T = null; PADS.slow = fal
 /** LAMP flipped (or set): the lights as lit() now says, the floor baked again for them (its glow in while unlit) */
 function lamp(on) { const was = lit(); LIGHT.lamp = on; lightsFor(game.sceneName === 'hall'); if (lit() !== was) map.floors = {}; }
 /** RESET: the view (the scene's) and its turn, no weather, the lights as the rule says, the player's own filter, the
- *  time at 1; the record cleared */
+ *  time at 1; the record cleared, and the call last run with it (no tip names a call undone: RESET's own is set after) */
 function resetPads() {
   game.setView('iso'); game.resetCamera(); game.weather = null; lamp(false); game.screen.filter = game.settings.filter; slowEnd();
-  Object.assign(PADS, { view: 'iso', turn: 0, weather: null, filter: null });
+  Object.assign(PADS, { view: 'iso', turn: 0, weather: null, filter: null }); RAN = null;
 }
 /** each pad's use: what it changes, and the call it ran (its tip's {code}) */
 const PAD = {
