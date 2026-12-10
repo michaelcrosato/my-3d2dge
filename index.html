@@ -975,6 +975,8 @@ html.front.front-shell #front-bar{visibility:hidden}
 @media (min-width:641px){html.front .esh-toast{top:calc(var(--pt) + 48px)}html.front .esh-toast:not(.on){transform:translate(-50%,calc(-100% - 78px))}}
 /* while the logo shows (front-logo: 99-start.js), the toast at the foot, clear of it */
 @media (min-width:641px){html.front.front-logo .esh-toast{top:auto;bottom:calc(var(--pb) + 32px)}html.front.front-logo .esh-toast:not(.on){transform:translate(-50%,calc(100% + 64px))}}
+/* a tip as wide as its words, up to 34em (A6: a pad's call in fewer rows; the Shell's own half the width; clear of the minimap) */
+html.front .esh-tip{width:max-content;max-width:min(var(--fw),34em)}
 @media (max-width:640px){html.front .esh-tip{bottom:auto;top:calc(var(--front-bar-b,104px) + 8px)}html.front .esh-col{top:calc(var(--front-bar-b,104px) + 8px)}html.front .esh:has(.esh-vit:not([hidden])) .esh-tip{top:calc(var(--front-bar-b,104px) + 62px)}}
 /* Copy a note's box (40-cards.js copyBox) */
 html.front #front-copy{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:calc(var(--pt) + 46px) var(--pr) var(--pb) var(--pl);background:#04060aee;pointer-events:auto}
