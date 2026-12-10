@@ -257,6 +257,27 @@ if (HOME === 'hall') {
   await ctx.close();
 }
 
+if (HOME === 'hall') {
+  // the bar holds still as the hall starts, so a tap aimed at the first paint lands on the link it was aimed at (D132):
+  // the three links' boxes and words held at /front-early, then once the hall has drawn, the same. A first visit
+  // at 390x844 (every note to try: "31" for "31 left" wrapped Every page to the second row), and 22 notes tried (the
+  // hall's marks, made at #hall first) at 390x844 (a digit fewer moved it back) and at 1920x1080
+  const BAR = () => ['front-check', 'front-list', 'front-play'].map(id => { const e = document.getElementById(id), b = e.getBoundingClientRect(); return `${e.textContent.trim()} [${[b.x, b.y, b.width, b.height].map(Math.round)}]`; }).join(', ');
+  for (const [what, ctxo, tried] of [['390x844', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }, 0],
+    ['390x844, 22 notes tried', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }, 22], ['1920x1080, 22 notes tried', { viewport: { width: 1920, height: 1080 } }, 22]]) {
+    const { p, ctx, errors } = await open(tried ? SITE + '/#hall' : 'about:blank', { ctxo });
+    if (tried) { await hallDrawn(p); await p.evaluate(n => __front.stations.filter(s => s.note).slice(0, n).forEach(s => __front.tried.mark(s.key, true)), tried); }
+    await p.goto(SITE + '/front-early', { waitUntil: 'commit' });
+    const shown = await p.waitForFunction(() => { const c = document.getElementById('front-count'), b = document.getElementById('front-check'); return c && c.textContent && b && b.getBoundingClientRect().width > 0; }, null, { timeout: 30000 }).then(() => true, () => false);
+    const b0 = shown ? await p.evaluate(BAR) : null, early = await p.evaluate(() => !window.__front);
+    release();
+    const ran = await hallDrawn(p), b1 = ran ? await p.evaluate(BAR) : null;
+    check(shown && early && ran && b0 === b1 && !errors.length, `${what}: the bar as the hall starts holds still, its words and boxes as at the first paint (${b1})`,
+      `the bar as the hall starts, ${what}: ${JSON.stringify({ shown, early, ran, firstPaint: b0, hall: b1 })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+    await ctx.close();
+  }
+}
+
 console.log('4. the fallback');
 // copies of the file with the hall's part changed (check-output/front-test/), each opened at #hall
 const hallPart = /(<script type="text\/plain" data-part="\w+" data-file="src\/front">)([\s\S]*?)(<\/script>)/;

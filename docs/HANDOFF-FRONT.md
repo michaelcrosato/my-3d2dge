@@ -177,9 +177,9 @@ link is 9 Mbps and 60 ms at 4x, at 390x844@3. The probes were scratch pages with
    sets `html.front`: the hall will run.
 2. **First paint:** the engine's boot splash (`#e3-boot`, "Starting · my-3D2dge v…"), and over it a static bar
    (z-index 41 to the splash's 40, engine:3913-3917) of three real 44 px links, live from this moment: **To check ·
-   31** (`#board`), **Every page** (`#list`), **Play Emberdeep** (`?play=emberdeep`). The list's tail writes the bare
+   31 left** (`#board`), **Every page** (`#list`), **Play Emberdeep** (`?play=emberdeep`). The list's tail writes the
    count into `#front-count`, beside the words' `data-line` span, never inside it (`fillPage()` sets that element's
-   whole text: 3.10); the hall later writes "N left" there.
+   whole text: 3.10), in the words the hall writes there later, "N left", so the bar never moves as it starts (3.10).
 3. **First frame:** the runner, after all the run parts (`tools/play.mjs:216-217`), runs the engine's part and then
    the hall's (:157-182). The hall draws the Ember Gate at
    Emberdeep's resting zoom (1.25, `src/emberdeep/00-core.js:82`; 1 on an upright phone, `camera.tall`, A4): the logo
@@ -979,8 +979,15 @@ Every word a player reads is a line, read with `E.t(id, values, English)` (engin
 4. **The bar's words** carry `data-line` only on elements that hold words alone, English until the engine runs:
    `<a href="#board"><span data-line="front.bar.check">To check</span> · <b id="front-count">31</b></a>`.
    `E.lang.fillPage()` (engine:1971) fills those elements, setting each one's whole `textContent` to `E.t(id)` with no
-   values, so a count inside one would go. The tail and the hall write only `#front-count`: the tail the bare number
+   values, so a count inside one would go. The tail and the hall write only `#front-count`: the tail the line's English
    (it runs before the engine: no `E.t`), the hall "N left" as `E.t('front.bar.left', { count: n }, '{count} left')`.
+   Made at A5, from the review: the tail wrote the bare number, and the hall's words for it moved the bar under a
+   finger aimed at the first paint (D132; at 390x844 "31" for "31 left" wrapped Every page to the second row, and a
+   returning reviewer's "9 left" moved it back). The tail now writes the hall's own: `front.bar.left`'s English, read
+   from the head's block, filled with the notes not yet tried, counted by the hall's own marks (the same hash:
+   `page/list-tail.js` and `40-cards.js` each name the other). In another language the bar's words still change when
+   the engine runs, as `fillPage`'s do (A7). Group 3 holds the bar's words and boxes from the first paint to the
+   hall's, at 390x844 and 1920x1080, with and without marks.
 5. **The HTML list stays English** (`#list`, the list view, `?list`), a logged deviation (D126): its IIFE runs before
    the engine, and it is shared with `examples/labs.html`, which must stay byte for byte but for the footer's version,
    which every bump changes, and for the two edits A2 and A5 make (`$about`'s `key` sentence, the head comment).
@@ -1211,7 +1218,9 @@ head, which would hide it from 52in1's translator and needs a logged deviation f
    case wait for the list scene: `hallRuns` (:224) waits 20 s (:212) for hall frames a `#list` load never draws, then
    its fallback passes. From A5 too, To check tapped before the hall runs (D132's one tap from the first paint): the
    root at 390x844@3 with touch, served with everything from the engine's run part on held back; once it runs, the
-   inbox open at `#board`, no opening, no fallback (A5's list).
+   inbox open at `#board`, no opening, no fallback (A5's list). And the bar holds still as the hall starts: its three
+   links' words and boxes at that first paint and once the hall has drawn, the same (at 390x844 with no note tried
+   and with 22, and at 1920x1080; 3.10, made at A5).
 4. **Fallback (A1).** A copy of `index.html` in `check-output/` whose hall part is `throw new Error(1)`: `html.front`
    gone, `main` visible and `#e3-boot` gone within 200 ms of `DOMContentLoaded`. A copy whose hall defines `__front`
    but never starts: back to the list by `DOMContentLoaded` + 3.5 s. A copy whose hall throws in its first draw: after
