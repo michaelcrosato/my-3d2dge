@@ -156,31 +156,55 @@ function drawDummies(r) {
 const keptBits = (key, n) => { const v = keep.get(key, 0); return Number.isInteger(v) && v > 0 ? v & ((1 << n) - 1) : 0; };
 /** the cold braziers: where each stands and its flame's phase */
 const COLD = P.toys.braziers.map((b, i) => Object.assign({ phase: 1.7 + i * 1.9 }, b));
-/** the toys' records: lit, the cold braziers burning (a bit each); roar, the game time the Gate last roared (null: not
- *  this visit) */
-const TOY = { lit: keptBits('braziers', COLD.length), roar: null };
+/** the embers to find (in code FINDS: EMBERS are the braziers' particles, 05-look.js), where each lies */
+const FINDS = P.toys.embers;
+/** the toys' records: lit, the cold braziers burning, and found, the embers found (a bit each); roar and flare, the game
+ *  time the Gate last roared (the sixth brazier) and flared (the seventh ember), null when not this visit */
+const TOY = { lit: keptBits('braziers', COLD.length), found: keptBits('embers', FINDS.length), roar: null, flare: null };
 const ALL_LIT = (1 << COLD.length) - 1;
 /** how many bits of a mask are set */
 const nBits = m => { let n = 0; for (; m; m &= m - 1) n++; return n; };
-/** how much the Gate's fire grows with each brazier lit, at the roar, and how long a roar's burst lasts (s) */
-const GATE_GROW = { brazier: .07, roar: .15, roarS: 1.6 };
-/** the Ember Gate's fire's size: 1, then more with each brazier lit, and more at the roar (a burst of it for its first
- *  seconds) */
+const ALL_FOUND = (1 << FINDS.length) - 1;
+/** how much the Gate's fire grows with each brazier lit and ember found, and roaring, and how long a roar's or a flare's
+ *  burst lasts (s) */
+const GATE_GROW = { brazier: .07, ember: .03, roar: .15, burstS: 1.6 };
+/** the Ember Gate's fire's size: 1, more with each brazier lit and each ember found, more again roaring, and a burst of
+ *  it as it roars or flares */
 function gateSize() {
-  const G = GATE_GROW, n = nBits(TOY.lit), b = TOY.roar === null ? 0 : Math.max(0, 1 - (game.time - TOY.roar) / G.roarS);
-  return 1 + n * G.brazier + (TOY.lit === ALL_LIT ? G.roar : 0) + b * .35;
+  const G = GATE_GROW, b = t => t === null ? 0 : Math.max(0, 1 - (game.time - t) / G.burstS);
+  return 1 + nBits(TOY.lit) * G.brazier + nBits(TOY.found) * G.ember + (TOY.lit === ALL_LIT ? G.roar : 0) + Math.max(b(TOY.roar), b(TOY.flare)) * .35;
 }
+/** the Gate's burst of fire, a ring of sparks round it (its roar, its flare) */
+function gateBurst() { const g = P.gate && P.placeOf[P.gate]; if (g) { burst(g.px, g.py, 10, 30, '#ffd36a'); game.particles.ring(g.px, g.py, 4, 40, '#ff9a4a', .5); } }
 /** light cold brazier i: it catches, with embers and a chime, and is kept; the sixth makes the Gate roar. False if it
  *  burns already (or there is none) */
 function lightBrazier(i) {
   const b = COLD[i]; if (!b || TOY.lit >> i & 1) return false;
   TOY.lit |= 1 << i; keep.set('braziers', TOY.lit); sound('chime');   // (with storage blocked, for the visit)
   burst(b.x, b.y, 14, 12, BRAZIER.color);
-  if (TOY.lit === ALL_LIT) {   // the Gate roars: its fire's burst, a ring of sparks and a chime
-    TOY.roar = game.time; const g = P.gate && P.placeOf[P.gate];
-    if (g) { burst(g.px, g.py, 10, 30, '#ffd36a'); game.particles.ring(g.px, g.py, 4, 40, '#ff9a4a', .5); }
-  }
+  if (TOY.lit === ALL_LIT) { TOY.roar = game.time; gateBurst(); }   // (the Gate roars)
   return true;
+}
+/* ---------- the embers to find (A6; 3.5's Toys): seven at the plan's cells, each glinting on the floor until he walks
+ * over it, picked up with a sparkle and a chime; the HUD counts them (hudFor, 99-start.js), each feeds the Gate's fire,
+ * and the seventh makes it flare and him pump a fist when he stops (the runes' wish: Victory Fist Pump, motion capture
+ * only, 30-hero.js). Kept in front:embers; a load that finds them all plays neither ---------- */
+/** the embers he stands on picked up (his step: walked over, or a teleport and a step) */
+function stepFinds() {
+  FINDS.forEach((e, i) => {
+    if (TOY.found >> i & 1 || Math.hypot(hero.x - e.x, hero.y - e.y) > 10) return;
+    TOY.found |= 1 << i; keep.set('embers', TOY.found); sound('chime');
+    for (let k = 0; k < 12; k++) game.particles.add({ kind: 'spark', x: e.x, y: e.y, z: 3, vx: (TOY_RNG() - .5) * 40, vy: (TOY_RNG() - .5) * 40, vz: 50 + TOY_RNG() * 50, g: 160, drag: 2, max: .5 + TOY_RNG() * .3, color: '#ffd36a' });
+    if (TOY.found === ALL_FOUND) { TOY.flare = game.time; gateBurst(); hero.HCL_wish = { id: 'levelUp', rank: 1, until: game.time + 3 }; }   // (as the runes' flare wishes it: 60-toys.js stepRunes)
+  });
+}
+/** the embers not yet found: a coal glinting on the floor, its glow pulsing on game time */
+function drawFinds(r) {
+  FINDS.forEach((e, i) => {
+    if (TOY.found >> i & 1 || !r.visible(e.x, e.y, 0)) return;
+    const f = .75 + .25 * Math.sin(game.time * 3 + i * 1.7);
+    r.queue(e.x, e.y, 1, g => { const [sx, sy] = r.w(e.x, e.y, 1); E.px.glow(g, 1); r.glowDisc(g, sx, sy, 5 * f, '#ff8a3a', .35 * f); E.px.poly(g, r.groundPts(e.x, e.y, 1.8, 6, 1), '#ffd36a'); }, { emissive: true, bias: .003 });
+  });
 }
 /** n embers thrown up from (x, y, z), in colour c (the toys' own stream) */
 function burst(x, y, z, n, c) {
@@ -210,9 +234,10 @@ function toyNear() {
 /** USE on the toy he is by */
 function useToy(t) { if (t.kind === 'brazier') lightBrazier(t.i); }
 /** the toys drawn (drawWorld, 20-world.js) */
-function drawToys(r) { drawDummies(r); drawCold(r); }
-/** the toys' step, in the hall's update after his (the kata's, before his, is stepKata): the braziers' embers */
-function stepToys(dt) { stepCold(dt); }
+function drawToys(r) { drawDummies(r); drawCold(r); drawFinds(r); }
+/** the toys' step, in the hall's update after his (the kata's, before his, is stepKata): the braziers' embers, the
+ *  embers found */
+function stepToys(dt) { stepCold(dt); stepFinds(); }
 /* ---------- the toys' handle (99-start.js: __front.toys; docs/HANDOFF-FRONT.md 4.6) and their bits in the session's
  * checksum (game.stateHash) and debug.snapshot() ---------- */
 const toyHandle = {
@@ -224,12 +249,14 @@ const toyHandle = {
   /** the cold braziers: where each stands (x, y) and whether it burns (lit); light(i), as USE beside it does (false if it
    *  burns already) */
   get braziers() { return COLD.map((b, i) => ({ x: b.x, y: b.y, lit: !!(TOY.lit >> i & 1) })); }, light: i => lightBrazier(i),
-  /** the Ember Gate's fire: size (1, growing with the braziers lit), roar (all six lit) and roared (the game time its
-   *  roar began this visit, or null) */
-  get gate() { return { size: gateSize(), roar: TOY.lit === ALL_LIT, roared: TOY.roar }; }
+  /** the embers to find: where each lies (x, y) and whether it is found (got) */
+  get embers() { return FINDS.map((e, i) => ({ x: e.x, y: e.y, got: !!(TOY.found >> i & 1) })); },
+  /** the Ember Gate's fire: size (1, growing with the braziers lit and the embers found), roar (all six lit), roared and
+   *  flared (the game time its roar, at the sixth brazier, and its flare, at the seventh ember, began this visit, or null) */
+  get gate() { return { size: gateSize(), roar: TOY.lit === ALL_LIT, roared: TOY.roar, flared: TOY.flare }; }
 };
 /** the toys' state for the session's checksum: the kata's step and phase, the dummies' leans (hundredths), the braziers
- *  lit (a bitmask) */
-const toyHash = () => [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : '', ...DUMMIES.flatMap(d => [Math.round(d.body.ax * 100), Math.round(d.body.ay * 100)]), TOY.lit];
-/** the toys for debug.snapshot(): the kata's step and phase, each dummy's hits, the braziers lit */
-const toySnap = () => ({ kata: [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : null], dummies: DUMMIES.map(d => d.hits), lit: TOY.lit });
+ *  lit and the embers found (bitmasks) */
+const toyHash = () => [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : '', ...DUMMIES.flatMap(d => [Math.round(d.body.ax * 100), Math.round(d.body.ay * 100)]), TOY.lit, TOY.found];
+/** the toys for debug.snapshot(): the kata's step and phase, each dummy's hits, the braziers lit, the embers found */
+const toySnap = () => ({ kata: [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : null], dummies: DUMMIES.map(d => d.hits), lit: TOY.lit, found: TOY.found });

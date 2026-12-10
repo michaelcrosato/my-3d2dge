@@ -69,6 +69,7 @@ function hudFor(near, toy) {
     prompt: touch ? null : toy ? { act: 'confirm', label: say('front.prompt.light', null, 'Light') }
       : near ? { act: 'confirm', label: near === 'ilsa' ? say('front.prompt.talk', null, 'Talk') : say('front.prompt.open', null, 'Open') }
       : byDummies() ? { act: 'swing', label: say('action.swing', null, 'Swing') } : null,
+    counts: TOY.found ? [[say('front.hud.embers', null, 'Embers'), nBits(TOY.found) + '/' + FINDS.length]] : null,   // (the embers found: 60-toys.js)
     minimap: LIGHT.rule ? { map, at: hero, markers: [...markedPlaces()].map(k => ({ x: P.placeOf[k].px, y: P.placeOf[k].py, kind: 'diamond', color: '#ffcc55' })), onClick: () => openMap(), camera: true } : null });
 }
 let wasOpen = false;

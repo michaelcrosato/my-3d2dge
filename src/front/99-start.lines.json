@@ -1,5 +1,6 @@
 {
   "lines": {
+    "front.hud.embers": "Embers",
     "front.prompt.light": "Light",
     "front.prompt.open": "Open",
     "front.prompt.talk": "Talk",
@@ -9,6 +10,7 @@
     "front.touch.waystone": "TRAVEL"
   },
   "notes": {
+    "front.hud.embers": "The HUD's count of the glowing embers found round the hall (shown as Embers 3/7): their name. A word.",
     "front.prompt.light": "The prompt at the foot of the screen by a cold brazier (with a keyboard or a controller): its key or button lights it. A word or two.",
     "front.prompt.open": "The prompt at the foot of the screen by a station (with a keyboard or a controller): its key or button opens the station's card. A word or two.",
     "front.prompt.talk": "The prompt at the foot of the screen by Ilsa (with a keyboard or a controller): its key or button hears what she has to say. A word or two.",
