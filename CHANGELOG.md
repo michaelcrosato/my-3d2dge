@@ -5,6 +5,12 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.115.2 (2026-12-10)
+
+- **Tools**: `front-test` group 13's `force(40)` check holds the page lit by a forced 5 ms first, so on any machine
+  `force(40)` turns the lights off within 2 s with the median exactly 40. Main's full test after v0.115.1 failed it
+  once: a busy machine's real frames (30 ms and more) stepped the lights down with a real cost, 34.7 ms, the median.
+
 ## 0.115.1 (2026-12-10)
 
 - **Docs**: `docs/HANDOFF-FRONT.md` folded in: its status says done (A1 to A8, v0.109.0 to v0.115.1; the Waystone Hall

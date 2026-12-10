@@ -1592,7 +1592,10 @@ of the head, which would hide it from 52in1's translator and needs a logged devi
     lights' rule says lit (`__front.budget.rule`, apart from the step-down: real frame costs vary on a loaded machine,
     and in a recorded or replayed session they read 0, `performance.now` being the frame clock, engine:3406, :11438).
     `__front.budget.force(40)` turns the lights off within 2 s, and the `stateHash` over 300 frames is the same
-    with and without it. On a desktop, `game.lights.enabled` is false in the list view (L).
+    with and without it. Fixed forward in v0.115.2, after main's full test after A8 failed it once: the check holds the
+    page lit by `force(5)` from its first frames, then `force(40)` turns it off within 2 s with the median exactly 40, on
+    any machine (a busy machine's real frames, 30 ms and more, had stepped it down with a real cost the median, 34.7 ms;
+    reproduced at a 1.8x CPU throttle). On a desktop, `game.lights.enabled` is false in the list view (L).
 14. **Opening (A3), at 1280x800.** `game.zoom` is 1.25 on every frame from the first to the landing (1 at
     390x844@3, `camera.tall` from A4); the camera stays put until `DOMContentLoaded`; a key, a click and Escape skip it (Escape opens no
     pause menu); at 390x844@3 with touch, a tap on the canvas skips it, and a tap on the bar's To check during it
