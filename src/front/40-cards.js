@@ -93,8 +93,9 @@ function notice3d(s) {
  * only in that page's memory, so the card says to save it there before coming back. Copy a note puts a report on the
  * clipboard: the note's title, the engine's short report (E.diagnose().short: the version and build, the browser, the
  * screen, the scene) and its route. Where the clipboard is missing (an http address) or refuses (a frame without
- * clipboard-write, no focus, a replay's untrusted click), the same text shows in a text box of the hall's own, over the
- * card, selected, so Ctrl+C or ⌘C copies it: keys typed in a text field never reach the game, while over a selected
+ * clipboard-write, no focus, a replay's untrusted click; and in any recorded or replayed session, so a replay goes the
+ * recording's way whatever its browser's clipboard answers), the same text shows in a text box of the hall's own, over
+ * the card, selected, so Ctrl+C or ⌘C copies it: keys typed in a text field never reach the game, while over a selected
  * paragraph the engine would take C for the inbox. The box lives in the Shell's root beside its screens, never in a
  * screen (each render replaces that), and has its own Escape and Back. Whatever the clipboard answers, the card stays
  * open as it was (game.stateHash reads the screen and the card): only its words, and the box, say how it went ---------- */
@@ -113,8 +114,10 @@ function copyNote(s) {
     COPY.ok = ok; ui.show('card', {});   // (the same card, its words again, its focus kept)
     if (!ok) copyBox(text);
   };
-  let p = null;
-  try { const c = navigator.clipboard; p = c && typeof c.writeText === 'function' ? c.writeText(text) : null; } catch (e) { p = null; }
+  // (in a recorded or replayed session, the box whatever the clipboard would answer: its answer is no part of the
+  // session's record, and the box changes what the next ○ or Escape closes, so the replay takes the recording's way)
+  let p = null; const S = E.session;
+  if (!(S && (S.recording || S.replaying))) try { const c = navigator.clipboard; p = c && typeof c.writeText === 'function' ? c.writeText(text) : null; } catch (e) { p = null; }
   if (p && typeof p.then === 'function') p.then(() => done(true), () => done(false)); else done(false);
 }
 /** Copy a note's box: el (made the first time it shows), ta (its text box), key (the note it holds, or null: closed),
@@ -199,7 +202,9 @@ function card(key, o = {}) {
   }
   acts.push({ label: say('front.card.back', null, 'Back'), primary: false, fn: () => ui.back() });
   if (o.fresh) ui.hide();
-  closeBox(); if (COPY.key !== key) COPY.key = null;   // (a card opened or redrawn: no box over it, and the words of a copy only on its own card)
+  // (a card opened or redrawn: no box over it, and the words of a copy only on its own card while it is redrawn, as
+  // Mark tried does: opened afresh, from the hall, the inbox or after Back, it says nothing of an earlier copy)
+  closeBox(); if (COPY.key !== key || ui.screen !== 'card' || F.card !== key) COPY.key = null;
   F.card = key;
   // (its kicker: the wing and the section; the road's and the Board's alone, their sections' titles naming them)
   const kick = s.wing === 'road' || s.wing === 'board' ? sectionTitle(s.section) : say('front.card.kicker', { wing: wingName(s.wing), section: sectionTitle(s.section) }, '{wing} · {section}');

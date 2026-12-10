@@ -26,7 +26,8 @@
 //      there with its card open, one on open floor walks him there; the mannequin's card; a scaffold's question as the
 //      HUD's tip on its ring; Copy a note (the note's title, the version and its route to the clipboard; refused or with
 //      no clipboard, the same text in the hall's box, selected, its Escape and Back closing it; the card and stateHash the
-//      same whatever the clipboard answered); Open and record (?play=2d&record=1#roguelike, ?play=emberdeep&record=1,
+//      same whatever the clipboard answered; in a recorded session the box, the clipboard never asked; the card opened
+//      again after Back saying nothing of the copy); Open and record (?play=2d&record=1#roguelike, ?play=emberdeep&record=1,
 //      recording there); the 3D notice on the Vault's cards and a 3D note's, naming WebGL 2 where it is missing, Play
 //      still going
 //   7. leave and return (A2): Play on Emberwell's card goes to ?play=arena, and Back comes to #at/line/emberwell, its
@@ -703,10 +704,13 @@ const copied = p => p.evaluate(() => {
   // Copy a note: the note's title, E.diagnose().short (E.versionLabel()'s words among it) and its route, handed to
   // writeText; refused or missing, the same text in the hall's own box over the card, focused and selected, which its
   // Escape (typed in it) and its Back close, Copy a note focused again; whatever the clipboard answered, the card open
-  // and game.stateHash the same before and after, and the same in all three cases
+  // and game.stateHash the same before and after, and the same in all three cases. In a recorded session (?record=1)
+  // the box with the clipboard willing, writeText never asked: the clipboard's answer is no part of the record, so a
+  // replay goes the recording's way (replay-test's case 11 replays one). And the card opened afresh after Back says
+  // nothing of the copy (its words only on the card's own redraw)
   const runs = {};
-  for (const [name, init] of Object.entries(CLIP)) {
-    const { p, ctx, errors } = await open(PLAY + '#at/' + NOTE, { init }); await hallRuns(p);
+  for (const [name, init] of Object.entries(CLIP).concat([['session', CLIP.kept]])) {
+    const { p, ctx, errors } = await open(PLAY + (name === 'session' ? '?record=1' : '') + '#at/' + NOTE, { init }); await hallRuns(p);
     await p.waitForFunction(k => __front.ui.screen === 'card' && __front.card === k, NOTE, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(300);
     const want = await p.evaluate(k => ({ label: My3D2dge.versionLabel(), route: __front.station(k).route, title: __front.station(k).entry.title, h0: __front.game.stateHash().join() }), NOTE);
     const pressed = await tap(p, 'Copy a note');
@@ -722,13 +726,22 @@ const copied = p => p.evaluate(() => {
       R.closed = !esc.box && esc.screen === 'card' && esc.focus === 'Copy a note' && !back.box && back.screen === 'card' && back.focus === 'Copy a note';
       R.after = { esc: { box: !!esc.box, screen: esc.screen, focus: esc.focus }, back: { box: !!back.box, screen: back.screen, focus: back.focus } };
     }
+    // Back closes the card; opened again, afresh, its words say nothing of the copy
+    await p.keyboard.press('Escape'); await p.waitForTimeout(250);
+    const shut = await p.evaluate(() => __front.ui.screen);
+    await p.evaluate(k => __front.open(k), NOTE); await p.waitForTimeout(250);
+    const again = await copied(p);
+    R.fresh = shut === null && again.screen === 'card' && again.card === NOTE && !again.box && !/Copied|Not copied/.test(again.words);
+    R.again = { shut, screen: again.screen, box: !!again.box, words: again.words.split('\n').slice(-2) };
     await ctx.close();
   }
-  const K = runs.kept, F = runs.refused, M = runs.missing;
+  const K = runs.kept, F = runs.refused, M = runs.missing, S = runs.session;
   check(K.pressed && K.has && !K.r.box && K.r.words.includes('Copied: ' + K.text) && K.same && !K.errors.length, `Copy a note: writeText given "${K.text}" (the note's title, the version and its route), the card saying it was copied`, `Copy a note, the clipboard kept: ${JSON.stringify(K)}`);
   check(F.r.given && F.r.box && F.r.box.text === F.r.given && F.r.box.focus && F.r.box.all && F.has && F.r.words.includes('Not copied') && F.same && F.closed && !F.errors.length, 'Copy a note, writeText refused: the same text in the hall\'s box, focused and selected; its Escape and its Back close it, Copy a note focused again', `Copy a note, refused: ${JSON.stringify(F)}`);
   check(!M.r.given && M.r.box && M.r.box.focus && M.r.box.all && M.has && M.r.words.includes('Not copied') && M.same && M.closed && !M.errors.length, 'Copy a note with no navigator.clipboard: the text box, its words the note\'s title, the version and its route, selected', `Copy a note, no clipboard: ${JSON.stringify(M)}`);
-  check(K.hash === F.hash && F.hash === M.hash, `game.stateHash the same whatever the clipboard answered (${K.hash})`, `game.stateHash after Copy a note: kept ${K.hash}, refused ${F.hash}, missing ${M.hash}`);
+  check(!S.r.given && S.r.box && S.r.box.focus && S.r.box.all && S.has && S.r.words.includes('Not copied') && S.same && S.closed && !S.errors.length, 'Copy a note in a recorded session (?record=1), the clipboard willing: the box all the same, writeText never asked (the clipboard\'s answer is no part of the record)', `Copy a note, recorded: ${JSON.stringify(S)}`);
+  check(K.hash === F.hash && F.hash === M.hash && M.hash === S.hash, `game.stateHash the same whatever the clipboard answered, and in a recorded session (${K.hash})`, `game.stateHash after Copy a note: kept ${K.hash}, refused ${F.hash}, missing ${M.hash}, recorded ${S.hash}`);
+  check([K, F, M, S].every(R => R.fresh), 'Copy a note\'s words only on its card\'s own redraw: after Back, the same note\'s card opened again says nothing of the copy (copied, refused, missing, recorded)', `the card opened again after a copy: ${JSON.stringify([K, F, M, S].map(R => R.again))}`);
 }
 {
   // Open and record: the note's route with record=1 before its # (Roguelike on your phone, ?play=2d#roguelike), and on the

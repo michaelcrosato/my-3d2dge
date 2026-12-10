@@ -20,6 +20,8 @@
 //      file: the waystone to the Forge, an anvil's card opened and closed (A2), and a walk (the hero off the circle). And where replay.mjs replays each kind of address: /
 //      recorded on v0.91.0 on Emberdeep, on v0.109.0 on the play file; a clone's index.html from disk on the play file,
 //      even under a folder named game; the handoff package's /game/index.html on its own game/index.html
+//  11. a hall session recorded where the clipboard refuses (Copy a note's box, closed by Escape, then the card) replays
+//      where it would take the text: in a session the hall shows the box either way, so the replay closes the same things
 // Usage: node tools/replay-test.mjs   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on failure.
 // Sessions and pictures in check-output/replay-test/.
 import { chromium } from 'playwright';
@@ -239,6 +241,29 @@ console.log('10. the play file\'s Waystone Hall: its opening, played out, then t
     if (!on || !on[0].startsWith(want)) fail(`a session recorded at ${what} was replayed ${on ? on[0].trim() : '(no page: ' + ((q.stdout || '') + (q.stderr || '')).trim().slice(0, 300) + ')'}`);
     else console.log(`  ok   ${what}: ${on[0].trim().replace(/,.*$/, '')}`);
   }
+}
+
+console.log('11. the hall\'s Copy a note, recorded where the clipboard refuses, replayed where it would take the text');
+{
+  // a note's card at its return address, Copy a note (the clipboard refusing, as in a frame without clipboard-write),
+  // then Escape (typed in the box) and Escape again (the card): the replay's browser would take the text, but in a
+  // session the hall shows the box either way (src/front/40-cards.js copyNote), so the same Escape closes the same thing
+  const PROBE11 = '[__front.ui.screen, __front.card, !!document.querySelector("#front-copy:not([hidden])"), __front.hero.x, __front.hero.y, My3D2dge.session.frame]';
+  const REFUSE = `navigator.clipboard.writeText = () => Promise.reject(new DOMException('refused', 'NotAllowedError'));`;
+  let seen = null;
+  const copy = await record('front-copy', 'index.html?record=1#at/check/roguelike_on_your_phone', { viewport: { width: 960, height: 540 } }, async p => {
+    const on = f => p.waitForFunction(f, null, { timeout: 10000 }).then(() => true, () => false);
+    await on(() => window.__front && __front.frames > 0 && __front.ui.screen === 'card'); await p.waitForTimeout(500);
+    await p.locator('.esh-sh button', { hasText: 'Copy a note' }).first().click({ timeout: 5000 }).catch(() => {});
+    const box = await on(() => !!document.querySelector('#front-copy:not([hidden])')); await p.waitForTimeout(300);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    const card = await p.evaluate(() => __front.ui.screen);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    for (const [k, ms] of [['KeyD', 400], ['KeyS', 300]]) { await p.keyboard.down(k); await p.waitForTimeout(ms); await p.keyboard.up(k); await p.waitForTimeout(120); }
+    seen = { box, card, end: await p.evaluate(() => __front.ui.screen) };
+  }, PROBE11, REFUSE);
+  if (!seen || !seen.box || seen.card !== 'card' || seen.end !== null) fail('front-copy: the recording did not show the box, close it, then the card: ' + JSON.stringify(seen));
+  check('front-copy', copy, PROBE11);
 }
 
 await browser.close();

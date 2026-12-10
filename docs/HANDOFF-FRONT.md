@@ -424,6 +424,12 @@ too long for the world. A Temporary lab whose entry has no question shows no tip
   open.", or "... This browser lacks <what it lacks, `E.lang.list`>: it may not open here."; its checks run the first
   time a 3D card opens and are kept for the visit (a module of one `i8x16.splat`, `SIMD_WASM`; the context released
   with `WEBGL_lose_context`; import maps asked only where `HTMLScriptElement.supports` exists).
+  Made at A4, from the review: in a recorded or replayed session (`E.session.recording` or `.replaying`) Copy a note
+  asks no clipboard and shows the box: the clipboard's answer is no part of the session's record, and the box changes
+  what the next ○ or Escape closes, so a session recorded where the clipboard refused (a frame, an http address)
+  replayed elsewhere lost an input (section 10). And "Copied" or "Not copied" stay only while the same card is drawn
+  again (Mark tried, the clipboard's answer): opened afresh (from the hall, the inbox, after Back) it says nothing of an
+  earlier copy.
 
 **The Ember Gate's card** (the `line` section's Emberdeep entry) reads Emberdeep's save and never writes it.
 - The character is `E.store` `ed:character`, default `wanderer` (`18-characters.js:55`); its save is `ed:save` for the
@@ -1196,8 +1202,12 @@ translator and needs a logged deviation first.
    `E.versionLabel()` and the note's route (an init script stubs `writeText` to keep what it is given and resolve). With
    `writeText` stubbed to reject, and again with `navigator.clipboard` undefined, it shows the text box: a `<textarea>`
    holding the same text, selected. `game.stateHash()` is the same in all three cases (Playwright can grant the
-   clipboard but never deny it). Open and record on a note whose route has a `#` (Roguelike on your phone) opens
-   `?play=2d&record=1#roguelike`, and on the TV note `?play=emberdeep&record=1`; there `My3D2dge.session.recording` is
+   clipboard but never deny it), and in a recorded session (`?record=1`) the box shows with `writeText` willing and
+   never called; the same note's card opened again after Back says nothing of the copy. `replay-test`'s case 11
+   replays a hall session recorded with `writeText` refusing (the box, closed by Escape, then the card) where it would
+   resolve, every checksum and input matched. Open and record on a note whose route has a `#` (Roguelike on your
+   phone) opens `?play=2d&record=1#roguelike`, and on the TV note `?play=emberdeep&record=1`; there
+   `My3D2dge.session.recording` is
    true, as replay-test's case 7 waits for it (a route never sets `__play`, so the root's runner returns and the page's
    own engine records). A Vault card and a 3D note's card (HORROR) show the 3D notice; with an init script making
    `getContext('webgl2')` return null, the notice names WebGL 2; and Play still goes (the address becomes `?play=3d…`,
@@ -1760,9 +1770,10 @@ theme, as a candidate for a plan of its own.
 - Determinism: time from `dt` and the game's clocks, randomness from `Math.random` or `E.rng`, never in `draw`. The
   list's `age()` reads `Date.now()`: words on a card only, never state. Nothing the browser answers outside a
   session's record may change state either. Copy a note opens the same screen (or none) whether `writeText` resolves
-  or rejects, its outcome showing only as words in it, and the 3D notice's checks change only its words:
-  `game.stateHash` holds `ui.screen` (`99-start.js:160`), and a replay's events are untrusted, so they give no user
-  activation (engine:11571-11582).
+  or rejects, its outcome showing only as words in it (and the box, which takes the next Escape: so in a recorded or
+  replayed session it asks no clipboard and shows the box, made at A4), and the 3D notice's checks change only its
+  words: `game.stateHash` holds `ui.screen` (`99-start.js:160`), and a replay's events are untrusted, so they give no
+  user activation (engine:11571-11582).
 - `ed-syntax` knows only Node's globals and its BROWSER and PAGE lists (`tools/ed-syntax.mjs:31-40`). Write any other
   browser name through `window.`: `window.history`, `window.__play`, `window.top`, `window.PageTransitionEvent`,
   `window.removeEventListener`, `window.HTMLScriptElement`, `window.WebGL2RenderingContext`, …. (`WebAssembly`,
