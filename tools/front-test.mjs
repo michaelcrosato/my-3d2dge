@@ -85,7 +85,7 @@
 //      the pad alone through the waystone (wing, page and row; the notes through its To check); Create opens the map
 //      tapped and held, never with Options (the hub's chord), and the touchpad too, its words naming the waystone's
 //      button; no screen scrolling at 1920x1080 and 1280x800 (the directory, a page of a wing and of the inbox, the pause
-//      menu, the map)
+//      menu, the map); the Shell's toast there below the bar, and wholly above the window once gone
 // It serves the repository as tools/labs-test.mjs does (tools/routes.json) and opens the file from disk; CHROMIUM_PATH
 // picks a browser. FRONT_TIMING=report (tools/test-run.mjs --all sets it) prints the timings the later groups take and
 // never fails on them. Usage: node tools/front-test.mjs (run node tools/build.mjs first). Exit code 1 on a failure.
@@ -1776,6 +1776,18 @@ console.log('17. pad and TV (1920x1080, a stubbed pad)');
   const fits = f => f.scroll !== null && f.scroll <= 0 && f.screen && (f.what !== 'the map' || (f.map && f.map[1] >= 300)) && (!/page/.test(f.what) || f.rows === 8);
   check(fit.every(fits) && !errors.length, `no screen scrolls at 1920x1080 or 1280x800: the directory, a page of six rows (the Forge's, the inbox's) with its Previous and Next, the pause menu and the map (drawn ${fit.filter(f => f.map).map(f => f.map.join('x')).join(' and ')})`,
     `screens that scroll: ${JSON.stringify(fit.filter(f => !fits(f)))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // the Shell's toast, which the hall brings 48 Shell px lower on a screen this wide: shown, below the bar; gone, wholly
+  // above the window (risen as far, so none of it is left showing under the bar)
+  const toasts = [];
+  for (const [w, h] of [[1920, 1080], [1280, 800]]) {
+    await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(300);
+    await p.evaluate(() => __front.ui.toast(My3D2dge.t('front.map.title'), '', 1.5)); await until(() => !!document.querySelector('.esh-toast.on'), null, 5000); await p.waitForTimeout(500);
+    const on = await p.evaluate(() => [Math.round(document.querySelector('.esh-toast').getBoundingClientRect().top), Math.round(document.getElementById('front-bar').getBoundingClientRect().bottom)]);
+    const gone = await until(() => { const t = document.querySelector('.esh-toast'); return !t.classList.contains('on') && t.getBoundingClientRect().bottom <= 0; }, null, 6000);
+    toasts.push({ size: w + 'x' + h, on, gone, bottom: await p.evaluate(() => Math.round(document.querySelector('.esh-toast').getBoundingClientRect().bottom)) });
+  }
+  check(toasts.every(t => t.on[0] >= t.on[1] && t.gone) && !errors.length, `the Shell's toast at 1920x1080 and 1280x800: below the bar while it shows (${toasts.map(t => t.on[0] + ' px, the bar to ' + t.on[1]).join('; ')}), wholly above the window once gone`,
+    `the toast on a TV: ${JSON.stringify(toasts)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
 }
 

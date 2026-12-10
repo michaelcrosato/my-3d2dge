@@ -757,8 +757,9 @@ or the open screen's panel meeting the bar's box, or Copy a note's box showing. 
 card, the pause menu on a phone, any screen on a desktop that starts below it) it stays, so its Every page still
 closes an open menu (section 5's group 4). Where the Shell's toast comes down from the top (wider than 640 px: a phone
 on its side, a desktop, a TV) it comes 48 Shell px lower, below the bar, which covered Ilsa's name on a phone on its
-side. On its side the bar takes one row (844 px wide, 47 of inset each side: about 420 px of links in 622), so it needs
-nothing more to be compact. The page has no touch gesture of its own (`touch-action: none` on `html.front` and its
+side, and goes 48 px higher (the TV pass: else its last lines stayed showing under the bar once gone; group 17). On
+its side the bar takes one row (844 px wide, 47 of inset each side: about 420 px of links in 622), so it needs nothing
+more to be compact. The page has no touch gesture of its own (`touch-action: none` on `html.front` and its
 body; a scroller, a tall card's box or the text box, gives panning back to what is in it, and a pinch on the bar or a
 card no longer zooms the page), and is `100dvh` tall where the browser knows it (100% else). Every target the hall makes
 is 44 CSS px or more at 390x844@3 and is what a tap at its centre hits; group 12 tests each, the safe areas with
