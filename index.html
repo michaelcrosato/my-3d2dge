@@ -13301,7 +13301,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="364fc0ad32d0" data-file="src/front">
+<script type="text/plain" data-part="aa3e3f504891" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -14659,7 +14659,7 @@ function openEnd(speak) {
   O.phase = 'done'; keep.set('opened', E.version);
   if (was === 'armed') return;   // (ended before the hall entered: it never begins)
   hero.z = 0; hero.hidden = false; hero.vx = hero.vy = 0;
-  game.cam.smooth = O.smooth; game.follow(hero); LOGO_A.to = 0;   // (the follow: z 16 and a snap, where the pan ends)
+  game.cam.smooth = O.smooth; game.follow(hero); LOGO_A.to = 0; idleEnd();   // (the follow: z 16 and a snap, where the pan ends; the idle's clock from 0: 60-toys.js)
   if (speak && !ui.screen) welcome(true, false);
 }
 // back from the page by the back-forward cache: the page as it was left, in the leave scene (entering it cleared any
@@ -14829,8 +14829,9 @@ function stepKata(dt) {
   }
   for (const d of DUMMIES) d.body.update(dt);
 }
-/** his pose's options this step (30-hero.js poseHero): a hit of the chain, given to the rig as its attack */
-const heroPose = () => CHAIN.busy ? { attack: CHAIN.state } : null;
+/** his pose's options this step (30-hero.js poseHero): a hit of the chain, given to the rig as its attack, or the idle's
+ *  title kata, from its first move */
+const heroPose = () => CHAIN.busy ? { attack: CHAIN.state } : IDLE.mode ? titleKata(IDLE.k + IDLE_AT.moves) : null;
 /** is he by the dummies (within reach of one), where the prompt names SWING? */
 const byDummies = () => DUMMIES.some(d => Math.hypot(hero.x - d.x, hero.y - d.y) < 28);
 /** the dummies, each on its spring, a ring before each where he stands to swing (the near one's brighter) */
@@ -14985,6 +14986,54 @@ function drawPads(r) {
     for (const [p, q] of runeStrokes(i + 7)) { const A = r.w(d.x + p[0] * .9, d.y + p[1] * .9, 0), B = r.w(d.x + q[0] * .9, d.y + q[1] * .9, 0); E.px.line(g, Math.round(A[0]), Math.round(A[1]), Math.round(B[0]), Math.round(B[1]), near || on ? RUNE_COL.blaze : c); }
   }));
 }
+/* ---------- the idle (A6; 3.5's Idle): the hall's own clock (the engine keeps none), in game time, counted while the
+ * hall shows with nothing open (no Shell screen, no opening) and set back to 0 by any input (an action pressed, a click
+ * or a tap, a move held, the pointer moving, a zoom, the right stick), a walk or a swing under way, and the opening's
+ * end. At 8 s the Wanderer runs Emberdeep's title kata in the air (no hits), from its first move; at 30 s the camera
+ * tours the hall once (the road, the Gate, the Forge, the Vault, the Workshop, back to him), the follow off and
+ * game.focus stepped at a fixed zoom with cam.smooth 0, as the opening's pan. Any input ends either, the follow on again
+ * (and the hall's enter and exit). Neither while game.reduceMotion (read each step: Settings can change it) ---------- */
+/** the idle: t, its clock; mode, null, 'kata' or 'tour'; k, the kata's seconds; tour, the tour's leg and its seconds;
+ *  toured, the tour played (once an idle); mouse, the pointer last seen; smooth, the cam.smooth the tour puts back */
+const IDLE = { t: 0, mode: null, k: 0, tour: null, toured: false, mouse: '', smooth: .18 };
+/** the kata's and the tour's seconds of idle, the kata's first move in its loop, the tour's stops (cells), its pace
+ *  (units a second) and its pause at each stop (s) */
+const IDLE_AT = { kata: 8, tour: 30, moves: 3.2, stops: [[32, 24], [32, 5], [61, 50], [61, 28], [8, 48]], pace: 140, hold: 1.2 };
+/** the title hero's kata, a 12 s pose loop (src/emberdeep/90-scenes.js:178-188, word for word: front-test group 10) */
+function titleKata(t) {
+  const k = t % 12;
+  if (k >= 3.2 && k < 5.6) {   // each move stretched to 0.6 s so the eye can follow it
+    const j = Math.floor((k - 3.2) / .6), S = E.move(KATA[j]).spec, tot = S.wind + S.active + S.recover, x = ((k - 3.2) % .6) / .6 * tot;
+    const st = x < S.wind ? { spec: S, phase: 'wind', u: x / S.wind } : x < S.wind + S.active ? { spec: S, phase: 'active', u: (x - S.wind) / S.active } : { spec: S, phase: 'recover', u: (x - S.wind - S.active) / S.recover };
+    return { attack: st, expr: st.phase === 'active' ? 'shout' : null };
+  }
+  if (k >= 5.6 && k < 7.6) return { stance: 'ready' };
+  if (k >= 10) return { pose: 'cheer', expr: k < 11 ? 'shout' : 'smile' };
+  return {};
+}
+/** the idle ended (any input, a screen, the hall's enter and exit): the tour's follow back on, the clock at 0 */
+function idleEnd() {
+  if (IDLE.mode === 'tour') { game.cam.smooth = IDLE.smooth; game.follow(hero); }
+  IDLE.mode = null; IDLE.t = 0; IDLE.k = 0; IDLE.tour = null; IDLE.toured = false;
+}
+/** the idle's step (the hall's update, after his; open: a Shell screen is) */
+function stepIdle(dt, open) {
+  const I = game.input, m = I.mouse, mm = m && m.active ? m.cx + ',' + m.cy : '', mv = open ? [0, 0] : I.move();
+  const busy = I.anyPressed() || !!I.clicked() || Math.hypot(mv[0], mv[1]) > .1 || mm !== IDLE.mouse || I.zoom() !== 1 || !!I.padAim || !!goal || CHAIN.busy;
+  IDLE.mouse = mm;
+  if (busy || open || game.reduceMotion) { if (IDLE.mode || busy) idleEnd(); return; }   // (a screen holds the clock)
+  IDLE.t += dt;
+  if (IDLE.mode) IDLE.k += dt;
+  if (IDLE.t >= IDLE_AT.tour && !IDLE.toured) { IDLE.mode = 'tour'; IDLE.toured = true; IDLE.smooth = game.cam.smooth; IDLE.tour = { i: 0, t: 0, from: { x: game.cam.tx, y: game.cam.ty } }; game.follow(null); game.cam.smooth = 0; }
+  else if (IDLE.t >= IDLE_AT.kata && !IDLE.mode) IDLE.mode = 'kata';
+  if (IDLE.mode === 'tour') {   // a leg to the next stop, eased, then a pause there; the last back to him
+    const R = IDLE.tour, stops = IDLE_AT.stops.map(([cx, cy]) => at(cx, cy)).concat([hero]), to = stops[R.i], from = R.i ? stops[R.i - 1] : R.from;
+    const dur = Math.max(2, Math.hypot(to.x - from.x, to.y - from.y) / IDLE_AT.pace), u = E.ease.inOutCubic(Math.min(1, (R.t += dt) / dur));
+    game.focus(from.x + (to.x - from.x) * u, from.y + (to.y - from.y) * u, 16);
+    if (R.t >= dur + IDLE_AT.hold) { R.i++; R.t = 0; }
+    if (R.i >= stops.length) { game.cam.smooth = IDLE.smooth; game.follow(hero); IDLE.mode = 'kata'; IDLE.tour = null; }   // (once round: the kata again)
+  }
+}
 /** the toy he is by, that USE works (99-start.js, before the places): { kind: 'brazier', i } a cold brazier beside him,
  *  { kind: 'pad', id } a pad under him, or null */
 function toyNear() {
@@ -15017,14 +15066,16 @@ const toyHandle = {
   get gate() { return { size: gateSize(), roar: TOY.lit === ALL_LIT, roared: TOY.roar, flared: TOY.flare }; },
   /** the pads' own record: view ('iso', 'threequarter'), turn (degrees), weather (a kind, or null), lamp (the rule's
    *  choice flipped), filter (null: the player's own), slow; use(pad), as USE on it does: the call it ran, or null */
-  get pads() { return Object.assign({ lamp: LIGHT.lamp }, PADS); }, use: id => usePad(id)
+  get pads() { return Object.assign({ lamp: LIGHT.lamp }, PADS); }, use: id => usePad(id),
+  /** the idle: t, its clock (game seconds without input, nothing open); mode, null, 'kata' (from 8 s) or 'tour' (30 s) */
+  get idle() { return { t: IDLE.t, mode: IDLE.mode }; }
 };
 /** the toys' state for the session's checksum: the kata's step and phase, the dummies' leans (hundredths), the braziers
- *  lit and the embers found (bitmasks), the pads' record */
-const toyHash = () => [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : '', ...DUMMIES.flatMap(d => [Math.round(d.body.ax * 100), Math.round(d.body.ay * 100)]), TOY.lit, TOY.found, PADS.view, PADS.turn, PADS.weather || '', LIGHT.lamp ? 1 : 0, PADS.filter || '', PADS.slow ? 1 : 0];
+ *  lit and the embers found (bitmasks), the pads' record, the idle's mode */
+const toyHash = () => [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : '', ...DUMMIES.flatMap(d => [Math.round(d.body.ax * 100), Math.round(d.body.ay * 100)]), TOY.lit, TOY.found, PADS.view, PADS.turn, PADS.weather || '', LIGHT.lamp ? 1 : 0, PADS.filter || '', PADS.slow ? 1 : 0, IDLE.mode || ''];
 /** the toys for debug.snapshot(): the kata's step and phase, each dummy's hits, the braziers lit, the embers found, the
- *  pads' record */
-const toySnap = () => ({ kata: [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : null], dummies: DUMMIES.map(d => d.hits), lit: TOY.lit, found: TOY.found, pads: Object.assign({ lamp: LIGHT.lamp }, PADS) });
+ *  pads' record, the idle's mode */
+const toySnap = () => ({ kata: [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : null], dummies: DUMMIES.map(d => d.hits), lit: TOY.lit, found: TOY.found, pads: Object.assign({ lamp: LIGHT.lamp }, PADS), idle: IDLE.mode });
 
 /* ---------- the sound (docs/HANDOFF-FRONT.md 3.9): Emberdeep's, never before a gesture ----------
  * Four of Emberdeep's sounds and its title song, copied (src/emberdeep/70-audio.js:7, :8, :9, :13 and :39-42): the
@@ -15152,7 +15203,7 @@ const hallScene = {
   camera: { zoom: [.75, 2], start: 1.25, tall: 1 },
   touch: { buttons: ['confirm', 'swing', 'waystone'], layout: 'row' },   // (USE first: it comes and goes; SWING always there)
   enter(d) {
-    game.timeScale = 1; game.follow(hero); game.cam.snap = true; F.leaving = null;   // (a leave cut short, by the list view: Play works again)
+    idleEnd(); game.timeScale = 1; game.follow(hero); game.cam.snap = true; F.leaving = null;   // (a leave cut short, by the list view: Play works again)
     lightsFor(true);   // (the lights as the rule and the step-down say: 25-lights.js)
     songFor(true);   // (the title song, once a gesture has come: 70-audio.js)
     if (F.redirect) { d = F.redirect; F.redirect = null; }   // (the address changed during a return's iris: what it names now)
@@ -15161,7 +15212,7 @@ const hallScene = {
     if (d) arrive(d);
     padsEnter();   // (the pads' view and weather again in the Rune Hall, or RESET's restore out of it: 60-toys.js)
   },
-  exit() { openEnd(false); },   // (leaving the hall during the opening: L, Every page, Play, a waystone jump)
+  exit() { openEnd(false); idleEnd(); },   // (leaving the hall during the opening: L, Every page, Play, a waystone jump)
   update(dt) {
     const I = game.input, open = !!ui.screen, toy = toyNear(), near = toy ? null : nearest();   // (a toy first: 60-toys.js)
     I.touchSet('confirm', toy ? (toy.kind === 'pad' ? say('front.touch.use', null, 'USE') : say('front.touch.light', null, 'LIGHT')) : near === 'ilsa' ? say('front.touch.talk', null, 'TALK') : say('front.touch.open', null, 'OPEN'), !!(toy || near) && !open);
@@ -15179,7 +15230,7 @@ const hallScene = {
       if (I.buffered('swing') && swing()) I.consume('swing');   // (the kata: 60-toys.js)
       if (c) clickAt(c);
     }
-    stepKata(dt); stepHero(dt); stepIlsa(dt); stepWorld(dt); stepRunes(); stepToys(dt);   // (the toys: 60-toys.js)
+    stepKata(dt); stepHero(dt); stepIlsa(dt); stepWorld(dt); stepRunes(); stepToys(dt); stepIdle(dt, open);   // (the toys and the idle: 60-toys.js)
     const t2 = toyNear(); hudFor(t2 ? null : nearest(), t2);
     // the logo fades once he moves off the circle, a key is pressed or a screen opens (the opening's at his landing)
     if (LOGO_A.to && (I.anyPressed() || open || Math.hypot(hero.x - C0.x, hero.y - C0.y) > 12)) LOGO_A.to = 0;

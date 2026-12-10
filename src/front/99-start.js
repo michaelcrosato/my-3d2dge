@@ -80,7 +80,7 @@ const hallScene = {
   camera: { zoom: [.75, 2], start: 1.25, tall: 1 },
   touch: { buttons: ['confirm', 'swing', 'waystone'], layout: 'row' },   // (USE first: it comes and goes; SWING always there)
   enter(d) {
-    game.timeScale = 1; game.follow(hero); game.cam.snap = true; F.leaving = null;   // (a leave cut short, by the list view: Play works again)
+    idleEnd(); game.timeScale = 1; game.follow(hero); game.cam.snap = true; F.leaving = null;   // (a leave cut short, by the list view: Play works again)
     lightsFor(true);   // (the lights as the rule and the step-down say: 25-lights.js)
     songFor(true);   // (the title song, once a gesture has come: 70-audio.js)
     if (F.redirect) { d = F.redirect; F.redirect = null; }   // (the address changed during a return's iris: what it names now)
@@ -89,7 +89,7 @@ const hallScene = {
     if (d) arrive(d);
     padsEnter();   // (the pads' view and weather again in the Rune Hall, or RESET's restore out of it: 60-toys.js)
   },
-  exit() { openEnd(false); },   // (leaving the hall during the opening: L, Every page, Play, a waystone jump)
+  exit() { openEnd(false); idleEnd(); },   // (leaving the hall during the opening: L, Every page, Play, a waystone jump)
   update(dt) {
     const I = game.input, open = !!ui.screen, toy = toyNear(), near = toy ? null : nearest();   // (a toy first: 60-toys.js)
     I.touchSet('confirm', toy ? (toy.kind === 'pad' ? say('front.touch.use', null, 'USE') : say('front.touch.light', null, 'LIGHT')) : near === 'ilsa' ? say('front.touch.talk', null, 'TALK') : say('front.touch.open', null, 'OPEN'), !!(toy || near) && !open);
@@ -107,7 +107,7 @@ const hallScene = {
       if (I.buffered('swing') && swing()) I.consume('swing');   // (the kata: 60-toys.js)
       if (c) clickAt(c);
     }
-    stepKata(dt); stepHero(dt); stepIlsa(dt); stepWorld(dt); stepRunes(); stepToys(dt);   // (the toys: 60-toys.js)
+    stepKata(dt); stepHero(dt); stepIlsa(dt); stepWorld(dt); stepRunes(); stepToys(dt); stepIdle(dt, open);   // (the toys and the idle: 60-toys.js)
     const t2 = toyNear(); hudFor(t2 ? null : nearest(), t2);
     // the logo fades once he moves off the circle, a key is pressed or a screen opens (the opening's at his landing)
     if (LOGO_A.to && (I.anyPressed() || open || Math.hypot(hero.x - C0.x, hero.y - C0.y) > 12)) LOGO_A.to = 0;
