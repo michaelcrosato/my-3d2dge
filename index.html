@@ -962,6 +962,9 @@ html.front.front-shell #front-bar{visibility:hidden}
 /* where the Shell's toast comes down from the top (wider than 640 px: a phone on its side, a desktop, a TV), below it;
    gone, it rises the 48 px further too (else its last lines stay showing under the bar) */
 @media (min-width:641px){html.front .esh-toast{top:calc(var(--pt) + 48px)}html.front .esh-toast:not(.on){transform:translate(-50%,calc(-100% - 78px))}}
+/* an upright phone: the Shell's tip (a scaffold's question) under the bar (--front-bar-b: 40-cards.js shellChanged), not
+   mid-screen over him, where the engine stands it under 640 px */
+@media (max-width:640px){html.front .esh-tip{bottom:auto;top:calc(var(--front-bar-b,104px) + 8px)}}
 /* Copy a note's box (40-cards.js copyBox): over the card, as a Shell screen over another */
 html.front #front-copy{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:calc(var(--pt) + 46px) var(--pr) var(--pb) var(--pl);background:#04060aee;pointer-events:auto}
 html.front #front-copy textarea{display:block;width:100%;min-height:96px;margin-top:12px;padding:8px 10px;resize:none;border:1px solid var(--line);border-radius:4px;background:#00000059;color:var(--ink);font:12px/1.45 ui-monospace,monospace;user-select:text;-webkit-user-select:text}
@@ -13281,7 +13284,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="60ea56a2092c" data-file="src/front">
+<script type="text/plain" data-part="5935ad2081d4" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -14224,10 +14227,15 @@ function closeBox() {
 /* ---------- the bar over the Shell (docs/HANDOFF-FRONT.md 3.8): it stands over the Shell's screens (z-index 41 over 20),
  * so while one would lie under it (the Back the Shell shows over another screen at the top left, or a tall card's top
  * under a bar wrapped to two rows on a phone), or Copy a note's box shows, it is hidden (html.front-shell), and back once
- * nothing is under it. Watched on every change of the Shell's screen layer, and on a resize (a phone turned) ---------- */
+ * nothing is under it. Watched on every change of the Shell's screen layer, and on a resize (a phone turned). Its foot,
+ * --front-bar-b, is where an upright phone's tip (a scaffold's question) stands, below it however many rows it wraps to,
+ * not mid-screen over him (page/head.html) ---------- */
+let barFoot = '';
 function shellChanged() {
   if (BOX.key && (ui.screen !== 'card' || F.card !== BOX.key)) closeBox();   // (its card closed or covered: by ○, a pad's Options, the list view)
   const bar = document.getElementById('front-bar'), sh = ui.root && ui.root.querySelector('.esh-sh');
+  const foot = bar ? Math.round(bar.getBoundingClientRect().bottom) + 'px' : '';
+  if (foot !== barFoot) { barFoot = foot; document.documentElement.style.setProperty('--front-bar-b', foot); }
   let under = !!BOX.key;
   if (!under && bar && sh && ui.screen) {
     const b = bar.getBoundingClientRect(), box = sh.querySelector('.esh-mod, .esh-pan'), nav = ui.root.querySelector('.esh-nav.bk');

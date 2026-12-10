@@ -770,7 +770,11 @@ side, and goes 48 px higher (the TV pass: else its last lines stayed showing und
 its side the bar takes one row (844 px wide, 47 of inset each side: about 420 px of links in 622), so it needs nothing
 more to be compact. The page has no touch gesture of its own (`touch-action: none` on `html.front` and its
 body; a scroller, a tall card's box or the text box, gives panning back to what is in it, and a pinch on the bar or a
-card no longer zooms the page), and is `100dvh` tall where the browser knows it (100% else). Every target the hall makes
+card no longer zooms the page), and is `100dvh` tall where the browser knows it (100% else).
+Made at A4, from the review: under 640 px the engine stands the HUD's tip mid-screen (`bottom: calc(var(--pb) +
+262px)`, engine:10150), where on an upright phone a scaffold's question, 8 to 10 lines, covered him and the scaffold
+he stood at; the hall stands it under the bar instead (`page/head.html`, its top the bar's foot plus 8 px,
+`--front-bar-b`, which `shellChanged` keeps as the bar wraps, `40-cards.js`). Every target the hall makes
 is 44 CSS px or more at 390x844@3 and is what a tap at its centre hits; group 12 tests each, the safe areas with
 Chromium's own inset override (`Emulation.setSafeAreaInsetsOverride`) and the gestures as touches a phone sends
 (`Input.dispatchTouchEvent`).
@@ -1304,7 +1308,8 @@ translator and needs a logged deviation first.
     (`document.elementFromPoint` is it or inside it), so none lies under the bar; and every bar link's box is at least
     60 px from the corner button's box. No hall action exists only as an `.esh-hb` button. From A4, too: the pause
     menu's Map opens the map, and a tap on it opens the directory at the wing nearest the tap, never a station (3.6);
-    no minimap shows (`(pointer: coarse)`).
+    no minimap shows (`(pointer: coarse)`). Made at A4, from the review: on a scaffold's ring its question, the
+    Shell's tip, stands under the bar, its foot above his head and the scaffold's top, on opaque paper.
 13. **Lights (A3).** With `(pointer: coarse)` emulated, `game.lights.enabled` is false after 3 s; on a desktop the
     lights' rule says lit (`__front.budget.rule`, apart from the step-down: real frame costs vary on a loaded machine,
     and in a recorded or replayed session they read 0, `performance.now` being the frame clock, engine:3406, :11438).

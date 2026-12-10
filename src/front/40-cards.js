@@ -160,10 +160,15 @@ function closeBox() {
 /* ---------- the bar over the Shell (docs/HANDOFF-FRONT.md 3.8): it stands over the Shell's screens (z-index 41 over 20),
  * so while one would lie under it (the Back the Shell shows over another screen at the top left, or a tall card's top
  * under a bar wrapped to two rows on a phone), or Copy a note's box shows, it is hidden (html.front-shell), and back once
- * nothing is under it. Watched on every change of the Shell's screen layer, and on a resize (a phone turned) ---------- */
+ * nothing is under it. Watched on every change of the Shell's screen layer, and on a resize (a phone turned). Its foot,
+ * --front-bar-b, is where an upright phone's tip (a scaffold's question) stands, below it however many rows it wraps to,
+ * not mid-screen over him (page/head.html) ---------- */
+let barFoot = '';
 function shellChanged() {
   if (BOX.key && (ui.screen !== 'card' || F.card !== BOX.key)) closeBox();   // (its card closed or covered: by ○, a pad's Options, the list view)
   const bar = document.getElementById('front-bar'), sh = ui.root && ui.root.querySelector('.esh-sh');
+  const foot = bar ? Math.round(bar.getBoundingClientRect().bottom) + 'px' : '';
+  if (foot !== barFoot) { barFoot = foot; document.documentElement.style.setProperty('--front-bar-b', foot); }
   let under = !!BOX.key;
   if (!under && bar && sh && ui.screen) {
     const b = bar.getBoundingClientRect(), box = sh.querySelector('.esh-mod, .esh-pan'), nav = ui.root.querySelector('.esh-nav.bk');

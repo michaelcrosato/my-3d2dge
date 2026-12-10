@@ -57,7 +57,8 @@
 //  11. controls (A2): the hall's keys one action each but the menus' pairs; the list view's none of the browser's;
 //      the jump bar keeps the list view; Tab and Enter there open a page
 //  12. touch (A2), 390x844 at 3x with touch: the touch buttons and the bar's links 44x44 or more, the bar 60 px from
-//      the corner button, no action only a HUD button; (A3) USE's label OPEN by a station, TALK by Ilsa; (A4) no
+//      the corner button, no action only a HUD button; (A3) USE's label OPEN by a station, TALK by Ilsa; (A4) a
+//      scaffold's question, the tip, under the bar and clear of him, on opaque paper; no
 //      minimap, the pause menu's Map opens the map, and a tap on an anvil there the directory at the Forge; every target
 //      the hall makes (the hall's, its cards', the inbox's, the directory's, a wing's, the pause menu's, Copy a note's
 //      box) 44x44 or more and what a tap at its centre hits (the bar hidden over a screen it would cover); a notched
@@ -1275,6 +1276,13 @@ console.log('12. touch (390x844, 3x, touch)');
   const use = async key => { await p.evaluate(k => __front.go(k), key); await p.waitForTimeout(300); return p.evaluate(() => { const e = document.querySelector('[data-act="confirm"]'); return e && e.getBoundingClientRect().width > 0 ? e.textContent.trim() : null; }); };
   const labels = [await use('line/emberwell'), await use('ilsa')];
   check(labels[0] === 'OPEN' && labels[1] === 'TALK', 'USE\'s touch label: OPEN by a station, TALK by Ilsa', `USE's touch label: ${JSON.stringify(labels)}`);
+  // a scaffold's question, the Shell's tip (A4): upright, under the bar (the engine stands it mid-screen under 640 px,
+  // over him and the scaffold), clear of his head and the scaffold's top, on opaque paper (no world label through it)
+  const sc = await p.evaluate(() => { const s = __front.layout.wings.workshop.find(t => t.kind === 'scaffold'); __front.go(s.key); return [s.px, s.py]; }); await p.waitForTimeout(500);
+  const tip = await p.evaluate(() => { const e = document.querySelector('.esh-tip'), b = e && e.getBoundingClientRect(); return b && b.width > 0 && getComputedStyle(e).visibility !== 'hidden' ? { t: Math.round(b.top), b: Math.round(b.bottom), paper: getComputedStyle(e).backgroundColor, bar: Math.round(document.getElementById('front-bar').getBoundingClientRect().bottom) } : null; });
+  const head = await toClient(p, ...await p.evaluate(() => [__front.hero.x, __front.hero.y]), 34), top = await toClient(p, sc[0], sc[1], 16);
+  check(tip && tip.t >= tip.bar && tip.b < Math.min(head[1], top[1]) && /^rgb\(/.test(tip.paper) && !errors.length, `a scaffold's question on an upright phone: the tip under the bar (${tip && tip.t} px, the bar to ${tip && tip.bar}), its foot (${tip && tip.b}) above his head and the scaffold's top (${Math.round(Math.min(head[1], top[1]))}), on opaque paper`,
+    `the phone's tip: ${JSON.stringify({ tip, head, top })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   // the map on a phone (A4, 3.6): no minimap (a coarse pointer); the pause menu's Map (the corner button, then Map)
   // opens it, and a tap on a station's point there opens the directory at its wing, never the station
   const tapAt = async sel => { const b = await p.evaluate(sel => { const e = typeof sel === 'string' ? document.querySelector(sel) : [...document.querySelectorAll('.esh-sh button')].find(b => b.textContent.trim() === sel.text); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel); if (b) await p.touchscreen.tap(b[0], b[1]); return !!b; };
