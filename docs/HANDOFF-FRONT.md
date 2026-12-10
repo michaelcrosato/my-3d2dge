@@ -1,17 +1,21 @@
 # Handoff: the front door (the Waystone Hall)
 
-> **Status (2026-12-08, at v0.108.12):** a plan, not started. Written 2026-12-08 at v0.108.11 (`d033d37`) from a survey
-> of the play file, its build and tests, Emberdeep, the devices and 52in1, from four designs scored by three judges,
-> and from measurements in headless Chromium (section 2.3). Line numbers are as of v0.108.11: search by name where
-> they have moved. It is temporary: when a part is done, its row in [Progress](#progress) says where it landed; when
-> all are done (A8), what lasts lives in `src/front/DESIGN.md`, `docs/DECISIONS.md` and the README, and this file
-> goes once the owner has answered section 8.
+> **Status (2026-12-10, at v0.115.1):** done. A1 to A8 are merged, v0.109.0 to v0.115.1 ([Progress](#progress); A8's
+> commit and the full `npm test` after it come with the closing update, A8's section), and the Waystone Hall has been
+> the play file's home since v0.113.0 (A5). Main's full `npm test` after A7: all 32 suites passed in 77 min 38 s. Written 2026-12-08 at
+> v0.108.11 (`d033d37`) from a survey of the play file, its build and tests, Emberdeep, the devices and 52in1, from four
+> designs scored by three judges, and from measurements in headless Chromium (section 2.3); section 2 is the play file
+> before the hall. Each part checked the line numbers it relied on against the main before it (A8's against v0.115.0);
+> the rest are v0.108.11's: search by name where they have moved. What lasts lives in `src/front/DESIGN.md`,
+> `docs/DECISIONS.md` (D123 to D132), `docs/FEEDBACK-LOG.md` (F10: section 9's gaps) and the README. It is temporary: it
+> stays while section 8 waits on the owner (`docs/HANDOFF-FINISH.md` B1 and Part C), then goes (its text stays in git;
+> A8's section lists what cites it).
 
 The plan for the play file's home: the page `index.html` opens at its root, which 52in1 shows as my-3D2dge's entry.
-Today it is the Labs list (`src/labs.template.html`, built in play mode by `tools/build.mjs:151`), a static column of
-75 cards. This plan replaces it with **the Waystone Hall**: Emberdeep's Rune Hall, running live on the engine, where
-every page of `src/labs.json` is a place to walk to. It is for the agent that builds it (section 11 has the prompts)
-and for the owner, who answers section 8.
+Until v0.113.0 it was the Labs list (`src/labs.template.html`, built in play mode by `tools/build.mjs:151`), a static
+column of 75 cards. This plan replaced it with **the Waystone Hall**: Emberdeep's Rune Hall, running live on the
+engine, where every page of `src/labs.json` is a place to walk to. It was for the agents that built it (section 11 has
+the prompts they ran) and is for the owner, who answers section 8.
 
 **The brief (from the owner, with a screenshot of the list as 52in1 shows it):** "make a plan to replace (this front
 end), with something that reflects a frontend of our flagship game and game engine (hint use the my-3d2dge) and make
@@ -32,9 +36,11 @@ it fun, like what https://github.com/michaelcrosato/shardfall did."
    contract for the root holds (`#list` keeps its 192 links); `?list` is today's list with no engine at all; any
    failure before the hall's first frame falls back to the list at once; after it, the engine reports it
    (`game.fail`) and the bar's Every page still works.
-7. **It lands safely.** No engine change. It launches dark at `#hall` and is switched on by one word in its own pull
-   request (A5), which a revert undoes. Only A1 touches the build and pays the full suite (about an hour); every
-   other part runs three suites and the fast checks (about 15-25 minutes; A8, docs only, the fast checks alone).
+7. **It landed safely.** No engine change. It launched dark at `#hall` (A1 to A4) and was switched on by one word,
+   `<!-- @play-boot hall -->` (`src/labs.template.html:8`), in A5's pull request (v0.113.0, `bc4153d`; the flip its
+   own commit there, with the tests that follow it), which a revert undoes. Only A1 touched the build and paid the full
+   suite; A2 to A7 each ran three suites (replay, labs, front) and the fast checks; A8, docs only, the fast checks
+   alone.
 
 ## Read this first
 
@@ -74,8 +80,8 @@ it fun, like what https://github.com/michaelcrosato/shardfall did."
   meanwhile, the plan's later numbers move up past it, and this file's references move with them in the same pull
   request (the shift recorded in Progress). A call that is hard to undo follows `CLAUDE.md` (escalate, a 15-minute
   wake-up, then the call), except publishing anything (a 52in1 upload, a host, a repository setting), which this run
-  never makes; none is in this plan. `docs/DECISIONS.md` and `docs/FEEDBACK-LOG.md` (F9 is the last source) are never
-  cleaned up.
+  never makes; none is in this plan. `docs/DECISIONS.md` and `docs/FEEDBACK-LOG.md` (F9 was the last source at
+  v0.108.11; A7 added F10) are never cleaned up.
 - Set up first. On the owner's machine: `npm install --no-audit --no-fund --no-package-lock`, then
   `npm install --no-save --no-audit --no-fund --no-package-lock playwright@1.63`. A cloud session's start hook installs
   and sets `CHROMIUM_PATH`. Keep no `package-lock.json`: the test runner counts one as a change to everything. Without
@@ -2212,18 +2218,32 @@ result (after A7); the decisions' "Landed in" lines checked (D123 to D132 all ha
 `docs/DECISIONS.md:2391` to :2581); D132's Amended line for the bar's language (3.10 item 4) was added at A7 (its
 call, `docs/DECISIONS.md:2582`), so A8 adds one, as D130's v0.112.0 one is (:2531), only where an owner's answer to
 section 8's question 4 or 6 amends D130 or D129; the CHANGELOG section. What lasts lives in `src/front/DESIGN.md`
-(A7). The file stays while section 8 waits on the owner, then goes as finished plans do (its text stays in git); when
-it goes, what still cites it (`docs/HANDOFF-FINISH.md:55`, :59, :84; `src/front/DESIGN.md:9`, and its Open questions'
-"the plan's section 8"; `docs/FEEDBACK-LOG.md:59`, the Pages inside the play file theme's Take it up when, and :398,
-F10's Builder; and any comment A7 left) says `git show <A8's commit>:docs/HANDOFF-FRONT.md`, as the feedback log does
-for `docs/HANDOFF-NEXT.md` (`git show 4746448:docs/HANDOFF-NEXT.md`); the decisions that name it (D123, D130, and
-D132's A7 Amended line) keep their words. Done when the full `npm test` after A7 is green (or its failures were fixed
-forward), [Progress](#progress) lists v0.109.0 to v0.115.0 with their commits and A8's row its version, and
-`test:changed` is green; merged.
+(A7). A8 also adds to `docs/HANDOFF-FINISH.md`, the owner's tasks and the agent's work after the answers, which says
+nothing of section 8 but question 10: in B1's front-door bullet, "and section 8's ten questions
+(`docs/HANDOFF-FRONT.md`), each with a default that stands until you answer"; in Part C, "**The front door:** each
+answer to `docs/HANDOFF-FRONT.md` section 8 becomes a change (D130 or D129 amended for questions 4 and 6;
+`src/front/DESIGN.md`'s Open questions brought up to date); then that file goes, every reference to it repointed (A8's
+list)"; and this file beside `docs/HANDOFF-REVIEW.md` and `docs/HANDOFF-CONTROLS.md` among those that go before it,
+in its Status (:8-9) and Part C's handoffs line (:107-109). The file stays while section 8 waits on the owner, then
+goes as finished plans do (its text stays in git); when it goes, what still cites it (`docs/HANDOFF-FINISH.md:55`,
+:59-60 and :85; its Status, :9, and Part C, :102-104 and :108, where its lines go with it; `src/front/DESIGN.md:9`,
+and its Open questions' "the plan's section 8";
+`docs/FEEDBACK-LOG.md:59`, the Pages inside the play file theme's Take it up when, and :398, F10's Builder) adds
+`git show <the commit before the one that deletes it>:docs/HANDOFF-FRONT.md` beside the path (the last commit that
+holds its final text, as in `git show b2cc5a1:docs/HANDOFF-COOP.md`), as
+the feedback log does for `docs/HANDOFF-NEXT.md` (`git show 4746448:docs/HANDOFF-NEXT.md`); the comments that cite
+its sections by number (`tools/front-test.mjs:596`, :615, :748, :797, :1196, :1439, :1536, :1575, :1604, :1637,
+:1731; `src/front/30-hero.js:221`'s "A3 item 5") cite `src/front/DESIGN.md`'s sections by name or lose the number (a
+change to them and to `src/front/DESIGN.md` runs front, replay and labs, not the fast checks alone); the decisions
+that name it (D123, D130, and D132's A7 Amended line) keep their words. Done when the full `npm test` after A7 is green
+(or its failures were fixed forward), [Progress](#progress) lists v0.109.0 to v0.115.0 with their commits and A8's
+row its version, and `test:changed` is green; merged.
 
 Then one more pull request at the next free patch (v0.115.2 unless a fix forward took it): Progress brought up to date
-(A8's commit; the full `npm test` after A8, with its time), as v0.108.11 (`d033d37`) did for
-`docs/HANDOFF-FINISH.md`'s Part A.
+(A8's row its commit; the full test's row as `docs/HANDOFF-FINISH.md` gives it: passed, after v0.115.1 and A8's
+commit, "`npm test` on main: all 32 suites in <time> (<date>)"), the Status block at v0.115.2 saying A1 to A8 are
+merged and the full `npm test` passes after A8, and its CHANGELOG section's **Docs** line, as v0.108.11 (`d033d37`)
+did for `docs/HANDOFF-FINISH.md`'s Part A.
 
 ## 7. The doctrine: calls made without the owner
 
@@ -2536,6 +2556,10 @@ Found while building A7 (reading the Shell's HUD for group 16's desktop pass), n
 
 ## 11. Effort and the prompts
 
+The run (A1 to A8, v0.109.0 to v0.115.1, 2026-12-09 to 2026-12-10) used these, a workflow per part (a check of the
+plan's facts, the build, an adversarial review checked by skeptics); they are kept as given, their line numbers
+v0.108.11's.
+
 Run it at extra (xhigh) effort: A1 changes the build every page goes through, and a subtle mistake there (a second
 engine copy, a route that changes, a session that won't replay) costs more than the time to get it right. Where the
 session can run multi-agent workflows, use one per part: check the facts the part relies on, build it, then review
@@ -2605,12 +2629,12 @@ the version and the merge commit, with the `npm run test:which` choice and the `
 | Part | State | Version and commit | Notes |
 | --- | --- | --- | --- |
 | this plan | written | v0.108.12 | from a survey at v0.108.11 (`d033d37`), four designs, three judges and the measurements of 2.3; then a review whose 97 kept findings (of 100) were applied and checked, A4 and A5 swapped so the devices come before the flip |
-| A1 the plumbing and a first room | merged | v0.109.0, `a5dbf42` | D123 to D128; the plan's line numbers checked against v0.108.12 and corrected where they were wrong (2.1, 3.3, 3.8, 4.1, 4.2, 4.4, 4.7, A1's tests and list), and nine traps added to section 10 from the build |
+| A1 the plumbing and a first room | merged | v0.109.0, `a5dbf42` | D123 to D128; the plan's line numbers checked against v0.108.12 and corrected where they were wrong (2.1, 3.3, 3.8, 4.1, 4.2, 4.4, 4.7, A1's tests and list), and twelve traps added to section 10 from the build |
 | A2 the stations, the cards and the review loop | merged | v0.110.0, `f039a02` | D129; the plan's facts checked against v0.109.0 and corrected (3.4, 3.6, 4.5, A2's list, section 5's groups 5 to 8 and 16, `tools/play.mjs`'s lines); an adversarial review's 36 findings (35 confirmed by two skeptics) applied, its tests among them. Main's full test after A1 was stopped at its 15th suite (the 14 before it passed) to run on A2 instead; after A2, 31 of 32 suites passed, front among them: phone's "blaster upright: a tap squarely on a foe" found no foe on the screen while A3's build ran beside it, and passed three runs of three alone on main (a flake under load, in a kit A2 does not touch) |
 | A3 Emberdeep's look, the Gate and the opening | merged | v0.111.0, `f6d5b1e` | D130, D131; the plan's facts checked against v0.110.0 and corrected (3.1, 3.4, 3.5, 3.7 to 3.10, 4.5, 4.6, 4.8, section 5's groups 8 to 14, section 10's traps), A3's calls written in where they were made; the opening's filmstrip read and the fall moved into the pan's last stretch; an adversarial review's 16 findings: 15 applied with their tests (11 confirmed by two skeptics, 4 split and confirmed by the fixer), 1 refuted. Main's full test after A3: all 32 suites passed in 65 min 20 s |
 | A4 the wings dressed, the map, and the devices | merged | v0.112.0, `3b62211` | no new D; D130 amended (an upright phone at zoom 1); the plan's facts checked against v0.111.0 (59 points) and corrected; A4's calls written in where they were made (3.2, 3.3, 3.4, 3.6 to 3.8), each in its own commit; screenshots of every wing, the map, the cards and the bar read at 390x844 and 1920x1080; an adversarial review's 28 findings: 26 confirmed by two skeptics and applied with their tests, 1 split and applied in part (section 5's present-tense citations), 1 refuted (the mannequin's poses are within item 1); section 9 gains five engine gaps. Main's full test after A4: all 32 suites passed in 74 min 31 s |
 | A5 the flip | merged | v0.113.0, `bc4153d` | D132 (`DOCTRINE.md`'s one-tap rule amended); D123 landed and D87 superseded in part; the flip (`@play-boot hall`) in its own commit, the tests that hang on it with it, so one revert undoes it (the docs commit and D132's row go with it); the plan's facts checked against v0.112.0 and corrected (2.1, 3.6, 4.7, section 5's groups 3 and 7, A5's list and Done when, A7 item 7, section 7's D128, section 8's defaults, a trap in section 10); A5's calls written in where they were made (3.8 Ilsa's line at the foot under the logo, 3.10 the bar's count from the first paint), each in its own commit; screenshots of the root's first paint, the opening, a later visit, To check at the first paint, `?list`, `#list` and `?#arena` read at 390x844 and 1920x1080, and the root's opening filmstripped against v0.112.0's `#hall` (identical, pixel for pixel); an adversarial review's 13 findings: 11 confirmed by two skeptics and applied with their tests (the bar's reflow under a finger at the first paint, D132's tap counts, README's Back, the flip's clean revert, group 14's logo release), 2 refuted. Main's full test after A5: all 32 suites passed in 74 min 51 s (a first run, stopped at its `kits` suite by the session's 30-minute limit on a background command with every suite before it passing, was run again whole) |
 | A6 the toys | merged | v0.114.0, `d70ce02` | no new D; the plan's facts checked against v0.113.0 (53 points, 48 confirmed by a skeptic) and corrected (3.5, 3.6 to 3.10, 4.5 to 4.8, section 5's groups 8, 10, 14, 18 and replay-test, the Filmstrips paragraph, sections 9 and 10); A6's calls written in where they were made (3.5, 3.8), each in its own commit with its code where it changed specified behaviour; section 9 gains gaps 12 to 17; screenshots of every toy read at 390x844 (and 375x667, 360x640 for RESET's tip) and 1920x1080, and the kata's filmstrip (`--seed 1`) read against v0.113.0, with its thrust; an adversarial review's 26 findings: 19 confirmed by two skeptics and applied with their tests (the kata missing unless he faced a dummy, the Forge's brazier on an anvil's !, the last rune's flare under a card and said twice, RESET's tip over him on short phones, a pad's tip after its undo, the Board's ember glowing through it, four vacuous checks), 4 split (2 applied), 3 refuted. Main's full test after A6: all 32 suites passed in 77 min 40 s |
-| A7 languages, budgets, filmstrips and docs | merged | v0.115.0 (its commit added by A8's pull request) | no new D; D132 amended (the bar's words under a language); the plan's facts checked against v0.114.0 (35 points, 33 confirmed by a skeptic) and corrected (A7's list and Done when, 3.6, 3.8, 3.10, 4.8, section 5's groups 7 and 16, section 8, A8); no straggler word found (`lines-scan` clean at `#hall` and `#board`), the check made stronger instead; A7's calls written in where they were made (3.6, 3.10), each in its own commit; `src/front/DESIGN.md` written; the README, `CLAUDE.md` and `docs/FEEDBACK-LOG.md` (F10) updated; screenshots under en-XA and `?lang=de` read at 390x844 and 1920x1080, and the opening, the kata and a return filmstripped against v0.114.0 (identical); an adversarial review's 10 findings: 7 confirmed by two skeptics and applied with their tests (a `front:left` record no return read brought an old language back later; the docs' claim that All labs always brings the language back; stale references), 2 split and applied, 1 refuted (the list's links before the hall runs: the plan's design) |
-| A8 fold the plan in | not started | | |
+| A7 languages, budgets, filmstrips and docs | merged | v0.115.0, `24626b7` | no new D; D132 amended (the bar's words under a language); the plan's facts checked against v0.114.0 (35 points, 33 confirmed by a skeptic) and corrected (A7's list and Done when, 3.6, 3.8, 3.10, 4.8, section 5's groups 7 and 16, section 8, A8); section 9 gains gaps 18 to 20 (F10.18 to F10.20) and section 10 four traps; no straggler word found (`lines-scan` clean at `#hall` and `#board`), the check made stronger instead; A7's calls written in where they were made (3.6, 3.10), each in its own commit; `src/front/DESIGN.md` written; the README, `CLAUDE.md` and `docs/FEEDBACK-LOG.md` (F10) updated; screenshots under en-XA and `?lang=de` read at 390x844 and 1920x1080, and the opening, the kata and a return filmstripped against v0.114.0 (identical); an adversarial review's 10 findings: 7 confirmed by two skeptics and applied with their tests (a `front:left` record no return read brought an old language back later; the docs' claim that All labs always brings the language back; stale references), 2 split and applied, 1 refuted (the list's links before the hall runs: the plan's design). Main's full test after A7: all 32 suites passed in 77 min 38 s |
+| A8 fold the plan in | merged | v0.115.1 (its commit added by the closing update) | no new D; docs only; the plan's facts checked against v0.115.0 (13 points: 11 confirmed by a skeptic and applied, 2 refuted, one of them applied in the skeptic's form) and corrected (A8's list of what cites the plan and its closing update, the brief's item 7, section 11, How to work, A1's and A7's rows); the Status, the intro and Progress say the plan is done; D123 to D132's Landed in lines checked against git log (all there and true: none changed, no owner's answer to amend D129 or D130); `docs/HANDOFF-FINISH.md` gains section 8's questions (B1), the front door's line in Part C and this file among those that go, F10 as the last source and B2's two amendments |
 | the full test | after A8 | | |

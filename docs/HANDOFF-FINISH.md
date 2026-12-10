@@ -5,8 +5,8 @@
 > owner's; Part C waits on its answers. Written 2026-11-19 at v0.108.3 (`1fd6f6b`) from a survey of the whole
 > repository: the handoff plans, the Labs page's lists, the decisions and feedback logs, the motion-capture ledger and
 > the doctrine check's notes. It is temporary: when a part is done, its line goes and its row in [Progress](#progress)
-> says where it landed; when none is left, this file goes, after `docs/HANDOFF-REVIEW.md` and
-> `docs/HANDOFF-CONTROLS.md`.
+> says where it landed; when none is left, this file goes, after `docs/HANDOFF-REVIEW.md`,
+> `docs/HANDOFF-CONTROLS.md` and `docs/HANDOFF-FRONT.md`.
 
 **In short.** Nothing is half-done in git: at v0.108.3 there is no other branch, no stash, no open pull request or
 issue, and the code holds no TODO. What is open comes in three kinds:
@@ -56,8 +56,9 @@ Only the owner can do these. Tell Claude what you find (a line is enough); each 
   through 52in1 and on a TV with a DualSense: the opening and the Wanderer's landing; the bar's **To check**, one tap
   from the first paint; a note's round trip (its Play, then back: the note marked tried, the next one's card open); a
   kit note's round trip inside 52in1, by the hub's back and by the phone's (does it step the frame back to the hall,
-  or close the game? `docs/HANDOFF-FRONT.md` section 8, question 10); the Ember Gate's Continue. On the phone from a
-  web address, does the back gesture with a card open close the card? In 52in1, where a card closes with its Back or
+  or close the game? `docs/HANDOFF-FRONT.md` section 8, question 10); the Ember Gate's Continue; and section 8's ten
+  questions (`docs/HANDOFF-FRONT.md`), each with a default that stands until you answer. On the phone from a web
+  address, does the back gesture with a card open close the card? In 52in1, where a card closes with its Back or
   ○, does the gesture step the frame back or close the game (the engine guards Back only in a page of its own)? On
   the TV, the list (**Every page**) by pad. (Not a To check note: a note's link must be a page of the file, a
   `?play=` route, and the home is none.)
@@ -81,7 +82,7 @@ Each is reversible: a revert undoes it. Say which to undo.
 | D119 | the engine's tap is its own finger's | v0.108.2 |
 | D121 | a tall toast with no card to lie under: the prompt sinks under it, then the toast is set tight, then no taller than its room, its last lines faded | v0.108.7 |
 | D122 | a kit's card leaves out its pieces on what its engine leaves out; the kits stay past their soft budgets, by the controls standard; every 2D kit keeps the platform map (6,900 tokens) only for its title's floor: drawing the title another way is your call | v0.108.8 |
-| D123 to D132 | the front door: the Waystone Hall as the home (dark until v0.113.0), the root's early engine and its fallback, the build's play step, the hall's words, returns by the address, the replay of the root, tried marks, the opening, phones unlit, DOCTRINE's one-tap rule | v0.109.0 to v0.113.0 (`docs/HANDOFF-FRONT.md`) |
+| D123 to D132 | the front door: the Waystone Hall as the home (dark until v0.113.0), the root's early engine and its fallback, the build's play step, the hall's words, returns by the address, the replay of the root, tried marks, the opening, phones unlit, DOCTRINE's one-tap rule | v0.109.0 to v0.113.0; D130 amended in v0.112.0 (an upright phone at zoom 1), D132 in v0.115.0 (the bar's hold English's alone) (`docs/HANDOFF-FRONT.md`) |
 
 ### B3. The plan that replaces co-op
 
@@ -91,17 +92,21 @@ Yours to give. `docs/HANDOFF-COOP.md` was scrapped for it in v0.108.3; its text 
 ## Part C: an agent's, after the owner's answers
 
 - **A card the owner checked:** what they want changed becomes a fix or a plan; the card leaves `src/labs.json`'s To
-  check; what isn't acted on goes in `docs/FEEDBACK-LOG.md` (F9 is the last source).
+  check; what isn't acted on goes in `docs/FEEDBACK-LOG.md` (F10 is the last source).
 - **The Vehicle Lab:** B, and the lab is deleted (a Temporary lab, D2) and D62 stands; A, and a plan for the ray-cast
   vehicle (`docs/HANDOFF-*.md`).
 - **The Track Lab:** graduated as the owner says (into `world.track()`, or a module of its own, then held to the
   engine tier) or deleted.
 - **The controls:** D113's rows of three, if a thumb meets the third button on a narrow phone
   (`docs/HANDOFF-CONTROLS.md` part 3); the gyro's rule, if a real controller creeps (its recorded session replayed).
+- **The front door:** each answer to `docs/HANDOFF-FRONT.md` section 8 becomes a change (D130 or D129 amended for
+  questions 4 and 6; `src/front/DESIGN.md`'s Open questions brought up to date); then that file goes, every reference
+  to it repointed (A8's list).
 - **D55:** the compact edition split, dropped or kept, as the owner says.
 - **A call the owner undoes:** reverted in its own commit; its decision says so.
-- **The handoffs:** a part done, its line goes. `docs/HANDOFF-REVIEW.md` and `docs/HANDOFF-CONTROLS.md` go when they
-  are empty, every reference to them repointed, and this file last.
+- **The handoffs:** a part done, its line goes. `docs/HANDOFF-REVIEW.md`, `docs/HANDOFF-CONTROLS.md` and
+  `docs/HANDOFF-FRONT.md` go when nothing in them is left (the front door's once each answer to its section 8 has
+  become a change), every reference to them repointed, and this file last.
 
 ## Done means
 
