@@ -1603,6 +1603,8 @@ An entry:
 - **Answered:** yes, the ask; the way (the home's own file, not a second file beside it) a reversible call, flagged in
   its pull request
 - **Landed in:** v0.93.0
+- **Superseded in part by D123** (v0.113.0): the home is the Waystone Hall; the list is at `#list` and `?list`, and a
+  carried page's All labs lands on `?#<page id>` (D127).
 
 ## D88 · 2026-11-14 · The ROAD kit is gone; the road module stays
 
@@ -2386,7 +2388,7 @@ An entry:
   revert.
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the owner asked for the front door,
   and the plan is `docs/HANDOFF-FRONT.md`
-- **Landed in:** v0.109.0 (dark); switched on in A5
+- **Landed in:** v0.109.0 (dark); switched on in v0.113.0 (A5: `<!-- @play-boot hall -->`, its own commit)
 
 ## D124 · 2026-12-09 · The play file's root runs the engine and the hall from parts, and falls back to the list
 
