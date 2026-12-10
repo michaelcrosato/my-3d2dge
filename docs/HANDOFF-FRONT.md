@@ -552,8 +552,10 @@ out, so a tip set anywhere else is gone at the next step.
 | RESET | restores the view (`game.setView('iso')`, the scene's) and its turn (`game.resetCamera()`, engine:3106; `setView` keeps the turn, :3091), the weather (`null`), the lights (`lightsFor(true)`, `25-lights.js:27`), the filter to the player's own setting (`game.screen.filter = game.settings.filter`) and time (`timeScale` 1, SLOW's timer cancelled); leaving the Rune Hall does too (A6 item 4) |
 
 - Made at A6, the toys' cells (`10-plan.js` `TOY_CELLS`, each clear of every slot, ring and sign, and every one
-  reached from the circle: group 18): the cold braziers at (61,45) in the Forge (between its anvils' columns, under the
-  Vault's door), (65,34) in the Vault, (8,47) in the Workshop, (30,21) and (34,26) on the road (either side of its
+  reached from the circle: group 18): the cold braziers at (50,59) in the Forge (by its west wall, off every anvil's
+  column: in the iso view an anvil's ! stands over the cells behind it, and at A6's first cell, (61,45), the kart
+  anvil's ! stood on the bowl and its pick covered the flame; corrected at the review, group 18 now checks each toy
+  clear of every ! and pick), (65,34) in the Vault, (8,47) in the Workshop, (30,21) and (34,26) on the road (either side of its
   milestones' column, x32) and (40,8) in the apse; the embers at (34,31) on the road, (19,2) in the apse, (72,41) in the
   Forge's far corner, (70,37) in the Vault's, (2,59) in the Workshop's, (18,41) behind the Board and (38,40) behind the
   north-east pillar; the pads five cells out from the circle's centre, clockwise from the north (VIEW (32,43), TURN

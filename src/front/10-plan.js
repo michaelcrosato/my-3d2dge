@@ -33,11 +33,12 @@ const SIGNS_AT = { road: [29, 38], forge: [45, 54], workshop: [18, 50], vault: [
 const ANNEX = { x0: 17, x1: 46, y0: 62, cols: [21, 24, 27, 30, 33, 36, 39, 42] };   // a row of 8 plinths a section, 4 cells apart
 /** the toys' cells (A6; docs/HANDOFF-FRONT.md 3.5), clear of every slot, ring and sign: the three training dummies by
  *  the Hall's south wall (blocked, each with its ring the cell south of it, where he stands to swing: the Annex's door,
- *  x30-34 at y59, still reached between them); the six cold braziers (blocked), in the Forge, the Vault, the Workshop,
+ *  x30-34 at y59, still reached between them); the six cold braziers (blocked), in the Forge (by its west wall, off every
+ *  anvil's column: in the iso view an anvil's ! stands over the cells of its own x - y), the Vault, the Workshop,
  *  two on the road (either side of its milestones) and in the Gate's apse; the seven embers to find (floor, walked over):
  *  on the road, in the apse, the Forge, the Vault and the Workshop, behind the Board and behind a pillar; the rune
  *  pads (floor, stood on), six round the circle five cells out, clockwise from the north, and RESET south of them */
-const TOY_CELLS = { dummies: [[29, 57], [32, 57], [35, 57]], braziers: [[61, 45], [65, 34], [8, 47], [30, 21], [34, 26], [40, 8]],
+const TOY_CELLS = { dummies: [[29, 57], [32, 57], [35, 57]], braziers: [[50, 59], [65, 34], [8, 47], [30, 21], [34, 26], [40, 8]],
   embers: [[34, 31], [19, 2], [72, 41], [70, 37], [2, 59], [18, 41], [38, 40]],
   pads: [['view', 32, 43], ['turn', 36, 45], ['weather', 36, 51], ['lamp', 32, 53], ['filter', 28, 51], ['slow', 28, 45], ['reset', 32, 55]] };
 

@@ -98,20 +98,20 @@
 //      directory, a page of a wing and of the inbox, the pause menu, the map), each on opaque paper; the longest note's
 //      card, which overflows, scrolled to its last words and back by the right stick; the Shell's toast there below the
 //      bar, and wholly above the window once gone
-//  18. toys (A6), through __front.toys and the engine's input, stepped by game.advance (no frame drawn but where a check
-//      needs one): the toys' cells (blocked or floor, clear of every place, sign and ring, each reached); the kata, four
-//      SWINGs on the middle dummy's ring (slash, backslash, spin, thrust, each in the last hit's recover), each hit
-//      wobbling its dummy and the thrust knocking all three, hitFx with its sound off, the prompt naming SWING, the
-//      ribbon drawn, a late press the slash again; the six braziers (USE, light(i)) kept in front:braziers, the Gate
-//      growing and roaring at the sixth; the seven embers (walked over) kept in front:embers, the HUD's count, the
-//      seventh's flare and fist pump; a reload with all of them playing nothing again; each pad's engine state and tip
-//      (VIEW by USE, TURN, WEATHER, FILTER, LAMP at 1280x800, SLOW over one game second), RESET (by USE) restoring
-//      what was there, the choices surviving the list view and restored out of the Rune Hall (walking, a jump); the
-//      toys' bits in stateHash and the snapshot; on a phone USE, LIGHT and SWING's touch buttons and LAMP lit, then
-//      unlit by force(40) within 2 s, its tip saying so; the idle kata at 8 s and the tour at 30 s (the camera moving,
-//      the zoom fixed, a key ending it and the follow back), none under reduced motion (the media query, Settings);
-//      storage blocked; and no toy reading the frame rate (the same steps at 60 and 120 frames a second, drawn, the
-//      same state; no real clock in 60-toys.js)
+//  18. toys (A6), through __front.toys and the engine's input, stepped by game.advance (no frame drawn but where a
+//      check needs one): the toys' cells (blocked or floor, clear of every place, sign and ring, each reached; drawn
+//      clear of every station's ! and pick); the kata, four SWINGs on the middle dummy's ring (slash, backslash, spin,
+//      thrust, each in the last hit's recover), each hit wobbling its dummy and the thrust knocking all three, hitFx
+//      with its sound off, the prompt naming SWING, the ribbon drawn, a late press the slash again; the six braziers
+//      (USE, light(i)) kept in front:braziers, the Gate growing and roaring at the sixth; the seven embers (walked
+//      over) kept in front:embers, the HUD's count, the seventh's flare and fist pump; a reload with all of them
+//      playing nothing again; each pad's engine state and tip (VIEW by USE, TURN, WEATHER, FILTER, LAMP at 1280x800,
+//      SLOW over one game second), RESET (by USE) restoring what was there, the choices surviving the list view and
+//      restored out of the Rune Hall (walking, a jump); the toys' bits in stateHash and the snapshot; on a phone USE,
+//      LIGHT and SWING's touch buttons and LAMP lit, then unlit by force(40) within 2 s, its tip saying so; the idle
+//      kata at 8 s and the tour at 30 s (the camera moving, the zoom fixed, a key ending it and the follow back), none
+//      under reduced motion (the media query, Settings); storage blocked; and no toy reading the frame rate (the same
+//      steps at 60 and 120 frames a second, drawn, the same state; no real clock in 60-toys.js)
 // It serves the repository as tools/labs-test.mjs does (tools/routes.json) and opens the file from disk; CHROMIUM_PATH
 // picks a browser. FRONT_TIMING=report (tools/test-run.mjs --all sets it) prints the timings the later groups take and
 // never fails on them. Usage: node tools/front-test.mjs (run node tools/build.mjs first). Exit code 1 on a failure.
@@ -2010,6 +2010,27 @@ console.log('18. toys (stepped)');
   check(c.n.join() === '3,6,7,7' && c.pads === 'view,turn,weather,lamp,filter,slow,reset' && !c.shared && !c.clash.length && !c.blocked && !c.floor && !c.cut.length && !errors.length,
     'the toys\' cells: 3 dummies and 6 cold braziers blocked, 7 embers and 7 pads (VIEW to SLOW, RESET) on floor, none on a place\'s or a sign\'s cell or ring, each reached from the circle',
     `the toys' cells: ${JSON.stringify(c)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // and none drawn under a station's ! or where its pick lands (a click there would open that station): at yaw 0 (TURN
+  // turns only the Rune Hall), every note untried (a ! over each station that holds one), a frame drawn on each toy;
+  // each cold brazier's box lit (6 units round it, 22 high: 05-look.js) and each ember's (5 round, 4 high) clear of
+  // every !'s (the engine's marker: its diamond and label 7 to 30 px over its point, 5 either side), and no station
+  // picked at a brazier's bowl or its flame's top
+  const mk = await p.evaluate(() => {
+    const F = __front, G = F.game, R = G.r, T = F.toys, out = [], meet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    const box = (x, y, r, h) => { const q = []; for (const z of [0, h]) for (const [dx, dy] of [[-r, 0], [r, 0], [0, -r], [0, r]]) q.push(R.w(x + dx, y + dy, z)); return [0, 1, 0, 1].map((k, i) => (i < 2 ? Math.min : Math.max)(...q.map(v => v[k]))); };
+    G.stop(); const marker = R.marker, left = F.tried.left().length;
+    for (const [kind, list, r, h] of [['brazier', T.braziers, 6, 22], ['ember', T.embers, 5, 4]]) for (const t of list) {
+      const at = []; R.marker = function (x, y, z) { at.push([x, y, z]); return marker.apply(this, arguments); };
+      G.follow(null); G.focus(t.x, t.y, 16); G.cam.snap = true; G.advance(1 / 60, { draw: true }); R.marker = marker;   // (the camera on it, him where he was: no ember picked up)
+      const b = box(t.x, t.y, r, h), under = at.filter(([x, y, z]) => { const [sx, sy] = R.w(x, y, z); return meet([sx - 5, sy - 30, sx + 5, sy - 7], b); }).map(q => q.map(Math.round).join(','));
+      const picked = kind === 'brazier' ? [10, 22].flatMap(z => R.pick(...R.w(t.x, t.y, z))).filter(k => typeof k === 'string' && F.station(k)) : [];
+      if (under.length || picked.length) out.push({ kind, at: [Math.floor(t.x / 16), Math.floor(t.y / 16)], under, picked });
+    }
+    G.follow(F.hero);
+    return { left, marks: F.map.marks().filter(m => m.label === '!').length, out };
+  });
+  check(mk.left > 0 && mk.marks > 0 && !mk.out.length && !errors.length, `no cold brazier or ember under a station's ! (${mk.marks} on the map, every note untried) or its pick, each drawn at yaw 0`,
+    `the toys under a ! or a pick: ${JSON.stringify(mk)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
 
   // the kata, stepped (1/120 s a step, no frame drawn but one, to see the swing's ribbon queued): on the middle dummy's
   // ring, facing it, SWING tapped (the engine's own input) once the handle reads the last hit in its recover, or within
