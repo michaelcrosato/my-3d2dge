@@ -2033,7 +2033,8 @@ console.log('18. toys (stepped)');
     `the toys under a ! or a pick: ${JSON.stringify(mk)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
 
   // the kata, stepped (1/120 s a step, no frame drawn but one, to see the swing's ribbon queued): on the middle dummy's
-  // ring, facing it, SWING tapped (the engine's own input) once the handle reads the last hit in its recover, or within
+  // ring, facing east, away from it (as a key or a stick leaves him: each swing turns him to the dummy, Emberdeep's aim
+  // assist), SWING tapped (the engine's own input) once the handle reads the last hit in its recover, or within
   // the chain's .3 s after it: slash, backslash, spin and thrust; each hit wobbles the dummy it strikes, the thrust
   // knocks all three; hitFx with its sound off (no AudioContext: no gesture came); the prompt by them names SWING; and a
   // press long after the chain starts it over at the slash
@@ -2041,7 +2042,7 @@ console.log('18. toys (stepped)');
     const F = __front, G = F.game, T = F.toys, d = T.dummies[1], fx = [], steps = [], wob = [], tapped = new Set(), hits = () => T.dummies.map(x => x.hits);
     const hitFx = G.hitFx; G.hitFx = function (x, y, z, o) { fx.push(o ? o.sound : undefined); return hitFx.apply(this, arguments); };
     const sm = F.hero.rig.drawSmear; let smeared = 0; F.hero.rig.drawSmear = function () { smeared++; return sm.apply(this, arguments); };
-    G.stop(); G.debug.teleport(d.x, d.y + 16); F.hero.facing = -Math.PI / 2; G.advance(1 / 60);
+    G.stop(); G.debug.teleport(d.x, d.y + 16); F.hero.facing = 0; G.advance(1 / 60);
     const pr = document.querySelector('.esh-pr'), prompt = pr ? [pr.firstElementChild.textContent.trim(), (pr.querySelector('b') || {}).textContent] : [], h0 = hits();
     let drawn = false;
     for (let i = 0; i < 1200 && !(tapped.size === 4 && T.kata.phase === null); i++) {
@@ -2061,7 +2062,7 @@ console.log('18. toys (stepped)');
   });
   const knocked = k.wob.filter(w => w[0] === 3).map(w => w[1]).sort().join();
   check(k.steps.join() === '0,1,2,3' && k.h0.join() === '0,0,0' && k.end.join() === '1,4,1' && k.wob.length === 6 && k.wob.every(w => w[2]) && knocked === '0,1,2' && !errors.length,
-    `the kata: four SWINGs on the middle dummy's ring play slash, backslash, spin and thrust (step ${k.steps.join(', ')}); each hit wobbles the dummy it strikes (hits ${k.end.join(', ')}), the thrust knocking all three`,
+    `the kata: four SWINGs on the middle dummy's ring, him facing away, play slash, backslash, spin and thrust (step ${k.steps.join(', ')}), each turning him to it; each hit wobbles the dummy it strikes (hits ${k.end.join(', ')}), the thrust knocking all three`,
     `the kata: ${JSON.stringify(k)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   check(k.fx.length === 6 && k.fx.every(s => s === false) && !k.ctx && k.prompt.join() === 'J,Swing' && k.smeared > 0 && k.again === 0,
     `the kata's hits: hitFx with its sound off (${k.fx.length} hits, no AudioContext before a gesture), the prompt by the dummies SWING's key (${k.prompt.join(' ')}), his swing's ribbon drawn, a press after the chain's window the slash again`,

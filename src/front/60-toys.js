@@ -106,10 +106,18 @@ const DUMMY_R = 5;
 /** the dummies: where each stands, its ring (where he stands to swing), its body, the hits it has taken */
 const DUMMIES = P.toys.dummies.map(d => Object.assign({ r: DUMMY_R, hits: 0, body: dummyBody() }, d));
 /** SWING: the chain's next hit, or its first (false while a hit winds up or strikes: the press waits in the buffer).
- *  It stops a clip he plays at once, as an action does in Emberdeep (96-hero-clips.js:102) */
+ *  It stops a clip he plays at once, as an action does in Emberdeep (96-hero-clips.js:102), and standing still he
+ *  turns to the nearest dummy within the thrust's reach, as Emberdeep's aim assist turns its hero to the foe nearest
+ *  (src/emberdeep/20-hero.js:204-208): a key or a stick leaves him facing the way he walked, where the slash's arc and
+ *  the thrust's (BLADE) would miss */
 function swing() {
   if (!CHAIN.press()) return false;
   HCL_stop(hero, .07);
+  if (Math.hypot(hero.vx, hero.vy) < 1) {
+    let best = null, bd = BLADE.thrust.range + DUMMY_R;
+    for (const d of DUMMIES) { const k = Math.hypot(d.x - hero.x, d.y - hero.y); if (k < bd) { bd = k; best = d; } }
+    if (best) hero.facing = Math.atan2(best.y - hero.y, best.x - hero.x);
+  }
   return true;
 }
 /** a dummy struck: its wobble (react's push, 92-gallery.js:42), a hit counted, the hit's sparks, star, hit-stop and rumble

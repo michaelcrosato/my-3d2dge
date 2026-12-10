@@ -507,6 +507,10 @@ across versions, its card saying "Tried on vX" (owner question 6).
    from any ring), so a kata swung elsewhere in the hall knocks nothing across it; each dummy it knocks takes its own
    `hitFx` and counts a hit. The reach and arc are Emberdeep's Blade Dance's (`BLADE_HIT`'s range, half and kb, copied,
    group 10), a dummy's `r` of 5 (its archetype's, `92-gallery.js:19`) added to the reach, as `E.inArc` adds it.
+   Made at A6, from the review (`60-toys.js` `swing`): standing still, each SWING turns him to the nearest dummy within
+   the thrust's reach, as Emberdeep's aim assist turns its hero to the foe nearest (`src/emberdeep/20-hero.js:204-208`):
+   a key or a stick leaves him facing the way he walked, where only the spin (all round) landed and the thrust's
+   finisher almost never came; group 18 swings from the ring facing away.
 4. Walking is browsing: a ring glows under every station, **!** marks bob over stations with untried notes, and
    stepping onto a ring shows its name over it; USE, a click or a tap opens its card (a card that opened by itself
    would take the next Enter as Play: section 5's group 6 opens one with Enter).
