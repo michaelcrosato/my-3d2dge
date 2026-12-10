@@ -81,11 +81,12 @@
 //      Copy a note's box and a Vault card's 3D notice
 //  17. pad and TV (A4), 1920x1080 with a stubbed pad of 18 buttons: the minimap at the bottom right; the bar at ten
 //      feet, .35 after a pad's press and whole again at a key, the mouse and in the list view; the prompt by a station
-//      naming USE's key, then the pad's ✕; △ opening the waystone, its hints the pad's glyphs; every station reached by
-//      the pad alone through the waystone (wing, page and row; the notes through its To check); Create opens the map
-//      tapped and held, never with Options (the hub's chord), and the touchpad too, its words naming the waystone's
-//      button; no screen scrolling at 1920x1080 and 1280x800 (the directory, a page of a wing and of the inbox, the pause
-//      menu, the map); the Shell's toast there below the bar, and wholly above the window once gone
+//      naming USE's key, then the pad's ✕; △ opening the waystone, its hints the pad's glyphs, the gold moving with the
+//      d-pad's focus (one button lit); every station reached by the pad alone through the waystone (wing, page and row;
+//      the notes through its To check); Create opens the map tapped and held, never with Options (the hub's chord), and
+//      the touchpad too, its words naming the waystone's button; no screen scrolling at 1920x1080 and 1280x800 (the
+//      directory, a page of a wing and of the inbox, the pause menu, the map); the Shell's toast there below the bar, and
+//      wholly above the window once gone
 // It serves the repository as tools/labs-test.mjs does (tools/routes.json) and opens the file from disk; CHROMIUM_PATH
 // picks a browser. FRONT_TIMING=report (tools/test-run.mjs --all sets it) prints the timings the later groups take and
 // never fails on them. Usage: node tools/front-test.mjs (run node tools/build.mjs first). Exit code 1 on a failure.
@@ -1708,6 +1709,12 @@ console.log('17. pad and TV (1920x1080, a stubbed pad)');
   await btn(3); const stone = await until(() => __front.ui.screen === 'stone', null, 5000);
   const hints = await p.evaluate(() => [...document.querySelectorAll('.esh-hints kbd')].map(k => k.textContent));
   check(stone && hints.includes('✕') && hints.includes('○') && !errors.length, `△ opens the waystone, its hints in the pad's glyphs (${hints.join(' ')})`, `△ and the hints: ${JSON.stringify({ stone, hints })}`);
+  // one highlight: the d-pad takes the focus off the screen's first button, and the gold goes with it (the focused button
+  // the one whose background differs from the rest; the first as plain as the others, as the engine draws them)
+  await btn(13);
+  const one = await p.evaluate(() => { const bs = [...document.querySelectorAll('.esh-sh .esh-btns button')], bg = bs.map(b => getComputedStyle(b).backgroundColor);
+    return { n: bs.length, odd: bs.filter((b, i) => bg.filter(c => c === bg[i]).length === 1).map(b => b.textContent.trim()), focus: (document.activeElement || {}).textContent, pri: (document.querySelector('.esh-sh button.pri') || {}).textContent }; });
+  check(one.n > 2 && one.odd.length === 1 && one.odd[0] === one.focus && one.focus !== one.pri, `one highlight: the d-pad moves the gold with the focus (to "${one.focus}"), the screen's first (${one.pri}) plain`, `the highlight after the d-pad: ${JSON.stringify(one)}`);
   // every station through the waystone by the pad alone: ✕ on a wing, Next ▸ (refocused after each turn) until the
   // station's row is on the page, the d-pad to its row, ✕: carried there, its card open; ○ closes it, and △ opens the
   // directory again at that wing and page. The Board's notes through the directory's To check: the inbox, its pages and

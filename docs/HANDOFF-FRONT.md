@@ -795,6 +795,11 @@ focus stays there, the d-pad steps the rows, and up from the first row is Next �
 the 75 in about 390 presses. Measured by group 15 at A4 (best of 3, on the build's machine, twice): the desktop's first
 frame 172-209 ms; at 390x844 and 4x, 931-1,079 ms; on the slow link a first paint at 180-184 ms and a first frame at
 1.9-2.0 s; at 1x a frame's median cost 4.4-5.3 ms on a phone (unlit), 11-12.6 on a desktop and 11.6-12.9 on a TV (lit).
+Made at A4 (`page/head.html`), one highlight at ten feet: the Shell fills a screen's first button with gold and rings
+the focused one with a 2 px line, so once the d-pad moved the focus off the first, two buttons were lit, the gold the
+brighter (at ten feet it reads as the cursor). Where the focus shows (a key or a pad moved it) the focused button takes
+the gold and the first goes plain; after a click or a tap no focus shows, and the first keeps its gold. Group 17 reads
+it.
 
 **52in1.**
 - `new E.Game({ fullscreen: false })` (engine:54-55): the hub frames the game, so the home never offers full screen.
@@ -1346,7 +1351,8 @@ translator and needs a logged deviation first.
     Next ▸ until the station's row is on the page, its row, ✕: carried there with its card open; ○ closes it), and the
     Board's 31 notes through the directory's To check (the inbox's pages and rows, each card over it). The group also
     reads the bar's ten-foot size, its .35 after a pad's press and whole again at a key, the mouse and in the list view,
-    the prompt's E and then ✕, the hints' ✕ and ○, the map's words naming △, and the pause menu unscrolled too.
+    the prompt's E and then ✕, the hints' ✕ and ○, the map's words naming △, and the pause menu unscrolled too; and the
+    gold moving with the focus, and the Shell's toast below the bar and, once gone, above the window.
 18. **Toys (A6).** Through `__front`: the kata hits all three dummies in four swings; six lit braziers set
     `front:braziers`; seven embers set `front:embers`; each pad changes its engine state and shows its tip, and RESET
     restores the view, weather, lights, filter and `timeScale`; the idle kata starts after 8 s. After 30 s without
