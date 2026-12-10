@@ -25,9 +25,11 @@ const SLOTS = {
   bench: [3, 6, 9, 12].map(x => [x, 40]), scaffold: [3, 6, 9, 12].map(x => [x, 55])
 };
 /** the wings, in the directory's order, and the signs at their doors (the road's and the Board's words are their
- *  sections' titles; the others' the wings' names) */
+ *  sections' titles; the others' the wings' names). The Forge's and the Workshop's stand south of their doors' mouths:
+ *  north of them (A4's first cells, 45,49 and 18,45) their words, drawn over every figure, covered Ilsa and the
+ *  Wanderer at the waystone, and ran into the Board's name */
 const WINGS = ['board', 'road', 'forge', 'vault', 'workshop', 'annex'];
-const SIGNS_AT = { road: [29, 38], forge: [45, 49], workshop: [18, 45], vault: [57, 41] };
+const SIGNS_AT = { road: [29, 38], forge: [45, 54], workshop: [18, 50], vault: [57, 41] };
 const ANNEX = { x0: 17, x1: 46, y0: 62, cols: [21, 24, 27, 30, 33, 36, 39, 42] };   // a row of 8 plinths a section, 4 cells apart
 
 /** an anchor's address as the list wrote it (a string stands for one) */

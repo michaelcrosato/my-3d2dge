@@ -688,7 +688,10 @@ the device in use.
 Made at A4: the sign's words stand above the sign, the name and its line beneath it, both on the overlay (the name
 in the sign's pale gold, the line dimmer), so neither covers the board; the line shows always, not only when near,
 since it is what tells a first-time visitor what a wing holds. The Annex's sections' signs and its name carry no
-line (the list's sections have none).
+line (the list's sections have none). Made at A4, from the review's screenshots: the Forge's sign stands at (45,54)
+and the Workshop's at (18,50), south of their doors' mouths (`10-plan.js` `SIGNS_AT`); north of them, at (45,49) and
+(18,45), the words, drawn over every figure, covered Ilsa and the Wanderer at the waystone and ran into the Board's
+name, in both views.
 
 ### 3.8 Devices
 
@@ -1191,6 +1194,9 @@ translator and needs a logged deviation first.
    has one (entries added by a test before the hall's part runs, since `P` and `map` are made once, `20-world.js:8`,
    :43: an init script, or a copy of `index.html` in `check-output/` whose inlined `labs.json` gains a section the hall
    doesn't know, as group 4 makes its copies) draws its Annex with its plinths and signs, and its screenshot is read.
+   Made at A4, from the review: each wing sign's words (its name, and its line in rows of 160 px) stand clear of
+   Ilsa, the waystone and the Board, their names as shown when near, and him on their rings, in both views (a box test
+   in game px through `game.view`).
 6. **Walk and cards (A2; the map, Copy a note, Open and record and the 3D notice A4).** Teleported onto a station's
    ring, `near()` is its key; Enter opens its card with `document.activeElement` on Play; Escape closes it. A click on a
    station's place on screen walks there and opens it; a click on an anvil itself (`r.pick`), from the cell behind it,

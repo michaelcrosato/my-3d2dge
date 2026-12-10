@@ -18,7 +18,8 @@
 //      list with 100 more kits and a section it doesn't know (each placed, the overflow in the Annex, every ring reached
 //      from the circle, no two things on one cell, the same plan twice) and its refusals; (A4) a list with an Annex (two
 //      sections added before the hall's part runs): its room, plinths and signs planned and drawn, a plinth's card; the
-//      far walls standing (map.isFront cuts a wall only with the hall's floor behind it)
+//      far walls standing (map.isFront cuts a wall only with the hall's floor behind it); the wings' signs' words clear
+//      of Ilsa, the waystone and the Board (and him on their rings), in both views
 //   6. walk and cards (A2): on a ring, near() its key, Enter its card with Play focused, Escape closing it; a click on a
 //      ring walks there and opens its card; and (A3) Ilsa: her first line on a first visit (front:opened kept), USE by
 //      her the notes left (one: its form for one), every note tried her last line, a later load and a return the notes
@@ -531,6 +532,32 @@ console.log('5. the plan');
   await p.evaluate(() => __front.game.setView('iso'));
   check(v.every(r => r.cut && !r.bad && r.north.every(x => x === 29 || x === 35) && r.theirs >= 20) && !errors.length, `the far walls standing: in iso and three-quarter (${v.map(r => r.cut).join(' and ')} cut) a wall is cut only with the hall's floor behind it; of the Hall's north wall only the road door's side (${JSON.stringify(v.map(r => r.north))}; the engine's rule: ${v.map(r => r.theirs).join(' and ')} cells)`,
     `the far walls: ${JSON.stringify(v)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // the wings' signs (A4, 3.7): each one's words (its name, and its line in rows of 160 px, on the overlay over every
+  // figure: 20-world.js signText) clear of Ilsa, the waystone and the Board, and of him on their rings, each with its
+  // name as it shows when near, in both views (game px: the zoom scales them alike). The Forge's and the Workshop's
+  // first cells, north of their doors, covered Ilsa and him at the waystone, and ran into the Board's name
+  const hits = [];
+  for (const view of ['iso', 'threequarter']) {
+    await p.evaluate(w => __front.game.setView(w), view); await p.waitForTimeout(100);
+    hits.push(...await p.evaluate(view => {
+      const F = __front, A = F.layout, V = F.game.view, f = My3D2dge.font, t = id => My3D2dge.t(id), at = (x, y, z) => [V.ax * x + V.ay * y, V.bx * x + V.by * y + V.bz * z];
+      const meet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], out = [];
+      const things = [['ilsa', 32], ['waystone', 24], ['board', 24]].flatMap(([k, tall]) => {   // (the figure, and the name above it, 18 up with a !)
+        const pl = A.placeOf[k], name = k === 'board' ? t('labs.section.check.title') : k === 'ilsa' ? t('front.ilsa.name') : t('front.waystone'), w = Math.max(20, f.width(name)) / 2;
+        const [fx, fy] = at(pl.px, pl.py, 0), [, ty] = at(pl.px, pl.py, tall + 18), [hx, hy] = at(pl.x, pl.y, 0), [, hh] = at(pl.x, pl.y, 34);
+        return [[k, [fx - w, ty - f.height(1) - 2, fx + w, fy]], ['him on ' + k + '\'s ring', [hx - 10, hh, hx + 10, hy]]];
+      });
+      for (const s of A.signs) {
+        const id = s.wing === 'annex' ? null : 'front.wing.' + s.wing + '.line', line = id && My3D2dge.lang.has(id) ? t(id) : '', name = s.section ? t('labs.section.' + s.section + '.title') : t('front.wing.' + s.wing);
+        const rows = line ? f.wrap(line, 160) : [], [sx, sy] = at((s.cx + .5) * 16, (s.cy + .5) * 16, 26), top = sy - 2 - f.height(1) - (rows.length ? 3 + f.height(rows.length) : 0);
+        const w = Math.max(f.width(name), ...rows.map(r => f.width(r))) / 2, box = [sx - w, top, sx + w, sy - 2];
+        for (const [what, b] of things) if (meet(box, b)) out.push(`${view}: ${s.wing}'s sign (${s.cx},${s.cy}) over ${what}`);
+      }
+      return out;
+    }, view));
+  }
+  await p.evaluate(() => __front.game.setView('iso'));
+  check(!hits.length && !errors.length, 'the wings\' signs: each one\'s words clear of Ilsa, the waystone and the Board (and their names), and of him on their rings, in iso and three-quarter', `the signs' words over: ${hits.join('; ')}`);
   await ctx.close();
 }
 
