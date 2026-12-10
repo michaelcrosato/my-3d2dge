@@ -34,7 +34,10 @@
 //      still going
 //   7. leave and return (A2): Play on Emberwell's card goes to ?play=arena, and Back comes to #at/line/emberwell, its
 //      card open; its All labs goes to ?#arena, which (A5) arrives at Emberwell with its card open (the list until the
-//      flip); both with storage blocked too (the address alone)
+//      flip); both with storage blocked too (the address alone); (A7) a return's language: from ?lang=en-XA, Play and
+//      the page's All labs come back pseudo-localised (the corner's menu label too: put back before the game is made),
+//      front:left gone and a later visit English; under ?lang=de the bar's Play Emberdeep keeps lang=de (from the first
+//      paint) and leaves front:left for the Gate, whose page's All labs comes back with it
 //   8. the inbox loop (A2): #board focuses the first untried note; its Play and Back mark it tried (its words' hash, the
 //      version) and open the next note's card with Play focused, one fewer left; Mark untried; a reworded note untried;
 //      back by the back-forward cache, stubbed on the live hall and once for real (reported, never failed, when the
@@ -922,12 +925,13 @@ for (const [name, init] of [['', undefined], [', storage blocked', NOSTORE]]) {
   // (A7) a return's language, with storage (it rides front:left; with storage blocked the browser's language shows): from
   // ?lang=en-XA#at/line/emberwell, Play (its focused button read as the line) goes to ?play=arena&lang=en-XA; the page's
   // All labs (?#arena: it drops the whole query) comes back to ?lang=en-XA#arena, Emberwell's card open, the card, the bar
-  // and the corner's menu label (made with the game: the language is put back before it) pseudo-localised, and
-  // front:left gone; a later visit with no ?lang and no return hash is English
+  // and the corner's menu label (made with the game: the language is put back before it) pseudo-localised, the bar's
+  // Play Emberdeep carrying it (put on by the hall: the tail saw no ?lang=), and front:left gone; a later visit with no
+  // ?lang and no return hash is English
   const plain = s => /\p{L}{3,}/u.test(s) && !/[[\]áéíóúñçÁÉÍÓÚÑÇ]/.test(s);
   const words = () => ({ search: location.search, hash: location.hash, code: My3D2dge.lang.code, screen: __front.ui.screen, card: __front.card, left: My3D2dge.store.get('front:left', null),
     card_: [...document.querySelectorAll('.esh-sh')].flatMap(e => e.innerText.split('\n').map(x => x.trim()).filter(Boolean)), bar: [...document.querySelectorAll('#front-bar [data-line], #front-count')].map(e => e.textContent.trim()),
-    corner: (document.querySelector('#e3-corner button') || { getAttribute: () => null }).getAttribute('aria-label') });
+    corner: (document.querySelector('#e3-corner button') || { getAttribute: () => null }).getAttribute('aria-label'), play: document.getElementById('front-play').getAttribute('href') });
   const { p, ctx, errors } = await open(PLAY + '?lang=en-XA#at/line/emberwell'); await hallRuns(p);
   const play = await p.evaluate(() => My3D2dge.t('front.card.play', null, 'Play'));
   await p.waitForFunction(t => __front.ui.screen === 'card' && document.activeElement && document.activeElement.textContent.trim() === t, play, { timeout: 8000 }).catch(() => {});
@@ -941,10 +945,32 @@ for (const [name, init] of [['', undefined], [', storage blocked', NOSTORE]]) {
   await p.goto('about:blank'); await p.goto(PLAY); await hallRuns(p);
   const later = await p.evaluate(words).catch(e => ({ threw: String(e) }));
   const lined = back.card_ && back.card_.length && back.bar.length === 4 && !back.card_.concat(back.bar).some(plain) && back.bar.every(t => /[[\]]/.test(t)) && /^\[/.test(back.corner || '');
-  check(away === '?play=arena&lang=en-XA' && left && left.lang === 'en-XA' && left.page === 'arena' && back.search === '?lang=en-XA' && back.hash === '#arena' && back.code === 'en-XA' && back.card === 'line/emberwell' && lined && back.left === null
+  check(away === '?play=arena&lang=en-XA' && left && left.lang === 'en-XA' && left.page === 'arena' && back.search === '?lang=en-XA' && back.hash === '#arena' && back.code === 'en-XA' && back.card === 'line/emberwell' && lined && back.play === '?play=emberdeep&lang=en-XA' && back.left === null
     && later.code === 'en' && !later.search && later.bar && later.bar.every(t => !/[[\]]/.test(t)) && later.corner && !/[[\]]/.test(later.corner) && !errors.length,
-    `?lang=en-XA#at/line/emberwell: Play goes to ${away}; its All labs comes back to ${back.search}${back.hash} (${back.code}), Emberwell's card, the bar and the corner's ${JSON.stringify(back.corner)} pseudo-localised, front:left gone; a later visit English (${later.code}, ${JSON.stringify(later.corner)})`,
+    `?lang=en-XA#at/line/emberwell: Play goes to ${away}; its All labs comes back to ${back.search}${back.hash} (${back.code}), Emberwell's card, the bar and the corner's ${JSON.stringify(back.corner)} pseudo-localised, Play Emberdeep ${back.play}, front:left gone; a later visit English (${later.code}, ${JSON.stringify(later.corner)})`,
     `a return's language: ${JSON.stringify({ away, left, back, later })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+{
+  // (A7) ?lang= on the ways out, under a language the file lacks (?lang=de: E.lang.code stays en, so the address is what
+  // is read): the bar's Play Emberdeep keeps lang=de, and leaves front:left for the Gate, so Emberdeep's All labs
+  // (?#emberdeep: the page drops the query) comes back with lang=de, the Gate's card open; and from the first paint,
+  // before the hall runs (/front-early: the list's tail puts it on)
+  const early = await open(SITE + '/front-early?lang=de', { wait: 'commit' });
+  const first = await early.p.waitForFunction(() => { const c = document.getElementById('front-count'); return c && c.textContent ? [document.getElementById('front-play').getAttribute('href'), !!window.My3D2dge] : null; }, null, { timeout: 30000 }).then(h => h.jsonValue(), () => null);
+  release(); await early.ctx.close();
+  const { p, ctx, errors } = await open(PLAY + '?lang=de#hall'); await hallRuns(p);
+  const code = await p.evaluate(() => My3D2dge.lang.code);
+  await Promise.all([p.waitForURL(u => /[?&]play=emberdeep\b/.test(u), { timeout: 20000, waitUntil: 'commit' }).catch(() => {}), p.click('#front-play')]);
+  const bar = new URL(p.url()).search;
+  await p.waitForFunction(() => window.My3D2dge && My3D2dge.store, null, { timeout: 30000 }).catch(() => {});
+  const left = await p.evaluate(() => My3D2dge.store.get('front:left', null)).catch(() => null);
+  await p.goto(PLAY + '?#emberdeep');
+  await p.waitForFunction(() => window.__front && __front.game.sceneName === 'hall' && __front.ui.screen === 'card', null, { timeout: 30000 }).catch(() => {});
+  const back = await p.evaluate(() => ({ search: location.search, hash: location.hash, card: __front.card, gate: __front.layout.gate, code: My3D2dge.lang.code })).catch(e => ({ threw: String(e) }));
+  check(first && first[0] === '?play=emberdeep&lang=de' && !first[1] && code === 'en' && bar === '?play=emberdeep&lang=de' && left && left.key === back.gate && left.lang === 'de' && left.page === 'emberdeep' && back.search === '?lang=de' && back.hash === '#emberdeep' && back.card === back.gate && !errors.length,
+    `under ?lang=de (the file has no de: ${code}): the bar's Play Emberdeep reads ${first && first[0]} at the first paint and goes to ${bar}, front:left the Gate's; Emberdeep's All labs comes back to ${back.search}${back.hash}, the Gate's card open`,
+    `the bar's Play Emberdeep under ?lang=de: ${JSON.stringify({ first, code, bar, left, back })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
 }
 if (HOME === 'hall') {

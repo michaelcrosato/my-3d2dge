@@ -1673,6 +1673,10 @@ const cards = [];
 [...list.children].forEach((sec, si) => sec.querySelectorAll('article.card').forEach((card, ei) =>
   cards.push([si, ei, card.querySelector('h3 a'), [...card.querySelectorAll('.links a')].map(a => [a.textContent, a])])));
 window.__play.labs = { data: LABS, cards };
+// the bar's Play Emberdeep in the address's language from the first paint (?lang=, as 52in1 passes it; the hall puts on a
+// return's language too: 99-start.js)
+{ const l = new URLSearchParams(location.search).get('lang'), b = document.getElementById('front-play');
+  if (l && b && !/[?&]lang=/.test(b.getAttribute('href'))) b.setAttribute('href', b.getAttribute('href') + '&lang=' + encodeURIComponent(l)); }
 // the bar's count as the hall will write it (barCount, 40-cards.js: "{count} left", the notes not yet tried), so nothing
 // in the bar moves when the hall starts under a finger aimed at the first paint (D132): front.bar.left's English from the
 // head's lines block, and the notes counted as the hall counts them, by its tried marks (front:tried, D129: an FNV-1a
@@ -13304,7 +13308,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="d94c5071f7cf" data-file="src/front">
+<script type="text/plain" data-part="3296fd5d2aba" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -13361,6 +13365,8 @@ const place = () => { const h = location.hash.slice(1); try { return decodeURICo
 const langOf = () => { try { return new URLSearchParams(location.search).get('lang') || ''; } catch (e) { return ''; } };
 /** an address with key=value put before its # */
 const withParam = (href, kv) => { const i = href.indexOf('#'), a = i < 0 ? href : href.slice(0, i), h = i < 0 ? '' : href.slice(i); return a + (a.includes('?') ? '&' : '?') + kv + h; };
+/** a page's anchor (?play=...) made to carry the address's ?lang= where it has none of its own (52in1 passes ?lang=) */
+const carry = a => { const l = langOf(), h = a.getAttribute('href') || ''; if (l && !/[?&]lang=/.test(h)) a.setAttribute('href', withParam(h, 'lang=' + encodeURIComponent(l))); return a; };
 // a return's language: a load at the address front:left describes (50-arrive.js leave: the key left, #at/<key> or
 // #board/<slug>, or its page, #<page id>, where a carried page's All labs drops the query) with no ?lang= in the address
 // and one in the record has it put back, and E.lang reads the address again, before the game is made: so the words the
@@ -15338,10 +15344,15 @@ for (const a of document.querySelectorAll('#front-bar a[href^="#"]')) a.addEvent
   e.preventDefault(); to(a.hash.slice(1));
 });
 // the bar's Play Emberdeep (?play=emberdeep) is a plain link: it leaves the page with the hall scene still running, so
-// its click ends an opening under way first (the version kept as opened: Back finds him on the circle, not the opening)
-for (const a of document.querySelectorAll('#front-bar a:not([href^="#"])')) a.addEventListener('click', e => {
+// its click ends an opening under way first (the version kept as opened: Back finds him on the circle, not the opening),
+// and leaves front:left for its page's station (the Gate: the one a #<page id> return finds, routeOf), so that page's
+// All labs (?#emberdeep) brings the language back. It carries the address's ?lang= (the list's tail puts it on at the
+// first paint, page/list-tail.js; a return's language, put back since by 00-core.js, goes on here)
+for (const a of document.querySelectorAll('#front-bar a:not([href^="#"])')) carry(a).addEventListener('click', e => {
   if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // (a new tab or window: this page goes on)
   openEnd(false);
+  const s = P.stations.find(t => !t.note && t.play === playOf(a.getAttribute('href')));
+  if (s) keep.set('left', { key: s.key, v: E.version, lang: langOf(), page: s.play });
 });
 // the bar dims while a pad is in use (html.front-pad, .35: page/head.html), the hall's alone (the list view's pad steps
 // through its links, so there it stays whole), and is whole again at a key, a click or a touch; read every step, paused

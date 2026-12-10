@@ -180,10 +180,15 @@ for (const a of document.querySelectorAll('#front-bar a[href^="#"]')) a.addEvent
   e.preventDefault(); to(a.hash.slice(1));
 });
 // the bar's Play Emberdeep (?play=emberdeep) is a plain link: it leaves the page with the hall scene still running, so
-// its click ends an opening under way first (the version kept as opened: Back finds him on the circle, not the opening)
-for (const a of document.querySelectorAll('#front-bar a:not([href^="#"])')) a.addEventListener('click', e => {
+// its click ends an opening under way first (the version kept as opened: Back finds him on the circle, not the opening),
+// and leaves front:left for its page's station (the Gate: the one a #<page id> return finds, routeOf), so that page's
+// All labs (?#emberdeep) brings the language back. It carries the address's ?lang= (the list's tail puts it on at the
+// first paint, page/list-tail.js; a return's language, put back since by 00-core.js, goes on here)
+for (const a of document.querySelectorAll('#front-bar a:not([href^="#"])')) carry(a).addEventListener('click', e => {
   if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // (a new tab or window: this page goes on)
   openEnd(false);
+  const s = P.stations.find(t => !t.note && t.play === playOf(a.getAttribute('href')));
+  if (s) keep.set('left', { key: s.key, v: E.version, lang: langOf(), page: s.play });
 });
 // the bar dims while a pad is in use (html.front-pad, .35: page/head.html), the hall's alone (the list view's pad steps
 // through its links, so there it stays whole), and is whole again at a key, a click or a touch; read every step, paused

@@ -53,6 +53,8 @@ const place = () => { const h = location.hash.slice(1); try { return decodeURICo
 const langOf = () => { try { return new URLSearchParams(location.search).get('lang') || ''; } catch (e) { return ''; } };
 /** an address with key=value put before its # */
 const withParam = (href, kv) => { const i = href.indexOf('#'), a = i < 0 ? href : href.slice(0, i), h = i < 0 ? '' : href.slice(i); return a + (a.includes('?') ? '&' : '?') + kv + h; };
+/** a page's anchor (?play=...) made to carry the address's ?lang= where it has none of its own (52in1 passes ?lang=) */
+const carry = a => { const l = langOf(), h = a.getAttribute('href') || ''; if (l && !/[?&]lang=/.test(h)) a.setAttribute('href', withParam(h, 'lang=' + encodeURIComponent(l))); return a; };
 // a return's language: a load at the address front:left describes (50-arrive.js leave: the key left, #at/<key> or
 // #board/<slug>, or its page, #<page id>, where a carried page's All labs drops the query) with no ?lang= in the address
 // and one in the record has it put back, and E.lang reads the address again, before the game is made: so the words the
