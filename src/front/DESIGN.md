@@ -313,8 +313,9 @@ the English `E.t` shows the bare id, so the hall always passes it.
   another language the bar's words are English at the first paint and the language's once the hall runs, and longer
   ones may wrap it a row deeper (en-XA wraps it to three rows at 390x844): the hold is English's alone, logged (an A7
   call; D132's Amended line). The tail cannot make the language: only the engine can.
-- **The engine's own words** the hall cannot reach (attributes): the corner's full-screen label and each touch
-  button's `aria-label`, its action's raw id (`docs/FEEDBACK-LOG.md` F10.18, F10.19).
+- **The engine's own words** the hall cannot reach (attributes): the corner's full-screen label, each touch button's
+  `aria-label` (its action's raw id) and a HUD bar's (its hard-coded "of", in no bar of the hall's):
+  `docs/FEEDBACK-LOG.md` F10.18 to F10.20.
 - **Checked:** `lines-scan` at `#hall` and `#board --keys down` finds no word outside a line; `front-test` group 16
   reads the rest under en-XA (the cards, the inbox, the map, the bar, the touch labels, Ilsa, the desktop HUD, the
   directory) and checks every id the hall names against the block (en-XA fakes a missing line from the English given,
@@ -426,7 +427,7 @@ tip mid-screen on a phone); pages with no way home on a pad; storage in a sandbo
 Pad17, no idle time, `input.move()` notes a steer); lighting (no tier for phones, `r.prop` takes no `solid`); state a
 game must reset (`boot: false`, `rotateView`'s turn); sound before a gesture (`hitFx`); colours as arrays (`px.col`
 reads a fourth number as alpha); and the engine's words no language reaches (the corner's full-screen label, the touch
-buttons' `aria-label`).
+buttons' and a HUD bar's `aria-label`).
 
 ## Testing
 

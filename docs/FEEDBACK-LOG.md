@@ -50,6 +50,14 @@ coming back from later sources is how a pattern shows, so it can be weighed agai
 | Perception's tuning (suspicion that never decays while seen) | watch | F8 | a second stealth game tunes it by hand |
 | The pseudo-3D road square by default (one focal length) | deferred | F8 | the owner picks the ROAD kit's look with a retuned camera; `square: true` meanwhile |
 | The rig's built-in poses as data on its pose registry | no | F8 | a built-in pose a game needs to change can't be (the registry's poses lay over the solve: a game's own pose does it) |
+| `E.Shell` on a phone and a TV (its HUD buttons, two buttons lit, the toast's hidden place, the map's labels, a panel's words a pad can't scroll, the tip mid-screen) | deferred | F10 | a second source, or a plan of its own for the Shell on touch and at ten feet |
+| Input maps and reads (the touchpad in every map, no idle time, `input.move()` noting a steer) | deferred | F10 | a second source, or a plan of its own for input |
+| Lighting and glow (no tier for phones, an emissive draw through a sign) | deferred | F10 | a second source, or a plan of its own for lighting |
+| State a game must reset (`start({ boot: false })` booting for good, `rotateView`'s turn outliving a scene) | deferred | F10 | a second source, or a plan of its own |
+| Sound before a gesture (`hitFx`'s own sound) | deferred | F10 | a second source, or a plan of its own for sound |
+| Colours as arrays (a floor colour's glow read as an alpha) | deferred | F10 | a second source, or a plan of its own |
+| Pages inside the play file (no way home on a pad, storage in a hub's frame) | deferred | F10 | the owner's answers to the front door's questions 5 and 3 (`docs/HANDOFF-FRONT.md` section 8), or a second source |
+| The engine's words no language reaches (attributes: the corner's full-screen label, the touch buttons' and a HUD bar's `aria-label`) | deferred | F10 | a second source, or the next engine pass on languages |
 
 ## Sources
 
@@ -384,3 +392,76 @@ coming back from later sources is how a pattern shows, so it can be weighed agai
   index and the card point at the 3D manual; the drift fixed.
 - **Not acted on (yet):** none of the source's points. (A 3D kit still has no headless test in Node, the 3D world baking
   its textures on a page: F8.4's stand-in, which waits as F8.4 says.)
+
+### F10 · 2026-12-10 · the Waystone Hall's builders (A1 to A7, v0.109.0 to v0.115.0)
+
+- **Builder:** the coding agents that built the play file's front door from `docs/HANDOFF-FRONT.md`, a part a pull
+  request, each part a workflow of its own (a check of the plan's facts against the code, the build, an adversarial
+  review checked by skeptics), from 2026-12-08 to 2026-12-10. One source: the gaps are the hall's builders' own,
+  found as the parts went (1 to 6 while designing, 7 to 11 at A4, 12 to 14 in A6's facts check, 15 to 17 in A6's
+  build and review, 18 and 19 in A7's facts check, 20 while building A7).
+- **Handed:** the repository, the engine at each part (v0.108.12 to v0.114.0), under the plan's rule of no engine
+  change (its section 10).
+- **Built:** the Waystone Hall (`src/front/`, its contract `src/front/DESIGN.md`): Emberdeep's Rune Hall on the engine,
+  a station for every page of `src/labs.json`, the Board's notes to try, the Ember Gate's Continue, toys between pages,
+  on a phone, a desktop and a TV, in any language a page carries; `index.html`'s home since v0.113.0 (D123).
+- **Acted on:** worked around in the hall, on the public API, with no engine change (each workaround is in its code and
+  `src/front/DESIGN.md`); the engine itself is unchanged by them.
+- **Not acted on (yet):**
+  - **F10.1** · `E.Shell` on a phone and a TV · the Shell's HUD buttons (`.esh-hb`) are about 27 px, under the 44 px
+    touch standard. The hall makes every action a touch button (`touchButtons`, 44 px and more) and none an `.esh-hb`.
+    **Deferred:** a second source, or a plan for the Shell on touch.
+  - **F10.2** · pages inside the play file · the starters (`?play=2d`, `?play=3d`) and three carried labs (Scarfrunner,
+    the Vehicle Lab, the Track Lab) have no way home on a pad but Back or the hub; an "All pages" item in the engine's
+    pause menu for pages inside the play file would be an engine change (the front door's owner question 5).
+    **Deferred:** the owner's answer.
+  - **F10.3** · pages inside the play file · `E.store`'s comment says a sandboxed frame such as the hub's has no
+    storage, where 52in1's catalogue says its games keep theirs (owner question 3). The hall works either way, its
+    marks lasting the visit without storage. **Watch:** the owner's answer, from a device.
+  - **F10.4** · input maps and reads · `THIRDPERSON`'s map lacks the touchpad's Pad17, which `docs/CONTROLS.md` gives
+    every map; the hall and Emberdeep bind it by hand. **Deferred:** a second source, or the next change to the maps.
+  - **F10.5** · lighting and glow · the engine has no lighting tier for phones: the adventure kit's "fast" lighting is
+    its own pointer rule, so each game makes its own (the hall's, D131). **Deferred:** a second source.
+  - **F10.6** · state a game must reset · `game.start({ boot: false })` leaves the game booting for good (the flag is
+    set before that option's early return, and only a boot's end or a failed step clears it), so every later
+    `game.go()` is held; the standard test checks `boot: false` only for the splash and the first scene. The hall never
+    passes `boot`. **Deferred:** an engine fix with its test, in a plan of its own.
+  - **F10.7** · `E.Shell` on a phone and a TV · the Shell fills a screen's first button with gold and rings the focused
+    one, so once a pad moves the focus two buttons are lit, the gold the brighter (at ten feet it reads as the
+    cursor). The hall moves the gold with a shown focus in its own CSS. **Deferred.**
+  - **F10.8** · `E.Shell` on a phone and a TV · a hidden toast is wholly off the window only while it stands at the
+    Shell's top: a game that brings it lower works the hidden offset out again (the hall's -78 px). **Deferred.**
+  - **F10.9** · `E.Shell` on a phone and a TV · the Shell's map draws its labels in a fixed 12 px canvas font on a
+    720 px canvas scaled to fit: about 5 CSS px on an upright phone. No hall-side fix (a tap there opens the directory,
+    which names the wings). **Deferred.**
+  - **F10.10** · `E.Shell` on a phone and a TV · the Shell scrolls a panel only to keep the focused button in view, so
+    a screen whose buttons fit but whose words overflow can't be read to its end with a pad. The hall scrolls its
+    panels by the right stick. **Deferred.**
+  - **F10.11** · `E.Shell` on a phone and a TV · under 640 px the HUD's tip stands mid-screen, where on an upright phone
+    a long tip covers the followed hero. The hall stands it under its bar. **Deferred.**
+  - **F10.12** · sound before a gesture · `game.hitFx` plays its sound through `game.audio` unless `sound: false`, and
+    that first call makes the AudioContext, even before any gesture (a pad's press is none). The hall turns it off and
+    plays its own after its gesture flag. **Deferred:** a second source.
+  - **F10.13** · input maps and reads · the engine keeps no idle time (`input.anyPressed()` is one step's actions):
+    Emberdeep's title and the hall each count their own. **Watch:** a third game counting its own.
+  - **F10.14** · state a game must reset · a scene resets its view and the weather is cleared, but `rotateView`'s turn
+    outlives the scene (kept by `setView`): a game resets it with `game.resetCamera()`. **Watch.**
+  - **F10.15** · colours as arrays · `px.col` reads an array of four as `#rrggbbaa` (its fourth number an alpha out of
+    255), while a floor colour's fourth number is its glow, so a floor colour handed to `r.groundRing` draws nothing:
+    every station's ring was so drawn, unseen, from A2 until A6 drew it in a CSS colour. **Deferred.**
+  - **F10.16** · input maps and reads · `input.move()` is a read with a side effect (it notes the stick as steered,
+    which the flick rule reads), so a game can't ask whether a move is held without changing how the next flick is
+    read. The hall reads it only where its walk already does. **Watch.**
+  - **F10.17** · lighting and glow · `r.prop` takes no `solid`: under the canvas lighting an emissive draw comes back
+    over the lit frame through everything but a wall or a body, so a glow behind a sign or a crate shows on its face.
+    The hall draws its embers in depth instead. **Deferred.**
+  - **F10.18** · the engine's words no language reaches · the corner's full-screen button sets its `aria-label` and
+    `title` to a hard-coded "Full screen" or "Leave full screen", beside its own lines `engine.shell.fullscreen` and
+    `engine.shell.fullscreen_leave`. The hall passes `fullscreen: false`, so there it never shows: a gap seen on other
+    pages. **Deferred:** the next engine pass on languages.
+  - **F10.19** · the engine's words no language reaches · each touch button's `aria-label` is its raw action id
+    ('confirm', 'swing', 'waystone'), never its label; under `?lang=en-XA` at 390x844 the hall's three read so.
+    **Deferred:** the next engine pass on languages.
+  - **F10.20** · the engine's words no language reaches · a HUD bar's `aria-label` is its label, its value, a
+    hard-coded "of" and its max ("Life 3 of 5"). The hall shows no bar; a kit with one reads so under any language.
+    **Deferred:** the next engine pass on languages.

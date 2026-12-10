@@ -2151,7 +2151,8 @@ does; the toys' bits are in `game.stateHash`; case 10 replays exactly; and the k
 8. `docs/FEEDBACK-LOG.md`: a source `### F10 · <date> · the Waystone Hall's builders (A1 to A7, v0.109.0 to
    v0.115.0)`, in F8's form (Builder; Handed: the engine at each part; Built: the hall; Acted on: worked around in the
    hall, no engine change; Not acted on (yet)), with the nineteen gaps of section 9 (eleven at A4, fourteen from A6's
-   facts check, seventeen after A6's build and review, nineteen from A7's facts check) as points `**F10.1**` to
+   facts check, seventeen after A6's build and review, nineteen from A7's facts check; made at A7, a twentieth found
+   while building it, a HUD bar's `aria-label`, logged as `**F10.20**` under the last theme) as points `**F10.1**` to
    `**F10.19**`, each `· theme · text. **Deferred:** …` (or **Watch:**). The log counts sources per theme (a theme's
    threshold is three sources, or two from different model families: `docs/FEEDBACK-LOG.md:13-14`), and
    `doctrine:check` reads only `### F<n>` and `**F<n>.<m>**` (`tools/doctrine-check.mjs:156`). The Themes table gains a
@@ -2324,6 +2325,11 @@ Found while checking A7's facts (at v0.114.0): two engine words no language reac
     (engine:3264): a gap seen on other pages.
 19. Each touch button's `aria-label` is its raw action id ('confirm', 'swing', 'waystone': engine:1100), never its
     label; under `?lang=en-XA` at 390x844 the hall's three read so.
+
+Found while building A7 (reading the Shell's HUD for group 16's desktop pass), not in the hall:
+20. A HUD bar's `aria-label` is its label, its value and a hard-coded ' of ' and its max (engine:10365: "Life 3 of 5"),
+    the only other engine word in an attribute that no language reaches. The hall shows no bar (its HUD is the embers'
+    `counts`), so no hall-side work is needed; a kit with a life bar reads so under any language.
 
 ## 10. Traps, and what is out of scope
 
