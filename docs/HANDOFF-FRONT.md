@@ -1961,7 +1961,7 @@ file; `test:changed` is green; squash-merged; and the full `npm test` in the bac
    probe and header (:19-24, :207) with them. The kata's filmstrip skips the opening with a first key
    (`50-arrive.js:152` consumes it), then presses J four times, each within its step's recover (engine:5673-5678; the
    command in section 5's Filmstrips). Progress gets A5's commit (`bc4153d`).
-8. Section 9: the three engine gaps found checking A6's facts (12 to 14), and any found while building it, for A7's log.
+8. Section 9: the three engine gaps found checking A6's facts (12 to 14), and those found while building it (15, 16), for A7's log.
 
 Done when `front-test` drives every toy through `__front.toys` and the engine's input (group 18); no toy's state reads
 a real clock or the frame rate (`game.fps`, `game.hz`, `game.stats`, `performance.now`, `Date.now`): group 18 steps
@@ -2106,6 +2106,16 @@ Found while checking A6's facts (at v0.113.0), each worked around in the hall:
 14. A scene's `view` resets the view (engine:3554) and the weather is cleared (:4248), but `rotateView`'s turn outlives
     the scene (:3103, kept by `setView`, :3091): a game resets it with `game.resetCamera()` (:3106). (The screen filter
     outliving a scene is no gap: it is the player's Settings › Screen filter, engine:3707.)
+
+Found while building A6, each worked around in the hall:
+15. `px.col` reads an array of four as `#rrggbbaa` (`toHex`, engine:172, :370: its fourth number an alpha out of 255),
+    while a floor colour's fourth number (`floorTex`, the stress test's `RUNE` and `RUNE_HI`) is its glow: a floor
+    colour handed to `r.groundRing` draws nothing. Every station's ring was so drawn, unseen, from A2 until A6 drew it in
+    a CSS colour (`RUNE_COL.on`).
+16. `input.move()` is a read with a side effect: it notes the stick as steered (`_steerAt`, engine:1194), which the
+    flick rule reads (a flick the game read no steer for backs a menu out), so a game can't ask whether a move is held
+    without changing how the next flick is read. The idle reads it only where the hall's walk already does (no Shell
+    screen open, `60-toys.js` `stepIdle`).
 
 ## 10. Traps, and what is out of scope
 
