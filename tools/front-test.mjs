@@ -38,7 +38,9 @@
 //      the page's All labs come back pseudo-localised (the corner's menu label too: put back before the game is made),
 //      front:left gone and a later visit English; under ?lang=de the bar's Play Emberdeep keeps lang=de (from the first
 //      paint) and leaves front:left for the Gate, whose page's All labs comes back with it, and so do a card's Play and
-//      link, Open and record, the Gate's Continues and a link in the list view, whose anchors carry it (none without)
+//      link, Open and record, the Gate's Continues and a link in the list view, whose anchors carry it (none without);
+//      the bar's Play Emberdeep then Back leaves no front:left (a later All labs no old language), and a list view's
+//      start and a back-forward cache restore in the hall scene forget one
 //   8. the inbox loop (A2): #board focuses the first untried note; its Play and Back mark it tried (its words' hash, the
 //      version) and open the next note's card with Play focused, one fewer left; Mark untried; a reworded note untried;
 //      back by the back-forward cache, stubbed on the live hall and once for real (reported, never failed, when the
@@ -972,6 +974,33 @@ for (const [name, init] of [['', undefined], [', storage blocked', NOSTORE]]) {
   check(first && first[0] === '?play=emberdeep&lang=de' && !first[1] && code === 'en' && bar === '?play=emberdeep&lang=de' && left && left.key === back.gate && left.lang === 'de' && left.page === 'emberdeep' && back.search === '?lang=de' && back.hash === '#emberdeep' && back.card === back.gate && !errors.length,
     `under ?lang=de (the file has no de: ${code}): the bar's Play Emberdeep reads ${first && first[0]} at the first paint and goes to ${bar}, front:left the Gate's; Emberdeep's All labs comes back to ${back.search}${back.hash}, the Gate's card open`,
     `the bar's Play Emberdeep under ?lang=de: ${JSON.stringify({ first, code, bar, left, back })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+{
+  // (A7, from the review) a record its return never reads is forgotten: the bar's Play Emberdeep under ?lang=de, then
+  // Back (the address it left, #hall, no return) leaves no front:left, so a later All labs with none of its own
+  // (?#emberdeep, as after a page followed from the list view) comes back in the browser's language, not the old one;
+  // and so do a list view's start (the bar's Play from #list comes Back there) and a back-forward cache restore outside
+  // the leave scene (stubbed on the live hall), each finding a record set by hand
+  const { p, ctx, errors } = await open(PLAY + '?lang=de#hall'); await hallRuns(p);
+  const gate = await p.evaluate(() => __front.layout.gate);
+  await Promise.all([p.waitForURL(u => /[?&]play=emberdeep\b/.test(u), { timeout: 20000, waitUntil: 'commit' }).catch(() => {}), p.click('#front-play')]);
+  await p.waitForFunction(() => window.My3D2dge && My3D2dge.store, null, { timeout: 30000 }).catch(() => {});
+  const left = await p.evaluate(() => My3D2dge.store.get('front:left', null)).catch(() => null);
+  await p.goBack(); await hallRuns(p);   // (Playwright turns the back-forward cache off: the hall loads again at ?lang=de#hall)
+  const kept = await p.evaluate(() => [location.search + location.hash, My3D2dge.store.get('front:left', null)]).catch(e => [String(e)]);
+  await p.goto(PLAY + '?#emberdeep');
+  await p.waitForFunction(() => window.__front && __front.game.sceneName === 'hall' && __front.ui.screen === 'card', null, { timeout: 30000 }).catch(() => {});
+  const later = await p.evaluate(() => location.search + location.hash).catch(e => String(e));
+  const REC = { key: gate, v: '0.114.0', lang: 'de', page: 'emberdeep' };
+  await p.evaluate(r => My3D2dge.store.set('front:left', r), REC); await p.goto('about:blank'); await p.goto(PLAY + '#list');
+  await p.waitForFunction(() => window.__front && __front.game.sceneName === 'list', null, { timeout: 20000 }).catch(() => {});
+  const list = await p.evaluate(() => My3D2dge.store.get('front:left', null)).catch(e => String(e));
+  await p.goto('about:blank'); await p.goto(PLAY + '#hall'); await hallRuns(p);
+  const shown = await p.evaluate(r => { My3D2dge.store.set('front:left', r); window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); return [__front.game.sceneName, My3D2dge.store.get('front:left', null)]; }, REC).catch(e => [String(e)]);
+  check(left && left.key === gate && left.lang === 'de' && kept[0] === '?lang=de#hall' && kept[1] === null && later === '#emberdeep' && list === null && shown[0] === 'hall' && shown[1] === null && !errors.length,
+    `the bar's Play Emberdeep, then Back to ${kept[0]}: front:left forgotten, so a later All labs comes back to ${later} with no old language; a list view's start and a restore in the hall scene forget one too`,
+    `a record its return never reads: ${JSON.stringify({ left, kept, later, list, shown })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
 }
 {

@@ -52,14 +52,15 @@ function arrive(R) {
 }
 /** replace the address's hash (no new history entry, no hashchange) */
 const settle = h => { try { window.history.replaceState(window.history.state, '', location.pathname + location.search + '#' + h); } catch (e) { /* a sandboxed frame: the hash stays */ } };
-/** a return described by front:left (the address names its key or its page): its language back in the address if the
- *  way home dropped it (00-core.js has put it back before the game was made, but for a record with no page, left by an
- *  earlier version), and the record forgotten */
+/** a load's front:left read and forgotten, whatever the address (h): on a return it describes (the address names its
+ *  key or its page) its language back in the address if the way home dropped it (00-core.js has put it back before the
+ *  game was made, but for a record with no page, left by an earlier version). One the address doesn't describe goes too:
+ *  the bar's Play Emberdeep leaves the hash as it was, so its Back lands on #hall, and a record kept would bring that
+ *  language back to a much later All labs from a page that left none (the list view's) */
 function returned(h) {
-  const left = keep.get('left', null); if (!left || typeof left !== 'object') return;
-  const s = P.byKey[left.key], page = s ? s.play : null, key = h.startsWith('at/') ? h.slice(3) : h.startsWith('board/') ? 'check/' + h.slice(6) : null;
-  if (!s || (key !== left.key && h !== page)) return;
-  if (left.lang && !langOf()) {
+  const left = keep.get('left', null); if (left === null) return;
+  const s = left && typeof left === 'object' ? P.byKey[left.key] : null, page = s ? s.play : null, key = h.startsWith('at/') ? h.slice(3) : h.startsWith('board/') ? 'check/' + h.slice(6) : null;
+  if (s && (key === left.key || h === page) && left.lang && !langOf()) {
     try { window.history.replaceState(window.history.state, '', withParam(location.pathname + location.search + location.hash, 'lang=' + encodeURIComponent(left.lang))); E.lang.load(); E.lang.fillPage(document.getElementById('front-bar')); } catch (e) { /* a sandboxed frame: the browser's language */ }
   }
   keep.remove('left');
@@ -183,7 +184,8 @@ function openEnd(speak) {
 // pause; pagehide pauses only a pausable scene, and it is not): resume whatever paused it, close the Shell, and go to
 // the hall as the address now says
 addEventListener('pageshow', e => {
-  if (!e.persisted || PLAY.failed || game.sceneName !== 'leave') return;
+  if (!e.persisted || PLAY.failed) return;
+  if (game.sceneName !== 'leave') { keep.remove('left'); return; }   // (back from the bar's Play Emberdeep, which leaves from the hall or the list view: its record forgotten, as returned() forgets one)
   if (game.paused) game.resume();
   ui.hide(); F.leaving = null;
   const h = place(), R = routeOf(h); returned(h);

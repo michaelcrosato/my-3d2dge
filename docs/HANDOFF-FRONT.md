@@ -712,7 +712,7 @@ unseen on the frozen blank for its first .3 s (:3594, :3539) and opens on the ha
 
 **Coming back** to the station left:
 - The browser's Back lands on `#at/<key>` or `#board/<slug>` on the address as it was, its path and query kept
-  (`index.html#at/<key>`; `index.html?lang=fr#at/<key>`): `leave()` replaces only the hash (`50-arrive.js:76`), and
+  (`index.html#at/<key>`; `index.html?lang=fr#at/<key>`): `leave()` replaces only the hash (`50-arrive.js`), and
   only a carried page's All labs gives `?#` (below). So does the hub's back, if it steps the frame's history (owner
   question 10). A bfcache restore comes through `pageshow` with `persisted`, in the `leave` scene (Transitions,
   above): entering it cleared any pause (engine:3549), and `pagehide` paused it only if that scene is pausable
@@ -729,11 +729,12 @@ unseen on the frozen blank for its first .3 s (:3594, :3539) and opens on the ha
   brings you back (section 5's group 7, with `localStorage` throwing: by Back from A2, by All labs from A5).
 - On a return the left record describes (the hash names its page or key) with no `?lang=` in the address, if
   `front:left` has a `lang`, the hall puts `lang=` back into the address with `history.replaceState` and calls
-  `E.lang.load()` again (engine:1844), and `fillPage` on the bar, before the game starts (`returned()`,
-  `50-arrive.js:61-69`, run at `99-start.js:203`); it then clears `front:left`. Every word the hall shows is worked out
-  as it shows, so all of them come back in that language. What the engine made at `new E.Game` (`00-core.js:50`, before
-  :203) does not: the corner's menu label (engine:3864, shown on a phone) keeps the language of the address as it came.
-  A7 either logs this or puts the language back before `00-core.js:50` makes the game (A7 item 1). With storage
+  `E.lang.load()` again (engine:1844), and `fillPage` on the bar, before the game starts (`returned()` in
+  `50-arrive.js`, run at the hall's start in `99-start.js`); it then clears `front:left`. Every word the hall shows is
+  worked out as it shows, so all of them come back in that language. What the engine made at `new E.Game` (`00-core.js`,
+  before that start) does not: the corner's menu label (engine:3864, shown on a phone) keeps the language of the
+  address as it came.
+  A7 either logs this or puts the language back before `00-core.js` makes the game (A7 item 1). With storage
   blocked, the browser's language shows.
   Made at A7 (a call, its own commit): the language goes back before the game is made. `front:left` names the page
   left too (`{ key, v, lang, page }`, `leave()`), so `00-core.js` can tell a return it describes (`#at/<key>`,
@@ -742,6 +743,14 @@ unseen on the frozen blank for its first .3 s (:3594, :3539) and opens on the ha
   group 7 reads it as `[Méñú ··]` after an All labs from `?lang=en-XA#at/line/emberwell`). `returned()` still checks
   the record against the plan and forgets it, and puts the language back itself only for a record with no `page`,
   left by v0.114.0 or earlier (after the game is made: its corner keeps the address's first language).
+  Made at A7, from the review: any load forgets the record, whether or not it describes it (`returned()` at the start,
+  a list view's start, a back-forward cache restore outside the `leave` scene). The bar's Play Emberdeep leaves the hash
+  as it was (its Back comes to the hall as it was left, not to the Gate's card), so its Back describes no return, and
+  the record it kept brought that language back to a much later All labs from a page left without one. Only a
+  station's leave and the bar's Play Emberdeep (once the hall runs) write `front:left`: a page followed from the list
+  view carries `?lang=` out (A7 item 2) but comes back by its All labs in the browser's language (Back keeps it).
+  Section 5's group 7 reads both: the bar's Play and Back leaving no record, and a list view's start and a restore in
+  the hall scene forgetting one.
 - Scarfrunner, the Vehicle Lab, the Track Lab and the starters (`?play=2d`, `?play=3d`) have no labs link: their way
   home is Back or the hub (owner question 5).
 

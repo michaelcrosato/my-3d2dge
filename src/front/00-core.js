@@ -60,7 +60,7 @@ const carry = a => { const l = langOf(), h = a.getAttribute('href') || ''; if (l
 // #board/<slug>, or its page, #<page id>, where a carried page's All labs drops the query) with no ?lang= in the address
 // and one in the record has it put back, and E.lang reads the address again, before the game is made: so the words the
 // engine makes with the game (the corner's menu label) come back in it too, as every word the hall shows does
-// (returned(), 50-arrive.js, checks the record against the plan and forgets it)
+// (returned(), 50-arrive.js, checks the record against the plan and forgets it, as it forgets one no return reads)
 {
   const L = keep.get('left', null), h = place();
   if (L && typeof L === 'object' && typeof L.lang === 'string' && L.lang && !langOf() && (h === 'at/' + L.key || (h.startsWith('board/') && 'check/' + h.slice(6) === L.key) || (!!L.page && h === L.page)))

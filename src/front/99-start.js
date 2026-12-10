@@ -207,7 +207,7 @@ game.hook('input', dt => {
 
 // the words the page holds (the bar's), in the player's language, and the count of notes left to try
 const START = listForm() ? null : place(), R0 = START === null ? null : routeOf(START);
-if (START !== null) returned(START);   // (a return's language back in the address before a word shows)
+if (START !== null) returned(START); else keep.remove('left');   // (a return's language back in the address before a word shows; a list view's start describes no return: the bar's Play from #list comes Back there)
 E.lang.fillPage(document.getElementById('front-bar'));
 barCount();
 

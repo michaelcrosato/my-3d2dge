@@ -135,10 +135,15 @@ needs storage).
   it (`carry`, put on at the hall's start, once the plan has read their addresses; never without `?lang=`), so does an
   anchor the hall makes from one of them (another hero's Continue), one made without it (Open and record's, from the
   route) is clicked as a copy with `&lang=`, and the bar's Play Emberdeep carries it from the first paint (the list's
-  tail) and leaves `front:left` for the Gate. A way home that drops the query (All labs) gets it back: before
-  the game is made (`00-core.js`), a load at the address `front:left` describes puts `lang=` into the address and has
-  `E.lang` read it again, so the engine's own words made with the game come back in it too; `returned()` checks the
-  record against the plan and forgets it. With storage blocked, the browser's language shows.
+  tail) and leaves `front:left` for the Gate once the hall runs. A way home that drops the query (All labs) gets it
+  back where `front:left` was written: before the game is made (`00-core.js`), a load at the address `front:left`
+  describes puts `lang=` into the address and has `E.lang` read it again, so the engine's own words made with the game
+  come back in it too; `returned()` checks the record against the plan and forgets it. Any other load forgets it too
+  (`returned()` at the start, a list view's start, a back-forward cache restore outside the leave scene): the bar's
+  Play Emberdeep leaves the hash as it was, so its Back describes no return, and a record kept would bring an old
+  language back to a later All labs. A page followed from the list view (or from the bar before the hall runs) carries
+  `?lang=` out but leaves no `front:left`, so its All labs comes back in the browser's language; Back keeps it. With
+  storage blocked, the browser's language shows.
 - **The list view** (`#list`, the bar's Every page, L, the pause menu's or the directory's Every page): the list shown
   over the hall in a scene of its own whose input map holds only the keys that bring the hall back (cancel) and the
   pad's (the d-pad steps through the links, ✕ follows one, each an action of its own, never `start` or `pause`), so
