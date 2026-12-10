@@ -13284,7 +13284,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="5935ad2081d4" data-file="src/front">
+<script type="text/plain" data-part="49ca51ca8897" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -14922,8 +14922,14 @@ for (const a of document.querySelectorAll('#front-bar a:not([href^="#"])')) a.ad
 });
 // the bar dims while a pad is in use (html.front-pad, .35: page/head.html), the hall's alone (the list view's pad steps
 // through its links, so there it stays whole), and is whole again at a key, a click or a touch; read every step, paused
-// or not, so a press in the pause menu counts
-game.hook('input', () => de.classList.toggle('front-pad', game.input.lastDevice === 'gamepad'));
+// or not, so a press in the pause menu counts. And the right stick scrolls an open screen's panel, 600 px a second at
+// full tilt: the Shell scrolls one only to keep the focus in view, and a card's buttons all stand beside its words on a
+// TV, so a pad never reached a long note's last lines (the page's scroll alone: nothing the game reads)
+game.hook('input', dt => {
+  const I = game.input; de.classList.toggle('front-pad', I.lastDevice === 'gamepad');
+  const a = ui.screen && I.padAim, m = a && a[1] && ui.root && ui.root.querySelector('.esh-sh .esh-mod');
+  if (m) m.scrollTop += a[1] * 600 * dt;
+});
 
 // the words the page holds (the bar's), in the player's language, and the count of notes left to try
 const START = listForm() ? null : place(), R0 = START === null ? null : routeOf(START);

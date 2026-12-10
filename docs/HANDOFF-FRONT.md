@@ -785,11 +785,19 @@ on a landscape window 900 px or more across and 500 or more tall each of the hal
 words (kicker, title, text, footer and hints) left and its buttons right, in a panel 780 Shell px wide; where the
 Shell's scale is 1.22 or more (the window 1,070 px or more across and 602 or more tall) its buttons are 36 Shell px
 tall with 6 between: 79 CSS px at 1920x1080 and 53 at 1280x800, never under 44. A page keeps its six rows (`PER`), and
-the directory, a page of the inbox and of a wing, a note's card and the pause menu stand unscrolled at 1920x1080,
-1280x800 and 1024x768 (group 17 reads the first three, the pause menu and the map at the first two sizes). The
+the directory, a page of the inbox and of a wing and the pause menu stand unscrolled at 1920x1080, 1280x800 and
+1024x768 (group 17 reads them and the map at the first two sizes). A note's card does not (corrected at the review: the
+one note first measured was short): its buttons all stand beside its words, but the words of 28 of the 31 notes run
+past the panel's foot at 1920x1080 (the road's by 517 px), 24 at 1280x800 and 15 at 1024x768, and the Shell scrolls a
+panel only to keep the focus in view (engine:10593, :10829), so a pad never reached their last lines (Look for, the
+tried mark, the 3D notice, Open and record's save): the right stick scrolls them (below). The
 settings, the controls and the map (`.esh-wide`) keep their own layouts, and a phone, upright or on its side, its one
 column. The buttons stay one list in one column, so the d-pad (which steps the Shell's focus through a list, never a
 grid) moves down them as before.
+Made at A4, from the review (`99-start.js`, the input hook): while a Shell screen is open the right stick scrolls its
+panel (`.esh-sh .esh-mod`), 600 px a second at full tilt (`game.input.padAim`: DOM only, nothing the game reads, and a
+replay's recorded pad readings scroll it alike); group 17 scrolls the longest note's card to its last words and back.
+The Shell has no pad scroll of a panel's words of its own (section 9).
 Made at A4 (`99-start.js` `hudFor`): by a place the hall names USE's key or button in the engine's own glyph, the
 Shell's prompt by act (`prompt: { act: 'confirm' }`: E on a keyboard, ✕ on a pad, A with Xbox symbols), under the
 engine's Interact, saying Open, or Talk by Ilsa (`front.prompt.*`), at the foot of the screen; not on touch, where
@@ -1378,6 +1386,7 @@ translator and needs a logged deviation first.
     the prompt's E and then ✕, the hints' ✕ and ○, the map's words naming △, and the pause menu unscrolled too; and the
     gold moving with the focus, and the Shell's toast below the bar and, once gone, above the window. From the review:
     every screen it measures is on opaque paper.
+    The longest note's card (it overflows at both sizes) is scrolled to its last words and back by the right stick.
 18. **Toys (A6).** Through `__front`: the kata hits all three dummies in four swings; six lit braziers set
     `front:braziers`; seven embers set `front:embers`; each pad changes its engine state and shows its tip, and RESET
     restores the view, weather, lights, filter and `timeScale`; the idle kata starts after 8 s. After 30 s without

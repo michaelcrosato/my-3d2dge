@@ -88,8 +88,9 @@
 //      d-pad's focus (one button lit); every station reached by the pad alone through the waystone (wing, page and row;
 //      the notes through its To check); Create opens the map tapped and held, never with Options (the hub's chord), and
 //      the touchpad too, its words naming the waystone's button; no screen scrolling at 1920x1080 and 1280x800 (the
-//      directory, a page of a wing and of the inbox, the pause menu, the map), each on opaque paper; the Shell's toast there
-//      below the bar, and wholly above the window once gone
+//      directory, a page of a wing and of the inbox, the pause menu, the map), each on opaque paper; the longest note's
+//      card, which overflows, scrolled to its last words and back by the right stick; the Shell's toast there below the
+//      bar, and wholly above the window once gone
 // It serves the repository as tools/labs-test.mjs does (tools/routes.json) and opens the file from disk; CHROMIUM_PATH
 // picks a browser. FRONT_TIMING=report (tools/test-run.mjs --all sets it) prints the timings the later groups take and
 // never fails on them. Usage: node tools/front-test.mjs (run node tools/build.mjs first). Exit code 1 on a failure.
@@ -1724,10 +1725,11 @@ for (const args of [['#hall'], ['#board', '--keys', 'down']]) {
 console.log('17. pad and TV (1920x1080, a stubbed pad)');
 {
   // a pad of 18 buttons (Pad17, the touchpad, included), stubbed: __pad([i, ...]) holds those buttons down, __pad([])
-  // lets them go. The engine reads the pad once a step, so a press is held until the engine has read it down (its
-  // input's padPrev) and let go until it has read it up: one press a step, however slow the machine
-  const PAD = `{ let on = new Set(); window.__pad = a => { on = new Set(a); };
-    Object.defineProperty(navigator, 'getGamepads', { value: () => [{ id: 'a test pad', index: 0, connected: true, mapping: 'standard', timestamp: performance.now(), axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, (_, i) => ({ pressed: on.has(i), touched: on.has(i), value: on.has(i) ? 1 : 0 })) }] }); }`;
+  // lets them go (__pad([], axes): its sticks pushed so, centred again by the next __pad). The engine reads the pad once
+  // a step, so a press is held until the engine has read it down (its input's padPrev) and let go until it has read it
+  // up: one press a step, however slow the machine
+  const PAD = `{ let on = new Set(), ax = [0, 0, 0, 0]; window.__pad = (a, x) => { on = new Set(a); ax = x || [0, 0, 0, 0]; };
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [{ id: 'a test pad', index: 0, connected: true, mapping: 'standard', timestamp: performance.now(), axes: ax.slice(), buttons: Array.from({ length: 18 }, (_, i) => ({ pressed: on.has(i), touched: on.has(i), value: on.has(i) ? 1 : 0 })) }] }); }`;
   const { p, ctx, errors } = await open(PLAY + '#hall', { init: PAD, viewport: { width: 1920, height: 1080 } }); await hallRuns(p); await p.waitForTimeout(400);
   const until = (fn, arg, ms = 10000) => p.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
   let presses = 0;
@@ -1832,6 +1834,24 @@ console.log('17. pad and TV (1920x1080, a stubbed pad)');
   const fits = f => f.scroll !== null && f.scroll <= 0 && f.screen && (f.what !== 'the map' || (f.map && f.map[1] >= 300)) && (!/page/.test(f.what) || f.rows === 8) && /^rgb\(/.test(f.paper);
   check(fit.every(fits) && !errors.length, `no screen scrolls at 1920x1080 or 1280x800, each on opaque paper (${fit[0] && fit[0].paper}): the directory, a page of six rows (the Forge's, the inbox's) with its Previous and Next, the pause menu and the map (drawn ${fit.filter(f => f.map).map(f => f.map.join('x')).join(' and ')})`,
     `screens that scroll: ${JSON.stringify(fit.filter(f => !fits(f)))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // a note's card stands in two columns there, its buttons all in view beside its words, so the Shell's focus never
+  // scrolls it: the longest note's card (the most words past its panel's foot at 1920x1080) overflows, and the right
+  // stick held down scrolls its panel to its last words, held up back to its top (99-start.js's input hook)
+  await p.setViewportSize({ width: 1920, height: 1080 }); await p.waitForTimeout(300);
+  const longest = await p.evaluate(() => { let best = null; for (const s of __front.layout.wings.board) { __front.ui.hide(); __front.open(s.key); const m = document.querySelector('.esh-sh .esh-mod'), o = m.scrollHeight - m.clientHeight; if (!best || o > best[1]) best = [s.key, o]; } __front.ui.hide(); return best; });
+  const reach = [];
+  for (const [w, h] of [[1920, 1080], [1280, 800]]) {
+    await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(300);
+    await p.evaluate(k => { __front.ui.hide(); __front.open(k); }, longest[0]); await p.waitForTimeout(250);
+    const sc = () => p.evaluate(() => { const m = document.querySelector('.esh-sh .esh-mod'); return m ? [Math.round(m.scrollTop), m.scrollHeight - m.clientHeight] : null; });
+    const s0 = await sc();
+    await p.evaluate(() => __pad([], [0, 0, 0, 1])); const end = await until(() => { const m = document.querySelector('.esh-sh .esh-mod'); return m && m.scrollTop >= m.scrollHeight - m.clientHeight - 1; }, null, 6000); const s1 = await sc();
+    await p.evaluate(() => __pad([], [0, 0, 0, -1])); const top = await until(() => { const m = document.querySelector('.esh-sh .esh-mod'); return m && m.scrollTop <= 0; }, null, 6000); const s2 = await sc();
+    await p.evaluate(() => __pad([])); reach.push({ size: w + 'x' + h, s0, end, s1, top, s2, screen: await p.evaluate(() => __front.ui.screen) });
+  }
+  await p.evaluate(() => __front.ui.hide()); await p.waitForTimeout(200);
+  check(reach.every(r => r.s0 && r.s0[0] === 0 && r.s0[1] > 0 && r.end && r.top && r.screen === 'card') && !errors.length, `the longest note's card (${longest[0]}) overflows its panel (${reach.map(r => r.s0 && r.s0[1]).join(' and ')} px at 1920x1080 and 1280x800), and the right stick scrolls it to its last words and back`,
+    `a long card by the right stick: ${JSON.stringify({ longest, reach })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   // the Shell's toast, which the hall brings 48 Shell px lower on a screen this wide: shown, below the bar; gone, wholly
   // above the window (risen as far, so none of it is left showing under the bar)
   const toasts = [];
