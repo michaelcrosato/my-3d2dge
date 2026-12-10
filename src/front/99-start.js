@@ -63,10 +63,11 @@ function clickAt(c) {
  *  engine's own glyph (E on a keyboard, ✕ on a pad: the Shell's prompt by act), and by the dummies SWING's, but on touch,
  *  where their own buttons say it; and on a desktop and a TV the minimap, the ! marks on it and a click on it the map
  *  (40-cards.js; none under a coarse pointer, where the pause menu's Map is the way) */
-function hudFor(near) {
+function hudFor(near, toy) {
   const p = near && P.placeOf[near], q = p && p.kind === 'scaffold' && p.entry.question, touch = game.input.lastDevice === 'touch';
   ui.hud({ tip: q ? { title: titleOf(p), text: say(lineOf(p) + '.question', null, q) } : null,
-    prompt: touch ? null : near ? { act: 'confirm', label: near === 'ilsa' ? say('front.prompt.talk', null, 'Talk') : say('front.prompt.open', null, 'Open') }
+    prompt: touch ? null : toy ? { act: 'confirm', label: say('front.prompt.light', null, 'Light') }
+      : near ? { act: 'confirm', label: near === 'ilsa' ? say('front.prompt.talk', null, 'Talk') : say('front.prompt.open', null, 'Open') }
       : byDummies() ? { act: 'swing', label: say('action.swing', null, 'Swing') } : null,
     minimap: LIGHT.rule ? { map, at: hero, markers: [...markedPlaces()].map(k => ({ x: P.placeOf[k].px, y: P.placeOf[k].py, kind: 'diamond', color: '#ffcc55' })), onClick: () => openMap(), camera: true } : null });
 }
@@ -88,10 +89,10 @@ const hallScene = {
   },
   exit() { openEnd(false); },   // (leaving the hall during the opening: L, Every page, Play, a waystone jump)
   update(dt) {
-    const I = game.input, open = !!ui.screen, near = nearest();
-    I.touchSet('confirm', near === 'ilsa' ? say('front.touch.talk', null, 'TALK') : say('front.touch.open', null, 'OPEN'), !!near && !open);
+    const I = game.input, open = !!ui.screen, toy = toyNear(), near = toy ? null : nearest();   // (a toy first: 60-toys.js)
+    I.touchSet('confirm', toy ? say('front.touch.light', null, 'LIGHT') : near === 'ilsa' ? say('front.touch.talk', null, 'TALK') : say('front.touch.open', null, 'OPEN'), !!(toy || near) && !open);
     I.touchSet('waystone', say('front.touch.waystone', null, 'TRAVEL'), !open);
-    if (stepOpening(dt)) { ui.hud(); stepIlsa(dt); stepWorld(dt); stepRunes(); stepKata(dt); LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2); return; }   // (the opening holds the step, the HUD away: 50-arrive.js)
+    if (stepOpening(dt)) { ui.hud(); stepIlsa(dt); stepWorld(dt); stepRunes(); stepKata(dt); stepToys(dt); LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2); return; }   // (the opening holds the step, the HUD away: 50-arrive.js)
     const c = open || wasOpen ? null : I.clicked(); wasOpen = open;   // (a click in the step a screen closed was the screen's)
     if (!open) welcome(START !== null && R0 && !Object.keys(R0).length, !!(R0 && R0.iris));   // (Ilsa's word, once a visit: 30-hero.js)
     if (!open) {   // (while a screen is open the Shell holds every action back)
@@ -99,11 +100,13 @@ const hallScene = {
       if (I.pressed('waystone')) { directory(); return; }
       if (I.pressed('inbox')) { inbox(); return; }
       if (I.pressed('map')) { openMap(); return; }
-      if (I.pressed('confirm') && near) { openPlace(near); return; }
+      if (I.pressed('confirm') && toy) useToy(toy);
+      else if (I.pressed('confirm') && near) { openPlace(near); return; }
       if (I.buffered('swing') && swing()) I.consume('swing');   // (the kata: 60-toys.js)
       if (c) clickAt(c);
     }
-    stepKata(dt); stepHero(dt); stepIlsa(dt); stepWorld(dt); stepRunes(); hudFor(nearest());
+    stepKata(dt); stepHero(dt); stepIlsa(dt); stepWorld(dt); stepRunes(); stepToys(dt);   // (the toys: 60-toys.js)
+    const t2 = toyNear(); hudFor(t2 ? null : nearest(), t2);
     // the logo fades once he moves off the circle, a key is pressed or a screen opens (the opening's at his landing)
     if (LOGO_A.to && (I.anyPressed() || open || Math.hypot(hero.x - C0.x, hero.y - C0.y) > 12)) LOGO_A.to = 0;
     LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2);

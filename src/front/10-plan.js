@@ -31,10 +31,11 @@ const SLOTS = {
 const WINGS = ['board', 'road', 'forge', 'vault', 'workshop', 'annex'];
 const SIGNS_AT = { road: [29, 38], forge: [45, 54], workshop: [18, 50], vault: [57, 41] };
 const ANNEX = { x0: 17, x1: 46, y0: 62, cols: [21, 24, 27, 30, 33, 36, 39, 42] };   // a row of 8 plinths a section, 4 cells apart
-/** the toys' cells (A6; docs/HANDOFF-FRONT.md 3.5): the three training dummies by the Hall's south wall (blocked, each
- *  with its ring the cell south of it, where he stands to swing: the Annex's door, x30-34 at y59, still reached
- *  between them) */
-const TOY_CELLS = { dummies: [[29, 57], [32, 57], [35, 57]] };
+/** the toys' cells (A6; docs/HANDOFF-FRONT.md 3.5), clear of every slot, ring and sign: the three training dummies by
+ *  the Hall's south wall (blocked, each with its ring the cell south of it, where he stands to swing: the Annex's door,
+ *  x30-34 at y59, still reached between them); the six cold braziers (blocked), in the Forge, the Vault, the Workshop,
+ *  two on the road (either side of its milestones) and in the Gate's apse */
+const TOY_CELLS = { dummies: [[29, 57], [32, 57], [35, 57]], braziers: [[61, 45], [65, 34], [8, 47], [30, 21], [34, 26], [40, 8]] };
 
 /** an anchor's address as the list wrote it (a string stands for one) */
 const hrefOf = a => !a ? '' : typeof a === 'string' ? a : a.getAttribute('href') || '';
@@ -122,8 +123,8 @@ function plan(labs, cards) {
   // of it; the dummies blocked, so the map, its walk and a click all walk round them (the map copies blocked when it is
   // made: 20-world.js)
   const toy = ([cx, cy]) => ({ cx, cy, rx: cx, ry: cy + 1, x: (cx + .5) * T, y: (cy + .5) * T });
-  const toys = { dummies: TOY_CELLS.dummies.map(toy) };
-  for (const t of toys.dummies) blocked[t.cy * w + t.cx] = 1;
+  const toys = { dummies: TOY_CELLS.dummies.map(toy), braziers: TOY_CELLS.braziers.map(toy) };
+  for (const t of toys.dummies.concat(toys.braziers)) blocked[t.cy * w + t.cx] = 1;
   const placeOf = Object.create(null); for (const p of places) placeOf[p.key] = p;
   // each note's !: the station outside To check whose own address is the note's; else one with a link to it; else the
   // first with its page; else the Board alone

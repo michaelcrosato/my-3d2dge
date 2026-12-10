@@ -145,8 +145,74 @@ function drawDummies(r) {
     r.actor(d.x, d.y, 0, (g, ox, oy) => d.body.draw(g, ox, oy, r.view));
   }
 }
+/* ---------- the cold braziers (A6; 3.5's Toys): six bowls of cold coals at the plan's cells (10-plan.js TOY_CELLS), each
+ * lit by USE beside it (LIGHT on touch: its own near test, toyNear, before the places', 99-start.js) or __front.toys.light,
+ * catching with a burst of embers and a chime, and burning from then on as the Hall's four do (05-look.js: Emberdeep's
+ * bowl, flame and light; a phone's halo, never a glow baked into the floor). Each lit one feeds the Ember Gate's fire
+ * (gateSize, its halo, flames and light: never a re-bake), and the sixth makes it roar. Kept in front:braziers (a bit a
+ * brazier; with storage blocked, for the visit). A load that finds them all lit shows the Gate roaring and plays no roar
+ * (the runes' rule) ---------- */
+/** a bitmask kept under front:<key>, of n bits (anything else is none) */
+const keptBits = (key, n) => { const v = keep.get(key, 0); return Number.isInteger(v) && v > 0 ? v & ((1 << n) - 1) : 0; };
+/** the cold braziers: where each stands and its flame's phase */
+const COLD = P.toys.braziers.map((b, i) => Object.assign({ phase: 1.7 + i * 1.9 }, b));
+/** the toys' records: lit, the cold braziers burning (a bit each); roar, the game time the Gate last roared (null: not
+ *  this visit) */
+const TOY = { lit: keptBits('braziers', COLD.length), roar: null };
+const ALL_LIT = (1 << COLD.length) - 1;
+/** how many bits of a mask are set */
+const nBits = m => { let n = 0; for (; m; m &= m - 1) n++; return n; };
+/** how much the Gate's fire grows with each brazier lit, at the roar, and how long a roar's burst lasts (s) */
+const GATE_GROW = { brazier: .07, roar: .15, roarS: 1.6 };
+/** the Ember Gate's fire's size: 1, then more with each brazier lit, and more at the roar (a burst of it for its first
+ *  seconds) */
+function gateSize() {
+  const G = GATE_GROW, n = nBits(TOY.lit), b = TOY.roar === null ? 0 : Math.max(0, 1 - (game.time - TOY.roar) / G.roarS);
+  return 1 + n * G.brazier + (TOY.lit === ALL_LIT ? G.roar : 0) + b * .35;
+}
+/** light cold brazier i: it catches, with embers and a chime, and is kept; the sixth makes the Gate roar. False if it
+ *  burns already (or there is none) */
+function lightBrazier(i) {
+  const b = COLD[i]; if (!b || TOY.lit >> i & 1) return false;
+  TOY.lit |= 1 << i; keep.set('braziers', TOY.lit); sound('chime');   // (with storage blocked, for the visit)
+  burst(b.x, b.y, 14, 12, BRAZIER.color);
+  if (TOY.lit === ALL_LIT) {   // the Gate roars: its fire's burst, a ring of sparks and a chime
+    TOY.roar = game.time; const g = P.gate && P.placeOf[P.gate];
+    if (g) { burst(g.px, g.py, 10, 30, '#ffd36a'); game.particles.ring(g.px, g.py, 4, 40, '#ff9a4a', .5); }
+  }
+  return true;
+}
+/** n embers thrown up from (x, y, z), in colour c (the toys' own stream) */
+function burst(x, y, z, n, c) {
+  for (let k = 0; k < n; k++) game.particles.add({ kind: 'ember', x: x + (TOY_RNG() - .5) * 6, y: y + (TOY_RNG() - .5) * 6, z, vx: (TOY_RNG() - .5) * 40, vy: (TOY_RNG() - .5) * 40, vz: 40 + TOY_RNG() * 50, max: .8 + TOY_RNG() * .6, color: c });
+}
+/** the lit ones' embers rising, as the Hall's four's do (05-look.js EMBERS: eight a second among four) */
+function stepCold(dt) {
+  const n = nBits(TOY.lit); if (!n || TOY_RNG() >= dt * EMBERS.rate * n / 4) return;
+  let k = Math.floor(TOY_RNG() * n); const b = COLD.find((_, i) => TOY.lit >> i & 1 && !k--), s = EMBERS.spread, v = EMBERS.v;
+  game.particles.add({ kind: 'ember', x: b.x + (TOY_RNG() - .5) * s, y: b.y + (TOY_RNG() - .5) * s, z: EMBERS.z, vx: (TOY_RNG() - .5) * v, vy: (TOY_RNG() - .5) * v, vz: EMBERS.vz[0] + TOY_RNG() * EMBERS.vz[1], max: EMBERS.max, color: EMBERS.color });
+}
+/** the cold braziers: a cold one its bowl alone, a lit one its bowl, its fire, its halo (unlit) or its light (lit) */
+function drawCold(r) {
+  const t = game.time, L = game.lights;
+  COLD.forEach((b, i) => {
+    if (!(TOY.lit >> i & 1)) { if (r.visible(b.x, b.y, 0)) r.queue(b.x, b.y, 0, g => drawBrazierBase(g, r, b)); return; }
+    const bt = t + b.phase; queueBrazier(r, { x: b.x, y: b.y, t: bt, color: BRAZIER.color }); fireHalo(r, b.x, b.y, 14, bt);
+    if (L.enabled && r.visible(b.x, b.y, 0, 200, 200, 200)) L.add(b.x, b.y, BRAZIER.z, BRAZIER.radius, BRAZIER.i * flicker(bt), { color: BRAZIER.color });
+  });
+}
+/** the toy he is by, that USE works (99-start.js, before the places): { kind: 'brazier', i } a cold brazier beside him,
+ *  or null */
+function toyNear() {
+  for (let i = 0; i < COLD.length; i++) if (!(TOY.lit >> i & 1) && Math.hypot(hero.x - COLD[i].x, hero.y - COLD[i].y) < 24) return { kind: 'brazier', i };
+  return null;
+}
+/** USE on the toy he is by */
+function useToy(t) { if (t.kind === 'brazier') lightBrazier(t.i); }
 /** the toys drawn (drawWorld, 20-world.js) */
-function drawToys(r) { drawDummies(r); }
+function drawToys(r) { drawDummies(r); drawCold(r); }
+/** the toys' step, in the hall's update after his (the kata's, before his, is stepKata): the braziers' embers */
+function stepToys(dt) { stepCold(dt); }
 /* ---------- the toys' handle (99-start.js: __front.toys; docs/HANDOFF-FRONT.md 4.6) and their bits in the session's
  * checksum (game.stateHash) and debug.snapshot() ---------- */
 const toyHandle = {
@@ -154,9 +220,16 @@ const toyHandle = {
    *  ('wind', 'active', 'recover'; null when no hit swings) */
   get kata() { return { step: CHAIN.step, phase: CHAIN.busy ? CHAIN.current.phase : null }; },
   /** the dummies: where each stands (x, y), its lean (ax, ay) and the hits it has taken */
-  get dummies() { return DUMMIES.map(d => ({ x: d.x, y: d.y, ax: d.body.ax, ay: d.body.ay, hits: d.hits })); }
+  get dummies() { return DUMMIES.map(d => ({ x: d.x, y: d.y, ax: d.body.ax, ay: d.body.ay, hits: d.hits })); },
+  /** the cold braziers: where each stands (x, y) and whether it burns (lit); light(i), as USE beside it does (false if it
+   *  burns already) */
+  get braziers() { return COLD.map((b, i) => ({ x: b.x, y: b.y, lit: !!(TOY.lit >> i & 1) })); }, light: i => lightBrazier(i),
+  /** the Ember Gate's fire: size (1, growing with the braziers lit), roar (all six lit) and roared (the game time its
+   *  roar began this visit, or null) */
+  get gate() { return { size: gateSize(), roar: TOY.lit === ALL_LIT, roared: TOY.roar }; }
 };
-/** the toys' state for the session's checksum: the kata's step and phase, the dummies' leans (hundredths) */
-const toyHash = () => [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : '', ...DUMMIES.flatMap(d => [Math.round(d.body.ax * 100), Math.round(d.body.ay * 100)])];
-/** the toys for debug.snapshot(): the kata's step and phase, each dummy's hits */
-const toySnap = () => ({ kata: [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : null], dummies: DUMMIES.map(d => d.hits) });
+/** the toys' state for the session's checksum: the kata's step and phase, the dummies' leans (hundredths), the braziers
+ *  lit (a bitmask) */
+const toyHash = () => [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : '', ...DUMMIES.flatMap(d => [Math.round(d.body.ax * 100), Math.round(d.body.ay * 100)]), TOY.lit];
+/** the toys for debug.snapshot(): the kata's step and phase, each dummy's hits, the braziers lit */
+const toySnap = () => ({ kata: [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : null], dummies: DUMMIES.map(d => d.hits), lit: TOY.lit });

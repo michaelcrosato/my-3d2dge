@@ -169,8 +169,10 @@
     "front.toast.unkept.text": "This browser keeps nothing for this page: a mark lasts until you open another page.",
     "front.toast.lost": "Nowhere here by that name",
     "front.toast.lost.text": "#{place} names no place in the hall: here is the rune circle.",
+    "front.prompt.light": "Light",
     "front.prompt.open": "Open",
     "front.prompt.talk": "Talk",
+    "front.touch.light": "LIGHT",
     "front.touch.open": "OPEN",
     "front.touch.talk": "TALK",
     "front.touch.waystone": "TRAVEL",
@@ -844,8 +846,10 @@
     "front.toast.unkept.text": "That notice's words.",
     "front.toast.lost": "A notice's title: the address names no place the hall knows.",
     "front.toast.lost.text": "That notice's words: {place} is the address's part after its #, kept as it is.",
+    "front.prompt.light": "The prompt at the foot of the screen by a cold brazier (with a keyboard or a controller): its key or button lights it. A word or two.",
     "front.prompt.open": "The prompt at the foot of the screen by a station (with a keyboard or a controller): its key or button opens the station's card. A word or two.",
     "front.prompt.talk": "The prompt at the foot of the screen by Ilsa (with a keyboard or a controller): its key or button hears what she has to say. A word or two.",
+    "front.touch.light": "A touch button's label, shown by a cold brazier: light it. A word or two: it sits in a small round button.",
     "front.touch.open": "A touch button's label, shown by a station: open its card. A word or two: it sits in a small round button.",
     "front.touch.talk": "A touch button's label, shown by Ilsa: hear what she has to say. A word or two: it sits in a small round button.",
     "front.touch.waystone": "A touch button's label: open the waystone's directory, which carries the hero anywhere in the hall. A word or two: it sits in a small round button."
@@ -13287,7 +13291,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="139f5e8f438a" data-file="src/front">
+<script type="text/plain" data-part="17185f5a1b16" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -13447,10 +13451,11 @@ function fireHalo(r, x, y, z, t, R = 9) {
 }
 
 /* ---------- the Ember Gate: two posts of the pillars' stone, a lintel, and a sheet of fire between them ---------- */
-/** the Gate at a place p ({ px, py }), its fire flickering on t (game time); pick: what r.pick finds there */
-function queueGate(r, p, t, pick) {
+/** the Gate at a place p ({ px, py }), its fire flickering on t (game time) and k times as tall (it grows with the toys:
+ *  60-toys.js gateSize; roaring, it licks over the lintel); pick: what r.pick finds there */
+function queueGate(r, p, t, pick, k = 1) {
   const x = p.px, y = p.py, S = PILLAR_WALL, H = 42, w = 15;
-  if (!r.visible(x, y, 0, 80, 120, 40)) return;
+  if (!r.visible(x, y, 0, 80, 120 * k, 40)) return;
   const box = () => { const a = r.w(x - w - 3, y, H + 7), b = r.w(x + w + 3, y, 0), c = r.w(x - w - 3, y, 0), d = r.w(x + w + 3, y, H + 7); return [Math.min(a[0], c[0]) - 4, Math.min(a[1], d[1]) - 4, Math.max(b[0], d[0]) + 4, Math.max(b[1], c[1]) + 4]; };
   r.queue(x, y - 2, 0, g => {
     r.box(g, x - w - 3, y - 3, 0, x - w + 3, y + 3, H, S.top, S.side); r.box(g, x + w - 3, y - 3, 0, x + w + 3, y + 3, H, S.top, S.side);
@@ -13460,10 +13465,10 @@ function queueGate(r, p, t, pick) {
     E.px.glow(g, 1);
     const sc = r.view.scale, [ax, ay] = r.w(x - w + 3, y, 1), [bx, by] = r.w(x + w - 3, y, 1);
     E.px.poly(g, [[ax, ay - 2 * sc], [bx, by - 2 * sc], [bx, by + 1], [ax, ay + 1]], '#ff8a3c');
-    for (let k = 0; k < 7; k++) {
-      const u = (k + .5) / 7, fx = x - w + 3 + u * (2 * w - 6), tt = t + k * 1.3, h = (18 + 10 * Math.sin(u * Math.PI)) * (.8 + .2 * flicker(tt)) + Math.sin(tt * 7) * 3, sw = Math.sin(tt * 5 + k) * 2;
+    for (let i = 0; i < 7; i++) {
+      const u = (i + .5) / 7, fx = x - w + 3 + u * (2 * w - 6), tt = t + i * 1.3, h = Math.min(H + 6, ((18 + 10 * Math.sin(u * Math.PI)) * (.8 + .2 * flicker(tt)) + Math.sin(tt * 7) * 3) * k), sw = Math.sin(tt * 5 + i) * 2 * k;
       const [x0, y0] = r.w(fx, y, 1), [tx, ty] = r.w(fx + sw, y, 1 + h), [mx, my] = r.w(fx + sw * .5, y, 1 + h * .6), hw = 2.6 * sc;
-      E.px.poly(g, [[x0 - hw, y0], [tx, ty], [x0 + hw, y0]], k & 1 ? '#ff7a2a' : '#ff9a4a');
+      E.px.poly(g, [[x0 - hw, y0], [tx, ty], [x0 + hw, y0]], i & 1 ? '#ff7a2a' : '#ff9a4a');
       E.px.poly(g, [[x0 - hw * .5, y0], [mx, my], [x0 + hw * .5, y0]], '#ffd36a');
     }
   }, { emissive: true, bias: .002 });
@@ -13522,10 +13527,11 @@ const SLOTS = {
 const WINGS = ['board', 'road', 'forge', 'vault', 'workshop', 'annex'];
 const SIGNS_AT = { road: [29, 38], forge: [45, 54], workshop: [18, 50], vault: [57, 41] };
 const ANNEX = { x0: 17, x1: 46, y0: 62, cols: [21, 24, 27, 30, 33, 36, 39, 42] };   // a row of 8 plinths a section, 4 cells apart
-/** the toys' cells (A6; docs/HANDOFF-FRONT.md 3.5): the three training dummies by the Hall's south wall (blocked, each
- *  with its ring the cell south of it, where he stands to swing: the Annex's door, x30-34 at y59, still reached
- *  between them) */
-const TOY_CELLS = { dummies: [[29, 57], [32, 57], [35, 57]] };
+/** the toys' cells (A6; docs/HANDOFF-FRONT.md 3.5), clear of every slot, ring and sign: the three training dummies by
+ *  the Hall's south wall (blocked, each with its ring the cell south of it, where he stands to swing: the Annex's door,
+ *  x30-34 at y59, still reached between them); the six cold braziers (blocked), in the Forge, the Vault, the Workshop,
+ *  two on the road (either side of its milestones) and in the Gate's apse */
+const TOY_CELLS = { dummies: [[29, 57], [32, 57], [35, 57]], braziers: [[61, 45], [65, 34], [8, 47], [30, 21], [34, 26], [40, 8]] };
 
 /** an anchor's address as the list wrote it (a string stands for one) */
 const hrefOf = a => !a ? '' : typeof a === 'string' ? a : a.getAttribute('href') || '';
@@ -13613,8 +13619,8 @@ function plan(labs, cards) {
   // of it; the dummies blocked, so the map, its walk and a click all walk round them (the map copies blocked when it is
   // made: 20-world.js)
   const toy = ([cx, cy]) => ({ cx, cy, rx: cx, ry: cy + 1, x: (cx + .5) * T, y: (cy + .5) * T });
-  const toys = { dummies: TOY_CELLS.dummies.map(toy) };
-  for (const t of toys.dummies) blocked[t.cy * w + t.cx] = 1;
+  const toys = { dummies: TOY_CELLS.dummies.map(toy), braziers: TOY_CELLS.braziers.map(toy) };
+  for (const t of toys.dummies.concat(toys.braziers)) blocked[t.cy * w + t.cx] = 1;
   const placeOf = Object.create(null); for (const p of places) placeOf[p.key] = p;
   // each note's !: the station outside To check whose own address is the note's; else one with a link to it; else the
   // first with its page; else the Board alone
@@ -13732,7 +13738,8 @@ function motes(r, x, y) {
 }
 const PROP = {
   board: (r, p) => r.prop('sign', p.px, p.py, 0, { size: 1.6, pick: p.key }), waystone: (r, p) => r.prop('crystal', p.px, p.py, 0, { size: 1.5, color: '#6fd6cc', pick: p.key }),
-  gate: (r, p) => { const t = game.time + 4.1; queueGate(r, p, t, p.key); fireHalo(r, p.px, p.py + 1, 18, t, 22); }, milestone: (r, p) => r.prop('pillar', p.px, p.py, 0, { size: .5, pick: p.key }),
+  gate: (r, p) => { const t = game.time + 4.1, k = gateSize(); queueGate(r, p, t, p.key, k); fireHalo(r, p.px, p.py + 1, 18, t, 22 * k); },   // (its fire grows with the toys: 60-toys.js)
+  milestone: (r, p) => r.prop('pillar', p.px, p.py, 0, { size: .5, pick: p.key }),
   anvil: (r, p) => { r.shape('anvil', p.px, p.py, 0, { pick: p.key }); hearth(r, p.px + 6, p.py - 6, 1); }, great: (r, p) => { r.shape('anvil', p.px, p.py, 0, { scale: 1.6, pick: p.key }); hearth(r, p.px + 8, p.py - 9, 1.5); },
   rift: (r, p) => { r.prop('crystal', p.px, p.py, 0, { pick: p.key }); motes(r, p.px, p.py); }, fargate: (r, p) => r.prop('door', p.px, p.py, 0, { size: 1.6, pick: p.key }),
   bench: (r, p) => { r.shape('table', p.px, p.py, 0, { pick: p.key }); r.shape('crate', p.px + 2, p.py - 1, 9, { scale: .45 }); },
@@ -13793,7 +13800,8 @@ function drawWorld(r) {
   }
   if (on) L.add(C0.x, C0.y, RUNE_LIGHT.z, RUNE_LIGHT.radius, RUNE_LIGHT.i(t), { color: RUNE_LIGHT.color });
   const gate = P.gate && P.placeOf[P.gate];
-  if (gate && on && r.visible(gate.px, gate.py, 0, 200, 200, 200)) L.add(gate.px, gate.py + 6, BRAZIER.z, BRAZIER.radius, BRAZIER.i * flicker(t + 4.1), { color: BRAZIER.color });
+  const gk = gateSize();   // (the Gate's light grows with its fire: 60-toys.js)
+  if (gate && on && r.visible(gate.px, gate.py, 0, 200, 200, 200)) L.add(gate.px, gate.py + 6, BRAZIER.z, BRAZIER.radius * gk, BRAZIER.i * flicker(t + 4.1) * (1 + (gk - 1) * .5), { color: BRAZIER.color });
   // the banners by the Gate, hung on the apse's north wall
   for (const b of BANNERS) r.prop('banner', (b.cx + .5) * T, T + 2, 14, { color: b.color, size: 1.4 });
   for (const p of P.places) {
@@ -14817,8 +14825,74 @@ function drawDummies(r) {
     r.actor(d.x, d.y, 0, (g, ox, oy) => d.body.draw(g, ox, oy, r.view));
   }
 }
+/* ---------- the cold braziers (A6; 3.5's Toys): six bowls of cold coals at the plan's cells (10-plan.js TOY_CELLS), each
+ * lit by USE beside it (LIGHT on touch: its own near test, toyNear, before the places', 99-start.js) or __front.toys.light,
+ * catching with a burst of embers and a chime, and burning from then on as the Hall's four do (05-look.js: Emberdeep's
+ * bowl, flame and light; a phone's halo, never a glow baked into the floor). Each lit one feeds the Ember Gate's fire
+ * (gateSize, its halo, flames and light: never a re-bake), and the sixth makes it roar. Kept in front:braziers (a bit a
+ * brazier; with storage blocked, for the visit). A load that finds them all lit shows the Gate roaring and plays no roar
+ * (the runes' rule) ---------- */
+/** a bitmask kept under front:<key>, of n bits (anything else is none) */
+const keptBits = (key, n) => { const v = keep.get(key, 0); return Number.isInteger(v) && v > 0 ? v & ((1 << n) - 1) : 0; };
+/** the cold braziers: where each stands and its flame's phase */
+const COLD = P.toys.braziers.map((b, i) => Object.assign({ phase: 1.7 + i * 1.9 }, b));
+/** the toys' records: lit, the cold braziers burning (a bit each); roar, the game time the Gate last roared (null: not
+ *  this visit) */
+const TOY = { lit: keptBits('braziers', COLD.length), roar: null };
+const ALL_LIT = (1 << COLD.length) - 1;
+/** how many bits of a mask are set */
+const nBits = m => { let n = 0; for (; m; m &= m - 1) n++; return n; };
+/** how much the Gate's fire grows with each brazier lit, at the roar, and how long a roar's burst lasts (s) */
+const GATE_GROW = { brazier: .07, roar: .15, roarS: 1.6 };
+/** the Ember Gate's fire's size: 1, then more with each brazier lit, and more at the roar (a burst of it for its first
+ *  seconds) */
+function gateSize() {
+  const G = GATE_GROW, n = nBits(TOY.lit), b = TOY.roar === null ? 0 : Math.max(0, 1 - (game.time - TOY.roar) / G.roarS);
+  return 1 + n * G.brazier + (TOY.lit === ALL_LIT ? G.roar : 0) + b * .35;
+}
+/** light cold brazier i: it catches, with embers and a chime, and is kept; the sixth makes the Gate roar. False if it
+ *  burns already (or there is none) */
+function lightBrazier(i) {
+  const b = COLD[i]; if (!b || TOY.lit >> i & 1) return false;
+  TOY.lit |= 1 << i; keep.set('braziers', TOY.lit); sound('chime');   // (with storage blocked, for the visit)
+  burst(b.x, b.y, 14, 12, BRAZIER.color);
+  if (TOY.lit === ALL_LIT) {   // the Gate roars: its fire's burst, a ring of sparks and a chime
+    TOY.roar = game.time; const g = P.gate && P.placeOf[P.gate];
+    if (g) { burst(g.px, g.py, 10, 30, '#ffd36a'); game.particles.ring(g.px, g.py, 4, 40, '#ff9a4a', .5); }
+  }
+  return true;
+}
+/** n embers thrown up from (x, y, z), in colour c (the toys' own stream) */
+function burst(x, y, z, n, c) {
+  for (let k = 0; k < n; k++) game.particles.add({ kind: 'ember', x: x + (TOY_RNG() - .5) * 6, y: y + (TOY_RNG() - .5) * 6, z, vx: (TOY_RNG() - .5) * 40, vy: (TOY_RNG() - .5) * 40, vz: 40 + TOY_RNG() * 50, max: .8 + TOY_RNG() * .6, color: c });
+}
+/** the lit ones' embers rising, as the Hall's four's do (05-look.js EMBERS: eight a second among four) */
+function stepCold(dt) {
+  const n = nBits(TOY.lit); if (!n || TOY_RNG() >= dt * EMBERS.rate * n / 4) return;
+  let k = Math.floor(TOY_RNG() * n); const b = COLD.find((_, i) => TOY.lit >> i & 1 && !k--), s = EMBERS.spread, v = EMBERS.v;
+  game.particles.add({ kind: 'ember', x: b.x + (TOY_RNG() - .5) * s, y: b.y + (TOY_RNG() - .5) * s, z: EMBERS.z, vx: (TOY_RNG() - .5) * v, vy: (TOY_RNG() - .5) * v, vz: EMBERS.vz[0] + TOY_RNG() * EMBERS.vz[1], max: EMBERS.max, color: EMBERS.color });
+}
+/** the cold braziers: a cold one its bowl alone, a lit one its bowl, its fire, its halo (unlit) or its light (lit) */
+function drawCold(r) {
+  const t = game.time, L = game.lights;
+  COLD.forEach((b, i) => {
+    if (!(TOY.lit >> i & 1)) { if (r.visible(b.x, b.y, 0)) r.queue(b.x, b.y, 0, g => drawBrazierBase(g, r, b)); return; }
+    const bt = t + b.phase; queueBrazier(r, { x: b.x, y: b.y, t: bt, color: BRAZIER.color }); fireHalo(r, b.x, b.y, 14, bt);
+    if (L.enabled && r.visible(b.x, b.y, 0, 200, 200, 200)) L.add(b.x, b.y, BRAZIER.z, BRAZIER.radius, BRAZIER.i * flicker(bt), { color: BRAZIER.color });
+  });
+}
+/** the toy he is by, that USE works (99-start.js, before the places): { kind: 'brazier', i } a cold brazier beside him,
+ *  or null */
+function toyNear() {
+  for (let i = 0; i < COLD.length; i++) if (!(TOY.lit >> i & 1) && Math.hypot(hero.x - COLD[i].x, hero.y - COLD[i].y) < 24) return { kind: 'brazier', i };
+  return null;
+}
+/** USE on the toy he is by */
+function useToy(t) { if (t.kind === 'brazier') lightBrazier(t.i); }
 /** the toys drawn (drawWorld, 20-world.js) */
-function drawToys(r) { drawDummies(r); }
+function drawToys(r) { drawDummies(r); drawCold(r); }
+/** the toys' step, in the hall's update after his (the kata's, before his, is stepKata): the braziers' embers */
+function stepToys(dt) { stepCold(dt); }
 /* ---------- the toys' handle (99-start.js: __front.toys; docs/HANDOFF-FRONT.md 4.6) and their bits in the session's
  * checksum (game.stateHash) and debug.snapshot() ---------- */
 const toyHandle = {
@@ -14826,12 +14900,19 @@ const toyHandle = {
    *  ('wind', 'active', 'recover'; null when no hit swings) */
   get kata() { return { step: CHAIN.step, phase: CHAIN.busy ? CHAIN.current.phase : null }; },
   /** the dummies: where each stands (x, y), its lean (ax, ay) and the hits it has taken */
-  get dummies() { return DUMMIES.map(d => ({ x: d.x, y: d.y, ax: d.body.ax, ay: d.body.ay, hits: d.hits })); }
+  get dummies() { return DUMMIES.map(d => ({ x: d.x, y: d.y, ax: d.body.ax, ay: d.body.ay, hits: d.hits })); },
+  /** the cold braziers: where each stands (x, y) and whether it burns (lit); light(i), as USE beside it does (false if it
+   *  burns already) */
+  get braziers() { return COLD.map((b, i) => ({ x: b.x, y: b.y, lit: !!(TOY.lit >> i & 1) })); }, light: i => lightBrazier(i),
+  /** the Ember Gate's fire: size (1, growing with the braziers lit), roar (all six lit) and roared (the game time its
+   *  roar began this visit, or null) */
+  get gate() { return { size: gateSize(), roar: TOY.lit === ALL_LIT, roared: TOY.roar }; }
 };
-/** the toys' state for the session's checksum: the kata's step and phase, the dummies' leans (hundredths) */
-const toyHash = () => [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : '', ...DUMMIES.flatMap(d => [Math.round(d.body.ax * 100), Math.round(d.body.ay * 100)])];
-/** the toys for debug.snapshot(): the kata's step and phase, each dummy's hits */
-const toySnap = () => ({ kata: [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : null], dummies: DUMMIES.map(d => d.hits) });
+/** the toys' state for the session's checksum: the kata's step and phase, the dummies' leans (hundredths), the braziers
+ *  lit (a bitmask) */
+const toyHash = () => [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : '', ...DUMMIES.flatMap(d => [Math.round(d.body.ax * 100), Math.round(d.body.ay * 100)]), TOY.lit];
+/** the toys for debug.snapshot(): the kata's step and phase, each dummy's hits, the braziers lit */
+const toySnap = () => ({ kata: [CHAIN.step, CHAIN.busy ? CHAIN.current.phase : null], dummies: DUMMIES.map(d => d.hits), lit: TOY.lit });
 
 /* ---------- the sound (docs/HANDOFF-FRONT.md 3.9): Emberdeep's, never before a gesture ----------
  * Four of Emberdeep's sounds and its title song, copied (src/emberdeep/70-audio.js:7, :8, :9, :13 and :39-42): the
@@ -14942,10 +15023,11 @@ function clickAt(c) {
  *  engine's own glyph (E on a keyboard, ✕ on a pad: the Shell's prompt by act), and by the dummies SWING's, but on touch,
  *  where their own buttons say it; and on a desktop and a TV the minimap, the ! marks on it and a click on it the map
  *  (40-cards.js; none under a coarse pointer, where the pause menu's Map is the way) */
-function hudFor(near) {
+function hudFor(near, toy) {
   const p = near && P.placeOf[near], q = p && p.kind === 'scaffold' && p.entry.question, touch = game.input.lastDevice === 'touch';
   ui.hud({ tip: q ? { title: titleOf(p), text: say(lineOf(p) + '.question', null, q) } : null,
-    prompt: touch ? null : near ? { act: 'confirm', label: near === 'ilsa' ? say('front.prompt.talk', null, 'Talk') : say('front.prompt.open', null, 'Open') }
+    prompt: touch ? null : toy ? { act: 'confirm', label: say('front.prompt.light', null, 'Light') }
+      : near ? { act: 'confirm', label: near === 'ilsa' ? say('front.prompt.talk', null, 'Talk') : say('front.prompt.open', null, 'Open') }
       : byDummies() ? { act: 'swing', label: say('action.swing', null, 'Swing') } : null,
     minimap: LIGHT.rule ? { map, at: hero, markers: [...markedPlaces()].map(k => ({ x: P.placeOf[k].px, y: P.placeOf[k].py, kind: 'diamond', color: '#ffcc55' })), onClick: () => openMap(), camera: true } : null });
 }
@@ -14967,10 +15049,10 @@ const hallScene = {
   },
   exit() { openEnd(false); },   // (leaving the hall during the opening: L, Every page, Play, a waystone jump)
   update(dt) {
-    const I = game.input, open = !!ui.screen, near = nearest();
-    I.touchSet('confirm', near === 'ilsa' ? say('front.touch.talk', null, 'TALK') : say('front.touch.open', null, 'OPEN'), !!near && !open);
+    const I = game.input, open = !!ui.screen, toy = toyNear(), near = toy ? null : nearest();   // (a toy first: 60-toys.js)
+    I.touchSet('confirm', toy ? say('front.touch.light', null, 'LIGHT') : near === 'ilsa' ? say('front.touch.talk', null, 'TALK') : say('front.touch.open', null, 'OPEN'), !!(toy || near) && !open);
     I.touchSet('waystone', say('front.touch.waystone', null, 'TRAVEL'), !open);
-    if (stepOpening(dt)) { ui.hud(); stepIlsa(dt); stepWorld(dt); stepRunes(); stepKata(dt); LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2); return; }   // (the opening holds the step, the HUD away: 50-arrive.js)
+    if (stepOpening(dt)) { ui.hud(); stepIlsa(dt); stepWorld(dt); stepRunes(); stepKata(dt); stepToys(dt); LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2); return; }   // (the opening holds the step, the HUD away: 50-arrive.js)
     const c = open || wasOpen ? null : I.clicked(); wasOpen = open;   // (a click in the step a screen closed was the screen's)
     if (!open) welcome(START !== null && R0 && !Object.keys(R0).length, !!(R0 && R0.iris));   // (Ilsa's word, once a visit: 30-hero.js)
     if (!open) {   // (while a screen is open the Shell holds every action back)
@@ -14978,11 +15060,13 @@ const hallScene = {
       if (I.pressed('waystone')) { directory(); return; }
       if (I.pressed('inbox')) { inbox(); return; }
       if (I.pressed('map')) { openMap(); return; }
-      if (I.pressed('confirm') && near) { openPlace(near); return; }
+      if (I.pressed('confirm') && toy) useToy(toy);
+      else if (I.pressed('confirm') && near) { openPlace(near); return; }
       if (I.buffered('swing') && swing()) I.consume('swing');   // (the kata: 60-toys.js)
       if (c) clickAt(c);
     }
-    stepKata(dt); stepHero(dt); stepIlsa(dt); stepWorld(dt); stepRunes(); hudFor(nearest());
+    stepKata(dt); stepHero(dt); stepIlsa(dt); stepWorld(dt); stepRunes(); stepToys(dt);   // (the toys: 60-toys.js)
+    const t2 = toyNear(); hudFor(t2 ? null : nearest(), t2);
     // the logo fades once he moves off the circle, a key is pressed or a screen opens (the opening's at his landing)
     if (LOGO_A.to && (I.anyPressed() || open || Math.hypot(hero.x - C0.x, hero.y - C0.y) > 12)) LOGO_A.to = 0;
     LOGO_A.a = Math.max(LOGO_A.to, LOGO_A.a - dt * 2);

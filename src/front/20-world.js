@@ -104,7 +104,8 @@ function motes(r, x, y) {
 }
 const PROP = {
   board: (r, p) => r.prop('sign', p.px, p.py, 0, { size: 1.6, pick: p.key }), waystone: (r, p) => r.prop('crystal', p.px, p.py, 0, { size: 1.5, color: '#6fd6cc', pick: p.key }),
-  gate: (r, p) => { const t = game.time + 4.1; queueGate(r, p, t, p.key); fireHalo(r, p.px, p.py + 1, 18, t, 22); }, milestone: (r, p) => r.prop('pillar', p.px, p.py, 0, { size: .5, pick: p.key }),
+  gate: (r, p) => { const t = game.time + 4.1, k = gateSize(); queueGate(r, p, t, p.key, k); fireHalo(r, p.px, p.py + 1, 18, t, 22 * k); },   // (its fire grows with the toys: 60-toys.js)
+  milestone: (r, p) => r.prop('pillar', p.px, p.py, 0, { size: .5, pick: p.key }),
   anvil: (r, p) => { r.shape('anvil', p.px, p.py, 0, { pick: p.key }); hearth(r, p.px + 6, p.py - 6, 1); }, great: (r, p) => { r.shape('anvil', p.px, p.py, 0, { scale: 1.6, pick: p.key }); hearth(r, p.px + 8, p.py - 9, 1.5); },
   rift: (r, p) => { r.prop('crystal', p.px, p.py, 0, { pick: p.key }); motes(r, p.px, p.py); }, fargate: (r, p) => r.prop('door', p.px, p.py, 0, { size: 1.6, pick: p.key }),
   bench: (r, p) => { r.shape('table', p.px, p.py, 0, { pick: p.key }); r.shape('crate', p.px + 2, p.py - 1, 9, { scale: .45 }); },
@@ -165,7 +166,8 @@ function drawWorld(r) {
   }
   if (on) L.add(C0.x, C0.y, RUNE_LIGHT.z, RUNE_LIGHT.radius, RUNE_LIGHT.i(t), { color: RUNE_LIGHT.color });
   const gate = P.gate && P.placeOf[P.gate];
-  if (gate && on && r.visible(gate.px, gate.py, 0, 200, 200, 200)) L.add(gate.px, gate.py + 6, BRAZIER.z, BRAZIER.radius, BRAZIER.i * flicker(t + 4.1), { color: BRAZIER.color });
+  const gk = gateSize();   // (the Gate's light grows with its fire: 60-toys.js)
+  if (gate && on && r.visible(gate.px, gate.py, 0, 200, 200, 200)) L.add(gate.px, gate.py + 6, BRAZIER.z, BRAZIER.radius * gk, BRAZIER.i * flicker(t + 4.1) * (1 + (gk - 1) * .5), { color: BRAZIER.color });
   // the banners by the Gate, hung on the apse's north wall
   for (const b of BANNERS) r.prop('banner', (b.cx + .5) * T, T + 2, 14, { color: b.color, size: 1.4 });
   for (const p of P.places) {
