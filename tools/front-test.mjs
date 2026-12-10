@@ -1,4 +1,4 @@
-// The play file's Waystone Hall (src/front; docs/HANDOFF-FRONT.md section 5): the front door index.html opens on, run on
+// The play file's Waystone Hall (src/front; its contract src/front/DESIGN.md, Testing): the front door index.html opens on, run on
 // the engine over the Labs list it carries (D123, D124). Each group names the part that added it:
 //   1. build shape (A1): one readable engine in the file; its head, the file and the hall's part within their limits
 //      (tools/play.mjs LIMITS); the run and late parts named, the motion capture's once each; the Labs page untouched by
@@ -34,7 +34,13 @@
 //      still going
 //   7. leave and return (A2): Play on Emberwell's card goes to ?play=arena, and Back comes to #at/line/emberwell, its
 //      card open; its All labs goes to ?#arena, which (A5) arrives at Emberwell with its card open (the list until the
-//      flip); both with storage blocked too (the address alone)
+//      flip); both with storage blocked too (the address alone); (A7) a return's language: from ?lang=en-XA, Play and
+//      the page's All labs come back pseudo-localised (the corner's menu label too: put back before the game is made),
+//      front:left gone and a later visit English; under ?lang=de the bar's Play Emberdeep keeps lang=de (from the first
+//      paint) and leaves front:left for the Gate, whose page's All labs comes back with it, and so do a card's Play and
+//      link, Open and record, the Gate's Continues and a link in the list view, whose anchors carry it (none without);
+//      the bar's Play Emberdeep then Back leaves no front:left (a later All labs no old language), and a list view's
+//      start and a back-forward cache restore in the hall scene forget one
 //   8. the inbox loop (A2): #board focuses the first untried note; its Play and Back mark it tried (its words' hash, the
 //      version) and open the next note's card with Play focused, one fewer left; Mark untried; a reworded note untried;
 //      back by the back-forward cache, stubbed on the live hall and once for real (reported, never failed, when the
@@ -89,7 +95,10 @@
 //      600 ms and the first frame (reported); at 1x a frame's median cost under 30 ms at a phone, a desktop and a TV
 //  16. lines (A2): lines-scan at #hall and #board, and under ?lang=en-XA the inbox, a card and the bar all lines;
 //      (A3) the Gate's card with a Continue, the TALK label and Ilsa's words; (A4) the map's words, a note's card,
-//      Copy a note's box and a Vault card's 3D notice
+//      Copy a note's box and a Vault card's 3D notice; (A7) the desktop HUD (the prompts and their hint, a scaffold's
+//      question, a pad's call, the embers' count), the waystone's directory and a wing's page; every id the hall names
+//      (its parts' literals, the bar's data-line, those built from a prefix for each value) a line of the file's block,
+//      and the English it gives with each its line's
 //  17. pad and TV (A4), 1920x1080 with a stubbed pad of 18 buttons: the minimap at the bottom right; the bar at ten
 //      feet, .35 after a pad's press and whole again at a key, the mouse and in the list view; the prompt by a station
 //      naming USE's key, then the pad's ✕; △ opening the waystone, its hints the pad's glyphs, the gold moving with the
@@ -122,7 +131,7 @@
 // never fails on them. Usage: node tools/front-test.mjs (run node tools/build.mjs first). Exit code 1 on a failure.
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
-import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync, readdirSync } from 'node:fs';
 import { resolve, join, extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LIMITS } from './play.mjs';
@@ -915,6 +924,117 @@ for (const [name, init] of [['', undefined], [', storage blocked', NOSTORE]]) {
   await ctx.close();
 }
 
+{
+  // (A7) a return's language, with storage (it rides front:left; with storage blocked the browser's language shows): from
+  // ?lang=en-XA#at/line/emberwell, Play (its focused button read as the line) goes to ?play=arena&lang=en-XA; the page's
+  // All labs (?#arena: it drops the whole query) comes back to ?lang=en-XA#arena, Emberwell's card open, the card, the bar
+  // and the corner's menu label (made with the game: the language is put back before it) pseudo-localised, the bar's
+  // Play Emberdeep carrying it (put on by the hall: the tail saw no ?lang=), and front:left gone; a later visit with no
+  // ?lang and no return hash is English
+  const plain = s => /\p{L}{3,}/u.test(s) && !/[[\]áéíóúñçÁÉÍÓÚÑÇ]/.test(s);
+  const words = () => ({ search: location.search, hash: location.hash, code: My3D2dge.lang.code, screen: __front.ui.screen, card: __front.card, left: My3D2dge.store.get('front:left', null),
+    card_: [...document.querySelectorAll('.esh-sh')].flatMap(e => e.innerText.split('\n').map(x => x.trim()).filter(Boolean)), bar: [...document.querySelectorAll('#front-bar [data-line], #front-count')].map(e => e.textContent.trim()),
+    corner: (document.querySelector('#e3-corner button') || { getAttribute: () => null }).getAttribute('aria-label'), play: document.getElementById('front-play').getAttribute('href') });
+  const { p, ctx, errors } = await open(PLAY + '?lang=en-XA#at/line/emberwell'); await hallRuns(p);
+  const play = await p.evaluate(() => My3D2dge.t('front.card.play', null, 'Play'));
+  await p.waitForFunction(t => __front.ui.screen === 'card' && document.activeElement && document.activeElement.textContent.trim() === t, play, { timeout: 8000 }).catch(() => {});
+  await Promise.all([p.waitForURL(u => /[?&]play=arena\b/.test(u), { timeout: 20000 }).catch(() => {}), p.keyboard.press('Enter')]);
+  const away = new URL(p.url()).search;
+  await p.waitForFunction(() => document.querySelector('a.to-labs'), null, { timeout: 20000 }).catch(() => {});
+  const left = await p.evaluate(() => My3D2dge.store.get('front:left', null)).catch(() => null);
+  await Promise.all([p.waitForURL(u => !new URL(u).searchParams.get('play'), { timeout: 20000 }).catch(() => {}), p.locator('a.to-labs').click()]);
+  await p.waitForFunction(() => window.__front && __front.game.sceneName === 'hall' && __front.ui.screen === 'card', null, { timeout: 30000 }).catch(() => {});
+  const back = await p.evaluate(words).catch(e => ({ threw: String(e) }));
+  await p.goto('about:blank'); await p.goto(PLAY); await hallRuns(p);
+  const later = await p.evaluate(words).catch(e => ({ threw: String(e) }));
+  const lined = back.card_ && back.card_.length && back.bar.length === 4 && !back.card_.concat(back.bar).some(plain) && back.bar.every(t => /[[\]]/.test(t)) && /^\[/.test(back.corner || '');
+  check(away === '?play=arena&lang=en-XA' && left && left.lang === 'en-XA' && left.page === 'arena' && back.search === '?lang=en-XA' && back.hash === '#arena' && back.code === 'en-XA' && back.card === 'line/emberwell' && lined && back.play === '?play=emberdeep&lang=en-XA' && back.left === null
+    && later.code === 'en' && !later.search && later.bar && later.bar.every(t => !/[[\]]/.test(t)) && later.corner && !/[[\]]/.test(later.corner) && !errors.length,
+    `?lang=en-XA#at/line/emberwell: Play goes to ${away}; its All labs comes back to ${back.search}${back.hash} (${back.code}), Emberwell's card, the bar and the corner's ${JSON.stringify(back.corner)} pseudo-localised, Play Emberdeep ${back.play}, front:left gone; a later visit English (${later.code}, ${JSON.stringify(later.corner)})`,
+    `a return's language: ${JSON.stringify({ away, left, back, later })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+{
+  // (A7) ?lang= on the ways out, under a language the file lacks (?lang=de: E.lang.code stays en, so the address is what
+  // is read): the bar's Play Emberdeep keeps lang=de, and leaves front:left for the Gate, so Emberdeep's All labs
+  // (?#emberdeep: the page drops the query) comes back with lang=de, the Gate's card open; and from the first paint,
+  // before the hall runs (/front-early: the list's tail puts it on)
+  const early = await open(SITE + '/front-early?lang=de', { wait: 'commit' });
+  const first = await early.p.waitForFunction(() => { const c = document.getElementById('front-count'); return c && c.textContent ? [document.getElementById('front-play').getAttribute('href'), !!window.My3D2dge] : null; }, null, { timeout: 30000 }).then(h => h.jsonValue(), () => null);
+  release(); await early.ctx.close();
+  const { p, ctx, errors } = await open(PLAY + '?lang=de#hall'); await hallRuns(p);
+  const code = await p.evaluate(() => My3D2dge.lang.code);
+  await Promise.all([p.waitForURL(u => /[?&]play=emberdeep\b/.test(u), { timeout: 20000, waitUntil: 'commit' }).catch(() => {}), p.click('#front-play')]);
+  const bar = new URL(p.url()).search;
+  await p.waitForFunction(() => window.My3D2dge && My3D2dge.store, null, { timeout: 30000 }).catch(() => {});
+  const left = await p.evaluate(() => My3D2dge.store.get('front:left', null)).catch(() => null);
+  await p.goto(PLAY + '?#emberdeep');
+  await p.waitForFunction(() => window.__front && __front.game.sceneName === 'hall' && __front.ui.screen === 'card', null, { timeout: 30000 }).catch(() => {});
+  const back = await p.evaluate(() => ({ search: location.search, hash: location.hash, card: __front.card, gate: __front.layout.gate, code: My3D2dge.lang.code })).catch(e => ({ threw: String(e) }));
+  check(first && first[0] === '?play=emberdeep&lang=de' && !first[1] && code === 'en' && bar === '?play=emberdeep&lang=de' && left && left.key === back.gate && left.lang === 'de' && left.page === 'emberdeep' && back.search === '?lang=de' && back.hash === '#emberdeep' && back.card === back.gate && !errors.length,
+    `under ?lang=de (the file has no de: ${code}): the bar's Play Emberdeep reads ${first && first[0]} at the first paint and goes to ${bar}, front:left the Gate's; Emberdeep's All labs comes back to ${back.search}${back.hash}, the Gate's card open`,
+    `the bar's Play Emberdeep under ?lang=de: ${JSON.stringify({ first, code, bar, left, back })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+{
+  // (A7, from the review) a record its return never reads is forgotten: the bar's Play Emberdeep under ?lang=de, then
+  // Back (the address it left, #hall, no return) leaves no front:left, so a later All labs with none of its own
+  // (?#emberdeep, as after a page followed from the list view) comes back in the browser's language, not the old one;
+  // and so do a list view's start (the bar's Play from #list comes Back there) and a back-forward cache restore outside
+  // the leave scene (stubbed on the live hall), each finding a record set by hand
+  const { p, ctx, errors } = await open(PLAY + '?lang=de#hall'); await hallRuns(p);
+  const gate = await p.evaluate(() => __front.layout.gate);
+  await Promise.all([p.waitForURL(u => /[?&]play=emberdeep\b/.test(u), { timeout: 20000, waitUntil: 'commit' }).catch(() => {}), p.click('#front-play')]);
+  await p.waitForFunction(() => window.My3D2dge && My3D2dge.store, null, { timeout: 30000 }).catch(() => {});
+  const left = await p.evaluate(() => My3D2dge.store.get('front:left', null)).catch(() => null);
+  await p.goBack(); await hallRuns(p);   // (Playwright turns the back-forward cache off: the hall loads again at ?lang=de#hall)
+  const kept = await p.evaluate(() => [location.search + location.hash, My3D2dge.store.get('front:left', null)]).catch(e => [String(e)]);
+  await p.goto(PLAY + '?#emberdeep');
+  await p.waitForFunction(() => window.__front && __front.game.sceneName === 'hall' && __front.ui.screen === 'card', null, { timeout: 30000 }).catch(() => {});
+  const later = await p.evaluate(() => location.search + location.hash).catch(e => String(e));
+  const REC = { key: gate, v: '0.114.0', lang: 'de', page: 'emberdeep' };
+  await p.evaluate(r => My3D2dge.store.set('front:left', r), REC); await p.goto('about:blank'); await p.goto(PLAY + '#list');
+  await p.waitForFunction(() => window.__front && __front.game.sceneName === 'list', null, { timeout: 20000 }).catch(() => {});
+  const list = await p.evaluate(() => My3D2dge.store.get('front:left', null)).catch(e => String(e));
+  await p.goto('about:blank'); await p.goto(PLAY + '#hall'); await hallRuns(p);
+  const shown = await p.evaluate(r => { My3D2dge.store.set('front:left', r); window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); return [__front.game.sceneName, My3D2dge.store.get('front:left', null)]; }, REC).catch(e => [String(e)]);
+  check(left && left.key === gate && left.lang === 'de' && kept[0] === '?lang=de#hall' && kept[1] === null && later === '#emberdeep' && list === null && shown[0] === 'hall' && shown[1] === null && !errors.length,
+    `the bar's Play Emberdeep, then Back to ${kept[0]}: front:left forgotten, so a later All labs comes back to ${later} with no old language; a list view's start and a restore in the hall scene forget one too`,
+    `a record its return never reads: ${JSON.stringify({ left, kept, later, list, shown })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+{
+  // (A7) the other ways out under ?lang=de, each read from the address it opens (the page left as it begins to load): a
+  // card's Play and one of its links, a note's Open and record (a route with a #), the Gate's Continue (the list's Town
+  // link, and another hero's, an anchor the hall makes from it), and a link followed in the list view, whose anchors
+  // carry lang=de (all of them; none without ?lang=: #list as labs-test reads it)
+  const { p, ctx, errors } = await open('about:blank'), went = {};
+  const away = async (what, at, act, arg) => {
+    await p.goto('about:blank'); await p.goto(PLAY + '?lang=de#' + at);
+    if (at === 'list') await p.waitForFunction(() => window.__front && __front.game.sceneName === 'list', null, { timeout: 20000 }).catch(() => {}); else await hallRuns(p);
+    await Promise.all([p.waitForURL(u => /[?&]play=/.test(u), { timeout: 20000, waitUntil: 'commit' }).catch(() => {}), act(arg)]);
+    went[what] = new URL(p.url()).search + new URL(p.url()).hash;
+  };
+  const card = async ([key, label]) => { await p.evaluate(k => { __front.go(k); __front.open(k); }, key); await p.waitForFunction(() => __front.ui.screen === 'card', null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(200); await press(p, label); };
+  await away('a card\'s Play', 'hall', card, ['line/emberwell', 'Play']);
+  await away('a card\'s link', 'hall', card, ['line/emberwell', 'Three-quarter']);
+  await away('Open and record', 'hall', card, [NOTE, 'Open and record']);
+  await p.goto('about:blank'); await p.goto(PLAY + '#hall'); await hallRuns(p);   // (saves for the Gate, as group 9 makes them by hand)
+  await p.evaluate(() => { const S = My3D2dge.store; S.set('ed:character', 'wanderer'); S.set('ed:save', { v: 1, level: 2, maxDepth: 3 }); S.set('ed:save:codex', { v: 1, level: 3, maxDepth: 1 }); });
+  await away('the Gate\'s Continue', 'hall', card, ['line/emberdeep', 'Continue as Wanderer, level 2 · Depth 3 reached']);
+  await away('another hero\'s Continue', 'hall', card, ['line/emberdeep', 'Continue as Codex, level 3 · Depth 1 reached']);
+  await p.goto('about:blank'); await p.goto(PLAY + '?lang=de#list'); await p.waitForFunction(() => window.__front && __front.game.sceneName === 'list', null, { timeout: 20000 }).catch(() => {});
+  const carried = await p.evaluate(() => [...document.querySelectorAll('#list a')].filter(a => /[?&]lang=de\b/.test(a.getAttribute('href'))).length);
+  await away('a link in the list view', 'list', () => p.locator('#list a[href^="?play=arena"]').first().click());
+  await p.goto('about:blank'); await p.goto(PLAY + '#hall'); await hallRuns(p);
+  const plainList = await p.evaluate(() => [...document.querySelectorAll('#list a')].filter(a => /lang=/.test(a.getAttribute('href'))).length);
+  const want = { 'a card\'s Play': '?play=arena&lang=de', 'a card\'s link': '?play=arena&lang=de#threequarter', 'Open and record': '?play=2d&record=1&lang=de#roguelike',
+    'the Gate\'s Continue': '?play=emberdeep&lang=de#town', 'another hero\'s Continue': '?play=emberdeep&lang=de&character=codex#town', 'a link in the list view': '?play=arena&lang=de' };
+  const wrong = Object.keys(want).filter(k => went[k] !== want[k]);
+  check(!wrong.length && carried === LINKS && plainList === 0 && !errors.length, `under ?lang=de every way out keeps lang=de: ${Object.entries(went).map(([w, u]) => `${w} ${u}`).join(', ')}; the list's ${carried} anchors carry it, and none without ?lang=`,
+    `the ways out under ?lang=de: ${JSON.stringify({ wrong: wrong.map(k => [k, went[k], want[k]]), carried, plainList })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
 if (HOME === 'hall') {
   // a page opened from the list view (Every page, then the page: D132's two taps) comes back to it: Back is #list, the
   // list over the hall in its list scene, not a station (README: "the station you left, or the list")
@@ -1862,6 +1982,67 @@ for (const args of [['#hall'], ['#board', '--keys', 'down']]) {
   const said = await p.evaluate(() => { const t = document.querySelector('.esh-toast'); return t ? [...t.querySelectorAll('b, p')].map(e => e.textContent) : []; });
   check(hud.every(t => t && /[[\]]/.test(t)) && welcome.length === 2 && said.length === 2 && !welcome.concat(said).some(plain) && !errors.length, `under ?lang=en-XA on a phone: the touch labels ${JSON.stringify(hud)} and Ilsa's name and words are lines`,
     `the touch labels and Ilsa's words under en-XA: ${JSON.stringify({ hud, welcome, said })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+
+{
+  // (A7) the desktop HUD under en-XA, which lines-scan never reads (the prompt, .esh-pr, and the tip, .esh-tip, stand
+  // outside .esh-col; no scan finds an ember): the prompt and its hint by a station, Ilsa, a cold brazier, a pad and the
+  // dummies, a scaffold's question and a pad's call (the tip), and the embers' count (.esh-vit); then the waystone's
+  // directory and a wing's page. Each piece waited for by the line it shows, then every text in it read
+  const plain = s => /\p{L}{3,}/u.test(s) && !/[[\]áéíóúñçÁÉÍÓÚÑÇ]/.test(s);
+  const { p, ctx, errors } = await open(PLAY + '?lang=en-XA#hall'); await hallRuns(p);
+  const seen = {}, bad = [];
+  // (go: what puts him there, run in the page with arg; sel, the piece; line: [id, values, English], the words it shows)
+  const piece = async (what, go, arg, sel, line) => {
+    await p.evaluate(go, arg);
+    const ok = await p.waitForFunction(([sel, [id, v, en]]) => { const e = document.querySelector(sel); return !!e && !e.hidden && e.getBoundingClientRect().width > 0 && e.textContent.includes(My3D2dge.t(id, v, en)); }, [sel, line], { timeout: 5000 }).then(() => true, () => false);
+    const t = await p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => !e.hidden && e.getBoundingClientRect().width > 0).flatMap(e => e.innerText.split('\n').map(x => x.trim()).filter(Boolean)), sel);
+    seen[what] = t.length; if (!ok) bad.push(what + ': no ' + line[0]); bad.push(...t.filter(plain).map(x => what + ': ' + x));
+  };
+  const toy = ([kind, i, dy]) => { const t = __front.layout.toys[kind][i]; My3D2dge.current.debug.teleport(t.x, t.y + dy); }, go = key => __front.go(key);
+  await piece('a station\'s prompt', go, 'line/emberwell', '.esh-pr', ['front.prompt.open', null, 'Open']);
+  await piece('Ilsa\'s prompt', go, 'ilsa', '.esh-pr', ['front.prompt.talk', null, 'Talk']);
+  await piece('a cold brazier\'s prompt', toy, ['braziers', 0, 16], '.esh-pr', ['front.prompt.light', null, 'Light']);
+  await piece('the dummies\' prompt', toy, ['dummies', 1, 16], '.esh-pr', ['action.swing', null, 'Swing']);
+  await piece('a pad\'s prompt', toy, ['pads', 0, 0], '.esh-pr', ['front.prompt.use', null, 'Use']);
+  const code = await p.evaluate(() => __front.toys.use(__front.layout.toys.pads[0].id));
+  await piece('a pad\'s call', () => {}, null, '.esh-tip', ['front.pad.ran', { code }, 'Ran {code}']);
+  const sc = await p.evaluate(() => { const s = __front.stations.find(t => t.kind === 'scaffold' && t.entry.question); return { key: s.key, id: 'labs.' + s.section + '.' + s.slug + '.question', en: s.entry.question }; });
+  await piece('a scaffold\'s question', go, sc.key, '.esh-tip', [sc.id, null, sc.en]);
+  await piece('the embers\' count', toy, ['embers', 0, 0], '.esh-vit', ['front.hud.embers', null, 'Embers']);
+  await piece('the waystone\'s directory', () => __front.open('waystone'), null, '.esh-sh', ['front.stone.title', null, 'Where to?']);
+  const pages = await p.evaluate(() => Math.ceil(__front.layout.wings.forge.length / 6));
+  await piece('a wing\'s page', () => { const b = [...document.querySelectorAll('.esh-sh button')].find(b => b.textContent.includes(My3D2dge.t('front.wing.forge', null, 'The Forge'))); if (b) b.click(); }, null, '.esh-sh', ['front.page.of', { page: 1, pages }, 'Page {page} of {pages}']);
+  check(!bad.length && !errors.length, `under ?lang=en-XA on a desktop: ${Object.entries(seen).map(([w, n]) => `${w} (${n})`).join(', ')}, all lines`, `the desktop HUD and the directory under en-XA: ${JSON.stringify(bad.slice(0, 8))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  // (A7) every id the hall asks for by name, checked against the file's block (E.lang.has, engine:1886): en-XA fakes a
+  // missing line from the English given (bracketed like any line), so neither lines-scan nor a bracket check can tell.
+  // The literal ids in the parts (a string 'front.…', 'action.…', 'engine.…' or 'labs.…') and the bar's data-line; the
+  // ids built from a prefix, for each value the code gives them (labs.<section>.<slug>.* are group 5's); and the English
+  // each literal call passes, its line's (the line shows; the English only where the block lacks it)
+  const front = f => readFileSync(join(root, 'src/front', f), 'utf8'), parts = readdirSync(join(root, 'src/front')).filter(f => /\.js$/.test(f)).sort();
+  const block = JSON.parse(/<script type="application\/json" id="game-lines">([\s\S]*?)<\/script>/.exec(html)[1]).lines, en = id => { const L = block[id]; return L && typeof L === 'object' ? L.other : L; };
+  const table = (f, name) => runInNewContext('(' + new RegExp('const ' + name + ' = (\\{[^\\n]*\\});').exec(front(f))[1] + ')');
+  const WING_EN = table('20-world.js', 'WING_EN'), SIGN_EN = table('20-world.js', 'SIGN_EN'), ILSA_EN = table('30-hero.js', 'ILSA_EN');
+  const HEROES = runInNewContext(front('05-look.js') + '\n;HEROES', { E: { hex: s => s } });
+  const BUILT = { 'front.wing.': [...Object.keys(WING_EN), ...Object.keys(SIGN_EN).map(w => w + '.line')], 'front.ilsa.': Object.keys(ILSA_EN), 'front.hero.': Object.keys(HEROES),
+    'labs.section.': LABS.sections.map(S => S.id + '.title'), 'labs.': [] };
+  const ids = new Set(), stray = [], said = [];
+  for (const f of parts) {
+    const s = front(f);
+    for (const [, id] of s.matchAll(/'((?:front|action|engine|labs)\.(?:[a-z0-9_]+\.)*[a-z0-9_]*)'/g)) {
+      if (!id.endsWith('.')) ids.add(id); else if (BUILT[id]) for (const v of BUILT[id]) ids.add(id + v); else stray.push(f + ': ' + id + '…');
+    }
+    for (const [, id, e] of s.matchAll(/say\('([a-z0-9_.]+)', (?:null|\{[^}]*\}), '((?:[^'\\]|\\.)*)'\)/g)) said.push([f, id, e.replace(/\\(.)/g, '$1')]);
+  }
+  for (const [, id, e] of readFileSync(join(root, 'src/front/page/bar.html'), 'utf8').matchAll(/data-line="([^"]+)">([^<]*)</g)) { ids.add(id); said.push(['page/bar.html', id, e]); }
+  for (const [tab, pre] of [[WING_EN, 'front.wing.'], [ILSA_EN, 'front.ilsa.']]) for (const [k, e] of Object.entries(tab)) said.push(['the English of ' + pre + '*', pre + k, e]);
+  for (const [k, e] of Object.entries(SIGN_EN)) said.push(['the English of front.wing.*.line', 'front.wing.' + k + '.line', e]);
+  for (const [k, h] of Object.entries(HEROES)) said.push(['the English of front.hero.*', 'front.hero.' + k, h.name]);
+  const missing = await p.evaluate(ids => ids.filter(id => !My3D2dge.lang.has(id)), [...ids]);
+  const differ = said.filter(([, id, e]) => !id.startsWith('engine.') && en(id) !== undefined && en(id) !== e);
+  check(ids.size > 80 && !missing.length && !stray.length && !differ.length, `the ${ids.size} ids the hall names (its parts' literals, the bar's data-line, those built from a prefix for each value) each a line of the file's block, and the ${said.length} English it gives with them its lines'`,
+    `the ids the hall names: ${missing.length} not in the block (${missing.slice(0, 5).join(', ')}), ${stray.length} built from a prefix this check doesn't know (${stray.join(', ')}), ${differ.length} given English that is not the line's (${differ.slice(0, 3).map(([f, id, e]) => `${f} ${id}: ${JSON.stringify(e)} for ${JSON.stringify(en(id))}`).join('; ')})`);
   await ctx.close();
 }
 

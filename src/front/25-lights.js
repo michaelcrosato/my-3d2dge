@@ -1,4 +1,4 @@
-/* ---------- the lights (docs/HANDOFF-FRONT.md 3.8, D131) ----------
+/* ---------- the lights (src/front/DESIGN.md, Lights and sound; D131) ----------
  * The rule, by the pointer: a desktop and a TV (no coarse pointer) light the hall with the engine's canvas lighting
  * (game.lights: pools of light, no shadows) from the braziers, the rune light and the Gate's fire, and whatever no
  * light reaches at HALL_AMBIENT; a phone ((pointer: coarse)) has no game.lights, the fires' and the circle's glow baked

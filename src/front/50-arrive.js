@@ -1,4 +1,4 @@
-/* ---------- arriving and leaving: the address (docs/HANDOFF-FRONT.md 3.6) ----------
+/* ---------- arriving and leaving: the address (src/front/DESIGN.md, The address) ----------
  * The hall reads location.hash at start, on hashchange and on pageshow: #hall (where he is; at start the rune circle),
  * #at/<section>/<slug> (that station, its card open), #gate (the Gate's card), #board (the inbox, at the next note to
  * try), #board/<slug> (back from a note: it is marked tried, and the next note's card opens), #wing/<wing or section>
@@ -7,16 +7,12 @@
  * circle and a toast. A return (#at/..., #board/<slug>, #<page id>) irises in on the station left, from a blank scene,
  * since go() plays nothing before a scene runs. A note's return, once marked, settles the address on what shows
  * (#at/<the next note> or #board), so a reload or a Back to it marks nothing again.
- * Leaving (a card's Play or one of its links): E.store front:left = { key, v, lang } (no date), the address replaced by
+ * Leaving (a card's Play or one of its links): E.store front:left = { key, v, lang, page } (no date), the address replaced by
  * #at/<key> (#board/<slug> for a note) so the browser's Back comes here, a swirl into the leave scene, then the list's
- * own anchor clicked, so the address is exactly the one the list opens (a copy with &lang= where the address has
- * ?lang=). Coming back by the back-forward cache (pageshow, persisted) finds the leave scene: the hall again, an iris,
+ * own anchor clicked, so the address is exactly the one the list opens (under ?lang= the list's anchors carry it,
+ * 99-start.js; an anchor the hall makes without it, Open and record's, is clicked as a copy with &lang=). Coming back by the back-forward cache (pageshow, persisted) finds the leave scene: the hall again, an iris,
  * and what the return opens. Nothing needs storage: with it blocked the address alone brings him back */
 
-/** the address's ?lang=, or '' */
-const langOf = () => { try { return new URLSearchParams(location.search).get('lang') || ''; } catch (e) { return ''; } };
-/** an address with key=value put before its # */
-const withParam = (href, kv) => { const i = href.indexOf('#'), a = i < 0 ? href : href.slice(0, i), h = i < 0 ? '' : href.slice(i); return a + (a.includes('?') ? '&' : '?') + kv + h; };
 /** the wing a #wing/<id> names: a wing's own id, or a section's (kits: the Forge, the first of its two) */
 const wingFor = id => WINGS.includes(id) ? id : id === 'check' ? 'board' : id === 'line' ? 'road' : id === 'kits' ? 'forge' : id === 'keep' || id === 'temporary' ? 'workshop' : sectionOf(id) ? 'annex' : null;
 
@@ -56,13 +52,15 @@ function arrive(R) {
 }
 /** replace the address's hash (no new history entry, no hashchange) */
 const settle = h => { try { window.history.replaceState(window.history.state, '', location.pathname + location.search + '#' + h); } catch (e) { /* a sandboxed frame: the hash stays */ } };
-/** a return described by front:left (the address names its key or its page): put its language back in the address if
- *  the way home dropped it, and forget it */
+/** a load's front:left read and forgotten, whatever the address (h): on a return it describes (the address names its
+ *  key or its page) its language back in the address if the way home dropped it (00-core.js has put it back before the
+ *  game was made, but for a record with no page, left by an earlier version). One the address doesn't describe goes too:
+ *  the bar's Play Emberdeep leaves the hash as it was, so its Back lands on #hall, and a record kept would bring that
+ *  language back to a much later All labs from a page that left none (the list view's) */
 function returned(h) {
-  const left = keep.get('left', null); if (!left || typeof left !== 'object') return;
-  const s = P.byKey[left.key], page = s ? s.play : null, key = h.startsWith('at/') ? h.slice(3) : h.startsWith('board/') ? 'check/' + h.slice(6) : null;
-  if (!s || (key !== left.key && h !== page)) return;
-  if (left.lang && !langOf()) {
+  const left = keep.get('left', null); if (left === null) return;
+  const s = left && typeof left === 'object' ? P.byKey[left.key] : null, page = s ? s.play : null, key = h.startsWith('at/') ? h.slice(3) : h.startsWith('board/') ? 'check/' + h.slice(6) : null;
+  if (s && (key === left.key || h === page) && left.lang && !langOf()) {
     try { window.history.replaceState(window.history.state, '', withParam(location.pathname + location.search + location.hash, 'lang=' + encodeURIComponent(left.lang))); E.lang.load(); E.lang.fillPage(document.getElementById('front-bar')); } catch (e) { /* a sandboxed frame: the browser's language */ }
   }
   keep.remove('left');
@@ -72,7 +70,7 @@ function returned(h) {
 function leave(s, a) {
   if (F.leaving || !a) return;
   const lang = langOf();
-  keep.set('left', { key: s.key, v: E.version, lang });
+  keep.set('left', { key: s.key, v: E.version, lang, page: s.play });
   try { window.history.replaceState(window.history.state, '', '#' + (s.note ? 'board/' + s.slug : 'at/' + s.key)); } catch (e) { /* a sandboxed frame: the hash stays */ }
   goal = null; ui.hide(); game.timeScale = 1; sound('portal');   // (a fade steps on the scaled dt; the sound: 70-audio.js)
   const p = P.placeOf[s.note ? 'board' : s.key];
@@ -86,7 +84,7 @@ const leaveScene = {
     lightsFor(false); ui.hud();   // (the HUD away: nothing hides it on a scene change, and it would stay over the swirl)
     if (!d || !d.a) return;
     let a = d.a;
-    if (d.lang && !/[?&]lang=/.test(a.getAttribute('href'))) {   // (a copy that carries the language, as Open and record carries &record=1)
+    if (d.lang && !/[?&]lang=/.test(a.getAttribute('href'))) {   // (a copy that carries the language, as Open and record carries &record=1: the list's own carry it already)
       a = document.createElement('a'); a.href = withParam(d.a.getAttribute('href'), 'lang=' + encodeURIComponent(d.lang));
     }
     const made = !a.isConnected; if (made) { a.hidden = true; document.body.appendChild(a); }
@@ -103,7 +101,7 @@ const blankScene = {
   draw() { }
 };
 
-/* ---------- the opening (docs/HANDOFF-FRONT.md 3.1; D130) ----------
+/* ---------- the opening (src/front/DESIGN.md, The opening; D130) ----------
  * A state of the hall scene (its update and draw), never a scene of its own: the runner's watchdog and the late parts
  * count the hall's own drawn frames. A fresh start (no address, or #hall) on a version the hall has not opened on
  * (front:opened) plays it: the first frame on the Ember Gate at the start zoom, the camera still while the page is
@@ -124,8 +122,9 @@ const blankScene = {
  *  fall's speed), land (the crouch's seconds left), smooth (the cam.smooth it puts back), zoom (game.zoom and the
  *  player's settings.zoom as it began: either changing is a zoom asked for), from and to (the pan's ends) */
 const OPEN = { kind: 'none', phase: 'none', t: 0, vz: 0, land: 0, smooth: .18, zoom: null, from: null, to: null };
-// the pan's seconds (3.1), the height he falls from and its gravity, the crouch's seconds, and the dust, ring and shake
-// of his landing: dropIn's (src/emberdeep/90-scenes.js:123-128), copied (front-test group 10 compares them)
+// the pan's seconds (src/front/DESIGN.md, The opening), the height he falls from and its gravity, the crouch's
+// seconds, and the dust, ring and shake of his landing: dropIn's (src/emberdeep/90-scenes.js:123-128), copied
+// (front-test group 10 compares them)
 const OPEN_PAN = 2.4;
 const DROP = { from: 150, g: 520, land: .35, dust: 14, speed: 70, ring: '#bff6ff', shake: 4, kick: -6 };
 /** the pan's second his fall begins at: his feet touch .15 s after the camera comes to rest (the fall lasts about
@@ -186,7 +185,8 @@ function openEnd(speak) {
 // pause; pagehide pauses only a pausable scene, and it is not): resume whatever paused it, close the Shell, and go to
 // the hall as the address now says
 addEventListener('pageshow', e => {
-  if (!e.persisted || PLAY.failed || game.sceneName !== 'leave') return;
+  if (!e.persisted || PLAY.failed) return;
+  if (game.sceneName !== 'leave') { keep.remove('left'); return; }   // (back from the bar's Play Emberdeep, which leaves from the hall or the list view: its record forgotten, as returned() forgets one)
   if (game.paused) game.resume();
   ui.hide(); F.leaving = null;
   const h = place(), R = routeOf(h); returned(h);

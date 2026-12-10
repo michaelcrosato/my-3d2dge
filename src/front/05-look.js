@@ -1,4 +1,4 @@
-/* ---------- the look: Emberdeep's Rune Hall (docs/HANDOFF-FRONT.md 3.9; A3) ----------
+/* ---------- the look: Emberdeep's Rune Hall (src/front/DESIGN.md, Emberdeep's, copied; A3) ----------
  * Every value here is Emberdeep's, copied with where it lives there (tools/front-test.mjs group 10 checks each against
  * Emberdeep's own: Emberdeep is never edited, and the hall never loads it). The Rune Hall is Emberdeep's title room
  * (src/emberdeep/90-scenes.js:189-203), 30 x 24 cells, its walls the hall's (HALL): its cell (x, y) is the hall's

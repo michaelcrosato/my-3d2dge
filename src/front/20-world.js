@@ -65,8 +65,8 @@ const WING_EN = { board: 'The Notice Board', road: 'The road', forge: 'The Forge
 const wingName = w => say('front.wing.' + w, null, WING_EN[w]);
 /** a sign's words: its section's title (the road's, a section's in the Annex), else its wing's name */
 const signWords = s => s.section ? sectionTitle(s.section) : wingName(s.wing);
-/** what lives in a wing, beneath its name on its sign (3.7's How it teaches): the road's, the Forge's, the Vault's and
- *  the Workshop's (the Annex's signs name their sections) */
+/** what lives in a wing, beneath its name on its sign: the road's, the Forge's, the Vault's and the Workshop's (the
+ *  Annex's signs name their sections) */
 const SIGN_EN = { road: 'Every game that led to Emberdeep', forge: 'Each anvil is a starter kit: one genre in one file, on the public API', vault: 'Each rift is a 3D slice: the same game API over a real 3D world', workshop: 'The tools the engine is made with, and prototypes still being judged' };
 const signLine = s => SIGN_EN[s.wing] ? say('front.wing.' + s.wing + '.line', null, SIGN_EN[s.wing]) : '';
 /** a sign's words drawn over it: its name, and beneath it its line wrapped to 160 px (E.font.wrap), dimmer; the block
@@ -85,9 +85,9 @@ const lineOf = s => 'labs.' + s.section + '.' + s.slug;
 const titleOf = p => p.key === 'board' ? sectionTitle('check') : p.key === 'waystone' ? say('front.waystone', null, 'The waystone') : p.key === 'ilsa' ? say('front.ilsa.name', null, 'Ilsa') : say(lineOf(p) + '.title', null, p.entry.title);
 
 /* ---------- the stations: each a thing on its cell, its ring on the floor before it, the near one's name above it, and
- * a ! over each with a note still to try (A3 dresses them as 3.9 says: the Gate's fire, the anvils' hearths, the
- * rifts' motes, the benches' crates, the scaffolds' planks; A4 the mannequin and the scaffolds' small signs, A6 the
- * rest; every one is picked by a click or a tap: pick) ---------- */
+ * a ! over each with a note still to try (A3 dressed them: the Gate's fire, the anvils' hearths, the rifts' motes,
+ * the benches' crates, the scaffolds' planks; A4 the mannequin and the scaffolds' small signs, A6 the rest; every one is
+ * picked by a click or a tap: pick) ---------- */
 /** a hearth beside an anvil: a stone box, its coals glowing on game time (a phase of its own, from its place) */
 function hearth(r, x, y, k) {
   const t = game.time + x * .07 + y * .05, f = flicker(t);

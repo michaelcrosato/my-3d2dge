@@ -8,6 +8,10 @@ const cards = [];
 [...list.children].forEach((sec, si) => sec.querySelectorAll('article.card').forEach((card, ei) =>
   cards.push([si, ei, card.querySelector('h3 a'), [...card.querySelectorAll('.links a')].map(a => [a.textContent, a])])));
 window.__play.labs = { data: LABS, cards };
+// the bar's Play Emberdeep in the address's language from the first paint (?lang=, as 52in1 passes it; the hall puts on a
+// return's language too: 99-start.js)
+{ const l = new URLSearchParams(location.search).get('lang'), b = document.getElementById('front-play');
+  if (l && b && !/[?&]lang=/.test(b.getAttribute('href'))) b.setAttribute('href', b.getAttribute('href') + '&lang=' + encodeURIComponent(l)); }
 // the bar's count as the hall will write it (barCount, 40-cards.js: "{count} left", the notes not yet tried), so nothing
 // in the bar moves when the hall starts under a finger aimed at the first paint (D132): front.bar.left's English from the
 // head's lines block, and the notes counted as the hall counts them, by its tried marks (front:tried, D129: an FNV-1a

@@ -1,11 +1,12 @@
 /* =============================================================================
- * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
+ * THE WAYSTONE HALL  the play file's front door (its contract: src/front/DESIGN.md; D123 to D132)
  * index.html carries every page a player opens, and the Labs list of them (src/labs.json). At its root this runs on
- * the engine over that list: a hall of Emberdeep's, where the Wanderer walks to each page's station. Built in parts
- * (the handoff's section 6): A1 its plumbing and a first room; A2 the stations (a station per entry of the list, placed
- * by plan(): 10-plan.js), their cards, the Board's inbox of notes to try, the waystone's directory and the way out and
- * back (50-arrive.js), all plain; the look, the Gate's save, the map, the toys and the languages follow. Since the flip
- * (A5, v0.113.0) the root runs it; #list shows the list over it, and ?list is the list with no engine.
+ * the engine over that list: a hall of Emberdeep's, where the Wanderer walks to each page's station. Built in seven
+ * parts, all landed (A1 to A7, v0.109.0 to v0.115.0): its plumbing and a first room; the stations (one per entry of
+ * the list, placed by plan(): 10-plan.js), their cards, the Board's inbox of notes to try, the waystone's directory and
+ * the way out and back (50-arrive.js); Emberdeep's look, the Gate's save and the opening; the wings, the map and the
+ * devices; the flip (v0.113.0: the root runs it, #list shows the list over it, ?list is the list with no engine); the
+ * toys; the languages. The rules a change keeps, the budgets and the tests are in src/front/DESIGN.md.
  * Its parts: 00 core; 05 the look (Emberdeep's Rune Hall: its values, copied, and the logo); 10 the plan; 20 the world
  * (map, floor, stations drawn); 25 the lights; 30 the Wanderer (his motion capture) and Ilsa; 40 the cards (E.Shell);
  * 50 arriving (the opening: D130) and leaving; 55 the list view's pad; 60 the toys (the runes; A6 the kata at the
@@ -34,7 +35,7 @@ const E = My3D2dge, PLAY = window.__play;
 if (!PLAY || !PLAY.hall || PLAY.failed) return;   // (the runner runs it only where the hall runs)
 
 /* ---------- constants ---------- */
-const T = 16, MW = 74, MH = 62;   // the map: 74 x 62 cells of 16 units (docs/HANDOFF-FRONT.md 3.2)
+const T = 16, MW = 74, MH = 62;   // the map: 74 x 62 cells of 16 units (src/front/DESIGN.md, The rooms)
 const HALL = { x0: 17, y0: 36, x1: 46, y1: 59 };   // the Rune Hall's walls, in cells, inclusive
 const CIRCLE = { cx: 32, cy: 48 };   // the rune circle, where the Wanderer starts
 const BG = '#05040a';   // the void around the rooms, and the canvas behind it (Emberdeep's bg: src/emberdeep/00-core.js:55)
@@ -45,6 +46,26 @@ const say = (id, values, en) => E.t(id, values, en);
 
 /* ---------- saved values: E.store under front:<key> (the hall's alone; Emberdeep's ed:* keys are never written) ---------- */
 const keep = { get: (k, fallback = null) => E.store.get('front:' + k, fallback), set: (k, v) => E.store.set('front:' + k, v), remove: k => E.store.remove('front:' + k) };
+
+/* ---------- the address ---------- */
+/** the address's place: its hash, decoded */
+const place = () => { const h = location.hash.slice(1); try { return decodeURIComponent(h); } catch (e) { return h; } };
+/** the address's ?lang=, or '' */
+const langOf = () => { try { return new URLSearchParams(location.search).get('lang') || ''; } catch (e) { return ''; } };
+/** an address with key=value put before its # */
+const withParam = (href, kv) => { const i = href.indexOf('#'), a = i < 0 ? href : href.slice(0, i), h = i < 0 ? '' : href.slice(i); return a + (a.includes('?') ? '&' : '?') + kv + h; };
+/** a page's anchor (?play=...) made to carry the address's ?lang= where it has none of its own (52in1 passes ?lang=) */
+const carry = a => { const l = langOf(), h = a.getAttribute('href') || ''; if (l && !/[?&]lang=/.test(h)) a.setAttribute('href', withParam(h, 'lang=' + encodeURIComponent(l))); return a; };
+// a return's language: a load at the address front:left describes (50-arrive.js leave: the key left, #at/<key> or
+// #board/<slug>, or its page, #<page id>, where a carried page's All labs drops the query) with no ?lang= in the address
+// and one in the record has it put back, and E.lang reads the address again, before the game is made: so the words the
+// engine makes with the game (the corner's menu label) come back in it too, as every word the hall shows does
+// (returned(), 50-arrive.js, checks the record against the plan and forgets it, as it forgets one no return reads)
+{
+  const L = keep.get('left', null), h = place();
+  if (L && typeof L === 'object' && typeof L.lang === 'string' && L.lang && !langOf() && (h === 'at/' + L.key || (h.startsWith('board/') && 'check/' + h.slice(6) === L.key) || (!!L.page && h === L.page)))
+    try { window.history.replaceState(window.history.state, '', withParam(location.pathname + location.search + location.hash, 'lang=' + encodeURIComponent(L.lang))); E.lang.load(); } catch (e) { /* a sandboxed frame: the browser's language */ }
+}
 
 /* ---------- the game ---------- */
 const game = new E.Game({ canvas: 'front-screen', res: 'ps1', expand: true, view: 'iso', bg: BG, fullscreen: false });

@@ -6,7 +6,7 @@ function nearest() {
   return best;
 }
 // frames: the hall scene's draws, counted once whole, which the runner's watchdog reads (the list view's are not: a hall
-// opened at #list has its first frame of the hall guarded once the player goes there). The rest: docs/HANDOFF-FRONT.md 4.6
+// opened at #list has its first frame of the hall guarded once the player goes there). The rest: src/front/DESIGN.md, Handles
 const F = window.__front = {
   game, ui, hero, frames: 0,
   /** card: the key of the station whose card is open, or null; leaving: the leave under way ({ key, a: the anchor, lang }) or null;
@@ -42,8 +42,6 @@ const F = window.__front = {
 };
 window.__game = { game, front: F };   // the house's shape (src/starter/90-start.js), for the tools and tests
 const de = document.documentElement;
-/** the address's place: its hash, decoded */
-const place = () => { const h = location.hash.slice(1); try { return decodeURIComponent(h); } catch (e) { return h; } };
 /** is the address one of the list's forms (#list, #<section id>: the list shown over the hall)? */
 const listForm = () => PLAY.lists.includes(place());
 
@@ -59,7 +57,7 @@ function clickAt(c) {
   if (walkable(cx, cy)) { const c = at(cx, cy); walkTo(c.x, c.y, null); }   // (the cell's centre: a point by a wall is out of his reach)
 }
 /** the HUD, once a hall step (each hud() call hides what it leaves out): a scaffold's question as its tip while he
- *  stands on its ring (too long for words in the world: 3.3); by a place, a prompt naming USE's key or button in the
+ *  stands on its ring (too long for words in the world); by a place, a prompt naming USE's key or button in the
  *  engine's own glyph (E on a keyboard, ✕ on a pad: the Shell's prompt by act), and by the dummies SWING's, but on touch,
  *  where their own buttons say it; and on a desktop and a TV the minimap, the ! marks on it and a click on it the map
  *  (40-cards.js; none under a coarse pointer, where the pause menu's Map is the way) */
@@ -182,11 +180,20 @@ for (const a of document.querySelectorAll('#front-bar a[href^="#"]')) a.addEvent
   e.preventDefault(); to(a.hash.slice(1));
 });
 // the bar's Play Emberdeep (?play=emberdeep) is a plain link: it leaves the page with the hall scene still running, so
-// its click ends an opening under way first (the version kept as opened: Back finds him on the circle, not the opening)
-for (const a of document.querySelectorAll('#front-bar a:not([href^="#"])')) a.addEventListener('click', e => {
+// its click ends an opening under way first (the version kept as opened: Back finds him on the circle, not the opening),
+// and leaves front:left for its page's station (the Gate: the one a #<page id> return finds, routeOf), so that page's
+// All labs (?#emberdeep) brings the language back. It carries the address's ?lang= (the list's tail puts it on at the
+// first paint, page/list-tail.js; a return's language, put back since by 00-core.js, goes on here)
+for (const a of document.querySelectorAll('#front-bar a:not([href^="#"])')) carry(a).addEventListener('click', e => {
   if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // (a new tab or window: this page goes on)
   openEnd(false);
+  const s = P.stations.find(t => !t.note && t.play === playOf(a.getAttribute('href')));
+  if (s) keep.set('left', { key: s.key, v: E.version, lang: langOf(), page: s.play });
 });
+// under ?lang= the list's own anchors carry it too (carry), so a page followed from the list view (a click, Enter, the
+// pad's ✕) or by a station's Play or link opens in the address's language: after the plan read their addresses (a
+// route keys a note's tried mark, 40-cards.js HASH), and never without ?lang=, when #list stays the list's own
+for (const a of document.querySelectorAll('#list a')) carry(a);
 // the bar dims while a pad is in use (html.front-pad, .35: page/head.html), the hall's alone (the list view's pad steps
 // through its links, so there it stays whole), and is whole again at a key, a click or a touch; read every step, paused
 // or not, so a press in the pause menu counts. And the right stick scrolls an open screen's panel, 600 px a second at
@@ -200,7 +207,7 @@ game.hook('input', dt => {
 
 // the words the page holds (the bar's), in the player's language, and the count of notes left to try
 const START = listForm() ? null : place(), R0 = START === null ? null : routeOf(START);
-if (START !== null) returned(START);   // (a return's language back in the address before a word shows)
+if (START !== null) returned(START); else keep.remove('left');   // (a return's language back in the address before a word shows; a list view's start describes no return: the bar's Play from #list comes Back there)
 E.lang.fillPage(document.getElementById('front-bar'));
 barCount();
 
