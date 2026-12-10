@@ -521,6 +521,11 @@ out, so a tip set anywhere else is gone at the next step.
   ones wait at fixed cells in `plan()` (blocked): one each in the Forge, the Vault and the Workshop, two on the road,
   one in the Gate's apse. LIGHT one and it catches, with embers and a chime; all six make the Gate's fire roar. Kept in
   `front:braziers`.
+  Made at A6 (`60-toys.js` `gateSize`): the Gate's fire is 1 plus .07 for each brazier lit and .03 for each ember found,
+  .15 more while all six burn, and a burst of up to .35 more for 1.6 s as it roars (the sixth) or flares (the seventh
+  ember), with a ring of sparks and a spray of embers there; its flames' height, its halo's radius and its light's
+  radius go by it (its light's intensity by half as much), and its flames are held under the lintel's top plus 6, so a
+  roaring fire licks over the lintel rather than towering past it.
 - *Embers* (the seven to find; in code a name of their own, never `EMBERS`, the brazier particles at `05-look.js:46`,
   nor `SPARKS`, `60-toys.js:30`: the parts share one scope, 4.5). Seven hide at fixed cells (`plan()`; never in the
   Annex, which only an overflowing list makes): one each on the road, in the apse, the Forge, the Vault and the
@@ -1225,7 +1230,11 @@ contract, A7).
   over it: `debug.teleport` onto it and a step), `gate` (the Gate's fire's size, growing with the braziers and embers),
   `pads` (the pads' own record: view, turn, weather, lamp, filter, slow) and `use(pad)`, and `idle { t, mode }` (its
   clock, and `null`, `'kata'` or `'tour'`), each with its doc comment and a place in the header's handle list. SWING
-  needs no handle: `game.input.tap('swing')` is the engine's own (engine:1132).
+  needs no handle: `game.input.tap('swing')` is the engine's own (engine:1132). Made at A6: `gate` is `{ size, roar,
+  roared, flared }` (the fire's size; all six braziers lit; the game time its roar, at the sixth, and its flare, at the
+  seventh ember, began this visit, null when not: a load that finds them all plays neither), `use(pad)` returns the
+  call it ran (its tip's `{code}`, null for no such pad), and `pads.lamp` is LAMP's flip of the rule's choice
+  (`LIGHT.lamp`, `25-lights.js`).
 - `window.__game = { game, front: __front }`: the house's shape (`src/starter/90-start.js:9`), read as `__game.game`
   by `tools/labs-test.mjs:183` and `tools/phone-test.mjs:133`.
 - `game.debug = { snapshot(), teleport(x, y) }` (`99-start.js:202-205`): `tools/replay.mjs` logs `debug.snapshot()`
