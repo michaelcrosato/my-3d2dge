@@ -557,6 +557,11 @@ out, so a tip set anywhere else is gone at the next step.
   to the dummies. A pad is a dark plate on the floor ringed in the runes' teal (RESET's in gold) with a glyph of its own,
   bright while he stands on it or what it set holds; it has no name as a word (4.8). Its near test is 9 units, a cold
   brazier's 24 (any side of its cell), an ember is picked up within 10.
+- Made at A6, the HUD's toys (`99-start.js` `hudFor`, `60-toys.js` `padTip`): a pad's tip shows once it has been used,
+  while he stands on it: "Ran {code}" (`front.pad.ran`), the call that ran; before a use its prompt alone ("Use") says
+  what to do, so a tip never names a call that has not happened (LAMP's adds `front.pad.down` once the step-down has
+  unlit the device). The embers' count shows from the first one found ("Embers 1/7") to the end of the visit and on
+  every later load that has found one, never "0/7" over a first visit's opening.
 - *Runes,* one per To check note round the circle's rim (31 today), each lit when its note is marked tried. All lit:
   the circle flares, a chime, a fist pump.
 - Made at A3: the flare's sparks draw on the hall's own stream (`E.rng`: `SPARKS`, `60-toys.js`), never `Math.random`:
