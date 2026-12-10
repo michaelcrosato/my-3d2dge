@@ -764,6 +764,18 @@ card no longer zooms the page), and is `100dvh` tall where the browser knows it 
 is 44 CSS px or more at 390x844@3 and is what a tap at its centre hits; group 12 tests each, the safe areas with
 Chromium's own inset override (`Emulation.setSafeAreaInsetsOverride`) and the gestures as touches a phone sends
 (`Input.dispatchTouchEvent`).
+Made at A4, from the Shell's screens measured at 1920x1080 (the TV pass, `page/head.html`): in one column a page of
+the inbox or of a wing overflowed its panel by 173 Shell px at the Shell's default scale (2.19), the directory by 69,
+the pause menu by 66 and a note's card by 339, and a page fitted to the room (rows a page from it) held three rows. So
+on a landscape window 900 px or more across and 500 or more tall each of the hall's screens stands in two columns, its
+words (kicker, title, text, footer and hints) left and its buttons right, in a panel 780 Shell px wide; where the
+Shell's scale is 1.22 or more (the window 1,070 px or more across and 602 or more tall) its buttons are 36 Shell px
+tall with 6 between: 79 CSS px at 1920x1080 and 53 at 1280x800, never under 44. A page keeps its six rows (`PER`), and
+the directory, a page of the inbox and of a wing, a note's card and the pause menu stand unscrolled at 1920x1080,
+1280x800 and 1024x768 (group 17 reads the first three, the pause menu and the map at the first two sizes). The
+settings, the controls and the map (`.esh-wide`) keep their own layouts, and a phone, upright or on its side, its one
+column. The buttons stay one list in one column, so the d-pad (which steps the Shell's focus through a list, never a
+grid) moves down them as before.
 
 **52in1.**
 - `new E.Game({ fullscreen: false })` (engine:54-55): the hub frames the game, so the home never offers full screen.

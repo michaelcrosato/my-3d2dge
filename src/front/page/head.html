@@ -36,6 +36,14 @@ html.front .esh-mod:has(>.esh-map){display:grid;grid-template-columns:minmax(220
 html.front .esh-mod:has(>.esh-map)>*{grid-column:1}
 html.front .esh-mod:has(>.esh-map)>.esh-map{grid-column:2;grid-row:1/-1;max-height:calc(100cqh - 52px);margin-top:0}
 }
+/* the hall's screens on a wide window (A4): words left, buttons right; 36 px buttons where the Shell's scale is 1.22 or
+   more (44 CSS px or more), so a page of six rows, the directory and a note's card fit a 16:9 panel unscrolled */
+@media (orientation:landscape) and (min-width:900px) and (min-height:500px){
+html.front .esh-sh .esh-mod:not(.esh-wide){width:min(780px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:repeat(5,auto) 1fr;column-gap:28px;align-items:start}
+html.front .esh-sh .esh-mod:not(.esh-wide)>*{grid-column:1}
+html.front .esh-sh .esh-mod:not(.esh-wide)>.esh-btns{grid-column:2;grid-row:1/-1;margin-top:0;gap:6px}
+}
+@media (orientation:landscape) and (min-width:1070px) and (min-height:602px){html.front .esh-sh .esh-mod:not(.esh-wide) button{min-height:36px;padding:7px 14px}}
 /* the list view: the bar in the page's flow above the list (fixed, it would cover the list's own jump bar), and none
    of the hall's own controls over it (the engine's corner button sets its display inline) */
 html.listview #front-bar{max-width:1080px;margin:0 auto 12px}
