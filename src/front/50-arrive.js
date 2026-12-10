@@ -9,8 +9,8 @@
  * (#at/<the next note> or #board), so a reload or a Back to it marks nothing again.
  * Leaving (a card's Play or one of its links): E.store front:left = { key, v, lang, page } (no date), the address replaced by
  * #at/<key> (#board/<slug> for a note) so the browser's Back comes here, a swirl into the leave scene, then the list's
- * own anchor clicked, so the address is exactly the one the list opens (a copy with &lang= where the address has
- * ?lang=). Coming back by the back-forward cache (pageshow, persisted) finds the leave scene: the hall again, an iris,
+ * own anchor clicked, so the address is exactly the one the list opens (under ?lang= the list's anchors carry it,
+ * 99-start.js; an anchor the hall makes without it, Open and record's, is clicked as a copy with &lang=). Coming back by the back-forward cache (pageshow, persisted) finds the leave scene: the hall again, an iris,
  * and what the return opens. Nothing needs storage: with it blocked the address alone brings him back */
 
 /** the wing a #wing/<id> names: a wing's own id, or a section's (kits: the Forge, the first of its two) */
@@ -83,7 +83,7 @@ const leaveScene = {
     lightsFor(false); ui.hud();   // (the HUD away: nothing hides it on a scene change, and it would stay over the swirl)
     if (!d || !d.a) return;
     let a = d.a;
-    if (d.lang && !/[?&]lang=/.test(a.getAttribute('href'))) {   // (a copy that carries the language, as Open and record carries &record=1)
+    if (d.lang && !/[?&]lang=/.test(a.getAttribute('href'))) {   // (a copy that carries the language, as Open and record carries &record=1: the list's own carry it already)
       a = document.createElement('a'); a.href = withParam(d.a.getAttribute('href'), 'lang=' + encodeURIComponent(d.lang));
     }
     const made = !a.isConnected; if (made) { a.hidden = true; document.body.appendChild(a); }

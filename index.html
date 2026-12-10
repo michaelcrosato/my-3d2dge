@@ -13308,7 +13308,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script type="text/plain" data-part="3296fd5d2aba" data-file="src/front">
+<script type="text/plain" data-part="5acfe24ab5c0" data-file="src/front">
 /* ---- inlined from src/front (00-core.js, 05-look.js, 10-plan.js, 20-world.js, 25-lights.js, 30-hero.js, 40-cards.js, 50-arrive.js, 55-list.js, 60-toys.js, 70-audio.js, 99-start.js) ---- */
 /* =============================================================================
  * THE WAYSTONE HALL  the play file's front door (docs/HANDOFF-FRONT.md; D123, D124)
@@ -14520,8 +14520,8 @@ function openMap() {
  * (#at/<the next note> or #board), so a reload or a Back to it marks nothing again.
  * Leaving (a card's Play or one of its links): E.store front:left = { key, v, lang, page } (no date), the address replaced by
  * #at/<key> (#board/<slug> for a note) so the browser's Back comes here, a swirl into the leave scene, then the list's
- * own anchor clicked, so the address is exactly the one the list opens (a copy with &lang= where the address has
- * ?lang=). Coming back by the back-forward cache (pageshow, persisted) finds the leave scene: the hall again, an iris,
+ * own anchor clicked, so the address is exactly the one the list opens (under ?lang= the list's anchors carry it,
+ * 99-start.js; an anchor the hall makes without it, Open and record's, is clicked as a copy with &lang=). Coming back by the back-forward cache (pageshow, persisted) finds the leave scene: the hall again, an iris,
  * and what the return opens. Nothing needs storage: with it blocked the address alone brings him back */
 
 /** the wing a #wing/<id> names: a wing's own id, or a section's (kits: the Forge, the first of its two) */
@@ -14594,7 +14594,7 @@ const leaveScene = {
     lightsFor(false); ui.hud();   // (the HUD away: nothing hides it on a scene change, and it would stay over the swirl)
     if (!d || !d.a) return;
     let a = d.a;
-    if (d.lang && !/[?&]lang=/.test(a.getAttribute('href'))) {   // (a copy that carries the language, as Open and record carries &record=1)
+    if (d.lang && !/[?&]lang=/.test(a.getAttribute('href'))) {   // (a copy that carries the language, as Open and record carries &record=1: the list's own carry it already)
       a = document.createElement('a'); a.href = withParam(d.a.getAttribute('href'), 'lang=' + encodeURIComponent(d.lang));
     }
     const made = !a.isConnected; if (made) { a.hidden = true; document.body.appendChild(a); }
@@ -15354,6 +15354,10 @@ for (const a of document.querySelectorAll('#front-bar a:not([href^="#"])')) carr
   const s = P.stations.find(t => !t.note && t.play === playOf(a.getAttribute('href')));
   if (s) keep.set('left', { key: s.key, v: E.version, lang: langOf(), page: s.play });
 });
+// under ?lang= the list's own anchors carry it too (carry), so a page followed from the list view (a click, Enter, the
+// pad's ✕) or by a station's Play or link opens in the address's language: after the plan read their addresses (a
+// route keys a note's tried mark, 40-cards.js HASH), and never without ?lang=, when #list stays the list's own
+for (const a of document.querySelectorAll('#list a')) carry(a);
 // the bar dims while a pad is in use (html.front-pad, .35: page/head.html), the hall's alone (the list view's pad steps
 // through its links, so there it stays whole), and is whole again at a key, a click or a touch; read every step, paused
 // or not, so a press in the pause menu counts. And the right stick scrolls an open screen's panel, 600 px a second at

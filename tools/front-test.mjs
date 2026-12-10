@@ -37,7 +37,8 @@
 //      flip); both with storage blocked too (the address alone); (A7) a return's language: from ?lang=en-XA, Play and
 //      the page's All labs come back pseudo-localised (the corner's menu label too: put back before the game is made),
 //      front:left gone and a later visit English; under ?lang=de the bar's Play Emberdeep keeps lang=de (from the first
-//      paint) and leaves front:left for the Gate, whose page's All labs comes back with it
+//      paint) and leaves front:left for the Gate, whose page's All labs comes back with it, and so do a card's Play and
+//      link, Open and record, the Gate's Continues and a link in the list view, whose anchors carry it (none without)
 //   8. the inbox loop (A2): #board focuses the first untried note; its Play and Back mark it tried (its words' hash, the
 //      version) and open the next note's card with Play focused, one fewer left; Mark untried; a reworded note untried;
 //      back by the back-forward cache, stubbed on the live hall and once for real (reported, never failed, when the
@@ -971,6 +972,38 @@ for (const [name, init] of [['', undefined], [', storage blocked', NOSTORE]]) {
   check(first && first[0] === '?play=emberdeep&lang=de' && !first[1] && code === 'en' && bar === '?play=emberdeep&lang=de' && left && left.key === back.gate && left.lang === 'de' && left.page === 'emberdeep' && back.search === '?lang=de' && back.hash === '#emberdeep' && back.card === back.gate && !errors.length,
     `under ?lang=de (the file has no de: ${code}): the bar's Play Emberdeep reads ${first && first[0]} at the first paint and goes to ${bar}, front:left the Gate's; Emberdeep's All labs comes back to ${back.search}${back.hash}, the Gate's card open`,
     `the bar's Play Emberdeep under ?lang=de: ${JSON.stringify({ first, code, bar, left, back })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+{
+  // (A7) the other ways out under ?lang=de, each read from the address it opens (the page left as it begins to load): a
+  // card's Play and one of its links, a note's Open and record (a route with a #), the Gate's Continue (the list's Town
+  // link, and another hero's, an anchor the hall makes from it), and a link followed in the list view, whose anchors
+  // carry lang=de (all of them; none without ?lang=: #list as labs-test reads it)
+  const { p, ctx, errors } = await open('about:blank'), went = {};
+  const away = async (what, at, act, arg) => {
+    await p.goto('about:blank'); await p.goto(PLAY + '?lang=de#' + at);
+    if (at === 'list') await p.waitForFunction(() => window.__front && __front.game.sceneName === 'list', null, { timeout: 20000 }).catch(() => {}); else await hallRuns(p);
+    await Promise.all([p.waitForURL(u => /[?&]play=/.test(u), { timeout: 20000, waitUntil: 'commit' }).catch(() => {}), act(arg)]);
+    went[what] = new URL(p.url()).search + new URL(p.url()).hash;
+  };
+  const card = async ([key, label]) => { await p.evaluate(k => { __front.go(k); __front.open(k); }, key); await p.waitForFunction(() => __front.ui.screen === 'card', null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(200); await press(p, label); };
+  await away('a card\'s Play', 'hall', card, ['line/emberwell', 'Play']);
+  await away('a card\'s link', 'hall', card, ['line/emberwell', 'Three-quarter']);
+  await away('Open and record', 'hall', card, [NOTE, 'Open and record']);
+  await p.goto('about:blank'); await p.goto(PLAY + '#hall'); await hallRuns(p);   // (saves for the Gate, as group 9 makes them by hand)
+  await p.evaluate(() => { const S = My3D2dge.store; S.set('ed:character', 'wanderer'); S.set('ed:save', { v: 1, level: 2, maxDepth: 3 }); S.set('ed:save:codex', { v: 1, level: 3, maxDepth: 1 }); });
+  await away('the Gate\'s Continue', 'hall', card, ['line/emberdeep', 'Continue as Wanderer, level 2 · Depth 3 reached']);
+  await away('another hero\'s Continue', 'hall', card, ['line/emberdeep', 'Continue as Codex, level 3 · Depth 1 reached']);
+  await p.goto('about:blank'); await p.goto(PLAY + '?lang=de#list'); await p.waitForFunction(() => window.__front && __front.game.sceneName === 'list', null, { timeout: 20000 }).catch(() => {});
+  const carried = await p.evaluate(() => [...document.querySelectorAll('#list a')].filter(a => /[?&]lang=de\b/.test(a.getAttribute('href'))).length);
+  await away('a link in the list view', 'list', () => p.locator('#list a[href^="?play=arena"]').first().click());
+  await p.goto('about:blank'); await p.goto(PLAY + '#hall'); await hallRuns(p);
+  const plainList = await p.evaluate(() => [...document.querySelectorAll('#list a')].filter(a => /lang=/.test(a.getAttribute('href'))).length);
+  const want = { 'a card\'s Play': '?play=arena&lang=de', 'a card\'s link': '?play=arena&lang=de#threequarter', 'Open and record': '?play=2d&record=1&lang=de#roguelike',
+    'the Gate\'s Continue': '?play=emberdeep&lang=de#town', 'another hero\'s Continue': '?play=emberdeep&lang=de&character=codex#town', 'a link in the list view': '?play=arena&lang=de' };
+  const wrong = Object.keys(want).filter(k => went[k] !== want[k]);
+  check(!wrong.length && carried === LINKS && plainList === 0 && !errors.length, `under ?lang=de every way out keeps lang=de: ${Object.entries(went).map(([w, u]) => `${w} ${u}`).join(', ')}; the list's ${carried} anchors carry it, and none without ?lang=`,
+    `the ways out under ?lang=de: ${JSON.stringify({ wrong: wrong.map(k => [k, went[k], want[k]]), carried, plainList })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
 }
 if (HOME === 'hall') {

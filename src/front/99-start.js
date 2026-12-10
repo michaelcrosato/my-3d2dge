@@ -190,6 +190,10 @@ for (const a of document.querySelectorAll('#front-bar a:not([href^="#"])')) carr
   const s = P.stations.find(t => !t.note && t.play === playOf(a.getAttribute('href')));
   if (s) keep.set('left', { key: s.key, v: E.version, lang: langOf(), page: s.play });
 });
+// under ?lang= the list's own anchors carry it too (carry), so a page followed from the list view (a click, Enter, the
+// pad's ✕) or by a station's Play or link opens in the address's language: after the plan read their addresses (a
+// route keys a note's tried mark, 40-cards.js HASH), and never without ?lang=, when #list stays the list's own
+for (const a of document.querySelectorAll('#list a')) carry(a);
 // the bar dims while a pad is in use (html.front-pad, .35: page/head.html), the hall's alone (the list view's pad steps
 // through its links, so there it stays whole), and is whole again at a key, a click or a touch; read every step, paused
 // or not, so a press in the pause menu counts. And the right stick scrolls an open screen's panel, 600 px a second at

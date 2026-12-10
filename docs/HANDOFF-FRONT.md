@@ -686,6 +686,14 @@ engine at all.
    `character=<id>`; Open and record, `record=1`), put in `document.body`, hidden, only while the `leave` scene clicks
    it, then taken out (`50-arrive.js:84-95`); never in `#list`. With `?lang=` in the address the hall clicks a copy
    with `&lang=` put before the `#` (a made copy of a made anchor for Open and record).
+   Made at A7 (a call, its own commit): under `?lang=` the list's own anchors carry it. Once the plan has read their
+   addresses (a route keys a note's tried mark, `40-cards.js` `HASH`), the hall's start puts `&lang=` before each `#list
+   a`'s `#` (`carry`, `00-core.js`; `99-start.js`), so a page followed in the list view (a click, Enter, the pad's ✕),
+   opened from another tab, or left by a card's Play or link opens in the address's language, and the leave scene clicks
+   the list's own anchor there too; a copy is made only for an anchor the hall makes without it (Open and record's). No
+   anchor is added, and without `?lang=` `#list` is the list's own, letter for letter (labs-test reads it so). The
+   other way the plan offered, a click handler that copies each followed anchor, would leave a new tab or a copied
+   address in English.
 
 **Transitions.** Iris and swirl are `game.go` transitions (engine:3520-3535); `seconds` is each way. Entering a scene,
 the hall again included, clears the weather (engine:4248), the particles and the camera's follow (:3552), and the
@@ -955,9 +963,10 @@ the map, the directory and a card at ten feet, and a world label through the tip
   PS and Create+Options stay with the hub.
 - `?lang` comes from the hub: `E.lang` reads it (engine:1844-1861), its own picker stays away (:1884), and the hall
   carries it into the routes its cards open (since A2, a copy of the anchor with `&lang=`: `50-arrive.js:89-91`) and
-  back from a way home that drops it (`front:left`, 3.6). Two ways out drop it until A7 (A7 item 2): the bar's Play
+  back from a way home that drops it (`front:left`, 3.6). Two ways out dropped it until A7 (A7 item 2): the bar's Play
   Emberdeep (`page/bar.html:4`) and the list view's links (`#list a`, followed by the browser or by the pad's ✕,
-  `55-list.js:19`). The file has a `game-lines` block and no `game-translations` block, so a language it lacks shows
+  `55-list.js:19`); A7 carries it on both (the bar's from the first paint, `page/list-tail.js`, and the list's own
+  anchors under `?lang=`: 3.6's Leaving, made at A7). The file has a `game-lines` block and no `game-translations` block, so a language it lacks shows
   as English: under `?lang=de`, `E.lang.code` is `en` and `asked` `de` (engine:1850, :1866-1880), and only the address
   keeps `de`; en-XA, the test language, the engine makes itself.
 - Storage only through `E.store` (its `my3d2dge:` prefix): `front:left`, `front:tried`, `front:opened`,
@@ -2216,7 +2225,8 @@ Each has a proposed default the run goes ahead with; an answer becomes a change 
 2. **52in1's hold.** 52in1 holds a game for a quick look when its code sends its own page elsewhere. The hall leaves
    by clicking a real anchor after your tap or press: the list's own, or, when the address carries `?lang=` (as 52in1
    passes it) or for another hero's Continue or Open and record, a hidden copy it makes and appends to the page for
-   that click (`src/front/50-arrive.js:84-95`). The file already sends its frame home from Emberdeep's All labs. Is a
+   that click (`src/front/50-arrive.js:84-95`). Since A7 the list's own anchors carry `?lang=` where the address has it
+   (3.6's Leaving), so under 52in1 a card's Play clicks the list's own anchor too, and only Open and record's is a copy. The file already sends its frame home from Emberdeep's All labs. Is a
    click on a real anchor from a game's handler fine, or should the cards show a real link? Proposed: the click on a
    real anchor after your tap or press, as the hall does since A2 (`src/front/50-arrive.js:93`); if 52in1 holds the
    hall's Play, the cards show a real link.
