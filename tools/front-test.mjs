@@ -2200,6 +2200,20 @@ console.log('18. toys (stepped)');
   await ctx.close();
 }
 {
+  // RESET's tip, the longest call, on a short upright phone (375x667, touch) with an ember found (the embers' count up):
+  // under the bar, its foot above his head, the count hidden while it shows and back once he steps off
+  const { p, ctx, errors } = await open(PLAY + '#hall', { init: `localStorage.setItem('my3d2dge:front:embers', '1')`, ctxo: { viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } }); await hallRuns(p);
+  const vit = () => p.evaluate(() => { const e = document.querySelector('.esh-vit'); return e && !e.hidden ? getComputedStyle(e).visibility : null; });
+  await p.waitForTimeout(300); const v0 = await vit(), code = await p.evaluate(() => { const d = __front.layout.toys.pads.find(x => x.id === 'reset'); __front.game.debug.teleport(d.x, d.y); return __front.toys.use('reset'); }); await p.waitForTimeout(500);
+  const tip = await p.evaluate(() => { const e = document.querySelector('.esh-tip'), b = e && !e.hidden && e.getBoundingClientRect(); return b ? { t: Math.round(b.top), b: Math.round(b.bottom), words: e.textContent.trim(), bar: Math.round(document.getElementById('front-bar').getBoundingClientRect().bottom) } : null; });
+  const head = await toClient(p, ...await p.evaluate(() => [__front.hero.x, __front.hero.y]), 34), v1 = await vit();
+  await p.evaluate(() => __front.go('board')); await p.waitForTimeout(500); const v2 = await vit();
+  check(tip && tip.words === 'Ran ' + code && tip.t >= tip.bar && tip.b < head[1] && v0 === 'visible' && v1 === 'hidden' && v2 === 'visible' && !errors.length,
+    `RESET's tip on a 375x667 phone with an ember found: under the bar (${tip && tip.t} px, the bar to ${tip && tip.bar}), its foot (${tip && tip.b}) above his head (${Math.round(head[1])}); the embers' count hidden while it shows, back once he steps off`,
+    `RESET's tip on a short phone: ${JSON.stringify({ tip, head, code, count: [v0, v1, v2] })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  await ctx.close();
+}
+{
   // the idle, stepped (no frame drawn): the kata from 8 s, the tour from 30 s, the camera moving at a fixed zoom with the
   // follow off; a key ends it, the follow on him again
   const idle = async (ctxo, motion) => {

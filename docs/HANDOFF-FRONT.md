@@ -900,8 +900,9 @@ Made at A6, from the toys' screenshots (`page/head.html`): the Shell stands its 
 1920x1080, its top over his feet. A hall's tip is now as wide as its words, up to 34em (the window less its insets
 where that is less), so RESET's call takes four rows on a phone and three on a TV, and a tip stands clear of the TV's
 minimap at the bottom right; a scaffold's question takes fewer, longer rows too. And on a screen 640 px or narrower
-the HUD's column (the embers' count, at the top right) stands under the bar's foot, as the tip does, the tip below the
-count while it shows: the bar's second row had run under "Embers 7/7".
+the HUD's column (the embers' count, at the top right) stands under the bar's foot, as the tip does, and hides while a
+tip shows there: the bar's second row had run under "Embers 7/7". Made at A6, from the review: the tip had stood below
+the count, 54 px lower, where on a 375x667 phone RESET's five rows covered him; group 18 reads it there.
 Made at A4, from the review (`99-start.js`, the input hook): while a Shell screen is open the right stick scrolls its
 panel (`.esh-sh .esh-mod`), 600 px a second at full tilt (`game.input.padAim`: DOM only, nothing the game reads, and a
 replay's recorded pad readings scroll it alike); group 17 scrolls the longest note's card to its last words and back.
