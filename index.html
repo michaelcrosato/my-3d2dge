@@ -40001,8 +40001,9 @@ function archThing() {
       }, { bias: .004 });
     } };
 }
-/** the Notice Board in the square: a board on two posts under a little shingled roof, NOTICES on its header and papers
- *  pinned to it, lit by the square's lamps (its amber glow while a note is left to try comes with the notes: M3) */
+/** the Notice Board in the square: a board on two posts under a little shingled roof, papers pinned to it and NOTICES on
+ *  a little board under its eaves, lit by the square's lamps (its amber glow while a note is left to try comes with the
+ *  notes: M3) */
 const BOARD_PAPERS = [[-7.5, 13, 3, 3.4, '#efe6cc', .08], [-1.5, 15.5, 2.6, 2.6, '#f4ecd6', -.06], [5, 12.5, 2.8, 4, '#e8dcc0', .05], [-5, 6.5, 3.6, 2.6, '#f0e4c8', -.04], [2.5, 6.5, 2.4, 3, '#e4d8bc', .07], [8, 6, 1.8, 2.2, '#f8f0dc', -.08]];   // [u, z, half w, half h, colour, tilt]
 function boardThing(x, y) {
   return { kind: 'board', x, y, r: 0, keep: true,
@@ -40195,8 +40196,8 @@ TOWN.kit = { U, FC, FN, rgb, hs, nz, W3, quad, line3, lerp3, zw, faces, glowAt, 
  * as the town does). M1 (docs/HANDOFF-MUSEUM.md): both rooms built, lit and furnished, holding no exhibits yet.
  * INSIDE[id] (TOWN.inside: the routes #museum and #workshop, 99-start.js) = {
  *   name, where (the HUD's line), w, h (the room's cells, its walls included), door (the doorway's cell in the south
- *   wall), wall (its TileMap wall type: decorate paints the inner faces), floor(x, y) -> [r, g, b] (over the planks),
- *   ambient, furnish(L, add) }
+ *   wall), wall (its TileMap wall type: QTR_wall's decorate paints the inner faces), floor(x, y) -> [r, g, b], ambient,
+ *   furnish(L, add, K) (its pieces; K: TOWN.kit, the town's painters and shapes) }
  * ============================================================================= */
 const INSIDE = TOWN.inside = {};
 /* the town's song in a house: the melody and the bass softer, the arpeggio low, no drums (a fade either way) */
@@ -40246,7 +40247,8 @@ function QTR_runner(x, y, R) {
 }
 
 /* ---------- the walls: decorate paints each inner face as it is baked (cached with the wall): a wainscot of dark panels to
- * the dado rail, the upper wall, a cornice; the windows on the dusk. Outer faces keep the type's own pattern ---------- */
+ * the dado rail, the upper wall, a cornice; the windows on the dusk. Outer faces (the ledge the cutaway leaves) are the
+ * house's wall in shadow ---------- */
 const QTR_DUSK = ['#2e1e4c', '#4a2a5e', '#6a3458', '#94485c', '#c8705c', '#e8985e'];   // the town's dusk, top to horizon
 /** an inner face? (the cell across it is the room's floor) */
 const QTR_inner = (f, w, h) => { const ox = f.cx + f.nx, oy = f.cy + f.ny; return ox > 0 && oy > 0 && ox < w - 1 && oy < h - 1; };
@@ -40265,8 +40267,10 @@ function QTR_window(f, u, z0, hw, gh, o = {}) {
   if (o.panes) for (let k = 1; k < o.panes; k++) f.line(u - hw, z0 + gh * k / o.panes, u + hw, z0 + gh * k / o.panes, lead);
   f.quad(u - hw - 2.2, z0 - 2.6, u + hw + 2.2, z0 - 1.2, o.sill || '#b8aca0');                   // the sill
 }
-/** a room's wall type: the face pattern, the panelling and windows its inner faces get (o: { wins: { n: [cx], w: [cy], e: [cy] },
- *  wain, wainTop, upper, rail, cornice, window(f, u) }) */
+/** a room's wall type: o.type (its TileMap type: h, face, roof, colours), and what its faces get: { w, h (the room's
+ *  cells), wain, wainH (the wainscot's colour and height), rail, cornice, upper(f) (a colour over the upper wall), posts
+ *  (a timber room's), outer (the outer faces' colour), wins: { n: [cx], w: [cy], e: [cy] } (the cells with a window on
+ *  the north, west and east walls), window(f, u) } */
 function QTR_wall(o) {
   return Object.assign({ cut: true, cutH: 6 }, o.type, {
     decorate(f) {
@@ -40287,7 +40291,8 @@ function QTR_wall(o) {
 
 /* ---------- pieces of a room: the doorway, things on the walls, a stove ---------- */
 /** the doorway from inside: the stone threshold, the square's cobbles beyond it and its lamplight spilling in across
- *  the floor (the door stands open, back against the wall the cutaway takes down); walking out through it (pressed against the wall in its span, going south) leaves */
+ *  the floor (the door stands open, back against the wall the cutaway takes down). Walking out through it leaves: into
+ *  the gap, or pushing south against the wall within its span (in the iso view the screen's down is south-east) */
 function QTR_doorway(id, L0, dx, yW) {
   const K = TOWN.kit;
   return { kind: 'doorway', x: dx, y: yW, r: 0, keep: true,
@@ -40344,9 +40349,9 @@ function QTR_pot(x, y, c = '#8a4a2e', leaf = '#3e6e40') {
     }
   });
 }
-/** the Workshop's iron stove: a squat box on feet, its grate glowing, a pipe up into the dark; heat and a little smoke */
+/** the Workshop's iron stove: a squat box on feet, its grate glowing, a pipe up into the dark; heat, and embers from the pipe */
 function QTR_stove(x, y) {
-  const K = TOWN.kit, smoke = [];
+  const K = TOWN.kit;
   return { kind: 'stove', x, y, r: 7, solid: true, keep: true,
     update(dt) { if (Math.random() < dt * 2) P.add({ kind: 'ember', x: x + (Math.random() - .5) * 4, y: y - 3, z: 40, vx: (Math.random() - .5) * 6, vy: 0, vz: 10 + Math.random() * 8, drag: 1, max: .7, color: '#ff8a3a' }); },
     draw(r) {
@@ -40395,7 +40400,7 @@ const QTR_banner = (x, y) => QTR_onWall('banner', x, y, 's', (r, g, P) => {
   const eq = K.W3(r, P(0, z1 - 5.4, .7)), s = r.view.scale; px.disc(g, eq[0], eq[1], Math.max(1, .9 * s), '#ff8a3a'); px.dot(g, eq[0], eq[1] - 1, '#fff0a0');   // the ember
   for (let k = -hw + 1; k < hw; k += 2) { const sw = Math.sin(t * 2.1 + k * .7) * .5; K.line3(r, g, P(k, z0, .5), P(k + sw, z0 - 2.2, .5), gold.sh); }            // the fringe
 });
-/** a lantern on the room's wall (the town's) and the dusk light falling in through a window: lights only */
+/** the dusk falling in through a window: a cool light on the floor below it (a light only) */
 const QTR_duskLight = (x, y) => ({ kind: 'dusk', x, y, r: 0, keep: true, draw(r) { if (r.visible(x, y, 0, 80, 80, 60)) L.add(x, y, 8, 42, .32, { color: '#b484d8' }); } });
 
 /* ---------- the rooms ---------- */

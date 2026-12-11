@@ -1841,8 +1841,9 @@ function archThing() {
       }, { bias: .004 });
     } };
 }
-/** the Notice Board in the square: a board on two posts under a little shingled roof, NOTICES on its header and papers
- *  pinned to it, lit by the square's lamps (its amber glow while a note is left to try comes with the notes: M3) */
+/** the Notice Board in the square: a board on two posts under a little shingled roof, papers pinned to it and NOTICES on
+ *  a little board under its eaves, lit by the square's lamps (its amber glow while a note is left to try comes with the
+ *  notes: M3) */
 const BOARD_PAPERS = [[-7.5, 13, 3, 3.4, '#efe6cc', .08], [-1.5, 15.5, 2.6, 2.6, '#f4ecd6', -.06], [5, 12.5, 2.8, 4, '#e8dcc0', .05], [-5, 6.5, 3.6, 2.6, '#f0e4c8', -.04], [2.5, 6.5, 2.4, 3, '#e4d8bc', .07], [8, 6, 1.8, 2.2, '#f8f0dc', -.08]];   // [u, z, half w, half h, colour, tilt]
 function boardThing(x, y) {
   return { kind: 'board', x, y, r: 0, keep: true,
