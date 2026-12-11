@@ -19,11 +19,11 @@
 //  10. a session recorded at the play file's root, its home the Waystone Hall (index.html?record=1, src/front; D123, D128),
 //      replays on the play file: the opening played out; (A6) a click on the SLOW pad walking him onto it and E using
 //      it (game.timeScale .25 for one game second), a click at the middle dummy's ring walking him there and J four
-//      times (the kata, the dummies struck); the waystone to the Forge, an anvil's card opened and closed (A2), and a
-//      walk (the hero off the circle). And where replay.mjs replays each kind of address: / recorded on
-//      v0.91.0 on Emberdeep, on v0.109.0 (#hall) and on v0.113.0 (the bare root) on the play file; a clone's index.html
-//      from disk on the play file, even under a folder named game; the handoff package's /game/index.html on its own
-//      game/index.html
+//      times (the kata, the dummies struck); the waystone to the Forge, its first station's card (the great anvil since
+//      v0.116.0) opened and closed (A2), and a walk (the hero off the circle). And where replay.mjs replays each kind
+//      of address: / recorded on v0.91.0 on Emberdeep, on v0.109.0 (#hall) and on v0.113.0 (the bare root) on the play
+//      file; a clone's index.html from disk on the play file, even under a folder named game; the handoff package's
+//      /game/index.html on its own game/index.html
 //  11. a hall session recorded where the clipboard refuses (Copy a note's box, closed by Escape, then the card) replays
 //      where it would take the text: in a session the hall shows the box either way, so the replay closes the same things
 // Usage: node tools/replay-test.mjs   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on failure.
@@ -204,7 +204,7 @@ console.log('9. inside 52in1 with a DualSense: a touchpad flick turns the bag\'s
   check('emberdeep-52in1-touchpad', inHub, PROBE9);
 }
 
-console.log('10. the play file\'s Waystone Hall: its opening, played out, then the waystone to the Forge, an anvil\'s card opened and closed, and a walk, replayed on the play file; where each address replays');
+console.log('10. the play file\'s Waystone Hall: its opening, played out, then the waystone to the Forge, the great anvil\'s card opened and closed, and a walk, replayed on the play file; where each address replays');
 {
   const PROBE10 = '[__front.hero.x, __front.hero.y, __front.hero.facing, __front.game.sceneName, My3D2dge.session.frame, __front.ui.screen, __front.card, JSON.stringify(__front.toys.pads), __front.toys.dummies.map(d => d.hits).join()]';
   let opened = null, ring = null, toys = null;   // (the card opened, and where the swirl left him: that station's ring, and him on it; the pad and the kata)
@@ -250,7 +250,7 @@ console.log('10. the play file\'s Waystone Hall: its opening, played out, then t
     for (let i = 0; i < 3; i++) { await on(k => __front.toys.kata.step === k && __front.toys.kata.phase === 'recover', i); await p.keyboard.press('KeyJ'); }
     await on(() => __front.toys.kata.step === 3 && __front.toys.kata.phase === null); await p.waitForTimeout(400);
     toys = { onPad, slowed, restored, onRing, hits: await p.evaluate(() => __front.toys.dummies.map(d => d.hits).join()) };
-    // the waystone (T), the Forge, its first anvil: the swirl carries him to its ring and opens its card; Escape closes it
+    // the waystone (T), the Forge, its first station (the great anvil): the swirl carries him to its ring and opens its card; Escape closes it
     await p.keyboard.press('KeyT'); await on(() => __front.ui.screen === 'stone');
     for (let i = 0; i < 8 && !(await p.evaluate(() => /Forge/.test(document.activeElement.textContent))); i++) { await p.keyboard.press('ArrowDown'); await p.waitForTimeout(150); }
     await p.keyboard.press('Enter'); await on(() => __front.ui.screen === 'wing');
@@ -267,7 +267,7 @@ console.log('10. the play file\'s Waystone Hall: its opening, played out, then t
   const r = check('front-hall', hall, PROBE10), end = JSON.parse(hall.state), from = { x: 32.5 * 16, y: 48.5 * 16 };   // (the circle, src/front/00-core.js)
   if (!toys || !toys.onPad || !toys.slowed || !toys.restored || !toys.onRing || toys.hits !== '1,4,1') fail(`front-hall: the pad (SLOW, by a click and E) and the kata (by a click and J four times) did not take: ${JSON.stringify(toys)}`);
   else console.log(`  ok   the pad (SLOW, by a click and E: .25 for a game second) and the kata (by a click and J four times: hits ${toys.hits}) recorded`);
-  if (!opened || !/^kits\//.test(opened) || end[5] !== null) fail(`front-hall: the Forge's anvil card was ${opened ? 'opened (' + opened + ') but left open' : 'never opened'} (${hall.state})`);
+  if (!opened || !/^kits\//.test(opened) || end[5] !== null) fail(`front-hall: the Forge's great anvil card was ${opened ? 'opened (' + opened + ') but left open' : 'never opened'} (${hall.state})`);
   if (!ring || !(Math.hypot(ring[2] - ring[0], ring[3] - ring[1]) < 8)) fail(`front-hall: the swirl did not leave him on the anvil's ring (${JSON.stringify(ring)})`);
   else if (!(Math.hypot(end[0] - ring[2], end[1] - ring[3]) > 8)) fail(`front-hall: the hero never left the anvil's ring (${end[0]}, ${end[1]}): the walk replayed nothing`);
   const onFile = f => '  on ' + pathToFileURL(resolve(f)).href;   // (replay.mjs's line: the page, then its ?query and #hash)

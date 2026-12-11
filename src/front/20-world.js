@@ -67,7 +67,7 @@ const wingName = w => say('front.wing.' + w, null, WING_EN[w]);
 const signWords = s => s.section ? sectionTitle(s.section) : wingName(s.wing);
 /** what lives in a wing, beneath its name on its sign: the road's, the Forge's, the Vault's and the Workshop's (the
  *  Annex's signs name their sections) */
-const SIGN_EN = { road: 'Every game that led to Emberdeep', forge: 'Each anvil is a starter kit: one genre in one file, on the public API', vault: 'Each rift is a 3D slice: the same game API over a real 3D world', workshop: 'The tools the engine is made with, and prototypes still being judged' };
+const SIGN_EN = { road: 'Every game that led to Emberdeep', forge: 'Every starter kit in one file: 2D on the anvil, 3D through the gate', vault: 'Each rift is a 3D slice: the same game API over a real 3D world', workshop: 'The tools the engine is made with, and prototypes still being judged' };
 const signLine = s => SIGN_EN[s.wing] ? say('front.wing.' + s.wing + '.line', null, SIGN_EN[s.wing]) : '';
 /** a sign's words drawn over it: its name, and beneath it its line wrapped to 160 px (E.font.wrap), dimmer; the block
  *  stands on the sign's top (its z 26), so the words never cover the sign */
@@ -115,9 +115,10 @@ const PROP = {
 };
 /** how tall each thing stands (world units, about): its ! and its name just above it, so each reads as its own */
 const TALL = { board: 24, waystone: 24, gate: 52, milestone: 20, anvil: 12, great: 19, rift: 20, fargate: 32, bench: 12, scaffold: 16, plinth: 14, ilsa: 32, mannequin: 30 };
-/* ---------- the Animation lab's mannequin (A4): a jointed wooden figure on a low stand, in its anvil's slot (the
- * slot's hearth beside it, as every anvil's), facing its ring and taking a pose in turn every 2.5 s of game time. Its
- * rig is seeded (it draws nothing from Math.random) and stepped in update (stepWorld), never in draw ---------- */
+/* ---------- the Animation lab's mannequin (A4): a jointed wooden figure on a low stand, on its slot by the great anvil
+ * (v0.116.0; an anvil's slot where the list has no 2D one file), a hearth beside it as an anvil has, facing its ring
+ * and taking a pose in turn every 2.5 s of game time. Its rig is seeded (it draws nothing from Math.random) and
+ * stepped in update (stepWorld), never in draw ---------- */
 const MANNEQUIN = { poses: ['hips', 'cheer', 'guard', 'wave', 'cast', 'kneel'], every: 2.5, stand: 3, facing: Math.PI / 2,
   rig: { seed: 1, size: .9, hair: 'bald', weapon: null, outfit: 'shirt', sleeves: 'none', colors: { skin: '#dcb27a', cloth: '#cfa36a', pants: '#bf935c', boot: '#8a6a44', belt: '#8a6a44', eye: '#6a4a2c' } } };
 /** the mannequin's place (null where the list has no Animation lab) and its body */

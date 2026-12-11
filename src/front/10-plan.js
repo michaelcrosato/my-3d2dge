@@ -2,9 +2,12 @@
  * plan(labs, cards) is pure: the list (labs.json, as the list's script read it) and the list's own cards in
  * ([section index, entry index, main anchor, [[label, anchor], ...]]: an anchor, or its href as a string), the hall's
  * layout out, the same for the same list. A station per entry, keyed <section id>/<slug>; its wing by its section and,
- * for a kit, by the route the list made (?play=2d: the Forge, ?play=2d#animlab a mannequin there; ?play=3d: the
- * Vault), never by a title; its slot the next free one in its wing, in the list's order. Past a wing's slots, and for
- * any section the hall doesn't know, the Annex: a room south of the Hall sized to fit, a row per section, so nothing is
+ * for a kit, by the route the list made, never by a title: ?play=2d itself the great anvil and ?play=3d itself the Far
+ * Gate, side by side in the Forge, each kit of their editions folded into its one (its host: no place of its own, its
+ * card shown there; the file's own menu opens each), ?play=2d#animlab a mannequin beside them; the Vault empty (the
+ * owner's word, v0.116.0). An edition whose one file the list lacks keeps its kits' own places: anvils in the Forge,
+ * rifts in the Vault. Its slot the next free one in its wing, in the list's order. Past a wing's slots, and for any
+ * section the hall doesn't know, the Annex: a room south of the Hall sized to fit, a row per section, so nothing is
  * ever dropped. The To check notes are the Board's, each with the station its ! hangs over. The Rune Hall is
  * Emberdeep's title room (05-look.js): its pillars are wall cells, its braziers blocked cells, as are the Gate's posts.
  * A new kit, note or section needs no edit here */
@@ -19,9 +22,9 @@ const ROOMS = { apse: [17, 0, 46, 13], road: [29, 13, 35, 36], hall: [HALL.x0, H
 const DOORS = [[30, 13, 34, 13], [30, 36, 34, 36], [15, 46, 17, 49], [46, 50, 49, 53], [58, 38, 61, 40]], SOUTH = [30, 59, 34, 62];
 /** the slots, in cells: where each thing stands (its ring, where the Wanderer stands to use it, the cell south of it) */
 const SLOTS = {
-  board: [19, 42], waystone: [44, 46], ilsa: [42, 46], gate: [32, 3], great: [61, 51], fargate: [61, 20],   // (Ilsa beside her stone, off its ring)
-  forge: [43, 47, 51, 55, 59].flatMap(y => [53, 56, 59, 63, 66, 69].map(x => [x, y])),   // rows of 6, the great anvil amid them
-  vault: [10, 30, 50, 70, 90, 110, 130, 150, 170].map(d => [61 + Math.round(8 * Math.cos(d * Math.PI / 180)), 22 + Math.round(8 * Math.sin(d * Math.PI / 180))]),   // an arc of 9 before the Far Gate
+  board: [19, 42], waystone: [44, 46], ilsa: [42, 46], gate: [32, 3], great: [61, 51], fargate: [66, 51], mannequin: [56, 51],   // (Ilsa beside her stone, off its ring; the Forge's three in a row across it, the great anvil in the middle)
+  forge: [43, 47, 51, 55, 59].flatMap(y => [53, 56, 59, 63, 66, 69].map(x => [x, y])),   // (an edition without its one file) rows of 6 anvils, less the Far Gate's cell when it stands there
+  vault: [10, 30, 50, 70, 90, 110, 130, 150, 170].map(d => [61 + Math.round(8 * Math.cos(d * Math.PI / 180)), 22 + Math.round(8 * Math.sin(d * Math.PI / 180))]),   // (the same) an arc of 9 rifts
   bench: [3, 6, 9, 12].map(x => [x, 40]), scaffold: [3, 6, 9, 12].map(x => [x, 55])
 };
 /** the wings, in the directory's order, and the signs at their doors (the road's and the Board's words are their
@@ -73,22 +76,30 @@ function plan(labs, cards) {
   const line = of('line'), gate = line.find(s => s.entry.page === 'emberdeep') || null, miles = line.filter(s => s !== gate);
   if (gate) put(gate, 'road', 'gate', SLOTS.gate);
   fill(miles, 'road', 'milestone', Array.from({ length: 8 }, (_, i) => [32, 33 - Math.floor(i * (miles.length > 4 ? 2.5 : 5))]));
-  // the kits by the route the list made: ?play=2d to the Forge (?play=2d itself the great anvil), ?play=3d to the Vault
-  // (?play=3d itself the Far Gate); any other, the Annex
-  const kits = of('kits'), K2 = kits.filter(s => s.play === '2d'), K3 = kits.filter(s => s.play === '3d');
+  // the kits by the route the list made, all in the Forge (the owner's word, v0.116.0): ?play=2d itself the great anvil,
+  // ?play=3d itself the Far Gate beside it, and every other kit of an edition folded into its one file (its menu opens
+  // each: below, its host); the Animation lab (?play=2d#animlab) a mannequin on the great anvil's other side. An edition
+  // whose one file the list lacks keeps its kits' places: anvils in the Forge, rifts in the Vault. Any other route, the Annex
+  const kits = of('kits'), K2 = kits.filter(s => s.play === '2d'), K3 = kits.filter(s => s.play === '3d'), folded = [];
+  const fold = (s, host) => { s.host = host.key; folded.push([s, host]); };   // (marked now: no place is made for it below)
   const great = K2.find(s => s.route === '?play=2d') || null, far = K3.find(s => s.route === '?play=3d') || null;
+  const mq = K2.find(s => s.route === '?play=2d#animlab') || null;
   if (great) put(great, 'forge', 'great', SLOTS.great);
-  fill(K2.filter(s => s !== great), 'forge', 'anvil', SLOTS.forge);
-  for (const s of wings.forge) if (s.route === '?play=2d#animlab') s.kind = 'mannequin';   // (the Animation lab, by its route: a mannequin on its anvil's slot)
-  if (far) put(far, 'vault', 'fargate', SLOTS.fargate);
-  const rifts = K3.filter(s => s !== far), r0 = Math.max(0, Math.floor((SLOTS.vault.length - rifts.length) / 2));
-  fill(rifts, 'vault', 'rift', SLOTS.vault.slice(r0).concat(SLOTS.vault.slice(0, r0)));   // (centred on the arc)
+  if (far) put(far, 'forge', 'fargate', SLOTS.fargate);
+  if (great) { if (mq) put(mq, 'forge', 'mannequin', SLOTS.mannequin); for (const s of K2) if (s !== great && s !== mq) fold(s, great); }
+  else {
+    fill(K2, 'forge', 'anvil', far ? SLOTS.forge.filter(([x, y]) => x !== SLOTS.fargate[0] || y !== SLOTS.fargate[1]) : SLOTS.forge);
+    for (const s of wings.forge) if (s === mq) s.kind = 'mannequin';   // (the Animation lab, by its route: a mannequin on its anvil's slot)
+  }
+  if (far) { for (const s of K3) if (s !== far) fold(s, far); }
+  else { const r0 = Math.max(0, Math.floor((SLOTS.vault.length - K3.length) / 2)); fill(K3, 'vault', 'rift', SLOTS.vault.slice(r0).concat(SLOTS.vault.slice(0, r0))); }   // (centred on the arc)
   for (const s of kits) if (s.play !== '2d' && s.play !== '3d') annexQ.push(s);
   fill(of('keep'), 'workshop', 'bench', SLOTS.bench);
   fill(of('temporary'), 'workshop', 'scaffold', SLOTS.scaffold);
   for (const S of secs) if (!['check', 'line', 'kits', 'keep', 'temporary'].includes(S.id)) annexQ.push(...of(S.id));
-  // the Annex: a row (or more) per section, in the list's order, each with its sign at the row's west end
-  const signs = Object.entries(SIGNS_AT).map(([wing, [cx, cy]]) => ({ wing, section: wing === 'road' ? 'line' : null, cx, cy }));
+  // the Annex: a row (or more) per section, in the list's order, each with its sign at the row's west end. A wing's sign
+  // only where something stands in it (the Vault, emptied by the folding, has none)
+  const signs = Object.entries(SIGNS_AT).filter(([wing]) => wings[wing].length).map(([wing, [cx, cy]]) => ({ wing, section: wing === 'road' ? 'line' : null, cx, cy }));
   let annex = null;
   if (annexQ.length) {
     annexQ.sort((a, b) => a.si - b.si || a.ei - b.ei);
@@ -115,7 +126,7 @@ function plan(labs, cards) {
   // standing on its cell (blocked: walked round) with its ring the cell south of it; the signs stand on theirs
   const place = (key, wing, kind, cx, cy) => ({ key, wing, kind, cx, cy, rx: cx, ry: cy + 1, x: (cx + .5) * T, y: (cy + 1.5) * T, px: (cx + .5) * T, py: (cy + .5) * T });
   const places = [place('board', 'board', 'board', ...SLOTS.board), place('waystone', 'hall', 'waystone', ...SLOTS.waystone), place('ilsa', 'hall', 'ilsa', ...SLOTS.ilsa)];
-  for (const s of stations) if (!s.note) { Object.assign(s, place(s.key, s.wing, s.kind, s.cx, s.cy)); places.push(s); }
+  for (const s of stations) if (!s.note && !s.host) { Object.assign(s, place(s.key, s.wing, s.kind, s.cx, s.cy)); places.push(s); }
   const floor = blocked.map(b => b ? 0 : 1);   // (the cells with a floor, whatever stands on them)
   for (const p of places.concat(signs)) blocked[p.cy * w + p.cx] = 1;
   // the Rune Hall as Emberdeep's title room (05-look.js): its pillars wall cells of type 2, its braziers each on its
@@ -131,12 +142,18 @@ function plan(labs, cards) {
   const toys = { dummies: TOY_CELLS.dummies.map(toy), braziers: TOY_CELLS.braziers.map(toy), embers: TOY_CELLS.embers.map(toy), pads: TOY_CELLS.pads.map(([id, ...c]) => Object.assign({ id }, toy(c))) };
   for (const t of toys.dummies.concat(toys.braziers)) blocked[t.cy * w + t.cx] = 1;
   const placeOf = Object.create(null); for (const p of places) placeOf[p.key] = p;
+  // a folded kit stands where its host does: its wing and cells the host's, its key a name for the host's place (so
+  // #at/<its key>, a return to it, stands him at the host with the kit's own card open), never a place of its own
+  for (const [s, host] of folded) {
+    Object.assign(s, { wing: host.wing, cx: host.cx, cy: host.cy, rx: host.rx, ry: host.ry, x: host.x, y: host.y, px: host.px, py: host.py });
+    placeOf[s.key] = placeOf[host.key];
+  }
   // each note's !: the station outside To check whose own address is the note's; else one with a link to it; else the
-  // first with its page; else the Board alone
+  // first with its page; else the Board alone. A folded kit's hangs over its host
   const outside = stations.filter(s => !s.note), marks = Object.create(null);
   for (const n of of('check')) {
     const t = outside.find(s => s.route === n.route) || outside.find(s => s.links.some(([, a]) => hrefOf(a) === n.route)) || outside.find(s => s.play && s.play === n.play);
-    marks[n.key] = t ? t.key : 'board';
+    marks[n.key] = t ? t.host || t.key : 'board';
   }
   return { w, h, cells, blocked, floor, rooms: Object.assign({}, ROOMS, annex ? { annex } : null), doors, stations, byKey, places, placeOf, wings, gate: gate ? gate.key : null, signs, marks, braziers, toys };
 }

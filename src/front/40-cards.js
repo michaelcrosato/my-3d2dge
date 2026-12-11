@@ -55,7 +55,8 @@ const ago = d => { const n = Math.floor((Date.now() - Date.parse(d + 'T00:00:00'
 /** the title of the page an entry led to (the list's titleOf: an entry whose page it is) */
 const ledTo = page => { const s = P.stations.find(t => t.entry.page === page); return s ? say(lineOf(s) + '.title', null, s.entry.title) : page; };
 /* ---------- the 3D notice (A4; src/front/DESIGN.md, Cards): on every card whose Play opens the 3D edition (?play=3d...:
- * the Vault's, and the 3D notes on the Board), what 3D needs, asked of the browser without loading the 3D libraries:
+ * the Far Gate's and each 3D kit's folded into it, and the 3D notes on the Board), what 3D needs, asked of the browser
+ * without loading the 3D libraries:
  * WebGL 2 (one throwaway 1x1 context, released at once), WebAssembly with SIMD (the vendored Rapier is its SIMD build:
  * tools/vendor-3d.mjs) and import maps. It names what this browser lacks, or says the 3D edition takes a while to open
  * (no number: no real device has been timed). It only informs: Play still goes, and nothing but the card's words

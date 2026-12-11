@@ -465,7 +465,7 @@
         {
           "page": "dist/my-3d2dge.html",
           "title": "All in one file",
-          "what": "The engine, its API card, all eight games and the animation lab, with a title menu. A kit is one game of it, small enough for a chat model.",
+          "what": "The engine, its API card, every 2D game and the animation lab, with a title menu to pick one from. A kit is one game of it, small enough for a chat model.",
           "links": [["Compact edition", "dist/my-3d2dge-compact.html"]]
         },
         {

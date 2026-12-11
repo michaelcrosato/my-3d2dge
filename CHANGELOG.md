@@ -5,6 +5,23 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.116.0 (2026-12-11)
+
+- **Emberdeep**: the Waystone Hall's Forge holds one great anvil and one gate (the owner's word, D133): All in one file
+  (the great anvil) and 3D in one file (the Far Gate, moved in from the Vault) side by side, the Animation lab's
+  mannequin on the anvil's other side, and each starter kit folded into its edition's one file, whose own menu opens
+  it. A kit's card still opens at its one file by `#at/<its key>` or a return to it, and a note on a kit hangs its !
+  over the one file. The Vault stays, empty: no sign, no row in the waystone's directory, no name on the map, no stop
+  on the idle tour. A return by a page's id (`#2d`, `#3d`) lands at its one file. The Forge's sign reads "Every
+  starter kit in one file: 2D on the anvil, 3D through the gate", and All in one file's words say it holds every 2D
+  game (they said eight).
+- **Tools**: `front-test` group 5 checks the folding over the stretched list (every kit but the two one files and the
+  mannequin folded, each at its host's place) and the old places when either one file, or both, is missing, and the
+  hall's own Forge and empty Vault; groups 6, 12 and 16 walk to, tap and read the Forge's three and a 3D kit's card in
+  place of the anvils and rifts; `replay-test` case 10 opens the great anvil's card.
+- **Docs**: `src/front/DESIGN.md` (the kits folded into their one files, the empty Vault, a page id's return), the
+  README's line on the hall, D133.
+
 ## 0.115.3 (2026-12-10)
 
 - **Docs**: `docs/HANDOFF-FRONT.md`'s Progress is current: A8 landed in v0.115.1 (`17a72ac`); the full `npm test` after it

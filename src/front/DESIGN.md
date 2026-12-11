@@ -71,8 +71,15 @@ makes its anchor, `plan()` gives it a place, and `labsLines()` its words.
 - **A station per entry,** keyed `<section id>/<slug>`. The slug is the entry's `key`, else its title (a link's, its
   label), NFD-normalised without its combining marks, lowercased, each run of other characters an `_`, trimmed of
   `_`: the same function as `tools/lines.mjs` `slug`, each naming the other. Keep them equal.
-- **The wing by the section, and a kit by the route the list made** (`?play=2d…` the Forge, `?play=2d` itself the great
-  anvil, `?play=2d#animlab` the mannequin; `?play=3d…` the Vault, `?play=3d` itself the Far Gate), never by a title.
+- **The wing by the section, and a kit by the route the list made**, never by a title: `?play=2d` itself the great
+  anvil and `?play=3d` itself the Far Gate, side by side in the Forge, `?play=2d#animlab`'s mannequin on the anvil's
+  other side. Every other `?play=2d…` and `?play=3d…` kit is **folded** into its edition's one file (the owner's word,
+  v0.116.0, D133: one large anvil and one gate, the file's own menu opening each kit): its `host` the one file's key,
+  no place of its own, its wing and cells the host's, its key a name for the host's place (`placeOf`), so `#at/<its
+  key>` and a return to it stand him at the host with the kit's own card open, and a note on it hangs its ! over the
+  host. The Vault stays, empty: a wing's sign stands only where something stands in it, and the directory, the map's
+  names and the idle tour pass an empty wing by. An edition whose one file the list lacks keeps its kits' own places:
+  anvils in the Forge (less the Far Gate's cell when it stands there), rifts in the Vault.
   `check` is the Board's (the notes, one station: its card is the inbox), `line` the road's (Emberdeep the Ember Gate,
   the rest milestones), `keep` and `temporary` the Workshop's (benches and scaffolds). Past a wing's slots, and for
   any section the hall doesn't know, the Annex: a room south of the Hall sized to fit, a row a section. Nothing is
@@ -89,8 +96,8 @@ makes its anchor, `plan()` gives it a place, and `labsLines()` its words.
 
 The map is 74 x 62 cells of 16 world units (taller with an Annex): the Rune Hall (Emberdeep's title room: its pillars
 are wall cells of type 2, its four braziers blocked cells) at the middle with the rune circle at (32,48); the road
-north to the Ember Gate's apse; the Forge east, the Vault north-east of it, the Workshop west; the Annex south, only
-when the plan makes one. Every cell outside the rooms, doors and walls is void (cell 0, blocked), drawn in the
+north to the Ember Gate's apse; the Forge east, the Vault north-east of it (empty since v0.116.0: its brazier and ember
+the toys'), the Workshop west; the Annex south, only when the plan makes one. Every cell outside the rooms, doors and walls is void (cell 0, blocked), drawn in the
 background's colour; `map.isFront` cuts a wall only where the hall's own floor lies behind it (the engine reads cell 0
 behind a wall as floor, and the void is cell 0).
 
@@ -119,7 +126,7 @@ needs storage).
 | `#board` | the inbox, at the page of the next note to try |
 | `#board/<slug>` | back from a note: it is marked tried, and the address settles (`replaceState`) on the next note's card, `#at/<key>`, or on `#board` when none is left, so a reload marks nothing again |
 | `#wing/<wing or section>` | the directory at that wing |
-| `#<page id>` | that page's station, one outside To check first (a carried page's All labs gives `?#<page id>`) |
+| `#<page id>` | that page's station, one outside To check first, and of those the one whose own address is the page (`#2d`: the great anvil, not a kit folded into it); a carried page's All labs gives `?#<page id>` |
 | `#list`, `#<section id>` | the list view, at that section |
 | anything else | the rune circle, and a toast (an object's own property, `#at/constructor`, is anything else too) |
 
@@ -343,8 +350,8 @@ the English `E.t` shows the bare id, so the hall always passes it.
 
 - A session recorded at the root (`index.html?record=1`, never `E.session.record(true)`, which flags the whole origin)
   replays on the play file: `tools/replay.mjs` sends a `/` or root `index.html` session recorded at v0.109.0 or later
-  to `./index.html` (D128). `replay-test`'s case 10 records the opening, a pad, the kata, the waystone to the Forge, an
-  anvil's card and a walk, and replays it with every checksum matched.
+  to `./index.html` (D128). `replay-test`'s case 10 records the opening, a pad, the kata, the waystone to the Forge, the
+  great anvil's card and a walk, and replays it with every checksum matched.
 - Time only from `dt` and the game's clocks; randomness only from `Math.random` (in update, never in draw) or the
   hall's own `E.rng` streams (`SPARKS`, `TOY_RNG`), which a toy started by another page's `storage` event must use (a
   session holds no storage event, and a counted draw would put the replay off). `stepRunes` keeps its name: group 8
