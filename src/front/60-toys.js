@@ -306,15 +306,19 @@ function drawPads(r) {
  * hall shows with nothing open (no Shell screen, no opening) and set back to 0 by any input (an action pressed, a click
  * or a tap, a move held, the pointer moving, a zoom, the right stick), a walk or a swing under way, and the opening's
  * end. At 8 s the Wanderer runs Emberdeep's title kata in the air (no hits), from its first move; at 30 s the camera
- * tours the hall once (the road, the Gate, the Forge, the Vault, the Workshop, back to him), the follow off and
- * game.focus stepped at a fixed zoom with cam.smooth 0, as the opening's pan. Any input ends either, the follow on again
- * (and the hall's enter and exit). Neither while game.reduceMotion (read each step: Settings can change it) ---------- */
+ * tours the hall once (the road, the Gate, the Forge, the Vault when something stands in it, the Workshop, back to
+ * him), the follow off and game.focus stepped at a fixed zoom with cam.smooth 0, as the opening's pan. Any input ends
+ * either, the follow on again (and the hall's enter and exit). Neither while game.reduceMotion (read each step:
+ * Settings can change it) ---------- */
 /** the idle: t, its clock; mode, null, 'kata' or 'tour'; k, the kata's seconds; tour, the tour's leg and its seconds;
  *  toured, the tour played (once an idle); mouse, the pointer last seen; smooth, the cam.smooth the tour puts back */
 const IDLE = { t: 0, mode: null, k: 0, tour: null, toured: false, mouse: '', smooth: .18 };
-/** the kata's and the tour's seconds of idle, the kata's first move in its loop, the tour's stops (cells), its pace
- *  (units a second) and its pause at each stop (s) */
-const IDLE_AT = { kata: 8, tour: 30, moves: 3.2, stops: [[32, 24], [32, 5], [61, 50], [61, 28], [8, 48]], pace: 140, hold: 1.2 };
+/** the kata's and the tour's seconds of idle, the kata's first move in its loop, the tour's stops (each a wing's, in
+ *  cells: one whose wing holds nothing is passed by, as the Vault since v0.116.0), its pace (units a second) and its
+ *  pause at each stop (s) */
+const IDLE_AT = { kata: 8, tour: 30, moves: 3.2, stops: [['road', 32, 24], ['road', 32, 5], ['forge', 61, 50], ['vault', 61, 28], ['workshop', 8, 48]], pace: 140, hold: 1.2 };
+/** the tour's stops this plan makes: those whose wing holds something */
+const tourStops = () => IDLE_AT.stops.filter(([w]) => P.wings[w].length);
 /** the title hero's kata, a 12 s pose loop (src/emberdeep/90-scenes.js:178-188, word for word: front-test group 10) */
 function titleKata(t) {
   const k = t % 12;
@@ -343,7 +347,7 @@ function stepIdle(dt, open) {
   if (IDLE.t >= IDLE_AT.tour && !IDLE.toured) { IDLE.mode = 'tour'; IDLE.toured = true; IDLE.smooth = game.cam.smooth; IDLE.tour = { i: 0, t: 0, from: { x: game.cam.tx, y: game.cam.ty } }; game.follow(null); game.cam.smooth = 0; }
   else if (IDLE.t >= IDLE_AT.kata && !IDLE.mode) IDLE.mode = 'kata';
   if (IDLE.mode === 'tour') {   // a leg to the next stop, eased, then a pause there; the last back to him
-    const R = IDLE.tour, stops = IDLE_AT.stops.map(([cx, cy]) => at(cx, cy)).concat([hero]), to = stops[R.i], from = R.i ? stops[R.i - 1] : R.from;
+    const R = IDLE.tour, stops = tourStops().map(([, cx, cy]) => at(cx, cy)).concat([hero]), to = stops[R.i], from = R.i ? stops[R.i - 1] : R.from;
     const dur = Math.max(2, Math.hypot(to.x - from.x, to.y - from.y) / IDLE_AT.pace), u = E.ease.inOutCubic(Math.min(1, (R.t += dt) / dur));
     game.focus(from.x + (to.x - from.x) * u, from.y + (to.y - from.y) * u, 16);
     if (R.t >= dur + IDLE_AT.hold) { R.i++; R.t = 0; }
@@ -383,8 +387,9 @@ const toyHandle = {
   /** the pads' own record: view ('iso', 'threequarter'), turn (degrees), weather (a kind, or null), lamp (the rule's
    *  choice flipped), filter (null: the player's own), slow; use(pad), as USE on it does: the call it ran, or null */
   get pads() { return Object.assign({ lamp: LIGHT.lamp }, PADS); }, use: id => usePad(id),
-  /** the idle: t, its clock (game seconds without input, nothing open); mode, null, 'kata' (from 8 s) or 'tour' (30 s) */
-  get idle() { return { t: IDLE.t, mode: IDLE.mode }; }
+  /** the idle: t, its clock (game seconds without input, nothing open); mode, null, 'kata' (from 8 s) or 'tour' (30 s);
+   *  stops, the wing of each of the tour's stops, in order (an empty wing passed by) */
+  get idle() { return { t: IDLE.t, mode: IDLE.mode, stops: tourStops().map(([w]) => w) }; }
 };
 /** the toys' state for the session's checksum: the kata's step and phase, the dummies' leans (hundredths), the braziers
  *  lit and the embers found (bitmasks), the pads' record, the idle's mode */

@@ -13,7 +13,7 @@
  * 99-start.js; an anchor the hall makes without it, Open and record's, is clicked as a copy with &lang=). Coming back by the back-forward cache (pageshow, persisted) finds the leave scene: the hall again, an iris,
  * and what the return opens. Nothing needs storage: with it blocked the address alone brings him back */
 
-/** the wing a #wing/<id> names: a wing's own id, or a section's (kits: the Forge, the first of its two) */
+/** the wing a #wing/<id> names: a wing's own id, or a section's (kits: the Forge, where both editions' one files stand) */
 const wingFor = id => WINGS.includes(id) ? id : id === 'check' ? 'board' : id === 'line' ? 'road' : id === 'kits' ? 'forge' : id === 'keep' || id === 'temporary' ? 'workshop' : sectionOf(id) ? 'annex' : null;
 
 /** what an address asks of the hall: { at (the place to stand at), open (what to open there), mark (a note back from),
@@ -29,9 +29,10 @@ function routeOf(h) {
     if (s && s.note) return { at: 'board', open: k, iris: true };
     return P.placeOf[k] ? { at: k, open: k === 'waystone' || k === 'ilsa' ? null : k, iris: true } : { lost: h };
   }
-  // a page's id (a carried page's All labs: ?#<its id>): its station outside To check, the one left if it was this page's
+  // a page's id (a carried page's All labs: ?#<its id>): its station outside To check, the one left if it was this page's,
+  // else the one whose own address is the page (?play=2d's great anvil, not a kit folded into it), else the first
   const left = keep.get('left', null), mine = left && P.byKey[left.key] && P.byKey[left.key].play === h ? P.byKey[left.key] : null;
-  const s = mine || P.stations.find(t => !t.note && t.play === h) || P.stations.find(t => t.play === h);
+  const s = mine || P.stations.find(t => !t.note && t.route === '?play=' + h) || P.stations.find(t => !t.note && t.play === h) || P.stations.find(t => t.play === h);
   if (mine && mine.note) return { at: 'board', mark: mine.key, iris: true };   // (a note's page left by its own card: back from it, as #board/<slug>)
   if (s) return s.note ? { at: 'board', open: s.key, iris: true } : { at: s.key, open: s.key, iris: true };
   return { lost: h };

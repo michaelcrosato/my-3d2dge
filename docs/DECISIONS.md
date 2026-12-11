@@ -2584,3 +2584,30 @@ An entry:
   English at the first paint (the list's tail runs before the engine and cannot make a language) and the language's
   once the hall fills them, and en-XA's longer ones wrap it to a third row at 390x844 (Play Emberdeep from (124, 60) to
   (8, 112), CSS px). Logged, not filled from a translation (an A7 call; src/front/DESIGN.md)
+
+## D133 · 2026-12-11 · The Forge keeps one great anvil and one gate: each kit folded into its edition's one file
+
+- **Principle:** 3 (verifiable without a display: humans judge from the built pages, each reached from the home)
+- **Call:**
+  - The owner, on testing v0.115.3 on 52in1: "you have all the anvils, then you have the one anvil that has the menu,
+    just use the one large anvil, same with 3d in one file. Bring the 3d all in one door into the same room at the big
+    anvil, just leave that room empty."
+  - So the hall's plan (`src/front/10-plan.js`) gives a kit no place of its own any more: `?play=2d` itself (All in one
+    file) is the great anvil and `?play=3d` itself (3D in one file) the Far Gate, side by side in the Forge with the
+    Animation lab's mannequin; every other `?play=2d…` and `?play=3d…` kit is folded into its edition's one file (its
+    `host`), whose own title menu opens it. 25 anvils and 7 rifts become one anvil and one gate.
+  - A folded kit keeps its station: its card, its lines and its anchors in `#list` (each `#list a` is still one
+    station's). `#at/<its key>` and a return to it stand the Wanderer at its host with the kit's own card open, and a
+    note on it hangs its ! over the host. The Vault stays, empty and signless (its brazier and ember the toys'); the
+    directory, the map's names and the idle tour pass an empty wing by. An edition whose one file the list lacks keeps
+    its kits' own places as before (anvils in the Forge, rifts in the Vault).
+  - What goes: a kit's carried links (Road's nine modes, Metroidvania's Boss and Map, a racer's versus) are no longer
+    in the hall, whose directory and map list places alone, and a folded kit's own card shows only by address. Both
+    stay in the list (Every page), one tap from the bar.
+  - The 2D one file's words said "all eight games": it holds every 2D game (25 and the Animation lab), and now says so.
+- **Why:** the anvils and rifts repeated what the two files' own menus already offer; one anvil and one gate make the
+  Forge read at a glance. Every kit is still two taps from the home's first paint (Every page, then the kit: D132),
+  and from the hall its file's menu opens it.
+- **Answered:** yes: the owner asked for it; how it is done (a folded kit's card shown at its host, the Vault empty and
+  signless, the old places when a one file is missing) is a reversible call, flagged in the pull request
+- **Landed in:** v0.116.0
