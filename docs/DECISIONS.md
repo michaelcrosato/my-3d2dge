@@ -2671,3 +2671,30 @@ An entry:
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D135
   (`docs/HANDOFF-MUSEUM.md`, section 7), made without the owner's answer
 - **Landed in:** v0.118.0
+
+## D136 · 2026-12-11 · The Lantern Quarter is east of the square, its houses on the north edge, open from the first step
+
+- **Principle:** process (a design call on the owner's brief: houses you walk into, "accessible right away")
+- **Call:**
+  - Emberhold widens from 48 to 64 cells (`TW`, `src/emberdeep/56-town.js`). Its east wall moves to x 63 and keeps
+    its low front height (type 2); the land outside moves with it (the east stream, the bushes past the wall, the rows
+    of pines).
+  - The old east wall comes down. On its line, the archway's two gate pillars (type 3, the south gate's; cells (47, 22)
+    and (47, 26)) carry a segmental arch over a lane of setts, a lamp either side. A dirt path runs from the well east
+    to it, and the lane climbs, lamp after lamp, to a square on the north edge.
+  - On that edge, in the town's house style, stand the Hall of the Road (9 x 6 cells, sandstone, type 12, 42 high) and
+    the Workshop (7 x 6, timber, type 13, 38 high), their doors open on the square: taller than any cottage, so each
+    takes a wall type of its own (the plan named the smithy's type 9 and the tavern's type 5, whose walls are no taller
+    than a cottage's). The Hall stands across the old wall's line: the town grew over it.
+  - Between the doors: the Notice Board (its papers' amber glow, while a note is left to try, comes with the notes in
+    M3), lamps, a bench, flower boxes, and over each door a lantern and a board with the house's name.
+  - The doors are the town's uses: ENTER (the touch button's word Enter) plays the door's creak, then the scene's short
+    fade into the room (D135). Nothing locks them, and a new game's intro says where the quarter is: "THE LANTERN
+    QUARTER, EAST OF THE SQUARE, KEEPS THE TOWN'S HISTORY", after the waystone's line.
+  - Every townsperson's round stays in the old 48 x 40 (`tools/quarter-test.mjs` walks six minutes of them). The
+    autopilot never uses a door (it presses no USE), and the attract demo plays a depth.
+- **Why:** east of the square is where the town had room; the north edge keeps its rule that nothing tall stands
+  between the camera and the people; and the archway on the old wall's line makes the quarter a place you enter.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D136
+  (`docs/HANDOFF-MUSEUM.md`, section 7), made without the owner's answer
+- **Landed in:** v0.118.0
