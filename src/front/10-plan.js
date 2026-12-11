@@ -35,9 +35,10 @@ const SLOTS = {
  *  sections' titles; the others' the wings' names). The Forge's and the Workshop's stand south of their doors' mouths:
  *  north of them (A4's first cells, 45,49 and 18,45) their words, drawn over every figure, covered Ilsa and the
  *  Wanderer at the waystone, and ran into the Board's name. The road's at the west end of its row along the Hall's
- *  north wall (v0.117.0): by the road's door its words covered the Gate's banner and the Emberwell */
+ *  north wall (v0.117.0): by the road's door its words covered the Gate's banner and the Emberwell, and in the corner
+ *  (18,38), turned 180°, the Board */
 const WINGS = ['board', 'road', 'forge', 'vault', 'workshop', 'annex'];
-const SIGNS_AT = { road: [18, 38], forge: [45, 54], workshop: [18, 50], vault: [57, 41] };
+const SIGNS_AT = { road: [19, 38], forge: [45, 54], workshop: [18, 50], vault: [57, 41] };
 const ANNEX = { x0: 17, x1: 46, y0: 62, cols: [21, 24, 27, 30, 33, 36, 39, 42] };   // a row of 8 plinths a section, 4 cells apart
 /** the toys' cells (A6; src/front/DESIGN.md, The toys), clear of every slot, ring and sign: the three training dummies by
  *  the Hall's south wall (blocked, each with its ring the cell south of it, where he stands to swing: the Annex's door,

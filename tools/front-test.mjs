@@ -191,7 +191,7 @@ console.log('1. build shape');
   const want = ['engine/my-3d2dge.js', 'src/front', 'src/mocap/readable.js', 'src/mocap/mocap.js', 'src/mocap/sets/hero.js'];
   check(JSON.stringify(own.map(p => p.file)) === JSON.stringify(want) && own.filter(p => p.late).map(p => p.file).join() === want.slice(2).join(),
     'the run parts (the engine, the hall) and the late ones (the motion capture) named, once each, in order', 'the run and late parts are ' + JSON.stringify(own.map(p => p.file + (p.late ? ' (late)' : ''))) + ', not ' + JSON.stringify(want));
-  check(parts.length === 9, `${parts.length} data-part elements (the 8 shared at v0.108.11 and the hall's)`, `${parts.length} data-part elements, not 9: a shared part unshared? (tools/play.mjs SHARE)`);
+  check(parts.length === 8, `${parts.length} data-part elements (the 8 shared at v0.108.11 less the 3D engine, the 3D starter's alone since its two labs went in v0.117.0, and the hall's)`, `${parts.length} data-part elements, not 8: a shared part unshared? (tools/play.mjs SHARE)`);
   const labs = readFileSync(join(root, 'examples/labs.html'), 'utf8'), stray = ['@play', 'front-bar', 'game-lines'].filter(s => labs.includes(s));
   check(!stray.length, 'the Labs page (examples/labs.html) holds nothing of the play build\'s', 'examples/labs.html holds ' + stray.join(', '));
   const base = { sections: [{ id: 'kits', title: 'Kits', entries: [{ title: 'One', page: 'a', what: 'A.', links: [] }] }] };
@@ -2413,7 +2413,7 @@ console.log('18. toys (stepped)');
     set(); const changed = state(); on('reset'); G.input.tap('confirm'); G.advance(1 / 60); const reset = [state(), rec()];
     reset.push((document.querySelector('.esh-tip') || {}).textContent.trim() === "Ran game.setView('iso'); game.resetCamera(); game.weather = null; game.lights.enabled = " + G.lights.enabled + '; game.screen.filter = game.settings.filter; game.timeScale = 1');   // (its tip: the restore's calls)
     set(); const kept0 = state(); F.list(true); G.advance(1 / 60); const listed = G.sceneName; F.list(false); G.advance(1 / 60); G.advance(1 / 60); const kept = [state(), G.sceneName, listed];
-    const road = F.station('line/emberwell'); G.debug.teleport(road.x, road.y); G.advance(1 / 60); const walked = [state(), rec()];
+    G.debug.teleport(32.5 * 16, 30.5 * 16); G.advance(1 / 60); const walked = [state(), rec()];   // (up the road, empty since v0.117.0: out of the Rune Hall)
     on('slow'); const te = document.querySelector('.esh-tip'); walked.push(te && !te.hidden ? te.textContent.trim() : '');   // (back on the pad used last: no tip of a call undone)
     on('view'); T.use('view'); T.use('weather'); T.use('turn'); const before = state();
     F.open('waystone'); G.advance(1 / 60);

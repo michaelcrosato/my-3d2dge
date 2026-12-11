@@ -28,8 +28,9 @@ One version number covers the engine, its agent edition, the docs and the games 
 - **Tools**: `front-test` group 5 checks the stretched plan with a prototype (the Workshop's scaffold) and the Tools in
   the Forge, and the hall's own plan (the Forge's five, the road's five inside the Rune Hall, the Vault and the
   Workshop empty with no sign); groups 6, 12 and 16 read a used pad's call as the HUD's tip, where a scaffold's
-  question was; group 18 the tour's stops (the road's row, the Forge). `tools/build.mjs` and `tools/routes.json` drop
-  the two labs.
+  question was; group 18 the tour's stops (the road's row, the Forge); group 1 counts 8 data parts (the 3D engine the
+  3D starter's alone); the pads' check leaves the Rune Hall up the empty road. `tools/build.mjs` and
+  `tools/routes.json` drop the two labs.
 - **Docs**: `src/front/DESIGN.md` (the rooms, the pieces, the empty wings), the README and `docs/ENGINE-3D.md` (the
   labs gone), `docs/HANDOFF-FINISH.md` (the owner's call on both), D134.
 
