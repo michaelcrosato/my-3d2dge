@@ -2191,7 +2191,8 @@ console.log('17. pad and TV (1920x1080, a stubbed pad)');
     `the pad and the map: ${JSON.stringify({ tap, held, chord, touchpad })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   check(words.includes('(△)') && !/Click/.test(words), `the map's words with a pad in use name the waystone's button: "${words}"`, `the map's words with a pad: "${words}"`);
   // no screen the hall opens scrolls at 1920x1080 and 1280x800 (each panel's scrollHeight at most its clientHeight): the
-  // directory's wings, a page of a wing (the Forge's, with its Previous and Next) and of the inbox, the pause menu, the map
+  // directory's wings, a page of a wing (the Forge's: its three since v0.116.0, D133) and of the inbox (six notes, with
+  // its Previous and Next: the fullest page there is), the pause menu, the map
   const fit = [];
   for (const [w, h] of [[1920, 1080], [1280, 800]]) {
     await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(300);
@@ -2203,8 +2204,9 @@ console.log('17. pad and TV (1920x1080, a stubbed pad)');
     await p.evaluate(() => __front.ui.hide()); await p.waitForTimeout(200);
   }
   // (each on the opaque paper the hall gives the Shell, 40-cards.js: at .86 the signs' words and Ilsa's toast read through)
-  const fits = f => f.scroll !== null && f.scroll <= 0 && f.screen && (f.what !== 'the map' || (f.map && f.map[1] >= 300)) && (!/page/.test(f.what) || f.rows === 8) && /^rgb\(/.test(f.paper);
-  check(fit.every(fits) && !errors.length, `no screen scrolls at 1920x1080 or 1280x800, each on opaque paper (${fit[0] && fit[0].paper}): the directory, a page of six rows (the Forge's, the inbox's) with its Previous and Next, the pause menu and the map (drawn ${fit.filter(f => f.map).map(f => f.map.join('x')).join(' and ')})`,
+  const forgeRows = (n => Math.min(n, 6) + (n > 6 ? 2 : 0))(plan.wings.find(x => x.w === 'forge').list.length);
+  const fits = f => f.scroll !== null && f.scroll <= 0 && f.screen && (f.what !== 'the map' || (f.map && f.map[1] >= 300)) && (f.what !== 'the inbox\'s page' || f.rows === 8) && (f.what !== 'the Forge\'s page' || f.rows === forgeRows) && /^rgb\(/.test(f.paper);
+  check(fit.every(fits) && !errors.length, `no screen scrolls at 1920x1080 or 1280x800, each on opaque paper (${fit[0] && fit[0].paper}): the directory, the Forge's page (its ${forgeRows} rows), a page of six rows (the inbox's) with its Previous and Next, the pause menu and the map (drawn ${fit.filter(f => f.map).map(f => f.map.join('x')).join(' and ')})`,
     `screens that scroll: ${JSON.stringify(fit.filter(f => !fits(f)))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   // a note's card stands in two columns there, its buttons all in view beside its words, so the Shell's focus never
   // scrolls it: the longest note's card (the most words past its panel's foot at 1920x1080) overflows, and the right
