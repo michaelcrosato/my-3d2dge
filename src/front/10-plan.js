@@ -6,7 +6,9 @@
  * Gate, side by side in the Forge, each kit of their editions folded into its one (its host: no place of its own, its
  * card shown there; the file's own menu opens each), ?play=2d#animlab a mannequin beside them; the Vault empty (the
  * owner's word, v0.116.0). An edition whose one file the list lacks keeps its kits' own places: anvils in the Forge,
- * rifts in the Vault. Its slot the next free one in its wing, in the list's order. Past a wing's slots, and for any
+ * rifts in the Vault. The road's stations stand in the Hall, along its north wall, the Gate before the road's door; the
+ * tools in the Forge, behind the kits' row; the road, the apse and the Workshop empty (the owner's word, v0.117.0).
+ * Its slot the next free one in its wing, in the list's order. Past a wing's slots, and for any
  * section the hall doesn't know, the Annex: a room south of the Hall sized to fit, a row per section, so nothing is
  * ever dropped. The To check notes are the Board's, each with the station its ! hangs over. The Rune Hall is
  * Emberdeep's title room (05-look.js): its pillars are wall cells, its braziers blocked cells, as are the Gate's posts.
@@ -22,7 +24,9 @@ const ROOMS = { apse: [17, 0, 46, 13], road: [29, 13, 35, 36], hall: [HALL.x0, H
 const DOORS = [[30, 13, 34, 13], [30, 36, 34, 36], [15, 46, 17, 49], [46, 50, 49, 53], [58, 38, 61, 40]], SOUTH = [30, 59, 34, 62];
 /** the slots, in cells: where each thing stands (its ring, where the Wanderer stands to use it, the cell south of it) */
 const SLOTS = {
-  board: [19, 42], waystone: [44, 46], ilsa: [42, 46], gate: [32, 3], great: [61, 51], fargate: [66, 51], mannequin: [56, 51],   // (Ilsa beside her stone, off its ring; the Forge's three in a row across it, the great anvil in the middle)
+  board: [19, 42], waystone: [44, 46], ilsa: [42, 46], gate: [32, 37], great: [61, 51], fargate: [66, 51], mannequin: [56, 51],   // (Ilsa beside her stone, off its ring; the Gate before the road's door, its posts either side; the Forge's three in a row across it, the great anvil in the middle)
+  road: [[21, 37], [25, 37], [43, 37], [39, 37]],   // the road's milestones along the Hall's north wall, two either side of the Gate, the oldest outermost (off the pillars' columns: in the iso view a pillar south of a thing on its own x - y stands over it)
+  tools: [[58, 46], [64, 46], [53, 46], [69, 46]],   // the Tools behind the Forge's row, each off its three's columns (an anvil's ! stands over the cells of its own x - y)
   forge: [43, 47, 51, 55, 59].flatMap(y => [53, 56, 59, 63, 66, 69].map(x => [x, y])),   // (an edition without its one file) rows of 6 anvils, less the Far Gate's cell when it stands there
   vault: [10, 30, 50, 70, 90, 110, 130, 150, 170].map(d => [61 + Math.round(8 * Math.cos(d * Math.PI / 180)), 22 + Math.round(8 * Math.sin(d * Math.PI / 180))]),   // (the same) an arc of 9 rifts
   bench: [3, 6, 9, 12].map(x => [x, 40]), scaffold: [3, 6, 9, 12].map(x => [x, 55])
@@ -30,9 +34,11 @@ const SLOTS = {
 /** the wings, in the directory's order, and the signs at their doors (the road's and the Board's words are their
  *  sections' titles; the others' the wings' names). The Forge's and the Workshop's stand south of their doors' mouths:
  *  north of them (A4's first cells, 45,49 and 18,45) their words, drawn over every figure, covered Ilsa and the
- *  Wanderer at the waystone, and ran into the Board's name */
+ *  Wanderer at the waystone, and ran into the Board's name. The road's at the west end of its row along the Hall's
+ *  north wall (v0.117.0): by the road's door its words covered the Gate's banner and the Emberwell, and in the corner
+ *  (18,38), turned 180°, the Board */
 const WINGS = ['board', 'road', 'forge', 'vault', 'workshop', 'annex'];
-const SIGNS_AT = { road: [29, 38], forge: [45, 54], workshop: [18, 50], vault: [57, 41] };
+const SIGNS_AT = { road: [19, 38], forge: [45, 54], workshop: [18, 50], vault: [57, 41] };
 const ANNEX = { x0: 17, x1: 46, y0: 62, cols: [21, 24, 27, 30, 33, 36, 39, 42] };   // a row of 8 plinths a section, 4 cells apart
 /** the toys' cells (A6; src/front/DESIGN.md, The toys), clear of every slot, ring and sign: the three training dummies by
  *  the Hall's south wall (blocked, each with its ring the cell south of it, where he stands to swing: the Annex's door,
@@ -72,10 +78,11 @@ function plan(labs, cards) {
   const fill = (list, wing, kind, slots) => list.forEach((s, i) => i < slots.length ? put(s, wing, kind, slots[i]) : annexQ.push(s));
   const of = id => stations.filter(s => s.section === id);
   of('check').forEach(s => put(s, 'board', 'note', SLOTS.board));
-  // the road: Emberdeep is the Gate; the rest milestones up the road from the Hall, 5 cells apart (2.5 past 4; past 8, the Annex)
+  // the road, in the Hall (the owner's word, v0.117.0): Emberdeep is the Gate, before the road's door; the rest its
+  // milestones along the north wall (past 4, the Annex). The wing keeps its name: the waystone's row, the sign, #wing/road
   const line = of('line'), gate = line.find(s => s.entry.page === 'emberdeep') || null, miles = line.filter(s => s !== gate);
   if (gate) put(gate, 'road', 'gate', SLOTS.gate);
-  fill(miles, 'road', 'milestone', Array.from({ length: 8 }, (_, i) => [32, 33 - Math.floor(i * (miles.length > 4 ? 2.5 : 5))]));
+  fill(miles, 'road', 'milestone', SLOTS.road);
   // the kits by the route the list made, all in the Forge (the owner's word, v0.116.0): ?play=2d itself the great anvil,
   // ?play=3d itself the Far Gate beside it, and every other kit of an edition folded into its one file (its menu opens
   // each: below, its host); the Animation lab (?play=2d#animlab) a mannequin on the great anvil's other side. An edition
@@ -94,7 +101,7 @@ function plan(labs, cards) {
   if (far) { for (const s of K3) if (s !== far) fold(s, far); }
   else { const r0 = Math.max(0, Math.floor((SLOTS.vault.length - K3.length) / 2)); fill(K3, 'vault', 'rift', SLOTS.vault.slice(r0).concat(SLOTS.vault.slice(0, r0))); }   // (centred on the arc)
   for (const s of kits) if (s.play !== '2d' && s.play !== '3d') annexQ.push(s);
-  fill(of('keep'), 'workshop', 'bench', SLOTS.bench);
+  fill(of('keep'), great ? 'forge' : 'workshop', 'bench', great ? SLOTS.tools : SLOTS.bench);   // (the Tools beside the kits, v0.117.0; the Workshop's benches where the 2D one file is missing)
   fill(of('temporary'), 'workshop', 'scaffold', SLOTS.scaffold);
   for (const S of secs) if (!['check', 'line', 'kits', 'keep', 'temporary'].includes(S.id)) annexQ.push(...of(S.id));
   // the Annex: a row (or more) per section, in the list's order, each with its sign at the row's west end. A wing's sign
