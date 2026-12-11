@@ -67,7 +67,7 @@ const wingName = w => say('front.wing.' + w, null, WING_EN[w]);
 const signWords = s => s.section ? sectionTitle(s.section) : wingName(s.wing);
 /** what lives in a wing, beneath its name on its sign: the road's, the Forge's, the Vault's and the Workshop's (the
  *  Annex's signs name their sections) */
-const SIGN_EN = { road: 'Every game that led to Emberdeep', forge: 'Every starter kit in one file: 2D on the anvil, 3D through the gate', vault: 'Each rift is a 3D slice: the same game API over a real 3D world', workshop: 'The tools the engine is made with, and prototypes still being judged' };
+const SIGN_EN = { road: 'Every game that led to Emberdeep', forge: 'The kits, 2D on the anvil and 3D through the gate, and the tools', vault: 'Each rift is a 3D slice: the same game API over a real 3D world', workshop: 'The tools the engine is made with, and prototypes still being judged' };
 const signLine = s => SIGN_EN[s.wing] ? say('front.wing.' + s.wing + '.line', null, SIGN_EN[s.wing]) : '';
 /** a sign's words drawn over it: its name, and beneath it its line wrapped to 160 px (E.font.wrap), dimmer; the block
  *  stands on the sign's top (its z 26), so the words never cover the sign */
@@ -115,6 +115,73 @@ const PROP = {
 };
 /** how tall each thing stands (world units, about): its ! and its name just above it, so each reads as its own */
 const TALL = { board: 24, waystone: 24, gate: 52, milestone: 20, anvil: 12, great: 19, rift: 20, fargate: 32, bench: 12, scaffold: 16, plinth: 14, ilsa: 32, mannequin: 30 };
+/* ---------- the pages' own pieces (v0.117.0, the owner's word: a thing for each, not a pole): the road's milestones and
+ * the Tools each drawn as what its page is, by its page id; a page the hall doesn't know keeps its kind's (a pillar, a
+ * bench). Still parts are the engine's shapes as data (E.SHAPES, docs/ASSETS.md); what moves runs on game time ---------- */
+E.SHAPES.front_steps = { about: 'three platforms stepping up, a pole on the top one', mats: { b: 'sandstone', w: 'walnut' },
+  parts: [['box','b',[-9,0,0],[7,9,6]], ['box','b',[0,0,0],[7,9,12]], ['box','b',[9,0,0],[7,9,18]], ['box','w',[10,0,18],[1,1,15]]] };
+E.SHAPES.front_well = { about: 'a stone well of embers, a beam over it', mats: { s: 'stone', w: 'walnut', f: 'flame' }, flames: [[0,0,6,9,7]],
+  parts: [['lathe','s',[0,0,0],[[9,0],[9,8],[6.5,8],[6.5,2]]], ['cyl','f',[0,0,0],7,6], ['mirror','x',['box','w',[8,0,8],[1.5,1.5,13]]], ['box','w',[0,0,20],[18,1.5,1.5]]] };
+E.SHAPES.front_camera = { about: 'a box camera on a tripod', mats: { l: 'walnut', c: 'oak', m: 'iron', g: '#2a3450 glow=0' },
+  parts: [['ring',3,5,['box','l',[0,0,0],[1.5,1.5,20],{rot:[0,-12,0]}]], ['box','m',[0,0,19],[4,4,2]], ['box','c',[0,0,21],[9,10,8]],
+    ['prism','m',[0,6.5,25],[[-1.5,-3],[1.5,-3],[3,-1.5],[3,1.5],[1.5,3],[-1.5,3],[-3,1.5],[-3,-1.5]],3,{axis:'y'}], ['prism','g',[0,8.2,25],[[-1,-2],[1,-2],[2,-1],[2,1],[1,2],[-1,2],[-2,1],[-2,-1]],.6,{axis:'y'}]] };
+E.SHAPES.front_load = { about: 'a heap of crates and barrels', parts: [['use','crate',[-7.5,1,0],{scale:.9}], ['use','crate',[7,-2,0],{scale:.9,rot:12}],
+  ['use','barrel',[1,10,0],{scale:.8}], ['use','crate',[0,-1,12.6],{scale:.8,rot:24}], ['use','barrel',[0,-1,23.8],{scale:.6}]] };
+E.SHAPES.front_shelf = { about: 'an open shelf of sample things', mats: { w: 'walnut' },
+  parts: [['box','w',[0,-3.5,0],[22,1,30]], ['mirror','x',['box','w',[10.5,0,0],[1.5,8,30]]], ['row',4,[0,0,9.5],['box','w',[0,0,13.5],[20,8,1.5]]],
+    ['use','crate',[-4.5,0,1.5],{scale:.5}], ['use','barrel',[4.5,0,1.5],{scale:.5}], ['use','pot',[-4.5,0,11],{scale:.7}], ['use','crystal',[4.5,0,11],{h:8,seed:3}],
+    ['use','chest',[-4,0,20.5],{scale:.5}], ['use','jar',[5,0,20.5],{scale:.7}]] };
+E.SHAPES.front_stage = { about: 'a motion-capture stage, a camera on each corner post', mats: { s: 'slate', p: 'iron', r: '#ff5a46 glow=1' },
+  parts: [['box','s',[0,0,0],[22,18,1.5]], ['mirror','xy',['box','p',[10,8,1.5],[1,1,17]]], ['mirror','xy',['box','p',[10,8,18.5],[2.5,2.5,2.5]]], ['mirror','xy',['box','r',[10,8,21],[1.2,1.2,1]]]] };
+/** Scarfrunner's scarf: a red strip from the pole's top, its wave running down it (on game time) */
+function scarf(r, x, y, z, t) {
+  r.queue(x, y, z, g => {
+    const a = [], b = [];
+    for (let i = 0; i <= 6; i++) { const u = i / 6, w = Math.sin(t * 7 - i * .9) * 2.4 * u, X = x - u * 15, Y = y + w * .5, Z = z - u * 3 + w; a.push(r.w(X, Y, Z)); b.push(r.w(X, Y, Z - 2.8 + u)); }
+    E.px.poly(g, a.concat(b.reverse()), '#d8402a');
+  });
+}
+/** sparks rising off the Emberwell's fire, each fading from gold to red (on game time) */
+function sparks(r, x, y, z, t) {
+  for (let k = 0; k < 4; k++) {
+    const u = (t * .6 + k / 4) % 1, sx = x + Math.sin(k * 2.3 + t * 1.7) * 3.5, sz = z + u * 24;
+    r.queue(sx, y, sz, g => { const [a, b] = r.w(sx, y, sz); E.px.glow(g, 1); E.px.rect(g, Math.round(a), Math.round(b), 1, 1, u < .5 ? '#ffd36a' : '#ff7a2a'); }, { emissive: true });
+  }
+  r.queue(x, y, z, g => { const [a, b] = r.w(x, y, z); r.glowDisc(g, a, b, 11 * flicker(t), BRAZIER.color, .16); }, { emissive: true, bias: .002 });
+}
+/** a red lamp blinking twice a second (the Stress test's, over its heap) */
+function blink(r, x, y, z, t) {
+  if (t * 2 % 1 > .55) return;
+  r.queue(x, y, z, g => { const [a, b] = r.w(x, y, z); E.px.glow(g, 1); E.px.rect(g, Math.round(a) - 1, Math.round(b) - 1, 2, 2, '#ff4a3a'); r.glowDisc(g, a, b, 6, '#ff4a3a', .25); }, { emissive: true });
+}
+/** the Mocap Lab's walker: fifteen glowing markers walking in place on the stage, as a capture sees a body (on game
+ *  time; u along his facing, south-east, v across it) */
+function walker(r, x, y, z, t) {
+  const ph = t * 4.4, f = Math.SQRT1_2, bob = Math.abs(Math.sin(ph)) * .8, P = [], at = (u, v, h) => P.push([x + (u - v) * f, y + (u + v) * f, z + h + bob]);
+  at(0, 0, 24.5);
+  for (const k of [-1, 1]) {
+    const s = ph + (k > 0 ? Math.PI : 0), a = Math.sin(s) * .5, kn = Math.max(0, Math.sin(s - 1.4)) * .9, b = -a * .8;
+    const kx = Math.sin(a) * 6, kz = 12 - Math.cos(a) * 6, ax = kx + Math.sin(a - kn) * 6, az = Math.max(.5 - bob, kz - Math.cos(a - kn) * 6);
+    const ex = Math.sin(b) * 4.5, ez = 20.5 - Math.cos(b) * 4.5;
+    at(0, k * 2, 12); at(kx, k * 2.2, kz); at(ax, k * 2.2, az); at(0, k * 3.5, 20.5); at(ex, k * 3.9, ez); at(ex + Math.sin(b + .6) * 4, k * 4, ez - Math.cos(b + .6) * 4);
+  }
+  for (const [X, Y, Z] of P) r.queue(X, Y, Z, g => { const [a, b] = r.w(X, Y, Z); E.px.glow(g, 1); E.px.rect(g, Math.round(a), Math.round(b), 1, 1, '#eaffff'); r.glowDisc(g, a, b, 2.2, '#7ae0ff', .25); }, { emissive: true });
+}
+/** each piece by its page: [how tall it stands (as TALL), how it is drawn] */
+const PIECES = {
+  'scarfrunner-side': [35, (r, p) => { r.shape('front_steps', p.px, p.py, 0, { pick: p.key }); scarf(r, p.px + 10.5, p.py, 32.5, game.time + p.cx); }],
+  arena: [26, (r, p) => { r.shape('front_well', p.px, p.py, 0, { pick: p.key }); sparks(r, p.px, p.py, 7, game.time + p.cx); }],
+  'perspective-lab': [30, (r, p) => r.shape('front_camera', p.px, p.py, 0, { pick: p.key, facing: Math.PI / 4 })],
+  'stress-test': [37, (r, p) => {
+    r.shape('front_load', p.px, p.py, 0, { pick: p.key }); blink(r, p.px, p.py - 1, 35, game.time);
+    for (const [dx, dy] of [[-11, 8], [10, 8], [-2, 13]]) r.prop('skull', p.px + dx, p.py + dy, 0, { pick: p.key });
+  }],
+  'asset-lab': [32, (r, p) => r.shape('front_shelf', p.px, p.py, 0, { pick: p.key, facing: Math.PI / 4 })],
+  'mocap-lab': [29, (r, p) => { r.shape('front_stage', p.px, p.py, 0, { pick: p.key }); walker(r, p.px, p.py, 1.5, game.time); }]
+};
+/** a place's piece where its page has one, and how tall it stands */
+const pieceOf = p => p.entry && PIECES[p.entry.page] || null;
+const tallOf = p => { const L = pieceOf(p); return L ? L[0] : TALL[p.kind]; };
 /* ---------- the Animation lab's mannequin (A4): a jointed wooden figure on a low stand, on its slot by the great anvil
  * (v0.116.0; an anvil's slot where the list has no 2D one file), a hearth beside it as an anvil has, facing its ring
  * and taking a pose in turn every 2.5 s of game time. Its rig is seeded (it draws nothing from Math.random) and
@@ -169,12 +236,12 @@ function drawWorld(r) {
   const gate = P.gate && P.placeOf[P.gate];
   const gk = gateSize();   // (the Gate's light grows with its fire: 60-toys.js)
   if (gate && on && r.visible(gate.px, gate.py, 0, 200, 200, 200)) L.add(gate.px, gate.py + 6, BRAZIER.z, BRAZIER.radius * gk, BRAZIER.i * flicker(t + 4.1) * (1 + (gk - 1) * .5), { color: BRAZIER.color });
-  // the banners by the Gate, hung on the apse's north wall
-  for (const b of BANNERS) r.prop('banner', (b.cx + .5) * T, T + 2, 14, { color: b.color, size: 1.4 });
+  // the banners either side of the Gate, hung on the Hall's north wall behind it (v0.117.0; the apse's before)
+  if (gate) for (const b of BANNERS) r.prop('banner', (gate.cx + b.dx + .5) * T, (HALL.y0 + 1) * T + 2, 14, { color: b.color, size: 1.4 });
   for (const p of P.places) {
-    PROP[p.kind](r, p);
-    if (marked.has(p.key)) r.marker(p.px, p.py, TALL[p.kind], { label: '!', color: '#ffcc55', offscreen: false });
+    const L = pieceOf(p); (L ? L[1] : PROP[p.kind])(r, p);
+    if (marked.has(p.key)) r.marker(p.px, p.py, tallOf(p), { label: '!', color: '#ffcc55', offscreen: false });
   }
   for (const s of P.signs) { r.prop('sign', (s.cx + .5) * T, (s.cy + .5) * T, 0, { size: 1.2 }); signText(r, s); }
-  const p = near && P.placeOf[near]; if (p) r.textAt(p.px, p.py, TALL[p.kind] + (marked.has(p.key) ? 18 : 8), titleOf(p), '#fff3d6', { shadow: BG, outline: false });
+  const p = near && P.placeOf[near]; if (p) r.textAt(p.px, p.py, tallOf(p) + (marked.has(p.key) ? 18 : 8), titleOf(p), '#fff3d6', { shadow: BG, outline: false });
 }

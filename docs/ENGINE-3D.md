@@ -65,7 +65,7 @@ screen, sound. The 3D engine adds `E.World3D` (and `E.THREE`, `E.TSL`, `E.RAPIER
   it (a track's road, its boost pads, the grass beside it, the level's ground) slowing or boosting it; it is drawn by
   code with the pen on its tilt (the ground's slope under it), its driver seated. E.Race races it as it races an E.Car
   (`race.update(dt, null)`: Rapier does the bumps). Rapier's ray-cast vehicle controller (a chassis on four sprung
-  wheels) was the other way; the Vehicle Lab (Temporary, on the Labs page) drives both on one track, and D62 says why
+  wheels) was the other way; the Vehicle Lab (a prototype, deleted in v0.117.0: D134) drove both on one track, and D62 says why
   the engine took the ball. `world.track({ path, width, bank, walls, pads, off })` builds the road along an `E.Path`
   with heights: one mesh (asphalt, a dashed line, striped kerbs), banked at its bends, low walls, solid as a triangle
   mesh and wall boxes; `track.where(x, y)` says how far along, how far across and the road's height there.

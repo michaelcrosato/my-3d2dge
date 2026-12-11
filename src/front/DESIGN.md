@@ -85,9 +85,19 @@ words.
   are the list's (Every page) and its card's. An edition whose one file the list lacks keeps its kits' own places:
   anvils in the Forge (less the Far Gate's cell when it stands there), rifts in the Vault.
   `check` is the Board's (the notes, one station: its card is the inbox), `line` the road's (Emberdeep the Ember Gate,
-  the rest milestones), `keep` and `temporary` the Workshop's (benches and scaffolds). Past a wing's slots, and for
-  any section the hall doesn't know, the Annex: a room south of the Hall sized to fit, a row a section. Nothing is
-  ever dropped.
+  the rest milestones), `keep` the Forge's (the Tools, behind its row; the Workshop's benches where the 2D one file is
+  missing) and `temporary` the Workshop's (scaffolds). The road's stand in the Rune Hall (the owner's word, v0.117.0,
+  D134): the Gate before the road's door, its two banners either side on the north wall, the four milestones along
+  that wall two either side of it, the oldest outermost, each off the pillars' columns (in the iso view a pillar south
+  of a thing on its own x - y stands over it), and the road's sign at the row's west end. The wing keeps its name: the
+  waystone's row, its sign, `#wing/road`, the map's name under the row. The road, the apse, the Vault and the Workshop
+  stay as rooms, empty, their braziers and embers still the toys'. Past a wing's slots, and for any section the hall
+  doesn't know, the Annex: a room south of the Hall sized to fit, a row a section. Nothing is ever dropped.
+- **Each page its own piece** (`20-world.js`, v0.117.0, D134): the road's milestones and the Tools are drawn as what
+  their pages are, by page id (`PIECES`: Scarfrunner's steps and scarf, Emberwell's well of fire, the Perspective
+  Lab's camera, the Stress test's heap, the Asset Lab's shelf, the Mocap Lab's stage and its walker), each with how
+  tall it stands for its ! and its name; still parts are the engine's shapes as data (`E.SHAPES.front_*`), what moves
+  on game time. A page the hall doesn't know keeps its kind's thing (a pillar, a bench).
 - **Refusals** (each throws): a section id that is one of the hall's address words (`hall`, `gate`, `board`, `at`,
   `wing`, `list`) or a page's id (`#<id>` would mean both); two entries making one key (give one a `key` in
   `labs.json`).
@@ -100,8 +110,9 @@ words.
 
 The map is 74 x 62 cells of 16 world units (taller with an Annex): the Rune Hall (Emberdeep's title room: its pillars
 are wall cells of type 2, its four braziers blocked cells) at the middle with the rune circle at (32,48); the road
-north to the Ember Gate's apse; the Forge east, the Vault north-east of it (empty since v0.116.0: its brazier and ember
-the toys'), the Workshop west; the Annex south, only when the plan makes one. Every cell outside the rooms, doors and walls is void (cell 0, blocked), drawn in the
+north to the apse (empty since v0.117.0: the road's five, the Ember Gate among them, stand along the Hall's north wall);
+the Forge east, the Vault north-east of it (empty since v0.116.0: its brazier and ember the toys'), the Workshop west
+(empty since v0.117.0: the Tools are the Forge's, the prototypes gone); the Annex south, only when the plan makes one. Every cell outside the rooms, doors and walls is void (cell 0, blocked), drawn in the
 background's colour; `map.isFront` cuts a wall only where the hall's own floor lies behind it (the engine reads cell 0
 behind a wall as floor, and the void is cell 0).
 

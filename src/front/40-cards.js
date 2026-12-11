@@ -332,8 +332,8 @@ function openPlace(key) { if (key === 'board') inbox(); else if (key === 'waysto
  * a walk. On a coarse pointer a station is a few pixels across, so a tap there opens the directory at the nearest
  * wing instead ---------- */
 /** the wings' names on the map, in cells: each at its room's open floor, clear of its stations (the road's in the
- *  apse, where it ends at the Gate: the road itself is five cells across) */
-const MAP_AT = { hall: [32, 39.4], road: [32, 10.4], forge: [61, 42.55], vault: [61, 35.2], workshop: [8, 47.8], annex: [31.5, 64.6] };
+ *  Hall since v0.117.0, under its row along the north wall, and the Hall's own by its south wall) */
+const MAP_AT = { hall: [32, 55.4], road: [32, 40.4], forge: [61, 42.55], vault: [61, 35.2], workshop: [8, 47.8], annex: [31.5, 64.6] };
 /** its void: no cell outside the rooms is ever seen */
 const MAP_FOG = { visible: ([x, y]) => !isVoid(x, y), seen: () => false };
 /** the map's markers: a dim dot for each place, then a ! (a diamond in the !'s colour, labelled) over each marked one */

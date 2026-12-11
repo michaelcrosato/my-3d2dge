@@ -28,10 +28,11 @@
 //      ring walks there and opens its card; and (A3) Ilsa: her first line on a first visit (front:opened kept), USE by
 //      her the notes left (one: its form for one), every note tried her last line, a later load and a return the notes
 //      left; and (A4) the map: M opens it with a ! per place with a note left, a click on a station's point carries him
-//      there with its card open, one on open floor walks him there; the mannequin's card; a scaffold's question as the
-//      HUD's tip on its ring; Copy a note (the note's title, the version and its route to the clipboard; refused or with
-//      no clipboard, the same text in the hall's box, selected, its Escape and Back closing it; the card and stateHash the
-//      same whatever the clipboard answered; in a recorded session the box, the clipboard never asked; the card opened
+//      there with its card open, one on open floor walks him there; the mannequin's card; a pad's call as the HUD's tip
+//      (a scaffold's question until v0.117.0); Copy a note (the note's title, the version and its route to the
+//      clipboard; refused or with no clipboard, the same text in the hall's box, selected, its Escape and Back closing
+//      it; the card and stateHash the same whatever the clipboard answered; in a recorded session the box, the
+//      clipboard never asked; the card opened
 //      again after Back saying nothing of the copy); Open and record (?play=2d&record=1#roguelike, ?play=emberdeep&record=1,
 //      recording there); the 3D notice on a 3D kit's card, the Far Gate's and a 3D note's, naming WebGL 2 where it is
 //      missing, Play still going
@@ -73,7 +74,7 @@
 //      the jump bar keeps the list view; Tab and Enter there open a page
 //  12. touch (A2), 390x844 at 3x with touch: the touch buttons and the bar's links 44x44 or more, the bar 60 px from
 //      the corner button, no action only a HUD button; (A3) USE's label OPEN by a station, TALK by Ilsa; (A4) a
-//      scaffold's question, the tip, under the bar and clear of him, on opaque paper; no
+//      pad's call, the tip, under the bar and clear of him, on opaque paper; no
 //      minimap, the pause menu's Map opens the map, and a tap on the great anvil there the directory at the Forge; every target
 //      the hall makes (the hall's, its cards', the inbox's, the directory's, a wing's, the pause menu's, Copy a note's
 //      box) 44x44 or more and what a tap at its centre hits (the bar hidden over a screen it would cover); a notched
@@ -98,8 +99,8 @@
 //      600 ms and the first frame (reported); at 1x a frame's median cost under 30 ms at a phone, a desktop and a TV
 //  16. lines (A2): lines-scan at #hall and #board, and under ?lang=en-XA the inbox, a card and the bar all lines;
 //      (A3) the Gate's card with a Continue, the TALK label and Ilsa's words; (A4) the map's words, a note's card,
-//      Copy a note's box and the Far Gate's 3D notice; (A7) the desktop HUD (the prompts and their hint, a scaffold's
-//      question, a pad's call, the embers' count), the waystone's directory and a wing's page; every id the hall names
+//      Copy a note's box and the Far Gate's 3D notice; (A7) the desktop HUD (the prompts and their hint, a pad's
+//      call, the embers' count), the waystone's directory and a wing's page; every id the hall names
 //      (its parts' literals, the bar's data-line, those built from a prefix for each value) a line of the file's block,
 //      and the English it gives with each its line's
 //  17. pad and TV (A4), 1920x1080 with a stubbed pad of 18 buttons: the minimap at the bottom right; the bar at ten
@@ -543,6 +544,8 @@ console.log('5. the plan');
     const D = JSON.parse(JSON.stringify(__play.labs.data)), C = __play.labs.cards.map(c => [c[0], c[1], href(c[2]), (c[3] || []).map(([t, a]) => [t, href(a)])]);
     const ki = D.sections.findIndex(s => s.id === 'kits'), K = D.sections[ki];
     for (let i = 0; i < 100; i++) { C.push([ki, K.entries.length, '?play=' + (i % 2 ? '3d' : '2d') + '#extra' + i, []]); K.entries.push({ title: 'Extra kit ' + i, page: i % 2 ? '3d' : '2d', what: 'A kit.', links: [] }); }
+    const ti = D.sections.findIndex(s => s.id === 'temporary');   // (and a prototype, the list having none since v0.117.0: the Workshop's scaffold)
+    C.push([ti, D.sections[ti].entries.length, '?play=arena', []]); D.sections[ti].entries.push({ title: 'Proto', page: 'arena', added: '2026-12-11', question: 'Does it?', what: 'A prototype.', links: [] });
     D.sections.push({ id: 'misc', title: 'Misc', entries: [0, 1, 2].map(i => ({ title: 'Misc ' + i, page: 'arena', what: 'A page.', links: [] })) });
     for (let i = 0; i < 3; i++) C.push([D.sections.length - 1, i, '?play=arena', []]);
     const n = D.sections.reduce((k, s) => k + s.entries.length, 0);
@@ -558,7 +561,8 @@ console.log('5. the plan');
     const A = F.plan(D, C), B = F.plan(D, C), w = walk(A), great = A.wings.forge.find(s => s.kind === 'great'), far = A.wings.forge.find(s => s.kind === 'fargate');
     const fold = kits(A).filter(s => s.host), loose = kits(A).filter(s => !s.host).map(s => s.kind).sort().join();
     const folded = { kits: kits(A).length, n: fold.length, hosts: fold.every(s => s.host === (s.play === '3d' ? far : great).key && A.placeOf[s.key] === A.placeOf[s.host] && !A.places.includes(s)), loose,
-      vault: A.wings.vault.length, signs: A.signs.filter(s => s.wing !== 'annex').map(s => s.wing).join(), misc: A.stations.filter(s => s.section === 'misc').map(s => s.wing), ...w, same: JSON.stringify(A) === JSON.stringify(B) };
+      vault: A.wings.vault.length, signs: A.signs.filter(s => s.wing !== 'annex').map(s => s.wing).join(), misc: A.stations.filter(s => s.section === 'misc').map(s => s.wing), ...w, same: JSON.stringify(A) === JSON.stringify(B),
+      tools: A.stations.filter(s => s.section === 'keep').map(s => s.wing + ' ' + s.kind).join(), proto: A.stations.filter(s => s.section === 'temporary').map(s => s.wing + ' ' + s.kind).join() };
     // either one file made a kit, or both: those kits keep places of their own
     const edit = (two, three) => { const c = C.map(x => [x[0], x[1], x[2], x[3]]); for (const x of c) if (x[0] === ki && (two && x[2] === '?play=2d' || three && x[2] === '?play=3d')) x[2] += '#whole'; return c; };
     const mixes = [[true, false], [false, true], [true, true]].map(([two, three]) => {
@@ -573,8 +577,8 @@ console.log('5. the plan');
     return { n, stations: A.stations.length, folded, mixes, word: throws(() => F.plan(sec('board'), C)), page: throws(() => F.plan(sec('arena'), C)), twice: throws(() => F.plan(dup, C)) };
   });
   const fd = q.folded, [m2, m3, m23] = q.mixes;
-  check(q.stations === q.n && fd.kits >= 135 && fd.n === fd.kits - 3 && fd.hosts && fd.loose === 'fargate,great,mannequin' && !fd.vault && fd.signs === 'road,forge,workshop' && fd.misc.every(w => w === 'annex') && !fd.cut.length && !fd.shared && fd.same,
-    `the plan of ${q.n} entries (100 more kits, a section it doesn't know): ${fd.n} kits folded into their editions' one files (no place of their own, the host's for their key), the great anvil, the Far Gate and the mannequin the Forge's, the Vault empty and signless, the section in the Annex; every ring reached, no two things on one cell, the same plan twice`,
+  check(q.stations === q.n && fd.kits >= 135 && fd.n === fd.kits - 3 && fd.hosts && fd.loose === 'fargate,great,mannequin' && !fd.vault && fd.signs === 'road,forge,workshop' && fd.tools === 'forge bench,forge bench' && fd.proto === 'workshop scaffold' && fd.misc.every(w => w === 'annex') && !fd.cut.length && !fd.shared && fd.same,
+    `the plan of ${q.n} entries (100 more kits, a prototype, a section it doesn't know): ${fd.n} kits folded into their editions' one files (no place of their own, the host's for their key), the great anvil, the Far Gate, the mannequin and the Tools the Forge's, the Vault empty and signless, the prototype the Workshop's scaffold, the section in the Annex; every ring reached, no two things on one cell, the same plan twice`,
     `the stretched plan: ${JSON.stringify(fd)}`);
   check(q.mixes.every(m => m.placed && !m.cut.length && !m.shared && m.same) && m2.folded > 0 && m2.anvils > 0 && !m2.rifts && m2.far === 1 && !m2.vaultSign && m3.folded > 0 && m3.rifts > 0 && !m3.far && m3.vaultSign && !m23.folded && m23.anvils > 0 && m23.rifts > 0 && m23.annex > 0,
     `without one file, or both: that edition's kits keep their places (2D: ${m2.anvils} anvils beside the Far Gate; 3D: ${m3.rifts} rifts in the Vault, its sign; both: ${m23.anvils} anvils, ${m23.rifts} rifts, ${m23.annex} in the Annex), each plan every ring reached, no two things on one cell, the same twice`,
@@ -587,13 +591,15 @@ console.log('5. the plan');
     const kits = A.stations.filter(s => s.section === 'kits'), fold = kits.filter(s => s.host), by = k => A.byKey[k];
     return { cut: A.places.filter(pl => !seen[pl.ry * A.w + pl.rx]).map(pl => pl.key), shared: cells.length - new Set(cells).size, notes: A.wings.board.length, board: A.stations.filter(s => s.note).every(s => s.wing === 'board'),
       forge: A.wings.forge.map(s => s.kind + ' ' + s.route).join(', '), vault: A.wings.vault.length, signs: A.signs.map(s => s.wing).join(), kits: kits.length, folded: fold.length,
+      tools: A.wings.forge.filter(s => s.kind === 'bench').map(s => s.entry.page).join(), workshop: A.wings.workshop.length, road: A.wings.road.length,
+      inHall: A.wings.road.every(s => s.cx > 17 && s.cx < 46 && s.cy > 36 && s.cy < 59),   // (the Rune Hall's walls: 00-core.js HALL)
       hosts: fold.every(s => by(s.host) && (s.play === '2d' ? by(s.host).route === '?play=2d' : by(s.host).route === '?play=3d') && A.placeOf[s.key] === A.placeOf[s.host] && !A.places.includes(s)),
       marks: Object.values(A.marks).every(k => k === 'board' || A.places.some(pl => pl.key === k)) };
   });
   check(!real.cut.length && !real.shared && real.board && !errors.length, `the hall's own plan: every ring reached, no two things on one cell, the ${real.notes} notes the Board's`, `the hall's plan: ${JSON.stringify(real)}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
-  check(real.forge === 'great ?play=2d, fargate ?play=3d, mannequin ?play=2d#animlab' && !real.vault && real.signs === 'road,forge,workshop' && real.folded === real.kits - 3 && real.hosts && real.marks,
-    `the Forge (v0.116.0): the great anvil, the Far Gate beside it and the mannequin; the other ${real.folded} kits folded into their editions' one files (each its host's place); the Vault empty with no sign; every note's ! over a place`,
-    `the Forge: ${JSON.stringify({ forge: real.forge, vault: real.vault, signs: real.signs, kits: real.kits, folded: real.folded, hosts: real.hosts, marks: real.marks })}`);
+  check(real.forge.startsWith('great ?play=2d, fargate ?play=3d, mannequin ?play=2d#animlab, bench ') && real.tools === 'mocap-lab,asset-lab' && !real.vault && !real.workshop && real.road === 5 && real.inHall && real.signs === 'road,forge' && real.folded === real.kits - 3 && real.hosts && real.marks,
+    `the Forge (v0.116.0, v0.117.0): the great anvil, the Far Gate beside it, the mannequin and behind them the Tools (${real.tools}); the other ${real.folded} kits folded into their editions' one files (each its host's place); the road's ${real.road} in the Rune Hall; the Vault and the Workshop empty, with no sign; every note's ! over a place`,
+    `the Forge: ${JSON.stringify({ forge: real.forge, tools: real.tools, vault: real.vault, workshop: real.workshop, road: real.road, inHall: real.inHall, signs: real.signs, kits: real.kits, folded: real.folded, hosts: real.hosts, marks: real.marks })}`);
   await ctx.close();
 }
 
@@ -781,7 +787,7 @@ console.log('6. walk and cards');
   // the map (A4, 3.6): M opens it with one ! marker per marked place (markedPlaces: where the notes left show their !)
   // and a dot for every other place; a click on a station's point on its canvas closes it, carries him there and opens
   // that card; a click on open floor closes it and walks him there. And the Forge's mannequin (the Animation lab's,
-  // by its route) opens its card from its ring; a scaffold's ring shows its question as the HUD's tip, gone off it
+  // by its route) opens its card from its ring; a pad used shows its call as the HUD's tip, gone off it
   const { p, ctx, errors } = await open(PLAY + '#hall'); await hallRuns(p);
   const shown = sel => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(), c = getComputedStyle(e); return b.width > 0 && c.display !== 'none' && c.visibility !== 'hidden' ? e.textContent : null; }, sel);
   // (the markers counted are those M handed the Shell's map: its show wrapped to keep a map's options)
@@ -818,12 +824,13 @@ console.log('6. walk and cards');
   const mqCard = await hallState(p);
   check(mq && mq[1] === '?play=2d#animlab' && mqNear === mq[0] && mqCard.screen === 'card' && mqCard.card === mq[0] && !errors.length, `the Forge's mannequin (${mq && mq[0]}, the route ?play=2d#animlab): on its ring near() is its key and Enter opens its card`, `the mannequin: ${JSON.stringify({ mq, mqNear, mqCard })}`);
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-  const sc = await p.evaluate(() => { const s = __front.layout.wings.workshop.find(t => t.kind === 'scaffold'); return s ? [s.key, s.entry.question] : null; });
-  if (sc) { await p.evaluate(k => __front.go(k), sc[0]); await p.waitForTimeout(400); }
+  // (the tip: a pad's call; a scaffold's question, the same tip, until the Temporary labs went, v0.117.0)
+  const pad = await p.evaluate(() => { const t = __front.layout.toys.pads[0]; My3D2dge.current.debug.teleport(t.x, t.y); return t.id; }); await p.waitForTimeout(300);
+  const code = await p.evaluate(id => __front.toys.use(id), pad); await p.waitForTimeout(400);
   const tip = await shown('.esh-tip');
   await p.evaluate(() => __front.go('line/emberwell')); await p.waitForTimeout(400);
   const off = await shown('.esh-tip');
-  check(sc && sc[1] && tip && tip.includes(sc[1]) && !off && !errors.length, `a scaffold's ring (${sc && sc[0]}) shows its question as the HUD's tip, and off it no tip`, `the scaffold's tip: ${JSON.stringify({ sc, tip, off })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
+  check(code && tip && tip.includes(code) && !off && !errors.length, `a pad used (${pad}) shows its call (${code}) as the HUD's tip, and off it no tip`, `the pad's tip: ${JSON.stringify({ pad, code, tip, off })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   await ctx.close();
 }
 
@@ -1580,12 +1587,12 @@ console.log('12. touch (390x844, 3x, touch)');
   const use = async key => { await p.evaluate(k => __front.go(k), key); await p.waitForTimeout(300); return p.evaluate(() => { const e = document.querySelector('[data-act="confirm"]'); return e && e.getBoundingClientRect().width > 0 ? e.textContent.trim() : null; }); };
   const labels = [await use('line/emberwell'), await use('ilsa')];
   check(labels[0] === 'OPEN' && labels[1] === 'TALK', 'USE\'s touch label: OPEN by a station, TALK by Ilsa', `USE's touch label: ${JSON.stringify(labels)}`);
-  // a scaffold's question, the Shell's tip (A4): upright, under the bar (the engine stands it mid-screen under 640 px,
-  // over him and the scaffold), clear of his head and the scaffold's top, on opaque paper (no world label through it)
-  const sc = await p.evaluate(() => { const s = __front.layout.wings.workshop.find(t => t.kind === 'scaffold'); __front.go(s.key); return [s.px, s.py]; }); await p.waitForTimeout(500);
+  // a pad's call, the Shell's tip (A4; a scaffold's question until v0.117.0): upright, under the bar (the engine stands
+  // it mid-screen under 640 px, over him), clear of his head and the pad, on opaque paper (no world label through it)
+  const sc = await p.evaluate(() => { const t = __front.layout.toys.pads[0]; My3D2dge.current.debug.teleport(t.x, t.y); __front.toys.use(t.id); return [t.x, t.y]; }); await p.waitForTimeout(500);
   const tip = await p.evaluate(() => { const e = document.querySelector('.esh-tip'), b = e && e.getBoundingClientRect(); return b && b.width > 0 && getComputedStyle(e).visibility !== 'hidden' ? { t: Math.round(b.top), b: Math.round(b.bottom), paper: getComputedStyle(e).backgroundColor, bar: Math.round(document.getElementById('front-bar').getBoundingClientRect().bottom) } : null; });
-  const head = await toClient(p, ...await p.evaluate(() => [__front.hero.x, __front.hero.y]), 34), top = await toClient(p, sc[0], sc[1], 16);
-  check(tip && tip.t >= tip.bar && tip.b < Math.min(head[1], top[1]) && /^rgb\(/.test(tip.paper) && !errors.length, `a scaffold's question on an upright phone: the tip under the bar (${tip && tip.t} px, the bar to ${tip && tip.bar}), its foot (${tip && tip.b}) above his head and the scaffold's top (${Math.round(Math.min(head[1], top[1]))}), on opaque paper`,
+  const head = await toClient(p, ...await p.evaluate(() => [__front.hero.x, __front.hero.y]), 34), top = await toClient(p, sc[0], sc[1], 0);
+  check(tip && tip.t >= tip.bar && tip.b < Math.min(head[1], top[1]) && /^rgb\(/.test(tip.paper) && !errors.length, `a pad's call on an upright phone: the tip under the bar (${tip && tip.t} px, the bar to ${tip && tip.bar}), its foot (${tip && tip.b}) above his head and the pad (${Math.round(Math.min(head[1], top[1]))}), on opaque paper`,
     `the phone's tip: ${JSON.stringify({ tip, head, top })}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   // the map on a phone (A4, 3.6): no minimap (a coarse pointer); the pause menu's Map (the corner button, then Map)
   // opens it, and a tap on a station's point there opens the directory at its wing, never the station
@@ -2053,7 +2060,7 @@ for (const args of [['#hall'], ['#board', '--keys', 'down']]) {
 {
   // (A7) the desktop HUD under en-XA, which lines-scan never reads (the prompt, .esh-pr, and the tip, .esh-tip, stand
   // outside .esh-col; no scan finds an ember): the prompt and its hint by a station, Ilsa, a cold brazier, a pad and the
-  // dummies, a scaffold's question and a pad's call (the tip), and the embers' count (.esh-vit); then the waystone's
+  // dummies, a pad's call (the tip), and the embers' count (.esh-vit); then the waystone's
   // directory and a wing's page. Each piece waited for by the line it shows, then every text in it read
   const plain = s => /\p{L}{3,}/u.test(s) && !/[[\]áéíóúñçÁÉÍÓÚÑÇ]/.test(s);
   const { p, ctx, errors } = await open(PLAY + '?lang=en-XA#hall'); await hallRuns(p);
@@ -2073,8 +2080,6 @@ for (const args of [['#hall'], ['#board', '--keys', 'down']]) {
   await piece('a pad\'s prompt', toy, ['pads', 0, 0], '.esh-pr', ['front.prompt.use', null, 'Use']);
   const code = await p.evaluate(() => __front.toys.use(__front.layout.toys.pads[0].id));
   await piece('a pad\'s call', () => {}, null, '.esh-tip', ['front.pad.ran', { code }, 'Ran {code}']);
-  const sc = await p.evaluate(() => { const s = __front.stations.find(t => t.kind === 'scaffold' && t.entry.question); return { key: s.key, id: 'labs.' + s.section + '.' + s.slug + '.question', en: s.entry.question }; });
-  await piece('a scaffold\'s question', go, sc.key, '.esh-tip', [sc.id, null, sc.en]);
   await piece('the embers\' count', toy, ['embers', 0, 0], '.esh-vit', ['front.hud.embers', null, 'Embers']);
   await piece('the waystone\'s directory', () => __front.open('waystone'), null, '.esh-sh', ['front.stone.title', null, 'Where to?']);
   // (a wing's page: the Forge's, waited for by its first station's title, which only that page shows (its name is in
@@ -2508,7 +2513,7 @@ console.log('18. toys (stepped)');
   const a = await idle(null, false);
   check(a.modes.length === 2 && a.modes[0][0] === 'kata' && a.modes[0][1] >= 8 && a.modes[0][1] < 8.1 && a.swung && a.modes[1][0] === 'tour' && a.modes[1][1] >= 30 && a.modes[1][1] < 30.1 && !a.errors.length,
     `the idle, stepped: the kata from ${a.modes[0] && a.modes[0][1]} s (his blade swinging from its first move), the camera tour from ${a.modes[1] && a.modes[1][1]} s`, `the idle: ${JSON.stringify(a)}`);
-  check(a.cams === 120 && a.moved >= 110 && a.zooms.length === 1 && !a.follow0 && a.after === null && a.back >= 0 && a.back < 5 && (a.stops || []).join() === 'road,road,forge,workshop', `the tour (its stops the road, the Gate, the Forge, the Workshop: the empty Vault passed by): the camera moving from step to step (${a.moved} of ${a.cams - 1}) at one zoom (${a.zooms.join()}), the follow off; a key ends it, and the follow is on him again ${a.back + 1} steps later`,
+  check(a.cams === 120 && a.moved >= 110 && a.zooms.length === 1 && !a.follow0 && a.after === null && a.back >= 0 && a.back < 5 && (a.stops || []).join() === 'road,forge', `the tour (its stops the road, the Gate, the Forge, the Workshop: the empty Vault passed by): the camera moving from step to step (${a.moved} of ${a.cams - 1}) at one zoom (${a.zooms.join()}), the follow off; a key ends it, and the follow is on him again ${a.back + 1} steps later`,
     `the tour: ${JSON.stringify({ stops: a.stops, cams: a.cams, moved: a.moved, zooms: a.zooms, follow0: a.follow0, after: a.after, back: a.back })}`);
   const rm = await idle({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, false), st = await idle(null, true);
   check(rm.reduce && !rm.modes.length && st.reduce && !st.modes.length && !rm.errors.length && !st.errors.length, 'under reduced motion (the media query, and Settings › Reduce motion set later) no idle kata or tour within 35 s, stepped',

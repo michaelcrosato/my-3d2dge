@@ -121,10 +121,6 @@ const builds = [
   { template: 'src/mocap.template.html', out: 'examples/mocap-lab.html', vars: {} },
   // every entry of the asset store (src/assets/sets/, inlined) and the core library, to browse, search and copy
   { template: 'src/asset-lab.template.html', out: 'examples/asset-lab.html', vars: {} },
-  // a Temporary prototype (src/labs.json): the 3D engine's vehicles two ways, side by side on one track
-  { template: 'src/vehicle-lab.template.html', out: 'examples/vehicle-lab.html', vars: {} },
-  // Temporary prototypes (src/labs.json; the cc-matrix plan's 7.5): a racer's ribbon track of its own on the 3D engine (a loop, banked bends, a craft in the track's space)
-  { template: 'src/track-lab.template.html', out: 'examples/track-lab.html', vars: {} },
   // one page that links to every lab, test page and demo, from the list in src/labs.json (index.html, the play file, holds
   // the same list with every page inside it, built last, below: its home, or the Waystone Hall's #list and ?list)
   { template: 'src/labs.template.html', out: 'examples/labs.html', vars: { HOME: 'labs', TITLE: 'Labs · my-3D2dge', H1: 'Labs', INTRO: 'Every page of my-3D2dge to play, test or judge, one tap away. Each opens in this tab; your browser\'s back button returns here.' } },

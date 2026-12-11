@@ -66,6 +66,8 @@ Only the owner can do these. Tell Claude what you find (a line is enough); each 
   handling that `world.vehicle` is, or A, Rapier's ray-cast vehicle on springs.
 - **The Track Lab** (Temporary, 2026-11-05): a track that leaves the ground (a loop, banked bends), kept as data along
   a centreline. Does it hold up, and is it the 3D engine's `world.track()` or a module of its own?
+  (Both answered in v0.117.0, D134: the owner had the two labs deleted, so D62 stands and the Track Lab's track is not
+  taken up.)
 
 ### B2. Read the calls made without you
 

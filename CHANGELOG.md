@@ -5,6 +5,34 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.117.0 (2026-12-11)
+
+- **Emberdeep**: the Waystone Hall tightened again (the owner's word, D134). The road's five stand in the Rune Hall,
+  along its north wall: the Ember Gate before the road's door, its two banners either side, and two milestones either
+  side of it, the oldest outermost; the road's sign at the row's west end. The Tools (the Asset Lab, the Mocap Lab)
+  stand in the Forge behind its row. The road, the apse, the Vault and the Workshop stay, empty (their braziers and
+  embers still there to find). The map names the road under its row, and the Hall by its south wall; the idle tour
+  stops at the road's row and the Forge.
+- **Emberdeep**: each of the six that stood as a pole or a bench is drawn as what its page is: Scarfrunner three
+  sandstone platforms stepping up, a red scarf flying from the top one; Emberwell a stone well of fire, sparks rising;
+  the Perspective Lab a box camera on a tripod; the Stress test a heap of crates and barrels, skulls at its foot, a red
+  lamp blinking on top; the Asset Lab an open shelf of sample things; the Mocap Lab a capture stage, a camera on each
+  corner post, a figure of glowing markers walking on it. Each is the engine's shapes as data (`E.SHAPES`), what moves
+  on game time; a page the hall doesn't know keeps its pillar or bench.
+- **Emberdeep**: the two one files are named for what they hold: 2D kits (All in one file) and 3D kits (3D in one
+  file), on the anvil and the gate, their cards, the waystone and the list. The Forge's sign reads "The kits, 2D on
+  the anvil and 3D through the gate, and the tools".
+- **Engine**: the Vehicle Lab and the Track Lab are deleted (Temporary prototypes, D2; the owner's word, D134): D62
+  stands (`world.vehicle` is the rolling body), and the Track Lab's track stays a question, not an engine part. The
+  Temporary section is empty; a prototype added later stands in the Workshop, as before.
+- **Tools**: `front-test` group 5 checks the stretched plan with a prototype (the Workshop's scaffold) and the Tools in
+  the Forge, and the hall's own plan (the Forge's five, the road's five inside the Rune Hall, the Vault and the
+  Workshop empty with no sign); groups 6, 12 and 16 read a used pad's call as the HUD's tip, where a scaffold's
+  question was; group 18 the tour's stops (the road's row, the Forge). `tools/build.mjs` and `tools/routes.json` drop
+  the two labs.
+- **Docs**: `src/front/DESIGN.md` (the rooms, the pieces, the empty wings), the README and `docs/ENGINE-3D.md` (the
+  labs gone), `docs/HANDOFF-FINISH.md` (the owner's call on both), D134.
+
 ## 0.116.0 (2026-12-11)
 
 - **Emberdeep**: the Waystone Hall's Forge holds one great anvil and one gate (the owner's word, D133): All in one file

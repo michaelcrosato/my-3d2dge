@@ -562,8 +562,8 @@ const LABS = {
         },
         {
           "page": "dist/my-3d2dge.html",
-          "title": "All in one file",
-          "what": "The engine, its API card, every 2D game and the animation lab, with a title menu to pick one from. A kit is one game of it, small enough for a chat model.",
+          "title": "2D kits",
+          "what": "Every 2D kit in one file: the engine, its API card, every 2D game and the animation lab, with a title menu to pick one from. A kit is one game of it, small enough for a chat model.",
           "links": [["Compact edition", "dist/my-3d2dge-compact.html"]]
         },
         {
@@ -610,8 +610,8 @@ const LABS = {
         },
         {
           "page": "dist/my-3d2dge-3d.html",
-          "title": "3D in one file",
-          "what": "The 3D engine (three.js r182 and Rapier, under the 2D engine), its manual, the API card and all seven 3D games. Served, not opened from a disk.",
+          "title": "3D kits",
+          "what": "Every 3D kit in one file: the 3D engine (three.js r182 and Rapier, under the 2D engine), its manual, the API card and all seven 3D games. Served, not opened from a disk.",
           "links": []
         }
       ]
@@ -640,35 +640,7 @@ const LABS = {
       "title": "Temporary",
       "about": "Prototypes, each answering one question, in the order they were made. Once a question is answered, its page is deleted or kept as a tool.",
       "empty": "Nothing here right now. One-off comparisons and experiments land here, each with its date and the question it answers.",
-      "entries": [
-        {
-          "page": "vehicle-lab",
-          "title": "Vehicle Lab",
-          "added": "2026-10-28",
-          "question": "Which way should the 3D engine's vehicles drive (the genre plan's Milestone 14, D62): Rapier's ray-cast vehicle controller (a chassis on four sprung wheels), or a ball Rapier rolls, steered by the drive module's arcade handling (what world.vehicle does, D62)?",
-          "deviates": "reaches past the engine's API (world.pw, Rapier's own vehicle controller) for kart A, as a prototype may.",
-          "what": "One track (banked bends, a hump to jump, two boost pads) and two karts on it: A, Rapier's ray-cast vehicle (it pitches on its springs, tips, slides when its tyres let go), and B, world.vehicle (a ball steered by E.Car's handling: a hop into a drift that charges a boost, the grass slowing it). Tab switches which you drive (the other drives itself round the line); Z gas, X brake, Space hop and drift, C the camera. Which one feels like Mario Kart 64?",
-          "links": [["Drive A (ray-cast)", "?drive=A"], ["On WebGL 2", "?backend=webgl"]],
-          "next": "dist/my-3d2dge-3d.html"
-        },
-        {
-          "page": "track-lab",
-          "title": "Track Lab",
-          "added": "2026-11-05",
-          "question": "Can a racer whose track leaves the ground (a loop, banked bends: 7 of 8 WipeoutHD and TrackMania builds wrote their own track physics) live on the 3D engine with a track that is data, its frames along a centreline (track.at(s): where, forward, right and up; track.toTrack(x, y, z): along, across and up from it) and its riders in its space, and is that a world.track() of the engine or a module of its own (the cc-matrix plan's 7.5)?",
-          "what": "A ribbon track: a straight, a loop that drifts aside as it climbs (upside down at its top), an S-bend back into line and two banked half turns. The craft keeps to the track's surface wherever it turns, its walls keep it on; the camera rides behind in the track's frame (through the loop upside down with it) or watches from the stands (C). Arrows or WASD steer, Z the gas, X the brake. Does it feel like a track, and should the engine carry one?",
-          "links": [
-            [
-              "Drives itself",
-              "?auto"
-            ],
-            [
-              "On WebGL 2",
-              "?backend=webgl"
-            ]
-          ]
-        }
-      ]
+      "entries": []
     }
   ]
 }
@@ -733,7 +705,7 @@ foot.append('The list is src/labs.json; ');
 el('a', '', 'the game', foot).href = target('emberdeep', '');
 foot.append(' links here from its Settings (Keys & help, and Tools).');
 // the release and the commit it was built from (dev-build in the repository; tools/stamp.mjs fills in a commit for a copy)
-el('div', 'ver', 'my-3D2dge v0.116.0 · dev-build', foot);
+el('div', 'ver', 'my-3D2dge v0.117.0 · dev-build', foot);
 })();
 </script>
 

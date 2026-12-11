@@ -66,7 +66,7 @@ const heroId = id => Object.hasOwn(HEROES, id) ? id : 'wanderer';
 /** a hero's save slot, as Emberdeep's characterSaveKey makes it (src/emberdeep/18-characters.js:60) */
 const saveKeyOf = id => HEROES[heroId(id)].saveKey || 'ed:save:' + heroId(id);
 /** the banners by the Gate, in the colours of Emberdeep's other heroes */
-const BANNERS = [{ id: 'codex', color: HEROES.codex.color, cx: 26 }, { id: 'dan', color: HEROES.dan.color, cx: 38 }];
+const BANNERS = [{ id: 'codex', color: HEROES.codex.color, dx: -4 }, { id: 'dan', color: HEROES.dan.color, dx: 4 }];
 /** moss on the flagstones beside a wall (the stress test's colours, src/stress.game.js:44; Emberdeep's rule, a wall
  *  of type 1 beside the cell and noise over .55: 50-levels-core.js:323-324) */
 const MOSS = [E.hex('#3f5a44'), E.hex('#4d6b4b')];

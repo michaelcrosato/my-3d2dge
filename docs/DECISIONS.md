@@ -2611,3 +2611,35 @@ An entry:
 - **Answered:** yes: the owner asked for it; how it is done (a folded kit's card shown at its host, the Vault empty and
   signless, the old places when a one file is missing) is a reversible call, flagged in the pull request
 - **Landed in:** v0.116.0
+
+## D134 · 2026-12-11 · The Hall holds the road, the Forge the Tools, each page a piece of its own; the two prototypes deleted
+
+- **Principle:** 3 (verifiable without a display: humans judge from the built pages, each reached from the home) and
+  the two tiers (a Temporary lab ends deleted or kept as a tool: D2)
+- **Call:**
+  - The owner, on testing v0.116.0 on 52in1: a real graphical asset, better than a pole, for each of the road's pages
+    and for the Asset Lab and the Mocap Lab; the Vehicle Lab and the Track Lab "can probably be removed completely,
+    unless they are used for something"; the Asset Lab and the Mocap Lab into the room with the anvil, the wooden door
+    and the animation lab, which leaves the west wing (the Workshop) empty; the anvil and the door described as the 2D
+    kits and the 3D kits; and "all of the things in the east wing" (the road, as the screen shows it) into the main
+    room where the Wanderer starts.
+  - So the hall's plan (`src/front/10-plan.js`) stands the road's five in the Rune Hall: the Ember Gate (Emberdeep)
+    before the road's door, its banners either side, and the four milestones along the north wall, two either side,
+    the oldest outermost, off the pillars' columns; the road's sign at the row's west end. The wing keeps its name
+    (the waystone's row, its sign, `#wing/road`). The Tools stand in the Forge behind its row of three, off their
+    columns; where the 2D one file is missing they keep the Workshop's benches. The road, the apse, the Vault and the
+    Workshop stay as rooms, empty, their braziers and embers still the toys'.
+  - Each of the six that stood as a pole or a bench is drawn as what its page is (`src/front/20-world.js`, by its page
+    id): the engine's shapes as data (`E.SHAPES`, its public API), what moves on game time. A page the hall doesn't
+    know keeps its kind's pillar or bench.
+  - The two one files' titles in `src/labs.json` are 2D kits and 3D kits, each `what` starting "Every 2D (3D) kit in
+    one file"; their station keys and line ids follow the titles (`kits/2d_kits`, `kits/3d_kits`).
+  - Nothing used the Vehicle Lab or the Track Lab (their own templates and game files, a build line each, a route):
+    both are deleted. D62 stands (B, the rolling body `world.vehicle` is); the Track Lab's question (a track as data,
+    `world.track()` or a module) was not taken up and closes unanswered. A prototype added later stands in the
+    Workshop as a scaffold, as before.
+- **Why:** fewer rooms to walk: from the circle every page of the road is a few steps away, the Forge holds every kit
+  and tool, and a piece that looks like its page says what it is before its name shows.
+- **Answered:** yes: the owner asked for it; where each thing stands, the pieces' looks and the empty rooms kept as
+  rooms are reversible calls, flagged in the pull request
+- **Landed in:** v0.117.0

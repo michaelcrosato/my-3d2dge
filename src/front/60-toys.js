@@ -314,9 +314,10 @@ function drawPads(r) {
  *  toured, the tour played (once an idle); mouse, the pointer last seen; smooth, the cam.smooth the tour puts back */
 const IDLE = { t: 0, mode: null, k: 0, tour: null, toured: false, mouse: '', smooth: .18 };
 /** the kata's and the tour's seconds of idle, the kata's first move in its loop, the tour's stops (each a wing's, in
- *  cells: one whose wing holds nothing is passed by, as the Vault since v0.116.0), its pace (units a second) and its
- *  pause at each stop (s) */
-const IDLE_AT = { kata: 8, tour: 30, moves: 3.2, stops: [['road', 32, 24], ['road', 32, 5], ['forge', 61, 50], ['vault', 61, 28], ['workshop', 8, 48]], pace: 140, hold: 1.2 };
+ *  cells: one whose wing holds nothing is passed by, as the Vault since v0.116.0 and the Workshop since v0.117.0; the
+ *  road's, its stations along the Hall's north wall since v0.117.0), its pace (units a second) and its pause at each
+ *  stop (s) */
+const IDLE_AT = { kata: 8, tour: 30, moves: 3.2, stops: [['road', 32, 39], ['forge', 61, 48], ['vault', 61, 28], ['workshop', 8, 48]], pace: 140, hold: 1.2 };
 /** the tour's stops this plan makes: those whose wing holds something */
 const tourStops = () => IDLE_AT.stops.filter(([w]) => P.wings[w].length);
 /** the title hero's kata, a 12 s pose loop (src/emberdeep/90-scenes.js:178-188, word for word: front-test group 10) */
