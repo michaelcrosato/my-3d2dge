@@ -2601,6 +2601,9 @@ An entry:
     note on it hangs its ! over the host. The Vault stays, empty and signless (its brazier and ember the toys'); the
     directory, the map's names and the idle tour pass an empty wing by. An edition whose one file the list lacks keeps
     its kits' own places as before (anvils in the Forge, rifts in the Vault).
+  - What goes: a kit's carried links (Road's nine modes, Metroidvania's Boss and Map, a racer's versus) are no longer
+    in the hall, whose directory and map list places alone, and a folded kit's own card shows only by address. Both
+    stay in the list (Every page), one tap from the bar.
   - The 2D one file's words said "all eight games": it holds every 2D game (25 and the Animation lab), and now says so.
 - **Why:** the anvils and rifts repeated what the two files' own menus already offer; one anvil and one gate make the
   Forge read at a glance. Every kit is still two taps from the home's first paint (Every page, then the kit: D132),

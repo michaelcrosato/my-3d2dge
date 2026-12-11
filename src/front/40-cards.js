@@ -312,8 +312,9 @@ function wing(w, page) {
     { label: say('front.page.next', null, 'Next ▸'), primary: false, fn: () => { wing(w, wingPage + 1); refocus(say('front.page.next', null, 'Next ▸')); } });
   ui.show('wing', { kicker: say('front.waystone', null, 'The waystone'), title: wingName(w), text: pages > 1 ? say('front.page.of', { page: wingPage + 1, pages }, 'Page {page} of {pages}') : '', actions: rows, back: null, footer: versionLine });
 }
-/** the directory at a wing (#wing/<id>): its stations over the wings */
-function directoryAt(w) { if (w !== wingAt) { wingAt = w; wingPage = 0; } directory(); }
+/** the directory at a wing (#wing/<id>): its stations over the wings; at a wing with nothing in it (the Vault since
+ *  v0.116.0) the wings alone, To check first */
+function directoryAt(w) { if (!(P.wings[w] && P.wings[w].length)) w = null; if (w !== wingAt) { wingAt = w; wingPage = 0; } directory(); }
 /** carry the Wanderer to a place with a swirl, and open it there */
 function jump(key) {
   const p = P.placeOf[key]; if (!p) return;

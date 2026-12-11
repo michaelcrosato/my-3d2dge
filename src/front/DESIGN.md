@@ -66,7 +66,8 @@ Also here: `*.lines.json` beside the parts (the words: below); `page/` (`head.ht
 `plan(labs, cards)` (`10-plan.js`) is pure: the list (`labs.json`, as the list's script read it) and the list's own
 cards (`[section index, entry index, main anchor, [[label, anchor], ...]]`, which `page/list-tail.js` collects from
 `#list`) in, the hall's layout out, the same for the same list. A new kit, note or section needs no edit here: the list
-makes its anchor, `plan()` gives it a place, and `labsLines()` its words.
+makes its anchor, `plan()` gives it a place (a kit: its edition's one file's, folded into it), and `labsLines()` its
+words.
 
 - **A station per entry,** keyed `<section id>/<slug>`. The slug is the entry's `key`, else its title (a link's, its
   label), NFD-normalised without its combining marks, lowercased, each run of other characters an `_`, trimmed of
@@ -78,7 +79,10 @@ makes its anchor, `plan()` gives it a place, and `labsLines()` its words.
   no place of its own, its wing and cells the host's, its key a name for the host's place (`placeOf`), so `#at/<its
   key>` and a return to it stand him at the host with the kit's own card open, and a note on it hangs its ! over the
   host. The Vault stays, empty: a wing's sign stands only where something stands in it, and the directory, the map's
-  names and the idle tour pass an empty wing by. An edition whose one file the list lacks keeps its kits' own places:
+  names and the idle tour pass an empty wing by, and `#wing/vault` opens the wings with To check first. A folded kit's
+  card shows only by address (`#at/`, a return): USE at the one file opens the file's own card, and the directory and
+  the map list places alone, so a kit's carried links (Road's modes, Metroidvania's Boss and Map, a racer's versus)
+  are the list's (Every page) and its card's. An edition whose one file the list lacks keeps its kits' own places:
   anvils in the Forge (less the Far Gate's cell when it stands there), rifts in the Vault.
   `check` is the Board's (the notes, one station: its card is the inbox), `line` the road's (Emberdeep the Ember Gate,
   the rest milestones), `keep` and `temporary` the Workshop's (benches and scaffolds). Past a wing's slots, and for
@@ -341,7 +345,7 @@ the English `E.t` shows the bare id, so the hall always passes it.
   `stations`, `station(key)`, `near()`, `go(key)` (stand on its ring), `open(key)`, `leave(key, label)`, `list(on)`,
   `tried { on(key), mark(key, on), left() }`, `ilsa { said, talk() }`, `opening { kind, phase, skip() }`,
   `map { open(), marks(), tiles }`, `budget { rule, lit, median, force(ms) }`, `toys { kata, dummies, braziers,
-  light(i), embers, gate, pads, use(pad), idle }`. Each has its doc comment in `99-start.js` (the toys' in
+  light(i), embers, gate, pads, use(pad), idle { t, mode, stops } }`. Each has its doc comment in `99-start.js` (the toys' in
   `60-toys.js`) and its place in the header's list (`00-core.js`): a new handle goes in both.
 - `window.__game = { game, front }` (the house's shape); `game.debug = { snapshot(), teleport(x, y) }` (`replay.mjs`
   logs the snapshot when given no `--log`); `game.stateHash`; `performance.mark('front:frame')` at the first frame.

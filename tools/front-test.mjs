@@ -105,8 +105,8 @@
 //  17. pad and TV (A4), 1920x1080 with a stubbed pad of 18 buttons: the minimap at the bottom right; the bar at ten
 //      feet, .35 after a pad's press and whole again at a key, the mouse and in the list view; the prompt by a station
 //      naming USE's key, then the pad's ✕; △ opening the waystone, its hints the pad's glyphs, the gold moving with the
-//      d-pad's focus (one button lit); every station reached by the pad alone through the waystone (wing, page and row;
-//      the notes through its To check); Create opens the map tapped and held, never with Options (the hub's chord), and
+//      d-pad's focus (one button lit); every station with a place reached by the pad alone through the waystone (wing,
+//      page and row; the notes through its To check; a kit folded into its one file is that file's menu's); Create opens the map tapped and held, never with Options (the hub's chord), and
 //      the touchpad too, its words naming the waystone's button; no screen scrolling at 1920x1080 and 1280x800 (the
 //      directory, a page of a wing and of the inbox, the pause menu, the map), each on opaque paper; the longest note's
 //      card, which overflows, scrolled to its last words and back by the right stick; the Shell's toast there below the
@@ -928,6 +928,27 @@ const copied = p => p.evaluate(() => {
 }
 
 console.log('7. leave and return');
+{
+  // (v0.116.0, D133) the Forge by address: #at/<a kit folded into its one file> stands him on the one file's ring with
+  // the kit's own card open (as a return to it does); #2d and #3d (a carried page's All labs, no front:left) land at
+  // their one files' cards, not a kit's; #wing/vault, a wing with nothing in it, the waystone's wings, To check first
+  const keys = await (async () => {
+    const { p, ctx } = await open(PLAY + '#hall'); await hallRuns(p);
+    const k = await p.evaluate(() => { const S = __front.stations, F = __front.layout.wings.forge, one = kind => (F.find(s => s.kind === kind) || {}).key;
+      return { f2: (S.find(s => s.host && s.play === '2d') || {}).key, f3: (S.find(s => s.host && s.play === '3d') || {}).key, great: one('great'), far: one('fargate') }; });
+    await ctx.close(); return k;
+  })();
+  const at = [];
+  for (const [h, want, on] of [['at/' + keys.f2, keys.f2, keys.great], ['at/' + keys.f3, keys.f3, keys.far], ['2d', keys.great, keys.great], ['3d', keys.far, keys.far], ['wing/vault', null, null]]) {
+    const { p, ctx, errors } = await open(PLAY + '#' + h); await hallRuns(p);
+    await p.waitForFunction(() => !!__front.ui.screen, null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(400);
+    const r = await p.evaluate(() => ({ screen: __front.ui.screen, card: __front.ui.screen === 'card' ? __front.card : null, near: __front.near(), focus: document.activeElement && document.activeElement.closest('.esh-sh') ? document.activeElement.textContent.trim() : null }));
+    at.push(Object.assign({ h, ok: want ? r.screen === 'card' && r.card === want && r.near === on : r.screen === 'stone' && /^To check/.test(r.focus || ''), errors: errors.length }, r));
+    await ctx.close();
+  }
+  check(keys.f2 && keys.f3 && at.every(r => r.ok && !r.errors), `the Forge by address: #at/${keys.f2} and #at/${keys.f3} stand him at their one files with the kit's own card; #2d and #3d land at their one files' cards; #wing/vault (empty) the wings, To check first`,
+    `the Forge by address: ${JSON.stringify({ keys, at })}`);
+}
 for (const [name, init] of [['', undefined], [', storage blocked', NOSTORE]]) {
   const { p, ctx, errors } = await open(PLAY + '#hall', { init }); await hallRuns(p);
   await p.evaluate(() => { __front.go('line/emberwell'); __front.open('line/emberwell'); });
@@ -2056,9 +2077,10 @@ for (const args of [['#hall'], ['#board', '--keys', 'down']]) {
   await piece('a scaffold\'s question', go, sc.key, '.esh-tip', [sc.id, null, sc.en]);
   await piece('the embers\' count', toy, ['embers', 0, 0], '.esh-vit', ['front.hud.embers', null, 'Embers']);
   await piece('the waystone\'s directory', () => __front.open('waystone'), null, '.esh-sh', ['front.stone.title', null, 'Where to?']);
-  // (a wing's page: the Forge's, its name its title; since v0.116.0 it holds three, one page, so no Page 1 of 1: the
-  // inbox's pages are the ones above)
-  await piece('a wing\'s page', () => { const b = [...document.querySelectorAll('.esh-sh button')].find(b => b.textContent.includes(My3D2dge.t('front.wing.forge', null, 'The Forge'))); if (b) b.click(); }, null, '.esh-sh', ['front.wing.forge', null, 'The Forge']);
+  // (a wing's page: the Forge's, waited for by its first station's title, which only that page shows (its name is in
+  // the directory's row too); since v0.116.0 it holds three, one page, so no Page 1 of 1: the inbox's are above)
+  const first = await p.evaluate(() => { const s = __front.layout.wings.forge[0]; return ['labs.' + s.section + '.' + s.slug + '.title', null, s.entry.title]; });
+  await piece('a wing\'s page', () => { const b = [...document.querySelectorAll('.esh-sh button')].find(b => b.textContent.includes(My3D2dge.t('front.wing.forge', null, 'The Forge'))); if (b) b.click(); }, null, '.esh-sh', first);
   check(!bad.length && !errors.length, `under ?lang=en-XA on a desktop: ${Object.entries(seen).map(([w, n]) => `${w} (${n})`).join(', ')}, all lines`, `the desktop HUD and the directory under en-XA: ${JSON.stringify(bad.slice(0, 8))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   // (A7) every id the hall asks for by name, checked against the file's block (E.lang.has, engine:1886): en-XA fakes a
   // missing line from the English given (bracketed like any line), so neither lines-scan nor a bracket check can tell.
@@ -2176,7 +2198,7 @@ console.log('17. pad and TV (1920x1080, a stubbed pad)');
     if (await until(k => __front.ui.screen === 'card' && __front.card === k, key)) reached++; else missed.push(key);
   }
   const all = plan.wings.reduce((n, w) => n + w.list.length, 0) + plan.notes.length;
-  check(reached === all && !missed.length && !errors.length, `by the pad alone, through the waystone: all ${all} stations (${plan.wings.map(w => w.list.length).join(' + ')} by wing, page and row; the ${plan.notes.length} notes through its To check), their cards open, in ${presses} presses (${((Date.now() - t0) / 1000).toFixed(1)} s)`,
+  check(reached === all && !missed.length && !errors.length, `by the pad alone, through the waystone: all ${all} stations with a place (${plan.wings.map(w => w.list.length).join(' + ')} by wing, page and row; the ${plan.notes.length} notes through its To check), their cards open, in ${presses} presses (${((Date.now() - t0) / 1000).toFixed(1)} s)`,
     `the stations the pad reached: ${reached} of ${all}; missed ${JSON.stringify(missed.slice(0, 6))}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`);
   // Create (Pad8) opens the map as a tap let go within .25 s and as a hold past it, never with Options (Pad9) down with it
   // (the hub's chord: engine _create); the touchpad too. Its words, with a pad in use, name the waystone's button
@@ -2478,7 +2500,7 @@ console.log('18. toys (stepped)');
       const follow0 = G.cam.tx === F.hero.x && G.cam.ty === F.hero.y;
       G.input.tap('up'); G.advance(1 / 60); const after = T.idle.mode;
       let back = -1; for (let i = 0; i < 10 && back < 0; i++) { G.advance(1 / 60); if (Math.abs(G.cam.tx - F.hero.x) < .5 && Math.abs(G.cam.ty - F.hero.y) < .5) back = i; }
-      return { modes, swung, moved: cams.slice(1).filter((c, i) => c !== cams[i]).length, cams: cams.length, zooms: [...zooms], follow0, after, back, reduce: G.reduceMotion };
+      return { modes, swung, moved: cams.slice(1).filter((c, i) => c !== cams[i]).length, cams: cams.length, zooms: [...zooms], follow0, after, back, reduce: G.reduceMotion, stops: T.idle.stops };
     }, motion);
     await ctx.close();
     return Object.assign(r, { errors });
@@ -2486,8 +2508,8 @@ console.log('18. toys (stepped)');
   const a = await idle(null, false);
   check(a.modes.length === 2 && a.modes[0][0] === 'kata' && a.modes[0][1] >= 8 && a.modes[0][1] < 8.1 && a.swung && a.modes[1][0] === 'tour' && a.modes[1][1] >= 30 && a.modes[1][1] < 30.1 && !a.errors.length,
     `the idle, stepped: the kata from ${a.modes[0] && a.modes[0][1]} s (his blade swinging from its first move), the camera tour from ${a.modes[1] && a.modes[1][1]} s`, `the idle: ${JSON.stringify(a)}`);
-  check(a.cams === 120 && a.moved >= 110 && a.zooms.length === 1 && !a.follow0 && a.after === null && a.back >= 0 && a.back < 5, `the tour: the camera moving from step to step (${a.moved} of ${a.cams - 1}) at one zoom (${a.zooms.join()}), the follow off; a key ends it, and the follow is on him again ${a.back + 1} steps later`,
-    `the tour: ${JSON.stringify({ cams: a.cams, moved: a.moved, zooms: a.zooms, follow0: a.follow0, after: a.after, back: a.back })}`);
+  check(a.cams === 120 && a.moved >= 110 && a.zooms.length === 1 && !a.follow0 && a.after === null && a.back >= 0 && a.back < 5 && (a.stops || []).join() === 'road,road,forge,workshop', `the tour (its stops the road, the Gate, the Forge, the Workshop: the empty Vault passed by): the camera moving from step to step (${a.moved} of ${a.cams - 1}) at one zoom (${a.zooms.join()}), the follow off; a key ends it, and the follow is on him again ${a.back + 1} steps later`,
+    `the tour: ${JSON.stringify({ stops: a.stops, cams: a.cams, moved: a.moved, zooms: a.zooms, follow0: a.follow0, after: a.after, back: a.back })}`);
   const rm = await idle({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, false), st = await idle(null, true);
   check(rm.reduce && !rm.modes.length && st.reduce && !st.modes.length && !rm.errors.length && !st.errors.length, 'under reduced motion (the media query, and Settings › Reduce motion set later) no idle kata or tour within 35 s, stepped',
     `reduced motion: ${JSON.stringify({ media: rm.modes, setting: st.modes, reduce: [rm.reduce, st.reduce] })}`);

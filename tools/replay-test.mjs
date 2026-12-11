@@ -207,7 +207,7 @@ console.log('9. inside 52in1 with a DualSense: a touchpad flick turns the bag\'s
 console.log('10. the play file\'s Waystone Hall: its opening, played out, then the waystone to the Forge, the great anvil\'s card opened and closed, and a walk, replayed on the play file; where each address replays');
 {
   const PROBE10 = '[__front.hero.x, __front.hero.y, __front.hero.facing, __front.game.sceneName, My3D2dge.session.frame, __front.ui.screen, __front.card, JSON.stringify(__front.toys.pads), __front.toys.dummies.map(d => d.hits).join()]';
-  let opened = null, ring = null, toys = null;   // (the card opened, and where the swirl left him: that station's ring, and him on it; the pad and the kata)
+  let opened = null, ring = null, toys = null, kind = null;   // (the card opened, and where the swirl left him: that station's ring, and him on it; its kind; the pad and the kata)
   const hall = await record('front-hall', 'index.html?record=1', { viewport: { width: 960, height: 540 } }, async p => {
     // the opening (a first visit's: the pan, the fall, the landing) plays out untouched, so the replay plays it too
     await p.waitForFunction(() => window.__front && __front.frames > 0 && __front.opening.phase === 'done', null, { timeout: 60000 }); await p.waitForTimeout(800);
@@ -255,7 +255,7 @@ console.log('10. the play file\'s Waystone Hall: its opening, played out, then t
     for (let i = 0; i < 8 && !(await p.evaluate(() => /Forge/.test(document.activeElement.textContent))); i++) { await p.keyboard.press('ArrowDown'); await p.waitForTimeout(150); }
     await p.keyboard.press('Enter'); await on(() => __front.ui.screen === 'wing');
     await p.keyboard.press('Enter');
-    if (await on(() => __front.ui.screen === 'card')) [opened, ring] = await p.evaluate(() => { const k = __front.card, s = __front.station(k); return [k, s && [s.x, s.y, __front.hero.x, __front.hero.y]]; });
+    if (await on(() => __front.ui.screen === 'card')) [opened, ring, kind] = await p.evaluate(() => { const k = __front.card, s = __front.station(k); return [k, s && [s.x, s.y, __front.hero.x, __front.hero.y], s && s.kind]; });
     await p.waitForTimeout(600); await p.keyboard.press('Escape');
     if (!(await on(() => !__front.ui.screen))) opened = null;
     await p.waitForTimeout(300);
@@ -267,8 +267,8 @@ console.log('10. the play file\'s Waystone Hall: its opening, played out, then t
   const r = check('front-hall', hall, PROBE10), end = JSON.parse(hall.state), from = { x: 32.5 * 16, y: 48.5 * 16 };   // (the circle, src/front/00-core.js)
   if (!toys || !toys.onPad || !toys.slowed || !toys.restored || !toys.onRing || toys.hits !== '1,4,1') fail(`front-hall: the pad (SLOW, by a click and E) and the kata (by a click and J four times) did not take: ${JSON.stringify(toys)}`);
   else console.log(`  ok   the pad (SLOW, by a click and E: .25 for a game second) and the kata (by a click and J four times: hits ${toys.hits}) recorded`);
-  if (!opened || !/^kits\//.test(opened) || end[5] !== null) fail(`front-hall: the Forge's great anvil card was ${opened ? 'opened (' + opened + ') but left open' : 'never opened'} (${hall.state})`);
-  if (!ring || !(Math.hypot(ring[2] - ring[0], ring[3] - ring[1]) < 8)) fail(`front-hall: the swirl did not leave him on the anvil's ring (${JSON.stringify(ring)})`);
+  if (!opened || !/^kits\//.test(opened) || kind !== 'great' || end[5] !== null) fail(`front-hall: the Forge's great anvil card was ${!opened ? 'never opened' : kind !== 'great' ? 'not the one opened (' + opened + ', a ' + kind + ')' : 'opened (' + opened + ') but left open'} (${hall.state})`);
+  if (!ring || !(Math.hypot(ring[2] - ring[0], ring[3] - ring[1]) < 8)) fail(`front-hall: the swirl did not leave him on the great anvil's ring (${JSON.stringify(ring)})`);
   else if (!(Math.hypot(end[0] - ring[2], end[1] - ring[3]) > 8)) fail(`front-hall: the hero never left the anvil's ring (${end[0]}, ${end[1]}): the walk replayed nothing`);
   const onFile = f => '  on ' + pathToFileURL(resolve(f)).href;   // (replay.mjs's line: the page, then its ?query and #hash)
   if (!r.text.includes(onFile('index.html') + '?record=1,')) fail('the hall\'s session was not replayed on the play file:\n' + r.text);

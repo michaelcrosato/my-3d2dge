@@ -12,15 +12,18 @@ One version number covers the engine, its agent edition, the docs and the games 
   mannequin on the anvil's other side, and each starter kit folded into its edition's one file, whose own menu opens
   it. A kit's card still opens at its one file by `#at/<its key>` or a return to it, and a note on a kit hangs its !
   over the one file. The Vault stays, empty: no sign, no row in the waystone's directory, no name on the map, no stop
-  on the idle tour. A return by a page's id (`#2d`, `#3d`) lands at its one file. The Forge's sign reads "Every
-  starter kit in one file: 2D on the anvil, 3D through the gate", and All in one file's words say it holds every 2D
-  game (they said eight).
+  on the idle tour (`#wing/vault` opens the wings, To check first). A return by a page's id (`#2d`, `#3d`) lands at
+  its one file. A kit's own links (Road's modes, Metroidvania's Boss and Map, a racer's versus) are no longer in the
+  hall: they are in Every page, one tap from the bar. The Forge's sign reads "Every starter kit in one file: 2D on the
+  anvil, 3D through the gate", and All in one file's words say it holds every 2D game (they said eight).
 - **Tools**: `front-test` group 5 checks the folding over the stretched list (every kit but the two one files and the
   mannequin folded, each at its host's place) and the old places when either one file, or both, is missing, and the
-  hall's own Forge and empty Vault; groups 6, 12 and 16 walk to, tap and read the Forge's three and a 3D kit's card in
-  place of the anvils and rifts; `replay-test` case 10 opens the great anvil's card.
-- **Docs**: `src/front/DESIGN.md` (the kits folded into their one files, the empty Vault, a page id's return), the
-  README's line on the hall, D133.
+  hall's own Forge and empty Vault; group 7 the Forge by address (`#at/` a folded kit, `#2d`, `#3d`, `#wing/vault`);
+  groups 6, 12 and 16 walk to, tap and read the Forge's three and a 3D kit's card in place of the anvils and rifts;
+  group 17's pad reaches every station with a place, and its no-scroll check reads the Forge's page as its three;
+  group 18 checks the tour's stops (`__front.toys.idle.stops`); `replay-test` case 10 opens the great anvil's card.
+- **Docs**: `src/front/DESIGN.md` (the kits folded into their one files, the empty Vault, a page id's return, a
+  folded kit's links in the list), the README's line on the hall, D133.
 
 ## 0.115.3 (2026-12-10)
 
