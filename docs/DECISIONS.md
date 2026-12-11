@@ -2643,3 +2643,58 @@ An entry:
 - **Answered:** yes: the owner asked for it; where each thing stands, the pieces' looks and the empty rooms kept as
   rooms are reversible calls, flagged in the pull request
 - **Landed in:** v0.117.0
+
+## D135 · 2026-12-11 · A house of the Lantern Quarter is the town scene with another map
+
+- **Principle:** Emberdeep's contract (`src/emberdeep/DESIGN.md`, Files and load order: the core changes only where no
+  registry, hook or BUS event will do)
+- **Call:**
+  - `goTown({ inside: id })` builds the room `INSIDE[id]` (`src/emberdeep/57-quarter.js`, also `TOWN.inside`) in place
+    of Emberhold. `ED.mode` stays `'town'`, `ED.L.kind` stays `'town'` and `ED.L.inside` names the house, so the 63
+    places that compare `ED.mode`, and the loot's town checks, treat a house as the town: no foes, the pause menu
+    without the portal, saving on the way in and out, revival, the panels' hotkeys, the town's song.
+  - Leaving, by walking out through the door or by USE at it (Leave), runs `goTown({ arrive: 'door', from: id })`:
+    Emberhold, with the hero on that door's step, facing out.
+  - The core changes in three places, each the smallest that would do: `townScene.enter` (`90-scenes.js`: it passes
+    its options to `TOWN.build`, turns the hero to the place's `start.facing`, keeps the portal home in Emberhold, and
+    sets the song's mix), the HUD's second line (`60-ui-core.js`: the place's `where`), and the routes `#museum` and
+    `#workshop` (`99-start.js`; `window.__ed.TOWN` for the tests).
+  - A room is about its house's footprint (the Hall of the Road 11 x 7 cells with its walls, the Workshop 9 x 7), so it
+    fits a phone held upright at the town's zoom. Its camera bounds are padded to the screen where it is smaller, so
+    the camera holds it in the middle; a low view would otherwise set a small map on the screen's foot, under a
+    phone's touch buttons. Where it is bigger, the camera follows him as the town does.
+  - The town's song plays on through the door, a quieter mix of it inside (`audio.layer`: the melody and the bass
+    softer, the arpeggio low, no drums), the default of the plan's question 6.
+- **Why:** a new mode would thread through 63 checks, and every later part's, each a chance to leave a house out; the
+  town scene already is everything a house needs. A house that needs foes or rules of its own would want a scene of
+  its own.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D135
+  (`docs/HANDOFF-MUSEUM.md`, section 7), made without the owner's answer
+- **Landed in:** v0.118.0
+
+## D136 · 2026-12-11 · The Lantern Quarter is east of the square, its houses on the north edge, open from the first step
+
+- **Principle:** process (a design call on the owner's brief: houses you walk into, "accessible right away")
+- **Call:**
+  - Emberhold widens from 48 to 64 cells (`TW`, `src/emberdeep/56-town.js`). Its east wall moves to x 63 and keeps
+    its low front height (type 2); the land outside moves with it (the east stream, the bushes past the wall, the rows
+    of pines).
+  - The old east wall comes down. On its line, the archway's two gate pillars (type 3, the south gate's; cells (47, 22)
+    and (47, 26)) carry a segmental arch over a lane of setts, a lamp either side. A dirt path runs from the well east
+    to it, and the lane climbs, lamp after lamp, to a square on the north edge.
+  - On that edge, in the town's house style, stand the Hall of the Road (9 x 6 cells, sandstone, type 12, 42 high) and
+    the Workshop (7 x 6, timber, type 13, 38 high), their doors open on the square: taller than any cottage, so each
+    takes a wall type of its own (the plan named the smithy's type 9 and the tavern's type 5, whose walls are no taller
+    than a cottage's). The Hall stands across the old wall's line: the town grew over it.
+  - Between the doors: the Notice Board (its papers' amber glow, while a note is left to try, comes with the notes in
+    M3), lamps, a bench, flower boxes, and over each door a lantern and a board with the house's name.
+  - The doors are the town's uses: ENTER (the touch button's word Enter) plays the door's creak, then the scene's short
+    fade into the room (D135). Nothing locks them, and a new game's intro says where the quarter is: "THE LANTERN
+    QUARTER, EAST OF THE SQUARE, KEEPS THE TOWN'S HISTORY", after the waystone's line.
+  - Every townsperson's round stays in the old 48 x 40 (`tools/quarter-test.mjs` walks six minutes of them). The
+    autopilot never uses a door (it presses no USE), and the attract demo plays a depth.
+- **Why:** east of the square is where the town had room; the north edge keeps its rule that nothing tall stands
+  between the camera and the people; and the archway on the old wall's line makes the quarter a place you enter.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D136
+  (`docs/HANDOFF-MUSEUM.md`, section 7), made without the owner's answer
+- **Landed in:** v0.118.0

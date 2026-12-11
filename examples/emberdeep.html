@@ -46,14 +46,14 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.117.1</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.118.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
 </div>
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.117.1  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.118.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -141,7 +141,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.117.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.118.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -11668,7 +11668,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.117.1: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.118.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -13752,7 +13752,7 @@ sprites: {
 
 </script>
 <script>
-/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 18-characters.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 29-codex-skills.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 53-scenes.js, 55-town-core.js, 56-town.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 90-scenes.js, 92-gallery.js, 93-autopilot.js, 94-tips.js, 95-perf.js, 96-hero-clips.js, 97-rumble.js, 99-start.js) ---- */
+/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 18-characters.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 29-codex-skills.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 53-scenes.js, 55-town-core.js, 56-town.js, 57-quarter.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 90-scenes.js, 92-gallery.js, 93-autopilot.js, 94-tips.js, 95-perf.js, 96-hero-clips.js, 97-rumble.js, 99-start.js) ---- */
 /* =============================================================================
  * EMBERDEEP  the signature game of my-3D2dge
  * A hack-and-slash that goes down forever. The hero from the stress test (teal tunic, red cape) climbs out of
@@ -33597,18 +33597,24 @@ def('npcs', 'waykeeper', { name: 'ILSA', title: 'Waykeeper', at: [15 * 16 + 26, 
 
 /* =============================================================================
  * EMBERHOLD, THE LAST LIT TOWN  (TOWN.build: the hand-built town that replaces the core's fallback green)
- * A walled town at dusk, 48 x 40 cells. A cobbled plaza laid in rings round the waystone and its rune circle;
+ * A walled town at dusk, 64 x 40 cells: the old town of 48 and, past its old east wall's line, the Lantern Quarter.
+ * A cobbled plaza laid in rings round the waystone and its rune circle;
  * timber and plaster houses with pitched tile roofs, glowing windows and smoking chimneys along the north and
  * west (nothing tall stands between the camera and the people); the forge yard, the market stall, the mystic's
  * tower, the tavern terrace; a low wall, lamps, a well, trees, gardens and a chicken coop along the front.
+ * The Lantern Quarter (D136): where the old east wall stood, an archway of two gate pillars over a cobbled lane that
+ * climbs, lamp after lamp, to a square on the north edge and the two houses you walk into, the Hall of the Road and the
+ * Workshop, the Notice Board between their doors (inside them: 57-quarter.js).
  * Its people are def('npcs', ...) with update(n, dt, rs) built on a small STEP MACHINE (walk somewhere, face
  * something, rig fields, hand targets solved with IK, held items painted from the real joints, sounds and
  * particles on cue), a GREETING layer (turn, wave, smile, a bubble, then back to work) and a TALK layer (gestures
- * while the dialog runs). Animals (Duchess the chicken, the cat) are things with Blob rigs.
- * Everything private lives in this block; TOWN.build and def('npcs', ...) are the only ways out.
+ * while the dialog runs); their rounds stay in the old town. Animals (Duchess the chicken, the cat) are things with
+ * Blob rigs. Everything private lives in this block; TOWN.build, TOWN.kit (the pieces the quarter's rooms are
+ * furnished with: 57-quarter.js) and def('npcs', ...) are the only ways out.
  * ============================================================================= */
 {
-const TW = 48, TH = 40, U = 16;                                   // map size in cells, cell size in world units
+const TW = 64, TH = 40, U = 16;                                   // map size in cells, cell size in world units
+const OLD_W = 48;                                                 // the old town's width in cells (its old east wall's line is the quarter's mouth)
 const TWN_NPCS = ['harrow', 'seren', 'cobb', 'ilsa', 'pip', 'bram', 'finch'];
 /* the town's own sounds (voices, not names, so nothing collides with other modules' A.define) */
 const TWN_SFX = {
@@ -33655,7 +33661,13 @@ const HOUSES = [
   { id: 'smithy', x0: 1, y0: 13, x1: 6, y1: 19, type: 9, roof: '#403a48', ridge: 'y', rise: 22,
     door: { face: 'e', at: 292 }, windows: [['e', 268, 12], ['s', 40, 11], ['s', 80, 11]] },
   { id: 'cottageD', x0: 1, y0: 26, x1: 6, y1: 31, type: 6, roof: '#b0602e', ridge: 'y', rise: 22, chimney: [44, 440],
-    door: { face: 'e', at: 456 }, windows: [['e', 424, 11], ['e', 490, 11], ['s', 56, 11]] }
+    door: { face: 'e', at: 456 }, windows: [['e', 424, 11], ['e', 490, 11], ['s', 56, 11]] },
+  // the Lantern Quarter's two houses, taller than the cottages, their doors open on its square (name: the door is a way
+  // in: ENTER builds the room 57-quarter.js keeps under the same id; sign: the words on the board over the door)
+  { id: 'museum', name: 'the Hall of the Road', sign: ['HALL OF', 'THE ROAD'], x0: 45, y0: 2, x1: 53, y1: 7, type: 12, roof: '#3e4660', ridge: 'x', rise: 30, chimney: [846, 58], shutter: '#34486a',
+    door: { face: 's', at: 792, open: true }, windows: [['s', 744, 11], ['s', 840, 11], ['s', 744, 28, 1], ['s', 840, 28, 1], ['e', 64, 12], ['e', 100, 12]] },
+  { id: 'workshop', name: 'the Workshop', sign: ['WORKSHOP'], x0: 55, y0: 2, x1: 61, y1: 7, type: 13, roof: '#8c4a2c', ridge: 'x', rise: 26, chimney: [904, 56], shutter: '#6a3426',
+    door: { face: 's', at: 936, open: true }, windows: [['s', 900, 11], ['s', 972, 11], ['s', 900, 26, 1], ['s', 972, 26, 1], ['e', 80, 12]] }
 ];
 /* wall materials (TileMap types): face = side pattern, roof = top pattern (hidden under the pitched roofs) */
 const TYPES = {
@@ -33669,7 +33681,9 @@ const TYPES = {
   8: { h: 30, face: 'timber', roof: 'tiles', top: '#44522c', side: '#d8c8a4', beam: '#5a3a26' },             // cottage: tudor
   9: { h: 30, face: 'stone', roof: 'tiles', top: '#3a3440', side: '#7c7482', line: '#4a4252', course: 8 },   // the smithy
   10: { h: HEARTH.h, face: 'brick', roof: 'plain', top: '#4a3a38', side: '#9a5a46', line: '#5a2a24', course: 5 },   // the forge hearth
-  11: { h: 9, face: 'none', roof: 'plain', top: '#b8885a', side: '#8a5a36' }                                 // the stall counter (boards painted by the stall)
+  11: { h: 9, face: 'none', roof: 'plain', top: '#b8885a', side: '#8a5a36' },                                // the stall counter (boards painted by the stall)
+  12: { h: 42, face: 'stone', roof: 'tiles', top: '#3a3a4c', side: '#a69a8a', line: '#5c5246', course: 8 },  // the Hall of the Road: dressed sandstone, taller than any cottage
+  13: { h: 38, face: 'timber', roof: 'tiles', top: '#5a3424', side: '#dccaa6', beam: '#3e281a' }             // the Workshop: tudor, dark oak beams
 };
 /* ---------- the map: cells (walls) and floor kinds, built once and kept (the floor bakes once per view) ---------- */
 const K = { GRASS: 0, COBBLE: 1, PATH: 2, DECK: 3, YARD: 4, RUG: 5, SOIL: 6, BASE: 7 };   // floor kinds
@@ -33678,8 +33692,26 @@ const PATHS = [
   [[392, 640], [392, 560], [396, 450]], [[300, 290], [226, 226], [150, 196], [110, 190]], [[284, 116], [292, 150], [322, 196]],
   [[536, 116], [520, 160], [462, 214]], [[478, 262], [560, 206], [636, 190]], [[264, 336], [214, 312], [170, 300]],
   [[270, 392], [190, 440], [118, 458]], [[522, 342], [612, 360], [664, 420], [668, 500]], [[470, 430], [530, 500], [572, 548]],
-  [[392, 460], [300, 520], [230, 560]]
-].map((p, i) => ({ p, w: [34, 28, 22, 22, 26, 30, 24, 24, 20, 20][i] }));
+  [[392, 460], [300, 520], [230, 560]], [[516, 398], [604, 398], [684, 394], [750, 392]]   // (the last: from the well east to the quarter's archway)
+].map((p, i) => ({ p, w: [34, 28, 22, 22, 26, 30, 24, 24, 20, 20, 26][i] }));
+/* the Lantern Quarter (D136): the archway's two gate pillars stand on the old east wall's line (cells (47, 22) and (47, 26),
+ * type 3, the south gate's), a lane of setts runs between them and climbs to the square before the two doors */
+const ARCH = { cx: OLD_W - 1, cy: [22, 26], x: (OLD_W - .5) * U, y0: 368, y1: 416, z: 30 };   // the pillars' cells; the gap between them (world)
+const QSQ = { x0: 706, y0: 128, x1: 1002, y1: 214 };                                         // the square before the doors (setts in rows)
+const LANE = { p: [[738, 392], [792, 392], [842, 370], [870, 318], [878, 262], [874, 206]], w: 32 };   // the lane's centre line and width
+LANE.seg = LANE.p.slice(1).map((b, i) => { const a = LANE.p[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { ax: a[0], ay: a[1], ex: (b[0] - a[0]) / l, ey: (b[1] - a[1]) / l, l }; });
+LANE.seg.reduce((u, s) => (s.u0 = u) + s.l, 0);
+LANE.box = { x0: Math.min(...LANE.p.map(p => p[0])) - LANE.w, x1: Math.max(...LANE.p.map(p => p[0])) + LANE.w, y0: Math.min(...LANE.p.map(p => p[1])) - LANE.w, y1: Math.max(...LANE.p.map(p => p[1])) + LANE.w };
+/** where a point is on the lane: { d: distance from its edge (negative inside), u: along it from the archway, v: across, ex, ey: its direction there } or null */
+function laneAt(x, y) {
+  const B = LANE.box; if (x < B.x0 || x > B.x1 || y < B.y0 || y > B.y1) return null;
+  let best = null;
+  for (const s of LANE.seg) {
+    const px0 = x - s.ax, py0 = y - s.ay, t = clamp(px0 * s.ex + py0 * s.ey, 0, s.l), v = -px0 * s.ey + py0 * s.ex, d = Math.hypot(px0 - s.ex * t, py0 - s.ey * t);
+    if (!best || d < best.dd) best = { dd: d, d: d - LANE.w / 2, u: s.u0 + t, v, ex: s.ex, ey: s.ey };
+  }
+  return best;
+}
 const RUGS = [{ x0: 596, y0: 130, x1: 676, y1: 184, c: '#7a2a4a', b: '#d8a848', m: '#2e3a74' }];
 const DECK = { x0: 48, y0: 128, x1: 208, y1: 186 }, YARD = { x0: 112, y0: 212, x1: 246, y1: 350 }, SOIL = { x0: 146, y0: 522, x1: 238, y1: 590 };
 let MAP = null;   // { cells, tags, blocked, kind, pathD, map, flow } built on the first visit
@@ -33691,6 +33723,7 @@ function buildMap() {
   set(0, TH - 1, 1); set(TW - 1, 0, 1);
   for (const x of [22, 26]) set(x, TH - 1, 3);
   for (let x = 23; x <= 25; x++) set(x, TH - 1, 4);
+  for (const y of ARCH.cy) set(ARCH.cx, y, 3);   // the quarter's archway: two gate pillars where the old east wall stood (the wall itself went east to x 63)
   for (const Hs of HOUSES) for (let y = Hs.y0; y <= Hs.y1; y++) for (let x = Hs.x0; x <= Hs.x1; x++) set(x, y, Hs.type);
   for (let y = HEARTH.y0 / U; y < HEARTH.y1 / U; y++) for (let x = HEARTH.x0 / U; x < HEARTH.x1 / U; x++) set(x, y, 10);
   for (let x = COUNTER.x0 / U; x < COUNTER.x1 / U; x++) set(x, COUNTER.y / U, 11);
@@ -33700,6 +33733,8 @@ function buildMap() {
   for (let y = Math.floor(SOIL.y0 / U); y < Math.ceil(SOIL.y1 / U); y++) for (let x = Math.floor(SOIL.x0 / U); x < Math.ceil(SOIL.x1 / U); x++) blocked[y * TW + x] = 1;   // the fenced garden
   // the tower's footprint: blocked floor under a hand-drawn stone drum
   for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) { const d = Math.hypot((x + .5) * U - TOWER.x, (y + .5) * U - TOWER.y); if (d < TOWER.r + 6) { blocked[y * TW + x] = 1; tags[y * TW + x] = 'tower'; } if (d < TOWER.r + 14) kind[y * TW + x] = K.BASE; }
+  // the quarter's setts (the lane and the square): cobbles, so no tuft or firefly settles on them
+  for (let y = 0; y < TH; y++) for (let x = OLD_W - 4; x < TW; x++) { const wx = (x + .5) * U, wy = (y + .5) * U, l = laneAt(wx, wy); if (!cells[y * TW + x] && ((l && l.d < 0) || (wx > QSQ.x0 && wx < QSQ.x1 && wy > QSQ.y0 && wy < QSQ.y1))) kind[y * TW + x] = K.COBBLE; }
   // the path distance field (1 world unit per sample): distance to the nearest centre line minus half the width
   const MW = TW * U, MH = TH * U, pathD = new Float32Array(MW * MH).fill(99);
   for (const { p, w } of PATHS) for (let s = 0; s + 1 < p.length; s++) {
@@ -33759,6 +33794,30 @@ function dirtAt(x, y, edge) {
   if (edge > -3) c = mixc(c, FC.grass[1], clamp((edge + 3) / 5, 0, .6));   // grass creeps over the verge
   return c;
 }
+/** a sett of a pavement laid in courses: u across the courses (each a row of stones side by side along v), ux, uy the
+ *  world direction u runs (the lit bevel turns with it), k the pavement's own seed: the plaza's stones, mortar and moss */
+function settAt(x, y, u, v, ux, uy, k) {
+  const sa = 6.2, sb = 7.2, row = Math.floor(u / sa), a = u / sa - row, q = v / sb + (row & 1) * .5 + hs(row, k) * .4, j = Math.floor(q), b = q - j;
+  if (a < .13 || b * sb < .9) return hs(row * 7 + j, 11 + k) < .12 ? FC.moss : FC.mortar;
+  const du = (a - .5) * sa, dv = (b - .5) * sb, lit = -((ux * du - uy * dv) + (uy * du + ux * dv)) * .707;
+  if (lit > sa * .3) return FC.stoneLt;
+  if (lit < -sa * .33) return FC.stoneSh;
+  return hs(Math.floor(x * 1.7), Math.floor(y * 1.7)) < .04 ? FC.stoneSh : FC.stone[Math.floor(hs(row * 31 + j, row + k) * 5)];
+}
+/** the quarter's floor: the square before the doors (rows running east-west) and the lane (courses across it), their
+ *  edges worn into the dirt as the plaza's are; null elsewhere */
+function quarterAt(x, y) {
+  const wob = (nz(x * .05, y * .05) - .5) * 10;
+  if (x > QSQ.x0 && x < QSQ.x1 && y > QSQ.y0 - 2 && y < QSQ.y1 + wob) {
+    const e = Math.min(QSQ.y1 + wob - y, x - QSQ.x0 - wob * .3, QSQ.x1 - x);
+    if (e < 5 && hs(Math.floor(x / 6), Math.floor(y / 6)) < .45 - e * .08) return dirtAt(x, y, -9);
+    return settAt(x, y, y, -x, 0, 1, 5);
+  }
+  const l = laneAt(x, y); if (!l || l.d > wob * .4) return null;
+  const e = wob * .4 - l.d;   // how far inside its worn edge
+  if (e < 5 && hs(Math.floor(x / 6), Math.floor(y / 6)) < .45 - e * .08) return dirtAt(x, y, -9);
+  return settAt(x, y, l.u, l.v, l.ex, l.ey, 9);
+}
 function runeAt(x, y) {
   // the waystone's rune circle: two rings, sixteen spokes, glyph dashes between them (4th value = GPU glow)
   const dx = x - WS.x, dy = y - WS.y, d = Math.hypot(dx, dy), R0 = 44;
@@ -33802,6 +33861,7 @@ function floorTex(x, y, tag) {
     const r = d < 60 ? runeAt(x, y) : null; if (r) return r;
     return cobbleAt(x, y);
   }
+  const q = x > LANE.box.x0 ? quarterAt(x, y) : null; if (q) return q;   // the quarter's lane and square
   if (kd === K.YARD) {   // the forge yard: packed dark earth, soot and ash, a cold ember or two
     const n = nz(x * .06, y * .06) * .7 + nz(x * .2, y * .2) * .3, e = Math.min(x - YARD.x0, YARD.x1 - x, y - YARD.y0, YARD.y1 - y) + (nz(x * .1, y * .1) - .5) * 14;
     if (e > 0) {
@@ -35093,15 +35153,21 @@ function catThing(x, y) {
 /* =============================================================================
  * BUILD: TOWN.build() returns Emberhold (the map is built once; things and people fresh on every visit)
  * ============================================================================= */
-function buildTown() {
+function buildTown(o = {}) {
   const M = MAP || buildMap();
-  const Lv = { kind: 'town', name: 'Emberhold', depth: 0, w: TW, h: TH, cells: M.cells, tags: M.tags, map: M.map, flow: M.flow, things: [], props: [], torches: [], npcs: [], mechs: [], hue: 0, t: 0,
+  const Lv = { kind: 'town', name: 'Emberhold', where: 'the last lit town', depth: 0, w: TW, h: TH, cells: M.cells, tags: M.tags, map: M.map, flow: M.flow, things: [], props: [], torches: [], npcs: [], mechs: [], hue: 0, t: 0,
     runes: [{ x: WS.x, y: WS.y, r: 44 }], rooms: [{ x: 17, y: 13, w: 15, h: 15, cx: 24.5, cy: 20.5 }, { x: 34, y: 13, w: 10, h: 12, cx: 39, cy: 19 }, { x: 16, y: 29, w: 18, h: 7, cx: 25, cy: 32 }],
     seen: new Uint8Array(TW * TH).fill(1), ambient: .22, music: 'town',
     sky: ['#140f2c', '#241a44', '#3e2656', '#6a3458', '#a4505a', '#d8805c'] };
   Lv.waystone = { x: WS.x, y: WS.y }; Lv.portalSpot = { x: WS.x - 54, y: WS.y + 4 }; Lv.start = { x: WS.x, y: WS.y + 36 }; Lv.emberhold = true;
+  // where the Lantern Quarter lies (for its routes and its tests): the old town's width, the archway, the lane, the square, its houses' doors
+  Lv.quarter = { oldW: OLD_W, arch: { cx: ARCH.cx, cy: ARCH.cy.slice(), x: ARCH.x, y0: ARCH.y0, y1: ARCH.y1 }, lane: { p: LANE.p.map(p => p.slice()), w: LANE.w }, square: Object.assign({}, QSQ),
+    houses: HOUSES.filter(Hs => Hs.name).map(Hs => ({ id: Hs.id, name: Hs.name, x0: Hs.x0, y0: Hs.y0, x1: Hs.x1, y1: Hs.y1, door: Object.assign({}, Hs.door) })) };
   Lv.randomFloor = (R, o) => randomFloor(Lv, R, o);
   for (const Hs of HOUSES) { if (!Hs.planes) houseParts(Hs); Hs.smoke.length = 0; addThing(Lv, houseThing(Hs)); }
+  // back out of a house of the quarter (o.arrive 'door', o.from its id): on its step, facing out (townScene.enter turns him)
+  const out = o.arrive === 'door' && HOUSES.find(Hs => Hs.id === o.from && Hs.name);
+  if (out) { const D = out.door, n = FN[D.face], p = onFace(out, D.face, D.at, 0, 22); Lv.start = { x: p[0], y: p[1], facing: Math.atan2(n[1], n[0]) }; }   // (a pace past its use: no prompt to step straight back in)
   addThing(Lv, waystoneThing()); addThing(Lv, towerThing()); Lv.drawWaystone = true;
   dressTown(Lv);
   Lv.duchess = addThing(Lv, chickenThing()); addThing(Lv, catThing(98, 144)); Lv.broomHeld = false; Lv.broomAt = null; TWN.pray = 0; TWN.heat = 0;
@@ -35272,7 +35338,7 @@ const OMW = TW * U, OMH = TH * U, OUT = { fade0: 110, fade1: 205, C: 128, x0: -2
 const DUSK = rgb('#231c3a'), HEDGE = ['#1e3a2a', '#27462f', '#315438'].map(rgb), WHEAT = ['#8a6a32', '#a8864a', '#c4a25a'].map(rgb), WATER = ['#1e3450', '#2a4a6e', '#6a9ac8'].map(rgb);
 /** how far a point lies outside the walls (0 inside) */
 function outDist(x, y) { const dx = Math.max(0, -x, x - OMW), dy = Math.max(0, -y, y - OMH); return Math.hypot(dx, dy); }
-const roadX = y => 392 + Math.sin((y - OMH) / 55) * 9 + (y - OMH) * .1, streamX = y => 868 + Math.sin(y / 83) * 26 + Math.sin(y / 31) * 6;
+const roadX = y => 392 + Math.sin((y - OMH) / 55) * 9 + (y - OMH) * .1, streamX = y => OMW + 100 + Math.sin(y / 83) * 26 + Math.sin(y / 31) * 6;
 function fieldAt(x, y) {   // hedged plots of four kinds, each plot its own; a verge of grass along the road
   const X = x + 36, Y = y - OMH - 20, px0 = Math.floor(X / 104), py0 = Math.floor(Y / 74), lx = X - px0 * 104, ly = Y - py0 * 74, bump = (nz(x * .2, y * .2) - .5) * 3;
   if (lx < 4 + bump || ly < 4 + bump) return HEDGE[(lx < 2 + bump || ly < 2 + bump) ? 0 : nz(x * .4, y * .4) > .5 ? 2 : 1];
@@ -35342,9 +35408,94 @@ function dressOutskirts(Lv) {
     const q = W3(r, P0(0, 18)); E.font.text(g, 'EMBERHOLD', Math.round(q[0]), Math.round(q[1]) - 2, '#3a2010', { align: 'center', font: 'tiny', outline: false });
   }));
   add(lampThing(360, 668));
-  for (let i = 0; i < 14; i++) pineAt(Lv, 20 + i * 62 + hs(i, 21) * 30, OMH + 104 + hs(i, 22) * 60, 1.4 + hs(i, 23) * .7, i % 3 ? '#1e3c34' : '#24463a');
+  for (let i = 0; i < 18; i++) pineAt(Lv, 20 + i * 62 + hs(i, 21) * 30, OMH + 104 + hs(i, 22) * 60, 1.4 + hs(i, 23) * .7, i % 3 ? '#1e3c34' : '#24463a');
   for (let i = 0; i < 11; i++) pineAt(Lv, OMW + 96 + hs(i, 24) * 70, 30 + i * 56 + hs(i, 25) * 26, 1.4 + hs(i, 26) * .7, i % 3 ? '#1e3c34' : '#24463a');
-  for (const [x, y] of [[180, 668], [470, 676], [690, 700], [812, 520], [836, 300], [800, 160]]) add(bushThing(x, y, 1, '#2e5236', null));
+  for (const [x, y] of [[180, 668], [470, 676], [690, 700], [OMW + 44, 520], [OMW + 68, 300], [OMW + 32, 160]]) add(bushThing(x, y, 1, '#2e5236', null));
+}
+/* ---------- the Lantern Quarter's pieces: the archway's span, the Notice Board, a sign over each door, flower boxes ---------- */
+/** the archway's span: a segmental arch of dressed voussoirs from pillar to pillar (springing a little under their tops),
+ *  the keystone proud and pale. Each voussoir is queued where it stands, so whoever walks under it is drawn in its
+ *  place, and drawn as a solid (its faces toward the camera, each shaded by its normal), so it reads in every view */
+function archThing() {
+  const X0 = ARCH.cx * U, X1 = X0 + U, yc = (ARCH.y0 + ARCH.y1) / 2, half = (ARCH.y1 - ARCH.y0) / 2, rise = 13, zs = ARCH.z - 5;
+  const R = (half * half + rise * rise) / (2 * rise), zc = zs + rise - R, th0 = Math.atan2(zs - zc, half), N = 9, T = 7;   // the circle through both springings and the crown; voussoirs T deep
+  const st = E.tones('#958ea0'), ks = E.tones('#b4acbc'), cap = E.tones('#7a7486'), P = (x, th, rad) => [x, yc + rad * Math.cos(th), zc + rad * Math.sin(th)];   // (the pillars' stone; their tops' colour on its back)
+  const V = Array.from({ length: N }, (_, i) => { const a = th0 + (Math.PI - 2 * th0) * i / N, b = th0 + (Math.PI - 2 * th0) * (i + 1) / N, key = i === (N - 1) / 2; return { a, b, key, o: R + T + (key ? 2.5 : 0), m: (a + b) / 2 }; });
+  return { kind: 'arch', x: (X0 + X1) / 2, y: yc, r: 0, keep: true,
+    draw(r) {
+      if (!r.visible(this.x, yc, 40, 90, 120, 80)) return;
+      const v = r.view;
+      for (const S of V) r.queue(this.x, yc + (R + T / 2) * Math.cos(S.m), 0, g => {
+        const t = S.key ? ks : st, F = [   // [points, normal]: its two ends (east, west), the extrados (top), the intrados (under)
+          [[P(X1, S.a, R), P(X1, S.b, R), P(X1, S.b, S.o), P(X1, S.a, S.o)], [1, 0, 0]], [[P(X0, S.b, R), P(X0, S.a, R), P(X0, S.a, S.o), P(X0, S.b, S.o)], [-1, 0, 0]],
+          [[P(X0, S.a, S.o), P(X1, S.a, S.o), P(X1, S.b, S.o), P(X0, S.b, S.o)], [0, Math.cos(S.m), Math.sin(S.m)]], [[P(X0, S.a, R), P(X0, S.b, R), P(X1, S.b, R), P(X1, S.a, R)], [0, -Math.cos(S.m), -Math.sin(S.m)]]];
+        for (const [q, n] of F) {
+          if (n[0] * v.dx + n[1] * v.dy + n[2] * v.dz <= .02) continue;
+          const k = LIT(n[0], n[1]) * .7 + n[2] * .6, c = n[2] > .5 && !S.key ? cap : t; quad(r, g, q, k > .9 ? c.lt : k > .3 ? c.base : k > -.2 ? c.sh : c.deep);
+          if (n[0]) { line3(r, g, q[0], q[3], t.deep); line3(r, g, q[3], q[2], t.lt); }   // the joint to its neighbour, the lit outer edge
+          else if (n[2] > 0) line3(r, g, q[0], q[1], c.deep);                                // (on its back, the joint)
+        }
+      }, { bias: .004 });
+    } };
+}
+/** the Notice Board in the square: a board on two posts under a little shingled roof, papers pinned to it and NOTICES on
+ *  a little board under its eaves, lit by the square's lamps (its amber glow while a note is left to try comes with the
+ *  notes: M3) */
+const BOARD_PAPERS = [[-7.5, 13, 3, 3.4, '#efe6cc', .08], [-1.5, 15.5, 2.6, 2.6, '#f4ecd6', -.06], [5, 12.5, 2.8, 4, '#e8dcc0', .05], [-5, 6.5, 3.6, 2.6, '#f0e4c8', -.04], [2.5, 6.5, 2.4, 3, '#e4d8bc', .07], [8, 6, 1.8, 2.2, '#f8f0dc', -.08]];   // [u, z, half w, half h, colour, tilt]
+function boardThing(x, y) {
+  return { kind: 'board', x, y, r: 0, keep: true,
+    draw(r) {
+      if (!r.visible(x, y, 0, 60, 80, 50)) return;
+      r.queue(x, y, 0, g => {
+        const W = 11, z0 = 4, z1 = 21, wood = E.tones('#6a4428'), cork = E.tones('#8a6440'), P = (u, z, out = 0) => [x + u, y + .6 + out, z], front = faces(r, 0, 1);
+        for (const k of [-W - 1.2, W + 1.2]) obox(r, g, x + k, y, 0, 29, 1.2, 1.2, 0, wood.lt, wood.base, { grain: 3 });   // the posts
+        quad(r, g, [P(-W - .4, z0 - 1), P(W + .4, z0 - 1), P(W + .4, z1 + 4.6), P(-W - .4, z1 + 4.6)], wood.deep);         // the frame
+        quad(r, g, [P(-W, z0), P(W, z0), P(W, z1), P(-W, z1)], front ? cork.base : wood.sh);                                 // the board
+        if (front) {
+          for (let k = 1; k < 4; k++) line3(r, g, P(-W, z0 + k * 4.2, .05), P(W, z0 + k * 4.2, .05), cork.sh);   // its boards' seams
+          quad(r, g, [P(-W, z1 + .8), P(W, z1 + .8), P(W, z1 + 4), P(-W, z1 + 4)], wood.base); line3(r, g, P(-W, z1 + 4, .05), P(W, z1 + 4, .05), wood.lt);   // the header rail
+          for (const [u, z, hw, hh, c, tl] of BOARD_PAPERS) {   // each paper a little askew, a red pin at its top, its lines of writing
+            const a = [u - hw + tl * hh, z - hh], b = [u + hw + tl * hh, z - hh], cc = [u + hw - tl * hh, z + hh], d = [u - hw - tl * hh, z + hh];
+            quad(r, g, [P(a[0], a[1], .2), P(b[0], b[1], .2), P(cc[0], cc[1], .2), P(d[0], d[1], .2)], c);
+            for (let l = 1; l < hh * 1.3; l++) line3(r, g, P(u - hw * .7, z + hh - l * 1.5, .25), P(u + hw * (.2 + hs(u * 9, l) * .5), z + hh - l * 1.5, .25), '#8a7a68');
+            const pq = W3(r, P(u - tl * hh, z + hh - .6, .4)); px.dot(g, pq[0], pq[1], '#d83a3a');
+          }
+        }
+        const rt = E.tones('#5a3426'), roof = (s) => [P(-W - 3, z1 + 7.5, s * 3.2), P(W + 3, z1 + 7.5, s * 3.2), P(W + 3, z1 + 11, 0), P(-W - 3, z1 + 11, 0)];   // the little roof: two pitches of shingles, clear of the header
+        quad(r, g, roof(-1), rt.sh); quad(r, g, roof(1), rt.base);
+        for (let k = 1; k < 3; k++) line3(r, g, P(-W - 3, z1 + 7.5 + k * 1.15, 3.2 - k * 1.07), P(W + 3, z1 + 7.5 + k * 1.15, 3.2 - k * 1.07), rt.deep);
+        line3(r, g, P(-W - 3, z1 + 11.1, 0), P(W + 3, z1 + 11.1, 0), rt.lt, zw(r));
+        if (front) {   // NOTICES on a little board nailed under the eaves (the town's sign style: square to the screen, the lettering the tiny font)
+          const tf = { align: 'center', font: 'tiny', outline: false }, tw = E.font.width('NOTICES', tf), hq = W3(r, P(0, z1 + 2.4, .3)), hw = Math.round(tw / 2) + 2, top = Math.round(hq[1]) - 4;
+          px.rect(g, hq[0] - hw - 1, top - 1, hw * 2 + 2, 9, '#2a1a10'); px.rect(g, hq[0] - hw, top, hw * 2, 7, '#6a4428'); px.rect(g, hq[0] - hw, top, hw * 2, 1, '#8a5e38');
+          E.font.text(g, 'NOTICES', Math.round(hq[0]), top + 1, '#f0d890', tf);
+        }
+      });
+    } };
+}
+/** a board hung over a door on an iron bracket out of the wall, swinging a little: the house's name lettered on it in
+ *  gilt (the town's sign style: a board a few pixels wider than its words at any zoom, its lettering the tiny font) */
+function nameSign(r, g, Hs, colour) {
+  const D = Hs.door, f = D.face, n = FN[f], [x, y] = onFace(Hs, f, D.at, 0, 0), z = Hs.h - 6, t = game.time, sw = Math.sin(t * 1.7 + x) * .7, bx = x + n[0] * 7, by = y + n[1] * 7, s = r.view.scale;
+  line3(r, g, [x, y, z + 2], [bx + n[0], by + n[1], z + 2], '#2a2430', zw(r)); line3(r, g, [x, y, z - 3], [bx - n[0] * 2, by - n[1] * 2, z + 2], '#2a2430');
+  const tf = { align: 'center', font: 'tiny', outline: false }, L0 = Hs.sign, lh = 6, tw = Math.max(...L0.map(l => E.font.width(l, tf)));
+  const [ax, ay] = r.w(bx, by, z + 2), [cx, cy] = r.w(bx + n[1] * sw, by - n[0] * sw, z - 4), W = Math.round(Math.max(tw / 2 + 3, 8 * s)), H = Math.round(Math.max(L0.length * lh / 2 + 2, 3.2 * s)), top = Math.round(cy - H * .4);
+  const bt = E.tones(colour);
+  px.line(g, ax - W * .55, ay, cx - W * .55, top, '#3a3440'); px.line(g, ax + W * .55, ay, cx + W * .55, top, '#3a3440');   // its chains
+  px.rect(g, cx - W - 1, top - 1, W * 2 + 2, H * 2 + 2, bt.deep); px.rect(g, cx - W, top, W * 2, H * 2, bt.base); px.rect(g, cx - W, top, W * 2, 1, bt.lt); px.rect(g, cx - W, top + H * 2 - 1, W * 2, 1, bt.sh);
+  L0.forEach((l, i) => E.font.text(g, l, Math.round(cx), top + Math.round(H - L0.length * lh / 2) + 1 + i * lh, '#f0d27a', tf));
+}
+/** a flower box on the ground: a plank trough of earth, leaves spilling over, blooms */
+function planter(x, y, a, bloom) {
+  return piece('planter', x, y, 3.5, (r, g) => {
+    const c = Math.cos(a), s0 = Math.sin(a), s = r.view.scale;
+    obox(r, g, x, y, 0, 5, 7, 2.6, a, '#4a3424', '#8a5e3a', { grain: 2 });
+    for (let i = -3; i <= 3; i++) {
+      const q = W3(r, [x + c * i * 2.1, y + s0 * i * 2.1, 5.5 + (i & 1) * 1.2]);
+      px.disc(g, q[0], q[1], Math.max(1, 1.5 * s), i & 1 ? '#3e6e40' : '#4e7e48');
+      if (i % 2 === 0) { px.dot(g, q[0], q[1] - Math.max(1, s), bloom); px.dot(g, q[0] + 1, q[1] - Math.max(1, s) - 1, '#fff4c0'); }
+    }
+  });
 }
 /* ---------- set dressing: where every piece stands ---------- */
 function dressTown(Lv) {
@@ -35381,7 +35532,7 @@ function dressTown(Lv) {
   for (let x = SOIL.x0; x <= SOIL.x1; x += 15) { prop('fence', x + 7, SOIL.y0 - 2, { size: 1 }); prop('fence', x + 7, SOIL.y1 + 2, { size: 1 }); }
   // trees (with trunks you bump into), pines beyond the wall, bushes, flowers and tufts
   for (const [x, y, sz, c] of [[228, 188, 1.1, '#3e7a48'], [586, 300, 1.25, '#3a6e44'], [700, 250, 1.3, '#447a44'], [716, 360, 1.2, '#3a6a40'], [598, 480, 1.1, '#3e7040'], [724, 580, 1.25, '#3a6a44'], [470, 590, 1.05, '#447848'], [290, 590, 1.2, '#3a6a40'], [196, 404, 1.1, '#3e7448'], [60, 370, 1.2, '#3a6a42'], [44, 580, 1.25, '#447444'], [300, 486, 1, '#3e7040'], [660, 330, 1, '#447a48'], [520, 200, .9, '#3e7244']]) add(treeThing(x, y, sz, c));
-  for (let i = 0; i < 20; i++) pineAt(Lv, 10 + i * 40 + hs(i, 1) * 16, -6 - hs(i, 2) * 26, 1.5 + hs(i, 3) * .8, i % 3 ? '#23473c' : '#2a5040');
+  for (let i = 0; i < 26; i++) pineAt(Lv, 10 + i * 40 + hs(i, 1) * 16, -6 - hs(i, 2) * 26, 1.5 + hs(i, 3) * .8, i % 3 ? '#23473c' : '#2a5040');
   for (let i = 0; i < 16; i++) pineAt(Lv, -8 - hs(i, 4) * 24, 12 + i * 40 + hs(i, 5) * 14, 1.5 + hs(i, 6) * .8, i % 3 ? '#23473c' : '#2a5040');
   for (const [x, y, s0, c, b] of [[230, 120, 1, '#3e6e40', '#e87aa0'], [334, 94, .8, '#3a6a3e', null], [480, 94, .9, '#3e6e40', '#f0d060'], [572, 104, 1.1, '#3a6a40', '#c890ff'], [700, 150, 1.2, '#3e6e40', null], [728, 206, 1, '#3a6a3e', '#e87aa0'],
     [120, 400, 1, '#3e6e40', '#f0d060'], [124, 520, 1.1, '#3a6a40', null], [260, 540, .9, '#3e6e40', '#e87aa0'], [344, 574, 1, '#3a6a3e', null], [440, 574, 1, '#3e6e40', '#f0d060'], [640, 560, 1, '#3a6a40', '#e87aa0'], [734, 424, 1, '#3e6e40', null], [30, 216, .9, '#3a6a3e', null], [248, 360, .9, '#3e6e40', '#e87aa0']]) add(bushThing(x, y, s0, c, b));
@@ -35398,6 +35549,7 @@ function dressTown(Lv) {
   add(piece('tavernSign', 186, 130, 0, (r, g) => signBoard(r, g, 186, 131, 26, 's', 'mug')));
   add(piece('smithySign', 114, 316, 0, (r, g) => signBoard(r, g, 113, 316, 25, 'e', 'anvil')));
   dressDetails(Lv, add);
+  dressQuarter(Lv, add, prop);
 }
 /** the town's smaller stories, from the asset store (the page's 'emberdeep' set, which 53-scenes.js registers; docs/ASSETS.md):
  *  the garden's crops, graves by the memorial stones, a woodpile, the coop's feed, a grindstone in the forge yard, a
@@ -35425,6 +35577,33 @@ function dressDetails(Lv, add) {
   for (const [x, y] of [[534, 700], [548, 709], [561, 699], [544, 692]]) put(D + 'crop-pumpkin', x, y, .5);
   put('cart', 458, 702, 1, 10, { facing: 1.2 });
 }
+/** the Lantern Quarter: the archway and a lamp either side, lamps up the lane, the square (the Notice Board between the
+ *  doors, its lamps, a bench, flower boxes, a lantern and a named board over each door), the doors themselves (a town's
+ *  uses: ENTER), and the quarter's green. Every piece clear of the lane, the doors' steps and the old town's rounds */
+function dressQuarter(Lv, add, prop) {
+  add(archThing());
+  for (const [x, y] of [[780, 356], [780, 428], [826, 404], [842, 316], [904, 286], [848, 236], [836, 158], [912, 158]]) add(lampThing(x, y));   // either side of the archway, then up the lane and by the Board (clear of the camera's line to it)
+  add(boardThing(870, 146)); for (const k of [-12.2, 12.2]) add({ kind: 'boardPost', x: 870 + k, y: 146, r: 1.6, solid: true, keep: true });   // (its posts: what a body bumps)
+  add(bench(754, 172, 0));
+  for (const Hs of HOUSES) if (Hs.name) {
+    const D = Hs.door, p = onFace(Hs, D.face, D.at, 0, 6), museum = Hs.id === 'museum';   // (its use: at the step, within a pace)
+    add(piece('sign', D.at, Hs.Y1 + 1.5, 0, (r, g) => nameSign(r, g, Hs, museum ? '#2c3e62' : '#6a3a22')));
+    add(lanternThing(D.at + 16, Hs.Y1, Hs.h - 12, D.face));
+    for (const k of [-18, 18]) add(planter(D.at + k, Hs.Y1 + 7, 0, k < 0 ? '#e87aa0' : museum ? '#c890ff' : '#f0d060'));
+    Lv.uses.push({ x: p[0], y: p[1], r: 14, label: '{key:interact} Enter ' + Hs.name, verb: 'Enter', house: Hs.id, use: () => enterHouse(Hs) });
+  }
+  // the green: a few trees toward the front (as the old town's), bushes, flowers, tufts on the open grass
+  for (const [x, y, sz, c] of [[836, 528, 1.15, '#3e7448'], [948, 452, 1.2, '#3a6e44'], [986, 598, 1.1, '#447a48'], [958, 322, 1.15, '#3e7244']]) add(treeThing(x, y, sz, c));
+  for (const [x, y, s0, c, b] of [[782, 486, 1, '#3e6e40', '#e87aa0'], [900, 566, 1.1, '#3a6a40', null], [980, 390, 1, '#3e6e40', '#c890ff'], [924, 232, .9, '#3a6a3e', '#f0d060'], [796, 236, .9, '#3e6e40', null], [872, 618, 1, '#3a6a40', '#e87aa0'], [772, 602, 1, '#3e6e40', null], [994, 196, .9, '#3a6a40', '#e87aa0']]) add(bushThing(x, y, s0, c, b));
+  for (const [x, y, c] of [[812, 296, '#e87aa0'], [932, 336, '#f0d060'], [870, 472, '#c890ff'], [792, 540, '#f0f0f8'], [962, 520, '#e87aa0'], [1000, 262, '#f0d060']]) prop('flowers', x, y, { color: c, color2: '#fff4a0' });
+  for (let i = 0; i < 40; i++) {
+    const x = OLD_W * U + 6 + hs(i, 31) * (TW - OLD_W - 1.6) * U, y = 20 + hs(i, 32) * 600, cx = Math.floor(x / U), cy = Math.floor(y / U), l = laneAt(x, y);
+    if (MAP.cells[cy * TW + cx] || MAP.kind[cy * TW + cx] || (l && l.d < 6) || MAP.pathD[Math.floor(y) * MAP.MW + Math.floor(x)] < 4) continue;
+    prop('grass', x, y, { color: i % 2 ? '#4a7a44' : '#5a8a4c', size: .9 + hs(i, 33) * .5 });
+  }
+}
+/** ENTER at a door of the quarter: its creak, then the town scene again with that house's room (a short fade: game.go's) */
+function enterHouse(Hs) { const D = Hs.door, p = onFace(Hs, D.face, D.at, 0, 2); tsfx(TWN_SFX.creak, p[0], p[1]); goTown({ inside: Hs.id }); }
 /** a hanging signboard on an iron bracket, with a painted icon */
 function signBoard(r, g, x, y, z, f, icon) {
   const t = game.time, sw = Math.sin(t * 1.7 + x) * .8, n = FN[f], out = 6, bx = x + n[0] * out, by = y + n[1] * out, s = r.view.scale;
@@ -35436,6 +35615,312 @@ function signBoard(r, g, x, y, z, f, icon) {
   else { px.rect(g, cx - 3.5 * s, cy - 1.5 * s, 6 * s, 1.8 * s, '#c8c8d8'); px.poly(g, [[cx + 2.5 * s, cy - 1.5 * s], [cx + 4.5 * s, cy - 1.5 * s], [cx + 2.5 * s, cy]], '#c8c8d8'); px.rect(g, cx - 1.5 * s, cy, 2.4 * s, 2 * s, '#9a9aac'); px.rect(g, cx - 2.8 * s, cy + 2 * s, 5 * s, 1.2 * s, '#9a9aac'); }
 }
 TOWN.build = buildTown;
+/* the pieces the quarter's rooms are furnished with (57-quarter.js): the town's painters, shapes, lights and sounds, and
+ * its houses by id (a room's door and size follow its house's) */
+TOWN.kit = { U, FC, FN, rgb, hs, nz, W3, quad, line3, lerp3, zw, faces, glowAt, LIT, tone4, obox, cyl, frustum, flame, piece, shapePiece, recolor, turned,
+  barrel, crate, sack, table, stool, bench, planter, bushThing, lanternThing, candles, fireBowl, rugAt, snd: TWN_SFX, tsfx, house: id => HOUSES.find(Hs => Hs.id === id && Hs.name) || null };
+}
+
+/* =============================================================================
+ * THE LANTERN QUARTER, INSIDE (D135): a house of the quarter (56-town.js) is the town scene with another map.
+ * goTown({ inside: id }) builds INSIDE[id] in place of Emberhold: ED.mode stays 'town' and ED.L.inside names the house,
+ * so all the town is holds inside with no new mode (no foes, the pause menu without the portal, saving, revival, the
+ * town's song: a quieter mix of it here, as heard through the walls). A room: a TileMap of its own walls, the back ones
+ * full height with windows on the dusk, the ones toward the camera cut down; a plank floor and rugs; lamps through the
+ * light list. The hero stands just inside the door, facing in; walking out through it (or USE at it) runs
+ * goTown({ arrive: 'door', from: id }): back in Emberhold on that door's step, facing out. A room is about its house's
+ * footprint, so it fits a phone held upright at the town's zoom (the camera holds it centred; past that, it follows him
+ * as the town does). M1 (docs/HANDOFF-MUSEUM.md): both rooms built, lit and furnished, holding no exhibits yet.
+ * INSIDE[id] (TOWN.inside: the routes #museum and #workshop, 99-start.js) = {
+ *   name, where (the HUD's line), w, h (the room's cells, its walls included), door (the doorway's cell in the south
+ *   wall), wall (its TileMap wall type: QTR_wall's decorate paints the inner faces), floor(x, y) -> [r, g, b], ambient,
+ *   furnish(L, add, K) (its pieces; K: TOWN.kit, the town's painters and shapes) }
+ * ============================================================================= */
+const INSIDE = TOWN.inside = {};
+/* the town's song in a house: the melody and the bass softer, the arpeggio low, no drums (a fade either way) */
+const QTR_MIX = [.45, .7, .35, 0];
+function QTR_mix(inside) {
+  const C = A.song; if (!C || C.src !== REG.songs.town) return;
+  C.tracks.forEach((t, i) => A.layer(t.k, inside ? (QTR_MIX[i] === undefined ? .5 : QTR_MIX[i]) : 1, .8));
+}
+/* TOWN.build with a house: its room when o.inside names one of INSIDE, else Emberhold (56-town.js); both carry the song's mix */
+{
+  const outside = TOWN.build || TOWN.fallback;
+  TOWN.build = (o = {}) => {
+    const id = o.inside && Object.hasOwn(INSIDE, o.inside) && TOWN.kit ? o.inside : null, L0 = id ? QTR_room(id, INSIDE[id]) : outside(o);
+    L0.mix = () => QTR_mix(!!id);
+    return L0;
+  };
+}
+/** back out through the door: its creak, then Emberhold with him on that door's step, facing out (once: the fade freezes the room) */
+function QTR_leave(id) {
+  const L0 = ED.L, h = ED.hero, K = TOWN.kit; if (!L0 || L0.leaving) return;
+  L0.leaving = true; if (h) K.tsfx(K.snd.creak, h.x, h.y); goTown({ arrive: 'door', from: id });
+}
+
+/* ---------- the floor: planks running east-west (staggered butt joints, a nail at each, streaks of grain), runners and rugs ---------- */
+/** P: { c: [three board colours], line, nail, grain }; seed: each room's own boards */
+function QTR_planks(x, y, P, seed) {
+  const K = TOWN.kit, row = Math.floor(y / 5.5), ly = y - row * 5.5, len = 22 + Math.floor(K.hs(row, seed) * 24), off = Math.floor(K.hs(row, seed + 1) * len), j = (x + off) % len;
+  if (ly < .9 || j < .9) return P.line;
+  if (Math.abs(j - 2.3) < .6 && Math.abs(ly - 2.7) < .6) return P.nail;
+  if (K.nz(x * .45 + seed, y * 2.6) > .8) return P.grain;
+  return P.c[Math.floor(K.hs(Math.floor((x + off) / len), row * 3 + seed) * 3)];
+}
+/** a runner laid north-south: fringe at its two ends, a gold border, a chain of diamonds down its middle; R: { x0, y0,
+ *  x1, y1, c, b, m } (world units, colours), its tones made once */
+function QTR_runner(x, y, R) {
+  if (x < R.x0 || x >= R.x1 || y < R.y0 || y >= R.y1) return null;
+  const rgb = TOWN.kit.rgb, P = R._p || (R._p = { c: rgb(R.c), cs: rgb(E.shade(R.c, -.22)), b: rgb(R.b), bs: rgb(E.shade(R.b, -.3)), m: rgb(R.m), f: rgb('#e8d8b0') });
+  const u = x - R.x0, v = y - R.y0, w = R.x1 - R.x0, h = R.y1 - R.y0;
+  if (v < 2.5 || h - v < 2.5) return Math.floor(u) % 2 === 0 ? P.f : null;                         // the fringe
+  const e = Math.min(u, w - u, v - 2.5, h - 2.5 - v);
+  if (e < 3) return e < 1 ? P.bs : P.b;                                                         // the border
+  if (e < 4.2) return P.cs;
+  const cu = Math.abs(u - w / 2) / (w / 2 - 4.2), cv = ((v - 2.5) % 16) / 16, dm = cu + Math.abs(cv - .5) * 2;   // a diamond every 16 units
+  if (Math.abs(dm - .78) < .1) return P.b;
+  if (dm < .42) return (Math.floor(u / 2.5) + Math.floor(v / 2.5)) & 1 ? P.m : P.b;
+  return (Math.floor(u * 2) + Math.floor(v)) % 9 === 0 ? P.cs : P.c;
+}
+
+/* ---------- the walls: decorate paints each inner face as it is baked (cached with the wall): a wainscot of dark panels to
+ * the dado rail, the upper wall, a cornice; the windows on the dusk. Outer faces (the ledge the cutaway leaves) are the
+ * house's wall in shadow ---------- */
+const QTR_DUSK = ['#2e1e4c', '#4a2a5e', '#6a3458', '#94485c', '#c8705c', '#e8985e'];   // the town's dusk, top to horizon
+/** an inner face? (the cell across it is the room's floor) */
+const QTR_inner = (f, w, h) => { const ox = f.cx + f.nx, oy = f.cy + f.ny; return ox > 0 && oy > 0 && ox < w - 1 && oy < h - 1; };
+/** a window on the dusk, centred at u, from z0, half width hw, glass height gh: a stone (or oak) surround, the sky in
+ *  bands down to the horizon's glow, a ridge of far pines, a star, the leading; arched or square-headed */
+function QTR_window(f, u, z0, hw, gh, o = {}) {
+  const g = f.g, top = z0 + gh, frame = o.frame || '#3a3040', lead = o.lead || '#241a2e', arched = !!o.arched;
+  const outline = k => { const pts = [f.at(u - hw - k, z0 - k), f.at(u + hw + k, z0 - k)]; if (arched) for (let i = 0; i <= 8; i++) { const a = Math.PI * i / 8; pts.push(f.at(u + Math.cos(a) * (hw + k), top + Math.sin(a) * (hw + k))); } else pts.push(f.at(u + hw + k, top + k), f.at(u - hw - k, top + k)); return pts; };
+  px.poly(g, outline(1.6), frame);                                                               // the surround
+  px.poly(g, outline(0), QTR_DUSK[0]);                                                           // the high sky (the arch's head)
+  const n = QTR_DUSK.length - 1;
+  for (let i = 1; i <= n; i++) f.quad(u - hw, z0 + gh * (1 - i / n), u + hw, z0 + gh * (1 - (i - 1) / n), QTR_DUSK[i]);   // bands toward the horizon
+  for (let k = 0; k < Math.ceil(hw * 2 / 2.2); k++) { const a = u - hw + k * 2.2, ht = 2.2 + TOWN.kit.hs(k + f.cx * 7, f.cy + 3) * 2.6; px.poly(g, [f.at(a, z0), f.at(Math.min(u + hw, a + 1.1), z0 + ht), f.at(Math.min(u + hw, a + 2.2), z0)], '#1c2232'); }   // far pines
+  f.dot(u - hw * .45, top - 1.5, '#fff0d8'); if (hw > 3.5) f.dot(u + hw * .5, top + (arched ? hw * .4 : -3), '#d8d8ff');   // a star or two
+  f.line(u, z0, u, top + (arched ? hw : 0), lead); f.line(u - hw, z0 + gh * .5, u + hw, z0 + gh * .5, lead);             // the leading
+  if (o.panes) for (let k = 1; k < o.panes; k++) f.line(u - hw, z0 + gh * k / o.panes, u + hw, z0 + gh * k / o.panes, lead);
+  f.quad(u - hw - 2.2, z0 - 2.6, u + hw + 2.2, z0 - 1.2, o.sill || '#b8aca0');                   // the sill
+}
+/** a room's wall type: o.type (its TileMap type: h, face, roof, colours), and what its faces get: { w, h (the room's
+ *  cells), wain, wainH (the wainscot's colour and height), rail, cornice, upper(f) (a colour over the upper wall), posts
+ *  (a timber room's), outer (the outer faces' colour), wins: { n: [cx], w: [cy], e: [cy] } (the cells with a window on
+ *  the north, west and east walls), window(f, u) } */
+function QTR_wall(o) {
+  return Object.assign({ cut: true, cutH: 6 }, o.type, {
+    decorate(f) {
+      if (!QTR_inner(f, o.w, o.h)) { if (o.outer) f.quad(f.u0, f.z0, f.u1, f.z1, o.outer); return; }   // (outside: the house's wall in shadow, so the cut ledge stays under the room's light)
+      const { u0, u1, z0, z1 } = f; if (z1 - z0 < 12) return;   // (a front wall cut down shows no panelling)
+      if (o.upper) f.quad(u0, z0, u1, z1, o.upper(f));
+      const wt = E.tones(o.wain);
+      f.quad(u0, z0, u1, z0 + o.wainH, wt.base);                                                // the wainscot's panels and their stiles
+      for (let u = Math.ceil(u0 / 8) * 8; u < u1; u += 8) { f.line(u, z0 + 1, u, z0 + o.wainH - 1, wt.deep); f.line(u + .6, z0 + 1, u + .6, z0 + o.wainH - 1, wt.lt); }
+      f.quad(u0, z0, u1, z0 + 1, wt.deep);                                                       // the skirting
+      f.quad(u0, z0 + o.wainH, u1, z0 + o.wainH + 1.3, o.rail); f.line(u0, z0 + o.wainH + 1.3, u1, z0 + o.wainH + 1.3, E.tones(o.rail).lt);   // the dado rail
+      f.quad(u0, z1 - 2.4, u1, z1, o.cornice); f.line(u0, z1 - 2.4, u1, z1 - 2.4, E.tones(o.cornice).deep);   // the cornice
+      if (o.posts) for (const u of [u0, u1]) if (Math.round(u) % 32 === 0) f.quad(u - 1.3, z0 + o.wainH, u + 1.3, z1 - 2.4, o.posts);   // (a timber room's posts, every other cell)
+      const W = o.wins, mid = (u0 + u1) / 2, at = f.side === 'south' && f.cy === 0 ? W.n : f.side === 'east' && f.cx === 0 ? W.w : f.side === 'west' && f.cx === o.w - 1 ? W.e : null;
+      if (at && at.includes(f.side === 'south' ? f.cx : f.cy)) o.window(f, mid);
+    } });
+}
+
+/* ---------- pieces of a room: the doorway, things on the walls, a stove ---------- */
+/** the doorway from inside: the stone threshold, the square's cobbles beyond it and its lamplight spilling in across
+ *  the floor (the door stands open, back against the wall the cutaway takes down). Walking out through it leaves: into
+ *  the gap, or pushing south against the wall within its span (in the iso view the screen's down is south-east) */
+function QTR_doorway(id, L0, dx, yW) {
+  const K = TOWN.kit;
+  return { kind: 'doorway', x: dx, y: yW, r: 0, keep: true,
+    update() {
+      const h = ED.hero; if (!h || !h.alive || L0.leaving || ED.L !== L0) return;
+      if (Math.abs(h.x - dx) > 13 || h.y < yW - 8) return;   // (not at the door)
+      const inp = h.bot ? h.bot.input : game.input, mv = inp.move(), md = inp.worldMove || game.view.screenDirToGround(mv[0], mv[1]), ml = Math.hypot(md[0], md[1]);
+      if (h.y > yW + 1 || (ml > .3 && md[1] / ml > .35)) QTR_leave(id);
+    },
+    draw(r) {
+      if (!r.visible(dx, yW, 0, 60, 60, 60)) return;
+      const t = game.time, fl = .9 + .08 * Math.sin(t * 4.3) * Math.sin(t * 1.9);
+      r.decal(g => {   // on the floor: the stone threshold, the lit cobbles of the square beyond it, and the lamplight spilling in
+        px.poly(g, [[dx - 8, yW], [dx + 8, yW], [dx + 8, yW + 16], [dx - 8, yW + 16]].map(p => r.w(p[0], p[1], 0)), '#6e6878');
+        px.poly(g, [[dx - 7, yW + 1.5], [dx + 7, yW + 1.5], [dx + 7, yW + 8], [dx - 7, yW + 8]].map(p => r.w(p[0], p[1], 0)), '#8a8494');
+        px.poly(g, [[dx - 7, yW + 9], [dx + 7, yW + 9], [dx + 7, yW + 16], [dx - 7, yW + 16]].map(p => r.w(p[0], p[1], 0)), fl > .95 ? '#f0b060' : '#e09a50');
+        const [ax, ay] = r.w(dx - 8, yW, 0), [bx, by] = r.w(dx + 8, yW, 0); px.line(g, ax, ay, bx, by, '#4a4458');
+        r.groundDisc(dx, yW - 4, 12, '#ffb060', .14 * fl);
+      }, { emissive: .25 });
+      K.glowAt(r, dx, yW + 6, 6, 14, .7 * fl, '#ffb060'); L.add(dx, yW - 4, 6, 46, .5 * fl, { color: '#ff9a4a' });
+    } };
+}
+/** a hanging on a wall face (f 's' on a north wall, 'e' on a west one): paint(r, g, P) with P(u, z) the world point u
+ *  along the wall from (x, y) and z up, just off its face; sorted just in front of the wall */
+function QTR_onWall(kind, x, y, f, paint, light) {
+  const n = TOWN.kit.FN[f], P = (u, z, out = .4) => [x + (f === 's' || f === 'n' ? u : 0) + n[0] * out, y + (f === 'e' || f === 'w' ? u : 0) + n[1] * out, z];
+  return { kind, x: x + n[0] * 2, y: y + n[1] * 2, r: 0, keep: true,
+    draw(r) { if (!r.visible(x, y, 20, 80, 80, 60)) return; r.queue(x + n[0] * 1.5, y + n[1] * 1.5, 0, g => paint(r, g, P), { bias: .002 }); if (light) light(r, P); } };
+}
+/** a standing candlestick of iron, three candles on its arms */
+function QTR_candelabra(x, y) {
+  const K = TOWN.kit;
+  return K.piece('candelabra', x, y, 2.5, (r, g) => {
+    const s = r.view.scale, t = game.time;
+    K.cyl(r, g, x, y, 0, 1.4, 3.2, '#2e2a36', { n: 8, top: '#3e3a48' }); K.cyl(r, g, x, y, 1.4, 22, .7, '#2a2632', { n: 6, top: null, bands: [8, 16], band: '#4a4656' });
+    K.line3(r, g, [x - 4, y, 22], [x + 4, y, 22], '#2a2632', K.zw(r));
+    for (const k of [-4, 0, 4]) {
+      const [bx, by] = r.w(x + k, y, 22 + (k ? 0 : 1.5)), [tx, ty] = r.w(x + k, y, 26 + (k ? 0 : 1.5));
+      px.rect(g, tx - s * .8, ty, Math.max(2, 1.6 * s), by - ty, '#e8dcc0'); K.flame(g, tx, ty, 1.5 * s, 3.2 * s, t, x + k);
+    }
+  }, { light: r => { K.glowAt(r, x, y, 26, 12, .9, '#ffc070'); L.add(x, y, 26, 48, .55 * (.92 + .08 * Math.sin(game.time * 9 + x)), { color: '#ffb060' }); } });
+}
+/** a potted palm: a glazed pot, fronds arching out of it (back ones first), stirring a little */
+function QTR_pot(x, y, c = '#8a4a2e', leaf = '#3e6e40') {
+  const K = TOWN.kit, C = E.ramp(leaf, 5, 1.1), k0 = Math.floor(x * 3 + y * 7);
+  const fronds = Array.from({ length: 8 }, (_, i) => ({ a: i / 8 * TAU + K.hs(k0, i) * .5, len: 7 + K.hs(k0, i + 9) * 4, up: 7 + K.hs(k0, i + 19) * 6 }));
+  return K.piece('pot', x, y, 4.5, (r, g) => {
+    const t = game.time, v = r.view, zm = K.zw(r);
+    K.cyl(r, g, x, y, 0, 6, 4.2, c, { n: 10, top: '#3a2a1e', bands: [4.6], band: E.shade(c, .25) });
+    for (const f of fronds.slice().sort((p, q) => v.depth(Math.cos(p.a), Math.sin(p.a), 0) - v.depth(Math.cos(q.a), Math.sin(q.a), 0))) {
+      const sw = Math.sin(t * 1.1 + f.a * 3) * .4, ca = Math.cos(f.a), sa = Math.sin(f.a), base = [x, y, 6], mid = [x + ca * f.len * .45, y + sa * f.len * .45, 6 + f.up], tip = [x + ca * f.len + sw, y + sa * f.len, 6 + f.up * .5];
+      const near = ca * v.fx + sa * v.fy > 0;
+      K.line3(r, g, base, mid, near ? C[2] : C[1], zm + 1); K.line3(r, g, mid, tip, near ? C[3] : C[1], zm); K.line3(r, g, base, mid, near ? C[4] : C[2]);
+    }
+  });
+}
+/** the Workshop's iron stove: a squat box on feet, its grate glowing, a pipe up into the dark; heat, and embers from the pipe */
+function QTR_stove(x, y) {
+  const K = TOWN.kit;
+  return { kind: 'stove', x, y, r: 7, solid: true, keep: true,
+    update(dt) { if (Math.random() < dt * 2) P.add({ kind: 'ember', x: x + (Math.random() - .5) * 4, y: y - 3, z: 40, vx: (Math.random() - .5) * 6, vy: 0, vz: 10 + Math.random() * 8, drag: 1, max: .7, color: '#ff8a3a' }); },
+    draw(r) {
+      if (!r.visible(x, y, 0, 60, 120, 50)) return;
+      const t = game.time, fl = .85 + .1 * Math.sin(t * 7) + .05 * Math.sin(t * 17);
+      r.queue(x, y, 0, g => {
+        for (const [a, b] of [[-5, -4], [5, -4], [-5, 4], [5, 4]]) K.obox(r, g, x + a, y + b, 0, 3, .8, .8, 0, '#2a2630', '#1e1a24');   // feet
+        K.obox(r, g, x, y, 3, 15, 6.5, 5.5, 0, '#3e3a48', '#2e2a38', { grain: 2 });                                                      // the body
+        K.obox(r, g, x, y, 15, 16.5, 7, 6, 0, '#4e4a58', '#3a3644');                                                                     // its top plate
+        K.cyl(r, g, x, y - 2, 16.5, 60, 1.8, '#2e2a36', { n: 8, top: null, bands: [30, 45], band: '#4a4656' });                         // the pipe
+        if (K.faces(r, 0, 1)) {   // the grate: bars over coals, glowing with the fire's breath
+          K.quad(r, g, [[x - 3.5, y + 5.6, 5], [x + 3.5, y + 5.6, 5], [x + 3.5, y + 5.6, 11], [x - 3.5, y + 5.6, 11]], fl > .92 ? '#ffb040' : '#e8782a');
+          K.quad(r, g, [[x - 2.5, y + 5.7, 5.6], [x + 2.5, y + 5.7, 5.6], [x + 2.5, y + 5.7, 8], [x - 2.5, y + 5.7, 8]], '#fff0a0');
+          for (let k = -2; k <= 2; k++) K.line3(r, g, [x + k * 1.5, y + 5.8, 5], [x + k * 1.5, y + 5.8, 11], '#1e1a24');
+        }
+      });
+      K.glowAt(r, x, y + 6, 8, 12, 1.1 * fl, '#ffa040'); L.add(x, y + 12, 6, 70, .75 * fl, { color: '#ff8a3a', shadow: true }); L.heat(x, y - 2, 58, 6, .6);
+    } };
+}
+/** the tool rack over the Workshop's bench: a pegboard of pale oak in a dark frame, a saw, a hammer, a mallet and two
+ *  chisels on their pegs, each lit along its top */
+const QTR_toolRack = (x, y) => QTR_onWall('toolRack', x, y, 's', (r, g, P) => {
+  const K = TOWN.kit, oak = E.tones('#b08458'), dark = E.tones('#4a2e1c'), steel = E.tones('#a8b2c2'), wood = E.tones('#7a4a2a'), zm = K.zw(r);
+  const box = (u0, z0, u1, z1, c, o = .5) => K.quad(r, g, [P(u0, z0, o), P(u1, z0, o), P(u1, z1, o), P(u0, z1, o)], c);
+  box(-13, 19.5, 13, 31, dark.base, .4); box(-12, 20.5, 12, 30, oak.base, .45);                                           // the board in its frame
+  for (let u = -10; u <= 10; u += 4) for (const z of [22, 28]) { const q = K.W3(r, P(u, z, .5)); px.dot(g, q[0], q[1], oak.sh); }   // its peg holes
+  K.quad(r, g, [P(-11, 25.5, .6), P(-3.5, 24.2, .6), P(-3.5, 27.6, .6), P(-11, 26.8, .6)], steel.base); K.line3(r, g, P(-11, 26.8, .65), P(-3.5, 27.6, .65), steel.hi);   // the saw: its blade,
+  for (let k = 0; k < 7; k++) { const u = -10.6 + k * 1.05, q = K.W3(r, P(u, 25.3 - k * .17, .65)); px.dot(g, q[0], q[1] + 1, steel.deep); }                            // its teeth
+  box(-3.6, 24, -1, 28, wood.base, .6); box(-2.9, 25, -1.7, 27, oak.base, .65);                                                                                  // and its open handle
+  K.line3(r, g, P(2.4, 21.5, .6), P(2.4, 28, .6), wood.base, zm + 1); box(.6, 27.6, 4.4, 30, steel.sh, .7); K.line3(r, g, P(.6, 30, .75), P(4.4, 30, .75), steel.lt);   // the hammer
+  K.line3(r, g, P(7, 21.5, .6), P(7, 26.6, .6), wood.lt, zm + 1); box(4.9, 26.4, 9.1, 29.6, wood.sh, .7); K.line3(r, g, P(4.9, 29.6, .75), P(9.1, 29.6, .75), wood.lt);   // the mallet
+  for (const u of [10.4, 11.6]) { K.line3(r, g, P(u, 25.2, .6), P(u, 28.6, .6), wood.base, zm); K.line3(r, g, P(u, 22, .65), P(u, 25.2, .65), steel.lt); }            // chisels
+});
+/** the Hall's banner on its north wall: the road, winding up from the foot of the cloth to a mountain with an ember on
+ *  its peak (the road to Emberdeep), on a rod between two finials; its fringe stirs */
+const QTR_banner = (x, y) => QTR_onWall('banner', x, y, 's', (r, g, P) => {
+  const K = TOWN.kit, t = game.time, red = E.tones('#9a2a3a'), gold = E.tones('#e0b050'), hw = 15, z0 = 14, z1 = 37;
+  K.line3(r, g, P(-hw - 3, z1 + 1.2, .8), P(hw + 3, z1 + 1.2, .8), '#4a3020', K.zw(r) + 1); for (const s of [-1, 1]) { const q = K.W3(r, P(s * (hw + 3.5), z1 + 1.2, .9)); px.disc(g, q[0], q[1], Math.max(1, r.view.scale * .9), gold.base); }   // the rod and finials
+  K.quad(r, g, [P(-hw, z0, .5), P(hw, z0, .5), P(hw, z1, .5), P(-hw, z1, .5)], red.deep);                                         // the cloth: its hem,
+  K.quad(r, g, [P(-hw + 1.5, z0 + 1.5, .55), P(hw - 1.5, z0 + 1.5, .55), P(hw - 1.5, z1 - 1.5, .55), P(-hw + 1.5, z1 - 1.5, .55)], red.base);   // its field
+  for (const [a, b] of [[[-hw + 1, z0 + 1], [hw - 1, z0 + 1]], [[hw - 1, z0 + 1], [hw - 1, z1 - 1]], [[hw - 1, z1 - 1], [-hw + 1, z1 - 1]], [[-hw + 1, z1 - 1], [-hw + 1, z0 + 1]]]) K.line3(r, g, P(a[0], a[1], .6), P(b[0], b[1], .6), gold.base);   // its gold border
+  K.quad(r, g, [P(-9, z0 + 9, .6), P(9, z0 + 9, .6), P(1, z1 - 6, .6), P(-1, z1 - 6, .6)], '#5a4a6e');                              // the mountain
+  K.quad(r, g, [P(-2.6, z1 - 9.6, .62), P(2.6, z1 - 9.6, .62), P(1, z1 - 6, .62), P(-1, z1 - 6, .62)], '#e8e0f0');                    // its snow
+  const road = [[-2, z0 + 2], [6, z0 + 4.5], [-5, z0 + 7], [3, z0 + 9.5], [0, z1 - 8.5]];                                            // the road, winding up to it
+  for (let i = 0; i + 1 < road.length; i++) K.line3(r, g, P(road[i][0], road[i][1], .65), P(road[i + 1][0], road[i + 1][1], .65), gold.lt, K.zw(r));
+  const eq = K.W3(r, P(0, z1 - 5.4, .7)), s = r.view.scale; px.disc(g, eq[0], eq[1], Math.max(1, .9 * s), '#ff8a3a'); px.dot(g, eq[0], eq[1] - 1, '#fff0a0');   // the ember
+  for (let k = -hw + 1; k < hw; k += 2) { const sw = Math.sin(t * 2.1 + k * .7) * .5; K.line3(r, g, P(k, z0, .5), P(k + sw, z0 - 2.2, .5), gold.sh); }            // the fringe
+});
+/** the dusk falling in through a window: a cool light on the floor below it (a light only) */
+const QTR_duskLight = (x, y) => ({ kind: 'dusk', x, y, r: 0, keep: true, draw(r) { if (r.visible(x, y, 0, 80, 80, 60)) L.add(x, y, 8, 42, .32, { color: '#b484d8' }); } });
+
+/* ---------- the rooms ---------- */
+/** build a room: its map (walls round a floor, the doorway in the south wall), the floor, its pieces, the hero's place */
+function QTR_room(id, B) {
+  const K = TOWN.kit, U = K.U, w = B.w, h = B.h, cells = new Array(w * h).fill(0);
+  for (let x = 0; x < w; x++) { cells[x] = 1; cells[(h - 1) * w + x] = 1; }
+  for (let y = 0; y < h; y++) { cells[y * w] = 1; cells[y * w + w - 1] = 1; }
+  cells[(h - 1) * w + B.door] = 0;   // the doorway
+  const map = new E.TileMap({ w, h, tile: U, cells, types: { 1: B.wall }, floorTex: (x, y) => B.floor(x, y), outside: false });
+  // the walls toward the camera (the row or column on its side, corners too) drop to a ledge, so the room shows whole
+  map.isFront = (cx, cy, v) => { if (v.isTop || v.pitchDeg > 75) return false; const bx = -Math.round(v.fx), by = -Math.round(v.fy); return (by < 0 && cy === h - 1) || (by > 0 && cy === 0) || (bx < 0 && cx === w - 1) || (bx > 0 && cx === 0); };
+  // the camera's bounds padded to the screen where the room is smaller: it holds the room in the middle (a low view
+  // would set a small map on the screen's foot, under a phone's touch buttons); where it is bigger, it follows him
+  const fit = map.bounds.bind(map);
+  map.bounds = v => { const b = fit(v), W = game.screen.W, H = game.screen.H, dw = W - (b.x1 - b.x0), dh = H - (b.y1 - b.y0); if (dw > 0) { b.x0 -= dw / 2; b.x1 += dw / 2; } if (dh > 0) { b.y0 -= dh / 2; b.y1 += dh / 2; } return b; };
+  const L0 = { kind: 'town', name: B.name, where: B.where, inside: id, depth: 0, w, h, cells, tags: new Array(w * h).fill(null), map, flow: new E.FlowField(map), things: [], props: [], torches: [], npcs: [], mechs: [], hue: 0, t: 0,
+    runes: [], rooms: [{ x: 1, y: 1, w: w - 2, h: h - 2, cx: w / 2, cy: h / 2 }], seen: new Uint8Array(w * h).fill(1), ambient: B.ambient, music: 'town', sky: null };
+  const dx = (B.door + .5) * U, yW = (h - 1) * U;   // the doorway's middle, and the line of the front wall's inner face
+  L0.start = { x: dx, y: yW - 14, facing: -Math.PI / 2 };   // just inside the door, facing in
+  L0.uses = [{ x: dx, y: yW + 2, r: 13, label: '{key:interact} Leave ' + B.where, verb: 'Leave', house: id, use: () => QTR_leave(id) }];
+  L0.randomFloor = (R, o) => randomFloor(L0, R, o);
+  const add = t => addThing(L0, t);
+  add(QTR_doorway(id, L0, dx, yW));
+  B.furnish(L0, add, K);
+  return L0;
+}
+
+/* the Hall of the Road: dark oak boards, a red runner from the door to the banner, dressed sandstone above a panelled
+ * wainscot, two arched windows on the dusk and one on the west; the banner of the road, lanterns, candlesticks, a bookcase,
+ * benches, the curator's desk, potted palms (its exhibits come in M2) */
+{
+  const w = 11, h = 7, BOARDS = { c: ['#4a2e1e', '#553424', '#3f2718'].map(E.hex), line: E.hex('#22130c'), nail: E.hex('#a89078'), grain: E.hex('#5e3c28') };
+  const RUN = { x0: 77, y0: 20, x1: 99, y1: 104, c: '#8a2232', b: '#d8a848', m: '#3a1a2a' };
+  INSIDE.museum = { name: 'The Hall of the Road', where: 'the Hall of the Road', w, h, door: 5, ambient: .16,
+    wall: QTR_wall({ w, h, type: { h: 44, face: 'stone', roof: 'slab', top: '#4a4250', side: '#a69a8a', line: '#5c5246', course: 8 }, wain: '#4a2e20', wainH: 11, rail: '#6a4630', cornice: '#8a7e70', outer: '#5e5650',
+      wins: { n: [2, 8], w: [3], e: [3] }, window: (f, u) => QTR_window(f, u, 17, 4.2, 13, { arched: true, frame: '#6a6070', sill: '#c8bcae' }) }),
+    floor: (x, y) => QTR_runner(x, y, RUN) || QTR_planks(x, y, BOARDS, 7),
+    furnish(L0, add, K) {
+      add(QTR_banner(88, 16));
+      for (const x of [58, 118]) add(K.lanternThing(x, 16, 30, 's', '#ffc060'));
+      add(K.lanternThing(16, 82, 30, 'e', '#ffc060'));
+      for (const [x, y] of [[40, 30], [136, 30], [26, 56]]) add(QTR_duskLight(x, y));   // under each window
+      add(QTR_candelabra(66, 44)); add(QTR_candelabra(110, 44));   // (either side of the runner, clear of the banner)
+      add(K.shapePiece('bookcase', 'bookcase', 23, 34, 6, { scale: .9, facing: 0 }));
+      add(K.bench(48, 62, Math.PI / 2)); add(K.bench(128, 62, Math.PI / 2));
+      // the curator's desk by the door: an oak counter, the visitors' ledger open on it, an inkwell and a quill, a candle
+      add(K.piece('desk', 136, 86, 7, (r, g, x, y) => {
+        const oak = E.tones('#6a4228'); K.obox(r, g, x, y, 0, 11, 10, 4.5, 0, oak.lt, oak.base, { grain: 3 }); K.obox(r, g, x, y, 11, 12.2, 11, 5.2, 0, oak.hi, oak.sh);
+        K.quad(r, g, [[x - 6, y - 2.5, 12.3], [x + .5, y - 2.5, 12.3], [x + .5, y + 2.5, 12.3], [x - 6, y + 2.5, 12.3]], '#f0e6d0'); K.quad(r, g, [[x + .5, y - 2.5, 12.3], [x + 7, y - 2.5, 12.3], [x + 7, y + 2.5, 12.3], [x + .5, y + 2.5, 12.3]], '#e6dcc4');   // the ledger
+        K.line3(r, g, [x + .5, y - 2.5, 12.4], [x + .5, y + 2.5, 12.4], '#8a7a68'); for (let k = 0; k < 3; k++) K.line3(r, g, [x - 5, y - 1.5 + k * 1.3, 12.4], [x - 1, y - 1.5 + k * 1.3, 12.4], '#6a5a50');
+        K.cyl(r, g, x + 8.5, y + 1, 12.2, 14, 1.1, '#2a2a3a', { n: 6, top: '#0e0e1a' }); K.line3(r, g, [x + 8.5, y + 1, 14], [x + 6, y - 1, 19], '#f0f0f8');   // inkwell and quill
+        const s = r.view.scale, [bx, by] = r.w(x - 8, y, 12.2), [tx, ty] = r.w(x - 8, y, 16); px.rect(g, tx - s * .8, ty, Math.max(2, 1.6 * s), by - ty, '#e8dcc0'); K.flame(g, tx, ty, 1.4 * s, 3 * s, game.time, x);
+      }, { light: r => { K.glowAt(r, 128, 86, 16, 10, .8, '#ffc070'); L.add(128, 86, 16, 40, .5, { color: '#ffb060' }); } }));
+      add(QTR_pot(150, 24, '#7a3a2a', '#3e6e40')); add(QTR_pot(26, 86, '#2e4a6a', '#3a6a40'));
+    } };
+}
+/* the Workshop: pale pine boards, sawdust by the bench, plaster between oak posts over a wainscot, two small-paned windows;
+ * the bench under its tool rack and a lantern, shelves of jars, the stove in the corner, barrels, crates, sacks, planks,
+ * a stool, a rag rug at the door (its stations come in M3) */
+{
+  const w = 9, h = 7, BOARDS = { c: ['#a07448', '#946a40', '#aa7e52'].map(E.hex), line: E.hex('#4a2e1a'), nail: E.hex('#c8b89a'), grain: E.hex('#8a6038') };
+  const DUST = E.hex('#d8bc8a'), RUG = { x0: 56, y0: 76, x1: 88, y1: 94, c: '#4a6a8a', b: '#c8a060', m: '#8a3a3a' };
+  INSIDE.workshop = { name: 'The Workshop', where: 'the Workshop', w, h, door: 4, ambient: .17,
+    wall: QTR_wall({ w, h, type: { h: 40, face: 'plaster', roof: 'plain', top: '#4a3428', side: '#d8c8a8' }, wain: '#5a3a24', wainH: 9, rail: '#4a2e1c', cornice: '#4a3020', posts: '#4e3220', outer: '#6e5e48',
+      wins: { n: [2, 6], w: [3], e: [3] }, window: (f, u) => QTR_window(f, u, 16, 4, 11, { panes: 3, frame: '#4a3020', lead: '#2a1a10', sill: '#8a6a48' }) }),
+    floor: (x, y) => {
+      const c = TOWN.kit.rugAt(x, y, RUG); if (c && x >= RUG.x0 && x < RUG.x1 && y >= RUG.y0 && y < RUG.y1) return c;
+      const d = Math.hypot((x - 72) / 1.6, y - 38), K = TOWN.kit;   // sawdust drifts round the bench
+      if (d < 22 && K.hs(Math.floor(x * 1.3), Math.floor(y * 1.3)) < .5 - d / 44) return DUST;
+      return QTR_planks(x, y, BOARDS, 13);
+    },
+    furnish(L0, add, K) {
+      add(K.shapePiece('workbench', 'emberdeep:workbench', 70, 26, 8, { scale: .9, facing: Math.PI / 2 }));
+      add(QTR_toolRack(70, 16)); add(K.lanternThing(94, 16, 30, 's'));
+      for (const [x, y] of [[40, 30], [104, 30], [26, 56]]) add(QTR_duskLight(x, y));
+      add(K.shapePiece('shelf', 'shelf', 22, 40, 5, { scale: .85, facing: 0 }));
+      add(K.lanternThing(16, 62, 28, 'e'));
+      add(QTR_stove(114, 30));
+      add(K.barrel(112, 84)); add(K.barrel(100, 88, '#7a4a2a')); add(K.crate(24, 84, .2)); add(K.crate(24, 84, .5, .8, 10)); add(K.sack(38, 88));
+      add(K.shapePiece('planks', 'emberdeep:resource-planks', 112, 58, 5, { scale: .7, facing: Math.PI / 2 }));
+      add(K.stool(52, 48)); add(K.shapePiece('box', 'emberdeep:box-open', 40, 66, 5, { scale: .7, facing: .4 }));
+    } };
 }
 
 /* =============================================================================
@@ -35799,7 +36284,7 @@ function drawHudInner(g, r, h) {
     // top left: where we are, the level's elements, buffs
     const L0 = ED.L; let leftW = 0;   // how far the place names reach (the boss bar keeps clear of them)
     if (L0) {
-      const dl = L0.kind === 'town' ? 'EMBERHOLD' : 'DEPTH ' + L0.depth, nm = L0.kind === 'town' ? 'the last lit town' : L0.name || '';
+      const dl = L0.kind === 'town' ? 'EMBERHOLD' : 'DEPTH ' + L0.depth, nm = L0.kind === 'town' ? L0.where || 'the last lit town' : L0.name || '';   // (where: a house of the quarter names itself)
       E.font.text(g, dl, 5, 4, GOLD, { shadow: '#05040a', outline: false });
       E.font.text(g, nm, 5, 13, '#c8c0d8', { shadow: '#05040a', outline: false });
       leftW = Math.max(E.font.width(dl), E.font.width(nm));
@@ -38635,16 +39120,17 @@ const townScene = {
   exit() { talk.close(); TOWN_HOLD.use = null; },
   enter(o = {}) {
     ED.mode = 'town'; ED.depth = 0; UI.closeAll(); BUS.clear('level');
-    const L0 = (TOWN.build || TOWN.fallback)();
+    const L0 = (TOWN.build || TOWN.fallback)(o);   // (o.inside: a house of the Lantern Quarter, its room in place of Emberhold, ED.L.inside naming it: 57-quarter.js, D135)
     L0.mechs = []; enterWorld(L0);
     const h = ED.hero; reviveIfDead(h);
     const at = o.arrive === 'portal' && L0.portalSpot ? { x: L0.portalSpot.x, y: L0.portalSpot.y + 22 } : L0.start;   // step off the portal, not onto it
     h.x = at.x; h.y = at.y; h.vx = h.vy = 0; h.act = null; h.potions = h.maxPotions; h.hp = h.maxHp;
-    if (ED.savedLevel) L0.portal = Object.assign({}, L0.portalSpot || { x: L0.waystone.x + 30, y: L0.waystone.y + 10 }, { t: 0 });
+    if (at.facing !== undefined) h.facing = h.aim = at.facing;   // (a house's door: facing in, and out again)
+    if (ED.savedLevel && L0.waystone) L0.portal = Object.assign({}, L0.portalSpot || { x: L0.waystone.x + 30, y: L0.waystone.y + 10 }, { t: 0 });   // (the portal home waits in Emberhold, not in a house)
     if (o.arrive === 'intro' || o.arrive === 'waystone') dropIn(h, o.arrive === 'intro' ? 180 : 90);
     if (o.arrive === 'portal') { h.facing = h.aim = Math.PI / 2; h.inv = 1; P.ring(at.x, at.y - 22, 3, 22, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); P.glints(h.x, h.y, 12, 10, '#bff6ff', 16); }   // he steps out of the portal
-    game.cam.snap = true; playSong(L0.music || 'town'); saveGame();
-    if (o.arrive === 'intro') { showCard('Emberhold', 'THE LAST LIT TOWN', null, 4); game.after(4.5, () => notify('THE WAYSTONE IN THE SQUARE LEADS DOWN: WALK UP TO IT AND USE IT ({key:interact})', '#bff6ff', 5)); }
+    game.cam.snap = true; playSong(L0.music || 'town'); if (L0.mix) L0.mix(); saveGame();   // (mix: the town's song as heard here, muffled in a house)
+    if (o.arrive === 'intro') { showCard('Emberhold', 'THE LAST LIT TOWN', null, 4); game.after(4.5, () => { notify('THE WAYSTONE IN THE SQUARE LEADS DOWN: WALK UP TO IT AND USE IT ({key:interact})', '#bff6ff', 5); notify('THE LANTERN QUARTER, EAST OF THE SQUARE, KEEPS THE TOWN\'S HISTORY', '#ffd27a', 5); }); }
   },
   update(dt) {
     if (TOWN_HOLD.use && (UI.top() || talk.open)) TOWN_HOLD.use = null;   // (a panel or a talk opened mid-hold: the hold is over, no shop later; before the returns below)
@@ -39709,12 +40195,14 @@ if (DS) game.hook('input', dt => {
   if (kr !== DSX.r2) { DSX.r2 = kr; DS.trigger('right', r2); }
 });
 
-/* ---------- START: powers listen, the title (or a deep link: #town, #depth-7, #proving, #gallery, #gallery/bestiary/husk) ---------- */
+/* ---------- START: powers listen, the title (or a deep link: #town, #museum, #workshop, #depth-7, #proving, #gallery,
+ * #gallery/bestiary/husk) ---------- */
 installPowers();
 const scenes = { title: titleScene, town: townScene, level: levelScene, proving: provingScene, gallery: galleryScene };
 game.views = VIEW_IDS.slice();
 const link = (location.hash || '').slice(1), dm = /^depth-(\d+)$/.exec(link), gm = /^gallery(?:\/([\w-]+)(?:\/([\w:.-]+))?)?$/.exec(link);
-if (link === 'town' || dm || link === 'proving' || gm) { ED.hero = loadHeroOrNew(); }
+const room = TOWN.inside && Object.hasOwn(TOWN.inside, link) ? link : null;   // a house of the Lantern Quarter (57-quarter.js): just inside its door
+if (link === 'town' || room || dm || link === 'proving' || gm) { ED.hero = loadHeroOrNew(); }
 if (!qs.has('view') && VIEW_IDS.includes(OPT.view)) game.setView(OPT.view);
 if (OPT.pixels) applyPixels();   // Settings > Graphics > Pixel size (Large, the game's own sizing, needs nothing)
 /* the boot (the engine's, section 10c): the page's splash becomes Emberdeep's boot screen, the system's checks and two real
@@ -39722,7 +40210,7 @@ if (OPT.pixels) applyPixels();   // Settings > Graphics > Pixel size (Large, the
    with lines of its own while it runs */
 const EMBER_LINES = ['Stoking the braziers', 'Whetting the longsword', 'Hiding the powder kegs', 'Teaching skeletons to hold a grudge', 'Filling the Wardens\' lanterns',
   'Winding the Stilled Clockworks', 'Untangling the Brood Mother\'s webs', 'Sweeping the ash out of Emberhold', 'Composing a boss for depth 2,000', 'Rolling legendary powers nobody has seen'];
-game.start({ scenes, scene: link === 'town' ? 'town' : dm ? 'level' : link === 'proving' ? 'proving' : gm ? 'gallery' : 'title', data: dm ? { depth: +dm[1] } : link === 'town' ? { arrive: 'waystone' } : gm && gm[1] ? { reel: gm[1], item: gm[2] } : undefined,
+game.start({ scenes, scene: link === 'town' || room ? 'town' : dm ? 'level' : link === 'proving' ? 'proving' : gm ? 'gallery' : 'title', data: dm ? { depth: +dm[1] } : link === 'town' ? { arrive: 'waystone' } : room ? { inside: room } : gm && gm[1] ? { reel: gm[1], item: gm[2] } : undefined,
   boot: { title: 'EMBERDEEP', version: ED.version, accent: '#ff9a4a', messages: EMBER_LINES, steps: [
     ['Measuring every monster\'s reach', () => { for (const id in REG.archetypes) measureAttacks(REG.archetypes[id]); }],
     ['Composing the depths past ' + PLANNED, () => comboAt(PLANNED + 200)]] } });
@@ -39737,7 +40225,7 @@ game.debug = {
   teleport(x, y) { const h = ED.hero; if (!h) return; h.x = x; h.y = y; h.vx = h.vy = 0; game.cam.snap = true; }
 };
 /* a handle for tools, tests and the curious: window.__ed */
-window.__ed = { TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR, CHARACTERS, CodexRig, charRig, checkRig, CHAR_STATES, CHAR_VIEWS, LOT_dollRig, characterSaveKey, characterOf, selectCharacter, useSlot, skillCtx, skillRank, startGame, loadHeroOrNew, dressHero, reviveHero, game, ED, REG, UI, DIFF, OPT, CONTROL, DEV, actionLabel, applyControls, devTravel, devStep, devSpawn, menuGo, chooseView, resetCamera, applyPixels, BUS, FX, SLOW, slowMo, levelCardInfo, comboAt, spawnMonster, spawnPack, spawnBoss, makeItem, equip, recipe, buildLevel, descend, goTown, saveGame, newHero, computeStats, gainXp, dealDamage, heroHit, RNG, GAL, galItems, galOpen, galReset, bot: on => botOn(ED.hero, on !== false), botRun, BOT_RUN };
+window.__ed = { TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR, CHARACTERS, CodexRig, charRig, checkRig, CHAR_STATES, CHAR_VIEWS, LOT_dollRig, characterSaveKey, characterOf, selectCharacter, useSlot, skillCtx, skillRank, startGame, loadHeroOrNew, dressHero, reviveHero, game, ED, REG, UI, DIFF, OPT, CONTROL, DEV, actionLabel, applyControls, devTravel, devStep, devSpawn, menuGo, chooseView, resetCamera, applyPixels, BUS, FX, SLOW, slowMo, levelCardInfo, comboAt, spawnMonster, spawnPack, spawnBoss, makeItem, equip, recipe, buildLevel, descend, goTown, TOWN, saveGame, newHero, computeStats, gainXp, dealDamage, heroHit, RNG, GAL, galItems, galOpen, galReset, bot: on => botOn(ED.hero, on !== false), botRun, BOT_RUN };
 })();
 
 </script>

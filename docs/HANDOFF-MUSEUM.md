@@ -5,7 +5,8 @@ quarter of houses you walk into, open from the first visit like a town's history
 Emberdeep and a workshop of the labs. Then Emberdeep becomes the play file's home and the Waystone Hall retires. Five
 parts, M1 to M5, each one pull request (section 6). Facts carry the file and line they were read from at v0.117.0
 (`63119e2`); check each against the code before building on it, and fix this file in the same pull request where
-it's wrong.
+it's wrong. M1 checked them all at v0.117.1 (five were wrong or loose: corrected in place) and changed the code some
+of them cite: where it moved a line, section 2.3 says where it is at v0.118.0.
 
 ## Read this first
 
@@ -48,7 +49,7 @@ D135 onward in its D123 to D132's. It covers:
 On top of that:
 - Emberdeep's own rules come first: `src/emberdeep/DESIGN.md`. New parts plug into its registries (`def(kind, id,
   spec)`); shared files change only where no registry or BUS event will do. After every change run its checks (its
-  Testing section, `:279`) and `node tools/ed-syntax.mjs --all`.
+  Testing section, `:283` at v0.118.0) and `node tools/ed-syntax.mjs --all`.
 - Look at what you change: read screenshots of Emberhold's quarter and each house at a phone's size (390x844 with
   touch) and a TV's (1920x1080). Record a filmstrip of each moving piece (`node tools/filmstrip.mjs ... --seed 1`).
 - Time only from `dt` and the game's clocks; randomness only from `Math.random` or `E.rng`. A recorded session plays
@@ -69,7 +70,7 @@ How this plan reads each point:
    Animation lab, the Asset Lab and the Mocap Lab.
 3. **The perspective things:** the hall's rune pads. They go with the hall (3.9).
 4. **The quality:** Emberdeep's renderer, lighting, panels, prompts, sounds and music throughout. Nothing in the
-   quarter is drawn below the town's bar (`src/emberdeep/DESIGN.md`, Quality bar, `:258`).
+   quarter is drawn below the town's bar (`src/emberdeep/DESIGN.md`, Quality bar, `:262` at v0.118.0).
 5. **Gaps:** the calls in section 7, and the questions in section 8, each with the default this plan builds.
 
 ## 2. What is there today (v0.117.0)
@@ -79,7 +80,7 @@ How this plan reads each point:
 - `index.html` carries every page. Its home is the one `<!-- @play-boot <home> -->` names in the labs template:
   `list` or `hall` (`tools/play.mjs:2-4`; D123). A pick opens `?play=<id>`.
 - A carried page's way home is `?#<its id>`, so the home can bring the player back to that page's place
-  (`tools/play.mjs:11-12`; D127).
+  (`tools/play.mjs:10-11`; D127).
 - The root runs the engine and the hall as parts (`@play-run`), falling back to the list (D124).
 - Budgets (`tools/play.mjs` LIMITS):
   - The head: 109,625 B of 120,000. 52in1's translator reads the lines block before `</head>` and refuses one over
@@ -87,7 +88,7 @@ How this plan reads each point:
   - The file: 13,735,148 B of 15,204,352. 52in1 takes 15 MiB.
   - The hall's part: 190,333 B of 196,608.
 
-### 2.2 The Waystone Hall (`src/front/`, 12 files)
+### 2.2 The Waystone Hall (`src/front/`: 12 scripts, eight with a lines file, its DESIGN.md and `page/`)
 
 - **Stations.** Each entry of `src/labs.json` is a station (`10-plan.js` `plan()`, pure; keys `<section>/<slug>`). At
   v0.117.0, by section:
@@ -120,15 +121,15 @@ How this plan reads each point:
     saves (`:270-282`).
 - **Emberhold** (`src/emberdeep/56-town.js`):
   - The map: a walled town of 48 x 40 cells of 16 units (`:14`).
-  - The plaza and the waystone at (392, 318) (`:39-40`); Seren's tower at (632, 88) (`:44`); the gate in the south
-    wall at cells x 22-26 (`:95-96`).
+  - The plaza's centre at (392, 328), the waystone on it at (392, 318) (`:39-40`); Seren's tower at (632, 88) (`:44`);
+    the gate in the south wall at cells x 22-26 (`:95-96`).
   - `HOUSES` (`:49-62`) are TileMap wall blocks with hand-drawn pitched roofs, windows, chimneys and a door. Nothing
     goes in.
   - The people: `harrow seren cobb ilsa pip bram finch` (`:15`), each a `def('npcs', ...)` on a step machine with a
     greeting layer and a talk layer (`:6-10`).
   - Tall things stand along the north and west only, so nothing tall stands between the camera and the people
     (`:4-5`).
-- **Things to use.** A town's `L.uses` are things `{ x, y, r, label, use() }` (the stash chest; `90-scenes.js:309-313`).
+- **Things to use.** A town's `L.uses` are things `{ x, y, r, label, use() }` (the stash chest; `90-scenes.js:310-313`).
 - **UI.** A panel is `UI.def(id, { title, modal, w, h, open, close, update, draw })`, shown with `UI.open(id, data)`.
   Everything is pixel art in `r.overlay` (`src/emberdeep/60-ui-core.js:1-6`).
 - **Deep links.** `#town`, `#depth-N`, `#proving`, `#gallery/...` (`src/emberdeep/99-start.js:1-5`).
@@ -137,6 +138,10 @@ How this plan reads each point:
   makes that the home.
 - **Its page** is 3,506,423 B (`examples/emberdeep.html`).
 - **Ilsa** is an Emberhold townsperson; the hall borrowed her.
+- **Moved by M1 (v0.118.0).** In `56-town.js`: `TW` at `:19`, the people at `:21`, the creak at `:40`, the plaza and the
+  waystone at `:45-46`, the tower at `:50`, `HOUSES` at `:55-74`, the south gate at `:127-128`. In `90-scenes.js`:
+  `townScene.enter` at `:270-283`, `L.uses` at `:311-314`, `levelScene` at `:390`, `provingScene` at `:457`. The deep
+  links at `99-start.js:1-2`.
 
 ## 3. The design
 
@@ -158,19 +163,26 @@ How this plan reads each point:
 
 - **The map.** The town widens from 48 to 64 cells (`TW`). The east wall moves to x 63 and keeps its low front height
   (type 2). The old east wall's line becomes the quarter's mouth: an archway of two gate pillars (type 3) over a
-  cobbled lane, with a lamp either side.
+  cobbled lane, with a lamp either side. As built (M1): the old wall comes down; its pillars stand at cells (47, 22) and
+  (47, 26) with a segmental arch over the gap, and the land outside the walls (the stream, the bushes, the pines) moves
+  east with the wall.
 - **The paths.** A path runs from the well (506, 392) east into the lane (`PATHS`). The flow field, the baked floor
   and the camera's bounds follow `TW`.
 - **Two houses along the quarter's north edge,** in the town's own house style (a `HOUSES` entry each: TileMap wall
   block, pitched roof, chimney, lit windows) and taller than the cottages, with a door on the south face:
-  - the Hall of the Road, about 9 x 6 cells, stone (type 9);
-  - the Workshop, about 7 x 6 cells, timber (type 5).
+  - the Hall of the Road, 9 x 6 cells (45-53, 2-7), dressed sandstone: type 12, 42 high (type 9, the smithy's stone,
+    is no taller than a cottage);
+  - the Workshop, 7 x 6 cells (55-61, 2-7), timber: type 13, 38 high (type 5, the tavern's, is 34).
 
-  They stand at the north edge, so the rule holds: nothing tall between the camera and the people.
+  They stand at the north edge, so the rule holds: nothing tall between the camera and the people. The Hall stands
+  across the old wall's line: the town grew over it. The lane climbs from the archway to a square of setts before the
+  two doors (`QSQ`, `LANE`; the town's `L.quarter` says where each lies).
 - **The Notice Board** stands between the two doors: a signboard with pinned papers that glow amber while any note is
-  untried.
+  untried. M1 stands it, NOTICES on a little board under its roof; the glow comes with the notes (M3), Emberdeep having
+  no list until M2 inlines it.
 - **Lamps, a bench, flower boxes and a hanging sign over each door.** The sign carries the house's name in the town's
-  sign style.
+  sign style: a board square to the screen, lettered in the tiny font (text on a face seen at an angle can't follow
+  the face). Lamps light the lane all the way up: eight in the quarter.
 - **The quarter is open from the first step.** The intro's line after `Emberhold, THE LAST LIT TOWN` adds where it is:
   "THE LANTERN QUARTER, EAST OF THE SQUARE, KEEPS THE TOWN'S HISTORY".
 - **Check before building:** every NPC's routine stays in the old 48 x 40, and the attract demo and autopilot
@@ -180,20 +192,32 @@ How this plan reads each point:
 ### 3.3 Going in: the town scene, inside (M1)
 
 - **A door is one of the town's `L.uses`** (label ENTER; on touch, Use says Enter). Using it plays the door's creak
-  (`TWN_SFX.creak`, `56-town.js:34`) and a short fade, then `goTown({ inside: '<house id>' })`.
-- **`townScene.enter` builds the house's interior** (`INSIDE[id].build()`, in the new file) in place of Emberhold:
+  (`TWN_SFX.creak`, `56-town.js:34`, `:40` at v0.118.0) and a short fade (the scene change's own, `game.go`), then
+  `goTown({ inside: '<house id>' })`. As built: USE's line reads "Enter the Hall of the Road", reached within a pace of
+  the door's step.
+- **`townScene.enter` builds the house's interior** (`INSIDE[id]`, in the new file: as built, a room's spec the file
+  builds) in place of Emberhold:
   - a TileMap room of the house's wall material, a plank floor and rugs, windows letting in the dusk;
   - lit by lamps through the GPU light list;
   - the hero standing inside the door.
 
   `ED.mode` stays `town`, and `ED.L.inside` names the house. Everything the town is (no foes, the pause menu without
-  the portal, saving, revival, the town's song) holds inside with no new mode to thread through the 38 mode checks.
+  the portal, saving, revival, the town's song) holds inside with no new mode to thread through the 63 places that
+  compare `ED.mode` (at v0.117.0: 59 against a mode's name, four `includes`). As built: the room is about its house's
+  footprint (the Hall 11 x 7 cells with its walls, the Workshop 9 x 7), its walls toward the camera cut down
+  (`map.isFront`), its inner faces panelled and windowed by the wall type's `decorate`; the HUD's second line names the
+  house (`L.where`).
 - **Leaving.** Walking out through the door (or ENTER again at it) runs `goTown({ arrive: 'door', from: id })`: back in
-  Emberhold at that house's door, facing out.
+  Emberhold at that house's door, facing out. As built: USE at it says Leave ("Leave the Hall of the Road"); walking
+  out is pushing south at the door, so in the iso view the screen's down (south-east) leaves too; outside, he stands a
+  pace past the door's reach, so no prompt asks him straight back in.
 - **The camera.** The town's zoom, steps and keys hold inside. The room fits a phone held upright at the town's
-  zoom; past that, it follows the hero as the town does.
+  zoom; past that, it follows the hero as the town does. As built: the room's camera bounds are padded to the screen
+  where it is smaller, so the camera holds it in the middle (a low view sets a small map on the screen's foot, under a
+  phone's touch buttons).
 - **Music.** The town's song, muffled: the master filter, or a quieter mix of it. No new song (the owner's call for
-  later, section 8).
+  later, section 8). As built: the quieter mix (`audio.layer`: the melody and the bass softer, the arpeggio low, no
+  drums), whole again outside; the song never restarts at the door.
 
 ### 3.4 The Hall of the Road: the museum (M2)
 
@@ -306,16 +330,17 @@ How this plan reads each point:
 
 | File | What changes | Part |
 | --- | --- | --- |
-| `src/emberdeep/56-town.js` | `TW` 48 → 64, the east wall at x 63, the archway, the lane's paths, two `HOUSES` entries, the outside Board, the doors as `L.uses` | M1 |
-| `src/emberdeep/57-quarter.js` (new) | `INSIDE`: each house's interior (map, lights, furniture, door), the exhibits and stations (from the list's data), their pieces, Wren | M1-M3 |
-| `src/emberdeep/90-scenes.js` | `townScene.enter` builds `o.inside`; `arrive: 'door'` | M1 |
-| `src/emberdeep/60-ui-core.js` (or 57's own) | the `exhibit` and `inbox` panels (`UI.def`) | M2-M3 |
-| `src/emberdeep/99-start.js` | the new routes and the returns | M2-M4 |
+| `src/emberdeep/56-town.js` | `TW` 48 → 64, the east wall at x 63, the archway, the lane's paths, two `HOUSES` entries, the outside Board, the doors as `L.uses`; `TOWN.kit` (the town's pieces, for the rooms), `L.quarter` (where the quarter lies) | M1 |
+| `src/emberdeep/57-quarter.js` (new) | `INSIDE` (`TOWN.inside`): each house's interior (map, lights, furniture, door), the exhibits and stations (from the list's data), their pieces, Wren; the song's mix | M1-M3 |
+| `src/emberdeep/90-scenes.js` | `townScene.enter` builds `o.inside`; `arrive: 'door'` (the place's `start.facing`); the portal home kept in Emberhold; the song's mix; the intro's line | M1 |
+| `src/emberdeep/60-ui-core.js` (or 57's own) | the HUD's second line (`L.where`: M1); the `exhibit` and `inbox` panels (`UI.def`) | M1-M3 |
+| `src/emberdeep/99-start.js` | the new routes (`#museum`, `#workshop`: M1) and the returns; `window.__ed.TOWN` | M1-M4 |
 | `src/emberdeep/64-menu.js`, `62-developer.js` | All labs becomes Every page | M4 |
 | `src/emberdeep.template.html`, `tools/build.mjs` | the list's data inlined for Emberdeep (standalone PLAY) | M2 |
 | `src/labs.template.html`, `tools/play.mjs` | `@play-boot emberdeep`, the runner pointed at Emberdeep, the title's two items in the play file | M4 |
 | `src/front/` | deleted | M4 |
 | `src/emberdeep/DESIGN.md` | the quarter, the houses, the panel, the routes | each |
+| `tools/quarter-test.mjs` (new), `tools/test-run.mjs` | the suite (section 5), in `npm test` after `front` | each |
 
 `tools/build.mjs` and `tools/play.mjs` change only in M2 and M4: each of those runs every suite (CLAUDE.md, Checks).
 
@@ -328,8 +353,14 @@ A new suite, `tools/quarter-test.mjs`, in `npm test` after `front` (and replacin
   - every door's ENTER reached from the plaza;
   - no two things on one cell;
   - the same map twice.
+
+  As built (M1): six minutes of the town's life, every round walked whole and every body (Duchess and the cat too)
+  under x 768; a hero-sized body walked on a 4-unit grid from the plaza; USE's word Enter at each step; the quarter's
+  solid things each on its own cell, none on a wall, the lane or before a door; `TOWN.build` twice; every view drawn.
 - **Going in and out.** For each house: inside, the hero at the door; out again, at that door outside, facing out;
-  saved both ways; the pause menu without the portal; no foe.
+  saved both ways; the pause menu without the portal; no foe. As built (M1): ENTER by key, the room's `ED.L.inside`
+  and the HUD's line, the save's gold both ways, the song's layers, the pause menu's drawn words, every view; out by
+  walking and by USE (Leave); `#museum` and `#workshop` before a save and with one; a new game's intro line.
 - **The museum.**
   - One exhibit for each `line` entry, in order. With a stretched list (12 more entries), the second room, every
     exhibit reached.
@@ -373,8 +404,9 @@ After M5, the owner decides whether to publish to 52in1. The translation then co
 ## 7. Calls made without the owner
 
 Logged as the next free D numbers (D134 is the last at v0.117.0), each in its own commit:
-- **D135 (M1).** The house is the town scene with another map: `ED.mode` stays `town`, `ED.L.inside` names the house.
-- **D136 (M1).** The quarter is east, at the north edge, open from the first step.
+- **D135 (M1, logged).** The house is the town scene with another map: `ED.mode` stays `town`, `ED.L.inside` names
+  the house.
+- **D136 (M1, logged).** The quarter is east, at the north edge, open from the first step.
 - **D137 (M2).** The Waystone Hall becomes an exhibit of the museum it led to.
 - **D138 (M2).** A curator, Wren, if the owner doesn't refuse (Q3).
 - **D139 (M4).** The play file's home is Emberdeep; the hall retires; D123 to D134 are superseded where they name it.
@@ -399,8 +431,8 @@ Each default stands until the owner answers.
 
 | Part | Version | Commit | Full test |
 | --- | --- | --- | --- |
-| The plan | v0.117.1 | | |
-| M1 | v0.118.0 | | |
+| The plan | v0.117.1 | `0c24f63` | |
+| M1 | v0.118.0 | (its squash merge: M2 adds it) | (after its merge) |
 | M2 | v0.119.0 | | |
 | M3 | v0.120.0 | | |
 | M4 | v0.121.0 | | |

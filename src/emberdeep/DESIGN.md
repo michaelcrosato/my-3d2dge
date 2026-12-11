@@ -127,7 +127,7 @@ Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for
 
 ## Core concepts you will use
 
-- **ED** (shared state): `ED.hero`, `ED.L` (the current level or town), `ED.foes`, `ED.allies`, `ED.corpses`, `ED.fx`, `ED.drops`, `ED.boss`, `ED.depth`, `ED.mode`.
+- **ED** (shared state): `ED.hero`, `ED.L` (the current level or town), `ED.foes`, `ED.allies`, `ED.corpses`, `ED.fx`, `ED.drops`, `ED.boss`, `ED.depth`, `ED.mode`. In a house of the Lantern Quarter `ED.mode` is still `'town'` and `ED.L.inside` names the house (D135).
 - **A level `L`**:
   - `map` (E.TileMap), `flow` (E.FlowField), `w`, `h` (cells), `cells`, `tags`;
   - `rooms` [{x, y, w, h, cx, cy} in cells], `start` / `exit` {x, y} in world, `things`, `props`, `torches`, `runes`;
@@ -210,6 +210,8 @@ Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for
 - **Rumble** (97-rumble.js): a controller rumbles with every screen shake and the hero's own moments (a blow, a perfect dodge, an elite or a boss falling, a level, his death); the Vibration slider in Controls is the engine's `game.settings.rumble`.
 - **Boot and debug** (99-start.js): `game.start`'s `boot` gives the page's boot screen Emberdeep's title, accent and lines and two real steps (every monster's reach measured, the composed depths ordered ahead); `game.debug.snapshot()` (mode, depth, level, foes, the Wardens' states, the hero) is what `tools/check.mjs` and `tools/replay.mjs` print, and `game.debug.teleport(x, y)` moves him.
 - **Scenes** (53-scenes.js): small stories laid out in the rooms on top of each theme's own dressing (a robbed tomb, a smith's corner, a wake, a lost expedition's camp, a miners' table) and a scatter of single objects, from the asset store's shapes (the page's set `emberdeep`, cut by `tools/asset-set.mjs`, its colours toned to the game's once at load). They are laid out when a level starts (BUS `levelStart`), from a random stream of their own, clear of everything the level placed (its dressing, the mechanics' things and floors), so the level stands as it would without them. A theme gets them from its `SCENES` entry there (`scenes`: each `{ w, edge, parts: [[id, u, v, o]] }`; `scatter`).
+- **The Lantern Quarter** (56-town.js; D136, `docs/HANDOFF-MUSEUM.md`): Emberhold is 64 x 40 cells. Past the old town's 48, where its east wall stood, the archway's two gate pillars span a lane of setts that climbs, lamp after lamp, from the well's path to a square on the north edge: the Hall of the Road and the Workshop, the Notice Board between their doors. The town's people keep their rounds in the old 48 x 40. The town's `L.quarter` says where each piece lies; `TOWN.kit` lends the town's painters, shapes, lights and sounds to the rooms.
+- **The houses you walk into** (57-quarter.js; D135): a house is the town scene with another map. A door is one of the town's `L.uses` (ENTER: its creak, the scene's fade, `goTown({ inside: id })`); `TOWN.build(o)` builds `INSIDE[id]` (`TOWN.inside`) in place of Emberhold, the hero just inside the door facing in. Walking out through the door, or USE at it (Leave), runs `goTown({ arrive: 'door', from: id })`: on that door's step, facing out. A room is `{ name, where (the HUD's line), w, h, door, wall (a TileMap type whose decorate panels and windows its inner faces), floor(x, y), ambient, furnish(L, add, K) }`: the walls toward the camera cut down (`map.isFront`), the camera holding a room smaller than the screen in its middle, the town's song a quieter mix inside (`audio.layer`). M1 built both rooms lit and furnished; their exhibits (M2) and stations (M3) come next.
 - **The gallery's MOVES reel** (92-gallery.js): the engine's actions on the hero on a little set (a stone block and a low wall drawn with `r.box`, built to face the camera in any view): the execution and the takedown on real monsters, getting up, climbing up and down, hopping down, vaulting, a roll.
 
 ## What Emberdeep shows of the engine
@@ -227,6 +229,8 @@ Emberdeep is the engine's showcase: when the engine gains something a hack-and-s
 | `E.Backdrop`, themes, wall materials, `E.tones` | the themes (51-themes.js) |
 | shapes and the asset store (`r.shape`, `E.addAssets`, `docs/ASSETS.md`) | the themes' barrels, crates, rocks and crystals (51-themes.js); scenes in every room and a scatter of objects, from the page's cut of the store, `src/assets/sets/emberdeep.js` (53-scenes.js); the town's barrels, tables, well, crops, graves and yards (56-town.js) |
 | `FlowField`, `TileMap` floors and tags | every level; the mechanics' floors (ice, water, lava, webs, pits) |
+| `TileMap` cutaway (`map.isFront`), painted wall faces (`decorate`), camera bounds | the Lantern Quarter's rooms (57-quarter.js): the front walls cut down, panelling and windows on the dusk, a small room held in the middle |
+| songs, `audio.layer` | the town, the deep, the title (70-audio.js); the town's song muffled inside a house (57-quarter.js) |
 | `E.session`, `game.debug`, the boot (`game.start({ boot })`) | Settings → Tools → Record a session; the tools' snapshot; the boot screen |
 | `game.fullscreen`, `game.settings` (rumble), `input.rumble` | FULL SCREEN; the Vibration slider; rumble (97-rumble.js) |
 
@@ -252,8 +256,8 @@ Every feature the player or a playtester can reach, and where. A new feature tak
   - *Tools*: invulnerable, unlimited resources, no cooldowns, frozen AI, pause, step a frame, simulation speed, restore life, autopilot; travel (any depth, the town, the Proving Grounds, the Gallery; the attract demo from the title); the autopilot run (depth after depth, logged: `__ed.botRun`); extra mechanics on every depth (`?mechs=`); spawn monsters (kind, count, tier) and bosses, clear them, reveal the map; points, every skill, a level, gold, an item of any level and rarity; record a session; the labs.
   - *Tuning*: a page per section of `01-tune.js` with its inspectors; Simple or Advanced; copy, paste and reset.
   - *Help*: every key or button of the device in use as bound now, where to change what, the build, the labs.
-- **In town, by walking up**: the vendors, the smith, the mystic, the stash, the waystone (any depth reached, in fives).
-- **Links**: `?view=`, `?character=`, `?mechs=`, `?record=1`; `#town`, `#depth-N`, `#proving`, `#gallery/<reel>/<id>`. `window.__ed` for tools and tests.
+- **In town, by walking up**: the vendors, the smith, the mystic, the stash, the waystone (any depth reached, in fives); the Lantern Quarter's two houses, east of the square (ENTER at the door; inside, Leave, or walk out).
+- **Links**: `?view=`, `?character=`, `?mechs=`, `?record=1`; `#town`, `#museum`, `#workshop` (just inside the door), `#depth-N`, `#proving`, `#gallery/<reel>/<id>`. `window.__ed` for tools and tests.
 
 ## Quality bar (read this)
 
