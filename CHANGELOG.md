@@ -5,6 +5,30 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.118.0 (2026-12-11)
+
+- **Emberdeep**: Emberhold grows east: the Lantern Quarter (D136; `docs/HANDOFF-MUSEUM.md`, part M1). The town is 64
+  cells wide, its east wall moved to x 63; where the old one stood, the archway's two gate pillars carry an arch over
+  a lane of setts, a lamp either side. A path runs from the well to it, and the lane climbs, lamp after lamp, to a
+  square on the north edge: the Hall of the Road (sandstone) and the Workshop (timber), taller than any cottage, their
+  doors open and a named board over each, the Notice Board between them with lamps, a bench and flower boxes. Every
+  townsperson's round stays in the old town, and a new game's intro says where the quarter is.
+- **Emberdeep**: the houses you walk into (D135). ENTER at a door (its creak, a short fade) and you stand just inside:
+  `ED.mode` stays `town` and `ED.L.inside` names the house, so there are no foes, the game saves, and the pause menu
+  has no portal. The Hall of the Road: dark oak boards, a red runner to a banner of the road winding up to Emberdeep's
+  ember, arched windows on the dusk, lanterns, candlesticks, a bookcase, benches, the curator's desk with its ledger.
+  The Workshop: pine boards and sawdust, the bench under its tool rack, shelves, the iron stove glowing in its corner,
+  barrels, crates and planks. No exhibits yet (M2, M3). Walk out through the door, or USE at it (Leave), and you are
+  back on its step, facing out. The town's song plays on, muffled inside; a room fits a phone held upright and the
+  HUD names the house. Links: `#museum`, `#workshop`.
+- **Tools**: `tools/quarter-test.mjs`, in `npm test` after `front`: Emberhold's shape, six minutes of every
+  townsperson's round inside the old 48 x 40, the archway and the lane walkable, each door's ENTER reached, the
+  quarter's things each on a cell of its own, the same town built twice, every view; then each house in and out (by
+  ENTER, by walking, by USE), its room, the save both ways, no foe, the muffled song, the pause menu without the
+  portal, the routes and the intro's line.
+- **Docs**: `src/emberdeep/DESIGN.md` gains the quarter and its houses; `docs/HANDOFF-MUSEUM.md`'s facts checked (five
+  corrected), M1 written in as built, D135 and D136 logged, its Progress filled in.
+
 ## 0.117.1 (2026-12-11)
 
 - **Docs**: `docs/HANDOFF-MUSEUM.md`, the plan for the owner's next step. Emberhold grows a Lantern Quarter of
