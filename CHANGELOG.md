@@ -5,6 +5,15 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.117.1 (2026-12-11)
+
+- **Docs**: `docs/HANDOFF-MUSEUM.md`, the plan for the owner's next step. Emberhold grows a Lantern Quarter of
+  houses you walk into, open from the first step: the Hall of the Road (a museum of the games that led to Emberdeep,
+  each a live diorama with a plaque and a PLAY) and the Workshop (the 2D kits, the 3D kits, the Animation lab, the
+  Asset Lab, the Mocap Lab and the Notice Board). Then Emberdeep becomes the play file's home and the Waystone Hall
+  retires, its rune pads with it. Five parts, M1 to M5, each with its tests; six questions for the owner, each with a
+  default.
+
 ## 0.117.0 (2026-12-11)
 
 - **Emberdeep**: the Waystone Hall tightened again (the owner's word, D134). The road's five stand in the Rune Hall,
