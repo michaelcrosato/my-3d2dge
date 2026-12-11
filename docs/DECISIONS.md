@@ -2643,3 +2643,31 @@ An entry:
 - **Answered:** yes: the owner asked for it; where each thing stands, the pieces' looks and the empty rooms kept as
   rooms are reversible calls, flagged in the pull request
 - **Landed in:** v0.117.0
+
+## D135 · 2026-12-11 · A house of the Lantern Quarter is the town scene with another map
+
+- **Principle:** Emberdeep's contract (`src/emberdeep/DESIGN.md`, Files and load order: the core changes only where no
+  registry, hook or BUS event will do)
+- **Call:**
+  - `goTown({ inside: id })` builds the room `INSIDE[id]` (`src/emberdeep/57-quarter.js`, also `TOWN.inside`) in place
+    of Emberhold. `ED.mode` stays `'town'`, `ED.L.kind` stays `'town'` and `ED.L.inside` names the house, so the 63
+    places that compare `ED.mode`, and the loot's town checks, treat a house as the town: no foes, the pause menu
+    without the portal, saving on the way in and out, revival, the panels' hotkeys, the town's song.
+  - Leaving, by walking out through the door or by USE at it (Leave), runs `goTown({ arrive: 'door', from: id })`:
+    Emberhold, with the hero on that door's step, facing out.
+  - The core changes in three places, each the smallest that would do: `townScene.enter` (`90-scenes.js`: it passes
+    its options to `TOWN.build`, turns the hero to the place's `start.facing`, keeps the portal home in Emberhold, and
+    sets the song's mix), the HUD's second line (`60-ui-core.js`: the place's `where`), and the routes `#museum` and
+    `#workshop` (`99-start.js`; `window.__ed.TOWN` for the tests).
+  - A room is about its house's footprint (the Hall of the Road 11 x 7 cells with its walls, the Workshop 9 x 7), so it
+    fits a phone held upright at the town's zoom. Its camera bounds are padded to the screen where it is smaller, so
+    the camera holds it in the middle; a low view would otherwise set a small map on the screen's foot, under a
+    phone's touch buttons. Where it is bigger, the camera follows him as the town does.
+  - The town's song plays on through the door, a quieter mix of it inside (`audio.layer`: the melody and the bass
+    softer, the arpeggio low, no drums), the default of the plan's question 6.
+- **Why:** a new mode would thread through 63 checks, and every later part's, each a chance to leave a house out; the
+  town scene already is everything a house needs. A house that needs foes or rules of its own would want a scene of
+  its own.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D135
+  (`docs/HANDOFF-MUSEUM.md`, section 7), made without the owner's answer
+- **Landed in:** v0.118.0

@@ -359,7 +359,7 @@ function drawHudInner(g, r, h) {
     // top left: where we are, the level's elements, buffs
     const L0 = ED.L; let leftW = 0;   // how far the place names reach (the boss bar keeps clear of them)
     if (L0) {
-      const dl = L0.kind === 'town' ? 'EMBERHOLD' : 'DEPTH ' + L0.depth, nm = L0.kind === 'town' ? 'the last lit town' : L0.name || '';
+      const dl = L0.kind === 'town' ? 'EMBERHOLD' : 'DEPTH ' + L0.depth, nm = L0.kind === 'town' ? L0.where || 'the last lit town' : L0.name || '';   // (where: a house of the quarter names itself)
       E.font.text(g, dl, 5, 4, GOLD, { shadow: '#05040a', outline: false });
       E.font.text(g, nm, 5, 13, '#c8c0d8', { shadow: '#05040a', outline: false });
       leftW = Math.max(E.font.width(dl), E.font.width(nm));
