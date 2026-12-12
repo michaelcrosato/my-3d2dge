@@ -249,7 +249,7 @@ a.to-labs{font-size:13px;font-weight:400;margin-left:8px;color:var(--accent);tex
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.135.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.136.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -337,7 +337,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.135.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.136.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -7770,13 +7770,14 @@ class Platformer {
      *  knockback left (no control); drop: seconds left of dropping through a one-way platform; dashing: seconds of
      *  dash left; downed: a hard hit threw it down, until it is up again; mercy: seconds left in which hits miss
      *  (knock: section 16d); stomped: 'stomp' or 'slam' on the step it came down on a thing's top and sprang off it
-     *  (stomp: section 16e), else false; stompN: how many it has stomped since it last stood on the ground */
+     *  (stomp: section 16e), else false; stompN: how many it has stomped since it last stood on the ground; twirled:
+     *  'twirl' on the step a twirl starts, or 'lift' when it lifted it in the air (twirl: section 16f), else false */
     Object.assign(this, {
       x: 0, y: 0, z: 0, vx: 0, vz: 0, w: 8, h: 22,
       run: 95, accel: 900, decel: 1100, airAccel: 650, jump: 285, gravity: 800, fallGravity: 1150, maxFall: 330,
       cut: .45, coyote: .09, buffer: .13, climb: 70, airJumps: 0, wallJump: false, wallSlide: 70, dash: 0, dashTime: .22,
       facing: 1, onGround: false, climbing: false, jumped: false, landed: false, air: false, stun: 0, drop: 0, dashing: 0,
-      downed: false, mercy: 0, stomped: false, stompN: 0
+      downed: false, mercy: 0, stomped: false, stompN: 0, twirled: false
     }, o);
     this._coy = 0; this._airJ = 0; this._cut = true; this._dashCD = 0;
   }
@@ -7785,6 +7786,17 @@ class Platformer {
    *  springs with (1), reach, band }. Returns 'stomp', 'slam' (out of a slam) or false; false in a kit whose game never
    *  calls it */
   stomp(thing, o) { return !!this._smHit && this._smHit(thing, o || {}); }
+  /** ask for a twirl (twirls: section 16f): it whirls round where it runs, jumps or falls, its arms flung out, for
+   *  twirlTime seconds, and once each time it is in the air a twirl lifts it. It starts as its step ends (twirled).
+   *  Returns true when it can start now: not with one on or just over, its hands full, knocked, ducked, rolling,
+   *  dashing, in a dive, a slam, a long jump or a flip, or holding on to something; false in a kit whose game never
+   *  twirls */
+  twirl() { return !!this._twAsk && this._twAsk(); }
+  /** true once a twirl for each thing its arms reach: if (hero.twirlHit(foe)) hurt(foe). thing: { x, z, w, h } (x its
+   *  middle, z its feet); reach: how far past its own sides the arms reach (twirlReach: 8) */
+  twirlHit(thing, reach) { return !!this._twHit && this._twHit(thing, reach); }
+  /** true while it twirls (section 16f) */
+  get twirling() { return this._twT > 0 && !this._twNo(); }
   /** a hit. knock(dir, speed, up, stun) pushes the body the way dir (-1 or 1) and it flinches without control for
    *  stun seconds: it always lands, as ever. knock(from, o) is the fuller hit (section 16d), the Mover's by the same
    *  names. from: who or what hit it (anything with an x: it is thrown the other way) or the way it is thrown (-1 or
@@ -7865,7 +7877,7 @@ class Platformer {
     return null;
   }
   /** state for Humanoid.update: rig.update(dt, hero.rigState({ attack })) */
-  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._travRig && this._travRig(extra), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, extra); }   // (the further moves' poses: section 16c; springing off a stomp: 16e)
+  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._twT > 0 && !this._twNo() ? this._twRig() : this._travRig && this._travRig(extra), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, extra); }   // (the further moves' poses: section 16c; springing off a stomp: 16e; a twirl: 16f)
   /** move it one step: ctl is game.input or an intent { x: -1..1, jump, jumpPressed, up, down, dash } (enemies,
    *  bots); solids: moving platforms [{ x, z, w, h, vx, vz }] to stand on */
   update(dt, level, ctl = {}, solids) {
@@ -7880,7 +7892,7 @@ class Platformer {
     this.stun -= dt; this.drop -= dt; this._dashCD -= dt; if (this.stun <= 0) this._knS = false;   // (_knS: the stun is a hit's)
     const ok = this.stun <= 0;
     // the further moves (section 16c: crouch, ledges, clinging, water, ropes, bars, swinging, momentum) may take the step
-    if (this._trav && this._trav(dt, level, { ix, jumpHeld, jumpPressed, up, down, dashPressed, consume }, solids, ok)) { if (this.onGround && !wasGround) this.landed = true; this.air = !this.onGround && !this.climbing; return this; }
+    if (this._trav && this._trav(dt, level, { ix, jumpHeld, jumpPressed, up, down, dashPressed, consume }, solids, ok)) { if (this.onGround && !wasGround) this.landed = true; this.air = !this.onGround && !this.climbing; if (this._twStep) this._twStep(dt, ctl); return this; }
     // ladders: grab with up (or down at the top of one), leave with jump or by climbing off the end
     const feet = { x: this.x, z: this.z - 3, w: 2, h: 3 }, body = { x: this.x, z: this.z, w: 2, h: this.h * .8 };
     const ladHere = level.touching(body, 'ladder'), ladBelow = level.touching(feet, 'ladder');
@@ -7921,6 +7933,7 @@ class Platformer {
     if (this._travAfter) this._travAfter(dt, level);   // (springs and crumbling blocks underfoot: section 16c)
     if (this.onGround && !wasGround) this.landed = true;
     this.air = !this.onGround && !this.climbing;
+    if (this._twStep) this._twStep(dt, ctl);   // (a twirl: section 16f)
     return this;
   }
 }
@@ -8751,7 +8764,7 @@ Object.assign(Platformer.prototype, {
     const slam = t === 'slam' || this.stomped === 'slam', k = (o.bounce !== undefined ? o.bounce : this.stompBounce !== undefined ? this.stompBounce : 1) * (slam ? 1.2 : 1);
     if (!more) this._smF = this.vz;
     if (this._acEnd && (t || this._acFlip)) this._acEnd();
-    this._acDove = false;   // (it may dive again)
+    this._acDove = this._twA = false;   // (it may dive again, and a twirl lifts it again)
     const b = this.jump * k + Math.max(0, thing.vz || 0);   // (it is not moved: it springs the harder by what it has sunk under the top, to rise as high over it)
     this.vz = Math.max(more ? this.vz : 0, b > 0 ? Math.sqrt(Math.max(0, b * b + 2 * this.gravity * (top - this.z))) : 0);
     this._cut = !(this.vz > 0); this.onGround = false; this._coy = this.coyote; this._airJ = this.airJumps;   // (a jump: the button let go cuts it short; a jump pressed now is one off the head)
@@ -8765,6 +8778,80 @@ Object.assign(Platformer.prototype, {
     this.stomped = false; if (over) this.stompN = 0;
     this._smT = over ? 0 : Math.max(0, (this._smT || 0) - dt);
   }
+});
+
+/* =============================================================================
+ * 16f. PLATFORMER TWIRL  the side views' body whirls round, its arms flung out, as the ground views' does (section
+ *    17l), by the same names: a hit for whatever its arms reach, and in the air a small lift.
+ *      if (game.input.pressed('attack')) hero.twirl();
+ *      hero.update(dt, level, game.input);
+ *      for (const f of foes) {
+ *        if (hero.stomp(f) || hero.twirlHit(f)) hurt(f);
+ *        else if (!hero.invulnerable && !hero.twirling && E.overlapBox(hero, f)) { hp--; hero.knock(f); }
+ *      }
+ *    twirl() asks for one (so does an input action named twirl, or an intent's twirlPressed: a press is kept for a
+ *    moment). It starts as the step ends: twirled is 'twirl' on that step, and for twirlTime seconds (.45) twirling is
+ *    true. It runs, jumps and falls as ever while it whirls. In the air, a twirl that finds it rising slower than
+ *    twirlLift of its jump speed (.5; 0: no lift) throws it up at that speed (twirled is 'lift'): once, until it
+ *    stands, takes hold of something or stomps. Another may start a fifth of a second after one ends. No twirl with
+ *    its hands full, carried, knocked, ducked, rolling, dashing, in a dive, a slide, a slam, a long jump or a flip,
+ *    or holding on to a ladder, a ledge, a rope, bars, a wall or a swing, or afloat; one of these beginning ends it.
+ *    twirlHit(thing, reach) is true once a twirl for each thing ({ x, z, w, h }) within reach of its sides
+ *    (twirlReach: 8, the arms' length) and level with it: the game says what a hit costs the thing. The rig turns
+ *    twirlTurns times (2), fast and then slower, in the held pose 'twirl' (state pose: 'twirl' with spin: any rig
+ *    may be asked for it, where this section is). In a section of its own: a kit whose game never twirls leaves it
+ *    out
+ * ============================================================================= */
+// the twirl's pose (E.Humanoid.pose's 'twirl'): the arms flung straight out; in the air the legs together under it, on
+// the ground up on one foot with the other drawn up to its knee
+function _twirlPose(J, w, rig) {
+  const o = rig.o, U = o.legUpper, L = o.legLower, sh = o.shoulderHalf, hh = o.hipHalf, arm = o.armUpper + o.armLower, air = rig._airW || 0;
+  const hz = J.hipC ? J.hipC[2] : o.hipZ, top = J.shC ? J.shC[2] : hz + o.torso, mix = (k, p) => { if (J[k]) J[k] = V3.lerp(J[k], p, w); };
+  for (const side of [-1, 1]) {
+    const S = side > 0 ? 'R' : 'L', up = side > 0 ? 1 - air : 0;   // (up: the right leg, drawn up on the ground)
+    mix('hand' + S, [0, side * (sh + arm * .96), top + .8]); mix('elbow' + S, [-.3, side * (sh + arm * .49), top + .5]);
+    mix('knee' + S, V3.lerp([.3, side * hh * .6, hz - U * .96], [U * .16, hh + U * .76, hz - U * .62], up));
+    mix('foot' + S, V3.lerp([side * .4, side * hh * .5, Math.max(.1, hz - (U + L) * .96)], [U * .14, hh * .33, hz - U * .95], up));
+  }
+}
+// a twirl's step, as the body's own step ends (b: a Platformer or a Mover; jump: its jump speed). True: it lifted it
+function _twirlStep(b, dt, ctl, jump) {
+  const inp = !!ctl && typeof ctl.move === 'function', no = b._twNo();
+  if (b._twQ || (inp ? !!ctl.map.twirl && ctl.pressed('twirl') : !!(ctl && ctl.twirlPressed))) b._twB = .12; else if (b._twB > 0) b._twB -= dt;   // (a press is kept a moment)
+  b._twQ = false; b.twirled = false; if (b._twCD > 0 && (b._twCD -= dt) < 1e-6) b._twCD = 0;   // (1e-6: the count ends on its step, whatever the sum's last digits)
+  if (b.onGround || no === 2) b._twA = false;   // (it stands, or holds on to something: a twirl in the air lifts it again)
+  if (b._twT > 0) { if (no || (b._twT -= dt) < 1e-6) b._twT = 0; if (b.lively) { b.idle = 0; b.fidget = null; } }
+  if (!(b._twB > 0) || no || b._twT > 0 || b._twCD > 0) return false;
+  const T = b.twirlTime || .45, v = jump * (b.twirlLift === undefined ? .5 : b.twirlLift);
+  b._twT = b._twD = T; b._twCD = T + .2; b._twB = 0; b._twSeen = []; b.twirled = 'twirl'; if (b.lively) { b.idle = 0; b.fidget = null; }
+  if (b.onGround || b._twA || !(v > 0) || !(b.vz < v)) return false;   // (v: no lift is asked for at 0)
+  b._twA = true; b.vz = v; b.twirled = 'lift';
+  return true;
+}
+// a twirl's rig state: the pose, and how far round it has turned (dir: which way)
+function _twirlRig(b, dir) { const u = clamp(b._twT / b._twD, 0, 1); return { pose: 'twirl', spin: dir * TAU * (b.twirlTurns || 2) * (1 - u * u) }; }
+if (!HUMANOID_POSES.twirl) HUMANOID_POSES.twirl = _twirlPose;
+Object.assign(Platformer.prototype, {
+  // twirl(): see hero.twirl
+  _twAsk() { this._twQ = true; return !(this._twT > 0) && !(this._twCD > 0) && !this._twNo(); },
+  // may it not twirl now? 0: it may; 1: no; 2: no, it holds on to something (and a twirl in the air lifts it again)
+  _twNo() {
+    if (this.climbing || this.hanging || this.climbUp || this.clinging || this.onRope || this.onBars || this.swinging || this.swimming) return 2;
+    const t = this.trick;
+    return this.stun > 0 || this.downed || this.heldBy || this.thrown || this.holding || this.lifting || this._gbT > 0 || this.crouching || this.rolling || this.charge || this.dashing > 0 || this._acFlip || t === 'dive' || t === 'slide' || t === 'slam' || t === 'long' ? 1 : 0;
+  },
+  // the twirl's step (update's, as the step ends)
+  _twStep(dt, ctl) { if (_twirlStep(this, dt, ctl, this.jump)) this._cut = true; },   // (_cut: a jump button let go takes nothing off the lift)
+  // twirlHit(thing, reach): see hero.twirlHit
+  _twHit(thing, reach) {
+    if (!(this._twT > 0) || !thing || thing === this || this._twNo() || this._twSeen.includes(thing)) return false;
+    const r = reach !== undefined ? reach : this.twirlReach !== undefined ? this.twirlReach : 8, th = thing.h || 8;
+    if (Math.abs(this.x - thing.x) * 2 >= this.w + (thing.w || 8) + r * 2 || thing.z >= this.z + this.h || thing.z + th <= this.z) return false;
+    this._twSeen.push(thing);
+    return true;
+  },
+  // the rig's state while it twirls (rigState's)
+  _twRig() { return _twirlRig(this, this.facing); }
 });
 
 /* =============================================================================
@@ -9112,13 +9199,14 @@ class Mover extends Body {
      *  null; caught: true on the step it takes hold of a lip; shimmySpeed: its speed along a lip, hand over hand (22);
      *  tire.hang: stamina a second hanging costs (0: none); stomped: 'stomp' or 'slam' on the step it came down on a
      *  thing's top and sprang off it (stomp: section 17k), else false; stompN: how many it has stomped since it last
-     *  stood on the ground */
+     *  stood on the ground; twirled: 'twirl' on the step a twirl starts, or 'lift' when it lifted it in the air
+     *  (twirl: section 17l), else false */
     Object.assign(this, { walk: 50, run: 85, sprintSpeed: 125, sneak: 32, accel: 700, airAccel: 260, jumpSpeed: 220, coyote: .1, buffer: .12, climb: true, climbMax: 82,
       vault: 14, gapAssist: true, hopMax: 48, rollAt: 26, hurtAt: 72, turn: 14, facing: 0, crouch: false, sprinting: false, action: null, fell: 0, hurt: false,
       inHazard: false, lastSafe: null, climbAny: false, climbSpeed: 34, wall: null, glide: false, glideMin: 24, glideSink: 26, glideSpeed: 72, lift: 0, gliding: false,
       staminaMax: 0, staminaRegen: 35, tire: Object.assign({}, MOVER_TIRE), exhausted: false, acrobatics: false, trick: null, jumpN: 0, skidding: false, slammed: false, bonked: false,
       grab: false, holding: null, lifting: false, threw: false, lively: false, pushing: null, teetering: null, balancing: false, panting: false, fidget: null, idle: 0,
-      falling: 0, stun: 0, downed: false, mercy: 0, swim: false, swimming: false, splash: 0, ledge: false, hanging: null, caught: false, shimmySpeed: 22, stomped: false, stompN: 0 }, o);
+      falling: 0, stun: 0, downed: false, mercy: 0, swim: false, swimming: false, splash: 0, ledge: false, hanging: null, caught: false, shimmySpeed: 22, stomped: false, stompN: 0, twirled: false }, o);
     if (this.stamina === undefined) this.stamina = this.staminaMax;   // stamina: what is left (full to start)
     this._coy = 0; this._jb = 0; this._peak = this.z; this._land = 0; this._leap = false;
   }
@@ -9150,6 +9238,17 @@ class Mover extends Body {
    *  anything with x, y, r and h (z: its feet, 0 by default; vz when it moves up or down); o: { bounce: the share of its
    *  jump speed it springs with (.8), reach, band }. Returns 'stomp', 'slam' (out of a slam) or false */
   stomp(thing, o) { return !!this._smHit && this._smHit(thing, o || {}); }
+  /** ask for a twirl (twirls: section 17l): it whirls round where it runs, jumps or falls, its arms flung out, for
+   *  twirlTime seconds, and once each time it is in the air a twirl lifts it. It starts as its step ends (twirled).
+   *  Returns true when it can start now: not with one on or just over, its hands full, knocked, crouched, gliding, in
+   *  an action, a dive, a slam, a long jump or a flip, on a wall, a ledge or the water; false in a kit whose game
+   *  never twirls */
+  twirl() { return !!this._twAsk && this._twAsk(); }
+  /** true once a twirl for each thing its arms reach: if (hero.twirlHit(foe)) hurt(foe). thing: anything with x, y, r
+   *  and h (z: its feet, 0 by default); reach: how far past its own edge the arms reach (twirlReach: 8) */
+  twirlHit(thing, reach) { return !!this._twHit && this._twHit(thing, reach); }
+  /** true while it twirls (section 17l) */
+  get twirling() { return this._twT > 0 && !this._twNo(); }
   /** a hit that lands (hits: section 17h). from: who or what hit it (anything with x and y: it is thrown the other way),
    *  or the way it is thrown (an angle or [dx, dy]). It is shoved back and flinches (stun: seconds without control), or
    *  with { down: true } is thrown onto its back, lies there and gets up (downed, until it stands). o: { speed, up: the
@@ -9173,6 +9272,7 @@ class Mover extends Body {
     if (sw) map = sw;
     this._step(dt, map, ctl, view);
     if (sw) this._swPost(map);
+    if (this._twStep && !this._gbIn) this._twStep(dt, ctl);   // (a twirl: section 17l)
     if (this.lively && this._lv && !this._gbIn) this._lv(dt, map);   // (the reactions read the finished step: section 17g)
     return this;
   }
@@ -9365,6 +9465,7 @@ class Mover extends Body {
     if (this.hanging && this._lgRig) return this._lgRig(extra);   // (from a ledge: section 17j)
     if (this.wall) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, climb: true }, extra);
     if (this.gliding) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: 0, facing: this.facing, hang: true, hangZ: 36 }, extra);   // under the sail
+    if (this._twT > 0 && !this._twNo()) return this._twRig(extra);   // (twirling: section 17l)
     return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, crouch: this.crouch, sprint: this.sprinting, land: this._land }, this.lively && this._lvRig ? this._lvRig(extra) : null, this._acRig && this._acRig(), this._gbRig && this._gbRig(), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, extra);   // (the reactions' poses: section 17g; the acrobatic moves': 17e; a held thing and a throw: 17f; springing off a stomp: 17k)
   }
 }
@@ -10063,7 +10164,7 @@ Object.assign(Mover.prototype, {
     if (Math.hypot(this.x - thing.x, this.y - thing.y) >= (this.r || 5) + tr + reach || this.z > top + 1 || this.z < top - band) return false;
     const slam = t === 'slam' || this.stomped === 'slam', k = (o.bounce !== undefined ? o.bounce : this.stompBounce !== undefined ? this.stompBounce : .8) * (slam ? 1.2 : 1);
     if (!more) this._smF = this.vz;
-    this.trick = null; this._acFl = null; this._acPh = 0; this._acDv = false;   // (a trick ends here, and it may dive again)
+    this.trick = null; this._acFl = null; this._acPh = 0; this._acDv = this._twA = false;   // (a trick ends here, it may dive again, and a twirl lifts it again)
     if (this.acrobatics) { this._acW = 0; if (!this._acN) this._acN = 1; this._acZ0 = top; }   // (a jump off the head is the chain's next)
     const b = this.jumpSpeed * k + Math.max(0, thing.vz || 0);   // (it is not moved: it springs the harder by what it has sunk under the top, to rise as high over it)
     this.vz = Math.max(more ? this.vz : 0, b > 0 ? Math.sqrt(Math.max(0, b * b + 2 * this.gravity * (top - this.z))) : 0);
@@ -10085,6 +10186,52 @@ Object.assign(Mover.prototype, {
     this._jb = 0; this.vz = this.jumpSpeed; this._peak = this.z; this.gliding = false;
     if (ac) this._acJump(mx, my, Math.hypot(mx, my) > .08);
   }
+});
+
+/* =============================================================================
+ * 17l. MOVER TWIRL  the ground views' body whirls round, its arms flung out, as the Platformer does (section 16f), by
+ *    the same names: a hit for whatever its arms reach, and in the air a small lift.
+ *      if (game.input.pressed('attack')) hero.twirl();
+ *      hero.update(dt, map, game.input);
+ *      for (const f of foes) {
+ *        if (hero.stomp(f) || hero.twirlHit(f)) hurt(f);
+ *        else if (!hero.invulnerable && !hero.twirling && E.overlap(hero, f) && hero.z < f.z + f.h) { hp--; hero.knock(f); }
+ *      }
+ *    twirl() asks for one (so does an input action named twirl, or an intent's twirlPressed: a press is kept for a
+ *    moment). It starts as the step ends: twirled is 'twirl' on that step, and for twirlTime seconds (.45) twirling is
+ *    true. It walks, runs, jumps and falls as ever while it whirls. In the air, a twirl that finds it rising slower
+ *    than twirlLift of its jump speed (.5; 0: no lift) throws it up at that speed (twirled is 'lift'): once, until
+ *    it stands, takes hold of something or stomps. Another may start a fifth of a second after one ends. No twirl
+ *    with its hands full, carried, knocked, crouched, gliding, in the hazard, in an action (a roll, a vault, a climb
+ *    up), a dive, a slide, a slam, a long jump or a flip, on a wall or a ledge, or afloat; one of these beginning ends
+ *    it. twirlHit(thing, reach) is true once a twirl for each thing (x, y, r, h; z: its feet) whose edge is within
+ *    reach of its own (twirlReach: 8, the arms' length) and level with it: the game says what a hit costs the
+ *    thing. The rig turns twirlTurns times (2), fast and then slower, in the held pose 'twirl' (state pose: 'twirl'
+ *    with spin: any rig may be asked for it, where this section is). In a section of its own: a kit whose game
+ *    never twirls leaves it out
+ * ============================================================================= */
+if (!HUMANOID_POSES.twirl) HUMANOID_POSES.twirl = _twirlPose;   // (the Platformer's: section 16f; a kit without that body keeps the pose for this)
+Object.assign(Mover.prototype, {
+  // twirl(): see mover.twirl
+  _twAsk() { this._twQ = true; return !(this._twT > 0) && !(this._twCD > 0) && !this._twNo(); },
+  // may it not twirl now? 0: it may; 1: no; 2: no, it holds on to something (and a twirl in the air lifts it again)
+  _twNo() {
+    if (this.wall || this.hanging || this.swimming) return 2;
+    const t = this.trick;
+    return this.action || this.gliding || this.stun > 0 || this.downed || this.inHazard || this.heldBy || this.thrown || this.holding || this.lifting || this._gbT > 0 || this.crouch || this._acFl || this._acBk > 0 || t === 'dive' || t === 'slide' || t === 'slam' || t === 'long' ? 1 : 0;
+  },
+  // the twirl's step (update's, as the step ends)
+  _twStep(dt, ctl) { _twirlStep(this, dt, ctl, this.jumpSpeed); },
+  // twirlHit(thing, reach): see mover.twirlHit
+  _twHit(thing, reach) {
+    if (!(this._twT > 0) || !thing || thing === this || this._twNo() || this._twSeen.includes(thing)) return false;
+    const r = reach !== undefined ? reach : this.twirlReach !== undefined ? this.twirlReach : 8, tz = thing.z || 0, th = thing.h === undefined ? 16 : thing.h;
+    if (Math.hypot(this.x - thing.x, this.y - thing.y) >= (this.r || 5) + (thing.r === undefined ? 5 : thing.r) + r || tz >= this.z + this.h || tz + th <= this.z) return false;
+    this._twSeen.push(thing);
+    return true;
+  },
+  // the rig's state while it twirls (rigState's)
+  _twRig(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, land: this._land }, _twirlRig(this, 1), extra); }
 });
 
 /* =============================================================================
@@ -13520,7 +13667,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/mode7.js ---- */
 /*!
-my-3D2dge module MODE7 v0.135.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
+my-3D2dge module MODE7 v0.136.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 

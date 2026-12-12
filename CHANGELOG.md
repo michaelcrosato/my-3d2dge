@@ -5,6 +5,34 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.136.0 (2026-12-12)
+
+- **Animation**: the hero twirls. `hero.twirl()` on a button of yours (or an input action named `twirl`, or an
+  intent's `twirlPressed`) whirls either body round twice in .45 seconds with its arms flung straight out: up on
+  one foot on the ground, its legs together in the air, its hair trailing. It moves as ever through it (it runs,
+  turns, jumps and falls), and the first twirl in the air throws it up at half its jump speed: a little more height
+  and time to make a far ledge, once until it stands, stomps or takes hold of something again.
+- **Engine**: `hero.twirlHit(thing, reach)`, each step for each enemy, is true once a twirl for each thing within
+  its arms' reach and level with it, on the step it comes into reach: `if (hero.stomp(f) || hero.twirlHit(f))
+  hurt(f); else if (!hero.invulnerable && !hero.twirling && touching) hero.knock(f);`. The thing is the game's:
+  nothing of it is changed. `hero.twirling` is true while one is on and `hero.twirled` is `'twirl'` or `'lift'` on
+  the step it starts; the next may start a fifth of a second after one ends, and a press a moment early is kept.
+  A body does not twirl knocked, carried, with its hands full, holding on to anything, swimming, ducked, or in a
+  roll, a dash, a dive, a slam, a long jump or a flip, and one of those beginning ends it. Its numbers:
+  `twirlTime`, `twirlLift` (0 for no lift), `twirlReach` (8), `twirlTurns` (2). Both `E.Platformer` and `E.Mover`
+  have it (sections 16f and 17l), with nothing to turn on. The rig's part is a held pose, `'twirl'`, with `spin`
+  for the turn. Not in the agent edition.
+- **Engine**: a game that never twirls is as it was: both bodies and their rigs are as in 0.135.0, state for state,
+  joint for joint and pixel for pixel (each body has a new member, `twirled`). A kit carries the twirl only when
+  its game twirls (`platformertwirl`, `movertwirl` in the kit diet). The kits in the repository do not: the three
+  with the Platformer grow by the API card's new entry and the hooks for it (883 or 890 bytes), the one with the
+  Mover by 611, the others by the names of the two sections they leave out (39 or 46 bytes).
+- **Tools**: `npm run test:twirl` (`tools/twirl-test.mjs`, no browser): 127 checks of both bodies' twirl: how it is
+  asked for and its times, that a run and a jump go step for step as without it, the lift and what gives it back,
+  everything that stops it, what `twirlHit` reaches, the figure in every view, and long random play with every
+  option on.
+- **Docs**: the API card and the guide have a Twirls entry for each body.
+
 ## 0.135.0 (2026-12-12)
 
 - **Animation**: the hero stomps. Both bodies come down on a thing's top and spring off it: each step, for each
