@@ -49,19 +49,21 @@ Only the owner can do these. Tell Claude what you find (a line is enough); each 
   ways: `docs/HANDOFF-CONTROLS.md` part 1. Gyro aim's drift first: set the controller down, pick it up, aim slowly.
   D118 rests on the firmware taking the gyro's bias out, which no real controller has confirmed. If the aim creeps,
   record a session (Settings, Tools): it replays exactly.
-- **The 31 notes to check** on the Notice Board of `index.html`'s home, the Waystone Hall (its bar's **To check**; or
-  the list's **To check** section, `index.html#list`): 29 from the genre plan (`docs/HANDOFF-REVIEW.md` part 1) and 2
-  from the controls standard.
-- **The front door**, the Waystone Hall (`index.html`'s home since v0.113.0: D123, `docs/HANDOFF-FRONT.md`), on a phone
-  through 52in1 and on a TV with a DualSense: the opening and the Wanderer's landing; the bar's **To check**, one tap
-  from the first paint; a note's round trip (its Play, then back: the note marked tried, the next one's card open); a
-  kit note's round trip inside 52in1, by the hub's back and by the phone's (does it step the frame back to the hall,
-  or close the game? `docs/HANDOFF-FRONT.md` section 8, question 10); the Ember Gate's Continue; and section 8's ten
-  questions (`docs/HANDOFF-FRONT.md`), each with a default that stands until you answer. On the phone from a web
-  address, does the back gesture with a card open close the card? In 52in1, where a card closes with its Back or
-  ○, does the gesture step the frame back or close the game (the engine guards Back only in a page of its own)? On
-  the TV, the list (**Every page**) by pad. (Not a To check note: a note's link must be a page of the file, a
-  `?play=` route, and the home is none.)
+- **The 31 notes to check** on the Notice Board in the Workshop of `index.html`'s home, Emberdeep (its title's **TO
+  CHECK**; or the list's **To check** section, `index.html#check`): 29 from the genre plan (`docs/HANDOFF-REVIEW.md`
+  part 1) and 2 from the controls standard.
+- **The home**, Emberdeep (`index.html`'s since v0.121.0: D139, `docs/HANDOFF-MUSEUM.md`), on a phone through 52in1
+  and on a TV with a DualSense: its title the first paint, **TO CHECK** and **EVERY PAGE** one tap from it; Emberhold's
+  Lantern Quarter, the Hall of the Road (its exhibits, their dioramas and panels, Wren's tour) and the Workshop (its
+  stations, the Notice Board's inbox); a note's round trip (its PLAY, then back: the note marked tried, its panel open
+  again); a kit note's round trip inside 52in1, by the hub's back and by the phone's (does it step the frame back to
+  the Workshop, or close the game? `docs/HANDOFF-FRONT.md` section 8, question 10); and the questions still open, each
+  with a default that stands until you answer: `docs/HANDOFF-MUSEUM.md` section 8 and the five of
+  `docs/HANDOFF-FRONT.md` section 8 that outlived the hall. On the phone from a web address, does the back gesture
+  with a panel open close the panel? In 52in1, where a panel closes with its BACK or ○, does the gesture step the
+  frame back or close the game (the engine guards Back only in a page of its own)? On the TV, the list (**EVERY
+  PAGE**) by pad. (Not a To check note: a note's link must be a page of the file, a `?play=` route, and the home is
+  none.)
 
 ### B2. Read the calls made without you
 
@@ -78,7 +80,8 @@ Each is reversible: a revert undoes it. Say which to undo.
 | D119 | the engine's tap is its own finger's | v0.108.2 |
 | D121 | a tall toast with no card to lie under: the prompt sinks under it, then the toast is set tight, then no taller than its room, its last lines faded | v0.108.7 |
 | D122 | a kit's card leaves out its pieces on what its engine leaves out; the kits stay past their soft budgets, by the controls standard; every 2D kit keeps the platform map (6,900 tokens) only for its title's floor: drawing the title another way is your call | v0.108.8 |
-| D123 to D132 | the front door: the Waystone Hall as the home (dark until v0.113.0), the root's early engine and its fallback, the build's play step, the hall's words, returns by the address, the replay of the root, tried marks, the opening, phones unlit, DOCTRINE's one-tap rule | v0.109.0 to v0.113.0; D130 amended in v0.112.0 (an upright phone at zoom 1), D132 in v0.115.0 (the bar's hold English's alone) (`docs/HANDOFF-FRONT.md`) |
+| D127 to D129, D132 | the front door's calls that outlived the hall (D139 supersedes the rest of D123 to D134): returns by the address, the replay of the root, tried marks, DOCTRINE's one-tap rule | v0.109.0 to v0.113.0; D132 amended in v0.115.0 (`docs/HANDOFF-FRONT.md`) |
+| D135 to D139 | the Lantern Quarter: a house is the town scene with another map; the quarter east of the square, open from the first step; the Waystone Hall an exhibit of the museum it led to; Wren, the curator; Emberdeep the play file's home, the hall retired | v0.118.0 to v0.121.0 (`docs/HANDOFF-MUSEUM.md` section 7) |
 
 ### B3. The plan that replaces co-op
 
@@ -91,9 +94,11 @@ Yours to give. `docs/HANDOFF-COOP.md` was scrapped for it in v0.108.3; its text 
   check; what isn't acted on goes in `docs/FEEDBACK-LOG.md` (F10 is the last source).
 - **The controls:** D113's rows of three, if a thumb meets the third button on a narrow phone
   (`docs/HANDOFF-CONTROLS.md` part 3); the gyro's rule, if a real controller creeps (its recorded session replayed).
-- **The front door:** each answer to `docs/HANDOFF-FRONT.md` section 8 becomes a change (D130 or D129 amended for
-  questions 4 and 6; `src/front/DESIGN.md`'s Open questions brought up to date); then that file goes, every reference
-  to it repointed (A8's list).
+- **The front door:** each answer to the five questions of `docs/HANDOFF-FRONT.md` section 8 that outlived the hall
+  becomes a change (D129 amended for question 6; `src/emberdeep/DESIGN.md` brought up to date); then that file goes,
+  every reference to it repointed.
+- **The quarter:** each answer to `docs/HANDOFF-MUSEUM.md` section 8 becomes a change, the decision it touches (D135 to
+  D139) amended.
 - **D55:** the compact edition split, dropped or kept, as the owner says.
 - **A call the owner undoes:** reverted in its own commit; its decision says so.
 - **The handoffs:** a part done, its line goes. `docs/HANDOFF-REVIEW.md`, `docs/HANDOFF-CONTROLS.md` and

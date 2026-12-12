@@ -628,6 +628,31 @@ for (const [id] of playPages('.')) {
   check(r.key === PLACE[id] && !r.top && !errors.length, `?#${id} (its way home): before ${PLACE[id]}, nothing open`, `?#${id}: ` + JSON.stringify(r) + ' ' + errors.slice(0, 2).join(' | '));
   await ctx.close();
 }
+// leaving by PLAY: the address names where he stood (#at/<key>), so the browser's Back comes back to it, its panel open
+// (D127); the address's language (?lang=, as 52in1 passes it) goes into the page, and the page's way home, which drops
+// it, gets it back
+{
+  const { page, ctx, errors } = await rootPage('?lang=en-XA#at/line/emberwell');
+  const panelOn = key => page.waitForFunction(k => window.__ed && __ed.UI.top() && __ed.UI.top().id === 'exhibit' && __ed.TOWN.quarter.panel.X && __ed.TOWN.quarter.panel.X.key === k, key, { timeout: 30000 }).then(() => true, () => false);
+  await emberdeepUp(page).catch(() => {}); await panelOn('line/emberwell'); await page.waitForTimeout(300);
+  await page.evaluate(() => window.history.replaceState(null, '', '?lang=en-XA#museum'));   // (as if he had walked there from the door)
+  await Promise.all([page.waitForURL(u => /[?&]play=arena\b/.test(u), { timeout: 15000 }).catch(() => {}), page.keyboard.press('Enter')]);
+  const out = await page.evaluate(() => location.search);
+  await page.waitForSelector('a.to-labs', { timeout: 30000 }).catch(() => {});
+  await page.goBack().catch(() => {});
+  await emberdeepUp(page).catch(() => {});
+  const backOpen = await panelOn('line/emberwell'), backAt = await page.evaluate(() => location.search + location.hash);
+  await page.goForward().catch(() => {});
+  await page.waitForSelector('a.to-labs', { timeout: 30000 }).catch(() => {});
+  await Promise.all([page.waitForURL(u => !/[?&]play=/.test(u), { timeout: 15000 }).catch(() => {}), page.locator('a.to-labs').click().catch(() => {})]);
+  await emberdeepUp(page).catch(() => {}); await page.waitForTimeout(400);
+  const home = await page.evaluate(() => ({ search: location.search, hash: location.hash, inside: __ed.ED.L && __ed.ED.L.inside, top: __ed.UI.top() && __ed.UI.top().id }));
+  check(out === '?play=arena&lang=en-XA', 'PLAY carries the address\'s ?lang= into the page (?play=arena&lang=en-XA)', 'PLAY went to ' + out);
+  check(backOpen && backAt === '?lang=en-XA#at/line/emberwell', 'the browser\'s Back: Emberwell\'s exhibit, its panel open (the address PLAY wrote: ?lang=en-XA#at/line/emberwell)', 'Back: ' + backAt + (backOpen ? '' : ', no panel'));
+  check(home.search === '?lang=en-XA' && home.hash === '#arena' && home.inside === 'museum' && !home.top && !errors.length,
+    'the page\'s way home (All labs: ?#arena) gets the language back (?lang=en-XA#arena), in the museum, nothing open', 'the way home: ' + JSON.stringify(home) + ' ' + errors.slice(0, 2).join(' | '));
+  await ctx.close();
+}
 // the hall's old addresses
 for (const [address, want] of [['#hall', s0 => s0.emberhold && !s0.inside], ['#gate', s0 => s0.inside === 'museum' && s0.open === 'line/emberdeep'], ['#board', s0 => s0.inside === 'workshop' && s0.top === 'inbox'],
   ['#board/' + keyOf(CHECK, CHECK.entries[1]).split('/')[1], s0 => s0.inside === 'workshop' && s0.open === keyOf(CHECK, CHECK.entries[1])], ['#wing/road', s0 => s0.inside === 'museum'], ['#wing/forge', s0 => s0.inside === 'workshop']]) {

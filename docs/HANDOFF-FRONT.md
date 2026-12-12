@@ -1,5 +1,12 @@
 # Handoff: the front door (the Waystone Hall)
 
+> **Status (2026-12-12, at v0.121.0):** retired with the hall. Emberdeep has been the play file's home since v0.121.0
+> (D139, `docs/HANDOFF-MUSEUM.md`): `src/front/` and `tools/front-test.mjs` are gone (their last text: `git show
+> @@M3@@:src/front/DESIGN.md`, and that commit's other files), and what lasted of the hall lives in Emberdeep's
+> Lantern Quarter (`src/emberdeep/DESIGN.md`) and in D123 to D132 as D139 supersedes them. This file stays only for
+> section 8's questions that still apply, now to the quarter (2, 3, 5, 6 and 10; the others went with the hall); the
+> rest is the record of what was built, its facts v0.115's.
+>
 > **Status (2026-12-10, at v0.115.3):** done. A1 to A8 are merged, v0.109.0 to v0.115.1 ([Progress](#progress)), and
 > the Waystone Hall has been the play file's home since v0.113.0 (A5). Main's full `npm test` passes after A8: all 32
 > suites in 74 min 36 s, after v0.115.2's fix forward of one test check (the run after A8 had passed 31 of 32); after A7
@@ -2269,53 +2276,29 @@ Each is reversible (a revert undoes it), made in its own commit, flagged in its 
 
 ## 8. Questions for the owner
 
-Each has a proposed default the run goes ahead with; an answer becomes a change in A7, or later.
-At A7 the owner had not answered: the proposed defaults stand (A7). D129 and D130 record questions 6 and 4 (their
-Answered lines); the rest, each "nothing changes", are in `src/front/DESIGN.md`'s Open questions, and each is still what
-the code does (checked in A7's facts check; question 2's facts brought up to date by A7's call on the list's anchors).
-1. **The name.** "The Waystone Hall", after Ilsa's waystone, which is the directory. Or "The Rune Hall" (Emberdeep's
-   own name for the room) or "The Ember Gate". It is no line today: the hall never shows its name (its rooms are
-   lines: `front.wing.hall` is "The Rune Hall", `src/front/20-world.lines.json:8`). The name lives in the docs A5 and A7
-   write (the README, :5, :121, :125, :351, :368; `DOCTRINE.md:188`; D123 and D132 with D87's mark,
-   `docs/HANDOFF-FINISH.md` B1 and B2, :52, :55, :84; `CLAUDE.md`, `src/front/DESIGN.md`), in comments
-   (`src/front/00-core.js:2`, `page/head.html:2`, `page/list-tail.js:2`, the tools' headers: `tools/build.mjs:129`,
-   :298, `tools/play.mjs:3`, `tools/labs-test.mjs:8`, :86, `tools/replay.mjs:10`, :85, `tools/replay-test.mjs:19`,
-   `tools/test-run.mjs:47`, `tools/front-test.mjs:1`), in the Labs template's head comment
-   (`src/labs.template.html:14`, which every build copies into `examples/labs.html` and `index.html`), in two suites'
-   printed headings (`tools/front-test.mjs:238`, `tools/replay-test.mjs:207`), in the lines block's brief
-   (`src/front/00-core.lines.json:24`) and in the build's log (`tools/build.mjs:338`). So a new name is a docs,
-   comments and template change, rebuilt; the logged decisions keep their words.
-2. **52in1's hold.** 52in1 holds a game for a quick look when its code sends its own page elsewhere. The hall leaves by
-   clicking a real anchor after your tap or press: the list's own, or, when the address carries `?lang=` (as 52in1
-   passes it) or for another hero's Continue or Open and record, a hidden copy it makes and appends to the page for that
-   click (the `leave` scene, `leaveScene` in `src/front/50-arrive.js`). Since A7 the list's own anchors carry `?lang=`
-   where the address has it (3.6's Leaving), so under 52in1 a card's Play clicks the list's own anchor too, and only
-   Open and record's is a copy. The file already sends its frame home from Emberdeep's All labs. Is a click on a real
-   anchor from a game's handler fine, or should the cards show a real link? Proposed: the click on a real anchor after
-   your tap or press, as the hall does since A2 (`leaveScene`'s `a.click()`); if 52in1 holds the hall's Play, the cards
-   show a real link.
+Since v0.121.0 (D139) the hall is retired, and questions 1, 4, 7, 8 and 9 went with it: they asked of the hall alone
+(its name, its opening, its reading of Emberdeep's save, a light-bar colour for each of its wings, and whether it was
+`docs/HANDOFF-FINISH.md` B3's plan). The other five still apply, to Emberdeep's Lantern Quarter, and keep their
+numbers, as D129's Answered line cites question 6. Each has a default that stands until the owner answers.
+2. **52in1's hold.** 52in1 holds a game for a quick look when its code sends its own page elsewhere. The quarter's PLAY
+   (an exhibit's, a station's, a note's) leaves after your tap or press by `location.assign` (`TOWN.open`,
+   `src/emberdeep/57-quarter.js`), as Emberdeep's All labs always has; the hall clicked a real anchor instead (the
+   list's own). Is a page change from a game's handler fine inside 52in1? Proposed: nothing changes; if 52in1 holds the
+   quarter's PLAY, its panels show a real link.
 3. **Storage in 52in1's frame.** Its catalogue says games keep their storage; the engine's comment (engine:321-323)
-   says a sandboxed frame has none. The hall works either way, but tried marks, the opening's once a version and the
-   Gate's Continue need storage. Which is it on your devices? Proposed: nothing changes; without storage the marks
-   last the visit (3.8).
-4. **The opening.** Proposed: in full on the first visit of each version, else a 0.6 s iris, never on a return. Or
-   every visit, or once ever.
-5. **The way home.** On a TV the starters (`?play=2d`, `?play=3d`) and a lab, Scarfrunner (and the Vehicle Lab and the
-   Track Lab, until v0.117.0 deleted them: D134), have no way home but the hub. Should the engine's pause menu gain an
-   "All pages" item for pages inside the play file? That is an engine change: its own plan and a full suite. Proposed:
-   not in this run (no engine change: section 10); their way home stays Back or the hub.
-6. **Tried marks.** Proposed: a note stays tried until its words change. Or every mark clears with each version.
-7. **`ed:card`.** Should Emberdeep publish a small card (name, level, depth) for the front door, through a part
-   listening on its BUS, instead of the hall reading its save under a drift check? Proposed: no; the hall reads the
-   save, never writes it, under the drift check (section 10's Out of scope, 9).
-8. **The DualSense's light bar,** a colour per wing (through the hub's channel)? Out of this run's scope.
-9. **Is this the plan `docs/HANDOFF-FINISH.md`'s B3 waits for** (the plan that replaces co-op)? If so, B3 can point
-   here. Proposed: B3 stays as it is until you say.
+   says a sandboxed frame has none. Emberdeep works either way, but its save, the notes' tried marks and the exhibit a
+   page's way home comes back to need storage. Which is it on your devices? Proposed: nothing changes; without storage
+   the marks last the visit.
+5. **The way home.** On a TV the starters (`?play=2d`, `?play=3d`) and a lab, Scarfrunner, have no way home but the
+   hub. Should the engine's pause menu gain an "All pages" item for pages inside the play file? That is an engine
+   change: its own plan and a full suite. Proposed: not yet; their way home stays Back or the hub.
+6. **Tried marks.** Proposed: a note stays tried until its words change. Or every mark clears with each version. (The
+   Workshop's Notice Board keeps the hall's marks, under the same key: D129.)
 10. **The hub's back.** 30 of the 31 notes open the 2D or 3D edition, which have no All labs link. Inside 52in1 a
-    note's round trip needs the hub's back (or a phone's back gesture) to step the frame back to `#board/<slug>`.
-    Does it, or does it close the game? Proposed: nothing changes in the hall; if the hub's back closes the game, the
-    reopened file opens on the rune circle (`routeOf` in `src/front/50-arrive.js`), and the note stays untried until
-    its card's Mark tried (`40-cards.js:204`; D129).
+    note's round trip needs the hub's back (or a phone's back gesture) to step the frame back to the note's place
+    (`#at/check/<slug>`, which its PLAY writes into the address before it leaves). Does it, or does it close the game?
+    Proposed: nothing changes; if the hub's back closes the game, the reopened file opens on Emberdeep's title, and the
+    note is marked tried already (its PLAY marks it; D129).
 
 ## 9. Engine gaps, for the feedback log
 

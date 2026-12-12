@@ -775,9 +775,22 @@ function QTR_plate(r, g, x, y, z, text) {
 /* ---------- PLAY: the page as the list's own link opens it, remembered (a page's way home finds the exhibit it was
  * opened from first: TOWN.route), the hero saved before he goes ---------- */
 function QTR_go(X, href) {
-  E.store.set('ed:quarter:left', { key: X.key, pid: X.entry.pid });
+  const lang = QTR_lang();
+  E.store.set('ed:quarter:left', lang ? { key: X.key, pid: X.entry.pid, lang } : { key: X.key, pid: X.entry.pid });
   if (ED.hero && !ED.demo) saveGame();
-  TOWN.open(QTR_href(href));
+  // the address names where he stood (#at/<key>, its ?query kept), so the browser's Back comes back to it, its panel
+  // open (returns ride the address, D127); a replay never rewrites its recorded address
+  if (!(E.session && E.session.replaying)) try { window.history.replaceState(window.history.state, '', location.pathname + location.search + '#at/' + X.key); } catch (e) { /* no history */ }
+  TOWN.open(QTR_withLang(QTR_href(href), lang));
+}
+/** the address's language (?lang=, as 52in1 passes it): PLAY carries it into the page it opens, and the way home puts it
+ *  back where that page's link dropped it (TOWN.route), as the hall did (D139) */
+const QTR_lang = () => { try { return new URLSearchParams(location.search).get('lang') || ''; } catch (e) { return ''; } };
+/** an address with lang=<l> added to its query (before its #hash), unless it has one */
+function QTR_withLang(h, l) {
+  if (!l || !h || /[?&]lang=/.test(h)) return h;
+  const i = h.indexOf('#') < 0 ? h.length : h.indexOf('#'), q = h.slice(0, i);
+  return q + (q.includes('?') ? (/[?&]$/.test(q) ? '' : '&') : '?') + 'lang=' + encodeURIComponent(l) + h.slice(i);
 }
 
 /* ---------- the exhibit panel (3.7): an exhibit's plaque in full ----------
@@ -1084,8 +1097,13 @@ TOWN.route = link => {
   if (at) { const X = all.find(p => p.key === at[1]); return X ? { inside: X.room, at: X.key, open: true } : null; }
   const left = E.store.get('ed:quarter:left', null), mine = left && left.pid === link ? all.find(p => p.key === left.key) : null;
   const X = mine || all.find(p => !p.note && !p.folded && p.entry.pid === link) || all.find(p => p.entry.pid === link);
+  // back from the page PLAY opened, by a link that dropped the language PLAY carried in: the address gets it back, so
+  // the next PLAY carries it on (a replay never rewrites its recorded address)
+  if (X && mine && left.lang && !QTR_lang() && !(E.session && E.session.replaying)) {
+    try { window.history.replaceState(window.history.state, '', QTR_withLang(location.pathname + location.search + location.hash, left.lang)); } catch (e) { /* no history */ }
+  }
   return X ? { inside: X.room, at: X.key } : null;
 };
 /** for tests and tools (window.__ed.TOWN.quarter): the open panel, an exhibit's buttons, the places and the museum's plan */
-TOWN.quarter = { panel: QTR_PANEL, buttons: X => QTR_buttons(X).map(b => b.label), places: QTR_places, museum: QTR_museum, workshop: QTR_workshop, fill: QTR_fill, lens: QTR_LENS, href: QTR_href, fit: QTR_fit,
+TOWN.quarter = { panel: QTR_PANEL, buttons: X => QTR_buttons(X).map(b => b.label), places: QTR_places, museum: QTR_museum, workshop: QTR_workshop, fill: QTR_fill, lens: QTR_LENS, href: QTR_href, withLang: QTR_withLang, fit: QTR_fit,
   hash: QTR_hash, tried: QTR_tried, mark: QTR_mark, inbox: QTR_INBOX, copy: QTR_COPY };
