@@ -280,6 +280,7 @@ const townScene = {
     if (o.arrive === 'portal') { h.facing = h.aim = Math.PI / 2; h.inv = 1; P.ring(at.x, at.y - 22, 3, 22, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); P.glints(h.x, h.y, 12, 10, '#bff6ff', 16); }   // he steps out of the portal
     game.cam.snap = true; playSong(L0.music || 'town'); if (L0.mix) L0.mix(); saveGame();   // (mix: the town's song as heard here, muffled in a house)
     if (o.arrive === 'intro') { showCard('Emberhold', 'THE LAST LIT TOWN', null, 4); game.after(4.5, () => { notify('THE WAYSTONE IN THE SQUARE LEADS DOWN: WALK UP TO IT AND USE IT ({key:interact})', '#bff6ff', 5); notify('THE LANTERN QUARTER, EAST OF THE SQUARE, KEEPS THE TOWN\'S HISTORY', '#ffd27a', 5); }); }
+    if (L0.arrived) L0.arrived(o);   // (a room of the quarter, once he stands in it: #at/<key> opens its exhibit's panel, 57-quarter.js)
   },
   update(dt) {
     if (TOWN_HOLD.use && (UI.top() || talk.open)) TOWN_HOLD.use = null;   // (a panel or a talk opened mid-hold: the hold is over, no shop later; before the returns below)
@@ -362,6 +363,7 @@ function talkStep(dt) {
 }
 function townLife(dt) {
   const L0 = ED.L, h = ED.hero; for (const n of L0.npcs) updateNPC(n, dt); for (const b of L0.torches) b.t += dt; if (L0.theme && L0.theme.ambience) L0.theme.ambience(L0, dt);
+  for (const t of L0.things) if (t.lives && !t.dead) t.update(dt);   // (a thing that lives behind a panel: an exhibit's diorama, 57-quarter.js)
   const n = talk.open && L0.npcs.find(q => q.talking);
   if (n) h.facing = E.approachAng(h.facing, angTo(h, n), dt * 8);   // the hero turns to whoever he talks to
   h.rig.update(dt, { x: h.x, y: h.y, facing: h.facing, pose: UI.modal ? null : 'hips' });

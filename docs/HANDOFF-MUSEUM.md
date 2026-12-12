@@ -6,7 +6,8 @@ Emberdeep and a workshop of the labs. Then Emberdeep becomes the play file's hom
 parts, M1 to M5, each one pull request (section 6). Facts carry the file and line they were read from at v0.117.0
 (`63119e2`); check each against the code before building on it, and fix this file in the same pull request where
 it's wrong. M1 checked them all at v0.117.1 (five were wrong or loose: corrected in place) and changed the code some
-of them cite: where it moved a line, section 2.3 says where it is at v0.118.0.
+of them cite: where it moved a line, section 2.3 says where it is at v0.118.0. M2 checked those it builds on at
+v0.118.1 (all held) and moved four lines of `90-scenes.js`: section 2.3 says where they are at v0.119.0.
 
 ## Read this first
 
@@ -142,6 +143,8 @@ How this plan reads each point:
   waystone at `:45-46`, the tower at `:50`, `HOUSES` at `:55-74`, the south gate at `:127-128`. In `90-scenes.js`:
   `townScene.enter` at `:270-283`, `L.uses` at `:311-314`, `levelScene` at `:390`, `provingScene` at `:457`. The deep
   links at `99-start.js:1-2`.
+- **Moved by M2 (v0.119.0).** In `90-scenes.js`: `townScene.enter` at `:270-284`, `L.uses` at `:312-315`, `levelScene` at
+  `:392`, `provingScene` at `:459`.
 
 ## 3. The design
 
@@ -243,6 +246,16 @@ How this plan reads each point:
   - turns to greet the hero as the town's people do;
   - on Talk, tells the road's story, a line an exhibit, from the plaques' words (section 8, Q3: a default the owner
     may refuse).
+- **As built (M2).** Six slots round the carpet, every exhibit facing south (the camera's side in every view): the
+  road's five clockwise from the one before the door (1) to the road's end under the banner (5), the Waystone Hall by
+  the door on the east (`57-quarter.js` `QTR_ROAD`). The carpet winds from the door round the first exhibit, up
+  between the rows and east to the road's end. A plinth (its plaque's number; the hall's a star) carries a diorama
+  chosen by the page its entry opens (`QTR_DIO`); a page it has none for gets a framed card, so a new entry needs no
+  edit. The Emberwell's fighters are the engine's rigs and moves, small. A diorama `lives`: it runs on behind its
+  panel (`townLife`). The room's furniture made way: the benches went, the curator's desk became the visitors' ledger
+  on a lectern in the south-east corner, where Wren rests, and the banner hangs over the road's end. The annex: past
+  five, the rest of the road in a room of its own through an arch at the west end of the hall's north wall (`INSIDE.annex`,
+  two to a column, snaking, numbered on). Wren's tour stands her beside each exhibit, never on its viewing place.
 
 ### 3.5 The Workshop: the labs (M3)
 
@@ -283,6 +296,13 @@ How this plan reads each point:
   - The old hall addresses map: `#hall` to `#town`, `#wing/road` to `#museum`, `#wing/forge` to `#workshop`, `#board`
     to `#check`. A bookmark keeps working.
 - **A route before any save** makes a new hero with the town's starting kit, quietly: no intro card, no drop-in.
+- **As built (M2).** The build inlines the list's data in Emberdeep's page (`<!-- @labs-data -->`: 63.6 KB) with each
+  entry's addresses as the Labs page writes them from `examples/` and its play-file route (`route`: what M3 chooses the
+  Workshop's stations by, and a note's tried mark hashes); the play file's `prepare()` turns them into its
+  routes, so there PLAY is the list's own anchor (all 187 addresses match), and standalone the page's own file (its
+  short address at the tools' server). PLAY remembers its exhibit, so a page's way home finds the one it was opened from
+  first. `#quarter`, `#at/<key>` and `#<page id>` are M2's (`TOWN.route`, `99-start.js`); `#check` and the Workshop's
+  places come with M3, the old hall addresses with M4.
 
 ### 3.7 The panel (M2)
 
@@ -299,6 +319,10 @@ How this plan reads each point:
   moves by the d-pad.
 - **The look:** the town's dusk palette, the pixel font, the frame of Emberdeep's other panels. The exhibit's diorama
   keeps running behind the panel (modal panels pause a level; the town keeps living, `60-ui-core.js:5-6`).
+- **As built (M2).** In `57-quarter.js` (the plan allowed 57's own). Its number on the road beside when it was made;
+  PLAY and Back across it, the links two to a row (one too long for half a row, or alone, across it). Where its one
+  column is taller than the screen (a phone on its side), the words go beside the buttons, the buttons clear of the
+  touch bar's Back. The normal font for the words on a TV, held upright and on touch; the tiny one on a laptop.
 
 ### 3.8 Words (M5)
 
@@ -380,6 +404,10 @@ A new suite, `tools/quarter-test.mjs`, in `npm test` after `front` (and replacin
   - a controller's d-pad through a panel.
 - **Moving pieces** on game time only: 900 sixtieths at 60 and at 120 Hz give the same state (as the hall's group 18
   did). A recorded session in the museum plays back the same (`tools/replay.mjs`).
+- **As built (M2).** Groups 3 (the museum) and 4 (the routes) of `tools/quarter-test.mjs`: the museum's and the routes'
+  checks above, the devices' for its panel (and 844x390 with touch), the stretched list's annex walked on foot; a
+  session recorded in the museum replays the same (`tools/replay-test.mjs` case 12). The words' check (`?lang=en-XA`)
+  waits for M5, which makes them lines.
 - **Words.** Under `?lang=en-XA`, every word of the quarter's panels and signs is a line.
 - **M4 also:**
   - the root boots Emberdeep, its first paint the title;
@@ -407,8 +435,8 @@ Logged as the next free D numbers (D134 is the last at v0.117.0), each in its ow
 - **D135 (M1, logged).** The house is the town scene with another map: `ED.mode` stays `town`, `ED.L.inside` names
   the house.
 - **D136 (M1, logged).** The quarter is east, at the north edge, open from the first step.
-- **D137 (M2).** The Waystone Hall becomes an exhibit of the museum it led to.
-- **D138 (M2).** A curator, Wren, if the owner doesn't refuse (Q3).
+- **D137 (M2, logged).** The Waystone Hall becomes an exhibit of the museum it led to.
+- **D138 (M2, logged).** A curator, Wren, if the owner doesn't refuse (Q3).
 - **D139 (M4).** The play file's home is Emberdeep; the hall retires; D123 to D134 are superseded where they name it.
 - **D140 (M5).** The quarter's words are lines; Emberdeep's menus stay English until a plan of their own.
 
@@ -432,8 +460,8 @@ Each default stands until the owner answers.
 | Part | Version | Commit | Full test |
 | --- | --- | --- | --- |
 | The plan | v0.117.1 | `0c24f63` | |
-| M1 | v0.118.0 | (its squash merge: M2 adds it) | (after its merge) |
-| M2 | v0.119.0 | | |
+| M1 | v0.118.0 | `7ff0001` | passed: 32 suites in 55 min 5 s (2026-12-11) |
+| M2 | v0.119.0 | (its squash merge: M3 adds it) | (after its merge) |
 | M3 | v0.120.0 | | |
 | M4 | v0.121.0 | | |
 | M5 | v0.121.1 | | |

@@ -2673,6 +2673,9 @@ An entry:
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D135
   (`docs/HANDOFF-MUSEUM.md`, section 7), made without the owner's answer
 - **Landed in:** v0.118.0
+- **Later:** M2 (v0.119.0) adds two lines to the core in the same spirit: `townScene.enter` calls a room's `arrived(o)`
+  once he stands in it (`#at/<key>` opens its exhibit's panel), and `townLife` steps the things that live behind a
+  panel (an exhibit's diorama runs on while its panel is open, as the town's people do).
 
 ## D136 · 2026-12-11 · The Lantern Quarter is east of the square, its houses on the north edge, open from the first step
 
@@ -2700,3 +2703,41 @@ An entry:
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D136
   (`docs/HANDOFF-MUSEUM.md`, section 7), made without the owner's answer
 - **Landed in:** v0.118.0
+
+## D137 · 2026-12-12 · The Waystone Hall becomes an exhibit of the museum it led to
+
+- **Principle:** process (a design call on the owner's brief: "your call to fill any gaps or add anything or remove
+  anything")
+- **Call:**
+  - The Hall of the Road holds one exhibit the list doesn't name: the Waystone Hall, the play file's home from v0.113.0
+    to the flip (v0.121.0, M4). Its diorama is the Rune Hall in miniature: a slab of its flagstones, four pillars, two
+    braziers, its rune circle breathing round the waystone (`src/emberdeep/57-quarter.js`, `QTR_HALL`, `QTR_DIO.hall`).
+  - It stands by the door on the east, off the road's numbered order: history, a star on its plaque for a number, no
+    PLAY (its panel's one button is Back). Its words tell its dates and why it closed: the town took its stations in,
+    as the owner asked, the road to this museum and the labs to the Workshop next door.
+  - Its key is `museum/the_waystone_hall` (`#at/museum/the_waystone_hall` stands him before it, its panel open). It has
+    no page id, so no page's way home leads to it.
+- **Why:** the hall was the home for eight versions and the owner's brief retires it; the museum of the road to
+  Emberdeep is where its story belongs, and a player who knew the hall finds it there.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D137
+  (`docs/HANDOFF-MUSEUM.md`, section 7), made without the owner's answer
+- **Landed in:** v0.119.0
+
+## D138 · 2026-12-12 · A curator walks the Hall of the Road: Wren
+
+- **Principle:** process (a design call on the owner's brief: "your call to fill any gaps or add anything")
+- **Call:**
+  - Wren, Ilsa's apprentice, is a new townsperson (`def('npcs', 'wren', ...)` through the town's own step machine,
+    which `TOWN.kit` now lends the rooms: `npc`, `person`, `cue`; `src/emberdeep/56-town.js`), standing in the Hall of
+    the Road: a curator's green coat, a lantern in her left hand.
+  - She walks the road: a stop beside each exhibit in the road's order, facing it, her open hand toward it, then her
+    rest by the visitors' ledger at the door; she turns to greet the hero as the town's people do (a wave, a bubble).
+  - On Talk she tells the road's story, a piece a talk in its order, from the plaques' words (its number, title, when it
+    was made, its words), the Waystone Hall last; her first talk introduces her (`S.story`, which a townsperson may now
+    give in place of its shuffled lines).
+  - She keeps to the hall itself, never the annex; her stops leave the exhibits' own viewing places free.
+- **Why:** a museum with someone in it feels lived in, as the town's people make the town; she says the road in the
+  order it was made without the player reading every panel; the plan's question 3 has her as its default.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D138
+  (`docs/HANDOFF-MUSEUM.md`, section 7) and the default of its question 3, made without the owner's answer
+- **Landed in:** v0.119.0

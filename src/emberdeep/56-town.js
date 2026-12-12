@@ -982,10 +982,19 @@ function linesOf(S) {
     return extra && Math.random() < .4 ? [extra] : [L0[bag.pop()]];
   };
 }
-/** register a town NPC: the step machine drives it, the core frames it (bubbles, name tags, talk, service panels) */
+/** register a town NPC: the step machine drives it, the core frames it (bubbles, name tags, talk, service panels).
+ *  S.story(n, hero), where given, is what a talk says (the museum's curator tells the road in its order: 57-quarter.js);
+ *  else S.lines, an introduction first and the rest shuffled */
 function townNPC(id, S) {
   const lines = S.lines;
-  return def('npcs', id, Object.assign({ update: life, near: greet, talkR: 30 }, S, { lines: linesOf(Object.assign({}, S, { lines })) }));
+  return def('npcs', id, Object.assign({ update: life, near: greet, talkR: 30 }, S, { lines: S.story || linesOf(Object.assign({}, S, { lines })) }));
+}
+/** a townsperson in a place (Emberhold, or a room of the quarter): on the step machine from its first step, holding its
+ *  items, solid (the hero walks round them) */
+function townsfolk(Lv, id) {
+  const n = makeNPC(id); n.items = n.S.items ? n.S.items() : []; hookRig(n); n.k = 0; Lv.npcs.push(n);
+  addThing(Lv, { kind: 'npcBody', n, x: n.x, y: n.y, r: 4 * (n.rig.o.size || 1), solid: true, keep: true, update() { this.x = n.x; this.y = n.y; } });
+  return n;
 }
 /** attack states from a move spec at time u of a strike cycle (wind / active / recover shares) */
 function strike(spec, u, a = .45, b = .12) { return u < a ? { spec, phase: 'wind', u: u / a } : u < a + b ? { spec, phase: 'active', u: (u - a) / b } : { spec, phase: 'recover', u: (u - a - b) / (1 - a - b) }; }
@@ -1571,13 +1580,11 @@ function buildTown(o = {}) {
   // back out of a house of the quarter (o.arrive 'door', o.from its id): on its step, facing out (townScene.enter turns him)
   const out = o.arrive === 'door' && HOUSES.find(Hs => Hs.id === o.from && Hs.name);
   if (out) { const D = out.door, n = FN[D.face], p = onFace(out, D.face, D.at, 0, 22); Lv.start = { x: p[0], y: p[1], facing: Math.atan2(n[1], n[0]) }; }   // (a pace past its use: no prompt to step straight back in)
+  if (o.arrive === 'quarter') Lv.start = { x: ARCH.x - 24, y: (ARCH.y0 + ARCH.y1) / 2, facing: 0 };   // (#quarter: in the archway's mouth on the town's side, facing up the lane)
   addThing(Lv, waystoneThing()); addThing(Lv, towerThing()); Lv.drawWaystone = true;
   dressTown(Lv);
   Lv.duchess = addThing(Lv, chickenThing()); addThing(Lv, catThing(98, 144)); Lv.broomHeld = false; Lv.broomAt = null; TWN.pray = 0; TWN.heat = 0;
-  for (const id of TWN_NPCS) if (REG.npcs[id]) {
-    const n = makeNPC(id); n.items = n.S.items ? n.S.items() : []; hookRig(n); n.k = 0; Lv.npcs.push(n);
-    addThing(Lv, { kind: 'npcBody', n, x: n.x, y: n.y, r: 4 * (n.rig.o.size || 1), solid: true, keep: true, update() { this.x = n.x; this.y = n.y; } });   // people are solid: the hero walks round them
-  }
+  for (const id of TWN_NPCS) if (REG.npcs[id]) townsfolk(Lv, id);
   addThing(Lv, ambienceThing());
   Lv.drawBack = r => drawOutskirts(r); Lv.drawUnder = r => drawStars(r); dressOutskirts(Lv);
   return Lv;
@@ -2018,8 +2025,10 @@ function signBoard(r, g, x, y, z, f, icon) {
   else { px.rect(g, cx - 3.5 * s, cy - 1.5 * s, 6 * s, 1.8 * s, '#c8c8d8'); px.poly(g, [[cx + 2.5 * s, cy - 1.5 * s], [cx + 4.5 * s, cy - 1.5 * s], [cx + 2.5 * s, cy]], '#c8c8d8'); px.rect(g, cx - 1.5 * s, cy, 2.4 * s, 2 * s, '#9a9aac'); px.rect(g, cx - 2.8 * s, cy + 2 * s, 5 * s, 1.2 * s, '#9a9aac'); }
 }
 TOWN.build = buildTown;
-/* the pieces the quarter's rooms are furnished with (57-quarter.js): the town's painters, shapes, lights and sounds, and
- * its houses by id (a room's door and size follow its house's) */
-TOWN.kit = { U, FC, FN, rgb, hs, nz, W3, quad, line3, lerp3, zw, faces, glowAt, LIT, tone4, obox, cyl, frustum, flame, piece, shapePiece, recolor, turned,
-  barrel, crate, sack, table, stool, bench, planter, bushThing, lanternThing, candles, fireBowl, rugAt, snd: TWN_SFX, tsfx, house: id => HOUSES.find(Hs => Hs.id === id && Hs.name) || null };
+/* the pieces the quarter's rooms are furnished with (57-quarter.js): the town's painters, shapes, lights and sounds, its
+ * houses by id (a room's door and size follow its house's), and its people's step machine (npc: a townsperson's def;
+ * person: one standing in a place; cue: a step's marks) */
+TOWN.kit = { U, FC, FN, rgb, hs, nz, W3, quad, line3, lerp3, zw, faces, glowAt, LIT, tone4, obox, cyl, frustum, crystal, flame, piece, shapePiece, recolor, turned,
+  barrel, crate, sack, table, stool, bench, planter, bushThing, lanternThing, candles, fireBowl, rugAt, snd: TWN_SFX, tsfx, house: id => HOUSES.find(Hs => Hs.id === id && Hs.name) || null,
+  npc: townNPC, person: townsfolk, cue };
 }

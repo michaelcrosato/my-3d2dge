@@ -33,7 +33,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { modules as allModules, resolve as resolveModules, sliceModules } from './engine-lib.mjs';
-import { gameLines, blockHTML, labsLines, LABS_BRIEF } from './lines.mjs';
+import { gameLines, blockHTML, labsLines, LABS_BRIEF, slug } from './lines.mjs';
 import { pack, LIMITS, HEAD_ADVICE } from './play.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -288,6 +288,28 @@ const GLOBAL = { VERSION: JSON.parse(readFileSync(join(root, 'package.json'), 'u
 // screen the engine takes it over with never drift apart): it shows while the page's scripts load
 const bootSplash = (() => { const ctx = { console }; vm.createContext(ctx); vm.runInContext(read(ENGINE), ctx); return ctx.My3D2dge.bootSplash; })();
 const boot = html => html.replace(/<!-- @boot ?(.*?) -->/g, (_, t) => bootSplash(t.trim()));
+// <!-- @labs-data --> becomes the list's data for Emberdeep's Lantern Quarter (src/emberdeep/57-quarter.js: the museum's
+// exhibits, the Workshop's stations), a JSON block (id labs-data): every section (id, title, short, about, empty, line)
+// and entry: key (its place's, the hall's and the labs.* lines': <section>/<slug>), slug, pid (the play file's page id its
+// address opens: a lab's own, 2d or 3d), route (that address as the play file's route, ?play=2d#animlab, the same in
+// every copy: what the Workshop chooses its stations by and a note's tried mark hashes, as the hall did), its words,
+// href (its address from examples/, as the Labs page writes it there: the page's file, a starter's under ../dist/) and
+// links [[label, href, slug]]. In the play file, whose pages' links become its routes (tools/play.mjs prepare), each
+// href is the list's own anchor there
+const LABS_PID = page => { const k = /^dist\/(?:kits\/my-3d2dge-(3d-)?[\w-]+|my-3d2dge(-3d|-compact)?)\.html$/.exec(page); return !k ? page : k[1] || k[2] === '-3d' ? '3d' : '2d'; };
+const labsHref = (page, add = '') => add.startsWith('dist/') ? '../' + add : (page.startsWith('dist/') ? '../' + page : page + '.html') + add;
+/** an address as the play file's route: the Labs page's own rule in the play file (src/labs.template.html play) */
+const labsRoute = (page, add = '') => { const k = /^dist\/(?:kits\/my-3d2dge-(3d-)?([\w-]+)|my-3d2dge(-3d|-compact)?)\.html(.*)$/.exec(add.startsWith('dist/') ? add : page + add); if (!k) return '?play=' + page + (add.startsWith('?') ? '&' + add.slice(1) : add); return '?play=' + ((k[2] ? k[1] : k[3] === '-3d') ? '3d' : '2d') + (k[4] || (k[2] ? '#' + k[2] : '')); };
+function labsData() {
+  const LABS = JSON.parse(readFileSync(join(root, 'src/labs.json'), 'utf8')), keep = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+  const data = { sections: LABS.sections.map(S => keep({ id: S.id, title: S.title, short: S.short, about: S.about, empty: S.empty, line: S.line ? true : undefined,
+    entries: S.entries.map(L => { const sl = slug(L.key || L.title);
+      return keep({ key: S.id + '/' + sl, slug: sl, pid: LABS_PID(L.page), route: labsRoute(L.page, L.at || ''), title: L.title, made: L.made, what: L.what, question: L.question, look: L.look, deviates: L.deviates,
+        added: L.added, next: L.next, href: labsHref(L.page, L.at || ''), links: (L.links || []).map(([label, add]) => [label, labsHref(L.page, add), slug(label)]) }); }) })) };
+  const j = v => JSON.stringify(v).replace(/</g, '\\u003c'), rows = data.sections.map(({ entries, ...S }) => j(S).slice(0, -1) + ',"entries":[' + entries.map(e => '\n' + j(e)).join(',') + ']}');   // (an entry a line)
+  return `<script type="application/json" id="labs-data">\n{"sections":[\n${rows.join(',\n')}\n]}\n</script>`;
+}
+const labsBlock = html => html.replace('<!-- @labs-data -->', () => labsData());
 // THE PLAY FILE (index.html: tools/play.mjs; D124, D125): its directives run last, after every other, so none of those
 // searches the pages it carries. A build that is not the play file's (the Labs page) removes each with its line, and
 // empties <!-- @play-boot <home> --> and <!-- @play-data --> in place, so examples/labs.html is the list as it always was
@@ -341,7 +363,7 @@ for (const b of builds) {
   const ke3 = b.kit && /@inline-esm engine\/my-3d2dge-3d\.js/.test(html) ? await kitEngine3d(b) : null;
   const vars = Object.assign({}, GLOBAL, b.vars); if (ke) vars.ENGINE += dietLine(ke.diet, !!ke3 || b.template === 'src/starter3d.template.html'); if (ke3) vars.ENGINE += dietLine3d(ke3.diet);
   for (const [k, v] of Object.entries(vars)) html = html.replaceAll(`{{${k}}}`, v);
-  html = boot(html);
+  html = labsBlock(boot(html));
   // the page's game-lines block: the lines of the parts it inlines, then the engine's (its modules', the 3D engine's)
   html = html.replace('<!-- @lines -->', () => {
     const dir = /@inline-parts (\S+)/.exec(html) || /@inline-module (src\/starter3d)/.exec(html), parts = dir ? readdirSync(join(root, dir[1])).filter(f => f.endsWith('.js') && (!b.parts || b.parts(f))).sort().map(f => join(dir[1], f)) : [];

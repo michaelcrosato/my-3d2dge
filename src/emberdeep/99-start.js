@@ -1,11 +1,12 @@
-/* ---------- START: powers listen, the title (or a deep link: #town, #museum, #workshop, #depth-7, #proving, #gallery,
- * #gallery/bestiary/husk) ---------- */
+/* ---------- START: powers listen, the title (or a deep link: #town, #museum, #workshop, #quarter, #at/<key>, a page's way
+ * home #<its id>, #depth-7, #proving, #gallery, #gallery/bestiary/husk) ---------- */
 installPowers();
 const scenes = { title: titleScene, town: townScene, level: levelScene, proving: provingScene, gallery: galleryScene };
 game.views = VIEW_IDS.slice();
 const link = (location.hash || '').slice(1), dm = /^depth-(\d+)$/.exec(link), gm = /^gallery(?:\/([\w-]+)(?:\/([\w:.-]+))?)?$/.exec(link);
-const room = TOWN.inside && Object.hasOwn(TOWN.inside, link) ? link : null;   // a house of the Lantern Quarter (57-quarter.js): just inside its door
-if (link === 'town' || room || dm || link === 'proving' || gm) { ED.hero = loadHeroOrNew(); }
+const room = TOWN.inside && Object.hasOwn(TOWN.inside, link) && !TOWN.inside[link].hidden ? link : null;   // a house of the Lantern Quarter (57-quarter.js): just inside its door
+const spot = !room && !dm && !gm && link !== 'town' && link !== 'proving' && TOWN.route ? TOWN.route(link) : null;   // a place of the quarter: #quarter, #at/<key>, a page's way home (57-quarter.js)
+if (link === 'town' || room || spot || dm || link === 'proving' || gm) { ED.hero = loadHeroOrNew(); }
 if (!qs.has('view') && VIEW_IDS.includes(OPT.view)) game.setView(OPT.view);
 if (OPT.pixels) applyPixels();   // Settings > Graphics > Pixel size (Large, the game's own sizing, needs nothing)
 /* the boot (the engine's, section 10c): the page's splash becomes Emberdeep's boot screen, the system's checks and two real
@@ -13,7 +14,7 @@ if (OPT.pixels) applyPixels();   // Settings > Graphics > Pixel size (Large, the
    with lines of its own while it runs */
 const EMBER_LINES = ['Stoking the braziers', 'Whetting the longsword', 'Hiding the powder kegs', 'Teaching skeletons to hold a grudge', 'Filling the Wardens\' lanterns',
   'Winding the Stilled Clockworks', 'Untangling the Brood Mother\'s webs', 'Sweeping the ash out of Emberhold', 'Composing a boss for depth 2,000', 'Rolling legendary powers nobody has seen'];
-game.start({ scenes, scene: link === 'town' || room ? 'town' : dm ? 'level' : link === 'proving' ? 'proving' : gm ? 'gallery' : 'title', data: dm ? { depth: +dm[1] } : link === 'town' ? { arrive: 'waystone' } : room ? { inside: room } : gm && gm[1] ? { reel: gm[1], item: gm[2] } : undefined,
+game.start({ scenes, scene: link === 'town' || room || spot ? 'town' : dm ? 'level' : link === 'proving' ? 'proving' : gm ? 'gallery' : 'title', data: dm ? { depth: +dm[1] } : link === 'town' ? { arrive: 'waystone' } : room ? { inside: room } : spot || (gm && gm[1] ? { reel: gm[1], item: gm[2] } : undefined),
   boot: { title: 'EMBERDEEP', version: ED.version, accent: '#ff9a4a', messages: EMBER_LINES, steps: [
     ['Measuring every monster\'s reach', () => { for (const id in REG.archetypes) measureAttacks(REG.archetypes[id]); }],
     ['Composing the depths past ' + PLANNED, () => comboAt(PLANNED + 200)]] } });

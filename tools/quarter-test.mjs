@@ -11,10 +11,22 @@
 //      pause menu without the portal; walking out through the door, and USE at it (Leave), each back in Emberhold on that
 //      door's step facing out, saved again, the song whole; the room drawn in every view; #museum and #workshop just inside
 //      the door; a new game's intro saying where the quarter is
+//   3. the museum (M2): an exhibit for each of the list's road entries in its order (numbered, its diorama by its
+//      page), and the Waystone Hall's; USE (View) at each, its panel's words its entry's, PLAY and its links the
+//      list's own addresses (the page's file standalone; the play file's route in the play file, as its list links),
+//      none for history; the panel closed by Esc, by BACK and by a tap outside, its focus moved by the arrows and
+//      pressed by Enter; at a phone's size (touch), a laptop's and a TV's it fits the screen, every button drawn and,
+//      on touch, a finger tall; Wren on her tour, greeting, telling the road in its order; the dioramas on game time
+//      (900 sixtieths at 60 and at 120 Hz: the same state), drawn in every view; a stretched list (12 more): five in
+//      the hall, the rest in the annex through its arch, every exhibit's View reached on foot, and back
+//   4. the routes (M2): #quarter (the archway's mouth, facing up the lane); #at/<key> for each exhibit (before it,
+//      facing it, its panel open); each road page's way home #<its id> (before its exhibit, nothing open), the one a
+//      PLAY was pressed at first; each before any save (a quiet new hero: no intro) and with one (continued)
 // Usage: node tools/quarter-test.mjs [page.html]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser).
 // Exit code 1 on a failure.
 import { chromium } from 'playwright';
 import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const PAGE = pathToFileURL(resolve(process.argv[2] || 'examples/emberdeep.html')).href, T0 = Date.now();
@@ -23,11 +35,11 @@ const check = (cond, good, bad) => cond ? ok(good) : fail(bad || good);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const VIEWS = ['iso', 'threequarter', 'topdown', 'brawler'];
 /** a fresh page (its own storage) at a link, the game in its scene; its errors collected */
-async function open(hash, viewport = { width: 1280, height: 720 }) {
-  const ctx = await browser.newContext({ viewport }), page = await ctx.newPage(), errors = [];
+async function open(hash, viewport = { width: 1280, height: 720 }, o = {}) {
+  const ctx = await browser.newContext(Object.assign({ viewport }, o.ctx || {})), page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push('page error: ' + (e && e.message || e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(PAGE + (hash ? '#' + hash : ''));
+  await page.goto((o.url || PAGE) + (hash ? '#' + hash : ''));
   await page.waitForFunction(() => window.__ed && __ed.ED.L && __ed.ED.L.map && __ed.ED.hero && __ed.ED.hero.rig, null, { timeout: 60000 });
   await page.waitForTimeout(400);
   const close = async what => { const ge = await page.evaluate(() => __ed.game.errors.map(e => e.where + ': ' + e.message)).catch(() => []), all = errors.concat(ge); check(!all.length, what + ': no page or game error', what + ': ' + all.slice(0, 4).join(' | ')); await ctx.close(); };
@@ -199,6 +211,204 @@ for (const id of ['museum', 'workshop']) {
   const text = [...seen].join(' '), way = text.indexOf('THE WAYSTONE IN THE SQUARE'), quarter = text.indexOf('THE LANTERN QUARTER');
   check(way >= 0 && quarter >= 0 && /EAST OF THE SQUARE/.test(text) && /KEEPS THE TOWN'S HISTORY/.test(text), 'a new game\'s intro says where the quarter is ("THE LANTERN QUARTER, EAST OF THE SQUARE, KEEPS THE TOWN\'S HISTORY") with the waystone\'s line', 'the intro drew ' + JSON.stringify([...seen].filter(w => w.length > 12)));
   await close('the intro');
+}
+
+/* ---------- 3. the museum (M2) ---------- */
+console.log('3. the museum');
+const LABS = JSON.parse(readFileSync(new URL('../src/labs.json', import.meta.url), 'utf8')), ROAD = LABS.sections.find(S => S.id === 'line');
+const { slug } = await import('./lines.mjs');
+const roadKeys = ROAD.entries.map(L => 'line/' + slug(L.key || L.title));
+/** the list's own address for an entry from a file beside it (the Labs page's, examples/), as the build writes it */
+const fileHref = (page, add = '') => add.startsWith('dist/') ? '../' + add : (page.startsWith('dist/') ? '../' + page : page + '.html') + add;
+/** the museum's places as the room stands them: key, look, number, plinth, the room */
+const places = page => page.evaluate(() => (__ed.ED.L.places || []).map(X => ({ key: X.key, look: X.look, n: X.n, x: X.x, y: X.y, vx: X.vx, vy: X.vy, ux: X.ux, uy: X.uy, room: X.room, history: X.history, title: X.entry.title, made: X.entry.made })));
+/** open an exhibit's panel through its USE, the hero before it; what the panel drew, and its buttons */
+async function viewAt(page, key) {
+  await page.evaluate(k => { const e = __ed, X = e.ED.L.places.find(p => p.key === k), h = e.ED.hero; e.UI.closeAll(); h.x = X.vx; h.y = X.vy; h.vx = h.vy = 0; h.facing = X.face; e.game.advance(2 / 60); }, key);
+  const p = await page.evaluate(() => ({ prompt: __ed.UI.prompt, verb: __ed.UI.promptVerb }));
+  await page.keyboard.press('KeyE'); await page.waitForTimeout(120);
+  const words = await drawn(page), st = await page.evaluate(() => { const Q = __ed.TOWN.quarter, X = Q.panel.X; return { top: __ed.UI.top() && __ed.UI.top().id, key: X && X.key, buttons: X ? Q.buttons(X) : [] }; });
+  return Object.assign(p, st, { words });
+}
+{
+  const { page, close } = await open('museum');
+  const P = await places(page), main = P.filter(X => X.room === 'museum');
+  const road = main.filter(X => !X.history).sort((a, b) => a.n - b.n);
+  check(JSON.stringify(road.map(X => X.key)) === JSON.stringify(roadKeys.slice(0, 5)) && road.every((X, i) => X.n === i + 1), `an exhibit for each of the road's ${road.length} entries, in its order, numbered (${road.map(X => X.n + ' ' + X.title).join(', ')})`, `the museum's road: ${JSON.stringify(road.map(X => [X.n, X.key]))}, the list's ${JSON.stringify(roadKeys)}`);
+  const LOOK = { scarfrunner: 'scarf', emberwell: 'arena', perspective_lab: 'lens', stress_test: 'crowd', emberdeep: 'window' };
+  check(road.every(X => LOOK[X.key.split('/')[1]] === X.look), `each its own diorama, by its page (${road.map(X => X.look).join(', ')})`, 'the dioramas: ' + JSON.stringify(road.map(X => [X.key, X.look])));
+  const hall = main.find(X => X.history);
+  check(hall && hall.key === 'museum/the_waystone_hall' && hall.look === 'hall', 'and one the list doesn\'t name: the Waystone Hall (history), the Rune Hall in miniature', 'the Waystone Hall\'s exhibit: ' + JSON.stringify(hall));
+  // USE at each: View, its panel, its words its entry's, its buttons
+  for (const X of main) {
+    const v = await viewAt(page, X.key), E0 = X.history ? null : ROAD.entries[X.n - 1];
+    check(v.verb === 'View' && (v.prompt || '').endsWith('View ' + X.title), `${X.key}: before it USE says "View ${X.title}", the touch button View`, `${X.key}: before it the prompt is ${JSON.stringify(v.prompt)} (${v.verb})`);
+    const want = E0 ? ['PLAY', ...E0.links.map(([l]) => l.toUpperCase()), 'BACK'] : ['BACK'];
+    check(v.top === 'exhibit' && v.key === X.key && JSON.stringify(v.buttons) === JSON.stringify(want), `${X.key}: USE opens its panel: ${v.buttons.join(', ')}`, `${X.key}: the panel ${v.top} (${v.key}), its buttons ${JSON.stringify(v.buttons)}, the list's ${JSON.stringify(want)}`);
+    const madeLine = X.history ? 'V0.113.0 TO V0.121.0' : 'MADE ' + E0.made.toUpperCase();
+    const words = v.words.join('\n');
+    check(v.words.includes(X.title) && words.includes(madeLine) && words.includes('THE HALL OF THE ROAD'), `${X.key}: its panel says its title, when it was made (${madeLine}) and where`, `${X.key}: the panel drew ${JSON.stringify(v.words.slice(0, 12))}`);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(120);
+    check(!(await page.evaluate(() => __ed.UI.top())), `${X.key}: Esc closes it`, `${X.key}: Esc left ${await page.evaluate(() => __ed.UI.top() && __ed.UI.top().id)} open`);
+  }
+  // PLAY and the links, standalone: the page's own file beside this one (TOWN.open stubbed), the arrows and Enter
+  const em = road.find(X => X.key === 'line/emberwell'), EW = ROAD.entries[em.n - 1];
+  await viewAt(page, em.key);
+  const opened = await page.evaluate(async n => {
+    const e = __ed, out = [], was = e.TOWN.open; e.TOWN.open = h => out.push(h);
+    const key = code => { dispatchEvent(new KeyboardEvent('keydown', { code, key: code })); e.game.advance(1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code, key: code })); e.game.advance(1 / 60); };
+    key('ArrowDown'); key('ArrowUp');   // (the arrows take the focus: PLAY)
+    for (let i = 0; i < n; i++) { key('Enter'); key('ArrowDown'); }
+    e.TOWN.open = was; return { out, left: My3D2dge.store.get('ed:quarter:left') };
+  }, EW.links.length + 1);
+  const wantFile = [fileHref(EW.page), ...EW.links.map(([, a]) => fileHref(EW.page, a))];
+  check(JSON.stringify(opened.out) === JSON.stringify(wantFile), `standalone, Emberwell's PLAY and its links open the page's own file (${opened.out.join(', ')}), by the arrows and Enter`, `standalone, Emberwell's buttons opened ${JSON.stringify(opened.out)}, the list's ${JSON.stringify(wantFile)}`);
+  check(opened.left && opened.left.key === em.key && opened.left.pid === 'arena', 'its PLAY remembered (the way home finds it first)', 'remembered: ' + JSON.stringify(opened.left));
+  // BACK and a tap outside close it
+  await viewAt(page, em.key);
+  const back = await page.evaluate(() => { const e = __ed, n = e.TOWN.quarter.buttons(e.TOWN.quarter.panel.X).length; e.UI.focus = n - 1; e.UI.keyNav = true; dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter' })); e.game.advance(1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', key: 'Enter' })); e.game.advance(1 / 60); return !e.UI.top(); });
+  check(back, 'BACK closes it', 'BACK left the panel open');
+  await viewAt(page, em.key);
+  const box = await page.evaluate(() => { const c = document.querySelector('canvas').getBoundingClientRect(); return { x: c.x + 6, y: c.y + c.height - 6 }; });
+  await page.mouse.click(box.x, box.y); await page.waitForTimeout(120);
+  check(!(await page.evaluate(() => __ed.UI.top())), 'a click outside it closes it', 'a click outside left it open');
+  // Wren: on her tour, greeting, telling the road in its order
+  const wren = await page.evaluate(() => {
+    const e = __ed, L = e.ED.L, n = L.npcs.find(q => q.id === 'wren'), h = e.ED.hero; if (!n) return null;
+    h.x = 24; h.y = 74; const stops = new Set(); for (let i = 0; i < 70 * 60; i++) { e.game.advance(1 / 60); if (n.arrived && n.tour) stops.add((n.ti || 0) % n.tour.length); }
+    return { stops: stops.size, tour: n.tour.length, x: n.x, y: n.y };
+  });
+  check(wren && wren.stops === wren.tour, `Wren walks the road: every stop of her tour reached in 70 s (${wren && wren.tour}: each piece, and her rest by the ledger)`, 'Wren\'s tour: ' + JSON.stringify(wren));
+  const talk = await page.evaluate(() => { const e = __ed, n = e.ED.L.npcs.find(q => q.id === 'wren'), out = []; for (let i = 0; i < 7; i++) out.push(n.S.lines(n, e.ED.hero).join(' | ')); return out; });
+  check(talk.length === 7 && /Wren, Ilsa's apprentice/.test(talk[0]) && ROAD.entries.every((L, i) => talk[i].includes(L.title + ', made ' + L.made)) && /Waystone Hall/.test(talk[5]) && talk[6].includes(ROAD.entries[0].title), 'Wren tells the road a piece a talk, in its order, from the plaques\' words (and greets first)', 'Wren said ' + JSON.stringify(talk.map(t => t.slice(0, 70))));
+  const greet = await page.evaluate(() => { const e = __ed, n = e.ED.L.npcs.find(q => q.id === 'wren'), h = e.ED.hero; h.x = n.x + 12; h.y = n.y + 6; n.greeted = -99; for (let i = 0; i < 20; i++) e.game.advance(1 / 60); return { near: n.near, greet: n.greetT > 0 || !!n.bubble }; });
+  check(greet.near && greet.greet, 'she turns to greet him as the town\'s people do', 'Wren\'s greeting: ' + JSON.stringify(greet));
+  // the dioramas on game time: 900 sixtieths at 60 and at 120 Hz give the same state
+  const sig = await page.evaluate(() => {
+    const e = __ed, Q = e.TOWN.quarter, run = hz => {
+      e.UI.closeAll(); e.game.go('town', { inside: 'museum' }, { fade: 0 }); e.game.advance(1 / 60);
+      const t0 = e.game.time; for (let i = 0; i < 15 * hz; i++) e.game.advance(1 / hz);
+      const ex = e.ED.L.things.filter(t => t.kind === 'exhibit'), k = e.game.time - t0;
+      return { k: +k.toFixed(6), st: ex.map(t => [t.key, +t.st.t.toFixed(4), +Q.fill(t.st.t).toFixed(4)]) };
+    };
+    return [run(60), run(120)];
+  });
+  check(JSON.stringify(sig[0]) === JSON.stringify(sig[1]), `the dioramas on game time: 900 sixtieths at 60 and at 120 Hz, the same state (${sig[0].st.map(s => s[1]).join(', ')} s; the case ${sig[0].st.find(s => s[0] === 'line/stress_test')[2]} full)`, 'at 60 and 120 Hz: ' + JSON.stringify(sig));
+  // drawn in every view, a panel open over them too
+  const views = await page.evaluate(V => { const e = __ed, out = []; for (const v of V) { e.game.setView(v); e.game.cam.snap = true; e.game.advance(1 / 60, { draw: true }); e.game.advance(1 / 60, { draw: true }); out.push(v + ' ' + e.game.stats.items); } e.UI.open('exhibit', { X: e.ED.L.places[0] }); e.game.advance(1 / 60, { draw: true }); e.game.setView('iso'); e.UI.closeAll(); return { out, errors: e.game.errors.length }; }, VIEWS);
+  check(!views.errors, `the museum drawn in every view (${views.out.join(', ')} items)`, `drawing the museum: ${views.errors} errors`);
+  await close('the museum');
+}
+// PLAY in the play file: the list's own anchors (the play file's routes)
+{
+  const listCtx = await browser.newContext(), listPage = await listCtx.newPage();
+  await listPage.goto(pathToFileURL(resolve('index.html')).href + '?list');
+  await listPage.waitForSelector('#line a', { timeout: 30000 });
+  const anchors = await listPage.$$eval('#line article', A => A.map(a => [...a.querySelectorAll('a')].map(x => x.getAttribute('href'))));
+  await listCtx.close();
+  const { page, close } = await open('museum', undefined, { url: pathToFileURL(resolve('index.html')).href + '?play=emberdeep' });
+  const P = (await places(page)).filter(X => !X.history).sort((a, b) => a.n - b.n), got = [];
+  for (const X of P) {
+    await viewAt(page, X.key);
+    got.push(await page.evaluate(async n => {
+      const e = __ed, out = [], was = e.TOWN.open; e.TOWN.open = h => out.push(h);
+      const key = code => { dispatchEvent(new KeyboardEvent('keydown', { code, key: code })); e.game.advance(1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code, key: code })); e.game.advance(1 / 60); };
+      key('ArrowDown'); key('ArrowUp'); for (let i = 0; i < n; i++) { key('Enter'); key('ArrowDown'); }
+      e.TOWN.open = was; e.UI.closeAll(); return out;
+    }, (await page.evaluate(() => __ed.TOWN.quarter.buttons(__ed.TOWN.quarter.panel.X).length)) - 1));
+  }
+  check(JSON.stringify(got) === JSON.stringify(anchors.slice(0, P.length)), `in the play file, each exhibit's PLAY and links are the list's own anchors (${got.flat().length}: ${got.map(a => a[0]).join(', ')})`, 'in the play file the buttons opened ' + JSON.stringify(got) + ', the list\'s anchors ' + JSON.stringify(anchors));
+  await close('the museum in the play file');
+}
+// the devices: at a phone's size (touch), a laptop's and a TV's, every exhibit's panel fits, every button drawn; on touch a finger tall
+for (const [name, vp, ctx] of [['390x844 with touch', { width: 390, height: 844 }, { deviceScaleFactor: 3, isMobile: true, hasTouch: true }], ['844x390 with touch', { width: 844, height: 390 }, { deviceScaleFactor: 3, isMobile: true, hasTouch: true }], ['1280x800', { width: 1280, height: 800 }], ['1920x1080', { width: 1920, height: 1080 }]]) {
+  const { page, close } = await open('museum', vp, { ctx });
+  const fit = await page.evaluate(() => {
+    const e = __ed, out = [], sc = e.game.screen;
+    for (const X of e.ED.L.places) {
+      e.UI.closeAll(); e.UI.open('exhibit', { X }); e.game.advance(1 / 60, { draw: true });
+      const P0 = e.UI.panels.exhibit, W = e.game.W, H = e.game.H, w = P0.w(W, H), F = e.TOWN.quarter.fit(W, H), h = F.L.h, n = e.TOWN.quarter.buttons(X).length;
+      const btn = e.UI.hot.filter(r => r.label && r.click && r.w > 30 && r.h < 80), css = Math.min(...btn.map(r => r.h)) * (sc.S || 1) / (sc.dpr || 1);
+      out.push({ key: X.key, fits: w <= W && h <= H - 8 && btn.length === n, n, drawn: btn.length, css: Math.round(css), words: e.UI.prompt });
+    }
+    e.UI.closeAll(); e.game.advance(1 / 60);
+    return { out, touch: !!document.querySelector('.ed-touch') };
+  });
+  check(fit.out.every(f => f.fits), `${name}: every exhibit's panel fits the screen, all its buttons drawn (${fit.out.map(f => f.drawn).join(', ')})`, `${name}: ` + JSON.stringify(fit.out.filter(f => !f.fits)));
+  if (ctx) check(fit.out.every(f => f.css >= 44), `${name}: every button a finger tall (${Math.min(...fit.out.map(f => f.css))} CSS px or more)`, `${name}: buttons ${JSON.stringify(fit.out.map(f => f.css))} CSS px`);
+  await close(name);
+}
+// a stretched list: 12 more on the road; five in the hall, the rest in the annex, every exhibit's View reached on foot, and back
+{
+  const { page, close } = await open('museum');
+  const st = await page.evaluate(() => {
+    const e = __ed, S = e.TOWN.list.sections.find(s => s.id === 'line');
+    for (let i = 0; i < 12; i++) S.entries.push({ key: 'line/extra_' + i, slug: 'extra_' + i, pid: 'extra-' + i, title: 'Extra ' + i, made: 'in v9.' + i, what: 'A stretched list\'s entry.', href: 'extra-' + i + '.html', links: [] });
+    e.game.go('town', { inside: 'museum' }, { fade: 0 }); e.game.advance(1 / 60);
+    return { main: e.ED.L.places.length, arch: e.ED.L.cells[1] === 0, uses: e.ED.L.uses.map(u => u.verb) };
+  });
+  check(st.main === 6 && st.arch && st.uses.includes('Enter'), 'with 12 more on the road: the hall keeps its five and the Waystone Hall; an arch in its north wall (USE: Enter the annex)', 'stretched: ' + JSON.stringify(st));
+  /** a hero-sized body walked on a 4-unit grid from where he stands: is each place's view reached */
+  const reached = page => page.evaluate(() => {
+    const L = __ed.ED.L, M = L.map, U = 16, G = 4, R = 5, GW = Math.ceil(L.w * U / G), GH = Math.ceil(L.h * U / G), h = __ed.ED.hero;
+    const solids = L.things.filter(t => t.solid && !t.dead && t.kind !== 'npcBody' && t.r > 0);
+    const wall = (x, y) => { for (let cy = Math.floor((y - R) / U); cy <= Math.floor((y + R) / U); cy++) for (let cx = Math.floor((x - R) / U); cx <= Math.floor((x + R) / U); cx++) { const c = M.cell(cx, cy); if (c === 0) continue; const nx = Math.max(cx * U, Math.min(x, cx * U + U)), ny = Math.max(cy * U, Math.min(y, cy * U + U)); if (Math.hypot(nx - x, ny - y) < R) return true; } return false; };
+    const free = (x, y) => !wall(x, y) && !solids.some(t => Math.hypot(t.x - x, t.y - y) < t.r + R);
+    const seen = new Uint8Array(GW * GH), q = [], idx = (x, y) => Math.floor(y / G) * GW + Math.floor(x / G);
+    const s0 = idx(h.x, h.y); seen[s0] = 1; q.push(s0);
+    while (q.length) { const i = q.shift(), gx = i % GW, gy = (i - gx) / GW; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = gx + dx, ny = gy + dy; if (nx < 0 || ny < 0 || nx >= GW || ny >= GH) continue; const j = ny * GW + nx; if (seen[j] || !free((nx + .5) * G, (ny + .5) * G)) continue; seen[j] = 1; q.push(j); } }
+    const ok = (x, y, r) => { for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) if (seen[gy * GW + gx] && Math.hypot((gx + .5) * G - x, (gy + .5) * G - y) < r - 1) return true; return false; };
+    return { views: L.places.map(X => [X.key, ok(X.ux, X.uy, 13)]), uses: (L.uses || []).filter(u => u.verb !== 'View').map(u => [u.verb, ok(u.x, u.y, u.r)]) };
+  });
+  const a = await reached(page);
+  check(a.views.every(v => v[1]) && a.uses.every(u => u[1]), `in the hall, every exhibit's View reached on foot from the door (${a.views.length}), the arch's Enter and the door's Leave`, 'in the hall, not reached: ' + JSON.stringify(a.views.filter(v => !v[1]).concat(a.uses.filter(u => !u[1]))));
+  // through the arch: walking north
+  await page.evaluate(() => { const h = __ed.ED.hero; h.x = 24; h.y = 22; h.vx = h.vy = 0; });
+  await page.keyboard.down('KeyW');
+  await page.waitForFunction(() => __ed.ED.L.leaving || __ed.ED.L.inside !== 'museum', null, { timeout: 8000 }).catch(() => {});
+  await page.keyboard.up('KeyW');
+  await page.waitForFunction(() => __ed.ED.L.inside === 'annex', null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(150);
+  const an = await page.evaluate(() => { const L = __ed.ED.L, h = __ed.ED.hero; return { inside: L.inside, n: (L.places || []).length, nums: (L.places || []).map(X => X.n), x: h.x, y: h.y, w: L.w, where: L.where }; });
+  check(an.inside === 'annex' && an.n === 12 && an.nums.join() === [...Array(12)].map((_, i) => i + 6).join() && an.where === 'the Hall of the Road', `walking north through the arch: the annex, its 12 exhibits numbered on (6 to 17), the HUD's line the Hall of the Road`, 'the annex: ' + JSON.stringify(an));
+  const b = await reached(page);
+  check(b.views.every(v => v[1]) && b.uses.every(u => u[1]), `in the annex, every exhibit's View reached on foot from its arch (${b.views.length}), and its way back`, 'in the annex, not reached: ' + JSON.stringify(b.views.filter(v => !v[1]).concat(b.uses.filter(u => !u[1]))));
+  const r6 = await page.evaluate(() => __ed.TOWN.route('at/line/extra_0'));
+  check(r6 && r6.inside === 'annex' && r6.open, '#at/ of an exhibit in the annex leads there', '#at/line/extra_0: ' + JSON.stringify(r6));
+  // back: walking south out of the annex's door, in the hall at its arch, facing in
+  await page.evaluate(() => { const h = __ed.ED.hero, L = __ed.ED.L; h.x = L.start.x; h.y = L.start.y; h.vx = h.vy = 0; });
+  await page.keyboard.down('KeyS');
+  await page.waitForFunction(() => __ed.ED.L.leaving || __ed.ED.L.inside !== 'annex', null, { timeout: 8000 }).catch(() => {});
+  await page.keyboard.up('KeyS');   // (let go as the fade begins, as group 2 does)
+  await page.waitForFunction(() => __ed.ED.L.inside === 'museum', null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(150);
+  const bk = await state(page);
+  check(bk.inside === 'museum' && near(bk.x, 24) && near(bk.y, 26) && angOff(bk.facing, Math.PI / 2) < .05, 'back out of the annex: in the hall, just inside its arch, facing the room', 'back from the annex: ' + JSON.stringify([bk.inside, bk.x, bk.y, bk.facing]));
+  await close('a stretched list');
+}
+
+/* ---------- 4. the routes (M2) ---------- */
+console.log('4. the routes');
+{
+  const { page, close } = await open('quarter');
+  const s = await state(page);
+  check(s.emberhold && near(s.x, 736) && near(s.y, 392) && angOff(s.facing, 0) < .05, '#quarter: Emberhold, in the archway\'s mouth, facing up the lane', '#quarter: ' + JSON.stringify([s.emberhold, s.inside, s.x, s.y, s.facing]));
+  await close('#quarter');
+}
+for (const [i, key] of roadKeys.slice(0, 5).concat(['museum/the_waystone_hall']).entries()) {
+  // #at/<key>: before it, facing it, its panel open; before any save, a quiet new hero (no intro card)
+  const { page, close } = await open('at/' + key);
+  const s = await state(page), r = await page.evaluate(k => { const e = __ed, X = e.ED.L.places.find(p => p.key === k); return { X: X && { vx: X.vx, vy: X.vy, face: X.face }, top: e.UI.top() && e.UI.top().id, open: e.TOWN.quarter.panel.X && e.TOWN.quarter.panel.X.key, card: !!e.UI.card && e.UI.cardT > 0 }; }, key);
+  check(s.inside === 'museum' && r.X && near(s.x, r.X.vx) && near(s.y, r.X.vy) && angOff(s.facing, r.X.face) < .05 && r.top === 'exhibit' && r.open === key && !r.card, `#at/${key}: in the museum before it, facing it, its panel open; a quiet new hero (no intro)`, `#at/${key}: ` + JSON.stringify([s.inside, s.x, s.y, s.facing, r]));
+  if (i < 5) {
+    // the page's way home (#<its id>), with a save now: before its exhibit, nothing open, that hero continued
+    await page.evaluate(() => { __ed.UI.closeAll(); __ed.ED.hero.gold = 900 + 1; __ed.saveGame(); });
+    const pid = ROAD.entries[i].page;
+    await page.goto('about:blank'); await page.goto(PAGE + '#' + pid);
+    await page.waitForFunction(() => window.__ed && __ed.ED.L && __ed.ED.L.map && __ed.ED.hero, null, { timeout: 60000 });
+    await page.waitForTimeout(200);
+    const s2 = await state(page), r2 = await page.evaluate(k => { const e = __ed, X = e.ED.L.places.find(p => p.key === k); return { X: X && { vx: X.vx, vy: X.vy, face: X.face }, top: e.UI.top() && e.UI.top().id, gold: e.ED.hero.gold }; }, key);
+    check(s2.inside === 'museum' && r2.X && near(s2.x, r2.X.vx) && near(s2.y, r2.X.vy) && angOff(s2.facing, r2.X.face) < .05 && !r2.top && r2.gold === 901, `#${pid} (its way home): before ${key.split('/')[1]}, facing it, nothing open, the hero continued`, `#${pid}: ` + JSON.stringify([s2.inside, s2.x, s2.y, s2.facing, r2]));
+  }
+  await close('#at/' + key);
 }
 
 await browser.close();
