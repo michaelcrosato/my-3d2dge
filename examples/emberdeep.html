@@ -36474,7 +36474,7 @@ const QTR_WREN_HI = 'I\'m Wren, Ilsa\'s apprentice. I keep the road\'s story her
 /** her tour of a room's places: beside each (on its open side, a pace back), facing it; then her rest by the ledger */
 function QTR_tour(places) {
   const T = places.filter(X => X.n || X.history).sort((a, b) => (a.n || 99) - (b.n || 99)).map(X => {
-    const east = X.x > 128, at = [X.x + (east ? -16 : 16), X.y + (X.y < 40 ? 15 : 15)];
+    const east = X.x > 128, at = [X.x + (east ? -16 : 16), X.y + 15];   // (beside it on the side away from the wall, a pace back)
     return { X, at, face: Math.atan2(X.y - at[1], X.x - at[0]) };
   });
   T.push({ X: null, at: [130, 88], face: Math.atan2(96 - 88, 88 - 130) });   // beside the ledger, facing the door
