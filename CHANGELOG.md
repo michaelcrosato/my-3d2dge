@@ -5,6 +5,30 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.120.1 (2026-12-12)
+
+- **Docs**: `AGENTS.md`, the map for whoever changes the repository, an agent or a person: what is where, what to open
+  for a task (a row for every doc in `docs/`), the shorthand and how to find each one (D76, F7.1, M3, section 10j),
+  searching and diffs, what to do when main has moved, and the checks that need no browser. `CLAUDE.md` stays the rules
+  and imports it (`@AGENTS.md`): where both files exist Claude Code reads only `CLAUDE.md`, and other agents load
+  `AGENTS.md` by name (D140).
+- **Tools**: `tools/map-check.mjs`, a quick check that always runs, beside version, syntax and doctrine
+  (`tools/test-run.mjs`): every path and npm script that `AGENTS.md`, `CLAUDE.md` and `README.md` name exists, and every
+  doc in `docs/` is on the map. No browser, no dependencies (D140).
+- **Tools**: `.ignore` keeps what the build writes out of a search by ripgrep and the agent tools built on it (`dist/`,
+  `examples/`, `index.html`, `vendor/`): `rg rotateView` answered with 15.6 MB of minified copies, and now with 6.6 KB
+  of sources; a built file or folder named in the command is still searched. `.gitattributes` makes `git diff`,
+  `git show` and `git grep` say that a built or vendored file differs or matches without printing it, and GitHub folds
+  them in a pull request (D140).
+- **Tools**: the cloud session's hook (`.claude/hooks/session-start.sh`) says when the image has no Chromium where it
+  looks, where it used to leave `CHROMIUM_PATH` unset without a word.
+- **Docs**: the README opens with where to start (to play, to build a game on the engine, to change the repository, to
+  know why) and its contents. Fixed in it: `dist/my-3d2dge.html` holds twenty-five slices (it said six), and `#crawler`
+  is among the 3D deep links.
+- **Docs**: the full `npm test` takes 74 to 78 minutes when last measured, at v0.115 (`CLAUDE.md` said about 40, the
+  README about an hour); the manuals' budgets are the ones `tools/doctrine-check.mjs` holds (the card 22,000, the index
+  64,000, the agent header 10,600) in the README, `DOCTRINE.md` and `docs/KITS.md`, which quoted older ones.
+
 ## 0.120.0 (2026-12-12)
 
 - **Emberdeep**: the Workshop's stations (M3; `docs/HANDOFF-MUSEUM.md`): the labs, chosen by route as the hall chose them:

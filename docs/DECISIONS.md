@@ -2741,3 +2741,32 @@ An entry:
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D138
   (`docs/HANDOFF-MUSEUM.md`, section 7) and the default of its question 3, made without the owner's answer
 - **Landed in:** v0.119.0
+
+## D140 · 2026-12-12 · A map for the agents who change the repository, a check that keeps it true, and searches and diffs that leave out what the build writes
+
+- **Principle:** 1 (agent-readable: here for the agents who change the repository, as the manuals are for the ones who
+  build on it); process
+- **Call:**
+  - `AGENTS.md` is the map: what is where, what to open for a task, the shorthand and how to find each one (a decision,
+    a feedback point, a plan's part, an engine section), searching and diffs, what to do when main has moved, the
+    checks that need no browser. `CLAUDE.md` stays the rules and imports the map on its last line (`@AGENTS.md`).
+  - `tools/map-check.mjs` joins the checks that always run (`tools/test-run.mjs`): `AGENTS.md`, `CLAUDE.md` and
+    `README.md` name only paths and npm scripts that exist, and every doc in `docs/` has a row on the map.
+  - `.ignore` keeps `dist/`, `examples/`, `index.html` and `vendor/` out of a search by ripgrep and the tools built on
+    it. `.gitattributes` marks the same files `-diff` and generated (vendored, for `vendor/`), so `git diff`,
+    `git show` and `git grep` name a built file without printing it. `API-INDEX.md` keeps its text diff:
+    `tools/test-run.mjs` reads it.
+- **Why:** measured at v0.120.0. About 130 of the repository's 150 MB is what the build writes, so `rg rotateView`
+  answered with 15.6 MB of minified copies and 6.6 KB of sources, and a `git diff` after a build printed the copies.
+  The file an agent was sent to first, the README, is a 70 KB tour of what the engine does; nothing said where a
+  task's files are or what D76 or "section 10j" point to; and an agent that is not Claude Code loaded no rules at all,
+  there being no `AGENTS.md`. The rules stay in `CLAUDE.md` because every doc and tool cites them there, and Claude
+  Code reads only `CLAUDE.md` where both files exist, hence the import. The check is there because a map drifts: the
+  play file's home changed twice in a week, and each change had to find its mentions by hand. What would change it: a
+  tool that needs a built file's diff as text (give that file its `diff` back in `.gitattributes`); the check failing
+  a change for a path it should not read (teach it the case, or say the thing in words).
+- **Answered:** the owner's brief (2026-12-12): audit the repository, fix what is wrong, and mostly make it easier to
+  read and to use for other agents. The three calls are an agent's, made without the owner's answer to each;
+  reversible (a revert undoes them), flagged in the pull request. The number leaves D139 to the museum plan's M4
+  (pull request 268, open when this was written)
+- **Landed in:** v0.120.1
