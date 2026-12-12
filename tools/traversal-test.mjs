@@ -19,7 +19,8 @@ const t0 = Date.now(), only = process.argv.slice(2);
 // each move, the state it must show during its run, and how long its script takes (seconds)
 const MOVES = { crouch: ['crouching', 5], ledge: ['hanging', 4], cling: ['clinging', 3], swim: ['swimming', 5], ice: [null, 4], conveyor: [null, 3], spring: ['sprung', 4], crumble: [null, 4], rope: ['onRope', 3], bars: ['onBars', 4], swing: ['swinging', 4.5], momentum: ['rolling', 4],
   chain: ['triple', 4], long: ['long', 2.5], backflip: ['backflip', 2.5], turnflip: ['turnflip', 3], slam: ['slammed', 3], dive: ['rollout', 3],   // (the acrobatics: tools/acrobatics-test.mjs holds their numbers)
-  push: ['pushing', 3], teeter: ['teetering', 3], look: ['looking', 2.5], fidget: ['stretch', 8], sit: ['sit', 3], fall: ['landedHard', 3], wall: ['wallSliding', 3.5] };   // (the reactions: tools/lively-test.mjs holds theirs)
+  push: ['pushing', 3], teeter: ['teetering', 3], look: ['looking', 2.5], fidget: ['stretch', 8], sit: ['sit', 3], fall: ['landedHard', 3], wall: ['wallSliding', 3.5],   // (the reactions: tools/lively-test.mjs holds theirs)
+  carry: ['holding', 3.5], toss: ['threw', 3] };   // (grab: tools/grab-test.mjs holds its numbers)
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 for (const [move, [state, secs]] of Object.entries(MOVES)) {
   if (only.length && !only.includes(move)) continue;

@@ -45,16 +45,22 @@ const M = {
   fidget: { rows: [...sky(6, 16), '#......@.......#', floor(16)], o: { lively: true, fidgetWait: 0 }, go: i => ({}) },
   sit: { rows: [...sky(6, 16), '#......@.......#', floor(16)], o: { lively: true }, go: i => { if (i === 30) hero.idle = 21; return {}; } },   // (as if it had stood there 21 seconds)
   fall: { rows: [...sky(2, 16), '#.@............#', ...Array(14).fill('#####..........#'), floor(16)], o: { lively: true }, go: i => i < 30 ? {} : { x: hero.x < 110 ? 1 : 0 } },
-  wall: { rows: [...Array(14).fill('#...#.....#....#'), '#...#.@...#....#', floor(16)], o: { lively: true, wallJump: true }, go: i => ({ x: i < 250 ? 1 : -1, jump: i > 40 && i < 90, jumpPressed: i === 41 || i === 150 }) }
+  wall: { rows: [...Array(14).fill('#...#.....#....#'), '#...#.@...#....#', floor(16)], o: { lively: true, wallJump: true }, go: i => ({ x: i < 250 ? 1 : -1, jump: i > 40 && i < 90, jumpPressed: i === 41 || i === 150 }) },
+  // grab (tools/grab-test.mjs holds its numbers): a crate picked up, carried over a jump and set down; and one thrown
+  carry: { rows: [...sky(6, 24), '#..@...................#', floor(24)], o: { grab: true }, things: z => [{ x: 96, z, w: 12, h: 12, vx: 0, vz: 0 }], go: i => { if (i === 70) hero.take(things[0]); if (i === 300) hero.putDown(); return { x: i < 70 ? (things[0].x - hero.x > 13 ? 1 : 0) : i > 110 && i < 290 ? 1 : 0, jump: i > 200 && i < 230, jumpPressed: i === 201 }; } },
+  toss: { rows: [...sky(6, 24), '#..@...................#', floor(24)], o: { grab: true }, things: z => [{ x: 96, z, w: 12, h: 12, vx: 0, vz: 0 }], go: i => { if (i === 70) hero.take(things[0]); if (i === 200) hero.toss(); return { x: i < 70 ? (things[0].x - hero.x > 13 ? 1 : 0) : i > 110 && i < 200 ? 1 : 0 }; } }
 };
 const D = M[move], map = new E.PlatformMap({ rows: D.rows, legend: LEGEND, types: TYPES }), at = map.find('hero'), hook = map.find('hook');
 const hero = new E.Platformer(Object.assign({ x: at.x, z: at.z, w: 9, h: 28, run: 95, jump: 300 }, D.o));
 const rig = new E.Humanoid({ size: 1, build: 'heroic', weapon: null, hair: 'ponytail', colors: { cloth: '#3a8ad8', pants: '#2a3a5a', hair: '#e0a040' } });
+const things = D.things ? D.things(at.z) : [];   // (grab: boxes the page moves itself, as a game would)
 const seen = {}, marks = { x: [], lowZ: 1e9 }; let i = 0;
 game.start({ update(dt) {
   let c = D.go(i++) || {};
   if (move === 'swing' && i === 50 && hook) hero.swingFrom(hook.x, hook.z + 8);   // (the grapple fires at the hook)
-  hero.update(dt, map, c); map.update(dt);
+  hero.update(dt, map, c, things.length ? things.filter(t => t.solid !== false) : undefined); map.update(dt);
+  for (const t of things) if (!t.heldBy) { t.vz = Math.max(-520, t.vz - 900 * dt); if (t.onGround) t.vx *= Math.max(0, 1 - 10 * dt); map.move(t, dt); }
+  if (hero.holding) seen.holding = (seen.holding || 0) + 1; if (hero.threw) seen.threw = (seen.threw || 0) + 1;   // (grab)
   marks.x[i] = hero.x; marks.lowZ = Math.min(marks.lowZ, hero.z);
   for (const k of ['crouching', 'hanging', 'climbUp', 'clinging', 'swimming', 'onRope', 'onBars', 'swinging', 'rolling', 'sprung']) if (hero[k]) seen[k] = (seen[k] || 0) + 1;
   if (hero.trick) seen[hero.trick] = (seen[hero.trick] || 0) + 1; if (hero.slammed) seen.slammed = (seen.slammed || 0) + 1;   // (the acrobatics: the move's name)
@@ -66,6 +72,7 @@ game.start({ update(dt) {
   if (hook) r.queue(hook.x, 0, hook.z + 8, g => { const [x, y] = r.w(hook.x, 0, hook.z + 8); E.px.disc(g, x, y, 3, '#e8e8f0'); E.px.disc(g, x, y, 1.5, '#5a5a70'); });
   if (hero.swinging) { const S = hero.swinging; r.overlay(g => { const a = r.w(S.x, 0, S.z), b = r.w(hero.x, 0, hero.z + hero.h); E.px.line(g, a[0], a[1], b[0], b[1], '#e8d8a0'); }); }
   r.actor(hero.x, 0, hero.z, (g, ox, oy) => rig.draw(g, ox, oy, r.view));
+  for (const t of things) r.queue(t.x, 0, t.z, g => { const [x0, y0] = r.w(t.x - t.w / 2, 0, t.z + t.h), [x1, y1] = r.w(t.x + t.w / 2, 0, t.z); g.fillStyle = '#b08040'; g.fillRect(Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0)); });
   map.drawWater(r);
   r.overlay(g => E.font.text(g, move.toUpperCase(), 4, 4, '#ffffff', { shadow: '#000', outline: false }));
 } });

@@ -5,6 +5,21 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.124.0 (2026-12-12)
+
+- **Animation**: the Platformer's hero can pick things up. `grab: true` gives it `take(thing)` (any box in reach: a
+  crate, a bomb, a stunned enemy's body), which bends to the thing and lifts it over its head; it then carries it at a
+  slower run, jumps with it, throws it with `toss()` (ahead, or straight up with up held, to catch again) and sets it
+  down with `putDown()` or the down key. A ledge caught, a ladder, water and a knock make it let go. `holding`,
+  `lifting` and `threw` say where it is; the thing has `heldBy` and `thrown`, and a thrown `E.Platformer` flies on its
+  speed until it lands or meets a wall (`crashed`, that one step). Off by default: nothing changes for a body without
+  it. The rig has the poses (`hold`, `toss`), with the hands on the thing whatever its size.
+- **Tools**: `tools/grab-test.mjs` (in `npm test`, no browser): 57 checks of taking, carrying, throwing, setting down
+  and letting go, a body thrown, the figure's hands, and a random run that keeps the books at every step. The traversal
+  fixture films two scenes of it (`carry`, `toss`).
+- **Docs**: API.md and AI_GUIDE.md say how to give the hero hands, and what the game still moves itself (the thing's
+  fall and flight).
+
 ## 0.123.1 (2026-12-12)
 
 - **Animation**: a rig asked for a move pose its kit left out (`crawl`, `swim`, `sit`, `dive`, `leap`, `teeter`,
