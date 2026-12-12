@@ -732,7 +732,7 @@ const panelWords = (page, id) => page.evaluate(id => {
     // their English; the doors' prompts
     const { page, ctx } = await rootPage('?lang=en-XA#quarter');
     await emberdeepUp(page).catch(() => {});
-    await page.evaluate(() => { const e = __ed, D = e.ED.L.quarter.houses.map(Hs => Hs.door), h = e.ED.hero; h.x = (D[0].x + D[1].x) / 2; h.y = D[0].y + 40; h.vx = h.vy = 0; e.game.advance(2 / 60); });
+    await page.evaluate(() => { const e = __ed, D = e.ED.L.uses.filter(u => u.house), h = e.ED.hero; h.x = (D[0].x + D[1].x) / 2; h.y = D[0].y + 30; h.vx = h.vy = 0; e.game.advance(2 / 60); });   // (before the two doors, a few paces south)
     const want = await page.evaluate(() => { const t = (id, en) => My3D2dge.t(id, null, en).toUpperCase(), wrap = s => My3D2dge.font.wrap(s, 36, { align: 'center', font: 'tiny', outline: false });
       return [...wrap(t('quarter.sign.museum', 'Hall of the Road')), ...wrap(t('quarter.sign.workshop', 'Workshop')), t('quarter.sign.notices', 'Notices')]; });
     const T = await drawn(page), absent = want.filter(w => !T.includes(w)), english = ['HALL OF', 'THE ROAD', 'WORKSHOP', 'NOTICES'].filter(w => T.includes(w));

@@ -43,9 +43,10 @@
     }
     // the home's words (D140): the root's lines block (the quarter's lines, the list's, the engine's) and the translations
     // 52in1 adds beside it go into Emberdeep's page, just before its head's closing tag (its only one), so E.t reads them
-    // there. This code never spells that tag: it is in the root's head, which 52in1 reads up to the first
+    // there. This code never spells that tag (it is in the root's head, which 52in1 reads up to the first one), nor a
+    // script's closing tag in full (the head's script would end there)
     if (home) {
-      const blocks = ['game-lines', 'game-translations'].map(i => document.getElementById(i)).filter(Boolean).map(el => '<script type="application/json" id="' + el.id + '">' + el.textContent + '</script>\n').join('');
+      const blocks = ['game-lines', 'game-translations'].map(i => document.getElementById(i)).filter(Boolean).map(el => '<script type="application/json" id="' + el.id + '">' + el.textContent + '<\/script>\n').join('');
       if (blocks) html = html.replace(/<\/head>/, m => blocks + m);
     }
     document.open(); document.write(html); document.close();
