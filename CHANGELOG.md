@@ -5,6 +5,25 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.120.0 (2026-12-12)
+
+- **Emberdeep**: the Workshop's stations (M3; `docs/HANDOFF-MUSEUM.md`): the labs, chosen by route as the hall chose them:
+  the 2D kits the great anvil and its hearth (your swing near it strikes sparks), the 3D kits a door ajar on a 3D world's
+  light (a floor of lines to the horizon, a cube turning), the Animation lab the mannequin taking a pose in turn, the
+  Asset Lab a shelf of the store's samples round a turning crystal, the Mocap Lab a stage of glowing markers walking in
+  place, a prototype a scaffold with its question. Every other kit stays folded into its edition's station: its panel
+  opens there by its address (`#at/kits/<slug>`).
+- **Emberdeep**: the Notice Board inside, before the Workshop's door: USE (Read) opens the inbox, the notes to check in
+  pages, the untried bright; a note's panel: PLAY (it marks the note tried), its links, Mark tried or untried, Copy a
+  note (its title, the build and its route; a box with the text selected where the clipboard refuses), All notes. The
+  marks are the hall's own, so a note tried in the hall shows tried here. The Board glows amber, outside and in, while a
+  note waits.
+- **Emberdeep**: `#check` (the inbox), `#at/check/<slug>` (a note), `#at/kits/<slug>` (a folded kit at its host), and
+  the stations' pages' ways home (`#2d`: the great anvil; `#3d`, `#asset-lab`, `#mocap-lab`).
+- **Tools**: `tools/quarter-test.mjs` gains the Workshop (group 5).
+- **Docs**: Emberdeep's DESIGN.md (the Workshop's stations, the inbox, the links); the plan's Progress (M2: its merge
+  and full test) and M3's as-built notes.
+
 ## 0.119.0 (2026-12-12)
 
 - **Emberdeep**: the Hall of the Road's exhibits (M2; `docs/HANDOFF-MUSEUM.md`): an exhibit for each entry of the list's

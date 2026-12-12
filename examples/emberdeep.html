@@ -46,7 +46,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.119.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.120.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
 </div>
@@ -136,7 +136,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.119.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.120.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -224,7 +224,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.119.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.120.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -11751,7 +11751,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.119.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.120.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -35532,10 +35532,14 @@ function archThing() {
  *  a little board under its eaves, lit by the square's lamps (its amber glow while a note is left to try comes with the
  *  notes: M3) */
 const BOARD_PAPERS = [[-7.5, 13, 3, 3.4, '#efe6cc', .08], [-1.5, 15.5, 2.6, 2.6, '#f4ecd6', -.06], [5, 12.5, 2.8, 4, '#e8dcc0', .05], [-5, 6.5, 3.6, 2.6, '#f0e4c8', -.04], [2.5, 6.5, 2.4, 3, '#e4d8bc', .07], [8, 6, 1.8, 2.2, '#f8f0dc', -.08]];   // [u, z, half w, half h, colour, tilt]
+/** the Notice Board: posts, a cork board of pinned papers under a little roof, NOTICES under its eaves; while a note of the
+ *  list is left to try (TOWN.notesLeft: 57-quarter.js) its papers glow amber, breathing, and light the ground before it */
 function boardThing(x, y) {
   return { kind: 'board', x, y, r: 0, keep: true,
     draw(r) {
       if (!r.visible(x, y, 0, 60, 80, 50)) return;
+      const left = TOWN.notesLeft ? TOWN.notesLeft() : 0, k = left ? .6 + .4 * Math.sin(game.time * 2.4) : 0;
+      if (left) glowAt(r, x, y + 1, 14, 26, .7 + .4 * k, '#ffa830');
       r.queue(x, y, 0, g => {
         const W = 11, z0 = 4, z1 = 21, wood = E.tones('#6a4428'), cork = E.tones('#8a6440'), P = (u, z, out = 0) => [x + u, y + .6 + out, z], front = faces(r, 0, 1);
         for (const k of [-W - 1.2, W + 1.2]) obox(r, g, x + k, y, 0, 29, 1.2, 1.2, 0, wood.lt, wood.base, { grain: 3 });   // the posts
@@ -35546,7 +35550,7 @@ function boardThing(x, y) {
           quad(r, g, [P(-W, z1 + .8), P(W, z1 + .8), P(W, z1 + 4), P(-W, z1 + 4)], wood.base); line3(r, g, P(-W, z1 + 4, .05), P(W, z1 + 4, .05), wood.lt);   // the header rail
           for (const [u, z, hw, hh, c, tl] of BOARD_PAPERS) {   // each paper a little askew, a red pin at its top, its lines of writing
             const a = [u - hw + tl * hh, z - hh], b = [u + hw + tl * hh, z - hh], cc = [u + hw - tl * hh, z + hh], d = [u - hw - tl * hh, z + hh];
-            quad(r, g, [P(a[0], a[1], .2), P(b[0], b[1], .2), P(cc[0], cc[1], .2), P(d[0], d[1], .2)], c);
+            quad(r, g, [P(a[0], a[1], .2), P(b[0], b[1], .2), P(cc[0], cc[1], .2), P(d[0], d[1], .2)], left ? E.mix(c, '#ffaa38', .45 + .3 * k) : c);   // (amber while a note waits)
             for (let l = 1; l < hh * 1.3; l++) line3(r, g, P(u - hw * .7, z + hh - l * 1.5, .25), P(u + hw * (.2 + hs(u * 9, l) * .5), z + hh - l * 1.5, .25), '#8a7a68');
             const pq = W3(r, P(u - tl * hh, z + hh - .6, .4)); px.dot(g, pq[0], pq[1], '#d83a3a');
           }
@@ -35706,11 +35710,11 @@ function signBoard(r, g, x, y, z, f, icon) {
 }
 TOWN.build = buildTown;
 /* the pieces the quarter's rooms are furnished with (57-quarter.js): the town's painters, shapes, lights and sounds, its
- * houses by id (a room's door and size follow its house's), and its people's step machine (npc: a townsperson's def;
- * person: one standing in a place; cue: a step's marks) */
+ * houses by id (a room's door and size follow its house's), its people's step machine (npc: a townsperson's def;
+ * person: one standing in a place; cue: a step's marks), and the Notice Board (board: its face inside the Workshop) */
 TOWN.kit = { U, FC, FN, rgb, hs, nz, W3, quad, line3, lerp3, zw, faces, glowAt, LIT, tone4, obox, cyl, frustum, crystal, flame, piece, shapePiece, recolor, turned,
   barrel, crate, sack, table, stool, bench, planter, bushThing, lanternThing, candles, fireBowl, rugAt, snd: TWN_SFX, tsfx, house: id => HOUSES.find(Hs => Hs.id === id && Hs.name) || null,
-  npc: townNPC, person: townsfolk, cue };
+  npc: townNPC, person: townsfolk, cue, board: boardThing };
 }
 
 /* =============================================================================
@@ -36002,31 +36006,30 @@ function QTR_room(id, B, o = {}) {
       add(QTR_pot(152, 22, '#7a3a2a', '#3e6e40'));   // (in the north-east corner)
     } };
 }
-/* the Workshop: pale pine boards, sawdust by the bench, plaster between oak posts over a wainscot, two small-paned windows;
- * the bench under its tool rack and a lantern, shelves of jars, the stove in the corner, barrels, crates, sacks, planks,
- * a stool, a rag rug at the door (its stations come in M3) */
+/* the Workshop (M3): pale pine boards, sawdust round the great anvil, plaster between oak posts over a wainscot, two
+ * small-paned windows; its stations (QTR_workshop: the labs, by route), the Notice Board before the door, the tool rack
+ * over the anvil, a lantern, barrels, crates and a sack in the corners by the door, a rag rug at it */
 {
   const w = 9, h = 7, BOARDS = { c: ['#a07448', '#946a40', '#aa7e52'].map(E.hex), line: E.hex('#4a2e1a'), nail: E.hex('#c8b89a'), grain: E.hex('#8a6038') };
   const DUST = E.hex('#d8bc8a'), RUG = { x0: 56, y0: 76, x1: 88, y1: 94, c: '#4a6a8a', b: '#c8a060', m: '#8a3a3a' };
   INSIDE.workshop = { name: 'The Workshop', where: 'the Workshop', w, h, door: 4, ambient: .17,
     wall: QTR_wall({ w, h, type: { h: 40, face: 'plaster', roof: 'plain', top: '#4a3428', side: '#d8c8a8' }, wain: '#5a3a24', wainH: 9, rail: '#4a2e1c', cornice: '#4a3020', posts: '#4e3220', outer: '#6e5e48',
       wins: { n: [2, 6], w: [3], e: [3] }, window: (f, u) => QTR_window(f, u, 16, 4, 11, { panes: 3, frame: '#4a3020', lead: '#2a1a10', sill: '#8a6a48' }) }),
+    plan: () => QTR_workshop(),
     floor: (x, y) => {
       const c = TOWN.kit.rugAt(x, y, RUG); if (c && x >= RUG.x0 && x < RUG.x1 && y >= RUG.y0 && y < RUG.y1) return c;
-      const d = Math.hypot((x - 72) / 1.6, y - 38), K = TOWN.kit;   // sawdust drifts round the bench
+      const d = Math.hypot((x - 58) / 1.6, y - 40), K = TOWN.kit;   // sawdust drifts round the great anvil
       if (d < 22 && K.hs(Math.floor(x * 1.3), Math.floor(y * 1.3)) < .5 - d / 44) return DUST;
       return QTR_planks(x, y, BOARDS, 13);
     },
-    furnish(L0, add, K) {
-      add(K.shapePiece('workbench', 'emberdeep:workbench', 70, 26, 8, { scale: .9, facing: Math.PI / 2 }));
-      add(QTR_toolRack(70, 16)); add(K.lanternThing(94, 16, 30, 's'));
+    furnish(L0, add, K, plan) {
+      QTR_exhibits(L0, add, plan.places);
+      L0.places = L0.places.concat(plan.notes, plan.folded);   // (a note and a folded kit stand at the Board's and their host's: #at/<key>)
+      const B = plan.places.find(X => X.board); if (B) for (const k of [-12.2, 12.2]) add({ kind: 'boardPost', x: B.x + k, y: B.y, r: 1.6, solid: true, keep: true });   // (its posts: what a body bumps)
+      add(QTR_toolRack(56, 16)); add(K.lanternThing(88, 16, 30, 's'));
       for (const [x, y] of [[40, 30], [104, 30], [26, 56]]) add(QTR_duskLight(x, y));
-      add(K.shapePiece('shelf', 'shelf', 22, 40, 5, { scale: .85, facing: 0 }));
-      add(K.lanternThing(16, 62, 28, 'e'));
-      add(QTR_stove(114, 30));
-      add(K.barrel(112, 84)); add(K.barrel(100, 88, '#7a4a2a')); add(K.crate(24, 84, .2)); add(K.crate(24, 84, .5, .8, 10)); add(K.sack(38, 88));
-      add(K.shapePiece('planks', 'emberdeep:resource-planks', 112, 58, 5, { scale: .7, facing: Math.PI / 2 }));
-      add(K.stool(52, 48)); add(K.shapePiece('box', 'emberdeep:box-open', 40, 66, 5, { scale: .7, facing: .4 }));
+      add(K.lanternThing(16, 46, 28, 'e'));
+      add(K.barrel(122, 89)); add(K.crate(22, 90, .2)); add(K.crate(22, 90, .5, .8, 10)); add(K.sack(42, 91));
     } };
 }
 
@@ -36085,8 +36088,9 @@ function QTR_museum() {
   const cols = Math.ceil(annex.length / 2), A = annex.map((e, i) => { const c = Math.floor(i / 2), back = (i % 2 === 1) === (c % 2 === 0); return QTR_place(e, 'annex', QTR_ROAD.length + i + 1, QTR_ANNEX.x0 + c * QTR_ANNEX.dx, QTR_ANNEX.rows[back ? 1 : 0], S); });
   return { main, annex: A, w: null, annexW: cols * 3 + 2, open: annex.length ? [1] : [], arch: annex.length ? { x: 24, y: 0 } : null };
 }
-/** every place of the quarter's rooms, for the routes (the museum's and its annex's; the Workshop's come with M3) */
-const QTR_places = () => { const M = QTR_museum(); return M.main.concat(M.annex); };
+/** every place of the quarter's rooms, for the routes: the museum's and its annex's, the Workshop's stations and Board,
+ *  its notes (standing at the Board) and its folded kits (at their host's) */
+const QTR_places = () => { const M = QTR_museum(), W = QTR_workshop(); return M.main.concat(M.annex, W.places, W.notes, W.folded); };
 /** the carpet: the road from the door, winding round the first exhibit, up between the rows and east along them to the
  *  road's end; its centre line (world units), its width, its colours (its tones made once) */
 const QTR_CARPET = { p: [[88, 106], [88, 86], [66, 80], [61, 63], [66, 48], [88, 45], [112, 46], [136, 47]], w: 14, c: '#8a2232', b: '#d8a848', m: '#3a1a2a' };
@@ -36112,10 +36116,10 @@ function QTR_carpetAt(x, y, C) {
 }
 
 /* ---------- an exhibit: its plinth, its diorama, its plaque, its use ---------- */
-/** stand each place of a room: its exhibit (a thing: solid, stepped, drawn) and its use (View) */
+/** stand each place of a room: its exhibit (a thing: solid, stepped, drawn) and its use (View; the Board's Read) */
 function QTR_exhibits(L0, add, places) {
   L0.places = (L0.places || []).concat(places);
-  for (const X of places) { add(QTR_exhibit(X)); L0.uses.push({ x: X.ux, y: X.uy, r: 13, label: '{key:interact} View ' + X.entry.title, verb: 'View', place: X.key, use: () => QTR_view(X) }); }
+  for (const X of places) { add(QTR_exhibit(X)); L0.uses.push({ x: X.ux, y: X.uy, r: 13, label: '{key:interact} ' + (X.board ? 'Read the notices' : 'View ' + X.entry.title), verb: X.board ? 'Read' : 'View', place: X.key, use: () => QTR_view(X) }); }
 }
 /** an exhibit as a thing: its diorama's state stepped on game time (D.step), the plinth and the diorama drawn as one,
  *  sorted at the plinth's foot; a warm light over it as a museum lights its pieces; its title over it as he nears */
@@ -36126,7 +36130,8 @@ function QTR_exhibit(X) {
     update(dt) { st.t += dt; if (D.step) D.step(st, dt, X); },
     draw(r) {
       if (!r.visible(X.x, X.y, 0, 60, 110, 50)) return;
-      r.queue(X.x, X.y, 0, g => { QTR_plinth(r, g, X); D.draw(r, g, X, st); }, { bias: .002 });
+      if (D.plinth === false) D.draw(r, X, st);   // (a station of the Workshop: a piece on the floor, drawn as the town's are)
+      else r.queue(X.x, X.y, 0, g => { QTR_plinth(r, g, X); D.draw(r, g, X, st); }, { bias: .002 });
       if (D.over) D.over(r, X, st);
       L.add(X.x, X.y + 6, 40, 44, .42, { color: '#ffe2b0' });
       if (D.light) D.light(r, X, st);
@@ -36166,8 +36171,8 @@ function QTR_tag(r, X, top) {
     E.font.text(g, e.history ? 'HISTORY' : e.made ? 'MADE ' + e.made.toUpperCase() : '', x, y - (tv ? 8 : 6), '#c8c0d8', nf);
   });
 }
-/** open an exhibit's panel */
-function QTR_view(X) { UI.open('exhibit', { X }); }
+/** open a place's panel: an exhibit's, a station's or a note's; the Board's is the inbox */
+function QTR_view(X) { if (X.board) UI.open('inbox'); else UI.open('exhibit', { X }); }
 
 /* ---------- the dioramas (QTR_DIO[look]: init(st, X), step(st, dt, X), draw(r, g, X, st) in the plinth's queue, over(r, X,
  * st) and light(r, X, st) after it, top: how tall it stands): each on the plinth's top (z 9.6), on game time ---------- */
@@ -36369,6 +36374,106 @@ const QTR_DIO = {
       const q = K.W3(r, P(0, zb + 5)); E.font.text(g, String(X.n || ''), Math.round(q[0]), Math.round(q[1]) - 3, '#fff0c8', { align: 'center', outline: '#2a1a10' });
     } }
 };
+/* ---------- the Workshop's stations (M3): pieces on the floor (plinth: false), drawn at the thing's level, each lit and
+ * moving on game time ---------- */
+Object.assign(QTR_DIO, {
+  /* the 2D kits: the great anvil on its block, a hearth of stone beside it whose coals breathe; the hero's swing near it
+   * strikes sparks off it (BUS strike, below) */
+  anvil: { top: 22, plinth: false,
+    draw(r, X) {
+      const x = X.x, y = X.y, t = game.time, hx = x + 11, hy = y - 4, f = .85 + .1 * Math.sin(t * 6.3) * Math.sin(t * 1.7 + x);
+      r.shape('anvil', x - 2, y + 1, 0, { scale: 1.6 });
+      r.queue(hx, hy, 0, g => { r.box(g, hx - 4.5, hy - 4.5, 0, hx + 4.5, hy + 4.5, 6, '#4a4256', '#2e2838'); r.box(g, hx - 3, hy - 3, 6, hx + 3, hy + 3, 6.6, '#3a3444', '#2a2432'); });
+      r.queue(hx, hy, 6.7, g => { px.glow(g, 1); px.poly(g, r.groundPts(hx, hy, 2.6, 10, 6.7), f > .92 ? '#ffb347' : '#ff7a2a'); const [sx, sy] = r.w(hx, hy, 8); r.glowDisc(g, sx, sy, 9 * f, '#ff9a4a', .16); px.glow(g, 0); }, { emissive: true, bias: .002 });
+    },
+    light(r, X) { const t = game.time; L.add(X.x + 11, X.y - 4, 14, 52, .75 * (.9 + .1 * Math.sin(t * 6.3)), { color: '#ff9a4a', shadow: true }); L.heat(X.x + 11, X.y - 5, 40, 4, .5); } },
+  /* the 3D kits: a doorway of dark oak, its door swung open toward the room, and through it a 3D world's light: a floor of
+   * lines running to the horizon, a sky's bands, a cube turning; the light spills out across the boards */
+  door3d: { top: 30, plinth: false,
+    draw(r, X) {
+      const K = TOWN.kit, x = X.x, y = X.y, t = game.time, hw = 6.5, zt = 25, oak = E.tones('#5a3a24');
+      r.queue(x, y - 1, 0, g => {
+        const P = (u, z) => [x + u, y - 1.2, z], W = (u, z) => K.W3(r, P(u, z));
+        if (K.faces(r, 0, 1)) {   // the world beyond: its sky's bands, its floor's lines to the horizon, a cube turning in it
+          const sky = ['#1a2a5e', '#2a4a8a', '#4a7ab8', '#8ac0e8'];
+          for (let i = 0; i < 4; i++) K.quad(r, g, [P(-hw, zt - (i + 1) * 3.6), P(hw, zt - (i + 1) * 3.6), P(hw, zt - i * 3.6), P(-hw, zt - i * 3.6)], sky[i]);
+          K.quad(r, g, [P(-hw, 0), P(hw, 0), P(hw, zt - 14.4), P(-hw, zt - 14.4)], '#1e2a44');
+          const hz = zt - 14.4, vp = W(0, hz);
+          for (let k = -4; k <= 4; k++) { const b = W(k * 1.8, 0); px.line(g, b[0], b[1], vp[0] + (b[0] - vp[0]) * .08, vp[1] + (b[1] - vp[1]) * .08, '#5ac8ff'); }
+          for (let k = 1; k < 5; k++) { const zz = hz * (1 - Math.pow(k / 5, .6)), a = W(-hw, zz), b = W(hw, zz); px.line(g, a[0], a[1], b[0], b[1], '#3a8ac8'); }
+          const c = W(1.5, hz + 3.2), s = r.view.scale * 1.6, a0 = t * .9, pts = [0, 1, 2, 3].map(i => [c[0] + Math.cos(a0 + i * Math.PI / 2) * s, c[1] + Math.sin(a0 + i * Math.PI / 2) * s * .5]);
+          px.poly(g, pts.map(p => [p[0], p[1] - s * .8]), '#ffd36a'); px.poly(g, [pts[0], pts[1], [pts[1][0], pts[1][1] - s * .8], [pts[0][0], pts[0][1] - s * .8]], '#c89030'); px.poly(g, [pts[1], pts[2], [pts[2][0], pts[2][1] - s * .8], [pts[1][0], pts[1][1] - s * .8]], '#a87020');
+        }
+        for (const u of [-hw - 1, hw + 1]) K.obox(r, g, x + u, y - 1, 0, zt + 1.6, 1, 1.4, 0, oak.lt, oak.base, { grain: 4 });   // its jambs
+        K.obox(r, g, x, y - 1, zt, zt + 2.6, hw + 2, 1.6, 0, oak.hi, oak.sh);                                                    // its lintel
+        const sw = .95 + .06 * Math.sin(t * .8), hx0 = x - hw, ex = hx0 + Math.cos(sw) * hw * 2, ey = y - 1 + Math.sin(sw) * hw * 2;   // the door, swung open on its west hinge
+        px.poly(g, [[hx0, y - 1, 0], [ex, ey, 0], [ex, ey, zt], [hx0, y - 1, zt]].map(p => K.W3(r, p)), oak.base);
+        for (let k = 1; k < 4; k++) { const u = k / 4; K.line3(r, g, [hx0 + (ex - hx0) * u, y - 1 + (ey - y + 1) * u, 1], [hx0 + (ex - hx0) * u, y - 1 + (ey - y + 1) * u, zt - 1], oak.sh); }
+        const kn = K.W3(r, [hx0 + (ex - hx0) * .85, y - 1 + (ey - y + 1) * .85, 11]); px.dot(g, kn[0], kn[1], '#e0b050');   // its ring
+      }, { bias: .002 });
+    },
+    light(r, X) { L.add(X.x, X.y + 6, 6, 46, .6 + .1 * Math.sin(game.time * 1.3), { color: '#7ab8ff' }); } },
+  /* the Animation lab: a jointed wooden mannequin on a low stand, taking a pose in turn every 2.5 s of game time (the
+   * engine's rig, seeded: it draws nothing from Math.random, and is stepped in update, never in draw) */
+  mannequin: { top: 32, plinth: false,
+    init(st) { st.rig = new E.Humanoid({ seed: 1, size: .9, hair: 'bald', weapon: null, outfit: 'shirt', sleeves: 'none', colors: { skin: '#dcb27a', cloth: '#cfa36a', pants: '#bf935c', boot: '#8a6a44', belt: '#8a6a44', eye: '#6a4a2c' } }); },
+    step(st, dt, X) { st.rig.update(dt, { x: X.x, y: X.y, z: 3, facing: Math.PI / 2, pose: QTR_POSES[Math.floor(game.time / 2.5) % QTR_POSES.length] }); },
+    draw(r, X, st) {
+      r.queue(X.x, X.y, 0, g => { r.box(g, X.x - 5.5, X.y - 5.5, 0, X.x + 5.5, X.y + 5.5, 3, '#6a4a2e', '#4a3220'); r.box(g, X.x - 1, X.y - 1, 3, X.x + 1, X.y + 1, 4, '#3a2a1a', '#2a1a10'); });
+      r.shadow(X.x, X.y, 5, .4, undefined, 3); r.actor(X.x, X.y, 3, (g, ox, oy) => st.rig.draw(g, ox, oy, r.view), { outline: true });
+    } },
+  /* the Asset Lab: a shelf of the store's samples (a crate, a barrel, a pot, a chest, a jar), a crystal on the middle
+   * shelf glowing and turning */
+  shelf: { top: 32, plinth: false,
+    draw(r, X) {
+      const K = TOWN.kit, x = X.x, y = X.y, t = game.time;
+      r.shape('shelf', x, y - 2, 0, { scale: .95, facing: Math.PI / 2 });
+      for (const [id, u, z, sc] of [['crate', -5, 2, .45], ['barrel', 5, 2, .45], ['pot', -5, 12.5, .6], ['chest', -4, 22.5, .42], ['jar', 5, 22.5, .6]]) r.shape(id, x + u, y, z, { scale: sc });
+      r.queue(x + 5, y, 13, g => K.crystal(r, g, x + 5, y, 15, 1.6, 2.6, 1.8, t * 1.2, '#8ff0e0'), { bias: .003 });
+    },
+    light(r, X) { L.add(X.x + 5, X.y + 1, 15, 26, .45 + .15 * Math.sin(game.time * 2.1), { color: '#8ff0e0' }); } },
+  /* the Mocap Lab: a slate stage, a camera on each corner post with its red light, and on it fifteen glowing markers
+   * walking in place, as a capture sees a body */
+  stage: { top: 26, plinth: false,
+    draw(r, X) {
+      const x = X.x, y = X.y, t = game.time;
+      r.queue(x, y, 0, g => {
+        r.box(g, x - 10, y - 7, 0, x + 10, y + 7, 1.4, '#4a4a5a', '#2e2e3a');
+        for (const [u, w] of [[-9, -6], [9, -6], [-9, 6], [9, 6]]) { r.box(g, x + u - .5, y + w - .5, 1.4, x + u + .5, y + w + .5, 17, '#7a7a88', '#5a5a68'); r.box(g, x + u - 1.2, y + w - 1.2, 17, x + u + 1.2, y + w + 1.2, 19, '#3a3a48', '#2a2a36'); }
+      });
+      for (const [u, w] of [[-9, -6], [9, -6], [-9, 6], [9, 6]]) r.queue(x + u, y + w, 19.5, g => { if (t * 1.5 % 1 > .7) return; const [sx, sy] = r.w(x + u, y + w, 19.5); px.glow(g, 1); px.rect(g, Math.round(sx), Math.round(sy), 1, 1, '#ff5a46'); px.glow(g, 0); }, { emissive: true });
+      const ph = t * 4.4, f = Math.SQRT1_2, bob = Math.abs(Math.sin(ph)) * .8, pts = [], at = (u, v, h) => pts.push([x + (u - v) * f, y + (u + v) * f, 1.4 + h + bob]);
+      at(0, 0, 24.5);
+      for (const k of [-1, 1]) {
+        const s0 = ph + (k > 0 ? Math.PI : 0), a = Math.sin(s0) * .5, kn = Math.max(0, Math.sin(s0 - 1.4)) * .9, b = -a * .8;
+        const kx = Math.sin(a) * 6, kz = 12 - Math.cos(a) * 6, ax = kx + Math.sin(a - kn) * 6, az = Math.max(.5 - bob, kz - Math.cos(a - kn) * 6), ex = Math.sin(b) * 4.5, ez = 20.5 - Math.cos(b) * 4.5;
+        at(0, k * 2, 12); at(kx, k * 2.2, kz); at(ax, k * 2.2, az); at(0, k * 3.5, 20.5); at(ex, k * 3.9, ez); at(ex + Math.sin(b + .6) * 4, k * 4, ez - Math.cos(b + .6) * 4);
+      }
+      for (const [X0, Y0, Z0] of pts) r.queue(X0, Y0, Z0, g => { const [sx, sy] = r.w(X0, Y0, Z0); px.glow(g, 1); px.rect(g, Math.round(sx), Math.round(sy), 1, 1, '#eaffff'); r.glowDisc(g, sx, sy, 2.2, '#7ae0ff', .25); px.glow(g, 0); }, { emissive: true });
+    },
+    light(r, X) { L.add(X.x, X.y, 22, 34, .4, { color: '#7ae0ff' }); } },
+  /* a prototype of the list's Temporary: a scaffold of planks on its trestles, its question's sign beside it */
+  scaffold: { top: 20, plinth: false,
+    draw(r, X) {
+      const x = X.x, y = X.y;
+      r.shape('fence', x, y, 0, {});
+      r.queue(x, y, 11, g => { r.box(g, x - 9, y - 2, 11, x + 9, y + 2, 12.5, '#b08a5a', '#7a5a3a'); r.box(g, x - 7, y - 2, 13.5, x + 6, y + 2, 15, '#a07a4a', '#6a4a2a'); });
+      r.queue(x + 7, y + 6, 0, g => QTR_plate(r, g, x + 7, y + 6, 6, '?'), { bias: .003 });
+    } },
+  /* a tool the Workshop has no piece for: a bench, a crate of things on it */
+  bench: { top: 16, plinth: false, draw(r, X) { r.shape('table', X.x, X.y, 0, {}); r.shape('crate', X.x + 2, X.y - 1, 9, { scale: .45 }); } },
+  /* the Notice Board's face inside, before the door (56-town.js: its papers amber while a note is left to try) */
+  board: { top: 30, plinth: false, init(st, X) { st.b = TOWN.kit.board(X.x, X.y); }, draw(r, X, st) { st.b.draw(r); } }
+});
+/** the mannequin's poses, in turn */
+const QTR_POSES = ['hips', 'cheer', 'guard', 'wave', 'cast', 'kneel'];
+/** the hero's swing near the great anvil strikes sparks off it, and a ring */
+BUS.on('strike', e => {
+  const L0 = ED.L, h = e && e.h; if (!L0 || L0.inside !== 'workshop' || !h) return;
+  const A = (L0.places || []).find(X => X.look === 'anvil'); if (!A || Math.hypot(h.x - A.x, h.y - A.y) > 30) return;
+  for (let i = 0; i < 10; i++) P.add({ kind: 'spark', x: A.x - 2 + (Math.random() - .5) * 4, y: A.y + (Math.random() - .5) * 3, z: 13, vx: (Math.random() - .5) * 60, vy: (Math.random() - .5) * 40, vz: 20 + Math.random() * 40, drag: 1.5, max: .5, color: Math.random() < .5 ? '#ffd36a' : '#ff9a3a', size: 1 });
+  TOWN.kit.tsfx(TOWN.kit.snd.tink, A.x, A.y, { vol: .8, pitch: .8 + Math.random() * .3 });
+});
 /** the Perspective Lab's lens: each view [its name, yaw, pitch (degrees)], how long it holds, how long the turn takes */
 const QTR_LENS = Object.assign([['ISO', 45, 30], ['THREE-QUARTER', 0, 55], ['TOP-DOWN', 0, 86]], { hold: 3.2, turn: .8 });
 /** the Stress test's case, how full: filling for 7 s (slow, then fast), full for 1.2 s, emptied in .8 s */
@@ -36396,11 +36501,18 @@ function QTR_go(X, href) {
  * the keys' arrows and a pad's d-pad move one focus through its buttons, ✕ (Enter) presses it. Modal: the town lives on
  * behind it, the exhibit's diorama with it (lives) */
 const QTR_PANEL = { X: null, kick: null };
-/** its buttons, in focus order: { label, go, primary } */
+/** its buttons, in focus order: { label, go, primary }. A note's PLAY marks it tried first; it adds Mark tried (or
+ *  untried), Copy a note and All notes (back to the inbox under it, or opened) */
 function QTR_buttons(X) {
-  const e = X.entry, B = [];
-  if (!X.history && e.href && QTR_carried(e.href)) B.push({ label: 'PLAY', go: () => QTR_go(X, e.href), primary: true });
-  for (const [label, href] of e.links || []) if (QTR_carried(href)) B.push({ label: label.toUpperCase(), go: () => QTR_go(X, href) });
+  const e = X.entry, B = [], note = X.note;
+  if (!X.history && e.href && QTR_carried(e.href)) B.push({ label: 'PLAY', go: () => { if (note) QTR_mark(e, true); QTR_go(X, e.href); }, primary: true });
+  for (const [label, href] of e.links || []) if (QTR_carried(href)) B.push({ label: label.toUpperCase(), go: () => { if (note) QTR_mark(e, true); QTR_go(X, href); } });
+  if (note) {
+    const on = QTR_tried(e);
+    B.push({ label: on ? 'MARK UNTRIED' : 'MARK TRIED', go: () => QTR_mark(e, !on) });
+    B.push({ label: 'COPY A NOTE', go: () => QTR_copy(X) });
+    B.push({ label: 'ALL NOTES', go: () => { UI.close('exhibit'); if (!UI.isOpen('inbox')) UI.open('inbox'); } });
+  }
   B.push({ label: 'BACK', go: () => UI.close('exhibit') });
   return B;
 }
@@ -36412,8 +36524,10 @@ function QTR_layout(X, w, side, small) {
   const tw = side ? Math.floor(w * .54) - 16 : w - 20, cx = 10 + tw / 2, kf = { font: 'tiny', outline: false }, e = X.entry, house = INSIDE[X.room] ? INSIDE[X.room].name : '', S = X.section;
   const kick = E.font.wrap((house + '  •  ' + (S ? S.title : 'history')).toUpperCase(), tw, kf);
   const t2 = E.font.width(e.title, { scale: 2 }) <= tw, title = t2 ? [e.title] : E.font.wrap(e.title, tw);
-  const made = ((X.n ? 'NO. ' + X.n + '  •  ' : '') + (X.history ? 'V0.113.0 TO V0.121.0' : e.made ? 'MADE ' + e.made : '')).toUpperCase();
-  const words = E.font.wrap(e.what || '', tw, f), B = QTR_buttons(X), rh = touch ? Math.max(UI_finger(), 16) : UI_rowH(), gap = touch ? 5 : 3;
+  const made = (X.note ? (QTR_tried(e) ? 'TRIED ON ' + QTR_marks()[QTR_hash(e)] : 'NOT TRIED YET') + (QTR_COPY.key === X.key && QTR_COPY.ok ? '  •  COPIED' : '')
+    : X.folded && X.host ? 'IN ' + X.host.entry.title + (e.added ? '  •  ADDED ' + e.added : '')
+    : (X.n ? 'NO. ' + X.n + '  •  ' : '') + (X.history ? 'V0.113.0 TO V0.121.0' : e.made ? 'MADE ' + e.made : e.added ? 'ADDED ' + e.added : '')).toUpperCase();
+  const words = E.font.wrap(e.question || e.what || '', tw, f).concat(e.look ? [''].concat(E.font.wrap('Look for: ' + e.look, tw, f)) : []), B = QTR_buttons(X), rh = touch ? Math.max(UI_finger(), 16) : UI_rowH(), gap = touch ? 5 : 3;
   let y = 7; const at = {};
   at.kick = y; y += kick.length * 7 + 3;
   at.title = y; y += t2 ? 19 : title.length * 9 + 2;
@@ -36550,20 +36664,144 @@ function QTR_through(L0) { const h = ED.hero, K = TOWN.kit; if (!L0 || L0.leavin
     } };
 }
 
+/* =============================================================================
+ * THE WORKSHOP'S STATIONS (M3; docs/HANDOFF-MUSEUM.md 3.5): the labs, chosen by route as the hall chose them (each entry's
+ * play-file route, the same in every copy): the 2D kits (?play=2d) the great anvil and its hearth, the 3D kits (?play=3d)
+ * a door ajar on a 3D world's light, the Animation lab (?play=2d#animlab) the mannequin posing on its stand; the Tools
+ * (keep) the Asset Lab's shelf of samples and the Mocap Lab's capture stage; a prototype (temporary) a scaffold with its
+ * question. Every other kit stays folded into its edition's one file (D133): no place of its own, its panel at its
+ * host's by address only (#at/kits/<slug>). The Notice Board stands before the door: USE (Read) opens the inbox, the
+ * notes to check in pages, each a panel whose PLAY marks it tried (the hall's marks, kept under its key: D129), Copy a
+ * note (its title, the build, its route), its box where the clipboard refuses
+ * ============================================================================= */
+/** the Workshop's slots (world units), every station facing south: the back row along the north wall, the mannequin,
+ *  the great anvil (under the tool rack), the door ajar, the Asset Lab's shelf; before the door the Notice Board; the
+ *  Mocap Lab's stage on the east; a prototype's scaffold on the west (then the scaffolds take what spare slots remain) */
+const QTR_WS = { mannequin: [28, 30], great: [56, 30], door3d: [88, 30], shelf: [116, 30], board: [72, 58], stage: [114, 64], spare: [[30, 64]] };
+/** the Workshop's layout from the list: its places (stations and the Board), its notes (each standing at the Board, for
+ *  #at/check/<slug>) and its folded kits (each at its host's), and where the rest went */
+function QTR_workshop() {
+  const S = id => QTR_section(id), ents = id => S(id) ? S(id).entries : [], places = [], notes = [], folded = [], spare = QTR_WS.spare.slice();
+  const st = (e, look, at, sec) => { const X = QTR_place(e, 'workshop', 0, at[0], at[1], S(sec)); X.look = look; X.station = true; places.push(X); return X; };
+  const kits = ents('kits'), route = r => kits.find(e => e.route === r) || null;
+  const great = route('?play=2d'), far = route('?play=3d'), mq = route('?play=2d#animlab');
+  const G = great && st(great, 'anvil', QTR_WS.great, 'kits'), F = far && st(far, 'door3d', QTR_WS.door3d, 'kits'), M = mq && st(mq, 'mannequin', QTR_WS.mannequin, 'kits');
+  for (const e of ents('keep')) { const look = e.pid === 'asset-lab' ? 'shelf' : e.pid === 'mocap-lab' ? 'stage' : null, at = look === 'shelf' ? QTR_WS.shelf : look === 'stage' ? QTR_WS.stage : spare.shift(); if (at) st(e, look || 'bench', at, 'keep'); else folded.push([e, 'keep', null]); }
+  for (const e of ents('temporary')) { const at = spare.shift(); if (at) st(e, 'scaffold', at, 'temporary'); else folded.push([e, 'temporary', null]); }
+  for (const e of kits) if (e !== great && e !== far && e !== mq) folded.push([e, 'kits', /^\?play=3d/.test(e.route) ? F : /^\?play=2d/.test(e.route) ? G : null]);
+  const B = QTR_place({ key: 'workshop/board', slug: 'board', pid: null, title: 'The Notice Board', what: '', links: [] }, 'workshop', 0, QTR_WS.board[0], QTR_WS.board[1], S('check'));
+  B.board = true; B.look = 'board'; B.station = true; places.push(B);
+  for (const e of ents('check')) notes.push(Object.assign(QTR_place(e, 'workshop', 0, B.x, B.y, S('check')), { note: true, at: B }));
+  const fold = folded.map(([e, sec, host]) => { const H = host || B, X = QTR_place(e, 'workshop', 0, H.x, H.y, S(sec)); return Object.assign(X, { folded: true, host: host, vx: H.vx, vy: H.vy, face: H.face }); });
+  return { places, notes, folded: fold };
+}
+
+/* ---------- the notes' tried marks (the hall's, D129: front:tried holds, for each note tried, an FNV-1a hash of its
+ * words and route with the version it was tried on; a reworded note comes back untried, an unchanged one stays tried
+ * across versions, and marks set in the hall carry over) ---------- */
+const QTR_fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(16).padStart(8, '0'); };
+const QTR_hash = e => QTR_fnv([e.title, e.what, e.look || '', e.route].join('\n'));
+/** the marks as kept (an object of hash: version; anything else is none) */
+const QTR_marks = () => { const m = E.store.get('front:tried', {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; };
+const QTR_tried = e => typeof QTR_marks()[QTR_hash(e)] === 'string';
+/** mark a note tried on this version, or untried (with storage blocked a mark lasts the visit: the engine's store) */
+function QTR_mark(e, on) { const m = Object.assign({}, QTR_marks()), h = QTR_hash(e); if (on) m[h] = E.version; else delete m[h]; E.store.set('front:tried', m); }
+/** how many notes are left to try (the Notice Board glows amber while any is: 56-town.js) */
+TOWN.notesLeft = () => { const S = QTR_section('check'); return S ? S.entries.filter(e => !QTR_tried(e)).length : 0; };
+
+/* ---------- Copy a note: its title, the build (E.diagnose's short line) and its route, to the clipboard; where the
+ * clipboard refuses (a frame without clipboard-write, no navigator.clipboard), and in a recorded or replayed session
+ * whatever it would answer (its answer is no part of the record), a box with the text selected to copy by hand ---------- */
+const QTR_COPY = { key: null, ok: null, text: '' };
+function QTR_copy(X) {
+  const e = X.entry, text = [e.title, E.diagnose(game).short, e.route].join(' · ');
+  Object.assign(QTR_COPY, { key: X.key, ok: null, text });
+  const done = ok => { if (QTR_COPY.key !== X.key || QTR_COPY.text !== text) return; QTR_COPY.ok = ok; if (ok) notify('NOTE COPIED', '#8affb0', 2); else UI.open('copybox', { X, text }); };
+  let p = null; const S0 = E.session;
+  if (!(S0 && (S0.recording || S0.replaying))) try { const c = navigator.clipboard; p = c && typeof c.writeText === 'function' ? c.writeText(text) : null; } catch (err) { p = null; }
+  if (p && typeof p.then === 'function') p.then(() => done(true), () => done(false)); else done(false);
+}
+/** the box: Emberdeep's own window (a dialog, as Settings is), the note's title, what to do, the text selected, Back */
+const QTR_BOX = { el: null, ta: null };
+queueMicrotask(() => UI.def('copybox', { dom: true, captureKeys: true,
+  open(d) {
+    let el = QTR_BOX.el;
+    if (!el) {
+      el = QTR_BOX.el = document.createElement('dialog'); el.className = 'ed-dialog'; el.id = 'ed-copy';
+      el.innerHTML = '<header><h2></h2></header><p></p><textarea readonly rows="4" spellcheck="false" style="width:100%;box-sizing:border-box;font:14px/1.5 monospace;background:#0004;color:#eee5ff;border:1px solid #6a5a88;border-radius:6px;padding:8px"></textarea><p><button type="button">Back</button></p>';
+      QTR_BOX.ta = el.querySelector('textarea');
+      el.querySelector('button').addEventListener('click', () => UI.close('copybox'));
+      el.addEventListener('cancel', e => { e.preventDefault(); UI.close('copybox'); });
+      document.body.appendChild(el);
+    }
+    el.querySelector('h2').textContent = 'Copy a note';
+    el.querySelector('header + p').textContent = 'This page can\'t reach the clipboard here. The note is selected below: copy it with Ctrl+C or ⌘C (on a phone, hold it and choose Copy).';
+    QTR_BOX.ta.value = d.text; if (!el.open) el.showModal();
+    QTR_BOX.ta.focus({ preventScroll: true }); QTR_BOX.ta.setSelectionRange(0, d.text.length);
+  },
+  close() { if (QTR_BOX.el && QTR_BOX.el.open) QTR_BOX.el.close(); },
+  update() { const inp = game.input; if (inp.pressed('cancel')) { inp.consumeAll(); UI.close('copybox'); } } }));
+
+/* ---------- the inbox (the Board's panel): the notes to check in the list's order, as many to a page as fit, the
+ * untried bright and first focused, a tried one dimmed with its tick; a row opens its note's panel over it; the pages
+ * turn by their buttons, the arrows left and right, L1 R1 and a flick ---------- */
+const QTR_INBOX = { page: 0 };
+/** the inbox's layout: its rows' height and how many a page, its pages */
+function QTR_inboxLay(w, h) {
+  const touch = !!TOUCH.el && ctlDevice() === 'touch', rh = touch ? Math.max(UI_finger(), 16) : UI_rowH(), gap = touch ? 4 : 2, top = 38, foot = rh + 12;
+  const per = Math.max(1, Math.floor((h - top - foot) / (rh + gap))), n = (QTR_workshop().notes || []).length, pages = Math.max(1, Math.ceil(n / per));
+  return { rh, gap, top, per, pages, n };
+}
+queueMicrotask(() => UI.def('inbox', { title: 'NOTICES',
+  w: W => UI_tall() ? W - 8 : Math.min(W - 8, UI_tv() ? 400 : 320),
+  h: (W, H) => Math.min(H - 8, UI_tall() ? Math.round(H * .8) : 300),
+  open() { const N = QTR_workshop().notes, i = N.findIndex(X => !QTR_tried(X.entry)); QTR_INBOX.page = 0; QTR_INBOX.first = Math.max(0, i); },
+  draw(g, x, y, w, h) {
+    const N = QTR_workshop().notes, Y = QTR_inboxLay(w, h), left = N.filter(X => !QTR_tried(X.entry)).length;
+    if (QTR_INBOX.first !== undefined) { QTR_INBOX.page = Math.floor(QTR_INBOX.first / Y.per); UI.focus = QTR_INBOX.first % Y.per; QTR_INBOX.first = undefined; }
+    QTR_INBOX.page = clamp(QTR_INBOX.page, 0, Y.pages - 1);
+    const sf = UI_tf({ align: 'center', outline: false });
+    E.font.text(g, (left ? left + ' LEFT TO TRY' : 'ALL TRIED') + (Y.pages > 1 ? '  •  PAGE ' + (QTR_INBOX.page + 1) + ' OF ' + Y.pages : ''), x + w / 2, y + 20, left ? '#ffd27a' : '#8affb0', sf);
+    const rows = N.slice(QTR_INBOX.page * Y.per, QTR_INBOX.page * Y.per + Y.per);
+    rows.forEach((X, i) => {
+      const on = QTR_tried(X.entry), label = (on ? '✓ ' : '') + X.entry.title, fit = E.font.width(label) <= w - 34 ? label : E.font.wrap(label, w - 40)[0] + '…';
+      if (button(g, x + 12, y + Y.top + i * (Y.rh + Y.gap), w - 24, Y.rh, fit, () => UI.open('exhibit', { X }), { focus: UI.keyNav && UI.focus === i, color: on ? '#2a2638' : '#3a3058' }) && !UI.keyNav) UI.focus = i;
+    });
+    const by = y + h - Y.rh - 8, bw = Math.floor((w - 24 - 12) / 3), items = [['‹ PREV', -1], ['BACK', 0], ['NEXT ›', 1]];
+    items.forEach(([l, d], k) => { const off = d && (QTR_INBOX.page + d < 0 || QTR_INBOX.page + d >= Y.pages); button(g, x + 12 + k * (bw + 6), by, bw, Y.rh, l, () => { if (!d) UI.close('inbox'); else QTR_turn(d); }, { disabled: off, focus: UI.keyNav && UI.focus === rows.length + k }); });
+  },
+  update() {
+    const inp = game.input, N = QTR_workshop().notes, W = game.W, H = game.H, P0 = UI.panels.inbox, Y = QTR_inboxLay(P0.w(W, H), P0.h(W, H));
+    const rows = N.slice(QTR_INBOX.page * Y.per, QTR_INBOX.page * Y.per + Y.per), n = rows.length + 3;
+    if (inp.repeat('menuLeft')) QTR_turn(-1); if (inp.repeat('menuRight')) QTR_turn(1);
+    const pg = pageStep(); if (pg) QTR_turn(pg);
+    menuKeys(n, i => { if (i < rows.length) UI.open('exhibit', { X: rows[i] }); else if (i === rows.length) QTR_turn(-1); else if (i === rows.length + 1) UI.close('inbox'); else QTR_turn(1); });
+  },
+  flicks(dir) { const d = dir === 'left' ? 1 : dir === 'right' ? -1 : 0, Y = QTR_inboxLay(200, 200); if (!d || QTR_INBOX.page + d < 0 || QTR_INBOX.page + d >= Y.pages) return false; QTR_turn(d); return true; } }));
+/** turn the inbox's page (kept within its pages; the focus on its first row) */
+function QTR_turn(d) {
+  const P0 = UI.panels.inbox, Y = QTR_inboxLay(P0.w(game.W, game.H), P0.h(game.W, game.H)), p = clamp(QTR_INBOX.page + d, 0, Y.pages - 1);
+  if (p !== QTR_INBOX.page) { QTR_INBOX.page = p; UI.focus = 0; sfx('select', { vol: .5 }); }
+}
+
 /* ---------- the routes (99-start.js): where an address of the quarter leads ----------
- * #quarter: Emberhold, in the archway's mouth facing up the lane; #at/<key>: the room of the place with that key, he
- * before it facing it, its panel open; #<page id> (a carried page's way home, the play file's ?#<id>): before its
- * exhibit, nothing open (the one whose PLAY opened that page first, then the first that opens it). null: none of these */
+ * #quarter: Emberhold, in the archway's mouth facing up the lane; #check: the Workshop, before the Notice Board, its inbox
+ * open; #at/<key>: the room of the place with that key (a note's: the Board; a folded kit's: its host), he before it
+ * facing it, its panel open; #<page id> (a carried page's way home, the play file's ?#<id>): before its exhibit or
+ * station, nothing open (the one whose PLAY opened that page first, then the station whose own page it is, ?play=2d's
+ * great anvil before a kit folded into it or a note, then any). null: none of these */
 TOWN.route = link => {
   if (link === 'quarter') return { arrive: 'quarter' };
+  if (link === 'check') return { inside: 'workshop', at: 'workshop/board', open: true };
   const all = QTR_places(), at = /^at\/(.+)$/.exec(link);
   if (at) { const X = all.find(p => p.key === at[1]); return X ? { inside: X.room, at: X.key, open: true } : null; }
   const left = E.store.get('ed:quarter:left', null), mine = left && left.pid === link ? all.find(p => p.key === left.key) : null;
-  const X = mine || all.find(p => p.entry.pid === link);
+  const X = mine || all.find(p => !p.note && !p.folded && p.entry.pid === link) || all.find(p => p.entry.pid === link);
   return X ? { inside: X.room, at: X.key } : null;
 };
 /** for tests and tools (window.__ed.TOWN.quarter): the open panel, an exhibit's buttons, the places and the museum's plan */
-TOWN.quarter = { panel: QTR_PANEL, buttons: X => QTR_buttons(X).map(b => b.label), places: QTR_places, museum: QTR_museum, fill: QTR_fill, lens: QTR_LENS, href: QTR_href, fit: QTR_fit };
+TOWN.quarter = { panel: QTR_PANEL, buttons: X => QTR_buttons(X).map(b => b.label), places: QTR_places, museum: QTR_museum, workshop: QTR_workshop, fill: QTR_fill, lens: QTR_LENS, href: QTR_href, fit: QTR_fit,
+  hash: QTR_hash, tried: QTR_tried, mark: QTR_mark, inbox: QTR_INBOX, copy: QTR_COPY };
 
 /* =============================================================================
  * UI: the HUD, a small immediate-mode widget kit, panels (pause, settings, death, waystone, bag) and tooltips
