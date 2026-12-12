@@ -296,8 +296,9 @@ How this plan reads each point:
   - The old hall addresses map: `#hall` to `#town`, `#wing/road` to `#museum`, `#wing/forge` to `#workshop`, `#board`
     to `#check`. A bookmark keeps working.
 - **A route before any save** makes a new hero with the town's starting kit, quietly: no intro card, no drop-in.
-- **As built (M2).** The build inlines the list's data in Emberdeep's page (`<!-- @labs-data -->`: 61.6 KB) with each
-  entry's addresses as the Labs page writes them from `examples/`; the play file's `prepare()` turns them into its
+- **As built (M2).** The build inlines the list's data in Emberdeep's page (`<!-- @labs-data -->`: 63.6 KB) with each
+  entry's addresses as the Labs page writes them from `examples/` and its play-file route (`route`: what M3 chooses the
+  Workshop's stations by, and a note's tried mark hashes); the play file's `prepare()` turns them into its
   routes, so there PLAY is the list's own anchor (all 187 addresses match), and standalone the page's own file (its
   short address at the tools' server). PLAY remembers its exhibit, so a page's way home finds the one it was opened from
   first. `#quarter`, `#at/<key>` and `#<page id>` are M2's (`TOWN.route`, `99-start.js`); `#check` and the Workshop's

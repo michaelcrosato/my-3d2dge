@@ -24,8 +24,8 @@ One version number covers the engine, its agent edition, the docs and the games 
 - **Emberdeep**: the quarter's addresses: `#quarter` (the archway), `#at/<key>` (an exhibit, its panel open:
   `#at/line/emberwell`), `#<page id>` (a page's way home: before its exhibit, nothing open, the one its PLAY was
   pressed at first). Past five on the road, the rest stand in an annex through an arch in the hall's north wall.
-- **Tools**: the build inlines the list's data in Emberdeep's page (`<!-- @labs-data -->`, 61.6 KB: each entry's key,
-  words and addresses, which the play file turns into its own routes); `tools/quarter-test.mjs` gains the museum and
+- **Tools**: the build inlines the list's data in Emberdeep's page (`<!-- @labs-data -->`, 63.6 KB: each entry's key,
+  words, play-file route and addresses, which the play file turns into its own routes); `tools/quarter-test.mjs` gains the museum and
   the routes (groups 3 and 4), `tools/replay-test.mjs` a session in the museum (case 12).
 - **Docs**: Emberdeep's DESIGN.md (the exhibits, the panel, the links); the plan's Progress (M1: `7ff0001`, its full
   test) and M2's as-built notes; D137, D138, and D135's Later line (the core's two new lines).
