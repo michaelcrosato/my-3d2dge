@@ -31,10 +31,12 @@
 //      Board's amber while a note waits; the anvil's sparks at a swing; each station's page's way home; every view
 //   6. the play file's home (M4, D139): the root boots Emberdeep, its title the first paint (from the file and served),
 //      its EVERY PAGE the list and TO CHECK the Notice Board's inbox, neither in Emberdeep's own page; the list at ?list,
-//      #list and a section's #id (no engine); a broken boot (Emberdeep throwing, or never stepping) back to the list, at
-//      the section its address named; the budgets (the head, where 52in1 reads the lines, and the file); the head's lines
-//      (every word of the list's prose a labs.* line); every carried page's way home ?#<id> at its place, nothing open;
-//      the hall's old addresses (#hall, #gate, #board, #board/<slug>, #wing/road, #wing/forge)
+//      #list and a section's #id (no engine); a broken boot (Emberdeep throwing, or never stepping once its boot ends:
+//      the boot's own steps take as long as they take) back to the list, at the section its address named; the budgets
+//      (the head, where 52in1 reads the lines, and the file); the head's lines (every word of the list's prose a labs.*
+//      line); every carried page's way home ?#<id> at its place, nothing open; PLAY's #at/<key> (the browser's Back to
+//      the panel) and its ?lang= there and back; the hall's old addresses (#hall, #gate, #board, #board/<slug>,
+//      #wing/road, #wing/forge)
 // Usage: node tools/quarter-test.mjs [page.html]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser).
 // Exit code 1 on a failure.
 import { chromium } from 'playwright';
@@ -602,7 +604,8 @@ for (const address of ['?list', '#list', '#kits', '#check']) {
 }
 // a broken boot: back to the list, at the section its address named
 for (const [what, init, address, sec] of [['Emberdeep throwing as it starts', `Object.defineProperty(window, '__ed', { configurable: true, set() { throw new Error('a broken Emberdeep (the test)'); }, get() { return undefined; } })`, '#at/check/' + keyOf(CHECK, CHECK.entries[0]).split('/')[1], 'check'],
-  ['Emberdeep never stepping', `window.requestAnimationFrame = () => 0`, '#arena', null]]) {
+  ['Emberdeep never stepping once its boot ends', `(() => { const raf = window.requestAnimationFrame.bind(window); let stop = false, armed = false;
+    window.requestAnimationFrame = f => { const g = window.__ed && window.__ed.game; if (g && !armed) { armed = true; Promise.resolve(g.booted).then(() => { stop = true; }); } return raf(t => { if (!stop) f(t); }); }; })()`, '#arena', null]]) {
   const { page, ctx } = await rootPage(address, { init });
   await page.waitForURL(u => /[?&]list\b/.test(u), { timeout: 20000 }).catch(() => {});
   await listUp(page).catch(() => {});

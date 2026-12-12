@@ -11,8 +11,8 @@ One version number covers the engine, its agent edition, the docs and the games 
   title the first paint, the address kept (`#town`, `#museum`, `#workshop`, `#board` for the inbox, `#at/<key>`, a
   page's way home `#<its id>`). In the play file only, the title adds EVERY PAGE (the list) and, while a note waits,
   TO CHECK · n LEFT (the Notice Board's inbox); Settings' All labs is now Every page (`?list` in the play file, the Labs
-  page beside the game's own file). A boot that fails (no Emberdeep, or no step in 3 s of the page's visible time)
-  falls back to the list, at the section the address named.
+  page beside the game's own file). A boot that fails (no Emberdeep, a boot step that fails, its boot not ending in 30 s of the page's
+  visible time, or no step in 3 s after it) falls back to the list, at the section the address named.
 - **Emberdeep**: PLAY writes where he stood into the address (`#at/<key>`) before it leaves, so the browser's Back comes
   back to the panel; it carries the address's `?lang=` (as 52in1 passes it) into the page, and the page's way home puts
   it back. The Waystone Hall's old addresses still lead home: `#hall` the town, `#gate` Emberdeep's exhibit, `#board`

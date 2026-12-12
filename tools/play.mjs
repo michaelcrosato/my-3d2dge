@@ -77,8 +77,9 @@ export function prepare(html, ids, self = '') {
  *  #museum, a page's way home #<its id>: its places' routes), its splash showing while the file is read (D139); 'list',
  *  or a list form of the address (?list, #list, #<section id>), is the list itself, window.__play for tools (its pages,
  *  as the file carries them). A home that doesn't start falls back to the list (D124's runner, pointed at Emberdeep):
- *  no Emberdeep once written, or no step of its game in 3 s of the page's visible time, and the root reloads as the list
- *  (?list, at the section the address named); asleep in a recorded or replayed session */
+ *  no Emberdeep once written, a step of its boot that fails, a boot that doesn't end in 30 s of the page's visible time,
+ *  or no step of its game in 3 s after it, and the root reloads as the list (?list, at the section the address named);
+ *  asleep in a recorded or replayed session */
 function boot(ESC, MARK, LISTS, HOME) {
   const $ = sel => document.querySelector(sel), un = s => s.split(ESC).join('<');
   const page = id => {   // a page whole: its text, each shared part put back
@@ -122,19 +123,22 @@ function boot(ESC, MARK, LISTS, HOME) {
     }
     if (home) watch();
   });
-  /** the home's watchdog: Emberdeep there once written (its handle, window.__ed), then a step of its game within 3 s of
-   *  the page's visible time (a tick counts only when the page was visible at both its ends, never more than 250 ms: a
-   *  hidden tab steps nothing and its timers slow, so the first tick once shown can span minutes) */
+  /** the home's watchdog: Emberdeep there once written (its handle, window.__ed); its boot's steps run on its own
+   *  screen, one a frame, as long as they take (game.booted: up to 30 s of the page's visible time; a step that fails,
+   *  game.bootError, at once), then a step of its game within 3 s. Visible time: a tick counts only when the page was
+   *  visible at both its ends, never more than 250 ms (a hidden tab steps nothing and its timers slow, so the first tick
+   *  once shown can span minutes; a long step of the boot blocks the ticks, so it counts at most a tick) */
   function watch() {
     const S = window.My3D2dge && window.My3D2dge.session;
     if (S && (S.recording || S.replaying)) return;
     if (!window.__ed || !window.__ed.game) return toList('Emberdeep did not start');
-    const g = window.__ed.game, t0 = g.time, vis = () => document.visibilityState === 'visible';
-    let seen = 0, t = performance.now(), was = vis();
+    const g = window.__ed.game, vis = () => document.visibilityState === 'visible';
+    let booted = false, t0 = g.time, seen = 0, t = performance.now(), was = vis();
+    Promise.resolve(g.booted).then(() => { if (g.bootError) return toList('Emberdeep\'s boot failed: ' + g.bootError); booted = true; t0 = g.time; seen = 0; });
     const iv = setInterval(() => {
       const now = performance.now(), v = vis(); if (v && was) seen += Math.min(now - t, 250); was = v; t = now;
-      if (g.time > t0) { clearInterval(iv); return; }
-      if (seen >= 3000) { clearInterval(iv); toList('Emberdeep stepped no frame in 3 s'); }
+      if (window.__play.failed || (booted && g.time > t0)) { clearInterval(iv); return; }
+      if (seen >= (booted ? 3000 : 30000)) { clearInterval(iv); toList(booted ? 'Emberdeep stepped no frame in 3 s' : 'Emberdeep\'s boot did not end in 30 s'); }
     }, 100);
   }
 }

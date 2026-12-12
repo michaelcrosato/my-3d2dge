@@ -2753,8 +2753,10 @@ An entry:
     and every other place of the quarter lead where they say (D135 to D138's routes). At the root `#check` is the
     list's To check section, as it was, so the Notice Board's inbox there is `#board`.
   - A broken boot falls back to the list (D124's fallback, pointed at Emberdeep): no `window.__ed` once its page is
-    written, or no step of its game in 3 s of the page's visible time, and the root reloads as the list (`?list`, at
-    the section the address named); asleep in a recorded or replayed session.
+    written, a step of its boot that fails (`game.bootError`), a boot that doesn't end in 30 s of the page's visible
+    time (`game.booted`: its steps run on its own screen as long as they take, on a slow phone too), or no step of its
+    game in 3 s after it, and the root reloads as the list (`?list`, at the section the address named); asleep in a
+    recorded or replayed session.
   - In the play file only, the title's menu gains EVERY PAGE (the list) and, while a note waits, TO CHECK · n LEFT (the
     Notice Board's inbox); Settings' All labs is Every page (`?list`; beside the game's own file, the Labs page). Every
     page stays two taps from the first paint (D132's rule, carried over).

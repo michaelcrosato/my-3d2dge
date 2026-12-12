@@ -168,8 +168,9 @@ How this plan reads each point:
 - **As built (M4).** `tools/play.mjs`'s boot writes Emberdeep's page over the root as it writes a pick (its splash,
   EMBERDEEP, while the file is read), the address kept. At the root `#check` and `#list` stay the list's own (its To
   check section, the list), so the inbox's address there is `#board`; every other address of the quarter leads where
-  it says. The fallback: no `window.__ed` once written, or no step of the game in 3 s of the page's visible time, and the
-  root reloads as `?list`, at the section the address named. `TOWN.playFile()` tells the play file's copy (its Labs
+  it says. The fallback: no `window.__ed` once written, a boot step that fails, a boot that doesn't end in 30 s of the
+  page's visible time, or no step of the game in 3 s after it, and the root reloads as `?list`, at the section the
+  address named. `TOWN.playFile()` tells the play file's copy (its Labs
   address is the one the play file's build rewrites): there the title adds EVERY PAGE and TO CHECK · n LEFT, and
   Settings' Every page opens `?list`; standalone it opens the Labs page as All labs did. PLAY now writes `#at/<key>`
   into the address before it leaves, so the browser's Back comes back to the panel (D127), and carries the address's
