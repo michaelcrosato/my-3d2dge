@@ -11,7 +11,8 @@ goes.
 
 **In short.** Only the owner can do what is left, parts 1 and 6: play the kits, and read the calls made without them.
 (Part 5, a fix to `r.pick`, landed in v0.81.7; part 2, the budgets, in v0.82.0: D69 to D71; part 4, the CRAWLER and
-SPORTS kits, in v0.83.0 and v0.84.0; part 3, the benchmark's era briefs, run in v0.84.1: F7 in `docs/FEEDBACK-LOG.md`.)
+SPORTS kits, in v0.83.0 and v0.84.0; part 3, the benchmark's era briefs, run in v0.84.1: F7 in `docs/FEEDBACK-LOG.md`;
+part 1's Vehicle Lab and part 6's D62, settled in v0.117.0 by D134: the owner had the lab deleted, so D62 stands.)
 
 ## 1. Play the kits (only the owner)
 
@@ -25,16 +26,11 @@ a second player. A card goes once checked; what the owner wants changed becomes 
   Jam: with friends).
 - **3D kits:** Horror (Resident Evil, Alone in the Dark); 3D Action's lock-on (Zelda); Racing (Mario Kart 64); Flight
   (Star Fox 64); Crawler (Eye of the Beholder, Dungeon Master: real time and turns).
-- **The Vehicle Lab** (Labs, Temporary, `/vehicle-lab`): drive both karts (Tab switches) to settle D62. B is what
-  `world.vehicle` does (a rolling body, arcade handling); A is Rapier's ray-cast vehicle on springs. If B, the lab goes;
-  if A's weight is worth having, that becomes a plan.
 
 ## 6. Calls made without the owner, to read (each reversible: a revert undoes it)
 
 Logged in `docs/DECISIONS.md` and flagged in their pull requests (v0.79.0 to v0.83.0):
 - **D60:** the 3D engine's manual allowed 8,000 tokens (it is at 6,807). **D61:** the 3D horror kit's budget, 256,000.
-- **D62:** the 3D engine's vehicles are a rolling body with arcade handling, not Rapier's ray-cast vehicle. Settle it in
-  the Vehicle Lab (part 1).
 - **D63, D64:** the 3D kits' budgets raised, because every 3D kit carries the whole 3D engine; D70 put the four that
   never drive or fly back under their old budgets.
 - **D72 (v0.83.0):** the 3D CRAWLER kit's budget, 250,000.

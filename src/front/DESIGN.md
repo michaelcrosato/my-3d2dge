@@ -437,8 +437,8 @@ The owner has the plan's section 8; the proposed defaults stand (A7), and the co
    another hero's Continue and Open and record). If 52in1 holds it, the cards show a real link.
 3. Storage in 52in1's frame: nothing changes; without storage the marks last the visit.
 4. The opening: in full on the first visit of a version, else an iris, never on a return (D130).
-5. The way home from the starters and three labs with no labs link: not in this run (an engine change); Back or the
-   hub.
+5. The way home from the starters and a lab (Scarfrunner) with no labs link: not in this run (an engine change); Back
+   or the hub.
 6. Tried marks: a note stays tried until its words change (D129).
 7. `ed:card`: no; the hall reads Emberdeep's save under the drift check, and never writes it.
 8. The DualSense's light bar per wing: out of scope.
