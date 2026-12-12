@@ -22,6 +22,13 @@
 //   4. the routes (M2): #quarter (the archway's mouth, facing up the lane); #at/<key> for each exhibit (before it,
 //      facing it, its panel open); each road page's way home #<its id> (before its exhibit, nothing open), the one a
 //      PLAY was pressed at first; each before any save (a quiet new hero: no intro) and with one (continued)
+//   5. the Workshop (M3): its stations by route (the great anvil ?play=2d, the door ?play=3d, the mannequin
+//      ?play=2d#animlab, the Asset Lab's shelf, the Mocap Lab's stage) and the Notice Board, each's View (Read) reached;
+//      every other kit folded, its panel at its host's by #at/<key>; the inbox (#check, and Read at the Board): its pages,
+//      a note's panel, its PLAY marking it tried (the hall's key and hash), the mark kept across a reload and taken back
+//      by Mark untried, marks the hall set shown tried; Copy a note's box where the clipboard refuses, where there is
+//      none, and in a recorded session, its text the note's title, the build and its route, closed by Escape; the
+//      Board's amber while a note waits; the anvil's sparks at a swing; each station's page's way home; every view
 // Usage: node tools/quarter-test.mjs [page.html]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser).
 // Exit code 1 on a failure.
 import { chromium } from 'playwright';
@@ -37,9 +44,10 @@ const VIEWS = ['iso', 'threequarter', 'topdown', 'brawler'];
 /** a fresh page (its own storage) at a link, the game in its scene; its errors collected */
 async function open(hash, viewport = { width: 1280, height: 720 }, o = {}) {
   const ctx = await browser.newContext(Object.assign({ viewport }, o.ctx || {})), page = await ctx.newPage(), errors = [];
+  if (o.init) await page.addInitScript(o.init);
   page.on('pageerror', e => errors.push('page error: ' + (e && e.message || e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto((o.url || PAGE) + (hash ? '#' + hash : ''));
+  await page.goto((o.url || PAGE) + (o.query || '') + (hash ? '#' + hash : ''));
   await page.waitForFunction(() => window.__ed && __ed.ED.L && __ed.ED.L.map && __ed.ED.hero && __ed.ED.hero.rig, null, { timeout: 60000 });
   await page.waitForTimeout(400);
   const close = async what => { const ge = await page.evaluate(() => __ed.game.errors.map(e => e.where + ': ' + e.message)).catch(() => []), all = errors.concat(ge); check(!all.length, what + ': no page or game error', what + ': ' + all.slice(0, 4).join(' | ')); await ctx.close(); };
@@ -409,6 +417,127 @@ for (const [i, key] of roadKeys.slice(0, 5).concat(['museum/the_waystone_hall'])
     check(s2.inside === 'museum' && r2.X && near(s2.x, r2.X.vx) && near(s2.y, r2.X.vy) && angOff(s2.facing, r2.X.face) < .05 && !r2.top && r2.gold === 901, `#${pid} (its way home): before ${key.split('/')[1]}, facing it, nothing open, the hero continued`, `#${pid}: ` + JSON.stringify([s2.inside, s2.x, s2.y, s2.facing, r2]));
   }
   await close('#at/' + key);
+}
+
+/* ---------- 5. the Workshop (M3) ---------- */
+console.log('5. the Workshop');
+const KITS = LABS.sections.find(S => S.id === 'kits'), CHECK = LABS.sections.find(S => S.id === 'check'), KEEP = LABS.sections.find(S => S.id === 'keep');
+/** the list's own play-file route for an entry (the Labs page's rule) */
+const routeOf = (page, add = '') => { const k = /^dist\/(?:kits\/my-3d2dge-(3d-)?([\w-]+)|my-3d2dge(-3d|-compact)?)\.html(.*)$/.exec(add.startsWith('dist/') ? add : page + add); if (!k) return '?play=' + page + (add.startsWith('?') ? '&' + add.slice(1) : add); return '?play=' + ((k[2] ? k[1] : k[3] === '-3d') ? '3d' : '2d') + (k[4] || (k[2] ? '#' + k[2] : '')); };
+const fnv = s0 => { let h = 2166136261; for (let i = 0; i < s0.length; i++) h = Math.imul(h ^ s0.charCodeAt(i), 16777619); return (h >>> 0).toString(16).padStart(8, '0'); };
+const keyOf = (S, L) => S.id + '/' + slug(L.key || L.title);
+{
+  const { page, close } = await open('workshop');
+  const W = await page.evaluate(() => { const L = __ed.ED.L; return { places: L.places.filter(X => X.station).map(X => ({ key: X.key, look: X.look, route: X.entry.route, ux: X.ux, uy: X.uy, vx: X.vx, vy: X.vy })), notes: L.places.filter(X => X.note).length, folded: L.places.filter(X => X.folded).map(X => [X.key, X.host && X.host.key]) }; });
+  const want = { anvil: '?play=2d', door3d: '?play=3d', mannequin: '?play=2d#animlab' };
+  check(Object.entries(want).every(([look, r]) => W.places.some(X => X.look === look && X.route === r)), 'its stations by route: the great anvil ?play=2d, the door ajar ?play=3d, the mannequin ?play=2d#animlab', 'the stations: ' + JSON.stringify(W.places.map(X => [X.look, X.route])));
+  check(W.places.some(X => X.look === 'shelf' && X.key === keyOf(KEEP, KEEP.entries.find(L => L.page === 'asset-lab'))) && W.places.some(X => X.look === 'stage' && X.key === keyOf(KEEP, KEEP.entries.find(L => L.page === 'mocap-lab'))) && W.places.some(X => X.look === 'board'), 'the Tools: the Asset Lab\'s shelf and the Mocap Lab\'s stage; the Notice Board before the door', 'the Tools: ' + JSON.stringify(W.places.map(X => X.look)));
+  const kitKeys = KITS.entries.map(L => [keyOf(KITS, L), routeOf(L.page, L.at || '')]).filter(([, r]) => r !== '?play=2d' && r !== '?play=3d' && r !== '?play=2d#animlab');
+  const anvil = W.places.find(X => X.look === 'anvil'), door = W.places.find(X => X.look === 'door3d');
+  check(W.notes === CHECK.entries.length && kitKeys.length === W.folded.length && W.folded.every(([k, host]) => host === (kitKeys.find(q => q[0] === k)[1].startsWith('?play=3d') ? door.key : anvil.key)), `every other kit folded into its edition's station (${W.folded.length}: the 2D ones at the great anvil, the 3D ones at the door), the ${W.notes} notes at the Board`, 'folded: ' + JSON.stringify(W.folded.slice(0, 6)) + ', notes ' + W.notes);
+  // each station's View (the Board's Read) at its place
+  for (const X of W.places) {
+    const p = await page.evaluate(X => { const h = __ed.ED.hero; __ed.UI.closeAll(); h.x = X.vx; h.y = X.vy; h.vx = h.vy = 0; __ed.game.advance(2 / 60); return { prompt: __ed.UI.prompt, verb: __ed.UI.promptVerb }; }, X);
+    check(p.verb === (X.look === 'board' ? 'Read' : 'View'), `${X.key}: before it USE says "${(p.prompt || '').replace('{key:interact} ', '')}"`, `${X.key}: the prompt ${JSON.stringify(p)}`);
+  }
+  // the anvil's sparks at a swing near it
+  const sparks = await page.evaluate(A => { const e = __ed, h = e.ED.hero, P = e.game.particles; h.x = A.vx; h.y = A.vy; h.facing = -Math.PI / 2; const n0 = P.list.filter(p => p.kind === 'spark').length; e.BUS.emit('strike', { h, act: {}, spec: {} }); const n1 = P.list.filter(p => p.kind === 'spark').length; h.x = A.vx + 60; e.BUS.emit('strike', { h, act: {}, spec: {} }); return [n0, n1, P.list.filter(p => p.kind === 'spark').length]; }, anvil);
+  check(sparks[1] - sparks[0] >= 8 && sparks[2] === sparks[1], `the hero's swing by the great anvil strikes sparks off it (${sparks[1] - sparks[0]}), none from across the room`, 'the anvil\'s sparks: ' + JSON.stringify(sparks));
+  // the Board glows while a note waits: then every note marked, none left
+  const glow = await page.evaluate(() => { const T = __ed.TOWN, Q = T.quarter, N = T.list.sections.find(S => S.id === 'check').entries, a = T.notesLeft(); for (const e of N) Q.mark(e, true); const b = T.notesLeft(); for (const e of N) Q.mark(e, false); return [a, b, T.notesLeft()]; });
+  check(glow[0] === CHECK.entries.length && glow[1] === 0 && glow[2] === CHECK.entries.length, `the Notice Board's count: ${glow[0]} left, none when every note is tried (its amber goes), all again when untried`, 'the notes left: ' + JSON.stringify(glow));
+  const views = await page.evaluate(V => { const e = __ed, out = []; for (const v of V) { e.game.setView(v); e.game.cam.snap = true; e.game.advance(1 / 60, { draw: true }); e.game.advance(1 / 60, { draw: true }); out.push(v + ' ' + e.game.stats.items); } e.game.setView('iso'); return { out, errors: e.game.errors.length }; }, VIEWS);
+  check(!views.errors, `the Workshop drawn in every view (${views.out.join(', ')} items)`, `drawing the Workshop: ${views.errors} errors`);
+  await close('the Workshop');
+}
+// the inbox: #check, its pages, a note's panel, PLAY marking it tried (TOWN.open stubbed), kept across a reload, Mark untried
+{
+  const { page, close } = await open('check');
+  const ib = await page.evaluate(() => ({ top: __ed.UI.top() && __ed.UI.top().id, inside: __ed.ED.L.inside }));
+  check(ib.top === 'inbox' && ib.inside === 'workshop', '#check: the Workshop, the inbox open before the Board', '#check: ' + JSON.stringify(ib));
+  const words = (await drawn(page)).join('\n'), first = CHECK.entries[0];
+  check(words.includes(CHECK.entries.length + ' LEFT TO TRY') && words.includes(first.title.slice(0, 20)), `the inbox: ${CHECK.entries.length} left to try, the first note on its first page`, 'the inbox drew ' + JSON.stringify(words.slice(0, 200)));
+  const pages = await page.evaluate(() => { const e = __ed, out = []; const key = code => { dispatchEvent(new KeyboardEvent('keydown', { code, key: code })); e.game.advance(1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code, key: code })); e.game.advance(1 / 60); }; for (let i = 0; i < 12; i++) { out.push(e.TOWN.quarter.inbox.page); key('ArrowRight'); } return out; });
+  check(new Set(pages).size > 1 && pages[0] === 0, `its pages turned by the arrow keys (${[...new Set(pages)].length} of them)`, 'its pages: ' + JSON.stringify(pages));
+  // a note's panel from its row, its PLAY: the note's own address, and marked tried
+  const n0 = await page.evaluate(() => {
+    const e = __ed, Q = e.TOWN.quarter, out = [], was = e.TOWN.open; e.TOWN.open = h => out.push(h); Q.inbox.page = 0;
+    const key = code => { dispatchEvent(new KeyboardEvent('keydown', { code, key: code })); e.game.advance(1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code, key: code })); e.game.advance(1 / 60); };
+    key('ArrowDown'); key('ArrowUp'); key('Enter');   // (the first row: its note's panel)
+    const X = Q.panel.X, b = X && Q.buttons(X); key('Enter');   // PLAY
+    e.TOWN.open = was; return { key: X && X.key, buttons: b, opened: out, tried: X && Q.tried(X.entry), store: My3D2dge.store.get('front:tried') };
+  });
+  const fk = keyOf(CHECK, first), fr = routeOf(first.page, first.at || ''), fh = fnv([first.title, first.what, first.look || '', fr].join('\n'));
+  check(n0.key === fk && n0.buttons && n0.buttons.includes('COPY A NOTE') && n0.buttons.includes('MARK TRIED') && n0.buttons.includes('ALL NOTES'), `a row opens its note's panel: ${n0.buttons && n0.buttons.join(', ')}`, 'the note\'s panel: ' + JSON.stringify(n0));
+  check(n0.opened.length === 1 && n0.tried && n0.store && typeof n0.store[fh] === 'string', `its PLAY opens the note's page (${n0.opened[0]}) and marks it tried, under the hall's key and hash (front:tried ${fh})`, 'PLAY: ' + JSON.stringify(n0));
+  await page.reload(); await page.waitForFunction(() => window.__ed && __ed.ED.L && __ed.ED.L.map && __ed.ED.hero, null, { timeout: 60000 });
+  const kept = await page.evaluate(k => { const Q = __ed.TOWN.quarter, X = Q.workshop().notes.find(p => p.key === k); return { tried: Q.tried(X.entry), left: __ed.TOWN.notesLeft() }; }, fk);
+  check(kept.tried && kept.left === CHECK.entries.length - 1, `the mark kept across a reload (${kept.left} left)`, 'after a reload: ' + JSON.stringify(kept));
+  const back = await page.evaluate(k => { const e = __ed, Q = e.TOWN.quarter, X = Q.workshop().notes.find(p => p.key === k); e.UI.closeAll(); e.UI.open('exhibit', { X }); const B = Q.buttons(X), i = B.indexOf('MARK UNTRIED'); e.UI.focus = i; e.UI.keyNav = true; dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter' })); e.game.advance(1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', key: 'Enter' })); e.game.advance(1 / 60); return { i, tried: Q.tried(X.entry) }; }, fk);
+  check(back.i >= 0 && !back.tried, 'Mark untried takes the mark back', 'Mark untried: ' + JSON.stringify(back));
+  await close('the inbox');
+}
+// marks the hall set: shown tried here (the same key, the same hash of the note's words and route)
+{
+  const N = CHECK.entries[2], h = fnv([N.title, N.what, N.look || '', routeOf(N.page, N.at || '')].join('\n'));
+  const { page, close } = await open('check', undefined, { init: `localStorage.setItem('my3d2dge:front:tried', JSON.stringify({ '${h}': '0.117.0' }))` });
+  const t = await page.evaluate(k => { const Q = __ed.TOWN.quarter, X = Q.workshop().notes.find(p => p.key === k); return { tried: Q.tried(X.entry), left: __ed.TOWN.notesLeft() }; }, keyOf(CHECK, N));
+  check(t.tried && t.left === CHECK.entries.length - 1, `a mark set in the hall (v0.117.0) shows tried here: ${N.title}`, 'the hall\'s mark: ' + JSON.stringify(t));
+  await close('the hall\'s marks');
+}
+// Copy a note: where the clipboard refuses, where there is none, and in a recorded session: the box, its text selected
+for (const [what, init, rec] of [['the clipboard refusing', `navigator.clipboard.writeText = () => Promise.reject(new DOMException('refused', 'NotAllowedError'))`, false], ['no navigator.clipboard', `Object.defineProperty(navigator, 'clipboard', { value: undefined })`, false], ['a recorded session (the clipboard willing)', `navigator.clipboard.writeText = () => Promise.resolve()`, true]]) {
+  const N = CHECK.entries[0], k = keyOf(CHECK, N);
+  const { page, close } = await open('at/' + k, undefined, { init, query: rec ? '?record=1' : '' });
+  const r = await page.evaluate(async () => {
+    const e = __ed, Q = e.TOWN.quarter, B = Q.buttons(Q.panel.X), i = B.indexOf('COPY A NOTE'); e.UI.focus = i; e.UI.keyNav = true;
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter' })); e.game.advance(1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', key: 'Enter' })); e.game.advance(1 / 60);
+    await new Promise(r0 => setTimeout(r0, 150)); e.game.advance(1 / 60);
+    const d = document.getElementById('ed-copy'), ta = d && d.querySelector('textarea');
+    return { top: e.UI.top() && e.UI.top().id, open: !!(d && d.open), text: ta && ta.value, sel: ta ? [ta.selectionStart, ta.selectionEnd] : null };
+  });
+  const want = [N.title, null, routeOf(N.page, N.at || '')];
+  check(r.top === 'copybox' && r.open && r.text && r.text.startsWith(N.title + ' · ') && r.text.endsWith(' · ' + want[2]) && r.sel && r.sel[0] === 0 && r.sel[1] === r.text.length, `Copy a note with ${what}: the box, its text the note's title, the build and its route, selected`, `Copy a note with ${what}: ` + JSON.stringify(r));
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  const after = await page.evaluate(() => ({ top: __ed.UI.top() && __ed.UI.top().id, open: !!(document.getElementById('ed-copy') || {}).open }));
+  check(after.top === 'exhibit' && !after.open, `Copy a note with ${what}: Escape closes the box, the note's panel under it`, `after Escape: ` + JSON.stringify(after));
+  await close('Copy a note with ' + what);
+}
+// the routes: #at/<key> for a folded kit (its host, its own panel), each station's page's way home, a note's #at/
+{
+  const folded = KITS.entries.find(L => /#/.test(routeOf(L.page, L.at || '')) && !/animlab/.test(L.page)), fk = keyOf(KITS, folded);
+  const { page, close } = await open('at/' + fk);
+  const r = await page.evaluate(k => { const e = __ed, X = e.ED.L.places.find(p => p.key === k), h = e.ED.hero; return { inside: e.ED.L.inside, open: e.TOWN.quarter.panel.X && e.TOWN.quarter.panel.X.key, at: X && Math.hypot(h.x - X.vx, h.y - X.vy) < 1, host: X && X.host && X.host.look }; }, fk);
+  check(r.inside === 'workshop' && r.open === fk && r.at && r.host === 'anvil', `#at/${fk}: a folded kit's own panel, at its host's (the great anvil)`, `#at/${fk}: ` + JSON.stringify(r));
+  await close('#at/' + fk);
+}
+for (const pid of ['2d', '3d', 'asset-lab', 'mocap-lab']) {
+  const { page, close } = await open(pid);
+  const r = await page.evaluate(() => { const e = __ed, h = e.ED.hero, X = e.ED.L.places.find(p => Math.hypot(h.x - p.vx, h.y - p.vy) < 1 && p.station); return { inside: e.ED.L.inside, look: X && X.look, top: e.UI.top() && e.UI.top().id }; });
+  const want = { '2d': 'anvil', '3d': 'door3d', 'asset-lab': 'shelf', 'mocap-lab': 'stage' }[pid];
+  check(r.inside === 'workshop' && r.look === want && !r.top, `#${pid} (its way home): before its station (${want}), nothing open`, `#${pid}: ` + JSON.stringify(r));
+  await close('#' + pid);
+}
+
+// the devices: the inbox and every note's panel fit the screen, every button drawn; on touch a finger tall
+for (const [name, vp, ctx] of [['390x844 with touch', { width: 390, height: 844 }, { deviceScaleFactor: 3, isMobile: true, hasTouch: true }], ['844x390 with touch', { width: 844, height: 390 }, { deviceScaleFactor: 3, isMobile: true, hasTouch: true }], ['1280x800', { width: 1280, height: 800 }], ['1920x1080', { width: 1920, height: 1080 }]]) {
+  const { page, close } = await open('check', vp, { ctx });
+  const fit = await page.evaluate(() => {
+    const e = __ed, sc = e.game.screen, W = e.game.W, H = e.game.H, css = r => r.h * (sc.S || 1) / (sc.dpr || 1), btns = () => e.UI.hot.filter(r => r.label && r.click && r.w > 30 && r.h < 80);
+    e.game.advance(1 / 60, { draw: true });
+    const P0 = e.UI.panels.inbox, ib = { fits: P0.w(W, H) <= W && P0.h(W, H) <= H - 8, rows: btns().length, css: Math.min(...btns().map(css)) };
+    const notes = [];
+    for (const X of e.TOWN.quarter.workshop().notes) {
+      e.UI.closeAll(); e.UI.open('exhibit', { X }); e.game.advance(1 / 60, { draw: true });
+      const Q = e.UI.panels.exhibit, n = e.TOWN.quarter.buttons(X).length, b = btns();
+      notes.push({ key: X.key, fits: Q.w(W, H) <= W && Q.h(W, H) <= H - 8 && b.length === n, n, drawn: b.length, css: Math.min(...b.map(css)) });
+    }
+    e.UI.closeAll(); return { ib, notes };
+  });
+  check(fit.ib.fits && fit.ib.rows >= 4, `${name}: the inbox fits, ${fit.ib.rows} buttons on its page`, `${name}: the inbox ` + JSON.stringify(fit.ib));
+  check(fit.notes.every(f => f.fits), `${name}: every note's panel fits, all its buttons drawn (up to ${Math.max(...fit.notes.map(f => f.n))})`, `${name}: ` + JSON.stringify(fit.notes.filter(f => !f.fits).slice(0, 4)));
+  if (ctx) check(fit.ib.css >= 44 && fit.notes.every(f => f.css >= 44), `${name}: the inbox's rows and the notes' buttons a finger tall`, `${name}: CSS px ` + JSON.stringify([fit.ib.css, fit.notes.map(f => f.css)]));
+  await close('the inbox, ' + name);
 }
 
 await browser.close();

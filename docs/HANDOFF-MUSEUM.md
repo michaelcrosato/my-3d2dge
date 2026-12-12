@@ -280,6 +280,16 @@ How this plan reads each point:
   - Copy a note (title, version, route), its fallback box as the hall's (`40-cards.js`).
 
   The tried marks keep their storage key, so marks set in the hall carry over.
+- **As built (M3).** Every station faces south (the camera's side in every view), a piece on the floor, not a plinth:
+  the back row along the north wall the mannequin, the great anvil (under the tool rack, its hearth beside it), the
+  door ajar, the Asset Lab's shelf; before the door the Notice Board; the Mocap Lab's stage on the east; a prototype's
+  scaffold on the west, where the room's one spare slot is (the back row is full). The stove, the bench, the stool and
+  the planks made way. Stations are chosen by each entry's play-file route (`route`, inlined by M2's build: the same in
+  every copy). The inbox shows as many notes a page as fit (a finger tall a row on touch), the untried bright and the
+  first of them focused; its pages turn by their buttons, the arrows, L1 R1 and a flick. A note's panel opens over it:
+  PLAY and its links mark the note tried, Mark tried (untried), Copy a note, All notes, Back. Copy a note's box is
+  Emberdeep's own window (a dialog, as Settings is). The Board glows amber outside and in while a note waits
+  (`TOWN.notesLeft`, read by `56-town.js`'s board).
 
 ### 3.6 Links and returns (M2, M3)
 
@@ -303,6 +313,10 @@ How this plan reads each point:
   short address at the tools' server). PLAY remembers its exhibit, so a page's way home finds the one it was opened from
   first. `#quarter`, `#at/<key>` and `#<page id>` are M2's (`TOWN.route`, `99-start.js`); `#check` and the Workshop's
   places come with M3, the old hall addresses with M4.
+- **As built (M3).** `#check` stands him before the Notice Board, the inbox open; `#at/check/<slug>` before it, the
+  note's panel open; `#at/kits/<slug>` of a folded kit at its host's (the great anvil, the door), its own panel open.
+  A page's way home finds the station whose own page it is before a kit folded into it or a note (`#2d`: the great
+  anvil), as the hall did; a note's page left by its own PLAY comes back to the Board, nothing open.
 
 ### 3.7 The panel (M2)
 
@@ -408,6 +422,11 @@ A new suite, `tools/quarter-test.mjs`, in `npm test` after `front` (and replacin
   checks above, the devices' for its panel (and 844x390 with touch), the stretched list's annex walked on foot; a
   session recorded in the museum replays the same (`tools/replay-test.mjs` case 12). The words' check (`?lang=en-XA`)
   waits for M5, which makes them lines.
+- **As built (M3).** Group 5 (the Workshop) of `tools/quarter-test.mjs`: the stations by route, the folded kits and
+  notes, each USE; the anvil's sparks; the Board's count; the inbox (#check, its pages, a note's panel, PLAY marking it
+  tried under the hall's key and hash, kept across a reload, Mark untried); a mark the hall set shown tried; Copy a
+  note's box where the clipboard refuses, where there is none and in a recorded session, closed by Escape; a folded
+  kit's #at/, and each station's page's way home.
 - **Words.** Under `?lang=en-XA`, every word of the quarter's panels and signs is a line.
 - **M4 also:**
   - the root boots Emberdeep, its first paint the title;
@@ -461,7 +480,7 @@ Each default stands until the owner answers.
 | --- | --- | --- | --- |
 | The plan | v0.117.1 | `0c24f63` | |
 | M1 | v0.118.0 | `7ff0001` | passed: 32 suites in 55 min 5 s (2026-12-11) |
-| M2 | v0.119.0 | (its squash merge: M3 adds it) | (after its merge) |
-| M3 | v0.120.0 | | |
+| M2 | v0.119.0 | `c42632f` | passed: 32 suites in 57 min 54 s (2026-12-12) |
+| M3 | v0.120.0 | (its squash merge: M4 adds it) | (after its merge) |
 | M4 | v0.121.0 | | |
 | M5 | v0.121.1 | | |
