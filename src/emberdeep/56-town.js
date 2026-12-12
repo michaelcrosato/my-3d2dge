@@ -1571,6 +1571,7 @@ function buildTown(o = {}) {
   // back out of a house of the quarter (o.arrive 'door', o.from its id): on its step, facing out (townScene.enter turns him)
   const out = o.arrive === 'door' && HOUSES.find(Hs => Hs.id === o.from && Hs.name);
   if (out) { const D = out.door, n = FN[D.face], p = onFace(out, D.face, D.at, 0, 22); Lv.start = { x: p[0], y: p[1], facing: Math.atan2(n[1], n[0]) }; }   // (a pace past its use: no prompt to step straight back in)
+  if (o.arrive === 'quarter') Lv.start = { x: ARCH.x - 24, y: (ARCH.y0 + ARCH.y1) / 2, facing: 0 };   // (#quarter: in the archway's mouth on the town's side, facing up the lane)
   addThing(Lv, waystoneThing()); addThing(Lv, towerThing()); Lv.drawWaystone = true;
   dressTown(Lv);
   Lv.duchess = addThing(Lv, chickenThing()); addThing(Lv, catThing(98, 144)); Lv.broomHeld = false; Lv.broomAt = null; TWN.pray = 0; TWN.heat = 0;
@@ -2020,6 +2021,6 @@ function signBoard(r, g, x, y, z, f, icon) {
 TOWN.build = buildTown;
 /* the pieces the quarter's rooms are furnished with (57-quarter.js): the town's painters, shapes, lights and sounds, and
  * its houses by id (a room's door and size follow its house's) */
-TOWN.kit = { U, FC, FN, rgb, hs, nz, W3, quad, line3, lerp3, zw, faces, glowAt, LIT, tone4, obox, cyl, frustum, flame, piece, shapePiece, recolor, turned,
+TOWN.kit = { U, FC, FN, rgb, hs, nz, W3, quad, line3, lerp3, zw, faces, glowAt, LIT, tone4, obox, cyl, frustum, crystal, flame, piece, shapePiece, recolor, turned,
   barrel, crate, sack, table, stool, bench, planter, bushThing, lanternThing, candles, fireBowl, rugAt, snd: TWN_SFX, tsfx, house: id => HOUSES.find(Hs => Hs.id === id && Hs.name) || null };
 }

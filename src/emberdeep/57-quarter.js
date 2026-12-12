@@ -24,15 +24,16 @@ function QTR_mix(inside) {
 {
   const outside = TOWN.build || TOWN.fallback;
   TOWN.build = (o = {}) => {
-    const id = o.inside && Object.hasOwn(INSIDE, o.inside) && TOWN.kit ? o.inside : null, L0 = id ? QTR_room(id, INSIDE[id]) : outside(o);
+    const id = o.inside && Object.hasOwn(INSIDE, o.inside) && TOWN.kit ? o.inside : null, L0 = id ? QTR_room(id, INSIDE[id], o) : outside(o);
     L0.mix = () => QTR_mix(!!id);
     return L0;
   };
 }
-/** back out through the door: its creak, then Emberhold with him on that door's step, facing out (once: the fade freezes the room) */
+/** back out through the door: its creak, then Emberhold with him on that door's step, facing out (once: the fade freezes
+ *  the room); a room that opens off another (the museum's annex) leads back into that one (B.out) */
 function QTR_leave(id) {
-  const L0 = ED.L, h = ED.hero, K = TOWN.kit; if (!L0 || L0.leaving) return;
-  L0.leaving = true; if (h) K.tsfx(K.snd.creak, h.x, h.y); goTown({ arrive: 'door', from: id });
+  const L0 = ED.L, h = ED.hero, K = TOWN.kit, B = INSIDE[id]; if (!L0 || L0.leaving) return;
+  L0.leaving = true; if (h) K.tsfx(K.snd.creak, h.x, h.y); goTown(B && B.out ? B.out() : { arrive: 'door', from: id });
 }
 
 /* ---------- the floor: planks running east-west (staggered butt joints, a nail at each, streaks of grain), runners and rugs ---------- */
@@ -218,13 +219,17 @@ const QTR_banner = (x, y) => QTR_onWall('banner', x, y, 's', (r, g, P) => {
 const QTR_duskLight = (x, y) => ({ kind: 'dusk', x, y, r: 0, keep: true, draw(r) { if (r.visible(x, y, 0, 80, 80, 60)) L.add(x, y, 8, 42, .32, { color: '#b484d8' }); } });
 
 /* ---------- the rooms ---------- */
-/** build a room: its map (walls round a floor, the doorway in the south wall), the floor, its pieces, the hero's place */
-function QTR_room(id, B) {
-  const K = TOWN.kit, U = K.U, w = B.w, h = B.h, cells = new Array(w * h).fill(0);
+/** build a room: its map (walls round a floor, the doorway in the south wall), the floor, its pieces, the hero's place.
+ *  B.plan(), where given, is the room's layout this build (the museum's exhibits from the list: their size, the cells
+ *  they open, an arch to the annex); o, the arrival (o.at: a place's key to stand before; o.arrive: 'arch') */
+function QTR_room(id, B, o = {}) {
+  const K = TOWN.kit, U = K.U, plan = B.plan ? B.plan() : null, w = plan && plan.w || B.w, h = B.h, cells = new Array(w * h).fill(0);
   for (let x = 0; x < w; x++) { cells[x] = 1; cells[(h - 1) * w + x] = 1; }
   for (let y = 0; y < h; y++) { cells[y * w] = 1; cells[y * w + w - 1] = 1; }
   cells[(h - 1) * w + B.door] = 0;   // the doorway
-  const map = new E.TileMap({ w, h, tile: U, cells, types: { 1: B.wall }, floorTex: (x, y) => B.floor(x, y), outside: false });
+  for (const i of plan && plan.open || []) cells[i] = 0;   // (the museum's arch to its annex, in its north wall)
+  const wall = typeof B.wall === 'function' ? B.wall(w, h) : B.wall;   // (a room whose size is its plan's: its walls' faces made for it)
+  const map = new E.TileMap({ w, h, tile: U, cells, types: { 1: wall }, floorTex: (x, y) => B.floor(x, y, plan), outside: false });
   // the walls toward the camera (the row or column on its side, corners too) drop to a ledge, so the room shows whole
   map.isFront = (cx, cy, v) => { if (v.isTop || v.pitchDeg > 75) return false; const bx = -Math.round(v.fx), by = -Math.round(v.fy); return (by < 0 && cy === h - 1) || (by > 0 && cy === 0) || (bx < 0 && cx === w - 1) || (bx > 0 && cx === 0); };
   // the camera's bounds padded to the screen where the room is smaller: it holds the room in the middle (a low view
@@ -235,41 +240,50 @@ function QTR_room(id, B) {
     runes: [], rooms: [{ x: 1, y: 1, w: w - 2, h: h - 2, cx: w / 2, cy: h / 2 }], seen: new Uint8Array(w * h).fill(1), ambient: B.ambient, music: 'town', sky: null };
   const dx = (B.door + .5) * U, yW = (h - 1) * U;   // the doorway's middle, and the line of the front wall's inner face
   L0.start = { x: dx, y: yW - 14, facing: -Math.PI / 2 };   // just inside the door, facing in
-  L0.uses = [{ x: dx, y: yW + 2, r: 13, label: '{key:interact} Leave ' + B.where, verb: 'Leave', house: id, use: () => QTR_leave(id) }];
-  L0.randomFloor = (R, o) => randomFloor(L0, R, o);
+  L0.uses = [{ x: dx, y: yW + 2, r: 13, label: '{key:interact} ' + (B.leave || 'Leave ' + B.where), verb: 'Leave', house: id, use: () => QTR_leave(id) }];
+  L0.randomFloor = (R, o2) => randomFloor(L0, R, o2);
   const add = t => addThing(L0, t);
   add(QTR_doorway(id, L0, dx, yW));
-  B.furnish(L0, add, K);
+  B.furnish(L0, add, K, plan, o);
+  // a place named by the arrival (a route: #at/<key>, a page's way home): before it, facing it; #at/ opens its panel
+  const at = o.at && (L0.places || []).find(X => X.key === o.at);
+  if (at) { L0.start = { x: at.vx, y: at.vy, facing: at.face }; if (o.open) L0.arrived = () => QTR_view(at); }
   return L0;
 }
 
-/* the Hall of the Road: dark oak boards, a red runner from the door to the banner, dressed sandstone above a panelled
- * wainscot, two arched windows on the dusk and one on the west; the banner of the road, lanterns, candlesticks, a bookcase,
- * benches, the curator's desk, potted palms (its exhibits come in M2) */
+/* the Hall of the Road (M2): dark oak boards, a red carpet winding from the door to the road's end (the road), dressed
+ * sandstone above a panelled wainscot, two arched windows on the dusk and one on the west; the exhibits on their plinths
+ * round it (QTR_museum: the list's road in its order, the Waystone Hall by the door), the banner of the road over its end,
+ * lanterns, two candlesticks among the back row, a bookcase, the visitors' ledger on its lectern and Wren, potted palms; past its five
+ * slots, an arch in the north wall to the annex */
 {
   const w = 11, h = 7, BOARDS = { c: ['#4a2e1e', '#553424', '#3f2718'].map(E.hex), line: E.hex('#22130c'), nail: E.hex('#a89078'), grain: E.hex('#5e3c28') };
-  const RUN = { x0: 77, y0: 20, x1: 99, y1: 104, c: '#8a2232', b: '#d8a848', m: '#3a1a2a' };
   INSIDE.museum = { name: 'The Hall of the Road', where: 'the Hall of the Road', w, h, door: 5, ambient: .16,
     wall: QTR_wall({ w, h, type: { h: 44, face: 'stone', roof: 'slab', top: '#4a4250', side: '#a69a8a', line: '#5c5246', course: 8 }, wain: '#4a2e20', wainH: 11, rail: '#6a4630', cornice: '#8a7e70', outer: '#5e5650',
-      wins: { n: [2, 8], w: [3], e: [3] }, window: (f, u) => QTR_window(f, u, 17, 4.2, 13, { arched: true, frame: '#6a6070', sill: '#c8bcae' }) }),
-    floor: (x, y) => QTR_runner(x, y, RUN) || QTR_planks(x, y, BOARDS, 7),
-    furnish(L0, add, K) {
-      add(QTR_banner(88, 16));
-      for (const x of [58, 118]) add(K.lanternThing(x, 16, 30, 's', '#ffc060'));
+      wins: { n: [2, 5], w: [3], e: [3] }, window: (f, u) => QTR_window(f, u, 17, 4.2, 13, { arched: true, frame: '#6a6070', sill: '#c8bcae' }) }),
+    plan: () => QTR_museum(),
+    floor: (x, y) => QTR_carpetAt(x, y, QTR_CARPET) || QTR_planks(x, y, BOARDS, 7),
+    furnish(L0, add, K, plan, o) {
+      add(QTR_banner(136, 16));   // (over the road's end)
+      for (const x of [64, 112]) add(K.lanternThing(x, 16, 30, 's', '#ffc060'));
       add(K.lanternThing(16, 82, 30, 'e', '#ffc060'));
-      for (const [x, y] of [[40, 30], [136, 30], [26, 56]]) add(QTR_duskLight(x, y));   // under each window
-      add(QTR_candelabra(66, 44)); add(QTR_candelabra(110, 44));   // (either side of the runner, clear of the banner)
-      add(K.shapePiece('bookcase', 'bookcase', 23, 34, 6, { scale: .9, facing: 0 }));
-      add(K.bench(48, 62, Math.PI / 2)); add(K.bench(128, 62, Math.PI / 2));
-      // the curator's desk by the door: an oak counter, the visitors' ledger open on it, an inkwell and a quill, a candle
-      add(K.piece('desk', 136, 86, 7, (r, g, x, y) => {
-        const oak = E.tones('#6a4228'); K.obox(r, g, x, y, 0, 11, 10, 4.5, 0, oak.lt, oak.base, { grain: 3 }); K.obox(r, g, x, y, 11, 12.2, 11, 5.2, 0, oak.hi, oak.sh);
-        K.quad(r, g, [[x - 6, y - 2.5, 12.3], [x + .5, y - 2.5, 12.3], [x + .5, y + 2.5, 12.3], [x - 6, y + 2.5, 12.3]], '#f0e6d0'); K.quad(r, g, [[x + .5, y - 2.5, 12.3], [x + 7, y - 2.5, 12.3], [x + 7, y + 2.5, 12.3], [x + .5, y + 2.5, 12.3]], '#e6dcc4');   // the ledger
-        K.line3(r, g, [x + .5, y - 2.5, 12.4], [x + .5, y + 2.5, 12.4], '#8a7a68'); for (let k = 0; k < 3; k++) K.line3(r, g, [x - 5, y - 1.5 + k * 1.3, 12.4], [x - 1, y - 1.5 + k * 1.3, 12.4], '#6a5a50');
-        K.cyl(r, g, x + 8.5, y + 1, 12.2, 14, 1.1, '#2a2a3a', { n: 6, top: '#0e0e1a' }); K.line3(r, g, [x + 8.5, y + 1, 14], [x + 6, y - 1, 19], '#f0f0f8');   // inkwell and quill
-        const s = r.view.scale, [bx, by] = r.w(x - 8, y, 12.2), [tx, ty] = r.w(x - 8, y, 16); px.rect(g, tx - s * .8, ty, Math.max(2, 1.6 * s), by - ty, '#e8dcc0'); K.flame(g, tx, ty, 1.4 * s, 3 * s, game.time, x);
-      }, { light: r => { K.glowAt(r, 128, 86, 16, 10, .8, '#ffc070'); L.add(128, 86, 16, 40, .5, { color: '#ffb060' }); } }));
-      add(QTR_pot(150, 24, '#7a3a2a', '#3e6e40')); add(QTR_pot(26, 86, '#2e4a6a', '#3a6a40'));
+      for (const [x, y] of [[40, 30], [88, 30], [26, 56]]) add(QTR_duskLight(x, y));   // under each window
+      add(QTR_candelabra(64, 24)); add(QTR_candelabra(112, 24));   // (in the back row's gaps, lighting its three)
+      add(K.shapePiece('bookcase', 'bookcase', 22, 47, 6, { scale: .9, facing: 0 }));   // (on the west wall, between the rows)
+      QTR_exhibits(L0, add, plan.main);
+      if (plan.arch) QTR_arch(L0, add, plan.arch, o);
+      // the visitors' ledger by the door, in the south-east corner: an oak lectern, the book open on its slope, an inkwell
+      // and a quill, a candle; Wren rests beside it between her rounds
+      add(K.piece('lectern', 150, 86, 4, (r, g, x, y) => {
+        const oak = E.tones('#6a4228'), P = (u, v, z) => [x + u, y + v, z];
+        K.obox(r, g, x, y + .5, 0, 1.4, 3.6, 3, 0, oak.sh, oak.deep); K.obox(r, g, x, y, 1.4, 10, 1.5, 1.5, 0, null, oak.base, { grain: 3 });   // its foot and its post
+        K.quad(r, g, [P(-4.6, -3.2, 12.6), P(4.6, -3.2, 12.6), P(4.6, 2.6, 10), P(-4.6, 2.6, 10)], oak.lt);                           // its slope
+        K.quad(r, g, [P(-4, -2.6, 12.7), P(-.2, -2.6, 12.7), P(-.2, 2, 10.6), P(-4, 2, 10.6)], '#f0e6d0'); K.quad(r, g, [P(.2, -2.6, 12.7), P(4, -2.6, 12.7), P(4, 2, 10.6), P(.2, 2, 10.6)], '#e6dcc4');   // the ledger
+        for (let k = 0; k < 3; k++) K.line3(r, g, P(-3.4, -1.6 + k * 1.2, 12.3 - k * .5), P(-1, -1.6 + k * 1.2, 12.3 - k * .5), '#6a5a50');
+        K.line3(r, g, P(3, -2.4, 12.8), P(1.4, -4.4, 17), '#f0f0f8');                                                               // the quill
+        const s = r.view.scale, [bx, by] = r.w(x + 4.2, y - 3.6, 12.6), [tx, ty] = r.w(x + 4.2, y - 3.6, 15.4); px.rect(g, tx - s * .7, ty, Math.max(2, 1.4 * s), by - ty, '#e8dcc0'); K.flame(g, tx, ty, 1.3 * s, 2.8 * s, game.time, x);
+      }, { light: r => { K.glowAt(r, 154, 82, 15, 10, .7, '#ffc070'); L.add(154, 82, 15, 36, .45, { color: '#ffb060' }); } }));
+      add(QTR_pot(26, 88, '#2e4a6a', '#3a6a40')); add(QTR_pot(152, 22, '#7a3a2a', '#3e6e40'));   // (by the door on the west; in the north-east corner)
     } };
 }
 /* the Workshop: pale pine boards, sawdust by the bench, plaster between oak posts over a wainscot, two small-paned windows;
@@ -299,3 +313,477 @@ function QTR_room(id, B) {
       add(K.stool(52, 48)); add(K.shapePiece('box', 'emberdeep:box-open', 40, 66, 5, { scale: .7, facing: .4 }));
     } };
 }
+
+/* =============================================================================
+ * THE HALL OF THE ROAD'S EXHIBITS (M2; docs/HANDOFF-MUSEUM.md 3.4, 3.6, 3.7): one for each entry of the list's road
+ * (src/labs.json's line section, inlined by the build: <!-- @labs-data -->, tools/build.mjs), in its order, round the
+ * winding carpet, and one the list doesn't name, the Waystone Hall (D137). Each is a plinth, a live diorama on it running
+ * on game time, and a bronze plaque whose words show as you near it; USE (View) opens its panel, the plaque in full:
+ * PLAY opens its page as the list's own link does (the play file's route there, the page's file standalone). Wren, the
+ * curator (D138), walks the road between them and tells its story. Past the room's five slots the rest stand in the
+ * annex, through an arch in its north wall (the Annex rule, D123). The addresses: #at/<key> (before it, its panel open),
+ * #<page id> (a page's way home: before its exhibit, nothing open), #quarter (the archway): TOWN.route
+ * ============================================================================= */
+/** the list as the build inlined it: { sections: [{ id, title, line, entries: [{ key, slug, pid, title, made, what,
+ *  href, links: [[label, href, slug]] }] }] } (a page without the block: no sections, an empty museum) */
+const QTR_LIST = TOWN.list = (() => { try { const el = typeof document !== 'undefined' && document.getElementById('labs-data'); return el ? JSON.parse(el.textContent) : { sections: [] }; } catch (e) { return { sections: [] }; } })();
+const QTR_section = id => QTR_LIST.sections.find(S => S.id === id) || null;
+/** an address of the list for this copy of the game: as written where it is the play file's route (?play=...: the
+ *  play file made it one) or where the pages are files beside this one (from disk, or served at /examples/); at the
+ *  tools' short addresses (/emberdeep: tools/routes.json) the page's own (/arena, /dist/...), as the Labs page links */
+function QTR_href(h) {
+  if (!h || h[0] === '?' || typeof location === 'undefined') return h;
+  if (location.protocol === 'file:' || /\/examples\/[^/]*$/.test(location.pathname)) return h;
+  return h.startsWith('../') ? h.slice(2) : '/' + h.replace(/\.html(?=[?#]|$)/, '');
+}
+/** is an address carried by this copy (the play file leaves the Mocap Lab's CMU library out, as its list does) */
+const QTR_carried = h => !(h && h[0] === '?' && /[?&]set=library\b/.test(h));
+/** open an address: PLAY and the links (tests stub it: TOWN.open) */
+TOWN.open = h => location.assign(h);
+
+/* ---------- the museum's plan: its exhibits' places (D123's Annex rule), its carpet ---------- */
+/** the slots of the museum's main room, plinth centres (world units), every exhibit facing south (the camera's side in
+ *  every view): the road's five, clockwise from the one before the door: (1) before the door, (2) west, (3) north-west,
+ *  (4) north, (5) north-east, the road's end under the banner; the Waystone Hall's by the door on the east */
+const QTR_ROAD = [[88, 60], [40, 64], [40, 30], [88, 28], [136, 30]], QTR_HALL_AT = [136, 64];   // (the first a pace clear of the door: there USE says Leave)
+/** the annex's rows (its plinths' y) and its columns' step (world units) */
+const QTR_ANNEX = { rows: [64, 30], x0: 40, dx: 48 };
+/** a place of the quarter: an exhibit's key, its entry, the room it stands in, its plinth (x, y), where he stands to
+ *  view it (vx, vy, facing it: face) and its use's point (ux, uy) */
+function QTR_place(entry, room, n, x, y, section) {
+  return { key: entry.key, entry, room, n, x, y, vx: x, vy: y + 17, face: -Math.PI / 2, ux: x, uy: y + 14, section, history: !!entry.history, look: QTR_look(entry) };
+}
+/** what an exhibit's diorama shows, by the page its entry opens (QTR_DIO); a page the museum doesn't know, a framed card */
+const QTR_look = e => e.history ? 'hall' : { 'scarfrunner-side': 'scarf', arena: 'arena', 'perspective-lab': 'lens', 'stress-test': 'crowd', emberdeep: 'window' }[e.pid] || 'card';
+/** the museum's layout from the list: { main (the main room's places), annex (the rest, in the annex), w (the annex's
+ *  width in cells), open (the arch's cell), arch } */
+function QTR_museum() {
+  const S = QTR_section('line'), road = S ? S.entries : [], main = [], annex = [];
+  road.forEach((e, i) => { if (i < QTR_ROAD.length) main.push(QTR_place(e, 'museum', i + 1, QTR_ROAD[i][0], QTR_ROAD[i][1], S)); else annex.push(e); });
+  // the annex, past the five: a column of two for each two, snaking (front then back, back then front), numbered on
+  const cols = Math.ceil(annex.length / 2), A = annex.map((e, i) => { const c = Math.floor(i / 2), back = (i % 2 === 1) === (c % 2 === 0); return QTR_place(e, 'annex', QTR_ROAD.length + i + 1, QTR_ANNEX.x0 + c * QTR_ANNEX.dx, QTR_ANNEX.rows[back ? 1 : 0], S); });
+  return { main, annex: A, w: null, annexW: cols * 3 + 2, open: annex.length ? [1] : [], arch: annex.length ? { x: 24, y: 0 } : null };
+}
+/** every place of the quarter's rooms, for the routes (the museum's and its annex's; the Workshop's come with M3) */
+const QTR_places = () => { const M = QTR_museum(); return M.main.concat(M.annex); };
+/** the carpet: the road from the door, winding round the first exhibit, up between the rows and east along them to the
+ *  road's end; its centre line (world units), its width, its colours (its tones made once) */
+const QTR_CARPET = { p: [[88, 106], [88, 86], [66, 80], [61, 63], [66, 48], [88, 45], [112, 46], [136, 47]], w: 14, c: '#8a2232', b: '#d8a848', m: '#3a1a2a' };
+{
+  const C = QTR_CARPET; let u = 0;
+  C.seg = C.p.slice(1).map((b, i) => { const a = C.p[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), s = { ax: a[0], ay: a[1], ex: (b[0] - a[0]) / l, ey: (b[1] - a[1]) / l, l, u0: u }; u += l; return s; });
+  C.len = u; C.box = { x0: Math.min(...C.p.map(p => p[0])) - C.w, x1: Math.max(...C.p.map(p => p[0])) + C.w, y0: Math.min(...C.p.map(p => p[1])) - C.w, y1: Math.max(...C.p.map(p => p[1])) + C.w };
+}
+/** the carpet's colour at a floor point, or null: a gold border and its dark edge, the red field with a chain of
+ *  diamonds down its length (one every 16 units of the road), its fringe at the road's end */
+function QTR_carpetAt(x, y, C) {
+  const B = C.box; if (x < B.x0 || x > B.x1 || y < B.y0 || y > B.y1) return null;
+  let d = 1e9, u = 0, v = 0;
+  for (const s of C.seg) { const px0 = x - s.ax, py0 = y - s.ay, t = clamp(px0 * s.ex + py0 * s.ey, 0, s.l), dd = Math.hypot(px0 - s.ex * t, py0 - s.ey * t); if (dd < d) { d = dd; u = s.u0 + t; v = -px0 * s.ey + py0 * s.ex; } }
+  const half = C.w / 2; if (d > half) return null;
+  const rgb = TOWN.kit.rgb, P = C._p || (C._p = { c: rgb(C.c), cs: rgb(E.shade(C.c, -.22)), b: rgb(C.b), bs: rgb(E.shade(C.b, -.3)), m: rgb(C.m), f: rgb('#e8d8b0') });
+  if (C.len - u < 2.5) return Math.floor(v + 9) % 2 === 0 ? P.f : null;   // the fringe at the road's end
+  const e = half - d; if (e < 1) return P.bs; if (e < 2.6) return P.b; if (e < 3.3) return P.cs;   // its edge, the gold border
+  const cu = Math.abs(v) / (half - 3.3), cv = (u % 16) / 16, dm = cu + Math.abs(cv - .5) * 2;   // a diamond every 16 units
+  if (Math.abs(dm - .78) < .1) return P.b;
+  if (dm < .4) return (Math.floor(u / 2.5) + Math.floor(v / 2.5)) & 1 ? P.m : P.b;
+  return (Math.floor(u * 2) + Math.floor(v)) % 9 === 0 ? P.cs : P.c;
+}
+
+/* ---------- an exhibit: its plinth, its diorama, its plaque, its use ---------- */
+/** stand each place of a room: its exhibit (a thing: solid, stepped, drawn) and its use (View) */
+function QTR_exhibits(L0, add, places) {
+  L0.places = (L0.places || []).concat(places);
+  for (const X of places) { add(QTR_exhibit(X)); L0.uses.push({ x: X.ux, y: X.uy, r: 13, label: '{key:interact} View ' + X.entry.title, verb: 'View', place: X.key, use: () => QTR_view(X) }); }
+}
+/** an exhibit as a thing: its diorama's state stepped on game time (D.step), the plinth and the diorama drawn as one,
+ *  sorted at the plinth's foot; a warm light over it as a museum lights its pieces; its title over it as he nears */
+function QTR_exhibit(X) {
+  const D = QTR_DIO[X.look] || QTR_DIO.card, st = { t: 0 };
+  if (D.init) D.init(st, X);
+  return { kind: 'exhibit', key: X.key, x: X.x, y: X.y, r: 8, solid: true, keep: true, lives: true, X, st,   // (lives: its diorama runs on behind its panel, townLife)
+    update(dt) { st.t += dt; if (D.step) D.step(st, dt, X); },
+    draw(r) {
+      if (!r.visible(X.x, X.y, 0, 60, 110, 50)) return;
+      r.queue(X.x, X.y, 0, g => { QTR_plinth(r, g, X); D.draw(r, g, X, st); }, { bias: .002 });
+      if (D.over) D.over(r, X, st);
+      L.add(X.x, X.y + 6, 40, 44, .42, { color: '#ffe2b0' });
+      if (D.light) D.light(r, X, st);
+      QTR_tag(r, X, D.top || 24);
+    } };
+}
+/** the plinth: a base, a shaft and a top slab of dark stone, each edged lighter; on its south face the bronze plaque,
+ *  its rim, its engraved lines and its number (the road's; the Waystone Hall's a star) */
+function QTR_plinth(r, g, X) {
+  const K = TOWN.kit, x = X.x, y = X.y;
+  K.obox(r, g, x, y, 0, 1.6, 9.6, 6.6, 0, '#6e6680', '#4a4458');
+  K.obox(r, g, x, y, 1.6, 8.4, 8.6, 5.6, 0, null, '#5a5268', { grain: 2 });
+  K.obox(r, g, x, y, 8.4, 9.6, 9.4, 6.4, 0, '#7e7690', '#5e566c');
+  if (!K.faces(r, 0, 1)) return;
+  const P = (u, z) => [x + u, y + 5.65, z], near = QTR_near(X);
+  K.quad(r, g, [P(-5.2, 2.5), P(5.2, 2.5), P(5.2, 7), P(-5.2, 7)], '#4a2e16');
+  K.quad(r, g, [P(-4.6, 3), P(4.6, 3), P(4.6, 6.5), P(-4.6, 6.5)], near ? '#e8b458' : '#b8803e');
+  K.line3(r, g, P(-4.6, 6.5), P(4.6, 6.5), near ? '#fff0b8' : '#e0b060');
+  for (const z of [3.9, 4.9]) K.line3(r, g, P(-1.2, z), P(3.6, z), '#6a4420');
+  const q = K.W3(r, P(-2.9, 4.75)), s = X.n ? String(X.n) : '*';
+  E.font.text(g, s, Math.round(q[0]), Math.round(q[1]) - 2, '#4a2a10', { align: 'center', font: 'tiny', outline: false });
+}
+/** is he near enough an exhibit to read its plaque: within reach of it, no panel open, and no townsperson nearer him
+ *  (whose name then shows, as USE would talk to them) */
+const QTR_near = X => {
+  const h = ED.hero; if (!h || UI.modal) return false;
+  const d = Math.hypot(h.x - X.ux, h.y - X.uy); if (d >= 26) return false;
+  return !(ED.L.npcs || []).some(n => n.near && Math.hypot(h.x - n.x, h.y - n.y) < d);
+};
+/** its plaque's words over it as he nears: the title in gold, when it was made under it (the town's name tags'
+ *  look: the tiny font, the normal one on a TV) */
+function QTR_tag(r, X, top) {
+  if (!QTR_near(X)) return;
+  r.overlay(g => {
+    const [x, y] = r.w(X.x, X.y, top + 4), nf = UI_tf({ align: 'center', outline: '#0c0818' }), tv = !nf.font, e = X.entry;
+    E.font.text(g, e.title.toUpperCase(), x, y - (tv ? 17 : 12), '#ffd36a', nf);
+    E.font.text(g, e.history ? 'HISTORY' : e.made ? 'MADE ' + e.made.toUpperCase() : '', x, y - (tv ? 8 : 6), '#c8c0d8', nf);
+  });
+}
+/** open an exhibit's panel */
+function QTR_view(X) { UI.open('exhibit', { X }); }
+
+/* ---------- the dioramas (QTR_DIO[look]: init(st, X), step(st, dt, X), draw(r, g, X, st) in the plinth's queue, over(r, X,
+ * st) and light(r, X, st) after it, top: how tall it stands): each on the plinth's top (z 9.6), on game time ---------- */
+const QTR_Z = 9.6;
+/** a polygon in world points */
+const QTR_poly = (r, g, pts, c) => px.poly(g, pts.map(p => r.w(p[0], p[1], p[2])), c);
+/** a disc on a level plane (n sides) */
+const QTR_disc = (r, g, x, y, z, R, c, n = 16) => { const pts = []; for (let i = 0; i < n; i++) { const a = i / n * TAU; pts.push(r.w(x + Math.cos(a) * R, y + Math.sin(a) * R, z)); } px.poly(g, pts, c); };
+/** the four edges of a box's front (or back) seen from the camera: its glass's frame */
+function QTR_glass(r, g, x0, y0, x1, y1, z0, z1, front) {
+  const K = TOWN.kit, v = r.view, c = front ? '#d0e4f4' : '#6a7a90', e = [[[x0, y1, z0], [x1, y1, z0]], [[x0, y1, z1], [x1, y1, z1]], [[x0, y1, z0], [x0, y1, z1]], [[x1, y1, z0], [x1, y1, z1]],
+    [[x0, y0, z1], [x1, y0, z1]], [[x0, y0, z1], [x0, y1, z1]], [[x1, y0, z1], [x1, y1, z1]], [[x1, y0, z0], [x1, y1, z0]], [[x1, y0, z0], [x1, y0, z1]], [[x0, y0, z0], [x0, y0, z1]], [[x0, y0, z0], [x1, y0, z0]], [[x0, y0, z0], [x0, y1, z0]]];
+  // the camera's side: the near edges (south, and east where it looks from the east) after what is inside, the rest before
+  const nearE = (a, b) => (a[1] + b[1]) / 2 >= y1 - .01 || (v.fx > .2 && (a[0] + b[0]) / 2 >= x1 - .01) || (v.fx < -.2 && (a[0] + b[0]) / 2 <= x0 + .01);
+  for (const [a, b] of e) if (nearE(a, b) === front) K.line3(r, g, a, b, c);
+  if (front) px.blend(g, .16, 'normal', () => QTR_poly(r, g, [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], '#bfe0ff'));   // the pane's sheen
+}
+const QTR_DIO = {
+  /* Scarfrunner: a side-scrolling slice behind glass in a frame of dark wood: the dusk sky, two ranges of hills sliding at
+   * their own speeds, the ground running under a tiny runner whose red scarf streams behind him; every few seconds a
+   * crate comes and he hops it */
+  scarf: { top: 24,
+    draw(r, g, X) {
+      const K = TOWN.kit, x = X.x, y = X.y, z0 = QTR_Z, t = game.time, hw = 7.6, B = y - 1.8, zb = z0 + 1.2, zt = z0 + 12.4, P = (u, z) => [x + u, B, z];
+      K.obox(r, g, x, y, z0, z0 + 1.2, hw + 1, 2.6, 0, '#5a3a24', '#3a2418');   // its plinth of wood
+      K.obox(r, g, x, B - .5, zb, zt + .8, hw + 1, .5, 0, '#3a2418', '#2a1a10');   // its back board
+      const sky = ['#3a2a5e', '#5e3266', '#94485c', '#d0785a'];
+      for (let i = 0; i < 4; i++) K.quad(r, g, [P(-hw, zt - (i + 1) * 2.3), P(hw, zt - (i + 1) * 2.3), P(hw, zt - i * 2.3), P(-hw, zt - i * 2.3)], sky[i]);
+      K.quad(r, g, [P(-hw, zb), P(hw, zb), P(hw, zt - 9.2), P(-hw, zt - 9.2)], sky[3]);
+      const hills = (base, amp, k, sp, c) => { const top = u => base + amp * (.6 + .4 * Math.sin((u + t * sp) * k) + .25 * Math.sin((u + t * sp) * k * 2.3 + 1)); for (let u = -hw; u < hw - .01; u += .8) { const u1 = Math.min(hw, u + .8); K.quad(r, g, [P(u, zb + 1.6), P(u1, zb + 1.6), P(u1, top(u1)), P(u, top(u))], c); } };
+      hills(zb + 4.6, 2.6, .55, .9, '#4a3a6e'); hills(zb + 2.4, 2, .9, 2.2, '#2e4a42');   // the far range, then the near
+      K.quad(r, g, [P(-hw, zb), P(hw, zb), P(hw, zb + 1.8), P(-hw, zb + 1.8)], '#5a3a24'); K.line3(r, g, P(-hw, zb + 1.8), P(hw, zb + 1.8), '#5e9a48');   // the ground, its grass
+      for (let k = 0; k < 6; k++) { const u = hw - ((t * 6 + k * 3) % (hw * 2)); K.line3(r, g, P(u, zb + .5), P(u - .6, zb + .5), '#3a2414'); }
+      // the crate, every 3.2 s from the right; the runner (a third of the way in) hops it as it comes under him
+      const cu = hw - ((t * 6) % 19.2), ru = -2.8, d = cu - ru, hop = Math.abs(d) < 1.8 ? (1 - (d / 1.8) ** 2) * 2.4 : 0;
+      if (cu > -hw && cu < hw - 1.4) { K.quad(r, g, [P(cu, zb + 1.8), P(cu + 1.4, zb + 1.8), P(cu + 1.4, zb + 3.2), P(cu, zb + 3.2)], '#a8743a'); K.line3(r, g, P(cu, zb + 3.2), P(cu + 1.4, zb + 3.2), '#d8a050'); }
+      const fz = zb + 1.8 + hop, ph = t * 11, leg = Math.sin(ph) * .9, s = r.view.scale, W = (u, z) => K.W3(r, P(u, z));
+      const hip = W(ru, fz + 1.5), sh = W(ru + .25, fz + 2.8), hd = W(ru + .35, fz + 3.6);
+      for (const k of [1, -1]) { const f = W(ru + leg * k * .8, fz + Math.max(0, -leg * k) * .5); px.line(g, hip[0], hip[1], f[0], f[1], '#2a2a4a'); }
+      px.line(g, hip[0], hip[1], sh[0], sh[1], '#3a6ab0'); const ha = W(ru + .25 - leg * .6, fz + 2); px.line(g, sh[0], sh[1], ha[0], ha[1], '#3a6ab0');
+      px.disc(g, hd[0], hd[1], Math.max(1, .55 * s), '#f0c8a0');
+      const sc = []; for (let i = 0; i < 5; i++) sc.push(W(ru + .1 - i * .9, fz + 2.9 + Math.sin(t * 13 - i * 1.3) * .25 * i - i * .1));   // the scarf, streaming
+      for (let i = 0; i + 1 < sc.length; i++) px.line(g, sc[i][0], sc[i][1], sc[i + 1][0], sc[i + 1][1], i < 2 ? '#ff4a32' : '#d8402a', Math.max(1, Math.round(s * .6)));
+      // the case: its posts and lintel of dark wood, the glass before the scene
+      for (const u of [-hw - .5, hw + .5]) K.obox(r, g, x + u, y, zb, zt + .8, .5, 2.2, 0, '#4a2e1c', '#3a2418');
+      K.obox(r, g, x, y, zt, zt + .9, hw + 1, 2.4, 0, '#5a3a24', '#3a2418');
+      QTR_glass(r, g, x - hw, B, x + hw, y + 2.2, zb, zt, true);
+    } },
+  /* Emberwell: a sunken arena, a ring of stone round a floor of sand and its rune ring, a hero and two husks trading
+   * blows (the engine's rigs and moves, small) under one GPU light that flares as a blow lands */
+  arena: { top: 22,
+    init(st) {
+      st.hero = new E.Humanoid({ seed: 3, size: .34, build: 'heroic', weapon: 'sword', bladeLen: 11, outfit: 'tunic', hair: 'short', colors: { cloth: '#3a6ab0', trim: '#e0c060', pants: '#2e3448', hair: '#5a3a24', skin: '#f0c8a0', metal: '#d8e0ec' } });
+      st.husks = [0, 1].map(i => new E.Humanoid(Object.assign({ seed: 7 + i, size: .32 }, { weapon: null, hunch: .4, lean: .18, stride: 5, swing: 2.5, speedRef: 40, armLower: 5.6, headR: 3.2, eyeGlow: '#ff6a3d', colors: HUSK_COLORS[i] })));
+      st.flare = 0;
+    },
+    /** the exchange, a 2.8 s loop: the hero cuts at the first husk (it reels), turns to block the second's claw, spins
+     *  through both; the husks shuffle and swing back. Its positions round the arena's middle */
+    step(st, dt, X) {
+      const x = X.x, y = X.y, z = QTR_Z + .4, k = st.t % 2.8, mv = id => E.move(id).spec, at = (spec, u) => u < .45 ? { spec, phase: 'wind', u: u / .45 } : u < .62 ? { spec, phase: 'active', u: (u - .45) / .17 } : { spec, phase: 'recover', u: (u - .62) / .38 };
+      const H = [x - 2.4, y + .6], A = [x + 2.6, y - 1.2], B = [x + 1.6, y + 2.6], face = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]);
+      const tgt = k < 1.05 ? A : k < 1.9 ? B : (k < 2.35 ? A : B), hs = { x: H[0], y: H[1], z, facing: face(H, tgt), expr: null };
+      if (k < .9) hs.attack = at(mv('slash'), k / .9); else if (k < 1.7) { hs.pose = 'block'; } else if (k < 2.5) { hs.attack = at(mv('spin'), (k - 1.7) / .8); hs.expr = 'shout'; } else hs.stance = 'ready';
+      st.hero.update(dt, hs);
+      const aS = { x: A[0], y: A[1], z, facing: face(A, H), hurt: (k > .48 && k < .8) || (k > 2.05 && k < 2.3) }, bS = { x: B[0], y: B[1], z, facing: face(B, H), hurt: k > 2.1 && k < 2.4 };
+      if (k > .95 && k < 1.75) bS.attack = at(mv('claw'), (k - .95) / .8); if (k > 2.45) aS.attack = at(mv('hook'), (k - 2.45) / .35 * .5);
+      st.husks[0].update(dt, aS); st.husks[1].update(dt, bS);
+      const hit = (k > .5 && k < .58) || (k > 1.3 && k < 1.36) || (k > 2.08 && k < 2.16); st.flare = Math.max(0, st.flare - dt * 4); if (hit) st.flare = 1;
+      if (hit && Math.random() < dt * 30) P.add({ kind: 'spark', x: (H[0] + tgt[0]) / 2, y: (H[1] + tgt[1]) / 2, z: z + 5, vx: (Math.random() - .5) * 30, vy: (Math.random() - .5) * 30, vz: 10 + Math.random() * 20, drag: 2, max: .35, color: '#ffd36a', size: 1 });
+    },
+    draw(r, g, X, st) {
+      const K = TOWN.kit, x = X.x, y = X.y, z0 = QTR_Z, R0 = 8.2, zr = z0 + 2.6, v = r.view, n = 16, ring = (rr, z, a) => [x + Math.cos(a) * rr, y + Math.sin(a) * rr, z];
+      const st0 = E.tones('#7a7088');
+      QTR_disc(r, g, x, y, z0 + .3, R0, '#c8a868', n); QTR_disc(r, g, x, y, z0 + .31, R0 - 1.6, '#b89858', n);   // the sand, its trodden middle
+      for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, q = K.W3(r, ring(4.6, z0 + .32, a)); if (i % 2 === 0) px.dot(g, q[0], q[1], '#8a5a3a'); }   // the rune ring scored in it
+      const wall = near => { for (let i = 0; i < n; i++) {   // the ring of stone: the far half's inner face, the near half's outer face, and its rim
+        const a0 = i / n * TAU, a1 = (i + 1) / n * TAU, am = (a0 + a1) / 2, k = Math.cos(am) * v.fx + Math.sin(am) * v.fy; if ((k > 0) !== near) continue;
+        px.poly(g, [ring(R0, z0, a0), ring(R0, z0, a1), ring(R0, zr, a1), ring(R0, zr, a0)].map(p => K.W3(r, p)), near ? K.tone4(st0, K.LIT(Math.cos(am), Math.sin(am))) : st0.deep);
+        K.line3(r, g, ring(R0, zr, a0), ring(R0, zr, a1), st0.lt);
+      } };
+      wall(false);
+      const F = [[st.hero, -2.4, .6], [st.husks[0], 2.6, -1.2], [st.husks[1], 1.6, 2.6]].map(([rig, dx, dy]) => ({ rig, d: v.depth(x + dx, y + dy, 0), p: [x + dx, y + dy] })).sort((a, b) => a.d - b.d);
+      for (const f of F) { const [sx, sy] = r.w(f.p[0], f.p[1], z0 + .4); px.blend(g, .4, 'normal', () => px.ell(g, sx, sy, 2.2 * v.scale * .4, 1, '#0c0818')); f.rig.draw(g, sx, sy, v); }
+      wall(true);
+    },
+    light(r, X, st) { const fl = .85 + .1 * Math.sin(game.time * 7) * Math.sin(game.time * 2.3); L.add(X.x, X.y, QTR_Z + 20, 30, .6 * fl + st.flare * .9, { color: '#ffb060', shadow: true }); } },
+  /* the Perspective Lab: a brass lens on a stand, one small room inside it seen through a camera that turns between the
+   * engine's views every few seconds (iso, three-quarter, top-down), the view's name on a plate under it */
+  lens: { top: 26,
+    draw(r, g, X) {
+      const K = TOWN.kit, x = X.x, y = X.y, z0 = QTR_Z, t = game.time, cz = z0 + 9.6, RL = 6.2, F = y + .2, P = (u, z) => [x + u, F, z], W = (u, z) => K.W3(r, P(u, z));
+      K.obox(r, g, x, y, z0, z0 + 1, 4, 2.6, 0, '#a07838', '#7a5428'); K.cyl(r, g, x, y - .2, z0 + 1, cz - RL, .8, '#8a6a34', { n: 6, top: null });   // its foot and post
+      const V = QTR_LENS, cyc = V.length * V.hold, k = t % cyc, i = Math.floor(k / V.hold), u = k - i * V.hold, nx = V[(i + 1) % V.length], c0 = V[i];
+      const e = u < V.hold - V.turn ? 0 : E.ease.inOutCubic((u - V.hold + V.turn) / V.turn), lerpA = (a, b) => a + (b - a) * e;
+      const yaw = lerpA(c0[1], nx[1]) * Math.PI / 180, pit = lerpA(c0[2], nx[2]) * Math.PI / 180, S = 2.6;
+      const pr = (a, b, hh) => { const a1 = a * Math.cos(yaw) - b * Math.sin(yaw), b1 = a * Math.sin(yaw) + b * Math.cos(yaw); return W(a1 * S, cz - (b1 * Math.sin(pit) - hh * Math.cos(pit)) * S); };
+      const disc = []; for (let j = 0; j < 20; j++) { const a = j / 20 * TAU; disc.push(W(Math.cos(a) * RL, cz + Math.sin(a) * RL)); }
+      px.poly(g, disc, '#14122a');   // the lens's dark field
+      for (let a = -1; a < 1; a += .5) for (let b = -1; b < 1; b += .5) px.poly(g, [pr(a, b, 0), pr(a + .5, b, 0), pr(a + .5, b + .5, 0), pr(a, b + .5, 0)], (a * 2 + b * 2) & 1 ? '#6a5a7e' : '#7e6c92');   // the floor's flags
+      const wall = (pts, col) => px.poly(g, pts.map(p => pr(...p)), col), sb = Math.sin(yaw), cb = Math.cos(yaw);
+      if (cb > -.05) wall([[-1, -1, 0], [1, -1, 0], [1, -1, .9], [-1, -1, .9]], '#9a8a7a');   // the north wall's inner face
+      if (sb > .05) wall([[-1, -1, 0], [-1, 1, 0], [-1, 1, .9], [-1, -1, .9]], '#7a6a5e');   // the west wall's, when it turns to it
+      const pil = [.35, -.35], hw0 = .16;   // a pillar, its two faces that face the camera, then its top
+      if (cb > -.05) wall([[pil[0] - hw0, pil[1] + hw0, 0], [pil[0] + hw0, pil[1] + hw0, 0], [pil[0] + hw0, pil[1] + hw0, .7], [pil[0] - hw0, pil[1] + hw0, .7]], '#b0a090');
+      if (sb > .05) wall([[pil[0] + hw0, pil[1] - hw0, 0], [pil[0] + hw0, pil[1] + hw0, 0], [pil[0] + hw0, pil[1] + hw0, .7], [pil[0] + hw0, pil[1] - hw0, .7]], '#8a7a6a');
+      wall([[pil[0] - hw0, pil[1] - hw0, .7], [pil[0] + hw0, pil[1] - hw0, .7], [pil[0] + hw0, pil[1] + hw0, .7], [pil[0] - hw0, pil[1] + hw0, .7]], '#d0c0b0');
+      const fb = pr(-.3, .35, 0), fh = pr(-.3, .35, .55), s0 = r.view.scale;   // a figure in the room, its shadow, its body, its head
+      px.line(g, fb[0], fb[1], fh[0], fh[1], '#3a6ab0', Math.max(1, Math.round(s0 * .5))); px.disc(g, fh[0], fh[1], Math.max(1, s0 * .45), '#f0c8a0');
+      // the brass ring, rim-lit; a glint that slides round it
+      for (let j = 0; j < 20; j++) { const a0 = j / 20 * TAU, a1 = (j + 1) / 20 * TAU, p0 = W(Math.cos(a0) * RL, cz + Math.sin(a0) * RL), p1 = W(Math.cos(a1) * RL, cz + Math.sin(a1) * RL); px.line(g, p0[0], p0[1], p1[0], p1[1], Math.sin((a0 + a1) / 2) > .3 ? '#f0c870' : '#a87a34', Math.max(1, Math.round(s0 * .7))); }
+      const ga = t * .8 % TAU, gq = W(Math.cos(ga) * RL, cz + Math.sin(ga) * RL); px.dot(g, gq[0], gq[1], '#fff6d8');
+    },
+    over(r, X) {   // the view's name on a brass plate under the lens (square to the screen, the town's sign style)
+      const V = QTR_LENS, k = game.time % (V.length * V.hold), name = V[Math.floor(k / V.hold)][0];
+      r.queue(X.x, X.y + .3, QTR_Z + 3, g => QTR_plate(r, g, X.x, X.y + .4, QTR_Z + 2.6, name), { bias: .003 });
+    } },
+  /* the Stress test: a glass case that fills with hundreds of tiny monsters (husks, bones, slimes, wisps) as a gauge's
+   * needle climbs to red, a lamp blinking, then empties in a puff and starts again (a 9 s cycle on game time) */
+  crowd: { top: 28,
+    step(st, dt, X) {
+      const f = QTR_fill(st.t), was = st.f || 0; st.f = f;
+      if (f < was - .01 && Math.random() < dt * 40) P.add({ kind: 'bit', x: X.x + (Math.random() - .5) * 12, y: X.y + (Math.random() - .5) * 7, z: QTR_Z + 2 + Math.random() * 8, vx: (Math.random() - .5) * 10, vy: 0, vz: 8 + Math.random() * 8, max: .5, color: '#d8d0e8', size: 1 });
+    },
+    draw(r, g, X, st) {
+      const K = TOWN.kit, x = X.x, y = X.y, z0 = QTR_Z, x0 = x - 7, x1 = x + 7, y0 = y - 4.4, y1 = y + 4.4, z1 = z0 + 10.5, f = QTR_fill(st.t), n = Math.round(f * 260);
+      K.obox(r, g, x, y, z0, z0 + .8, 7.6, 5, 0, '#3a3644', '#2a2632');   // its base
+      QTR_glass(r, g, x0, y0, x1, y1, z0 + .8, z1, false);
+      const C = [['#8fa38a', '#ff6a3d'], ['#d8cfb4', '#2a2a3a'], ['#6fd6b0', '#1a3a2a'], ['#b08ae0', '#ffffff']];
+      for (let i = 0; i < n; i++) {   // each in its place (hashed: the same every cycle), the first on the floor, the rest heaped
+        const hs = TOWN.kit.hs, u = x0 + 1 + hs(i, 3) * 12, w = y0 + 1 + hs(i, 5) * 6.8, z = z0 + 1 + Math.floor(i / 52) * 1.6 + hs(i, 7) * .9, q = r.w(u, w, z), c = C[i % 4];
+        px.rect(g, Math.round(q[0]) - 1, Math.round(q[1]) - 2, 2, 2, c[0]); px.dot(g, Math.round(q[0]), Math.round(q[1]) - 2, c[1]);
+      }
+      QTR_glass(r, g, x0, y0, x1, y1, z0 + .8, z1, true);
+      // the gauge on its post at the case's front corner: a dial, its red share, the needle
+      const gx = x + 4.6, gy = y1 + .4, gz = z1 + 3.4, R = 2.6, D = (a, rr) => K.W3(r, [gx + Math.cos(a) * rr, gy, gz + Math.sin(a) * rr]), s = r.view.scale;
+      K.line3(r, g, [gx, gy, z1], [gx, gy, gz - .4], '#4a4656', Math.max(1, Math.round(s * .5)));
+      const fan = []; for (let j = 0; j <= 10; j++) fan.push(D(Math.PI * j / 10, R)); fan.push(D(0, 0)); px.poly(g, fan, '#e8e0d0');
+      const red = []; for (let j = 0; j <= 3; j++) red.push(D(Math.PI * .28 * j / 3, R)); red.push(D(0, 0)); px.poly(g, red, '#d8402a');
+      const na = Math.PI * (1 - Math.min(1, f) * .9), a = D(na, R * .9), o = D(0, 0); px.line(g, o[0], o[1], a[0], a[1], '#1a1420'); px.dot(g, o[0], o[1], '#4a4656');
+      if (f > .99 && game.time * 4 % 1 < .5) { const q = K.W3(r, [x - 5, y1, z1 + .6]); px.glow(g, 1); px.rect(g, Math.round(q[0]) - 1, Math.round(q[1]) - 1, 2, 2, '#ff4a3a'); px.glow(g, 0); }
+    },
+    light(r, X, st) { if (QTR_fill(st.t) > .99) L.add(X.x, X.y, QTR_Z + 12, 24, .5 * (game.time * 4 % 1 < .5 ? 1 : .3), { color: '#ff4a3a' }); } },
+  /* Emberdeep: an arched window in a stone surround onto Emberhold's square at dusk: the sky, the roofs and their lit
+   * windows, the waystone glowing on its circle, a lamp; a gold mark blinking by the stone and, on a brass plate under
+   * the window, YOU ARE HERE */
+  window: { top: 27,
+    draw(r, g, X) {
+      const K = TOWN.kit, x = X.x, y = X.y, z0 = QTR_Z, t = game.time, B = y - .6, hw = 6.4, zb = z0 + 1.6, zt = z0 + 12, P = (u, z) => [x + u, B, z], W = (u, z) => K.W3(r, P(u, z)), s = r.view.scale;
+      K.obox(r, g, x, y, z0, z0 + 1.6, hw + 2, 2.4, 0, '#9a92a8', '#6a6278');   // its sill
+      const out = []; out.push(W(-hw - 1.4, zb), W(hw + 1.4, zb)); for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; out.push(W(Math.cos(a) * (hw + 1.4), zt + Math.sin(a) * (hw + 1.4) * .7)); }
+      px.poly(g, out, '#7a7288');   // the surround
+      const inn = []; inn.push(W(-hw, zb), W(hw, zb)); for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; inn.push(W(Math.cos(a) * hw, zt + Math.sin(a) * hw * .7)); }
+      px.poly(g, inn, QTR_DUSK[0]);
+      for (let i = 1; i < QTR_DUSK.length; i++) K.quad(r, g, [P(-hw, zt - i * 1.7), P(hw, zt - i * 1.7), P(hw, zt - (i - 1) * 1.7), P(-hw, zt - (i - 1) * 1.7)], QTR_DUSK[i]);
+      for (const [u0, u1, h0, rise] of [[-hw, -1.6, 3.4, 2], [1.4, hw, 3, 2.4]]) {   // two roofs, their walls and lit windows
+        K.quad(r, g, [P(u0, zb), P(u1, zb), P(u1, zb + h0), P(u0, zb + h0)], '#3a2e40'); K.quad(r, g, [P(u0 - .3, zb + h0), P(u1 + .3, zb + h0), P((u0 + u1) / 2, zb + h0 + rise)], '#2a1e30');
+        for (let k = 0; k < 2; k++) { const wu = u0 + (u1 - u0) * (.3 + k * .4), on = Math.sin(t * .7 + wu * 3) > -.6, q = W(wu, zb + h0 * .55); px.rect(g, Math.round(q[0]), Math.round(q[1]) - 1, Math.max(1, Math.round(s * .5)), 2, on ? '#ffc860' : '#6a4a3a'); }
+      }
+      K.quad(r, g, [P(-hw, zb), P(hw, zb), P(hw, zb + 1.2), P(-hw, zb + 1.2)], '#5e5868');   // the square's cobbles
+      const pulse = .5 + .5 * Math.sin(t * 2.2), ws = W(0, zb + 1.2), wt = W(0, zb + 4.6);
+      px.line(g, ws[0] - 1, ws[1], ws[0] + 1, ws[1], '#2f7f82'); px.line(g, ws[0], ws[1], wt[0], wt[1], '#4a5a8a', Math.max(2, Math.round(s * .9)));   // the waystone
+      px.glow(g, 1); px.disc(g, wt[0], wt[1] - 1, Math.max(1, s * (.5 + pulse * .3)), '#8ff0e0'); px.glow(g, 0);
+      const lp = W(-hw + 1.2, zb + 1.2), lt = W(-hw + 1.2, zb + 4); px.line(g, lp[0], lp[1], lt[0], lt[1], '#2a2430'); px.dot(g, lt[0], lt[1], '#ffd080');   // a lamp
+      if (t * 1.5 % 1 < .6) { const m = W(1.6, zb + 1.6); px.rect(g, Math.round(m[0]) - 1, Math.round(m[1]) - 1, 2, 2, '#ffd36a'); }   // you: here
+      K.line3(r, g, P(0, zb), P(0, zt + hw * .7), '#3a3448'); K.line3(r, g, P(-hw, zt - 1.2), P(hw, zt - 1.2), '#3a3448');   // the leading
+    },
+    over(r, X) { r.queue(X.x, X.y + .8, QTR_Z + 1, g => QTR_plate(r, g, X.x, X.y + 2.6, QTR_Z + .7, 'YOU ARE HERE'), { bias: .003 }); },
+    light(r, X) { L.add(X.x, X.y + 2, QTR_Z + 6, 22, .35 + .15 * Math.sin(game.time * 2.2), { color: '#8ff0e0' }); } },
+  /* a page the museum has no diorama for yet: a framed card on an easel, its number large, the dusk behind a little
+   * figure (a road's new entry stands with the rest the day it is listed) */
+  card: { top: 24,
+    draw(r, g, X) {
+      const K = TOWN.kit, x = X.x, y = X.y, z0 = QTR_Z, B = y + .4, P = (u, z) => [x + u, B, z], hw = 5.4, zb = z0 + 3, zt = z0 + 13;
+      for (const u of [-3.6, 3.6]) K.line3(r, g, [x + u, y + 1.6, z0], [x + u * .6, B - .2, zt + 1], '#6a4428', K.zw(r));
+      K.quad(r, g, [P(-hw - .8, zb - .8), P(hw + .8, zb - .8), P(hw + .8, zt + .8), P(-hw - .8, zt + .8)], '#a87a34');
+      for (let i = 0; i < 4; i++) K.quad(r, g, [P(-hw, zt - (i + 1) * 2.5), P(hw, zt - (i + 1) * 2.5), P(hw, zt - i * 2.5), P(-hw, zt - i * 2.5)], QTR_DUSK[i + 1]);
+      const q = K.W3(r, P(0, zb + 5)); E.font.text(g, String(X.n || ''), Math.round(q[0]), Math.round(q[1]) - 3, '#fff0c8', { align: 'center', outline: '#2a1a10' });
+    } }
+};
+/** the Perspective Lab's lens: each view [its name, yaw, pitch (degrees)], how long it holds, how long the turn takes */
+const QTR_LENS = Object.assign([['ISO', 45, 30], ['THREE-QUARTER', 0, 55], ['TOP-DOWN', 0, 86]], { hold: 3.2, turn: .8 });
+/** the Stress test's case, how full: filling for 7 s (slow, then fast), full for 1.2 s, emptied in .8 s */
+const QTR_fill = t => { const k = t % 9; return k < 7 ? (k / 7) ** 1.6 : k < 8.2 ? 1 : 1 - (k - 8.2) / .8; };
+/** a small brass plate square to the screen under a point, its words in the tiny font (the town's sign style) */
+function QTR_plate(r, g, x, y, z, text) {
+  const tf = { align: 'center', font: 'tiny', outline: false }, tw = E.font.width(text, tf), q = r.w(x, y, z), cx = Math.round(q[0]), top = Math.round(q[1]) - 3, hw = Math.ceil(tw / 2) + 2;
+  px.rect(g, cx - hw - 1, top - 1, hw * 2 + 2, 9, '#3a2410'); px.rect(g, cx - hw, top, hw * 2, 7, '#c8903e'); px.rect(g, cx - hw, top, hw * 2, 1, '#f0c870');
+  E.font.text(g, text, cx, top + 1, '#3a2410', tf);
+}
+
+/* ---------- PLAY: the page as the list's own link opens it, remembered (a page's way home finds the exhibit it was
+ * opened from first: TOWN.route), the hero saved before he goes ---------- */
+function QTR_go(X, href) {
+  E.store.set('ed:quarter:left', { key: X.key, pid: X.entry.pid });
+  if (ED.hero && !ED.demo) saveGame();
+  TOWN.open(QTR_href(href));
+}
+
+/* ---------- the exhibit panel (3.7): an exhibit's plaque in full ----------
+ * A kicker (the house, the list's section), the title large, its number on the road and when it was made, its words,
+ * PLAY (primary: its page, as the list's own link opens it; none for history), its links (a button each, two to a row
+ * where they fit), Back. Esc, ○, a tap outside it and the touch bar's Back close it too. Held upright it fills the width;
+ * on touch every button is a finger tall (UI_finger); on a TV, held upright or on touch its words are in the normal font;
+ * the keys' arrows and a pad's d-pad move one focus through its buttons, ✕ (Enter) presses it. Modal: the town lives on
+ * behind it, the exhibit's diorama with it (lives) */
+const QTR_PANEL = { X: null, kick: null };
+/** its buttons, in focus order: { label, go, primary } */
+function QTR_buttons(X) {
+  const e = X.entry, B = [];
+  if (!X.history && e.href && QTR_carried(e.href)) B.push({ label: 'PLAY', go: () => QTR_go(X, e.href), primary: true });
+  for (const [label, href] of e.links || []) if (QTR_carried(href)) B.push({ label: label.toUpperCase(), go: () => QTR_go(X, href) });
+  B.push({ label: 'BACK', go: () => UI.close('exhibit') });
+  return B;
+}
+/** its layout at width w: the fonts, every line and button in place (from the panel's corner), its height. side: the
+ *  words on the left and the buttons down the right (a short screen: a phone on its side) */
+function QTR_layout(X, w, side) {
+  const touch = !!TOUCH.el && ctlDevice() === 'touch', big = UI_tv() || UI_tall() || touch, f = big ? { outline: false } : { font: 'tiny', outline: false }, lh = big ? 9 : 7;
+  const tw = side ? Math.floor(w * .56) - 16 : w - 20, cx = 10 + tw / 2, kf = { font: 'tiny', outline: false }, e = X.entry, house = INSIDE[X.room] ? INSIDE[X.room].name : '', S = X.section;
+  const kick = E.font.wrap((house + '  •  ' + (S ? S.title : 'history')).toUpperCase(), tw, kf);
+  const t2 = E.font.width(e.title, { scale: 2 }) <= tw, title = t2 ? [e.title] : E.font.wrap(e.title, tw);
+  const made = ((X.n ? 'NO. ' + X.n + '  •  ' : '') + (X.history ? 'V0.113.0 TO V0.121.0' : e.made ? 'MADE ' + e.made : '')).toUpperCase();
+  const words = E.font.wrap(e.what || '', tw, f), B = QTR_buttons(X), rh = touch ? Math.max(UI_finger(), 16) : UI_rowH(), gap = touch ? 5 : 3;
+  let y = 7; const at = {};
+  at.kick = y; y += kick.length * 7 + 3;
+  at.title = y; y += t2 ? 19 : title.length * 9 + 2;
+  at.made = y; y += 11;
+  at.words = y; y += words.length * lh + 6;
+  const pos = [];
+  if (side) {   // the buttons down the right, one a row
+    const bx = 10 + tw + 12, bw = w - bx - 10; let by = TOUCH.el ? Math.max(8, Math.ceil(UI.frame.barB) - 2) : 8;   // (clear of the touch bar's Back)
+    for (const b of B) { pos.push([bx, by, bw]); by += rh + gap; }
+    return { f, lh, kick, title, t2, made, words, B, rh, pos, at, cx, tw, h: Math.max(y, by) + 4 };
+  }
+  // PLAY and Back across the panel; the links two to a row where the panel is wide enough, one too long for half a row
+  // across it
+  const cols = w >= 250 ? 2 : 1, cw = Math.floor((tw - (cols - 1) * 6) / cols); let c = 0;
+  B.forEach((b, i) => {
+    const wide = b.primary || i === B.length - 1 || E.font.width(b.label) > cw - 8;
+    if (wide) { if (c) { y += rh + gap; c = 0; } pos.push([10, y, tw]); y += rh + gap; return; }
+    const nx = B[i + 1], alone = c === 0 && (!nx || nx.primary || i + 1 === B.length - 1 || E.font.width(nx.label) > cw - 8);   // (a link alone in its row: across it)
+    if (alone) { pos.push([10, y, tw]); y += rh + gap; return; }
+    pos.push([10 + c * (cw + 6), y, cw]); if (++c === cols) { c = 0; y += rh + gap; }
+  });
+  if (c) y += rh + gap;
+  return { f, lh, kick, title, t2, made, words, B, rh, pos, at, cx, tw, h: y + 5 };
+}
+/** the panel's width and layout on a W x H screen: held upright it fills the width; where its one column is taller than
+ *  the screen and the screen is wide (on its side), the words beside the buttons if that is shorter */
+function QTR_fit(W, H) {
+  const X = QTR_PANEL.X; if (!X) return null;
+  const w1 = UI_tall() ? W - 8 : Math.min(W - 8, UI_tv() ? 340 : 290), L1 = QTR_layout(X, w1, false);
+  if (L1.h <= H - 8 || W < 400) return { w: w1, L: L1 };
+  const w2 = Math.min(W - 8, 520), L2 = QTR_layout(X, w2, true);
+  return L2.h < L1.h ? { w: w2, L: L2 } : { w: w1, L: L1 };
+}
+queueMicrotask(() => UI.def('exhibit', { title: null,
+  w: (W, H) => { const F = QTR_fit(W, H); return F ? F.w : 200; },
+  h: (W, H) => { const F = QTR_fit(W, H); return F ? Math.min(H - 8, F.L.h) : 60; },
+  open(d) { QTR_PANEL.X = d && d.X || null; },
+  close() { QTR_PANEL.X = null; },
+  draw(g, x, y, w, h) {
+    const X = QTR_PANEL.X, F = X && QTR_fit(game.W, game.H); if (!F) return;
+    hot(0, 0, game.W, game.H, { click: () => UI.close('exhibit') });   // a tap outside it closes it
+    hot(x, y, w, h, { click: () => {} });                               // (inside it, on no button: nothing)
+    const Y = F.L, e = X.entry, cx = x + Y.cx;
+    Y.kick.forEach((l, i) => E.font.text(g, l, cx, y + Y.at.kick + i * 7, '#9a90b8', { align: 'center', font: 'tiny', outline: false }));
+    px.rect(g, x + 10, y + Y.at.title - 2, Y.tw, 1, '#3a3050');
+    if (Y.t2) E.font.text(g, e.title, cx, y + Y.at.title + 1, GOLD, { align: 'center', scale: 2, outline: false, shadow: '#05040a' });
+    else Y.title.forEach((l, i) => E.font.text(g, l, cx, y + Y.at.title + i * 9, GOLD, { align: 'center', outline: false, shadow: '#05040a' }));
+    E.font.text(g, Y.made, cx, y + Y.at.made, '#c8a070', { align: 'center', font: 'tiny', outline: false });
+    Y.words.forEach((l, i) => E.font.text(g, l, x + 10, y + Y.at.words + i * Y.lh, '#e8e0f8', Y.f));
+    Y.B.forEach((b, i) => { const [bx, by, bw] = Y.pos[i]; if (by + Y.rh > h - 2) return; const over = button(g, x + bx, y + by, bw, Y.rh, b.label, b.go, { focus: UI.keyNav && UI.focus === i, color: b.primary ? '#6a4418' : undefined, active: b.primary }); if (over && !UI.keyNav) UI.focus = i; });
+  },
+  update() {
+    const X = QTR_PANEL.X; if (!X) return; const B = QTR_buttons(X), n = B.length, inp = game.input;
+    if (inp.repeat('menuLeft') || inp.repeat('menuRight')) { UI.focus = (UI.focus + (inp.repeat('menuLeft') ? n - 1 : 1)) % n; UI.keyNav = true; sfx('select', { vol: .4 }); }
+    menuKeys(n, i => B[i].go());
+  } }));
+
+
+/* ---------- the annex (D123's rule): past the museum's five slots, the rest of the road stands in a room of its own
+ * through an arch at the west end of the museum's north wall, two to a column, snaking, numbered on ---------- */
+/** the arch: the opening's dark, a stone surround with a keystone, its lamp and a plate over it; walking north
+ *  through it (or USE: Enter) leads into the annex; back from it he stands just inside, facing the room */
+function QTR_arch(L0, add, A, o) {
+  const K = TOWN.kit, U = K.U, x = A.x, y0 = U;   // (the opening: cell (1, 0); its mouth on the room's side at y 16)
+  if (o && o.arrive === 'arch') L0.start = { x, y: y0 + 10, facing: Math.PI / 2 };
+  L0.uses.push({ x, y: y0 + 2, r: 12, label: '{key:interact} Enter the annex', verb: 'Enter', use: () => QTR_through(L0) });
+  add({ kind: 'arch', x, y: y0 - 1, r: 0, keep: true,
+    update() {
+      const h = ED.hero; if (!h || !h.alive || L0.leaving || ED.L !== L0 || Math.abs(h.x - x) > 7 || h.y > y0 + 8) return;
+      const inp = h.bot ? h.bot.input : game.input, mv = inp.move(), md = inp.worldMove || game.view.screenDirToGround(mv[0], mv[1]), ml = Math.hypot(md[0], md[1]);
+      if (h.y < y0 - 2 || (ml > .3 && md[1] / ml < -.35)) QTR_through(L0);
+    },
+    draw(r) {
+      if (!r.visible(x, y0, 0, 60, 120, 60)) return;
+      r.queue(x, y0 - 1, 0, g => {
+        const P = (u, z) => [x + u, y0 - 1, z], st = E.tones('#a69a8a');
+        K.quad(r, g, [P(-8, 0), P(8, 0), P(8, 30), P(-8, 30)], '#120e1c');   // the dark of the room beyond
+        for (const s of [-1, 1]) K.obox(r, g, x + s * 7.6, y0 - .5, 0, 30, .9, 1.2, 0, st.lt, st.base);   // its jambs
+        const arc = []; for (let i = 0; i <= 8; i++) { const a = Math.PI * i / 8; arc.push(K.W3(r, P(Math.cos(a) * 8.4, 30 + Math.sin(a) * 6))); }
+        for (let i = 0; i + 1 < arc.length; i++) px.line(g, arc[i][0], arc[i][1], arc[i + 1][0], arc[i + 1][1], st.lt, Math.max(1, Math.round(r.view.scale)));
+        const kq = K.W3(r, P(0, 36.6)); px.rect(g, Math.round(kq[0]) - 1, Math.round(kq[1]) - 1, 3, 3, st.hi);   // the keystone
+        QTR_plate(r, g, x, y0, 26, 'ANNEX');
+      }, { bias: .004 });
+      L.add(x, y0 - 4, 10, 26, .35, { color: '#ffb060' });
+    } });
+}
+/** into the annex (once: the fade freezes the room) */
+function QTR_through(L0) { const h = ED.hero, K = TOWN.kit; if (!L0 || L0.leaving) return; L0.leaving = true; if (h) K.tsfx(K.snd.creak, h.x, h.y); goTown({ inside: 'annex' }); }
+{
+  const h = 7, BOARDS = { c: ['#4a2e1e', '#553424', '#3f2718'].map(E.hex), line: E.hex('#22130c'), nail: E.hex('#a89078'), grain: E.hex('#5e3c28') };
+  INSIDE.annex = { name: 'The Hall of the Road', where: 'the Hall of the Road', hidden: true, w: 8, h, door: 1, ambient: .16, leave: 'Leave the annex',
+    plan: () => { const M = QTR_museum(); return { w: Math.max(5, M.annexW), main: M.annex }; },
+    wall: (w, hh) => QTR_wall({ w, h: hh, type: { h: 44, face: 'stone', roof: 'slab', top: '#4a4250', side: '#a69a8a', line: '#5c5246', course: 8 }, wain: '#4a2e20', wainH: 11, rail: '#6a4630', cornice: '#8a7e70', outer: '#5e5650',
+      wins: { n: Array.from({ length: Math.max(0, Math.floor((w - 3) / 3)) }, (_, i) => 3 + i * 3), w: [3], e: [3] }, window: (f, u) => QTR_window(f, u, 17, 4.2, 13, { arched: true, frame: '#6a6070', sill: '#c8bcae' }) }),
+    floor: (x, y) => QTR_planks(x, y, BOARDS, 11),
+    out: () => ({ inside: 'museum', arrive: 'arch' }),
+    furnish(L0, add, K, plan) {
+      QTR_exhibits(L0, add, plan.main);
+      for (let c = 0; c * QTR_ANNEX.dx + QTR_ANNEX.x0 + 24 < (plan.w - 1) * K.U; c++) add(K.lanternThing(QTR_ANNEX.x0 + 24 + c * QTR_ANNEX.dx, 16, 30, 's', '#ffc060'));
+      add(K.lanternThing(16, 56, 30, 'e', '#ffc060'));
+    } };
+}
+
+/* ---------- the routes (99-start.js): where an address of the quarter leads ----------
+ * #quarter: Emberhold, in the archway's mouth facing up the lane; #at/<key>: the room of the place with that key, he
+ * before it facing it, its panel open; #<page id> (a carried page's way home, the play file's ?#<id>): before its
+ * exhibit, nothing open (the one whose PLAY opened that page first, then the first that opens it). null: none of these */
+TOWN.route = link => {
+  if (link === 'quarter') return { arrive: 'quarter' };
+  const all = QTR_places(), at = /^at\/(.+)$/.exec(link);
+  if (at) { const X = all.find(p => p.key === at[1]); return X ? { inside: X.room, at: X.key, open: true } : null; }
+  const left = E.store.get('ed:quarter:left', null), mine = left && left.pid === link ? all.find(p => p.key === left.key) : null;
+  const X = mine || all.find(p => p.entry.pid === link);
+  return X ? { inside: X.room, at: X.key } : null;
+};
+/** for tests and tools (window.__ed.TOWN.quarter): the open panel, an exhibit's buttons, the places and the museum's plan */
+TOWN.quarter = { panel: QTR_PANEL, buttons: X => QTR_buttons(X).map(b => b.label), places: QTR_places, museum: QTR_museum, fill: QTR_fill, lens: QTR_LENS, href: QTR_href };
