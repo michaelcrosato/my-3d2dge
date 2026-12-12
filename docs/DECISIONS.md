@@ -2673,6 +2673,9 @@ An entry:
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D135
   (`docs/HANDOFF-MUSEUM.md`, section 7), made without the owner's answer
 - **Landed in:** v0.118.0
+- **Later:** M2 (v0.119.0) adds two lines to the core in the same spirit: `townScene.enter` calls a room's `arrived(o)`
+  once he stands in it (`#at/<key>` opens its exhibit's panel), and `townLife` steps the things that live behind a
+  panel (an exhibit's diorama runs on while its panel is open, as the town's people do).
 
 ## D136 · 2026-12-11 · The Lantern Quarter is east of the square, its houses on the north edge, open from the first step
 
