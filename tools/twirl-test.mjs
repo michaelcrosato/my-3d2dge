@@ -4,29 +4,37 @@
 //   The side views' body (E.Platformer):
 //   1. the twirl: asked for by the method, an intent or an input action: twirled on one step, twirling for twirlTime,
 //      another a fifth of a second after it ends, and a press a moment early is kept
-//   2. it moves as ever: a run and a jump with a twirl in them go step for step as without
+//   2. it moves as ever: a run and a jump with twirls round them go step for step as without, and with a twirl in the
+//      jump too when twirlJump is 0
 //   3. the lift: falling, a twirl throws it up at half its jump speed, once until it stands again; rising faster it
 //      gets none (and keeps it for later); a stomp and a ladder give it back; the jump button let go takes nothing off
 //      it; twirlLift
-//   4. what stops it: knocked, thrown down, a ladder, a ledge, water, ducked, rolling, dashing, carried, its hands
+//   4. the spin jump: a jump made while it twirls leaves 1.14 times as fast and goes a third higher; twirled is 'jump'
+//      and twirling 'jump' until it lands; it comes down at half its jump speed at most, whirling at a steady pace,
+//      and landed the figure finishes its turn; the order of the two presses; the button let go; twirlJump and
+//      twirlFall; a jump in the air, a spring, a chain's jump; its hits; what ends it and when the next may start; a
+//      stomp in it; turned round in it
+//   5. what stops it: knocked, thrown down, a ladder, a ledge, water, ducked, rolling, dashing, carried, its hands
 //      full, a dive, a slam, a long jump, a flip; one of these beginning ends it at once; a chain's second jump does not
-//   5. twirlHit: once a twirl for each thing in reach, on both sides, level with it; again on the next twirl; a thing
+//   6. twirlHit: once a twirl for each thing in reach, on both sides, level with it; again on the next twirl; a thing
 //      that comes into reach; the reach; nothing is touched
-//   6. the figure: the held pose 'twirl' and a turn that runs out at whole turns, every joint a number, the arms out
+//   7. the figure: the held pose 'twirl' and a turn that runs out at whole turns, every joint a number, the arms out
 //      level, a foot drawn up on the ground and the legs together in the air; any rig may be asked for the pose; a
 //      lively body does not fidget through it
 //   The ground views' body (E.Mover):
-//   7. the twirl: the method, an intent, an input action; its times
-//   8. it moves as ever
-//   9. the lift: once in the air, given back on the ground and by a stomp; a long fall still hurts; twirlLift
-//  10. what stops it: crouched, in an action, on a wall, a ledge, the water, gliding, knocked, thrown down, carried,
+//   8. the twirl: the method, an intent, an input action; its times
+//   9. it moves as ever
+//  10. the lift: once in the air, given back on the ground and by a stomp; a long fall still hurts; twirlLift
+//  11. the spin jump: as the side views', and it lands softly (no roll, no hurt from a height); a leap aimed over a
+//      gap is not one; the glider ends it
+//  12. what stops it: crouched, in an action, on a wall, a ledge, the water, gliding, knocked, thrown down, carried,
 //      its hands full (the wait for the next still runs at the clock's pace), a dive, a slam, a long jump, a flip; one
 //      of these beginning ends it
-//  11. twirlHit: discs in reach all round it, level with it, once a twirl
-//  12. the figure: the pose and the turn, every joint a number, drawn in every view
+//  13. twirlHit: discs in reach all round it, level with it, once a twirl
+//  14. the figure: the pose and the turn, every joint a number, drawn in every view
 //   Both:
-//  13. a body that never twirls goes as it did: the same run with and without the calls
-//  14. random input with every option on: no error, no number that isn't one, the rules kept; the same seed gives the
+//  15. a body that never twirls goes as it did: the same run with and without the calls
+//  16. random input with every option on: no error, no number that isn't one, the rules kept; the same seed gives the
 //      same run
 // Usage: node tools/twirl-test.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from './engine-lib.mjs';
@@ -44,10 +52,11 @@ const STEPS = Math.round(.45 / DT), GAP = Math.round(.65 / DT);   // a twirl's s
 // ---------------------------------------------------------------------------------------------------------------
 // the side views' body
 // ---------------------------------------------------------------------------------------------------------------
-const PT = { 1: { style: 'stone' }, 2: { kind: 'water' }, 11: { kind: 'ladder' } }, PL = { '#': 1, w: 2, H: 11, '@': 'hero' };
+const PT = { 1: { style: 'stone' }, 2: { kind: 'water' }, 7: { bounce: 470 }, 11: { kind: 'ladder' } }, PL = { '#': 1, w: 2, B: 7, H: 11, '@': 'hero' };
 const W = 40, G = 16, HERO = { w: 9, h: 28, run: 95, jump: 300 };   // G: the floor's top
 const prow = f => { const a = Array(W).fill(' '); f(a); return a.join(''); }, air = n => Array(n).fill(' '.repeat(W)), ground = '#'.repeat(W), fill = (a, from, to, ch) => { for (let i = from; i <= to; i++) a[i] = ch; };
 const FLAT = [...air(30), prow(a => { a[20] = '@'; }), ground];   // the hero's place: x 328
+const PSPRING = [...air(30), prow(a => { a[20] = '@'; }), prow(a => { fill(a, 0, W - 1, '#'); a[24] = 'B'; })];   // a spring in the floor, three tiles to its right
 const PBLOCK = [...air(25), prow(a => { a[6] = '@'; }), ...Array(5).fill(prow(a => fill(a, 10, 15, '#'))), ground];   // a block 5 tall at columns 10 to 15
 const PLADDER = [...air(22), ...Array(8).fill(prow(a => { a[6] = 'H'; })), prow(a => { a[6] = 'H'; a[5] = '@'; }), ground];
 const PPOOL = [...air(26), prow(a => { a[18] = '@'; }), '#'.repeat(5) + ' '.repeat(10) + '#'.repeat(W - 15), ...Array(3).fill('#'.repeat(5) + 'w'.repeat(10) + '#'.repeat(W - 15)), ground];   // a pool from x 80 to 240
@@ -68,7 +77,7 @@ function pf({ rows = FLAT, o = {}, at, go, input, things = [], steps, each, dt =
     const st = stomp ? stomp.map(t => hero.stomp(t)) : null, res = things.map(t => hero.twirlHit(t, hitOpt));
     const rs = hero.rigState(); if (rigged) { rig.update(dt, rs); for (const k in rig.J) if (!rig.J[k].every(Number.isFinite)) R.nan++; }
     if (![hero.x, hero.z, hero.vx, hero.vz, hero.stun].every(Number.isFinite)) R.nan++;
-    R.log.push({ i, x: hero.x, z: hero.z, vx: hero.vx, vz: hero.vz, g: hero.onGround, tw: hero.twirled, on: hero.twirling, res, st, pose: rs.pose, spin: rs.spin, reach: rs.reach, trick: hero.trick || null, stun: hero.stun, facing: hero.facing, jumped: hero.jumped });
+    R.log.push({ i, x: hero.x, z: hero.z, vx: hero.vx, vz: hero.vz, g: hero.onGround, tw: hero.twirled, on: hero.twirling, res, st, pose: rs.pose, spin: rs.spin, reach: rs.reach, trick: hero.trick || null, stun: hero.stun, facing: hero.facing, rsFacing: rs.facing, jumped: hero.jumped, sprung: !!hero.sprung });
     if (each) each(i, hero, R, rs);
   }
   return R;
@@ -105,9 +114,11 @@ console.log('\nTwirls (engine/my-3d2dge.js, sections 16f and 17l)\n\nThe side vi
 
 // --- 2. it moves as ever ---
 {
-  const script = tw => i => ({ x: i < 150 ? 1 : -1, jump: i >= 40 && i < 70, jumpPressed: i === 40, twirlPressed: tw && (i === 20 || i === 120) });
-  const A = pf({ steps: 260, go: script(true) }), B = pf({ steps: 260, go: script(false) });
-  check('a run, a jump and a turn with twirls in them go step for step as without (a twirl begun on the ground lifts nothing)', starts(A).length === 2 && starts(A).every(l => l.tw === 'twirl') && same(A, B, ['x', 'z', 'vx', 'vz', 'g', 'facing', 'jumped']) && A.log.some(l => l.on && !l.g) && A.log.some(l => l.on && l.vx > 90));
+  const script = (tw, j = 40, t2 = 120) => i => ({ x: i < 150 ? 1 : -1, jump: i >= j && i < j + 30, jumpPressed: i === j, twirlPressed: tw && (i === 20 || i === t2) });
+  const A = pf({ steps: 260, o: { twirlJump: 0 }, go: script(true) }), B = pf({ steps: 260, go: script(false) }), keys = ['x', 'z', 'vx', 'vz', 'g', 'facing', 'jumped'];
+  check('with twirlJump 0, a run, a jump and a turn with twirls in them go step for step as without (a twirl begun on the ground lifts nothing)', starts(A).length === 2 && starts(A).every(l => l.tw === 'twirl') && same(A, B, keys) && A.log.some(l => l.on && !l.g) && A.log.some(l => l.on && l.vx > 90));
+  const A2 = pf({ steps: 260, go: script(true, 84, 190) }), B2 = pf({ steps: 260, go: script(false, 84, 190) });
+  check('as it comes, twirls with no jump made in them change nothing of a run, a jump between them and a turn', starts(A2).length === 2 && starts(A2).every(l => l.tw === 'twirl') && same(A2, B2, keys) && B2.log.some(l => !l.g) && A2.log[84].jumped && !A2.log[84].on);
   check('it faces the way it did all through (the turn is the figure\'s)', A.log.every((l, i) => l.facing === B.log[i].facing));
 }
 
@@ -141,7 +152,56 @@ console.log('\nTwirls (engine/my-3d2dge.js, sections 16f and 17l)\n\nThe side vi
   check('twirlLift sets it: 0 is none, .8 is four fifths of a jump', L0.log[30].tw === 'twirl' && L0.log[30].vz < 0 && L8.log[30].tw === 'lift' && near(L8.log[30].vz, 240, 1e-9));
 }
 
-// --- 4. what stops it ---
+// --- 4. the spin jump ---
+{
+  const SJ = 300 * 1.14, CAP = 150, RATE = TAU * 2 / .45 * .7 * DT, FIN = TAU * 5 * DT;   // its speed, the fastest it comes down, and a step's turn in the air and as it finishes
+  const jgo = (tw = 30, j = 40, hold = 160) => i => ({ jump: i >= j && i < j + hold, jumpPressed: i === j, twirlPressed: i === tw });
+  const landOf = (R, from = 45) => R.log.findIndex((l, i) => i > from && l.g), apex = R => Math.max(...R.log.map(l => l.z)) - G;
+  const R = pf({ steps: 300, go: jgo() }), P = pf({ steps: 300, go: jgo(-1) }), j = R.log[40], land = landOf(R), pland = landOf(P), fl = R.log.slice(40, land), ap = apex(R), pap = apex(P);
+  check('a jump made while it twirls is a spin jump: twirled is \'jump\' on the step it jumps, and it leaves 1.14 times as fast', R.log[30].tw === 'twirl' && j.tw === 'jump' && j.jumped && starts(R).length === 2 && near(j.vz, P.log[40].vz * 1.14, 1e-9), `${f1(P.log[40].vz)} to ${f1(j.vz)}`);
+  check('it goes about a third higher', near(ap, SJ * SJ / 1600, 1.5) && ap > pap * 1.27 && ap < pap * 1.32, `${f1(ap)} against ${f1(pap)}`);
+  check('twirling is true before the jump and \'jump\' from it until it lands, long after a twirl would have ended', R.log.slice(30, 40).every(l => l.on === true) && fl.every(l => l.on === 'jump' && l.pose === 'twirl') && fl.length > STEPS * 1.5 && R.log[land].on === false && R.log[land].tw === false, `${fl.length} steps`);
+  check('it comes down slowly: no faster than half its jump speed, and a third longer in the air than a plain jump', fl.every(l => l.vz >= -CAP - 1e-9) && fl.some(l => l.vz === -CAP) && Math.min(...P.log.map(l => l.vz)) < -300 && land - 40 > (pland - 40) * 1.3, `${land - 40} steps against ${pland - 40}`);
+  check('it whirls on at a steady pace all the way down', fl.slice(1).every((l, k) => near(l.spin - fl[k].spin, RATE, 1e-9)) && R.log.slice(31, 41).every((l, k) => l.spin > R.log[30 + k].spin));
+  const fin = R.log.slice(land).filter(l => l.spin !== undefined), endSpin = fin.length ? fin[fin.length - 1].spin : 0, twin = pf({ steps: 300, go: jgo(-1) });
+  check('landed, the figure finishes the turn it was in, fast, and is asked for nothing of it after', fin.length > 0 && fin.length <= 24 && fin.every(l => l.pose === undefined && !l.on) && fin[fin.length - 1].i === land + fin.length - 1 && fin.slice(1).every((l, k) => near(l.spin - fin[k].spin, FIN, 1e-9)) && near(fin[0].spin, R.log[land - 1].spin, 1e-9) && TAU - (endSpin % TAU) <= FIN + 1e-9, `${fin.length} steps, to ${f2(endSpin / TAU)} turns`);
+  check('and that over, it is posed as a body that never twirled', Object.keys(R.rig.J).every(k => R.rig.J[k].every((v, n) => near(v, twin.rig.J[k][n], 1e-6))) && R.nan === 0);
+  const both = pf({ steps: 300, go: jgo(40) }), late8 = pf({ steps: 300, go: jgo(48) }), late11 = pf({ steps: 300, go: jgo(51) }), late12 = pf({ steps: 300, go: jgo(52) }), late15 = pf({ steps: 300, go: jgo(55) });
+  check('the two asked for on one step: a spin jump from the first', both.log[40].tw === 'jump' && both.log[40].on === 'jump' && both.log[40].vz === j.vz && starts(both).length === 1 && near(apex(both), ap, 1e-9));
+  check('the jump first and the twirl within a tenth of a second: a spin jump still, as high within a few pixels', late8.log[40].tw === false && late8.log[48].tw === 'jump' && late8.log[48].on === 'jump' && near(late8.log[48].vz, P.log[48].vz + P.log[40].vz * .14, 1e-9) && apex(late8) > ap - 4 && apex(late8) <= ap, `${f1(apex(late8))} against ${f1(ap)}`);
+  check('the twirl a tenth of a second after the jump, or later, is a twirl in a plain jump', late11.log[51].tw === 'jump' && late12.log[52].tw === 'twirl' && late15.log[55].tw === 'twirl' && late15.log[55].on === true && !late15.log.some(l => l.on === 'jump') && same(late15, P, ['x', 'z', 'vz', 'g']) && same(late12, P, ['x', 'z', 'vz', 'g']));
+  const tap = pf({ steps: 300, go: jgo(30, 40, 6) }), tl = landOf(tap);
+  check('the jump button let go cuts it short like any jump, and it whirls on to the ground all the same', apex(tap) < ap * .5 && apex(tap) > 4 && tap.log.slice(40, tl).every(l => l.on === 'jump') && !tap.log[tl].on, `${f1(apex(tap))} high`);
+  const off = pf({ steps: 300, o: { twirlJump: 0 }, go: jgo() }), one = pf({ steps: 300, o: { twirlJump: 1 }, go: jgo() }), big = pf({ steps: 300, o: { twirlJump: 1.3 }, go: jgo() });
+  check('twirlJump sets how fast: 0 is no spin jump at all (the jump is a plain one), 1 a spin jump no higher, 1.3 a higher one', !off.log.some(l => l.tw === 'jump' || l.on === 'jump') && on(off).length === STEPS && same(off, P, ['x', 'z', 'vz', 'g']) && one.log[40].tw === 'jump' && one.log[40].vz === P.log[40].vz && near(apex(one), pap, 1e-9) && landOf(one) > pland + 10 && near(big.log[40].vz, P.log[40].vz * 1.3, 1e-9));
+  const f0 = pf({ steps: 300, o: { twirlFall: 0 }, go: jgo() }), f25 = pf({ steps: 300, o: { twirlFall: .25 }, go: jgo() }), minOf = R2 => Math.min(...R2.log.slice(40, landOf(R2)).map(l => l.vz));
+  check('twirlFall sets how fast it comes down: 0 is as fast as ever, .25 a quarter of its jump speed', minOf(f0) < -300 && f0.log.slice(40, landOf(f0)).every(l => l.on === 'jump') && near(minOf(f25), -75, 1e-9) && landOf(f25) > land + 30, `${f1(minOf(f0))} and ${f1(minOf(f25))}`);
+  const A2 = pf({ steps: 300, o: { airJumps: 1 }, go: i => ({ jump: i >= 40 && i < 60 || i >= 90, jumpPressed: i === 40 || i === 90, twirlPressed: i === 84 }) }), P2 = pf({ steps: 300, o: { airJumps: 1 }, go: i => ({ jump: i >= 40 && i < 60 || i >= 90, jumpPressed: i === 40 || i === 90 }) });
+  check('a jump in the air made while it twirls is one too, by the same share', !A2.log[84].g && A2.log[90].tw === 'jump' && A2.log[90].jumped && near(A2.log[90].vz, P2.log[90].vz * 1.14, 1e-9) && A2.log[100].on === 'jump', `${f1(P2.log[90].vz)} to ${f1(A2.log[90].vz)}`);
+  const sgo = tw => i => ({ x: 1, twirlPressed: tw && i === 40 }), Sp = pf({ rows: PSPRING, steps: 400, go: sgo(true) }), Sn = pf({ rows: PSPRING, steps: 400, go: sgo(false) }), sAt = Sp.log.findIndex(l => l.sprung), sl = landOf(Sp, sAt + 5);
+  check('a spring that throws it while it twirls throws it no higher, and it whirls on from it to the ground', sAt > 40 && Sn.log[sAt].sprung && Sp.log[sAt].tw === 'jump' && Sp.log[sAt].vz === Sn.log[sAt].vz && Sp.log.slice(sAt, sl).every(l => l.on === 'jump') && sl - sAt > STEPS, `thrown at step ${sAt}, down at ${sl}`);
+  const tall = box({ x: X0 + 14, h: 120 }), comer = box({ x: X0 + 80, z: G + 30, h: 60 }), H = pf({ steps: 300, things: [tall, comer], go: jgo(), each: i => { if (i === 109) comer.x = X0 + 14; } }), hits = k => span(H, l => l.res[k]).map(l => l.i);
+  check('a thing in reach is hit once for the twirl and its spin jump together; one that comes into reach late in it is hit then', hits(0).join() === '30' && hits(1).join() === '110' && H.log[110].on === 'jump', `${hits(0).join()} and ${hits(1).join()}`);
+  const all = pf({ steps: 400, go: i => ({ jump: i >= 40 && i < 200, jumpPressed: i === 40, twirlPressed: i === 30 || i > 45 }) }), sa = starts(all), al = landOf(all);
+  check('asked for all through one, no twirl starts and nothing lifts it; the next starts a fifth of a second after it lands', sa.length >= 3 && sa[0].tw === 'twirl' && sa[1].tw === 'jump' && sa[2].tw === 'twirl' && sa[2].i === al + 24 && same({ log: all.log.slice(0, al) }, { log: R.log.slice(0, al) }, ['x', 'z', 'vz']), sa.slice(0, 3).map(l => `${l.i}: ${l.tw}`).join(', ') + `; landed at ${al}`);
+  const K = pf({ steps: 300, go: (i, h, R2) => { if (i === 80) { R2.was = h.twirling; h.knock({ x: h.x + 10, z: h.z }); R2.now = h.twirling; } return jgo()(i); } });
+  check('a hit ends it there and then, with no last turn', K.was === 'jump' && K.now === false && K.log.slice(80).every(l => !l.on && l.pose !== 'twirl' && l.spin === undefined));
+  const Sl = pf({ steps: 300, o: { acrobatics: true }, go: i => Object.assign(jgo()(i), { down: i >= 90 }) }), slAt = Sl.log.findIndex(l => l.trick === 'slam');
+  check('so does a slam begun in it: the slam is what shows', slAt >= 90 && Sl.log[slAt - 1].on === 'jump' && !Sl.log[slAt].on && Sl.log.slice(slAt).every(l => l.on !== 'jump'));
+  const St = pf({ steps: 300, stomp: [box()], go: jgo() }), stAt = St.log.findIndex(l => l.st && l.st[0]);
+  check('a stomp in one springs it up, and it whirls on', stAt > 60 && St.log[stAt].st[0] === 'stomp' && St.log[stAt].on === 'jump' && St.log[stAt].vz > 250 && St.log[stAt + 20].on === 'jump' && St.log[stAt].tw === false, `stomped at step ${stAt}`);
+  const tot = l => l.rsFacing + l.spin, gap = (a, b) => { const d = ((tot(b) - tot(a)) % TAU + TAU) % TAU; return Math.min(d, TAU - d); };
+  const Tn = pf({ steps: 300, go: i => Object.assign(jgo()(i), { x: i < 90 ? 1 : -1 }) }), fAt = Tn.log.findIndex((l, i) => i > 0 && l.facing !== Tn.log[i - 1].facing && i >= 90), tl2 = landOf(Tn), tfin = Tn.log.slice(tl2).filter(l => l.spin !== undefined);
+  check('turned round in the air it whirls on from where it was: the figure does not jump round', fAt >= 90 && fAt < tl2 && Tn.log[fAt].on === 'jump' && near(gap(Tn.log[fAt - 1], Tn.log[fAt]), RATE, 1e-9) && Tn.log.slice(41, tl2).every((l, k) => near(gap(Tn.log[40 + k], l), RATE, 1e-9)) && tfin.length <= 24, `it turned at step ${fAt}`);
+  const Tg = pf({ steps: 200, go: i => ({ x: i < 50 ? 1 : -1, twirlPressed: i === 30 }) }), gAt = Tg.log.findIndex((l, i) => i >= 50 && l.facing !== Tg.log[i - 1].facing), gfin = Tg.log.slice(30 + STEPS).filter(l => l.spin !== undefined), gs = Tg.log.slice(30, 30 + STEPS + gfin.length);
+  check('turned round in a twirl on the ground likewise, and the figure ends it facing the new way: half a turn more, fast', gAt >= 50 && Tg.log[gAt].on === true && gs.slice(1).every((l, k) => gap(gs[k], l) < .6) && gfin.length > 0 && gfin.length <= 13 && gfin.every(l => l.pose === undefined) && Tg.log.slice(30 + STEPS + gfin.length).every(l => l.spin === undefined), `${gfin.length} steps more`);
+  const Lv = pf({ o: { lively: true }, steps: 900, go: jgo(400, 410), each: (i, h, R2) => { R2.log[i].idle = h.idle; R2.log[i].fid = h.fidget; } }), ll = landOf(Lv, 420);
+  check('a lively body counts no idling through one', Lv.log[399].idle > 3 && Lv.log.slice(400, ll).every(l => l.idle === 0 && !l.fid) && ll > 410 + STEPS);
+  const chain = tw => pf({ o: { acrobatics: true }, steps: 400, go: (i, h, R2) => { const l = R2.log[i - 1] || {}; if (l.g && R2.j2 === undefined && i > 40) R2.j2 = i; return { x: 1, jump: (i >= 20 && i < 60) || (R2.j2 !== undefined && i >= R2.j2), jumpPressed: i === 20 || i === R2.j2, twirlPressed: tw && i === R2.j2 }; } }), C1 = chain(true), C0 = chain(false);
+  check('a chain\'s second jump made with a twirl is the chain\'s jump, that much faster again', C1.j2 === C0.j2 && C0.log[C0.j2].trick === 'double' && C1.log[C1.j2].trick === 'double' && C1.log[C1.j2].tw === 'jump' && near(C1.log[C1.j2].vz, C0.log[C0.j2].vz * 1.14, 1e-9), `${f1(C0.log[C0.j2].vz)} to ${f1(C1.log[C1.j2].vz)}`);
+}
+
+// --- 5. what stops it ---
 {
   const ask = () => ({ twirlPressed: true });
   const run = (cfg, f, go = ask) => pf(Object.assign({ steps: 400, rigged: false, go: (i, h, R) => Object.assign({}, go(i, h, R), cfg.c ? cfg.c(i, h, R) : null), each: (i, h, R) => { R.log[i].flag = !!f(h, R.log[i]); } }, cfg));
@@ -178,7 +238,7 @@ console.log('\nTwirls (engine/my-3d2dge.js, sections 16f and 17l)\n\nThe side vi
   check('a flip begun with a twirl on ends the twirl: the flip is what shows', Tr.log[99].on && Tr.log[99].pose === 'twirl' && Tr.log[100].trick === 'backflip' && !Tr.log[100].on && Tr.log[101].pose !== 'twirl');
 }
 
-// --- 5. twirlHit ---
+// --- 6. twirlHit ---
 {
   // reach: its half width 4.5, the thing's 6, the arms' 8: 18.5 between their middles
   const near1 = box({ x: X0 + 18 }), far = box({ x: X0 + 19 }), left = box({ x: X0 - 18 }), over = box({ x: X0, z: G + 28 }), brow = box({ x: X0 + 10, z: G + 27 }), under = box({ x: X0, z: G - 12 }), bare = { x: X0 + 16, z: G };
@@ -201,7 +261,7 @@ console.log('\nTwirls (engine/my-3d2dge.js, sections 16f and 17l)\n\nThe side vi
   check('twirling over a thing it hits nothing until its fall brings it level with it', starts(airR)[0].i === 2 && airR.log[2].z > G + 12 && ah.length === 1 && ah[0].i > 5 && ah[0].z < G + 12 && !ah[0].g, ah[0] && `hit at step ${ah[0].i}, ${f1(ah[0].z - G)} over the floor`);
 }
 
-// --- 6. the figure ---
+// --- 7. the figure ---
 {
   const R = pf({ steps: 240, go: i => ({ twirlPressed: i === 20 }), each: (i, h, R2) => { if (i === 20 + 30) R2.mid = JSON.parse(JSON.stringify(R2.rig.J)); } }), tw = span(R, l => l.on), twin = pf({ steps: 240 });
   check('the rig is asked for the held pose \'twirl\' while it twirls, and for nothing of it after', tw.every(l => l.pose === 'twirl' && typeof l.spin === 'number') && R.log.filter(l => !l.on).every(l => l.pose === undefined && l.spin === undefined));
@@ -236,6 +296,7 @@ const mrow = (s, n = 40) => s + '.'.repeat(n - s.length), blank = mrow('');
 const OPEN = [blank, blank, blank, mrow('..@'), blank, blank, blank];   // the hero's place: (40, 56)
 const MBLOCK = [blank, blank, mrow('......###'), mrow('..@...###'), mrow('......###'), blank, blank];   // a block 48 high, x 96 to 144
 const MWALL = [blank, blank, mrow('.......T'), mrow('..@....T'), mrow('.......T'), blank, blank];       // a wall 100 high, its face at x 112
+const MGAP = [blank, blank, mrow('TTTT....TTTT'), mrow('TTTT....TTTT'), mrow('TTTT....TTTT'), blank, blank];   // two tops 100 high, 64 apart
 const MPOND = [blank, mrow('.....~~~~~~~~~~'), mrow('.....~~~~~~~~~~'), mrow('..@..~~~~~~~~~~'), mrow('.....~~~~~~~~~~'), mrow('.....~~~~~~~~~~'), blank];   // water from x 80 to 240
 const MX = 200, MY = 56, slime = (o = {}) => Object.assign({ x: MX, y: MY, r: 6, h: 14 }, o), MLIFT = 110;   // (MLIFT: half a jump's speed)
 
@@ -263,7 +324,7 @@ const mInput = (f, map = { jump: 1, crouch: 1, sprint: 1, twirl: 1 }) => { const
 
 console.log('\nThe ground views\' body\n');
 
-// --- 7. the twirl ---
+// --- 8. the twirl ---
 {
   const ret = {}, R = mv({ steps: 300, go: (i, h) => { if (i === 20) ret.a = h.twirl(); if (i === 21) ret.b = h.twirl(); if (i === 20 + STEPS + 5) ret.c = h.twirl(); if (i === 20 + GAP + 12) ret.d = h.twirl(); } }), s = starts(R), o1 = on(R).filter(l => l.i < 100);
   check('twirl() starts one: twirled is \'twirl\' on the step it is asked for, and on that step only', s.length === 2 && s[0].i === 20 && s[0].tw === 'twirl' && R.log[19].tw === false && R.log[21].tw === false && s[1].i === 20 + GAP + 12, s.map(l => l.i).join(', '));
@@ -280,15 +341,17 @@ console.log('\nThe ground views\' body\n');
   check('a body that is never asked twirls never: false, false', (() => { const N = mv({ steps: 120, go: i => ({ move: [1, 0], jumpPressed: i === 31 }) }); return N.hero.twirled === false && N.hero.twirling === false && N.log.every(l => !l.tw && !l.on && l.pose === undefined); })());
 }
 
-// --- 8. it moves as ever ---
+// --- 9. it moves as ever ---
 {
   const script = tw => i => ({ move: i < 150 ? [1, .3] : [-1, 0], sprint: i > 200, jumpPressed: i === 40, twirlPressed: tw && (i === 20 || i === 190 || i === 270) });   // (the jump lands in a roll, from step 114 to 185: no twirl in that)
-  const A = mv({ steps: 340, go: script(true) }), B = mv({ steps: 340, go: script(false) });
-  check('a run, a jump, a turn and a sprint with twirls in them go step for step as without', starts(A).length === 3 && starts(A).every(l => l.tw === 'twirl') && same(A, B, ['x', 'y', 'z', 'vx', 'vy', 'vz', 'g', 'facing', 'act']) && A.log.some(l => l.on && !l.g));
+  const A = mv({ steps: 340, o: { twirlJump: 0 }, go: script(true) }), B = mv({ steps: 340, go: script(false) }), keys = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'g', 'facing', 'act'];
+  check('with twirlJump 0, a run, a jump, a turn and a sprint with twirls in them go step for step as without', starts(A).length === 3 && starts(A).every(l => l.tw === 'twirl') && same(A, B, keys) && A.log.some(l => l.on && !l.g));
+  const late = tw => i => ({ move: i < 150 ? [1, .3] : [-1, 0], sprint: i > 200, jumpPressed: i === 84, twirlPressed: tw && (i === 20 || i === 270) }), A2 = mv({ steps: 340, go: late(true) }), B2 = mv({ steps: 340, go: late(false) });
+  check('as it comes, twirls with no jump made in them change nothing of a run, a jump between them, a turn and a sprint', starts(A2).length === 2 && starts(A2).every(l => l.tw === 'twirl') && same(A2, B2, keys) && B2.log.some(l => !l.g) && !A2.log[84].on);
   check('the figure faces the way the body does all through (the turn is its spin)', span(A, l => l.on).every(l => l.rsFacing === l.facing));
 }
 
-// --- 9. the lift ---
+// --- 10. the lift ---
 {
   const F = mv({ at: [MX, MY, 300], o: { hurtAt: 1e9 }, steps: 200, go: i => ({ twirlPressed: i === 30 }) }), s = F.log[30], pk = Math.max(...F.log.slice(30, 120).map(l => l.z)) - s.z;
   check('falling, a twirl throws it up at half its jump speed: twirled is \'lift\'', s.tw === 'lift' && F.log[29].vz < -150 && s.vz === MLIFT, `${f1(F.log[29].vz)} to ${f1(s.vz)}`);
@@ -296,7 +359,7 @@ console.log('\nThe ground views\' body\n');
   const T = mv({ at: [MX, MY, 420], o: { hurtAt: 1e9, rollAt: 1e9 }, steps: 500, go: (i, h, R) => { if (h.onGround && R.landAt === undefined) R.landAt = i; const L = R.landAt; return { twirlPressed: i === 10 || i === 10 + GAP || (L !== undefined && i === L + 50), jumpPressed: L !== undefined && i === L + 30 }; } }), st = starts(T);
   check('once: the next twirl in the same fall lifts nothing', st.length === 3 && st[0].tw === 'lift' && st[1].tw === 'twirl' && !st[1].g && st[1].vz < 0, st.map(l => `${l.i}: ${l.tw}`).join(', '));
   check('having stood, a twirl in the air lifts it again', st.length === 3 && T.landAt > st[1].i && st[2].tw === 'lift' && st[2].vz === MLIFT);
-  const fast = mv({ steps: 200, go: i => ({ jumpPressed: i === 5, twirlPressed: i === 8 || i === 8 + GAP }) }), sf = starts(fast);
+  const fast = mv({ steps: 200, go: i => ({ jumpPressed: i === 5, twirlPressed: i === 20 || i === 20 + GAP }) }), sf = starts(fast);   // (15 steps after the jump: no spin jump)
   check('rising faster than the lift it gets none', sf[0].tw === 'twirl' && sf[0].vz > MLIFT);
   const S = mv({ at: [MX, MY, 160], o: { hurtAt: 1e9 }, steps: 300, stomp: [slime()], go: (i, h, R) => { const s0 = R.log.find(l => l.st && l.st[0]); return { twirlPressed: i === 10 || (!!s0 && i === Math.max(s0.i + 12, 10 + GAP)) }; } }), ss = starts(S), sAt = first(S, l => l.st && l.st[0]);
   check('a stomp gives the lift back', !!sAt && ss.length === 2 && ss[0].tw === 'lift' && ss[1].i > sAt.i && !ss[1].g && ss[1].tw === 'lift', sAt && `stomped at ${sAt.i}; ${ss.map(l => `${l.i}: ${l.tw}`).join(', ')}`);
@@ -306,7 +369,56 @@ console.log('\nThe ground views\' body\n');
   check('twirlLift sets it: 0 is none, .8 is four fifths of a jump', L0.log[30].tw === 'twirl' && L0.log[30].vz < 0 && L8.log[30].tw === 'lift' && near(L8.log[30].vz, 176, 1e-9));
 }
 
-// --- 10. what stops it ---
+// --- 11. the spin jump ---
+{
+  const MSJ = 220 * 1.14, MCAP = 110, RATE = TAU * 2 / .45 * .7 * DT, FIN = TAU * 5 * DT;
+  const jgo = (tw = 30, j = 40, move = [0, 0]) => i => ({ move, jumpPressed: i === j, twirlPressed: i === tw });
+  const landOf = (R, from = 45) => R.log.findIndex((l, i) => i > from && l.g), apex = R => Math.max(...R.log.map(l => l.z));
+  const R = mv({ steps: 300, go: jgo() }), P = mv({ steps: 300, go: jgo(-1) }), j = R.log[40], land = landOf(R), pland = landOf(P), fl = R.log.slice(40, land), ap = apex(R), pap = apex(P);
+  check('a jump made while it twirls is a spin jump: twirled is \'jump\' on the step it jumps, and it leaves 1.14 times as fast', R.log[30].tw === 'twirl' && j.tw === 'jump' && !j.g && starts(R).length === 2 && near(j.vz, P.log[40].vz * 1.14, 1e-9), `${f1(P.log[40].vz)} to ${f1(j.vz)}`);
+  check('it goes about a third higher', near(ap, MSJ * MSJ / 1400, 2) && ap > pap * 1.27 && ap < pap * 1.32, `${f1(ap)} against ${f1(pap)}`);
+  check('twirling is true before the jump and \'jump\' from it until it lands, long after a twirl would have ended', R.log.slice(30, 40).every(l => l.on === true) && fl.every(l => l.on === 'jump' && l.pose === 'twirl') && fl.length > STEPS * 1.5 && R.log[land].on === false && R.log[land].tw === false, `${fl.length} steps`);
+  check('it comes down slowly: no faster than half its jump speed, and a quarter longer in the air than a plain jump', fl.every(l => l.vz >= -MCAP - 1e-9) && fl.some(l => l.vz === -MCAP) && Math.min(...P.log.slice(40, pland).map(l => l.vz)) < -200 && land - 40 > (pland - 40) * 1.25, `${land - 40} steps against ${pland - 40}`);
+  check('it whirls on at a steady pace all the way down', fl.slice(1).every((l, k) => near(l.spin - fl[k].spin, RATE, 1e-9)));
+  const fin = R.log.slice(land).filter(l => l.spin !== undefined), endSpin = fin.length ? fin[fin.length - 1].spin : 0, twin = mv({ steps: 300, go: jgo(-1) });
+  check('landed, the figure finishes the turn it was in, fast, and is asked for nothing of it after', fin.length > 0 && fin.length <= 24 && fin.every(l => l.pose === undefined && !l.on) && fin[fin.length - 1].i === land + fin.length - 1 && fin.slice(1).every((l, k) => near(l.spin - fin[k].spin, FIN, 1e-9)) && TAU - (endSpin % TAU) <= FIN + 1e-9, `${fin.length} steps, to ${f2(endSpin / TAU)} turns`);
+  check('and that over, it is posed as a body that never twirled', Object.keys(R.rig.J).every(k => R.rig.J[k].every((v, n) => near(v, twin.rig.J[k][n], 1e-6))) && R.nan === 0);
+  const east = [1, 0], Rm = mv({ steps: 300, go: jgo(30, 40, east) }), Pm = mv({ steps: 300, go: jgo(-1, 40, east) }), rl = Rm.log[landOf(Rm)], plr = Pm.log[landOf(Pm)];
+  check('it lands softly: at a run a plain jump comes down into a roll, a spin jump on its feet, its fall counted as no more than its slow fall is', Pm.acts.join() === 'roll' && plr.fell > 30 && Rm.acts.length === 0 && rl.fell > 0 && rl.fell < 10, `fell ${f1(plr.fell)} and ${f1(rl.fell)}`);
+  const offgo = tw => i => ({ move: i < 10 ? [0, 0] : east, jumpPressed: i === 16, twirlPressed: tw && i === 12 }), Of = mv({ rows: MBLOCK, at: [100, 56, 48], steps: 400, go: offgo(true) }), Op = mv({ rows: MBLOCK, at: [100, 56, 48], steps: 400, go: offgo(false) }), ol = first(Of, l => l.i > 20 && l.g), opl = first(Op, l => l.i > 20 && l.g);
+  check('off a height too: a plain jump from a block 48 high hurts as it lands, a spin jump floats down unhurt', opl.z === 0 && opl.hurt === true && opl.fell > 72 && Of.log[16].tw === 'jump' && ol.z === 0 && ol.hurt === false && ol.fell < 10 && ol.i > opl.i + 30 && !Of.log.some(l => l.hurt), `fell ${f1(opl.fell)} and ${f1(ol.fell)}`);
+  const both = mv({ steps: 300, go: jgo(40) }), late8 = mv({ steps: 300, go: jgo(48) }), late11 = mv({ steps: 300, go: jgo(51) }), late12 = mv({ steps: 300, go: jgo(52) }), late15 = mv({ steps: 300, go: jgo(55) });
+  check('the two asked for on one step: a spin jump from the first', both.log[40].tw === 'jump' && both.log[40].on === 'jump' && both.log[40].vz === j.vz && starts(both).length === 1 && near(apex(both), ap, 1e-9));
+  check('the jump first and the twirl within a tenth of a second: a spin jump still, as high within a few pixels', late8.log[40].tw === false && late8.log[48].tw === 'jump' && late8.log[48].on === 'jump' && near(late8.log[48].vz, P.log[48].vz + P.log[40].vz * .14, 1e-9) && apex(late8) > ap - 4 && apex(late8) <= ap, `${f1(apex(late8))} against ${f1(ap)}`);
+  check('the twirl a tenth of a second after the jump, or later, is a twirl in a plain jump', late11.log[51].tw === 'jump' && late12.log[52].tw === 'twirl' && late15.log[55].tw === 'twirl' && late15.log[55].on === true && !late15.log.some(l => l.on === 'jump') && same(late15, P, ['x', 'y', 'z', 'vz', 'g']) && same(late12, P, ['x', 'y', 'z', 'vz', 'g']));
+  const off = mv({ steps: 300, o: { twirlJump: 0 }, go: jgo() }), one = mv({ steps: 300, o: { twirlJump: 1 }, go: jgo() }), big = mv({ steps: 300, o: { twirlJump: 1.3 }, go: jgo() });
+  check('twirlJump sets how fast: 0 is no spin jump at all (the jump is a plain one), 1 a spin jump no higher, 1.3 a higher one', !off.log.some(l => l.tw === 'jump' || l.on === 'jump') && on(off).length === STEPS && same(off, P, ['x', 'y', 'z', 'vz', 'g']) && one.log[40].tw === 'jump' && one.log[40].vz === P.log[40].vz && near(apex(one), pap, 1e-9) && landOf(one) > pland + 5 && near(big.log[40].vz, P.log[40].vz * 1.3, 1e-9));
+  const f0 = mv({ steps: 300, o: { twirlFall: 0 }, go: jgo(30, 40, east) }), f25 = mv({ steps: 300, o: { twirlFall: .25 }, go: jgo() }), minOf = R2 => Math.min(...R2.log.slice(40, landOf(R2)).map(l => l.vz));
+  check('twirlFall sets how fast it comes down: 0 is as fast as ever (and it lands as hard as ever), .25 a quarter of its jump speed', minOf(f0) < -200 && f0.log.slice(40, landOf(f0)).every(l => l.on === 'jump') && f0.acts.join() === 'roll' && f0.log[landOf(f0)].fell > 40 && near(minOf(f25), -55, 1e-9) && landOf(f25) > land + 30, `${f1(minOf(f0))} and ${f1(minOf(f25))}`);
+  const lgo = tw => (i, h, R2) => { if (R2.j === undefined && h.x >= 58) R2.j = i; return { move: h.onGround && R2.j !== undefined && i > R2.j + 5 ? [0, 0] : east, jumpPressed: i === R2.j, twirlPressed: tw && R2.t === undefined && h.x >= 52 && (R2.t = i) >= 0 }; };
+  const Lt = mv({ rows: MGAP, at: [40, 56, 100], steps: 300, go: lgo(true) }), Ln = mv({ rows: MGAP, at: [40, 56, 100], steps: 300, go: lgo(false) });
+  check('a leap that is aimed over a gap is not one: it lands where it would, whirling as it goes', Lt.j === Ln.j && Lt.t < Lt.j && Lt.log[Lt.j].on === true && !Lt.log.some(l => l.tw === 'jump' || l.on === 'jump') && same(Lt, Ln, ['x', 'y', 'z', 'vx', 'vy', 'vz', 'g']) && last(Lt).g && near(last(Lt).z, 100) && last(Lt).x > 128 && Lt.log.some(l => l.on && !l.g), `the leap at step ${Lt.j}`);
+  const tall = slime({ x: 54, y: 56, h: 120 }), comer = slime({ x: 140, y: 56, z: 16, h: 60 }), H = mv({ steps: 300, things: [tall, comer], go: jgo(), each: i => { if (i === 99) comer.x = 54; } }), hits = k => span(H, l => l.res[k]).map(l => l.i);
+  check('a thing in reach is hit once for the twirl and its spin jump together; one that comes into reach late in it is hit then', hits(0).join() === '30' && hits(1).join() === '100' && H.log[100].on === 'jump', `${hits(0).join()} and ${hits(1).join()}`);
+  const all = mv({ steps: 400, go: i => ({ jumpPressed: i === 40, twirlPressed: i === 30 || i > 45 }) }), sa = starts(all), al = landOf(all);
+  check('asked for all through one, no twirl starts and nothing lifts it; the next starts a fifth of a second after it lands', sa.length >= 3 && sa[0].tw === 'twirl' && sa[1].tw === 'jump' && sa[2].tw === 'twirl' && sa[2].i === al + 24 && same({ log: all.log.slice(0, al) }, { log: R.log.slice(0, al) }, ['x', 'y', 'z', 'vz']), sa.slice(0, 3).map(l => `${l.i}: ${l.tw}`).join(', ') + `; landed at ${al}`);
+  const K = mv({ steps: 300, go: (i, h, R2) => { if (i === 80) { R2.was = h.twirling; h.knock({ x: h.x + 10, y: h.y }); R2.now = h.twirling; } return jgo()(i); } });
+  check('a hit ends it there and then, with no last turn', K.was === 'jump' && K.now === false && K.log.slice(80).every(l => !l.on && l.pose !== 'twirl' && l.spin === undefined));
+  const Gl = mv({ steps: 400, o: { glide: true }, go: i => ({ jumpPressed: i === 40 || i === 75, twirlPressed: i === 30 }), each: (i, h, R2) => { R2.log[i].glide = h.gliding; } }), gAt = Gl.log.findIndex(l => l.glide);
+  check('so does the glider opening in it', gAt >= 75 && Gl.log[gAt - 1].on === 'jump' && Gl.log.slice(gAt).every(l => l.on !== 'jump') && !Gl.log[gAt].on, `it opened at step ${gAt}`);
+  const St = mv({ steps: 300, stomp: [slime({ x: 40, y: 56 })], go: jgo() }), stAt = St.log.findIndex(l => l.st && l.st[0]);
+  check('a stomp in one springs it up, and it whirls on', stAt > 60 && St.log[stAt].st[0] === 'stomp' && St.log[stAt].on === 'jump' && St.log[stAt].vz > 150 && St.log[stAt + 20].on === 'jump' && St.log[stAt].tw === false, `stomped at step ${stAt}`);
+  const Tn = mv({ steps: 300, go: i => ({ move: i < 80 ? east : [-1, .2], jumpPressed: i === 40, twirlPressed: i === 30 }) }), tot = l => l.rsFacing + l.spin, turned = Tn.log.slice(41, landOf(Tn)).map((l, k) => { const d = ((tot(l) - tot(Tn.log[40 + k])) % TAU + TAU) % TAU; return Math.min(d, TAU - d); });
+  check('it steers and turns in the air as ever, the whirl on top of the way it faces: the figure never jumps round', Tn.log[100].facing !== Tn.log[60].facing && Tn.log.slice(40, landOf(Tn)).every(l => l.rsFacing === l.facing) && turned.every(d => d < .4), `the most it turns in a step: ${f2(Math.max(...turned))} radians`);
+  const drawn = Object.keys(E.VIEWS).map(vn => { const D = mv({ steps: 70, go: jgo() }), g = pen(); try { D.rig.draw(g, 40, 60, E.VIEWS[vn]); return D.hero.twirling === 'jump' && g.calls.length > 20 ? null : vn + ': nothing drawn'; } catch (e) { return vn + ': ' + e.message; } }).filter(Boolean);
+  check('it draws in every view', drawn.length === 0, drawn.join('; '));
+  const Lv = mv({ o: { lively: true }, steps: 900, go: jgo(400, 410), each: (i, h, R2) => { R2.log[i].idle = h.idle; R2.log[i].fid = h.fidget; } }), ll = landOf(Lv, 420);
+  check('a lively body counts no idling through one', Lv.log[399].idle > 3 && Lv.log.slice(400, ll).every(l => l.idle < .02 && !l.fid) && ll > 410 + STEPS);
+  const chain = tw => mv({ o: { acrobatics: true }, steps: 400, go: (i, h, R2) => { const l = R2.log[i - 1] || {}; if (l.g && R2.j2 === undefined && i > 40) R2.j2 = i; return { move: east, jumpPressed: i === 20 || i === R2.j2, twirlPressed: tw && i === R2.j2 }; } }), C1 = chain(true), C0 = chain(false);
+  check('a chain\'s second jump made with a twirl is the chain\'s jump, that much faster again', C1.j2 === C0.j2 && C0.log[C0.j2].trick === 'double' && C1.log[C1.j2].trick === 'double' && C1.log[C1.j2].tw === 'jump' && near(C1.log[C1.j2].vz, C0.log[C0.j2].vz * 1.14, 1e-9), `${f1(C0.log[C0.j2] && C0.log[C0.j2].vz)} to ${f1(C1.log[C1.j2] && C1.log[C1.j2].vz)}`);
+}
+
+// --- 12. what stops it ---
 {
   const ask = () => ({ twirlPressed: true });
   const run = (cfg, f) => mv(Object.assign({ steps: 400, rigged: false, go: (i, h, R) => Object.assign({}, ask(), cfg.c ? cfg.c(i, h, R) : null), each: (i, h, R) => { R.log[i].flag = !!f(h, R.log[i]); } }, cfg));
@@ -318,7 +430,7 @@ console.log('\nThe ground views\' body\n');
     ['crouched', run({ c: i => ({ crouch: i >= 100 && i < 250 }) }, h => h.crouch)],
     ['in an action (a roll)', run({ steps: 300, c: (i, h) => { if (i === 100 || i === 200) h.dodge(); } }, h => !!h.action)],
     ['on a wall it climbs', run({ rows: MWALL, o: { climbAny: true }, steps: 500, c: (i, h) => ({ move: h.wall ? [0, -1] : [1, 0], jumpPressed: i === 60 || (!h.wall && i > 60 && i % 20 === 0) }) }, h => !!h.wall)],
-    ['hanging from a ledge', run({ rows: MBLOCK, o: { ledge: true, climb: false }, c: i => i < 40 ? { move: [1, 0] } : i === 40 ? { move: [1, 0], jumpPressed: true } : i < 80 ? { move: [1, 0] } : {} }, h => !!h.hanging)],
+    ['hanging from a ledge and pulling up', run({ rows: MBLOCK, o: { ledge: true, climb: false }, c: i => i < 40 ? { move: [1, 0] } : i === 40 ? { move: [1, 0], jumpPressed: true } : i < 140 ? { move: [1, 0] } : {} }, h => !!h.hanging || (!!h.action && h.action.name === 'climbUp'))],
     ['in the water', run({ rows: MPOND, o: { swim: true }, c: () => ({ move: [1, 0] }), steps: 300 }, h => h.swimming)],
     ['gliding', run({ at: [MX, MY, 300], o: { glide: true, hurtAt: 1e9 }, steps: 500, c: i => ({ jumpPressed: i === 100 }) }, h => h.gliding)],
     ['flinching from a hit', run({ at: [MX, MY, 300], o: { hurtAt: 1e9 }, c: (i, h) => { if (i === 40) h.knock({ x: h.x + 10, y: h.y }); } }, h => h.stun > 0)],
@@ -343,7 +455,7 @@ console.log('\nThe ground views\' body\n');
   check('taking a thing up ends its twirl, and the wait for the next runs at the clock\'s pace with its hands full', G2.log[21].on && G2.log[22].hold && !G2.log[22].on && !!G2.tossed && freeAt > 60 && freeAt < 20 + GAP - 4 && s2.length >= 2 && s2[1] === 20 + GAP, `its hands free at step ${freeAt}, the next twirl at ${s2[1]}`);
 }
 
-// --- 11. twirlHit ---
+// --- 13. twirlHit ---
 {
   // reach: its radius 5, the thing's 6, the arms' 8: 19 between their middles
   const X = 40, Y = 56, d = 18.5, near1 = slime({ x: X + d, y: Y }), far = slime({ x: X + 19.5, y: Y }), back = slime({ x: X - d, y: Y }), side = slime({ x: X, y: Y + d }), diag = slime({ x: X + 13, y: Y - 13 }), over = slime({ x: X + 8, y: Y, z: 32 }), brow = slime({ x: X + 8, y: Y, z: 31 }), bare = { x: X + 16, y: Y };
@@ -364,7 +476,7 @@ console.log('\nThe ground views\' body\n');
   check('twirling over a thing\'s head hits nothing until it comes down level with it', starts(J)[0].i === 34 && J.log[34].z > 14 && jh.length === 1 && jh[0].i > 40 && jh[0].z < 14, jh[0] && `hit at step ${jh[0].i}, height ${f1(jh[0].z)}`);
 }
 
-// --- 12. the figure ---
+// --- 14. the figure ---
 {
   const R = mv({ steps: 240, go: i => ({ twirlPressed: i === 20 }), each: (i, h, R2) => { if (i === 50) R2.mid = JSON.parse(JSON.stringify(R2.rig.J)); } }), tw = span(R, l => l.on), twin = mv({ steps: 240 }), sp = tw.map(l => l.spin);
   check('the rig is asked for the held pose \'twirl\' while it twirls, and for nothing of it after', tw.every(l => l.pose === 'twirl' && typeof l.spin === 'number') && R.log.filter(l => !l.on).every(l => l.pose === undefined && l.spin === undefined));
@@ -386,7 +498,7 @@ console.log('\nThe ground views\' body\n');
 // ---------------------------------------------------------------------------------------------------------------
 console.log('\nBoth\n');
 
-// --- 13. a body that never twirls ---
+// --- 15. a body that never twirls ---
 {
   const r1 = rng(11), seq = Array.from({ length: 900 }, () => ({ x: r1() < .5 ? 1 : r1() < .5 ? -1 : 0, jump: r1() < .4, jumpPressed: r1() < .05, down: r1() < .1, up: r1() < .1, dash: r1() < .02 }));
   const O = { acrobatics: true, lively: true, ledge: true, crouch: true, wallCling: true, grab: true };
@@ -398,7 +510,7 @@ console.log('\nBoth\n');
   check('the ground views\' body: the same', same(MA, MB, ['x', 'y', 'z', 'vx', 'vy', 'vz', 'g', 'facing', 'trick', 'act', 'stun']) && MA.log.every(l => !l.on && !l.tw && l.res.every(r => r === false)));
 }
 
-// --- 14. random input, every option on ---
+// --- 16. random input, every option on ---
 {
   const PROWS = [...air(18), prow(a => { a[3] = '@'; fill(a, 24, 27, '#'); }), prow(a => { fill(a, 24, 27, '#'); a[12] = 'H'; }), prow(a => { fill(a, 8, 10, '#'); a[12] = 'H'; fill(a, 24, 27, '#'); }), prow(a => { a[12] = 'H'; fill(a, 30, 36, 'w'); }), prow(a => { fill(a, 16, 19, '#'); a[12] = 'H'; fill(a, 30, 36, 'w'); }), ground];
   const prun = seed => {
@@ -411,7 +523,13 @@ console.log('\nBoth\n');
           const l = R2.log[i], p = R2.log[i - 1];
           const held = h.climbing || h.hanging || h.climbUp || h.clinging || h.onRope || h.onBars || h.swinging || h.swimming, t = h.trick;
           if (l.on && (held || h.stun > 0 || h.downed || h.holding || h.crouching || h.rolling || h._acFlip || t === 'dive' || t === 'slide' || t === 'slam' || t === 'long')) viol.push(`step ${i}: twirling where it may not`);
-          if (l.tw && p && p.tw) viol.push(`step ${i}: twirled on two steps running`);
+          if (l.tw && p && p.tw && !(l.tw === 'jump' && p.tw !== 'jump')) viol.push(`step ${i}: twirled on two steps running`);
+          if (l.tw === 'jump' && (l.on !== 'jump' || l.g || !(l.vz > 0))) viol.push(`step ${i}: a spin jump that is none`);
+          if (l.on === 'jump' && (l.g || l.vz < -150 - 1e-9)) viol.push(`step ${i}: in a spin jump on the ground, or falling fast`);
+          if (l.on && l.pose !== 'twirl') viol.push(`step ${i}: twirling in another pose`);
+          R2.fin = h._twF > 0 ? (R2.fin || 0) + 1 : 0; if (R2.fin > 60) viol.push(`step ${i}: a last turn that does not end`);
+          if (h._twF > 0 && (l.on || l.spin === undefined && !h._twNo())) viol.push(`step ${i}: a last turn with a twirl on, or one the figure is not shown`);
+          if (l.tw === 'jump') R2.sjN = (R2.sjN || 0) + 1;
           if (l.tw && !l.on) viol.push(`step ${i}: twirled and not twirling`);
           if (l.res.some(Boolean) && !l.on) viol.push(`step ${i}: a hit with no twirl on`);
           if (l.tw === 'lift') { if (l.g) viol.push(`step ${i}: a lift on the ground`); if (R2.lifted) viol.push(`step ${i}: a second lift in one flight`); R2.lifted = true; }
@@ -421,9 +539,9 @@ console.log('\nBoth\n');
     } catch (e) { err = e.stack.split('\n').slice(0, 3).join(' | '); }
     return { R, viol, err };
   };
-  let twN = 0, liftN = 0, hitN = 0, bad = [];
-  for (const seed of [1, 2, 3, 4, 5, 6]) { const { R, viol, err } = prun(seed); if (err) bad.push(`seed ${seed}: ${err}`); else { if (R.nan) bad.push(`seed ${seed}: ${R.nan} numbers that are not`); bad.push(...viol.slice(0, 3).map(v => `seed ${seed}, ${v}`)); twN += R.twN || 0; liftN += R.liftN || 0; hitN += R.hitN || 0; } }
-  check('the side views\' body, six random runs with every option on: no error, every number a number, the rules kept', bad.length === 0 && twN > 60 && liftN > 10 && hitN > 10, bad.length ? bad.slice(0, 4).join('; ') : `${twN} twirls, ${liftN} lifts, ${hitN} hits`);
+  let twN = 0, liftN = 0, hitN = 0, sjN = 0, bad = [];
+  for (const seed of [1, 2, 3, 4, 5, 6]) { const { R, viol, err } = prun(seed); if (err) bad.push(`seed ${seed}: ${err}`); else { if (R.nan) bad.push(`seed ${seed}: ${R.nan} numbers that are not`); bad.push(...viol.slice(0, 3).map(v => `seed ${seed}, ${v}`)); twN += R.twN || 0; liftN += R.liftN || 0; hitN += R.hitN || 0; sjN += R.sjN || 0; } }
+  check('the side views\' body, six random runs with every option on: no error, every number a number, the rules kept', bad.length === 0 && twN > 60 && liftN > 10 && hitN > 10 && sjN > 5, bad.length ? bad.slice(0, 4).join('; ') : `${twN} twirls, ${liftN} lifts, ${sjN} spin jumps, ${hitN} hits`);
   const a = prun(3).R, b = prun(3).R;
   check('the same seed gives the same run', same(a, b, ['x', 'z', 'vx', 'vz', 'tw', 'on', 'spin']));
 
@@ -437,7 +555,13 @@ console.log('\nBoth\n');
         each: (i, h, R2) => {
           const l = R2.log[i], p = R2.log[i - 1], held = h.wall || h.hanging || h.swimming, t = h.trick;
           if (l.on && (held || h.action || h.gliding || h.stun > 0 || h.downed || h.inHazard || h.holding || h.crouch || h._acFl || t === 'dive' || t === 'slide' || t === 'slam' || t === 'long')) viol.push(`step ${i}: twirling where it may not`);
-          if (l.tw && p && p.tw) viol.push(`step ${i}: twirled on two steps running`);
+          if (l.tw && p && p.tw && !(l.tw === 'jump' && p.tw !== 'jump')) viol.push(`step ${i}: twirled on two steps running`);
+          if (l.tw === 'jump' && (l.on !== 'jump' || l.g || !(l.vz > 0))) viol.push(`step ${i}: a spin jump that is none`);
+          if (l.on === 'jump' && (l.g || l.vz < -110 - 1e-9)) viol.push(`step ${i}: in a spin jump on the ground, or falling fast`);
+          if (l.on && l.pose !== 'twirl') viol.push(`step ${i}: twirling in another pose`);
+          R2.fin = h._twF > 0 ? (R2.fin || 0) + 1 : 0; if (R2.fin > 24) viol.push(`step ${i}: a last turn that does not end`);
+          if (h._twF > 0 && (l.on || l.spin === undefined && !h._twNo())) viol.push(`step ${i}: a last turn with a twirl on, or one the figure is not shown`);
+          if (l.tw === 'jump') R2.sjN = (R2.sjN || 0) + 1;
           if (l.tw && !l.on) viol.push(`step ${i}: twirled and not twirling`);
           if (l.res.some(Boolean) && !l.on) viol.push(`step ${i}: a hit with no twirl on`);
           if (l.tw === 'lift') { if (l.g) viol.push(`step ${i}: a lift on the ground`); if (R2.lifted) viol.push(`step ${i}: a second lift in one flight`); R2.lifted = true; }
@@ -447,9 +571,9 @@ console.log('\nBoth\n');
     } catch (e) { err = e.stack.split('\n').slice(0, 3).join(' | '); }
     return { R, viol, err };
   };
-  twN = 0; liftN = 0; hitN = 0; bad = [];
-  for (const seed of [1, 2, 3, 4, 5, 6]) { const { R, viol, err } = mrun(seed); if (err) bad.push(`seed ${seed}: ${err}`); else { if (R.nan) bad.push(`seed ${seed}: ${R.nan} numbers that are not`); bad.push(...viol.slice(0, 3).map(v => `seed ${seed}, ${v}`)); twN += R.twN || 0; liftN += R.liftN || 0; hitN += R.hitN || 0; } }
-  check('the ground views\' body, six random runs with every option on: no error, every number a number, the rules kept', bad.length === 0 && twN > 60 && liftN > 10 && hitN > 10, bad.length ? bad.slice(0, 4).join('; ') : `${twN} twirls, ${liftN} lifts, ${hitN} hits`);
+  twN = 0; liftN = 0; hitN = 0; sjN = 0; bad = [];
+  for (const seed of [1, 2, 3, 4, 5, 6]) { const { R, viol, err } = mrun(seed); if (err) bad.push(`seed ${seed}: ${err}`); else { if (R.nan) bad.push(`seed ${seed}: ${R.nan} numbers that are not`); bad.push(...viol.slice(0, 3).map(v => `seed ${seed}, ${v}`)); twN += R.twN || 0; liftN += R.liftN || 0; hitN += R.hitN || 0; sjN += R.sjN || 0; } }
+  check('the ground views\' body, six random runs with every option on: no error, every number a number, the rules kept', bad.length === 0 && twN > 60 && liftN > 10 && hitN > 10 && sjN > 5, bad.length ? bad.slice(0, 4).join('; ') : `${twN} twirls, ${liftN} lifts, ${sjN} spin jumps, ${hitN} hits`);
   const ma = mrun(3).R, mb = mrun(3).R;
   check('the same seed gives the same run', same(ma, mb, ['x', 'y', 'z', 'vx', 'vy', 'vz', 'tw', 'on', 'spin']));
 }

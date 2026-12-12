@@ -1,4 +1,4 @@
-# my-3D2dge API index (v0.136.0)
+# my-3D2dge API index (v0.137.0)
 
 Every public name in `engine/my-3d2dge.js` and its modules (`engine/modules/`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: `new E.Game({ expand })`). Written by `node tools/api-index.mjs` from the engine itself; `doctrine-check` fails when a public name has no description here. Search it for a name; `API.md` and the agent edition's header are the overviews. † marks a name the agent edition (`my-3d2dge-agent.js`) doesn't have.
 
@@ -119,7 +119,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.build: "dev-build"`: the commit this copy was built from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07')
 - `E.current: null`: the latest game made (My3D2dge.current, for tools and tests)
 - `E.name: "my-3D2dge"`: the engine's name, 'my-3D2dge'
-- `E.version: "0.136.0"`: the release (package.json, written everywhere by node tools/version.mjs)
+- `E.version: "0.137.0"`: the release (package.json, written everywhere by node tools/version.mjs)
 - `E.versionLabel()`: 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports
 - `E.warn(key, msg)`: one console warning per distinct problem, prefixed so tools (and people) can spot engine advice: warn(key, message)
 
@@ -967,9 +967,9 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.swingFrom(x, z, len)` †: hang from a point (a grapple's hook, a whip's ring): a pendulum from (x, z) to its hands, len long (the distance now by default); left and right pump it, jump lets go with its speed (release() does too)
 - `hero.take(thing, reach = 6)` †: pick up a thing within reach of its side (grab: true; reach: 6): any box { x, z, w, h } with x its middle and z its foot, as a body's are (a crate, a bomb, a stunned enemy's body). It stands on the ground, turns to the thing and lifts it over its head. Returns true when it took hold: holding is then the thing, and thing.heldBy the body. Until it lets go it runs at holdSpeed (.8 of its run) and does no trick, crouch or climb; toss() throws the thing and putDown() (or down, on the ground) sets it down; catching a ledge, bars or a ladder, swimming and a knock let go of it
 - `hero.toss(o = {})` †: throw what it holds: ahead and a little up (with up held: straight up), or at o.vx, o.vz. The thing is thrown (thing.thrown: the body) with its speed; an E.Platformer flies on it until it lands or meets a wall (crashed: the thrower, that one step). Returns the thing, or null when it holds nothing or is still lifting it
-- `hero.twirl()` †: ask for a twirl (twirls: section 16f): it whirls round where it runs, jumps or falls, its arms flung out, for twirlTime seconds, and once each time it is in the air a twirl lifts it. It starts as its step ends (twirled). Returns true when it can start now: not with one on or just over, its hands full, knocked, ducked, rolling, dashing, in a dive, a slam, a long jump or a flip, or holding on to something; false in a kit whose game never twirls
+- `hero.twirl()` †: ask for a twirl (twirls: section 16f): it whirls round where it runs, jumps or falls, its arms flung out, for twirlTime seconds, and once each time it is in the air a twirl lifts it. A jump made while it whirls is a spin jump: higher, slow to fall, whirling until it lands. It starts as its step ends (twirled). Returns true when it can start now: not with one on or just over, its hands full, knocked, ducked, rolling, dashing, in a dive, a slam, a long jump or a flip, or holding on to something; false in a kit whose game never twirls
 - `hero.twirlHit(thing, reach)` †: true once a twirl for each thing its arms reach: if (hero.twirlHit(foe)) hurt(foe). thing: { x, z, w, h } (x its middle, z its feet); reach: how far past its own sides the arms reach (twirlReach: 8)
-- `hero.twirling` †: true while it twirls (section 16f)
+- `hero.twirling` †: true while it twirls, 'jump' in a spin jump (section 16f)
 - `hero.update(dt, level, ctl = {}, solids)`: move it one step: ctl is game.input or an intent { x: -1..1, jump, jumpPressed, up, down, dash } (enemies, bots); solids: moving platforms [{ x, z, w, h, vx, vz }] to stand on
 - `hero.accel = 900`, `hero.airAccel = 650`, `hero.decel = 1100`: how fast it speeds up and slows down on the ground and in the air
 - `hero.air = false`: in the air, not climbing
@@ -1004,7 +1004,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.stomped = false` †: 'stomp' or 'slam' on the step it came down on a thing's top and sprang off it (stomp: section 16e), else false
 - `hero.stun = 0`: seconds of knockback left (no control)
 - `hero.swinging` †: the point it swings from ({ x, z, L: the length, a: the angle, w: the angular speed }), or null
-- `hero.twirled = false` †: 'twirl' on the step a twirl starts, or 'lift' when it lifted it in the air (twirl: section 16f), else false
+- `hero.twirled = false` †: 'twirl' on the step a twirl starts, 'lift' when it lifted it in the air, or 'jump' when a jump became a spin jump (twirl: section 16f), else false
 - `hero.vx = 0`, `hero.vz = 0`: its speed
 - `hero.wallJump = false`: jumps off walls
 - `hero.wallSlide = 70`: the slowest fall against a wall
@@ -1069,9 +1069,9 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.stomp(thing, o)` †: come down on a thing's top and spring off it (stomps: section 17k): if (hero.stomp(foe)) hurt(foe). thing: anything with x, y, r and h (z: its feet, 0 by default; vz when it moves up or down); o: { bounce: the share of its jump speed it springs with (.8), reach, band }. Returns 'stomp', 'slam' (out of a slam) or false
 - `mover.take(thing, reach = 8)` †: pick up a thing in reach (grab: section 17f; reach: 8 past the two radii): any { x, y, z, r, h } with z its foot, as an E.Body has them (a crate, a pot, a bomb, a stunned guard), on the ground or in the air beside it (a catch). It stands on the ground, turns to the thing and lifts it over its head. Returns true when it took hold: holding is then the thing, and thing.heldBy the mover
 - `mover.toss(o)` †: throw what it holds (grab): ahead and a little up, or as o says: { dir: an angle or [dx, dy], speed, up: its upward speed, at: a spot or a body ([x, y, z] or { x, y, z }) the throw's arc comes down on }. The thing leaves with that speed and thing.thrown is the mover; an E.Body flies on with its own update, and thing.crashed is the mover the step it lands or meets a wall. Returns the thing, or null when it holds nothing or is still lifting it
-- `mover.twirl()` †: ask for a twirl (twirls: section 17l): it whirls round where it runs, jumps or falls, its arms flung out, for twirlTime seconds, and once each time it is in the air a twirl lifts it. It starts as its step ends (twirled). Returns true when it can start now: not with one on or just over, its hands full, knocked, crouched, gliding, in an action, a dive, a slam, a long jump or a flip, on a wall, a ledge or the water; false in a kit whose game never twirls
+- `mover.twirl()` †: ask for a twirl (twirls: section 17l): it whirls round where it runs, jumps or falls, its arms flung out, for twirlTime seconds, and once each time it is in the air a twirl lifts it. A jump made while it whirls is a spin jump: higher, slow to fall, soft to land, whirling until it does. It starts as its step ends (twirled). Returns true when it can start now: not with one on or just over, its hands full, knocked, crouched, gliding, in an action, a dive, a slam, a long jump or a flip, on a wall, a ledge or the water; false in a kit whose game never twirls
 - `mover.twirlHit(thing, reach)` †: true once a twirl for each thing its arms reach: if (hero.twirlHit(foe)) hurt(foe). thing: anything with x, y, r and h (z: its feet, 0 by default); reach: how far past its own edge the arms reach (twirlReach: 8)
-- `mover.twirling` †: true while it twirls (section 17l)
+- `mover.twirling` †: true while it twirls, 'jump' in a spin jump (section 17l)
 - `mover.update(dt, map, ctl = {}, view)` †: one step. ctl: game.input (needs the actions move, jump, and sprint / crouch if it has them; screen directions turn into ground ones through view, the game's by default) or an intent { move: [dx, dy], sprint, crouch, jumpPressed }
 - `mover.accel = 700`, `mover.airAccel = 260` †: how fast it gets there
 - `mover.acrobatics = false` †: the jumps a run strings together (true: all of them; { dive: false } leaves one out: section 17e)
@@ -1125,7 +1125,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.tire` †: { climb, climbJump, glide, sprint } it costs
 - `mover.trick = null` †: the acrobatic move it is in ('double', 'triple', 'long', 'backflip', 'turnflip', 'slam', 'dive', 'slide', 'rollout', 'wallkick'), or null
 - `mover.turn = 14` †: how fast it turns, radians a second
-- `mover.twirled = false` †: 'twirl' on the step a twirl starts, or 'lift' when it lifted it in the air (twirl: section 17l), else false
+- `mover.twirled = false` †: 'twirl' on the step a twirl starts, 'lift' when it lifted it in the air, or 'jump' when a jump became a spin jump (twirl: section 17l), else false
 - `mover.vault = 14` †: walls up to this high are vaulted at a run
 - `mover.wall = null` †: the face it holds on to (map.wall's), or null
 

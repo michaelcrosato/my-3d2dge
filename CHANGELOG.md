@@ -5,6 +5,35 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.137.0 (2026-12-12)
+
+- **Animation**: the spin jump. A jump made while the hero twirls, or a twirl begun within a tenth of a second of
+  a jump, is a spin jump on either body: it leaves 1.14 times as fast (three tenths higher), whirls on at a steady
+  pace for as long as it is in the air, its arms out and its legs together, and falls at no more than about half
+  its jump speed: a higher, longer, slower jump for a far ledge or a careful landing. As it lands, the turn it was
+  in is finished on the ground, so it ends facing the way it faces.
+- **Engine**: `hero.twirled` is `'jump'` on the step a spin jump starts, and `hero.twirling` is `'jump'` until it
+  lands (true in a plain twirl, as before). `twirlJump` (1.14) is how many times as fast it leaves, `twirlFall` (.5)
+  the share of its jump speed it may fall at (0: no limit). A spin jump is one with the twirl it began in:
+  `twirlHit` is true once for each thing through both, and it neither lifts nor starts a new twirl until it lands.
+  On `E.Platformer` the jump button let go early cuts it short like any jump, a spring that throws it while it
+  whirls makes one no higher than the spring throws, and a stomp in one springs it up, whirling on. On `E.Mover`
+  it lands softly: on its feet with no roll, and with no fall damage from any height (`twirlFall: 0` where a long
+  fall must still hurt); a leap the body aims over a gap is not one. A state that stops a twirl ends a spin jump
+  the moment it begins. Not in the agent edition.
+- **Engine**: what changes for a game made on 0.136.0: a jump made during a twirl was a plain jump and is now a
+  spin jump. `twirlJump: 0` gives the plain jump back: with it every number of both bodies is as in 0.136.0, step
+  for step, through long random play with twirls in it. A game that never twirls is as it was, state for state,
+  joint for joint and pixel for pixel. A side view's body that turns round in a twirl now whirls on from where it
+  was (the figure used to jump round) and finishes its turn facing the new way. The kits in the repository carry
+  no twirl: the three with the Platformer grow by 340 bytes (the API card's longer entry and the hooks for it), the
+  one with the Mover by 249, the others not at all.
+- **Tools**: `npm run test:twirl` grows from 127 to 177 checks: the spin jump on both bodies (its speed and height,
+  the steady whirl, the slow fall, the tenth of a second, `twirlJump` and `twirlFall`, springs, stomps, hits,
+  turning round, the Mover's soft landing and its gap leap), that with `twirlJump: 0` a twirl in a jump changes
+  nothing, and random play in which every spin jump keeps its rules.
+- **Docs**: the Twirls entries of the API card and the guide tell the spin jump.
+
 ## 0.136.0 (2026-12-12)
 
 - **Animation**: the hero twirls. `hero.twirl()` on a button of yours (or an input action named `twirl`, or an
