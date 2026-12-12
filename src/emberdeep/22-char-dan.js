@@ -8,24 +8,32 @@
  * The body (DanRig) keeps the body contract; its skills and the brood are below it.
  * ============================================================================= */
 const DAN_COL = {
-  chitin: '#7a7290', under: '#443c52', plate: '#a89eb8', dark: '#2a2430', vein: '#7a3aa8', sac: '#4a2a5e', ripe: '#a050d8', glow: '#e4bcff',
-  bone: '#ddd2bd', eye: '#f0c8ff', maw: '#1a1020', tendril: '#7a5a8a', blood: '#c0304a'
+  chitin: '#7c739a', under: '#4e4566', plate: '#c0b6d2', dark: '#2a2430', line: '#221b2e', vein: '#8e48c6', sac: '#4a2a5e', ripe: '#a050d8', glow: '#e4bcff',
+  bone: '#e2d7c0', horn: '#cfc2a6', eye: '#f6dcff', maw: '#1a1020', tendril: '#8a6a9a', blood: '#c0304a'
 };
 const DAN_SACS = 6;   // three on each hip: the brood when every one is ripe
 /** the bones that keep their length (the character sheet measures them): legs with a hock, arms, the tail */
 const DAN_BONES = [['hipL', 'kneeL'], ['kneeL', 'hockL'], ['hockL', 'footL'], ['hipR', 'kneeR'], ['kneeR', 'hockR'], ['hockR', 'footR'],
   ['shL', 'elbowL'], ['elbowL', 'handL'], ['shR', 'elbowR'], ['elbowR', 'handR'], ['handL', 'tipL'], ['handR', 'tipR'], ['hipC', 'shC']];
+/** a cut's path, as three places the wrist passes through (from the shoulder: forward, out to its own side, up), each
+ *  with the blade's pitch and how far it turns out: wound back, at full reach, swept through. One scythe cuts across the
+ *  body; both together are raised high and come down crossed (the scissor) */
+const DAN_CUT = [[[-2.5, 6, 6.5], 62, 122], [[6.8, 5.2, .5], 2, 28], [[7, -3.2, -4.6], -28, -62]];
+const DAN_SCISSOR = [[[-1.5, 5, 9], 78, 70], [[6, 4.5, 5], 24, 12], [[8, -1.8, -4.5], -42, -38]];
 
 /** Dan's body. Local frame: f forward, r right, z up, the feet on the floor at z 0. About 1.25x the Wanderer: its
- *  head is near his height, the crown and the raised scythes over it. Every pose is a weight eased toward its state */
+ *  head is near his height, the crown and the raised scythes over it. Every pose is a weight eased toward its state,
+ *  and the whole body answers each one: the shoulders turn into a cut, the spine throws its weight behind it, the head
+ *  leads a turn and the tail trails it */
 class DanRig {
   constructor(hero) {
     this.hero = hero;
     this.o = { size: 1, weapon: 'scythe', bladeLen: 15, hunch: 0, lean: 0 };
     this.C = { metal: DAN_COL.bone, metalDk: '#8f8472', hilt: DAN_COL.vein, chitin: DAN_COL.chitin };
     this.t = Math.random() * 10; this.phase = 0; this.facing = 0; this.spin = 0; this.x = this.y = this.z = 0;
-    this.W = { run: 0, low: 0, fall: 0, rear: 0, cheer: 0, guard: 0, wave: 0, hurt: 0, air: 0, impale: 0, whirl: 0, drink: 0, wound: 0, ready: 0 };
+    this.W = { run: 0, low: 0, fall: 0, die: 0, rear: 0, cheer: 0, hatch: 0, guard: 0, wave: 0, hurt: 0, air: 0, impale: 0, whirl: 0, drink: 0, wound: 0, ready: 0, both: 0, cutR: 0, cutL: 0, stab: 0 };
     this.swR = this.swL = this.vR = this.vL = 0; this.recoil = 0; this.ripe = 0;
+    this.turn = 0; this.rise = 0; this.spinV = 0; this.flinch = 1; this.own = null; this.ownT = 0; this.lastF = null; this.lastZ = 0; this.wasHurt = false;
     this.J = {}; this.state = {}; this.trail = [];
     this.update(0, {});
   }
@@ -39,22 +47,29 @@ class DanRig {
     this.t += dt; this.state = s; this.x = s.x || 0; this.y = s.y || 0; this.z = s.z || 0; this.facing = s.facing || 0;
     const h = this.hero, W = this.W, st = s.attack, spec = st && st.spec, hw = s.dan || null;
     const sp = Math.max(Math.hypot(s.vx || 0, s.vy || 0), (s.run || 0) * 84), go = (w, to, rate) => { W[w] = approach(W[w], to, dt * rate); };
+    // how long a state of its own has held (the burst curls in over its brood before it lets go: the blast is at .28 s)
+    if (hw !== this.own) { this.own = hw; this.ownT = 0; } else this.ownT += dt;
+    const curl = hw === 'burst' && this.ownT < .2, blast = hw === 'burst' && !curl;
     // the weights: where each pose is going, eased so a new state never snaps the body
     const ease = (k, to, up, down) => go(k, to, to > W[k] ? up : down);
     ease('run', Math.min(1, sp / 84), 5, 5);
-    ease('low', s.dash ? 1 : s.pose === 'crouch' || s.pose === 'kneel' || hw === 'coil' ? .55 : 0, 14, 7);
+    ease('low', s.dash ? 1 : curl ? .8 : s.pose === 'crouch' || s.pose === 'kneel' || hw === 'coil' ? .55 : 0, 14, 7);
     ease('fall', s.pose === 'die' || s.down ? 1 : 0, s.down ? 5 : 2.2, 3);
-    ease('rear', s.pose === 'cast' || s.pose === 'cheer' || hw === 'roar' || hw === 'hatch' || hw === 'burst' ? 1 : 0, 7, 4);
-    ease('cheer', s.pose === 'cheer' || hw === 'roar' ? 1 : 0, 6, 4);
+    ease('die', s.pose === 'die' ? 1 : 0, 2.2, 3);
+    ease('rear', s.pose === 'cast' || s.pose === 'cheer' || hw === 'roar' || blast ? 1 : 0, blast ? 16 : 7, 4);
+    ease('cheer', s.pose === 'cheer' || hw === 'roar' || blast ? 1 : 0, blast ? 16 : 6, 4);
+    ease('hatch', hw === 'hatch' ? 1 : 0, 10, 5);
     ease('guard', s.stance === 'guard' || s.pose === 'block' || s.pose === 'guard' ? 1 : 0, 9, 6);
     ease('ready', s.stance === 'ready' ? 1 : 0, 6, 4);
     ease('wave', s.pose === 'wave' ? 1 : 0, 7, 5);
     ease('hurt', s.hurt ? 1 : 0, 16, 7);
     ease('air', s.air || hw === 'pounce' ? 1 : 0, 9, 7);
     ease('impale', hw === 'impale' ? 1 : 0, 18, 6);
-    ease('whirl', spec && spec.spin ? 1 : 0, 14, 6);
+    ease('whirl', spec && spec.spin && st.phase !== 'recover' ? 1 : 0, 14, 6);   // (held out through the turns, folded back in as it recovers)
     ease('drink', h && h.potionT > 0 ? 1 : 0, 8, 5);
     ease('wound', h && h.maxHp && !h.dead ? clamp(1 - h.hp / h.maxHp / .35, 0, 1) : 0, 2, 4);
+    if (s.hurt && !this.wasHurt) this.flinch = -this.flinch;   // each blow turns it the other way
+    this.wasHurt = !!s.hurt;
     // the scythes: wind-up draws one back and up, the strike sweeps it across and down, the recovery brings it home
     const which = spec ? (spec.hand === 'both' || spec.danBoth ? 'both' : spec.hand === 'L' ? 'L' : 'R') : null;
     const sw = st ? (st.phase === 'wind' ? -E.ease.outQuad(st.u) : st.phase === 'active' ? -1 + 2 * E.ease.outCubic(st.u) : 1 - E.ease.inOut(st.u)) : 0;
@@ -62,9 +77,25 @@ class DanRig {
     const spring = (x, v, to) => { const K = 900; v += ((to - x) * K - v * 2 * Math.sqrt(K)) * dt; return [x + v * dt, v]; };
     [this.swR, this.vR] = spring(this.swR, this.vR, which === 'R' || which === 'both' ? sw : 0);
     [this.swL, this.vL] = spring(this.swL, this.vL, which === 'L' || which === 'both' ? sw : 0);
-    // the whirl: a full turn of the body for each turn of the move (it lets go by easing back to the front)
-    if (spec && spec.spin && st.phase === 'active') this.spin = -E.ease.outCubic(st.u) * TAU * (spec.spin > 1 ? spec.spin : 1);
+    ease('both', which === 'both' ? 1 : 0, 14, 5);
+    // on the cut's path through the strike: the wrist does not pass through its rest on the way (each arm its own, so
+    // the next cut of a chain starts from rest, not from the reach of the last)
+    for (const k of ['R', 'L']) ease('cut' + k, st && st.phase === 'active' && !(spec && spec.spin) && (which === k || which === 'both') ? 1 : 0, 40, 9);
+    // the whirl: a full turn of the body for each turn of the move, slowing into the last of it (the turns fill the
+    // strike: an ease that spent them in its first half left the body standing with its scythes out while the cuts landed)
+    const spin0 = this.spin;
+    if (spec && spec.spin && st.phase === 'active') this.spin = -(1 - Math.pow(1 - st.u, 1.6)) * TAU * (spec.spin > 1 ? spec.spin : 1);
     else this.spin = E.approachAng(this.spin, 0, dt * 18);
+    // what the body trails behind it: how fast it turns and spins (the tail swings wide, the head leads), and whether it
+    // is rising or coming down in the air
+    if (dt > 0) {
+      const k = Math.min(1, dt * 10);
+      this.turn = lerp(this.turn, this.lastF === null ? 0 : clamp(E.angDiff(this.lastF, this.facing) / dt, -14, 14), k);
+      this.spinV = lerp(this.spinV, clamp(E.angDiff(spin0, this.spin) / dt, -40, 40), k);
+      this.rise = lerp(this.rise, clamp((this.z - this.lastZ) / dt, -160, 160), Math.min(1, dt * 12));
+    }
+    this.lastF = this.facing; this.lastZ = this.z;
+    ease('stab', W.air > 0 && this.rise < -45 ? Math.pow(clamp(1 - this.z / 9, 0, 1), 2) : 0, 14, 8);   // coming down, close to the floor: the blades already on their way
     this.recoil *= Math.exp(-dt * 9);
     this.ripe = approach(this.ripe, h ? (h.brood || 0) : 0, dt * 4);
     this.phase += dt * (1.2 + sp / 6.5) * (W.run > .05 ? 1 : .35);   // the gait clock (the hero's footsteps read it)
@@ -72,64 +103,89 @@ class DanRig {
   }
   /** build every joint from the weights */
   _pose() {
-    const W = this.W, t = this.t, V = E.V3, run = W.run, low = W.low, rear = W.rear * (1 - W.fall), ph = this.phase;
+    const W = this.W, t = this.t, V = E.V3, run = W.run, low = W.low, fall = W.fall, live = 1 - fall, rear = W.rear * live, roar = W.cheer * live, ph = this.phase;
+    const sR = clamp(this.swR, -1.15, 1.15), sL = clamp(this.swL, -1.15, 1.15), whirl = W.whirl, air = W.air, hatch = W.hatch, stand = (1 - run) * live;
     const breath = Math.sin(t * 2.1) * (.35 + W.wound * .5) * (1 - run), bob = Math.abs(Math.cos(ph)) * .9 * run;
-    const fall = W.fall, hipZ = (13 - 5 * low + 1.5 * rear + bob + breath * .4 - W.hurt * .8 - W.wound * 1.2 + this.recoil * .4) * (1 - fall) + 4.2 * fall;
+    const drive = (sR + sL) * (1 - whirl) * live;                 // the cut's weight through the body: drawn back (-), thrown forward (+)
+    const shake = Math.sin(t * 41) * roar + Math.sin(t * 53) * hatch * .7, flex = Math.sin(t * 10) * roar;   // a roar trembles and its scythes beat; the hatching shivers
+    const down = clamp(.5 - this.rise / 90, 0, 1);                // in the air: 0 as it rises (stretched out), 1 as it comes down (gathered to strike)
+    const calm = stand * (1 - clamp(rear + Math.abs(drive) + low + W.guard + W.hurt + W.drink + air + hatch + whirl, 0, 1));
+    // the shoulders turn about the spine: into a cut, against the stride, away from a blow (+ brings the right one forward)
+    const tw = ((sR - sL) * .5 * (1 - whirl) + Math.sin(ph) * .2 * run + Math.sin(t * .6) * .06 * calm + W.hurt * .32 * this.flinch) * live;
+    const hipZ = (13 - 5 * low + 1.5 * rear + bob + breath * .4 - W.hurt * .8 - W.wound * 1.2 + this.recoil * .4 - .7 * Math.max(0, drive) + .5 * Math.max(0, -drive) - .8 * whirl - 1.6 * hatch) * live + 4.2 * fall;
     const J = {};
-    J.hipC = [-1 - low, 0, hipZ];
-    // the spine: a fixed length from the hips, tilted forward in the stalk, flat when low, upright when it rears
-    const tilt = ((29 + 9 * run + 40 * low - 27 * rear - 10 * W.hurt + 9 * W.wound + 8 * W.drink) * (1 - fall) + 84 * fall) * E.DEG;   // fallen: flat on the floor
-    J.shC = [J.hipC[0] + 9.4 * Math.sin(tilt), 0, hipZ + 9.4 * Math.cos(tilt) + breath * .5];
-    const pitch = (-.35 * low + .55 * rear * (W.cheer ? 1 : .6) + .45 * W.hurt - .5 * W.drink - .25 * W.wound) * (1 - fall) - .55 * fall;   // the head's tilt (up is +)
+    J.hipC = [-1 - low + .8 * drive + 1.4 * W.impale * live, (Math.sin(ph) * .45 * run + Math.sin(t * .6 + 1) * .35 * calm + shake * .3 * hatch) * live, hipZ];
+    // the spine: a fixed length from the hips, tilted forward in the stalk, flat when low, upright when it rears, thrown
+    // back in the roar and over its blades when it impales
+    const tilt = ((29 + 9 * run + 40 * low - 27 * rear - 9 * roar - 10 * W.hurt + 9 * W.wound + 8 * W.drink + 7 * drive + 30 * W.impale + air * (16 - 24 * down) + 10 * hatch + shake * 1.1) * live + 84 * fall) * E.DEG;   // fallen: flat on the floor
+    J.shC = [J.hipC[0] + 9.4 * Math.sin(tilt), -J.hipC[1] * .4, hipZ + 9.4 * Math.cos(tilt) + breath * .5];
+    const pitch = (-.35 * low + .55 * rear * lerp(.6, 1, W.cheer) + .3 * roar + .45 * W.hurt - .5 * W.drink - .25 * W.wound - .2 * Math.max(0, drive) + .15 * Math.max(0, -drive) - .4 * W.impale + air * (.3 - .55 * down)) * live - .55 * fall;   // the head's tilt (up is +)
+    // the head turns into a turn before the body has finished it, and looks about when it stands idle
+    const yaw = (clamp(this.turn * .05, -.5, .5) + Math.sin(t * .45 + 2) * Math.sin(t * .17) * .3 * calm) * live + .5 * W.die * fall;
     J.neck = V.add(J.shC, [2.2, 0, 2]);
-    J.head = V.add(J.neck, [2.6 * Math.cos(pitch) + 1.2 * low, 0, 2.2 + 2.6 * Math.sin(pitch) - 1.2 * low]);
-    const hd = [Math.cos(pitch), 0, Math.sin(pitch)], up = [-Math.sin(pitch), 0, Math.cos(pitch)];
+    const hd = [Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch)], up = [-Math.sin(pitch) * Math.cos(yaw), -Math.sin(pitch) * Math.sin(yaw), Math.cos(pitch)];
+    J.head = V.add(J.neck, [2.6 * hd[0] + 1.2 * low, 2.6 * hd[1], 2.2 + 2.6 * hd[2] - 1.2 * low + shake * .25]);
     J.snout = V.add(J.head, V.add(V.mul(hd, 4.6), V.mul(up, -1.1)));
     J.crest = V.add(J.head, V.add(V.mul(hd, -2.4), V.mul(up, 6.5 + 1.5 * W.cheer)));
-    this.hd = hd; this.up = up;
-    // legs: hip, knee forward, hock back, the foot planted (reverse knees solved with two-bone IK to the hock)
+    this.hd = hd; this.up = up; this.hs = [-Math.sin(yaw), Math.cos(yaw), 0];
+    // legs: hip, knee forward, hock back, the foot planted (reverse knees solved with two-bone IK to the hock). A stride
+    // reaches forward flat-footed and pushes off the toes; in the air they trail behind, then swing under it to land
     for (const sd of [-1, 1]) {
-      const k = sd < 0 ? 'L' : 'R', p = ph + (sd > 0 ? Math.PI : 0), stride = 4.5 * run, spread = 4.4 + 1.2 * low;
-      let foot = [.5 + Math.sin(p) * stride - low * .8, sd * spread, Math.max(0, Math.cos(p)) * 2.8 * run];
-      const hip = [J.hipC[0], sd * 3.2, J.hipC[2]];
-      foot = V.lerp(foot, [2.5, sd * 3.6, hipZ - 7], W.air);                                   // tucked in the air
-      foot = V.lerp(foot, [J.hipC[0] - 1.5, sd * 8, 0], fall);                                   // splayed when it falls
-      const ma = (33 + 22 * low) * E.DEG, hockT = V.add(foot, [-5.5 * Math.sin(ma), sd * .2, 5.5 * Math.cos(ma)]);   // the long foot bone: one length, flatter when it crouches
-      const [knee, hock] = E.ik3(hip, hockT, 6.8, 6.4, [1, sd * .25, .3]);
+      const k = sd < 0 ? 'L' : 'R', p = ph + (sd > 0 ? Math.PI : 0), stride = 6 * run, spread = 4.4 + 1.2 * low + .9 * rear + 1.2 * W.impale + .6 * whirl + .5 * hatch;
+      let foot = [.5 + Math.sin(p) * stride - low * .8, sd * spread, Math.max(0, Math.cos(p)) * 3.2 * run];
+      const hip = [J.hipC[0] - sd * 3.2 * Math.sin(tw * .3), J.hipC[1] + sd * 3.2, J.hipC[2]];
+      foot = V.lerp(foot, [lerp(-5.5, 3.5, down), sd * lerp(3, 4.2, down), hipZ - lerp(10.5, 7.5, down)], air);
+      foot = V.lerp(foot, [J.hipC[0] - 1.5 - sd * 1.6 * W.die, sd * (8 - (sd < 0 ? 2.5 * W.die : 0)), 0], fall);   // splayed when it falls (dead, one leg drawn in)
+      const ma = (33 + 22 * low + 12 * run * Math.sin(p) - 8 * rear - 6 * W.impale) * E.DEG, hockT = V.add(foot, [-5.5 * Math.sin(ma), sd * .2, 5.5 * Math.cos(ma)]);   // the long foot bone: one length, flatter when it crouches or reaches, upright as it pushes off
+      const [knee, hock] = E.ik3(hip, hockT, 6.8, 6.4, [1 - .7 * fall, sd * (.25 + fall), .3 - .25 * fall]);   // (fallen, the knees splay out to the sides instead of standing over its back)
       J['hip' + k] = hip; J['knee' + k] = knee; J['hock' + k] = hock; J['foot' + k] = V.add(hock, V.sub(foot, hockT));
     }
     // arms: the wrist (where the scythe grows) goes where the poses blend it, the elbow is solved by IK so the arm keeps
     // its length, and each blade's direction blends as two angles (its pitch and how far it turns out to the side), so
     // a blade never flips through the middle when two poses point opposite ways
     for (const sd of [-1, 1]) {
-      const k = sd < 0 ? 'L' : 'R', sh = V.add(J.shC, [-.5, sd * 4.8, .4]), sw = sd > 0 ? this.swR : this.swL;
-      let wr = [3.2, sd * 3, -7.2], pi = -65, ya = 17;   // at rest the blades hang forward, their tips near the floor
+      const k = sd < 0 ? 'L' : 'R', sh = V.add(J.shC, [-.5 + sd * 4.8 * Math.sin(tw), sd * 4.8 * Math.cos(tw), .4]), sw = sd > 0 ? sR : sL;
+      const gait = sd * Math.sin(ph) * run;   // each arm swings against its own leg
+      let wr = [3.2 + 1.6 * gait, sd * 3, -7.2 + .35 * breath - .5 * Math.abs(gait)], pi = -65 + 7 * gait + Math.sin(t * 1.3 + sd) * 2.5 * calm, ya = 17;   // at rest the blades hang forward, their tips near the floor
       const pose = (w, p, y, k2) => { if (k2 <= 0) return; wr = V.lerp(wr, [w[0], sd * w[1], w[2]], k2); pi = lerp(pi, p, k2); ya = lerp(ya, y, k2); };
-      pose([4, 3.2, -5.5], -37, 18, W.ready * .7);                      // ready: tips raised forward
-      pose([2.5, 9, 5.5], 53, 66, rear);                                // reared: spread wide
-      pose([2, 6, 10], 75, 68, W.cheer * (1 - W.fall));                 // the roar: raised high
-      pose([6.5, -.5, -1], 41, -70, W.guard);                           // crossed in front
-      pose([-3.5, 3.2, -4], 9, 171, low);                               // swept back along the body
-      pose([8, 3, 0], -18, 9, W.air);                                   // reaching forward in a leap
-      pose([9.5, 2, -7.5], -62, -12, W.impale);                         // driven down into a foe
-      pose([1.5, 10.5, -1.5], -6, 87, W.whirl);                         // held out flat for the whirl
-      pose([4.5, 1.5, -3.5], -51, 10, W.drink * .8);                    // hunched over the draught
+      pose([1.2, 4.4, -6.2], -50, 34, run * .55);                        // running: carried lower and wider, clear of the legs
+      pose([4, 3.2, -5.5], -37, 18, W.ready * .7);                       // ready: tips raised forward
+      pose([1, 8.5, 3.5 + sd * .8], 36 + sd * 5, 50, rear);              // reared: spread wide, the tips up and forward
+      pose([-.6, 6.3, 6.6 + sd * (.6 + flex * .7) + shake * .3], 64 + shake * 3 + sd * flex * 5, 100, roar);   // the roar: flung up and back like wings, the elbows bent, beating
+      pose([-2.6, 6.4, -2.2 + shake * .3], 4, 152, hatch);               // hatching: swept back, clear of the sacs
+      pose([6.5, -.5, -1], 41, -70, W.guard);                            // crossed in front
+      pose([-3.5, 3.2, -4], 9, 171, low * (1 - hatch));                  // swept back along the body
+      pose([8, 3, .5], -14, 9, air * (1 - down));                        // reaching forward as it leaps
+      pose([2.5, 5.2, 8], 58, 104, air * down);                          // drawn back overhead as it comes down
+      pose([7.2, 2.2, -5.2], -78, -4, Math.max(W.impale, W.stab * air * .7));    // driven down into a foe (they start down as the floor comes up)
+      pose([1.5, 10.5, -1.5 + sd * 1.3], -6 + sd * 7, 87, whirl);        // held out flat for the whirl, one a little above the other
+      pose([4.5, 1.5, -3.5], -51, 10, W.drink * .8);                     // hunched over the draught
+      pose([2.2, 4.6, -3.2], -28, 44, W.hurt * .7);                      // a flinch: jerked up to cover
       if (sd > 0) pose([2.5, 5.5, 9.5], 60, 70 + 15 * Math.sin(t * 7), W.wave);   // a slow wave of one scythe
-      if (sw < 0) pose([-1, 5.5, 8], 59, 119, -sw);                     // the swing: wound back and up,
-      else if (sw > 0) pose([8.5, -2.5, -3], -18, -54, sw);             // then swept across and down past the body
-      pose([5, 8, -2.5], -8, 62, fall);                                 // fallen: the scythes splayed on the floor
+      // the cut: the wrist travels an arc through three places (DAN_CUT, DAN_SCISSOR), so the blade reaches out at the
+      // middle of the strike instead of dropping through its rest
+      const a = Math.max(sd > 0 ? W.cutR : W.cutL, Math.min(1, Math.abs(sw) * 1.4)) * (1 - whirl);
+      if (a > 0) {
+        const q = [sw * (sw - 1) / 2, 1 - sw * sw, sw * (sw + 1) / 2], at = f => lerp(q[0] * f(DAN_CUT[0]) + q[1] * f(DAN_CUT[1]) + q[2] * f(DAN_CUT[2]), q[0] * f(DAN_SCISSOR[0]) + q[1] * f(DAN_SCISSOR[1]) + q[2] * f(DAN_SCISSOR[2]), W.both);
+        pose([at(c => c[0][0]), at(c => c[0][1]), at(c => c[0][2])], at(c => c[1]), at(c => c[2]), a);
+      }
+      pose([3.5, 8.6, -3], -3, 78, fall);                                // fallen: the scythes splayed on the floor
+      if (sd < 0) pose([6.5, 1.5, -2.5], -4, -34, fall * W.die);         // dead: one folded under it
       const [el, hand] = E.ik3(sh, V.add(sh, wr), 6.4, 5.6, [-.6, sd * .8, -.25]);
-      const P = pi * E.DEG, Y = ya * E.DEG, d = [Math.cos(P) * Math.cos(Y), sd * Math.cos(P) * Math.sin(Y), Math.sin(P)];
+      let P = pi * E.DEG; const Y = ya * E.DEG, L = this.o.bladeLen, lo = -1 - this.z;
+      if (hand[2] + L * Math.sin(P) < lo) P = Math.asin(clamp((lo - hand[2]) / L, -1, 1));   // a tip stops in the floor, a little way in
+      const d = [Math.cos(P) * Math.cos(Y), sd * Math.cos(P) * Math.sin(Y), Math.sin(P)];
       J['sh' + k] = sh; J['elbow' + k] = el; J['hand' + k] = hand; J['dir' + k] = d;
-      J['tip' + k] = V.add(hand, V.mul(d, this.o.bladeLen));
+      J['tip' + k] = V.add(hand, V.mul(d, L));
     }
     J.bladeDir = J.dirR;
-    // the tail: five segments down to the floor, swaying against the hips; low it streams back, reared it props
-    const sway = (1 + run) * (1 - W.fall), root = V.add(J.hipC, [-3, 0, -.5]);
+    // the tail: five segments down to the floor, swaying against the hips; low it streams back, reared it props, it
+    // lifts as a counterweight over an impaling blow, and it trails wide behind a turn or the whirl
+    const sway = (1 + run) * live, root = V.add(J.hipC, [-3, 0, -.5]), drag = clamp(this.turn * .07 + this.spinV * .05, -1.1, 1.1) * live;
     J.tail0 = root;
     for (let i = 1; i <= 5; i++) {
-      const lat = Math.sin(t * 1.9 - i * .7 + ph * .5) * .38 * i * sway, drop = i * (1.9 - .9 * low - .2 * rear);
-      const p = [root[0] - i * (3.1 + .5 * low), lat, Math.max(1, root[2] - drop)];
+      const lat = Math.sin(t * 1.9 - i * .7 + ph * .5) * .38 * i * sway + drag * i * i * .2 - tw * i * .5, drop = i * (1.9 - .9 * low - .2 * rear - 1.5 * W.impale * live - .5 * roar - .7 * air * (1 - down));
+      const p = [root[0] - i * (3.1 + .5 * low), root[1] + lat, Math.max(1, root[2] - drop)];
       J['tail' + i] = p;
     }
     if (fall > 0) for (const k in J) if (!/^dir|^bladeDir/.test(k) && J[k][2] < 0) J[k] = [J[k][0], J[k][1], 0];   // nothing sinks into the floor
@@ -139,120 +195,138 @@ class DanRig {
   draw(g, ox, oy, sourceView) {
     const view = E.charView ? E.charView(sourceView) : sourceView, J = this.J, k = this.o.size * (view.scale || 1);   // (a zoomed view's scale carries the zoom)
     this.lastView = view;   // (rigScreen and held items project with it)
-    const S = p => { const w = this.worldOffset(p), s = view.p(w[0], w[1], w[2]); return [ox + s[0], oy + s[1], view.depth(w[0], w[1], w[2])]; };
-    const C = DAN_COL, ch = E.tones(C.chitin), un = E.tones(C.under), pl = E.tones(C.plate), bn = E.tones(C.bone), vn = E.tones(C.vein), parts = [];
-    const add = (p, f) => parts.push({ d: p[2], f });
-    const W1 = Math.max(1, Math.round(k * .8));
-    // a limb: a tapered quad between two points with round ends, shaded, a lit line along its top
-    const cap = (a, b, ra, rb, T, lit = true) => {
-      const A = S(a), B = S(b), dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, r0 = ra * k, r1 = rb * k;
-      add([(A[0] + B[0]) / 2, 0, (A[2] + B[2]) / 2], () => {
-        px.poly(g, [[A[0] + nx * r0, A[1] + ny * r0], [B[0] + nx * r1, B[1] + ny * r1], [B[0] - nx * r1, B[1] - ny * r1], [A[0] - nx * r0, A[1] - ny * r0]], T.base);
-        px.disc(g, A[0], A[1], r0, T.base); px.disc(g, B[0], B[1], r1, T.base);
-        const sx = ny > 0 ? -1 : 1;   // the lit side faces up the screen
-        if (lit && l > 2) px.line(g, A[0] + nx * r0 * .55 * sx, A[1] + ny * r0 * .55 * sx, B[0] + nx * r1 * .55 * sx, B[1] + ny * r1 * .55 * sx, T.lt);
-        px.line(g, A[0] - nx * r0 * .7 * sx, A[1] - ny * r0 * .7 * sx, B[0] - nx * r1 * .7 * sx, B[1] - ny * r1 * .7 * sx, T.sh);
+    const V = E.V3, S = p => { const w = this.worldOffset(p), s = view.p(w[0], w[1], w[2]); return [ox + s[0], oy + s[1], view.depth(w[0], w[1], w[2])]; };
+    const C = DAN_COL, ch = E.tones(C.chitin), un = E.tones(C.under), pl = E.tones(C.plate), bn = E.tones(C.bone), hn = E.tones(C.horn), vn = E.tones(C.vein), LN = C.line, parts = [];
+    const add = (d, f) => parts.push({ d, f });
+    const W1 = Math.max(1, Math.round(k * .8)), O = Math.max(1, Math.round(k * .5));   // a line's width, and the contour's: 1 px at game scale
+    const dim = T => ({ base: T.sh, lt: T.base, sh: T.deep, deep: T.deep, hi: T.lt });   // a tone down: the far side, and what sits under something
+    // a limb: a tapered quad between two points with round ends. A contour in its own deepest tone goes down first, a
+    // pixel wider, so the part stands off whatever it crosses; then its color, a shaded underside and a lit line along
+    // the top (the light falls from above, a little to the left)
+    const cap = (a, b, ra, rb, T, o = {}) => {
+      const A = S(a), B = S(b), dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, r0 = ra * k, r1 = rb * k, d = o.d === undefined ? (A[2] + B[2]) / 2 + (o.bias || 0) : o.d;
+      const quad = (f0, f1, e = 0) => [[A[0] + nx * (r0 * f0 + e), A[1] + ny * (r0 * f0 + e)], [B[0] + nx * (r1 * f0 + e), B[1] + ny * (r1 * f0 + e)], [B[0] + nx * (r1 * f1 - e), B[1] + ny * (r1 * f1 - e)], [A[0] + nx * (r0 * f1 - e), A[1] + ny * (r0 * f1 - e)]];
+      if (o.line !== false) add(o.under === undefined ? d - .02 : o.under, () => { const c = o.line || T.deep; px.poly(g, quad(1, -1, O), c); px.disc(g, A[0], A[1], r0 + O, c); px.disc(g, B[0], B[1], r1 + O, c); });
+      add(d, () => {
+        px.poly(g, quad(1, -1), T.base); px.disc(g, A[0], A[1], r0, T.base); px.disc(g, B[0], B[1], r1, T.base);
+        const lu = nx * -.4 - ny > 0 ? 1 : -1;   // the side the light falls on
+        if (o.shade !== false) { if (Math.min(r0, r1) >= 2.2) px.poly(g, quad(-lu * .15, -lu), T.sh); else px.line(g, A[0] - nx * r0 * .75 * lu, A[1] - ny * r0 * .75 * lu, B[0] - nx * r1 * .75 * lu, B[1] - ny * r1 * .75 * lu, T.sh); }
+        if (o.lit !== false && l > 2) px.line(g, A[0] + nx * r0 * .6 * lu, A[1] + ny * r0 * .6 * lu, B[0] + nx * r1 * .6 * lu, B[1] + ny * r1 * .6 * lu, T.lt);
       });
     };
+    // a spike: a triangle from two base points to a tip, contoured, a lit edge
+    const spike = (a, b, tip, T, d) => {
+      const A = S(a), B = S(b), P = S(tip), cx = (A[0] + B[0] + P[0]) / 3, cy = (A[1] + B[1] + P[1]) / 3, out = q => { const x = q[0] - cx, y = q[1] - cy, m = Math.hypot(x, y) || 1; return [q[0] + x / m * O, q[1] + y / m * O]; };
+      add((d === undefined ? Math.max(A[2], B[2]) : d), () => { px.poly(g, [out(A), out(P), out(B)], T.deep); px.poly(g, [[A[0], A[1]], [P[0], P[1]], [B[0], B[1]]], T.base); px.line(g, (A[0] + P[0]) / 2, (A[1] + P[1]) / 2, P[0], P[1], T.hi); });
+    };
     // far-side limbs a tone darker: which side of the body is nearer the camera
-    const nearR = S(J.shR)[2] > S(J.shL)[2], tone = sd => (sd > 0) === nearR ? ch : { base: ch.sh, lt: ch.base, sh: ch.deep, deep: ch.deep, hi: ch.lt };
-    // the tail, thick to thin, a spike on each segment
+    const nearR = S(J.shR)[2] > S(J.shL)[2], near = sd => (sd > 0) === nearR, tone = (sd, T = ch) => near(sd) ? T : dim(T);
+    // the tail, thick to thin, a bone spike on each segment
     for (let i = 1; i <= 5; i++) {
       const a = J['tail' + (i - 1)], b = J['tail' + i], r0 = 2.7 - i * .42, r1 = 2.7 - (i + 1) * .42;
-      cap(a, b, Math.max(.6, r0), Math.max(.45, r1), i < 2 ? ch : un);
-      if (i < 5) { const m = S(E.V3.lerp(a, b, .5)), sp = S(E.V3.add(E.V3.lerp(a, b, .5), [-1.2, 0, 2.4 - i * .25])); add([0, 0, m[2] + .01], () => px.poly(g, [[m[0] - 1.2 * k, m[1]], [m[0] + 1.2 * k, m[1]], [sp[0], sp[1]]], pl.base)); }
+      cap(a, b, Math.max(.6, r0), Math.max(.45, r1), i < 3 ? ch : dim(ch));
+      if (i < 5) { const m = V.lerp(a, b, .5); spike(V.add(m, [.9, 0, r0 * .5]), V.add(m, [-.9, 0, r0 * .5]), V.add(m, [-1.6, 0, 3 - i * .3]), hn, S(m)[2] + .03); }
     }
-    // legs: thigh, shin, the long foot bone and three talons
+    // legs: the thigh under its plate, the shin, the long foot bone and three talons
     for (const sd of [-1, 1]) {
-      const K = sd < 0 ? 'L' : 'R', T = tone(sd), hip = J['hip' + K], kn = J['knee' + K], hk = J['hock' + K], ft = J['foot' + K];
-      const U = (sd > 0) === nearR ? un : { base: un.sh, lt: un.base, sh: un.deep, deep: un.deep, hi: un.lt };
-      cap(hip, kn, 2.5, 1.7, T); cap(kn, hk, 1.6, 1.1, U); cap(hk, ft, 1.05, .85, U);
-      cap(E.V3.lerp(hip, kn, .15), E.V3.lerp(hip, kn, .7), 1.5, 1, (sd > 0) === nearR ? pl : { base: pl.sh, lt: pl.base, sh: pl.deep, deep: pl.deep, hi: pl.lt });   // the thigh's plate
-      { const a = S(E.V3.lerp(hip, kn, .2)), b = S(E.V3.lerp(hip, kn, .85)); add([0, 0, (a[2] + b[2]) / 2 + .01], () => px.line(g, a[0], a[1], b[0], b[1], vn.base)); }   // a violet vein down the thigh
-      const F = S(ft);
-      add([0, 0, F[2] + .02], () => {
-        for (const [df, dr] of [[3, -1.4], [3.6, 0], [3, 1.4]]) { const tq = S(E.V3.add(ft, [df, sd * dr * .9, -.4])); px.line(g, F[0], F[1], tq[0], tq[1], bn.sh, W1); px.dot(g, tq[0], tq[1], bn.lt); }
-        const sp = S(E.V3.add(hk, [-1.6, 0, -.6])), H = S(hk); px.line(g, H[0], H[1], sp[0], sp[1], bn.base, W1);   // the spur behind the hock
+      const K = sd < 0 ? 'L' : 'R', T = tone(sd), U = dim(T), hip = J['hip' + K], kn = J['knee' + K], hk = J['hock' + K], ft = J['foot' + K];
+      cap(hip, kn, 2.3, 1.6, T); cap(kn, hk, 1.5, 1.05, U); cap(hk, ft, 1, .8, U);
+      cap(V.lerp(hip, kn, .1), V.lerp(hip, kn, .62), 1.5, 1.05, tone(sd, pl), { line: false, bias: .02 });   // the thigh's plate
+      const F = S(ft), H = S(hk);
+      add(F[2] + .02, () => {
+        for (const [df, dr] of [[3, -1.5], [3.7, 0], [3, 1.5]]) { const tq = S(V.add(ft, [df, sd * dr * .9, -.4])); px.line(g, F[0], F[1], tq[0], tq[1], LN, W1 + 2 * O); }
+        for (const [df, dr] of [[3, -1.5], [3.7, 0], [3, 1.5]]) { const tq = S(V.add(ft, [df, sd * dr * .9, -.4])); px.line(g, F[0], F[1], tq[0], tq[1], bn.base, W1); px.dot(g, tq[0], tq[1], bn.hi); }
+        const sp = S(V.add(hk, [-1.8, 0, -.4])); px.line(g, H[0], H[1], sp[0], sp[1], bn.sh, W1);   // the spur behind the hock
       });
     }
     // the abdomen and the egg sacs on each hip (the ripe ones swell and glow)
-    const hipC = J.hipC, A0 = S(hipC);
-    add(A0, () => { px.ell(g, A0[0], A0[1], 4.2 * k, 3.6 * k, un.base); px.ell(g, A0[0] - .8 * k, A0[1] - .9 * k, 2.6 * k, 2 * k, ch.base); px.line(g, A0[0] - 3 * k, A0[1] + 1.4 * k, A0[0] + 3 * k, A0[1] + 1.4 * k, un.sh); });
+    const hipC = J.hipC, shC = J.shC, A0 = S(hipC);
+    cap(V.add(hipC, [-1.8, 0, -.5]), V.add(hipC, [.9, 0, .5]), 3.2, 3.5, un);
     const ripe = this.ripe;
     for (let i = 0; i < DAN_SACS; i++) {
-      const sd = i % 2 ? 1 : -1, j = i >> 1, c = E.V3.add(hipC, [-1.2 + j * 1.5, sd * (4.4 + (j === 1 ? .9 : 0)), -1.6 + (j === 1 ? 1.4 : 0) - j * .3]);
+      const sd = i % 2 ? 1 : -1, j = i >> 1, c = V.add(hipC, [-1.2 + j * 1.5, sd * (4.4 + (j === 1 ? .9 : 0)), -1.6 + (j === 1 ? 1.4 : 0) - j * .3]);
       const P = S(c), full = clamp(ripe - i, 0, 1), r = (1.25 + .55 * full) * k, pulse = full > 0 ? .5 + .5 * Math.sin(this.t * 3 + i) : 0;
-      add([0, 0, P[2] + .03], () => {
+      add(P[2] + .03, () => {
+        if (full > .5) px.disc(g, P[0], P[1], r + O, LN);
         px.disc(g, P[0], P[1], r, full > .5 ? E.mix(C.sac, C.ripe, full) : C.sac);
-        px.disc(g, P[0] - r * .3, P[1] - r * .35, r * .45, full > .5 ? C.glow : vn.base);
-        if (full > .5) px.blend(g, .25 + .2 * pulse, 'add', () => px.disc(g, P[0], P[1], r * 1.5, C.ripe));
+        if (full > .5) px.disc(g, P[0] - r * .3, P[1] - r * .35, r * .45, C.glow); else px.dot(g, P[0] - r * .4, P[1] - r * .45, vn.lt);
+        if (full > .5) px.blend(g, .25 + .2 * pulse, 'add', () => px.disc(g, P[0], P[1], r * 1.4, C.ripe));
       });
     }
-    // the torso: a hunched carapace from the hips to the chest, ribbed, spines down the back
-    const SC = S(J.shC), sL = S(J.shL), sR = S(J.shR), hL = S(J.hipL), hR = S(J.hipR);
-    add([0, 0, (A0[2] + SC[2]) / 2], () => {
-      px.poly(g, [[hL[0], hL[1]], [sL[0], sL[1]], [sR[0], sR[1]], [hR[0], hR[1]]], ch.base);
-      px.poly(g, [[A0[0] - 3 * k, A0[1] - 1.2 * k], [SC[0] - 3.2 * k, SC[1] - 1.2 * k], [SC[0] + 2.4 * k, SC[1] - 2 * k], [A0[0] + 2.2 * k, A0[1] - 1.8 * k]], pl.base);
-      px.poly(g, [[A0[0] - 1.6 * k, A0[1] - 1.8 * k], [SC[0] - 1.8 * k, SC[1] - 1.8 * k], [SC[0] + .6 * k, SC[1] - 2.2 * k], [A0[0] + .4 * k, A0[1] - 2 * k]], pl.lt);   // the lit ridge of the back plate
-      for (let i = 1; i <= 3; i++) { const u = i / 4, a = [lerp(hL[0], sL[0], u), lerp(hL[1], sL[1], u)], b = [lerp(hR[0], sR[0], u), lerp(hR[1], sR[1], u)]; px.line(g, a[0], a[1], b[0], b[1], i === 2 ? vn.base : ch.sh); }
-      px.line(g, (A0[0] + SC[0]) / 2, (A0[1] + SC[1]) / 2 + k, SC[0], SC[1] + 1.5 * k, vn.lt);   // the vein up the belly
-      px.disc(g, SC[0], SC[1], 3.4 * k, ch.base); px.disc(g, SC[0] - .7 * k, SC[1] - .9 * k, 2 * k, pl.lt);
-    });
-    for (let i = 0; i < 6; i++) {   // the dorsal spines: a ridge from the tail root to the neck
-      const u = i / 5, base = E.V3.add(E.V3.lerp(J.hipC, J.shC, u), [-1.2, 0, 2.2 + Math.sin(u * Math.PI) * .6]), len = 2.2 + Math.sin(u * Math.PI) * 1.8;
-      const B = S(base), T = S(E.V3.add(base, [-1.3, 0, len])), a = S(E.V3.add(base, [.9, 0, 0])), b = S(E.V3.add(base, [-.9, 0, 0]));
-      add([0, 0, B[2] - .05], () => { px.poly(g, [[a[0], a[1]], [T[0], T[1]], [b[0], b[1]]], pl.base); px.line(g, a[0], a[1], T[0], T[1], pl.lt); });
+    // the torso: the thorax from the hips to the chest, a darker belly in front, and three plates of carapace down its
+    // back, each lapping the next (their contours are the seams), a bone spine swept back from every one
+    const u = V.norm(V.sub(shC, hipC)), bk = [-u[2], 0, u[0]], along = (f, b = 0, s = 0) => V.add(V.lerp(hipC, shC, f), [bk[0] * b, s, bk[2] * b]);
+    cap(along(.18), along(1), 3, 3.5, ch);
+    cap(along(.25, -1.7), along(.9, -1.9), 2, 2.3, un, { line: false, lit: false });                    // the belly
+    { const a = S(along(.3, -3.4)), b = S(along(.85, -3.9)); add(Math.min(a[2], b[2]) + .2, () => px.line(g, a[0], a[1], b[0], b[1], vn.base)); }   // the vein up the belly
+    for (let i = 0; i < 3; i++) {
+      const f0 = .1 + i * .3, f1 = f0 + .34, r = 2.5 + i * .3;
+      cap(along(f0, 1.5), along(f1, 1.7), r, r + .2, pl, { bias: i * .01 });
+      { const b = along(f0 + .2, 1.2 + r), len = 2.6 + i * .7; spike(V.add(b, V.mul(u, 1.3)), V.add(b, V.mul(u, -1.1)), V.add(b, V.add(V.mul(bk, len), V.mul(u, -1.6))), hn, S(b)[2] - .05); }   // its dorsal spine
     }
+    for (const sd of [-1, 1]) { const sh = J[sd < 0 ? 'shL' : 'shR']; cap(V.add(sh, [-.3, 0, .9]), V.add(sh, [.5, sd * .9, -.2]), 1.7, 1.3, tone(sd, pl), { line: false, shade: false, bias: .03 }); }   // the shoulders' plates
     // the arms and the scythes: bone crescents bowing out from the body, a bright cutting edge
     for (const sd of [-1, 1]) {
       const K = sd < 0 ? 'L' : 'R', T = tone(sd), sh = J['sh' + K], el = J['elbow' + K], wr = J['hand' + K], tp = J['tip' + K];
-      cap(sh, el, 1.9, 1.5, T); cap(el, wr, 1.5, 1.7, T);
-      cap(E.V3.lerp(el, wr, .25), E.V3.lerp(el, wr, .85), 1, 1.1, (sd > 0) === nearR ? pl : { base: pl.sh, lt: pl.base, sh: pl.deep, deep: pl.deep, hi: pl.lt });   // the forearm's plate
-      const Wp = S(wr), Tp = S(tp), mid = S(E.V3.lerp(wr, tp, .5)), body = S(J.shC);
-      add([0, 0, Math.max(Wp[2], Tp[2]) + .01], () => {
+      cap(sh, el, 1.75, 1.35, T); cap(el, wr, 1.35, 1.55, T);
+      cap(V.lerp(el, wr, .3), V.lerp(el, wr, .9), 1, 1.15, tone(sd, pl), { line: false, bias: .02 });   // the forearm's plate
+      const Wp = S(wr), Tp = S(tp), mid = S(V.lerp(wr, tp, .5)), body = S(shC);
+      add(Math.max(Wp[2], Tp[2]) + .03, () => {
         const dx = Tp[0] - Wp[0], dy = Tp[1] - Wp[1], l = Math.hypot(dx, dy) || 1; let nx = -dy / l, ny = dx / l;
         if ((mid[0] - body[0]) * nx + (mid[1] - body[1]) * ny < 0) { nx = -nx; ny = -ny; }   // bow outward, away from the body
-        const bow = l * .2, out = [], inn = [];
+        const bow = l * .2, out = [], inn = [], oo = [], oi = [];
         for (let i = 0; i <= 8; i++) {
-          const u = i / 8, cx = Wp[0] + dx * u + nx * bow * 4 * u * (1 - u), cy = Wp[1] + dy * u + ny * bow * 4 * u * (1 - u), w = (1.7 * k) * (1 - u) + .3;
+          const f = i / 8, cx = Wp[0] + dx * f + nx * bow * 4 * f * (1 - f), cy = Wp[1] + dy * f + ny * bow * 4 * f * (1 - f), w = (1.7 * k) * (1 - f) + .3;
           out.push([cx + nx * w, cy + ny * w]); inn.push([cx - nx * w * .35, cy - ny * w * .35]);
+          oo.push([cx + nx * (w + O), cy + ny * (w + O)]); oi.push([cx - nx * (w * .35 + O), cy - ny * (w * .35 + O)]);
         }
+        px.poly(g, oo.concat(oi.slice().reverse()), LN); px.line(g, oo[8][0], oo[8][1], Tp[0] + dx / l * O, Tp[1] + dy / l * O, LN);
         px.poly(g, out.concat(inn.slice().reverse()), bn.base);
         for (let i = 1; i < out.length; i++) px.line(g, out[i - 1][0], out[i - 1][1], out[i][0], out[i][1], bn.sh);
         for (let i = 1; i < inn.length; i++) px.line(g, inn[i - 1][0], inn[i - 1][1], inn[i][0], inn[i][1], bn.hi);
-        px.disc(g, Wp[0], Wp[1], 1.5 * k, T.base); px.dot(g, Wp[0], Wp[1], vn.lt);   // the knuckle the blade grows from
+        px.disc(g, Wp[0], Wp[1], 1.3 * k, T.base); px.dot(g, Wp[0] - 1, Wp[1] - 1, T.lt);   // the knuckle the blade grows from
       });
     }
-    // the head: a long skull, a crown of horns, violet eyes, tendrils under the jaw
-    const Hh = S(J.head), Sn = S(J.snout), Cr = S(J.crest), hd = this.hd, up = this.up;
-    add([0, 0, Hh[2] + .05], () => {
-      const side = (sd, f, u) => S(E.V3.add(J.head, E.V3.add(E.V3.add(E.V3.mul(hd, f), E.V3.mul(up, u)), [0, sd, 0])));
-      for (const sd of [-1.6, 0, 1.6]) {   // the crown: three horns sweeping up and back, the middle one tallest
-        const base = side(sd * .8, -.6, 1.6), top = sd ? side(sd * 1.6, -3.2, 5 + this.W.cheer) : Cr, b2 = side(sd * .8, 1, 2);
-        px.poly(g, [[base[0], base[1]], [top[0], top[1]], [b2[0], b2[1]]], sd ? pl.sh : pl.base); px.line(g, base[0], base[1], top[0], top[1], pl.lt);
+    // the head: a long skull under a pale brow plate, a jaw that drops when it roars, a crown of bone horns, violet eyes
+    // on whichever sides the camera sees, tendrils under the jaw
+    const Hh = S(J.head), hd = this.hd, up = this.up, hs = this.hs, roar = this.W.cheer, open = .15 + .85 * Math.max(roar, this.W.rear * .5, this.W.hurt * .6);
+    const at = (f, v, s = 0) => V.add(J.head, [hd[0] * f + up[0] * v + hs[0] * s, hd[1] * f + up[1] * v + hs[1] * s, hd[2] * f + up[2] * v]);
+    const dH = Hh[2];
+    { const a = S(at(.6, -.6)), b = S(at(4.4, -1)), c = S(at(3.6, -1.6 - open * 1.9)); add(dH - .06, () => px.poly(g, [[a[0], a[1]], [b[0], b[1]], [c[0], c[1]]], C.maw)); }   // the maw, behind the jaw
+    cap(at(-.4, -1.3), at(3.5, -1.6 - open * 1.9), 1.05, .65, dim(ch), { under: dH - .08, d: dH - .04, shade: false });   // the jaw
+    cap(at(-1.5, .2), at(4.1, -.7), 2.35, 1.25, ch, { under: dH - .07, d: dH });                                              // the skull
+    cap(at(-2, 1.2), at(2.6, .75), 1.55, .85, pl, { line: false, shade: false, d: dH + .02 });                                     // the brow plate
+    for (const sd of [-1.5, 0, 1.5]) {   // the crown: three horns sweeping up and back, the middle one tallest
+      const top = sd ? at(-3.6, 5 + roar, sd * 1.5) : J.crest;
+      spike(at(.3, 1.5, sd * .75), at(-1.7, 1.3, sd * .75), top, sd ? hn : bn, dH + (sd ? .03 : .04) + (S(at(-1, 2, sd))[2] - dH) * .5);
+    }
+    add(dH + .08, () => {
+      for (const sd of [-1, 1]) {   // the eyes: lit, with a glow of their own
+        const e = S(at(2, .45, sd * 1.45)); if (e[2] < dH - .25) continue;
+        const r = Math.max(1, Math.round(k * .6));
+        px.rect(g, e[0] - (r >> 1) - 1, e[1] - (r >> 1), r + 2 + (k > 1.5 ? 1 : 0), r, C.vein);
+        px.rect(g, e[0] - (r >> 1), e[1] - (r >> 1), r + (k > 1.5 ? 1 : 0), r, C.eye);
       }
-      const jaw = side(0, 3.4, -1.8), back = side(0, -2.2, .4);
-      px.poly(g, [[back[0], back[1] - 2.2 * k], [Sn[0], Sn[1]], [jaw[0], jaw[1]], [back[0], back[1] + 2 * k]], ch.base);
-      px.disc(g, Hh[0], Hh[1], 2.4 * k, ch.base); px.disc(g, Hh[0] - .6 * k, Hh[1] - .8 * k, 1.3 * k, pl.lt);
-      px.line(g, Hh[0], Hh[1] - 1.6 * k, Sn[0], Sn[1], pl.base);
-      const facing = S(E.V3.add(J.head, E.V3.mul(hd, 3)))[2] >= Hh[2] - .2;
-      if (facing) for (const sd of [-1, 1]) { const e = side(sd * 1.2, 2.2, .7), r = Math.max(1, Math.round(k * .7)); px.rect(g, e[0] - r / 2, e[1] - r / 2, r + (sd > 0 ? 1 : 0), r, C.eye); }
-      const wig = this.t * 6, open = .5 + .6 * this.W.cheer + .5 * this.W.rear;   // the tendrils of the maw (they fan out when it roars)
-      for (let i = -1; i <= 1; i++) { const a = side(i * .6, 3, -1.6), b = side(i * (.9 + open), 3.4 + Math.sin(wig + i) * .4, -3.6 - open * 1.4); px.line(g, a[0], a[1], b[0], b[1], this.W.drink > .3 ? C.blood : C.tendril); }
+      const wig = this.t * 6, fan = .5 + .6 * roar + .5 * this.W.rear;   // the tendrils of the maw (they fan out when it roars)
+      for (let i = -1; i <= 1; i++) { const a = S(at(3, -1.7 - open, i * .6)), b = S(at(3.4 + Math.sin(wig + i) * .4, -3.7 - open - fan * 1.4, i * (.9 + fan))); px.line(g, a[0], a[1], b[0], b[1], this.W.drink > .3 ? C.blood : C.tendril); }
     });
     parts.sort((a, b) => a.d - b.d);
     for (const p of parts) p.f();
   }
-  /** the scythes' trails: whichever blade is sweeping leaves a crescent of light */
+  /** the scythes' trails: whichever blade is sweeping leaves a crescent of light, bent round the body between one step
+   *  and the next (a fast turn drew straight chords) */
   drawSmear(r, colors) {
     const s = this.state, st = s.attack, active = st && st.phase === 'active';
     if (!active && !(s.dan === 'pounce' || s.dan === 'impale')) { this.trail.length = 0; return; }
     const spec = st && st.spec, both = !spec || spec.hand === 'both' || spec.danBoth || spec.spin, sides = both ? ['L', 'R'] : [spec.hand === 'L' ? 'L' : 'R'];
-    this.trail.unshift(sides.map(sd => this.tip(sd))); this.trail.length = Math.min(6, this.trail.length);
+    this.trail.unshift({ x: this.x, y: this.y, tips: sides.map(sd => this.tip(sd)) }); this.trail.length = Math.min(6, this.trail.length);
     const cols = Array.isArray(colors) ? colors : ['#ffffff', '#f0e4ff', '#c890ff', '#7a3aa8'];
     for (let i = 1; i < this.trail.length; i++) for (let j = 0; j < sides.length; j++) {
-      const a = this.trail[i - 1][j], b = this.trail[i][j]; if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) > 40) continue;
-      r.queue(a[0], a[1], a[2], g => px.line(g, ...r.w(...a), ...r.w(...b), cols[Math.min(cols.length - 1, i - 1)], i < 3 ? 2 : 1), { emissive: true });
+      const A = this.trail[i - 1], B = this.trail[i], a = A.tips[j], b = B.tips[j]; if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) > 60) continue;
+      // each end as an angle and a reach about where the body stood then; the points between are turned, not cut across
+      const a0 = Math.atan2(a[1] - A.y, a[0] - A.x), a1 = a0 + E.angDiff(a0, Math.atan2(b[1] - B.y, b[0] - B.x)), r0 = Math.hypot(a[0] - A.x, a[1] - A.y), r1 = Math.hypot(b[0] - B.x, b[1] - B.y), n = Math.max(1, Math.min(6, Math.ceil(Math.abs(a1 - a0) / .22)));
+      const at = f => { const an = lerp(a0, a1, f), rr = lerp(r0, r1, f); return [lerp(A.x, B.x, f) + Math.cos(an) * rr, lerp(A.y, B.y, f) + Math.sin(an) * rr, lerp(a[2], b[2], f)]; };
+      for (let m = 0; m < n; m++) { const p = at(m / n), q = at((m + 1) / n); r.queue(p[0], p[1], p[2], g => px.line(g, ...r.w(...p), ...r.w(...q), cols[Math.min(cols.length - 1, i - 1)], i < 3 ? 2 : 1), { emissive: true }); }
     }
   }
   drawPortrait(g, x, y, size = 40) { this.draw(g, x + size / 2, y + size * 1.25, new E.View('portrait', 'Dan', 0, 15, size / 34)); }

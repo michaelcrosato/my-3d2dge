@@ -11,31 +11,43 @@ The concept is a painted creature about a thousand pixels tall; in the game a he
 | In the concept | In the game | Why |
 |---|---|---|
 | Two long bone scythes growing from the forearms | Two ivory crescents, bowed away from the body, a bright cutting edge; each swings on its own | The silhouette's signature: the palest, largest shapes, readable on every floor |
-| A crown of horns and spikes | Three horns sweeping up and back, the middle one tallest; they rise when it roars | Tells it from the Wanderer and Codex from above |
-| A ridge of spines down the back | Six plates from the tail root to the neck | Reads in the three-quarter and top-down views |
+| A crown of horns and spikes | Three horns of bone sweeping up and back, the middle one tallest; they rise when it roars | Tells it from the Wanderer and Codex from above; the same ivory as the scythes, so the crown reads against the body |
+| A ridge of spines down the back | Three plates of carapace lapping from the hips to the neck, a bone spine swept back from each, and bone spikes down the tail | Reads in the three-quarter and top-down views |
 | Hunched, reverse-kneed legs, three-taloned feet with a spur | Thigh, knee, hock and a long foot bone, solved with IK; three talons and a spur | The stalk is its motion language |
 | Purple egg clusters on the hips | Six sacs, three a hip, that swell and glow as they ripen | Became its resource, the brood (below) |
 | Tendrils hanging from the jaw | Three tendrils that fan out when it roars (red while it drinks) | A small, living detail |
 | A heavy tail | Five segments that sway against the hips, stream back in a crouch and prop it when it rears | Weight and secondary motion |
-| Dark chitin, violet flesh in the seams | Violet-grey chitin with pale lit plates over a darker under-shell, violet veins | The concept's near-black body vanished on dark floors; the sheet measured it at 36-40% contrast on some themes, now 67% or more on all twelve |
+| Dark chitin, violet flesh in the seams | Violet-grey chitin with pale lit plates over a darker under-shell, violet veins and lit violet eyes | The concept's near-black body vanished on dark floors: the sheet measured it at 36-40% contrast on some themes. The lighter body stands out on all twelve |
 | A towering monster | About 1.25x the Wanderer, its head near his height, the crown and the raised scythes over it | Menacing without hiding foes or crowding a phone's screen; its hitbox (radius 5) is close to the other heroes' |
 
 What was left out: the individual scales and the clustered eggs' texture (below a pixel at game scale), and the ground and smoke studies (mood for the depths, not the hero).
 
+## Reading at game scale
+
+The first body was drawn in two close greys, part over part with nothing between them, and at 45 pixels the arms, the thighs and the head ran into the torso. Since 0.131.0 each part is drawn the way the scythes always were, as a shape of its own:
+
+- **A contour under every part.** A limb, a plate, the skull, a spike: each goes down first a pixel wider in its own deepest tone, then in its color. Where an arm crosses the chest or a thigh the belly, that pixel is the line between them. On the outside it sits inside the renderer's outline as a shaded edge.
+- **Light from above.** Every limb has a shaded underside and a lit line along its top (thin ones a line of each), so it reads as round.
+- **Three values.** Pale carapace, brow and shoulder plates; mid chitin; a darker belly, jaw and far-side limbs. The shins and feet are a tone under the thighs, not the under-shell's: they vanished on a dark floor.
+- **Bone for the silhouette's points.** The horns, the dorsal spines, the tail's spikes and the talons share the scythes' ivory.
+- **A face.** A long skull under a pale brow plate, a jaw that drops when it roars or is hurt, and eyes lit on whichever sides the camera sees (one in profile, two from the front, none from behind).
+- **The sacs** are plain and dark until they ripen; a ripe one swells, takes a rim and glows.
+
 ## Animation
 
-`DanRig` is a body of its own (the engine's Humanoid is a fixed biped, and the captured clips are human, so it plays none). Every pose is a weight eased toward its state, and the joints are built from those weights:
+`DanRig` is a body of its own (the engine's Humanoid is a fixed biped, and the captured clips are human, so it plays none). Every pose is a weight eased toward its state, and the joints are built from those weights. The whole body answers each one: the shoulders turn about the spine, the spine leans, the hips shift, the head leads a turn and looks about when it stands idle, and the tail trails behind a turn.
 
-- **Stalk**: a forward-tilted spine, scythes hanging forward with their tips near the floor, the tail swaying; it breathes harder when wounded.
-- **Run**: a loping stride; the feet lift and plant, the body bobs.
+- **Stalk**: a forward-tilted spine, scythes hanging forward with their tips near the floor, the tail swaying; its weight shifts from hip to hip and the blades drift with its breath, which is harder when wounded.
+- **Run**: a loping stride that reaches flat-footed and pushes off the toes; the scythes are carried low and wide and swing against the legs, the shoulders turn against the hips, the body bobs.
 - **Dodge**: it drops low and skitters, the scythes swept back along the body.
-- **Strikes**: the right scythe, the left, then both in a scissor cut; each blade swings on a critically damped spring, so it gathers speed and settles.
-- **Whirl**: the body turns twice with both scythes held out flat.
-- **Pounce**: it coils, leaps with both blades reaching forward, and lands driving them down.
-- **Rear and roar**: the spine straightens, the scythes spread or lift high, the crown rises, the tendrils fan.
+- **Strikes**: the right scythe, the left, then both in a scissor cut. A cut is an arc through three places (`DAN_CUT`, `DAN_SCISSOR`: wound back, at full reach, swept through), so the blade reaches out at the middle of the strike; the shoulder comes round behind it and the spine throws its weight in, then settles. Each blade follows its swing on a critically damped spring, so it gathers speed and settles.
+- **Whirl**: the body turns twice with both scythes held out flat, one a little above the other; the turns fill the strike and slow into the last of it, the tail swings wide, and the blades fold back in front as it recovers. Their trails are drawn round the body, not as chords.
+- **Pounce**: it coils, leaps stretched out with its legs trailing and both blades reaching forward, gathers as it comes down (the legs swing under it, the blades are drawn back overhead) and lands driving them down, bent over them with its tail up.
+- **Rear and roar**: the spine straightens and leans back, the scythes are flung up and back like wings with the elbows bent, beating; the head is thrown back, the jaw drops, the crown rises, the tendrils fan, and the whole body trembles. **Brood Burst** curls low over the brood first and lets go on the blast; **Hatch** squats with the scythes swept clear of the sacs and shivers.
+- **Hurt**: it jerks back and turns away from the blow (the other way each time), the scythes pulled up to cover.
 - **Guard**: the scythes cross in front. **Drink**: it hunches over the draught.
-- **Fall**: it slumps flat with its legs and scythes splayed, and gets up from there when revived.
-- **Arrival**: it drops in, lands in a crouch and roars (moving cuts the roar short).
+- **Fall**: it slumps flat with its legs splayed out to the sides and its scythes on the floor, and gets up from there when revived. Dead, it lies crooked: its head turned, one leg drawn in, one scythe folded under it.
+- **Arrival**: it drops in with its blades overhead, lands in a crouch and roars (moving cuts the roar short).
 
 The character sheet (`npm run character:check -- dan`) finds no pops, no sliding feet, nothing under the floor, and every bone keeps its length (the body lists its 13 rigid bones in `rig.bones`).
 
