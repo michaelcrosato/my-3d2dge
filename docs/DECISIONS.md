@@ -2719,3 +2719,22 @@ An entry:
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D137
   (`docs/HANDOFF-MUSEUM.md`, section 7), made without the owner's answer
 - **Landed in:** v0.119.0
+
+## D138 · 2026-12-12 · A curator walks the Hall of the Road: Wren
+
+- **Principle:** process (a design call on the owner's brief: "your call to fill any gaps or add anything")
+- **Call:**
+  - Wren, Ilsa's apprentice, is a new townsperson (`def('npcs', 'wren', ...)` through the town's own step machine,
+    which `TOWN.kit` now lends the rooms: `npc`, `person`, `cue`; `src/emberdeep/56-town.js`), standing in the Hall of
+    the Road: a curator's green coat, a lantern in her left hand.
+  - She walks the road: a stop beside each exhibit in the road's order, facing it, her open hand toward it, then her
+    rest by the visitors' ledger at the door; she turns to greet the hero as the town's people do (a wave, a bubble).
+  - On Talk she tells the road's story, a piece a talk in its order, from the plaques' words (its number, title, when it
+    was made, its words), the Waystone Hall last; her first talk introduces her (`S.story`, which a townsperson may now
+    give in place of its shuffled lines).
+  - She keeps to the hall itself, never the annex; her stops leave the exhibits' own viewing places free.
+- **Why:** a museum with someone in it feels lived in, as the town's people make the town; she says the road in the
+  order it was made without the player reading every panel; the plan's question 3 has her as its default.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D138
+  (`docs/HANDOFF-MUSEUM.md`, section 7) and the default of its question 3, made without the owner's answer
+- **Landed in:** v0.119.0

@@ -272,6 +272,7 @@ function QTR_room(id, B, o = {}) {
       add(K.shapePiece('bookcase', 'bookcase', 22, 47, 6, { scale: .9, facing: 0 }));   // (on the west wall, between the rows)
       QTR_exhibits(L0, add, plan.main);
       if (plan.arch) QTR_arch(L0, add, plan.arch, o);
+      const wren = REG.npcs.wren && K.person(L0, 'wren'); if (wren) wren.tour = QTR_tour(plan.main);
       // the visitors' ledger by the door, in the south-east corner: an oak lectern, the book open on its slope, an inkwell
       // and a quill, a candle; Wren rests beside it between her rounds
       add(K.piece('lectern', 150, 86, 4, (r, g, x, y) => {
@@ -749,6 +750,43 @@ queueMicrotask(() => UI.def('exhibit', { title: null,
     menuKeys(n, i => B[i].go());
   } }));
 
+/* ---------- Wren, the curator (D138): Ilsa's apprentice, on Emberhold's step machine, walks the road from piece to piece
+ * (her tour: a place beside each, facing it), turns to greet the hero as the town's people do, and on Talk tells the
+ * road's story, a piece a talk, in its order, from the plaques' words; a lantern lights her way ---------- */
+const QTR_ORD = ['', 'The first', 'The second', 'The third', 'The fourth', 'The fifth'];
+const QTR_WREN_HI = 'I\'m Wren, Ilsa\'s apprentice. I keep the road\'s story here: every piece that led to Emberdeep, in the order it was made. Ask me again and I\'ll tell you the next.';
+/** her tour of a room's places: beside each (on its open side, a pace back), facing it; then her rest by the ledger */
+function QTR_tour(places) {
+  const T = places.filter(X => X.n || X.history).sort((a, b) => (a.n || 99) - (b.n || 99)).map(X => {
+    const east = X.x > 128, at = [X.x + (east ? -16 : 16), X.y + (X.y < 40 ? 15 : 15)];
+    return { X, at, face: Math.atan2(X.y - at[1], X.x - at[0]) };
+  });
+  T.push({ X: null, at: [130, 88], face: Math.atan2(96 - 88, 88 - 130) });   // beside the ledger, facing the door
+  return T;
+}
+const QTR_stop = n => { const T = n.tour; return T && T.length ? T[(n.ti || 0) % T.length] : { at: [n.x, n.y], face: Math.PI / 2 }; };
+/** what a talk with her says: the next piece's line (its number, its title, when it was made, its words); her greeting first */
+function QTR_story(n) {
+  const T = (n.tour || []).filter(s => s.X); if (!T.length) return ['The road\'s pieces are on their way. Come back soon!'];
+  const X = T[(n.told || 0) % T.length].X, e = X.entry; n.told = (n.told || 0) + 1;
+  const line = X.history ? 'And the last: ' + e.title + '. ' + e.what : (QTR_ORD[X.n] || 'Number ' + X.n) + ': ' + e.title + (e.made ? ', made ' + e.made + '. ' : '. ') + (e.what || '');
+  if (!n.metWren) { n.metWren = true; return [QTR_WREN_HI, line]; }
+  return [line];
+}
+TOWN.kit.npc('wren', {
+  name: 'WREN', title: 'Curator', at: [130, 88], facing: Math.PI * .9, talkR: 30, voice: 1.15, greetPose: null,
+  rig: { size: .9, weapon: null, outfit: 'coat', sleeves: 'long', hair: 'ponytail', face: { eyes: 'big', bangs: .5 },
+    colors: { skin: '#f0c8a0', hair: '#a0502a', cloth: '#2e5a4e', trim: '#e0b850', pants: '#3a3446', boot: '#4a3024', belt: '#e0b850', eye: '#2a2030', iris: '#3a7a5a' } },
+  items: () => [{ kind: 'lantern', hand: 'L', color: '#ffcf6a' }],
+  hi: ['Welcome to the Hall of the Road!', 'Mind the carpet: it is the road.', 'Every piece here led to Emberdeep.'],
+  story: n => QTR_story(n),
+  talk: [null, 'hips', null, 'cast'],
+  steps: [
+    { d: .1, go: n => QTR_stop(n).at, sp: 20 },                                                   // on to the next piece
+    { d: 5, face: n => QTR_stop(n).face, turn: 4, rig: () => ({ expr: 'smile' }),                // she presents it: her open hand toward it
+      ik: (n, u) => QTR_stop(n).X && u > .15 && u < .75 ? { R: [5.4, 2.8, 1.2 + Math.sin(u * 9) * .3, 'sh'] } : null },
+    { d: 1.2, exit: n => { n.ti = (n.ti || 0) + 1; } }                                             // a breath, and on
+  ] });
 
 /* ---------- the annex (D123's rule): past the museum's five slots, the rest of the road stands in a room of its own
  * through an arch at the west end of the museum's north wall, two to a column, snaking, numbered on ---------- */
