@@ -78,7 +78,7 @@ Pick one to see it drawn by the engine beside the hero, turn it, edit its text a
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.134.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.135.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -166,7 +166,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.134.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.135.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -7598,16 +7598,22 @@ class Platformer {
      *  ladder; jumped, landed: it jumped or landed this step; air: in the air, not climbing; stun: seconds of
      *  knockback left (no control); drop: seconds left of dropping through a one-way platform; dashing: seconds of
      *  dash left; downed: a hard hit threw it down, until it is up again; mercy: seconds left in which hits miss
-     *  (knock: section 16d) */
+     *  (knock: section 16d); stomped: 'stomp' or 'slam' on the step it came down on a thing's top and sprang off it
+     *  (stomp: section 16e), else false; stompN: how many it has stomped since it last stood on the ground */
     Object.assign(this, {
       x: 0, y: 0, z: 0, vx: 0, vz: 0, w: 8, h: 22,
       run: 95, accel: 900, decel: 1100, airAccel: 650, jump: 285, gravity: 800, fallGravity: 1150, maxFall: 330,
       cut: .45, coyote: .09, buffer: .13, climb: 70, airJumps: 0, wallJump: false, wallSlide: 70, dash: 0, dashTime: .22,
       facing: 1, onGround: false, climbing: false, jumped: false, landed: false, air: false, stun: 0, drop: 0, dashing: 0,
-      downed: false, mercy: 0
+      downed: false, mercy: 0, stomped: false, stompN: 0
     }, o);
     this._coy = 0; this._airJ = 0; this._cut = true; this._dashCD = 0;
   }
+  /** come down on a thing's top and spring off it (stomps: section 16e): if (hero.stomp(foe)) hurt(foe). thing:
+   *  { x, z, w, h } (x its middle, z its feet; vz when it moves up or down); o: { bounce: the share of its jump speed it
+   *  springs with (1), reach, band }. Returns 'stomp', 'slam' (out of a slam) or false; false in a kit whose game never
+   *  calls it */
+  stomp(thing, o) { return !!this._smHit && this._smHit(thing, o || {}); }
   /** a hit. knock(dir, speed, up, stun) pushes the body the way dir (-1 or 1) and it flinches without control for
    *  stun seconds: it always lands, as ever. knock(from, o) is the fuller hit (section 16d), the Mover's by the same
    *  names. from: who or what hit it (anything with an x: it is thrown the other way) or the way it is thrown (-1 or
@@ -7688,7 +7694,7 @@ class Platformer {
     return null;
   }
   /** state for Humanoid.update: rig.update(dt, hero.rigState({ attack })) */
-  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._travRig && this._travRig(extra), extra); }   // (the further moves' poses: section 16c)
+  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._travRig && this._travRig(extra), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, extra); }   // (the further moves' poses: section 16c; springing off a stomp: 16e)
   /** move it one step: ctl is game.input or an intent { x: -1..1, jump, jumpPressed, up, down, dash } (enemies,
    *  bots); solids: moving platforms [{ x, z, w, h, vx, vz }] to stand on */
   update(dt, level, ctl = {}, solids) {
@@ -7699,6 +7705,7 @@ class Platformer {
     } else { ix = ctl.x || 0; jumpHeld = !!ctl.jump; jumpPressed = !!ctl.jumpPressed; up = !!ctl.up; down = !!ctl.down; dashPressed = !!ctl.dash; }
     if (Math.abs(ix) < .25) ix = 0;
     const wasGround = this.onGround; this.jumped = false; this.landed = false;
+    if (this.stomped || this.stompN || this._smT > 0) this._smNew(dt, wasGround);   // (after a stomp: section 16e)
     this.stun -= dt; this.drop -= dt; this._dashCD -= dt; if (this.stun <= 0) this._knS = false;   // (_knS: the stun is a hit's)
     const ok = this.stun <= 0;
     // the further moves (section 16c: crouch, ledges, clinging, water, ropes, bars, swinging, momentum) may take the step
@@ -8210,6 +8217,11 @@ Object.assign(Platformer.prototype, {
     }
     if (ok && !this.climbing && !this.rolling) {
       if (!g) {
+        if (c.jumpPressed && this._smT > .32 - this.coyote && this._ac('chain') && !c.down) {   // a jump pressed as it comes down on a head (a stomp: section 16e): the chain's next
+          const n = this._acChain === 2 && Math.abs(this.vx) > run * .5 ? 3 : 2, B = this.chainBoost || [1.15, 1.32];
+          this._acChain = 2; this.jumpN = n;
+          return leap(J * B[n - 2], this.vx, n === 3 ? 'triple' : 'double', n === 3 ? { dir: 1, tuck: 1 } : null, true);
+        }
         if (this._acDnP && this._ac('slam') && this._acAir > .06 && this.drop <= 0) { this.trick = 'slam'; this._acPh = 1; this._acT = 0; this._acFlip = null; this._acChain = 0; this.vx = 0; this.vz = Math.max(this.vz * .25, 50); this.dashing = 0; return step(); }
         if (c.dashPressed && this._ac('dive') && !this._acDove && (!this.dash || c.down)) return dive();
       } else if (c.jumpPressed) {
@@ -8247,15 +8259,16 @@ Object.assign(Platformer.prototype, {
 // and the lively reactions' (any game may ask for them too): push and wallslide (how far ahead of its middle the wall
 // is, or true), teeter (1: a drop ahead, -1: behind), look (looking up), stretch (0..1), tap (a foot tapping), sit, doze
 // (with sit), flail (0..1: a long fall), balance (the arms out wide, along a beam), pant (out of breath: bent over, the
-// hands on the knees), shimmy (with hang: along the lip, 1 to its right, -1 to its left: hand over hand)
+// hands on the knees), shimmy (with hang: along the lip, 1 to its right, -1 to its left: hand over hand), spring (0..1:
+// springing up off what it stomped, the knees snatched up and the arms flung out wide)
 function _movePose(dt, s) {
   const crawl = !!s.crawl, swim = !!s.swim, swing = s.swing !== undefined && s.swing !== null, dive = s.dive !== undefined && s.dive !== null && s.dive !== false;
   if (swim) this._afl = !!s.afloat;
   this._crawlW = approach(this._crawlW || 0, crawl ? 1 : 0, dt * 8); this._swimW = approach(this._swimW || 0, swim ? 1 : 0, dt * 6); this._swingW = approach(this._swingW || 0, swing ? 1 : 0, dt * 14);
-  const A = this._acW || (this._acW = { dive: 0, slide: 0, slam: 0, leap: 0, reach: 0, skid: 0, tuck: 0, push: 0, wall: 0, teeter: 0, look: 0, stretch: 0, tap: 0, sit: 0, doze: 0, flail: 0, hold: 0, toss: 0, balance: 0, pant: 0, shimmy: 0 }); let aw = 0;
+  const A = this._acW || (this._acW = { dive: 0, slide: 0, slam: 0, leap: 0, reach: 0, skid: 0, tuck: 0, push: 0, wall: 0, teeter: 0, look: 0, stretch: 0, tap: 0, sit: 0, doze: 0, flail: 0, hold: 0, toss: 0, balance: 0, pant: 0, shimmy: 0, spring: 0 }); let aw = 0;
   if (s.teeter) this._lvT = Math.sign(s.teeter); if (s.push || s.wallslide) this._lvD = typeof (s.push || s.wallslide) === 'number' ? s.push || s.wallslide : 4.5;
   for (const [k, on, rate] of [['dive', dive, 12], ['slide', s.slide, 10], ['slam', s.slam, 16], ['leap', s.leap, 9], ['reach', s.reach, 9], ['skid', s.skid, 14], ['tuck', s.flip && s.aerial ? Math.min(1, Math.sin(Math.abs(s.flip) * Math.PI) * 1.6) * (s.tuck === undefined ? 1 : s.tuck) : 0, 24],
-    ['push', !!s.push, 10], ['wall', !!s.wallslide, 14], ['teeter', !!s.teeter, 8], ['look', s.look, 8], ['stretch', s.stretch, 12], ['tap', s.tap, 8], ['sit', s.sit, 4], ['doze', s.doze, 1.5], ['flail', s.flail, 8], ['hold', !!(s.hold && s.hold.length), 16], ['toss', !!s.toss, 18], ['balance', !!s.balance, 7], ['pant', !!s.pant, 5], ['shimmy', !!s.shimmy, 10]]) aw += A[k] = approach(A[k], +on || 0, dt * rate);
+    ['push', !!s.push, 10], ['wall', !!s.wallslide, 14], ['teeter', !!s.teeter, 8], ['look', s.look, 8], ['stretch', s.stretch, 12], ['tap', s.tap, 8], ['sit', s.sit, 4], ['doze', s.doze, 1.5], ['flail', s.flail, 8], ['hold', !!(s.hold && s.hold.length), 16], ['toss', !!s.toss, 18], ['balance', !!s.balance, 7], ['pant', !!s.pant, 5], ['shimmy', !!s.shimmy, 10], ['spring', s.spring, 22]]) aw += A[k] = approach(A[k], +on || 0, dt * rate);
   if (!s.flail && !s.air) A.flail = 0;   // (landed: the flailing stops at once)
   const cw = this._crawlW, sw = this._swimW, gw = this._swingW; if (!(sw > 0)) this._swBk = 0;
   if (!(cw > 0 || sw > 0 || gw > 0 || aw > 0)) return;
@@ -8307,6 +8320,8 @@ function _movePose(dt, s) {
       if (A.tuck > 0) limb(S, A.tuck, [U * .8 + 1.2, side * (hh + 1.6), hz + U * .25 - 2], [U * .3, side * (sh + 1.6), hz + o.torso * .45], [U * .8, side * (hh + .5), hz + U * .3], [U * .8 - L * .3, side * hh, hz + U * .3 - L * .92]);
       // a chain's second jump: arms thrown up and wide, the right knee lifted
       if (A.reach > 0) limb(S, A.reach, [1, side * (sh + 4.2), top + armL * .72], [.2, side * (sh + 2.6), top + armL * .25], side > 0 ? [U * .75, hh, hz - U * .5] : [.6, -hh, hz - U * .98], side > 0 ? [U * .75 - 1.2, hh, hz - U * .5 - L * .95] : [-2.2, -hh, hz - U - L * .93]);
+      // springing off a stomp: the knees snatched up under it, the arms flung out wide
+      if (A.spring > 0) limb(S, A.spring, [.8, side * (sh + armL * .8), top + armL * .34], [.3, side * (sh + armL * .42), top + armL * .05], [U * .7, side * (hh + 1.3), hz - U * .24], [U * .2, side * (hh + .7), hz - U * .24 - L * .82]);
       // a slam's drop: seated, legs out ahead and down, arms trailing up
       if (A.slam > 0) limb(S, A.slam, [-1.5, side * (sh + 2), top + armL * .85], [-.6, side * (sh + 1.6), top + armL * .4], [U * .8, side * (hh + .8), hz - U * .15], [U * .8 + L * .55, side * (hh + .5), hz - U * .15 - L * .8]);
     }
@@ -8523,6 +8538,61 @@ Object.assign(Platformer.prototype, {
     else if (U < .8) { st.down = .45 * (1 - (U - .52) / .28); st.pose = 'kneel'; st.expr = null; }
     else { st.pose = (U - .8) / .22 < .45 ? 'kneel' : null; st.expr = null; }
     return st;
+  }
+});
+
+/* =============================================================================
+ * 16e. PLATFORMER STOMPS  the side views' body comes down on a thing's top and springs off it, as the ground views'
+ *    does (section 17k), by the same names. The game says what can be stomped and what it costs the thing:
+ *      for (const f of foes) {
+ *        if (hero.stomp(f)) hurt(f);                                                       // onto its head: it springs off
+ *        else if (!hero.invulnerable && E.overlapBox(hero, f)) { hp--; hero.knock(f); }    // any other touch
+ *      }
+ *    stomp(thing, o) is true on the step the body, falling, has its feet on the thing's top: { x, z, w, h } (x its
+ *    middle, z its feet, as the body's own box: an E.Platformer, a solid, a box of your own). It is thrown up to
+ *    rise as high over that top as a jump takes it (it is not moved: a ceiling stops it as it stops a jump), and
+ *    that is a jump: let go of the button for a short hop, hold it to go as high as a jump. A jump pressed as it
+ *    lands (its buffer before, its coyote time after) is a jump off the head (with acrobatics the next jump of a
+ *    chain: a double, then a triple at a run), and its jumps in the air (airJumps) and its dive are its own again.
+ *    Out of a slam it returns 'slam' (a harder stomp, the game's to reward) and springs a fifth higher. stomped is
+ *    'stomp' or 'slam' on that step, and stompN counts the things stomped since it last stood on the ground (a
+ *    combo's score). It does not stomp on the ground, rising, head first (a dive, a slide), knocked, afloat, or
+ *    holding on to a ledge, a rope, bars, a ladder or a wall; a thing that is carried is not stomped. Two things
+ *    under its feet on one step are both stomped, with one spring. The thing is the game's: stomp changes nothing
+ *    of it, so hurt it, squash it or take it away (one left in place with { bounce: 0 } is stomped again each step)
+ *      o: { bounce: the share of its jump speed it springs with (1; hero.stompBounce sets it for good; 0: none),
+ *           reach: how far past the thing's sides its box still lands on it (1), band: how far under the top its
+ *           feet may be (half the thing's height, 4 to 10; deeper the faster it falls) }
+ *    A thing that moves up or down says so with vz: what counts is how fast the two close, and a rising thing
+ *    throws the body the higher. The rig springs (its state: spring, 1 easing to 0 over a third of a second). In a
+ *    section of its own: a kit whose game never calls stomp leaves it out
+ * ============================================================================= */
+Object.assign(Platformer.prototype, {
+  // stomp(thing, o): see hero.stomp
+  _smHit(thing, o) {
+    if (!thing || thing === this || thing === this.holding || thing.heldBy || this.heldBy) return false;
+    if (this.onGround || this.climbing || this.hanging || this.climbUp || this.clinging || this.onRope || this.onBars || this.swinging || this.swimming || this.rolling || this.downed || (this.stun > 0 && this._knS)) return false;
+    const t = this.trick; if (t === 'dive' || t === 'slide') return false;   // (head first)
+    const tw = thing.w || 8, th = thing.h || 8, top = thing.z + th, more = !!this.stomped, v = (more ? this._smF : this.vz) - (thing.vz || 0);   // (more: another thing on the step of a stomp, by the fall it had)
+    if (!(v < 0)) return false;
+    const reach = o.reach === undefined ? 1 : o.reach, band = (o.band || clamp(th * .5, 4, 10)) - v / 40;
+    if (Math.abs(this.x - thing.x) * 2 >= this.w + tw + reach * 2 || this.z > top + 1 || this.z < top - band) return false;
+    const slam = t === 'slam' || this.stomped === 'slam', k = (o.bounce !== undefined ? o.bounce : this.stompBounce !== undefined ? this.stompBounce : 1) * (slam ? 1.2 : 1);
+    if (!more) this._smF = this.vz;
+    if (this._acEnd && (t || this._acFlip)) this._acEnd();
+    this._acDove = false;   // (it may dive again)
+    const b = this.jump * k + Math.max(0, thing.vz || 0);   // (it is not moved: it springs the harder by what it has sunk under the top, to rise as high over it)
+    this.vz = Math.max(more ? this.vz : 0, b > 0 ? Math.sqrt(Math.max(0, b * b + 2 * this.gravity * (top - this.z))) : 0);
+    this._cut = !(this.vz > 0); this.onGround = false; this._coy = this.coyote; this._airJ = this.airJumps;   // (a jump: the button let go cuts it short; a jump pressed now is one off the head)
+    this._smT = this.vz > 0 ? .32 : 0; this.stompN = (this.stompN || 0) + 1;
+    return this.stomped = slam ? 'slam' : 'stomp';
+  },
+  // each step after a stomp: the step's word goes, the spring's moment runs out, and the count ends where it stands
+  // or takes hold of something
+  _smNew(dt, g) {
+    const over = g || this.stun > 0 || this.climbing || this.hanging || this.climbUp || this.clinging || this.onRope || this.onBars || this.swinging || this.swimming;
+    this.stomped = false; if (over) this.stompN = 0;
+    this._smT = over ? 0 : Math.max(0, (this._smT || 0) - dt);
   }
 });
 
@@ -8869,13 +8939,15 @@ class Mover extends Body {
      *  (26); tire.swim: stamina a second afloat costs (0: none); ledge: it catches ledges (true; { lower: false } or
      *  { mantle: false } leaves a part out: section 17j); hanging: the face whose lip it hangs from (map.wall's), or
      *  null; caught: true on the step it takes hold of a lip; shimmySpeed: its speed along a lip, hand over hand (22);
-     *  tire.hang: stamina a second hanging costs (0: none) */
+     *  tire.hang: stamina a second hanging costs (0: none); stomped: 'stomp' or 'slam' on the step it came down on a
+     *  thing's top and sprang off it (stomp: section 17k), else false; stompN: how many it has stomped since it last
+     *  stood on the ground */
     Object.assign(this, { walk: 50, run: 85, sprintSpeed: 125, sneak: 32, accel: 700, airAccel: 260, jumpSpeed: 220, coyote: .1, buffer: .12, climb: true, climbMax: 82,
       vault: 14, gapAssist: true, hopMax: 48, rollAt: 26, hurtAt: 72, turn: 14, facing: 0, crouch: false, sprinting: false, action: null, fell: 0, hurt: false,
       inHazard: false, lastSafe: null, climbAny: false, climbSpeed: 34, wall: null, glide: false, glideMin: 24, glideSink: 26, glideSpeed: 72, lift: 0, gliding: false,
       staminaMax: 0, staminaRegen: 35, tire: Object.assign({}, MOVER_TIRE), exhausted: false, acrobatics: false, trick: null, jumpN: 0, skidding: false, slammed: false, bonked: false,
       grab: false, holding: null, lifting: false, threw: false, lively: false, pushing: null, teetering: null, balancing: false, panting: false, fidget: null, idle: 0,
-      falling: 0, stun: 0, downed: false, mercy: 0, swim: false, swimming: false, splash: 0, ledge: false, hanging: null, caught: false, shimmySpeed: 22 }, o);
+      falling: 0, stun: 0, downed: false, mercy: 0, swim: false, swimming: false, splash: 0, ledge: false, hanging: null, caught: false, shimmySpeed: 22, stomped: false, stompN: 0 }, o);
     if (this.stamina === undefined) this.stamina = this.staminaMax;   // stamina: what is left (full to start)
     this._coy = 0; this._jb = 0; this._peak = this.z; this._land = 0; this._leap = false;
   }
@@ -8903,6 +8975,10 @@ class Mover extends Body {
   /** set what it holds down on the floor just ahead (behind, when there is no room ahead). Returns the thing, or null
    *  when it holds nothing, is in the air or has no free floor for it */
   putDown() { return this.grab && this._gbDown ? this._gbDown() : null; }
+  /** come down on a thing's top and spring off it (stomps: section 17k): if (hero.stomp(foe)) hurt(foe). thing:
+   *  anything with x, y, r and h (z: its feet, 0 by default; vz when it moves up or down); o: { bounce: the share of its
+   *  jump speed it springs with (.8), reach, band }. Returns 'stomp', 'slam' (out of a slam) or false */
+  stomp(thing, o) { return !!this._smHit && this._smHit(thing, o || {}); }
   /** a hit that lands (hits: section 17h). from: who or what hit it (anything with x and y: it is thrown the other way),
    *  or the way it is thrown (an angle or [dx, dy]). It is shoved back and flinches (stun: seconds without control), or
    *  with { down: true } is thrown onto its back, lies there and gets up (downed, until it stands). o: { speed, up: the
@@ -8935,6 +9011,7 @@ class Mover extends Body {
     this._lvX = this._lvY = 0; this._lvB = false;   // (what was asked of it this step, for the reactions)
     if (this.grab && this._gbPre && !this._gbIn && this._gbPre(dt, map, ctl, view)) return this;   // (its hands full: section 17f)
     this.fell = 0; this.hurt = false; this._land = 0; this.caught = false;
+    if (this.stomped || this.stompN || this._smT > 0) this._smNew(dt);   // (after a stomp: section 17k)
     if (this.heldBy) { this.hanging = null; return this; }   // carried: its carrier places it (and it has let go of any lip)
     if (!this.lastSafe && map && this.onGround && !this.action && map.standable(this.x, this.y, this.z, this.r)) this.lastSafe = { x: this.x, y: this.y, z: this.z };   // (where it starts, before a jump on its first step)
     let mx = 0, my = 0, sprint = false, jumpPressed = false, crouchPressed = false, raw = [0, 0];
@@ -8959,6 +9036,7 @@ class Mover extends Body {
     if (this.wall) { this._climbStep(dt, map, raw, v, jumpPressed, crouchPressed); return this; }
     if (this.hanging && this._lgStep) { this._lgStep(dt, map, mx, my, jumpPressed, crouchPressed); return this; }   // (hanging from a ledge: section 17j)
     if (this.swimming && this._swStep && this._swStep(dt, map, mx, my, sprint)) return this;   // (afloat: section 17i)
+    if (this._smT > 0 && this._jb > 0 && !this.onGround) this._smJump(mx, my, ac);   // (a jump pressed as it comes down on a head: section 17k)
     if (ac && map && this._acro(dt, map, mx, my, ctl)) return this;   // (a trick took the step)
     if (this._jb > 0 && !this.onGround && this._coy <= 0 && this.climbAny && map && this._latch(map)) { this._jb = 0; this.gliding = false; if (ac) this._acEnd(); return this; }   // a jump press in the air at a wall
     if (this.gliding && (this.onGround || this._jb > 0 || !this._tire('glide', dt))) { this.gliding = false; if (!this.onGround) this._jb = 0; }   // a press closes it
@@ -9116,7 +9194,7 @@ class Mover extends Body {
     if (this.hanging && this._lgRig) return this._lgRig(extra);   // (from a ledge: section 17j)
     if (this.wall) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, climb: true }, extra);
     if (this.gliding) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: 0, facing: this.facing, hang: true, hangZ: 36 }, extra);   // under the sail
-    return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, crouch: this.crouch, sprint: this.sprinting, land: this._land }, this.lively && this._lvRig ? this._lvRig(extra) : null, this._acRig && this._acRig(), this._gbRig && this._gbRig(), extra);   // (the reactions' poses: section 17g; the acrobatic moves': 17e; a held thing and a throw: 17f)
+    return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, crouch: this.crouch, sprint: this.sprinting, land: this._land }, this.lively && this._lvRig ? this._lvRig(extra) : null, this._acRig && this._acRig(), this._gbRig && this._gbRig(), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, extra);   // (the reactions' poses: section 17g; the acrobatic moves': 17e; a held thing and a throw: 17f; springing off a stomp: 17k)
   }
 }
 E.Mover = Mover;
@@ -9773,6 +9851,69 @@ Object.assign(Mover.prototype, {
   // the rig's state hanging (rigState's): the hands on the lip, going hand over hand along it; lowering itself, it kneels
   // at the edge first
   _lgRig(extra) { const E = this._lgE, kneel = !!E && E.low && E.t < E.d * .35; return Object.assign({ x: this.x, y: this.y, z: this.z, vx: 0, vy: 0, vz: 0, facing: this.facing, air: false, hang: !kneel, hangZ: this.hanging.top - this.z, crouch: kneel, shimmy: this._lgS || 0 }, extra); }
+});
+
+/* =============================================================================
+ * 17k. MOVER STOMPS  the ground views' body comes down on a thing's top and springs off it, as the Platformer does
+ *    (section 16e), by the same names. The game says what can be stomped and what it costs the thing:
+ *      for (const f of foes) {
+ *        if (hero.stomp(f)) hurt(f);                                                                    // onto its head: it springs off
+ *        else if (!hero.invulnerable && E.overlap(hero, f) && hero.z < f.z + f.h) { hp--; hero.knock(f); }   // any other touch
+ *      }
+ *    stomp(thing, o) is true on the step the body, falling, has its feet on the thing's top: anything with x, y, r
+ *    and h (z: its feet, 0 by default; an E.Body, an E.Mover, a slime of your own). It springs up to rise as high
+ *    over that top as .8 of its jump speed takes it (it is not moved), and the fall it had is forgotten: a fall is
+ *    measured from there, so a long drop onto a head does not hurt. A jump pressed as it lands (its buffer before,
+ *    its coyote time after) is a jump off the head: a jump's full height, and with acrobatics the next jump of a
+ *    chain (a double, then a triple at a run). Out of a slam it returns 'slam' (a harder stomp, the game's to
+ *    reward) and springs a fifth higher. stomped is 'stomp' or 'slam' on that step, and stompN counts the things
+ *    stomped since it last stood on the ground (a combo's score). A glide closes on a stomp. It does not stomp on
+ *    the ground, rising, head first (a dive, a slide), knocked, afloat, on a wall, from a ledge or in an action; a
+ *    thing that is carried is not stomped. Two things under its feet on one step are both stomped, with one
+ *    spring. The thing is the game's: stomp changes nothing of it, so hurt it, squash it or take it away (one left
+ *    in place with { bounce: 0 } is stomped again each step)
+ *      o: { bounce: the share of its jump speed it springs with (.8; hero.stompBounce sets it for good; 0: none),
+ *           reach: how far past the two radii it still lands on it (1), band: how far under the top its feet may be
+ *           (half the thing's height, 4 to 10; deeper the faster it falls) }
+ *    A thing that moves up or down says so with vz: what counts is how fast the two close. The rig springs (its
+ *    state: spring, 1 easing to 0 over a third of a second). In a section of its own: a kit whose game never calls
+ *    stomp leaves it out
+ * ============================================================================= */
+if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the spring is its pose: a kit without the Platformer keeps it for this)
+Object.assign(Mover.prototype, {
+  // stomp(thing, o): see mover.stomp
+  _smHit(thing, o) {
+    if (!thing || thing === this || thing === this.holding || thing.heldBy || this.heldBy) return false;
+    if (this.onGround || this.action || this.wall || this.hanging || this.swimming || this.inHazard || this.downed || this.stun > 0) return false;
+    const t = this.trick; if (t === 'dive' || t === 'slide') return false;   // (head first)
+    const tr = thing.r === undefined ? 5 : thing.r, th = thing.h === undefined ? 16 : thing.h, top = (thing.z || 0) + th, more = !!this.stomped, v = (more ? this._smF : this.vz) - (thing.vz || 0);   // (more: another thing on the step of a stomp, by the fall it had)
+    if (!(v < 0)) return false;
+    const reach = o.reach === undefined ? 1 : o.reach, band = (o.band || clamp(th * .5, 4, 10)) - v / 40;
+    if (Math.hypot(this.x - thing.x, this.y - thing.y) >= (this.r || 5) + tr + reach || this.z > top + 1 || this.z < top - band) return false;
+    const slam = t === 'slam' || this.stomped === 'slam', k = (o.bounce !== undefined ? o.bounce : this.stompBounce !== undefined ? this.stompBounce : .8) * (slam ? 1.2 : 1);
+    if (!more) this._smF = this.vz;
+    this.trick = null; this._acFl = null; this._acPh = 0; this._acDv = false;   // (a trick ends here, and it may dive again)
+    if (this.acrobatics) { this._acW = 0; if (!this._acN) this._acN = 1; this._acZ0 = top; }   // (a jump off the head is the chain's next)
+    const b = this.jumpSpeed * k + Math.max(0, thing.vz || 0);   // (it is not moved: it springs the harder by what it has sunk under the top, to rise as high over it)
+    this.vz = Math.max(more ? this.vz : 0, b > 0 ? Math.sqrt(Math.max(0, b * b + 2 * this.gravity * (top - this.z))) : 0);
+    this._peak = this.z; this.onGround = this.gliding = this._leap = false; this._coy = 0;
+    if (this._jb > 0) this._jb = this.buffer;   // (a jump pressed a moment ago: kept for the step to come, a jump off the head)
+    this._smT = this.vz > 0 ? .32 : 0; this.stompN = (this.stompN || 0) + 1;
+    return this.stomped = slam ? 'slam' : 'stomp';
+  },
+  // each step after a stomp: the step's word goes, the spring's moment runs out, and the count ends where it stands
+  // or takes hold of something
+  _smNew(dt) {
+    const over = this.onGround || this.action || this.wall || this.hanging || this.swimming || this.inHazard || this.heldBy || this.stun > 0;
+    this.stomped = false; if (over) this.stompN = 0;
+    this._smT = over ? 0 : Math.max(0, (this._smT || 0) - dt);
+  },
+  // a jump pressed as it lands on a head (update's): a jump off the head, the next of a chain's with acrobatics
+  _smJump(mx, my, ac) {
+    if (this._smT <= .32 - this.coyote) return;
+    this._jb = 0; this.vz = this.jumpSpeed; this._peak = this.z; this.gliding = false;
+    if (ac) this._acJump(mx, my, Math.hypot(mx, my) > .08);
+  }
 });
 
 /* =============================================================================

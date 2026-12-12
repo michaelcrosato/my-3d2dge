@@ -55,6 +55,7 @@ const DIET = [
   { part: 'platformmap', sections: ['16'] },                  // E.PlatformMap (side-scroller levels), E.TILES
   { part: 'platformer', sections: ['16b', '16c'] },           // E.Platformer, and its further moves and their poses
   { part: 'platformerhits', sections: ['16d'], entries: ['knock'], names: ['knock'], with: 'platformer' },   // the Platformer's fuller hits (knock(from, o): a knock-down, the get-up, the mercy after): only for a kit that calls knock
+  { part: 'platformerstomp', sections: ['16e'], entries: ['stomp'], with: 'platformer' },   // the Platformer's stomps (stomp(thing): down on a thing's top and sprung off it): only for a kit that calls stomp
   { part: 'headturn', sections: ['11b'], entries: ['headYaw', 'headPitch', 'lively'], names: ['lookAt', 'lively'] },   // a Humanoid's head turned to look at something: only for a kit that writes the rig state's lookAt as an option ({ lookAt: thing }), reads rig.headYaw / rig.headPitch, or writes or reads lively (a lively body's head moves by itself: the reaction 'head') (lookAt is not an entry: the 3D engine's camera has a lookAt of its own)
   { part: 'body', sections: ['17'] },                         // E.Body
   { part: 'shapes', sections: ['21e'], via: ['r'] },          // E.SHAPES, r.shape (on the renderer: the grid's grid.shape is not it); the core library's shapes go with it, its materials stay (a roof: 'cobble')
@@ -66,6 +67,7 @@ const DIET = [
   { part: 'moverhits', sections: ['17h'], entries: ['knock'], names: ['knock'], with: 'thirdperson' },   // the Mover's hits (knock: a flinch, a knock-down, the get-up, the mercy after): only for a kit that calls knock
   { part: 'moverswim', sections: ['17i'], entries: ['swim', 'swimming'], names: ['swim'], with: 'thirdperson' },   // the Mover's swimming (deep water open to it, the swim at the surface): only for a kit that writes swim or reads swimming
   { part: 'moverledge', sections: ['17j'], entries: ['hanging'], names: ['ledge'], with: 'thirdperson' },   // the Mover's ledges (a lip caught, the hang, the shimmy, lowering off an edge): only for a kit that writes ledge or reads hanging
+  { part: 'moverstomp', sections: ['17k'], entries: ['stomp'], with: 'thirdperson' },   // the Mover's stomps (stomp(thing): down on a thing's top and sprung off it): only for a kit that calls stomp
   { part: 'bullets', sections: ['18'] },                      // E.Bullets, E.pattern
   { part: 'hash', sections: ['19'] },                         // E.SpatialHash
   { part: 'gpu', sections: ['22'], entries: ['enableGPU'] },  // GPU lighting: only through game.enableGPU

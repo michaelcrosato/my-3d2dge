@@ -5,6 +5,39 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.135.0 (2026-12-12)
+
+- **Animation**: the hero stomps. Both bodies come down on a thing's top and spring off it: each step, for each
+  enemy, `if (hero.stomp(f)) hurt(f); else if (touching) hero.knock(f);`. `stomp` is true on the one step the body,
+  falling, has its feet on the thing's top, and it is thrown up from there: the side views' `E.Platformer` as high
+  over that top as a jump takes it (hold jump for the whole height, let go for a short hop), the ground views'
+  `E.Mover` to .8 of a jump. A jump pressed as it lands is a jump off the head, and with `acrobatics` the chain's
+  next jump (a double, then a triple at a run), so a row of enemies is a staircase. Out of a slam it returns
+  `'slam'` and springs a fifth higher. For a third of a second the rig snatches its knees up and flings its arms
+  wide (`spring` in the rig's state).
+- **Engine**: `hero.stomped` is `'stomp'` or `'slam'` on that step, and `hero.stompN` counts the things stomped since
+  it last stood on the ground (a combo's score). The Platformer has its air jumps and its dive back after a stomp;
+  the Mover forgets the fall it had, so a long drop onto a head does not hurt, and a glide closes.
+  `{ bounce }` sets the share of its jump speed it springs with (`hero.stompBounce` for good; 0 for a crate it
+  breaks through), `{ reach }` how far past the thing's sides it still lands, `{ band }` how far under the top its
+  feet may be. The body is not moved onto the top: it springs the harder for what it sank, so it rises as high
+  wherever the step found it. A thing is `{ x, z, w, h }` in a side view and anything with `x`, `y`, `r`, `h` (and
+  `z`) in a ground view; one that moves up or down says so with `vz`. `stomp` changes nothing of the thing. It does
+  not stomp on the ground, rising, head first, knocked, afloat, or holding on to a ledge, a rope, bars, a ladder or
+  a wall, and a carried thing is not stomped.
+- **Engine**: a game that never calls `stomp` is as it was: both bodies and their rigs are as in 0.134.0, state for
+  state, joint for joint and pixel for pixel (each body has two new members, `stomped` and `stompN`). A kit
+  carries the stomps only when its game calls `stomp`. The kits in the repository do not: the three with the
+  Platformer grow by the API card's new line and the hooks for it (1158 or 1165 bytes), the one with the Mover by
+  586, the others by the names of the two sections they leave out (41 or 48 bytes). The starters keep their own
+  stomp, written by hand. The agent edition does not have the stomps.
+- **Tools**: `tools/stomp-test.mjs` (110 checks on both bodies: the stomp and its one step, what is no stomp, long
+  falls at 120 and 60 steps a second, a jump off the head and its window, the count, a slam, the chain, what stops
+  it, things that move, its numbers, the figure and its drawing in all six views, a body that never stomps going
+  step for step as before, and 80000 random steps among many things), run by `npm run test:stomp` and by
+  `npm test`. It needs no browser.
+- **Docs**: the API card and the guide describe `stomp` for both bodies; the guide's side-view notes point to it.
+
 ## 0.134.0 (2026-12-12)
 
 - **Animation**: the roaming hero catches a ledge it falls just short of. `new E.Mover({ ledge: true })` and, in the
