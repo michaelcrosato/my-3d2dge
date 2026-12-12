@@ -55,6 +55,7 @@ const DIET = [
   { part: 'platformmap', sections: ['16'] },                  // E.PlatformMap (side-scroller levels), E.TILES
   { part: 'platformer', sections: ['16b', '16c'] },           // E.Platformer, and its further moves and their poses
   { part: 'platformerhits', sections: ['16d'], entries: ['knock'], names: ['knock'], with: 'platformer' },   // the Platformer's fuller hits (knock(from, o): a knock-down, the get-up, the mercy after): only for a kit that calls knock
+  { part: 'headturn', sections: ['11b'], entries: ['headYaw', 'headPitch'], names: ['lookAt'] },   // a Humanoid's head turned to look at something: only for a kit that writes the rig state's lookAt as an option ({ lookAt: thing }) or reads rig.headYaw / rig.headPitch (lookAt is not an entry: the 3D engine's camera has a lookAt of its own)
   { part: 'body', sections: ['17'] },                         // E.Body
   { part: 'shapes', sections: ['21e'], via: ['r'] },          // E.SHAPES, r.shape (on the renderer: the grid's grid.shape is not it); the core library's shapes go with it, its materials stay (a roof: 'cobble')
   { part: 'solids', sections: ['21g'], entries: ['solid', 'solids'], with: 'tilemap', proto: false },   // map.solid; its collide, groundAt and heightAt wrap the map's own

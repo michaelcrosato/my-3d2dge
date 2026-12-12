@@ -5,6 +5,29 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.130.0 (2026-12-12)
+
+- **Animation**: a figure's head turns to look at something. `rig.update(dt, hero.rigState({ lookAt: coin }))` and
+  the hero glances at the coin it runs past; `guard.update(dt, { x, y, z, facing, lookAt: hero })` and a guard's head
+  follows the hero. The head eases there and eases back when the key is gone (about a third of a second each way),
+  as far as a neck turns: 72 degrees to a side, 40 up, 34 down. For something behind, it looks over the shoulder the
+  camera sees and stays on that side until the thing is clearly on the other. Only the head turns, with its face,
+  hair, ears and hat: no joint moves, so it goes with every pose, attack, move and view, and it lets go by itself in
+  a roll or a flip, a crawl, a swim, a flinch, on the ground and while a motion clip plays.
+- **Engine**: `lookAt` in `Humanoid.update`'s state is a thing (`{ x, y, z }`: one with a height `h` is looked at near
+  its top, another rig at its head), a world point `[x, y, z]`, a ground direction `[dx, dy]` or `{ yaw, pitch }` in
+  radians (yaw + toward the right hand, pitch + up). `rig.headYaw` and `rig.headPitch` say where the head is turned
+  now. A rig that is never asked to look draws exactly as before. A kit carries the head turn only when its game
+  writes `lookAt` as an option or reads those two fields. The agent edition does not have it.
+- **Engine**: fixed: a figure updated with no place (`rig.update(dt, { facing })`, a figure in a menu) drew no cape,
+  no long hair and no ponytail, since they had nowhere to hang: it now stands at the origin (the agent edition has
+  this fix too).
+- **Tools**: `tools/lookat-test.mjs` (59 checks: a rig nobody asks to look, where it looks for every kind of target,
+  the neck's limits, something behind it, the ease at 30 to 240 steps a second, when it lets go, what turns and what
+  does not in every view and for every hair, hat and style, a Platformer and a Mover passing `lookAt`, targets with
+  no place and 12000 random steps), run by `npm run test:lookat` and by `npm test`. It needs no browser.
+- **Docs**: `AI_GUIDE.md` and `API.md` describe the head turn.
+
 ## 0.129.0 (2026-12-12)
 
 - **Animation**: the side views' hero (`E.Platformer`) takes a hit as the ground views' does, by the same names.

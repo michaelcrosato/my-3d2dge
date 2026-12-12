@@ -1,5 +1,5 @@
 /*!
- * my-3D2dge v0.129.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.130.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -87,7 +87,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.129.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.130.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -337,7 +337,7 @@ Object.assign(E, { clamp, lerp, approach, ease, wrap, wrapDiff, angDiff, lerpAng
    world, under the overlays; rot(spr, a, steps): a sprite turned (section 2b); frame(game, shx, shy): a split screen's
    viewports drawn (section 10j); pose(dt, s): the traversal moves' poses, on the rig (this; section 16c); pause(shell, acts):
    the pause menu's Save and Load (section 10k); FADES: the transitions by name (game.go's fade) */
-const HOOKS = { input: [], step: [], enter: [], draw: [], rot: null, frame: null, pose: null, pause: null }, FADES = {};
+const HOOKS = { input: [], step: [], enter: [], draw: [], rot: null, frame: null, pose: null, head: null, pause: null }, FADES = {};
 
 /* =============================================================================
  * 1b. MORE EASINGS  the rest of Penner's set, beside the core's (E.ease): in a section of its own, so a kit whose game eases
@@ -4774,6 +4774,9 @@ class Humanoid {
     this.sq = 0; this.sqV = 0; this.blink = 2; this.facing = 0; this.x = 0; this.y = 0; this.z = 0; this.J = {}; this._smear = null;
     /** capeL: the cape's left edge points (null until it has a cape and has moved) */
     this.capeL = null; this._airW = 0; this._pointW = 0; this._kicking = false;
+    /** headYaw: how far its head is turned to a side now, radians (+ toward its right hand: state lookAt turns it,
+     *  section 11b; 0 in a kit without it); headPitch: how far its head is tipped up (+) or down (-) now, radians */
+    this.headYaw = 0; this.headPitch = 0;
     this.solvePose();
   }
   /** a squash-and-stretch kick: + stretches (a jump), - squashes (a landing, a hit) */
@@ -4826,14 +4829,16 @@ class Humanoid {
    *   pose: 'cheer' | 'cast' | 'guard' | 'kneel' | 'crouch' | 'wave' | 'hips' | 'down' | 'die' | 'block' or one of
    *   E.Humanoid.pose's, tilt (radians: the whole body forward about the feet, a dive) and roll (sideways),
    *   stance: 'guard' | 'ready', down: 0..1, vz (with climb: the climbing speed), land: k (a heavy landing),
-   *   expr: 'smile' | 'shout' | 'angry' | 'wince', run: 0..1 (run in place)
+   *   expr: 'smile' | 'shout' | 'angry' | 'wince', run: 0..1 (run in place),
+   *   lookAt: what its head turns to look at (a thing, a world point [x, y, z], a ground direction [dx, dy] or
+   *   { yaw, pitch }: section 11b)
    */
   update(dt, s = {}) {
     const o = this.o;
     const un = this._unroll; if (un) { this._unroll = null; for (let i = 0; i < un.length; i += 4) { un[i].x = un[i + 1]; un[i].y = un[i + 2]; un[i].z = un[i + 3]; } }   // last step's roll turned the cloth for drawing only
     if (this.t > 0 && Math.hypot((s.x || 0) - this.x, (s.y || 0) - this.y, (s.z || 0) - this.z) > 24 * o.size) { this.capeL = null; this._hairPts = null; this.trail.length = 0; }   // teleported: cloth and hair start fresh
     /** expr: the face shown ('smile', 'shout', 'angry', 'wince'), or null */
-    this.t += dt; this.x = s.x; this.y = s.y; this.z = s.z || 0; this.facing = s.facing || 0; this.expr = s.expr || null;
+    this.t += dt; this.x = s.x || 0; this.y = s.y || 0; this.z = s.z || 0; this.facing = s.facing || 0; this.expr = s.expr || null;   // (a state with no place, a figure in a menu: the origin, so its cape and hair have somewhere to hang)
     const speed = s.run ? s.run * o.speedRef : Math.hypot(s.vx || 0, s.vy || 0);   // run: 0..1 runs in place (an RPG 'run away', a treadmill)
     // traversal: hang from a ledge (hangZ: its top above the feet), a sneaking crouch while moving, a sprint's lean, and a
     // heavy landing from land(); a roll (flip) turns the whole body after posing
@@ -4931,6 +4936,8 @@ class Humanoid {
     for (const id in HUMANOID_POSES) { const w = OW[id] = approach(OW[id] || 0, s.pose === id ? 1 : 0, dt * 9); if (w > 0) HUMANOID_POSES[id](this.J, w, this); }
     const tl = s.tilt || 0, rl = s.roll || 0;   // the whole body tilted forward (a dive, a fall) and rolled sideways (a cartwheel's lean), radians, about the feet
     if (tl || rl) { const ct = Math.cos(tl), st = Math.sin(tl), cr = Math.cos(rl), sr = Math.sin(rl); for (const k in this.J) { const q = this.J[k]; if (!q) continue; const f = q[0] * ct + q[2] * st, z0 = -q[0] * st + q[2] * ct; this.J[k] = [f, q[1] * cr + z0 * sr, -q[1] * sr + z0 * cr]; } }
+    if (HOOKS.head) HOOKS.head.call(this, dt, s);   // (the head turned to look at something, state lookAt: section 11b)
+    else if (s.lookAt) warn('lookAt', 'the head turn (lookAt) is left out of this kit (section 11b): the full engine has it');
     // weapon trail: remember where the blade (or fist, or foot) really went, so the smear works in every view
     const T = this.trail;
     for (const p of T) p.age += dt;
@@ -5286,15 +5293,17 @@ class Humanoid {
         if (o.hat) this._hat(g, Sp, J, r, H);
         return;
       }
-      const bald = hs === 'bald', hairBehind = back[2] < H[2];
+      const bald = hs === 'bald', hairBehind = back[2] < H[2], tip = !bald && this.headPitch > 0 && Sp(J.head, R * .9, 0, -R * .02), capBack = this._capBk = !!tip && tip[2] > H[2] && Math.hypot(cap[0] - tip[0], cap[1] - tip[1]) < r * (this._capBk ? .68 : .6);   // (capBack: a head tipped back toward the camera, section 11b: its crown would sit over the eyes, so it shows behind the face, and stays there until it is clear of them)
       if (!bald && hairBehind) disc2(back, r * .98, ht, false);
+      const hoodTip = () => { const tp = Sp(J.head, -R * 1.1, 0, R * .9); px.disc(g, tp[0], tp[1], r * .45, ht.base); };
+      if (capBack) { disc2(cap, r * .7, ht, false); if (o.hood) hoodTip(); }
       disc2(H, r * .9, st, false);
       if (r > 2.5) px.dot(g, H[0] - r * .45, H[1] - r * .4, st.lt);
       // ears on the side that faces the camera
       if (hs !== 'long' && !o.hood && r > 2) for (const sd of [-1, 1]) { const ear = Sp(J.head, -R * .05, sd * R * .92, -R * .1); if (ear[2] > H[2] - R * .2) { px.disc(g, ear[0], ear[1], Math.max(.6, r * .2), st.sh); } }
       if (!bald) {
         if (!hairBehind) disc2(back, r * .98, ht, false);
-        disc2(cap, r * .7, ht, false);   // the cap stops above the eyes; the fringe (bangs) covers the forehead
+        if (!capBack) disc2(cap, r * .7, ht, false);   // the cap stops above the eyes; the fringe (bangs) covers the forehead
         const bangs = o.face && o.face.bangs !== undefined ? o.face.bangs : .7, fringe = Sp(J.head, R * .6, 0, R * .56);   // bangs over the forehead (face.bangs 0..1), clear of the eyes
         if (bangs > 0 && fringe[2] > H[2]) { const fr = r * .42 * bangs; px.disc(g, fringe[0], fringe[1], fr, ht.sh); px.disc(g, fringe[0] - .5, fringe[1] - .5, Math.max(.4, fr - .8), ht.base); }
         if (hs === 'spiky') for (const [df, dr, dz] of [[-1, 0, .7], [-.6, .7, .75], [-.6, -.7, .75], [-.25, .42, 1.02], [-.25, -.42, 1.02], [-1.1, 0, .05]]) {   // spikes sweep up and back
@@ -5302,9 +5311,9 @@ class Humanoid {
           const vx = tip[0] - root[0], vy = tip[1] - root[1], l = Math.hypot(vx, vy) || 1, nx = -vy / l * r * .42, ny = vx / l * r * .42;
           px.poly(g, [[root[0] + nx, root[1] + ny], [tip[0], tip[1]], [root[0] - nx, root[1] - ny]], ht.sh); px.poly(g, [[root[0] + nx * .5 - .5, root[1] + ny * .5 - .5], [tip[0] - .5, tip[1] - .5], [root[0] - nx * .2, root[1] - ny * .2]], ht.base);
         }
-        px.dot(g, cap[0] - r * .35, cap[1] - r * .45, ht.hi); px.dot(g, cap[0] - r * .1, cap[1] - r * .55, ht.lt);
+        if (!capBack) { px.dot(g, cap[0] - r * .35, cap[1] - r * .45, ht.hi); px.dot(g, cap[0] - r * .1, cap[1] - r * .55, ht.lt); }
       }
-      if (o.hood) { const tp = Sp(J.head, -R * 1.1, 0, R * .9); px.disc(g, tp[0], tp[1], r * .45, ht.base); }
+      if (o.hood && !capBack) hoodTip();
       if (o.hat) this._hat(g, Sp, J, r, H);
       // face: eyes (with a catch-light when big enough), brows and a mouth, on the side facing the camera
       const big = o.face && o.face.eyes === 'big', eh = Math.max(1, Math.round(u * (big ? 1.4 : 1.05))), ew = u > 2.6 || (big && u > 1.8) ? 2 : 1;
@@ -5716,6 +5725,62 @@ E.knockback = (from, target, speed = 160, up = 0) => {
   if (typeof target.push === 'function') target.push(ix, iy, up);
   else { target.vx = (target.vx || 0) + ix; target.vy = (target.vy || 0) + iy; if (up) target.vz = (target.vz || 0) + up; }
   return target;
+};
+
+/* =============================================================================
+ * 11b. HEAD TURN  a Humanoid's head turns to look at something, the hero's and anyone else's:
+ *      rig.update(dt, hero.rigState({ lookAt: coin }))        guard.update(dt, { x, y, z, facing, lookAt: hero })
+ *    lookAt: a thing ({ x, y, z }: one with a height h is looked at near its top, another rig at its head), a world
+ *    point [x, y, z], a ground direction [dx, dy] (as E.Blob's look) or { yaw, pitch }, radians from straight ahead
+ *    (yaw + toward the right hand, pitch + up). The head eases there and eases back when the key is gone (about a
+ *    third of a second each way), as far as a neck turns: 72 degrees to a side, 40 up, 34 down. For something behind
+ *    it looks over the shoulder the camera sees, and stays on that side until the thing is clearly on the other; for
+ *    something right overhead or underfoot it tips and hardly turns.
+ *    Only the head turns, about the top of the neck: the face, the hair, the ears and the hat go with it and no joint
+ *    moves (rig.J is as it was), so every pose, attack and clip keeps its shape. It lets go while the body is not
+ *    upright (a roll, a dive, a swim, a crawl, knocked down), in a flinch and while a motion clip plays.
+ *    rig.headYaw and rig.headPitch: where the head is turned now, radians (a game may read them: is it looking yet?).
+ *    Write the key as an option ({ lookAt: thing }): that is how a kit's build knows to keep this section.
+ * ============================================================================= */
+const HEAD_YAW = 1.25, HEAD_UP = .7, HEAD_DOWN = .6, HEAD_W = 13;   // (the neck's limits, radians; the ease's rate, per second)
+// a spring with no overshoot, solved exactly (the same turn at any frame rate): [x, v] after dt on the way to t
+const _headEase = (x, v, t, dt) => { const d = x - t, c = v + HEAD_W * d, e = Math.exp(-HEAD_W * dt); return [t + (d + c * dt) * e, (v - c * HEAD_W * dt) * e]; };
+HOOKS.head = function (dt, s) {
+  const L = s.lookAt, J = this.J, o = this.o;
+  let y = this.headYaw || 0, p = this.headPitch || 0, ty = 0, tp = 0;
+  if (!L && !y && !p) return;
+  // how much of the turn the body allows: none unless it is upright (the head well above the hips), on its feet, itself
+  // (a roll or a flip lets go from its first step, so the head is ahead again by the time it is upside down)
+  const w = !L || !J.head || !J.hipC || this.mocapTilt || (s.flip && s.flip > -1 && s.flip < 1) ? 0 : clamp(((J.head[2] - J.hipC[2]) / (o.torso + o.neck + o.headR) - .35) * 4, 0, 1) * (1 - (this.downW || 0)) * (1 - this.hurtW);
+  if (w > 0) {
+    const arr = Array.isArray(L), base = this.facing + this.spin;
+    let near = 1;
+    if (arr ? L.length > 2 : L.yaw === undefined && L.pitch === undefined) {   // a point, or a thing: its head, or near its top
+      const hd = J.head, cb = Math.cos(base), sb = Math.sin(base), sz = o.size, tz = arr ? +L[2] || 0 : (+L.z || 0) + (L.J && L.J.head && L.o ? L.J.head[2] * (+L.o.size || 1) : (+L.h || 0) * .8);   // (its head in the world, by the body's own frame: the drawing's turn toward the camera is not a place)
+      const dx = (arr ? +L[0] : +L.x) - this.x - (hd[0] * cb - hd[1] * sb) * sz, dy = (arr ? +L[1] || 0 : +L.y || 0) - this.y - (hd[0] * sb + hd[1] * cb) * sz, d = Math.hypot(dx, dy);
+      ty = d > .5 ? angDiff(base, Math.atan2(dy, dx)) : this._hdRaw || 0; tp = Math.atan2(tz - this.z - hd[2] * sz, Math.max(d, 2));   // (right over or under it: the turn it had)
+      near = clamp((d / sz - 1.5) / 4, 0, 1);   // (nearly overhead or underfoot: the side it is on hardly matters, so the head hardly turns, and right over it not at all)
+    } else if (arr) ty = angDiff(base, Math.atan2(+L[1] || 0, +L[0] || 0));
+    else { ty = +L.yaw || 0; tp = +L.pitch || 0; }
+    if (!isFinite(ty + tp + near)) { ty = tp = 0; near = 1; }   // (a target with no place: straight ahead, never a NaN head)
+    // behind it: over the shoulder it is already turned to, else the one the camera sees
+    if (Math.abs(ty) > 2.6) ty = (this._hdSide || (this._hdSide = Math.abs(y) > .2 ? Math.sign(y) : this._camSide || Math.sign(ty) || 1)) * Math.abs(ty); else this._hdSide = 0;
+    this._hdRaw = ty;
+    ty = clamp(ty, -HEAD_YAW, HEAD_YAW) * w * near; tp = clamp(tp, -HEAD_DOWN, HEAD_UP) * w;
+  }
+  const a = _headEase(y, this._hdVy || 0, ty, dt), b = _headEase(p, this._hdVp || 0, tp, dt);
+  if (!ty && Math.abs(a[0]) < .003 && Math.abs(a[1]) < .05) a[0] = a[1] = 0;   // (back to rest: exactly ahead again)
+  if (!tp && Math.abs(b[0]) < .003 && Math.abs(b[1]) < .05) b[0] = b[1] = 0;
+  this.headYaw = a[0]; this._hdVy = a[1]; this.headPitch = b[0]; this._hdVp = b[1];
+};
+// the details drawn round the head (Sp(J.head, forward, right, up): the face, hair, ears, hats) turn with it, about the
+// top of the neck; a head that is not turned draws through the same function as before
+const _offsets0 = Humanoid.prototype._offsets;
+Humanoid.prototype._offsets = function (S) {
+  const Sp = _offsets0.call(this, S), y = this.headYaw, p = this.headPitch;
+  if (!y && !p) return Sp;
+  const hd = this.J.head, cy = Math.cos(y), sy = Math.sin(y), cp = Math.cos(p), sp = Math.sin(p), nk = this.o.headR * .6;
+  return (q, df = 0, dr = 0, dz = 0) => { if (q !== hd) return Sp(q, df, dr, dz); const z = dz + nk, f = df * cp - z * sp; return Sp(q, f * cy - dr * sy, f * sy + dr * cy, df * sp + z * cp - nk); };
 };
 
 /* =============================================================================

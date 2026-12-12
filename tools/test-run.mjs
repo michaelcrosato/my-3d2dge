@@ -46,6 +46,7 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
   ['mover-lively', 'node tools/mover-lively-test.mjs', ['tools/mover-lively-test.mjs']],   // (no browser: the engine in Node)
   ['mover-knock', 'node tools/mover-knock-test.mjs', ['tools/mover-knock-test.mjs']],   // (no browser: the engine in Node)
   ['knock', 'node tools/knock-test.mjs', ['tools/knock-test.mjs']],   // (no browser: the engine in Node)
+  ['lookat', 'node tools/lookat-test.mjs', ['tools/lookat-test.mjs']],   // (no browser: the engine in Node)
   ['views', 'node tools/views-test.mjs', ['engine/modules/mode7.js', 'engine/modules/road.js', 'tools/views-test.mjs', 'tools/fixtures/views.html', 'tools/filmstrip.mjs']],
   ['modules', 'node tools/modules-test.mjs', ['engine/modules/', 'tools/fixtures/', 'tools/modules-test.mjs', 'tools/api-index.mjs', 'tools/doctrine-check.mjs', 'tools/contract-test.mjs', 'tools/agent-test.mjs', 'tools/version.mjs']],
   ['mocap', 'node tools/mocap-test.mjs', ['src/mocap/', 'src/mocap.template.html', 'src/mocap.game.js', 'tools/mocap-test.mjs', 'tools/mocap-lib.mjs', 'tools/anim-']],
