@@ -46,7 +46,7 @@ export function engineLines({ modules = [], threeD = false } = {}) {
 /** a part's lines file beside it (src/starter/10-adventure.js -> 10-adventure.lines.json), or null */
 export function partLines(file) { const f = join(root, file.replace(/\.js$/, '.lines.json')); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; }
 /** the game-lines object for a page: its parts' lines (in order), then o.extra's ({ lines, brief }: the play file's
- *  labs.* lines, labsLines below), then the engine's, which silently win: so where extra is given (the play file's hall,
+ *  labs.* lines, labsLines below), then the engine's, which silently win: so where extra is given (the play file's home,
  *  @play-lines in tools/build.mjs), an id of the page's own starting engine. throws, and so does an extra id a part gives */
 export function gameLines(parts, o = {}) {
   const out = { version: 1, language: 'en', lines: {}, notes: {}, max: {}, names: [], brief: '' }, briefs = [];
@@ -58,7 +58,7 @@ export function gameLines(parts, o = {}) {
     if (L.wordPlay) out.wordPlay = true;
   }
   if (o.extra) {
-    for (const [id, v] of Object.entries(o.extra.lines || {})) { if (id in out.lines) throw new Error('line ' + id + ' is the hall\'s and the list\'s too (labs.* ids are the list\'s: tools/lines.mjs labsLines)'); out.lines[id] = v; }
+    for (const [id, v] of Object.entries(o.extra.lines || {})) { if (id in out.lines) throw new Error('line ' + id + ' is the home\'s and the list\'s too (labs.* ids are the list\'s: tools/lines.mjs labsLines)'); out.lines[id] = v; }
     if (o.extra.brief) briefs.push(o.extra.brief);
     for (const id of Object.keys(out.lines)) if (id.startsWith('engine.')) throw new Error('line ' + id + ': engine.* ids are the engine\'s, whose lines would silently win over it');
   }
@@ -71,7 +71,7 @@ export function gameLines(parts, o = {}) {
  *  key, else its title, or a link's label, NFD-normalised with its combining marks (U+0300-U+036F) gone, lowercased, each
  *  run of anything but a-z and 0-9 an underscore, trimmed of underscores */
 export const slug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-/** the Labs list's prose as lines (src/labs.json; the hall reads them with E.t(id, null, the English), D126):
+/** the Labs list's prose as lines (src/labs.json; Emberdeep's quarter reads them with E.t(id, null, the English), D126, D140):
  *  labs.section.<id>.{title,short,about,empty}, labs.<section>.<slug>.{title,what,look,question,deviates,made} and
  *  labs.<section>.<slug>.link.<label's slug>. Throws on a duplicate id, a brace (E.t would read it as a placeholder), an
  *  id not of the form a.b_c, or empty text */
