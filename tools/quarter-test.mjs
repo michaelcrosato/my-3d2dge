@@ -679,7 +679,7 @@ console.log('7. the words');
   const hm = /<script type="application\/json" id="game-lines">\n([\s\S]*?)\n<\/script>/.exec(html.slice(0, html.indexOf('</head>'))), block = hm ? JSON.parse(hm[1]).lines : {};
   const inHead = Object.keys(QL).filter(id => JSON.stringify(block[id]) !== JSON.stringify(QL[id]));
   const code = readFileSync('src/emberdeep/57-quarter.js', 'utf8') + readFileSync('src/emberdeep/56-town.js', 'utf8');
-  const ids = new Set([...code.matchAll(/QW\('([a-z0-9_.]+)'/g)].map(m => 'quarter.' + m[1]).concat([...code.matchAll(/E\.t\('(quarter\.[a-z0-9_.]+)'/g)].map(m => m[1])));
+  const ids = new Set([...code.matchAll(/QW\('([a-z0-9_.]+)'/g)].map(m => 'quarter.' + m[1]).concat([...code.matchAll(/E\.t\('(quarter\.[a-z0-9_.]+)'/g)].map(m => m[1])).filter(id => !/[._]$/.test(id)));   // (a prefix the code finishes, 'hall.' + f: its ids are added below)
   for (const h of ['museum', 'workshop']) for (const k of ['sign.', 'use.enter_', 'use.leave_']) ids.add('quarter.' + k + h);
   ids.add('quarter.use.leave_annex'); for (const v of ['iso', 'three_quarter', 'top_down']) ids.add('quarter.lens.' + v);
   for (const f of ['title', 'made', 'what']) ids.add('quarter.hall.' + f); for (let n = 1; n <= 5; n++) ids.add('quarter.wren.nth_' + n);
@@ -737,7 +737,7 @@ const panelWords = (page, id) => page.evaluate(id => {
     // their English; the doors' prompts
     const { page, ctx } = await rootPage('?lang=en-XA#quarter');
     await emberdeepUp(page).catch(() => {});
-    await page.evaluate(() => { const e = __ed, D = e.ED.L.uses.filter(u => u.house), h = e.ED.hero; h.x = (D[0].x + D[1].x) / 2; h.y = D[0].y + 30; h.vx = h.vy = 0; e.game.advance(2 / 60); });   // (before the two doors, a few paces south)
+    await page.evaluate(() => { const e = __ed, D = e.ED.L.uses.filter(u => u.house), h = e.ED.hero; h.x = (D[0].x + D[1].x) / 2; h.y = D[0].y + 30; h.vx = h.vy = 0; e.game.advance(2); });   // (before the two doors, a few paces south; two seconds for the camera, which eases after him, to come up the lane)
     const want = await page.evaluate(() => { const t = (id, en) => My3D2dge.t(id, null, en).toUpperCase(), wrap = s => My3D2dge.font.wrap(s, 36, { align: 'center', font: 'tiny', outline: false });
       return [...wrap(t('quarter.sign.museum', 'Hall of the Road')), ...wrap(t('quarter.sign.workshop', 'Workshop')), t('quarter.sign.notices', 'Notices')]; });
     const T = await drawn(page), absent = want.filter(w => !T.includes(w)), english = ['HALL OF', 'THE ROAD', 'WORKSHOP', 'NOTICES'].filter(w => T.includes(w));
