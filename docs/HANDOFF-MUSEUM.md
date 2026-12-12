@@ -1,5 +1,11 @@
 # Handoff: Emberhold's museum quarter (the road and the labs inside Emberdeep)
 
+> **Status (2026-12-12, at v0.121.1):** done. M1 to M5 are merged, v0.118.0 to v0.121.1 ([Progress](#progress), its
+> last rows filled in by a docs patch once M5's full test is in). What lasts lives in `src/emberdeep/DESIGN.md` (the
+> Lantern Quarter, the houses, the exhibits, the stations, the play file's home, the quarter's words, the routes and
+> the quarter's suite in its Testing), `docs/DECISIONS.md` (D135 to D140) and the README. It is temporary: it stays
+> while section 8 waits on the owner (`docs/HANDOFF-FINISH.md` B1 and Part C), then goes (its text stays in git).
+
 The plan for the owner's next step after v0.117.0: what the Waystone Hall holds moves into Emberdeep. Emberhold grows a
 quarter of houses you walk into, open from the first visit like a town's history sites: a museum of the road to
 Emberdeep and a workshop of the labs. Then Emberdeep becomes the play file's home and the Waystone Hall retires. Five
@@ -363,6 +369,12 @@ How this plan reads each point:
 - **Emberdeep's own menus stay English, as they are now.** Since the hall's whole UI was translated, the home's first
   screens (the title, the HUD) become English-only for 52in1's nine other languages. Translating Emberdeep is a plan
   of its own (section 8, Q4).
+- **As built (M5).** `src/emberdeep/57-quarter.lines.json`: 66 lines (`quarter.*`, each with a note), the `front.*`
+  ids gone with the hall rather than renamed (the quarter's words are its own). `57-quarter.js` reads them with `QW`
+  and the list's prose with `QTR_say`, `QTR_secTitle` and `QTR_linkLabel` (its `labs.*` lines), the English the
+  fallback; `56-town.js` its signs, the Board's and the doors' prompts. The play file's head carries them (95,500 B of
+  120,000), and `tools/play.mjs`'s boot puts the root's lines block and 52in1's translations into Emberdeep's page as
+  it writes it (never spelling the head's closing tag itself: 52in1 reads the head up to the first). D140.
 
 ### 3.9 What goes (M4)
 
@@ -463,6 +475,10 @@ A new suite, `tools/quarter-test.mjs`, in `npm test` after `front` (and replacin
   `?lang=` there and back; the hall's old addresses. `tools/labs-test.mjs` boots the root as Emberdeep and checks the
   list at `?list`; `tools/replay-test.mjs` cases 10 and 11 record at the new home (its title and a new game; Copy a
   note's box where the clipboard refuses). The phone suite never loads the root, so its checks are unchanged.
+- **As built (M5).** Group 7 (the words) of `tools/quarter-test.mjs`: the lines file all in the head's block and every
+  id the code reads in it; under `?lang=en-XA` at the root, every word of an exhibit's, a note's, a folded kit's and
+  the Waystone Hall's panels, Copy a note's box, the inbox, the Workshop's and the doors' prompts, the signs over the
+  doors and the Board's, the museum's plates and an exhibit's tag, and Wren's, a line, never its English.
 
 ## 6. The parts
 
