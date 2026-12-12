@@ -95,6 +95,28 @@ One version number covers the engine, its agent edition, the docs and the games 
   backflip, turnflip, slam, dive); the fixture's crumble map had a row one tile short.
 - **Docs**: API.md (the Platformer's acrobatics; the rig's `flip` below 0, `aerial`, `tuck`, `spin`) and AI_GUIDE.md
   (what each move is for, and the level shapes that ask for it).
+## 0.121.0 (2026-12-12)
+
+- **Emberdeep**: the play file's home (M4; D139; `docs/HANDOFF-MUSEUM.md`): `index.html`'s root boots Emberdeep, its
+  title the first paint, the address kept (`#town`, `#museum`, `#workshop`, `#board` for the inbox, `#at/<key>`, a
+  page's way home `#<its id>`). In the play file only, the title adds EVERY PAGE (the list) and, while a note waits,
+  TO CHECK · n LEFT (the Notice Board's inbox); Settings' All labs is now Every page (`?list` in the play file, the Labs
+  page beside the game's own file). A boot that fails (no Emberdeep, a boot step that fails, its boot not ending in 30 s of the page's
+  visible time, or no step in 3 s after it) falls back to the list, at the section the address named.
+- **Emberdeep**: PLAY writes where he stood into the address (`#at/<key>`) before it leaves, so the browser's Back comes
+  back to the panel; it carries the address's `?lang=` (as 52in1 passes it) into the page, and the page's way home puts
+  it back. The Waystone Hall's old addresses still lead home: `#hall` the town, `#gate` Emberdeep's exhibit, `#board`
+  and `#board/<slug>` the inbox and a note, `#wing/road` the museum, the other wings the Workshop.
+- **Tools**: the play file's boot (`tools/play.mjs`, `@play-boot emberdeep`) writes Emberdeep's page over the root as
+  it writes a pick: the runner and its parts go (`@play-raw`, `@play-run`, `@play-late`), the head 84 KB (was 110 KB),
+  the file 196 KB smaller.
+- **Tools**: the Waystone Hall retires: `src/front/` and `tools/front-test.mjs` deleted, the `front` suite out of
+  `npm test` (`npm run test:quarter` in `test:front`'s place); `tools/quarter-test.mjs` gains the play file's home
+  (group 6); `labs-test` and `replay-test` (cases 10 and 11) follow the new home.
+- **Docs**: D139 (a line for each of D123 to D134 it supersedes); `CLAUDE.md`, the README, `DOCTRINE.md`'s one-tap row,
+  Emberdeep's DESIGN.md; `docs/HANDOFF-FRONT.md` down to the five questions that outlived the hall,
+  `docs/HANDOFF-FINISH.md` B1, B2 and Part C in line; the plan's Progress (M3: its merge and full test) and M4's
+  as-built notes.
 
 ## 0.120.0 (2026-12-12)
 

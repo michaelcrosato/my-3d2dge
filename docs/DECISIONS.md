@@ -2741,3 +2741,54 @@ An entry:
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D138
   (`docs/HANDOFF-MUSEUM.md`, section 7) and the default of its question 3, made without the owner's answer
 - **Landed in:** v0.119.0
+
+## D139 · 2026-12-12 · The play file's home is Emberdeep; the Waystone Hall retires
+
+- **Principle:** process (the owner's brief: "why don't we just put this stuff into emberdeep... I think this is the
+  better way to do it"; the plan's question 1, its default)
+- **Call:**
+  - The labs template's `<!-- @play-boot emberdeep -->`: at the play file's root, with no `?play` and no list form
+    (`?list`, `#list`, a section's id), the bootstrap writes Emberdeep's page over the root as it writes a pick, the
+    address's hash kept: its title is the first paint; `#town`, `#museum`, `#workshop`, a page's way home `#<its id>`
+    and every other place of the quarter lead where they say (D135 to D138's routes). At the root `#check` is the
+    list's To check section, as it was, so the Notice Board's inbox there is `#board`.
+  - A broken boot falls back to the list (D124's fallback, pointed at Emberdeep): no `window.__ed` once its page is
+    written, a step of its boot that fails (`game.bootError`), a boot that doesn't end in 30 s of the page's visible
+    time (`game.booted`: its steps run on its own screen as long as they take, on a slow phone too), or no step of its
+    game in 3 s after it, and the root reloads as the list (`?list`, at the section the address named); asleep in a
+    recorded or replayed session.
+  - In the play file only, the title's menu gains EVERY PAGE (the list) and, while a note waits, TO CHECK · n LEFT (the
+    Notice Board's inbox); Settings' All labs is Every page (`?list`; beside the game's own file, the Labs page). Every
+    page stays two taps from the first paint (D132's rule, carried over).
+  - The old hall addresses map, so a bookmark keeps working: `#hall` to the town, `#gate` to Emberdeep's exhibit,
+    `#board` to the inbox, `#board/<slug>` to its note, `#wing/road` to the museum, the other wings to the Workshop;
+    `#at/<key>` names the same places.
+  - `src/front/` goes whole (the hall's scene, plan, cards, toys with the rune pads, opening, bar, map and words), with
+    `tools/front-test.mjs`; its checks that still apply move to `tools/quarter-test.mjs` (group 6). The play step keeps
+    `@play-boot`, `@play-lines`, `@play-splash` and `@play-data`; `@play-raw`, `@play-run` and `@play-late` go with the
+    runner, and the root's head no longer carries parts (its budget: the head 120,000 bytes, the file 14.5 MiB).
+  - D123 to D134, superseded where they name the hall, a line each here (theirs unedited):
+    - D123 (the hall as the home): Emberdeep is the home; the list stays one tap away, at `#list` and `?list`.
+    - D124 (the root's runner of parts, and its fallback): the parts and the runner go, Emberdeep's page written as a
+      pick is; the fallback to the list stays, pointed at Emberdeep.
+    - D125 (the play step last; a Labs page build strips it): stands, with four directives where it had seven.
+    - D126 (every word in the hall a line): the hall's words go with it; the list's prose stays `labs.*` lines in the
+      head's block, and the quarter's words become lines in M5.
+    - D127 (returns ride the address): stands: a carried page's way home `?#<its id>` leads to its exhibit or station.
+    - D128 (a session at the root replays on the play file): stands; the root now plays Emberdeep.
+    - D129 (a note's tried mark): stands: the Workshop's Board keeps the same marks under the same key, so a mark set in
+      the hall carries over.
+    - D130 (the hall's opening) and D131 (the hall's lights): go with the hall; Emberdeep's title is the first paint,
+      lit as it always was.
+    - D132 (every page two taps from the first paint): stands: EVERY PAGE, then the page; TO CHECK and the list one tap.
+    - D133 (the Forge's one great anvil and one gate): carried into the Workshop, each kit folded into its edition's
+      station.
+    - D134 (the road in the Hall, the tools in the Forge, each page a piece): carried into the quarter, the road's pages
+      the Hall of the Road's exhibits and the Asset and Mocap Labs the Workshop's stations; the two prototypes stay
+      deleted.
+- **Why:** the owner asked for it; Emberdeep is the showcase, and with the quarter it holds the road and the labs, so
+  the home is where they are. One game at the root instead of the hall and the game: the file 196 KB smaller, its head
+  84 KB where it was 110 KB (the hall's lines gone), its first paint the game itself.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D139
+  (`docs/HANDOFF-MUSEUM.md`, section 7) and the default of its question 1, made without the owner's answer
+- **Landed in:** v0.121.0
