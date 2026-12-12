@@ -29,28 +29,28 @@ Most of the repository is what the build writes: about 130 of its 150 MB. The so
 | the rules of a change (versions, the build, the checks, deviations) | `CLAUDE.md` |
 | why the engine is built this way, and what each check holds | `DOCTRINE.md` |
 | the tour: what the engine does and every page to try | `README.md` (70 KB: read the part you need) |
-| an engine name: its signature, units, defaults and what it does | `rg -n "hitFx" API-INDEX.md`: one line a public name, written from the engine's doc comments |
+| an engine name: its signature, units, defaults and what it does | `rg -n "hitFx" API-INDEX.md`: one line a public name, written from the engine's doc comments. What a line leaves out (an option's defaults) is in the header of the section it names, or of the name's own |
 | the code behind an engine feature | its section of `engine/my-3d2dge.js`. Every section and its line: `grep -n -E '^ \* [0-9]+[a-z]?\. [A-Z]' engine/my-3d2dge.js` (the first fifteen are the header's own points). One of them: `grep -n '^ \* 10j\. ' engine/my-3d2dge.js` |
-| a system several genres share (grids and turns, races, fights, an RPG's rules, songs) | `engine/modules/<name>.js`, whose header is its manual; how one is written and tested: `engine/modules/README.md` |
+| a system several genres share (grids and turns, races, fights, an RPG's rules, songs) | `engine/modules/<name>.js`, whose header is its manual; how one is written and tested: `engine/modules/README.md`. A module's own checks are in `tools/contract-test.mjs`, run on both editions: search it for the module's name |
 | real 3D (a perspective camera, physics) | `engine/my-3d2dge-3d.js`, whose header is its manual; `docs/ENGINE-3D.md` (`docs/LAB-3D.md` is the record of the two labs it grew from, since deleted) |
 | the agent edition | `engine/my-3d2dge-agent.js` (sections: `grep -n '^// ---- ' engine/my-3d2dge-agent.js`). It is a curated copy of the engine: a fix to the full engine is ported to it by hand |
-| a genre kit's game | `src/starter/<NN>-<genre>.js`, its words in `<NN>-<genre>.lines.json`. Every kit carries `00-shell.js` before its slice and `90-start.js` after it; `05-families.js` is the title menu of the editions with every slice. `src/starter.template.html` is the page; the build writes `dist/my-3d2dge.html` and `dist/kits/my-3d2dge-<genre>.html`. A 3D kit: `src/starter3d/` |
+| a genre kit's game | `src/starter/<NN>-<genre>.js`, its words in `<NN>-<genre>.lines.json`. Every kit carries `00-shell.js` before its slice and `90-start.js` after it; `05-families.js` is the title menu of the editions with every slice. `src/starter.template.html` is the page; the build writes `dist/my-3d2dge.html` and `dist/kits/my-3d2dge-<genre>.html`. A 3D kit: `src/starter3d/`. A kit describes itself in several places, so a fact such as its three laps is changed in each: its line on the title menu (`about` in `SLICES`, `src/starter/00-shell.js`, and `starter.slice.<id>.about` in `src/starter/00-shell.lines.json`), its description in `tools/build.mjs` (`SLICES`: a change to the build runs every suite), and the rest of `docs/KITS.md`, "Registered where kits are" |
 | how a genre is added, which system goes where, the kit diet | `docs/KITS.md` |
 | Emberdeep, the signature game | `src/emberdeep/<NN>-<part>.js`, joined in name order into one script that shares one scope. Its contract: `src/emberdeep/DESIGN.md`. Its numbers: `src/emberdeep/TUNING.md`. A new playable character: `docs/CHARACTERS.md` (the two made so far: `docs/CODEX.md`, `docs/DAN.md`) |
 | the play file | `index.html`: `tools/play.mjs` packs every page into it. `CLAUDE.md`'s first paragraph says which page is its home |
 | the list of every page (the Labs page) | `src/labs.json`, drawn by `src/labs.template.html` into `examples/labs.html` |
-| a lab or a demo | `src/<name>.game.js` and `src/<name>.template.html`; `tools/build.mjs` (its `builds` list) says which page of `examples/` each makes |
+| a lab or a demo | `src/<name>.game.js` and `src/<name>.template.html`, which takes its scripts in with `<!-- @inline path -->` lines; `tools/build.mjs` (its `builds` list) says which page of `examples/` each makes. The section of `src/labs.json` its entry sits in says whether it is a Temporary lab (`grep -n '"id"' src/labs.json`) |
 | what a builder agent is handed | `src/handoff/` (the package's own files) and the manuals it carries: `API.md` (the card, read whole), `AI_GUIDE.md` (the guide, searched), `API-INDEX.md`. Their token budgets: `DOCTRINE.md`, `npm run doctrine:check` |
 | the controls every game plays to | `docs/CONTROLS.md`, and what was learned: `docs/CONTROLS-PAD.md`, `docs/CONTROLS-TOUCH.md`, `docs/CONTROLS-TV.md`, `docs/CONTROLS-PLAYBOOK.md` |
 | what every game gets with no code; a game in the player's language | `docs/STANDARD-FEATURES.md`; `docs/LANGUAGES.md` |
 | the Mode 7 and pseudo-3D kits | `docs/MODE7.md` |
 | objects and materials as data; the asset store | `docs/ASSETS.md`, `docs/ASSET-IMPORT.md`, `src/assets/` |
 | motion capture as readable key poses | `docs/MOCAP.md`, `src/mocap/` |
-| which suites cover the files you changed | `npm run test:which` (the `SUITES` table of `tools/test-run.mjs`) |
+| which suites cover the files you changed | `npm run test:which` (the `SUITES` table of `tools/test-run.mjs`). For files you have not changed yet: `node tools/test-run.mjs --list --files engine/modules/rewind.js,src/starter/66-road.js` (commas, no spaces) |
 | the work in flight, and what waits on the owner | `docs/HANDOFF-*.md`: each is a plan that opens with its status |
 | why a thing is the way it is | `docs/DECISIONS.md` |
 | what builders asked for that was not done | `docs/FEEDBACK-LOG.md` |
-| what a version changed | `rg -n "E.Race" CHANGELOG.md` (460 KB: search it) |
+| what a version changed | `rg -n "E.Race" CHANGELOG.md` (460 KB: search it). A hit does not carry its version, which is the nearest `## X.Y.Z` above it: `awk '/^## [0-9]/{v=$2} /E\.Race/{print v": line "NR}' CHANGELOG.md`. No hit for a module's name: search for its file (`modules/songs.js` is `E.Songbook`) |
 
 ## The shorthand
 
@@ -62,6 +62,7 @@ The docs and the comments cite each other by short names. What each one is, and 
 | F7, F7.1 | a round of feedback from a builder, and one point of it | `grep -n '^### F7 ' docs/FEEDBACK-LOG.md` |
 | M3, A8, B1, Part C | a part of a plan | `rg -n "M3" docs/HANDOFF-*.md` |
 | section 10j, or a bare (16c) | a numbered section of `engine/my-3d2dge.js` | `grep -n '^ \* 10j\. ' engine/my-3d2dge.js` |
+| `git show 24aee29:docs/HANDOFF-GENRES.md` | a plan or a doc folded away: its text as it stood at that commit | a shallow clone lacks the commit. Get its full hash (`gh api repos/michaelcrosato/my-3d2dge/commits/24aee29 --jq .sha`, or the commit's page on GitHub), then `git fetch --depth 1 origin <the full hash>`, and the `git show` answers |
 | principle 5 | one of the doctrine's ten | `DOCTRINE.md` |
 | the owner | the person who owns this repository, briefs the work and reviews it on a phone | |
 | the card, the index, the guide | the manuals a builder reads | `API.md`, `API-INDEX.md`, `AI_GUIDE.md` |
@@ -79,6 +80,11 @@ The docs and the comments cite each other by short names. What each one is, and 
 - **Search these, never read them whole:** `engine/my-3d2dge.js` (1 MB), `engine/my-3d2dge-agent.js` and
   `engine/my-3d2dge-3d.js` below their headers, `CHANGELOG.md`, `API-INDEX.md`, `AI_GUIDE.md`, `docs/DECISIONS.md` and
   the longer plans in `docs/`. A minified file is megabytes on one line: never print one.
+- **A source line can be long too:** a row of a table here, a paragraph of `README.md`, the kits' list in
+  `tools/build.mjs` (several KB). `rg -o '.{0,60}rotateView.{0,60}'` prints a match with what is around it, where
+  `rg -n` prints the whole line.
+- **A cloud session's clone is shallow** (`git rev-parse --is-shallow-repository`): its `git log` stops a few commits
+  back. When a thing was added is in `CHANGELOG.md`, not in what `git log` says of a file.
 
 ## When main has moved
 
@@ -88,6 +94,27 @@ merges. Before you take a version number: `git fetch origin main`, rebase, and r
 `dist/`, `examples/`, `index.html` or `API-INDEX.md` is never settled by hand: take either side, finish the rebase, run
 `node tools/build.mjs` and commit what it writes. The next free decision number (`docs/DECISIONS.md`) is settled then too.
 
+The rebase also stops on about thirty sources that only carry the version (`package.json`, the engine and its
+modules, `API.md`, `AI_GUIDE.md`, `README.md`) and on the top of `CHANGELOG.md`. Where you changed nothing else in the
+file, take main's side: in a rebase that is `git checkout --ours <path>`, the names being the other way round there.
+Where you did, keep your change and main's number. Let your old changelog section go, finish the rebase, then
+`node tools/version.mjs <the next number>`, put your lines in the section it opens, rebuild, and give the commit its
+new number in the title (`vX.Y.Z: what it does`, as every commit on main has). With one commit on the branch:
+
+```
+git fetch origin main && git rebase origin/main
+git show REBASE_HEAD -- CHANGELOG.md           # your changelog lines: keep them for the new section
+git diff --name-only --diff-filter=U           # what conflicts: look for a file you edited by hand, and settle it by hand
+git checkout --ours -- <every other path>      # main's side (git rm a path main deleted)
+git add -A && GIT_EDITOR=true git rebase --continue
+node tools/version.mjs <the next number>       # then your lines into the section it opened
+npm run test:changed                           # it rebuilds first
+git add -A && git commit --amend -m "vX.Y.Z: what it does"
+```
+
+A branch that was pushed before the rebase needs `git push --force-with-lease`; where a forced push is refused, push
+it under a new branch name and open its pull request there.
+
 ## Checks that need no browser
 
 `CLAUDE.md` has the checks a change must pass. These run anywhere Node does, in seconds, and say a lot:
@@ -95,11 +122,16 @@ merges. Before you take a version number: `git fetch origin main`, rebase, and r
 ```
 npm run version:check                 # one version everywhere, and its section in the changelog
 node tools/ed-syntax.mjs --all        # Emberdeep's joined script parses
-npm run doctrine:check                # binaries, the manuals' budgets, the API boundary, the logs
+npm run doctrine:check                # binaries, the manuals' budgets, the API boundary, the logs; a "note:" is a soft budget passed (D98), not a failure
 node tools/map-check.mjs              # this file, CLAUDE.md and README.md name only what exists; every doc is on this map
 node dist/handoff/game/test.mjs       # the template game plays headless, as a builder would run it
 node dist/handoff/kits/test.mjs kart  # a 2D kit plays in Node, and its proof gives the same hash twice (every kit without a name)
+                                      # two seconds and a 600-step proof: a kit's whole bot (a race to its end) is tools/kits-test.mjs, in a browser
 ```
 
-The other suites open a page in Chromium. Where `echo $CHROMIUM_PATH` prints nothing and Playwright has no browser of
-its own, `npx playwright install chromium` gets one, once.
+Of the suites `npm run test:which` chooses, the four that always run (version, syntax, doctrine, map) and the ones
+marked `no browser` in the `SUITES` table (`grep -n 'no browser' tools/test-run.mjs`) run in Node alone; take every
+other one to open a page in Chromium.
+Where `echo $CHROMIUM_PATH` prints nothing and Playwright has no browser of its own, `npx playwright install chromium`
+gets one, once. `test:which` and `test:changed` fetch main before they compare:
+`npm run test:which -- --base origin/main` compares with the main you have.

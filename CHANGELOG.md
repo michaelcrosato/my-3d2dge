@@ -5,6 +5,27 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.130.1 (2026-12-12)
+
+- **Docs**: the map tested on fresh agents. Six agents that had never seen the repository each took a small task with
+  only `CLAUDE.md` and `AGENTS.md` (one with nothing at all): nine lookups, a module's new member, a doc renamed, a
+  kit's lap count, a branch four versions behind main, then the slow spots again. All finished; what slowed them
+  is now written where they looked (D142).
+- **Docs**: `AGENTS.md`, when main has moved: what to do with the thirty sources that only carry the version and the
+  top of the changelog (take main's side, let the old section go, take the next number), and the whole of it as eight
+  commands, rehearsed on a branch four versions behind.
+- **Docs**: `AGENTS.md`, the checks: which suites run without a browser (the four that always run and the ones marked
+  `no browser` in `tools/test-run.mjs`), that `test:which` and `test:changed` fetch main (`-- --base origin/main` for
+  the main you have), that a `note:` from the doctrine check is not a failure, and that the headless kit test plays a
+  proof, not a kit's whole bot.
+- **Docs**: `AGENTS.md`, finding things: the suites for files not changed yet (`--list --files a,b`), a changelog
+  hit's version, an old `git show <commit>:path` in a shallow clone, a template's `@inline` lines, a lab's tier, where
+  a module's own checks are, the places a kit describes itself, and long lines in a search.
+- **Docs**: `CLAUDE.md` says what the history already does: a change to the docs alone is a patch, a module and a
+  kit's game go under **Engine**, the squash commit is titled `vX.Y.Z: what it does`, and the changelog and the
+  decisions log keep a renamed file's old name. Fixed in it: a module's change also runs the kits test of the kits
+  that carry it (and kit3d), as the runner's own header says; `test:changed` rebuilds first.
+
 ## 0.130.0 (2026-12-12)
 
 - **Animation**: a figure's head turns to look at something. `rig.update(dt, hero.rigState({ lookAt: coin }))` and
