@@ -5,6 +5,28 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.128.0 (2026-12-12)
+
+- **Animation**: the ground views' hero (`E.Mover`) takes a hit. `mover.knock(enemy)` shoves it away with a short
+  hop and a flinch, about .3 s without control; `mover.knock(bomb, { down: true })` throws it flat on its back, it
+  slides to a stop, lies there and gets up by itself (a jump press on the ground gets it up at once, and quicker).
+  A hit ends what the body was doing (a climb, a glide, a dive, a trick, an action) and knocks a carried thing out
+  of its hands; thrown off a ledge, at a wall or into water it falls as it ever does. `rigState()` carries the
+  poses. Nothing changes for a game that never calls `knock`.
+- **Engine**: `mover.knock(from, o)` returns true when the hit landed (`from`: who or what hit it, an angle, or
+  `[dx, dy]`; `o`: `speed`, `up`, `stun`, `down`, `lie`, `mercy`, `turn`, `force`). `mover.invulnerable`
+  is true while it is knocked, for the mercy time after (.6 s), and in a roll's safe part, so
+  `if (!hero.invulnerable && touching) { hp--; hero.knock(enemy); }` is the whole of a game's hit code. New fields:
+  `stun`, `downed`, `mercy`. A kit carries the hits only when its game calls `knock`.
+- **Engine**: fixed: a Mover that came down in deep water lost its safe spot a moment later (`lastSafe` moved to
+  the shore the water left it on), so a `respawn()` called a little late put it back at the water's edge, not
+  where it last stood. `lastSafe` now stays put while `inHazard` is set.
+- **Tools**: `tools/mover-knock-test.mjs` (94 checks: a light hit and a hard one, where each throws the body, the
+  hits that miss, what a hit ends, where a thrown body lands, the figure's poses, a run where every hit misses
+  matching a run with none, and random input with random hits on a map of roofs, pits and water), run by
+  `npm run test:mover-knock` and by `npm test`. It needs no browser.
+- **Docs**: `AI_GUIDE.md` and `API.md` describe the hits.
+
 ## 0.127.0 (2026-12-12)
 
 - **Animation**: the ground views' hero (`E.Mover`) shows what it is doing besides moving: `new E.Mover({ lively:
