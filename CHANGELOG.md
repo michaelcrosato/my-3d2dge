@@ -5,6 +5,15 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.118.1 (2026-12-12)
+
+- **Docs**: the Vehicle Lab and the Track Lab, deleted in v0.117.0 (D134), leave what still waits on the owner:
+  `docs/HANDOFF-FINISH.md` (B1, B2's D62 and Part C, its Progress saying where they went), `docs/HANDOFF-REVIEW.md`
+  (part 1, and part 6's D62) and the front door's question 5 (`docs/HANDOFF-FRONT.md` section 8, and its copy in
+  `src/front/DESIGN.md`'s Open questions: the way home is the starters' and Scarfrunner's).
+- **Docs**: the README's Temporary labs hold none since v0.117.0; D62 gains a Later line: the owner had the Vehicle Lab
+  removed, so B stands.
+
 ## 0.118.0 (2026-12-11)
 
 - **Emberdeep**: Emberhold grows east: the Lantern Quarter (D136; `docs/HANDOFF-MUSEUM.md`, part M1). The town is 64

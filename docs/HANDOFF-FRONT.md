@@ -2300,10 +2300,10 @@ the code does (checked in A7's facts check; question 2's facts brought up to dat
    last the visit (3.8).
 4. **The opening.** Proposed: in full on the first visit of each version, else a 0.6 s iris, never on a return. Or
    every visit, or once ever.
-5. **The way home.** On a TV the starters (`?play=2d`, `?play=3d`) and three labs (Scarfrunner, the Vehicle Lab and
-   the Track Lab) have no way home but the hub. Should the engine's pause menu gain an "All pages" item for pages
-   inside the play file? That is an engine change: its own plan and a full suite. Proposed: not in this run (no engine
-   change: section 10); their way home stays Back or the hub.
+5. **The way home.** On a TV the starters (`?play=2d`, `?play=3d`) and a lab, Scarfrunner (and the Vehicle Lab and the
+   Track Lab, until v0.117.0 deleted them: D134), have no way home but the hub. Should the engine's pause menu gain an
+   "All pages" item for pages inside the play file? That is an engine change: its own plan and a full suite. Proposed:
+   not in this run (no engine change: section 10); their way home stays Back or the hub.
 6. **Tried marks.** Proposed: a note stays tried until its words change. Or every mark clears with each version.
 7. **`ed:card`.** Should Emberdeep publish a small card (name, level, depth) for the front door, through a part
    listening on its BUS, instead of the hall reading its save under a drift check? Proposed: no; the hall reads the

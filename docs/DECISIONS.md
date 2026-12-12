@@ -1136,6 +1136,8 @@ An entry:
   real tipping (a monster truck), which can reach for the physics itself.
 - **Answered:** no: a reversible call, flagged in the pull request; the Vehicle Lab is on the Labs page to judge it
 - **Landed in:** v0.80.0
+- **Later:** the owner had the Vehicle Lab removed (D134, v0.117.0, 2026-12-11); nothing used it, so it is deleted
+  and B stands.
 
 ## D63 · 2026-10-28 · The 3D kits' budgets raised for the 3D engine's vehicles, tracks, flight and split screen
 

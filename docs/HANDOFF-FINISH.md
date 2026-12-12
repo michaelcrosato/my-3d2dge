@@ -62,12 +62,6 @@ Only the owner can do these. Tell Claude what you find (a line is enough); each 
   ○, does the gesture step the frame back or close the game (the engine guards Back only in a page of its own)? On
   the TV, the list (**Every page**) by pad. (Not a To check note: a note's link must be a page of the file, a
   `?play=` route, and the home is none.)
-- **The Vehicle Lab** (Temporary, 2026-10-28): drive both karts (Tab switches) and settle D62: B, the ball with arcade
-  handling that `world.vehicle` is, or A, Rapier's ray-cast vehicle on springs.
-- **The Track Lab** (Temporary, 2026-11-05): a track that leaves the ground (a loop, banked bends), kept as data along
-  a centreline. Does it hold up, and is it the 3D engine's `world.track()` or a module of its own?
-  (Both answered in v0.117.0, D134: the owner had the two labs deleted, so D62 stands and the Track Lab's track is not
-  taken up.)
 
 ### B2. Read the calls made without you
 
@@ -76,7 +70,7 @@ Each is reversible: a revert undoes it. Say which to undo.
 | Calls | What they decided | Landed in |
 | --- | --- | --- |
 | D55 | the compact edition kept whole past 500,000 tokens until your review: split it, drop it or keep it. It is now ~965k, and the complete edition ~1,162k, past a 1M context (README, v0.108.8) | v0.70.0 |
-| D60 to D72, D67 first | the genre plan's budgets, the 3D vehicles (D62, the Vehicle Lab), the plan folded in, the music clock and its check (D67) | v0.79.0 to v0.83.0 (`docs/HANDOFF-REVIEW.md` part 6) |
+| D60 to D72, D67 first (D62 settled: D134) | the genre plan's budgets, the plan folded in, the music clock and its check (D67) | v0.79.0 to v0.83.0 (`docs/HANDOFF-REVIEW.md` part 6) |
 | D89, D90 | the Gallery Lab's `quad` and `pick` moved into the mode7 module; a road's fork is the road module's (`split`, `branch`) | v0.95.0, v0.97.0 |
 | D99 | the mga module: `game.audio` plays my-game-audio songs, from a library the game loads itself | v0.106.0 |
 | D101, D103 to D106 | the Shell sized for a TV, with tabbed Settings; Create a quarter of a second late; Emberdeep's d-pad; input and a free camera on the player's own time; kits' keys moved to their genre's | v0.107.0 |
@@ -95,10 +89,6 @@ Yours to give. `docs/HANDOFF-COOP.md` was scrapped for it in v0.108.3; its text 
 
 - **A card the owner checked:** what they want changed becomes a fix or a plan; the card leaves `src/labs.json`'s To
   check; what isn't acted on goes in `docs/FEEDBACK-LOG.md` (F10 is the last source).
-- **The Vehicle Lab:** B, and the lab is deleted (a Temporary lab, D2) and D62 stands; A, and a plan for the ray-cast
-  vehicle (`docs/HANDOFF-*.md`).
-- **The Track Lab:** graduated as the owner says (into `world.track()`, or a module of its own, then held to the
-  engine tier) or deleted.
 - **The controls:** D113's rows of three, if a thumb meets the third button on a narrow phone
   (`docs/HANDOFF-CONTROLS.md` part 3); the gyro's rule, if a real controller creeps (its recorded session replayed).
 - **The front door:** each answer to `docs/HANDOFF-FRONT.md` section 8 becomes a change (D130 or D129 amended for
@@ -130,5 +120,5 @@ Yours to give. `docs/HANDOFF-COOP.md` was scrapped for it in v0.108.3; its text 
 | A3b the look's remainder | done | v0.108.9, `78802f2` | the look target's two lines (small units, open ground); the theme taken up; `docs/HANDOFF-LOOK.md` gone (its text: `git show 99edafa:docs/HANDOFF-LOOK.md`) |
 | A4 the CMU picks (optional) | done in part | v0.108.10, `f5788d1` | 4 of the 30 imported (the subjects new to the set; the backstroke skipped, too loose a fit); 25 wait: each would move its subject's floor and re-cut 32 of the first 60 clips. Their ledger notes say so. To take them: pick a subject's takes together, or have the importer keep a subject's floor once measured (an agent's, when the owner asks) |
 | the full test | passed | after v0.108.10, `f5788d1` | `npm test` on main: all 30 suites, one at a time, in 57 min 47 s (2026-11-20) |
-| B the owner's | waiting on the owner | | |
+| B the owner's | waiting on the owner | | B1's two labs settled in v0.117.0 (D134: both deleted, so D62 stands); their lines gone in v0.118.1 |
 | C after the answers | waits on B | | |
