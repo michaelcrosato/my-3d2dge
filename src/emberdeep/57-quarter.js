@@ -340,6 +340,10 @@ function QTR_href(h) {
 const QTR_carried = h => !(h && h[0] === '?' && /[?&]set=library\b/.test(h));
 /** open an address: PLAY and the links (tests stub it: TOWN.open) */
 TOWN.open = h => location.assign(h);
+/** the exhibit the list doesn't name: the Waystone Hall, the play file's home before the town took its stations in
+ *  (D137). History only: no PLAY */
+const QTR_HALL = { key: 'museum/the_waystone_hall', slug: 'the_waystone_hall', pid: null, title: 'The Waystone Hall', made: 'in v0.113.0', history: true, links: [],
+  what: 'The play file\'s home from v0.113.0 to v0.121.0: Emberdeep\'s Rune Hall, run live on the engine, every page of the list a station in it, a waystone to travel between them. It closed when the town took its stations in, as the owner asked: the road came to this hall, the labs to the Workshop next door.' };
 
 /* ---------- the museum's plan: its exhibits' places (D123's Annex rule), its carpet ---------- */
 /** the slots of the museum's main room, plinth centres (world units), every exhibit facing south (the camera's side in
@@ -360,6 +364,7 @@ const QTR_look = e => e.history ? 'hall' : { 'scarfrunner-side': 'scarf', arena:
 function QTR_museum() {
   const S = QTR_section('line'), road = S ? S.entries : [], main = [], annex = [];
   road.forEach((e, i) => { if (i < QTR_ROAD.length) main.push(QTR_place(e, 'museum', i + 1, QTR_ROAD[i][0], QTR_ROAD[i][1], S)); else annex.push(e); });
+  main.push(QTR_place(QTR_HALL, 'museum', 0, QTR_HALL_AT[0], QTR_HALL_AT[1], null));
   // the annex, past the five: a column of two for each two, snaking (front then back, back then front), numbered on
   const cols = Math.ceil(annex.length / 2), A = annex.map((e, i) => { const c = Math.floor(i / 2), back = (i % 2 === 1) === (c % 2 === 0); return QTR_place(e, 'annex', QTR_ROAD.length + i + 1, QTR_ANNEX.x0 + c * QTR_ANNEX.dx, QTR_ANNEX.rows[back ? 1 : 0], S); });
   return { main, annex: A, w: null, annexW: cols * 3 + 2, open: annex.length ? [1] : [], arch: annex.length ? { x: 24, y: 0 } : null };
@@ -615,6 +620,23 @@ const QTR_DIO = {
     },
     over(r, X) { r.queue(X.x, X.y + .8, QTR_Z + 1, g => QTR_plate(r, g, X.x, X.y + 2.6, QTR_Z + .7, 'YOU ARE HERE'), { bias: .003 }); },
     light(r, X) { L.add(X.x, X.y + 2, QTR_Z + 6, 22, .35 + .15 * Math.sin(game.time * 2.2), { color: '#8ff0e0' }); } },
+  /* the Waystone Hall: the Rune Hall in miniature on a slab of its flagstones, four pillars at its corners, two braziers
+   * burning, its rune circle breathing round the waystone (D137) */
+  hall: { top: 20,
+    draw(r, g, X) {
+      const K = TOWN.kit, x = X.x, y = X.y, z0 = QTR_Z, t = game.time, zs = z0 + 1.4, br = .55 + .45 * Math.sin(t * 1.6);
+      K.obox(r, g, x, y, z0, zs, 8.8, 5.9, 0, '#5d566c', '#433e51');
+      for (const u of [-4.4, 0, 4.4]) K.line3(r, g, [x + u, y - 5.9, zs], [x + u, y + 5.9, zs], '#3a3448');
+      for (const w of [-2, 2]) K.line3(r, g, [x - 8.8, y + w, zs], [x + 8.8, y + w, zs], '#3a3448');
+      const circ = (R, c, n = 20) => { for (let i = 0; i < n; i++) { const a0 = i / n * TAU, a1 = (i + 1) / n * TAU; K.line3(r, g, [x + Math.cos(a0) * R, y + Math.sin(a0) * R * .9, zs + .05], [x + Math.cos(a1) * R, y + Math.sin(a1) * R * .9, zs + .05], c); } };
+      circ(4.6, '#2f7f82'); px.blend(g, .4 + .6 * br, 'add', () => { circ(3.6, '#6fd6cc'); circ(4.6, '#3fa8a4'); });
+      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + t * .2, q = K.W3(r, [x + Math.cos(a) * 4.1, y + Math.sin(a) * 3.7, zs + .06]); px.dot(g, q[0], q[1], br > .5 ? '#bff6ff' : '#6fd6cc'); }
+      K.frustum(r, g, x, y - .4, zs, zs + 5.2, 1, .55, .785, '#4a5a8a', { top: '#6a7aaa' });   // the waystone
+      const cq = K.W3(r, [x, y - .4, zs + 6.6]); px.glow(g, 1); px.disc(g, cq[0], cq[1], Math.max(1, r.view.scale * .6 * (.8 + br * .4)), '#8ff0e0'); px.glow(g, 0);
+      for (const [u, w] of [[-7.4, -4.6], [7.4, -4.6], [-7.4, 4.4], [7.4, 4.4]]) { K.obox(r, g, x + u, y + w, zs, zs + 5.2, .65, .65, 0, '#6a6478', '#4e4860'); K.obox(r, g, x + u, y + w, zs + 5.2, zs + 5.8, .95, .95, 0, '#7a7488', '#5a546a'); }   // the pillars, their caps
+      for (const u of [-4.2, 4.2]) { K.cyl(r, g, x + u, y + 3.4, zs, zs + 1.6, 1, '#5a4a44', { n: 6, top: '#2a1a14' }); const q = K.W3(r, [x + u, y + 3.4, zs + 1.6]); K.flame(g, q[0], q[1], 1.6 * r.view.scale, 3 * r.view.scale, t, u); }
+    },
+    light(r, X) { L.add(X.x, X.y, QTR_Z + 6, 26, .35 + .25 * Math.sin(game.time * 1.6), { color: '#6fd6cc' }); } },
   /* a page the museum has no diorama for yet: a framed card on an easel, its number large, the dusk behind a little
    * figure (a road's new entry stands with the rest the day it is listed) */
   card: { top: 24,

@@ -2700,3 +2700,22 @@ An entry:
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D136
   (`docs/HANDOFF-MUSEUM.md`, section 7), made without the owner's answer
 - **Landed in:** v0.118.0
+
+## D137 · 2026-12-12 · The Waystone Hall becomes an exhibit of the museum it led to
+
+- **Principle:** process (a design call on the owner's brief: "your call to fill any gaps or add anything or remove
+  anything")
+- **Call:**
+  - The Hall of the Road holds one exhibit the list doesn't name: the Waystone Hall, the play file's home from v0.113.0
+    to the flip (v0.121.0, M4). Its diorama is the Rune Hall in miniature: a slab of its flagstones, four pillars, two
+    braziers, its rune circle breathing round the waystone (`src/emberdeep/57-quarter.js`, `QTR_HALL`, `QTR_DIO.hall`).
+  - It stands by the door on the east, off the road's numbered order: history, a star on its plaque for a number, no
+    PLAY (its panel's one button is Back). Its words tell its dates and why it closed: the town took its stations in,
+    as the owner asked, the road to this museum and the labs to the Workshop next door.
+  - Its key is `museum/the_waystone_hall` (`#at/museum/the_waystone_hall` stands him before it, its panel open). It has
+    no page id, so no page's way home leads to it.
+- **Why:** the hall was the home for eight versions and the owner's brief retires it; the museum of the road to
+  Emberdeep is where its story belongs, and a player who knew the hall finds it there.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D137
+  (`docs/HANDOFF-MUSEUM.md`, section 7), made without the owner's answer
+- **Landed in:** v0.119.0
