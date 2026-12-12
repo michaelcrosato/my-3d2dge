@@ -636,6 +636,7 @@ for (const [id] of playPages('.')) {
   const panelOn = key => page.waitForFunction(k => window.__ed && __ed.UI.top() && __ed.UI.top().id === 'exhibit' && __ed.TOWN.quarter.panel.X && __ed.TOWN.quarter.panel.X.key === k, key, { timeout: 30000 }).then(() => true, () => false);
   await emberdeepUp(page).catch(() => {}); await panelOn('line/emberwell'); await page.waitForTimeout(300);
   await page.evaluate(() => window.history.replaceState(null, '', '?lang=en-XA#museum'));   // (as if he had walked there from the door)
+  for (const k of ['ArrowDown', 'ArrowUp']) { await page.keyboard.press(k); await page.waitForTimeout(100); }   // (the arrows take the focus: PLAY)
   await Promise.all([page.waitForURL(u => /[?&]play=arena\b/.test(u), { timeout: 15000 }).catch(() => {}), page.keyboard.press('Enter')]);
   const out = await page.evaluate(() => location.search);
   await page.waitForSelector('a.to-labs', { timeout: 30000 }).catch(() => {});
