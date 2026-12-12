@@ -29,6 +29,17 @@
 //      by Mark untried, marks the hall set shown tried; Copy a note's box where the clipboard refuses, where there is
 //      none, and in a recorded session, its text the note's title, the build and its route, closed by Escape; the
 //      Board's amber while a note waits; the anvil's sparks at a swing; each station's page's way home; every view
+//   6. the play file's home (M4, D139): the root boots Emberdeep, its title the first paint (from the file and served),
+//      its EVERY PAGE the list and TO CHECK the Notice Board's inbox, neither in Emberdeep's own page; the list at ?list,
+//      #list and a section's #id (no engine); a broken boot (Emberdeep throwing, or never stepping once its boot ends:
+//      the boot's own steps take as long as they take) back to the list, at the section its address named; the budgets
+//      (the head, where 52in1 reads the lines, and the file); the head's lines (every word of the list's prose a labs.*
+//      line); every carried page's way home ?#<id> at its place, nothing open; PLAY's #at/<key> (the browser's Back to
+//      the panel) and its ?lang= there and back; the hall's old addresses (#hall, #gate, #board, #board/<slug>,
+//      #wing/road, #wing/forge)
+//   7. the words (M5, D140): the quarter's lines file in the head's block, every id the code reads in it; under
+//      ?lang=en-XA (every line bracketed and accented) every word of the panels (an exhibit's, a note's, a folded kit's,
+//      the inbox, Copy a note's box), the signs and plates, the uses' prompts and Wren's is a line
 // Usage: node tools/quarter-test.mjs [page.html]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser).
 // Exit code 1 on a failure.
 import { chromium } from 'playwright';
@@ -540,6 +551,224 @@ for (const [name, vp, ctx] of [['390x844 with touch', { width: 390, height: 844 
   await close('the inbox, ' + name);
 }
 
+/* ---------- 6. the play file's home (M4) ---------- */
+console.log('6. the play file\'s home');
+const ROOT = pathToFileURL(resolve('index.html')).href, { pages: playPages, LIMITS } = await import('./play.mjs');
+/** a fresh page at an address of the play file (from the file), its errors collected; o.init: a script before it loads */
+async function rootPage(address, o = {}) {
+  const ctx = await browser.newContext({ viewport: o.viewport || { width: 1280, height: 720 } }), page = await ctx.newPage(), errors = [];
+  if (o.init) await page.addInitScript(o.init);
+  page.on('pageerror', e => errors.push('page error: ' + (e && e.message || e)));
+  await page.goto(ROOT + address);
+  return { page, ctx, errors };
+}
+const emberdeepUp = page => page.waitForFunction(() => window.__ed && __ed.ED && __ed.game && __ed.game.time > 0 && (__ed.ED.L || __ed.game.sceneName === 'title'), null, { timeout: 60000 });
+const listUp = page => page.waitForFunction(() => document.querySelector('h1') && document.querySelector('h1').textContent === 'my-3D2dge' && document.querySelector('#line article'), null, { timeout: 30000 });
+{
+  // the root: Emberdeep's title, the address kept; its two items in the play file only
+  const { page, ctx, errors } = await rootPage('');
+  await emberdeepUp(page); await page.waitForTimeout(400);
+  const at = await page.evaluate(() => ({ title: document.title, scene: __ed.game.sceneName, url: location.search + location.hash, play: __play && __play.home, failed: __play && __play.failed }));
+  const words = await drawn(page);
+  check(at.scene === 'title' && at.title === 'Emberdeep · my-3D2dge' && at.url === '' && at.play === 'emberdeep' && !at.failed, 'the root boots Emberdeep: its title the first paint, the address the root\'s', 'the root: ' + JSON.stringify(at));
+  const left = CHECK.entries.length;
+  check(words.includes('EVERY PAGE') && words.includes('TO CHECK · ' + left + ' LEFT'), `its title offers EVERY PAGE and TO CHECK · ${left} LEFT`, 'the title drew ' + JSON.stringify(words.filter(w => /^[A-Z ·0-9]+$/.test(w)).slice(0, 12)));
+  check(!errors.length, 'the root: no page error', 'the root: ' + errors.slice(0, 3).join(' | '));
+  // EVERY PAGE (the arrows and Enter): the list
+  await page.keyboard.press('ArrowDown'); await page.waitForTimeout(100);
+  await Promise.all([page.waitForURL(u => /[?&]list\b/.test(u), { timeout: 15000 }).catch(() => {}), page.keyboard.press('Enter')]);
+  await listUp(page).catch(() => {});
+  const L = await page.evaluate(() => ({ h1: document.querySelector('h1') && document.querySelector('h1').textContent, engine: !!window.My3D2dge, url: location.search }));
+  check(L.h1 === 'my-3D2dge' && !L.engine && L.url === '?list', 'EVERY PAGE: the list (?list), with no engine', 'EVERY PAGE: ' + JSON.stringify(L));
+  await ctx.close();
+}
+{
+  // TO CHECK: the Notice Board's inbox, a quiet hero
+  const { page, ctx } = await rootPage('');
+  await emberdeepUp(page); await page.waitForTimeout(400);
+  for (const k of ['ArrowDown', 'ArrowDown', 'Enter']) { await page.keyboard.press(k); await page.waitForTimeout(120); }
+  await page.waitForFunction(() => __ed.ED.L && __ed.ED.L.inside === 'workshop' && __ed.UI.top(), null, { timeout: 10000 }).catch(() => {});
+  const r = await page.evaluate(() => ({ inside: __ed.ED.L && __ed.ED.L.inside, top: __ed.UI.top() && __ed.UI.top().id }));
+  check(r.inside === 'workshop' && r.top === 'inbox', 'TO CHECK: the Workshop, the Notice Board\'s inbox open', 'TO CHECK: ' + JSON.stringify(r));
+  await ctx.close();
+  // Emberdeep's own page has neither
+  const own = await open('');
+  const w2 = await drawn(own.page);
+  check(!w2.includes('EVERY PAGE') && !w2.some(w => /^TO CHECK/.test(w)), 'Emberdeep\'s own page: neither item on its title', 'Emberdeep\'s own title drew ' + JSON.stringify(w2.filter(w => /PAGE|CHECK/.test(w))));
+  await own.close('Emberdeep\'s own title');
+}
+// the list forms: ?list, #list, a section's #id
+for (const address of ['?list', '#list', '#kits', '#check']) {
+  const { page, ctx } = await rootPage(address);
+  await listUp(page).catch(() => {}); await page.waitForTimeout(300);
+  const L = await page.evaluate(() => ({ h1: document.querySelector('h1') && document.querySelector('h1').textContent, ed: !!window.__ed, engine: !!window.My3D2dge }));
+  check(L.h1 === 'my-3D2dge' && !L.ed && !L.engine, `${address}: the list, with no engine`, `${address}: ` + JSON.stringify(L));
+  await ctx.close();
+}
+// a broken boot: back to the list, at the section its address named
+for (const [what, init, address, sec] of [['Emberdeep throwing as it starts', `Object.defineProperty(window, '__ed', { configurable: true, set() { throw new Error('a broken Emberdeep (the test)'); }, get() { return undefined; } })`, '#at/check/' + keyOf(CHECK, CHECK.entries[0]).split('/')[1], 'check'],
+  ['Emberdeep never stepping once its boot ends', `(() => { const raf = window.requestAnimationFrame.bind(window); let stop = false, armed = false;
+    window.requestAnimationFrame = f => { const g = window.__ed && window.__ed.game; if (g && !armed) { armed = true; Promise.resolve(g.booted).then(() => { stop = true; }); } return raf(t => { if (!stop) f(t); }); }; })()`, '#arena', null]]) {
+  const { page, ctx } = await rootPage(address, { init });
+  await page.waitForURL(u => /[?&]list\b/.test(u), { timeout: 20000 }).catch(() => {});
+  await listUp(page).catch(() => {});
+  const L = await page.evaluate(() => ({ h1: document.querySelector('h1') && document.querySelector('h1').textContent, search: location.search, hash: location.hash }));
+  check(L.h1 === 'my-3D2dge' && L.search === '?list' && L.hash === (sec ? '#' + sec : ''), `a broken boot (${what}): back to the list${sec ? ', at #' + sec : ''}`, `a broken boot (${what}): ` + JSON.stringify(L));
+  await ctx.close();
+}
+// the budgets, and the head's lines (every word of the list's prose a labs.* line, where 52in1 reads it)
+{
+  const html = readFileSync('index.html', 'utf8'), head = Buffer.byteLength(html.slice(0, html.indexOf('</head>'))), size = Buffer.byteLength(html);
+  check(head <= LIMITS.head && size <= LIMITS.file, `the budgets: the head ${head.toLocaleString('en-US')} B of ${LIMITS.head.toLocaleString('en-US')}, the file ${size.toLocaleString('en-US')} B of ${LIMITS.file.toLocaleString('en-US')}`, `the budgets: head ${head}, file ${size}`);
+  const m = /<script type="application\/json" id="game-lines">\n([\s\S]*?)\n<\/script>/.exec(html.slice(0, html.indexOf('</head>'))), block = m && JSON.parse(m[1]);
+  const prose = LABS.sections.flatMap(S => [S.title, S.about].concat(S.entries.flatMap(L => [L.title, L.what, L.look, L.made].filter(Boolean))));
+  const vals = new Set(block ? Object.values(block.lines) : []), missing = prose.filter(t => !vals.has(t));
+  check(block && !missing.length && Object.keys(block.lines).some(k => k.startsWith('engine.')), `the head's lines: the list's prose, every word of it a labs.* line (${prose.length}), and the engine's`, 'not lines: ' + JSON.stringify(missing.slice(0, 4)));
+}
+// every carried page's way home (?#<its id>): at its place in the quarter, nothing open
+const PLACE = { 'scarfrunner-side': 'line/scarfrunner', arena: 'line/emberwell', 'perspective-lab': 'line/perspective_lab', 'stress-test': 'line/stress_test', emberdeep: 'line/emberdeep', '2d': 'kits/2d_kits', '3d': 'kits/3d_kits', 'asset-lab': 'keep/asset_lab', 'mocap-lab': 'keep/mocap_lab' };
+for (const [id] of playPages('.')) {
+  const { page, ctx, errors } = await rootPage('?#' + id);
+  await emberdeepUp(page).catch(() => {}); await page.waitForTimeout(250);
+  const r = await page.evaluate(() => { const e = __ed, h = e.ED.hero, L = e.ED.L, X = L && (L.places || []).find(p => !p.note && !p.folded && Math.hypot(h.x - p.vx, h.y - p.vy) < 1); return { inside: L && L.inside, key: X && X.key, top: e.UI.top() && e.UI.top().id }; });
+  check(r.key === PLACE[id] && !r.top && !errors.length, `?#${id} (its way home): before ${PLACE[id]}, nothing open`, `?#${id}: ` + JSON.stringify(r) + ' ' + errors.slice(0, 2).join(' | '));
+  await ctx.close();
+}
+// leaving by PLAY: the address names where he stood (#at/<key>), so the browser's Back comes back to it, its panel open
+// (D127); the address's language (?lang=, as 52in1 passes it) goes into the page, and the page's way home, which drops
+// it, gets it back
+{
+  const { page, ctx, errors } = await rootPage('?lang=en-XA#at/line/emberwell');
+  const panelOn = key => page.waitForFunction(k => window.__ed && __ed.UI.top() && __ed.UI.top().id === 'exhibit' && __ed.TOWN.quarter.panel.X && __ed.TOWN.quarter.panel.X.key === k, key, { timeout: 30000 }).then(() => true, () => false);
+  await emberdeepUp(page).catch(() => {}); await panelOn('line/emberwell'); await page.waitForTimeout(300);
+  await page.evaluate(() => window.history.replaceState(null, '', '?lang=en-XA#museum'));   // (as if he had walked there from the door)
+  for (const k of ['ArrowDown', 'ArrowUp']) { await page.keyboard.press(k); await page.waitForTimeout(100); }   // (the arrows take the focus: PLAY)
+  await Promise.all([page.waitForURL(u => /[?&]play=arena\b/.test(u), { timeout: 15000 }).catch(() => {}), page.keyboard.press('Enter')]);
+  const out = await page.evaluate(() => location.search);
+  await page.waitForSelector('a.to-labs', { timeout: 30000 }).catch(() => {});
+  await page.goBack().catch(() => {});
+  await emberdeepUp(page).catch(() => {});
+  const backOpen = await panelOn('line/emberwell'), backAt = await page.evaluate(() => location.search + location.hash);
+  await page.goForward().catch(() => {});
+  await page.waitForSelector('a.to-labs', { timeout: 30000 }).catch(() => {});
+  await Promise.all([page.waitForURL(u => !/[?&]play=/.test(u), { timeout: 15000 }).catch(() => {}), page.locator('a.to-labs').click().catch(() => {})]);
+  await emberdeepUp(page).catch(() => {}); await page.waitForTimeout(400);
+  const home = await page.evaluate(() => ({ search: location.search, hash: location.hash, inside: __ed.ED.L && __ed.ED.L.inside, top: __ed.UI.top() && __ed.UI.top().id }));
+  check(out === '?play=arena&lang=en-XA', 'PLAY carries the address\'s ?lang= into the page (?play=arena&lang=en-XA)', 'PLAY went to ' + out);
+  check(backOpen && backAt === '?lang=en-XA#at/line/emberwell', 'the browser\'s Back: Emberwell\'s exhibit, its panel open (the address PLAY wrote: ?lang=en-XA#at/line/emberwell)', 'Back: ' + backAt + (backOpen ? '' : ', no panel'));
+  check(home.search === '?lang=en-XA' && home.hash === '#arena' && home.inside === 'museum' && !home.top && !errors.length,
+    'the page\'s way home (All labs: ?#arena) gets the language back (?lang=en-XA#arena), in the museum, nothing open', 'the way home: ' + JSON.stringify(home) + ' ' + errors.slice(0, 2).join(' | '));
+  await ctx.close();
+}
+// the hall's old addresses
+for (const [address, want] of [['#hall', s0 => s0.emberhold && !s0.inside], ['#gate', s0 => s0.inside === 'museum' && s0.open === 'line/emberdeep'], ['#board', s0 => s0.inside === 'workshop' && s0.top === 'inbox'],
+  ['#board/' + keyOf(CHECK, CHECK.entries[1]).split('/')[1], s0 => s0.inside === 'workshop' && s0.open === keyOf(CHECK, CHECK.entries[1])], ['#wing/road', s0 => s0.inside === 'museum'], ['#wing/forge', s0 => s0.inside === 'workshop']]) {
+  const { page, ctx } = await rootPage(address);
+  await emberdeepUp(page).catch(() => {}); await page.waitForTimeout(250);
+  const s0 = await page.evaluate(() => ({ emberhold: !!(__ed.ED.L && __ed.ED.L.emberhold), inside: __ed.ED.L && __ed.ED.L.inside, top: __ed.UI.top() && __ed.UI.top().id, open: __ed.TOWN.quarter.panel.X && __ed.TOWN.quarter.panel.X.key }));
+  check(want(s0), `the hall's ${address}: ${s0.emberhold ? 'Emberhold' : s0.inside}${s0.top ? ', its ' + (s0.open || s0.top) + ' open' : ''}`, `the hall's ${address}: ` + JSON.stringify(s0));
+  await ctx.close();
+}
+
+/* ---------- 7. the words (M5) ---------- */
+console.log('7. the words');
+{
+  // the lines file, all of it in the head's block; every id the code reads in the file (a literal QW('<id>') or E.t of
+  // a quarter. id, and the ids it makes: a house's, a room's, a lens view's, the history exhibit's, Wren's ordinals)
+  const QL = JSON.parse(readFileSync('src/emberdeep/57-quarter.lines.json', 'utf8')).lines, html = readFileSync('index.html', 'utf8');
+  const hm = /<script type="application\/json" id="game-lines">\n([\s\S]*?)\n<\/script>/.exec(html.slice(0, html.indexOf('</head>'))), block = hm ? JSON.parse(hm[1]).lines : {};
+  const inHead = Object.keys(QL).filter(id => JSON.stringify(block[id]) !== JSON.stringify(QL[id]));
+  const code = readFileSync('src/emberdeep/57-quarter.js', 'utf8') + readFileSync('src/emberdeep/56-town.js', 'utf8');
+  const ids = new Set([...code.matchAll(/QW\('([a-z0-9_.]+)'/g)].map(m => 'quarter.' + m[1]).concat([...code.matchAll(/E\.t\('(quarter\.[a-z0-9_.]+)'/g)].map(m => m[1])).filter(id => !/[._]$/.test(id)));   // (a prefix the code finishes, 'hall.' + f: its ids are added below)
+  for (const h of ['museum', 'workshop']) for (const k of ['sign.', 'use.enter_', 'use.leave_']) ids.add('quarter.' + k + h);
+  ids.add('quarter.use.leave_annex'); for (const v of ['iso', 'three_quarter', 'top_down']) ids.add('quarter.lens.' + v);
+  for (const f of ['title', 'made', 'what']) ids.add('quarter.hall.' + f); for (let n = 1; n <= 5; n++) ids.add('quarter.wren.nth_' + n);
+  const missing = [...ids].filter(id => !(id in QL)), unused = Object.keys(QL).filter(id => !ids.has(id));
+  check(!inHead.length && !missing.length && !unused.length, `the quarter's ${Object.keys(QL).length} lines all in the head's block, every one the code reads (and none it doesn't)`, 'the lines: not in the head ' + JSON.stringify(inHead.slice(0, 4)) + ', missing ' + JSON.stringify(missing.slice(0, 4)) + ', unused ' + JSON.stringify(unused.slice(0, 4)));
+}
+// a word the code wrote itself, under en-XA: three letters or more, with no bracket, no accent and no leader dot
+const ownWords = texts => texts.filter(t => /[A-Za-z]{3}/.test(t) && !/[\[\]·áéíóúñçÁÉÍÓÚÑÇ]/.test(t));
+/** the words a panel draws (its own draw, and its title by the UI's box), one frame */
+const panelWords = (page, id) => page.evaluate(id => {
+  const F = My3D2dge.font, P = __ed.UI.panels[id], t0 = F.text, ti0 = F.title, d0 = P.draw, seen = []; let on = false;
+  F.text = function (g, s, ...a) { if (on) seen.push(String(s)); return t0.call(this, g, s, ...a); };
+  F.title = function (g, s, ...a) { if (/^[A-Z\[]/.test(String(s))) seen.push(String(s)); return ti0.call(this, g, s, ...a); };
+  P.draw = function (...a) { on = true; try { return d0.apply(this, a); } finally { on = false; } };
+  try { __ed.game.advance(1 / 60, { draw: true }); } finally { F.text = t0; F.title = ti0; P.draw = d0; }
+  return seen;
+}, id);
+{
+  const note = keyOf(CHECK, CHECK.entries[0]), kit = (LABS.sections.find(S => S.id === 'kits').entries.map(e => keyOf(LABS.sections.find(S => S.id === 'kits'), e)).find(k => !/^kits\/(2d|3d)_kits$/.test(k) && !/anim/.test(k)));
+  for (const [what, address] of [['Emberwell\'s panel', '#at/line/emberwell'], ['a note\'s panel', '#at/' + note], ['a folded kit\'s panel', '#at/' + kit], ['the Waystone Hall\'s panel', '#at/museum/the_waystone_hall']]) {
+    const { page, ctx, errors } = await rootPage('?lang=en-XA' + address);
+    await emberdeepUp(page).catch(() => {});
+    await page.waitForFunction(() => __ed.UI.top() && __ed.UI.top().id === 'exhibit', null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(300);
+    const T = await panelWords(page, 'exhibit'), own = ownWords(T), B = await page.evaluate(() => __ed.TOWN.quarter.buttons(__ed.TOWN.quarter.panel.X));
+    check(T.length > 4 && !own.length && !ownWords(B).length && !errors.length, `under ?lang=en-XA, ${what}: every word a line (${T.length} texts, its buttons ${B.join(' ')})`, `${what} under en-XA: not lines ${JSON.stringify(own.concat(ownWords(B)).slice(0, 6))} of ${T.length}` + (errors.length ? ' ' + errors[0] : ''));
+    if (what === 'a note\'s panel') {   // Copy a note's box, where the clipboard refuses: its words
+      await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new DOMException('refused', 'NotAllowedError')); });
+      const i = await page.evaluate(() => __ed.TOWN.quarter.buttons(__ed.TOWN.quarter.panel.X).length - 3);   // (Copy a note: before All notes and Back)
+      await page.evaluate(i => { const e = __ed; e.UI.focus = i; e.UI.keyNav = true; dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter' })); e.game.advance(1 / 60); dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', key: 'Enter' })); e.game.advance(1 / 60); }, i);
+      await page.waitForFunction(() => (document.getElementById('ed-copy') || {}).open, null, { timeout: 10000 }).catch(() => {});
+      const box = await page.evaluate(() => { const d = document.getElementById('ed-copy'); return d ? [d.querySelector('h2').textContent, d.querySelector('header + p').textContent, d.querySelector('button').textContent] : []; });
+      check(box.length === 3 && !ownWords(box).length, 'under ?lang=en-XA, Copy a note\'s box: its title, its words and its button lines', 'Copy a note\'s box: ' + JSON.stringify(box));
+    }
+    await ctx.close();
+  }
+  // the inbox; the uses' prompts; the signs over the doors, the Board's, the plates and an exhibit's tag; Wren's words
+  {
+    const { page, ctx } = await rootPage('?lang=en-XA#board');
+    await emberdeepUp(page).catch(() => {});
+    await page.waitForFunction(() => __ed.UI.top() && __ed.UI.top().id === 'inbox', null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(300);
+    const T = await panelWords(page, 'inbox'), own = ownWords(T);
+    check(T.length > 4 && !own.length, `under ?lang=en-XA, the inbox: every word a line (${T.length} texts)`, 'the inbox under en-XA: not lines ' + JSON.stringify(own.slice(0, 6)));
+    // every use's prompt and its touch word (the door's from just inside it: on its step he would walk out)
+    const P = await page.evaluate(() => {
+      const e = __ed, L = e.ED.L, h = e.ED.hero, out = []; e.UI.closeAll();
+      for (const u of L.uses) { h.x = u.x; h.y = u.house ? u.y - 10 : u.y; h.vx = h.vy = 0; e.game.advance(2 / 60); out.push([e.UI.prompt, e.UI.promptVerb]); }
+      return { out, still: e.ED.L === L };
+    });
+    const ownP = ownWords(P.out.flat().map(t => String(t || '').replace(/\{key:\w+\}/g, ''))), empty = P.out.filter(([p, v]) => !p || !v).length;
+    check(P.out.length > 4 && P.still && !empty && !ownP.length, `under ?lang=en-XA, the Workshop's uses (${P.out.length}): every prompt and its touch word a line`, 'the uses: ' + JSON.stringify({ own: ownP.slice(0, 6), empty, still: P.still }));
+    await ctx.close();
+  }
+  {
+    // the square: the signs over the doors and the Board's, as their lines say (wrapped as the signs wrap them), never
+    // their English; the doors' prompts
+    const { page, ctx } = await rootPage('?lang=en-XA#quarter');
+    await emberdeepUp(page).catch(() => {});
+    await page.evaluate(() => { const e = __ed, D = e.ED.L.uses.filter(u => u.house), h = e.ED.hero; h.x = (D[0].x + D[1].x) / 2; h.y = D[0].y + 30; h.vx = h.vy = 0; e.game.advance(2); });   // (before the two doors, a few paces south; two seconds for the camera, which eases after him, to come up the lane)
+    const want = await page.evaluate(() => { const t = (id, en) => My3D2dge.t(id, null, en).toUpperCase(), wrap = s => My3D2dge.font.wrap(s, 36, { align: 'center', font: 'tiny', outline: false });
+      return [...wrap(t('quarter.sign.museum', 'Hall of the Road')), ...wrap(t('quarter.sign.workshop', 'Workshop')), t('quarter.sign.notices', 'Notices')]; });
+    const T = await drawn(page), absent = want.filter(w => !T.includes(w)), english = ['HALL OF', 'THE ROAD', 'WORKSHOP', 'NOTICES'].filter(w => T.includes(w));
+    const P = await page.evaluate(() => { const e = __ed, L = e.ED.L, h = e.ED.hero, out = []; for (const u of L.uses.filter(u => u.house)) { h.x = u.x; h.y = u.y; h.vx = h.vy = 0; e.game.advance(2 / 60); out.push(e.UI.prompt, e.UI.promptVerb); } return out; });
+    const ownP = ownWords(P.map(t => String(t || '').replace(/\{key:\w+\}/g, '')));
+    check(!absent.length && !english.length && !ownWords(want).length && P.length === 4 && !ownP.length, `under ?lang=en-XA, the square: the signs over the doors and the Board's lines (${want.join(' ')}), and the doors' prompts`, 'the square under en-XA: ' + JSON.stringify({ absent, english, prompts: P }));
+    await ctx.close();
+  }
+  {
+    // the museum: the lens's plate and the window's (YOU ARE HERE), an exhibit's tag as he nears it, never their English
+    const { page, ctx } = await rootPage('?lang=en-XA#museum');
+    await emberdeepUp(page).catch(() => {});
+    const out = [];
+    for (const key of ['line/perspective_lab', 'line/emberdeep']) {
+      const w = await page.evaluate(k => {
+        const e = __ed, X = e.ED.L.places.find(p => p.key === k), h = e.ED.hero, t = (id, en) => My3D2dge.t(id, null, en).toUpperCase(), id = 'labs.' + k.replace('/', '.');
+        e.UI.closeAll(); h.x = X.vx; h.y = X.vy; h.vx = h.vy = 0; e.game.advance(2 / 60);
+        const fake = [t(id + '.title', X.entry.title)], english = [X.entry.title.toUpperCase(), 'MADE ' + String(X.entry.made).toUpperCase()];
+        if (X.look === 'window') { fake.push(t('quarter.sign.here', 'You are here')); english.push('YOU ARE HERE'); }
+        if (X.look === 'lens') english.push('ISO', 'THREE-QUARTER', 'TOP-DOWN');
+        return { fake, english, lens: X.look === 'lens' ? e.TOWN.quarter.lens.map(v => t('quarter.lens.' + v[3], v[0])) : null };
+      }, key);
+      const T = await drawn(page);
+      out.push({ key, absent: w.fake.filter(f => !T.includes(f)), english: w.english.filter(f => T.includes(f)), lens: w.lens ? w.lens.some(f => T.includes(f)) : true });
+    }
+    const W = await page.evaluate(() => { const n = __ed.REG.npcs.wren, o = { tour: [{ X: __ed.ED.L.places.find(p => p.n === 1), at: [0, 0] }] }; return [n.name, n.title, ...n.hi, ...n.story(o), ...n.story(o)]; });
+    check(out.every(o => !o.absent.length && !o.english.length && o.lens), 'under ?lang=en-XA, the museum: the lens\'s plate, the window\'s YOU ARE HERE and an exhibit\'s tag lines, never their English', 'the museum under en-XA: ' + JSON.stringify(out));
+    check(W.length >= 7 && !ownWords(W).length, `under ?lang=en-XA, Wren's name, title, greetings and story lines`, 'Wren under en-XA: not lines ' + JSON.stringify(ownWords(W).slice(0, 4)));
+    await ctx.close();
+  }
+}
 await browser.close();
 console.log(failures.length ? `\nFAILED ${failures.length} in ${Math.round((Date.now() - T0) / 1000)} s:\n  ${failures.join('\n  ')}` : `\nall passed in ${Math.round((Date.now() - T0) / 1000)} s`);
 process.exit(failures.length ? 1 : 0);

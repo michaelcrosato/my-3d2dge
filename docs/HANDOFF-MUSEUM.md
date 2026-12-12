@@ -1,5 +1,11 @@
 # Handoff: Emberhold's museum quarter (the road and the labs inside Emberdeep)
 
+> **Status (2026-12-12, at v0.121.2):** done. M1 to M5 are merged, v0.118.0 to v0.121.1, and main's full `npm test`
+> passed after each ([Progress](#progress)). What lasts lives in `src/emberdeep/DESIGN.md` (the
+> Lantern Quarter, the houses, the exhibits, the stations, the play file's home, the quarter's words, the routes and
+> the quarter's suite in its Testing), `docs/DECISIONS.md` (D135 to D140) and the README. It is temporary: it stays
+> while section 8 waits on the owner (`docs/HANDOFF-FINISH.md` B1 and Part C), then goes (its text stays in git).
+
 The plan for the owner's next step after v0.117.0: what the Waystone Hall holds moves into Emberdeep. Emberhold grows a
 quarter of houses you walk into, open from the first visit like a town's history sites: a museum of the road to
 Emberdeep and a workshop of the labs. Then Emberdeep becomes the play file's home and the Waystone Hall retires. Five
@@ -7,7 +13,8 @@ parts, M1 to M5, each one pull request (section 6). Facts carry the file and lin
 (`63119e2`); check each against the code before building on it, and fix this file in the same pull request where
 it's wrong. M1 checked them all at v0.117.1 (five were wrong or loose: corrected in place) and changed the code some
 of them cite: where it moved a line, section 2.3 says where it is at v0.118.0. M2 checked those it builds on at
-v0.118.1 (all held) and moved four lines of `90-scenes.js`: section 2.3 says where they are at v0.119.0.
+v0.118.1 (all held) and moved four lines of `90-scenes.js`: section 2.3 says where they are at v0.119.0. M4 checked
+those it builds on at v0.120.0 (all held) and rewrote them: section 2.3 says where they are at v0.121.0.
 
 ## Read this first
 
@@ -145,6 +152,9 @@ How this plan reads each point:
   links at `99-start.js:1-2`.
 - **Moved by M2 (v0.119.0).** In `90-scenes.js`: `townScene.enter` at `:270-284`, `L.uses` at `:312-315`, `levelScene` at
   `:392`, `provingScene` at `:459`.
+- **Checked by M4 (v0.121.0).** `tools/play.mjs:2-4` and `:10-11`, `62-developer.js:776` and `64-menu.js:176` held at
+  v0.120.0; M4 rewrote each (the header names `emberdeep` or `list`, `:2-6`; the buttons, Every page, at the same
+  lines). Emberdeep's page is 3,696,629 B at v0.121.0 (the list's data inlined since M2).
 
 ## 3. The design
 
@@ -161,6 +171,18 @@ How this plan reads each point:
   Every page stays two taps from the first paint: EVERY PAGE, then the page (D132's rule, carried over).
 - **A route that names a place skips the title** (section 3.6). It continues the selected character's save, or makes
   a new hero without the intro's card.
+- **As built (M4).** `tools/play.mjs`'s boot writes Emberdeep's page over the root as it writes a pick (its splash,
+  EMBERDEEP, while the file is read), the address kept. At the root `#check` and `#list` stay the list's own (its To
+  check section, the list), so the inbox's address there is `#board`; every other address of the quarter leads where
+  it says. The fallback: no `window.__ed` once written, a boot step that fails, a boot that doesn't end in 30 s of the
+  page's visible time, or no step of the game in 3 s after it, and the root reloads as `?list`, at the section the
+  address named. `TOWN.playFile()` tells the play file's copy (its Labs
+  address is the one the play file's build rewrites): there the title adds EVERY PAGE and TO CHECK · n LEFT, and
+  Settings' Every page opens `?list`; standalone it opens the Labs page as All labs did. PLAY now writes `#at/<key>`
+  into the address before it leaves, so the browser's Back comes back to the panel (D127), and carries the address's
+  `?lang=` into the page; the way home puts it back where the page's link dropped it. The runner, its parts and
+  `@play-raw`, `@play-run` and `@play-late` are gone: the root's head is 84,191 B (it was 109,625), the file 13,700,473
+  B (196 KB smaller).
 
 ### 3.2 Emberhold grows east: the Lantern Quarter (M1)
 
@@ -347,6 +369,12 @@ How this plan reads each point:
 - **Emberdeep's own menus stay English, as they are now.** Since the hall's whole UI was translated, the home's first
   screens (the title, the HUD) become English-only for 52in1's nine other languages. Translating Emberdeep is a plan
   of its own (section 8, Q4).
+- **As built (M5).** `src/emberdeep/57-quarter.lines.json`: 66 lines (`quarter.*`, each with a note), the `front.*`
+  ids gone with the hall rather than renamed (the quarter's words are its own). `57-quarter.js` reads them with `QW`
+  and the list's prose with `QTR_say`, `QTR_secTitle` and `QTR_linkLabel` (its `labs.*` lines), the English the
+  fallback; `56-town.js` its signs, the Board's and the doors' prompts. The play file's head carries them (95,500 B of
+  120,000), and `tools/play.mjs`'s boot puts the root's lines block and 52in1's translations into Emberdeep's page as
+  it writes it (never spelling the head's closing tag itself: 52in1 reads the head up to the first). D140.
 
 ### 3.9 What goes (M4)
 
@@ -363,6 +391,11 @@ How this plan reads each point:
   - Copy a note.
 - **D123 to D134.** Logged as superseded where they name the hall (a line each in the new decisions, never an edit of
   theirs).
+- **As built (M4).** `src/front/` (24 files) and `tools/front-test.mjs` deleted; the `front` suite out of
+  `tools/test-run.mjs` (its files to `quarter`'s), `npm run test:front` now `test:quarter`; the fast syntax check's
+  `--dir src/front` gone from `CLAUDE.md`. D139 supersedes D123 to D134, a line each. `docs/HANDOFF-FRONT.md` keeps
+  only its section 8's five questions that outlived the hall (2, 3, 5, 6, 10); `docs/HANDOFF-FINISH.md` B1, B2 and Part
+  C follow.
 
 ## 4. How it is built
 
@@ -434,6 +467,18 @@ A new suite, `tools/quarter-test.mjs`, in `npm test` after `front` (and replacin
   - the parts' budgets;
   - `tools/labs-test.mjs` and `tools/replay-test.mjs` follow the new home;
   - the phone suite's Emberdeep checks unchanged.
+- **As built (M4).** Group 6 (the play file's home) of `tools/quarter-test.mjs`: the root's title the first paint (as a
+  file and served), its EVERY PAGE (the list, no engine) and TO CHECK (the inbox), neither on Emberdeep's own page; the
+  list at `?list`, `#list` and a section's id; a broken boot (Emberdeep throwing, or never stepping) back to the list,
+  at the section its address named; the head's and the file's budgets; the head's lines (every word of the list's
+  prose a `labs.*` line); every carried page's way home at its place; PLAY's `#at/<key>` (Back to the panel) and its
+  `?lang=` there and back; the hall's old addresses. `tools/labs-test.mjs` boots the root as Emberdeep and checks the
+  list at `?list`; `tools/replay-test.mjs` cases 10 and 11 record at the new home (its title and a new game; Copy a
+  note's box where the clipboard refuses). The phone suite never loads the root, so its checks are unchanged.
+- **As built (M5).** Group 7 (the words) of `tools/quarter-test.mjs`: the lines file all in the head's block and every
+  id the code reads in it; under `?lang=en-XA` at the root, every word of an exhibit's, a note's, a folded kit's and
+  the Waystone Hall's panels, Copy a note's box, the inbox, the Workshop's and the doors' prompts, the signs over the
+  doors and the Board's, the museum's plates and an exhibit's tag, and Wren's, a line, never its English.
 
 ## 6. The parts
 
@@ -481,6 +526,6 @@ Each default stands until the owner answers.
 | The plan | v0.117.1 | `0c24f63` | |
 | M1 | v0.118.0 | `7ff0001` | passed: 32 suites in 55 min 5 s (2026-12-11) |
 | M2 | v0.119.0 | `c42632f` | passed: 32 suites in 57 min 54 s (2026-12-12) |
-| M3 | v0.120.0 | (its squash merge: M4 adds it) | (after its merge) |
-| M4 | v0.121.0 | | |
-| M5 | v0.121.1 | | |
+| M3 | v0.120.0 | `39dfb4f` | passed: 32 suites in 57 min 46 s (2026-12-12) |
+| M4 | v0.121.0 | `620742f` | passed: 31 suites in 50 min 58 s (2026-12-12) |
+| M5 | v0.121.1 | `d22c460` | passed: 31 suites in 52 min 47 s (2026-12-12) |

@@ -6,8 +6,9 @@
 //   --page   the page to replay on; by default the one the session was recorded on (the site's address, read through
 //            tools/routes.json's rewrites, or a local file's name), with the address's ?query and #hash; a session
 //            played in the play file (index.html?play=<id>, whatever the file was called) replays on that page's own file;
-//            one at its root (/, or a root .../index.html), recorded on v0.109.0 or later, on the play file itself, the
-//            Waystone Hall's (D128); and one at the old site's root (/, which played Emberdeep until v0.92.0) on Emberdeep
+//            one at its root (/, or a root .../index.html), recorded on v0.109.0 or later, on the play file itself (its
+//            home the Waystone Hall until v0.121.0, D128; Emberdeep since, D139); and one at the old site's root (/, which
+//            played Emberdeep until v0.92.0) on Emberdeep
 //   --to     stop at this frame (default: the end); --shots saves a screenshot at each of these frames (and at the end)
 //   --log    JavaScript evaluated in the page at the end, printed (e.g. "__ed.ED.hero.x"); without it, the game's own
 //            game.debug.snapshot() when it has one
@@ -82,8 +83,8 @@ if (!page && href.searchParams.get('play')) {   // the play file: the page it pl
 }
 if (!page) {
   const p = decodeURIComponent(href.pathname);
-  // the play file's root: the Waystone Hall (src/front) for a session recorded on v0.109.0 or later (D128), in the
-  // repository only (the handoff package has no play file). Versions compare number by number (as text, 0.99 > 0.109).
+  // the play file's root (its home the Waystone Hall from v0.109.0, D128; Emberdeep from v0.121.0, D139) for a session
+  // recorded on v0.109.0 or later, in the repository only (the handoff package has no play file). Versions compare number by number (as text, 0.99 > 0.109).
   // Before it the site's root played Emberdeep until v0.92.0 (D86), and a session recorded there replays on it; a session
   // played in the play file's pages names its page (?play=, above)
   const newer = (v, w) => { const a = String(v).split('.').map(Number), b = w.split('.').map(Number); for (let i = 0; i < 3; i++) if ((a[i] || 0) !== b[i]) return (a[i] || 0) > b[i]; return true; };

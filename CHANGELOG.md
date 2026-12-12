@@ -5,29 +5,72 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
-## 0.120.1 (2026-12-12)
+## 0.121.3 (2026-12-12)
 
 - **Docs**: `AGENTS.md`, the map for whoever changes the repository, an agent or a person: what is where, what to open
   for a task (a row for every doc in `docs/`), the shorthand and how to find each one (D76, F7.1, M3, section 10j),
   searching and diffs, what to do when main has moved, and the checks that need no browser. `CLAUDE.md` stays the rules
   and imports it (`@AGENTS.md`): where both files exist Claude Code reads only `CLAUDE.md`, and other agents load
-  `AGENTS.md` by name (D140).
+  `AGENTS.md` by name (D141).
 - **Tools**: `tools/map-check.mjs`, a quick check that always runs, beside version, syntax and doctrine
   (`tools/test-run.mjs`): every path and npm script that `AGENTS.md`, `CLAUDE.md` and `README.md` name exists, and every
-  doc in `docs/` is on the map. No browser, no dependencies (D140).
+  doc in `docs/` is on the map. No browser, no dependencies (D141).
 - **Tools**: `.ignore` keeps what the build writes out of a search by ripgrep and the agent tools built on it (`dist/`,
-  `examples/`, `index.html`, `vendor/`): `rg rotateView` answered with 15.6 MB of minified copies, and now with 6.6 KB
+  `examples/`, `index.html`, `vendor/`): `rg rotateView` answered with 15.6 MB of minified copies, and now with a few KB
   of sources; a built file or folder named in the command is still searched. `.gitattributes` makes `git diff`,
   `git show` and `git grep` say that a built or vendored file differs or matches without printing it, and GitHub folds
-  them in a pull request (D140).
+  them in a pull request (D141).
 - **Tools**: the cloud session's hook (`.claude/hooks/session-start.sh`) says when the image has no Chromium where it
   looks, where it used to leave `CHROMIUM_PATH` unset without a word.
 - **Docs**: the README opens with where to start (to play, to build a game on the engine, to change the repository, to
   know why) and its contents. Fixed in it: `dist/my-3d2dge.html` holds twenty-five slices (it said six), and `#crawler`
   is among the 3D deep links.
-- **Docs**: the full `npm test` takes 74 to 78 minutes when last measured, at v0.115 (`CLAUDE.md` said about 40, the
+- **Docs**: the full `npm test` takes 51 to 53 minutes when last measured, at v0.121 (`CLAUDE.md` said about 40, the
   README about an hour); the manuals' budgets are the ones `tools/doctrine-check.mjs` holds (the card 22,000, the index
   64,000, the agent header 10,600) in the README, `DOCTRINE.md` and `docs/KITS.md`, which quoted older ones.
+
+## 0.121.2 (2026-12-12)
+
+- **Docs**: `docs/HANDOFF-MUSEUM.md` complete: M5's merge (`d22c460`) and main's full test after it in its Progress, so
+  every part, M1 to M5, has its commit and its full test; its Status says so. The plan stays for its section 8, the
+  owner's six questions.
+
+## 0.121.1 (2026-12-12)
+
+- **Emberdeep**: the Lantern Quarter's words are lines (M5; D140; `docs/HANDOFF-MUSEUM.md`): 66 of its own
+  (`src/emberdeep/57-quarter.lines.json`, `quarter.*`, each with a note for its translator: the houses, the signs and
+  plates, the uses' prompts, the panels' and the inbox's words and buttons, Copy a note's box, Wren) and the list's
+  prose through its `labs.*` lines, read with the English as the fallback. In the play file 52in1 translates them:
+  under its languages the quarter's panels and signs are in the player's, Emberdeep's own menus still English.
+- **Tools**: the play file's head carries the quarter's lines (96,110 B of 120,000); its boot puts the root's lines
+  block and 52in1's translations into Emberdeep's page as it writes it, and the build refuses a boot that spells a
+  script's or the head's closing tag (it sits raw in the root's head). `tools/quarter-test.mjs` gains the words
+  (group 7: every word of the quarter a line under `?lang=en-XA`).
+- **Docs**: D140; Emberdeep's DESIGN.md (the quarter's words, its suite in Testing); the README; the plan marked done
+  and folded in, staying for its section 8; `docs/HANDOFF-FINISH.md` lists it among the handoffs that go.
+
+## 0.121.0 (2026-12-12)
+
+- **Emberdeep**: the play file's home (M4; D139; `docs/HANDOFF-MUSEUM.md`): `index.html`'s root boots Emberdeep, its
+  title the first paint, the address kept (`#town`, `#museum`, `#workshop`, `#board` for the inbox, `#at/<key>`, a
+  page's way home `#<its id>`). In the play file only, the title adds EVERY PAGE (the list) and, while a note waits,
+  TO CHECK · n LEFT (the Notice Board's inbox); Settings' All labs is now Every page (`?list` in the play file, the Labs
+  page beside the game's own file). A boot that fails (no Emberdeep, a boot step that fails, its boot not ending in 30 s of the page's
+  visible time, or no step in 3 s after it) falls back to the list, at the section the address named.
+- **Emberdeep**: PLAY writes where he stood into the address (`#at/<key>`) before it leaves, so the browser's Back comes
+  back to the panel; it carries the address's `?lang=` (as 52in1 passes it) into the page, and the page's way home puts
+  it back. The Waystone Hall's old addresses still lead home: `#hall` the town, `#gate` Emberdeep's exhibit, `#board`
+  and `#board/<slug>` the inbox and a note, `#wing/road` the museum, the other wings the Workshop.
+- **Tools**: the play file's boot (`tools/play.mjs`, `@play-boot emberdeep`) writes Emberdeep's page over the root as
+  it writes a pick: the runner and its parts go (`@play-raw`, `@play-run`, `@play-late`), the head 84 KB (was 110 KB),
+  the file 196 KB smaller.
+- **Tools**: the Waystone Hall retires: `src/front/` and `tools/front-test.mjs` deleted, the `front` suite out of
+  `npm test` (`npm run test:quarter` in `test:front`'s place); `tools/quarter-test.mjs` gains the play file's home
+  (group 6); `labs-test` and `replay-test` (cases 10 and 11) follow the new home.
+- **Docs**: D139 (a line for each of D123 to D134 it supersedes); `CLAUDE.md`, the README, `DOCTRINE.md`'s one-tap row,
+  Emberdeep's DESIGN.md; `docs/HANDOFF-FRONT.md` down to the five questions that outlived the hall,
+  `docs/HANDOFF-FINISH.md` B1, B2 and Part C in line; the plan's Progress (M3: its merge and full test) and M4's
+  as-built notes.
 
 ## 0.120.0 (2026-12-12)
 

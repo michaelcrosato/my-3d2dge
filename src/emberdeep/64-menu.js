@@ -173,7 +173,7 @@ function helpPage(el) {
   devGuide(el);
   devSection(el, 'This build', null);
   formElement('p', 'Emberdeep on my-3D2dge ' + E.versionLabel(), el, { class: 'ed-meta ed-version' });   // the release and the commit it was built from
-  formButton(el, 'All labs ↗', () => location.assign('labs.html')).title = 'The Labs page: every lab, test page and demo';
+  formButton(el, 'Every page ↗', () => location.assign(TOWN.everyPage())).title = 'Every page of my-3D2dge: the labs, the kits, the demos (the list)';
 }
 /** the search's results: matching settings on every page, then the tuning's knobs and inspectors */
 function menuSearch(el, q) {

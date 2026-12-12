@@ -773,7 +773,7 @@ function devToolsPage(el) {
 	);
 	devSessionBlock(el);
 	devSection(el, "Labs", "Every lab, test page and demo of the engine.", "h4");
-	formButton(el, "All labs ↗", () => location.assign("labs.html")).title = "The Labs page: every lab, test page and demo"; // examples/labs.html, /labs on the site: "labs.html" works from both
+	formButton(el, "Every page ↗", () => location.assign(TOWN.everyPage())).title = "Every page of my-3D2dge: the labs, the kits, the demos (the list)"; // the list: ?list in the play file, the Labs page beside the page's own file (57-quarter.js TOWN.everyPage)
 }
 /** every step before the world moves: the switches that keep the hero topped up */
 function devBeforeWorld() {
