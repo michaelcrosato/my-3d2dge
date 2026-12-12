@@ -60,7 +60,7 @@ const DIET = [
   { part: 'headturn', sections: ['11b'], entries: ['headYaw', 'headPitch', 'lively'], names: ['lookAt', 'lively'] },   // a Humanoid's head turned to look at something: only for a kit that writes the rig state's lookAt as an option ({ lookAt: thing }), reads rig.headYaw / rig.headPitch, or writes or reads lively (a lively body's head moves by itself: the reaction 'head') (lookAt is not an entry: the 3D engine's camera has a lookAt of its own)
   { part: 'body', sections: ['17'] },                         // E.Body
   { part: 'shapes', sections: ['21e'], via: ['r'] },          // E.SHAPES, r.shape (on the renderer: the grid's grid.shape is not it); the core library's shapes go with it, its materials stay (a roof: 'cobble')
-  { part: 'solids', sections: ['21g'], entries: ['solid', 'solids', 'moveSolid'], with: 'tilemap', proto: false },   // map.solid and map.moveSolid; its collide, groundAt and heightAt wrap the map's own
+  { part: 'solids', sections: ['21g'], entries: ['solid', 'solids', 'moveSolid', 'solidFits'], with: 'tilemap', proto: false },   // map.solid, map.moveSolid and map.solidFits; its collide, groundAt and heightAt wrap the map's own
   { part: 'thirdperson', sections: ['17b', '17c', '17d'] },   // E.ACTIONS, E.Action, E.Mover, E.sees, E.hears, E.Suspicion
   { part: 'moveracro', sections: ['17e'], entries: ['acrobatics'], names: ['acrobatics'], with: 'thirdperson' },   // the Mover's acrobatic moves: only for a kit that writes or reads acrobatics
   { part: 'movergrab', sections: ['17f'], entries: ['grab'], names: ['grab'], with: 'thirdperson' },   // the Mover's hands (take, toss, putDown): only for a kit that writes or reads grab
@@ -70,6 +70,7 @@ const DIET = [
   { part: 'moverledge', sections: ['17j'], entries: ['hanging'], names: ['ledge'], with: 'thirdperson' },   // the Mover's ledges (a lip caught, the hang, the shimmy, lowering off an edge): only for a kit that writes ledge or reads hanging
   { part: 'moverstomp', sections: ['17k'], entries: ['stomp'], with: 'thirdperson' },   // the Mover's stomps (stomp(thing): down on a thing's top and sprung off it): only for a kit that calls stomp
   { part: 'movertwirl', sections: ['17l'], entries: ['twirl', 'twirlHit', 'twirling', 'twirled'], names: ['twirl', 'twirlPressed'], with: 'thirdperson' },   // the Mover's twirl (twirl(), twirlHit(thing): a whirl that hits what it touches, and lifts it once in the air): only for a kit that twirls
+  { part: 'movershove', sections: ['17m'], entries: ['shoving', 'pulling', 'pushable', 'shoveStep'], names: ['shove', 'pushable'], with: 'thirdperson' },   // the Mover's shoves (a pushable solid pushed and pulled: the lean, the push, the grip, the drag): only for a kit that writes shove or pushable, or reads shoving
   { part: 'bullets', sections: ['18'] },                      // E.Bullets, E.pattern
   { part: 'hash', sections: ['19'] },                         // E.SpatialHash
   { part: 'gpu', sections: ['22'], entries: ['enableGPU'] },  // GPU lighting: only through game.enableGPU

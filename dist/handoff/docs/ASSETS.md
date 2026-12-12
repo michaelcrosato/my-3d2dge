@@ -24,6 +24,9 @@ const icon = E.shapeSprite('chest', { view: 'iso' });
 - **map.moveSolid(sol, x, y, z, o)** moves a solid (the object map.solid returned; leave out what stays, { facing } in o
   turns it) each step, before the bodies' updates: a raft, a lift, a turntable. A body standing on it rides (body.riding).
   Draw it where it is: r.shape(sol.shape, sol.px, sol.py, sol.z, sol.o).
+- **sol.pushable = true** lets a Mover made with shove: true push and pull the solid (a number: its share of the speed).
+  **map.solidFits(sol, x, y, z, o)** is true where it would fit: inside the map, clear of walls and of other solids, with
+  floor on its own level (or another solid's top) under all of it.
 - **In 3D** the 3D engine draws the same entries, materials and boxes: `world.shape(id, x, y, z, o)` (its header).
 - **Steep views** (top-down) draw shapes from the characters' lower angle, as rigs are drawn. The light comes from the
   viewer's upper left in every view.

@@ -5,6 +5,44 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.139.0 (2026-12-12)
+
+- **Engine**: the roaming hero pushes and pulls blocks (`shove: true`; the block puzzle of the 3D adventure games,
+  in a ground view). `new E.Mover({ shove: true })`, and for each solid shape it may move: `const crate =
+  map.solid('crate', x, y, 0); crate.pushable = true` (a number is its share of the speed: `.5` for a heavy one).
+  A push: it runs head-on at a face of a block on its own floor, leans into it for a quarter of a second
+  (`shoveDelay`), and the block gives and slides straight along its own axis at `shoveSpeed` (30 a second), the
+  hero walking behind it. A pull: with an input action named `pull` held (an intent's `pull: true`) at a face it
+  stands at and faces, it takes hold at once; the stick away from the block drags it after the hero, the stick
+  toward it pushes with no wait, and with neither it stands holding on (`shove: { pull: false }` leaves the pull
+  out).
+- **Engine**: a shoved block never leaves its level. It stops at a wall, the map's edge, blocked floor (deep
+  water, for a swimmer too), another solid, a drop and a step up, and a pull stops where the hero has no free
+  floor behind it. `map.solidFits(sol, x, y, z, o)` is that test for a game's own code. `mover.shoving` is the
+  solid its hands are on (or null), `mover.pulling` is true while it drags one, and `mover.shoveStep` is how far
+  the block went this step (0 while it strains at one that will not move). `shove: { grid: 16 }` moves blocks in
+  whole steps of that length: a step starts only where the whole of it is free, and once started it is finished,
+  whether the stick is let go or the hero knocked off it. What stands on a block rides it, and a body in its way
+  is pushed along. Limits: a block does not fall off an edge; it shoves standing on the ground, not crouched,
+  carrying, twirling or in a trick; a flow field reads the block's new place when the map next changes
+  (`map.version++` once `shoving` is null again). Not in the agent edition.
+- **Animation**: the pull is a new pose (`rigState`'s `pull`: leant back, both hands on the block, reached by the
+  arms' own bend), and with `push` or `pull` the new `gripZ` (the block's top above the feet) has the figure stoop
+  to a low block and put its hands on it, where they hung in the air above a knee-high crate. A push at a block
+  that will not move works its feet in place. Without `gripZ` the push pose is as it was.
+- **Engine**: what changes for a game made on 0.138.0: every `E.Mover` has the own keys `shove`, `shoving`,
+  `pulling` and `shoveStep`. Nothing else: in games with no solids both bodies are as in 0.138.0 state for state,
+  joint for joint and pixel for pixel through 351000 steps of random play, and among solids every number, rig
+  state and joint of the Mover is too, through 240000 steps, with `shove` off and with it on where nothing is
+  marked pushable. Every kit grew 148 to 155 bytes (the card's line), one with the tile map 233 to 240, the three
+  with the Platformer 817 to 909 (the pull pose is among its poses), and the stealth kit, which has the Mover,
+  1077.
+- **Tools**: `tools/shove-test.mjs` (`npm run test:shove`, no browser): 102 checks of shoving. `map.solidFits`; a
+  push, its numbers and sides; what ends one; what is never shoved; what stops the block; a pull, what it takes
+  hold of and what stops it; whole steps; riders and bystanders; the figure; a game with no shove; and long random
+  play, which found a swimmer able to shove a block out over deep water (fixed before release).
+- **Docs**: `AI_GUIDE.md` (Pushing and pulling blocks, with the Mover), `API.md` and `docs/ASSETS.md` describe it.
+
 ## 0.138.0 (2026-12-12)
 
 - **Engine**: moving platforms for the ground views. A solid shape may move: `map.moveSolid(sol, x, y, z, o)` places

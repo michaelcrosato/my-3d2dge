@@ -65,7 +65,7 @@ a.to-labs{font-size:13px;font-weight:400;margin-left:8px;color:var(--accent);tex
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERWELL</b><span>Starting · my-3D2dge v0.138.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERWELL</b><span>Starting · my-3D2dge v0.139.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <canvas id="screen" role="img" aria-label="Emberwell, an action game in a torch-lit hall"></canvas>
   <div class="hud top">
@@ -106,7 +106,7 @@ a.to-labs{font-size:13px;font-weight:400;margin-left:8px;color:var(--accent);tex
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.138.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.139.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -194,7 +194,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.138.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.139.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -8300,7 +8300,8 @@ Object.assign(Platformer.prototype, {
 // slide (on its front along the ground), slam (the drop: seated, legs first, arms up), leap (a long jump's reach), reach
 // (arms thrown up, a knee lifted), skid (braking out of a turn), and the tuck of a flip in the air (flip with aerial);
 // and the lively reactions' (any game may ask for them too): push and wallslide (how far ahead of its middle the wall
-// is, or true), teeter (1: a drop ahead, -1: behind), look (looking up), stretch (0..1), tap (a foot tapping), sit, doze
+// is, or true), pull (holding on to a block that far ahead, leant back from it; gripZ, with push or pull: how high over
+// its feet the block's top is, and its hands come down to a low one), teeter (1: a drop ahead, -1: behind), look (looking up), stretch (0..1), tap (a foot tapping), sit, doze
 // (with sit), flail (0..1: a long fall), balance (the arms out wide, along a beam), pant (out of breath: bent over, the
 // hands on the knees), shimmy (with hang: along the lip, 1 to its right, -1 to its left: hand over hand), spring (0..1:
 // springing up off what it stomped, the knees snatched up and the arms flung out wide)
@@ -8308,10 +8309,10 @@ function _movePose(dt, s) {
   const crawl = !!s.crawl, swim = !!s.swim, swing = s.swing !== undefined && s.swing !== null, dive = s.dive !== undefined && s.dive !== null && s.dive !== false;
   if (swim) this._afl = !!s.afloat;
   this._crawlW = approach(this._crawlW || 0, crawl ? 1 : 0, dt * 8); this._swimW = approach(this._swimW || 0, swim ? 1 : 0, dt * 6); this._swingW = approach(this._swingW || 0, swing ? 1 : 0, dt * 14);
-  const A = this._acW || (this._acW = { dive: 0, slide: 0, slam: 0, leap: 0, reach: 0, skid: 0, tuck: 0, push: 0, wall: 0, teeter: 0, look: 0, stretch: 0, tap: 0, sit: 0, doze: 0, flail: 0, hold: 0, toss: 0, balance: 0, pant: 0, shimmy: 0, spring: 0 }); let aw = 0;
-  if (s.teeter) this._lvT = Math.sign(s.teeter); if (s.push || s.wallslide) this._lvD = typeof (s.push || s.wallslide) === 'number' ? s.push || s.wallslide : 4.5;
+  const A = this._acW || (this._acW = { dive: 0, slide: 0, slam: 0, leap: 0, reach: 0, skid: 0, tuck: 0, push: 0, wall: 0, teeter: 0, look: 0, stretch: 0, tap: 0, sit: 0, doze: 0, flail: 0, hold: 0, toss: 0, balance: 0, pant: 0, shimmy: 0, spring: 0, pull: 0 }); let aw = 0;
+  if (s.teeter) this._lvT = Math.sign(s.teeter); if (s.push || s.wallslide || s.pull) { this._lvD = typeof (s.push || s.wallslide || s.pull) === 'number' ? s.push || s.wallslide || s.pull : 4.5; this._lvG = s.gripZ === undefined ? undefined : s.gripZ / (this.o.size || 1); }
   for (const [k, on, rate] of [['dive', dive, 12], ['slide', s.slide, 10], ['slam', s.slam, 16], ['leap', s.leap, 9], ['reach', s.reach, 9], ['skid', s.skid, 14], ['tuck', s.flip && s.aerial ? Math.min(1, Math.sin(Math.abs(s.flip) * Math.PI) * 1.6) * (s.tuck === undefined ? 1 : s.tuck) : 0, 24],
-    ['push', !!s.push, 10], ['wall', !!s.wallslide, 14], ['teeter', !!s.teeter, 8], ['look', s.look, 8], ['stretch', s.stretch, 12], ['tap', s.tap, 8], ['sit', s.sit, 4], ['doze', s.doze, 1.5], ['flail', s.flail, 8], ['hold', !!(s.hold && s.hold.length), 16], ['toss', !!s.toss, 18], ['balance', !!s.balance, 7], ['pant', !!s.pant, 5], ['shimmy', !!s.shimmy, 10], ['spring', s.spring, 22]]) aw += A[k] = approach(A[k], +on || 0, dt * rate);
+    ['push', !!s.push, 10], ['pull', !!s.pull, 10], ['wall', !!s.wallslide, 14], ['teeter', !!s.teeter, 8], ['look', s.look, 8], ['stretch', s.stretch, 12], ['tap', s.tap, 8], ['sit', s.sit, 4], ['doze', s.doze, 1.5], ['flail', s.flail, 8], ['hold', !!(s.hold && s.hold.length), 16], ['toss', !!s.toss, 18], ['balance', !!s.balance, 7], ['pant', !!s.pant, 5], ['shimmy', !!s.shimmy, 10], ['spring', s.spring, 22]]) aw += A[k] = approach(A[k], +on || 0, dt * rate);
   if (!s.flail && !s.air) A.flail = 0;   // (landed: the flailing stops at once)
   const cw = this._crawlW, sw = this._swimW, gw = this._swingW; if (!(sw > 0)) this._swBk = 0;
   if (!(cw > 0 || sw > 0 || gw > 0 || aw > 0)) return;
@@ -8392,10 +8393,25 @@ function _movePose(dt, s) {
     }
     // the lively reactions: the body leant and moved first, then the limbs set where they end up
     const d = this._lvD === undefined ? 4.5 : this._lvD;
+    const arm = (S, side, w, hand) => {   // an arm to a point: as far as it reaches, the elbow out and down
+      const q = J['sh' + S] || [0, side * sh, top], r = ik3(q, hand, o.armUpper, o.armLower, [-.4, side, -.8]);
+      mix('hand' + S, r[1], w); mix('elbow' + S, r[0], w);
+    };
+    // a block lower than the hands (gripZ: its top over the feet): how far down they go for it (0..1.2, 10 each), and
+    // the body bent to it at the hips, the legs left where they were
+    const low2 = at => this._lvG === undefined ? 0 : clamp((top - at - this._lvG + 1.5) / 10, 0, 1.2);
+    const stoop = a => { const ks = ['kneeL', 'footL', 'kneeR', 'footR'], legs = ks.map(k => J[k]); turn(-a, hz); ks.forEach((k, i) => { if (legs[i]) J[k] = legs[i]; }); };
     // pushing: leant into the wall d ahead, the hands flat on it, the feet working behind
     if (A.push > 0) {
-      const w = A.push; turn(-.26 * w, 0, 0, -(d + 5.6) * w);
-      for (const side of [-1, 1]) limb(side > 0 ? 'R' : 'L', w, [d - .3, side * sh * .7, top - 3.4 + side * .6], [d - 5, side * (sh + 1.2), top - 5.6]);
+      const w = A.push, lo = low2(3.4); if (lo > 0) stoop(.5 * lo * w);
+      turn(-.26 * w, 0, 0, -(d + 5.6) * w);
+      for (const side of [-1, 1]) { const S = side > 0 ? 'R' : 'L', hand = [d - .3, side * sh * .7, top - 3.4 - lo * 10 + side * .6]; if (lo > 0) arm(S, side, w, hand); else limb(S, w, hand, [d - 5, side * (sh + 1.2), top - 5.6]); }
+    }
+    // pulling: leant back from the block d ahead, the arms out straight, the hands holding on to it
+    if (A.pull > 0) {
+      const w = A.pull, lo = low2(4.2); if (lo > 0) stoop(.8 * lo * w);
+      turn(.3 * w, 0, 0, (d - .3 - armL * .92 + top * Math.sin(.3)) * w);   // (its feet as far from the block as its arms reach from where its shoulders come to be)
+      for (const side of [-1, 1]) arm(side > 0 ? 'R' : 'L', side, w, [d - .3, side * sh * .7, top - 4.2 - lo * 10]);
     }
     // sliding down the wall d ahead: a hand and a foot on it, the other leg hanging
     if (A.wall > 0) {
@@ -8475,10 +8491,7 @@ function _movePose(dt, s) {
     // holding a thing (hold: [ahead, up, half its width, its height] from the feet, in the world's units): bent to it
     // while it is low, the hands on its sides; under it, the arms up, once it is over the head. A throw swings them down
     if (s.hold && s.hold.length) this._hold = s.hold; if (s.toss) this._tossP = +s.toss;
-    const hd = this._hold, tp = A.toss > 0 ? this._tossP || 0 : 0, arm = (S, side, w, hand) => {   // an arm to a point: as far as it reaches, the elbow out and down
-      const q = J['sh' + S] || [0, side * sh, top], r = ik3(q, hand, o.armUpper, o.armLower, [-.4, side, -.8]);
-      mix('hand' + S, r[1], w); mix('elbow' + S, r[0], w);
-    };
+    const hd = this._hold, tp = A.toss > 0 ? this._tossP || 0 : 0;
     if (A.hold > 0 && hd) {
       const w = A.hold, sz = o.size || 1, fx = hd[0] / sz, uz = hd[1] / sz, hw = hd[2] / sz, th = hd[3] / sz, over = clamp((uz - top + armL * .3) / (armL * .6), 0, 1);   // (over: 0 at its feet .. 1 over its head)
       const k = clamp(1 - (uz + th * .5) / (top - 1), 0, 1) * (1 - over), feet = ['L', 'R'].map(S => J['foot' + S]);   // (k: how far it has to bend down to it)
@@ -9115,13 +9128,16 @@ class Mover extends Body {
      *  tire.hang: stamina a second hanging costs (0: none); stomped: 'stomp' or 'slam' on the step it came down on a
      *  thing's top and sprang off it (stomp: section 17k), else false; stompN: how many it has stomped since it last
      *  stood on the ground; twirled: 'twirl' on the step a twirl starts, 'lift' when it lifted it in the air, or
-     *  'jump' when a jump became a spin jump (twirl: section 17l), else false */
+     *  'jump' when a jump became a spin jump (twirl: section 17l), else false; shove: it pushes and pulls the solid
+     *  shapes marked pushable (true; { pull: false } leaves the pull out, { grid: 16 } moves them in whole steps:
+     *  section 17m); shoving: the solid its hands are on, or null; pulling: it is pulling that one; shoveStep: how far
+     *  the solid went this step; shoveSpeed, shoveDelay: a shoved solid's speed and the lean before it gives (30, .25) */
     Object.assign(this, { walk: 50, run: 85, sprintSpeed: 125, sneak: 32, accel: 700, airAccel: 260, jumpSpeed: 220, coyote: .1, buffer: .12, climb: true, climbMax: 82,
       vault: 14, gapAssist: true, hopMax: 48, rollAt: 26, hurtAt: 72, turn: 14, facing: 0, crouch: false, sprinting: false, action: null, fell: 0, hurt: false,
       inHazard: false, lastSafe: null, climbAny: false, climbSpeed: 34, wall: null, glide: false, glideMin: 24, glideSink: 26, glideSpeed: 72, lift: 0, gliding: false,
       staminaMax: 0, staminaRegen: 35, tire: Object.assign({}, MOVER_TIRE), exhausted: false, acrobatics: false, trick: null, jumpN: 0, skidding: false, slammed: false, bonked: false,
       grab: false, holding: null, lifting: false, threw: false, lively: false, pushing: null, teetering: null, balancing: false, panting: false, fidget: null, idle: 0,
-      falling: 0, stun: 0, downed: false, mercy: 0, swim: false, swimming: false, splash: 0, ledge: false, hanging: null, caught: false, shimmySpeed: 22, stomped: false, stompN: 0, twirled: false }, o);
+      falling: 0, stun: 0, downed: false, mercy: 0, swim: false, swimming: false, splash: 0, ledge: false, hanging: null, caught: false, shimmySpeed: 22, stomped: false, stompN: 0, twirled: false, shove: false, shoving: null, pulling: false, shoveStep: 0 }, o);
     if (this.stamina === undefined) this.stamina = this.staminaMax;   // stamina: what is left (full to start)
     this._coy = 0; this._jb = 0; this._peak = this.z; this._land = 0; this._leap = false;
   }
@@ -9191,6 +9207,7 @@ class Mover extends Body {
     if (this._rdS) { this._rdS = 0; if (this.action && !this.action.done && map && map._stood) map._stood(this); else this.riding = null; }   // (a step that was not the Body's own: on a wall, a lip or in someone's hands it rides nothing; an action it plays on a solid goes with the solid)
     if (sw) this._swPost(map);
     if (map && map.solids && !this._gbIn) this._lsOn(ls);   // (a last safe spot on a solid that then moves: section 21g)
+    if (this.shove && this._shPost) this._shPost(dt, map);   // (a block it shoves: section 17m)
     if (this._twStep && !this._gbIn) this._twStep(dt, ctl, v0);   // (a twirl: section 17l; v0: a jump is told by its rise)
     if (this.lively && this._lv && !this._gbIn) this._lv(dt, map);   // (the reactions read the finished step: section 17g)
     return this;
@@ -9232,6 +9249,7 @@ class Mover extends Body {
     if (this.wall) { this._climbStep(dt, map, raw, v, jumpPressed, crouchPressed); return this; }
     if (this.hanging && this._lgStep) { this._lgStep(dt, map, mx, my, jumpPressed, crouchPressed); return this; }   // (hanging from a ledge: section 17j)
     if (this.swimming && this._swStep && this._swStep(dt, map, mx, my, sprint)) return this;   // (afloat: section 17i)
+    if (this.shove && this._shStep && this._shStep(dt, map, mx, my, ctl, jumpPressed)) return this;   // (its hands on a block: section 17m)
     if (this._smT > 0 && this._jb > 0 && !this.onGround) this._smJump(mx, my, ac);   // (a jump pressed as it comes down on a head: section 17k)
     if (ac && map && this._acro(dt, map, mx, my, ctl)) return this;   // (a trick took the step)
     if (this._jb > 0 && !this.onGround && this._coy <= 0 && this.climbAny && map && this._latch(map)) { this._jb = 0; this.gliding = false; if (ac) this._acEnd(); return this; }   // a jump press in the air at a wall
@@ -9392,7 +9410,7 @@ class Mover extends Body {
     if (this.wall) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, climb: true }, extra);
     if (this.gliding) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: 0, facing: this.facing, hang: true, hangZ: 36 }, extra);   // under the sail
     if (this._twT > 0 && !this._twNo()) return this._twRig(extra);   // (twirling: section 17l)
-    return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, crouch: this.crouch, sprint: this.sprinting, land: this._land }, this.lively && this._lvRig ? this._lvRig(extra) : null, this._acRig && this._acRig(), this._gbRig && this._gbRig(), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, extra);   // (the reactions' poses: section 17g; the acrobatic moves': 17e; a held thing and a throw: 17f; springing off a stomp: 17k)
+    return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, crouch: this.crouch, sprint: this.sprinting, land: this._land }, this.lively && this._lvRig ? this._lvRig(extra) : null, this.shoving && this._shRig ? this._shRig() : null, this._acRig && this._acRig(), this._gbRig && this._gbRig(), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, extra);   // (the reactions' poses: section 17g; its hands on a block: 17m; the acrobatic moves': 17e; a held thing and a throw: 17f; springing off a stomp: 17k)
   }
 }
 E.Mover = Mover;
@@ -9693,7 +9711,7 @@ Object.assign(Mover.prototype, {
   // each step, once the body has moved: what it is doing besides moving. It reads the step and moves nothing
   _lv(dt, map) {
     const mx = this._lvX || 0, my = this._lvY || 0, ml = Math.hypot(mx, my), moving = ml > .08, g = this.onGround, sp = Math.hypot(this.vx, this.vy);
-    const free = !this.action && !this.wall && !this.gliding && !this.trick && !this.holding && !this.heldBy && !this.inHazard && !this.thrown && !this._leap && !(this.stun > 0) && !this.downed && !this.swimming && !this.hanging;
+    const free = !this.action && !this.wall && !this.gliding && !this.trick && !this.holding && !this.heldBy && !this.inHazard && !this.thrown && !this._leap && !(this.stun > 0) && !this.downed && !this.swimming && !this.hanging && !this.shoving;
     const hold = (k, on, t) => (this[k] = on ? (this[k] || 0) + dt : 0) > t, min = this.dropMin === undefined ? 8 : this.dropMin;
     const low = (x, y) => !!map && this.z - map.heightAt(x, y) >= min;   // is (x, y) over a drop from where it stands?
     /** pushing: the wall face it stands pushing at (map.wall's: its facing is the angle into it), or null (section
@@ -10164,6 +10182,118 @@ Object.assign(Mover.prototype, {
   },
   // the rig's state while it twirls (rigState's)
   _twRig(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, land: this._land }, _twirlRig(this), extra); }
+});
+
+/* =============================================================================
+ * 17m. MOVER SHOVES  the ground views' body pushes and pulls the solid shapes a game lets it (section 21g): a block
+ *    slid onto a switch, a crate dragged under a ledge to climb by. new E.Mover({ shove: true }), and for each solid
+ *    it may move: const crate = map.solid('crate', x, y, 0); crate.pushable = true (a number: its share of the speed,
+ *    .5 for a heavy one).
+ *      push   run head-on at a face of the block, on the floor it stands on: the body leans into it (shoving: the
+ *             solid), and after shoveDelay (.25 s) the block gives and slides straight along its own axis at
+ *             shoveSpeed (30 a second), the body walking behind it. Steering off the face, a jump, a crouch or the
+ *             stick let go ends it.
+ *      pull   with pull held (an input action named pull; an intent's pull: true) at a face it stands at and faces,
+ *             it takes hold at once: the stick away from the block drags it after the body as it backs off (pulling:
+ *             true), the stick toward it pushes with no wait, and with neither it stands holding on. { pull: false }
+ *             leaves the pull out.
+ *    The block stops at a wall, the map's edge, blocked floor, another solid, a drop and a step up (map.solidFits), and
+ *    a pull stops where the body has no free floor behind it. shoveStep is how far the block went this step (0 while
+ *    the body strains at one that will not move): dust, a scrape. What stands on the block rides it, and a body in its
+ *    way is pushed along (section 21g). shove: { grid: 16 } moves it in whole steps of that length: a step starts only
+ *    where the whole of it is free, and once started it is finished, whether the stick is let go or the body knocked
+ *    off it. The figure: rigState's push (leant in, the hands flat on the block) and pull (leant back, holding on).
+ *    It shoves standing on the ground: not crouched, carrying, twirling or in a trick. A flow field reads the block's
+ *    new place when the map next changes: map.version++ once shoving is null again. Not in the agent edition.
+ * ============================================================================= */
+if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the push and the pull are its poses: a kit without the Platformer keeps them for these)
+Object.assign(Mover.prototype, {
+  // is this part of it on? (shove: true is all of it; { pull: false } leaves one out)
+  _shOn(k) { const a = this.shove; return a === true || (!!a && a[k] !== false); },
+  // it lets go
+  _shEnd() { this.shoving = null; this.pulling = false; this._shT = 0; this._shA = null; return false; },
+  // the step is over (update's): a block the step never reached is let go, and a grid step under way goes on by itself
+  _shPost(dt, map) {
+    if (this._shR) { this._shR = 0; return; }
+    if (this.shoving || this._shT) this._shEnd();
+    this.shoveStep = this._shG && map && map.solids ? this._shSlide(dt, map) : 0;
+  },
+  // a grid step's next stretch (_shG: { s, ax, ay, left, tx, ty, pull }): how far the block went
+  _shSlide(dt, map) {
+    const G = this._shG, s = G.s, d = Math.min(G.left, (this.shoveSpeed || 30) * (typeof s.pushable === 'number' ? s.pushable : 1) * dt);
+    G.left -= d;
+    if (G.left <= 1e-6 || !(d > 0)) { map.moveSolid(s, G.tx, G.ty); this._shG = null; } else map.moveSolid(s, s.px + G.ax * d, s.py + G.ay * d);   // (it ends on the spot the step set out for)
+    return d;
+  },
+  // the face of a block it may shove that it stands at: [solid, nx, ny (the way out of the face), gap], or null. only:
+  // no solid but this one
+  _shFace(map, reach, only) {
+    const st = this.step === undefined ? HEIGHTS.step : this.step, r = this.r || 0; let best = null;
+    for (const s of map.solids) {
+      if (!s.pushable || (only && s !== only) || Math.abs(this.z - s.z) > st || s.top - this.z <= st) continue;   // (one on its own floor, too tall to step onto)
+      const ox = this.x - s.x, oy = this.y - s.y, lx = ox * s.c + oy * s.s, ly = -ox * s.s + oy * s.c; let g, nx, ny;
+      if (Math.abs(ly) <= s.hy && Math.abs(lx) > s.hx) { g = Math.abs(lx) - s.hx - r; nx = Math.sign(lx); ny = 0; }
+      else if (Math.abs(lx) <= s.hx && Math.abs(ly) > s.hy) { g = Math.abs(ly) - s.hy - r; nx = 0; ny = Math.sign(ly); }
+      else continue;   // (at a corner, or over it)
+      if (g < -2 || g > reach || (best && best[3] <= g)) continue;
+      best = [s, nx * s.c - ny * s.s, nx * s.s + ny * s.c, g];
+    }
+    return best;
+  },
+  // has the body free floor on its own level at (x, y), and under its edge that leads the way (ax, ay)? (a pull backs
+  // onto it)
+  _shFoot(map, x, y, ax, ay) {
+    const st = this.step === undefined ? HEIGHTS.step : this.step, r = this.r || 0, q = { x, y, z: this.z, r: this.r, h: this.h, onGround: true, step: this.step };
+    const lvl = (px, py) => Math.abs(map.groundAt(px, py, 0, this.z, st) - this.z) <= st;
+    if (!map.standable(x, y, this.z, this.r) || !lvl(x, y) || !lvl(x + ax * r, y + ay * r)) return false;
+    map.collide(q); return Math.hypot(q.x - x, q.y - y) < .05;
+  },
+  // one step at a block (step's; mx, my: the stick on the ground): true when its hands were on one and the step is done
+  _shStep(dt, map, mx, my, ctl, jumpPressed) {
+    this.shoveStep = 0;
+    const G = this._shG, turn = fa => {   // it faces the block, at a walk, and gets its breath back
+      this.facing = approachAng(this.facing, fa, this.turn * dt); this.sprinting = false; this._coy = this.coyote;
+      if (this.staminaMax) { this.stamina = Math.min(this.staminaMax, this.stamina + this.staminaRegen * dt); if (this.stamina >= this.staminaMax / 3) this.exhausted = false; }
+    };
+    if (G) {   // a grid step under way is finished, whatever the stick says
+      if (this.shoving !== G.s || !this.onGround || !map || !map.solids) return this._shEnd();   // (knocked off it, or new to it: the block goes on alone, _shPost)
+      const d = this.shoveStep = this._shSlide(dt, map);
+      this.vx = G.ax * d / dt; this.vy = G.ay * d / dt; this.pulling = !!G.pull; this._shR = 1; turn(Math.atan2(G.pull ? -G.ay : G.ay, G.pull ? -G.ax : G.ax));
+      this._fall(dt, map); return true;
+    }
+    if (!map || !map.solids || !this.onGround || this.crouch || jumpPressed || this._jb > 0 || this.holding || this.gliding || this.trick || this.inHazard || this._leap || this._twT > 0) return this._shEnd();
+    const ml = Math.hypot(mx, my), grip = !!ctl && (typeof ctl.move === 'function' ? !!ctl.map.pull && ctl.down('pull') : !!ctl.pull) && this._shOn('pull');
+    if (!grip && ml < .3) return this._shEnd();
+    const reach = grip ? 3 : 1.5, F = (this.shoving && this._shFace(map, reach, this.shoving)) || this._shFace(map, reach);
+    if (!F) return this._shEnd();
+    const s = F[0], nx = F[1], ny = F[2], k = ml > .08 ? -(mx * nx + my * ny) / ml : 0, fa = Math.atan2(-ny, -nx);   // (k: 1 with the stick into the block, -1 away from it)
+    let go = 1;   // 1: it pushes, -1: it pulls, 0: it holds on
+    if (!grip) { if (k <= .72) return this._shEnd(); }   // (a push is head-on)
+    else { if (this.shoving !== s && k < .5 && Math.cos(angDiff(this.facing, fa)) < .5) return this._shEnd(); go = ml < .3 ? 0 : k > .5 ? 1 : k < -.5 ? -1 : 0; }   // (it takes hold of the one it faces)
+    if (this.shoving !== s) this._shT = 0;
+    this.shoving = s; this._shR = 1; this._shT = (this._shT || 0) + dt;
+    const v = (this.shoveSpeed || 30) * (typeof s.pushable === 'number' ? s.pushable : 1), ax = -nx * go, ay = -ny * go, grid = this.shove && this.shove.grid > 0 ? this.shove.grid : 0;
+    const wait = !grip && this._shT < (this.shoveDelay === undefined ? .25 : this.shoveDelay);
+    let d = 0;
+    if (go && !wait && v > 0) {
+      const dry = map._dry || map;   // (a swimmer's map has its deep water open: no block goes into it, and no pull backs into it)
+      const free = L => dry.solidFits(s, s.px + ax * L, s.py + ay * L) && (go > 0 || this._shFoot(dry, this.x + ax * L, this.y + ay * L, ax, ay));
+      if (grid) { let ok = true; for (let L = grid; L > 0 && ok; L -= 4) ok = free(L);   // (the whole of the step, every 4 of it)
+        if (ok) { this._shG = { s, ax, ay, left: grid, tx: s.px + ax * grid, ty: s.py + ay * grid, pull: go < 0 }; d = this._shSlide(dt, map); } }
+      else if (free(v * dt)) { d = v * dt; map.moveSolid(s, s.px + ax * d, s.py + ay * d); }
+    }
+    this.shoveStep = d; this.pulling = go < 0; this.vx = ax * d / dt; this.vy = ay * d / dt; turn(fa);
+    this._shA = [go, clamp((this.r || 0) + F[3], 3, 9), fa, d > 0, s.top - this.z];
+    const x0 = this.x, y0 = this.y;
+    this._fall(dt, map);
+    if (go < 0 && d > 0 && !this._shG) { const lag = d - ((this.x - x0) * ax + (this.y - y0) * ay); if (lag > .01) map.moveSolid(s, s.px - ax * lag, s.py - ay * lag); }   // (the body was stopped short: the block with it)
+    return true;
+  },
+  // the rig's state with its hands on a block (rigState's): leant in, or leant back and holding on
+  _shRig() {
+    const a = this._shA; if (!a) return null;
+    return a[0] < 0 ? { pull: a[1], gripZ: a[4], facing: a[2] } : a[0] > 0 && !a[3] ? { push: a[1], gripZ: a[4], facing: a[2], run: .4 } : { push: a[1], gripZ: a[4], facing: a[2] };   // (straining at one that will not move, its feet work in place)
+  }
 });
 
 /* =============================================================================
@@ -11592,7 +11722,7 @@ E.addAssets = set => {
  *  placement options, a copy), moved (map.moveSolid has moved it) }; map.solids holds them; what stands on one sorts
  *  after it). A body overlapping its span in height is pushed
  *  out of its footprint; one coming down onto it lands on its top; one wholly below passes under. Register solids before
- *  the bodies' updates; drawing never sets them */
+ *  the bodies' updates; drawing never sets them. sol.pushable = true lets a mover with shove push and pull it (section 17m) */
 TileMap.prototype.solid = function (id, x, y, z = 0, o = {}) {
   const b = E.shapeBox(id, x, y, z, o); if (!b) return null;
   const sol = Object.assign(b, { shape: id, px: x, py: y, o: Object.assign({}, o), moved: false });
@@ -11612,6 +11742,46 @@ TileMap.prototype.moveSolid = function (sol, x, y, z, o) {
   if (b.x !== sol.x || b.y !== sol.y || b.z !== sol.z || b.top !== sol.top || b.c !== sol.c || b.s !== sol.s || b.hx !== sol.hx || b.hy !== sol.hy) sol.moved = true;
   Object.assign(sol, b); sol.px = px; sol.py = py;
   return sol;
+};
+// do two footprints overlap by more than e? (boxes { x, y, hx, hy, c, s }: a solid's, a cell's)
+function boxHit(a, b, e) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  for (const u of [[a.c, a.s], [-a.s, a.c], [b.c, b.s], [-b.s, b.c]]) {
+    const ra = Math.abs(u[0] * a.c + u[1] * a.s) * a.hx + Math.abs(u[1] * a.c - u[0] * a.s) * a.hy, rb = Math.abs(u[0] * b.c + u[1] * b.s) * b.hx + Math.abs(u[1] * b.c - u[0] * b.s) * b.hy;
+    if (Math.abs(dx * u[0] + dy * u[1]) >= ra + rb - e) return false;
+  }
+  return true;
+}
+/** would a solid stand free at a place? map.solidFits(sol, x, y, z, o): true when the solid, placed as map.moveSolid
+ *  would place it (x, y, z: each as it is when left out; o: placement options to change), overlaps no wall, no other
+ *  solid and not the map's edge, and has floor on its own level under all of it: no drop, no step, no blocked floor.
+ *  It moves nothing: a block of the game's asks before it moves, and so does a mover's shove (section 17m) */
+TileMap.prototype.solidFits = function (sol, x, y, z, o) {
+  if (!sol || sol.shape === undefined || sol.px === undefined) return false;
+  const zz = z === undefined ? sol.z : z, b = E.shapeBox(sol.shape, x === undefined ? sol.px : x, y === undefined ? sol.py : y, zz, o ? Object.assign({}, sol.o, o) : sol.o || {});
+  if (!b) return false;
+  const T = this.T, e = .02, rx = Math.abs(b.c) * b.hx + Math.abs(b.s) * b.hy, ry = Math.abs(b.s) * b.hx + Math.abs(b.c) * b.hy, cell = { x: 0, y: 0, hx: T / 2, hy: T / 2, c: 1, s: 0 };
+  const lvl = (cx, cy, c) => c >= 0 && Math.abs((c > 0 ? this.types[c].h : 0) - zz) <= e && !(c === 0 && this.blocked[cy * this.w + cx]);   // is a cell's floor the one it stands on?
+  let bare = false;   // (some of it over a cell whose floor is not)
+  for (let cy = Math.floor((b.y - ry) / T); cy <= Math.floor((b.y + ry) / T); cy++) for (let cx = Math.floor((b.x - rx) / T); cx <= Math.floor((b.x + rx) / T); cx++) {
+    cell.x = cx * T + T / 2; cell.y = cy * T + T / 2; if (!boxHit(b, cell, e)) continue;
+    const c = this.cell(cx, cy); if (c < 0 || (c > 0 && this.types[c].h > zz + e)) return false;   // (the edge, a wall)
+    if (!lvl(cx, cy, c)) bare = true;
+  }
+  let tops = null;
+  for (const t of this.solids || []) if (t !== sol) {
+    if (t.z < b.top - e && t.top > b.z + e && boxHit(b, t, e)) return false;
+    if (Math.abs(t.top - zz) <= e) (tops || (tops = [])).push(t);
+  }
+  if (!bare) return true;
+  if (!tops) return false;
+  // the rest of its floor is other solids' tops: every point of a grid over its footprint is on one, or on the tiles' floor
+  const nx = Math.max(1, Math.ceil(b.hx / 2)), ny = Math.max(1, Math.ceil(b.hy / 2));
+  for (let i = -nx; i <= nx; i++) for (let j = -ny; j <= ny; j++) {
+    const lx = i / nx * Math.max(0, b.hx - e), ly = j / ny * Math.max(0, b.hy - e), qx = b.x + lx * b.c - ly * b.s, qy = b.y + lx * b.s + ly * b.c, cx = Math.floor(qx / T), cy = Math.floor(qy / T);
+    if (!lvl(cx, cy, this.cell(cx, cy)) && !tops.some(t => solidPush(t, qx, qy, .01))) return false;
+  }
+  return true;
 };
 // the solid under a body's feet (its middle over it first, else its edge), or null
 TileMap.prototype._under = function (b) {
