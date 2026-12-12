@@ -5,6 +5,32 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.122.0 (2026-12-12)
+
+- **Engine**: acrobatics for `E.Platformer` (`acrobatics: true`, or `{ dive: false }` to leave one out), the jumps a
+  run strings together, with no new button: the jump chain (a jump within .22 s of landing is higher: a double, then at
+  a run a triple), the long jump (down then jump at a run: low and far), the backflip (down then jump standing still:
+  high and backward), the turn flip (a jump out of a turn at speed), the ground pound (down in the air: it hangs, then
+  drops fast; `slammed` the step it lands; a crumbling tile breaks at once; a jump as it recovers is higher) and the
+  dive (the dash button, or down + dash on a body with a dash of its own: forward and flat into a belly slide half as
+  tall, under a ceiling too low to stand under; a jump rolls out of it; a wall at speed is `bonked`). `trick` names the
+  move under way, `jumpN` the jump of a chain, `skidding` a turn at speed; `chainBoost`, `longSpeed`, `diveSpeed`,
+  `slamSpeed` and `slideGrip` tune them. Off by default: a body without `acrobatics` moves exactly as before.
+- **Animation**: the Humanoid's flips: `flip` below 0 turns backward, `aerial: true` turns it about the body's middle
+  in the air (no lift off a floor), `tuck: 0..1` sets how tight, `spin` twists it about its upright axis; and a pose
+  for each new move through `rigState()`: a reach on the second jump, a tucked somersault on the third, the long jump's
+  stretched leap, a backward flip, a twisting flip, the ground pound's tuck, seated drop and crouched landing, the
+  dive's flat flight and belly slide, the roll out, and a skid's lean with planted feet. Cape and hair turn with a flip.
+- **Engine**: a ladder grabbed with up and down held together no longer throws (the cell was looked up in the wrong
+  box) or sinks the body 2 units into the floor: up wins, as it does while climbing. Both editions.
+- **Tools**: `tools/acrobatics-test.mjs` (`npm run test:acrobatics`; no browser, the engine in Node): each move's
+  states, heights and distances against a plain jump's, every move switched off by name, with a dash and with momentum,
+  the figure's joints through every move, 15 runs of random input on a map with everything in it, and the ladder fix on
+  both editions. `tools/fixtures/traversal.html` and `tools/traversal-test.mjs` film the six moves too (chain, long,
+  backflip, turnflip, slam, dive); the fixture's crumble map had a row one tile short.
+- **Docs**: API.md (the Platformer's acrobatics; the rig's `flip` below 0, `aerial`, `tuck`, `spin`) and AI_GUIDE.md
+  (what each move is for, and the level shapes that ask for it).
+
 ## 0.120.0 (2026-12-12)
 
 - **Emberdeep**: the Workshop's stations (M3; `docs/HANDOFF-MUSEUM.md`): the labs, chosen by route as the hall chose them:

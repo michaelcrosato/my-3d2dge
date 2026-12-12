@@ -1,4 +1,4 @@
-// The traversal suite (the genre plan's M5, v0.67.0): each of the Platformer's further moves (section 16c) filmed on
+// The traversal suite (the genre plan's M5, v0.67.0): each of the Platformer's further moves (section 16c) and acrobatics filmed on
 // tools/fixtures/traversal.html (?move=<name>: its own small map, the hero driven step by step by a script) into
 // check-output/traversal/: each strip is filmed twice from the same seed and must match pixel for pixel, with no
 // errors, and the move must have happened (the hero's state seen during the run: hanging for a ledge, swimming in
@@ -17,7 +17,8 @@ const failures = []; let passed = 0;
 const check = (name, ok, detail = '') => { if (ok) { passed++; console.log('  ok   ' + name + (detail ? ': ' + detail : '')); } else { failures.push(name + (detail ? ': ' + detail : '')); console.log('  FAIL ' + name + (detail ? ': ' + detail : '')); } };
 const t0 = Date.now(), only = process.argv.slice(2);
 // each move, the state it must show during its run, and how long its script takes (seconds)
-const MOVES = { crouch: ['crouching', 5], ledge: ['hanging', 4], cling: ['clinging', 3], swim: ['swimming', 5], ice: [null, 4], conveyor: [null, 3], spring: ['sprung', 4], crumble: [null, 4], rope: ['onRope', 3], bars: ['onBars', 4], swing: ['swinging', 4.5], momentum: ['rolling', 4] };
+const MOVES = { crouch: ['crouching', 5], ledge: ['hanging', 4], cling: ['clinging', 3], swim: ['swimming', 5], ice: [null, 4], conveyor: [null, 3], spring: ['sprung', 4], crumble: [null, 4], rope: ['onRope', 3], bars: ['onBars', 4], swing: ['swinging', 4.5], momentum: ['rolling', 4],
+  chain: ['triple', 4], long: ['long', 2.5], backflip: ['backflip', 2.5], turnflip: ['turnflip', 3], slam: ['slammed', 3], dive: ['rollout', 3] };   // (the acrobatics: tools/acrobatics-test.mjs holds their numbers)
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 for (const [move, [state, secs]] of Object.entries(MOVES)) {
   if (only.length && !only.includes(move)) continue;

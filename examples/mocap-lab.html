@@ -94,7 +94,7 @@ a.to-labs{font-size:13px;font-weight:400;margin-left:8px;color:var(--accent);tex
   <canvas id="screen" role="img" aria-label="Mocap lab: imported animation clips played on a pixel-art mannequin and on the engine's hero"></canvas>
   <div class="hud top">
     <div class="brand panel">
-      <h1>Mocap Lab <a class="to-labs" href="labs.html" title="Every lab and test page">All labs</a> <span class="ver" title="Release and build">v0.120.0 · dev-build</span></h1>
+      <h1>Mocap Lab <a class="to-labs" href="labs.html" title="Every lab and test page">All labs</a> <span class="ver" title="Release and build">v0.122.0 · dev-build</span></h1>
       <p id="note"></p>
       <select id="pick" aria-label="Animation clip"></select>
     </div>
@@ -171,7 +171,7 @@ a.to-labs{font-size:13px;font-weight:400;margin-left:8px;color:var(--accent);tex
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.120.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.122.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -259,7 +259,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.120.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.122.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -4957,17 +4957,21 @@ class Humanoid {
   _strideK() { return 1 - .35 * (this._sneakW || 0) + .25 * (this._sprintW || 0); }
   /** the roll (state flip: u 0..1, a forward somersault about the hips, tucked in the middle): turns every joint, and the
    *  cape and hair for this step's drawing only (the next update puts them back before they simulate, so they never
-   *  jump or gain speed). Emberdeep's dodge roll, moved into the rig */
-  _roll(u) {
-    const J = this.J, o = this.o, a = -ease.inOut(clamp(u, 0, 1)) * TAU, c = Math.cos(a), s = Math.sin(a), cz = o.hipZ * .55, tuck = Math.sin(clamp(u, 0, 1) * Math.PI);
-    const T0 = p => { const f = p[0] * (1 - .35 * tuck), z = (p[2] - cz) * (1 - .45 * tuck); return [f * c - z * s, p[1] * (1 - .25 * tuck), f * s + z * c + cz * (1 - .55 * tuck)]; };
-    let lift = 0; for (const k in J) { const p = J[k]; if (p && k !== 'bladeDir') lift = Math.max(lift, -T0(p)[2] + (k === 'head' ? o.headR : .5)); }   // rolls over on the shoulders: nothing goes through the floor
+   *  jump or gain speed). Emberdeep's dodge roll, moved into the rig. dir -1 turns it backward (a backflip), tuck 0..1
+   *  is how tightly it tucks, and aerial turns it about the body's middle with nothing rolled over the ground (a
+   *  somersault in the air) */
+  _roll(u, dir = 1, tk = 1, aerial = false) {
+    u = clamp(u, 0, 1);
+    const J = this.J, o = this.o, a = -dir * (aerial ? (u + ease.inOut(u)) / 2 : ease.inOut(u)) * TAU, c = Math.cos(a), s = Math.sin(a);
+    const cz = aerial ? ((J.head ? J.head[2] : o.hipZ + o.torso) + o.headR) / 2 : o.hipZ * .55, tuck = (aerial ? Math.min(1, Math.sin(u * Math.PI) * 1.5) * .45 : Math.sin(u * Math.PI)) * tk;
+    const T0 = p => { const f = p[0] * (1 - .35 * tuck), z = (p[2] - cz) * (1 - .45 * tuck); return [f * c - z * s, p[1] * (1 - .25 * tuck), f * s + z * c + (aerial ? cz : cz * (1 - .55 * tuck))]; };
+    let lift = 0; if (!aerial) for (const k in J) { const p = J[k]; if (p && k !== 'bladeDir') lift = Math.max(lift, -T0(p)[2] + (k === 'head' ? o.headR : .5)); }   // rolls over on the shoulders: nothing goes through the floor
     const T = p => { const q = T0(p); q[2] += lift; return q; };
     for (const k in J) { const p = J[k]; if (p && k !== 'bladeDir') J[k] = T(p); }
     const b = J.bladeDir; if (b) J.bladeDir = [b[0] * c - b[2] * s, b[1], b[0] * s + b[2] * c];
-    const an = this.facing + this.spin + this._cheat, ca = Math.cos(an), sa = Math.sin(an), k = (1 - this.sq * .4) * o.size, kz = (1 + this.sq) * o.size, keep = this._unroll = [];
+    const an = this.facing + this.spin + this._cheat, ca = Math.cos(an), sa = Math.sin(an), k = (1 - this.sq * .4) * o.size, kz = (1 + this.sq) * o.size, had = this._unroll, keep = had || (this._unroll = []);   // (had: a pose of section 16c turned the cloth this step, and kept where it was)
     for (const ch of [this.capeL, this.capeR, this._hairPts]) if (ch) for (const n of ch) {
-      keep.push(n, n.x, n.y, n.z);
+      if (!had) keep.push(n, n.x, n.y, n.z);
       const dx = n.x - this.x, dy = n.y - this.y, q = T([(dx * ca + dy * sa) / k, (-dx * sa + dy * ca) / k, (n.z - this.z) / kz]);
       n.x = this.x + (q[0] * ca - q[1] * sa) * k; n.y = this.y + (q[0] * sa + q[1] * ca) * k; n.z = this.z + q[2] * kz;
     }
@@ -4988,7 +4992,9 @@ class Humanoid {
    * s: { x, y, z, vx, vy, facing, dash, hurt, attack, air, point }
    *   air: true while jumping or falling (legs tuck), point: true to hold the weapon hand forward (aiming a gun)
    *   attack: { spec, phase: 'wind' | 'active' | 'recover', u: 0..1 }. spec.kick = true swings the right foot instead of the hand
-   *   also aim (radians up), crouch, sprint, climb, hang (hangZ: the top it hangs from, above the feet), flip: 0..1 (a roll),
+   *   also aim (radians up), crouch, sprint, climb, hang (hangZ: the top it hangs from, above the feet), flip: 0..1 (a roll;
+   *   below 0: backward, a backflip; tuck: 0..1 how tight; aerial: true in the air, about the body's middle), spin (radians:
+   *   the body turned about its upright axis, a twist),
    *   pose: 'cheer' | 'cast' | 'guard' | 'kneel' | 'crouch' | 'wave' | 'hips' | 'down' | 'die' | 'block' or one of
    *   E.Humanoid.pose's, tilt (radians: the whole body forward about the feet, a dive) and roll (sideways),
    *   stance: 'guard' | 'ready', down: 0..1, vz (with climb: the climbing speed), land: k (a heavy landing),
@@ -5039,7 +5045,7 @@ class Humanoid {
     this.sqV += (-260 * this.sq - 15 * this.sqV) * dt; this.sq = clamp(this.sq + this.sqV * dt, -.3, .3);
 
     const A = s.attack; let tLean = 0, tTwist = 0, tLunge = 0, tHop = 0, tCrouch = 0, armT = A ? 1 : 0;
-    this.spin = 0;
+    this.spin = +s.spin || 0;
     // side views swing weapons in the screen plane (an overhead chop), ground views in the ground plane.
     // spec.plane or the rig option swingPlane ('side' | 'ground') choose it yourself.
     this._sidePlane = !!A && !A.spec.kick && (A.spec.plane ? A.spec.plane === 'side' : o.swingPlane ? o.swingPlane === 'side' : this._pitch !== undefined && this._pitch < 15 && !!o.weapon && A.spec.blade !== 0 && A.spec.hand !== 'L');
@@ -5090,8 +5096,8 @@ class Humanoid {
     this.solvePose();
     if (o.cape) this._cape(dt);
     if (o.hair.style === 'long' || o.hair.style === 'ponytail') this._hair(dt);
-    if (HOOKS.pose) HOOKS.pose.call(this, dt, s);   // (crawling, swimming, swinging: section 16c)
-    if (s.flip > 0 && s.flip < 1) this._roll(s.flip);
+    if (HOOKS.pose) HOOKS.pose.call(this, dt, s);   // (crawling, swimming, swinging, and the acrobatic moves: section 16c)
+    if (s.flip && s.flip > -1 && s.flip < 1) this._roll(Math.abs(s.flip), s.flip < 0 ? -1 : 1, s.tuck === undefined ? 1 : clamp(+s.tuck || 0, 0, 1), !!s.aerial);
     const OW = this._ownW || (this._ownW = {});   // a game's own held poses (E.Humanoid.pose), eased in and out as state.pose names them, over the solve
     for (const id in HUMANOID_POSES) { const w = OW[id] = approach(OW[id] || 0, s.pose === id ? 1 : 0, dt * 9); if (w > 0) HUMANOID_POSES[id](this.J, w, this); }
     const tl = s.tilt || 0, rl = s.roll || 0;   // the whole body tilted forward (a dive, a fall) and rolled sideways (a cartwheel's lean), radians, about the feet
@@ -7619,7 +7625,7 @@ class Platformer {
     let ix, jumpHeld, jumpPressed, up, down, dashPressed, consume = () => {};
     if (ctl && typeof ctl.move === 'function') {   // an E.Input
       ix = ctl.move()[0]; jumpHeld = ctl.down('jump'); jumpPressed = ctl.buffered('jump', this.buffer); up = ctl.down('up'); down = ctl.down('down');
-      dashPressed = this.dash > 0 && !!ctl.map.dash && ctl.buffered('dash', .1); consume = a => ctl.consume(a);
+      dashPressed = (this.dash > 0 || !!(this._ac && this._ac('dive'))) && !!ctl.map.dash && ctl.buffered('dash', .1); consume = a => ctl.consume(a);   // (the dash button dives too: section 16c)
     } else { ix = ctl.x || 0; jumpHeld = !!ctl.jump; jumpPressed = !!ctl.jumpPressed; up = !!ctl.up; down = !!ctl.down; dashPressed = !!ctl.dash; }
     if (Math.abs(ix) < .25) ix = 0;
     const wasGround = this.onGround; this.jumped = false; this.landed = false;
@@ -7631,8 +7637,8 @@ class Platformer {
     const feet = { x: this.x, z: this.z - 3, w: 2, h: 3 }, body = { x: this.x, z: this.z, w: 2, h: this.h * .8 };
     const ladHere = level.touching(body, 'ladder'), ladBelow = level.touching(feet, 'ladder');
     if (!this.climbing && ok && ((up && ladHere) || (down && ladBelow && this.onGround))) {
-      const lc = level.cellsTouching(up ? body : feet, 'ladder')[0]; this.climbing = true; this.x = (lc.cx + .5) * level.T; this.vx = 0; this.dashing = 0;
-      if (down) this.z -= 2;
+      const lc = level.cellsTouching(up && ladHere ? body : feet, 'ladder')[0]; this.climbing = true; this.x = (lc.cx + .5) * level.T; this.vx = 0; this.dashing = 0;
+      if (down && !(up && ladHere)) this.z -= 2;   // (onto a ladder from its top; up and down held together is up)
     }
     if (this.climbing) {
       this.vz = (up ? 1 : down ? -1 : 0) * this.climb; this.vx = 0;
@@ -7641,7 +7647,7 @@ class Platformer {
       if (!level.touching({ x: this.x, z: this.z, w: 2, h: this.h }, 'ladder') || (this.onGround && down)) this.climbing = false;
     } else {
       // dash (Mega Man X style)
-      if (dashPressed && ok && this._dashCD <= 0) { consume('dash'); this.dashing = this.dashTime; this._dashCD = this.dashTime + .15; this.vz = Math.max(0, this.vz); }
+      if (dashPressed && ok && this._dashCD <= 0 && (this.dash > 0 || !(this._ac && this._ac('dive')))) { consume('dash'); this.dashing = this.dashTime; this._dashCD = this.dashTime + .15; this.vz = Math.max(0, this.vz); }
       if (this.dashing > 0) { this.dashing -= dt; this.vx = this.facing * this.dash; if (!this.onGround) this.vz = Math.max(this.vz, 0); }
       else if (!this._hx) {   // (_hx: momentum moved it, _spd: a crouch's crawl, _fr: the ground's grip: section 16c)
         const target = ok ? ix * this.run * (this._spd || 1) : this.vx, turning = ix && this.vx && Math.sign(ix) !== Math.sign(this.vx);
@@ -7684,6 +7690,20 @@ E.Platformer = Platformer;
  *    away until respawn seconds pass: level.update(dt) each step). swingFrom(x, z) hangs it from a point (a grapple, a
  *    whip): a pendulum it pumps with left and right, let go of with jump at its speed. State for the rig and the game:
  *    crouching, hanging, climbUp, clinging, swimming, onRope, onBars, swinging, rolling, charge, sprung, splash.
+ *    acrobatics (true: all of them; { dive: false } leaves one out) adds the jumps a run strings together:
+ *      chain     a jump within a moment of landing goes higher, and a third at a run higher still, somersaulting
+ *      long      down and jump at a run: a low leap half as far again as a jump
+ *      backflip  down and jump standing still: a high backward flip
+ *      turnflip  a jump out of a turn at speed: a high twisting flip the way it now runs
+ *      slam      down pressed in the air: it tucks, then drops straight and fast; slammed is true the step it lands (a
+ *                crumbling block goes at once, a spring throws it higher), and a jump as it rises goes higher
+ *      dive      the dash button in the air (with down held, where the body has a dash of its own), or on the ground
+ *                with no dash: it throws itself forward, lands sliding on its front in a box half as tall (under a low
+ *                gap), and a jump rolls it out onto its feet; a wall met at speed knocks it back (bonked)
+ *    trick names the move it is in ('double', 'triple', 'long', 'backflip', 'turnflip', 'slam', 'dive', 'slide',
+ *    'rollout', or null), jumpN the jump of a chain (1 to 3), skidding a turn at speed. Its numbers: chainBoost
+ *    ([1.15, 1.32] of jump), longSpeed (run * 1.9), diveSpeed (run * 1.6), slamSpeed, slideGrip (300). With momentum,
+ *    down is the roll and the charge: the long jump and the backflip are the other bodies'.
  * ============================================================================= */
 // the tile underfoot ({ cx, cz, t }: its type), or null
 function _underfoot(b, level) {
@@ -7714,6 +7734,7 @@ Object.assign(Platformer.prototype, {
     const T = level.T, h0 = this._h0 === undefined ? (this._h0 = this.h) : this._h0, consume = c.consume;
     this._ledgeCD = (this._ledgeCD || 0) - dt; this._clingCD = (this._clingCD || 0) - dt; this._holdCD = (this._holdCD || 0) - dt;
     const step = () => { level.move(this, dt, solids); return true; };
+    if (this.acrobatics) this._acPre(dt, c, ok);
     // a swing: the pendulum's angle and speed, pumped by left and right
     if (this.swinging) {
       const S = this.swinging;
@@ -7793,6 +7814,7 @@ Object.assign(Platformer.prototype, {
         return true;
       }
     }
+    if (this.acrobatics && this._acro(dt, level, c, ok, h0, step)) return true;
     // crouching (and a charged dash with momentum): down on the ground; standing again needs the room
     const ducks = this.crouch || this.momentum;
     if (ducks && this.onGround && !this.climbing && ok && !this.rolling && c.down && !this.crouching && !(this.momentum && Math.abs(this.vx) > this.run * .5)) { this.crouching = true; this.h = h0 * .5; }
@@ -7833,6 +7855,10 @@ Object.assign(Platformer.prototype, {
   },
   // after the step: a spring underfoot throws it up; a crumbling block starts to go
   _travAfter(dt, level) {
+    if (this.acrobatics) {   // a jump of the body's own: off the ground it starts a chain; any jump ends a trick. A flip keeps its facing
+      if (this.jumped) { this._acChain = this._acGC ? 1 : 0; this.jumpN = this._acGC ? 1 : 0; this.trick = null; this._acFlip = null; }
+      if (this._acFlip || this.trick === 'long') this.facing = this._acFace;
+    }
     if (!level.cell || !level.types || !this.onGround) return;
     const u = _underfoot(this, level); if (!u) return;
     if (u.t.bounce && this.vz <= 0) { this.vz = u.t.bounce; this.onGround = false; this.jumped = true; this.sprung = true; this._cut = true; }
@@ -7848,16 +7874,137 @@ Object.assign(Platformer.prototype, {
     if (this.swimming) return { swim: true, stroke: this.stroke || 0, air: false };
     if (this.crouching) return Math.abs(this.vx) > 4 ? { crawl: true, air: false } : { pose: 'crouch' };
     if (this.rolling) return { flip: (this._rollT || 0) % 1, air: false };
+    if (this.acrobatics) {
+      const F = this._acFlip, t = this.trick, g = this.onGround;
+      if (t === 'slam') return this._acPh === 1 ? { flip: clamp(this._acT / .2, .001, .999), aerial: true, tuck: 1 } : this._acPh === 2 ? { slam: true } : { pose: 'crouch', land: 1.1, air: false };
+      if (t === 'dive') return { dive: Math.atan2(this.vz, Math.abs(this.vx) + 1) };
+      if (t === 'slide') return { slide: true, air: false };
+      if (F) { const u = clamp(F.t / F.dur, .001, .999); return { flip: F.dir * u, tuck: F.tuck, aerial: !g, spin: F.twist ? F.twist * (1 - ease.inOut(clamp(u * 1.7, 0, 1))) : 0 }; }
+      if (t === 'long') return { leap: true };
+      if (t === 'double') return { reach: true };
+      if (this.skidding) return { skid: true };
+      if (this._acDn && g && !this.momentum && Math.abs(this.vx) < 4 && (this._ac('long') || this._ac('backflip'))) return { pose: 'crouch' };   // down, with no crouch of its own: it gathers itself
+    }
     return null;
+  },
+  // is this acrobatic move on? (acrobatics: true is all of them; { dive: false } leaves one out)
+  _ac(k) { const a = this.acrobatics; return !!a && (a === true || a[k] !== false); },
+  // a trick ends (another move took the body, or a hit); a slide left low stays crouched until there is room to stand
+  _acEnd() { if (this.trick === 'slide' && this.h < this._h0) this.crouching = true; this.trick = null; this._acFlip = null; this._acPh = 0; },
+  // each step, before the moves: what the tricks go by (the time since it landed and since it ran, a turn at speed, down's press)
+  _acPre(dt, c, ok) {
+    const g = this.onGround, run = this.run, v = Math.abs(this.vx), dir = Math.sign(c.ix);
+    /** slammed: a slam landed this step; bonked: a dive met a wall this step (section 16c) */
+    this.slammed = this.bonked = false;
+    if (!ok || this.swinging || this.hanging || this.climbUp || this.swimming || this.onRope || this.onBars || this.clinging || this.climbing) { if (this.trick || this._acFlip) this._acEnd(); this._acChain = 0; }
+    if (g) { this._acLand = this._acG ? this._acLand + dt : 0; this._acDove = false; if (this._acLand > .22 && this._acChain) { this._acChain = 0; this.jumpN = 0; } }
+    this._acAir = g ? 0 : (this._acAir || 0) + dt;
+    this._acRun = v > run * .7 ? 0 : (this._acRun === undefined ? 9 : this._acRun) + dt;
+    if (g && dir && this.vx && dir !== Math.sign(this.vx) && v > run * .5) { this._acSkid = .2; this._acSkidD = dir; } else this._acSkid = (this._acSkid || 0) - dt;
+    /** skidding: it is turning round at speed, its feet braking (section 16c: a jump now is the turn flip) */
+    this.skidding = g && this._acSkid > 0 && dir === this._acSkidD && !this.crouching && !this.rolling;
+    this._acDnP = c.down && !this._acDn; this._acDn = c.down; this._acG = g; this._acGC = g || this._coy > 0;
+  },
+  // the acrobatic moves: true when one of them took the step
+  _acro(dt, level, c, ok, h0, step) {
+    const g = this.onGround, run = this.run, J = this.jump, G = this.gravity, FG = this.fallGravity, MF = this.maxFall, consume = c.consume, dir = Math.sign(c.ix);
+    const room = () => !_solidIn(level, { x: this.x, z: this.z + h0 * .5, w: this.w - 1, h: h0 * .5 });
+    const fall = () => { this.vz = Math.max(-MF, this.vz - (this.vz > 0 ? G : FG) * dt); };
+    const hang = v => { const up = v / G, h = v * up / 2, tf = MF / FG, hf = MF * tf / 2; return up + (h <= hf ? Math.sqrt(2 * h / FG) : tf + (h - hf) / MF); };   // a jump's seconds in the air over flat ground
+    const leap = (vz, vx, trick, flip, cut) => {   // a jump of the tricks' own (cut: let go early for a lower one)
+      consume('jump'); if (this.crouching) { this.crouching = false; this.h = h0; }
+      this.vz = vz; this.vx = vx; this.jumped = true; this._cut = !cut; this._coy = 0; this._acT = 0; this._acFace = this.facing; this.dashing = 0;
+      /** trick: the acrobatic move it is in ('double', 'triple', 'long', 'backflip', 'turnflip', 'slam', 'dive', 'slide',
+       *  'rollout'), or null; jumpN: which jump of a chain this is (1 to 3; 0 on the ground once the chain is over) */
+      this.trick = trick; this._acFlip = flip ? Object.assign({ t: 0, dur: hang(vz) * .82 }, flip) : null;
+      if (trick !== 'double') { this._acChain = 0; this.jumpN = trick === 'triple' ? 3 : 1; }
+      return step();
+    };
+    const dive = () => {   // thrown forward, flat out
+      consume('dash'); const d = dir || this.facing; this.facing = d;
+      this.vx = d * Math.max(Math.abs(this.vx), this.diveSpeed || run * 1.6); this.vz = Math.max(this.vz, 0) * .35 + J * (g ? .42 : .3);
+      this.trick = 'dive'; this._acT = 0; this._acDove = true; this._acFlip = null; this._acChain = 0; this.dashing = 0; this._cut = true; this._coy = 0;
+      return step();
+    };
+    // a slam: a tuck in the air, the drop, and a moment on landing
+    if (this.trick === 'slam') {
+      this._ledgeCD = this._holdCD = this._clingCD = .1; this._acT += dt; this.vx = 0;
+      if (this._acPh === 1) {
+        if (c.dashPressed && this._ac('dive') && !this._acDove) return dive();   // (down and dash: the dive of a body with a dash of its own)
+        this.vz = Math.max(0, this.vz - 300 * dt); if (this._acT >= .2) { this._acPh = 2; this._acT = 0; }
+        return step();
+      }
+      if (this._acPh === 2) {
+        this.vz = -(this.slamSpeed || Math.max(MF * 1.4, 440)); step();
+        if (this.onGround) {
+          this.slammed = true; this._acPh = 3; this._acT = 0;
+          const u = _underfoot(this, level), k = u && u.t.crumble ? level.crumble(u.cx, u.cz, u.t.crumble, u.t.respawn) : null; if (k && !k.gone) k.t = Math.min(k.t, .04);   // a crumbling block goes at once
+          if (u && u.t.bounce) { this.vz = u.t.bounce * 1.25; this.onGround = false; this.jumped = this.sprung = true; this._cut = true; this.trick = null; }   // a spring throws it higher
+        }
+        return true;
+      }
+      if (c.jumpPressed) return leap(J * 1.2, 0, null, null, true);   // a jump as it rises: higher
+      fall(); step(); if (this._acT >= .2 || !this.onGround) this.trick = null;
+      return true;
+    }
+    // a dive: it flies flat out; landing, it slides on its front
+    if (this.trick === 'dive') {
+      const v0 = this.vx; this._acT += dt; fall();
+      if (dir && dir !== Math.sign(this.vx)) this.vx = approach(this.vx, 0, this.airAccel * .6 * dt);   // holding back slows it
+      step();
+      if (this.hitWall && Math.abs(v0) > run * .8) { this.bonked = true; this.vx = -this.hitWall * 45; this.vz = Math.max(this.vz, 80); this.stun = .28; this.trick = null; }   // a wall: it bounces off, dazed
+      else if (this.onGround) { this.trick = 'slide'; this.h = h0 * .5; }
+      return true;
+    }
+    if (this.trick === 'slide') {
+      if (c.jumpPressed && g && room()) { this.h = h0; return leap(J * .62, this.vx, 'rollout', { dir: 1, tuck: 1, dur: .34 }); }   // a jump rolls it out onto its feet
+      const u = g ? _underfoot(this, level) : null;
+      this.vx = approach(this.vx, 0, (this.slideGrip || 300) * ((u && u.t.friction) || 1) * dt); fall(); step();
+      if (!this.onGround) { if (room()) { this.h = h0; this.trick = 'dive'; } }   // off an edge: it flies on
+      else if (this.hitWall || Math.abs(this.vx) < 14) { this.trick = null; if (room()) this.h = h0; else this.crouching = true; }
+      return true;
+    }
+    if (ok && !this.climbing && !this.rolling) {
+      if (!g) {
+        if (this._acDnP && this._ac('slam') && this._acAir > .06 && this.drop <= 0) { this.trick = 'slam'; this._acPh = 1; this._acT = 0; this._acFlip = null; this._acChain = 0; this.vx = 0; this.vz = Math.max(this.vz * .25, 50); this.dashing = 0; return step(); }
+        if (c.dashPressed && this._ac('dive') && !this._acDove && (!this.dash || c.down)) return dive();
+      } else if (c.jumpPressed) {
+        const low = c.down || this.crouching;
+        if (low && !this.momentum && (!this.crouching || room())) {
+          if (this._ac('long') && this._acRun < .25) { const d = dir || Math.sign(this.vx) || this.facing; this.facing = d; return leap(J * .8, d * Math.max(Math.abs(this.vx), this.longSpeed || run * 1.9), 'long'); }
+          if (this._ac('backflip') && !(c.down && this.onOneWay) && Math.abs(this.vx) < run * .4) return leap(J * 1.3, -this.facing * run * .5, 'backflip', { dir: -1, tuck: .85 });
+        } else if (!low) {
+          if (this._ac('turnflip') && this._acSkid > 0 && dir === this._acSkidD) { this.facing = dir; this._acSkid = 0; return leap(J * 1.25, dir * run * .8, 'turnflip', { dir: 1, tuck: .3, twist: Math.PI }); }
+          if (this._ac('chain') && this._acChain && this._acLand <= .22) {
+            const n = this._acChain === 2 && Math.abs(this.vx) > run * .5 ? 3 : 2, B = this.chainBoost || [1.15, 1.32];
+            this._acChain = 2; this.jumpN = n;
+            return leap(J * B[n - 2], this.vx, n === 3 ? 'triple' : 'double', n === 3 ? { dir: 1, tuck: 1 } : null, true);
+          }
+        }
+      } else if (c.dashPressed && this._ac('dive') && !this.dash && !this.crouching) return dive();
+    }
+    // in flight: a flip turns (and finishes quickly as a roll if it lands early), a long jump keeps its speed
+    const F = this._acFlip; if (F && (F.t += dt * (g ? 2.5 : 1)) >= F.dur) this._acFlip = null;
+    if (this.trick) {
+      if (g) this.trick = null;
+      else if (this.trick === 'long') { if (dir && dir !== Math.sign(this.vx)) this.vx = approach(this.vx, 0, this.airAccel * .5 * dt); if (Math.abs(this.vx) > run) this._hx = true; }
+      else if (this.trick === 'backflip' && !dir) this._hx = true;
+    }
+    return false;
   }
 });
 // the rig's poses for the moves (Humanoid.update calls it after the pose is solved): crawl (prone, elbows and knees
 // working), swim (level in the water, arms stroking, legs fluttering), swing (hands up on the rope or bar, the body
-// hanging along it at angle swing: radians, + toward its front; swingMove: hand over hand along bars)
+// hanging along it at angle swing: radians, + toward its front; swingMove: hand over hand along bars), and the acrobatic
+// moves' (any game may ask for them): dive (the body flat out along its flight: its angle above level, radians, or true),
+// slide (on its front along the ground), slam (the drop: seated, legs first, arms up), leap (a long jump's reach), reach
+// (arms thrown up, a knee lifted), skid (braking out of a turn), and the tuck of a flip in the air (flip with aerial)
 HOOKS.pose = function (dt, s) {
-  const crawl = !!s.crawl, swim = !!s.swim, swing = s.swing !== undefined && s.swing !== null;
+  const crawl = !!s.crawl, swim = !!s.swim, swing = s.swing !== undefined && s.swing !== null, dive = s.dive !== undefined && s.dive !== null && s.dive !== false;
   this._crawlW = approach(this._crawlW || 0, crawl ? 1 : 0, dt * 8); this._swimW = approach(this._swimW || 0, swim ? 1 : 0, dt * 6); this._swingW = approach(this._swingW || 0, swing ? 1 : 0, dt * 14);
-  const cw = this._crawlW, sw = this._swimW, gw = this._swingW; if (!(cw > 0 || sw > 0 || gw > 0)) return;
+  const A = this._acW || (this._acW = { dive: 0, slide: 0, slam: 0, leap: 0, reach: 0, skid: 0, tuck: 0 }); let aw = 0;
+  for (const [k, on, rate] of [['dive', dive, 12], ['slide', s.slide, 10], ['slam', s.slam, 16], ['leap', s.leap, 9], ['reach', s.reach, 9], ['skid', s.skid, 14], ['tuck', s.flip && s.aerial ? Math.min(1, Math.sin(Math.abs(s.flip) * Math.PI) * 1.6) * (s.tuck === undefined ? 1 : s.tuck) : 0, 24]]) aw += A[k] = approach(A[k], +on || 0, dt * rate);
+  const cw = this._crawlW, sw = this._swimW, gw = this._swingW; if (!(cw > 0 || sw > 0 || gw > 0 || aw > 0)) return;
   const o = this.o, J = this.J, armL = o.armUpper + o.armLower, legL = o.legUpper + o.legLower, sp = Math.min(1, Math.hypot(s.vx || 0, s.vy || 0) / (o.speedRef || 50));
   this._travPh = (this._travPh || 0) + dt * (swim ? 3.2 + (s.stroke || 0) * 6 : crawl ? 2 + sp * 5 : 4);
   const ph = this._travPh, mix = (k, p, w) => { J[k] = V3.lerp(J[k], p, w); }, turns = [];   // (turns: what moved the joints, done to the hair and cape too)
@@ -7888,6 +8035,43 @@ HOOKS.pose = function (dt, s) {
       const f = J['foot' + S]; if (f) mix('foot' + S, [f[0] * .3 + (move ? Math.sin(ph) * 1.5 : 0), side * (o.hipHalf + .2), Math.max(f[2], .5)], gw);
     }
     turn((s.swing || 0) * gw, top);
+  }
+  // the acrobatic moves: limbs set in the standing frame (L: -1, R: 1), then the body turned
+  if (aw > 0) {
+    const hz = J.hipC ? J.hipC[2] : o.hipZ, top = J.shC ? J.shC[2] : hz + o.torso, U = o.legUpper, L = o.legLower, sh = o.shoulderHalf, hh = o.hipHalf;
+    const limb = (S, w, hand, elbow, knee, foot) => { if (hand) { mix('hand' + S, hand, w); mix('elbow' + S, elbow, w); } if (knee) { mix('knee' + S, knee, w); mix('foot' + S, foot, w); } };
+    const low = a => { const c = Math.cos(a), sn = Math.sin(a); let m = 1e9; for (const k in J) { const q = J[k]; if (q && k !== 'bladeDir') m = Math.min(m, q[0] * sn + (q[2] - hz) * c + hz - (k === 'head' ? o.headR : 0)); } return m; };   // the lowest it would reach, turned by a about the hips
+    for (const side of [-1, 1]) {
+      const S = side > 0 ? 'R' : 'L';
+      // a flip's tuck: knees to the chest, hands on the shins
+      if (A.tuck > 0) limb(S, A.tuck, [U * .8 + 1.2, side * (hh + 1.6), hz + U * .25 - 2], [U * .3, side * (sh + 1.6), hz + o.torso * .45], [U * .8, side * (hh + .5), hz + U * .3], [U * .8 - L * .3, side * hh, hz + U * .3 - L * .92]);
+      // a chain's second jump: arms thrown up and wide, the right knee lifted
+      if (A.reach > 0) limb(S, A.reach, [1, side * (sh + 4.2), top + armL * .72], [.2, side * (sh + 2.6), top + armL * .25], side > 0 ? [U * .75, hh, hz - U * .5] : [.6, -hh, hz - U * .98], side > 0 ? [U * .75 - 1.2, hh, hz - U * .5 - L * .95] : [-2.2, -hh, hz - U - L * .93]);
+      // a slam's drop: seated, legs out ahead and down, arms trailing up
+      if (A.slam > 0) limb(S, A.slam, [-1.5, side * (sh + 2), top + armL * .85], [-.6, side * (sh + 1.6), top + armL * .4], [U * .8, side * (hh + .8), hz - U * .15], [U * .8 + L * .55, side * (hh + .5), hz - U * .15 - L * .8]);
+    }
+    if (A.slam > 0) { const a = .18 * A.slam; turn(a, hz, -low(a) * A.slam); }
+    // a long jump: one arm thrown ahead, the legs split, the body pitched forward; falling, the back leg comes through
+    if (A.leap > 0) {
+      const w = A.leap, k = this._leapK = s.leap ? clamp(-(s.vz || 0) / 220, 0, 1) : this._leapK || 0, lp = (a, b) => V3.lerp(a, b, k);   // (k: kept as it lands, so the legs don't swing back)
+      limb('R', w, [armL * .78, sh + .8, top + armL * .3], [armL * .36, sh + 1.2, top + .4], lp([-U * .45, hh, hz - U * .85], [U * .7, hh, hz - U * .55]), lp([-U * .45 - L * .9, hh, hz - U * .85 - L * .15], [U * .7 + L * .6, hh, hz - U * .55 - L * .72]));
+      limb('L', w, lp([-armL * .6, -sh - .8, top - armL * .5], [armL * .6, -sh - .8, top - 1]), lp([-armL * .3, -sh - 1.4, top - armL * .2], [armL * .25, -sh - 1.4, top - 1.5]), [U * .85, -hh, hz - U * .35], [U * .85 + L * .7, -hh, hz - U * .35 - L * .6]);
+      turn(-(.5 - .22 * k) * w, hz);
+    }
+    // a dive and its slide: arms stretched past the head, legs straight behind; the body along its flight, or down on its front
+    const pw = Math.min(1, A.dive + A.slide);
+    if (pw > 0) {
+      const th = typeof s.dive === 'number' ? s.dive : this._diveA || 0; this._diveA = dive ? lerp(this._diveA === undefined ? th : this._diveA, th, Math.min(1, dt * 12)) : this._diveA;
+      for (const side of [-1, 1]) limb(side > 0 ? 'R' : 'L', pw, [1.6, side * 2.2, top + armL * .93], [.9, side * (sh * .9), top + armL * .45], [.4, side * 1.4, hz - U], [-1, side * 1.3, hz - (U + L) * .97]);
+      const sl = A.slide / (A.dive + A.slide), a = -lerp(clamp(Math.PI / 2 - (this._diveA || 0), .95, 2.1), 1.44, sl) * pw;
+      turn(a, hz, (.7 - low(a)) * sl * pw - o.hipZ * .35 * (1 - sl) * pw);
+    }
+    // a skid: the body thrown forward against its slide, the feet braking out ahead of it (behind its facing), arms wide
+    if (A.skid > 0) {
+      const w = A.skid; turn(-.42 * w, 0);
+      limb('L', w, [armL * .55, -sh - 2.4, top - 2.5], [armL * .2, -sh - 1.8, top - 3.2], [-1.2, -hh, U * .82], [-5.6, -hh - .2, 0]);
+      limb('R', w, [-armL * .5, sh + 2.6, top - 3.5], [-armL * .2, sh + 2, top - 3.4], [1.6, hh, U * .8], [-1.4, hh + .2, 0]);
+    }
   }
   // the hair and cape for this step's drawing (the next update puts them back before they simulate, as a roll does)
   if (turns.length) {
