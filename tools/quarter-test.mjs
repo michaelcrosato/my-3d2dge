@@ -722,9 +722,14 @@ const panelWords = (page, id) => page.evaluate(id => {
     await page.waitForFunction(() => __ed.UI.top() && __ed.UI.top().id === 'inbox', null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(300);
     const T = await panelWords(page, 'inbox'), own = ownWords(T);
     check(T.length > 4 && !own.length, `under ?lang=en-XA, the inbox: every word a line (${T.length} texts)`, 'the inbox under en-XA: not lines ' + JSON.stringify(own.slice(0, 6)));
-    const P = await page.evaluate(() => { const e = __ed, L = e.ED.L, h = e.ED.hero, out = []; e.UI.closeAll(); for (const u of L.uses) { h.x = u.x; h.y = u.y; h.vx = h.vy = 0; e.game.advance(2 / 60); out.push([e.UI.prompt, e.UI.promptVerb]); } return out; });
-    const ownP = ownWords(P.flat().map(t => String(t || '').replace(/\{key:\w+\}/g, '')));
-    check(P.length > 4 && !ownP.length, `under ?lang=en-XA, the Workshop's uses (${P.length}): every prompt and its touch word a line`, 'the uses: not lines ' + JSON.stringify(ownP.slice(0, 6)));
+    // every use's prompt and its touch word (the door's from just inside it: on its step he would walk out)
+    const P = await page.evaluate(() => {
+      const e = __ed, L = e.ED.L, h = e.ED.hero, out = []; e.UI.closeAll();
+      for (const u of L.uses) { h.x = u.x; h.y = u.house ? u.y - 10 : u.y; h.vx = h.vy = 0; e.game.advance(2 / 60); out.push([e.UI.prompt, e.UI.promptVerb]); }
+      return { out, still: e.ED.L === L };
+    });
+    const ownP = ownWords(P.out.flat().map(t => String(t || '').replace(/\{key:\w+\}/g, ''))), empty = P.out.filter(([p, v]) => !p || !v).length;
+    check(P.out.length > 4 && P.still && !empty && !ownP.length, `under ?lang=en-XA, the Workshop's uses (${P.out.length}): every prompt and its touch word a line`, 'the uses: ' + JSON.stringify({ own: ownP.slice(0, 6), empty, still: P.still }));
     await ctx.close();
   }
   {
