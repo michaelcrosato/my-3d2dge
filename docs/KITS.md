@@ -91,8 +91,9 @@ slice names (`@modules grid gen` in its header). The index gets a section per mo
   part that only some kits reach goes in one too, even inside another (21g, the solid shapes, out of 21e's shapes).
 - **Budgets**, soft since D98 (`doctrine-check` counts and reports them; past one is a note, never a failure, trimmed
   later, not a reason to hold back a feature): a 2D kit 216,000 cl100k tokens (D83), ten of their own (`KIT2D`: RPG,
-  SHOOTER, ADVENTURE, SIM, RTS and BRAWLER, D69; ZERO, D92; SPECIAL, D93; KART, D94; BLASTER, D95; SPECIAL raised, D96; ZERO raised, D97); each 3D kit its own (D51, D61, D64, D70); the API card 21,000 (D59), the index
-  60,000 (D57), the 3D engine's manual 8,000 (D60), a module's manual 1,500 (or its line), the agent header 10,000.
+  SHOOTER, ADVENTURE, SIM, RTS and BRAWLER, D69; ZERO, D92; SPECIAL, D93; KART, D94; BLASTER, D95; SPECIAL raised, D96; ZERO raised, D97); each 3D kit its own (D51, D61, D64, D70); the API card 22,000 (D83), the index
+  64,000 (D82), the 3D engine's manual 8,000 (D60), a module's manual 1,500 (or its line), the agent header 10,600 (D83).
+  `tools/doctrine-check.mjs` holds the numbers: where a doc and the check differ, the check is right.
 - **What every 2D kit carries for its title:** the shell's title draws six HD heroes on a platform map's ledge before a
   backdrop, so every 2D kit keeps the Humanoid, the platform map and the backdrops whatever its slice calls.
 

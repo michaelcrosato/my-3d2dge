@@ -4,6 +4,15 @@
 
 **Start here: [`index.html`](index.html)**, the play file: everything of my-3D2dge in one self-contained file (about 14 MB) that you download, open in a browser and send to a friend. Its home is the Waystone Hall (`src/front/`): Emberdeep's Rune Hall, run live on the engine, where every page of `src/labs.json` is a station the Wanderer walks to, under a bar of **To check** (the notes to try), **Every page** (the list, at `#list`; `?list` is the list with no engine at all) and **Play Emberdeep**. Every page it opens is inside it: Emberdeep, every lab, every kit's slice in its edition, the 3D starter with three.js and Rapier. Nothing is installed or downloaded, from disk or from any web address; the back button returns to where you were: the station you left, or the list. On a phone, a browser opens it best from a web address: the file works as it is on any static host. Rebuilt on every change, it is always the latest build (its home and every page say which), and a session recorded in it (`?record=1`, or Emberdeep's Settings → Tools) replays with `tools/replay.mjs` on the page it played. Only the Mocap Lab's CMU library (68 MB) is left out. The repository's own pages are files too: [`examples/labs.html`](examples/labs.html) opens each from disk (a 3D one served: `npx serve` at the root). Everything an agent needs to build on either engine is one folder of text, the [handoff package](dist/handoff/). The engine for a script tag is [`dist/my-3d2dge.min.js`](dist/my-3d2dge.min.js), and the one-file edition for AI coding agents is [`dist/my-3d2dge-agent.js`](dist/my-3d2dge-agent.js).
 
+| You want to | Start at |
+|---|---|
+| play it | [`index.html`](index.html), the play file |
+| build a game on it | the [handoff package](dist/handoff/) for a coding agent, or one of the files under [Share it with an AI model](#share-it-with-an-ai-model) for a chat model |
+| change this repository | [`AGENTS.md`](AGENTS.md), the map (what is where, what to open for a task, what D76 or section 10j means), then [`CLAUDE.md`](CLAUDE.md), the rules for every change |
+| know why it is built this way | [`DOCTRINE.md`](DOCTRINE.md) |
+
+**On this page:** [North star](#north-star) · [How it works](#how-it-works) · [Share it with an AI model](#share-it-with-an-ai-model) · [Try it](#try-it) · [Emberdeep](#emberdeep-the-signature-game) · [What's in the engine](#whats-in-the-engine) · [Genre coverage](#genre-coverage) · [Build and check](#build-and-check) · [Versions](#versions) · [Docs](#docs)
+
 ## North star
 
 my-3D2dge exists so that any AI model, including older and smaller ones, can **port, remaster, reimagine and remix games from the 8-bit to 64-bit eras** (NES, SNES, Genesis, N64, PS1), and **build spiritual successors** that play like modern remasters. That means modernized visuals, physics and controls, plus a sandbox for mashing up mechanics across titles and genres.
@@ -109,8 +118,8 @@ time or turns). See
 
 | File | What it shows |
 |---|---|
-| `dist/my-3d2dge-3d.html` | The 3D starter (served: `npx serve`, then `/dist/my-3d2dge-3d.html`): a title stage in 3D and the seven 3D slices. `C` changes the camera (the view, chase, first person), `V` the view, `[` / `]` turn it, the wheel zooms, `Q` locks on; the pause menu's Display picks cards or puppets, the picture's resolution, shadows and a filter. Deep links: `#action`, `#platformer`, `#shooter`, `#horror`, `#racing` (`#racing/vs`), `#flight`. |
-| `dist/my-3d2dge.html` | Title menu plus the six vertical slices and the animation lab. Arrows and Enter; `V` changes the view, `-` / `=` or the mouse wheel zoom, `[` / `]` turn the camera where a scene allows it, `0` resets it, `M` mutes. |
+| `dist/my-3d2dge-3d.html` | The 3D starter (served: `npx serve`, then `/dist/my-3d2dge-3d.html`): a title stage in 3D and the seven 3D slices. `C` changes the camera (the view, chase, first person), `V` the view, `[` / `]` turn it, the wheel zooms, `Q` locks on; the pause menu's Display picks cards or puppets, the picture's resolution, shadows and a filter. Deep links: `#action`, `#platformer`, `#shooter`, `#horror`, `#racing` (`#racing/vs`), `#flight`, `#crawler`. |
+| `dist/my-3d2dge.html` | A title menu, the twenty-five vertical slices and the animation lab. Arrows and Enter; `V` changes the view, `-` / `=` or the mouse wheel zoom, `[` / `]` turn the camera where a scene allows it, `0` resets it, `M` mutes. |
 | **`examples/emberdeep.html`** | **Emberdeep**, the engine's signature game: a hack-and-slash that goes down forever (see below). Deep links: `#town`, `#depth-7`, `#proving`, `#gallery`, or one gallery entry such as `#gallery/bestiary/husk`, `#gallery/skills/whirlwind`, `#gallery/poses/fall` or `#gallery/moves/climb-up`. |
 | `examples/arena.html` | **Emberwell**, an action-RPG arena with WebGPU lighting, its stores heaped in the corners as the engine's core shapes. One game in four views: isometric (Diablo, Bastion), three-quarter (Zelda, Stardew Valley), top-down and brawler. Keys `1`-`4` or `V` switch, or open `arena.html#threequarter`. |
 | `examples/perspective-lab.html` | One room in every view, with lighting and skeleton toggles |
@@ -356,7 +365,7 @@ To test any game file in a headless browser, run the checker:
 ```
 npx playwright install chromium   # once
 node tools/check.mjs dist/my-3d2dge.html#platformer
-npm test                         # every suite, 32 with the build (about an hour)
+npm test                         # every suite (74 to 78 minutes when last measured, at v0.115)
 npm run test:changed              # before a push: the suites that cover what you changed against main (npm run test:which lists them)
 npm run test:smoke -- --secs 2    # title, town, gallery, proving, depths 1–20
 npm run test:smoke -- --character codex --secs 2 --out check-output/codex-smoke
@@ -364,6 +373,7 @@ npm run test:codex                # character, spells, progression, saves and de
 npm run test:agent                # agent edition: header examples and a coverage scene on both engines, API subset
 npm run test:mocap                # both animation sets on the mannequin and the hero in every view, and the hero's captured moments in Emberdeep
 npm run doctrine:check            # the doctrine's quick checks: binary files, the manuals' token budgets, the API boundary, the decisions log
+node tools/map-check.mjs          # the map: every path and npm script AGENTS.md, CLAUDE.md and this file name exists, and every doc is on the map
 npm run test:determinism          # a fight in Emberdeep and in a starter game, played twice under the harness: the same pixels
 npm run test:replay               # sessions recorded in real time (desk, phone touch, a starter) replay to the same state
 npm run test:front                # the play file's front door, the Waystone Hall (src/front): its build, its routes, the launch (the root runs the hall, #list and ?list the list), the fallback to the list
@@ -381,7 +391,7 @@ npm run character:check -- codex   # one playable character: the character test 
 node tools/ed-balance.mjs --character codex --to 5   # the autopilot plays a hero against the Wanderer, depth by depth
 ```
 
-Every browser tool accepts `CHROMIUM_PATH` to use an already installed Chromium instead of Playwright's download. In Claude Code cloud sessions, `.claude/hooks/session-start.sh` runs `npm install` and sets it for you.
+Every browser tool accepts `CHROMIUM_PATH` to use an already installed Chromium instead of Playwright's download. In Claude Code cloud sessions, `.claude/hooks/session-start.sh` runs `npm install` and sets it where the image has a Chromium (it says so where it has none).
 
 To check an animation frame by frame, record a contact sheet:
 
@@ -399,13 +409,14 @@ The checker presses start and plays the game (move, jump, attack, fire), then cy
 
 ## Versions
 
-One version number covers the engine, its agent edition, the docs and the games: `My3D2dge.version`, now **0.120.0**. Every change merged to `main` bumps it, except one confined to a prototype (a Temporary lab, `DOCTRINE.md`) (`node tools/version.mjs 0.8.0` writes it everywhere) and adds its lines to `CHANGELOG.md`; `npm test` fails while any place disagrees. The repository's pages say `dev-build`; `tools/stamp.mjs`, run on a copy made to share, stamps each page with the commit it was built from, so the Emberdeep title, its Settings (Keys & help), the Labs page, the home page and the Mocap Lab say exactly which build they are (`v0.7.0 · a1b2c3d 2026-10-07`).
+One version number covers the engine, its agent edition, the docs and the games: `My3D2dge.version`, now **0.120.1**. Every change merged to `main` bumps it, except one confined to a prototype (a Temporary lab, `DOCTRINE.md`) (`node tools/version.mjs 0.8.0` writes it everywhere) and adds its lines to `CHANGELOG.md`; `npm test` fails while any place disagrees. The repository's pages say `dev-build`; `tools/stamp.mjs`, run on a copy made to share, stamps each page with the commit it was built from, so the Emberdeep title, its Settings (Keys & help), the Labs page, the home page and the Mocap Lab say exactly which build they are (`v0.7.0 · a1b2c3d 2026-10-07`).
 
 ## Docs
 
+- `AGENTS.md`: the map for whoever changes the repository, an agent or a person: what is where, what to open for a task (every doc in `docs/` has a row), how to search without reading the built files, and what the shorthand means (D76, F7.1, section 10j). Coding agents load it when they open the repository; `node tools/map-check.mjs` keeps it, `CLAUDE.md` and this file true.
 - `DOCTRINE.md`: what the engine optimizes (good ideas found per unit of time and tokens) and its ten principles for an engine built for AI coding agents, then how each applies here, what was grandfathered when it was adopted, and which check holds it. `docs/DECISIONS.md` logs every deviation, exception and call made without an answer, and is never cleaned up.
 - `docs/FEEDBACK-LOG.md`: the points from builders' feedback that we did not act on, counted by theme so patterns show. What we act on goes into a plan (`docs/HANDOFF-*.md`), then the changelog.
-- `API.md`: the API card, under its budget of 21,100 tokens (D50, D54, D58, D59, D77). It is embedded in every single-file edition.
+- `API.md`: the API card, with a budget of 22,000 tokens (D83; soft since D98: `npm run doctrine:check` counts it and says when it is past). It is embedded in every single-file edition.
 - `engine/modules/README.md`: engine modules, general systems in files of their own that load after the core (a kit carries the ones its slice names): how one is written, its manual and its budget, and how it is tested.
 - The header of `dist/my-3d2dge-agent.js`: the agent edition's manual, about 9,000 tokens, with three complete example games.
 - `API-INDEX.md`: every public name in the engine, one line each (signature, units, defaults, what it does), with the height rules at the top. Written by `tools/api-index.mjs` from the engine; search it.
