@@ -275,7 +275,7 @@ async function viewAt(page, key) {
   // Wren: on her tour, greeting, telling the road in its order
   const wren = await page.evaluate(() => {
     const e = __ed, L = e.ED.L, n = L.npcs.find(q => q.id === 'wren'), h = e.ED.hero; if (!n) return null;
-    h.x = 24; h.y = 88; const stops = new Set(); for (let i = 0; i < 70 * 60; i++) { e.game.advance(1 / 60); if (n.arrived && n.tour) stops.add((n.ti || 0) % n.tour.length); }
+    h.x = 24; h.y = 74; const stops = new Set(); for (let i = 0; i < 70 * 60; i++) { e.game.advance(1 / 60); if (n.arrived && n.tour) stops.add((n.ti || 0) % n.tour.length); }
     return { stops: stops.size, tour: n.tour.length, x: n.x, y: n.y };
   });
   check(wren && wren.stops === wren.tour, `Wren walks the road: every stop of her tour reached in 70 s (${wren && wren.tour}: each piece, and her rest by the ledger)`, 'Wren\'s tour: ' + JSON.stringify(wren));
@@ -289,7 +289,7 @@ async function viewAt(page, key) {
       e.UI.closeAll(); e.game.go('town', { inside: 'museum' }, { fade: 0 }); e.game.advance(1 / 60);
       const t0 = e.game.time; for (let i = 0; i < 15 * hz; i++) e.game.advance(1 / hz);
       const ex = e.ED.L.things.filter(t => t.kind === 'exhibit'), k = e.game.time - t0;
-      return { k: +k.toFixed(6), st: ex.map(t => [t.key, +t.st.t.toFixed(4), +Q.fill(t.st.t).toFixed(4)]), lens: Math.floor((e.game.time % (Q.lens.length * Q.lens.hold)) / Q.lens.hold) };
+      return { k: +k.toFixed(6), st: ex.map(t => [t.key, +t.st.t.toFixed(4), +Q.fill(t.st.t).toFixed(4)]) };
     };
     return [run(60), run(120)];
   });

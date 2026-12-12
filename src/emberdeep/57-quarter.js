@@ -479,6 +479,7 @@ const QTR_DIO = {
       const K = TOWN.kit, x = X.x, y = X.y, z0 = QTR_Z, t = game.time, hw = 7.6, B = y - 1.8, zb = z0 + 1.2, zt = z0 + 12.4, P = (u, z) => [x + u, B, z];
       K.obox(r, g, x, y, z0, z0 + 1.2, hw + 1, 2.6, 0, '#5a3a24', '#3a2418');   // its plinth of wood
       K.obox(r, g, x, B - .5, zb, zt + .8, hw + 1, .5, 0, '#3a2418', '#2a1a10');   // its back board
+      if (!K.faces(r, 0, 1)) { for (const u of [-hw - .5, hw + .5]) K.obox(r, g, x + u, y, zb, zt + .8, .5, 2.2, 0, '#4a2e1c', '#3a2418'); K.obox(r, g, x, y, zt, zt + .9, hw + 1, 2.4, 0, '#5a3a24', '#3a2418'); return; }   // (the camera turned to its back: the case's back and frame)
       const sky = ['#3a2a5e', '#5e3266', '#94485c', '#d0785a'];
       for (let i = 0; i < 4; i++) K.quad(r, g, [P(-hw, zt - (i + 1) * 2.3), P(hw, zt - (i + 1) * 2.3), P(hw, zt - i * 2.3), P(-hw, zt - i * 2.3)], sky[i]);
       K.quad(r, g, [P(-hw, zb), P(hw, zb), P(hw, zt - 9.2), P(-hw, zt - 9.2)], sky[3]);
@@ -550,6 +551,7 @@ const QTR_DIO = {
       const yaw = lerpA(c0[1], nx[1]) * Math.PI / 180, pit = lerpA(c0[2], nx[2]) * Math.PI / 180, S = 2.6;
       const pr = (a, b, hh) => { const a1 = a * Math.cos(yaw) - b * Math.sin(yaw), b1 = a * Math.sin(yaw) + b * Math.cos(yaw); return W(a1 * S, cz - (b1 * Math.sin(pit) - hh * Math.cos(pit)) * S); };
       const disc = []; for (let j = 0; j < 20; j++) { const a = j / 20 * TAU; disc.push(W(Math.cos(a) * RL, cz + Math.sin(a) * RL)); }
+      if (!K.faces(r, 0, 1)) { px.poly(g, disc, '#6a4a22'); return; }   // (the camera turned to its back: the brass back)
       px.poly(g, disc, '#14122a');   // the lens's dark field
       for (let a = -1; a < 1; a += .5) for (let b = -1; b < 1; b += .5) px.poly(g, [pr(a, b, 0), pr(a + .5, b, 0), pr(a + .5, b + .5, 0), pr(a, b + .5, 0)], (a * 2 + b * 2) & 1 ? '#6a5a7e' : '#7e6c92');   // the floor's flags
       const wall = (pts, col) => px.poly(g, pts.map(p => pr(...p)), col), sb = Math.sin(yaw), cb = Math.cos(yaw);
@@ -604,6 +606,7 @@ const QTR_DIO = {
       K.obox(r, g, x, y, z0, z0 + 1.6, hw + 2, 2.4, 0, '#9a92a8', '#6a6278');   // its sill
       const out = []; out.push(W(-hw - 1.4, zb), W(hw + 1.4, zb)); for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; out.push(W(Math.cos(a) * (hw + 1.4), zt + Math.sin(a) * (hw + 1.4) * .7)); }
       px.poly(g, out, '#7a7288');   // the surround
+      if (!K.faces(r, 0, 1)) return;   // (the camera turned to its back: the stone)
       const inn = []; inn.push(W(-hw, zb), W(hw, zb)); for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; inn.push(W(Math.cos(a) * hw, zt + Math.sin(a) * hw * .7)); }
       px.poly(g, inn, QTR_DUSK[0]);
       for (let i = 1; i < QTR_DUSK.length; i++) K.quad(r, g, [P(-hw, zt - i * 1.7), P(hw, zt - i * 1.7), P(hw, zt - (i - 1) * 1.7), P(-hw, zt - (i - 1) * 1.7)], QTR_DUSK[i]);
@@ -645,6 +648,7 @@ const QTR_DIO = {
       const K = TOWN.kit, x = X.x, y = X.y, z0 = QTR_Z, B = y + .4, P = (u, z) => [x + u, B, z], hw = 5.4, zb = z0 + 3, zt = z0 + 13;
       for (const u of [-3.6, 3.6]) K.line3(r, g, [x + u, y + 1.6, z0], [x + u * .6, B - .2, zt + 1], '#6a4428', K.zw(r));
       K.quad(r, g, [P(-hw - .8, zb - .8), P(hw + .8, zb - .8), P(hw + .8, zt + .8), P(-hw - .8, zt + .8)], '#a87a34');
+      if (!K.faces(r, 0, 1)) return;   // (the camera turned to its back: the frame's)
       for (let i = 0; i < 4; i++) K.quad(r, g, [P(-hw, zt - (i + 1) * 2.5), P(hw, zt - (i + 1) * 2.5), P(hw, zt - i * 2.5), P(-hw, zt - i * 2.5)], QTR_DUSK[i + 1]);
       const q = K.W3(r, P(0, zb + 5)); E.font.text(g, String(X.n || ''), Math.round(q[0]), Math.round(q[1]) - 3, '#fff0c8', { align: 'center', outline: '#2a1a10' });
     } }
