@@ -5,6 +5,32 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.123.0 (2026-12-12)
+
+- **Engine**: `lively` for `E.Platformer` (`lively: true`, or `{ fidget: false }` to leave one out): reactions that
+  show where the hero stands without changing how it moves. It leans on a wall it walks into (`pushing`), wheels its
+  arms with half its feet over a drop (`teetering`), looks up while up is held standing still (`looking`), counts the
+  seconds it is left alone (`idle`) and fidgets (`fidget`: `'glance'`, `'stretch'`, `'tap'`, then `'sit'` and `'doze'`
+  where there is room; `fidgetWait` sets the start; any input wakes it), counts a fall (`falling`) and reports a hard
+  landing (`landedHard`, the step it lands from a fall longer than `hardFall`), and with `wallJump` reports a wall
+  slide (`wallSliding`). Off by default: a body without `lively` moves and reports exactly as before, and a lively
+  body moves exactly as a plain one.
+- **Animation**: the Humanoid's reactions, for any game: `push` and `wallslide` (the distance to the wall ahead of the
+  body's middle: a braced lean with both hands on it; a slide with a hand and a foot on it), `teeter` (1 a drop ahead,
+  -1 behind: a sway about the feet, arms wheeling), `look` (head back, a hand shading the eyes), `stretch: 0..1` (arms
+  overhead, up on the toes), `tap` (a foot tapping), `sit` and `doze` (seated on the ground, feet planted; the head
+  nods, the eyes close), `flail: 0..1` (arms up, legs pedalling in a long fall). A lively Platformer's `rigState()`
+  sets them, squashes a landing by its fall, lands a long one in a crouch, and shows a wall jump as a kick off the
+  wall where it showed a flinch.
+- **Tools**: `tools/lively-test.mjs` (`npm run test:lively`; no browser, the engine in Node): each reaction's state
+  and when it comes and goes, each one switched off by name, 12 pairs of bodies under the same random input (the
+  lively one must move exactly as the plain one), the figure's joints through every pose (none under the ground), the
+  same poses asked for by a game with no Platformer, and 12 runs of random input with every move on.
+  `tools/fixtures/traversal.html` and `tools/traversal-test.mjs` film seven scenes of them (push, teeter, look, fidget,
+  sit, fall, wall).
+- **Docs**: API.md (the Platformer's `lively` and its states; the rig's reaction keys) and AI_GUIDE.md (what it gives
+  a platformer's hero, and how a cutscene asks for the same poses).
+
 ## 0.122.0 (2026-12-12)
 
 - **Engine**: acrobatics for `E.Platformer` (`acrobatics: true`, or `{ dive: false }` to leave one out), the jumps a

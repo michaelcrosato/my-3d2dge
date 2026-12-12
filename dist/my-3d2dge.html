@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  my-3D2dge (My "3D" 2D Game Engine), single-file edition v0.122.0 (dev-build)
+  my-3D2dge (My "3D" 2D Game Engine), single-file edition v0.123.0 (dev-build)
   https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
   AI MODELS: this one file is the whole engine, its documentation and 25 working games and an animation lab.
@@ -33,7 +33,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>my-3D2dge · single-file edition</title>
 <script type="text/markdown" id="my3d2dge-api">
-# my-3D2dge API card (v0.122.0)
+# my-3D2dge API card (v0.123.0)
 
 my-3D2dge ("My 3D 2D Game Engine") is a general-purpose retro-modern 2D game engine built for AI models. Use it to port, remaster, reimagine and remix games from the 8-bit to 64-bit eras (NES, SNES, Genesis, N64, PS1), or to make spiritual successors to them. Everything is drawn by code: no image or sound files. Characters are 3D skeletons drawn as pixel art, and the camera can be any classic 2D view.
 
@@ -232,6 +232,7 @@ With no code: a **pause menu** on pausable scenes (Resume, Settings, Controls, F
 - Built in: coyote time, jump buffering, variable jump height (let go early for a short hop), slopes and small steps (sticks to the ground going down), ladders (up / down), drop through one-way tiles (down + jump), optional double jump, wall jump and dash.
 - Further moves, each on request: `crouch` (down: half as tall, it crawls), `ledge` (catches a ledge falling past it; up climbs), `wallCling`, `momentum` (slopes, a roll, a charged dash); tile kinds `'water'` (it swims), `'rope'` (up grabs it), `'bars'` (it hangs and travels), grip `friction` (ice .15), `carry` (a conveyor), `bounce` (a spring), `crumble` and `respawn` (`level.update(dt)` each step); `hero.swingFrom(x, z)` (a grapple: a pendulum, jump lets go); draw `level.drawWater(r)` after the actors. State: `crouching`, `hanging`, `clinging`, `swimming`, `onRope`, `onBars`, `swinging`, `rolling`; `rigState()` poses them.
 - Acrobatics, on request (`acrobatics: true`, or `{ dive: false }` to leave one out): `chain` (a jump within .22 s of landing is higher: a double, then at a run a triple with a somersault), `long` (down then jump at a run: low and far), `backflip` (down then jump standing still: high and backward), `turnflip` (a jump out of a turn at speed: high, with a twist), `slam` (down in the air: it hangs, then drops fast; `slammed` is true the step it lands, a crumbling tile breaks at once, a jump as it recovers is higher), `dive` (the dash button in the air, or on the ground for a body with no dash; with a dash of its own, down + dash: forward and flat into a belly slide half as tall; a jump rolls out of it, a wall at speed is `bonked`). Read `trick` (`'double' | 'triple' | 'long' | 'backflip' | 'turnflip' | 'slam' | 'dive' | 'slide' | 'rollout'` or null), `jumpN` (1 to 3), `skidding`. Tune `chainBoost` (`[1.15, 1.32]` of `jump`), `longSpeed` (`run * 1.9`), `diveSpeed` (`run * 1.6`), `slamSpeed`, `slideGrip` (300). With `momentum`, down is its roll, so there is no long jump or backflip.
+- Lively, on request (`lively: true`, or `{ fidget: false }` to leave one out): reactions that show without changing how the body moves. `push` (walking into a wall on the ground it leans on it: `pushing` is the wall's side, 1 or -1), `teeter` (stopped with half its feet over a drop it wheels its arms: `teetering` the drop's side), `look` (up held standing still: `looking`; scroll the camera up on it), `fidget` (left alone it counts `idle` seconds and `fidget` names what it does: `'glance'` at 4 s, `'stretch'`, `'tap'`, then `'sit'` and `'doze'` where there is room; any input wakes it; `fidgetWait: 4` sets the start), `land` (a landing squashes by how fast it fell; `falling` counts the seconds of a fall, it flails past half a second, and `landedHard` is true the step it lands from one longer than `hardFall: .7`: shake the screen), `wall` (with `wallJump`: `wallSliding` is the wall's side while it slides down one, hand and foot on it, and a wall jump kicks off instead of flinching). `rigState()` poses them all. The rig takes the same poses from any game: `push` and `wallslide` (the distance to the wall ahead of the body's middle), `teeter` (1 a drop ahead, -1 behind), `look`, `stretch: 0..1`, `tap`, `sit`, `doze`, `flail: 0..1`.
 - Moving platforms: `{ x, z, w, h, vx, vz }` boxes you move yourself and pass as `solids`; riders are carried.
 
 **Body** (top-down / isometric / brawler): `new E.Body({ x, y, r: 5, friction: 0, bounce: 0, gravity: 700 })`. Set `vx`, `vy`, then `body.update(dt, map)`. Also `push(ix, iy, iz)` (knockback), `jump(v)`, and `onGround`, `z`, `groundZ`, `hitWall`, `landed`, `bounced` (hit the ground and bounced: dust, a thud). Walls lower than your feet are walkable, so bodies can jump onto blocks.
@@ -256,7 +257,7 @@ With no code: a **pause menu** on pausable scenes (Resume, Settings, Controls, F
 - `attack: { spec, phase: 'wind' | 'active' | 'recover', u: 0..1 }`, spec `{ a0, a1, z0, z1, reach, r0, r1, hand, rel, blade, spin, kick, plane, lunge, hop, crouch, lean, twist, hold }`. Angles are relative to facing (+ = right hand side). `rel: true`: heights relative to the shoulder and reach scaled by arm length (kick heights as a share of hip height). `r0`/`r1`: reach that extends (thrusts, jabs). `hand: 'L' | 'both'`. In side views horizontal swings turn into the screen plane (a Castlevania chop) by themselves; `plane: 'side' | 'ground'` (or the rig option `swingPlane`) chooses. `lunge` steps into the strike (body motion in local units, clamped to -4..5; to move the character itself, add speed to your body), `hop` lifts the body, `crouch` dips in the wind-up, `hold` is how long the end pose holds (share of recover). You time the phases.
 - In steep ground views (threequarter) rigs and Blobs are drawn from a lower, sprite-like angle so faces show, like SNES RPG sprites (`charView: false` turns it off for one rig, `E.style.charPitch = false` for all).
 - Faces (eyes with catch-lights, brows, mouth), a cheated 3/4 turn toward the camera in side views (`cheat: .5`, 0 turns it off) and hair layers are automatic. `face: { eyes: 'big' (anime / Mana style), bangs: 0..1 }`.
-- Poses: `rig.update(dt, { ..., pose: 'cheer' | 'cast' | 'guard' | 'kneel' | 'crouch' | 'wave' | 'hips' | 'down' })` (they blend in and out), `'block'` (weapon upright across the body), `'die'` (a stagger, then the body topples), `expr: 'smile' | 'shout' | 'angry' | 'wince'` (faces and portraits), `run: 0..1` (run in place), or `down: 0..1` to lie a defeated body flat. `stance: 'guard'` keeps fists up while walking (brawlers; the free hand guards the chin during punches), `stance: 'ready'` holds the weapon forward. `climb: true` with `vz` climbs a ladder hand over hand (`Platformer.rigState()` passes both). Traversal: `crouch` (a sneaking gait), `sprint` (a lean), `hang` with `hangZ` (hands on an edge that high above the feet), `flip: 0..1` (a roll; below 0 it turns backward; with `aerial: true` it turns about the body's middle in the air, `tuck: 0..1` how tight, `spin` radians of twist), `land: k` (a heavy landing); `mover.rigState()` sets them. Every wind-up starts from the rig's current pose, so chained hits and hand changes never snap. Idle rigs breathe and shift their weight by themselves.
+- Poses: `rig.update(dt, { ..., pose: 'cheer' | 'cast' | 'guard' | 'kneel' | 'crouch' | 'wave' | 'hips' | 'down' })` (they blend in and out), `'block'` (weapon upright across the body), `'die'` (a stagger, then the body topples), `expr: 'smile' | 'shout' | 'angry' | 'wince'` (faces and portraits), `run: 0..1` (run in place), or `down: 0..1` to lie a defeated body flat. `stance: 'guard'` keeps fists up while walking (brawlers; the free hand guards the chin during punches), `stance: 'ready'` holds the weapon forward. `climb: true` with `vz` climbs a ladder hand over hand (`Platformer.rigState()` passes both). Traversal: `crouch` (a sneaking gait), `sprint` (a lean), `hang` with `hangZ` (hands on an edge that high above the feet), `flip: 0..1` (a roll; below 0 it turns backward; with `aerial: true` it turns about the body's middle in the air, `tuck: 0..1` how tight, `spin` radians of twist), `land: k` (a heavy landing); `mover.rigState()` sets them. Reactions: `push`, `wallslide`, `teeter`, `look`, `stretch`, `tap`, `sit`, `doze`, `flail` (the Platformer's `lively` sets them). Every wind-up starts from the rig's current pose, so chained hits and hand changes never snap. Idle rigs breathe and shift their weight by themselves.
 - `rig.draw(g, ox, oy, view)` inside `r.actor`, `rig.drawSmear(r)` (a glowing trail along the real blade, fist or foot path, in every view), `rig.debug(r)` (skeleton), `rig.kick(v)` (squash and stretch), `rig.hand()` and `rig.tip()` (world points to spawn bullets from), `rig.worldOffset(p)` (where a point in the rig's own frame, such as a joint in `rig.J`, sits from its feet: to draw or spawn at any joint), `rig.lastView` (the view it last drew with), `rig.solvePose()` (sets `rig.J` from its state each step: wrap it on one rig to move joints).
 **Blob** (slimes, rabbites, bats, imps, round monsters): `new E.Blob({ R: 6, colors: { dk, base, lt, spec, eye, pupil }, ears: 'rabbit' | 'cat', horns: true, wings: true, feet: true, tail: true, mouth: true | 'fangs', face: 'front' })`, `update(dt, { squash: -0.4..0.4, look: [dx, dy], squint, walk: 0..1, flap: 0..1 (wing speed; 0 folds them), hang: true (roost upside down) })`, `kick(v)`, `draw(g, ox, oy, view)`. Mix the parts for a bestiary: `wings` + `mouth: 'fangs'` is a bat, `ears: 'rabbit'` + `feet` a Mana rabbite, `horns` + `tail` an imp.
 
@@ -3405,7 +3406,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </script>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><span>Starting · my-3D2dge v0.122.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><span>Starting · my-3D2dge v0.123.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <canvas id="screen" role="img" aria-label="my-3D2dge game screen"></canvas>
   <button type="button" id="guideBtn" title="API card (?)">? API</button>
@@ -3433,7 +3434,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.122.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.123.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -3521,7 +3522,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.122.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.123.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -10880,7 +10881,7 @@ class Platformer {
     return this;
   }
   /** state for Humanoid.update: rig.update(dt, hero.rigState({ attack })) */
-  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._travRig && this._travRig(), extra); }   // (the further moves' poses: section 16c)
+  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._travRig && this._travRig(extra), extra); }   // (the further moves' poses: section 16c)
   /** move it one step: ctl is game.input or an intent { x: -1..1, jump, jumpPressed, up, down, dash } (enemies,
    *  bots); solids: moving platforms [{ x, z, w, h, vx, vz }] to stand on */
   update(dt, level, ctl = {}, solids) {
@@ -10966,6 +10967,18 @@ E.Platformer = Platformer;
  *    'rollout', or null), jumpN the jump of a chain (1 to 3), skidding a turn at speed. Its numbers: chainBoost
  *    ([1.15, 1.32] of jump), longSpeed (run * 1.9), diveSpeed (run * 1.6), slamSpeed, slideGrip (300). With momentum,
  *    down is the roll and the charge: the long jump and the backflip are the other bodies'.
+ *    lively (true: all of them; { fidget: false } leaves one out) has the body show what it is doing besides moving. It
+ *    never changes how the body moves: only what it reports and how the rig stands.
+ *      push      held against a wall it stands at, it leans in and shoves (pushing: the wall's side)
+ *      teeter    stopped with most of its width over a drop, it sways and wheels its arms (teetering: the drop's side)
+ *      look      up held standing still: it leans back, a hand over its eyes (looking: pan the camera by it)
+ *      fidget    left alone it glances round, stretches and taps a foot; where there is room it sits down, and later
+ *                dozes off (idle: seconds left alone; fidget: 'glance', 'stretch', 'tap', 'sit', 'doze', or null;
+ *                fidgetWait: seconds before the first, 4). Any input wakes it, as does an attack or a pose of the game's
+ *      land      a landing squashes by how fast it fell; after a long fall it flails (falling: seconds) and lands in a
+ *                crouch (landedHard: true that step; hardFall: the seconds that takes, .7)
+ *      wall      a body with wallJump slides down a wall with a hand and a foot on it (wallSliding: the wall's side), and
+ *                its jump off the wall kicks away instead of flinching
  * ============================================================================= */
 // the tile underfoot ({ cx, cz, t }: its type), or null
 function _underfoot(b, level) {
@@ -10991,6 +11004,11 @@ function _slopeUnder(level, b) {
 Object.assign(Platformer.prototype, {
   // the step's further moves: true when one of them took the whole step (c: the read input)
   _trav(dt, level, c, solids, ok) {
+    if (!this._travStep(dt, level, c, solids, ok)) { this._lvC = c; return false; }
+    if (this.lively) this._lv(dt, level, c);   // (the reactions read the finished step: here, or after the body's own step in _travAfter)
+    return true;
+  },
+  _travStep(dt, level, c, solids, ok) {
     this._spd = 1; this._fr = 1; this._carry = 0; this._hx = false; this.sprung = false; this.splash = 0;
     if (!level.cell || !level.types) return false;   // (a level that is not a PlatformMap)
     const T = level.T, h0 = this._h0 === undefined ? (this._h0 = this.h) : this._h0, consume = c.consume;
@@ -11121,13 +11139,16 @@ Object.assign(Platformer.prototype, {
       if (this.jumped) { this._acChain = this._acGC ? 1 : 0; this.jumpN = this._acGC ? 1 : 0; this.trick = null; this._acFlip = null; }
       if (this._acFlip || this.trick === 'long') this.facing = this._acFace;
     }
-    if (!level.cell || !level.types || !this.onGround) return;
-    const u = _underfoot(this, level); if (!u) return;
-    if (u.t.bounce && this.vz <= 0) { this.vz = u.t.bounce; this.onGround = false; this.jumped = true; this.sprung = true; this._cut = true; }
-    if (u.t.crumble) level.crumble(u.cx, u.cz, u.t.crumble, u.t.respawn);
+    if (this.lively && this.jumped && this._lvWall && !this.onGround) this._lvKick = .12 + dt;   // a jump off a wall: a kick
+    const u = level.cell && level.types && this.onGround ? _underfoot(this, level) : null;
+    if (u) {
+      if (u.t.bounce && this.vz <= 0) { this.vz = u.t.bounce; this.onGround = false; this.jumped = true; this.sprung = true; this._cut = true; }
+      if (u.t.crumble) level.crumble(u.cx, u.cz, u.t.crumble, u.t.respawn);
+    }
+    if (this.lively) this._lv(dt, level, this._lvC || {});
   },
   // the rig's state for the moves (merged into rigState)
-  _travRig() {
+  _travRig(extra) {
     if (this.swinging) return { swing: this.swinging.a * this.facing, air: false, climb: false };
     if (this.hanging) return { hang: true, hangZ: this.hanging.top - this.z, air: false };
     if (this.climbUp) { const C = this.climbUp; return C.t / C.dur < .6 ? { hang: true, hangZ: C.z1 - this.z, air: false } : { pose: 'crouch', air: false }; }
@@ -11147,7 +11168,69 @@ Object.assign(Platformer.prototype, {
       if (this.skidding) return { skid: true };
       if (this._acDn && g && !this.momentum && Math.abs(this.vx) < 4 && (this._ac('long') || this._ac('backflip'))) return { pose: 'crouch' };   // down, with no crouch of its own: it gathers itself
     }
+    if (this.lively) {
+      if (extra && (extra.attack || extra.pose)) { this.idle = 0; this.fidget = null; }   // (the game's own action wakes it)
+      return this._lvRig();
+    }
     return null;
+  },
+  // is this reaction on? (lively: true is all of them; { fidget: false } leaves one out)
+  _lvOn(k) { const a = this.lively; return a === true || (!!a && a[k] !== false); },
+  // each step, once the body has moved: what it is doing besides moving. It reads the step and moves nothing
+  _lv(dt, level, c) {
+    if (this._lvKT === undefined) this._lvKT = this._lvHard = this._lvKick = this._lvV = 0;
+    const ok = this.stun <= 0, g = this.onGround, dir = Math.sign(c.ix), f = this.facing, hw = this.w / 2;
+    const free = ok && !(this.swinging || this.hanging || this.climbUp || this.swimming || this.onRope || this.onBars || this.clinging || this.climbing || this.crouching || this.rolling || this.trick || this.dashing > 0);
+    const rest = free && g && Math.abs(this.vx) < 3, hold = (k, on, t) => (this[k] = on ? (this[k] || 0) + dt : 0) > t;
+    const map = !!(level.groundBelow && level.kind), gap = x => { const z = level.groundBelow(x, this.z + 1); return z === null ? 1e9 : this.z - z; };   // how far under its feet the ground is at x (map: a PlatformMap)
+    /** pushing: the side (-1 or 1) of a wall it stands pushing at, or 0; wallSliding: the side of a wall it slides down
+     *  (a body with wallJump), or 0 (section 16c: lively) */
+    this.pushing = hold('_lvP', free && g && dir && this.hitWall === dir && this._lvOn('push'), .1) ? dir : 0;
+    this._lvWall = free && !g && this.wallJump && this._lvOn('wall') ? this.hitWall : 0;
+    this.wallSliding = this._lvWall && this.vz < 0 ? this._lvWall : 0;
+    /** teetering: the side (-1 or 1) of a drop it has stopped at the very edge of, or 0 (section 16c: lively) */
+    let te = 0;
+    if (map && rest && !dir && this._lvOn('teeter')) { const far = Math.max(6, this.w); for (const d of [-1, 1]) if (gap(this.x - d * hw) < 2 && gap(this.x + d * hw * .4) > far && gap(this.x + d * hw) > far) te = d; }
+    this.teetering = te;
+    /** looking: true while it stands looking up (up held, standing still) (section 16c: lively) */
+    this.looking = hold('_lvL', rest && !dir && c.up && !te && this._lvOn('look'), .15);
+    /** idle: seconds it has stood with nothing asked of it; fidget: what it does to pass them ('glance', 'stretch',
+     *  'tap', then 'sit' and 'doze' where there is room), or null (section 16c: lively) */
+    this.idle = rest && !dir && !te && !c.up && !c.down && !c.jumpHeld && !c.jumpPressed && !c.dashPressed ? (this.idle || 0) + dt : 0;
+    const t = this.idle - (this.fidgetWait === undefined ? 4 : this.fidgetWait); let fd = null;
+    if (this.idle > 0 && t >= 0 && this._lvOn('fidget')) {
+      const sit = map && t >= 17 && gap(this.x) < 1 && gap(this.x + f * (hw + 7)) < 1 && !_solidIn(level, { x: this.x + f * (hw + 5), z: this.z + .5, w: 10, h: 8 }), u = sit ? t : t % 17;
+      fd = sit ? (t >= 30 ? 'doze' : 'sit') : u < 1.8 ? 'glance' : u >= 5 && u < 7.6 ? 'stretch' : u >= 10 && u < 13.5 ? 'tap' : null;
+      this._lvU = fd === 'glance' ? u / 1.8 : fd === 'stretch' ? (u - 5) / 2.6 : 0;
+    }
+    this.fidget = fd;
+    /** falling: seconds it has been falling (past half a second it flails); landedHard: true the step it lands from a
+     *  fall longer than hardFall (.7 seconds) (section 16c: lively) */
+    this.landedHard = false;
+    if (g && !this._lvG && this._lvOn('land')) {
+      const k = clamp(-this._lvV / this.maxFall, 0, 1); this._lvK = k > .4 ? k : 0; this._lvKT = .06;
+      if (this.falling > (this.hardFall || .7)) { this.landedHard = true; this._lvHard = .28; }
+    }
+    this.falling = free && !g && this.vz < 0 && !this.wallSliding && this._lvOn('land') ? (this.falling || 0) + dt : 0;
+    if (!g) this._lvV = this.vz;
+    this._lvG = g; this._lvKT -= dt; this._lvHard -= dt; this._lvKick -= dt;
+  },
+  // the rig's state for the reactions
+  _lvRig() {
+    if (this._lvKick > 0 && this.stun <= .12) return { hurt: false, reach: true };
+    if (this.wallSliding) return { wallslide: this.w / 2, air: false };
+    if (this.pushing) return { push: this.w / 2, run: .4 };
+    if (this.teetering) return { teeter: this.teetering * this.facing, expr: 'shout' };
+    if (this.looking) return { look: true };
+    if (this._lvHard > 0 && this.onGround && Math.abs(this.vx) < this.run * .5) return { pose: 'crouch', land: .7 };
+    const F = this.fidget, o = {};
+    if (F) {
+      const u = this._lvU, b = ease.inOut(clamp(u * 3.2, 0, 1)) * (1 - ease.inOut(clamp(u * 3.2 - 2.2, 0, 1)));   // (in, held, out)
+      return F === 'glance' ? { look: b > .2, spin: 1.2 * Math.sin(u * TAU) * b } : F === 'stretch' ? { stretch: b } : F === 'tap' ? { pose: 'hips', tap: true } : { sit: true, doze: F === 'doze' };
+    }
+    if (this._lvKT > 0 && this._lvK) o.land = this._lvK * .9;
+    if (this.falling > .5) { o.flail = clamp((this.falling - .5) / .3, 0, 1); o.expr = 'shout'; }
+    return o;
   },
   // is this acrobatic move on? (acrobatics: true is all of them; { dive: false } leaves one out)
   _ac(k) { const a = this.acrobatics; return !!a && (a === true || a[k] !== false); },
@@ -11260,17 +11343,23 @@ Object.assign(Platformer.prototype, {
 // hanging along it at angle swing: radians, + toward its front; swingMove: hand over hand along bars), and the acrobatic
 // moves' (any game may ask for them): dive (the body flat out along its flight: its angle above level, radians, or true),
 // slide (on its front along the ground), slam (the drop: seated, legs first, arms up), leap (a long jump's reach), reach
-// (arms thrown up, a knee lifted), skid (braking out of a turn), and the tuck of a flip in the air (flip with aerial)
+// (arms thrown up, a knee lifted), skid (braking out of a turn), and the tuck of a flip in the air (flip with aerial);
+// and the lively reactions' (any game may ask for them too): push and wallslide (how far ahead of its middle the wall
+// is, or true), teeter (1: a drop ahead, -1: behind), look (looking up), stretch (0..1), tap (a foot tapping), sit, doze
+// (with sit), flail (0..1: a long fall)
 HOOKS.pose = function (dt, s) {
   const crawl = !!s.crawl, swim = !!s.swim, swing = s.swing !== undefined && s.swing !== null, dive = s.dive !== undefined && s.dive !== null && s.dive !== false;
   this._crawlW = approach(this._crawlW || 0, crawl ? 1 : 0, dt * 8); this._swimW = approach(this._swimW || 0, swim ? 1 : 0, dt * 6); this._swingW = approach(this._swingW || 0, swing ? 1 : 0, dt * 14);
-  const A = this._acW || (this._acW = { dive: 0, slide: 0, slam: 0, leap: 0, reach: 0, skid: 0, tuck: 0 }); let aw = 0;
-  for (const [k, on, rate] of [['dive', dive, 12], ['slide', s.slide, 10], ['slam', s.slam, 16], ['leap', s.leap, 9], ['reach', s.reach, 9], ['skid', s.skid, 14], ['tuck', s.flip && s.aerial ? Math.min(1, Math.sin(Math.abs(s.flip) * Math.PI) * 1.6) * (s.tuck === undefined ? 1 : s.tuck) : 0, 24]]) aw += A[k] = approach(A[k], +on || 0, dt * rate);
+  const A = this._acW || (this._acW = { dive: 0, slide: 0, slam: 0, leap: 0, reach: 0, skid: 0, tuck: 0, push: 0, wall: 0, teeter: 0, look: 0, stretch: 0, tap: 0, sit: 0, doze: 0, flail: 0 }); let aw = 0;
+  if (s.teeter) this._lvT = Math.sign(s.teeter); if (s.push || s.wallslide) this._lvD = typeof (s.push || s.wallslide) === 'number' ? s.push || s.wallslide : 4.5;
+  for (const [k, on, rate] of [['dive', dive, 12], ['slide', s.slide, 10], ['slam', s.slam, 16], ['leap', s.leap, 9], ['reach', s.reach, 9], ['skid', s.skid, 14], ['tuck', s.flip && s.aerial ? Math.min(1, Math.sin(Math.abs(s.flip) * Math.PI) * 1.6) * (s.tuck === undefined ? 1 : s.tuck) : 0, 24],
+    ['push', !!s.push, 10], ['wall', !!s.wallslide, 14], ['teeter', !!s.teeter, 8], ['look', s.look, 8], ['stretch', s.stretch, 12], ['tap', s.tap, 8], ['sit', s.sit, 4], ['doze', s.doze, 1.5], ['flail', s.flail, 8]]) aw += A[k] = approach(A[k], +on || 0, dt * rate);
+  if (!s.flail && !s.air) A.flail = 0;   // (landed: the flailing stops at once)
   const cw = this._crawlW, sw = this._swimW, gw = this._swingW; if (!(cw > 0 || sw > 0 || gw > 0 || aw > 0)) return;
   const o = this.o, J = this.J, armL = o.armUpper + o.armLower, legL = o.legUpper + o.legLower, sp = Math.min(1, Math.hypot(s.vx || 0, s.vy || 0) / (o.speedRef || 50));
   this._travPh = (this._travPh || 0) + dt * (swim ? 3.2 + (s.stroke || 0) * 6 : crawl ? 2 + sp * 5 : 4);
   const ph = this._travPh, mix = (k, p, w) => { J[k] = V3.lerp(J[k], p, w); }, turns = [];   // (turns: what moved the joints, done to the hair and cape too)
-  const turn = (a, pz, up = 0) => { const c = Math.cos(a), sn = Math.sin(a); turns.push(q => { const z = q[2] - pz; return [q[0] * c - z * sn, q[1], q[0] * sn + z * c + pz + up]; }); for (const k in J) { const q = J[k]; if (q && k !== 'bladeDir') J[k] = turns[turns.length - 1](q); } };
+  const turn = (a, pz, up = 0, fwd = 0) => { const c = Math.cos(a), sn = Math.sin(a); turns.push(q => { const z = q[2] - pz; return [q[0] * c - z * sn + fwd, q[1], q[0] * sn + z * c + pz + up]; }); for (const k in J) { const q = J[k]; if (q && k !== 'bladeDir') J[k] = turns[turns.length - 1](q); } };
   // prone (crawl) and level (swim): limbs set in the standing frame, then the body turned forward about the hips
   for (const [w, tilt, lift, kind] of [[cw, 1.48, .5, 'crawl'], [sw, 1.32, 0, 'swim']]) {
     if (!(w > 0)) continue;
@@ -11333,6 +11422,58 @@ HOOKS.pose = function (dt, s) {
       const w = A.skid; turn(-.42 * w, 0);
       limb('L', w, [armL * .55, -sh - 2.4, top - 2.5], [armL * .2, -sh - 1.8, top - 3.2], [-1.2, -hh, U * .82], [-5.6, -hh - .2, 0]);
       limb('R', w, [-armL * .5, sh + 2.6, top - 3.5], [-armL * .2, sh + 2, top - 3.4], [1.6, hh, U * .8], [-1.4, hh + .2, 0]);
+    }
+    // the lively reactions: the body leant and moved first, then the limbs set where they end up
+    const d = this._lvD === undefined ? 4.5 : this._lvD;
+    // pushing: leant into the wall d ahead, the hands flat on it, the feet working behind
+    if (A.push > 0) {
+      const w = A.push; turn(-.26 * w, 0, 0, -(d + 5.6) * w);
+      for (const side of [-1, 1]) limb(side > 0 ? 'R' : 'L', w, [d - .3, side * sh * .7, top - 3.4 + side * .6], [d - 5, side * (sh + 1.2), top - 5.6]);
+    }
+    // sliding down the wall d ahead: a hand and a foot on it, the other leg hanging
+    if (A.wall > 0) {
+      const w = A.wall; turn(.08 * w, hz, 0, (d - 7) * w);
+      limb('R', w, [d - .3, sh * .6, top + 5.5], [d - 3.2, sh + 1.6, top + 1.2], [d - 2.4, hh + 2.6, hz - 1.6], [d - .5, hh, hz - 5.6]);
+      limb('L', w, [d - .3, -sh * .6, top - 1], [d - 4, -sh - 1.6, top - 4], [d - 6.4, -hh, Math.max(L, hz - U * .95)], [d - 5.6, -hh, Math.max(.4, hz - U * .95 - L * .93)]);
+    }
+    // teetering: swaying out over the drop, the arms wheeling
+    if (A.teeter > 0) {
+      const w = A.teeter, t = this._lvT || 1; turn(-t * (.14 + .1 * Math.sin(ph * 1.7)) * w, 0);
+      for (const side of [-1, 1]) {
+        const S = side > 0 ? 'R' : 'L', p = -t * ph * 2.4 + (side > 0 ? 0 : 2.5), q = J['sh' + S] || [0, side * sh, top], r = armL * .92;
+        limb(S, w, [q[0] + Math.cos(p) * r, side * (sh + 1.6), q[2] + Math.sin(p) * r], [q[0] + Math.cos(p - .5) * r * .5, side * (sh + 1.2), q[2] + Math.sin(p - .5) * r * .5]);
+      }
+    }
+    // looking up: leant back, a hand shading the eyes
+    if (A.look > 0 && J.head) {
+      const w = A.look, R = o.headR; turn(.07 * w, 0); const hd = J.head;
+      mix('head', [hd[0] - .9, hd[1], hd[2] + .3], w); limb('R', w, [hd[0] + R + .4, 1.2, hd[2] + R * .95], [hd[0] + 1.2, sh + 3.6, hd[2] + R * .5]);
+    }
+    // a stretch: leant back, the arms reaching overhead
+    if (A.stretch > 0) {
+      const w = A.stretch; turn(.08 * w, 0);
+      for (const side of [-1, 1]) limb(side > 0 ? 'R' : 'L', w, [-1.2, side * 2.8, top + armL * .97], [-.8, side * (sh + 1.2), top + armL * .5]);
+    }
+    // a foot tapping (with pose 'hips')
+    if (A.tap > 0 && J.footR && J.kneeR) { const w = A.tap, f = J.footR, n = J.kneeR, k = Math.max(0, Math.sin(ph * 2.2)); mix('footR', [f[0] + 2.4, f[1] + .8, f[2] + k * 1.7], w); mix('kneeR', [n[0] + 1.6, n[1] + .5, n[2] + k * .6], w); }
+    // sitting on the ground: knees up, hands on them; dozing, slumped forward, the head nodding, the eyes shut
+    if (A.sit > 0) {
+      const w = A.sit, dz = A.doze, z0 = 2.4, x0 = -2.5 * w, nod = Math.sin(ph * .45), legs = ['kneeL', 'footL', 'kneeR', 'footR'].map(k => J[k]);   // (the legs fold where they stand: the feet stay on the ground)
+      turn((-.03 - (.26 + .05 * nod) * dz) * w, hz, (z0 - hz) * w, x0);
+      for (const side of [-1, 1]) {
+        const S = side > 0 ? 'R' : 'L', kn = legs[side + 1], ft = legs[side + 2];
+        limb(S, w, V3.lerp([x0 + 5.2, side * (hh + 1), z0 + 6.4], [x0 + 3, side * (sh + 2.4), .8], dz), V3.lerp([x0 + 1.4, side * (sh + 1.4), z0 + 5.4], [x0 + 1.5, side * (sh + 2.6), z0 + 3.5], dz));
+        if (kn && ft) { J['knee' + S] = V3.lerp(kn, [x0 + 5.4, side * (hh + .3), z0 + 5], w); J['foot' + S] = V3.lerp(ft, [x0 + 9, side * (hh + .4), .9], w); }
+      }
+      if (dz > 0 && J.head) { mix('head', [J.head[0] + 1.4, J.head[1], J.head[2] - 1.3 + .3 * nod], dz * w); if (dz > .5) this.blink = -.01; }
+    }
+    // a long fall: the arms wheeling overhead, the legs pedalling
+    if (A.flail > 0) {
+      const w = A.flail;
+      for (const side of [-1, 1]) {
+        const p = ph * 3.2 + (side > 0 ? 0 : 2.6);
+        limb(side > 0 ? 'R' : 'L', w, [Math.cos(p) * armL * .55, side * (sh + 3), top + armL * (.5 + .32 * Math.sin(p))], [Math.cos(p) * armL * .22, side * (sh + 2.4), top + armL * .12], [2.4 + Math.sin(p) * 2.6, side * hh, hz - U * .78], [Math.sin(p) * 4.6 - 1.2, side * hh, Math.max(.6, hz - U * .78 - L * .86 + Math.cos(p) * 1.4)]);
+      }
     }
   }
   // the hair and cape for this step's drawing (the next update puts them back before they simulate, as a roll does)
@@ -15232,7 +15373,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/arcade.js ---- */
 /*!
-my-3D2dge module ARCADE v0.122.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+my-3D2dge module ARCADE v0.123.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -15476,7 +15617,7 @@ E.Arcade = Arcade;
 <script>
 /* ---- inlined from engine/modules/click.js ---- */
 /*!
-my-3D2dge module CLICK v0.122.0: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory
+my-3D2dge module CLICK v0.123.0: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -15896,7 +16037,7 @@ E.Click = Click;
 <script>
 /* ---- inlined from engine/modules/drive.js ---- */
 /*!
-my-3D2dge module DRIVE v0.122.0: cars on the ground plane, a race round a track, the drivers who race it
+my-3D2dge module DRIVE v0.123.0: cars on the ground plane, a race round a track, the drivers who race it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16144,7 +16285,7 @@ Object.assign(E, { Car, Race });
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.122.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.123.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -16461,7 +16602,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/fight.js ---- */
 /*!
-my-3D2dge module FIGHT v0.122.0: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
+my-3D2dge module FIGHT v0.123.0: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -17038,7 +17179,7 @@ E.FightSelect = FightSelect;
 <script>
 /* ---- inlined from engine/modules/gen.js ---- */
 /*!
-my-3D2dge module GEN v0.122.0: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
+my-3D2dge module GEN v0.123.0: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17224,7 +17365,7 @@ E.gen = gen;
 <script>
 /* ---- inlined from engine/modules/grid.js ---- */
 /*!
-my-3D2dge module GRID v0.122.0: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
+my-3D2dge module GRID v0.123.0: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17636,7 +17777,7 @@ E.Turns = Turns;
 <script>
 /* ---- inlined from engine/modules/mesh.js ---- */
 /*!
-my-3D2dge module MESH v0.122.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
+my-3D2dge module MESH v0.123.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17777,7 +17918,7 @@ E.Mesh = Mesh;
 <script>
 /* ---- inlined from engine/modules/mga.js ---- */
 /*!
-my-3D2dge module MGA v0.122.0: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code)
+my-3D2dge module MGA v0.123.0: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code)
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -17940,7 +18081,7 @@ E.MGA = {
 <script>
 /* ---- inlined from engine/modules/mode7.js ---- */
 /*!
-my-3D2dge module MODE7 v0.122.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
+my-3D2dge module MODE7 v0.123.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18302,7 +18443,7 @@ E.Mode7 = Mode7;
 <script>
 /* ---- inlined from engine/modules/physics.js ---- */
 /*!
-my-3D2dge module PHYSICS v0.122.0: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
+my-3D2dge module PHYSICS v0.123.0: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18672,7 +18813,7 @@ E.Physics = Physics;
 <script>
 /* ---- inlined from engine/modules/rewind.js ---- */
 /*!
-my-3D2dge module REWIND v0.122.0: time run backwards: the game's state kept a moment at a time, walked back on request
+my-3D2dge module REWIND v0.123.0: time run backwards: the game's state kept a moment at a time, walked back on request
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18735,7 +18876,7 @@ E.Rewind = Rewind;
 <script>
 /* ---- inlined from engine/modules/rhythm.js ---- */
 /*!
-my-3D2dge module RHYTHM v0.122.0: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway
+my-3D2dge module RHYTHM v0.123.0: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -18945,7 +19086,7 @@ E.Rhythm = Rhythm;
 <script>
 /* ---- inlined from engine/modules/road.js ---- */
 /*!
-my-3D2dge module ROAD v0.122.0: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels
+my-3D2dge module ROAD v0.123.0: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -19137,7 +19278,7 @@ E.Road = Road;
 <script>
 /* ---- inlined from engine/modules/rooms.js ---- */
 /*!
-my-3D2dge module ROOMS v0.122.0: a world of rooms joined at their edges, the map of what was explored, gates and saves
+my-3D2dge module ROOMS v0.123.0: a world of rooms joined at their edges, the map of what was explored, gates and saves
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -19323,7 +19464,7 @@ E.World = World;
 <script>
 /* ---- inlined from engine/modules/rpg.js ---- */
 /*!
-my-3D2dge module RPG v0.122.0: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
+my-3D2dge module RPG v0.123.0: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -19661,7 +19802,7 @@ E.RPG = RPG;
 <script>
 /* ---- inlined from engine/modules/songs.js ---- */
 /*!
-my-3D2dge module SONGS v0.122.0: the songbook: the kits' best songs and more, and jingles, tagged by mood
+my-3D2dge module SONGS v0.123.0: the songbook: the kits' best songs and more, and jingles, tagged by mood
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -19818,7 +19959,7 @@ E.Songbook = Songbook;
 <script>
 /* ---- inlined from engine/modules/story.js ---- */
 /*!
-my-3D2dge module STORY v0.122.0: dialogue as data, flags and values, a quest log and emote balloons
+my-3D2dge module STORY v0.123.0: dialogue as data, flags and values, a quest log and emote balloons
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -20029,7 +20170,7 @@ E.Story = Story;
 <script>
 /* ---- inlined from engine/modules/strategy.js ---- */
 /*!
-my-3D2dge module STRATEGY v0.122.0: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
+my-3D2dge module STRATEGY v0.123.0: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: grid.
 
@@ -20487,7 +20628,7 @@ E.tooltip = (r, x, y, lines) => {
 <script>
 /* ---- inlined from engine/modules/terrain.js ---- */
 /*!
-my-3D2dge module TERRAIN v0.122.0: destructible ground in the side plane: carved and added, walked on, drawn in chunks
+my-3D2dge module TERRAIN v0.123.0: destructible ground in the side plane: carved and added, walked on, drawn in chunks
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 

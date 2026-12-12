@@ -249,7 +249,7 @@ a.to-labs{font-size:13px;font-weight:400;margin-left:8px;color:var(--accent);tex
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.122.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.123.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -337,7 +337,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.122.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.123.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -7696,7 +7696,7 @@ class Platformer {
     return this;
   }
   /** state for Humanoid.update: rig.update(dt, hero.rigState({ attack })) */
-  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._travRig && this._travRig(), extra); }   // (the further moves' poses: section 16c)
+  rigState(extra) { return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: 0, vz: this.vz, facing: this.facing > 0 ? 0 : Math.PI, air: this.air && !this.climbing, climb: !!this.climbing, hurt: this.stun > 0, dash: this.dashing > 0 }, this._travRig && this._travRig(extra), extra); }   // (the further moves' poses: section 16c)
   /** move it one step: ctl is game.input or an intent { x: -1..1, jump, jumpPressed, up, down, dash } (enemies,
    *  bots); solids: moving platforms [{ x, z, w, h, vx, vz }] to stand on */
   update(dt, level, ctl = {}, solids) {
@@ -7782,6 +7782,18 @@ E.Platformer = Platformer;
  *    'rollout', or null), jumpN the jump of a chain (1 to 3), skidding a turn at speed. Its numbers: chainBoost
  *    ([1.15, 1.32] of jump), longSpeed (run * 1.9), diveSpeed (run * 1.6), slamSpeed, slideGrip (300). With momentum,
  *    down is the roll and the charge: the long jump and the backflip are the other bodies'.
+ *    lively (true: all of them; { fidget: false } leaves one out) has the body show what it is doing besides moving. It
+ *    never changes how the body moves: only what it reports and how the rig stands.
+ *      push      held against a wall it stands at, it leans in and shoves (pushing: the wall's side)
+ *      teeter    stopped with most of its width over a drop, it sways and wheels its arms (teetering: the drop's side)
+ *      look      up held standing still: it leans back, a hand over its eyes (looking: pan the camera by it)
+ *      fidget    left alone it glances round, stretches and taps a foot; where there is room it sits down, and later
+ *                dozes off (idle: seconds left alone; fidget: 'glance', 'stretch', 'tap', 'sit', 'doze', or null;
+ *                fidgetWait: seconds before the first, 4). Any input wakes it, as does an attack or a pose of the game's
+ *      land      a landing squashes by how fast it fell; after a long fall it flails (falling: seconds) and lands in a
+ *                crouch (landedHard: true that step; hardFall: the seconds that takes, .7)
+ *      wall      a body with wallJump slides down a wall with a hand and a foot on it (wallSliding: the wall's side), and
+ *                its jump off the wall kicks away instead of flinching
  * ============================================================================= */
 // the tile underfoot ({ cx, cz, t }: its type), or null
 function _underfoot(b, level) {
@@ -7807,6 +7819,11 @@ function _slopeUnder(level, b) {
 Object.assign(Platformer.prototype, {
   // the step's further moves: true when one of them took the whole step (c: the read input)
   _trav(dt, level, c, solids, ok) {
+    if (!this._travStep(dt, level, c, solids, ok)) { this._lvC = c; return false; }
+    if (this.lively) this._lv(dt, level, c);   // (the reactions read the finished step: here, or after the body's own step in _travAfter)
+    return true;
+  },
+  _travStep(dt, level, c, solids, ok) {
     this._spd = 1; this._fr = 1; this._carry = 0; this._hx = false; this.sprung = false; this.splash = 0;
     if (!level.cell || !level.types) return false;   // (a level that is not a PlatformMap)
     const T = level.T, h0 = this._h0 === undefined ? (this._h0 = this.h) : this._h0, consume = c.consume;
@@ -7937,13 +7954,16 @@ Object.assign(Platformer.prototype, {
       if (this.jumped) { this._acChain = this._acGC ? 1 : 0; this.jumpN = this._acGC ? 1 : 0; this.trick = null; this._acFlip = null; }
       if (this._acFlip || this.trick === 'long') this.facing = this._acFace;
     }
-    if (!level.cell || !level.types || !this.onGround) return;
-    const u = _underfoot(this, level); if (!u) return;
-    if (u.t.bounce && this.vz <= 0) { this.vz = u.t.bounce; this.onGround = false; this.jumped = true; this.sprung = true; this._cut = true; }
-    if (u.t.crumble) level.crumble(u.cx, u.cz, u.t.crumble, u.t.respawn);
+    if (this.lively && this.jumped && this._lvWall && !this.onGround) this._lvKick = .12 + dt;   // a jump off a wall: a kick
+    const u = level.cell && level.types && this.onGround ? _underfoot(this, level) : null;
+    if (u) {
+      if (u.t.bounce && this.vz <= 0) { this.vz = u.t.bounce; this.onGround = false; this.jumped = true; this.sprung = true; this._cut = true; }
+      if (u.t.crumble) level.crumble(u.cx, u.cz, u.t.crumble, u.t.respawn);
+    }
+    if (this.lively) this._lv(dt, level, this._lvC || {});
   },
   // the rig's state for the moves (merged into rigState)
-  _travRig() {
+  _travRig(extra) {
     if (this.swinging) return { swing: this.swinging.a * this.facing, air: false, climb: false };
     if (this.hanging) return { hang: true, hangZ: this.hanging.top - this.z, air: false };
     if (this.climbUp) { const C = this.climbUp; return C.t / C.dur < .6 ? { hang: true, hangZ: C.z1 - this.z, air: false } : { pose: 'crouch', air: false }; }
@@ -7963,7 +7983,69 @@ Object.assign(Platformer.prototype, {
       if (this.skidding) return { skid: true };
       if (this._acDn && g && !this.momentum && Math.abs(this.vx) < 4 && (this._ac('long') || this._ac('backflip'))) return { pose: 'crouch' };   // down, with no crouch of its own: it gathers itself
     }
+    if (this.lively) {
+      if (extra && (extra.attack || extra.pose)) { this.idle = 0; this.fidget = null; }   // (the game's own action wakes it)
+      return this._lvRig();
+    }
     return null;
+  },
+  // is this reaction on? (lively: true is all of them; { fidget: false } leaves one out)
+  _lvOn(k) { const a = this.lively; return a === true || (!!a && a[k] !== false); },
+  // each step, once the body has moved: what it is doing besides moving. It reads the step and moves nothing
+  _lv(dt, level, c) {
+    if (this._lvKT === undefined) this._lvKT = this._lvHard = this._lvKick = this._lvV = 0;
+    const ok = this.stun <= 0, g = this.onGround, dir = Math.sign(c.ix), f = this.facing, hw = this.w / 2;
+    const free = ok && !(this.swinging || this.hanging || this.climbUp || this.swimming || this.onRope || this.onBars || this.clinging || this.climbing || this.crouching || this.rolling || this.trick || this.dashing > 0);
+    const rest = free && g && Math.abs(this.vx) < 3, hold = (k, on, t) => (this[k] = on ? (this[k] || 0) + dt : 0) > t;
+    const map = !!(level.groundBelow && level.kind), gap = x => { const z = level.groundBelow(x, this.z + 1); return z === null ? 1e9 : this.z - z; };   // how far under its feet the ground is at x (map: a PlatformMap)
+    /** pushing: the side (-1 or 1) of a wall it stands pushing at, or 0; wallSliding: the side of a wall it slides down
+     *  (a body with wallJump), or 0 (section 16c: lively) */
+    this.pushing = hold('_lvP', free && g && dir && this.hitWall === dir && this._lvOn('push'), .1) ? dir : 0;
+    this._lvWall = free && !g && this.wallJump && this._lvOn('wall') ? this.hitWall : 0;
+    this.wallSliding = this._lvWall && this.vz < 0 ? this._lvWall : 0;
+    /** teetering: the side (-1 or 1) of a drop it has stopped at the very edge of, or 0 (section 16c: lively) */
+    let te = 0;
+    if (map && rest && !dir && this._lvOn('teeter')) { const far = Math.max(6, this.w); for (const d of [-1, 1]) if (gap(this.x - d * hw) < 2 && gap(this.x + d * hw * .4) > far && gap(this.x + d * hw) > far) te = d; }
+    this.teetering = te;
+    /** looking: true while it stands looking up (up held, standing still) (section 16c: lively) */
+    this.looking = hold('_lvL', rest && !dir && c.up && !te && this._lvOn('look'), .15);
+    /** idle: seconds it has stood with nothing asked of it; fidget: what it does to pass them ('glance', 'stretch',
+     *  'tap', then 'sit' and 'doze' where there is room), or null (section 16c: lively) */
+    this.idle = rest && !dir && !te && !c.up && !c.down && !c.jumpHeld && !c.jumpPressed && !c.dashPressed ? (this.idle || 0) + dt : 0;
+    const t = this.idle - (this.fidgetWait === undefined ? 4 : this.fidgetWait); let fd = null;
+    if (this.idle > 0 && t >= 0 && this._lvOn('fidget')) {
+      const sit = map && t >= 17 && gap(this.x) < 1 && gap(this.x + f * (hw + 7)) < 1 && !_solidIn(level, { x: this.x + f * (hw + 5), z: this.z + .5, w: 10, h: 8 }), u = sit ? t : t % 17;
+      fd = sit ? (t >= 30 ? 'doze' : 'sit') : u < 1.8 ? 'glance' : u >= 5 && u < 7.6 ? 'stretch' : u >= 10 && u < 13.5 ? 'tap' : null;
+      this._lvU = fd === 'glance' ? u / 1.8 : fd === 'stretch' ? (u - 5) / 2.6 : 0;
+    }
+    this.fidget = fd;
+    /** falling: seconds it has been falling (past half a second it flails); landedHard: true the step it lands from a
+     *  fall longer than hardFall (.7 seconds) (section 16c: lively) */
+    this.landedHard = false;
+    if (g && !this._lvG && this._lvOn('land')) {
+      const k = clamp(-this._lvV / this.maxFall, 0, 1); this._lvK = k > .4 ? k : 0; this._lvKT = .06;
+      if (this.falling > (this.hardFall || .7)) { this.landedHard = true; this._lvHard = .28; }
+    }
+    this.falling = free && !g && this.vz < 0 && !this.wallSliding && this._lvOn('land') ? (this.falling || 0) + dt : 0;
+    if (!g) this._lvV = this.vz;
+    this._lvG = g; this._lvKT -= dt; this._lvHard -= dt; this._lvKick -= dt;
+  },
+  // the rig's state for the reactions
+  _lvRig() {
+    if (this._lvKick > 0 && this.stun <= .12) return { hurt: false, reach: true };
+    if (this.wallSliding) return { wallslide: this.w / 2, air: false };
+    if (this.pushing) return { push: this.w / 2, run: .4 };
+    if (this.teetering) return { teeter: this.teetering * this.facing, expr: 'shout' };
+    if (this.looking) return { look: true };
+    if (this._lvHard > 0 && this.onGround && Math.abs(this.vx) < this.run * .5) return { pose: 'crouch', land: .7 };
+    const F = this.fidget, o = {};
+    if (F) {
+      const u = this._lvU, b = ease.inOut(clamp(u * 3.2, 0, 1)) * (1 - ease.inOut(clamp(u * 3.2 - 2.2, 0, 1)));   // (in, held, out)
+      return F === 'glance' ? { look: b > .2, spin: 1.2 * Math.sin(u * TAU) * b } : F === 'stretch' ? { stretch: b } : F === 'tap' ? { pose: 'hips', tap: true } : { sit: true, doze: F === 'doze' };
+    }
+    if (this._lvKT > 0 && this._lvK) o.land = this._lvK * .9;
+    if (this.falling > .5) { o.flail = clamp((this.falling - .5) / .3, 0, 1); o.expr = 'shout'; }
+    return o;
   },
   // is this acrobatic move on? (acrobatics: true is all of them; { dive: false } leaves one out)
   _ac(k) { const a = this.acrobatics; return !!a && (a === true || a[k] !== false); },
@@ -8076,17 +8158,23 @@ Object.assign(Platformer.prototype, {
 // hanging along it at angle swing: radians, + toward its front; swingMove: hand over hand along bars), and the acrobatic
 // moves' (any game may ask for them): dive (the body flat out along its flight: its angle above level, radians, or true),
 // slide (on its front along the ground), slam (the drop: seated, legs first, arms up), leap (a long jump's reach), reach
-// (arms thrown up, a knee lifted), skid (braking out of a turn), and the tuck of a flip in the air (flip with aerial)
+// (arms thrown up, a knee lifted), skid (braking out of a turn), and the tuck of a flip in the air (flip with aerial);
+// and the lively reactions' (any game may ask for them too): push and wallslide (how far ahead of its middle the wall
+// is, or true), teeter (1: a drop ahead, -1: behind), look (looking up), stretch (0..1), tap (a foot tapping), sit, doze
+// (with sit), flail (0..1: a long fall)
 HOOKS.pose = function (dt, s) {
   const crawl = !!s.crawl, swim = !!s.swim, swing = s.swing !== undefined && s.swing !== null, dive = s.dive !== undefined && s.dive !== null && s.dive !== false;
   this._crawlW = approach(this._crawlW || 0, crawl ? 1 : 0, dt * 8); this._swimW = approach(this._swimW || 0, swim ? 1 : 0, dt * 6); this._swingW = approach(this._swingW || 0, swing ? 1 : 0, dt * 14);
-  const A = this._acW || (this._acW = { dive: 0, slide: 0, slam: 0, leap: 0, reach: 0, skid: 0, tuck: 0 }); let aw = 0;
-  for (const [k, on, rate] of [['dive', dive, 12], ['slide', s.slide, 10], ['slam', s.slam, 16], ['leap', s.leap, 9], ['reach', s.reach, 9], ['skid', s.skid, 14], ['tuck', s.flip && s.aerial ? Math.min(1, Math.sin(Math.abs(s.flip) * Math.PI) * 1.6) * (s.tuck === undefined ? 1 : s.tuck) : 0, 24]]) aw += A[k] = approach(A[k], +on || 0, dt * rate);
+  const A = this._acW || (this._acW = { dive: 0, slide: 0, slam: 0, leap: 0, reach: 0, skid: 0, tuck: 0, push: 0, wall: 0, teeter: 0, look: 0, stretch: 0, tap: 0, sit: 0, doze: 0, flail: 0 }); let aw = 0;
+  if (s.teeter) this._lvT = Math.sign(s.teeter); if (s.push || s.wallslide) this._lvD = typeof (s.push || s.wallslide) === 'number' ? s.push || s.wallslide : 4.5;
+  for (const [k, on, rate] of [['dive', dive, 12], ['slide', s.slide, 10], ['slam', s.slam, 16], ['leap', s.leap, 9], ['reach', s.reach, 9], ['skid', s.skid, 14], ['tuck', s.flip && s.aerial ? Math.min(1, Math.sin(Math.abs(s.flip) * Math.PI) * 1.6) * (s.tuck === undefined ? 1 : s.tuck) : 0, 24],
+    ['push', !!s.push, 10], ['wall', !!s.wallslide, 14], ['teeter', !!s.teeter, 8], ['look', s.look, 8], ['stretch', s.stretch, 12], ['tap', s.tap, 8], ['sit', s.sit, 4], ['doze', s.doze, 1.5], ['flail', s.flail, 8]]) aw += A[k] = approach(A[k], +on || 0, dt * rate);
+  if (!s.flail && !s.air) A.flail = 0;   // (landed: the flailing stops at once)
   const cw = this._crawlW, sw = this._swimW, gw = this._swingW; if (!(cw > 0 || sw > 0 || gw > 0 || aw > 0)) return;
   const o = this.o, J = this.J, armL = o.armUpper + o.armLower, legL = o.legUpper + o.legLower, sp = Math.min(1, Math.hypot(s.vx || 0, s.vy || 0) / (o.speedRef || 50));
   this._travPh = (this._travPh || 0) + dt * (swim ? 3.2 + (s.stroke || 0) * 6 : crawl ? 2 + sp * 5 : 4);
   const ph = this._travPh, mix = (k, p, w) => { J[k] = V3.lerp(J[k], p, w); }, turns = [];   // (turns: what moved the joints, done to the hair and cape too)
-  const turn = (a, pz, up = 0) => { const c = Math.cos(a), sn = Math.sin(a); turns.push(q => { const z = q[2] - pz; return [q[0] * c - z * sn, q[1], q[0] * sn + z * c + pz + up]; }); for (const k in J) { const q = J[k]; if (q && k !== 'bladeDir') J[k] = turns[turns.length - 1](q); } };
+  const turn = (a, pz, up = 0, fwd = 0) => { const c = Math.cos(a), sn = Math.sin(a); turns.push(q => { const z = q[2] - pz; return [q[0] * c - z * sn + fwd, q[1], q[0] * sn + z * c + pz + up]; }); for (const k in J) { const q = J[k]; if (q && k !== 'bladeDir') J[k] = turns[turns.length - 1](q); } };
   // prone (crawl) and level (swim): limbs set in the standing frame, then the body turned forward about the hips
   for (const [w, tilt, lift, kind] of [[cw, 1.48, .5, 'crawl'], [sw, 1.32, 0, 'swim']]) {
     if (!(w > 0)) continue;
@@ -8149,6 +8237,58 @@ HOOKS.pose = function (dt, s) {
       const w = A.skid; turn(-.42 * w, 0);
       limb('L', w, [armL * .55, -sh - 2.4, top - 2.5], [armL * .2, -sh - 1.8, top - 3.2], [-1.2, -hh, U * .82], [-5.6, -hh - .2, 0]);
       limb('R', w, [-armL * .5, sh + 2.6, top - 3.5], [-armL * .2, sh + 2, top - 3.4], [1.6, hh, U * .8], [-1.4, hh + .2, 0]);
+    }
+    // the lively reactions: the body leant and moved first, then the limbs set where they end up
+    const d = this._lvD === undefined ? 4.5 : this._lvD;
+    // pushing: leant into the wall d ahead, the hands flat on it, the feet working behind
+    if (A.push > 0) {
+      const w = A.push; turn(-.26 * w, 0, 0, -(d + 5.6) * w);
+      for (const side of [-1, 1]) limb(side > 0 ? 'R' : 'L', w, [d - .3, side * sh * .7, top - 3.4 + side * .6], [d - 5, side * (sh + 1.2), top - 5.6]);
+    }
+    // sliding down the wall d ahead: a hand and a foot on it, the other leg hanging
+    if (A.wall > 0) {
+      const w = A.wall; turn(.08 * w, hz, 0, (d - 7) * w);
+      limb('R', w, [d - .3, sh * .6, top + 5.5], [d - 3.2, sh + 1.6, top + 1.2], [d - 2.4, hh + 2.6, hz - 1.6], [d - .5, hh, hz - 5.6]);
+      limb('L', w, [d - .3, -sh * .6, top - 1], [d - 4, -sh - 1.6, top - 4], [d - 6.4, -hh, Math.max(L, hz - U * .95)], [d - 5.6, -hh, Math.max(.4, hz - U * .95 - L * .93)]);
+    }
+    // teetering: swaying out over the drop, the arms wheeling
+    if (A.teeter > 0) {
+      const w = A.teeter, t = this._lvT || 1; turn(-t * (.14 + .1 * Math.sin(ph * 1.7)) * w, 0);
+      for (const side of [-1, 1]) {
+        const S = side > 0 ? 'R' : 'L', p = -t * ph * 2.4 + (side > 0 ? 0 : 2.5), q = J['sh' + S] || [0, side * sh, top], r = armL * .92;
+        limb(S, w, [q[0] + Math.cos(p) * r, side * (sh + 1.6), q[2] + Math.sin(p) * r], [q[0] + Math.cos(p - .5) * r * .5, side * (sh + 1.2), q[2] + Math.sin(p - .5) * r * .5]);
+      }
+    }
+    // looking up: leant back, a hand shading the eyes
+    if (A.look > 0 && J.head) {
+      const w = A.look, R = o.headR; turn(.07 * w, 0); const hd = J.head;
+      mix('head', [hd[0] - .9, hd[1], hd[2] + .3], w); limb('R', w, [hd[0] + R + .4, 1.2, hd[2] + R * .95], [hd[0] + 1.2, sh + 3.6, hd[2] + R * .5]);
+    }
+    // a stretch: leant back, the arms reaching overhead
+    if (A.stretch > 0) {
+      const w = A.stretch; turn(.08 * w, 0);
+      for (const side of [-1, 1]) limb(side > 0 ? 'R' : 'L', w, [-1.2, side * 2.8, top + armL * .97], [-.8, side * (sh + 1.2), top + armL * .5]);
+    }
+    // a foot tapping (with pose 'hips')
+    if (A.tap > 0 && J.footR && J.kneeR) { const w = A.tap, f = J.footR, n = J.kneeR, k = Math.max(0, Math.sin(ph * 2.2)); mix('footR', [f[0] + 2.4, f[1] + .8, f[2] + k * 1.7], w); mix('kneeR', [n[0] + 1.6, n[1] + .5, n[2] + k * .6], w); }
+    // sitting on the ground: knees up, hands on them; dozing, slumped forward, the head nodding, the eyes shut
+    if (A.sit > 0) {
+      const w = A.sit, dz = A.doze, z0 = 2.4, x0 = -2.5 * w, nod = Math.sin(ph * .45), legs = ['kneeL', 'footL', 'kneeR', 'footR'].map(k => J[k]);   // (the legs fold where they stand: the feet stay on the ground)
+      turn((-.03 - (.26 + .05 * nod) * dz) * w, hz, (z0 - hz) * w, x0);
+      for (const side of [-1, 1]) {
+        const S = side > 0 ? 'R' : 'L', kn = legs[side + 1], ft = legs[side + 2];
+        limb(S, w, V3.lerp([x0 + 5.2, side * (hh + 1), z0 + 6.4], [x0 + 3, side * (sh + 2.4), .8], dz), V3.lerp([x0 + 1.4, side * (sh + 1.4), z0 + 5.4], [x0 + 1.5, side * (sh + 2.6), z0 + 3.5], dz));
+        if (kn && ft) { J['knee' + S] = V3.lerp(kn, [x0 + 5.4, side * (hh + .3), z0 + 5], w); J['foot' + S] = V3.lerp(ft, [x0 + 9, side * (hh + .4), .9], w); }
+      }
+      if (dz > 0 && J.head) { mix('head', [J.head[0] + 1.4, J.head[1], J.head[2] - 1.3 + .3 * nod], dz * w); if (dz > .5) this.blink = -.01; }
+    }
+    // a long fall: the arms wheeling overhead, the legs pedalling
+    if (A.flail > 0) {
+      const w = A.flail;
+      for (const side of [-1, 1]) {
+        const p = ph * 3.2 + (side > 0 ? 0 : 2.6);
+        limb(side > 0 ? 'R' : 'L', w, [Math.cos(p) * armL * .55, side * (sh + 3), top + armL * (.5 + .32 * Math.sin(p))], [Math.cos(p) * armL * .22, side * (sh + 2.4), top + armL * .12], [2.4 + Math.sin(p) * 2.6, side * hh, hz - U * .78], [Math.sin(p) * 4.6 - 1.2, side * hh, Math.max(.6, hz - U * .78 - L * .86 + Math.cos(p) * 1.4)]);
+      }
     }
   }
   // the hair and cape for this step's drawing (the next update puts them back before they simulate, as a roll does)
@@ -12048,7 +12188,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/mode7.js ---- */
 /*!
-my-3D2dge module MODE7 v0.122.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
+my-3D2dge module MODE7 v0.123.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 

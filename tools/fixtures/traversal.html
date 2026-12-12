@@ -6,8 +6,9 @@
 <script>
 // the traversal suite's page (tools/traversal-test.mjs): ?move=<name> plays one of the Platformer's further moves on a
 // small map of its own, driven step by step by a script (an intent each fixed step, so a filmstrip repeats exactly):
-// crouch, ledge, cling, swim, ice, conveyor, spring, crumble, rope, bars, swing, momentum, and the acrobatics: chain, long,
-// backflip, turnflip, slam, dive. window.__fx: { game, hero, seen }
+// crouch, ledge, cling, swim, ice, conveyor, spring, crumble, rope, bars, swing, momentum, the acrobatics: chain, long,
+// backflip, turnflip, slam, dive, and the lively reactions: push, teeter, look, fidget, sit, fall, wall.
+// window.__fx: { game, hero, seen }
 (() => {
 const E = My3D2dge, Q = new URLSearchParams(location.search), move = Q.get('move') || 'crouch';
 const game = new E.Game({ canvas: 'screen', res: [320, 180], view: 'side', menu: false, fullscreen: false, corner: false });
@@ -36,7 +37,15 @@ const M = {
   backflip: { rows: [...sky(9, 20), '#.........@........#', floor(20)], o: { acrobatics: true }, go: i => ({ down: i >= 40 && i < 55, jump: i >= 50, jumpPressed: i === 50 }) },
   turnflip: { rows: [...sky(9, 24), '#.@' + '.'.repeat(20) + '#', floor(24)], o: { acrobatics: true }, go: i => i < 30 ? {} : i < 240 ? { x: i < 100 ? 1 : -1, jump: i >= 104, jumpPressed: i === 104 } : {} },
   slam: { rows: [...sky(7, 20), '#.@................#', '#####xxxxxx#########', ...sky(3, 20), floor(20)], o: { acrobatics: true }, go: i => i < 30 ? {} : { x: i < 110 ? 1 : 0, jump: i >= 70 && i < 110, jumpPressed: i === 70, down: i >= 105 && i < 120 } },
-  dive: { rows: [...sky(6, 30), '#.@' + '.'.repeat(26) + '#', floor(30)], o: { acrobatics: true }, go: i => i < 30 ? {} : { x: 1, jump: (i >= 80 && i < 110) || i >= 195, jumpPressed: i === 80 || i === 195, dash: i === 110 } }
+  dive: { rows: [...sky(6, 30), '#.@' + '.'.repeat(26) + '#', floor(30)], o: { acrobatics: true }, go: i => i < 30 ? {} : { x: 1, jump: (i >= 80 && i < 110) || i >= 195, jumpPressed: i === 80 || i === 195, dash: i === 110 } },
+  // the reactions (lively: true): what the hero shows of where it stands, with no change to how it moves
+  push: { rows: [...sky(6, 12), '#.@........#', floor(12)], o: { lively: true }, go: i => i < 30 ? {} : { x: 1 } },
+  teeter: { rows: [...sky(3, 20), '#.@................#', '#######............#', ...sky(4, 20), floor(20)], o: { lively: true }, go: i => i < 30 || hero.x >= 111 ? {} : { x: hero.x < 100 ? 1 : .35 } },
+  look: { rows: [...sky(6, 16), '#......@.......#', floor(16)], o: { lively: true }, go: i => ({ up: i > 40 && i < 220 }) },
+  fidget: { rows: [...sky(6, 16), '#......@.......#', floor(16)], o: { lively: true, fidgetWait: 0 }, go: i => ({}) },
+  sit: { rows: [...sky(6, 16), '#......@.......#', floor(16)], o: { lively: true }, go: i => { if (i === 30) hero.idle = 21; return {}; } },   // (as if it had stood there 21 seconds)
+  fall: { rows: [...sky(2, 16), '#.@............#', ...Array(14).fill('#####..........#'), floor(16)], o: { lively: true }, go: i => i < 30 ? {} : { x: hero.x < 110 ? 1 : 0 } },
+  wall: { rows: [...Array(14).fill('#...#.....#....#'), '#...#.@...#....#', floor(16)], o: { lively: true, wallJump: true }, go: i => ({ x: i < 250 ? 1 : -1, jump: i > 40 && i < 90, jumpPressed: i === 41 || i === 150 }) }
 };
 const D = M[move], map = new E.PlatformMap({ rows: D.rows, legend: LEGEND, types: TYPES }), at = map.find('hero'), hook = map.find('hook');
 const hero = new E.Platformer(Object.assign({ x: at.x, z: at.z, w: 9, h: 28, run: 95, jump: 300 }, D.o));
@@ -49,6 +58,7 @@ game.start({ update(dt) {
   marks.x[i] = hero.x; marks.lowZ = Math.min(marks.lowZ, hero.z);
   for (const k of ['crouching', 'hanging', 'climbUp', 'clinging', 'swimming', 'onRope', 'onBars', 'swinging', 'rolling', 'sprung']) if (hero[k]) seen[k] = (seen[k] || 0) + 1;
   if (hero.trick) seen[hero.trick] = (seen[hero.trick] || 0) + 1; if (hero.slammed) seen.slammed = (seen.slammed || 0) + 1;   // (the acrobatics: the move's name)
+  for (const k of ['pushing', 'teetering', 'looking', 'wallSliding', 'landedHard']) if (hero[k]) seen[k] = (seen[k] || 0) + 1; if (hero.fidget) seen[hero.fidget] = (seen[hero.fidget] || 0) + 1;   // (lively: the reaction's state)
   rig.update(dt, hero.rigState());
   game.focus(hero.x, 0, hero.z + 24);
 }, draw(r) {
