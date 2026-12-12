@@ -2792,3 +2792,27 @@ An entry:
 - **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D139
   (`docs/HANDOFF-MUSEUM.md`, section 7) and the default of its question 1, made without the owner's answer
 - **Landed in:** v0.121.0
+
+## D140 · 2026-12-12 · The quarter's words are lines; Emberdeep's own menus stay English
+
+- **Principle:** the lines contract (AI Hub Languages v1), as D126 held it for the hall
+- **Call:**
+  - Every word of Emberhold's Lantern Quarter is a line, read with its English as the fallback so no id ever shows:
+    its own in `src/emberdeep/57-quarter.lines.json` (`quarter.*`: the houses' names, the signs over the doors, the
+    Board's and the plates, the uses' prompts and touch words, the exhibit panel's and the inbox's words and buttons,
+    Copy a note's box, the lens's views, the Waystone Hall's exhibit, Wren's name, title, greetings and story), each
+    with a note for its translator; the list's prose through its own `labs.*` lines (D126), the entries kept English
+    (a note's tried mark hashes its words, D129).
+  - The play file's head carries them (`@play-lines src/emberdeep`: the quarter's, the list's, the engine's), where
+    52in1's translator reads them, and the boot puts that block and the translations 52in1 adds beside it into
+    Emberdeep's page as it writes it over the root, so the game reads them there. Standalone Emberdeep carries no
+    block: its quarter shows the English.
+  - Emberdeep's own words stay English (the title, its menus, the HUD, its townspeople, the intro, the house's name on
+    the HUD's line): translating Emberdeep is a plan of its own, the plan's question 4. So under 52in1's other
+    languages the home's first screens are English, and the quarter's panels and signs are in the player's language.
+- **Why:** the hall's every word was a line (D126), so the play file's home was translated whole; with Emberdeep the
+  home, the quarter is where the list's pages and notes are, and the owner reads them on 52in1 in the language it
+  passes. Emberdeep's own menus are hundreds of words across its UI, a plan of their own.
+- **Answered:** a reversible call (a revert undoes it), flagged in the pull request; the plan's call D140
+  (`docs/HANDOFF-MUSEUM.md`, section 7) and the default of its question 4, made without the owner's answer
+- **Landed in:** v0.121.1
