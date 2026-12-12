@@ -1,5 +1,5 @@
 /*!
- * my-3D2dge v0.124.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.125.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -87,7 +87,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.124.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.125.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -8022,7 +8022,7 @@ Object.assign(Platformer.prototype, {
 // and the lively reactions' (any game may ask for them too): push and wallslide (how far ahead of its middle the wall
 // is, or true), teeter (1: a drop ahead, -1: behind), look (looking up), stretch (0..1), tap (a foot tapping), sit, doze
 // (with sit), flail (0..1: a long fall)
-HOOKS.pose = function (dt, s) {
+function _movePose(dt, s) {
   const crawl = !!s.crawl, swim = !!s.swim, swing = s.swing !== undefined && s.swing !== null, dive = s.dive !== undefined && s.dive !== null && s.dive !== false;
   this._crawlW = approach(this._crawlW || 0, crawl ? 1 : 0, dt * 8); this._swimW = approach(this._swimW || 0, swim ? 1 : 0, dt * 6); this._swingW = approach(this._swingW || 0, swing ? 1 : 0, dt * 14);
   const A = this._acW || (this._acW = { dive: 0, slide: 0, slam: 0, leap: 0, reach: 0, skid: 0, tuck: 0, push: 0, wall: 0, teeter: 0, look: 0, stretch: 0, tap: 0, sit: 0, doze: 0, flail: 0, hold: 0, toss: 0 }); let aw = 0;
@@ -8188,7 +8188,8 @@ HOOKS.pose = function (dt, s) {
       n.x = this.x + (q[0] * ca - q[1] * sa) * k; n.y = this.y + (q[0] * sa + q[1] * ca) * k; n.z = this.z + q[2] * kz;
     }
   }
-};
+}
+HOOKS.pose = _movePose;
 
 /* =============================================================================
  * 17. BODY  ground-plane physics for top-down, isometric and brawler games:
@@ -8468,11 +8469,18 @@ class Mover extends Body {
      *  header); glideMin, glideSink, glideSpeed: how high over the ground it opens, how fast it sinks and flies; lift: an
      *  updraft's rising speed (a number, or a function of the mover); gliding: gliding now; staminaMax: its stamina (0: none);
      *  stamina: what is left; staminaRegen: refilled a second standing; tire: { climb, climbJump, glide, sprint } it costs;
-     *  exhausted: out of stamina until a third is back */
+     *  exhausted: out of stamina until a third is back; acrobatics: the jumps a run strings together (true: all of them;
+     *  { dive: false } leaves one out: section 17e); trick: the acrobatic move it is in ('double', 'triple', 'long',
+     *  'backflip', 'turnflip', 'slam', 'dive', 'slide', 'rollout', 'wallkick'), or null; jumpN: which jump of a chain this
+     *  is (1 to 3; 0 on the ground once the chain is over); skidding: it is turning back on its own run; slammed: a slam
+     *  landed this step; bonked: a dive met a wall this step; chainBoost: a chain's second and third jumps, as shares of
+     *  jumpSpeed ([1.15, 1.32]); chainTime: seconds after landing a jump still chains (.22); longSpeed, diveSpeed,
+     *  kickSpeed: a long jump's, a dive's and a wall kick's speed (run * 1.9, run * 1.6, run); slamSpeed: a slam's fall;
+     *  slideGrip: how fast a dive's slide slows (300) */
     Object.assign(this, { walk: 50, run: 85, sprintSpeed: 125, sneak: 32, accel: 700, airAccel: 260, jumpSpeed: 220, coyote: .1, buffer: .12, climb: true, climbMax: 82,
       vault: 14, gapAssist: true, hopMax: 48, rollAt: 26, hurtAt: 72, turn: 14, facing: 0, crouch: false, sprinting: false, action: null, fell: 0, hurt: false,
       inHazard: false, lastSafe: null, climbAny: false, climbSpeed: 34, wall: null, glide: false, glideMin: 24, glideSink: 26, glideSpeed: 72, lift: 0, gliding: false,
-      staminaMax: 0, staminaRegen: 35, tire: Object.assign({}, MOVER_TIRE), exhausted: false }, o);
+      staminaMax: 0, staminaRegen: 35, tire: Object.assign({}, MOVER_TIRE), exhausted: false, acrobatics: false, trick: null, jumpN: 0, skidding: false, slammed: false, bonked: false }, o);
     if (this.stamina === undefined) this.stamina = this.staminaMax;   // stamina: what is left (full to start)
     this._coy = 0; this._jb = 0; this._peak = this.z; this._land = 0; this._leap = false;
   }
@@ -8481,7 +8489,11 @@ class Mover extends Body {
   /** a dodge roll toward dir (an angle or [dx, dy]; default its facing) when it stands free. Returns the action, or null */
   dodge(dir, dist = 34) { if (this.action || !this.onGround) return null; return this.play('roll', { dir: dir === undefined ? this.facing : dir, dist }); }
   /** back to the last safe spot (after water, a pit, a fall it shouldn't survive) */
-  respawn() { if (this.lastSafe) Object.assign(this, this.lastSafe); Object.assign(this, { vx: 0, vy: 0, vz: 0, onGround: true, action: null, inHazard: false, wall: null, gliding: false }); this._peak = this.z; return this; }
+  respawn() { if (this.lastSafe) Object.assign(this, this.lastSafe); Object.assign(this, { vx: 0, vy: 0, vz: 0, onGround: true, action: null, inHazard: false, wall: null, gliding: false }); this._peak = this.z; if (this.trick) this._acEnd(); return this; }
+  /** throw itself forward into a dive (acrobatics: section 17e), toward dir (an angle or [dx, dy]; default its facing): in
+   *  the air, or off the ground it stands on. It lands sliding on its front; a jump then rolls it out onto its feet.
+   *  Returns true when it dived */
+  dive(dir) { return !!this.acrobatics && !!this._acDive && this._acDive(dir === undefined ? undefined : _dir(dir)); }
   /** spend stamina (kind: a key of tire; k: seconds, or 1 for a climb jump): false when there was none to spend */
   _tire(kind, k) {
     if (!this.staminaMax) return true;
@@ -8500,6 +8512,8 @@ class Mover extends Body {
       crouchPressed = has('crouch') && ctl.pressed('crouch'); if (crouchPressed && !this.wall) this.crouch = !this.crouch;
     } else if (ctl) { const m = ctl.move || [0, 0]; mx = m[0]; my = m[1]; raw = [m[0], m[1], true]; sprint = !!ctl.sprint; jumpPressed = !!ctl.jumpPressed; crouchPressed = !!ctl.crouch; if (ctl.crouch !== undefined && !this.wall) this.crouch = !!ctl.crouch; }
     this._jb = jumpPressed ? this.buffer : Math.max(0, this._jb - dt);
+    const ac = !!this.acrobatics && !!this._acro;   // (the acrobatic moves: section 17e)
+    if (ac && (this.action || this.wall)) this._acEnd();
     if (this.action) {
       if (this.action.canCancel && this.action.name === 'climbUp' && this.crouch) { this.action.cancel(); this.crouch = false; this.onGround = false; }   // let go of the ledge
       else if (this.action.update(dt)) return this;
@@ -8507,9 +8521,10 @@ class Mover extends Body {
       if (!this.onGround) return this;
     }
     if (this.wall) { this._climbStep(dt, map, raw, v, jumpPressed, crouchPressed); return this; }
-    if (this._jb > 0 && !this.onGround && this._coy <= 0 && this.climbAny && map && this._latch(map)) { this._jb = 0; this.gliding = false; return this; }   // a jump press in the air at a wall
+    if (ac && map && this._acro(dt, map, mx, my, ctl)) return this;   // (a trick took the step)
+    if (this._jb > 0 && !this.onGround && this._coy <= 0 && this.climbAny && map && this._latch(map)) { this._jb = 0; this.gliding = false; if (ac) this._acEnd(); return this; }   // a jump press in the air at a wall
     if (this.gliding && (this.onGround || this._jb > 0 || !this._tire('glide', dt))) { this.gliding = false; if (!this.onGround) this._jb = 0; }   // a press closes it
-    else if (this.glide && !this.gliding && this._jb > 0 && !this.onGround && this._coy <= 0 && map && this.z - map.groundAt(this.x, this.y, this.r, this.z) >= this.glideMin && !this.exhausted) { this.gliding = true; this._jb = 0; }
+    else if (this.glide && !this.gliding && this._jb > 0 && !this.onGround && this._coy <= 0 && map && this.z - map.groundAt(this.x, this.y, this.r, this.z) >= this.glideMin && !this.exhausted) { this.gliding = true; this._jb = 0; if (ac) this._acEnd(); }
     if (this.gliding && this.climbAny && map && this._latch(map, (this.r || 5) + 2)) { this.gliding = false; return this; }   // flown into a wall: take hold
     const len = Math.min(1, Math.hypot(mx, my)), moving = len > .08;
     if (moving) this.facing = approachAng(this.facing, Math.atan2(my, mx), this.turn * dt);
@@ -8522,12 +8537,17 @@ class Mover extends Body {
       this._jb = 0; this._coy = 0;   // (one jump a press: a leap or a climb ends coyote time too)
       if (this._parkour(map, moving) || (this.climbAny && this._latch(map))) return this;
       this.vz = this.jumpSpeed; this.onGround = false; this._peak = this.z;
+      if (ac) this._acJump(mx, my, moving);   // (which jump of the family it is: a chain's, a long jump, a flip)
     }
     if (!this._leap) {
       const top = !moving ? 0 : this.gliding ? this.glideSpeed * len : this.crouch ? this.sneak : this.sprinting ? this.sprintSpeed : len < .55 ? this.walk : this.run, a = (this.onGround ? this.accel : this.airAccel) * dt;
       const tx = moving ? mx / Math.hypot(mx, my) * top : 0, ty = moving ? my / Math.hypot(mx, my) * top : 0, dx = tx - this.vx, dy = ty - this.vy, dl = Math.hypot(dx, dy);
       if (dl <= a) { this.vx = tx; this.vy = ty; } else { this.vx += dx / dl * a; this.vy += dy / dl * a; }
     }
+    return this._fall(dt, map);
+  }
+  /** the step's end: its speed moves it (the Body's step), gliding or falling, and a landing is read (fell, hurt, a roll) */
+  _fall(dt, map) {
     // deep water or a pit under a body coming down onto it
     const wasOver = map && this.z > HEIGHTS.step && map.blocked && (() => { const cx = Math.floor(this.x / map.T), cy = Math.floor(this.y / map.T); return map.cell(cx, cy) === 0 && map.blocked[cy * map.w + cx]; })();
     const before = this.onGround, g0 = this.gravity;
@@ -8539,10 +8559,10 @@ class Mover extends Body {
     if (wasOver && this.z <= HEIGHTS.step) this.inHazard = true;
     if (!this.onGround) this._peak = Math.max(this._peak, this.z);
     else if (!before || this.landed) {
+      const fall = this._peak - this.z, soft = !!this.acrobatics && !!this._acLand && this._acLand(fall); this.fell = fall > 1 ? fall : 0;   // (soft: a trick's own landing, or a jump no lower than it took off: section 17e)
       this._leap = false;
-      const fall = this._peak - this.z; this.fell = fall > 1 ? fall : 0;
       if (fall >= this.hurtAt) { this.hurt = true; this._land = 1.2; }
-      else if (fall >= this.rollAt && Math.hypot(this.vx, this.vy) > 30) this.play('roll', { dir: Math.atan2(this.vy, this.vx), dist: Math.min(40, Math.hypot(this.vx, this.vy) * .35) });
+      else if (!soft && fall >= this.rollAt && Math.hypot(this.vx, this.vy) > 30) this.play('roll', { dir: Math.atan2(this.vy, this.vx), dist: Math.min(40, Math.hypot(this.vx, this.vy) * .35) });
       else if (fall >= this.rollAt) this._land = 1;
       else if (fall > 6) this._land = .4;
       this._peak = this.z;
@@ -8637,10 +8657,174 @@ class Mover extends Body {
     if (this.action) return this.action.rigState(extra);
     if (this.wall) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, climb: true }, extra);
     if (this.gliding) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: 0, facing: this.facing, hang: true, hangZ: 36 }, extra);   // under the sail
-    return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, crouch: this.crouch, sprint: this.sprinting, land: this._land }, extra);
+    return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, crouch: this.crouch, sprint: this.sprinting, land: this._land }, this._acRig && this._acRig(), extra);   // (the acrobatic moves' poses: section 17e)
   }
 }
 E.Mover = Mover;
+
+/* =============================================================================
+ * 17e. MOVER ACROBATICS  the jumps a run strings together, for the ground views' body: the Platformer's (section 16c),
+ *    by the same names. new E.Mover({ acrobatics: true }) has them all; { dive: false } leaves one out:
+ *      chain     a jump within a moment of landing goes higher, and a third at a run higher still, somersaulting
+ *      long      crouch pressed at a run, then jump: a low leap half as far again as a jump
+ *      backflip  a jump out of a crouch, standing still: a high backward flip
+ *      turnflip  a jump as it turns back on its own run: a high twisting flip the new way
+ *      slam      crouch pressed in the air: it tucks, then drops straight and fast; slammed is true the step it lands,
+ *                and a jump as it rises goes higher
+ *      dive      mover.dive() (the game's own button), an intent's divePressed or an input action named dive: it throws
+ *                itself forward, lands sliding on its front, and a jump rolls it out onto its feet; a wall met at speed
+ *                knocks it back (bonked)
+ *      wallkick  a jump pressed in the air at a wall (a body without climbAny): it kicks off the face, up and away, and
+ *                can kick again off the wall across the way
+ *    trick names the move it is in, jumpN the jump of a chain, skidding a turn at speed (the Mover's fields say the rest,
+ *    and its numbers: chainBoost, chainTime, longSpeed, diveSpeed, kickSpeed, slamSpeed, slideGrip). With them on, a
+ *    jump's own height no longer rolls the body as it lands: the landing roll (rollAt) goes by how far below its
+ *    take-off it comes down. rigState() carries the moves' poses (the rig's keys of section 16c).
+ * ============================================================================= */
+if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the poses of the moves: a kit without the Platformer keeps them for these)
+Object.assign(Mover.prototype, {
+  // is this acrobatic move on? (acrobatics: true is all of them; { dive: false } leaves one out)
+  _ac(k) { const a = this.acrobatics; return !!a && (a === true || a[k] !== false); },
+  // a trick ends (an action or a wall took the body, a glide opened, it is put back at its last safe spot)
+  _acEnd() { this.trick = null; this._acFl = null; this._acPh = 0; this._acN = 0; this.skidding = false; },
+  // a jump of the tricks' own: its speed up and along the ground, the trick's name, its flip ({ dir: 1 forward | -1
+  // backward, tuck, twist: radians, dur: seconds, by default most of the jump's time in the air })
+  _acLeap(vz, vx, vy, trick, flip) {
+    this._jb = 0; this._coy = 0; this.crouch = false; this.vz = vz; this.vx = vx; this.vy = vy; this.onGround = false; this._peak = this.z; this._leap = false; this._acT = 0; this._acA = this.facing;
+    this.trick = trick; this._acFl = flip ? Object.assign({ t: 0, dur: vz / this.gravity * 1.64, dir: 1, tuck: 1, twist: 0 }, flip) : null;
+    if (trick !== 'double') { this._acN = 0; this.jumpN = trick === 'triple' ? 3 : 1; }
+  },
+  // the jump just taken off the ground (or in coyote time): which jump of the family it is
+  _acJump(mx, my, moving) {
+    const J = this.jumpSpeed, run = this.run, sp = Math.hypot(this.vx, this.vy), a = this.facing, ml = Math.hypot(mx, my) || 1, D = this._acSkD;
+    this.trick = null; this._acFl = null; this.jumpN = 1;
+    if (this._acC > 0 && this._ac('long')) {   // crouch pressed at a run a moment ago: the long jump, the way it ran
+      const V = this._acV, l = Math.hypot(V[0], V[1]) || 1, k = Math.max(l, this.longSpeed || run * 1.9) / l;
+      this.facing = Math.atan2(V[1], V[0]); this._acC = 0; return this._acLeap(J * .8, V[0] * k, V[1] * k, 'long');
+    }
+    if (this.crouch) {   // out of a crouch: standing still, the backflip (sneaking along, a jump as ever)
+      if (sp < 12 && this._ac('backflip')) this._acLeap(J * 1.3, -Math.cos(a) * run * .5, -Math.sin(a) * run * .5, 'backflip', { dir: -1, tuck: .85 });
+      else this._acN = 0;
+      return;
+    }
+    if (this._acSk > 0 && moving && this._ac('turnflip') && (mx * D[0] + my * D[1]) / ml > .5) {   // out of a turn at speed
+      this.facing = Math.atan2(D[1], D[0]); this._acSk = 0; return this._acLeap(J * 1.25, D[0] * run * .8, D[1] * run * .8, 'turnflip', { dir: 1, tuck: .3, twist: Math.PI });
+    }
+    if (this._ac('chain') && this._acN && this._acW <= (this.chainTime || .22)) {
+      const n = this._acN === 2 && sp > run * .5 ? 3 : 2, B = this.chainBoost || [1.15, 1.32];
+      this._acN = 2; this.jumpN = n; return this._acLeap(J * B[n - 2], this.vx, this.vy, n === 3 ? 'triple' : 'double', n === 3 ? { dir: 1, tuck: 1 } : null);
+    }
+    this._acN = 1;
+  },
+  // the dive: thrown forward, flat out (a: the way, its facing by default)
+  _acDive(a) {
+    const t = this.trick, g = this.onGround, J = this.jumpSpeed;
+    if (!this._ac('dive') || this.action || this.wall || this._acDv || t === 'dive' || t === 'slide' || t === 'slam') return false;
+    if (a === undefined) a = this.facing;
+    const v = Math.max(Math.hypot(this.vx, this.vy), this.diveSpeed || this.run * 1.6);
+    this.vx = Math.cos(a) * v; this.vy = Math.sin(a) * v; this.vz = g ? J * .42 : Math.max(this.vz, 0) * .35 + J * .3; this.facing = a;
+    if (g) this._peak = this.z;
+    this.onGround = false; this.gliding = false; this.crouch = false; this._leap = false; this._coy = 0; this._jb = 0;
+    this.trick = 'dive'; this._acFl = null; this._acN = 0; this._acA = a; this._acDv = true;
+    return true;
+  },
+  // it landed (fall: from its peak): what the tricks make of it. True: no landing roll (a trick's own landing, or a jump
+  // that came down no lower than rollAt below its take-off)
+  _acLand(fall) {
+    const t = this.trick, low = (this._acZ0 === undefined ? this.z : this._acZ0) - this.z;
+    this._acW = 0; if (this._leap) this._acN = 0;   // (a leap across a gap is no jump of a chain)
+    if (t === 'slam') { this.slammed = true; this._acPh = 3; this._acT = 0; this.vx = this.vy = 0; return true; }
+    if (t === 'dive') { this.trick = 'slide'; return true; }
+    if (t) { this.trick = null; return true; }
+    return low < this.rollAt;
+  },
+  // each step it is free (no action, no wall): the tricks in progress, and the ones that begin in the air. True: a trick
+  // took the whole step
+  _acro(dt, map, mx, my, ctl) {
+    const inp = !!ctl && typeof ctl.move === 'function', held = inp ? !!ctl.map.crouch && ctl.down('crouch') : !!(ctl && ctl.crouch), down = held && !this._acH;
+    const g = this.onGround, J = this.jumpSpeed, run = this.run, r = this.r || 5, ml = Math.hypot(mx, my), moving = ml > .08, sp = Math.hypot(this.vx, this.vy);
+    this._acH = held; this.slammed = this.bonked = false;
+    if (this.gliding) { if (this.trick || this._acFl) this._acEnd(); return false; }
+    if (inp ? !!ctl.map.dive && ctl.pressed('dive') : !!(ctl && ctl.divePressed)) this._acDive(moving ? Math.atan2(my, mx) : undefined);
+    const F = this._acFl; if (F && (F.t += dt * (g ? 2.5 : 1)) >= F.dur) this._acFl = null;   // (a flip that lands early finishes quickly, as a roll)
+    if (this._acBk > 0) this._acBk -= dt;
+    let t = this.trick;
+    if (g) {
+      this._acZ0 = this.z; this._acW = (this._acW || 0) + dt; if (!t) this._acDv = false;
+      if (this._acN && this._acW > (this.chainTime || .22)) { this._acN = 0; this.jumpN = 0; }
+      if (moving && sp > run * .5 && (mx * this.vx + my * this.vy) / (ml * sp) < -.5) { this._acSk = .2; this._acSkD = [mx / ml, my / ml]; } else this._acSk = (this._acSk || 0) - dt;   // the stick against its run
+      this.skidding = this._acSk > 0 && moving && !this.crouch && !t && (mx * this._acSkD[0] + my * this._acSkD[1]) / ml > .5;
+    } else { this.skidding = false; this._acSk = 0; }
+    if (down && g && !t && sp > run * .7) { this._acC = .3; this._acV = [this.vx, this.vy]; } else this._acC = (this._acC || 0) - dt;   // crouch pressed at a run: for a moment a jump is the long jump
+    // in the air: the slam, the wall kick
+    if (!g && this._coy <= 0 && t !== 'slam' && t !== 'dive') {
+      if (down && this._ac('slam') && this.z - map.groundAt(this.x, this.y, r, this.z, this.step) > 10) {
+        this.trick = t = 'slam'; this._acPh = 1; this._acT = 0; this._acFl = null; this._acN = 0; this.vx = this.vy = 0; this.vz = Math.max(this.vz * .25, 40);
+      } else if (this._jb > 0 && this._ac('wallkick') && !this.climbAny && map.wall) {
+        const o = { reach: r + 4 }, W = (sp > 8 && map.wall(this, [this.vx, this.vy], o)) || map.wall(this, this.facing, o) || (moving && map.wall(this, [mx, my], o)) || null;
+        if (W && W.top - this.z >= 12 && (W.nx || W.ny)) {   // (a face that goes on up: not a kerb)
+          const vn = this.vx * W.nx + this.vy * W.ny, tx = this.vx - vn * W.nx, ty = this.vy - vn * W.ny, v = this.kickSpeed || run * 1.2, pk = this._peak;
+          this.facing = Math.atan2(W.ny, W.nx); this._acLeap(J * 1.02, W.nx * v + tx * .5, W.ny * v + ty * .5, 'wallkick');
+          this._peak = Math.max(pk, this.z); t = 'wallkick';
+        }
+      }
+    }
+    if (t === 'slam') {   // a tuck in the air, the drop, and a moment on landing
+      this.crouch = this.sprinting = false; this._coy = 0; this._acT += dt;
+      if (this._acPh === 1) {
+        this.vx = this.vy = 0; this.vz = Math.max(0, this.vz - 300 * dt); this.z += this.vz * dt; this._peak = Math.max(this._peak, this.z); this.landed = this.hitWall = false;
+        if (this._acT >= .2) { this._acPh = 2; this._acT = 0; }
+        return true;
+      }
+      if (this._acPh === 2) { this.vx = this.vy = 0; this.vz = Math.min(this.vz, -(this.slamSpeed || Math.max(J * 2, 440))); this._fall(dt, map); return true; }
+      if (!this.onGround) { this._acEnd(); return false; }
+      if (this._jb > 0) { this._acLeap(J * 1.2, 0, 0, null); this._fall(dt, map); return true; }   // a jump as it rises: higher
+      this.vx = this.vy = 0; this._fall(dt, map); if (this._acT >= .22) this._acEnd();
+      return true;
+    }
+    if (t === 'dive' || t === 'slide') {   // flat out through the air; landed, sliding on its front
+      this.crouch = this.sprinting = false; this._coy = 0; this.facing = this._acA;
+      if (t === 'slide') {
+        if (!g) this.trick = 'dive';   // off an edge: it flies on
+        else if (this._jb > 0) { this._acLeap(J * .62, this.vx, this.vy, 'rollout', { dir: 1, tuck: 1, dur: .34 }); this._fall(dt, map); return true; }   // a jump rolls it out onto its feet
+        else {
+          const k = Math.max(0, sp - (this.slideGrip || 300) * dt) / (sp || 1); this.vx *= k; this.vy *= k; this._fall(dt, map);
+          if (this.trick === 'slide' && (this.hitWall || Math.hypot(this.vx, this.vy) < 14)) this._acEnd();
+          return true;
+        }
+      }
+      this._fall(dt, map);
+      if (this.trick === 'dive' && this.hitWall && sp > run * .8 && Math.hypot(this.vx, this.vy) < sp * .6) {   // a wall, head on: it bounces off, dazed
+        const a = this._acA; this.bonked = true; this.vx = -Math.cos(a) * 45; this.vy = -Math.sin(a) * 45; this.vz = Math.max(this.vz, 80); this.onGround = false; this.trick = null; this._acBk = .3; this._leap = true;
+      }
+      return true;
+    }
+    if (t === 'long' || t === 'backflip' || t === 'wallkick') {   // committed leaps: they steer a little, and keep their heading
+      if (g) { this.trick = null; return false; }
+      if (this._jb > 0 && (this.glide || this.climbAny)) { this._acEnd(); return false; }   // (a glide, a wall to take hold of: the body's own)
+      const s0 = Math.hypot(this.vx, this.vy);   // (its speed now: a wall kick has just set it)
+      if (moving) { const k = this.airAccel * (t === 'long' ? .3 : .5) * dt / ml; this.vx += mx * k; this.vy += my * k; const n = Math.hypot(this.vx, this.vy), cap = Math.max(s0, 1); if (n > cap) { this.vx *= cap / n; this.vy *= cap / n; } }
+      this.facing = t === 'long' && s0 > 1 ? Math.atan2(this.vy, this.vx) : this._acA; this.crouch = this.sprinting = false; this._coy = 0;
+      this._fall(dt, map); return true;
+    }
+    if (t && g) this.trick = null;
+    return false;
+  },
+  // the rig's keys for the move it is in (rigState merges them over its own)
+  _acRig() {
+    if (!this.acrobatics) return null;
+    const F = this._acFl, t = this.trick, g = this.onGround;
+    if (this._acBk > 0) return { hurt: true };
+    if (t === 'slam') return this._acPh === 1 ? { flip: clamp(this._acT / .2, .001, .999), aerial: true, tuck: 1, crouch: false } : this._acPh === 2 ? { slam: true, crouch: false } : { pose: 'crouch', land: 1.1, air: false, crouch: false };
+    if (t === 'dive') return { dive: Math.atan2(this.vz, Math.hypot(this.vx, this.vy) + 1), crouch: false };
+    if (t === 'slide') return { slide: true, air: false, crouch: false };
+    if (F) { const u = clamp(F.t / F.dur, .001, .999); return { flip: F.dir * u, tuck: F.tuck, aerial: !g, spin: F.twist ? F.twist * (1 - ease.inOut(clamp(u * 1.7, 0, 1))) : 0, crouch: false }; }
+    if (t === 'long') return { leap: true, crouch: false };
+    if (t === 'double' || t === 'wallkick') return { reach: true };
+    if (this.skidding) return { skid: true };
+    return null;
+  }
+});
 
 /* =============================================================================
  * 17d. PERCEPTION  sight, hearing and suspicion, read through the height rules (E.HEIGHTS, map.ray).
@@ -12072,7 +12256,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /*!
-my-3D2dge module ARCADE v0.124.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+my-3D2dge module ARCADE v0.125.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -12313,7 +12497,7 @@ E.Arcade = Arcade;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module CLICK v0.124.0: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory
+my-3D2dge module CLICK v0.125.0: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -12730,7 +12914,7 @@ E.Click = Click;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module DRIVE v0.124.0: cars on the ground plane, a race round a track, the drivers who race it
+my-3D2dge module DRIVE v0.125.0: cars on the ground plane, a race round a track, the drivers who race it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -12975,7 +13159,7 @@ Object.assign(E, { Car, Race });
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module DUALSENSE v0.124.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.125.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -13289,7 +13473,7 @@ E.DualSense = {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module FIGHT v0.124.0: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
+my-3D2dge module FIGHT v0.125.0: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -13863,7 +14047,7 @@ E.FightSelect = FightSelect;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module GEN v0.124.0: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
+my-3D2dge module GEN v0.125.0: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -14046,7 +14230,7 @@ E.gen = gen;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module GRID v0.124.0: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
+my-3D2dge module GRID v0.125.0: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -14455,7 +14639,7 @@ E.Turns = Turns;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MESH v0.124.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
+my-3D2dge module MESH v0.125.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -14593,7 +14777,7 @@ E.Mesh = Mesh;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MGA v0.124.0: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code)
+my-3D2dge module MGA v0.125.0: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code)
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -14753,7 +14937,7 @@ E.MGA = {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MODE7 v0.124.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
+my-3D2dge module MODE7 v0.125.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -15112,7 +15296,7 @@ E.Mode7 = Mode7;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module PHYSICS v0.124.0: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
+my-3D2dge module PHYSICS v0.125.0: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -15479,7 +15663,7 @@ E.Physics = Physics;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module REWIND v0.124.0: time run backwards: the game's state kept a moment at a time, walked back on request
+my-3D2dge module REWIND v0.125.0: time run backwards: the game's state kept a moment at a time, walked back on request
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -15539,7 +15723,7 @@ E.Rewind = Rewind;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module RHYTHM v0.124.0: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway
+my-3D2dge module RHYTHM v0.125.0: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -15746,7 +15930,7 @@ E.Rhythm = Rhythm;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module ROAD v0.124.0: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels
+my-3D2dge module ROAD v0.125.0: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -15935,7 +16119,7 @@ E.Road = Road;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module ROOMS v0.124.0: a world of rooms joined at their edges, the map of what was explored, gates and saves
+my-3D2dge module ROOMS v0.125.0: a world of rooms joined at their edges, the map of what was explored, gates and saves
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16118,7 +16302,7 @@ E.World = World;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module RPG v0.124.0: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
+my-3D2dge module RPG v0.125.0: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16453,7 +16637,7 @@ E.RPG = RPG;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module SONGS v0.124.0: the songbook: the kits' best songs and more, and jingles, tagged by mood
+my-3D2dge module SONGS v0.125.0: the songbook: the kits' best songs and more, and jingles, tagged by mood
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16607,7 +16791,7 @@ E.Songbook = Songbook;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module STORY v0.124.0: dialogue as data, flags and values, a quest log and emote balloons
+my-3D2dge module STORY v0.125.0: dialogue as data, flags and values, a quest log and emote balloons
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16815,7 +16999,7 @@ E.Story = Story;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module STRATEGY v0.124.0: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
+my-3D2dge module STRATEGY v0.125.0: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: grid.
 
@@ -17270,7 +17454,7 @@ E.tooltip = (r, x, y, lines) => {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module TERRAIN v0.124.0: destructible ground in the side plane: carved and added, walked on, drawn in chunks
+my-3D2dge module TERRAIN v0.125.0: destructible ground in the side plane: carved and added, walked on, drawn in chunks
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 

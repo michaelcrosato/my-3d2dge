@@ -58,6 +58,7 @@ const DIET = [
   { part: 'shapes', sections: ['21e'], via: ['r'] },          // E.SHAPES, r.shape (on the renderer: the grid's grid.shape is not it); the core library's shapes go with it, its materials stay (a roof: 'cobble')
   { part: 'solids', sections: ['21g'], entries: ['solid', 'solids'], with: 'tilemap', proto: false },   // map.solid; its collide, groundAt and heightAt wrap the map's own
   { part: 'thirdperson', sections: ['17b', '17c', '17d'] },   // E.ACTIONS, E.Action, E.Mover, E.sees, E.hears, E.Suspicion
+  { part: 'moveracro', sections: ['17e'], entries: ['acrobatics'], names: ['acrobatics'], with: 'thirdperson' },   // the Mover's acrobatic moves: only for a kit that writes or reads acrobatics
   { part: 'bullets', sections: ['18'] },                      // E.Bullets, E.pattern
   { part: 'hash', sections: ['19'] },                         // E.SpatialHash
   { part: 'gpu', sections: ['22'], entries: ['enableGPU'] },  // GPU lighting: only through game.enableGPU

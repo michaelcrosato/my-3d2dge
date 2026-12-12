@@ -5,6 +5,23 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.125.0 (2026-12-12)
+
+- **Animation**: the ground views' hero has the jump family. `new E.Mover({ acrobatics: true })` gives the top-down,
+  isometric and third-person body the Platformer's moves by the same names: a jump on landing goes higher (a double,
+  then at a run a triple with a somersault), crouch then jump at a run is the long jump, a jump out of a crouch is the
+  backflip, a jump out of a turn is the turn flip, crouch in the air is the ground pound (`slammed`), `mover.dive()`
+  throws it into a slide a jump rolls out of (a wall met head on: `bonked`), and a jump in the air at a wall is the
+  wall kick, off the face and again off the wall across the way, up a shaft. `trick` and `jumpN` say which move it is
+  in; `rigState()` carries the poses in every view. Off by default: a body without it moves exactly as before. With it
+  on, a jump on the flat lands on its feet (the landing roll goes by how far below its take-off the body comes down).
+- **Engine**: a kit keeps the new section (17e) only when its game writes or reads `acrobatics` with a Mover; it then
+  brings the moves' poses with it, without the Platformer.
+- **Tools**: `tools/mover-acrobatics-test.mjs` (in `npm test`, no browser): 60 checks of each move, each switched off
+  by name, the glide, the ledge climb and the input's actions beside them, the figure's joints, and random runs on a
+  map with walls, a shaft and deep water that keep the body over the ground and inside the map.
+- **Docs**: API.md and AI_GUIDE.md say how to turn the moves on, which button each one is, and what to read.
+
 ## 0.124.0 (2026-12-12)
 
 - **Animation**: the Platformer's hero can pick things up. `grab: true` gives it `take(thing)` (any box in reach: a
