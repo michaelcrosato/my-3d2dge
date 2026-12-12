@@ -10,9 +10,9 @@
   The Labs page: one place to open every test page, lab and demo of my-3D2dge. Built by tools/build.mjs from the list in
   src/labs.json, twice. examples/labs.html links to the pages' own files: from the files on disk (examples/mocap-lab.html)
   and from the tools' local server, which gives the pages short addresses (/mocap-lab: tools/routes.json). index.html, at
-  the repository's root, is the play file: every page it links to inside it (tools/play.mjs), its home the Waystone Hall
-  (src/front) with this list at #list and ?list, so the one file plays everything, from disk or from any server. Edit the
-  list, not these pages. tools/labs-test.mjs opens every link of both.
+  the repository's root, is the play file: every page it links to inside it (tools/play.mjs), its home Emberdeep (its
+  Lantern Quarter holds the road and the labs: D139) with this list at #list and ?list, so the one file plays everything,
+  from disk or from any server. Edit the list, not these pages. tools/labs-test.mjs opens every link of both.
   Everything is in the list's order. A bar at the top jumps to each section (it marks the one on screen). A card opens its
   page from anywhere on it; its chips are other places to start. A line's cards are numbered, with when each was made; the
   kits are small tiles; the Temporary cards lead with their question and say which page each one led to.
@@ -85,6 +85,7 @@ footer .ver{margin-top:6px;font-size:12px;opacity:.8}
 .intro a.go{display:inline-block;margin:0 8px 4px 0;padding:7px 14px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:600;text-decoration:none}
 .intro a.go:hover{filter:brightness(1.08)}.intro a.go:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 </style>
+<style>html:not(.play-home) #e3-boot{display:none!important}</style>
 </head>
 <body>
 <main>
@@ -705,7 +706,7 @@ foot.append('The list is src/labs.json; ');
 el('a', '', 'the game', foot).href = target('emberdeep', '');
 foot.append(' links here from its Settings (Keys & help, and Tools).');
 // the release and the commit it was built from (dev-build in the repository; tools/stamp.mjs fills in a commit for a copy)
-el('div', 'ver', 'my-3D2dge v0.120.0 · dev-build', foot);
+el('div', 'ver', 'my-3D2dge v0.121.0 · dev-build', foot);
 })();
 </script>
 

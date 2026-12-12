@@ -67,7 +67,7 @@ export function gameLines(parts, o = {}) {
   if (!Object.keys(out.notes).length) delete out.notes; if (!Object.keys(out.max).length) delete out.max; if (!out.names.length) delete out.names;
   return out;
 }
-/** a station's slug (the play file's hall: src/front/10-plan.js holds the same function, and names this one): an entry's
+/** a station's slug (the build's labs data for Emberdeep's quarter, tools/build.mjs, keys its places with it): an entry's
  *  key, else its title, or a link's label, NFD-normalised with its combining marks (U+0300-U+036F) gone, lowercased, each
  *  run of anything but a-z and 0-9 an underscore, trimmed of underscores */
 export const slug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');

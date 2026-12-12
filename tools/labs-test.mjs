@@ -4,12 +4,12 @@
 // holds together: each next names a page on it, and each page of a line says when it was made. Each lab's
 // "All labs" link and the game's Settings button (Keys & help) must reach the Labs page, and held upright on a phone every lab's
 // picture must fill the screen with none of its buttons running off the edge (the Asset Lab, a page: nothing off its side).
-// The play file (index.html, tools/play.mjs) is the same list with every page inside it, at its root (its home the list,
-// or the Waystone Hall over it, src/front: D123), which loads nothing from outside the file; ?list is the list with no
-// engine: its links are its own routes; each page it carries is the page's own file, letter for letter, but for its links
-// (its way home '?#<its id>', D127); and opened from the file every route plays its page (a 3D page's world starts)
-// without a page error, loading nothing but the file and the modules it makes. Its pages' All labs links and the game's
-// Settings button come back to its root. It fails (exit code 1) on any of these.
+// The play file (index.html, tools/play.mjs) is the same list with every page inside it, its home at its root Emberdeep
+// (D139), which loads nothing from outside the file; ?list is the list with no engine: its links are its own routes;
+// each page it carries is the page's own file, letter for letter, but for its links (its way home '?#<its id>', D127);
+// and opened from the file every route plays its page (a 3D page's world starts) without a page error, loading nothing
+// but the file and the modules it makes. A page's All labs link comes back to its place in Emberdeep's quarter, and the
+// game's Every page to the list. It fails (exit code 1) on any of these.
 // Usage: node tools/labs-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -82,10 +82,9 @@ for (const href of fileLinks) {
   if (!existsSync(f)) fail('file link to a missing file: ' + f.replace(root, '.'));
 }
 
-/* the play file (index.html, the repository's root): every page inside it (tools/play.mjs), and the list at its root (its
-   home the list, or the Waystone Hall over it, the list at #list and ?list: D123). Served at / and as a file, the root
-   loads nothing from outside the file, and its links are its own routes (?play=<id>): the Labs page's, less the CMU
-   library's (not carried) */
+/* the play file (index.html, the repository's root): every page inside it (tools/play.mjs), its home Emberdeep (D139),
+   the list at ?list and #list. Served at / and as a file, the root boots Emberdeep and loads nothing from outside the
+   file; its list's links are its own routes (?play=<id>): the Labs page's, less the CMU library's (not carried) */
 const { pages: playPages, prepare } = await import('./play.mjs');
 const PLAY = pathToFileURL(join(root, 'index.html')).href, carried = playPages(root), ids = carried.map(p => p[0]);
 const notCarried = siteLinks.filter(h => /[?&]set=library\b/.test(h)).length;
@@ -94,7 +93,12 @@ page.on('request', q => { const u = q.url(), at = u.split(/[?#]/)[0]; if (!/^(bl
 for (const [where, href] of [['served', SITE + '/'], ['file', PLAY]]) {
   outside = [];
   await page.goto(href);
-  if (await page.textContent('h1') !== 'my-3D2dge') fail(`the play file (${where}) is not its home`);
+  const up = await page.waitForFunction(() => window.__ed && __ed.game && __ed.game.time > 0, null, { timeout: 30000 }).then(() => true, () => false);
+  if (!up || await page.title() !== 'Emberdeep · my-3D2dge') fail(`the play file (${where}) did not boot its home, Emberdeep (${await page.title()})`);
+  for (const u of outside) fail(`the play file (${where}) loaded ${u}, outside the file`);
+  outside = [];
+  await page.goto(href + '?list');
+  if (await page.textContent('h1') !== 'my-3D2dge') fail(`the play file's list (${where}, ?list) is not the list`);
   await page.waitForTimeout(400);
   for (const u of outside) fail(`the play file (${where}) loaded ${u}, outside the file`);
   const home = await links();
@@ -105,7 +109,7 @@ for (const [where, href] of [['served', SITE + '/'], ['file', PLAY]]) {
 // ?list: the list, with no engine at all
 await page.goto(PLAY + '?list');
 if (await page.textContent('h1') !== 'my-3D2dge' || (await links()).length !== siteLinks.length - notCarried || await page.evaluate(() => !!window.My3D2dge)) fail('the play file\'s ?list is not the list alone (no engine)');
-await page.goto(PLAY);
+await page.goto(PLAY + '?list');
 // each page it carries, letter for letter: the page's own file as prepare() makes it (its links routes, its modules inert)
 const got = await page.evaluate(() => Object.fromEntries(__play.ids().map(id => [id, __play.page(id)])));
 if (JSON.stringify(Object.keys(got)) !== JSON.stringify(ids)) fail(`the play file carries ${Object.keys(got).join(', ')}, not ${ids.join(', ')}`);
@@ -147,14 +151,16 @@ for (const r of ['/?play=emberdeep', '/?play=3d#action']) {
   await page.goto(SITE + r); await playRoute(SITE + r);
   for (const e of errors) fail(`${r} (served): page error: ${e}`);
 }
-// the way back: a page's All labs link and the game's Settings button come back to the play file's root (?#<page id>)
-for (const [route, go] of [['?play=arena', () => page.locator('a.to-labs').click()], ['?play=emberdeep', async () => {
-  await page.waitForFunction(() => window.__ed && __ed.UI); await page.evaluate(() => __ed.UI.open('settings', { tab: 'help' }));
-  await page.getByRole('button', { name: 'All labs ↗' }).click(); }]]) {
-  await page.goto(PLAY + route);
-  await Promise.all([page.waitForURL(u => !new URL(u).searchParams.get('play')), go()]);
-  if (await page.textContent('h1') !== 'my-3D2dge') fail(`${route}: its way back didn't reach the play file's home`);
-}
+// the way back: a page's All labs link comes back to the play file's home, Emberdeep, at the page's place (?#<page id>:
+// the Emberwell's exhibit); the game's Every page button (Settings, Keys & help) to the list
+await page.goto(PLAY + '?play=arena');
+await Promise.all([page.waitForURL(u => !new URL(u).searchParams.get('play')), page.locator('a.to-labs').click()]);
+const back = await page.waitForFunction(() => window.__ed && __ed.ED.L && __ed.ED.L.inside === 'museum' && __ed.ED.L.places && __ed.ED.L.places.some(p => p.key === 'line/emberwell' && Math.hypot(__ed.ED.hero.x - p.vx, __ed.ED.hero.y - p.vy) < 1), null, { timeout: 30000 }).then(() => true, () => false);
+if (!back) fail('?play=arena: its way back didn\'t reach the Emberwell\'s exhibit in Emberdeep, the play file\'s home');
+await page.goto(PLAY + '?play=emberdeep');
+await page.waitForFunction(() => window.__ed && __ed.UI); await page.evaluate(() => __ed.UI.open('settings', { tab: 'help' }));
+await Promise.all([page.waitForURL(u => new URL(u).searchParams.has('list')), page.getByRole('button', { name: 'Every page ↗' }).click()]);
+if (await page.textContent('h1') !== 'my-3D2dge') fail('?play=emberdeep: its Every page button didn\'t reach the list');
 
 /* the handoff package for coding agents (dist/handoff/) is served at /handoff/ */
 for (const path of ['/handoff/', '/handoff/README.md', '/handoff/game/index.html', '/handoff/tools/check.mjs']) {
@@ -172,8 +178,8 @@ for (const lab of ['mocap-lab', 'asset-lab', 'perspective-lab', 'stress-test', '
 await page.goto(SITE + '/emberdeep');
 await page.waitForFunction(() => window.__ed && __ed.UI);
 await page.evaluate(() => __ed.UI.open('settings', { tab: 'help' }));
-await Promise.all([page.waitForURL(/\/labs\.html$/), page.getByRole('button', { name: 'All labs ↗' }).click()]);
-if (await page.textContent('h1') !== 'Labs') fail('the Settings button did not open the Labs page');
+await Promise.all([page.waitForURL(/\/labs\.html$/), page.getByRole('button', { name: 'Every page ↗' }).click()]);
+if (await page.textContent('h1') !== 'Labs') fail('the Settings button (Every page) did not open the Labs page');
 
 /* held upright on a phone, every lab's picture fills the screen (the engine's portrait sizing) */
 const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
