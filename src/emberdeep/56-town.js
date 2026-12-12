@@ -67,9 +67,9 @@ const HOUSES = [
     door: { face: 'e', at: 456 }, windows: [['e', 424, 11], ['e', 490, 11], ['s', 56, 11]] },
   // the Lantern Quarter's two houses, taller than the cottages, their doors open on its square (name: the door is a way
   // in: ENTER builds the room 57-quarter.js keeps under the same id; sign: the words on the board over the door)
-  { id: 'museum', name: 'the Hall of the Road', sign: ['HALL OF', 'THE ROAD'], x0: 45, y0: 2, x1: 53, y1: 7, type: 12, roof: '#3e4660', ridge: 'x', rise: 30, chimney: [846, 58], shutter: '#34486a',
+  { id: 'museum', name: 'the Hall of the Road', sign: 'Hall of the Road', x0: 45, y0: 2, x1: 53, y1: 7, type: 12, roof: '#3e4660', ridge: 'x', rise: 30, chimney: [846, 58], shutter: '#34486a',
     door: { face: 's', at: 792, open: true }, windows: [['s', 744, 11], ['s', 840, 11], ['s', 744, 28, 1], ['s', 840, 28, 1], ['e', 64, 12], ['e', 100, 12]] },
-  { id: 'workshop', name: 'the Workshop', sign: ['WORKSHOP'], x0: 55, y0: 2, x1: 61, y1: 7, type: 13, roof: '#8c4a2c', ridge: 'x', rise: 26, chimney: [904, 56], shutter: '#6a3426',
+  { id: 'workshop', name: 'the Workshop', sign: 'Workshop', x0: 55, y0: 2, x1: 61, y1: 7, type: 13, roof: '#8c4a2c', ridge: 'x', rise: 26, chimney: [904, 56], shutter: '#6a3426',
     door: { face: 's', at: 936, open: true }, windows: [['s', 900, 11], ['s', 972, 11], ['s', 900, 26, 1], ['s', 972, 26, 1], ['e', 80, 12]] }
 ];
 /* wall materials (TileMap types): face = side pattern, roof = top pattern (hidden under the pitched roofs) */
@@ -1880,9 +1880,9 @@ function boardThing(x, y) {
         for (let k = 1; k < 3; k++) line3(r, g, P(-W - 3, z1 + 7.5 + k * 1.15, 3.2 - k * 1.07), P(W + 3, z1 + 7.5 + k * 1.15, 3.2 - k * 1.07), rt.deep);
         line3(r, g, P(-W - 3, z1 + 11.1, 0), P(W + 3, z1 + 11.1, 0), rt.lt, zw(r));
         if (front) {   // NOTICES on a little board nailed under the eaves (the town's sign style: square to the screen, the lettering the tiny font)
-          const tf = { align: 'center', font: 'tiny', outline: false }, tw = E.font.width('NOTICES', tf), hq = W3(r, P(0, z1 + 2.4, .3)), hw = Math.round(tw / 2) + 2, top = Math.round(hq[1]) - 4;
+          const tf = { align: 'center', font: 'tiny', outline: false }, NT = E.t('quarter.sign.notices', null, 'Notices').toUpperCase(), tw = E.font.width(NT, tf), hq = W3(r, P(0, z1 + 2.4, .3)), hw = Math.round(tw / 2) + 2, top = Math.round(hq[1]) - 4;
           px.rect(g, hq[0] - hw - 1, top - 1, hw * 2 + 2, 9, '#2a1a10'); px.rect(g, hq[0] - hw, top, hw * 2, 7, '#6a4428'); px.rect(g, hq[0] - hw, top, hw * 2, 1, '#8a5e38');
-          E.font.text(g, 'NOTICES', Math.round(hq[0]), top + 1, '#f0d890', tf);
+          E.font.text(g, NT, Math.round(hq[0]), top + 1, '#f0d890', tf);
         }
       });
     } };
@@ -1892,7 +1892,8 @@ function boardThing(x, y) {
 function nameSign(r, g, Hs, colour) {
   const D = Hs.door, f = D.face, n = FN[f], [x, y] = onFace(Hs, f, D.at, 0, 0), z = Hs.h - 6, t = game.time, sw = Math.sin(t * 1.7 + x) * .7, bx = x + n[0] * 7, by = y + n[1] * 7, s = r.view.scale;
   line3(r, g, [x, y, z + 2], [bx + n[0], by + n[1], z + 2], '#2a2430', zw(r)); line3(r, g, [x, y, z - 3], [bx - n[0] * 2, by - n[1] * 2, z + 2], '#2a2430');
-  const tf = { align: 'center', font: 'tiny', outline: false }, L0 = Hs.sign, lh = 6, tw = Math.max(...L0.map(l => E.font.width(l, tf)));
+  // (its words a line of the quarter's, quarter.sign.<id>, wrapped two lines to a board as narrow as HALL OF / THE ROAD)
+  const tf = { align: 'center', font: 'tiny', outline: false }, L0 = E.font.wrap(E.t('quarter.sign.' + Hs.id, null, Hs.sign).toUpperCase(), 36, tf), lh = 6, tw = Math.max(...L0.map(l => E.font.width(l, tf)));
   const [ax, ay] = r.w(bx, by, z + 2), [cx, cy] = r.w(bx + n[1] * sw, by - n[0] * sw, z - 4), W = Math.round(Math.max(tw / 2 + 3, 8 * s)), H = Math.round(Math.max(L0.length * lh / 2 + 2, 3.2 * s)), top = Math.round(cy - H * .4);
   const bt = E.tones(colour);
   px.line(g, ax - W * .55, ay, cx - W * .55, top, '#3a3440'); px.line(g, ax + W * .55, ay, cx + W * .55, top, '#3a3440');   // its chains
@@ -2004,7 +2005,7 @@ function dressQuarter(Lv, add, prop) {
     add(piece('sign', D.at, Hs.Y1 + 1.5, 0, (r, g) => nameSign(r, g, Hs, museum ? '#2c3e62' : '#6a3a22')));
     add(lanternThing(D.at + 16, Hs.Y1, Hs.h - 12, D.face));
     for (const k of [-18, 18]) add(planter(D.at + k, Hs.Y1 + 7, 0, k < 0 ? '#e87aa0' : museum ? '#c890ff' : '#f0d060'));
-    Lv.uses.push({ x: p[0], y: p[1], r: 14, label: '{key:interact} Enter ' + Hs.name, verb: 'Enter', house: Hs.id, use: () => enterHouse(Hs) });
+    Lv.uses.push({ x: p[0], y: p[1], r: 14, label: '{key:interact} ' + E.t('quarter.use.enter_' + Hs.id, null, 'Enter ' + Hs.name), verb: E.t('quarter.verb.enter', null, 'Enter'), house: Hs.id, use: () => enterHouse(Hs) });
   }
   // the green: a few trees toward the front (as the old town's), bushes, flowers, tufts on the open grass
   for (const [x, y, sz, c] of [[836, 528, 1.15, '#3e7448'], [948, 452, 1.2, '#3a6e44'], [986, 598, 1.1, '#447a48'], [958, 322, 1.15, '#3e7244']]) add(treeThing(x, y, sz, c));

@@ -5,6 +5,20 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.121.1 (2026-12-12)
+
+- **Emberdeep**: the Lantern Quarter's words are lines (M5; D140; `docs/HANDOFF-MUSEUM.md`): 66 of its own
+  (`src/emberdeep/57-quarter.lines.json`, `quarter.*`, each with a note for its translator: the houses, the signs and
+  plates, the uses' prompts, the panels' and the inbox's words and buttons, Copy a note's box, Wren) and the list's
+  prose through its `labs.*` lines, read with the English as the fallback. In the play file 52in1 translates them:
+  under its languages the quarter's panels and signs are in the player's, Emberdeep's own menus still English.
+- **Tools**: the play file's head carries the quarter's lines (96,110 B of 120,000); its boot puts the root's lines
+  block and 52in1's translations into Emberdeep's page as it writes it, and the build refuses a boot that spells a
+  script's or the head's closing tag (it sits raw in the root's head). `tools/quarter-test.mjs` gains the words
+  (group 7: every word of the quarter a line under `?lang=en-XA`).
+- **Docs**: D140; Emberdeep's DESIGN.md (the quarter's words, its suite in Testing); the README; the plan marked done
+  and folded in, staying for its section 8; `docs/HANDOFF-FINISH.md` lists it among the handoffs that go.
+
 ## 0.121.0 (2026-12-12)
 
 - **Emberdeep**: the play file's home (M4; D139; `docs/HANDOFF-MUSEUM.md`): `index.html`'s root boots Emberdeep, its

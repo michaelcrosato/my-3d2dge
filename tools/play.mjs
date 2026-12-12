@@ -74,7 +74,8 @@ export function prepare(html, ids, self = '') {
 
 /** the bootstrap, in the play file's head. On ?play=<id>, that page over the root. At the root, the home @play-boot
  *  names: 'emberdeep' writes Emberdeep's page over the root as it writes a pick, the address's hash kept (#town,
- *  #museum, a page's way home #<its id>: its places' routes), its splash showing while the file is read (D139); 'list',
+ *  #museum, a page's way home #<its id>: its places' routes), its splash showing while the file is read (D139), the
+ *  root's lines and translations put in its head (D140); 'list',
  *  or a list form of the address (?list, #list, #<section id>), is the list itself, window.__play for tools (its pages,
  *  as the file carries them). A home that doesn't start falls back to the list (D124's runner, pointed at Emberdeep):
  *  no Emberdeep once written, a step of its boot that fails, a boot that doesn't end in 30 s of the page's visible time,
@@ -115,6 +116,14 @@ function boot(ESC, MARK, LISTS, HOME) {
         made[el.dataset.vendor] = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
       }
       html = html.replace(/"play:(\/vendor\/[^"]+)"/g, (m, p) => JSON.stringify(made[p] || p));
+    }
+    // the home's words (D140): the root's lines block (the quarter's lines, the list's, the engine's) and the translations
+    // 52in1 adds beside it go into Emberdeep's page, just before its head's closing tag (its only one), so E.t reads them
+    // there. This code never spells that tag (it is in the root's head, which 52in1 reads up to the first one), nor a
+    // script's closing tag in full (the head's script would end there)
+    if (home) {
+      const blocks = ['game-lines', 'game-translations'].map(i => document.getElementById(i)).filter(Boolean).map(el => '<script type="application/json" id="' + el.id + '">' + el.textContent + '<\/script>\n').join('');
+      if (blocks) html = html.replace(/<\/head>/, m => blocks + m);
     }
     document.open(); document.write(html); document.close();
     // document.write never runs a module: each goes back in, in its order (not async: they run one after another)
@@ -190,5 +199,9 @@ export function pack(root, { lists = ['list'], home = 'list' } = {}) {
   for (const [, s] of texts) for (const m of s.matchAll(/"play:(\/vendor\/[^"]+)"/g)) add(m[1]);
   for (const l of libs) body += `<script type="text/plain" data-vendor="${l.path}" data-imports='${JSON.stringify(l.imports).replace(/'/g, '&#39;')}'>${esc(l.src)}</script>\n`;
   const args = [ESC, MARK, lists, home].map(v => JSON.stringify(v)).join(', ');
-  return { boot: `<script>(${boot.toString()})(${args});</script>`, body, pages: list, parts: own.length + shared.size, own: own.map(p => ({ file: p.file, hash: p.hash, bytes: Buffer.byteLength(p.body) })), libs: libs.length };
+  // the bootstrap sits raw in the root's head: a script's closing tag would end it there, and the head's own closing
+  // tag would end the head where 52in1 reads it, so its code never spells either in full (nor opens a comment)
+  const code = `(${boot.toString()})(${args});`, bad = /<\/script|<\/head|<!--/i.exec(code);
+  if (bad) throw new Error('tools/play.mjs: the bootstrap spells ' + bad[0] + ' (write it as <\\/script, a regular expression, or in two pieces)');
+  return { boot: `<script>${code}</script>`, body, pages: list, parts: own.length + shared.size, own: own.map(p => ({ file: p.file, hash: p.hash, bytes: Buffer.byteLength(p.body) })), libs: libs.length };
 }

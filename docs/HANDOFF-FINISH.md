@@ -6,7 +6,7 @@
 > repository: the handoff plans, the Labs page's lists, the decisions and feedback logs, the motion-capture ledger and
 > the doctrine check's notes. It is temporary: when a part is done, its line goes and its row in [Progress](#progress)
 > says where it landed; when none is left, this file goes, after `docs/HANDOFF-REVIEW.md`,
-> `docs/HANDOFF-CONTROLS.md` and `docs/HANDOFF-FRONT.md`.
+> `docs/HANDOFF-CONTROLS.md`, `docs/HANDOFF-FRONT.md` and `docs/HANDOFF-MUSEUM.md`.
 
 **In short.** Nothing is half-done in git: at v0.108.3 there is no other branch, no stash, no open pull request or
 issue, and the code holds no TODO. What is open comes in three kinds:
@@ -101,9 +101,10 @@ Yours to give. `docs/HANDOFF-COOP.md` was scrapped for it in v0.108.3; its text 
   D139) amended.
 - **D55:** the compact edition split, dropped or kept, as the owner says.
 - **A call the owner undoes:** reverted in its own commit; its decision says so.
-- **The handoffs:** a part done, its line goes. `docs/HANDOFF-REVIEW.md`, `docs/HANDOFF-CONTROLS.md` and
-  `docs/HANDOFF-FRONT.md` go when nothing in them is left (the front door's once each answer to its section 8 has
-  become a change), every reference to them repointed, and this file last.
+- **The handoffs:** a part done, its line goes. `docs/HANDOFF-REVIEW.md`, `docs/HANDOFF-CONTROLS.md`,
+  `docs/HANDOFF-FRONT.md` and `docs/HANDOFF-MUSEUM.md` go when nothing in them is left (the front door's and the
+  quarter's once each answer to their section 8 has become a change), every reference to them repointed, and this
+  file last.
 
 ## Done means
 
