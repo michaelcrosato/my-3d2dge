@@ -689,10 +689,11 @@ function QTR_buttons(X) {
   return B;
 }
 /** its layout at width w: the fonts, every line and button in place (from the panel's corner), its height. side: the
- *  words on the left and the buttons down the right (a short screen: a phone on its side) */
-function QTR_layout(X, w, side) {
-  const touch = !!TOUCH.el && ctlDevice() === 'touch', big = UI_tv() || UI_tall() || touch, f = big ? { outline: false } : { font: 'tiny', outline: false }, lh = big ? 9 : 7;
-  const tw = side ? Math.floor(w * .56) - 16 : w - 20, cx = 10 + tw / 2, kf = { font: 'tiny', outline: false }, e = X.entry, house = INSIDE[X.room] ? INSIDE[X.room].name : '', S = X.section;
+ *  words on the left and the buttons on the right (a short screen: a phone on its side); small: the words in the tiny
+ *  font (a short screen whose words would not fit in the normal one) */
+function QTR_layout(X, w, side, small) {
+  const touch = !!TOUCH.el && ctlDevice() === 'touch', big = !small && (UI_tv() || UI_tall() || touch), f = big ? { outline: false } : { font: 'tiny', outline: false }, lh = big ? 9 : 7;
+  const tw = side ? Math.floor(w * .54) - 16 : w - 20, cx = 10 + tw / 2, kf = { font: 'tiny', outline: false }, e = X.entry, house = INSIDE[X.room] ? INSIDE[X.room].name : '', S = X.section;
   const kick = E.font.wrap((house + '  •  ' + (S ? S.title : 'history')).toUpperCase(), tw, kf);
   const t2 = E.font.width(e.title, { scale: 2 }) <= tw, title = t2 ? [e.title] : E.font.wrap(e.title, tw);
   const made = ((X.n ? 'NO. ' + X.n + '  •  ' : '') + (X.history ? 'V0.113.0 TO V0.121.0' : e.made ? 'MADE ' + e.made : '')).toUpperCase();
@@ -702,33 +703,29 @@ function QTR_layout(X, w, side) {
   at.title = y; y += t2 ? 19 : title.length * 9 + 2;
   at.made = y; y += 11;
   at.words = y; y += words.length * lh + 6;
-  const pos = [];
-  if (side) {   // the buttons down the right, one a row
-    const bx = 10 + tw + 12, bw = w - bx - 10; let by = TOUCH.el ? Math.max(8, Math.ceil(UI.frame.barB) - 2) : 8;   // (clear of the touch bar's Back)
-    for (const b of B) { pos.push([bx, by, bw]); by += rh + gap; }
-    return { f, lh, kick, title, t2, made, words, B, rh, pos, at, cx, tw, h: Math.max(y, by) + 4 };
-  }
-  // PLAY and Back across the panel; the links two to a row where the panel is wide enough, one too long for half a row
-  // across it
-  const cols = w >= 250 ? 2 : 1, cw = Math.floor((tw - (cols - 1) * 6) / cols); let c = 0;
+  // the buttons: PLAY and Back across their room; the links two to a row where they fit, one too long for half a row,
+  // or alone in its row, across it. Their room: under the words, or (side) down the right, clear of the touch bar's Back
+  const bx0 = side ? 10 + tw + 12 : 10, bw0 = side ? w - bx0 - 10 : tw, cols = bw0 >= 180 ? 2 : 1, cw = Math.floor((bw0 - (cols - 1) * 6) / cols);
+  let by = side ? (TOUCH.el ? Math.max(8, Math.ceil(UI.frame.barB) - 2) : 8) : y, c = 0; const pos = [];
   B.forEach((b, i) => {
-    const wide = b.primary || i === B.length - 1 || E.font.width(b.label) > cw - 8;
-    if (wide) { if (c) { y += rh + gap; c = 0; } pos.push([10, y, tw]); y += rh + gap; return; }
-    const nx = B[i + 1], alone = c === 0 && (!nx || nx.primary || i + 1 === B.length - 1 || E.font.width(nx.label) > cw - 8);   // (a link alone in its row: across it)
-    if (alone) { pos.push([10, y, tw]); y += rh + gap; return; }
-    pos.push([10 + c * (cw + 6), y, cw]); if (++c === cols) { c = 0; y += rh + gap; }
+    const wide = cols === 1 || b.primary || i === B.length - 1 || E.font.width(b.label) > cw - 8, nx = B[i + 1];
+    const alone = !wide && c === 0 && (!nx || nx.primary || i + 1 === B.length - 1 || E.font.width(nx.label) > cw - 8);
+    if (wide || alone) { if (c) { by += rh + gap; c = 0; } pos.push([bx0, by, bw0]); by += rh + gap; return; }
+    pos.push([bx0 + c * (cw + 6), by, cw]); if (++c === cols) { c = 0; by += rh + gap; }
   });
-  if (c) y += rh + gap;
-  return { f, lh, kick, title, t2, made, words, B, rh, pos, at, cx, tw, h: y + 5 };
+  if (c) by += rh + gap;
+  return { f, lh, kick, title, t2, made, words, B, rh, pos, at, cx, tw, h: (side ? Math.max(y, by) : by) + 4 };
 }
 /** the panel's width and layout on a W x H screen: held upright it fills the width; where its one column is taller than
- *  the screen and the screen is wide (on its side), the words beside the buttons if that is shorter */
+ *  the screen, the words beside the buttons on a wide one (a phone on its side), then the words in the tiny font, the
+ *  layout that fits (or, fitting none, the shortest) */
 function QTR_fit(W, H) {
   const X = QTR_PANEL.X; if (!X) return null;
-  const w1 = UI_tall() ? W - 8 : Math.min(W - 8, UI_tv() ? 340 : 290), L1 = QTR_layout(X, w1, false);
-  if (L1.h <= H - 8 || W < 400) return { w: w1, L: L1 };
-  const w2 = Math.min(W - 8, 520), L2 = QTR_layout(X, w2, true);
-  return L2.h < L1.h ? { w: w2, L: L2 } : { w: w1, L: L1 };
+  const w1 = UI_tall() ? W - 8 : Math.min(W - 8, UI_tv() ? 340 : 290), w2 = Math.min(W - 8, 520), tries = [[w1, false, false]];
+  if (W >= 400) tries.push([w2, true, false], [w2, true, true]); else tries.push([w1, false, true]);
+  let best = null;
+  for (const [w, side, small] of tries) { const L = QTR_layout(X, w, side, small); if (L.h <= H - 8) return { w, L }; if (!best || L.h < best.L.h) best = { w, L }; }
+  return best;
 }
 queueMicrotask(() => UI.def('exhibit', { title: null,
   w: (W, H) => { const F = QTR_fit(W, H); return F ? F.w : 200; },
@@ -850,4 +847,4 @@ TOWN.route = link => {
   return X ? { inside: X.room, at: X.key } : null;
 };
 /** for tests and tools (window.__ed.TOWN.quarter): the open panel, an exhibit's buttons, the places and the museum's plan */
-TOWN.quarter = { panel: QTR_PANEL, buttons: X => QTR_buttons(X).map(b => b.label), places: QTR_places, museum: QTR_museum, fill: QTR_fill, lens: QTR_LENS, href: QTR_href };
+TOWN.quarter = { panel: QTR_PANEL, buttons: X => QTR_buttons(X).map(b => b.label), places: QTR_places, museum: QTR_museum, fill: QTR_fill, lens: QTR_LENS, href: QTR_href, fit: QTR_fit };

@@ -327,7 +327,7 @@ for (const [name, vp, ctx] of [['390x844 with touch', { width: 390, height: 844 
     const e = __ed, out = [], sc = e.game.screen;
     for (const X of e.ED.L.places) {
       e.UI.closeAll(); e.UI.open('exhibit', { X }); e.game.advance(1 / 60, { draw: true });
-      const P0 = e.UI.panels.exhibit, W = e.game.W, H = e.game.H, w = P0.w(W, H), h = P0.h(W, H), n = e.TOWN.quarter.buttons(X).length;
+      const P0 = e.UI.panels.exhibit, W = e.game.W, H = e.game.H, w = P0.w(W, H), F = e.TOWN.quarter.fit(W, H), h = F.L.h, n = e.TOWN.quarter.buttons(X).length;
       const btn = e.UI.hot.filter(r => r.label && r.click && r.w > 30 && r.h < 80), css = Math.min(...btn.map(r => r.h)) * (sc.S || 1) / (sc.dpr || 1);
       out.push({ key: X.key, fits: w <= W && h <= H - 8 && btn.length === n, n, drawn: btn.length, css: Math.round(css), words: e.UI.prompt });
     }
