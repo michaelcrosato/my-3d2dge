@@ -5,6 +5,46 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.140.0 (2026-12-12)
+
+- **Engine**: the roaming hero swings from a point (`hero.swingFrom(x, y, z)`; the grapple hook, the ring and the
+  vine of the 3D adventure games, in a ground view). A rope runs from the point to its hands, as long as the
+  distance when it takes hold. In the air it is a weight on a rope: it swings under the point, the stick pumps the
+  swing (with it the swing builds, against it it dies, across it it turns), a jump press lets go with its speed
+  and a hop, a crouch press just lets go (`hero.release(up)` from a game's code), and so do its feet coming down
+  once the rope has held it in the air (`hero.swinging.keep = true` keeps it tied). Flung, it keeps its speed
+  until it lands, the stick steering and braking, and a fall is counted from where it let go.
+- **Engine**: on its feet with the rope in hand it walks, runs and jumps as ever, as far as the rope lets it, and
+  is held back at its end; off an edge it swings. A fourth argument `len` shorter than the distance reels it in at
+  `swingReel` (60 a second), along the ground and then up off it (a hoist to a ring overhead), and a longer one
+  pays out. `hero.swinging` is the point, `{ x, y, z, L, len, taut }` (null with no rope), and a game writes it as
+  it likes: `len` to climb or pay out, `x`, `y` and `z` to move the point (a hook on a crane). A wall stops the
+  body and the rope goes on holding; a rope that a wall keeps it from following lets go. A hit, a hazard, water it
+  swims in, an action, a respawn and being picked up end it, and it drops a thing it carries to take hold. On the
+  rope it does not twirl, dive, stomp, glide, pick things up, shove or catch ledges; let go, a ledge catches it,
+  and a twirl off the hop is a spin jump. `tire.swing` is the stamina a second in the air on the rope costs (0 by
+  default); `swingPump` (130), `swingHop` (half a jump) and `swingZ` (33: its hands over its feet; a heroic rig
+  38, bulky 35, skeleton 36, each times its size) tune it.
+- **Animation**: on the rope `rigState()` carries the rig's swing pose, both hands up and the body in line with
+  the rope whichever way it faces; a slack rope that has not yet held it leaves it its own look. The game draws
+  the rope, from the point to `rig.hand('R')` (the guide has the lines).
+- **Engine**: the swing's limits: the body is a point under its hands (a wall stops its middle, not its feet swung
+  out), there are no ceilings, the rope itself passes through walls, and a swing gives back a little less height
+  than it began with: to cross a pit between banks of one height, reel in as it goes (a `len` some 15 shorter) or
+  let `ledge: true` catch the far lip. Not in the agent edition.
+- **Engine**: what changes for a game made on 0.139.1: every `E.Mover` has the own key `swinging` (null) and the
+  methods `swingFrom` and `release`; `swingFrom` returns true or false, where the Platformer's side-view
+  `swingFrom(x, z)` returns the hero. Nothing else: a game that takes no rope plays as in 0.139.1 state for state,
+  joint for joint and pixel for pixel through 351000 steps of random play of both bodies, and through 240000 more
+  among solids. Every kit grew 17 to 24 bytes, and the stealth kit, which has the Mover, 1256 (the card's line and
+  the Mover's calls into the part: the part itself stays out of a kit whose game takes no rope).
+- **Tools**: `npm run test:swing` (`tools/swing-test.mjs`, 101 checks, no browser): the pendulum against its
+  arithmetic (the rope's length held, its speed under the point, its period), the pump, every way of letting go,
+  walls, the leash on the ground, reeling, a moving point, what it refuses on the rope, what ends it, the figure
+  in line with the rope in every build and at twice the size, a game with no rope step for step with the part left
+  out, and 60000 steps of random play among walls, plateaus and water with every option on. With it the no-browser
+  suites are nineteen, 1524 checks.
+
 ## 0.139.1 (2026-12-12)
 
 - **Engine**: the metroidvania kit: a hit taken holding on (bars, a ledge, a rope, a wall, a ring's swing) costs life and

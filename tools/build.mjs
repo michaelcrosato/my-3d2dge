@@ -71,6 +71,7 @@ const DIET = [
   { part: 'moverstomp', sections: ['17k'], entries: ['stomp'], with: 'thirdperson' },   // the Mover's stomps (stomp(thing): down on a thing's top and sprung off it): only for a kit that calls stomp
   { part: 'movertwirl', sections: ['17l'], entries: ['twirl', 'twirlHit', 'twirling', 'twirled'], names: ['twirl', 'twirlPressed'], with: 'thirdperson' },   // the Mover's twirl (twirl(), twirlHit(thing): a whirl that hits what it touches, and lifts it once in the air): only for a kit that twirls
   { part: 'movershove', sections: ['17m'], entries: ['shoving', 'pulling', 'pushable', 'shoveStep'], names: ['shove', 'pushable'], with: 'thirdperson' },   // the Mover's shoves (a pushable solid pushed and pulled: the lean, the push, the grip, the drag): only for a kit that writes shove or pushable, or reads shoving
+  { part: 'moverswing', sections: ['17n'], entries: ['swingFrom', 'swinging'], with: 'thirdperson' },   // the Mover's swing (swingFrom(x, y, z, len): it hangs from a point on a rope and swings, pumps, reels and lets go): only for a kit that swings
   { part: 'bullets', sections: ['18'] },                      // E.Bullets, E.pattern
   { part: 'hash', sections: ['19'] },                         // E.SpatialHash
   { part: 'gpu', sections: ['22'], entries: ['enableGPU'] },  // GPU lighting: only through game.enableGPU

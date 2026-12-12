@@ -249,7 +249,7 @@ a.to-labs{font-size:13px;font-weight:400;margin-left:8px;color:var(--accent);tex
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.139.1  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.140.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -337,7 +337,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.139.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.140.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -9274,13 +9274,19 @@ class Mover extends Body {
      *  'jump' when a jump became a spin jump (twirl: section 17l), else false; shove: it pushes and pulls the solid
      *  shapes marked pushable (true; { pull: false } leaves the pull out, { grid: 16 } moves them in whole steps:
      *  section 17m); shoving: the solid its hands are on, or null; pulling: it is pulling that one; shoveStep: how far
-     *  the solid went this step; shoveSpeed, shoveDelay: a shoved solid's speed and the lean before it gives (30, .25) */
+     *  the solid went this step; shoveSpeed, shoveDelay: a shoved solid's speed and the lean before it gives (30,
+     *  .25); swinging: the point it hangs from on a rope ({ x, y, z, L: the rope's length now, len: the length it
+     *  reels to, taut: the rope is tight, keep: true keeps it tied when its feet come down }: swingFrom, section
+     *  17n), or null; swingZ: how high over its feet its hands hold the rope (33: the default rig's reach at size 1;
+     *  heroic 38, bulky 35, skeleton 36, each times the rig's size); swingPump: how hard the stick pumps a swing
+     *  (130); swingReel: how fast the rope shortens or pays out to len (60); swingHop: the upward speed a jump press
+     *  lets go with (jumpSpeed * .5); tire.swing: stamina a second in the air on the rope costs (0: none) */
     Object.assign(this, { walk: 50, run: 85, sprintSpeed: 125, sneak: 32, accel: 700, airAccel: 260, jumpSpeed: 220, coyote: .1, buffer: .12, climb: true, climbMax: 82,
       vault: 14, gapAssist: true, hopMax: 48, rollAt: 26, hurtAt: 72, turn: 14, facing: 0, crouch: false, sprinting: false, action: null, fell: 0, hurt: false,
       inHazard: false, lastSafe: null, climbAny: false, climbSpeed: 34, wall: null, glide: false, glideMin: 24, glideSink: 26, glideSpeed: 72, lift: 0, gliding: false,
       staminaMax: 0, staminaRegen: 35, tire: Object.assign({}, MOVER_TIRE), exhausted: false, acrobatics: false, trick: null, jumpN: 0, skidding: false, slammed: false, bonked: false,
       grab: false, holding: null, lifting: false, threw: false, lively: false, pushing: null, teetering: null, balancing: false, panting: false, fidget: null, idle: 0,
-      falling: 0, stun: 0, downed: false, mercy: 0, swim: false, swimming: false, splash: 0, ledge: false, hanging: null, caught: false, shimmySpeed: 22, stomped: false, stompN: 0, twirled: false, shove: false, shoving: null, pulling: false, shoveStep: 0 }, o);
+      falling: 0, stun: 0, downed: false, mercy: 0, swim: false, swimming: false, splash: 0, ledge: false, hanging: null, caught: false, shimmySpeed: 22, stomped: false, stompN: 0, twirled: false, shove: false, shoving: null, pulling: false, shoveStep: 0, swinging: null }, o);
     if (this.stamina === undefined) this.stamina = this.staminaMax;   // stamina: what is left (full to start)
     this._coy = 0; this._jb = 0; this._peak = this.z; this._land = 0; this._leap = false;
   }
@@ -9290,7 +9296,7 @@ class Mover extends Body {
    *  far (34) or as far as the walls of the map it steps on leave it. Returns the action, or null */
   dodge(dir, dist = 34) { if (this.action || !this.onGround || this.inHazard || this.stun > 0 || this.downed || this.swimming || this.hanging) return null; return this.play('roll', { dir: dir === undefined ? this.facing : dir, dist, map: this._m }); }
   /** back to the last safe spot (after water, a pit, a fall it shouldn't survive) */
-  respawn() { if (this.lastSafe) Object.assign(this, this.lastSafe); Object.assign(this, { vx: 0, vy: 0, vz: 0, onGround: true, action: null, inHazard: false, wall: null, gliding: false, stun: 0, downed: false, mercy: 0, _knUp: null, swimming: false, hanging: null }); this._peak = this.z; if (this.trick) this._acEnd(); if (this.holding && this._gbLet) this._gbLet(this.holding); return this; }
+  respawn() { if (this.lastSafe) Object.assign(this, this.lastSafe); Object.assign(this, { vx: 0, vy: 0, vz: 0, onGround: true, action: null, inHazard: false, wall: null, gliding: false, stun: 0, downed: false, mercy: 0, _knUp: null, swimming: false, hanging: null, swinging: null }); this._peak = this.z; if (this.trick) this._acEnd(); if (this.holding && this._gbLet) this._gbLet(this.holding); return this; }
   /** throw itself forward into a dive (acrobatics: section 17e), toward dir (an angle or [dx, dy]; default its facing): in
    *  the air, or off the ground it stands on. It lands sliding on its front; a jump then rolls it out onto its feet.
    *  Returns true when it dived */
@@ -9322,6 +9328,15 @@ class Mover extends Body {
   /** true once a twirl for each thing its arms reach: if (hero.twirlHit(foe)) hurt(foe). thing: anything with x, y, r
    *  and h (z: its feet, 0 by default); reach: how far past its own edge the arms reach (twirlReach: 8) */
   twirlHit(thing, reach) { return !!this._twHit && this._twHit(thing, reach); }
+  /** hang from a point (a grapple's hook, a ring, a branch, a vine: section 17n): a rope from (x, y, z) to its hands,
+   *  len long (the distance now by default; a shorter one reels it in, off the ground if need be). In the air it
+   *  swings as a weight on a rope: the stick pumps it, a jump press lets go with its speed and a hop, a crouch press
+   *  just lets go, and so do its feet coming down (swinging.keep = true keeps it tied). On the ground it walks and
+   *  jumps as ever, as far as the rope lets it. swinging is then the point. Returns true when it took hold: not
+   *  carried, knocked, in an action, afloat or in a hazard; false in a kit whose game never swings */
+  swingFrom(x, y, z, len) { return !!this._sgFrom && this._sgFrom(x, y, z, len); }
+  /** let go of the rope, keeping its speed (up: an upward speed added, a hop). Returns true when it was on one */
+  release(up) { return !!this._sgOff && this._sgOff(up || 0); }
   /** true while it twirls, 'jump' in a spin jump (section 17l) */
   get twirling() { return this._twT > 0 && !this._twNo() && (this._twS ? 'jump' : true); }
   /** a hit that lands (hits: section 17h). from: who or what hit it (anything with x and y: it is thrown the other way),
@@ -9351,6 +9366,7 @@ class Mover extends Body {
     if (sw) this._swPost(map);
     if (map && map.solids && !this._gbIn) this._lsOn(ls);   // (a last safe spot on a solid that then moves: section 21g)
     if (this.shove && this._shPost) this._shPost(dt, map);   // (a block it shoves: section 17m)
+    if (this.swinging && this._sgPost) this._sgPost(dt, map);   // (on its feet at a rope's end: section 17n)
     if (this._twStep && !this._gbIn) this._twStep(dt, ctl, v0);   // (a twirl: section 17l; v0: a jump is told by its rise)
     if (this.lively && this._lv && !this._gbIn) this._lv(dt, map);   // (the reactions read the finished step: section 17g)
     return this;
@@ -9368,7 +9384,7 @@ class Mover extends Body {
     if (this.grab && this._gbPre && !this._gbIn && this._gbPre(dt, map, ctl, view)) return this;   // (its hands full: section 17f)
     this.fell = 0; this.hurt = false; this._land = 0; this.caught = false;
     if (this.stomped || this.stompN || this._smT > 0) this._smNew(dt);   // (after a stomp: section 17k)
-    if (this.heldBy) { this.hanging = null; return this; }   // carried: its carrier places it (and it has let go of any lip)
+    if (this.heldBy) { this.hanging = this.swinging = null; return this; }   // carried: its carrier places it (and it has let go of any lip or rope)
     if (!this.lastSafe && map && this.onGround && !this.action && map.standable(this.x, this.y, this.z, this.r) && !(map.solids && map._under && (map._under(this) || 0).moved)) this.lastSafe = { x: this.x, y: this.y, z: this.z };   // (where it starts, before a jump on its first step; not on a solid that moves: section 21g)
     let mx = 0, my = 0, sprint = false, jumpPressed = false, crouchPressed = false, raw = [0, 0];
     const v = view || (E.current && E.current.view);
@@ -9379,6 +9395,7 @@ class Mover extends Body {
     } else if (ctl) { const m = ctl.move || [0, 0]; mx = m[0]; my = m[1]; raw = [m[0], m[1], true]; sprint = !!ctl.sprint; jumpPressed = !!ctl.jumpPressed; crouchPressed = !!ctl.crouch; if (ctl.crouch !== undefined && !this.wall && !this.hanging) this.crouch = !!ctl.crouch; }
     this._jb = jumpPressed ? this.buffer : Math.max(0, this._jb - dt); if (this._lgCD > 0) this._lgCD -= dt;
     this._lvX = mx; this._lvY = my; this._lvB = sprint || jumpPressed || crouchPressed;
+    if (this.swinging && this._sgStep && this._sgStep(dt, map, mx, my, jumpPressed, crouchPressed)) return this;   // (hung from a point: section 17n)
     if ((this.stun > 0 || this.downed || this.mercy > 0) && this._knStep && this._knStep(dt, map, jumpPressed)) return this;   // (knocked: section 17h)
     const ac = !!this.acrobatics && !!this._acro;   // (the acrobatic moves: section 17e)
     if (ac && (this.action || this.wall)) this._acEnd();
@@ -9412,7 +9429,7 @@ class Mover extends Body {
       this.vz = this.jumpSpeed; this.onGround = false; this._peak = this.z;
       if (ac) this._acJump(mx, my, moving);   // (which jump of the family it is: a chain's, a long jump, a flip)
     }
-    if (!this._leap) {
+    if (!this._leap && !(this._sgFl && this._sgFling && this._sgFling(dt, mx, my))) {   // (flung from a rope, it keeps its speed: section 17n)
       const top = !moving ? 0 : this.gliding ? this.glideSpeed * len : this.crouch ? this.sneak : this.sprinting ? this.sprintSpeed : len < .55 ? this.walk : this.run, a = (this.onGround ? this.accel : this.airAccel) * dt;
       const tx = moving ? mx / Math.hypot(mx, my) * top : 0, ty = moving ? my / Math.hypot(mx, my) * top : 0, dx = tx - this.vx, dy = ty - this.vy, dl = Math.hypot(dx, dy);
       if (dl <= a) { this.vx = tx; this.vy = ty; } else { this.vx += dx / dl * a; this.vy += dy / dl * a; }
@@ -9550,6 +9567,7 @@ class Mover extends Body {
     if (this.swimming && this._swRig) return this._swRig(extra);   // (afloat: section 17i)
     if ((this.stun > 0 || this.downed) && this._knRig) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, land: this._land }, this._knRig(), extra);   // (knocked: section 17h)
     if (this.hanging && this._lgRig) return this._lgRig(extra);   // (from a ledge: section 17j)
+    if (this.swinging && !this.onGround && (this.swinging._w || this.swinging.taut) && this._sgRig) return this._sgRig(extra);   // (hung on a rope: section 17n)
     if (this.wall) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, climb: true }, extra);
     if (this.gliding) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: 0, facing: this.facing, hang: true, hangZ: 36 }, extra);   // under the sail
     if (this._twT > 0 && !this._twNo()) return this._twRig(extra);   // (twirling: section 17l)
@@ -9615,7 +9633,7 @@ Object.assign(Mover.prototype, {
   // the dive: thrown forward, flat out (a: the way, its facing by default)
   _acDive(a) {
     const t = this.trick, g = this.onGround, J = this.jumpSpeed;
-    if (!this._ac('dive') || this.action || this.wall || this._acDv || t === 'dive' || t === 'slide' || t === 'slam' || this.stun > 0 || this.downed || this.swimming || this.hanging) return false;
+    if (!this._ac('dive') || this.action || this.wall || this._acDv || t === 'dive' || t === 'slide' || t === 'slam' || this.stun > 0 || this.downed || this.swimming || this.hanging || this.swinging) return false;
     if (a === undefined) a = this.facing;
     const v = Math.max(Math.hypot(this.vx, this.vy), this.diveSpeed || this.run * 1.6);
     this.vx = Math.cos(a) * v; this.vy = Math.sin(a) * v; this.vz = g ? J * .42 : Math.max(this.vz, 0) * .35 + J * .3; this.facing = a;
@@ -9748,7 +9766,7 @@ Object.assign(Mover.prototype, {
   },
   // take: see mover.take
   _gbTake(thing, reach) {
-    if (!thing || thing === this || thing.heldBy || this.holding || this.heldBy || !this.onGround || this.action || this.wall || this.gliding || this.trick || this.inHazard || this.stun > 0 || this.downed || this.swimming || this.hanging) return false;
+    if (!thing || thing === this || thing.heldBy || this.holding || this.heldBy || !this.onGround || this.action || this.wall || this.gliding || this.trick || this.inHazard || this.stun > 0 || this.downed || this.swimming || this.hanging || this.swinging) return false;
     const tr = thing.r === undefined ? 5 : thing.r, th = thing.h === undefined ? 10 : thing.h, tz = thing.z || 0, d = Math.hypot(thing.x - this.x, thing.y - this.y);
     if (d - this.r - tr > reach || tz > this.z + this.h + 4 || tz + th < this.z - HEIGHTS.step) return false;
     this.holding = thing; this.lifting = true; thing.heldBy = this; thing.thrown = thing.crashed = null; thing.vx = thing.vy = thing.vz = 0; if (thing.onGround !== undefined) thing.onGround = false;
@@ -9854,7 +9872,7 @@ Object.assign(Mover.prototype, {
   // each step, once the body has moved: what it is doing besides moving. It reads the step and moves nothing
   _lv(dt, map) {
     const mx = this._lvX || 0, my = this._lvY || 0, ml = Math.hypot(mx, my), moving = ml > .08, g = this.onGround, sp = Math.hypot(this.vx, this.vy);
-    const free = !this.action && !this.wall && !this.gliding && !this.trick && !this.holding && !this.heldBy && !this.inHazard && !this.thrown && !this._leap && !(this.stun > 0) && !this.downed && !this.swimming && !this.hanging && !this.shoving;
+    const free = !this.action && !this.wall && !this.gliding && !this.trick && !this.holding && !this.heldBy && !this.inHazard && !this.thrown && !this._leap && !(this.stun > 0) && !this.downed && !this.swimming && !this.hanging && !this.shoving && !this.swinging;
     const hold = (k, on, t) => (this[k] = on ? (this[k] || 0) + dt : 0) > t, min = this.dropMin === undefined ? 8 : this.dropMin;
     const low = (x, y) => !!map && this.z - map.heightAt(x, y) >= min;   // is (x, y) over a drop from where it stands?
     /** pushing: the wall face it stands pushing at (map.wall's: its facing is the angle into it), or null (section
@@ -10142,7 +10160,7 @@ Object.assign(Mover.prototype, {
     const r = this.r || 5, st = HEIGHTS.step, sp = Math.hypot(was[1], was[2]), ml = Math.hypot(mx, my), t = this.trick, dirs = [];
     const add = (x, y, k) => { const l = Math.hypot(x, y) || 1; dirs.push([x / l, y / l]); if (Math.abs(x) >= k * l && Math.abs(y) >= k * l) dirs.push([Math.sign(x), 0], [0, Math.sign(y)]); };   // (on a slant: also square at each wall it leans toward)
     if (this.hitWall && sp > 8) { this._lgH = .25; this._lgHd = [was[1] / sp, was[2] / sp]; } else if (this._lgH > 0) this._lgH -= dt;   // (a wall it has just met: it was going at it)
-    if (this._lgCD > 0 || this.holding || this.heldBy || this.inHazard || this.swimming || this.wall || this.thrown || this.stun > 0 || this.downed || t === 'slam' || t === 'dive' || t === 'slide' || t === 'rollout' || (this.tire.hang > 0 && this.exhausted)) return;
+    if (this._lgCD > 0 || this.holding || this.heldBy || this.inHazard || this.swimming || this.swinging || this.wall || this.thrown || this.stun > 0 || this.downed || t === 'slam' || t === 'dive' || t === 'slide' || t === 'rollout' || (this.tire.hang > 0 && this.exhausted)) return;
     if (was[0]) {   // off an edge without a jump: at a walk or slower it turns and lowers itself
       if (this.vz <= 0 && sp > 1 && sp <= this.walk * 1.15 && this._lgOn('lower')) {
         add(-was[1], -was[2], .2);
@@ -10243,7 +10261,7 @@ Object.assign(Mover.prototype, {
   // stomp(thing, o): see mover.stomp
   _smHit(thing, o) {
     if (!thing || thing === this || thing === this.holding || thing.heldBy || this.heldBy) return false;
-    if (this.onGround || this.action || this.wall || this.hanging || this.swimming || this.inHazard || this.downed || this.stun > 0) return false;
+    if (this.onGround || this.action || this.wall || this.hanging || this.swimming || this.swinging || this.inHazard || this.downed || this.stun > 0) return false;
     const t = this.trick; if (t === 'dive' || t === 'slide') return false;   // (head first)
     const tr = thing.r === undefined ? 5 : thing.r, th = thing.h === undefined ? 16 : thing.h, top = (thing.z || 0) + th, more = !!this.stomped, v = (more ? this._smF : this.vz) - (thing.vz || 0);   // (more: another thing on the step of a stomp, by the fall it had)
     if (!(v < 0)) return false;
@@ -10309,7 +10327,7 @@ Object.assign(Mover.prototype, {
   _twAsk() { this._twQ = true; return !(this._twT > 0) && !(this._twCD > 0) && !this._twNo(); },
   // may it not twirl now? 0: it may; 1: no; 2: no, it holds on to something (and a twirl in the air lifts it again)
   _twNo() {
-    if (this.wall || this.hanging || this.swimming) return 2;
+    if (this.wall || this.hanging || this.swimming || this.swinging) return 2;
     const t = this.trick;
     return this.action || this.gliding || this.stun > 0 || this.downed || this.inHazard || this.heldBy || this.thrown || this.holding || this.lifting || this._gbT > 0 || this.crouch || this._acFl || this._acBk > 0 || t === 'dive' || t === 'slide' || t === 'slam' || t === 'long' ? 1 : 0;
   },
@@ -10404,7 +10422,7 @@ Object.assign(Mover.prototype, {
       this.vx = G.ax * d / dt; this.vy = G.ay * d / dt; this.pulling = !!G.pull; this._shR = 1; turn(Math.atan2(G.pull ? -G.ay : G.ay, G.pull ? -G.ax : G.ax));
       this._fall(dt, map); return true;
     }
-    if (!map || !map.solids || !this.onGround || this.crouch || jumpPressed || this._jb > 0 || this.holding || this.gliding || this.trick || this.inHazard || this._leap || this._twT > 0) return this._shEnd();
+    if (!map || !map.solids || !this.onGround || this.crouch || jumpPressed || this._jb > 0 || this.holding || this.gliding || this.trick || this.inHazard || this._leap || this._twT > 0 || this.swinging) return this._shEnd();
     const ml = Math.hypot(mx, my), grip = !!ctl && (typeof ctl.move === 'function' ? !!ctl.map.pull && ctl.down('pull') : !!ctl.pull) && this._shOn('pull');
     if (!grip && ml < .3) return this._shEnd();
     const reach = grip ? 3 : 1.5, F = (this.shoving && this._shFace(map, reach, this.shoving)) || this._shFace(map, reach);
@@ -10436,6 +10454,145 @@ Object.assign(Mover.prototype, {
   _shRig() {
     const a = this._shA; if (!a) return null;
     return a[0] < 0 ? { pull: a[1], gripZ: a[4], facing: a[2] } : a[0] > 0 && !a[3] ? { push: a[1], gripZ: a[4], facing: a[2], run: .4 } : { push: a[1], gripZ: a[4], facing: a[2] };   // (straining at one that will not move, its feet work in place)
+  }
+});
+
+/* =============================================================================
+ * 17n. MOVER SWING  the ground views' body hangs from a point and swings, as the Platformer does (section 16b), by
+ *    the same names: a grapple's hook, a ring, a branch, a vine. hero.swingFrom(x, y, z, len) ties a rope from the
+ *    point to its hands (swingZ over its feet), len long: the distance now by default. swinging is then the point:
+ *    { x, y, z, L (the rope's length now), len (the length it reels to), taut, keep }.
+ *      in the air   it is a weight on a rope: it swings under the point, the stick pumps it (swingPump), and a rope
+ *                   gone slack lets it fall until it is tight again. A jump press lets go with its speed and a hop
+ *                   (swingHop; release(up) is the game's own way), a crouch press just lets go, and so do its feet
+ *                   coming down once the rope has held it in the air (swinging.keep = true keeps it tied). Flung,
+ *                   it keeps its speed until it lands (the stick steers and brakes it), and a fall is counted from
+ *                   where it let go.
+ *      on its feet  it walks, runs and jumps as ever, as far as the rope lets it: at its end it is held back, and
+ *                   a jump goes its own way until the rope is tight, then it swings.
+ *      reeling      a len shorter than the rope reels it in at swingReel, along the ground and then up off it (a
+ *                   hoist to a ring overhead); a longer one pays out. A game changes swinging.len as it likes (a
+ *                   climb up the rope), and moves the point by writing swinging.x, y and z (a hook on a crane).
+ *    A wall stops it and the rope goes on holding; a rope that a wall keeps it from following lets go. A hit, a
+ *    hazard, the water, an action, a ledge or a wall taken hold of and another body picking it up end it; it lets go
+ *    of a thing it carries to take hold. On the rope it does not twirl, dive, stomp, glide, pick things up, shove or
+ *    catch ledges. The figure: rigState's swing (both hands up on the rope, the body in line with it). Draw the rope
+ *    from the point to the rig's hands. tire.swing is the stamina a second in the air on the rope costs (0: none):
+ *    out of stamina it lets go. The body is a point under its hands: a wall stops its middle, not its feet swung out,
+ *    there are no ceilings, and the rope itself passes through walls. Not in the agent edition.
+ * ============================================================================= */
+if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the swing is its pose: a kit without the Platformer keeps it for this)
+Object.assign(Mover.prototype, {
+  // take hold (swingFrom's)
+  _sgFrom(x, y, z, len) {
+    if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z))) return false;
+    if (this.heldBy || this.action || this.stun > 0 || this.downed || this.inHazard || this.swimming) return false;
+    if (this.holding && this._gbLet) this._gbLet(this.holding);   // (it takes both hands)
+    if (this.trick && this._acEnd) this._acEnd();
+    if (this.shoving && this._shEnd) this._shEnd();
+    this.wall = this.hanging = null; this.gliding = this._leap = this.crouch = false; this._jb = 0; this._sgFl = this._sgG = 0; this._sgC = true;   // (a crouch held as it takes hold is no press)
+    const Z = this.swingZ === undefined ? 33 : this.swingZ, d = Math.max(4, Math.hypot(this.x - x, this.y - y, this.z + Z - z)), sp = Math.hypot(this.vx, this.vy), o = Math.hypot(x - this.x, y - this.y);
+    if (sp > 20) this.facing = Math.atan2(this.vy, this.vx); else if (o > 2) this.facing = Math.atan2(y - this.y, x - this.x);   // (it faces the way it goes, or the point)
+    this.swinging = { x, y, z, L: d, len: len > 0 ? Math.max(4, len) : d, taut: false, _w: false };
+    return true;
+  },
+  // let go (release's): its speed is its own again, and a fall is counted from here
+  _sgOff(up) {
+    if (!this.swinging) return false;
+    this.swinging = null; this._peak = this.z;
+    if (up > 0) { this.vz = (this.onGround ? 0 : this.vz) + up; this.onGround = false; }
+    if (!this.onGround) this._sgFl = 1;
+    return true;
+  },
+  // the stick in free flight (flung, or on a slack rope): it steers and brakes, and adds no speed past a run
+  _sgSteer(dt, mx, my) {
+    const ml = Math.hypot(mx, my); if (!(ml > .08)) return;
+    const s0 = Math.hypot(this.vx, this.vy), a = this.airAccel * dt; this.vx += mx / ml * a; this.vy += my / ml * a;
+    const s1 = Math.hypot(this.vx, this.vy), cap = Math.max(s0, this.run); if (s1 > cap) { this.vx *= cap / s1; this.vy *= cap / s1; }
+  },
+  // flung from a rope (step's): its speed stays its own until it lands or opens a glide. True while it flies
+  _sgFling(dt, mx, my) {
+    if (this.onGround || this.gliding) { this._sgFl = 0; return false; }
+    this._sgSteer(dt, mx, my); return true;
+  },
+  // one step on a rope (step's): true when the rope had the step, false when the body's own step goes on (on its
+  // feet, or let go by what else has it)
+  _sgStep(dt, map, mx, my, jumpPressed, crouchPressed) {
+    const S = this.swinging, Z = this.swingZ === undefined ? 33 : this.swingZ;
+    const drop = crouchPressed && !this._sgC; this._sgC = crouchPressed;   // (a press: an intent holds its crouch down)
+    if (this.action || this.wall || this.hanging || this.swimming || this.stun > 0 || this.downed || this.inHazard) { this.swinging = null; this._peak = this.z; return false; }
+    if (!(dt > 0)) return true;
+    if (S.len > 0) S.L = approach(S.L, Math.max(4, S.len), (this.swingReel === undefined ? 60 : this.swingReel) * dt);
+    const hx = this.x - S.x, hy = this.y - S.y, hz = this.z + Z - S.z, d0 = Math.hypot(hx, hy, hz);
+    // on its feet, the point within the rope's reach: it walks, and _sgPost holds it back at the rope's end (a rope
+    // reeled shorter than the point is high lifts it once it is all but under the point). Off its feet on a slack
+    // rope that has not yet held it in the air (a jump with the rope in hand): its own step too, until the rope is tight
+    if (this.onGround ? S.L >= -hz && !(S.len < -hz && S.L * S.L - hz * hz < 100) : !S._w && d0 < S.L - 1) { if (this.onGround) S._w = false; S.taut = false; this._sgG = 1; return false; }
+    S._R = undefined;
+    if (!(d0 <= S.L + 12)) return !this._sgOff(0);   // (too far for the rope: it was moved, or held back; or a number that is none)
+    if (jumpPressed || drop) {   // it lets go: a jump press with a hop, a crouch press without
+      this._jb = 0; this.crouch = false; this._sgOff(jumpPressed ? (this.swingHop === undefined ? this.jumpSpeed * .5 : this.swingHop) : 0); this._sgFl = 1;
+      this._fall(dt, map); return true;
+    }
+    if (this.tire.swing > 0 && !this._tire('swing', dt)) { this._sgOff(0); this._sgFl = 1; this._fall(dt, map); return true; }
+    if (this.trick && this._acEnd) this._acEnd();
+    this._leap = this.gliding = this.crouch = this.sprinting = false; this._coy = 0;
+    // the weight on the rope: its speed, gravity and the stick, then the rope's length
+    const g = this.gravity, ml = Math.hypot(mx, my);
+    if (this.onGround) this.vz = 0;
+    if (d0 < S.L - 1) this._sgSteer(dt, mx, my);   // (slack: free flight)
+    else {
+      const k = 1 - .2 * dt; this.vx *= k; this.vy *= k; this.vz *= k;
+      if (ml > .08) { const p = (this.swingPump === undefined ? 130 : this.swingPump) * clamp(-hz / d0, 0, 1) * Math.min(1, ml) * dt; this.vx += mx / ml * p; this.vy += my / ml * p; }   // (the pump: most under the point, none level with it)
+    }
+    let vz = this.vz - g * dt; const px = hx + this.vx * dt, py = hy + this.vy * dt, pz = hz + vz * dt, d = Math.hypot(px, py, pz);
+    S.taut = d >= S.L;
+    if (S.taut && d > 1e-6) { const q = S.L / d; this.vx = (px * q - hx) / dt; this.vy = (py * q - hy) / dt; vz = (pz * q - hz) / dt; }   // (held to the rope's length)
+    this.vz = vz + g * dt;   // (the Body's step takes its gravity off again)
+    if (this.onGround && vz > 0) this.onGround = false;   // (hoisted off its feet)
+    if (ml > .3) this.facing = approachAng(this.facing, Math.atan2(my, mx), this.turn * dt);
+    this._peak = this.z;
+    this._fall(dt, map);
+    if (this.swinging !== S) return true;   // (the game's own doing in the step: a respawn, another rope)
+    if (this.onGround) { if (S._w && !S.keep) { this.swinging = null; this._peak = this.z; } return true; }   // (its feet are down: a rope that held it in the air is let go, unless the game keeps it tied)
+    if (S.taut) S._w = true;
+    return true;
+  },
+  // its own step is over (update's): on its feet at the rope's end it is held back, and a rope reeled in draws it
+  // along; in the air the rope goes tight at its end, and the next step is the rope's
+  _sgPost(dt, map) {
+    const S = this.swinging, own = this._sgG; this._sgG = 0;
+    if (!S) return;
+    if (this.wall || this.hanging || this.action || this.swimming || this.heldBy) { this.swinging = null; return; }   // (what it took hold of in the step, or what took hold of it: the water it swung into)
+    if (!own) return;
+    const Z = this.swingZ === undefined ? 33 : this.swingZ, ox = this.x - S.x, oy = this.y - S.y, hz = this.z + Z - S.z;
+    if (!this.onGround) {
+      const d = Math.hypot(ox, oy, hz); S._R = undefined;
+      if (!(d > S.L)) return;
+      if (d > S.L + 24) { this.swinging = null; return; }   // (too far for the rope)
+      const q = S.L / d, nx = ox / d, ny = oy / d, nz = hz / d, vn = this.vx * nx + this.vy * ny + this.vz * nz;
+      this.x = S.x + ox * q; this.y = S.y + oy * q; if (hz < 0) this.z = S.z - Z + hz * q;   // (back to the rope's length: never down into the ground)
+      if (vn > 0) { this.vx -= vn * nx; this.vy -= vn * ny; this.vz -= vn * nz; }
+      if (this.trick && this._acEnd) this._acEnd();
+      this.gliding = this._leap = false;
+      if (map && map.collide) map.collide(this);
+      S.taut = true; return;
+    }
+    const R = Math.sqrt(Math.max(0, S.L * S.L - hz * hz)), R0 = S._R, d = Math.hypot(ox, oy);
+    S._R = R;
+    if (!(d > R + .01)) return;
+    if (d - R > 24) { this.swinging = null; return; }   // (too far for the rope)
+    const nx = ox / d, ny = oy / d, vn = this.vx * nx + this.vy * ny, pull = R0 > R && dt > 0 ? -Math.min((R0 - R) / dt, this.run) : 0;   // (reeled in, it comes along at a run at most)
+    this.x = S.x + nx * R; this.y = S.y + ny * R;
+    if (vn > pull) { this.vx += (pull - vn) * nx; this.vy += (pull - vn) * ny; }
+    if (pull < 0 && Math.hypot(this._lvX || 0, this._lvY || 0) < .3) this.facing = approachAng(this.facing, Math.atan2(-ny, -nx), this.turn * dt);
+    if (map && map.collide) map.collide(this);
+    S.taut = true;
+  },
+  // the rig's state on a rope (rigState's): both hands up, the body in line with the rope as it faces
+  _sgRig(extra) {
+    const S = this.swinging, Z = this.swingZ === undefined ? 33 : this.swingZ, c = Math.cos(this.facing), s = Math.sin(this.facing);
+    return Object.assign({ x: this.x, y: this.y, z: this.z, vx: 0, vy: 0, vz: 0, facing: this.facing, air: false, swing: clamp(Math.atan2((this.x - S.x) * c + (this.y - S.y) * s, Math.max(1, S.z - this.z - Z)), -1.5, 1.5) }, extra);
   }
 });
 
@@ -11951,7 +12108,7 @@ TileMap.prototype._carry = function (b, dt) {
   const s = b.riding, p = b._rdP, v = b._rdV;
   if (b._rdL) b._rdL = null;
   if (v) {
-    if (b.onGround || b.heldBy || b.action || b.wall || b.hanging || b.swimming || b.gliding || !(dt > 0)) b._rdV = null;   // (down again, or a move of its own has it)
+    if (b.onGround || b.heldBy || b.action || b.wall || b.hanging || b.swimming || b.gliding || b.swinging || !(dt > 0)) b._rdV = null;   // (down again, or a move of its own has it)
     else { b.x += v[0] * dt; b.y += v[1] * dt; }
   }
   if (!s) return;
@@ -13981,7 +14138,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/mode7.js ---- */
 /*!
-my-3D2dge module MODE7 v0.139.1: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
+my-3D2dge module MODE7 v0.140.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
