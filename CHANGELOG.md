@@ -5,6 +5,35 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.133.0 (2026-12-12)
+
+- **Animation**: the roaming hero swims. `new E.Mover({ swim: true })` and deep water (a blocked floor tagged
+  `'water'`; `swim: ['water', 'swamp']` names other tags) is a place to go instead of a hazard. It walks, jumps,
+  falls, rolls, dives or climbs down into the water and swims at the surface: level in the water, arms stroking,
+  legs fluttering, slower to turn and to gather way than ashore. It walks out where the shore is level; a jump
+  press climbs out onto a low bank, takes hold of a wall it can climb, or hops off the surface. The figure lies
+  clear of a wall or a bank at its head or its feet, and in the HD style its legs show faintly through the water
+  while rings spread from its chest.
+- **Engine**: `mover.swimming` is true while it is afloat, and `mover.splash` is 0..1 on the step it goes in or
+  comes out, harder from a fall (a ring, drops, a sound of your own). `swimSpeed` and `swimFast` set its speed
+  (.85 of its walk, and half as much again with sprint held), `swimReach` (26) the highest bank a jump press
+  climbs. Afloat it does not crouch, roll, dodge, dive, glide or pick things up, and what it carried drops at the
+  water's edge. A fall into water never hurts; a hit afloat is a flinch with no hop, and `{ down: true }` is no
+  knock-down. `lastSafe` stays ashore. `hero.tire.swim = 12` makes water tire it: out of stamina it goes under
+  (`inHazard`, then `respawn()`); with none set, floating refills stamina and sprinting afloat spends it.
+- **Engine**: water changed at run time (`map.setFloor`, `map.block`) is read on the swimmer's next step, and each
+  body has its own answer: a swimmer, a Mover without `swim` (stopped at the edge, in the hazard if it comes down
+  in the water) and a plain `E.Body` (put back ashore) share one map. Without `swim` nothing changes: both bodies
+  and their rigs are as they were in 0.132.2, state for state, joint for joint and pixel for pixel.
+- **Engine**: a kit carries the swimming only when its game writes `swim` or reads `swimming`. The kits in the
+  repository do not, so they grow by the API card's new line and their share of the small changes around it (150
+  to 708 bytes each). The agent edition does not have the Mover's swimming.
+- **Tools**: `tools/mover-swim-test.mjs` (79 checks: in and out on foot, a body that does not swim, its speeds,
+  every other way in, the jump press at a bank, a wall and open water, what it does not do afloat, hits, stamina,
+  which water counts and the map changing under it, the figure and its drawing in all six views, its head and feet
+  clear of a wall, and 24000 random steps with every option on), run by `npm run test:mover-swim` and by
+  `npm test`. It needs no browser.
+
 ## 0.132.2 (2026-12-12)
 
 - **Docs**: `docs/HANDOFF-FINISH.md` names D140 (the quarter's words are lines; Emberdeep's own menus stay English)
