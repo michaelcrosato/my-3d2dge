@@ -7,7 +7,8 @@ parts, M1 to M5, each one pull request (section 6). Facts carry the file and lin
 (`63119e2`); check each against the code before building on it, and fix this file in the same pull request where
 it's wrong. M1 checked them all at v0.117.1 (five were wrong or loose: corrected in place) and changed the code some
 of them cite: where it moved a line, section 2.3 says where it is at v0.118.0. M2 checked those it builds on at
-v0.118.1 (all held) and moved four lines of `90-scenes.js`: section 2.3 says where they are at v0.119.0.
+v0.118.1 (all held) and moved four lines of `90-scenes.js`: section 2.3 says where they are at v0.119.0. M4 checked
+those it builds on at v0.120.0 (all held) and rewrote them: section 2.3 says where they are at v0.121.0.
 
 ## Read this first
 
