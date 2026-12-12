@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  my-3D2dge (My "3D" 2D Game Engine), single-file edition v0.130.0 (dev-build)
+  my-3D2dge (My "3D" 2D Game Engine), single-file edition v0.131.0 (dev-build)
   https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
   AI MODELS: this one file is the whole engine, its documentation and 25 working games and an animation lab.
@@ -33,7 +33,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>my-3D2dge · single-file edition</title>
 <script type="text/markdown" id="my3d2dge-api">
-# my-3D2dge API card (v0.130.0)
+# my-3D2dge API card (v0.131.0)
 
 my-3D2dge ("My 3D 2D Game Engine") is a general-purpose retro-modern 2D game engine built for AI models. Use it to port, remaster, reimagine and remix games from the 8-bit to 64-bit eras (NES, SNES, Genesis, N64, PS1), or to make spiritual successors to them. Everything is drawn by code: no image or sound files. Characters are 3D skeletons drawn as pixel art, and the camera can be any classic 2D view.
 
@@ -232,14 +232,14 @@ With no code: a **pause menu** on pausable scenes (Resume, Settings, Controls, F
 - Built in: coyote time, jump buffering, variable jump height (let go early for a short hop), slopes and small steps (sticks to the ground going down), ladders (up / down), drop through one-way tiles (down + jump), optional double jump, wall jump and dash.
 - Further moves, each on request: `crouch` (down: half as tall, it crawls), `ledge` (catches a ledge falling past it; up climbs), `wallCling`, `momentum` (slopes, a roll, a charged dash); tile kinds `'water'` (it swims), `'rope'` (up grabs it), `'bars'` (it hangs and travels), grip `friction` (ice .15), `carry` (a conveyor), `bounce` (a spring), `crumble` and `respawn` (`level.update(dt)` each step); `hero.swingFrom(x, z)` (a grapple: a pendulum, jump lets go); draw `level.drawWater(r)` after the actors. State: `crouching`, `hanging`, `clinging`, `swimming`, `onRope`, `onBars`, `swinging`, `rolling`; `rigState()` poses them.
 - Acrobatics, on request (`acrobatics: true`, or `{ dive: false }` to leave one out): `chain` (a jump within .22 s of landing is higher: a double, then at a run a triple with a somersault), `long` (down then jump at a run: low and far), `backflip` (down then jump standing still: high and backward), `turnflip` (a jump out of a turn at speed: high, with a twist), `slam` (down in the air: it hangs, then drops fast; `slammed` is true the step it lands, a crumbling tile breaks at once, a jump as it recovers is higher), `dive` (the dash button in the air, or on the ground for a body with no dash; with a dash of its own, down + dash: forward and flat into a belly slide half as tall; a jump rolls out of it, a wall at speed is `bonked`). Read `trick` (`'double' | 'triple' | 'long' | 'backflip' | 'turnflip' | 'slam' | 'dive' | 'slide' | 'rollout'` or null), `jumpN` (1 to 3), `skidding`. Tune `chainBoost` (`[1.15, 1.32]` of `jump`), `longSpeed` (`run * 1.9`), `diveSpeed` (`run * 1.6`), `slamSpeed`, `slideGrip` (300). With `momentum`, down is its roll, so there is no long jump or backflip.
-- Lively, on request (`lively: true`, or `{ fidget: false }` to leave one out): reactions that show without changing how the body moves. `push` (walking into a wall on the ground it leans on it: `pushing` is the wall's side, 1 or -1), `teeter` (stopped with half its feet over a drop it wheels its arms: `teetering` the drop's side), `look` (up held standing still: `looking`; scroll the camera up on it), `fidget` (left alone it counts `idle` seconds and `fidget` names what it does: `'glance'` at 4 s, `'stretch'`, `'tap'`, then `'sit'` and `'doze'` where there is room; any input wakes it; `fidgetWait: 4` sets the start), `land` (a landing squashes by how fast it fell; `falling` counts the seconds of a fall, it flails past half a second, and `landedHard` is true the step it lands from one longer than `hardFall: .7`: shake the screen), `wall` (with `wallJump`: `wallSliding` is the wall's side while it slides down one, hand and foot on it, and a wall jump kicks off instead of flinching). `rigState()` poses them all. A game can ask the rig for the same poses itself (they are this section's: an engine that leaves the Platformer out has none of them, and says so): `push` and `wallslide` (the distance to the wall ahead of the body's middle), `teeter` (1 a drop ahead, -1 behind), `look`, `stretch: 0..1`, `tap`, `sit`, `doze`, `flail: 0..1`, and the two the ground views' body adds: `balance` (the arms out wide, tipping as it goes) and `pant` (bent over, the hands on the knees).
+- Lively, on request (`lively: true`, or `{ fidget: false }` to leave one out): reactions that show without changing how the body moves. `push` (walking into a wall on the ground it leans on it: `pushing` is the wall's side, 1 or -1), `teeter` (stopped with half its feet over a drop it wheels its arms: `teetering` the drop's side), `look` (up held standing still: `looking`; scroll the camera up on it), `fidget` (left alone it counts `idle` seconds and `fidget` names what it does: `'glance'` at 4 s, `'stretch'`, `'tap'`, then `'sit'` and `'doze'` where there is room; any input wakes it; `fidgetWait: 4` sets the start), `land` (a landing squashes by how fast it fell; `falling` counts the seconds of a fall, it flails past half a second, and `landedHard` is true the step it lands from one longer than `hardFall: .7`: shake the screen), `wall` (with `wallJump`: `wallSliding` is the wall's side while it slides down one, hand and foot on it, and a wall jump kicks off instead of flinching), `head` (its head looks up as it rises and down toward its landing, down a drop or a wall it slides on, up or down with up or down held, and left alone about it and out at the player: it is the rig's `lookAt`, so yours wins and `lookAt: null` holds it ahead). `rigState()` poses them all. A game can ask the rig for the same poses itself (they are this section's: an engine that leaves the Platformer out has none of them, and says so): `push` and `wallslide` (the distance to the wall ahead of the body's middle), `teeter` (1 a drop ahead, -1 behind), `look`, `stretch: 0..1`, `tap`, `sit`, `doze`, `flail: 0..1`, and the two the ground views' body adds: `balance` (the arms out wide, tipping as it goes) and `pant` (bent over, the hands on the knees).
 - Hands, on request (`grab: true`): `hero.take(thing)` picks up a box within reach of its side (6; `take(thing, 12)` reaches further; the box is `{ x, z, w, h }`, x its middle and z its foot: a crate, a bomb, a stunned enemy's body) and returns true when it took hold. It lifts the thing over its head (`holding` is the thing, `lifting` true for the .3 s that takes), then runs at `holdSpeed: .8` of its run, still jumps, and does no trick, crouch or climb. `hero.toss()` throws it ahead (straight up with up held or `{ up: true }`; `{ vx, vz }` your own speed) and returns it; `hero.putDown()`, or down on the ground, sets it down just ahead (behind when a wall or another solid is in the way; null with no room; `grab: { down: false }` keeps the key out of it). A ledge caught, a ladder, water and a knock let go of it. The thing has `heldBy` while held and is not solid then, so it can stay in the `solids` you pass; thrown, it has `thrown` (the thrower) and its speed in `vx`, `vz`: its fall and flight are yours (`level.move(thing, dt)` after your gravity does a box). A thrown `E.Platformer` flies on that speed with no input until it lands or meets a wall, and `crashed` (its thrower) is set that one step: hurt it there. `threw` is true the step after a throw. Numbers: `holdZ` (how high over its feet the thing rides: its height × 1.3 + 1, over a rig's head), `tossSpeed` (run × 2.3), `tossUp` (jump × .45). `rigState()` poses it; the rig's own keys are `hold: [ahead, up, halfWidth, height]` (the thing from the feet, in world units) and `toss: 0..1`.
 - Hits: `hero.knock(from, o)` lands a hit on it and returns true when it landed (`from`: who or what hit it, anything with an x, or the way it is thrown, -1 or 1; it is shoved back with a hop, turns to the blow and flinches without control for `stun: .3` s, or `{ down: true }` throws it down: it lands on its back, slides to a stop, lies `lie: .35` s and gets up by itself, at once and quicker on a jump press; `speed`, `up`, `mercy: .6`, `turn: false`, `force: true`). `hero.invulnerable` is true while it flinches, while it is `downed`, and for the `mercy` seconds after it has control again: `if (!hero.invulnerable && touching) { hp--; hero.knock(enemy); }`. A hit lets go of a ledge, a rope, bars, a wall, a swing, a ladder and whatever it carried, and ends a roll, a charge, a dash, a trick and a chain of jumps; a carried body takes none. In water a hard hit only dazes it; a spring it lands on throws it back onto its feet. The old call, `knock(dir, speed = 130, up = 170, stun = .3)` with a number, always lands and leaves no mercy. `rigState()` poses the flinch, the fall and the get-up; a game that moves the body itself clears the knock (`hero.downed = false; hero.mercy = 0`).
 - Moving platforms: `{ x, z, w, h, vx, vz }` boxes you move yourself and pass as `solids`; riders are carried.
 
 **Body** (top-down / isometric / brawler): `new E.Body({ x, y, r: 5, friction: 0, bounce: 0, gravity: 700 })`. Set `vx`, `vy`, then `body.update(dt, map)`. Also `push(ix, iy, iz)` (knockback), `jump(v)`, and `onGround`, `z`, `groundZ`, `hitWall`, `landed`, `bounced` (hit the ground and bounced: dust, a thud). Walls lower than your feet are walkable, so bodies can jump onto blocks.
 
-**Mover** (third person): `const mover = new E.Mover({ x, y })`; `mover.update(dt, map, game.input)` (input `'THIRDPERSON'`) or an AI's `{ move: [dx, dy], sprint, crouch, jumpPressed }`: it sprints, sneaks, climbs, vaults, leaps gaps, hops down and rolls; `climbAny: true` climbs any wall (jump at it; up the screen is up the wall; jump leaps up, crouch lets go; `mover.wall`, `map.wall(from, dir)`), `glide: true` glides (jump again in the air; `lift`: an updraft), `staminaMax: 100` (climbing, gliding and sprinting spend `mover.stamina`), `acrobatics: true` has the Platformer's jump family by the same names (`chain`, `long`, `backflip`, `turnflip`, `slam`: crouch is its down; `mover.dive()` on a button of yours; and `wallkick`: jump in the air at a wall; `trick`, `jumpN`, `slammed`, `bonked`), `grab: true` gives it hands (`mover.take(thing)`: an `E.Body` or another Mover in reach, lifted over its head; `mover.toss()` or `toss({ dir, speed, up, at: [x, y, z] })`; `mover.putDown()`, or crouch; `holding`, `lifting`, `threw`; the thing's `heldBy`, `thrown`, `crashed`; `holdZ: 33 * the rig's size`), `lively: true` has it show what it is doing besides moving, with no change to how it moves (or `{ fidget: false }` to leave one out: `push`, run head-on at a tall wall it leans in and shoves: `pushing` is the face, `map.wall`'s; `teeter`, stopped at the very edge of a drop it sways and wheels its arms: `teetering` is `[dx, dy]` toward the drop; `balance`, along a top one cell wide it holds its arms out: `balancing`; `tired`, out of stamina it stands bent over until most of its breath is back: `panting`; `fidget`, left alone it glances, stretches, taps, then sits and dozes where there is room: `idle`, `fidget`, `fidgetWait: 4`; `fall`, a fall past half a second flails: `falling`; `dropMin: 8` is how deep a drop counts); `mover.knock(from, o)` lands a hit on it (`from`: who or what hit it, anything with x and y, or the way it is thrown, an angle or `[dx, dy]`; it is shoved back with a hop and flinches without control for `stun: .3` s, or `{ down: true }` throws it flat on its back, it lies `lie: .35` s and gets up by itself, at once and quicker on a jump press; `speed`, `up`, `mercy: .6`, `turn: false`, `force: true`; it returns false when the hit missed: `mover.invulnerable` is true while it is knocked, for the `mercy` seconds after, and in a roll's safe part; `stun`, `downed`, `mercy`); `mover.dodge(dir, dist)` rolls (it stops at walls, the map's edge and water, as `mover.play('roll', { dir, dist })` does); `mover.inHazard` (it came down in deep water or a pit: `mover.respawn()` puts it back on `lastSafe`); `rig.update(dt, mover.rigState())`; `mover.play('takedown', { other })`, your own `E.ACTIONS`. Stealth: `E.sees(guard, hero, { map })` → `{ seen, exposure }`, `E.hears`, `new E.Suspicion()` (`update(dt, seen, hero)` → `'calm' | 'notice' | 'search' | 'alert'`), `r.sightCone(guard, { map })`, `r.marker(x, y, z, { label })`.
+**Mover** (third person): `const mover = new E.Mover({ x, y })`; `mover.update(dt, map, game.input)` (input `'THIRDPERSON'`) or an AI's `{ move: [dx, dy], sprint, crouch, jumpPressed }`: it sprints, sneaks, climbs, vaults, leaps gaps, hops down and rolls; `climbAny: true` climbs any wall (jump at it; up the screen is up the wall; jump leaps up, crouch lets go; `mover.wall`, `map.wall(from, dir)`), `glide: true` glides (jump again in the air; `lift`: an updraft), `staminaMax: 100` (climbing, gliding and sprinting spend `mover.stamina`), `acrobatics: true` has the Platformer's jump family by the same names (`chain`, `long`, `backflip`, `turnflip`, `slam`: crouch is its down; `mover.dive()` on a button of yours; and `wallkick`: jump in the air at a wall; `trick`, `jumpN`, `slammed`, `bonked`), `grab: true` gives it hands (`mover.take(thing)`: an `E.Body` or another Mover in reach, lifted over its head; `mover.toss()` or `toss({ dir, speed, up, at: [x, y, z] })`; `mover.putDown()`, or crouch; `holding`, `lifting`, `threw`; the thing's `heldBy`, `thrown`, `crashed`; `holdZ: 33 * the rig's size`), `lively: true` has it show what it is doing besides moving, with no change to how it moves (or `{ fidget: false }` to leave one out: `push`, run head-on at a tall wall it leans in and shoves: `pushing` is the face, `map.wall`'s; `teeter`, stopped at the very edge of a drop it sways and wheels its arms: `teetering` is `[dx, dy]` toward the drop; `balance`, along a top one cell wide it holds its arms out: `balancing`; `tired`, out of stamina it stands bent over until most of its breath is back: `panting`; `fidget`, left alone it glances, stretches, taps, then sits and dozes where there is room: `idle`, `fidget`, `fidgetWait: 4`; `fall`, a fall past half a second flails: `falling`; `head`, its head leads a turn, follows a jump, looks down a drop and at its feet on a beam, and about it when left alone; `dropMin: 8` is how deep a drop counts); `mover.knock(from, o)` lands a hit on it (`from`: who or what hit it, anything with x and y, or the way it is thrown, an angle or `[dx, dy]`; it is shoved back with a hop and flinches without control for `stun: .3` s, or `{ down: true }` throws it flat on its back, it lies `lie: .35` s and gets up by itself, at once and quicker on a jump press; `speed`, `up`, `mercy: .6`, `turn: false`, `force: true`; it returns false when the hit missed: `mover.invulnerable` is true while it is knocked, for the `mercy` seconds after, and in a roll's safe part; `stun`, `downed`, `mercy`); `mover.dodge(dir, dist)` rolls (it stops at walls, the map's edge and water, as `mover.play('roll', { dir, dist })` does); `mover.inHazard` (it came down in deep water or a pit: `mover.respawn()` puts it back on `lastSafe`); `rig.update(dt, mover.rigState())`; `mover.play('takedown', { other })`, your own `E.ACTIONS`. Stealth: `E.sees(guard, hero, { map })` → `{ seen, exposure }`, `E.hears`, `new E.Suspicion()` (`update(dt, seen, hero)` → `'calm' | 'notice' | 'search' | 'alert'`), `r.sightCone(guard, { map })`, `r.marker(x, y, z, { label })`.
 
 **Attack** (melee timing for swords, punches, kicks): `const slash = new E.Attack('slash')` (a move from `E.MOVES`, optionally with overrides: `new E.Attack('thrust', { reach: 10 })`) or a spec `{ a0, a1, z0, z1, reach, wind, active, recover }`. `if (input.buffered('attack') && slash.start()) input.consume('attack')`; `slash.update(dt)` (returns the phase that just began); `slash.hits(enemies, e => E.inArc(hero, facing, e, 22, 1.4), e => {...})` hits each target once per swing during `'active'` (moves wait until `hitAt: .35` of the swing, so hit-stop freezes the strike, not the wind-up); `rig.update(dt, { ..., attack: slash.state })`. Also `busy`, `active`, `cancel()`. **Combo**: `const combo = new E.Combo(['jab', 'cross', 'hook', 'uppercut'], { window: .3 })` (names, specs or Attacks); `combo.press()` starts or chains the next hit; `update`, `hits`, `state`, `step` work the same. **Knockback**: `E.knockback(attacker, target, 160, up)` pushes a Body (or anything with vx / vy) away.
 
@@ -250,7 +250,7 @@ With no code: a **pause menu** on pausable scenes (Resume, Settings, Controls, F
 ## Characters
 **Humanoid** (knights, heroes, soldiers, zombies): `new E.Humanoid({ size: 1.3, build: 'chibi' (default) | 'heroic' (tall) | 'bulky' (brawlers, bosses) | 'skeleton' (tint with colors.bone), weapon: 'sword' (the default) | 'gun' | 'staff' | null (fists) | a game's own (`E.Humanoid.weapon(id, { length, rest, draw(w) })`; `.hat(id, draw)`, `.pose(id, (J, w) => ...)`; `draw: { under, over }`; state `tilt`, `roll`), outfit: 'shirt' | 'tunic' | 'robe' | 'coat', hair: 'short' | 'spiky' | 'long' | 'ponytail' | 'bald', hat: 'cap' | 'pointed' | 'helmet' | 'band' | 'crown' (or { style, color }), sleeves: 'short' | 'long' | 'none', armor, hood (in colors.hair), cape: { len: 6, width: 5, seg: 2.5 }, eyeGlow, hunch, lean, style: 'hd' (default) | 'classic' (stick figures for huge crowds), colors: { skin, hair, cloth, coat, pants, boot, belt, trim, glove, cape, capeIn, metal, plate, hilt, eye, iris } })` (`metal` colors the weapon, `plate` the armor, defaulting to `metal`).
 - `rig.update(dt, { x, y, z, vx, vy, facing, dash, hurt, air, point, aim, attack })`. `facing` is an angle (side view: 0 = right, `Math.PI` = left). `air: true` tucks the legs for jumps; `point: true` holds a gun forward; `aim` tilts it (radians, + = up: `aim: .8` shoots diagonally up, `Math.PI / 2` straight up).
-- **Looking at things** (`lookAt`, the full engine): `rig.update(dt, hero.rigState({ lookAt: coin }))` turns the hero's head to a coin, a door, whoever is speaking; `guard.update(dt, { x, y, z, facing, lookAt: hero })` makes a guard's head follow the hero. `lookAt` is a thing (`{ x, y, z }`: one with a height `h` is looked at near its top, another rig at its head), a world point `[x, y, z]`, a ground direction `[dx, dy]` or `{ yaw, pitch }` in radians (yaw + toward the right hand, pitch + up). The head eases there, and back when the key is gone (about a third of a second), as far as a neck turns: 72 degrees to a side, 40 up, 34 down. For something behind, it looks over the shoulder the camera sees. Only the head turns (the face, hair, ears and hat with it; no joint moves), so it goes with every pose, attack and move, and it lets go by itself in a roll, a crawl, a swim, a flinch, on the ground and while a motion clip plays. `rig.headYaw` and `rig.headPitch` say where the head is turned now. Write the key as an option (`{ lookAt: thing }`): that is how a kit's build knows to keep it.
+- **Looking at things** (`lookAt`, the full engine): `rig.update(dt, hero.rigState({ lookAt: coin }))` turns the hero's head to a coin, a door, whoever is speaking; `guard.update(dt, { x, y, z, facing, lookAt: hero })` makes a guard's head follow the hero. `lookAt` is a thing (`{ x, y, z }`: one with a height `h` is looked at near its top, another rig at its head), a world point `[x, y, z]`, a ground direction `[dx, dy]`, `{ yaw, pitch }` in radians (yaw + toward the right hand, pitch + up) or `'camera'` (out at the player). The head eases there, and back when the key is gone (about a third of a second), as far as a neck turns: 72 degrees to a side, 40 up, 34 down. For something behind, it looks over the shoulder the camera sees. Only the head turns (the face, hair, ears and hat with it; no joint moves), so it goes with every pose, attack and move, and it lets go by itself in a roll, a crawl, a swim, a flinch, on the ground and while a motion clip plays. `rig.headYaw` and `rig.headPitch` say where the head is turned now. A lively body turns its head by itself (its reaction `head`); your `lookAt` wins. Write the key as an option (`{ lookAt: thing }`): that is how a kit's build knows to keep it.
 - **Moves** (`E.MOVES`, use them instead of hand-made specs; every one has anticipation, a committed strike with lunge / step / lean / twist, follow-through and a clean return to the stance, on every build and in every view):
   - blades and clubs: `slash backslash overhead rising thrust spin plunge twohand`;
   - fists: `jab` (left hand) `cross hook uppercut haymaker elbow`;
@@ -3409,7 +3409,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </script>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><span>Starting · my-3D2dge v0.130.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><span>Starting · my-3D2dge v0.131.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <canvas id="screen" role="img" aria-label="my-3D2dge game screen"></canvas>
   <button type="button" id="guideBtn" title="API card (?)">? API</button>
@@ -3437,7 +3437,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.130.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.131.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -3525,7 +3525,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.130.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.131.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -3775,7 +3775,7 @@ Object.assign(E, { clamp, lerp, approach, ease, wrap, wrapDiff, angDiff, lerpAng
    world, under the overlays; rot(spr, a, steps): a sprite turned (section 2b); frame(game, shx, shy): a split screen's
    viewports drawn (section 10j); pose(dt, s): the traversal moves' poses, on the rig (this; section 16c); pause(shell, acts):
    the pause menu's Save and Load (section 10k); FADES: the transitions by name (game.go's fade) */
-const HOOKS = { input: [], step: [], enter: [], draw: [], rot: null, frame: null, pose: null, head: null, pause: null }, FADES = {};
+const HOOKS = { input: [], step: [], enter: [], draw: [], rot: null, frame: null, pose: null, head: null, gaze: null, pause: null }, FADES = {};
 
 /* =============================================================================
  * 1b. MORE EASINGS  the rest of Penner's set, beside the core's (E.ease): in a section of its own, so a kit whose game eases
@@ -9169,8 +9169,9 @@ E.knockback = (from, target, speed = 160, up = 0) => {
  * 11b. HEAD TURN  a Humanoid's head turns to look at something, the hero's and anyone else's:
  *      rig.update(dt, hero.rigState({ lookAt: coin }))        guard.update(dt, { x, y, z, facing, lookAt: hero })
  *    lookAt: a thing ({ x, y, z }: one with a height h is looked at near its top, another rig at its head), a world
- *    point [x, y, z], a ground direction [dx, dy] (as E.Blob's look) or { yaw, pitch }, radians from straight ahead
- *    (yaw + toward the right hand, pitch + up). The head eases there and eases back when the key is gone (about a
+ *    point [x, y, z], a ground direction [dx, dy] (as E.Blob's look), { yaw, pitch }, radians from straight ahead
+ *    (yaw + toward the right hand, pitch + up), or 'camera': out of the screen, at the player (the way the rig was
+ *    last drawn from: side on it turns its face to you, seen from above it tips its head back). The head eases there and eases back when the key is gone (about a
  *    third of a second each way), as far as a neck turns: 72 degrees to a side, 40 up, 34 down. For something behind
  *    it looks over the shoulder the camera sees, and stays on that side until the thing is clearly on the other; for
  *    something right overhead or underfoot it tips and hardly turns.
@@ -9178,7 +9179,11 @@ E.knockback = (from, target, speed = 160, up = 0) => {
  *    moves (rig.J is as it was), so every pose, attack and clip keeps its shape. It lets go while the body is not
  *    upright (a roll, a dive, a swim, a crawl, knocked down), in a flinch and while a motion clip plays.
  *    rig.headYaw and rig.headPitch: where the head is turned now, radians (a game may read them: is it looking yet?).
- *    Write the key as an option ({ lookAt: thing }): that is how a kit's build knows to keep this section.
+ *    A lively body's head moves by itself (the reaction 'head' of sections 16c and 17g: new E.Platformer({ lively:
+ *    true }), new E.Mover({ lively: true })): its rigState() carries a lookAt of its own. A lookAt of the game's wins
+ *    (hero.rigState({ lookAt: coin })), and lookAt: null holds the head ahead.
+ *    Write the key as an option ({ lookAt: thing }), or ask for a lively body: that is how a kit's build knows to keep
+ *    this section.
  * ============================================================================= */
 const HEAD_YAW = 1.25, HEAD_UP = .7, HEAD_DOWN = .6, HEAD_W = 13;   // (the neck's limits, radians; the ease's rate, per second)
 // a spring with no overshoot, solved exactly (the same turn at any frame rate): [x, v] after dt on the way to t
@@ -9193,16 +9198,22 @@ HOOKS.head = function (dt, s) {
   if (w > 0) {
     const arr = Array.isArray(L), base = this.facing + this.spin;
     let near = 1;
-    if (arr ? L.length > 2 : L.yaw === undefined && L.pitch === undefined) {   // a point, or a thing: its head, or near its top
+    if (L === 'camera') { const v = this.lastView, cp = v ? v.pitchDeg * DEG : 0; if (v && cp < 1.5) ty = angDiff(base + (this._cheat || 0), Math.atan2(v.fy, v.fx)); tp = cp; }   // out of the screen: the way the view was drawn from last (ahead until it has been drawn)
+    else if (arr ? L.length > 2 : L.yaw === undefined && L.pitch === undefined) {   // a point, or a thing: its head, or near its top
       const hd = J.head, cb = Math.cos(base), sb = Math.sin(base), sz = o.size, tz = arr ? +L[2] || 0 : (+L.z || 0) + (L.J && L.J.head && L.o ? L.J.head[2] * (+L.o.size || 1) : (+L.h || 0) * .8);   // (its head in the world, by the body's own frame: the drawing's turn toward the camera is not a place)
       const dx = (arr ? +L[0] : +L.x) - this.x - (hd[0] * cb - hd[1] * sb) * sz, dy = (arr ? +L[1] || 0 : +L.y || 0) - this.y - (hd[0] * sb + hd[1] * cb) * sz, d = Math.hypot(dx, dy);
       ty = d > .5 ? angDiff(base, Math.atan2(dy, dx)) : this._hdRaw || 0; tp = Math.atan2(tz - this.z - hd[2] * sz, Math.max(d, 2));   // (right over or under it: the turn it had)
       near = clamp((d / sz - 1.5) / 4, 0, 1);   // (nearly overhead or underfoot: the side it is on hardly matters, so the head hardly turns, and right over it not at all)
     } else if (arr) ty = angDiff(base, Math.atan2(+L[1] || 0, +L[0] || 0));
-    else { ty = +L.yaw || 0; tp = +L.pitch || 0; }
+    else { ty = (+L.yaw || 0) * (L._cam ? this._camSide || 1 : 1); tp = +L.pitch || 0; }   // (_cam, a lively body's glance: + is the side the camera sees)
     if (!isFinite(ty + tp + near)) { ty = tp = 0; near = 1; }   // (a target with no place: straight ahead, never a NaN head)
     // behind it: over the shoulder it is already turned to, else the one the camera sees
-    if (Math.abs(ty) > 2.6) ty = (this._hdSide || (this._hdSide = Math.abs(y) > .2 ? Math.sign(y) : this._camSide || Math.sign(ty) || 1)) * Math.abs(ty); else this._hdSide = 0;
+    if (Math.abs(ty) > 2.6) {
+      const sd = this._hdSide || (Math.abs(y) > .2 && !this._hdBlind ? Math.sign(y) : this._camSide);
+      if (sd) { this._hdSide = sd; this._hdBlind = 0; }
+      else this._hdBlind = this._hdBlind || (Math.abs(y) > .2 ? Math.sign(y) : Math.sign(ty) || 1);   // (never drawn yet: no camera to choose by, so the nearer shoulder, held to until there is one; then it comes round to the camera's)
+      ty = (sd || this._hdBlind) * Math.abs(ty);
+    } else this._hdSide = this._hdBlind = 0;
     this._hdRaw = ty;
     ty = clamp(ty, -HEAD_YAW, HEAD_YAW) * w * near; tp = clamp(tp, -HEAD_DOWN, HEAD_UP) * w;
   }
@@ -9210,6 +9221,29 @@ HOOKS.head = function (dt, s) {
   if (!ty && Math.abs(a[0]) < .003 && Math.abs(a[1]) < .05) a[0] = a[1] = 0;   // (back to rest: exactly ahead again)
   if (!tp && Math.abs(b[0]) < .003 && Math.abs(b[1]) < .05) b[0] = b[1] = 0;
   this.headYaw = a[0]; this._hdVy = a[1]; this.headPitch = b[0]; this._hdVp = b[1];
+};
+// where a lively body left to itself looks: the reaction 'head' of the Platformer (section 16c) and the Mover (17g).
+// b: the body; st: the rig state its reactions made (what it is doing), or null; own: the body's own answer (down a
+// drop, up where the player looks), which wins; lead: how far its head leads a turn, radians. It returns st, with a
+// lookAt where the head has somewhere to look
+HOOKS.gaze = (b, st, own, lead = 0) => {
+  let L = own || null; st = st || {};
+  if (!L && !st.doze && !st.pant) {
+    const F = b.fidget, u = b._lvU || 0, i = b.idle || 0;
+    if (st.flail) L = { pitch: -.5 };   // a long fall: down at what is coming
+    else if (st.push) L = { pitch: -.3 };   // its head down, shoving
+    else if (F === 'stretch') L = { pitch: .5 * (st.stretch || 0) };
+    else if (F === 'tap') L = 'camera';   // tapping its foot, at whoever keeps it waiting
+    else if (F === 'glance') L = { yaw: .4 * Math.cos(u * TAU) * Math.sin(Math.min(1, u) * Math.PI) };   // the head goes first, the body after it
+    else if (!b.onGround) L = { yaw: lead, pitch: clamp(b.vz / (b.jumpSpeed || b.jump || 300), -1, 1) * (b.vz > 0 ? .45 : .55) };   // up as it rises, down at its landing as it falls
+    else if (lead) L = { yaw: lead };
+    else if (i > 1.7) {   // left alone it looks about: every 1.7 seconds somewhere else, or ahead again (the same looks at the same moments, run after run); its longer looks go the camera's way, since the other way shows the back of its head
+      const h = Math.sin(Math.floor(i / 1.7) * 91.7) * 9301.3, r = h - Math.floor(h), q = r * 37 % 1;
+      L = r < .42 ? null : r < .6 ? { yaw: .5 + .35 * q, pitch: .1 - .2 * q, _cam: true } : r < .78 ? { yaw: -.3 - .1 * q, pitch: .2 * q - .1, _cam: true } : r < .87 ? { yaw: .4 * q - .2, pitch: .32, _cam: true } : r < .93 ? { pitch: -.35 } : 'camera';
+    }
+  }
+  if (L) st.lookAt = L;
+  return st;
 };
 // the details drawn round the head (Sp(J.head, forward, right, up): the face, hair, ears, hats) turn with it, about the
 // top of the neck; a head that is not turned draws through the same function as before
@@ -11110,6 +11144,10 @@ E.Platformer = Platformer;
  *                crouch (landedHard: true that step; hardFall: the seconds that takes, .7)
  *      wall      a body with wallJump slides down a wall with a hand and a foot on it (wallSliding: the wall's side), and
  *                its jump off the wall kicks away instead of flinching
+ *      head      its head has a life of its own (section 11b's lookAt): it tips up as the body rises and down at its
+ *                landing as it falls, looks down a drop it teeters at (over its shoulder for one behind it), up or
+ *                down with the key held, about it while it is left alone, and out at the player while it taps its foot.
+ *                A lookAt of the game's wins: hero.rigState({ lookAt: coin })
  *    grab (true; { down: false }: the down key does not set the thing down) gives it hands. take(thing) picks up a box
  *    in reach ({ x, z, w, h }: a crate, a bomb, a stunned enemy's body) and lifts it over its head; it then runs at
  *    holdSpeed, jumps as ever and does no trick, crouch or climb. toss() throws the thing (ahead, or straight up with up
@@ -11426,9 +11464,16 @@ Object.assign(Platformer.prototype, {
     this.falling = free && !g && this.vz < 0 && !this.wallSliding && this._lvOn('land') ? (this.falling || 0) + dt : 0;
     if (!g) this._lvV = this.vz;
     this._lvG = g; this._lvKT -= dt; this._lvHard -= dt; this._lvKick -= dt;
+    this._lvUD = free ? (c.up ? 1 : c.down ? -1 : 0) : 0;   // (up or down held: where its head looks, the reaction 'head')
   },
-  // the rig's state for the reactions
+  // the rig's state for the reactions: how it stands, and where its head looks (the reaction 'head': section 11b)
   _lvRig() {
+    const st = this._lvPose();
+    if (!HOOKS.gaze || !this._lvOn('head')) return st;
+    const te = this.teetering * this.facing, ud = this._lvUD || 0;   // (down the drop: ahead of it, or over its shoulder)
+    return HOOKS.gaze(this, st, te ? { yaw: te > 0 ? 0 : Math.PI, pitch: -.5 } : this.looking ? { pitch: .45 } : this.wallSliding || (this._lvHard > 0 && this.onGround) ? { pitch: -.4 } : ud ? { pitch: .4 * ud } : null);
+  },
+  _lvPose() {
     if (this._lvKick > 0 && this.stun <= .12) return { hurt: false, reach: true };
     if (this.wallSliding) return { wallslide: this.w / 2, air: false };
     if (this.pushing) return { push: this.w / 2, run: .4 };
@@ -12108,7 +12153,8 @@ E.Action = Action;
  *    HANDS (grab: true): take(thing) picks up a body in reach and lifts it over its head, toss() throws it, putDown()
  *    sets it down: section 17f.
  *    REACTIONS (lively: true): it leans into a wall it runs at, teeters at the edge of a drop, holds its arms out along a
- *    beam, catches its breath when its stamina runs out, fidgets when left alone and flails in a long fall: section 17g.
+ *    beam, catches its breath when its stamina runs out, fidgets when left alone, flails in a long fall, and its head
+ *    looks where it is going: section 17g.
  *    HITS: knock(from) is a hit that lands: it is shoved back and flinches (stun); knock(from, { down: true }) throws it
  *    onto its back (downed) and it gets up again. Hits miss while it recovers and for a moment after (invulnerable,
  *    mercy): section 17h.
@@ -12672,8 +12718,13 @@ Object.assign(Mover.prototype, {
  *      fall      a long fall flails (falling: seconds it has been falling; past half a second the arms wheel)
  *      tired     once it has run out of stamina (exhausted), where it stops it bends over with its hands on its knees
  *                until most of its breath is back (panting)
- *    Sneaking, carrying, a trick, an action, a wall held, a glide and a hit's flinch show none of them. The edge of a
- *    drop is one deeper than dropMin (8).
+ *      head      its head has a life of its own (section 11b's lookAt): steered another way than it faces, the head
+ *                turns there before the body has come round (a game that sets facing itself gets none of that); it tips
+ *                up as the body rises and down at its landing as it falls, looks down a drop it teeters at and at its
+ *                feet on a beam, about it while it is left alone, and out at the player while it taps its foot. A
+ *                lookAt of the game's wins: hero.rigState({ lookAt: coin })
+ *    Sneaking, carrying, a trick, an action, a wall held, a glide and a hit's flinch show none of them, but the head: it
+ *    leads a turn and tips in the air while sneaking or carrying too. The edge of a drop is one deeper than dropMin (8).
  * ============================================================================= */
 if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the reactions are its poses: a kit without the Platformer keeps them for these)
 Object.assign(Mover.prototype, {
@@ -12722,9 +12773,19 @@ Object.assign(Mover.prototype, {
     this.fidget = fd;
     /** falling: seconds it has been falling free (past half a second it flails) (section 17g: lively) */
     this.falling = free && !g && this.vz < 0 && this._lvOn('fall') ? (this.falling || 0) + dt : 0;
+    this._lvF = this.facing;   // (the way its own step left it facing: a game that turns it itself gets no lead of the head)
   },
-  // the rig's state for the reactions (extra: the game's own, which wakes it)
+  // the rig's state for the reactions: how it stands, and where its head looks (the reaction 'head': section 11b)
   _lvRig(extra) {
+    const st = this._lvPose(extra);
+    if (!HOOKS.gaze || !this._lvOn('head')) return st;
+    const f = this.facing, T = this.teetering, mx = this._lvX || 0, my = this._lvY || 0;
+    let lead = 0;   // steered another way than it faces, its head is turned there first
+    if (f === this._lvF && Math.hypot(mx, my) > .08 && !this.pushing) { const d = angDiff(f, Math.atan2(my, mx)); lead = clamp(d * .85, -1.1, 1.1) * clamp(Math.abs(d) / (this.turn * .3), 0, 1); if (Math.abs(lead) < .1) lead = 0; }   // (less of it as the body's own turn nears its end: a quick body's head does not swing past the way it is going)
+    return HOOKS.gaze(this, st, T ? [this.x + T[0] * 16, this.y + T[1] * 16, this.z - 14] : this.balancing ? { yaw: lead, pitch: -.32 } : null, lead);
+  },
+  // (extra: the game's own, which wakes it)
+  _lvPose(extra) {
     if (extra && (extra.attack || extra.pose)) { this.idle = 0; this.fidget = null; }
     const f = this.facing, P = this.pushing, T = this.teetering;
     if (P) return { push: clamp((P.x - this.x) * Math.cos(P.facing) + (P.y - this.y) * Math.sin(P.facing), 3, 9), run: .4, facing: P.facing };
@@ -16237,7 +16298,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/arcade.js ---- */
 /*!
-my-3D2dge module ARCADE v0.130.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+my-3D2dge module ARCADE v0.131.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16481,7 +16542,7 @@ E.Arcade = Arcade;
 <script>
 /* ---- inlined from engine/modules/click.js ---- */
 /*!
-my-3D2dge module CLICK v0.130.0: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory
+my-3D2dge module CLICK v0.131.0: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -16901,7 +16962,7 @@ E.Click = Click;
 <script>
 /* ---- inlined from engine/modules/drive.js ---- */
 /*!
-my-3D2dge module DRIVE v0.130.0: cars on the ground plane, a race round a track, the drivers who race it
+my-3D2dge module DRIVE v0.131.0: cars on the ground plane, a race round a track, the drivers who race it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17149,7 +17210,7 @@ Object.assign(E, { Car, Race });
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.130.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.131.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -17466,7 +17527,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/fight.js ---- */
 /*!
-my-3D2dge module FIGHT v0.130.0: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
+my-3D2dge module FIGHT v0.131.0: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -18043,7 +18104,7 @@ E.FightSelect = FightSelect;
 <script>
 /* ---- inlined from engine/modules/gen.js ---- */
 /*!
-my-3D2dge module GEN v0.130.0: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
+my-3D2dge module GEN v0.131.0: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18229,7 +18290,7 @@ E.gen = gen;
 <script>
 /* ---- inlined from engine/modules/grid.js ---- */
 /*!
-my-3D2dge module GRID v0.130.0: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
+my-3D2dge module GRID v0.131.0: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18641,7 +18702,7 @@ E.Turns = Turns;
 <script>
 /* ---- inlined from engine/modules/mesh.js ---- */
 /*!
-my-3D2dge module MESH v0.130.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
+my-3D2dge module MESH v0.131.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18782,7 +18843,7 @@ E.Mesh = Mesh;
 <script>
 /* ---- inlined from engine/modules/mga.js ---- */
 /*!
-my-3D2dge module MGA v0.130.0: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code)
+my-3D2dge module MGA v0.131.0: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code)
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -18945,7 +19006,7 @@ E.MGA = {
 <script>
 /* ---- inlined from engine/modules/mode7.js ---- */
 /*!
-my-3D2dge module MODE7 v0.130.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
+my-3D2dge module MODE7 v0.131.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -19307,7 +19368,7 @@ E.Mode7 = Mode7;
 <script>
 /* ---- inlined from engine/modules/physics.js ---- */
 /*!
-my-3D2dge module PHYSICS v0.130.0: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
+my-3D2dge module PHYSICS v0.131.0: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -19677,7 +19738,7 @@ E.Physics = Physics;
 <script>
 /* ---- inlined from engine/modules/rewind.js ---- */
 /*!
-my-3D2dge module REWIND v0.130.0: time run backwards: the game's state kept a moment at a time, walked back on request
+my-3D2dge module REWIND v0.131.0: time run backwards: the game's state kept a moment at a time, walked back on request
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -19740,7 +19801,7 @@ E.Rewind = Rewind;
 <script>
 /* ---- inlined from engine/modules/rhythm.js ---- */
 /*!
-my-3D2dge module RHYTHM v0.130.0: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway
+my-3D2dge module RHYTHM v0.131.0: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -19950,7 +20011,7 @@ E.Rhythm = Rhythm;
 <script>
 /* ---- inlined from engine/modules/road.js ---- */
 /*!
-my-3D2dge module ROAD v0.130.0: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels
+my-3D2dge module ROAD v0.131.0: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -20142,7 +20203,7 @@ E.Road = Road;
 <script>
 /* ---- inlined from engine/modules/rooms.js ---- */
 /*!
-my-3D2dge module ROOMS v0.130.0: a world of rooms joined at their edges, the map of what was explored, gates and saves
+my-3D2dge module ROOMS v0.131.0: a world of rooms joined at their edges, the map of what was explored, gates and saves
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -20328,7 +20389,7 @@ E.World = World;
 <script>
 /* ---- inlined from engine/modules/rpg.js ---- */
 /*!
-my-3D2dge module RPG v0.130.0: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
+my-3D2dge module RPG v0.131.0: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -20666,7 +20727,7 @@ E.RPG = RPG;
 <script>
 /* ---- inlined from engine/modules/songs.js ---- */
 /*!
-my-3D2dge module SONGS v0.130.0: the songbook: the kits' best songs and more, and jingles, tagged by mood
+my-3D2dge module SONGS v0.131.0: the songbook: the kits' best songs and more, and jingles, tagged by mood
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -20823,7 +20884,7 @@ E.Songbook = Songbook;
 <script>
 /* ---- inlined from engine/modules/story.js ---- */
 /*!
-my-3D2dge module STORY v0.130.0: dialogue as data, flags and values, a quest log and emote balloons
+my-3D2dge module STORY v0.131.0: dialogue as data, flags and values, a quest log and emote balloons
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -21034,7 +21095,7 @@ E.Story = Story;
 <script>
 /* ---- inlined from engine/modules/strategy.js ---- */
 /*!
-my-3D2dge module STRATEGY v0.130.0: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
+my-3D2dge module STRATEGY v0.131.0: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: grid.
 
@@ -21492,7 +21553,7 @@ E.tooltip = (r, x, y, lines) => {
 <script>
 /* ---- inlined from engine/modules/terrain.js ---- */
 /*!
-my-3D2dge module TERRAIN v0.130.0: destructible ground in the side plane: carved and added, walked on, drawn in chunks
+my-3D2dge module TERRAIN v0.131.0: destructible ground in the side plane: carved and added, walked on, drawn in chunks
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 

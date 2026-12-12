@@ -5,6 +5,37 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.131.0 (2026-12-12)
+
+- **Animation**: a lively hero's head has a life of its own. With `lively: true` on a Platformer or a Mover, the
+  head looks up as the hero rises and down toward its landing, down the drop it teeters at (over its shoulder when
+  the drop is behind it), down in a long fall, down a wall it slides on and after a hard landing. A Platformer
+  looks up or down with up or down held, on the run and in the air; a Mover turns its head the way it is steered
+  before its body has come round (a slow, heavy body by a lot, a quick one barely) and watches its feet on a beam.
+  Left alone it looks about, the same looks at the same moments every run, its longer looks toward the camera; its
+  glance goes head first, its stretch tips the head back, and while it taps its foot it turns its face out of the
+  screen at the player. Dozing and out of breath, the head is left alone.
+- **Engine**: the new reaction is `head` (`{ lively: { head: false } }` leaves it out, and the hero then looks
+  exactly as it did in 0.130.0). It is the rig's `lookAt`, carried in `rigState()`: a `lookAt` of the game's wins
+  (`hero.rigState({ lookAt: coin })`), and `lookAt: null` holds the head ahead. It moves nothing: the body, its
+  reactions and every joint are as they were. A Mover that the game turns itself (it runs one way and faces
+  another) gets no lead of the head.
+- **Engine**: `lookAt: 'camera'` for any figure: it looks out of the screen at the player, by the view it was last
+  drawn in. Side on it turns its face to you, from right above it tips its head back, and before it has ever been
+  drawn it looks ahead.
+- **Engine**: fixed: a figure that looked at something behind it before it was first drawn could keep its head over
+  the shoulder the camera does not see. It now holds to one shoulder until there is a camera, then comes round to
+  the camera's.
+- **Engine**: a kit carries the head turn when its game asks for a lively body, as well as when it writes `lookAt`.
+  The kits in the repository do not ask, so they grow only by the API card's new lines and, in the three with the
+  Platformer, its share of the reaction (124 to 702 bytes each). The agent edition does not have the head turn or
+  the lively reactions.
+- **Tools**: `tools/lively-head-test.mjs` (87 checks: off unless asked, in the air, at a drop ahead and behind, each
+  body's own looks, the lead of a turn for quick and slow bodies, the idle looks and each fidget in all six views,
+  the game's own `lookAt` winning, the same run and the same joints with the head and without over 57600 random
+  steps, and every number a number), run by `npm run test:lively-head` and by `npm test`. It needs no browser.
+- **Docs**: `AI_GUIDE.md` and `API.md` describe the lively head and `'camera'`.
+
 ## 0.130.0 (2026-12-12)
 
 - **Animation**: a figure's head turns to look at something. `rig.update(dt, hero.rigState({ lookAt: coin }))` and
