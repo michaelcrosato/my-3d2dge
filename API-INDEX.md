@@ -1,4 +1,4 @@
-# my-3D2dge API index (v0.133.0)
+# my-3D2dge API index (v0.134.0)
 
 Every public name in `engine/my-3d2dge.js` and its modules (`engine/modules/`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: `new E.Game({ expand })`). Written by `node tools/api-index.mjs` from the engine itself; `doctrine-check` fails when a public name has no description here. Search it for a name; `API.md` and the agent edition's header are the overviews. † marks a name the agent edition (`my-3d2dge-agent.js`) doesn't have.
 
@@ -80,37 +80,37 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 1007 Body; E.Body: body
 - 1029 Actions; E.Action: action
 - 1051 17c. Mover; E.Mover: mover
-- 1114 17d. Perception; E.Suspicion: suspicion
-- 1131 Bullets; E.Bullets: shots
-- 1151 Spatial hash; E.SpatialHash: grid
-- 1161 Audio; game.audio
-- 1195 Backdrops; E.Backdrop: backdrop
-- 1203 21c. Props
-- 1208 21e. Shapes
-- 1220 Ui; E.Dialog: talk, E.Menu: menu
-- 1282 21d. Shell; E.Shell: shell
-- 1311 Gpu lighting (webgpu); game.gpu
-- 1332 Sessions
-- 1342 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1377 Module click: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory (engine/modules/click.js); E.Click: click, E.Walkbox: walkbox
-- 1422 Module drive: cars on the ground plane, a race round a track, the drivers who race it (engine/modules/drive.js); E.Car: car, E.Race: race
-- 1461 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1467 Module fight: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training (engine/modules/fight.js); E.FightAI: fightai, E.FightSelect: fightselect, E.FightStage: fightstage, E.Fighter: fighter, E.Match: match
-- 1548 Module gen: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed (engine/modules/gen.js)
-- 1559 Module grid: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns (engine/modules/grid.js); E.Fog: fog, E.Grid: grid, E.GridMover: gridmover, E.Turns: turns
-- 1618 Module mesh: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection (engine/modules/mesh.js); E.Mesh: mesh
-- 1628 Module mga: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code) (engine/modules/mga.js)
-- 1635 Module mode7: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance (engine/modules/mode7.js); E.Mode7: mode7
-- 1661 Module physics: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through (engine/modules/physics.js); E.Physics: physics
-- 1690 Module rewind: time run backwards: the game's state kept a moment at a time, walked back on request (engine/modules/rewind.js); E.Rewind: rewind
-- 1700 Module rhythm: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway (engine/modules/rhythm.js); E.Rhythm: rhythm
-- 1732 Module road: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels (engine/modules/road.js); E.Road: road
-- 1751 Module rooms: a world of rooms joined at their edges, the map of what was explored, gates and saves (engine/modules/rooms.js); E.World: world
-- 1780 Module rpg: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters (engine/modules/rpg.js); E.RPG: rpg
-- 1799 Module songs: the songbook: the kits' best songs and more, and jingles, tagged by mood (engine/modules/songs.js)
-- 1807 Module story: dialogue as data, flags and values, a quest log and emote balloons (engine/modules/story.js); E.Story: story
-- 1836 Module strategy: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays (engine/modules/strategy.js); E.Clock: clock, E.Strategy: strategy
-- 1883 Module terrain: destructible ground in the side plane: carved and added, walked on, drawn in chunks (engine/modules/terrain.js); E.Terrain: terrain
+- 1118 17d. Perception; E.Suspicion: suspicion
+- 1135 Bullets; E.Bullets: shots
+- 1155 Spatial hash; E.SpatialHash: grid
+- 1165 Audio; game.audio
+- 1199 Backdrops; E.Backdrop: backdrop
+- 1207 21c. Props
+- 1212 21e. Shapes
+- 1224 Ui; E.Dialog: talk, E.Menu: menu
+- 1286 21d. Shell; E.Shell: shell
+- 1315 Gpu lighting (webgpu); game.gpu
+- 1336 Sessions
+- 1346 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1381 Module click: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory (engine/modules/click.js); E.Click: click, E.Walkbox: walkbox
+- 1426 Module drive: cars on the ground plane, a race round a track, the drivers who race it (engine/modules/drive.js); E.Car: car, E.Race: race
+- 1465 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1471 Module fight: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training (engine/modules/fight.js); E.FightAI: fightai, E.FightSelect: fightselect, E.FightStage: fightstage, E.Fighter: fighter, E.Match: match
+- 1552 Module gen: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed (engine/modules/gen.js)
+- 1563 Module grid: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns (engine/modules/grid.js); E.Fog: fog, E.Grid: grid, E.GridMover: gridmover, E.Turns: turns
+- 1622 Module mesh: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection (engine/modules/mesh.js); E.Mesh: mesh
+- 1632 Module mga: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code) (engine/modules/mga.js)
+- 1639 Module mode7: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance (engine/modules/mode7.js); E.Mode7: mode7
+- 1665 Module physics: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through (engine/modules/physics.js); E.Physics: physics
+- 1694 Module rewind: time run backwards: the game's state kept a moment at a time, walked back on request (engine/modules/rewind.js); E.Rewind: rewind
+- 1704 Module rhythm: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway (engine/modules/rhythm.js); E.Rhythm: rhythm
+- 1736 Module road: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels (engine/modules/road.js); E.Road: road
+- 1755 Module rooms: a world of rooms joined at their edges, the map of what was explored, gates and saves (engine/modules/rooms.js); E.World: world
+- 1784 Module rpg: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters (engine/modules/rpg.js); E.RPG: rpg
+- 1803 Module songs: the songbook: the kits' best songs and more, and jingles, tagged by mood (engine/modules/songs.js)
+- 1811 Module story: dialogue as data, flags and values, a quest log and emote balloons (engine/modules/story.js); E.Story: story
+- 1840 Module strategy: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays (engine/modules/strategy.js); E.Clock: clock, E.Strategy: strategy
+- 1887 Module terrain: destructible ground in the side plane: carved and added, walked on, drawn in chunks (engine/modules/terrain.js); E.Terrain: terrain
 
 ## The engine object (E = My3D2dge)
 
@@ -119,7 +119,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.build: "dev-build"`: the commit this copy was built from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07')
 - `E.current: null`: the latest game made (My3D2dge.current, for tools and tests)
 - `E.name: "my-3D2dge"`: the engine's name, 'my-3D2dge'
-- `E.version: "0.133.0"`: the release (package.json, written everywhere by node tools/version.mjs)
+- `E.version: "0.134.0"`: the release (package.json, written everywhere by node tools/version.mjs)
 - `E.versionLabel()`: 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports
 - `E.warn(key, msg)`: one console warning per distinct problem, prefixed so tools (and people) can spot engine advice: warn(key, message)
 
@@ -1068,6 +1068,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.balancing = false`, `mover.falling = 0`, `mover.fidget = null`, `mover.idle = 0`, `mover.panting = false`, `mover.pushing = null`, `mover.teetering = null` †: what it shows now
 - `mover.bonked = false` †: a dive met a wall this step
 - `mover.buffer = .12` †: seconds a jump press is kept
+- `mover.caught = false` †: true on the step it takes hold of a lip
 - `mover.climb = true` †: climbs ledges (true)
 - `mover.climbAny = false` †: climbs any wall face (see the section's header)
 - `mover.climbMax = 82` †: the highest ledge it climbs
@@ -1083,17 +1084,20 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.glideMin = 24`, `mover.glideSink = 26`, `mover.glideSpeed = 72` †: how high over the ground it opens, how fast it sinks and flies
 - `mover.gliding = false` †: gliding now
 - `mover.grab = false` †: it has hands (true; { down: false }: crouch does not set the thing down: section 17f)
+- `mover.hanging = null` †: the face whose lip it hangs from (map.wall's), or null
 - `mover.holding = null` †: the thing it carries, or null
 - `mover.hopMax = 48` †: drops up to this deep are hopped down
 - `mover.hurtAt = 72`, `mover.rollAt = 26` †: fall heights that roll and that hurt
 - `mover.jumpN = 0` †: which jump of a chain this is (1 to 3; 0 on the ground once the chain is over)
 - `mover.jumpSpeed = 220` †: a jump's upward speed
 - `mover.lastSafe = null` †: the last spot it stood safely, for respawn()
+- `mover.ledge = false` †: it catches ledges (true; { lower: false } or { mantle: false } leaves a part out: section 17j)
 - `mover.lift = 0` †: an updraft's rising speed (a number, or a function of the mover)
 - `mover.lifting = false` †: it is lifting the thing or setting it down (it stands still)
 - `mover.lively = false` †: it shows what it is doing besides moving (true: every reaction; { fidget: false } leaves one out: section 17g)
 - `mover.mercy = 0` †: seconds hits still miss once it has control again
 - `mover.run = 85`, `mover.sneak = 32`, `mover.sprintSpeed = 125`, `mover.walk = 50` †: top speeds (world units a second)
+- `mover.shimmySpeed = 22` †: its speed along a lip, hand over hand (22)
 - `mover.skidding = false` †: it is turning back on its own run
 - `mover.slammed = false` †: a slam landed this step
 - `mover.splash = 0` †: 0..1 on the step it goes into the water or comes out of it, harder from a fall

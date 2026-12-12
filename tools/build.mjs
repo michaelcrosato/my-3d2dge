@@ -65,6 +65,7 @@ const DIET = [
   { part: 'moverlively', sections: ['17g'], entries: ['lively'], names: ['lively'], with: 'thirdperson' },   // the Mover's reactions (push, teeter, balance, tired, fidget, fall): only for a kit that writes or reads lively
   { part: 'moverhits', sections: ['17h'], entries: ['knock'], names: ['knock'], with: 'thirdperson' },   // the Mover's hits (knock: a flinch, a knock-down, the get-up, the mercy after): only for a kit that calls knock
   { part: 'moverswim', sections: ['17i'], entries: ['swim', 'swimming'], names: ['swim'], with: 'thirdperson' },   // the Mover's swimming (deep water open to it, the swim at the surface): only for a kit that writes swim or reads swimming
+  { part: 'moverledge', sections: ['17j'], entries: ['hanging'], names: ['ledge'], with: 'thirdperson' },   // the Mover's ledges (a lip caught, the hang, the shimmy, lowering off an edge): only for a kit that writes ledge or reads hanging
   { part: 'bullets', sections: ['18'] },                      // E.Bullets, E.pattern
   { part: 'hash', sections: ['19'] },                         // E.SpatialHash
   { part: 'gpu', sections: ['22'], entries: ['enableGPU'] },  // GPU lighting: only through game.enableGPU

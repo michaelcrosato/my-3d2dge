@@ -5,6 +5,34 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.134.0 (2026-12-12)
+
+- **Animation**: the roaming hero catches a ledge it falls just short of. `new E.Mover({ ledge: true })` and, in the
+  air, going or steered at a wall whose top is within reach of its hands (14 to 36 above its feet, over a drop), it
+  takes hold of the lip and hangs there at arm's length; a top nearer its feet it scrambles straight onto. Hanging,
+  the stick held toward the wall, or a jump press, pulls it up; held away, or a crouch press, lets go; a jump press
+  with the stick away kicks off backwards; along the wall it shimmies hand over hand, round outer and inner
+  corners, as far as the lip runs level. Walking off an edge at a walk or slower, it turns and lowers itself to
+  hang from it; a run goes over the edge as before.
+- **Engine**: `mover.hanging` is the face it hangs from (`map.wall`'s) or null, and `mover.caught` is true on the
+  step it takes hold (a sound, dust of your own). `shimmySpeed` (22) sets the shimmy; `{ lower: false }` leaves the
+  lowering out and `{ mantle: false }` the scramble. It catches up to about 60 degrees off square, with both hands
+  on the lip (at a lip's very end, a hand's width in). A fall that is caught does not hurt. It does not catch with
+  its hands full, knocked, afloat, in a slam, a dive or a slide, with its back to the wall, or for a moment after
+  letting go; a hit knocks it off, and it lets go when the lip goes (`map.set`), another body picks it up or the
+  game moves it away. With `climbAny` the stick held away takes hold of the face below. `hero.tire.hang = 10`
+  makes the grip tire: out of stamina it drops; with none set, hanging neither spends nor refills stamina.
+- **Engine**: without `ledge` nothing changes: both bodies and their rigs are as they were in 0.133.0, state for
+  state, joint for joint and pixel for pixel. A kit carries the ledges only when its game writes `ledge` or reads
+  `hanging` and has the Mover. The kits in the repository do not: the four with the Mover grow by the API card's
+  new line and the hooks for it (622 to 857 bytes each), the others by the name of the section they leave out (18
+  or 25 bytes). The agent edition does not have the Mover's ledges.
+- **Tools**: `tools/mover-ledge-test.mjs` (113 checks: the catch and its windows, a slant, a gap, the hang and its
+  controls, the shimmy round outer and inner corners and where it stops, lowering off all four edges, what stops a
+  catch, hits, stamina, respawn, the map changing under it, a body carried or moved away, a caught fall that does
+  not hurt, the figure and its drawing in all six views, and 88000 random steps across five sets of options), run
+  by `npm run test:mover-ledge` and by `npm test`. It needs no browser.
+
 ## 0.133.0 (2026-12-12)
 
 - **Animation**: the roaming hero swims. `new E.Mover({ swim: true })` and deep water (a blocked floor tagged
