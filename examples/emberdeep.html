@@ -46,14 +46,97 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.118.1</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.119.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
 </div>
+<!-- the list's data (src/labs.json) for the Lantern Quarter's museum and Workshop (src/emberdeep/57-quarter.js) -->
+<script type="application/json" id="labs-data">
+{"sections":[
+{"id":"check","title":"To check","short":"Check","about":"What only a person can judge: how it feels in the hands, how it sounds, how it plays on a real phone. Each card says what to do and what to look for, and its button opens the place. Tell Claude what you find (a line is enough); a card goes once it is checked.","empty":"Nothing waits for you.","entries":[
+{"key":"check/the_controls_standard_on_a_tv","slug":"the_controls_standard_on_a_tv","pid":"emberdeep","title":"The controls standard on a TV","what":"Sit at the sofa with a DualSense (or any controller) and play Emberdeep, then two or three kits from the home page (a racer, a shooter, the RPG, point-and-click with its new cursor). Then the same with a keyboard and mouse. Open Settings and Controls in each. Added with v0.107.0 (docs/CONTROLS.md).","look":"Do the prompts show ✕ ○ □ △ on the pad and your keys and mouse buttons on the keyboard, switching as you switch? Does Settings, Controls, Controller, Button symbols switch them to A B X Y? Can you read every menu from the sofa, and turn its tabs with L1 and R1? Do the keys feel like the genre on a PC, and does the mouse aim, click and move the focus where it should? With a DualSense allowed in 52in1, do the light bar and the triggers mean something?","href":"emberdeep.html","links":[]},
+{"key":"check/the_controls_standard_on_a_phone","slug":"the_controls_standard_on_a_phone","pid":"2d","title":"The controls standard on a phone","what":"Open the home page on your phone and play a few kits upright, then on their side: a brawler or Emberdeep, the shooter, a racer, the RPG. Added with v0.107.0 (docs/CONTROLS.md).","look":"Does a swipe put away a dialogue, a notice and a menu? Do the buttons sit under your thumb (a pad-like diamond where there are four), appear only when they have something to do, and take several fingers at once? Do the assists help without playing for you: the basic attack in Emberdeep, the shooter firing, the racers holding the throttle? Does Settings, Controls, Touch, Touch assists turn them off?","href":"../dist/my-3d2dge.html","links":[]},
+{"key":"check/roguelike_on_your_phone","slug":"roguelike_on_your_phone","pid":"2d","title":"Roguelike on your phone","what":"Open it on your phone and play a floor or two: tap a cell to walk there, hold the stick to step, WAIT, POTION and SCROLL at the side. Added with v0.63.0 (Milestone 2).","look":"Does a tap walk where you meant? Are the buttons in reach of a thumb? Can you read the crypt in the dark (the torchlight, the fog over what you saw before)? Does a run feel fair: bats twice your speed, slimes half?","href":"../dist/kits/my-3d2dge-roguelike.html#roguelike","links":[["Iso view","../dist/kits/my-3d2dge-roguelike.html#roguelike","iso_view"]]},
+{"key":"check/puzzle_how_the_blocks_handle","slug":"puzzle_how_the_blocks_handle","pid":"2d","title":"Puzzle: how the blocks handle","what":"Play BLOCKS for a few minutes with the keys (arrows, Space drop, C hold), then on your phone (drag, tap, flick down, flick up); then a round of PAIRS. Added with v0.63.0 (Milestone 2).","look":"Does it handle like a modern Tetris: the auto-shift when you hold a side, the turn by a wall (kicks), time to slide a piece once it lands? On the phone, does a flick drop or hold every time, and never by mistake? In PAIRS, does a chain feel worth it?","href":"../dist/kits/my-3d2dge-puzzle.html#puzzle","links":[]},
+{"key":"check/arcade_do_the_three_classics_feel_right","slug":"arcade_do_the_three_classics_feel_right","pid":"2d","title":"Arcade: do the three classics feel right?","what":"Play each cabinet for a few minutes, on the keys or a pad (arrows, Space fires; in ROCKS up thrusts, X warps), then once on your phone. Press C (a pad's Y) in a game to switch to the classic look and back. Lose all your lives once to see the continue, the letter wheel and the table; leave the cabinet alone for 20 seconds to see the demo. Added with v0.64.0 (Milestone 3).","look":"MAZE: does a turn pressed early happen at the next corner, and do the four wisps feel different (one chases, one cuts you off, one flanks, one is shy)? FORMATION: do the dives look like Galaga's swoops, and is it fair? ROCKS: do thrust and drift feel weighty, and do the glowing lines read well? Is the remaster or the classic look better, and are the cabinet's sides too busy?","href":"../dist/kits/my-3d2dge-arcade.html#arcade","links":[["Maze","../dist/kits/my-3d2dge-arcade.html#arcade/maze","maze"],["Formation","../dist/kits/my-3d2dge-arcade.html#arcade/formation","formation"],["Rocks","../dist/kits/my-3d2dge-arcade.html#arcade/rocks","rocks"]]},
+{"key":"check/shooter_the_horizontal_stage","slug":"shooter_the_horizontal_stage","pid":"2d","title":"Shooter: the horizontal stage","what":"Play stage 2 to its end: pick up the red capsules and press X (or POWER on a phone) to take the lit power on the bar at the bottom; get a couple of OPTIONs and watch them trail you; beat the cruiser and the core behind its walls. Then play the vertical stage from the start to see it lead into stage 2. Added with v0.64.0 (Milestone 3).","look":"Does it feel like Gradius: the power bar's choices, the options following your path, the rock you must not touch? Is it too hard or too easy (the core, the cavern's guns)? Is the cavern readable on your phone, with the bar above the touch area?","href":"../dist/kits/my-3d2dge-shooter.html#shooter/horizontal","links":[["From the start","../dist/kits/my-3d2dge-shooter.html#shooter","from_the_start"]]},
+{"key":"check/brawler_with_a_friend","slug":"brawler_with_a_friend","pid":"2d","title":"Brawler with a friend","what":"Start the fight, then a friend presses 2 to drop in on the keyboard's right half (arrows move, . punches, / kicks, , sweeps, L jumps); you move to the left half (WASD, F punch, G kick, H sweep, R jump). Or plug in a gamepad and press its Start to drop in on it. Play the first two waves together, and press Backspace (player 2's pause) once. Added with v0.65.0 (Milestone 4).","look":"Is sharing the keyboard comfortable, or do your hands collide? Does the camera keep both of you in view without jumping? Can you tell your hero from your friend's (Max in white and red, Jack in blue) in a crowd? Does the round card show each player's keys, and does the pause say P2 PAUSED?","href":"../dist/kits/my-3d2dge-brawler.html#brawler","links":[]},
+{"key":"check/puzzle_versus","slug":"puzzle_versus","pid":"2d","title":"Puzzle versus","what":"With a friend: press 2 so the friend joins (or Start on a gamepad), then pick VERSUS (W and S move the cursor, F picks). Player 1 plays on WASD with F to turn, H to drop and R to hold; player 2 on the arrows with . to turn, , to drop and L to hold. Clear two rows or more at once to send rows to the other field. Added with v0.65.0 (Milestone 4).","look":"Do the rows you send feel like an attack (the red bar beside the other field, then grey rows rising at its next piece)? Is it clear who won? Are the two fields big enough on a laptop screen?","href":"../dist/kits/my-3d2dge-puzzle.html#puzzle","links":[]},
+{"key":"check/fighting_does_it_feel_like_street_fighter","slug":"fighting_does_it_feel_like_street_fighter","pid":"2d","title":"Fighting: does it feel like Street Fighter?","what":"In training (the button opens it), pick RYO and try his specials on the dummy: down, down-forward, forward and a punch (U) for a fireball; forward, down, down-forward and HP (I) for the uppercut; down, down-back, back and HK (K) for the spinning kick. Tab changes the dummy (stand, crouch, jump, guard). Then play ARCADE through its three fights, and VERSUS with a friend or a pad. Added with v0.66.0 (Milestone 4).","look":"Do the motions come out when you mean them, and never when you don't? Does a hit feel solid (the stop, the spark, the crowd) and a block feel safe? Are the three fighters different enough (RYO balanced, GORM slow and strong, VEX quick)? Is the CPU fair at each stage? On your phone, do the stick and the four buttons work, quarter circles included?","href":"../dist/kits/my-3d2dge-fighting.html#fighting/training","links":[["Arcade","../dist/kits/my-3d2dge-fighting.html#fighting/arcade","arcade"],["Versus","../dist/kits/my-3d2dge-fighting.html#fighting/versus","versus"]]},
+{"key":"check/metroidvania_does_it_feel_like_super_metroid","slug":"metroidvania_does_it_feel_like_super_metroid","pid":"2d","title":"Metroidvania: does it feel like Super Metroid?","what":"Play from the landing site (the button opens it): right through the caverns (crouch with down to crawl under the rock), down the flooded shaft into the shrine for the SPRING BOOTS, back up the vine to the save room, through the green hatch and up the tower to the beetle; its dash opens the blue hatch to the laboratory, the lift and the reactor's boss. Arrows move and aim, Space jumps (twice, with the boots), X fires (hold it to charge), E lashes, Shift dashes, Q held stands still to aim, Tab shows the map. The other buttons go straight to the two boss fights (with the abilities given) and to the map. Added with v0.67.0 (Milestone 5).","look":"Do the moves feel right: the jump's height, the ledge you catch, crawling, swimming, the vine, the monkey bars, the walls you cling to? Does aiming eight ways and the charged shot feel like Metroid? Does a room's door slide you into the next cleanly, and does the map fill in as you go? Are the bosses fair (the beetle jumped as it charges, then shot from behind; the eye shot while it is open)? Does a save bring you back where you saved? On your phone: the stick (it aims too), JUMP, FIRE (it lashes beside a foe) and MAP.","href":"../dist/kits/my-3d2dge-metroidvania.html#metroidvania","links":[["Mini-boss","../dist/kits/my-3d2dge-metroidvania.html#metroidvania/miniboss","mini_boss"],["Boss","../dist/kits/my-3d2dge-metroidvania.html#metroidvania/boss","boss"],["Map","../dist/kits/my-3d2dge-metroidvania.html#metroidvania/map","map"]]},
+{"key":"check/kart_does_it_feel_like_super_mario_kart","slug":"kart_does_it_feel_like_super_mario_kart","pid":"2d","title":"Kart: does it feel like Super Mario Kart?","what":"Race three laps against five (the button starts it): up or Z is the gas, down or X brakes, left and right steer; tap Space as you turn into a bend and hold it to drift (sparks blue, then orange: let go for a boost); drive through a ? box for an item and fire it with E (a boost, a shell that flies ahead, a peel dropped behind). Then VS with a friend: press 2 (or Start on a pad), and the screen splits. Added with v0.69.0 (Milestone 6).","look":"Does the Mode 7 track feel right: the floor turning under you, the sky turning with it, the karts and trees growing as you near them? Does the kart grip in a bend, slide in a drift, and does the drift boost feel earned? Do the other drivers race you (braking for bends, passing, spinning out on a shell) without getting stuck? Is the race close? On your phone: it drives itself forward; the stick steers; DRIFT and ITEM.","href":"../dist/kits/my-3d2dge-kart.html#kart/race","links":[["VS (two players)","../dist/kits/my-3d2dge-kart.html#kart/vs","vs_two_players"]]},
+{"key":"check/road_does_it_feel_like_outrun_super_hang_on_and_chase_h_q","slug":"road_does_it_feel_like_outrun_super_hang_on_and_chase_h_q","pid":"2d","title":"Road: does it feel like OutRun, Super Hang-On and Chase H.Q.?","what":"In the car, brake while steering hard at speed to drift (Victory Heat Rally's): let go after a long one for a boost. #road/hd is the coast run at 960 x 540. STRIKER (Night Striker): up and down rise and fall, left and right cross the road, C fires at the drones and cars that come at you. CIRCUIT (Pole Position, Top Gear): a qualifying lap alone sets your grid slot, then three laps of a closed desert track against seven cars; a tank lasts about two laps: slow into the blue pit lane on the right before the line to refuel; finish in the top three. COTTON (Panorama Cotton): a witch on a broom over green hills: the arrows anywhere on the screen, C throws stars; sixteen waves, then the Pumpkin King. DUEL (Top Gear, Lotus): two players race the circuit and its pack, the screen split (player 2 joins with Start on a pad or 2 on the keyboard; on one keyboard W and the up arrow are the gas). RASH (Road Rash): a bike race down the canyon against seven riders; C punches the one beside you (three blows and he falls), they punch back; finish in the top three. COAST RUN (the car or the bike): pick a song on the radio (left and right, then Enter), then drive: up or Z the gas, down or X the brake, left and right steer. Make each checkpoint before the clock runs out; where the road splits, keep left or right to pick the next stage (six in a pyramid). Hit the scenery fast and you spin out; hold R to rewind (three a run). CHASE: catch the getaway car through the night traffic and ram it until it stops; where the road forks, take the side the radio names; C the nitro (three). Rebuilt with v0.97.0.","look":"Does it feel fast: the stripes, the palms and the bends rushing at you, the hills hiding the road? Does the car (and the bike's lean) look right from behind, the traffic worth weaving through? Do the forks read, the two roads parting? Is the clock tight but fair, and is the rewind a relief? Does the chase's ramming feel good? On your phone: it drives itself forward; the stick steers; BRAKE and REWIND (NITRO in the chase).","href":"../dist/kits/my-3d2dge-road.html#road","links":[["The bike","../dist/kits/my-3d2dge-road.html#road/bike","the_bike"],["The chase","../dist/kits/my-3d2dge-road.html#road/chase","the_chase"]]},
+{"key":"check/zero_does_it_feel_like_f_zero_and_power_drift","slug":"zero_does_it_feel_like_f_zero_and_power_drift","pid":"2d","title":"Zero: does it feel like F-Zero and Power Drift?","what":"GRAND PRIX runs both tracks for points. NEON CITY: up or Z the gas, down or X the brake, left and right steer; the barriers drain your energy (the bar at the bottom), the green pit lane on the start straight fills it, the yellow dash plates fling you; from the second lap Space spends energy on a boost. SKY RIBBON: the same on a track raised over a desert on pillars, banking in the bends and passing over itself; its pit is the green stretch. VS: two to four players in a split screen (player 2 presses 2, or Start on a pad; two on one keyboard drive with W and the up arrow, the boost on F and .). Added with v0.98.0.","look":"Is it fast and slick, the machines hovering, the barriers worth fearing? Does the energy-and-boost trade feel like F-Zero's? Does the ribbon feel raised, the climb and the drop, the pass over and under itself like Power Drift? Is four players in a split screen playable? On your phone: it drives itself forward; the stick steers; BOOST.","href":"../dist/kits/my-3d2dge-zero.html#zero","links":[["Sky ribbon","../dist/kits/my-3d2dge-zero.html#zero/sky","sky_ribbon"],["VS","../dist/kits/my-3d2dge-zero.html#zero/vs","vs"]]},
+{"key":"check/special_do_the_bonus_stages_and_the_arena_feel_right","slug":"special_do_the_bonus_stages_and_the_arena_feel_right","pid":"2d","title":"Special: do the bonus stages and the arena feel right?","what":"PLANET: left and right turn a quarter at the next crossing, Space jumps; run over every blue sphere (it turns red), never touch a red one. TUBE: left and right run up the half-pipe's walls, Space jumps; enough rings by each of three gates, past the bombs. ARENA: up or Z the gas, left and right steer, Space fires a shell that bounces off the walls; pop the other karts' balloons, keep yours (players 2 to 4 press 2 or Start before it begins; two on one keyboard drive with W and the up arrow and fire with F and .). TURN: left and right turn the soldier, the fort turning under him, up and down walk, Space fires; clear the three nests. ROOM (Super Castlevania IV): left and right walk, Space jumps; the room turns a quarter every few seconds and you fall down the screen whichever way it stands: take the three gems, then the door. Added with v0.99.0.","look":"Does the planet curve away on every side? Does the tube twist and roll with you, the runner on its wall? Is the battle fun, the shells' bounces readable? Does the fort turn smoothly, the soldier always facing up? On your phone: the stick and one button (JUMP or FIRE).","href":"../dist/kits/my-3d2dge-special.html#special","links":[["Planet","../dist/kits/my-3d2dge-special.html#special/planet","planet"],["Tube","../dist/kits/my-3d2dge-special.html#special/tube","tube"],["Arena","../dist/kits/my-3d2dge-special.html#special/arena","arena"],["Turn","../dist/kits/my-3d2dge-special.html#special/turn","turn"],["Room","../dist/kits/my-3d2dge-special.html#special/room","room"]]},
+{"key":"check/sky_does_it_feel_like_pilotwings_and_final_fantasy_s_airship","slug":"sky_does_it_feel_like_pilotwings_and_final_fantasy_s_airship","pid":"2d","title":"Sky: does it feel like Pilotwings and Final Fantasy's airship?","what":"Six events from the SKY menu. HANG GLIDER: no engine; the arrows bank and pitch it, circle in a thermal (the golden coils) to climb, four rings, then the bullseye, slow and level (X is an air brake). HELICOPTER: Z climbs, X comes down, the arrows tilt and turn it, Space fires a missile; destroy the five anti-aircraft turrets, then land on the pad. ROCKET BELT: Z climbs (let go and you sink), the arrows lean you forward or back and turn you; through the five low rings, then down softly on the pad before the fuel runs out. LIGHT PLANE: the arrows are the stick (down climbs, up dives, left and right bank), Z more throttle, X less; fly through the ten rings, then land on the runway, lined up, slow and level. SKYDIVE: steer through the three hoops as you fall, Space opens the chute in the green band, then land on the bullseye (X brakes for a soft landing). VOYAGE: an airship over a world that curves away below you; follow the compass, come down low by each beacon and press Space to land, then fly home. Added with v0.95.0.","look":"Does the plane feel light and floaty, banking with the horizon tilting as it turns? Is the landing hard enough to be a skill but not a wall? Does the free fall rush up at you, and the canopy glide? Does the voyage's world feel round, the horizon bending as you climb? On your phone: the stick flies, GAS and SLOW the throttle, ACT the chute.","href":"../dist/kits/my-3d2dge-sky.html#sky","links":[["Skydive","../dist/kits/my-3d2dge-sky.html#sky/dive","skydive"],["Rocket belt","../dist/kits/my-3d2dge-sky.html#sky/belt","rocket_belt"],["Glider","../dist/kits/my-3d2dge-sky.html#sky/glider","glider"],["Helicopter","../dist/kits/my-3d2dge-sky.html#sky/heli","helicopter"],["Voyage","../dist/kits/my-3d2dge-sky.html#sky/voyage","voyage"]]},
+{"key":"check/blaster_does_it_feel_like_space_harrier_after_burner_and_yoshi_s_safari","slug":"blaster_does_it_feel_like_space_harrier_after_burner_and_yoshi_s_safari","pid":"2d","title":"Blaster: does it feel like Space Harrier, After Burner and Yoshi's Safari?","what":"BLADE (Thunder Blade): a helicopter over a city, first from straight overhead (shoot down at the tanks and rooftop guns), then up its avenue between the towers: the arrows across and up and down, Space fires; a gunship at the end. SPEEDER (Super Star Wars): free over the dunes, left and right turn, up faster, Space fires; the radar (bottom left) shows the four crawlers to bring down. ZONE (HyperZone): a craft along a winding course over a neon grid, the arrows across and up, Space fires; steer round the mines to the gate. START plays the six stages in a row (or pick one). THE PLAIN: the arrows fly the hero anywhere on the screen, J fires into it; dodge the columns, shoot the saucers and the serpent. THE SEA: the arrows bank and climb the jet (up climbs), J the cannon, hold the reticle on a bandit to lock it and K fires missiles at what is locked, L a barrel roll that shakes off missiles; the bomber at the end. THE VALLEY: the mouse (or the arrows) aims the cursor, a click (or J) fires; slimes and bats come out from behind the rocks, and a walker waits at the end: its arms first, then its core. Added with v0.96.0.","look":"Does the plain rush at you, the hero big and quick, the shots meeting what you aim at? Does the jet's turn tilt the horizon like After Burner's, and the lock-on feel good? Does the valley read as a light-gun ride, a rock in the way stopping your shot? On your phone: the stick moves and it fires by itself; MISSILE and ROLL in the jet; a tap shoots in the valley.","href":"../dist/kits/my-3d2dge-blaster.html#blaster","links":[["The sea","../dist/kits/my-3d2dge-blaster.html#blaster/burner","the_sea"],["The valley","../dist/kits/my-3d2dge-blaster.html#blaster/safari","the_valley"]]},
+{"key":"check/rpg_does_it_feel_like_dragon_quest_and_final_fantasy","slug":"rpg_does_it_feel_like_dragon_quest_and_final_fantasy","pid":"2d","title":"RPG: does it feel like Dragon Quest and Final Fantasy?","what":"Start a New game and play the journey: talk to the people of Brightwater (Enter or Z talks and reads on, L or E opens the MENU), take the elder's quest, shop, try Equip in the MENU, open the chest, save at the crystal. Leave by the south gate and walk the road north across the island: fights come at random (in a fight, L turns on AUTO). Train a little, enter the cave in the peaks, find its crystal, and face the Dread Knight. Then pick Continue or Load on the title. Added with v0.71.0 (Milestone 7).","look":"Does the town feel alive: the elder's '!', the child's song, the guard stepping aside, the markup in the lines (color, pauses, a shaking voice)? Is the walking pleasant, and are encounters too often or too rare? Does a level-up feel earned, and is the knight a fair fight at level 2 or 3? Do the menus read well (Items, Equip with its + and -, Status, Quests, the save slots)? On your phone: the stick walks, TALK and MENU, taps in every window.","href":"../dist/kits/my-3d2dge-rpg.html#rpg","links":[["The battle alone","../dist/kits/my-3d2dge-rpg.html#rpg/battle","the_battle_alone"]]},
+{"key":"check/tactics_does_it_feel_like_final_fantasy_tactics_and_fire_emblem","slug":"tactics_does_it_feel_like_final_fantasy_tactics_and_fire_emblem","pid":"2d","title":"TACTICS: does it feel like Final Fantasy Tactics and Fire Emblem?","what":"Watch the scene at the fort (Enter reads on, X skips), pick how the turns run (by speed, or by phases), and take Thornwatch. On a turn: MOVE (a blue cell), ATTACK or the skill (a red cell; gold shows what it hits), then WAIT and face a way; X undoes a move before you act. Q and E turn the view, the wheel zooms; the mouse moves the cursor. Strike from behind and from above; keep out of the river; mind the archer on the wall and the mage's fire. Added with v0.72.0 (Milestone 8).","look":"Can you always tell which cell the cursor is on, even on the walls and the tower, and after turning the view? Do the ranges read at a glance, and do the blows from behind and from above feel worth the trouble? Is the Legion's AI a fair fight (does it gang up, heal, flank, hold the high ground)? Is a battle too long or too short? On your phone: a tap selects, a tap moves, a tap strikes; a drag pans; TURN; are the rows easy to hit?","href":"../dist/kits/my-3d2dge-tactics.html#tactics","links":[["The battle (no scene)","../dist/kits/my-3d2dge-tactics.html#tactics/battle","the_battle_no_scene"],["By phases","../dist/kits/my-3d2dge-tactics.html#tactics/phases","by_phases"]]},
+{"key":"check/rts_does_it_feel_like_warcraft_ii_and_starcraft","slug":"rts_does_it_feel_like_warcraft_ii_and_starcraft","pid":"2d","title":"RTS: does it feel like Warcraft II and StarCraft?","what":"Build up the Vale and burn the Ash Clan's camp across the river. Your workers mine on their own; click the hall (or H) and train more (Z). Click a worker, then BARRACKS (Z) and a place for it; later a STABLE. Train footmen, archers and knights; drag a box round them (or R for the whole army), right click to send them, F then a click to fight their way there. The clan's first wave comes at about four minutes. The minimap (bottom right) moves the camera; arrows, WASD and the screen's edge pan it; the wheel zooms. Added with v0.74.0 (Milestone 9).","look":"Does selecting and ordering feel right (a click, a box, Shift, a double click for every one of a kind, Ctrl and a digit for a group)? Do armies move as a body and find their way round the woods and over the fords, without piling up? Is the gold coming in too fast or too slow, and is the clan's first wave a fair test? Can you read a battle (who is hurt, who is yours)? On your phone: a tap selects or orders, a drag pans, a long press and a drag draws a box, two fingers zoom; HALL, ARMY and IDLE; BUILD then a tap and PLACE.","href":"../dist/kits/my-3d2dge-rts.html#rts","links":[]},
+{"key":"check/sim_does_it_feel_like_theme_park_and_rollercoaster_tycoon","slug":"sim_does_it_feel_like_theme_park_and_rollercoaster_tycoon","pid":"2d","title":"SIM: does it feel like Theme Park and RollerCoaster Tycoon?","what":"Grow Sunny Bay Park from its carousel and burger stand. PATH (Q) then click a tile or drag a line; build the WHEEL, CUPS and SWING rides and FOOD and DRINK stands beside a path (a ride's plan shows green where it fits). Watch guests come in at 9:00, queue, ride, eat and go home at 21:00. Click a ride to set its price (+ and -) or knock it down; click a guest to read their thoughts and needs; hover for a tooltip. Space pauses, 1 2 3 run at 1x, 2x and 4x. Money comes from the gate, tickets and food, less each ride's upkeep at midnight. Added with v0.74.0 (Milestone 9).","look":"Do the rides read as rides (the carousel and the cups turning, the wheel's cars, the swings flying out as they speed up)? Do the guests feel alive: going for what they need, queuing, complaining about prices and long lines, leaving happy or not? Is the money too easy or too hard? Does night look right, and do 2x and 4x feel smooth? On your phone: a tap places or inspects, a long press and a drag lays a line of path, a drag pans, PLACE and CANCEL, the time buttons.","href":"../dist/kits/my-3d2dge-sim.html#sim","links":[]},
+{"key":"check/point_and_click_does_it_feel_like_monkey_island_and_broken_sword","slug":"point_and_click_does_it_feel_like_monkey_island_and_broken_sword","pid":"2d","title":"POINT-AND-CLICK: does it feel like Monkey Island and Broken Sword?","what":"Relight the lighthouse on Gull Rock. Click a verb at the bottom (PICK UP, USE, TALK TO...), then a thing; a plain click walks, a double click runs, a right click looks. To use an item, click it in the inventory, then what to use it on (another item too). Talk to Finn on the pier, Bruno and Morwen in the tavern (the choices are clickable); win Morwen's riddle contest. Try Settings, Point and click, Interface: Icons (a right click turns the cursor), Verb coin, Two buttons. About ten minutes. Added with v0.75.0 (Milestone 10).","look":"Do the rooms read as painted backgrounds with depth (Pip smaller far away, walking behind the bar, the table and the great lamp)? Does he walk round things sensibly and stop where you clicked? Are the puzzles fair: can you work out the grapple, the riddles and the lamp from what people say and what you see? Is the writing funny enough, and does any line feel off? Which interface do you prefer? On your phone: a tap walks, a tap on a thing shows its verbs, a long press looks, the inventory and the talk's choices by taps; on your side and upright.","href":"../dist/kits/my-3d2dge-pointclick.html#pointclick","links":[]},
+{"key":"check/pinball_does_it_feel_like_pinball_fantasies_and_space_cadet","slug":"pinball_does_it_feel_like_pinball_fantasies_and_space_cadet","pid":"2d","title":"PINBALL: does it feel like Pinball Fantasies and Space Cadet?","what":"Play Nebula Run. Hold Space and let go to launch the ball (the longer, the harder); Left Shift or Z flips the left flipper, Right Shift or / the right; the up arrow (or X) nudges the table, but too many nudges TILT it. Hit the three drop targets to light the RAMP, make the ramp three times to light the JACKPOT, then shoot the saucer at the top for the jackpot and a STAR STORM multiball. The top lanes raise the bonus multiplier and relight the kickback. Leave it on the title for the demo game. Added with v0.77.0 (Milestone 11).","look":"Does the ball feel heavy and fast, and does it roll off the flippers the way you expect (can you catch it, and aim a shot)? Do the bumpers and slingshots feel lively without being chaotic? Does the table read in its slant (the ramp above the playfield, its shadow, the drop targets standing up)? Is the dot-matrix display easy to read, and do the rules make you want one more ball? On your phone: a tap starts, a swipe up launches (longer, harder), the left and right halves of the screen are the flippers; on your side and upright (the upright view shows the whole table).","href":"../dist/kits/my-3d2dge-pinball.html#pinball","links":[]},
+{"key":"check/artillery_does_it_feel_like_worms_and_scorched_earth","slug":"artillery_does_it_feel_like_worms_and_scorched_earth","pid":"2d","title":"ARTILLERY: does it feel like Worms and Scorched Earth?","what":"Pick ONE PLAYER and beat the Blue Grubs on Blast Island. On your turn (30 seconds): the left and right arrows walk, Enter jumps, up and down aim, hold Space and let go to fire (the longer, the harder); Q or E (or 1, 2, 3) changes the weapon: the ROCKET (the wind blows it: watch the WIND bar), the GRENADE (it bounces and blows after three seconds; walk away while it ticks), the CLUSTER (bursts into five; two a team). With the mouse: drag back from anywhere and let go, like a slingshot; a click walks there; the minimap at the top shows the whole island (click it to look). Falls hurt, the sea drowns, and from turn 16 the sea rises. Try TWO PLAYERS too, and TWO CPUS to watch. Added with v0.77.0 (Milestone 11).","look":"Do the blasts feel big enough, and does the island break up in a satisfying way (craters, caves, grubs thrown and tumbling)? Can you judge a shot: the aim, the power, the wind, the grenade's bounce? Is the CPU fair: does it hit too often, or too rarely? Is a match too long? Can you always find your grub and your target (the camera, the minimap)? On your phone: a drag back and let go fires, a tap walks, JUMP and the weapon button; on your side and upright.","href":"../dist/kits/my-3d2dge-artillery.html#artillery","links":[["Two CPUs","../dist/kits/my-3d2dge-artillery.html#artillery/cpu","two_cpus"]]},
+{"key":"check/rhythm_does_it_feel_like_dance_dance_revolution_and_parappa","slug":"rhythm_does_it_feel_like_dance_dance_revolution_and_parappa","pid":"2d","title":"RHYTHM: does it feel like Dance Dance Revolution and PaRappa?","what":"First pick CALIBRATE: press a lane key (D F J K, or tap the screen on a phone) on each click you hear; after a dozen taps it keeps your audio offset (Settings, Sound has the same, with a Calibrate button). Then play STEP UP: D F J K or the arrows as each arrow meets its ring at the bottom (hold the long ones), and RAP SCHOOL: Master Beat raps a line (his arrows over his head), you answer it the next bar. Each ends with a grade. Added with v0.78.0 (Milestone 12).","look":"Does a note you hit right on the beat say PERFECT (if it is always late or early, calibrate again and tell me the number it found)? Are the songs fun to play, the charts fair, the holds clear? Does the dancer feel in time with the music, and the crowd? Is RAP SCHOOL's call and answer easy to follow? On your phone: each quarter of the screen is a lane, under its arrows; both ways up.","href":"../dist/kits/my-3d2dge-rhythm.html#rhythm","links":[["STEP UP","../dist/kits/my-3d2dge-rhythm.html#rhythm/stepup","step_up"],["RAP SCHOOL","../dist/kits/my-3d2dge-rhythm.html#rhythm/rapschool","rap_school"],["Calibrate","../dist/kits/my-3d2dge-rhythm.html#rhythm/calibrate","calibrate"]]},
+{"key":"check/sports_does_it_play_like_sensible_soccer_with_friends","slug":"sports_does_it_play_like_sensible_soccer_with_friends","pid":"2d","title":"SPORTS: does it play like Sensible Soccer, with friends?","what":"Play a MATCH against the CPU: the stick runs, J passes (to the teammate you point at), L lobs over a defender, K held fills the meter and shoots on letting go (push the stick across the ball's path just after: it curls); without the ball J slides in, K switches to your other player. Then VERSUS with up to three friends (2 on the keyboard, or Start on a pad): player 2 takes the RUST, 3 and 4 the second of each side. On a phone: the stick, PASS, SHOOT (hold it), LOB. Added with v0.84.0 (Milestone 15).","look":"Is it fun at once: the passing, the lob, the shot's meter, the curl? Are the CPU's two a fair fight (pressing, covering the goal, running ahead for a pass)? Is the ball easy to follow, and the commentary welcome? Two minutes of play, then a golden goal if level: about right?","href":"../dist/kits/my-3d2dge-sports.html#sports","links":[]},
+{"key":"check/stealth_s_music_does_the_chase_come_in_by_layers_smoothly","slug":"stealth_s_music_does_the_chase_come_in_by_layers_smoothly","pid":"2d","title":"STEALTH's music: does the chase come in by layers, smoothly?","what":"Sneak along the roofs: the music is quiet (a bass, ticks and a lead). Let a guard see you until he shouts (!): the chase's drums and a saw come in over the same song, without a cut; get away (or take him down) and they fade out again over a couple of seconds. Added with v0.78.0 (Milestone 12).","look":"Is the switch to the chase exciting, and the return to sneaking gentle? Does anything sound off (too loud, out of time, a click)? Compare with how it was: the music used to cut to another song.","href":"../dist/kits/my-3d2dge-stealth.html#stealth","links":[]},
+{"key":"check/horror_does_it_feel_like_resident_evil_and_alone_in_the_dark","slug":"horror_does_it_feel_like_resident_evil_and_alone_in_the_dark","pid":"3d","title":"HORROR: does it feel like Resident Evil and Alone in the Dark?","what":"Find a way out of the mansion's wings. Each room has its own fixed camera, cutting as you walk on; hold the stick and you keep walking the same way across a cut. J checks what is in front of you (doors open between rooms; take herbs, bullets, keys), K held aims the pistol (it locks on the nearest; up and down aim high and low, a dog is low; left and right pick another), J fires; Q swaps to the knife, Shift runs, I opens your six slots (USE a herb, MIX green with green or red). The typewriter in the foyer saves, the trunk keeps what you can't carry. Two keys and a crank lead to the gallery. Settings, Game: Tank controls. Added with v0.79.0 (Milestone 13).","look":"Is it tense: the dark, the fog, the flashlight's flicker, the dead that grab, the dogs that come running? Are the cuts readable, and do you ever walk back out of a doorway by mistake? Does aiming feel right (the lock, high and low)? Are there too many or too few bullets and herbs? Try tank controls and the modern ones. On your phone: the stick, AIM, ACT (FIRE while aiming), RUN, ITEMS; upright and on its side.","href":"../dist/kits/my-3d2dge-3d-horror.html#horror","links":[]},
+{"key":"check/3d_action_does_the_lock_on_feel_like_zelda_s","slug":"3d_action_does_the_lock_on_feel_like_zelda_s","pid":"3d","title":"3D ACTION: does the lock-on feel like Zelda's?","what":"Press Q (or Tab, or a pad's left bumper; LOCK on a phone) in the hall: it locks on the nearest monster in sight, a mark over it; Q again picks the next, and when no other is in sight it lets go. Swing at it and dash round it. Press C for the chase camera: it swings behind you to keep you both in view, and A and D circle round the target. Added with v0.79.0 (Milestone 13).","look":"Does the lock pick the one you meant? Is circling round a target in the chase camera smooth, and does the camera keep both in view? Is the mark easy to see? Does the knight feel better to fight locked on?","href":"../dist/kits/my-3d2dge-3d-action.html#action","links":[]},
+{"key":"check/racing_does_it_feel_like_mario_kart_64","slug":"racing_does_it_feel_like_mario_kart_64","pid":"3d","title":"RACING: does it feel like Mario Kart 64?","what":"Race three laps against five drivers: Z (or up) for the gas, left and right to steer, Space to hop into a bend and hold it to drift (the sparks go blue, then orange: let go for a boost), E for the item (a boost, a shell, a peel). Try the dirt shortcut across the hairpin in the infield (slow unless you boost through it), the jump over the stream, the hill. Then VS from its menu with a second player (2 on the keyboard, or Start on a pad). On a phone it accelerates by itself: the stick steers, DRIFT and ITEM. Added with v0.81.0 (Milestone 14).","look":"Does the kart feel weighty yet nimble, the drift satisfying, the boost worth it? Is the camera behind the kart steady through a drift? Are the drivers fair (close, not cheating)? Is the shortcut worth taking? Does a kart that flies off get set back on the road quickly enough? Is the split screen readable? On your phone: is steering with the stick comfortable?","href":"../dist/kits/my-3d2dge-3d-racing.html#racing/race","links":[]},
+{"key":"check/flight_does_it_feel_like_star_fox_64","slug":"flight_does_it_feel_like_star_fox_64","pid":"3d","title":"FLIGHT: does it feel like Star Fox 64?","what":"Fly the stage: the stick moves the ship about the screen, J fires (hold it to charge: the reticle locks on what is ahead, let go to fire), K barrel-rolls (it turns shots aside), Shift boosts and X brakes. Fly through the rings, save KESTREL when a fighter gets on its tail, weave through the masts over the base, then fight the flagship in the bay, where the rails end and you fly free. Settings has Invert flight. On a phone: the stick, FIRE, ROLL, BOOST, BRAKE. Added with v0.81.0 (Milestone 14).","look":"Is it exciting on the rails: enough to shoot, readable shots, the rolls worth doing? Is the charged shot's lock clear? Does free flight round the flagship feel good (turning, keeping it in view), and is the fight the right length? Is KESTREL's radio fun, or in the way? Does the camera keep you oriented?","href":"../dist/kits/my-3d2dge-3d-flight.html#flight","links":[]},
+{"key":"check/crawler_does_it_feel_like_eye_of_the_beholder_and_dungeon_master","slug":"crawler_does_it_feel_like_eye_of_the_beholder_and_dungeon_master","pid":"3d","title":"CRAWLER: does it feel like Eye of the Beholder and Dungeon Master?","what":"Take the party down the Lantern Vaults a cell at a time: W and S step, A and D turn, Q and E step aside (on a phone: the stick, and ACT, BOLT, HEAL, MAP). J uses what is in front (the lever on a wall, the gate with an iron lock) or has the next one ready act: the two in front strike what stands before them, the mage bolts what comes down the corridor; K bolts, H heals, 1 to 4 (or a click on a portrait) has that one act; Tab opens the map of what you have seen. Find the lever, the key, the plate, and what holds the stair. Settings, Game, Turns: Real time or Turns. Added with v0.83.0 (Milestone 15).","look":"Do the steps and turns feel right (quick enough, never lost)? Is the dungeon readable: the gates, the lever, the plates, a monster before you? Are the fights fair in real time, and does Turns feel like Wizardry (the vaults waiting for you)? Is the map useful? On your phone: upright and on its side.","href":"../dist/kits/my-3d2dge-3d-crawler.html#crawler","links":[]}]},
+{"id":"line","title":"The road to Emberdeep","short":"Emberdeep","about":"One line, in the order it was made: each of these grew the engine, and together they led to the showcase game.","line":true,"entries":[
+{"key":"line/scarfrunner","slug":"scarfrunner","pid":"scarfrunner-side","title":"Scarfrunner","made":"before the engine","what":"The side-scrolling prototype: platforming, a physics scarf and parallax.","href":"scarfrunner-side.html","links":[]},
+{"key":"line/emberwell","slug":"emberwell","pid":"arena","title":"Emberwell","made":"in v0.1.0","what":"The action-RPG arena demo with GPU lighting. It opens isometric; three more views below.","href":"arena.html","links":[["Three-quarter","arena.html#threequarter","three_quarter"],["Top-down","arena.html#topdown","top_down"],["Brawler","arena.html#brawler","brawler"]]},
+{"key":"line/perspective_lab","slug":"perspective_lab","pid":"perspective-lab","title":"Perspective Lab","made":"in v0.1.0","what":"One room in every camera view (isometric, three-quarter, top-down, brawler, side), with skeleton and lighting toggles.","href":"perspective-lab.html","links":[]},
+{"key":"line/stress_test","slug":"stress_test","pid":"stress-test","title":"Stress test","made":"in v0.3.0","what":"Raise the load (up to 5,000 monsters, torches, particles) until the frame rate drops, or run the benchmark to rate this device. Any view the engine can draw (side scrolling, with depth drawn the Mode 7 way, or a custom turn and tilt), fixed in place if you like.","href":"stress-test.html","links":[["Three-quarter view","stress-test.html?view=threequarter","three_quarter_view"],["Side scrolling","stress-test.html?view=side","side_scrolling"],["Side scrolling with depth (Mode 7)","stress-test.html?view=side&depth=1","side_scrolling_with_depth_mode_7"],["Custom camera, fixed","stress-test.html?cam=300,20,1.25,8,1.2,520,410","custom_camera_fixed"]]},
+{"key":"line/emberdeep","slug":"emberdeep","pid":"emberdeep","title":"Emberdeep","made":"in v0.6.0","what":"The showcase game. Its own test areas are inside it: the Proving Grounds, the Gallery (every monster, skill and pose) and Settings' Tools (spawn any monster, jump to any depth, make any item).","href":"emberdeep.html","links":[["Town","emberdeep.html#town","town"],["Depth 7","emberdeep.html#depth-7","depth_7"],["Proving Grounds","emberdeep.html#proving","proving_grounds"],["Gallery","emberdeep.html#gallery","gallery"],["Bestiary: husk","emberdeep.html#gallery/bestiary/husk","bestiary_husk"],["Three-quarter view","emberdeep.html?view=threequarter","three_quarter_view"]]}]},
+{"id":"kits","title":"Starter kits","short":"Kits","about":"Small games for an AI model to build from: one genre each, engine and API card included. The 3D ones put a real 3D world (three.js and Rapier) under the game.","entries":[
+{"key":"kits/adventure","slug":"adventure","pid":"2d","title":"Adventure","what":"Top-down action adventure (Secret of Mana, Zelda): a village, ruins and a shrine.","href":"../dist/kits/my-3d2dge-adventure.html","links":[]},
+{"key":"kits/point_and_click","slug":"point_and_click","pid":"2d","title":"Point-and-click","what":"A point-and-click adventure (Monkey Island, Day of the Tentacle, Broken Sword): a harbour at dusk, a tavern and a lighthouse's lamp room; four puzzles (items combined, a riddle contest to win); the nine verbs, Sierra's icons, a verb coin or two buttons; an inventory, people who talk with close-ups, an opening and an ending.","href":"../dist/kits/my-3d2dge-pointclick.html","links":[]},
+{"key":"kits/platformer","slug":"platformer","pid":"2d","title":"Platformer","what":"Side-scroller (Castlevania, Mega Man X): a night approach to a castle, in five zones.","href":"../dist/kits/my-3d2dge-platformer.html","links":[]},
+{"key":"kits/metroidvania","slug":"metroidvania","pid":"2d","title":"Metroidvania","what":"A world of rooms (Metroid, Super Metroid): twelve rooms joined at their doors, the map of what you have seen, two abilities that open the gates (a second jump, a dash), an arm cannon aimed eight ways and a lash, a save room, a mini-boss and a boss.","href":"../dist/kits/my-3d2dge-metroidvania.html","links":[["Mini-boss","../dist/kits/my-3d2dge-metroidvania.html#metroidvania/miniboss","mini_boss"],["Boss","../dist/kits/my-3d2dge-metroidvania.html#metroidvania/boss","boss"],["Map","../dist/kits/my-3d2dge-metroidvania.html#metroidvania/map","map"]]},
+{"key":"kits/brawler","slug":"brawler","pid":"2d","title":"Brawler","what":"Beat-'em-up (Final Fight, Streets of Rage 2): a city block at dusk, wave after wave; a second player drops in with 2 or Start on a pad.","href":"../dist/kits/my-3d2dge-brawler.html","links":[]},
+{"key":"kits/fighting","slug":"fighting","pid":"2d","title":"Fighting","what":"One on one (Street Fighter II, Darkstalkers): three fighters with move lists of their own (fireballs, a spinning slam, a teleport), versus for two, an arcade ladder against the CPU and training with the boxes and frame data shown.","href":"../dist/kits/my-3d2dge-fighting.html","links":[["Versus","../dist/kits/my-3d2dge-fighting.html#fighting/versus","versus"],["Arcade","../dist/kits/my-3d2dge-fighting.html#fighting/arcade","arcade"],["Training","../dist/kits/my-3d2dge-fighting.html#fighting/training","training"]]},
+{"key":"kits/shooter","slug":"shooter","pid":"2d","title":"Shooter","what":"Vertical shoot-'em-up (Raiden, 1943): farmland, a river town and an air base; then a horizontal stage (Gradius, R-Type): a crystal cavern, a power bar, options, a cruiser and a core battleship. A continue, initials and a table.","href":"../dist/kits/my-3d2dge-shooter.html","links":[["Stage 2","../dist/kits/my-3d2dge-shooter.html#shooter/horizontal","stage_2"]]},
+{"key":"kits/arcade","slug":"arcade","pid":"2d","title":"Arcade","what":"A cabinet of three (Pac-Man, Galaga, Asteroids): a maze with four chasers, moths that fly in and dive, rocks that split and wrap; high-score tables with initials, two players taking turns, a demo when left alone; each a remaster with its classic look one key away.","href":"../dist/kits/my-3d2dge-arcade.html","links":[["Maze","../dist/kits/my-3d2dge-arcade.html#arcade/maze","maze"],["Formation","../dist/kits/my-3d2dge-arcade.html#arcade/formation","formation"],["Rocks","../dist/kits/my-3d2dge-arcade.html#arcade/rocks","rocks"]]},
+{"key":"kits/pinball","slug":"pinball","pid":"2d","title":"Pinball","what":"A pinball table (Pinball Fantasies, Space Cadet): Nebula Run, seen down its slant; flippers, bumpers, slingshots, drop targets, a ramp, a saucer, a spinner, a kickback; the jackpot and a multiball; a dot-matrix display, nudges and tilt, high scores.","href":"../dist/kits/my-3d2dge-pinball.html","links":[]},
+{"key":"kits/kart","slug":"kart","pid":"2d","title":"Kart","what":"Mode 7 karts (Super Mario Kart, F-Zero): a circuit in a meadow, six karts with HD drivers, three laps, kerbs, sand, boost pads, item boxes (a boost, a shell, a peel), a drift that charges a boost; VS for two in a split screen.","href":"../dist/kits/my-3d2dge-kart.html","links":[["GBA","../dist/kits/my-3d2dge-kart.html#kart/gba","gba"],["Race","../dist/kits/my-3d2dge-kart.html#kart/race","race"],["VS","../dist/kits/my-3d2dge-kart.html#kart/vs","vs"]]},
+{"key":"kits/road","slug":"road","pid":"2d","title":"Road","what":"The pseudo-3D road (OutRun, Super Hang-On, Pole Position, Top Gear, Road Rash, Chase H.Q., Night Striker, Panorama Cotton): a coast run of six stages in a pyramid, picked where the road forks, in a convertible or on a bike that leans, traffic, checkpoints and a rewind; a circuit, a qualifying lap for your grid slot, then three laps against a pack of seven, the fuel running low and a pit lane; a bike race against seven riders who fight; two players racing the circuit in a split screen; a police chase that rams a getaway car to a stop; an armoured car that flies over the night road, shooting; a witch on a broom over rolling hills, throwing stars at winged foes. The cars low-poly models.","href":"../dist/kits/my-3d2dge-road.html","links":[["HD","../dist/kits/my-3d2dge-road.html#road/hd","hd"],["Circuit","../dist/kits/my-3d2dge-road.html#road/circuit","circuit"],["Cotton","../dist/kits/my-3d2dge-road.html#road/cotton","cotton"],["Striker","../dist/kits/my-3d2dge-road.html#road/striker","striker"],["Duel","../dist/kits/my-3d2dge-road.html#road/duel","duel"],["Rash","../dist/kits/my-3d2dge-road.html#road/rash","rash"],["Car","../dist/kits/my-3d2dge-road.html#road/car","car"],["Bike","../dist/kits/my-3d2dge-road.html#road/bike","bike"],["Chase","../dist/kits/my-3d2dge-road.html#road/chase","chase"]]},
+{"key":"kits/zero","slug":"zero","pid":"2d","title":"Zero","what":"Anti-gravity racing in Mode 7 (F-Zero, F-Zero X, Power Drift): six machines on a night city circuit (energy, barriers, dash plates, a pit) and on a ribbon raised on pillars that climbs, banks and crosses itself; a Grand Prix; two to four players in a split screen.","href":"../dist/kits/my-3d2dge-zero.html","links":[["GBA","../dist/kits/my-3d2dge-zero.html#zero/gba","gba"],["Grand Prix","../dist/kits/my-3d2dge-zero.html#zero/gp","grand_prix"],["City","../dist/kits/my-3d2dge-zero.html#zero/city","city"],["Ribbon","../dist/kits/my-3d2dge-zero.html#zero/sky","ribbon"],["VS","../dist/kits/my-3d2dge-zero.html#zero/vs","vs"]]},
+{"key":"kits/special","slug":"special","pid":"2d","title":"Special","what":"The Mode 7 era's bonus stages and arenas (Sonic 3's Blue Sphere, Sonic 2's half-pipe, Super Mario Kart's battle, Contra III's top-down stages, Super Castlevania IV's turning room): a checkered planet that curves away, a half-pipe in space, karts with balloons for one to four players, a fort seen from above that turns with you, a room seen side on that turns a quarter at a time, gravity always down the screen.","href":"../dist/kits/my-3d2dge-special.html","links":[["Planet","../dist/kits/my-3d2dge-special.html#special/planet","planet"],["Tube","../dist/kits/my-3d2dge-special.html#special/tube","tube"],["Arena","../dist/kits/my-3d2dge-special.html#special/arena","arena"],["Turn","../dist/kits/my-3d2dge-special.html#special/turn","turn"],["Room","../dist/kits/my-3d2dge-special.html#special/room","room"]]},
+{"key":"kits/sky","slug":"sky","pid":"2d","title":"Sky","what":"Mode 7 flight (Pilotwings, Final Fantasy VI's airship): a light plane through ten rings and onto a runway, a skydive through hoops onto a target, a rocket belt through low rings onto a pad, a hang glider climbing in thermals, an attack helicopter against anti-aircraft turrets, an airship over a world that curves away below it; the camera pitched and rolled with the plane, the craft low-poly models.","href":"../dist/kits/my-3d2dge-sky.html","links":[["Plane","../dist/kits/my-3d2dge-sky.html#sky/plane","plane"],["Skydive","../dist/kits/my-3d2dge-sky.html#sky/dive","skydive"],["Rocket belt","../dist/kits/my-3d2dge-sky.html#sky/belt","rocket_belt"],["Glider","../dist/kits/my-3d2dge-sky.html#sky/glider","glider"],["Helicopter","../dist/kits/my-3d2dge-sky.html#sky/heli","helicopter"],["Voyage","../dist/kits/my-3d2dge-sky.html#sky/voyage","voyage"]]},
+{"key":"kits/blaster","slug":"blaster","pid":"2d","title":"Blaster","what":"Shooters into the screen (Space Harrier, After Burner, Yoshi's Safari, HyperZone, Super Star Wars, Thunder Blade): a jet-pack hero over a checkered plain against saucers and a serpent, a jet that banks the horizon and locks missiles onto bandits and a bomber, a first-person ride through a valley with a cursor against slimes, bats and a walker; a craft along a winding course over a neon grid; a speeder free over the dunes, crawlers found by a radar; an attack helicopter over a city, overhead and then up its avenue between the towers, a gunship at the end.","href":"../dist/kits/my-3d2dge-blaster.html","links":[["Blade","../dist/kits/my-3d2dge-blaster.html#blaster/blade","blade"],["Speeder","../dist/kits/my-3d2dge-blaster.html#blaster/speeder","speeder"],["Zone","../dist/kits/my-3d2dge-blaster.html#blaster/zone","zone"],["The plain","../dist/kits/my-3d2dge-blaster.html#blaster/harrier","the_plain"],["The sea","../dist/kits/my-3d2dge-blaster.html#blaster/burner","the_sea"],["The valley","../dist/kits/my-3d2dge-blaster.html#blaster/safari","the_valley"]]},
+{"key":"kits/rpg","slug":"rpg","pid":"2d","title":"RPG","what":"A JRPG's journey (Dragon Quest, Final Fantasy, Chrono Trigger): a town of people to talk to, a shop, an inn and a save crystal; a world map of 256 x 256 cells; a cave and its boss; random encounters swirling into the side-view ATB battle; levels, gear, the menus and three save slots.","href":"../dist/kits/my-3d2dge-rpg.html","links":[["The battle alone","../dist/kits/my-3d2dge-rpg.html#rpg/battle","the_battle_alone"]]},
+{"key":"kits/tactics","slug":"tactics","pid":"2d","title":"Tactics","what":"Isometric battle on a map of heights (Final Fantasy Tactics, Tactics Ogre, Fire Emblem): four heroes take a hill fort from five; charge time or phases, jump heights, blows from behind, bows' arcs, a mage's fire, a scoring AI, the cursor under the pointer in any turn of the view.","href":"../dist/kits/my-3d2dge-tactics.html","links":[["The battle (no scene)","../dist/kits/my-3d2dge-tactics.html#tactics/battle","the_battle_no_scene"],["By phases","../dist/kits/my-3d2dge-tactics.html#tactics/phases","by_phases"]]},
+{"key":"kits/rts","slug":"rts","pid":"2d","title":"RTS","what":"Real-time strategy (Warcraft II, StarCraft, Command & Conquer): workers who mine gold, a hall, a barracks and a stable to build, footmen, archers and knights, fog, a minimap, and an enemy camp across a river that builds and attacks in waves.","href":"../dist/kits/my-3d2dge-rts.html","links":[]},
+{"key":"kits/artillery","slug":"artillery","pid":"2d","title":"Artillery","what":"Turn-based artillery (Worms, Scorched Earth): two teams of three grubs on an island every blast carves; aim and power (a drag back on a phone), wind, a rocket, a bouncing grenade and a cluster bomb; falls, the sea, sudden death; one player against a CPU that tries its shots in simulation, two players in turn, or two CPUs.","href":"../dist/kits/my-3d2dge-artillery.html","links":[["Two CPUs","../dist/kits/my-3d2dge-artillery.html#artillery/cpu","two_cpus"]]},
+{"key":"kits/sim","slug":"sim","pid":"2d","title":"Sim","what":"A theme park (Theme Park, RollerCoaster Tycoon): lay paths, build four rides and two stands, guests with money and needs who queue, ride, eat and leave happy or not; prices, a rating, day and night, pause and 1x to 4x, a crowds overlay.","href":"../dist/kits/my-3d2dge-sim.html","links":[]},
+{"key":"kits/roguelike","slug":"roguelike","pid":"2d","title":"Roguelike","what":"Turn-based crypt (Rogue, Mystery Dungeon): ten generated floors, fog, bats that move twice, the Amulet at the bottom.","href":"../dist/kits/my-3d2dge-roguelike.html","links":[]},
+{"key":"kits/puzzle","slug":"puzzle","pid":"2d","title":"Puzzle","what":"Falling blocks by today's rules (Tetris) and falling pairs that chain (Puyo Puyo), with a mascot.","href":"../dist/kits/my-3d2dge-puzzle.html","links":[]},
+{"key":"kits/rhythm","slug":"rhythm","pid":"2d","title":"Rhythm","what":"A rhythm game (Dance Dance Revolution, PaRappa the Rapper, Beatmania): STEP UP!, two songs on four lanes (notes, jumps, holds; a rapping teacher to answer), judged on the music clock, a combo, a life gauge and a grade, a dancer and a crowd on the beat, the audio offset's calibration.","href":"../dist/kits/my-3d2dge-rhythm.html","links":[["STEP UP","../dist/kits/my-3d2dge-rhythm.html#rhythm/stepup","step_up"],["RAP SCHOOL","../dist/kits/my-3d2dge-rhythm.html#rhythm/rapschool","rap_school"]]},
+{"key":"kits/sports","slug":"sports","pid":"2d","title":"Sports","what":"Two against two in a walled cage (Sensible Soccer, NBA Jam), for up to four players: a ball that bounces off the boards and curls, passes led to your teammate, lobs, shots on a meter with aftertouch, teammates by formation, two halves and a golden goal, commentary on the radio.","href":"../dist/kits/my-3d2dge-sports.html","links":[["Match","../dist/kits/my-3d2dge-sports.html#sports/match","match"],["Versus","../dist/kits/my-3d2dge-sports.html#sports/vs","versus"]]},
+{"key":"kits/stealth","slug":"stealth","pid":"2d","title":"Stealth","what":"Rooftops at dusk (Tenchu, Assassin's Creed): steal the ledger past three guards.","href":"../dist/kits/my-3d2dge-stealth.html","links":[]},
+{"key":"kits/animation_lab","slug":"animation_lab","pid":"2d","title":"Animation lab","what":"Every move, pose and skin the character rigs have, from every view.","href":"../dist/kits/my-3d2dge-animlab.html","links":[]},
+{"key":"kits/2d_kits","slug":"2d_kits","pid":"2d","title":"2D kits","what":"Every 2D kit in one file: the engine, its API card, every 2D game and the animation lab, with a title menu to pick one from. A kit is one game of it, small enough for a chat model.","href":"../dist/my-3d2dge.html","links":[["Compact edition","../dist/my-3d2dge-compact.html","compact_edition"]]},
+{"key":"kits/3d_action","slug":"3d_action","pid":"3d","title":"3D action","what":"A torch-lit hall in real 3D (Zelda 64, Diablo): a combo, a dash, a jump and a bolt against five waves, then a knight.","href":"../dist/kits/my-3d2dge-3d-action.html","links":[]},
+{"key":"kits/3d_platformer","slug":"3d_platformer","pid":"3d","title":"3D platformer","what":"A sunlit course of islands over the void (Mario 64, Spyro): double jumps, moving platforms, springs, coins and three stars.","href":"../dist/kits/my-3d2dge-3d-platformer.html","links":[]},
+{"key":"kits/3d_shooter","slug":"3d_shooter","pid":"3d","title":"3D shooter","what":"An open world two kilometres across (Apex Legends without the multiplayer), first or third person: sprint, slide, vault, mantle, climb, ziplines, kick doors in; a rifle, a shotgun, a punch and grenades against raiders holding five outposts.","href":"../dist/kits/my-3d2dge-3d-shooter.html","links":[]},
+{"key":"kits/3d_horror","slug":"3d_horror","pid":"3d","title":"3D horror","what":"A mansion's wings by flashlight under fixed cameras (Resident Evil, Alone in the Dark): a pistol that locks on, a knife, zombies that grab and dogs that run, two keys and a crank, herbs to mix, an item box, a typewriter that saves, and something in the gallery.","href":"../dist/kits/my-3d2dge-3d-horror.html","links":[]},
+{"key":"kits/3d_racing","slug":"3d_racing","pid":"3d","title":"3D racing","what":"A kart circuit in a valley (Mario Kart 64, Crash Team Racing): banked bends, a hill, a jump over the stream, a dirt shortcut through the hairpin, boost pads and item boxes; hop into a drift for a boost; you and five drivers, three laps; two players in a split screen.","href":"../dist/kits/my-3d2dge-3d-racing.html","links":[["Race","../dist/kits/my-3d2dge-3d-racing.html#racing/race","race"],["Two players","../dist/kits/my-3d2dge-3d-racing.html#racing/vs","two_players"]]},
+{"key":"kits/3d_flight","slug":"3d_flight","pid":"3d","title":"3D flight","what":"A stage on rails over the sea to the enemy's base (Star Fox 64): fighters in waves, rings, turrets and masts, then a flagship to fight in free flight in a bay; twin lasers, charged shots that lock on, barrel rolls that turn shots aside, a wingman on the radio.","href":"../dist/kits/my-3d2dge-3d-flight.html","links":[]},
+{"key":"kits/3d_crawler","slug":"3d_crawler","pid":"3d","title":"3D crawler","what":"A dungeon in first person, a cell at a time (Eye of the Beholder, Dungeon Master, Wizardry): a party of four with portraits (two who fight, two who cast), gates that rise, a lever, plates (one springs darts), wisps, slimes, the dead and the Warden, an automap of what you have seen; real time or turns.","href":"../dist/kits/my-3d2dge-3d-crawler.html","links":[["The Warden","../dist/kits/my-3d2dge-3d-crawler.html#crawler/warden","the_warden"]]},
+{"key":"kits/3d_kits","slug":"3d_kits","pid":"3d","title":"3D kits","what":"Every 3D kit in one file: the 3D engine (three.js r182 and Rapier, under the 2D engine), its manual, the API card and all seven 3D games. Served, not opened from a disk.","href":"../dist/my-3d2dge-3d.html","links":[]}]},
+{"id":"keep","title":"Tools","about":"For looking closely: every imported animation clip, on a mannequin and on the hero.","entries":[
+{"key":"keep/mocap_lab","slug":"mocap_lab","pid":"mocap-lab","title":"Mocap Lab","what":"Every imported animation clip, on a mannequin and on the hero, in every view, slow or frame by frame. Sets: Quaternius, Mesh2Motion, CMU motion capture, and the clips the hero uses; the CMU library holds every one of its 2,548 takes.","href":"mocap-lab.html","links":[["CMU clips","mocap-lab.html?set=cmu","cmu_clips"],["Every CMU take","mocap-lab.html?set=library","every_cmu_take"],["Mesh2Motion","mocap-lab.html?set=mesh2motion","mesh2motion"],["Hero's clips","mocap-lab.html?set=hero","hero_s_clips"],["Side view","mocap-lab.html?view=side","side_view"],["Hero only, slow","mocap-lab.html?cast=hero&speed=.25","hero_only_slow"]]},
+{"key":"keep/asset_lab","slug":"asset_lab","pid":"asset-lab","title":"Asset Lab","what":"Every object, material and sprite a game can use without drawing code: the engine's core library and the asset store's sets (Kenney and KayKit models, ambientCG materials, Kenney pixel packs, all CC0), searchable, in every view and turning beside the hero, each with its text to copy or edit and where it came from.","href":"asset-lab.html","links":[["Furniture","asset-lab.html?set=kenney-furniture","furniture"],["Materials","asset-lab.html?kind=materials","materials"],["Sprites","asset-lab.html?kind=sprites","sprites"],["Three-quarter view","asset-lab.html?view=threequarter","three_quarter_view"],["A barrel","asset-lab.html#barrel","a_barrel"]]}]},
+{"id":"temporary","title":"Temporary","about":"Prototypes, each answering one question, in the order they were made. Once a question is answered, its page is deleted or kept as a tool.","empty":"Nothing here right now. One-off comparisons and experiments land here, each with its date and the question it answers.","entries":[]}
+]}
+</script>
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.118.1  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.119.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -141,7 +224,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.118.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.119.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -11668,7 +11751,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.118.1: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.119.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -34579,10 +34662,19 @@ function linesOf(S) {
     return extra && Math.random() < .4 ? [extra] : [L0[bag.pop()]];
   };
 }
-/** register a town NPC: the step machine drives it, the core frames it (bubbles, name tags, talk, service panels) */
+/** register a town NPC: the step machine drives it, the core frames it (bubbles, name tags, talk, service panels).
+ *  S.story(n, hero), where given, is what a talk says (the museum's curator tells the road in its order: 57-quarter.js);
+ *  else S.lines, an introduction first and the rest shuffled */
 function townNPC(id, S) {
   const lines = S.lines;
-  return def('npcs', id, Object.assign({ update: life, near: greet, talkR: 30 }, S, { lines: linesOf(Object.assign({}, S, { lines })) }));
+  return def('npcs', id, Object.assign({ update: life, near: greet, talkR: 30 }, S, { lines: S.story || linesOf(Object.assign({}, S, { lines })) }));
+}
+/** a townsperson in a place (Emberhold, or a room of the quarter): on the step machine from its first step, holding its
+ *  items, solid (the hero walks round them) */
+function townsfolk(Lv, id) {
+  const n = makeNPC(id); n.items = n.S.items ? n.S.items() : []; hookRig(n); n.k = 0; Lv.npcs.push(n);
+  addThing(Lv, { kind: 'npcBody', n, x: n.x, y: n.y, r: 4 * (n.rig.o.size || 1), solid: true, keep: true, update() { this.x = n.x; this.y = n.y; } });
+  return n;
 }
 /** attack states from a move spec at time u of a strike cycle (wind / active / recover shares) */
 function strike(spec, u, a = .45, b = .12) { return u < a ? { spec, phase: 'wind', u: u / a } : u < a + b ? { spec, phase: 'active', u: (u - a) / b } : { spec, phase: 'recover', u: (u - a - b) / (1 - a - b) }; }
@@ -35168,13 +35260,11 @@ function buildTown(o = {}) {
   // back out of a house of the quarter (o.arrive 'door', o.from its id): on its step, facing out (townScene.enter turns him)
   const out = o.arrive === 'door' && HOUSES.find(Hs => Hs.id === o.from && Hs.name);
   if (out) { const D = out.door, n = FN[D.face], p = onFace(out, D.face, D.at, 0, 22); Lv.start = { x: p[0], y: p[1], facing: Math.atan2(n[1], n[0]) }; }   // (a pace past its use: no prompt to step straight back in)
+  if (o.arrive === 'quarter') Lv.start = { x: ARCH.x - 24, y: (ARCH.y0 + ARCH.y1) / 2, facing: 0 };   // (#quarter: in the archway's mouth on the town's side, facing up the lane)
   addThing(Lv, waystoneThing()); addThing(Lv, towerThing()); Lv.drawWaystone = true;
   dressTown(Lv);
   Lv.duchess = addThing(Lv, chickenThing()); addThing(Lv, catThing(98, 144)); Lv.broomHeld = false; Lv.broomAt = null; TWN.pray = 0; TWN.heat = 0;
-  for (const id of TWN_NPCS) if (REG.npcs[id]) {
-    const n = makeNPC(id); n.items = n.S.items ? n.S.items() : []; hookRig(n); n.k = 0; Lv.npcs.push(n);
-    addThing(Lv, { kind: 'npcBody', n, x: n.x, y: n.y, r: 4 * (n.rig.o.size || 1), solid: true, keep: true, update() { this.x = n.x; this.y = n.y; } });   // people are solid: the hero walks round them
-  }
+  for (const id of TWN_NPCS) if (REG.npcs[id]) townsfolk(Lv, id);
   addThing(Lv, ambienceThing());
   Lv.drawBack = r => drawOutskirts(r); Lv.drawUnder = r => drawStars(r); dressOutskirts(Lv);
   return Lv;
@@ -35615,10 +35705,12 @@ function signBoard(r, g, x, y, z, f, icon) {
   else { px.rect(g, cx - 3.5 * s, cy - 1.5 * s, 6 * s, 1.8 * s, '#c8c8d8'); px.poly(g, [[cx + 2.5 * s, cy - 1.5 * s], [cx + 4.5 * s, cy - 1.5 * s], [cx + 2.5 * s, cy]], '#c8c8d8'); px.rect(g, cx - 1.5 * s, cy, 2.4 * s, 2 * s, '#9a9aac'); px.rect(g, cx - 2.8 * s, cy + 2 * s, 5 * s, 1.2 * s, '#9a9aac'); }
 }
 TOWN.build = buildTown;
-/* the pieces the quarter's rooms are furnished with (57-quarter.js): the town's painters, shapes, lights and sounds, and
- * its houses by id (a room's door and size follow its house's) */
-TOWN.kit = { U, FC, FN, rgb, hs, nz, W3, quad, line3, lerp3, zw, faces, glowAt, LIT, tone4, obox, cyl, frustum, flame, piece, shapePiece, recolor, turned,
-  barrel, crate, sack, table, stool, bench, planter, bushThing, lanternThing, candles, fireBowl, rugAt, snd: TWN_SFX, tsfx, house: id => HOUSES.find(Hs => Hs.id === id && Hs.name) || null };
+/* the pieces the quarter's rooms are furnished with (57-quarter.js): the town's painters, shapes, lights and sounds, its
+ * houses by id (a room's door and size follow its house's), and its people's step machine (npc: a townsperson's def;
+ * person: one standing in a place; cue: a step's marks) */
+TOWN.kit = { U, FC, FN, rgb, hs, nz, W3, quad, line3, lerp3, zw, faces, glowAt, LIT, tone4, obox, cyl, frustum, crystal, flame, piece, shapePiece, recolor, turned,
+  barrel, crate, sack, table, stool, bench, planter, bushThing, lanternThing, candles, fireBowl, rugAt, snd: TWN_SFX, tsfx, house: id => HOUSES.find(Hs => Hs.id === id && Hs.name) || null,
+  npc: townNPC, person: townsfolk, cue };
 }
 
 /* =============================================================================
@@ -35647,15 +35739,16 @@ function QTR_mix(inside) {
 {
   const outside = TOWN.build || TOWN.fallback;
   TOWN.build = (o = {}) => {
-    const id = o.inside && Object.hasOwn(INSIDE, o.inside) && TOWN.kit ? o.inside : null, L0 = id ? QTR_room(id, INSIDE[id]) : outside(o);
+    const id = o.inside && Object.hasOwn(INSIDE, o.inside) && TOWN.kit ? o.inside : null, L0 = id ? QTR_room(id, INSIDE[id], o) : outside(o);
     L0.mix = () => QTR_mix(!!id);
     return L0;
   };
 }
-/** back out through the door: its creak, then Emberhold with him on that door's step, facing out (once: the fade freezes the room) */
+/** back out through the door: its creak, then Emberhold with him on that door's step, facing out (once: the fade freezes
+ *  the room); a room that opens off another (the museum's annex) leads back into that one (B.out) */
 function QTR_leave(id) {
-  const L0 = ED.L, h = ED.hero, K = TOWN.kit; if (!L0 || L0.leaving) return;
-  L0.leaving = true; if (h) K.tsfx(K.snd.creak, h.x, h.y); goTown({ arrive: 'door', from: id });
+  const L0 = ED.L, h = ED.hero, K = TOWN.kit, B = INSIDE[id]; if (!L0 || L0.leaving) return;
+  L0.leaving = true; if (h) K.tsfx(K.snd.creak, h.x, h.y); goTown(B && B.out ? B.out() : { arrive: 'door', from: id });
 }
 
 /* ---------- the floor: planks running east-west (staggered butt joints, a nail at each, streaks of grain), runners and rugs ---------- */
@@ -35841,13 +35934,17 @@ const QTR_banner = (x, y) => QTR_onWall('banner', x, y, 's', (r, g, P) => {
 const QTR_duskLight = (x, y) => ({ kind: 'dusk', x, y, r: 0, keep: true, draw(r) { if (r.visible(x, y, 0, 80, 80, 60)) L.add(x, y, 8, 42, .32, { color: '#b484d8' }); } });
 
 /* ---------- the rooms ---------- */
-/** build a room: its map (walls round a floor, the doorway in the south wall), the floor, its pieces, the hero's place */
-function QTR_room(id, B) {
-  const K = TOWN.kit, U = K.U, w = B.w, h = B.h, cells = new Array(w * h).fill(0);
+/** build a room: its map (walls round a floor, the doorway in the south wall), the floor, its pieces, the hero's place.
+ *  B.plan(), where given, is the room's layout this build (the museum's exhibits from the list: their size, the cells
+ *  they open, an arch to the annex); o, the arrival (o.at: a place's key to stand before; o.arrive: 'arch') */
+function QTR_room(id, B, o = {}) {
+  const K = TOWN.kit, U = K.U, plan = B.plan ? B.plan() : null, w = plan && plan.w || B.w, h = B.h, cells = new Array(w * h).fill(0);
   for (let x = 0; x < w; x++) { cells[x] = 1; cells[(h - 1) * w + x] = 1; }
   for (let y = 0; y < h; y++) { cells[y * w] = 1; cells[y * w + w - 1] = 1; }
   cells[(h - 1) * w + B.door] = 0;   // the doorway
-  const map = new E.TileMap({ w, h, tile: U, cells, types: { 1: B.wall }, floorTex: (x, y) => B.floor(x, y), outside: false });
+  for (const i of plan && plan.open || []) cells[i] = 0;   // (the museum's arch to its annex, in its north wall)
+  const wall = typeof B.wall === 'function' ? B.wall(w, h) : B.wall;   // (a room whose size is its plan's: its walls' faces made for it)
+  const map = new E.TileMap({ w, h, tile: U, cells, types: { 1: wall }, floorTex: (x, y) => B.floor(x, y, plan), outside: false });
   // the walls toward the camera (the row or column on its side, corners too) drop to a ledge, so the room shows whole
   map.isFront = (cx, cy, v) => { if (v.isTop || v.pitchDeg > 75) return false; const bx = -Math.round(v.fx), by = -Math.round(v.fy); return (by < 0 && cy === h - 1) || (by > 0 && cy === 0) || (bx < 0 && cx === w - 1) || (bx > 0 && cx === 0); };
   // the camera's bounds padded to the screen where the room is smaller: it holds the room in the middle (a low view
@@ -35858,41 +35955,51 @@ function QTR_room(id, B) {
     runes: [], rooms: [{ x: 1, y: 1, w: w - 2, h: h - 2, cx: w / 2, cy: h / 2 }], seen: new Uint8Array(w * h).fill(1), ambient: B.ambient, music: 'town', sky: null };
   const dx = (B.door + .5) * U, yW = (h - 1) * U;   // the doorway's middle, and the line of the front wall's inner face
   L0.start = { x: dx, y: yW - 14, facing: -Math.PI / 2 };   // just inside the door, facing in
-  L0.uses = [{ x: dx, y: yW + 2, r: 13, label: '{key:interact} Leave ' + B.where, verb: 'Leave', house: id, use: () => QTR_leave(id) }];
-  L0.randomFloor = (R, o) => randomFloor(L0, R, o);
+  L0.uses = [{ x: dx, y: yW + 2, r: 13, label: '{key:interact} ' + (B.leave || 'Leave ' + B.where), verb: 'Leave', house: id, use: () => QTR_leave(id) }];
+  L0.randomFloor = (R, o2) => randomFloor(L0, R, o2);
   const add = t => addThing(L0, t);
   add(QTR_doorway(id, L0, dx, yW));
-  B.furnish(L0, add, K);
+  B.furnish(L0, add, K, plan, o);
+  // a place named by the arrival (a route: #at/<key>, a page's way home): before it, facing it; #at/ opens its panel
+  const at = o.at && (L0.places || []).find(X => X.key === o.at);
+  if (at) { L0.start = { x: at.vx, y: at.vy, facing: at.face }; if (o.open) L0.arrived = () => QTR_view(at); }
   return L0;
 }
 
-/* the Hall of the Road: dark oak boards, a red runner from the door to the banner, dressed sandstone above a panelled
- * wainscot, two arched windows on the dusk and one on the west; the banner of the road, lanterns, candlesticks, a bookcase,
- * benches, the curator's desk, potted palms (its exhibits come in M2) */
+/* the Hall of the Road (M2): dark oak boards, a red carpet winding from the door to the road's end (the road), dressed
+ * sandstone above a panelled wainscot, two arched windows on the dusk and one on the west; the exhibits on their plinths
+ * round it (QTR_museum: the list's road in its order, the Waystone Hall by the door), the banner of the road over its end,
+ * lanterns, two candlesticks among the back row, a bookcase, the visitors' ledger on its lectern and Wren, potted palms; past its five
+ * slots, an arch in the north wall to the annex */
 {
   const w = 11, h = 7, BOARDS = { c: ['#4a2e1e', '#553424', '#3f2718'].map(E.hex), line: E.hex('#22130c'), nail: E.hex('#a89078'), grain: E.hex('#5e3c28') };
-  const RUN = { x0: 77, y0: 20, x1: 99, y1: 104, c: '#8a2232', b: '#d8a848', m: '#3a1a2a' };
   INSIDE.museum = { name: 'The Hall of the Road', where: 'the Hall of the Road', w, h, door: 5, ambient: .16,
     wall: QTR_wall({ w, h, type: { h: 44, face: 'stone', roof: 'slab', top: '#4a4250', side: '#a69a8a', line: '#5c5246', course: 8 }, wain: '#4a2e20', wainH: 11, rail: '#6a4630', cornice: '#8a7e70', outer: '#5e5650',
-      wins: { n: [2, 8], w: [3], e: [3] }, window: (f, u) => QTR_window(f, u, 17, 4.2, 13, { arched: true, frame: '#6a6070', sill: '#c8bcae' }) }),
-    floor: (x, y) => QTR_runner(x, y, RUN) || QTR_planks(x, y, BOARDS, 7),
-    furnish(L0, add, K) {
-      add(QTR_banner(88, 16));
-      for (const x of [58, 118]) add(K.lanternThing(x, 16, 30, 's', '#ffc060'));
+      wins: { n: [2, 5], w: [3], e: [3] }, window: (f, u) => QTR_window(f, u, 17, 4.2, 13, { arched: true, frame: '#6a6070', sill: '#c8bcae' }) }),
+    plan: () => QTR_museum(),
+    floor: (x, y) => QTR_carpetAt(x, y, QTR_CARPET) || QTR_planks(x, y, BOARDS, 7),
+    furnish(L0, add, K, plan, o) {
+      add(QTR_banner(136, 16));   // (over the road's end)
+      for (const x of [64, 112]) add(K.lanternThing(x, 16, 30, 's', '#ffc060'));
       add(K.lanternThing(16, 82, 30, 'e', '#ffc060'));
-      for (const [x, y] of [[40, 30], [136, 30], [26, 56]]) add(QTR_duskLight(x, y));   // under each window
-      add(QTR_candelabra(66, 44)); add(QTR_candelabra(110, 44));   // (either side of the runner, clear of the banner)
-      add(K.shapePiece('bookcase', 'bookcase', 23, 34, 6, { scale: .9, facing: 0 }));
-      add(K.bench(48, 62, Math.PI / 2)); add(K.bench(128, 62, Math.PI / 2));
-      // the curator's desk by the door: an oak counter, the visitors' ledger open on it, an inkwell and a quill, a candle
-      add(K.piece('desk', 136, 86, 7, (r, g, x, y) => {
-        const oak = E.tones('#6a4228'); K.obox(r, g, x, y, 0, 11, 10, 4.5, 0, oak.lt, oak.base, { grain: 3 }); K.obox(r, g, x, y, 11, 12.2, 11, 5.2, 0, oak.hi, oak.sh);
-        K.quad(r, g, [[x - 6, y - 2.5, 12.3], [x + .5, y - 2.5, 12.3], [x + .5, y + 2.5, 12.3], [x - 6, y + 2.5, 12.3]], '#f0e6d0'); K.quad(r, g, [[x + .5, y - 2.5, 12.3], [x + 7, y - 2.5, 12.3], [x + 7, y + 2.5, 12.3], [x + .5, y + 2.5, 12.3]], '#e6dcc4');   // the ledger
-        K.line3(r, g, [x + .5, y - 2.5, 12.4], [x + .5, y + 2.5, 12.4], '#8a7a68'); for (let k = 0; k < 3; k++) K.line3(r, g, [x - 5, y - 1.5 + k * 1.3, 12.4], [x - 1, y - 1.5 + k * 1.3, 12.4], '#6a5a50');
-        K.cyl(r, g, x + 8.5, y + 1, 12.2, 14, 1.1, '#2a2a3a', { n: 6, top: '#0e0e1a' }); K.line3(r, g, [x + 8.5, y + 1, 14], [x + 6, y - 1, 19], '#f0f0f8');   // inkwell and quill
-        const s = r.view.scale, [bx, by] = r.w(x - 8, y, 12.2), [tx, ty] = r.w(x - 8, y, 16); px.rect(g, tx - s * .8, ty, Math.max(2, 1.6 * s), by - ty, '#e8dcc0'); K.flame(g, tx, ty, 1.4 * s, 3 * s, game.time, x);
-      }, { light: r => { K.glowAt(r, 128, 86, 16, 10, .8, '#ffc070'); L.add(128, 86, 16, 40, .5, { color: '#ffb060' }); } }));
-      add(QTR_pot(150, 24, '#7a3a2a', '#3e6e40')); add(QTR_pot(26, 86, '#2e4a6a', '#3a6a40'));
+      for (const [x, y] of [[40, 30], [88, 30], [26, 56]]) add(QTR_duskLight(x, y));   // under each window
+      add(QTR_candelabra(64, 24)); add(QTR_candelabra(112, 24));   // (in the back row's gaps, lighting its three)
+      add(K.shapePiece('bookcase', 'bookcase', 22, 47, 6, { scale: .9, facing: 0 }));   // (on the west wall, between the rows)
+      QTR_exhibits(L0, add, plan.main);
+      if (plan.arch) QTR_arch(L0, add, plan.arch, o);
+      const wren = REG.npcs.wren && K.person(L0, 'wren'); if (wren) wren.tour = QTR_tour(plan.main);
+      // the visitors' ledger by the door, in the south-east corner: an oak lectern, the book open on its slope, an inkwell
+      // and a quill, a candle; Wren rests beside it between her rounds
+      add(K.piece('lectern', 150, 86, 4, (r, g, x, y) => {
+        const oak = E.tones('#6a4228'), P = (u, v, z) => [x + u, y + v, z];
+        K.obox(r, g, x, y + .5, 0, 1.4, 3.6, 3, 0, oak.sh, oak.deep); K.obox(r, g, x, y, 1.4, 10, 1.5, 1.5, 0, null, oak.base, { grain: 3 });   // its foot and its post
+        K.quad(r, g, [P(-4.6, -3.2, 12.6), P(4.6, -3.2, 12.6), P(4.6, 2.6, 10), P(-4.6, 2.6, 10)], oak.lt);                           // its slope
+        K.quad(r, g, [P(-4, -2.6, 12.7), P(-.2, -2.6, 12.7), P(-.2, 2, 10.6), P(-4, 2, 10.6)], '#f0e6d0'); K.quad(r, g, [P(.2, -2.6, 12.7), P(4, -2.6, 12.7), P(4, 2, 10.6), P(.2, 2, 10.6)], '#e6dcc4');   // the ledger
+        for (let k = 0; k < 3; k++) K.line3(r, g, P(-3.4, -1.6 + k * 1.2, 12.3 - k * .5), P(-1, -1.6 + k * 1.2, 12.3 - k * .5), '#6a5a50');
+        K.line3(r, g, P(3, -2.4, 12.8), P(1.4, -4.4, 17), '#f0f0f8');                                                               // the quill
+        const s = r.view.scale, [bx, by] = r.w(x + 4.2, y - 3.6, 12.6), [tx, ty] = r.w(x + 4.2, y - 3.6, 15.4); px.rect(g, tx - s * .7, ty, Math.max(2, 1.4 * s), by - ty, '#e8dcc0'); K.flame(g, tx, ty, 1.3 * s, 2.8 * s, game.time, x);
+      }, { light: r => { K.glowAt(r, 154, 82, 15, 10, .7, '#ffc070'); L.add(154, 82, 15, 36, .45, { color: '#ffb060' }); } }));
+      add(QTR_pot(26, 88, '#2e4a6a', '#3a6a40')); add(QTR_pot(152, 22, '#7a3a2a', '#3e6e40'));   // (by the door on the west; in the north-east corner)
     } };
 }
 /* the Workshop: pale pine boards, sawdust by the bench, plaster between oak posts over a wainscot, two small-paned windows;
@@ -35922,6 +36029,539 @@ function QTR_room(id, B) {
       add(K.stool(52, 48)); add(K.shapePiece('box', 'emberdeep:box-open', 40, 66, 5, { scale: .7, facing: .4 }));
     } };
 }
+
+/* =============================================================================
+ * THE HALL OF THE ROAD'S EXHIBITS (M2; docs/HANDOFF-MUSEUM.md 3.4, 3.6, 3.7): one for each entry of the list's road
+ * (src/labs.json's line section, inlined by the build: <!-- @labs-data -->, tools/build.mjs), in its order, round the
+ * winding carpet, and one the list doesn't name, the Waystone Hall (D137). Each is a plinth, a live diorama on it running
+ * on game time, and a bronze plaque whose words show as you near it; USE (View) opens its panel, the plaque in full:
+ * PLAY opens its page as the list's own link does (the play file's route there, the page's file standalone). Wren, the
+ * curator (D138), walks the road between them and tells its story. Past the room's five slots the rest stand in the
+ * annex, through an arch in its north wall (the Annex rule, D123). The addresses: #at/<key> (before it, its panel open),
+ * #<page id> (a page's way home: before its exhibit, nothing open), #quarter (the archway): TOWN.route
+ * ============================================================================= */
+/** the list as the build inlined it: { sections: [{ id, title, line, entries: [{ key, slug, pid, title, made, what,
+ *  href, links: [[label, href, slug]] }] }] } (a page without the block: no sections, an empty museum) */
+const QTR_LIST = TOWN.list = (() => { try { const el = typeof document !== 'undefined' && document.getElementById('labs-data'); return el ? JSON.parse(el.textContent) : { sections: [] }; } catch (e) { return { sections: [] }; } })();
+const QTR_section = id => QTR_LIST.sections.find(S => S.id === id) || null;
+/** an address of the list for this copy of the game: as written where it is the play file's route (?play=...: the
+ *  play file made it one) or where the pages are files beside this one (from disk, or served at /examples/); at the
+ *  tools' short addresses (/emberdeep: tools/routes.json) the page's own (/arena, /dist/...), as the Labs page links */
+function QTR_href(h) {
+  if (!h || h[0] === '?' || typeof location === 'undefined') return h;
+  if (location.protocol === 'file:' || /\/examples\/[^/]*$/.test(location.pathname)) return h;
+  return h.startsWith('../') ? h.slice(2) : '/' + h.replace(/\.html(?=[?#]|$)/, '');
+}
+/** is an address carried by this copy (the play file leaves the Mocap Lab's CMU library out, as its list does) */
+const QTR_carried = h => !(h && h[0] === '?' && /[?&]set=library\b/.test(h));
+/** open an address: PLAY and the links (tests stub it: TOWN.open) */
+TOWN.open = h => location.assign(h);
+/** the exhibit the list doesn't name: the Waystone Hall, the play file's home before the town took its stations in
+ *  (D137). History only: no PLAY */
+const QTR_HALL = { key: 'museum/the_waystone_hall', slug: 'the_waystone_hall', pid: null, title: 'The Waystone Hall', made: 'in v0.113.0', history: true, links: [],
+  what: 'The play file\'s home from v0.113.0 to v0.121.0: Emberdeep\'s Rune Hall, run live on the engine, every page of the list a station in it, a waystone to travel between them. It closed when the town took its stations in, as the owner asked: the road came to this hall, the labs to the Workshop next door.' };
+
+/* ---------- the museum's plan: its exhibits' places (D123's Annex rule), its carpet ---------- */
+/** the slots of the museum's main room, plinth centres (world units), every exhibit facing south (the camera's side in
+ *  every view): the road's five, clockwise from the one before the door: (1) before the door, (2) west, (3) north-west,
+ *  (4) north, (5) north-east, the road's end under the banner; the Waystone Hall's by the door on the east */
+const QTR_ROAD = [[88, 60], [40, 64], [40, 30], [88, 28], [136, 30]], QTR_HALL_AT = [136, 64];   // (the first a pace clear of the door: there USE says Leave)
+/** the annex's rows (its plinths' y) and its columns' step (world units) */
+const QTR_ANNEX = { rows: [64, 30], x0: 40, dx: 48 };
+/** a place of the quarter: an exhibit's key, its entry, the room it stands in, its plinth (x, y), where he stands to
+ *  view it (vx, vy, facing it: face) and its use's point (ux, uy) */
+function QTR_place(entry, room, n, x, y, section) {
+  return { key: entry.key, entry, room, n, x, y, vx: x, vy: y + 17, face: -Math.PI / 2, ux: x, uy: y + 14, section, history: !!entry.history, look: QTR_look(entry) };
+}
+/** what an exhibit's diorama shows, by the page its entry opens (QTR_DIO); a page the museum doesn't know, a framed card */
+const QTR_look = e => e.history ? 'hall' : { 'scarfrunner-side': 'scarf', arena: 'arena', 'perspective-lab': 'lens', 'stress-test': 'crowd', emberdeep: 'window' }[e.pid] || 'card';
+/** the museum's layout from the list: { main (the main room's places), annex (the rest, in the annex), w (the annex's
+ *  width in cells), open (the arch's cell), arch } */
+function QTR_museum() {
+  const S = QTR_section('line'), road = S ? S.entries : [], main = [], annex = [];
+  road.forEach((e, i) => { if (i < QTR_ROAD.length) main.push(QTR_place(e, 'museum', i + 1, QTR_ROAD[i][0], QTR_ROAD[i][1], S)); else annex.push(e); });
+  main.push(QTR_place(QTR_HALL, 'museum', 0, QTR_HALL_AT[0], QTR_HALL_AT[1], null));
+  // the annex, past the five: a column of two for each two, snaking (front then back, back then front), numbered on
+  const cols = Math.ceil(annex.length / 2), A = annex.map((e, i) => { const c = Math.floor(i / 2), back = (i % 2 === 1) === (c % 2 === 0); return QTR_place(e, 'annex', QTR_ROAD.length + i + 1, QTR_ANNEX.x0 + c * QTR_ANNEX.dx, QTR_ANNEX.rows[back ? 1 : 0], S); });
+  return { main, annex: A, w: null, annexW: cols * 3 + 2, open: annex.length ? [1] : [], arch: annex.length ? { x: 24, y: 0 } : null };
+}
+/** every place of the quarter's rooms, for the routes (the museum's and its annex's; the Workshop's come with M3) */
+const QTR_places = () => { const M = QTR_museum(); return M.main.concat(M.annex); };
+/** the carpet: the road from the door, winding round the first exhibit, up between the rows and east along them to the
+ *  road's end; its centre line (world units), its width, its colours (its tones made once) */
+const QTR_CARPET = { p: [[88, 106], [88, 86], [66, 80], [61, 63], [66, 48], [88, 45], [112, 46], [136, 47]], w: 14, c: '#8a2232', b: '#d8a848', m: '#3a1a2a' };
+{
+  const C = QTR_CARPET; let u = 0;
+  C.seg = C.p.slice(1).map((b, i) => { const a = C.p[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), s = { ax: a[0], ay: a[1], ex: (b[0] - a[0]) / l, ey: (b[1] - a[1]) / l, l, u0: u }; u += l; return s; });
+  C.len = u; C.box = { x0: Math.min(...C.p.map(p => p[0])) - C.w, x1: Math.max(...C.p.map(p => p[0])) + C.w, y0: Math.min(...C.p.map(p => p[1])) - C.w, y1: Math.max(...C.p.map(p => p[1])) + C.w };
+}
+/** the carpet's colour at a floor point, or null: a gold border and its dark edge, the red field with a chain of
+ *  diamonds down its length (one every 16 units of the road), its fringe at the road's end */
+function QTR_carpetAt(x, y, C) {
+  const B = C.box; if (x < B.x0 || x > B.x1 || y < B.y0 || y > B.y1) return null;
+  let d = 1e9, u = 0, v = 0;
+  for (const s of C.seg) { const px0 = x - s.ax, py0 = y - s.ay, t = clamp(px0 * s.ex + py0 * s.ey, 0, s.l), dd = Math.hypot(px0 - s.ex * t, py0 - s.ey * t); if (dd < d) { d = dd; u = s.u0 + t; v = -px0 * s.ey + py0 * s.ex; } }
+  const half = C.w / 2; if (d > half) return null;
+  const rgb = TOWN.kit.rgb, P = C._p || (C._p = { c: rgb(C.c), cs: rgb(E.shade(C.c, -.22)), b: rgb(C.b), bs: rgb(E.shade(C.b, -.3)), m: rgb(C.m), f: rgb('#e8d8b0') });
+  if (C.len - u < 2.5) return Math.floor(v + 9) % 2 === 0 ? P.f : null;   // the fringe at the road's end
+  const e = half - d; if (e < 1) return P.bs; if (e < 2.6) return P.b; if (e < 3.3) return P.cs;   // its edge, the gold border
+  const cu = Math.abs(v) / (half - 3.3), cv = (u % 16) / 16, dm = cu + Math.abs(cv - .5) * 2;   // a diamond every 16 units
+  if (Math.abs(dm - .78) < .1) return P.b;
+  if (dm < .4) return (Math.floor(u / 2.5) + Math.floor(v / 2.5)) & 1 ? P.m : P.b;
+  return (Math.floor(u * 2) + Math.floor(v)) % 9 === 0 ? P.cs : P.c;
+}
+
+/* ---------- an exhibit: its plinth, its diorama, its plaque, its use ---------- */
+/** stand each place of a room: its exhibit (a thing: solid, stepped, drawn) and its use (View) */
+function QTR_exhibits(L0, add, places) {
+  L0.places = (L0.places || []).concat(places);
+  for (const X of places) { add(QTR_exhibit(X)); L0.uses.push({ x: X.ux, y: X.uy, r: 13, label: '{key:interact} View ' + X.entry.title, verb: 'View', place: X.key, use: () => QTR_view(X) }); }
+}
+/** an exhibit as a thing: its diorama's state stepped on game time (D.step), the plinth and the diorama drawn as one,
+ *  sorted at the plinth's foot; a warm light over it as a museum lights its pieces; its title over it as he nears */
+function QTR_exhibit(X) {
+  const D = QTR_DIO[X.look] || QTR_DIO.card, st = { t: 0 };
+  if (D.init) D.init(st, X);
+  return { kind: 'exhibit', key: X.key, x: X.x, y: X.y, r: 8, solid: true, keep: true, lives: true, X, st,   // (lives: its diorama runs on behind its panel, townLife)
+    update(dt) { st.t += dt; if (D.step) D.step(st, dt, X); },
+    draw(r) {
+      if (!r.visible(X.x, X.y, 0, 60, 110, 50)) return;
+      r.queue(X.x, X.y, 0, g => { QTR_plinth(r, g, X); D.draw(r, g, X, st); }, { bias: .002 });
+      if (D.over) D.over(r, X, st);
+      L.add(X.x, X.y + 6, 40, 44, .42, { color: '#ffe2b0' });
+      if (D.light) D.light(r, X, st);
+      QTR_tag(r, X, D.top || 24);
+    } };
+}
+/** the plinth: a base, a shaft and a top slab of dark stone, each edged lighter; on its south face the bronze plaque,
+ *  its rim, its engraved lines and its number (the road's; the Waystone Hall's a star) */
+function QTR_plinth(r, g, X) {
+  const K = TOWN.kit, x = X.x, y = X.y;
+  K.obox(r, g, x, y, 0, 1.6, 9.6, 6.6, 0, '#6e6680', '#4a4458');
+  K.obox(r, g, x, y, 1.6, 8.4, 8.6, 5.6, 0, null, '#5a5268', { grain: 2 });
+  K.obox(r, g, x, y, 8.4, 9.6, 9.4, 6.4, 0, '#7e7690', '#5e566c');
+  if (!K.faces(r, 0, 1)) return;
+  const P = (u, z) => [x + u, y + 5.65, z], near = QTR_near(X);
+  K.quad(r, g, [P(-5.2, 2.5), P(5.2, 2.5), P(5.2, 7), P(-5.2, 7)], '#4a2e16');
+  K.quad(r, g, [P(-4.6, 3), P(4.6, 3), P(4.6, 6.5), P(-4.6, 6.5)], near ? '#e8b458' : '#b8803e');
+  K.line3(r, g, P(-4.6, 6.5), P(4.6, 6.5), near ? '#fff0b8' : '#e0b060');
+  for (const z of [3.9, 4.9]) K.line3(r, g, P(-1.2, z), P(3.6, z), '#6a4420');
+  const q = K.W3(r, P(-2.9, 4.75)), s = X.n ? String(X.n) : '*';
+  E.font.text(g, s, Math.round(q[0]), Math.round(q[1]) - 2, '#4a2a10', { align: 'center', font: 'tiny', outline: false });
+}
+/** is he near enough an exhibit to read its plaque: within reach of it, no panel open, and no townsperson nearer him
+ *  (whose name then shows, as USE would talk to them) */
+const QTR_near = X => {
+  const h = ED.hero; if (!h || UI.modal) return false;
+  const d = Math.hypot(h.x - X.ux, h.y - X.uy); if (d >= 26) return false;
+  return !(ED.L.npcs || []).some(n => n.near && Math.hypot(h.x - n.x, h.y - n.y) < d);
+};
+/** its plaque's words over it as he nears: the title in gold, when it was made under it (the town's name tags'
+ *  look: the tiny font, the normal one on a TV) */
+function QTR_tag(r, X, top) {
+  if (!QTR_near(X)) return;
+  r.overlay(g => {
+    const [x, y] = r.w(X.x, X.y, top + 4), nf = UI_tf({ align: 'center', outline: '#0c0818' }), tv = !nf.font, e = X.entry;
+    E.font.text(g, e.title.toUpperCase(), x, y - (tv ? 17 : 12), '#ffd36a', nf);
+    E.font.text(g, e.history ? 'HISTORY' : e.made ? 'MADE ' + e.made.toUpperCase() : '', x, y - (tv ? 8 : 6), '#c8c0d8', nf);
+  });
+}
+/** open an exhibit's panel */
+function QTR_view(X) { UI.open('exhibit', { X }); }
+
+/* ---------- the dioramas (QTR_DIO[look]: init(st, X), step(st, dt, X), draw(r, g, X, st) in the plinth's queue, over(r, X,
+ * st) and light(r, X, st) after it, top: how tall it stands): each on the plinth's top (z 9.6), on game time ---------- */
+const QTR_Z = 9.6;
+/** a polygon in world points */
+const QTR_poly = (r, g, pts, c) => px.poly(g, pts.map(p => r.w(p[0], p[1], p[2])), c);
+/** a disc on a level plane (n sides) */
+const QTR_disc = (r, g, x, y, z, R, c, n = 16) => { const pts = []; for (let i = 0; i < n; i++) { const a = i / n * TAU; pts.push(r.w(x + Math.cos(a) * R, y + Math.sin(a) * R, z)); } px.poly(g, pts, c); };
+/** the four edges of a box's front (or back) seen from the camera: its glass's frame */
+function QTR_glass(r, g, x0, y0, x1, y1, z0, z1, front) {
+  const K = TOWN.kit, v = r.view, c = front ? '#d0e4f4' : '#6a7a90', e = [[[x0, y1, z0], [x1, y1, z0]], [[x0, y1, z1], [x1, y1, z1]], [[x0, y1, z0], [x0, y1, z1]], [[x1, y1, z0], [x1, y1, z1]],
+    [[x0, y0, z1], [x1, y0, z1]], [[x0, y0, z1], [x0, y1, z1]], [[x1, y0, z1], [x1, y1, z1]], [[x1, y0, z0], [x1, y1, z0]], [[x1, y0, z0], [x1, y0, z1]], [[x0, y0, z0], [x0, y0, z1]], [[x0, y0, z0], [x1, y0, z0]], [[x0, y0, z0], [x0, y1, z0]]];
+  // the camera's side: the near edges (south, and east where it looks from the east) after what is inside, the rest before
+  const nearE = (a, b) => (a[1] + b[1]) / 2 >= y1 - .01 || (v.fx > .2 && (a[0] + b[0]) / 2 >= x1 - .01) || (v.fx < -.2 && (a[0] + b[0]) / 2 <= x0 + .01);
+  for (const [a, b] of e) if (nearE(a, b) === front) K.line3(r, g, a, b, c);
+  if (front) px.blend(g, .16, 'normal', () => QTR_poly(r, g, [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], '#bfe0ff'));   // the pane's sheen
+}
+const QTR_DIO = {
+  /* Scarfrunner: a side-scrolling slice behind glass in a frame of dark wood: the dusk sky, two ranges of hills sliding at
+   * their own speeds, the ground running under a tiny runner whose red scarf streams behind him; every few seconds a
+   * crate comes and he hops it */
+  scarf: { top: 24,
+    draw(r, g, X) {
+      const K = TOWN.kit, x = X.x, y = X.y, z0 = QTR_Z, t = game.time, hw = 7.6, B = y - 1.8, zb = z0 + 1.2, zt = z0 + 12.4, P = (u, z) => [x + u, B, z];
+      K.obox(r, g, x, y, z0, z0 + 1.2, hw + 1, 2.6, 0, '#5a3a24', '#3a2418');   // its plinth of wood
+      K.obox(r, g, x, B - .5, zb, zt + .8, hw + 1, .5, 0, '#3a2418', '#2a1a10');   // its back board
+      const sky = ['#3a2a5e', '#5e3266', '#94485c', '#d0785a'];
+      for (let i = 0; i < 4; i++) K.quad(r, g, [P(-hw, zt - (i + 1) * 2.3), P(hw, zt - (i + 1) * 2.3), P(hw, zt - i * 2.3), P(-hw, zt - i * 2.3)], sky[i]);
+      K.quad(r, g, [P(-hw, zb), P(hw, zb), P(hw, zt - 9.2), P(-hw, zt - 9.2)], sky[3]);
+      const hills = (base, amp, k, sp, c) => { const top = u => base + amp * (.6 + .4 * Math.sin((u + t * sp) * k) + .25 * Math.sin((u + t * sp) * k * 2.3 + 1)); for (let u = -hw; u < hw - .01; u += .8) { const u1 = Math.min(hw, u + .8); K.quad(r, g, [P(u, zb + 1.6), P(u1, zb + 1.6), P(u1, top(u1)), P(u, top(u))], c); } };
+      hills(zb + 4.6, 2.6, .55, .9, '#4a3a6e'); hills(zb + 2.4, 2, .9, 2.2, '#2e4a42');   // the far range, then the near
+      K.quad(r, g, [P(-hw, zb), P(hw, zb), P(hw, zb + 1.8), P(-hw, zb + 1.8)], '#5a3a24'); K.line3(r, g, P(-hw, zb + 1.8), P(hw, zb + 1.8), '#5e9a48');   // the ground, its grass
+      for (let k = 0; k < 6; k++) { const u = hw - ((t * 6 + k * 3) % (hw * 2)); K.line3(r, g, P(u, zb + .5), P(u - .6, zb + .5), '#3a2414'); }
+      // the crate, every 3.2 s from the right; the runner (a third of the way in) hops it as it comes under him
+      const cu = hw - ((t * 6) % 19.2), ru = -2.8, d = cu - ru, hop = Math.abs(d) < 1.8 ? (1 - (d / 1.8) ** 2) * 2.4 : 0;
+      if (cu > -hw && cu < hw - 1.4) { K.quad(r, g, [P(cu, zb + 1.8), P(cu + 1.4, zb + 1.8), P(cu + 1.4, zb + 3.2), P(cu, zb + 3.2)], '#a8743a'); K.line3(r, g, P(cu, zb + 3.2), P(cu + 1.4, zb + 3.2), '#d8a050'); }
+      const fz = zb + 1.8 + hop, ph = t * 11, leg = Math.sin(ph) * .9, s = r.view.scale, W = (u, z) => K.W3(r, P(u, z));
+      const hip = W(ru, fz + 1.5), sh = W(ru + .25, fz + 2.8), hd = W(ru + .35, fz + 3.6);
+      for (const k of [1, -1]) { const f = W(ru + leg * k * .8, fz + Math.max(0, -leg * k) * .5); px.line(g, hip[0], hip[1], f[0], f[1], '#2a2a4a'); }
+      px.line(g, hip[0], hip[1], sh[0], sh[1], '#3a6ab0'); const ha = W(ru + .25 - leg * .6, fz + 2); px.line(g, sh[0], sh[1], ha[0], ha[1], '#3a6ab0');
+      px.disc(g, hd[0], hd[1], Math.max(1, .55 * s), '#f0c8a0');
+      const sc = []; for (let i = 0; i < 5; i++) sc.push(W(ru + .1 - i * .9, fz + 2.9 + Math.sin(t * 13 - i * 1.3) * .25 * i - i * .1));   // the scarf, streaming
+      for (let i = 0; i + 1 < sc.length; i++) px.line(g, sc[i][0], sc[i][1], sc[i + 1][0], sc[i + 1][1], i < 2 ? '#ff4a32' : '#d8402a', Math.max(1, Math.round(s * .6)));
+      // the case: its posts and lintel of dark wood, the glass before the scene
+      for (const u of [-hw - .5, hw + .5]) K.obox(r, g, x + u, y, zb, zt + .8, .5, 2.2, 0, '#4a2e1c', '#3a2418');
+      K.obox(r, g, x, y, zt, zt + .9, hw + 1, 2.4, 0, '#5a3a24', '#3a2418');
+      QTR_glass(r, g, x - hw, B, x + hw, y + 2.2, zb, zt, true);
+    } },
+  /* Emberwell: a sunken arena, a ring of stone round a floor of sand and its rune ring, a hero and two husks trading
+   * blows (the engine's rigs and moves, small) under one GPU light that flares as a blow lands */
+  arena: { top: 22,
+    init(st) {
+      st.hero = new E.Humanoid({ seed: 3, size: .34, build: 'heroic', weapon: 'sword', bladeLen: 11, outfit: 'tunic', hair: 'short', colors: { cloth: '#3a6ab0', trim: '#e0c060', pants: '#2e3448', hair: '#5a3a24', skin: '#f0c8a0', metal: '#d8e0ec' } });
+      st.husks = [0, 1].map(i => new E.Humanoid(Object.assign({ seed: 7 + i, size: .32 }, { weapon: null, hunch: .4, lean: .18, stride: 5, swing: 2.5, speedRef: 40, armLower: 5.6, headR: 3.2, eyeGlow: '#ff6a3d', colors: HUSK_COLORS[i] })));
+      st.flare = 0;
+    },
+    /** the exchange, a 2.8 s loop: the hero cuts at the first husk (it reels), turns to block the second's claw, spins
+     *  through both; the husks shuffle and swing back. Its positions round the arena's middle */
+    step(st, dt, X) {
+      const x = X.x, y = X.y, z = QTR_Z + .4, k = st.t % 2.8, mv = id => E.move(id).spec, at = (spec, u) => u < .45 ? { spec, phase: 'wind', u: u / .45 } : u < .62 ? { spec, phase: 'active', u: (u - .45) / .17 } : { spec, phase: 'recover', u: (u - .62) / .38 };
+      const H = [x - 2.4, y + .6], A = [x + 2.6, y - 1.2], B = [x + 1.6, y + 2.6], face = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]);
+      const tgt = k < 1.05 ? A : k < 1.9 ? B : (k < 2.35 ? A : B), hs = { x: H[0], y: H[1], z, facing: face(H, tgt), expr: null };
+      if (k < .9) hs.attack = at(mv('slash'), k / .9); else if (k < 1.7) { hs.pose = 'block'; } else if (k < 2.5) { hs.attack = at(mv('spin'), (k - 1.7) / .8); hs.expr = 'shout'; } else hs.stance = 'ready';
+      st.hero.update(dt, hs);
+      const aS = { x: A[0], y: A[1], z, facing: face(A, H), hurt: (k > .48 && k < .8) || (k > 2.05 && k < 2.3) }, bS = { x: B[0], y: B[1], z, facing: face(B, H), hurt: k > 2.1 && k < 2.4 };
+      if (k > .95 && k < 1.75) bS.attack = at(mv('claw'), (k - .95) / .8); if (k > 2.45) aS.attack = at(mv('hook'), (k - 2.45) / .35 * .5);
+      st.husks[0].update(dt, aS); st.husks[1].update(dt, bS);
+      const hit = (k > .5 && k < .58) || (k > 1.3 && k < 1.36) || (k > 2.08 && k < 2.16); st.flare = Math.max(0, st.flare - dt * 4); if (hit) st.flare = 1;
+      if (hit && Math.random() < dt * 30) P.add({ kind: 'spark', x: (H[0] + tgt[0]) / 2, y: (H[1] + tgt[1]) / 2, z: z + 5, vx: (Math.random() - .5) * 30, vy: (Math.random() - .5) * 30, vz: 10 + Math.random() * 20, drag: 2, max: .35, color: '#ffd36a', size: 1 });
+    },
+    draw(r, g, X, st) {
+      const K = TOWN.kit, x = X.x, y = X.y, z0 = QTR_Z, R0 = 8.2, zr = z0 + 2.6, v = r.view, n = 16, ring = (rr, z, a) => [x + Math.cos(a) * rr, y + Math.sin(a) * rr, z];
+      const st0 = E.tones('#7a7088');
+      QTR_disc(r, g, x, y, z0 + .3, R0, '#c8a868', n); QTR_disc(r, g, x, y, z0 + .31, R0 - 1.6, '#b89858', n);   // the sand, its trodden middle
+      for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, q = K.W3(r, ring(4.6, z0 + .32, a)); if (i % 2 === 0) px.dot(g, q[0], q[1], '#8a5a3a'); }   // the rune ring scored in it
+      const wall = near => { for (let i = 0; i < n; i++) {   // the ring of stone: the far half's inner face, the near half's outer face, and its rim
+        const a0 = i / n * TAU, a1 = (i + 1) / n * TAU, am = (a0 + a1) / 2, k = Math.cos(am) * v.fx + Math.sin(am) * v.fy; if ((k > 0) !== near) continue;
+        px.poly(g, [ring(R0, z0, a0), ring(R0, z0, a1), ring(R0, zr, a1), ring(R0, zr, a0)].map(p => K.W3(r, p)), near ? K.tone4(st0, K.LIT(Math.cos(am), Math.sin(am))) : st0.deep);
+        K.line3(r, g, ring(R0, zr, a0), ring(R0, zr, a1), st0.lt);
+      } };
+      wall(false);
+      const F = [[st.hero, -2.4, .6], [st.husks[0], 2.6, -1.2], [st.husks[1], 1.6, 2.6]].map(([rig, dx, dy]) => ({ rig, d: v.depth(x + dx, y + dy, 0), p: [x + dx, y + dy] })).sort((a, b) => a.d - b.d);
+      for (const f of F) { const [sx, sy] = r.w(f.p[0], f.p[1], z0 + .4); px.blend(g, .4, 'normal', () => px.ell(g, sx, sy, 2.2 * v.scale * .4, 1, '#0c0818')); f.rig.draw(g, sx, sy, v); }
+      wall(true);
+    },
+    light(r, X, st) { const fl = .85 + .1 * Math.sin(game.time * 7) * Math.sin(game.time * 2.3); L.add(X.x, X.y, QTR_Z + 20, 30, .6 * fl + st.flare * .9, { color: '#ffb060', shadow: true }); } },
+  /* the Perspective Lab: a brass lens on a stand, one small room inside it seen through a camera that turns between the
+   * engine's views every few seconds (iso, three-quarter, top-down), the view's name on a plate under it */
+  lens: { top: 26,
+    draw(r, g, X) {
+      const K = TOWN.kit, x = X.x, y = X.y, z0 = QTR_Z, t = game.time, cz = z0 + 9.6, RL = 6.2, F = y + .2, P = (u, z) => [x + u, F, z], W = (u, z) => K.W3(r, P(u, z));
+      K.obox(r, g, x, y, z0, z0 + 1, 4, 2.6, 0, '#a07838', '#7a5428'); K.cyl(r, g, x, y - .2, z0 + 1, cz - RL, .8, '#8a6a34', { n: 6, top: null });   // its foot and post
+      const V = QTR_LENS, cyc = V.length * V.hold, k = t % cyc, i = Math.floor(k / V.hold), u = k - i * V.hold, nx = V[(i + 1) % V.length], c0 = V[i];
+      const e = u < V.hold - V.turn ? 0 : E.ease.inOutCubic((u - V.hold + V.turn) / V.turn), lerpA = (a, b) => a + (b - a) * e;
+      const yaw = lerpA(c0[1], nx[1]) * Math.PI / 180, pit = lerpA(c0[2], nx[2]) * Math.PI / 180, S = 2.6;
+      const pr = (a, b, hh) => { const a1 = a * Math.cos(yaw) - b * Math.sin(yaw), b1 = a * Math.sin(yaw) + b * Math.cos(yaw); return W(a1 * S, cz - (b1 * Math.sin(pit) - hh * Math.cos(pit)) * S); };
+      const disc = []; for (let j = 0; j < 20; j++) { const a = j / 20 * TAU; disc.push(W(Math.cos(a) * RL, cz + Math.sin(a) * RL)); }
+      px.poly(g, disc, '#14122a');   // the lens's dark field
+      for (let a = -1; a < 1; a += .5) for (let b = -1; b < 1; b += .5) px.poly(g, [pr(a, b, 0), pr(a + .5, b, 0), pr(a + .5, b + .5, 0), pr(a, b + .5, 0)], (a * 2 + b * 2) & 1 ? '#6a5a7e' : '#7e6c92');   // the floor's flags
+      const wall = (pts, col) => px.poly(g, pts.map(p => pr(...p)), col), sb = Math.sin(yaw), cb = Math.cos(yaw);
+      if (cb > -.05) wall([[-1, -1, 0], [1, -1, 0], [1, -1, .9], [-1, -1, .9]], '#9a8a7a');   // the north wall's inner face
+      if (sb > .05) wall([[-1, -1, 0], [-1, 1, 0], [-1, 1, .9], [-1, -1, .9]], '#7a6a5e');   // the west wall's, when it turns to it
+      const pil = [.35, -.35], hw0 = .16;   // a pillar, its two faces that face the camera, then its top
+      if (cb > -.05) wall([[pil[0] - hw0, pil[1] + hw0, 0], [pil[0] + hw0, pil[1] + hw0, 0], [pil[0] + hw0, pil[1] + hw0, .7], [pil[0] - hw0, pil[1] + hw0, .7]], '#b0a090');
+      if (sb > .05) wall([[pil[0] + hw0, pil[1] - hw0, 0], [pil[0] + hw0, pil[1] + hw0, 0], [pil[0] + hw0, pil[1] + hw0, .7], [pil[0] + hw0, pil[1] - hw0, .7]], '#8a7a6a');
+      wall([[pil[0] - hw0, pil[1] - hw0, .7], [pil[0] + hw0, pil[1] - hw0, .7], [pil[0] + hw0, pil[1] + hw0, .7], [pil[0] - hw0, pil[1] + hw0, .7]], '#d0c0b0');
+      const fb = pr(-.3, .35, 0), fh = pr(-.3, .35, .55), s0 = r.view.scale;   // a figure in the room, its shadow, its body, its head
+      px.line(g, fb[0], fb[1], fh[0], fh[1], '#3a6ab0', Math.max(1, Math.round(s0 * .5))); px.disc(g, fh[0], fh[1], Math.max(1, s0 * .45), '#f0c8a0');
+      // the brass ring, rim-lit; a glint that slides round it
+      for (let j = 0; j < 20; j++) { const a0 = j / 20 * TAU, a1 = (j + 1) / 20 * TAU, p0 = W(Math.cos(a0) * RL, cz + Math.sin(a0) * RL), p1 = W(Math.cos(a1) * RL, cz + Math.sin(a1) * RL); px.line(g, p0[0], p0[1], p1[0], p1[1], Math.sin((a0 + a1) / 2) > .3 ? '#f0c870' : '#a87a34', Math.max(1, Math.round(s0 * .7))); }
+      const ga = t * .8 % TAU, gq = W(Math.cos(ga) * RL, cz + Math.sin(ga) * RL); px.dot(g, gq[0], gq[1], '#fff6d8');
+    },
+    over(r, X) {   // the view's name on a brass plate under the lens (square to the screen, the town's sign style)
+      const V = QTR_LENS, k = game.time % (V.length * V.hold), name = V[Math.floor(k / V.hold)][0];
+      r.queue(X.x, X.y + .3, QTR_Z + 3, g => QTR_plate(r, g, X.x, X.y + .4, QTR_Z + 2.6, name), { bias: .003 });
+    } },
+  /* the Stress test: a glass case that fills with hundreds of tiny monsters (husks, bones, slimes, wisps) as a gauge's
+   * needle climbs to red, a lamp blinking, then empties in a puff and starts again (a 9 s cycle on game time) */
+  crowd: { top: 28,
+    step(st, dt, X) {
+      const f = QTR_fill(st.t), was = st.f || 0; st.f = f;
+      if (f < was - .01 && Math.random() < dt * 40) P.add({ kind: 'bit', x: X.x + (Math.random() - .5) * 12, y: X.y + (Math.random() - .5) * 7, z: QTR_Z + 2 + Math.random() * 8, vx: (Math.random() - .5) * 10, vy: 0, vz: 8 + Math.random() * 8, max: .5, color: '#d8d0e8', size: 1 });
+    },
+    draw(r, g, X, st) {
+      const K = TOWN.kit, x = X.x, y = X.y, z0 = QTR_Z, x0 = x - 7, x1 = x + 7, y0 = y - 4.4, y1 = y + 4.4, z1 = z0 + 10.5, f = QTR_fill(st.t), n = Math.round(f * 260);
+      K.obox(r, g, x, y, z0, z0 + .8, 7.6, 5, 0, '#3a3644', '#2a2632');   // its base
+      QTR_glass(r, g, x0, y0, x1, y1, z0 + .8, z1, false);
+      const C = [['#8fa38a', '#ff6a3d'], ['#d8cfb4', '#2a2a3a'], ['#6fd6b0', '#1a3a2a'], ['#b08ae0', '#ffffff']];
+      for (let i = 0; i < n; i++) {   // each in its place (hashed: the same every cycle), the first on the floor, the rest heaped
+        const hs = TOWN.kit.hs, u = x0 + 1 + hs(i, 3) * 12, w = y0 + 1 + hs(i, 5) * 6.8, z = z0 + 1 + Math.floor(i / 52) * 1.6 + hs(i, 7) * .9, q = r.w(u, w, z), c = C[i % 4];
+        px.rect(g, Math.round(q[0]) - 1, Math.round(q[1]) - 2, 2, 2, c[0]); px.dot(g, Math.round(q[0]), Math.round(q[1]) - 2, c[1]);
+      }
+      QTR_glass(r, g, x0, y0, x1, y1, z0 + .8, z1, true);
+      // the gauge on its post at the case's front corner: a dial, its red share, the needle
+      const gx = x + 4.6, gy = y1 + .4, gz = z1 + 3.4, R = 2.6, D = (a, rr) => K.W3(r, [gx + Math.cos(a) * rr, gy, gz + Math.sin(a) * rr]), s = r.view.scale;
+      K.line3(r, g, [gx, gy, z1], [gx, gy, gz - .4], '#4a4656', Math.max(1, Math.round(s * .5)));
+      const fan = []; for (let j = 0; j <= 10; j++) fan.push(D(Math.PI * j / 10, R)); fan.push(D(0, 0)); px.poly(g, fan, '#e8e0d0');
+      const red = []; for (let j = 0; j <= 3; j++) red.push(D(Math.PI * .28 * j / 3, R)); red.push(D(0, 0)); px.poly(g, red, '#d8402a');
+      const na = Math.PI * (1 - Math.min(1, f) * .9), a = D(na, R * .9), o = D(0, 0); px.line(g, o[0], o[1], a[0], a[1], '#1a1420'); px.dot(g, o[0], o[1], '#4a4656');
+      if (f > .99 && game.time * 4 % 1 < .5) { const q = K.W3(r, [x - 5, y1, z1 + .6]); px.glow(g, 1); px.rect(g, Math.round(q[0]) - 1, Math.round(q[1]) - 1, 2, 2, '#ff4a3a'); px.glow(g, 0); }
+    },
+    light(r, X, st) { if (QTR_fill(st.t) > .99) L.add(X.x, X.y, QTR_Z + 12, 24, .5 * (game.time * 4 % 1 < .5 ? 1 : .3), { color: '#ff4a3a' }); } },
+  /* Emberdeep: an arched window in a stone surround onto Emberhold's square at dusk: the sky, the roofs and their lit
+   * windows, the waystone glowing on its circle, a lamp; a gold mark blinking by the stone and, on a brass plate under
+   * the window, YOU ARE HERE */
+  window: { top: 27,
+    draw(r, g, X) {
+      const K = TOWN.kit, x = X.x, y = X.y, z0 = QTR_Z, t = game.time, B = y - .6, hw = 6.4, zb = z0 + 1.6, zt = z0 + 12, P = (u, z) => [x + u, B, z], W = (u, z) => K.W3(r, P(u, z)), s = r.view.scale;
+      K.obox(r, g, x, y, z0, z0 + 1.6, hw + 2, 2.4, 0, '#9a92a8', '#6a6278');   // its sill
+      const out = []; out.push(W(-hw - 1.4, zb), W(hw + 1.4, zb)); for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; out.push(W(Math.cos(a) * (hw + 1.4), zt + Math.sin(a) * (hw + 1.4) * .7)); }
+      px.poly(g, out, '#7a7288');   // the surround
+      const inn = []; inn.push(W(-hw, zb), W(hw, zb)); for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; inn.push(W(Math.cos(a) * hw, zt + Math.sin(a) * hw * .7)); }
+      px.poly(g, inn, QTR_DUSK[0]);
+      for (let i = 1; i < QTR_DUSK.length; i++) K.quad(r, g, [P(-hw, zt - i * 1.7), P(hw, zt - i * 1.7), P(hw, zt - (i - 1) * 1.7), P(-hw, zt - (i - 1) * 1.7)], QTR_DUSK[i]);
+      for (const [u0, u1, h0, rise] of [[-hw, -1.6, 3.4, 2], [1.4, hw, 3, 2.4]]) {   // two roofs, their walls and lit windows
+        K.quad(r, g, [P(u0, zb), P(u1, zb), P(u1, zb + h0), P(u0, zb + h0)], '#3a2e40'); K.quad(r, g, [P(u0 - .3, zb + h0), P(u1 + .3, zb + h0), P((u0 + u1) / 2, zb + h0 + rise)], '#2a1e30');
+        for (let k = 0; k < 2; k++) { const wu = u0 + (u1 - u0) * (.3 + k * .4), on = Math.sin(t * .7 + wu * 3) > -.6, q = W(wu, zb + h0 * .55); px.rect(g, Math.round(q[0]), Math.round(q[1]) - 1, Math.max(1, Math.round(s * .5)), 2, on ? '#ffc860' : '#6a4a3a'); }
+      }
+      K.quad(r, g, [P(-hw, zb), P(hw, zb), P(hw, zb + 1.2), P(-hw, zb + 1.2)], '#5e5868');   // the square's cobbles
+      const pulse = .5 + .5 * Math.sin(t * 2.2), ws = W(0, zb + 1.2), wt = W(0, zb + 4.6);
+      px.line(g, ws[0] - 1, ws[1], ws[0] + 1, ws[1], '#2f7f82'); px.line(g, ws[0], ws[1], wt[0], wt[1], '#4a5a8a', Math.max(2, Math.round(s * .9)));   // the waystone
+      px.glow(g, 1); px.disc(g, wt[0], wt[1] - 1, Math.max(1, s * (.5 + pulse * .3)), '#8ff0e0'); px.glow(g, 0);
+      const lp = W(-hw + 1.2, zb + 1.2), lt = W(-hw + 1.2, zb + 4); px.line(g, lp[0], lp[1], lt[0], lt[1], '#2a2430'); px.dot(g, lt[0], lt[1], '#ffd080');   // a lamp
+      if (t * 1.5 % 1 < .6) { const m = W(1.6, zb + 1.6); px.rect(g, Math.round(m[0]) - 1, Math.round(m[1]) - 1, 2, 2, '#ffd36a'); }   // you: here
+      K.line3(r, g, P(0, zb), P(0, zt + hw * .7), '#3a3448'); K.line3(r, g, P(-hw, zt - 1.2), P(hw, zt - 1.2), '#3a3448');   // the leading
+    },
+    over(r, X) { r.queue(X.x, X.y + .8, QTR_Z + 1, g => QTR_plate(r, g, X.x, X.y + 2.6, QTR_Z + .7, 'YOU ARE HERE'), { bias: .003 }); },
+    light(r, X) { L.add(X.x, X.y + 2, QTR_Z + 6, 22, .35 + .15 * Math.sin(game.time * 2.2), { color: '#8ff0e0' }); } },
+  /* the Waystone Hall: the Rune Hall in miniature on a slab of its flagstones, four pillars at its corners, two braziers
+   * burning, its rune circle breathing round the waystone (D137) */
+  hall: { top: 20,
+    draw(r, g, X) {
+      const K = TOWN.kit, x = X.x, y = X.y, z0 = QTR_Z, t = game.time, zs = z0 + 1.4, br = .55 + .45 * Math.sin(t * 1.6);
+      K.obox(r, g, x, y, z0, zs, 8.8, 5.9, 0, '#5d566c', '#433e51');
+      for (const u of [-4.4, 0, 4.4]) K.line3(r, g, [x + u, y - 5.9, zs], [x + u, y + 5.9, zs], '#3a3448');
+      for (const w of [-2, 2]) K.line3(r, g, [x - 8.8, y + w, zs], [x + 8.8, y + w, zs], '#3a3448');
+      const circ = (R, c, n = 20) => { for (let i = 0; i < n; i++) { const a0 = i / n * TAU, a1 = (i + 1) / n * TAU; K.line3(r, g, [x + Math.cos(a0) * R, y + Math.sin(a0) * R * .9, zs + .05], [x + Math.cos(a1) * R, y + Math.sin(a1) * R * .9, zs + .05], c); } };
+      circ(4.6, '#2f7f82'); px.blend(g, .4 + .6 * br, 'add', () => { circ(3.6, '#6fd6cc'); circ(4.6, '#3fa8a4'); });
+      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + t * .2, q = K.W3(r, [x + Math.cos(a) * 4.1, y + Math.sin(a) * 3.7, zs + .06]); px.dot(g, q[0], q[1], br > .5 ? '#bff6ff' : '#6fd6cc'); }
+      K.frustum(r, g, x, y - .4, zs, zs + 5.2, 1, .55, .785, '#4a5a8a', { top: '#6a7aaa' });   // the waystone
+      const cq = K.W3(r, [x, y - .4, zs + 6.6]); px.glow(g, 1); px.disc(g, cq[0], cq[1], Math.max(1, r.view.scale * .6 * (.8 + br * .4)), '#8ff0e0'); px.glow(g, 0);
+      for (const [u, w] of [[-7.4, -4.6], [7.4, -4.6], [-7.4, 4.4], [7.4, 4.4]]) { K.obox(r, g, x + u, y + w, zs, zs + 5.2, .65, .65, 0, '#6a6478', '#4e4860'); K.obox(r, g, x + u, y + w, zs + 5.2, zs + 5.8, .95, .95, 0, '#7a7488', '#5a546a'); }   // the pillars, their caps
+      for (const u of [-4.2, 4.2]) { K.cyl(r, g, x + u, y + 3.4, zs, zs + 1.6, 1, '#5a4a44', { n: 6, top: '#2a1a14' }); const q = K.W3(r, [x + u, y + 3.4, zs + 1.6]); K.flame(g, q[0], q[1], 1.6 * r.view.scale, 3 * r.view.scale, t, u); }
+    },
+    light(r, X) { L.add(X.x, X.y, QTR_Z + 6, 26, .35 + .25 * Math.sin(game.time * 1.6), { color: '#6fd6cc' }); } },
+  /* a page the museum has no diorama for yet: a framed card on an easel, its number large, the dusk behind a little
+   * figure (a road's new entry stands with the rest the day it is listed) */
+  card: { top: 24,
+    draw(r, g, X) {
+      const K = TOWN.kit, x = X.x, y = X.y, z0 = QTR_Z, B = y + .4, P = (u, z) => [x + u, B, z], hw = 5.4, zb = z0 + 3, zt = z0 + 13;
+      for (const u of [-3.6, 3.6]) K.line3(r, g, [x + u, y + 1.6, z0], [x + u * .6, B - .2, zt + 1], '#6a4428', K.zw(r));
+      K.quad(r, g, [P(-hw - .8, zb - .8), P(hw + .8, zb - .8), P(hw + .8, zt + .8), P(-hw - .8, zt + .8)], '#a87a34');
+      for (let i = 0; i < 4; i++) K.quad(r, g, [P(-hw, zt - (i + 1) * 2.5), P(hw, zt - (i + 1) * 2.5), P(hw, zt - i * 2.5), P(-hw, zt - i * 2.5)], QTR_DUSK[i + 1]);
+      const q = K.W3(r, P(0, zb + 5)); E.font.text(g, String(X.n || ''), Math.round(q[0]), Math.round(q[1]) - 3, '#fff0c8', { align: 'center', outline: '#2a1a10' });
+    } }
+};
+/** the Perspective Lab's lens: each view [its name, yaw, pitch (degrees)], how long it holds, how long the turn takes */
+const QTR_LENS = Object.assign([['ISO', 45, 30], ['THREE-QUARTER', 0, 55], ['TOP-DOWN', 0, 86]], { hold: 3.2, turn: .8 });
+/** the Stress test's case, how full: filling for 7 s (slow, then fast), full for 1.2 s, emptied in .8 s */
+const QTR_fill = t => { const k = t % 9; return k < 7 ? (k / 7) ** 1.6 : k < 8.2 ? 1 : 1 - (k - 8.2) / .8; };
+/** a small brass plate square to the screen under a point, its words in the tiny font (the town's sign style) */
+function QTR_plate(r, g, x, y, z, text) {
+  const tf = { align: 'center', font: 'tiny', outline: false }, tw = E.font.width(text, tf), q = r.w(x, y, z), cx = Math.round(q[0]), top = Math.round(q[1]) - 3, hw = Math.ceil(tw / 2) + 2;
+  px.rect(g, cx - hw - 1, top - 1, hw * 2 + 2, 9, '#3a2410'); px.rect(g, cx - hw, top, hw * 2, 7, '#c8903e'); px.rect(g, cx - hw, top, hw * 2, 1, '#f0c870');
+  E.font.text(g, text, cx, top + 1, '#3a2410', tf);
+}
+
+/* ---------- PLAY: the page as the list's own link opens it, remembered (a page's way home finds the exhibit it was
+ * opened from first: TOWN.route), the hero saved before he goes ---------- */
+function QTR_go(X, href) {
+  E.store.set('ed:quarter:left', { key: X.key, pid: X.entry.pid });
+  if (ED.hero && !ED.demo) saveGame();
+  TOWN.open(QTR_href(href));
+}
+
+/* ---------- the exhibit panel (3.7): an exhibit's plaque in full ----------
+ * A kicker (the house, the list's section), the title large, its number on the road and when it was made, its words,
+ * PLAY (primary: its page, as the list's own link opens it; none for history), its links (a button each, two to a row
+ * where they fit), Back. Esc, ○, a tap outside it and the touch bar's Back close it too. Held upright it fills the width;
+ * on touch every button is a finger tall (UI_finger); on a TV, held upright or on touch its words are in the normal font;
+ * the keys' arrows and a pad's d-pad move one focus through its buttons, ✕ (Enter) presses it. Modal: the town lives on
+ * behind it, the exhibit's diorama with it (lives) */
+const QTR_PANEL = { X: null, kick: null };
+/** its buttons, in focus order: { label, go, primary } */
+function QTR_buttons(X) {
+  const e = X.entry, B = [];
+  if (!X.history && e.href && QTR_carried(e.href)) B.push({ label: 'PLAY', go: () => QTR_go(X, e.href), primary: true });
+  for (const [label, href] of e.links || []) if (QTR_carried(href)) B.push({ label: label.toUpperCase(), go: () => QTR_go(X, href) });
+  B.push({ label: 'BACK', go: () => UI.close('exhibit') });
+  return B;
+}
+/** its layout at width w: the fonts, every line and button in place (from the panel's corner), its height. side: the
+ *  words on the left and the buttons down the right (a short screen: a phone on its side) */
+function QTR_layout(X, w, side) {
+  const touch = !!TOUCH.el && ctlDevice() === 'touch', big = UI_tv() || UI_tall() || touch, f = big ? { outline: false } : { font: 'tiny', outline: false }, lh = big ? 9 : 7;
+  const tw = side ? Math.floor(w * .56) - 16 : w - 20, cx = 10 + tw / 2, kf = { font: 'tiny', outline: false }, e = X.entry, house = INSIDE[X.room] ? INSIDE[X.room].name : '', S = X.section;
+  const kick = E.font.wrap((house + '  •  ' + (S ? S.title : 'history')).toUpperCase(), tw, kf);
+  const t2 = E.font.width(e.title, { scale: 2 }) <= tw, title = t2 ? [e.title] : E.font.wrap(e.title, tw);
+  const made = ((X.n ? 'NO. ' + X.n + '  •  ' : '') + (X.history ? 'V0.113.0 TO V0.121.0' : e.made ? 'MADE ' + e.made : '')).toUpperCase();
+  const words = E.font.wrap(e.what || '', tw, f), B = QTR_buttons(X), rh = touch ? Math.max(UI_finger(), 16) : UI_rowH(), gap = touch ? 5 : 3;
+  let y = 7; const at = {};
+  at.kick = y; y += kick.length * 7 + 3;
+  at.title = y; y += t2 ? 19 : title.length * 9 + 2;
+  at.made = y; y += 11;
+  at.words = y; y += words.length * lh + 6;
+  const pos = [];
+  if (side) {   // the buttons down the right, one a row
+    const bx = 10 + tw + 12, bw = w - bx - 10; let by = TOUCH.el ? Math.max(8, Math.ceil(UI.frame.barB) - 2) : 8;   // (clear of the touch bar's Back)
+    for (const b of B) { pos.push([bx, by, bw]); by += rh + gap; }
+    return { f, lh, kick, title, t2, made, words, B, rh, pos, at, cx, tw, h: Math.max(y, by) + 4 };
+  }
+  // PLAY and Back across the panel; the links two to a row where the panel is wide enough, one too long for half a row
+  // across it
+  const cols = w >= 250 ? 2 : 1, cw = Math.floor((tw - (cols - 1) * 6) / cols); let c = 0;
+  B.forEach((b, i) => {
+    const wide = b.primary || i === B.length - 1 || E.font.width(b.label) > cw - 8;
+    if (wide) { if (c) { y += rh + gap; c = 0; } pos.push([10, y, tw]); y += rh + gap; return; }
+    const nx = B[i + 1], alone = c === 0 && (!nx || nx.primary || i + 1 === B.length - 1 || E.font.width(nx.label) > cw - 8);   // (a link alone in its row: across it)
+    if (alone) { pos.push([10, y, tw]); y += rh + gap; return; }
+    pos.push([10 + c * (cw + 6), y, cw]); if (++c === cols) { c = 0; y += rh + gap; }
+  });
+  if (c) y += rh + gap;
+  return { f, lh, kick, title, t2, made, words, B, rh, pos, at, cx, tw, h: y + 5 };
+}
+/** the panel's width and layout on a W x H screen: held upright it fills the width; where its one column is taller than
+ *  the screen and the screen is wide (on its side), the words beside the buttons if that is shorter */
+function QTR_fit(W, H) {
+  const X = QTR_PANEL.X; if (!X) return null;
+  const w1 = UI_tall() ? W - 8 : Math.min(W - 8, UI_tv() ? 340 : 290), L1 = QTR_layout(X, w1, false);
+  if (L1.h <= H - 8 || W < 400) return { w: w1, L: L1 };
+  const w2 = Math.min(W - 8, 520), L2 = QTR_layout(X, w2, true);
+  return L2.h < L1.h ? { w: w2, L: L2 } : { w: w1, L: L1 };
+}
+queueMicrotask(() => UI.def('exhibit', { title: null,
+  w: (W, H) => { const F = QTR_fit(W, H); return F ? F.w : 200; },
+  h: (W, H) => { const F = QTR_fit(W, H); return F ? Math.min(H - 8, F.L.h) : 60; },
+  open(d) { QTR_PANEL.X = d && d.X || null; },
+  close() { QTR_PANEL.X = null; },
+  draw(g, x, y, w, h) {
+    const X = QTR_PANEL.X, F = X && QTR_fit(game.W, game.H); if (!F) return;
+    hot(0, 0, game.W, game.H, { click: () => UI.close('exhibit') });   // a tap outside it closes it
+    hot(x, y, w, h, { click: () => {} });                               // (inside it, on no button: nothing)
+    const Y = F.L, e = X.entry, cx = x + Y.cx;
+    Y.kick.forEach((l, i) => E.font.text(g, l, cx, y + Y.at.kick + i * 7, '#9a90b8', { align: 'center', font: 'tiny', outline: false }));
+    px.rect(g, x + 10, y + Y.at.title - 2, Y.tw, 1, '#3a3050');
+    if (Y.t2) E.font.text(g, e.title, cx, y + Y.at.title + 1, GOLD, { align: 'center', scale: 2, outline: false, shadow: '#05040a' });
+    else Y.title.forEach((l, i) => E.font.text(g, l, cx, y + Y.at.title + i * 9, GOLD, { align: 'center', outline: false, shadow: '#05040a' }));
+    E.font.text(g, Y.made, cx, y + Y.at.made, '#c8a070', { align: 'center', font: 'tiny', outline: false });
+    Y.words.forEach((l, i) => E.font.text(g, l, x + 10, y + Y.at.words + i * Y.lh, '#e8e0f8', Y.f));
+    Y.B.forEach((b, i) => { const [bx, by, bw] = Y.pos[i]; if (by + Y.rh > h - 2) return; const over = button(g, x + bx, y + by, bw, Y.rh, b.label, b.go, { focus: UI.keyNav && UI.focus === i, color: b.primary ? '#6a4418' : undefined, active: b.primary }); if (over && !UI.keyNav) UI.focus = i; });
+  },
+  update() {
+    const X = QTR_PANEL.X; if (!X) return; const B = QTR_buttons(X), n = B.length, inp = game.input;
+    if (inp.repeat('menuLeft') || inp.repeat('menuRight')) { UI.focus = (UI.focus + (inp.repeat('menuLeft') ? n - 1 : 1)) % n; UI.keyNav = true; sfx('select', { vol: .4 }); }
+    menuKeys(n, i => B[i].go());
+  } }));
+
+/* ---------- Wren, the curator (D138): Ilsa's apprentice, on Emberhold's step machine, walks the road from piece to piece
+ * (her tour: a place beside each, facing it), turns to greet the hero as the town's people do, and on Talk tells the
+ * road's story, a piece a talk, in its order, from the plaques' words; a lantern lights her way ---------- */
+const QTR_ORD = ['', 'The first', 'The second', 'The third', 'The fourth', 'The fifth'];
+const QTR_WREN_HI = 'I\'m Wren, Ilsa\'s apprentice. I keep the road\'s story here: every piece that led to Emberdeep, in the order it was made. Ask me again and I\'ll tell you the next.';
+/** her tour of a room's places: beside each (on its open side, a pace back), facing it; then her rest by the ledger */
+function QTR_tour(places) {
+  const T = places.filter(X => X.n || X.history).sort((a, b) => (a.n || 99) - (b.n || 99)).map(X => {
+    const east = X.x > 128, at = [X.x + (east ? -16 : 16), X.y + (X.y < 40 ? 15 : 15)];
+    return { X, at, face: Math.atan2(X.y - at[1], X.x - at[0]) };
+  });
+  T.push({ X: null, at: [130, 88], face: Math.atan2(96 - 88, 88 - 130) });   // beside the ledger, facing the door
+  return T;
+}
+const QTR_stop = n => { const T = n.tour; return T && T.length ? T[(n.ti || 0) % T.length] : { at: [n.x, n.y], face: Math.PI / 2 }; };
+/** what a talk with her says: the next piece's line (its number, its title, when it was made, its words); her greeting first */
+function QTR_story(n) {
+  const T = (n.tour || []).filter(s => s.X); if (!T.length) return ['The road\'s pieces are on their way. Come back soon!'];
+  const X = T[(n.told || 0) % T.length].X, e = X.entry; n.told = (n.told || 0) + 1;
+  const line = X.history ? 'And the last: ' + e.title + '. ' + e.what : (QTR_ORD[X.n] || 'Number ' + X.n) + ': ' + e.title + (e.made ? ', made ' + e.made + '. ' : '. ') + (e.what || '');
+  if (!n.metWren) { n.metWren = true; return [QTR_WREN_HI, line]; }
+  return [line];
+}
+TOWN.kit.npc('wren', {
+  name: 'WREN', title: 'Curator', at: [130, 88], facing: Math.PI * .9, talkR: 30, voice: 1.15, greetPose: null,
+  rig: { size: .9, weapon: null, outfit: 'coat', sleeves: 'long', hair: 'ponytail', face: { eyes: 'big', bangs: .5 },
+    colors: { skin: '#f0c8a0', hair: '#a0502a', cloth: '#2e5a4e', trim: '#e0b850', pants: '#3a3446', boot: '#4a3024', belt: '#e0b850', eye: '#2a2030', iris: '#3a7a5a' } },
+  items: () => [{ kind: 'lantern', hand: 'L', color: '#ffcf6a' }],
+  hi: ['Welcome to the Hall of the Road!', 'Mind the carpet: it is the road.', 'Every piece here led to Emberdeep.'],
+  story: n => QTR_story(n),
+  talk: [null, 'hips', null, 'cast'],
+  steps: [
+    { d: .1, go: n => QTR_stop(n).at, sp: 20 },                                                   // on to the next piece
+    { d: 5, face: n => QTR_stop(n).face, turn: 4, rig: () => ({ expr: 'smile' }),                // she presents it: her open hand toward it
+      ik: (n, u) => QTR_stop(n).X && u > .15 && u < .75 ? { R: [5.4, 2.8, 1.2 + Math.sin(u * 9) * .3, 'sh'] } : null },
+    { d: 1.2, exit: n => { n.ti = (n.ti || 0) + 1; } }                                             // a breath, and on
+  ] });
+
+/* ---------- the annex (D123's rule): past the museum's five slots, the rest of the road stands in a room of its own
+ * through an arch at the west end of the museum's north wall, two to a column, snaking, numbered on ---------- */
+/** the arch: the opening's dark, a stone surround with a keystone, its lamp and a plate over it; walking north
+ *  through it (or USE: Enter) leads into the annex; back from it he stands just inside, facing the room */
+function QTR_arch(L0, add, A, o) {
+  const K = TOWN.kit, U = K.U, x = A.x, y0 = U;   // (the opening: cell (1, 0); its mouth on the room's side at y 16)
+  if (o && o.arrive === 'arch') L0.start = { x, y: y0 + 10, facing: Math.PI / 2 };
+  L0.uses.push({ x, y: y0 + 2, r: 12, label: '{key:interact} Enter the annex', verb: 'Enter', use: () => QTR_through(L0) });
+  add({ kind: 'arch', x, y: y0 - 1, r: 0, keep: true,
+    update() {
+      const h = ED.hero; if (!h || !h.alive || L0.leaving || ED.L !== L0 || Math.abs(h.x - x) > 7 || h.y > y0 + 8) return;
+      const inp = h.bot ? h.bot.input : game.input, mv = inp.move(), md = inp.worldMove || game.view.screenDirToGround(mv[0], mv[1]), ml = Math.hypot(md[0], md[1]);
+      if (h.y < y0 - 2 || (ml > .3 && md[1] / ml < -.35)) QTR_through(L0);
+    },
+    draw(r) {
+      if (!r.visible(x, y0, 0, 60, 120, 60)) return;
+      r.queue(x, y0 - 1, 0, g => {
+        const P = (u, z) => [x + u, y0 - 1, z], st = E.tones('#a69a8a');
+        K.quad(r, g, [P(-8, 0), P(8, 0), P(8, 30), P(-8, 30)], '#120e1c');   // the dark of the room beyond
+        for (const s of [-1, 1]) K.obox(r, g, x + s * 7.6, y0 - .5, 0, 30, .9, 1.2, 0, st.lt, st.base);   // its jambs
+        const arc = []; for (let i = 0; i <= 8; i++) { const a = Math.PI * i / 8; arc.push(K.W3(r, P(Math.cos(a) * 8.4, 30 + Math.sin(a) * 6))); }
+        for (let i = 0; i + 1 < arc.length; i++) px.line(g, arc[i][0], arc[i][1], arc[i + 1][0], arc[i + 1][1], st.lt, Math.max(1, Math.round(r.view.scale)));
+        const kq = K.W3(r, P(0, 36.6)); px.rect(g, Math.round(kq[0]) - 1, Math.round(kq[1]) - 1, 3, 3, st.hi);   // the keystone
+        QTR_plate(r, g, x, y0, 26, 'ANNEX');
+      }, { bias: .004 });
+      L.add(x, y0 - 4, 10, 26, .35, { color: '#ffb060' });
+    } });
+}
+/** into the annex (once: the fade freezes the room) */
+function QTR_through(L0) { const h = ED.hero, K = TOWN.kit; if (!L0 || L0.leaving) return; L0.leaving = true; if (h) K.tsfx(K.snd.creak, h.x, h.y); goTown({ inside: 'annex' }); }
+{
+  const h = 7, BOARDS = { c: ['#4a2e1e', '#553424', '#3f2718'].map(E.hex), line: E.hex('#22130c'), nail: E.hex('#a89078'), grain: E.hex('#5e3c28') };
+  INSIDE.annex = { name: 'The Hall of the Road', where: 'the Hall of the Road', hidden: true, w: 8, h, door: 1, ambient: .16, leave: 'Leave the annex',
+    plan: () => { const M = QTR_museum(); return { w: Math.max(5, M.annexW), main: M.annex }; },
+    wall: (w, hh) => QTR_wall({ w, h: hh, type: { h: 44, face: 'stone', roof: 'slab', top: '#4a4250', side: '#a69a8a', line: '#5c5246', course: 8 }, wain: '#4a2e20', wainH: 11, rail: '#6a4630', cornice: '#8a7e70', outer: '#5e5650',
+      wins: { n: Array.from({ length: Math.max(0, Math.floor((w - 3) / 3)) }, (_, i) => 3 + i * 3), w: [3], e: [3] }, window: (f, u) => QTR_window(f, u, 17, 4.2, 13, { arched: true, frame: '#6a6070', sill: '#c8bcae' }) }),
+    floor: (x, y) => QTR_planks(x, y, BOARDS, 11),
+    out: () => ({ inside: 'museum', arrive: 'arch' }),
+    furnish(L0, add, K, plan) {
+      QTR_exhibits(L0, add, plan.main);
+      for (let c = 0; c * QTR_ANNEX.dx + QTR_ANNEX.x0 + 24 < (plan.w - 1) * K.U; c++) add(K.lanternThing(QTR_ANNEX.x0 + 24 + c * QTR_ANNEX.dx, 16, 30, 's', '#ffc060'));
+      add(K.lanternThing(16, 56, 30, 'e', '#ffc060'));
+    } };
+}
+
+/* ---------- the routes (99-start.js): where an address of the quarter leads ----------
+ * #quarter: Emberhold, in the archway's mouth facing up the lane; #at/<key>: the room of the place with that key, he
+ * before it facing it, its panel open; #<page id> (a carried page's way home, the play file's ?#<id>): before its
+ * exhibit, nothing open (the one whose PLAY opened that page first, then the first that opens it). null: none of these */
+TOWN.route = link => {
+  if (link === 'quarter') return { arrive: 'quarter' };
+  const all = QTR_places(), at = /^at\/(.+)$/.exec(link);
+  if (at) { const X = all.find(p => p.key === at[1]); return X ? { inside: X.room, at: X.key, open: true } : null; }
+  const left = E.store.get('ed:quarter:left', null), mine = left && left.pid === link ? all.find(p => p.key === left.key) : null;
+  const X = mine || all.find(p => p.entry.pid === link);
+  return X ? { inside: X.room, at: X.key } : null;
+};
+/** for tests and tools (window.__ed.TOWN.quarter): the open panel, an exhibit's buttons, the places and the museum's plan */
+TOWN.quarter = { panel: QTR_PANEL, buttons: X => QTR_buttons(X).map(b => b.label), places: QTR_places, museum: QTR_museum, fill: QTR_fill, lens: QTR_LENS, href: QTR_href };
 
 /* =============================================================================
  * UI: the HUD, a small immediate-mode widget kit, panels (pause, settings, death, waystone, bag) and tooltips
@@ -39131,6 +39771,7 @@ const townScene = {
     if (o.arrive === 'portal') { h.facing = h.aim = Math.PI / 2; h.inv = 1; P.ring(at.x, at.y - 22, 3, 22, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); P.glints(h.x, h.y, 12, 10, '#bff6ff', 16); }   // he steps out of the portal
     game.cam.snap = true; playSong(L0.music || 'town'); if (L0.mix) L0.mix(); saveGame();   // (mix: the town's song as heard here, muffled in a house)
     if (o.arrive === 'intro') { showCard('Emberhold', 'THE LAST LIT TOWN', null, 4); game.after(4.5, () => { notify('THE WAYSTONE IN THE SQUARE LEADS DOWN: WALK UP TO IT AND USE IT ({key:interact})', '#bff6ff', 5); notify('THE LANTERN QUARTER, EAST OF THE SQUARE, KEEPS THE TOWN\'S HISTORY', '#ffd27a', 5); }); }
+    if (L0.arrived) L0.arrived(o);   // (a room of the quarter, once he stands in it: #at/<key> opens its exhibit's panel, 57-quarter.js)
   },
   update(dt) {
     if (TOWN_HOLD.use && (UI.top() || talk.open)) TOWN_HOLD.use = null;   // (a panel or a talk opened mid-hold: the hold is over, no shop later; before the returns below)
@@ -39213,6 +39854,7 @@ function talkStep(dt) {
 }
 function townLife(dt) {
   const L0 = ED.L, h = ED.hero; for (const n of L0.npcs) updateNPC(n, dt); for (const b of L0.torches) b.t += dt; if (L0.theme && L0.theme.ambience) L0.theme.ambience(L0, dt);
+  for (const t of L0.things) if (t.lives && !t.dead) t.update(dt);   // (a thing that lives behind a panel: an exhibit's diorama, 57-quarter.js)
   const n = talk.open && L0.npcs.find(q => q.talking);
   if (n) h.facing = E.approachAng(h.facing, angTo(h, n), dt * 8);   // the hero turns to whoever he talks to
   h.rig.update(dt, { x: h.x, y: h.y, facing: h.facing, pose: UI.modal ? null : 'hips' });
@@ -40195,14 +40837,15 @@ if (DS) game.hook('input', dt => {
   if (kr !== DSX.r2) { DSX.r2 = kr; DS.trigger('right', r2); }
 });
 
-/* ---------- START: powers listen, the title (or a deep link: #town, #museum, #workshop, #depth-7, #proving, #gallery,
- * #gallery/bestiary/husk) ---------- */
+/* ---------- START: powers listen, the title (or a deep link: #town, #museum, #workshop, #quarter, #at/<key>, a page's way
+ * home #<its id>, #depth-7, #proving, #gallery, #gallery/bestiary/husk) ---------- */
 installPowers();
 const scenes = { title: titleScene, town: townScene, level: levelScene, proving: provingScene, gallery: galleryScene };
 game.views = VIEW_IDS.slice();
 const link = (location.hash || '').slice(1), dm = /^depth-(\d+)$/.exec(link), gm = /^gallery(?:\/([\w-]+)(?:\/([\w:.-]+))?)?$/.exec(link);
-const room = TOWN.inside && Object.hasOwn(TOWN.inside, link) ? link : null;   // a house of the Lantern Quarter (57-quarter.js): just inside its door
-if (link === 'town' || room || dm || link === 'proving' || gm) { ED.hero = loadHeroOrNew(); }
+const room = TOWN.inside && Object.hasOwn(TOWN.inside, link) && !TOWN.inside[link].hidden ? link : null;   // a house of the Lantern Quarter (57-quarter.js): just inside its door
+const spot = !room && !dm && !gm && link !== 'town' && link !== 'proving' && TOWN.route ? TOWN.route(link) : null;   // a place of the quarter: #quarter, #at/<key>, a page's way home (57-quarter.js)
+if (link === 'town' || room || spot || dm || link === 'proving' || gm) { ED.hero = loadHeroOrNew(); }
 if (!qs.has('view') && VIEW_IDS.includes(OPT.view)) game.setView(OPT.view);
 if (OPT.pixels) applyPixels();   // Settings > Graphics > Pixel size (Large, the game's own sizing, needs nothing)
 /* the boot (the engine's, section 10c): the page's splash becomes Emberdeep's boot screen, the system's checks and two real
@@ -40210,7 +40853,7 @@ if (OPT.pixels) applyPixels();   // Settings > Graphics > Pixel size (Large, the
    with lines of its own while it runs */
 const EMBER_LINES = ['Stoking the braziers', 'Whetting the longsword', 'Hiding the powder kegs', 'Teaching skeletons to hold a grudge', 'Filling the Wardens\' lanterns',
   'Winding the Stilled Clockworks', 'Untangling the Brood Mother\'s webs', 'Sweeping the ash out of Emberhold', 'Composing a boss for depth 2,000', 'Rolling legendary powers nobody has seen'];
-game.start({ scenes, scene: link === 'town' || room ? 'town' : dm ? 'level' : link === 'proving' ? 'proving' : gm ? 'gallery' : 'title', data: dm ? { depth: +dm[1] } : link === 'town' ? { arrive: 'waystone' } : room ? { inside: room } : gm && gm[1] ? { reel: gm[1], item: gm[2] } : undefined,
+game.start({ scenes, scene: link === 'town' || room || spot ? 'town' : dm ? 'level' : link === 'proving' ? 'proving' : gm ? 'gallery' : 'title', data: dm ? { depth: +dm[1] } : link === 'town' ? { arrive: 'waystone' } : room ? { inside: room } : spot || (gm && gm[1] ? { reel: gm[1], item: gm[2] } : undefined),
   boot: { title: 'EMBERDEEP', version: ED.version, accent: '#ff9a4a', messages: EMBER_LINES, steps: [
     ['Measuring every monster\'s reach', () => { for (const id in REG.archetypes) measureAttacks(REG.archetypes[id]); }],
     ['Composing the depths past ' + PLANNED, () => comboAt(PLANNED + 200)]] } });

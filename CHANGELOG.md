@@ -5,6 +5,31 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.119.0 (2026-12-12)
+
+- **Emberdeep**: the Hall of the Road's exhibits (M2; `docs/HANDOFF-MUSEUM.md`): an exhibit for each entry of the list's
+  road, in its order and numbered, round a winding carpet, each a plinth with a bronze plaque (its title over it as you
+  near it) and a live diorama on game time: Scarfrunner's slice behind glass (the hills sliding, a runner hopping
+  crates, his scarf streaming), Emberwell's sunken arena (a hero and two husks trading blows under one light, the
+  engine's rigs and moves), the Perspective Lab's lens turning between iso, three-quarter and top-down, the Stress
+  test's case filling with hundreds of monsters until its gauge hits red, Emberdeep's window onto the square (YOU ARE
+  HERE); and the Waystone Hall's, the Rune Hall in miniature, history only (D137).
+- **Emberdeep**: the exhibit panel: USE (View) at a plinth opens its plaque in full: the house and the list's section,
+  the title, its number and when it was made, its words, PLAY and its links (the list's own addresses: the page's file
+  standalone, the play file's routes in the play file), Back. Esc, a tap outside and Back close it; held upright it
+  fills the width, on touch every button is a finger tall, on a phone held on its side the words stand beside the
+  buttons; the arrows and a pad's d-pad move its focus.
+- **Emberdeep**: Wren, the curator (D138): Ilsa's apprentice walks the road from piece to piece with her lantern,
+  presents each, greets you as the town's people do, and on Talk tells the road a piece a talk, in its order.
+- **Emberdeep**: the quarter's addresses: `#quarter` (the archway), `#at/<key>` (an exhibit, its panel open:
+  `#at/line/emberwell`), `#<page id>` (a page's way home: before its exhibit, nothing open, the one its PLAY was
+  pressed at first). Past five on the road, the rest stand in an annex through an arch in the hall's north wall.
+- **Tools**: the build inlines the list's data in Emberdeep's page (`<!-- @labs-data -->`, 61.6 KB: each entry's key,
+  words and addresses, which the play file turns into its own routes); `tools/quarter-test.mjs` gains the museum and
+  the routes (groups 3 and 4).
+- **Docs**: Emberdeep's DESIGN.md (the exhibits, the panel, the links); the plan's Progress (M1: `7ff0001`, its full
+  test) and M2's as-built notes; D137, D138, and D135's Later line (the core's two new lines).
+
 ## 0.118.1 (2026-12-12)
 
 - **Docs**: the Vehicle Lab and the Track Lab, deleted in v0.117.0 (D134), leave what still waits on the owner:
