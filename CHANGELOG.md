@@ -5,6 +5,24 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.127.0 (2026-12-12)
+
+- **Animation**: the ground views' hero (`E.Mover`) shows what it is doing besides moving: `new E.Mover({ lively:
+  true })`, the Platformer's reactions for top-down, isometric and third-person games, with no change to how the
+  body moves. Run head-on at a wall it leans in and shoves (`pushing`: the face); stopped at the very edge of a drop
+  it sways and wheels its arms (`teetering`: the way to the drop); along a beam one cell wide it holds its arms out
+  and tips as it goes (`balancing`); where it stops out of stamina it bends over, hands on knees, until most of its
+  breath is back (`panting`); left alone it glances, stretches, taps a foot, sits down and dozes (`idle`, `fidget`,
+  `fidgetWait`); a long fall flails (`falling`). `{ fidget: false }` leaves one out. Off unless asked for: every
+  game runs as before.
+- **Animation**: two new poses for any rig, in every view: `balance` (the arms out wide, tipping one way and the
+  other) and `pant` (bent over from the hips, the hands on the knees, the back heaving).
+- **Engine**: a kit carries the Mover's reactions only when its game asks for `lively`.
+- **Tools**: `tools/mover-lively-test.mjs` (88 checks: each reaction and when it does not show, each one switched
+  off by name, the figure's joints, the same run step for step with the reactions on and off, random runs) runs in
+  Node with no browser, as `npm run test:mover-lively` and in `npm test`.
+- **Docs**: API.md and AI_GUIDE.md describe `lively` for the Mover and the two poses.
+
 ## 0.126.1 (2026-12-12)
 
 - **Engine**: the ground views' hero (`E.Mover`) holds up under a long random test. Found by it and fixed: a hop
