@@ -114,7 +114,8 @@ slice names (`@modules grid gen` in its header). The index gets a section per mo
 - **Sound:** an effect for every action, and at least one original song of its own in the step sequencer's format.
 - **For agents:** a deep link (`#<id>`, and `#<id>/<part>` to jump in), `window.__game`, `game.debug.snapshot()`, a proof
   (`<SLICE>.run(n)`: the same hash twice; a 3D kit's the same on WebGL 2 and WebGPU) and a bot (`<SLICE>.bot()`) that
-  plays to the end, with its expectation in `tools/kits-test.mjs` (`BOTS`, `BOTS3D`).
+  plays to the end, with its expectation in `tools/kit-bots.mjs` (`BOTS`, `BOTS3D`): `kits-test` plays it in a browser,
+  and `kits-node-test` plays a 2D kit's where there is none, in a stand-in page.
 - **Original:** its names, characters, levels and songs are its own. The docs may name the games it is in the style of;
   the game never uses their names, characters, logos or music.
 - **Registered where kits are:** the shell's `SLICES`, `tools/build.mjs` (`SLICES` or `SLICES3D`: a line on what it

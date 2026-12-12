@@ -8,7 +8,7 @@
 // What counts as changed: source files, not what the build writes (examples/, dist/, index.html) and not the changelog; a file whose
 // only changes are version numbers (the bump touches the engine, the docs and the kits) counts as unchanged. A change to
 // the engine, the build, the engine's loader or the dependencies runs everything; a change to a module (engine/modules/)
-// runs contract, agent and modules, and the kits and phone tests (kit3d, in 3D) of the kits that carry it. The quick
+// runs contract, agent and modules, and the kits, kits-node and phone tests (kit3d, in 3D) of the kits that carry it. The quick
 // checks (version, syntax, doctrine, map) always run.
 // Exit code 1 when a suite fails (all chosen suites run; the failures are listed at the end).
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -29,7 +29,8 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
   ['bench', 'node tools/agent-bench.mjs --selftest', ['tools/agent-bench']],
   ['standard', 'node tools/standard-test.mjs', ['tools/standard-test.mjs', 'src/starter/', 'src/starter.template.html', 'src/handoff/']],
   ['phone', 'node tools/phone-test.mjs', ['src/starter/', 'tools/phone-test.mjs', 'tools/build.mjs', 'tools/diet.mjs', 'engine/modules/strategy.js', 'tools/fixtures/army.html', 'tools/fixtures/touchless.html']],
-  ['kits', 'node tools/kits-test.mjs', ['src/starter/', 'src/starter3d', 'src/starter.template.html', 'src/starter3d.template.html', 'src/assets/sets/', 'tools/kits-test.mjs', 'tools/diet.mjs', 'tools/filmstrip.mjs']],
+  ['kits', 'node tools/kits-test.mjs', ['src/starter/', 'src/starter3d', 'src/starter.template.html', 'src/starter3d.template.html', 'src/assets/sets/', 'tools/kits-test.mjs', 'tools/kit-bots.mjs', 'tools/diet.mjs', 'tools/filmstrip.mjs']],
+  ['kits-node', 'node tools/kits-node-test.mjs', ['src/starter/', 'src/starter.template.html', 'src/assets/sets/', 'tools/kits-node-test.mjs', 'tools/kit-bots.mjs', 'tools/page.mjs', 'tools/diet.mjs']],   // (no browser: each 2D kit in a stand-in page, its bot to the end; a few minutes)
   ['contract', 'node tools/contract-test.mjs', ['API.md', 'AI_GUIDE.md', 'API-INDEX.md', 'src/handoff/', 'engine/modules/', 'tools/contract-test.mjs', 'tools/api-index.mjs', 'tools/check.mjs', 'tools/replay.mjs', 'tools/filmstrip.mjs']],
   ['agent', 'node tools/agent-test.mjs', ['API.md', 'AI_GUIDE.md', 'src/mocap/', 'src/starter/', 'engine/modules/', 'tools/agent-test.mjs', 'tools/anim-set.mjs', 'tools/cmu.mjs', 'tools/mocap-lib.mjs']],
   ['motion', 'node tools/motion-test.mjs', ['tools/motion-test.mjs', 'tools/fixtures/motion.html', 'tools/filmstrip.mjs']],
@@ -127,7 +128,7 @@ if (opt('all')) chosen = SUITES;
 else {
   const { base, files } = changedFiles(), all = files.some(f => covers(EVERYTHING, f));
   console.log(`changed since ${base}: ${files.length ? files.join(', ') : 'nothing but version numbers, the build\'s output or the changelog'}`);
-  // a module changed: the kits and phone tests of the 2D kits that carry it, kits and kit3d for a 3D kit that does (unless
+  // a module changed: the kits, kits-node and phone tests of the 2D kits that carry it, kits and kit3d for a 3D kit that does (unless
   // something else asks for the whole suite)
   const mods = files.map(f => (MODULE.exec(f) || [])[1]).filter(Boolean), kits = mods.length ? carriers(mods) : null;
   chosen = SUITES.filter(([name, , paths]) => {
@@ -135,7 +136,7 @@ else {
     const hit = files.filter(f => covers(paths, f)); if (hit.length) why[name] = hit.slice(0, 3).join(', ') + (hit.length > 3 ? ' and ' + (hit.length - 3) + ' more' : '');
     return hit.length > 0;
   }).map(s => s.slice());
-  if (kits && !all) for (const [name, ids] of [['phone', kits['2d']], ['kits', [...kits['2d'], ...kits['3d'].map(k => '3d-' + k)]], ['kit3d', kits['3d']]]) {
+  if (kits && !all) for (const [name, ids] of [['phone', kits['2d']], ['kits', [...kits['2d'], ...kits['3d'].map(k => '3d-' + k)]], ['kits-node', kits['2d']], ['kit3d', kits['3d']]]) {
     if (chosen.some(s => s[0] === name) || !ids.length) continue;
     const suite = SUITES.find(s => s[0] === name).slice(); if (name !== 'kit3d') suite[1] += ' ' + ids.join(' ');
     chosen.push(suite); why[name] = 'the kits that carry ' + mods.join(', ') + ': ' + ids.join(', ');

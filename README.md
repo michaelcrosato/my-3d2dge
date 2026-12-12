@@ -381,6 +381,7 @@ npm run test:kit3d                # the 3D engine and kits: their rules, the man
 npm run test:phone                # the starter kits on an emulated phone, upright and on its side (about seven minutes): first tap, steering, reach, frame time, thumb-sized buttons
 npm run test:kits                 # every kit: its title, its slice's proof twice (the same hash), nothing the kit diet left out called; the reference editions' title menu
 npm run test:kits -- --compare <dir>   # also film every 2D kit beside the same kit in <dir> (another build): the same pixels, or it fails
+npm run test:kits-node            # the 2D kits with no browser, each in a stand-in page: its title, its proof twice, its bot played to its end, nothing the kit diet left out called
 npm run test:motion               # game.go's transitions and the weather, filmed (check-output/motion/); the screen filter on the canvas only
 npm run test:modules              # the path every engine module takes, proven with a fixture module in a copy of the repository
 npm run test:views                # the mode7 and road modules' views, filmed twice (the same pixels), and a frame of each within a phone's budget
@@ -409,7 +410,7 @@ The checker presses start and plays the game (move, jump, attack, fire), then cy
 
 ## Versions
 
-One version number covers the engine, its agent edition, the docs and the games: `My3D2dge.version`, now **0.140.0**. Every change merged to `main` bumps it, except one confined to a prototype (a Temporary lab, `DOCTRINE.md`) (`node tools/version.mjs 0.8.0` writes it everywhere) and adds its lines to `CHANGELOG.md`; `npm test` fails while any place disagrees. The repository's pages say `dev-build`; `tools/stamp.mjs`, run on a copy made to share, stamps each page with the commit it was built from, so the Emberdeep title, its Settings (Keys & help), the Labs page, the home page and the Mocap Lab say exactly which build they are (`v0.7.0 · a1b2c3d 2026-10-07`).
+One version number covers the engine, its agent edition, the docs and the games: `My3D2dge.version`, now **0.140.1**. Every change merged to `main` bumps it, except one confined to a prototype (a Temporary lab, `DOCTRINE.md`) (`node tools/version.mjs 0.8.0` writes it everywhere) and adds its lines to `CHANGELOG.md`; `npm test` fails while any place disagrees. The repository's pages say `dev-build`; `tools/stamp.mjs`, run on a copy made to share, stamps each page with the commit it was built from, so the Emberdeep title, its Settings (Keys & help), the Labs page, the home page and the Mocap Lab say exactly which build they are (`v0.7.0 · a1b2c3d 2026-10-07`).
 
 ## Docs
 

@@ -5,6 +5,27 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.140.1 (2026-12-12)
+
+- **Tools**: the `kits-node` suite (`tools/kits-node-test.mjs`, `npm run test:kits-node`): every 2D kit's own file
+  played with no browser, each in a stand-in page in a process of its own. Its title and its menu, its proof twice
+  (the same hash), its bot played to the end it must reach, and nothing the kit diet left out called: what
+  `kits-test` holds a 2D kit to in a browser, but for the pixels. A change that stops a kit's game being played to
+  its end now shows where no browser starts: the metroidvania kit's bot, which v0.129.0's fuller hits dropped onto
+  the laboratory's spikes until v0.139.1, fails here on those builds and passes before and after. `--dir <dir>`
+  plays another build's kits (git keeps every build's), `--jobs` and `--limit` set how many at once and how long
+  each may take; the whole suite takes a few minutes.
+- **Tools**: `tools/page.mjs`, the stand-in page: enough of a window and a document, made in Node, for a 2D page's
+  scripts to run as a browser runs them (the engine takes it for a page: its canvas, its loop, its boot screen),
+  in a window of a size you give. It draws nothing (a draw's errors show, no picture does), has no WebGL, WebGPU
+  or sound, and its clock moves only when told to; its header says what it is not.
+- **Tools**: what each kit's bot must reach (`BOTS`, `BOTS3D`) moved, word for word, from `kits-test` to
+  `tools/kit-bots.mjs`, which both suites read: one list, so a kit is held to the same end with a browser and
+  without. `npm run test:which` chooses `kits-node` for a change to a starter, to an asset set or to a module a 2D
+  kit carries.
+- **Docs**: `AGENTS.md`'s checks that need no browser, the README's test list and `docs/KITS.md` name the new
+  suite and where the bots' expectations live.
+
 ## 0.140.0 (2026-12-12)
 
 - **Engine**: the roaming hero swings from a point (`hero.swingFrom(x, y, z)`; the grapple hook, the ring and the

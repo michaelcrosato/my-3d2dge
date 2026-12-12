@@ -126,7 +126,10 @@ npm run doctrine:check                # binaries, the manuals' budgets, the API 
 node tools/map-check.mjs              # this file, CLAUDE.md and README.md name only what exists; every doc is on this map
 node dist/handoff/game/test.mjs       # the template game plays headless, as a builder would run it
 node dist/handoff/kits/test.mjs kart  # a 2D kit plays in Node, and its proof gives the same hash twice (every kit without a name)
-                                      # two seconds and a 600-step proof: a kit's whole bot (a race to its end) is tools/kits-test.mjs, in a browser
+                                      # two seconds and a 600-step proof: a kit's whole bot (a race to its end) is the next line's
+node tools/kits-node-test.mjs kart    # the kit's own file in a stand-in page (tools/page.mjs): its title, its proof, its bot to the end,
+                                      # nothing the diet left out called (every 2D kit without a name: a few minutes; --dir <dir> plays
+                                      # another build's kits). No pixels and no 3D kits: those are tools/kits-test.mjs, in a browser
 ```
 
 Of the suites `npm run test:which` chooses, the four that always run (version, syntax, doctrine, map) and the ones
