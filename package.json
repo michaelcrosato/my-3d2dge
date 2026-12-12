@@ -1,6 +1,6 @@
 {
   "name": "my-3d2dge",
-  "version": "0.128.0",
+  "version": "0.129.0",
   "description": "my-3D2dge (My \"3D\" 2D Game Engine): a general-purpose retro-modern 2D game engine built for AI models. Port, remaster, reimagine and remix 8-bit to 64-bit era games in every classic view, from one self-contained HTML file.",
   "type": "module",
   "license": "MIT",
@@ -37,6 +37,7 @@
     "test:mover-sweep": "node tools/mover-sweep-test.mjs",
     "test:mover-lively": "node tools/mover-lively-test.mjs",
     "test:mover-knock": "node tools/mover-knock-test.mjs",
+    "test:knock": "node tools/knock-test.mjs",
     "test:views": "node tools/views-test.mjs",
     "bench": "node tools/agent-bench.mjs",
     "test:labs": "node tools/labs-test.mjs",

@@ -1,5 +1,5 @@
 /*!
- * my-3D2dge v0.128.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.129.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -87,7 +87,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.128.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.129.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -7418,17 +7418,35 @@ class Platformer {
      *  dashTime: seconds a dash lasts; facing: 1 right, -1 left; onGround: standing on something; climbing: on a
      *  ladder; jumped, landed: it jumped or landed this step; air: in the air, not climbing; stun: seconds of
      *  knockback left (no control); drop: seconds left of dropping through a one-way platform; dashing: seconds of
-     *  dash left */
+     *  dash left; downed: a hard hit threw it down, until it is up again; mercy: seconds left in which hits miss
+     *  (knock: section 16d) */
     Object.assign(this, {
       x: 0, y: 0, z: 0, vx: 0, vz: 0, w: 8, h: 22,
       run: 95, accel: 900, decel: 1100, airAccel: 650, jump: 285, gravity: 800, fallGravity: 1150, maxFall: 330,
       cut: .45, coyote: .09, buffer: .13, climb: 70, airJumps: 0, wallJump: false, wallSlide: 70, dash: 0, dashTime: .22,
-      facing: 1, onGround: false, climbing: false, jumped: false, landed: false, air: false, stun: 0, drop: 0, dashing: 0
+      facing: 1, onGround: false, climbing: false, jumped: false, landed: false, air: false, stun: 0, drop: 0, dashing: 0,
+      downed: false, mercy: 0
     }, o);
     this._coy = 0; this._airJ = 0; this._cut = true; this._dashCD = 0;
   }
-  /** push the body (getting hit): dir = -1 / 1 */
-  knock(dir, speed = 130, up = 170, stun = .3) { this.vx = dir * speed; this.vz = up; this.stun = stun; this.climbing = false; this.dashing = 0; }
+  /** a hit. knock(dir, speed, up, stun) pushes the body the way dir (-1 or 1) and it flinches without control for
+   *  stun seconds: it always lands, as ever. knock(from, o) is the fuller hit (section 16d), the Mover's by the same
+   *  names. from: who or what hit it (anything with an x: it is thrown the other way) or the way it is thrown (-1 or
+   *  1); o: { speed, up, stun, down: true (a hard hit: it is thrown down, lies there and gets up by itself), lie: the
+   *  seconds it lies (.35), mercy: the seconds hits miss after it (.6), turn: false (it keeps its facing), force: true
+   *  (it lands even while hits miss) }. Either way it lets go of a ledge, a rope, bars, a wall and a swing, and a roll,
+   *  a charge and a trick end. Returns true when the hit landed */
+  knock(dir, speed = 130, up = 170, stun = .3) {
+    const o = speed && typeof speed === 'object' ? speed : typeof dir !== 'number' ? {} : null;
+    if (o && this._knHit) return this._knHit(dir, o);
+    if (o) { speed = 130; dir = dir && dir.x > this.x ? -1 : 1; }
+    if (this._travLoose) this._travLoose();
+    this.vx = dir * speed; this.vz = up; this.stun = stun; this._knS = true; this.climbing = false; this.dashing = 0; this._cut = true;   // (_cut: a jump button let go takes nothing off the hit)
+    return true;
+  }
+  /** true while hits should miss: flinching from a hit, thrown down (downed), or in the mercy time after:
+   *  if (!hero.invulnerable && level.touching(hero, 'hazard')) { hp--; hero.knock(-hero.facing, {}); } */
+  get invulnerable() { return (this.stun > 0 && !!this._knS) || !!this.downed || this.mercy > 0; }
   /** hang from a point (a grapple's hook, a whip's ring): a pendulum from (x, z) to its hands, len long (the distance
    *  now by default); left and right pump it, jump lets go with its speed (release() does too) */
   swingFrom(x, z, len) {
@@ -7454,7 +7472,7 @@ class Platformer {
    *  the ground) sets it down; catching a ledge, bars or a ladder, swimming and a knock let go of it */
   take(thing, reach = 6) {
     const L = this._gbLv, free = !(this.swinging || this.hanging || this.climbUp || this.swimming || this.onRope || this.onBars || this.clinging || this.climbing || this.crouching || this.rolling || this.trick || this.dashing > 0);
-    if (!this._gbOn() || !thing || thing === this || thing.heldBy || this.holding || this.heldBy || !this.onGround || this.stun > 0 || !free) return false;
+    if (!this._gbOn() || !thing || thing === this || thing.heldBy || this.holding || this.heldBy || !this.onGround || this.stun > 0 || this.downed || !free) return false;
     const tw = thing.w || 8, th = thing.h || 8;
     if (Math.abs(thing.x - this.x) - (this.w + tw) / 2 > reach || thing.z > this.z + this.h * .6 || thing.z + th < this.z - 2) return false;
     if (L && L.kind && _solidIn(L, { x: this.x, z: this.z + this.h + 1, w: Math.min(tw, this.w) - 1, h: th })) return false;   // (no room over its head)
@@ -7502,7 +7520,7 @@ class Platformer {
     } else { ix = ctl.x || 0; jumpHeld = !!ctl.jump; jumpPressed = !!ctl.jumpPressed; up = !!ctl.up; down = !!ctl.down; dashPressed = !!ctl.dash; }
     if (Math.abs(ix) < .25) ix = 0;
     const wasGround = this.onGround; this.jumped = false; this.landed = false;
-    this.stun -= dt; this.drop -= dt; this._dashCD -= dt;
+    this.stun -= dt; this.drop -= dt; this._dashCD -= dt; if (this.stun <= 0) this._knS = false;   // (_knS: the stun is a hit's)
     const ok = this.stun <= 0;
     // the further moves (section 16c: crouch, ledges, clinging, water, ropes, bars, swinging, momentum) may take the step
     if (this._trav && this._trav(dt, level, { ix, jumpHeld, jumpPressed, up, down, dashPressed, consume }, solids, ok)) { if (this.onGround && !wasGround) this.landed = true; this.air = !this.onGround && !this.climbing; return this; }
@@ -7644,6 +7662,7 @@ Object.assign(Platformer.prototype, {
   },
   _travStep(dt, level, c, solids, ok) {
     this._spd = 1; this._fr = 1; this._carry = 0; this._hx = false; this.sprung = false; this.splash = 0;
+    if ((this.downed || this.mercy > 0) && this._knStep && this._knStep(dt, level, c, solids)) return true;   // (thrown down: section 16d)
     if (!level.cell || !level.types) return false;   // (a level that is not a PlatformMap)
     const T = level.T, h0 = this._h0 === undefined ? (this._h0 = this.h) : this._h0, consume = c.consume;
     this._ledgeCD = (this._ledgeCD || 0) - dt; this._clingCD = (this._clingCD || 0) - dt; this._holdCD = (this._holdCD || 0) - dt;
@@ -7680,6 +7699,7 @@ Object.assign(Platformer.prototype, {
     if (level.kindAt(this.x, this.z + this.h * (this.swimming ? .3 : .5)) === 'water') {
       if (!this.swimming) { this.splash = Math.min(1, Math.abs(this.vz) / 300 + .3); this.vz *= .3; this.vx *= .6; }
       this.swimming = true; this.climbing = false; this.dashing = 0; this.crouching = false; this.h = h0; this.onRope = this.onBars = null;
+      if (!ok && this._knS) c = Object.assign({}, c, { ix: 0, up: false, down: false, jumpPressed: false });   // (hit: it drifts until the flinch is over)
       const sw = this.swimSpeed || this.run * .7, head = level.kindAt(this.x, this.z + this.h + 1) === 'water';
       this.vx = approach(this.vx, c.ix * sw, 420 * dt);
       const surf = level.kindAt(this.x, this.z + this.h * .62) !== 'water';   // (its head and shoulders out: floating)
@@ -7740,8 +7760,9 @@ Object.assign(Platformer.prototype, {
       if (this.momentum && c.jumpPressed && !(c.down && this.onOneWay)) { consume('jump'); this.charge = Math.min(1, (this.charge || 0) + .3); }
       else if (c.jumpPressed && this.onOneWay) { consume('jump'); this.drop = .25; this.onGround = false; this.crouching = false; this.h = h0; }
       if (this.charge > 0) this.charge = Math.max(0, this.charge - dt * .4);
-      this.vx = this.momentum && this.charge > 0 ? 0 : approach(this.vx, c.ix * this.run * (this.crawlSpeed || .45), this.accel * dt);
-      if (c.ix) this.facing = c.ix > 0 ? 1 : -1;
+      const hit = !ok && this._knS;   // (hit under a low gap: it slides back, still ducked)
+      this.vx = this.momentum && this.charge > 0 ? 0 : hit ? approach(this.vx, 0, 300 * dt) : approach(this.vx, c.ix * this.run * (this.crawlSpeed || .45), this.accel * dt);
+      if (c.ix && !hit) this.facing = c.ix > 0 ? 1 : -1;
       this.vz = Math.max(-this.maxFall, this.vz - this.fallGravity * dt);
       return step();
     }
@@ -7766,6 +7787,17 @@ Object.assign(Platformer.prototype, {
     if (this._fling) { if (this.onGround || (c.ix && Math.sign(c.ix) !== Math.sign(this.vx))) this._fling = false; else this._hx = true; }   // a swing let go of flies on
     if (this.rolling) this._rollT = (this._rollT || 0) + dt * Math.abs(this.vx) / 40;
     return false;
+  },
+  // a hit shakes it loose: off a swing, a ledge, a rope, bars and a wall, and out of a trick, a roll and a charge
+  _travLoose() {
+    if (this.trick || this._acFlip) this._acEnd();
+    if (this.jumpN) { this._acChain = 0; this.jumpN = 0; }   // (a chain of jumps ends here)
+    if (this.hanging || this.climbUp) { this.hanging = this.climbUp = null; this._ledgeCD = .6; }   // (long enough to fall past what it held)
+    if (this.onRope || this.onBars) { this.onRope = false; this.onBars = null; this._holdCD = .6; }
+    if (this.clinging) { this.clinging = 0; this._clingCD = .25; }
+    if (this.rolling) { this.rolling = false; if (this.h < this._h0) this.crouching = true; }   // (ducked until it has the room to stand)
+    if (this.charge) this.charge = 0;
+    this.swinging = null; this._fling = false;
   },
   // after the step: a spring underfoot throws it up; a crumbling block starts to go
   _travAfter(dt, level) {
@@ -7823,6 +7855,7 @@ Object.assign(Platformer.prototype, {
   },
   // the rig's state for the moves (merged into rigState)
   _travRig(extra) {
+    if (this.downed && this._knRig) return this._knRig();   // (thrown down: section 16d)
     if (this.swinging) return { swing: this.swinging.a * this.facing, air: false, climb: false };
     if (this.hanging) return { hang: true, hangZ: this.hanging.top - this.z, air: false };
     if (this.climbUp) { const C = this.climbUp; return C.t / C.dur < .6 ? { hang: true, hangZ: C.z1 - this.z, air: false } : { pose: 'crouch', air: false }; }
@@ -7856,7 +7889,7 @@ Object.assign(Platformer.prototype, {
   _lv(dt, level, c) {
     if (this._lvKT === undefined) this._lvKT = this._lvHard = this._lvKick = this._lvV = 0;
     const ok = this.stun <= 0, g = this.onGround, dir = Math.sign(c.ix), f = this.facing, hw = this.w / 2;
-    const free = ok && !(this.swinging || this.hanging || this.climbUp || this.swimming || this.onRope || this.onBars || this.clinging || this.climbing || this.crouching || this.rolling || this.trick || this.dashing > 0 || this.holding);
+    const free = ok && !(this.swinging || this.hanging || this.climbUp || this.swimming || this.onRope || this.onBars || this.clinging || this.climbing || this.crouching || this.rolling || this.trick || this.dashing > 0 || this.holding || this.downed);
     const rest = free && g && Math.abs(this.vx) < 3, hold = (k, on, t) => (this[k] = on ? (this[k] || 0) + dt : 0) > t;
     const map = !!(level.groundBelow && level.kind), gap = x => { const z = level.groundBelow(x, this.z + 1); return z === null ? 1e9 : this.z - z; };   // how far under its feet the ground is at x (map: a PlatformMap)
     /** pushing: the side (-1 or 1) of a wall it stands pushing at, or 0; wallSliding: the side of a wall it slides down
@@ -8209,6 +8242,77 @@ function _movePose(dt, s) {
   }
 }
 HOOKS.pose = _movePose;
+
+/* =============================================================================
+ * 16d. PLATFORMER HITS  the side views' body takes a hit as the ground views' does (section 17h), by the same names:
+ *    a shove and a flinch, or a hard one that throws it down, and it gets up again.
+ *      if (!hero.invulnerable && touching(enemy, hero)) { hp--; hero.knock(enemy); }                  // shoved back, flinching
+ *      if (!hero.invulnerable && inBlast(bomb, hero)) { hp -= 2; hero.knock(bomb, { down: true }); }   // thrown down
+ *    knock(from, o) returns true when the hit landed. from: who or what hit it (anything with an x: it is thrown the
+ *    other way), or the way it is thrown (-1 or 1). It turns to the blow ({ turn: false }: it keeps its facing), is
+ *    thrown back (speed 130 and up 170; a hard one 150 and 200) and has no control while stun runs (.3 s).
+ *    { down: true }: it lands on its back (downed), slides to a stop, lies there (lie: .35 s) and gets up; a jump press
+ *    on the ground gets it up at once, and quicker. Hits miss (invulnerable; knock returns false) from the blow until
+ *    mercy (.6 s) after it has control again, and on a carried body; { force: true } lands all the same (never on a
+ *    carried body). A hit lets go of what the body held and held on to, and ends a trick, a roll, a dash and a chain
+ *    of jumps. In water a hard hit only dazes it, and a spring it lands on throws it back onto its feet. The old call, knock(dir, speed, up, stun), is as it was: it always lands and leaves no
+ *    mercy. The rig shows the flinch (hurt), the fall (down) and the get-up; the mercy time is the game's to draw:
+ *    r.actor(..., { alpha: hero.mercy > 0 && (game.t * 12 & 1) ? .4 : 1 }). A game that puts the body somewhere
+ *    else (a checkpoint) clears the knock itself: hero.downed = false; hero.mercy = 0.
+ * ============================================================================= */
+Object.assign(Platformer.prototype, {
+  // knock(from, o): see hero.knock
+  _knHit(from, o) {
+    if (this.heldBy || (!o.force && this.invulnerable)) return false;
+    let d = typeof from === 'number' ? Math.sign(from) : from && from.x !== undefined ? Math.sign(this.x - from.x) : 0;
+    if (!d) d = -this.facing;   // (from where it stands, or from nowhere: straight back)
+    const hard = !!o.down;
+    this._travLoose();
+    if (this.holding) this._gbLet(this.holding, this.facing * 45, 70);   // (what it carried drops ahead)
+    this.vx = d * (o.speed !== undefined ? o.speed : hard ? 150 : 130); this.vz = o.up !== undefined ? o.up : hard ? 200 : 170;
+    this.climbing = false; this.dashing = 0; this._cut = true;
+    if (o.turn !== false) this.facing = -d;
+    this.stun = hard ? 0 : o.stun !== undefined ? o.stun : .3; this._knS = !hard; this.downed = hard; this.mercy = o.mercy !== undefined ? o.mercy : .6;
+    this._knL = o.lie !== undefined ? o.lie : .35; this._knU = 0; this._knQ = false;
+    return true;
+  },
+  // a step of a knocked body. Thrown down, it takes the step (true): it flies, slides, lies and gets up. Otherwise it
+  // only counts the mercy down once the body has control again
+  _knStep(dt, level, c, solids) {
+    if (!this.downed) { if (!(this._knS && this.stun > 0)) this.mercy = Math.max(0, this.mercy - dt); return false; }
+    const pm = !!(level.cell && level.types && level.kindAt), h0 = this._h0 === undefined ? this.h : this._h0;
+    if (this.swinging || (pm && level.kindAt(this.x, this.z + this.h * .5) === 'water')) { this.downed = false; this._knU = 0; this.stun = Math.max(this.stun, .4); this._knS = true; return false; }   // (in water, or hung from a point by the game: it comes to, dazed)
+    if (this.acrobatics) this._acPre(dt, c, false);
+    if (pm && this.h < h0 && !_solidIn(level, { x: this.x, z: this.z + this.h, w: this.w - 1, h: h0 - this.h })) { this.h = h0; this.crouching = this.rolling = false; }
+    const g = this.onGround, u = pm && g ? _underfoot(this, level) : null, fr = u ? u.t.friction || 1 : 1, cv = u ? u.t.carry || 0 : 0;
+    if (this._knU > 0 && !g) { this._knU = 0; this._knL = .2; }   // (the ground went from under it: down again)
+    if (this._knU > 0) {   // getting up: E.ACTIONS.getUp's beats (lying .22, sitting up .3, onto a knee .28, standing .22)
+      this.vx = approach(this.vx, 0, 900 * fr * dt);
+      if ((this._knU += dt * (this._knQ ? 1.6 : 1)) >= 1.02) { this.downed = false; this._knU = 0; }
+    } else if (g) {
+      this.vx = approach(this.vx, 0, 500 * fr * dt);
+      if (c.jumpPressed && this._knL > 0) { c.consume('jump'); this._knL = 0; this._knQ = true; }   // a jump press: up at once, and quicker
+      if ((this._knL -= dt) <= 0 && Math.abs(this.vx) < 12) this._knU = 1e-9;
+    } else this.vx = approach(this.vx, 0, 120 * dt);
+    this.vz = Math.max(-this.maxFall, this.vz - (this.vz > 0 ? this.gravity : this.fallGravity) * dt);
+    if (cv) this.vx += cv; level.move(this, dt, solids); if (cv && this.vx) this.vx -= cv;
+    const v = pm && this.onGround ? _underfoot(this, level) : null;   // (a spring throws it, a crumbling block starts to go, as under its feet)
+    if (v) {
+      if (v.t.bounce && this.vz <= 0) { this.vz = v.t.bounce; this.onGround = false; this.sprung = true; this.downed = false; this._knU = 0; this.stun = Math.max(this.stun, .3); this._knS = true; }   // (a spring throws it back onto its feet: lying on one, it would bounce for good)
+      if (v.t.crumble) level.crumble(v.cx, v.cz, v.t.crumble, v.t.respawn);
+    }
+    return true;
+  },
+  // the rig's state while it is thrown down and as it gets up
+  _knRig() {
+    const U = this._knU || 0, st = { hurt: false, expr: 'wince', air: false, vx: 0, climb: false, dash: false };
+    if (U < .22) { st.down = 1; st.hurt = !this.onGround; }
+    else if (U < .52) st.down = 1 - .55 * ease.inOut((U - .22) / .3);
+    else if (U < .8) { st.down = .45 * (1 - (U - .52) / .28); st.pose = 'kneel'; st.expr = null; }
+    else { st.pose = (U - .8) / .22 < .45 ? 'kneel' : null; st.expr = null; }
+    return st;
+  }
+});
 
 /* =============================================================================
  * 17. BODY  ground-plane physics for top-down, isometric and brawler games:
@@ -12627,7 +12731,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /*!
-my-3D2dge module ARCADE v0.128.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+my-3D2dge module ARCADE v0.129.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -12868,7 +12972,7 @@ E.Arcade = Arcade;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module CLICK v0.128.0: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory
+my-3D2dge module CLICK v0.129.0: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -13285,7 +13389,7 @@ E.Click = Click;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module DRIVE v0.128.0: cars on the ground plane, a race round a track, the drivers who race it
+my-3D2dge module DRIVE v0.129.0: cars on the ground plane, a race round a track, the drivers who race it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -13530,7 +13634,7 @@ Object.assign(E, { Car, Race });
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module DUALSENSE v0.128.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.129.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -13844,7 +13948,7 @@ E.DualSense = {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module FIGHT v0.128.0: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
+my-3D2dge module FIGHT v0.129.0: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -14418,7 +14522,7 @@ E.FightSelect = FightSelect;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module GEN v0.128.0: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
+my-3D2dge module GEN v0.129.0: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -14601,7 +14705,7 @@ E.gen = gen;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module GRID v0.128.0: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
+my-3D2dge module GRID v0.129.0: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -15010,7 +15114,7 @@ E.Turns = Turns;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MESH v0.128.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
+my-3D2dge module MESH v0.129.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -15148,7 +15252,7 @@ E.Mesh = Mesh;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MGA v0.128.0: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code)
+my-3D2dge module MGA v0.129.0: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code)
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -15308,7 +15412,7 @@ E.MGA = {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MODE7 v0.128.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
+my-3D2dge module MODE7 v0.129.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -15667,7 +15771,7 @@ E.Mode7 = Mode7;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module PHYSICS v0.128.0: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
+my-3D2dge module PHYSICS v0.129.0: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16034,7 +16138,7 @@ E.Physics = Physics;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module REWIND v0.128.0: time run backwards: the game's state kept a moment at a time, walked back on request
+my-3D2dge module REWIND v0.129.0: time run backwards: the game's state kept a moment at a time, walked back on request
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16094,7 +16198,7 @@ E.Rewind = Rewind;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module RHYTHM v0.128.0: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway
+my-3D2dge module RHYTHM v0.129.0: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -16301,7 +16405,7 @@ E.Rhythm = Rhythm;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module ROAD v0.128.0: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels
+my-3D2dge module ROAD v0.129.0: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16490,7 +16594,7 @@ E.Road = Road;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module ROOMS v0.128.0: a world of rooms joined at their edges, the map of what was explored, gates and saves
+my-3D2dge module ROOMS v0.129.0: a world of rooms joined at their edges, the map of what was explored, gates and saves
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16673,7 +16777,7 @@ E.World = World;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module RPG v0.128.0: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
+my-3D2dge module RPG v0.129.0: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17008,7 +17112,7 @@ E.RPG = RPG;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module SONGS v0.128.0: the songbook: the kits' best songs and more, and jingles, tagged by mood
+my-3D2dge module SONGS v0.129.0: the songbook: the kits' best songs and more, and jingles, tagged by mood
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17162,7 +17266,7 @@ E.Songbook = Songbook;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module STORY v0.128.0: dialogue as data, flags and values, a quest log and emote balloons
+my-3D2dge module STORY v0.129.0: dialogue as data, flags and values, a quest log and emote balloons
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17370,7 +17474,7 @@ E.Story = Story;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module STRATEGY v0.128.0: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
+my-3D2dge module STRATEGY v0.129.0: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: grid.
 
@@ -17825,7 +17929,7 @@ E.tooltip = (r, x, y, lines) => {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module TERRAIN v0.128.0: destructible ground in the side plane: carved and added, walked on, drawn in chunks
+my-3D2dge module TERRAIN v0.129.0: destructible ground in the side plane: carved and added, walked on, drawn in chunks
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 

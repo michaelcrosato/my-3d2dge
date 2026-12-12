@@ -5,6 +5,34 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.129.0 (2026-12-12)
+
+- **Animation**: the side views' hero (`E.Platformer`) takes a hit as the ground views' does, by the same names.
+  `hero.knock(enemy)` shoves it away with a hop and a flinch, .3 s without control; `hero.knock(boss, { down: true })`
+  throws it onto its back, it slides to a stop, lies there and gets up by itself (a jump press on the ground gets it
+  up at once, and quicker). `rigState()` carries the poses: the flinch, flat on the ground, up on a knee, standing.
+- **Engine**: `hero.knock(from, o)` returns true when the hit landed (`from`: who or what hit it, or -1 or 1; `o`:
+  `speed`, `up`, `stun`, `down`, `lie`, `mercy`, `turn`, `force`). `hero.invulnerable` is true while it flinches,
+  while it is `downed`, and for the `mercy` time after (.6 s), so
+  `if (!hero.invulnerable && touching) { hp--; hero.knock(enemy); }` is the whole of a game's hit code. New fields:
+  `downed`, `mercy`. Thrown into water, a hard hit only dazes it; a spring it lands on throws it back onto its feet;
+  a carried body takes no hit. A kit carries the fuller hits only when its game calls `knock`. A body that is never
+  hit moves and poses exactly as before.
+- **Engine**: fixed, for every hit on a Platformer, the old call `knock(dir, speed, up, stun)` included (which still
+  always lands and leaves no mercy, and now returns true). A hit was ignored, but for the flinch's pose, while the
+  body hung from a ledge, pulled itself up, held a rope, hung under bars, clung to a wall or swung from a point: it
+  now lets go and is thrown. A body charging a dash was let loose into a roll by a hit, and a rolling body rolled on
+  as it flew: both now end, as do a trick and a chain of jumps. A hit rose about a fifth as high (4 px against 17)
+  when the body's last jump had been held to its top and the jump button was up: it now rises the same every time
+  (the agent edition has this fix too). A hit swimmer and a hit crawling body kept full control through the flinch:
+  they now drift and slide until it is over.
+- **Tools**: `tools/knock-test.mjs` (79 checks: the old call, a light hit and a hard one, the hits that miss, every
+  hold and move a hit ends, where a thrown body lands (a ledge, water, a spring, a crumbling floor, ice, a conveyor,
+  a wall, a low gap, a one-way platform), the reactions, the hands and the jumps beside it, the figure's poses, a
+  run where every hit misses matching a run with none, and random input with random hits on a map with everything
+  in it), run by `npm run test:knock` and by `npm test`. It needs no browser.
+- **Docs**: `AI_GUIDE.md` and `API.md` describe the Platformer's hits.
+
 ## 0.128.0 (2026-12-12)
 
 - **Animation**: the ground views' hero (`E.Mover`) takes a hit. `mover.knock(enemy)` shoves it away with a short
