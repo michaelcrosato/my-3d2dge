@@ -31,7 +31,7 @@
     "test:views": "node tools/views-test.mjs",
     "bench": "node tools/agent-bench.mjs",
     "test:labs": "node tools/labs-test.mjs",
-    "test:front": "node tools/front-test.mjs",
+    "test:quarter": "node tools/quarter-test.mjs",
     "test:assets": "node tools/assets-test.mjs",
     "assets:sheet": "node tools/asset-sheet.mjs",
     "assets:fetch": "node tools/asset-fetch.mjs",

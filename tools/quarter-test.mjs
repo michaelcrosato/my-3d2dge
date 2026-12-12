@@ -29,6 +29,12 @@
 //      by Mark untried, marks the hall set shown tried; Copy a note's box where the clipboard refuses, where there is
 //      none, and in a recorded session, its text the note's title, the build and its route, closed by Escape; the
 //      Board's amber while a note waits; the anvil's sparks at a swing; each station's page's way home; every view
+//   6. the play file's home (M4, D139): the root boots Emberdeep, its title the first paint (from the file and served),
+//      its EVERY PAGE the list and TO CHECK the Notice Board's inbox, neither in Emberdeep's own page; the list at ?list,
+//      #list and a section's #id (no engine); a broken boot (Emberdeep throwing, or never stepping) back to the list, at
+//      the section its address named; the budgets (the head, where 52in1 reads the lines, and the file); the head's lines
+//      (every word of the list's prose a labs.* line); every carried page's way home ?#<id> at its place, nothing open;
+//      the hall's old addresses (#hall, #gate, #board, #board/<slug>, #wing/road, #wing/forge)
 // Usage: node tools/quarter-test.mjs [page.html]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser).
 // Exit code 1 on a failure.
 import { chromium } from 'playwright';
@@ -538,6 +544,98 @@ for (const [name, vp, ctx] of [['390x844 with touch', { width: 390, height: 844 
   check(fit.notes.every(f => f.fits), `${name}: every note's panel fits, all its buttons drawn (up to ${Math.max(...fit.notes.map(f => f.n))})`, `${name}: ` + JSON.stringify(fit.notes.filter(f => !f.fits).slice(0, 4)));
   if (ctx) check(fit.ib.css >= 44 && fit.notes.every(f => f.css >= 44), `${name}: the inbox's rows and the notes' buttons a finger tall`, `${name}: CSS px ` + JSON.stringify([fit.ib.css, fit.notes.map(f => f.css)]));
   await close('the inbox, ' + name);
+}
+
+/* ---------- 6. the play file's home (M4) ---------- */
+console.log('6. the play file\'s home');
+const ROOT = pathToFileURL(resolve('index.html')).href, { pages: playPages, LIMITS } = await import('./play.mjs');
+/** a fresh page at an address of the play file (from the file), its errors collected; o.init: a script before it loads */
+async function rootPage(address, o = {}) {
+  const ctx = await browser.newContext({ viewport: o.viewport || { width: 1280, height: 720 } }), page = await ctx.newPage(), errors = [];
+  if (o.init) await page.addInitScript(o.init);
+  page.on('pageerror', e => errors.push('page error: ' + (e && e.message || e)));
+  await page.goto(ROOT + address);
+  return { page, ctx, errors };
+}
+const emberdeepUp = page => page.waitForFunction(() => window.__ed && __ed.ED && __ed.game && __ed.game.time > 0 && (__ed.ED.L || __ed.game.sceneName === 'title'), null, { timeout: 60000 });
+const listUp = page => page.waitForFunction(() => document.querySelector('h1') && document.querySelector('h1').textContent === 'my-3D2dge' && document.querySelector('#line article'), null, { timeout: 30000 });
+{
+  // the root: Emberdeep's title, the address kept; its two items in the play file only
+  const { page, ctx, errors } = await rootPage('');
+  await emberdeepUp(page); await page.waitForTimeout(400);
+  const at = await page.evaluate(() => ({ title: document.title, scene: __ed.game.sceneName, url: location.search + location.hash, play: __play && __play.home, failed: __play && __play.failed }));
+  const words = await drawn(page);
+  check(at.scene === 'title' && at.title === 'Emberdeep · my-3D2dge' && at.url === '' && at.play === 'emberdeep' && !at.failed, 'the root boots Emberdeep: its title the first paint, the address the root\'s', 'the root: ' + JSON.stringify(at));
+  const left = CHECK.entries.length;
+  check(words.includes('EVERY PAGE') && words.includes('TO CHECK · ' + left + ' LEFT'), `its title offers EVERY PAGE and TO CHECK · ${left} LEFT`, 'the title drew ' + JSON.stringify(words.filter(w => /^[A-Z ·0-9]+$/.test(w)).slice(0, 12)));
+  check(!errors.length, 'the root: no page error', 'the root: ' + errors.slice(0, 3).join(' | '));
+  // EVERY PAGE (the arrows and Enter): the list
+  await page.keyboard.press('ArrowDown'); await page.waitForTimeout(100);
+  await Promise.all([page.waitForURL(u => /[?&]list\b/.test(u), { timeout: 15000 }).catch(() => {}), page.keyboard.press('Enter')]);
+  await listUp(page).catch(() => {});
+  const L = await page.evaluate(() => ({ h1: document.querySelector('h1') && document.querySelector('h1').textContent, engine: !!window.My3D2dge, url: location.search }));
+  check(L.h1 === 'my-3D2dge' && !L.engine && L.url === '?list', 'EVERY PAGE: the list (?list), with no engine', 'EVERY PAGE: ' + JSON.stringify(L));
+  await ctx.close();
+}
+{
+  // TO CHECK: the Notice Board's inbox, a quiet hero
+  const { page, ctx } = await rootPage('');
+  await emberdeepUp(page); await page.waitForTimeout(400);
+  for (const k of ['ArrowDown', 'ArrowDown', 'Enter']) { await page.keyboard.press(k); await page.waitForTimeout(120); }
+  await page.waitForFunction(() => __ed.ED.L && __ed.ED.L.inside === 'workshop' && __ed.UI.top(), null, { timeout: 10000 }).catch(() => {});
+  const r = await page.evaluate(() => ({ inside: __ed.ED.L && __ed.ED.L.inside, top: __ed.UI.top() && __ed.UI.top().id }));
+  check(r.inside === 'workshop' && r.top === 'inbox', 'TO CHECK: the Workshop, the Notice Board\'s inbox open', 'TO CHECK: ' + JSON.stringify(r));
+  await ctx.close();
+  // Emberdeep's own page has neither
+  const own = await open('');
+  const w2 = await drawn(own.page);
+  check(!w2.includes('EVERY PAGE') && !w2.some(w => /^TO CHECK/.test(w)), 'Emberdeep\'s own page: neither item on its title', 'Emberdeep\'s own title drew ' + JSON.stringify(w2.filter(w => /PAGE|CHECK/.test(w))));
+  await own.close('Emberdeep\'s own title');
+}
+// the list forms: ?list, #list, a section's #id
+for (const address of ['?list', '#list', '#kits', '#check']) {
+  const { page, ctx } = await rootPage(address);
+  await listUp(page).catch(() => {}); await page.waitForTimeout(300);
+  const L = await page.evaluate(() => ({ h1: document.querySelector('h1') && document.querySelector('h1').textContent, ed: !!window.__ed, engine: !!window.My3D2dge }));
+  check(L.h1 === 'my-3D2dge' && !L.ed && !L.engine, `${address}: the list, with no engine`, `${address}: ` + JSON.stringify(L));
+  await ctx.close();
+}
+// a broken boot: back to the list, at the section its address named
+for (const [what, init, address, sec] of [['Emberdeep throwing as it starts', `Object.defineProperty(window, '__ed', { configurable: true, set() { throw new Error('a broken Emberdeep (the test)'); }, get() { return undefined; } })`, '#at/check/' + keyOf(CHECK, CHECK.entries[0]).split('/')[1], 'check'],
+  ['Emberdeep never stepping', `window.requestAnimationFrame = () => 0`, '#arena', null]]) {
+  const { page, ctx } = await rootPage(address, { init });
+  await page.waitForURL(u => /[?&]list\b/.test(u), { timeout: 20000 }).catch(() => {});
+  await listUp(page).catch(() => {});
+  const L = await page.evaluate(() => ({ h1: document.querySelector('h1') && document.querySelector('h1').textContent, search: location.search, hash: location.hash }));
+  check(L.h1 === 'my-3D2dge' && L.search === '?list' && L.hash === (sec ? '#' + sec : ''), `a broken boot (${what}): back to the list${sec ? ', at #' + sec : ''}`, `a broken boot (${what}): ` + JSON.stringify(L));
+  await ctx.close();
+}
+// the budgets, and the head's lines (every word of the list's prose a labs.* line, where 52in1 reads it)
+{
+  const html = readFileSync('index.html', 'utf8'), head = Buffer.byteLength(html.slice(0, html.indexOf('</head>'))), size = Buffer.byteLength(html);
+  check(head <= LIMITS.head && size <= LIMITS.file, `the budgets: the head ${head.toLocaleString('en-US')} B of ${LIMITS.head.toLocaleString('en-US')}, the file ${size.toLocaleString('en-US')} B of ${LIMITS.file.toLocaleString('en-US')}`, `the budgets: head ${head}, file ${size}`);
+  const m = /<script type="application\/json" id="game-lines">\n([\s\S]*?)\n<\/script>/.exec(html.slice(0, html.indexOf('</head>'))), block = m && JSON.parse(m[1]);
+  const prose = LABS.sections.flatMap(S => [S.title, S.about].concat(S.entries.flatMap(L => [L.title, L.what, L.look, L.made].filter(Boolean))));
+  const vals = new Set(block ? Object.values(block.lines) : []), missing = prose.filter(t => !vals.has(t));
+  check(block && !missing.length && Object.keys(block.lines).some(k => k.startsWith('engine.')), `the head's lines: the list's prose, every word of it a labs.* line (${prose.length}), and the engine's`, 'not lines: ' + JSON.stringify(missing.slice(0, 4)));
+}
+// every carried page's way home (?#<its id>): at its place in the quarter, nothing open
+const PLACE = { 'scarfrunner-side': 'line/scarfrunner', arena: 'line/emberwell', 'perspective-lab': 'line/perspective_lab', 'stress-test': 'line/stress_test', emberdeep: 'line/emberdeep', '2d': 'kits/2d_kits', '3d': 'kits/3d_kits', 'asset-lab': 'keep/asset_lab', 'mocap-lab': 'keep/mocap_lab' };
+for (const [id] of playPages('.')) {
+  const { page, ctx, errors } = await rootPage('?#' + id);
+  await emberdeepUp(page).catch(() => {}); await page.waitForTimeout(250);
+  const r = await page.evaluate(() => { const e = __ed, h = e.ED.hero, L = e.ED.L, X = L && (L.places || []).find(p => !p.note && !p.folded && Math.hypot(h.x - p.vx, h.y - p.vy) < 1); return { inside: L && L.inside, key: X && X.key, top: e.UI.top() && e.UI.top().id }; });
+  check(r.key === PLACE[id] && !r.top && !errors.length, `?#${id} (its way home): before ${PLACE[id]}, nothing open`, `?#${id}: ` + JSON.stringify(r) + ' ' + errors.slice(0, 2).join(' | '));
+  await ctx.close();
+}
+// the hall's old addresses
+for (const [address, want] of [['#hall', s0 => s0.emberhold && !s0.inside], ['#gate', s0 => s0.inside === 'museum' && s0.open === 'line/emberdeep'], ['#board', s0 => s0.inside === 'workshop' && s0.top === 'inbox'],
+  ['#board/' + keyOf(CHECK, CHECK.entries[1]).split('/')[1], s0 => s0.inside === 'workshop' && s0.open === keyOf(CHECK, CHECK.entries[1])], ['#wing/road', s0 => s0.inside === 'museum'], ['#wing/forge', s0 => s0.inside === 'workshop']]) {
+  const { page, ctx } = await rootPage(address);
+  await emberdeepUp(page).catch(() => {}); await page.waitForTimeout(250);
+  const s0 = await page.evaluate(() => ({ emberhold: !!(__ed.ED.L && __ed.ED.L.emberhold), inside: __ed.ED.L && __ed.ED.L.inside, top: __ed.UI.top() && __ed.UI.top().id, open: __ed.TOWN.quarter.panel.X && __ed.TOWN.quarter.panel.X.key }));
+  check(want(s0), `the hall's ${address}: ${s0.emberhold ? 'Emberhold' : s0.inside}${s0.top ? ', its ' + (s0.open || s0.top) + ' open' : ''}`, `the hall's ${address}: ` + JSON.stringify(s0));
+  await ctx.close();
 }
 
 await browser.close();

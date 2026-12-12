@@ -340,6 +340,12 @@ function QTR_href(h) {
 const QTR_carried = h => !(h && h[0] === '?' && /[?&]set=library\b/.test(h));
 /** open an address: PLAY and the links (tests stub it: TOWN.open) */
 TOWN.open = h => location.assign(h);
+/** the Labs page's address as this copy has it: 'labs.html' beside the page's own file, the play file's way home
+ *  ('?#emberdeep') in the play file, whose build rewrites it as it rewrites every page's link (tools/play.mjs prepare) */
+const QTR_HOME = 'labs.html';
+/** is this copy the play file's (its home since D139)? and the list's address there (?list) or here (the Labs page) */
+TOWN.playFile = () => QTR_HOME[0] === '?';
+TOWN.everyPage = () => TOWN.playFile() ? '?list' : QTR_HOME;   // (beside the page's file, the Labs page as it always opened: labs.html)
 /** the exhibit the list doesn't name: the Waystone Hall, the play file's home before the town took its stations in
  *  (D137). History only: no PLAY */
 const QTR_HALL = { key: 'museum/the_waystone_hall', slug: 'the_waystone_hall', pid: null, title: 'The Waystone Hall', made: 'in v0.113.0', history: true, links: [],
