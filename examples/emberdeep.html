@@ -46,7 +46,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.131.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.132.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
 </div>
@@ -136,7 +136,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.131.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.132.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -224,7 +224,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.131.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.132.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -12997,7 +12997,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.131.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.132.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -16698,7 +16698,37 @@ function drawHero(h, r) {
 
 /* Codex is a separate procedural rig, not a Humanoid skin. Local coordinates: forward, right, up.
  * A floating folio, detached gauntlets, porcelain mask, brass astrolabe and three loose leaves.
- * It implements the small rig interface shared skills need, without borrowing the swordsman's gait. */
+ * It implements the small rig interface shared skills need, without borrowing the swordsman's gait.
+ *
+ * How it moves: update() decides where every part wants to be (a pose: the hands, the covers, the folio's lean,
+ * the mask, the halo, the leaves) and carries each there on a damped spring of its own, so nothing snaps and
+ * every part settles a little late: the mask leads a turn and the hands trail it, the covers overshoot when the
+ * folio snaps open. The bookmarks are two chains dragged through the world. draw() paints what update() posed. */
+const codexMix = (a, b, k) => [
+	a[0] + (b[0] - a[0]) * k,
+	a[1] + (b[1] - a[1]) * k,
+	a[2] + (b[2] - a[2]) * k,
+];
+/* a point turned as a part is: leaned to its right (roll), tipped forward (pitch), turned to its right (yaw) */
+const codexTurn = (p, yaw, pitch, roll) => {
+	let [f, r, z] = p;
+	if (roll) {
+		const c = Math.cos(roll),
+			s = Math.sin(roll);
+		[r, z] = [r * c + z * s, z * c - r * s];
+	}
+	if (pitch) {
+		const c = Math.cos(pitch),
+			s = Math.sin(pitch);
+		[f, z] = [f * c + z * s, z * c - f * s];
+	}
+	if (yaw) {
+		const c = Math.cos(yaw),
+			s = Math.sin(yaw);
+		[f, r] = [f * c - r * s, f * s + r * c];
+	}
+	return [f, r, z];
+};
 class CodexRig {
 	constructor(hero) {
 		this.hero = hero;
@@ -16715,6 +16745,15 @@ class CodexRig {
 		this.facing = 0;
 		this.x = this.y = this.z = 0;
 		this.fold = this.fall = this.flare = this.bank = this.recoil = 0;
+		this.run = this.glide = this.push = this.turn = this.vf = 0;
+		this.stroke = this.dt = 0;
+		this.haloA = this.leafA = 0; // how far the halo and the leaves have turned
+		this.side = 1; // which way the next quill stroke goes (every other one comes from below)
+		this.reel = 1; // which way the next blow tips the mask
+		this.pageT = 2; // the idle page turn's clock; flip: how far through a turn it is (-1: none)
+		this.flip = -1;
+		this.S = {}; // the springs: key -> [value, speed]
+		this.rib = [null, null]; // the bookmarks: two chains of world points
 		this.J = {};
 		this.state = {};
 		this.trail = [];
@@ -16722,6 +16761,7 @@ class CodexRig {
 	}
 	kick(v) {
 		this.recoil = clamp(this.recoil + v * 0.15, -2, 2);
+		if (this.S.pitch) this.S.pitch[1] -= v * 0.5; // a jolt rocks the folio as well as dropping it
 	}
 	worldOffset(p) {
 		const c = Math.cos(this.facing),
@@ -16741,34 +16781,82 @@ class CodexRig {
 		const p = this.worldOffset(E.V3.add(this.J.handR, E.V3.mul(this.J.bladeDir, 13)));
 		return [this.x + p[0], this.y + p[1], this.z + p[2]];
 	}
+	/* carry one value toward `to` on a damped spring (w: how quick, in rad/s; d: damping, under 1 it overshoots) */
+	spring(key, to, w = 14, d = 0.8) {
+		const a = this.S[key],
+			dt = this.dt;
+		if (!a || dt > 0.25) return (this.S[key] = [to, 0])[0];
+		for (let n = Math.max(1, Math.ceil(dt * w * 2.5)), step = dt / n, i = 0; i < n; i++) {
+			a[1] += (w * w * (to - a[0]) - 2 * d * w * a[1]) * step;
+			a[0] += a[1] * step;
+		}
+		return a[0];
+	}
+	spring3(key, to, w, d) {
+		return [
+			this.spring(key + "f", to[0], w, d),
+			this.spring(key + "r", to[1], w, d),
+			this.spring(key + "z", to[2], w, d),
+		];
+	}
+	/* a point of the folio (its own frame, about its centre) -> the rig's frame */
+	_book(p) {
+		const B = this.B,
+			a = codexTurn(p, B.yaw, B.pitch, B.roll);
+		return [a[0], a[1], a[2] + B.z];
+	}
+	/* the foldstep packs every part into a small bundle; nothing goes under the floor */
+	_place(p) {
+		const k = this.fold;
+		let [f, r, z] = p;
+		if (k > 0) {
+			f *= 1 - k * 0.35;
+			r *= 1 - k * 0.65;
+			z = lerp(z, 12 + (z - 18) * 0.24, k);
+		}
+		return [f, r, Math.max(0.6, z)];
+	}
 	update(dt, s = {}) {
-		this.t += dt;
-		this.phase = this.t;
+		const t = (this.t += dt),
+			was = this.facing;
+		this.phase = t;
 		this.state = s;
+		this.dt = dt;
 		this.x = s.x || 0;
 		this.y = s.y || 0;
 		this.z = s.z || 0;
 		this.facing = s.facing || 0;
 		const h = this.hero,
-			speed = Math.hypot(s.vx || 0, s.vy || 0) / 90;
+			cf = Math.cos(this.facing),
+			sf = Math.sin(this.facing),
+			vf = ((s.vx || 0) * cf + (s.vy || 0) * sf) / 90,
+			vr = (-(s.vx || 0) * sf + (s.vy || 0) * cf) / 90,
+			speed = Math.hypot(vf, vr),
+			soft = Math.min(1, dt * 10);
 		this.run = approach(this.run || 0, s.run || Math.min(1, speed), dt * 4);
-		this.bank = approach(
-			this.bank,
-			(-(s.vx || 0) * Math.sin(this.facing) +
-				(s.vy || 0) * Math.cos(this.facing)) /
-				110,
+		this.bank = approach(this.bank, (vr * 90) / 110, dt * 4);
+		// the glide along its own facing (1 = full speed), how hard it is speeding up, how fast it turns
+		this.glide = approach(
+			this.glide,
+			speed > 0.05 ? clamp(vf, -1.2, 1.2) : s.run || 0,
 			dt * 4,
 		);
+		if (dt > 0) {
+			this.push += (clamp((vf - this.vf) / dt, -8, 8) - this.push) * soft;
+			this.turn +=
+				(clamp(E.angDiff(was, this.facing) / dt, -9, 9) - this.turn) * soft;
+		}
+		this.vf = vf;
 		this.fold = approach(
 			this.fold,
 			s.dash ? 1 : s.pose === "crouch" || s.pose === "kneel" ? 0.35 : 0,
 			dt * (s.dash ? 15 : 9),
 		);
-		this.fall = approach(
-			this.fall,
-			s.pose === "die" || s.down ? 1 : 0,
-			dt * 2.4,
-		);
+		// knocked flat it drops at once and gets up with the action's beats; dying it comes down slowly
+		const dead = s.pose === "die",
+			lying = dead ? 1 : clamp((s.down || 0) * 1.6, 0, 1);
+		this.fall = approach(this.fall, lying, dt * (dead || !lying ? 2.4 : 5));
+		const fallen = this.fall * this.fall * (3 - 2 * this.fall);
 		const st = s.attack,
 			cast =
 				s.codexPose || (st ? "quill" : s.pose === "cast" ? "seal" : s.pose);
@@ -16780,53 +16868,412 @@ class CodexRig {
 					? Math.sin(st.u * Math.PI)
 					: 0.3 * (1 - st.u)
 			: s.codexStroke || 0;
-		this.flare = approach(
-			this.flare,
-			cast === "finale" || cast === "cheer" ? 1 : cast ? 0.4 : 0,
-			dt * 6,
-		);
+		if (stroke < 0 && this.stroke >= 0) this.side = -this.side;
+		this.stroke = stroke;
+		// a spell's stroke runs 0 to -0.5 through the wind-up, jumps to 1 as it is cast and fades to 0
+		const wind = stroke < 0 ? Math.min(1, -stroke * 2) : 0,
+			out = stroke > 0 ? Math.min(1, stroke) : 0,
+			held = !!s.codexPose && !st && !stroke; // a pose with no stroke is held open (its arrival, the menu)
 		this.recoil *= Math.exp(-dt * 10);
 		this.hover =
-			(4 + Math.sin(this.t * 2.8) * 0.7 + this.run * 1.2 + this.recoil) *
+			(4 + Math.sin(t * 2.8) * 0.7 + this.run * 1.2 + this.recoil) *
 			(1 - this.fall);
-		const z = this.hover,
-			fold = this.fold,
-			hurt = s.hurt ? -2 : 0;
-		this.J = {
-			hipC: [0, 0, 9 + z],
-			shC: [0, 0, 20 + z],
-			head: [1, 0, 29 + z + hurt],
-			handL: [
-				4 + Math.sin(this.t * 1.7),
-				-9 - this.flare * 5,
-				17 + z + this.flare * 8,
-			],
-			handR: [4 + stroke * 9, 9 - stroke * 4, 17 + z + stroke * 5],
-			bladeDir: E.V3.norm([0.7 + stroke, 0.2, 0.6 - stroke * 0.5]),
+
+		/* ---- the pose: where each part wants to be ---- */
+		const P = {
+			L: [4 + Math.sin(t * 1.7), -9, 17 + Math.sin(t * 1.3 + 1) * 0.5], // the hands (without the hover)
+			R: [4, 9, 17 + Math.sin(t * 1.5) * 0.5],
+			q: [0.7, 0.2, 0.6], // the quill's direction
+			palm: [0.9, 0, -0.45], // the left hand's fingers
+			gripL: 0.2, // 0 an open hand, 1 closed
+			gripR: 1,
+			shut: Math.sin(t * 1.4) * 0.03, // the covers: 0 lying open, 1 closed, under 0 bent back
+			flare: 0, // wider covers, a wider ring of leaves, a wider halo
+			pitch: 0, // the folio tipped forward, turned to its right, leaned to its right
+			yaw: 0,
+			roll: 0,
+			lift: 0,
+			mask: [0, 0, 0], // the mask off its place over the folio, and nodding, looking right, tilting
+			nod: 0,
+			look: 0,
+			tilt: 0,
+			halo: 0, // the halo's radius, its turning (rad/s) and how far it tips back
+			haloSpin: 0.22,
+			haloTilt: 0,
+			leaf: 0, // the leaves' ring: its radius, its turning (rad/s), its height
+			leafSpin: 0.9,
+			leafZ: 0,
+			quick: 14, // how quickly the hands follow
 		};
-		if (cast === "orbit" || cast === "finale") {
-			this.J.handR = [2, 11, 26 + z];
-			this.J.handL = [2, -11, 26 + z];
-		}
-		if (cast === "seal")
-			this.J.handR = [
-				8,
-				4 + Math.sin(stroke * 5) * 5,
-				22 + z + Math.cos(stroke * 5) * 3,
+		if (cast === "quill") {
+			// a written stroke: the quill draws back and flicks out along the aim; every other stroke comes from below
+			const up = this.side;
+			P.R = [
+				4 - 6 * wind + 10 * out,
+				9 + 2.5 * wind - 5 * out,
+				17 + (4.5 * wind - 3 * out) * up + 1.5 * out,
 			];
-		if (cast === "folio") {
-			this.J.handR = [6, 11 + stroke * 5, 19 + z];
-			this.J.handL = [6, -11 - stroke * 5, 19 + z];
+			P.q = [
+				0.6 - 0.5 * wind + 0.6 * out,
+				0.2 - 0.3 * out,
+				0.6 + (0.6 * wind - 0.8 * out) * up,
+			];
+			P.L = [4 + 3.5 * wind - 3 * out, -9 + 1.5 * wind - 2 * out, 17 - wind + out];
+			P.yaw = 0.32 * wind - 0.34 * out;
+			P.pitch = -0.08 * wind + 0.17 * out;
+			P.nod = 0.14 * out;
+			P.look = -0.2 * out;
+			P.quick = 30;
+		} else if (cast === "seal") {
+			// the quill writes a ring in the air ahead, then stabs its centre; the other hand holds the page still
+			const a = !st && !stroke ? t * 5 : wind * TAU;
+			P.R = codexMix(
+				[9, 3.5 + Math.sin(a) * 3.2, 21.5 + Math.cos(a) * 3.2],
+				[13, 3, 20.5],
+				out,
+			);
+			P.q = [1, -0.08, 0.12 - 0.3 * out];
+			P.L = [7 + 2.5 * out, -7.5, 21.5];
+			P.palm = [0.6, 0, 0.8];
+			P.gripL = 0;
+			P.lift = 0.8 * wind - 0.7 * out;
+			P.pitch = -0.06 * wind + 0.12 * out;
+			P.nod = 0.1 + 0.12 * out;
+			P.look = 0.2;
+			P.halo = 1.6 * out;
+			P.haloSpin = 0.22 + 2 * wind + 3 * out;
+			P.quick = 28;
+		} else if (cast === "folio") {
+			// the folio closes between the hands, then snaps open past flat and throws its pages
+			const open = held ? 0.7 : out;
+			P.L = codexMix(codexMix(P.L, [7.5, -3, 18.5], wind), [4, -15, 21], open);
+			P.R = codexMix(codexMix(P.R, [7.5, 3, 18.5], wind), [4, 15, 21], open);
+			P.q = [0.3, 0.5 * open, 0.9];
+			P.palm = [0.5, -0.5 * open, 0.7];
+			P.gripL = wind;
+			P.shut = 0.92 * wind - 0.3 * open;
+			P.flare = 0.55 * open;
+			P.pitch = -0.14 * wind + 0.18 * open;
+			P.lift = -1 * wind + open;
+			P.nod = 0.15 * wind - 0.25 * open;
+			P.leaf = -3 * wind + 4 * open;
+			P.leafSpin = 0.9 + 5 * open;
+			P.quick = 30;
+		} else if (cast === "revision") {
+			// the hands gather at its heart and the folio half closes on them, then it rises and opens again
+			const bloom = held ? 0.6 : out;
+			P.L = codexMix(codexMix(P.L, [6.5, -2.6, 18], wind), [3, -9.5, 24], bloom);
+			P.R = codexMix(codexMix(P.R, [6.5, 2.6, 18], wind), [3, 9.5, 24], bloom);
+			P.q = [0.15, 0.1, 1];
+			P.palm = [0.4, 0, 0.9];
+			P.gripL = 0.5 * wind;
+			P.shut = 0.5 * wind - 0.18 * bloom;
+			P.flare = 0.3 * bloom;
+			P.lift = -0.6 * wind + 2.6 * bloom;
+			P.nod = 0.3 * wind - 0.22 * bloom;
+			P.leaf = -4.5 * wind + 3 * bloom;
+			P.leafSpin = 0.9 + 6 * wind + 2 * bloom;
+			P.halo = -1 * wind + 2 * bloom;
+			P.haloSpin = 0.22 + 4 * wind + 2 * bloom;
+			P.quick = 20;
+		} else if (cast === "orbit") {
+			// the hands meet overhead and the leaves wind in tight, then both sweep out and the leaves are flung wide
+			const fling = held ? 0.7 : out;
+			P.L = codexMix(codexMix(P.L, [2.5, -3.5, 28], wind), [1.5, -13.5, 23.5], fling);
+			P.R = codexMix(codexMix(P.R, [2.5, 3.5, 28], wind), [1.5, 13.5, 23.5], fling);
+			P.q = [0.15, 0.2 + 0.7 * fling, 1 - 0.6 * fling];
+			P.palm = [0.2, -0.6 * fling, 1 - 0.5 * fling];
+			P.gripL = 0;
+			P.nod = -0.28 * wind - 0.1 * fling;
+			P.lift = 0.5 * wind + 1.4 * fling;
+			P.flare = 0.3 * fling;
+			P.leaf = -5 * wind + 7 * fling;
+			P.leafSpin = 0.9 + 7 * wind + 5 * fling;
+			P.leafZ = 3 * wind;
+			P.quick = 24;
+		} else if (cast === "finale") {
+			if (held) {
+				P.L = [2, -12, 27];
+				P.R = [2, 12, 27];
+				P.q = [0.15, 0.3, 1];
+				P.palm = [0.2, -0.3, 1];
+				P.gripL = 0;
+				P.flare = 1;
+				P.lift = 1.5;
+				P.nod = -0.15;
+				P.leafSpin = 2.5;
+				P.haloSpin = 1.5;
+			} else {
+				// open hands draw everything in while it rises and opens wide, then they clap the archive shut on it
+				const slam = clamp(out * 2.2, 0, 1),
+					pull = wind * wind * (3 - 2 * wind);
+				P.L = wind
+					? codexMix([10, -13.5, 19.5], [3.5, -9.5, 27], pull)
+					: codexMix(P.L, [8.5, -1.7, 19], slam);
+				P.R = wind
+					? codexMix([10, 13.5, 19.5], [3.5, 9.5, 27], pull)
+					: codexMix(P.R, [8.5, 1.7, 19], slam);
+				P.q = wind ? [0.3, 0.3, 0.9] : [0.25, -0.1, 1];
+				P.palm = wind ? [0.5, -0.2, 0.8] : [0.6, 0.5, 0.6];
+				P.gripL = slam;
+				P.shut = wind ? -0.3 * wind : slam;
+				P.flare = wind;
+				P.lift = 3.2 * wind - 2.2 * slam;
+				P.pitch = -0.1 * wind + 0.22 * slam;
+				P.nod = 0.25 * wind + 0.3 * slam;
+				P.leaf = wind ? 6 - 9 * wind : -6 * slam;
+				P.leafSpin = 0.9 + 9 * wind + 2 * slam;
+				P.leafZ = 2 * wind;
+				P.halo = 3 * wind - 2.5 * slam;
+				P.haloSpin = 0.22 + 6 * wind;
+				P.quick = wind ? 16 : 34;
+			}
+		} else if (cast === "cheer") {
+			const b = Math.sin(t * 9);
+			P.L = [0, -11, 29 + b * 1.5];
+			P.R = [0, 11, 29 - b * 1.5];
+			P.q = [0.1, 0.3, 1];
+			P.palm = [0.1, -0.3, 1];
+			P.gripL = 0;
+			P.flare = 1;
+			P.lift = 1.5 + Math.abs(b) * 0.8;
+			P.nod = -0.3;
+			P.leafSpin = 3;
+			P.leafZ = 3;
+			P.haloSpin = 2;
+		} else if (cast === "wave") {
+			P.L = [2, -10 + Math.sin(t * 9) * 2.4, 28 + Math.abs(Math.cos(t * 9)) * 0.8];
+			P.palm = [0.1, Math.sin(t * 9) * 0.5, 1];
+			P.gripL = 0;
+			P.tilt = -0.22;
+			P.look = -0.3;
+			P.roll = -0.06;
+			P.quick = 26;
+		} else if (cast === "block" || s.stance === "guard") {
+			// a ward: the folio swings shut in front of it and the mask ducks behind
+			P.L = [7, -3.6, 19];
+			P.R = [7, 3.6, 19];
+			P.q = [0.2, 0.1, 1];
+			P.palm = [0.5, 0.6, 0.6];
+			P.gripL = 1;
+			P.shut = 0.9;
+			P.pitch = -0.08;
+			P.mask = [-0.5, 0, -2];
+			P.nod = 0.15;
+			P.leaf = -4;
+		} else if (cast === "hips") {
+			// waiting in town it reads itself: the mask bends to the pages, which turn more often
+			P.nod = 0.42;
+			P.mask = [1, 0, -0.5];
+			P.R = [3, 9.5, 15.5];
+			P.q = [0.15, 0.1, 1];
+			P.L = [5.5, -6.5, 16 + Math.sin(t * 1.3) * 0.4];
+			P.pitch = -0.06;
 		}
-		if (cast === "revision") this.J.handL = [5, -1, 18 + z];
-		if (s.pose === "wave")
-			this.J.handL = [2, -10, 28 + z + Math.sin(this.t * 8) * 2];
-		if (h.potionT > 0) this.J.handL = [7, -2, 23 + z];
-		for (const key of ["handL", "handR"]) {
-			this.J[key][1] *= 1 - fold * 0.75;
-			this.J[key][2] = lerp(this.J[key][2], 12, fold);
+		// the glide: it leans into its travel (harder while it gathers speed, back as it brakes) and banks into a strafe
+		const g = this.glide;
+		P.pitch += clamp(g * 0.2 + this.push * 0.035, -0.35, 0.42);
+		P.roll += this.bank * 0.2;
+		P.nod += g * 0.12;
+		P.mask[0] -= this.push * 0.2;
+		if (!cast) {
+			P.L[0] -= 3 * Math.max(0, g);
+			P.R[0] -= 3 * Math.max(0, g);
+			P.L[2] -= Math.abs(g);
+			P.R[2] -= Math.abs(g);
+			P.q = codexMix(P.q, [0.2, 0.3, 0.95], Math.min(1, Math.abs(g)));
+			P.look += Math.sin(t * 0.45) * 0.28 * (1 - this.run); // standing, it looks about
 		}
-		this.stroke = stroke;
+		// a turn: the mask looks into it first, the folio and the hands come round late
+		const trail = clamp(this.turn * 0.045, -0.4, 0.4);
+		P.yaw -= trail * 0.6;
+		P.look += clamp(this.turn * 0.07, -0.55, 0.55);
+		if (s.hurt && !this.wasHurt) {
+			this.reel = -this.reel;
+			if (this.S.pitch) this.S.pitch[1] -= 4;
+		}
+		this.wasHurt = !!s.hurt;
+		if (s.hurt) {
+			// a blow: it reels back, the covers flinch shut, the mask is knocked askew and the leaves scatter
+			P.pitch -= 0.3;
+			P.shut += 0.3;
+			P.mask = [-1.8, this.reel * 1.2, -2];
+			P.tilt += 0.4 * this.reel;
+			P.nod -= 0.2;
+			P.L = [0.5, -11.5, 21.5];
+			P.R = [0.5, 11.5, 21];
+			P.gripL = 0.6;
+			P.leaf += 5;
+			P.haloTilt = 0.35;
+			P.quick = 30;
+		}
+		if (s.air && !s.codexPose && !s.dash) {
+			// off the ground the covers spread like wings
+			P.flare += 0.3;
+			P.L = [1, -13, 21.5];
+			P.R = [1, 13, 21.5];
+			P.pitch -= 0.12;
+			P.nod -= 0.15;
+			P.leafZ += 2;
+		}
+		if (h.potionT > 0) {
+			// the flask: the left hand lifts it to the mask, which tips back to drink
+			const u = clamp(1 - h.potionT / 0.8, 0, 1),
+				a = clamp(u / 0.3, 0, 1) * clamp((1 - u) / 0.22, 0, 1),
+				tip = a * a * (3 - 2 * a);
+			P.L = codexMix([6.5, -4, 21], [5.4, -1.4, 27], tip);
+			P.palm = [0.3, 0.3, 1];
+			P.gripL = 1;
+			P.nod -= 0.38 * tip;
+			P.pitch -= 0.08 * tip;
+		}
+		// the foldstep: the folio claps shut on the hands and the leaves wind in fast
+		const fold = this.fold;
+		if (fold > 0) {
+			P.L = codexMix(P.L, [2.5, -2.5, 15], fold);
+			P.R = codexMix(P.R, [2.5, 2.5, 15], fold);
+			P.shut = lerp(P.shut, 1, fold);
+			P.leaf -= 4 * fold;
+			P.leafSpin += 8 * fold;
+			P.halo -= 3 * fold;
+		}
+		const float = this.hover + P.lift * 0.7;
+		P.L[2] += float;
+		P.R[2] += float;
+		if (fallen > 0) {
+			// unbound: the folio drops open on its back, the hands and the quill fall beside it, its light stops turning
+			P.pitch = lerp(P.pitch, -1.5, fallen);
+			P.roll = lerp(P.roll, 0.06 * this.reel, fallen);
+			P.yaw = lerp(P.yaw, 0, fallen);
+			P.shut = lerp(P.shut, -0.1, fallen);
+			P.flare = lerp(P.flare, 0.12, fallen);
+			P.L = codexMix(P.L, [7.5, -10.5, 1.3], fallen);
+			P.R = codexMix(P.R, [1.5, 12, 1.3], fallen);
+			P.q = codexMix(P.q, [0.9, 0.42, 0.02], fallen);
+			P.palm = codexMix(P.palm, [0.95, -0.2, -0.05], fallen);
+			P.gripL = lerp(P.gripL, 0.35, fallen);
+			P.gripR = lerp(P.gripR, 0.35, fallen);
+			P.nod = lerp(P.nod, -1.2, fallen);
+			P.look = lerp(P.look, 0.8 * this.reel, fallen);
+			P.tilt = lerp(P.tilt, 0.5 * this.reel, fallen);
+			P.halo = lerp(P.halo, 0.5, fallen);
+			P.haloTilt = lerp(P.haloTilt, -1.5, fallen);
+			P.haloSpin *= 1 - fallen;
+			P.leafSpin *= 1 - fallen;
+		}
+
+		/* ---- carry every part toward its pose ---- */
+		const down = fallen > 0.02,
+			snap = out > 0 ? 0.6 : 0.85; // a release overshoots a little; the rest settles without a wobble
+		const B = (this.B = {
+			pitch: this.spring("pitch", P.pitch, 11, 0.55),
+			roll: this.spring("roll", P.roll, 11, 0.6),
+			yaw: this.spring("yaw", P.yaw, 13, 0.6),
+			shut: this.spring("shut", P.shut, 24, 0.5),
+			z: 0,
+		});
+		this.flare = Math.max(-0.2, this.spring("flare", P.flare, 16, 0.6));
+		const ground = 4.2; // the folio's centre when it lies on its back
+		B.z = this.spring(
+			"z",
+			lerp(16 + this.hover + P.lift, ground, fallen),
+			14,
+			down ? 0.4 : 0.75,
+		);
+		if (B.z < ground) {
+			// it lands with a bounce
+			this.S.z[0] = B.z = ground;
+			this.S.z[1] = Math.abs(this.S.z[1]) * 0.45;
+		}
+		const handL = this.spring3("L", codexTurn(P.L, -trail, 0, 0), down ? 10 : P.quick, snap),
+			handR = this.spring3("R", codexTurn(P.R, -trail, 0, 0), down ? 10 : P.quick, snap);
+		this.palm = E.V3.norm(this.spring3("palm", P.palm, 14, 0.8));
+		this.gripL = this.spring("gripL", P.gripL, 18, 0.8);
+		this.gripR = this.spring("gripR", P.gripR, 18, 0.8);
+		// the mask floats over the folio's top edge; fallen, it comes to rest on the floor behind it
+		const seat = this._book([1 + P.mask[0], P.mask[1], 13 + P.mask[2]]),
+			mask = this.spring3(
+				"mask",
+				codexMix(seat, [-13, 3.5 * this.reel, 2.7], fallen),
+				down ? 9 : 20,
+				down ? 0.5 : 0.7,
+			);
+		this.maskAt = mask;
+		this.M = {
+			look: this.spring("look", P.look + B.yaw * 0.5, 12, 0.7),
+			nod: this.spring("nod", P.nod + B.pitch * (1 - fallen) * 0.45, 14, 0.6),
+			tilt: this.spring("tilt", P.tilt + B.roll * 0.6, 12, 0.5),
+		};
+		this.haloR = this.spring("halo", 8 + this.flare * 2 + P.halo, 14, 0.5);
+		this.haloTilt = this.spring("haloTilt", P.haloTilt, 9, 0.55);
+		this.haloA += this.spring("haloSpin", P.haloSpin, 8, 1) * dt;
+		this.leafR = this.spring("leaf", 12 + this.flare * 6 + P.leaf, 9, 0.55);
+		this.leafA += this.spring("leafSpin", P.leafSpin, 7, 1) * dt;
+		this.leafZ = this.spring("leafZ", P.leafZ, 8, 0.7);
+		this.leafBack = this.spring("leafBack", g * 3, 5, 0.8);
+		this.leafDown = this.spring("leafDown", fallen > 0.6 ? 1 : 0, 3.2, 1); // the leaves flutter down last
+		this.J = {
+			hipC: this._place(this._book([0, 0, -7])),
+			shC: this._place(this._book([0, 0, 4])),
+			head: this._place(mask),
+			handL: this._place(handL),
+			handR: this._place(handR),
+			bladeDir: E.V3.norm(this.spring3("q", P.q, down ? 10 : P.quick, 0.7)),
+		};
+		// standing quiet, a page turns itself now and then
+		const quiet = (!cast || cast === "hips") && !s.hurt && !down && fold < 0.1;
+		this.pageT += dt;
+		if (quiet && this.flip < 0 && this.pageT > (cast === "hips" ? 2.6 : 6.4)) {
+			this.flip = 0;
+			this.pageT = 0;
+		}
+		if (this.flip >= 0) {
+			this.flip += dt / 0.75;
+			if (this.flip >= 1 || !quiet) this.flip = -1;
+		}
+		this._bookmarks(dt, speed);
+	}
+	/* the two bookmarks: each link is dragged after the one above it and sinks, so they stream behind a glide,
+	 * swing out of a turn and hang still at rest */
+	_bookmarks(dt, speed) {
+		const link = 2.7,
+			cf = Math.cos(this.facing),
+			sf = Math.sin(this.facing);
+		for (const i of [0, 1]) {
+			const side = i ? 1 : -1,
+				w = this.worldOffset(this._place(this._book([-2.6, side * 2, -5.2]))),
+				root = [this.x + w[0], this.y + w[1], this.z + w[2]];
+			let c = this.rib[i];
+			if (
+				!c ||
+				Math.hypot(root[0] - c[0][0], root[1] - c[0][1], root[2] - c[0][2]) > 40
+			)
+				c = this.rib[i] = [0, 1, 2, 3, 4].map((n) => [
+					root[0],
+					root[1],
+					root[2] - n * link,
+				]);
+			c[0] = root;
+			for (let n = 1; n < c.length; n++) {
+				const p = c[n],
+					a = c[n - 1],
+					step = Math.min(1, dt * 60),
+					sway =
+						Math.sin(this.t * (4 + speed * 5) - n * 0.9 + i * 2) *
+						(0.2 + Math.min(1, speed) * 0.2) *
+						step;
+				p[0] -= sf * sway + cf * 0.12 * step; // a slow wave down the silk, and it hangs a little behind
+				p[1] += cf * sway - sf * 0.12 * step;
+				p[2] -= 34 * dt;
+				const dx = p[0] - a[0],
+					dy = p[1] - a[1],
+					dz = p[2] - a[2],
+					k = link / (Math.hypot(dx, dy, dz) || 1);
+				p[0] = a[0] + dx * k;
+				p[1] = a[1] + dy * k;
+				p[2] = Math.max(this.z + 0.6, a[2] + dz * k);
+			}
+		}
 	}
 	draw(g, ox, oy, sourceView) {
 		// Keep the face readable from a high camera, as the engine does for its other characters.
@@ -16836,19 +17283,25 @@ class CodexRig {
 			h = this.hero,
 			t = this.t,
 			fold = this.fold,
-			fall = this.fall;
+			fall = this.fall,
+			B = this.B,
+			M = this.M,
+			V = E.V3;
 		const C = {
 			ink: "#181629",
 			shade: "#353048",
 			paper: "#eee2b9",
+			page: "#bdae88",
+			text: "#706453",
 			light: "#fff5da",
 			gold: "#d2a353",
 			darkGold: "#765235",
 			mint: "#83f4df",
 			purple: "#bc9bea",
 		};
-		const charge = (h.manuscript || 0) / 3,
-			glow = charge >= 1 ? "#ffe08b" : C.mint;
+		const pages = h.manuscript || 0,
+			glow = pages >= 3 ? "#ffe08b" : C.mint,
+			live = fall > 0.7 ? C.darkGold : glow; // its light goes out when it falls
 		const weapon = h.gear && h.gear.weapon,
 			accent =
 				weapon && weapon.el && weapon.el !== "phys"
@@ -16856,29 +17309,15 @@ class CodexRig {
 					: glow;
 		const armor = h.gear && h.gear.chest,
 			edging = armor && armor.rarity >= 2 ? "#f2cd79" : C.gold;
-		const transform = (p) => {
-			let [f, r, z] = p;
-			f -= this.run * (z - 10) * 0.14;
-			r -= this.bank * (z - 10) * 0.14;
-			f *= 1 - fold * 0.35;
-			r *= 1 - fold * 0.65;
-			z = lerp(z, 12 + (z - 18) * 0.24, fold);
-			const a = fall * 1.4,
-				cf = Math.cos(a),
-				sf = Math.sin(a);
-			return this.worldOffset([
-				f * cf + (z - 3) * sf,
-				r,
-				Math.max(1, (z - 3) * cf - f * sf + 3),
-			]);
-		};
 		const project = (p) => {
-			const w = transform(p),
+			const w = this.worldOffset(p),
 				a = view.p(...w);
 			return [ox + a[0], oy + a[1]];
 		};
-		const depth = (p) => view.depth(...transform(p));
-		const face = (pts, color, edge = C.ink) => {
+		const depth = (p) => view.depth(...this.worldOffset(p));
+		// a flat piece. on(ps, turn) then draws what is printed on it: ps are its corners on screen, turn says
+		// which of its sides the camera sees (the sign of its winding there)
+		const face = (pts, color, edge = C.ink, on = null) => {
 			const d = pts.reduce((n, p) => n + depth(p), 0) / pts.length;
 			q.push({
 				d,
@@ -16888,6 +17327,15 @@ class CodexRig {
 					if (edge)
 						for (let i = 0; i < ps.length; i++)
 							px.line(g, ...ps[i], ...ps[(i + 1) % ps.length], edge);
+					if (on) {
+						let turn = 0;
+						for (let i = 0; i < ps.length; i++) {
+							const a = ps[i],
+								b = ps[(i + 1) % ps.length];
+							turn += a[0] * b[1] - b[0] * a[1];
+						}
+						on(ps, Math.sign(turn));
+					}
 				},
 			});
 		};
@@ -16898,207 +17346,334 @@ class CodexRig {
 					px.line(g, ...project(a), ...project(b), color, width);
 				},
 			});
-		const gem = (at, radius, color, tall = radius) => {
+		const gem = (at, radius, color, tall = radius, put = (p) => p) => {
 			const [f, r, z] = at,
-				top = [f, r, z + tall],
-				bottom = [f, r, z - tall];
+				top = put([f, r, z + tall]),
+				bottom = put([f, r, z - tall]);
 			const ring = [
 				[f + radius, r, z],
 				[f, r + radius, z],
 				[f - radius, r, z],
 				[f, r - radius, z],
-			];
+			].map(put);
 			ring.forEach((p, i) => {
 				face([top, p, ring[(i + 1) % 4]], i % 2 ? color : E.shade(color, 0.2));
 				face([bottom, ring[(i + 1) % 4], p], E.shade(color, -0.25));
 			});
 		};
-		const z = this.hover;
-		// Two ribbons of bookmark silk. Their travelling bend trails the glide, never a walking cycle.
-		for (const side of [-1, 1])
-			for (let i = 0; i < 4; i++) {
-				const tail = (n) => [
-					-3 - n * (0.7 + this.run * 1.5),
-					side * (2 + Math.sin(t * 4 - n * 0.8) * 0.8),
-					11 + z - n * 2.7,
-				];
-				const a = tail(i),
-					b = tail(i + 1);
-				face(
-					[
-						[a[0], a[1] - 1, a[2]],
-						[a[0], a[1] + 1, a[2]],
-						[b[0], b[1] + 0.6, b[2]],
-						[b[0], b[1] - 0.6, b[2]],
-					],
-					side < 0 ? C.purple : C.mint,
-					C.shade,
-				);
+		// a point on a four-cornered piece already on screen: u along its first edge, v down from it
+		const spot = (ps, u, v) => {
+			const ax = ps[0][0] + (ps[1][0] - ps[0][0]) * u,
+				ay = ps[0][1] + (ps[1][1] - ps[0][1]) * u,
+				bx = ps[3][0] + (ps[2][0] - ps[3][0]) * u,
+				by = ps[3][1] + (ps[2][1] - ps[3][1]) * u;
+			return [ax + (bx - ax) * v, ay + (by - ay) * v];
+		};
+		const mark = (ps, u0, v0, u1, v1, color) =>
+			px.line(g, ...spot(ps, u0, v0), ...spot(ps, u1, v1), color);
+		const book = (f, r, z) => this._place(this._book([f, r, z]));
+
+		// Two ribbons of bookmark silk, each a chain dragged behind the folio, forked at the end with a brass bead.
+		const cf = Math.cos(this.facing),
+			sf = Math.sin(this.facing),
+			size = this.o.size;
+		this.rib.forEach((chain, i) => {
+			const pts = chain.map((p) => {
+				const dx = p[0] - this.x,
+					dy = p[1] - this.y;
+				return this._place([
+					(dx * cf + dy * sf) / size,
+					(-dx * sf + dy * cf) / size,
+					(p[2] - this.z) / size,
+				]);
+			});
+			const silk = i ? C.mint : C.purple,
+				hem = E.shade(silk, -0.4); // (a ribbon seen edge-on is all hem: it keeps its color)
+			let wide = null;
+			for (let n = 0; n < pts.length - 1; n++) {
+				const a = pts[n],
+					b = pts[n + 1],
+					d = V.norm(V.sub(b, a)),
+					up = d[2] * d[2],
+					// across the ribbon: square to its run, and to forward where it hangs, to up where it streams
+					across = V.norm([
+						d[1] * (1 - up),
+						d[2] * up - d[0] * (1 - up),
+						-d[1] * up,
+					]);
+				if (!wide || V.dot(wide, across) < 0) across.forEach((v, k) => (across[k] = wide ? -v : v));
+				wide = across;
+				const wa = 1 - n * 0.1,
+					wb = 0.9 - n * 0.1,
+					aL = V.add(a, V.mul(across, -wa)),
+					aR = V.add(a, V.mul(across, wa)),
+					bL = V.add(b, V.mul(across, -wb)),
+					bR = V.add(b, V.mul(across, wb));
+				if (n < pts.length - 2) face([aL, aR, bR, bL], silk, hem);
+				else {
+					const notch = codexMix(a, b, 0.4);
+					face([aL, a, notch, bL], silk, hem);
+					face([a, aR, bR, notch], silk, hem);
+					line(bL, V.add(bL, [0, 0, -0.9]), edging);
+					line(bR, V.add(bR, [0, 0, -0.9]), edging);
+				}
 			}
-		// The book is the body: a faceted spine, two hinged covers, visible stacks of paper.
-		gem([-1, 0, 16 + z], 4.5, C.shade, 8);
+		});
+
+		// The book is the body: a faceted spine bound in brass, two hinged covers, visible stacks of paper.
+		const inBook = (p) => book(...p);
+		gem([-1, 0, 0], 4.5, C.shade, 8, inBook);
 		for (const side of [-1, 1]) {
-			const spread = 7.5 + this.flare * 4,
-				flutter = Math.sin(t * 3 + side) * 0.6;
+			line(book(-5.5, 0, 0), book(-1, side * 4.5, 0), edging);
+			for (const zz of [-4.5, 4.5])
+				line(book(-2.97, 0, zz), book(-1, side * 1.97, zz), C.darkGold);
+		}
+		line(book(-1, 0, 8), book(-5.5, 0, 0), C.darkGold);
+		line(book(-5.5, 0, 0), book(-1, 0, -8), C.darkGold);
+		const hinge = B.shut * 1.5, // the covers' angle: 0 lying open, a quarter turn shut
+			width = 6.5 + this.flare * 4,
+			lit = pages >= 3 && fall < 0.7;
+		for (const side of [-1, 1]) {
+			const flutter = Math.sin(t * 3 + side) * (0.6 + this.run * 0.5),
+				// a point of this side's leaves: d out from the hinge, zz up, off toward the reader
+				leafAt = (d, zz, off = 0, a = hinge) =>
+					book(
+						-2.5 + Math.sin(a) * d + Math.cos(a) * off,
+						side * (1 + Math.cos(a) * d - Math.sin(a) * off),
+						zz,
+					);
 			face(
 				[
-					[-2, side, 24 + z],
-					[-3, side * spread, 22 + z + flutter],
-					[-3, side * (spread + 1), 10 + z],
-					[-1, side * 2, 9 + z],
+					leafAt(0, 8, 0.5),
+					leafAt(width, 6 + flutter, -0.5),
+					leafAt(width + 1, -6, -0.5),
+					leafAt(1, -7, 1.5),
 				],
 				C.ink,
 				edging,
+				(ps, turn) => {
+					if (turn * side < 0) return;
+					// the outside of a cover: brass corners and a tooled diamond
+					mark(ps, 0.78, 0.04, 0.98, 0.2, edging);
+					mark(ps, 0.8, 0.98, 0.98, 0.8, edging);
+					mark(ps, 0.55, 0.32, 0.72, 0.5, C.gold);
+					mark(ps, 0.72, 0.5, 0.55, 0.68, C.gold);
+					mark(ps, 0.55, 0.68, 0.38, 0.5, C.darkGold);
+					mark(ps, 0.38, 0.5, 0.55, 0.32, C.darkGold);
+					px.rect(g, ...spot(ps, 0.55, 0.5), 1, 1, lit ? glow : C.mint);
+				},
 			);
 			for (let leaf = 0; leaf < 3; leaf++) {
-				const offset = leaf * 0.35,
-					r = side * (spread - 0.9 + offset),
-					base = 11 + z + leaf * 0.5;
+				const o = leaf * 0.35,
+					a = hinge * (1 - 0.05 * (2 - leaf)),
+					far = width - 0.9 + o;
 				face(
 					[
-						[0.3 + offset, side * 1.7, 23 + z],
-						[-1 + offset, r, 21.7 + z + flutter],
-						[-1 + offset, r, base],
-						[0.3 + offset, side * 1.7, 10.5 + z],
+						leafAt(0.7, 7, 2.8 + o, a),
+						leafAt(far, 5.7 + flutter, 1.5 + o, a),
+						leafAt(far, -5 + leaf * 0.5, 1.5 + o, a),
+						leafAt(0.7, -5.5, 2.8 + o, a),
 					],
-					leaf === 2 ? C.paper : "#bdae88",
+					leaf === 2 ? C.paper : C.page,
 					null,
+					leaf === 2 && hinge < 1
+						? (ps, turn) => {
+								if (turn * side > 0) return;
+								// the written side: five lines, an illuminated initial on the left page, a seal on the right
+								const ink = lit ? "#b98a3c" : C.text;
+								for (let row = 0; row < 5; row++) {
+									const v = 0.26 + row * 0.13;
+									mark(ps, row || side > 0 ? 0.12 : 0.32, v, 0.86 - (row % 2) * 0.14, v, ink);
+								}
+								if (side < 0) px.rect(g, ...spot(ps, 0.2, 0.25), 2, 2, C.purple);
+								else px.rect(g, ...spot(ps, 0.74, 0.9), 2, 1, lit ? glow : C.mint);
+								mark(ps, 1, 0.02, 1, 0.98, edging); // the gilded fore-edge
+							}
+						: null,
 				);
 			}
-			for (let row = 0; row < 5; row++)
-				line(
-					[1.1, side * 2.5, 13 + z + row * 1.6],
-					[-0.2, side * (spread - 1.7 - (row % 2)), 13 + z + row * 1.6],
-					"#706453",
-				);
 		}
-		gem([3.3, 0, 18 + z], 2.3, fall > 0.7 ? C.darkGold : glow, 3.4);
-		// A mechanical halo, behind the detached mask. Gaps make the orbit's rotation legible.
+		if (this.flip >= 0 && B.shut < 0.35 && fold < 0.3) {
+			// the page that turns itself: from the right-hand stack over to the left
+			const u = this.flip * this.flip * (3 - 2 * this.flip),
+				a = lerp(hinge, Math.PI - hinge, u),
+				far = width - 0.4,
+				at = (d, zz) =>
+					book(0.7 + Math.sin(a) * d, 1 + Math.cos(a) * d, zz);
+			face([at(0.7, 7), at(far, 5.7), at(far, -4.5), at(0.7, -5.5)], C.light, C.page);
+		}
+		const heart = 1 - 0.55 * clamp(B.shut, 0, 1);
+		gem([3.3, 0, 2], 2.3 * heart, live, 3.4 * heart, inBook);
+		for (const side of [-1, 1])
+			line(book(3.3, side * 2.3 * heart, 2), book(1.4, side * 3.3 * heart, 2), edging);
+
+		// A mechanical halo behind the detached mask: twelve arcs with gaps that show its turning, a tick at
+		// each quarter and one bead riding the rim.
+		const head = this.maskAt,
+			turned = (p, k) => codexTurn(p, M.look * k, M.nod * k, M.tilt * k),
+			masked = (f, r, z) => this._place(V.add(head, turned([f, r, z], 1))),
+			rim = (a, R) =>
+				this._place(
+					V.add(
+						head,
+						V.add(
+							turned([-3, 0, 0], 1),
+							codexTurn(
+								[0, Math.cos(a) * R, Math.sin(a) * R],
+								M.look * 0.6,
+								this.haloTilt + M.nod * 0.3,
+								M.tilt * 0.6,
+							),
+						),
+					),
+				);
 		for (let i = 0; i < 12; i++) {
-			const a = (i / 12) * TAU + t * 0.22,
-				b = a + 0.32,
-				R = 8 + this.flare * 2;
-			line(
-				[-3, Math.cos(a) * R, 29 + z + Math.sin(a) * R],
-				[-3, Math.cos(b) * R, 29 + z + Math.sin(b) * R],
-				i % 3 ? C.gold : glow,
-			);
+			const a = (i / 12) * TAU + this.haloA,
+				R = this.haloR;
+			line(rim(a, R), rim(a + 0.32, R), i % 3 ? C.gold : live);
+			if (i % 3 === 0) line(rim(a + 0.16, R), rim(a + 0.16, R + 1.7), C.gold);
 		}
+		const bead = rim(-this.haloA * 2.3 + 1, this.haloR);
+		line(bead, V.add(bead, [0, 0, 0.9]), live, 2, 0.2);
 		// Porcelain face, split into asymmetrical folds. Eye slits are geometry on its forward plane.
-		const hz = 29 + z + (this.state.hurt ? -2 : 0);
-		face(
-			[
-				[2, -4, hz + 4],
-				[4.5, 0, hz + 5],
-				[5, 0, hz - 5],
-				[2.5, -3, hz - 2],
-			],
-			C.light,
-		);
-		face(
-			[
-				[4.5, 0, hz + 5],
-				[2, 4, hz + 3],
-				[2.5, 3, hz - 2],
-				[5, 0, hz - 5],
-			],
-			"#c7bd9b",
-		);
-		face(
-			[
-				[-1, -3.5, hz + 3],
-				[2, -4, hz + 4],
-				[2.5, -3, hz - 2],
-				[0, 0, hz - 4],
-			],
-			C.shade,
-		);
-		face(
-			[
-				[2, 4, hz + 3],
-				[-1, 3.5, hz + 3],
-				[0, 0, hz - 4],
-				[2.5, 3, hz - 2],
-			],
-			C.ink,
-		);
-		if (Math.cos(this.facing) * view.fx + Math.sin(this.facing) * view.fy > 0) {
-			const width = Math.max(1, Math.round(view.scale * 0.4));
+		face([masked(2, -4, 4), masked(4.5, 0, 5), masked(5, 0, -5), masked(2.5, -3, -2)], C.light);
+		face([masked(4.5, 0, 5), masked(2, 4, 3), masked(2.5, 3, -2), masked(5, 0, -5)], "#c7bd9b");
+		face([masked(-1, -3.5, 3), masked(2, -4, 4), masked(2.5, -3, -2), masked(0, 0, -4)], C.shade);
+		face([masked(2, 4, 3), masked(-1, 3.5, 3), masked(0, 0, -4), masked(2.5, 3, -2)], C.ink);
+		const gaze = this.facing + M.look;
+		if (fall > 0.5 || Math.cos(gaze) * view.fx + Math.sin(gaze) * view.fy > 0) {
+			const wide = Math.max(1, Math.round(view.scale * 0.4));
 			for (const side of [-1, 1]) {
-				const a = [3.8, side * 3, hz + 0.8],
-					b = [5.2, side * 0.7, hz];
-				line(a, b, C.ink, width + 2, 2);
-				if (fall < 0.7) line(a, b, glow, width, 2.1);
+				const a = masked(3.8, side * 3, 0.8),
+					b = masked(5.2, side * 0.7, 0);
+				line(a, b, C.ink, wide + 2, 2);
+				if (fall < 0.7) line(a, b, glow, wide, 2.1);
 			}
+			line(masked(5.1, 0, -1.3), masked(5.1, 0, -3.3), C.darkGold, 1, 2);
+			// a seam mended in gold over the left eye, a lilac mark under the right
+			line(masked(4.4, -0.4, 4.4), masked(3, -3.1, 2.6), C.gold, 1, 2);
+			line(masked(4.3, 2, -0.9), masked(4.1, 2.5, -2.5), C.purple, 1, 2);
 		}
-		line([5.1, 0, hz - 1.3], [5.1, 0, hz - 3.3], C.darkGold, 1, 2);
-		// Detached gauntlets articulate independently; no elbows or human arm swing.
+		gem([3.6, 0, 6.3], 0.9, edging, 1.5, (p) => masked(...p));
+		for (const side of [-1, 1])
+			// the ties of the mask trail behind it
+			line(
+				masked(-0.6, side * 0.9, 0.5),
+				masked(
+					-2.8 - this.run * 2,
+					side * (1.7 + Math.sin(t * 3.3 + side) * 0.4) - this.turn * 0.25,
+					-3.6,
+				),
+				side < 0 ? C.purple : C.mint,
+			);
+
+		// Detached gauntlets articulate independently; no elbows or human arm swing. A brass cuff, three
+		// fingers and a thumb that close with the grip.
 		for (const side of ["L", "R"]) {
-			const p = this.J["hand" + side];
+			const p = this.J["hand" + side],
+				sgn = side === "L" ? -1 : 1,
+				grip = clamp(side === "L" ? this.gripL : this.gripR, 0, 1),
+				along = side === "L" ? this.palm : V.norm(V.add(this.J.bladeDir, [0.4, 0, -0.3])),
+				flat = V.norm([-along[1], along[0], 0.001]), // across the knuckles
+				curl = V.norm([along[0] * along[2], along[1] * along[2], -(1 - along[2] * along[2]) - 0.001]),
+				reach = 3.6 - 1.5 * grip;
 			gem(p, 1.6, C.light, 2.6);
 			for (let finger = -1; finger <= 1; finger++)
 				line(
-					[p[0] + 1, p[1] + finger * 0.75, p[2]],
-					[p[0] + 3.5, p[1] + finger, p[2] - 1.6],
+					V.add(p, V.add(V.mul(along, 1), V.mul(flat, finger * 0.75))),
+					V.add(
+						p,
+						V.add(
+							V.add(V.mul(along, reach), V.mul(flat, finger * (1 - 0.4 * grip))),
+							V.mul(curl, 0.6 + 1.6 * grip),
+						),
+					),
 					C.gold,
 				);
+			line(
+				V.add(p, V.mul(flat, -sgn * 1.1)),
+				V.add(p, V.add(V.mul(along, 1.8 - grip), V.mul(flat, -sgn * (2.1 - grip)))),
+				C.gold,
+			);
+			const wrist = V.add(p, V.mul(along, -1.9));
+			line(V.add(wrist, V.mul(flat, -1.2)), V.add(wrist, V.mul(flat, 1.2)), edging, 2, 0.1);
 		}
 		if (this.o.weapon) {
+			// The quill: a brass shaft lit along its length, a split feather behind the hand, a dark nib.
 			const a = this.J.handR,
-				b = E.V3.add(a, E.V3.mul(this.J.bladeDir, 13)),
-				back = E.V3.add(a, E.V3.mul(this.J.bladeDir, -6));
+				dir = this.J.bladeDir,
+				on = (n) => V.add(a, V.mul(dir, n)),
+				b = on(13),
+				back = on(-6),
+				lean = V.norm([-dir[0] * dir[2] - 0.2, 0.75 - dir[1] * dir[2], 1 - dir[2] * dir[2] + 0.2]),
+				vane = (n, out) => V.add(on(n), V.mul(lean, out));
 			line(back, b, C.gold, 2);
 			line(a, b, accent);
-			const wing = [back[0] - 2, back[1] + 3, back[2] + 3];
-			face([back, wing, E.V3.lerp(a, b, 0.2), a], C.light, C.darkGold);
+			line(on(10.8), b, C.darkGold, 2, 0.08);
+			face([on(-1.2), vane(-3, 3.6), vane(-7.6, 2.8), back], C.light, C.darkGold);
+			face([on(-1.6), vane(-3.2, -1.6), vane(-7, -1.3), back], C.page, C.darkGold);
+			line(on(-4.4), vane(-5.2, 3), C.darkGold, 1, 0.12);
 			gem(b, 0.9, accent, 1.6);
 		}
-		// Three manuscript leaves orbit the silhouette and fill with ink as the passive charges.
+		// Three manuscript leaves orbit the silhouette, turning as they go, and fill with ink as the passive
+		// charges. Unbound, they flutter down and lie where they land.
 		for (let i = 0; i < 3; i++) {
-			const a = t * (this.state.dash ? 9 : 0.9) + (i * TAU) / 3,
-				R = 12 + this.flare * 6;
-			const f = Math.cos(a) * R,
-				r = Math.sin(a) * R,
-				az = 17 + z + Math.sin(a * 1.5 + i) * 3;
-			face(
-				[
-					[f - 1.5, r - 2, az - 2],
-					[f + 1.5, r - 2, az - 2],
-					[f + 1.5, r + 2, az + 2],
-					[f - 1.5, r + 2, az + 2],
+			const a = this.leafA + (i * TAU) / 3,
+				R = this.leafR,
+				down = this.leafDown,
+				sway = Math.sin(t * 5 + i * 2) * down * (1 - down) * 5,
+				at = this._place([
+					Math.cos(a) * R - this.leafBack + sway,
+					Math.sin(a) * R * (1 - Math.abs(this.leafBack) * 0.04),
+					lerp(B.z + 1 + this.leafZ + Math.sin(a * 1.5 + i) * 3, 0.9 + i * 0.15, down),
+				]),
+				roll = Math.sin(t * 2.3 + i * 2.1) * 0.7 * (1 - down) + (Math.PI / 2) * down,
+				// each leaf lies along the ring's radius, so it shows its face where it passes beside the folio
+				wide = [Math.cos(a) * 1.8, Math.sin(a) * 1.8, 0],
+				tall = [
+					-Math.sin(a) * Math.sin(roll) * 2.4,
+					Math.cos(a) * Math.sin(roll) * 2.4,
+					Math.cos(roll) * 2.4,
 				],
-				i < (h.manuscript || 0) ? "#ffe5a0" : C.paper,
+				inked = i < pages,
+				corner = (u, v) =>
+					this._place(V.add(at, V.add(V.mul(wide, u), V.mul(tall, v))));
+			face(
+				[corner(-1, 1), corner(1, 1), corner(1, -1), corner(-1, -1)],
+				inked ? "#ffe5a0" : C.paper,
 				C.darkGold,
-			);
-			line(
-				[f, r - 1, az - 1],
-				[f, r + 1, az + 1],
-				i < (h.manuscript || 0) ? "#a06535" : C.shade,
-				1,
-				0.1,
+				(ps) => {
+					const ink = inked ? "#a06535" : C.shade;
+					mark(ps, 0.22, 0.3, 0.8, 0.3, ink);
+					mark(ps, 0.22, 0.58, 0.62, 0.58, ink);
+				},
 			);
 		}
 		if (h.potionT > 0) {
-			const p = this.J.handL;
-			gem([p[0] + 2, p[1], p[2] + 2], 2, "#f5779d", 3);
+			const p = V.add(this.J.handL, V.mul(this.palm, 2.2));
+			gem(p, 2, "#f5779d", 3);
+			line(V.add(p, [0, 0, 3]), V.add(p, [0, 0, 4.2]), C.gold, 2);
 		}
 		q.sort((a, b) => a.d - b.d);
 		for (const part of q) part.draw();
 		if (fold > 0.2) {
+			// the foldstep's sigil: two rings of dashes turning against each other round the bundle
 			const center = project([0, 0, 12]),
 				radius = (5 + fold * 5) * (view.zoom || 1);
-			for (let i = 0; i < 6; i++) {
-				const a = t * 9 + (i * TAU) / 6,
-					b = a + 0.7;
-				px.line(
-					g,
-					center[0] + Math.cos(a) * radius,
-					center[1] + Math.sin(a) * radius * 0.45,
-					center[0] + Math.cos(b) * radius,
-					center[1] + Math.sin(b) * radius * 0.45,
-					glow,
-				);
-			}
+			for (let i = 0; i < 6; i++)
+				for (const ring of [1, -0.6]) {
+					const a = t * 9 * ring + (i * TAU) / 6,
+						b = a + 0.7,
+						R = radius * Math.abs(ring);
+					px.line(
+						g,
+						center[0] + Math.cos(a) * R,
+						center[1] + Math.sin(a) * R * 0.45,
+						center[0] + Math.cos(b) * R,
+						center[1] + Math.sin(b) * R * 0.45,
+						ring > 0 ? glow : C.purple,
+					);
+				}
 		}
 	}
 	drawSmear(r) {
@@ -17114,7 +17689,8 @@ class CodexRig {
 		)
 			this.trail.length = 0;
 		this.trail.unshift(p);
-		this.trail.length = Math.min(5, this.trail.length);
+		// the seal's ring stays written in the air until the quill stabs it
+		this.trail.length = Math.min(this.cast === "seal" ? 16 : 7, this.trail.length);
 		for (let i = 1; i < this.trail.length; i++) {
 			const a = this.trail[i - 1],
 				b = this.trail[i];
@@ -17123,7 +17699,13 @@ class CodexRig {
 				a[1],
 				a[2],
 				(g) => {
-					px.line(g, ...r.w(...a), ...r.w(...b), i < 2 ? "#f9f1c9" : "#83d7cf");
+					px.line(
+						g,
+						...r.w(...a),
+						...r.w(...b),
+						i < 3 ? "#f9f1c9" : "#83d7cf",
+						i < 2 ? 2 : 1,
+					);
 				},
 				{ emissive: true },
 			);
@@ -17191,10 +17773,13 @@ def("characters", "codex", {
 		});
 	},
 	titlePose(t) {
-		const ct = t % 12;
+		// two seals written and stamped, a foldstep, a glide, then one slow Last Word: its strokes as a cast runs them
+		const ct = t % 12,
+			cast = (u, wind) =>
+				u < wind ? (-u / wind) * 0.5 : Math.max(0, 1 - (u - wind) / (1 - wind));
 		return {
 			codexPose: ct > 3 && ct < 5 ? "seal" : ct > 9 ? "finale" : null,
-			codexStroke: Math.sin(t * 4),
+			codexStroke: ct > 9 ? cast((ct - 9) / 3, 0.6) : cast((ct - 3) % 1, 0.6),
 			dash: ct > 6 && ct < 6.35,
 			run: ct > 7 && ct < 9 ? 0.6 : 0,
 		};
@@ -17234,24 +17819,32 @@ def("characters", "codex", {
  * The body (DanRig) keeps the body contract; its skills and the brood are below it.
  * ============================================================================= */
 const DAN_COL = {
-  chitin: '#7a7290', under: '#443c52', plate: '#a89eb8', dark: '#2a2430', vein: '#7a3aa8', sac: '#4a2a5e', ripe: '#a050d8', glow: '#e4bcff',
-  bone: '#ddd2bd', eye: '#f0c8ff', maw: '#1a1020', tendril: '#7a5a8a', blood: '#c0304a'
+  chitin: '#7c739a', under: '#4e4566', plate: '#c0b6d2', dark: '#2a2430', line: '#221b2e', vein: '#8e48c6', sac: '#4a2a5e', ripe: '#a050d8', glow: '#e4bcff',
+  bone: '#e2d7c0', horn: '#cfc2a6', eye: '#f6dcff', maw: '#1a1020', tendril: '#8a6a9a', blood: '#c0304a'
 };
 const DAN_SACS = 6;   // three on each hip: the brood when every one is ripe
 /** the bones that keep their length (the character sheet measures them): legs with a hock, arms, the tail */
 const DAN_BONES = [['hipL', 'kneeL'], ['kneeL', 'hockL'], ['hockL', 'footL'], ['hipR', 'kneeR'], ['kneeR', 'hockR'], ['hockR', 'footR'],
   ['shL', 'elbowL'], ['elbowL', 'handL'], ['shR', 'elbowR'], ['elbowR', 'handR'], ['handL', 'tipL'], ['handR', 'tipR'], ['hipC', 'shC']];
+/** a cut's path, as three places the wrist passes through (from the shoulder: forward, out to its own side, up), each
+ *  with the blade's pitch and how far it turns out: wound back, at full reach, swept through. One scythe cuts across the
+ *  body; both together are raised high and come down crossed (the scissor) */
+const DAN_CUT = [[[-2.5, 6, 6.5], 62, 122], [[6.8, 5.2, .5], 2, 28], [[7, -3.2, -4.6], -28, -62]];
+const DAN_SCISSOR = [[[-1.5, 5, 9], 78, 70], [[6, 4.5, 5], 24, 12], [[8, -1.8, -4.5], -42, -38]];
 
 /** Dan's body. Local frame: f forward, r right, z up, the feet on the floor at z 0. About 1.25x the Wanderer: its
- *  head is near his height, the crown and the raised scythes over it. Every pose is a weight eased toward its state */
+ *  head is near his height, the crown and the raised scythes over it. Every pose is a weight eased toward its state,
+ *  and the whole body answers each one: the shoulders turn into a cut, the spine throws its weight behind it, the head
+ *  leads a turn and the tail trails it */
 class DanRig {
   constructor(hero) {
     this.hero = hero;
     this.o = { size: 1, weapon: 'scythe', bladeLen: 15, hunch: 0, lean: 0 };
     this.C = { metal: DAN_COL.bone, metalDk: '#8f8472', hilt: DAN_COL.vein, chitin: DAN_COL.chitin };
     this.t = Math.random() * 10; this.phase = 0; this.facing = 0; this.spin = 0; this.x = this.y = this.z = 0;
-    this.W = { run: 0, low: 0, fall: 0, rear: 0, cheer: 0, guard: 0, wave: 0, hurt: 0, air: 0, impale: 0, whirl: 0, drink: 0, wound: 0, ready: 0 };
+    this.W = { run: 0, low: 0, fall: 0, die: 0, rear: 0, cheer: 0, hatch: 0, guard: 0, wave: 0, hurt: 0, air: 0, impale: 0, whirl: 0, drink: 0, wound: 0, ready: 0, both: 0, cutR: 0, cutL: 0, stab: 0 };
     this.swR = this.swL = this.vR = this.vL = 0; this.recoil = 0; this.ripe = 0;
+    this.turn = 0; this.rise = 0; this.spinV = 0; this.flinch = 1; this.own = null; this.ownT = 0; this.lastF = null; this.lastZ = 0; this.wasHurt = false;
     this.J = {}; this.state = {}; this.trail = [];
     this.update(0, {});
   }
@@ -17265,22 +17858,29 @@ class DanRig {
     this.t += dt; this.state = s; this.x = s.x || 0; this.y = s.y || 0; this.z = s.z || 0; this.facing = s.facing || 0;
     const h = this.hero, W = this.W, st = s.attack, spec = st && st.spec, hw = s.dan || null;
     const sp = Math.max(Math.hypot(s.vx || 0, s.vy || 0), (s.run || 0) * 84), go = (w, to, rate) => { W[w] = approach(W[w], to, dt * rate); };
+    // how long a state of its own has held (the burst curls in over its brood before it lets go: the blast is at .28 s)
+    if (hw !== this.own) { this.own = hw; this.ownT = 0; } else this.ownT += dt;
+    const curl = hw === 'burst' && this.ownT < .2, blast = hw === 'burst' && !curl;
     // the weights: where each pose is going, eased so a new state never snaps the body
     const ease = (k, to, up, down) => go(k, to, to > W[k] ? up : down);
     ease('run', Math.min(1, sp / 84), 5, 5);
-    ease('low', s.dash ? 1 : s.pose === 'crouch' || s.pose === 'kneel' || hw === 'coil' ? .55 : 0, 14, 7);
+    ease('low', s.dash ? 1 : curl ? .8 : s.pose === 'crouch' || s.pose === 'kneel' || hw === 'coil' ? .55 : 0, 14, 7);
     ease('fall', s.pose === 'die' || s.down ? 1 : 0, s.down ? 5 : 2.2, 3);
-    ease('rear', s.pose === 'cast' || s.pose === 'cheer' || hw === 'roar' || hw === 'hatch' || hw === 'burst' ? 1 : 0, 7, 4);
-    ease('cheer', s.pose === 'cheer' || hw === 'roar' ? 1 : 0, 6, 4);
+    ease('die', s.pose === 'die' ? 1 : 0, 2.2, 3);
+    ease('rear', s.pose === 'cast' || s.pose === 'cheer' || hw === 'roar' || blast ? 1 : 0, blast ? 16 : 7, 4);
+    ease('cheer', s.pose === 'cheer' || hw === 'roar' || blast ? 1 : 0, blast ? 16 : 6, 4);
+    ease('hatch', hw === 'hatch' ? 1 : 0, 10, 5);
     ease('guard', s.stance === 'guard' || s.pose === 'block' || s.pose === 'guard' ? 1 : 0, 9, 6);
     ease('ready', s.stance === 'ready' ? 1 : 0, 6, 4);
     ease('wave', s.pose === 'wave' ? 1 : 0, 7, 5);
     ease('hurt', s.hurt ? 1 : 0, 16, 7);
     ease('air', s.air || hw === 'pounce' ? 1 : 0, 9, 7);
     ease('impale', hw === 'impale' ? 1 : 0, 18, 6);
-    ease('whirl', spec && spec.spin ? 1 : 0, 14, 6);
+    ease('whirl', spec && spec.spin && st.phase !== 'recover' ? 1 : 0, 14, 6);   // (held out through the turns, folded back in as it recovers)
     ease('drink', h && h.potionT > 0 ? 1 : 0, 8, 5);
     ease('wound', h && h.maxHp && !h.dead ? clamp(1 - h.hp / h.maxHp / .35, 0, 1) : 0, 2, 4);
+    if (s.hurt && !this.wasHurt) this.flinch = -this.flinch;   // each blow turns it the other way
+    this.wasHurt = !!s.hurt;
     // the scythes: wind-up draws one back and up, the strike sweeps it across and down, the recovery brings it home
     const which = spec ? (spec.hand === 'both' || spec.danBoth ? 'both' : spec.hand === 'L' ? 'L' : 'R') : null;
     const sw = st ? (st.phase === 'wind' ? -E.ease.outQuad(st.u) : st.phase === 'active' ? -1 + 2 * E.ease.outCubic(st.u) : 1 - E.ease.inOut(st.u)) : 0;
@@ -17288,9 +17888,25 @@ class DanRig {
     const spring = (x, v, to) => { const K = 900; v += ((to - x) * K - v * 2 * Math.sqrt(K)) * dt; return [x + v * dt, v]; };
     [this.swR, this.vR] = spring(this.swR, this.vR, which === 'R' || which === 'both' ? sw : 0);
     [this.swL, this.vL] = spring(this.swL, this.vL, which === 'L' || which === 'both' ? sw : 0);
-    // the whirl: a full turn of the body for each turn of the move (it lets go by easing back to the front)
-    if (spec && spec.spin && st.phase === 'active') this.spin = -E.ease.outCubic(st.u) * TAU * (spec.spin > 1 ? spec.spin : 1);
+    ease('both', which === 'both' ? 1 : 0, 14, 5);
+    // on the cut's path through the strike: the wrist does not pass through its rest on the way (each arm its own, so
+    // the next cut of a chain starts from rest, not from the reach of the last)
+    for (const k of ['R', 'L']) ease('cut' + k, st && st.phase === 'active' && !(spec && spec.spin) && (which === k || which === 'both') ? 1 : 0, 40, 9);
+    // the whirl: a full turn of the body for each turn of the move, slowing into the last of it (the turns fill the
+    // strike: an ease that spent them in its first half left the body standing with its scythes out while the cuts landed)
+    const spin0 = this.spin;
+    if (spec && spec.spin && st.phase === 'active') this.spin = -(1 - Math.pow(1 - st.u, 1.6)) * TAU * (spec.spin > 1 ? spec.spin : 1);
     else this.spin = E.approachAng(this.spin, 0, dt * 18);
+    // what the body trails behind it: how fast it turns and spins (the tail swings wide, the head leads), and whether it
+    // is rising or coming down in the air
+    if (dt > 0) {
+      const k = Math.min(1, dt * 10);
+      this.turn = lerp(this.turn, this.lastF === null ? 0 : clamp(E.angDiff(this.lastF, this.facing) / dt, -14, 14), k);
+      this.spinV = lerp(this.spinV, clamp(E.angDiff(spin0, this.spin) / dt, -40, 40), k);
+      this.rise = lerp(this.rise, clamp((this.z - this.lastZ) / dt, -160, 160), Math.min(1, dt * 12));
+    }
+    this.lastF = this.facing; this.lastZ = this.z;
+    ease('stab', W.air > 0 && this.rise < -45 ? Math.pow(clamp(1 - this.z / 9, 0, 1), 2) : 0, 14, 8);   // coming down, close to the floor: the blades already on their way
     this.recoil *= Math.exp(-dt * 9);
     this.ripe = approach(this.ripe, h ? (h.brood || 0) : 0, dt * 4);
     this.phase += dt * (1.2 + sp / 6.5) * (W.run > .05 ? 1 : .35);   // the gait clock (the hero's footsteps read it)
@@ -17298,64 +17914,89 @@ class DanRig {
   }
   /** build every joint from the weights */
   _pose() {
-    const W = this.W, t = this.t, V = E.V3, run = W.run, low = W.low, rear = W.rear * (1 - W.fall), ph = this.phase;
+    const W = this.W, t = this.t, V = E.V3, run = W.run, low = W.low, fall = W.fall, live = 1 - fall, rear = W.rear * live, roar = W.cheer * live, ph = this.phase;
+    const sR = clamp(this.swR, -1.15, 1.15), sL = clamp(this.swL, -1.15, 1.15), whirl = W.whirl, air = W.air, hatch = W.hatch, stand = (1 - run) * live;
     const breath = Math.sin(t * 2.1) * (.35 + W.wound * .5) * (1 - run), bob = Math.abs(Math.cos(ph)) * .9 * run;
-    const fall = W.fall, hipZ = (13 - 5 * low + 1.5 * rear + bob + breath * .4 - W.hurt * .8 - W.wound * 1.2 + this.recoil * .4) * (1 - fall) + 4.2 * fall;
+    const drive = (sR + sL) * (1 - whirl) * live;                 // the cut's weight through the body: drawn back (-), thrown forward (+)
+    const shake = Math.sin(t * 41) * roar + Math.sin(t * 53) * hatch * .7, flex = Math.sin(t * 10) * roar;   // a roar trembles and its scythes beat; the hatching shivers
+    const down = clamp(.5 - this.rise / 90, 0, 1);                // in the air: 0 as it rises (stretched out), 1 as it comes down (gathered to strike)
+    const calm = stand * (1 - clamp(rear + Math.abs(drive) + low + W.guard + W.hurt + W.drink + air + hatch + whirl, 0, 1));
+    // the shoulders turn about the spine: into a cut, against the stride, away from a blow (+ brings the right one forward)
+    const tw = ((sR - sL) * .5 * (1 - whirl) + Math.sin(ph) * .2 * run + Math.sin(t * .6) * .06 * calm + W.hurt * .32 * this.flinch) * live;
+    const hipZ = (13 - 5 * low + 1.5 * rear + bob + breath * .4 - W.hurt * .8 - W.wound * 1.2 + this.recoil * .4 - .7 * Math.max(0, drive) + .5 * Math.max(0, -drive) - .8 * whirl - 1.6 * hatch) * live + 4.2 * fall;
     const J = {};
-    J.hipC = [-1 - low, 0, hipZ];
-    // the spine: a fixed length from the hips, tilted forward in the stalk, flat when low, upright when it rears
-    const tilt = ((29 + 9 * run + 40 * low - 27 * rear - 10 * W.hurt + 9 * W.wound + 8 * W.drink) * (1 - fall) + 84 * fall) * E.DEG;   // fallen: flat on the floor
-    J.shC = [J.hipC[0] + 9.4 * Math.sin(tilt), 0, hipZ + 9.4 * Math.cos(tilt) + breath * .5];
-    const pitch = (-.35 * low + .55 * rear * (W.cheer ? 1 : .6) + .45 * W.hurt - .5 * W.drink - .25 * W.wound) * (1 - fall) - .55 * fall;   // the head's tilt (up is +)
+    J.hipC = [-1 - low + .8 * drive + 1.4 * W.impale * live, (Math.sin(ph) * .45 * run + Math.sin(t * .6 + 1) * .35 * calm + shake * .3 * hatch) * live, hipZ];
+    // the spine: a fixed length from the hips, tilted forward in the stalk, flat when low, upright when it rears, thrown
+    // back in the roar and over its blades when it impales
+    const tilt = ((29 + 9 * run + 40 * low - 27 * rear - 9 * roar - 10 * W.hurt + 9 * W.wound + 8 * W.drink + 7 * drive + 30 * W.impale + air * (16 - 24 * down) + 10 * hatch + shake * 1.1) * live + 84 * fall) * E.DEG;   // fallen: flat on the floor
+    J.shC = [J.hipC[0] + 9.4 * Math.sin(tilt), -J.hipC[1] * .4, hipZ + 9.4 * Math.cos(tilt) + breath * .5];
+    const pitch = (-.35 * low + .55 * rear * lerp(.6, 1, W.cheer) + .3 * roar + .45 * W.hurt - .5 * W.drink - .25 * W.wound - .2 * Math.max(0, drive) + .15 * Math.max(0, -drive) - .4 * W.impale + air * (.3 - .55 * down)) * live - .55 * fall;   // the head's tilt (up is +)
+    // the head turns into a turn before the body has finished it, and looks about when it stands idle
+    const yaw = (clamp(this.turn * .05, -.5, .5) + Math.sin(t * .45 + 2) * Math.sin(t * .17) * .3 * calm) * live + .5 * W.die * fall;
     J.neck = V.add(J.shC, [2.2, 0, 2]);
-    J.head = V.add(J.neck, [2.6 * Math.cos(pitch) + 1.2 * low, 0, 2.2 + 2.6 * Math.sin(pitch) - 1.2 * low]);
-    const hd = [Math.cos(pitch), 0, Math.sin(pitch)], up = [-Math.sin(pitch), 0, Math.cos(pitch)];
+    const hd = [Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch)], up = [-Math.sin(pitch) * Math.cos(yaw), -Math.sin(pitch) * Math.sin(yaw), Math.cos(pitch)];
+    J.head = V.add(J.neck, [2.6 * hd[0] + 1.2 * low, 2.6 * hd[1], 2.2 + 2.6 * hd[2] - 1.2 * low + shake * .25]);
     J.snout = V.add(J.head, V.add(V.mul(hd, 4.6), V.mul(up, -1.1)));
     J.crest = V.add(J.head, V.add(V.mul(hd, -2.4), V.mul(up, 6.5 + 1.5 * W.cheer)));
-    this.hd = hd; this.up = up;
-    // legs: hip, knee forward, hock back, the foot planted (reverse knees solved with two-bone IK to the hock)
+    this.hd = hd; this.up = up; this.hs = [-Math.sin(yaw), Math.cos(yaw), 0];
+    // legs: hip, knee forward, hock back, the foot planted (reverse knees solved with two-bone IK to the hock). A stride
+    // reaches forward flat-footed and pushes off the toes; in the air they trail behind, then swing under it to land
     for (const sd of [-1, 1]) {
-      const k = sd < 0 ? 'L' : 'R', p = ph + (sd > 0 ? Math.PI : 0), stride = 4.5 * run, spread = 4.4 + 1.2 * low;
-      let foot = [.5 + Math.sin(p) * stride - low * .8, sd * spread, Math.max(0, Math.cos(p)) * 2.8 * run];
-      const hip = [J.hipC[0], sd * 3.2, J.hipC[2]];
-      foot = V.lerp(foot, [2.5, sd * 3.6, hipZ - 7], W.air);                                   // tucked in the air
-      foot = V.lerp(foot, [J.hipC[0] - 1.5, sd * 8, 0], fall);                                   // splayed when it falls
-      const ma = (33 + 22 * low) * E.DEG, hockT = V.add(foot, [-5.5 * Math.sin(ma), sd * .2, 5.5 * Math.cos(ma)]);   // the long foot bone: one length, flatter when it crouches
-      const [knee, hock] = E.ik3(hip, hockT, 6.8, 6.4, [1, sd * .25, .3]);
+      const k = sd < 0 ? 'L' : 'R', p = ph + (sd > 0 ? Math.PI : 0), stride = 6 * run, spread = 4.4 + 1.2 * low + .9 * rear + 1.2 * W.impale + .6 * whirl + .5 * hatch;
+      let foot = [.5 + Math.sin(p) * stride - low * .8, sd * spread, Math.max(0, Math.cos(p)) * 3.2 * run];
+      const hip = [J.hipC[0] - sd * 3.2 * Math.sin(tw * .3), J.hipC[1] + sd * 3.2, J.hipC[2]];
+      foot = V.lerp(foot, [lerp(-5.5, 3.5, down), sd * lerp(3, 4.2, down), hipZ - lerp(10.5, 7.5, down)], air);
+      foot = V.lerp(foot, [J.hipC[0] - 1.5 - sd * 1.6 * W.die, sd * (8 - (sd < 0 ? 2.5 * W.die : 0)), 0], fall);   // splayed when it falls (dead, one leg drawn in)
+      const ma = (33 + 22 * low + 12 * run * Math.sin(p) - 8 * rear - 6 * W.impale) * E.DEG, hockT = V.add(foot, [-5.5 * Math.sin(ma), sd * .2, 5.5 * Math.cos(ma)]);   // the long foot bone: one length, flatter when it crouches or reaches, upright as it pushes off
+      const [knee, hock] = E.ik3(hip, hockT, 6.8, 6.4, [1 - .7 * fall, sd * (.25 + fall), .3 - .25 * fall]);   // (fallen, the knees splay out to the sides instead of standing over its back)
       J['hip' + k] = hip; J['knee' + k] = knee; J['hock' + k] = hock; J['foot' + k] = V.add(hock, V.sub(foot, hockT));
     }
     // arms: the wrist (where the scythe grows) goes where the poses blend it, the elbow is solved by IK so the arm keeps
     // its length, and each blade's direction blends as two angles (its pitch and how far it turns out to the side), so
     // a blade never flips through the middle when two poses point opposite ways
     for (const sd of [-1, 1]) {
-      const k = sd < 0 ? 'L' : 'R', sh = V.add(J.shC, [-.5, sd * 4.8, .4]), sw = sd > 0 ? this.swR : this.swL;
-      let wr = [3.2, sd * 3, -7.2], pi = -65, ya = 17;   // at rest the blades hang forward, their tips near the floor
+      const k = sd < 0 ? 'L' : 'R', sh = V.add(J.shC, [-.5 + sd * 4.8 * Math.sin(tw), sd * 4.8 * Math.cos(tw), .4]), sw = sd > 0 ? sR : sL;
+      const gait = sd * Math.sin(ph) * run;   // each arm swings against its own leg
+      let wr = [3.2 + 1.6 * gait, sd * 3, -7.2 + .35 * breath - .5 * Math.abs(gait)], pi = -65 + 7 * gait + Math.sin(t * 1.3 + sd) * 2.5 * calm, ya = 17;   // at rest the blades hang forward, their tips near the floor
       const pose = (w, p, y, k2) => { if (k2 <= 0) return; wr = V.lerp(wr, [w[0], sd * w[1], w[2]], k2); pi = lerp(pi, p, k2); ya = lerp(ya, y, k2); };
-      pose([4, 3.2, -5.5], -37, 18, W.ready * .7);                      // ready: tips raised forward
-      pose([2.5, 9, 5.5], 53, 66, rear);                                // reared: spread wide
-      pose([2, 6, 10], 75, 68, W.cheer * (1 - W.fall));                 // the roar: raised high
-      pose([6.5, -.5, -1], 41, -70, W.guard);                           // crossed in front
-      pose([-3.5, 3.2, -4], 9, 171, low);                               // swept back along the body
-      pose([8, 3, 0], -18, 9, W.air);                                   // reaching forward in a leap
-      pose([9.5, 2, -7.5], -62, -12, W.impale);                         // driven down into a foe
-      pose([1.5, 10.5, -1.5], -6, 87, W.whirl);                         // held out flat for the whirl
-      pose([4.5, 1.5, -3.5], -51, 10, W.drink * .8);                    // hunched over the draught
+      pose([1.2, 4.4, -6.2], -50, 34, run * .55);                        // running: carried lower and wider, clear of the legs
+      pose([4, 3.2, -5.5], -37, 18, W.ready * .7);                       // ready: tips raised forward
+      pose([1, 8.5, 3.5 + sd * .8], 36 + sd * 5, 50, rear);              // reared: spread wide, the tips up and forward
+      pose([-.6, 6.3, 6.6 + sd * (.6 + flex * .7) + shake * .3], 64 + shake * 3 + sd * flex * 5, 100, roar);   // the roar: flung up and back like wings, the elbows bent, beating
+      pose([-2.6, 6.4, -2.2 + shake * .3], 4, 152, hatch);               // hatching: swept back, clear of the sacs
+      pose([6.5, -.5, -1], 41, -70, W.guard);                            // crossed in front
+      pose([-3.5, 3.2, -4], 9, 171, low * (1 - hatch));                  // swept back along the body
+      pose([8, 3, .5], -14, 9, air * (1 - down));                        // reaching forward as it leaps
+      pose([2.5, 5.2, 8], 58, 104, air * down);                          // drawn back overhead as it comes down
+      pose([7.2, 2.2, -5.2], -78, -4, Math.max(W.impale, W.stab * air * .7));    // driven down into a foe (they start down as the floor comes up)
+      pose([1.5, 10.5, -1.5 + sd * 1.3], -6 + sd * 7, 87, whirl);        // held out flat for the whirl, one a little above the other
+      pose([4.5, 1.5, -3.5], -51, 10, W.drink * .8);                     // hunched over the draught
+      pose([2.2, 4.6, -3.2], -28, 44, W.hurt * .7);                      // a flinch: jerked up to cover
       if (sd > 0) pose([2.5, 5.5, 9.5], 60, 70 + 15 * Math.sin(t * 7), W.wave);   // a slow wave of one scythe
-      if (sw < 0) pose([-1, 5.5, 8], 59, 119, -sw);                     // the swing: wound back and up,
-      else if (sw > 0) pose([8.5, -2.5, -3], -18, -54, sw);             // then swept across and down past the body
-      pose([5, 8, -2.5], -8, 62, fall);                                 // fallen: the scythes splayed on the floor
+      // the cut: the wrist travels an arc through three places (DAN_CUT, DAN_SCISSOR), so the blade reaches out at the
+      // middle of the strike instead of dropping through its rest
+      const a = Math.max(sd > 0 ? W.cutR : W.cutL, Math.min(1, Math.abs(sw) * 1.4)) * (1 - whirl);
+      if (a > 0) {
+        const q = [sw * (sw - 1) / 2, 1 - sw * sw, sw * (sw + 1) / 2], at = f => lerp(q[0] * f(DAN_CUT[0]) + q[1] * f(DAN_CUT[1]) + q[2] * f(DAN_CUT[2]), q[0] * f(DAN_SCISSOR[0]) + q[1] * f(DAN_SCISSOR[1]) + q[2] * f(DAN_SCISSOR[2]), W.both);
+        pose([at(c => c[0][0]), at(c => c[0][1]), at(c => c[0][2])], at(c => c[1]), at(c => c[2]), a);
+      }
+      pose([3.5, 8.6, -3], -3, 78, fall);                                // fallen: the scythes splayed on the floor
+      if (sd < 0) pose([6.5, 1.5, -2.5], -4, -34, fall * W.die);         // dead: one folded under it
       const [el, hand] = E.ik3(sh, V.add(sh, wr), 6.4, 5.6, [-.6, sd * .8, -.25]);
-      const P = pi * E.DEG, Y = ya * E.DEG, d = [Math.cos(P) * Math.cos(Y), sd * Math.cos(P) * Math.sin(Y), Math.sin(P)];
+      let P = pi * E.DEG; const Y = ya * E.DEG, L = this.o.bladeLen, lo = -1 - this.z;
+      if (hand[2] + L * Math.sin(P) < lo) P = Math.asin(clamp((lo - hand[2]) / L, -1, 1));   // a tip stops in the floor, a little way in
+      const d = [Math.cos(P) * Math.cos(Y), sd * Math.cos(P) * Math.sin(Y), Math.sin(P)];
       J['sh' + k] = sh; J['elbow' + k] = el; J['hand' + k] = hand; J['dir' + k] = d;
-      J['tip' + k] = V.add(hand, V.mul(d, this.o.bladeLen));
+      J['tip' + k] = V.add(hand, V.mul(d, L));
     }
     J.bladeDir = J.dirR;
-    // the tail: five segments down to the floor, swaying against the hips; low it streams back, reared it props
-    const sway = (1 + run) * (1 - W.fall), root = V.add(J.hipC, [-3, 0, -.5]);
+    // the tail: five segments down to the floor, swaying against the hips; low it streams back, reared it props, it
+    // lifts as a counterweight over an impaling blow, and it trails wide behind a turn or the whirl
+    const sway = (1 + run) * live, root = V.add(J.hipC, [-3, 0, -.5]), drag = clamp(this.turn * .07 + this.spinV * .05, -1.1, 1.1) * live;
     J.tail0 = root;
     for (let i = 1; i <= 5; i++) {
-      const lat = Math.sin(t * 1.9 - i * .7 + ph * .5) * .38 * i * sway, drop = i * (1.9 - .9 * low - .2 * rear);
-      const p = [root[0] - i * (3.1 + .5 * low), lat, Math.max(1, root[2] - drop)];
+      const lat = Math.sin(t * 1.9 - i * .7 + ph * .5) * .38 * i * sway + drag * i * i * .2 - tw * i * .5, drop = i * (1.9 - .9 * low - .2 * rear - 1.5 * W.impale * live - .5 * roar - .7 * air * (1 - down));
+      const p = [root[0] - i * (3.1 + .5 * low), root[1] + lat, Math.max(1, root[2] - drop)];
       J['tail' + i] = p;
     }
     if (fall > 0) for (const k in J) if (!/^dir|^bladeDir/.test(k) && J[k][2] < 0) J[k] = [J[k][0], J[k][1], 0];   // nothing sinks into the floor
@@ -17365,120 +18006,138 @@ class DanRig {
   draw(g, ox, oy, sourceView) {
     const view = E.charView ? E.charView(sourceView) : sourceView, J = this.J, k = this.o.size * (view.scale || 1);   // (a zoomed view's scale carries the zoom)
     this.lastView = view;   // (rigScreen and held items project with it)
-    const S = p => { const w = this.worldOffset(p), s = view.p(w[0], w[1], w[2]); return [ox + s[0], oy + s[1], view.depth(w[0], w[1], w[2])]; };
-    const C = DAN_COL, ch = E.tones(C.chitin), un = E.tones(C.under), pl = E.tones(C.plate), bn = E.tones(C.bone), vn = E.tones(C.vein), parts = [];
-    const add = (p, f) => parts.push({ d: p[2], f });
-    const W1 = Math.max(1, Math.round(k * .8));
-    // a limb: a tapered quad between two points with round ends, shaded, a lit line along its top
-    const cap = (a, b, ra, rb, T, lit = true) => {
-      const A = S(a), B = S(b), dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, r0 = ra * k, r1 = rb * k;
-      add([(A[0] + B[0]) / 2, 0, (A[2] + B[2]) / 2], () => {
-        px.poly(g, [[A[0] + nx * r0, A[1] + ny * r0], [B[0] + nx * r1, B[1] + ny * r1], [B[0] - nx * r1, B[1] - ny * r1], [A[0] - nx * r0, A[1] - ny * r0]], T.base);
-        px.disc(g, A[0], A[1], r0, T.base); px.disc(g, B[0], B[1], r1, T.base);
-        const sx = ny > 0 ? -1 : 1;   // the lit side faces up the screen
-        if (lit && l > 2) px.line(g, A[0] + nx * r0 * .55 * sx, A[1] + ny * r0 * .55 * sx, B[0] + nx * r1 * .55 * sx, B[1] + ny * r1 * .55 * sx, T.lt);
-        px.line(g, A[0] - nx * r0 * .7 * sx, A[1] - ny * r0 * .7 * sx, B[0] - nx * r1 * .7 * sx, B[1] - ny * r1 * .7 * sx, T.sh);
+    const V = E.V3, S = p => { const w = this.worldOffset(p), s = view.p(w[0], w[1], w[2]); return [ox + s[0], oy + s[1], view.depth(w[0], w[1], w[2])]; };
+    const C = DAN_COL, ch = E.tones(C.chitin), un = E.tones(C.under), pl = E.tones(C.plate), bn = E.tones(C.bone), hn = E.tones(C.horn), vn = E.tones(C.vein), LN = C.line, parts = [];
+    const add = (d, f) => parts.push({ d, f });
+    const W1 = Math.max(1, Math.round(k * .8)), O = Math.max(1, Math.round(k * .5));   // a line's width, and the contour's: 1 px at game scale
+    const dim = T => ({ base: T.sh, lt: T.base, sh: T.deep, deep: T.deep, hi: T.lt });   // a tone down: the far side, and what sits under something
+    // a limb: a tapered quad between two points with round ends. A contour in its own deepest tone goes down first, a
+    // pixel wider, so the part stands off whatever it crosses; then its color, a shaded underside and a lit line along
+    // the top (the light falls from above, a little to the left)
+    const cap = (a, b, ra, rb, T, o = {}) => {
+      const A = S(a), B = S(b), dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, r0 = ra * k, r1 = rb * k, d = o.d === undefined ? (A[2] + B[2]) / 2 + (o.bias || 0) : o.d;
+      const quad = (f0, f1, e = 0) => [[A[0] + nx * (r0 * f0 + e), A[1] + ny * (r0 * f0 + e)], [B[0] + nx * (r1 * f0 + e), B[1] + ny * (r1 * f0 + e)], [B[0] + nx * (r1 * f1 - e), B[1] + ny * (r1 * f1 - e)], [A[0] + nx * (r0 * f1 - e), A[1] + ny * (r0 * f1 - e)]];
+      if (o.line !== false) add(o.under === undefined ? d - .02 : o.under, () => { const c = o.line || T.deep; px.poly(g, quad(1, -1, O), c); px.disc(g, A[0], A[1], r0 + O, c); px.disc(g, B[0], B[1], r1 + O, c); });
+      add(d, () => {
+        px.poly(g, quad(1, -1), T.base); px.disc(g, A[0], A[1], r0, T.base); px.disc(g, B[0], B[1], r1, T.base);
+        const lu = nx * -.4 - ny > 0 ? 1 : -1;   // the side the light falls on
+        if (o.shade !== false) { if (Math.min(r0, r1) >= 2.2) px.poly(g, quad(-lu * .15, -lu), T.sh); else px.line(g, A[0] - nx * r0 * .75 * lu, A[1] - ny * r0 * .75 * lu, B[0] - nx * r1 * .75 * lu, B[1] - ny * r1 * .75 * lu, T.sh); }
+        if (o.lit !== false && l > 2) px.line(g, A[0] + nx * r0 * .6 * lu, A[1] + ny * r0 * .6 * lu, B[0] + nx * r1 * .6 * lu, B[1] + ny * r1 * .6 * lu, T.lt);
       });
     };
+    // a spike: a triangle from two base points to a tip, contoured, a lit edge
+    const spike = (a, b, tip, T, d) => {
+      const A = S(a), B = S(b), P = S(tip), cx = (A[0] + B[0] + P[0]) / 3, cy = (A[1] + B[1] + P[1]) / 3, out = q => { const x = q[0] - cx, y = q[1] - cy, m = Math.hypot(x, y) || 1; return [q[0] + x / m * O, q[1] + y / m * O]; };
+      add((d === undefined ? Math.max(A[2], B[2]) : d), () => { px.poly(g, [out(A), out(P), out(B)], T.deep); px.poly(g, [[A[0], A[1]], [P[0], P[1]], [B[0], B[1]]], T.base); px.line(g, (A[0] + P[0]) / 2, (A[1] + P[1]) / 2, P[0], P[1], T.hi); });
+    };
     // far-side limbs a tone darker: which side of the body is nearer the camera
-    const nearR = S(J.shR)[2] > S(J.shL)[2], tone = sd => (sd > 0) === nearR ? ch : { base: ch.sh, lt: ch.base, sh: ch.deep, deep: ch.deep, hi: ch.lt };
-    // the tail, thick to thin, a spike on each segment
+    const nearR = S(J.shR)[2] > S(J.shL)[2], near = sd => (sd > 0) === nearR, tone = (sd, T = ch) => near(sd) ? T : dim(T);
+    // the tail, thick to thin, a bone spike on each segment
     for (let i = 1; i <= 5; i++) {
       const a = J['tail' + (i - 1)], b = J['tail' + i], r0 = 2.7 - i * .42, r1 = 2.7 - (i + 1) * .42;
-      cap(a, b, Math.max(.6, r0), Math.max(.45, r1), i < 2 ? ch : un);
-      if (i < 5) { const m = S(E.V3.lerp(a, b, .5)), sp = S(E.V3.add(E.V3.lerp(a, b, .5), [-1.2, 0, 2.4 - i * .25])); add([0, 0, m[2] + .01], () => px.poly(g, [[m[0] - 1.2 * k, m[1]], [m[0] + 1.2 * k, m[1]], [sp[0], sp[1]]], pl.base)); }
+      cap(a, b, Math.max(.6, r0), Math.max(.45, r1), i < 3 ? ch : dim(ch));
+      if (i < 5) { const m = V.lerp(a, b, .5); spike(V.add(m, [.9, 0, r0 * .5]), V.add(m, [-.9, 0, r0 * .5]), V.add(m, [-1.6, 0, 3 - i * .3]), hn, S(m)[2] + .03); }
     }
-    // legs: thigh, shin, the long foot bone and three talons
+    // legs: the thigh under its plate, the shin, the long foot bone and three talons
     for (const sd of [-1, 1]) {
-      const K = sd < 0 ? 'L' : 'R', T = tone(sd), hip = J['hip' + K], kn = J['knee' + K], hk = J['hock' + K], ft = J['foot' + K];
-      const U = (sd > 0) === nearR ? un : { base: un.sh, lt: un.base, sh: un.deep, deep: un.deep, hi: un.lt };
-      cap(hip, kn, 2.5, 1.7, T); cap(kn, hk, 1.6, 1.1, U); cap(hk, ft, 1.05, .85, U);
-      cap(E.V3.lerp(hip, kn, .15), E.V3.lerp(hip, kn, .7), 1.5, 1, (sd > 0) === nearR ? pl : { base: pl.sh, lt: pl.base, sh: pl.deep, deep: pl.deep, hi: pl.lt });   // the thigh's plate
-      { const a = S(E.V3.lerp(hip, kn, .2)), b = S(E.V3.lerp(hip, kn, .85)); add([0, 0, (a[2] + b[2]) / 2 + .01], () => px.line(g, a[0], a[1], b[0], b[1], vn.base)); }   // a violet vein down the thigh
-      const F = S(ft);
-      add([0, 0, F[2] + .02], () => {
-        for (const [df, dr] of [[3, -1.4], [3.6, 0], [3, 1.4]]) { const tq = S(E.V3.add(ft, [df, sd * dr * .9, -.4])); px.line(g, F[0], F[1], tq[0], tq[1], bn.sh, W1); px.dot(g, tq[0], tq[1], bn.lt); }
-        const sp = S(E.V3.add(hk, [-1.6, 0, -.6])), H = S(hk); px.line(g, H[0], H[1], sp[0], sp[1], bn.base, W1);   // the spur behind the hock
+      const K = sd < 0 ? 'L' : 'R', T = tone(sd), U = dim(T), hip = J['hip' + K], kn = J['knee' + K], hk = J['hock' + K], ft = J['foot' + K];
+      cap(hip, kn, 2.3, 1.6, T); cap(kn, hk, 1.5, 1.05, U); cap(hk, ft, 1, .8, U);
+      cap(V.lerp(hip, kn, .1), V.lerp(hip, kn, .62), 1.5, 1.05, tone(sd, pl), { line: false, bias: .02 });   // the thigh's plate
+      const F = S(ft), H = S(hk);
+      add(F[2] + .02, () => {
+        for (const [df, dr] of [[3, -1.5], [3.7, 0], [3, 1.5]]) { const tq = S(V.add(ft, [df, sd * dr * .9, -.4])); px.line(g, F[0], F[1], tq[0], tq[1], LN, W1 + 2 * O); }
+        for (const [df, dr] of [[3, -1.5], [3.7, 0], [3, 1.5]]) { const tq = S(V.add(ft, [df, sd * dr * .9, -.4])); px.line(g, F[0], F[1], tq[0], tq[1], bn.base, W1); px.dot(g, tq[0], tq[1], bn.hi); }
+        const sp = S(V.add(hk, [-1.8, 0, -.4])); px.line(g, H[0], H[1], sp[0], sp[1], bn.sh, W1);   // the spur behind the hock
       });
     }
     // the abdomen and the egg sacs on each hip (the ripe ones swell and glow)
-    const hipC = J.hipC, A0 = S(hipC);
-    add(A0, () => { px.ell(g, A0[0], A0[1], 4.2 * k, 3.6 * k, un.base); px.ell(g, A0[0] - .8 * k, A0[1] - .9 * k, 2.6 * k, 2 * k, ch.base); px.line(g, A0[0] - 3 * k, A0[1] + 1.4 * k, A0[0] + 3 * k, A0[1] + 1.4 * k, un.sh); });
+    const hipC = J.hipC, shC = J.shC, A0 = S(hipC);
+    cap(V.add(hipC, [-1.8, 0, -.5]), V.add(hipC, [.9, 0, .5]), 3.2, 3.5, un);
     const ripe = this.ripe;
     for (let i = 0; i < DAN_SACS; i++) {
-      const sd = i % 2 ? 1 : -1, j = i >> 1, c = E.V3.add(hipC, [-1.2 + j * 1.5, sd * (4.4 + (j === 1 ? .9 : 0)), -1.6 + (j === 1 ? 1.4 : 0) - j * .3]);
+      const sd = i % 2 ? 1 : -1, j = i >> 1, c = V.add(hipC, [-1.2 + j * 1.5, sd * (4.4 + (j === 1 ? .9 : 0)), -1.6 + (j === 1 ? 1.4 : 0) - j * .3]);
       const P = S(c), full = clamp(ripe - i, 0, 1), r = (1.25 + .55 * full) * k, pulse = full > 0 ? .5 + .5 * Math.sin(this.t * 3 + i) : 0;
-      add([0, 0, P[2] + .03], () => {
+      add(P[2] + .03, () => {
+        if (full > .5) px.disc(g, P[0], P[1], r + O, LN);
         px.disc(g, P[0], P[1], r, full > .5 ? E.mix(C.sac, C.ripe, full) : C.sac);
-        px.disc(g, P[0] - r * .3, P[1] - r * .35, r * .45, full > .5 ? C.glow : vn.base);
-        if (full > .5) px.blend(g, .25 + .2 * pulse, 'add', () => px.disc(g, P[0], P[1], r * 1.5, C.ripe));
+        if (full > .5) px.disc(g, P[0] - r * .3, P[1] - r * .35, r * .45, C.glow); else px.dot(g, P[0] - r * .4, P[1] - r * .45, vn.lt);
+        if (full > .5) px.blend(g, .25 + .2 * pulse, 'add', () => px.disc(g, P[0], P[1], r * 1.4, C.ripe));
       });
     }
-    // the torso: a hunched carapace from the hips to the chest, ribbed, spines down the back
-    const SC = S(J.shC), sL = S(J.shL), sR = S(J.shR), hL = S(J.hipL), hR = S(J.hipR);
-    add([0, 0, (A0[2] + SC[2]) / 2], () => {
-      px.poly(g, [[hL[0], hL[1]], [sL[0], sL[1]], [sR[0], sR[1]], [hR[0], hR[1]]], ch.base);
-      px.poly(g, [[A0[0] - 3 * k, A0[1] - 1.2 * k], [SC[0] - 3.2 * k, SC[1] - 1.2 * k], [SC[0] + 2.4 * k, SC[1] - 2 * k], [A0[0] + 2.2 * k, A0[1] - 1.8 * k]], pl.base);
-      px.poly(g, [[A0[0] - 1.6 * k, A0[1] - 1.8 * k], [SC[0] - 1.8 * k, SC[1] - 1.8 * k], [SC[0] + .6 * k, SC[1] - 2.2 * k], [A0[0] + .4 * k, A0[1] - 2 * k]], pl.lt);   // the lit ridge of the back plate
-      for (let i = 1; i <= 3; i++) { const u = i / 4, a = [lerp(hL[0], sL[0], u), lerp(hL[1], sL[1], u)], b = [lerp(hR[0], sR[0], u), lerp(hR[1], sR[1], u)]; px.line(g, a[0], a[1], b[0], b[1], i === 2 ? vn.base : ch.sh); }
-      px.line(g, (A0[0] + SC[0]) / 2, (A0[1] + SC[1]) / 2 + k, SC[0], SC[1] + 1.5 * k, vn.lt);   // the vein up the belly
-      px.disc(g, SC[0], SC[1], 3.4 * k, ch.base); px.disc(g, SC[0] - .7 * k, SC[1] - .9 * k, 2 * k, pl.lt);
-    });
-    for (let i = 0; i < 6; i++) {   // the dorsal spines: a ridge from the tail root to the neck
-      const u = i / 5, base = E.V3.add(E.V3.lerp(J.hipC, J.shC, u), [-1.2, 0, 2.2 + Math.sin(u * Math.PI) * .6]), len = 2.2 + Math.sin(u * Math.PI) * 1.8;
-      const B = S(base), T = S(E.V3.add(base, [-1.3, 0, len])), a = S(E.V3.add(base, [.9, 0, 0])), b = S(E.V3.add(base, [-.9, 0, 0]));
-      add([0, 0, B[2] - .05], () => { px.poly(g, [[a[0], a[1]], [T[0], T[1]], [b[0], b[1]]], pl.base); px.line(g, a[0], a[1], T[0], T[1], pl.lt); });
+    // the torso: the thorax from the hips to the chest, a darker belly in front, and three plates of carapace down its
+    // back, each lapping the next (their contours are the seams), a bone spine swept back from every one
+    const u = V.norm(V.sub(shC, hipC)), bk = [-u[2], 0, u[0]], along = (f, b = 0, s = 0) => V.add(V.lerp(hipC, shC, f), [bk[0] * b, s, bk[2] * b]);
+    cap(along(.18), along(1), 3, 3.5, ch);
+    cap(along(.25, -1.7), along(.9, -1.9), 2, 2.3, un, { line: false, lit: false });                    // the belly
+    { const a = S(along(.3, -3.4)), b = S(along(.85, -3.9)); add(Math.min(a[2], b[2]) + .2, () => px.line(g, a[0], a[1], b[0], b[1], vn.base)); }   // the vein up the belly
+    for (let i = 0; i < 3; i++) {
+      const f0 = .1 + i * .3, f1 = f0 + .34, r = 2.5 + i * .3;
+      cap(along(f0, 1.5), along(f1, 1.7), r, r + .2, pl, { bias: i * .01 });
+      { const b = along(f0 + .2, 1.2 + r), len = 2.6 + i * .7; spike(V.add(b, V.mul(u, 1.3)), V.add(b, V.mul(u, -1.1)), V.add(b, V.add(V.mul(bk, len), V.mul(u, -1.6))), hn, S(b)[2] - .05); }   // its dorsal spine
     }
+    for (const sd of [-1, 1]) { const sh = J[sd < 0 ? 'shL' : 'shR']; cap(V.add(sh, [-.3, 0, .9]), V.add(sh, [.5, sd * .9, -.2]), 1.7, 1.3, tone(sd, pl), { line: false, shade: false, bias: .03 }); }   // the shoulders' plates
     // the arms and the scythes: bone crescents bowing out from the body, a bright cutting edge
     for (const sd of [-1, 1]) {
       const K = sd < 0 ? 'L' : 'R', T = tone(sd), sh = J['sh' + K], el = J['elbow' + K], wr = J['hand' + K], tp = J['tip' + K];
-      cap(sh, el, 1.9, 1.5, T); cap(el, wr, 1.5, 1.7, T);
-      cap(E.V3.lerp(el, wr, .25), E.V3.lerp(el, wr, .85), 1, 1.1, (sd > 0) === nearR ? pl : { base: pl.sh, lt: pl.base, sh: pl.deep, deep: pl.deep, hi: pl.lt });   // the forearm's plate
-      const Wp = S(wr), Tp = S(tp), mid = S(E.V3.lerp(wr, tp, .5)), body = S(J.shC);
-      add([0, 0, Math.max(Wp[2], Tp[2]) + .01], () => {
+      cap(sh, el, 1.75, 1.35, T); cap(el, wr, 1.35, 1.55, T);
+      cap(V.lerp(el, wr, .3), V.lerp(el, wr, .9), 1, 1.15, tone(sd, pl), { line: false, bias: .02 });   // the forearm's plate
+      const Wp = S(wr), Tp = S(tp), mid = S(V.lerp(wr, tp, .5)), body = S(shC);
+      add(Math.max(Wp[2], Tp[2]) + .03, () => {
         const dx = Tp[0] - Wp[0], dy = Tp[1] - Wp[1], l = Math.hypot(dx, dy) || 1; let nx = -dy / l, ny = dx / l;
         if ((mid[0] - body[0]) * nx + (mid[1] - body[1]) * ny < 0) { nx = -nx; ny = -ny; }   // bow outward, away from the body
-        const bow = l * .2, out = [], inn = [];
+        const bow = l * .2, out = [], inn = [], oo = [], oi = [];
         for (let i = 0; i <= 8; i++) {
-          const u = i / 8, cx = Wp[0] + dx * u + nx * bow * 4 * u * (1 - u), cy = Wp[1] + dy * u + ny * bow * 4 * u * (1 - u), w = (1.7 * k) * (1 - u) + .3;
+          const f = i / 8, cx = Wp[0] + dx * f + nx * bow * 4 * f * (1 - f), cy = Wp[1] + dy * f + ny * bow * 4 * f * (1 - f), w = (1.7 * k) * (1 - f) + .3;
           out.push([cx + nx * w, cy + ny * w]); inn.push([cx - nx * w * .35, cy - ny * w * .35]);
+          oo.push([cx + nx * (w + O), cy + ny * (w + O)]); oi.push([cx - nx * (w * .35 + O), cy - ny * (w * .35 + O)]);
         }
+        px.poly(g, oo.concat(oi.slice().reverse()), LN); px.line(g, oo[8][0], oo[8][1], Tp[0] + dx / l * O, Tp[1] + dy / l * O, LN);
         px.poly(g, out.concat(inn.slice().reverse()), bn.base);
         for (let i = 1; i < out.length; i++) px.line(g, out[i - 1][0], out[i - 1][1], out[i][0], out[i][1], bn.sh);
         for (let i = 1; i < inn.length; i++) px.line(g, inn[i - 1][0], inn[i - 1][1], inn[i][0], inn[i][1], bn.hi);
-        px.disc(g, Wp[0], Wp[1], 1.5 * k, T.base); px.dot(g, Wp[0], Wp[1], vn.lt);   // the knuckle the blade grows from
+        px.disc(g, Wp[0], Wp[1], 1.3 * k, T.base); px.dot(g, Wp[0] - 1, Wp[1] - 1, T.lt);   // the knuckle the blade grows from
       });
     }
-    // the head: a long skull, a crown of horns, violet eyes, tendrils under the jaw
-    const Hh = S(J.head), Sn = S(J.snout), Cr = S(J.crest), hd = this.hd, up = this.up;
-    add([0, 0, Hh[2] + .05], () => {
-      const side = (sd, f, u) => S(E.V3.add(J.head, E.V3.add(E.V3.add(E.V3.mul(hd, f), E.V3.mul(up, u)), [0, sd, 0])));
-      for (const sd of [-1.6, 0, 1.6]) {   // the crown: three horns sweeping up and back, the middle one tallest
-        const base = side(sd * .8, -.6, 1.6), top = sd ? side(sd * 1.6, -3.2, 5 + this.W.cheer) : Cr, b2 = side(sd * .8, 1, 2);
-        px.poly(g, [[base[0], base[1]], [top[0], top[1]], [b2[0], b2[1]]], sd ? pl.sh : pl.base); px.line(g, base[0], base[1], top[0], top[1], pl.lt);
+    // the head: a long skull under a pale brow plate, a jaw that drops when it roars, a crown of bone horns, violet eyes
+    // on whichever sides the camera sees, tendrils under the jaw
+    const Hh = S(J.head), hd = this.hd, up = this.up, hs = this.hs, roar = this.W.cheer, open = .15 + .85 * Math.max(roar, this.W.rear * .5, this.W.hurt * .6);
+    const at = (f, v, s = 0) => V.add(J.head, [hd[0] * f + up[0] * v + hs[0] * s, hd[1] * f + up[1] * v + hs[1] * s, hd[2] * f + up[2] * v]);
+    const dH = Hh[2];
+    { const a = S(at(.6, -.6)), b = S(at(4.4, -1)), c = S(at(3.6, -1.6 - open * 1.9)); add(dH - .06, () => px.poly(g, [[a[0], a[1]], [b[0], b[1]], [c[0], c[1]]], C.maw)); }   // the maw, behind the jaw
+    cap(at(-.4, -1.3), at(3.5, -1.6 - open * 1.9), 1.05, .65, dim(ch), { under: dH - .08, d: dH - .04, shade: false });   // the jaw
+    cap(at(-1.5, .2), at(4.1, -.7), 2.35, 1.25, ch, { under: dH - .07, d: dH });                                              // the skull
+    cap(at(-2, 1.2), at(2.6, .75), 1.55, .85, pl, { line: false, shade: false, d: dH + .02 });                                     // the brow plate
+    for (const sd of [-1.5, 0, 1.5]) {   // the crown: three horns sweeping up and back, the middle one tallest
+      const top = sd ? at(-3.6, 5 + roar, sd * 1.5) : J.crest;
+      spike(at(.3, 1.5, sd * .75), at(-1.7, 1.3, sd * .75), top, sd ? hn : bn, dH + (sd ? .03 : .04) + (S(at(-1, 2, sd))[2] - dH) * .5);
+    }
+    add(dH + .08, () => {
+      for (const sd of [-1, 1]) {   // the eyes: lit, with a glow of their own
+        const e = S(at(2, .45, sd * 1.45)); if (e[2] < dH - .25) continue;
+        const r = Math.max(1, Math.round(k * .6));
+        px.rect(g, e[0] - (r >> 1) - 1, e[1] - (r >> 1), r + 2 + (k > 1.5 ? 1 : 0), r, C.vein);
+        px.rect(g, e[0] - (r >> 1), e[1] - (r >> 1), r + (k > 1.5 ? 1 : 0), r, C.eye);
       }
-      const jaw = side(0, 3.4, -1.8), back = side(0, -2.2, .4);
-      px.poly(g, [[back[0], back[1] - 2.2 * k], [Sn[0], Sn[1]], [jaw[0], jaw[1]], [back[0], back[1] + 2 * k]], ch.base);
-      px.disc(g, Hh[0], Hh[1], 2.4 * k, ch.base); px.disc(g, Hh[0] - .6 * k, Hh[1] - .8 * k, 1.3 * k, pl.lt);
-      px.line(g, Hh[0], Hh[1] - 1.6 * k, Sn[0], Sn[1], pl.base);
-      const facing = S(E.V3.add(J.head, E.V3.mul(hd, 3)))[2] >= Hh[2] - .2;
-      if (facing) for (const sd of [-1, 1]) { const e = side(sd * 1.2, 2.2, .7), r = Math.max(1, Math.round(k * .7)); px.rect(g, e[0] - r / 2, e[1] - r / 2, r + (sd > 0 ? 1 : 0), r, C.eye); }
-      const wig = this.t * 6, open = .5 + .6 * this.W.cheer + .5 * this.W.rear;   // the tendrils of the maw (they fan out when it roars)
-      for (let i = -1; i <= 1; i++) { const a = side(i * .6, 3, -1.6), b = side(i * (.9 + open), 3.4 + Math.sin(wig + i) * .4, -3.6 - open * 1.4); px.line(g, a[0], a[1], b[0], b[1], this.W.drink > .3 ? C.blood : C.tendril); }
+      const wig = this.t * 6, fan = .5 + .6 * roar + .5 * this.W.rear;   // the tendrils of the maw (they fan out when it roars)
+      for (let i = -1; i <= 1; i++) { const a = S(at(3, -1.7 - open, i * .6)), b = S(at(3.4 + Math.sin(wig + i) * .4, -3.7 - open - fan * 1.4, i * (.9 + fan))); px.line(g, a[0], a[1], b[0], b[1], this.W.drink > .3 ? C.blood : C.tendril); }
     });
     parts.sort((a, b) => a.d - b.d);
     for (const p of parts) p.f();
   }
-  /** the scythes' trails: whichever blade is sweeping leaves a crescent of light */
+  /** the scythes' trails: whichever blade is sweeping leaves a crescent of light, bent round the body between one step
+   *  and the next (a fast turn drew straight chords) */
   drawSmear(r, colors) {
     const s = this.state, st = s.attack, active = st && st.phase === 'active';
     if (!active && !(s.dan === 'pounce' || s.dan === 'impale')) { this.trail.length = 0; return; }
     const spec = st && st.spec, both = !spec || spec.hand === 'both' || spec.danBoth || spec.spin, sides = both ? ['L', 'R'] : [spec.hand === 'L' ? 'L' : 'R'];
-    this.trail.unshift(sides.map(sd => this.tip(sd))); this.trail.length = Math.min(6, this.trail.length);
+    this.trail.unshift({ x: this.x, y: this.y, tips: sides.map(sd => this.tip(sd)) }); this.trail.length = Math.min(6, this.trail.length);
     const cols = Array.isArray(colors) ? colors : ['#ffffff', '#f0e4ff', '#c890ff', '#7a3aa8'];
     for (let i = 1; i < this.trail.length; i++) for (let j = 0; j < sides.length; j++) {
-      const a = this.trail[i - 1][j], b = this.trail[i][j]; if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) > 40) continue;
-      r.queue(a[0], a[1], a[2], g => px.line(g, ...r.w(...a), ...r.w(...b), cols[Math.min(cols.length - 1, i - 1)], i < 3 ? 2 : 1), { emissive: true });
+      const A = this.trail[i - 1], B = this.trail[i], a = A.tips[j], b = B.tips[j]; if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) > 60) continue;
+      // each end as an angle and a reach about where the body stood then; the points between are turned, not cut across
+      const a0 = Math.atan2(a[1] - A.y, a[0] - A.x), a1 = a0 + E.angDiff(a0, Math.atan2(b[1] - B.y, b[0] - B.x)), r0 = Math.hypot(a[0] - A.x, a[1] - A.y), r1 = Math.hypot(b[0] - B.x, b[1] - B.y), n = Math.max(1, Math.min(6, Math.ceil(Math.abs(a1 - a0) / .22)));
+      const at = f => { const an = lerp(a0, a1, f), rr = lerp(r0, r1, f); return [lerp(A.x, B.x, f) + Math.cos(an) * rr, lerp(A.y, B.y, f) + Math.sin(an) * rr, lerp(a[2], b[2], f)]; };
+      for (let m = 0; m < n; m++) { const p = at(m / n), q = at((m + 1) / n); r.queue(p[0], p[1], p[2], g => px.line(g, ...r.w(...p), ...r.w(...q), cols[Math.min(cols.length - 1, i - 1)], i < 3 ? 2 : 1), { emissive: true }); }
     }
   }
   drawPortrait(g, x, y, size = 40) { this.draw(g, x + size / 2, y + size * 1.25, new E.View('portrait', 'Dan', 0, 15, size / 34)); }

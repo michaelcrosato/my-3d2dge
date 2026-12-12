@@ -33,7 +33,7 @@ Write it before any code, in the entry's `desc` and `style` and the file's heade
 |---|---|---|
 | What it is | The engine's `E.Humanoid`, dressed with the entry's `look` (build, outfit, hair, hat, armor, colors) under the gear | A class of your own, drawn with `px` and `E.tones`, that keeps the body contract |
 | What it gets for free | Every move of `E.MOVES`, every pose, IK legs and arms, cloth cape and hair, captured clips, the somersault dodge, the IK potion, the wounded hunch, weapon trails, portraits | Nothing: it animates everything itself (`ownLayers: true`) |
-| What it costs | A `look` and a `kit`: tens of lines | A body: Codex's is about 440 lines, Dan's about 250 |
+| What it costs | A `look` and a `kit`: tens of lines | A body: Codex's is about 990 lines (its file's formatter puts one argument on a line), Dan's about 310 |
 | Pick it when | The hero is a person | The hero is not a person (a book, a wisp, a beast), or the body is the point |
 
 ## 3. The entry
@@ -70,6 +70,7 @@ What makes a custom body look like it belongs:
 - **Project through the view.** Points in its own frame go through `worldOffset`, then `view.p(...)`; use `E.charView(view)` so faces stay readable in steep views, and keep it in `this.lastView` (held items and effects use it).
 - **Sort its parts** by `view.depth(...)` and draw far to near, so an arm passes behind the body when it turns away.
 - **Pixel rules**: only `px.*` and the engine's primitives, whole pixels, `E.tones` for every material. No `ctx.arc`, no gradients.
+- **Stand each part off the next.** A body painted part over part in neighboring tones reads as one mass at 45 pixels. Put each part down first a pixel wider in its own deepest tone (`E.tones(c).deep`), then in its color: where an arm crosses the chest, that pixel is the line between them. Shade the underside and light the top of every limb (`DanRig.draw`'s `cap`; `docs/DAN.md`, "Reading at game scale").
 - **Keep bones rigid.** Solve a limb with `E.ik3` (a hip to a hock, a shoulder to a wrist) and build a spine as one length at an angle, then list those pairs in `rig.bones` (`[['hipL', 'kneeL'], ...]`): the sheet measures exactly those for stretching. A Humanoid's limbs are measured without it; a custom body that lists none has nothing measured.
 - **Blend directions as angles.** A blade's direction blended as a vector passes through zero when two poses point opposite ways and flips; blend its pitch and yaw instead (`DanRig` does).
 - **Swing on a spring.** A strike's wind-up, sweep and recovery driven through a critically damped spring gathers speed and settles instead of jumping a frame where one phase hands over to the next.
