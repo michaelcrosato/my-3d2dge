@@ -1,7 +1,7 @@
 # Handoff: Emberhold's museum quarter (the road and the labs inside Emberdeep)
 
-> **Status (2026-12-12, at v0.121.1):** done. M1 to M5 are merged, v0.118.0 to v0.121.1 ([Progress](#progress), its
-> last rows filled in by a docs patch once M5's full test is in). What lasts lives in `src/emberdeep/DESIGN.md` (the
+> **Status (2026-12-12, at v0.121.2):** done. M1 to M5 are merged, v0.118.0 to v0.121.1, and main's full `npm test`
+> passed after each ([Progress](#progress)). What lasts lives in `src/emberdeep/DESIGN.md` (the
 > Lantern Quarter, the houses, the exhibits, the stations, the play file's home, the quarter's words, the routes and
 > the quarter's suite in its Testing), `docs/DECISIONS.md` (D135 to D140) and the README. It is temporary: it stays
 > while section 8 waits on the owner (`docs/HANDOFF-FINISH.md` B1 and Part C), then goes (its text stays in git).
@@ -528,4 +528,4 @@ Each default stands until the owner answers.
 | M2 | v0.119.0 | `c42632f` | passed: 32 suites in 57 min 54 s (2026-12-12) |
 | M3 | v0.120.0 | `39dfb4f` | passed: 32 suites in 57 min 46 s (2026-12-12) |
 | M4 | v0.121.0 | `620742f` | passed: 31 suites in 50 min 58 s (2026-12-12) |
-| M5 | v0.121.1 | | |
+| M5 | v0.121.1 | `d22c460` | passed: 31 suites in 52 min 47 s (2026-12-12) |
