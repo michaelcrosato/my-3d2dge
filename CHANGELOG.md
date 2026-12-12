@@ -5,6 +5,14 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.139.1 (2026-12-12)
+
+- **Engine**: the metroidvania kit: a hit taken holding on (bars, a ledge, a rope, a wall, a ring's swing) costs life and
+  keeps the grip, as it did before 0.129.0 changed the engine's knock to let go of every hold. The laboratory's bars
+  over the spikes are crossable again, and the kit's bot beats the boss with no death (main's full test after 0.132.2
+  had failed on it; D144). The engine's knock is unchanged.
+- **Docs**: D144.
+
 ## 0.139.0 (2026-12-12)
 
 - **Engine**: the roaming hero pushes and pulls blocks (`shove: true`; the block puzzle of the 3D adventure games,

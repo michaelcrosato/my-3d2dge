@@ -659,7 +659,12 @@ const MVANIA = (() => {
   }
   function hurt(n, dir) {
     if (inv > 0 || dead || won) return;
-    hp -= n; inv = 1.1; hero.knock(dir || -hero.facing, 110, 150, .22); A.sfx('hurt'); game.flash('#ff3030', .12, .2); game.shake(2); buzz(.5, .15);
+    hp -= n; inv = 1.1;
+    // a hit throws the body back, but not off what it holds (bars, a ledge, a rope, a wall, a ring's swing): the
+    // laboratory's bars cross a floor of spikes under a turret, laid out for a hit that costs life and keeps the grip
+    // (the engine's knock lets go of every hold since 0.129.0; D144)
+    if (!(hero.onBars || hero.hanging || hero.onRope || hero.clinging || hero.swinging)) hero.knock(dir || -hero.facing, 110, 150, .22);
+    A.sfx('hurt'); game.flash('#ff3030', .12, .2); game.shake(2); buzz(.5, .15);
     P.text(hero.x, 0, hero.z + 40, '-' + n, '#ff8a8a');
     if (hp <= 0) { hp = 0; dead = 2; A.music(null); song = null; A.sfx('die'); P.explosion(hero.x, 0, hero.z + 14, 1, { debris: ['#d86a24', '#e8c040', '#5ad050'] }); }
   }

@@ -2916,3 +2916,23 @@ An entry:
 - **Answered:** the owner chose it (2026-12-12): of three next steps after D141, "Test the map". The lines are an
   agent's, made without the owner's answer to each, and reversible (a revert undoes them)
 - **Landed in:** v0.132.1
+
+## D144 · 2026-12-12 · The metroidvania kit's hits keep the hold: its laboratory was laid out for it
+
+- **Principle:** process (a fix forward: main's full test after v0.132.2 failed on the metroidvania kit's bot, broken
+  since v0.129.0)
+- **Call:**
+  - Since v0.129.0 the engine's knock, its old form `knock(dir, speed, up, stun)` included, lets go of every hold (bars,
+    a ledge, a rope, a wall, a swing), where it used to leave the body holding on with the flinch's pose. The
+    metroidvania kit's laboratory crosses a floor of spikes on bars under a turret: the turret's shot now drops the hero
+    onto the spikes, and the kit's bot, which beat the boss with no death on v0.128.0, died there 29 times in 900 s.
+  - The kit's `hurt()` (`src/starter/25-metroidvania.js`) knocks a free body as before, and while the hero holds on
+    (`onBars`, `hanging`, `onRope`, `clinging`, `swinging`) it takes the life and the kit's mercy time and leaves the
+    grip, as the kit played until v0.128.0. The engine's knock is unchanged; so are the platformer and fighting kits,
+    which carry it and pass.
+  - The bot beats the boss again with no death (157 s; 151 s on v0.128.0), its path the same.
+- **Why:** the engine's change makes its knock right for every game; this kit's rooms were built around a grip that
+  holds through a hit, and its bot is its proof that a player can finish it. Teaching the bot to climb back from the
+  spikes would leave the laboratory a trap for a player.
+- **Answered:** a reversible call (a revert undoes it), made without the owner; flagged in the pull request
+- **Landed in:** v0.139.1
