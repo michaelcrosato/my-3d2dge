@@ -519,6 +519,27 @@ for (const pid of ['2d', '3d', 'asset-lab', 'mocap-lab']) {
   await close('#' + pid);
 }
 
+// the devices: the inbox and every note's panel fit the screen, every button drawn; on touch a finger tall
+for (const [name, vp, ctx] of [['390x844 with touch', { width: 390, height: 844 }, { deviceScaleFactor: 3, isMobile: true, hasTouch: true }], ['844x390 with touch', { width: 844, height: 390 }, { deviceScaleFactor: 3, isMobile: true, hasTouch: true }], ['1280x800', { width: 1280, height: 800 }], ['1920x1080', { width: 1920, height: 1080 }]]) {
+  const { page, close } = await open('check', vp, { ctx });
+  const fit = await page.evaluate(() => {
+    const e = __ed, sc = e.game.screen, W = e.game.W, H = e.game.H, css = r => r.h * (sc.S || 1) / (sc.dpr || 1), btns = () => e.UI.hot.filter(r => r.label && r.click && r.w > 30 && r.h < 80);
+    e.game.advance(1 / 60, { draw: true });
+    const P0 = e.UI.panels.inbox, ib = { fits: P0.w(W, H) <= W && P0.h(W, H) <= H - 8, rows: btns().length, css: Math.min(...btns().map(css)) };
+    const notes = [];
+    for (const X of e.TOWN.quarter.workshop().notes) {
+      e.UI.closeAll(); e.UI.open('exhibit', { X }); e.game.advance(1 / 60, { draw: true });
+      const Q = e.UI.panels.exhibit, n = e.TOWN.quarter.buttons(X).length, b = btns();
+      notes.push({ key: X.key, fits: Q.w(W, H) <= W && Q.h(W, H) <= H - 8 && b.length === n, n, drawn: b.length, css: Math.min(...b.map(css)) });
+    }
+    e.UI.closeAll(); return { ib, notes };
+  });
+  check(fit.ib.fits && fit.ib.rows >= 4, `${name}: the inbox fits, ${fit.ib.rows} buttons on its page`, `${name}: the inbox ` + JSON.stringify(fit.ib));
+  check(fit.notes.every(f => f.fits), `${name}: every note's panel fits, all its buttons drawn (up to ${Math.max(...fit.notes.map(f => f.n))})`, `${name}: ` + JSON.stringify(fit.notes.filter(f => !f.fits).slice(0, 4)));
+  if (ctx) check(fit.ib.css >= 44 && fit.notes.every(f => f.css >= 44), `${name}: the inbox's rows and the notes' buttons a finger tall`, `${name}: CSS px ` + JSON.stringify([fit.ib.css, fit.notes.map(f => f.css)]));
+  await close('the inbox, ' + name);
+}
+
 await browser.close();
 console.log(failures.length ? `\nFAILED ${failures.length} in ${Math.round((Date.now() - T0) / 1000)} s:\n  ${failures.join('\n  ')}` : `\nall passed in ${Math.round((Date.now() - T0) / 1000)} s`);
 process.exit(failures.length ? 1 : 0);
