@@ -508,6 +508,6 @@ Each default stands until the owner answers.
 | The plan | v0.117.1 | `0c24f63` | |
 | M1 | v0.118.0 | `7ff0001` | passed: 32 suites in 55 min 5 s (2026-12-11) |
 | M2 | v0.119.0 | `c42632f` | passed: 32 suites in 57 min 54 s (2026-12-12) |
-| M3 | v0.120.0 | (its squash merge: M4 adds it) | (after its merge) |
+| M3 | v0.120.0 | `39dfb4f` | (running: M4 adds it) |
 | M4 | v0.121.0 | | |
 | M5 | v0.121.1 | | |

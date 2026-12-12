@@ -5,6 +5,29 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.121.0 (2026-12-12)
+
+- **Emberdeep**: the play file's home (M4; D139; `docs/HANDOFF-MUSEUM.md`): `index.html`'s root boots Emberdeep, its
+  title the first paint, the address kept (`#town`, `#museum`, `#workshop`, `#board` for the inbox, `#at/<key>`, a
+  page's way home `#<its id>`). In the play file only, the title adds EVERY PAGE (the list) and, while a note waits,
+  TO CHECK · n LEFT (the Notice Board's inbox); Settings' All labs is now Every page (`?list` in the play file, the Labs
+  page beside the game's own file). A boot that fails (no Emberdeep, or no step in 3 s of the page's visible time)
+  falls back to the list, at the section the address named.
+- **Emberdeep**: PLAY writes where he stood into the address (`#at/<key>`) before it leaves, so the browser's Back comes
+  back to the panel; it carries the address's `?lang=` (as 52in1 passes it) into the page, and the page's way home puts
+  it back. The Waystone Hall's old addresses still lead home: `#hall` the town, `#gate` Emberdeep's exhibit, `#board`
+  and `#board/<slug>` the inbox and a note, `#wing/road` the museum, the other wings the Workshop.
+- **Tools**: the play file's boot (`tools/play.mjs`, `@play-boot emberdeep`) writes Emberdeep's page over the root as
+  it writes a pick: the runner and its parts go (`@play-raw`, `@play-run`, `@play-late`), the head 84 KB (was 110 KB),
+  the file 196 KB smaller.
+- **Tools**: the Waystone Hall retires: `src/front/` and `tools/front-test.mjs` deleted, the `front` suite out of
+  `npm test` (`npm run test:quarter` in `test:front`'s place); `tools/quarter-test.mjs` gains the play file's home
+  (group 6); `labs-test` and `replay-test` (cases 10 and 11) follow the new home.
+- **Docs**: D139 (a line for each of D123 to D134 it supersedes); `CLAUDE.md`, the README, `DOCTRINE.md`'s one-tap row,
+  Emberdeep's DESIGN.md; `docs/HANDOFF-FRONT.md` down to the five questions that outlived the hall,
+  `docs/HANDOFF-FINISH.md` B1, B2 and Part C in line; the plan's Progress (M3: its merge and full test) and M4's
+  as-built notes.
+
 ## 0.120.0 (2026-12-12)
 
 - **Emberdeep**: the Workshop's stations (M3; `docs/HANDOFF-MUSEUM.md`): the labs, chosen by route as the hall chose them:

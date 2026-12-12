@@ -2,7 +2,7 @@
 
 > **Status (2026-12-12, at v0.121.0):** retired with the hall. Emberdeep has been the play file's home since v0.121.0
 > (D139, `docs/HANDOFF-MUSEUM.md`): `src/front/` and `tools/front-test.mjs` are gone (their last text: `git show
-> @@M3@@:src/front/DESIGN.md`, and that commit's other files), and what lasted of the hall lives in Emberdeep's
+> 39dfb4f:src/front/DESIGN.md`, and that commit's other files), and what lasted of the hall lives in Emberdeep's
 > Lantern Quarter (`src/emberdeep/DESIGN.md`) and in D123 to D132 as D139 supersedes them. This file stays only for
 > section 8's questions that still apply, now to the quarter (2, 3, 5, 6 and 10; the others went with the hall); the
 > rest is the record of what was built, its facts v0.115's.

@@ -46,7 +46,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.120.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.121.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
 </div>
@@ -136,7 +136,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.120.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.121.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -224,7 +224,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.120.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.121.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -11751,7 +11751,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.120.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.121.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -36059,6 +36059,12 @@ function QTR_href(h) {
 const QTR_carried = h => !(h && h[0] === '?' && /[?&]set=library\b/.test(h));
 /** open an address: PLAY and the links (tests stub it: TOWN.open) */
 TOWN.open = h => location.assign(h);
+/** the Labs page's address as this copy has it: 'labs.html' beside the page's own file, the play file's way home
+ *  ('?#emberdeep') in the play file, whose build rewrites it as it rewrites every page's link (tools/play.mjs prepare) */
+const QTR_HOME = 'labs.html';
+/** is this copy the play file's (its home since D139)? and the list's address there (?list) or here (the Labs page) */
+TOWN.playFile = () => QTR_HOME[0] === '?';
+TOWN.everyPage = () => TOWN.playFile() ? '?list' : QTR_HOME;   // (beside the page's file, the Labs page as it always opened: labs.html)
 /** the exhibit the list doesn't name: the Waystone Hall, the play file's home before the town took its stations in
  *  (D137). History only: no PLAY */
 const QTR_HALL = { key: 'museum/the_waystone_hall', slug: 'the_waystone_hall', pid: null, title: 'The Waystone Hall', made: 'in v0.113.0', history: true, links: [],
@@ -36488,9 +36494,22 @@ function QTR_plate(r, g, x, y, z, text) {
 /* ---------- PLAY: the page as the list's own link opens it, remembered (a page's way home finds the exhibit it was
  * opened from first: TOWN.route), the hero saved before he goes ---------- */
 function QTR_go(X, href) {
-  E.store.set('ed:quarter:left', { key: X.key, pid: X.entry.pid });
+  const lang = QTR_lang();
+  E.store.set('ed:quarter:left', lang ? { key: X.key, pid: X.entry.pid, lang } : { key: X.key, pid: X.entry.pid });
   if (ED.hero && !ED.demo) saveGame();
-  TOWN.open(QTR_href(href));
+  // the address names where he stood (#at/<key>, its ?query kept), so the browser's Back comes back to it, its panel
+  // open (returns ride the address, D127); a replay never rewrites its recorded address
+  if (!(E.session && E.session.replaying)) try { window.history.replaceState(window.history.state, '', location.pathname + location.search + '#at/' + X.key); } catch (e) { /* no history */ }
+  TOWN.open(QTR_withLang(QTR_href(href), lang));
+}
+/** the address's language (?lang=, as 52in1 passes it): PLAY carries it into the page it opens, and the way home puts it
+ *  back where that page's link dropped it (TOWN.route), as the hall did (D139) */
+const QTR_lang = () => { try { return new URLSearchParams(location.search).get('lang') || ''; } catch (e) { return ''; } };
+/** an address with lang=<l> added to its query (before its #hash), unless it has one */
+function QTR_withLang(h, l) {
+  if (!l || !h || /[?&]lang=/.test(h)) return h;
+  const i = h.indexOf('#') < 0 ? h.length : h.indexOf('#'), q = h.slice(0, i);
+  return q + (q.includes('?') ? (/[?&]$/.test(q) ? '' : '&') : '?') + 'lang=' + encodeURIComponent(l) + h.slice(i);
 }
 
 /* ---------- the exhibit panel (3.7): an exhibit's plaque in full ----------
@@ -36797,10 +36816,15 @@ TOWN.route = link => {
   if (at) { const X = all.find(p => p.key === at[1]); return X ? { inside: X.room, at: X.key, open: true } : null; }
   const left = E.store.get('ed:quarter:left', null), mine = left && left.pid === link ? all.find(p => p.key === left.key) : null;
   const X = mine || all.find(p => !p.note && !p.folded && p.entry.pid === link) || all.find(p => p.entry.pid === link);
+  // back from the page PLAY opened, by a link that dropped the language PLAY carried in: the address gets it back, so
+  // the next PLAY carries it on (a replay never rewrites its recorded address)
+  if (X && mine && left.lang && !QTR_lang() && !(E.session && E.session.replaying)) {
+    try { window.history.replaceState(window.history.state, '', QTR_withLang(location.pathname + location.search + location.hash, left.lang)); } catch (e) { /* no history */ }
+  }
   return X ? { inside: X.room, at: X.key } : null;
 };
 /** for tests and tools (window.__ed.TOWN.quarter): the open panel, an exhibit's buttons, the places and the museum's plan */
-TOWN.quarter = { panel: QTR_PANEL, buttons: X => QTR_buttons(X).map(b => b.label), places: QTR_places, museum: QTR_museum, workshop: QTR_workshop, fill: QTR_fill, lens: QTR_LENS, href: QTR_href, fit: QTR_fit,
+TOWN.quarter = { panel: QTR_PANEL, buttons: X => QTR_buttons(X).map(b => b.label), places: QTR_places, museum: QTR_museum, workshop: QTR_workshop, fill: QTR_fill, lens: QTR_LENS, href: QTR_href, withLang: QTR_withLang, fit: QTR_fit,
   hash: QTR_hash, tried: QTR_tried, mark: QTR_mark, inbox: QTR_INBOX, copy: QTR_COPY };
 
 /* =============================================================================
@@ -39260,7 +39284,7 @@ function devToolsPage(el) {
 	);
 	devSessionBlock(el);
 	devSection(el, "Labs", "Every lab, test page and demo of the engine.", "h4");
-	formButton(el, "All labs ↗", () => location.assign("labs.html")).title = "The Labs page: every lab, test page and demo"; // examples/labs.html, /labs on the site: "labs.html" works from both
+	formButton(el, "Every page ↗", () => location.assign(TOWN.everyPage())).title = "Every page of my-3D2dge: the labs, the kits, the demos (the list)"; // the list: ?list in the play file, the Labs page beside the page's own file (57-quarter.js TOWN.everyPage)
 }
 /** every step before the world moves: the switches that keep the hero topped up */
 function devBeforeWorld() {
@@ -39587,7 +39611,7 @@ function helpPage(el) {
   devGuide(el);
   devSection(el, 'This build', null);
   formElement('p', 'Emberdeep on my-3D2dge ' + E.versionLabel(), el, { class: 'ed-meta ed-version' });   // the release and the commit it was built from
-  formButton(el, 'All labs ↗', () => location.assign('labs.html')).title = 'The Labs page: every lab, test page and demo';
+  formButton(el, 'Every page ↗', () => location.assign(TOWN.everyPage())).title = 'Every page of my-3D2dge: the labs, the kits, the demos (the list)';
 }
 /** the search's results: matching settings on every page, then the tuning's knobs and inspectors */
 function menuSearch(el, q) {
@@ -39864,7 +39888,10 @@ function dropIn(h, from = 150) {
 const TITLE = { menu: 0, t: 0 };
 function titleItems() {
   const save = characterSave();
-  return [save ? ['CONTINUE', () => startGame(false)] : null, ['NEW GAME', () => { if (save && !TITLE.confirmNew) { TITLE.confirmNew = true; notify('CHOOSE NEW GAME AGAIN TO RESTART ' + CHARACTERS[CHAR.selected].name.toUpperCase() + ' (THIS CHARACTER SAVE IS LOST)', '#ff9a7a', 3); return; } startGame(true); }], ['CHARACTER', () => UI.open('characters')], ['PROVING GROUNDS', () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('proving'); }], ['GALLERY', () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('gallery'); }], ['SETTINGS', () => UI.open('settings')],
+  const play = TOWN.playFile && TOWN.playFile(), left = play && TOWN.notesLeft ? TOWN.notesLeft() : 0;   // (the play file's home, D139: every page and the notes waiting, a tap from the first paint)
+  return [save ? ['CONTINUE', () => startGame(false)] : null, ['NEW GAME', () => { if (save && !TITLE.confirmNew) { TITLE.confirmNew = true; notify('CHOOSE NEW GAME AGAIN TO RESTART ' + CHARACTERS[CHAR.selected].name.toUpperCase() + ' (THIS CHARACTER SAVE IS LOST)', '#ff9a7a', 3); return; } startGame(true); }],
+    play ? ['EVERY PAGE', () => location.assign(TOWN.everyPage())] : null, left ? ['TO CHECK · ' + left + ' LEFT', () => { ED.hero = loadHeroOrNew(); ED.savedLevel = null; goTown(TOWN.route('check')); }] : null,
+    ['CHARACTER', () => UI.open('characters')], ['PROVING GROUNDS', () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('proving'); }], ['GALLERY', () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('gallery'); }], ['SETTINGS', () => UI.open('settings')],
     TOUCH.el && FS.can() && !FS.on() ? ['FULL SCREEN', () => FS.toggle()] : null].filter(Boolean);   // on a touch screen that can
 }
 function loadHeroOrNew(identity = CHAR.selected) { const s = loadSave(identity); if (s) { const h = makeHero(s, identity); refreshPowers(h); computeStats(h); h.hp = h.maxHp; dressHero(h); return h; } return newHero(identity); }
@@ -41077,12 +41104,15 @@ if (DS) game.hook('input', dt => {
   if (kr !== DSX.r2) { DSX.r2 = kr; DS.trigger('right', r2); }
 });
 
-/* ---------- START: powers listen, the title (or a deep link: #town, #museum, #workshop, #quarter, #at/<key>, a page's way
- * home #<its id>, #depth-7, #proving, #gallery, #gallery/bestiary/husk) ---------- */
+/* ---------- START: powers listen, the title (or a deep link: #town, #museum, #workshop, #quarter, #check, #at/<key>, a
+ * page's way home #<its id>, the hall's old addresses, #depth-7, #proving, #gallery, #gallery/bestiary/husk) ---------- */
 installPowers();
 const scenes = { title: titleScene, town: townScene, level: levelScene, proving: provingScene, gallery: galleryScene };
 game.views = VIEW_IDS.slice();
-const link = (location.hash || '').slice(1), dm = /^depth-(\d+)$/.exec(link), gm = /^gallery(?:\/([\w-]+)(?:\/([\w:.-]+))?)?$/.exec(link);
+// the Waystone Hall's addresses (the play file's home until v0.121.0, D139), so a bookmark keeps working: its hall the
+// town, its Gate Emberdeep's exhibit, its Board and a note on it the Notice Board's inbox and that note, its wings the house
+const HALL_TO = h => h === 'hall' ? 'town' : h === 'gate' ? 'at/line/emberdeep' : h === 'board' ? 'check' : h.startsWith('board/') ? 'at/check/' + h.slice(6) : h === 'wing/road' ? 'museum' : h.startsWith('wing/') ? 'workshop' : h;
+const link = HALL_TO((location.hash || '').slice(1)), dm = /^depth-(\d+)$/.exec(link), gm = /^gallery(?:\/([\w-]+)(?:\/([\w:.-]+))?)?$/.exec(link);
 const room = TOWN.inside && Object.hasOwn(TOWN.inside, link) && !TOWN.inside[link].hidden ? link : null;   // a house of the Lantern Quarter (57-quarter.js): just inside its door
 const spot = !room && !dm && !gm && link !== 'town' && link !== 'proving' && TOWN.route ? TOWN.route(link) : null;   // a place of the quarter: #quarter, #at/<key>, a page's way home (57-quarter.js)
 if (link === 'town' || room || spot || dm || link === 'proving' || gm) { ED.hero = loadHeroOrNew(); }
