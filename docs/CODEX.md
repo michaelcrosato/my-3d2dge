@@ -6,11 +6,21 @@ Codex is the second playable hero in Emberdeep. Open **CHARACTER** on the title,
 
 [Animated preview](assets/codex-motion.gif)
 
+(Both pictures were drawn before the body and its motion were reworked, `docs/DECISIONS.md` D142; `npm run showcase:codex -- --frames` redraws them where there is a browser.)
+
 ## Identity and animation
 
-Codex is a lost archive that wrote itself a soul. The silhouette is an open book suspended beneath an ivory mask and a segmented brass halo. Detached gauntlets manipulate a feather quill; three paper leaves orbit the torso; two silk bookmarks trail beneath it. The palette is parchment, dark ink, brass, sea-green light and lilac. Weapon elements change the quill's light, and rare armor gilds the binding.
+Codex is a lost archive that wrote itself a soul. The silhouette is an open book suspended beneath an ivory mask and a segmented brass halo. Detached gauntlets manipulate a feather quill; three paper leaves orbit the torso; two silk bookmarks trail beneath it. The palette is parchment, dark ink, brass, sea-green light and lilac. Weapon elements change the quill's light, and rare armor gilds the binding. Up close: five written lines on each page with an illuminated initial, brass corners and a tooled diamond on the covers, three bands on the spine, a seam mended in gold over the mask's left eye and its two ties trailing behind, a tick at each quarter of the halo and one bead riding its rim, a cuff, three fingers and a thumb on each gauntlet, a split feather and a dark nib on the quill, forked bookmarks, and writing on the loose leaves.
 
-`CodexRig` is a separate geometry and animation implementation. It does not extend or reskin the humanoid rig. The body has no leg cycle: movement uses a continuous hover, lateral bank, forward lean and travelling bookmark bends. Acceleration is softer than the Wanderer's. Foldstep compresses the entire rig into a fast-moving sigil, with page-like afterimages and a papery synthesized sound. Casting poses trace a seal, snap the folio open, gather the hands inward, or raise them over the archive. Wounds, knockdowns, drinking, death and recovery have their own rig responses. The title, inventory turntable, gallery and spectral echo preserve the character's body.
+`CodexRig` is a separate geometry and animation implementation. It does not extend or reskin the humanoid rig. Each step, `update()` chooses a pose (where the hands, the covers, the folio's lean, the mask, the halo and the leaves want to be) and carries every part toward it on a damped spring of its own, so nothing snaps and each part settles a little late; `draw()` paints what was posed. The bookmarks are two chains dragged through the world.
+
+- **Glide**: no leg cycle. It leans into its travel (harder while it gathers speed, back as it brakes), banks into a strafe, and the bookmarks and the leaves stream behind. In a turn the mask looks round first and the folio and the hands come round late. Acceleration is softer than the Wanderer's.
+- **Standing**: it bobs and looks about, and now and then a page turns itself. Waiting in town it bends its mask to read.
+- **Foldstep**: the folio claps shut on the hands and the whole rig packs into a fast-moving sigil, with page-like afterimages and a papery synthesized sound. It springs open past flat as it lands.
+- **Spells**: each has a wind-up and a release of its own, read from the cast's stroke (`codexStroke`: 0 to -0.5 through the wind-up, 1 at the cast, fading to 0). Quillshot draws the quill back and flicks it out, every other stroke from below. Margin Seal writes a ring in the air and stabs its centre. Razor Folio closes the book between the hands and snaps it open. Revision gathers the hands at its heart and rises as it opens. Living Index winds the leaves in overhead and flings them wide. The Last Word opens wide and rises as it draws the pack in, then claps the archive shut. A pose with no stroke (its arrival, the menu's preview) is held open.
+- **Blows**: struck, it reels back, the covers flinch and the mask is knocked askew. Knocked down or killed it comes unbound: the folio drops open on its back, the mask and the halo come to rest behind it, the hands and the quill fall beside it and the leaves flutter down last. It gathers itself the same way to rise. Drinking, the left hand lifts the flask to the mask.
+
+`fold` (the foldstep, 0 to 1), `fall` (unbound, 0 to 1) and `run` keep their meanings: the game and the tests read them. The title, inventory turntable, gallery and spectral echo preserve the character's body.
 
 The hover is cosmetic. Codex still collides with walls, is affected by ground hazards, and needs a dodge or a movement skill to cross gaps.
 

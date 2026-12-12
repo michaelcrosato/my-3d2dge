@@ -5,12 +5,12 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
-## 0.130.1 (2026-12-12)
+## 0.132.1 (2026-12-12)
 
 - **Docs**: the map tested on fresh agents. Six agents that had never seen the repository each took a small task with
   only `CLAUDE.md` and `AGENTS.md` (one with nothing at all): nine lookups, a module's new member, a doc renamed, a
   kit's lap count, a branch four versions behind main, then the slow spots again. All finished; what slowed them
-  is now written where they looked (D142).
+  is now written where they looked (D143).
 - **Docs**: `AGENTS.md`, when main has moved: what to do with the thirty sources that only carry the version and the
   top of the changelog (take main's side, let the old section go, take the next number), and the whole of it as eight
   commands, rehearsed on a branch four versions behind.
@@ -25,6 +25,45 @@ One version number covers the engine, its agent edition, the docs and the games 
   kit's game go under **Engine**, the squash commit is titled `vX.Y.Z: what it does`, and the changelog and the
   decisions log keep a renamed file's old name. Fixed in it: a module's change also runs the kits test of the kits
   that carry it (and kit3d), as the runner's own header says; `test:changed` rebuilds first.
+
+## 0.132.0 (2026-12-12)
+
+- **Characters**: Dan reads as a shape, not a grey mass. Every part of his body (a limb, a plate of carapace, the skull, a spike) is drawn over a contour in its own deepest tone, so an arm stands off the chest it crosses and a thigh off the belly; every limb has a shaded underside and a lit top. The back is three lapped plates with a bone spine swept back from each, the horns and the tail's spikes are the scythes' ivory, the skull has a pale brow plate and a jaw that drops when he roars, and his eyes are lit on whichever sides the camera sees. The shins and feet are a tone lighter (they vanished on dark floors); an unripe sac is plain and dark, a ripe one rimmed and glowing. `src/emberdeep/22-char-dan.js` (`DanRig.draw`), `docs/DAN.md` ("Reading at game scale").
+- **Characters**: Dan's whole body moves, where only his arms did. A cut travels an arc through three places (`DAN_CUT`, `DAN_SCISSOR`) and reaches out at the middle of the strike (the wrist used to drop through its rest pose); the shoulder turns in behind it and the spine throws its weight forward. The run has a longer stride that pushes off the toes, scythes that swing against the legs and shoulders that turn against the hips. The Harvest Whirl's two turns fill its strike (they were spent in its first half, so he stood with his scythes out while the last cuts landed), the scythes stay out flat through them (the swing's pose used to pull them down) and their trails bend round him. The roar is thrown back with bent, beating scythes, an open jaw and a tremble; Brood Burst curls over the brood and lets go on the blast; Hatch has a squat of its own. The Pounce stretches out, gathers its blades overhead as it comes down and lands bent over them. A blow turns him away from it; fallen, his knees splay to the sides, and dead he lies crooked. His head leads a turn and looks about when he stands idle; his tail trails a turn and swings wide in the whirl. No skill's timing, reach or damage changed.
+- **Characters**: Codex's animations are rebuilt. Every part (each hand, the covers, the folio's lean, the mask, the halo, the leaves) now rides a damped spring of its own toward a pose, so nothing snaps and each part settles a little late; before, the hands jumped from pose to pose in one step and the book only widened. Each spell has a wind-up and a release of its own: Quillshot draws the quill back and flicks it out, every other stroke from below; Margin Seal writes a ring in the air (its trail stays lit) and stabs its centre; Razor Folio closes the book between the hands and snaps it open past flat; Revision gathers the hands at its heart and rises as it opens; Living Index winds the leaves in overhead and flings them wide; The Last Word opens wide and rises as it draws the pack in, then claps the archive shut. It leans forward into a glide (it leaned back), harder as it gathers speed and back as it brakes, and banks into a strafe; the bookmarks are two chains that stream behind it and swing out of a turn; the mask looks into a turn first and the hands come round late. Standing, it looks about and a page turns itself now and then; waiting in town it reads. Struck, it reels and the mask is knocked askew. Knocked down or killed it comes unbound (the folio drops open on its back, the mask and halo come to rest behind it, the hands and quill fall beside it, the leaves flutter down last) where it tipped over as one stiff board, and a knockdown now drops it at once and gets it up with the get-up's beats. The flask is lifted to the mask. The title's loop casts its seals and its Last Word with a cast's own timing. `fold`, `fall` and `run` mean what they did; no spell's timing, reach or damage changed, and Quillshot's bolt leaves the hand two or three units from where it did. `src/emberdeep/21-codex.js` (`CodexRig.update`), `docs/CODEX.md`.
+- **Characters**: Codex has a little more to look at: five written lines and an illuminated initial on its pages, brass corners and a tooled diamond on the covers, three bands on the spine, a seam mended in gold over the mask's left eye and two ties trailing behind it, a tick at each quarter of the halo and a bead riding its rim, a cuff, three fingers and a thumb on each gauntlet that close with its grip, a split feather and a dark nib on the quill, forked bookmarks, and writing on the loose leaves, which now turn as they orbit. `src/emberdeep/21-codex.js` (`CodexRig.draw`).
+- **Docs**: `docs/DAN.md` says how Dan's body is drawn to read at game scale and what each animation does now; `docs/CODEX.md` says how Codex's body moves, spell by spell (its two pictures there still show the old body: `npm run showcase:codex -- --frames` redraws them where there is a browser); `docs/CHARACTERS.md` gains the lesson (stand each part off the next) and both bodies' sizes; `docs/DECISIONS.md` D142.
+
+## 0.131.0 (2026-12-12)
+
+- **Animation**: a lively hero's head has a life of its own. With `lively: true` on a Platformer or a Mover, the
+  head looks up as the hero rises and down toward its landing, down the drop it teeters at (over its shoulder when
+  the drop is behind it), down in a long fall, down a wall it slides on and after a hard landing. A Platformer
+  looks up or down with up or down held, on the run and in the air; a Mover turns its head the way it is steered
+  before its body has come round (a slow, heavy body by a lot, a quick one barely) and watches its feet on a beam.
+  Left alone it looks about, the same looks at the same moments every run, its longer looks toward the camera; its
+  glance goes head first, its stretch tips the head back, and while it taps its foot it turns its face out of the
+  screen at the player. Dozing and out of breath, the head is left alone.
+- **Engine**: the new reaction is `head` (`{ lively: { head: false } }` leaves it out, and the hero then looks
+  exactly as it did in 0.130.0). It is the rig's `lookAt`, carried in `rigState()`: a `lookAt` of the game's wins
+  (`hero.rigState({ lookAt: coin })`), and `lookAt: null` holds the head ahead. It moves nothing: the body, its
+  reactions and every joint are as they were. A Mover that the game turns itself (it runs one way and faces
+  another) gets no lead of the head.
+- **Engine**: `lookAt: 'camera'` for any figure: it looks out of the screen at the player, by the view it was last
+  drawn in. Side on it turns its face to you, from right above it tips its head back, and before it has ever been
+  drawn it looks ahead.
+- **Engine**: fixed: a figure that looked at something behind it before it was first drawn could keep its head over
+  the shoulder the camera does not see. It now holds to one shoulder until there is a camera, then comes round to
+  the camera's.
+- **Engine**: a kit carries the head turn when its game asks for a lively body, as well as when it writes `lookAt`.
+  The kits in the repository do not ask, so they grow only by the API card's new lines and, in the three with the
+  Platformer, its share of the reaction (124 to 702 bytes each). The agent edition does not have the head turn or
+  the lively reactions.
+- **Tools**: `tools/lively-head-test.mjs` (87 checks: off unless asked, in the air, at a drop ahead and behind, each
+  body's own looks, the lead of a turn for quick and slow bodies, the idle looks and each fidget in all six views,
+  the game's own `lookAt` winning, the same run and the same joints with the head and without over 57600 random
+  steps, and every number a number), run by `npm run test:lively-head` and by `npm test`. It needs no browser.
+- **Docs**: `AI_GUIDE.md` and `API.md` describe the lively head and `'camera'`.
 
 ## 0.130.0 (2026-12-12)
 

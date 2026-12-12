@@ -1,5 +1,5 @@
 /*!
- * my-3D2dge v0.130.1  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.132.1  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -87,7 +87,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.130.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.132.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -337,7 +337,7 @@ Object.assign(E, { clamp, lerp, approach, ease, wrap, wrapDiff, angDiff, lerpAng
    world, under the overlays; rot(spr, a, steps): a sprite turned (section 2b); frame(game, shx, shy): a split screen's
    viewports drawn (section 10j); pose(dt, s): the traversal moves' poses, on the rig (this; section 16c); pause(shell, acts):
    the pause menu's Save and Load (section 10k); FADES: the transitions by name (game.go's fade) */
-const HOOKS = { input: [], step: [], enter: [], draw: [], rot: null, frame: null, pose: null, head: null, pause: null }, FADES = {};
+const HOOKS = { input: [], step: [], enter: [], draw: [], rot: null, frame: null, pose: null, head: null, gaze: null, pause: null }, FADES = {};
 
 /* =============================================================================
  * 1b. MORE EASINGS  the rest of Penner's set, beside the core's (E.ease): in a section of its own, so a kit whose game eases
@@ -5731,8 +5731,9 @@ E.knockback = (from, target, speed = 160, up = 0) => {
  * 11b. HEAD TURN  a Humanoid's head turns to look at something, the hero's and anyone else's:
  *      rig.update(dt, hero.rigState({ lookAt: coin }))        guard.update(dt, { x, y, z, facing, lookAt: hero })
  *    lookAt: a thing ({ x, y, z }: one with a height h is looked at near its top, another rig at its head), a world
- *    point [x, y, z], a ground direction [dx, dy] (as E.Blob's look) or { yaw, pitch }, radians from straight ahead
- *    (yaw + toward the right hand, pitch + up). The head eases there and eases back when the key is gone (about a
+ *    point [x, y, z], a ground direction [dx, dy] (as E.Blob's look), { yaw, pitch }, radians from straight ahead
+ *    (yaw + toward the right hand, pitch + up), or 'camera': out of the screen, at the player (the way the rig was
+ *    last drawn from: side on it turns its face to you, seen from above it tips its head back). The head eases there and eases back when the key is gone (about a
  *    third of a second each way), as far as a neck turns: 72 degrees to a side, 40 up, 34 down. For something behind
  *    it looks over the shoulder the camera sees, and stays on that side until the thing is clearly on the other; for
  *    something right overhead or underfoot it tips and hardly turns.
@@ -5740,7 +5741,11 @@ E.knockback = (from, target, speed = 160, up = 0) => {
  *    moves (rig.J is as it was), so every pose, attack and clip keeps its shape. It lets go while the body is not
  *    upright (a roll, a dive, a swim, a crawl, knocked down), in a flinch and while a motion clip plays.
  *    rig.headYaw and rig.headPitch: where the head is turned now, radians (a game may read them: is it looking yet?).
- *    Write the key as an option ({ lookAt: thing }): that is how a kit's build knows to keep this section.
+ *    A lively body's head moves by itself (the reaction 'head' of sections 16c and 17g: new E.Platformer({ lively:
+ *    true }), new E.Mover({ lively: true })): its rigState() carries a lookAt of its own. A lookAt of the game's wins
+ *    (hero.rigState({ lookAt: coin })), and lookAt: null holds the head ahead.
+ *    Write the key as an option ({ lookAt: thing }), or ask for a lively body: that is how a kit's build knows to keep
+ *    this section.
  * ============================================================================= */
 const HEAD_YAW = 1.25, HEAD_UP = .7, HEAD_DOWN = .6, HEAD_W = 13;   // (the neck's limits, radians; the ease's rate, per second)
 // a spring with no overshoot, solved exactly (the same turn at any frame rate): [x, v] after dt on the way to t
@@ -5755,16 +5760,22 @@ HOOKS.head = function (dt, s) {
   if (w > 0) {
     const arr = Array.isArray(L), base = this.facing + this.spin;
     let near = 1;
-    if (arr ? L.length > 2 : L.yaw === undefined && L.pitch === undefined) {   // a point, or a thing: its head, or near its top
+    if (L === 'camera') { const v = this.lastView, cp = v ? v.pitchDeg * DEG : 0; if (v && cp < 1.5) ty = angDiff(base + (this._cheat || 0), Math.atan2(v.fy, v.fx)); tp = cp; }   // out of the screen: the way the view was drawn from last (ahead until it has been drawn)
+    else if (arr ? L.length > 2 : L.yaw === undefined && L.pitch === undefined) {   // a point, or a thing: its head, or near its top
       const hd = J.head, cb = Math.cos(base), sb = Math.sin(base), sz = o.size, tz = arr ? +L[2] || 0 : (+L.z || 0) + (L.J && L.J.head && L.o ? L.J.head[2] * (+L.o.size || 1) : (+L.h || 0) * .8);   // (its head in the world, by the body's own frame: the drawing's turn toward the camera is not a place)
       const dx = (arr ? +L[0] : +L.x) - this.x - (hd[0] * cb - hd[1] * sb) * sz, dy = (arr ? +L[1] || 0 : +L.y || 0) - this.y - (hd[0] * sb + hd[1] * cb) * sz, d = Math.hypot(dx, dy);
       ty = d > .5 ? angDiff(base, Math.atan2(dy, dx)) : this._hdRaw || 0; tp = Math.atan2(tz - this.z - hd[2] * sz, Math.max(d, 2));   // (right over or under it: the turn it had)
       near = clamp((d / sz - 1.5) / 4, 0, 1);   // (nearly overhead or underfoot: the side it is on hardly matters, so the head hardly turns, and right over it not at all)
     } else if (arr) ty = angDiff(base, Math.atan2(+L[1] || 0, +L[0] || 0));
-    else { ty = +L.yaw || 0; tp = +L.pitch || 0; }
+    else { ty = (+L.yaw || 0) * (L._cam ? this._camSide || 1 : 1); tp = +L.pitch || 0; }   // (_cam, a lively body's glance: + is the side the camera sees)
     if (!isFinite(ty + tp + near)) { ty = tp = 0; near = 1; }   // (a target with no place: straight ahead, never a NaN head)
     // behind it: over the shoulder it is already turned to, else the one the camera sees
-    if (Math.abs(ty) > 2.6) ty = (this._hdSide || (this._hdSide = Math.abs(y) > .2 ? Math.sign(y) : this._camSide || Math.sign(ty) || 1)) * Math.abs(ty); else this._hdSide = 0;
+    if (Math.abs(ty) > 2.6) {
+      const sd = this._hdSide || (Math.abs(y) > .2 && !this._hdBlind ? Math.sign(y) : this._camSide);
+      if (sd) { this._hdSide = sd; this._hdBlind = 0; }
+      else this._hdBlind = this._hdBlind || (Math.abs(y) > .2 ? Math.sign(y) : Math.sign(ty) || 1);   // (never drawn yet: no camera to choose by, so the nearer shoulder, held to until there is one; then it comes round to the camera's)
+      ty = (sd || this._hdBlind) * Math.abs(ty);
+    } else this._hdSide = this._hdBlind = 0;
     this._hdRaw = ty;
     ty = clamp(ty, -HEAD_YAW, HEAD_YAW) * w * near; tp = clamp(tp, -HEAD_DOWN, HEAD_UP) * w;
   }
@@ -5772,6 +5783,29 @@ HOOKS.head = function (dt, s) {
   if (!ty && Math.abs(a[0]) < .003 && Math.abs(a[1]) < .05) a[0] = a[1] = 0;   // (back to rest: exactly ahead again)
   if (!tp && Math.abs(b[0]) < .003 && Math.abs(b[1]) < .05) b[0] = b[1] = 0;
   this.headYaw = a[0]; this._hdVy = a[1]; this.headPitch = b[0]; this._hdVp = b[1];
+};
+// where a lively body left to itself looks: the reaction 'head' of the Platformer (section 16c) and the Mover (17g).
+// b: the body; st: the rig state its reactions made (what it is doing), or null; own: the body's own answer (down a
+// drop, up where the player looks), which wins; lead: how far its head leads a turn, radians. It returns st, with a
+// lookAt where the head has somewhere to look
+HOOKS.gaze = (b, st, own, lead = 0) => {
+  let L = own || null; st = st || {};
+  if (!L && !st.doze && !st.pant) {
+    const F = b.fidget, u = b._lvU || 0, i = b.idle || 0;
+    if (st.flail) L = { pitch: -.5 };   // a long fall: down at what is coming
+    else if (st.push) L = { pitch: -.3 };   // its head down, shoving
+    else if (F === 'stretch') L = { pitch: .5 * (st.stretch || 0) };
+    else if (F === 'tap') L = 'camera';   // tapping its foot, at whoever keeps it waiting
+    else if (F === 'glance') L = { yaw: .4 * Math.cos(u * TAU) * Math.sin(Math.min(1, u) * Math.PI) };   // the head goes first, the body after it
+    else if (!b.onGround) L = { yaw: lead, pitch: clamp(b.vz / (b.jumpSpeed || b.jump || 300), -1, 1) * (b.vz > 0 ? .45 : .55) };   // up as it rises, down at its landing as it falls
+    else if (lead) L = { yaw: lead };
+    else if (i > 1.7) {   // left alone it looks about: every 1.7 seconds somewhere else, or ahead again (the same looks at the same moments, run after run); its longer looks go the camera's way, since the other way shows the back of its head
+      const h = Math.sin(Math.floor(i / 1.7) * 91.7) * 9301.3, r = h - Math.floor(h), q = r * 37 % 1;
+      L = r < .42 ? null : r < .6 ? { yaw: .5 + .35 * q, pitch: .1 - .2 * q, _cam: true } : r < .78 ? { yaw: -.3 - .1 * q, pitch: .2 * q - .1, _cam: true } : r < .87 ? { yaw: .4 * q - .2, pitch: .32, _cam: true } : r < .93 ? { pitch: -.35 } : 'camera';
+    }
+  }
+  if (L) st.lookAt = L;
+  return st;
 };
 // the details drawn round the head (Sp(J.head, forward, right, up): the face, hair, ears, hats) turn with it, about the
 // top of the neck; a head that is not turned draws through the same function as before
@@ -7672,6 +7706,10 @@ E.Platformer = Platformer;
  *                crouch (landedHard: true that step; hardFall: the seconds that takes, .7)
  *      wall      a body with wallJump slides down a wall with a hand and a foot on it (wallSliding: the wall's side), and
  *                its jump off the wall kicks away instead of flinching
+ *      head      its head has a life of its own (section 11b's lookAt): it tips up as the body rises and down at its
+ *                landing as it falls, looks down a drop it teeters at (over its shoulder for one behind it), up or
+ *                down with the key held, about it while it is left alone, and out at the player while it taps its foot.
+ *                A lookAt of the game's wins: hero.rigState({ lookAt: coin })
  *    grab (true; { down: false }: the down key does not set the thing down) gives it hands. take(thing) picks up a box
  *    in reach ({ x, z, w, h }: a crate, a bomb, a stunned enemy's body) and lifts it over its head; it then runs at
  *    holdSpeed, jumps as ever and does no trick, crouch or climb. toss() throws the thing (ahead, or straight up with up
@@ -7988,9 +8026,16 @@ Object.assign(Platformer.prototype, {
     this.falling = free && !g && this.vz < 0 && !this.wallSliding && this._lvOn('land') ? (this.falling || 0) + dt : 0;
     if (!g) this._lvV = this.vz;
     this._lvG = g; this._lvKT -= dt; this._lvHard -= dt; this._lvKick -= dt;
+    this._lvUD = free ? (c.up ? 1 : c.down ? -1 : 0) : 0;   // (up or down held: where its head looks, the reaction 'head')
   },
-  // the rig's state for the reactions
+  // the rig's state for the reactions: how it stands, and where its head looks (the reaction 'head': section 11b)
   _lvRig() {
+    const st = this._lvPose();
+    if (!HOOKS.gaze || !this._lvOn('head')) return st;
+    const te = this.teetering * this.facing, ud = this._lvUD || 0;   // (down the drop: ahead of it, or over its shoulder)
+    return HOOKS.gaze(this, st, te ? { yaw: te > 0 ? 0 : Math.PI, pitch: -.5 } : this.looking ? { pitch: .45 } : this.wallSliding || (this._lvHard > 0 && this.onGround) ? { pitch: -.4 } : ud ? { pitch: .4 * ud } : null);
+  },
+  _lvPose() {
     if (this._lvKick > 0 && this.stun <= .12) return { hurt: false, reach: true };
     if (this.wallSliding) return { wallslide: this.w / 2, air: false };
     if (this.pushing) return { push: this.w / 2, run: .4 };
@@ -8670,7 +8715,8 @@ E.Action = Action;
  *    HANDS (grab: true): take(thing) picks up a body in reach and lifts it over its head, toss() throws it, putDown()
  *    sets it down: section 17f.
  *    REACTIONS (lively: true): it leans into a wall it runs at, teeters at the edge of a drop, holds its arms out along a
- *    beam, catches its breath when its stamina runs out, fidgets when left alone and flails in a long fall: section 17g.
+ *    beam, catches its breath when its stamina runs out, fidgets when left alone, flails in a long fall, and its head
+ *    looks where it is going: section 17g.
  *    HITS: knock(from) is a hit that lands: it is shoved back and flinches (stun); knock(from, { down: true }) throws it
  *    onto its back (downed) and it gets up again. Hits miss while it recovers and for a moment after (invulnerable,
  *    mercy): section 17h.
@@ -9234,8 +9280,13 @@ Object.assign(Mover.prototype, {
  *      fall      a long fall flails (falling: seconds it has been falling; past half a second the arms wheel)
  *      tired     once it has run out of stamina (exhausted), where it stops it bends over with its hands on its knees
  *                until most of its breath is back (panting)
- *    Sneaking, carrying, a trick, an action, a wall held, a glide and a hit's flinch show none of them. The edge of a
- *    drop is one deeper than dropMin (8).
+ *      head      its head has a life of its own (section 11b's lookAt): steered another way than it faces, the head
+ *                turns there before the body has come round (a game that sets facing itself gets none of that); it tips
+ *                up as the body rises and down at its landing as it falls, looks down a drop it teeters at and at its
+ *                feet on a beam, about it while it is left alone, and out at the player while it taps its foot. A
+ *                lookAt of the game's wins: hero.rigState({ lookAt: coin })
+ *    Sneaking, carrying, a trick, an action, a wall held, a glide and a hit's flinch show none of them, but the head: it
+ *    leads a turn and tips in the air while sneaking or carrying too. The edge of a drop is one deeper than dropMin (8).
  * ============================================================================= */
 if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the reactions are its poses: a kit without the Platformer keeps them for these)
 Object.assign(Mover.prototype, {
@@ -9284,9 +9335,19 @@ Object.assign(Mover.prototype, {
     this.fidget = fd;
     /** falling: seconds it has been falling free (past half a second it flails) (section 17g: lively) */
     this.falling = free && !g && this.vz < 0 && this._lvOn('fall') ? (this.falling || 0) + dt : 0;
+    this._lvF = this.facing;   // (the way its own step left it facing: a game that turns it itself gets no lead of the head)
   },
-  // the rig's state for the reactions (extra: the game's own, which wakes it)
+  // the rig's state for the reactions: how it stands, and where its head looks (the reaction 'head': section 11b)
   _lvRig(extra) {
+    const st = this._lvPose(extra);
+    if (!HOOKS.gaze || !this._lvOn('head')) return st;
+    const f = this.facing, T = this.teetering, mx = this._lvX || 0, my = this._lvY || 0;
+    let lead = 0;   // steered another way than it faces, its head is turned there first
+    if (f === this._lvF && Math.hypot(mx, my) > .08 && !this.pushing) { const d = angDiff(f, Math.atan2(my, mx)); lead = clamp(d * .85, -1.1, 1.1) * clamp(Math.abs(d) / (this.turn * .3), 0, 1); if (Math.abs(lead) < .1) lead = 0; }   // (less of it as the body's own turn nears its end: a quick body's head does not swing past the way it is going)
+    return HOOKS.gaze(this, st, T ? [this.x + T[0] * 16, this.y + T[1] * 16, this.z - 14] : this.balancing ? { yaw: lead, pitch: -.32 } : null, lead);
+  },
+  // (extra: the game's own, which wakes it)
+  _lvPose(extra) {
     if (extra && (extra.attack || extra.pose)) { this.idle = 0; this.fidget = null; }
     const f = this.facing, P = this.pushing, T = this.teetering;
     if (P) return { push: clamp((P.x - this.x) * Math.cos(P.facing) + (P.y - this.y) * Math.sin(P.facing), 3, 9), run: .4, facing: P.facing };
