@@ -1,4 +1,4 @@
-# my-3D2dge API index (v0.121.3)
+# my-3D2dge API index (v0.126.1)
 
 Every public name in `engine/my-3d2dge.js` and its modules (`engine/modules/`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: `new E.Game({ expand })`). Written by `node tools/api-index.mjs` from the engine itself; `doctrine-check` fails when a public name has no description here. Search it for a name; `API.md` and the agent edition's header are the overviews. † marks a name the agent edition (`my-3d2dge-agent.js`) doesn't have.
 
@@ -77,40 +77,40 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 911 Texture helpers for floortex functions
 - 922 Platform map; E.PlatformMap: level
 - 956 Platformer; E.Platformer: hero
-- 997 Body; E.Body: body
-- 1017 Actions; E.Action: action
-- 1039 17c. Mover; E.Mover: mover
-- 1078 17d. Perception; E.Suspicion: suspicion
-- 1095 Bullets; E.Bullets: shots
-- 1115 Spatial hash; E.SpatialHash: grid
-- 1125 Audio; game.audio
-- 1159 Backdrops; E.Backdrop: backdrop
-- 1167 21c. Props
-- 1172 21e. Shapes
-- 1184 Ui; E.Dialog: talk, E.Menu: menu
-- 1246 21d. Shell; E.Shell: shell
-- 1275 Gpu lighting (webgpu); game.gpu
-- 1296 Sessions
-- 1306 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1341 Module click: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory (engine/modules/click.js); E.Click: click, E.Walkbox: walkbox
-- 1386 Module drive: cars on the ground plane, a race round a track, the drivers who race it (engine/modules/drive.js); E.Car: car, E.Race: race
-- 1425 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1431 Module fight: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training (engine/modules/fight.js); E.FightAI: fightai, E.FightSelect: fightselect, E.FightStage: fightstage, E.Fighter: fighter, E.Match: match
-- 1512 Module gen: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed (engine/modules/gen.js)
-- 1523 Module grid: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns (engine/modules/grid.js); E.Fog: fog, E.Grid: grid, E.GridMover: gridmover, E.Turns: turns
-- 1582 Module mesh: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection (engine/modules/mesh.js); E.Mesh: mesh
-- 1592 Module mga: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code) (engine/modules/mga.js)
-- 1599 Module mode7: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance (engine/modules/mode7.js); E.Mode7: mode7
-- 1625 Module physics: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through (engine/modules/physics.js); E.Physics: physics
-- 1654 Module rewind: time run backwards: the game's state kept a moment at a time, walked back on request (engine/modules/rewind.js); E.Rewind: rewind
-- 1664 Module rhythm: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway (engine/modules/rhythm.js); E.Rhythm: rhythm
-- 1696 Module road: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels (engine/modules/road.js); E.Road: road
-- 1715 Module rooms: a world of rooms joined at their edges, the map of what was explored, gates and saves (engine/modules/rooms.js); E.World: world
-- 1744 Module rpg: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters (engine/modules/rpg.js); E.RPG: rpg
-- 1763 Module songs: the songbook: the kits' best songs and more, and jingles, tagged by mood (engine/modules/songs.js)
-- 1771 Module story: dialogue as data, flags and values, a quest log and emote balloons (engine/modules/story.js); E.Story: story
-- 1800 Module strategy: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays (engine/modules/strategy.js); E.Clock: clock, E.Strategy: strategy
-- 1847 Module terrain: destructible ground in the side plane: carved and added, walked on, drawn in chunks (engine/modules/terrain.js); E.Terrain: terrain
+- 1002 Body; E.Body: body
+- 1024 Actions; E.Action: action
+- 1046 17c. Mover; E.Mover: mover
+- 1099 17d. Perception; E.Suspicion: suspicion
+- 1116 Bullets; E.Bullets: shots
+- 1136 Spatial hash; E.SpatialHash: grid
+- 1146 Audio; game.audio
+- 1180 Backdrops; E.Backdrop: backdrop
+- 1188 21c. Props
+- 1193 21e. Shapes
+- 1205 Ui; E.Dialog: talk, E.Menu: menu
+- 1267 21d. Shell; E.Shell: shell
+- 1296 Gpu lighting (webgpu); game.gpu
+- 1317 Sessions
+- 1327 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1362 Module click: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory (engine/modules/click.js); E.Click: click, E.Walkbox: walkbox
+- 1407 Module drive: cars on the ground plane, a race round a track, the drivers who race it (engine/modules/drive.js); E.Car: car, E.Race: race
+- 1446 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1452 Module fight: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training (engine/modules/fight.js); E.FightAI: fightai, E.FightSelect: fightselect, E.FightStage: fightstage, E.Fighter: fighter, E.Match: match
+- 1533 Module gen: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed (engine/modules/gen.js)
+- 1544 Module grid: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns (engine/modules/grid.js); E.Fog: fog, E.Grid: grid, E.GridMover: gridmover, E.Turns: turns
+- 1603 Module mesh: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection (engine/modules/mesh.js); E.Mesh: mesh
+- 1613 Module mga: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code) (engine/modules/mga.js)
+- 1620 Module mode7: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance (engine/modules/mode7.js); E.Mode7: mode7
+- 1646 Module physics: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through (engine/modules/physics.js); E.Physics: physics
+- 1675 Module rewind: time run backwards: the game's state kept a moment at a time, walked back on request (engine/modules/rewind.js); E.Rewind: rewind
+- 1685 Module rhythm: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway (engine/modules/rhythm.js); E.Rhythm: rhythm
+- 1717 Module road: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels (engine/modules/road.js); E.Road: road
+- 1736 Module rooms: a world of rooms joined at their edges, the map of what was explored, gates and saves (engine/modules/rooms.js); E.World: world
+- 1765 Module rpg: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters (engine/modules/rpg.js); E.RPG: rpg
+- 1784 Module songs: the songbook: the kits' best songs and more, and jingles, tagged by mood (engine/modules/songs.js)
+- 1792 Module story: dialogue as data, flags and values, a quest log and emote balloons (engine/modules/story.js); E.Story: story
+- 1821 Module strategy: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays (engine/modules/strategy.js); E.Clock: clock, E.Strategy: strategy
+- 1868 Module terrain: destructible ground in the side plane: carved and added, walked on, drawn in chunks (engine/modules/terrain.js); E.Terrain: terrain
 
 ## The engine object (E = My3D2dge)
 
@@ -119,7 +119,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.build: "dev-build"`: the commit this copy was built from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07')
 - `E.current: null`: the latest game made (My3D2dge.current, for tools and tests)
 - `E.name: "my-3D2dge"`: the engine's name, 'my-3D2dge'
-- `E.version: "0.121.3"`: the release (package.json, written everywhere by node tools/version.mjs)
+- `E.version: "0.126.1"`: the release (package.json, written everywhere by node tools/version.mjs)
 - `E.versionLabel()`: 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports
 - `E.warn(key, msg)`: one console warning per distinct problem, prefixed so tools (and people) can spot engine advice: warn(key, message)
 
@@ -751,7 +751,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `rig.land(strength = 1)` †: a heavy landing: knees bend deep and spring back over a moment; strength 1 or more drops a hand to the ground (a three-point landing), .3-.6 is a soft one. Call it on the step the body lands
 - `rig.solvePose()`: set the joints J from the rig's state this step (update and setPose call it); a clip player may wrap it on one rig: const base = rig.solvePose; rig.solvePose = function () { base.call(this); ...move J... }
 - `rig.tip()`: world position of the weapon tip (sword tip, gun muzzle, staff orb)
-- `rig.update(dt, s = {})`: s: { x, y, z, vx, vy, facing, dash, hurt, attack, air, point } air: true while jumping or falling (legs tuck), point: true to hold the weapon hand forward (aiming a gun) attack: { spec, phase: 'wind' | 'active' | 'recover', u: 0..1 }. spec.kick = true swings the right foot instead of the hand also aim (radians up), crouch, sprint, climb, hang (hangZ: the top it hangs from, above the feet), flip: 0..1 (a roll), pose: 'cheer' | 'cast' | 'guard' | 'kneel' | 'crouch' | 'wave' | 'hips' | 'down' | 'die' | 'block' or one of E.Humanoid.pose's, tilt (radians: the whole body forward about the feet, a dive) and roll (sideways), stance: 'guard' | 'ready', down: 0..1, vz (with climb: the climbing speed), land: k (a heavy landing), expr: 'smile' | 'shout' | 'angry' | 'wince', run: 0..1 (run in place)
+- `rig.update(dt, s = {})`: s: { x, y, z, vx, vy, facing, dash, hurt, attack, air, point } air: true while jumping or falling (legs tuck), point: true to hold the weapon hand forward (aiming a gun) attack: { spec, phase: 'wind' | 'active' | 'recover', u: 0..1 }. spec.kick = true swings the right foot instead of the hand also aim (radians up), crouch, sprint, climb, hang (hangZ: the top it hangs from, above the feet), flip: 0..1 (a roll; below 0: backward, a backflip; tuck: 0..1 how tight; aerial: true in the air, about the body's middle), spin (radians: the body turned about its upright axis, a twist), pose: 'cheer' | 'cast' | 'guard' | 'kneel' | 'crouch' | 'wave' | 'hips' | 'down' | 'die' | 'block' or one of E.Humanoid.pose's, tilt (radians: the whole body forward about the feet, a dive) and roll (sideways), stance: 'guard' | 'ready', down: 0..1, vz (with climb: the climbing speed), land: k (a heavy landing), expr: 'smile' | 'shout' | 'angry' | 'wince', run: 0..1 (run in place)
 - `rig.worldOffset(p)`: where a point in the rig's own frame ([forward, right, up]; a joint such as rig.J.head, or one offset from it) sits, in world units from the rig's feet: add rig.x, y, z for the world point, or project it to draw at a joint
 - `rig.C`: its colors (skin, hair, cloth, pants, boot, belt, cape, capeIn, metal, hilt, eye, ...), the defaults with o.colors over them; change one and it shows at the next draw
 - `rig.J`: its joints this step in its own frame ({ hipL, kneeL, footL, shC, head, handR, ... }; rig.worldOffset(J.handR) gives one in the world)
@@ -820,7 +820,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.bounds(view)`: projected pixel bounds of the whole map for this view, { x0, y0, x1, y1 } with an 8-pixel margin (camera clamping: game.cam.bounds = v => map.bounds(v))
 - `map.cell(cx, cy)`: the wall type id at a cell (0 = floor, -1 outside the map)
 - `map.center(cx, cy)`: the world point at a cell's center
-- `map.collide(b)`: push a circle { x, y, r } out of walls. If the body has a number z, walls lower than z + step (default 2) do not block it (it is standing or jumping above them). Returns true when it touched a wall.
+- `map.collide(b)`: push a circle { x, y, r } out of walls. If the body has a number z, walls lower than z + step (default 2) do not block it (it is standing or jumping above them), and blocked floor stops it only at floor level. A body whose centre is in a wall leaves by the nearest side open to it. Returns true when it touched a wall.
 - `map.drawFloor(r)`: draw the baked floor (first thing in draw, after r.sky); walls come from queueWalls(r)
 - `map.drop(from, dir, o = {})`: what lies past the edge ahead: the first drop of more than step within reach (default 12) of `from` in direction dir, and the ground a body of its radius lands on just past it: { x, y, z, fall } or null (no edge, or a wall first). AI that won't walk off roofs, hop-downs, fall warnings
 - `map.fill(cx, cy, w, h, id)`: put wall type id in every cell of a w x h block of cells (0 clears them): build maps in code
@@ -957,9 +957,12 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 - `new E.Platformer(o = {}) → hero`: a side-scroller character body with modern, forgiving controls (coyote time, jump buffering, variable jump height, optional double jump, wall jump, dash, ladders, knockback). const hero = new E.Platformer({ x, z, w: 8, h: 22 }); update: hero.update(dt, level, game.input) (or an intent object for enemies: { x: -1..1, jump, jumpPressed, up, down, dash }) then read hero.onGround, hero.jumped, hero.landed, hero.facing (1 or -1), hero.climbing, hero.air draw a Humanoid with rig.update(dt, hero.rigState()) Units: world units per second. One tile = 16. A 285 jump with gravity 800 clears about 3 tiles.
 - `hero.knock(dir, speed = 130, up = 170, stun = .3)`: push the body (getting hit): dir = -1 / 1
+- `hero.putDown()` †: set what it holds down on the ground just ahead (behind, when a wall is in the way). Returns the thing, or null when it holds nothing, stands on nothing or has no room for it
 - `hero.release(up = 0)` †: let go of a swing, keeping its speed (up: an extra upward speed)
 - `hero.rigState(extra)`: state for Humanoid.update: rig.update(dt, hero.rigState({ attack }))
 - `hero.swingFrom(x, z, len)` †: hang from a point (a grapple's hook, a whip's ring): a pendulum from (x, z) to its hands, len long (the distance now by default); left and right pump it, jump lets go with its speed (release() does too)
+- `hero.take(thing, reach = 6)` †: pick up a thing within reach of its side (grab: true; reach: 6): any box { x, z, w, h } with x its middle and z its foot, as a body's are (a crate, a bomb, a stunned enemy's body). It stands on the ground, turns to the thing and lifts it over its head. Returns true when it took hold: holding is then the thing, and thing.heldBy the body. Until it lets go it runs at holdSpeed (.8 of its run) and does no trick, crouch or climb; toss() throws the thing and putDown() (or down, on the ground) sets it down; catching a ledge, bars or a ladder, swimming and a knock let go of it
+- `hero.toss(o = {})` †: throw what it holds: ahead and a little up (with up held: straight up), or at o.vx, o.vz. The thing is thrown (thing.thrown: the body) with its speed; an E.Platformer flies on it until it lands or meets a wall (crashed: the thrower, that one step). Returns the thing, or null when it holds nothing or is still lifting it
 - `hero.update(dt, level, ctl = {}, solids)`: move it one step: ctl is game.input or an intent { x: -1..1, jump, jumpPressed, up, down, dash } (enemies, bots); solids: moving platforms [{ x, z, w, h, vx, vz }] to stand on
 - `hero.accel = 900`, `hero.airAccel = 650`, `hero.decel = 1100`: how fast it speeds up and slows down on the ground and in the air
 - `hero.air = false`: in the air, not climbing
@@ -979,8 +982,10 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `hero.h = 22`, `hero.w = 8`: its box (x is its center, z its feet)
 - `hero.hanging` †: the ledge it hangs from ({ dir, top, cx }), or null
 - `hero.hitWall`: keep wall contact while holding toward it
+- `hero.holding` †: the thing it holds, or null
 - `hero.jump = 285`: the jump's starting speed
 - `hero.jumped = false`, `hero.landed = false`: it jumped or landed this step
+- `hero.lifting` †: true while it lifts the thing or sets it down (it stands still)
 - `hero.maxFall = 330`: the fastest fall
 - `hero.onBars` †: the bars it hangs from ({ z }), or null
 - `hero.onGround = false`: standing on something
@@ -996,12 +1001,13 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 17. Body
 
-- `new E.Body(o = {}) → body`: new E.Body({ x, y, r: 5, ... })
+- `new E.Body(o = {}) → body`: new E.Body({ x, y, r: 5, ... }); heldBy: the mover carrying it (an E.Mover with grab: it rides in those hands and its own update leaves it there)
 - `body.jump(v = 220)`: leave the ground with upward speed v (only when standing). Returns true if it jumped
 - `body.push(ix, iy, iz = 0)`: add an impulse (knockback, explosion): push(vx, vy, vz)
 - `body.update(dt, map)`: move it one step: speed, friction, walls (map.collide: lower walls are walked onto), gravity and the ground under it (map.groundAt)
 - `body.bounce = 0`: 0..1, how much speed it keeps off walls and the floor
 - `body.bounced = false`: it hit the ground and bounced up this step (dust, a thud)
+- `body.crashed` †: that mover, the one step its flight ends, on the ground or at a wall
 - `body.friction = 0`: slows vx and vy per second (0 = none)
 - `body.gravity = 700`: pulls z down (world units per second squared)
 - `body.groundZ = 0`: the height of what is under it
@@ -1011,6 +1017,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `body.onGround = true`: standing
 - `body.r = 5`: its radius
 - `body.step = 2`: the height it walks up without jumping (E.HEIGHTS.step)
+- `body.thrown = null` †: the mover that threw it, while it flies (a touch on an enemy then is a hit)
 - `body.vx = 0`, `body.vy = 0`, `body.vz = 0`: its speed, world units per second
 - `body.x = 0`, `body.y = 0`, `body.z = 0`: its position (z = feet)
 
@@ -1039,13 +1046,19 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 ## 17c. Mover
 
 - `new E.Mover(o = {}) → mover`: new E.Mover({ x, y, z, r: 5, ... }): any of its fields, below, as options. An E.Body: it has body.jump, push and the body's fields too
-- `mover.dodge(dir, dist = 34)` †: a dodge roll toward dir (an angle or [dx, dy]; default its facing) when it stands free. Returns the action, or null
+- `mover.dive(dir)` †: throw itself forward into a dive (acrobatics: section 17e), toward dir (an angle or [dx, dy]; default its facing): in the air, or off the ground it stands on. It lands sliding on its front; a jump then rolls it out onto its feet. Returns true when it dived
+- `mover.dodge(dir, dist = 34)` †: a dodge roll toward dir (an angle or [dx, dy]; default its facing) when it stands free and out of the hazard, dist far (34) or as far as the walls of the map it steps on leave it. Returns the action, or null
 - `mover.play(name, o = {})` †: start an action now (E.ACTIONS name, its options): it moves the body until it ends
+- `mover.putDown()` †: set what it holds down on the floor just ahead (behind, when there is no room ahead). Returns the thing, or null when it holds nothing, is in the air or has no free floor for it
 - `mover.respawn()` †: back to the last safe spot (after water, a pit, a fall it shouldn't survive)
 - `mover.rigState(extra)` †: the rig state: rig.update(dt, hero.rigState({ attack })): its motion, crouch, sprint and landing, or the playing action's pose; extra is merged over it
+- `mover.take(thing, reach = 8)` †: pick up a thing in reach (grab: section 17f; reach: 8 past the two radii): any { x, y, z, r, h } with z its foot, as an E.Body has them (a crate, a pot, a bomb, a stunned guard), on the ground or in the air beside it (a catch). It stands on the ground, turns to the thing and lifts it over its head. Returns true when it took hold: holding is then the thing, and thing.heldBy the mover
+- `mover.toss(o)` †: throw what it holds (grab): ahead and a little up, or as o says: { dir: an angle or [dx, dy], speed, up: its upward speed, at: a spot or a body ([x, y, z] or { x, y, z }) the throw's arc comes down on }. The thing leaves with that speed and thing.thrown is the mover; an E.Body flies on with its own update, and thing.crashed is the mover the step it lands or meets a wall. Returns the thing, or null when it holds nothing or is still lifting it
 - `mover.update(dt, map, ctl = {}, view)` †: one step. ctl: game.input (needs the actions move, jump, and sprint / crouch if it has them; screen directions turn into ground ones through view, the game's by default) or an intent { move: [dx, dy], sprint, crouch, jumpPressed }
 - `mover.accel = 700`, `mover.airAccel = 260` †: how fast it gets there
+- `mover.acrobatics = false` †: the jumps a run strings together (true: all of them; { dive: false } leaves one out: section 17e)
 - `mover.action = null` †: the E.Action playing, or null
+- `mover.bonked = false` †: a dive met a wall this step
 - `mover.buffer = .12` †: seconds a jump press is kept
 - `mover.climb = true` †: climbs ledges (true)
 - `mover.climbAny = false` †: climbs any wall face (see the section's header)
@@ -1060,17 +1073,25 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.glide = false` †: opens a glide in the air (see the header)
 - `mover.glideMin = 24`, `mover.glideSink = 26`, `mover.glideSpeed = 72` †: how high over the ground it opens, how fast it sinks and flies
 - `mover.gliding = false` †: gliding now
+- `mover.grab = false` †: it has hands (true; { down: false }: crouch does not set the thing down: section 17f)
+- `mover.holding = null` †: the thing it carries, or null
 - `mover.hopMax = 48` †: drops up to this deep are hopped down
 - `mover.hurtAt = 72`, `mover.rollAt = 26` †: fall heights that roll and that hurt
+- `mover.jumpN = 0` †: which jump of a chain this is (1 to 3; 0 on the ground once the chain is over)
 - `mover.jumpSpeed = 220` †: a jump's upward speed
 - `mover.lastSafe = null` †: the last spot it stood safely, for respawn()
 - `mover.lift = 0` †: an updraft's rising speed (a number, or a function of the mover)
+- `mover.lifting = false` †: it is lifting the thing or setting it down (it stands still)
 - `mover.run = 85`, `mover.sneak = 32`, `mover.sprintSpeed = 125`, `mover.walk = 50` †: top speeds (world units a second)
+- `mover.skidding = false` †: it is turning back on its own run
+- `mover.slammed = false` †: a slam landed this step
 - `mover.sprinting = false` †: sprinting now
 - `mover.stamina` †: what is left (full to start)
 - `mover.staminaMax = 0` †: its stamina (0: none)
 - `mover.staminaRegen = 35` †: refilled a second standing
+- `mover.threw = false` †: true the step after a throw
 - `mover.tire` †: { climb, climbJump, glide, sprint } it costs
+- `mover.trick = null` †: the acrobatic move it is in ('double', 'triple', 'long', 'backflip', 'turnflip', 'slam', 'dive', 'slide', 'rollout', 'wallkick'), or null
 - `mover.turn = 14` †: how fast it turns, radians a second
 - `mover.vault = 14` †: walls up to this high are vaulted at a run
 - `mover.wall = null` †: the face it holds on to (map.wall's), or null

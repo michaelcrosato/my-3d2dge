@@ -1,5 +1,5 @@
 /*!
-my-3D2dge AGENT EDITION v0.121.3: the essential engine in one file, for AI coding agents
+my-3D2dge AGENT EDITION v0.126.1: the essential engine in one file, for AI coding agents
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 Retro-modern 2D games drawn entirely by code: no image or sound files, no dependencies, no network.
@@ -389,7 +389,7 @@ only what the game needs; never read one whole. Its home page, index.html, opens
 (function (root) {
 'use strict';
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
-const E = { version: '0.121.3', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
+const E = { version: '0.126.1', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
 // tools/play.mjs), where every page it carries shares the path, the page it plays (?play=<id>) too. href: a recorded
@@ -2821,7 +2821,7 @@ class TileMap {
         if (d >= b.r) continue;
         hit = true;
         if (d < 1e-4) {
-          const open = (x, y) => { const n = this.cell(x, y); return n === 0 ? !this.blocked[y * this.w + x] : zA && n > 0 && this.types[n].h <= b.z + step; };
+          const open = (x, y) => { const n = this.cell(x, y); return n === 0 ? !this.blocked[y * this.w + x] || (zA && b.z > step) : zA && n > 0 && this.types[n].h <= b.z + step; };   // (blocked floor is open to a body above it, as in the rule above)
           const opts = [[b.x - cx * T, -1, 0], [cx * T + T - b.x, 1, 0], [b.y - cy * T, 0, -1], [cy * T + T - b.y, 0, 1]].filter(o2 => open(cx + o2[1], cy + o2[2])).sort((p, q) => p[0] - q[0]);
           if (opts.length) { const [, ox, oy] = opts[0]; if (ox) b.x = ox < 0 ? cx * T - b.r : cx * T + T + b.r; else b.y = oy < 0 ? cy * T - b.r : cy * T + T + b.r; }
           else this._escape(b, zA, step);
@@ -2835,7 +2835,7 @@ class TileMap {
   _escape(b, zA, step) {
     const T = this.T, cx = Math.floor(b.x / T), cy = Math.floor(b.y / T); let best = null, bd = 1e9;
     for (let y = cy - 8; y <= cy + 8; y++) for (let x = cx - 8; x <= cx + 8; x++) {
-      const n = this.cell(x, y); if (n < 0 || (n === 0 && this.blocked[y * this.w + x]) || (n > 0 && !(zA && this.types[n].h <= b.z + step))) continue;
+      const n = this.cell(x, y); if (n < 0 || (n === 0 && this.blocked[y * this.w + x] && !(zA && b.z > step)) || (n > 0 && !(zA && this.types[n].h <= b.z + step))) continue;
       const px2 = clamp(b.x, x * T + b.r, x * T + T - b.r), py2 = clamp(b.y, y * T + b.r, y * T + T - b.r), dd = Math.hypot(px2 - b.x, py2 - b.y);
       if (dd < bd) { bd = dd; best = [px2, py2]; }
     }
@@ -3486,8 +3486,8 @@ class Platformer {
     const feet = { x: this.x, z: this.z - 3, w: 2, h: 3 }, body = { x: this.x, z: this.z, w: 2, h: this.h * .8 };
     const ladHere = level.touching(body, 'ladder'), ladBelow = level.touching(feet, 'ladder');
     if (!this.climbing && ok && ((up && ladHere) || (down && ladBelow && this.onGround))) {
-      const lc = level.cellsTouching(up ? body : feet, 'ladder')[0]; this.climbing = true; this.x = (lc.cx + .5) * level.T; this.vx = 0; this.dashing = 0;
-      if (down) this.z -= 2;
+      const lc = level.cellsTouching(up && ladHere ? body : feet, 'ladder')[0]; this.climbing = true; this.x = (lc.cx + .5) * level.T; this.vx = 0; this.dashing = 0;
+      if (down && !(up && ladHere)) this.z -= 2;   // (onto a ladder from its top; up and down held together is up)
     }
     if (this.climbing) {
       this.vz = (up ? 1 : down ? -1 : 0) * this.climb; this.vx = 0;

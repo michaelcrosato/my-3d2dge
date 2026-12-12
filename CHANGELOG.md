@@ -5,6 +5,142 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.126.1 (2026-12-12)
+
+- **Engine**: the ground views' hero (`E.Mover`) holds up under a long random test. Found by it and fixed: a hop
+  down a ledge could land in deep water or against a taller wall (it now lands where the map lets it stand, and
+  over water it is a plain jump); a landing with the bank crossed in the last step, a climb down a wall into water
+  and a hold let go at water level were not read as a hazard (`inHazard`), and a landing roll or a dodge could
+  start there; a dodge called before the hero's first step rolled through walls; a hero that jumped on its first
+  step had no `lastSafe` to come back to; a hold taken from past a wall face's end turned a corner into the wall;
+  the map's edge could be held, turned onto and climbed, which put the hero and what it carried outside the map;
+  and `map.collide` pushed an airborne body through a whole block when the block's near sides were water (fixed
+  in the agent edition too).
+- **Engine**: a roll a Mover plays by hand (`mover.play('roll', { dir, dist })`) now stops at the walls of the map
+  the Mover steps on, as its dodge and landing roll do; `{ map: null }` is the roll that passes through. A bare
+  `E.Action` roll with no map is unchanged.
+- **Tools**: `tools/mover-sweep-test.mjs` (40 checks: hop downs, deep water, the last safe spot, taking hold of a
+  wall, the map's push out of a wall in both editions, and 294,000 random steps on 14 maps with seven option sets at three step
+  lengths that never leave the hero in a wall, off the map or unflagged in water). `tools/mover-roll-test.mjs` has
+  25 checks. Both are in `npm test` and need no browser.
+- **Docs**: API.md and AI_GUIDE.md say when `inHazard` is set and which rolls stop at walls.
+
+## 0.126.0 (2026-12-12)
+
+- **Animation**: the ground views' hero has hands. `new E.Mover({ grab: true })` gives the top-down, isometric and
+  third-person body `take(thing)` (an `E.Body` in reach: a crate, a pot, a bomb; or another Mover, a stunned guard),
+  which turns to the thing and lifts it over its head; it then carries it at a slower run, jumps with it, throws it
+  with `toss()` (ahead, or `{ dir, speed, up }`, or `{ at: a spot or a body }` for the arc that comes down there, up
+  onto a roof too), catches one flying past, and sets it down with `putDown()` or crouch. A fall that hurts, deep
+  water, an action, a dive and `respawn()` make it let go. `holding`, `lifting` and `threw` say where it is; the
+  thing has `heldBy`, `thrown` while it flies and `crashed` the one step its flight ends. Off by default: a body
+  without it, or with empty hands, moves exactly as before. The rig has the poses (`hold`, `toss`) in every view.
+- **Engine**: a roll no longer passes through walls. The Mover's dodge (`mover.dodge()`) and its landing roll moved
+  the body in a straight line with no wall in their way: into and through a wall, off the map, out over deep water.
+  They now stop at a wall, the map's edge and water and slide along them (a roll played by hand takes the map for
+  that: `mover.play('roll', { dir, dist, map })`). In the open a roll is exactly what it was, and it still rolls off
+  a ledge.
+- **Engine**: an `E.Body` knows it is carried (`heldBy`: its own `update` leaves it in the hands) and reports the
+  end of a throw (`crashed`). A kit keeps the new section (17f) only when its game writes or reads `grab` with a
+  Mover.
+- **Tools**: `tools/mover-grab-test.mjs` (70 checks: taking, carrying, throwing at a spot, setting down, letting go,
+  a catch, a carried mover, an input, the figure's hands, random runs) and `tools/mover-roll-test.mjs` (23 checks: a
+  roll at a wall, the map's edge, water, a slant, a ledge, a landing roll, and 8,340 dodges on random maps at three
+  step lengths that never leave the body where it could not be). Both are in `npm test` and need no browser.
+- **Docs**: API.md and AI_GUIDE.md say how to give the Mover hands, what the game does each step, and that a roll
+  stops at walls.
+
+## 0.125.0 (2026-12-12)
+
+- **Animation**: the ground views' hero has the jump family. `new E.Mover({ acrobatics: true })` gives the top-down,
+  isometric and third-person body the Platformer's moves by the same names: a jump on landing goes higher (a double,
+  then at a run a triple with a somersault), crouch then jump at a run is the long jump, a jump out of a crouch is the
+  backflip, a jump out of a turn is the turn flip, crouch in the air is the ground pound (`slammed`), `mover.dive()`
+  throws it into a slide a jump rolls out of (a wall met head on: `bonked`), and a jump in the air at a wall is the
+  wall kick, off the face and again off the wall across the way, up a shaft. `trick` and `jumpN` say which move it is
+  in; `rigState()` carries the poses in every view. Off by default: a body without it moves exactly as before. With it
+  on, a jump on the flat lands on its feet (the landing roll goes by how far below its take-off the body comes down).
+- **Engine**: a kit keeps the new section (17e) only when its game writes or reads `acrobatics` with a Mover; it then
+  brings the moves' poses with it, without the Platformer.
+- **Tools**: `tools/mover-acrobatics-test.mjs` (in `npm test`, no browser): 60 checks of each move, each switched off
+  by name, the glide, the ledge climb and the input's actions beside them, the figure's joints, and random runs on a
+  map with walls, a shaft and deep water that keep the body over the ground and inside the map.
+- **Docs**: API.md and AI_GUIDE.md say how to turn the moves on, which button each one is, and what to read.
+
+## 0.124.0 (2026-12-12)
+
+- **Animation**: the Platformer's hero can pick things up. `grab: true` gives it `take(thing)` (any box in reach: a
+  crate, a bomb, a stunned enemy's body), which bends to the thing and lifts it over its head; it then carries it at a
+  slower run, jumps with it, throws it with `toss()` (ahead, or straight up with up held, to catch again) and sets it
+  down with `putDown()` or the down key. A ledge caught, a ladder, water and a knock make it let go. `holding`,
+  `lifting` and `threw` say where it is; the thing has `heldBy` and `thrown`, and a thrown `E.Platformer` flies on its
+  speed until it lands or meets a wall (`crashed`, that one step). Off by default: nothing changes for a body without
+  it. The rig has the poses (`hold`, `toss`), with the hands on the thing whatever its size.
+- **Tools**: `tools/grab-test.mjs` (in `npm test`, no browser): 57 checks of taking, carrying, throwing, setting down
+  and letting go, a body thrown, the figure's hands, and a random run that keeps the books at every step. The traversal
+  fixture films two scenes of it (`carry`, `toss`).
+- **Docs**: API.md and AI_GUIDE.md say how to give the hero hands, and what the game still moves itself (the thing's
+  fall and flight).
+
+## 0.123.1 (2026-12-12)
+
+- **Animation**: a rig asked for a move pose its kit left out (`crawl`, `swim`, `sit`, `dive`, `leap`, `teeter`,
+  `stretch`, `flail`: the Platformer's section, 16c) now warns once, where it did nothing and said nothing.
+- **Docs**: API.md and AI_GUIDE.md said any game could ask the rig for the reactions' poses; they are the Platformer's
+  section's, so a kit without it has none of them. Both now say so.
+
+## 0.123.0 (2026-12-12)
+
+- **Engine**: `lively` for `E.Platformer` (`lively: true`, or `{ fidget: false }` to leave one out): reactions that
+  show where the hero stands without changing how it moves. It leans on a wall it walks into (`pushing`), wheels its
+  arms with half its feet over a drop (`teetering`), looks up while up is held standing still (`looking`), counts the
+  seconds it is left alone (`idle`) and fidgets (`fidget`: `'glance'`, `'stretch'`, `'tap'`, then `'sit'` and `'doze'`
+  where there is room; `fidgetWait` sets the start; any input wakes it), counts a fall (`falling`) and reports a hard
+  landing (`landedHard`, the step it lands from a fall longer than `hardFall`), and with `wallJump` reports a wall
+  slide (`wallSliding`). Off by default: a body without `lively` moves and reports exactly as before, and a lively
+  body moves exactly as a plain one.
+- **Animation**: the Humanoid's reactions, for any game: `push` and `wallslide` (the distance to the wall ahead of the
+  body's middle: a braced lean with both hands on it; a slide with a hand and a foot on it), `teeter` (1 a drop ahead,
+  -1 behind: a sway about the feet, arms wheeling), `look` (head back, a hand shading the eyes), `stretch: 0..1` (arms
+  overhead, up on the toes), `tap` (a foot tapping), `sit` and `doze` (seated on the ground, feet planted; the head
+  nods, the eyes close), `flail: 0..1` (arms up, legs pedalling in a long fall). A lively Platformer's `rigState()`
+  sets them, squashes a landing by its fall, lands a long one in a crouch, and shows a wall jump as a kick off the
+  wall where it showed a flinch.
+- **Tools**: `tools/lively-test.mjs` (`npm run test:lively`; no browser, the engine in Node): each reaction's state
+  and when it comes and goes, each one switched off by name, 12 pairs of bodies under the same random input (the
+  lively one must move exactly as the plain one), the figure's joints through every pose (none under the ground), the
+  same poses asked for by a game with no Platformer, and 12 runs of random input with every move on.
+  `tools/fixtures/traversal.html` and `tools/traversal-test.mjs` film seven scenes of them (push, teeter, look, fidget,
+  sit, fall, wall).
+- **Docs**: API.md (the Platformer's `lively` and its states; the rig's reaction keys) and AI_GUIDE.md (what it gives
+  a platformer's hero, and how a cutscene asks for the same poses).
+
+## 0.122.0 (2026-12-12)
+
+- **Engine**: acrobatics for `E.Platformer` (`acrobatics: true`, or `{ dive: false }` to leave one out), the jumps a
+  run strings together, with no new button: the jump chain (a jump within .22 s of landing is higher: a double, then at
+  a run a triple), the long jump (down then jump at a run: low and far), the backflip (down then jump standing still:
+  high and backward), the turn flip (a jump out of a turn at speed), the ground pound (down in the air: it hangs, then
+  drops fast; `slammed` the step it lands; a crumbling tile breaks at once; a jump as it recovers is higher) and the
+  dive (the dash button, or down + dash on a body with a dash of its own: forward and flat into a belly slide half as
+  tall, under a ceiling too low to stand under; a jump rolls out of it; a wall at speed is `bonked`). `trick` names the
+  move under way, `jumpN` the jump of a chain, `skidding` a turn at speed; `chainBoost`, `longSpeed`, `diveSpeed`,
+  `slamSpeed` and `slideGrip` tune them. Off by default: a body without `acrobatics` moves exactly as before.
+- **Animation**: the Humanoid's flips: `flip` below 0 turns backward, `aerial: true` turns it about the body's middle
+  in the air (no lift off a floor), `tuck: 0..1` sets how tight, `spin` twists it about its upright axis; and a pose
+  for each new move through `rigState()`: a reach on the second jump, a tucked somersault on the third, the long jump's
+  stretched leap, a backward flip, a twisting flip, the ground pound's tuck, seated drop and crouched landing, the
+  dive's flat flight and belly slide, the roll out, and a skid's lean with planted feet. Cape and hair turn with a flip.
+- **Engine**: a ladder grabbed with up and down held together no longer throws (the cell was looked up in the wrong
+  box) or sinks the body 2 units into the floor: up wins, as it does while climbing. Both editions.
+- **Tools**: `tools/acrobatics-test.mjs` (`npm run test:acrobatics`; no browser, the engine in Node): each move's
+  states, heights and distances against a plain jump's, every move switched off by name, with a dash and with momentum,
+  the figure's joints through every move, 15 runs of random input on a map with everything in it, and the ladder fix on
+  both editions. `tools/fixtures/traversal.html` and `tools/traversal-test.mjs` film the six moves too (chain, long,
+  backflip, turnflip, slam, dive); the fixture's crumble map had a row one tile short.
+- **Docs**: API.md (the Platformer's acrobatics; the rig's `flip` below 0, `aerial`, `tuck`, `spin`) and AI_GUIDE.md
+  (what each move is for, and the level shapes that ask for it).
+
 ## 0.121.3 (2026-12-12)
 
 - **Docs**: `AGENTS.md`, the map for whoever changes the repository, an agent or a person: what is where, what to open
