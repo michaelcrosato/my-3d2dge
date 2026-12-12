@@ -39,6 +39,8 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
   ['lively', 'node tools/lively-test.mjs', ['tools/lively-test.mjs']],   // (no browser: the engine in Node)
   ['grab', 'node tools/grab-test.mjs', ['tools/grab-test.mjs']],   // (no browser: the engine in Node)
   ['mover-acrobatics', 'node tools/mover-acrobatics-test.mjs', ['tools/mover-acrobatics-test.mjs']],   // (no browser: the engine in Node)
+  ['mover-grab', 'node tools/mover-grab-test.mjs', ['tools/mover-grab-test.mjs']],   // (no browser: the engine in Node)
+  ['mover-roll', 'node tools/mover-roll-test.mjs', ['tools/mover-roll-test.mjs']],   // (no browser: the engine in Node)
   ['views', 'node tools/views-test.mjs', ['engine/modules/mode7.js', 'engine/modules/road.js', 'tools/views-test.mjs', 'tools/fixtures/views.html', 'tools/filmstrip.mjs']],
   ['modules', 'node tools/modules-test.mjs', ['engine/modules/', 'tools/fixtures/', 'tools/modules-test.mjs', 'tools/api-index.mjs', 'tools/doctrine-check.mjs', 'tools/contract-test.mjs', 'tools/agent-test.mjs', 'tools/version.mjs']],
   ['mocap', 'node tools/mocap-test.mjs', ['src/mocap/', 'src/mocap.template.html', 'src/mocap.game.js', 'tools/mocap-test.mjs', 'tools/mocap-lib.mjs', 'tools/anim-']],

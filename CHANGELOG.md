@@ -5,6 +5,31 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.126.0 (2026-12-12)
+
+- **Animation**: the ground views' hero has hands. `new E.Mover({ grab: true })` gives the top-down, isometric and
+  third-person body `take(thing)` (an `E.Body` in reach: a crate, a pot, a bomb; or another Mover, a stunned guard),
+  which turns to the thing and lifts it over its head; it then carries it at a slower run, jumps with it, throws it
+  with `toss()` (ahead, or `{ dir, speed, up }`, or `{ at: a spot or a body }` for the arc that comes down there, up
+  onto a roof too), catches one flying past, and sets it down with `putDown()` or crouch. A fall that hurts, deep
+  water, an action, a dive and `respawn()` make it let go. `holding`, `lifting` and `threw` say where it is; the
+  thing has `heldBy`, `thrown` while it flies and `crashed` the one step its flight ends. Off by default: a body
+  without it, or with empty hands, moves exactly as before. The rig has the poses (`hold`, `toss`) in every view.
+- **Engine**: a roll no longer passes through walls. The Mover's dodge (`mover.dodge()`) and its landing roll moved
+  the body in a straight line with no wall in their way: into and through a wall, off the map, out over deep water.
+  They now stop at a wall, the map's edge and water and slide along them (a roll played by hand takes the map for
+  that: `mover.play('roll', { dir, dist, map })`). In the open a roll is exactly what it was, and it still rolls off
+  a ledge.
+- **Engine**: an `E.Body` knows it is carried (`heldBy`: its own `update` leaves it in the hands) and reports the
+  end of a throw (`crashed`). A kit keeps the new section (17f) only when its game writes or reads `grab` with a
+  Mover.
+- **Tools**: `tools/mover-grab-test.mjs` (70 checks: taking, carrying, throwing at a spot, setting down, letting go,
+  a catch, a carried mover, an input, the figure's hands, random runs) and `tools/mover-roll-test.mjs` (23 checks: a
+  roll at a wall, the map's edge, water, a slant, a ledge, a landing roll, and 8,340 dodges on random maps at three
+  step lengths that never leave the body where it could not be). Both are in `npm test` and need no browser.
+- **Docs**: API.md and AI_GUIDE.md say how to give the Mover hands, what the game does each step, and that a roll
+  stops at walls.
+
 ## 0.125.0 (2026-12-12)
 
 - **Animation**: the ground views' hero has the jump family. `new E.Mover({ acrobatics: true })` gives the top-down,
