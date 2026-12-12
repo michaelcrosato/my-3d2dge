@@ -40547,7 +40547,7 @@ function QTR_room(id, B, o = {}) {
       add(K.lanternThing(16, 82, 30, 'e', '#ffc060'));
       for (const [x, y] of [[40, 30], [88, 30], [26, 56]]) add(QTR_duskLight(x, y));   // under each window
       add(QTR_candelabra(64, 24)); add(QTR_candelabra(112, 24));   // (in the back row's gaps, lighting its three)
-      add(K.shapePiece('bookcase', 'bookcase', 22, 47, 6, { scale: .9, facing: 0 }));   // (on the west wall, between the rows)
+      add(K.shapePiece('bookcase', 'bookcase', 22, 80, 6, { scale: .9, facing: 0 }));   // (on the west wall by the door: the way north along it, to the annex's arch, stays open)
       QTR_exhibits(L0, add, plan.main);
       if (plan.arch) QTR_arch(L0, add, plan.arch, o);
       const wren = REG.npcs.wren && K.person(L0, 'wren'); if (wren) wren.tour = QTR_tour(plan.main);
@@ -40562,7 +40562,7 @@ function QTR_room(id, B, o = {}) {
         K.line3(r, g, P(3, -2.4, 12.8), P(1.4, -4.4, 17), '#f0f0f8');                                                               // the quill
         const s = r.view.scale, [bx, by] = r.w(x + 4.2, y - 3.6, 12.6), [tx, ty] = r.w(x + 4.2, y - 3.6, 15.4); px.rect(g, tx - s * .7, ty, Math.max(2, 1.4 * s), by - ty, '#e8dcc0'); K.flame(g, tx, ty, 1.3 * s, 2.8 * s, game.time, x);
       }, { light: r => { K.glowAt(r, 154, 82, 15, 10, .7, '#ffc070'); L.add(154, 82, 15, 36, .45, { color: '#ffb060' }); } }));
-      add(QTR_pot(26, 88, '#2e4a6a', '#3a6a40')); add(QTR_pot(152, 22, '#7a3a2a', '#3e6e40'));   // (by the door on the west; in the north-east corner)
+      add(QTR_pot(152, 22, '#7a3a2a', '#3e6e40'));   // (in the north-east corner)
     } };
 }
 /* the Workshop: pale pine boards, sawdust by the bench, plaster between oak posts over a wainscot, two small-paned windows;

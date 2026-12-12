@@ -365,8 +365,9 @@ for (const [name, vp, ctx] of [['390x844 with touch', { width: 390, height: 844 
   // through the arch: walking north
   await page.evaluate(() => { const h = __ed.ED.hero; h.x = 24; h.y = 22; h.vx = h.vy = 0; });
   await page.keyboard.down('KeyW');
-  await page.waitForFunction(() => __ed.ED.L.inside === 'annex', null, { timeout: 8000 }).catch(() => {});
-  await page.keyboard.up('KeyW'); await page.waitForTimeout(150);
+  await page.waitForFunction(() => __ed.ED.L.leaving || __ed.ED.L.inside !== 'museum', null, { timeout: 8000 }).catch(() => {});
+  await page.keyboard.up('KeyW');
+  await page.waitForFunction(() => __ed.ED.L.inside === 'annex', null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(150);
   const an = await page.evaluate(() => { const L = __ed.ED.L, h = __ed.ED.hero; return { inside: L.inside, n: (L.places || []).length, nums: (L.places || []).map(X => X.n), x: h.x, y: h.y, w: L.w, where: L.where }; });
   check(an.inside === 'annex' && an.n === 12 && an.nums.join() === [...Array(12)].map((_, i) => i + 6).join() && an.where === 'the Hall of the Road', `walking north through the arch: the annex, its 12 exhibits numbered on (6 to 17), the HUD's line the Hall of the Road`, 'the annex: ' + JSON.stringify(an));
   const b = await reached(page);
@@ -376,8 +377,9 @@ for (const [name, vp, ctx] of [['390x844 with touch', { width: 390, height: 844 
   // back: walking south out of the annex's door, in the hall at its arch, facing in
   await page.evaluate(() => { const h = __ed.ED.hero, L = __ed.ED.L; h.x = L.start.x; h.y = L.start.y; h.vx = h.vy = 0; });
   await page.keyboard.down('KeyS');
-  await page.waitForFunction(() => __ed.ED.L.inside === 'museum', null, { timeout: 8000 }).catch(() => {});
-  await page.keyboard.up('KeyS'); await page.waitForTimeout(150);
+  await page.waitForFunction(() => __ed.ED.L.leaving || __ed.ED.L.inside !== 'annex', null, { timeout: 8000 }).catch(() => {});
+  await page.keyboard.up('KeyS');   // (let go as the fade begins, as group 2 does)
+  await page.waitForFunction(() => __ed.ED.L.inside === 'museum', null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(150);
   const bk = await state(page);
   check(bk.inside === 'museum' && near(bk.x, 24) && near(bk.y, 26) && angOff(bk.facing, Math.PI / 2) < .05, 'back out of the annex: in the hall, just inside its arch, facing the room', 'back from the annex: ' + JSON.stringify([bk.inside, bk.x, bk.y, bk.facing]));
   await close('a stretched list');
