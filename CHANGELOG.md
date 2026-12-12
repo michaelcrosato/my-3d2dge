@@ -5,6 +5,36 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.138.0 (2026-12-12)
+
+- **Engine**: moving platforms for the ground views. A solid shape may move: `map.moveSolid(sol, x, y, z, o)` places
+  the solid `map.solid` returned anew each step, before the bodies' updates (leave out what stays; `{ facing }` in
+  `o` turns it): a raft, a lift, a turntable. A body on its top (`E.Body`, `E.Mover`) goes with it: along, up and
+  down at any speed, and round with one that turns, its facing and speed turning with it. It walks, rolls, jumps,
+  lifts and throws there as on the ground; a jump or a step off the edge keeps the solid's speed over the ground
+  until it lands, so a jump straight up comes down on the spot it left. A body beside a moving solid is pushed out
+  of its way. Draw it where it is: `r.shape(sol.shape, sol.px, sol.py, sol.z, sol.o)`.
+- **Engine**: `body.riding` is the solid under a body's feet (null on the ground, in the air and while carried). A
+  solid keeps its placement options (`sol.o`) and says whether it has moved (`sol.moved`). A solid no higher than a
+  step (2) holds a body up over blocked floor, so a raft carries the hero across deep water, out of the hazard
+  there. A mover's last safe spot is never on a solid that has moved: a fall from a raft brings it back to the bank
+  it boarded from. `map.moveSolid` leaves `map.version` as it is (a flow field reads the solid's new place when the
+  map next changes). Limits: a walker cannot step from the bank onto a raft that only touches it (bring the raft a
+  few units over the bank, or jump aboard); an action begun toward a moving solid ends where the solid was; a
+  lift's rise adds nothing to a jump. Not in the agent edition.
+- **Engine**: what changes for a game made on 0.137.0: every `E.Body` and `E.Mover` has the own key `riding`, set
+  on a still solid too. A body standing on a solid 2 or less high that lies over blocked floor was stopped at the
+  floor's edge and is now held up by the solid. Nothing else: in games with no solids both bodies are as in 0.137.0
+  state for state, joint for joint and pixel for pixel through 351000 steps of random play, and among solids that
+  stay where they are every number, rig state and joint of the Mover is too, through 240000 steps. Every kit grew
+  126 bytes (the card's line), one with the tile map's bodies 532, one with the Mover 780, and the stealth kit,
+  which has solids, 1609.
+- **Tools**: `tools/ride-test.mjs` (`npm run test:ride`, no browser): 95 checks of moving solids. A plain body and
+  the Mover carried along, up, down and round; what is not carried; the speed kept in the air; walking, jumping and
+  rolling aboard; the edge; the last safe spot; a lift; deep water; a solid's push; hands; the figure; a game that
+  moves no solid; and long random play.
+- **Docs**: `AI_GUIDE.md` (Moving platforms, with the Mover), `API.md` and `docs/ASSETS.md` describe it.
+
 ## 0.137.0 (2026-12-12)
 
 - **Animation**: the spin jump. A jump made while the hero twirls, or a twirl begun within a tenth of a second of

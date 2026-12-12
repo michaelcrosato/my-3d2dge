@@ -1,5 +1,5 @@
 /*!
- * my-3D2dge v0.137.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.138.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -87,7 +87,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.137.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.138.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -6124,19 +6124,20 @@ class TileMap {
    *  wall leaves by the nearest side open to it. Returns true when it touched a wall. */
   collide(b) {
     const T = this.T, zA = typeof b.z === 'number', step = b.step === undefined ? 2 : b.step;
-    let hit = false;
+    let hit = false, on;   // (on: a solid shape gives it footing, section 21g; looked up when blocked floor is met)
+    const held = () => on === undefined ? on = !!(this.solids && this._under && this._under(b)) : on;
     for (let it = 0; it < 2; it++) {
       const c0 = Math.floor((b.x - b.r) / T), c1 = Math.floor((b.x + b.r) / T), r0 = Math.floor((b.y - b.r) / T), r1 = Math.floor((b.y + b.r) / T);
       for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) {
         const c = this.cell(cx, cy);
-        if (c === 0) { if (!this.blocked[cy * this.w + cx] || (zA && b.z > step)) continue; }   // blocked floor: stops walkers, not jumpers
+        if (c === 0) { if (!this.blocked[cy * this.w + cx] || (zA && b.z > step) || held()) continue; }   // blocked floor: stops walkers, not jumpers (nor a body a solid shape holds up over it: a raft)
         else if (zA && c > 0 && this.types[c].h <= b.z + step) continue;
         const nx = clamp(b.x, cx * T, cx * T + T), ny = clamp(b.y, cy * T, cy * T + T);
         let dx = b.x - nx, dy = b.y - ny, d = Math.hypot(dx, dy);
         if (d >= b.r) continue;
         hit = true;
         if (d < 1e-4) {   // center inside the cell: leave toward the nearest open neighbour, or search for open ground
-          const open = (x, y) => { const n = this.cell(x, y); return n === 0 ? !this.blocked[y * this.w + x] || (zA && b.z > step) : zA && n > 0 && this.types[n].h <= b.z + step; };   // (blocked floor is open to a body above it, as in the rule above)
+          const open = (x, y) => { const n = this.cell(x, y); return n === 0 ? !this.blocked[y * this.w + x] || (zA && b.z > step) || held() : zA && n > 0 && this.types[n].h <= b.z + step; };   // (blocked floor is open to a body above it, as in the rule above)
           const opts = [[b.x - cx * T, -1, 0], [cx * T + T - b.x, 1, 0], [b.y - cy * T, 0, -1], [cy * T + T - b.y, 0, 1]].filter(o2 => open(cx + o2[1], cy + o2[2])).sort((p, q) => p[0] - q[0]);
           if (opts.length) { const [, ox, oy] = opts[0]; if (ox) b.x = ox < 0 ? cx * T - b.r : cx * T + T + b.r; else b.y = oy < 0 ? cy * T - b.r : cy * T + T + b.r; }
           else this._escape(b, zA, step);
@@ -8661,8 +8662,9 @@ class Body {
    *  without jumping (E.HEIGHTS.step); onGround: standing; groundZ: the height of what is under it; hitWall: it
    *  touched a wall this step; landed: it landed this step; heldBy: the mover carrying it (an E.Mover with grab: it rides in
    *  those hands and its own update leaves it there); thrown: the mover that threw it, while it flies; crashed: that
-   *  mover, the one step its flight ends on the ground or at a wall */
-  constructor(o = {}) { Object.assign(this, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 5, h: 32, gravity: 700, friction: 0, bounce: 0, step: 2, onGround: true, groundZ: 0, hitWall: false, landed: false }, o); }
+   *  mover, the one step its flight ends on the ground or at a wall; riding: the solid shape under its feet (map.solid's),
+   *  or null: one that map.moveSolid moves takes it along (section 21g) */
+  constructor(o = {}) { Object.assign(this, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 5, h: 32, gravity: 700, friction: 0, bounce: 0, step: 2, onGround: true, groundZ: 0, hitWall: false, landed: false, riding: null }, o); }
   /** add an impulse (knockback, explosion): push(vx, vy, vz) */
   push(ix, iy, iz = 0) { this.vx += ix; this.vy += iy; if (iz) { this.vz += iz; this.onGround = false; } return this; }
   /** leave the ground with upward speed v (only when standing). Returns true if it jumped */
@@ -8672,7 +8674,8 @@ class Body {
   update(dt, map) {
     /** bounced: it hit the ground and bounced up this step (dust, a thud) */
     this.landed = false; this.hitWall = false; this.bounced = false;
-    if (this.heldBy) return this;   // carried: its carrier places it
+    if (this.heldBy) { if (this.riding) this.riding = null; return this; }   // carried: its carrier places it
+    if (this._rdS) this._rdS = 0; else if ((this.riding || this._rdV) && map && map._carry) map._carry(this, dt);   // (the solid it stands on has moved: section 21g; a mover's own update has seen to it already)
     if (this.friction) { const k = Math.exp(-this.friction * dt); this.vx *= k; this.vy *= k; }
     this.x += this.vx * dt; this.y += this.vy * dt;
     if (map && map.collide) {
@@ -8695,6 +8698,7 @@ class Body {
       }
     }
     this.groundZ = ground;
+    if (this.riding || (map && map.solids)) { if (map && map._stood) map._stood(this); else this.riding = null; }   // (riding: section 21g)
     /** thrown: the mover that threw it, while it flies (a touch on an enemy then is a hit); crashed: that mover, the one
      *  step its flight ends, on the ground or at a wall */
     if (this.thrown || this.crashed) { this.crashed = this.thrown && (this.onGround || this.hitWall) ? this.thrown : null; if (this.crashed) this.thrown = null; }
@@ -8799,7 +8803,12 @@ const ACTIONS = {
           let hit = false;
           for (let i = 1; i <= n; i++) {
             if (i === n && !hit) { q.x = tx; q.y = ty; } else { q.x += dx; q.y += dy; }
-            if (A.o.map.collide(q)) hit = true;
+            const rd = A._rd, M = A.o.map;   // (carried by a solid it rides: the walls are met where the body is, section 21g)
+            if (rd) { q.x += rd[0]; q.y += rd[1]; q.z += rd[2]; }
+            if (M.solids && !q.onGround) q.onGround = true;   // (on a solid it is over blocked floor, not on it)
+            const h = M.collide(q);
+            if (rd) { q.x -= rd[0]; q.y -= rd[1]; q.z -= rd[2]; }
+            if (h) hit = true;
           }
           if (hit) q.hit = true;
           if (q.hit) { q.ox = q.x - p.x; q.oy = q.y - p.y; p.x = q.x; p.y = q.y; }
@@ -8875,9 +8884,15 @@ class Action {
     return [this.beats[0][0], 0];
   }
   _apply(dt) {
-    const [beat, bu] = this._at(this.t), r = this.spec.at(this, beat, bu), b = this.body;
-    if (dt > 0) { this._vx = (r.x - b.x) / dt; this._vy = (r.y - b.y) / dt; this._vz = ((r.z || 0) - (b.z || 0)) / dt; }
-    b.x = r.x; b.y = r.y; b.z = r.z || 0;
+    const [beat, bu] = this._at(this.t), r = this.spec.at(this, beat, bu), b = this.body, c = this._rd;
+    if (c) {   // (carried by a solid it rides, by this much since it began: section 21g)
+      const x = r.x + c[0], y = r.y + c[1], z = (r.z || 0) + c[2];
+      if (dt > 0) { this._vx = (x - b.x) / dt; this._vy = (y - b.y) / dt; this._vz = (z - (b.z || 0)) / dt; }
+      b.x = x; b.y = y; b.z = z;
+    } else {
+      if (dt > 0) { this._vx = (r.x - b.x) / dt; this._vy = (r.y - b.y) / dt; this._vz = ((r.z || 0) - (b.z || 0)) / dt; }
+      b.x = r.x; b.y = r.y; b.z = r.z || 0;
+    }
     if (b.vx !== undefined) { b.vx = 0; b.vy = 0; b.vz = 0; }
     if (r.state && r.state.facing !== undefined) b.facing = r.state.facing;
     /** the name of the beat playing now */
@@ -9062,13 +9077,22 @@ class Mover extends Body {
   /** one step. ctl: game.input (needs the actions move, jump, and sprint / crouch if it has them; screen directions turn into
    *  ground ones through view, the game's by default) or an intent { move: [dx, dy], sprint, crouch, jumpPressed } */
   update(dt, map, ctl = {}, view) {
-    const sw = this._swMap && !this._gbIn ? this._swMap(map) : null, v0 = this.vz;   // (a swimmer's map, its deep water open to it: section 17i)
+    const sw = this._swMap && !this._gbIn ? this._swMap(map) : null, v0 = this.vz, ls = this.lastSafe;   // (a swimmer's map, its deep water open to it: section 17i)
     if (sw) map = sw;
+    if ((this.riding || this._rdV) && map && map._carry && !this._gbIn) { map._carry(this, dt); this._rdS = 1; }   // (the solid it stands on has moved: section 21g)
     this._step(dt, map, ctl, view);
+    if (this._rdS) { this._rdS = 0; if (this.action && !this.action.done && map && map._stood) map._stood(this); else this.riding = null; }   // (a step that was not the Body's own: on a wall, a lip or in someone's hands it rides nothing; an action it plays on a solid goes with the solid)
     if (sw) this._swPost(map);
+    if (map && map.solids && !this._gbIn) this._lsOn(ls);   // (a last safe spot on a solid that then moves: section 21g)
     if (this._twStep && !this._gbIn) this._twStep(dt, ctl, v0);   // (a twirl: section 17l; v0: a jump is told by its rise)
     if (this.lively && this._lv && !this._gbIn) this._lv(dt, map);   // (the reactions read the finished step: section 17g)
     return this;
+  }
+  // the last safe spot and the solids (update's; ls: the spot before this step): one taken on a solid that has not
+  // moved yet is given up, for the one before it, once that solid moves (a raft that leaves when it is boarded)
+  _lsOn(ls) {
+    if (this.lastSafe && this.lastSafe !== ls) { const s = this.riding; if (s ? this._lsR !== s : this._lsR) { this._lsP = s ? (this._lsR ? this._lsP : ls) : null; this._lsR = s; } }
+    if (this._lsR && this._lsR.moved) { this.lastSafe = this._lsP || null; this._lsR = this._lsP = null; }
   }
   // the step itself (update's)
   _step(dt, map, ctl, view) {
@@ -9078,7 +9102,7 @@ class Mover extends Body {
     this.fell = 0; this.hurt = false; this._land = 0; this.caught = false;
     if (this.stomped || this.stompN || this._smT > 0) this._smNew(dt);   // (after a stomp: section 17k)
     if (this.heldBy) { this.hanging = null; return this; }   // carried: its carrier places it (and it has let go of any lip)
-    if (!this.lastSafe && map && this.onGround && !this.action && map.standable(this.x, this.y, this.z, this.r)) this.lastSafe = { x: this.x, y: this.y, z: this.z };   // (where it starts, before a jump on its first step)
+    if (!this.lastSafe && map && this.onGround && !this.action && map.standable(this.x, this.y, this.z, this.r) && !(map.solids && map._under && (map._under(this) || 0).moved)) this.lastSafe = { x: this.x, y: this.y, z: this.z };   // (where it starts, before a jump on its first step; not on a solid that moves: section 21g)
     let mx = 0, my = 0, sprint = false, jumpPressed = false, crouchPressed = false, raw = [0, 0];
     const v = view || (E.current && E.current.view);
     if (ctl && typeof ctl.move === 'function') {
@@ -9131,7 +9155,7 @@ class Mover extends Body {
   _fall(dt, map) {
     const lg = this.ledge && this._lgAir && map ? [this.onGround && !this.action, this.vx, this.vy] : null;   // (ledges: section 17j)
     // deep water or a pit under a body coming down onto it
-    const over = () => { const cx = Math.floor(this.x / map.T), cy = Math.floor(this.y / map.T); return map.cell(cx, cy) === 0 && !!map.blocked[cy * map.w + cx]; };
+    const over = () => { const cx = Math.floor(this.x / map.T), cy = Math.floor(this.y / map.T); return map.cell(cx, cy) === 0 && !!map.blocked[cy * map.w + cx] && !(map.solids && map._under && map._under(this)); };   // (not what a solid it stands on holds it over: a raft)
     const on = !!map && !!map.blocked, up = on && this.z > HEIGHTS.step, wasOver = on && over();
     const before = this.onGround, g0 = this.gravity;
     if (this.gliding) {   // no gravity: it sinks at glideSink, or rises at an updraft's lift
@@ -9150,7 +9174,7 @@ class Mover extends Body {
       else if (fall > 6) this._land = .4;
       this._peak = this.z;
     }
-    if (this.onGround && !this.action && !this.inHazard && map && map.standable(this.x, this.y, this.z, this.r)) this.lastSafe = { x: this.x, y: this.y, z: this.z };   // (not the shore the water puts it on: respawn() takes it back to where it stood before)
+    if (this.onGround && !this.action && !this.inHazard && map && map.standable(this.x, this.y, this.z, this.r) && !(this.riding && this.riding.moved)) this.lastSafe = { x: this.x, y: this.y, z: this.z };   // (not a solid that moves; not the shore the water puts it on: respawn() takes it back to where it stood before)
     if (lg) { if (this.onGround) this._lgH = 0; else if (!this.action) this._lgAir(dt, map, this._lvX, this._lvY, lg); }   // (in the air: a lip in reach of its hands is caught)
     return this;
   }
@@ -11444,19 +11468,88 @@ E.addAssets = set => {
 
 /* =============================================================================
  * 21g. SOLID SHAPES  a shape made solid in a tile map: map.solid(id, x, y, z, o), and the map's collide, groundAt and
- *    heightAt reading the solids. In a section of its own, so a kit that draws shapes on no tile map leaves both out
+ *    heightAt reading the solids. A solid may move: a raft, a lift, a turntable.
+ *      const raft = map.solid('crate', x0, y0, 0, { scale: 2 });
+ *      each step, before the bodies' updates:  map.moveSolid(raft, x0 + Math.sin(t) * 60, y0);
+ *      each frame:  r.shape('crate', raft.px, raft.py, raft.z, raft.o);
+ *    A body standing on it (an E.Body, an E.Mover: body.riding is the solid) goes with it: along, up and down at any
+ *    speed, and round with one that turns ({ facing }); one beside it is pushed out of its way. It rides with its own
+ *    speed untouched (standing still it stands still, and walks on it as on the ground), is held up over blocked floor
+ *    and out of the hazard there (a raft over deep water), and a mover does not take a moving solid as its last safe
+ *    spot. A jump or a step off its edge keeps the solid's speed over the ground until it comes down: a jump straight
+ *    up lands on the spot it left. In a section of its own, so a kit that draws shapes on no tile map leaves both out
  * ============================================================================= */
 /* ---- collision: a solid shape is a box with a bottom and a top, turned with the shape ---- */
 /** make a shape solid in this map: map.solid(id | entry, x, y, z, o) with r.shape's placement (facing, scale, flip, params)
- *  -> the solid ({ x, y (the footprint's middle), z, top, hx, hy, c, s, shape, px, py (where it was placed) }; map.solids
- *  holds them; what stands on one sorts after it). A body overlapping its span in height is pushed
+ *  -> the solid ({ x, y (the footprint's middle), z, top, hx, hy, c, s, shape, px, py (where it was placed), o (its
+ *  placement options, a copy), moved (map.moveSolid has moved it) }; map.solids holds them; what stands on one sorts
+ *  after it). A body overlapping its span in height is pushed
  *  out of its footprint; one coming down onto it lands on its top; one wholly below passes under. Register solids before
  *  the bodies' updates; drawing never sets them */
 TileMap.prototype.solid = function (id, x, y, z = 0, o = {}) {
   const b = E.shapeBox(id, x, y, z, o); if (!b) return null;
-  const sol = Object.assign(b, { shape: id, px: x, py: y });
+  const sol = Object.assign(b, { shape: id, px: x, py: y, o: Object.assign({}, o), moved: false });
   (this.solids || (this.solids = [])).push(sol); this.version++;
   return sol;
+};
+/** move a solid: map.moveSolid(sol, x, y, z, o) places it anew as map.solid placed it (x, y, z: where it stands now,
+ *  each as it was when left out; o: placement options to change, { facing } turns it) and returns it. Call it before
+ *  the bodies' updates: a body standing on its top goes with it (body.riding), one beside it is pushed out of its way.
+ *  Draw it where it is: r.shape(sol.shape, sol.px, sol.py, sol.z, sol.o). The map's version stays as it is, so a flow
+ *  field reads the solid's new place when the map next changes (map.version++ once it has come to rest) */
+TileMap.prototype.moveSolid = function (sol, x, y, z, o) {
+  if (!sol || sol.shape === undefined || sol.px === undefined) return sol;   // (nothing, or no solid of a map)
+  if (o) Object.assign(sol.o || (sol.o = {}), o);
+  const px = x === undefined ? sol.px : x, py = y === undefined ? sol.py : y, b = E.shapeBox(sol.shape, px, py, z === undefined ? sol.z : z, sol.o || {});
+  if (!b) return sol;
+  if (b.x !== sol.x || b.y !== sol.y || b.z !== sol.z || b.top !== sol.top || b.c !== sol.c || b.s !== sol.s || b.hx !== sol.hx || b.hy !== sol.hy) sol.moved = true;
+  Object.assign(sol, b); sol.px = px; sol.py = py;
+  return sol;
+};
+// the solid under a body's feet (its middle over it first, else its edge), or null
+TileMap.prototype._under = function (b) {
+  let on = null;
+  if (b.onGround && this.solids) for (const s of this.solids) {
+    if (Math.abs(s.top - (b.z || 0)) > .01) continue;
+    if (solidPush(s, b.x, b.y, .01)) return s;
+    if (!on && solidPush(s, b.x, b.y, Math.max(.01, (b.r || 0) * .6))) on = s;
+  }
+  return on;
+};
+// a body's step is over (Body.update's): what it stands on, and where that is now. Off a solid that moved in this step
+// and into the air (a jump, a step off its edge), it keeps the solid's speed over the ground until it comes down
+TileMap.prototype._stood = function (b) {
+  const was = b.riding, s = b.riding = this._under(b), l = b._rdL;
+  if (s) { const p = b._rdP || (b._rdP = [0, 0, 0, 0, 0]); p[0] = s.x; p[1] = s.y; p[2] = s.top; p[3] = s.c; p[4] = s.s; }
+  else if (was && l && !b.onGround) b._rdV = l;
+  if (l) b._rdL = null;
+};
+// a body's step begins (Body.update's, Mover.update's): the solid it stood on has moved, and it goes with it: along, up
+// or down, and round. Its fall is counted from where the solid took it, and an action that moves it goes with it too.
+// In the air off a moving solid it drifts at the solid's speed (_stood)
+TileMap.prototype._carry = function (b, dt) {
+  const s = b.riding, p = b._rdP, v = b._rdV;
+  if (b._rdL) b._rdL = null;
+  if (v) {
+    if (b.onGround || b.heldBy || b.action || b.wall || b.hanging || b.swimming || b.gliding || !(dt > 0)) b._rdV = null;   // (down again, or a move of its own has it)
+    else { b.x += v[0] * dt; b.y += v[1] * dt; }
+  }
+  if (!s) return;
+  if (!p || b.heldBy) { b.riding = null; return; }
+  if (p[0] === s.x && p[1] === s.y && p[2] === s.top && p[3] === s.c && p[4] === s.s) return;   // (it has not moved)
+  const ox = b.x - p[0], oy = b.y - p[1], lx = ox * p[3] + oy * p[4], ly = -ox * p[4] + oy * p[3], m = (b.r || 0) * .6 + .5;
+  if (Math.abs((b.z || 0) - p[2]) > .5 || Math.abs(lx) > s.hx + m || Math.abs(ly) > s.hy + m) { b.riding = null; return; }   // (it has left it since: a climb, a respawn)
+  const nx = s.x + lx * s.c - ly * s.s, ny = s.y + lx * s.s + ly * s.c, dx = nx - b.x, dy = ny - b.y, dz = s.top - p[2];
+  b.x = nx; b.y = ny; b.z = (b.z || 0) + dz;
+  if (p[3] !== s.c || p[4] !== s.s) {   // (it turned: the body turns with it, and so does its speed)
+    const da = Math.atan2(s.s * p[3] - s.c * p[4], s.c * p[3] + s.s * p[4]), c = Math.cos(da), n = Math.sin(da), vx = b.vx || 0, vy = b.vy || 0;
+    if (typeof b.facing === 'number') b.facing += da;
+    if (b.vx !== undefined) { b.vx = vx * c - vy * n; b.vy = vx * n + vy * c; }
+  }
+  if (b._peak !== undefined) b._peak += dz;
+  if (b.action && !b.action.done) { const c = b.action._rd || (b.action._rd = [0, 0, 0]); c[0] += dx; c[1] += dy; c[2] += dz; }
+  if (dt > 0 && dx * dx + dy * dy < 36e4 * dt * dt) b._rdL = [dx / dt, dy / dt];   // (its speed over the ground, for a jump off it; none past 600 a second: a solid put somewhere else at once)
+  p[0] = s.x; p[1] = s.y; p[2] = s.top; p[3] = s.c; p[4] = s.s;
 };
 /** where a circle (x, y, r) meets a solid's footprint: the push out [dx, dy] (0, 0 when they don't touch) */
 function solidPush(sol, x, y, r) {
@@ -13465,7 +13558,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /*!
-my-3D2dge module ARCADE v0.137.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+my-3D2dge module ARCADE v0.138.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -13706,7 +13799,7 @@ E.Arcade = Arcade;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module CLICK v0.137.0: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory
+my-3D2dge module CLICK v0.138.0: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -14123,7 +14216,7 @@ E.Click = Click;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module DRIVE v0.137.0: cars on the ground plane, a race round a track, the drivers who race it
+my-3D2dge module DRIVE v0.138.0: cars on the ground plane, a race round a track, the drivers who race it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -14368,7 +14461,7 @@ Object.assign(E, { Car, Race });
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module DUALSENSE v0.137.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.138.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -14682,7 +14775,7 @@ E.DualSense = {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module FIGHT v0.137.0: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
+my-3D2dge module FIGHT v0.138.0: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -15256,7 +15349,7 @@ E.FightSelect = FightSelect;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module GEN v0.137.0: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
+my-3D2dge module GEN v0.138.0: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -15439,7 +15532,7 @@ E.gen = gen;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module GRID v0.137.0: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
+my-3D2dge module GRID v0.138.0: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -15848,7 +15941,7 @@ E.Turns = Turns;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MESH v0.137.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
+my-3D2dge module MESH v0.138.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -15986,7 +16079,7 @@ E.Mesh = Mesh;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MGA v0.137.0: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code)
+my-3D2dge module MGA v0.138.0: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code)
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -16146,7 +16239,7 @@ E.MGA = {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MODE7 v0.137.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
+my-3D2dge module MODE7 v0.138.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16505,7 +16598,7 @@ E.Mode7 = Mode7;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module PHYSICS v0.137.0: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
+my-3D2dge module PHYSICS v0.138.0: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16872,7 +16965,7 @@ E.Physics = Physics;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module REWIND v0.137.0: time run backwards: the game's state kept a moment at a time, walked back on request
+my-3D2dge module REWIND v0.138.0: time run backwards: the game's state kept a moment at a time, walked back on request
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16932,7 +17025,7 @@ E.Rewind = Rewind;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module RHYTHM v0.137.0: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway
+my-3D2dge module RHYTHM v0.138.0: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -17139,7 +17232,7 @@ E.Rhythm = Rhythm;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module ROAD v0.137.0: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels
+my-3D2dge module ROAD v0.138.0: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17328,7 +17421,7 @@ E.Road = Road;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module ROOMS v0.137.0: a world of rooms joined at their edges, the map of what was explored, gates and saves
+my-3D2dge module ROOMS v0.138.0: a world of rooms joined at their edges, the map of what was explored, gates and saves
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17511,7 +17604,7 @@ E.World = World;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module RPG v0.137.0: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
+my-3D2dge module RPG v0.138.0: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17846,7 +17939,7 @@ E.RPG = RPG;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module SONGS v0.137.0: the songbook: the kits' best songs and more, and jingles, tagged by mood
+my-3D2dge module SONGS v0.138.0: the songbook: the kits' best songs and more, and jingles, tagged by mood
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18000,7 +18093,7 @@ E.Songbook = Songbook;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module STORY v0.137.0: dialogue as data, flags and values, a quest log and emote balloons
+my-3D2dge module STORY v0.138.0: dialogue as data, flags and values, a quest log and emote balloons
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18208,7 +18301,7 @@ E.Story = Story;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module STRATEGY v0.137.0: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
+my-3D2dge module STRATEGY v0.138.0: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: grid.
 
@@ -18663,7 +18756,7 @@ E.tooltip = (r, x, y, lines) => {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module TERRAIN v0.137.0: destructible ground in the side plane: carved and added, walked on, drawn in chunks
+my-3D2dge module TERRAIN v0.138.0: destructible ground in the side plane: carved and added, walked on, drawn in chunks
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
