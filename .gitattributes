@@ -1,0 +1,17 @@
+# What the build writes (node tools/build.mjs; CLAUDE.md, "Sources and built files") and what is vendored, marked so
+# that a diff reads the sources:
+#   -diff               git diff, git show and git log -p say "Binary files differ" for these instead of megabytes of
+#                       minified lines, and git grep says "Binary file matches" (git diff --text <file> and
+#                       git grep --text show the text all the same; --stat, --name-only and merges are unchanged)
+#   linguist-generated  GitHub folds them in a pull request's diff and leaves them out of the language bar
+#   linguist-vendored   the same for code that is not ours
+/index.html         -diff linguist-generated
+/dist/**            -diff linguist-generated
+/examples/**        -diff linguist-generated
+/vendor/**          -diff linguist-vendored
+
+# written by hand, before the engine: the one page of examples/ the build does not write
+/examples/scarfrunner-side.html   diff -linguist-generated
+
+# written by the build from the engine's doc comments, but read as text: tools/test-run.mjs diffs it, and reviews read it
+/API-INDEX.md       linguist-generated
