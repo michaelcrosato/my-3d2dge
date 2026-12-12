@@ -1,0 +1,16 @@
+# What a search should skip. ripgrep reads this file, and so do the agent tools built on it (Claude Code's and Codex's
+# searches among them). Git does not: every file named here is tracked.
+#
+# Most of the repository (about 130 of its 150 MB) is what the build writes: each page of dist/ and examples/ and the
+# play file, index.html, carries a copy of the engine, most of them minified onto one line. Without this file one
+# search for an engine name answers with megabytes of copies; with it, a search reads the sources.
+#
+# To search the built files anyway, name one or their folder (rg "E.Race" dist/), or search everything: rg -uu "E.Race".
+# API-INDEX.md is written by the build too and stays searchable: it is made to be searched.
+
+/dist/
+/examples/
+/index.html
+
+# the 3D engine's two pinned libraries, minified (three.js, Rapier): never edited here (CLAUDE.md)
+/vendor/

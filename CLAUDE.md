@@ -4,6 +4,8 @@ my-3D2dge is a 2D game engine for AI models (`engine/my-3d2dge.js`), its agent e
 
 These rules are for changes to this repository: what merges into its `main`. An agent that clones it to build a game of its own may change the engine in any way it sees fit, and needn't follow them (the owner's word, D76).
 
+**The map is `AGENTS.md`**: what is where, what to open for a task, how to search, and what D76 or section 10j means. Claude Code loads it with this file (the import on the last line); any other agent reads it first. Go where it points before you read the whole of `README.md`, the tour.
+
 ## The doctrine
 
 `DOCTRINE.md` says what this engine optimizes and why; these rules are how. Its last section says how each principle applies here and what was grandfathered when it was adopted.
@@ -21,6 +23,7 @@ These rules are for changes to this repository: what merges into its `main`. An 
 - Outside `engine/`, use the engine's public API, not its private members (names starting with `_`); a prototype may. Gameplay takes time only from `dt` and the game's clocks, and randomness only from `Math.random` or `E.rng`, so the test harness can replay it exactly.
 - `vendor/` holds the two pinned libraries of the 3D engine (three.js r182, Rapier 0.19.3; `docs/ENGINE-3D.md`, D27), loaded by its pages only (the 3D starter and kits, which are served for it). Never edit them: `node tools/vendor-3d.mjs` fetches them, `--check` verifies them. The 3D engine's header is its manual (a soft budget of 8,000 tokens, D60, D98); keep it true when the engine changes.
 - A system several genres share, that the core doesn't need, is a module: `engine/modules/<name>.js`, loaded after the core, its header its manual (a soft budget of 1,500 tokens: D98), only the public API (`engine/modules/README.md`). A kit carries the modules its slice names (`@modules` in its header).
+- When a file is moved, renamed or deleted, the files an agent opens first stop naming it in the same change: `AGENTS.md`, this file and `README.md`. `node tools/map-check.mjs` fails while one of them names a path or an npm script that is not there, or a doc in `docs/` is missing from the map. `.ignore` keeps what the build writes out of a search and `.gitattributes` out of a diff (`AGENTS.md`, Searching, reading and diffs).
 
 ## Versioning: every engine-tier change merged to main
 
@@ -33,8 +36,8 @@ A change confined to prototypes (a Temporary lab's own sources and its `labs.jso
 
 ## Checks
 
-- Before pushing: `npm run test:changed`. It runs the version, syntax and doctrine checks and every suite that covers a file you changed (read from git against main; a change that only bumps version numbers doesn't count), says why it chose each and how long each took. A change to the engine, the build or the dependencies runs them all (the 3D engine alone runs the 3D kits' suite: only its pages load it; a module runs contract, agent, modules and the phone test of the kits that carry it). `npm run test:which` shows the choice without running it.
-- Push and merge as soon as it passes (squash merge). Then run the full `npm test` (every suite, about 40 minutes) in the background: a failure there is fixed forward at once, or the merge reverted. In cloud sessions `CHROMIUM_PATH` is set for you.
+- Before pushing: `npm run test:changed`. It runs the version, syntax, doctrine and map checks and every suite that covers a file you changed (read from git against main; a change that only bumps version numbers doesn't count), says why it chose each and how long each took. A change to the engine, the build or the dependencies runs them all (the 3D engine alone runs the 3D kits' suite: only its pages load it; a module runs contract, agent, modules and the phone test of the kits that carry it). `npm run test:which` shows the choice without running it.
+- Push and merge as soon as it passes (squash merge). Then run the full `npm test` (every suite: 74 to 78 minutes when last measured, at v0.115) in the background: a failure there is fixed forward at once, or the merge reverted. In cloud sessions the hook (`.claude/hooks/session-start.sh`) sets `CHROMIUM_PATH` where the image has a Chromium, and says so where it has none: `npx playwright install chromium`, once.
 - Fast ones while working: `node tools/ed-syntax.mjs --all`, `node tools/ed-syntax.mjs --all --dir src/front`, `npm run version:check`, `npm run doctrine:check` (binaries, the manuals' token budgets, the API boundary, the decisions log), `node tools/check.mjs <page>`, `npm run test:phone` (the kits on an emulated phone, about seven minutes: what a player finds in ten).
 - A bug report with a session file (Settings → Tools → Record a session in Emberdeep; anywhere else `?record=1`, then the pause menu's Save session): `node tools/replay.mjs <file> --shots <frames> --log "<js>"` plays it back exactly, headless (`--pacing`: the device's refreshes, missed ones second by second, for choppy play); replay it again after the fix.
 - Look at what you changed: read the screenshots, record a filmstrip for any animation (`node tools/filmstrip.mjs ... --seed 1`, `--compare <the page before>` to prove a change touches only what it should).
@@ -43,3 +46,7 @@ A change confined to prototypes (a Temporary lab's own sources and its `labs.jso
 
 - New parts plug into the registries with `def(kind, id, spec)` (`DESIGN.md`); shared files stay as they are wherever a registry or a BUS event will do.
 - A new playable character: `docs/CHARACTERS.md`, `npm run new:character -- <id>`, then `npm run character:check -- <id>` after every change.
+
+## The map
+
+@AGENTS.md

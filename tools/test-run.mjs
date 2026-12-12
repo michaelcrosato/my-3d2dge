@@ -9,7 +9,7 @@
 // only changes are version numbers (the bump touches the engine, the docs and the kits) counts as unchanged. A change to
 // the engine, the build, the engine's loader or the dependencies runs everything; a change to a module (engine/modules/)
 // runs contract, agent and modules, and the kits and phone tests (kit3d, in 3D) of the kits that carry it. The quick
-// checks (version, syntax, doctrine) always run. --all reports the front suite's timings and never fails on them
+// checks (version, syntax, doctrine, map) always run. --all reports the front suite's timings and never fails on them
 // (FRONT_TIMING=report: set it by hand for a run that shares the machine with another).
 // Exit code 1 when a suite fails (all chosen suites run; the failures are listed at the end).
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -20,6 +20,7 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
   ['version', 'node tools/version.mjs --check', ['*']],
   ['syntax', 'node tools/ed-syntax.mjs --all && node tools/ed-syntax.mjs --all --dir src/front', ['*']],   // (Emberdeep's parts, then the Waystone Hall's)
   ['doctrine', 'node tools/doctrine-check.mjs', ['*']],
+  ['map', 'node tools/map-check.mjs', ['*']],   // (every path and npm script AGENTS.md, CLAUDE.md and README.md name exists)
   ['ed-controls', 'node tools/ed-controls-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-controls-test.mjs', 'engine/modules/dualsense.js']],
   ['ed-codex', 'node tools/ed-codex-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-codex-test.mjs']],
   ['ed-character', 'node tools/ed-character-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-character-test.mjs', 'tools/character-check.mjs', 'docs/CHARACTERS.md']],
