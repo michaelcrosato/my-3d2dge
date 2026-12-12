@@ -1852,10 +1852,14 @@ function archThing() {
  *  a little board under its eaves, lit by the square's lamps (its amber glow while a note is left to try comes with the
  *  notes: M3) */
 const BOARD_PAPERS = [[-7.5, 13, 3, 3.4, '#efe6cc', .08], [-1.5, 15.5, 2.6, 2.6, '#f4ecd6', -.06], [5, 12.5, 2.8, 4, '#e8dcc0', .05], [-5, 6.5, 3.6, 2.6, '#f0e4c8', -.04], [2.5, 6.5, 2.4, 3, '#e4d8bc', .07], [8, 6, 1.8, 2.2, '#f8f0dc', -.08]];   // [u, z, half w, half h, colour, tilt]
+/** the Notice Board: posts, a cork board of pinned papers under a little roof, NOTICES under its eaves; while a note of the
+ *  list is left to try (TOWN.notesLeft: 57-quarter.js) its papers glow amber, breathing, and light the ground before it */
 function boardThing(x, y) {
   return { kind: 'board', x, y, r: 0, keep: true,
     draw(r) {
       if (!r.visible(x, y, 0, 60, 80, 50)) return;
+      const left = TOWN.notesLeft ? TOWN.notesLeft() : 0, k = left ? .6 + .4 * Math.sin(game.time * 2.4) : 0;
+      if (left) glowAt(r, x, y + 1, 14, 22, .55 + .35 * k, '#ffb040');
       r.queue(x, y, 0, g => {
         const W = 11, z0 = 4, z1 = 21, wood = E.tones('#6a4428'), cork = E.tones('#8a6440'), P = (u, z, out = 0) => [x + u, y + .6 + out, z], front = faces(r, 0, 1);
         for (const k of [-W - 1.2, W + 1.2]) obox(r, g, x + k, y, 0, 29, 1.2, 1.2, 0, wood.lt, wood.base, { grain: 3 });   // the posts
@@ -1866,7 +1870,7 @@ function boardThing(x, y) {
           quad(r, g, [P(-W, z1 + .8), P(W, z1 + .8), P(W, z1 + 4), P(-W, z1 + 4)], wood.base); line3(r, g, P(-W, z1 + 4, .05), P(W, z1 + 4, .05), wood.lt);   // the header rail
           for (const [u, z, hw, hh, c, tl] of BOARD_PAPERS) {   // each paper a little askew, a red pin at its top, its lines of writing
             const a = [u - hw + tl * hh, z - hh], b = [u + hw + tl * hh, z - hh], cc = [u + hw - tl * hh, z + hh], d = [u - hw - tl * hh, z + hh];
-            quad(r, g, [P(a[0], a[1], .2), P(b[0], b[1], .2), P(cc[0], cc[1], .2), P(d[0], d[1], .2)], c);
+            quad(r, g, [P(a[0], a[1], .2), P(b[0], b[1], .2), P(cc[0], cc[1], .2), P(d[0], d[1], .2)], left ? E.mix(c, '#ffb848', .25 + .3 * k) : c);   // (amber while a note waits)
             for (let l = 1; l < hh * 1.3; l++) line3(r, g, P(u - hw * .7, z + hh - l * 1.5, .25), P(u + hw * (.2 + hs(u * 9, l) * .5), z + hh - l * 1.5, .25), '#8a7a68');
             const pq = W3(r, P(u - tl * hh, z + hh - .6, .4)); px.dot(g, pq[0], pq[1], '#d83a3a');
           }
@@ -2026,9 +2030,9 @@ function signBoard(r, g, x, y, z, f, icon) {
 }
 TOWN.build = buildTown;
 /* the pieces the quarter's rooms are furnished with (57-quarter.js): the town's painters, shapes, lights and sounds, its
- * houses by id (a room's door and size follow its house's), and its people's step machine (npc: a townsperson's def;
- * person: one standing in a place; cue: a step's marks) */
+ * houses by id (a room's door and size follow its house's), its people's step machine (npc: a townsperson's def;
+ * person: one standing in a place; cue: a step's marks), and the Notice Board (board: its face inside the Workshop) */
 TOWN.kit = { U, FC, FN, rgb, hs, nz, W3, quad, line3, lerp3, zw, faces, glowAt, LIT, tone4, obox, cyl, frustum, crystal, flame, piece, shapePiece, recolor, turned,
   barrel, crate, sack, table, stool, bench, planter, bushThing, lanternThing, candles, fireBowl, rugAt, snd: TWN_SFX, tsfx, house: id => HOUSES.find(Hs => Hs.id === id && Hs.name) || null,
-  npc: townNPC, person: townsfolk, cue };
+  npc: townNPC, person: townsfolk, cue, board: boardThing };
 }
