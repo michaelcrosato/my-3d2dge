@@ -26,6 +26,8 @@
 //      /game/index.html on its own game/index.html
 //  11. a hall session recorded where the clipboard refuses (Copy a note's box, closed by Escape, then the card) replays
 //      where it would take the text: in a session the hall shows the box either way, so the replay closes the same things
+//  12. the museum (src/emberdeep/57-quarter.js, M2): arrived by a page's way home (#arena), Emberwell's panel opened by
+//      USE, its focus moved, closed by Escape, a walk past the other exhibits while Wren tours and the dioramas run
 // Usage: node tools/replay-test.mjs   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on failure.
 // Sessions and pictures in check-output/replay-test/.
 import { chromium } from 'playwright';
@@ -311,6 +313,23 @@ console.log('11. the hall\'s Copy a note, recorded where the clipboard refuses, 
   }, PROBE11, REFUSE);
   if (!seen || !seen.box || seen.card !== 'card' || seen.end !== null) fail('front-copy: the recording did not show the box, close it, then the card: ' + JSON.stringify(seen));
   check('front-copy', copy, PROBE11);
+}
+
+console.log('12. the museum: Emberwell\'s panel by USE, its focus, Escape, a walk while Wren tours and the dioramas run');
+{
+  const PROBE12 = '[__ed.ED.hero.x, __ed.ED.hero.y, __ed.ED.L.inside, (__ed.ED.L.npcs.find(n => n.id === "wren") || {}).x, (__ed.ED.L.npcs.find(n => n.id === "wren") || {}).ti, __ed.UI.stack.length, __ed.ED.L.things.filter(t => t.kind === "exhibit").map(t => +t.st.t.toFixed(4)).join(), My3D2dge.session.frame]';
+  let seen = null;
+  const museum = await record('museum', 'examples/emberdeep.html?record=1#arena', { viewport: { width: 960, height: 540 } }, async p => {
+    await p.waitForFunction(() => window.__ed && __ed.ED.L && __ed.ED.L.inside === 'museum', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+    await p.keyboard.press('KeyE'); await p.waitForTimeout(900);
+    const open = await p.evaluate(() => __ed.UI.top() && __ed.UI.top().id);
+    await p.keyboard.press('ArrowDown'); await p.waitForTimeout(250); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(250);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    for (const [k, ms] of [['KeyD', 500], ['KeyW', 450], ['KeyD', 400], ['KeyS', 300]]) { await p.keyboard.down(k); await p.waitForTimeout(ms); await p.keyboard.up(k); await p.waitForTimeout(150); }
+    seen = { open, end: await p.evaluate(() => __ed.UI.stack.length) };
+  }, PROBE12);
+  if (!seen || seen.open !== 'exhibit' || seen.end !== 0) fail('museum: the recording did not open Emberwell\'s panel by USE and close it: ' + JSON.stringify(seen));
+  check('museum', museum, PROBE12);
 }
 
 await browser.close();

@@ -404,8 +404,9 @@ A new suite, `tools/quarter-test.mjs`, in `npm test` after `front` (and replacin
 - **Moving pieces** on game time only: 900 sixtieths at 60 and at 120 Hz give the same state (as the hall's group 18
   did). A recorded session in the museum plays back the same (`tools/replay.mjs`).
 - **As built (M2).** Groups 3 (the museum) and 4 (the routes) of `tools/quarter-test.mjs`: the museum's and the routes'
-  checks above, the devices' for its panel (and 844x390 with touch), the stretched list's annex walked on foot. The
-  words' check (`?lang=en-XA`) waits for M5, which makes them lines.
+  checks above, the devices' for its panel (and 844x390 with touch), the stretched list's annex walked on foot; a
+  session recorded in the museum replays the same (`tools/replay-test.mjs` case 12). The words' check (`?lang=en-XA`)
+  waits for M5, which makes them lines.
 - **Words.** Under `?lang=en-XA`, every word of the quarter's panels and signs is a line.
 - **M4 also:**
   - the root boots Emberdeep, its first paint the title;
