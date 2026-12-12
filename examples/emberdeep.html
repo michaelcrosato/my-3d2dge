@@ -36298,9 +36298,10 @@ const QTR_DIO = {
       K.obox(r, g, x, y, z0, z0 + .8, 7.6, 5, 0, '#3a3644', '#2a2632');   // its base
       QTR_glass(r, g, x0, y0, x1, y1, z0 + .8, z1, false);
       const C = [['#8fa38a', '#ff6a3d'], ['#d8cfb4', '#2a2a3a'], ['#6fd6b0', '#1a3a2a'], ['#b08ae0', '#ffffff']];
+      const ms = Math.max(2, Math.round(r.view.scale * .8));   // (a monster's size: two pixels at the town's zoom, more closer in)
       for (let i = 0; i < n; i++) {   // each in its place (hashed: the same every cycle), the first on the floor, the rest heaped
-        const hs = TOWN.kit.hs, u = x0 + 1 + hs(i, 3) * 12, w = y0 + 1 + hs(i, 5) * 6.8, z = z0 + 1 + Math.floor(i / 52) * 1.6 + hs(i, 7) * .9, q = r.w(u, w, z), c = C[i % 4];
-        px.rect(g, Math.round(q[0]) - 1, Math.round(q[1]) - 2, 2, 2, c[0]); px.dot(g, Math.round(q[0]), Math.round(q[1]) - 2, c[1]);
+        const hs = TOWN.kit.hs, u = x0 + 1 + hs(i, 3) * 12, w = y0 + 1 + hs(i, 5) * 6.8, z = z0 + 1 + Math.floor(i / 52) * 1.6 + hs(i, 7) * .9, q = r.w(u, w, z), c = C[i % 4], qx = Math.round(q[0]), qy = Math.round(q[1]);
+        px.rect(g, qx - (ms >> 1), qy - ms, ms, ms, c[0]); px.dot(g, qx, qy - ms, c[1]); if (ms > 2) px.dot(g, qx - 1, qy - ms, c[1]);   // a body and its eyes
       }
       QTR_glass(r, g, x0, y0, x1, y1, z0 + .8, z1, true);
       // the gauge on its post at the case's front corner: a dial, its red share, the needle
