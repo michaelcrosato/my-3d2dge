@@ -81,7 +81,7 @@ Each is reversible: a revert undoes it. Say which to undo.
 | D121 | a tall toast with no card to lie under: the prompt sinks under it, then the toast is set tight, then no taller than its room, its last lines faded | v0.108.7 |
 | D122 | a kit's card leaves out its pieces on what its engine leaves out; the kits stay past their soft budgets, by the controls standard; every 2D kit keeps the platform map (6,900 tokens) only for its title's floor: drawing the title another way is your call | v0.108.8 |
 | D127 to D129, D132 | the front door's calls that outlived the hall (D139 supersedes the rest of D123 to D134): returns by the address, the replay of the root, tried marks, DOCTRINE's one-tap rule | v0.109.0 to v0.113.0; D132 amended in v0.115.0 (`docs/HANDOFF-FRONT.md`) |
-| D135 to D139 | the Lantern Quarter: a house is the town scene with another map; the quarter east of the square, open from the first step; the Waystone Hall an exhibit of the museum it led to; Wren, the curator; Emberdeep the play file's home, the hall retired | v0.118.0 to v0.121.0 (`docs/HANDOFF-MUSEUM.md` section 7) |
+| D135 to D140 | the Lantern Quarter: a house is the town scene with another map; the quarter east of the square, open from the first step; the Waystone Hall an exhibit of the museum it led to; Wren, the curator; Emberdeep the play file's home, the hall retired; the quarter's words lines, Emberdeep's own menus English | v0.118.0 to v0.121.1 (`docs/HANDOFF-MUSEUM.md` section 7) |
 
 ### B3. The plan that replaces co-op
 
@@ -98,7 +98,7 @@ Yours to give. `docs/HANDOFF-COOP.md` was scrapped for it in v0.108.3; its text 
   becomes a change (D129 amended for question 6; `src/emberdeep/DESIGN.md` brought up to date); then that file goes,
   every reference to it repointed.
 - **The quarter:** each answer to `docs/HANDOFF-MUSEUM.md` section 8 becomes a change, the decision it touches (D135 to
-  D139) amended.
+  D140) amended.
 - **D55:** the compact edition split, dropped or kept, as the owner says.
 - **A call the owner undoes:** reverted in its own commit; its decision says so.
 - **The handoffs:** a part done, its line goes. `docs/HANDOFF-REVIEW.md`, `docs/HANDOFF-CONTROLS.md`,
