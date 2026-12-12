@@ -5,6 +5,12 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.121.2 (2026-12-12)
+
+- **Docs**: `docs/HANDOFF-MUSEUM.md` complete: M5's merge (`d22c460`) and main's full test after it in its Progress, so
+  every part, M1 to M5, has its commit and its full test; its Status says so. The plan stays for its section 8, the
+  owner's six questions.
+
 ## 0.121.1 (2026-12-12)
 
 - **Emberdeep**: the Lantern Quarter's words are lines (M5; D140; `docs/HANDOFF-MUSEUM.md`): 66 of its own
