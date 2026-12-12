@@ -2879,3 +2879,40 @@ An entry:
   hand was on one step, or the owner preferring an old body.
 - **Answered:** the owner's briefs (2026-12-12); the calls above not yet
 - **Landed in:** v0.132.0
+
+## D143 · 2026-12-12 · The map tested on fresh agents: what slowed them is written where they looked
+
+- **Principle:** 1 (agent-readable: for the agents who change the repository); process
+- **Call:**
+  - `AGENTS.md` gains what six fresh agents had to work out for themselves: how a rebase's conflicts in the sources
+    that only carry the version are settled, and the whole of "when main has moved" as commands; which suites need no
+    browser; that the runner fetches main; the suites for a file not changed yet; a changelog hit's version; an old
+    `git show <commit>:path` in a shallow clone; a template's `@inline` lines; a lab's tier; where a module's own
+    checks are; the places a kit describes itself; long lines in a search.
+  - `CLAUDE.md` gains four lines that write down what the history already does, each read from it: a change to the
+    docs alone is a patch (47 of the changelog's 47 sections that hold only **Docs**); a module and a kit's game go
+    under **Engine**, a kit's line opening with its name; the squash commit is titled `vX.Y.Z: what it does`; the
+    changelog and this log keep a renamed file's old name. Two of its sentences are corrected: a module's change also
+    runs the kits test (the runner's header and `engine/modules/README.md` said so), and `test:changed` rebuilds first.
+- **Why:** measured at v0.129.0. Each agent had the two files a session loads and nothing else (one had not even
+  those), and reported every file it opened and every place it was slowed. Their tasks: nine lookups; `rw.full` for
+  the rewind module; two docs renamed; the kart kit's race made four laps; a docs branch four versions behind made
+  ready again. All five finished, and the one with nothing opened `CLAUDE.md` second. The shorthand table and "Find it
+  fast" answered five of the nine lookups without a detour. The slow spots were the ones above: a rebase stopped
+  on 143 files where the map spoke only of the built ones; nothing said which suites open a browser; the build ran
+  twice; a version, a changelog part and a commit title were guessed. A sixth agent then took the slow spots with the
+  new lines and got through them; what it tripped on in turn (a module whose name is not its file's, `--files` wanting
+  commas, the kit's title line) is in too, and the rebase commands were run as written before they were kept. What
+  would change it: a line here that a later agent follows into a wrong turn (take it out and say so here).
+- **Found and left as it is** (each wants a browser to prove a fix, or the owner's word):
+  - `tools/contract-test.mjs` has no run without a browser, so a module's new check cannot be run where there is none.
+  - The kits test holds the kart's race to no kart ever stuck, on the bot's seed 1. On seeds 1 to 24 at three laps a
+    kart is stuck in 19 races (the handoff package's kart kit, played in Node at v0.129.0).
+  - A reversible call goes "in its own commit" so it can be reverted alone, and a merge is a squash, which makes one
+    commit of both.
+  - Whether a change to a game's numbers (a race's laps) is a minor or a patch is not said.
+  - `mover.knock`'s line in `API-INDEX.md` leaves out the defaults of speed, up, stun and lie, which the header of
+    section 17h has.
+- **Answered:** the owner chose it (2026-12-12): of three next steps after D141, "Test the map". The lines are an
+  agent's, made without the owner's answer to each, and reversible (a revert undoes them)
+- **Landed in:** v0.132.1
