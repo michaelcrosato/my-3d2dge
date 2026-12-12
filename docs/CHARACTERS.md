@@ -33,7 +33,7 @@ Write it before any code, in the entry's `desc` and `style` and the file's heade
 |---|---|---|
 | What it is | The engine's `E.Humanoid`, dressed with the entry's `look` (build, outfit, hair, hat, armor, colors) under the gear | A class of your own, drawn with `px` and `E.tones`, that keeps the body contract |
 | What it gets for free | Every move of `E.MOVES`, every pose, IK legs and arms, cloth cape and hair, captured clips, the somersault dodge, the IK potion, the wounded hunch, weapon trails, portraits | Nothing: it animates everything itself (`ownLayers: true`) |
-| What it costs | A `look` and a `kit`: tens of lines | A body: Codex's is about 440 lines, Dan's about 310 |
+| What it costs | A `look` and a `kit`: tens of lines | A body: Codex's is about 990 lines (its file's formatter puts one argument on a line), Dan's about 310 |
 | Pick it when | The hero is a person | The hero is not a person (a book, a wisp, a beast), or the body is the point |
 
 ## 3. The entry

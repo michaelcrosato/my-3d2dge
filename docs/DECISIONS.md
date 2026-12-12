@@ -2845,26 +2845,37 @@ An entry:
   reversible (a revert undoes them); the owner read the pull request's summary and said to merge it (2026-12-12)
 - **Landed in:** v0.121.3
 
-## D142 · 2026-12-12 · Dan redrawn to read at game scale, his animations reworked; pushed with the browser suites not run
+## D142 · 2026-12-12 · Dan and Codex redrawn and their animations reworked; pushed with the browser suites not run
 
 - **Principle:** process (the checks before a push: `CLAUDE.md`, "Checks")
-- **Call:** three, all in `src/emberdeep/22-char-dan.js` and its docs. (1) Dan's body is redrawn: a contour under
-  every part, shaded and lit limbs, lapped carapace plates, bone for the horns, spines and tail spikes, a face. (2) His
-  animations are reworked in `DanRig` alone: the body turns, leans and shifts with every state; no skill's numbers or
-  timing change. (3) The branch was pushed as a draft pull request with `npm run test:changed` run only as far as the
-  session could: the build and the checks that need no browser. The session had no Chromium and may not install one,
-  so the character test, the sheet, the filmstrips and every other suite that opens a page were not run there. The
-  body was looked at instead through a stand-in: the engine and `DanRig` loaded in Node, drawn with the engine's own
-  `px` primitives onto a software canvas, driven with the states the hero and the skills feed it, with the sheet's
-  lints (pops, sliding feet, joints under the floor, bones that stretch, contrast on each theme's floor) and
-  `checkRig`'s checks ported. The pull request stays a draft until `npm run character:check -- dan` and
-  `npm run test:changed` pass where there is a browser.
-- **Why:** the owner's brief: Dan looks "a little muddy" and should be "more defined", and some of his animations are
-  "a little awkward". Which parts to redraw and which motions to change are an agent's calls, made without the owner's
-  answer to each and reversible (a revert undoes them): the pull request carries before and after pictures for the
-  owner to judge. The contours cost contrast on the darkest floors (by the ported measure, with floors taken from each
-  theme's `pal`: from 71-90% to 60-71% of the body standing out there, and from 67-84% to 82-86% on the mid and pale
-  ones; the sheet's lint is under 50%). What would change it: the real sheet reading under 50% on a floor (lighten the
-  contour toward `sh`), or the owner preferring the old horns and spines in the body's own tones.
-- **Answered:** the owner's brief (2026-12-12); the calls above not yet
-- **Landed in:** v0.131.0
+- **Call:** five, in `src/emberdeep/22-char-dan.js`, `src/emberdeep/21-codex.js` and their docs. (1) Dan's body is
+  redrawn: a contour under every part, shaded and lit limbs, lapped carapace plates, bone for the horns, spines and tail
+  spikes, a face. (2) His animations are reworked in `DanRig` alone: the body turns, leans and shifts with every state.
+  (3) Codex's animations are rebuilt in `CodexRig` alone: every part rides a damped spring toward a pose, each spell
+  has a wind-up and a release of its own, it leans forward into a glide (the code leaned it back, against
+  `docs/CODEX.md`), and a fall takes it apart piece by piece. `fold`, `fall` and `run` keep their meanings. (4) Codex
+  gains a little detail: written pages, tooled covers, a banded spine, a mended mask, a ticked halo, fingered gauntlets,
+  a feathered quill, forked bookmarks. No skill's numbers or timing change for either hero; Quillshot's bolt leaves the
+  hand two or three units from where it did, because the hand is now on its way back when the spell is cast.
+  (5) The branch was pushed as a draft pull request with `npm run test:changed` run only as far as the session could:
+  the build and the checks that need no browser. The session had no Chromium and may not install one, so the character
+  tests, the sheets, the filmstrips and every other suite that opens a page were not run there, and
+  `docs/assets/codex-showcase.png` and `codex-motion.gif` still show Codex's old body (`npm run showcase:codex --
+  --frames` redraws them). The bodies were looked at instead through a stand-in: the engine and each rig loaded in
+  Node, drawn with the engine's own `px` primitives onto a software canvas, driven with the states the hero and the
+  skills feed them, with the sheet's lints (pops, sliding feet, joints under the floor, bones that stretch, contrast on
+  each theme's floor) and `checkRig`'s checks ported. The pull request stays a draft until
+  `npm run character:check -- dan`, `npm run character:check -- codex` and `npm run test:changed` pass where there is
+  a browser.
+- **Why:** the owner's briefs: Dan looks "a little muddy" and should be "more defined", and some of his animations are
+  "a little awkward"; then, for Codex, "a little more detail" and "really upgrade its animations". Which parts to
+  redraw and which motions to change are an agent's calls, made without the owner's answer to each and reversible (a
+  revert undoes them): the pull request carries before and after pictures for the owner to judge. Dan's contours cost
+  contrast on the darkest floors (by the ported measure, with floors taken from each theme's `pal`: from 71-90% to
+  60-71% of the body standing out there, and from 67-84% to 82-86% on the mid and pale ones; the sheet's lint is under
+  50%). By the same measure Codex stays where it was (70% or more on every floor), and the ported pop lint, which
+  found a hand jumping 9 to 16 units in one step in sixteen of Codex's poses, finds none. What would change it: the
+  real sheet reading under 50% on a floor (lighten Dan's contour toward `sh`), a Codex test that depended on where a
+  hand was on one step, or the owner preferring an old body.
+- **Answered:** the owner's briefs (2026-12-12); the calls above not yet
+- **Landed in:** v0.132.0
