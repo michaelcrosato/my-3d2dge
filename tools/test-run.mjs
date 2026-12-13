@@ -53,6 +53,7 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
   ['ride', 'node tools/ride-test.mjs', ['tools/ride-test.mjs']],   // (no browser: the engine in Node)
   ['shove', 'node tools/shove-test.mjs', ['tools/shove-test.mjs']],   // (no browser: the engine in Node)
   ['swing', 'node tools/swing-test.mjs', ['tools/swing-test.mjs']],   // (no browser: the engine in Node)
+  ['pole', 'node tools/pole-test.mjs', ['tools/pole-test.mjs']],   // (no browser: the engine in Node)
   ['knock', 'node tools/knock-test.mjs', ['tools/knock-test.mjs']],   // (no browser: the engine in Node)
   ['lookat', 'node tools/lookat-test.mjs', ['tools/lookat-test.mjs']],   // (no browser: the engine in Node)
   ['lively-head', 'node tools/lively-head-test.mjs', ['tools/lively-head-test.mjs']],   // (no browser: the engine in Node)

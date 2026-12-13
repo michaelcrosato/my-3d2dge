@@ -72,6 +72,7 @@ const DIET = [
   { part: 'movertwirl', sections: ['17l'], entries: ['twirl', 'twirlHit', 'twirling', 'twirled'], names: ['twirl', 'twirlPressed'], with: 'thirdperson' },   // the Mover's twirl (twirl(), twirlHit(thing): a whirl that hits what it touches, and lifts it once in the air): only for a kit that twirls
   { part: 'movershove', sections: ['17m'], entries: ['shoving', 'pulling', 'pushable', 'shoveStep'], names: ['shove', 'pushable'], with: 'thirdperson' },   // the Mover's shoves (a pushable solid pushed and pulled: the lean, the push, the grip, the drag): only for a kit that writes shove or pushable, or reads shoving
   { part: 'moverswing', sections: ['17n'], entries: ['swingFrom', 'swinging'], with: 'thirdperson' },   // the Mover's swing (swingFrom(x, y, z, len): it hangs from a point on a rope and swings, pumps, reels and lets go): only for a kit that swings
+  { part: 'moverpole', sections: ['17o'], entries: ['poles', 'onPole', 'perched'], names: ['poles'], with: 'thirdperson' },   // the Mover's poles (poles: [{ x, y, h }]: a pole caught in a jump, the climb, the slide, the turn round it, the perch on its top and the leap off it): only for a kit that writes poles or reads onPole
   { part: 'bullets', sections: ['18'] },                      // E.Bullets, E.pattern
   { part: 'hash', sections: ['19'] },                         // E.SpatialHash
   { part: 'gpu', sections: ['22'], entries: ['enableGPU'] },  // GPU lighting: only through game.enableGPU

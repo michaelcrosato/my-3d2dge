@@ -5,6 +5,55 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.141.0 (2026-12-12)
+
+- **Engine**: the roaming hero climbs poles (`new E.Mover({ poles: [{ x, y, h }] })`, or `hero.poles = [...]`; the
+  flagpole, the lamp post and the tree trunk of the 3D platform games, in a ground view). A pole is
+  `{ x, y, z, h, r }`: where it stands, its foot's height (0), how tall it is and its radius (2). The list draws
+  nothing and makes nothing solid: the pole is what the game draws there. A jump at one, or a fall past one it
+  moves or steers toward, takes hold and stops dead (`hero.onPole`: the pole, null otherwise; `hero.caught` on
+  that step). Up the screen climbs at `climbSpeed`, down slides at `poleSlide` (80 a second) to the floor, where
+  it stands, and left and right take it round the pole at `poleTurn` (3 radians a second), the way that goes right
+  on the screen as the turn starts. A jump press kicks away at a run and keeps that speed until it lands, the
+  stick steering and braking it: poles some 50 apart are a row to cross. A crouch press lets go.
+- **Engine**: a pole's top. Up held at the top takes the hero over onto it (`hero.perched`): it crouches there
+  with its arms out, and the stick turns it. A jump press leaps (`poleLeap`: 1.2 of a jump), the stick's way at a
+  run, or with no stick straight up and back down onto the perch; a crouch press lowers it back onto the pole
+  behind it. A fall that comes down on a top perches too, unhurt from any height. `pole.perch = false` is a top
+  that is none (a lamp, a tree's crown), and a top the map makes solid (a `map.solid` trunk as tall as the pole)
+  is ground: it goes over onto it and stands.
+- **Engine**: the poles are the game's to write. One that moves (`pole.x`, `y`, `z`) takes the hero along, one
+  made shorter brings it down under the new top; one taken out of the list, or moved into a wall, lets it go, and
+  so does `hero.onPole = null`. A hit, a hazard, an action, a rope, a respawn and being picked up end it. On a
+  pole it does not twirl, dive, stomp, glide, pick things up or catch ledges, and it takes no hold with a thing in
+  its hands, in a glide, a dive or a slam. Its fall is counted from where it leaves the pole (a leap's from the
+  leap's top). `tire.pole` is the stamina a second on a pole's side costs (0 by default; a quarter of it holding
+  still; the perch is a rest). An AI's intent climbs the same way: `move` is `[round, down]` there, `jumpPressed`
+  kicks away or leaps, `crouch` lets go.
+- **Animation**: the rig's pole pose (`pole` and `poleSlide` in the rig's state, which `rigState()` carries on a
+  pole): the hands go hand over hand above the head, keeping pace with the climb, the knees out and the feet
+  clamped on the pole; sliding, both hands hold together and the legs hang long; on the way over the top it pulls
+  up, and on the top it is the rig's crouch with `balance`. Any game's rig may ask for it:
+  `rig.update(dt, { pole: 6, vz: 30 })` (the pole's face 6 ahead of its middle, climbing at 30).
+- **Engine**: the poles' limits: a pole stands upright, the body goes round it at one distance (a wall in the way
+  stops the turn) and is asked for room at half its width, and there are no ceilings. Not in the agent edition.
+- **Engine**: what changes for a game made on 0.140.1: every `E.Mover` has the own keys `poles` and `onPole`
+  (null) and the getter `perched`, and a rig's state may hold `pole`. Nothing else: a game that names no poles
+  plays as in 0.140.1 state for state, joint for joint and pixel for pixel through 351000 steps of random play of
+  both bodies, and through 240000 more among solids. Every kit grew 159 to 166 bytes (the rig's call into the
+  pose, and its warning where the part is left out), and the stealth kit, which has the Mover, 1471 (the Mover's
+  calls into the part: the part itself stays out of a kit whose game names no poles).
+- **Tools**: `npm run test:pole` (`tools/pole-test.mjs`, 116 checks, no browser): the catch and what does not
+  catch, the climb, the slide and the turn against their speeds, the screen's way round with a pad in each view,
+  the top (over onto it, the leap and its return, the way back down, a fall onto it), the kick from pole to pole,
+  a pole that moves, grows shorter or goes, walls beside a pole, what it refuses on a pole and what ends it,
+  stamina, water at a pole's foot, the figure's hands and feet on the pole (at twice the size too, and every joint
+  a number in every build), a game with no poles step for step with the part left out, and 60000 steps of random
+  play among moving poles, walls, a plateau and water with every option on. With it the engine's no-browser suites
+  are twenty, 1640 checks.
+- **Docs**: `AI_GUIDE.md` (Climbing poles, in the third-person part) and `API.md` (the Mover's paragraph) carry
+  the move.
+
 ## 0.140.1 (2026-12-12)
 
 - **Tools**: the `kits-node` suite (`tools/kits-node-test.mjs`, `npm run test:kits-node`): every 2D kit's own file
