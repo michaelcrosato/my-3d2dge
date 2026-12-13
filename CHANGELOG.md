@@ -5,6 +5,56 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.142.0 (2026-12-13)
+
+- **Engine**: the roaming hero goes hand over hand under rails (`new E.Mover({ rails: [{ x, y, z, x2, y2 }] })`,
+  or `hero.rails = [...]`; monkey bars, a rope or a cable strung between two posts, a pipe across a gap, in a
+  ground view). A rail is `{ x, y, z, x2, y2, z2 }`: its two ends over the ground and the height its hands hold it
+  at (`z2`: the far end's, `z` if left out, so a rail may slope). The list draws nothing and makes nothing solid:
+  the rail is what the game draws there. A jump up into a rail, a running jump along it or across it, a fall onto
+  it and a step off a ledge with a rail at its hands' height take hold (`hero.onRail`: the rail, null otherwise;
+  `hero.caught` on that step): it stops dead, and its body swings on a moment with the speed it came at. Its hands
+  are `swingZ` over its feet (33 for the default rig), so a plain jump reaches a rail up to 66 over the floor, and
+  one under 39 over the floor is too low to hang from.
+- **Engine**: under a rail. The stick's part along the rail takes the hero hand over hand at `railSpeed` (34 a
+  second) to the rail's end, where it stops; a wall in the way stops it too. A jump press swings it off at a run
+  with .7 of a jump, the stick's way or the way it faces, and it keeps that speed until it lands, the stick
+  steering and braking it: off the end onto the far bank, across a gap of up to 36 to the next rail at the same
+  height, or back onto the same rail some 36 further on, which is more than twice as fast as hand over hand. A
+  crouch press lets go and it drops. Where the floor comes up to within 3 of its feet (a rail that slopes down to
+  the ground, one that runs in over a platform) it stands on it.
+- **Engine**: the rails are the game's to write. One that moves takes the hero along; one taken out of the list,
+  or moved into a wall, lets it go, and so does `hero.onRail = null`. A hit, a hazard, an action, a rope, a
+  respawn and being picked up end it. Under a rail it does not twirl, dive, stomp, glide, pick things up or catch
+  ledges and poles, and it takes no hold on the ground, with a thing in its hands, in a glide, a dive or a slam,
+  or for a third of a second after it let go of one. Its fall is counted from where it lets go. `tire.rail` is the
+  stamina a second under a rail costs (0 by default; a quarter of it holding still): out of stamina it lets go. An
+  AI's intent goes the same way: `move` is a ground direction, `jumpPressed` swings off, `crouch` lets go.
+- **Animation**: the rig's hanging pose goes hand over hand at a pace: `swingMove` as a number is the speed it
+  goes at (`rigState()` carries it under a rail), and each hand holds the rail as the body passes under it, then
+  lets go, dips and reaches ahead to take it again, the two hands half a turn apart. The body sways about its
+  hands (`swing`): its feet lag as it sets off and swing on as it stops, and a catch at a run swings them out
+  ahead. Any game's rig may ask for it: `rig.update(dt, { swing: 0, swingMove: 34 })`. `swingMove: true` stays the
+  plain alternation it was (the Platformer's bars).
+- **Engine**: the rails' limits: a rail is one straight line (name a bend as two rails), the body is asked for
+  room at half its width, it does not climb up onto a rail, and there are no ceilings. Not in the agent edition.
+- **Engine**: what changes for a game made on 0.141.0: every `E.Mover` has the own keys `rails` and `onRail`
+  (null). Nothing else: a game that names no rails plays as in 0.141.0 state for state, joint for joint and pixel
+  for pixel through 351000 steps of random play of both bodies, and through 240000 more among solids. Every kit
+  grew 17 to 24 bytes (the section's name in its list of what it leaves out); the platformer, metroidvania and
+  fighting kits, which have the hanging pose, 346 (the paced hand over hand), and the stealth kit, which has the
+  Mover, 1039 (the Mover's calls into the part: the part itself stays out of a kit whose game names no rails).
+- **Tools**: `npm run test:rail` (`tools/rail-test.mjs`, 93 checks, no browser): the catch (a jump from standing,
+  at a run along the rail and across it, a fall onto it, a step off a ledge) and what does not catch, hand over
+  hand against its speed and the rail's ends, up and down a slope, a pad's stick in each view, the swing off (onto
+  the next rail, back onto the same one, off the end), the drop, the floor that comes up to its feet, walls, a
+  rail that moves, changes height, grows shorter or goes, what it refuses under a rail and what ends it, stamina,
+  the figure's hands at the rail and its sway (at twice the size too, and every joint a number), a game with no
+  rails step for step with the part left out, and 60000 steps of random play among rails that move, walls, a
+  plateau and water with every option on. With it the engine's no-browser suites are twenty-one, 1733 checks.
+- **Docs**: `AI_GUIDE.md` (Rails overhead, in the third-person part) and `API.md` (the Mover's paragraph) carry
+  the move.
+
 ## 0.141.0 (2026-12-12)
 
 - **Engine**: the roaming hero climbs poles (`new E.Mover({ poles: [{ x, y, h }] })`, or `hero.poles = [...]`; the
