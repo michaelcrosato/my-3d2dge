@@ -627,11 +627,13 @@ for (const [what, init, address, sec] of [['Emberdeep throwing as it starts', `O
 }
 // every carried page's way home (?#<its id>): at its place in the quarter, nothing open
 const PLACE = { 'scarfrunner-side': 'line/scarfrunner', arena: 'line/emberwell', 'perspective-lab': 'line/perspective_lab', 'stress-test': 'line/stress_test', emberdeep: 'line/emberdeep', '2d': 'kits/2d_kits', '3d': 'kits/3d_kits', 'asset-lab': 'keep/asset_lab', 'mocap-lab': 'keep/mocap_lab' };
+const TEMPORARY = new Set(((LABS.sections.find(S => S.id === 'temporary') || {}).entries || []).map(L => L.page));   // (a prototype comes and goes: its place is its scaffold)
 for (const [id] of playPages('.')) {
   const { page, ctx, errors } = await rootPage('?#' + id);
   await emberdeepUp(page).catch(() => {}); await page.waitForTimeout(250);
   const r = await page.evaluate(() => { const e = __ed, h = e.ED.hero, L = e.ED.L, X = L && (L.places || []).find(p => !p.note && !p.folded && Math.hypot(h.x - p.vx, h.y - p.vy) < 1); return { inside: L && L.inside, key: X && X.key, top: e.UI.top() && e.UI.top().id }; });
-  check(r.key === PLACE[id] && !r.top && !errors.length, `?#${id} (its way home): before ${PLACE[id]}, nothing open`, `?#${id}: ` + JSON.stringify(r) + ' ' + errors.slice(0, 2).join(' | '));
+  const want = PLACE[id] || (TEMPORARY.has(id) ? 'its scaffold' : '?'), at = PLACE[id] ? r.key === PLACE[id] : TEMPORARY.has(id) && /^temporary\//.test(r.key || '');
+  check(at && !r.top && !errors.length, `?#${id} (its way home): before ${want}, nothing open`, `?#${id}: ` + JSON.stringify(r) + ' ' + errors.slice(0, 2).join(' | '));
   await ctx.close();
 }
 // leaving by PLAY: the address names where he stood (#at/<key>), so the browser's Back comes back to it, its panel open
