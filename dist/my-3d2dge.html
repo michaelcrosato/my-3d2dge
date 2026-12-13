@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  my-3D2dge (My "3D" 2D Game Engine), single-file edition v0.142.0 (dev-build)
+  my-3D2dge (My "3D" 2D Game Engine), single-file edition v0.143.0 (dev-build)
   https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
   AI MODELS: this one file is the whole engine, its documentation and 25 working games and an animation lab.
@@ -33,7 +33,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>my-3D2dge · single-file edition</title>
 <script type="text/markdown" id="my3d2dge-api">
-# my-3D2dge API card (v0.142.0)
+# my-3D2dge API card (v0.143.0)
 
 my-3D2dge ("My 3D 2D Game Engine") is a general-purpose retro-modern 2D game engine built for AI models. Use it to port, remaster, reimagine and remix games from the 8-bit to 64-bit eras (NES, SNES, Genesis, N64, PS1), or to make spiritual successors to them. Everything is drawn by code: no image or sound files. Characters are 3D skeletons drawn as pixel art, and the camera can be any classic 2D view.
 
@@ -241,7 +241,7 @@ With no code: a **pause menu** on pausable scenes (Resume, Settings, Controls, F
 
 **Body** (top-down / isometric / brawler): `new E.Body({ x, y, r: 5, friction: 0, bounce: 0, gravity: 700 })`. Set `vx`, `vy`, then `body.update(dt, map)`. Also `push(ix, iy, iz)` (knockback), `jump(v)`, and `onGround`, `z`, `groundZ`, `hitWall`, `landed`, `bounced` (hit the ground and bounced: dust, a thud), `riding` (the solid shape under its feet, or null). Walls lower than your feet are walkable, so bodies can jump onto blocks.
 
-**Mover** (third person): `const mover = new E.Mover({ x, y })`; `mover.update(dt, map, game.input)` (input `'THIRDPERSON'`) or an AI's `{ move: [dx, dy], sprint, crouch, jumpPressed }`: it sprints, sneaks, climbs, vaults, leaps gaps, hops down and rolls; `climbAny: true` climbs any wall (jump at it; up the screen is up the wall; jump leaps up, crouch lets go; `mover.wall`, `map.wall(from, dir)`), `glide: true` glides (jump again in the air; `lift`: an updraft), `staminaMax: 100` (climbing, gliding and sprinting spend `mover.stamina`), `acrobatics: true` has the Platformer's jump family by the same names (`chain`, `long`, `backflip`, `turnflip`, `slam`: crouch is its down; `mover.dive()` on a button of yours; and `wallkick`: jump in the air at a wall; `trick`, `jumpN`, `slammed`, `bonked`), `grab: true` gives it hands (`mover.take(thing)`: an `E.Body` or another Mover in reach, lifted over its head; `mover.toss()` or `toss({ dir, speed, up, at: [x, y, z] })`; `mover.putDown()`, or crouch; `holding`, `lifting`, `threw`; the thing's `heldBy`, `thrown`, `crashed`; `holdZ: 33 * the rig's size`), `lively: true` has it show what it is doing besides moving, with no change to how it moves (or `{ fidget: false }` to leave one out: `push`, run head-on at a tall wall it leans in and shoves: `pushing` is the face, `map.wall`'s; `teeter`, stopped at the very edge of a drop it sways and wheels its arms: `teetering` is `[dx, dy]` toward the drop; `balance`, along a top one cell wide it holds its arms out: `balancing`; `tired`, out of stamina it stands bent over until most of its breath is back: `panting`; `fidget`, left alone it glances, stretches, taps, then sits and dozes where there is room: `idle`, `fidget`, `fidgetWait: 4`; `fall`, a fall past half a second flails: `falling`; `head`, its head leads a turn, follows a jump, looks down a drop and at its feet on a beam, and about it when left alone; `dropMin: 8` is how deep a drop counts); `mover.knock(from, o)` lands a hit on it (`from`: who or what hit it, anything with x and y, or the way it is thrown, an angle or `[dx, dy]`; it is shoved back with a hop and flinches without control for `stun: .3` s, or `{ down: true }` throws it flat on its back, it lies `lie: .35` s and gets up by itself, at once and quicker on a jump press; `speed`, `up`, `mercy: .6`, `turn: false`, `force: true`; it returns false when the hit missed: `mover.invulnerable` is true while it is knocked, for the `mercy` seconds after, and in a roll's safe part; `stun`, `downed`, `mercy`); `mover.dodge(dir, dist)` rolls (it stops at walls, the map's edge and water, as `mover.play('roll', { dir, dist })` does); `mover.inHazard` (it came down in deep water or a pit: `mover.respawn()` puts it back on `lastSafe`); `swim: true` and deep water is open to it (or `swim: ['water', 'swamp']`, the floor tags): it swims at the surface, walks out at a level shore, and a jump press climbs a low bank (`swimReach: 26`) or hops (`mover.swimming`; `mover.splash` 0..1 as it goes in or comes out; `swimSpeed`, `swimFast`, `tire.swim`); `ledge: true` and a jump that falls just short of a top is caught: it hangs from the lip, shimmies along it and round corners, pulls up (stick toward the wall, or jump), lets go (stick away, or crouch) and lowers itself off an edge it walks over (`mover.hanging`: the face; `mover.caught` on that step; `shimmySpeed`, `{ lower: false }`, `{ mantle: false }`, `tire.hang`); `mover.stomp(thing)`, each step for each `{ x, y, z, r, h }` it may land on, is true (`'stomp'`, or `'slam'`) on the step it comes down on the thing's top and springs it off (`{ bounce: .8 }`; a full jump with jump pressed as it lands), the fall forgotten (`stomped`, `stompN` in a row); `mover.twirl()` (or an input action named `twirl`, or an intent's `twirlPressed`) whirls it round for .45 s, arms out, moving as ever, and the first one in the air lifts it (half a jump, `twirlLift`); a jump made in one is a spin jump, higher (`twirlJump`: 1.14 times as fast; 0: a plain jump), whirling, slow to fall (`twirlFall`) and soft to land; `mover.twirlHit(thing)` is true once a twirl for each `{ x, y, z, r, h }` within reach (8, `twirlReach`; `twirling`, `twirled`); `shove: true` and it pushes and pulls the solid shapes a game marks `sol.pushable = true` (a number: its share of the speed): run head-on at a face and it leans in, then the block slides along its own axis, the body behind it (`shoveDelay`: .25 s, `shoveSpeed`: 30); with an input action named `pull` held (an intent's `pull: true`) at a face it faces, the stick away drags the block after it and the stick toward pushes at once; the block stops at a wall, a drop, a step up, deep water and another solid (`mover.shoving`: the solid, or null; `pulling`; `shoveStep`: how far it went this step; `{ pull: false }`; `{ grid: 16 }`: whole steps); `mover.swingFrom(x, y, z)` hangs it from a point on a rope (a grapple's hook, a ring, a vine; true when it took hold): in the air it swings as a weight on a rope, the stick pumps it, a jump press lets go with its speed and a hop, a crouch press just lets go (`mover.release(up)` is yours), and so do its feet coming down (`swinging.keep = true` keeps it tied); on its feet it walks and jumps as far as the rope lets it; a 4th argument `len` shorter than the distance reels it in and up off the ground, and a game writes `swinging.len` (a climb) and `swinging.x`, `y`, `z` (a moving hook) as it likes (`mover.swinging`: `{ x, y, z, L, len, taut }`, or null; `swingPump`, `swingReel`: 60 a second, `swingHop`, `swingZ`: its hands over its feet, 33; `tire.swing`); draw the rope from the point to `rig.hand('R')`; `poles: [{ x, y, z, h, r }]` names the poles it climbs (a post, a mast, a tree's trunk: where it stands, its foot's height 0, how tall, its radius 2; the list draws nothing and makes nothing solid): a jump at one takes hold of it (`mover.onPole`: the pole, or null; `caught` on that step), up climbs (`climbSpeed`), down slides to the floor (`poleSlide`: 80), left and right go round it (`poleTurn`: 3 radians a second), a jump press kicks away at a run and keeps that speed as far as the next pole, a crouch press lets go; up held at the top takes it over onto it (`mover.perched`), where the stick turns it, a jump press leaps (`poleLeap`: 1.2 of a jump; straight up comes back down onto the perch) and a crouch press lowers it back; a fall onto a top perches too (`pole.perch = false`: a top that is none); a pole the game moves takes it along, and `mover.onPole = null` makes it let go (`tire.pole`; an intent's `move` is `[round, down]` there; the rig state's `pole`, `poleSlide`); `rails: [{ x, y, z, x2, y2, z2 }]` names the rails it goes under hand over hand (monkey bars, a rope between two posts: its two ends and the height its hands hold it at, `z2` the far end's; the list draws nothing and makes nothing solid): a jump up into one takes hold of it (`mover.onRail`: the rail, or null; `caught` on that step), the stick along it takes it hand over hand (`railSpeed`: 34) to its end, a jump press swings it off at a run and it keeps that speed as far as the next rail, or back onto this one further on, a crouch press drops it, and where the floor comes up to its feet it stands; a rail the game moves takes it along, and `mover.onRail = null` makes it let go (`tire.rail`; the rig state's `swing` and `swingMove`, its pace); `rig.update(dt, mover.rigState())`; `mover.play('takedown', { other })`, your own `E.ACTIONS`. Stealth: `E.sees(guard, hero, { map })` → `{ seen, exposure }`, `E.hears`, `new E.Suspicion()` (`update(dt, seen, hero)` → `'calm' | 'notice' | 'search' | 'alert'`), `r.sightCone(guard, { map })`, `r.marker(x, y, z, { label })`.
+**Mover** (third person): `const mover = new E.Mover({ x, y })`; `mover.update(dt, map, game.input)` (input `'THIRDPERSON'`) or an AI's `{ move: [dx, dy], sprint, crouch, jumpPressed }`: it sprints, sneaks, climbs, vaults, leaps gaps, hops down and rolls; `climbAny: true` climbs any wall (jump at it; up the screen is up the wall; jump leaps up, crouch lets go; `mover.wall`, `map.wall(from, dir)`), `glide: true` glides (jump again in the air; `lift`: an updraft), `staminaMax: 100` (climbing, gliding and sprinting spend `mover.stamina`), `acrobatics: true` has the Platformer's jump family by the same names (`chain`, `long`, `backflip`, `turnflip`, `slam`: crouch is its down; `mover.dive()` on a button of yours; and `wallkick`: jump in the air at a wall; `trick`, `jumpN`, `slammed`, `bonked`), `grab: true` gives it hands (`mover.take(thing)`: an `E.Body` or another Mover in reach, lifted over its head; `mover.toss()` or `toss({ dir, speed, up, at: [x, y, z] })`; `mover.putDown()`, or crouch; `holding`, `lifting`, `threw`; the thing's `heldBy`, `thrown`, `crashed`; `holdZ: 33 * the rig's size`), `lively: true` has it show what it is doing besides moving, with no change to how it moves (or `{ fidget: false }` to leave one out: `push`, run head-on at a tall wall it leans in and shoves: `pushing` is the face, `map.wall`'s; `teeter`, stopped at the very edge of a drop it sways and wheels its arms: `teetering` is `[dx, dy]` toward the drop; `balance`, along a top one cell wide it holds its arms out: `balancing`; `tired`, out of stamina it stands bent over until most of its breath is back: `panting`; `fidget`, left alone it glances, stretches, taps, then sits and dozes where there is room: `idle`, `fidget`, `fidgetWait: 4`; `fall`, a fall past half a second flails: `falling`; `head`, its head leads a turn, follows a jump, looks down a drop and at its feet on a beam, and about it when left alone; `dropMin: 8` is how deep a drop counts); `mover.knock(from, o)` lands a hit on it (`from`: who or what hit it, anything with x and y, or the way it is thrown, an angle or `[dx, dy]`; it is shoved back with a hop and flinches without control for `stun: .3` s, or `{ down: true }` throws it flat on its back, it lies `lie: .35` s and gets up by itself, at once and quicker on a jump press; `speed`, `up`, `mercy: .6`, `turn: false`, `force: true`; it returns false when the hit missed: `mover.invulnerable` is true while it is knocked, for the `mercy` seconds after, and in a roll's safe part; `stun`, `downed`, `mercy`); `mover.dodge(dir, dist)` rolls (it stops at walls, the map's edge and water, as `mover.play('roll', { dir, dist })` does); `mover.inHazard` (it came down in deep water or a pit: `mover.respawn()` puts it back on `lastSafe`); `swim: true` and deep water is open to it (or `swim: ['water', 'swamp']`, the floor tags): it swims at the surface, walks out at a level shore, and a jump press climbs a low bank (`swimReach: 26`) or hops (`mover.swimming`; `mover.splash` 0..1 as it goes in or comes out; `swimSpeed`, `swimFast`, `tire.swim`); `ledge: true` and a jump that falls just short of a top is caught: it hangs from the lip, shimmies along it and round corners, pulls up (stick toward the wall, or jump), lets go (stick away, or crouch) and lowers itself off an edge it walks over (`mover.hanging`: the face; `mover.caught` on that step; `shimmySpeed`, `{ lower: false }`, `{ mantle: false }`, `tire.hang`); `mover.stomp(thing)`, each step for each `{ x, y, z, r, h }` it may land on, is true (`'stomp'`, or `'slam'`) on the step it comes down on the thing's top and springs it off (`{ bounce: .8 }`; a full jump with jump pressed as it lands), the fall forgotten (`stomped`, `stompN` in a row); `mover.twirl()` (or an input action named `twirl`, or an intent's `twirlPressed`) whirls it round for .45 s, arms out, moving as ever, and the first one in the air lifts it (half a jump, `twirlLift`); a jump made in one is a spin jump, higher (`twirlJump`: 1.14 times as fast; 0: a plain jump), whirling, slow to fall (`twirlFall`) and soft to land; `mover.twirlHit(thing)` is true once a twirl for each `{ x, y, z, r, h }` within reach (8, `twirlReach`; `twirling`, `twirled`); `shove: true` and it pushes and pulls the solid shapes a game marks `sol.pushable = true` (a number: its share of the speed): run head-on at a face and it leans in, then the block slides along its own axis, the body behind it (`shoveDelay`: .25 s, `shoveSpeed`: 30); with an input action named `pull` held (an intent's `pull: true`) at a face it faces, the stick away drags the block after it and the stick toward pushes at once; the block stops at a wall, a drop, a step up, deep water and another solid (`mover.shoving`: the solid, or null; `pulling`; `shoveStep`: how far it went this step; `{ pull: false }`; `{ grid: 16 }`: whole steps); `mover.swingFrom(x, y, z)` hangs it from a point on a rope (a grapple's hook, a ring, a vine; true when it took hold): in the air it swings as a weight on a rope, the stick pumps it, a jump press lets go with its speed and a hop, a crouch press just lets go (`mover.release(up)` is yours), and so do its feet coming down (`swinging.keep = true` keeps it tied); on its feet it walks and jumps as far as the rope lets it; a 4th argument `len` shorter than the distance reels it in and up off the ground, and a game writes `swinging.len` (a climb) and `swinging.x`, `y`, `z` (a moving hook) as it likes (`mover.swinging`: `{ x, y, z, L, len, taut }`, or null; `swingPump`, `swingReel`: 60 a second, `swingHop`, `swingZ`: its hands over its feet, 33; `tire.swing`); draw the rope from the point to `rig.hand('R')`; `poles: [{ x, y, z, h, r }]` names the poles it climbs (a post, a mast, a tree's trunk: where it stands, its foot's height 0, how tall, its radius 2; the list draws nothing and makes nothing solid): a jump at one takes hold of it (`mover.onPole`: the pole, or null; `caught` on that step), up climbs (`climbSpeed`), down slides to the floor (`poleSlide`: 80), left and right go round it (`poleTurn`: 3 radians a second), a jump press kicks away at a run and keeps that speed as far as the next pole, a crouch press lets go; up held at the top takes it over onto it (`mover.perched`), where the stick turns it, a jump press leaps (`poleLeap`: 1.2 of a jump; straight up comes back down onto the perch) and a crouch press lowers it back; a fall onto a top perches too (`pole.perch = false`: a top that is none); a pole the game moves takes it along, and `mover.onPole = null` makes it let go (`tire.pole`; an intent's `move` is `[round, down]` there; the rig state's `pole`, `poleSlide`); `rails: [{ x, y, z, x2, y2, z2 }]` names the rails it goes under hand over hand (monkey bars, a rope between two posts: its two ends and the height its hands hold it at, `z2` the far end's; the list draws nothing and makes nothing solid): a jump up into one takes hold of it (`mover.onRail`: the rail, or null; `caught` on that step), the stick along it takes it hand over hand (`railSpeed`: 34) to its end, a jump press swings it off at a run and it keeps that speed as far as the next rail, or back onto this one further on, a crouch press drops it, and where the floor comes up to its feet it stands; a rail the game moves takes it along, and `mover.onRail = null` makes it let go; a rail with `slide: true` is a line it slides down, a zip line (the slope speeds it toward the lower end, no faster than `railSlide`: 150, or `slide: 200` for that line's own top speed; the stick does not move it; it flies off the line's end with its speed, lands running where the floor comes up to its feet, a wall stops it, a jump press swings it off no slower than it slid and a crouch press drops it with its speed) (`tire.rail`; the rig state's `swing` and `swingMove`, its pace); `rig.update(dt, mover.rigState())`; `mover.play('takedown', { other })`, your own `E.ACTIONS`. Stealth: `E.sees(guard, hero, { map })` → `{ seen, exposure }`, `E.hears`, `new E.Suspicion()` (`update(dt, seen, hero)` → `'calm' | 'notice' | 'search' | 'alert'`), `r.sightCone(guard, { map })`, `r.marker(x, y, z, { label })`.
 
 **Attack** (melee timing for swords, punches, kicks): `const slash = new E.Attack('slash')` (a move from `E.MOVES`, optionally with overrides: `new E.Attack('thrust', { reach: 10 })`) or a spec `{ a0, a1, z0, z1, reach, wind, active, recover }`. `if (input.buffered('attack') && slash.start()) input.consume('attack')`; `slash.update(dt)` (returns the phase that just began); `slash.hits(enemies, e => E.inArc(hero, facing, e, 22, 1.4), e => {...})` hits each target once per swing during `'active'` (moves wait until `hitAt: .35` of the swing, so hit-stop freezes the strike, not the wind-up); `rig.update(dt, { ..., attack: slash.state })`. Also `busy`, `active`, `cancel()`. **Combo**: `const combo = new E.Combo(['jab', 'cross', 'hook', 'uppercut'], { window: .3 })` (names, specs or Attacks); `combo.press()` starts or chains the next hit; `update`, `hits`, `state`, `step` work the same. **Knockback**: `E.knockback(attacker, target, 160, up)` pushes a Body (or anything with vx / vy) away.
 
@@ -3411,7 +3411,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </script>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><span>Starting · my-3D2dge v0.142.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><span>Starting · my-3D2dge v0.143.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <canvas id="screen" role="img" aria-label="my-3D2dge game screen"></canvas>
   <button type="button" id="guideBtn" title="API card (?)">? API</button>
@@ -3439,7 +3439,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.142.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.143.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -3527,7 +3527,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.142.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.143.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -12425,7 +12425,8 @@ E.Action = Action;
  *    POLES (poles: [{ x, y, z, h, r }]): a jump at a pole takes hold of it (onPole): it climbs, slides down, goes
  *    round it, kicks away, and from its top (perched) leaps: section 17o.
  *    RAILS (rails: [{ x, y, z, x2, y2, z2 }]): a jump up into a rail overhead takes hold of it (onRail): it goes hand
- *    over hand under it, swings off at a run and drops: monkey bars, a rope between two posts: section 17p.
+ *    over hand under it, swings off at a run and drops: monkey bars, a rope between two posts; a rail with slide:
+ *    true is a line it slides down, a zip line: section 17p.
  * ============================================================================= */
 const MOVER_TIRE = { climb: 9, climbJump: 14, glide: 6, sprint: 7 };   // stamina a Mover spends: a second climbing, gliding, sprinting; a climb jump
 class Mover extends Body {
@@ -12487,8 +12488,10 @@ class Mover extends Body {
      *  poleSlide, poleTurn: its speed down a pole and round it (80; 3 radians a second); poleLeap: its leap off a
      *  pole's top, as a share of jumpSpeed (1.2); tire.pole: stamina a second on a pole's side costs (0: none); rails:
      *  the rails it goes under hand over hand ([{ x, y, z: the height its hands hold it at, x2, y2, z2: its far end
-     *  (z2: z) }], or null: section 17p); onRail: the rail it hangs from, or null (caught: true on the step it takes
-     *  hold); railSpeed: its speed under a rail (34); tire.rail: stamina a second under a rail costs (0: none) */
+     *  (z2: z), slide: true for a line it slides down, or that line's own top speed }], or null: section 17p);
+     *  onRail: the rail it hangs from, or null (caught: true on the step it takes hold); railSpeed: its speed under a
+     *  rail (34); railSlide: its top speed down a line (150); tire.rail: stamina a second under a rail costs (0:
+     *  none) */
     Object.assign(this, { walk: 50, run: 85, sprintSpeed: 125, sneak: 32, accel: 700, airAccel: 260, jumpSpeed: 220, coyote: .1, buffer: .12, climb: true, climbMax: 82,
       vault: 14, gapAssist: true, hopMax: 48, rollAt: 26, hurtAt: 72, turn: 14, facing: 0, crouch: false, sprinting: false, action: null, fell: 0, hurt: false,
       inHazard: false, lastSafe: null, climbAny: false, climbSpeed: 34, wall: null, glide: false, glideMin: 24, glideSink: 26, glideSpeed: 72, lift: 0, gliding: false,
@@ -14005,14 +14008,22 @@ HOOKS.pole = function (dt, s) {
  *                  it keeps that speed until it lands, the stick steering and braking it: onto the far bank, over
  *                  to the next rail, or back onto this one further along, which is its fast way under a long
  *                  rail. A crouch press lets go and it drops. Where the floor comes up to its feet it stands.
+ *      a line      a rail with slide: true is a line it slides down (a zip line, a cable from a tower to the
+ *                  ground): it takes hold with the speed it came at along the line, the slope speeds it toward
+ *                  the lower end (no faster than railSlide, 150; slide: 200 is that line's own top speed), and
+ *                  the stick does not move it. At the line's end it flies off with its speed, the stick steering
+ *                  and braking it; a wall stops it; where the floor comes up to its feet it lands running. A jump
+ *                  press swings it off, no slower than it slid that way, and a crouch press lets go with its
+ *                  speed. On a level line it coasts to a stop.
  *    A rail the game moves takes it along (write its numbers); one taken out of the list, or a wall it is moved
  *    into, lets go, and so does hero.onRail = null, the game's own way. A hit, a hazard, an action, a rope, a
  *    respawn and being picked up end it. Under a rail it does not twirl, dive, stomp, glide, pick up or catch ledges
  *    and poles, and its fall is counted from where it lets go. tire.rail is the stamina a second under it costs (0:
  *    none; a quarter of it holding still): out of stamina it lets go.
  *    The figure: the rig's hanging pose (rigState's swing: the body's sway about its hands, + toward its front;
- *    swingMove: the speed it goes at, its hands going one over the other at that pace). Any game may ask its rig
- *    for it: rig.update(dt, { swing: 0, swingMove: 34 }). Not in the agent edition.
+ *    swingMove: the speed it goes at, its hands going one over the other at that pace; down a line both hands hold
+ *    and the body trails behind them). Any game may ask its rig for it: rig.update(dt, { swing: 0, swingMove: 34 }).
+ *    Not in the agent edition.
  * ============================================================================= */
 if (!HOOKS.pose) HOOKS.pose = _movePose;   // (the hang is its pose: a kit without the Platformer keeps it for this)
 Object.assign(Mover.prototype, {
@@ -14031,8 +14042,11 @@ Object.assign(Mover.prototype, {
     q.x = x; q.y = y; q.z = Math.max(z, HEIGHTS.step + .01); q.r = (this.r || 5) * .5; q.h = this.h; map.collide(q);
     return Math.abs(q.x - x) + Math.abs(q.y - y) > 1e-6;
   },
+  // the top speed of a rail that is a line to slide down (rail.slide: true, or the line's own top speed); 0 for a
+  // rail that is none
+  _rlSl(R) { const s = R && R.slide; return !s ? 0 : s === true ? (this.railSlide === undefined ? 150 : +this.railSlide || 0) : s > 0 ? +s : 0; },
   // let go of the rail (cd: seconds it catches none): a fall is counted from here
-  _rlOff(cd) { this.onRail = null; this._rlV = this._rlV0 = 0; this._rlCD = cd || 0; this._peak = this.z; },
+  _rlOff(cd) { this.onRail = null; this._rlV = this._rlV0 = this._rlG = 0; this._rlCD = cd || 0; this._peak = this.z; },
   // swung off a rail (step's): its speed stays its own until it lands, the stick steering and braking it, no faster
   // than it flies or runs. True while it flies
   _rlFling(dt, mx, my) {
@@ -14058,8 +14072,8 @@ Object.assign(Mover.prototype, {
       const u = clamp(w, 0, L[0]), x = R.x + L[1] * u, y = R.y + L[2] * u, hz = lerp(L[3], L[4], u / L[0]);
       if (Math.hypot(this.x - x, this.y - y) > r + 3 || hi < hz - 3 || lo > hz + 1.5) continue;   // (not under it, or its hands did not come to it this step)
       const z = hz - Z; if (this._rlIn(map, x, y, z) || (map && map.groundAt && map.groundAt(x, y, r, z + HEIGHTS.step) > z - 6)) continue;   // (no room to hang there, or its feet would be at the floor)
-      const v = this.vx * L[1] + this.vy * L[2], f = Math.abs(v) > 20 ? v : Math.cos(this.facing) * L[1] + Math.sin(this.facing) * L[2];
-      this.onRail = R; this.caught = true; this._rlL = 1; this._rlU = u; this._rlS = 0; this._rlW = clamp(v / Z, -3.5, 3.5); this._rlV = this._rlV0 = this._rlFl = this._plFl = this._sgFl = 0; this._rlC = !!this.crouch;   // (a crouch held as it takes hold is no press; it swings on with the speed it came at)
+      const v = this.vx * L[1] + this.vy * L[2], f = Math.abs(v) > 20 ? v : Math.cos(this.facing) * L[1] + Math.sin(this.facing) * L[2], sl = this._rlSl(R), g = sl > 0 ? clamp(v, -sl, sl) : 0;
+      this.onRail = R; this.caught = true; this._rlL = 1; this._rlU = u; this._rlS = 0; this._rlW = clamp((v - g) / Z, -3.5, 3.5); this._rlV = this._rlFl = this._plFl = this._sgFl = 0; this._rlG = this._rlV0 = g; this._rlC = !!this.crouch;   // (a crouch held as it takes hold is no press; it swings on with the speed it came at, and down a line it keeps it)
       this.x = x; this.y = y; this.z = this._peak = z; this.vx = this.vy = this.vz = 0; this.facing = f < 0 ? Math.atan2(-L[2], -L[1]) : Math.atan2(L[2], L[1]);
       this.onGround = this.gliding = this._leap = this.crouch = this.sprinting = false; this.riding = this._rdV = null; this._jb = this._coy = 0;
       if (this._acEnd) { this._acEnd(); this.jumpN = 0; }
@@ -14076,20 +14090,38 @@ Object.assign(Mover.prototype, {
     this.gliding = this._leap = this.crouch = this.sprinting = this.onGround = false; this._coy = 0; this.vx = this.vy = this.vz = this._rlV = 0;
     // it goes with the rail (one that moves): a wall it is moved into lets go, and a floor that has its feet stands it
     const Z = this.swingZ === undefined ? 33 : this.swingZ, ml = Math.hypot(mx, my), u = this._rlU = clamp(this._rlU || 0, 0, L[0]);
+    const sl = this._rlSl(R), sp = (L[4] - L[3]) / L[0]; let g = sl > 0 ? this._rlG || 0 : 0;   // (a line it slides down: its top speed, the rail's rise, and its speed along it)
     this.x = R.x + L[1] * u; this.y = R.y + L[2] * u; this.z = this._peak = lerp(L[3], L[4], u / L[0]) - Z;
     if (this._rlIn(map, this.x, this.y, this.z)) { this._rlOff(.35); if (map.collide) map.collide(this); return true; }
     const floor = map && map.groundAt ? map.groundAt(this.x, this.y, r, this.z + HEIGHTS.step) : -1e9;
     if (floor >= this.z - 3) {
-      this._rlOff(.2); this.z = this._peak = floor; this.onGround = true;
+      this._rlOff(.2); this.z = this._peak = floor; this.onGround = true; if (g) { this.vx = L[1] * g; this.vy = L[2] * g; }   // (off a line it lands running)
       if (floor <= HEIGHTS.step && map.blocked) { const cx = Math.floor(this.x / map.T), cy = Math.floor(this.y / map.T); if (map.cell(cx, cy) === 0 && map.blocked[cy * map.w + cx]) this.inHazard = true; }   // (down into deep water)
       return true;
     }
-    const al = ml > .08 ? clamp(mx * L[1] + my * L[2], -1, 1) : 0, busy = Math.abs(al) > .3;
-    if (drop || (this.tire.rail > 0 && !this._tire('rail', dt * (busy ? 1 : .25)))) { this._rlOff(.35); return true; }   // let go (or out of stamina): it drops
-    if (jumpPressed) {   // swing off: the stick's way, or the way it faces
-      const kx = ml > .3 ? mx / ml : Math.cos(this.facing), ky = ml > .3 ? my / ml : Math.sin(this.facing);
-      this._rlOff(.3); this._jb = 0; this.vx = kx * this.run; this.vy = ky * this.run; this.vz = this.jumpSpeed * .7; this.facing = Math.atan2(ky, kx); this._rlFl = 1;
+    const al = ml > .08 ? clamp(mx * L[1] + my * L[2], -1, 1) : 0, busy = !sl && Math.abs(al) > .3;
+    if (drop || (this.tire.rail > 0 && !this._tire('rail', dt * (busy ? 1 : .25)))) {   // let go (or out of stamina): it drops, off a line with its speed
+      this._rlOff(.35); if (g) { this.vx = L[1] * g; this.vy = L[2] * g; this.vz = g * sp; this._rlFl = 1; }
+      return true;
+    }
+    if (jumpPressed) {   // swing off: the stick's way, or the way it faces, and off a line no slower than it slid that way
+      const kx = ml > .3 ? mx / ml : Math.cos(this.facing), ky = ml > .3 ? my / ml : Math.sin(this.facing), k = Math.max(this.run, (kx * L[1] + ky * L[2]) * g);
+      this._rlOff(.3); this._jb = 0; this.vx = kx * k; this.vy = ky * k; this.vz = this.jumpSpeed * .7; this.facing = Math.atan2(ky, kx); this._rlFl = 1;
       this._fall(dt, map); return true;
+    }
+    if (sl > 0) {   // a line: the slope speeds it toward the lower end, as far as the line's end or a wall
+      g = clamp((g - this.gravity * sp / (1 + sp * sp) * dt) * (1 - Math.min(1, .3 * dt)), -sl, sl);
+      if (Math.abs(g) > 5) this.facing = approachAng(this.facing, Math.atan2(L[2] * Math.sign(g), L[1] * Math.sign(g)), this.turn * dt);
+      const w = u + g * dt, nu = clamp(w, 0, L[0]), nx = R.x + L[1] * nu, ny = R.y + L[2] * nu, nz = lerp(L[3], L[4], nu / L[0]) - Z;
+      if (this._rlIn(map, nx, ny, nz)) g = 0;   // (a wall: it stops there)
+      else {
+        this._rlU = nu; this.x = nx; this.y = ny; this.z = this._peak = nz;
+        if (nu !== w) {   // the line's end: at speed it flies off, and slow it stops there
+          if (Math.abs(g) > 10) { this._rlOff(.3); this.vx = L[1] * g; this.vy = L[2] * g; this.vz = g * sp; this._rlFl = 1; this._fall(dt, map); return true; }
+          g = 0;
+        }
+      }
+      this._rlG = this._rlV = g;
     }
     if (busy) {   // hand over hand, to the rail's end and not into a wall
       const s = Math.sign(al), v = al * (this.railSpeed === undefined ? 34 : this.railSpeed), nu = clamp(u + v * dt, 0, L[0]);
@@ -14104,10 +14136,11 @@ Object.assign(Mover.prototype, {
     this._rlW += (-this.gravity / Z * (this._rlS || 0) - 2.5 * this._rlW) * dt; this._rlS = clamp((this._rlS || 0) + this._rlW * dt, -.9, .9);
     return true;
   },
-  // the rig's state under a rail (rigState's): the hanging pose, swaying about its hands, hand over hand as it goes
+  // the rig's state under a rail (rigState's): the hanging pose, swaying about its hands, hand over hand as it goes;
+  // down a line both hands hold and the body trails behind them
   _rlRig(extra) {
-    const L = this._rlOf(this.onRail), v = Math.abs(this._rlV || 0);
-    return Object.assign({ x: this.x, y: this.y, z: this.z, vx: 0, vy: 0, vz: 0, facing: this.facing, air: false, swing: L ? (this._rlS || 0) * (Math.cos(this.facing) * L[1] + Math.sin(this.facing) * L[2]) : 0, swingMove: v > 1 ? v : false }, extra);
+    const R = this.onRail, L = this._rlOf(R), v = Math.abs(this._rlV || 0), sl = this._rlSl(R);
+    return Object.assign({ x: this.x, y: this.y, z: this.z, vx: 0, vy: 0, vz: 0, facing: this.facing, air: false, swing: L ? ((this._rlS || 0) - (sl > 0 ? .25 * (this._rlG || 0) / sl : 0)) * (Math.cos(this.facing) * L[1] + Math.sin(this.facing) * L[2]) : 0, swingMove: !sl && v > 1 ? v : false }, extra);
   }
 });
 
@@ -17653,7 +17686,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/arcade.js ---- */
 /*!
-my-3D2dge module ARCADE v0.142.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+my-3D2dge module ARCADE v0.143.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17897,7 +17930,7 @@ E.Arcade = Arcade;
 <script>
 /* ---- inlined from engine/modules/click.js ---- */
 /*!
-my-3D2dge module CLICK v0.142.0: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory
+my-3D2dge module CLICK v0.143.0: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -18317,7 +18350,7 @@ E.Click = Click;
 <script>
 /* ---- inlined from engine/modules/drive.js ---- */
 /*!
-my-3D2dge module DRIVE v0.142.0: cars on the ground plane, a race round a track, the drivers who race it
+my-3D2dge module DRIVE v0.143.0: cars on the ground plane, a race round a track, the drivers who race it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18565,7 +18598,7 @@ Object.assign(E, { Car, Race });
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.142.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.143.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -18882,7 +18915,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/fight.js ---- */
 /*!
-my-3D2dge module FIGHT v0.142.0: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
+my-3D2dge module FIGHT v0.143.0: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -19459,7 +19492,7 @@ E.FightSelect = FightSelect;
 <script>
 /* ---- inlined from engine/modules/gen.js ---- */
 /*!
-my-3D2dge module GEN v0.142.0: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
+my-3D2dge module GEN v0.143.0: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -19645,7 +19678,7 @@ E.gen = gen;
 <script>
 /* ---- inlined from engine/modules/grid.js ---- */
 /*!
-my-3D2dge module GRID v0.142.0: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
+my-3D2dge module GRID v0.143.0: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -20057,7 +20090,7 @@ E.Turns = Turns;
 <script>
 /* ---- inlined from engine/modules/mesh.js ---- */
 /*!
-my-3D2dge module MESH v0.142.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
+my-3D2dge module MESH v0.143.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -20198,7 +20231,7 @@ E.Mesh = Mesh;
 <script>
 /* ---- inlined from engine/modules/mga.js ---- */
 /*!
-my-3D2dge module MGA v0.142.0: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code)
+my-3D2dge module MGA v0.143.0: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code)
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -20361,7 +20394,7 @@ E.MGA = {
 <script>
 /* ---- inlined from engine/modules/mode7.js ---- */
 /*!
-my-3D2dge module MODE7 v0.142.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
+my-3D2dge module MODE7 v0.143.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -20723,7 +20756,7 @@ E.Mode7 = Mode7;
 <script>
 /* ---- inlined from engine/modules/physics.js ---- */
 /*!
-my-3D2dge module PHYSICS v0.142.0: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
+my-3D2dge module PHYSICS v0.143.0: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -21093,7 +21126,7 @@ E.Physics = Physics;
 <script>
 /* ---- inlined from engine/modules/rewind.js ---- */
 /*!
-my-3D2dge module REWIND v0.142.0: time run backwards: the game's state kept a moment at a time, walked back on request
+my-3D2dge module REWIND v0.143.0: time run backwards: the game's state kept a moment at a time, walked back on request
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -21156,7 +21189,7 @@ E.Rewind = Rewind;
 <script>
 /* ---- inlined from engine/modules/rhythm.js ---- */
 /*!
-my-3D2dge module RHYTHM v0.142.0: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway
+my-3D2dge module RHYTHM v0.143.0: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -21366,7 +21399,7 @@ E.Rhythm = Rhythm;
 <script>
 /* ---- inlined from engine/modules/road.js ---- */
 /*!
-my-3D2dge module ROAD v0.142.0: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels
+my-3D2dge module ROAD v0.143.0: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -21558,7 +21591,7 @@ E.Road = Road;
 <script>
 /* ---- inlined from engine/modules/rooms.js ---- */
 /*!
-my-3D2dge module ROOMS v0.142.0: a world of rooms joined at their edges, the map of what was explored, gates and saves
+my-3D2dge module ROOMS v0.143.0: a world of rooms joined at their edges, the map of what was explored, gates and saves
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -21744,7 +21777,7 @@ E.World = World;
 <script>
 /* ---- inlined from engine/modules/rpg.js ---- */
 /*!
-my-3D2dge module RPG v0.142.0: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
+my-3D2dge module RPG v0.143.0: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -22082,7 +22115,7 @@ E.RPG = RPG;
 <script>
 /* ---- inlined from engine/modules/songs.js ---- */
 /*!
-my-3D2dge module SONGS v0.142.0: the songbook: the kits' best songs and more, and jingles, tagged by mood
+my-3D2dge module SONGS v0.143.0: the songbook: the kits' best songs and more, and jingles, tagged by mood
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -22239,7 +22272,7 @@ E.Songbook = Songbook;
 <script>
 /* ---- inlined from engine/modules/story.js ---- */
 /*!
-my-3D2dge module STORY v0.142.0: dialogue as data, flags and values, a quest log and emote balloons
+my-3D2dge module STORY v0.143.0: dialogue as data, flags and values, a quest log and emote balloons
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -22450,7 +22483,7 @@ E.Story = Story;
 <script>
 /* ---- inlined from engine/modules/strategy.js ---- */
 /*!
-my-3D2dge module STRATEGY v0.142.0: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
+my-3D2dge module STRATEGY v0.143.0: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: grid.
 
@@ -22908,7 +22941,7 @@ E.tooltip = (r, x, y, lines) => {
 <script>
 /* ---- inlined from engine/modules/terrain.js ---- */
 /*!
-my-3D2dge module TERRAIN v0.142.0: destructible ground in the side plane: carved and added, walked on, drawn in chunks
+my-3D2dge module TERRAIN v0.143.0: destructible ground in the side plane: carved and added, walked on, drawn in chunks
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 

@@ -1,4 +1,4 @@
-# my-3D2dge API index (v0.142.0)
+# my-3D2dge API index (v0.143.0)
 
 Every public name in `engine/my-3d2dge.js` and its modules (`engine/modules/`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: `new E.Game({ expand })`). Written by `node tools/api-index.mjs` from the engine itself; `doctrine-check` fails when a public name has no description here. Search it for a name; `API.md` and the agent edition's header are the overviews. † marks a name the agent edition (`my-3d2dge-agent.js`) doesn't have.
 
@@ -119,7 +119,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.build: "dev-build"`: the commit this copy was built from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07')
 - `E.current: null`: the latest game made (My3D2dge.current, for tools and tests)
 - `E.name: "my-3D2dge"`: the engine's name, 'my-3D2dge'
-- `E.version: "0.142.0"`: the release (package.json, written everywhere by node tools/version.mjs)
+- `E.version: "0.143.0"`: the release (package.json, written everywhere by node tools/version.mjs)
 - `E.versionLabel()`: 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports
 - `E.warn(key, msg)`: one console warning per distinct problem, prefixed so tools (and people) can spot engine advice: warn(key, message)
 
@@ -1117,7 +1117,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.onRail = null` †: the rail it hangs from, or null (caught: true on the step it takes hold)
 - `mover.poles = null` †: the poles it climbs ([{ x, y, z: its foot (0), h: its height, r: its radius (2), perch: false for a top that is none }], or null: section 17o)
 - `mover.pulling = false` †: it is pulling that one
-- `mover.rails = null` †: the rails it goes under hand over hand ([{ x, y, z: the height its hands hold it at, x2, y2, z2: its far end (z2: z) }], or null: section 17p)
+- `mover.rails = null` †: the rails it goes under hand over hand ([{ x, y, z: the height its hands hold it at, x2, y2, z2: its far end (z2: z), slide: true for a line it slides down, or that line's own top speed }], or null: section 17p)
 - `mover.run = 85`, `mover.sneak = 32`, `mover.sprintSpeed = 125`, `mover.walk = 50` †: top speeds (world units a second)
 - `mover.shimmySpeed = 22` †: its speed along a lip, hand over hand (22)
 - `mover.shove = false` †: it pushes and pulls the solid shapes marked pushable (true; { pull: false } leaves the pull out, { grid: 16 } moves them in whole steps: section 17m)

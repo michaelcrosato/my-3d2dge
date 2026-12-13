@@ -5,6 +5,39 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.143.0 (2026-12-13)
+
+- **Engine**: the roaming hero slides down zip lines: a rail with `slide: true` is a line
+  (`hero.rails = [{ x, y, z, x2, y2, z2, slide: true }]`; a cable from a tower down to the ground, a rope from a
+  mast to the shore, in a ground view). The hero takes hold of it as of any rail (a jump up into it, a fall onto
+  it, a step off a ledge) and keeps the speed it came at along the line. The slope then speeds it toward the lower
+  end as it would a weight, no faster than `hero.railSlide` (150 a second; `slide: 200` in place of `true` is that
+  line's own top speed), the stick does not move it, and it faces the way it slides.
+- **Engine**: off a line. At the line's end the hero flies off with its speed, along the line and down with its
+  slope, and keeps that speed until it lands, the stick steering and braking it. Where the floor comes up to its
+  feet it lands running at the speed it slid (a line down to the ground), runs out to a stop with no stick and
+  runs on with it. A wall across the line stops it short of it and it hangs on. A jump press swings it off no
+  slower than it slid that way, and it may come down onto the same line further on; a crouch press lets go and it
+  drops with its speed. On a level line it coasts down, and caught going up a line it slides up, stops and comes
+  back. `tire.rail` costs a quarter of itself a second on a line.
+- **Animation**: down a line the rig's hanging pose holds on with both hands (`swingMove` is false in
+  `rigState()`) and the body trails behind them, further the faster it slides (`swing`, a quarter of a radian at
+  the top speed).
+- **Engine**: what changes for a game made on 0.142.0: nothing unless one of its rails has `slide`. A game whose
+  rails are none of them lines plays as in 0.142.0 step for step (ten random runs of 20000 steps among rails,
+  poles, walls and water compared), a game with no rails state for state, joint for joint and pixel for pixel
+  (351000 steps and 10722 frames compared), and a rail that slopes and has no `slide` still holds the hero still.
+  Limits: a line is straight (name a bend as two lines), nothing is drawn (the cable and its posts are the game's
+  to draw), and it is not in the agent edition. Kit sizes against 0.142.0: 32 of the 33 kits are the same size,
+  and the stealth kit is 422 bytes bigger (the new sentence in the Mover's paragraph of its API card).
+- **Tools**: `npm run test:rail` (`tools/rail-test.mjs`, no browser) has 133 checks, 40 of them the line's: its
+  catch, its pull against gravity × s / (1 + s²), the top speeds, the stick that does not move it, the line's end,
+  the ground, a wall, the jump press and the crouch press, a level line, up a line, what is no line, stamina, a
+  line the game moves, the figure's hands at the line and its trailing body, and three random runs of 20000 steps
+  with five of the yard's rails lines to slide down.
+- **Docs**: `AI_GUIDE.md` (Zip lines, in the third-person part) and `API.md` (the Mover's paragraph) carry the
+  move.
+
 ## 0.142.0 (2026-12-13)
 
 - **Engine**: the roaming hero goes hand over hand under rails (`new E.Mover({ rails: [{ x, y, z, x2, y2 }] })`,

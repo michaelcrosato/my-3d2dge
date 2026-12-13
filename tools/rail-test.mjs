@@ -17,10 +17,14 @@
 //      hazard, a respawn, being picked up, an action, a rope); stamina (tire.rail)
 //   6. the figure: the hanging pose in the rig's state, every joint a number, its hands at the rail, one over the
 //      other as it goes; the sway; any game's rig may ask for it, and a bar's swingMove: true is as it was
+//   A line (a rail with slide: true, a zip line):
+//   7. it takes hold and the slope speeds it toward the lower end, no faster than railSlide; the stick does not
+//      move it; the line's end, the ground, a wall; a jump press and a crouch press; a level line, and up a line;
+//      slide: a number; what is no line; stamina; the figure, both hands holding and the body trailing
 //   All of it:
-//   7. a game with no rails goes as it did: the same run with the part left out
-//   8. random input among rails, poles, walls, a plateau and water with every option on: no error, no number that
-//      isn't one, never in a wall, never off its rail; the same seed gives the same run
+//   8. a game with no rails goes as it did: the same run with the part left out
+//   9. random input among rails, lines, poles, walls, a plateau and water with every option on: no error, no number
+//      that isn't one, never in a wall, never off its rail; the same seed gives the same run
 // Usage: node tools/rail-test.mjs   (needs no build and no browser). Exit code 1 on failure.
 import { load } from './engine-lib.mjs';
 
@@ -73,6 +77,8 @@ const fine = R => !R.err && R.nan === 0 && R.wall === 0 && warns.length === 0;
 const why = R => R.err ? String(R.err.stack || R.err).slice(0, 300) : R.nan ? `${R.nan} numbers that are none` : R.wall ? `${R.wall} steps in a wall` : warns[0] || '';
 // under the rail from its second step: in the air at x along it, its hands just over it and coming down
 const held = (x = 130, more = {}) => Object.assign({ at: [x, 100, HANG + .5], air: true, v: [0, 0, -5] }, more);
+// where the hands and feet of its figure are, in the world, each step (play's each)
+const limbs = (l, h, Q) => { const w = k => { const q = Q.rig.worldOffset(Q.rig.J[k]); return [h.x + q[0], h.y + q[1], h.z + q[2]]; }; l.hR = w('handR'); l.hL = w('handL'); l.fR = w('footR'); l.fL = w('footL'); l.head = w('head'); l.hip = w('hipC'); };
 // the step a thing first holds
 const when = (R, f) => { const l = R.log.find(f); return l ? l.i : -1; };
 
@@ -247,8 +253,6 @@ console.log('5. with the other moves');
 // ---------------------------------------------------------------------------------------------------------------
 console.log('6. the figure');
 {
-  // where the hands and feet are, in the world, each step
-  const limbs = (l, h, Q) => { const w = k => { const q = Q.rig.worldOffset(Q.rig.J[k]); return [h.x + q[0], h.y + q[1], h.z + q[2]]; }; l.hR = w('handR'); l.hL = w('handL'); l.fR = w('footR'); l.fL = w('footL'); l.head = w('head'); l.hip = w('hipC'); };
   const C = play(held(110, { steps: 400, go: i => ({ move: [i < 60 ? 0 : 1, 0] }), each: limbs }));
   check("under a rail the rig's state is the hanging pose: swing (its sway), not in the air, no speed over the ground", fine(C) && C.log.slice(1).every(l => typeof l.rs.swing === 'number' && l.rs.air === false && l.rs.vx === 0 && l.rs.vy === 0 && l.rs.x === l.x && l.rs.z === l.z && l.rs.facing === l.f), why(C) || JSON.stringify(C.log[100].rs));
   check('swingMove in it is its pace: the speed it goes at, false held still', C.log[30].rs.swingMove === false && near(C.log[200].rs.swingMove, SPEED, .01));
@@ -284,18 +288,105 @@ console.log('6. the figure');
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+console.log('7. a line it slides down');
+{
+  // the line of most cases: from (100, 100) at 120 down to (400, 100) at 60, a fall of 1 in 5; a body takes hold of it
+  // at x with no speed. sl in the log is its speed along the line that step
+  const ZIP = more => Object.assign({ x: 100, y: 100, z: 120, x2: 400, y2: 100, z2: 60, slide: true }, more), TOP = 150, SLOPE = .2, G = 700;
+  const onZip = (x = 110, more = {}, R = ZIP()) => Object.assign({ rails: [R], at: [x, 100, railAt(R, x, 100).z - REACH + .5], air: true, v: [0, 0, -5], steps: 600 }, more);
+  const pace = Q => { for (let i = 1; i < Q.log.length; i++) Q.log[i].sl = Q.log[i].on && Q.log[i - 1].on ? (Q.log[i].u - Q.log[i - 1].u) / DT : null; return Q; };
+  const slid = Q => Q.log.filter(l => typeof l.sl === 'number'), lets = (Q, from = 3) => when(Q, l => l.i > from && !l.on);
+
+  const S = pace(play(onZip(110, { each: limbs }))), c = when(S, l => l.caught), e = lets(S, c), sl = S.log.slice(c + 1, e), le = S.log[e];
+  check('under a line (a rail with slide: true) it takes hold: caught that one step, onRail is the line', fine(S) && c >= 0 && c < 4 && S.log.filter(l => l.caught).length === 1 && S.log[c].which === S.rail && near(S.log[c].x, 110, .01), why(S) || `caught at step ${c}`);
+  check('and slides toward the lower end with no stick, on the line all the way, with no speed of its own', e > c + 100 && sl.every(l => l.on && l.off < 1e-9 && near(l.hz, 0, 1e-9) && l.vx === 0 && l.vy === 0 && l.vz === 0 && !l.g) && sl.every((l, i) => !i || l.x > sl[i - 1].x), `${sl.length} steps, to x ${f1(sl[sl.length - 1].x)}`);
+  check('it sets off as a weight on a slope does: gravity × s / (1 + s²) a second each second', near(sl[0].sl * 120, G * SLOPE / (1 + SLOPE * SLOPE), .5), `${f1(sl[0].sl * 120)} a second each second`);
+  check('faster and faster, and no faster than railSlide (150)', sl.every((l, i) => !i || l.sl >= sl[i - 1].sl - 1e-6) && near(sl[sl.length - 1].sl, TOP, 1e-6) && maxOf(S, l => l.sl || 0) <= TOP + 1e-6, `${f1(sl[60].sl)} after half a second, ${f1(sl[sl.length - 1].sl)} at the end, top speed from step ${when(S, l => l.sl >= TOP - 1e-6)}`);
+  const St = pace(play(onZip(110, {}, ZIP({ z: 180 }))));
+  check('a steeper line is faster', fine(St) && St.log[61].sl > S.log[61].sl * 1.5, `${f1(St.log[61].sl)} against ${f1(S.log[61].sl)} after half a second`);
+  const Sa = pace(play(onZip(110, { go: (i, h) => h.onRail ? { move: [1, 0] } : {} }))), Sk = pace(play(onZip(110, { go: (i, h) => h.onRail ? { move: [-1, 0], sprint: true } : {} }))), Sy = pace(play(onZip(110, { go: (i, h) => h.onRail ? { move: [0, 1] } : {} })));
+  check('the stick does not move it on a line: ahead, back, across or let go, it slides the same', fine(Sa) && fine(Sk) && fine(Sy) && sl.every(l => [Sa, Sk, Sy].every(Q => Q.log[l.i].on && Q.log[l.i].x === l.x && Q.log[l.i].z === l.z && Q.log[l.i].f === l.f)));
+  const Fw = pace(play(onZip(110, { face: Math.PI }))), cw = when(Fw, l => l.caught);
+  check('it faces the way it slides: taken hold of facing up the line, it turns to face down it', fine(Fw) && near(Math.abs(angDiff(Fw.log[cw].f, Math.PI)), 0, 1e-6) && near(Math.abs(angDiff(Fw.log[cw + 120].f, 0)), 0, 1e-6) && sl.every(l => near(angDiff(l.f, 0), 0, 1e-9)), `${f2(Fw.log[cw].f)} then ${f2(Fw.log[cw + 120].f)}`);
+  // the line's end
+  check("at the line's end it flies off with its speed, along the line and down with its slope", !le.on && near(S.log[e - 1].x, 400, 1.3) && near(le.vx, TOP, .5) && near(le.vy, 0) && near(le.vz, -TOP * SLOPE - G / 120, .5), `(${f1(le.vx)}, ${f1(le.vy)}, ${f1(le.vz)}) from x ${f1(S.log[e - 1].x)}`);
+  const ld = when(S, l => l.i > e && l.g), fl = S.log.slice(e, ld);
+  check('and keeps that speed with no stick held until it lands, further on, unhurt; then it stops', ld > e + 10 && fl.every(l => near(l.vx, TOP, .5) && !l.on) && S.log[ld].x > 425 && !S.hero.hurt && last(S).sp < .5 && S.log.slice(e).every(l => !l.on), `landed at x ${f1(S.log[ld].x)} after ${ld - e} steps, stopped at ${f1(last(S).x)}`);
+  const Sb = play(onZip(110, { go: (i, h) => h.onRail ? {} : { move: [-1, 0] } })), lb = when(Sb, l => l.i > e && l.g);
+  check('the stick steers and brakes that flight', fine(Sb) && lb > 0 && Sb.log[lb].x < S.log[ld].x - 3 && Sb.log[lb - 1].vx < TOP - 20, `landed at x ${f1(Sb.log[lb].x)} against ${f1(S.log[ld].x)}`);
+  // down to the ground
+  const GR = () => ZIP({ z2: 20 }), Gd = pace(play(onZip(110, { steps: 700 }, GR()))), gl = when(Gd, l => l.g);
+  check('a line down to the ground: where the floor comes up to its feet it lands running, at the speed it slid', fine(Gd) && gl > 0 && Gd.log[gl - 1].on && !Gd.log[gl].on && near(Gd.log[gl].z, 0) && near(Gd.log[gl].x, 352, 2.5) && near(Gd.log[gl].sp, Gd.log[gl - 1].sl, 1e-6) && Gd.log[gl].sp > 140 && !Gd.hero.hurt, why(Gd) || `at x ${f1(Gd.log[gl].x)}, ${f1(Gd.log[gl].sp)} a second`);
+  check('with no stick it runs out to a stop in a few steps of its own', last(Gd).sp === 0 && last(Gd).x - Gd.log[gl].x > 4 && last(Gd).x - Gd.log[gl].x < 40 && Gd.log.slice(gl).every(l => l.g && !l.on), `${f1(last(Gd).x - Gd.log[gl].x)} on from where it landed`);
+  const Gr = play(onZip(110, { steps: 520, go: () => ({ move: [1, 0] }) }, GR()));
+  check('and with the stick ahead it runs on', fine(Gr) && near(last(Gr).sp, RUN, 1) && last(Gr).x > 440 && last(Gr).g, `${f1(last(Gr).sp)} a second at x ${f1(last(Gr).x)}`);
+  // letting go
+  const Jp = pace(play(onZip(110, { go: i => ({ jumpPressed: i === 120, jump: i >= 120 }) }))), j = Jp.log[120], was = Jp.log[119].sl, re = when(Jp, l => l.i > 120 && l.caught);
+  check('a jump press swings it off no slower than it slid: at its slide speed, up at .7 of a jump', fine(Jp) && Jp.log[119].on && !j.on && was > RUN + 10 && near(j.vx, was, 1e-6) && near(j.vy, 0) && near(j.vz, JUMP * .7 - G / 120, .01), why(Jp) || `(${f1(j.vx)}, ${f1(j.vy)}, ${f1(j.vz)}) from ${f1(was)}`);
+  check('and it comes down onto the same line further on, and slides on with that speed', re > 150 && Jp.log[re].which === Jp.rail && Jp.log[re].u > Jp.log[119].u + 40 && Jp.log[re + 1].sl > was && Jp.log[re + 1].sl < was + 3, `caught again at step ${re}, ${re > 0 ? f1(Jp.log[re].u - Jp.log[119].u) : '-'} further, at ${re > 0 ? f1(Jp.log[re + 1].sl) : '-'}`);
+  const Js = play(onZip(110, { go: i => ({ jumpPressed: i === 10, jump: i >= 10 }) })), Jk = play(onZip(110, { go: i => ({ move: i >= 120 ? [-1, 0] : [0, 0], jumpPressed: i === 120, jump: i >= 120 }) }));
+  check('from a slow slide the jump is at a run, as off any rail', fine(Js) && near(Js.log[10].vx, RUN, 1e-6) && near(Js.log[10].vz, JUMP * .7 - G / 120, .01), f1(Js.log[10].vx));
+  check('and with the stick back up the line it swings off that way at a run, facing it', fine(Jk) && near(Jk.log[120].vx, -RUN, 1e-6) && near(Math.abs(angDiff(Jk.log[120].f, Math.PI)), 0, 1e-9), f1(Jk.log[120].vx));
+  const Dr = pace(play(onZip(110, { go: i => ({ crouch: i >= 120 }) }))), d = Dr.log[120], dl = when(Dr, l => l.i > 120 && l.g);
+  check('a crouch press lets go and it drops with its speed, along the line and down with its slope', fine(Dr) && Dr.log[119].on && !d.on && near(d.vx, Dr.log[119].sl, 1e-6) && near(d.vz, -SLOPE * Dr.log[119].sl, 1e-6) && Dr.log.slice(120).every(l => !l.on) && dl > 0 && Dr.log[dl].x > d.x + 25, why(Dr) || `(${f1(d.vx)}, ${f1(d.vy)}, ${f1(d.vz)}), down at x ${dl > 0 ? f1(Dr.log[dl].x) : '-'} from ${f1(d.x)}`);
+  // a wall
+  const Wl = pace(play(onZip(110, { map: lane('..............T'), steps: 500, each: (l, h) => { l.sw = h.onRail ? l.rs.swing : 0; } }))), ws = when(Wl, l => l.i > 10 && l.on && l.sl === 0);
+  check('a wall across the line stops it short of it, and it hangs on there', fine(Wl) && ws > 0 && last(Wl).on && last(Wl).x < 224 - 2.4 && last(Wl).x > 216 && Wl.log.slice(ws).every((l, i, a) => l.on && l.x < 224 - 2.4 && l.x >= (i ? a[i - 1].x : 0) && last(Wl).x - l.x < 1) && Wl.log.slice(-240).every(l => l.x === last(Wl).x), why(Wl) || `stopped at x ${f1(Wl.log[ws].x)} at step ${ws}, at ${f1(last(Wl).x)} from then on`);
+  check('its body swings on with the speed it had, then settles', ws > 0 && maxOf(Wl, l => l.i > ws ? l.sw : 0) > .3 && Math.abs(last(Wl).sw) < .12, `out to ${f2(maxOf(Wl, l => l.i > ws ? l.sw : 0))}, ${f2(last(Wl).sw)} at the end`);
+  // a level line, and up a line
+  const LV = () => ({ x: 100, y: 100, z: 55, x2: 400, y2: 100, slide: true });
+  const Lh = play(held(130, { rails: [LV()], steps: 300, go: i => ({ move: [i > 100 ? 1 : 0, 0] }) }));
+  check('a level line: with no speed it hangs still, and the stick does not take it along', fine(Lh) && Lh.log.slice(2).every(l => l.on && near(l.x, 130, 1e-9)));
+  const Lc = pace(play(held(130, { rails: [LV()], v: [80, 0, -5], steps: 400 }))), lc = slid(Lc);
+  check('caught at a run it goes on along the line with that speed, and coasts down', fine(Lc) && lc.length > 390 && lc[0].sl > 74 && lc[0].sl < 80 && lc.every((l, i) => !i || l.sl <= lc[i - 1].sl + 1e-9) && lc[lc.length - 1].sl < 40 && lc[lc.length - 1].sl > 15 && last(Lc).on, why(Lc) || `${f1(lc[0].sl)} at first, ${f1(lc[lc.length - 1].sl)} after ${f1(lc.length / 120)} s`);
+  const Le = pace(play(held(392, { rails: [LV()], v: [9, 0, -5], steps: 400 }))), Lf = pace(play(held(380, { rails: [LV()], v: [80, 0, -5], steps: 200 }))), lf = lets(Lf);
+  check("slow at a line's end it stops there and hangs", fine(Le) && last(Le).on && near(last(Le).x, 400, 1e-9) && Le.log.slice(-60).every(l => l.sl === 0), `at x ${f1(last(Le).x)}`);
+  check('and at speed it flies off the end of a level line too', fine(Lf) && lf > 0 && near(Lf.log[lf].vx, Lf.log[lf - 1].sl, 1) && Lf.log[lf].vx > 70 && near(Lf.log[lf].vz, -G / 120, .01), lf > 0 ? `(${f1(Lf.log[lf].vx)}, ${f1(Lf.log[lf].vz)})` : 'never left');
+  const Up = pace(play(onZip(250, { v: [-100, 0, -5], steps: 700 }))), ue = lets(Up), top = minOf(Up, l => l.on ? l.x : 1e9), tn = when(Up, l => l.on && near(l.x, top, 1e-9));
+  check('caught going up the line it slides up it, slows, stops and comes back down, facing the way it goes each time', fine(Up) && Up.log[3].sl < -90 && top < 225 && top > 190 && near(Math.abs(angDiff(Up.log[20].f, Math.PI)), 0, 1e-6) && ue > tn && Up.log[ue].x > 400 && near(Up.log[ue].vx, TOP, .5) && near(angDiff(Up.log[ue - 1].f, 0), 0, 1e-6), why(Up) || `up to x ${f1(top)} at step ${tn}, off the lower end at step ${ue}`);
+  const Uo = pace(play(onZip(120, { v: [-120, 0, -5], steps: 200 }))), uo = lets(Uo);
+  check('up over the upper end at speed it flies off there, upward', fine(Uo) && uo > 0 && Uo.log[uo].x < 100 && Uo.log[uo].vx < -80 && Uo.log[uo].vz > 5, uo > 0 ? `(${f1(Uo.log[uo].vx)}, ${f1(Uo.log[uo].vz)}) at x ${f1(Uo.log[uo].x)}` : 'never left');
+  // its top speed
+  const C60 = pace(play(onZip(110, {}, ZIP({ slide: 60 })))), C90 = pace(play(onZip(110, { o: { railSlide: 90 } }))), C6b = pace(play(onZip(110, { o: { railSlide: 90 } }, ZIP({ slide: 60 })))), top3 = [C60, C90, C6b].map(Q => maxOf(Q, l => l.sl || 0));
+  check("slide: 60 is that line's own top speed, railSlide the body's for every slide: true line", [C60, C90, C6b].every(fine) && near(top3[0], 60, 1e-6) && near(top3[1], 90, 1e-6) && near(top3[2], 60, 1e-6), top3.map(f1).join(', '));
+  const Cf = pace(play(onZip(110, { v: [200, 0, -5], each: (l, h) => { l.sw = h.onRail ? l.rs.swing : 0; } }, ZIP({ slide: 60 }))));
+  check('caught faster than that it slides at the top speed, and the rest swings its body on', fine(Cf) && slid(Cf).every(l => l.sl <= 60 + 1e-6) && slid(Cf)[0].sl > 59 && maxOf(Cf, l => l.sw) > .25, `${f1(slid(Cf)[0].sl)} at first, swung out to ${f2(maxOf(Cf, l => l.sw))}`);
+  // what is no line
+  const none = [false, 0, undefined, null, -5, NaN].map(v => play(onZip(110, { steps: 240 }, ZIP({ slide: v }))));
+  check('a sloped rail with no slide (false, 0, left out, a number below 0) holds it still', none.every(Q => fine(Q) && Q.log.slice(3).every(l => l.on && near(l.x, 110, .01))), none.map(Q => f1(last(Q).x)).join(', '));
+  const Hh = play(onZip(110, { steps: 240, go: () => ({ move: [1, 0] }) }, ZIP({ slide: false })));
+  check('and it goes hand over hand under it as under any rail', fine(Hh) && last(Hh).on && near(last(Hh).x, 110 + SPEED * 2, 2), f1(last(Hh).x));
+  // with the rest
+  const Tr = pace(play(onZip(110, { o: { staminaMax: 10, tire: { rail: 50 } }, each: (l, h) => { l.st = h.stamina; } }))), to = lets(Tr), Tm = pace(play(onZip(110, { o: { staminaMax: 10, tire: { rail: 50 } }, go: (i, h) => h.onRail ? { move: [1, 0] } : {} })));
+  check('tire.rail on a line is a quarter of it a second, the stick held or not: out of stamina it lets go with its speed', fine(Tr) && near(to, 97, 3) && lets(Tm) === to && near(Tr.log[to].vx, Tr.log[to - 1].sl, 1e-6) && Tr.log[to].vx > 80 && near(Tr.log[to].vz, -SLOPE * Tr.log[to].vx, 1e-6), why(Tr) || `let go at step ${to} with (${to > 0 ? f1(Tr.log[to].vx) : '-'}, ${to > 0 ? f1(Tr.log[to].vz) : '-'})`);
+  const Mv = play(onZip(110, { steps: 200, go: (i, h, Q) => { Q.rail.y += .1; Q.rail.y2 += .1; } }));
+  check('a line the game moves takes it along as it slides', fine(Mv) && Mv.log.slice(3).every(l => l.on && l.off < 1e-9) && near(last(Mv).y, 120, .2) && last(Mv).x > 200, `(${f1(last(Mv).x)}, ${f1(last(Mv).y)})`);
+  const Out = play(onZip(110, { go: (i, h) => { if (i === 120) h.rails.length = 0; } })), Nl = play(onZip(110, { go: (i, h) => { if (i === 120) h.onRail = null; } }));
+  check('a line taken out of the list, or onRail = null, lets go and it drops where it is', fine(Out) && fine(Nl) && [Out, Nl].every(Q => Q.log[119].on && Q.log.slice(121).every(l => !l.on) && near(last(Q).x, Q.log[119].x, 2.5) && last(Q).g), `${f1(Out.log[119].x)} to ${f1(last(Out).x)}, ${f1(Nl.log[119].x)} to ${f1(last(Nl).x)}`);
+  const Kn = play(onZip(110, { o: { hits: true }, go: (i, h) => { if (i === 120) h.knock({ x: h.x + 10, y: h.y }, { force: 80 }); } }));
+  check('a hit knocks it off the line', fine(Kn) && Kn.log[119].on && Kn.log.slice(121, 160).every(l => !l.on) && Kn.log[125].vx < 0, `vx ${f1(Kn.log[125].vx)} after the hit`);
+  // the figure
+  const fast = sl.filter(l => l.sl >= TOP - 1e-6), lineZ = l => railAt(S.rail, l.x, l.y).z;
+  check("on a line the rig's state is the hanging pose with both hands holding: swingMove false, however fast", sl.every(l => l.rs.swingMove === false && typeof l.rs.swing === 'number' && l.rs.air === false && l.rs.vx === 0 && l.rs.vy === 0));
+  check('its body trails behind its hands, further the faster it slides: a quarter of a radian at the top speed', fast.length > 60 && sl[5].rs.swing > -.08 && fast.slice(-30).every(l => l.rs.swing < -.18 && l.rs.swing > -.36), `${f2(sl[5].rs.swing)} at first, ${f2(fast[fast.length - 1].rs.swing)} at the end`);
+  check('both its hands are up at the line, side by side, and its feet trail behind them', sl.slice(30).every(l => Math.abs(l.hR[2] - lineZ(l)) < 2.5 && Math.abs(l.hL[2] - lineZ(l)) < 2.5 && Math.abs(l.hR[0] - l.hL[0]) < 1.5 && Math.abs(l.hR[1] - 100) < 3.5 && Math.abs(l.hL[1] - 100) < 3.5) && fast.slice(-30).every(l => (l.fR[0] + l.fL[0]) / 2 < l.x - 4), `hands ${f1(sl[100].hR[2] - lineZ(sl[100]))} and ${f1(sl[100].hL[2] - lineZ(sl[100]))} off the line's height, feet ${f1(fast[fast.length - 1].x - (fast[fast.length - 1].fR[0] + fast[fast.length - 1].fL[0]) / 2)} behind its hands`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // random play: a world of walls, a plateau and deep water, with rails among them: over the floor, over the water, from
 // the plateau's edge, sloped, crossing one another, into a wall, one that goes back and forth, and poles beside them
 const WORLD = ['########################################', '#......................................#', '#......................................#', '#.......#..............PPPP............#', '#.......#..........~~~~PPPP............#', '#..................~~~~PPPP............#', '#..................~~~~................#', '#......................................#', '#............##........................#', '#............##............~~~~~~......#', '#..........................~~~~~~......#', '#......................................#', '#......................................#', '#......................................#', '#......................................#', '########################################'];
-const PARTS = ['_rlOf', '_rlIn', '_rlOff', '_rlFling', '_rlAir', '_rlStep', '_rlRig'];
+const PARTS = ['_rlOf', '_rlIn', '_rlSl', '_rlOff', '_rlFling', '_rlAir', '_rlStep', '_rlRig'];
 const yard = () => [{ x: 100, y: 200, z: 55, x2: 200, y2: 200 }, { x: 230, y: 200, z: 58, x2: 300, y2: 200 }, { x: 150, y: 170, z: 50, x2: 150, y2: 230 }, { x: 300, y: 100, z: 93, x2: 368, y2: 100 }, { x: 432, y: 70, z: 93, x2: 520, y2: 70, z2: 60 }, { x: 420, y: 152, z: 50, x2: 540, y2: 152 }, { x: 60, y: 120, z: 52, x2: 136, y2: 60 }, { x: 190, y: 136, z: 60, x2: 240, y2: 136 }, { x: 300, y: 216, z: 45, x2: 380, y2: 216, z2: 70 }, { x: 500, y: 200, z: 55, x2: 560, y2: 200 }, { x: 90, y: 40, z: 56, x2: 135, y2: 40 }];
+// the same yard with five of its rails lines to slide down: level ones, sloped ones, one that comes down to the floor
+const lines = () => yard().map((R, i) => [0, 3, 4, 5, 8].includes(i) ? Object.assign(R, { slide: i === 5 ? 90 : true }, i === 3 ? { z2: 70 } : null) : R);
 const grove = () => [{ x: 215, y: 200, h: 70, r: 2 }, { x: 400, y: 216, h: 90, r: 3 }];
 function wander(seed, steps, o = {}, strip = false, rails = yard(), lure = yard()) {
   const r = rng(seed), map = tiles(WORLD);
   const hero = new E.Mover(Object.assign({ x: 120, y: 216, r: 5, acrobatics: true, grab: true, lively: true, hits: true, swim: true, ledge: true, glide: true, climbAny: true, staminaMax: 100, poles: grove(), rails }, o)), rig = new E.Humanoid({ seed: 5 });
   if (strip) for (const k of PARTS) hero[k] = undefined;   // (as in a kit whose game has no rails)
   const thing = new E.Body({ x: 150, y: 216, r: 3, h: 6, friction: 6 });
-  let mv = [0, 0], crouch = false, left = 0, sum = 0, bad = '', on = 0, takes = 0, swings = 0, far = 0, u0 = 0, was = null, t = 0;
+  let mv = [0, 0], crouch = false, left = 0, sum = 0, bad = '', on = 0, takes = 0, swings = 0, far = 0, u0 = 0, was = null, t = 0, slid = 0, offs = 0, quick = 0, uPrev = 0;
   for (let i = 0; i < steps && !bad; i++) {
     if (left-- <= 0) { left = 10 + (r() * 140 | 0); const a = (r() * 8 | 0) * Math.PI / 4 + (r() < .3 ? r() - .5 : 0), m = r(); mv = m < .15 ? [0, 0] : [Math.cos(a) * (m < .3 ? .4 : 1), Math.sin(a) * (m < .3 ? .4 : 1)]; crouch = r() < .05; }
     // (drawn under a rail now and then, with a jump there, so the run is not all floor)
@@ -311,8 +402,8 @@ function wander(seed, steps, o = {}, strip = false, rails = yard(), lure = yard(
     try { hero.update(DT, map, c); if (!thing.heldBy) thing.update(DT, map); rig.update(DT, hero.rigState()); } catch (e) { bad = `step ${i}: ${String(e.stack || e).slice(0, 300)}`; break; }
     const p = hero.onRail;
     if (hero.caught && p) { takes++; u0 = railAt(p, hero.x, hero.y).u; }
-    if (p) { on++; far = Math.max(far, Math.abs(railAt(p, hero.x, hero.y).u - u0)); }
-    if (was && !p && hero.vz > 100) swings++; was = p;
+    if (p) { on++; const u = railAt(p, hero.x, hero.y).u; far = Math.max(far, Math.abs(u - u0)); if (p.slide && was === p) { slid++; quick = Math.max(quick, Math.abs(u - uPrev) / DT); } uPrev = u; }
+    if (was && !p && hero.vz > 100) swings++; if (was && was.slide && !p && Math.hypot(hero.vx, hero.vy) > 60) offs++; was = p;
     if (![hero.x, hero.y, hero.z, hero.vx, hero.vy, hero.vz, hero.facing, hero.stamina].every(Number.isFinite)) bad = `step ${i}: a number of the body's is none`;
     for (const k in rig.J) { const q = rig.J[k]; if (q && !(Number.isFinite(q[0]) && Number.isFinite(q[1]) && Number.isFinite(q[2]))) bad = `step ${i}: joint ${k} is no number`; }
     if (!hero.heldBy && !hero.action && inWall(map, hero)) bad = `step ${i}: in a wall at (${f1(hero.x)}, ${f1(hero.y)}, ${f1(hero.z)})${p ? ' under a rail' : ''}`;
@@ -325,10 +416,10 @@ function wander(seed, steps, o = {}, strip = false, rails = yard(), lure = yard(
     }
     sum = (sum * 31 + Math.round(hero.x * 1000) + Math.round(hero.y * 1000) * 7 + Math.round(hero.z * 1000) * 3) % 2147483647;
   }
-  return { bad, sum, on, takes, swings, far, hero, line: () => [hero.x, hero.y, hero.z, hero.vx, hero.vy, hero.vz, hero.facing, hero.onGround, hero.stamina].join(' ') };
+  return { bad, sum, on, takes, swings, far, slid, offs, quick, hero, line: () => [hero.x, hero.y, hero.z, hero.vx, hero.vy, hero.vz, hero.facing, hero.onGround, hero.stamina].join(' ') };
 }
 
-console.log('7. a game with no rails goes as it did');
+console.log('8. a game with no rails goes as it did');
 {
   // the same random input: a body with rails named and the part left out (as the kit diet does), twice
   const A = wander(11, 15000, {}, true);
@@ -342,7 +433,7 @@ console.log('7. a game with no rails goes as it did');
   check('and with rails it does not: the rails are what changes the run', !Dd.bad && Dd.sum !== A.sum && Dd.on > 0, Dd.bad);
 }
 
-console.log('8. random play');
+console.log('9. random play');
 {
   const runs = [21, 22, 23].map(seed => wander(seed, 20000)), on = runs.reduce((t, R) => t + R.on, 0), tk = runs.reduce((t, R) => t + R.takes, 0), sw = runs.reduce((t, R) => t + R.swings, 0), far = Math.max(...runs.map(R => R.far));
   check('three runs of 20000 steps, every option on, rails that move and change height: no error, every number one, never in a wall, never off its rail', runs.every(R => !R.bad) && warns.length === 0, runs.map(R => R.bad).filter(Boolean)[0] || warns[0] || `${tk} holds taken, ${on} steps under a rail, ${sw} swings off`);
@@ -351,6 +442,12 @@ console.log('8. random play');
   check('the same seed gives the same run', again.sum === runs[0].sum && again.line() === runs[0].line());
   const st = wander(31, 20000, { tire: { rail: 30, pole: 30, climb: 20, sprint: 10 } });
   check('with stamina at stake too', !st.bad, st.bad || `${st.takes} holds`);
+  // the same yard with lines to slide down among its rails
+  const zr = [41, 42, 43].map(seed => wander(seed, 20000, {}, false, lines())), zs = zr.reduce((t, R) => t + R.slid, 0), zo = zr.reduce((t, R) => t + R.offs, 0), zq = Math.max(...zr.map(R => R.quick));
+  check('three runs with five of the rails lines to slide down: no error, every number one, never in a wall, never off its line', zr.every(R => !R.bad) && warns.length === 0, zr.map(R => R.bad).filter(Boolean)[0] || warns[0] || `${zr.reduce((t, R) => t + R.takes, 0)} holds taken, ${zs} steps sliding`);
+  check('and it did slide: thousands of steps, at speed, off the lines at a run again and again, never over the top speed', zs > 2000 && zo > 10 && zq > 100 && zq <= 150 + 1e-6, `${zs} steps, ${zo} times off at speed, ${f1(zq)} a second at the fastest`);
+  const zAgain = wander(41, 20000, {}, false, lines()), zt = wander(44, 20000, { railSlide: 220, tire: { rail: 30, pole: 30, climb: 20, sprint: 10 } }, false, lines());
+  check('the same seed gives the same run there too, and stamina and a faster railSlide do no harm', zAgain.sum === zr[0].sum && zAgain.line() === zr[0].line() && !zt.bad, zt.bad || `${zt.takes} holds, ${f1(zt.quick)} a second at the fastest`);
 }
 
 console.log(problems.length ? `\n${problems.length} FAILED:\n  ` + problems.join('\n  ') : '\nRails: all checks passed.');
