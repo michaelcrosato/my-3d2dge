@@ -45,8 +45,8 @@ export function engineLines({ modules = [], threeD = false } = {}) {
 }
 /** a part's lines file beside it (src/starter/10-adventure.js -> 10-adventure.lines.json), or null */
 export function partLines(file) { const f = join(root, file.replace(/\.js$/, '.lines.json')); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; }
-/** the game-lines object for a page: its parts' lines (in order), then o.extra's ({ lines, brief }: the play file's
- *  labs.* lines, labsLines below), then the engine's, which silently win: so where extra is given (the play file's home,
+/** the game-lines object for a page: its parts' lines (in order), then o.extra's ({ lines, brief, names }: the play
+ *  file's labs.* lines, labsLines below, and the names of its home's every part), then the engine's, which silently win: so where extra is given (the play file's home,
  *  @play-lines in tools/build.mjs), an id of the page's own starting engine. throws, and so does an extra id a part gives */
 export function gameLines(parts, o = {}) {
   const out = { version: 1, language: 'en', lines: {}, notes: {}, max: {}, names: [], brief: '' }, briefs = [];
@@ -60,6 +60,7 @@ export function gameLines(parts, o = {}) {
   if (o.extra) {
     for (const [id, v] of Object.entries(o.extra.lines || {})) { if (id in out.lines) throw new Error('line ' + id + ' is the home\'s and the list\'s too (labs.* ids are the list\'s: tools/lines.mjs labsLines)'); out.lines[id] = v; }
     if (o.extra.brief) briefs.push(o.extra.brief);
+    for (const n of o.extra.names || []) if (!out.names.includes(n)) out.names.push(n);
     for (const id of Object.keys(out.lines)) if (id.startsWith('engine.')) throw new Error('line ' + id + ': engine.* ids are the engine\'s, whose lines would silently win over it');
   }
   out.lines = Object.assign(out.lines, engineLines(o));

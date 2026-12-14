@@ -5,6 +5,90 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.144.0 (2026-12-14)
+
+- **Emberdeep**: its page's head is 52in1's card for it (AI Hub Catalogue v1; `docs/HANDOFF-52IN1.md`, Part A;
+  D145, D146, D150): before any script or style, the title `Emberdeep — A hack-and-slash that descends forever` (the
+  wall has another Emberdeep), a description, `theme-color` in the light bar's ember orange (`#ff8a2a`, which 52in1
+  reads from the file; outside 52in1 the page sets its bar back to the game's black as it loads, as before), an emblem
+  drawn for it (a flame, `src/emberdeep/icon.svg`, written in by the build's new `<!-- @icon -->` as an SVG `data:`
+  icon of about 1.5 KB), then the `hub:*` tags: a Game, RPG, `isometric, action-rpg, dungeon crawler, gamepad, touch`,
+  its controls keys first as 52in1's Couch draws them, `Claude Opus 5.5` at effort `xhigh` in `Claude Code`,
+  `hub:session` 0 (Part C turns it 1) and `hub:dualsense` (light bar, adaptive triggers, motion, touchpad, speaker:
+  what the DualSense module does here). 52in1's checker passes the page offline: 81 checks, its one note written down.
+- **Emberdeep**: its page carries its words for translation, a `game-lines` block in its head after the tags (AI
+  Hub Languages v1), as each kit's does: its parts' lines files (the quarter's, and two new ones:
+  `00-core.lines.json`, the names and the translator's brief, what Emberdeep is, its tone, who speaks and how, the
+  three heroes; `64-menu.lines.json`), the engine's lines and the DualSense module's: 330 lines, a head of 44,287 B.
+- **Emberdeep**: no browser dialogs and no reload (52in1's frame allows no dialog, and a reload would drop the
+  player's session): the tuning pages' Copy tuning, Paste tuning and Reset all tuning open boxes of Settings' own under
+  their bar. Reset all tuning asks first, Keep my tuning focused, then Reset everything; Copy tuning puts the tuning in
+  a box, selected to copy by hand, where the clipboard refuses and in a recorded or replayed session; Paste tuning
+  takes it in a box, and Load tuning loads it (what is not tuning is refused in the status line). On 52in1 Settings,
+  Tools has no Start recording now (recording starts the next time the game opens). Two comments the checker read as
+  dialogs are reworded.
+- **Emberdeep**: a copy that stands alone (52in1's own Emberdeep, which the package tool marks with a meta tag named
+  `my3d2dge:standalone`, D148) opens no other page: an exhibit's panel has no PLAY and none of its links and says
+  where its page is (a new line, `quarter.panel.elsewhere`); Settings' Help names the play file in place of Every
+  page (`menu.help.elsewhere`), and so does the Tools page; `TOWN.standalone()`. The repository's page and the play
+  file's copy are as they were.
+- **Emberdeep**: in the play file the title's EVERY PAGE and Settings' Every page ↗ keep the address's `?lang=` (as
+  52in1 passes it), as PLAY does (`TOWN.everyPage()`), so a player who goes to the list and back keeps the language.
+- **Emberdeep**: the picture reaches every edge of the window at every shape (52in1 hands a game its whole window,
+  D149): the game's pixels are no longer capped at 640 x 330 (1000 tall upright), a cap that left bars on a phone on
+  its side at a pixel ratio of 1 (844 x 390: 102 px left and right, 30 top and bottom), at near-square windows,
+  short wide ones, 32:9 screens and very tall ones. The usual shapes are as they were (1600 x 900, 2100 x 900,
+  1200 x 900, 1920 x 1080, 1280 x 720, a phone either way at its own density); where a cap was hit, more of the
+  world shows. The passive tree's stars reach the edges of a screen past 640 x 360.
+- **Engine**: the session recorder keeps only the engine's keys from the storage (`my3d2dge:`, `E.store`'s among
+  them, and the Stress Test's `my3d2dge.` one) and the page's `lang:` key, and a replay removes and writes only those,
+  never `localStorage.clear()`: on 52in1, where every game shares the storage, a session carries no key another engine
+  wrote and its replay removes none (on 52in1's origin the `my3d2dge:` keys are every my-3D2dge game's, and those come
+  along; D149). A session recorded before replays as it did. Each kit is 212 bytes bigger.
+- **Engine** (the Stress Test, `src/stress.game.js`): Copy camera link shows the link in a box under the buttons,
+  selected to copy by hand, where the clipboard refuses, in place of the browser's prompt (the play file carries
+  the page to 52in1, whose frame allows no dialog).
+- **Tools**: the play file's head carries 52in1's tags for the engine's Tech demo (D145), in the catalogue's order:
+  its title `my-3D2dge — The whole engine in one file`, the wall's description, the template's theme-color, an emblem
+  (a cube over a square, `src/labs.icon.svg`), `hub:type` Tech demo, `hub:genre` Tech Demo, the wall's tags, its
+  controls, model, effort (`xhigh`), harness, `hub:session` 0 and `hub:dualsense`, written at `<!-- @play-head
+  description -->` and `<!-- @play-head tags -->` in the play file only (`PLAY_HUB` in `tools/build.mjs`; the Labs page
+  has none). 52in1's checker passes it offline (76 checks).
+- **Tools**: the play file's lines block carries the Lantern Quarter's lines and the names of every Emberdeep part:
+  `<!-- @play-lines src/emberdeep 57-quarter -->` names the parts whose lines its head carries (the build fails on a
+  part that is not there), so Emberdeep's other words, which its own page carries, stay out of the play file's head
+  (the plan's call 8). Its head is 99,038 B of 120,000.
+- **Tools**: the play file's home merges the root's lines (the quarter's, the list's, the engine's) into Emberdeep's
+  own block as it writes Emberdeep's page over the root, so `E.t` reads them there as before; the bootstrap never
+  spells a lines block's opening tag whole (52in1's block reader would take it for the block), and the build fails if
+  it does (`tools/play.mjs`).
+- **Tools**: the list (the Labs page, and `?list` in the play file) carries the address's `?lang=` on with every link,
+  before its `#part`, as Emberdeep's PLAY does.
+- **Tools**: `tools/vendor-hub.mjs` (`npm run vendor:hub`) vendors 52in1's own files into `vendor/hub/` (D147): the
+  session client (`session.js` 1.4.0), the session harness (`harness.html`, `bridge.js`, `round.js`), the
+  catalogue's checker (`catalogue-check.mjs`) and their MIT licence, each pinned by sha256 in the tool, with a
+  `VERSION.json`; `--check` verifies them with no network, `--from <dir>` copies them from a checkout of 52in1's
+  `lib/hub/`, `--update` takes a new version and prints its pins. They stay out of the handoff package (the 3D
+  libraries only), and a change to them no longer runs the 3D kits' suite.
+- **Tools**: `npm run test:catalogue` (`tools/catalogue-test.mjs`, no browser, seconds): 52in1's checker, offline, on
+  Emberdeep's page and the play file: no ✗ but the screenshots a package brings, every note one written down with its
+  reason (`ACCEPTED`: `navigator.hid` on both pages, the kits' `prompt(action, words)` helper on the play file), each
+  page's name, type and session, its lines blocks (`tools/lines.mjs --check`), its head within 120,000 B, and neither
+  marked as standing alone; `vendor/hub/` as pinned. `test:changed` runs it on a change to any source either page
+  carries (`src/`, the modules, the 3D engine and its libraries, `API.md`; the core runs every suite).
+- **Tools**: the quarter suite checks a copy that stands alone (no PLAY, no links, the words saying where its page is,
+  the Help naming the play file) and that EVERY PAGE and the list's links keep `?lang=`; the tuning suite checks Copy,
+  Paste and Reset all tuning in Settings' own boxes with no browser dialog; the labs and quarter suites read
+  Emberdeep's title from its page.
+- **Tools**: `.gitignore` ignores `node_modules` without its slash: in a worktree it can be a link, which
+  `node_modules/` does not ignore.
+- **Docs**: `CLAUDE.md` and `AGENTS.md` say what `vendor/hub/` holds and how it is fetched, and `DOCTRINE.md`'s
+  principles 7 and 9 name it (the session client a page pastes unmodified, pinned with the harness and the checker:
+  D147); the map points a task on 52in1 to the plan, `vendor/hub/` and the catalogue suite; `AI_GUIDE.md` says a
+  session keeps the engine's keys, and that `E.store`'s prefix is the engine's, so a game on 52in1 puts its own name
+  in its keys; Emberdeep's `DESIGN.md` has its part on 52in1; the plan's Part A has its notes (A1 to A7, call 2
+  corrected: the wall tells namesakes apart by the model and the effort).
+
 ## 0.143.1 (2026-12-14)
 
 - **Docs**: `docs/HANDOFF-52IN1.md`, the plan that makes Emberdeep a game of its own on 52in1, written from 52in1's three

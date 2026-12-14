@@ -2936,3 +2936,148 @@ An entry:
   spikes would leave the laboratory a trap for a player.
 - **Answered:** a reversible call (a revert undoes it), made without the owner; flagged in the pull request
 - **Landed in:** v0.139.1
+
+## D145 · 2026-12-13 · Emberdeep is a game of its own on 52in1; the play file stays the engine's Tech demo
+
+- **Principle:** the hub's standards (AI Hub Catalogue v1 and Languages v1), the plan's call 1 (`docs/HANDOFF-52IN1.md`)
+- **Call:**
+  - `examples/emberdeep.html` is a Game on 52in1: its head opens with the catalogue's tags in the catalogue's order
+    (`src/emberdeep.template.html`: charset, viewport, title, description, theme-color, its icon, `hub:catalogue` 1,
+    `hub:type` Game, `hub:genre` RPG, `hub:tags`, `hub:controls`, `hub:model`, `hub:effort`, `hub:harness`,
+    `hub:session` 0, `hub:dualsense`), then its `game-lines` block, then the rest; no script or style before them. The
+    session client comes in Part C with `hub:session` 1 (pasted with session 0 the checker warns that it is only for
+    sessions).
+  - Its block is built as each kit's is: every `src/emberdeep/<part>.lines.json` (the quarter's; the names and the
+    brief in `00-core.lines.json`), the engine's lines and the DualSense module's. Every word of the rest of the game
+    stays English until Part B.
+  - The play file (`index.html`) stays the engine's Tech demo (`hub:type` Tech demo, `hub:genre` Tech Demo,
+    `hub:session` 0), its tags in the catalogue's order around its template's theme-color (`<!-- @play-head
+    description -->`, `<!-- @play-head tags -->`), in the play file only, from `PLAY_HUB` in `tools/build.mjs`; the Labs
+    page, built from the same template, has none. Its words are the wall's own entry's (its tagline and description),
+    so a refresh changes nothing a player reads.
+  - The play file's head carries the quarter's lines only, with the names of every Emberdeep part, the list's and the
+    engine's (`<!-- @play-lines src/emberdeep 57-quarter -->`: the directive names the parts, the plan's call 8), so
+    Part B's lines stay out of its head (99,038 B of 120,000). In the play file Emberdeep's page has a lines block of
+    its own (all of its lines), which `E.t` reads first; the bootstrap merges the root's lines into it (the page's own
+    win a clash), so the quarter's, the list's and the engine's lines read as before.
+- **Why:** the standards and the plan; one Emberdeep on the wall, refreshed in the same package as the play file, so
+  the wall never shows two builds of it under two names.
+- **Answered:** the plan's call 1, written by the owner's brief; reversible (a revert undoes it), flagged in the pull
+  request
+- **Landed in:** v0.144.0
+
+## D146 · 2026-12-13 · Emberdeep's name on the wall: "Emberdeep — A hack-and-slash that descends forever"
+
+- **Principle:** the catalogue (the title is the name, then the tagline); the plan's call 2
+- **Call:**
+  - The title is `Emberdeep — A hack-and-slash that descends forever` (38 characters of tagline, at most 60), the
+    words of the game's own canvas label, a line that stands on its own; the slug is `emberdeep` (free on
+    2026-12-13), its file `emberdeep-vX.Y.Z.html` in the package (Part L).
+  - The wall has another Emberdeep (`drive-emberdeep-foundry`, Claude Opus 5.5, no effort). The plan said ours would
+    show its tagline beside its name; the standard says otherwise (52in1's `scripts/lib/names.mjs`): namesakes are told
+    apart by a `nameTag` in 52in1's overrides, then by the model and the effort, then by those with a short subtitle.
+    With `hub:effort` xhigh ours shows as "Emberdeep (Opus 5.5 xhigh)" where the names collide, the other as
+    "Emberdeep (Opus 5.5)", and ours keeps its tagline on its marquee. The online check gives the namesake as a
+    warning, written down in the plan's A7 (and Part L); a `nameTag` is 52in1's to set. The plan's call 2 says so.
+- **Why:** the standard's split of a title at its first separator; a tagline that says what the game is.
+- **Answered:** the plan's default; reversible
+- **Landed in:** v0.144.0
+
+## D147 · 2026-12-13 · 52in1's files vendored in vendor/hub/: the one code in a game this repository did not write
+
+- **Principle:** no dependencies in the engine or the games (CLAUDE.md, DOCTRINE.md principles 7 and 9), an
+  exception; the plan's call 4
+- **Call:**
+  - `vendor/hub/` holds 52in1's session client (`session.js` 1.4.0, MIT), its session harness (`harness.html`,
+    `bridge.js`, `round.js`), the catalogue's checker (`catalogue-check.mjs`) and their licence, byte for byte as
+    https://52in1.com/lib/hub/ served them on 2026-12-13, each pinned by sha256 in `tools/vendor-hub.mjs` (and
+    written down in `vendor/hub/VERSION.json`); `--check` verifies them offline, an upgrade is `--update` and new pins
+    by hand, after reading what changed in the standards. Never edited by hand, as three.js and Rapier are not.
+  - The client is the exception to "no dependencies in the games": the protocol requires it pasted unmodified as the
+    page's first script (the hub swaps an unmodified copy for each new version), so Emberdeep will carry it from Part
+    C. The harness and the checker are tools (the catalogue suite runs the checker). `DOCTRINE.md`'s principles 7 and
+    9 name the exception and the pins, beside the 3D engine's two libraries.
+  - They stay out of the handoff package (`dist/handoff/vendor/` is the 3D engine's libraries) and a change to them
+    runs the catalogue suite, not the 3D kits'.
+- **Why:** the standard requires the unmodified client; the checks must run offline and against a pinned version, so
+  a change in 52in1's standards is a deliberate upgrade here, not a silent one.
+- **Answered:** the plan's call 4, from the owner's brief; reversible (a revert removes the files and the tool)
+- **Landed in:** v0.144.0
+
+## D148 · 2026-12-13 · A copy of Emberdeep that stands alone opens no other page
+
+- **Principle:** the hub's rule that nothing leaves the page that has nowhere to go (catalogue, In the hub); A5
+- **Call:**
+  - The package tool (Part L) writes `<meta name="my3d2dge:standalone" content="1">` into the head of the package's
+    copy of Emberdeep only (as the stamp writes the build in a copy to share). A meta tag, not a script: the catalogue
+    allows no script before its tags but the client, and a `hub:` name would fail the checker. The repository's page
+    and the play file never carry it (the catalogue suite checks), so their builds stay byte for byte.
+  - With it (`TOWN.standalone()`, 57-quarter.js): an exhibit's panel has no PLAY and none of its links and says where
+    its page is (the my-3D2dge play file, on 52in1); `QTR_go` does nothing; `TOWN.everyPage()` is null; Settings' Help
+    and Tools name the play file in place of Every page. Without it nothing changes. The title's EVERY PAGE and TO CHECK
+    are the play file's only, as before.
+  - The Workshop's notes to check stay in the standalone copy (Mark tried, Copy a note, All notes), without PLAY: the
+    owner's to decide; this is the plan's default. Emberdeep's own exhibit loses its PLAY and links there too (in-place
+    jumps such as `#depth-7` would let a player warp a saved hero).
+- **Why:** on 52in1 the standalone Emberdeep has no pages beside it: its PLAY buttons and Every page led to files that
+  are not there.
+- **Answered:** the plan's A5 default; reversible
+- **Landed in:** v0.144.0
+
+## D149 · 2026-12-13 · The hub's house rules in Emberdeep and the engine: storage, dialogs, reloads, the whole window
+
+- **Principle:** the catalogue's In the hub (shared storage, a frame with no dialogs, the whole window), the languages
+  standard (in a hub session the page doesn't reload); A3, A4, A6
+- **Call:**
+  - Storage: the session recorder records only the engine's keys (`my3d2dge:` and `my3d2dge.`) and the page's
+    `lang:<page>`, and a replay removes and restores only those: no `localStorage.clear()`. The `my3d2dge:` prefix is
+    the engine's, not a game's: on 52in1's origin it is every my-3D2dge game's, so a recording made there carries
+    theirs too (the removal only happens in `tools/replay.mjs`'s fresh profile, so nothing is deleted on 52in1), and
+    the docs say a game on 52in1 puts its own name in its keys. A game's keys outside `E.store` are neither recorded nor
+    restored. The recording switch (`my3d2dge:record`) is still the origin's, as `docs/HANDOFF-FRONT.md` knew: keying
+    it by page is a change to `E.session`'s meaning left for a fix of its own. The agent edition has no recorder, so
+    nothing was ported to it (the play file's second copy is the minified full engine of its 2D and 3D editions, which
+    the same fix covers).
+  - Dialogs and reloads: the developer pages' `confirm()` and `prompt()` are boxes of Settings' own (62-developer.js
+    `devBox`); the Stress Test's `prompt()` (Copy camera link, where the clipboard refuses) is a box under its buttons;
+    two comments reworded so the checker's rule does not read them as dialogs. The kits' own helper `prompt(action,
+    words)` still reads as one to the checker in the play file: a note written down (the catalogue suite's `ACCEPTED`
+    checks the line it names), not renamed in every kit. In 52in1 (`window.AIHubSettings`) Settings, Tools has no Start
+    recording now, the one control that reloads the page.
+  - The whole window: Emberdeep's picture has no cap on its game pixels (`BASE`, 00-core.js), so it fills every shape:
+    at the shapes the catalogue names and a phone at its own density nothing changes; at a phone on its side at a
+    pixel ratio of 1, near-square, short and wide, 32:9 and very tall windows, more of the world shows where bars
+    were (up to about a million game pixels in a 600 x 1800 window at ratio 1; the automatic quality takes the load).
+  - The address: EVERY PAGE and "Every page ↗" keep its `?lang=` in the play file, as PLAY does, and the list passes it
+    on with every link.
+- **Why:** 52in1's rules; a session file from 52in1 would otherwise carry every other game's saves and its replay
+  wipe them; the hub's frame refuses dialogs and a reload drops a session; the hub hands a game its whole window at any
+  shape and passes the player's language in the address.
+- **Answered:** the plan's A3, A4 and A6, made without the owner's answer to each; reversible
+- **Landed in:** v0.144.0
+
+## D150 · 2026-12-13 · Emberdeep's head: what it claims
+
+- **Principle:** the catalogue (each tag says only what is true); the plan's A1
+- **Call:**
+  - `hub:effort` is `xhigh` in both heads: the effort the run that built them ran at (Claude Code's effort setting for
+    Claude Opus 5.5 in this run; the wall's own entry for `my3d2dge` says `xhigh` too). The catalogue leaves it out only
+    when the model ran at no effort among low to ultra. A later part built at another effort writes its own in both
+    heads before the package is made.
+  - `hub:dualsense` names what the DualSense module does in Emberdeep (97-rumble.js): light bar, adaptive triggers,
+    motion (gyro aim, the tree's pan), touchpad (the map's click, the panels' flick) and speaker (the potion and the
+    pickup); not haptics (the engine's rumble, what every controller does) and not the microphone (nothing is voiced).
+    The play file's is the same, as the wall has it. The `navigator.hid` note stays: the module opens a controller
+    only outside the hub.
+  - `theme-color` is the light bar's ember orange (`#ff8a2a`), the game's main colour and the glow of its cabinet,
+    which 52in1 reads from the file. Outside 52in1 (no `window.AIHubSettings`) the page sets its bar back to the game's
+    black (`#05040a`) as it loads (99-start.js), so a phone's browser bar and its home-screen app's status bar are as
+    they were. The play file keeps `#06050b`, as the wall has it.
+  - `hub:tags`: isometric, action-rpg, dungeon crawler, gamepad, touch (it plays fully on a pad and by touch).
+    `hub:controls` (154 characters): WASD / left stick to move; mouse / right stick to aim; click / Square to attack;
+    right click / 1–4 for skills; Space / Cross to dodge; Q / L2 for a potion. `hub:model` Claude Opus 5.5 and
+    `hub:harness` Claude Code, the wall's spellings. The play file keeps the wall's `gamepad`: its games and kits play
+    on a pad, though the list (EVERY PAGE) reads none yet (a fix of its own, written down in the plan's A2).
+- **Why:** the plan's defaults, checked against the code, the wall and the run.
+- **Answered:** the plan's defaults where it gave one; reversible
+- **Landed in:** v0.144.0

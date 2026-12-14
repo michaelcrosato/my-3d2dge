@@ -26,7 +26,7 @@ const qs = new URLSearchParams(location.search);
 
 /* ---------- game ---------- */
 const canvas = document.getElementById('screen');
-const BASE = { minH: 220, minW: 320, maxW: 640, maxH: 330, portrait: { maxH: 1000 } };   // wide enough for a phone on its side (about 2.2 : 1); held upright, its picture grows to fill the 9:16 screen
+const BASE = { minH: 220, minW: 320, maxW: 1e4, maxH: 1e4 };   // the biggest whole-number scale that shows 320 x 220 game pixels, the picture grown to every edge at every shape (52in1 hands a game its whole window: no bars, D149)
 /* keys (Diablo IV style): WASD moves, the mouse aims; LMB / RMB / 1-4 are the six skill slots, Space dodges,
    Q drinks, E interacts, T opens a town portal, I (B, C) bag, K skills, P passives, Tab map, Z or Alt loot labels, Esc menu.
    A controller (PlayStation layout, docs/CONTROLS.md): the left stick moves, the right stick aims; □ △ ○ L1 R1 R2 the six

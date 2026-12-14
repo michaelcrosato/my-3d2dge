@@ -1,5 +1,6 @@
 // Tuning in the Settings window: every knob sits at the shipped default, knobs and inspector overrides change the game,
-// persist, and reset; the pages, tiers, search and guide links work. Run after npm run build.
+// persist, and reset; the pages, tiers, search and guide links work; Copy, Paste and Reset all tuning are Settings' own
+// boxes, never a browser dialog (52in1's frame allows none). Run after npm run build.
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -97,6 +98,53 @@ await check("Settings: tuning pages, tiers, search, guide jump, inspector", asyn
 	await page.getByRole("button", { name: "Reset this monster", exact: true }).click();
 	assert.equal(await page.evaluate(() => window.__ed.REG.archetypes.skeleton.hp), 24);
 	await page.screenshot({ path: out + "/panel.png" });
+});
+
+await check("Copy, paste and reset all tuning: Settings' own boxes, never a browser dialog (52in1's frame allows none)", async () => {
+	const dialogs = [];
+	page.on("dialog", (d) => {
+		dialogs.push(d.type());
+		d.dismiss();
+	});
+	await page.evaluate(() => {
+		window.__ed.UI.close();
+		window.__ed.UI.open("settings");
+	});
+	await page.getByRole("tab", { name: "Combat", exact: true }).click();
+	await page.evaluate(() => window.__ed.tuneSet("knockback", 2));
+	// Copy where the clipboard refuses: the tuning in a box, selected to copy by hand
+	await page.evaluate(() => {
+		navigator.clipboard.writeText = () => Promise.reject(new DOMException("refused", "NotAllowedError"));
+	});
+	await page.getByRole("button", { name: "Copy tuning", exact: true }).click();
+	const box = page.getByRole("textbox", { name: "The tuning", exact: true });
+	await box.waitFor();
+	const copied = await box.inputValue();
+	assert.equal(JSON.parse(copied).tune.knockback, 2, "the box holds the tuning");
+	assert.ok(await box.evaluate((t) => document.activeElement === t && t.selectionStart === 0 && t.selectionEnd === t.value.length), "the tuning is selected");
+	await page.getByRole("button", { name: "Done", exact: true }).click();
+	// Reset all tuning asks first, the safe answer focused
+	await page.getByRole("button", { name: "Reset all tuning", exact: true }).click();
+	assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.textContent), "Keep my tuning");
+	await page.getByRole("button", { name: "Keep my tuning", exact: true }).click();
+	assert.equal(await page.evaluate(() => window.__ed.TUNE.knockback), 2, "Keep my tuning keeps it");
+	await page.getByRole("button", { name: "Reset all tuning", exact: true }).click();
+	await page.getByRole("button", { name: "Reset everything", exact: true }).click();
+	assert.equal(await page.evaluate(() => window.__ed.TUNE.knockback), 1, "Reset everything resets it");
+	// Paste: what is not tuning is refused in the status line; the copied tuning loads
+	await page.getByRole("button", { name: "Paste tuning", exact: true }).click();
+	const into = page.getByRole("textbox", { name: "Tuning to load", exact: true });
+	await into.fill("not tuning");
+	await page.getByRole("button", { name: "Load tuning", exact: true }).click();
+	assert.match(await page.locator("[data-status]").textContent(), /not tuning copied from Settings/);
+	await into.fill(copied);
+	await page.getByRole("button", { name: "Load tuning", exact: true }).click();
+	assert.equal(await page.evaluate(() => window.__ed.TUNE.knockback), 2, "the pasted tuning loads");
+	assert.deepEqual(dialogs, [], "no browser dialog");
+	await page.evaluate(() => {
+		window.__ed.tuneReset();
+		window.__ed.UI.close();
+	});
 });
 
 assert.deepEqual(errors, [], "page errors: " + errors.join(" | "));

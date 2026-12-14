@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<!-- the play file's emblem (its <link rel="icon">, my-3D2dge's cabinet on 52in1): a cube in the Labs page's amber (#f0a23a)
+     standing on a flat square, 3D over 2D, on the page's dark (#06050b). tools/build.mjs writes it into the play file's head
+     (@play-head) as a data: address; the Labs page has none -->
+<rect width="64" height="64" rx="12" fill="#06050b"/>
+<path d="M8 44L32 56L56 44L32 32Z" fill="#2a2140"/>
+<path d="M32 8L52 19L32 30L12 19Z" fill="#ffc66a"/>
+<path d="M12 19L32 30L32 53L12 42Z" fill="#f0a23a"/>
+<path d="M52 19L32 30L32 53L52 42Z" fill="#b8612a"/>
+</svg>

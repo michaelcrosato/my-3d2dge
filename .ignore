@@ -12,5 +12,5 @@
 /examples/
 /index.html
 
-# the 3D engine's two pinned libraries, minified (three.js, Rapier): never edited here (CLAUDE.md)
+# the 3D engine's two pinned libraries, minified (three.js, Rapier), and 52in1's files (vendor/hub/): never edited here (CLAUDE.md)
 /vendor/

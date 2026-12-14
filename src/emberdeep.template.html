@@ -3,14 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Emberdeep — A hack-and-slash that descends forever</title>
+<meta name="description" content="An isometric hack-and-slash that descends forever. Each depth brings one new hazard and is named for it: cut down its monsters and bosses, take their loot and grow your hero's skills.">
+<meta name="theme-color" content="#ff8a2a">
+<!-- @icon src/emberdeep/icon.svg -->
+<meta name="hub:catalogue" content="1">
+<meta name="hub:type" content="Game">
+<meta name="hub:genre" content="RPG">
+<meta name="hub:tags" content="isometric, action-rpg, dungeon crawler, gamepad, touch">
+<meta name="hub:controls" content="WASD / left stick to move; mouse / right stick to aim; click / Square to attack; right click / 1–4 for skills; Space / Cross to dodge; Q / L2 for a potion">
+<meta name="hub:model" content="Claude Opus 5.5">
+<meta name="hub:effort" content="xhigh">
+<meta name="hub:harness" content="Claude Code">
+<meta name="hub:session" content="0">
+<meta name="hub:dualsense" content="light bar, adaptive triggers, motion, touchpad, speaker">
+<!-- @lines -->
+<!-- THE HEAD (D145, D146): first the catalogue's tags (AI Hub Catalogue v1, https://52in1.com/lib/hub/catalogue.md; 52in1
+     reads them before any script or style), then the game-lines block, its words for translation (AI Hub Languages v1:
+     src/emberdeep/*.lines.json and the engine's, tools/lines.mjs). Emberdeep is a game of its own on 52in1, under its
+     tagline (the wall has another Emberdeep); the play file (index.html) is the engine's Tech demo. hub:session turns 1
+     with the session client (docs/HANDOFF-52IN1.md, Part C). Its controls are the keys first, as the Couch draws them
+     (INPUT in 00-core.js); hub:model, hub:effort and hub:harness the model, the effort it ran at and the tool that built
+     it (D150: a run at another effort says its own); hub:dualsense what engine/modules/dualsense.js does here
+     (97-rumble.js); theme-color is the light bar's ember orange, the glow of its cabinet on 52in1 (outside it the page
+     sets its bar back to the game's black: 99-start.js) -->
 <!-- a phone's home screen: Add to Home Screen opens it as an app, full screen, with no browser bars (an iPhone has no
      full screen for a web page; this is its way). The picture runs under the status bar and the game keeps clear of it -->
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Emberdeep">
-<meta name="theme-color" content="#05040a">
-<title>Emberdeep · my-3D2dge</title>
 <!-- EMBERDEEP, the signature game of the my-3D2dge engine: https://github.com/michaelcrosato/my-3d2dge (standalone file, no network)
      Source: src/emberdeep/*.js joined into one script by tools/build.mjs.
      The hero's captured animations (src/mocap/sets/hero.js): Universal Animation Library 1 and 2 by Quaternius
@@ -42,6 +64,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
    a TV keep the rules above */
 @media(pointer:coarse) and (max-width:1599px),(pointer:coarse) and (max-height:849px){.ed-menu-nav button,.ed-tabs button,.ed-dialog .ed-seg-wrap button,.ed-dialog .ed-guide-q,.ed-knob-ctl button,.ed-field-row button,.ed-knob-ctl input[type=range]{min-height:44px}.ed-dialog .ed-seg-wrap button,.ed-knob-ctl button,.ed-field-row button{min-width:44px}.ed-set-head{min-height:44px}}
 @media(pointer:coarse) and (max-height:500px){.ed-menu{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr);column-gap:12px;padding:8px 14px}.ed-menu header{display:contents}.ed-menu h2{grid-area:1/1;font-size:20px}.ed-menu header>button{grid-area:1/3}.ed-menu .ed-find{grid-area:1/2;margin:3px 0}.ed-menu .ed-pad-keys{grid-area:2/1/3/-1;margin:0}.ed-menu .ed-status{grid-area:3/1/4/-1}.ed-menu-body{grid-area:4/1/5/-1;margin-top:6px}.ed-menu .ed-page-title{display:none}}
+.ed-dialog textarea{box-sizing:border-box;width:100%;font:13px/1.5 monospace;background:#0004;color:#eee5ff;border:1px solid #6a5a88;border-radius:6px;padding:8px;resize:vertical}.ed-dev-box{background:#0003;border-left:3px solid #ffd36a;border-radius:4px;padding:4px 12px 8px;margin:6px 0}.ed-dev-box p{margin:6px 0}
 .ed-character-choices{display:flex;gap:8px}.ed-character-choices button{flex:1;font-weight:700}.ed-character-choices [aria-pressed=true]{border-color:#83f4df;background:#284447}.ed-character-preview{box-sizing:border-box;display:block;width:min(100%,480px);height:auto;margin:16px auto;image-rendering:pixelated;border:1px solid #625174;border-radius:8px}
 </style>
 </head>

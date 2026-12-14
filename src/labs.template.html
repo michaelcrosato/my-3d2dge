@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{TITLE}}</title>
+<!-- @play-head description -->
 <meta name="theme-color" content="#06050b">
+<!-- @play-head tags -->
 <!-- @play-boot emberdeep -->
-<!-- @play-lines src/emberdeep -->
+<!-- @play-lines src/emberdeep 57-quarter -->
 <!--
   The Labs page: one place to open every test page, lab and demo of my-3D2dge. Built by tools/build.mjs from the list in
   src/labs.json, twice. examples/labs.html links to the pages' own files: from the files on disk (examples/mocap-lab.html)
@@ -113,7 +115,11 @@ const play = (page, add) => {   // (a file of dist/ is the entry's page, a kit's
   if (!k) return '?play=' + page + (add.startsWith('?') ? '&' + add.slice(1) : add);
   return '?play=' + ((k[2] ? k[1] : k[3] === '-3d') ? '3d' : '2d') + (k[4] || (k[2] ? '#' + k[2] : ''));
 };
-const target = (page, add) => PLAY ? play(page, add) : add.startsWith('dist/') ? url(add) : url(page) + add;
+// the address's language (?lang=, as 52in1 passes it) goes on with every link, before its #part, as Emberdeep's PLAY
+// carries it (57-quarter.js QTR_withLang); none, none added
+const LANG = (/[?&]lang=([^&#]*)/.exec(location.search) || [])[1] || '';
+const withLang = h => { if (!LANG || /[?&]lang=/.test(h)) return h; const i = h.indexOf('#') < 0 ? h.length : h.indexOf('#'), q = h.slice(0, i); return q + (q.includes('?') ? '&' : '?') + 'lang=' + LANG + h.slice(i); };
+const target = (page, add) => withLang(PLAY ? play(page, add) : add.startsWith('dist/') ? url(add) : url(page) + add);
 // the Mocap Lab's CMU library (examples/cmu-lib, 68 MB, loaded as it is picked) isn't in the play file
 const carried = add => !PLAY || !/[?&]set=library\b/.test(add);
 const el = (tag, cls, text, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (parent) parent.appendChild(e); return e; };

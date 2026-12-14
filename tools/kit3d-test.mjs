@@ -605,7 +605,7 @@ for (const [s, h] of Object.entries(hashes)) if (h.webgl && h.webgpu && h.webgl 
 /* 3f. the handoff package's 3D side */
 if (existsSync(join(root, 'dist/handoff/my-3d2dge-3d.js'))) {
   const HO = join(root, 'dist/handoff');
-  for (const f of readdirSync(join(root, 'vendor')).flatMap(d => readdirSync(join(root, 'vendor', d)).map(x => 'vendor/' + d + '/' + x)))
+  for (const f of readdirSync(join(root, 'vendor')).filter(d => d !== 'hub').flatMap(d => readdirSync(join(root, 'vendor', d)).map(x => 'vendor/' + d + '/' + x)))   // (the 3D libraries: vendor/hub/ is 52in1's, not the package's)
     if (!existsSync(join(HO, f)) || !readFileSync(join(HO, f)).equals(readFileSync(join(root, f)))) fail(`handoff: ${f} is not the repository's byte for byte (node tools/build.mjs copies it)`);
   // (a page of the package: no errors, and every file it loaded is the package's own, under /handoff/)
   const open = async (path, ready, arg) => {

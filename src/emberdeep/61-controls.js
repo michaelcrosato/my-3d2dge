@@ -135,7 +135,7 @@ function keyText(s) {
 	}
 	return out.join("  •  ");
 }
-/** an interaction prompt ('{key:interact} Talk to Bram'): the key in brackets ('[E] Talk to Bram', '[L3] ...'); on
+/** an interaction prompt, as '{key:interact} Talk to Bram': the key in brackets ('[E] Talk to Bram', '[L3] ...'); on
  *  touch none (the Use button says the verb) */
 function promptText(s) {
 	const touch = ctlDevice() === "touch";

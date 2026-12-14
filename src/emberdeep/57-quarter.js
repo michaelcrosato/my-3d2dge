@@ -348,8 +348,15 @@ function QTR_href(h) {
   if (location.protocol === 'file:' || /\/examples\/[^/]*$/.test(location.pathname)) return h;
   return h.startsWith('../') ? h.slice(2) : '/' + h.replace(/\.html(?=[?#]|$)/, '');
 }
-/** is an address carried by this copy (the play file leaves the Mocap Lab's CMU library out, as its list does) */
-const QTR_carried = h => !(h && h[0] === '?' && /[?&]set=library\b/.test(h));
+/** does this copy stand alone: 52in1's own Emberdeep, which tools/package.mjs marks with a meta tag in its head, named
+ *  my3d2dge:standalone (D148)? No page of the list is beside it, so nothing opens one: an exhibit's panel says where its page is
+ *  (the play file, on 52in1) in place of PLAY and its links, and Settings' Help names the play file in place of Every
+ *  page. Every other copy (the repository's page, the play file's) opens them as it always did */
+const QTR_ALONE = typeof document !== 'undefined' && typeof document.querySelector === 'function' && !!document.querySelector('meta[name="my3d2dge:standalone"]');
+TOWN.standalone = () => QTR_ALONE;
+/** is an address carried by this copy (the play file leaves the Mocap Lab's CMU library out, as its list does; a copy
+ *  that stands alone carries none) */
+const QTR_carried = h => !QTR_ALONE && !(h && h[0] === '?' && /[?&]set=library\b/.test(h));
 /** open an address: PLAY and the links (tests stub it: TOWN.open) */
 TOWN.open = h => location.assign(h);
 /** the Labs page's address as this copy has it: 'labs.html' beside the page's own file, the play file's way home
@@ -357,7 +364,7 @@ TOWN.open = h => location.assign(h);
 const QTR_HOME = 'labs.html';
 /** is this copy the play file's (its home since D139)? and the list's address there (?list) or here (the Labs page) */
 TOWN.playFile = () => QTR_HOME[0] === '?';
-TOWN.everyPage = () => TOWN.playFile() ? '?list' : QTR_HOME;   // (beside the page's file, the Labs page as it always opened: labs.html)
+TOWN.everyPage = () => QTR_ALONE ? null : QTR_withLang(TOWN.playFile() ? '?list' : QTR_HOME, QTR_lang());   // (beside the page's file, the Labs page as it always opened: labs.html; alone, none; the address's ?lang= with it, as PLAY carries it)
 /** the exhibit the list doesn't name: the Waystone Hall, the play file's home before the town took its stations in
  *  (D137). History only: no PLAY */
 const QTR_HALL = { key: 'museum/the_waystone_hall', slug: 'the_waystone_hall', pid: null, title: 'The Waystone Hall', made: 'in v0.113.0', history: true, links: [],
@@ -791,6 +798,7 @@ function QTR_plate(r, g, x, y, z, text) {
 /* ---------- PLAY: the page as the list's own link opens it, remembered (a page's way home finds the exhibit it was
  * opened from first: TOWN.route), the hero saved before he goes ---------- */
 function QTR_go(X, href) {
+  if (QTR_ALONE) return;   // (a copy that stands alone has no page to open: its panel offers none)
   const lang = QTR_lang();
   E.store.set('ed:quarter:left', lang ? { key: X.key, pid: X.entry.pid, lang } : { key: X.key, pid: X.entry.pid });
   if (ED.hero && !ED.demo) saveGame();
@@ -844,7 +852,8 @@ function QTR_layout(X, w, side, small) {
   const made = (X.note ? (QTR_tried(e) ? QW('panel.tried_on', { version: QTR_marks()[QTR_hash(e)] }, 'Tried on {version}') : QW('panel.untried', null, 'Not tried yet')) + (QTR_COPY.key === X.key && QTR_COPY.ok ? '  •  ' + QW('panel.copied', null, 'Copied') : '')
     : X.folded && X.host ? QW('panel.in', { host: QTR_say(X.host.entry, 'title') }, 'In {host}') + (e.added ? '  •  ' + added() : '')
     : (X.n ? QW('panel.number', { n: X.n }, 'No. {n}') + '  •  ' : '') + (X.history ? QW('panel.span', { from: 'v0.113.0', to: 'v0.121.0' }, '{from} to {to}') : e.made ? QW('tag.made', { made: QTR_say(e, 'made') }, 'Made {made}') : added())).toUpperCase();
-  const words = E.font.wrap(QTR_say(e, e.question ? 'question' : 'what'), tw, f).concat(e.look ? [''].concat(E.font.wrap(QW('panel.look', { look: QTR_say(e, 'look') }, 'Look for: {look}'), tw, f)) : []), B = QTR_buttons(X), rh = touch ? Math.max(UI_finger(), 16) : UI_rowH(), gap = touch ? 5 : 3;
+  const words = E.font.wrap(QTR_say(e, e.question ? 'question' : 'what'), tw, f).concat(e.look ? [''].concat(E.font.wrap(QW('panel.look', { look: QTR_say(e, 'look') }, 'Look for: {look}'), tw, f)) : [])
+    .concat(QTR_ALONE && !X.history && e.href ? [''].concat(E.font.wrap(QW('panel.elsewhere', null, 'Its page is in the my-3D2dge play file: open my-3D2dge on 52in1.'), tw, f)) : []), B = QTR_buttons(X), rh = touch ? Math.max(UI_finger(), 16) : UI_rowH(), gap = touch ? 5 : 3;
   let y = 7; const at = {};
   at.kick = y; y += kick.length * 7 + 3;
   at.title = y; y += t2 ? 19 : title.length * 9 + 2;

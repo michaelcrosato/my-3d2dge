@@ -5,7 +5,7 @@
  *   sight    it sees down its lantern's cone (TUNE.wardenSight, 1.5 radians wide): walls and pillars cut the cone short,
  *            and the cone drawn on the floor (r.sightCone) is exactly what it sees. Nearer and more of you seen, faster
  *   its mind E.Suspicion: calm (its beat), notice (it stops and turns: '?'), search (it walks to where it saw you, and
- *            looks round), alert ('!'). A hit from anywhere, or a noise it hears (E.hears), tells it where you are
+ *            looks round), alert (a '!' over it). A hit from anywhere, or a noise it hears (E.hears), tells it where you are
  *   the bell alert, it rings for TUNE.wardenRing seconds, its lantern held high (a marker shows which one, on screen or
  *            at its edge); a stagger restarts the ring. The alarm wakes every monster that hears it (TUNE.wardenAlarm,
  *            halved through a wall), and they come. Then it fights with its staff

@@ -118,12 +118,23 @@ function boot(ESC, MARK, LISTS, HOME) {
       html = html.replace(/"play:(\/vendor\/[^"]+)"/g, (m, p) => JSON.stringify(made[p] || p));
     }
     // the home's words (D140): the root's lines block (the quarter's lines, the list's, the engine's) and the translations
-    // 52in1 adds beside it go into Emberdeep's page, just before its head's closing tag (its only one), so E.t reads them
-    // there. This code never spells that tag (it is in the root's head, which 52in1 reads up to the first one), nor a
-    // script's closing tag in full (the head's script would end there)
+    // 52in1 adds beside it go into Emberdeep's page, so E.t reads them there: the root's lines merged into the page's own
+    // block (its head's, D145: E.t reads the first; the page's own lines win a clash), else that block put in, and the
+    // translations just before its head's closing tag (its only one). This code never spells that tag (it is in the root's
+    // head, which 52in1 reads up to the first one), nor a script's closing tag in full (the head's script would end there)
     if (home) {
-      const blocks = ['game-lines', 'game-translations'].map(i => document.getElementById(i)).filter(Boolean).map(el => '<script type="application/json" id="' + el.id + '">' + el.textContent + '<\/script>\n').join('');
-      if (blocks) html = html.replace(/<\/head>/, m => blocks + m);
+      const tag = id => '<script type="application/json" id="' + id + '">', block = (id, text) => tag(id) + text + '<\/script>\n';   // (never the block's tag spelt whole: 52in1 reads the first it finds, in a script too)
+      const R = document.getElementById('game-lines'), T = document.getElementById('game-translations'), open = tag('game-lines');
+      let add = '';
+      if (R) {
+        const i = html.indexOf(open), j = i < 0 ? -1 : html.indexOf('<\/script>', i);
+        let mine = null;
+        if (j > 0) try { mine = JSON.parse(html.slice(i + open.length, j)); const root = JSON.parse(R.textContent); for (const k of ['lines', 'notes', 'max']) mine[k] = Object.assign({}, root[k], mine[k]); } catch (e) { mine = null; }
+        if (mine) html = html.slice(0, i + open.length) + JSON.stringify(mine).replace(/</g, '\\u003c') + html.slice(j);
+        else add += block('game-lines', R.textContent);
+      }
+      if (T) add += block('game-translations', T.textContent);
+      if (add) html = html.replace(/<\/head>/, m => add + m);
     }
     document.open(); document.write(html); document.close();
     // document.write never runs a module: each goes back in, in its order (not async: they run one after another)
@@ -200,8 +211,9 @@ export function pack(root, { lists = ['list'], home = 'list' } = {}) {
   for (const l of libs) body += `<script type="text/plain" data-vendor="${l.path}" data-imports='${JSON.stringify(l.imports).replace(/'/g, '&#39;')}'>${esc(l.src)}</script>\n`;
   const args = [ESC, MARK, lists, home].map(v => JSON.stringify(v)).join(', ');
   // the bootstrap sits raw in the root's head: a script's closing tag would end it there, and the head's own closing
-  // tag would end the head where 52in1 reads it, so its code never spells either in full (nor opens a comment)
-  const code = `(${boot.toString()})(${args});`, bad = /<\/script|<\/head|<!--/i.exec(code);
+  // tag would end the head where 52in1 reads it, so its code never spells either in full (nor opens a comment); nor a
+  // lines block's opening tag, which 52in1's reader (lib/hub/head.mjs blockData) would take for the block itself
+  const code = `(${boot.toString()})(${args});`, bad = /<\/script|<\/head|<!--|<script\b[^>]*\bid\s*=\s*["']?game-(?:lines|translations)\b/i.exec(code);
   if (bad) throw new Error('tools/play.mjs: the bootstrap spells ' + bad[0] + ' (write it as <\\/script, a regular expression, or in two pieces)');
   return { boot: `<script>${code}</script>`, body, pages: list, parts: own.length + shared.size, own: own.map(p => ({ file: p.file, hash: p.hash, bytes: Buffer.byteLength(p.body) })), libs: libs.length };
 }
