@@ -418,6 +418,21 @@ const TALK = next => {
   const e = window.__ed, n = e.ED.L.npcs.find(q => q.S.id === 'pip'), D = e.talk, tap = () => { e.game.input.tap('interact'); e.game.advance(2 / 60); };
   if (!n || !n.talking || !D) return false; if (next) { if (D.i >= D.pages.length - 1) return false; tap(); } if (n.talking && D.typing) tap(); return !!n.talking;
 };
+/** the bag's hero, the same every run: what he wears and carries made one by one by the game's own item makers from one
+ *  seed (a depth's drops, the shops' stock and the notices are chance, and none of it reaches the bag). He wears the
+ *  uniques whose powers have the longest names (the Broodmother's Bite, the Crown of the Deep, the Warden's Ward: the
+ *  powers list under the bag) and rares; his bag holds Frenzy on the helm of the widest name (a power whose line carries
+ *  signed numbers; its tooltip set against the Crown of the Deep he wears), the unique of the widest name, a rare, a
+ *  magic and a plain item. The panel opens on the bag, nothing chosen */
+const BAG = () => {
+  const e = window.__ed, h = e.ED.hero, R = e.RNG('ed-lang-bag'), F = window.My3D2dge.font, B = e.REG.itemBases, Q = e.REG.uniques;
+  const widest = (ids, name) => ids.reduce((a, b) => F.width(name(b)) > F.width(name(a)) ? b : a), mk = o => e.makeItem(Object.assign({ ilvl: 12, R }, o));
+  for (const s of Object.keys(h.gear)) delete h.gear[s]; h.bag.length = 0;
+  for (const it of ['broodfang', 'deepcrown', 'warden'].map(unique => mk({ unique })).concat(['chest', 'gloves', 'legs', 'boots', 'amulet', 'ring', 'ring'].map(slot => mk({ rarity: 2, slot })))) { h.bag.push(it); e.equip(h, it); }
+  h.bag.push(mk({ rarity: 3, power: 'frenzy', base: widest(Object.keys(B).filter(id => B[id].slot === 'helm'), id => B[id].name) }), mk({ unique: widest(Object.keys(Q), id => Q[id].name) }), ...[2, 1, 0].map(rarity => mk({ rarity })));
+  h.gold = 48250; e.computeStats(h); h.hp = h.maxHp; h.ember = h.maxEmber; h.potions = h.maxPotions;
+  Object.assign(window.__edLoot.ui, { tab: 'bag', gear: false, statPage: 0, pick: null, pickAt: null });
+};
 const SETTINGS = ['graphics', 'sound', 'interface', 'controls', 'difficulty', 'help'];
 const SCREENS = [
   ['title', async page => { await scene(page, 'title'); await advance(page, .3); }],
@@ -436,18 +451,22 @@ const SCREENS = [
   ['depth-1', async page => { await closeAll(page); await ev(page, () => window.__ed.descend(1)); await scene(page, 'level'); await advance(page, 1.2); }],
   // (the level card gone first: while it shows the notices wait, so the level-up's would not be in the HUD's column)
   ['notices', async page => { await ev(page, () => { const e = window.__ed, h = e.ED.hero; e.ED.foes.length = 0; h.inv = 99; for (let k = 0; k < 40 && e.UI.cardT > 0; k++) e.game.advance(.25); h.inv = 0; e.gainXp(h, 5000); }); await advance(page, .3); }],
-  ['bag', async page => { await ev(page, () => { const e = window.__ed, h = e.ED.hero; for (const r of [0, 1, 2, 3, 4]) h.bag.push(e.makeItem({ ilvl: 6, rarity: r })); e.equip(h, e.makeItem({ ilvl: 6, rarity: 3, slot: 'weapon' })); }); await open('inventory')(page); }],
-  // an item's tooltip: the mouse over the bag's legendary (its power, its affixes and what it would replace: the longest
-  // tooltip), on a touch screen a finger's tap on it (its actions and its tooltip, the device in use staying touch)
+  // (the panel's game time run on under it till every notice is gone: a tip, a level-up's line)
+  ['bag', async page => { await ev(page, BAG); await open('inventory')(page); await advance(page, 8); }],
+  // an item's tooltip: the mouse over the bag's Frenzy (its power, its affixes and what it would replace: the longest
+  // tooltip), on a touch screen a finger's tap on it (its actions' buttons at the panel's foot and its tooltip, the device
+  // in use staying touch). Neither showing is a screen not reached
   ['bag-tooltip', async page => {
     if (!(await ev(page, () => window.__ed.UI.isOpen('inventory')))) { await open('inventory')(page); await page.waitForTimeout(100); }
     const at = await ev(page, () => {
-      const e = window.__ed, h = e.ED.hero, best = h.bag.reduce((k, it, i) => it && (k < 0 || it.rarity === 3 || (h.bag[k].rarity !== 3 && it.rarity > h.bag[k].rarity)) ? i : k, -1);
-      const c = (window.__edLoot.ui.targets || []).find(q => q.kind === 'bag' && q.i === best) || e.UI.hot.find(q => q.drag && q.rclick && q.w >= 18); if (!c) return null;
+      const e = window.__ed, h = e.ED.hero, best = h.bag.findIndex(it => it && it.power === 'frenzy');
+      const c = (window.__edLoot.ui.targets || []).find(q => q.kind === 'bag' && q.i === best); if (!c) return null;
       const sc = e.game.screen, a = sc.clientToScreen(0, 0), b = sc.clientToScreen(100, 100), kx = (b[0] - a[0]) / 100, ky = (b[1] - a[1]) / 100; return [(c.x + c.w / 2 + sc.ix - a[0]) / kx, (c.y + c.h / 2 + sc.iy - a[1]) / ky];
     });
-    if (at && page.touchy) { await page.touchscreen.tap(at[0], at[1]); await page.waitForTimeout(250); }
-    else if (at) { await page.mouse.move(at[0], at[1]); await page.waitForTimeout(150); }
+    if (!at) throw new Error('no Frenzy in the bag');
+    if (page.touchy) { await page.touchscreen.tap(at[0], at[1]); await page.waitForTimeout(250); }
+    else { await page.mouse.move(at[0], at[1]); await page.waitForTimeout(150); }
+    if (!(await ev(page, touch => { const U = window.__edLoot.ui; return U.tip && U.tip.it && U.tip.it.power === 'frenzy' && (!touch || !!(U.pick && U.pickAt)); }, page.touchy))) throw new Error('Frenzy\'s tooltip (and on a touch screen its buttons) not showing');
   }],
   ['skills', open('skills')],
   // the skill's page scrolled to its end, where it holds more than it shows (a language of taller letters on a short screen)
@@ -463,8 +482,9 @@ const SCREENS = [
   ['gallery-objects', async page => { await ev(page, () => { window.__ed.galOpen('objects'); window.__ed.galReset(); }); await advance(page, .4); }]
 ];
 
-// (what a screen stands on besides the scenes: the bag's items, the skills panel open, Pip's box closed before a shop)
-const DEPS = { 'bag-tooltip': ['bag'], 'skills-end': ['skills'], notices: ['depth-1'] };
+// (what a screen stands on besides the scenes: the bag's items and the hero's level, the skills panel open, Pip's box
+// closed before a shop)
+const DEPS = { bag: ['notices'], 'bag-tooltip': ['bag', 'notices'], 'skills-end': ['skills'], notices: ['depth-1'] };
 
 /* ---------- each language at each size: the screens in order, on one page ---------- */
 const results = [];

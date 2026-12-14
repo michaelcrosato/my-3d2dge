@@ -84,6 +84,15 @@ function LOT_footRows(g, x, w, foot, fs, o, dy = 1) {
 /** a finger has chosen an item in the panel drawing now: its actions show along the panel's foot (LOT_end), in place of
  *  the footer's hints */
 const LOT_popped = () => !!(LOT_UI.active && LOT_UI.pickSeen && LOT_UI.pick && LOT_UI.pickAt && ctlDevice() === 'touch' && !(LOT_UI.press && LOT_UI.press.moved));
+/** the row of those actions' buttons while they show (LOT_popped): { x, y, w, h } across the panel's middle, its foot 4 px
+ *  over the panel's, each button bw wide (as wide as its word, and a margin) and 6 apart, labels its words; else null.
+ *  What is drawn beside it keeps clear of it (LOT_powers) */
+function LOT_popRow() {
+  const K = LOT_UI.pickAt; if (!K || !LOT_popped()) return null;
+  const labels = [K.verbs[0], K.verbs[1] && K.alt ? K.verbs[1] : null].filter(Boolean), h = LOT_popH(), bw = Math.max(54, h * 2, ...labels.map(l => E.font.width(l) + 8)), w = labels.length * (bw + 6) - 6;
+  const [px0, py0, pw, ph] = LOT_UI.panelRect;
+  return { x: Math.round(px0 + pw / 2 - w / 2), y: py0 + ph - 4 - h, w, h, bw, labels };
+}
 /** where a finger's touch screen keeps the panel's content over the strip a chosen item's actions take at its foot
  *  (LOT_end): T, a finger's size where fingers press it (0: no strip, as with a mouse) */
 const LOT_popTop = (y, hh, T) => T ? y + hh - 7 - LOT_popH() : 1e9;
@@ -285,14 +294,13 @@ function LOT_end(g) {
   }
   // a finger's chosen item: its actions as buttons along the panel's foot, drawn over everything; the tooltip keeps above them
   if (!LOT_UI.pickSeen || ctlDevice() !== 'touch') { LOT_UI.pick = null; LOT_UI.pickAt = null; }
-  const K = LOT_UI.pickAt, popped = !!(K && LOT_UI.pick && !(P && P.moved)), bh = LOT_popH(), by = LOT_UI.panelRect[1] + LOT_UI.panelRect[3] - 4 - bh;   // (at the panel's foot, in the hints' place)
+  const K = LOT_UI.pickAt, row = LOT_popRow();   // (at the panel's foot, in the hints' place)
   const T = LOT_UI.tip;
-  if (T && T.it && !(P && P.moved)) game.r.overlay(g2 => LOT_drawTip(g2, T.it, m.x, m.y, Object.assign({ anchor: T.anchor, floor: popped ? by - 2 : 0 }, T.o)));
-  if (popped) {   // (their rects take taps now, over the cells)
-    const list = [[K.verbs[0], K.act], K.verbs[1] && K.alt ? [K.verbs[1], K.alt] : null].filter(Boolean), bw = Math.max(54, bh * 2, ...list.map(([l]) => E.font.width(l) + 8)), n = list.length;   // (as wide as its word, and a margin)
-    const [px0, , pw] = LOT_UI.panelRect, rs = [];
-    let bx = Math.round(px0 + pw / 2 - (n * (bw + 6) - 6) / 2);
-    for (const [label, fn] of list) { hot(bx, by, bw, bh, Object.assign({ label }, LOT_act('pop:' + label, () => { sfx('confirm', { vol: .6 }); LOT_UI.pick = null; fn(); }))); rs.push([bx, label]); bx += bw + 6; }
+  if (T && T.it && !(P && P.moved)) game.r.overlay(g2 => LOT_drawTip(g2, T.it, m.x, m.y, Object.assign({ anchor: T.anchor, floor: row ? row.y - 2 : 0 }, T.o)));
+  if (row) {   // (their rects take taps now, over the cells)
+    const { y: by, h: bh, bw } = row, rs = [];
+    let bx = row.x;
+    row.labels.forEach((label, i) => { const fn = i ? K.alt : K.act; hot(bx, by, bw, bh, Object.assign({ label }, LOT_act('pop:' + label, () => { sfx('confirm', { vol: .6 }); LOT_UI.pick = null; fn(); }))); rs.push([bx, label]); bx += bw + 6; });
     game.r.overlay(g2 => { for (const [x0, label] of rs) { E.ui.box(g2, x0, by, bw, bh, { bg: '#4a3a1a', border: GOLD, shadow: false }); E.font.text(g2, label, x0 + bw / 2, UI_ty(by, bh), '#fff6d8', { align: 'center', outline: false, shadow: '#05040a' }); } });
   }
 }
@@ -693,10 +701,12 @@ function LOT_statTurn(d, ring, gear) {
 }
 /** a line in the character sheet's text, at scale 2 where it fits in w (held upright), else 1 */
 const LOT_sc = (big, w, ...ss) => big && ss.reduce((a, s) => a + E.font.width(s, { scale: 2 }), 0) <= w ? 2 : 1;
-function LOT_drawStats(g, x, y, w, h, hero, T = 0, fT = false) {
+function LOT_drawStats(g, x, y, w, h, hero, T = 0, fT = false, bot = 1e9) {
   // T: a finger's arrows (a touch screen), and lines as tall as seven fit (up to a finger), so a touch finds the line it
   // means (a touch shows what it means and does nothing else); held upright the lines are drawn twice the size. fT (in
-  // pages): every line a finger tall, the pages shorter
+  // pages): every line a finger tall, the pages shorter. bot: the top of what stands over the sheet's foot (held upright,
+  // a finger's chosen item's buttons: LOT_popRow): the lines, the pages and what the line in focus means stay as they
+  // are, and that shows while all of it is over bot
   const big = UI_tall(), AH = Math.max(14, T), detMin = big ? 40 : 22, rh0 = big ? 22 : T ? 15 : 16, rh = fT ? T : T ? clamp(Math.floor((h - AH - 6 - detMin) / 7), rh0, T) : rh0;
   const cap = LOT_UI.statCap = clamp(Math.floor((h - AH - 6 - detMin) / rh), 3, 7);   // (seven lines at most: short pages)
   const pages = LOT_statSplit(LOT_statPages(hero), cap), n = LOT_UI.statN = pages.length, pi = LOT_UI.statPage = clamp(LOT_UI.statPage, 0, n - 1), P = pages[pi];
@@ -728,6 +738,7 @@ function LOT_drawStats(g, x, y, w, h, hero, T = 0, fT = false) {
   if (!text) return;
   let k = big ? 2 : 1, lines = E.font.wrap(text, w - 16, { scale: k });
   if (k > 1 && lines.length * 9 * k > dh) { k = 1; lines = E.font.wrap(text, w - 16); }
+  if (bot - 2 < y + h && dy + 2 + (lines.length - 1) * 9 * k + E.font.height(1, { scale: k }) > bot - 2) return;   // (over the buttons: all its rows as they are, 2 px over them, or none)
   lines.slice(0, Math.max(1, Math.floor(dh / (9 * k)))).forEach((l, i) => E.font.text(g, l, x + 8, dy + 2 + i * 9 * k, c, Object.assign({ scale: k }, sh)));
 }
 
@@ -781,6 +792,9 @@ LOT_PANELS.inventory = { title: CAPS(TX('bag.title')), w: (W, H) => LOT_wide('in
     const tk = LOT_foot(keyLabel('pageNext', true), keyLabel('pagePrev', true) + ' ' + keyLabel('pageNext', true), ''), tkf = UI_tfit(tk, cx0 + cw - tkx, { outline: false });   // (the tab keys: Tab, L1 R1; the normal font on a TV)
     E.font.text(g, tk, tkx, UI_ty(ty, th, tkf), '#4a4468', tkf);
     const gy = ty + th + 3, foot = y + hh - 11 - LOT_fu(), pf = Math.min(foot - LOT_footX(), LOT_UI.pick && LOT_UI.pickAt ? LOT_popTop(y, hh, F) : 1e9);   // (pf: the foot of what is under the tabs, over the footer's rows and, while a finger's chosen item shows its actions at the foot, over them: LOT_end)
+    // held upright a finger's chosen item's buttons (LOT_popRow, known once its cell is drawn) stand in the hints' row,
+    // beside the powers and under the sheet's foot: the list keeps left of them and may reach their foot; the sheet keeps
+    // its lines and pages, and what the line in focus means shows over the buttons where it all fits, else waits for them
     if (LOT_UI.tab === 'bag') {
       const cols = tall ? 8 : 10, rows = tall ? 5 : 4, CS = tall ? clamp(Math.floor(cw / cols), 16, T + 2) : Math.max(clamp(Math.floor(cw / cols), 16, 26), Math.min(F, Math.floor(cw / cols))), gx = cx0 + Math.floor((cw - CS * cols) / 2);
       LOT_bagGrid(g, gx, gy, cols, rows, CS, h, { kind: 'inv' });
@@ -789,28 +803,63 @@ LOT_PANELS.inventory = { title: CAPS(TX('bag.title')), w: (W, H) => LOT_wide('in
       LOT_gold(g, gx, by + 2, h);
       E.font.text(g, ISO(NUM(h.bag.length) + ' / ' + NUM(BAG_MAX)), gx + cols * CS - sw - 6, by + 2, h.bag.length >= BAG_MAX ? '#ff8a7a' : '#9a90b0', { align: 'right', outline: false });
       LOT_btn(g, gx + cols * CS - sw, by, sw, sh, so, () => LOT_sort(h), { key: 'sort' });
-      LOT_powers(g, gx, by + sh + 5, cols * CS, pf, h);
-    } else LOT_drawStats(g, cx0, gy, cw, pf - gy - 2, h, tall ? T : F, !tall && F > 0);   // (a touch screen on its side: every line a finger tall, the pages shorter)
+      const row = tall && LOT_popRow(); LOT_powers(g, gx, by + sh + 5, cols * CS, row ? y + hh - 3 : pf, h, row || null);
+    } else { const row = tall && LOT_popRow(); LOT_drawStats(g, cx0, gy, cw, pf - gy - 2, h, tall ? T : F, !tall && F > 0, row ? row.y : 1e9); }   // (a touch screen on its side: every line a finger tall, the pages shorter)
     LOT_invFoot(g, x, w, foot, false);
     LOT_end(g);
   } };
-/** the powers he wears, from py down to foot, pw wide (a line on what they are while he has none) */
-function LOT_powers(g, gx, py, pw, foot, h) {
+/** the powers he wears, from py down to foot, pw wide (a line on what they are while he has none). pop: the row of a
+ *  finger's chosen item's buttons where it stands beside the list (LOT_popRow: held upright, in the hints' row at the
+ *  foot): a row of the list that meets it ends before it, a name's shadow a pixel clear of it. A name too wide for its
+ *  row (as English has it) takes rows of its own, whole words in the normal font, else in the tiny one (the heading's:
+ *  one row where it holds it), else broken where it must; never cut, never past the foot. A name with no row left is
+ *  the character sheet's (its POWERS page), as are the rest; one too long for the rows left gives the next a try. The
+ *  heading shows with a name under it, or not at all */
+function LOT_powers(g, gx, py, pw, foot, h, pop) {
+  const edge = (y0, y1, e) => pop && y0 < pop.y + pop.h && y1 > pop.y ? Math.min(e, pop.x - 2) : e;   // (where the words of a row from y0 to y1 end at most: e, or short of the buttons, a name's shadow a pixel clear of them)
+  const to = E.lang.big ? 0 : 1, ink = o => E.font.height(1, o) + (o.font ? to : 0);   // (a tiny row a pixel down in a normal one, its capitals in their middle; its height)
+  // s in o from x, y: its rows, as wide as the edge of every row they span lets them (one where it fits): { R, w, lh,
+  // bot, whole (no word broken) }
+  const lay = (s, o, x, y, e) => {
+    const lh = E.font.lineHeight(o), at = w => E.font.width(s, o) <= w ? [s] : E.font.wrap(s, w, o);
+    let w = edge(y, y + ink(o), e) - x, R = at(w); const w2 = edge(y, y + (R.length - 1) * lh + ink(o), e) - x; if (w2 < w) { w = w2; R = at(w); }
+    return { R, w, lh, bot: y + (R.length - 1) * lh + ink(o), whole: s.split(' ').every(t => E.font.width(t, o) <= w) };
+  };
   if (!h.powers.length && py < foot - UI_lh(8)) {   // (its row clear of the footer's: UI_lh)   // (what they are, where all of it fits above the foot's line: else the heading alone)
-    const s = TX('bag.powers.what'), t = CAPS(TX('bag.powers.none'));
-    E.font.text(g, t, gx, py, '#6a6488', UI_tfit(t, pw, { outline: false }));
-    if (py + UI_lh(7) + UI_lh(9) * E.font.wrap(s, pw, { outline: false }).length <= foot) E.font.text(g, s, gx, py + UI_lh(9), '#4a4468', { outline: false, wrap: pw });
-  }
-  if (h.powers.length && py < foot - UI_lh(8)) {
-    const lp = CAPS(TX('bag.powers.title')), lf = UI_tfit(lp, pw, { outline: false }); E.font.text(g, lp, gx, py, '#9a90b0', lf); py += UI_lh(lf.font ? 8 : 10, lf);   // (the normal font on a TV)
-    let px0 = gx;
-    for (const id of h.powers) {
-      const p = powerSpec(id); if (!p) continue; const tw = E.font.width(p.name) + 10;
-      if (px0 + tw > gx + pw) { px0 = gx; py += UI_lh(10); } if (py > foot - UI_lh(9)) break;
-      const over = LOT_hot(px0, py - 1, tw, UI_lh(10), { tip: [{ t: p.name, c: '#ffb070' }, { t: p.desc, c: '#ff9a4a' }] });
-      px.rect(g, px0, py + 2 + UI_mid(), 3, 3, '#ff8a2a'); px.dot(g, px0 + 1, py + 2 + UI_mid(), '#fff0a0');
-      E.font.text(g, p.name, px0 + 6, py, over ? '#fff0c8' : '#ffb070', { outline: false, shadow: '#05040a' }); px0 += tw + 4;
+    const s = TX('bag.powers.what'), t = CAPS(TX('bag.powers.none')), tf = UI_tfit(t, edge(py, py + UI_lh(9), gx + pw) - gx, { outline: false }), H = lay(t, tf, gx, py, gx + pw);
+    if (H.R.length < 2 || H.bot <= foot) {
+      E.font.text(g, t, gx, py, '#6a6488', H.R.length > 1 ? Object.assign({ wrap: H.w }, tf) : tf);
+      const sy = H.bot - ink(tf) + UI_lh(9), L = lay(s, { outline: false }, gx, sy, gx + pw);
+      if (sy + UI_lh(7) - UI_lh(9) + UI_lh(9) * L.R.length <= foot) E.font.text(g, s, gx, sy, '#4a4468', { outline: false, wrap: L.w });
     }
+  }
+  if (!h.powers.length || py >= foot - UI_lh(8)) return;
+  const so = { outline: false, shadow: '#05040a' }, tiny = Object.assign({ font: 'tiny' }, so), eN = gx + pw - 4;   // (eN: a name and the gap after it end at the list's edge)
+  const lp = CAPS(TX('bag.powers.title')), lf = UI_tfit(lp, edge(py, py + UI_lh(9), gx + pw) - gx, { outline: false }), H = lay(lp, lf, gx, py, gx + pw);   // (the normal font on a TV)
+  // where power p's name goes from x, y: { x, y, o (its font), L (its rows, where it takes more than one), tw (its width
+  // with its dot and the gap after it) }, or null: no room for it there
+  const place = (p, x, y) => {
+    const wN = E.font.width(p.name, so); if (y + ink(so) > foot) return null;   // (a row of the list where it has one)
+    if (x + 6 + wN <= edge(y, y + ink(so), eN)) return { x, y, o: so, L: null, tw: wN + 10 };
+    if (x > gx) return null;   // (else on a row of its own)
+    for (const [o, whole] of [[so, true], [tiny, true], [so, false], [tiny, false]]) {
+      const L = lay(p.name, o, x + 6, y, eN); if ((whole && !L.whole) || L.bot > foot) continue;
+      return { x, y, o, L: L.R.length > 1 ? L : null, tw: (L.R.length > 1 ? L.w : E.font.width(p.name, o)) + 10 };
+    }
+    return null;
+  };
+  const at = []; let x = gx, y = H.bot - ink(lf) + UI_lh(lf.font ? 8 : 10, lf);
+  for (const p of h.powers.map(powerSpec).filter(Boolean)) {
+    const q = place(p, x, y) || (x > gx && place(p, gx, y + UI_lh(10)));   // (on this row, or the next)
+    if (!q) { if ((x > gx ? y + UI_lh(10) : y) + ink(so) > foot) break; continue; }   // (no row left: the list ends, as English always had it; a row too short for it: the next name tries)
+    at.push([p, q]); if (q.L) { x = gx; y = q.L.bot - ink(q.o) + UI_lh(10); } else { x = q.x + q.tw + 4; y = q.y; }   // (the next name after it, or under its last row)
+  }
+  if (!at.length || (H.R.length > 1 && H.bot > foot)) return;
+  E.font.text(g, lp, gx, py, '#9a90b0', H.R.length > 1 ? Object.assign({ wrap: H.w }, lf) : lf);
+  for (const [p, { x, y, o, L, tw }] of at) {
+    const hh = L ? L.bot - y + 1 : UI_lh(10), over = LOT_hot(x, y - 1, Math.min(tw, edge(y - 1, y - 1 + hh, 1e9) + 2 - x), hh, { tip: [{ t: p.name, c: '#ffb070' }, { t: p.desc, c: '#ff9a4a' }] });   // (its target short of the buttons too)
+    px.rect(g, x, y + 2 + UI_mid(), 3, 3, '#ff8a2a'); px.dot(g, x + 1, y + 2 + UI_mid(), '#fff0a0');
+    E.font.text(g, p.name, x + 6, y + (o.font ? to : 0), over ? '#fff0c8' : '#ffb070', L ? Object.assign({ wrap: L.w }, o) : o);
   }
 }
 /** the bag panel's footer: what each device does (pg: in pages, where a flick turns the page and a drag scrolls) */
