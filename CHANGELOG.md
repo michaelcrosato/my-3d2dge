@@ -5,6 +5,57 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.151.0 (2026-12-14)
+
+- **Emberdeep**: the hero's moves, G-1: lively poses (`docs/HANDOFF-52IN1.md`, Part G; `src/emberdeep/24-moves.js`; D172 to D174):
+  stopped at a pit's edge he teeters, arms wheeling, looking down the drop (facing it or with his back to it, turning
+  over with a pause); along a one-lane bridge he balances, arms out; winded (his last roll spent) and standing he is out
+  of breath, hands on his knees, until his rolls are back; his head turns to a foe near him that has not seen him and
+  that he can see, or in town to a townsperson; left alone in a depth he glances about, checks his blade (as before),
+  stretches every other round and taps a foot, and in town, after hands on hips (as before), a stretch and a tapped foot,
+  he sits down where there is room ahead of him and no townsperson, and later dozes off (a turn, or a townsperson walking
+  into him, starts it over). The body's poses wait for calm: half a second after his last action, roll or hit, no foe
+  that knows of him within 200, no flask at his lips. The balance runs of all three heroes and the autopilot's steps at
+  every depth for each hero are the same as before to the last byte, and a shot cast from any pose in a fight leaves
+  from where it did; the Wanderer's Ember Bolt cast the moment after a calm pose leaves from where the pose has his hand
+  (D174, the owner's call). `?moves=off` (or `__ed.MOV.off`) turns every hook off; `__ed.MOV.stage('teeter' | 'pant')`
+  sets a move up for a filmstrip or a clip. A ghost in a 52in1 ghost race wears his moves (the frame's `g`). Left out of
+  G-1, each in its version: the knock, the kegs (G-2), swimming (G-3), ledges, ropes, zip lines and landing rolls (G-4);
+  G-1 adds no clip or moment (its poses show in the gallery and the town).
+- **Emberdeep**: the gallery's POSES reel shows them: Look about, Stretch, Foot tap, Sit, Doze, Teeter, Balance, Out of breath (a pose
+  may move with the reel's time); with `?moves=off` the reel is as it was.
+- **Characters**: Codex and Dan answer every move in poses of their own: Codex's mask turns to what it looks at, it stretches with its
+  covers fanned, drums a gauntlet on its cover, settles open on the floor with its gauntlets beside it (dozing, its mask
+  slumps and its eyes go dark), pitches over a drop with its gauntlets wheeling, spreads them along a bridge and sags,
+  covers riffling, out of breath; Dan's head yaws on its neck, it arches back with its scythes raised, folds them with a
+  talon tapping, sits down on its hocks with its tail curled (dozing, its head sinks and its eyes dim), rears with its
+  scythes wheeling at a drop, holds them out wide on a bridge and hunches, flanks heaving, sacs pulsing, out of breath.
+  Heads only turn: no hand or blade tip moves with a look. An action, a roll or a blow empties their moves at once, and
+  Codex's moves are laid over its hands' springs: a skill leaves from where it would without them.
+- **Characters**: The body contract names the moves' keys and `headYaw` (where the head is turned now); `checkRig` reports a move a body
+  ignores (none of its hips, shoulders, head, hands and feet a unit from the same body without it: the tap against hands
+  on hips, the doze against sitting, the balance against walking), a head that does not turn, and a hand or tip that
+  turns with it, in eight new rows of `CHAR_STATES`; the custom-body template answers each one (`npm run new:character`).
+- **Tools**: `tools/ed-moves-test.mjs` (Chromium, `ed-moves` in the suites, about five minutes): the autopilot plays 600 steps at
+  each of depths 1 to 15 for each hero with the moves off and on, and the Math.random calls and every place agree at
+  every step; a shot (Ember Bolt, Quillshot) cast from each body pose leaves from where it does with the moves off and
+  the next second is the same, in a fight for every hero and at once from a calm pose for Codex and Dan (the Wanderer's
+  is reported: D174); each reaction when it should (the idling's moments in a depth and in town, sitting and dozing and
+  getting up for a townsperson or a turn, teeter 1 and -1 with a pause between, none between the swings of a combo,
+  balance on a one-lane bridge, out of breath after .4 s and for .6 s at least after two rolls, none while drinking, the
+  head turning to an unaware foe after .3 s and not to one behind a wall, for all three heroes), none of it in the
+  gallery, and the POSES reel's eight rows gone with the moves off.
+- **Tools**: `tools/ed-balance.mjs` runs again: its stand-in for the frames never let the boot screen end, so every run stalled at
+  depth 0; it lets the boot's frames through and starts once the boot is over.
+- **Tools**: `tools/ed-sheet.mjs` lays the states out in as many bands as keep a row readable (22 states now), and leaves a
+  Humanoid's limbs unmeasured in the moves' rows (the engine's own poses), saying so in a note.
+- **Tools**: `tools/ed-hub-test.mjs` 9: the echo's ghost wears the hero's moves.
+- **Docs**: `src/emberdeep/DESIGN.md`: `24-moves.js` and its seam, the engine row (the Humanoid's move poses, the head turn);
+  `docs/CHARACTERS.md`: the moves a custom body answers, emptying them at once, and the checks; `docs/CODEX.md`,
+  `docs/DAN.md`; the plan's Part G (as it landed, G-1) and its Progress row; D172 (the way in: rig-state keys, not an
+  `E.Mover`; the changes from the design), D173 (the core-file exception for Part G), D174 (the Wanderer's cast in the
+  moment after a calm pose, the owner's call).
+
 ## 0.150.0 (2026-12-14)
 
 - **Emberdeep**: plays 52in1's moments (`docs/HANDOFF-52IN1.md`, Part F; `src/emberdeep/91-reel.js`, `98-hub.js`; DESIGN.md,

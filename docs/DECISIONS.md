@@ -3568,3 +3568,92 @@ An entry:
   touches it is a damage race against a sponge, which the clear rate alone would pass.
 - **Answered:** the plan's Part F; reversible
 - **Landed in:** v0.150.0
+
+## D172 · 2026-12-14 · Part G's way in: the hero's moves as keys of his rig state, not an E.Mover
+
+- **Principle:** the plan's Part G (G1: "Choose the way in ... Write the choice in DECISIONS"); its call 7 (Emberdeep
+  keeps its controller); the engine tier's own API (no private member, the engine unchanged)
+- **Call:** the moves the engine's roaming hero (`E.Mover`, sections 17e to 17p) learned reach Emberdeep's hero as keys
+  of the rig state `updateHero` already builds, which the Humanoid draws itself (section 17g's poses, section 11b's
+  `lookAt`) and Codex's and Dan's rigs answer in poses of their own (the BODY CONTRACT, 18-characters.js); a move that
+  needs a behaviour (G-2 to G-4: a keg carried, a swim, a ledge, a rope, a zip line, a landing roll) is an ordinary hero
+  action in `src/emberdeep/24-moves.js`, never an `E.Mover` the hero hands his body to. G-1 (this version) is the
+  lively reactions, poses only: teeter at a pit's edge, balance on a one-lane bridge, pant with every roll spent, the
+  head turned to an unaware foe or a townsperson, and the idling (a glance, a stretch, the blade check as before, a foot
+  tapped; in town hands on hips as before, then sitting where there is room and dozing). `?moves=off` turns every hook
+  off. Changes from the design (Part G, section 4.1), each found by playing it or by the version's review: the head's
+  look at someone near is laid over the idling's body poses instead of replacing them (a hero in town with a
+  townsperson near would never sit); a turn of more than half a radian starts the idling over (a hero who sat down spun
+  on his seat to follow the mouse); the body's poses wait for calm, half a second after his last action, roll or hit
+  with no foe that knows of him within 200 and no flask at his lips (the holds froze through an action, so a teeter or a
+  pant flashed between the swings of a combo, and a pose in a fight moved the hand a skill leaves from: D174); in a
+  depth a 36 s round, one glance, a stretch every other round and a foot tapped without hands on hips (the design's 18 s
+  round kept him busy 62% of the time, and the held pose moved the hand); the teeter's ring at his width and 2, pressed
+  to the lip, a drop each side of him a balance, its side held past a turn and turned over after a .2 s pause (at his
+  width and 4 he teetered anywhere on a one-lane bridge, and a turn at the lip popped his arms); out of breath from the
+  moment his last roll is spent until every one is back (the design's "no roll left" lasted a tenth of a second as
+  played: a roll comes back 1.4 s after the first); the look only at what he can see (`map.los`) and only after .3 s (a
+  foe unaware of him within 90 was nearly always one behind a wall); in town no sitting with a townsperson within 24,
+  and one walking into him seated gets him up; and a move's row in `CHAR_STATES` may name the state it is measured
+  against (`vs`: the tap against hands on hips, balance against walking, doze against sitting), so a body cannot pass by
+  what its gait, its hips or its sitting already moves. The ghost frame's `g` carries the move (codes 5 to 8) and its
+  keys leave the frame's own list.
+- **Why:** the evidence of the design's section 1, checked against the code: the Humanoid draws every move from its rig
+  state with no Mover; the Mover cannot see Emberdeep's edges (its floor is flat, the void blocked floor at height 0),
+  does not drive from Emberdeep's input (the autopilot steers through `worldMove`, there is no jump, crouch or sprint),
+  and a hand-off would bypass the statuses, traction, the wind, the dodge's charges and i-frames, witch time, the action
+  queue and the knock; Codex and Dan read none of its keys, so their poses are Emberdeep's work either way. Left out,
+  each with its reason: the jump chain, backflip, ground pound, stomp, spin jump and twirl (no jump button; skills are
+  the attacks); shove, poles and bars (nothing pushable, no high bars); pumping a rope (scripted); shimmying along a lip
+  (the hang is a beat, not a place to stay); stamina (the rolls stand for his breath: the pant); walking off an edge
+  (collision keeps him on: he teeters); the flail (no long falls).
+- **Answered:** the Part G design (sections 0, 1, 4.1, 9: D-a); reversible
+- **Landed in:** v0.151.0
+
+## D173 · 2026-12-14 · The core-file exception for Part G
+
+- **Principle:** `src/emberdeep/DESIGN.md`, Files and load order ("The core files, which you must NOT edit")
+- **Call:** Part G edits these core files, each the smallest change that lets a pose reach the hero's body or an action
+  own it, and logs them here once for the part: `20-hero.js` (G-1: `MOV_lively` called in `updateHero` every step, told
+  whether an action or a roll has him, and the cape's settling held back while a move's pose bends him, `MOV_capeFree`;
+  G-2 to G-4 as the design's section 2.1 lists: `collideUnit`'s map, the collision line, `knockDown`, the footsteps,
+  the shadow, the alpha), `18-characters.js` (the moves' keys and `headYaw` in the BODY CONTRACT, their rows in
+  `CHAR_STATES`, their checks in `checkRig`), `98-hub.js` (the ghost frame's `g`, and a ghost's cape settling held back
+  as the hero's), `99-start.js` (`MOV` on `window.__ed`), and from G-3 `90-scenes.js` (the flow field's target and the
+  camera's height). The knobs in `01-tune.js` (G-2 on) are the prescribed path, not part of the exception.
+- **Why:** the registries, hooks and BUS events reach neither the rig state between the action's fields and the body
+  nor the body contract; every hook does nothing with `?moves=off`, which is the game as it was.
+- **Answered:** the Part G design (sections 2 and 9: D-b); reversible
+- **Landed in:** v0.151.0
+
+## D174 · 2026-12-14 · The Wanderer's cast in the moment after a calm pose leaves from where the pose has his hand
+
+- **Principle:** the Part G design's promise for G-1, "poses only: nothing in play changes" (its sections 0, 4.1 and
+  7.3: the balance runs byte-identical, and a pose that reaches play found and held back)
+- **Call:** a skill leaves from the body's own hand or tip (`h.rig.hand()`, `h.rig.tip()`: Ember Bolt and Blade Throw,
+  which every hero may learn, the autopilot too; Quillshot), so a body pose can reach play through it. It is held back
+  as far as Emberdeep can, and one case is left as it is until the owner says otherwise:
+  - the body's poses (teeter, balance, pant, the stretch, the tap, sitting) wait for calm, half a second after his last
+    action, roll or hit with no foe that knows of him within 200 (`MOV_lively`); in a fight none is up, and a shot from
+    any of them (ed-moves' casts: each hero, Ember Bolt, Codex's Quillshot) leaves from where it does with `?moves=off`
+    and the next second plays the same; in a depth the foot tap comes without hands on hips (a held pose moves the hand);
+  - Codex's and Dan's rigs empty their moves' weights at once (in two steps) when an action, a roll or a blow comes, and
+    Codex's moves are an offset laid over its hands' springs, never through them: their shot is the same even cast at
+    once from a calm pose;
+  - left: the Wanderer. The Humanoid eases its move weights out itself (engine section 17g: a teeter in .125 s, a
+    balance .14, a pant .2, a stretch .08; sitting .25 s, in town, where no skill hurts), and no public way empties them.
+    Ember Bolt leaves his hand 70 ms after the press: cast at once from a calm teeter it leaves 1.5 units off, from a
+    pant 8.1 (and the run differs from then on), from a stretch 1.1; from the tap it is the same. The idling's blade
+    check (as before Part G) has always moved the hand the same way.
+- **Why:** the shot a few units off for a fifth of a second after a calm pose changes no balance, but it is a change in
+  play the balance runs and the autopilot's steps cannot see (the autopilot never stands calm: no move showed in its
+  27,000 steps), so `tools/ed-moves-test.mjs` reports it on every run. The owner's options: keep it (this call); an
+  engine change, a public way to empty a Humanoid's move weights at once (a state key or a method, ported to the agent
+  edition), after which the Wanderer is as strict as Codex and Dan (the recommendation: small and reversible, but the
+  Part G design keeps the engine as it is, so it waits for the owner); or no body poses for the Wanderer within reach of
+  any foe at all (his teeter and pant would hardly show). Replays and a ghost race are unaffected (the same build plays
+  the same steps).
+- **Answered:** found by G-1's probes and its review (the first version of this entry said "a fifth of a second", "Dan's
+  skills read no hand" and "the runs say so": the runs never cast from a pose, Codex's hands took .4 s, and Dan casts
+  shared skills; all now held back but the Wanderer's); the owner's call; reversible
+- **Landed in:** v0.151.0

@@ -40,7 +40,16 @@
  * does. checkRig(id) drives a body through every state in CHAR_STATES and every view and names what is missing or broken.
  *   update(dt, s)          pose it for this step. s: { x, y, z, vx, vy, facing, run, dash, air, hurt, down, pose, stance,
  *                          expr, attack: { spec, phase: 'wind' | 'active' | 'recover', u } } plus whatever its own skills
- *                          pass (unknown keys are ignored). It sets x, y, z and facing from s and advances t and phase
+ *                          pass (unknown keys are ignored). It sets x, y, z and facing from s and advances t and phase.
+ *                          The hero's moves (24-moves.js) add keys a body must show, each eased in and out (the
+ *                          Humanoid's are engine section 17g's; checkRig holds a body to every one): lookAt (where the
+ *                          head turns: a world point [x, y, z], a thing, { yaw, pitch }: MOV_lookYaw and MOV_lookPitch
+ *                          read it for a custom body; only the head turns, never a hand or tip(): skills fire from
+ *                          them), stretch (0..1), tap (a foot or a hand tapping; in town with pose 'hips'), sit, doze
+ *                          (with sit: dozing off), teeter (1: a drop ahead, -1: behind; a new side turned over
+ *                          smoothly), balance (arms out along a beam), pant (out of breath, bent over). An action, a
+ *                          roll or a blow (attack, dash, hurt, down, pose 'cast', a skill's own key) empties their
+ *                          weights at once, for the same reason: a skill fires from the hand a pose was moving (D174)
  *   draw(g, ox, oy, view)  draw it with its feet at screen (ox, oy) (E.charView(view) keeps faces readable in steep views)
  *   drawSmear(r, smear)    its weapon trail this step (it may draw nothing); drawPortrait(g, x, y, size) a bust for menus
  *   kick(v)                a jolt (squash, recoil): blows, landings, swings
@@ -49,6 +58,8 @@
  *   J                      joints in its own frame: at least hipC, shC, head, handL, handR, and bladeDir (a direction)
  *   o                      options: at least size; the hero writes o.hunch and o.lean (wounded), skills read o.weapon
  *   C                      its colors (skills borrow C.metal and C.hilt); x, y, z, facing, t, phase (the gait clock)
+ *   headYaw                where its head is turned now, radians from its facing (+ toward its right hand): the turn
+ *                          a lookAt asks for, eased (the Humanoid's, section 11b)
  *   bones (optional)       pairs of joint names that keep their length ([['hipL', 'kneeL'], ...]): the character sheet
  *                          measures them for stretching (a Humanoid's limbs are measured without it)
  * ============================================================================= */
@@ -83,14 +94,22 @@ def('characters', 'wanderer', {
 });
 
 /* ---------- checking a body against the contract ---------- */
-/** the states a body is checked and drawn in (checkRig, tools/ed-sheet.mjs): [label, rig state, seconds to hold it] */
+/** the states a body is checked and drawn in (checkRig, tools/ed-sheet.mjs): [label, rig state, seconds to hold it, o].
+ *  o, the hero's moves' rows (24-moves.js): move (the body must answer it: one of hipC, shC, head, handL, handR, and the
+ *  feet where it has them, more than a unit from where it stands at idle, or in o.vs, the same state without the move),
+ *  look (the head must turn, headYaw, and no hand and no tip() move with it) */
 const CHAR_STATES = [
   ['idle', {}, .6], ['run', { vx: 84, run: 1 }, .6], ['dodge', { dash: true, vx: 220 }, .15], ['jump', { air: true, z: 10 }, .3],
   ['wind-up', { attack: E.move('slash', .8, 'wind') }, .2], ['strike', { attack: E.move('slash', .5, 'active') }, .2],
   ['follow-through', { attack: E.move('slash', .5, 'recover') }, .2], ['cast', { pose: 'cast' }, .5], ['guard', { stance: 'guard' }, .5],
   ['hurt', { hurt: true, expr: 'wince' }, .2], ['knocked down', { down: 1 }, 1], ['death', { pose: 'die', expr: 'wince' }, 2.2],   // (not words: the states' labels, for checkRig's report and the character sheet)
-  ['cheer', { pose: 'cheer', expr: 'shout' }, .6], ['wave', { pose: 'wave' }, .6]
+  ['cheer', { pose: 'cheer', expr: 'shout' }, .6], ['wave', { pose: 'wave' }, .6],
+  // the hero's moves (24-moves.js), G-1 lively: every body shows each (not words: the states' labels)
+  ['look about', { lookAt: { yaw: .9, pitch: 0 } }, .6, { look: true }], ['stretch', { stretch: 1 }, .6, { move: true }], ['tap', { pose: 'hips', tap: true }, .6, { move: true, vs: { pose: 'hips' } }],   // (not words: the states' labels)
+  ['sit', { sit: true }, 1, { move: true }], ['doze', { sit: true, doze: true }, 1.5, { move: true, vs: { sit: true } }], ['teeter', { teeter: 1, expr: 'shout' }, .6, { move: true }],   // (not words: the states' labels)
+  ['balance', { balance: true, vx: 30 }, .6, { move: true, vs: { vx: 30 } }], ['out of breath', { pant: true }, .8, { move: true }]   // (not words: the states' labels)
 ];
+const CHAR_MOVED = ['hipC', 'shC', 'head', 'handL', 'handR'], CHAR_FEET = ['footL', 'footR'];   // (the joints a move must stir: CHAR_STATES' move rows; the feet where a body has them)
 const CHAR_VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side'];
 const CHAR_JOINTS = ['hipC', 'shC', 'head', 'handL', 'handR', 'bladeDir'];
 /**
@@ -112,10 +131,21 @@ function checkRig(make, o = {}) {
   if (!(rig.o && rig.o.size > 0)) say('size', 'o.size is missing (the body\'s scale, 1 for a hero)');   // (not words: checkRig's report, for a character's maker)
   // every state, held long enough for eased weights to settle, at two facings
   const states = o.states || CHAR_STATES;
-  for (const [label, st, hold] of states) for (const facing of [0, 2.2]) {
+  for (const [label, st, hold, mv] of states) for (const facing of [0, 2.2]) {
     rig = tryIt('building the body', make); if (!rig) break;   // (not words: checkRig's report, for a character's maker)
     const s = Object.assign({ facing }, base, st), steps = Math.max(1, Math.round((hold || .5) * 60));
-    for (let i = 0; i < steps; i++) tryIt('update(' + label + ')', () => rig.update(1 / 60, s));
+    // a move's row: the same body without the move beside it, on the same clock (a body may start breathing anywhere); a
+    // look's: the same body looking ahead
+    const ref = mv && (mv.move || mv.look) ? tryIt('building the body', make) : null, rs = ref && Object.assign({ facing }, base, mv.move ? mv.vs || {} : Object.assign({}, st, { lookAt: null }));   // (not words: checkRig's report, for a character's maker)
+    if (ref && typeof rig.t === 'number' && typeof ref.t === 'number') ref.t = rig.t;
+    for (let i = 0; i < steps; i++) { tryIt('update(' + label + ')', () => rig.update(1 / 60, s)); if (ref) tryIt('update(' + label + ')', () => ref.update(1 / 60, rs)); }
+    const near = k => E.V3.len(E.V3.sub(rig.J[k], ref.J[k])) < 1;
+    if (mv && mv.move && ref && ref.J && rig.J && CHAR_MOVED.every(k => fin(rig.J[k]) && fin(ref.J[k]) && near(k)) && CHAR_FEET.every(k => !(fin(rig.J[k]) && fin(ref.J[k])) || near(k))) say('move:' + label, label + ': the body stands as it does ' + (mv.vs ? 'without the move' : 'at idle') + ': a move it ignores (' + Object.keys(st).filter(k => !(mv.vs && k in mv.vs)).join(', ') + ': see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
+    if (mv && mv.look && !(Math.abs(rig.headYaw || 0) >= .3)) say('look:' + label, label + ': the head does not turn (headYaw ' + (+(rig.headYaw || 0)).toFixed(2) + ' for a lookAt of ' + JSON.stringify(st.lookAt) + ': see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
+    if (mv && mv.look && ref && ref.J && rig.J) for (const [name, fn] of [['hand(\'L\')', b => b.hand('L')], ['hand(\'R\')', b => b.hand('R')], ['tip()', b => b.tip()]]) {   // (not words: the rig's methods, named in checkRig's report)
+      const a = tryIt(name, () => fn(rig)), b = tryIt(name, () => fn(ref)), d = fin(a) && fin(b) ? E.V3.len(E.V3.sub(a, b)) : 0;
+      if (d > .01) { say('look-hand:' + label, label + ': ' + name + ' moves with the head (' + d.toFixed(2) + ' units): skills fire from it, so a look would move a shot (see the BODY CONTRACT in 18-characters.js)'); break; }   // (not words: checkRig's report, for a character's maker)
+    }
     for (const k in rig.J) if (rig.J[k] && !fin(rig.J[k])) say('nan:' + label + k, label + ': J.' + k + ' is not a number');   // (not words: checkRig's report, for a character's maker)
     if (Math.abs(E.angDiff(rig.facing || 0, facing)) > .01) say('face:' + label, label + ': facing does not follow s.facing (' + (rig.facing || 0).toFixed(2) + ' for ' + facing + ')');   // (not words: checkRig's report, for a character's maker)
     if (rig.x !== 0 || rig.y !== 0) say('pos:' + label, label + ': x, y do not follow s.x, s.y');

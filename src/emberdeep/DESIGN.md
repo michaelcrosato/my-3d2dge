@@ -221,6 +221,10 @@ Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for
   - the dodge is a forward roll (the rig's `flip` state, the roll Emberdeep's hero had first: it post-rotates the joints and turns the cape and hair with them);
   - drinking re-solves the left arm with IK;
   - a wounded hero hunches.
+- `24-moves.js`: **the hero's moves** (Part G of `docs/HANDOFF-52IN1.md`; D172, D173): what the engine's roaming hero (`E.Mover`, engine sections 17e to 17p) learned, brought to Emberdeep's hero as keys of his rig state that every body draws (the Wanderer the Humanoid's own poses, Codex and Dan their own: the BODY CONTRACT in 18-characters.js, `docs/CHARACTERS.md`). Emberdeep keeps its controller: no `E.Mover` holds him, and a move that needs a behaviour is an ordinary hero action. `MOV` is its handle (`__ed.MOV`); private names start with `MOV_`.
+  - **Lively** (G-1, poses): stopped at a pit's edge he teeters, along a one-lane bridge he balances, winded and standing he pants, his head turns to an unaware foe he can see or a townsperson near him; left alone he glances about, stretches, checks his blade and taps a foot, and in town sits down where there is room and later dozes. The body's poses wait for calm (half a second after his last action, roll or hit, no foe that knows of him within 200, no flask at his lips). `MOV_lively(h, rs, dt, town, mlen, busy)` writes the keys into his rig state and nothing else, draws no random number, and does nothing in the gallery; but a skill leaves from the hand, so a body must empty its moves at once when an action comes (Codex's and Dan's do; the Wanderer's Humanoid eases out by itself: D174). A ghost in a 52in1 ghost race wears them (the frame's `g`: `MOV_ghost`, `MOV_unghost`).
+  - **`?moves=off`** (or `__ed.MOV.off = true`) makes every hook do nothing: the game exactly as before Part G, and the gallery's POSES reel without the moves' rows (`tools/ed-moves-test.mjs` plays the autopilot with them off and on, step by step, and casts from every pose; filmstrip comparisons use it). `MOV.stage(name)` puts the hero where a move shows (`'teeter'`, `'pant'`), for filmstrips and clips.
+  - **The seam** (D173: an exception to the core files above, each the smallest change that lets a pose reach the body): `20-hero.js` calls `MOV_lively` in `updateHero` every step (told whether an action or a roll has him) and holds the cape's settling back while a move's pose bends him (`MOV_capeFree`); `18-characters.js` names the moves' keys and `headYaw` in the BODY CONTRACT, has a row for each in `CHAR_STATES` and holds every body to them in `checkRig`; `98-hub.js`'s frame carries `g`, and a ghost's cape waits as his; `99-start.js` puts `MOV` on `window.__ed`.
 - Monsters knocked over a pit fall and die (credited to the hero) when no `chasm` mechanic runs the level.
 - HUD:
   - a camera-projected cached automap (Tab shows the big map);
@@ -288,6 +292,7 @@ Emberdeep is the engine's showcase: when the engine gains something a hack-and-s
 | Blob rig, custom bodies | slimes, bats, imps (31-monsters.js); crawlers, the serpent, the Watcher (33-beasts.js) |
 | `Mocap` clips | the hero's captured moments (96-hero-clips.js) |
 | `E.ACTIONS` / `E.Action` | executions and takedowns (paired, aerial and ground), the knockdown's get-up, the gallery's MOVES (climb, vault, hop down, roll) |
+| the Humanoid's move poses (section 17g's lively reactions), the head turn (`lookAt`, section 11b) | the hero's moves (24-moves.js): teetering at a pit's edge, balancing on a bridge, out of breath, looking at a foe or a townsperson, fidgeting, sitting and dozing in town; Codex and Dan in poses of their own; the gallery's POSES |
 | perception: `E.sees`, `E.Suspicion`, `E.hears`, `r.sightCone`, `r.marker` | the Wardens, the noise an execution makes, the alarm |
 | `E.targets` | the execution and takedown target |
 | lighting (canvas and WebGPU: shadows, casters, heat), particles, `r.glowDisc` | every level; heat over braziers and the forge |
@@ -299,7 +304,7 @@ Emberdeep is the engine's showcase: when the engine gains something a hack-and-s
 | `E.session`, `game.debug`, the boot (`game.start({ boot })`) | Settings → Tools → Record a session; the tools' snapshot; the boot screen |
 | `game.fullscreen`, `game.settings` (rumble), `input.rumble` | FULL SCREEN; the Vibration slider; rumble (97-rumble.js) |
 
-Left out on purpose: the standard pause menu, corner and `E.Shell` (Emberdeep keeps its own menus, D21: the canvas pause menu and the Settings window); `E.Mover`, heights and roofs (its levels are flat: a hack-and-slash's floor), `E.Bullets` (its projectiles are `FX.bolt`, which carry elements and hits).
+Left out on purpose: the standard pause menu, corner and `E.Shell` (Emberdeep keeps its own menus, D21: the canvas pause menu and the Settings window); `E.Mover` itself (the hero keeps Emberdeep's controller and takes the Mover's moves as poses and actions: 24-moves.js, D172), heights and roofs (its levels are flat: a hack-and-slash's floor), `E.Bullets` (its projectiles are `FX.bolt`, which carry elements and hits).
 
 ## Where everything is: the menus
 

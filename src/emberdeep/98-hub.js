@@ -205,14 +205,16 @@ function hubFingerprint(hero = true) {
 // swings never shows the old swing's strike); q, qt, qw the Wanderer's captured clip (its moment, its count x 1000 +
 // the clip's time, its weight); lw how badly hurt (the hunch); pt the potion's progress; ac an action under way; fz
 // frozen; fd the fade (a blink); w the weapon's look where it is not the body's own; h the hero's own fields the body
-// reads (the character's ghostFields: Dan's brood); ok 1 once his result is in }. Numbers to a tenth (angles and shares
-// to a hundredth), so E.Hub's Track lerps them; everything else holds until the next frame's time. About 75 bytes while
-// he walks, 110 to 160 on average in a fight, at most about 270 (mid-swing, a skill's own spec: ['', its fields]).
+// reads (the character's ghostFields: Dan's brood); ok 1 once his result is in; g the move his body is in, as [code,
+// value] (24-moves.js MOV_ghost: a lively pose's teeter, pant, sit or balance, its keys not sent by their own names) }.
+// Numbers to a tenth (angles and shares to a hundredth), so E.Hub's Track lerps them; everything else holds until the
+// next frame's time. About 75 bytes while he walks, 110 to 160 on average in a fight, at most about 270 (mid-swing, a
+// skill's own spec: ['', its fields]).
 // A frame comes from another copy (another build, or a page someone changed): the receiver takes only numbers and short
 // strings, never a name it builds itself (HUB_OWN), and a ghost that throws is hidden, never this copy's world stopped
 const HUB_RS = { pose: 'p', expr: 'e', stance: 'st', dash: 'ds', hurt: 'hu', air: 'ai', down: 'dn', flip: 'fl', run: 'rn' };
 const HUB_SR = Object.fromEntries(Object.entries(HUB_RS).map(([k, v]) => [v, k]));
-const HUB_KEYS = new Set(['a', 'c', 'x', 'y', 'z', 'f', 'vx', 'vy', 'm', 'mp', 'q', 'qt', 'qw', 'lw', 'pt', 'ac', 'fz', 'fd', 'w', 'h', 'ok'].concat(Object.values(HUB_RS)));
+const HUB_KEYS = new Set(['a', 'c', 'x', 'y', 'z', 'f', 'vx', 'vy', 'm', 'mp', 'q', 'qt', 'qw', 'lw', 'pt', 'ac', 'fz', 'fd', 'w', 'h', 'ok', 'g'].concat(Object.values(HUB_RS)));
 const HUB_OWN = new Set(['x', 'y', 'z', 'vx', 'vy', 'facing', 'attack']);   // (a body's state the receiver builds itself: never a frame's field by that name)
 const HUB_SPEC = ['rel', 'a0', 'a1', 'z0', 'z1', 'reach', 'r0', 'r1', 'hand', 'plane', 'blade', 'kick', 'spin', 'lunge', 'hop', 'crouch', 'lean', 'twist', 'hold', 'danBoth'];   // (what a body reads of a move: E.MOVES' shape)
 const HUB_PHASES = ['wind', 'active', 'recover'], HUB_ECHO_COLOR = '#3b82f6';   // (?hubtest=echo's ghost: the hub's second seat's blue)
@@ -256,7 +258,7 @@ function hubFrame(b) {
   T.last = { depth, x: h.x, y: h.y, z };
   const f = { a: depth + (T.place ? ':' + T.place : ''), c: h.character, x: hubRound(h.x), y: hubRound(h.y), z: hubRound(z), f: hubRound(s.facing || 0, 100), vx: Math.round(s.vx || 0), vy: Math.round(s.vy || 0) };
   for (const k in s) {
-    if (HUB_OWN.has(k)) continue;
+    if (HUB_OWN.has(k) || MOV_GHOSTED.has(k)) continue;   // (a move's keys travel as g)
     const v = s[k], n = HUB_RS[k] || (!HUB_KEYS.has(k) && /^[a-z][A-Za-z0-9]{0,23}$/.test(k) ? k : null);
     if (!n || v == null || v === false) continue;
     if (v === true) f[n] = 1; else if (typeof v === 'number') { if (isFinite(v) && v) f[n] = hubRound(v, 100); } else if (typeof v === 'string') f[n] = v.slice(0, 24);
@@ -282,6 +284,7 @@ function hubFrame(b) {
   if (!C.rig && typeof lw === 'string' && lw !== hubPlainLook(C.id).weapon) f.w = lw;
   if (C.ghostFields) for (const key of C.ghostFields) { const v = h[key]; if (typeof v === 'number' && isFinite(v) && v) (f.h || (f.h = {}))[key] = hubRound(v, 100); }
   const R0 = ED.round; if (R0 && R0.done && !R0.timeUp) f.ok = 1;   // (his result is in: the others' chips say so)
+  const g = MOV_ghost(s); if (g) f.g = g;   // (the move his body is in: 24-moves.js)
   if (b && b.bytes > 0 && JSON.stringify(f).length > b.bytes) return { a: f.a, c: f.c, x: f.x, y: f.y, z: f.z, f: f.f, ok: f.ok };
   return f;
 }
@@ -296,6 +299,7 @@ function hubRigState(s) {
     if (!n || !((typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 24))) continue;
     rs[n] = v === 1 && (n === 'dash' || n === 'hurt' || n === 'air') ? true : v;
   }
+  if (s.g !== undefined) Object.assign(rs, MOV_unghost(s.g));   // (a ghost wears his move's pose: 24-moves.js)
   if (s.m !== undefined && typeof s.mp === 'number' && isFinite(s.mp) && s.mp >= 0) {
     const r = s.mp - 4 * Math.floor(s.mp / 4), i = Math.min(2, Math.floor(r));
     rs.attack = { spec: hubUnspec(s.m), phase: HUB_PHASES[i], u: r >= 3 ? 1 : clamp(r - i, 0, 1) };   // (3 and past: the last swing's end, until the next swing's frame)
@@ -350,7 +354,7 @@ function hubGhostStep(G, o, s, now) {
   if (G.C.ownLayers || s.fz) return;   // (the Wanderer's layers: the flask, the hand to his wound, the cape settling)
   if (gh.dodgeT <= 0 && gh.potionT > 0) heroDrinkPose(gh, pt); else gh.drinkK = 0;
   heroWoundPose(gh, step, rs.pose || rs.hurt ? 0 : lw);
-  if (gh.dodgeT <= 0 && !(rs.attack && rs.attack.phase === 'active')) settleCape(rig, step, rs.hurt ? 1 : clamp(1 - Math.hypot(rs.vx, rs.vy) / 60, 0, 1));
+  if (MOV_capeFree(G, rs, step) && gh.dodgeT <= 0 && !(rs.attack && rs.attack.phase === 'active')) settleCape(rig, step, rs.hurt ? 1 : clamp(1 - Math.hypot(rs.vx, rs.vy) / 60, 0, 1));
 }
 /** a ghost that threw (posed or drawn from a frame its body cannot take): hidden, its body dropped (built again from
  *  the next frame, half a second on), one warning a seat */

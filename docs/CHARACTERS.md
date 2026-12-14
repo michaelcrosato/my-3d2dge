@@ -63,7 +63,7 @@ Its own rules (a resource, a passive) go in its file as `BUS.on(...)` listeners 
 
 ## 4. A custom body
 
-The body contract is the comment block at the top of `18-characters.js`: `update(dt, s)`, `draw(g, ox, oy, view)`, `drawSmear(r)`, `drawPortrait(g, x, y, size)`, `kick(v)`, `hand(side)`, `head()`, `tip()`, `worldOffset(p)`, joints `J` (at least `hipC`, `shC`, `head`, `handL`, `handR`, `bladeDir`), options `o` (at least `size`), colors `C`, and `x, y, z, facing, t, phase`. `__ed.checkRig('<id>')` drives it through every state and view and names what is missing; the character test runs it first.
+The body contract is the comment block at the top of `18-characters.js`: `update(dt, s)`, `draw(g, ox, oy, view)`, `drawSmear(r)`, `drawPortrait(g, x, y, size)`, `kick(v)`, `hand(side)`, `head()`, `tip()`, `worldOffset(p)`, joints `J` (at least `hipC`, `shC`, `head`, `handL`, `handR`, `bladeDir`), options `o` (at least `size`), colors `C`, `x, y, z, facing, t, phase`, and `headYaw` (the hero's moves, below). `__ed.checkRig('<id>')` drives it through every state and view and names what is missing; the character test runs it first.
 
 What makes a custom body look like it belongs:
 
@@ -76,6 +76,20 @@ What makes a custom body look like it belongs:
 - **Blend directions as angles.** A blade's direction blended as a vector passes through zero when two poses point opposite ways and flips; blend its pitch and yaw instead (`DanRig` does).
 - **Swing on a spring.** A strike's wind-up, sweep and recovery driven through a critically damped spring gathers speed and settles instead of jumping a frame where one phase hands over to the next.
 - Start from the template (`--body custom`), from `CodexRig` in `21-codex.js` (a floating body) or from `DanRig` in `22-char-dan.js` (a beast on reverse-kneed legs with a tail).
+
+**The hero's moves** (`24-moves.js`, Part G of `docs/HANDOFF-52IN1.md`) reach every body as keys of the rig state, and a custom body answers each one in a pose of its own, eased in and out like any other (a Humanoid has the engine's, section 17g):
+
+| Key | When | What it must show |
+|---|---|---|
+| `lookAt` | an unaware foe or a townsperson near him, a glance about, a drop or a bridge to look down at | the head turned there (`MOV_lookYaw(this, s)` and `MOV_lookPitch(this, s)` give the yaw and the pitch), and `this.headYaw` saying how far it is turned now. Only the head: never a hand or the tip, which skills fire from |
+| `stretch` (0..1) | left alone a while | a stretch, the arms or what stands for them up |
+| `tap` (with `pose: 'hips'`) | waiting | impatience: a foot or a hand tapping |
+| `sit`, `doze` (with `sit`) | left alone in town where there is room | down on the floor; dozing, the head down and the eyes dim |
+| `teeter` (1: the drop ahead, -1: behind) | stopped at a pit's edge | swaying over the drop, arms wheeling |
+| `balance` | along a one-lane bridge | arms out wide, tipping one way and the other |
+| `pant` | his rolls spent, standing | out of breath: bent over, heaving |
+
+`checkRig` holds a body to each: a move that leaves `hipC`, `shC`, `head`, `handL` and `handR` (and the feet, where it has them) all within a unit of where the body stands without it is reported (`tap: the body stands as it does without the move: a move it ignores`; the tap is measured against hands on hips, a doze against sitting, a balance against walking), and so is a head that does not turn for a `lookAt` (`look about: the head does not turn (headYaw ...)`) or a hand or the tip that turns with it (`look about: hand('R') moves with the head`). Let an action, a roll or a blow empty the moves' weights at once (the template's and Codex's and Dan's ease out at 30 a second then): a skill leaves from the hand, and a pose still easing out would move the shot (D174). When the side of a `teeter` changes, turn it over smoothly rather than setting it. The sheet draws every move's row, and the gallery's POSES reel shows them. The template answers each one minimally; make the answer its own (`docs/CODEX.md`, `docs/DAN.md`).
 
 ## 5. Skills
 
@@ -103,6 +117,7 @@ A skill is `def('skills', id, spec)`; the spec is documented at the top of `25-s
 | a joint goes under the floor | Clamp it (`Math.max(1, z)`) or lift the pose |
 | a bone stretches | Solve the limb with `E.ik3` so its length holds |
 | it nearly vanishes in one view | Give it size or a shape in that view (top-down shows the head and shoulders) |
+| a note: a Humanoid's limbs not measured in the moves' rows | Nothing: the hero's moves (stretch, sit, out of breath, ...) are the engine's own poses there (section 17g), which bend its arms and legs without `E.ik3`; a custom body's are its own and are measured |
 | few colors | Shade each material with `E.tones` (3 to 5 tones) |
 | only n% of it stands out on a floor | Lighten or darken a big area, or add a light trim or glow; the renderer's dark outline does not help on dark floors |
 

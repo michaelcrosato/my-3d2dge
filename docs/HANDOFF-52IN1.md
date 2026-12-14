@@ -1,8 +1,8 @@
 # Handoff: Emberdeep on 52in1
 
-> **Status (2026-12-14, at v0.150.0):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1), C (the module
+> **Status (2026-12-14, at v0.151.0):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1), C (the module
 > C-1, v0.145.0; Emberdeep's parallel round C-2, v0.147.0), D (the ghost race, v0.148.0), E (scenes, the attract mode
-> as clips, ?noui: v0.149.0) and F (moments: v0.150.0) are done; G is next, then H to L in order. Written at v0.143.0 (`79b7e33c`) from
+> as clips, ?noui: v0.149.0) and F (moments: v0.150.0) are done; G is under way (G-1, the hero's idle poses: v0.151.0), then H to L in order. Written at v0.143.0 (`79b7e33c`) from
 > 52in1's three standards as published that day (AI Hub Session Protocol v1, client 1.4.0; AI Hub Catalogue v1; AI Hub
 > Languages v1), my-game-matrix's attract mode `attr-10s-v3` and multiplayer `mp-hub-v6`, a run of 52in1's catalogue
 > checker on Emberdeep's page and the play file, and an audit of Emberdeep's code. Parts A to L land in order, each as
@@ -455,6 +455,29 @@ and no high bars on a flat floor; a later depth may bring them).
 - **G3.** A filmstrip for each move and character (`node tools/filmstrip.mjs ... --seed 1`), read before it lands;
   the clips and moments that show them (E3, F) added as they arrive.
 
+**As it landed.** G1 is answered in D172: the moves reach the hero as keys of the rig state `updateHero` builds, drawn
+by the Humanoid itself and by Codex's and Dan's own rigs, and a move that needs a behaviour is an ordinary hero action
+in `src/emberdeep/24-moves.js` (`MOV`); no `E.Mover` holds him. The core files it touches are D173's exception. Part G
+comes in four minor versions, each with its clips and moments: G-1 lively (poses only), G-2 knocks and kegs, G-3
+swimming, G-4 the void (ledges, ropes, zip lines, landing rolls).
+
+- **G-1 (v0.151.0).** Stopped at a pit's edge he teeters (1 facing the drop, -1 with his back to it, the side turned
+  over with a pause), along a one-lane bridge he balances, winded (his last roll spent) and standing he pants until his
+  rolls are back, his head turns to an unaware foe within 90 that he can see or a townsperson within 40; left alone in a
+  depth he glances about (3 s), checks his blade (every 9 s, as before), stretches (13 s, every other 36 s round) and
+  taps a foot (22 s); in town hands on hips (6 s, as before), a stretch (12 s), a foot tapped (14 s), and from 22 s he
+  sits down where there is room ahead of him and no townsperson, dozing from 36 s; a turn, or a townsperson walking into
+  him seated, starts it over. The body's poses wait for calm: half a second after his last action, roll or hit, no foe
+  that knows of him within 200, no flask at his lips. Codex and Dan each in poses of their own (`docs/CODEX.md`,
+  `docs/DAN.md`), and a custom body is held to every move by `checkRig` (eight new rows of `CHAR_STATES`; a look moves
+  no hand; `docs/CHARACTERS.md`, A custom body); the gallery's POSES reel shows them; a ghost in a ghost race wears them
+  (the frame's `g`). `?moves=off` is the game as before. The balance runs of all three heroes (to depth 15, seed 1) are
+  the same to the last byte, and so are 600 steps of the autopilot at each of depths 1 to 15 for each hero with the
+  moves off and on (`tools/ed-moves-test.mjs`), which also casts from every body pose: in a fight the shot and the run
+  are the same, and for Codex and Dan at once from a calm pose too. The Wanderer's Ember Bolt cast within a fifth of a
+  second of a calm pose leaves from where the Humanoid's easing has his hand (up to 8 units after the pant): D174, the
+  owner's call.
+
 ## Part H. Heroes together on one device: same-screen co-op and versus
 
 - **H1. A world of several heroes.** The groundwork every later part shares: a list of heroes where there is one
@@ -551,8 +574,8 @@ their lines and pushes. Until then the package waits with its checks passed, and
 | C. Sessions and parallel | C-1 v0.145.0 (`d7d92d69`), C-2 v0.147.0 (`1ff564ac`) | C-1, the module: `E.Hub` (`engine/modules/hub.js`), its contract tests on both editions, `tools/hub-sim.mjs`, the fixtures and `tools/hub-test.mjs`: 52in1's harness passes the fixture in all four modes and the server scenario (35 of 35 runs); D151 to D153. C-2, Emberdeep's round (`src/emberdeep/98-hub.js`; DESIGN.md, Sessions (52in1)): the client pasted by the build and left out of the play file, the head's session tags (parallel 1-4, `hub:session-minutes` 10 from the measurement of a farming and a rushing autopilot: TUNING.md, The round), the Descent to the Cinder King (a fall rises with the potions he had); 52in1's harness passes Emberdeep in parallel at 1 and 2 players and with the host leaving, on the poor network, and its finish (two copies of the autopilot to depth 1's waystone, a time from each); `tools/ed-hub-test.mjs` drives the round step by step; D156 to D159. Four copies hello within 0.74 s and are ready within 2.85 s (risk 1 measured away). The design's one change: the King's waystone is kept after the finish (runtime spawners read it) and goes nowhere |
 | D. Ghost | v0.148.0 (`d7e9b588`) | ghost 2-4 and `hub:players` 1-4 in the head (D160: not the plan's 1-4); each copy sends its hero 30 times a second (`hubFrame`: about 75 B walking, 110 to 160 B on average fighting, at most about 270 B) and draws the others on its depth as their own bodies, see-through, in their seats' colours, named, a dot on the minimap, never part of the world (`r.queue`, not an x-ray occluder; seen in the dark, lighting nothing); a rise or a descent snaps a ghost; the chips say each seat's depth, ✓ once done; a frame a ghost cannot take hides it, never stops the copy; `?hubtest=echo`. 52in1's harness passes ghost at 2, 3 and 4 and the host leaving at 3 on the poor network, every copy sending 30 a second and drawing the n - 1 others; `tools/ed-hub-test.mjs` 9 holds the rest |
 | E. Scenes, attract clips, ?noui | v0.149.0 (`f9af7458`) | E-1 and E-2 as one version: `def('scene')` and its runner (`91-attract.js`), twelve clips (`91-reel.js`), the attract mode after 10 s idle, `window.attract`, `?noui`, `#scene/<id>`; `tools/ed-reel-test.mjs`, `tools/ed-attract-test.mjs`; D161 to D168 |
-| F. Moments | v0.150.0 | eight moments (`91-reel.js`; DESIGN.md, Sessions (52in1)), each the same every round but for the hero's stand (one of six vetted, by the round's seed), its hero measured (TUNING.md, Moments: the autopilot as a player clears each in 11 or 12 seeds of 12, a hero left alone fails every one but those to survive); the head's eight `hub:moment` tags, `moments 1-4`; `?moment=ID`; 52in1's harness passes moments at 1 and 2 and the host leaving, every moment played; D169 to D171 |
-| G. The hero's new moves | | |
+| F. Moments | v0.150.0 (`36815fd2`) | eight moments (`91-reel.js`; DESIGN.md, Sessions (52in1)), each the same every round but for the hero's stand (one of six vetted, by the round's seed), its hero measured (TUNING.md, Moments: the autopilot as a player clears each in 11 or 12 seeds of 12, a hero left alone fails every one but those to survive); the head's eight `hub:moment` tags, `moments 1-4`; `?moment=ID`; 52in1's harness passes moments at 1 and 2 and the host leaving, every moment played; D169 to D171 |
+| G. The hero's new moves | G-1 v0.151.0 | G-1, lively, poses (`src/emberdeep/24-moves.js`): teeter, balance, pant, the head's look, the idling and sitting in town, for the Wanderer, Codex and Dan, the body's poses only when calm; `checkRig` holds every body to the moves; a ghost wears them; `?moves=off`; `tools/ed-moves-test.mjs`; the balance runs the same to the last byte, a cast from a pose in a fight the same; the Wanderer's cast the moment after a calm pose is D174 (the owner's call); D172 to D174. G-2 to G-4 to come |
 | H. Same screen | | |
 | I. Split screen | | |
 | J. Shared world | | |

@@ -23,7 +23,8 @@
 //      a second and its chip knows where he is; A gone down too draws him again, and is not pushed standing in him; B
 //      falls far off and rises at the entrance: his ghost snaps there, never sliding across; frames mid-swing are compact
 //      too; a frame his ghost cannot take hides it and never stops A's world; B's finish shows on A's chip of him (✓).
-//      ?hubtest=echo outside a session (the Wanderer, Codex and Dan): the hero's ghost a second behind, his own body
+//      ?hubtest=echo outside a session (the Wanderer, Codex and Dan): the hero's ghost a second behind, his own body,
+//      wearing his moves (out of breath: the frame's g, 24-moves.js)
 //  10. moments (Part F; mode moments, seed 5, 2 copies: the Cinder King, the brood, the Sundered Bridges): each copy opens
 //      straight into the moment's scene, the same set-up on both, its hero the spec's on a vetted stand, the King alone,
 //      readied with no key; keys on the card leave him where he was; the 3-2-1 with the moment's goal under it (a
@@ -350,6 +351,14 @@ async function ghosts() {
     const e = await pg.evaluate(() => { const g = __ed.hub.ghosts()[0], h = __ed.ED.hero; return { hub: __ed.HUB.active, n: __ed.hub.ghosts().length, character: g && g.character, body: g && g.body, own: h.rig.constructor.name, behind: g ? +Math.hypot(g.x - h.x, g.y - h.y).toFixed(1) : null, drawn: !!(g && g.drawn), name: g && g.name, inWorld: g ? __ed.ED.foes.concat(__ed.ED.allies).includes(g.gh) : null }; });
     await pg.screenshot({ path: join(root, `check-output/ed-hub-echo-${c}.png`) }).catch(() => {});
     check(`?hubtest=echo (${c}): his ghost a second behind him, drawn as his own body, in no list of the world`, !e.hub && e.n === 1 && e.character === c && e.body === e.own && e.drawn && e.behind > 10 && !e.inWorld && !perr.length, JSON.stringify(e) + (perr.length ? ' ' + perr.slice(0, 2).join(' | ') : ''));
+    // the ghost wears his moves (Part G, 24-moves.js): out of breath, the frame says so (g: [6]) and the ghost's head
+    // comes down as his own did
+    const stand = await pg.evaluate(() => { const g = __ed.hub.ghosts()[0]; return g && g.gh.rig.J.head[2]; });
+    await pg.evaluate(() => { const h = __ed.ED.hero; h.dodges = 0; h.dodgeRe = 30; });
+    await sleep(2200);
+    const p = await pg.evaluate(() => { const g = __ed.hub.ghosts()[0], h = __ed.ED.hero, f = __ed.hub.frame(); return { g: f && f.g, pant: !!h.rigState.pant, own: +h.rig.J.head[2].toFixed(2), ghost: g ? +g.gh.rig.J.head[2].toFixed(2) : null }; });
+    await pg.evaluate(() => { const h = __ed.ED.hero; h.dodges = h.maxDodge; h.dodgeRe = 0; });
+    check(`?hubtest=echo (${c}): his ghost wears his moves (out of breath: the frame's g [6], its head down as his)`, p.pant && Array.isArray(p.g) && p.g[0] === 6 && p.ghost !== null && Math.abs(p.ghost - p.own) < 2 && p.ghost < stand - 1.5, JSON.stringify(Object.assign({ stand: stand && +stand.toFixed(2) }, p)));
     await ctx.close();
   }
 }

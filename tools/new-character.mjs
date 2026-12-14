@@ -98,6 +98,7 @@ class ${Rig} {
     this.C = { robe: '#3a4a7a', trim: '#e0c070', face: '#1a1426', eye: '#bff6ff', glow: '#8fe0ff', metal: '#dce8f1', hilt: '#e0c070' };
     this.t = Math.random() * 10; this.phase = 0; this.facing = 0; this.x = this.y = this.z = 0;
     this.run = this.fold = this.fall = this.lift = this.wave = this.guard = this.hurt = this.swing = this.recoil = 0;
+    this.lv = { stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0 }; this.drop = 1; this.headYaw = 0;   // the hero's moves (24-moves.js)
     this.J = {}; this.state = {}; this.trail = [];
     this.update(0, {});
   }
@@ -120,6 +121,13 @@ class ${Rig} {
     this.guard = approach(this.guard, s.stance === 'guard' || s.pose === 'block' ? 1 : 0, dt * 8);
     this.hurt = approach(this.hurt, s.hurt ? 1 : 0, dt * 12);
     this.recoil *= Math.exp(-dt * 10);
+    // the hero's moves (24-moves.js; the BODY CONTRACT in 18-characters.js): a weight each, eased (an action, a roll or a
+    // blow empties them at once: a skill leaves from the hands), the drop it teeters at turned over smoothly, and the
+    // head turned to a lookAt (MOV_lookYaw: radians, + to its right), eased too
+    const lv = this.lv, busy = !!(st || s.dash || s.hurt || s.down || s.pose === 'cast');
+    if (s.teeter) this.drop = approach(this.drop, s.teeter < 0 ? -1 : 1, dt * 6);
+    for (const k in lv) { const to = k === 'stretch' ? clamp(+s.stretch || 0, 0, 1) : k === 'doze' ? (s.sit && s.doze ? 1 : 0) : s[k] ? 1 : 0; lv[k] = approach(lv[k], to, dt * (busy && to < lv[k] ? 30 : 5)); }
+    this.headYaw = approach(this.headYaw, MOV_lookYaw(this, s), dt * 8);
     // the strike: the right hand draws back in the wind-up, sweeps across in the strike, returns in the recovery
     const sw = st ? (st.phase === 'wind' ? -E.ease.outQuad(st.u) : st.phase === 'active' ? -1 + 2 * E.ease.outCubic(st.u) : 1 - E.ease.inOut(st.u)) : 0;
     this.swing = approach(this.swing, sw, dt * 24);
@@ -132,6 +140,15 @@ class ${Rig} {
       bladeDir: E.V3.norm([.8, -w * .5, .4 + w * .2])
     };
     for (const k of ['handL', 'handR']) { J[k][1] *= 1 - fold * .7; J[k][2] = lerp(J[k][2], 8, fold); }
+    // the moves, a minimal answer to each (make them its own): a stretch raises both hands, a tap bobs the right one at
+    // the hip, at a drop it leans out and wheels its hands, along a beam its hands go out wide, out of breath it bends
+    // over, sitting it sinks to the floor, dozing its head drops
+    const mv = this.lv, dr = this.drop, wh = Math.sin(this.t * 9);
+    J.handL[2] += 10 * mv.stretch + 4 * wh * mv.teeter - 3 * mv.pant; J.handR[2] += 10 * mv.stretch - 4 * wh * mv.teeter - 3 * mv.pant + Math.max(0, wh) * 1.5 * mv.tap;
+    J.handR[0] -= 2 * mv.tap; J.handL[1] -= 6 * mv.balance; J.handR[1] += 6 * mv.balance;
+    for (const [k, x, z] of [['shC', 2, -2], ['head', 3, -3]]) { J[k][0] += x * mv.pant + (x - 1) * dr * mv.teeter; J[k][2] += z * mv.pant; }
+    J.head[0] += 1 * mv.doze; J.head[2] -= 2.5 * mv.doze;
+    if (mv.sit > 0) for (const k in J) if (k !== 'bladeDir') J[k][2] = Math.max(1, J[k][2] - 5 * mv.sit);
     if (f > 0) { const a = f * 1.45, c = Math.cos(a), sn = Math.sin(a); for (const k in J) if (k !== 'bladeDir') { const p = J[k]; J[k] = [p[0] * c - p[2] * sn, p[1], Math.max(1, p[0] * sn + p[2] * c)]; } }
     this.J = J;
   }
@@ -152,7 +169,7 @@ class ${Rig} {
     // the hood and the dark face inside it, two eyes when it faces the camera
     parts.push({ d: hd[2], f: () => {
       px.disc(g, hd[0], hd[1], r * 1.25, robe.sh); px.disc(g, hd[0] - .5, hd[1] - .5, r * 1.1, robe.base); px.disc(g, hd[0] - r * .35, hd[1] - r * .4, r * .45, robe.lt);
-      const fwd = S(E.V3.add(J.head, [2.4, 0, -.4]));
+      const fwd = S(E.V3.add(J.head, [2.4 * Math.cos(this.headYaw), 2.4 * Math.sin(this.headYaw), -.4]));   // (the face turned with its head)
       if (fwd[2] > hd[2] - .1) { px.disc(g, fwd[0], fwd[1], r * .7, this.C.face); const e = Math.max(1, Math.round(z)); px.rect(g, fwd[0] - 1.5 * e, fwd[1] - .5, e, e, this.C.eye); px.rect(g, fwd[0] + .5 * e, fwd[1] - .5, e, e, this.C.eye); }
     } });
     // the hands of light (and the wand in the right one)
