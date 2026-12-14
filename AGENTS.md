@@ -43,7 +43,7 @@ Most of the repository is what the build writes: about 130 of its 150 MB. The so
 | what a builder agent is handed | `src/handoff/` (the package's own files) and the manuals it carries: `API.md` (the card, read whole), `AI_GUIDE.md` (the guide, searched), `API-INDEX.md`. Their token budgets: `DOCTRINE.md`, `npm run doctrine:check` |
 | the controls every game plays to | `docs/CONTROLS.md`, and what was learned: `docs/CONTROLS-PAD.md`, `docs/CONTROLS-TOUCH.md`, `docs/CONTROLS-TV.md`, `docs/CONTROLS-PLAYBOOK.md` |
 | what every game gets with no code; a game in the player's language | `docs/STANDARD-FEATURES.md`; `docs/LANGUAGES.md` |
-| a page on 52in1: its head's catalogue tags, the hub's rules, sessions | `docs/HANDOFF-52IN1.md` (the plan, and the standards it names); `vendor/hub/` (the client, the harness, `catalogue-check.mjs`); `node tools/catalogue-test.mjs` checks Emberdeep's page and the play file offline |
+| a page on 52in1: its head's catalogue tags, the hub's rules, sessions | `docs/HANDOFF-52IN1.md` (the plan, and the standards it names); `vendor/hub/` (the client, the harness, `catalogue-check.mjs`); `node tools/catalogue-test.mjs` checks Emberdeep's page and the play file offline; sessions are the module `engine/modules/hub.js` (`E.Hub`), proved by `node tools/hub-sim.mjs` (52in1's round headless, seconds) and `node tools/hub-test.mjs` (52in1's harness in Chromium on `tools/fixtures/hub.html`; `tools/fixtures/hub-host.html` is a round a test drives step by step) |
 | the Mode 7 and pseudo-3D kits | `docs/MODE7.md` |
 | objects and materials as data; the asset store | `docs/ASSETS.md`, `docs/ASSET-IMPORT.md`, `src/assets/` |
 | motion capture as readable key poses | `docs/MOCAP.md`, `src/mocap/` |

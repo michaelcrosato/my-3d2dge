@@ -1,6 +1,7 @@
 # Handoff: Emberdeep on 52in1
 
-> **Status (2026-12-14, at v0.144.0):** Part A is done (v0.144.0); Parts B to L are next, in order. Written at v0.143.0 (`79b7e33c`) from
+> **Status (2026-12-14, at v0.145.0):** Part A is done (v0.144.0) and Part C's module (C-1, v0.145.0); Part B and C-2
+> are next, then D to L in order. Written at v0.143.0 (`79b7e33c`) from
 > 52in1's three standards as published that day (AI Hub Session Protocol v1, client 1.4.0; AI Hub Catalogue v1; AI Hub
 > Languages v1), my-game-matrix's attract mode `attr-10s-v3` and multiplayer `mp-hub-v6`, a run of 52in1's catalogue
 > checker on Emberdeep's page and the play file, and an audit of Emberdeep's code. Parts A to L land in order, each as
@@ -470,9 +471,9 @@ their lines and pushes. Until then the package waits with its checks passed, and
 
 | Part | Landed | Notes |
 | --- | --- | --- |
-| A. The head and house rules | v0.144.0 | the checker passes both pages offline but for the screenshots (`npm run test:catalogue`); C1's vendoring and B1's block came with it (A8); D145 to D150 |
+| A. The head and house rules | v0.144.0 (`1ebf5c4a`) | the checker passes both pages offline but for the screenshots (`npm run test:catalogue`); C1's vendoring and B1's block came with it (A8); D145 to D150 |
 | B. Words | | |
-| C. Sessions and parallel | | |
+| C. Sessions and parallel | C-1 v0.145.0 | C-1, the module: `E.Hub` (`engine/modules/hub.js`), its contract tests on both editions, `tools/hub-sim.mjs`, the fixtures and `tools/hub-test.mjs`: 52in1's harness passes the fixture in all four modes and the server scenario (35 of 35 runs); D151 to D153. C-2, Emberdeep's parallel round, is next |
 | D. Ghost | | |
 | E. Scenes, attract clips, ?noui | | |
 | F. Moments | | |

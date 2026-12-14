@@ -5,6 +5,47 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.145.0 (2026-12-14)
+
+- **Engine**: `E.Hub`, 52in1 sessions as a module (`engine/modules/hub.js`, after either edition; AI Hub Session
+  Protocol v1 over 52in1's own client, pasted unmodified as a page's first script; `docs/HANDOFF-52IN1.md`, Part C;
+  D151): `E.Hub.join({ game, score, final, state, ... })` at load says hello with the head's modes and seats
+  (`hub:multiplayer`'s and `hub:session-mode`'s, as 52in1's round deals them; `hub:session-players`), readies once the
+  welcome is in (by itself with `ready: true`), keeps the hub's clock and phases (`S.now` in seconds, `S.phase`,
+  `'play'` at GO), sends progress once a second from `score()` in parallel and ghost (0, and a warning, with none),
+  takes one `result` (moments: `won` and the time filled in; a time of 0 or less is no time) or the host's `finish`
+  (its standings made whole), answers time-up in the same task with `final()` or a default, and at the end stops the
+  music, mutes, clears the input and stops the loop. In a session the game is live and never pauses itself (D153), and
+  presses are dropped before play and (with `lockAfterResult`) after this copy's result, held keys staying held; after
+  the end no key counts, even in a loop left running (`stopOnEnd: false`). Events that come before a handler are kept
+  and delivered in order. Outside a session every call is safe and does nothing; `local` plays a round offline.
+  `E.Hub.rng(label, seed)` and `S.rng(label)` give the client's numbers bit for bit.
+- **Engine**: `E.Hub` in ghost and shared world sends 30 frames a second whatever the frame rate (`E.Hub.Pace`, on the
+  hub's clock and a 50 ms timer when no step ticks it: D152; a lower `rate` is raised to the hub's 30), within a mirror
+  of the client's and the hub's buckets, so neither ever refuses one; a ghost's one-offs ride in its frames, in order,
+  as many as fit within 16 KB beside its state (`b.bytes` leaves them room), a shared world's go at once while the next
+  second of frames stays in reserve. Other players' frames go into an `E.Hub.Track` each and `S.others(area)` draws them a little
+  behind their arrival (the 90th percentile of their lateness and a tenth of a second), carried on past the newest for
+  a fifth of a second, a late frame's correction eased in, never slid between areas.
+- **Tools**: `contract-test` holds E.Hub on both editions over the vendored client in a context of its own and a hub
+  the test scripts on a virtual clock (inert without a session; rng; the hello; ready; the clock; the input lock;
+  progress at 30, 60 and 144 Hz; result, finish and time-up; the end; 30 frames a second at 24 to 144 Hz and through a
+  stall; sizes and one-offs, a ghost's riding within 16 KB; Track; events in order; the card's keys; leaves; a local
+  round), failing on any `[AIHub]` line; the hello against 52in1's own `modesOf`.
+- **Tools**: `node tools/hub-sim.mjs` (no browser, seconds): 52in1's own round, a bridge a copy and its network at
+  hub-check's poor settings, each copy the client, the engine, E.Hub and the fixture's dot game in a context of its own
+  on one virtual clock, at 20, 60 and 144 Hz with stalls, on both editions: hub-check's matrix (parallel, ghost,
+  moments, a shared world, the host leaving, a server), 90 rounds; in ghost every copy hears the others' one-offs (the
+  fixture's two of 9 KB every two seconds) in order, none missing.
+- **Tools**: `node tools/hub-test.mjs [page ...]`: 52in1's harness (`vendor/hub/harness.html?auto=1`) in Chromium at
+  hub-check's counts and network, on the fixture `tools/fixtures/hub.html` on both editions, then the pages named;
+  failing also on an `[AIHub]` line, a send E.Hub refused, a copy not ready in 12 s at four players, a client that is
+  not one unmodified copy of 52in1's, and the page on its own (no error, the client inactive, something drawn). The
+  `hub` suite runs `--quick` (about a minute), `hub-full` the whole plan (about eight minutes) when `vendor/hub/`
+  changes and in `npm test`; `tools/fixtures/hub-host.html` is a round a test drives step by step.
+- **Docs**: the API card, the guide and `docs/KITS.md` name the `hub` module; `AGENTS.md`'s 52in1 row names it and its
+  tools; D151 to D153.
+
 ## 0.144.0 (2026-12-14)
 
 - **Emberdeep**: its page's head is 52in1's card for it (AI Hub Catalogue v1; `docs/HANDOFF-52IN1.md`, Part A;

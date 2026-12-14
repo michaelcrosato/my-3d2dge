@@ -1,4 +1,4 @@
-# my-3D2dge API card (v0.144.0)
+# my-3D2dge API card (v0.145.0)
 
 my-3D2dge ("My 3D 2D Game Engine") is a general-purpose retro-modern 2D game engine built for AI models. Use it to port, remaster, reimagine and remix games from the 8-bit to 64-bit eras (NES, SNES, Genesis, N64, PS1), or to make spiritual successors to them. Everything is drawn by code: no image or sound files. Characters are 3D skeletons drawn as pixel art, and the camera can be any classic 2D view.
 
@@ -304,6 +304,7 @@ The repo (github.com/michaelcrosato/my-3d2dge; any file at `https://raw.githubus
   - `songs`: the songbook (`E.Songbook`): songs by mood (field, town, battle, race, horror, chase, dance ...) and jingles (stage clear, game over, level up); `get(id)`, `find(mood)`. RHYTHM.
   - `rhythm` (the full engine only): `E.Rhythm`: charts on a song's steps, judgments in ms of the music clock, combo, score, a life gauge, grades, holds, call and response, a note highway in any direction. RHYTHM.
   - `arcade`: the coin-op's frame: scores that float up, extra lives, two players taking turns, credits and a continue, high-score tables with initials on a letter wheel, stage cards, the attract mode (a demo, the table, the title). ARCADE, SHOOTER, PINBALL.
+  - `hub`: 52in1 sessions (`E.Hub`): up to four players, each on their own device, in parallel, ghost, moments or a shared world: `E.Hub.join({ game, score, final, state })` keeps the hub's clock, readies, reports progress, the result (or the host's finish) and time-up, ends the round, sends 30 frames a second whatever the screen's rate and draws the others a little behind; inert outside a session. 52in1's `session.js` is pasted unmodified as the page's first script. Any game with a score, a time or a finish.
 - **Everything running**: `index.html`, the repository's home page
 
 ## Before you hand the game back

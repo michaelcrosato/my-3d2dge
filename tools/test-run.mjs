@@ -31,7 +31,7 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
   ['phone', 'node tools/phone-test.mjs', ['src/starter/', 'tools/phone-test.mjs', 'tools/build.mjs', 'tools/diet.mjs', 'engine/modules/strategy.js', 'tools/fixtures/army.html', 'tools/fixtures/touchless.html']],
   ['kits', 'node tools/kits-test.mjs', ['src/starter/', 'src/starter3d', 'src/starter.template.html', 'src/starter3d.template.html', 'src/assets/sets/', 'tools/kits-test.mjs', 'tools/kit-bots.mjs', 'tools/diet.mjs', 'tools/filmstrip.mjs']],
   ['kits-node', 'node tools/kits-node-test.mjs', ['src/starter/', 'src/starter.template.html', 'src/assets/sets/', 'tools/kits-node-test.mjs', 'tools/kit-bots.mjs', 'tools/page.mjs', 'tools/diet.mjs']],   // (no browser: each 2D kit in a stand-in page, its bot to the end; a few minutes)
-  ['contract', 'node tools/contract-test.mjs', ['API.md', 'AI_GUIDE.md', 'API-INDEX.md', 'src/handoff/', 'engine/modules/', 'tools/contract-test.mjs', 'tools/api-index.mjs', 'tools/check.mjs', 'tools/replay.mjs', 'tools/filmstrip.mjs']],
+  ['contract', 'node tools/contract-test.mjs', ['API.md', 'AI_GUIDE.md', 'API-INDEX.md', 'src/handoff/', 'engine/modules/', 'tools/contract-test.mjs', 'tools/api-index.mjs', 'tools/check.mjs', 'tools/replay.mjs', 'tools/filmstrip.mjs', 'vendor/hub/session.js', 'vendor/hub/round.js']],   // (52in1's client and its round.js: E.Hub's checks run over the one and against the other)
   ['agent', 'node tools/agent-test.mjs', ['API.md', 'AI_GUIDE.md', 'src/mocap/', 'src/starter/', 'engine/modules/', 'tools/agent-test.mjs', 'tools/anim-set.mjs', 'tools/cmu.mjs', 'tools/mocap-lib.mjs']],
   ['motion', 'node tools/motion-test.mjs', ['tools/motion-test.mjs', 'tools/fixtures/motion.html', 'tools/filmstrip.mjs']],
   ['fight', 'node tools/fight-test.mjs', ['engine/modules/fight.js', 'src/starter/55-fighting.js', 'tools/fight-test.mjs']],
@@ -74,6 +74,12 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
   // 52in1's checker on Emberdeep's page and the play file, offline: every source either page carries (the play file every
   // page, the kits' modules, the 3D engine and its libraries, the card the kits inline; the core is EVERYTHING's)
   ['catalogue', 'node tools/catalogue-test.mjs', ['src/', 'engine/modules/', 'engine/my-3d2dge-3d.js', 'API.md', 'vendor/', 'tools/play.mjs', 'tools/lines.mjs', 'tools/catalogue-test.mjs', 'tools/vendor-hub.mjs']],   // (no browser: seconds)
+  // 52in1 sessions (E.Hub, engine/modules/hub.js): 52in1's own round, bridges and client with the module and its fixture,
+  // headless; then 52in1's harness in Chromium on the fixture, both editions (the quick tier; the whole of hub-check's plan
+  // when the hub's files change, and in npm test). Emberdeep joins both when it plays sessions (Part C-2)
+  ['hub-sim', 'node tools/hub-sim.mjs', ['engine/modules/hub.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/fixtures/hub.html']],   // (no browser: seconds)
+  ['hub', 'node tools/hub-test.mjs --quick', ['engine/modules/hub.js', 'tools/hub-test.mjs', 'tools/fixtures/hub.html', 'tools/fixtures/hub-host.html']],
+  ['hub-full', 'node tools/hub-test.mjs', ['vendor/hub/']],   // (every mode at every count: about ten minutes)
   ['kit3d', 'node tools/kit3d-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter3d', 'vendor/three-', 'vendor/rapier', 'tools/routes.json', 'API.md', 'tools/kit3d-test.mjs', 'tools/vendor-3d.mjs', 'tools/diet.mjs', 'src/handoff/', 'tools/check.mjs']]
 ];
 // changes that run everything: the engine (every page and suite uses it), the build, the engine's loader (every tool's),

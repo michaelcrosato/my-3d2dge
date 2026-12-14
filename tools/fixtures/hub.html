@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<script src="../../vendor/hub/session.js"></script>
+<script>
+// the edition: ?edition=agent plays on the agent edition with the module after it, else on the full engine, which carries
+// every module (the session client above stays the page's first script, as the protocol asks)
+document.write(/[?&]edition=agent\b/.test(location.search) ? '<script src="../../dist/my-3d2dge-agent.js"><\/script><script src="../../engine/modules/hub.js"><\/script>' : '<script src="../../dist/my-3d2dge.js"><\/script>');
+</script>
+<title>E.Hub fixture: a dot in every 52in1 mode</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="hub:session" content="1">
+<meta name="hub:session-players" content="1-4">
+<meta name="hub:session-mode" content="parallel">
+<meta name="hub:session-goal" content="Keep your dot running round the ring">
+<meta name="hub:session-howto" content="Arrows or WASD to steer">
+<meta name="hub:multiplayer" content="parallel 1-4, ghost 2-4, moments 1-4, shared-world co-op 2-4">
+<meta name="hub:moment" content="reach-edge reach 6 Ride the spiral out to the edge">
+<meta name="hub:moment" content="hold-on survive 5 Keep the dot on the ring">
+<meta name="hub:moment" content="ring-dash race 7 Run three laps round the ring">
+<meta name="hub:moment" content="dodge-bars dodge 6 Dodge the falling bars">
+<meta name="hub:moment" content="star-catch catch 8 Catch the falling star">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#screen{width:100%;height:100%;display:block;image-rendering:pixelated}</style>
+</head><body><canvas id="screen"></canvas>
+<script id="dot">
+// E.Hub's fixture (tools/hub-test.mjs runs it in 52in1's harness, tools/hub-sim.mjs headless in the hub's own round): a
+// dot runs round a ring on the hub's clock, the arrows push it off its line. Parallel and ghost: it scores a tenth of a
+// point a tenth of a second, and time-up reports it; ghost: the others' dots drawn faded, and every two seconds of play two
+// one-offs of 9 KB each (S.send: they ride in two frames running, each within 16 KB), the others' kept in heard[from] in
+// the order they came. Moments: a reach moment spirals
+// out and clears at the edge, a survive moment clears at time-up, any other fails at a time from S.rng(moment). Shared
+// world (co-op): the host (or the server) runs every dot from the players' inputs, each applied once (S.track(id).since),
+// and finishes with every player tied. Outside a session it plays alone. window.__hubFixture: { game, S, me, heard }
+(() => {
+const E = My3D2dge, game = new E.Game({ canvas: 'screen', res: 'snes', menu: false, fullscreen: false, corner: false });
+const CX = 128, CY = 112, R = 60, SPIN = 1, PUSH = 60, me = { x: CX + R, y: CY, vx: 0, vy: 0, ox: 0, oy: 0, r: R }, world = {}, seen = {};
+let fate = null, shared = null, sentOff = 0;
+const heard = {};   // ghost: the others' one-offs by sender, as they came (hub-sim checks each is 0, 1, 2, ...)
+const S = E.Hub.join({ game, ready: true,
+  score: () => ({ score: Math.floor(tau() * 10), label: Math.floor(tau()) + ' s on the ring' }),
+  final: () => S.mode === 'moments' ? { won: /^hold-on$/.test(S.moment) } : S.mode === 'shared-world' ? { standings: [S.players.filter(p => !p.left).map(p => p.id)], won: true } : null,
+  state: () => S.mode === 'ghost' ? { a: 1, x: +me.x.toFixed(1), y: +me.y.toFixed(1), vx: +me.vx.toFixed(1), vy: +me.vy.toFixed(1) } : { i: input().map(v => +v.toFixed(2)) },
+  world: () => ({ d: Object.fromEntries(Object.entries(world).map(([id, p]) => [id, [+p.x.toFixed(1), +p.y.toFixed(1)]])) }) });
+const tau = () => S.active ? Math.max(0, S.now) : game.time;   // the dot's clock: the hub's in a session, the game's alone
+const input = () => { const m = game.input.move(); return [m[0], m[1]]; };
+S.on('frame', (s, from) => { if (S.mode === 'shared-world' && from === S.host && s && s.d) shared = s.d; });
+S.on('message', (d, from) => { if (d && Number.isInteger(d.k)) (heard[from] || (heard[from] = [])).push(d.k); });
+game.start({
+  update(dt) {
+    S.tick();   // (the agent edition has no game.hook: the session ticks here, before the input is read)
+    if (S.active && !S.playing) return;   // the world waits for play
+    const t = tau(), m = input(), phase = (S.me || 0) * 1.3;
+    me.ox = E.clamp(me.ox + m[0] * PUSH * dt, -60, 60); me.oy = E.clamp(me.oy + m[1] * PUSH * dt, -50, 50);
+    if (S.mode === 'moments' && /^reach-/.test(S.moment)) me.r = 20 + 15 * t;
+    if (S.mode === 'ghost') while (sentOff < 2 * Math.floor(t / 2)) S.send({ k: sentOff++, pad: 'o'.repeat(9000) });   // (two of 9 KB at once: over 16 KB together)
+    const a = SPIN * t + phase, x = CX + me.r * Math.cos(a) + me.ox, y = CY + me.r * Math.sin(a) + me.oy;
+    me.vx = -me.r * SPIN * Math.sin(a); me.vy = me.r * SPIN * Math.cos(a); me.x = x; me.y = y;
+    if (S.mode === 'moments' && !S.reported) {
+      if (fate === null) fate = /^reach-|^hold-on$/.test(S.moment) ? Infinity : 1 + 3 * S.rng(S.moment)();
+      if (me.r >= 100) S.result({ won: true }); else if (t >= fate) S.result({ won: false });
+    }
+    if (S.mode === 'shared-world' && S.isHost) {   // the host runs every dot: its own player's from its input, the others' from theirs
+      for (const p of S.players) {
+        if (p.left) { delete world[p.id]; continue; }
+        const w = world[p.id] || (world[p.id] = { x: CX + 40 * Math.cos(p.id * 1.6), y: CY + 40 * Math.sin(p.id * 1.6) }), move = (i, s) => { w.x = E.clamp(w.x + i[0] * PUSH * s, 8, 248); w.y = E.clamp(w.y + i[1] * PUSH * s, 8, 216); };
+        if (p.id === S.me) { move(m, dt); continue; }
+        const tr = S.track(p.id); if (!tr) continue;
+        for (const f of tr.since(seen[p.id])) { if (f.s && f.s.i) move(f.s.i, 1 / 30); seen[p.id] = f.n; }
+      }
+    }
+  },
+  draw(r) {
+    r.sky(['#0b0f1e', '#141a30']);
+    r.overlay(g => {
+      const dot = (x, y, c, a = 1, rad = 4) => { g.globalAlpha = a; g.fillStyle = c; g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; };
+      g.strokeStyle = '#2a3560'; g.beginPath(); g.arc(CX, CY, R, 0, Math.PI * 2); g.stroke();
+      if (S.mode === 'shared-world') for (const p of S.players) { const at = (S.isHost ? world[p.id] && [world[p.id].x, world[p.id].y] : shared && shared[p.id]); if (at) { dot(at[0], at[1], p.color); E.font.text(g, p.name.slice(0, 12), at[0], at[1] - 12, p.color, { align: 'center' }); } }
+      else {
+        for (const o of S.others(1)) { const f = o.age < .5 ? 1 : Math.max(0, 1 - (o.age - .5)); dot(o.s.x, o.s.y, o.color, .5 * f); E.font.text(g, o.name.slice(0, 12), o.s.x, o.s.y - 12, o.color, { align: 'center' }); }
+        if (!S.server) dot(me.x, me.y, S.active ? (S.players.find(p => p.id === S.me) || {}).color || '#fff' : '#ffd040', 1, 5);
+      }
+    });
+    const n = S.now, head = !S.active ? 'ALONE  ' + Math.floor(game.time) + ' S' : (S.mode || 'joining').toUpperCase() + '  ' + S.phase.toUpperCase() + (n > -Infinity ? '  ' + n.toFixed(1) : '');
+    r.text(head, 6, 6, '#c8d0ff');
+    if (S.active && n < 0) r.text(String(Math.ceil(-n)), CX, CY - 4, '#ffffff', { align: 'center', scale: 3 });
+  }
+});
+window.__hubFixture = { game, S, me, heard };
+})();
+</script>
+</body></html>
