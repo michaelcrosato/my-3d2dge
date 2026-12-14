@@ -137,6 +137,8 @@ const builds = [
   { template: 'src/mocap.template.html', out: 'examples/mocap-lab.html', vars: {} },
   // every entry of the asset store (src/assets/sets/, inlined) and the core library, to browse, search and copy
   { template: 'src/asset-lab.template.html', out: 'examples/asset-lab.html', vars: {} },
+  // a Temporary lab (src/labs.json): every move of v0.122.0 to v0.143.0 switched on, a side course and a top-down yard
+  { template: 'src/moves.template.html', out: 'examples/moves.html', vars: {} },
   // one page that links to every lab, test page and demo, from the list in src/labs.json (index.html, the play file, holds
   // the same list with every page inside it, built last, below, at ?list and #list beside its home, Emberdeep: D139)
   { template: 'src/labs.template.html', out: 'examples/labs.html', vars: { HOME: 'labs', TITLE: 'Labs · my-3D2dge', H1: 'Labs', INTRO: 'Every page of my-3D2dge to play, test or judge, one tap away. Each opens in this tab; your browser\'s back button returns here.' } },
