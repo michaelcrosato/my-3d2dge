@@ -39,5 +39,5 @@ game.debug = {
 };
 /* a handle for tools, tests and the curious: window.__ed */
 window.__ed = { TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR, CHARACTERS, CodexRig, charRig, checkRig, CHAR_STATES, CHAR_VIEWS, LOT_dollRig, characterSaveKey, characterOf, selectCharacter, useSlot, skillCtx, skillRank, startGame, loadHeroOrNew, dressHero, reviveHero, game, ED, REG, UI, DIFF, OPT, CONTROL, DEV, actionLabel, applyControls, devTravel, devStep, devSpawn, menuGo, chooseView, resetCamera, applyPixels, BUS, FX, SLOW, slowMo, levelCardInfo, comboAt, spawnMonster, spawnPack, spawnBoss, makeItem, equip, recipe, buildLevel, descend, goTown, TOWN, saveGame, newHero, computeStats, gainXp, dealDamage, heroHit, RNG, GAL, galItems, galOpen, galReset, talk, bot: on => botOn(ED.hero, on !== false), botRun, BOT_RUN,
-  HUB, hub: { fingerprint: hubFingerprint, frame: hubFrame, score: hubScore, stats: hubStats, seeded: hubSeeded } };
+  HUB, hub: { fingerprint: hubFingerprint, frame: hubFrame, score: hubScore, stats: hubStats, seeded: hubSeeded, ghosts: hubGhostList, ghostStats: hubGhostStats, marks: hubMarks } };
 })();

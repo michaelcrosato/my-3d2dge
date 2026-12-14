@@ -1,7 +1,8 @@
 # Handoff: Emberdeep on 52in1
 
-> **Status (2026-12-14, at v0.147.1):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1) and C (the module
-> C-1, v0.145.0; Emberdeep's parallel round C-2, v0.147.0) are done; D, the ghost race, is next, then E to L in order. Written at v0.143.0 (`79b7e33c`) from
+> **Status (2026-12-14, at v0.148.0):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1), C (the module
+> C-1, v0.145.0; Emberdeep's parallel round C-2, v0.147.0) and D (the ghost race, v0.148.0) are done; E is next, then F to L
+> in order. Written at v0.143.0 (`79b7e33c`) from
 > 52in1's three standards as published that day (AI Hub Session Protocol v1, client 1.4.0; AI Hub Catalogue v1; AI Hub
 > Languages v1), my-game-matrix's attract mode `attr-10s-v3` and multiplayer `mp-hub-v6`, a run of 52in1's catalogue
 > checker on Emberdeep's page and the play file, and an audit of Emberdeep's code. Parts A to L land in order, each as
@@ -303,6 +304,25 @@ outside a session plays as before.
 Done when the harness passes ghost at 2, 3 and 4 players, every copy sending 30 messages a second while the round
 plays.
 
+**As it landed (v0.148.0, D160).** D1 was C-1's (E.Hub's stream, `Track` and `S.others`); nothing in the module changed.
+D2 is `src/emberdeep/98-hub.js` (`hubFrame`, `hubGhosts`, `hubDrawGhosts`; DESIGN.md, Sessions (52in1)): the frame is
+the hero's area, character, place, facing and speed and what his body was told this step (`h.rigState`): about 75
+bytes while he walks, 110 to 160 on average in a fight, at most about 270 (mid-swing, a skill's own spec travels as its
+fields), far under a packet's 1,200; another player shows on the same depth only, as their character's own body (the
+Wanderer, Codex and Dan alike), see-through, tinted with their seat's colour, their name over it, a dot on the minimap,
+a rise or a descent snapping it to its new place; the seats' chips say the depth each is on, and ✓ once that seat is
+done. D3 named `ghost 2-4`, not `1-4`, with `hub:players` 1-4 (a ghost race of one is a parallel round; the checker asks
+for `hub:players` once ghost is named), and no card lines of its own. What looking found, beyond the design: an actor
+in front of the hero shows him in his x-ray, so the ghosts are drawn with `r.queue` into a canvas of their own; a rise
+slid a ghost across the depth for a frame, so a jump no step makes is a new place in the frame's area; out of the hero's
+light a ghost was a name in the dark, so it is laid in again over the darkness (the canvas lighting's emissive, which
+lights nothing); names landed on the hero and on each other at every start and rise, so a name fades within a few steps
+of him, is faint across his body, takes a row of its own and keeps out of the HUD; a frame from another copy is taken
+field by field, and a ghost whose frame its body cannot take is hidden, never stopping this copy's world.
+`?hubtest=echo` draws the hero's own frames a second behind as a ghost, for filmstrips. 52in1's harness passes ghost at
+2, 3 and 4 players and with the host leaving at 3, on the poor network, every copy sending 30 a second and drawing the
+others (`tools/hub-test.mjs`); `tools/ed-hub-test.mjs`, 9, holds the rest.
+
 ## Part E. Scenes, the attract mode as clips, and ?noui
 
 The standard (`attr-10s-v3`), word for word:
@@ -495,7 +515,7 @@ their lines and pushes. Until then the package waits with its checks passed, and
 | A. The head and house rules | v0.144.0 (`1ebf5c4a`) | the checker passes both pages offline but for the screenshots (`npm run test:catalogue`); C1's vendoring and B1's block came with it (A8); D145 to D150 |
 | B. Words | v0.146.0 (`d0450226`) | every word a line (40 files, 3,092 lines), the Language menu, names and brief; D154, D155. B5, the browser test in the three test languages (315 screens): v0.147.1 |
 | C. Sessions and parallel | C-1 v0.145.0 (`d7d92d69`), C-2 v0.147.0 (`1ff564ac`) | C-1, the module: `E.Hub` (`engine/modules/hub.js`), its contract tests on both editions, `tools/hub-sim.mjs`, the fixtures and `tools/hub-test.mjs`: 52in1's harness passes the fixture in all four modes and the server scenario (35 of 35 runs); D151 to D153. C-2, Emberdeep's round (`src/emberdeep/98-hub.js`; DESIGN.md, Sessions (52in1)): the client pasted by the build and left out of the play file, the head's session tags (parallel 1-4, `hub:session-minutes` 10 from the measurement of a farming and a rushing autopilot: TUNING.md, The round), the Descent to the Cinder King (a fall rises with the potions he had); 52in1's harness passes Emberdeep in parallel at 1 and 2 players and with the host leaving, on the poor network, and its finish (two copies of the autopilot to depth 1's waystone, a time from each); `tools/ed-hub-test.mjs` drives the round step by step; D156 to D159. Four copies hello within 0.74 s and are ready within 2.85 s (risk 1 measured away). The design's one change: the King's waystone is kept after the finish (runtime spawners read it) and goes nowhere |
-| D. Ghost | | |
+| D. Ghost | v0.148.0 | ghost 2-4 and `hub:players` 1-4 in the head (D160: not the plan's 1-4); each copy sends its hero 30 times a second (`hubFrame`: about 75 B walking, 110 to 160 B on average fighting, at most about 270 B) and draws the others on its depth as their own bodies, see-through, in their seats' colours, named, a dot on the minimap, never part of the world (`r.queue`, not an x-ray occluder; seen in the dark, lighting nothing); a rise or a descent snaps a ghost; the chips say each seat's depth, ✓ once done; a frame a ghost cannot take hides it, never stops the copy; `?hubtest=echo`. 52in1's harness passes ghost at 2, 3 and 4 and the host leaving at 3 on the poor network, every copy sending 30 a second and drawing the n - 1 others; `tools/ed-hub-test.mjs` 9 holds the rest |
 | E. Scenes, attract clips, ?noui | | |
 | F. Moments | | |
 | G. The hero's new moves | | |

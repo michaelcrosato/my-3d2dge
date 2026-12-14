@@ -3309,3 +3309,61 @@ An entry:
   byte for byte); a copy in the play file would be a second client in a page with no sessions.
 - **Answered:** the plan's C1 and C6, the design's 4.2; reversible
 - **Landed in:** v0.147.0
+
+## D160 · 2026-12-14 · Emberdeep's ghost race: ghost 2-4, its frame, and ghosts that are no part of the world
+
+- **Principle:** the plan's Part D (D3: "`ghost 1-4` in `hub:multiplayer`"); the standard's ghost mode (each copy shows
+  the others' characters where they are, in its own area, and they affect nothing); 52in1's checker
+- **Call:**
+  - The head names `ghost 2-4`, not the plan's `1-4`, beside `parallel 1-4`, and adds `hub:players` 1-4: a ghost race of
+    one is a parallel round, and 52in1's hub-check plays ghost at 2, 3 and 4 either way (its counts with seats `[1, 4]`
+    or `[2, 4]`); the checker asks for `hub:players` `MIN-4`, MIN at most 2, once ghost is named (1 here: one person
+    plays alone in parallel). `hub:session-players` stays 1-4, the union, and `hub:session-mode` parallel. No
+    `hub:session-goal-ghost`, howto or minutes of its own: the race, its controls and its length are parallel's.
+  - The frame (`hubFrame`, 98-hub.js; DESIGN.md, Sessions): the hero's area, character, place, facing, speed and what
+    his body was told this step (`h.rigState`, one line in `updateHero`, one in its dead branch and one in the gate),
+    at E.Hub's 30 a second: about 75 bytes while he walks, 110 to 160 on average in a fight, at most about 270 (the
+    autopilot, 20 s of each character; mid-swing a skill's own spec travels as its fields), against the design's 120 and
+    a packet's 1,200. Two changes from the design (its 4.1): an attack the frame carries as its
+    `E.MOVES` name only when the spec is that move, else as its name and what differs, or as its own fields (a skill's
+    own swing, a boss's: the design sent the move its `base` named, or `'slash'`, so a cleave would have been drawn as
+    a slash), with its swing's count in its progress, so a frame read between two swings never shows the old one's
+    strike; and the area is the depth and, from his first jump no step makes (a rise at the entrance), its count
+    (`'3:1'`), so E.Hub's `Track`, which never lerps across an area, snaps a ghost there instead of sliding it across
+    the depth for a frame. The chips read the depth from the area. A body's own fields of its hero (Dan's brood,
+    Codex's manuscript pages) go in the frame where its character names them (`ghostFields`, a new optional key of a
+    character's entry, 18-characters.js and `docs/CHARACTERS.md`).
+  - The ghosts (`hubGhosts`, `hubDrawGhosts`): each other player on this depth as that character's own body on a
+    stand-in hero (a Humanoid in the character's plain look: the gear's colours do not travel, the weapon's kind does),
+    built from its own numbers (a body's constructor may draw `Math.random`), posed every step and again as the world is
+    drawn (a frame's steps run in a burst at its start), faded from 0.5 s of silence, hidden at 1.5 s. Drawn into a
+    canvas of their own and laid into the frame with `r.queue`, at half their alpha with 45% of the seat's colour over
+    their shading: not `r.actor` as the design had it, since an actor hides what stands behind it from the hero's x-ray
+    (`HERO_XRAY` with `actors: true`), and a ghost standing on his spot, where every seat begins, drew the hero himself
+    as his cyan silhouette (`check-output/ghost-echo-front.png` shows it after the change: the hero seen through the
+    ghost, his own colours). Lit like any body, and under the canvas lighting (the one a session has: Settings is
+    refused, so GPU lighting stays off) laid in once more over the darkness, at 30% (`r.queue`'s `emissive`, drawn again
+    after the darkness and lighting nothing; the glow mask keeps a wall or a body in front, the hero too, as it was), so
+    a ghost outside the hero's light shows at 3/5 of its strength in it: lit only, it was a name over a black smudge;
+    not while Emberdeep's perf drops the glow mask (95-perf.js), where it would cover what stands in front. Under GPU
+    lighting (reachable with `?hubtest=echo`) nothing of a ghost goes into the info image: it is lit like what stands
+    behind it, and its seat's colour is never read as a glow that lights its neighbours.
+  - The names (`hubGhostNames`) over the bodies: each seat starts and rises on the same spot, so a name fades out within
+    a few steps of the hero (it read as his own), is faint where it crosses his body, takes a row of its own off the
+    names placed before it (the nearest the camera first), and keeps below the round's clock and chips and off the
+    minimap. Each other player is also a dot in their seat's colour on the minimap (BUS `minimap`, a new event emitted by
+    `drawMinimap`, 60-ui-core.js), and the chips say ✓ for a seat once its result is in (the frame's `ok`); a ghost race's
+    chips take two rows before a name is cut (the depths take room), parallel's keep C-2's order.
+  - A frame comes from another copy, another build or a page someone changed: the receiver takes its fields only as
+    numbers and short strings, never by a name it builds itself (`attack`, `facing`: a frame's `attack: 'x'` stopped the
+    receiver's world update every step), and a ghost whose frame its body cannot take, posed or drawn, is hidden for half
+    a second and built again, one warning a seat (`hubGhostFault`), never this copy's world stopped.
+  - `?hubtest=echo` (D158's flags gain one): outside a session the hero's own frames, 30 a second on the world's clock,
+    through JSON into an `E.Hub.Track` read a second behind, drawn as a ghost named Echo (a line) in the hub's second
+    seat's blue: the ghosts' filmstrip and `tools/ed-hub-test.mjs`'s test of each character's.
+- **Why:** the standard's ghost mode on the plan's terms (the hero's depth, place, height, facing and pose; another
+  player only on the same depth, as their character's rig, faded, in their seat's colour, their name over it as text;
+  it touches nothing), with what the design missed found by looking: the x-ray, and the slide of a rise.
+- **Answered:** the plan's D1 to D3 (D3 bent as above), the design's section 8 item 3 and its open question 7 (ghost
+  2-4: a deviation, logged here); reversible
+- **Landed in:** v0.148.0

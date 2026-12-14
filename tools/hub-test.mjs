@@ -6,8 +6,10 @@
 // network (&latency=150&jitter=50&loss=5&play=8000; &momentMinimum=5 and &sendMinimum=30, a new page's). A run fails on
 // any of the harness's checks (window.__hubCheck), on a console line starting [AIHub] (the client's warnings) and on an
 // error in the harness's page; and here also on a copy whose E.Hub refused a send (S.stats.refused), and at 4 players on
-// a copy not ready within 12 s of the round (the harness allows 20). Per page: its client is exactly one copy, 52in1's
-// 1.4.0 byte for byte (pasted, or loaded from vendor/hub/session.js); and the page on its own, as hub-check opens it
+// a copy not ready within 12 s of the round (the harness allows 20), and in a ghost race on a copy of a page that counts
+// its ghosts (Emberdeep's __ed.hub.ghostStats) that never drew the n - 1 others at once. Per page: its client is exactly
+// one copy, 52in1's 1.4.0 byte for byte (pasted, or loaded from vendor/hub/session.js); and the page on its own, as
+// hub-check opens it
 // (Enter and Space pressed: no error, AIHub there and inactive, Math.random not seeded, something drawn). With the fixture,
 // one round more in the scripted hub (tools/fixtures/hub-host.html): ghost at 2, driven step by step.
 //   node tools/hub-test.mjs [page ...] [--quick] [--players 2,3] [--mode ghost] [--no-fixture] [--finish] [--long] [-v]
@@ -129,13 +131,16 @@ async function harness(page, { mode, n, scenario }, o = {}) {
   const report = (await tab.evaluate(() => window.__hubCheck).catch(() => null)) || { pass: false, checks: [], log: [] };
   if (!finished) report.checks.push({ name: `the harness finished within ${waitMs / 1000} s`, pass: false, detail: 'stopped after: ' + ((report.checks.at(-1) || {}).name || 'nothing') });
   // every frame still there: what its E.Hub refused, and how it saw the round
-  const frames = await Promise.all(tab.frames().filter(f => f !== tab.mainFrame()).map(f => f.evaluate(() => { const H = window.My3D2dge && My3D2dge.Hub, S = H && H.session; return S ? { mode: S.mode, me: S.me, phase: S.phase, ended: S.ended, stats: S.stats, outcome: S.outcome } : null; }).catch(() => null)));
+  const frames = await Promise.all(tab.frames().filter(f => f !== tab.mainFrame()).map(f => f.evaluate(() => { const H = window.My3D2dge && My3D2dge.Hub, S = H && H.session, G = window.__ed && __ed.hub && __ed.hub.ghostStats; return S ? { mode: S.mode, me: S.me, phase: S.phase, ended: S.ended, stats: S.stats, outcome: S.outcome, ghosts: G ? G() : null } : null; }).catch(() => null)));
   const seen = frames.filter(Boolean), refused = seen.filter(s => s.stats.refused);
   const extra = [
     { name: 'no client warnings (oversized or too many sends, misuse)', pass: !warnings.length, detail: [...new Set(warnings)].slice(0, 4).join('; ') },
     { name: 'harness page has no errors', pass: !pageErrors.length, detail: pageErrors.join('; ') },
     { name: 'E.Hub refused no send on any copy', pass: !refused.length && seen.length > 0, detail: seen.map(s => `p${s.me}: sent ${s.stats.sent}, refused ${s.stats.refused}, ${s.phase}`).join('; ') || 'no copy\'s E.Hub found' }
   ];
+  const drew = seen.filter(s => s.ghosts);   // (a page that draws its ghosts and says so: Emberdeep's __ed.hub.ghostStats)
+  if (mode.where === 'ghost' && drew.length) extra.push({ name: 'every copy drew the others as ghosts on its depth, all at once', pass: drew.length === seen.length && drew.every(s => s.ghosts.most >= n - 1 && s.ghosts.draws > 0),
+    detail: drew.map(s => `p${s.me}: ${s.ghosts.most} at once, ${s.ghosts.draws} frames drawn with ghosts`).join('; ') });
   if (n === 4) {   // ready within 12 s of the round at 4 players, from the harness's log
     const at = l => Number((/^\s*([\d.]+)\s/.exec(l) || [])[1]), log = report.log || [], round = log.find(l => / round \d+: /.test(l)), ready = log.filter(l => /→ hub: ready$/.test(l));
     const late = round && ready.length ? Math.max(...ready.map(at)) - at(round) : Infinity;

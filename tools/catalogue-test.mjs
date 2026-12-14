@@ -6,7 +6,8 @@
 //      - every note (!) it gives is one written down below, in ACCEPTED, with why it stays; any other fails, so a new
 //        one is looked at (fixed, or written down with its reason, and in the plan);
 //      - its name, type and session are what the plan says (Emberdeep a Game that plays sessions since Part C-2: hub:session
-//        1, 52in1's client 1.4.0 its first script, parallel for 1 to 4; the play file a Tech demo with none, no client in it);
+//        1, 52in1's client 1.4.0 its first script, parallel for 1 to 4, and since Part D a ghost race for 2 to 4, with
+//        hub:players 1-4; the play file a Tech demo with none, no client in it);
 //      - its lines blocks pass tools/lines.mjs --check (the hub's own checks of a block);
 //      - the play file's head is within its budget (tools/play.mjs LIMITS.head, D125: it carries the quarter's lines
 //        only); Emberdeep's, which carries every line and will carry 52in1's translations, is held to what 52in1 weighs
@@ -41,7 +42,7 @@ const ACCEPTED = [
 ];
 
 const PAGES = [
-  { id: 'emberdeep', file: 'examples/emberdeep.html', name: 'Emberdeep', type: 'Game', translated: true, session: { session: '1', client: '1.4.0', sessionMode: 'parallel', sessionPlayers: '1-4' } },
+  { id: 'emberdeep', file: 'examples/emberdeep.html', name: 'Emberdeep', type: 'Game', translated: true, session: { session: '1', client: '1.4.0', sessionMode: 'parallel', sessionPlayers: '1-4', multiplayer: 'parallel 1-4, ghost 2-4', players: '1-4' } },
   { id: 'play', file: 'index.html', name: 'my-3D2dge', type: 'Tech demo', session: { session: '0', client: null } }
 ];
 const MiB = 1024 * 1024, ENTRY_BYTES = 128 * 1024, PAGE_BYTES = 25 * MiB, LANGUAGES = 79;   // (52in1's upload.mjs, its catalogue's page, its languages but English)

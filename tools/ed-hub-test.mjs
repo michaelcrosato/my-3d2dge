@@ -17,11 +17,19 @@
 //      with no word, takes him nowhere
 //   7. time-up: the score goes within 50 ms, as hubScore says, and the banner shows
 //   8. the end: nothing sent after it, the sound muted, the loop stopped
+//   9. the ghost race (Part D; mode ghost): A draws B's hero as a ghost, his own body, named and coloured as the hub says;
+//      while B walks, A's ghost of him moves on every frame and never jumps (at most 3 px a 60th of a second); B sends 30
+//      frames a second, each compact; the ghost is in none of A's lists; B gone down to depth 2, A stops drawing him within
+//      a second and its chip knows where he is; A gone down too draws him again, and is not pushed standing in him; B
+//      falls far off and rises at the entrance: his ghost snaps there, never sliding across; frames mid-swing are compact
+//      too; a frame his ghost cannot take hides it and never stops A's world; B's finish shows on A's chip of him (✓).
+//      ?hubtest=echo outside a session (the Wanderer, Codex and Dan): the hero's ghost a second behind, his own body
+//   --ghost: only 9
 //   --measure: the round's length with the autopilot (TUNING.md, The round): ?hubtest=round,bot&seed=S offline, on a
 //      virtual clock (performance.now, Date.now and the frames move only as the test steps them, Math.random seeded, no
 //      sound: the same seed plays the same run), each seed to the King's fall; the median against hub:session-minutes.
 //      --rush: an autopilot that takes each waystone as soon as it is open (the race's other way: farm, or rush)
-//   node tools/ed-hub-test.mjs [--measure [--seeds 1,2,3,4,5] [--cap 1500] [--rush]] [-v]      (run node tools/build.mjs first)
+//   node tools/ed-hub-test.mjs [--ghost] [--measure [--seeds 1,2,3,4,5] [--cap 1500] [--rush]] [-v]   (run node tools/build.mjs first)
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
@@ -29,7 +37,7 @@ import { join, extname } from 'node:path';
 import { root } from './engine-lib.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
-const MEASURE = args.includes('--measure'), VERBOSE = args.includes('-v'), PAGE = '/examples/emberdeep.html';
+const MEASURE = args.includes('--measure'), GHOST = args.includes('--ghost'), VERBOSE = args.includes('-v'), PAGE = '/examples/emberdeep.html';
 if (!existsSync(join(root, 'examples/emberdeep.html'))) { console.error('examples/emberdeep.html is not built: node tools/build.mjs'); process.exit(2); }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const server = createServer((req, res) => {
@@ -57,12 +65,12 @@ function watchBoot() {
     .observe(document, { childList: true, subtree: true });
 }
 /** a round in the scripted hub: { tab, frames, close } once every copy is ready (nothing released) */
-async function host(seed, n, game = PAGE) {
+async function host(seed, n, game = PAGE, mode = 'parallel') {
   const context = await browser.newContext({ viewport: { width: n > 1 ? 1280 : 960, height: n > 2 ? 860 : 600 } });
   await context.addInitScript(watchBoot);
   const tab = await context.newPage(), warnings = [], errors = [];
   tab.on('console', m => { if (m.text().startsWith('[AIHub]')) warnings.push(m.text()); }); tab.on('pageerror', e => errors.push(e.message));
-  await tab.goto(`${BASE}/tools/fixtures/hub-host.html?game=${encodeURIComponent(game)}&players=${n}&mode=parallel&seed=${seed}`);
+  await tab.goto(`${BASE}/tools/fixtures/hub-host.html?game=${encodeURIComponent(game)}&players=${n}&mode=${mode}&seed=${seed}`);
   const ready = await until(() => tab.evaluate(() => window.host && host.ready && host.ready()), 40000, 100);
   const frames = await Promise.all((await tab.$$('iframe')).map(h => h.contentFrame()));
   return { tab, frames, ready: !!ready, warnings, errors, close: () => context.close(),
@@ -225,6 +233,120 @@ async function controlled() {
   await C.close();
 }
 
+// ---------- 9. the ghost race (Part D): two copies of seed 11 in ghost, and ?hubtest=echo's ghost of each character ----------
+async function ghosts() {
+  console.log('9. the ghost race (seed 11, 2 copies in ghost)');
+  const A = await host(11, 2, PAGE, 'ghost'), [fa, fb] = A.frames;
+  check('the scripted hub readies both copies of a ghost race', A.ready);
+  await A.tab.evaluate(() => host.release());
+  await until(() => ed(fa, () => __ed.HUB.now > .3), 8000);
+  const g0 = await until(() => ed(fa, () => { const g = __ed.hub.ghosts(); return g.length === 1 && Object.assign({}, g[0], { gh: undefined, own: __ed.ED.hero.rig.constructor.name, depth: __ed.ED.depth }); }), 3000);
+  check('A draws B\'s hero as a ghost on depth 1, his own body, named and coloured as the hub says', !!g0 && g0.id === 1 && g0.character === 'wanderer' && g0.body === g0.own && g0.name === 'Blue Otter' && g0.a === '1' && g0.fade === 1, JSON.stringify(g0));
+  // B walks (each way in turn, so a wall stops him for part of it at most); A records where its ghost of him is drawn,
+  // frame by frame, in pixels of the game's picture (world units at the view's zoom: A's camera may drift as it settles)
+  // (steadily: from .45 s after each key goes down, the ghost a little behind and his turn done, to its key's release; a
+  // turn itself moves him faster for a moment, each axis reaching for its speed on its own)
+  // B's own hero is recorded the same way on B's screen: two copies share one page's thread here, so each draws 30
+  // frames a second or so, and a frame's steps cover the frame before it: B himself moves up to a half again faster
+  // from one frame to the next there, his frames reach A in bunches, and A's ghost of him eases out what they say late:
+  // it may move a pixel more than he does in a frame, never stand still while he walks
+  const rec = () => { window.__gt = []; __ed.BUS.on('draw', e => { const g = __ed.HUB.me === 0 ? __ed.hub.ghosts()[0] && __ed.hub.ghosts()[0].drawn : __ed.ED.hero; if (g && window.__gt) window.__gt.push([performance.now(), g.x, g.y, g.z || 0, e.r.view.zoom || 1, __ed.HUB.now]); }); };
+  await ed(fa, rec); await ed(fb, rec);
+  const b0 = await hero(fb), walks = [];
+  for (const k of ['KeyD', 'KeyS', 'KeyA', 'KeyW']) { await key(fb, k, 'keydown'); const t0 = await ed(fb, () => __ed.HUB.now); await sleep(1100); walks.push([t0 + .45, await ed(fb, () => __ed.HUB.now)]); await key(fb, k, 'keyup'); }
+  await sleep(500);
+  const b1 = await hero(fb), motion = gt => {
+    let worst = 0, path = 0, frames = 0, steady = 0, still = 0;
+    for (let i = 1; i < gt.length; i++) {
+      const dt = (gt[i][0] - gt[i - 1][0]) / 1000, d = Math.hypot(gt[i][1] - gt[i - 1][1], gt[i][2] - gt[i - 1][2], gt[i][3] - gt[i - 1][3]);
+      if (dt <= 0) continue;
+      frames++; path += d;
+      if (walks.some(([a, b]) => gt[i - 1][5] >= a && gt[i][5] <= b)) { steady++; if (d < .05) still++; worst = Math.max(worst, d * gt[i][4] * (1 / 60) / Math.max(dt, 1 / 60)); }
+    }
+    return { worst, path, frames, steady, still };
+  };
+  const G = motion(await ed(fa, () => window.__gt.splice(0))), O = motion(await ed(fb, () => window.__gt.splice(0)));
+  check('B\'s ghost on A moves on every frame and never jumps while B walks steadily (at most about 3 px a 60th of a second, or a pixel more than B himself on his own screen)', G.steady > 30 && G.path > 80 && G.still <= O.still && (G.worst <= 3 || G.worst <= O.worst + 1),
+    `${G.frames} frames drawn (${G.steady} while he walked steadily, ${G.still} standing still; B himself ${O.still}), the most in a 60th of a second ${G.worst.toFixed(2)} px (B himself on his screen: ${O.worst.toFixed(2)}), ${G.path.toFixed(0)} world units walked (B: ${Math.hypot(b1.x - b0.x, b1.y - b0.y).toFixed(0)} from where he began)`);
+  // B swings (his basic attack, his first skill, his second slot: a skill's own spec travels as its fields, the largest
+  // frames), then the frames: about 30 a second, compact
+  for (const [k, ms] of [['KeyJ', 600], ['Digit1', 900], ['KeyL', 800]]) { await key(fb, k); await sleep(ms); }
+  const sends = await A.tab.evaluate(() => host.cells[1].posts.filter(m => m.type === 'send').map(m => ({ at: m.at, size: JSON.stringify(m.data && m.data.d).length, swing: !!(m.data && m.data.d && m.data.d.m !== undefined) })));
+  const last = sends.filter(m => m.at >= sends.at(-1).at - 3000), rate = (last.length - 1) / ((last.at(-1).at - last[0].at) / 1000), big = Math.max(...sends.map(m => m.size)), mean = sends.reduce((a, m) => a + m.size, 0) / sends.length;
+  const sw = sends.filter(m => m.swing), swBig = Math.max(0, ...sw.map(m => m.size)), walkBig = Math.max(0, ...sends.filter(m => !m.swing).map(m => m.size));
+  check('B sends its hero about 30 times a second, each frame compact, mid-swing too (at most 600 B: well under the hub\'s 16 KB and a packet\'s 1,200 B)', rate >= 27 && rate <= 33 && sw.length >= 5 && big <= 600 && mean <= 200,
+    `${rate.toFixed(1)} a second, ${mean.toFixed(0)} B on average, ${big} B at most; ${sw.length} frames mid-swing, the largest ${swBig} B (the others at most ${walkBig} B)`);
+  // a frame B's body cannot take (another build's, or a page someone changed: here A's Humanoid throws on a field of it)
+  // hides that ghost for a moment and never stops A's world; frames it can take bring the ghost back
+  await ed(fa, () => { const H = My3D2dge.Humanoid.prototype, u = H.update; window.__huUpdate = u; H.update = function (dt, s) { if (s && s.boom === 1) throw new Error('a field no body here takes'); return u.apply(this, arguments); }; });
+  await ed(fb, () => { const S = __ed.HUB, f0 = S.o.state; window.__state = f0; S.o.state = b => { const f = f0(b); return f && Object.assign(f, { boom: 1 }); }; });
+  const w0 = await ed(fa, () => ({ t: __ed.ED.t, faults: __ed.hub.ghostStats().faults }));
+  await sleep(1200);
+  const w1 = await ed(fa, () => ({ t: __ed.ED.t, faults: __ed.hub.ghostStats().faults, shown: __ed.hub.ghosts().length, errors: __ed.game.errors.length }));
+  await ed(fb, () => { __ed.HUB.o.state = window.__state; });
+  const w2 = await until(() => ed(fa, () => __ed.hub.ghosts().length === 1 && { faults: __ed.hub.ghostStats().faults }), 3000, 50);
+  await ed(fa, () => { My3D2dge.Humanoid.prototype.update = window.__huUpdate; });
+  check('a frame B\'s ghost cannot take hides it and never stops A\'s world (no error, the world steps on); good frames bring it back', w1.faults > w0.faults && w1.shown === 0 && w1.errors === 0 && w1.t - w0.t > .8 && !!w2,
+    JSON.stringify({ faults: [w0.faults, w1.faults, w2 && w2.faults], shown: w1.shown, errors: w1.errors, stepped: +(w1.t - w0.t).toFixed(2), back: !!w2 }));
+  // nothing in A's world is a ghost: nothing hits it, nothing it blocks
+  const touch = await ed(fa, () => { const G = __ed.hub.ghosts(), ED = __ed.ED, all = ED.foes.concat(ED.allies, ED.corpses); return { ghosts: G.length, inWorld: G.filter(g => all.includes(g.gh) || all.some(u => u.rig === g.gh.rig)).length, allies: ED.allies.length }; });
+  check('the ghost is no one in A\'s world (not in ED.foes, ED.allies or ED.corpses)', touch.ghosts === 1 && touch.inWorld === 0, JSON.stringify(touch));
+  // B goes down to depth 2: A stops drawing him within a second, its chip says where he is
+  const t0 = Date.now(), d0 = await ed(fa, () => __ed.hub.ghostStats().draws);
+  await ed(fb, () => __ed.descend(2));
+  const gone = await until(() => ed(fa, () => __ed.hub.ghosts().length === 0), 4000, 20), after = (Date.now() - t0) / 1000;
+  await until(() => ed(fb, () => __ed.ED.depth === 2 && __ed.ED.mode === 'level'), 8000);
+  await sleep(300);
+  const d1 = await ed(fa, () => __ed.hub.ghostStats().draws); await sleep(1000);
+  const d2 = await ed(fa, () => ({ draws: __ed.hub.ghostStats().draws, his: (() => { const tr = __ed.HUB.track(1), L = tr && tr.last; return L && L.s.a; })() }));
+  check('B gone down to depth 2: A stops drawing him within a second of frames, and draws no ghost on depth 1 after', !!gone && after <= 1.5 && d2.draws === d1 && d2.his === '2', `${after.toFixed(2)} s; frames with a ghost ${d0} -> ${d1} -> ${d2.draws}; his newest frame's area ${JSON.stringify(d2.his)}`);
+  await f0Shot(fa, 'ed-hub-ghost-chips');
+  // A follows: B's ghost is there on depth 2 (both dropped in at its entrance); A's hero overlaps it and is not pushed
+  await ed(fa, () => __ed.descend(2));
+  const back = await until(() => ed(fa, () => __ed.ED.depth === 2 && __ed.ED.mode === 'level' && __ed.hub.ghosts().length === 1 && !__ed.ED.hero.act && __ed.ED.hero.z === 0 && __ed.hub.ghosts()[0]), 10000, 50);
+  const p0 = await hero(fa); await sleep(600); const p1 = await hero(fa);
+  const sp = await ed(fa, () => { const g = __ed.hub.ghosts()[0], h = __ed.ED.hero; return g && { a: g.a, apart: Math.hypot(g.x - h.x, g.y - h.y) }; });
+  check('A on depth 2 draws B again; standing where B\'s ghost stands, A\'s hero is not pushed', !!back && !!sp && sp.a === '2' && Math.hypot(p1.x - p0.x, p1.y - p0.y) < .01, JSON.stringify({ sp, moved: Math.hypot(p1.x - p0.x, p1.y - p0.y) }));
+  await f0Shot(fa, 'ed-hub-ghost-depth2');
+  // B falls far from the entrance and rises there: A's ghost of him snaps from where he lay to the entrance (a rise is a
+  // new place in his frames' area), never sliding across the depth
+  await ed(fa, () => { window.__gt = null; window.__gr = []; __ed.BUS.on('draw', () => { const g = __ed.hub.ghosts()[0]; if (g && g.drawn) window.__gr.push([g.drawn.x, g.drawn.y, g.a]); }); });
+  const fell = await ed(fb, () => { const ED = __ed.ED, h = ED.hero, S = ED.L.start, m = ED.foes.filter(m => m.alive).map(m => [m, Math.hypot(m.x - S.x, m.y - S.y)]).filter(([, d]) => d > 80).sort((a, b) => a[1] - b[1])[0];
+    if (!m) return null; h.x = m[0].x; h.y = m[0].y; h.vx = h.vy = 0; h.inv = 0; __ed.dealDamage(h, { amount: 1e9, var: 0, crit: false, statusChance: 0 }); return { x: h.x, y: h.y, start: { x: S.x, y: S.y } }; });
+  const risen = fell && await until(() => ed(fb, () => __ed.ED.hero.alive && !__ed.ED.hero.dead && __ed.ED.round.falls === 1), 9000, 50);
+  await sleep(1200);
+  const trail = await ed(fa, () => window.__gr.splice(0));
+  const between = fell ? trail.filter(([x, y]) => { const A = fell, B = fell.start, L = Math.hypot(B.x - A.x, B.y - A.y), u = ((x - A.x) * (B.x - A.x) + (y - A.y) * (B.y - A.y)) / (L * L), off = Math.abs((x - A.x) * (B.y - A.y) - (y - A.y) * (B.x - A.x)) / L;
+    return u > .1 && u < .9 && off < 10; }) : [];
+  const areas = [...new Set(trail.map(t => t[2]))];
+  check('B falls far off and rises at the entrance: A\'s ghost of him snaps there, never sliding across (each a new place in his area)', !!fell && !!risen && !between.length && areas.length >= 2 && areas.at(-1) !== areas[0],
+    fell ? `he fell ${Math.hypot(fell.x - fell.start.x, fell.y - fell.start.y).toFixed(0)} from the entrance; areas ${areas.join(' -> ')}; ${trail.length} frames drawn, ${between.length} on the way between` : 'no foe far enough to fall beside');
+  // B finishes (depth 5, the King slain): A's chip of him says so (✓), and his own chip too; A's says the depth it is on
+  await ed(fb, () => __ed.descend(5));
+  await until(() => ed(fb, () => __ed.ED.depth === 5 && __ed.ED.mode === 'level' && !!__ed.ED.boss), 8000);
+  await ed(fb, () => { const B = __ed.ED.boss; B.spawnT = 0; __ed.dealDamage(B, { amount: 1e12, var: 0, crit: false, statusChance: 0, src: __ed.ED.hero }); });
+  const done = await until(() => ed(fa, () => { const m = __ed.hub.marks(); return m[1] === '✓' && m; }), 4000, 50), mb = await ed(fb, () => __ed.hub.marks());
+  check('B finished: A\'s chip of him says so (✓), B\'s own too; A\'s says its depth', !!done && done[0] === '▼2' && mb[1] === '✓', JSON.stringify({ A: done, B: mb }));
+  await f0Shot(fa, 'ed-hub-ghost-done');
+  check('the ghost round heard no client warning and no error, and the hub no protocol problem', !A.warnings.length && !A.errors.length && !(await A.tab.evaluate(() => host.issues())).length, [...A.warnings, ...A.errors].slice(0, 3).join(' | '));
+  await A.close();
+
+  // ?hubtest=echo outside a session: the hero's own frames a second behind, as each character's own body
+  for (const c of ['wanderer', 'codex', 'dan']) {
+    const ctx = await browser.newContext({ viewport: { width: 960, height: 600 } }), pg = await ctx.newPage(), perr = [];
+    pg.on('pageerror', e => perr.push(e.message));
+    await pg.goto(`${BASE}${PAGE}?hubtest=echo&character=${c}#depth-1`);
+    await until(() => pg.evaluate(() => window.__ed && __ed.ED.mode === 'level' && __ed.ED.hero && !__ed.ED.hero.act), 30000);
+    await pg.evaluate(() => { const h = __ed.ED.hero; h.x += 1; });
+    await pg.keyboard.down('KeyD'); await sleep(1200); await pg.keyboard.up('KeyD'); await sleep(400);
+    const e = await pg.evaluate(() => { const g = __ed.hub.ghosts()[0], h = __ed.ED.hero; return { hub: __ed.HUB.active, n: __ed.hub.ghosts().length, character: g && g.character, body: g && g.body, own: h.rig.constructor.name, behind: g ? +Math.hypot(g.x - h.x, g.y - h.y).toFixed(1) : null, drawn: !!(g && g.drawn), name: g && g.name, inWorld: g ? __ed.ED.foes.concat(__ed.ED.allies).includes(g.gh) : null }; });
+    await pg.screenshot({ path: join(root, `check-output/ed-hub-echo-${c}.png`) }).catch(() => {});
+    check(`?hubtest=echo (${c}): his ghost a second behind him, drawn as his own body, in no list of the world`, !e.hub && e.n === 1 && e.character === c && e.body === e.own && e.drawn && e.behind > 10 && !e.inWorld && !perr.length, JSON.stringify(e) + (perr.length ? ' ' + perr.slice(0, 2).join(' | ') : ''));
+    await ctx.close();
+  }
+}
+const f0Shot = (f, name) => f.page().screenshot({ path: join(root, `check-output/${name}.png`) }).catch(() => {});
+
 // ---------- --measure: the round's length with the autopilot, a virtual clock, seed by seed ----------
 // (filmstrip's repeatable clock: time moves only as the test steps it, Math.random seeded, no sound, no controller, no GPU)
 const repeatable = seed => {
@@ -273,7 +395,7 @@ async function measure() {
   check(`the slowest run fits the hub's limit (${Math.min(15, minutes * 1.5)} min)`, times.length && times.at(-1) <= Math.min(15, minutes * 1.5) * 60);
 }
 
-try { if (MEASURE) await measure(); else await controlled(); }
+try { if (MEASURE) await measure(); else { if (!GHOST) await controlled(); await ghosts(); } }
 catch (e) { problems.push('the test stopped: ' + (e.stack || e.message)); console.log('  FAIL the test stopped: ' + (e.stack || e.message).split('\n').slice(0, 4).join('\n')); }
 finally { await browser.close(); server.close(); }
 console.log(problems.length ? `\ned-hub-test: ${problems.length} FAILED in ${((Date.now() - t0) / 1000).toFixed(0)} s:\n  ` + problems.join('\n  ') : `\ned-hub-test: all checks passed in ${((Date.now() - t0) / 1000).toFixed(0)} s`);

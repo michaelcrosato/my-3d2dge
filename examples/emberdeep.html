@@ -505,13 +505,14 @@
 <meta name="hub:model" content="Claude Opus 5.5">
 <meta name="hub:effort" content="xhigh">
 <meta name="hub:harness" content="Claude Code">
+<meta name="hub:players" content="1-4">
 <meta name="hub:session" content="1">
 <meta name="hub:session-players" content="1-4">
 <meta name="hub:session-mode" content="parallel">
 <meta name="hub:session-goal" content="Descend five depths and slay the Cinder King">
 <meta name="hub:session-howto" content="WASD to move; mouse to aim; click, right click or 1–4 for skills; Space to dodge">
 <meta name="hub:session-minutes" content="10">
-<meta name="hub:multiplayer" content="parallel 1-4">
+<meta name="hub:multiplayer" content="parallel 1-4, ghost 2-4">
 <meta name="hub:dualsense" content="light bar, adaptive triggers, motion, touchpad, speaker">
 <script type="application/json" id="game-lines">
 {
@@ -3650,6 +3651,7 @@
     "round.award.king.detail": "Slew the Cinder King",
     "round.award.unbroken": "Unbroken",
     "round.award.unbroken.detail": "Slew the King without a single fall",
+    "round.echo": "Echo",
     "start.boot.line_1": "Stoking the braziers",
     "start.boot.line_2": "Whetting the longsword",
     "start.boot.line_3": "Hiding the powder kegs",
@@ -6415,6 +6417,7 @@
     "round.award.king.detail": "The line under round.award.king on the results screen: what the award was given for.",
     "round.award.unbroken": "An award's title on 52in1's results screen after an online race, given to a player who slew the Cinder King without their hero dying once in the whole race. A short title, like a medal's name.",
     "round.award.unbroken.detail": "The line under round.award.unbroken on the results screen: what the award was given for.",
+    "round.echo": "A test view of an online race's ghosts (another player's hero drawn see-through where they are): the player's own hero replayed a second behind as a ghost, this name over its head where another player's name would be. Short.",
     "start.boot.line_1": "One of the playful lines the loading screen shows, one after another, while the game sets itself up (in the manner of \"Reticulating splines\": a joke dressed as a loading step, in the -ing form). Braziers: the iron bowls of burning coals that light the dungeon.",
     "start.boot.line_2": "One of the playful lines the loading screen shows, one after another, while the game sets itself up (in the manner of \"Reticulating splines\": a joke dressed as a loading step, in the -ing form). Whetting: sharpening. The longsword is the hero's first weapon.",
     "start.boot.line_3": "One of the playful lines the loading screen shows, one after another, while the game sets itself up (in the manner of \"Reticulating splines\": a joke dressed as a loading step, in the -ing form). Powder kegs: barrels of gunpowder in the dungeon that explode when hit.",
@@ -6653,7 +6656,8 @@
     "round.award.king.detail": 40,
     "round.award.unbroken": 24,
     "round.award.unbroken.detail": 40,
-    "round.left": 16
+    "round.left": 16,
+    "round.echo": 12
   },
   "names": ["Emberdeep","Emberhold","my-3D2dge","52in1","Harrow","Seren","Cobb","Ilsa","Pip","Duchess","Bram","Finch","Wren","Codex","Dan","Scarfrunner","Emberwell","Diablo","Bastion","Zelda","Stardew Valley","Hotline Miami","Streets of Rage","DualSense","WebGPU","Claude"],
   "brief": "Emberdeep is an isometric action RPG, a fast hack-and-slash in pixel art in the manner of Diablo and Path of Exile, with no story: the hero goes down forever, one depth after another. Each depth brings exactly one new element of play (a hazard, a trap, a kind of ground, a way the monsters fight) and is named after it; past the planned depths they combine. Between descents the hero rests in Emberhold, the last lit town, whose townsfolk forge, sell, read fortunes and talk; its Lantern Quarter holds a museum of the games made on the road to Emberdeep and a workshop of the engine it is made with, my-3D2dge.\n\nThe tone is dark fantasy told plainly, with warmth and dry humour in the town. Menus, the HUD, buttons and notices are terse, often in capitals, on a small pixel screen: keep them short. Items, skills, passives, monsters, bosses and places are named with ordinary words (The Cinder King, the Wanderer, the Lantern Quarter) and are translated; the names on the list stay as written.\n\nWho speaks: Emberhold's townsfolk, each in a voice of their own, casual and friendly to the hero, whom they call you: Harrow the blacksmith, gruff and dry; Seren the mystic, calm and deadpan; Cobb the merchant, a salesman's patter full of jokes (\"the sale is also on sale\"); Ilsa the Waykeeper, who keeps the waystone, solemn; Pip, a child racing Duchess the chicken, breathless and proud; Bram of the night watch, deadpan; Finch, the town's only minstrel, whose rhymes never quite work (that is the joke); Wren, Ilsa's apprentice and the museum's curator, cheerful. Their jokes are deadpan understatement: keep the joke, in your language's own words. The game addresses the player as you, in the familiar form.\n\nThe hero is the character the player chooses: the Wanderer, a swordsman (he); Codex, a lost archive that wrote itself a soul (it); or Dan, the Brood-Scythe, a creature the deep grew (it). 52in1 is the site the game is played on; Scarfrunner and Emberwell are earlier games made with the engine, shown in the museum.\n\nThe list holds the game's own people and places, the site and the engine, and the names Settings mentions: other games, named for their cameras (Diablo, Bastion, Zelda, Stardew Valley, Hotline Miami, Streets of Rage), a game controller (DualSense), a browser's graphics (WebGPU) and an AI assistant (Claude). Bastion is also an ordinary word in item names (a fortress), and is translated there. Names from myth and legend in item names (Midas, Nyx, the Phoenix, the Hydra, the Aegis, Zephyr, the Strix, the Nosferat, the Ouroboros) are not on the list: give each the form your language usually gives it. Ember, the fire the hero's skills spend (the hero's mana), and the Ember at the heart of the passive tree are ordinary words and translated; Emberdeep and Emberhold are names. A rare monster's or a composed boss's made-up name (Gorak, Vorgath) is built from random syllables while the game runs and stays in Latin letters; the epithets and titles joined to it are lines.\n\nLines with ids starting stat. and stats. are the hero's stats, named as action RPGs such as Diablo and Path of Exile name them. A stat's name is shown after its amount in a stat line (\"+12% Increased Fire Damage\", \"+30 Maximum Life\", \"+1 to Whirlwind\") on items, passives and buffs, and alone, as a heading, in the list of the hero's totals (the amount beside it). Increased adds to the other increases of its kind (+10% and +20% Increased Damage make +30%); More multiplies the total after them (More Damage): keep the two words apart, as your language's action RPGs do. Additional means whole extra ones (Additional Projectiles). Ember is the hero's mana: the fire the hero's skills spend. The names are written in title case in English; use your language's usual capitals for a name.\n\nCodex is an it: a lost archive, a book that wrote itself a soul, so its words are a writer's and a bookbinder's (quill, folio, margin, binding, postscript, the last word). Its spells are lines with ids starting skill.cx_, each with a name, a description and two runes (variants the player picks from a spell's second rank), each rune with a name and a description. Its charge is the manuscript: each hit of Quillshot inscribes a page, and at three pages its next spell is Illuminated (stronger, shown in gold). Its dodge is the foldstep. Ember is the resource the hero spends on skills.\n\nLines with ids starting skill.dan_ are Dan's six skills, each with a name and a description (in the Skills panel, the skill bar's tooltips and the character menu), and two runes: variants of a skill the player picks from its second rank, each with a name, a description, and a short form (desc_short) added to the end of the skill's description once chosen. Dan is an it: a creature the deep grew. Its brood is the six egg sacs on its hips; a kill ripens a sac; ripe sacs hatch into broodlings (small creatures that hunt and bite) or burst in a blast. Ember is the resource the hero spends on skills; void and venom are elements (kinds of damage).\n\nSkills. The hero has six skill slots and learns skills in the Skills panel. Each skill has a name, a description, and two runes: upgrades of which one may be chosen, each with a name and a card text; while a rune is chosen, its short sentence (an id ending desc_short) is added after the skill's description, joined by a space. A {dmg} or similar blank in a description is a share of the hero's weapon damage, already formatted as a percentage (260%). Ember is the resource skills spend (a glowing orb on the HUD): attacks that generate Ember fill it. Melee skills are the hero's sword, fists and feet; spells come from his free hand, or the sword raised. Skill and rune names are short and punchy, like spell names in an action RPG.\n\nThe passive tree (the Passives panel, P) is a constellation of stars the hero lights with passive points, one a level, each touching a lit one; the Ember at its heart is where every road begins. Its regions (Might, Grace, Storm, Ember, Rime, Void, and a small Fortune pocket) are named for what they raise. Small stars each raise one stat and are named for it, said short (tree.stat.*); notables are named stars that give two or three (tree.notable.*); keystones are great stars that change a rule (passive.\u003cid>.name, its rules passive.\u003cid>.rule_\u003cn>). Once every star is lit, rings of deep stars wake past the edge, without end; a deep notable's name is an adjective and a noun picked by chance (tree.deep.name). The Skills panel (K) lists the skills by kind, ranks them 1 to 5 with skill points, and past rank 5 buys mastery ranks; a chosen rune deepens in tiers, written in Roman numerals (II, III). Hint bars, labels and buttons there are set in capitals and kept short: where a longer wording won't fit, a shorter one is shown (ids with short, mid or tv).\n\nMonster names. A monster shows its kind's name (Husk). A champion, one of a small group of elites with a blue life bar, puts its power's name before its kind: monsters.champion.name, Hasted Husk. Far down the descent a whole pack may share a word for its size: monsters.variant.name, Giant Husk. A rare elite, whose name shows in gold, is called by a made-up name of two random syllables, which stays as written in Latin letters in every language, and an epithet: monsters.elite.name, Gorak the Hollow. Each part is a line of its own so that your language can put them in its own order; a name joined from parts may read a little stiffly, and that is acceptable.\n\nBosses. A boss at every fifth depth; past the planned ones (The Cinder King, The Brood Mother, The Deep Wyrm), the game composes them: a made-up name built at random from two syllables (Vorgath, Ishemne), which stays as written in Latin letters in every language, and a title shown under it on the boss's name card (the Deep King, Eater of Light: bosses.title_*). A boss's name is shown in capitals on its name card, its title under it as written; on the boss's life bar both are in capitals, joined by a comma.\n\nLoot: items drop from monsters in five rarities, and their names are built from parts, each a line: a base (Longsword), a grade for deeper bases (Tempered Longsword), a magic item's prefix and suffix tier names (Sharp Longsword of Haste: prefixes are adjectives before the base, suffixes are phrases after it, each affix with five tiers weakest first), a rare item's two made-up words (Grim Bite), a legendary item's power before its base (Thunderstruck Longsword), a unique's own name. The patterns are item.name.*; give each the word order your language needs, and keep the parts' forms such that any part fits its pattern (an item's gender or case need not agree: these are made-up names in the manner of Diablo). Past the hand-made words the deep language makes new ones from a root and an ending (Thunderwrought, of the Rimeheart): translate the roots and endings so they join into believable made-up words. Composed legendary powers are written the same way: a moment (When you kill an enemy), an effect for each element (a nova of fire bursts from its body), a damage sentence; and a made-up name (Cinderburst).\n\nLegendary powers are named to sit before an item's base (Thunderstruck Longsword, Stormcaller's Gloves): an adjective, a possessive or a name used as one. A unique item and its own power are noun phrases shown alone (The First Blade). The tooltip's small lines are drawn in capitals in a tiny pixel font: keep them short.\n\nThe bag (inventory), the character sheet and the town's three shops: Cobb the merchant's goods, Harrow the blacksmith's forge and Seren the mystic's altar, where items are bought, sold, reforged, tempered, salvaged into materials, enchanted, transmuted and given new powers, and the stash, a chest that keeps items safe. Labels, tabs, buttons and footers are drawn in capitals in a small pixel font: keep them short. A footer is a row of hints joined by a dot, each a line of its own. The shopkeepers' lines are typed into a speech balloon, in their voices (see the brief).\n\nEach depth brings one new element of play (mech.\u003cid>.*: Powder Kegs, Rime Ice, Blood Rush), and its words are a set. name: the element itself, a thing or a group of things, on its icon in the HUD and on the level card. title: the name of the depth that brings it (The Powder Vaults). adj: an adjective for the depths past the planned ones, which are named with each of their elements' adjectives in a row before a place noun of the depth's look (depth.name.composed, \"The {adjectives} {noun}\": The Blasted, Howling Crypts); write it so it can stand before most place nouns. noun: a place noun of its own. tip: its rule and how to use it, on the level card and in its icon's tooltip. brief: the rule in about 40 letters, after its name on a combined depth's card (Powder Kegs: Struck kegs explode and set off the next.).\n\nA combined depth's card ends with a sentence on how two of its elements play together, joined from these phrases (depth.together.*): lure, where to bring a pack of monsters, a phrase of place or direction after a verb of moving (Pull packs | into a keg cluster | , then strike a keg.); act, what to do there, an order in the form that follows \"then\", which also opens \"{act} to chain kills\"; move, an order that carries monsters along, followed by a lure phrase (knock packs down a wind lane | into the water.); zone, a place to fight inside (Fight where | rune circles | and | the water | meet.). Write each phrase so it fits those sentences in your language; the game gives the sentence its capital letter. Monsters are also called foes; a pack is a group of them. Exposed is a status: an Exposed monster takes more damage.\n\nEmberhold's townsfolk talk to the hero in two ways. In a bubble over their heads: a short greeting (hi_) when the hero walks up, a farewell (bye_) when the hero leaves their shop, and calls while they work (Cobb's calls to customers, Pip's cries as he chases Duchess the chicken). A bubble is small and wraps to a few short lines: keep these as short as the English. In a talk, in the dialog box with their name and portrait: their introduction (intro) the first time, then one talk line (line_) a talk, and now and then a line with the hero's own numbers (the deepest depth reached, the hero's level, the gold carried). They speak to the hero as you; the hero is the character the player chose (the Wanderer, he; Codex or Dan, it), so a line about the hero never says he or she. A delver is one who goes down into the deep: what the townsfolk call the hero.\n\nLines with ids starting quarter. are Emberhold's Lantern Quarter: a museum (the Hall of the Road) where each game made on the road to Emberdeep stands as an exhibit, and a Workshop of the engine's labs and kits with a Notice Board of notes to try. Emberdeep, Emberhold, Ilsa and Wren are names, and my-3D2dge the engine's; the Lantern Quarter, the Hall of the Road and the Workshop are named with ordinary words and translated; versions (v0.1.0) stay as they are.\n\nSettings is a window of ordinary HTML text, not the pixel font, so it has room: its headings show in capitals by themselves. Its Tuning and Tools pages are the developer's and stay in English; only their names in the list of pages are translated.\n\nLines with ids starting engine. are the engine's own words: its pause menu, settings, controls screen, save slots, notices and key names, shown on every game made with it. Keep them short: they sit on buttons and in narrow rows."
@@ -6665,8 +6669,10 @@
      tagline (the wall has another Emberdeep); the play file (index.html) is the engine's Tech demo. 52in1's session client
      is the page's first script, right after the charset (the build pastes vendor/hub/session.js there: @hub-client, D159),
      and hub:session 1 with its hub:session-* tags and hub:multiplayer say what a round is: the Descent, raced in parallel
-     by 1 to 4 (src/emberdeep/98-hub.js; hub:session-minutes measured: TUNING.md, The round; no hub:players while only
-     parallel is named, docs/HANDOFF-52IN1.md, Part C). Its controls are the keys first, as the Couch draws them
+     by 1 to 4 or as a ghost race by 2 to 4, each seeing the others as ghosts (src/emberdeep/98-hub.js; hub:session-minutes
+     measured: TUNING.md, The round; the ghost race's goal, length and controls are parallel's, so it has no card lines of
+     its own; ghost from 2, since a ghost race of one is a parallel round: D160); hub:players 1-4, the most a ghost race
+     seats (52in1's checker asks for it once ghost is named). Its controls are the keys first, as the Couch draws them
      (INPUT in 00-core.js); hub:model, hub:effort and hub:harness the model, the effort it ran at and the tool that built
      it (D150: a run at another effort says its own); hub:dualsense what engine/modules/dualsense.js does here
      (97-rumble.js); theme-color is the light bar's ember orange, the glow of its cabinet on 52in1 (outside it the page
@@ -6713,7 +6719,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.147.1</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.148.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -6805,7 +6811,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.147.1  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.148.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -6893,7 +6899,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.147.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.148.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -21076,7 +21082,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.147.1: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.148.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -21393,7 +21399,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.147.1: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.148.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -24863,6 +24869,9 @@ function heroHit(h, scale, o = {}) {
  *                                      the paper doll wear it too
  *   rig(h, look, over)                 its body. Default: an E.Humanoid dressed from the gear (look, see heroLook) with
  *                                      `over` on top (the Echo passes spectral colors). A custom body keeps the BODY CONTRACT
+ *   ghostFields: [names]               the hero's own fields its body reads (Dan's brood, Codex's manuscript), sent with
+ *                                      each frame of a 52in1 ghost race so the other copies' ghost of him wears them too
+ *                                      (98-hub.js; a body is otherwise posed from its rig state alone)
  *   ownLayers: true                    the body animates its own dodge, potion and wounds: the Wanderer's layers (the
  *                                      somersault, the IK flask, the hand to the side, footsteps, settling the cape) are skipped
  *   clips: false                       no captured clips (96-hero-clips.js); a Humanoid hero plays them by default
@@ -25232,7 +25241,7 @@ function updateHero(h, dt, o = {}) {
     h.deadT += dt;
     if (h.deathZ) game.setZoom(h.deathZ * (1 + .3 * E.ease.outCubic(Math.min(1, h.deadT / 1.3))));   // the camera leans in on the fall (a new world entry resets the zoom)
     if (h.z > 0) { h.vz -= 520 * TUNE.gravity * dt; h.z = Math.max(0, h.z + h.vz * dt); if (!h.z) { h.vz = 0; P.dust(h.x, h.y, 0, 6, { speed: 40 }); sfx('thud', { vol: .5 }); } }
-    h.rig.update(dt, { x: h.x, y: h.y, z: h.z, facing: h.facing, pose: h.z > 1 ? null : 'die', air: h.z > 1, hurt: h.z > 1, expr: 'wince' }); return;
+    h.rig.update(dt, h.rigState = { x: h.x, y: h.y, z: h.z, facing: h.facing, pose: h.z > 1 ? null : 'die', air: h.z > 1, hurt: h.z > 1, expr: 'wince' }); return;
   }
   // regeneration, heal over time (potions)
   const s = h.stats;
@@ -25317,6 +25326,7 @@ function updateHero(h, dt, o = {}) {
   if (!act && !town && h.idleT > 5 && h.idleT % 9 < 1.4 && !rs.pose) { rs.pose = 'block'; rs.expr = null; }
   // the dodge is the rig's forward roll (state flip: a somersault about the hips, the cape and hair turned with it)
   if (h.dodgeT > 0 && !profile.ownLayers) rs.flip = 1 - h.dodgeT / dodgeTime;
+  h.rigState = rs;   // (what the body was told this step: a 52in1 ghost race sends it to the other copies, 98-hub.js hubFrame)
   if (sp === 0) { if (!h.st.freeze) h.rig.update(dt, rs); }
   else h.rig.update(dt * (h.st.chill ? .8 : 1), rs);
   if (profile.ownLayers) return;   // a body that animates its own dodge, potion and wounds (Codex) gets none of the layers below
@@ -26466,6 +26476,7 @@ def("characters", "codex", {
 		h.gear.cloak.look.colors = { cape: "#eee2b9", capeIn: "#83d7cf" };
 	},
 	rig: (h) => new CodexRig(h),
+	ghostFields: ["manuscript"], // its pages glow on its ghost in a 52in1 ghost race too (98-hub.js)
 	ownLayers: true, // the rig folds for the dodge, lifts the flask and sags when wounded on its own
 	clips: false,
 	dropIn(h, from) {
@@ -27124,6 +27135,7 @@ def('characters', 'dan', {
     h.gear.weapon.nameId = 'character.dan.kit.weapon'; h.gear.chest.nameId = 'character.dan.kit.chest'; h.gear.boots.nameId = 'character.dan.kit.boots'; h.gear.cloak.nameId = 'character.dan.kit.cloak';
   },
   rig: h => new DanRig(h),
+  ghostFields: ['brood'],   // its ripe sacs show on its ghost in a 52in1 ghost race too (98-hub.js)
   ownLayers: true,   // it skitters low for the dodge, hunches over the draught and sags when wounded on its own
   clips: false,      // its body is no person's: the captured clips are for the Humanoid
   dropIn(h, from) {   // it drops in curled, lands in a crouch and roars
@@ -48508,6 +48520,7 @@ function drawMinimap(g, r, L0, h) {
   for (const t of L0.things) if (t.mapColor && !t.dead && seenAt(t.x, t.y)) { const q = M(t.x, t.y); if (inside(q)) px.dot(g, q[0], q[1], t.mapColor); }
   for (const m of ED.foes) { if (!m.alive || Math.hypot(m.x - h.x, m.y - h.y) > 200) continue; const q = M(m.x, m.y); if (inside(q)) px.dot(g, q[0], q[1], m.boss ? '#ff5a3a' : m.elite ? '#ffd36a' : '#d8303a'); }
   if (L0.npcs) for (const n of L0.npcs) { const q = M(n.x, n.y); if (inside(q)) px.dot(g, q[0], q[1], '#ffd36a'); }
+  BUS.emit('minimap', { g, at: M, inside, big });   // (dots of its own: a 52in1 ghost race's other players, 98-hub.js)
   px.rect(g, cxm - 1, cym - 1, 3, 3, '#ffffff'); px.dot(g, cxm, cym, '#2f8f86');
   px.rect(g, x0, y0, W0, 1, '#5a4a70'); px.rect(g, x0, y0 + H0 - 1, W0, 1, '#5a4a70'); px.rect(g, x0, y0, 1, H0, '#5a4a70'); px.rect(g, x0 + W0 - 1, y0, 1, H0, '#5a4a70');
   if (!big) hot(x0, y0, W0, H0, { tip: () => [{ t: TX('hud.map'), c: GOLD }, { t: TX('hud.map.hold'), c: '#c8c0d8' }] });
@@ -52310,9 +52323,16 @@ if (DS) game.hook('input', dt => {
  * later on the wall clock, the round's clock running, with the potions he had (hubFallen); once this copy is done its
  * presses that act in the world are dropped (hubLevel: the camera, the sound, the HUD and the panels' keys stay). Nothing leaves the round (HUB.active guards UI.open's pause, death and
  * Settings, saveGame, tip, the touch bar's Menu and Portal, ?mechs; descend once the round is done).
+ * A ghost race (Part D) is the same round with company: each copy sends its hero 30 times a second (hubFrame: his
+ * depth, place and pose; about 75 bytes walking, 110 to 160 on average fighting, at most about 270), and draws every
+ * other player on its depth as their character's own body, see-through, in their seat's colour, their name over it
+ * (hubGhosts, hubDrawGhosts, hubGhostNames), a dot on the minimap: in the world's depth order but no part of it (in no
+ * list of ED's: nothing hits, blocks, targets or hears it); a frame its body cannot take hides that ghost, never this
+ * copy's world. The chips say the depth each is on, ✓ once done (hubMarks).
  * Its words are lines (98-hub.lines.json: round.*). DESIGN.md, Sessions (52in1); TUNING.md, The round.
- * Test flags (D158): ?hubtest=round&seed=S plays a round offline (E.Hub's local round), bot turns the autopilot on at
- * GO; ?hubgoal=N ends the Descent at depth N (a depth with no boss finishes at its waystone).
+ * Test flags (D158, D160): ?hubtest=round&seed=S plays a round offline (E.Hub's local round), bot turns the autopilot on
+ * at GO, echo (outside a session) draws the hero's own frames a second behind as a ghost; ?hubgoal=N ends the Descent at
+ * depth N (a depth with no boss finishes at its waystone).
  * ============================================================================= */
 const ROUND_TO = 5, ROUND_RISE = 3, ROUND_HERO = { character: 'wanderer', level: 1 };   // (measured: TUNING.md, The round)
 const ROUND_DONE_ACTS = SLOT_ACTS.concat(['dodge', 'potion', 'interact']);   // the presses dropped once this copy is done (those that act in the world)
@@ -52368,6 +52388,7 @@ function hubLevel(S0) {
     },
     update(dt) {
       if (!ED.round) return S0.update(dt);
+      hubGhosts(dt);   // (the others race on while this copy's world waits: the 3-2-1, a panel)
       if (hubGate(dt)) return;
       const R0 = ED.round, inp = game.input;
       inp.suppress('portal');   // (no way home: T, R3 and the d-pad's down open no portal)
@@ -52386,7 +52407,7 @@ function hubGate(dt) {
   const h = ED.hero, R0 = ED.round, n = Math.ceil(-HUB.now);
   updateUI(dt);
   if ((HUB.phase === 'card' || HUB.phase === 'joining') && UI.card) UI.cardT = Math.max(UI.cardT, UI.card.dur - .34);   // (shown whole: its fade-in is the first third of a second)
-  if (h && h.rig) h.rig.update(dt, { x: h.x, y: h.y, z: h.z, facing: h.facing });
+  if (h && h.rig) h.rig.update(dt, h.rigState = { x: h.x, y: h.y, z: h.z, facing: h.facing });
   if (HUB.phase === 'countdown' && n <= 3 && n !== R0.cd) { R0.cd = n; sfx('blip'); }
   return true;
 }
@@ -52447,10 +52468,287 @@ function hubFingerprint(hero = true) {
   if (hero && h) o.hero = [h.x | 0, h.y | 0, h.level, h.maxHp | 0, Object.keys(h.gear).sort().map(k => k + ':' + (h.gear[k] ? h.gear[k].base : '')), h.slots];
   return hashStr(JSON.stringify(o)).toString(16);
 }
-/** this copy's frame for the others (a ghost race, Part D): none in parallel */
-function hubFrame() { return null; }
+/* ---------- the ghost race (Part D): this copy's hero as a frame, the others' as ghosts ---------- */
+// A frame (E.Hub's state(b), 30 a second in a ghost race; ?hubtest=echo's too): { a: the area, the depth ('3'), and from
+// his first jump no step makes (a rise at the entrance) its count ('3:1'), so a ghost never slides there and one on
+// another depth is not drawn; c: the character; x, y, z, f (facing), vx, vy; then what the body was told this step
+// (h.rigState): its fields by the short names of HUB_RS (p pose, e expr, ...), a body's own by their own (Codex's
+// codexPose, Dan's dan), true as 1; m and mp an attack (its spec as an E.MOVES name, or a name and what differs, or
+// its fields; mp its swing's count x 4 + the phase (0 wind, 1 active, 2 recover) + u, so a frame read between two
+// swings never shows the old swing's strike); q, qt, qw the Wanderer's captured clip (its moment, its count x 1000 +
+// the clip's time, its weight); lw how badly hurt (the hunch); pt the potion's progress; ac an action under way; fz
+// frozen; fd the fade (a blink); w the weapon's look where it is not the body's own; h the hero's own fields the body
+// reads (the character's ghostFields: Dan's brood); ok 1 once his result is in }. Numbers to a tenth (angles and shares
+// to a hundredth), so E.Hub's Track lerps them; everything else holds until the next frame's time. About 75 bytes while
+// he walks, 110 to 160 on average in a fight, at most about 270 (mid-swing, a skill's own spec: ['', its fields]).
+// A frame comes from another copy (another build, or a page someone changed): the receiver takes only numbers and short
+// strings, never a name it builds itself (HUB_OWN), and a ghost that throws is hidden, never this copy's world stopped
+const HUB_RS = { pose: 'p', expr: 'e', stance: 'st', dash: 'ds', hurt: 'hu', air: 'ai', down: 'dn', flip: 'fl', run: 'rn' };
+const HUB_SR = Object.fromEntries(Object.entries(HUB_RS).map(([k, v]) => [v, k]));
+const HUB_KEYS = new Set(['a', 'c', 'x', 'y', 'z', 'f', 'vx', 'vy', 'm', 'mp', 'q', 'qt', 'qw', 'lw', 'pt', 'ac', 'fz', 'fd', 'w', 'h', 'ok'].concat(Object.values(HUB_RS)));
+const HUB_OWN = new Set(['x', 'y', 'z', 'vx', 'vy', 'facing', 'attack']);   // (a body's state the receiver builds itself: never a frame's field by that name)
+const HUB_SPEC = ['rel', 'a0', 'a1', 'z0', 'z1', 'reach', 'r0', 'r1', 'hand', 'plane', 'blade', 'kick', 'spin', 'lunge', 'hop', 'crouch', 'lean', 'twist', 'hold', 'danBoth'];   // (what a body reads of a move: E.MOVES' shape)
+const HUB_PHASES = ['wind', 'active', 'recover'], HUB_ECHO_COLOR = '#3b82f6';   // (?hubtest=echo's ghost: the hub's second seat's blue)
+const HUB_ECHO = HUB_TEST.has('echo') && !HUB_WAIT;
+const hubRound = (v, k = 10) => Math.round(v * k) / k, hubDepth = a => Math.max(0, parseInt(a, 10) || 0);
+const hubWord = v => typeof v === 'string' && /^[\w.:-]{1,24}$/.test(v) ? v : null;   // (a name a frame may carry: a move, a pose, a character)
+/** the sender's memory between frames (the swing and the clip it counts, his last place) and the receiver's ghosts */
+const HUB_TX = { specs: new WeakMap(), spec: null, mp: -1, swing: 0, clip: null, clips: 0, place: 0, last: null };
+const HUB_G = { ghosts: new Map(), at: -Infinity, most: 0, draws: 0, frame: 0, faults: 0, warned: new Set(), band: 0, specs: new Map(), looks: {}, echo: null };
+/** an attack's spec as a frame carries it: its E.MOVES name when it is that move, else [the name, what differs], or
+ *  ['', its fields] (once a spec object) */
+function hubSpec(sp) {
+  let ref = HUB_TX.specs.get(sp); if (ref !== undefined) return ref;
+  const base = typeof sp.name === 'string' && Object.hasOwn(E.MOVES, sp.name) ? sp.name : '', B = base ? E.MOVES[base] : {}, d = {};
+  for (const k of HUB_SPEC) { const v = sp[k]; if (v === undefined || v === B[k]) continue; if (typeof v === 'number' && isFinite(v)) d[k] = hubRound(v, 1000); else if (typeof v === 'boolean' || typeof v === 'string') d[k] = v; }
+  ref = base && !Object.keys(d).length ? base : [base, d];
+  HUB_TX.specs.set(sp, ref); return ref;
+}
+/** a frame's attack spec as a body's: one object for each (a body sees the same spec through a swing); only the move's
+ *  own fields are read from it (it came from another copy) */
+function hubUnspec(ref) {
+  const key = typeof ref === 'string' ? ref : JSON.stringify(ref), S = HUB_G.specs; let sp = S.get(key); if (sp) return sp;
+  const [base, d] = typeof ref === 'string' ? [ref, null] : Array.isArray(ref) ? ref : ['', null], name = typeof base === 'string' && Object.hasOwn(E.MOVES, base) ? base : '';
+  sp = Object.assign({ name: name || 'move', wind: .06, active: .1, recover: .18 }, name ? E.MOVES[name] : {});
+  if (d && typeof d === 'object') for (const k of HUB_SPEC) { const v = d[k]; if ((typeof v === 'number' && isFinite(v)) || typeof v === 'boolean' || (typeof v === 'string' && v.length < 12)) sp[k] = v; }
+  if (S.size > 256) S.clear();
+  S.set(key, sp); return sp;
+}
+/** a body's look with no gear (the character's own over the classic one), w its weapon's (a staff); kept per pair */
+function hubPlainLook(c, w) {
+  const key = c + ':' + (w || ''), K = HUB_G.looks; if (K[key]) return K[key];
+  const lk = heroLook({ character: c, gear: {} }); if (w) lk.weapon = w;
+  return (K[key] = lk);
+}
+/** this copy's frame for the others: its hero (the frame above), within b.bytes (else only where he is); none before
+ *  there is a hero */
+function hubFrame(b) {
+  const h = ED.hero; if (!h) return null;
+  const T = HUB_TX, s = h.rigState || { x: h.x, y: h.y, z: h.z, facing: h.facing }, depth = ED.mode === 'level' ? ED.depth : 0, z = h.z || 0, was = T.last;
+  if (was && was.depth === depth && Math.hypot(h.x - was.x, h.y - was.y, z - was.z) > 48) T.place++;   // (no step moves him 48 in a 30th of a second)
+  T.last = { depth, x: h.x, y: h.y, z };
+  const f = { a: depth + (T.place ? ':' + T.place : ''), c: h.character, x: hubRound(h.x), y: hubRound(h.y), z: hubRound(z), f: hubRound(s.facing || 0, 100), vx: Math.round(s.vx || 0), vy: Math.round(s.vy || 0) };
+  for (const k in s) {
+    if (HUB_OWN.has(k)) continue;
+    const v = s[k], n = HUB_RS[k] || (!HUB_KEYS.has(k) && /^[a-z][A-Za-z0-9]{0,23}$/.test(k) ? k : null);
+    if (!n || v == null || v === false) continue;
+    if (v === true) f[n] = 1; else if (typeof v === 'number') { if (isFinite(v) && v) f[n] = hubRound(v, 100); } else if (typeof v === 'string') f[n] = v.slice(0, 24);
+  }
+  const at = s.attack, i = at && at.spec ? HUB_PHASES.indexOf(at.phase) : -1;
+  if (i >= 0) {
+    const u = i + clamp(at.u || 0, 0, .999);
+    if (at.spec !== T.spec || u < T.mp - 1e-6) T.swing = (T.swing + 1) % 10000;   // (a new swing: another spec, or the same one begun again)
+    T.spec = at.spec; T.mp = u; f.m = hubSpec(at.spec); f.mp = hubRound(T.swing * 4 + u, 1000);
+  } else { T.spec = null; T.mp = -1; }
+  const k = h.HCL;   // (96-hero-clips.js: the Wanderer's captured moment, where the page has them)
+  if (k && k.id && k.c) {
+    if (k !== T.clip) { T.clip = k; T.clips = (T.clips + 1) % 10000; }
+    f.q = k.id; f.qt = hubRound(T.clips * 1000 + Math.min(999, k.c.loop && k.c.dur ? k.t % k.c.dur : k.t), 100); f.qw = hubRound(clamp(k.w, 0, 1), 100);
+  } else T.clip = null;
+  const low = h.maxHp && !h.dead ? clamp(1 - h.hp / h.maxHp / .35, 0, 1) : 0;
+  if (low > .005) f.lw = hubRound(low, 100);
+  if (h.potionT > 0) f.pt = hubRound(clamp(1 - h.potionT / .8, 0, 1), 100);
+  if (h.act) f.ac = 1;
+  if (h.st && h.st.freeze && !h.dead) f.fz = 1;
+  if (h.fade !== undefined && h.fade < 1) f.fd = hubRound(clamp(h.fade, 0, 1), 100);
+  const C = characterOf(h), lw = h.look && h.look.weapon;
+  if (!C.rig && typeof lw === 'string' && lw !== hubPlainLook(C.id).weapon) f.w = lw;
+  if (C.ghostFields) for (const key of C.ghostFields) { const v = h[key]; if (typeof v === 'number' && isFinite(v) && v) (f.h || (f.h = {}))[key] = hubRound(v, 100); }
+  const R0 = ED.round; if (R0 && R0.done && !R0.timeUp) f.ok = 1;   // (his result is in: the others' chips say so)
+  if (b && b.bytes > 0 && JSON.stringify(f).length > b.bytes) return { a: f.a, c: f.c, x: f.x, y: f.y, z: f.z, f: f.f, ok: f.ok };
+  return f;
+}
+/** a frame as a body's state (its rig.update's s): the short names back, an attack's spec and phase from m and mp; its
+ *  other fields only as numbers and short strings, never by a name this builds itself (HUB_OWN: a frame's attack: 'x'
+ *  would reach the body as its attack) */
+function hubRigState(s) {
+  const num = v => typeof v === 'number' && isFinite(v) ? v : 0, rs = { x: s.x, y: s.y, z: s.z, vx: num(s.vx), vy: num(s.vy), facing: num(s.f) };
+  for (const k in s) {
+    if (k === 'a' || k === 'c' || k === 'x' || k === 'y' || k === 'z' || k === 'f' || k === 'vx' || k === 'vy') continue;
+    const n = HUB_SR[k] || (!HUB_KEYS.has(k) && !HUB_OWN.has(k) && /^[a-z][A-Za-z0-9]{0,23}$/.test(k) ? k : null), v = s[k];
+    if (!n || !((typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 24))) continue;
+    rs[n] = v === 1 && (n === 'dash' || n === 'hurt' || n === 'air') ? true : v;
+  }
+  if (s.m !== undefined && typeof s.mp === 'number' && isFinite(s.mp) && s.mp >= 0) {
+    const r = s.mp - 4 * Math.floor(s.mp / 4), i = Math.min(2, Math.floor(r));
+    rs.attack = { spec: hubUnspec(s.m), phase: HUB_PHASES[i], u: r >= 3 ? 1 : clamp(r - i, 0, 1) };   // (3 and past: the last swing's end, until the next swing's frame)
+  }
+  return rs;
+}
+/** a seat's ghost body: its character's own rig (a Humanoid in the plain look, CodexRig, DanRig) on a stand-in hero
+ *  that carries only what a body reads of him; built from its own numbers (a body's constructor may draw Math.random) */
+function hubGhostBody(G, id, c, w) {
+  const C = CHARACTERS[characterId(c)], gh = { character: C.id, gear: {}, potionT: 0, hp: 1, maxHp: 1, dead: false, act: null, dodgeT: 0, woundK: 0, drinkK: 0 }, look = hubPlainLook(C.id, w), was = Math.random;
+  Math.random = E.rng(7919 + (id | 0));
+  try { gh.rig = charRig(gh, look, { colors: Object.assign({}, look.colors), seed: 7919 + (id | 0) }); } finally { Math.random = was; }
+  gh.look = look; Object.assign(G, { gh, rig: gh.rig, c, w, C, fresh: true });
+}
+/** every step (a round's, in its gate too; ?hubtest=echo's): each other player on this depth as a ghost, its body posed
+ *  from its frames as E.Hub's Track draws them (a little behind, moving on every frame), faded from half a second of
+ *  silence and hidden at 1.5 s, made afresh in a new area (a new depth, a rise). A ghost whose frames its body cannot
+ *  take (hubGhostFault) is hidden for half a second and built again: another copy's frame never stops this one */
+function hubGhosts(dt) {
+  const X = HUB_G.echo, now = X ? X.t : HUB.now;
+  if (!X && !(now - HUB_G.at >= .004)) return;   // (a frame's second step: the hub's clock has hardly moved)
+  HUB_G.at = now;
+  const depth = ED.mode === 'level' && ED.L ? ED.depth : -1, list = X ? hubEchoList() : HUB.others(), seen = new Set();
+  for (const o of list) {
+    const s = o.s; if (!s || typeof s.a !== 'string' || hubDepth(s.a) !== depth || !hubWord(s.c) || ![s.x, s.y, s.z].every(Number.isFinite)) continue;
+    const id = o.id; let G = HUB_G.ghosts.get(id);
+    if (!G) HUB_G.ghosts.set(id, G = { id });
+    seen.add(id);
+    if (G.bad !== undefined && now - G.bad < .5 && now >= G.bad) { G.shown = false; continue; }
+    try { hubGhostStep(G, o, s, now); } catch (e) { hubGhostFault(G, e, now); }
+  }
+  let n = 0;
+  for (const [id, G] of HUB_G.ghosts) { if (!seen.has(id)) G.shown = false; else if (G.shown) n++; }
+  HUB_G.most = Math.max(HUB_G.most, n);
+}
+/** one ghost's step: its body (built afresh in a new area, or for a new character or weapon), named, faded and posed */
+function hubGhostStep(G, o, s, now) {
+  const w = typeof s.w === 'string' ? hubWord(s.w) : null;
+  if (!G.rig || G.c !== s.c || G.w !== w || G.a !== s.a) hubGhostBody(G, G.id, s.c, w);
+  G.a = s.a; G.name = [...String(o.name == null ? '' : o.name)].slice(0, 12).join(''); G.color = /^#[0-9a-f]{3,8}$/i.test(o.color || '') ? o.color : '#c8c0d8';
+  G.fade = o.age <= .5 ? 1 : clamp(1.5 - o.age, 0, 1); G.fd = typeof s.fd === 'number' ? clamp(s.fd, 0, 1) : 1;
+  const step = G.fresh ? 0 : clamp(now - G.now, 0, .1); G.now = now; G.fresh = false;
+  const rs = hubRigState(s), gh = G.gh, rig = G.rig, lw = typeof s.lw === 'number' ? clamp(s.lw, 0, 1) : 0, pt = typeof s.pt === 'number' ? clamp(s.pt, 0, 1) : 1;
+  gh.x = s.x; gh.y = s.y; gh.z = s.z; gh.dead = rs.pose === 'die'; gh.hp = lw ? (1 - lw) * .35 : 1; gh.potionT = pt < 1 ? (1 - pt) * .8 : 0; gh.dodgeT = rs.dash ? 1 : 0;
+  gh.act = s.ac ? { rig: { attack: rs.attack || null } } : null;
+  if (s.h && typeof s.h === 'object' && G.C.ghostFields) for (const k of G.C.ghostFields) gh[k] = typeof s.h[k] === 'number' && isFinite(s.h[k]) ? s.h[k] : 0;
+  else if (G.C.ghostFields) for (const k of G.C.ghostFields) gh[k] = 0;
+  if (rig.o) { rig.o.hunch = lw * .3; rig.o.lean = lw * .12; }
+  hubGhostClip(G, s);
+  rig.update(s.fz ? 0 : step, rs);
+  G.shown = G.fade > 0; G.bad = undefined;
+  if (G.C.ownLayers || s.fz) return;   // (the Wanderer's layers: the flask, the hand to his wound, the cape settling)
+  if (gh.dodgeT <= 0 && gh.potionT > 0) heroDrinkPose(gh, pt); else gh.drinkK = 0;
+  heroWoundPose(gh, step, rs.pose || rs.hurt ? 0 : lw);
+  if (gh.dodgeT <= 0 && !(rs.attack && rs.attack.phase === 'active')) settleCape(rig, step, rs.hurt ? 1 : clamp(1 - Math.hypot(rs.vx, rs.vy) / 60, 0, 1));
+}
+/** a ghost that threw (posed or drawn from a frame its body cannot take): hidden, its body dropped (built again from
+ *  the next frame, half a second on), one warning a seat */
+function hubGhostFault(G, e, now) {
+  G.shown = false; G.rig = null; G.bad = now; HUB_G.faults++;
+  if (!HUB_G.warned.has(G.id)) { HUB_G.warned.add(G.id); E.warn('ed-hub-ghost-' + G.id, '98-hub.js: a ghost could not be drawn from its frames (' + String((e && e.message) || e).slice(0, 80) + '): hidden'); }
+}
+/** a Humanoid ghost's captured moment (the Wanderer's: 96-hero-clips.js), sampled at the frame's time; none where the
+ *  page has no clips or the body plays none */
+function hubGhostClip(G, s) {
+  const rig = G.rig, H = typeof HCL !== 'undefined' && HCL.lib ? HCL : null, M = H && typeof s.q === 'string' && Object.hasOwn(HCL_MOVES, s.q) ? HCL_MOVES[s.q] : null;
+  const c = M && rig instanceof E.Humanoid && G.C.clips !== false && typeof s.qt === 'number' ? H.lib.clip(M.clip) : null;
+  if (!c) { if (rig.mocap) rig.mocap = null; return; }
+  if (rig.HCL !== H.lib) { Mocap.drive(rig, H.lib); rig.HCL = H.lib; }
+  const t = clamp(s.qt - 1000 * Math.floor(s.qt / 1000), 0, c.dur || 0);
+  rig.mocap = H.lib.sample(c, t, G.pose || (G.pose = new Float32Array(H.lib.P * 3)));
+  rig.mocapW = E.ease.inOut(clamp(typeof s.qw === 'number' ? s.qw : 1, 0, 1)); rig.mocapMask = M.mask || null; rig.mocapBlade = false;
+}
+/** the ghosts in the world (BUS draw): each body see-through and tinted with its seat's colour, a faint shadow, in the
+ *  world's depth order but no part of it: drawn by itself into a canvas of its own and laid into the frame (r.queue, not
+ *  r.actor: an actor hides what stands behind it from the hero's x-ray, and a ghost on his spot showed him as his own
+ *  silhouette), so nothing picks it and it hides no one. Lit like any body, and under the canvas lighting laid in once
+ *  more over the dark (r.queue's emissive: drawn again after the darkness, lighting nothing; the glow mask keeps a wall
+ *  or a body in front of it, his own hero too, as it was), so a ghost outside the hero's light still shows, at 3/5 of its
+ *  strength in it; not while the glow mask is off (95-perf.js, a slow device: it would cover them). Under GPU lighting it
+ *  writes nothing into the info image (lit like what stands behind it, its seat's colour never read as a glow). Its name
+ *  over it, with the HUD (hubGhostNames) */
+const HUB_CV = { w: 256, h: 256, ax: 128, ay: 184 };   // (room for a body at the closest zoom: Dan's raised scythes)
+const HUB_GLOW = .3;   // (the share of a ghost laid in again over the dark: with the lit one, half its strength where the light is full)
+function hubDrawGhosts(r) {
+  if (!HUB_G.echo && ED.round) hubGhosts(0);   // (posed again for the moment it is drawn: a frame's steps run in a burst at its start)
+  const on = [...HUB_G.ghosts.values()].filter(G => G.shown && G.fade > 0 && G.rig), fr = ++HUB_G.frame;
+  if (on.length) HUB_G.draws++;
+  const glow = !r.gpu && game.lights.on && r.glowMask !== false, lit = glow ? 1 - .5 / (1 - HUB_GLOW) : .5;   // (the two passes together: 1 - (1 - lit) x (1 - HUB_GLOW) = .5; with no glow mask, a glow would cover what stands in front)
+  for (const G of on) {
+    const rig = G.rig, gh = G.gh, x = rig.x, y = rig.y, z = rig.z || 0, k = G.fade * G.fd;
+    G.drawn = { x, y, z, n: HUB_G.draws, at: typeof performance !== 'undefined' ? performance.now() : 0 };
+    r.shadow(x, y, 5.5, .3 * k, undefined, ED.L && ED.L.map ? ED.L.map.groundAt(x, y, 4.5, z) : 0);
+    if (!r.visible(x, y, z, 60)) continue;
+    let pass = 0;
+    r.queue(x, y, z, g => {
+      const main = g === r.ctx; if ((!main && r.gpu) || G.rig !== rig) return;   // (GPU lighting's info pass: nothing of the ghost goes into it; a body that threw this frame: hidden)
+      const a = g.globalAlpha;
+      try {
+        const cv = hubGhostPaint(G, rig, gh, r, fr), [sx, sy] = r.w(x, y, z);
+        g.globalAlpha = a * k * (!main ? 1 : !glow ? .5 : pass++ ? HUB_GLOW : lit);   // (not the frame: the canvas lighting's glow mask, the ghost's whole shape)
+        g.drawImage(cv, Math.round(sx) - HUB_CV.ax, Math.round(sy) - HUB_CV.ay);
+      } catch (e) { hubGhostFault(G, e, G.now); } finally { g.globalAlpha = a; }
+    }, { bias: -.05, emissive: glow });   // (behind a body on the same spot: his own hero, where every seat begins)
+  }
+  if (on.length && !UI.hideHud) hubGhostNames(r, on);
+}
+/** a ghost's body in its own canvas, once a frame (the lit pass and the glow's take the same): drawn plain, then 45% of
+ *  its seat's colour over its own shading */
+function hubGhostPaint(G, rig, gh, r, fr) {
+  const V = HUB_CV; if (G.cvAt === fr && G.cv) return G.cv;
+  const cv = G.cv || (G.cv = E.mkCanvas(V.w, V.h)), c = G.cg || (G.cg = E.ctx2d(cv));
+  G.cvAt = -1; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, V.w, V.h); c._c = null;
+  try {
+    rig.draw(c, V.ax, V.ay, r.view); drawFlask(gh, c, V.ax, V.ay, r.view);
+    c.globalCompositeOperation = 'source-atop'; c.globalAlpha = .45; c.fillStyle = G.color; c.fillRect(0, 0, V.w, V.h);
+  } finally { c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c._c = null; }
+  G.cvAt = fr; return cv;
+}
+/** the ghosts' names (an overlay, with the HUD): over each body, in its seat's colour, the nearest the camera first and
+ *  each further one moved a row up or down off the names already placed; faded out within a few steps of the hero (every
+ *  seat starts and rises on his spot: a name there read as his own), dimmed where it crosses his body, kept below the
+ *  round's clock and chips (HUB_G.band, the frame before's) and off the minimap */
+function hubGhostNames(r, on) {
+  const h = ED.hero, nf = UI_tf({ align: 'center', outline: '#0c0818' }), lh = E.font.lineHeight(nf) + 1, zm = (r.view && r.view.zoom) || 1, F = UI.frame;
+  const meets = (b, q) => !!q && b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1];
+  let hb = null;
+  if (h && h.rig) { const [fx, fy] = r.w(h.x, h.y, h.z || 0), [, ty] = r.w(h.x, h.y, (h.z || 0) + (characterOf(h).head || 26) * ((h.rig.o && h.rig.o.size) || 1)); hb = [fx - 9 * zm, Math.min(ty, fy) - 2, fx + 9 * zm, fy + 2]; }
+  const fw = r.W - (F.l || 0) - (F.r || 0), mt = (F.t || 0) + 4 + HUD_under(), mm = ED.L && !game.input.down('map') ? [(F.l || 0) + fw - 79, mt - 1, (F.l || 0) + fw - 3, mt + 55] : null;
+  const lo = ED.round ? HUB_G.band : 0, names = [];
+  for (const G of on) {
+    const R = G.rig, gz = R.z || 0; if (!G.name || !r.visible(R.x, R.y, gz, 20, 40, 40)) continue;
+    const near = h ? Math.hypot(R.x - h.x, R.y - h.y, gz - (h.z || 0)) : Infinity, al = clamp(G.fade * 1.4, 0, 1) * clamp((near - 10) / 14, 0, 1);
+    if (al <= .02) continue;
+    const [sx, sy] = r.w(R.x, R.y, gz + (G.C.head || 26) * ((R.o && R.o.size) || 1) + 6), w = E.font.width(G.name, nf), x0 = Math.round(sx) - Math.ceil(w / 2) - 1;
+    names.push({ s: G.name, c: E.shade(G.color, .35), al, x: Math.round(sx), y: Math.round(sy) - 8, x0, x1: x0 + w + 2, foot: r.w(R.x, R.y, gz)[1] });
+  }
+  names.sort((a, b) => b.foot - a.foot);
+  const placed = [];
+  for (const N of names) {
+    let y0 = Math.max(N.y, lo);
+    if (meets([N.x0, y0, N.x1, y0 + lh], mm)) y0 = mm[3] + 1;
+    N.y = y0;
+    for (const k of [0, -1, 1, -2, 2, 3]) { const t = y0 + k * lh, b = [N.x0, t, N.x1, t + lh]; if (t >= lo && !meets(b, mm) && !placed.some(q => meets(b, q))) { N.y = t; break; } }
+    placed.push(N.box = [N.x0, N.y, N.x1, N.y + lh]);
+  }
+  if (names.length) r.overlay(g => {
+    const clip = out => { g.save(); g.beginPath(); if (out) g.rect(-8, -8, r.W + 16, r.H + 16); g.rect(hb[0], hb[1], hb[2] - hb[0], hb[3] - hb[1]); g.clip('evenodd'); g._c = null; };
+    for (const N of names) {
+      const say = a => px.blend(g, a, 'normal', () => E.font.text(g, N.s, N.x, N.y, N.c, nf));
+      if (!meets(N.box, hb)) { say(N.al); continue; }
+      try { clip(true); say(N.al); } finally { g.restore(); g._c = null; }
+      try { clip(false); say(N.al * .3); } finally { g.restore(); g._c = null; }   // (across his body: faint)
+    }
+  });
+}
+/** ?hubtest=echo, outside a session: the hero's own frames, 30 a second on the world's clock, through JSON as a hub
+ *  carries them, into an E.Hub.Track read a second behind: his ghost follows him, for filmstrips and tests */
+function hubEchoStep(dt) {
+  const X = HUB_G.echo; X.t += dt;
+  for (let k = X.pace.due(X.t); k > 0; k--) { const f = hubFrame({ bytes: 16320, n: ++X.n, t: X.t }); if (f) X.track.push(X.t, JSON.parse(JSON.stringify(f)), X.t, X.n); }
+  hubGhosts(dt);
+}
+function hubEchoList() { const X = HUB_G.echo, s = X.track.view(X.t - .9); return s ? [{ id: 1, name: TX('round.echo'), color: HUB_ECHO_COLOR, s, age: 0 }] : []; }
+if (HUB_ECHO) { HUB_G.echo = { t: 0, n: 0, pace: new E.Hub.Pace(30, 30), track: new E.Hub.Track({ delay: .1, area: 'a', angles: ['f'], snap: 64 }) }; BUS.on('step', e => hubEchoStep(e.dt)); }
+/** the ghosts as tests read them: [{ id, name, character, a, x, y, z, fade, drawn }], and how many were seen at once */
+const hubGhostList = () => [...HUB_G.ghosts.values()].filter(G => G.shown).map(G => ({ id: G.id, name: G.name, character: G.c, body: G.rig && G.rig.constructor.name, a: G.a, x: G.rig.x, y: G.rig.y, z: G.rig.z, at: G.now, fade: G.fade, drawn: G.drawn || null, gh: G.gh }));
+const hubGhostStats = () => ({ most: HUB_G.most, draws: HUB_G.draws, shown: hubGhostList().length, faults: HUB_G.faults });
 /** a round's time as m:ss.t (5:42.3), in the player's digits and decimal mark */
 const hubClock = s => { const t = Math.max(0, Math.floor(s * 10 + 1e-6)); return NUM(Math.floor(t / 600)) + ':' + E.lang.num((t % 600) / 10, { minimumIntegerDigits: 2, minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }); };
+/** each seat's mark on its chip in a ghost race (in HUB.players' order; '' in parallel, or for a seat gone or unheard
+ *  for 3 s): '✓' once its result is in (the others' from their newest frame's ok), else the depth it is on, '▼3' */
+function hubMarks() {
+  const R0 = ED.round, now = HUB.now;
+  return HUB.players.map(p => {
+    if (HUB.mode !== 'ghost' || p.left || !R0) return '';
+    const tr = p.id === HUB.me ? null : HUB.track(p.id), L = tr && tr.last, heard = !!(L && L.s && now - tr.heard <= 3), d = p.id === HUB.me ? ED.depth : heard ? hubDepth(L.s.a) : 0;
+    return (p.id === HUB.me ? R0.done && !R0.timeUp : heard && L.s.ok === 1) ? '✓' : d > 0 ? '▼' + NUM(d) : '';
+  });
+}
 /** the round's HUD over the world: the clock, the 3-2-1 and GO, a rise's count, the seats' chips, the banner once this
  *  copy is done (in the HUD's frame, under the panels) */
 function hubDraw(r) { r.overlay(g => { const f = HUD_in(g, r); try { hubHud(g, f); } finally { HUD_out(g); } }); }
@@ -52467,25 +52765,32 @@ function hubHud(g, r) {
     E.font.text(g, last ? CAPS(TX('round.left', { time: hubClock(left) })) : hubClock(R0.done ? R0.stop : now), cx, top, last ? '#ffb347' : '#fff2c4', O);
   }
   // one chip a seat (with others in the round): its colour, its name from the hub (text, never HTML), greyed once gone;
-  // in the gap the boss bar keeps, between the place's name (top left: UI.hudLeftW) and the minimap. A row that does not
-  // fit takes the tiny font, then shorter names, then two rows
-  const P = HUB.players;
+  // in a ghost race the depth each is on (▼3: this copy's own, the others' from their newest frame), a ✓ once its result
+  // is in; in the gap the boss bar keeps, between the place's name (top left: UI.hudLeftW) and the minimap. A row that
+  // does not fit takes the tiny font, then shorter names, then two rows (a ghost race, whose depths take room: two rows
+  // before a name is cut)
+  const P = HUB.players; let band = top + (now >= 0 ? E.font.lineHeight() : 0);
   if (P.length > 1) {
-    const lx = 5 + (UI.hudLeftW || 0) + 6, rx = W - 84, room = rx - lx;
-    const lay = (font, cut) => P.map(p => { const s = [...String(p.name)].slice(0, cut).join(''); return { p, s, w: 9 + E.font.width(s, font) }; }), wide = row => row.reduce((a, c) => a + c.w, -3);
-    let font = {}, chips = lay(font, 12);
-    if (wide(chips) > room) { font = { font: 'tiny' }; for (const cut of [12, 8, 6]) if (wide(chips = lay(font, cut)) <= room) break; }
-    const half = Math.ceil(chips.length / 2), rows = wide(chips) <= room ? [chips] : [chips.slice(0, half), chips.slice(half)], tiny = !!font.font, lh = E.font.lineHeight(font) + 1;
+    const lx = 5 + (UI.hudLeftW || 0) + 6, rx = W - 84, room = rx - lx, ghost = HUB.mode === 'ghost';
+    const deep = hubMarks();
+    const lay = (font, cut) => P.map((p, i) => { const s = [...String(p.name)].slice(0, cut).join(''), d = deep[i], nw = E.font.width(s, font); return { p, s, d, nw, w: 9 + nw + (d ? 3 + E.font.width(d, font) : 0) }; }), wide = row => row.reduce((a, c) => a + c.w, -3);
+    const half = Math.ceil(P.length / 2), fits = (cs, two) => two ? Math.max(wide(cs.slice(0, half)), wide(cs.slice(half))) <= room : wide(cs) <= room;
+    let font = {}, chips = lay(font, 12), two = false, cut = 12;
+    if (!fits(chips)) { font = { font: 'tiny' }; for ([cut, two] of ghost ? [[12, false], [12, true], [8, true], [6, true]] : [[12, false], [8, false], [6, false], [6, true]]) if (fits(chips = lay(font, cut), two)) break; }
+    const rows = two ? [chips.slice(0, half), chips.slice(half)] : [chips], tiny = !!font.font, lh = E.font.lineHeight(font) + 1;
     rows.forEach((row, i) => {
       let x = Math.round(clamp(cx - wide(row) / 2, lx, Math.max(lx, rx - wide(row)))); const y = top + 11 + i * lh;
-      for (const { p, s, w } of row) {
-        const gone = !!p.left;
+      for (const { p, s, d, nw, w } of row) {
+        const gone = !!p.left, tf = Object.assign({ shadow: '#05040a', outline: false }, font);
         px.rect(g, x, y + (tiny ? 1 : 2), 4, 4, gone ? '#4a4558' : p.color || '#c8c0d8');
-        E.font.text(g, s, x + 6, y, gone ? '#6a6478' : p.id === HUB.me ? '#ffffff' : '#c8c0d8', Object.assign({ shadow: '#05040a', outline: false }, font));
+        E.font.text(g, s, x + 6, y, gone ? '#6a6478' : p.id === HUB.me ? '#ffffff' : '#c8c0d8', tf);
+        if (d) E.font.text(g, d, x + 9 + nw, y, d === '✓' ? '#8fe3a0' : '#ffd36a', tf);
         x += w;
       }
     });
+    band = top + 11 + rows.length * lh;
   }
+  HUB_G.band = (UI.frame.t || 0) + band + 1;   // (the ghosts' names keep below it: hubGhostNames, the next frame)
   // a fall: the count to the rise
   if (h && h.dead && !R0.done) { const n = Math.ceil(ROUND_RISE - (wallClock() - (h.deadAt || 0))); if (n > 0) E.font.text(g, CAPS(TX('round.rising', { count: n })), cx, Math.round(H * .3), '#ffd36a', O); }
   // this copy is done: how it ended, the time, and that the others still play
@@ -52507,7 +52812,11 @@ BUS.on('levelStart', e => {
 BUS.on('kill', e => { if (ED.round && e.tgt && e.tgt.team === 'foe') ED.round.kills++; });
 BUS.on('bossDown', () => { if (ED.round && !ED.round.done && ED.depth === HUB_GOAL) hubFinish(); });
 BUS.on('levelClear', e => { if (ED.round && !ED.round.done && ED.depth === HUB_GOAL && !(e.L.rec && e.L.rec.boss)) hubFinish(); });
-BUS.on('draw', e => { if (ED.round && !UI.hideHud) hubDraw(e.r); });
+BUS.on('draw', e => { if (ED.round || HUB_ECHO) hubDrawGhosts(e.r); if (ED.round && !UI.hideHud) hubDraw(e.r); });
+BUS.on('minimap', e => {   // the others on this depth on the minimap: a dot in each seat's colour, where his ghost is drawn
+  if (!ED.round && !HUB_ECHO) return;
+  for (const G of HUB_G.ghosts.values()) { if (!G.shown || !G.rig || !(G.fade > 0)) continue; const q = e.at(G.rig.x, G.rig.y); if (e.inside(q)) px.rect(e.g, Math.round(q[0]) - 1, Math.round(q[1]) - 1, 2, 2, G.color); }
+});
 HUB.on('start', () => { if (ED.mode === 'level' && ED.L) playSong(ED.L.theme.music || 'deep'); });
 HUB.on('play', () => { if (!ED.round) return; sfx('chime'); if (HUB_TEST.has('bot')) botOn(ED.hero, true); });
 HUB.on('time-up', () => { const R0 = ED.round; if (R0 && !R0.done) { R0.done = true; R0.timeUp = true; R0.stop = Math.min(HUB.now, HUB.limit || HUB.now); if (ED.hero) ED.hero.inv = 1e9; } });
@@ -52553,7 +52862,7 @@ game.debug = {
 };
 /* a handle for tools, tests and the curious: window.__ed */
 window.__ed = { TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR, CHARACTERS, CodexRig, charRig, checkRig, CHAR_STATES, CHAR_VIEWS, LOT_dollRig, characterSaveKey, characterOf, selectCharacter, useSlot, skillCtx, skillRank, startGame, loadHeroOrNew, dressHero, reviveHero, game, ED, REG, UI, DIFF, OPT, CONTROL, DEV, actionLabel, applyControls, devTravel, devStep, devSpawn, menuGo, chooseView, resetCamera, applyPixels, BUS, FX, SLOW, slowMo, levelCardInfo, comboAt, spawnMonster, spawnPack, spawnBoss, makeItem, equip, recipe, buildLevel, descend, goTown, TOWN, saveGame, newHero, computeStats, gainXp, dealDamage, heroHit, RNG, GAL, galItems, galOpen, galReset, talk, bot: on => botOn(ED.hero, on !== false), botRun, BOT_RUN,
-  HUB, hub: { fingerprint: hubFingerprint, frame: hubFrame, score: hubScore, stats: hubStats, seeded: hubSeeded } };
+  HUB, hub: { fingerprint: hubFingerprint, frame: hubFrame, score: hubScore, stats: hubStats, seeded: hubSeeded, ghosts: hubGhostList, ghostStats: hubGhostStats, marks: hubMarks } };
 })();
 
 </script>

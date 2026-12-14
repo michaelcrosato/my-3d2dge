@@ -16,7 +16,8 @@
     "round.award.king": "Kingslayer",
     "round.award.king.detail": "Slew the Cinder King",
     "round.award.unbroken": "Unbroken",
-    "round.award.unbroken.detail": "Slew the King without a single fall"
+    "round.award.unbroken.detail": "Slew the King without a single fall",
+    "round.echo": "Echo"
   },
   "notes": {
     "round.progress": "In an online race on 52in1 (several players, each on their own device, racing down the same depths): the line the site's scoreboard shows beside this player while the race runs, how far down they are and how many monsters they have slain. {depth} is a number (which depth: 3), {count} the monsters slain. Very little room.",
@@ -35,7 +36,8 @@
     "round.award.king": "An award's title on 52in1's results screen after an online race, given to a player who slew the Cinder King (the race's goal, a boss). A short title, like a medal's name.",
     "round.award.king.detail": "The line under round.award.king on the results screen: what the award was given for.",
     "round.award.unbroken": "An award's title on 52in1's results screen after an online race, given to a player who slew the Cinder King without their hero dying once in the whole race. A short title, like a medal's name.",
-    "round.award.unbroken.detail": "The line under round.award.unbroken on the results screen: what the award was given for."
+    "round.award.unbroken.detail": "The line under round.award.unbroken on the results screen: what the award was given for.",
+    "round.echo": "A test view of an online race's ghosts (another player's hero drawn see-through where they are): the player's own hero replayed a second behind as a ghost, this name over its head where another player's name would be. Short."
   },
   "max": {
     "round.progress": 24,
@@ -47,6 +49,7 @@
     "round.award.king.detail": 40,
     "round.award.unbroken": 24,
     "round.award.unbroken.detail": 40,
-    "round.left": 16
+    "round.left": 16,
+    "round.echo": 12
   }
 }
