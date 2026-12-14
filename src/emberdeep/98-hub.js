@@ -284,7 +284,7 @@ function hubFrame(b) {
   if (!C.rig && typeof lw === 'string' && lw !== hubPlainLook(C.id).weapon) f.w = lw;
   if (C.ghostFields) for (const key of C.ghostFields) { const v = h[key]; if (typeof v === 'number' && isFinite(v) && v) (f.h || (f.h = {}))[key] = hubRound(v, 100); }
   const R0 = ED.round; if (R0 && R0.done && !R0.timeUp) f.ok = 1;   // (his result is in: the others' chips say so)
-  const g = MOV_ghost(s); if (g) f.g = g;   // (the move his body is in: 24-moves.js)
+  const g = MOV_ghost(s, h.head); if (g) f.g = g;   // (the move his body is in: 24-moves.js)
   if (b && b.bytes > 0 && JSON.stringify(f).length > b.bytes) return { a: f.a, c: f.c, x: f.x, y: f.y, z: f.z, f: f.f, ok: f.ok };
   return f;
 }
@@ -299,7 +299,7 @@ function hubRigState(s) {
     if (!n || !((typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 24))) continue;
     rs[n] = v === 1 && (n === 'dash' || n === 'hurt' || n === 'air') ? true : v;
   }
-  if (s.g !== undefined) Object.assign(rs, MOV_unghost(s.g));   // (a ghost wears his move's pose: 24-moves.js)
+  if (s.g !== undefined) Object.assign(rs, MOV_unghost(s.g, hubWord(s.c) ? CHARACTERS[characterId(s.c)].head : 26));   // (a ghost wears his move's pose, a keg in its hands too: 24-moves.js)
   if (s.m !== undefined && typeof s.mp === 'number' && isFinite(s.mp) && s.mp >= 0) {
     const r = s.mp - 4 * Math.floor(s.mp / 4), i = Math.min(2, Math.floor(r));
     rs.attack = { spec: hubUnspec(s.m), phase: HUB_PHASES[i], u: r >= 3 ? 1 : clamp(r - i, 0, 1) };   // (3 and past: the last swing's end, until the next swing's frame)
@@ -349,7 +349,7 @@ function hubGhostStep(G, o, s, now) {
   else if (G.C.ghostFields) for (const k of G.C.ghostFields) gh[k] = 0;
   if (rig.o) { rig.o.hunch = lw * .3; rig.o.lean = lw * .12; }
   hubGhostClip(G, s);
-  rig.update(s.fz ? 0 : step, rs);
+  rig.update(s.fz ? 0 : step, rs); G.rs = rs;   // (its state: a keg in its hands is painted from it, hubGhostPaint)
   G.shown = G.fade > 0; G.bad = undefined;
   if (G.C.ownLayers || s.fz) return;   // (the Wanderer's layers: the flask, the hand to his wound, the cape settling)
   if (gh.dodgeT <= 0 && gh.potionT > 0) heroDrinkPose(gh, pt); else gh.drinkK = 0;
@@ -414,7 +414,7 @@ function hubGhostPaint(G, rig, gh, r, fr) {
   const cv = G.cv || (G.cv = E.mkCanvas(V.w, V.h)), c = G.cg || (G.cg = E.ctx2d(cv));
   G.cvAt = -1; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, V.w, V.h); c._c = null;
   try {
-    rig.draw(c, V.ax, V.ay, r.view); drawFlask(gh, c, V.ax, V.ay, r.view);
+    rig.draw(c, V.ax, V.ay, r.view); drawFlask(gh, c, V.ax, V.ay, r.view); G.keg = MOV_paintHeld(c, rig, V.ax, V.ay, r.view, G.rs, G.C.head);   // (a keg in its hands: 24-moves.js)
     c.globalCompositeOperation = 'source-atop'; c.globalAlpha = .45; c.fillStyle = G.color; c.fillRect(0, 0, V.w, V.h);
   } finally { c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c._c = null; }
   G.cvAt = fr; return cv;
@@ -466,7 +466,7 @@ function hubEchoStep(dt) {
 function hubEchoList() { const X = HUB_G.echo, s = X.track.view(X.t - .9); return s ? [{ id: 1, name: TX('round.echo'), color: HUB_ECHO_COLOR, s, age: 0 }] : []; }
 if (HUB_ECHO) { HUB_G.echo = { t: 0, n: 0, pace: new E.Hub.Pace(30, 30), track: new E.Hub.Track({ delay: .1, area: 'a', angles: ['f'], snap: 64 }) }; BUS.on('step', e => hubEchoStep(e.dt)); }
 /** the ghosts as tests read them: [{ id, name, character, a, x, y, z, fade, drawn }], and how many were seen at once */
-const hubGhostList = () => [...HUB_G.ghosts.values()].filter(G => G.shown).map(G => ({ id: G.id, name: G.name, character: G.c, body: G.rig && G.rig.constructor.name, a: G.a, x: G.rig.x, y: G.rig.y, z: G.rig.z, at: G.now, fade: G.fade, drawn: G.drawn || null, gh: G.gh }));
+const hubGhostList = () => [...HUB_G.ghosts.values()].filter(G => G.shown).map(G => ({ id: G.id, name: G.name, character: G.c, body: G.rig && G.rig.constructor.name, a: G.a, x: G.rig.x, y: G.rig.y, z: G.rig.z, at: G.now, fade: G.fade, drawn: G.drawn || null, gh: G.gh, rs: G.rs || null, keg: G.keg || null, cv: G.cv || null }));   // (rs: the state its body wears; keg: where its painting has a keg in its hands, cv that painting: 24-moves.js)
 const hubGhostStats = () => ({ most: HUB_G.most, draws: HUB_G.draws, shown: hubGhostList().length, faults: HUB_G.faults });
 /** a round's time as m:ss.t (5:42.3), in the player's digits and decimal mark */
 const hubClock = s => { const t = Math.max(0, Math.floor(s * 10 + 1e-6)); return NUM(Math.floor(t / 600)) + ':' + E.lang.num((t % 600) / 10, { minimumIntegerDigits: 2, minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }); };
@@ -546,8 +546,9 @@ function hubHud(g, r) {
 }
 /* ---------- a moment (Part F): its rules each step, its end, its HUD ---------- */
 /** a moment each step (91-attract.js sceneScene.update, after the world's): nothing before GO or once this copy's result
- *  is in; a fall fails it; the waystone (0.7 s on it), its boss's fall or its blasts (foes slain by kegs he set off:
- *  91-reel.js) clear it as the spec's win says; at the limit a moment to survive is cleared, any other failed */
+ *  is in; a fall fails it; the waystone (0.7 s on it), its boss's fall, its blasts (foes slain by kegs he set off:
+ *  91-reel.js) or its tosses (foes slain by kegs he threw and by those they set off: 24-moves.js) clear it as the spec's
+ *  win says; at the limit a moment to survive is cleared, any other failed */
 function momentStep(c) {
   const R0 = ED.round, h = ED.hero; if (!R0 || !R0.moment || R0.done || !HUB.playing || !c || !c.S.moment) return;
   const M = c.S.moment, win = String(M.win || ''), L0 = ED.L;
@@ -555,6 +556,7 @@ function momentStep(c) {
   if (win === 'waystone' && L0 && L0.exit && L0.exitT > .7) { sfx('portal'); SCN_ascend(h); return momentEnd(true); }
   if (win === 'boss' && c.bossAt) return momentEnd(true);
   if (win.startsWith('blasts:') && c.blasts >= +win.slice(7)) return momentEnd(true);
+  if (win.startsWith('tosses:') && MOV.tossKills >= +win.slice(7)) return momentEnd(true);   // (foes slain by the kegs he threw: 24-moves.js)
   if (HUB.limit > 0 && HUB.now >= HUB.limit) return momentEnd(M.verb === 'survive');
 }
 /** this copy's moment is over: cleared or failed, its result sent once (result({ won }): E.Hub puts the hub's clock in as
@@ -569,10 +571,10 @@ function momentEnd(won) {
   sfx(R0.won ? 'chime' : 'blip');
 }
 /** a moment's goal in the player's language (moment.<id with _>.goal, 91-reel.lines.json; in English its hub:moment
- *  tag's GOAL word for word): its {count} the blasts it asks for, or its seconds */
+ *  tag's GOAL word for word): its {count} the blasts or tosses it asks for, or its seconds */
 function momentGoal(id) {
   const M = REG.scene[id] && REG.scene[id].moment, w = String((M && M.win) || '');
-  return TX('moment.' + id.replace(/-/g, '_') + '.goal', { count: w.startsWith('blasts:') ? +w.slice(7) : M ? M.secs : 0 });
+  return TX('moment.' + id.replace(/-/g, '_') + '.goal', { count: w.startsWith('blasts:') || w.startsWith('tosses:') ? +w.slice(7) : M ? M.secs : 0 });
 }
 /** the seconds of a moment as its clock shows them, counting down (0:24.3) */
 const momentLeft = () => Math.max(0, HUB.limit - Math.max(0, HUB.now));
@@ -588,7 +590,8 @@ function momentHud(g, r) {
   // where they would not fit: a language whose letters are taller); the goal steps aside for a boss's name card shown
   // low (it names him, where the goal would be)
   const show = M && now < 2 && !R0.done, goal = show ? CAPS(momentGoal(R0.moment)) : '', gh = show ? E.font.wrap(goal, W - 24).length * E.font.lineHeight() : 0;
-  const foot = hubCount(g, r, (UI.barTop !== undefined ? UI.barTop : H - 24) - 3 - gh);
+  const pr = UI.overBar !== undefined && (String((M && M.win) || '').startsWith('tosses:') || (!MOV.off && !!UI.prompt));   // (the prompt's line kept clear: the keg toss's Lift the keg shows from its first second, and a prompt may show in any moment; with ?moves=off only in a moment won by throws, the others as before Part G)
+  const foot = hubCount(g, r, Math.min(UI.barTop !== undefined ? UI.barTop : H - 24, pr ? UI.overBar - 1 : Infinity) - 3 - gh);
   if (show && !low) { const a = now < 1.5 ? 1 : clamp((2 - now) / .5, 0, 1); px.blend(g, a, 'normal', () => E.font.text(g, goal, cx, foot, '#fff2c4', Object.assign({ wrap: W - 24 }, O))); }
   // the time left, counting down from the moment's seconds; frozen once done
   let y = top;
@@ -598,7 +601,8 @@ function momentHud(g, r) {
   }
   // a count's progress: foes blown up
   const win = String((M && M.win) || '');
-  if (M && win.startsWith('blasts:') && now >= 0) { const N = +win.slice(7), k = Math.min(c.blasts || 0, N); E.font.text(g, CAPS(TX('moment.powder_vaults.progress', { count: k, goal: NUM(N) })), cx, y, k >= N ? '#8fe3a0' : '#ffd36a', O); y += lh; }   // (one keg's blast may slay more than he still needs: the count stops at its goal)
+  const tossed = win.startsWith('tosses:');
+  if (M && (win.startsWith('blasts:') || tossed) && now >= 0) { const N = +win.slice(7), k = Math.min((tossed ? MOV.tossKills : c.blasts) || 0, N); E.font.text(g, CAPS(TX(tossed ? 'moment.keg_toss.progress' : 'moment.powder_vaults.progress', { count: k, goal: NUM(N) })), cx, y, k >= N ? '#8fe3a0' : '#ffd36a', O); y += lh; }   // (one keg's blast may slay more than he still needs: the count stops at its goal)
   HUB_G.band = (UI.frame.t || 0) + y + 1;
   // this copy is done: CLEARED or FAILED, and that the others still play
   if (R0.done) {

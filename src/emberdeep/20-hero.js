@@ -128,15 +128,19 @@ function heroReact(hit) {
  *  down). The body holds that facing on the floor (it no longer swings round after the cursor). A quick fall: the body
  *  hits the floor in ~0.16 s, lies until t, then gets up through the engine's get-up (E.ACTIONS.getUp: he sits up, comes
  *  to one knee and stands, ~0.45 s), and from 60% of t a dodge cuts it short: a tech roll straight off the floor. (A full
- *  second flat from a trash monster read as sluggish) */
+ *  second flat from a trash monster read as sluggish.) The hero's moves (24-moves.js): the blow throws him off his feet,
+ *  a short hop with the shove (MOV_hop, TUNE.knockHop), and once he is up he blinks, untouchable for TUNE.hurtInv
+ *  (MOV_mercy); a move that keeps him off the floor takes the blow as a flinch (noDown). With ?moves=off: as before */
 function knockDown(h, t = .45) {
+  if (h.act && h.act.noDown) return;   // (afloat or hanging: a flinch only: 24-moves.js)
   const f = h.hitA !== undefined ? h.hitA : h.facing; h.facing = f;
-  let up = null;
-  startAction(h, { name: 'down', cancel: false, moveK: 0, face: f, rig: { down: 1 }, update(dt) {
+  let up = null, z = 0, vz = MOV_hop(h);   // (thrown off his feet: the hop's speed; 0 with ?moves=off, or with a drop or deep water along the shove)
+  startAction(h, { name: 'down', cancel: false, moveK: 0, face: f, z: 0, rig: { down: 1 }, update(dt) {
     this.t += dt; this.cancel = this.t >= t * .6; h.inv = Math.max(h.inv, .2);
+    if (vz || z > 0) { vz -= 520 * TUNE.gravity * dt; z = Math.max(0, z + vz * dt); if (!z) vz = 0; this.z = z; this.rig = { down: 1, hurt: z > 0 }; }   // (in the air he flinches; down, flat)
     if (this.t < t) return true;
     if (!up) { up = new E.Action('getUp', { body: h, speed: 1.8 }); up.update(.22 / 1.8); }   // (he already lies flat: from its 'sit')
-    const going = up.update(dt); this.rig = up.rigState(); return going;
+    const going = up.update(dt); this.rig = up.rigState(); if (!going) MOV_mercy(h); return going;
   } });
 }
 /** the killing blow has weight: a long hard stop, a red flash, a heavy shake, then the world crawls (slow motion for a
@@ -422,7 +426,7 @@ function drawHero(h, r) {
   const ghost = h.dodgeT > 0 && t - h.lastGhost > .04; if (ghost) h.lastGhost = t;
   const tint = statusTint(h), fl = h.flash > 0 ? ['#ffe6d8', .3] : tint;
   r.actor(h.x, h.y, h.z, (g, ox, oy) => { h.rig.draw(g, ox, oy, view); drawFlask(h, g, ox, oy, view); if (h.drawExtra) h.drawExtra(g, ox, oy, view); },
-    { xray: HERO_XRAY, alpha: h.dead ? 1 : h.fade !== undefined ? h.fade : 1, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: actGhost(h, ghost) });
+    { xray: HERO_XRAY, alpha: h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h), flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: actGhost(h, ghost) });
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);
   if (h.act && h.act.draw) h.act.draw(r);
   // his own light: h.lightR / h.lightI let mechanics (the dark) and gear change it

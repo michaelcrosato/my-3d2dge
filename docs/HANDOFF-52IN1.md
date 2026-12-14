@@ -1,9 +1,9 @@
 # Handoff: Emberdeep on 52in1
 
-> **Status (2026-12-14, at v0.151.2):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1), C (the module
+> **Status (2026-12-14, at v0.152.0):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1), C (the module
 > C-1, v0.145.0; Emberdeep's parallel round C-2, v0.147.0), D (the ghost race, v0.148.0), E (scenes, the attract mode
 > as clips, ?noui: v0.149.0) and F (moments: v0.150.0) are done; G is under way (G-1, the hero's idle poses: v0.151.0;
-> G-2 built on a branch), then H to L in order, the language fixes last. **Handed off:** [Handoff](#handoff-2026-12-14-at-v01512)
+> G-2, knocks and kegs: v0.152.0), then H to L in order, the language fixes last. **Handed off:** [Handoff](#handoff-2026-12-14-at-v01512)
 > says where every part stands, on main or on a branch, and the designs and notes of the parts left are
 > `docs/HANDOFF-52IN1-G.md`, `-HI.md`, `-J.md`, `-KL.md` and `-NOTES.md`. Written at v0.143.0 (`79b7e33c`) from
 > 52in1's three standards as published that day (AI Hub Session Protocol v1, client 1.4.0; AI Hub Catalogue v1; AI Hub
@@ -31,7 +31,11 @@ and the shared world, which both stand on it.
 The work stopped here to be picked up by another session. Everything it built is on GitHub: what landed is on main,
 and each part built but not landed is a branch of its own on origin, one WIP commit holding the part's whole work.
 
-**On main:** Parts A to F, and G-1 (the rows of [Progress](#progress)); and three fixes found along the way: v0.148.1
+**First, before anything else:** G-2 (v0.152.0) was merged before its pre-push suites finished, at the owner's word
+(D176). Run the full `npm test` on main first; fix forward in a version of its own whatever it finds (or revert G-2
+where the fix is not quick).
+
+**On main:** Parts A to F, G-1 and G-2 (the rows of [Progress](#progress)); and three fixes found along the way: v0.148.1
 (a signed number reads the right way round right to left; `ed-words --ids` holds every line to it), v0.148.2 (the bag's
 powers list keeps clear of its buttons; the language suite's bag the same every run) and v0.151.1 (the suites'
 wall-clock checks hold on a busy machine).
@@ -40,7 +44,6 @@ wall-clock checks hold on a busy machine).
 
 | Part | Where it is | Its brief |
 | --- | --- | --- |
-| G-2, knocked off his feet, and kegs in hand | branch `claude/52in1-part-g2` (`da97865e`): built, reviewed (16 findings, all fixed or recorded), its final suites not yet run | [HANDOFF-52IN1-G.md](HANDOFF-52IN1-G.md); its notes: [HANDOFF-52IN1-NOTES.md](HANDOFF-52IN1-NOTES.md) |
 | G-3, swimming; G-4, the void (ledges, ropes, zip lines, landing rolls) | not started | [HANDOFF-52IN1-G.md](HANDOFF-52IN1-G.md), sections 4.4 to 4.8 and 8 |
 | H-1a, several heroes in one world, under the hood | branch `claude/52in1-part-h1a` (`e5ed26f0`): built, reviewed (19 findings, 18 fixed; the 19th is H-1b's) | [HANDOFF-52IN1-HI.md](HANDOFF-52IN1-HI.md); its notes, with the census and a rebase guide: [HANDOFF-52IN1-NOTES.md](HANDOFF-52IN1-NOTES.md) |
 | H-1b, the party's rules; H-2, joining; H-3, versus; I, split screen | not started | [HANDOFF-52IN1-HI.md](HANDOFF-52IN1-HI.md), section 10 |
@@ -546,6 +549,19 @@ swimming, G-4 the void (ledges, ropes, zip lines, landing rolls).
   are the same, and for Codex and Dan at once from a calm pose too. The Wanderer's Ember Bolt cast within a fifth of a
   second of a calm pose leaves from where the Humanoid's easing has his hand (up to 8 units after the pant): D174, the
   owner's call.
+- **G-2 (v0.152.0).** A crushing blow throws him off his feet (a short hop with the shove, `TUNE.knockHop`; none toward a
+  drop or deep water until G-4's catch) and, once up, he blinks, untouchable for `TUNE.hurtInv`. By an unlit powder keg,
+  Lift the keg (interact, the touch Use button): he lifts it over his head, carries it (`TUNE.carrySpeed`) and throws it
+  with interact or any skill toward his aim (the assist's foe or the crowd where he has none; a ring shows where), 38 and
+  his width to `TUNE.kegThrow` away, bursting on the first foe past that, a wall or where it lands; a roll, a flask,
+  another action or leaving the level sets it down unlit, a heavy hit lit. The Wanderer, Codex and Dan each hold and
+  heave it in poses of their own (three new rows of `CHAR_STATES`, the gallery's Thrown, Carry and Throw), a ghost
+  carries one (`g` code 4). The Powder Vaults' clip throws one into a pack once its bolts have done their work; the ninth
+  moment, `keg-toss` (throw 25), asks six foes of three waves of husks to be blown up by thrown kegs and the kegs they set
+  off (TUNING.md, Moments). The autopilot never lifts a keg, so the balance runs differ only by the knock: 18 runs (three heroes, seeds
+  1 to 6), 14 the same to the second, every total within 10%, no new death; the design's bar per depth is not met where
+  one knockdown forks a run (the Wanderer's seeds 1 and 5, Codex's seed 1: depth 5 64 to 183 s), so D175 holds G-2 to
+  the totals and says why.
 
 ## Part H. Heroes together on one device: same-screen co-op and versus
 
@@ -644,7 +660,7 @@ their lines and pushes. Until then the package waits with its checks passed, and
 | D. Ghost | v0.148.0 (`d7e9b588`) | ghost 2-4 and `hub:players` 1-4 in the head (D160: not the plan's 1-4); each copy sends its hero 30 times a second (`hubFrame`: about 75 B walking, 110 to 160 B on average fighting, at most about 270 B) and draws the others on its depth as their own bodies, see-through, in their seats' colours, named, a dot on the minimap, never part of the world (`r.queue`, not an x-ray occluder; seen in the dark, lighting nothing); a rise or a descent snaps a ghost; the chips say each seat's depth, ✓ once done; a frame a ghost cannot take hides it, never stops the copy; `?hubtest=echo`. 52in1's harness passes ghost at 2, 3 and 4 and the host leaving at 3 on the poor network, every copy sending 30 a second and drawing the n - 1 others; `tools/ed-hub-test.mjs` 9 holds the rest |
 | E. Scenes, attract clips, ?noui | v0.149.0 (`f9af7458`) | E-1 and E-2 as one version: `def('scene')` and its runner (`91-attract.js`), twelve clips (`91-reel.js`), the attract mode after 10 s idle, `window.attract`, `?noui`, `#scene/<id>`; `tools/ed-reel-test.mjs`, `tools/ed-attract-test.mjs`; D161 to D168 |
 | F. Moments | v0.150.0 (`36815fd2`) | eight moments (`91-reel.js`; DESIGN.md, Sessions (52in1)), each the same every round but for the hero's stand (one of six vetted, by the round's seed), its hero measured (TUNING.md, Moments: the autopilot as a player clears each in 11 or 12 seeds of 12, a hero left alone fails every one but those to survive); the head's eight `hub:moment` tags, `moments 1-4`; `?moment=ID`; 52in1's harness passes moments at 1 and 2 and the host leaving, every moment played; D169 to D171 |
-| G. The hero's new moves | G-1 v0.151.0 (`e2b86def`); G-2 on branch `claude/52in1-part-g2` | G-1, lively, poses (`src/emberdeep/24-moves.js`): teeter, balance, pant, the head's look, the idling and sitting in town, for the Wanderer, Codex and Dan, the body's poses only when calm; `checkRig` holds every body to the moves; a ghost wears them; `?moves=off`; `tools/ed-moves-test.mjs`; the balance runs the same to the last byte, a cast from a pose in a fight the same; the Wanderer's cast the moment after a calm pose is D174 (the owner's call); D172 to D174. G-2 to G-4 to come |
+| G. The hero's new moves | G-1 v0.151.0 (`e2b86def`), G-2 v0.152.0 | G-1, lively, poses (`src/emberdeep/24-moves.js`): teeter, balance, pant, the head's look, the idling and sitting in town, for the Wanderer, Codex and Dan, the body's poses only when calm; `checkRig` holds every body to the moves; a ghost wears them; `?moves=off`; `tools/ed-moves-test.mjs`; the balance runs the same to the last byte, a cast from a pose in a fight the same; the Wanderer's cast the moment after a calm pose is D174 (the owner's call); D172 to D174. G-2, knocked off his feet and kegs in hand: the hop and the mercy, a keg lifted, carried and thrown, the Powder Vaults' clip's throw, the `keg-toss` moment; D175. G-3 and G-4 to come |
 | H. Same screen | | |
 | I. Split screen | | |
 | J. Shared world | | |

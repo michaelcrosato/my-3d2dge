@@ -49,7 +49,11 @@
  *                          (with sit: dozing off), teeter (1: a drop ahead, -1: behind; a new side turned over
  *                          smoothly), balance (arms out along a beam), pant (out of breath, bent over). An action, a
  *                          roll or a blow (attack, dash, hurt, down, pose 'cast', a skill's own key) empties their
- *                          weights at once, for the same reason: a skill fires from the hand a pose was moving (D174)
+ *                          weights at once, for the same reason: a skill fires from the hand a pose was moving (D174).
+ *                          G-2: hold ([ahead, up, half its width, its height] from the feet, world units: a keg in
+ *                          both hands, on its sides while it is low, under it over the head; the keg is drawn
+ *                          between hand('L') and hand('R')), toss (0..1 with hold: the throw, the hands swung from
+ *                          overhead forward and down); and down with hurt and z over 0: thrown off its feet
  *   draw(g, ox, oy, view)  draw it with its feet at screen (ox, oy) (E.charView(view) keeps faces readable in steep views)
  *   drawSmear(r, smear)    its weapon trail this step (it may draw nothing); drawPortrait(g, x, y, size) a bust for menus
  *   kick(v)                a jolt (squash, recoil): blows, landings, swings
@@ -107,7 +111,10 @@ const CHAR_STATES = [
   // the hero's moves (24-moves.js), G-1 lively: every body shows each (not words: the states' labels)
   ['look about', { lookAt: { yaw: .9, pitch: 0 } }, .6, { look: true }], ['stretch', { stretch: 1 }, .6, { move: true }], ['tap', { pose: 'hips', tap: true }, .6, { move: true, vs: { pose: 'hips' } }],   // (not words: the states' labels)
   ['sit', { sit: true }, 1, { move: true }], ['doze', { sit: true, doze: true }, 1.5, { move: true, vs: { sit: true } }], ['teeter', { teeter: 1, expr: 'shout' }, .6, { move: true }],   // (not words: the states' labels)
-  ['balance', { balance: true, vx: 30 }, .6, { move: true, vs: { vx: 30 } }], ['out of breath', { pant: true }, .8, { move: true }]   // (not words: the states' labels)
+  ['balance', { balance: true, vx: 30 }, .6, { move: true, vs: { vx: 30 } }], ['out of breath', { pant: true }, .8, { move: true }],   // (not words: the states' labels)
+  // G-2: knocked off its feet, a keg in its hands and thrown (not words: the states' labels)
+  ['thrown', { down: 1, hurt: true, z: 8 }, .3, { move: true }], ['carry', { hold: [.5, 30, 5, 12] }, .6, { move: true }],   // (not words: the states' labels)
+  ['throw', { hold: [.5, 30, 5, 12], toss: .6 }, .3, { move: true, vs: { hold: [.5, 30, 5, 12] } }]   // (not words: the states' labels)
 ];
 const CHAR_MOVED = ['hipC', 'shC', 'head', 'handL', 'handR'], CHAR_FEET = ['footL', 'footR'];   // (the joints a move must stir: CHAR_STATES' move rows; the feet where a body has them)
 const CHAR_VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side'];

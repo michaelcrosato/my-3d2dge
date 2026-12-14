@@ -64,8 +64,14 @@ const GAL_POSES = [
   // the hero's moves (24-moves.js): what he does left alone, at an edge, on a narrow bridge, out of breath
   ...[['look_about', t => ({ lookAt: { yaw: 1.1 * Math.sin(t * 1.2), pitch: .15 * Math.sin(t * .7) } })], ['stretch', t => ({ stretch: E.ease.inOut(clamp(1.5 - 1.5 * Math.cos(t * 1.4), 0, 1)) })],
     ['foot_tap', { pose: 'hips', tap: true }], ['sit', { sit: true }], ['doze', { sit: true, doze: true }],
-    ['teeter', { teeter: 1, expr: 'shout', lookAt: { yaw: 0, pitch: -.55 } }], ['balance', { balance: true, run: .45, lookAt: { yaw: 0, pitch: -.32 } }], ['out_of_breath', { pant: true }]].map(([id, st]) => GAL_pose(id, st).concat(true))
+    ['teeter', { teeter: 1, expr: 'shout', lookAt: { yaw: 0, pitch: -.55 } }], ['balance', { balance: true, run: .45, lookAt: { yaw: 0, pitch: -.32 } }], ['out_of_breath', { pant: true }],
+    // G-2: thrown off his feet (the hop, on his back, up again), a keg carried over his head, and one lifted and thrown
+    ['thrown', t => { const c = t % 2.6, z = c < .27 ? 70 * c - 260 * c * c : 0; return { down: c < 1.9 ? 1 : 0, hurt: z > 0, z: Math.max(0, z), expr: z > 0 ? 'wince' : null }; }],
+    ['carry', () => ({ hold: [.5, GAL_up(), 5, 12], run: .45 })],
+    ['throw', t => { const c = t % 2.4, e = E.ease.inOut(clamp((c - .1) / .3, 0, 1)); return c < 1.1 ? { hold: [lerp(9, .5, e), GAL_up() * e, 5, 12] } : c < 1.34 ? { hold: [.5, GAL_up(), 5, 12], toss: (c - 1.1) / .24 } : {}; }]].map(([id, st]) => GAL_pose(id, st).concat(true))
 ];
+/** a keg's height over the gallery's hero's feet, held over his head (24-moves.js: his head and 4) */
+function GAL_up() { return ((ED.hero && ED.hero.head) || 26) + 4; }
 /* ---- MOVES: [name, caption, what plays, its address]. The set: a stone block (climbs, the hop) and a low wall (the vault), drawn
  * with r.box; the hero is moved by E.Action alone (galMove holds him where it puts him, on top of the block too). A
  * caption's {key:interact} is filled as it is drawn ---- */
@@ -263,9 +269,9 @@ const galleryScene = {
     }
     if (GAL.reel === 3) {   // poses: the rig alone
       const p = GAL_POSES[GAL.cur] || GAL_POSES[0], ps = typeof p[1] === 'function' ? p[1](GAL.t) : p[1], st = Object.assign({ x: h.x, y: h.y, z: 0, vx: 0, vy: 0, facing: Math.PI / 2 + Math.sin(GAL.t * .5) * .8 }, ps);
-      if (ps.down) st.down = GAL.t % 4 < 2.2 ? 1 : 0;
+      if (ps.down && typeof p[1] !== 'function') st.down = GAL.t % 4 < 2.2 ? 1 : 0;   // (a row of its own time keeps its own)
       if (ps.pose === 'die' && GAL.t > 3.5) galReset();
-      h.rig.update(dt, st); h.facing = st.facing; if (MOV_capeFree(GAL, st, dt)) settleCape(h.rig, dt, .3);   // (not under a move's pose: 24-moves.js)
+      h.rig.update(dt, st); h.rigState = st; h.facing = st.facing; if (MOV_capeFree(GAL, st, dt)) settleCape(h.rig, dt, .3);   // (not under a move's pose: 24-moves.js; the state it was told: a keg in his hands is drawn from it)
       for (const b of ED.L.torches) b.t += dt;
     } else worldStep(dt, { canAct: false, gallery: true });
     // keep the show on the stage: the hero near his mark, monsters leashed to the circle (kiters and flyers wander off otherwise)

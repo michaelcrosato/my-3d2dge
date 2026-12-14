@@ -2,7 +2,8 @@
 // all of them: its entry is complete and its body keeps the contract (checkRig); it is picked in the character menu
 // and keeps its own save; it moves and dodges; every starting skill casts and one at least hurts; every shared skill
 // works with its body and its Echo keeps that body; it arrives in a depth, drinks, is knocked down, dies and is revived;
-// it shows on the paper doll, the title and in the gallery; it plays in every view and on a phone held upright.
+// it takes the hero's moves (knocked off its feet, a keg lifted, carried and thrown: src/emberdeep/24-moves.js); it shows
+// on the paper doll, the title and in the gallery; it plays in every view and on a phone held upright.
 // Usage: node tools/ed-character-test.mjs [--character codex | --all] [--page examples/emberdeep.html] [--out dir] [--quick]
 //   --all (the default) tests every registered character; --quick skips the shared skills and the phone.
 // Run node tools/build.mjs first (npm test does). Screenshots and results.json go to check-output/character-<id>.
@@ -212,6 +213,30 @@ for (const C of list) {
       must(!(await finiteRig(page)).length, 'its joints are not numbers in death');
       await key(page, 'Enter');
       await page.waitForFunction(() => __ed.ED.mode === 'town' && __ed.ED.hero.alive, null, { timeout: 10000 }).catch(() => { throw new Error('it was not revived in town'); });
+    });
+
+    // the hero's moves (src/emberdeep/24-moves.js; G-2): MOV.stage at depth 1, its body finite all through, no error
+    await check('takes the moves: knocked off its feet, a keg lifted, carried and thrown', async () => {
+      await page.evaluate(() => __ed.descend(1));
+      await page.waitForFunction(() => __ed.ED.mode === 'level' && __ed.ED.hero && !__ed.ED.hero.act && __ed.ED.hero.z === 0, null, { timeout: 10000 });
+      const r = await page.evaluate(() => {
+        const X = __ed, h = X.ED.hero, g = X.game, out = {}, bad = () => Object.keys(h.rig.J).filter(k => h.rig.J[k] && !h.rig.J[k].every(Number.isFinite));
+        const run = (s, each) => { for (let i = 0; i < Math.ceil(s * 60); i++) { g.hitstop = 0; g._step(1 / 60); if (i % 6 === 0) g._frame(); if (each) each(); } };
+        X.ED.foes.length = 0; X.DEV.god = true; run(.2);
+        let zmax = 0; out.knock = X.MOV.stage('knock'); run(1.4, () => { zmax = Math.max(zmax, h.z); }); out.zmax = +zmax.toFixed(1); out.up = !h.act; out.bad = bad();
+        out.carry = X.MOV.stage('carry'); run(.5); out.held = !!(h.act && h.act.name === 'MOV_carry'); out.bad = out.bad.concat(bad());
+        if (h.act) h.act.throwAt = [h.x + Math.cos(h.facing) * 60, h.y + Math.sin(h.facing) * 60];
+        let flew = false; run(1.2, () => { if (X.MOV.flying.length) flew = true; }); out.thrown = flew && !h.act; out.bad = out.bad.concat(bad());
+        X.DEV.god = false; return Object.assign(out, { errors: g.errors.slice() });
+      });
+      await page.screenshot({ path: out + '/moves.png' });
+      must(r.knock && r.zmax > 3 && r.up, 'a crushing blow did not throw it off its feet and up again: ' + JSON.stringify(r));
+      must(r.carry && r.held, 'it did not lift a keg: ' + JSON.stringify(r));
+      must(r.thrown, 'it did not throw the keg: ' + JSON.stringify(r));
+      must(!r.bad.length, 'its joints are not numbers in the moves: ' + r.bad.join(', '));
+      must(!r.errors.length, 'the game threw: ' + r.errors.join('; '));
+      await page.evaluate(() => __ed.goTown());
+      await page.waitForFunction(() => __ed.ED.mode === 'town', null, { timeout: 10000 });
     });
 
     await check('plays in every view', async () => {

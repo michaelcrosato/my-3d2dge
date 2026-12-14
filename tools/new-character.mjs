@@ -98,7 +98,7 @@ class ${Rig} {
     this.C = { robe: '#3a4a7a', trim: '#e0c070', face: '#1a1426', eye: '#bff6ff', glow: '#8fe0ff', metal: '#dce8f1', hilt: '#e0c070' };
     this.t = Math.random() * 10; this.phase = 0; this.facing = 0; this.x = this.y = this.z = 0;
     this.run = this.fold = this.fall = this.lift = this.wave = this.guard = this.hurt = this.swing = this.recoil = 0;
-    this.lv = { stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0 }; this.drop = 1; this.headYaw = 0;   // the hero's moves (24-moves.js)
+    this.lv = { stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0, hold: 0, toss: 0 }; this.drop = 1; this.headYaw = 0; this.kh = [8, 0, 5, 12]; this.tossP = 0;   // the hero's moves (24-moves.js)
     this.J = {}; this.state = {}; this.trail = [];
     this.update(0, {});
   }
@@ -126,6 +126,7 @@ class ${Rig} {
     // head turned to a lookAt (MOV_lookYaw: radians, + to its right), eased too
     const lv = this.lv, busy = !!(st || s.dash || s.hurt || s.down || s.pose === 'cast');
     if (s.teeter) this.drop = approach(this.drop, s.teeter < 0 ? -1 : 1, dt * 6);
+    if (s.hold && s.hold.length) this.kh = s.hold; if (s.toss > 0) this.tossP = +s.toss;   // (a keg: the last hold given, and how far through the throw)
     for (const k in lv) { const to = k === 'stretch' ? clamp(+s.stretch || 0, 0, 1) : k === 'doze' ? (s.sit && s.doze ? 1 : 0) : s[k] ? 1 : 0; lv[k] = approach(lv[k], to, dt * (busy && to < lv[k] ? 30 : 5)); }
     this.headYaw = approach(this.headYaw, MOV_lookYaw(this, s), dt * 8);
     // the strike: the right hand draws back in the wind-up, sweeps across in the strike, returns in the recovery
@@ -148,6 +149,10 @@ class ${Rig} {
     J.handR[0] -= 2 * mv.tap; J.handL[1] -= 6 * mv.balance; J.handR[1] += 6 * mv.balance;
     for (const [k, x, z] of [['shC', 2, -2], ['head', 3, -3]]) { J[k][0] += x * mv.pant + (x - 1) * dr * mv.teeter; J[k][2] += z * mv.pant; }
     J.head[0] += 1 * mv.doze; J.head[2] -= 2.5 * mv.doze;
+    // a keg (hold: [ahead, up, half its width, its height] from the feet): the hands on its sides while it is low, under
+    // it over the head; a throw swings them forward and down (24-moves.js draws the keg between the hands)
+    if (mv.hold > 0) { const kh = this.kh, ov = clamp((kh[1] / ((this.hero && this.hero.head || 26) + 4) - .55) / .2, 0, 1); for (const [k, sd] of [['handL', -1], ['handR', 1]]) J[k] = E.V3.lerp(J[k], E.V3.lerp([kh[0], sd * (kh[2] + 1), kh[1] + kh[3] * .45], [kh[0] + .5, sd * 3, kh[1]], ov), mv.hold); }
+    if (mv.toss > 0) { const e = 1 - (1 - this.tossP) * (1 - this.tossP), a = 1.6 - 2.05 * e; for (const [k, sd] of [['handL', -1], ['handR', 1]]) J[k] = E.V3.lerp(J[k], [1 + Math.cos(a) * 10, sd * 3.5, top + 4 + Math.sin(a) * 10], mv.toss); }
     if (mv.sit > 0) for (const k in J) if (k !== 'bladeDir') J[k][2] = Math.max(1, J[k][2] - 5 * mv.sit);
     if (f > 0) { const a = f * 1.45, c = Math.cos(a), sn = Math.sin(a); for (const k in J) if (k !== 'bladeDir') { const p = J[k]; J[k] = [p[0] * c - p[2] * sn, p[1], Math.max(1, p[0] * sn + p[2] * c)]; } }
     this.J = J;

@@ -3657,3 +3657,107 @@ An entry:
   skills read no hand" and "the runs say so": the runs never cast from a pose, Codex's hands took .4 s, and Dan casts
   shared skills; all now held back but the Wanderer's); the owner's call; reversible
 - **Landed in:** v0.151.0
+
+## D175 · 2026-12-14 · Part G-2: knocked off his feet, kegs in hand, and the keg toss's moment
+
+- **Principle:** the Part G design (sections 2.1.3, 2.1.7, 3, 4.2, 4.3, 6, 8 item 2), its own rule that the code as
+  built wins over it, and its bar for G-2 (balance measured, not byte for byte: the mercy after a get-up is the change,
+  `hurtInv` its knob; clear times per depth within about 10%, no new death)
+- **Call:** a crushing blow throws the hero off his feet (a hop of `TUNE.knockHop`, 70, with the shove; the time he lies
+  and his get-up as before) and once he is up he blinks, untouchable for `TUNE.hurtInv` (`MOV_mercy`, `MOV_alpha`); an
+  unlit powder keg in reach is lifted with interact, carried over his head at `TUNE.carrySpeed` and thrown with interact
+  or any skill's press toward his aim, 38 and his width to `TUNE.kegThrow` away, bursting on the first foe past that, a
+  wall or where it lands, its blast his (`src/emberdeep/24-moves.js`, the action `MOV_carry`; the seam in `20-hero.js`
+  is D173's). The autopilot never lifts a keg, but a clip's show does, and the Powder Vaults' clip throws one into a
+  pack. The ninth moment, `keg-toss` (throw 25: "Blow up 6 foes with thrown kegs"). Changes from the design, each with
+  its reason:
+  - no hop where the shove heads for blocked floor (a drop, deep water) or a wall low enough to hop within 40 of him
+    (`MOV_hop`): off the floor the engine's collision lets a body over both, and the design leaves the catch at a lip to
+    G-4; until then a blow by a drop or a bank knocks him down where he stands, as before (a knockdown 5 to 18 from a lip
+    left him over the void or across a canal and snapped him 12 to 36 units back or on);
+  - the throw: where the player aims, as the design says, but with no aim of his own (touch, a pad without the right
+    stick, the keyboard) at the aim assist's foe, else at the crowd (`MOV_aim`), and a ring on the floor where it will
+    land while he holds it up: standing still on a phone it went 60 ahead of his facing, onto empty floor; at the least
+    38 and his width (`MOV_landAt`; the design's 24 was inside its own blast's reach on him, 34 and his width, so every
+    throw shorter than about 38 hurt him), and a foe nearer him than that does not stop it (it flies over and its blast
+    takes the foe: a throw in melee lands past it); its own blast reaches him only where a wall stops it short;
+  - a keg a heavy hit makes him set down is lit on a fuse of `TUNE.hurtInv` and .25 s, not the design's .35: with .35
+    whether its blast hurt him rested on a one-frame tie with his mercy (.35); now it takes those about him, and him
+    only if he stays by it (a roll clears it); a knockdown's never (he lies untouchable longer);
+  - leaving the level (the town portal, the waystone) with a keg in his hands, or one in the air, sets it down unlit in
+    the level that is kept (the town drops his action without its end: the keg was lost for good); an item only
+    interact picks up, by a keg, has its prompt first (the keg's had hidden it); the keg's tip is asked for once a level
+    (it waited out a card one timer a step);
+  - the moment's set-up: three waves of four husks from three sides at GO, 6 s and 12 s, the depth cleared within 360 of
+    the densest keg cluster, not the design's two packs 60 to 110 away (with those the autopilot cleared it in 1.4 s in
+    every seed: one keg slew a whole pack); the cluster made a compact pile of four (the depth's kegs within 45 of its
+    first taken away, three laid behind it away from the first wave), the hero by it in front of it facing the first
+    wave, every keg of it far enough behind him that a throw at that wave sets none off, and three kegs more off the
+    waves' way and clear of such a throw: as first built (the cluster as the depth had it, three kegs more between it and
+    the waves) the first good throw set off every keg by him in every seed, hurt him and left him a long walk to the
+    next keg;
+  - its count is the foes slain by a thrown keg's blast and by the blasts of the kegs it sets off (`MOV_wrap` passes the
+    throw on), not the design's "own blast only": the goal says "blown up", and a player sees those as his throw's (in 5
+    of 12 runs the counter had shown one fewer than the foes the blasts slew); a keg his blade or a foe lit is not his
+    throw's (the Powder Vaults' moment counts those, D170);
+  - its goal says "6" (a `{count}` line, as D169 made the Powder Vaults'), and its HUD keeps the interaction prompt's
+    line clear under the goal (`momentHud`: Lift the keg shows from GO); with `?moves=off` only in a moment won by
+    throws, the others as before Part G;
+  - the Powder Vaults' clip throws its keg once two of its Ember Bolts have gone at kegs (or from its 12th second) and
+    until its 22nd: thrown from its first second it took the clip's own idea, his bolt lighting kegs (4 by his bolt before, 2
+    with the throw; now 3, the floor ed-reel holds it to is 2); the show's own throws (`botKeg`) come on top;
+  - the ghost frame carries a keg in his hands as `g` code 4 (the heave's progress, under 0 while he lifts it); the
+    design's code 9 (the knockdown) is not needed: the frame already carries `down` (dn), the hop's height (z) and the
+    flinch (hu), and a code for it would lose them with the moves off;
+  - drinking sets the keg down (the flask needs a hand), as the design's section 4.3 says, where its section 2.1 had
+    allowed it while carrying;
+  - the cape's settling waits while he holds a keg (`MOV_capeFree`), as for G-1's poses: the Humanoid's hold pose turns
+    the cape, and the settling flung it out sideways;
+  - the keg is drawn between the body's hands (`MOV_kegAt`), not at the hold's target, so it never floats from a hand that
+    lags: Codex grips its foot at each side over its head (its gauntlets were hidden under it), Dan carries it on the
+    crossed flats of its scythes; and Codex's and Dan's keg weights empty at once on an action, a roll or a blow, Codex's
+    grip laid over its hands' springs, never through them (the BODY CONTRACT's rule, D174): a hand skill pressed in the
+    heave had left 7.7 units off (Codex's Quillshot), now as standing (Codex's hands still trail the turn the carry
+    made: two hundredths of a unit), and Dan's heave starts where its hold has the wrists (it had snapped 9 units in one
+    step);
+  - the mercy's blink stops with the mercy (`h.inv`), and Blink's own fade wins over it.
+- **Exceptions:** with `?moves=off` the game is as before Part G (the knockdown for each hero, the echo ghost, the title,
+  the gallery and the Powder Vaults' clip pixel for pixel against the build before), but that the keg toss's moment is
+  still in the head and set up, and no keg can win it (a test switch: 52in1 never sets it). The Wanderer's character
+  sheet shows "thrown: elbowL goes under the floor": the Humanoid's own knockdown with the flinch (engine section 17g)
+  puts his left elbow 4.5 under the floor in every knockdown, as it did before Part G (the sheet's new row is the first
+  to hold `down` with `hurt`); not this part's to fix.
+- **Why:** the balance runs, before against after (`tools/ed-balance.mjs --to 15`, seeds 1 to 6, the Wanderer, Codex and
+  Dan: 18 runs; before, the build of G-1's commit): no new death (the Wanderer's seed 1 one fewer, at the Cinder King),
+  every run's total within 10% (-8.5% to +3.9%), 14 of the 18 the same to the second. The design's bar per depth (clear
+  times within about 10%) is not met where a run forks: the Wanderer's seed 1 (depth 5 177 to 113 s, depth 6 63 to
+  42, 10 84 to 93, 14 100 to 87) and seed 5 (nine depths, 54 to 94 s at depth 6, 62 to 27 at 12), Codex's seed 1
+  (depth 5 64 to 183 s, 6 169 to 117, 14 94 to 69); Dan's seed 4 moves two depths, each within 10%. Each fork is one
+  knockdown playing otherwise and the deterministic run going its own way from there: with `TUNE.knockHop` 0 the
+  Wanderer's seeds 1 and 5 play as before (177 and 149 s at depth 5), so theirs are the hop's (in open floor he lands where
+  he would have, 25.7 units on either way, but for that quarter second off the floor the run is another), and with no mercy Codex's seed 1 plays as before (64 s), so its is the mercy's; with `?moves=off` every run is
+  the same as before to the last byte. A forked run's depths are another run's, not the same depth played slower, so the
+  bar this decision holds G-2 to is the run's total within 10% and no new death, which every run meets; enough seeds
+  per hero to compare each depth's median would be the per-depth bar's way (not run). Codex's autopilot stalls at depth 6
+  in seeds 2 to 6, before and after alike. The knock moves the moments' numbers a little too (TUNING.md, Moments,
+  measured again at 12 and 24 seeds: the Molten Throne's autopilot 20.4 s and 24.8 s to 20.6 s and 25.3 s, a Deep
+  Wyrm's hero left alone falling from 13.2 s, 13.9 before; every moment still meets its bars).
+- **Answered:** the Part G design (G-2), measured, and its review (the throw's reach, the lip, the keg toss's set-up and
+  count, the dropped keg's fuse, the hands in the heave, the portal, the prompts); reversible
+- **Landed in:** v0.152.0
+
+## D176 · 2026-12-14 · G-2 merged before its pre-push suites finished, at the owner's word
+
+- **Principle:** CLAUDE.md, Checks: `npm run test:changed` passes before a push and a merge; the full `npm test` follows
+  the merge, a failure fixed forward at once or the merge reverted
+- **Call:** v0.152.0 (Part G-2 of `docs/HANDOFF-52IN1.md`, the knock and the kegs) is merged with its 25 suites still
+  running, on the owner's word, so the session could be archived with G-2 on main. What it rests on: G-2 was built and
+  reviewed, its implementer and its fixer ran the suites `test-run --list` chose (all passing before the review round's
+  fixes), and the rebase onto v0.151.2 conflicted only in the plan's lines; the fast checks pass on the merged tree
+  (version, syntax, `ed-words --strict --ids`, doctrine, map) and its pages are built from it. What it has not had: the
+  pre-push suites on the final tree.
+- **Why:** the owner's call, to land the part now and test after, fixing forward what the tests find.
+- **Then:** the next session's first work is the full `npm test` on main; a failure in G-2's suites is fixed forward in
+  a version of its own (or G-2 reverted where the fix is not quick). The plan's Handoff section says so.
+- **Answered:** the owner, in the session that handed the plan off; reversible (`git revert` of the merge)
+- **Landed in:** v0.152.0

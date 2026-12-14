@@ -203,6 +203,17 @@ function botThink(h, dt) {
   if (pick) { I.aimAt = pick.at; I.press(SLOT_ACTS[pick.i]); I._d[SLOT_ACTS[pick.i]] = true; if (pick.hold) B.holdT = 1.4; return; }
   if (reachB) { I.press('s0'); I._d.s0 = true; }
 }
+/** a show's keg (B.show, a clip of the attract mode; 24-moves.js calls it each step the autopilot plays): with three
+ *  foes or more 40 to TUNE.kegThrow away, an unlit keg within 18 and no foe within 30, he lifts it, and once it is up
+ *  throws it at the crowd's middle. Outside a show (a balance run, a soak test) he never lifts one: the runs stay as
+ *  they were */
+function botKeg(h) {
+  const B = h.bot; if (!B || !B.show || B.manual) return;
+  const a = h.act;
+  if (a && a.name === 'MOV_carry') { if (a.toss < 0 && a.t >= MOV_KEG.lift && !a.throwAt) { const c = MOV_crowd(h) || MOV_crowd(h, 0); a.throwAt = c ? [c.x, c.y] : [h.x + Math.cos(h.facing) * 70, h.y + Math.sin(h.facing) * 70]; } return; }
+  if (!heroFree(h) || ED.foes.some(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 30) || !MOV_crowd(h, 3)) return;
+  const k = MOV_kegNear(h, 18 - h.r); if (k) MOV_lift(h, k);
+}
 /** a show's casts (B.show): when each slotted skill last went off, by the autopilot's clock */
 BUS.on('skill', e => { const B = e.h && e.h.bot; if (B && B.show) (B.cast || (B.cast = {}))[e.id] = B.t; });
 BUS.on('hit', e => { const h = ED.hero; if (h && h.bot && e.src === h) h.bot.lastHit = h.bot.t; });   // the target is still worth chasing
