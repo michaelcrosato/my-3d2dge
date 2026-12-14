@@ -523,6 +523,7 @@
 <meta name="hub:moment" content="webbed-lair defeat 60 Defeat the Brood Mother">
 <meta name="hub:moment" content="howling-galleries reach 30 Reach the waystone against the gale">
 <meta name="hub:moment" content="shuddering-descent survive 30 Survive the Deep Wyrm for 30 seconds">
+<meta name="hub:moment" content="keg-toss throw 25 Blow up 6 foes with thrown kegs">
 <meta name="hub:dualsense" content="light bar, adaptive triggers, motion, touchpad, speaker">
 <script type="application/json" id="game-lines">
 {
@@ -711,6 +712,11 @@
     "tip.silent.behind": "It has not seen you: take it down from behind ({key:interact}), quietly",
     "tip.finish.reels": "A wounded foe reels (its outline flickers)",
     "tip.finish.execute": "Execute it ({key:interact}): life and a dodge come back",
+    "move.prompt.lift": "Lift the keg",
+    "move.prompt.throw": "Throw the keg",
+    "move.verb.lift": "Lift",
+    "move.verb.throw": "Throw",
+    "tip.keg.carry": "Lift a powder keg ({key:interact}), then throw it ({key:interact} or any skill): it bursts where it lands",
     "slot.no_ember": "Not enough Ember",
     "skill.blade.name": "Blade Dance",
     "skill.blade.desc": "Slash, backslash, then spin: each press chains the next hit. Attack out of a dodge for a lunging thrust. Generates Ember.",
@@ -3497,6 +3503,8 @@
     "moment.brood_warrens.goal": {"one":"Survive the brood for {count} second","other":"Survive the brood for {count} seconds"},
     "moment.webbed_lair.goal": "Defeat the Brood Mother",
     "moment.shuddering_descent.goal": {"one":"Survive the Deep Wyrm for {count} second","other":"Survive the Deep Wyrm for {count} seconds"},
+    "moment.keg_toss.goal": {"one":"Blow up {count} foe with thrown kegs","other":"Blow up {count} foes with thrown kegs"},
+    "moment.keg_toss.progress": {"one":"{count} of {goal} blown up","other":"{count} of {goal} blown up"},
     "monster.dummy.name": "Training Dummy",
     "gallery.title": "Gallery",
     "gallery.reel.skills": "Skills",
@@ -3557,6 +3565,12 @@
     "gallery.pose.balance.desc": "Along a narrow bridge, arms out.",
     "gallery.pose.out_of_breath.name": "Out of breath",
     "gallery.pose.out_of_breath.desc": "Every roll spent: hands on his knees.",
+    "gallery.pose.thrown.name": "Thrown",
+    "gallery.pose.thrown.desc": "A crushing blow throws him off his feet.",
+    "gallery.pose.carry.name": "Carry",
+    "gallery.pose.carry.desc": "A powder keg lifted over his head.",
+    "gallery.pose.throw.name": "Throw",
+    "gallery.pose.throw.desc": "The keg heaved at whoever stands where it lands.",
     "gallery.move.execution.name": "Execution",
     "gallery.move.execution.desc": "A wounded foe reels: {key:interact} leaps onto it, and the two bodies play one action ({code}).",
     "gallery.move.takedown.name": "Takedown",
@@ -4141,6 +4155,11 @@
     "tip.silent.behind": "A one-time tip, in capitals in the notice feed, the first time the hero stands behind a monster that has not yet noticed the hero: one silent blow from behind (a takedown) kills it. \"It\" is the monster. {key:interact} is the key or button that does it (left out with its brackets on a touch screen).",
     "tip.finish.reels": "A one-time tip, in capitals in the notice feed, the first time a monster reels: a badly wounded monster staggers for a moment, its outline flickering.",
     "tip.finish.execute": "The same tip's second sentence: an order. Finishing a reeling monster ({key:interact}, the key or button that does it) gives the hero back some life and one dodge.",
+    "move.prompt.lift": "A prompt over the screen's bottom, after the key or button that does it ([E] Lift the keg): the hero stands by a keg of black powder (a barrel that blows up when lit) and can pick it up and hold it over his head.",
+    "move.prompt.throw": "A prompt over the screen's bottom, after the key or button that does it ([E] Throw the keg): the hero holds a keg of black powder over his head and can hurl it where he aims; it bursts where it lands.",
+    "move.verb.lift": "The touch screen's Use button while the hero can pick up a powder keg (move.prompt.lift): a short order, on a small round button.",
+    "move.verb.throw": "The touch screen's Use button while the hero holds a powder keg over his head (move.prompt.throw): a short order, on a small round button.",
+    "tip.keg.carry": "A one-time tip, in capitals in the notice feed, the first time the hero stands by a powder keg (a barrel of black powder that blows up when lit) he can lift. An order: pick it up, then throw it; it bursts where it lands. {key:interact} is the key or button that does it (left out with its brackets on a touch screen); \"any skill\": pressing any of the hero's attack or skill keys throws it too.",
     "slot.no_ember": "A short notice, in capitals, when the player presses a skill without enough Ember to pay for it.",
     "skill.blade.name": "The Wanderer's first skill, on the main attack button: three sword cuts in a chain.",
     "skill.blade.desc": "A dodge is the hero's quick roll; a lunging thrust is a stab that carries him forward.",
@@ -6295,6 +6314,8 @@
     "moment.brood_warrens.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The brood are the spawn that pour out of the nests in the Brood Warrens, the seventh depth, fungal caves. {count} is how long the player must stay alive (30). A command to the player.",
     "moment.webbed_lair.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Brood Mother is the boss of the tenth depth, a giant spider in her webbed lair. A command to the player.",
     "moment.shuddering_descent.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Deep Wyrm is the boss of the fifteenth depth, a giant serpent that tunnels through the ground. {count} is how long the player must stay alive (30). A command to the player.",
+    "moment.keg_toss.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. In the first depth the hero can lift a keg of black powder (a barrel that blows up when lit) over his head and throw it; it bursts where it lands. {count} is how many monsters the kegs he throws must kill (6). A command to the player.",
+    "moment.keg_toss.progress": "In the keg toss's moment, under its clock at the top of the screen, in capitals: how many monsters the kegs the player threw have killed so far, out of how many the moment asks for. {count} is that many so far (2), {goal} how many it asks (6). Little room.",
     "monster.dummy.name": "A monster's name: the straw training dummy (a post with a stuffed body and a sack head) that the Gallery's hero strikes to show off each skill. It never fights back.",
     "gallery.title": "The heading of the Gallery, drawn in big capitals at the top of its screen. The Gallery is a showcase of every animation in the game (title menu > Gallery).",
     "gallery.reel.skills": "One of the six reels (sections) of the Gallery, a tab along its top, in capitals and in a narrow space: the hero performs each of his skills on training dummies.",
@@ -6355,6 +6376,12 @@
     "gallery.pose.balance.desc": "The caption of the pose \"Balance\" (Gallery, Poses reel): what the hero (he) does in it. Walking a bridge one step wide over a chasm, his arms held out to the sides to keep his balance.",
     "gallery.pose.out_of_breath.name": "A pose's name in the Gallery's Poses reel, in capitals over its caption.",
     "gallery.pose.out_of_breath.desc": "The caption of the pose \"Out of breath\" (Gallery, Poses reel): what the hero (he) does in it. Bent over, hands on his knees, getting his breath back. \"Every roll spent\": he has used all his dodge rolls (they come back with time).",
+    "gallery.pose.thrown.name": "A pose's name in the Gallery's Poses reel, in capitals over its caption. Thrown through the air by a blow (not throwing something).",
+    "gallery.pose.thrown.desc": "The caption of the pose \"Thrown\" (Gallery, Poses reel): what happens to the hero (he) in it. A monster's heaviest blow knocks him into the air, and he lands on his back.",
+    "gallery.pose.carry.name": "A pose's name in the Gallery's Poses reel, in capitals over its caption. Carrying something heavy.",
+    "gallery.pose.carry.desc": "The caption of the pose \"Carry\" (Gallery, Poses reel): what the hero (he) does in it. He holds a barrel of black powder (a keg that blows up when lit) over his head with both hands.",
+    "gallery.pose.throw.name": "A pose's name in the Gallery's Poses reel, in capitals over its caption. Throwing something (the keg).",
+    "gallery.pose.throw.desc": "The caption of the pose \"Throw\" (Gallery, Poses reel): what the hero (he) does in it. He hurls the powder keg he held over his head; it bursts where it lands, on the monsters there.",
     "gallery.move.execution.name": "A special move's name in the Gallery's Moves reel, in capitals over its caption.",
     "gallery.move.execution.desc": "The caption of the move \"Execution\" (Gallery, Moves reel). A foe that is badly hurt staggers (reels); {key:interact} is the key the player presses then (E on a keyboard): the hero leaps onto it and he and the monster play one animation together. {code} is the engine's code (an action's name and its kind), filled in as written.",
     "gallery.move.takedown.name": "A special move's name in the Gallery's Moves reel, in capitals over its caption.",
@@ -6511,6 +6538,8 @@
     "dan.hud.brood": 8,
     "execution.verb.silent": 10,
     "execution.verb.finish": 10,
+    "move.verb.lift": 10,
+    "move.verb.throw": 10,
     "tree.button.allocate": 12,
     "tree.button.take_back": 12,
     "tree.button.close": 12,
@@ -6718,6 +6747,8 @@
     "moment.brood_warrens.goal": 60,
     "moment.webbed_lair.goal": 60,
     "moment.shuddering_descent.goal": 60,
+    "moment.keg_toss.goal": 60,
+    "moment.keg_toss.progress": 28,
     "gallery.title": 14,
     "gallery.reel.skills": 10,
     "gallery.reel.bestiary": 10,
@@ -6801,7 +6832,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.151.2</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.152.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -6893,7 +6924,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.151.2  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.152.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -6981,7 +7012,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.151.2', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.152.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -21164,7 +21195,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.151.2: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.152.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -21481,7 +21512,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.151.2: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.152.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -24098,7 +24129,10 @@ knob('hero', 'Dodge roll', 1, 'dodgeSpeed', 'Dodge speed', 1, .25, 3, .01, 'x', 
 knob('hero', 'Dodge roll', 2, 'dodgeTime', 'Dodge duration', 1, .3, 3, .01, 'x', 'How long the roll lasts (0.27 s for the Wanderer). You are untouchable for the whole roll, so longer also means a bigger safe window.', '18-characters.js (dodgeTime)');
 knob('hero', 'Dodge roll', 1, 'dodgeRecharge', 'Dodge recharge', 1.4, .1, 10, .05, 's', 'Seconds for one spent dodge charge to come back. Faster Dodge Recharge on gear shortens it further.', '20-hero.js');
 knob('hero', 'Dodge roll', 2, 'dodgeCharges', 'Extra dodge charges', 0, -1, 8, 1, '+', 'Dodges you can chain before waiting (2 to start). Added to the charges from gear.', '15-stats.js (baseStats)');
-knob('hero', 'Getting hit', 2, 'hurtInv', 'Mercy invulnerability', .35, 0, 2, .01, 's', 'After a hit you are untouchable for this long, so a crowd cannot land five blows in one instant.', '20-hero.js (heroReact)');
+knob('hero', 'Getting hit', 2, 'hurtInv', 'Mercy invulnerability', .35, 0, 2, .01, 's', 'After a hit you are untouchable for this long, so a crowd cannot land five blows in one instant; and again for this long once you are back on your feet after being knocked down (you blink).', '20-hero.js (heroReact), 24-moves.js (MOV_mercy)');
+knob('hero', 'Moves', 2, 'knockHop', 'Knockdown hop', 70, 0, 85, 1, 'u/s', 'How hard a crushing blow throws you off your feet: the upward speed of the short hop before you land on your back (70 peaks under 5 units). 0 keeps you on the floor, as before the hero\'s moves.', '24-moves.js (MOV_hop), 20-hero.js (knockDown)');
+knob('hero', 'Moves', 2, 'carrySpeed', 'Carrying speed', .8, .3, 1, .01, 'x', 'How fast you walk with a powder keg over your head, as a share of your run.', '24-moves.js (MOV_lift)');
+knob('hero', 'Moves', 2, 'kegThrow', 'Keg throw range', 110, 40, 200, 5, '', 'How far you can throw a powder keg (world units; 16 = one tile). It flies to where you aim, at most this far (and never nearer than its own blast reaches you), and bursts on the first monster it meets or a wall.', '24-moves.js (MOV_landAt, MOV_fly)');
 knob('hero', 'Potions', 1, 'potionHeal', 'Potion healing', .45, .05, 1, .01, 'x', 'Share of maximum life one potion restores (0.45 = 45%). A third lands at once, the rest over 1.5 s.', '20-hero.js (drinkPotion)');
 knob('hero', 'Potions', 2, 'levelHeal', 'Level-up heal', .35, 0, 1, .01, 'x', 'Share of maximum life restored when you level up (ember always refills).', '20-hero.js (gainXp)');
 knob('hero', 'Potions', 2, 'potionCharges', 'Extra potion charges', 0, -2, 10, 1, '+', 'Potions you carry (3 to start). Refilled in town and from potion drops.', '15-stats.js (baseStats)');
@@ -24981,7 +25015,11 @@ function heroHit(h, scale, o = {}) {
  *                          (with sit: dozing off), teeter (1: a drop ahead, -1: behind; a new side turned over
  *                          smoothly), balance (arms out along a beam), pant (out of breath, bent over). An action, a
  *                          roll or a blow (attack, dash, hurt, down, pose 'cast', a skill's own key) empties their
- *                          weights at once, for the same reason: a skill fires from the hand a pose was moving (D174)
+ *                          weights at once, for the same reason: a skill fires from the hand a pose was moving (D174).
+ *                          G-2: hold ([ahead, up, half its width, its height] from the feet, world units: a keg in
+ *                          both hands, on its sides while it is low, under it over the head; the keg is drawn
+ *                          between hand('L') and hand('R')), toss (0..1 with hold: the throw, the hands swung from
+ *                          overhead forward and down); and down with hurt and z over 0: thrown off its feet
  *   draw(g, ox, oy, view)  draw it with its feet at screen (ox, oy) (E.charView(view) keeps faces readable in steep views)
  *   drawSmear(r, smear)    its weapon trail this step (it may draw nothing); drawPortrait(g, x, y, size) a bust for menus
  *   kick(v)                a jolt (squash, recoil): blows, landings, swings
@@ -25039,7 +25077,10 @@ const CHAR_STATES = [
   // the hero's moves (24-moves.js), G-1 lively: every body shows each (not words: the states' labels)
   ['look about', { lookAt: { yaw: .9, pitch: 0 } }, .6, { look: true }], ['stretch', { stretch: 1 }, .6, { move: true }], ['tap', { pose: 'hips', tap: true }, .6, { move: true, vs: { pose: 'hips' } }],   // (not words: the states' labels)
   ['sit', { sit: true }, 1, { move: true }], ['doze', { sit: true, doze: true }, 1.5, { move: true, vs: { sit: true } }], ['teeter', { teeter: 1, expr: 'shout' }, .6, { move: true }],   // (not words: the states' labels)
-  ['balance', { balance: true, vx: 30 }, .6, { move: true, vs: { vx: 30 } }], ['out of breath', { pant: true }, .8, { move: true }]   // (not words: the states' labels)
+  ['balance', { balance: true, vx: 30 }, .6, { move: true, vs: { vx: 30 } }], ['out of breath', { pant: true }, .8, { move: true }],   // (not words: the states' labels)
+  // G-2: knocked off its feet, a keg in its hands and thrown (not words: the states' labels)
+  ['thrown', { down: 1, hurt: true, z: 8 }, .3, { move: true }], ['carry', { hold: [.5, 30, 5, 12] }, .6, { move: true }],   // (not words: the states' labels)
+  ['throw', { hold: [.5, 30, 5, 12], toss: .6 }, .3, { move: true, vs: { hold: [.5, 30, 5, 12] } }]   // (not words: the states' labels)
 ];
 const CHAR_MOVED = ['hipC', 'shC', 'head', 'handL', 'handR'], CHAR_FEET = ['footL', 'footR'];   // (the joints a move must stir: CHAR_STATES' move rows; the feet where a body has them)
 const CHAR_VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side'];
@@ -25239,15 +25280,19 @@ function heroReact(hit) {
  *  down). The body holds that facing on the floor (it no longer swings round after the cursor). A quick fall: the body
  *  hits the floor in ~0.16 s, lies until t, then gets up through the engine's get-up (E.ACTIONS.getUp: he sits up, comes
  *  to one knee and stands, ~0.45 s), and from 60% of t a dodge cuts it short: a tech roll straight off the floor. (A full
- *  second flat from a trash monster read as sluggish) */
+ *  second flat from a trash monster read as sluggish.) The hero's moves (24-moves.js): the blow throws him off his feet,
+ *  a short hop with the shove (MOV_hop, TUNE.knockHop), and once he is up he blinks, untouchable for TUNE.hurtInv
+ *  (MOV_mercy); a move that keeps him off the floor takes the blow as a flinch (noDown). With ?moves=off: as before */
 function knockDown(h, t = .45) {
+  if (h.act && h.act.noDown) return;   // (afloat or hanging: a flinch only: 24-moves.js)
   const f = h.hitA !== undefined ? h.hitA : h.facing; h.facing = f;
-  let up = null;
-  startAction(h, { name: 'down', cancel: false, moveK: 0, face: f, rig: { down: 1 }, update(dt) {
+  let up = null, z = 0, vz = MOV_hop(h);   // (thrown off his feet: the hop's speed; 0 with ?moves=off, or with a drop or deep water along the shove)
+  startAction(h, { name: 'down', cancel: false, moveK: 0, face: f, z: 0, rig: { down: 1 }, update(dt) {
     this.t += dt; this.cancel = this.t >= t * .6; h.inv = Math.max(h.inv, .2);
+    if (vz || z > 0) { vz -= 520 * TUNE.gravity * dt; z = Math.max(0, z + vz * dt); if (!z) vz = 0; this.z = z; this.rig = { down: 1, hurt: z > 0 }; }   // (in the air he flinches; down, flat)
     if (this.t < t) return true;
     if (!up) { up = new E.Action('getUp', { body: h, speed: 1.8 }); up.update(.22 / 1.8); }   // (he already lies flat: from its 'sit')
-    const going = up.update(dt); this.rig = up.rigState(); return going;
+    const going = up.update(dt); this.rig = up.rigState(); if (!going) MOV_mercy(h); return going;
   } });
 }
 /** the killing blow has weight: a long hard stop, a red flash, a heavy shake, then the world crawls (slow motion for a
@@ -25533,7 +25578,7 @@ function drawHero(h, r) {
   const ghost = h.dodgeT > 0 && t - h.lastGhost > .04; if (ghost) h.lastGhost = t;
   const tint = statusTint(h), fl = h.flash > 0 ? ['#ffe6d8', .3] : tint;
   r.actor(h.x, h.y, h.z, (g, ox, oy) => { h.rig.draw(g, ox, oy, view); drawFlask(h, g, ox, oy, view); if (h.drawExtra) h.drawExtra(g, ox, oy, view); },
-    { xray: HERO_XRAY, alpha: h.dead ? 1 : h.fade !== undefined ? h.fade : 1, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: actGhost(h, ghost) });
+    { xray: HERO_XRAY, alpha: h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h), flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: actGhost(h, ghost) });
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);
   if (h.act && h.act.draw) h.act.draw(r);
   // his own light: h.lightR / h.lightI let mechanics (the dark) and gear change it
@@ -26096,6 +26141,45 @@ class CodexRig {
 			P.mask = [P.mask[0] + 1.6 * dz, P.mask[1], P.mask[2] - 0.5 * w - 2.4 * dz];
 			P.nod += (0.1 + (0.42 + 0.06 * Math.sin(t * 1.3)) * dz) * w;
 		}
+		// a keg (24-moves.js: hold, then toss): the gauntlets raised under it, the covers lying flat; low, they hold its
+		// sides and the folio dips to it; the heave flings both forward and down (the hands it is drawn at). The grip is laid
+		// over where the springs carry the hands (keg: blended in after them, so a flinch never shakes it loose), the quill
+		// as the other moves' (an offset), and both weights emptied at once by an action, a roll or a blow once the keg is
+		// gone: the springs never see it, and a skill pressed during the heave leaves from where it would without it (D174)
+		const keg = { L: null, R: null, w: 0, tL: null, tR: null, tw: 0 };
+		if (s.hold && s.hold.length) this.kh = s.hold;
+		if (s.toss > 0) this.tossP = +s.toss;
+		const kegGo = busy && !(s.hold && s.hold.length);
+		this.kegW = approach(this.kegW || 0, s.hold && s.hold.length ? 1 : 0, dt * (s.hold ? 14 : kegGo ? 30 : 9));
+		this.tossW = approach(this.tossW || 0, s.toss > 0 ? 1 : 0, dt * (s.toss > 0 ? 20 : kegGo ? 30 : 7));
+		if (this.kegW > 0 && this.kh) {
+			const w = this.kegW * (1 - fallen),
+				kh = this.kh,
+				over = clamp((kh[1] / (((h && h.head) || 32) + 4) - 0.55) / 0.2, 0, 1), // (as 24-moves.js MOV_kegAt: over its head from .75 of the lift)
+				fx = kh[0],
+				uz = kh[1],
+				kw = kh[2] + 1;
+			keg.L = codexMix([fx, -kw, uz + kh[3] * 0.45], [fx + 0.5, -kw - 0.5, uz + 0.6], over); // (over its head, gripping its foot at each side: seen, not hidden under it)
+			keg.R = codexMix([fx, kw, uz + kh[3] * 0.45], [fx + 0.5, kw + 0.5, uz + 0.6], over);
+			keg.w = w;
+			mv.q = E.V3.sub(codexMix(E.V3.add(P.q, mv.q), [0.2, 0.2, 1], w), P.q);
+			P.palm = codexMix(P.palm, [0.1, 0.6, 0.8], w);
+			P.gripL = lerp(P.gripL, 0.6, w);
+			P.shut = lerp(P.shut, -0.06, w);
+			P.flare = lerp(P.flare, 0.1, w);
+			P.pitch += (0.35 * (1 - over) - 0.1 * over) * w;
+			P.nod -= 0.2 * over * w;
+		}
+		if (this.tossW > 0) {
+			const w = this.tossW * (1 - fallen),
+				e = 1 - (1 - (this.tossP || 0)) * (1 - (this.tossP || 0)),
+				a = lerp(1.6, -0.45, e),
+				top = (((h && h.head) || 32) + 4) - 11;
+			keg.tL = [1 + Math.cos(a) * 11, -3.2, top + Math.sin(a) * 11];
+			keg.tR = [1 + Math.cos(a) * 11, 3.2, top + Math.sin(a) * 11];
+			keg.tw = w;
+			P.pitch += 0.38 * Math.sin(Math.min(1, e * 1.15) * Math.PI * 0.5) * w;
+		}
 		if (fallen > 0) {
 			// unbound: the folio drops open on its back, the hands and the quill fall beside it, its light stops turning
 			P.pitch = lerp(P.pitch, -1.5, fallen);
@@ -26141,8 +26225,10 @@ class CodexRig {
 			this.S.z[0] = B.z = ground;
 			this.S.z[1] = Math.abs(this.S.z[1]) * 0.45;
 		}
-		const handL = E.V3.add(this.spring3("L", codexTurn(P.L, -trail, 0, 0), down ? 10 : P.quick, snap), codexTurn(mv.L, -trail, 0, 0)),
+		let handL = E.V3.add(this.spring3("L", codexTurn(P.L, -trail, 0, 0), down ? 10 : P.quick, snap), codexTurn(mv.L, -trail, 0, 0)),
 			handR = E.V3.add(this.spring3("R", codexTurn(P.R, -trail, 0, 0), down ? 10 : P.quick, snap), codexTurn(mv.R, -trail, 0, 0));
+		if (keg.w > 0) { handL = codexMix(handL, codexTurn(keg.L, -trail, 0, 0), keg.w); handR = codexMix(handR, codexTurn(keg.R, -trail, 0, 0), keg.w); }   // (a keg's grip, then its heave: over the springs)
+		if (keg.tw > 0) { handL = codexMix(handL, codexTurn(keg.tL, -trail, 0, 0), keg.tw); handR = codexMix(handR, codexTurn(keg.tR, -trail, 0, 0), keg.tw); }
 		this.palm = E.V3.norm(this.spring3("palm", P.palm, 14, 0.8));
 		this.gripL = this.spring("gripL", P.gripL, 18, 0.8);
 		this.gripR = this.spring("gripR", P.gripR, 18, 0.8);
@@ -26796,8 +26882,9 @@ class DanRig {
     this.C = { metal: DAN_COL.bone, metalDk: '#8f8472', hilt: DAN_COL.vein, chitin: DAN_COL.chitin };
     this.t = Math.random() * 10; this.phase = 0; this.facing = 0; this.spin = 0; this.x = this.y = this.z = 0;
     this.W = { run: 0, low: 0, fall: 0, die: 0, rear: 0, cheer: 0, hatch: 0, guard: 0, wave: 0, hurt: 0, air: 0, impale: 0, whirl: 0, drink: 0, wound: 0, ready: 0, both: 0, cutR: 0, cutL: 0, stab: 0,
-      stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0 };   // (the last row: the hero's moves, 24-moves.js)
+      stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0, hold: 0, toss: 0 };   // (the last row: the hero's moves, 24-moves.js)
     this.drop = 1; this.wheel = 0; this.lookY = this.lookVY = this.lookP = this.lookVP = 0; this.headYaw = 0;   // (the drop it teeters at and its scythes' wheeling; its head's turn to a lookAt, eased)
+    this.hold = [8, 0, 5, 12]; this.tossP = 0;   // (a keg in its arms: the last hold it was given, [ahead, up, half width, height], and how far through the heave)
     this.swR = this.swL = this.vR = this.vL = 0; this.recoil = 0; this.ripe = 0;
     this.turn = 0; this.rise = 0; this.spinV = 0; this.flinch = 1; this.own = null; this.ownT = 0; this.lastF = null; this.lastZ = 0; this.wasHurt = false;
     this.J = {}; this.state = {}; this.trail = [];
@@ -26840,6 +26927,13 @@ class DanRig {
     mv('stretch', clamp(+s.stretch || 0, 0, 1), 6, 6); mv('tap', s.tap ? 1 : 0, 6, 6); mv('sit', s.sit ? 1 : 0, 2.2, 3); mv('doze', s.sit && s.doze ? 1 : 0, 1.2, 3);
     mv('teeter', s.teeter ? 1 : 0, 7, 6); mv('balance', s.balance ? 1 : 0, 6, 6); mv('pant', s.pant ? 1 : 0, 4, 4);
     if (s.teeter) this.drop = approach(this.drop, s.teeter < 0 ? -1 : 1, dt * 6);
+    // a keg in its arms (24-moves.js: hold, then toss): carried on the crossed flats of its scythes over its crown, and
+    // heaved with both arms; kept to the last hold given as it eases out, emptied at once by an action once it is gone
+    // (as the other moves: a skill pressed during the heave leaves from where it would without it, D174). The heave
+    // starts where a whole hold has the wrists over the crown (_pose), so from one it comes in at once and only its swing
+    // moves them; from anything else (a sheet's row straight from standing) it eases in
+    mv('hold', s.hold && s.hold.length ? 1 : 0, 14, 9); mv('toss', s.toss > 0 ? 1 : 0, W.hold > .95 ? 60 : 20, 7);
+    if (s.hold && s.hold.length) this.hold = s.hold; if (s.toss > 0) this.tossP = +s.toss;
     this.wheel += dt * 8 * this.drop;
     // its head turns to a lookAt and eases back, on a spring with no overshoot (the Humanoid's way: section 11b)
     { const k = 13, e = Math.exp(-k * dt), turn = (x, v, to) => { const d = x - to, c = v + k * d; return [to + (d + c * dt) * e, (v - c * k * dt) * e]; };
@@ -26886,16 +26980,19 @@ class DanRig {
     const shake = Math.sin(t * 41) * roar + Math.sin(t * 53) * hatch * .7, flex = Math.sin(t * 10) * roar;   // a roar trembles and its scythes beat; the hatching shivers
     const down = clamp(.5 - this.rise / 90, 0, 1);                // in the air: 0 as it rises (stretched out), 1 as it comes down (gathered to strike)
     const st = W.stretch * live, sit = W.sit * live, dz = W.doze * sit, te = W.teeter * live, ba = W.balance * live, pa = W.pant * live, tap = W.tap * live, drop = this.drop, heave = Math.sin(t * 6) * pa;   // (the hero's moves)
-    const calm = stand * (1 - clamp(rear + Math.abs(drive) + low + W.guard + W.hurt + W.drink + air + hatch + whirl + st + sit + te + ba + pa, 0, 1));
+    // a keg (hold, toss): over its crown once it is up (ov), bent down to it while it is low (bend), the heave's swing (tw2)
+    const kh = this.hold, kup = kh[1] / (((this.hero && this.hero.head) || 34) + 4), ov = clamp((kup - .55) / .2, 0, 1), hold = W.hold * live, bend = hold * (1 - ov) * clamp(1 - (kh[1] + kh[3] * .5) / 20, 0, 1);
+    const tp = this.tossP, te2 = 1 - (1 - tp) * (1 - tp), toss = W.toss * live, tw2 = Math.sin(Math.min(1, te2 * 1.15) * Math.PI * .5) * toss;
+    const calm = stand * (1 - clamp(rear + Math.abs(drive) + low + W.guard + W.hurt + W.drink + air + hatch + whirl + st + sit + te + ba + pa + hold, 0, 1));
     // the shoulders turn about the spine: into a cut, against the stride, away from a blow (+ brings the right one forward)
     const tw = ((sR - sL) * .5 * (1 - whirl) + Math.sin(ph) * .2 * run + Math.sin(t * .6) * .06 * calm + W.hurt * .32 * this.flinch) * live;
-    const hipZ0 = (13 - 5 * low + 1.5 * rear + bob + breath * .4 - W.hurt * .8 - W.wound * 1.2 + this.recoil * .4 - .7 * Math.max(0, drive) + .5 * Math.max(0, -drive) - .8 * whirl - 1.6 * hatch + st + 1.2 * te - 1.4 * pa + .5 * heave) * live + 4.2 * fall;
+    const hipZ0 = (13 - 5 * low + 1.5 * rear + bob + breath * .4 - W.hurt * .8 - W.wound * 1.2 + this.recoil * .4 - .7 * Math.max(0, drive) + .5 * Math.max(0, -drive) - .8 * whirl - 1.6 * hatch + st + 1.2 * te - 1.4 * pa + .5 * heave - 5.5 * bend + .6 * hold * ov - 1.2 * tw2) * live + 4.2 * fall;
     const hipZ = lerp(hipZ0, 5.2 + breath * .3 - .5 * dz, sit);   // sitting: down on its hocks
     const J = {};
     J.hipC = [-1 - low + .8 * drive + 1.4 * W.impale * live - 1.5 * sit - 1.5 * drop * te, (Math.sin(ph) * .45 * run + Math.sin(t * .6 + 1) * .35 * calm + shake * .3 * hatch + Math.sin(t * 6) * .8 * te) * live, hipZ];
     // the spine: a fixed length from the hips, tilted forward in the stalk, flat when low, upright when it rears, thrown
     // back in the roar and over its blades when it impales
-    const tilt = ((lerp(29 + 9 * run + 40 * low - 27 * rear - 9 * roar - 10 * W.hurt + 9 * W.wound + 8 * W.drink + 7 * drive + 30 * W.impale + air * (16 - 24 * down) + 10 * hatch + shake * 1.1 - 30 * st - 22 * te + 6 * Math.sin(t * 7) * te + 15 * pa, 6 + 10 * dz, sit)) * live + 84 * fall) * E.DEG;   // fallen: flat on the floor; sitting: its chest up
+    const tilt = ((lerp(29 + 9 * run + 40 * low - 27 * rear - 9 * roar - 10 * W.hurt + 9 * W.wound + 8 * W.drink + 7 * drive + 30 * W.impale + air * (16 - 24 * down) + 10 * hatch + shake * 1.1 - 30 * st - 22 * te + 6 * Math.sin(t * 7) * te + 15 * pa + 42 * bend - 14 * hold * ov * (1 - tw2) + 34 * tw2, 6 + 10 * dz, sit)) * live + 84 * fall) * E.DEG;   // (the heave's lean follows its swing, not its weight)   // fallen: flat on the floor; sitting: its chest up
     J.shC = [J.hipC[0] + 9.4 * Math.sin(tilt), -J.hipC[1] * .4, hipZ + 9.4 * Math.cos(tilt) + breath * .5 + .35 * heave];
     const pitch = (-.35 * low + .55 * rear * lerp(.6, 1, W.cheer) + .3 * roar + .45 * W.hurt - .5 * W.drink - .25 * W.wound - .2 * Math.max(0, drive) + .15 * Math.max(0, -drive) - .4 * W.impale + air * (.3 - .55 * down) + .45 * st + .1 * tap - .7 * dz - .5 * pa + this.lookP) * live - .55 * fall;   // the head's tilt (up is +)
     // the head turns into a turn before the body has finished it, and looks about when it stands idle
@@ -26949,6 +27046,17 @@ class DanRig {
       { const a = this.wheel + (sd > 0 ? 0 : 2.5); pose([1 + 3 * Math.cos(a), 8, 3 + 3 * Math.sin(a)], 30 + 25 * Math.sin(a), 70, te); }   // at a drop: spread, wheeling
       pose([3, 3.2, -8.5], -80, 12, pa);                                 // out of breath: hanging, the tips near the floor
       pose([5.5, 3.6, -7.5], -70, 12, sit);                              // sitting: rested on the floor before it
+      // a keg: low, the wrists at its sides, the blades down along them; up, the forearms raised and the blades crossed
+      // flat over the crown under it; the heave flings both forward and down (24-moves.js; the hands it is drawn at)
+      const fromSh = p => [p[0] - sh[0], sd * (p[1] - sh[1]), p[2] - sh[2]];   // (a point of the frame's own, from its feet: as pose() takes it)
+      if (hold > 0) {
+        const fx = kh[0], uz = kh[1], kw = Math.min(kh[2] + .6, 5.4), wrist = V.lerp([fx, sd * kw, uz + kh[3] * .45], [fx + .4, sd * 2.2, uz - .3], ov);
+        pose(fromSh(wrist), lerp(-62, 4, ov), lerp(12, -74, ov), hold);
+      }
+      if (toss > 0) {   // (the heave: swung ahead and down from where the hold has the wrists over the crown, the hold's grip let go along the swing)
+        const a = lerp(1.6, -.45, te2), top = fromSh([kh[0] + .4, sd * 2.2, kh[1] - .3]), arc = [.5 + Math.cos(a) * 11, 2.6, Math.sin(a) * 11], arc0 = [.5 + Math.cos(1.6) * 11, 2.6, Math.sin(1.6) * 11];
+        pose(V.add(arc, V.mul(V.sub(top, arc0), 1 - te2)), lerp(4, -34, te2), lerp(-74, 14, te2), toss);
+      }
       // the cut: the wrist travels an arc through three places (DAN_CUT, DAN_SCISSOR), so the blade reaches out at the
       // middle of the strike instead of dropping through its rest
       const a = Math.max(sd > 0 ? W.cutR : W.cutL, Math.min(1, Math.abs(sw) * 1.4)) * (1 - whirl);
@@ -27535,7 +27643,7 @@ BUS.on('draw', e => {
 });
 
 /* =============================================================================
- * THE HERO'S MOVES (Part G of docs/HANDOFF-52IN1.md; D172, D173): what the engine's roaming hero (E.Mover, engine
+ * THE HERO'S MOVES (Part G of docs/HANDOFF-52IN1.md; D172, D173, D175): what the engine's roaming hero (E.Mover, engine
  * sections 17e to 17p) learned, brought to Emberdeep's hero as rig-state keys his bodies draw: the Wanderer through the
  * Humanoid's own poses (section 17g), Codex and Dan in their own rigs (21-codex.js, 22-char-dan.js). Emberdeep keeps its
  * controller: no E.Mover ever holds him, and a move that needs a behaviour is an ordinary hero action (G-2 on).
@@ -27564,19 +27672,57 @@ BUS.on('draw', e => {
  * answer every key (the BODY CONTRACT, 18-characters.js: stretch, tap, sit, doze, teeter, balance, pant, lookAt, and
  * headYaw back); checkRig holds every body to them, and a ghost in a 52in1 ghost race wears them (MOV_ghost, 98-hub.js's
  * frame field g). MOV_capeFree: 20-hero.js's cape settling waits while a pose bends a body.
+ * G-2, knocked off his feet and kegs in hand (behaviours: MOV.applied turns true the first time one changes play):
+ *   knock     a crushing blow (20-hero.js knockDown) throws him off his feet: a short hop (MOV_hop: TUNE.knockHop up,
+ *             with the shove the blow gave) landing on his back; the time he lies and the get-up keep their lengths,
+ *             and once he stands he blinks, untouchable for TUNE.hurtInv (MOV_mercy, MOV_alpha: drawHero's alpha; a
+ *             steady .7 where the player asks for less motion). No hop where the shove heads for a drop or deep water
+ *             within 40 (in the air the engine would let him over it; the catch at a lip is G-4's). An action that
+ *             keeps him off the floor (noDown: G-3 on) takes the blow as a flinch
+ *   carry     an unlit powder keg in reach (his width, its own and 8) and nothing else to do (an item by it only
+ *             interact picks up comes first): the prompt "Lift the keg" (interact; the touch Use button). MOV_lift: the
+ *             keg leaves the floor (held: no longer solid, hittable or drawn as a thing; its place his) and he lifts it
+ *             over his head in .3 s (rig hold), then walks with it at TUNE.carrySpeed. A roll, a flask, a hit that ends
+ *             an action (a heavy one, a knockdown), any other action or leaving the level sets it down ahead of him
+ *             (MOV_setDown), unlit, but a hit's: the 'hurt' listener lights it, on a fuse longer than his mercy
+ *   throw     interact ("Throw the keg") or any skill's press (the press goes to the keg: no skill, no ember, no 'skill'
+ *             event): a .24 s heave (rig toss) toward his aim (MOV_aim: the mouse's ground point, the right stick's;
+ *             else the assist's foe or the crowd), 38 and his width to TUNE.kegThrow away (MOV_landAt: past its own
+ *             blast's reach on him; a ring on the floor shows where while he holds it up); the keg leaves his hands at .4
+ *             of it and flies (MOV.flying) on an arc, bursting on the first foe it meets (over one nearer him than
+ *             that: its blast takes it), on a wall, or where it lands (its own blast, the keg's: credited to him;
+ *             MOV.tossKills counts the foes it slays, and those of the kegs it sets off); over a pit it falls, in deep
+ *             water it is put out (MOV_fly). Its own blast reaches him only where a wall stops it short; the kegs it
+ *             sets off by him are kegs, and theirs do
+ *   The autopilot never lifts a keg (no prompt for a bot): the balance runs stay comparable; but a clip's show
+ *   (h.bot.show, 93-autopilot.js botKeg) lifts one beside him with a crowd 40 to 110 away and throws it at them.
+ * The bodies hold and toss (the Humanoid's own 17g poses; CodexRig's and DanRig's own: the BODY CONTRACT) and the keg is
+ * drawn at their hands (MOV_kegAt: hands on its sides while low, under it over his head); a ghost carries one too
+ * (MOV_ghost code 4). Its words are lines (24-moves.lines.json: move.*, and the tip tip.keg.carry).
  * ?moves=off (or __ed.MOV.off = true) makes every hook do nothing: the game exactly as before Part G, the gallery's
  * POSES reel without the moves' rows (tests and filmstrip comparisons use it). MOV.stage(name) puts the hero where a
- * move shows ('teeter', 'pant': filmstrips, clips).
- * Private names start with MOV_; no words of its own yet (the gallery's rows are 92-gallery.lines.json's).
+ * move shows ('teeter', 'pant', 'knock', 'carry', 'throw': filmstrips, clips, tests).
+ * Private names start with MOV_.
  * ============================================================================= */
 const MOV = {
   /** true: every move's hook does nothing (?moves=off, or set by a test): the game as it was before Part G */
   off: qs.get('moves') === 'off',
-  /** true once a move has changed play this run (a test compares two runs until then); no move of G-1 sets it: they are
-   *  poses (a cast in the moment after one is D174's) */
+  /** true once a move has changed play this run (a test compares two runs until then): a knockdown's hop or mercy, a keg
+   *  lifted. G-1's lively moves never set it: they are poses (a cast in the moment after one is D174's) */
   applied: false,
+  /** thrown kegs in the air: { k, h, x0, y0, z0, x1, y1, t, T, x, y, z, lx, ly } (MOV_fly) */
+  flying: [],
+  /** the keg a hit just made him set down ({ k, t: game.time }): the 'hurt' listener lights it */
+  dropped: null,
+  /** true while a thrown keg's blast goes off (its own, or that of a keg it set off: MOV_wrap); tossKills: the foes such
+   *  blasts slew (the keg-toss moment) */
+  tossing: false, tossKills: 0,
+  /** the hero's alpha this frame (MOV_alpha: his mercy's blink), and keg k lifted by h (MOV_lift): for tests and tools */
+  alpha: h => MOV_alpha(h), lift: (h, k) => MOV_lift(h, k),
   /** put the hero where a move shows on this level and start it: 'teeter' (stood at the nearest pit's edge, facing the
-   *  drop), 'pant' (his rolls spent). -> true, or false where the level has none (no pits) or no hero */
+   *  drop), 'pant' (his rolls spent), 'knock' (a crushing blow from ahead, no damage: under DEV.god too), 'carry' (by
+   *  the nearest unlit keg, lifting it), 'throw' (that, then thrown at once at the nearest crowd 40 to TUNE.kegThrow
+   *  away, else ahead of him). -> true, or false where the level has none (no pits, no keg) or no hero */
   stage(name) {
     const h = ED.hero, L0 = ED.L; if (!h || !h.alive || h.dead || !L0 || !L0.map) return false;
     if (name === 'pant') { if (h.act) endAction(h); h.dodges = 0; h.dodgeRe = Math.max(h.dodgeRe, TUNE.dodgeRecharge); h.vx = h.vy = 0; return true; }
@@ -27584,6 +27730,25 @@ const MOV = {
       const e = MOV_edge(L0, h.x, h.y); if (!e) return false;
       if (h.act) endAction(h);
       h.x = e[0]; h.y = e[1]; h.vx = h.vy = 0; h.facing = h.aim = e[2]; h.idleT = 0; game.cam.snap = true;
+      return true;
+    }
+    if (name === 'knock') {   // (the blow's reaction alone: a shove from ahead and the knockdown, as heroReact gives them)
+      if (h.act) endAction(h); h.inv = 0; h.vx = h.vy = 0;
+      h.react({ src: { x: h.x + Math.cos(h.facing) * 12, y: h.y + Math.sin(h.facing) * 12, team: 'foe' }, kb: 200, dmg: 0, amount: 0, knockdown: true });
+      return !!(h.act && h.act.name === 'down');
+    }
+    if (name === 'carry' || name === 'throw') {
+      if (MOV.off) return false;
+      let k = null, bd = 1e9; for (const t of L0.things) if (MOV_kegFree(t)) { const d = Math.hypot(t.x - h.x, t.y - h.y); if (d < bd) { bd = d; k = t; } }
+      if (!k) return false;
+      if (h.act) endAction(h); h.dodgeT = 0;
+      // stood beside it (his width and its own and 2 off its side nearest him, on open floor), facing it
+      const a0 = Math.atan2(h.y - k.y, h.x - k.x), d0 = h.r + k.r + 2; let spot = null;
+      for (const da of [0, .8, -.8, 1.6, -1.6, 2.4, -2.4, Math.PI]) { const a = a0 + da, x = k.x + Math.cos(a) * d0, y = k.y + Math.sin(a) * d0; if (botWalkable(L0, x, y) && !MOV_solidAt(L0, x, y, h.r, k)) { spot = [x, y]; break; } }
+      if (!spot) return false;
+      h.x = spot[0]; h.y = spot[1]; h.vx = h.vy = 0; h.facing = h.aim = Math.atan2(k.y - h.y, k.x - h.x); game.cam.snap = true;
+      if (!MOV_lift(h, k)) return false;
+      if (name === 'throw') { const c = MOV_crowd(h); h.act.throwAt = c ? [c.x, c.y] : [h.x + Math.cos(h.facing) * 70, h.y + Math.sin(h.facing) * 70]; }
       return true;
     }
     return false;
@@ -27696,7 +27861,7 @@ function MOV_lively(h, rs, dt, town, mlen, busy) {
  *  while a pose of the moves bends it (teeter, a stretch, sitting, out of breath) or for .8 s after: the Humanoid turns
  *  the cape with the body for the drawing, and the settling, fighting that, flicks it up. o keeps the time (MOV_bent) */
 function MOV_capeFree(o, rs, dt) {
-  o.MOV_bent = rs && (rs.teeter || rs.pant || rs.sit || rs.stretch) ? 0 : (o.MOV_bent === undefined ? 9 : o.MOV_bent) + dt;
+  o.MOV_bent = rs && (rs.teeter || rs.pant || rs.sit || rs.stretch || rs.hold) ? 0 : (o.MOV_bent === undefined ? 9 : o.MOV_bent) + dt;
   return MOV.off || o.MOV_bent >= .8;
 }
 /** where a custom body's head turns for state s's lookAt (section 11b's: a world point [x, y, z], a thing { x, y, z },
@@ -27727,24 +27892,290 @@ function MOV_lookPitch(rig, s) {
   return isFinite(d) ? clamp(Math.atan2(tz - p[2], Math.max(d, 2)), -.6, .7) : 0;
 }
 /** the ghost frame's field g (98-hub.js hubFrame: a 52in1 ghost race) for rig state rs: 0, or [code, value] for the
- *  move he is in. Codes (the brief's, Part G section 6.3; 1 to 4 and 9 come with G-2 to G-4): 5 teeter (+1 or -1),
- *  6 pant, 7 sit (value 1: dozing), 8 balance. The keys it carries leave the frame's own list (MOV_GHOSTED) */
-function MOV_ghost(rs) {
+ *  move he is in. Codes (the brief's, Part G section 6.3; 1 to 3 come with G-3 and G-4): 4 a keg in his hands (value:
+ *  the heave's progress, 0 to 1, while he throws it; under 0 while he lifts it, -1 on the floor to 0 over his head),
+ *  5 teeter (+1 or -1), 6 pant, 7 sit (value 1: dozing), 8 balance. (9, the brief's knockdown, is not needed: the frame
+ *  carries down as dn, the hop as z, the flinch as hu.) head: his height (the lift's share of it). The keys it carries
+ *  leave the frame's own list (MOV_GHOSTED) */
+function MOV_ghost(rs, head = 26) {
   if (!rs || MOV.off) return 0;
+  if (rs.hold && rs.hold.length) return [4, rs.toss > 0 ? Math.round(clamp(rs.toss, 0, 1) * 100) / 100 : Math.round((clamp(rs.hold[1] / (head + 4), 0, 1) - 1) * 100) / 100];
   if (rs.teeter) return [5, rs.teeter < 0 ? -1 : 1];
   if (rs.balance) return [8];
   if (rs.pant) return [6];
   if (rs.sit) return rs.doze ? [7, 1] : [7];
   return 0;
 }
-const MOV_GHOSTED = new Set(['teeter', 'balance', 'pant', 'sit', 'doze']);
+const MOV_GHOSTED = new Set(['teeter', 'balance', 'pant', 'sit', 'doze', 'hold', 'toss']);
 /** a frame's g as rig-state keys for the ghost's body (only these, only numbers: it came from another copy); {} for 0
- *  or a code this build does not know */
-function MOV_unghost(g) {
+ *  or a code this build does not know. head: the ghost's character's height (a keg's lift) */
+function MOV_unghost(g, head = 26) {
   if (MOV.off || !Array.isArray(g) || !Number.isInteger(g[0])) return {};
   const v = typeof g[1] === 'number' && isFinite(g[1]) ? g[1] : 0;
+  if (g[0] === 4) { const e = v < 0 ? clamp(1 + v, 0, 1) : 1, up = (+head > 0 ? +head : 26) + 4; return v > 0 ? { hold: [.5, up, MOV_KEG.hw, MOV_KEG.th], toss: clamp(v, 0, 1) } : { hold: [lerp(8, .5, e), up * e, MOV_KEG.hw, MOV_KEG.th] }; }
   return g[0] === 5 ? { teeter: v < 0 ? -1 : 1, expr: 'shout' } : g[0] === 6 ? { pant: true } : g[0] === 7 ? { sit: true, doze: v === 1 } : g[0] === 8 ? { balance: true } : {};
 }
+
+/* ---------- G-2: knocked off his feet ---------- */
+/** the knockdown's hop (20-hero.js knockDown): its upward speed, TUNE.knockHop (70: up 4.7, in the air about .27 s);
+ *  0 with the moves off (he falls where he stands, as before Part G), and 0 where the shove would carry him toward
+ *  blocked floor (a pit, deep water) or a wall low enough to hop within MOV_HOP_CLEAR of him: off the floor the engine's
+ *  collision lets a body over both (engine section 9, collide), and the catch at a lip is G-4's. Until then a blow by a
+ *  drop or a bank knocks him down where he stands, as before */
+function MOV_hop(h) {
+  if (MOV.off || !(TUNE.knockHop > 0)) return 0;
+  const L0 = ED.L, m = L0 && L0.map;
+  if (h && m) {
+    const sp = Math.hypot(h.vx || 0, h.vy || 0), a = sp > 1 ? Math.atan2(h.vy, h.vx) : (h.hitA !== undefined ? h.hitA : h.facing || 0) + Math.PI, T = m.T || 16;   // (the shove's way: his speed from the blow, else away from it)
+    const step = E.HEIGHTS.step, top = TUNE.knockHop * TUNE.knockHop / (1040 * (TUNE.gravity || 1)) + step;   // (the hop's peak and the step a body clears; a wall that low he walks onto anyway)
+    for (let d = 0; d <= MOV_HOP_CLEAR; d += 4) for (const s of [-1, 0, 1]) {   // (his width either side of the way)
+      const x = h.x + Math.cos(a) * d - Math.sin(a) * s * (h.r || 4.5), y = h.y + Math.sin(a) * d + Math.cos(a) * s * (h.r || 4.5), cx = Math.floor(x / T), cy = Math.floor(y / T);
+      if (cx < 0 || cy < 0 || cx >= m.w || cy >= m.h) continue;
+      const ht = m.height(cx, cy); if ((ht === 0 && m.blocked && m.blocked[cy * m.w + cx]) || (ht > step && ht <= top)) return 0;
+    }
+  }
+  MOV.applied = true; return TUNE.knockHop;
+}
+const MOV_HOP_CLEAR = 40;   // (how far along the shove the floor must be open for the hop: the shove's reach and a margin)
+/** back on his feet after a knockdown: untouchable for TUNE.hurtInv more, blinking meanwhile (h.blinkUntil, MOV_alpha) */
+function MOV_mercy(h) { if (MOV.off || !h || !(TUNE.hurtInv > 0)) return; MOV.applied = true; h.inv = Math.max(h.inv, TUNE.hurtInv); h.blinkUntil = game.time + TUNE.hurtInv; }
+/** the hero's alpha (20-hero.js drawHero; Blink's own fade wins while it runs): 1, or while his mercy lasts a blink, .4
+ *  and 1 twelve times a second (a steady .7 where the player asks for less motion) */
+function MOV_alpha(h) {
+  if (MOV.off || !h || !(h.blinkUntil > game.time) || !(h.inv > 0)) return 1;
+  return game.reduceMotion ? .7 : Math.floor(game.time * 12) & 1 ? .4 : 1;
+}
+
+/* ---------- G-2: kegs in hand ---------- */
+/** a keg in his hands: its height and half its width (world units), the lift's grab (his hands reach it) and its whole
+ *  length, the throw's heave, and when in the heave it leaves his hands (s); near: the shortest throw past his width
+ *  (a keg's blast reaches 34 and his width: makeKeg, 45-mechanics-core.js) */
+const MOV_KEG = { th: 12, hw: 5, grab: .1, lift: .3, toss: .24, out: .4, near: 38 };
+const MOV_KEG_COL = ['#8a3a2a', '#7a4a2a', '#8a5a32'];   // (makeKeg's own colours, by its v: 45-mechanics-core.js)
+/** can a keg be lifted: an unlit powder keg on the floor, not held, not flying, not gone */
+const MOV_kegFree = k => !!k && k.kind === 'keg' && !k.dead && !(k.fuse >= 0) && !k.heldBy && !k.MOV_fly;
+/** the keg he could lift now (within his width, its own and 8), the nearest; or null */
+function MOV_kegNear(h, extra = 8) {
+  const L0 = ED.L; let best = null, bd = 1e9; if (!L0 || !L0.things) return null;
+  for (const k of L0.things) if (MOV_kegFree(k)) { const d = Math.hypot(k.x - h.x, k.y - h.y); if (d < h.r + k.r + extra && d < bd) { bd = d; best = k; } }
+  return best;
+}
+/** a solid thing (but skip) within r of (x, y) */
+const MOV_solidAt = (L0, x, y, r, skip) => (L0.things || []).some(t => t !== skip && t.solid && !t.dead && Math.hypot(t.x - x, t.y - y) < r + (t.r || 5));
+/** the crowd to throw at: the most foes within 40 of one of them, 40 to TUNE.kegThrow from him (ties: the nearest), as
+ *  { x, y, n } (their middle), or null. n0: the fewest that make one */
+function MOV_crowd(h, n0 = 1) {
+  let best = null;
+  for (const m of ED.foes) {
+    if (!m.alive || m.untargetable || m.spawnT > 0) continue;
+    const d = Math.hypot(m.x - h.x, m.y - h.y); if (d < 40 || d > TUNE.kegThrow) continue;
+    const c = botCrowd(m.x, m.y, 40); if (c.n < n0) continue;
+    if (!best || c.n > best.n || (c.n === best.n && d < best.d)) best = { x: c.x, y: c.y, n: c.n, d };
+  }
+  return best;
+}
+/** a keg's update wrapped once, its behaviour unchanged: thrown (MOV_thrown), its own blast goes off with MOV.tossing
+ *  true (the kills it makes are counted), and the kegs that blast lights are thrown ones too (wrapped, MOV_thrown: what
+ *  his throw set off is his throw's, as the player sees it) */
+function MOV_wrap(k) {
+  if (k.MOV_w) return; k.MOV_w = true;
+  const up0 = k.update;
+  k.update = function (dt, L1) {
+    if (!this.MOV_thrown || this.fuse < 0) return up0.call(this, dt, L1);
+    const L0 = ED.L, unlit = this.fuse - dt <= 0 && L0 ? L0.things.filter(t => t !== this && t.kind === 'keg' && !t.dead && !(t.fuse >= 0)) : null;   // (it blows this step: the kegs still unlit)
+    const was = MOV.tossing; MOV.tossing = true;
+    try { return up0.call(this, dt, L1); } finally {
+      MOV.tossing = was;
+      if (unlit) for (const t of unlit) if (t.fuse >= 0) { t.MOV_thrown = true; MOV_wrap(t); }
+    }
+  };
+}
+/**
+ * He lifts keg k (MOV_lift(h, k) -> true once begun): the action MOV_carry. The keg is his: held (k.heldBy), no longer
+ * solid, hittable or drawn as a thing (k.hidden), its place his hands'. The lift (.3 s): his hands reach it on the floor
+ * (.1 s), then bring it up over his head (rig hold: [ahead, up, half its width, its height] from his feet); he walks with
+ * it at TUNE.carrySpeed of his run. A throw (act.throwAt, or a skill's press parked in h.slotQ: MOV_fly) once it is up.
+ * Its end, any way but the throw (a roll, a flask, a hit, another action, his death), sets the keg down (MOV_setDown)
+ */
+function MOV_lift(h, k) {
+  if (MOV.off || !h || !h.alive || h.dead || !MOV_kegFree(k) || !ED.L) return false;
+  MOV.applied = true; MOV_wrap(k);
+  k.heldBy = h; k.solid = false; k.hittable = false; k.hidden = true;
+  const K = MOV_KEG, ang = Math.atan2(k.y - h.y, k.x - h.x), d0 = clamp(Math.hypot(k.x - h.x, k.y - h.y), h.r + 2, 16), up = (h.head || 26) + 4;
+  return !!startAction(h, { name: 'MOV_carry' /* not words */, keg: k, kx: k.x, ky: k.y, cancel: true, moveK: 0, face: ang, toss: -1, lift: 0, out: false, throwAt: null,
+    rig: { hold: [d0, 0, K.hw, K.th] },
+    update(dt) {
+      this.t += dt;
+      if (h.potionT > 0 && this.toss < 0) return false;   // (the flask needs a hand: he sets it down)
+      if (this.toss < 0) {
+        const e = this.lift = E.ease.inOut(clamp((this.t - K.grab) / (K.lift - K.grab), 0, 1)), up0 = this.t < K.lift;
+        this.moveK = up0 ? 0 : TUNE.carrySpeed; this.face = up0 ? ang : null;
+        this.rig = { hold: [lerp(d0, .5, e), up * e, K.hw, K.th] };
+        const q = h.slotQ;   // (a skill pressed: the press goes to the keg)
+        if (!up0 && (this.throwAt || q)) {
+          if (q) h.slotQ = null;
+          this.at = this.throwAt || MOV_aim(h); this.toss = 0; this.moveK = .3; this.face = Math.atan2(this.at[1] - h.y, this.at[0] - h.x);
+        }
+      }
+      if (this.toss >= 0) {
+        this.toss = Math.min(1, this.toss + dt / K.toss);
+        this.rig = { hold: [.5, up, K.hw, K.th], toss: this.toss };
+        if (!this.out && this.toss >= K.out) { this.out = true; MOV_fly(h, this.keg, this.at); this.keg = null; }
+        if (this.toss >= 1) return false;
+      }
+      if (this.keg) { const p = this.t < K.grab ? [this.kx, this.ky] : MOV_kegAt(h.rig, this.rig, h.head); this.keg.x = p[0]; this.keg.y = p[1]; }   // (its place: his hands')
+      return true;
+    },
+    end() { if (this.keg) MOV_setDown(h, this.keg); this.keg = null; },
+    draw(r) { if (this.keg) MOV_drawHeld(r, h, this); }
+  });
+}
+/** keg k, held by h, put back on the floor unlit: ahead of him (his width and 6), else beside or behind him, else at his
+ *  feet; into the dark where he stands over the void. It is a thing again (solid, hittable, drawn). MOV.dropped knows
+ *  it, for the hit that may have done it ('hurt' below) */
+function MOV_setDown(h, k) {
+  if (!k || k.dead) return;
+  const L0 = ED.L; k.heldBy = null; k.MOV_fly = false; k.hidden = false; k.solid = true; k.hittable = true;
+  if (L0 && L0.map && MOV_pit(L0, h.x, h.y)) { k.dead = true; return; }   // (over the void: gone into the dark)
+  let x = h.x, y = h.y;
+  for (const da of [0, 1.57, -1.57, Math.PI]) { const a = h.facing + da, qx = h.x + Math.cos(a) * (h.r + 6), qy = h.y + Math.sin(a) * (h.r + 6); if (L0 && botWalkable(L0, qx, qy) && !MOV_solidAt(L0, qx, qy, k.r, k)) { x = qx; y = qy; break; } }
+  k.x = x; k.y = y; MOV.dropped = { k, t: game.time };
+}
+/** where a throw goes: the mouse's ground point, or the right stick's aim (h.tx, h.ty, 20-hero.js heroAim); with
+ *  neither (touch, a pad's left stick alone, the keyboard) the foe the aim assist has ahead of him, else the crowd
+ *  MOV_crowd finds (most foes, 40 to TUNE.kegThrow away), else 60 ahead of him (heroAim's own) */
+function MOV_aim(h) {
+  const inp = h.bot ? h.bot.input : game.input;
+  if (h.bot || inp.aimSource === 'mouse' || (inp.aimSource === 'pad' && inp.padAim)) return [h.tx, h.ty];
+  const assist = inp.lastDevice === 'touch' ? inp.assist : CONTROL.aimAssist;
+  if (assist && nearestEnemy('hero', h.x + Math.cos(h.aim) * 40, h.y + Math.sin(h.aim) * 40, 70)) return [h.tx, h.ty];   // (heroAim's assist: the foe it chose)
+  const c = MOV_crowd(h); return c ? [c.x, c.y] : [h.tx, h.ty];
+}
+/** where a keg thrown toward at lands if nothing stops it: [x, y, how far], at the most TUNE.kegThrow from him and at the
+ *  least MOV_KEG.near and his width (outside its own blast's reach on him: a throw at a foe at arm's length flies over
+ *  it, MOV_flights, and its blast takes the foe); 60 ahead of him without at */
+function MOV_landAt(h, at) {
+  const tx = at ? at[0] : h.x + Math.cos(h.facing) * 60, ty = at ? at[1] : h.y + Math.sin(h.facing) * 60;
+  const a = Math.atan2(ty - h.y, tx - h.x), d = clamp(Math.hypot(tx - h.x, ty - h.y), MOV_KEG.near + (h.r || 4.5), Math.max(TUNE.kegThrow, MOV_KEG.near + (h.r || 4.5)));
+  return [h.x + Math.cos(a) * d, h.y + Math.sin(a) * d, d];
+}
+/** the keg leaves his hands toward (at[0], at[1]): its flight from where his hands hold it to where it lands
+ *  (MOV_landAt), on an arc 48 high over its middle, in .25 to .55 s */
+function MOV_fly(h, k, at) {
+  if (!k || k.dead) return;
+  const p = MOV_kegAt(h.rig, h.act ? h.act.rig : { hold: [.5, (h.head || 26) + 4, MOV_KEG.hw, MOV_KEG.th] }, h.head), [x1, y1, d] = MOV_landAt(h, at);
+  k.heldBy = null; k.MOV_fly = true; k.MOV_thrown = true; k.hidden = true; k.solid = false; k.hittable = false; k.x = p[0]; k.y = p[1];
+  MOV.flying.push({ k, h, x0: p[0], y0: p[1], z0: p[2], x1, y1, t: 0, T: clamp(d / 220, .25, .55), x: p[0], y: p[1], z: p[2], lx: p[0], ly: p[1], spin: h.facing });
+  sfx('whoosh', { vol: .6, pitch: .8 });
+}
+/** the thrown kegs, each step: along its arc; it bursts on the first foe it meets past its own blast's reach on him
+ *  (within the foe's width and 5, under its head: nearer him it flies over), on a wall (at its last open point: a wall
+ *  at arm's length bursts it in his face) or where it lands; over a pit it falls, in deep water it is put out */
+function MOV_flights(dt) {
+  const L0 = ED.L, F = MOV.flying; if (!F.length) return;
+  for (let i = F.length - 1; i >= 0; i--) {
+    const f = F[i], k = f.k;
+    if (!L0 || !L0.map || k.dead || (L0.things && !L0.things.includes(k))) { F.splice(i, 1); continue; }   // (another level, or gone)
+    f.t += dt; const u = Math.min(1, f.t / f.T);
+    f.lx = f.x; f.ly = f.y; f.x = lerp(f.x0, f.x1, u); f.y = lerp(f.y0, f.y1, u); f.z = lerp(f.z0, 0, u) + 48 * u * (1 - u); k.x = f.x; k.y = f.y;
+    let at = null; const far = !f.h || Math.hypot(f.x - f.h.x, f.y - f.h.y) >= MOV_KEG.near + (f.h.r || 4.5);   // (inside its own blast's reach on him it flies over a foe: a throw in melee lands past it, MOV_landAt)
+    if (L0.map.heightAt(f.x, f.y) > f.z) at = [f.lx, f.ly];   // (a wall: where it last flew free)
+    else if (far) for (const m of ED.foes) if (m.alive && !m.untargetable && !(m.spawnT > 0) && Math.hypot(m.x - f.x, m.y - f.y) < (m.r || 5) + 5 && f.z < (m.z || 0) + (m.head || 20) * (m.scale || 1)) { at = [f.x, f.y]; break; }
+    if (!at && u >= 1) {
+      if (MOV_pit(L0, f.x, f.y)) { k.dead = true; F.splice(i, 1); P.dust(f.x, f.y, 0, 4, { speed: 20 }); continue; }   // (over the void: it falls)
+      if (L0.map.floorAt(f.x, f.y) === 'deep') { k.dead = true; F.splice(i, 1); P.ring(f.x, f.y, 2, 14, '#8fd8ff', .4); sfx('bloop'); continue; }   // (in deep water: put out)
+      at = [f.x, f.y];
+    }
+    if (!at) continue;
+    F.splice(i, 1); MOV_burst(f, at[0], at[1]);
+  }
+}
+/** a thrown keg bursts at (x, y): its own fuse at once (it blows next step, its blast credited to him: lit as his hit
+ *  lights a keg, so a moment's count of the kegs he set off sees it too, 91-reel.js REEL_mine) */
+function MOV_burst(f, x, y) {
+  const k = f.k; k.x = x; k.y = y; k.MOV_fly = false; k.hidden = false; k.solid = false; k.hittable = false;
+  if (k.onHit && k.fuse < 0) k.onHit({ src: f.h, amount: 0, tags: ['toss'] });
+  k.fuse = .01; k.src = f.h;
+}
+/** where a held keg sits (its bottom's middle, a world point), for a body posed with state s (hold, toss): between its
+ *  hands; while low on its sides (the hands at its middle), over the head on them, in the heave between them */
+function MOV_kegAt(rig, s, head = 26) {
+  const L = rig.hand('L'), R = rig.hand('R'), hd = s && s.hold, th = hd ? hd[3] : MOV_KEG.th;
+  const over = hd ? clamp((hd[1] / (head + 4) - .55) / .2, 0, 1) : 1, tp = s && s.toss ? clamp(s.toss / .3, 0, 1) : 0;
+  return [(L[0] + R[0]) / 2, (L[1] + R[1]) / 2, (L[2] + R[2]) / 2 - th * lerp(.45 * (1 - over), .5, tp)];
+}
+/** a keg drawn at a world point (its bottom's middle), as makeKeg draws one (45-mechanics-core.js): its colour v */
+function MOV_drawKeg(r, x, y, z, v) {
+  r.prop('barrel', x, y, z, { color: MOV_KEG_COL[v | 0] || MOV_KEG_COL[2], size: 1.1 });
+  r.queue(x, y, z, g => { const [px0, py0] = r.w(x, y, z + 16 * (E.style.propSize || 1) * (r.view.zoom || 1) / Math.max(.5, r.view.scale)); px.dot(g, px0, py0 - 1, '#e8d8a0'); px.dot(g, px0 + 1, py0 - 2, '#e8d8a0'); }, { bias: .01 });
+}
+/** the keg in his hands (the carry's draw): on the floor until his hands reach it, then at them */
+function MOV_drawHeld(r, h, a) {
+  const k = a.keg; if (!k || k.dead) return;
+  const g = clamp((a.t - MOV_KEG.grab + .04) / .08, 0, 1), p = MOV_kegAt(h.rig, a.rig, h.head);
+  MOV_drawKeg(r, lerp(a.kx, p[0], g), lerp(a.ky, p[1], g), Math.max(0, p[2] * g), k.v);
+}
+/** a keg in a ghost's hands (98-hub.js hubGhostPaint: its own canvas, its feet at (ox, oy)), for its state s -> the
+ *  rectangle it painted [x, y, w, h] in that canvas, or null (none held, or past the heave's release) */
+function MOV_paintHeld(g, rig, ox, oy, view, s, head = 26) {
+  if (MOV.off || !s || !s.hold || s.toss >= MOV_KEG.out) return null;
+  const p = MOV_kegAt(rig, s, head), o = [p[0] - rig.x, p[1] - rig.y, p[2] - (rig.z || 0)], v = view.p(o[0], o[1], o[2]), zm = view.zoom || 1;
+  const pr = E.prop('barrel', { color: MOV_KEG_COL[2], size: 1.1 * zm }); if (!pr) return null;
+  const spr = pr.frames[0], x = Math.round(ox + v[0]) - Math.floor(spr.w / 2), y = Math.round(oy + v[1]) - spr.h; px.sprite(g, spr, x, y, false);
+  return [x, y, spr.w, spr.h];
+}
+// the thrown kegs' flight, and the prompts: lift a keg in reach, throw the one he holds (never for a bot; an execution's
+// prompt, set in its own earlier 'step', comes first, and so does an item to pick up: 90-scenes.js pickupPrompt, an item
+// only interact picks up). The tip: asked for once a level until he has had it (it waits out a card: one call, not one
+// a step)
+let MOV_told = false;
+BUS.on('step', e => {
+  if (MOV.off) return;
+  MOV_flights(e.dt);
+  const h = ED.hero; if (!h || !h.alive || h.dead || ED.mode !== 'level' || UI.prompt || UI.modal) return;
+  if (h.bot) { botKeg(h); return; }   // (the autopilot's show: 93-autopilot.js)
+  const a = h.act;
+  if (a && a.name === 'MOV_carry') {
+    if (a.toss < 0 && a.t >= MOV_KEG.lift && !a.throwAt) { UI.prompt = '{key:interact} ' + TX('move.prompt.throw'); UI.promptVerb = TX('move.verb.throw'); UI.promptFn = () => { a.throwAt = MOV_aim(h); }; }
+    return;
+  }
+  if (!heroFree(h)) return;
+  const k = MOV_kegNear(h); if (!k) return;
+  pickupPrompt(h); if (UI.prompt) return;   // (an item by the keg: its prompt, and interact picks it up first)
+  if (!MOV_told) { MOV_told = true; tip('keg', CAPS(TX('tip.keg.carry')), '#ffd36a'); }   // (once: the save keeps it)
+  UI.prompt = '{key:interact} ' + TX('move.prompt.lift'); UI.promptVerb = TX('move.verb.lift'); UI.promptFn = () => MOV_lift(h, k);
+}, 'global');
+// the gallery's keg in his hands, the kegs in flight, and where the keg he holds up would land (a ring on the floor, for
+// the player: on a pad or a touch screen nothing else shows it, and a throw past its range falls short)
+BUS.on('draw', e => {
+  if (MOV.off) return;
+  const r = e.r, h = ED.hero;   // (the keg he carries draws with him: the action's draw, called by drawHero)
+  const a = h && h.act;
+  if (a && a.name === 'MOV_carry' && !h.bot && !h.dead && ED.mode === 'level' && a.keg && a.toss < 0 && a.t >= MOV_KEG.lift && !UI.hideHud) {
+    const [x, y] = MOV_landAt(h, a.throwAt || MOV_aim(h)), p = game.reduceMotion ? 1 : 1 + .15 * Math.sin(game.time * 6);   // (a keg's width, breathing; still where the player asks for less motion)
+    r.decal(() => { r.groundRing(x, y, 7 * p, '#ffd36a', .75); r.groundRing(x, y, 2.5, '#ffd36a', .55); }, { emissive: .5 });
+  }
+  if (h && ED.mode === 'gallery' && h.rigState && h.rigState.hold && !(h.rigState.toss >= MOV_KEG.out) && h.rig) {   // (the POSES reel's carry and throw: on the floor ahead until his hands have it; gone where a throw lets go)
+    const s = h.rigState, p = MOV_kegAt(h.rig, s, h.head), g = clamp(s.hold[1] / ((h.head || 26) + 4) / .15, 0, 1), f = s.facing || 0;
+    MOV_drawKeg(r, lerp(h.x + Math.cos(f) * s.hold[0], p[0], g), lerp(h.y + Math.sin(f) * s.hold[0], p[1], g), Math.max(0, p[2] * g), 2);
+  }
+  for (const f of MOV.flying) if (!f.k.dead) MOV_drawKeg(r, f.x, f.y, Math.max(0, f.z), f.k.v);
+}, 'global');
+// a hit that made him set a keg down lights it (any hit lights a keg), on a fuse longer than his mercy after that hit
+// (TUNE.hurtInv and a quarter second: MOV_DROP_FUSE): its blast takes those about him, and him only if he stays by it;
+// a knockdown's never (he lies untouchable longer). A thrown keg's own blast counts its kills
+const MOV_DROP_FUSE = .25;
+BUS.on('hurt', e => { const d = MOV.dropped; if (d && e.tgt === ED.hero && d.t === game.time && !d.k.dead && d.k.fuse < 0) { d.k.fuse = Math.max(0, TUNE.hurtInv) + MOV_DROP_FUSE; d.k.src = e.tgt; } MOV.dropped = null; }, 'global');
+BUS.on('kill', e => { if (MOV.tossing && e.tgt && e.tgt.team === 'foe') MOV.tossKills++; }, 'global');
+BUS.on('levelStart', () => { MOV.flying.length = 0; MOV.dropped = null; MOV_told = false; }, 'global');
+// leaving a level (the town portal, the waystone, a descent) with a keg in his hands or in the air: it is set down where
+// he stands, or where it flew, unlit, in the level that is kept (90-scenes.js levelScene's exit; the town scene drops his
+// action without its end)
+BUS.on('levelEnd', () => {
+  const h = ED.hero; if (h && h.act && h.act.name === 'MOV_carry') endAction(h);
+  const L0 = ED.L; for (const f of MOV.flying) { const k = f.k; if (!k || k.dead) continue; k.MOV_fly = k.MOV_thrown = false; k.hidden = false; k.solid = k.hittable = true; if (!L0 || !L0.map || !botWalkable(L0, k.x, k.y)) k.dead = true; }   // (over a pit, water or a wall: gone)
+  MOV.flying.length = 0; MOV.dropped = null;
+}, 'global');
 
 /* =============================================================================
  * SKILLS: the runtime for the six slots, plus the two starting skills (Blade Dance, Ember Bolt)
@@ -52410,8 +52841,9 @@ if (NOUI) { const add = P.add.bind(P); P.add = p => p && p.kind === 'text' && UI
  *             pace: [[t0, 1], [t1, 0]] (a boss's life over the clip) },
  *     moment: { verb, secs, win, hero, stand, prep, botStep, card } (Part F: a 52in1 moment, below) })
  * The heroes' numbers are TUNING.md's ("Clips"). Part G appends its clips at the end, so the takes' numbers stay.
- * A MOMENT (52in1's round of moments; 98-hub.js plays it): verb (the protocol's: reach, defeat, destroy, survive), secs
- * (3 to 60), win: 'waystone' (0.7 s on it), 'boss' (its fall), 'blasts:N' (N foes slain by kegs he set off) or
+ * A MOMENT (52in1's round of moments; 98-hub.js plays it): verb (the protocol's: reach, defeat, destroy, survive, throw),
+ * secs (3 to 60), win: 'waystone' (0.7 s on it), 'boss' (its fall), 'blasts:N' (N foes slain by kegs he set off),
+ * 'tosses:N' (N foes slain by the blasts of kegs he threw and of those they set off: 24-moves.js MOV.tossKills) or
  * 'survive' (standing at the end); its own hero, stand, prep and botStep in place of the clip's; card: true keeps the
  * depth's card its whole time from the 3-2-1 (its tip is how the moment is won), else it is gone by GO. Its id is its
  * hub:moment tag's (the head, in this order), its goal the line moment.<id with _>.goal (91-reel.lines.json), the tag's
@@ -52603,6 +53035,60 @@ function REEL_lure(c, h, I, dt) {
 /** the Powder Vaults' plan: the Ember Bolt he casts at a keg (botStep) is known once it has gone */
 function REEL_kegShot(h, c) { BUS.on('skill', e => { if (e.h === h && e.id === 'ember' && c.keg) { c.shot = c.keg; c.keg = null; c.kegT = .8; c.bolts = (c.bolts || 0) + 1; } }, 'level'); }
 
+/** a crowd for a thrown keg from (x, y): the most foes within 40 of one of them (two at least), lo to hi from (x, y), as
+ *  { x, y, n } (their middle), or null */
+function REEL_crowdFrom(x, y, lo, hi) {
+  let best = null;
+  for (const m of ED.foes) { if (!m.alive || m.untargetable || m.spawnT > 0) continue; const d = Math.hypot(m.x - x, m.y - y); if (d < lo || d > hi) continue; const c = botCrowd(m.x, m.y, 40); if (c.n >= 2 && (!best || c.n > best.n)) best = c; }
+  return best;
+}
+/** the plan for a keg in hand (the Powder Vaults' clip once, the keg toss's moment throughout; Part G, 24-moves.js): a
+ *  keg in his hands is thrown, once it is up, at the crowd 40 to its range away (stepping back from a foe at arm's
+ *  length first: out of its reach while he heaves), no roll or skill pressed meanwhile (a roll would set it down); with
+ *  none, at keg k, walked to (on a field of its own; no new skill started on the way, but a blow at a foe at arm's
+ *  length) and lifted. -> true while it has him (the autopilot's presses held) */
+function REEL_kegPlan(c, h, I, k) {
+  const L0 = ED.L, a = h.act, stop = () => { for (const b of SLOT_ACTS) { I._p[b] = false; I._d[b] = false; } I._p.dodge = false; };
+  if (a && a.name === 'MOV_carry') {
+    stop(); I.worldMove = [0, 0];
+    if (a.toss >= 0 || a.t < MOV_KEG.lift) return true;
+    const close = ED.foes.filter(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 34);
+    if (close.length) { let ax = 0, ay = 0; for (const m of close) { ax += h.x - m.x; ay += h.y - m.y; } const l = Math.hypot(ax, ay) || 1, d = botSafeDir(h, Math.atan2(ay / l, ax / l), 24); I.worldMove = [Math.cos(d), Math.sin(d)]; return true; }   // (too close to throw: a step away)
+    const cr = MOV_crowd(h, 2) || MOV_crowd(h, 1);
+    if (cr) { a.throwAt = [cr.x, cr.y]; c.throws = (c.throws || 0) + 1; return true; }
+    const m = ED.foes.filter(q => q.alive && !q.untargetable && Math.hypot(q.x - h.x, q.y - h.y) < 220).sort((p, q) => Math.hypot(p.x - h.x, p.y - h.y) - Math.hypot(q.x - h.x, q.y - h.y))[0];   // (none in range: toward the nearest within 220, round walls; none: he waits with it)
+    if (m) { if (!c.kf || c.kf.map !== L0.map) c.kf = new E.FlowField(L0.map); const key = Math.floor(m.x / T16) + ',' + Math.floor(m.y / T16); if (c.kft !== key) { c.kft = key; c.kf.update(m.x, m.y); } I.worldMove = c.kf.dir(h.x, h.y, m.x, m.y); I.aimAt = [m.x, m.y]; }
+    return true;
+  }
+  if (!k) return false;
+  if ((a && !a.free) || h.dodgeT > 0) { for (const b of SLOT_ACTS) { I._p[b] = false; I._d[b] = false; } return true; }   // (busy: nothing new started, so he is free for it soon)
+  if (Math.hypot(k.x - h.x, k.y - h.y) < h.r + k.r + 7 && heroFree(h)) { stop(); MOV_lift(h, k); return true; }
+  const close = ED.foes.find(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < (m.r || 5) + 12);
+  for (const b of SLOT_ACTS) if (b !== 's0' || !close) { I._p[b] = false; I._d[b] = false; }   // (on his way, a blow only at a foe at arm's length)
+  if (!c.kf || c.kf.map !== L0.map) c.kf = new E.FlowField(L0.map);
+  const d = Math.hypot(k.x - h.x, k.y - h.y), key = Math.floor(k.x / T16) + ',' + Math.floor(k.y / T16);
+  if (c.kft !== key) { c.kft = key; c.kf.update(k.x, k.y); }
+  const mv = d < 24 ? [(k.x - h.x) / d, (k.y - h.y) / d] : c.kf.dir(h.x, h.y, k.x, k.y);
+  I.worldMove = mv; I.aimAt = close ? [close.x, close.y] : [k.x, k.y];
+  return true;
+}
+/** the Powder Vaults' clip throws one keg (Part G), once its bolts have done their work (two Ember Bolts cast at kegs,
+ *  or from its 12th second) and until its 22nd: once he can act, a keg within 90 of him with a crowd (two foes or more)
+ *  40 to 110 from it and no foe within 24 of it is walked to and lifted, then thrown at them (a keg lit meanwhile, or one
+ *  not reached in 3 s, gives way to the next). The clip's idea is the bolt lighting kegs as foes pass: the throw adds
+ *  to it, after */
+function REEL_clipToss(c, h, I, dt) {
+  const a = h.act;
+  if (a && a.name === 'MOV_carry') return REEL_kegPlan(c, h, I, null);
+  if (c.tossed || ((c.bolts || 0) < 2 && c.t < 12) || c.t > 22 || MOV.off) return false;
+  if (c.tk && (!MOV_kegFree(c.tk) || (c.tkT = (c.tkT || 0) + dt) > 3)) c.tk = null;
+  if (!c.tk) {
+    for (const k of ED.L.things) if (MOV_kegFree(k) && Math.hypot(k.x - h.x, k.y - h.y) < 90 && !ED.foes.some(m => m.alive && Math.hypot(m.x - k.x, m.y - k.y) < 24) && REEL_crowdFrom(k.x, k.y, 40, 110)) { c.tk = k; c.tkT = 0; break; }
+    if (!c.tk) return false;
+  }
+  if (REEL_kegPlan(c, h, I, c.tk)) { if (h.act && h.act.name === 'MOV_carry') { c.tossed = true; c.tk = null; } return true; }
+  return false;
+}
 // 1. THE POWDER VAULTS (depth 1): kegs, and the hero lighting them with an Ember Bolt as foes pass by one
 def('scene', 'powder-vaults', { at: 'level', depth: 1, hero: REEL_W(6, 3, [1, 2]), shot: 10,
   stand: L0 => { const k = REEL_cluster(L0, 'keg', 40); return k ? REEL_band(L0, k.x, k.y, 3, 4) : []; },
@@ -52611,6 +53097,7 @@ def('scene', 'powder-vaults', { at: 'level', depth: 1, hero: REEL_W(6, 3, [1, 2]
   // autopilot's own presses wait that step) until it has, or 1.5 s pass; while it winds up he stands, aimed from the
   // hand that throws it (the bolt leaves from there, and the autopilot would turn him to its own foe)
   botStep(c, h, I, dt) {
+    if (!c.moment && REEL_clipToss(c, h, I, dt)) return;   // (the clip: one keg lifted and thrown into a pack, Part G; the moment's lure calls this too, without it)
     const s = h.slots.indexOf('ember'); if (s < 0) return;
     const L0 = ED.L, hold = k => { const [hx, hy] = h.rig.hand('L'), a = Math.atan2(k.y - hy, k.x - hx); for (const b of SLOT_ACTS) { I._p[b] = false; I._d[b] = false; } I.aimAt = [h.x + Math.cos(a) * 30, h.y + Math.sin(a) * 30]; };
     if (c.shot) { if (h.act && h.act.skill === 'ember' && !c.shot.dead) { hold(c.shot); I._p.dodge = false; I.worldMove = [0, 0]; return; } c.shot = null; }
@@ -52713,6 +53200,112 @@ def('scene', 'dan', { at: 'level', depth: 12, hero: { character: 'dan', level: 2
 def('scene', 'shuddering-descent', { at: 'level', depth: 15, hero: REEL_W(30, 16, [2, 3]), shot: 14, stand: REEL_boss,
   clip: { secs: 32, plan: 'fight', pace: [[4, 1], [24, 0]] },
   moment: { verb: 'survive', secs: 30, win: 'survive', hero: REEL_W(17, 9), stand: REEL_boss, prep() {} } });   // (the Wyrm wakes at GO: he stands in its wake range)
+// 13. THE KEG TOSS (depth 1; Part G, 24-moves.js): a moment, no clip. By the densest cluster of kegs, made a compact
+//     pile of four, and three kegs more about it off the waves' way in, husks come in three waves of four from three
+//     sides, 80 to 115 away in sight of the kegs (at GO, at 6 s and at 12 s): six of them blown up by kegs he throws
+//     (their blasts and those of the kegs they set off: 24-moves.js MOV_wrap; not a keg his blade or a foe lit: the
+//     moment is the throw, the Powder Vaults' is the lure). A keg's blast takes a wave, never two: six asks for two
+//     waves at least. He stands by a keg of the pile in front of it toward the first wave, every keg of it behind him
+//     (a throw at that wave sets none of his own off), in reach of it (its prompt at GO), facing the first wave
+/** the keg toss's cluster: the keg with the most others within 40 (none: null) */
+const REEL_tossKeg = L0 => REEL_clusters(L0, 'keg', 40, 1)[0] || null;
+/** the keg toss's three wave spots round its cluster k: cells 5 to 9 steps from it, 80 to 115 away and in its sight, the
+ *  three furthest apart (the first two, then the one furthest from both) */
+function REEL_tossSpots(L0, k) {
+  const sp = REEL_band(L0, k.x, k.y, 5, 9, 32).filter(p => { const d = Math.hypot(p.x - k.x, p.y - k.y); return d >= 80 && d <= 115 && REEL_sees(L0, k, p.x, p.y); });
+  let a = null, b = null, far = -1;
+  for (const p of sp) for (const q of sp) { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d > far) { far = d; a = p; b = q; } }
+  if (!a) return sp;
+  let c = null, cf = -1; for (const p of sp) { const d = Math.min(Math.hypot(p.x - a.x, p.y - a.y), Math.hypot(p.x - b.x, p.y - b.y)); if (d > cf) { cf = d; c = p; } }
+  return c && cf > 30 ? [a, b, c] : [a, b];
+}
+/** a wave of the keg toss: four husks at spot p, spread, coming (their rolls the wave's own: every round the same) */
+function REEL_tossWave(p, n, rise) { for (const m of spawnPack(p.x, p.y, { kind: 'husk', pool: ['husk'], n: 4, instant: !rise, radius: 22, rng: RNG('scene:keg-toss:wave' + n) })) if (m.ai) m.ai.aware = true; }
+/** the keg toss's depth kegs about keg k (within 45 of it, but k): its prep takes them away, the pile in their place */
+const REEL_tossGone = (k, t) => t.kind === 'keg' && t !== k && !t.dead && Math.hypot(t.x - k.x, t.y - k.y) < 45;
+/** the keg toss's pile: keg k and three more laid behind it, away from the first wave's spot w0 (12 back and 9 either
+ *  side, then 22 back; further back or wider where there is no room), compact, so that a stand in front of it has every
+ *  keg of it behind him: [{ x, y }] the three, not yet placed (its prep places them; its stands reckon with them before) */
+function REEL_tossPile(L0, k, w0) {
+  const a = w0 ? Math.atan2(w0.y - k.y, w0.x - k.x) : 0, ux = Math.cos(a), uy = Math.sin(a), out = [];
+  for (const [f, s] of [[-12, -9], [-12, 9], [-22, 0], [-24, -12], [-24, 12], [-34, 0], [-14, -18], [-14, 18], [-34, -11], [-34, 11]]) {
+    if (out.length >= 3) break;
+    const x = k.x + ux * f - uy * s, y = k.y + uy * f + ux * s;
+    if (!kegRoom(L0, x, y) || !botWalkable(L0, x, y) || out.some(q => Math.hypot(q.x - x, q.y - y) < 11) || L0.things.some(o => o.solid && !o.dead && o !== k && !REEL_tossGone(k, o) && Math.hypot(o.x - x, o.y - y) < (o.r || 5) + 6)) continue;
+    out.push({ x, y });
+  }
+  return out;
+}
+/** how far ahead of (x, y), toward point w, the furthest of points C lies (0: none ahead of him) */
+const REEL_ahead = (C, x, y, w) => { const l = Math.hypot(w.x - x, w.y - y) || 1, ux = (w.x - x) / l, uy = (w.y - y) / l; return Math.max(0, ...C.map(c => (c.x - x) * ux + (c.y - y) * uy)); };
+/** would a keg thrown from (x, y) the shortest way (24-moves.js MOV_landAt: 38 and his width), toward w or up to 60
+ *  degrees either side of it, burst clear of every keg of C (past a keg's blast on another: 34 and its width, and 1)? */
+const REEL_clearArc = (C, x, y, w) => { const a0 = Math.atan2(w.y - y, w.x - x), R = MOV_KEG.near + 4.5; for (let d = -60; d <= 60; d += 10) { const a = a0 + d * E.DEG, lx = x + Math.cos(a) * R, ly = y + Math.sin(a) * R; if (C.some(c => Math.hypot(c.x - lx, c.y - ly) < 40)) return false; } return true; };
+/** the keg toss's stands: by a keg of its pile (k and REEL_tossPile's), 14 from the keg's middle on ground the
+ *  autopilot walks and clear of every solid thing (a keg in reach at GO: the prompt shows at once), in front of the pile
+ *  toward the first wave's spot, every keg of it far enough behind him that a keg he throws at that wave, 60 degrees
+ *  either side, sets none off (REEL_clearArc); where fewer than two such stands are, every keg of it behind him, then
+ *  lying 6 or 12 ahead at the most, then any on that side; six at most, spread, each facing the first wave's spot (a
+ *  throw at GO with no foe in range goes that way: 24-moves.js MOV_aim) */
+function REEL_byKegs(L0, k) {
+  let out = [];
+  const W = REEL_tossSpots(L0, k), w0 = W[0], C = [k].concat(REEL_tossPile(L0, k, w0));
+  for (const t of C) for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4, x = t.x + Math.cos(a) * 14, y = t.y + Math.sin(a) * 14;
+    if (!botWalkable(L0, x, y) || L0.things.some(o => o.solid && !o.dead && o !== k && !REEL_tossGone(k, o) && Math.hypot(o.x - x, o.y - y) < (o.r || 5) + 5.5) || C.some(o => Math.hypot(o.x - x, o.y - y) < 10.5)) continue;
+    out.push({ x, y, facing: w0 ? Math.atan2(w0.y - y, w0.x - x) : Math.atan2(y - k.y, x - k.x) || 0, ahead: w0 ? REEL_ahead(C, x, y, w0) : 0, clear: !!w0 && REEL_clearArc(C, x, y, w0) });
+  }
+  if (w0) for (const lim of [0, .5, 6, 12, -1]) {
+    const f = lim < 0 ? out.filter(p => (p.x - k.x) * (w0.x - k.x) + (p.y - k.y) * (w0.y - k.y) > 0) : lim === 0 ? out.filter(p => p.clear) : out.filter(p => p.ahead <= lim);
+    if (f.length >= 2) { out = f; break; }
+  }
+  const pick = [];   // (six spread: each the furthest from those picked, from the one nearest the pile's first keg)
+  out.sort((p, q) => Math.hypot(p.x - k.x, p.y - k.y) - Math.hypot(q.x - k.x, q.y - k.y));
+  if (out.length) pick.push(out[0]);
+  while (pick.length < Math.min(6, out.length)) { let best = null, bd = -1; for (const q of out) { if (pick.includes(q)) continue; const d = Math.min(...pick.map(p => Math.hypot(p.x - q.x, p.y - q.y))); if (d > bd) { bd = d; best = q; } } pick.push(best); }
+  return pick.map(p => ({ x: p.x, y: p.y, facing: p.facing }));
+}
+/** the keg toss's three kegs more, about its pile (the kegs within 40 of k, placed): 44 to 76 from k on open floor, 42
+ *  from every keg of the pile and 40 from each other (a keg's blast reaches 34 and a keg's width: one set off takes no
+ *  other), off the waves' way in (40 from the line from each spot of W to k: a keg thrown at a wave coming bursts clear
+ *  of them), off the stands and clear of a throw from each at the first wave (REEL_clearArc, as the pile is); where too
+ *  few fit, the way in is asked less of (30, 20, then none), then the throw from the stands no more */
+function REEL_tossMore(L0, k, W, stands) {
+  const C = L0.things.filter(t => t.kind === 'keg' && !t.dead && Math.hypot(t.x - k.x, t.y - k.y) < 40), put = [], S = stands || [];
+  const seg = (p, x, y) => { const dx = k.x - p.x, dy = k.y - p.y, l2 = dx * dx + dy * dy || 1, u = clamp(((x - p.x) * dx + (y - p.y) * dy) / l2, 0, 1); return Math.hypot(x - p.x - dx * u, y - p.y - dy * u); };
+  for (const [way, back] of [[40, 1], [30, 1], [20, 1], [0, 1], [40, 0], [30, 0], [20, 0]]) for (let i = 0; i < 96 && put.length < 3; i++) {
+    const an = i * 2.4, r0 = 44 + (i % 5) * 8, x = k.x + Math.cos(an) * r0, y = k.y + Math.sin(an) * r0;
+    if (!botWalkable(L0, x, y) || !kegRoom(L0, x, y) || C.some(t => Math.hypot(t.x - x, t.y - y) < 42) || put.some(p => Math.hypot(p.x - x, p.y - y) < 40)) continue;
+    if (W.some(p => seg(p, x, y) < way) || S.some(q => Math.hypot(q.x - x, q.y - y) < 14) || (back && W[0] && S.some(q => !REEL_clearArc([{ x, y }], q.x, q.y, W[0])))) continue;
+    put.push({ x, y });
+  }
+  for (const p of put) addThing(L0, makeKeg(p.x, p.y));
+  return put.length;
+}
+/** the keg toss as a player plays it (its botStep): the keg nearest him lifted, walked to if need be, and thrown at the
+ *  crowd 40 to its range away (REEL_kegPlan); no keg left within 200: the autopilot fights on */
+function REEL_toss(c, h, I) {
+  let k = null, bd = 200; for (const t of ED.L.things) if (MOV_kegFree(t)) { const d = Math.hypot(t.x - h.x, t.y - h.y); if (d < bd) { bd = d; k = t; } }
+  REEL_kegPlan(c, h, I, k);
+}
+def('scene', 'keg-toss', { at: 'level', depth: 1,
+  moment: { verb: 'throw', secs: 25, win: 'tosses:6', hero: REEL_W(3), botStep: REEL_toss,
+    stand: L0 => { const k = REEL_tossKeg(L0); return k ? REEL_byKegs(L0, k) : []; },
+    // (the same whichever stand: the pile of four in place of the depth's kegs about it, the depth quiet round it, three
+    // kegs more about it off the waves' way, the first wave at its spot and the others on the moment's clock;
+    // MOV.tossKills from 0)
+    prep(L0, h, c) {
+      MOV.tossKills = 0; const k = REEL_tossKeg(L0); if (!k) return;
+      const W = REEL_tossSpots(L0, k);   // (before a keg moves: as its stands read them)
+      for (const t of L0.things) if (REEL_tossGone(k, t)) t.dead = true;   // (the pile in place of the depth's kegs about k, as its stands reckoned)
+      for (const p of REEL_tossPile(L0, k, W[0])) addThing(L0, makeKeg(p.x, p.y));
+      REEL_shoo(k.x, k.y, 360);   // (the depth's own packs far off: the waves are the moment)
+      if (!W.length) return;
+      REEL_tossMore(L0, k, W, c && c.stands);   // (none on a stand: whichever he stands on)
+      REEL_tossWave(W[0], 1, false);
+      const due = [6, 12]; let n = 1;
+      BUS.on('step', () => { if (ED.staged !== c || !ED.round || ED.round.done) return; while (n <= due.length && c.t >= due[n - 1]) { REEL_tossWave(W[n % W.length], n + 1, true); n++; } }, 'level');   // (the moment's clock runs from GO)
+    } } });
 
 /* =============================================================================
  * THE GALLERY: the animation showcase (title menu > GALLERY, or #gallery)
@@ -52780,8 +53373,14 @@ const GAL_POSES = [
   // the hero's moves (24-moves.js): what he does left alone, at an edge, on a narrow bridge, out of breath
   ...[['look_about', t => ({ lookAt: { yaw: 1.1 * Math.sin(t * 1.2), pitch: .15 * Math.sin(t * .7) } })], ['stretch', t => ({ stretch: E.ease.inOut(clamp(1.5 - 1.5 * Math.cos(t * 1.4), 0, 1)) })],
     ['foot_tap', { pose: 'hips', tap: true }], ['sit', { sit: true }], ['doze', { sit: true, doze: true }],
-    ['teeter', { teeter: 1, expr: 'shout', lookAt: { yaw: 0, pitch: -.55 } }], ['balance', { balance: true, run: .45, lookAt: { yaw: 0, pitch: -.32 } }], ['out_of_breath', { pant: true }]].map(([id, st]) => GAL_pose(id, st).concat(true))
+    ['teeter', { teeter: 1, expr: 'shout', lookAt: { yaw: 0, pitch: -.55 } }], ['balance', { balance: true, run: .45, lookAt: { yaw: 0, pitch: -.32 } }], ['out_of_breath', { pant: true }],
+    // G-2: thrown off his feet (the hop, on his back, up again), a keg carried over his head, and one lifted and thrown
+    ['thrown', t => { const c = t % 2.6, z = c < .27 ? 70 * c - 260 * c * c : 0; return { down: c < 1.9 ? 1 : 0, hurt: z > 0, z: Math.max(0, z), expr: z > 0 ? 'wince' : null }; }],
+    ['carry', () => ({ hold: [.5, GAL_up(), 5, 12], run: .45 })],
+    ['throw', t => { const c = t % 2.4, e = E.ease.inOut(clamp((c - .1) / .3, 0, 1)); return c < 1.1 ? { hold: [lerp(9, .5, e), GAL_up() * e, 5, 12] } : c < 1.34 ? { hold: [.5, GAL_up(), 5, 12], toss: (c - 1.1) / .24 } : {}; }]].map(([id, st]) => GAL_pose(id, st).concat(true))
 ];
+/** a keg's height over the gallery's hero's feet, held over his head (24-moves.js: his head and 4) */
+function GAL_up() { return ((ED.hero && ED.hero.head) || 26) + 4; }
 /* ---- MOVES: [name, caption, what plays, its address]. The set: a stone block (climbs, the hop) and a low wall (the vault), drawn
  * with r.box; the hero is moved by E.Action alone (galMove holds him where it puts him, on top of the block too). A
  * caption's {key:interact} is filled as it is drawn ---- */
@@ -52979,9 +53578,9 @@ const galleryScene = {
     }
     if (GAL.reel === 3) {   // poses: the rig alone
       const p = GAL_POSES[GAL.cur] || GAL_POSES[0], ps = typeof p[1] === 'function' ? p[1](GAL.t) : p[1], st = Object.assign({ x: h.x, y: h.y, z: 0, vx: 0, vy: 0, facing: Math.PI / 2 + Math.sin(GAL.t * .5) * .8 }, ps);
-      if (ps.down) st.down = GAL.t % 4 < 2.2 ? 1 : 0;
+      if (ps.down && typeof p[1] !== 'function') st.down = GAL.t % 4 < 2.2 ? 1 : 0;   // (a row of its own time keeps its own)
       if (ps.pose === 'die' && GAL.t > 3.5) galReset();
-      h.rig.update(dt, st); h.facing = st.facing; if (MOV_capeFree(GAL, st, dt)) settleCape(h.rig, dt, .3);   // (not under a move's pose: 24-moves.js)
+      h.rig.update(dt, st); h.rigState = st; h.facing = st.facing; if (MOV_capeFree(GAL, st, dt)) settleCape(h.rig, dt, .3);   // (not under a move's pose: 24-moves.js; the state it was told: a keg in his hands is drawn from it)
       for (const b of ED.L.torches) b.t += dt;
     } else worldStep(dt, { canAct: false, gallery: true });
     // keep the show on the stage: the hero near his mark, monsters leashed to the circle (kiters and flyers wander off otherwise)
@@ -53248,6 +53847,17 @@ function botThink(h, dt) {
   if (show && reachB && basic) { const last = B.cast && B.cast[h.slots[0]] !== undefined ? B.cast[h.slots[0]] : -1; if (!pick || last < pick.last) pick = { i: 0, at: [foe.x, foe.y], last }; }
   if (pick) { I.aimAt = pick.at; I.press(SLOT_ACTS[pick.i]); I._d[SLOT_ACTS[pick.i]] = true; if (pick.hold) B.holdT = 1.4; return; }
   if (reachB) { I.press('s0'); I._d.s0 = true; }
+}
+/** a show's keg (B.show, a clip of the attract mode; 24-moves.js calls it each step the autopilot plays): with three
+ *  foes or more 40 to TUNE.kegThrow away, an unlit keg within 18 and no foe within 30, he lifts it, and once it is up
+ *  throws it at the crowd's middle. Outside a show (a balance run, a soak test) he never lifts one: the runs stay as
+ *  they were */
+function botKeg(h) {
+  const B = h.bot; if (!B || !B.show || B.manual) return;
+  const a = h.act;
+  if (a && a.name === 'MOV_carry') { if (a.toss < 0 && a.t >= MOV_KEG.lift && !a.throwAt) { const c = MOV_crowd(h) || MOV_crowd(h, 0); a.throwAt = c ? [c.x, c.y] : [h.x + Math.cos(h.facing) * 70, h.y + Math.sin(h.facing) * 70]; } return; }
+  if (!heroFree(h) || ED.foes.some(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 30) || !MOV_crowd(h, 3)) return;
+  const k = MOV_kegNear(h, 18 - h.r); if (k) MOV_lift(h, k);
 }
 /** a show's casts (B.show): when each slotted skill last went off, by the autopilot's clock */
 BUS.on('skill', e => { const B = e.h && e.h.bot; if (B && B.show) (B.cast || (B.cast = {}))[e.id] = B.t; });
@@ -53855,7 +54465,7 @@ function hubFrame(b) {
   if (!C.rig && typeof lw === 'string' && lw !== hubPlainLook(C.id).weapon) f.w = lw;
   if (C.ghostFields) for (const key of C.ghostFields) { const v = h[key]; if (typeof v === 'number' && isFinite(v) && v) (f.h || (f.h = {}))[key] = hubRound(v, 100); }
   const R0 = ED.round; if (R0 && R0.done && !R0.timeUp) f.ok = 1;   // (his result is in: the others' chips say so)
-  const g = MOV_ghost(s); if (g) f.g = g;   // (the move his body is in: 24-moves.js)
+  const g = MOV_ghost(s, h.head); if (g) f.g = g;   // (the move his body is in: 24-moves.js)
   if (b && b.bytes > 0 && JSON.stringify(f).length > b.bytes) return { a: f.a, c: f.c, x: f.x, y: f.y, z: f.z, f: f.f, ok: f.ok };
   return f;
 }
@@ -53870,7 +54480,7 @@ function hubRigState(s) {
     if (!n || !((typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 24))) continue;
     rs[n] = v === 1 && (n === 'dash' || n === 'hurt' || n === 'air') ? true : v;
   }
-  if (s.g !== undefined) Object.assign(rs, MOV_unghost(s.g));   // (a ghost wears his move's pose: 24-moves.js)
+  if (s.g !== undefined) Object.assign(rs, MOV_unghost(s.g, hubWord(s.c) ? CHARACTERS[characterId(s.c)].head : 26));   // (a ghost wears his move's pose, a keg in its hands too: 24-moves.js)
   if (s.m !== undefined && typeof s.mp === 'number' && isFinite(s.mp) && s.mp >= 0) {
     const r = s.mp - 4 * Math.floor(s.mp / 4), i = Math.min(2, Math.floor(r));
     rs.attack = { spec: hubUnspec(s.m), phase: HUB_PHASES[i], u: r >= 3 ? 1 : clamp(r - i, 0, 1) };   // (3 and past: the last swing's end, until the next swing's frame)
@@ -53920,7 +54530,7 @@ function hubGhostStep(G, o, s, now) {
   else if (G.C.ghostFields) for (const k of G.C.ghostFields) gh[k] = 0;
   if (rig.o) { rig.o.hunch = lw * .3; rig.o.lean = lw * .12; }
   hubGhostClip(G, s);
-  rig.update(s.fz ? 0 : step, rs);
+  rig.update(s.fz ? 0 : step, rs); G.rs = rs;   // (its state: a keg in its hands is painted from it, hubGhostPaint)
   G.shown = G.fade > 0; G.bad = undefined;
   if (G.C.ownLayers || s.fz) return;   // (the Wanderer's layers: the flask, the hand to his wound, the cape settling)
   if (gh.dodgeT <= 0 && gh.potionT > 0) heroDrinkPose(gh, pt); else gh.drinkK = 0;
@@ -53985,7 +54595,7 @@ function hubGhostPaint(G, rig, gh, r, fr) {
   const cv = G.cv || (G.cv = E.mkCanvas(V.w, V.h)), c = G.cg || (G.cg = E.ctx2d(cv));
   G.cvAt = -1; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, V.w, V.h); c._c = null;
   try {
-    rig.draw(c, V.ax, V.ay, r.view); drawFlask(gh, c, V.ax, V.ay, r.view);
+    rig.draw(c, V.ax, V.ay, r.view); drawFlask(gh, c, V.ax, V.ay, r.view); G.keg = MOV_paintHeld(c, rig, V.ax, V.ay, r.view, G.rs, G.C.head);   // (a keg in its hands: 24-moves.js)
     c.globalCompositeOperation = 'source-atop'; c.globalAlpha = .45; c.fillStyle = G.color; c.fillRect(0, 0, V.w, V.h);
   } finally { c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c._c = null; }
   G.cvAt = fr; return cv;
@@ -54037,7 +54647,7 @@ function hubEchoStep(dt) {
 function hubEchoList() { const X = HUB_G.echo, s = X.track.view(X.t - .9); return s ? [{ id: 1, name: TX('round.echo'), color: HUB_ECHO_COLOR, s, age: 0 }] : []; }
 if (HUB_ECHO) { HUB_G.echo = { t: 0, n: 0, pace: new E.Hub.Pace(30, 30), track: new E.Hub.Track({ delay: .1, area: 'a', angles: ['f'], snap: 64 }) }; BUS.on('step', e => hubEchoStep(e.dt)); }
 /** the ghosts as tests read them: [{ id, name, character, a, x, y, z, fade, drawn }], and how many were seen at once */
-const hubGhostList = () => [...HUB_G.ghosts.values()].filter(G => G.shown).map(G => ({ id: G.id, name: G.name, character: G.c, body: G.rig && G.rig.constructor.name, a: G.a, x: G.rig.x, y: G.rig.y, z: G.rig.z, at: G.now, fade: G.fade, drawn: G.drawn || null, gh: G.gh }));
+const hubGhostList = () => [...HUB_G.ghosts.values()].filter(G => G.shown).map(G => ({ id: G.id, name: G.name, character: G.c, body: G.rig && G.rig.constructor.name, a: G.a, x: G.rig.x, y: G.rig.y, z: G.rig.z, at: G.now, fade: G.fade, drawn: G.drawn || null, gh: G.gh, rs: G.rs || null, keg: G.keg || null, cv: G.cv || null }));   // (rs: the state its body wears; keg: where its painting has a keg in its hands, cv that painting: 24-moves.js)
 const hubGhostStats = () => ({ most: HUB_G.most, draws: HUB_G.draws, shown: hubGhostList().length, faults: HUB_G.faults });
 /** a round's time as m:ss.t (5:42.3), in the player's digits and decimal mark */
 const hubClock = s => { const t = Math.max(0, Math.floor(s * 10 + 1e-6)); return NUM(Math.floor(t / 600)) + ':' + E.lang.num((t % 600) / 10, { minimumIntegerDigits: 2, minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }); };
@@ -54117,8 +54727,9 @@ function hubHud(g, r) {
 }
 /* ---------- a moment (Part F): its rules each step, its end, its HUD ---------- */
 /** a moment each step (91-attract.js sceneScene.update, after the world's): nothing before GO or once this copy's result
- *  is in; a fall fails it; the waystone (0.7 s on it), its boss's fall or its blasts (foes slain by kegs he set off:
- *  91-reel.js) clear it as the spec's win says; at the limit a moment to survive is cleared, any other failed */
+ *  is in; a fall fails it; the waystone (0.7 s on it), its boss's fall, its blasts (foes slain by kegs he set off:
+ *  91-reel.js) or its tosses (foes slain by kegs he threw and by those they set off: 24-moves.js) clear it as the spec's
+ *  win says; at the limit a moment to survive is cleared, any other failed */
 function momentStep(c) {
   const R0 = ED.round, h = ED.hero; if (!R0 || !R0.moment || R0.done || !HUB.playing || !c || !c.S.moment) return;
   const M = c.S.moment, win = String(M.win || ''), L0 = ED.L;
@@ -54126,6 +54737,7 @@ function momentStep(c) {
   if (win === 'waystone' && L0 && L0.exit && L0.exitT > .7) { sfx('portal'); SCN_ascend(h); return momentEnd(true); }
   if (win === 'boss' && c.bossAt) return momentEnd(true);
   if (win.startsWith('blasts:') && c.blasts >= +win.slice(7)) return momentEnd(true);
+  if (win.startsWith('tosses:') && MOV.tossKills >= +win.slice(7)) return momentEnd(true);   // (foes slain by the kegs he threw: 24-moves.js)
   if (HUB.limit > 0 && HUB.now >= HUB.limit) return momentEnd(M.verb === 'survive');
 }
 /** this copy's moment is over: cleared or failed, its result sent once (result({ won }): E.Hub puts the hub's clock in as
@@ -54140,10 +54752,10 @@ function momentEnd(won) {
   sfx(R0.won ? 'chime' : 'blip');
 }
 /** a moment's goal in the player's language (moment.<id with _>.goal, 91-reel.lines.json; in English its hub:moment
- *  tag's GOAL word for word): its {count} the blasts it asks for, or its seconds */
+ *  tag's GOAL word for word): its {count} the blasts or tosses it asks for, or its seconds */
 function momentGoal(id) {
   const M = REG.scene[id] && REG.scene[id].moment, w = String((M && M.win) || '');
-  return TX('moment.' + id.replace(/-/g, '_') + '.goal', { count: w.startsWith('blasts:') ? +w.slice(7) : M ? M.secs : 0 });
+  return TX('moment.' + id.replace(/-/g, '_') + '.goal', { count: w.startsWith('blasts:') || w.startsWith('tosses:') ? +w.slice(7) : M ? M.secs : 0 });
 }
 /** the seconds of a moment as its clock shows them, counting down (0:24.3) */
 const momentLeft = () => Math.max(0, HUB.limit - Math.max(0, HUB.now));
@@ -54159,7 +54771,8 @@ function momentHud(g, r) {
   // where they would not fit: a language whose letters are taller); the goal steps aside for a boss's name card shown
   // low (it names him, where the goal would be)
   const show = M && now < 2 && !R0.done, goal = show ? CAPS(momentGoal(R0.moment)) : '', gh = show ? E.font.wrap(goal, W - 24).length * E.font.lineHeight() : 0;
-  const foot = hubCount(g, r, (UI.barTop !== undefined ? UI.barTop : H - 24) - 3 - gh);
+  const pr = UI.overBar !== undefined && (String((M && M.win) || '').startsWith('tosses:') || (!MOV.off && !!UI.prompt));   // (the prompt's line kept clear: the keg toss's Lift the keg shows from its first second, and a prompt may show in any moment; with ?moves=off only in a moment won by throws, the others as before Part G)
+  const foot = hubCount(g, r, Math.min(UI.barTop !== undefined ? UI.barTop : H - 24, pr ? UI.overBar - 1 : Infinity) - 3 - gh);
   if (show && !low) { const a = now < 1.5 ? 1 : clamp((2 - now) / .5, 0, 1); px.blend(g, a, 'normal', () => E.font.text(g, goal, cx, foot, '#fff2c4', Object.assign({ wrap: W - 24 }, O))); }
   // the time left, counting down from the moment's seconds; frozen once done
   let y = top;
@@ -54169,7 +54782,8 @@ function momentHud(g, r) {
   }
   // a count's progress: foes blown up
   const win = String((M && M.win) || '');
-  if (M && win.startsWith('blasts:') && now >= 0) { const N = +win.slice(7), k = Math.min(c.blasts || 0, N); E.font.text(g, CAPS(TX('moment.powder_vaults.progress', { count: k, goal: NUM(N) })), cx, y, k >= N ? '#8fe3a0' : '#ffd36a', O); y += lh; }   // (one keg's blast may slay more than he still needs: the count stops at its goal)
+  const tossed = win.startsWith('tosses:');
+  if (M && (win.startsWith('blasts:') || tossed) && now >= 0) { const N = +win.slice(7), k = Math.min((tossed ? MOV.tossKills : c.blasts) || 0, N); E.font.text(g, CAPS(TX(tossed ? 'moment.keg_toss.progress' : 'moment.powder_vaults.progress', { count: k, goal: NUM(N) })), cx, y, k >= N ? '#8fe3a0' : '#ffd36a', O); y += lh; }   // (one keg's blast may slay more than he still needs: the count stops at its goal)
   HUB_G.band = (UI.frame.t || 0) + y + 1;
   // this copy is done: CLEARED or FAILED, and that the others still play
   if (R0.done) {

@@ -14,8 +14,9 @@
  *             pace: [[t0, 1], [t1, 0]] (a boss's life over the clip) },
  *     moment: { verb, secs, win, hero, stand, prep, botStep, card } (Part F: a 52in1 moment, below) })
  * The heroes' numbers are TUNING.md's ("Clips"). Part G appends its clips at the end, so the takes' numbers stay.
- * A MOMENT (52in1's round of moments; 98-hub.js plays it): verb (the protocol's: reach, defeat, destroy, survive), secs
- * (3 to 60), win: 'waystone' (0.7 s on it), 'boss' (its fall), 'blasts:N' (N foes slain by kegs he set off) or
+ * A MOMENT (52in1's round of moments; 98-hub.js plays it): verb (the protocol's: reach, defeat, destroy, survive, throw),
+ * secs (3 to 60), win: 'waystone' (0.7 s on it), 'boss' (its fall), 'blasts:N' (N foes slain by kegs he set off),
+ * 'tosses:N' (N foes slain by the blasts of kegs he threw and of those they set off: 24-moves.js MOV.tossKills) or
  * 'survive' (standing at the end); its own hero, stand, prep and botStep in place of the clip's; card: true keeps the
  * depth's card its whole time from the 3-2-1 (its tip is how the moment is won), else it is gone by GO. Its id is its
  * hub:moment tag's (the head, in this order), its goal the line moment.<id with _>.goal (91-reel.lines.json), the tag's
@@ -207,6 +208,60 @@ function REEL_lure(c, h, I, dt) {
 /** the Powder Vaults' plan: the Ember Bolt he casts at a keg (botStep) is known once it has gone */
 function REEL_kegShot(h, c) { BUS.on('skill', e => { if (e.h === h && e.id === 'ember' && c.keg) { c.shot = c.keg; c.keg = null; c.kegT = .8; c.bolts = (c.bolts || 0) + 1; } }, 'level'); }
 
+/** a crowd for a thrown keg from (x, y): the most foes within 40 of one of them (two at least), lo to hi from (x, y), as
+ *  { x, y, n } (their middle), or null */
+function REEL_crowdFrom(x, y, lo, hi) {
+  let best = null;
+  for (const m of ED.foes) { if (!m.alive || m.untargetable || m.spawnT > 0) continue; const d = Math.hypot(m.x - x, m.y - y); if (d < lo || d > hi) continue; const c = botCrowd(m.x, m.y, 40); if (c.n >= 2 && (!best || c.n > best.n)) best = c; }
+  return best;
+}
+/** the plan for a keg in hand (the Powder Vaults' clip once, the keg toss's moment throughout; Part G, 24-moves.js): a
+ *  keg in his hands is thrown, once it is up, at the crowd 40 to its range away (stepping back from a foe at arm's
+ *  length first: out of its reach while he heaves), no roll or skill pressed meanwhile (a roll would set it down); with
+ *  none, at keg k, walked to (on a field of its own; no new skill started on the way, but a blow at a foe at arm's
+ *  length) and lifted. -> true while it has him (the autopilot's presses held) */
+function REEL_kegPlan(c, h, I, k) {
+  const L0 = ED.L, a = h.act, stop = () => { for (const b of SLOT_ACTS) { I._p[b] = false; I._d[b] = false; } I._p.dodge = false; };
+  if (a && a.name === 'MOV_carry') {
+    stop(); I.worldMove = [0, 0];
+    if (a.toss >= 0 || a.t < MOV_KEG.lift) return true;
+    const close = ED.foes.filter(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 34);
+    if (close.length) { let ax = 0, ay = 0; for (const m of close) { ax += h.x - m.x; ay += h.y - m.y; } const l = Math.hypot(ax, ay) || 1, d = botSafeDir(h, Math.atan2(ay / l, ax / l), 24); I.worldMove = [Math.cos(d), Math.sin(d)]; return true; }   // (too close to throw: a step away)
+    const cr = MOV_crowd(h, 2) || MOV_crowd(h, 1);
+    if (cr) { a.throwAt = [cr.x, cr.y]; c.throws = (c.throws || 0) + 1; return true; }
+    const m = ED.foes.filter(q => q.alive && !q.untargetable && Math.hypot(q.x - h.x, q.y - h.y) < 220).sort((p, q) => Math.hypot(p.x - h.x, p.y - h.y) - Math.hypot(q.x - h.x, q.y - h.y))[0];   // (none in range: toward the nearest within 220, round walls; none: he waits with it)
+    if (m) { if (!c.kf || c.kf.map !== L0.map) c.kf = new E.FlowField(L0.map); const key = Math.floor(m.x / T16) + ',' + Math.floor(m.y / T16); if (c.kft !== key) { c.kft = key; c.kf.update(m.x, m.y); } I.worldMove = c.kf.dir(h.x, h.y, m.x, m.y); I.aimAt = [m.x, m.y]; }
+    return true;
+  }
+  if (!k) return false;
+  if ((a && !a.free) || h.dodgeT > 0) { for (const b of SLOT_ACTS) { I._p[b] = false; I._d[b] = false; } return true; }   // (busy: nothing new started, so he is free for it soon)
+  if (Math.hypot(k.x - h.x, k.y - h.y) < h.r + k.r + 7 && heroFree(h)) { stop(); MOV_lift(h, k); return true; }
+  const close = ED.foes.find(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < (m.r || 5) + 12);
+  for (const b of SLOT_ACTS) if (b !== 's0' || !close) { I._p[b] = false; I._d[b] = false; }   // (on his way, a blow only at a foe at arm's length)
+  if (!c.kf || c.kf.map !== L0.map) c.kf = new E.FlowField(L0.map);
+  const d = Math.hypot(k.x - h.x, k.y - h.y), key = Math.floor(k.x / T16) + ',' + Math.floor(k.y / T16);
+  if (c.kft !== key) { c.kft = key; c.kf.update(k.x, k.y); }
+  const mv = d < 24 ? [(k.x - h.x) / d, (k.y - h.y) / d] : c.kf.dir(h.x, h.y, k.x, k.y);
+  I.worldMove = mv; I.aimAt = close ? [close.x, close.y] : [k.x, k.y];
+  return true;
+}
+/** the Powder Vaults' clip throws one keg (Part G), once its bolts have done their work (two Ember Bolts cast at kegs,
+ *  or from its 12th second) and until its 22nd: once he can act, a keg within 90 of him with a crowd (two foes or more)
+ *  40 to 110 from it and no foe within 24 of it is walked to and lifted, then thrown at them (a keg lit meanwhile, or one
+ *  not reached in 3 s, gives way to the next). The clip's idea is the bolt lighting kegs as foes pass: the throw adds
+ *  to it, after */
+function REEL_clipToss(c, h, I, dt) {
+  const a = h.act;
+  if (a && a.name === 'MOV_carry') return REEL_kegPlan(c, h, I, null);
+  if (c.tossed || ((c.bolts || 0) < 2 && c.t < 12) || c.t > 22 || MOV.off) return false;
+  if (c.tk && (!MOV_kegFree(c.tk) || (c.tkT = (c.tkT || 0) + dt) > 3)) c.tk = null;
+  if (!c.tk) {
+    for (const k of ED.L.things) if (MOV_kegFree(k) && Math.hypot(k.x - h.x, k.y - h.y) < 90 && !ED.foes.some(m => m.alive && Math.hypot(m.x - k.x, m.y - k.y) < 24) && REEL_crowdFrom(k.x, k.y, 40, 110)) { c.tk = k; c.tkT = 0; break; }
+    if (!c.tk) return false;
+  }
+  if (REEL_kegPlan(c, h, I, c.tk)) { if (h.act && h.act.name === 'MOV_carry') { c.tossed = true; c.tk = null; } return true; }
+  return false;
+}
 // 1. THE POWDER VAULTS (depth 1): kegs, and the hero lighting them with an Ember Bolt as foes pass by one
 def('scene', 'powder-vaults', { at: 'level', depth: 1, hero: REEL_W(6, 3, [1, 2]), shot: 10,
   stand: L0 => { const k = REEL_cluster(L0, 'keg', 40); return k ? REEL_band(L0, k.x, k.y, 3, 4) : []; },
@@ -215,6 +270,7 @@ def('scene', 'powder-vaults', { at: 'level', depth: 1, hero: REEL_W(6, 3, [1, 2]
   // autopilot's own presses wait that step) until it has, or 1.5 s pass; while it winds up he stands, aimed from the
   // hand that throws it (the bolt leaves from there, and the autopilot would turn him to its own foe)
   botStep(c, h, I, dt) {
+    if (!c.moment && REEL_clipToss(c, h, I, dt)) return;   // (the clip: one keg lifted and thrown into a pack, Part G; the moment's lure calls this too, without it)
     const s = h.slots.indexOf('ember'); if (s < 0) return;
     const L0 = ED.L, hold = k => { const [hx, hy] = h.rig.hand('L'), a = Math.atan2(k.y - hy, k.x - hx); for (const b of SLOT_ACTS) { I._p[b] = false; I._d[b] = false; } I.aimAt = [h.x + Math.cos(a) * 30, h.y + Math.sin(a) * 30]; };
     if (c.shot) { if (h.act && h.act.skill === 'ember' && !c.shot.dead) { hold(c.shot); I._p.dodge = false; I.worldMove = [0, 0]; return; } c.shot = null; }
@@ -317,3 +373,109 @@ def('scene', 'dan', { at: 'level', depth: 12, hero: { character: 'dan', level: 2
 def('scene', 'shuddering-descent', { at: 'level', depth: 15, hero: REEL_W(30, 16, [2, 3]), shot: 14, stand: REEL_boss,
   clip: { secs: 32, plan: 'fight', pace: [[4, 1], [24, 0]] },
   moment: { verb: 'survive', secs: 30, win: 'survive', hero: REEL_W(17, 9), stand: REEL_boss, prep() {} } });   // (the Wyrm wakes at GO: he stands in its wake range)
+// 13. THE KEG TOSS (depth 1; Part G, 24-moves.js): a moment, no clip. By the densest cluster of kegs, made a compact
+//     pile of four, and three kegs more about it off the waves' way in, husks come in three waves of four from three
+//     sides, 80 to 115 away in sight of the kegs (at GO, at 6 s and at 12 s): six of them blown up by kegs he throws
+//     (their blasts and those of the kegs they set off: 24-moves.js MOV_wrap; not a keg his blade or a foe lit: the
+//     moment is the throw, the Powder Vaults' is the lure). A keg's blast takes a wave, never two: six asks for two
+//     waves at least. He stands by a keg of the pile in front of it toward the first wave, every keg of it behind him
+//     (a throw at that wave sets none of his own off), in reach of it (its prompt at GO), facing the first wave
+/** the keg toss's cluster: the keg with the most others within 40 (none: null) */
+const REEL_tossKeg = L0 => REEL_clusters(L0, 'keg', 40, 1)[0] || null;
+/** the keg toss's three wave spots round its cluster k: cells 5 to 9 steps from it, 80 to 115 away and in its sight, the
+ *  three furthest apart (the first two, then the one furthest from both) */
+function REEL_tossSpots(L0, k) {
+  const sp = REEL_band(L0, k.x, k.y, 5, 9, 32).filter(p => { const d = Math.hypot(p.x - k.x, p.y - k.y); return d >= 80 && d <= 115 && REEL_sees(L0, k, p.x, p.y); });
+  let a = null, b = null, far = -1;
+  for (const p of sp) for (const q of sp) { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d > far) { far = d; a = p; b = q; } }
+  if (!a) return sp;
+  let c = null, cf = -1; for (const p of sp) { const d = Math.min(Math.hypot(p.x - a.x, p.y - a.y), Math.hypot(p.x - b.x, p.y - b.y)); if (d > cf) { cf = d; c = p; } }
+  return c && cf > 30 ? [a, b, c] : [a, b];
+}
+/** a wave of the keg toss: four husks at spot p, spread, coming (their rolls the wave's own: every round the same) */
+function REEL_tossWave(p, n, rise) { for (const m of spawnPack(p.x, p.y, { kind: 'husk', pool: ['husk'], n: 4, instant: !rise, radius: 22, rng: RNG('scene:keg-toss:wave' + n) })) if (m.ai) m.ai.aware = true; }
+/** the keg toss's depth kegs about keg k (within 45 of it, but k): its prep takes them away, the pile in their place */
+const REEL_tossGone = (k, t) => t.kind === 'keg' && t !== k && !t.dead && Math.hypot(t.x - k.x, t.y - k.y) < 45;
+/** the keg toss's pile: keg k and three more laid behind it, away from the first wave's spot w0 (12 back and 9 either
+ *  side, then 22 back; further back or wider where there is no room), compact, so that a stand in front of it has every
+ *  keg of it behind him: [{ x, y }] the three, not yet placed (its prep places them; its stands reckon with them before) */
+function REEL_tossPile(L0, k, w0) {
+  const a = w0 ? Math.atan2(w0.y - k.y, w0.x - k.x) : 0, ux = Math.cos(a), uy = Math.sin(a), out = [];
+  for (const [f, s] of [[-12, -9], [-12, 9], [-22, 0], [-24, -12], [-24, 12], [-34, 0], [-14, -18], [-14, 18], [-34, -11], [-34, 11]]) {
+    if (out.length >= 3) break;
+    const x = k.x + ux * f - uy * s, y = k.y + uy * f + ux * s;
+    if (!kegRoom(L0, x, y) || !botWalkable(L0, x, y) || out.some(q => Math.hypot(q.x - x, q.y - y) < 11) || L0.things.some(o => o.solid && !o.dead && o !== k && !REEL_tossGone(k, o) && Math.hypot(o.x - x, o.y - y) < (o.r || 5) + 6)) continue;
+    out.push({ x, y });
+  }
+  return out;
+}
+/** how far ahead of (x, y), toward point w, the furthest of points C lies (0: none ahead of him) */
+const REEL_ahead = (C, x, y, w) => { const l = Math.hypot(w.x - x, w.y - y) || 1, ux = (w.x - x) / l, uy = (w.y - y) / l; return Math.max(0, ...C.map(c => (c.x - x) * ux + (c.y - y) * uy)); };
+/** would a keg thrown from (x, y) the shortest way (24-moves.js MOV_landAt: 38 and his width), toward w or up to 60
+ *  degrees either side of it, burst clear of every keg of C (past a keg's blast on another: 34 and its width, and 1)? */
+const REEL_clearArc = (C, x, y, w) => { const a0 = Math.atan2(w.y - y, w.x - x), R = MOV_KEG.near + 4.5; for (let d = -60; d <= 60; d += 10) { const a = a0 + d * E.DEG, lx = x + Math.cos(a) * R, ly = y + Math.sin(a) * R; if (C.some(c => Math.hypot(c.x - lx, c.y - ly) < 40)) return false; } return true; };
+/** the keg toss's stands: by a keg of its pile (k and REEL_tossPile's), 14 from the keg's middle on ground the
+ *  autopilot walks and clear of every solid thing (a keg in reach at GO: the prompt shows at once), in front of the pile
+ *  toward the first wave's spot, every keg of it far enough behind him that a keg he throws at that wave, 60 degrees
+ *  either side, sets none off (REEL_clearArc); where fewer than two such stands are, every keg of it behind him, then
+ *  lying 6 or 12 ahead at the most, then any on that side; six at most, spread, each facing the first wave's spot (a
+ *  throw at GO with no foe in range goes that way: 24-moves.js MOV_aim) */
+function REEL_byKegs(L0, k) {
+  let out = [];
+  const W = REEL_tossSpots(L0, k), w0 = W[0], C = [k].concat(REEL_tossPile(L0, k, w0));
+  for (const t of C) for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4, x = t.x + Math.cos(a) * 14, y = t.y + Math.sin(a) * 14;
+    if (!botWalkable(L0, x, y) || L0.things.some(o => o.solid && !o.dead && o !== k && !REEL_tossGone(k, o) && Math.hypot(o.x - x, o.y - y) < (o.r || 5) + 5.5) || C.some(o => Math.hypot(o.x - x, o.y - y) < 10.5)) continue;
+    out.push({ x, y, facing: w0 ? Math.atan2(w0.y - y, w0.x - x) : Math.atan2(y - k.y, x - k.x) || 0, ahead: w0 ? REEL_ahead(C, x, y, w0) : 0, clear: !!w0 && REEL_clearArc(C, x, y, w0) });
+  }
+  if (w0) for (const lim of [0, .5, 6, 12, -1]) {
+    const f = lim < 0 ? out.filter(p => (p.x - k.x) * (w0.x - k.x) + (p.y - k.y) * (w0.y - k.y) > 0) : lim === 0 ? out.filter(p => p.clear) : out.filter(p => p.ahead <= lim);
+    if (f.length >= 2) { out = f; break; }
+  }
+  const pick = [];   // (six spread: each the furthest from those picked, from the one nearest the pile's first keg)
+  out.sort((p, q) => Math.hypot(p.x - k.x, p.y - k.y) - Math.hypot(q.x - k.x, q.y - k.y));
+  if (out.length) pick.push(out[0]);
+  while (pick.length < Math.min(6, out.length)) { let best = null, bd = -1; for (const q of out) { if (pick.includes(q)) continue; const d = Math.min(...pick.map(p => Math.hypot(p.x - q.x, p.y - q.y))); if (d > bd) { bd = d; best = q; } } pick.push(best); }
+  return pick.map(p => ({ x: p.x, y: p.y, facing: p.facing }));
+}
+/** the keg toss's three kegs more, about its pile (the kegs within 40 of k, placed): 44 to 76 from k on open floor, 42
+ *  from every keg of the pile and 40 from each other (a keg's blast reaches 34 and a keg's width: one set off takes no
+ *  other), off the waves' way in (40 from the line from each spot of W to k: a keg thrown at a wave coming bursts clear
+ *  of them), off the stands and clear of a throw from each at the first wave (REEL_clearArc, as the pile is); where too
+ *  few fit, the way in is asked less of (30, 20, then none), then the throw from the stands no more */
+function REEL_tossMore(L0, k, W, stands) {
+  const C = L0.things.filter(t => t.kind === 'keg' && !t.dead && Math.hypot(t.x - k.x, t.y - k.y) < 40), put = [], S = stands || [];
+  const seg = (p, x, y) => { const dx = k.x - p.x, dy = k.y - p.y, l2 = dx * dx + dy * dy || 1, u = clamp(((x - p.x) * dx + (y - p.y) * dy) / l2, 0, 1); return Math.hypot(x - p.x - dx * u, y - p.y - dy * u); };
+  for (const [way, back] of [[40, 1], [30, 1], [20, 1], [0, 1], [40, 0], [30, 0], [20, 0]]) for (let i = 0; i < 96 && put.length < 3; i++) {
+    const an = i * 2.4, r0 = 44 + (i % 5) * 8, x = k.x + Math.cos(an) * r0, y = k.y + Math.sin(an) * r0;
+    if (!botWalkable(L0, x, y) || !kegRoom(L0, x, y) || C.some(t => Math.hypot(t.x - x, t.y - y) < 42) || put.some(p => Math.hypot(p.x - x, p.y - y) < 40)) continue;
+    if (W.some(p => seg(p, x, y) < way) || S.some(q => Math.hypot(q.x - x, q.y - y) < 14) || (back && W[0] && S.some(q => !REEL_clearArc([{ x, y }], q.x, q.y, W[0])))) continue;
+    put.push({ x, y });
+  }
+  for (const p of put) addThing(L0, makeKeg(p.x, p.y));
+  return put.length;
+}
+/** the keg toss as a player plays it (its botStep): the keg nearest him lifted, walked to if need be, and thrown at the
+ *  crowd 40 to its range away (REEL_kegPlan); no keg left within 200: the autopilot fights on */
+function REEL_toss(c, h, I) {
+  let k = null, bd = 200; for (const t of ED.L.things) if (MOV_kegFree(t)) { const d = Math.hypot(t.x - h.x, t.y - h.y); if (d < bd) { bd = d; k = t; } }
+  REEL_kegPlan(c, h, I, k);
+}
+def('scene', 'keg-toss', { at: 'level', depth: 1,
+  moment: { verb: 'throw', secs: 25, win: 'tosses:6', hero: REEL_W(3), botStep: REEL_toss,
+    stand: L0 => { const k = REEL_tossKeg(L0); return k ? REEL_byKegs(L0, k) : []; },
+    // (the same whichever stand: the pile of four in place of the depth's kegs about it, the depth quiet round it, three
+    // kegs more about it off the waves' way, the first wave at its spot and the others on the moment's clock;
+    // MOV.tossKills from 0)
+    prep(L0, h, c) {
+      MOV.tossKills = 0; const k = REEL_tossKeg(L0); if (!k) return;
+      const W = REEL_tossSpots(L0, k);   // (before a keg moves: as its stands read them)
+      for (const t of L0.things) if (REEL_tossGone(k, t)) t.dead = true;   // (the pile in place of the depth's kegs about k, as its stands reckoned)
+      for (const p of REEL_tossPile(L0, k, W[0])) addThing(L0, makeKeg(p.x, p.y));
+      REEL_shoo(k.x, k.y, 360);   // (the depth's own packs far off: the waves are the moment)
+      if (!W.length) return;
+      REEL_tossMore(L0, k, W, c && c.stands);   // (none on a stand: whichever he stands on)
+      REEL_tossWave(W[0], 1, false);
+      const due = [6, 12]; let n = 1;
+      BUS.on('step', () => { if (ED.staged !== c || !ED.round || ED.round.done) return; while (n <= due.length && c.t >= due[n - 1]) { REEL_tossWave(W[n % W.length], n + 1, true); n++; } }, 'level');   // (the moment's clock runs from GO)
+    } } });

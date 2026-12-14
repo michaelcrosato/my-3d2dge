@@ -473,6 +473,53 @@ try {
 		},
 	);
 	await check(
+		"A keg in its gauntlets (the hero's moves, 24-moves.js): a skill's press throws it, no manuscript page spent, no spell",
+		async () => {
+			await page.evaluate(() => __ed.descend(1));
+			await page.waitForFunction(
+				() => __ed.ED.mode === "level" && __ed.ED.hero && !__ed.ED.hero.act && __ed.ED.hero.z === 0,
+				null,
+				{ timeout: 10000 },
+			);
+			const r = await page.evaluate(() => {
+				const X = __ed,
+					h = X.ED.hero,
+					g = X.game,
+					run = (s, each) => {
+						for (let i = 0; i < Math.ceil(s * 60); i++) {
+							g.hitstop = 0;
+							g._step(1 / 60);
+							if (each) each();
+						}
+					};
+				X.ED.foes.length = 0;
+				X.DEV.god = true;
+				h.manuscript = 2;
+				let skills = 0,
+					spell = false,
+					flew = false;
+				const on = X.BUS.on("skill", () => skills++);
+				const lifted = X.MOV.stage("carry");
+				run(0.5);
+				const ember = h.ember;
+				h.slotQ = { i: 1, t: 0.5, at: g.time }; // (Seal pressed while it holds the keg: parked, as a press is)
+				run(1.2, () => {
+					if (X.MOV.flying.length) flew = true;
+					if (h.act && h.act.skill) spell = true;
+				});
+				X.BUS.off("skill", on);
+				X.DEV.god = false;
+				return { lifted, flew, skills, spell, manuscript: h.manuscript, ember: h.ember >= ember, errors: g.errors.slice() };
+			});
+			assert.ok(r.lifted && r.flew, JSON.stringify(r));
+			assert.equal(r.manuscript, 2, JSON.stringify(r));
+			assert.ok(r.skills === 0 && !r.spell && r.ember, JSON.stringify(r));
+			assert.deepEqual(r.errors, []);
+			await page.evaluate(() => __ed.goTown());
+			await page.waitForFunction(() => __ed.ED.mode === "town");
+		},
+	);
+	await check(
 		"All camera views, death/revival, gamepad and mobile character selection",
 		async () => {
 			for (const view of ["iso", "threequarter", "topdown", "brawler"]) {

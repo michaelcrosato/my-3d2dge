@@ -51,6 +51,8 @@ Changes take effect at once and are saved in this browser (`ed:tune` for the set
 | A legendary power or unique's effect | *Code:* ask Claude | `def('powers', …)` / `def('uniques', …)` in `40-loot-core.js`, `41-loot.js` |
 | More or better loot | Loot → Drops, Rarity luck | `40-loot-core.js` (the kill drop listener, `rollRarity`) |
 | Dodge distance, speed or recharge | Hero → Dodge roll | `18-characters.js`, `20-hero.js` |
+| How heavy a knockdown feels (the hop, the mercy after it) | Hero → Moves: Knockdown hop; Getting hit: Mercy invulnerability | `24-moves.js` (`MOV_hop`, `MOV_mercy`), `20-hero.js` (`knockDown`) |
+| How the hero's moves feel (carrying a keg, throwing it) | Hero → Moves: Carrying speed, Keg throw range | `24-moves.js` |
 | The deep gets too hard or too easy | Monsters → Life and Damage growth per depth, against Loot → Item power growth | `00-core.js` (`SCALE`) |
 | Boss life, damage, tempo, phases | Bosses, plus the Boss inspector | `35-bosses-core.js`, `36-bosses.js` |
 | A skill's damage, cost or cooldown | Skills → Skill inspector | `25`–`29-*.js` |
@@ -77,7 +79,10 @@ How your character moves, survives and recovers: running, the dodge roll, potion
 | **Dodge duration** (Dodge roll) | Advanced | 1× (0.3× to 3×) | How long the roll lasts (0.27 s for the Wanderer). You are untouchable for the whole roll, so longer also means a bigger safe window. |
 | **Dodge recharge** (Dodge roll) | Simple | 1.4 s (0.1 s to 10 s) | Seconds for one spent dodge charge to come back. Faster Dodge Recharge on gear shortens it further. |
 | **Extra dodge charges** (Dodge roll) | Advanced | 0 (-1 to +8) | Dodges you can chain before waiting (2 to start). Added to the charges from gear. |
-| **Mercy invulnerability** (Getting hit) | Advanced | 0.35 s (0 s to 2 s) | After a hit you are untouchable for this long, so a crowd cannot land five blows in one instant. |
+| **Mercy invulnerability** (Getting hit) | Advanced | 0.35 s (0 s to 2 s) | After a hit you are untouchable for this long, so a crowd cannot land five blows in one instant; and again for this long once you are back on your feet after being knocked down (you blink). |
+| **Knockdown hop** (Moves) | Advanced | 70 (0 to 85) | How hard a crushing blow throws you off your feet: the upward speed of the short hop before you land on your back (70 peaks under 5 units). 0 keeps you on the floor, as before the hero's moves. |
+| **Carrying speed** (Moves) | Advanced | 0.8× (0.3× to 1×) | How fast you walk with a powder keg over your head, as a share of your run. |
+| **Keg throw range** (Moves) | Advanced | 110 (40 to 200) | How far you can throw a powder keg (world units; 16 = one tile). It flies to where you aim, at most this far (and never nearer than its own blast reaches you), and bursts on the first monster it meets or a wall. |
 | **Potion healing** (Potions) | Simple | 0.45× (0.05× to 1×) | Share of maximum life one potion restores (0.45 = 45%). A third lands at once, the rest over 1.5 s. |
 | **Level-up heal** (Potions) | Advanced | 0.35× (0× to 1×) | Share of maximum life restored when you level up (ember always refills). |
 | **Extra potion charges** (Potions) | Advanced | 0 (-2 to +10) | Potions you carry (3 to start). Refilled in town and from potion drops. |
@@ -268,25 +273,30 @@ Warrens, the Webbed Lair).
 ## Moments
 
 52in1's moments (`src/emberdeep/91-reel.js`, a scene's `moment`; `98-hub.js` plays them; DESIGN.md, Sessions (52in1);
-D169 to D171) are not tuned through these pages either: each opens on the shipped numbers and its own hero, the same every
-round but for his stand (one of six vetted, chosen by the round's seed) and the rolls of the fight. **Tune a moment's hero
-(or its stand or its place), never the game.** Each hero below is the Wanderer (gear of seven pieces at that item level
-and rarity, the same kit every round; none: the starting kit; skills spent as the autopilot spends them).
+D169 to D171; Part G's keg toss, D175) are not tuned through these pages either: each opens on the shipped numbers and
+its own hero, the same every round but for his stand (one of six vetted, chosen by the round's seed) and the rolls of
+the fight. **Tune a moment's hero (or its stand or its place), never the game.** Each hero below is the Wanderer (gear
+of seven pieces at that item level and rarity, the same kit every round; none: the starting kit; skills spent as the
+autopilot spends them).
 
 | Moment | Verb, s | Place, stand | Hero | Autopilot clears | Its time (median, slowest) | Its lowest life (median) | Left alone |
 |---|---|---|---|---|---|---|---|
 | `powder-vaults` | destroy, 30 | depth 1; 2-3 cells from one of the three densest keg clusters, none of the three with a foe within 70 at the start; the three nearest packs coming; the depth's card kept (its tip: lure them to the kegs) | 3 (starting kit) | 11 of 12, 10 within 22.5 s | 5.8 s, 28.3 s | 88.5% | 12 of 12 fail (fall at 13-18 s) |
 | `sundered-bridges` | reach, 30 | depth 3; 52-64 steps from the waystone (none is further), the quietest ways (below); its circle clear within 90 | 7, ilvl 4 | 12 of 12 | 12.2 s, 14.3 s | 100% | 12 of 12 fail |
-| `molten-throne` | defeat, 60 | depth 5; 7-8 cells from the Cinder King (he wakes at GO), every other foe gone | 7, ilvl 4, rarity 1-2 | 12 of 12 | 20.4 s, 24.8 s | 46.5% | 12 of 12 fail (fall at 11-18 s) |
+| `molten-throne` | defeat, 60 | depth 5; 7-8 cells from the Cinder King (he wakes at GO), every other foe gone | 7, ilvl 4, rarity 1-2 | 12 of 12 | 20.6 s, 25.3 s | 46.5% | 12 of 12 fail (fall at 11-18 s) |
 | `brood-warrens` | survive, 30 | depth 7; 2-3 cells from the nest nearest the middle, every pack within 240 coming | 9 (starting kit), 2 potions | 12 of 12 survive | | 44% | 12 of 12 fall (13-16 s) |
 | `rime-deep` | reach, 25 | depth 6; 26-34 steps from the waystone, the quietest ways; its circle clear within 90 | 12, ilvl 6 | 12 of 12 | 6.6 s, 6.9 s | 100% | 12 of 12 fail |
 | `webbed-lair` | defeat, 60 | depth 10; 7-8 cells from the Brood Mother (awake at GO), every other foe gone | 14, ilvl 11, rarity 2 | 12 of 12, all within 45 s | 40.5 s, 43.7 s | 83% | 12 of 12 fall (27-54 s) |
 | `howling-galleries` | reach, 30 | depth 4; 40-50 steps from the waystone, the quietest ways; its circle clear within 90 | 8, ilvl 4 | 12 of 12 | 7.2 s, 7.7 s | 100% | 12 of 12 fail |
-| `shuddering-descent` | survive, 30 | depth 15; 7-8 cells from the Deep Wyrm (awake at GO) | 17, ilvl 9 | 12 of 12 survive | | 83.5% | 12 of 12 fall (14-27 s) |
+| `shuddering-descent` | survive, 30 | depth 15; 7-8 cells from the Deep Wyrm (awake at GO) | 17, ilvl 9 | 12 of 12 survive | | 83.5% | 12 of 12 fall (13-27 s) |
+| `keg-toss` | throw, 25 | depth 1; the densest keg cluster made a compact pile of four, him in front of it facing the first wave (every keg of it behind him), in reach of a keg (its prompt at GO), three kegs more off the waves' way, the depth cleared within 360; three waves of four husks from three sides 80-115 from the pile in sight of the kegs, coming, at GO, 6 s and 12 s (Part G) | 3 (starting kit) | 12 of 12, 12 within 18.8 s | 7.0 s, 7.0 s | 100% | 12 of 12 fail (9 fall at 15-22 s) |
 
 At 24 seeds (`--seeds 24`) every moment meets its bars too: the Powder Vaults 20 of 24 cleared (19 within 22.5 s), the
 Brood Mother 24 of 24 (23 within 45 s, the autopilot's lowest life 82% in median), the Deep Wyrm survived in 24 of 24
-(73.5%) and 23 heroes of 24 left alone falling, the rest as at 12.
+(73.5%) and 23 heroes of 24 left alone falling, the rest as at 12. Measured again for Part G-2 (D175): its knock (the
+hop and the mercy after a get-up) moved the Molten Throne's autopilot from 20.4 s and 24.8 s to 20.6 s and 25.3 s and a
+Deep Wyrm's hero left alone falls from 13.2 s (13.9 before), every other number as it was; every moment still meets its
+bars.
 
 How it was measured: `node tools/ed-reel-test.mjs --measure --seeds 12` (no browser; each moment offline,
 `?moment=ID&seed=S`, its round's seed and `Math.random` both S, 1 to 12, stepped at 120 a second), each seed twice: the
@@ -319,6 +329,27 @@ quicker (7.2 s in median, 11.6 before), the Rime Deep about as quick (6.6 s, 5.7
 before), the Sundered Bridges as before (12.2 s, 11.1). And the waystone's cell is seen from the start, so the HUD's
 arrow at the screen's edge (and the minimap) point the way from the 3-2-1 on, as they do for a player who has glimpsed
 it: the autopilot steers by a field to it, a player has only what is on the screen.
+
+The keg toss (Part G, `24-moves.js`: a keg lifted, carried and thrown) counts the foes slain by a thrown keg's blast
+and by the blasts of the kegs it sets off (`MOV.tossKills`: what a player sees his throw blow up), not by a keg his blade
+or a foe lit: the moment is the throw (the Powder Vaults' is the lure). Its autopilot (`REEL_toss`, `REEL_kegPlan`)
+lifts the keg nearest him, walks to it if need be, throws it at the crowd 40 to its range away once it is up (a step
+away first from a foe at arm's length) and never rolls or casts with a keg in its hands. Tuned from the brief's first
+guess (two packs of husks 60 to 110 away, coming at GO): the autopilot cleared it in 1.4 s in every seed (a keg slew a
+whole pack at once, two kegs the moment), so the husks come in waves of four from three sides, at GO, 6 s and 12 s: a
+keg's blast takes a wave, never two, and six asks for two waves at least; with the depth's own packs cleared within 230
+only, the autopilot went off with a keg after a pack 260 away and cleared it at 4 s, so the depth is cleared within 360
+of the cluster, and the autopilot with no crowd in range waits with its keg for the next wave. Its review found the
+first good throw set off every keg by him (the cluster as the depth had it, spread toward the waves, three kegs more
+between it and them): a player who lifts at GO and throws at the nearest husk (`kegtoss-human.mjs`, a review probe)
+lost his stock and a tenth of his life in every seed. So the cluster is made a compact pile of four (the depth's kegs
+within 45 of its first taken away, three laid behind it away from the first wave), he stands in front of it facing the
+first wave, every keg of it far enough behind him that a throw at that wave sets none off (`REEL_clearArc`), and the
+three kegs more lie off the waves' way and clear of such a throw: that player now clears it in 7.3 s in every seed of
+12 with all his life and his pile (8.6 s and 91% at the least with a slower hand: 0.8 s to react, throwing at 60), and
+at 24 seeds the autopilot clears it in every one (7.0 s in median and at worst, its life untouched) while every hero
+left alone fails it, 11 of them falling. A moment to throw is held to the bars of a moment to destroy (cleared within
+three quarters of its seconds, every hero left alone failing).
 
 ## For developers
 

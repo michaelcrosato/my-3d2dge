@@ -5,6 +5,60 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.152.0 (2026-12-14)
+
+- **Emberdeep**: the hero's moves, G-2: knocked off his feet, and kegs in hand (`docs/HANDOFF-52IN1.md`, Part G;
+  `src/emberdeep/24-moves.js`; D175). A crushing blow throws him off his feet, a short hop with the shove (Moves:
+  Knockdown hop; none toward a drop or deep water until G-4 brings the catch at a lip) onto his back; he lies and gets
+  up as before, and once up he blinks, untouchable for Mercy invulnerability's time (a steady dimming where the player
+  asks for less motion). By an unlit powder keg the prompt Lift the keg (interact; the touch Use button says Lift; an
+  item there that only interact picks up comes first): he lifts it over his head and carries it (Carrying speed), and
+  interact (Throw the keg) or any skill's press throws it toward his aim (on touch or a pad with no aim of his own, at
+  the aim assist's foe or the crowd; a ring on the floor shows where it will land), never nearer than its own blast
+  reaches him and up to Keg throw range; it flies over a foe at arm's length and bursts on the first foe past that, on a
+  wall or where it lands, its blast his (no skill cast, no ember, no rune or power woken); over a pit it falls, in deep
+  water it is put out. A roll, a flask, another action or leaving the level sets it down unlit; a hit heavy enough to
+  end what he does sets it down lit, on a fuse a roll outruns. A one-time tip says how. The autopilot never lifts a keg
+  (the balance runs differ only by the knock), but a clip's show does, and the Powder Vaults' clip now throws one into a
+  pack once its Ember Bolts have gone at their kegs. A ghost in a 52in1 ghost race carries the keg he carries.
+  `__ed.MOV.stage('knock' | 'carry' | 'throw')` sets each up. With `?moves=off` the game is as before Part G
+  (filmstrips pixel for pixel against the build before: the knockdown for each hero, the Powder Vaults' clip, the title,
+  the echo ghost, the gallery), but that the keg toss's moment cannot be won.
+- **Emberdeep**: a ninth 52in1 moment, the Keg Toss (`keg-toss`, throw 25 s: "Blow up 6 foes with thrown kegs"): by a pile of four
+  kegs in the first depth, facing the first of three waves of husks from three sides (at GO, 6 s and 12 s), the foes a
+  thrown keg's blast slays, and those of the kegs it sets off, count ("2 of 6 blown up"); the prompt's line is kept
+  clear under the goal from GO. Measured as Part F measured its own (TUNING.md, Moments): the autopilot clears it in 24
+  seeds of 24 (7.0 s), every hero left alone fails it, and a player who lifts at GO and throws at the nearest husk
+  clears it in 7.3 s with his life whole.
+- **Emberdeep**: the gallery's POSES reel shows Thrown, Carry and Throw (the keg in his hands).
+- **Characters**: Codex and Dan hold and throw a keg in poses of their own: Codex's gauntlets at its sides while it is low, the folio
+  dipping to it, then gripping its foot at each side over its halo, the covers flat, and a fling of both gauntlets
+  forward (laid over its gauntlets' springs); Dan bends low to it, wrists at its sides, and carries it over its crown on
+  the crossed flats of its scythes, and throws it in a two-armed heave from there, the body thrown after it. An action
+  empties both at once, so a skill pressed during the throw leaves from where it would standing. The keg is drawn
+  between each body's hands. Thrown off their feet, both fly a moment in their flinch and land as before.
+- **Characters**: The body contract names `hold`, `toss` and the thrown knockdown; three new rows of `CHAR_STATES` (thrown, carry,
+  throw, the throw measured against the carry) hold every body to them; the custom-body template answers them
+  (`npm run new:character`).
+- **Tools**: `tools/ed-moves-test.mjs`: the knock (off his feet with the moves on, not with them off, as many steps either way, the
+  mercy and its blink, .7 with less motion; by a drop and by deep water no hop, never over them) and carrying (the
+  prompts and the Use button's words, an item's prompt first, the lift, the speed, a blast beside him, a skill's press
+  throwing it, throws at 50, 80 and 110 bursting on a dummy where he aims, short throws landing past his reach and never
+  hurting him, a husk on the way taking it and its kill counted, a heavy blow's keg on a fuse a roll outruns, a roll and
+  a knockdown setting it down, no prompt for the autopilot and none with the moves off, a hand skill pressed during the
+  heave leaving from where it does standing), for each hero.
+- **Tools**: `tools/ed-character-test.mjs`: every character takes the moves (knocked off its feet, a keg lifted, carried, thrown).
+- **Tools**: `tools/ed-codex-test.mjs`: a keg in Codex's gauntlets: a skill's press throws it, no manuscript page, no spell.
+- **Tools**: `tools/ed-hub-test.mjs`: the echo ghost carries the keg he carries (the frame's g, its painting).
+- **Tools**: `tools/determinism-test.mjs`: a keg thrown into a pack and a knockdown, pixel for pixel twice.
+- **Tools**: `tools/ed-reel-test.mjs`: the Powder Vaults' clip throws a keg; moments won by thrown kegs (`tosses:N`); the measure
+  reports the tosses. `tools/catalogue-test.mjs`: nine moments. `tools/ed-attract-test.mjs`: the clips are the scenes
+  with a clip (a scene may be a moment alone).
+- **Docs**: `src/emberdeep/DESIGN.md` (24-moves.js's G-2, the seam, the moments' tosses, a scene that is a moment alone),
+  `src/emberdeep/TUNING.md` (the Moves knobs, the keg toss's moment, every moment re-measured), `docs/CHARACTERS.md`,
+  `docs/CODEX.md`, `docs/DAN.md`, the plan's Part G (G-2) and its Progress row; D175.
+- **Docs**: merged before its pre-push suites finished, at the owner's word (D176): the plan's Handoff section has the next session run the full `npm test` first and fix forward what it finds.
+
 ## 0.151.2 (2026-12-14)
 
 - **Docs**: the 52in1 plan is handed off (`docs/HANDOFF-52IN1.md`, its new Handoff section): what is on main, each part built on a branch of its own and not yet landed (G-2, H-1a, K, L-1, the title's room), what is not started (G-3, G-4, H-1b to I, J, the language fixes, L-2), in the order they land; the rules learned on the way (translation work last, the owner's word; two heavy jobs at a time on a machine that ran out of memory; a check that fails only on a busy machine fixed in the test); the fixes found along the way still to do; the owner's open calls (D165, D174, Part M's foundry question).

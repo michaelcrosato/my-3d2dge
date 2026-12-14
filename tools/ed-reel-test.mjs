@@ -13,13 +13,15 @@
 //      the dark above it); time, stairs or boss with 15 <= its clock <= secs; the hero moved 200 units (the Lantern
 //      Quarter 400, to its walk's last point, three townsfolk passed within 140); a fight took 3 kills, or 30% of a
 //      boss's life by his blows, cast 3 skills or more, and a boss clip saw its boss fall; the Proving Grounds cast each
-//      of its hero's skills twice, the Powder Vaults lit two kegs or more with an Ember Bolt; never dead; no go held
+//      of its hero's skills twice, the Powder Vaults lit two kegs or more with an Ember Bolt and threw one into a pack
+//      (Part G: a keg lifted and thrown, 24-moves.js); never dead; no go held
 //      (the net), no error, and no word drawn in an overlay from its first second on
 //   4. the borrow puts everything back: on the title, the hero's save, DEV, DIFF, TUNE, every overridden field, the boss
 //      scars, OPT, the view, the yaw, the zoom, the hidden HUD, the portal home and every storage key, the same after
 //      10 s idle started the loop and a key ended it as before it, and ED.hero the same object
 //   5. the moments (Part F; 52in1's round of moments, ?moment=ID&seed=S&limit=SECONDS, a round played offline): each a
-//      scene at a level, its verb the protocol's, 3 to 60 s, its win one the runner knows; the head's hub:moment tags
+//      scene at a level, its verb the protocol's, 3 to 60 s, its win one the runner knows (waystone, boss, survive,
+//      blasts:N, and Part G's tosses:N: foes slain by thrown kegs); the head's hub:moment tags
 //      read as 52in1 reads them (vendor/hub/round.js parseMoments) are the specs one for one and in order (id, verb,
 //      seconds), each GOAL its line moment.<id>.goal word for word in English, at least 5, and hub:multiplayer names
 //      moments 1-4; at seeds 1, 2 and 3 its layout (the depth, its foes and things) the same, the hero on one of its
@@ -122,7 +124,7 @@ if (opt('moment')) {
         if (trace && X.HUB.now >= 0 && Math.floor(X.HUB.now) !== sec) { sec = Math.floor(X.HUB.now); const B = h.bot; process.stderr.write(`${sec} at ${h.x | 0},${h.y | 0} life ${Math.round(h.hp / h.maxHp * 100)}% ${h.act ? h.act.name : '-'} exit ${L0.exit ? Math.round(Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y)) : '-'} foes<60 ${X.ED.foes.filter(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 60).length} floor ${L0.map.floorAt(h.x, h.y)}${B && B.tgt ? ' tgt ' + B.tgt.kind : ''}${M.c.boss ? ' boss ' + Math.round(M.c.boss.hp / M.c.boss.maxHp * 100) + '%' : ''} blasts ${M.c.blasts}\n`); }
       }
       const o = X.HUB.outcome;
-      Object.assign(out, { won: o ? o.won : null, at: o ? +(o.time / 1000).toFixed(2) : null, dead: !!h.dead, hp: Math.round(h.hp / h.maxHp * 100), low: Math.round(Math.max(0, low) * 100), moved: Math.round(moved), blasts: M.c.blasts, results: M.results, phase: X.HUB.phase, boss: M.c.boss ? Math.round(M.c.boss.hp / M.c.boss.maxHp * 100) : null });
+      Object.assign(out, { won: o ? o.won : null, at: o ? +(o.time / 1000).toFixed(2) : null, dead: !!h.dead, hp: Math.round(h.hp / h.maxHp * 100), low: Math.round(Math.max(0, low) * 100), moved: Math.round(moved), blasts: M.c.blasts, tosses: X.MOV ? X.MOV.tossKills : 0, throws: M.c.throws || 0, results: M.results, phase: X.HUB.phase, boss: M.c.boss ? Math.round(M.c.boss.hp / M.c.boss.maxHp * 100) : null });
       if (!o || typeof o.won !== 'boolean') bad('no result with won: ' + JSON.stringify(o));
       if (full && M.results.filter(r => r[1]).length !== 1) bad('results sent: ' + JSON.stringify(M.results));
       if (o && !(o.time >= 0 && o.time <= secs * 1000 + 50)) bad('its time ' + o.time + ' ms is not within its ' + secs + ' s');
@@ -167,8 +169,8 @@ if (args.includes('--measure')) {
     const fight = survive || M.verb === 'defeat', ok = (survive ? won.length >= n * 2 / 3 && idleDead >= n / 2 : t.filter(x => x <= M.secs * .75).length >= n * 2 / 3 && idleWon === 0) && !(fight && !(low < LOW_BAR));
     if (!ok || probs.length) fails++;
     console.log(`| \`${id}\` | ${M.verb}, ${M.secs} | ${H.character === 'wanderer' ? 'Wanderer' : H.character} ${H.level}${H.ilvl ? ', ilvl ' + H.ilvl : ''}${H.rarity ? ', rarity ' + H.rarity.join('-') : ''}${H.potions ? ', ' + H.potions + ' potions' : ''} | ${won.length} of ${n}${survive ? ' survive' : ', ' + t.filter(x => x <= M.secs * .75).length + ' within ' + +(M.secs * .75).toFixed(1) + ' s'} | ${t.length ? median(t).toFixed(1) + ' s, ' + Math.max(...t).toFixed(1) + ' s' : '-'} | ${low}% | ${survive ? idleDead + ' of ' + n + ' fall' : (n - idleWon) + ' of ' + n + ' fail'} | ${ok ? '' : 'MISSES ITS BAR; '}${probs.slice(0, 2).join(' / ')} |`);
-    console.log('    autopilot: ' + B.map(r => `${r.seed}:${r.won ? '✓' + r.at : '✗' + (r.dead ? ' fell ' + r.at : ' ' + r.at)}${r.boss !== null ? ' (boss ' + r.boss + '%)' : ''}${r.blasts ? ' b' + r.blasts : ''} ↓${r.low}%`).join(' '));
-    console.log('    left alone: ' + I.map(r => `${r.seed}:${r.won ? '✓' : '✗'}${r.dead ? ' fell ' + r.at : ' ↓' + r.low + '%'}${r.blasts ? ' b' + r.blasts : ''}`).join(' '));
+    console.log('    autopilot: ' + B.map(r => `${r.seed}:${r.won ? '✓' + r.at : '✗' + (r.dead ? ' fell ' + r.at : ' ' + r.at)}${r.boss !== null ? ' (boss ' + r.boss + '%)' : ''}${r.blasts ? ' b' + r.blasts : ''}${r.tosses ? ' t' + r.tosses + '/' + r.throws : ''} ↓${r.low}%`).join(' '));
+    console.log('    left alone: ' + I.map(r => `${r.seed}:${r.won ? '✓' : '✗'}${r.dead ? ' fell ' + r.at : ' ↓' + r.low + '%'}${r.blasts ? ' b' + r.blasts : ''}${r.tosses ? ' t' + r.tosses : ''}`).join(' '));
   }
   console.log(`\n--measure: ${fails ? fails + ' moment(s) miss their bar' : 'every moment meets its bar'} in ${Math.round((Date.now() - t0) / 1000)} s`);
   process.exit(fails ? 1 : 0);
@@ -186,9 +188,10 @@ if (opt('one')) {
     const a = await start(A, id), fpA = a.c.fp, h = A.X.ED.hero; words.from = 1;
     if (!A.X.botWalkable(A.X.ED.L, h.x, h.y)) bad('the hero stands where the autopilot would not walk (' + (h.x | 0) + ', ' + (h.y | 0) + ')');
     if (h.z || (h.act && h.act.name === 'dropin')) bad('the hero is not on the ground at its first step (z ' + (+h.z).toFixed(1) + ', ' + (h.act && h.act.name) + ')');
-    const casts = {}, lit = new Set(); let kegs = 0;
+    const casts = {}, lit = new Set(); let kegs = 0, thrown = 0;
     A.X.BUS.on('skill', e => { if (e.h === h && A.X.ED.staged === a.c) casts[e.id] = (casts[e.id] || 0) + 1; });
     A.X.BUS.on('thingHit', e => { const k = e.thing; if (k && k.kind === 'keg' && !lit.has(k)) { lit.add(k); if (e.hit && e.hit.skill === 'ember' && e.hit.src === h) kegs++; } });   // (lit first by his bolt)
+    if (A.X.MOV) A.X.MOV.flying.push = function (...f) { thrown += f.length; return Array.prototype.push.apply(this, f); };   // (a keg he threw: 24-moves.js MOV_fly)
     await A.step(2);
     if (S.clip.pace && !(a.c.boss && !a.c.boss.dormant)) bad('its boss is not awake within a step');
     await A.step(118);
@@ -204,7 +207,7 @@ if (opt('one')) {
     }
     const r = a.done(), t = a.c.t;
     out.words = words.n; if (words.n) bad(words.n + ' words drawn over the picture under ?noui');
-    out.end = r; out.t = +t.toFixed(2); out.moved = Math.round(moved); out.kills = kills; out.boss = B0 ? { hit: +(bossHit / B0.maxHp).toFixed(2), down } : null; out.hops = a.c.hops || 0; out.casts = casts; out.kegs = kegs; out.folk = folk.size;
+    out.end = r; out.t = +t.toFixed(2); out.moved = Math.round(moved); out.kills = kills; out.boss = B0 ? { hit: +(bossHit / B0.maxHp).toFixed(2), down } : null; out.hops = a.c.hops || 0; out.casts = casts; out.kegs = kegs; out.thrown = thrown; out.folk = folk.size;
     if (!r || !['time', 'stairs', 'boss'].includes(r.how)) bad('it ended ' + JSON.stringify(r) + ', not by time, the stairs or a boss');
     if (!(t >= 15 - 1e-6 && t <= clip.secs + .05)) bad('its clock ran ' + t.toFixed(2) + ' s, not 15 to ' + clip.secs);
     if (moved < (id === 'lantern-quarter' ? 400 : 200)) bad('the hero moved ' + Math.round(moved) + ' units');
@@ -213,6 +216,7 @@ if (opt('one')) {
     if (clip.plan === 'fight' && Object.keys(casts).length < 3) bad('a fight of ' + Object.keys(casts).length + ' skill(s): ' + JSON.stringify(casts));
     if (id === 'proving-grounds') for (const k of S.hero.skills) if (!(casts[k] >= 2)) bad(k + ' cast ' + (casts[k] || 0) + ' time(s), not twice');
     if (id === 'powder-vaults' && kegs < 2) bad(kegs + ' keg(s) lit by an Ember Bolt, not two');
+    if (id === 'powder-vaults' && thrown < 1) bad('no keg thrown into a pack (Part G)');
     if (clip.plan === 'fight' && kills < 3 && !(B0 && bossHit >= B0.maxHp * .3)) bad('a fight with ' + kills + ' kills' + (B0 ? ' and ' + Math.round(bossHit / B0.maxHp * 100) + '% of its boss by his blows' : ''));
     if (clip.pace && !down) bad('its boss never fell');
     if (dead) bad('the hero fell');
@@ -253,7 +257,7 @@ if (opt('one')) {
     if (S.clip && !['fight', 'exit', 'path'].includes(S.clip.plan)) bad1.push(id + ': plan ' + S.clip.plan);
     if (S.moment && S.at !== 'level') bad1.push(id + ': a moment not at a level');
     const M = S.moment;
-    if (M && (!VERBS.includes(M.verb) || !(Number.isInteger(M.secs) && M.secs >= 3 && M.secs <= 60) || !/^(waystone|boss|survive|blasts:\d+)$/.test(M.win) || (M.verb === 'survive') !== (M.win === 'survive'))) bad1.push(id + ': a moment ' + JSON.stringify([M.verb, M.secs, M.win]));
+    if (M && (!VERBS.includes(M.verb) || !(Number.isInteger(M.secs) && M.secs >= 3 && M.secs <= 60) || !/^(waystone|boss|survive|blasts:\d+|tosses:\d+)$/.test(M.win) || (M.verb === 'survive') !== (M.win === 'survive'))) bad1.push(id + ': a moment ' + JSON.stringify([M.verb, M.secs, M.win]));
   }
   const A = P.W.attract, order = ids.filter(id => REG.scene[id].clip);
   check(!bad1.length, 'the specs: ' + ids.length + ' scenes, ids, places, depths and lengths', bad1.join('; '));
@@ -321,7 +325,7 @@ if (opt('one')) {
       });
       results.push(r);
       const ok = !r.problems.length;
-      check(ok, `${id}: ${r.end ? r.end.how + ' at ' + r.t + ' s (' + r.end.secs + ' on the wall), moved ' + r.moved + ', ' + r.kills + ' kills' + (r.boss ? ', the boss ' + Math.round(r.boss.hit * 100) + '% by his blows' + (r.boss.down ? ', down' : '') : '') + (r.hops ? ', ' + r.hops + ' hop(s)' : '') + (r.kegs ? ', ' + r.kegs + ' kegs by his bolt' : '') + (r.folk ? ', ' + r.folk + ' townsfolk passed' : '') : ''}; the same start from the title, a depth, a changed game and another clip (${r.seconds} s)`, (r.problems || []).join('; '));
+      check(ok, `${id}: ${r.end ? r.end.how + ' at ' + r.t + ' s (' + r.end.secs + ' on the wall), moved ' + r.moved + ', ' + r.kills + ' kills' + (r.boss ? ', the boss ' + Math.round(r.boss.hit * 100) + '% by his blows' + (r.boss.down ? ', down' : '') : '') + (r.hops ? ', ' + r.hops + ' hop(s)' : '') + (r.kegs ? ', ' + r.kegs + ' kegs by his bolt' : '') + (r.thrown ? ', ' + r.thrown + ' thrown' : '') + (r.folk ? ', ' + r.folk + ' townsfolk passed' : '') : ''}; the same start from the title, a depth, a changed game and another clip (${r.seconds} s)`, (r.problems || []).join('; '));
       if (r.casts && Object.keys(r.casts).length) console.log('     casts: ' + Object.entries(r.casts).sort((x, y) => y[1] - x[1]).map(([k, n]) => k + ' ' + n).join(', '));
     }
   }));

@@ -1,0 +1,20 @@
+{
+  "lines": {
+    "move.prompt.lift": "Lift the keg",
+    "move.prompt.throw": "Throw the keg",
+    "move.verb.lift": "Lift",
+    "move.verb.throw": "Throw",
+    "tip.keg.carry": "Lift a powder keg ({key:interact}), then throw it ({key:interact} or any skill): it bursts where it lands"
+  },
+  "notes": {
+    "move.prompt.lift": "A prompt over the screen's bottom, after the key or button that does it ([E] Lift the keg): the hero stands by a keg of black powder (a barrel that blows up when lit) and can pick it up and hold it over his head.",
+    "move.prompt.throw": "A prompt over the screen's bottom, after the key or button that does it ([E] Throw the keg): the hero holds a keg of black powder over his head and can hurl it where he aims; it bursts where it lands.",
+    "move.verb.lift": "The touch screen's Use button while the hero can pick up a powder keg (move.prompt.lift): a short order, on a small round button.",
+    "move.verb.throw": "The touch screen's Use button while the hero holds a powder keg over his head (move.prompt.throw): a short order, on a small round button.",
+    "tip.keg.carry": "A one-time tip, in capitals in the notice feed, the first time the hero stands by a powder keg (a barrel of black powder that blows up when lit) he can lift. An order: pick it up, then throw it; it bursts where it lands. {key:interact} is the key or button that does it (left out with its brackets on a touch screen); \"any skill\": pressing any of the hero's attack or skill keys throws it too."
+  },
+  "max": {
+    "move.verb.lift": 10,
+    "move.verb.throw": 10
+  }
+}

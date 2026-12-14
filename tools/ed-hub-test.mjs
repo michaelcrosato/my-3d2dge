@@ -24,7 +24,8 @@
 //      falls far off and rises at the entrance: his ghost snaps there, never sliding across; frames mid-swing are compact
 //      too; a frame his ghost cannot take hides it and never stops A's world; B's finish shows on A's chip of him (✓).
 //      ?hubtest=echo outside a session (the Wanderer, Codex and Dan): the hero's ghost a second behind, his own body,
-//      wearing his moves (out of breath: the frame's g, 24-moves.js)
+//      wearing his moves (out of breath: the frame's g, 24-moves.js), and a keg in his hands in its own (g [4, ...], the
+//      keg painted between its hands)
 //  10. moments (Part F; mode moments, seed 5, 2 copies: the Cinder King, the brood, the Sundered Bridges): each copy opens
 //      straight into the moment's scene, the same set-up on both, its hero the spec's on a vetted stand, the King alone,
 //      readied with no key; keys on the card leave him where he was; the 3-2-1 with the moment's goal under it (a
@@ -462,6 +463,15 @@ async function ghosts() {
     const p = await pg.evaluate(() => { const g = __ed.hub.ghosts()[0], h = __ed.ED.hero, f = __ed.hub.frame(); return { g: f && f.g, pant: !!h.rigState.pant, own: +h.rig.J.head[2].toFixed(2), ghost: g ? +g.gh.rig.J.head[2].toFixed(2) : null }; });
     await pg.evaluate(() => { const h = __ed.ED.hero; h.dodges = h.maxDodge; h.dodgeRe = 0; });
     check(`?hubtest=echo (${c}): his ghost wears his moves (out of breath: the frame's g [6], its head down as his)`, p.pant && Array.isArray(p.g) && p.g[0] === 6 && p.ghost !== null && Math.abs(p.ghost - p.own) < 2 && p.ghost < stand - 1.5, JSON.stringify(Object.assign({ stand: stand && +stand.toFixed(2) }, p)));
+    // a keg in his hands (G-2): the frame's g [4, ...], his ghost a second behind holds it (its state's hold) and its
+    // painting has the keg (24-moves.js MOV_paintHeld: the keg's own picture, opaque over most of its rectangle)
+    await pg.evaluate(() => { __ed.ED.foes.splice(0); __ed.DEV.god = true; return __ed.MOV.stage('carry'); });
+    const kg = await until(() => pg.evaluate(() => { const g = __ed.hub.ghosts()[0]; return !!(g && g.keg); }), 8000) && await pg.evaluate(() => {
+      const g = __ed.hub.ghosts()[0], f = __ed.hub.frame(), h = __ed.ED.hero; let opaque = 0, n = 0;
+      if (g && g.keg && g.cv) { const [x, y, w, hh] = g.keg, d = g.cv.getContext('2d').getImageData(x, y, w, hh).data; for (let i = 3; i < d.length; i += 4) { n++; if (d[i] > 0) opaque++; } }
+      return { g: f && f.g, carry: !!(h.act && h.act.name === 'MOV_carry'), hold: !!(g && g.rs && g.rs.hold), keg: g && g.keg, share: n ? +(opaque / n).toFixed(2) : 0 };
+    });
+    check(`?hubtest=echo (${c}): a keg in his hands, his ghost carries it (the frame's g [4, ...], its state's hold, the keg painted in its hands)`, !!kg && kg.carry && Array.isArray(kg.g) && kg.g[0] === 4 && kg.hold && !!kg.keg && kg.share >= .3, JSON.stringify(kg));
     await ctx.close();
   }
 }
