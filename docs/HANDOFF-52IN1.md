@@ -1,6 +1,6 @@
 # Handoff: Emberdeep on 52in1
 
-> **Status (2026-12-13, at v0.143.1):** planned; nothing of it is built. Written at v0.143.0 (`79b7e33c`) from
+> **Status (2026-12-14, at v0.144.0):** Part A is done (v0.144.0); Parts B to L are next, in order. Written at v0.143.0 (`79b7e33c`) from
 > 52in1's three standards as published that day (AI Hub Session Protocol v1, client 1.4.0; AI Hub Catalogue v1; AI Hub
 > Languages v1), my-game-matrix's attract mode `attr-10s-v3` and multiplayer `mp-hub-v6`, a run of 52in1's catalogue
 > checker on Emberdeep's page and the play file, and an audit of Emberdeep's code. Parts A to L land in order, each as
@@ -109,6 +109,11 @@ Each is logged in `docs/DECISIONS.md` when its part lands (D145 was the next fre
 2. **The name.** Another game on the wall is called Emberdeep, so ours shows its tagline beside its name: the title is
    `Emberdeep — TAGLINE`, a tagline that stands on its own (at most 60 characters). Its file is
    `emberdeep-vX.Y.Z.html`, slug `emberdeep` (free on 2026-12-13).
+   *Changed at Part A (D146):* the wall tells namesakes apart by the model and the effort first, not by the tagline
+   (52in1's `scripts/lib/names.mjs`: a `nameTag` in its overrides, then the model and effort, then those with a short
+   subtitle). Ours shows as "Emberdeep (Opus 5.5 xhigh)" where the names collide, beside the other's "Emberdeep (Opus
+   5.5)", and its marquee shows its tagline. The title stays `Emberdeep — A hack-and-slash that descends forever`; the
+   online check's warning about the namesake is written down in A7.
 3. **The package is made, never kept.** `examples/PACKAGE/`, beside the game's page, written by a tool and ignored by
    git: its screenshots are JPEGs, and the repository keeps no binary files.
 4. **The session client is pasted unmodified.** The protocol requires 52in1's own `session.js`, byte for byte, as the
@@ -139,26 +144,61 @@ Each is logged in `docs/DECISIONS.md` when its part lands (D145 was the next fre
   Code`), `hub:session` 0 until Part C, `hub:dualsense` (what the DualSense module does: the wall lists light bar,
   adaptive triggers, motion, touchpad and speaker for the play file; check each), the `game-lines` block (Part B), then
   everything else. No script or style before the tags but the client.
+  *At Part A (D150):* `hub:effort` is `xhigh`, the effort the run that built it ran at (a run at another effort writes
+  its own, in both heads). The client waits for Part C (pasted with `hub:session` 0 the checker warns that it is for
+  sessions only). `theme-color` is the light bar's ember orange (`#ff8a2a`), which 52in1 reads from the file; outside
+  52in1 the page sets its bar back to the game's black as it loads (99-start.js), so a phone's bar is as it was.
 - **A2. The play file's head** (`src/labs.template.html`): the same tags as the Tech demo it is (`hub:type` Tech demo,
   `hub:genre` Tech Demo, `hub:session` 0), and `names` in its block. Its head stays under `LIMITS.head`.
+  *At Part A:* the tags are `PLAY_HUB` in `tools/build.mjs`, written in the catalogue's order around the template's
+  `theme-color` (`<!-- @play-head description -->`, `<!-- @play-head tags -->`), in the play file only (the Labs page has
+  none). Its block carries the quarter's lines only (`<!-- @play-lines src/emberdeep 57-quarter -->`) and the names of
+  every part, so Part B's lines stay out of its head (call 8; Emberdeep's page in it has a block of its own, which the
+  bootstrap merges the root's into): 99,038 B of 120,000. Its `gamepad` tag is the wall's: its games and kits play on a
+  pad, but the list (EVERY PAGE) reads none yet, so a player on a pad leaves it by the hub's PS bar; pad navigation for
+  the list is a fix of its own.
 - **A3. Storage.** Keys stay under `my3d2dge:` (Emberdeep's under `my3d2dge:ed:`); the engine's replay restore removes
   the page's own keys instead of `localStorage.clear()`, in both editions (the play file carries the agent edition's
   copy too). Nothing touches a key starting `ai-hub:`.
+  *At Part A (D149):* the agent edition has no session recorder and no `localStorage.clear()`, and the play file's
+  second copy is the minified full engine, so the one fix in `engine/my-3d2dge.js` covers every copy. The recorder keeps
+  the engine's keys (`my3d2dge:`, which on 52in1's shared origin are every my-3D2dge game's) and the page's `lang:` key,
+  and a replay removes and writes only those. Its switch (`my3d2dge:record`) is still the origin's, as
+  `docs/HANDOFF-FRONT.md` knew: on 52in1 Settings, Tools offers no Start recording now (a reload drops a session).
 - **A4. No browser dialogs.** The developer panel's `confirm()` and `prompt()` become the game's own (its dialogs, an
   input in them, the clipboard). Reword the two comments the checker reads as dialogs (`alert ('!')` in the engine's
   noise comment, `'[E] Talk to Bram'`) so the check is quiet.
+  *At Part A:* the two comments were Emberdeep's (32-wardens.js, 61-controls.js). The play file also had the Stress
+  Test's `prompt()` (Copy camera link, now a box under its buttons) and the kits' helper `prompt(action, words)`, which the
+  checker reads as a dialog (a note, A7).
 - **A5. Nothing leaves the page that has nowhere to go.** In the standalone page on 52in1 there are no pages beside it:
   the quarter's PLAY buttons, EVERY PAGE and "Every page ↗" show nothing that navigates (say where the page is: the
   my-3D2dge play file), unless the address is one this copy carries (57-quarter.js already asks for the play file).
   The package's copy says it stands alone (a flag the package tool writes, as the stamp writes the build).
+  *At Part A (D148):* the flag is `<meta name="my3d2dge:standalone" content="1">` (no script may come before the tags
+  but the client), read by `TOWN.standalone()`. The Workshop's notes to check stay in that copy, without PLAY (the
+  default; the owner's to change).
 - **A6. The rest of "In the hub":** the picture reaches every edge at 1600 x 900, 2100 x 900, 1200 x 900 and a phone
   either way up, and follows a resize (if a cap leaves bars at any of them, draw past the cap); keys by `event.code`;
   `?lang=` followed and the rest of the address ignored; nothing errors in the console. PS and Create + Options are
   already the hub's (engine `Input`, docs/CONTROLS.md).
+  *At Part A (D149):* those four shapes and a phone at its own density filled already; bars were at a phone on its side
+  at a pixel ratio of 1 (844 x 390) and at odd shapes (near-square, 32:9, very tall), so the caps are gone. In the play
+  file EVERY PAGE and "Every page ↗" keep the address's `?lang=`, and so do the list's links, as PLAY did.
 - **A7. A suite that keeps it:** the checker, run offline on `examples/emberdeep.html` and the play file, fails on any
   `✗` but the screenshots (a package's) and on a note not written down here. The `navigator.hid` note stays: the
   DualSense module opens a controller only outside the hub, and in it reads `AIHubSettings.dualsense`, as the
   catalogue says of this engine.
+  *At Part A:* `tools/catalogue-test.mjs` (`npm run test:catalogue`; its `ACCEPTED` holds these). The notes written down:
+  - both pages: "the page opens a controller itself (navigator.hid)": the DualSense module opens one only outside the
+    hub; in 52in1 it never does, and reads `AIHubSettings.dualsense`;
+  - the play file: two lines that "show a browser dialog", each the kits' own helper `prompt(action, words)`
+    (src/starter/00-shell.js, src/starter3d/00-shell.js), which names the player's key for an action: no dialog, though
+    the checker's rule reads one in its name (the suite checks that each line it names is that helper);
+  - online only (Part L), compared with 52in1's `data/games.json` of 2026-12-13: Emberdeep's namesake, "the wall already
+    shows a game called "Emberdeep" (drive-emberdeep-foundry): this one would show as "Emberdeep (Opus 5.5 xhigh)"" (call
+    2; a `nameTag` is 52in1's to set). Nothing else.
+
 - **A8. Brought forward:** C1's vendoring of the hub's files (A7 needs the checker) and B1's block (the checker fails
   a page with no `game-lines` block) land with Part A.
 
@@ -430,7 +470,7 @@ their lines and pushes. Until then the package waits with its checks passed, and
 
 | Part | Landed | Notes |
 | --- | --- | --- |
-| A. The head and house rules | | |
+| A. The head and house rules | v0.144.0 | the checker passes both pages offline but for the screenshots (`npm run test:catalogue`); C1's vendoring and B1's block came with it (A8); D145 to D150 |
 | B. Words | | |
 | C. Sessions and parallel | | |
 | D. Ghost | | |

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<!-- Emberdeep's emblem (its <link rel="icon">, the cabinet's screen on 52in1): an ember's flame over the dark of the deep, in
+     the light bar's ember orange (#ff8a2a, its theme-color). tools/build.mjs (@icon) writes it into the page as a data: address -->
+<rect width="64" height="64" rx="12" fill="#140b14"/>
+<path d="M14 54h36" stroke="#3a1c1a" stroke-width="4" stroke-linecap="round"/>
+<path d="M32 5C36 17 51 24 49 40C48 52 40 58 32 58C24 58 16 52 15 41C14 31 21 26 23 17C26 23 28 26 30 27C30 19 29 12 32 5Z" fill="#ff8a2a"/>
+<path d="M32 23C36 31 43 36 42 45C41 52 37 56 32 56C27 56 22 52 22 46C22 40 26 37 27 31C29 35 31 37 32 38C32 33 31 28 32 23Z" fill="#ffd36a"/>
+<ellipse cx="32" cy="48" rx="5" ry="6.5" fill="#fff3c8"/>
+<rect x="45" y="12" width="3" height="3" fill="#ffd36a"/>
+<rect x="17" y="18" width="2" height="2" fill="#ff8a2a"/>
+<rect x="50" y="27" width="2" height="2" fill="#ffb35a"/>
+</svg>

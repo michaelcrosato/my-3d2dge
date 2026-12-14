@@ -25,6 +25,9 @@
 // LINES (AI Hub Languages v1; tools/lines.mjs): <!-- @lines --> in a template's <head> becomes the page's game-lines block, the
 // words its players read by id: each part's src/<dir>/<part>.lines.json, then the engine's own (and its modules', and the
 // 3D engine's on a 3D page), so a translation step can work on the page as the hub ships it.
+// THE CATALOGUE (AI Hub Catalogue v1, 52in1's card for a page: docs/HANDOFF-52IN1.md): <!-- @icon <file.svg> --> in a
+// template's <head> becomes its icon, the drawing as a data: address (Emberdeep's tags are in its template); the play
+// file's tags come at <!-- @play-head description|tags --> (PLAY_HUB, below). node tools/catalogue-test.mjs checks both pages.
 // MODULES (engine/modules/<name>.js, engine/modules/README.md): each loads after the core, in a <script> of its own. The
 // reference editions carry every module; a kit carries the ones its slice names in its header (@modules grid gen) and
 // the ones those need; the examples pages carry none.
@@ -33,7 +36,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { modules as allModules, resolve as resolveModules, sliceModules } from './engine-lib.mjs';
-import { gameLines, blockHTML, labsLines, LABS_BRIEF, slug } from './lines.mjs';
+import { gameLines, partLines, blockHTML, labsLines, LABS_BRIEF, slug } from './lines.mjs';
 import { pack, LIMITS, HEAD_ADVICE } from './play.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -128,6 +131,19 @@ const kit3d = (id, mods = []) => ({ EDITION: '3D ' + id + ' kit', GAMES: 'one 3D
 const sliceMods = file => sliceModules(readFileSync(join(root, file), 'utf8'));
 const dirMods = dir => [...new Set(readdirSync(join(root, dir)).filter(f => /^[1-8]\d-.+\.js$/.test(f)).flatMap(f => sliceMods(join(dir, f))))];
 const MODS = allModules();
+// THE PLAY FILE ON 52in1 (AI Hub Catalogue v1, https://52in1.com/lib/hub/catalogue.md; D145): the engine's Tech demo,
+// with no sessions (Emberdeep, which it carries as its home, is the Game, with a head of its own in its template). Its
+// catalogue's tags in the catalogue's order, before any script: its title (TITLE below), the description, theme-color
+// (the template's), the icon and the hub:* tags, written at <!-- @play-head description|tags --> in the play file only
+// (the Labs page, the same template, has none). Its words are the wall's entry's (my-3d2dge); its controls the keys
+// first, as 52in1's Couch draws them; hub:effort the run's (D150); hub:dualsense what Emberdeep does with one
+const PLAY_HUB = {
+  description: 'The my-3D2dge engine in one file: its games (Emberdeep, an isometric action RPG, among them), labs, kits and tools, in 2D and 3D.',
+  icon: 'src/labs.icon.svg',
+  tags: { 'hub:catalogue': '1', 'hub:type': 'Tech demo', 'hub:genre': 'Tech Demo', 'hub:tags': 'pixel art, procedural, action-rpg, gamepad, touch',
+    'hub:controls': 'click / tap to open a page; WASD / left stick to move; mouse / right stick to aim; click / Square to attack; 1–4 for skills; Space / Cross to dodge',
+    'hub:model': 'Claude Opus 5.5', 'hub:effort': 'xhigh', 'hub:harness': 'Claude Code', 'hub:session': '0', 'hub:dualsense': 'light bar, adaptive triggers, motion, touchpad, speaker' }
+};
 const builds = [
   // one arena page for every view: iso by default, arena.html#threequarter (or keys 1-4, V) for the others
   { template: 'src/arena.template.html', out: 'examples/arena.html', vars: { VIEW: 'iso', TITLE: 'Emberwell · my-3D2dge' } },
@@ -163,7 +179,7 @@ const builds = [
   // the play file, index.html at the repository's root: its home the one @play-boot names (Emberdeep, D139; or the Labs
   // list), with the list at #list and ?list, and every page it opens inside it, so the one file plays
   // everything, offline (tools/play.mjs, D87). Last: it carries the pages built above
-  { template: 'src/labs.template.html', out: 'index.html', play: true, vars: { HOME: 'play', TITLE: 'my-3D2dge', H1: 'my-3D2dge', INTRO: '<a class="go" href="?play=emberdeep">Play Emberdeep →</a> Everything of my-3D2dge is in this one file: the games, the labs and every kit, 2D and 3D, with nothing to install and nothing downloaded. Keep it, open it in a browser, pick anything below; the back button returns here. Send the same file to a friend. On a phone, open it from a web address: the file works as it is on any static host. (The Mocap Lab\'s CMU library, 68 MB, isn\'t in it.)' } }
+  { template: 'src/labs.template.html', out: 'index.html', play: true, hub: PLAY_HUB, vars: { HOME: 'play', TITLE: 'my-3D2dge — The whole engine in one file', H1: 'my-3D2dge', INTRO: '<a class="go" href="?play=emberdeep">Play Emberdeep →</a> Everything of my-3D2dge is in this one file: the games, the labs and every kit, 2D and 3D, with nothing to install and nothing downloaded. Keep it, open it in a browser, pick anything below; the back button returns here. Send the same file to a friend. On a phone, open it from a web address: the file works as it is on any static host. (The Mocap Lab\'s CMU library, 68 MB, isn\'t in it.)' } }
 ];
 
 let minified = null, minified3d = null;
@@ -328,15 +344,34 @@ function labsData() {
   return `<script type="application/json" id="labs-data">\n{"sections":[\n${rows.join(',\n')}\n]}\n</script>`;
 }
 const labsBlock = html => html.replace('<!-- @labs-data -->', () => labsData());
+// <!-- @icon <file.svg> --> becomes the page's icon (the catalogue's square emblem, which 52in1 shows on its cabinet's
+// screen): a <link rel="icon"> with the drawing as a data: address, its comments and runs of spaces gone and the rest
+// URL-encoded, so the one file carries it (52in1's cap: 32 KB)
+const iconLink = file => {
+  const svg = readFileSync(join(root, file), 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').replace(/> </g, '><').trim();
+  const href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+  if (href.length > 32768) throw new Error(file + ': the icon is ' + href.length + ' characters as a data: address, past 52in1\'s 32 KB');
+  return `<link rel="icon" href="${href}">`;
+};
+/** an attribute's value: its & and " written as entities */
+const attr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+/** the catalogue's tags for a page's head (o: PLAY_HUB), in two parts around the template's theme-color: 'description',
+ *  then 'tags' (its icon, then each hub:* tag, one a line) */
+const hubHead = (o, part) => part === 'description' ? `<meta name="description" content="${attr(o.description)}">`
+  : [iconLink(o.icon), ...Object.entries(o.tags).map(([k, v]) => `<meta name="${k}" content="${attr(v)}">`)].join('\n');
 // THE PLAY FILE (index.html: tools/play.mjs; D124, D125, D139): its directives run last, after every other, so none of
 // those searches the pages it carries. A build that is not the play file's (the Labs page) removes each with its line, and
 // empties <!-- @play-boot <home> --> and <!-- @play-data --> in place, so examples/labs.html is the list as it always was
+//   <!-- @play-head description|tags --> the catalogue's tags (head, before any script, around the template's theme-color:
+//                                       PLAY_HUB), 52in1's card for the file
 //   <!-- @play-boot emberdeep|list -->  the bootstrap (head): the home it opens, Emberdeep's page (D139) or the Labs list
-//   <!-- @play-lines <dir> -->          the game-lines block (head), where 52in1's translator reads it: the lines files of
-//                                       the home's parts (src/emberdeep), labs.json's prose (labsLines), the engine core's
+//   <!-- @play-lines <dir> <part>... --> the game-lines block (head), where 52in1's translator reads it: the lines files
+//                                       of the home's parts it names (57-quarter: the Lantern Quarter's, call 8 of
+//                                       docs/HANDOFF-52IN1.md; Emberdeep's page carries the rest in a block of its own),
+//                                       the names of the dir's every part, labs.json's prose (labsLines), the engine core's
 //   <!-- @play-splash Title -->         the boot screen's splash, as @boot makes it (the home's, while the file is read)
 //   <!-- @play-data -->                 the pages, the shared parts and the libraries
-const PLAY_LINE = /^[ \t]*<!-- @play-(lines|splash)\b.*? -->\n?/gm;
+const PLAY_LINE = /^[ \t]*<!-- @play-(lines|splash|head)\b.*? -->\n?/gm;
 const kb = n => n.toLocaleString('en-US');
 function playStep(b, html) {
   if (!/<!-- @play-/.test(html)) return html;
@@ -345,11 +380,17 @@ function playStep(b, html) {
   const home = (/<!-- @play-boot (\w+) -->/.exec(html) || [])[1] || 'list';
   if (!['list', 'emberdeep'].includes(home)) throw new Error(b.template + ': @play-boot ' + home + ': the home is emberdeep or list');
   const p = pack(root, { lists: ['list', ...LABS.sections.map(S => S.id)], home });
-  // the words 52in1 translates (D126): the home's parts' lines files, the list's prose as labs.* lines, the engine core's (no modules)
-  html = html.replace(/<!-- @play-lines (\S+) -->/g, (_, dir) => {
-    const parts = readdirSync(join(root, dir)).filter(f => f.endsWith('.js')).sort().map(f => join(dir, f));
-    return blockHTML(gameLines(parts, { modules: [], extra: { lines: labsLines(LABS), brief: LABS_BRIEF } }));
+  html = html.replace(/<!-- @play-head (description|tags) -->/g, (_, part) => { if (!b.hub) throw new Error(b.template + ': @play-head, and the play build names no hub tags (PLAY_HUB)'); return hubHead(b.hub, part); });
+  if (/<!-- @play-head/.test(html)) throw new Error(b.template + ': <!-- @play-head --> takes description or tags');
+  // the words 52in1 translates (D126): the lines files of the home's parts it names (the quarter's: the head's budget), the
+  // names of all of them, the list's prose as labs.* lines, the engine core's (no modules)
+  html = html.replace(/<!-- @play-lines (\S+)((?: [\w-]+)+) -->/g, (_, dir, only) => {
+    const all = readdirSync(join(root, dir)).filter(f => f.endsWith('.js')).sort(), want = only.trim().split(' ');
+    for (const w of want) if (!all.includes(w + '.js')) throw new Error(b.template + ': @play-lines ' + dir + ' names ' + w + ', not a part of it');
+    const names = all.flatMap(f => (partLines(join(dir, f)) || {}).names || []);
+    return blockHTML(gameLines(want.map(w => join(dir, w + '.js')), { modules: [], extra: { lines: labsLines(LABS), brief: LABS_BRIEF, names } }));
   });
+  if (/<!-- @play-lines/.test(html)) throw new Error(b.template + ': <!-- @play-lines <dir> <part>... --> names the parts whose lines the play file\'s head carries');
   html = html.replace(/<!-- @play-splash ?(.*?) -->/g, (_, t) => bootSplash(t.trim()));
   html = html.replace(/<!-- @play-boot(?: \w+)? -->/, () => p.boot).replace('<!-- @play-data -->', () => p.body);
   // the budgets (LIMITS in tools/play.mjs): the head, where 52in1's translator reads the lines; the file
@@ -368,7 +409,7 @@ for (const b of builds) {
   const ke3 = b.kit && /@inline-esm engine\/my-3d2dge-3d\.js/.test(html) ? await kitEngine3d(b) : null;
   const vars = Object.assign({}, GLOBAL, b.vars); if (ke) vars.ENGINE += dietLine(ke.diet, !!ke3 || b.template === 'src/starter3d.template.html'); if (ke3) vars.ENGINE += dietLine3d(ke3.diet);
   for (const [k, v] of Object.entries(vars)) html = html.replaceAll(`{{${k}}}`, v);
-  html = labsBlock(boot(html));
+  html = labsBlock(boot(html)).replace(/<!-- @icon (\S+) -->/g, (_, f) => iconLink(f));
   // the page's game-lines block: the lines of the parts it inlines, then the engine's (its modules', the 3D engine's)
   html = html.replace('<!-- @lines -->', () => {
     const dir = /@inline-parts (\S+)/.exec(html) || /@inline-module (src\/starter3d)/.exec(html), parts = dir ? readdirSync(join(root, dir[1])).filter(f => f.endsWith('.js') && (!b.parts || b.parts(f))).sort().map(f => join(dir[1], f)) : [];
@@ -430,8 +471,9 @@ console.log('built API-INDEX.md');
 // the handoff package: [its path, the source] (the README, package.json and index page take {{VERSION}} and {{BUILD}}).
 // Its layout, for an agent that lands in it: the three engines at its top (the full 2D engine, the agent edition, the 3D
 // engine) beside the manuals; the games to start from (kits/: every 2D and 3D kit; game/ and game3d/: the templates); the
-// libraries the 3D engine loads (vendor/, as in the repository); the tools; docs/ and src/assets/ at the repository's paths
-const H = 'dist/handoff', VENDOR = readdirSync(join(root, 'vendor')).sort().flatMap(d => readdirSync(join(root, 'vendor', d)).sort().map(f => 'vendor/' + d + '/' + f));
+// libraries the 3D engine loads (vendor/, as in the repository, less vendor/hub/: 52in1's client, harness and checker are
+// this repository's tools for its own pages, not the engine's); the tools; docs/ and src/assets/ at the repository's paths
+const H = 'dist/handoff', VENDOR = readdirSync(join(root, 'vendor')).filter(d => d !== 'hub').sort().flatMap(d => readdirSync(join(root, 'vendor', d)).sort().map(f => 'vendor/' + d + '/' + f));
 const HANDOFF = [
   ['README.md', 'src/handoff/README.md'], ['package.json', 'src/handoff/package.json'],
   ['my-3d2dge.js', 'dist/my-3d2dge.js'], ['my-3d2dge-agent.js', 'engine/my-3d2dge-agent.js'], ['my-3d2dge-3d.js', ENGINE3D],

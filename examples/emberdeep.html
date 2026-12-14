@@ -3,14 +3,445 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Emberdeep — A hack-and-slash that descends forever</title>
+<meta name="description" content="An isometric hack-and-slash that descends forever. Each depth brings one new hazard and is named for it: cut down its monsters and bosses, take their loot and grow your hero's skills.">
+<meta name="theme-color" content="#ff8a2a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%23140b14%22%2F%3E%3Cpath%20d%3D%22M14%2054h36%22%20stroke%3D%22%233a1c1a%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M32%205C36%2017%2051%2024%2049%2040C48%2052%2040%2058%2032%2058C24%2058%2016%2052%2015%2041C14%2031%2021%2026%2023%2017C26%2023%2028%2026%2030%2027C30%2019%2029%2012%2032%205Z%22%20fill%3D%22%23ff8a2a%22%2F%3E%3Cpath%20d%3D%22M32%2023C36%2031%2043%2036%2042%2045C41%2052%2037%2056%2032%2056C27%2056%2022%2052%2022%2046C22%2040%2026%2037%2027%2031C29%2035%2031%2037%2032%2038C32%2033%2031%2028%2032%2023Z%22%20fill%3D%22%23ffd36a%22%2F%3E%3Cellipse%20cx%3D%2232%22%20cy%3D%2248%22%20rx%3D%225%22%20ry%3D%226.5%22%20fill%3D%22%23fff3c8%22%2F%3E%3Crect%20x%3D%2245%22%20y%3D%2212%22%20width%3D%223%22%20height%3D%223%22%20fill%3D%22%23ffd36a%22%2F%3E%3Crect%20x%3D%2217%22%20y%3D%2218%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%23ff8a2a%22%2F%3E%3Crect%20x%3D%2250%22%20y%3D%2227%22%20width%3D%222%22%20height%3D%222%22%20fill%3D%22%23ffb35a%22%2F%3E%3C%2Fsvg%3E">
+<meta name="hub:catalogue" content="1">
+<meta name="hub:type" content="Game">
+<meta name="hub:genre" content="RPG">
+<meta name="hub:tags" content="isometric, action-rpg, dungeon crawler, gamepad, touch">
+<meta name="hub:controls" content="WASD / left stick to move; mouse / right stick to aim; click / Square to attack; right click / 1–4 for skills; Space / Cross to dodge; Q / L2 for a potion">
+<meta name="hub:model" content="Claude Opus 5.5">
+<meta name="hub:effort" content="xhigh">
+<meta name="hub:harness" content="Claude Code">
+<meta name="hub:session" content="0">
+<meta name="hub:dualsense" content="light bar, adaptive triggers, motion, touchpad, speaker">
+<script type="application/json" id="game-lines">
+{
+  "version": 1,
+  "language": "en",
+  "lines": {
+    "quarter.museum": "The Hall of the Road",
+    "quarter.workshop": "The Workshop",
+    "quarter.history": "History",
+    "quarter.sign.museum": "Hall of the Road",
+    "quarter.sign.workshop": "Workshop",
+    "quarter.sign.notices": "Notices",
+    "quarter.sign.annex": "Annex",
+    "quarter.sign.here": "You are here",
+    "quarter.use.enter_museum": "Enter the Hall of the Road",
+    "quarter.use.enter_workshop": "Enter the Workshop",
+    "quarter.use.leave_museum": "Leave the Hall of the Road",
+    "quarter.use.leave_workshop": "Leave the Workshop",
+    "quarter.use.enter_annex": "Enter the annex",
+    "quarter.use.leave_annex": "Leave the annex",
+    "quarter.use.view": "View {title}",
+    "quarter.use.read": "Read the notices",
+    "quarter.verb.enter": "Enter",
+    "quarter.verb.leave": "Leave",
+    "quarter.verb.view": "View",
+    "quarter.verb.read": "Read",
+    "quarter.tag.made": "Made {made}",
+    "quarter.panel.number": "No. {n}",
+    "quarter.panel.added": "Added {date}",
+    "quarter.panel.in": "In {host}",
+    "quarter.panel.tried_on": "Tried on {version}",
+    "quarter.panel.untried": "Not tried yet",
+    "quarter.panel.copied": "Copied",
+    "quarter.panel.look": "Look for: {look}",
+    "quarter.panel.span": "{from} to {to}",
+    "quarter.panel.elsewhere": "Its page is in the my-3D2dge play file: open my-3D2dge on 52in1.",
+    "quarter.button.play": "Play",
+    "quarter.button.mark_tried": "Mark tried",
+    "quarter.button.mark_untried": "Mark untried",
+    "quarter.button.copy": "Copy a note",
+    "quarter.button.all_notes": "All notes",
+    "quarter.button.back": "Back",
+    "quarter.inbox.title": "Notices",
+    "quarter.inbox.left": {"one":"{count} left to try","other":"{count} left to try"},
+    "quarter.inbox.all_tried": "All tried",
+    "quarter.inbox.page": "Page {page} of {pages}",
+    "quarter.inbox.prev": "Prev",
+    "quarter.inbox.next": "Next",
+    "quarter.copy.done": "Note copied",
+    "quarter.copy.title": "Copy a note",
+    "quarter.copy.help": "This page can't reach the clipboard here. The note is selected below: copy it with Ctrl+C or ⌘C (on a phone, hold it and choose Copy).",
+    "quarter.lens.iso": "Iso",
+    "quarter.lens.three_quarter": "Three-quarter",
+    "quarter.lens.top_down": "Top-down",
+    "quarter.hall.title": "The Waystone Hall",
+    "quarter.hall.made": "in v0.113.0",
+    "quarter.hall.what": "The play file's home from v0.113.0 to v0.121.0: Emberdeep's Rune Hall, run live on the engine, every page of the list a station in it, a waystone to travel between them. It closed when the town took its stations in, as the owner asked: the road came to this hall, the labs to the Workshop next door.",
+    "quarter.wren.name": "Wren",
+    "quarter.wren.title": "Curator",
+    "quarter.wren.hi_1": "Welcome to the Hall of the Road!",
+    "quarter.wren.hi_2": "Mind the carpet: it is the road.",
+    "quarter.wren.hi_3": "Every piece here led to Emberdeep.",
+    "quarter.wren.intro": "I'm Wren, Ilsa's apprentice. I keep the road's story here: every piece that led to Emberdeep, in the order it was made. Ask me again and I'll tell you the next.",
+    "quarter.wren.piece": "{nth}: {title}, made {made}. {what}",
+    "quarter.wren.piece_undated": "{nth}: {title}. {what}",
+    "quarter.wren.last": "And the last: {title}. {what}",
+    "quarter.wren.empty": "The road's pieces are on their way. Come back soon!",
+    "quarter.wren.nth_1": "The first",
+    "quarter.wren.nth_2": "The second",
+    "quarter.wren.nth_3": "The third",
+    "quarter.wren.nth_4": "The fourth",
+    "quarter.wren.nth_5": "The fifth",
+    "quarter.wren.nth": "Number {n}",
+    "menu.help.elsewhere": "Every page of my-3D2dge (its labs, kits and demos) is in its play file: open my-3D2dge on 52in1.",
+    "engine.key.space": "Space",
+    "engine.key.shift_left": "Shift",
+    "engine.key.shift_right": "R Shift",
+    "engine.key.control_left": "Ctrl",
+    "engine.key.control_right": "R Ctrl",
+    "engine.key.alt_left": "Alt",
+    "engine.key.alt_right": "R Alt",
+    "engine.key.enter": "Enter",
+    "engine.key.numpad_enter": "Enter",
+    "engine.key.escape": "Esc",
+    "engine.key.backspace": "Backspace",
+    "engine.key.tab": "Tab",
+    "engine.key.caps_lock": "Caps",
+    "engine.key.mouse0": "Left click",
+    "engine.key.mouse1": "Middle click",
+    "engine.key.mouse2": "Right click",
+    "engine.key.mouse3": "Mouse 4",
+    "engine.key.mouse4": "Mouse 5",
+    "engine.key.pad_axis_up": "L stick ↑",
+    "engine.key.pad_axis_down": "L stick ↓",
+    "engine.key.pad_axis_left": "L stick ←",
+    "engine.key.pad_axis_right": "L stick →",
+    "engine.key.pad_raxis_up": "R stick ↑",
+    "engine.key.pad_raxis_down": "R stick ↓",
+    "engine.key.pad_raxis_left": "R stick ←",
+    "engine.key.pad_raxis_right": "R stick →",
+    "engine.key.wheel_up": "Wheel up",
+    "engine.key.wheel_down": "Wheel down",
+    "engine.action.up": "Up",
+    "engine.action.down": "Down",
+    "engine.action.left": "Left",
+    "engine.action.right": "Right",
+    "engine.action.attack": "Attack",
+    "engine.action.dash": "Dash",
+    "engine.action.skill": "Skill",
+    "engine.action.jump": "Jump",
+    "engine.action.start": "Start",
+    "engine.action.pause": "Pause",
+    "engine.action.confirm": "Confirm",
+    "engine.action.cancel": "Cancel",
+    "engine.action.sprint": "Sprint",
+    "engine.action.crouch": "Crouch",
+    "engine.action.interact": "Interact",
+    "engine.action.block": "Block",
+    "engine.action.dodge": "Dodge",
+    "engine.action.use": "Use",
+    "engine.action.map": "Map",
+    "engine.action.fire": "Fire",
+    "engine.action.bomb": "Bomb",
+    "engine.action.menu": "Menu",
+    "engine.pad.dpad": "D-pad",
+    "engine.pad.lstick": "L stick",
+    "engine.pad.rstick": "R stick",
+    "engine.pad.bottom": "Bottom",
+    "engine.pad.right": "Right",
+    "engine.pad.left": "Left",
+    "engine.pad.top": "Top",
+    "engine.pad.select": "Select",
+    "engine.pad.start": "Start",
+    "engine.pad.home": "Home",
+    "engine.pad.touchpad": "Touchpad",
+    "engine.view.iso": "Isometric",
+    "engine.view.threequarter": "Three-quarter",
+    "engine.view.topdown": "Top-down",
+    "engine.view.brawler": "Brawler",
+    "engine.view.side": "Side",
+    "engine.view.overhead": "Overhead",
+    "engine.key.numpad": "Num {key}",
+    "engine.shell.paused": "Paused",
+    "engine.shell.paused_by": "Paused by P{player}",
+    "engine.shell.resume": "Resume",
+    "engine.shell.settings": "Settings",
+    "engine.shell.controls": "Controls",
+    "engine.shell.help": "Help",
+    "engine.shell.map": "Map",
+    "engine.shell.back": "Back",
+    "engine.shell.select": "Select",
+    "engine.shell.tabs": "Tabs",
+    "engine.shell.close": "Close",
+    "engine.shell.restore": "Restore defaults",
+    "engine.shell.fullscreen": "Full screen",
+    "engine.shell.fullscreen_leave": "Leave full screen",
+    "engine.shell.save_session": "Save session",
+    "engine.shell.quit": "Quit",
+    "engine.shell.quit_to_title": "Quit to title",
+    "engine.shell.quit_to": "Quit to {scene}",
+    "engine.shell.quit_title": "Leave this game?",
+    "engine.shell.quit_text": "Progress since the last save is lost.",
+    "engine.shell.keep_playing": "Keep playing",
+    "engine.shell.on": "On",
+    "engine.shell.off": "Off",
+    "engine.shell.app": "App",
+    "engine.shell.not_here": "Not here",
+    "engine.shell.fullscreen_app": "Opened from the home screen: no browser bars.",
+    "engine.shell.fullscreen_iphone": "On an iPhone: Share, then Add to Home Screen, plays without the browser's bars.",
+    "engine.shell.fullscreen_blocked": "This browser or page doesn't allow it.",
+    "engine.shell.calibrate": "Calibrate",
+    "engine.shell.keep_it": "Keep it",
+    "engine.shell.cancel": "Cancel",
+    "engine.shell.dismiss": "Dismiss",
+    "engine.shell.tutorial": "Tutorial",
+    "engine.shell.interact": "Interact",
+    "engine.shell.hold_to_interact": "Hold to interact",
+    "engine.shell.language": "Language",
+    "engine.shell.distance": "{m} m",
+    "engine.shell.distance_above": "{m} m  ·  ABOVE YOU",
+    "engine.shell.distance_below": "{m} m  ·  BELOW YOU",
+    "engine.controls.how": "Choose a key or button, then press the new one. The arrow keys, the d-pad, Enter and Escape always work in menus.",
+    "engine.controls.how_pad": "Choose an action, then press its new button. The d-pad, the left stick and the menu's buttons always work.",
+    "engine.controls.keyboard": "Keyboard",
+    "engine.controls.controller": "Controller",
+    "engine.controls.press": "Press…",
+    "engine.controls.bind_keys": "{action}, keyboard: {keys}",
+    "engine.controls.bind_pad": "{action}, controller: {keys}",
+    "engine.controls.none": "none",
+    "engine.controls.player": "Player {player}",
+    "engine.controls.player_pad": "Player {player} (controller)",
+    "engine.controls.player_left": "Player {player} (left keys)",
+    "engine.controls.player_right": "Player {player} (right keys)",
+    "engine.controls.pad_found": "Controller: {name}",
+    "engine.controls.pad_none": "No controller found: press a button on one to connect it.",
+    "engine.controls.press_pad": "Press a controller button for {action} (Start cancels).",
+    "engine.controls.press_key": "Press a key or mouse button for {action} (Escape cancels).",
+    "engine.controls.not_changed": "Not changed.",
+    "engine.controls.restored": "Every control is back to its default.",
+    "engine.controls.reserved": "{key} is kept for the menus. Choose another, or press Escape.",
+    "engine.controls.taken": "{key} is already {action}. Rebind {action} first, or choose another.",
+    "engine.controls.saved": "{action}: {key}. Saved.",
+    "engine.calibrate.how": "Tap on each click you hear, in time with it, not before ({taps} of 8). The higher click starts each bar.",
+    "engine.calibrate.done": "Your sound comes {ms} ms after the beat. Keep it, or tap on to measure again.",
+    "engine.calibrate.tap": "Tap",
+    "engine.note.fullscreen_blocked": "Full screen not allowed here",
+    "engine.note.pad_lost": "Controller disconnected",
+    "engine.note.pad_lost_text": "Press a button on a controller to use it, or play on.",
+    "engine.note.back_again": "Back again to leave",
+    "engine.note.joined": "{player} joined",
+    "engine.note.paused_how": "Press {key:pause}",
+    "engine.note.paused_how_touch": "Tap the menu button",
+    "engine.touch.start": "Start",
+    "engine.touch.stick": "Stick",
+    "engine.join.prompt": "Press {pad} on a controller, or {key} on the keyboard",
+    "engine.join.prompt_pad": "Press {pad} on a controller",
+    "engine.touch.start_label": "Start or menu",
+    "engine.note.zoom": "Zoom {zoom}x",
+    "engine.note.zoom_min": "Zoom {zoom}x min",
+    "engine.note.zoom_max": "Zoom {zoom}x max",
+    "engine.corner.menu": "Menu",
+    "engine.saves.auto": "Autosave",
+    "engine.saves.slot": "Slot {n}",
+    "engine.saves.empty": "Empty",
+    "engine.saves.damaged": "Damaged: it cannot be read",
+    "engine.saves.newer": "From a newer version of the game",
+    "engine.saves.level": "Level {level}",
+    "engine.saves.save": "Save",
+    "engine.saves.load": "Load",
+    "engine.saves.title_save": "Save your game",
+    "engine.saves.title_load": "Load a game",
+    "engine.saves.blocked": "Saving is blocked here: these saves last for this visit.",
+    "engine.saves.saved": "Saved",
+    "engine.saves.loaded": "Loaded",
+    "engine.saves.save_here": "Save here",
+    "engine.saves.save_over": "Save over {slot}?",
+    "engine.saves.save_over_it": "Save over it",
+    "engine.saves.lost": "{what} is lost.",
+    "engine.saves.copy_to": "Copy to…",
+    "engine.saves.copy": "Copy",
+    "engine.saves.copy_title": "Copy {slot} to",
+    "engine.saves.copy_over": "Copy over {slot}?",
+    "engine.saves.copy_over_it": "Copy over it",
+    "engine.saves.erase": "Erase",
+    "engine.saves.erase_title": "Erase {slot}?",
+    "engine.saves.erase_it": "Erase it",
+    "engine.setting.fullscreen": "Full screen",
+    "engine.setting.zoom": "Camera zoom",
+    "engine.setting.zoom.help": "Closer or farther than the game frames it. In play: the mouse wheel, - and =, or a pinch",
+    "engine.setting.frame_rate": "Frame rate",
+    "engine.setting.frame_rate.help": "Auto: every refresh while the game keeps up, every other one, evenly, when it can't. 60: every other refresh on a 120 Hz screen. Full: every refresh",
+    "engine.setting.frame_rate.auto": "Auto",
+    "engine.setting.frame_rate.full": "Full",
+    "engine.setting.show_fps": "Show frame rate",
+    "engine.setting.show_fps.help": "At the top of the screen: frames drawn a second, the screen's refresh and a frame's cost",
+    "engine.setting.scale": "Pixel scaling",
+    "engine.setting.scale.help": "Sharp: every pixel the same size. Fill: the whole screen",
+    "engine.setting.scale.auto": "Auto",
+    "engine.setting.scale.sharp": "Sharp",
+    "engine.setting.scale.fill": "Fill",
+    "engine.setting.filter": "Screen filter",
+    "engine.setting.filter.help": "Scanlines: the dark lines between a TV's rows. CRT: those, its colored stripes and its darker corners",
+    "engine.setting.filter.clean": "Clean",
+    "engine.setting.filter.scanlines": "Scanlines",
+    "engine.setting.filter.crt": "CRT",
+    "engine.setting.sound": "Sound",
+    "engine.setting.volume": "Volume",
+    "engine.setting.music": "Music",
+    "engine.setting.effects": "Effects",
+    "engine.setting.background": "Sound in the background",
+    "engine.setting.background.help": "Keep playing sound while the page is hidden",
+    "engine.setting.audio_offset": "Audio offset",
+    "engine.setting.audio_offset.help": "The music this much earlier, for speakers or headphones that lag (wireless ones: 150 to 250). Calibrate: tap on the clicks you hear",
+    "engine.setting.motion": "Reduce motion",
+    "engine.setting.motion.help": "No screen shake, shorter flashes, still menus",
+    "engine.setting.shake": "Screen shake",
+    "engine.setting.flashes": "Screen flashes",
+    "engine.setting.deadzone": "Stick dead zone",
+    "engine.setting.invert_y": "Invert aim up and down",
+    "engine.setting.invert_move_x": "Invert move left and right",
+    "engine.setting.invert_move_y": "Invert move up and down",
+    "engine.setting.glyphs": "Button symbols",
+    "engine.setting.glyphs.help": "The buttons prompts show for a controller: ✕ ○ □ △, or A B X Y",
+    "engine.setting.glyphs.playstation": "PlayStation",
+    "engine.setting.glyphs.xbox": "Xbox",
+    "engine.setting.rumble": "Vibration",
+    "engine.setting.touch": "Touch buttons",
+    "engine.setting.touch.auto": "Automatic",
+    "engine.setting.touch.on": "Always",
+    "engine.setting.touch.off": "Hidden",
+    "engine.setting.hand": "Buttons on",
+    "engine.setting.hand.right": "Right",
+    "engine.setting.hand.left": "Left",
+    "engine.setting.touch_size": "Button size",
+    "engine.setting.touch_opacity": "Button opacity",
+    "engine.setting.assists": "Touch assists",
+    "engine.setting.assists.help": "On a touch screen the game does the simple things by itself where it offers to: a basic attack, firing, the throttle, aim nudged onto a target",
+    "engine.group.display": "Display",
+    "engine.group.sound": "Sound",
+    "engine.group.comfort": "Comfort",
+    "engine.group.controls": "Controls",
+    "engine.group.controller": "Controller",
+    "engine.group.touch": "Touch",
+    "engine.group.game": "Game",
+    "engine.boot.1": "Reticulating splines",
+    "engine.boot.2": "Snapping every pixel to the grid",
+    "engine.boot.3": "Teaching skeletons to walk",
+    "engine.boot.4": "Counting to 120, every second",
+    "engine.boot.5": "Dithering the shadows",
+    "engine.boot.6": "Untangling the capes",
+    "engine.boot.7": "Warming up the chip synth",
+    "engine.boot.8": "Sorting the world by depth",
+    "engine.boot.9": "Lighting the torches",
+    "engine.boot.10": "Bribing the camera",
+    "engine.boot.11": "Seeding the random numbers",
+    "engine.boot.12": "Bending knees the inverse way",
+    "engine.boot.13": "Polishing the parallax",
+    "engine.boot.14": "Folding the pixels into 3D",
+    "engine.setting.pad_light": "Light bar",
+    "engine.setting.pad_light.help": "The DualSense's light shows what the game says: your health, danger, your team",
+    "engine.setting.pad_triggers": "Adaptive triggers",
+    "engine.setting.pad_triggers.help": "The DualSense's triggers push back: a brake, a bowstring, a gun's break",
+    "engine.setting.gyro": "Gyro aim",
+    "engine.setting.gyro.help": "Turn and tilt the DualSense to fine-tune your aim, on top of the stick",
+    "engine.setting.gyro.off": "Off",
+    "engine.setting.gyro.low": "Low",
+    "engine.setting.gyro.medium": "Medium",
+    "engine.setting.gyro.high": "High",
+    "engine.setting.pad_speaker": "Controller speaker",
+    "engine.setting.pad_speaker.help": "Small sounds of the game play from the DualSense in your hands",
+    "engine.setting.mic": "Microphone",
+    "engine.setting.mic.help": "The game listens for how loud you are, where it asks you to: nothing is recorded or sent",
+    "engine.dualsense.need_pad": "Connect a DualSense and allow it in 52in1 Settings",
+    "engine.dualsense.need_allow": "Allow it in 52in1 Settings first",
+    "engine.dualsense.need_page": "Play this game in 52in1, with a DualSense connected in its Settings",
+    "engine.dualsense.reopen": "Open the game again to use it"
+  },
+  "notes": {
+    "quarter.museum": "The museum's name, a house in Emberhold's Lantern Quarter where each game on the road to Emberdeep stands as an exhibit (the panel's top line).",
+    "quarter.workshop": "The other house's name: the labs and the starter kits, each a station, and the Notice Board of notes to try (the panel's top line).",
+    "quarter.history": "In place of a section's name, and on its tag: an exhibit kept for history (the Waystone Hall, the old front door), with nothing to play.",
+    "quarter.sign.museum": "The sign over the museum's door, in capitals, wrapped on a narrow board (as quarter.museum, shorter).",
+    "quarter.sign.workshop": "The sign over the Workshop's door, in capitals, on a narrow board.",
+    "quarter.sign.notices": "Lettered under the eaves of the Notice Board, where the notes to try are pinned; also the title of its list of notes.",
+    "quarter.sign.annex": "A small brass plate over an arch: the museum's second room, where the road goes on.",
+    "quarter.sign.here": "A small brass plate under Emberdeep's exhibit, a window onto the town the player stands in.",
+    "quarter.use.enter_museum": "What the use key does at the museum's door (the key's name goes before it).",
+    "quarter.use.enter_workshop": "What the use key does at the Workshop's door.",
+    "quarter.use.leave_museum": "What the use key does at the museum's door, inside.",
+    "quarter.use.leave_workshop": "What the use key does at the Workshop's door, inside.",
+    "quarter.use.enter_annex": "What the use key does at the arch to the museum's second room.",
+    "quarter.use.leave_annex": "What the use key does at the arch, from the second room back to the first.",
+    "quarter.use.view": "What the use key does before an exhibit or a station: open its panel. {title} is the game's or the page's name.",
+    "quarter.use.read": "What the use key does before the Notice Board: open the notes to try.",
+    "quarter.verb.enter": "The touch screen's use button before a door (one short word).",
+    "quarter.verb.leave": "The touch screen's use button by a door, inside (one short word).",
+    "quarter.verb.view": "The touch screen's use button before an exhibit or a station (one short word).",
+    "quarter.verb.read": "The touch screen's use button before the Notice Board (one short word).",
+    "quarter.tag.made": "Under an exhibit's name as the player nears it, and on its panel: when it was made. {made} is a line of its own, such as \"in v0.1.0\".",
+    "quarter.panel.number": "An exhibit's number on the road, in the order the games were made.",
+    "quarter.panel.added": "When a kit or a page was added to the list. {date} is a version, such as v0.47.0.",
+    "quarter.panel.in": "Where a starter kit is: inside the edition it is folded into ({host}: the 2D kits or the 3D kits).",
+    "quarter.panel.tried_on": "A note to try that the owner has tried: the version they tried it on, such as v0.121.0.",
+    "quarter.panel.untried": "A note to try that is still waiting.",
+    "quarter.panel.copied": "After a note was copied to the clipboard, beside its state.",
+    "quarter.panel.look": "Before what to look for when trying a page. {look} is a sentence of its own.",
+    "quarter.panel.span": "The versions an exhibit kept for history was in use, such as v0.113.0 to v0.121.0.",
+    "quarter.panel.elsewhere": "Under an exhibit's words in 52in1's own Emberdeep, which stands alone, in place of the button that would open its page: where that page is. my-3D2dge (the engine, and the play file that holds all its pages) and 52in1 (the site of games) are names.",
+    "quarter.button.play": "The panel's main button: open the game or the page.",
+    "quarter.button.mark_tried": "A button: mark a note as tried.",
+    "quarter.button.mark_untried": "A button: take a note's tried mark back.",
+    "quarter.button.copy": "A button: copy the note (its name, the build and its address) to the clipboard, to send to the agent working on it.",
+    "quarter.button.all_notes": "A button: back to the list of notes to try.",
+    "quarter.button.back": "A button: close the panel or the box.",
+    "quarter.inbox.title": "The title of the Notice Board's list of notes to try.",
+    "quarter.inbox.left": "Over the list of notes: how many are still to try.",
+    "quarter.inbox.all_tried": "Over the list of notes, when every note is tried.",
+    "quarter.inbox.page": "The list of notes' page, when it takes more than one.",
+    "quarter.inbox.prev": "A button: the list's previous page (an arrow goes before it).",
+    "quarter.inbox.next": "A button: the list's next page (an arrow goes after it).",
+    "quarter.copy.done": "A short notice: the note is on the clipboard.",
+    "quarter.copy.title": "The title of the box that shows a note to copy by hand.",
+    "quarter.copy.help": "The box's words, over the note's text.",
+    "quarter.lens.iso": "A plate under the Perspective Lab's lens: the camera's view now (short for isometric).",
+    "quarter.lens.three_quarter": "The lens's plate: the three-quarter view.",
+    "quarter.lens.top_down": "The lens's plate: the view from straight above.",
+    "quarter.hall.title": "An exhibit's name: the old front door of the game's file, a hall with a waystone (a magic stone that carries you between places).",
+    "quarter.hall.made": "When that exhibit was made, after Made (quarter.tag.made).",
+    "quarter.hall.what": "That exhibit's plaque.",
+    "quarter.wren.name": "A name: the museum's curator. Keep it, or write it in the language's own script.",
+    "quarter.wren.title": "Wren's title, after her name.",
+    "quarter.wren.hi_1": "Wren's greeting as the player passes.",
+    "quarter.wren.hi_2": "Another greeting of hers: the red carpet winding through the museum stands for the road.",
+    "quarter.wren.hi_3": "Another greeting of hers.",
+    "quarter.wren.intro": "Her first words on talking to her. Ilsa is the town's scholar.",
+    "quarter.wren.piece": "Her story of one exhibit: {nth} its place in the order (quarter.wren.nth_1 and on), {title} its name, {made} when (\"in v0.1.0\"), {what} its plaque.",
+    "quarter.wren.piece_undated": "The same, for an exhibit with no date.",
+    "quarter.wren.last": "Her story of the last exhibit, the one kept for history.",
+    "quarter.wren.empty": "What she says when the museum has no exhibits.",
+    "quarter.wren.nth_1": "In her story: the exhibit's place in the order (as in \"The first: Scarfrunner, ...\").",
+    "quarter.wren.nth_2": "In her story: the exhibit's place in the order (as in \"The second: Scarfrunner, ...\").",
+    "quarter.wren.nth_3": "In her story: the exhibit's place in the order (as in \"The third: Scarfrunner, ...\").",
+    "quarter.wren.nth_4": "In her story: the exhibit's place in the order (as in \"The fourth: Scarfrunner, ...\").",
+    "quarter.wren.nth_5": "In her story: the exhibit's place in the order (as in \"The fifth: Scarfrunner, ...\").",
+    "quarter.wren.nth": "In her story, past the fifth exhibit: its number.",
+    "menu.help.elsewhere": "Settings, Help, under This build, in 52in1's own Emberdeep (which stands alone), in place of a button that opens the list of every page. my-3D2dge (the engine, and the play file that holds all its pages) and 52in1 (the site of games) are names."
+  },
+  "names": ["Emberdeep","Emberhold","my-3D2dge","52in1","Harrow","Seren","Cobb","Ilsa","Pip","Duchess","Bram","Finch","Wren","Codex","Dan","Scarfrunner","Emberwell"],
+  "brief": "Emberdeep is an isometric action RPG, a fast hack-and-slash in pixel art in the manner of Diablo and Path of Exile, with no story: the hero goes down forever, one depth after another. Each depth brings exactly one new element of play (a hazard, a trap, a kind of ground, a way the monsters fight) and is named after it; past the planned depths they combine. Between descents the hero rests in Emberhold, the last lit town, whose townsfolk forge, sell, read fortunes and talk; its Lantern Quarter holds a museum of the games made on the road to Emberdeep and a workshop of the engine it is made with, my-3D2dge.\n\nThe tone is dark fantasy told plainly, with warmth and dry humour in the town. Menus, the HUD, buttons and notices are terse, often in capitals, on a small pixel screen: keep them short. Items, skills, passives, monsters, bosses and places are named with ordinary words (The Cinder King, the Wanderer, the Lantern Quarter) and are translated; the names on the list stay as written.\n\nWho speaks: Emberhold's townsfolk, each in a voice of their own, casual and friendly to the hero, whom they call you: Harrow the blacksmith, gruff and dry; Seren the mystic, calm and deadpan; Cobb the merchant, a salesman's patter full of jokes (\"the sale is also on sale\"); Ilsa the Waykeeper, who keeps the waystone, solemn; Pip, a child racing Duchess the chicken, breathless and proud; Bram of the night watch, deadpan; Finch, the town's only minstrel, whose rhymes never quite work (that is the joke); Wren, Ilsa's apprentice and the museum's curator, cheerful. Their jokes are deadpan understatement: keep the joke, in your language's own words. The game addresses the player as you, in the familiar form.\n\nThe hero is the character the player chooses: the Wanderer, a swordsman (he); Codex, a lost archive that wrote itself a soul (it); or Dan, the Brood-Scythe, a creature the deep grew (it). 52in1 is the site the game is played on; Scarfrunner and Emberwell are earlier games made with the engine, shown in the museum.\n\nLines with ids starting quarter. are Emberhold's Lantern Quarter: a museum (the Hall of the Road) where each game made on the road to Emberdeep stands as an exhibit, and a Workshop of the engine's labs and kits with a Notice Board of notes to try. Emberdeep, Emberhold, the Lantern Quarter, Ilsa and Wren are names, and my-3D2dge the engine's; versions (v0.1.0) stay as they are.\n\nLines with ids starting engine. are the engine's own words: its pause menu, settings, controls screen, save slots, notices and key names, shown on every game made with it. Keep them short: they sit on buttons and in narrow rows."
+}
+</script>
+<!-- THE HEAD (D145, D146): first the catalogue's tags (AI Hub Catalogue v1, https://52in1.com/lib/hub/catalogue.md; 52in1
+     reads them before any script or style), then the game-lines block, its words for translation (AI Hub Languages v1:
+     src/emberdeep/*.lines.json and the engine's, tools/lines.mjs). Emberdeep is a game of its own on 52in1, under its
+     tagline (the wall has another Emberdeep); the play file (index.html) is the engine's Tech demo. hub:session turns 1
+     with the session client (docs/HANDOFF-52IN1.md, Part C). Its controls are the keys first, as the Couch draws them
+     (INPUT in 00-core.js); hub:model, hub:effort and hub:harness the model, the effort it ran at and the tool that built
+     it (D150: a run at another effort says its own); hub:dualsense what engine/modules/dualsense.js does here
+     (97-rumble.js); theme-color is the light bar's ember orange, the glow of its cabinet on 52in1 (outside it the page
+     sets its bar back to the game's black: 99-start.js) -->
 <!-- a phone's home screen: Add to Home Screen opens it as an app, full screen, with no browser bars (an iPhone has no
      full screen for a web page; this is its way). The picture runs under the status bar and the game keeps clear of it -->
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Emberdeep">
-<meta name="theme-color" content="#05040a">
-<title>Emberdeep · my-3D2dge</title>
 <!-- EMBERDEEP, the signature game of the my-3D2dge engine: https://github.com/michaelcrosato/my-3d2dge (standalone file, no network)
      Source: src/emberdeep/*.js joined into one script by tools/build.mjs.
      The hero's captured animations (src/mocap/sets/hero.js): Universal Animation Library 1 and 2 by Quaternius
@@ -42,11 +473,12 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
    a TV keep the rules above */
 @media(pointer:coarse) and (max-width:1599px),(pointer:coarse) and (max-height:849px){.ed-menu-nav button,.ed-tabs button,.ed-dialog .ed-seg-wrap button,.ed-dialog .ed-guide-q,.ed-knob-ctl button,.ed-field-row button,.ed-knob-ctl input[type=range]{min-height:44px}.ed-dialog .ed-seg-wrap button,.ed-knob-ctl button,.ed-field-row button{min-width:44px}.ed-set-head{min-height:44px}}
 @media(pointer:coarse) and (max-height:500px){.ed-menu{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr);column-gap:12px;padding:8px 14px}.ed-menu header{display:contents}.ed-menu h2{grid-area:1/1;font-size:20px}.ed-menu header>button{grid-area:1/3}.ed-menu .ed-find{grid-area:1/2;margin:3px 0}.ed-menu .ed-pad-keys{grid-area:2/1/3/-1;margin:0}.ed-menu .ed-status{grid-area:3/1/4/-1}.ed-menu-body{grid-area:4/1/5/-1;margin-top:6px}.ed-menu .ed-page-title{display:none}}
+.ed-dialog textarea{box-sizing:border-box;width:100%;font:13px/1.5 monospace;background:#0004;color:#eee5ff;border:1px solid #6a5a88;border-radius:6px;padding:8px;resize:vertical}.ed-dev-box{background:#0003;border-left:3px solid #ffd36a;border-radius:4px;padding:4px 12px 8px;margin:6px 0}.ed-dev-box p{margin:6px 0}
 .ed-character-choices{display:flex;gap:8px}.ed-character-choices button{flex:1;font-weight:700}.ed-character-choices [aria-pressed=true]{border-color:#83f4df;background:#284447}.ed-character-preview{box-sizing:border-box;display:block;width:min(100%,480px);height:auto;margin:16px auto;image-rendering:pixelated;border:1px solid #625174;border-radius:8px}
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.143.1</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.144.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
 </div>
@@ -137,7 +569,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.143.1  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.144.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -225,7 +657,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.143.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.144.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -13948,7 +14380,8 @@ class GPULighting {
  *    Date.now read that time during the frame), every input event and the frame it arrived before (keys, pointer,
  *    wheel, clicks and form edits, focus, visibility, resize, full screen), gamepad readings (and what a module reads from
  *    elsewhere, through E.session.stream: a DualSense's motion), the media queries the game
- *    asked, the safe-area insets, the screen's size and the save (localStorage) at the start, plus a checksum every 60
+ *    asked, the safe-area insets, the screen's size and the save at the start (the engine's keys in localStorage,
+ *    my3d2dge:, E.store's among them, and the page's language; no other key), plus a checksum every 60
  *    frames. E.session.save() returns it as JSON; E.session.share() hands it to the phone's share sheet (or downloads
  *    it). node tools/replay.mjs session.json plays it back headless, frame by frame, and stops at the first checksum
  *    that differs; game.stateHash = () => [numbers] makes the checksum sharper. The engine's loop needs nothing else:
@@ -14187,11 +14620,19 @@ const SESSION = (() => {
     started: new Date(realDate()).toISOString(), ua: navigator.userAgent, seed: (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1, clock0: realNow(), epoch0: realDate() - realNow(),
     env: { innerWidth, innerHeight, devicePixelRatio: window.devicePixelRatio || 1, safe: null, media: {}, fullscreenEnabled: !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), languages: Array.from(navigator.languages || []) },   // (languages: a replay chooses the game's language as this browser did)
     storage: [], frames: [], events: [], pads: [], checks: [], schema: SCHEMA };
-  if (!R) try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); rec.storage.push([k, localStorage.getItem(k)]); } } catch (e) { /* no storage */ }
+  // the save is the engine's keys, never the rest of the storage: on 52in1 every game shares it (the hub's rule: a game
+  // reads and removes only its own, never clear(), never a key of the hub's, ai-hub:), so a session carries no key another
+  // engine wrote, and its replay (tools/replay.mjs, a fresh profile) removes and writes none. The engine's: my3d2dge:
+  // (E.store, the settings, the save slots, this switch; my3d2dge. too, the Stress Test's), which on an origin several
+  // my-3D2dge games share (52in1's) are theirs too, and this page's language (lang:<page>)
+  const own = (k, page) => typeof k === 'string' && (/^my3d2dge[:.]/.test(k) || k === 'lang:' + page);
+  if (!R) try { const now = pageKey(); for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (own(k, now)) rec.storage.push([k, localStorage.getItem(k)]); } } catch (e) { /* no storage */ }
   else try {   // (what the recorded page kept under its own name goes under this one's: a replay runs on another copy of the page)
     const was = R.href ? pageKey(R.href) : null, now = pageKey(), mine = /^(my3d2dge:settings:|my3d2dge:save:|lang:)([\s\S]*)$/;
     const moved = k => { const m = mine.exec(k); return m && was !== null && was !== now && (m[2] === was || m[2].startsWith(was + ':')) ? m[1] + now + m[2].slice(was.length) : k; };
-    localStorage.clear(); for (const [k, v] of R.storage) localStorage.setItem(moved(k), v);
+    const keys = []; for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+    for (const k of keys) if (own(k, now)) localStorage.removeItem(k);   // (the page's own as they stand, then the recorded ones: an older session's others stay out)
+    for (const [k, v] of R.storage) { const to = moved(k); if (own(to, now)) localStorage.setItem(to, v); }
   } catch (e) { /* no storage */ }
   S.data = rec;
   // the same math everywhere: + - * / and sqrt are exact in every JavaScript engine, but sin, cos, pow and the rest may
@@ -14384,7 +14825,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.143.1: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.144.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -16497,7 +16938,7 @@ const qs = new URLSearchParams(location.search);
 
 /* ---------- game ---------- */
 const canvas = document.getElementById('screen');
-const BASE = { minH: 220, minW: 320, maxW: 640, maxH: 330, portrait: { maxH: 1000 } };   // wide enough for a phone on its side (about 2.2 : 1); held upright, its picture grows to fill the 9:16 screen
+const BASE = { minH: 220, minW: 320, maxW: 1e4, maxH: 1e4 };   // the biggest whole-number scale that shows 320 x 220 game pixels, the picture grown to every edge at every shape (52in1 hands a game its whole window: no bars, D149)
 /* keys (Diablo IV style): WASD moves, the mouse aims; LMB / RMB / 1-4 are the six skill slots, Space dodges,
    Q drinks, E interacts, T opens a town portal, I (B, C) bag, K skills, P passives, Tab map, Z or Alt loot labels, Esc menu.
    A controller (PlayStation layout, docs/CONTROLS.md): the left stick moves, the right stick aims; □ △ ○ L1 R1 R2 the six
@@ -22424,7 +22865,7 @@ function PRG_nebula() {
 /* ---- the space behind: a deep gradient, parallax stars that twinkle, a nebula over each region ---- */
 function PRG_space(g, x0, y0, W, H, V, t, op) {
   for (let i = 0; i < 8; i++) px.rect(g, x0, y0 + Math.floor(i * H / 8), W, Math.ceil(H / 8) + 1, PRG_SKY[i]);
-  const TW = 640, TH = 360, ox = -V.cx * V.z * .3, oy = -V.cy * V.z * .3;
+  const TW = Math.max(640, W), TH = Math.max(360, H), ox = -V.cx * V.z * .3, oy = -V.cy * V.z * .3;   // (the stars' tile: the screen's size at the least, so a tall or wide one has stars to its edges)
   for (let i = 0; i < 170; i++) {
     const hb = E.hash2(i, 47), sx = ((E.hash2(i, 11) * TW + ox) % TW + TW) % TW, sy = ((E.hash2(i, 29) * TH + oy) % TH + TH) % TH; if (sx >= W || sy >= H) continue;
     const tw = .5 + .5 * Math.sin(t * (.8 + hb * 2.4) + i * 1.7), X = x0 + sx, Y = y0 + sy;
@@ -25535,7 +25976,7 @@ def('affixes', 'vortex', { name: 'Vortex', color: '#b070ff', minDepth: 5,
  *   sight    it sees down its lantern's cone (TUNE.wardenSight, 1.5 radians wide): walls and pillars cut the cone short,
  *            and the cone drawn on the floor (r.sightCone) is exactly what it sees. Nearer and more of you seen, faster
  *   its mind E.Suspicion: calm (its beat), notice (it stops and turns: '?'), search (it walks to where it saw you, and
- *            looks round), alert ('!'). A hit from anywhere, or a noise it hears (E.hears), tells it where you are
+ *            looks round), alert (a '!' over it). A hit from anywhere, or a noise it hears (E.hears), tells it where you are
  *   the bell alert, it rings for TUNE.wardenRing seconds, its lantern held high (a marker shows which one, on screen or
  *            at its edge); a stagger restarts the ring. The alarm wakes every monster that hears it (TUNE.wardenAlarm,
  *            halved through a wall), and they come. Then it fights with its staff
@@ -39360,8 +39801,15 @@ function QTR_href(h) {
   if (location.protocol === 'file:' || /\/examples\/[^/]*$/.test(location.pathname)) return h;
   return h.startsWith('../') ? h.slice(2) : '/' + h.replace(/\.html(?=[?#]|$)/, '');
 }
-/** is an address carried by this copy (the play file leaves the Mocap Lab's CMU library out, as its list does) */
-const QTR_carried = h => !(h && h[0] === '?' && /[?&]set=library\b/.test(h));
+/** does this copy stand alone: 52in1's own Emberdeep, which tools/package.mjs marks with a meta tag in its head, named
+ *  my3d2dge:standalone (D148)? No page of the list is beside it, so nothing opens one: an exhibit's panel says where its page is
+ *  (the play file, on 52in1) in place of PLAY and its links, and Settings' Help names the play file in place of Every
+ *  page. Every other copy (the repository's page, the play file's) opens them as it always did */
+const QTR_ALONE = typeof document !== 'undefined' && typeof document.querySelector === 'function' && !!document.querySelector('meta[name="my3d2dge:standalone"]');
+TOWN.standalone = () => QTR_ALONE;
+/** is an address carried by this copy (the play file leaves the Mocap Lab's CMU library out, as its list does; a copy
+ *  that stands alone carries none) */
+const QTR_carried = h => !QTR_ALONE && !(h && h[0] === '?' && /[?&]set=library\b/.test(h));
 /** open an address: PLAY and the links (tests stub it: TOWN.open) */
 TOWN.open = h => location.assign(h);
 /** the Labs page's address as this copy has it: 'labs.html' beside the page's own file, the play file's way home
@@ -39369,7 +39817,7 @@ TOWN.open = h => location.assign(h);
 const QTR_HOME = 'labs.html';
 /** is this copy the play file's (its home since D139)? and the list's address there (?list) or here (the Labs page) */
 TOWN.playFile = () => QTR_HOME[0] === '?';
-TOWN.everyPage = () => TOWN.playFile() ? '?list' : QTR_HOME;   // (beside the page's file, the Labs page as it always opened: labs.html)
+TOWN.everyPage = () => QTR_ALONE ? null : QTR_withLang(TOWN.playFile() ? '?list' : QTR_HOME, QTR_lang());   // (beside the page's file, the Labs page as it always opened: labs.html; alone, none; the address's ?lang= with it, as PLAY carries it)
 /** the exhibit the list doesn't name: the Waystone Hall, the play file's home before the town took its stations in
  *  (D137). History only: no PLAY */
 const QTR_HALL = { key: 'museum/the_waystone_hall', slug: 'the_waystone_hall', pid: null, title: 'The Waystone Hall', made: 'in v0.113.0', history: true, links: [],
@@ -39803,6 +40251,7 @@ function QTR_plate(r, g, x, y, z, text) {
 /* ---------- PLAY: the page as the list's own link opens it, remembered (a page's way home finds the exhibit it was
  * opened from first: TOWN.route), the hero saved before he goes ---------- */
 function QTR_go(X, href) {
+  if (QTR_ALONE) return;   // (a copy that stands alone has no page to open: its panel offers none)
   const lang = QTR_lang();
   E.store.set('ed:quarter:left', lang ? { key: X.key, pid: X.entry.pid, lang } : { key: X.key, pid: X.entry.pid });
   if (ED.hero && !ED.demo) saveGame();
@@ -39856,7 +40305,8 @@ function QTR_layout(X, w, side, small) {
   const made = (X.note ? (QTR_tried(e) ? QW('panel.tried_on', { version: QTR_marks()[QTR_hash(e)] }, 'Tried on {version}') : QW('panel.untried', null, 'Not tried yet')) + (QTR_COPY.key === X.key && QTR_COPY.ok ? '  •  ' + QW('panel.copied', null, 'Copied') : '')
     : X.folded && X.host ? QW('panel.in', { host: QTR_say(X.host.entry, 'title') }, 'In {host}') + (e.added ? '  •  ' + added() : '')
     : (X.n ? QW('panel.number', { n: X.n }, 'No. {n}') + '  •  ' : '') + (X.history ? QW('panel.span', { from: 'v0.113.0', to: 'v0.121.0' }, '{from} to {to}') : e.made ? QW('tag.made', { made: QTR_say(e, 'made') }, 'Made {made}') : added())).toUpperCase();
-  const words = E.font.wrap(QTR_say(e, e.question ? 'question' : 'what'), tw, f).concat(e.look ? [''].concat(E.font.wrap(QW('panel.look', { look: QTR_say(e, 'look') }, 'Look for: {look}'), tw, f)) : []), B = QTR_buttons(X), rh = touch ? Math.max(UI_finger(), 16) : UI_rowH(), gap = touch ? 5 : 3;
+  const words = E.font.wrap(QTR_say(e, e.question ? 'question' : 'what'), tw, f).concat(e.look ? [''].concat(E.font.wrap(QW('panel.look', { look: QTR_say(e, 'look') }, 'Look for: {look}'), tw, f)) : [])
+    .concat(QTR_ALONE && !X.history && e.href ? [''].concat(E.font.wrap(QW('panel.elsewhere', null, 'Its page is in the my-3D2dge play file: open my-3D2dge on 52in1.'), tw, f)) : []), B = QTR_buttons(X), rh = touch ? Math.max(UI_finger(), 16) : UI_rowH(), gap = touch ? 5 : 3;
   let y = 7; const at = {};
   at.kick = y; y += kick.length * 7 + 3;
   at.title = y; y += t2 ? 19 : title.length * 9 + 2;
@@ -41163,7 +41613,7 @@ function keyText(s) {
 	}
 	return out.join("  •  ");
 }
-/** an interaction prompt ('{key:interact} Talk to Bram'): the key in brackets ('[E] Talk to Bram', '[L3] ...'); on
+/** an interaction prompt, as '{key:interact} Talk to Bram': the key in brackets ('[E] Talk to Bram', '[L3] ...'); on
  *  touch none (the Use button says the verb) */
 function promptText(s) {
 	const touch = ctlDevice() === "touch";
@@ -42285,7 +42735,7 @@ function devSessionBlock(el) {
 		formButton(el, "Save this session", () => {
 			if (S.share) S.share().then(() => formStatus("Session saved: send the file to Claude with what went wrong and when."));
 		});
-	} else if (S.wanted()) formButton(el, "Start recording now (reloads the page)", () => location.reload());
+	} else if (S.wanted() && !window.AIHubSettings) formButton(el, "Start recording now (reloads the page)", () => location.reload()); // (not on 52in1: a reload there would drop the player's session, so recording starts the next time the game opens)
 }
 /** Help's guide to the tuning: how its pages work, and where each common change lives */
 function devGuide(el) {
@@ -42321,15 +42771,21 @@ function devTuneTab(el, sec) {
 		});
 		b.setAttribute("aria-pressed", String(DEV_UI.tier === t));
 	}
-	formButton(bar, "Copy tuning", () => devCopy());
-	formButton(bar, "Paste tuning", () => devPaste());
-	formButton(bar, "Reset all tuning", () => {
-		if (!confirm("Put every tuning setting and inspector change back to the shipped game?")) return;
-		tuneReset();
-		for (const k of Object.keys(TUNE_OVR)) ovrSet(k, undefined);
-		menuRender();
-		devStatus("Everything is back to the shipped game.");
-	});
+	const copy = formButton(bar, "Copy tuning", () => devCopy(bar, copy));
+	const paste = formButton(bar, "Paste tuning", () => devPaste(bar, paste));
+	const reset = formButton(bar, "Reset all tuning", () =>
+		devBox(bar, reset, (box, close) => {
+			formElement("p", "Put every tuning setting and inspector change back to the shipped game?", box);
+			const row = formElement("div", "", box, { class: "ed-row" });
+			formButton(row, "Keep my tuning", close);
+			formButton(row, "Reset everything", () => {
+				tuneReset();
+				for (const k of Object.keys(TUNE_OVR)) ovrSet(k, undefined);
+				menuRender();
+				devStatus("Everything is back to the shipped game.");
+			});
+		}),
+	);
 	formElement("p", "", el, { class: "ed-meta", "data-tuned": "" });
 	formElement("p", S.blurb, el, { class: "ed-dev-intro" });
 	devKnobs(el, sec);
@@ -42377,15 +42833,61 @@ function devExport() {
 	for (const K of TUNE_KNOBS) if (tuneChanged(K.id)) tune[K.id] = TUNE[K.id];
 	return JSON.stringify({ emberdeepTuning: 1, tune, overrides: TUNE_OVR }, null, 1);
 }
-function devCopy() {
+/** a box of the tuning's own under its bar, in place of the browser's dialogs (52in1's frame allows none): one at a time,
+ *  its first control focused (the safe choice first); close() takes it away and gives the focus back to back, the
+ *  button that opened it. A new page of Settings (menuRender) takes it away too */
+function devBox(after, back, build) {
+	const old = FORM.el && FORM.el.querySelector(".ed-dev-box");
+	if (old) old.remove();
+	const box = formElement("div", "", null, { class: "ed-dev-box", role: "group" });
+	after.after(box);
+	const close = () => {
+		box.remove();
+		if (back && back.isConnected) back.focus();
+	};
+	build(box, close);
+	const first = box.querySelector("textarea, button");
+	if (first) first.focus();
+	return box;
+}
+/** Copy tuning: to the clipboard; where it refuses (a frame without clipboard-write, a page with none), and in a recorded
+ *  or replayed session (what it would answer is no part of the record), a box with the tuning selected to copy by hand */
+function devCopy(bar, back) {
 	const text = devExport();
 	const done = () => devStatus("Tuning copied. Paste it back later, or hand it to Claude to bake in as the defaults.");
-	if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => prompt("Copy this tuning:", text));
-	else prompt("Copy this tuning:", text);
+	const byHand = () => {
+		const box = devBox(bar, back, (box, close) => {
+			formElement("p", "The clipboard can't be reached here. The tuning is selected below: copy it with Ctrl+C or ⌘C (on a phone, hold it and choose Copy).", box);
+			formElement("textarea", "", box, { readonly: "", rows: "6", spellcheck: "false", "aria-label": "The tuning" }).value = text;
+			formButton(formElement("div", "", box, { class: "ed-row" }), "Done", close);
+		});
+		box.querySelector("textarea").select();
+	};
+	const S0 = E.session;
+	let p = null;
+	if (!(S0 && (S0.recording || S0.replaying)))
+		try {
+			const c = navigator.clipboard;
+			p = c && typeof c.writeText === "function" ? c.writeText(text) : null;
+		} catch (err) {
+			p = null;
+		}
+	if (p && typeof p.then === "function") p.then(done, byHand);
+	else byHand();
 }
-function devPaste() {
-	const text = prompt("Paste tuning copied from Settings:");
-	if (!text) return;
+/** Paste tuning: a box to paste it into (the page never reads the clipboard: 52in1's frame may refuse it), then Load */
+function devPaste(bar, back) {
+	devBox(bar, back, (box, close) => {
+		formElement("p", "Paste tuning copied from Settings into the box (Ctrl+V or ⌘V; on a phone, hold the box and choose Paste), then load it.", box);
+		const ta = formElement("textarea", "", box, { rows: "6", spellcheck: "false", "aria-label": "Tuning to load" });
+		const row = formElement("div", "", box, { class: "ed-row" });
+		formButton(row, "Load tuning", () => devLoad(ta.value));
+		formButton(row, "Cancel", close);
+	});
+}
+/** the pasted tuning, put in place of every setting and inspector change (a status line says what was wrong instead) */
+function devLoad(text) {
+	if (!text.trim()) return devStatus("Paste the tuning into the box first.");
 	try {
 		const o = JSON.parse(text);
 		if (!o || o.emberdeepTuning !== 1) throw new Error("not copied tuning");
@@ -42595,7 +43097,8 @@ function devToolsPage(el) {
 	);
 	devSessionBlock(el);
 	devSection(el, "Labs", "Every lab, test page and demo of the engine.", "h4");
-	formButton(el, "Every page ↗", () => location.assign(TOWN.everyPage())).title = "Every page of my-3D2dge: the labs, the kits, the demos (the list)"; // the list: ?list in the play file, the Labs page beside the page's own file (57-quarter.js TOWN.everyPage)
+	if (TOWN.standalone()) formElement("p", "This copy stands alone (52in1's own Emberdeep): every lab, kit and demo is in the my-3D2dge play file, my-3D2dge on 52in1.", el, { class: "ed-about" });
+	else formButton(el, "Every page ↗", () => location.assign(TOWN.everyPage())).title = "Every page of my-3D2dge: the labs, the kits, the demos (the list)"; // the list: ?list in the play file, the Labs page beside the page's own file (57-quarter.js TOWN.everyPage)
 }
 /** every step before the world moves: the switches that keep the hero topped up */
 function devBeforeWorld() {
@@ -42817,7 +43320,7 @@ function applyPixels() {
   if (!pw || !ph) return;
   const base = Math.max(1, Math.min(Math.floor(ph / BASE.minH), Math.floor(pw / BASE.minW))), k = (PIXELS[OPT.pixels] || PIXELS[0])[1];
   const S = Math.min(base, Math.max(Math.ceil(2 * dpr), Math.round(base * k)));
-  const o = S >= base ? { minH: BASE.minH, minW: BASE.minW, maxW: BASE.maxW, maxH: BASE.maxH, portrait: BASE.portrait }
+  const o = S >= base ? { minH: BASE.minH, minW: BASE.minW, maxW: BASE.maxW, maxH: BASE.maxH, portrait: null }
     : { minH: Math.floor(ph / S), minW: Math.floor(pw / S), maxW: Math.ceil(pw / S), maxH: Math.ceil(ph / S), portrait: { maxH: Math.ceil(ph / S) } };
   const key = JSON.stringify(o); if (key === PIX.key) return;
   PIX.key = key; sc.setOptions(o);
@@ -42922,7 +43425,8 @@ function helpPage(el) {
   devGuide(el);
   devSection(el, 'This build', null);
   formElement('p', 'Emberdeep on my-3D2dge ' + E.versionLabel(), el, { class: 'ed-meta ed-version' });   // the release and the commit it was built from
-  formButton(el, 'Every page ↗', () => location.assign(TOWN.everyPage())).title = 'Every page of my-3D2dge: the labs, the kits, the demos (the list)';
+  if (TOWN.standalone()) formElement('p', E.t('menu.help.elsewhere', null, 'Every page of my-3D2dge (its labs, kits and demos) is in its play file: open my-3D2dge on 52in1.'), el, { class: 'ed-about' });   // (a copy that stands alone has none beside it: 57-quarter.js)
+  else formButton(el, 'Every page ↗', () => location.assign(TOWN.everyPage())).title = 'Every page of my-3D2dge: the labs, the kits, the demos (the list)';
 }
 /** the search's results: matching settings on every page, then the tuning's knobs and inspectors */
 function menuSearch(el, q) {
@@ -44417,6 +44921,9 @@ if (DS) game.hook('input', dt => {
 
 /* ---------- START: powers listen, the title (or a deep link: #town, #museum, #workshop, #quarter, #check, #at/<key>, a
  * page's way home #<its id>, the hall's old addresses, #depth-7, #proving, #gallery, #gallery/bestiary/husk) ---------- */
+// the head's theme-color is the catalogue's (Emberdeep's ember orange, the glow of its cabinet on 52in1, which reads it from
+// the file: D150); outside 52in1 the page's own bar stays the game's black, as before (a phone's browser, its home-screen app)
+if (!window.AIHubSettings && typeof document !== 'undefined' && typeof document.querySelector === 'function') { const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#05040a'); }
 installPowers();
 const scenes = { title: titleScene, town: townScene, level: levelScene, proving: provingScene, gallery: galleryScene };
 game.views = VIEW_IDS.slice();

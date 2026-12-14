@@ -555,7 +555,7 @@ function PRG_nebula() {
 /* ---- the space behind: a deep gradient, parallax stars that twinkle, a nebula over each region ---- */
 function PRG_space(g, x0, y0, W, H, V, t, op) {
   for (let i = 0; i < 8; i++) px.rect(g, x0, y0 + Math.floor(i * H / 8), W, Math.ceil(H / 8) + 1, PRG_SKY[i]);
-  const TW = 640, TH = 360, ox = -V.cx * V.z * .3, oy = -V.cy * V.z * .3;
+  const TW = Math.max(640, W), TH = Math.max(360, H), ox = -V.cx * V.z * .3, oy = -V.cy * V.z * .3;   // (the stars' tile: the screen's size at the least, so a tall or wide one has stars to its edges)
   for (let i = 0; i < 170; i++) {
     const hb = E.hash2(i, 47), sx = ((E.hash2(i, 11) * TW + ox) % TW + TW) % TW, sy = ((E.hash2(i, 29) * TH + oy) % TH + TH) % TH; if (sx >= W || sy >= H) continue;
     const tw = .5 + .5 * Math.sin(t * (.8 + hb * 2.4) + i * 1.7), X = x0 + sx, Y = y0 + sy;

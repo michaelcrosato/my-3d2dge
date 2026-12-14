@@ -88,13 +88,14 @@ for (const href of fileLinks) {
 const { pages: playPages, prepare } = await import('./play.mjs');
 const PLAY = pathToFileURL(join(root, 'index.html')).href, carried = playPages(root), ids = carried.map(p => p[0]);
 const notCarried = siteLinks.filter(h => /[?&]set=library\b/.test(h)).length;
+const ED_TITLE = (readFileSync(join(root, 'examples/emberdeep.html'), 'utf8').match(/<title>([^<]*)<\/title>/) || [])[1];   // (Emberdeep's own: the play file's home shows it)
 let routes = [], outside = [];
 page.on('request', q => { const u = q.url(), at = u.split(/[?#]/)[0]; if (!/^(blob|data|about):/.test(u) && at !== PLAY && at !== SITE + '/') outside.push(u); });
 for (const [where, href] of [['served', SITE + '/'], ['file', PLAY]]) {
   outside = [];
   await page.goto(href);
   const up = await page.waitForFunction(() => window.__ed && __ed.game && __ed.game.time > 0, null, { timeout: 30000 }).then(() => true, () => false);
-  if (!up || await page.title() !== 'Emberdeep · my-3D2dge') fail(`the play file (${where}) did not boot its home, Emberdeep (${await page.title()})`);
+  if (!up || await page.title() !== ED_TITLE) fail(`the play file (${where}) did not boot its home, Emberdeep (${await page.title()})`);
   for (const u of outside) fail(`the play file (${where}) loaded ${u}, outside the file`);
   outside = [];
   await page.goto(href + '?list');

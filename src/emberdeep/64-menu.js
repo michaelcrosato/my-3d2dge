@@ -68,7 +68,7 @@ function applyPixels() {
   if (!pw || !ph) return;
   const base = Math.max(1, Math.min(Math.floor(ph / BASE.minH), Math.floor(pw / BASE.minW))), k = (PIXELS[OPT.pixels] || PIXELS[0])[1];
   const S = Math.min(base, Math.max(Math.ceil(2 * dpr), Math.round(base * k)));
-  const o = S >= base ? { minH: BASE.minH, minW: BASE.minW, maxW: BASE.maxW, maxH: BASE.maxH, portrait: BASE.portrait }
+  const o = S >= base ? { minH: BASE.minH, minW: BASE.minW, maxW: BASE.maxW, maxH: BASE.maxH, portrait: null }
     : { minH: Math.floor(ph / S), minW: Math.floor(pw / S), maxW: Math.ceil(pw / S), maxH: Math.ceil(ph / S), portrait: { maxH: Math.ceil(ph / S) } };
   const key = JSON.stringify(o); if (key === PIX.key) return;
   PIX.key = key; sc.setOptions(o);
@@ -173,7 +173,8 @@ function helpPage(el) {
   devGuide(el);
   devSection(el, 'This build', null);
   formElement('p', 'Emberdeep on my-3D2dge ' + E.versionLabel(), el, { class: 'ed-meta ed-version' });   // the release and the commit it was built from
-  formButton(el, 'Every page ↗', () => location.assign(TOWN.everyPage())).title = 'Every page of my-3D2dge: the labs, the kits, the demos (the list)';
+  if (TOWN.standalone()) formElement('p', E.t('menu.help.elsewhere', null, 'Every page of my-3D2dge (its labs, kits and demos) is in its play file: open my-3D2dge on 52in1.'), el, { class: 'ed-about' });   // (a copy that stands alone has none beside it: 57-quarter.js)
+  else formButton(el, 'Every page ↗', () => location.assign(TOWN.everyPage())).title = 'Every page of my-3D2dge: the labs, the kits, the demos (the list)';
 }
 /** the search's results: matching settings on every page, then the tuning's knobs and inspectors */
 function menuSearch(el, q) {

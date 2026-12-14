@@ -1,6 +1,6 @@
 # my-3D2dge guide for AI models
 
-This guide is for an AI (or a person) asked to build, port, remaster or remix a game with my-3D2dge. `API.md` is the compact reference, read whole: every single file carries it (a genre kit, `dist/my-3d2dge.html`, the compact one), and so does the handoff package. This guide explains the ideas, the workflow for remaking a classic, recipes for each genre, and the checks to run before handing a game back: search it for what you need. Its paths are the repository's (github.com/michaelcrosato/my-3d2dge); the handoff package's `README.md` says which of them it holds. Everything here matches `engine/my-3d2dge.js` v0.143.1.
+This guide is for an AI (or a person) asked to build, port, remaster or remix a game with my-3D2dge. `API.md` is the compact reference, read whole: every single file carries it (a genre kit, `dist/my-3d2dge.html`, the compact one), and so does the handoff package. This guide explains the ideas, the workflow for remaking a classic, recipes for each genre, and the checks to run before handing a game back: search it for what you need. Its paths are the repository's (github.com/michaelcrosato/my-3d2dge); the handoff package's `README.md` says which of them it holds. Everything here matches `engine/my-3d2dge.js` v0.144.0.
 
 A coding agent that reads files gets the handoff package (`dist/handoff/`: the full engine and the 3D engine readable, the cards, the tools, every kit's game, 2D and 3D, and a template game for each) or the agent edition alone (`dist/my-3d2dge-agent.js`: the essential engine in one readable file, its header, about 8k tokens, a complete manual with three example games). Games written for the agent edition run unchanged on the full engine, which adds the lighting, props, backdrops, touch controls and camera tools this guide also covers.
 
@@ -398,7 +398,7 @@ A genre kit (`dist/kits/my-3d2dge-<genre>.html`) is the engine, the API card and
   - a seed for `Math.random`;
   - each display frame's time (`performance.now` and `Date.now` read it during that frame);
   - every input and the frame it arrived before: keys, pointer and touch, wheel, clicks and form edits, focus, visibility, resize, full screen;
-  - gamepad readings, the media queries the game asked, the safe-area insets, the screen, and the save (`localStorage`) at the start;
+  - gamepad readings, the media queries the game asked, the safe-area insets, the screen, and the save at the start: the engine's keys in `localStorage` (`E.store`'s) and the page's language. `E.store`'s prefix is the engine's, not the game's: on 52in1, where every game shares the storage, put the game's own name in its keys (`'kart:best'`);
   - a checksum every 60 frames.
 - `E.session.share()` saves the session: the share sheet on a phone, a download elsewhere. In Emberdeep it is Settings → Tools → Record a session; on any recorded page the standard pause menu has Save session (a phone has no console). `node tools/replay.mjs <file> --pacing` reads the device's refreshes from it without replaying: the refresh, the ones missed second by second, how unevenly (a report of choppy play).
 - `node tools/replay.mjs session.json` replays it in headless Chromium at the recorded screen size, frame by frame, and reports the first checksum that differs. Useful options:

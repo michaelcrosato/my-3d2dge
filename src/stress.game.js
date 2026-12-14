@@ -993,7 +993,12 @@ $('fixBtn').addEventListener('click', e => { toggleFix(); e.currentTarget.blur()
 $('depth').addEventListener('change', e => { setDepth(e.target.checked); e.target.blur(); });
 $('camLinkBtn').addEventListener('click', async e => {
   const b = e.currentTarget, link = camLink(); b.blur();
-  try { await navigator.clipboard.writeText(link); b.textContent = 'Copied'; } catch (err) { prompt('The camera link:', link); }
+  try { await navigator.clipboard.writeText(link); b.textContent = 'Copied'; }
+  catch (err) {   // the clipboard refused (a frame without clipboard-write, as 52in1's may be): the link in a box under the buttons, selected to copy by hand (no browser dialog: 52in1's frame allows none)
+    let t = $('camLinkText');
+    if (!t) { t = document.createElement('input'); t.type = 'text'; t.id = 'camLinkText'; t.readOnly = true; t.setAttribute('aria-label', 'The camera link'); t.style.cssText = 'display:block;width:100%;box-sizing:border-box;margin-top:6px;font:12px monospace'; b.parentNode.after(t); }
+    t.value = link; t.focus(); t.select(); b.textContent = 'Copy it below';
+  }
   setTimeout(() => { b.textContent = 'Copy camera link'; }, 1500);
 });
 document.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => { zoomStep(+b.dataset.zoom); b.blur(); }));

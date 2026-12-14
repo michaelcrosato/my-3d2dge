@@ -20,7 +20,7 @@ Most of the repository is what the build writes: about 130 of its 150 MB. The so
 | `tools/` | the build, the checks, the test suites, the importers. Each file's header says what it does and how to call it | yes |
 | `docs/` and the root's `.md` files | the manuals, the standards, the plans and the logs | yes, but for `API-INDEX.md` |
 | `dist/`, `examples/`, `index.html`, `API-INDEX.md` | written by `node tools/build.mjs` (but for `examples/scarfrunner-side.html`, written by hand, and `examples/cmu-lib/`, written by `node tools/cmu.mjs library`) | never by hand: change the source and rebuild |
-| `vendor/` | three.js and Rapier, pinned for the 3D engine | never: `node tools/vendor-3d.mjs` |
+| `vendor/` | three.js and Rapier, pinned for the 3D engine; in `vendor/hub/`, 52in1's session client, session harness and catalogue checker | never: `node tools/vendor-3d.mjs`, `node tools/vendor-hub.mjs` |
 
 ## Find it fast
 
@@ -43,6 +43,7 @@ Most of the repository is what the build writes: about 130 of its 150 MB. The so
 | what a builder agent is handed | `src/handoff/` (the package's own files) and the manuals it carries: `API.md` (the card, read whole), `AI_GUIDE.md` (the guide, searched), `API-INDEX.md`. Their token budgets: `DOCTRINE.md`, `npm run doctrine:check` |
 | the controls every game plays to | `docs/CONTROLS.md`, and what was learned: `docs/CONTROLS-PAD.md`, `docs/CONTROLS-TOUCH.md`, `docs/CONTROLS-TV.md`, `docs/CONTROLS-PLAYBOOK.md` |
 | what every game gets with no code; a game in the player's language | `docs/STANDARD-FEATURES.md`; `docs/LANGUAGES.md` |
+| a page on 52in1: its head's catalogue tags, the hub's rules, sessions | `docs/HANDOFF-52IN1.md` (the plan, and the standards it names); `vendor/hub/` (the client, the harness, `catalogue-check.mjs`); `node tools/catalogue-test.mjs` checks Emberdeep's page and the play file offline |
 | the Mode 7 and pseudo-3D kits | `docs/MODE7.md` |
 | objects and materials as data; the asset store | `docs/ASSETS.md`, `docs/ASSET-IMPORT.md`, `src/assets/` |
 | motion capture as readable key poses | `docs/MOCAP.md`, `src/mocap/` |

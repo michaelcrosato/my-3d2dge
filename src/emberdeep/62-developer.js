@@ -463,7 +463,7 @@ function devSessionBlock(el) {
 		formButton(el, "Save this session", () => {
 			if (S.share) S.share().then(() => formStatus("Session saved: send the file to Claude with what went wrong and when."));
 		});
-	} else if (S.wanted()) formButton(el, "Start recording now (reloads the page)", () => location.reload());
+	} else if (S.wanted() && !window.AIHubSettings) formButton(el, "Start recording now (reloads the page)", () => location.reload()); // (not on 52in1: a reload there would drop the player's session, so recording starts the next time the game opens)
 }
 /** Help's guide to the tuning: how its pages work, and where each common change lives */
 function devGuide(el) {
@@ -499,15 +499,21 @@ function devTuneTab(el, sec) {
 		});
 		b.setAttribute("aria-pressed", String(DEV_UI.tier === t));
 	}
-	formButton(bar, "Copy tuning", () => devCopy());
-	formButton(bar, "Paste tuning", () => devPaste());
-	formButton(bar, "Reset all tuning", () => {
-		if (!confirm("Put every tuning setting and inspector change back to the shipped game?")) return;
-		tuneReset();
-		for (const k of Object.keys(TUNE_OVR)) ovrSet(k, undefined);
-		menuRender();
-		devStatus("Everything is back to the shipped game.");
-	});
+	const copy = formButton(bar, "Copy tuning", () => devCopy(bar, copy));
+	const paste = formButton(bar, "Paste tuning", () => devPaste(bar, paste));
+	const reset = formButton(bar, "Reset all tuning", () =>
+		devBox(bar, reset, (box, close) => {
+			formElement("p", "Put every tuning setting and inspector change back to the shipped game?", box);
+			const row = formElement("div", "", box, { class: "ed-row" });
+			formButton(row, "Keep my tuning", close);
+			formButton(row, "Reset everything", () => {
+				tuneReset();
+				for (const k of Object.keys(TUNE_OVR)) ovrSet(k, undefined);
+				menuRender();
+				devStatus("Everything is back to the shipped game.");
+			});
+		}),
+	);
 	formElement("p", "", el, { class: "ed-meta", "data-tuned": "" });
 	formElement("p", S.blurb, el, { class: "ed-dev-intro" });
 	devKnobs(el, sec);
@@ -555,15 +561,61 @@ function devExport() {
 	for (const K of TUNE_KNOBS) if (tuneChanged(K.id)) tune[K.id] = TUNE[K.id];
 	return JSON.stringify({ emberdeepTuning: 1, tune, overrides: TUNE_OVR }, null, 1);
 }
-function devCopy() {
+/** a box of the tuning's own under its bar, in place of the browser's dialogs (52in1's frame allows none): one at a time,
+ *  its first control focused (the safe choice first); close() takes it away and gives the focus back to back, the
+ *  button that opened it. A new page of Settings (menuRender) takes it away too */
+function devBox(after, back, build) {
+	const old = FORM.el && FORM.el.querySelector(".ed-dev-box");
+	if (old) old.remove();
+	const box = formElement("div", "", null, { class: "ed-dev-box", role: "group" });
+	after.after(box);
+	const close = () => {
+		box.remove();
+		if (back && back.isConnected) back.focus();
+	};
+	build(box, close);
+	const first = box.querySelector("textarea, button");
+	if (first) first.focus();
+	return box;
+}
+/** Copy tuning: to the clipboard; where it refuses (a frame without clipboard-write, a page with none), and in a recorded
+ *  or replayed session (what it would answer is no part of the record), a box with the tuning selected to copy by hand */
+function devCopy(bar, back) {
 	const text = devExport();
 	const done = () => devStatus("Tuning copied. Paste it back later, or hand it to Claude to bake in as the defaults.");
-	if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => prompt("Copy this tuning:", text));
-	else prompt("Copy this tuning:", text);
+	const byHand = () => {
+		const box = devBox(bar, back, (box, close) => {
+			formElement("p", "The clipboard can't be reached here. The tuning is selected below: copy it with Ctrl+C or ⌘C (on a phone, hold it and choose Copy).", box);
+			formElement("textarea", "", box, { readonly: "", rows: "6", spellcheck: "false", "aria-label": "The tuning" }).value = text;
+			formButton(formElement("div", "", box, { class: "ed-row" }), "Done", close);
+		});
+		box.querySelector("textarea").select();
+	};
+	const S0 = E.session;
+	let p = null;
+	if (!(S0 && (S0.recording || S0.replaying)))
+		try {
+			const c = navigator.clipboard;
+			p = c && typeof c.writeText === "function" ? c.writeText(text) : null;
+		} catch (err) {
+			p = null;
+		}
+	if (p && typeof p.then === "function") p.then(done, byHand);
+	else byHand();
 }
-function devPaste() {
-	const text = prompt("Paste tuning copied from Settings:");
-	if (!text) return;
+/** Paste tuning: a box to paste it into (the page never reads the clipboard: 52in1's frame may refuse it), then Load */
+function devPaste(bar, back) {
+	devBox(bar, back, (box, close) => {
+		formElement("p", "Paste tuning copied from Settings into the box (Ctrl+V or ⌘V; on a phone, hold the box and choose Paste), then load it.", box);
+		const ta = formElement("textarea", "", box, { rows: "6", spellcheck: "false", "aria-label": "Tuning to load" });
+		const row = formElement("div", "", box, { class: "ed-row" });
+		formButton(row, "Load tuning", () => devLoad(ta.value));
+		formButton(row, "Cancel", close);
+	});
+}
+/** the pasted tuning, put in place of every setting and inspector change (a status line says what was wrong instead) */
+function devLoad(text) {
+	if (!text.trim()) return devStatus("Paste the tuning into the box first.");
 	try {
 		const o = JSON.parse(text);
 		if (!o || o.emberdeepTuning !== 1) throw new Error("not copied tuning");
@@ -773,7 +825,8 @@ function devToolsPage(el) {
 	);
 	devSessionBlock(el);
 	devSection(el, "Labs", "Every lab, test page and demo of the engine.", "h4");
-	formButton(el, "Every page ↗", () => location.assign(TOWN.everyPage())).title = "Every page of my-3D2dge: the labs, the kits, the demos (the list)"; // the list: ?list in the play file, the Labs page beside the page's own file (57-quarter.js TOWN.everyPage)
+	if (TOWN.standalone()) formElement("p", "This copy stands alone (52in1's own Emberdeep): every lab, kit and demo is in the my-3D2dge play file, my-3D2dge on 52in1.", el, { class: "ed-about" });
+	else formButton(el, "Every page ↗", () => location.assign(TOWN.everyPage())).title = "Every page of my-3D2dge: the labs, the kits, the demos (the list)"; // the list: ?list in the play file, the Labs page beside the page's own file (57-quarter.js TOWN.everyPage)
 }
 /** every step before the world moves: the switches that keep the hero topped up */
 function devBeforeWorld() {

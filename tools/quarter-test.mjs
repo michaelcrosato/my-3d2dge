@@ -18,7 +18,9 @@
 //      pressed by Enter; at a phone's size (touch), a laptop's and a TV's it fits the screen, every button drawn and,
 //      on touch, a finger tall; Wren on her tour, greeting, telling the road in its order; the dioramas on game time
 //      (900 sixtieths at 60 and at 120 Hz: the same state), drawn in every view; a stretched list (12 more): five in
-//      the hall, the rest in the annex through its arch, every exhibit's View reached on foot, and back
+//      the hall, the rest in the annex through its arch, every exhibit's View reached on foot, and back; a copy that
+//      stands alone (52in1's own, D148): no PLAY and no links, its words saying where the page is, the Help naming the
+//      play file in place of Every page
 //   4. the routes (M2): #quarter (the archway's mouth, facing up the lane); #at/<key> for each exhibit (before it,
 //      facing it, its panel open); each road page's way home #<its id> (before its exhibit, nothing open), the one a
 //      PLAY was pressed at first; each before any save (a quiet new hero: no intro) and with one (continued)
@@ -35,17 +37,18 @@
 //      the boot's own steps take as long as they take) back to the list, at the section its address named; the budgets
 //      (the head, where 52in1 reads the lines, and the file); the head's lines (every word of the list's prose a labs.*
 //      line); every carried page's way home ?#<id> at its place, nothing open; PLAY's #at/<key> (the browser's Back to
-//      the panel) and its ?lang= there and back; the hall's old addresses (#hall, #gate, #board, #board/<slug>,
-//      #wing/road, #wing/forge)
+//      the panel) and its ?lang= there and back, and EVERY PAGE's and the list's links' ?lang=; the hall's old addresses
+//      (#hall, #gate, #board, #board/<slug>, #wing/road, #wing/forge)
 //   7. the words (M5, D140): the quarter's lines file in the head's block, every id the code reads in it; under
 //      ?lang=en-XA (every line bracketed and accented) every word of the panels (an exhibit's, a note's, a folded kit's,
 //      the inbox, Copy a note's box), the signs and plates, the uses' prompts and Wren's is a line
 // Usage: node tools/quarter-test.mjs [page.html]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser).
 // Exit code 1 on a failure.
 import { chromium } from 'playwright';
-import { resolve } from 'node:path';
-import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { resolve, join } from 'node:path';
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const PAGE = pathToFileURL(resolve(process.argv[2] || 'examples/emberdeep.html')).href, T0 = Date.now();
 const failures = [], ok = m => console.log('  ok   ' + m), fail = m => { failures.push(m); console.log('  FAIL ' + m); };
@@ -404,6 +407,25 @@ for (const [name, vp, ctx] of [['390x844 with touch', { width: 390, height: 844 
   await close('a stretched list');
 }
 
+// a copy that stands alone (52in1's own Emberdeep: tools/package.mjs puts a meta tag named my3d2dge:standalone in its
+// head, D148): an exhibit's panel has no PLAY and none of its links, its words say where its page is, and Settings' Help
+// names the play file in place of Every page
+{
+  const file = join(mkdtempSync(join(tmpdir(), 'ed-alone-')), 'emberdeep.html');
+  writeFileSync(file, readFileSync(fileURLToPath(PAGE), 'utf8').replace('</head>', '<meta name="my3d2dge:standalone" content="1">\n</head>'));
+  const { page, close } = await open('at/line/emberwell', undefined, { url: pathToFileURL(file).href });
+  await page.waitForFunction(() => __ed.UI.top() && __ed.UI.top().id === 'exhibit', null, { timeout: 15000 }).catch(() => {});
+  const r = await page.evaluate(() => { const T = __ed.TOWN, X = T.quarter.panel.X, F = T.quarter.fit(__ed.game.W, __ed.game.H);
+    return { alone: T.standalone(), every: T.everyPage(), buttons: X ? T.quarter.buttons(X) : null, links: X ? (X.entry.links || []).length : 0, words: F ? F.L.words.join(' ') : '' }; });
+  check(r.alone && r.every === null && r.buttons && !r.buttons.includes('PLAY') && r.buttons.length === 1 && r.buttons[0] === 'BACK' && r.links > 0 && /52in1/.test(r.words),
+    'standing alone: Emberwell\'s panel has no PLAY and none of its links, only BACK, and its words say where its page is', 'standing alone: ' + JSON.stringify(r));
+  await page.evaluate(() => { __ed.UI.close('exhibit'); __ed.UI.open('settings', { tab: 'help' }); });
+  await page.waitForFunction(() => document.querySelector('dialog.ed-dialog[open]'), null, { timeout: 8000 }).catch(() => {});
+  const help = await page.evaluate(() => { const d = document.querySelector('dialog.ed-dialog[open]'); return d ? { button: [...d.querySelectorAll('button')].some(b => /Every page/.test(b.textContent)), told: /in its play file/.test(d.textContent) } : null; });
+  check(help && !help.button && help.told, 'standing alone: Settings\' Help names the play file, with no Every page button', 'standing alone, the Help: ' + JSON.stringify(help));
+  await close('standing alone');
+}
+
 /* ---------- 4. the routes (M2) ---------- */
 console.log('4. the routes');
 {
@@ -570,7 +592,7 @@ const listUp = page => page.waitForFunction(() => document.querySelector('h1') &
   await emberdeepUp(page); await page.waitForTimeout(400);
   const at = await page.evaluate(() => ({ title: document.title, scene: __ed.game.sceneName, url: location.search + location.hash, play: __play && __play.home, failed: __play && __play.failed }));
   const words = await drawn(page);
-  check(at.scene === 'title' && at.title === 'Emberdeep · my-3D2dge' && at.url === '' && at.play === 'emberdeep' && !at.failed, 'the root boots Emberdeep: its title the first paint, the address the root\'s', 'the root: ' + JSON.stringify(at));
+  check(at.scene === 'title' && at.title === (readFileSync('examples/emberdeep.html', 'utf8').match(/<title>([^<]*)<\/title>/) || [])[1] && at.url === '' && at.play === 'emberdeep' && !at.failed, 'the root boots Emberdeep: its title the first paint, the address the root\'s', 'the root: ' + JSON.stringify(at));
   const left = CHECK.entries.length;
   check(words.includes('EVERY PAGE') && words.includes('TO CHECK · ' + left + ' LEFT'), `its title offers EVERY PAGE and TO CHECK · ${left} LEFT`, 'the title drew ' + JSON.stringify(words.filter(w => /^[A-Z ·0-9]+$/.test(w)).slice(0, 12)));
   check(!errors.length, 'the root: no page error', 'the root: ' + errors.slice(0, 3).join(' | '));
@@ -660,6 +682,17 @@ for (const [id] of playPages('.')) {
   check(backOpen && backAt === '?lang=en-XA#at/line/emberwell', 'the browser\'s Back: Emberwell\'s exhibit, its panel open (the address PLAY wrote: ?lang=en-XA#at/line/emberwell)', 'Back: ' + backAt + (backOpen ? '' : ', no panel'));
   check(home.search === '?lang=en-XA' && home.hash === '#arena' && home.inside === 'museum' && !home.top && !errors.length,
     'the page\'s way home (All labs: ?#arena) gets the language back (?lang=en-XA#arena), in the museum, nothing open', 'the way home: ' + JSON.stringify(home) + ' ' + errors.slice(0, 2).join(' | '));
+  await ctx.close();
+}
+// EVERY PAGE (and Settings' "Every page ↗") keeps the address's ?lang= as PLAY does, and so does every link of the list
+{
+  const { page, ctx, errors } = await rootPage('?lang=en-XA');
+  await emberdeepUp(page).catch(() => {});
+  const every = await page.evaluate(() => window.__ed && __ed.TOWN.everyPage());
+  await page.goto(ROOT + '?list&lang=en-XA'); await listUp(page).catch(() => {});
+  const hrefs = await page.evaluate(() => [...document.querySelectorAll('#list a')].map(a => a.getAttribute('href')));
+  check(every === '?list&lang=en-XA' && hrefs.length > 10 && hrefs.every(h => /[?&]lang=en-XA(?:[&#]|$)/.test(h)) && !errors.length, `EVERY PAGE keeps the language (${every}), and so do the list's ${hrefs.length} links`,
+    'the language to the list and on: ' + JSON.stringify({ every, without: hrefs.filter(h => !/[?&]lang=en-XA(?:[&#]|$)/.test(h)).slice(0, 4), errors: errors.slice(0, 2) }));
   await ctx.close();
 }
 // the hall's old addresses

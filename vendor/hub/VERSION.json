@@ -1,0 +1,33 @@
+{
+  "source": "https://52in1.com/lib/hub/",
+  "fetched": "2026-12-13",
+  "client": "1.4.0",
+  "license": "MIT",
+  "note": "AI Hub Session Protocol v1 (client 1.4.0), AI Hub Catalogue v1 and its checker, as 52in1 published them. session.js is pasted unmodified as the first script of a page that plays sessions (hub:session 1); harness.html loads bridge.js and round.js beside it; catalogue-check.mjs runs with node (no dependencies).",
+  "files": {
+    "session.js": {
+      "bytes": 16707,
+      "sha256": "6ab6be43898e2db069bc21a94757d77d9c3f2a0cb76f01186490d3bd88d8717a"
+    },
+    "harness.html": {
+      "bytes": 43101,
+      "sha256": "c38eab5685837a59dd89bdaf8209864a7d209a78574b69b5924ee4eb2fc897c7"
+    },
+    "bridge.js": {
+      "bytes": 22902,
+      "sha256": "ca5836ffe3b5f38c8af3dd76aa7c158df0d3a8a627d21fb599f7c273adbd25de"
+    },
+    "round.js": {
+      "bytes": 60799,
+      "sha256": "c94ec4c58b70584a634b90b8d2b8cb7afe71b5022dfda2a0ef331189ab92d39d"
+    },
+    "catalogue-check.mjs": {
+      "bytes": 79354,
+      "sha256": "c8ad9919a856f07280a5378cc789f2374d99983a1b8a7300b89c348bd41ea873"
+    },
+    "LICENSE": {
+      "bytes": 1074,
+      "sha256": "8cef5e5cd1e7e5310ae7ed27b245d5abc3f8e8e4bc05e1731dcfa710d58d2d53"
+    }
+  }
+}
