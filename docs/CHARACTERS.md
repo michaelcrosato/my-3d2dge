@@ -45,6 +45,7 @@ Write it before any code, in the entry's `desc` and `style` and the file's heade
 | `look` | Its Humanoid look under the gear (any `E.Humanoid` option and `colors`); the Echo and paper doll wear it too |
 | `rig(h, look, over)` | Its body: return a custom rig (`over` carries the Echo's spectral colors, for a body that wants them) |
 | `ownLayers: true` | It animates its own dodge, potion and wounds (the Wanderer's layers would bend a Humanoid's joints) |
+| `ghostFields: [names]` | The hero's own fields its body reads (Dan: `['brood']`), sent with a 52in1 ghost race's frames so its ghost on the other copies wears them; the body is otherwise posed from its rig state alone (`98-hub.js`) |
 | `clips: false` | No captured clips (a Humanoid hero plays the HERO set's moments by default) |
 | `head`, `r` | How tall it is (bars and effects sit there) and its collision radius (26 and 4.5) |
 | `stats(h, add)` | Flat bonuses: `add('ember', 25)` (stat names: `15-stats.js`) |

@@ -23,6 +23,9 @@
  *                                      the paper doll wear it too
  *   rig(h, look, over)                 its body. Default: an E.Humanoid dressed from the gear (look, see heroLook) with
  *                                      `over` on top (the Echo passes spectral colors). A custom body keeps the BODY CONTRACT
+ *   ghostFields: [names]               the hero's own fields its body reads (Dan's brood, Codex's manuscript), sent with
+ *                                      each frame of a 52in1 ghost race so the other copies' ghost of him wears them too
+ *                                      (98-hub.js; a body is otherwise posed from its rig state alone)
  *   ownLayers: true                    the body animates its own dodge, potion and wounds: the Wanderer's layers (the
  *                                      somersault, the IK flask, the hand to the side, footsteps, settling the cape) are skipped
  *   clips: false                       no captured clips (96-hero-clips.js); a Humanoid hero plays them by default

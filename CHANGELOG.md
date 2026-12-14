@@ -5,6 +5,38 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.148.0 (2026-12-14)
+
+- **Emberdeep**: plays 52in1's ghost race too (`docs/HANDOFF-52IN1.md`, Part D; `src/emberdeep/98-hub.js`, DESIGN.md
+  Sessions (52in1); D160): the same Descent, and each copy sends its hero 30 times a second (about 75 bytes walking, 110
+  to 160 on average fighting, at most about 270: his depth, place, facing, speed and what his body was told that step,
+  `h.rigState`: the pose, an attack and its progress, the Wanderer's captured moments, Codex's and Dan's own states) and
+  draws every other player on its depth as their character's own body (the Wanderer, Codex, Dan), see-through and
+  tinted with their seat's colour, their name over it, a dot on the minimap, a little behind their frames and moving on
+  every frame, fading after half a second of silence; a rise or a descent snaps a ghost to its new place, and the seats'
+  chips say the depth each is on (▼3), ✓ once that seat is done (two rows before a name is cut). A ghost is no part of
+  the world: in no list of the world's, nothing hits, targets or is blocked by it, it lights nothing and hides no one
+  from the hero's x-ray (drawn into a canvas of its own through `r.queue`); out of the hero's light it still shows (laid
+  in again over the darkness, lighting nothing). Names fade out within a few steps of the hero (every seat starts and
+  rises on his spot), are faint across his body, take a row each and keep out of the HUD. A frame from another copy is
+  taken field by field, and a ghost whose frame its body cannot take is hidden, never stopping this copy's world. BUS
+  `minimap` (60-ui-core.js): dots of one's own on the minimap. The head says `hub:multiplayer` "parallel 1-4, ghost
+  2-4" and `hub:players` 1-4. A character's entry may name `ghostFields`, the hero's own fields its body reads (Dan's
+  brood, Codex's pages), for its ghost to wear (docs/CHARACTERS.md). Test flag `?hubtest=echo`: outside a session the
+  hero's own frames a second behind, drawn as a ghost (filmstrips). Outside a session Emberdeep plays exactly as before
+  (filmstrips of depth 1 and the town, pixel for pixel against the page before).
+- **Tools**: `tools/hub-test.mjs` plays Emberdeep's ghost race in 52in1's harness (ghost at 2, 3 and 4 players and the
+  host leaving at 3, on the poor network, from its head; `--quick` its ghost at 2), and fails a ghost race where a copy
+  of a page that counts its ghosts (`__ed.hub.ghostStats`) never drew the others at once. `tools/ed-hub-test.mjs` 9
+  (`--ghost` alone): a ghost drawn as the player's own body, named and coloured as the hub says; while he walks it moves
+  on every frame and never jumps; 30 compact frames a second, mid-swing too (at most 600 B); a frame its body cannot
+  take hides it and never stops the world; in none of the world's lists; gone within a second of frames when he
+  descends, its chip saying where he is, back when this copy follows, standing in it pushes no one; a rise far off
+  snaps, never slides; his finish shows on the others' chips (✓); `?hubtest=echo` as each character's own body. `tools/catalogue-test.mjs` holds the
+  ghost tags.
+- **Docs**: DESIGN.md's Sessions (52in1) gains the ghost race (the frame, the ghosts, the echo flag); docs/CHARACTERS.md
+  and 18-characters.js `ghostFields`; the plan's Part D done; D160.
+
 ## 0.147.1 (2026-12-14)
 
 - **Engine**: the 3 x 5 pixel font ('tiny') has the accented capitals of the Latin alphabets (À Á Â Ã Ä Å Ç È É Ê Ë Ì
