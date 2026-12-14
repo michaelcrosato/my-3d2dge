@@ -512,7 +512,17 @@
 <meta name="hub:session-goal" content="Descend five depths and slay the Cinder King">
 <meta name="hub:session-howto" content="WASD to move; mouse to aim; click, right click or 1–4 for skills; Space to dodge">
 <meta name="hub:session-minutes" content="10">
-<meta name="hub:multiplayer" content="parallel 1-4, ghost 2-4">
+<meta name="hub:session-goal-moments" content="Three trials from the depths: clear each in time">
+<meta name="hub:session-minutes-moments" content="4">
+<meta name="hub:multiplayer" content="parallel 1-4, ghost 2-4, moments 1-4">
+<meta name="hub:moment" content="powder-vaults destroy 30 Blow up 6 foes with the powder kegs">
+<meta name="hub:moment" content="sundered-bridges reach 30 Cross the broken bridges to the waystone">
+<meta name="hub:moment" content="molten-throne defeat 60 Defeat the Cinder King">
+<meta name="hub:moment" content="brood-warrens survive 30 Survive the brood for 30 seconds">
+<meta name="hub:moment" content="rime-deep reach 25 Cross the ice to the waystone">
+<meta name="hub:moment" content="webbed-lair defeat 60 Defeat the Brood Mother">
+<meta name="hub:moment" content="howling-galleries reach 30 Reach the waystone against the gale">
+<meta name="hub:moment" content="shuddering-descent survive 30 Survive the Deep Wyrm for 30 seconds">
 <meta name="hub:dualsense" content="light bar, adaptive triggers, motion, touchpad, speaker">
 <script type="application/json" id="game-lines">
 {
@@ -3478,6 +3488,15 @@
     "scene.cam.view": "{view} view",
     "scene.cam.turn": "Turn {yaw}",
     "scene.cam.reset": "Camera reset",
+    "moment.powder_vaults.goal": {"one":"Blow up {count} foe with the powder kegs","other":"Blow up {count} foes with the powder kegs"},
+    "moment.powder_vaults.progress": {"one":"{count} of {goal} blown up","other":"{count} of {goal} blown up"},
+    "moment.sundered_bridges.goal": "Cross the broken bridges to the waystone",
+    "moment.howling_galleries.goal": "Reach the waystone against the gale",
+    "moment.molten_throne.goal": "Defeat the Cinder King",
+    "moment.rime_deep.goal": "Cross the ice to the waystone",
+    "moment.brood_warrens.goal": {"one":"Survive the brood for {count} second","other":"Survive the brood for {count} seconds"},
+    "moment.webbed_lair.goal": "Defeat the Brood Mother",
+    "moment.shuddering_descent.goal": {"one":"Survive the Deep Wyrm for {count} second","other":"Survive the Deep Wyrm for {count} seconds"},
     "monster.dummy.name": "Training Dummy",
     "gallery.title": "Gallery",
     "gallery.reel.skills": "Skills",
@@ -3652,6 +3671,8 @@
     "round.award.unbroken": "Unbroken",
     "round.award.unbroken.detail": "Slew the King without a single fall",
     "round.echo": "Echo",
+    "round.cleared": "Cleared",
+    "round.failed": "Failed",
     "start.boot.line_1": "Stoking the braziers",
     "start.boot.line_2": "Whetting the longsword",
     "start.boot.line_3": "Hiding the powder kegs",
@@ -6249,6 +6270,15 @@
     "scene.cam.view": "A short note in capitals when the player changes the camera's view: {view} is the view's name (Isometric, Top-down...).",
     "scene.cam.turn": "A short note in capitals when the player turns the camera: {yaw} is its angle in degrees (a number).",
     "scene.cam.reset": "A short note in capitals when the player puts the camera back as it was (its view, zoom and angle).",
+    "moment.powder_vaults.goal": "A moment (a short challenge of 52in1's online rounds, each player on their own device): its goal, shown in capitals under the countdown as it begins. In the Powder Vaults, the first depth, kegs of black powder stand about; any hit lights one, and it blows up a moment later. {count} is how many monsters the player's kegs must kill (6). A command to the player.",
+    "moment.powder_vaults.progress": "In the Powder Vaults' moment, under its clock at the top of the screen, in capitals: how many monsters the kegs the player set off have killed so far, out of how many the moment asks for. {count} is that many so far (2), {goal} how many it asks (6). Little room.",
+    "moment.sundered_bridges.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Sundered Bridges is the third depth: islands of floor over a dark drop, joined by broken wooden bridges; the waystone is the glowing crystal that takes the hero down a depth. A command to the player.",
+    "moment.howling_galleries.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Howling Galleries is the fourth depth, where vents blow gusts of wind across the halls, pushing everyone along; the waystone is the glowing crystal that takes the hero down a depth. A command to the player.",
+    "moment.molten_throne.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Cinder King is the boss of the fifth depth, a burning king on his throne. A command to the player.",
+    "moment.rime_deep.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Rime Deep is the sixth depth, its floor slippery ice; the waystone is the glowing crystal that takes the hero down a depth. A command to the player.",
+    "moment.brood_warrens.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The brood are the spawn that pour out of the nests in the Brood Warrens, the seventh depth, fungal caves. {count} is how long the player must stay alive (30). A command to the player.",
+    "moment.webbed_lair.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Brood Mother is the boss of the tenth depth, a giant spider in her webbed lair. A command to the player.",
+    "moment.shuddering_descent.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Deep Wyrm is the boss of the fifteenth depth, a giant serpent that tunnels through the ground. {count} is how long the player must stay alive (30). A command to the player.",
     "monster.dummy.name": "A monster's name: the straw training dummy (a post with a stuffed body and a sack head) that the Gallery's hero strikes to show off each skill. It never fights back.",
     "gallery.title": "The heading of the Gallery, drawn in big capitals at the top of its screen. The Gallery is a showcase of every animation in the game (title menu > Gallery).",
     "gallery.reel.skills": "One of the six reels (sections) of the Gallery, a tab along its top, in capitals and in a narrow space: the hero performs each of his skills on training dummies.",
@@ -6423,6 +6453,8 @@
     "round.award.unbroken": "An award's title on 52in1's results screen after an online race, given to a player who slew the Cinder King without their hero dying once in the whole race. A short title, like a medal's name.",
     "round.award.unbroken.detail": "The line under round.award.unbroken on the results screen: what the award was given for.",
     "round.echo": "A test view of an online race's ghosts (another player's hero drawn see-through where they are): the player's own hero replayed a second behind as a ghost, this name over its head where another player's name would be. Short.",
+    "round.cleared": "In a round of moments on 52in1 (short challenges, each player on their own device): shown in capitals on a band across the screen when this player has done what the moment asked (reached the waystone, slain the boss, lasted the time) and the moment is won. A one-word verdict, like a referee's call.",
+    "round.failed": "In a round of moments: shown in capitals on a band across the screen when this player's moment is lost (their hero fell, or the time ran out before they did what it asked). A one-word verdict, like a referee's call.",
     "start.boot.line_1": "One of the playful lines the loading screen shows, one after another, while the game sets itself up (in the manner of \"Reticulating splines\": a joke dressed as a loading step, in the -ing form). Braziers: the iron bowls of burning coals that light the dungeon.",
     "start.boot.line_2": "One of the playful lines the loading screen shows, one after another, while the game sets itself up (in the manner of \"Reticulating splines\": a joke dressed as a loading step, in the -ing form). Whetting: sharpening. The longsword is the hero's first weapon.",
     "start.boot.line_3": "One of the playful lines the loading screen shows, one after another, while the game sets itself up (in the manner of \"Reticulating splines\": a joke dressed as a loading step, in the -ing form). Powder kegs: barrels of gunpowder in the dungeon that explode when hit.",
@@ -6645,6 +6677,15 @@
     "scene.verb.visit": 9,
     "scene.verb.talk": 9,
     "scene.verb.use": 9,
+    "moment.powder_vaults.goal": 60,
+    "moment.powder_vaults.progress": 28,
+    "moment.sundered_bridges.goal": 60,
+    "moment.howling_galleries.goal": 60,
+    "moment.molten_throne.goal": 60,
+    "moment.rime_deep.goal": 60,
+    "moment.brood_warrens.goal": 60,
+    "moment.webbed_lair.goal": 60,
+    "moment.shuddering_descent.goal": 60,
     "gallery.title": 14,
     "gallery.reel.skills": 10,
     "gallery.reel.bestiary": 10,
@@ -6662,7 +6703,9 @@
     "round.award.unbroken": 24,
     "round.award.unbroken.detail": 40,
     "round.left": 16,
-    "round.echo": 12
+    "round.echo": 12,
+    "round.cleared": 16,
+    "round.failed": 16
   },
   "names": ["Emberdeep","Emberhold","my-3D2dge","52in1","Harrow","Seren","Cobb","Ilsa","Pip","Duchess","Bram","Finch","Wren","Codex","Dan","Scarfrunner","Emberwell","Diablo","Bastion","Zelda","Stardew Valley","Hotline Miami","Streets of Rage","DualSense","WebGPU","Claude"],
   "brief": "Emberdeep is an isometric action RPG, a fast hack-and-slash in pixel art in the manner of Diablo and Path of Exile, with no story: the hero goes down forever, one depth after another. Each depth brings exactly one new element of play (a hazard, a trap, a kind of ground, a way the monsters fight) and is named after it; past the planned depths they combine. Between descents the hero rests in Emberhold, the last lit town, whose townsfolk forge, sell, read fortunes and talk; its Lantern Quarter holds a museum of the games made on the road to Emberdeep and a workshop of the engine it is made with, my-3D2dge.\n\nThe tone is dark fantasy told plainly, with warmth and dry humour in the town. Menus, the HUD, buttons and notices are terse, often in capitals, on a small pixel screen: keep them short. Items, skills, passives, monsters, bosses and places are named with ordinary words (The Cinder King, the Wanderer, the Lantern Quarter) and are translated; the names on the list stay as written.\n\nWho speaks: Emberhold's townsfolk, each in a voice of their own, casual and friendly to the hero, whom they call you: Harrow the blacksmith, gruff and dry; Seren the mystic, calm and deadpan; Cobb the merchant, a salesman's patter full of jokes (\"the sale is also on sale\"); Ilsa the Waykeeper, who keeps the waystone, solemn; Pip, a child racing Duchess the chicken, breathless and proud; Bram of the night watch, deadpan; Finch, the town's only minstrel, whose rhymes never quite work (that is the joke); Wren, Ilsa's apprentice and the museum's curator, cheerful. Their jokes are deadpan understatement: keep the joke, in your language's own words. The game addresses the player as you, in the familiar form.\n\nThe hero is the character the player chooses: the Wanderer, a swordsman (he); Codex, a lost archive that wrote itself a soul (it); or Dan, the Brood-Scythe, a creature the deep grew (it). 52in1 is the site the game is played on; Scarfrunner and Emberwell are earlier games made with the engine, shown in the museum.\n\nThe list holds the game's own people and places, the site and the engine, and the names Settings mentions: other games, named for their cameras (Diablo, Bastion, Zelda, Stardew Valley, Hotline Miami, Streets of Rage), a game controller (DualSense), a browser's graphics (WebGPU) and an AI assistant (Claude). Bastion is also an ordinary word in item names (a fortress), and is translated there. Names from myth and legend in item names (Midas, Nyx, the Phoenix, the Hydra, the Aegis, Zephyr, the Strix, the Nosferat, the Ouroboros) are not on the list: give each the form your language usually gives it. Ember, the fire the hero's skills spend (the hero's mana), and the Ember at the heart of the passive tree are ordinary words and translated; Emberdeep and Emberhold are names. A rare monster's or a composed boss's made-up name (Gorak, Vorgath) is built from random syllables while the game runs and stays in Latin letters; the epithets and titles joined to it are lines.\n\nLines with ids starting stat. and stats. are the hero's stats, named as action RPGs such as Diablo and Path of Exile name them. A stat's name is shown after its amount in a stat line (\"+12% Increased Fire Damage\", \"+30 Maximum Life\", \"+1 to Whirlwind\") on items, passives and buffs, and alone, as a heading, in the list of the hero's totals (the amount beside it). Increased adds to the other increases of its kind (+10% and +20% Increased Damage make +30%); More multiplies the total after them (More Damage): keep the two words apart, as your language's action RPGs do. Additional means whole extra ones (Additional Projectiles). Ember is the hero's mana: the fire the hero's skills spend. The names are written in title case in English; use your language's usual capitals for a name.\n\nCodex is an it: a lost archive, a book that wrote itself a soul, so its words are a writer's and a bookbinder's (quill, folio, margin, binding, postscript, the last word). Its spells are lines with ids starting skill.cx_, each with a name, a description and two runes (variants the player picks from a spell's second rank), each rune with a name and a description. Its charge is the manuscript: each hit of Quillshot inscribes a page, and at three pages its next spell is Illuminated (stronger, shown in gold). Its dodge is the foldstep. Ember is the resource the hero spends on skills.\n\nLines with ids starting skill.dan_ are Dan's six skills, each with a name and a description (in the Skills panel, the skill bar's tooltips and the character menu), and two runes: variants of a skill the player picks from its second rank, each with a name, a description, and a short form (desc_short) added to the end of the skill's description once chosen. Dan is an it: a creature the deep grew. Its brood is the six egg sacs on its hips; a kill ripens a sac; ripe sacs hatch into broodlings (small creatures that hunt and bite) or burst in a blast. Ember is the resource the hero spends on skills; void and venom are elements (kinds of damage).\n\nSkills. The hero has six skill slots and learns skills in the Skills panel. Each skill has a name, a description, and two runes: upgrades of which one may be chosen, each with a name and a card text; while a rune is chosen, its short sentence (an id ending desc_short) is added after the skill's description, joined by a space. A {dmg} or similar blank in a description is a share of the hero's weapon damage, already formatted as a percentage (260%). Ember is the resource skills spend (a glowing orb on the HUD): attacks that generate Ember fill it. Melee skills are the hero's sword, fists and feet; spells come from his free hand, or the sword raised. Skill and rune names are short and punchy, like spell names in an action RPG.\n\nThe passive tree (the Passives panel, P) is a constellation of stars the hero lights with passive points, one a level, each touching a lit one; the Ember at its heart is where every road begins. Its regions (Might, Grace, Storm, Ember, Rime, Void, and a small Fortune pocket) are named for what they raise. Small stars each raise one stat and are named for it, said short (tree.stat.*); notables are named stars that give two or three (tree.notable.*); keystones are great stars that change a rule (passive.\u003cid>.name, its rules passive.\u003cid>.rule_\u003cn>). Once every star is lit, rings of deep stars wake past the edge, without end; a deep notable's name is an adjective and a noun picked by chance (tree.deep.name). The Skills panel (K) lists the skills by kind, ranks them 1 to 5 with skill points, and past rank 5 buys mastery ranks; a chosen rune deepens in tiers, written in Roman numerals (II, III). Hint bars, labels and buttons there are set in capitals and kept short: where a longer wording won't fit, a shorter one is shown (ids with short, mid or tv).\n\nMonster names. A monster shows its kind's name (Husk). A champion, one of a small group of elites with a blue life bar, puts its power's name before its kind: monsters.champion.name, Hasted Husk. Far down the descent a whole pack may share a word for its size: monsters.variant.name, Giant Husk. A rare elite, whose name shows in gold, is called by a made-up name of two random syllables, which stays as written in Latin letters in every language, and an epithet: monsters.elite.name, Gorak the Hollow. Each part is a line of its own so that your language can put them in its own order; a name joined from parts may read a little stiffly, and that is acceptable.\n\nBosses. A boss at every fifth depth; past the planned ones (The Cinder King, The Brood Mother, The Deep Wyrm), the game composes them: a made-up name built at random from two syllables (Vorgath, Ishemne), which stays as written in Latin letters in every language, and a title shown under it on the boss's name card (the Deep King, Eater of Light: bosses.title_*). A boss's name is shown in capitals on its name card, its title under it as written; on the boss's life bar both are in capitals, joined by a comma.\n\nLoot: items drop from monsters in five rarities, and their names are built from parts, each a line: a base (Longsword), a grade for deeper bases (Tempered Longsword), a magic item's prefix and suffix tier names (Sharp Longsword of Haste: prefixes are adjectives before the base, suffixes are phrases after it, each affix with five tiers weakest first), a rare item's two made-up words (Grim Bite), a legendary item's power before its base (Thunderstruck Longsword), a unique's own name. The patterns are item.name.*; give each the word order your language needs, and keep the parts' forms such that any part fits its pattern (an item's gender or case need not agree: these are made-up names in the manner of Diablo). Past the hand-made words the deep language makes new ones from a root and an ending (Thunderwrought, of the Rimeheart): translate the roots and endings so they join into believable made-up words. Composed legendary powers are written the same way: a moment (When you kill an enemy), an effect for each element (a nova of fire bursts from its body), a damage sentence; and a made-up name (Cinderburst).\n\nLegendary powers are named to sit before an item's base (Thunderstruck Longsword, Stormcaller's Gloves): an adjective, a possessive or a name used as one. A unique item and its own power are noun phrases shown alone (The First Blade). The tooltip's small lines are drawn in capitals in a tiny pixel font: keep them short.\n\nThe bag (inventory), the character sheet and the town's three shops: Cobb the merchant's goods, Harrow the blacksmith's forge and Seren the mystic's altar, where items are bought, sold, reforged, tempered, salvaged into materials, enchanted, transmuted and given new powers, and the stash, a chest that keeps items safe. Labels, tabs, buttons and footers are drawn in capitals in a small pixel font: keep them short. A footer is a row of hints joined by a dot, each a line of its own. The shopkeepers' lines are typed into a speech balloon, in their voices (see the brief).\n\nEach depth brings one new element of play (mech.\u003cid>.*: Powder Kegs, Rime Ice, Blood Rush), and its words are a set. name: the element itself, a thing or a group of things, on its icon in the HUD and on the level card. title: the name of the depth that brings it (The Powder Vaults). adj: an adjective for the depths past the planned ones, which are named with each of their elements' adjectives in a row before a place noun of the depth's look (depth.name.composed, \"The {adjectives} {noun}\": The Blasted, Howling Crypts); write it so it can stand before most place nouns. noun: a place noun of its own. tip: its rule and how to use it, on the level card and in its icon's tooltip. brief: the rule in about 40 letters, after its name on a combined depth's card (Powder Kegs: Struck kegs explode and set off the next.).\n\nA combined depth's card ends with a sentence on how two of its elements play together, joined from these phrases (depth.together.*): lure, where to bring a pack of monsters, a phrase of place or direction after a verb of moving (Pull packs | into a keg cluster | , then strike a keg.); act, what to do there, an order in the form that follows \"then\", which also opens \"{act} to chain kills\"; move, an order that carries monsters along, followed by a lure phrase (knock packs down a wind lane | into the water.); zone, a place to fight inside (Fight where | rune circles | and | the water | meet.). Write each phrase so it fits those sentences in your language; the game gives the sentence its capital letter. Monsters are also called foes; a pack is a group of them. Exposed is a status: an Exposed monster takes more damage.\n\nEmberhold's townsfolk talk to the hero in two ways. In a bubble over their heads: a short greeting (hi_) when the hero walks up, a farewell (bye_) when the hero leaves their shop, and calls while they work (Cobb's calls to customers, Pip's cries as he chases Duchess the chicken). A bubble is small and wraps to a few short lines: keep these as short as the English. In a talk, in the dialog box with their name and portrait: their introduction (intro) the first time, then one talk line (line_) a talk, and now and then a line with the hero's own numbers (the deepest depth reached, the hero's level, the gold carried). They speak to the hero as you; the hero is the character the player chose (the Wanderer, he; Codex or Dan, it), so a line about the hero never says he or she. A delver is one who goes down into the deep: what the townsfolk call the hero.\n\nLines with ids starting quarter. are Emberhold's Lantern Quarter: a museum (the Hall of the Road) where each game made on the road to Emberdeep stands as an exhibit, and a Workshop of the engine's labs and kits with a Notice Board of notes to try. Emberdeep, Emberhold, Ilsa and Wren are names, and my-3D2dge the engine's; the Lantern Quarter, the Hall of the Road and the Workshop are named with ordinary words and translated; versions (v0.1.0) stay as they are.\n\nSettings is a window of ordinary HTML text, not the pixel font, so it has room: its headings show in capitals by themselves. Its Tuning and Tools pages are the developer's and stay in English; only their names in the list of pages are translated.\n\nLines with ids starting engine. are the engine's own words: its pause menu, settings, controls screen, save slots, notices and key names, shown on every game made with it. Keep them short: they sit on buttons and in narrow rows."
@@ -6676,12 +6719,14 @@
      and hub:session 1 with its hub:session-* tags and hub:multiplayer say what a round is: the Descent, raced in parallel
      by 1 to 4 or as a ghost race by 2 to 4, each seeing the others as ghosts (src/emberdeep/98-hub.js; hub:session-minutes
      measured: TUNING.md, The round; the ghost race's goal, length and controls are parallel's, so it has no card lines of
-     its own; ghost from 2, since a ghost race of one is a parallel round: D160); hub:players 1-4, the most a ghost race
-     seats (52in1's checker asks for it once ghost is named). Its controls are the keys first, as the Couch draws them
-     (INPUT in 00-core.js); hub:model, hub:effort and hub:harness the model, the effort it ran at and the tool that built
-     it (D150: a run at another effort says its own); hub:dualsense what engine/modules/dualsense.js does here
-     (97-rumble.js); theme-color is the light bar's ember orange, the glow of its cabinet on 52in1 (outside it the page
-     sets its bar back to the game's black: 99-start.js) -->
+     its own; ghost from 2, since a ghost race of one is a parallel round: D160), or played as moments by 1 to 4: three
+     short scenes a round, one hub:moment each (ID VERB SECONDS GOAL) in the order 91-reel.js defines them, each GOAL its
+     line moment.<id>.goal word for word (src/emberdeep/91-reel.js; their card's goal and length their own: TUNING.md,
+     Moments; D169); hub:players 1-4, the most a ghost race seats (52in1's checker asks for it once ghost is named). Its
+     controls are the keys first, as the Couch draws them (INPUT in 00-core.js); hub:model, hub:effort and hub:harness the
+     model, the effort it ran at and the tool that built it (D150: a run at another effort says its own); hub:dualsense
+     what engine/modules/dualsense.js does here (97-rumble.js); theme-color is the light bar's ember orange, the glow of
+     its cabinet on 52in1 (outside it the page sets its bar back to the game's black: 99-start.js) -->
 <!-- a phone's home screen: Add to Home Screen opens it as an app, full screen, with no browser bars (an iPhone has no
      full screen for a web page; this is its way). The picture runs under the status bar and the game keeps clear of it -->
 <meta name="mobile-web-app-capable" content="yes">
@@ -6724,7 +6769,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.149.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.150.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -6816,7 +6861,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.149.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.150.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -6904,7 +6949,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.149.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.150.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -21087,7 +21132,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.149.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.150.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -21404,7 +21449,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.149.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.150.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -35584,6 +35629,7 @@ function BOS_drawCard(r) {
     // HUD's lines, which stand higher there: UI.overBar)
     const W = r.W, H = r.H, cx = Math.round(W / 2), bh = Math.round(20 * bars), sc = E.font.width(C.name, { scale: 3 }) <= W - 30 ? 3 : E.font.width(C.name, { scale: 2 }) <= W - 30 ? 2 : 1, gr = UI_up(sc) + UI_up();
     const yl = Math.round(H * .62), y = (C.low ? (E.lang.big ? Math.min(yl, (UI.overBar || H) - 40 - gr) : yl) : Math.round(H * .22)) + Math.round(6 * (1 - a));
+    C.top = y - 12;   // (its band's top: what else is drawn low keeps above it, a 52in1 moment's CLEARED or FAILED, 98-hub.js)
     px.blend(g, .92, 'normal', () => { px.rect(g, 0, 0, W, bh, '#05030a'); px.rect(g, 0, H - Math.round(bh * .5), W, Math.round(bh * .5), '#05030a'); });
     px.blend(g, a, 'normal', () => {
       px.blend(g, .5, 'normal', () => px.rect(g, 0, y - 12, W, 50 + gr, '#05030a'));
@@ -47869,7 +47915,7 @@ TOWN.quarter = { panel: QTR_PANEL, buttons: X => QTR_buttons(X).map(b => b.label
  * ============================================================================= */
 const UI = {
   mouse: { x: -99, y: -99, cx: 0, cy: 0, down: false, active: false, wheel: 0, finger: false, id: null, x0: 0, y0: 0, far: Infinity, up: null },
-  panels: {}, stack: [], hot: [], nextHot: [], tip: null, drag: null, tap: null, hotItem: null, focus: 0, keyNav: false, keyT: -1e9, cardT: 0, card: null, hudLeftW: 0,
+  panels: {}, stack: [], hot: [], nextHot: [], tip: null, drag: null, tap: null, hotItem: null, focus: 0, keyNav: false, keyT: -1e9, cardT: 0, card: null, hudLeftW: 0, barTop: undefined,
   /* the HUD's frame on a phone (screen pixels): l t r b keep it out of the notch, the status bar and the home bar, and
      b lifts the HUD bar over the touch buttons on a screen held upright; barB is how far down the touch buttons at the
      top reach (the minimap, the boss bar and the notices go under them). HUD_layout in 61-controls sets them */
@@ -48212,7 +48258,7 @@ function drawHudInner(g, r, h) {
     const kb = keys.length > 0 && ((tv && W >= 356) || !corner), gap = kb ? 4 : 2, n = 6, bw = n * SW + (n - 1) * gap + 4, bx = cx - Math.round(bw / 2);   // (a TV's keys under the slots: 2 px more between them)
     const km = i => bx + i * (SW + gap) + (i >= 2 ? 4 : 0) + SW / 2, kf = !kb ? [] : tv ? UI_keyFonts(keys, km, bx - 3, bx + bw + 3) : keys.map(() => ({ font: 'tiny' })), krow = [], ends = [];
     if (kb) keys.forEach((k, i) => { const w = E.font.width(k, kf[i]), l = km(i) - w / 2; let q = 0; while (ends[q] !== undefined && l < ends[q] + 2) q++; ends[q] = l + w; krow[i] = q; });
-    const kbH = kb ? Math.max(1, ends.length) * UI_lh(9) : 0, by = H - 24 - kbH;
+    const kbH = kb ? Math.max(1, ends.length) * UI_lh(9) : 0, by = H - 24 - kbH; UI.barTop = by;   // (UI.barTop: the skill bar's top, which a moment's goal keeps above: 98-hub.js)
     // orbs
     const OR = 17;
     orb(g, 22, H - 22, OR, h.hp / h.maxHp, h.st.poison ? '#6ac03a' : '#d8303a', '#2a0c14');
@@ -51571,7 +51617,12 @@ BUS.on('heroDie', () => {});
  * ?noui (any value, 00-core.js NOUI): while a scene plays only the picture shows (UI_bare(), 60-ui-core.js): the HUD
  * hidden (UI.hideHud), every floating word dropped (below), labels, bubbles, plaques, the talk box, the touch buttons,
  * the demo line and the cursor gone. The title keeps its UI.
- * Moments (Part F) are scenes too: { moment: true } runs no cheats and no clip ends; 98-hub.js drives them.
+ * MOMENTS (Part F; 52in1's round of moments) are scenes too, a spec's moment: { moment: true } (98-hub.js hubJoined, or
+ * ?moment=ID offline) runs no cheats, no clip end, no borrow worth the name (no save, nothing put back: the page is
+ * loaded afresh for each); the set-up is built from the scene's own seed, the same every round, and the round's numbers
+ * choose his stand among the vetted (HUB.rng(id): the same on every copy) and start the combat rolls; the camera and the
+ * map are on him and the hub hears ready once he stands; each step after the world's, momentStep (98-hub.js) holds its
+ * rules; its clock counts only while the round plays. A moment's blasts are counted here (D169, D170).
  * ============================================================================= */
 /** the runner's state. c: the run being played; own: a game.go of the runner's own (the net lets it through); snap: what
  *  the borrow kept (null outside a staged run); held: stray gos held; ends: how each run ended (tests read them) */
@@ -51658,12 +51709,14 @@ game.hook('enter', name => { if (name !== 'scene' && SCN.snap) SCN_restore(); })
 
 /* ---------- the set-up ---------- */
 /** fn() with the scene's own numbers: Math.random a stream of its seed and the combat rolls (rnd) started again from it,
- *  so the build is the same whatever came before (Math.random put back after; it nests). (A 52in1 moment, Part F, takes
- *  the round's numbers here instead: 98-hub.js hubSeeded, the same on every copy) */
+ *  so the build is the same whatever came before (Math.random put back after; it nests). A 52in1 moment builds from its
+ *  own seed too, whatever the round's (its depth, its foes, its hero: every round of it the same, so it is as fair as
+ *  the last one measured); the round's numbers choose his stand (HUB.rng(id)) and, once it is set up, start the combat
+ *  rolls (HUB.seedOf('rnd:' + id)): every copy the same, each round its own */
 function SCN_seeded(c, fn) {
-  const s = (c.seed !== undefined && c.seed !== null ? +c.seed : c.S.seed !== undefined ? c.S.seed : hashStr('scene:' + c.id)) >>> 0, was = Math.random;
+  const s = (!c.moment && c.seed !== undefined && c.seed !== null ? +c.seed : c.S.seed !== undefined ? c.S.seed : hashStr('scene:' + c.id)) >>> 0, was = Math.random;
   Math.random = E.rng(s); rnd.reseed(s ^ 0x9e3779b9);
-  try { return fn(); } finally { Math.random = was; }
+  try { return fn(); } finally { Math.random = was; if (c.moment) rnd.reseed(HUB.seedOf('rnd:' + c.id)); }
 }
 const SCN_SLOTS = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'cloak', 'legs'];
 /** the scene's hero: a new one of its character (no storage read but CHAR's), raised level by level as gainXp raises him,
@@ -51726,9 +51779,9 @@ const sceneScene = {
         if (!c.moment) SCN_land(h);
         ED.L.leaving = true;   // the waystone never takes him down, no door of the quarter opens: the scene ends at the waystone itself
         const st = c.moment && S.moment.stand || S.stand, opts = st ? st(ED.L, h) || [] : [];
-        const p = opts[0] || null;   // (the best; a moment's is chosen by the round's seed among them: Part F)
+        const p = (c.moment ? opts[Math.floor(HUB.rng(c.id)() * opts.length)] : opts[0]) || null;   // (a clip's the best; a moment's one of them, by the round's seed: every copy the same, each round its own)
         if (p) { h.x = p.x; h.y = p.y; h.vx = h.vy = 0; if (p.facing !== undefined) h.facing = h.aim = p.facing; }
-        c.stand = p; const prep = c.moment && S.moment.prep || S.prep; if (prep) prep(ED.L, h, c);
+        c.stand = p; c.stands = opts; const prep = c.moment && S.moment.prep || S.prep; if (prep) prep(ED.L, h, c);
       });
       const h = ED.hero;
       if (!c.moment) {
@@ -51736,8 +51789,12 @@ const sceneScene = {
         botOn(h, true); h.bot.show = true; if (plan === 'exit') h.bot.leave = true; if (plan === 'path') h.bot.manual = true;
         if (S.botStep) BUS.on('step', e => { if (ED.staged === c && !c.done && h.bot) S.botStep(c, h, h.bot.input, e.dt); }, 'level');   // (after the autopilot's own thinking: its presses win)
         SCN_cap(c);
+      } else {   // a moment: its plan's own presses when the autopilot plays it (?hubtest=bot), then ready (98-hub.js)
+        const bs = S.moment.botStep || S.botStep;
+        if (bs) BUS.on('step', e => { if (ED.staged === c && ED.round && !ED.round.done && h.bot) bs(c, h, h.bot.input, e.dt); }, 'level');
       }
       c.boss = ED.boss; c.fp = SCN_fingerprint(); game.cam.snap = true;
+      if (c.moment) { game.focus(h.x, h.y, 8); reveal(ED.L, h, Math.round(9 * TUNE.reveal)); HUB.ready(); }   // (the world waits for GO, the camera and the map with it: on him at his stand now)
     } catch (e) {
       game.fail('scene ' + d.id, e); c.done = true; clearTimeout(c.timer); SCN_settle(c.ticket, null, e);
       ED.staged = null; SCN.c = null; ATT.on = false; ATT_arm(); if (NOUI) canvas.style.cursor = ''; SCN_goOwn('title', null, { fade: 0 });
@@ -51749,6 +51806,7 @@ const sceneScene = {
     if (clip && clip.plan === 'path' && h && h.bot) SCN_path(c, h, dt);
     if (clip && !c.done) SCN_cheats(c, h, dt);
     c.base.update(dt);
+    if (c.moment) { momentStep(c); return; }   // (98-hub.js: its rules, its end)
     if (!clip || c.done) return;
     SCN_pace(c, h);
     if (h.dead) { E.warn('scene:dead:' + c.id, 'Emberdeep: the hero of the clip "' + c.id + '" fell (91-attract.js SCN_cheats)'); SCN_end(c, 'ended'); return; }
@@ -51847,6 +51905,9 @@ function SCN_pace(c, h) {
   else if (share < want - .12 && want - .12 > 0) B.hp = Math.max(1, B.maxHp * (want - .12));
 }
 BUS.on('bossDown', e => { const c = ED.staged; if (c && c.boss && e.m === c.boss && !c.bossAt) c.bossAt = wallClock(); });
+/* a moment's blasts: foes slain by a blast while a keg he set off goes up (c.heroBlast, set round each of his kegs'
+   blasts by the moment's prep, 91-reel.js: a keg a foe struck, or one lit by such a keg, counts for no one) */
+BUS.on('kill', e => { const c = ED.staged, R0 = ED.round; if (c && c.moment && c.heroBlast && R0 && !R0.done && e.tgt && e.tgt.team === 'foe' && (e.hit.tags || []).includes('blast')) c.blasts++; });
 
 /* ---------- the attract mode: the loop, input, window.attract ---------- */
 /** the title's idle clock: 0 after any input since it last looked, else idle + dt */
@@ -51898,7 +51959,7 @@ if (typeof addEventListener === 'function') {   // the capture phase on the wind
 game.hook('input', dt => {
   // a run's clock (c.t): the real seconds stepped, every step (a hit stop's too, where the scene waits): slow motion
   // doesn't stretch a clip, and a slow device's clip takes longer on the wall (the wall cap ends it)
-  if (SCN.c) SCN.c.t += dt / Math.max(.05, game.timeScale);
+  if (SCN.c && (!SCN.c.moment || HUB.playing)) SCN.c.t += dt / Math.max(.05, game.timeScale);   // (a moment's: only while the round plays)
   const I = game.input, V = I.padValues || [], was = ATT.pad; let on = false;
   for (let i = 0; i < V.length; i++) if (i !== 16 && V[i] > .5 && !(was[i] > .5)) on = true;
   ATT.pad = V;
@@ -51936,8 +51997,19 @@ if (NOUI) { const add = P.add.bind(P); P.add = p => p && p.kind === 'text' && UI
  *     seed (default hashStr('scene:' + id)), shot: seconds into the clip for a picture of it,
  *     clip: { secs (15 to 32), plan: 'fight' | 'exit' | 'path', path: L => [[x, y, pause, faceX, faceY]],
  *             pace: [[t0, 1], [t1, 0]] (a boss's life over the clip) },
- *     moment: { verb, secs, win, hero, stand, prep, botStep } (Part F: a 52in1 moment) })
+ *     moment: { verb, secs, win, hero, stand, prep, botStep, card } (Part F: a 52in1 moment, below) })
  * The heroes' numbers are TUNING.md's ("Clips"). Part G appends its clips at the end, so the takes' numbers stay.
+ * A MOMENT (52in1's round of moments; 98-hub.js plays it): verb (the protocol's: reach, defeat, destroy, survive), secs
+ * (3 to 60), win: 'waystone' (0.7 s on it), 'boss' (its fall), 'blasts:N' (N foes slain by kegs he set off) or
+ * 'survive' (standing at the end); its own hero, stand, prep and botStep in place of the clip's; card: true keeps the
+ * depth's card its whole time from the 3-2-1 (its tip is how the moment is won), else it is gone by GO. Its id is its
+ * hub:moment tag's (the head, in this order), its goal the line moment.<id with _>.goal (91-reel.lines.json), the tag's
+ * GOAL word for word. The depth is a fresh hero's first visit, built from the scene's own seed; the round's seed picks his
+ * stand among six vetted ones (to reach the waystone, the quietest ways there, far apart, none in a foe's sight at GO and
+ * the waystone shown; by a boss, inside its wake range; by the kegs, the three densest clusters, quiet at the start), and
+ * the place is the same whichever he stands on, so every round of one moment is as fair as the next: tune its hero
+ * (TUNING.md, "Moments"), never the game. Its botStep is the plan a player follows there, for the autopilot to measure
+ * it by (REEL_run, REEL_hunt, REEL_lure: D171).
  * ============================================================================= */
 /** cells whose path distance from (x, y) is lo to hi cells, on ground the autopilot walks, at most maxR away as the crow
  *  flies and clear of solid things: k of them spread across the list, nearest first, each facing (x, y) */
@@ -51998,14 +52070,132 @@ function REEL_sees(L0, h, x, y) {
 }
 /** the clips' heroes: the Wanderer unless named (TUNING.md, "Clips") */
 const REEL_W = (level, ilvl, rarity, o) => Object.assign({ character: 'wanderer', level, ilvl, rarity }, o);
+/** a moment's depth with only its boss: every other foe gone (a fight of its own) */
+function REEL_alone() { const B = ED.boss; ED.foes.length = 0; if (B) ED.foes.push(B); }
+/** no foe within r of (x, y) (but a boss): a place a moment starts quiet */
+function REEL_shoo(x, y, r) { for (let i = ED.foes.length - 1; i >= 0; i--) { const m = ED.foes[i]; if (!m.boss && Math.hypot(m.x - x, m.y - y) < r) ED.foes.splice(i, 1); } }
+/** a moment to reach the waystone, as a player runs it (its botStep, the autopilot at the controls): straight for the
+ *  waystone along a field of its own, round walls and gaps, easing in over its last steps (ice slides on); the
+ *  autopilot's rolls kept, and its blows only at a foe in the way (at arm's length, ahead of him) or while he has come
+ *  no closer for over half a second (a doorway held), never a step after a foe elsewhere; held a second, he steps round
+ *  it, a side at a time, and past one and a half rolls by; a swing he is in finishes */
+function REEL_run(c, h, I, dt) {
+  const L0 = ED.L, e = L0.exit; if (!e) return;
+  if (!c.run || c.run.map !== L0.map) { c.run = new E.FlowField(L0.map); c.run.update(e.x, e.y); c.rr = { best: Infinity, t: 0, side: 1 }; }
+  const R = c.rr, d = Math.hypot(e.x - h.x, e.y - h.y), pd = c.run.d[Math.floor(h.y / T16) * L0.map.w + Math.floor(h.x / T16)];
+  if (pd < R.best) { R.best = pd; R.t = 0; } else if (d > 12) R.t += dt || 0;
+  if (I._p.dodge || (h.act && !(h.act.free || h.act.cancel === 'skill'))) return;
+  let mv = d < 22 ? [(e.x - h.x) / (d || 1), (e.y - h.y) / (d || 1)] : c.run.dir(h.x, h.y, e.x, e.y); const k = d < 16 ? Math.max(.25, d / 16) : 1;
+  if (!(mv[0] || mv[1])) return;
+  const block = ED.foes.find(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < (m.r || 5) + 14 && (m.x - h.x) * mv[0] + (m.y - h.y) * mv[1] > 0);
+  if (block) I.aimAt = [block.x, block.y];
+  else if (R.t < .6) { for (const a of SLOT_ACTS) { I._p[a] = false; I._d[a] = false; } I.aimAt = [h.x + mv[0] * 30 + .01, h.y + mv[1] * 30]; }
+  if (R.t > 1) {   // held: round it, then past it
+    const a = botSafeDir(h, Math.atan2(mv[1], mv[0]) + R.side * 1.2, 30); mv = [Math.cos(a), Math.sin(a)];
+    if (R.t > 1.5) { R.t = 0; R.best = pd; R.side = -R.side; if (h.dodges > 0 && h.dodgeT <= 0) { I.worldMove = mv; I.press('dodge'); return; } }
+  }
+  I.worldMove = [mv[0] * k, mv[1] * k];
+}
+/** how far round a stand to reach the waystone no foe stands at the start: a foe sees a hero who stands still at 150
+ *  (AI.aware, at the shipped sight: the set-up is the same on every copy, whatever a player's own knobs) and an idle one
+ *  strolls up to 34 from its post (AI.idle), so one beyond this never finds him while he gets his bearings */
+const REEL_QUIET = 190;
+/** a moment to reach the waystone's stands: cells lo to hi steps from it on ground the autopilot walks, clear of solid
+ *  things, whose shortest way there passes the fewest foes as the depth starts (those within 40 of it and further than
+ *  REEL_QUIET from the cell: the prep clears the nearer, REEL_way): the quietest third of them (and every cell as quiet
+ *  as the last of it), k taken six cells apart or more (the quietest, then those nearest it; closer only where too few
+ *  are), nearest first, each facing the waystone. So the round's seed moves where he starts, not by a step, and the
+ *  stands keep together enough that clearing round them leaves the depth most of its foes */
+function REEL_ways(L0, lo, hi, k = 6) {
+  const e = L0.exit; if (!e) return [];
+  const M = L0.map, W = M.w, F = new E.FlowField(M); F.update(e.x, e.y);
+  const foes = ED.foes.filter(m => m.alive && !m.boss), out = [];
+  for (let cy = 0; cy < M.h; cy++) for (let cx = 0; cx < W; cx++) {
+    const i = cy * W + cx, d = F.d[i]; if (d < lo || d > hi) continue;
+    const x = (cx + .5) * T16, y = (cy + .5) * T16; if (!botWalkable(L0, x, y) || L0.things.some(t => t.solid && !t.dead && Math.hypot(t.x - x, t.y - y) < (t.r || 5) + 7)) continue;
+    const met = new Set(); let j = i;
+    for (let n = 0; n < hi + 2 && F.d[j] > 0; n++) {   // (down the field, a step at a time)
+      const px0 = (j % W + .5) * T16, py0 = ((j / W | 0) + .5) * T16; for (const m of foes) if (Math.abs(m.x - px0) < 40 && Math.abs(m.y - py0) < 40 && Math.hypot(m.x - px0, m.y - py0) < 40 && Math.hypot(m.x - x, m.y - y) >= REEL_QUIET) met.add(m);
+      const jx = j % W, jy = j / W | 0; let nx = -1;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = (jy + dy) * W + jx + dx; if (jx + dx >= 0 && jx + dx < W && jy + dy >= 0 && jy + dy < M.h && F.d[q] < F.d[j] && (nx < 0 || F.d[q] < F.d[nx])) nx = q; }
+      if (nx < 0) break; j = nx;
+    }
+    out.push({ d, i, x, y, n: met.size });
+  }
+  if (!out.length) return [];
+  out.sort((a, b) => a.n - b.n || a.d - b.d || a.i - b.i);
+  const most = out[Math.min(out.length, Math.max(k, Math.ceil(out.length / 3))) - 1].n, q0 = out[0], pick = [];
+  const calm = out.filter(o => o.n <= most).sort((a, b) => Math.hypot(a.x - q0.x, a.y - q0.y) - Math.hypot(b.x - q0.x, b.y - q0.y) || a.i - b.i);
+  for (let gap = 6 * T16; pick.length < Math.min(k, calm.length) && gap >= 1; gap /= 2)
+    for (const q of calm) if (pick.length < k && !pick.includes(q) && pick.every(p => Math.hypot(p.x - q.x, p.y - q.y) >= gap)) pick.push(q);
+  return pick.sort((a, b) => a.d - b.d || a.i - b.i).map(q => ({ x: q.x, y: q.y, facing: Math.atan2(e.y - q.y, e.x - q.x) }));
+}
+/** a moment to defeat its boss, as a player fights it (its botStep): the autopilot never gives up on the boss (it sets
+ *  aside for 25 s a foe it has chased 9 s without a blow: the Brood Mother out of reach on her web) */
+function REEL_hunt(c, h) { if (c.boss && h.bot.ignore) h.bot.ignore.delete(c.boss); }
+/** a moment to reach the waystone (its prep): no foe on its rune circle (within 90; they come, from the depth round it)
+ *  nor within REEL_QUIET of any of its stands, so none finds him at GO whichever he stands on, and the depth is the same
+ *  whichever that is; the waystone known from the start (its cell seen, as by a player who has glimpsed it: the HUD's
+ *  arrow at the screen's edge and the minimap show the way from the 3-2-1 on) */
+function REEL_way(L0, h, c) {
+  const e = L0.exit; if (!e) return;
+  REEL_shoo(e.x, e.y, 90); for (const s of (c && c.stands) || []) REEL_shoo(s.x, s.y, REEL_QUIET);
+  reveal(L0, e, 2);
+}
+/** the n densest clusters of a kind (each the thing with the most others within r, none within 2r of one taken) */
+function REEL_clusters(L0, kind, r, n) {
+  const T = L0.things.filter(t => t.kind === kind && !t.dead), sc = T.map(t => [t, T.filter(u => u !== t && Math.hypot(u.x - t.x, u.y - t.y) < r).length]).sort((a, b) => b[1] - a[1]), out = [];
+  for (const [t] of sc) { if (out.length >= n) break; if (!out.some(o => Math.hypot(o.x - t.x, o.y - t.y) < r * 2)) out.push(t); }
+  return out;
+}
+/** a moment's kegs keep who set them off: a keg his hit lit is his, and so is one his kegs' blast lit; one a foe struck
+ *  (the game lights it in the hero's name: 45-mechanics-core.js) or one such a keg lit is no one's. While a keg of his
+ *  goes up c.heroBlast is true, and the foes its blast slays count (91-attract.js); the kegs play as ever */
+function REEL_mine(L0, c) {
+  for (const k of L0.things) {
+    if (k.kind !== 'keg') continue;
+    const hit0 = k.onHit, up0 = k.update;
+    k.onHit = function (hit) { if (this.fuse < 0) this.mine = c.heroBlast !== undefined ? c.heroBlast : !!(hit && hit.src && hit.src.team === 'hero'); return hit0.call(this, hit); };
+    k.update = function (dt, L1) { const was = c.heroBlast; c.heroBlast = !!this.mine; try { return up0.call(this, dt, L1); } finally { c.heroBlast = was; } };
+  }
+}
+/** the Powder Vaults' moment as a player plays it (its botStep): the cluster he stands by kept between him and the foes
+ *  coming (30 units off its far side), no blow of his own but at a foe at arm's length (his own kills count for
+ *  nothing); once enough of them stand in it (all he still needs, or most of those coming; one, past 18 s) an Ember
+ *  Bolt at a keg of it sets it off (the clip's own shot, its botStep); a cluster gone, the nearest kegs left (two or more
+ *  together) */
+function REEL_lure(c, h, I, dt) {
+  const L0 = ED.L, live = k => !k.dead && !(k.fuse >= 0), kegs = L0.things.filter(t => t.kind === 'keg' && live(t));
+  if (!c.lc || !c.lc.some(live)) {
+    let t0 = null, bd = 1e9; for (const t of kegs) { const d = Math.hypot(t.x - h.x, t.y - h.y); if (d < bd && kegs.some(u => u !== t && Math.hypot(u.x - t.x, u.y - t.y) < 40)) { bd = d; t0 = t; } }
+    c.lc = t0 ? kegs.filter(u => Math.hypot(u.x - t0.x, u.y - t0.y) < 40) : [];
+  }
+  const K = c.lc.filter(live), kx = K.reduce((a, k) => a + k.x, 0) / (K.length || 1), ky = K.reduce((a, k) => a + k.y, 0) / (K.length || 1);
+  const F = ED.foes.filter(m => m.alive && m.team === 'foe' && Math.hypot(m.x - kx, m.y - ky) < 220), win = +String(c.S.moment.win).slice(7);
+  const inIt = F.filter(m => K.some(k => Math.hypot(m.x - k.x, m.y - k.y) < 30)).length, need = c.t > 18 ? 1 : Math.max(1, Math.min(win - c.blasts, Math.ceil(F.length * .6)));
+  c.kegs = inIt >= need ? K : [];   // (the shot waits for them)
+  if (K.length && !I._p.dodge && !(h.act && !(h.act.free || h.act.cancel === 'skill'))) {
+    let ax = h.x - kx, ay = h.y - ky;   // (no foe coming: he keeps his side of it)
+    if (F.length) { ax = kx - F.reduce((a, m) => a + m.x, 0) / F.length; ay = ky - F.reduce((a, m) => a + m.y, 0) / F.length; }
+    const al = Math.hypot(ax, ay) || 1, px0 = kx + ax / al * 30, py0 = ky + ay / al * 30, d = Math.hypot(px0 - h.x, py0 - h.y);
+    let mv = [0, 0];
+    if (d > 6 && botWalkable(L0, px0, py0)) {
+      if (d < 40) mv = [(px0 - h.x) / d, (py0 - h.y) / d];
+      else { if (!c.lf || c.lf.map !== L0.map) c.lf = new E.FlowField(L0.map); c.lf.update(px0, py0); mv = c.lf.dir(h.x, h.y, px0, py0); }
+    }
+    const close = ED.foes.find(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < (m.r || 5) + 12);
+    for (const a of SLOT_ACTS) if (a !== 's0' || !close) { I._p[a] = false; I._d[a] = false; }   // (a foe at arm's length: the basic blow only, never a leap away)
+    I.worldMove = mv; I.aimAt = close ? [close.x, close.y] : [kx, ky];
+  }
+  REG.scene['powder-vaults'].botStep(c, h, I, dt);   // (the shot: the clip's own)
+}
+/** the Powder Vaults' plan: the Ember Bolt he casts at a keg (botStep) is known once it has gone */
+function REEL_kegShot(h, c) { BUS.on('skill', e => { if (e.h === h && e.id === 'ember' && c.keg) { c.shot = c.keg; c.keg = null; c.kegT = .8; c.bolts = (c.bolts || 0) + 1; } }, 'level'); }
 
 // 1. THE POWDER VAULTS (depth 1): kegs, and the hero lighting them with an Ember Bolt as foes pass by one
 def('scene', 'powder-vaults', { at: 'level', depth: 1, hero: REEL_W(6, 3, [1, 2]), shot: 10,
   stand: L0 => { const k = REEL_cluster(L0, 'keg', 40); return k ? REEL_band(L0, k.x, k.y, 3, 4) : []; },
-  prep(L0, h, c) {
-    REEL_aware(L0, h.x, h.y, 2);
-    BUS.on('skill', e => { if (e.h === h && e.id === 'ember' && c.keg) { c.shot = c.keg; c.keg = null; c.kegT = .8; c.bolts = (c.bolts || 0) + 1; } }, 'level');
-  },
+  prep(L0, h, c) { REEL_aware(L0, h.x, h.y, 2); REEL_kegShot(h, c); },
   // a keg in sight within 160, a foe by it and none between: once he can act, the Ember Bolt goes alone (the
   // autopilot's own presses wait that step) until it has, or 1.5 s pass; while it winds up he stands, aimed from the
   // hand that throws it (the bolt leaves from there, and the autopilot would turn him to its own foe)
@@ -52016,14 +52206,20 @@ def('scene', 'powder-vaults', { at: 'level', depth: 1, hero: REEL_W(6, 3, [1, 2]
     if ((c.kegT = (c.kegT || 0) - dt) > 0) return;
     const ok = k => k && !k.dead && !(k.fuse >= 0) && Math.hypot(k.x - h.x, k.y - h.y) <= 160 && REEL_sees(L0, h, k.x, k.y);
     let k = ok(c.keg) ? c.keg : null;
-    if (!k) for (const t of L0.things) if (t.kind === 'keg' && ok(t) && REEL_clear(h, t.x, t.y) && ED.foes.some(m => m.alive && Math.hypot(m.x - t.x, m.y - t.y) < 30)) { k = t; break; }
+    if (!k) for (const t of c.kegs || L0.things) if (t.kind === 'keg' && ok(t) && REEL_clear(h, t.x, t.y) && ED.foes.some(m => m.alive && Math.hypot(m.x - t.x, m.y - t.y) < 30)) { k = t; break; }   // (c.kegs: the moment's, only those, once it is time)
     if (!k) { c.keg = null; return; }
     if (c.keg !== k) { c.keg = k; c.kegAt = c.t; }
     if (c.t - c.kegAt > 1.5) { c.keg = null; c.kegT = .5; return; }
     if ((h.act && !(h.act.free || h.act.cancel === 'skill')) || !REEL_clear(h, k.x, k.y)) return;
     hold(k); I.press(SLOT_ACTS[s]); I._d[SLOT_ACTS[s]] = true;
   },
-  clip: { secs: 26, plan: 'fight' } });
+  clip: { secs: 26, plan: 'fight' },
+  // the moment: six foes blown up in 30 s, from a stand by one of the three densest clusters, its three nearest packs coming
+  moment: { verb: 'destroy', secs: 30, win: 'blasts:6', hero: REEL_W(3), botStep: REEL_lure, card: true,   // (the depth's card: lure them to the kegs)
+    stand: L0 => REEL_clusters(L0, 'keg', 40, 3).flatMap(k => REEL_band(L0, k.x, k.y, 2, 3, 2)),
+    // (the three clusters quiet at the start, whichever he stands by: a pack has to be brought to the kegs, the mechanic's
+    // own tip, or a strike at GO would take it standing there)
+    prep(L0, h, c) { for (const k of REEL_clusters(L0, 'keg', 40, 3)) REEL_shoo(k.x, k.y, 70); REEL_aware(L0, h.x, h.y, 3); REEL_kegShot(h, c); REEL_mine(L0, c); } } });
 // 2. THE LANTERN QUARTER (Emberhold) and the town at work: from the forge (Harrow at his anvil) past the waystone, Cobb's
 //    stall and Seren's tower to the archway, up the lane of lamps, a pause at each house's door, and there he stays
 /** the town's places the clip walks by: the anvil, the waystone, the stall, the tower (null where one is missing) */
@@ -52042,10 +52238,13 @@ def('scene', 'lantern-quarter', { at: 'town', data: { arrive: 'quarter' }, hero:
 // 3. THE SUNDERED BRIDGES (depth 3): across the islands to the waystone
 def('scene', 'sundered-bridges', { at: 'level', depth: 3, hero: REEL_W(10, 5), shot: 12,
   stand: L0 => L0.exit ? REEL_band(L0, L0.exit.x, L0.exit.y, 40, 50) : [],
-  clip: { secs: 28, plan: 'exit' } });
+  clip: { secs: 28, plan: 'exit' },
+  moment: { verb: 'reach', secs: 30, win: 'waystone', hero: REEL_W(7, 4), prep: REEL_way, botStep: REEL_run,
+    stand: L0 => REEL_ways(L0, 52, 64) } });   // (no cell of the depth is further than 63 steps from it)
 // 4. THE MOLTEN THRONE (depth 5): the Cinder King
 def('scene', 'molten-throne', { at: 'level', depth: 5, hero: REEL_W(16, 8, [2, 3]), shot: 14, stand: REEL_boss,
-  clip: { secs: 32, plan: 'fight', pace: [[4, 1], [24, 0]] } });
+  clip: { secs: 32, plan: 'fight', pace: [[4, 1], [24, 0]] },
+  moment: { verb: 'defeat', secs: 60, win: 'boss', hero: REEL_W(7, 4, [1, 2]), stand: REEL_boss, prep: REEL_alone, botStep: REEL_hunt } });   // (the King wakes at GO: he stands in his wake range)
 // 5. THE PROVING GROUNDS: spells and loot, from wave 3 (42 foes), loot x4: a Blink into the pack, then Frost Nova,
 //    Bladestorm, Void Rift and Meteor in turn, all at rank 5 (no Chain Lightning: from afar it took the packs before
 //    they came near); a wave follows the last foe's fall at once
@@ -52059,7 +52258,10 @@ def('scene', 'proving-grounds', { at: 'proving', diff: { loot: 4 }, shot: 16,
 def('scene', 'brood-warrens', { at: 'level', depth: 7, hero: REEL_W(14, 7, [1, 2], { skills: ['blade', 'whirlwind', 'cleave', 'leap', 'uppercut', 'kick'] }), shot: 12,
   stand: L0 => { const n = REEL_near(L0, 'nest', L0.w * T16 / 2, L0.h * T16 / 2); return n ? REEL_band(L0, n.x, n.y, 3, 4) : []; },
   prep(L0, h) { REEL_aware(L0, h.x, h.y, 0, 240); },
-  clip: { secs: 26, plan: 'fight' } });
+  clip: { secs: 26, plan: 'fight' },
+  moment: { verb: 'survive', secs: 30, win: 'survive', hero: REEL_W(9, 0, null, { potions: 2 }),
+    stand: L0 => { const n = REEL_near(L0, 'nest', L0.w * T16 / 2, L0.h * T16 / 2); return n ? REEL_band(L0, n.x, n.y, 2, 3) : []; },
+    prep(L0, h) { REEL_aware(L0, h.x, h.y, 0, 240); } } });
 // 7. CODEX in the Stilled Clockworks (depth 9): in a time well, two packs coming
 def('scene', 'codex', { at: 'level', depth: 9, hero: { character: 'codex', level: 16, ilvl: 8, rarity: [1, 2] }, shot: 12,
   stand: L0 => { const w = REEL_near(L0, 'MKB_well' /* not words */, L0.start.x, L0.start.y); return w ? REEL_band(L0, w.x, w.y, 1, 2) : []; },
@@ -52067,6 +52269,8 @@ def('scene', 'codex', { at: 'level', depth: 9, hero: { character: 'codex', level
   clip: { secs: 26, plan: 'fight' } });
 // 8. THE RIME DEEP (depth 6): a rime crystal struck as a pack gathers round it, freezing it solid
 def('scene', 'rime-deep', { at: 'level', depth: 6, hero: REEL_W(12, 6), shot: 10,
+  moment: { verb: 'reach', secs: 25, win: 'waystone', hero: REEL_W(12, 6), prep: REEL_way, botStep: REEL_run,
+    stand: L0 => REEL_ways(L0, 26, 34) },
   stand: L0 => { const c = REEL_rime(L0); return c ? REEL_band(L0, c.x, c.y, 2, 3) : []; },
   prep(L0, h, c) { const r = REEL_rime(L0); if (r) REEL_aware(L0, r.x, r.y, 1); },
   botStep(c, h, I) {
@@ -52081,19 +52285,23 @@ def('scene', 'rime-deep', { at: 'level', depth: 6, hero: REEL_W(12, 6), shot: 10
 function REEL_rime(L0) { let best = null, bd = 1e9; for (const t of L0.things) if (t.kind === 'rime' && !t.dead) for (const m of ED.foes) if (m.alive && !m.boss) { const d = Math.hypot(m.x - t.x, m.y - t.y); if (d < bd) { bd = d; best = t; } } return best; }
 // 9. THE WEBBED LAIR (depth 10): the Brood Mother, against thrown blades, a Leap, Frost Nova, a war cry and the Echo
 def('scene', 'webbed-lair', { at: 'level', depth: 10, hero: REEL_W(24, 12, [2, 3], { skills: ['blade', 'bladethrow', 'leap', 'frostnova', 'warcry', 'echo'] }), shot: 14, stand: REEL_boss,
-  clip: { secs: 32, plan: 'fight', pace: [[4, 1], [24, 0]] } });
+  clip: { secs: 32, plan: 'fight', pace: [[4, 1], [24, 0]] },
+  moment: { verb: 'defeat', secs: 60, win: 'boss', hero: REEL_W(14, 11, [2, 2]), stand: REEL_boss, prep: REEL_alone, botStep: REEL_hunt } });   // (less life, the same gear: her blows tell)
 // 10. THE HOWLING GALLERIES (depth 4): by the gale vent nearest the start, its pack coming down the wind
 def('scene', 'howling-galleries', { at: 'level', depth: 4, hero: REEL_W(10, 5), shot: 10,
   stand: L0 => { const v = REEL_near(L0, 'galevent', L0.start.x, L0.start.y); return v ? REEL_band(L0, v.x, v.y, 2, 3) : []; },
   prep(L0, h) { REEL_aware(L0, h.x, h.y, 1); },
-  clip: { secs: 26, plan: 'fight' } });
+  clip: { secs: 26, plan: 'fight' },
+  moment: { verb: 'reach', secs: 30, win: 'waystone', hero: REEL_W(8, 4), prep: REEL_way, botStep: REEL_run,
+    stand: L0 => REEL_ways(L0, 40, 50) } });
 // 11. DAN in the Crimson Rush (depth 12): from the depth's start, the nearest packs coming
 def('scene', 'dan', { at: 'level', depth: 12, hero: { character: 'dan', level: 22, ilvl: 11, rarity: [1, 2] }, shot: 12,
   prep(L0, h) { REEL_aware(L0, h.x, h.y, 2); },
   clip: { secs: 28, plan: 'fight' } });
 // 12. THE SHUDDERING DESCENT (depth 15): the Deep Wyrm
 def('scene', 'shuddering-descent', { at: 'level', depth: 15, hero: REEL_W(30, 16, [2, 3]), shot: 14, stand: REEL_boss,
-  clip: { secs: 32, plan: 'fight', pace: [[4, 1], [24, 0]] } });
+  clip: { secs: 32, plan: 'fight', pace: [[4, 1], [24, 0]] },
+  moment: { verb: 'survive', secs: 30, win: 'survive', hero: REEL_W(17, 9), stand: REEL_boss, prep() {} } });   // (the Wyrm wakes at GO: he stands in its wake range)
 
 /* =============================================================================
  * THE GALLERY: the animation showcase (title menu > GALLERY, or #gallery)
@@ -52961,19 +53169,34 @@ if (DS) game.hook('input', dt => {
  * (hubGhosts, hubDrawGhosts, hubGhostNames), a dot on the minimap: in the world's depth order but no part of it (in no
  * list of ED's: nothing hits, blocks, targets or hears it); a frame its body cannot take hides that ghost, never this
  * copy's world. The chips say the depth each is on, ✓ once done (hubMarks).
- * Its words are lines (98-hub.lines.json: round.*). DESIGN.md, Sessions (52in1); TUNING.md, The round.
- * Test flags (D158, D160): ?hubtest=round&seed=S plays a round offline (E.Hub's local round), bot turns the autopilot on
- * at GO, echo (outside a session) draws the hero's own frames a second behind as a ghost; ?hubgoal=N ends the Descent at
- * depth N (a depth with no boss finishes at its waystone).
+ * A round of moments (Part F) is three short scenes, the page loaded afresh for each: the welcome names one (a scene of
+ * 91-reel.js with a moment), and it opens straight into it (sceneStart, 91-attract.js): its depth as a fresh hero's first
+ * visit (ED.seedTag ''), its foes and the spec's hero built from the scene's own seed, the same every round, his stand
+ * chosen among the vetted by HUB.rng(id) (the same on every copy), ready once he stands. momentStep holds its rules each step (a fall fails it; the waystone, the boss's fall or the
+ * blasts clear it; at the limit a survive moment is cleared, the rest failed), momentEnd sends result({ won }) once, and
+ * momentHud draws the 3-2-1, its goal, the time left, a count's progress and CLEARED or FAILED.
+ * Its words are lines (98-hub.lines.json: round.*; a moment's goal and progress, 91-reel.lines.json: moment.*).
+ * DESIGN.md, Sessions (52in1); TUNING.md, The round and Moments.
+ * Test flags (D158, D160, D169): ?hubtest=round&seed=S plays a round offline (E.Hub's local round), bot turns the
+ * autopilot on at GO, echo (outside a session) draws the hero's own frames a second behind as a ghost; ?hubgoal=N ends the
+ * Descent at depth N (a depth with no boss finishes at its waystone); ?moment=ID[&seed=S][&limit=L] plays one moment
+ * offline (its seconds from &limit, else its hub:moment tag, else 30; seed 1 unless named).
  * ============================================================================= */
 const ROUND_TO = 5, ROUND_RISE = 3, ROUND_HERO = { character: 'wanderer', level: 1 };   // (measured: TUNING.md, The round)
 const ROUND_DONE_ACTS = SLOT_ACTS.concat(['dodge', 'potion', 'interact']);   // the presses dropped once this copy is done (those that act in the world)
 const HUB_TEST = new Set((qs.get('hubtest') || '').split(',').filter(Boolean)), HUB_GOAL = (+qs.get('hubgoal') | 0) > 0 ? +qs.get('hubgoal') | 0 : ROUND_TO;
 const HUB_WAIT = HUB.active;   // the page opened in a session: it waits in the hub scene for the welcome
 /** ?hubtest=round&seed=S: a round played offline (E.Hub's local round: the welcome at once, the start .5 s after ready,
- *  the limit the hub would give, 1.5 x hub:session-minutes), else null. 00-core.js's join calls it before this file's
- *  consts are set: it reads only qs and the head */
+ *  the limit the hub would give, 1.5 x hub:session-minutes); ?moment=ID[&seed=S][&limit=L]: one moment offline, in
+ *  moments mode (its seconds &limit, else its hub:moment tag's, else 30; seed 1 unless named); else null. 00-core.js's
+ *  join calls it before this file's consts are set (REG is not there yet either): it reads only qs and the head */
 function hubLocal() {
+  const mo = qs.get('moment');
+  if (mo) {
+    let lim = +qs.get('limit');
+    if (!(lim > 0) && typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') for (const el of document.querySelectorAll('meta[name="hub:moment"]')) { const w = String(el.getAttribute('content') || '').trim().split(/\s+/); if (w[0] === mo) lim = +w[2]; }
+    return { seed: (+qs.get('seed') || 1) >>> 0, mode: 'moments', moment: mo, limit: lim > 0 ? lim : 30 };
+  }
   if (!(qs.get('hubtest') || '').split(',').includes('round')) return null;
   const el = typeof document !== 'undefined' && document.querySelector ? document.querySelector('meta[name="hub:session-minutes"]') : null, mins = el ? +el.getAttribute('content') : 0;
   return { seed: (+qs.get('seed') || 0) >>> 0, mode: 'parallel', limit: mins > 0 ? Math.min(900, mins * 90) : 300 };
@@ -52996,11 +53219,29 @@ function hubHero() {
   computeStats(h); h.hp = h.maxHp; h.ember = h.maxEmber; h.potions = h.maxPotions;
   return h;
 }
-/** the welcome: the round's state, its depths' seed, its hero, then depth 1 (a go in the boot waits for it to end); null,
- *  no hub after all (the client stood alone after 10 s): Emberdeep as on its own, from its title */
+/** a round's state on this copy (ED.round): done (its result is in), timeUp, at and stop (the hub's clock at the finish
+ *  and where the clock stopped), game (the world's seconds), falls, kills, foes0 (the depth's foes at its start), best
+ *  (the score, never falling), cd (the 3-2-1's last tick), fp and fps (the starts' fingerprints), boss (the Descent ends
+ *  at a boss), moment (a moment's id, else null) and won (a moment's outcome) */
+function hubRoundState() { return { seed: HUB.seed, done: false, timeUp: false, at: 0, stop: 0, game: 0, falls: 0, kills: 0, foes0: 1, best: 0, cd: 0, fp: null, fps: {}, boss: !!(PLAN[HUB_GOAL] && PLAN[HUB_GOAL].boss), moment: null, won: null }; }
+/** the welcome: the round's state, its depths' seed, its hero, then depth 1 (a go in the boot waits for it to end); in a
+ *  round of moments the moment's scene instead, its depth canonical (no seed of the round in it); null, no hub after all
+ *  (the client stood alone after 10 s): Emberdeep as on its own, from its title */
 function hubJoined(info) {
   if (!info) { if (HUB_WAIT) game.go('title'); return; }
-  ED.round = { seed: HUB.seed, done: false, timeUp: false, at: 0, stop: 0, game: 0, falls: 0, kills: 0, foes0: 1, best: 0, cd: 0, fp: null, fps: {}, boss: !!(PLAN[HUB_GOAL] && PLAN[HUB_GOAL].boss) };
+  ED.round = hubRoundState();
+  if (HUB.mode === 'moments') {   // a moment (Part F): its scene, its stand chosen by the round's numbers (91-attract.js sceneScene, 91-reel.js)
+    const id = String(info.moment || ''), S = Object.hasOwn(REG.scene, id) ? REG.scene[id] : null;
+    ED.round.moment = id; ED.seedTag = '';
+    if (!S || !S.moment) {   // (the hub skips this copy; offline, ?moment= named none: the page says so, and which there are, once it has booted)
+      HUB.fail('Emberdeep has no moment "' + id + '"');
+      if (HUB.local) game.after(.2, () => game.fail('?moment=' + id, new Error('Emberdeep has no moment "' + id + '"; its moments: ' + Object.keys(REG.scene).filter(k => REG.scene[k].moment).join(', '))), { keep: true });
+      return;
+    }
+    CHAR.selected = (S.moment.hero || S.hero || {}).character || 'wanderer';
+    sceneStart(id, { moment: true, fade: 0 });
+    return;
+  }
   ED.seedTag = HUB.seedOf('depths') + ':';
   CHAR.selected = ROUND_HERO.character;
   ED.hero = hubSeeded('hero', hubHero);
@@ -53015,7 +53256,8 @@ function hubLevel(S0) {
   return Object.assign({}, S0, {
     enter(o = {}) {
       if (!ED.round) return S0.enter(o);
-      hubSeeded('depth:' + (o.depth || 1), () => S0.enter(o));
+      if (ED.round.moment) S0.enter(o);   // (a moment's depth is built from its own seed: 91-attract.js SCN_seeded)
+      else hubSeeded('depth:' + (o.depth || 1), () => S0.enter(o));
       if (o.round && (HUB.phase === 'card' || HUB.phase === 'joining')) A.stopMusic(0);   // (the hub's card is quiet: the song comes with the 3-2-1)
     },
     update(dt) {
@@ -53033,12 +53275,14 @@ function hubLevel(S0) {
 }
 /** true while the world waits: the hub's card and the 3-2-1 (HUB.now < 0), and after the end. The hero breathes, the
  *  notices run on, the depth's card waits whole until the 3-2-1 (the hub's card lasts as long as it does), each second
- *  of the 3-2-1 ticks (E.Hub drops every press meanwhile) */
+ *  of the 3-2-1 ticks (E.Hub drops every press meanwhile). In a moment the depth's card is gone by GO (its goal says
+ *  what to do, and its seconds are short), but where the card's tip is how the moment is won (its spec's card) */
 function hubGate(dt) {
   if (HUB.now >= 0 && !HUB.ended) return false;
-  const h = ED.hero, R0 = ED.round, n = Math.ceil(-HUB.now);
+  const h = ED.hero, R0 = ED.round, n = Math.ceil(-HUB.now), S = R0 && R0.moment ? REG.scene[R0.moment] : null;
   updateUI(dt);
   if ((HUB.phase === 'card' || HUB.phase === 'joining') && UI.card) UI.cardT = Math.max(UI.cardT, UI.card.dur - .34);   // (shown whole: its fade-in is the first third of a second)
+  else if (S && S.moment && !S.moment.card && HUB.phase === 'countdown' && UI.card) UI.cardT = Math.min(UI.cardT, -HUB.now);   // (fading out in the 3-2-1's last second)
   if (h && h.rig) h.rig.update(dt, h.rigState = { x: h.x, y: h.y, z: h.z, facing: h.facing });
   if (HUB.phase === 'countdown' && n <= 3 && n !== R0.cd) { R0.cd = n; sfx('blip'); }
   return true;
@@ -53050,7 +53294,7 @@ function hubGate(dt) {
  *  each fall left the autopilot falling for good: TUNING.md, The round) */
 function hubFallen() {
   const h = ED.hero, L0 = ED.L, R0 = ED.round;
-  if (!h || !h.dead || !L0 || ED.mode !== 'level' || wallClock() - (h.deadAt || 0) < ROUND_RISE || (h.rig && h.rig.fall < .95)) return;
+  if (R0.moment || !h || !h.dead || !L0 || ED.mode !== 'level' || wallClock() - (h.deadAt || 0) < ROUND_RISE || (h.rig && h.rig.fall < .95)) return;
   const pots = h.potions; reviveHero(h); h.potions = Math.min(pots, h.maxPotions); h.x = L0.start.x; h.y = L0.start.y; h.vx = h.vy = 0;
   if (h.deathZ) { game.setZoom(h.deathZ); h.deathZ = 0; }   // (the fall's push-in let go)
   dropIn(h, 90); h.inv = 2; R0.falls++; game.cam.snap = true;
@@ -53075,8 +53319,13 @@ function hubScore() {
   R0.best = Math.max(R0.best, Math.round((d - 1) * 1000 + within));
   return { score: R0.best, label: TX('round.progress', { depth: NUM(d), count: R0.kills }) };
 }
-/** the outcome at time-up (E.Hub sends it when nothing was): the score and the stats */
-function hubFinal() { return { score: hubScore().score, stats: hubStats() }; }
+/** the outcome at time-up (E.Hub sends it when nothing was): the score and the stats; in a moment, cleared when it is
+ *  one to survive and he stands (the time-up listener has sent it already: this is the net) */
+function hubFinal() {
+  const R0 = ED.round, h = ED.hero;
+  if (R0 && R0.moment) { const S = REG.scene[R0.moment]; return { won: !!(S && S.moment && S.moment.verb === 'survive' && h && h.alive && !h.dead) }; }
+  return { score: hubScore().score, stats: hubStats() };
+}
 /** the result's stats, named in the player's language: depth, kills, falls, level */
 function hubStats() {
   const R0 = ED.round, h = ED.hero, s = {};
@@ -53381,16 +53630,27 @@ function hubMarks() {
     return (p.id === HUB.me ? R0.done && !R0.timeUp : heard && L.s.ok === 1) ? '✓' : d > 0 ? '▼' + NUM(d) : '';
   });
 }
+/** the 3-2-1 (a number a second), then GO for most of a second, huge in the middle of the screen; where its foot would
+ *  pass room (a moment's goal goes under it, clear of the skill bar) a little higher, then smaller; narrower than the
+ *  screen. Returns the bottom of where it is drawn (what is under it goes there, drawn or not) */
+function hubCount(g, r, room = Infinity) {
+  const now = HUB.now, W = r.W, cx = Math.round(W / 2), y0 = Math.round(r.H * .56);
+  const cd = HUB.phase === 'countdown' && now < 0 && now > -3.5, go = !cd && now >= 0 && now < .8, s = go ? CAPS(TX('round.go')) : NUM(cd ? Math.ceil(-now) : 3);
+  const tall = k => (E.font.covers(s) ? 9 * k : E.font.height(1, { scale: k })) + Math.ceil(k / 2) + 3;   // (the pixel font's digits keep their English height in a language of taller letters)
+  let k = 6, y = y0; while (k > 2 && E.font.width(s, { scale: k }) > W - 16) k--;
+  if (y + tall(k) > room) y = Math.max(y0 - 16, Math.round(room - tall(k)));
+  while (k > 2 && y + tall(k) > room) k--;
+  if (cd || go) E.font.title(g, s, cx, y, { scale: k, colors: go ? ['#e8fff0', '#8fe3a0', '#2a9a5a'] : ['#fff6c8', '#ffd36a', '#e07a2a'], outline: '#1a0c10', depth: Math.ceil(k / 2), depthColor: go ? '#14402a' : '#6a2a1a', align: 'center' });
+  return y + tall(k);
+}
 /** the round's HUD over the world: the clock, the 3-2-1 and GO, a rise's count, the seats' chips, the banner once this
- *  copy is done (in the HUD's frame, under the panels) */
+ *  copy is done (in the HUD's frame, under the panels); a moment's own (momentHud) in a round of moments */
 function hubDraw(r) { r.overlay(g => { const f = HUD_in(g, r); try { hubHud(g, f); } finally { HUD_out(g); } }); }
 function hubHud(g, r) {
   const R0 = ED.round, h = ED.hero, now = HUB.now, W = r.W, H = r.H, cx = Math.round(W / 2), B = ED.boss, O = { align: 'center', shadow: '#05040a', outline: '#0c0818' };
+  if (R0.moment) return momentHud(g, r);
   const top = 8 + HUD_under() + (B && B.alive && !B.dormant ? 20 : 0);
-  // the 3-2-1, then GO for most of a second
-  const big = (s, c, d) => { let k = 6; while (k > 2 && E.font.width(s, { scale: k }) > W - 16) k--; E.font.title(g, s, cx, Math.round(H * .56), { scale: k, colors: c, outline: '#1a0c10', depth: Math.ceil(k / 2), depthColor: d, align: 'center' }); };
-  if (HUB.phase === 'countdown' && now < 0 && now > -3.5) big(NUM(Math.ceil(-now)), ['#fff6c8', '#ffd36a', '#e07a2a'], '#6a2a1a');
-  else if (now >= 0 && now < .8) big(CAPS(TX('round.go')), ['#e8fff0', '#8fe3a0', '#2a9a5a'], '#14402a');
+  hubCount(g, r);
   // the clock: the round's time (frozen once done), in the last minute the time left ("0:59.3 left"), amber
   if (now >= 0) {
     const left = HUB.limit - now, last = HUB.limit > 0 && left <= 60 && !R0.done;
@@ -53434,24 +53694,102 @@ function hubHud(g, r) {
     rows.forEach((s, i) => E.font.text(g, s, cx, y + i * lh, '#ffd36a', O));
   }
 }
+/* ---------- a moment (Part F): its rules each step, its end, its HUD ---------- */
+/** a moment each step (91-attract.js sceneScene.update, after the world's): nothing before GO or once this copy's result
+ *  is in; a fall fails it; the waystone (0.7 s on it), its boss's fall or its blasts (foes slain by kegs he set off:
+ *  91-reel.js) clear it as the spec's win says; at the limit a moment to survive is cleared, any other failed */
+function momentStep(c) {
+  const R0 = ED.round, h = ED.hero; if (!R0 || !R0.moment || R0.done || !HUB.playing || !c || !c.S.moment) return;
+  const M = c.S.moment, win = String(M.win || ''), L0 = ED.L;
+  if (!h || h.dead || !h.alive) return momentEnd(false);
+  if (win === 'waystone' && L0 && L0.exit && L0.exitT > .7) { sfx('portal'); SCN_ascend(h); return momentEnd(true); }
+  if (win === 'boss' && c.bossAt) return momentEnd(true);
+  if (win.startsWith('blasts:') && c.blasts >= +win.slice(7)) return momentEnd(true);
+  if (HUB.limit > 0 && HUB.now >= HUB.limit) return momentEnd(M.verb === 'survive');
+}
+/** this copy's moment is over: cleared or failed, its result sent once (result({ won }): E.Hub puts the hub's clock in as
+ *  its time), the hero untouchable and the clock stopped; the world runs on, the presses that act in it dropped (hubLevel),
+ *  and the waystone of a boss he slew wakes with no word (as at the Descent's finish: the band says it all) */
+function momentEnd(won) {
+  const R0 = ED.round, h = ED.hero, L0 = ED.L; if (!R0 || R0.done) return;
+  R0.done = true; R0.won = !!won; R0.at = R0.stop = Math.max(0, HUB.limit > 0 ? Math.min(HUB.now, HUB.limit) : HUB.now);
+  HUB.result({ won: R0.won });
+  if (h) h.inv = 1e9;
+  if (R0.won && L0 && L0.exit && L0.rec && L0.rec.boss) L0.exit.open = true;
+  sfx(R0.won ? 'chime' : 'blip');
+}
+/** a moment's goal in the player's language (moment.<id with _>.goal, 91-reel.lines.json; in English its hub:moment
+ *  tag's GOAL word for word): its {count} the blasts it asks for, or its seconds */
+function momentGoal(id) {
+  const M = REG.scene[id] && REG.scene[id].moment, w = String((M && M.win) || '');
+  return TX('moment.' + id.replace(/-/g, '_') + '.goal', { count: w.startsWith('blasts:') ? +w.slice(7) : M ? M.secs : 0 });
+}
+/** the seconds of a moment as its clock shows them, counting down (0:24.3) */
+const momentLeft = () => Math.max(0, HUB.limit - Math.max(0, HUB.now));
+/** a moment's HUD: the 3-2-1 and GO, its goal under them until 2 s after GO; top centre the time left (amber in its last
+ *  5 s) and, for a count, how far it is (2 of 6 blown up, never past its goal); once this copy is done a band, CLEARED or
+ *  FAILED, and that the others still play, under him (above a boss's name card shown low). Rows in the player's
+ *  language: taller where the device's letters are (UI_lh, UI_bh) */
+function momentHud(g, r) {
+  const R0 = ED.round, c = ED.staged, M = c && c.S && c.S.moment, now = HUB.now, W = r.W, H = r.H, cx = Math.round(W / 2), B = ED.boss, O = { align: 'center', shadow: '#05040a', outline: '#0c0818' };
+  const top = 8 + HUD_under() + (B && B.alive && !B.dormant ? 20 : 0), lh = UI_lh(E.font.lineHeight());
+  const C = BOS_card, low = !!(C && C.low && C.top !== undefined && game.real - C.t0 <= 3.8);   // (a boss's name card shown low, 36-bosses.js BOS_drawCard: a boss waking at GO)
+  // the 3-2-1 and, under it from the card to 2 s after GO, the goal, the two clear of the skill bar (the count smaller
+  // where they would not fit: a language whose letters are taller); the goal steps aside for a boss's name card shown
+  // low (it names him, where the goal would be)
+  const show = M && now < 2 && !R0.done, goal = show ? CAPS(momentGoal(R0.moment)) : '', gh = show ? E.font.wrap(goal, W - 24).length * E.font.lineHeight() : 0;
+  const foot = hubCount(g, r, (UI.barTop !== undefined ? UI.barTop : H - 24) - 3 - gh);
+  if (show && !low) { const a = now < 1.5 ? 1 : clamp((2 - now) / .5, 0, 1); px.blend(g, a, 'normal', () => E.font.text(g, goal, cx, foot, '#fff2c4', Object.assign({ wrap: W - 24 }, O))); }
+  // the time left, counting down from the moment's seconds; frozen once done
+  let y = top;
+  if (now >= 0 || HUB.phase === 'countdown') {
+    const left = R0.done ? Math.max(0, HUB.limit - R0.stop) : momentLeft(), last = !R0.done && now >= 0 && left <= 5;
+    E.font.text(g, hubClock(left), cx, y, last ? '#ffb347' : '#fff2c4', O); y += lh;
+  }
+  // a count's progress: foes blown up
+  const win = String((M && M.win) || '');
+  if (M && win.startsWith('blasts:') && now >= 0) { const N = +win.slice(7), k = Math.min(c.blasts || 0, N); E.font.text(g, CAPS(TX('moment.powder_vaults.progress', { count: k, goal: NUM(N) })), cx, y, k >= N ? '#8fe3a0' : '#ffd36a', O); y += lh; }   // (one keg's blast may slay more than he still needs: the count stops at its goal)
+  HUB_G.band = (UI.frame.t || 0) + y + 1;
+  // this copy is done: CLEARED or FAILED, and that the others still play
+  if (R0.done) {
+    const parts = [CAPS(TX(R0.won ? 'round.cleared' : 'round.failed'))].concat(HUB.players.filter(p => !p.left).length > 1 && !HUB.ended ? [CAPS(TX('round.waiting'))] : []);
+    const one = parts.join('  •  '), rows = E.font.width(one) <= W - 12 ? [one] : parts, bh = UI_bh(lh);
+    let by = Math.round(Math.min(H * .64, (UI.overBar !== undefined ? UI.overBar : H - 50) - rows.length * bh - 8));   // (under him, over the skill bar's notices; a boss's name card shown high holds the top)
+    if (low) by = Math.min(by, C.top - 4 - rows.length * bh);   // (and over one shown low)
+    px.blend(g, .7, 'normal', () => px.rect(g, 0, by - 4, W, rows.length * bh + 7, '#05040a'));
+    rows.forEach((s, i) => E.font.text(g, s, cx, by + i * bh, R0.won ? '#8fe3a0' : '#ff8a6a', O));
+  }
+}
+
 // the round's listeners (scope 'global': BUS.clear('level') runs at every depth's enter)
 BUS.on('levelStart', e => {
-  const R0 = ED.round; if (!R0) return;
+  const R0 = ED.round; if (!R0 || R0.moment) return;   // (a moment readies once its hero stands: 91-attract.js)
   R0.foes0 = Math.max(1, ED.foes.filter(m => m.alive && m.team === 'foe').length);
   R0.fps[e.L.depth] = hubFingerprint(false);
   if (!R0.fp) { R0.fp = hubFingerprint(true); HUB.ready(); }   // the first depth is built: ready, with no key (the boot and the scenes run on the page's frames, so a page hidden from its load readies once it is first shown)
 });
 BUS.on('kill', e => { if (ED.round && e.tgt && e.tgt.team === 'foe') ED.round.kills++; });
-BUS.on('bossDown', () => { if (ED.round && !ED.round.done && ED.depth === HUB_GOAL) hubFinish(); });
-BUS.on('levelClear', e => { if (ED.round && !ED.round.done && ED.depth === HUB_GOAL && !(e.L.rec && e.L.rec.boss)) hubFinish(); });
+BUS.on('bossDown', e => {
+  const R0 = ED.round, c = ED.staged, h = ED.hero; if (!R0 || R0.done) return;
+  if (!R0.moment) { if (ED.depth === HUB_GOAL) hubFinish(); return; }
+  if (c && c.moment && c.S.moment.win === 'boss' && e.m === c.boss && HUB.playing && h && h.alive && !h.dead) momentEnd(true);   // (as he falls, before the depth wakes its waystone with a word: momentStep is the net)
+});
+BUS.on('levelClear', e => { if (ED.round && !ED.round.done && !ED.round.moment && ED.depth === HUB_GOAL && !(e.L.rec && e.L.rec.boss)) hubFinish(); });
 BUS.on('draw', e => { if (ED.round || HUB_ECHO) hubDrawGhosts(e.r); if (ED.round && !UI.hideHud) hubDraw(e.r); });
 BUS.on('minimap', e => {   // the others on this depth on the minimap: a dot in each seat's colour, where his ghost is drawn
   if (!ED.round && !HUB_ECHO) return;
   for (const G of HUB_G.ghosts.values()) { if (!G.shown || !G.rig || !(G.fade > 0)) continue; const q = e.at(G.rig.x, G.rig.y); if (e.inside(q)) px.rect(e.g, Math.round(q[0]) - 1, Math.round(q[1]) - 1, 2, 2, G.color); }
 });
 HUB.on('start', () => { if (ED.mode === 'level' && ED.L) playSong(ED.L.theme.music || 'deep'); });
-HUB.on('play', () => { if (!ED.round) return; sfx('chime'); if (HUB_TEST.has('bot')) botOn(ED.hero, true); });
-HUB.on('time-up', () => { const R0 = ED.round; if (R0 && !R0.done) { R0.done = true; R0.timeUp = true; R0.stop = Math.min(HUB.now, HUB.limit || HUB.now); if (ED.hero) ED.hero.inv = 1e9; } });
+HUB.on('play', () => {
+  const R0 = ED.round, h = ED.hero; if (!R0) return; sfx('chime');
+  if (HUB_TEST.has('bot') && h) { botOn(h, true); const S = R0.moment && REG.scene[R0.moment]; if (S && S.moment && S.moment.win === 'waystone') h.bot.leave = true; }   // (a moment to reach the waystone: straight there)
+});
+HUB.on('time-up', () => {
+  const R0 = ED.round, h = ED.hero; if (!R0 || R0.done) return;
+  if (R0.moment) { const S = REG.scene[R0.moment]; R0.timeUp = true; momentEnd(!!(S && S.moment && S.moment.verb === 'survive' && h && h.alive && !h.dead)); return; }   // (in the same task as the hub's time-up)
+  R0.done = true; R0.timeUp = true; R0.stop = Math.min(HUB.now, HUB.limit || HUB.now); if (h) h.inv = 1e9;
+});
 
 /* ---------- START: powers listen, the title (or a deep link: #town, #museum, #workshop, #quarter, #check, #at/<key>, a
  * page's way home #<its id>, the hall's old addresses, #depth-7, #proving, #gallery, #gallery/bestiary/husk) ---------- */
@@ -53499,7 +53837,7 @@ game.debug = {
 };
 /* a handle for tools, tests and the curious: window.__ed */
 window.__ed = { TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR, CHARACTERS, CodexRig, charRig, checkRig, CHAR_STATES, CHAR_VIEWS, LOT_dollRig, characterSaveKey, characterOf, selectCharacter, useSlot, skillCtx, skillRank, startGame, loadHeroOrNew, dressHero, reviveHero, game, ED, REG, UI, DIFF, OPT, CONTROL, DEV, actionLabel, applyControls, devTravel, devStep, devSpawn, menuGo, chooseView, resetCamera, applyPixels, BUS, FX, SLOW, slowMo, levelCardInfo, comboAt, spawnMonster, spawnPack, spawnBoss, makeItem, equip, recipe, buildLevel, descend, goTown, TOWN, saveGame, newHero, computeStats, gainXp, dealDamage, heroHit, RNG, GAL, galItems, galOpen, galReset, talk, bot: on => botOn(ED.hero, on !== false), botRun, BOT_RUN,
-  HUB, hub: { fingerprint: hubFingerprint, frame: hubFrame, score: hubScore, stats: hubStats, seeded: hubSeeded, ghosts: hubGhostList, ghostStats: hubGhostStats, marks: hubMarks },
+  HUB, hub: { fingerprint: hubFingerprint, frame: hubFrame, score: hubScore, stats: hubStats, seeded: hubSeeded, ghosts: hubGhostList, ghostStats: hubGhostStats, marks: hubMarks, momentGoal },
   SCN, ATT, sceneStart, attractNext, SCN_fingerprint, ovrSlot, BOSS_SCARS, SAVE_KEYS, PROVE, botWalkable };
 /* the attract mode's clips (attr-10s-v3: a filming tool calls them one at a time): every scene with a clip, in the
    registry's order (91-reel.js), and play(name), which starts one from its first frame whatever is on screen and resolves

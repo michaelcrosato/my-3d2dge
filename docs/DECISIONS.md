@@ -3505,3 +3505,66 @@ An entry:
 - **Why:** a picture of a part of the game is the same picture every time, from an address a tool can open.
 - **Answered:** the Part E design (section 2.5); reversible
 - **Landed in:** v0.149.0
+
+## D169 · 2026-12-14 · Emberdeep's moments: eight scenes, each the same every round but for its stand
+
+- **Principle:** the session protocol (Moments: "Every copy sets the moment up the same"; a new game offers at least
+  five) and the plan's Part F ("tune the moment's hero, never the game")
+- **Call:** eight moments, each a scene of the registry with a `moment` (91-reel.js), its `hub:moment` tag in the head
+  in the registry's order (ID VERB SECONDS GOAL), `moments 1-4` in `hub:multiplayer`, a card goal and length of their
+  own (`hub:session-goal-moments` "Three trials from the depths: clear each in time", `hub:session-minutes-moments` 4:
+  three moments of up to 60 s with their cues and countdowns). A moment's set-up is built from the scene's own seed (its
+  depth as a fresh hero's first visit, `ED.seedTag` '', its foes, its hero), not under the round's `hubSeeded`; the
+  round's numbers choose his stand among six vetted ones (`HUB.rng(id)`) and start the combat rolls
+  (`HUB.seedOf('rnd:' + id)`). So every round of a moment is the one measured, every copy of a round the same, and only
+  where he starts and how the fight rolls change. The hero is the spec's, measured (TUNING.md, Moments). A moment's
+  `prep` may shape its place, the same whichever stand the round picks: the boss alone (as the brief), the three
+  densest keg clusters clear within 70; a moment to reach starts on the quietest ways to the waystone, its six stands
+  six cells apart or more, the waystone's circle clear within 90 and the depth within 190 of every stand (a foe sees a
+  hero standing still at 150 and strolls 34 from its post: none finds one who stops to get his bearings), and the
+  waystone's cell seen from the start, so the HUD's arrow and the minimap show the way as they do once a player has
+  glimpsed it (`REEL_ways`, `REEL_way`). The depth's card is gone by GO (the goal says what to do) but where its tip is
+  how the moment is won (the spec's `card`: the Powder Vaults). The goals say "waystone", the game's word.
+  `?moment=ID[&seed=S][&limit=L]` plays one offline (an ID with no moment says so on the page). Changes
+  from the brief: the build's own seed (under `hubSeeded(id)` a bat's flight drawn on `Math.random` made the layout
+  differ by seed; the protocol's rule holds either way); the band's words `round.cleared` and `round.failed` in 98-hub's
+  own area (DESIGN.md, Words: one area a part; `moment.*` is 91-reel's); the Powder Vaults' GOAL "Blow up 6 foes"
+  (its line's `{count}`, a number in the player's digits) and the survive goals' "30 seconds" a `{count}` too; the
+  heroes, distances and the Powder Vaults' packs as measured; the band under the hero, above a boss's name card shown
+  low (it holds the top when high).
+- **Why:** a moment is fair only if it is the one measured; a seed that moved a pack or a keg would make another moment
+  of the same name, unmeasured.
+- **Answered:** the Part E/F design (section 5) and the plan's Part F; reversible
+- **Landed in:** v0.150.0
+
+## D170 · 2026-12-14 · A moment's blasts count only the kegs the hero set off
+
+- **Principle:** fairness (the brief's risk 9)
+- **Call:** in the Powder Vaults' moment a foe slain by a blast counts while a keg he set off goes up: a keg his hit lit
+  is his, and so is one his kegs' blast lit; one a foe struck (the game lights it in the hero's name,
+  45-mechanics-core.js, and keeps doing so) or one such a keg lit counts for no one (`REEL_mine`, 91-reel.js, and the
+  kill counter in 91-attract.js). The kegs play as ever.
+- **Why:** a hero left alone among a pack that bumps the kegs would be credited with its blasts; measured, a hero left
+  alone now fails every seed with no blast counted.
+- **Answered:** the Part E/F design (section 10, risk 9); reversible
+- **Landed in:** v0.150.0
+
+## D171 · 2026-12-14 · The moments are measured with the autopilot playing each as a player would
+
+- **Principle:** process (the plan's Part F: "its hero is strong enough for the moment to be fair in its seconds")
+- **Call:** a moment's `botStep` is the plan a player follows there, run only when the autopilot plays it (`?hubtest=bot`
+  or a test): to reach, straight for the waystone, striking only what stands in the way, round and past what holds it
+  (`REEL_run`); to defeat, never giving up on the boss (`REEL_hunt`: the autopilot set aside for 25 s a foe it had
+  chased 9 s without a blow, the Brood Mother on her web); the Powder Vaults, the cluster kept between him and the foes
+  and a keg set off once they stand in it (`REEL_lure`). The bars (`node tools/ed-reel-test.mjs --measure`, 12 seeds):
+  a moment to reach, defeat or destroy cleared within three quarters of its seconds in two seeds of three or more and
+  failed by every hero left alone; a moment to survive survived in two of three or more and a hero left alone falling in
+  half or more; and a moment to defeat or survive a fight that costs the autopilot life (its lowest life, the median of
+  the seeds, under 90%: the Brood Mother's hero at 22 kept 95% and is 14 now, the Deep Wyrm's 17). The autopilot's own
+  game outside a moment is untouched.
+- **Why:** the autopilot fighting every foe on the way lost the Rime Deep in every seed although its waystone was 8 s
+  away; what is measured is whether the moment is fair to a player, not whether the depth's AI would wander. And the
+  autopilot steers by a field to the waystone, dodges better than most players and keeps its life: a boss that never
+  touches it is a damage race against a sponge, which the clear rate alone would pass.
+- **Answered:** the plan's Part F; reversible
+- **Landed in:** v0.150.0

@@ -10,7 +10,7 @@
  * ============================================================================= */
 const UI = {
   mouse: { x: -99, y: -99, cx: 0, cy: 0, down: false, active: false, wheel: 0, finger: false, id: null, x0: 0, y0: 0, far: Infinity, up: null },
-  panels: {}, stack: [], hot: [], nextHot: [], tip: null, drag: null, tap: null, hotItem: null, focus: 0, keyNav: false, keyT: -1e9, cardT: 0, card: null, hudLeftW: 0,
+  panels: {}, stack: [], hot: [], nextHot: [], tip: null, drag: null, tap: null, hotItem: null, focus: 0, keyNav: false, keyT: -1e9, cardT: 0, card: null, hudLeftW: 0, barTop: undefined,
   /* the HUD's frame on a phone (screen pixels): l t r b keep it out of the notch, the status bar and the home bar, and
      b lifts the HUD bar over the touch buttons on a screen held upright; barB is how far down the touch buttons at the
      top reach (the minimap, the boss bar and the notices go under them). HUD_layout in 61-controls sets them */
@@ -353,7 +353,7 @@ function drawHudInner(g, r, h) {
     const kb = keys.length > 0 && ((tv && W >= 356) || !corner), gap = kb ? 4 : 2, n = 6, bw = n * SW + (n - 1) * gap + 4, bx = cx - Math.round(bw / 2);   // (a TV's keys under the slots: 2 px more between them)
     const km = i => bx + i * (SW + gap) + (i >= 2 ? 4 : 0) + SW / 2, kf = !kb ? [] : tv ? UI_keyFonts(keys, km, bx - 3, bx + bw + 3) : keys.map(() => ({ font: 'tiny' })), krow = [], ends = [];
     if (kb) keys.forEach((k, i) => { const w = E.font.width(k, kf[i]), l = km(i) - w / 2; let q = 0; while (ends[q] !== undefined && l < ends[q] + 2) q++; ends[q] = l + w; krow[i] = q; });
-    const kbH = kb ? Math.max(1, ends.length) * UI_lh(9) : 0, by = H - 24 - kbH;
+    const kbH = kb ? Math.max(1, ends.length) * UI_lh(9) : 0, by = H - 24 - kbH; UI.barTop = by;   // (UI.barTop: the skill bar's top, which a moment's goal keeps above: 98-hub.js)
     // orbs
     const OR = 17;
     orb(g, 22, H - 22, OR, h.hp / h.maxHp, h.st.poison ? '#6ac03a' : '#d8303a', '#2a0c14');

@@ -15,19 +15,34 @@
  * (hubGhosts, hubDrawGhosts, hubGhostNames), a dot on the minimap: in the world's depth order but no part of it (in no
  * list of ED's: nothing hits, blocks, targets or hears it); a frame its body cannot take hides that ghost, never this
  * copy's world. The chips say the depth each is on, ✓ once done (hubMarks).
- * Its words are lines (98-hub.lines.json: round.*). DESIGN.md, Sessions (52in1); TUNING.md, The round.
- * Test flags (D158, D160): ?hubtest=round&seed=S plays a round offline (E.Hub's local round), bot turns the autopilot on
- * at GO, echo (outside a session) draws the hero's own frames a second behind as a ghost; ?hubgoal=N ends the Descent at
- * depth N (a depth with no boss finishes at its waystone).
+ * A round of moments (Part F) is three short scenes, the page loaded afresh for each: the welcome names one (a scene of
+ * 91-reel.js with a moment), and it opens straight into it (sceneStart, 91-attract.js): its depth as a fresh hero's first
+ * visit (ED.seedTag ''), its foes and the spec's hero built from the scene's own seed, the same every round, his stand
+ * chosen among the vetted by HUB.rng(id) (the same on every copy), ready once he stands. momentStep holds its rules each step (a fall fails it; the waystone, the boss's fall or the
+ * blasts clear it; at the limit a survive moment is cleared, the rest failed), momentEnd sends result({ won }) once, and
+ * momentHud draws the 3-2-1, its goal, the time left, a count's progress and CLEARED or FAILED.
+ * Its words are lines (98-hub.lines.json: round.*; a moment's goal and progress, 91-reel.lines.json: moment.*).
+ * DESIGN.md, Sessions (52in1); TUNING.md, The round and Moments.
+ * Test flags (D158, D160, D169): ?hubtest=round&seed=S plays a round offline (E.Hub's local round), bot turns the
+ * autopilot on at GO, echo (outside a session) draws the hero's own frames a second behind as a ghost; ?hubgoal=N ends the
+ * Descent at depth N (a depth with no boss finishes at its waystone); ?moment=ID[&seed=S][&limit=L] plays one moment
+ * offline (its seconds from &limit, else its hub:moment tag, else 30; seed 1 unless named).
  * ============================================================================= */
 const ROUND_TO = 5, ROUND_RISE = 3, ROUND_HERO = { character: 'wanderer', level: 1 };   // (measured: TUNING.md, The round)
 const ROUND_DONE_ACTS = SLOT_ACTS.concat(['dodge', 'potion', 'interact']);   // the presses dropped once this copy is done (those that act in the world)
 const HUB_TEST = new Set((qs.get('hubtest') || '').split(',').filter(Boolean)), HUB_GOAL = (+qs.get('hubgoal') | 0) > 0 ? +qs.get('hubgoal') | 0 : ROUND_TO;
 const HUB_WAIT = HUB.active;   // the page opened in a session: it waits in the hub scene for the welcome
 /** ?hubtest=round&seed=S: a round played offline (E.Hub's local round: the welcome at once, the start .5 s after ready,
- *  the limit the hub would give, 1.5 x hub:session-minutes), else null. 00-core.js's join calls it before this file's
- *  consts are set: it reads only qs and the head */
+ *  the limit the hub would give, 1.5 x hub:session-minutes); ?moment=ID[&seed=S][&limit=L]: one moment offline, in
+ *  moments mode (its seconds &limit, else its hub:moment tag's, else 30; seed 1 unless named); else null. 00-core.js's
+ *  join calls it before this file's consts are set (REG is not there yet either): it reads only qs and the head */
 function hubLocal() {
+  const mo = qs.get('moment');
+  if (mo) {
+    let lim = +qs.get('limit');
+    if (!(lim > 0) && typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') for (const el of document.querySelectorAll('meta[name="hub:moment"]')) { const w = String(el.getAttribute('content') || '').trim().split(/\s+/); if (w[0] === mo) lim = +w[2]; }
+    return { seed: (+qs.get('seed') || 1) >>> 0, mode: 'moments', moment: mo, limit: lim > 0 ? lim : 30 };
+  }
   if (!(qs.get('hubtest') || '').split(',').includes('round')) return null;
   const el = typeof document !== 'undefined' && document.querySelector ? document.querySelector('meta[name="hub:session-minutes"]') : null, mins = el ? +el.getAttribute('content') : 0;
   return { seed: (+qs.get('seed') || 0) >>> 0, mode: 'parallel', limit: mins > 0 ? Math.min(900, mins * 90) : 300 };
@@ -50,11 +65,29 @@ function hubHero() {
   computeStats(h); h.hp = h.maxHp; h.ember = h.maxEmber; h.potions = h.maxPotions;
   return h;
 }
-/** the welcome: the round's state, its depths' seed, its hero, then depth 1 (a go in the boot waits for it to end); null,
- *  no hub after all (the client stood alone after 10 s): Emberdeep as on its own, from its title */
+/** a round's state on this copy (ED.round): done (its result is in), timeUp, at and stop (the hub's clock at the finish
+ *  and where the clock stopped), game (the world's seconds), falls, kills, foes0 (the depth's foes at its start), best
+ *  (the score, never falling), cd (the 3-2-1's last tick), fp and fps (the starts' fingerprints), boss (the Descent ends
+ *  at a boss), moment (a moment's id, else null) and won (a moment's outcome) */
+function hubRoundState() { return { seed: HUB.seed, done: false, timeUp: false, at: 0, stop: 0, game: 0, falls: 0, kills: 0, foes0: 1, best: 0, cd: 0, fp: null, fps: {}, boss: !!(PLAN[HUB_GOAL] && PLAN[HUB_GOAL].boss), moment: null, won: null }; }
+/** the welcome: the round's state, its depths' seed, its hero, then depth 1 (a go in the boot waits for it to end); in a
+ *  round of moments the moment's scene instead, its depth canonical (no seed of the round in it); null, no hub after all
+ *  (the client stood alone after 10 s): Emberdeep as on its own, from its title */
 function hubJoined(info) {
   if (!info) { if (HUB_WAIT) game.go('title'); return; }
-  ED.round = { seed: HUB.seed, done: false, timeUp: false, at: 0, stop: 0, game: 0, falls: 0, kills: 0, foes0: 1, best: 0, cd: 0, fp: null, fps: {}, boss: !!(PLAN[HUB_GOAL] && PLAN[HUB_GOAL].boss) };
+  ED.round = hubRoundState();
+  if (HUB.mode === 'moments') {   // a moment (Part F): its scene, its stand chosen by the round's numbers (91-attract.js sceneScene, 91-reel.js)
+    const id = String(info.moment || ''), S = Object.hasOwn(REG.scene, id) ? REG.scene[id] : null;
+    ED.round.moment = id; ED.seedTag = '';
+    if (!S || !S.moment) {   // (the hub skips this copy; offline, ?moment= named none: the page says so, and which there are, once it has booted)
+      HUB.fail('Emberdeep has no moment "' + id + '"');
+      if (HUB.local) game.after(.2, () => game.fail('?moment=' + id, new Error('Emberdeep has no moment "' + id + '"; its moments: ' + Object.keys(REG.scene).filter(k => REG.scene[k].moment).join(', '))), { keep: true });
+      return;
+    }
+    CHAR.selected = (S.moment.hero || S.hero || {}).character || 'wanderer';
+    sceneStart(id, { moment: true, fade: 0 });
+    return;
+  }
   ED.seedTag = HUB.seedOf('depths') + ':';
   CHAR.selected = ROUND_HERO.character;
   ED.hero = hubSeeded('hero', hubHero);
@@ -69,7 +102,8 @@ function hubLevel(S0) {
   return Object.assign({}, S0, {
     enter(o = {}) {
       if (!ED.round) return S0.enter(o);
-      hubSeeded('depth:' + (o.depth || 1), () => S0.enter(o));
+      if (ED.round.moment) S0.enter(o);   // (a moment's depth is built from its own seed: 91-attract.js SCN_seeded)
+      else hubSeeded('depth:' + (o.depth || 1), () => S0.enter(o));
       if (o.round && (HUB.phase === 'card' || HUB.phase === 'joining')) A.stopMusic(0);   // (the hub's card is quiet: the song comes with the 3-2-1)
     },
     update(dt) {
@@ -87,12 +121,14 @@ function hubLevel(S0) {
 }
 /** true while the world waits: the hub's card and the 3-2-1 (HUB.now < 0), and after the end. The hero breathes, the
  *  notices run on, the depth's card waits whole until the 3-2-1 (the hub's card lasts as long as it does), each second
- *  of the 3-2-1 ticks (E.Hub drops every press meanwhile) */
+ *  of the 3-2-1 ticks (E.Hub drops every press meanwhile). In a moment the depth's card is gone by GO (its goal says
+ *  what to do, and its seconds are short), but where the card's tip is how the moment is won (its spec's card) */
 function hubGate(dt) {
   if (HUB.now >= 0 && !HUB.ended) return false;
-  const h = ED.hero, R0 = ED.round, n = Math.ceil(-HUB.now);
+  const h = ED.hero, R0 = ED.round, n = Math.ceil(-HUB.now), S = R0 && R0.moment ? REG.scene[R0.moment] : null;
   updateUI(dt);
   if ((HUB.phase === 'card' || HUB.phase === 'joining') && UI.card) UI.cardT = Math.max(UI.cardT, UI.card.dur - .34);   // (shown whole: its fade-in is the first third of a second)
+  else if (S && S.moment && !S.moment.card && HUB.phase === 'countdown' && UI.card) UI.cardT = Math.min(UI.cardT, -HUB.now);   // (fading out in the 3-2-1's last second)
   if (h && h.rig) h.rig.update(dt, h.rigState = { x: h.x, y: h.y, z: h.z, facing: h.facing });
   if (HUB.phase === 'countdown' && n <= 3 && n !== R0.cd) { R0.cd = n; sfx('blip'); }
   return true;
@@ -104,7 +140,7 @@ function hubGate(dt) {
  *  each fall left the autopilot falling for good: TUNING.md, The round) */
 function hubFallen() {
   const h = ED.hero, L0 = ED.L, R0 = ED.round;
-  if (!h || !h.dead || !L0 || ED.mode !== 'level' || wallClock() - (h.deadAt || 0) < ROUND_RISE || (h.rig && h.rig.fall < .95)) return;
+  if (R0.moment || !h || !h.dead || !L0 || ED.mode !== 'level' || wallClock() - (h.deadAt || 0) < ROUND_RISE || (h.rig && h.rig.fall < .95)) return;
   const pots = h.potions; reviveHero(h); h.potions = Math.min(pots, h.maxPotions); h.x = L0.start.x; h.y = L0.start.y; h.vx = h.vy = 0;
   if (h.deathZ) { game.setZoom(h.deathZ); h.deathZ = 0; }   // (the fall's push-in let go)
   dropIn(h, 90); h.inv = 2; R0.falls++; game.cam.snap = true;
@@ -129,8 +165,13 @@ function hubScore() {
   R0.best = Math.max(R0.best, Math.round((d - 1) * 1000 + within));
   return { score: R0.best, label: TX('round.progress', { depth: NUM(d), count: R0.kills }) };
 }
-/** the outcome at time-up (E.Hub sends it when nothing was): the score and the stats */
-function hubFinal() { return { score: hubScore().score, stats: hubStats() }; }
+/** the outcome at time-up (E.Hub sends it when nothing was): the score and the stats; in a moment, cleared when it is
+ *  one to survive and he stands (the time-up listener has sent it already: this is the net) */
+function hubFinal() {
+  const R0 = ED.round, h = ED.hero;
+  if (R0 && R0.moment) { const S = REG.scene[R0.moment]; return { won: !!(S && S.moment && S.moment.verb === 'survive' && h && h.alive && !h.dead) }; }
+  return { score: hubScore().score, stats: hubStats() };
+}
 /** the result's stats, named in the player's language: depth, kills, falls, level */
 function hubStats() {
   const R0 = ED.round, h = ED.hero, s = {};
@@ -435,16 +476,27 @@ function hubMarks() {
     return (p.id === HUB.me ? R0.done && !R0.timeUp : heard && L.s.ok === 1) ? '✓' : d > 0 ? '▼' + NUM(d) : '';
   });
 }
+/** the 3-2-1 (a number a second), then GO for most of a second, huge in the middle of the screen; where its foot would
+ *  pass room (a moment's goal goes under it, clear of the skill bar) a little higher, then smaller; narrower than the
+ *  screen. Returns the bottom of where it is drawn (what is under it goes there, drawn or not) */
+function hubCount(g, r, room = Infinity) {
+  const now = HUB.now, W = r.W, cx = Math.round(W / 2), y0 = Math.round(r.H * .56);
+  const cd = HUB.phase === 'countdown' && now < 0 && now > -3.5, go = !cd && now >= 0 && now < .8, s = go ? CAPS(TX('round.go')) : NUM(cd ? Math.ceil(-now) : 3);
+  const tall = k => (E.font.covers(s) ? 9 * k : E.font.height(1, { scale: k })) + Math.ceil(k / 2) + 3;   // (the pixel font's digits keep their English height in a language of taller letters)
+  let k = 6, y = y0; while (k > 2 && E.font.width(s, { scale: k }) > W - 16) k--;
+  if (y + tall(k) > room) y = Math.max(y0 - 16, Math.round(room - tall(k)));
+  while (k > 2 && y + tall(k) > room) k--;
+  if (cd || go) E.font.title(g, s, cx, y, { scale: k, colors: go ? ['#e8fff0', '#8fe3a0', '#2a9a5a'] : ['#fff6c8', '#ffd36a', '#e07a2a'], outline: '#1a0c10', depth: Math.ceil(k / 2), depthColor: go ? '#14402a' : '#6a2a1a', align: 'center' });
+  return y + tall(k);
+}
 /** the round's HUD over the world: the clock, the 3-2-1 and GO, a rise's count, the seats' chips, the banner once this
- *  copy is done (in the HUD's frame, under the panels) */
+ *  copy is done (in the HUD's frame, under the panels); a moment's own (momentHud) in a round of moments */
 function hubDraw(r) { r.overlay(g => { const f = HUD_in(g, r); try { hubHud(g, f); } finally { HUD_out(g); } }); }
 function hubHud(g, r) {
   const R0 = ED.round, h = ED.hero, now = HUB.now, W = r.W, H = r.H, cx = Math.round(W / 2), B = ED.boss, O = { align: 'center', shadow: '#05040a', outline: '#0c0818' };
+  if (R0.moment) return momentHud(g, r);
   const top = 8 + HUD_under() + (B && B.alive && !B.dormant ? 20 : 0);
-  // the 3-2-1, then GO for most of a second
-  const big = (s, c, d) => { let k = 6; while (k > 2 && E.font.width(s, { scale: k }) > W - 16) k--; E.font.title(g, s, cx, Math.round(H * .56), { scale: k, colors: c, outline: '#1a0c10', depth: Math.ceil(k / 2), depthColor: d, align: 'center' }); };
-  if (HUB.phase === 'countdown' && now < 0 && now > -3.5) big(NUM(Math.ceil(-now)), ['#fff6c8', '#ffd36a', '#e07a2a'], '#6a2a1a');
-  else if (now >= 0 && now < .8) big(CAPS(TX('round.go')), ['#e8fff0', '#8fe3a0', '#2a9a5a'], '#14402a');
+  hubCount(g, r);
   // the clock: the round's time (frozen once done), in the last minute the time left ("0:59.3 left"), amber
   if (now >= 0) {
     const left = HUB.limit - now, last = HUB.limit > 0 && left <= 60 && !R0.done;
@@ -488,21 +540,99 @@ function hubHud(g, r) {
     rows.forEach((s, i) => E.font.text(g, s, cx, y + i * lh, '#ffd36a', O));
   }
 }
+/* ---------- a moment (Part F): its rules each step, its end, its HUD ---------- */
+/** a moment each step (91-attract.js sceneScene.update, after the world's): nothing before GO or once this copy's result
+ *  is in; a fall fails it; the waystone (0.7 s on it), its boss's fall or its blasts (foes slain by kegs he set off:
+ *  91-reel.js) clear it as the spec's win says; at the limit a moment to survive is cleared, any other failed */
+function momentStep(c) {
+  const R0 = ED.round, h = ED.hero; if (!R0 || !R0.moment || R0.done || !HUB.playing || !c || !c.S.moment) return;
+  const M = c.S.moment, win = String(M.win || ''), L0 = ED.L;
+  if (!h || h.dead || !h.alive) return momentEnd(false);
+  if (win === 'waystone' && L0 && L0.exit && L0.exitT > .7) { sfx('portal'); SCN_ascend(h); return momentEnd(true); }
+  if (win === 'boss' && c.bossAt) return momentEnd(true);
+  if (win.startsWith('blasts:') && c.blasts >= +win.slice(7)) return momentEnd(true);
+  if (HUB.limit > 0 && HUB.now >= HUB.limit) return momentEnd(M.verb === 'survive');
+}
+/** this copy's moment is over: cleared or failed, its result sent once (result({ won }): E.Hub puts the hub's clock in as
+ *  its time), the hero untouchable and the clock stopped; the world runs on, the presses that act in it dropped (hubLevel),
+ *  and the waystone of a boss he slew wakes with no word (as at the Descent's finish: the band says it all) */
+function momentEnd(won) {
+  const R0 = ED.round, h = ED.hero, L0 = ED.L; if (!R0 || R0.done) return;
+  R0.done = true; R0.won = !!won; R0.at = R0.stop = Math.max(0, HUB.limit > 0 ? Math.min(HUB.now, HUB.limit) : HUB.now);
+  HUB.result({ won: R0.won });
+  if (h) h.inv = 1e9;
+  if (R0.won && L0 && L0.exit && L0.rec && L0.rec.boss) L0.exit.open = true;
+  sfx(R0.won ? 'chime' : 'blip');
+}
+/** a moment's goal in the player's language (moment.<id with _>.goal, 91-reel.lines.json; in English its hub:moment
+ *  tag's GOAL word for word): its {count} the blasts it asks for, or its seconds */
+function momentGoal(id) {
+  const M = REG.scene[id] && REG.scene[id].moment, w = String((M && M.win) || '');
+  return TX('moment.' + id.replace(/-/g, '_') + '.goal', { count: w.startsWith('blasts:') ? +w.slice(7) : M ? M.secs : 0 });
+}
+/** the seconds of a moment as its clock shows them, counting down (0:24.3) */
+const momentLeft = () => Math.max(0, HUB.limit - Math.max(0, HUB.now));
+/** a moment's HUD: the 3-2-1 and GO, its goal under them until 2 s after GO; top centre the time left (amber in its last
+ *  5 s) and, for a count, how far it is (2 of 6 blown up, never past its goal); once this copy is done a band, CLEARED or
+ *  FAILED, and that the others still play, under him (above a boss's name card shown low). Rows in the player's
+ *  language: taller where the device's letters are (UI_lh, UI_bh) */
+function momentHud(g, r) {
+  const R0 = ED.round, c = ED.staged, M = c && c.S && c.S.moment, now = HUB.now, W = r.W, H = r.H, cx = Math.round(W / 2), B = ED.boss, O = { align: 'center', shadow: '#05040a', outline: '#0c0818' };
+  const top = 8 + HUD_under() + (B && B.alive && !B.dormant ? 20 : 0), lh = UI_lh(E.font.lineHeight());
+  const C = BOS_card, low = !!(C && C.low && C.top !== undefined && game.real - C.t0 <= 3.8);   // (a boss's name card shown low, 36-bosses.js BOS_drawCard: a boss waking at GO)
+  // the 3-2-1 and, under it from the card to 2 s after GO, the goal, the two clear of the skill bar (the count smaller
+  // where they would not fit: a language whose letters are taller); the goal steps aside for a boss's name card shown
+  // low (it names him, where the goal would be)
+  const show = M && now < 2 && !R0.done, goal = show ? CAPS(momentGoal(R0.moment)) : '', gh = show ? E.font.wrap(goal, W - 24).length * E.font.lineHeight() : 0;
+  const foot = hubCount(g, r, (UI.barTop !== undefined ? UI.barTop : H - 24) - 3 - gh);
+  if (show && !low) { const a = now < 1.5 ? 1 : clamp((2 - now) / .5, 0, 1); px.blend(g, a, 'normal', () => E.font.text(g, goal, cx, foot, '#fff2c4', Object.assign({ wrap: W - 24 }, O))); }
+  // the time left, counting down from the moment's seconds; frozen once done
+  let y = top;
+  if (now >= 0 || HUB.phase === 'countdown') {
+    const left = R0.done ? Math.max(0, HUB.limit - R0.stop) : momentLeft(), last = !R0.done && now >= 0 && left <= 5;
+    E.font.text(g, hubClock(left), cx, y, last ? '#ffb347' : '#fff2c4', O); y += lh;
+  }
+  // a count's progress: foes blown up
+  const win = String((M && M.win) || '');
+  if (M && win.startsWith('blasts:') && now >= 0) { const N = +win.slice(7), k = Math.min(c.blasts || 0, N); E.font.text(g, CAPS(TX('moment.powder_vaults.progress', { count: k, goal: NUM(N) })), cx, y, k >= N ? '#8fe3a0' : '#ffd36a', O); y += lh; }   // (one keg's blast may slay more than he still needs: the count stops at its goal)
+  HUB_G.band = (UI.frame.t || 0) + y + 1;
+  // this copy is done: CLEARED or FAILED, and that the others still play
+  if (R0.done) {
+    const parts = [CAPS(TX(R0.won ? 'round.cleared' : 'round.failed'))].concat(HUB.players.filter(p => !p.left).length > 1 && !HUB.ended ? [CAPS(TX('round.waiting'))] : []);
+    const one = parts.join('  •  '), rows = E.font.width(one) <= W - 12 ? [one] : parts, bh = UI_bh(lh);
+    let by = Math.round(Math.min(H * .64, (UI.overBar !== undefined ? UI.overBar : H - 50) - rows.length * bh - 8));   // (under him, over the skill bar's notices; a boss's name card shown high holds the top)
+    if (low) by = Math.min(by, C.top - 4 - rows.length * bh);   // (and over one shown low)
+    px.blend(g, .7, 'normal', () => px.rect(g, 0, by - 4, W, rows.length * bh + 7, '#05040a'));
+    rows.forEach((s, i) => E.font.text(g, s, cx, by + i * bh, R0.won ? '#8fe3a0' : '#ff8a6a', O));
+  }
+}
+
 // the round's listeners (scope 'global': BUS.clear('level') runs at every depth's enter)
 BUS.on('levelStart', e => {
-  const R0 = ED.round; if (!R0) return;
+  const R0 = ED.round; if (!R0 || R0.moment) return;   // (a moment readies once its hero stands: 91-attract.js)
   R0.foes0 = Math.max(1, ED.foes.filter(m => m.alive && m.team === 'foe').length);
   R0.fps[e.L.depth] = hubFingerprint(false);
   if (!R0.fp) { R0.fp = hubFingerprint(true); HUB.ready(); }   // the first depth is built: ready, with no key (the boot and the scenes run on the page's frames, so a page hidden from its load readies once it is first shown)
 });
 BUS.on('kill', e => { if (ED.round && e.tgt && e.tgt.team === 'foe') ED.round.kills++; });
-BUS.on('bossDown', () => { if (ED.round && !ED.round.done && ED.depth === HUB_GOAL) hubFinish(); });
-BUS.on('levelClear', e => { if (ED.round && !ED.round.done && ED.depth === HUB_GOAL && !(e.L.rec && e.L.rec.boss)) hubFinish(); });
+BUS.on('bossDown', e => {
+  const R0 = ED.round, c = ED.staged, h = ED.hero; if (!R0 || R0.done) return;
+  if (!R0.moment) { if (ED.depth === HUB_GOAL) hubFinish(); return; }
+  if (c && c.moment && c.S.moment.win === 'boss' && e.m === c.boss && HUB.playing && h && h.alive && !h.dead) momentEnd(true);   // (as he falls, before the depth wakes its waystone with a word: momentStep is the net)
+});
+BUS.on('levelClear', e => { if (ED.round && !ED.round.done && !ED.round.moment && ED.depth === HUB_GOAL && !(e.L.rec && e.L.rec.boss)) hubFinish(); });
 BUS.on('draw', e => { if (ED.round || HUB_ECHO) hubDrawGhosts(e.r); if (ED.round && !UI.hideHud) hubDraw(e.r); });
 BUS.on('minimap', e => {   // the others on this depth on the minimap: a dot in each seat's colour, where his ghost is drawn
   if (!ED.round && !HUB_ECHO) return;
   for (const G of HUB_G.ghosts.values()) { if (!G.shown || !G.rig || !(G.fade > 0)) continue; const q = e.at(G.rig.x, G.rig.y); if (e.inside(q)) px.rect(e.g, Math.round(q[0]) - 1, Math.round(q[1]) - 1, 2, 2, G.color); }
 });
 HUB.on('start', () => { if (ED.mode === 'level' && ED.L) playSong(ED.L.theme.music || 'deep'); });
-HUB.on('play', () => { if (!ED.round) return; sfx('chime'); if (HUB_TEST.has('bot')) botOn(ED.hero, true); });
-HUB.on('time-up', () => { const R0 = ED.round; if (R0 && !R0.done) { R0.done = true; R0.timeUp = true; R0.stop = Math.min(HUB.now, HUB.limit || HUB.now); if (ED.hero) ED.hero.inv = 1e9; } });
+HUB.on('play', () => {
+  const R0 = ED.round, h = ED.hero; if (!R0) return; sfx('chime');
+  if (HUB_TEST.has('bot') && h) { botOn(h, true); const S = R0.moment && REG.scene[R0.moment]; if (S && S.moment && S.moment.win === 'waystone') h.bot.leave = true; }   // (a moment to reach the waystone: straight there)
+});
+HUB.on('time-up', () => {
+  const R0 = ED.round, h = ED.hero; if (!R0 || R0.done) return;
+  if (R0.moment) { const S = REG.scene[R0.moment]; R0.timeUp = true; momentEnd(!!(S && S.moment && S.moment.verb === 'survive' && h && h.alive && !h.dead)); return; }   // (in the same task as the hub's time-up)
+  R0.done = true; R0.timeUp = true; R0.stop = Math.min(HUB.now, HUB.limit || HUB.now); if (h) h.inv = 1e9;
+});
