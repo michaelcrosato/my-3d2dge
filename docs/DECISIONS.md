@@ -3081,3 +3081,69 @@ An entry:
 - **Why:** the plan's defaults, checked against the code, the wall and the run.
 - **Answered:** the plan's defaults where it gave one; reversible
 - **Landed in:** v0.144.0
+
+## D151 · 2026-12-13 · 52in1 sessions are an engine module, E.Hub, over 52in1's pasted client, its only channel
+
+- **Principle:** the engine's shape (a system several genres share that the core doesn't need is a module: `docs/KITS.md`,
+  `engine/modules/README.md`); no network (principle 9); the plan's call 5 and C2
+- **Call:**
+  - `engine/modules/hub.js` (`E.Hub`) is the AI Hub Session Protocol v1 for any game on the engine, Emberdeep its first
+    user: `E.Hub.join({ game, score, final, state, ... })` hellos with the head's modes and seats, readies, keeps the
+    hub's clock and phases, sends progress, one result (or the host's finish, its standings made whole), answers
+    time-up in the same task, ends the round (music, sound, input, the loop), drops presses before play and after the
+    end, paces ghost and shared-world frames, and draws other players a little behind (`E.Hub.Track`); a local round
+    (`local`) plays the same offline. It loads after either edition (feature-detected: no change to the core), has no
+    words of its own, and its manual is its header (the soft budget of 1,500 tokens, D98).
+  - Its only channel is `window.AIHub`, 52in1's own client (`vendor/hub/session.js`, D147), which the page pastes
+    unmodified as its first script: no fetch, socket, WebRTC or postMessage of the module's own. Outside a session (no
+    client, or an inactive one) every call is safe and does nothing, and it never draws `Math.random`.
+  - Its proof is in three places: `contract-test` (both editions, over the vendored client, any `[AIHub]` line fails);
+    `tools/hub-sim.mjs` (52in1's own round, bridges and client with the module and the fixture, headless, hub-check's
+    matrix at 20, 60 and 144 Hz on both editions); `tools/hub-test.mjs` (52in1's harness in Chromium on
+    `tools/fixtures/hub.html`, hub-check's plan; `--quick` in `test:changed`, the whole plan when `vendor/hub/` changes
+    and in `npm test`). `tools/fixtures/hub-host.html` is a round a test drives step by step (Part C-2's Emberdeep tests).
+  - Beyond the design's API: `E.Hub.session` (the page's Session, so a tool reads `S.stats` in any page), `S.limits`
+    (the sizes and rates its sends keep to) and `S.outcome` (what its result or finish sent; a local round keeps it).
+- **Why:** sessions are a protocol, not Emberdeep's: every kit can join them later with about fifteen lines, and the
+  hub's rules (one report, time-up within the grace, the rates) are kept once, tested once. The client is the
+  standard's own channel; a second one would be the network the doctrine forbids.
+- **Answered:** the plan's call 5 (the owner's brief); the design's defaults where it left a question open (its section
+  10); reversible
+- **Landed in:** v0.145.0
+
+## D152 · 2026-12-13 · E.Hub paces its sends on the hub's clock and a 50 ms timer, not on dt
+
+- **Principle:** time from `dt` and the game's clocks (CLAUDE.md, "Sources"; principle 3), an exception for the
+  round's clock
+- **Call:**
+  - E.Hub reads the hub's clock (`AIHub.time()`: the round's timeline, the same on every device) for `S.now`, the
+    phases and every frame's stamp, and `performance.now()` (the client's own clock) for its mirror of the client's and
+    the bridge's buckets and for progress once a second. It ticks on `game.hook('input')` (every step, paused or not),
+    and a 50 ms `setTimeout` ticks it whenever no step has for 40 ms (a boot, a stall, a hidden page, the agent edition,
+    which has no `game.hook`); `S.tick()` is there for a game that drives it. Time-up is answered in the client's
+    handler, in the same task, with no frame needed.
+  - Frames are owed on that clock (`E.Hub.Pace`: 30 a second whatever the frame rate, epoch at the hub's start, a debt
+    past half the burst forgiven), and a send that would find the mirrored bucket dry is not made, so neither the
+    client nor the bridge ever refuses one (a refusal is an `[AIHub]` line or a protocol problem, either of which fails
+    52in1's check).
+  - Gameplay is untouched: it still steps on `dt`; what the round's clock decides is when to send and report, and what
+    a game reads as `S.now` (a race's time on the hub's timeline, as the protocol defines it).
+- **Why:** the hub measures a copy's sends a second against its own clock, and a hidden or stalled page still owes its
+  result within the grace; a frame-driven sender at 20 Hz or through a stall breaks the rate or misses the grace.
+  Replays: E.Hub's inbound events are not recorded yet (the design's risk 10): a session can't be replayed until they
+  are logged into `E.session`.
+- **Answered:** the design (section 2.3, 8); no owner's answer asked; reversible
+- **Landed in:** v0.145.0
+
+## D153 · 2026-12-13 · In a session a joined game is live and never pauses itself
+
+- **Principle:** the standard features (section 10b: a pausable scene pauses when the page is hidden or loses focus),
+  an exception inside a session
+- **Call:** `E.Hub.join({ game })` in a session sets `game.live = true` (the world steps on under a menu) and
+  `game.o.autoPause = false` (no pause on blur, a hidden page or a lost controller); `keepPause: true` leaves both as the
+  game set them, and a client that stands alone (no hub within 10 s) gets them back. Outside a session nothing changes.
+- **Why:** the hub's clock never waits for one copy: a round runs on every device at once, and a frame of 52in1's
+  harness (four copies in one page) loses focus all the time. A copy that paused itself would fall behind its own clock
+  and the others'.
+- **Answered:** the design (section 2.1, 8); no owner's answer asked; reversible (`keepPause`, or a revert)
+- **Landed in:** v0.145.0

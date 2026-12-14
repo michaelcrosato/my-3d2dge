@@ -1,0 +1,201 @@
+// 52in1's session harness as a suite (Chromium): vendor/hub/harness.html?auto=1 plays a page in every online mode its head
+// names, as 52in1's hub-check runs it on a game joining the wall (scripts/hub-check.mjs, copied here where it matters):
+// served from the repository's root by a static server (the harness and the page share an origin), at hub-check's
+// counts (parallel and moments at 1 and 2 players, ghost and a shared world at 2, 3 and 4; once more with the host
+// leaving, at 2 or 3; a shared world once more at 2 hosted by a copy with no player, &scenario=server), each on its poor
+// network (&latency=150&jitter=50&loss=5&play=8000; &momentMinimum=5 and &sendMinimum=30, a new page's). A run fails on
+// any of the harness's checks (window.__hubCheck), on a console line starting [AIHub] (the client's warnings) and on an
+// error in the harness's page; and here also on a copy whose E.Hub refused a send (S.stats.refused), and at 4 players on
+// a copy not ready within 12 s of the round (the harness allows 20). Per page: its client is exactly one copy, 52in1's
+// 1.4.0 byte for byte (pasted, or loaded from vendor/hub/session.js); and the page on its own, as hub-check opens it
+// (Enter and Space pressed: no error, AIHub there and inactive, Math.random not seeded, something drawn). With the fixture,
+// one round more in the scripted hub (tools/fixtures/hub-host.html): ghost at 2, driven step by step.
+//   node tools/hub-test.mjs [page ...] [--quick] [--players 2,3] [--mode ghost] [--no-fixture] [-v]
+// First the fixture (tools/fixtures/hub.html, a dot in every mode) on the full engine and on the agent edition, then the
+// pages named (a path from the repository's root, its query kept). --quick: the fixture's parallel at 1 and ghost at 2
+// (the agent edition's ghost at 2), a named page's parallel at 1 and ghost at 2: about a minute for the fixture; with no
+// flag the whole plan, about eight minutes for the fixture. CHROMIUM_PATH picks a browser.
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
+import { readFileSync, existsSync, statSync } from 'node:fs';
+import { join, extname } from 'node:path';
+import { modesOf, isOnline, SELF_REPORTED } from '../vendor/hub/round.js';
+import { root } from './engine-lib.mjs';
+
+const args = process.argv.slice(2), opt = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : null; };
+const QUICK = args.includes('--quick'), VERBOSE = args.includes('-v'), ASKED = opt('players'), ONLY = opt('mode');
+const FIXTURE = '/tools/fixtures/hub.html', NAMED = args.filter((a, i) => !a.startsWith('-') && !['--players', '--mode'].includes(args[i - 1])).map(p => p.startsWith('/') ? p : '/' + p);
+const PAGES = [...(args.includes('--no-fixture') ? [] : [FIXTURE, FIXTURE + '?edition=agent']), ...NAMED];   // (the module's own proof first, then the pages named)
+const PAGE_MS = 300000, READY_AT_4 = 12;
+// 52in1's released clients, banner to last line with LF endings (52in1's scripts/lib/hub-client.mjs RELEASES; the one
+// pinned in vendor/hub/VERSION.json), and where a pasted copy starts and ends. Written in two parts, so this file never
+// holds the banner a page's copy is found by
+const RELEASES = { '1.4.0': '529eac78c54cfff0e60d375a9c63f66d1a594327ddcc262a2bdf9b1f2fb6582a' };
+const BANNER = '/*! aihub' + '-session ', CLIENT_END = "})(typeof window !== 'undefined' ? window : globalThis);";
+
+/** the copies of the client in a text: [{ version, pristine }] (52in1's findClients) */
+function clientsIn(text) {
+  const out = []; let from = 0;
+  for (;;) {
+    const start = text.indexOf(BANNER, from); if (start < 0) break;
+    const close = text.indexOf(CLIENT_END, start), version = (/^\d+\.\d+\.\d+/.exec(text.slice(start + BANNER.length)) || [])[0] || null;
+    if (close < 0) { out.push({ version, pristine: false }); break; }
+    const end = close + CLIENT_END.length, hash = createHash('sha256').update(text.slice(start, end).replace(/\r\n/g, '\n')).digest('hex');
+    out.push({ version, pristine: !!version && RELEASES[version] === hash }); from = end;
+  }
+  return out;
+}
+const fileOf = page => join(root, decodeURIComponent(new URL(page, 'http://x').pathname).replace(/^\//, ''));
+/** the page's client: exactly one copy, pristine; pasted in the page, or (a fixture) its first script's src */
+function clientCheck(page) {
+  const file = fileOf(page), html = readFileSync(file, 'utf8'), pasted = clientsIn(html), first = /<script\b([^>]*)>/i.exec(html), src = first && /\bsrc="([^"]+)"/.exec(first[1]);
+  const copies = pasted.length || !src ? pasted : clientsIn(readFileSync(join(file, '..', src[1]), 'utf8'));
+  const how = pasted.length || !src ? 'pasted' : 'loaded from ' + src[1];
+  return { name: 'its session client is one copy of 52in1\'s, unmodified', pass: copies.length === 1 && copies[0].pristine, detail: copies.length === 1 ? `${copies[0].version} ${how}${copies[0].pristine ? '' : ', edited'}` : `${copies.length} copies` };
+}
+/** the head's hub: tags, as the harness reads them */
+function headOf(page) {
+  const html = readFileSync(fileOf(page), 'utf8'), head = html.slice(0, Math.max(0, html.search(/<\/head>/i))), metas = [];
+  for (const m of head.matchAll(/<meta\b([^>]*)>/gi)) { const a = {}; for (const x of m[1].matchAll(/([\w:-]+)="([^"]*)"/g)) a[x[1]] = x[2]; if (a.name) metas.push([a.name, a.content || '']); }
+  const one = k => (metas.find(([n]) => n === k) || [])[1] ?? null;
+  return { session: one('hub:session'), sessionMode: one('hub:session-mode'), sessionPlayers: one('hub:session-players'), multiplayer: one('hub:multiplayer'), players: one('hub:players'),
+    tags: (one('hub:tags') || '').split(',').map(t => t.trim()).filter(Boolean), moments: metas.filter(([n]) => n === 'hub:moment').map(([, c]) => c) };
+}
+/** hub-check's plan for a page: each online mode at its counts, the host leaving, a server once */
+function planOf(page) {
+  const modes = modesOf(headOf(page)).filter(isOnline), plan = []; let served = false;
+  for (const m of modes) {
+    if (ONLY && m.where !== ONLY) continue;
+    const counts = (ASKED || (m.where === 'parallel' || m.where === 'moments' ? '1,2' : '2,3,4')).split(',').map(Number).filter(n => n >= 1 && n <= 4 && (ASKED || (n >= m.seats[0] && n <= m.seats[1])));
+    for (const n of counts) plan.push({ mode: m, n, scenario: 'standard' });
+    const leaving = Math.max(2, Math.min(3, Math.max(...counts, 0)));
+    if (ASKED || leaving <= m.seats[1]) plan.push({ mode: m, n: leaving, scenario: 'host-leave' });
+    if (!served && !SELF_REPORTED.includes(m.where) && (ASKED || (m.seats[0] <= 2 && m.seats[1] >= 2))) { plan.push({ mode: m, n: 2, scenario: 'server' }); served = true; }
+  }
+  return QUICK ? plan.filter(r => r.scenario === 'standard' && ((r.mode.where === 'parallel' && r.n === 1 && !/edition=agent/.test(page)) || (r.mode.where === 'ghost' && r.n === 2))) : plan;
+}
+
+// hub-check's watch(), run in every frame before its own scripts: a session's page is watched for dialogs and sockets
+function watch() {
+  if (!/[?&]aihub=/.test(location.search)) return;
+  const seen = (window.__hubViolations = []);
+  for (const name of ['alert', 'confirm', 'prompt', 'open']) window[name] = () => { seen.push(`${name}() called`); return name === 'confirm' ? false : null; };
+  for (const name of ['WebSocket', 'RTCPeerConnection', 'EventSource']) {
+    const Original = window[name]; if (!Original) continue;
+    window[name] = function (...a) { seen.push(`${name} opened in a session (${String(a[0]).slice(0, 80)})`); return new Original(...a); };
+  }
+  addEventListener('error', e => seen.push(`error: ${e.message}`));
+  addEventListener('unhandledrejection', e => seen.push(`unhandled rejection: ${(e.reason && e.reason.message) || e.reason}`));
+}
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.wasm': 'application/wasm' };
+const server = createServer((req, res) => {
+  const file = join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end('not found'); return; }
+  res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' }); res.end(readFileSync(file));
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const BASE = 'http://127.0.0.1:' + server.address().port;
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+const results = [], t0 = Date.now();
+const say = (pass, label, checks) => {
+  results.push({ pass, label });
+  console.log(`${pass ? 'PASS' : 'FAIL'}  ${label}`);
+  for (const c of checks) if (!c.pass || VERBOSE) console.log(`        ${c.pass ? '✓' : '✗'} ${c.name}${c.detail && (!c.pass || VERBOSE) ? ' — ' + c.detail : ''}`);
+};
+
+/** one harness run: its checks, with this suite's */
+async function harness(page, { mode, n, scenario }) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  await context.addInitScript(watch);
+  const tab = await context.newPage(), pageErrors = [], warnings = [], notes = [];
+  tab.on('pageerror', e => pageErrors.push(e.message));
+  tab.on('console', m => { const t = m.text(); if (t.startsWith('[AIHub]')) warnings.push(t); else if (t.startsWith('my-3D2dge: E.Hub')) notes.push(t); });
+  const query = { game: page, players: n, latency: 150, jitter: 50, loss: 5, auto: 1, scenario, play: 8000, mode: mode.where, ...(mode.play ? { how: mode.play } : {}), ...(mode.where === 'moments' ? { momentMinimum: 5 } : { sendMinimum: 30 }) };
+  const started = Date.now();
+  await tab.goto(`${BASE}/vendor/hub/harness.html?${new URLSearchParams(query)}`);
+  const finished = await tab.waitForSelector('body[data-complete="true"]', { timeout: PAGE_MS }).then(() => true, () => false);
+  const report = (await tab.evaluate(() => window.__hubCheck).catch(() => null)) || { pass: false, checks: [], log: [] };
+  if (!finished) report.checks.push({ name: `the harness finished within ${PAGE_MS / 1000} s`, pass: false, detail: 'stopped after: ' + ((report.checks.at(-1) || {}).name || 'nothing') });
+  // every frame still there: what its E.Hub refused, and how it saw the round
+  const frames = await Promise.all(tab.frames().filter(f => f !== tab.mainFrame()).map(f => f.evaluate(() => { const H = window.My3D2dge && My3D2dge.Hub, S = H && H.session; return S ? { mode: S.mode, me: S.me, phase: S.phase, ended: S.ended, stats: S.stats } : null; }).catch(() => null)));
+  const seen = frames.filter(Boolean), refused = seen.filter(s => s.stats.refused);
+  const extra = [
+    { name: 'no client warnings (oversized or too many sends, misuse)', pass: !warnings.length, detail: [...new Set(warnings)].slice(0, 4).join('; ') },
+    { name: 'harness page has no errors', pass: !pageErrors.length, detail: pageErrors.join('; ') },
+    { name: 'E.Hub refused no send on any copy', pass: !refused.length && seen.length > 0, detail: seen.map(s => `p${s.me}: sent ${s.stats.sent}, refused ${s.stats.refused}, ${s.phase}`).join('; ') || 'no copy\'s E.Hub found' }
+  ];
+  if (n === 4) {   // ready within 12 s of the round at 4 players, from the harness's log
+    const at = l => Number((/^\s*([\d.]+)\s/.exec(l) || [])[1]), log = report.log || [], round = log.find(l => / round \d+: /.test(l)), ready = log.filter(l => /→ hub: ready$/.test(l));
+    const late = round && ready.length ? Math.max(...ready.map(at)) - at(round) : Infinity;
+    extra.push({ name: `every copy ready within ${READY_AT_4} s at 4 players`, pass: late <= READY_AT_4, detail: Number.isFinite(late) ? late.toFixed(1) + ' s' : 'no ready in the log' });
+  }
+  if (notes.length) extra.push({ name: 'E.Hub\'s own notes (not failures)', pass: true, detail: [...new Set(notes)].slice(0, 3).join('; ') });
+  await context.close();
+  const checks = [...report.checks, ...extra];
+  return { pass: report.pass && finished && extra.every(c => c.pass), checks, secs: (Date.now() - started) / 1000 };
+}
+
+/** the page on its own, as hub-check's stillWorks opens it */
+let blank = null;
+async function alone(page) {
+  if (blank === null) { const c = await browser.newContext({ viewport: { width: 1280, height: 800 } }), t = await c.newPage(); await t.setContent('<body style="margin:0;background:#000"></body>'); blank = (await t.screenshot({ type: 'png' })).length; await c.close(); }
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } }); await context.addInitScript(watch);
+  const tab = await context.newPage(), errors = [];
+  tab.on('pageerror', e => errors.push(e.message));
+  await tab.goto(BASE + page, { timeout: 60000 }).catch(e => errors.push('the page did not open: ' + e.message.split('\n')[0]));
+  await tab.waitForTimeout(2500);
+  for (const key of ['Enter', 'Space', 'Enter', 'Space']) { await tab.keyboard.press(key).catch(() => {}); await tab.waitForTimeout(500); }
+  await tab.waitForTimeout(2000);
+  const hub = await tab.evaluate(() => window.AIHub ? { active: window.AIHub.active, seeded: window.AIHub.seeded, session: !!(window.My3D2dge && My3D2dge.Hub && My3D2dge.Hub.session && My3D2dge.Hub.session.active) } : null).catch(() => null);
+  const bytes = (await tab.screenshot({ type: 'png' }).catch(() => Buffer.alloc(0))).length;
+  await context.close();
+  return [
+    { name: 'on its own: the session client is there and inactive (E.Hub too)', pass: !!hub && hub.active === false && !hub.session, detail: JSON.stringify(hub) },
+    { name: 'on its own: Math.random is left alone', pass: !!hub && hub.seeded !== true, detail: JSON.stringify(hub) },
+    { name: 'on its own: it draws its screen', pass: bytes > blank + 1200, detail: `${bytes} bytes of screenshot, a blank screen is ${blank}` },
+    { name: 'on its own: no errors', pass: !errors.length, detail: errors.slice(0, 3).join('; ') }
+  ];
+}
+
+/** the scripted hub (tools/fixtures/hub-host.html) with the fixture: a ghost round of two, step by step */
+async function scripted() {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 860 } }), tab = await context.newPage(), warnings = [], errors = [];
+  tab.on('console', m => { if (m.text().startsWith('[AIHub]')) warnings.push(m.text()); }); tab.on('pageerror', e => errors.push(e.message));
+  await tab.goto(`${BASE}/tools/fixtures/hub-host.html?game=${encodeURIComponent(FIXTURE)}&players=2&mode=ghost&latency=60&jitter=20`);
+  const wait = (fn, ms) => tab.waitForFunction(fn, null, { timeout: ms, polling: 100 }).then(() => true, () => false);
+  const ready = await wait(() => window.host && window.host.ready && window.host.ready(), 20000);
+  await tab.evaluate(() => host.release());
+  const playing = await wait(() => host.status && host.status.phase === 'playing', 10000);
+  const before = await tab.evaluate(() => host.cells.map(c => c.posts.filter(m => m.type === 'send').length)); await tab.waitForTimeout(3000);
+  const after = await tab.evaluate(() => host.cells.map(c => c.posts.filter(m => m.type === 'send').length));
+  const ghosts = await Promise.all(tab.frames().filter(f => f !== tab.mainFrame()).map(f => f.evaluate(() => My3D2dge.Hub.session.others(1).length).catch(() => -1)));
+  await tab.evaluate(() => host.timeUp());
+  const done = await wait(() => host.done, 10000);
+  const out = await tab.evaluate(() => ({ status: host.record && host.record.status, issues: host.issues(), results: host.cells.map(c => c.posts.filter(m => m.type === 'result').length), progress: host.cells.map(c => c.posts.filter(m => m.type === 'progress').length) }));
+  await context.close();
+  const perS = after.map((a, i) => (a - before[i]) / 3);
+  return [
+    { name: 'the scripted hub readies both copies with no key and starts them', pass: ready && playing },
+    { name: 'each copy sends its dot about 30 times a second, and draws the other\'s', pass: perS.every(r => r >= 27 && r <= 33) && ghosts.every(g => g === 1), detail: `${perS.map(r => r.toFixed(1)).join(' ')} a second; ghosts drawn ${ghosts.join(' ')}` },
+    { name: 'time-up: one result from each, the round played, no problem, no client warning, no error', pass: done && out.status === 'played' && out.results.every(r => r === 1) && out.progress.every(p => p > 0) && !out.issues.length && !warnings.length && !errors.length, detail: JSON.stringify({ ...out, warnings: warnings.slice(0, 2), errors }) }
+  ];
+}
+
+try {
+  for (const page of PAGES) {
+    const client = clientCheck(page); say(client.pass, `${page}  its client`, [client]);
+    for (const run of planOf(page)) {
+      const r = await harness(page, run);
+      say(r.pass, `${page}  ${run.mode.key}  ${run.n} player${run.n > 1 ? 's' : ''}  ${run.scenario}  (${r.secs.toFixed(0)} s)`, r.checks);
+    }
+    const a = await alone(page); say(a.every(c => c.pass), `${page}  on its own`, a);
+  }
+  if (PAGES.some(p => p.startsWith(FIXTURE)) && !ONLY) { const s = await scripted(); say(s.every(c => c.pass), `${FIXTURE}  in the scripted hub (tools/fixtures/hub-host.html): ghost, 2 players`, s); }
+} finally {
+  await browser.close(); server.close();
+}
+const failed = results.filter(r => !r.pass);
+console.log(`\nhub-test: ${failed.length ? failed.length + ' of ' + results.length + ' failed' : 'all ' + results.length + ' passed'} in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+process.exit(failed.length ? 1 : 0);

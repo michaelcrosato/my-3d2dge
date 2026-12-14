@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>E.Hub's scripted hub: 52in1's bridge and round, driven by a test</title>
+<style>html,body{margin:0;height:100%;background:#000;color:#ccc;font:12px system-ui,sans-serif}#grid{display:grid;gap:4px;height:100%}iframe{width:100%;height:100%;border:0;background:#000}</style>
+</head><body><div id="grid"></div>
+<script type="module">
+// A stripped copy of 52in1's session harness (vendor/hub/harness.html) for the browser tests that drive a round step by
+// step (tools/hub-test.mjs; Emberdeep's own tests from Part C-2): 52in1's own bridge and round (vendor/hub/), one frame
+// a player (and one for a server) of ?game= with aihub=1 and, in parallel, ghost and moments, aihub-seed. Nothing runs
+// by itself but the round's own clock: the test calls host.release() (the card is over), host.timeUp(), host.leave(i).
+//   ?game=<path>  &players=N (1-4, 2)  &mode=parallel|ghost|moments|shared-world (parallel)  &how=co-op|versus|other
+//   &seed=S (7)  &limit=<seconds of play> (600)  &scenario=server (a shared world hosted by one more copy, no player)
+//   &moment=a,b,c (moments: their ids, else three picked by the seed)  &latency= &jitter= &loss=<%> (0)
+//   &release=auto (release once every copy is ready)
+// window.host: { round (the coordinator), cells [{ key, name, frame, bridge, posts, said, gone }], posts (every message
+// a game sent, with its key and the time), said (every one sent to a game), status, record, release(), timeUp(),
+// timeUpMoment(), leave(i), ready() (every copy ready), done }
+import { createBridge, attachFrame, postTo, createLocalNetwork } from '/vendor/hub/bridge.js';
+import { createRound, createMoments, modeOf, parseMoments, pickMoments, momentSeed } from '/vendor/hub/round.js';
+
+const Q = new URLSearchParams(location.search), game = Q.get('game') || '', n = Math.max(1, Math.min(4, Number(Q.get('players')) || 2));
+const mode = modeOf(Q.get('mode') || 'parallel'), play = Q.get('how') || (mode === 'shared-world' ? 'co-op' : null), seed = (Number(Q.get('seed')) || 7) >>> 0;
+const limitMs = (Number(Q.get('limit')) || 600) * 1000, server = Q.get('scenario') === 'server' && mode === 'shared-world', seeded = mode !== 'shared-world';
+const NAMES = ['Red Fox', 'Blue Otter', 'Green Heron', 'Gold Lynx'];
+const net = createLocalNetwork({ latency: Number(Q.get('latency')) || 0, jitter: Number(Q.get('jitter')) || 0, loss: Math.min(.5, (Number(Q.get('loss')) || 0) / 100) });
+const players = Array.from({ length: n }, (_, slot) => ({ key: 'p' + slot, slot, name: NAMES[slot] }));
+const hubEnd = net.endpoint('hub'), grid = document.getElementById('grid');
+const host = window.host = { cells: [], posts: [], said: [], status: null, record: null, done: false };
+
+// a round of moments: the moments asked for, else three of the game's picked by the seed, as the hub picks them
+let picked = [];
+if (mode === 'moments') {
+  const html = await (await fetch(game)).text(), doc = new DOMParser().parseFromString(html, 'text/html');
+  const declared = parseMoments([...doc.querySelectorAll('meta[name="hub:moment"]')].map(el => el.getAttribute('content') || '')).moments, ask = (Q.get('moment') || '').split(',').filter(Boolean);
+  picked = ask.length ? ask.map(id => declared.find(m => m.id === id)).filter(Boolean) : pickMoments(declared, seed);
+}
+let step = mode === 'moments' ? 0 : null;
+const common = { round: 1, players, hostKey: 'p0', seed, gate: true,
+  deliver: (key, m) => hubEnd.send(key, { k: 'h', r: 1, m }),
+  onStatus: s => { host.status = s; if (picked.length && host.cells.length && s.step !== step && s.phase !== 'ended') { step = s.step; for (const c of host.cells) if (!c.gone) mount(c); } },
+  onEnd: r => { host.record = r; host.done = true; } };
+host.round = mode === 'moments' ? createMoments({ ...common, moments: picked }) : createRound({ ...common, serverKey: server ? 'server' : null, mode, play, limitMs });
+hubEnd.onMessage((from, env) => { if (env.k === 'c' && env.r === 1) host.round.receive(from, env.m); });
+
+const url = s => { const u = new URL(game, location.href); u.searchParams.set('aihub', '1'); if (seeded) u.searchParams.set('aihub-seed', String(s >>> 0)); return u.href; };
+function mount(c) {
+  if (c.bridge) c.detach();
+  const frame = document.createElement('iframe'); frame.title = c.name;
+  if (c.frame) c.frame.replaceWith(frame); else grid.append(frame);
+  c.frame = frame; const post = postTo(frame);
+  c.bridge = createBridge({ key: c.key, round: 1, coordinator: 'hub', step, net: c.end,
+    post: msg => { const m = { key: c.key, at: performance.now(), ...msg }; c.said.push(m); if (msg.type !== 'message') host.said.push(m); post(msg); },
+    onIssue: i => (c.issues = c.issues || []).push(i.problem),
+    onProgress: (id, p) => { if (id === c.bridge.me) host.round.progress(id, p.score); } });
+  c.detach = attachFrame(frame, msg => { const m = { key: c.key, at: performance.now(), ...msg }; c.posts.push(m); host.posts.push(m); c.bridge.fromGame(msg); });
+  frame.src = url(step === null ? seed : momentSeed(seed, step));
+}
+for (const p of [...players, ...(server ? [{ key: 'server', slot: null, name: 'Server' }] : [])]) {
+  const c = { key: p.key, name: p.name, end: net.endpoint(p.key), frame: null, bridge: null, posts: [], said: [], issues: [], gone: false };
+  c.end.onMessage((from, env) => c.bridge && c.bridge.fromNet(from, env));
+  host.cells.push(c); mount(c);
+}
+grid.style.gridTemplateColumns = host.cells.length > 1 ? '1fr 1fr' : '1fr';
+Object.assign(host, {
+  release: () => host.round.release(),
+  timeUp: () => host.round.timeUp(),
+  timeUpMoment: () => host.round.timeUpMoment && host.round.timeUpMoment(),
+  leave(i) { const c = host.cells[i]; if (!c || c.gone) return; c.gone = true; c.detach(); c.end.close(); c.frame.remove(); host.round.leave(c.key, 'left'); },
+  ready: () => !!host.status && [...host.status.players, ...(host.status.server ? [host.status.server] : [])].every(p => p.ready || p.out),
+  issues: () => [...(host.status ? host.status.issues : []), ...host.cells.flatMap(c => (c.issues || []).map(problem => ({ key: c.key, problem })))]
+});
+if (Q.get('release') === 'auto') { const t = setInterval(() => { if (host.ready()) { clearInterval(t); host.release(); } }, 100); }
+</script>
+</body></html>

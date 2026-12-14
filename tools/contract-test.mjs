@@ -64,6 +64,16 @@
 //                  levels and their gains, gear worn and compared, status effects, items used, rewards shared by the
 //                  living, shops, damage's bounds, encounters by zone, a party saved and restored
 //   modules        every module's manual (engine/modules/): its fenced examples run on each edition it loads after
+//   52in1 sessions the hub module (E.Hub) on both editions over 52in1's own client (vendor/hub/session.js, run first in a
+//                  context of its own as a page pastes it) and a hub scripted on a virtual clock: inert with no client or
+//                  an inactive one, rng bit for bit the client's, the hello from the head (as round.js modesOf deals
+//                  it), ready once and only after the welcome, the clock and phases, the input lock (before play, after
+//                  a result, after the end, with the loop left running too), progress once a second at 30, 60 and 144
+//                  Hz (0 with no score()), result and finish guarded, time-up answered in the same task, the end, 30
+//                  frames a second at 24 to 144 Hz and through a stall (a lower rate raised), sizes and one-offs (a
+//                  ghost's riding within 16 KB), Track, events kept in order, the card's keys, leaves, a newer hub's
+//                  events, the agent edition's fallback timer, a local round; any [AIHub] line the client prints fails
+//                  (52in1's hub-check fails on one)
 //   handoff        the handoff package: the template game headless and in a browser, the asset tools on the package
 //                  alone, every kit headless (kits/test.mjs) and in a browser at each deep link its table names, and
 //                  every path the cards name there (the package's own pages: only what it holds)
@@ -75,6 +85,7 @@
 import { chromium } from 'playwright';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1734,6 +1745,368 @@ if (existsSync(join(root, 'dist/handoff/kits/README.md'))) {
     check(`handoff: ${page} names only what the package holds`, !out.length, [...new Set(out)].join(', '));
   }
 }
+
+// ---- 52in1 sessions: E.Hub (engine/modules/hub.js) over 52in1's own client, as a page in a session runs them: the
+// client first (vendor/hub/session.js, unmodified), then the engine and the module, in a context of their own whose
+// window is its global; the hub is the test, posting to the page as 52in1's bridge does, on a virtual clock
+const HUB_CLIENT = readFileSync(join(root, 'vendor/hub/session.js'), 'utf8');
+const HUB_NAMES = ['Red Fox', 'Blue Otter', 'Green Heron', 'Gold Lynx'], HUB_COLORS = ['#e8443a', '#3b82f6', '#22c55e', '#f5b700'];
+/** a page: o.search (the address: in a session by default), o.metas (the head's), o.noClient (no client at all) */
+function hubPage(ed, o = {}) {
+  let T = 0, id = 0; const timers = [], posts = [], lines = [], listeners = [];
+  const later = (fn, ms = 0) => { timers.push({ id: ++id, at: T + Math.max(0, +ms || 0), fn }); return id; };
+  const cancel = h => { const i = timers.findIndex(t => t.id === h); if (i >= 0) timers.splice(i, 1); };
+  const parent = { postMessage: m => posts.push(JSON.parse(JSON.stringify(m))) }, say = (...a) => lines.push(a.map(String).join(' '));
+  const sb = { console: { log: say, warn: say, error: say, info() {}, debug() {} }, parent, performance: { now: () => T }, setTimeout: later, clearTimeout: cancel,
+    location: { search: o.search === undefined ? '?aihub=1&aihub-seed=42' : o.search, pathname: '/hub.html', hash: '' },
+    addEventListener: (type, fn) => { if (type === 'message') listeners.push(fn); }, removeEventListener() {} };
+  if (o.metas) sb.document = { querySelector: q => { const m = /name="([^"]+)"/.exec(q), v = m && o.metas[m[1]]; return v == null ? null : { getAttribute: () => v }; } };
+  sb.window = sb; vm.createContext(sb);
+  if (!o.noClient) vm.runInContext(HUB_CLIENT, sb, { filename: 'vendor/hub/session.js' });
+  vm.runInContext(engineSource(ed, ['hub']), sb, { filename: 'engine and hub' });
+  const flush = () => new Promise(r => setImmediate(r));
+  const P = {
+    E: sb.My3D2dge, sb, posts, lines, listeners, timers,
+    get T() { return T; },
+    /** the hub says something to the page */
+    hub(type, m = {}) { for (const fn of listeners.slice()) fn({ source: parent, data: Object.assign({ aihub: 1, type }, m), origin: 'null' }); },
+    welcome(m = {}) { const n = m.n || 2; delete m.n; P.hub('welcome', Object.assign({ me: 0, host: 0, mode: 'parallel', seed: 42, limitMs: 60000, round: 1, splash: true,
+      players: HUB_NAMES.slice(0, n).map((name, i) => ({ id: i, name, color: HUB_COLORS[i] })),
+      limits: { maxBytes: 16384, ratePerS: m.mode === 'ghost' ? 30 : 60, burst: m.mode === 'ghost' ? 60 : 120, bytesPerS: 327680, byteBurst: 655360 } }, m)); },
+    /** ms of virtual time, timers firing in order (and the promises they settle between them) */
+    async wait(ms) { const end = T + ms; for (;;) { await flush(); timers.sort((a, b) => a.at - b.at || a.id - b.id); const t = timers[0]; if (!t || t.at > end) break; timers.shift(); T = Math.max(T, t.at); t.fn(); } T = end; await flush(); },
+    /** the page's main thread stalls: the clock jumps, the timers fire late */
+    stall(ms) { T += ms; },
+    /** sec seconds of a game's frames at hz (the clock, then the game's steps) */
+    async play(game, hz, sec, each) { const n = Math.round(sec * hz); for (let i = 0; i < n; i++) { await P.wait(1000 / hz); if (game) game.advance(1 / hz); if (each) each(i); } },
+    sent: type => posts.filter(m => m.type === type),
+    warned: () => lines.filter(l => l.startsWith('[AIHub]'))
+  };
+  return P;
+}
+/** a headless game for a page: its update ticks S first when o.tick (the agent edition's way, without game.hook) and keeps
+ *  what it saw of the jump key */
+function hubGame(P, o = {}) {
+  const game = new P.E.Game({ headless: true }), seen = [];
+  game.start({ update(dt) { if (o.tick && game.S) game.S.tick(); seen.push({ pressed: game.input.pressed('jump'), down: game.input.down('jump') }); if (o.update) o.update(dt); }, draw() {} });
+  game.seen = seen; return game;
+}
+async function hubs(ed) {
+  console.log(`\n${ed} edition: E.Hub over 52in1's client (Node)`);
+  const name = s => `${ed}: E.Hub: ${s}`, AIH = [];
+  const done = P => AIH.push(...P.warned());
+  // 1, 2. no client, and the client present but inactive (no ?aihub): inert, no hello, no listener, no timer
+  for (const [what, o] of [['with no client', { noClient: true }], ['with the client inactive', { search: '' }]]) {
+    const P = hubPage(ed, o), game = hubGame(P); let connects = 0;
+    if (P.sb.AIHub) { const c = P.sb.AIHub.connect; P.sb.AIHub.connect = (...a) => (connects++, c(...a)); }
+    const S = P.E.Hub.join({ game, score: () => 1, state: () => ({ x: 1 }) }), off = S.on('end', () => {}); let joined = 'pending';
+    S.joined.then(v => { joined = v; });
+    await P.play(game, 60, 1);
+    check(name(`${what}: an inert Session (nothing posted, no listener, no timer, every call safe)`), !P.E.Hub.active && !S.active && S.phase === 'off' && S.now === -Infinity && joined === null && !S.result({ score: 1 }) && !S.finish({ standings: [[0]] }) && !S.send({ a: 1 }) && !S.ready() && !S.answer('ready') && typeof off === 'function' && !S.others().length && !P.posts.length && !P.listeners.length && !P.timers.length && !connects && P.E.Hub.session === S,
+      JSON.stringify({ phase: S.phase, joined, posts: P.posts.length, listeners: P.listeners.length, timers: P.timers.length, connects }));
+    done(P);
+  }
+  // 3. rng: E.Hub.rng(label, seed), S.rng(label) and the client's AIHub.rng(label), 1,000 numbers each
+  {
+    let same = true, firstDiffers = false; const why = [];
+    for (const seed of [0, 42, 0xdeadbeef]) {
+      const P = hubPage(ed), S = P.E.Hub.join({ modes: 'parallel' }); P.welcome({ seed }); await P.wait(1);
+      for (const label of ['', 'depths', 'build:hero', 'ünïcode →']) {
+        const a = P.E.Hub.rng(label, seed), b = S.rng(label), c = P.sb.AIHub.rng(label), d = P.E.rng(P.E.Hub.seedOf(label, seed));
+        for (let i = 0; i < 1000; i++) { const x = a(), y = b(), z = c(), w = d(); if (x !== y || x !== z || x !== w) { same = false; why.push(`${label}@${seed}#${i}`); break; } }
+      }
+      firstDiffers = firstDiffers || P.E.Hub.rng('depths', seed)() !== P.E.Hub.rng('depths', seed + 1)();
+      done(P);
+    }
+    check(name('rng(label, seed), S.rng(label) and AIHub.rng(label) give the same 1,000 numbers (labels and seeds, 0 too)'), same && firstDiffers, why.join(', '));
+  }
+  // 4. the hello: the head's modes and seats
+  {
+    const A = hubPage(ed, { metas: { 'hub:multiplayer': 'parallel 1-4, ghost 2-4, same-screen co-op 2', 'hub:session-players': '1-4', 'hub:session-mode': 'parallel' } }); A.E.Hub.join({});
+    const B = hubPage(ed, { metas: { 'hub:session-mode': 'race', 'hub:session-players': '2-3' } }); B.E.Hub.join({});
+    const C = hubPage(ed); C.E.Hub.join({ modes: ['moments', 'co-op'], seats: [1, 2], card: true });
+    const [a, b, c] = [A, B, C].map(P => P.sent('hello')[0] || {});
+    check(name('the hello leaves at join with the head\'s modes and seats (hub:multiplayer\'s online modes, else hub:session-mode\'s, older tags read as round.js reads them)'),
+      JSON.stringify(a.mode) === '["parallel","ghost"]' && JSON.stringify(a.seats) === '[1,4]' && a.v === 1 && b.mode === 'ghost' && JSON.stringify(b.seats) === '[2,3]' && JSON.stringify(c.mode) === '["moments","shared-world"]' && c.card === true && a.card === false,
+      JSON.stringify([a, b, c].map(h => [h.mode, h.seats, h.card])));
+    [A, B, C].forEach(done);
+    // against 52in1's own reading (round.js modesOf): every online mode a head is dealt is named, its first one first.
+    // hub:multiplayer naming moments alone still plays the session tag's mode (the README, Moments)
+    const { modesOf } = await import(pathToFileURL(join(root, 'vendor/hub/round.js')).href), five = ['a', 'b', 'c', 'd', 'e'].map(id => `${id} reach 5 Get there`);
+    const heads = [['parallel', 'moments 1-4', five], ['ghost', 'moments 2-4, same-screen co-op 2', five], ['parallel', 'moments 1-4', []], ['parallel', 'ghost 2-4, parallel 1-4', []],
+      ['co-op', 'parallel 1-4, ghost 2-4, moments 1-4, shared-world co-op 2-4', five], ['ghost', '', []]];
+    const wrong = [];
+    for (const [tag, mp, moments] of heads) {
+      const dealt = modesOf({ session: '1', sessionMode: tag, sessionPlayers: '1-4', multiplayer: mp || undefined, moments, tags: [] }).filter(m => ['parallel', 'ghost', 'moments', 'shared-world'].includes(m.where)).map(m => m.where);
+      const H = hubPage(ed, { metas: { 'hub:session-mode': tag, 'hub:multiplayer': mp || null, 'hub:session-players': '1-4' } }); H.E.Hub.join({});
+      const said = [].concat(H.sent('hello')[0].mode); done(H);
+      if (!dealt.every(m => said.includes(m)) || said[0] !== dealt[0]) wrong.push(`${tag} | ${mp}: dealt ${dealt}, hello ${said}`);
+    }
+    check(name('the hello names every mode round.js modesOf deals a head, its first first (moments alone in hub:multiplayer: the session tag\'s mode too)'), !wrong.length, wrong.join('; '));
+  }
+  // 5, 6. ready once and only after the welcome; the phases and the clock
+  {
+    const P = hubPage(ed), game = hubGame(P), S = P.E.Hub.join({ game }); let plays = 0; S.on('play', () => plays++);
+    const early = S.ready(); await P.play(game, 60, .5); const before = P.sent('ready').length, ph0 = S.phase, now0 = S.now;
+    P.welcome(); await P.play(game, 60, .2); const after = P.sent('ready').length, ph1 = S.phase; S.ready(); await P.play(game, 60, .2);
+    P.hub('start', { in: 3000 }); await P.play(game, 60, .05); const cd = S.now, ph2 = S.phase;
+    await P.play(game, 60, 3); const ph3 = S.phase;
+    check(name('ready() before the welcome posts nothing and goes with it, once; a second call posts nothing'), early && before === 0 && after === 1 && P.sent('ready').length === 1, `${before} ${after} ${P.sent('ready').length}`);
+    check(name('the phases (joining, card, countdown, play) and the clock (-Infinity, about -3 after start { in: 3000 }, \'play\' once at 0)'), ph0 === 'joining' && now0 === -Infinity && ph1 === 'card' && ph2 === 'countdown' && cd < -2.9 && cd > -3 && ph3 === 'play' && S.playing && plays === 1, JSON.stringify({ ph0, ph1, ph2, ph3, cd, plays }));
+    done(P);
+  }
+  // 7. the lock: a press in the 3-2-1 is dropped, a key held through it is down at GO, presses after a result
+  // (lockAfterResult) and after the end are dropped; on the full engine ahead of a game's 'input' hook made after the join
+  {
+    const P = hubPage(ed), game = hubGame(P, { tick: ed === 'agent' }), I = game.input, S = game.S = P.E.Hub.join({ game, lockAfterResult: true, score: () => 1 }), hooked = [];
+    if (game.hook) game.hook('input', () => hooked.push(I.pressed('jump')));
+    P.welcome(); await P.play(game, 60, .2); S.ready(); await P.play(game, 60, .1);
+    P.hub('start', { in: 3000 }); await P.play(game, 60, 1);
+    const k0 = game.seen.length; I.press('KeyZ'); await P.play(game, 60, .2); const inCount = game.seen.slice(k0), hookIn = hooked.slice(-12);
+    await P.play(game, 60, 2); const atGo = game.seen.slice(-3);
+    I.release('KeyZ'); await P.play(game, 60, .1); const k1 = game.seen.length; I.press('KeyZ'); await P.play(game, 60, .05); I.release('KeyZ'); const inPlay = game.seen.slice(k1);
+    await P.play(game, 60, .1); S.result({ score: 5 }); const k2 = game.seen.length; I.press('KeyZ'); await P.play(game, 60, .1); I.release('KeyZ'); const afterResult = game.seen.slice(k2);
+    P.hub('end', { reason: 'finished', standings: [[0, 1]] }); const k3 = game.seen.length; I.press('KeyZ'); game.advance(.1); const afterEnd = game.seen.slice(k3);
+    check(name('the input lock: a press in the 3-2-1 dropped, held through it down at GO; one in play counts; after a result (lockAfterResult) and after the end dropped'),
+      inCount.every(s => !s.pressed) && inCount.some(s => s.down) && atGo.every(s => s.down && !s.pressed) && inPlay.some(s => s.pressed) && afterResult.every(s => !s.pressed) && afterEnd.every(s => !s.pressed),
+      JSON.stringify({ inCount: inCount.some(s => s.pressed), atGo, inPlay: inPlay.some(s => s.pressed), afterResult: afterResult.some(s => s.pressed), afterEnd: afterEnd.some(s => s.pressed) }));
+    if (game.hook) check(name('the lock runs ahead of a game\'s own \'input\' hook made after the join'), hookIn.length && hookIn.every(x => !x), JSON.stringify(hookIn));
+    done(P);
+  }
+  // 8. progress: once a second of play at 30, 60 and 144 Hz, labels cut to 24; none before play, after a result or
+  // after time-up; none in moments or a shared world
+  for (const hz of [30, 60, 144]) {
+    const P = hubPage(ed), game = hubGame(P), S = P.E.Hub.join({ game, score: () => ({ score: Math.max(0, Math.round(S.now * 10)), label: 'Depth 3 · 41 kills and a long tail' }) });
+    P.welcome(); await P.play(game, hz, .2); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, hz, 2.9);
+    const before = P.sent('progress').length; await P.play(game, hz, .1 + 10); const ten = P.sent('progress').length;
+    S.result({ score: 7 }); await P.play(game, hz, 2.5); const res = P.sent('progress').length;
+    check(name(`progress at ${hz} Hz: 10 or 11 in 10 s of play, none in the 3-2-1 or after a result, labels of 24 at most`), before === 0 && ten >= 10 && ten <= 11 && res === ten && P.sent('progress').every(p => p.label.length <= 24), `${before} ${ten} ${res}`);
+    done(P);
+  }
+  for (const mode of ['moments', 'shared-world', 'ghost']) {
+    const P = hubPage(ed), game = hubGame(P), S = P.E.Hub.join({ game, score: () => 3 });
+    P.welcome({ mode, moment: mode === 'moments' ? 'reach-edge' : undefined }); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, 60, 5);
+    const n = P.sent('progress').length; P.hub('time-up', { graceMs: 5000 }); await P.play(game, 60, 3);
+    check(name(`progress in ${mode}: ${mode === 'ghost' ? 'some in play, none after time-up' : 'none'}`), mode === 'ghost' ? n > 0 && P.sent('progress').length === n : n === 0 && P.sent('progress').length === 0, `${n} ${P.sent('progress').length}`);
+    done(P);
+  }
+  // 9. result: once; refused before start; a time of 0 is no time; nothing finite, nothing posted; moments' won and time;
+  // what is not JSON left out with no warning from the client
+  {
+    const P = hubPage(ed), game = hubGame(P), S = P.E.Hub.join({ game });
+    const pre = S.result({ score: 1 }); P.welcome(); await P.play(game, 60, .1); const card = S.result({ score: 1 });
+    S.ready(); P.hub('start', { in: 3000 }); await P.play(game, 60, 3.2);
+    const none = S.result({ time: -1 }), zero = S.result({ time: 0, score: 5 }), again = S.result({ score: 6 });
+    const r = P.sent('result');
+    check(name('result: refused before the welcome and before start; { time: -1 } posts nothing; { time: 0, score: 5 } the score alone; once'), !pre && !card && !none && zero && !again && r.length === 1 && r[0].score === 5 && !('time' in r[0]) && S.reported && S.outcome.score === 5, JSON.stringify(r));
+    done(P);
+    const M = hubPage(ed), mg = hubGame(M), SM = M.E.Hub.join({ game: mg }); M.welcome({ mode: 'moments', moment: 'reach-edge' }); SM.ready(); M.hub('start', { in: 3000 }); await M.play(mg, 60, 4.5);
+    const cyc = {}; cyc.self = cyc; SM.result({ won: 1, stats: cyc, awards: [{ title: 'Quick', detail: 'under 2 s' }] }); const mr = M.sent('result')[0] || {};
+    check(name('a moment\'s result: won made true, the time filled in (ms of play), a field that is not JSON left out, no client warning'), mr.won === true && Number.isFinite(mr.time) && Math.abs(mr.time - 1500) < 60 && !('stats' in mr) && mr.awards.length === 1 && !M.warned().length, JSON.stringify(mr));
+    done(M);
+  }
+  // 10. finish: a non-host refused with no post and no warning; the host refused in the 3-2-1; standings made whole
+  {
+    const H = hubPage(ed), hg = hubGame(H), SH = H.E.Hub.join({ game: hg }); H.welcome({ mode: 'shared-world', n: 3 }); SH.ready(); H.hub('start', { in: 3000 }); await H.play(hg, 60, 1);
+    const early = SH.finish({ standings: [[0, 1, 2]] }); await H.play(hg, 60, 2.1);
+    const ok = SH.finish({ standings: [[2, 9], [2, 0]], scores: { 0: 3, 2: 5 }, won: true }), f = H.sent('finish');
+    const N = hubPage(ed), ng = hubGame(N), SN = N.E.Hub.join({ game: ng }); N.welcome({ mode: 'shared-world', n: 3, me: 1 }); SN.ready(); N.hub('start', { in: 3000 }); await N.play(ng, 60, 3.2);
+    const lines0 = N.lines.length, non = SN.finish({ standings: [[0, 1, 2]] });
+    check(name('finish: the host\'s once play has begun (refused in the 3-2-1), standings made whole ([[2, 9], [2, 0]] of three is [[2], [0], [1]]); a non-host refused with no post and no warning'),
+      !early && ok && f.length === 1 && JSON.stringify(f[0].standings) === '[[2],[0],[1]]' && f[0].won === true && f[0].scores[2] === 5 && !non && !N.sent('finish').length && N.lines.length === lines0,
+      JSON.stringify({ early, ok, f, non, lines: N.lines.slice(lines0) }));
+    [H, N].forEach(done);
+  }
+  // 11. time-up: the report is posted in the same task (no timer advanced): the game's handlers first; a handler that
+  // reports is the one post; a throwing final still sends the default; a shared world's host finishes
+  {
+    const cases = [];
+    for (const [what, o, mode] of [['the default (the last score)', {}, 'parallel'], ['a handler that reports', { handler: true }, 'parallel'], ['a final that throws', { final: () => { throw new Error('test'); } }, 'ghost'],
+      ['a moment\'s final', { final: () => ({ won: true }) }, 'moments'], ['a shared world\'s host', {}, 'shared-world']]) {
+      const P = hubPage(ed), game = hubGame(P), S = P.E.Hub.join({ game, score: () => 42, final: o.final }); let order = [];
+      if (o.handler) S.on('time-up', () => { order.push('handler'); S.result({ score: 99 }); });
+      P.welcome({ mode, moment: mode === 'moments' ? 'survive-it' : undefined }); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, 60, 4.5);
+      const n0 = P.posts.length; P.hub('time-up', { graceMs: 5000 }); const now = P.posts.slice(n0).filter(m => m.type === 'result' || m.type === 'finish');
+      await P.play(game, 60, .5); const later = P.posts.slice(n0).filter(m => m.type === 'result' || m.type === 'finish');
+      const want = { 'the default (the last score)': r => r.score === 42, 'a handler that reports': r => r.score === 99, 'a final that throws': r => r.score === 42, 'a moment\'s final': r => r.won === true && r.time > 0, 'a shared world\'s host': r => JSON.stringify(r.standings) === '[[0,1]]' }[what];
+      cases.push([what, now.length === 1 && later.length === 1 && want(now[0]) && S.phase === 'grace' && S.timeUp === 5, JSON.stringify(now)]);
+      done(P);
+    }
+    check(name('time-up answered in the same task: ' + cases.map(c => c[0]).join(', ')), cases.every(c => c[1]), cases.filter(c => !c[1]).map(c => c[0] + ' ' + c[2]).join('; '));
+  }
+  // 12. the end: the game's handlers once, then the music stops, the sound mutes, input clears, game.stop(); nothing
+  // posted after it, send refused
+  {
+    const P = hubPage(ed), game = hubGame(P), A = game.audio; let stops = 0, musics = 0, ends = 0; const stop = game.stop.bind(game); game.stop = () => (stops++, stop());
+    if (A.stopMusic) { const sm = A.stopMusic.bind(A); A.stopMusic = (...a) => (musics++, sm(...a)); }
+    const S = P.E.Hub.join({ game, state: () => ({ x: 1 }) }); S.on('end', () => ends++);
+    P.welcome({ mode: 'ghost' }); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, 60, 4); game.input.press('KeyZ'); await P.play(game, 60, .1);
+    P.hub('end', { reason: 'finished', standings: [[0], [1]] }); const n = P.posts.length; P.hub('end', { reason: 'void' });
+    await P.wait(2000); game.advance(.5);
+    check(name('the end: its handlers once; music stopped, sound muted, input cleared, game.stop(); nothing posted after, send refused'), ends === 1 && musics >= 1 && A.muted === true && !game.input.held.size && stops === 1 && P.posts.length === n && !S.send({ a: 1 }) && !S.result({ score: 1 }) && S.phase === 'over' && S.ended === 'finished' && JSON.stringify(S.standings) === '[[0],[1]]',
+      JSON.stringify({ ends, musics, muted: A.muted, held: game.input.held.size, stops, after: P.posts.length - n, ended: S.ended }));
+    done(P);
+  }
+  // 13. the stream: 30 frames a second in ghost at 24, 30, 60, 120 and 144 Hz, and across a 300 ms stall; none in
+  // parallel or moments; nothing refused, no client warning (the agent edition on its fallback timer)
+  {
+    const out = [];
+    for (const hz of [24, 30, 60, 120, 144]) {
+      const P = hubPage(ed), game = hubGame(P), S = P.E.Hub.join({ game, state: b => ({ x: Math.round(S.now * 100) / 100, n: b.n }) });
+      P.welcome({ mode: 'ghost' }); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, hz, 3.5);
+      const a = P.sent('send').length; await P.play(game, hz, 3); const b = P.sent('send').length;
+      await P.play(game, hz, 1); P.stall(300); await P.play(game, hz, 2 - .3 + (1 / hz) * 0); const c = P.sent('send').length;
+      out.push({ hz, steady: (b - a) / 3, stalled: (c - b) / 3, refused: S.stats.refused, reliable: P.sent('send').some(m => m.reliable) });
+      done(P);
+    }
+    check(name('ghost frames: 30 ± 1 a second at 24, 30, 60, 120 and 144 Hz, and over 3 s with a 300 ms stall; unreliable; nothing refused'), out.every(r => Math.abs(r.steady - 30) <= 1 && Math.abs(r.stalled - 30) <= 1 && !r.refused && !r.reliable), JSON.stringify(out));
+    for (const mode of ['parallel', 'moments']) {
+      const P = hubPage(ed), game = hubGame(P), S = P.E.Hub.join({ game, state: () => ({ x: 1 }) }); P.welcome({ mode }); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, 60, 5);
+      check(name(`${mode}: no frames, and send refused`), !P.sent('send').length && !S.send({ a: 1 }), String(P.sent('send').length));
+      done(P);
+    }
+  }
+  // 14. sizes and one-offs: one over 16 KB refused here (no client warning); an unreliable frame over 1,200 B warns once;
+  // a ghost's one-off rides in a frame (the rate unchanged) and arrives as its data alone; a shared world's goes at once
+  // within its reserve, then waits in order
+  {
+    const P = hubPage(ed), game = hubGame(P), big = 'x'.repeat(1500), S = P.E.Hub.join({ game, state: () => ({ x: 1, pad: S.now > 1 && S.now < 2 ? big : '' }) });
+    P.welcome({ mode: 'ghost', n: 3 }); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, 60, 3.5);
+    const huge = S.send({ s: 'x'.repeat(16385) }), a = P.sent('send').length, one = S.send({ hi: 'there' }, { to: 2 }), all = S.send([1, 2, 3]);
+    await P.play(game, 60, 1); const b = P.sent('send').length, rode = P.sent('send').filter(m => m.data.e), packets = P.lines.filter(l => /several packets/.test(l)).length;
+    await P.play(game, 60, 1.5);
+    const R = hubPage(ed), rg = hubGame(R), SR = R.E.Hub.join({ game: rg }), got = [];
+    SR.on('message', (d, from) => got.push([d, from])); R.welcome({ mode: 'ghost', n: 3, me: 2 }); SR.ready(); R.hub('start', { in: 3000 }); await R.play(rg, 60, .5);
+    for (const m of rode) R.hub('message', { from: 0, data: m.data });
+    await R.play(rg, 60, .1);
+    check(name('a ghost\'s one-offs ride in frames (reliable then; the rate unchanged), addressed ones only to their player, the data alone; 16,385 B refused here, quietly'), !huge && one && all && Math.abs(b - a - 30) <= 1 && rode.length >= 1 && rode.every(m => m.reliable) && JSON.stringify(got) === '[[{"hi":"there"},0],[[1,2,3],0]]' && !P.warned().length,
+      JSON.stringify({ huge, one, all, perS: b - a, rode: rode.length, got }));
+    check(name('an unreliable frame over 1,200 B warns once (it travels as several packets)'), packets === 1, String(packets));
+    // the ride within 16 KB: two one-offs of 9 KB in one tick go in two frames running, eight of 2.1 KB in two (seven,
+    // then one), each with its state, none over maxBytes, the rate held; a state that takes more than b.bytes leaves it lets
+    // a 9 KB one-off through in a beat; everything arrives, in order, and the client never speaks
+    const rides = [];
+    for (const [what, sizes, fat] of [['two of 9 KB', [9000, 9000], false], ['eight of 2.1 KB', Array(8).fill(2100), false], ['one of 9 KB beside an 8 KB state (over 16 KB together)', [9000], true]]) {
+      const G = hubPage(ed), gg = hubGame(G), SG = G.E.Hub.join({ game: gg, score: () => 1, state: () => ({ a: 1, x: Math.round(SG.now * 100), pad: fat ? 'p'.repeat(8000) : '' }) });
+      G.welcome({ mode: 'ghost', n: 2 }); SG.ready(); G.hub('start', { in: 3000 }); await G.play(gg, 60, 3.5);
+      const g0 = G.sent('send').length, ok = sizes.map((n, i) => SG.send({ i, pad: 'z'.repeat(n) }));
+      await G.play(gg, 60, 2); const fr = G.sent('send').slice(g0), withE = fr.map((m, j) => m.data.e ? j : -1).filter(j => j >= 0);
+      const longest = Math.max(...fr.map(m => JSON.stringify(m.data).length)), Rv = hubPage(ed), rg2 = hubGame(Rv), SRv = Rv.E.Hub.join({ game: rg2 }), got = [];
+      SRv.on('message', d => got.push(d.i)); Rv.welcome({ mode: 'ghost', n: 2, me: 1 }); SRv.ready(); Rv.hub('start', { in: 3000 }); await Rv.play(rg2, 60, .5);
+      for (const m of fr) Rv.hub('message', { from: 0, data: m.data });
+      await Rv.play(rg2, 60, .1);
+      rides.push({ what, ok: ok.every(Boolean), frames: fr.length / 2, withE, per: withE.map(j => fr[j].data.e.length), states: withE.filter(j => 'd' in fr[j].data).length, got, longest, refused: SG.stats.refused, lines: G.warned().length + Rv.warned().length });
+      [G, Rv].forEach(done);
+    }
+    const [r9, r2, rf] = rides;
+    check(name('a ghost\'s one-offs ride within 16 KB: two of 9 KB in two frames running, eight of 2.1 KB in two (seven, then one), each beside its state; one beside an 8 KB state in a beat; all received in order, 30 frames a second, no [AIHub] line'),
+      rides.every(r => r.ok && Math.abs(r.frames - 30) <= 1 && r.longest <= 16384 && !r.refused && !r.lines && r.got.join() === [0, 1, 2, 3, 4, 5, 6, 7].slice(0, r === r2 ? 8 : r === r9 ? 2 : 1).join())
+        && r9.withE.length === 2 && r9.withE[1] === r9.withE[0] + 1 && r9.states === 2 && r2.per.join() === '7,1' && r2.withE[1] === r2.withE[0] + 1 && r2.states === 2 && rf.withE.length === 1 && rf.states === 0,
+      JSON.stringify(rides));
+    const W = hubPage(ed), wg = hubGame(W), SW = W.E.Hub.join({ game: wg, state: () => ({ i: 1 }) }); W.welcome({ mode: 'shared-world', n: 2, me: 1 }); SW.ready(); W.hub('start', { in: 3000 }); await W.play(wg, 60, 3.5);
+    const w0 = W.sent('send').filter(m => m.data.h === 'm').length; let yes = 0, no = 0;
+    for (let i = 0; i < 160; i++) (SW.send({ i }, { to: 0 }) ? yes++ : no++);
+    const at = W.sent('send').filter(m => m.data.h === 'm').length - w0; await W.play(wg, 60, 3); const all2 = W.sent('send').filter(m => m.data.h === 'm');
+    const order = all2.map(m => m.data.d.i), frames = W.sent('send').filter(m => m.data.h === 's' && m.to === 0).length;
+    check(name('a shared world\'s one-offs: at once while the bucket keeps the next second of frames, then in order (64 wait at most); its frames go to the host'), at > 50 && at < 100 && yes === at + 64 && no === 160 - yes && all2.length === yes && order.every((v, i) => v === i) && !SW.stats.refused && frames > 150 && !W.warned().length,
+      JSON.stringify({ at, yes, no, sent: all2.length, refused: SW.stats.refused, frames }));
+    [P, R, W].forEach(done);
+  }
+  // 15. Track: exact at frame times, the midpoint, angles the short way, an area change holds the older frame, frames out
+  // of order slot in and a repeat is dropped, carried on for ahead then held, lag the 90th percentile; view eases a late
+  // frame's correction in over .1 s and snaps past snap
+  {
+    const Tr = P => new P.E.Hub.Track({ angles: ['f'], area: 'a', keep: 5 }), P = hubPage(ed), E2 = P.E;
+    const t = Tr(P); t.push(0, { a: 1, x: 0, f: 3 }); t.push(1, { a: 1, x: 10, f: -3 }); t.push(2, { a: 2, x: 50, f: 0 });
+    const ok1 = t.at(0).x === 0 && t.at(1).x === 10 && t.at(.5).x === 5 && Math.abs(Math.abs(t.at(.5).f) - Math.PI) < .01 && t.at(1.5).x === 10 && t.at(1.5).a === 1 && t.at(2).a === 2;
+    const o = Tr(P); o.push(0, { x: 0 }); o.push(1, { x: 10 }); const slot = o.push(.5, { x: 99 }), dup = o.push(.5, { x: 1 });
+    const v = new E2.Hub.Track(); v.push(0, { x: 0, vx: 10 }); v.push(1, { x: 10, vx: 10 }); const m = new E2.Hub.Track(); m.push(0, { x: 0 }); m.push(1, { x: 10 });
+    const ok2 = slot && !dup && o.at(.5).x === 99 && Math.abs(v.at(1.1).x - 11) < 1e-9 && Math.abs(v.at(1.5).x - 12) < 1e-9 && v.at(9).x === 12 && Math.abs(m.at(1.1).x - 11) < 1e-9;
+    const L = new E2.Hub.Track(); for (let i = 0; i < 80; i++) L.push(i, { x: i }, i + (i % 20) / 100);
+    const ok3 = Math.abs(L.lag - .17) < 1e-9 && L.frames.length === 2 && L.frames[0].t === 78;   // (the 54th of the last 60; a second of frames kept)
+    // a dot at 30 a second sent 30 times a second, arriving .15 s late, drawn at 60 Hz; its frames stop for .45 s, then come again
+    const g = new E2.Hub.Track(), steps = []; let k = 0;
+    for (let f = 0; f <= 60 * 6; f++) {
+      const now = f / 60;
+      while (k / 30 + .15 <= now + 1e-9) { const ts = k / 30; if (!(ts > 2 && ts < 2.45)) g.push(ts, { x: 30 * ts }, ts + .15, k); k++; }
+      if (now > .5) steps.push(g.view(now).x);
+    }
+    const d = steps.slice(1).map((x, i) => x - steps[i]), step = 30 / 60;
+    const ok4 = d.every(x => x > -1e-9 && x < step * 3.01) && d.filter(x => x < step * .5).length < 12;
+    const s = new E2.Hub.Track(); for (let i = 0; i < 10; i++) s.push(i / 10, { x: i }, i / 10 + .1); const before = s.view(1.2).x; s.push(1, { x: 500 }, 1.1); s.push(1.1, { x: 501 }, 1.2); const after = s.view(1.25).x;
+    check(name('Track: frame times, midpoints and angles; an area change held; out of order slotted, a repeat dropped; carried on along vel or the last motion for ahead, then held; lag the 90th percentile'), ok1 && ok2 && ok3, JSON.stringify({ ok1, ok2, ok3, lag: L.lag }));
+    check(name('Track.view: a dot drawn at 60 Hz never steps back or past three frames\' travel when its frames stop for .45 s and come again; a jump past snap is not eased'), ok4 && before < 20 && after > 400, JSON.stringify({ min: Math.min(...d), max: Math.max(...d), slow: d.filter(x => x < step * .5).length, before, after }));
+    done(P);
+  }
+  // 16. the card: answer() only with join's card, from the first card event until start; Enter held across ticks
+  // answers once
+  {
+    const P = hubPage(ed), game = hubGame(P, { tick: ed === 'agent' }), S = game.S = P.E.Hub.join({ game, card: true });
+    const N = hubPage(ed), S2 = N.E.Hub.join({});
+    P.welcome(); N.welcome(); await P.wait(10); S.ready(); S2.ready(); await P.play(game, 60, .2);
+    const none = S2.answer('ready'), first = S.answer('ready');
+    P.hub('card', { left: 9000, paused: false, starting: false, ready: [], asking: 0, asked: false }); await P.play(game, 60, .1);
+    game.input.press('Enter'); await P.play(game, 60, .3); game.input.release('Enter'); await P.play(game, 60, .1);
+    const bad = S.answer('later'), a0 = P.sent('answer').length; P.hub('start', { in: 3000 }); await P.play(game, 60, .1); const late = S.answer('more');
+    check(name('the game\'s own card: answer() refused without card: true, before the first card, after start; Enter held across ticks answers ready once'), !none && !first && !bad && !late && a0 === 1 && P.sent('answer')[0].answer === 'ready' && P.sent('answer').length === 1 && S.card && S.card.left === 9000 && !P.warned().length,
+      JSON.stringify({ none, first, bad, late, answers: P.sent('answer') }));
+    [P, N].forEach(done);
+  }
+  // 17, 18. a leave: the seat's left set, its Track dropped, others() without it; a host leaving parallel changes nothing;
+  // an event this module doesn't know passes to AIHub.on
+  {
+    const P = hubPage(ed), game = hubGame(P), S = P.E.Hub.join({ game, state: () => ({ a: 1, x: 0 }) }), left = [], foo = [];
+    S.on('leave', e => left.push(e)); S.on('foo', d => foo.push(d));
+    P.welcome({ mode: 'ghost', n: 3 }); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, 60, 3.2);
+    for (let i = 0; i < 20; i++) { for (const from of [1, 2]) P.hub('message', { from, data: { h: 's', t: Math.round(S.now * 1000), n: i, d: { a: from === 2 ? 2 : 1, x: i } } }); await P.play(game, 60, 1 / 30); }
+    const before = S.others(1).map(x => x.id).join(), anyArea = S.others().length;
+    P.hub('leave', { id: 2, reason: 'left' }); P.hub('foo', { bar: 1 }); await P.play(game, 60, .1);
+    const after = S.others().map(x => x.id).join();
+    check(name('a leave: the seat\'s left set, its Track dropped, others() without it (others(area) by the frames\' area); an unknown event passes to AIHub.on'),
+      before === '1' && anyArea === 2 && after === '1' && S.players[2].left === 'left' && S.track(2) === null && left.length === 1 && left[0].id === 2 && foo.length === 1 && foo[0].bar === 1, JSON.stringify({ before, anyArea, after, left, foo }));
+    done(P);
+    const H = hubPage(ed), hg = hubGame(H), SH = H.E.Hub.join({ game: hg, score: () => 5 }); H.welcome({ me: 1, host: 0 }); SH.ready(); H.hub('start', { in: 3000 }); await H.play(hg, 60, 4);
+    H.hub('leave', { id: 0, reason: 'left' }); await H.play(hg, 60, 1.5); const res = SH.result({ score: 3 });
+    check(name('the host leaving a parallel round changes nothing (progress goes on, the result is taken)'), res && SH.phase === 'play' && H.sent('progress').length >= 2 && H.sent('result').length === 1, JSON.stringify({ res, phase: SH.phase }));
+    done(H);
+  }
+  // 20. a local round: the welcome at once, start .5 s after ready(), time-up at the limit, the end after the grace;
+  // S.rng is E.Hub.rng's; nothing posted
+  {
+    const P = hubPage(ed, { search: '' }), game = hubGame(P), S = P.E.Hub.join({ game, score: () => 1, local: { seed: 7, limit: 10 } }), ev = [];
+    for (const e of ['start', 'play', 'time-up', 'end']) S.on(e, () => ev.push(e + '@' + Math.round(P.T / 100) / 10));
+    await P.play(game, 60, .2); const ph0 = S.phase; S.ready(); await P.play(game, 60, 20);
+    const same = S.rng('x')() === P.E.Hub.rng('x', 7)();
+    check(name('a local round: the welcome at once, start .5 s after ready(), play 3 s later, time-up at the limit, the end after the grace; S.rng as E.Hub.rng(label, seed); nothing posted'),
+      S.local && S.active && ph0 === 'card' && ev.join() === 'start@0.7,play@3.7,time-up@13.7,end@18.7' && S.phase === 'over' && same && S.outcome && S.outcome.score === 1 && !P.posts.length,
+      JSON.stringify({ ph0, ev, outcome: S.outcome }));
+    done(P);
+  }
+  // 21. events kept before a handler come first: two one-offs queued, a handler attached, a third before the queue is
+  // drained; then the loop left running after the end (stopOnEnd false) takes no key; a game with no score() in ghost
+  // still reports progress (0, and a warning); a rate under 30 is raised to the hub's 30 (and a warning)
+  {
+    const Q = hubPage(ed), qg = hubGame(Q), SQ = Q.E.Hub.join({ game: qg }), got = [];
+    Q.welcome({ mode: 'shared-world', me: 1, host: 0 }); await Q.play(qg, 60, .2);
+    Q.hub('message', { from: 0, data: { h: 'm', d: 1 } }); Q.hub('message', { from: 0, data: { h: 'm', d: 2 } });
+    SQ.on('message', d => got.push(d)); Q.hub('message', { from: 0, data: { h: 'm', d: 3 } }); const sync = got.length;
+    await Q.wait(10); Q.hub('message', { from: 0, data: { h: 'm', d: 4 } });
+    check(name('events kept before a handler attached are delivered first, in order, then what came meanwhile (as the client does)'), sync === 0 && got.join() === '1,2,3,4', JSON.stringify({ sync, got }));
+    done(Q);
+    const P = hubPage(ed), game = hubGame(P, { tick: ed === 'agent' }), S = game.S = P.E.Hub.join({ game, stopOnEnd: false, state: () => ({ x: 1 }), rate: 20 });
+    P.welcome({ mode: 'ghost' }); await P.play(game, 60, .2); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, 60, 3.5);
+    const a = P.sent('send').length; await P.play(game, 60, 3); const perS = (P.sent('send').length - a) / 3, prog = P.sent('progress');
+    P.hub('end', { reason: 'finished', standings: [[0], [1]] }); await P.play(game, 60, .1);
+    const k = game.seen.length; game.input.press('KeyZ'); await P.play(game, 60, .2); const after = game.seen.slice(k);
+    const warns = ['no score()', 'rate 20 was raised'].map(w => P.lines.filter(l => l.includes(w)).length);
+    check(name('with stopOnEnd false the loop runs on after the end and takes no key (none pressed, none down)'), after.length >= 10 && after.every(s => !s.pressed && !s.down) && S.phase === 'over', JSON.stringify({ n: after.length, down: after.some(s => s.down), pressed: after.some(s => s.pressed) }));
+    check(name('ghost with no score(): progress all the same (0), and one warning; rate 20 raised to 30 a second, and one warning'), prog.length >= 3 && prog.every(p => p.score === 0) && Math.abs(perS - 30) <= 1 && warns.join() === '1,1',
+      JSON.stringify({ progress: prog.length, scores: [...new Set(prog.map(p => p.score))], perS, warns }));
+    done(P);
+  }
+  check(name('no line from the client ([AIHub]: an oversized or too fast send, a result with nothing finite, a finish not the host\'s) in any of these'), !AIH.length, AIH.slice(0, 4).join(' | '));
+}
+for (const [ed] of EDITIONS) await hubs(ed);
 
 if (process.argv.includes('--node')) { console.log(failures.length ? `\nFAILED ${failures.length} of ${passed + failures.length}:\n  ${failures.join('\n  ')}` : `\nall ${passed} checks without a browser passed`); process.exit(failures.length ? 1 : 0); }
 // the lifecycle in a page: dispose() takes the engine's listeners away; loop: false runs only by advance()
