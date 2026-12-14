@@ -24,7 +24,15 @@
 //      falls far off and rises at the entrance: his ghost snaps there, never sliding across; frames mid-swing are compact
 //      too; a frame his ghost cannot take hides it and never stops A's world; B's finish shows on A's chip of him (✓).
 //      ?hubtest=echo outside a session (the Wanderer, Codex and Dan): the hero's ghost a second behind, his own body
-//   --ghost: only 9
+//  10. moments (Part F; mode moments, seed 5, 2 copies: the Cinder King, the brood, the Sundered Bridges): each copy opens
+//      straight into the moment's scene, the same set-up on both, its hero the spec's on a vetted stand, the King alone,
+//      readied with no key; keys on the card leave him where he was; the 3-2-1 with the moment's goal under it (a
+//      screenshot); a fall fails it (won false, its time on the hub's clock) and he stays down; the King's fall clears
+//      it (won true) and CLEARED shows; one result a copy; the next moment loads afresh, welcomed with its id; at
+//      time-up a moment to survive is cleared by a hero standing, a moment to reach failed; the waystone (0.7 s on it)
+//      clears a reach; once done a dodge is dropped, M still mutes; the round ends played with its three moments, no
+//      warning, error or problem. Screenshots: check-output/ed-moment-*.png
+//   --ghost: only 9; --moments: only 10
 //   --measure: the round's length with the autopilot (TUNING.md, The round): ?hubtest=round,bot&seed=S offline, on a
 //      virtual clock (performance.now, Date.now and the frames move only as the test steps them, Math.random seeded, no
 //      sound: the same seed plays the same run), each seed to the King's fall; the median against hub:session-minutes.
@@ -37,7 +45,7 @@ import { join, extname } from 'node:path';
 import { root } from './engine-lib.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
-const MEASURE = args.includes('--measure'), GHOST = args.includes('--ghost'), VERBOSE = args.includes('-v'), PAGE = '/examples/emberdeep.html';
+const MEASURE = args.includes('--measure'), GHOST = args.includes('--ghost'), MOMENTS = args.includes('--moments'), VERBOSE = args.includes('-v'), PAGE = '/examples/emberdeep.html';
 if (!existsSync(join(root, 'examples/emberdeep.html'))) { console.error('examples/emberdeep.html is not built: node tools/build.mjs'); process.exit(2); }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const server = createServer((req, res) => {
@@ -65,12 +73,12 @@ function watchBoot() {
     .observe(document, { childList: true, subtree: true });
 }
 /** a round in the scripted hub: { tab, frames, close } once every copy is ready (nothing released) */
-async function host(seed, n, game = PAGE, mode = 'parallel') {
+async function host(seed, n, game = PAGE, mode = 'parallel', more = '') {
   const context = await browser.newContext({ viewport: { width: n > 1 ? 1280 : 960, height: n > 2 ? 860 : 600 } });
   await context.addInitScript(watchBoot);
   const tab = await context.newPage(), warnings = [], errors = [];
   tab.on('console', m => { if (m.text().startsWith('[AIHub]')) warnings.push(m.text()); }); tab.on('pageerror', e => errors.push(e.message));
-  await tab.goto(`${BASE}/tools/fixtures/hub-host.html?game=${encodeURIComponent(game)}&players=${n}&mode=${mode}&seed=${seed}`);
+  await tab.goto(`${BASE}/tools/fixtures/hub-host.html?game=${encodeURIComponent(game)}&players=${n}&mode=${mode}&seed=${seed}${more}`);
   const ready = await until(() => tab.evaluate(() => window.host && host.ready && host.ready()), 40000, 100);
   const frames = await Promise.all((await tab.$$('iframe')).map(h => h.contentFrame()));
   return { tab, frames, ready: !!ready, warnings, errors, close: () => context.close(),
@@ -347,6 +355,78 @@ async function ghosts() {
 }
 const f0Shot = (f, name) => f.page().screenshot({ path: join(root, `check-output/${name}.png`) }).catch(() => {});
 
+// ---------- 10. moments (Part F): a round of three, two copies, step by step ----------
+async function moments() {
+  const IDS = ['molten-throne', 'brood-warrens', 'sundered-bridges'];
+  console.log('10. moments (seed 5, 2 copies: ' + IDS.join(', ') + ')');
+  const A = await host(5, 2, PAGE, 'moments', '&moment=' + IDS.join(','));
+  check('the scripted hub readies both copies of the first moment', A.ready);
+  const frames = async () => Promise.all((await A.tab.$$('iframe')).map(h => h.contentFrame()));
+  const shot = (f, name) => A.tab.screenshot({ path: join(root, `check-output/${name}.png`) }).catch(() => {});   // (the hub's page: both copies side by side)
+  const results = i => A.tab.evaluate(i => host.cells[i].posts.filter(m => m.type === 'result').map(m => ({ won: m.won, time: m.time })), i);
+  const state = f => ed(f, () => { const c = __ed.ED.staged, h = __ed.ED.hero, R = __ed.ED.round; return { scene: __ed.game.sceneName, id: c && c.id, moment: c && c.moment, fp: c && c.fp, stand: !!(c && c.stands && c.stands.some(q => Math.abs(q.x - h.x) < .5 && Math.abs(q.y - h.y) < .5)), level: h.level, character: h.character, foes: __ed.ED.foes.length, boss: !!__ed.ED.boss, phase: __ed.HUB.phase, now: __ed.HUB.now, round: R && { moment: R.moment, done: R.done, won: R.won, at: R.at }, x: h.x, y: h.y, dead: h.dead, errs: window.__errs.slice() }; });
+  // the Cinder King: the same set-up on both copies, readied with no key; the card and the 3-2-1 hold him
+  let [fa, fb] = await frames(); let a = await state(fa), b = await state(fb);
+  check('each copy opens straight into the Cinder King\'s moment (its scene, no title), the spec\'s hero (the Wanderer, level 7) on a vetted stand, the King alone', [a, b].every(s => s.scene === 'scene' && s.id === 'molten-throne' && s.moment && s.round.moment === 'molten-throne' && s.character === 'wanderer' && s.level === 7 && s.stand && s.foes === 1 && s.boss && s.phase === 'card'), JSON.stringify([a, b]));
+  check('both copies set it up the same (seed 5)', a.fp && a.fp === b.fp, a.fp + ' ' + b.fp);
+  for (const c of ['KeyD', 'KeyJ', 'Space']) await key(fa, c);
+  await sleep(600); const a1 = await state(fa);
+  check('on the card, keys leave him where he was', Math.hypot(a1.x - a.x, a1.y - a.y) < .01, JSON.stringify([a.x, a.y, a1.x, a1.y]));
+  await A.tab.evaluate(() => host.release());
+  await until(() => ed(fa, () => __ed.HUB.phase === 'countdown' && __ed.HUB.now > -2.4), 8000);
+  await shot(fa, 'ed-moment-cue');
+  await until(() => ed(fa, () => __ed.HUB.now > .5), 6000);
+  await shot(fa, 'ed-moment-go');
+  // A falls: failed, at the hub's clock; he stays down. B slays the King: cleared
+  const t0 = await ed(fa, () => { const h = __ed.ED.hero, B = __ed.ED.boss; h.inv = 0; __ed.dealDamage(h, { src: B, amount: h.hp * 20, var: 0, crit: false }); return __ed.HUB.now; });
+  await sleep(3800); a = await state(fa);   // (B still fights: the moment goes on)
+  const ra = await results(0);
+  check('A\'s fall fails it: one result, won false, its time on the hub\'s clock', ra.length === 1 && ra[0].won === false && Math.abs(ra[0].time / 1000 - t0) < .5, JSON.stringify([ra, t0]));
+  check('a fall in a moment rises no more, 3.8 s on (no death panel either)', a.dead && a.round.done && a.round.won === false && a.scene === 'scene' && !(await ed(fa, () => __ed.UI.stack.length)), JSON.stringify(a));
+  await shot(fa, 'ed-moment-failed');
+  await ed(fb, () => { const h = __ed.ED.hero, B = __ed.ED.boss; __ed.dealDamage(B, { src: h, amount: B.hp * 10, var: 0, crit: false }); });
+  await until(() => ed(fb, () => __ed.ED.round.done), 4000);
+  await shot(fb, 'ed-moment-done');
+  const rb = await results(1);
+  check('B slays the King: one result, won true', rb.length === 1 && rb[0].won === true && rb[0].time > 0, JSON.stringify(rb));
+  // the brood: loaded afresh, welcomed with its id; time-up with him standing clears a moment to survive
+  await until(async () => { const f = await frames(); const s = await ed(f[0], () => __ed.ED.round && __ed.ED.round.moment).catch(() => null); return s === 'brood-warrens'; }, 20000, 200);
+  [fa, fb] = await frames();
+  await until(() => ed(fa, () => __ed.HUB.now > .5), 20000, 100);
+  a = await state(fa); b = await state(fb);
+  check('the next moment loads afresh on both copies, welcomed with its id (the brood), the same set-up, and starts once its cue is over', [a, b].every(s => s.id === 'brood-warrens' && s.round.moment === 'brood-warrens' && !s.round.done && s.phase === 'play') && a.fp === b.fp, JSON.stringify([a, b].map(s => [s.id, s.phase, s.fp])));
+  await ed(fa, () => { __ed.ED.hero.inv = 1e9; }); await ed(fb, () => { __ed.ED.hero.inv = 1e9; });   // (standing through it)
+  const p0 = await A.tab.evaluate(() => host.cells.map(c => c.posts.filter(m => m.type === 'result').length));
+  await A.tab.evaluate(() => host.timeUpMoment());
+  await until(() => A.tab.evaluate(n => host.cells.every((c, i) => c.posts.filter(m => m.type === 'result').length > n[i]), p0), 3000, 20);
+  await shot(fa, 'ed-moment-survived');
+  const rs = await A.tab.evaluate(n => host.cells.map((c, i) => c.posts.filter(m => m.type === 'result').slice(n[i]).map(m => m.won)), p0);
+  check('time-up: a moment to survive is cleared by a hero who stands (one result each, won true)', rs.every(r => r.length === 1 && r[0] === true), JSON.stringify(rs));
+  // the Sundered Bridges: A takes the waystone, B is still on his way at time-up (failed); once done a dodge is dropped
+  await until(async () => { const f = await frames(); const s = await ed(f[0], () => __ed.ED.round && __ed.ED.round.moment).catch(() => null); return s === 'sundered-bridges'; }, 20000, 200);
+  [fa, fb] = await frames();
+  await until(() => ed(fa, () => __ed.HUB.now > .5), 20000, 100);
+  await shot(fa, 'ed-moment-reach');
+  const p1 = await A.tab.evaluate(() => host.cells.map(c => c.posts.filter(m => m.type === 'result').length));
+  await ed(fa, () => { const h = __ed.ED.hero, e = __ed.ED.L.exit; h.x = e.x; h.y = e.y; h.vx = h.vy = 0; h.inv = 1e9; });
+  await until(() => ed(fa, () => __ed.ED.round.done), 3000);
+  const ar = await ed(fa, () => ({ won: __ed.ED.round.won, at: __ed.ED.round.at }));
+  check('A on the waystone for 0.7 s clears a moment to reach', ar.won === true, JSON.stringify(ar));
+  await sleep(300); await shot(fa, 'ed-moment-cleared');
+  const d0 = await hero(fa); await key(fa, 'Space'); await sleep(300); const d1 = await hero(fa);
+  const m0 = await ed(fa, () => __ed.game.audio.muted); await key(fa, 'KeyM'); await sleep(150); const m1 = await ed(fa, () => __ed.game.audio.muted);
+  check('once done a dodge is dropped and M still mutes', !(d1.dodgeT > d0.dodgeT) && d1.act !== 'dodge' && m1 !== m0, JSON.stringify({ d0, d1, m0, m1 }));
+  await A.tab.evaluate(() => host.timeUpMoment());
+  const over = await until(() => A.tab.evaluate(() => host.done), 8000, 50);
+  const r2 = await A.tab.evaluate(n => host.cells.map((c, i) => c.posts.filter(m => m.type === 'result').slice(n[i]).map(m => m.won)), p1);
+  check('time-up: B, still on his way, failed it (one result); A had cleared it before (one result)', r2[0].length === 1 && r2[0][0] === true && r2[1].length === 1 && r2[1][0] === false, JSON.stringify(r2));
+  const rec = await A.tab.evaluate(() => host.record && { status: host.record.status, moments: (host.record.moments || []).map(m => m.id || m.moment), n: (host.record.moments || []).length });
+  check('the round ends played, with its three moments', !!over && rec && rec.status === 'played' && rec.n === 3, JSON.stringify(rec));
+  const issues = await A.tab.evaluate(() => host.issues()), errs = await Promise.all((await frames()).map(f => ed(f, () => window.__errs.slice()).catch(() => [])));
+  check('no client warning, no error, no protocol problem in the round of moments', !A.warnings.length && !A.errors.length && !issues.length && errs.every(e => !e.length), JSON.stringify({ warnings: A.warnings.slice(0, 2), errors: A.errors.slice(0, 2), issues: issues.slice(0, 2), errs }));
+  await A.close();
+}
+
 // ---------- --measure: the round's length with the autopilot, a virtual clock, seed by seed ----------
 // (filmstrip's repeatable clock: time moves only as the test steps it, Math.random seeded, no sound, no controller, no GPU)
 const repeatable = seed => {
@@ -395,7 +475,7 @@ async function measure() {
   check(`the slowest run fits the hub's limit (${Math.min(15, minutes * 1.5)} min)`, times.length && times.at(-1) <= Math.min(15, minutes * 1.5) * 60);
 }
 
-try { if (MEASURE) await measure(); else { if (!GHOST) await controlled(); await ghosts(); } }
+try { if (MEASURE) await measure(); else { if (!GHOST && !MOMENTS) await controlled(); if (!MOMENTS) await ghosts(); if (!GHOST) await moments(); } }
 catch (e) { problems.push('the test stopped: ' + (e.stack || e.message)); console.log('  FAIL the test stopped: ' + (e.stack || e.message).split('\n').slice(0, 4).join('\n')); }
 finally { await browser.close(); server.close(); }
 console.log(problems.length ? `\ned-hub-test: ${problems.length} FAILED in ${((Date.now() - t0) / 1000).toFixed(0)} s:\n  ` + problems.join('\n  ') : `\ned-hub-test: all checks passed in ${((Date.now() - t0) / 1000).toFixed(0)} s`);

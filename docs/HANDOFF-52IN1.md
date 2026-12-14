@@ -1,8 +1,8 @@
 # Handoff: Emberdeep on 52in1
 
-> **Status (2026-12-14, at v0.149.0):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1), C (the module
-> C-1, v0.145.0; Emberdeep's parallel round C-2, v0.147.0), D (the ghost race, v0.148.0) and E (scenes, the attract mode
-> as clips, ?noui: v0.149.0) are done; F is next, then G to L in order. Written at v0.143.0 (`79b7e33c`) from
+> **Status (2026-12-14, at v0.150.0):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1), C (the module
+> C-1, v0.145.0; Emberdeep's parallel round C-2, v0.147.0), D (the ghost race, v0.148.0), E (scenes, the attract mode
+> as clips, ?noui: v0.149.0) and F (moments: v0.150.0) are done; G is next, then H to L in order. Written at v0.143.0 (`79b7e33c`) from
 > 52in1's three standards as published that day (AI Hub Session Protocol v1, client 1.4.0; AI Hub Catalogue v1; AI Hub
 > Languages v1), my-game-matrix's attract mode `attr-10s-v3` and multiplayer `mp-hub-v6`, a run of 52in1's catalogue
 > checker on Emberdeep's page and the play file, and an audit of Emberdeep's code. Parts A to L land in order, each as
@@ -381,14 +381,20 @@ example:
 
 | ID | VERB | SECONDS | GOAL |
 | --- | --- | --- | --- |
-| `sundered-bridges` | reach | 30 | Cross the broken bridges to the stairs |
-| `howling-galleries` | reach | 30 | Reach the stairs against the gale |
+| `powder-vaults` | destroy | 30 | Blow up 6 foes with the powder kegs |
+| `sundered-bridges` | reach | 30 | Cross the broken bridges to the waystone |
 | `molten-throne` | defeat | 60 | Defeat the Cinder King |
-| `rime-deep` | reach | 25 | Cross the ice to the stairs |
 | `brood-warrens` | survive | 30 | Survive the brood for 30 seconds |
-| `webbed-lair` | defeat | 60 | Defeat the Broodmother |
-| `drowned-aqueduct` | reach | 40 | Swim the flooded aqueduct to the stairs (once Part G brings swimming) |
-| `shuddering-descent` | survive | 30 | Survive the Wyrm's quake for 30 seconds |
+| `rime-deep` | reach | 25 | Cross the ice to the waystone |
+| `webbed-lair` | defeat | 60 | Defeat the Brood Mother |
+| `howling-galleries` | reach | 30 | Reach the waystone against the gale |
+| `shuddering-descent` | survive | 30 | Survive the Deep Wyrm for 30 seconds |
+| `drowned-aqueduct` | reach | 40 | Swim the flooded aqueduct to the waystone (once Part G brings swimming) |
+
+*Changed at Part F (D169):* the table above is as landed (the first eight, in the head's order, which is the
+registry's), the goals saying "waystone" (the game's word, not "stairs") and the bosses' own names (the Brood Mother,
+the Deep Wyrm), and `powder-vaults` added (destroy: the powder kegs, the first depth's own rule). Part G appends
+`drowned-aqueduct` and `leaping-spires`.
 
 - **F1.** A moment opens straight into its set-up (no title, menu, story or travel), set up from
   `AIHub.rng(info.moment)` so every copy has the same, and waits for play to begin. It reports `result({ won, time })`
@@ -398,6 +404,27 @@ example:
 - **F3. The head:** a `hub:moment` for each, `moments 1-4` in `hub:multiplayer`.
 
 Done when the harness passes moments at 1 and 2 players, every moment drawn at least once.
+
+**As it landed (v0.150.0, D169 to D171).** Eight moments, each a scene of `src/emberdeep/91-reel.js` with a `moment` (verb,
+seconds, how it is won: the waystone, the boss's fall, six blasts, standing at the end; its own hero, stand, prep and the
+autopilot's plan there), its goal a line (`91-reel.lines.json`, `moment.<id>.goal`, the tag's GOAL word for word). F1: the
+hub loads the page afresh for each; `98-hub.js` (`hubJoined`) starts its scene, which builds the moment from the scene's
+own seed, so every round of a moment is the one measured, and the round's numbers (`HUB.rng(id)`) choose his stand among
+six vetted ones (the same on every copy; to reach, six cells apart or more, the depth clear within 190 of every one and
+the waystone shown from the start: the HUD's arrow); the world waits for GO; `momentStep` fails it at a fall (no rise)
+and at the limit (but a moment to survive), clears it at the waystone, the boss's fall or the sixth foe blown up by a
+keg he set off (a keg a foe struck counts for no one: D170), and `result({ won })` goes once, its time the hub's clock;
+its HUD: the 3-2-1, the goal under it until 2 s after GO (the depth's card gone by GO, but the Powder Vaults'), the time
+left (amber in its last 5 s), the Powder Vaults' count, then CLEARED or FAILED (and waiting for the others), every row
+in the player's language (zh-XC and ar-XB looked at). Each moment's hero was measured with the autopilot playing it as a player
+would (D171) and a hero left alone, 12 seeds, and a fight must cost the autopilot life: `src/emberdeep/TUNING.md`,
+Moments (from the brief's guesses, the King's hero went from 15 to 7, the Rime Deep's from 10 to 12 and its run
+shortened, the Brood Mother's from 22 to 14, the Deep Wyrm's from 24 to 17, the Sundered Bridges' run lengthened). F2:
+`?moment=ID[&seed=S][&limit=L]`. F3: the eight `hub:moment` tags, `moments 1-4` in `hub:multiplayer`,
+`hub:session-goal-moments` and `hub:session-minutes-moments` 4. 52in1's harness passes moments at 1 and 2 players and
+with the host leaving, on the poor network, and every moment in a round of three at 1 (`tools/hub-test.mjs`);
+`tools/ed-hub-test.mjs` 10 drives a round of three step by step, `tools/ed-reel-test.mjs` 5 holds each moment's tag,
+set-up and runs.
 
 ## Part G. The hero's new moves
 
@@ -523,8 +550,8 @@ their lines and pushes. Until then the package waits with its checks passed, and
 | B. Words | v0.146.0 (`d0450226`) | every word a line (40 files, 3,092 lines), the Language menu, names and brief; D154, D155. B5, the browser test in the three test languages (315 screens): v0.147.1 (`ffb992fc`) |
 | C. Sessions and parallel | C-1 v0.145.0 (`d7d92d69`), C-2 v0.147.0 (`1ff564ac`) | C-1, the module: `E.Hub` (`engine/modules/hub.js`), its contract tests on both editions, `tools/hub-sim.mjs`, the fixtures and `tools/hub-test.mjs`: 52in1's harness passes the fixture in all four modes and the server scenario (35 of 35 runs); D151 to D153. C-2, Emberdeep's round (`src/emberdeep/98-hub.js`; DESIGN.md, Sessions (52in1)): the client pasted by the build and left out of the play file, the head's session tags (parallel 1-4, `hub:session-minutes` 10 from the measurement of a farming and a rushing autopilot: TUNING.md, The round), the Descent to the Cinder King (a fall rises with the potions he had); 52in1's harness passes Emberdeep in parallel at 1 and 2 players and with the host leaving, on the poor network, and its finish (two copies of the autopilot to depth 1's waystone, a time from each); `tools/ed-hub-test.mjs` drives the round step by step; D156 to D159. Four copies hello within 0.74 s and are ready within 2.85 s (risk 1 measured away). The design's one change: the King's waystone is kept after the finish (runtime spawners read it) and goes nowhere |
 | D. Ghost | v0.148.0 (`d7e9b588`) | ghost 2-4 and `hub:players` 1-4 in the head (D160: not the plan's 1-4); each copy sends its hero 30 times a second (`hubFrame`: about 75 B walking, 110 to 160 B on average fighting, at most about 270 B) and draws the others on its depth as their own bodies, see-through, in their seats' colours, named, a dot on the minimap, never part of the world (`r.queue`, not an x-ray occluder; seen in the dark, lighting nothing); a rise or a descent snaps a ghost; the chips say each seat's depth, ✓ once done; a frame a ghost cannot take hides it, never stops the copy; `?hubtest=echo`. 52in1's harness passes ghost at 2, 3 and 4 and the host leaving at 3 on the poor network, every copy sending 30 a second and drawing the n - 1 others; `tools/ed-hub-test.mjs` 9 holds the rest |
-| E. Scenes, attract clips, ?noui | v0.149.0 | E-1 and E-2 as one version: `def('scene')` and its runner (`91-attract.js`), twelve clips (`91-reel.js`), the attract mode after 10 s idle, `window.attract`, `?noui`, `#scene/<id>`; `tools/ed-reel-test.mjs`, `tools/ed-attract-test.mjs`; D161 to D168 |
-| F. Moments | | |
+| E. Scenes, attract clips, ?noui | v0.149.0 (`f9af7458`) | E-1 and E-2 as one version: `def('scene')` and its runner (`91-attract.js`), twelve clips (`91-reel.js`), the attract mode after 10 s idle, `window.attract`, `?noui`, `#scene/<id>`; `tools/ed-reel-test.mjs`, `tools/ed-attract-test.mjs`; D161 to D168 |
+| F. Moments | v0.150.0 | eight moments (`91-reel.js`; DESIGN.md, Sessions (52in1)), each the same every round but for the hero's stand (one of six vetted, by the round's seed), its hero measured (TUNING.md, Moments: the autopilot as a player clears each in 11 or 12 seeds of 12, a hero left alone fails every one but those to survive); the head's eight `hub:moment` tags, `moments 1-4`; `?moment=ID`; 52in1's harness passes moments at 1 and 2 and the host leaving, every moment played; D169 to D171 |
 | G. The hero's new moves | | |
 | H. Same screen | | |
 | I. Split screen | | |

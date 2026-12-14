@@ -1,0 +1,35 @@
+{
+  "lines": {
+    "moment.powder_vaults.goal": { "one": "Blow up {count} foe with the powder kegs", "other": "Blow up {count} foes with the powder kegs" },
+    "moment.powder_vaults.progress": { "one": "{count} of {goal} blown up", "other": "{count} of {goal} blown up" },
+    "moment.sundered_bridges.goal": "Cross the broken bridges to the waystone",
+    "moment.howling_galleries.goal": "Reach the waystone against the gale",
+    "moment.molten_throne.goal": "Defeat the Cinder King",
+    "moment.rime_deep.goal": "Cross the ice to the waystone",
+    "moment.brood_warrens.goal": { "one": "Survive the brood for {count} second", "other": "Survive the brood for {count} seconds" },
+    "moment.webbed_lair.goal": "Defeat the Brood Mother",
+    "moment.shuddering_descent.goal": { "one": "Survive the Deep Wyrm for {count} second", "other": "Survive the Deep Wyrm for {count} seconds" }
+  },
+  "notes": {
+    "moment.powder_vaults.goal": "A moment (a short challenge of 52in1's online rounds, each player on their own device): its goal, shown in capitals under the countdown as it begins. In the Powder Vaults, the first depth, kegs of black powder stand about; any hit lights one, and it blows up a moment later. {count} is how many monsters the player's kegs must kill (6). A command to the player.",
+    "moment.powder_vaults.progress": "In the Powder Vaults' moment, under its clock at the top of the screen, in capitals: how many monsters the kegs the player set off have killed so far, out of how many the moment asks for. {count} is that many so far (2), {goal} how many it asks (6). Little room.",
+    "moment.sundered_bridges.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Sundered Bridges is the third depth: islands of floor over a dark drop, joined by broken wooden bridges; the waystone is the glowing crystal that takes the hero down a depth. A command to the player.",
+    "moment.howling_galleries.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Howling Galleries is the fourth depth, where vents blow gusts of wind across the halls, pushing everyone along; the waystone is the glowing crystal that takes the hero down a depth. A command to the player.",
+    "moment.molten_throne.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Cinder King is the boss of the fifth depth, a burning king on his throne. A command to the player.",
+    "moment.rime_deep.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Rime Deep is the sixth depth, its floor slippery ice; the waystone is the glowing crystal that takes the hero down a depth. A command to the player.",
+    "moment.brood_warrens.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The brood are the spawn that pour out of the nests in the Brood Warrens, the seventh depth, fungal caves. {count} is how long the player must stay alive (30). A command to the player.",
+    "moment.webbed_lair.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Brood Mother is the boss of the tenth depth, a giant spider in her webbed lair. A command to the player.",
+    "moment.shuddering_descent.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Deep Wyrm is the boss of the fifteenth depth, a giant serpent that tunnels through the ground. {count} is how long the player must stay alive (30). A command to the player."
+  },
+  "max": {
+    "moment.powder_vaults.goal": 60,
+    "moment.powder_vaults.progress": 28,
+    "moment.sundered_bridges.goal": 60,
+    "moment.howling_galleries.goal": 60,
+    "moment.molten_throne.goal": 60,
+    "moment.rime_deep.goal": 60,
+    "moment.brood_warrens.goal": 60,
+    "moment.webbed_lair.goal": 60,
+    "moment.shuddering_descent.goal": 60
+  }
+}

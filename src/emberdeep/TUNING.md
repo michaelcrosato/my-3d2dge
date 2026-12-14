@@ -265,6 +265,61 @@ among them, only the one cast longest ago (each fight casts 3 skills or more; wi
 every choice). A clip whose hero would still spend it all on one bolt names its skills (the Proving Grounds, the Brood
 Warrens, the Webbed Lair).
 
+## Moments
+
+52in1's moments (`src/emberdeep/91-reel.js`, a scene's `moment`; `98-hub.js` plays them; DESIGN.md, Sessions (52in1);
+D169 to D171) are not tuned through these pages either: each opens on the shipped numbers and its own hero, the same every
+round but for his stand (one of six vetted, chosen by the round's seed) and the rolls of the fight. **Tune a moment's hero
+(or its stand or its place), never the game.** Each hero below is the Wanderer (gear of seven pieces at that item level
+and rarity, the same kit every round; none: the starting kit; skills spent as the autopilot spends them).
+
+| Moment | Verb, s | Place, stand | Hero | Autopilot clears | Its time (median, slowest) | Its lowest life (median) | Left alone |
+|---|---|---|---|---|---|---|---|
+| `powder-vaults` | destroy, 30 | depth 1; 2-3 cells from one of the three densest keg clusters, none of the three with a foe within 70 at the start; the three nearest packs coming; the depth's card kept (its tip: lure them to the kegs) | 3 (starting kit) | 11 of 12, 10 within 22.5 s | 5.8 s, 28.3 s | 88.5% | 12 of 12 fail (fall at 13-18 s) |
+| `sundered-bridges` | reach, 30 | depth 3; 52-64 steps from the waystone (none is further), the quietest ways (below); its circle clear within 90 | 7, ilvl 4 | 12 of 12 | 12.2 s, 14.3 s | 100% | 12 of 12 fail |
+| `molten-throne` | defeat, 60 | depth 5; 7-8 cells from the Cinder King (he wakes at GO), every other foe gone | 7, ilvl 4, rarity 1-2 | 12 of 12 | 20.4 s, 24.8 s | 46.5% | 12 of 12 fail (fall at 11-18 s) |
+| `brood-warrens` | survive, 30 | depth 7; 2-3 cells from the nest nearest the middle, every pack within 240 coming | 9 (starting kit), 2 potions | 12 of 12 survive | | 44% | 12 of 12 fall (13-16 s) |
+| `rime-deep` | reach, 25 | depth 6; 26-34 steps from the waystone, the quietest ways; its circle clear within 90 | 12, ilvl 6 | 12 of 12 | 6.6 s, 6.9 s | 100% | 12 of 12 fail |
+| `webbed-lair` | defeat, 60 | depth 10; 7-8 cells from the Brood Mother (awake at GO), every other foe gone | 14, ilvl 11, rarity 2 | 12 of 12, all within 45 s | 40.5 s, 43.7 s | 83% | 12 of 12 fall (27-54 s) |
+| `howling-galleries` | reach, 30 | depth 4; 40-50 steps from the waystone, the quietest ways; its circle clear within 90 | 8, ilvl 4 | 12 of 12 | 7.2 s, 7.7 s | 100% | 12 of 12 fail |
+| `shuddering-descent` | survive, 30 | depth 15; 7-8 cells from the Deep Wyrm (awake at GO) | 17, ilvl 9 | 12 of 12 survive | | 83.5% | 12 of 12 fall (14-27 s) |
+
+At 24 seeds (`--seeds 24`) every moment meets its bars too: the Powder Vaults 20 of 24 cleared (19 within 22.5 s), the
+Brood Mother 24 of 24 (23 within 45 s, the autopilot's lowest life 82% in median), the Deep Wyrm survived in 24 of 24
+(73.5%) and 23 heroes of 24 left alone falling, the rest as at 12.
+
+How it was measured: `node tools/ed-reel-test.mjs --measure --seeds 12` (no browser; each moment offline,
+`?moment=ID&seed=S`, its round's seed and `Math.random` both S, 1 to 12, stepped at 120 a second), each seed twice: the
+autopilot as a player would play the moment (`?hubtest=bot` and the moment's `botStep`: to reach, straight for the
+waystone, striking only what stands in the way, round and past what holds the way; to defeat, never giving up on the
+boss; the Powder Vaults, the cluster kept between him and the foes and a keg set off when they stand in it), and a hero
+left alone. The bars: a moment to reach, defeat or destroy cleared within three quarters of its seconds in two seeds of
+three or more, and failed by every hero left alone; a moment to survive survived in two of three or more, and a hero left
+alone falling in half or more; and a moment to defeat or survive a fight that costs the autopilot life (its lowest life,
+the median of the seeds, under 90%). Every moment meets them. Tuned from the brief's first guesses: the King's hero at
+15 (ilvl 7, rarity 2) slew him in 3 s and at 8 in 15 s, at 6 failed a quarter of the seeds; the Brood Mother's at 22
+took 41 s in median and 57 at worst while the autopilot gave her up for 25 s whenever she climbed out of reach (it no
+longer does: `REEL_hunt`), 31 and 38 since, but she never threatened it (95% of its life at its lowest in median, all
+of it in some seeds) and 5 heroes of 12 left alone lived through her minute; a weaker hero all round only drags the
+fight out (at 16, 18 or 20 with their own item levels, or 22 at item level 8: 33 to 47 s in median, 82 to 91%), so less
+life and the same gear: at 16 (ilvl 11) 34.6 s and 88.5%, at 14 39.5 s and 82% (24 seeds), at 13 three seeds of 12 past
+45 s, at 10 she outlives the minute; the Deep Wyrm's at 24 left 5 heroes of 12 who stood still standing at the end, at
+20 (ilvl 11) 6 of 24, at 17 (ilvl 9) 1 of 24 (with ilvl 10 none, but the autopilot keeps more of its life, 79.5%), the
+autopilot surviving every seed at each; the Rime Deep's waystone stands in its densest room, the reach at 32-40 steps
+lost a fifth of the seeds to the ice and the crowds, so 26-34 steps and a stronger hero; the Sundered Bridges at 40-50
+steps took 7.5 s, so its farthest cells, 52-64. A moment to reach starts on the quietest ways to the waystone, in sight
+of none of its foes, the waystone shown (`REEL_ways`, `REEL_way`): the quietest third of the cells at its distance (by
+the foes within 40 of the shortest way to the waystone), its six stands at least six cells apart (the quietest, then
+those nearest it), the depth cleared within 190 of every one of them (a foe sees a hero standing still at 150 and
+strolls 34 from its post) whichever the round picks, so the place is the same every round and nothing finds a hero who
+stops to get his bearings (before, 18 to 21 foes stood within 60 of one in the Rime Deep 3 s after GO, and its six
+stands lay in a patch of 3 cells by 1). The Howling Galleries keep 26 of their 64 foes, the Rime Deep 37 of 64, the
+Sundered Bridges 26 of 27; the autopilot runs past what is left (its life untouched, as before): the Howling Galleries
+quicker (7.2 s in median, 11.6 before), the Rime Deep about as quick (6.6 s, 5.7 before; 12 seeds of 12 now, 11
+before), the Sundered Bridges as before (12.2 s, 11.1). And the waystone's cell is seen from the start, so the HUD's
+arrow at the screen's edge (and the minimap) point the way from the 3-2-1 on, as they do for a player who has glimpsed
+it: the autopilot steers by a field to it, a player has only what is on the screen.
+
 ## For developers
 
 **Adding a setting**

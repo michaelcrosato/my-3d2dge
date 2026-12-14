@@ -23,7 +23,17 @@
 <meta name="hub:session-goal" content="Descend five depths and slay the Cinder King">
 <meta name="hub:session-howto" content="WASD to move; mouse to aim; click, right click or 1–4 for skills; Space to dodge">
 <meta name="hub:session-minutes" content="10">
-<meta name="hub:multiplayer" content="parallel 1-4, ghost 2-4">
+<meta name="hub:session-goal-moments" content="Three trials from the depths: clear each in time">
+<meta name="hub:session-minutes-moments" content="4">
+<meta name="hub:multiplayer" content="parallel 1-4, ghost 2-4, moments 1-4">
+<meta name="hub:moment" content="powder-vaults destroy 30 Blow up 6 foes with the powder kegs">
+<meta name="hub:moment" content="sundered-bridges reach 30 Cross the broken bridges to the waystone">
+<meta name="hub:moment" content="molten-throne defeat 60 Defeat the Cinder King">
+<meta name="hub:moment" content="brood-warrens survive 30 Survive the brood for 30 seconds">
+<meta name="hub:moment" content="rime-deep reach 25 Cross the ice to the waystone">
+<meta name="hub:moment" content="webbed-lair defeat 60 Defeat the Brood Mother">
+<meta name="hub:moment" content="howling-galleries reach 30 Reach the waystone against the gale">
+<meta name="hub:moment" content="shuddering-descent survive 30 Survive the Deep Wyrm for 30 seconds">
 <meta name="hub:dualsense" content="light bar, adaptive triggers, motion, touchpad, speaker">
 <!-- @lines -->
 <!-- THE HEAD (D145, D146): first the catalogue's tags (AI Hub Catalogue v1, https://52in1.com/lib/hub/catalogue.md; 52in1
@@ -34,12 +44,14 @@
      and hub:session 1 with its hub:session-* tags and hub:multiplayer say what a round is: the Descent, raced in parallel
      by 1 to 4 or as a ghost race by 2 to 4, each seeing the others as ghosts (src/emberdeep/98-hub.js; hub:session-minutes
      measured: TUNING.md, The round; the ghost race's goal, length and controls are parallel's, so it has no card lines of
-     its own; ghost from 2, since a ghost race of one is a parallel round: D160); hub:players 1-4, the most a ghost race
-     seats (52in1's checker asks for it once ghost is named). Its controls are the keys first, as the Couch draws them
-     (INPUT in 00-core.js); hub:model, hub:effort and hub:harness the model, the effort it ran at and the tool that built
-     it (D150: a run at another effort says its own); hub:dualsense what engine/modules/dualsense.js does here
-     (97-rumble.js); theme-color is the light bar's ember orange, the glow of its cabinet on 52in1 (outside it the page
-     sets its bar back to the game's black: 99-start.js) -->
+     its own; ghost from 2, since a ghost race of one is a parallel round: D160), or played as moments by 1 to 4: three
+     short scenes a round, one hub:moment each (ID VERB SECONDS GOAL) in the order 91-reel.js defines them, each GOAL its
+     line moment.<id>.goal word for word (src/emberdeep/91-reel.js; their card's goal and length their own: TUNING.md,
+     Moments; D169); hub:players 1-4, the most a ghost race seats (52in1's checker asks for it once ghost is named). Its
+     controls are the keys first, as the Couch draws them (INPUT in 00-core.js); hub:model, hub:effort and hub:harness the
+     model, the effort it ran at and the tool that built it (D150: a run at another effort says its own); hub:dualsense
+     what engine/modules/dualsense.js does here (97-rumble.js); theme-color is the light bar's ember orange, the glow of
+     its cabinet on 52in1 (outside it the page sets its bar back to the game's black: 99-start.js) -->
 <!-- a phone's home screen: Add to Home Screen opens it as an app, full screen, with no browser bars (an iPhone has no
      full screen for a web page; this is its way). The picture runs under the status bar and the game keeps clear of it -->
 <meta name="mobile-web-app-capable" content="yes">

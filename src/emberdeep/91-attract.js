@@ -28,7 +28,12 @@
  * ?noui (any value, 00-core.js NOUI): while a scene plays only the picture shows (UI_bare(), 60-ui-core.js): the HUD
  * hidden (UI.hideHud), every floating word dropped (below), labels, bubbles, plaques, the talk box, the touch buttons,
  * the demo line and the cursor gone. The title keeps its UI.
- * Moments (Part F) are scenes too: { moment: true } runs no cheats and no clip ends; 98-hub.js drives them.
+ * MOMENTS (Part F; 52in1's round of moments) are scenes too, a spec's moment: { moment: true } (98-hub.js hubJoined, or
+ * ?moment=ID offline) runs no cheats, no clip end, no borrow worth the name (no save, nothing put back: the page is
+ * loaded afresh for each); the set-up is built from the scene's own seed, the same every round, and the round's numbers
+ * choose his stand among the vetted (HUB.rng(id): the same on every copy) and start the combat rolls; the camera and the
+ * map are on him and the hub hears ready once he stands; each step after the world's, momentStep (98-hub.js) holds its
+ * rules; its clock counts only while the round plays. A moment's blasts are counted here (D169, D170).
  * ============================================================================= */
 /** the runner's state. c: the run being played; own: a game.go of the runner's own (the net lets it through); snap: what
  *  the borrow kept (null outside a staged run); held: stray gos held; ends: how each run ended (tests read them) */
@@ -115,12 +120,14 @@ game.hook('enter', name => { if (name !== 'scene' && SCN.snap) SCN_restore(); })
 
 /* ---------- the set-up ---------- */
 /** fn() with the scene's own numbers: Math.random a stream of its seed and the combat rolls (rnd) started again from it,
- *  so the build is the same whatever came before (Math.random put back after; it nests). (A 52in1 moment, Part F, takes
- *  the round's numbers here instead: 98-hub.js hubSeeded, the same on every copy) */
+ *  so the build is the same whatever came before (Math.random put back after; it nests). A 52in1 moment builds from its
+ *  own seed too, whatever the round's (its depth, its foes, its hero: every round of it the same, so it is as fair as
+ *  the last one measured); the round's numbers choose his stand (HUB.rng(id)) and, once it is set up, start the combat
+ *  rolls (HUB.seedOf('rnd:' + id)): every copy the same, each round its own */
 function SCN_seeded(c, fn) {
-  const s = (c.seed !== undefined && c.seed !== null ? +c.seed : c.S.seed !== undefined ? c.S.seed : hashStr('scene:' + c.id)) >>> 0, was = Math.random;
+  const s = (!c.moment && c.seed !== undefined && c.seed !== null ? +c.seed : c.S.seed !== undefined ? c.S.seed : hashStr('scene:' + c.id)) >>> 0, was = Math.random;
   Math.random = E.rng(s); rnd.reseed(s ^ 0x9e3779b9);
-  try { return fn(); } finally { Math.random = was; }
+  try { return fn(); } finally { Math.random = was; if (c.moment) rnd.reseed(HUB.seedOf('rnd:' + c.id)); }
 }
 const SCN_SLOTS = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'cloak', 'legs'];
 /** the scene's hero: a new one of its character (no storage read but CHAR's), raised level by level as gainXp raises him,
@@ -183,9 +190,9 @@ const sceneScene = {
         if (!c.moment) SCN_land(h);
         ED.L.leaving = true;   // the waystone never takes him down, no door of the quarter opens: the scene ends at the waystone itself
         const st = c.moment && S.moment.stand || S.stand, opts = st ? st(ED.L, h) || [] : [];
-        const p = opts[0] || null;   // (the best; a moment's is chosen by the round's seed among them: Part F)
+        const p = (c.moment ? opts[Math.floor(HUB.rng(c.id)() * opts.length)] : opts[0]) || null;   // (a clip's the best; a moment's one of them, by the round's seed: every copy the same, each round its own)
         if (p) { h.x = p.x; h.y = p.y; h.vx = h.vy = 0; if (p.facing !== undefined) h.facing = h.aim = p.facing; }
-        c.stand = p; const prep = c.moment && S.moment.prep || S.prep; if (prep) prep(ED.L, h, c);
+        c.stand = p; c.stands = opts; const prep = c.moment && S.moment.prep || S.prep; if (prep) prep(ED.L, h, c);
       });
       const h = ED.hero;
       if (!c.moment) {
@@ -193,8 +200,12 @@ const sceneScene = {
         botOn(h, true); h.bot.show = true; if (plan === 'exit') h.bot.leave = true; if (plan === 'path') h.bot.manual = true;
         if (S.botStep) BUS.on('step', e => { if (ED.staged === c && !c.done && h.bot) S.botStep(c, h, h.bot.input, e.dt); }, 'level');   // (after the autopilot's own thinking: its presses win)
         SCN_cap(c);
+      } else {   // a moment: its plan's own presses when the autopilot plays it (?hubtest=bot), then ready (98-hub.js)
+        const bs = S.moment.botStep || S.botStep;
+        if (bs) BUS.on('step', e => { if (ED.staged === c && ED.round && !ED.round.done && h.bot) bs(c, h, h.bot.input, e.dt); }, 'level');
       }
       c.boss = ED.boss; c.fp = SCN_fingerprint(); game.cam.snap = true;
+      if (c.moment) { game.focus(h.x, h.y, 8); reveal(ED.L, h, Math.round(9 * TUNE.reveal)); HUB.ready(); }   // (the world waits for GO, the camera and the map with it: on him at his stand now)
     } catch (e) {
       game.fail('scene ' + d.id, e); c.done = true; clearTimeout(c.timer); SCN_settle(c.ticket, null, e);
       ED.staged = null; SCN.c = null; ATT.on = false; ATT_arm(); if (NOUI) canvas.style.cursor = ''; SCN_goOwn('title', null, { fade: 0 });
@@ -206,6 +217,7 @@ const sceneScene = {
     if (clip && clip.plan === 'path' && h && h.bot) SCN_path(c, h, dt);
     if (clip && !c.done) SCN_cheats(c, h, dt);
     c.base.update(dt);
+    if (c.moment) { momentStep(c); return; }   // (98-hub.js: its rules, its end)
     if (!clip || c.done) return;
     SCN_pace(c, h);
     if (h.dead) { E.warn('scene:dead:' + c.id, 'Emberdeep: the hero of the clip "' + c.id + '" fell (91-attract.js SCN_cheats)'); SCN_end(c, 'ended'); return; }
@@ -304,6 +316,9 @@ function SCN_pace(c, h) {
   else if (share < want - .12 && want - .12 > 0) B.hp = Math.max(1, B.maxHp * (want - .12));
 }
 BUS.on('bossDown', e => { const c = ED.staged; if (c && c.boss && e.m === c.boss && !c.bossAt) c.bossAt = wallClock(); });
+/* a moment's blasts: foes slain by a blast while a keg he set off goes up (c.heroBlast, set round each of his kegs'
+   blasts by the moment's prep, 91-reel.js: a keg a foe struck, or one lit by such a keg, counts for no one) */
+BUS.on('kill', e => { const c = ED.staged, R0 = ED.round; if (c && c.moment && c.heroBlast && R0 && !R0.done && e.tgt && e.tgt.team === 'foe' && (e.hit.tags || []).includes('blast')) c.blasts++; });
 
 /* ---------- the attract mode: the loop, input, window.attract ---------- */
 /** the title's idle clock: 0 after any input since it last looked, else idle + dt */
@@ -355,7 +370,7 @@ if (typeof addEventListener === 'function') {   // the capture phase on the wind
 game.hook('input', dt => {
   // a run's clock (c.t): the real seconds stepped, every step (a hit stop's too, where the scene waits): slow motion
   // doesn't stretch a clip, and a slow device's clip takes longer on the wall (the wall cap ends it)
-  if (SCN.c) SCN.c.t += dt / Math.max(.05, game.timeScale);
+  if (SCN.c && (!SCN.c.moment || HUB.playing)) SCN.c.t += dt / Math.max(.05, game.timeScale);   // (a moment's: only while the round plays)
   const I = game.input, V = I.padValues || [], was = ATT.pad; let on = false;
   for (let i = 0; i < V.length; i++) if (i !== 16 && V[i] > .5 && !(was[i] > .5)) on = true;
   ATT.pad = V;

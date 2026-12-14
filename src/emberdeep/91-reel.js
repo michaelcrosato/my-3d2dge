@@ -12,8 +12,19 @@
  *     seed (default hashStr('scene:' + id)), shot: seconds into the clip for a picture of it,
  *     clip: { secs (15 to 32), plan: 'fight' | 'exit' | 'path', path: L => [[x, y, pause, faceX, faceY]],
  *             pace: [[t0, 1], [t1, 0]] (a boss's life over the clip) },
- *     moment: { verb, secs, win, hero, stand, prep, botStep } (Part F: a 52in1 moment) })
+ *     moment: { verb, secs, win, hero, stand, prep, botStep, card } (Part F: a 52in1 moment, below) })
  * The heroes' numbers are TUNING.md's ("Clips"). Part G appends its clips at the end, so the takes' numbers stay.
+ * A MOMENT (52in1's round of moments; 98-hub.js plays it): verb (the protocol's: reach, defeat, destroy, survive), secs
+ * (3 to 60), win: 'waystone' (0.7 s on it), 'boss' (its fall), 'blasts:N' (N foes slain by kegs he set off) or
+ * 'survive' (standing at the end); its own hero, stand, prep and botStep in place of the clip's; card: true keeps the
+ * depth's card its whole time from the 3-2-1 (its tip is how the moment is won), else it is gone by GO. Its id is its
+ * hub:moment tag's (the head, in this order), its goal the line moment.<id with _>.goal (91-reel.lines.json), the tag's
+ * GOAL word for word. The depth is a fresh hero's first visit, built from the scene's own seed; the round's seed picks his
+ * stand among six vetted ones (to reach the waystone, the quietest ways there, far apart, none in a foe's sight at GO and
+ * the waystone shown; by a boss, inside its wake range; by the kegs, the three densest clusters, quiet at the start), and
+ * the place is the same whichever he stands on, so every round of one moment is as fair as the next: tune its hero
+ * (TUNING.md, "Moments"), never the game. Its botStep is the plan a player follows there, for the autopilot to measure
+ * it by (REEL_run, REEL_hunt, REEL_lure: D171).
  * ============================================================================= */
 /** cells whose path distance from (x, y) is lo to hi cells, on ground the autopilot walks, at most maxR away as the crow
  *  flies and clear of solid things: k of them spread across the list, nearest first, each facing (x, y) */
@@ -74,14 +85,132 @@ function REEL_sees(L0, h, x, y) {
 }
 /** the clips' heroes: the Wanderer unless named (TUNING.md, "Clips") */
 const REEL_W = (level, ilvl, rarity, o) => Object.assign({ character: 'wanderer', level, ilvl, rarity }, o);
+/** a moment's depth with only its boss: every other foe gone (a fight of its own) */
+function REEL_alone() { const B = ED.boss; ED.foes.length = 0; if (B) ED.foes.push(B); }
+/** no foe within r of (x, y) (but a boss): a place a moment starts quiet */
+function REEL_shoo(x, y, r) { for (let i = ED.foes.length - 1; i >= 0; i--) { const m = ED.foes[i]; if (!m.boss && Math.hypot(m.x - x, m.y - y) < r) ED.foes.splice(i, 1); } }
+/** a moment to reach the waystone, as a player runs it (its botStep, the autopilot at the controls): straight for the
+ *  waystone along a field of its own, round walls and gaps, easing in over its last steps (ice slides on); the
+ *  autopilot's rolls kept, and its blows only at a foe in the way (at arm's length, ahead of him) or while he has come
+ *  no closer for over half a second (a doorway held), never a step after a foe elsewhere; held a second, he steps round
+ *  it, a side at a time, and past one and a half rolls by; a swing he is in finishes */
+function REEL_run(c, h, I, dt) {
+  const L0 = ED.L, e = L0.exit; if (!e) return;
+  if (!c.run || c.run.map !== L0.map) { c.run = new E.FlowField(L0.map); c.run.update(e.x, e.y); c.rr = { best: Infinity, t: 0, side: 1 }; }
+  const R = c.rr, d = Math.hypot(e.x - h.x, e.y - h.y), pd = c.run.d[Math.floor(h.y / T16) * L0.map.w + Math.floor(h.x / T16)];
+  if (pd < R.best) { R.best = pd; R.t = 0; } else if (d > 12) R.t += dt || 0;
+  if (I._p.dodge || (h.act && !(h.act.free || h.act.cancel === 'skill'))) return;
+  let mv = d < 22 ? [(e.x - h.x) / (d || 1), (e.y - h.y) / (d || 1)] : c.run.dir(h.x, h.y, e.x, e.y); const k = d < 16 ? Math.max(.25, d / 16) : 1;
+  if (!(mv[0] || mv[1])) return;
+  const block = ED.foes.find(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < (m.r || 5) + 14 && (m.x - h.x) * mv[0] + (m.y - h.y) * mv[1] > 0);
+  if (block) I.aimAt = [block.x, block.y];
+  else if (R.t < .6) { for (const a of SLOT_ACTS) { I._p[a] = false; I._d[a] = false; } I.aimAt = [h.x + mv[0] * 30 + .01, h.y + mv[1] * 30]; }
+  if (R.t > 1) {   // held: round it, then past it
+    const a = botSafeDir(h, Math.atan2(mv[1], mv[0]) + R.side * 1.2, 30); mv = [Math.cos(a), Math.sin(a)];
+    if (R.t > 1.5) { R.t = 0; R.best = pd; R.side = -R.side; if (h.dodges > 0 && h.dodgeT <= 0) { I.worldMove = mv; I.press('dodge'); return; } }
+  }
+  I.worldMove = [mv[0] * k, mv[1] * k];
+}
+/** how far round a stand to reach the waystone no foe stands at the start: a foe sees a hero who stands still at 150
+ *  (AI.aware, at the shipped sight: the set-up is the same on every copy, whatever a player's own knobs) and an idle one
+ *  strolls up to 34 from its post (AI.idle), so one beyond this never finds him while he gets his bearings */
+const REEL_QUIET = 190;
+/** a moment to reach the waystone's stands: cells lo to hi steps from it on ground the autopilot walks, clear of solid
+ *  things, whose shortest way there passes the fewest foes as the depth starts (those within 40 of it and further than
+ *  REEL_QUIET from the cell: the prep clears the nearer, REEL_way): the quietest third of them (and every cell as quiet
+ *  as the last of it), k taken six cells apart or more (the quietest, then those nearest it; closer only where too few
+ *  are), nearest first, each facing the waystone. So the round's seed moves where he starts, not by a step, and the
+ *  stands keep together enough that clearing round them leaves the depth most of its foes */
+function REEL_ways(L0, lo, hi, k = 6) {
+  const e = L0.exit; if (!e) return [];
+  const M = L0.map, W = M.w, F = new E.FlowField(M); F.update(e.x, e.y);
+  const foes = ED.foes.filter(m => m.alive && !m.boss), out = [];
+  for (let cy = 0; cy < M.h; cy++) for (let cx = 0; cx < W; cx++) {
+    const i = cy * W + cx, d = F.d[i]; if (d < lo || d > hi) continue;
+    const x = (cx + .5) * T16, y = (cy + .5) * T16; if (!botWalkable(L0, x, y) || L0.things.some(t => t.solid && !t.dead && Math.hypot(t.x - x, t.y - y) < (t.r || 5) + 7)) continue;
+    const met = new Set(); let j = i;
+    for (let n = 0; n < hi + 2 && F.d[j] > 0; n++) {   // (down the field, a step at a time)
+      const px0 = (j % W + .5) * T16, py0 = ((j / W | 0) + .5) * T16; for (const m of foes) if (Math.abs(m.x - px0) < 40 && Math.abs(m.y - py0) < 40 && Math.hypot(m.x - px0, m.y - py0) < 40 && Math.hypot(m.x - x, m.y - y) >= REEL_QUIET) met.add(m);
+      const jx = j % W, jy = j / W | 0; let nx = -1;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = (jy + dy) * W + jx + dx; if (jx + dx >= 0 && jx + dx < W && jy + dy >= 0 && jy + dy < M.h && F.d[q] < F.d[j] && (nx < 0 || F.d[q] < F.d[nx])) nx = q; }
+      if (nx < 0) break; j = nx;
+    }
+    out.push({ d, i, x, y, n: met.size });
+  }
+  if (!out.length) return [];
+  out.sort((a, b) => a.n - b.n || a.d - b.d || a.i - b.i);
+  const most = out[Math.min(out.length, Math.max(k, Math.ceil(out.length / 3))) - 1].n, q0 = out[0], pick = [];
+  const calm = out.filter(o => o.n <= most).sort((a, b) => Math.hypot(a.x - q0.x, a.y - q0.y) - Math.hypot(b.x - q0.x, b.y - q0.y) || a.i - b.i);
+  for (let gap = 6 * T16; pick.length < Math.min(k, calm.length) && gap >= 1; gap /= 2)
+    for (const q of calm) if (pick.length < k && !pick.includes(q) && pick.every(p => Math.hypot(p.x - q.x, p.y - q.y) >= gap)) pick.push(q);
+  return pick.sort((a, b) => a.d - b.d || a.i - b.i).map(q => ({ x: q.x, y: q.y, facing: Math.atan2(e.y - q.y, e.x - q.x) }));
+}
+/** a moment to defeat its boss, as a player fights it (its botStep): the autopilot never gives up on the boss (it sets
+ *  aside for 25 s a foe it has chased 9 s without a blow: the Brood Mother out of reach on her web) */
+function REEL_hunt(c, h) { if (c.boss && h.bot.ignore) h.bot.ignore.delete(c.boss); }
+/** a moment to reach the waystone (its prep): no foe on its rune circle (within 90; they come, from the depth round it)
+ *  nor within REEL_QUIET of any of its stands, so none finds him at GO whichever he stands on, and the depth is the same
+ *  whichever that is; the waystone known from the start (its cell seen, as by a player who has glimpsed it: the HUD's
+ *  arrow at the screen's edge and the minimap show the way from the 3-2-1 on) */
+function REEL_way(L0, h, c) {
+  const e = L0.exit; if (!e) return;
+  REEL_shoo(e.x, e.y, 90); for (const s of (c && c.stands) || []) REEL_shoo(s.x, s.y, REEL_QUIET);
+  reveal(L0, e, 2);
+}
+/** the n densest clusters of a kind (each the thing with the most others within r, none within 2r of one taken) */
+function REEL_clusters(L0, kind, r, n) {
+  const T = L0.things.filter(t => t.kind === kind && !t.dead), sc = T.map(t => [t, T.filter(u => u !== t && Math.hypot(u.x - t.x, u.y - t.y) < r).length]).sort((a, b) => b[1] - a[1]), out = [];
+  for (const [t] of sc) { if (out.length >= n) break; if (!out.some(o => Math.hypot(o.x - t.x, o.y - t.y) < r * 2)) out.push(t); }
+  return out;
+}
+/** a moment's kegs keep who set them off: a keg his hit lit is his, and so is one his kegs' blast lit; one a foe struck
+ *  (the game lights it in the hero's name: 45-mechanics-core.js) or one such a keg lit is no one's. While a keg of his
+ *  goes up c.heroBlast is true, and the foes its blast slays count (91-attract.js); the kegs play as ever */
+function REEL_mine(L0, c) {
+  for (const k of L0.things) {
+    if (k.kind !== 'keg') continue;
+    const hit0 = k.onHit, up0 = k.update;
+    k.onHit = function (hit) { if (this.fuse < 0) this.mine = c.heroBlast !== undefined ? c.heroBlast : !!(hit && hit.src && hit.src.team === 'hero'); return hit0.call(this, hit); };
+    k.update = function (dt, L1) { const was = c.heroBlast; c.heroBlast = !!this.mine; try { return up0.call(this, dt, L1); } finally { c.heroBlast = was; } };
+  }
+}
+/** the Powder Vaults' moment as a player plays it (its botStep): the cluster he stands by kept between him and the foes
+ *  coming (30 units off its far side), no blow of his own but at a foe at arm's length (his own kills count for
+ *  nothing); once enough of them stand in it (all he still needs, or most of those coming; one, past 18 s) an Ember
+ *  Bolt at a keg of it sets it off (the clip's own shot, its botStep); a cluster gone, the nearest kegs left (two or more
+ *  together) */
+function REEL_lure(c, h, I, dt) {
+  const L0 = ED.L, live = k => !k.dead && !(k.fuse >= 0), kegs = L0.things.filter(t => t.kind === 'keg' && live(t));
+  if (!c.lc || !c.lc.some(live)) {
+    let t0 = null, bd = 1e9; for (const t of kegs) { const d = Math.hypot(t.x - h.x, t.y - h.y); if (d < bd && kegs.some(u => u !== t && Math.hypot(u.x - t.x, u.y - t.y) < 40)) { bd = d; t0 = t; } }
+    c.lc = t0 ? kegs.filter(u => Math.hypot(u.x - t0.x, u.y - t0.y) < 40) : [];
+  }
+  const K = c.lc.filter(live), kx = K.reduce((a, k) => a + k.x, 0) / (K.length || 1), ky = K.reduce((a, k) => a + k.y, 0) / (K.length || 1);
+  const F = ED.foes.filter(m => m.alive && m.team === 'foe' && Math.hypot(m.x - kx, m.y - ky) < 220), win = +String(c.S.moment.win).slice(7);
+  const inIt = F.filter(m => K.some(k => Math.hypot(m.x - k.x, m.y - k.y) < 30)).length, need = c.t > 18 ? 1 : Math.max(1, Math.min(win - c.blasts, Math.ceil(F.length * .6)));
+  c.kegs = inIt >= need ? K : [];   // (the shot waits for them)
+  if (K.length && !I._p.dodge && !(h.act && !(h.act.free || h.act.cancel === 'skill'))) {
+    let ax = h.x - kx, ay = h.y - ky;   // (no foe coming: he keeps his side of it)
+    if (F.length) { ax = kx - F.reduce((a, m) => a + m.x, 0) / F.length; ay = ky - F.reduce((a, m) => a + m.y, 0) / F.length; }
+    const al = Math.hypot(ax, ay) || 1, px0 = kx + ax / al * 30, py0 = ky + ay / al * 30, d = Math.hypot(px0 - h.x, py0 - h.y);
+    let mv = [0, 0];
+    if (d > 6 && botWalkable(L0, px0, py0)) {
+      if (d < 40) mv = [(px0 - h.x) / d, (py0 - h.y) / d];
+      else { if (!c.lf || c.lf.map !== L0.map) c.lf = new E.FlowField(L0.map); c.lf.update(px0, py0); mv = c.lf.dir(h.x, h.y, px0, py0); }
+    }
+    const close = ED.foes.find(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < (m.r || 5) + 12);
+    for (const a of SLOT_ACTS) if (a !== 's0' || !close) { I._p[a] = false; I._d[a] = false; }   // (a foe at arm's length: the basic blow only, never a leap away)
+    I.worldMove = mv; I.aimAt = close ? [close.x, close.y] : [kx, ky];
+  }
+  REG.scene['powder-vaults'].botStep(c, h, I, dt);   // (the shot: the clip's own)
+}
+/** the Powder Vaults' plan: the Ember Bolt he casts at a keg (botStep) is known once it has gone */
+function REEL_kegShot(h, c) { BUS.on('skill', e => { if (e.h === h && e.id === 'ember' && c.keg) { c.shot = c.keg; c.keg = null; c.kegT = .8; c.bolts = (c.bolts || 0) + 1; } }, 'level'); }
 
 // 1. THE POWDER VAULTS (depth 1): kegs, and the hero lighting them with an Ember Bolt as foes pass by one
 def('scene', 'powder-vaults', { at: 'level', depth: 1, hero: REEL_W(6, 3, [1, 2]), shot: 10,
   stand: L0 => { const k = REEL_cluster(L0, 'keg', 40); return k ? REEL_band(L0, k.x, k.y, 3, 4) : []; },
-  prep(L0, h, c) {
-    REEL_aware(L0, h.x, h.y, 2);
-    BUS.on('skill', e => { if (e.h === h && e.id === 'ember' && c.keg) { c.shot = c.keg; c.keg = null; c.kegT = .8; c.bolts = (c.bolts || 0) + 1; } }, 'level');
-  },
+  prep(L0, h, c) { REEL_aware(L0, h.x, h.y, 2); REEL_kegShot(h, c); },
   // a keg in sight within 160, a foe by it and none between: once he can act, the Ember Bolt goes alone (the
   // autopilot's own presses wait that step) until it has, or 1.5 s pass; while it winds up he stands, aimed from the
   // hand that throws it (the bolt leaves from there, and the autopilot would turn him to its own foe)
@@ -92,14 +221,20 @@ def('scene', 'powder-vaults', { at: 'level', depth: 1, hero: REEL_W(6, 3, [1, 2]
     if ((c.kegT = (c.kegT || 0) - dt) > 0) return;
     const ok = k => k && !k.dead && !(k.fuse >= 0) && Math.hypot(k.x - h.x, k.y - h.y) <= 160 && REEL_sees(L0, h, k.x, k.y);
     let k = ok(c.keg) ? c.keg : null;
-    if (!k) for (const t of L0.things) if (t.kind === 'keg' && ok(t) && REEL_clear(h, t.x, t.y) && ED.foes.some(m => m.alive && Math.hypot(m.x - t.x, m.y - t.y) < 30)) { k = t; break; }
+    if (!k) for (const t of c.kegs || L0.things) if (t.kind === 'keg' && ok(t) && REEL_clear(h, t.x, t.y) && ED.foes.some(m => m.alive && Math.hypot(m.x - t.x, m.y - t.y) < 30)) { k = t; break; }   // (c.kegs: the moment's, only those, once it is time)
     if (!k) { c.keg = null; return; }
     if (c.keg !== k) { c.keg = k; c.kegAt = c.t; }
     if (c.t - c.kegAt > 1.5) { c.keg = null; c.kegT = .5; return; }
     if ((h.act && !(h.act.free || h.act.cancel === 'skill')) || !REEL_clear(h, k.x, k.y)) return;
     hold(k); I.press(SLOT_ACTS[s]); I._d[SLOT_ACTS[s]] = true;
   },
-  clip: { secs: 26, plan: 'fight' } });
+  clip: { secs: 26, plan: 'fight' },
+  // the moment: six foes blown up in 30 s, from a stand by one of the three densest clusters, its three nearest packs coming
+  moment: { verb: 'destroy', secs: 30, win: 'blasts:6', hero: REEL_W(3), botStep: REEL_lure, card: true,   // (the depth's card: lure them to the kegs)
+    stand: L0 => REEL_clusters(L0, 'keg', 40, 3).flatMap(k => REEL_band(L0, k.x, k.y, 2, 3, 2)),
+    // (the three clusters quiet at the start, whichever he stands by: a pack has to be brought to the kegs, the mechanic's
+    // own tip, or a strike at GO would take it standing there)
+    prep(L0, h, c) { for (const k of REEL_clusters(L0, 'keg', 40, 3)) REEL_shoo(k.x, k.y, 70); REEL_aware(L0, h.x, h.y, 3); REEL_kegShot(h, c); REEL_mine(L0, c); } } });
 // 2. THE LANTERN QUARTER (Emberhold) and the town at work: from the forge (Harrow at his anvil) past the waystone, Cobb's
 //    stall and Seren's tower to the archway, up the lane of lamps, a pause at each house's door, and there he stays
 /** the town's places the clip walks by: the anvil, the waystone, the stall, the tower (null where one is missing) */
@@ -118,10 +253,13 @@ def('scene', 'lantern-quarter', { at: 'town', data: { arrive: 'quarter' }, hero:
 // 3. THE SUNDERED BRIDGES (depth 3): across the islands to the waystone
 def('scene', 'sundered-bridges', { at: 'level', depth: 3, hero: REEL_W(10, 5), shot: 12,
   stand: L0 => L0.exit ? REEL_band(L0, L0.exit.x, L0.exit.y, 40, 50) : [],
-  clip: { secs: 28, plan: 'exit' } });
+  clip: { secs: 28, plan: 'exit' },
+  moment: { verb: 'reach', secs: 30, win: 'waystone', hero: REEL_W(7, 4), prep: REEL_way, botStep: REEL_run,
+    stand: L0 => REEL_ways(L0, 52, 64) } });   // (no cell of the depth is further than 63 steps from it)
 // 4. THE MOLTEN THRONE (depth 5): the Cinder King
 def('scene', 'molten-throne', { at: 'level', depth: 5, hero: REEL_W(16, 8, [2, 3]), shot: 14, stand: REEL_boss,
-  clip: { secs: 32, plan: 'fight', pace: [[4, 1], [24, 0]] } });
+  clip: { secs: 32, plan: 'fight', pace: [[4, 1], [24, 0]] },
+  moment: { verb: 'defeat', secs: 60, win: 'boss', hero: REEL_W(7, 4, [1, 2]), stand: REEL_boss, prep: REEL_alone, botStep: REEL_hunt } });   // (the King wakes at GO: he stands in his wake range)
 // 5. THE PROVING GROUNDS: spells and loot, from wave 3 (42 foes), loot x4: a Blink into the pack, then Frost Nova,
 //    Bladestorm, Void Rift and Meteor in turn, all at rank 5 (no Chain Lightning: from afar it took the packs before
 //    they came near); a wave follows the last foe's fall at once
@@ -135,7 +273,10 @@ def('scene', 'proving-grounds', { at: 'proving', diff: { loot: 4 }, shot: 16,
 def('scene', 'brood-warrens', { at: 'level', depth: 7, hero: REEL_W(14, 7, [1, 2], { skills: ['blade', 'whirlwind', 'cleave', 'leap', 'uppercut', 'kick'] }), shot: 12,
   stand: L0 => { const n = REEL_near(L0, 'nest', L0.w * T16 / 2, L0.h * T16 / 2); return n ? REEL_band(L0, n.x, n.y, 3, 4) : []; },
   prep(L0, h) { REEL_aware(L0, h.x, h.y, 0, 240); },
-  clip: { secs: 26, plan: 'fight' } });
+  clip: { secs: 26, plan: 'fight' },
+  moment: { verb: 'survive', secs: 30, win: 'survive', hero: REEL_W(9, 0, null, { potions: 2 }),
+    stand: L0 => { const n = REEL_near(L0, 'nest', L0.w * T16 / 2, L0.h * T16 / 2); return n ? REEL_band(L0, n.x, n.y, 2, 3) : []; },
+    prep(L0, h) { REEL_aware(L0, h.x, h.y, 0, 240); } } });
 // 7. CODEX in the Stilled Clockworks (depth 9): in a time well, two packs coming
 def('scene', 'codex', { at: 'level', depth: 9, hero: { character: 'codex', level: 16, ilvl: 8, rarity: [1, 2] }, shot: 12,
   stand: L0 => { const w = REEL_near(L0, 'MKB_well' /* not words */, L0.start.x, L0.start.y); return w ? REEL_band(L0, w.x, w.y, 1, 2) : []; },
@@ -143,6 +284,8 @@ def('scene', 'codex', { at: 'level', depth: 9, hero: { character: 'codex', level
   clip: { secs: 26, plan: 'fight' } });
 // 8. THE RIME DEEP (depth 6): a rime crystal struck as a pack gathers round it, freezing it solid
 def('scene', 'rime-deep', { at: 'level', depth: 6, hero: REEL_W(12, 6), shot: 10,
+  moment: { verb: 'reach', secs: 25, win: 'waystone', hero: REEL_W(12, 6), prep: REEL_way, botStep: REEL_run,
+    stand: L0 => REEL_ways(L0, 26, 34) },
   stand: L0 => { const c = REEL_rime(L0); return c ? REEL_band(L0, c.x, c.y, 2, 3) : []; },
   prep(L0, h, c) { const r = REEL_rime(L0); if (r) REEL_aware(L0, r.x, r.y, 1); },
   botStep(c, h, I) {
@@ -157,16 +300,20 @@ def('scene', 'rime-deep', { at: 'level', depth: 6, hero: REEL_W(12, 6), shot: 10
 function REEL_rime(L0) { let best = null, bd = 1e9; for (const t of L0.things) if (t.kind === 'rime' && !t.dead) for (const m of ED.foes) if (m.alive && !m.boss) { const d = Math.hypot(m.x - t.x, m.y - t.y); if (d < bd) { bd = d; best = t; } } return best; }
 // 9. THE WEBBED LAIR (depth 10): the Brood Mother, against thrown blades, a Leap, Frost Nova, a war cry and the Echo
 def('scene', 'webbed-lair', { at: 'level', depth: 10, hero: REEL_W(24, 12, [2, 3], { skills: ['blade', 'bladethrow', 'leap', 'frostnova', 'warcry', 'echo'] }), shot: 14, stand: REEL_boss,
-  clip: { secs: 32, plan: 'fight', pace: [[4, 1], [24, 0]] } });
+  clip: { secs: 32, plan: 'fight', pace: [[4, 1], [24, 0]] },
+  moment: { verb: 'defeat', secs: 60, win: 'boss', hero: REEL_W(14, 11, [2, 2]), stand: REEL_boss, prep: REEL_alone, botStep: REEL_hunt } });   // (less life, the same gear: her blows tell)
 // 10. THE HOWLING GALLERIES (depth 4): by the gale vent nearest the start, its pack coming down the wind
 def('scene', 'howling-galleries', { at: 'level', depth: 4, hero: REEL_W(10, 5), shot: 10,
   stand: L0 => { const v = REEL_near(L0, 'galevent', L0.start.x, L0.start.y); return v ? REEL_band(L0, v.x, v.y, 2, 3) : []; },
   prep(L0, h) { REEL_aware(L0, h.x, h.y, 1); },
-  clip: { secs: 26, plan: 'fight' } });
+  clip: { secs: 26, plan: 'fight' },
+  moment: { verb: 'reach', secs: 30, win: 'waystone', hero: REEL_W(8, 4), prep: REEL_way, botStep: REEL_run,
+    stand: L0 => REEL_ways(L0, 40, 50) } });
 // 11. DAN in the Crimson Rush (depth 12): from the depth's start, the nearest packs coming
 def('scene', 'dan', { at: 'level', depth: 12, hero: { character: 'dan', level: 22, ilvl: 11, rarity: [1, 2] }, shot: 12,
   prep(L0, h) { REEL_aware(L0, h.x, h.y, 2); },
   clip: { secs: 28, plan: 'fight' } });
 // 12. THE SHUDDERING DESCENT (depth 15): the Deep Wyrm
 def('scene', 'shuddering-descent', { at: 'level', depth: 15, hero: REEL_W(30, 16, [2, 3]), shot: 14, stand: REEL_boss,
-  clip: { secs: 32, plan: 'fight', pace: [[4, 1], [24, 0]] } });
+  clip: { secs: 32, plan: 'fight', pace: [[4, 1], [24, 0]] },
+  moment: { verb: 'survive', secs: 30, win: 'survive', hero: REEL_W(17, 9), stand: REEL_boss, prep() {} } });   // (the Wyrm wakes at GO: he stands in its wake range)

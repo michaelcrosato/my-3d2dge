@@ -6,8 +6,9 @@
 //      - every note (!) it gives is one written down below, in ACCEPTED, with why it stays; any other fails, so a new
 //        one is looked at (fixed, or written down with its reason, and in the plan);
 //      - its name, type and session are what the plan says (Emberdeep a Game that plays sessions since Part C-2: hub:session
-//        1, 52in1's client 1.4.0 its first script, parallel for 1 to 4, and since Part D a ghost race for 2 to 4, with
-//        hub:players 1-4; the play file a Tech demo with none, no client in it);
+//        1, 52in1's client 1.4.0 its first script, parallel for 1 to 4, since Part D a ghost race for 2 to 4, with
+//        hub:players 1-4, and since Part F moments for 1 to 4, its eight hub:moment tags read as the checker reads them
+//        and as many as the plan says; the play file a Tech demo with none, no client in it);
 //      - its lines blocks pass tools/lines.mjs --check (the hub's own checks of a block);
 //      - the play file's head is within its budget (tools/play.mjs LIMITS.head, D125: it carries the quarter's lines
 //        only); Emberdeep's, which carries every line and will carry 52in1's translations, is held to what 52in1 weighs
@@ -22,6 +23,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { checkHub } from './vendor-hub.mjs';
+import { readMoments } from '../vendor/hub/catalogue-check.mjs';
 import { check as linesCheck, readBlock } from './lines.mjs';
 import { LIMITS } from './play.mjs';
 
@@ -42,7 +44,7 @@ const ACCEPTED = [
 ];
 
 const PAGES = [
-  { id: 'emberdeep', file: 'examples/emberdeep.html', name: 'Emberdeep', type: 'Game', translated: true, session: { session: '1', client: '1.4.0', sessionMode: 'parallel', sessionPlayers: '1-4', multiplayer: 'parallel 1-4, ghost 2-4', players: '1-4' } },
+  { id: 'emberdeep', file: 'examples/emberdeep.html', name: 'Emberdeep', type: 'Game', translated: true, session: { session: '1', client: '1.4.0', sessionMode: 'parallel', sessionPlayers: '1-4', multiplayer: 'parallel 1-4, ghost 2-4, moments 1-4', players: '1-4' }, moments: 8 },
   { id: 'play', file: 'index.html', name: 'my-3D2dge', type: 'Tech demo', session: { session: '0', client: null } }
 ];
 const MiB = 1024 * 1024, ENTRY_BYTES = 128 * 1024, PAGE_BYTES = 25 * MiB, LANGUAGES = 79;   // (52in1's upload.mjs, its catalogue's page, its languages but English)
@@ -82,6 +84,10 @@ for (const P of PAGES) {
   const sessionOk = Object.entries(P.session).every(([k, v]) => (f[k] ?? null) === v), says = JSON.stringify(Object.fromEntries(Object.keys(P.session).map(k => [k, f[k] ?? null])));
   check(`${P.file}: on the wall as ${JSON.stringify(f.name)}${f.tagline ? ' — ' + f.tagline : ''}, a ${f.type}, ${says}`, f.name === P.name && f.type === P.type && sessionOk && (f.tagline || '').length <= 60,
     f.name === P.name && f.type === P.type && sessionOk ? '' : `want ${P.name}, a ${P.type}, ${JSON.stringify(P.session)}`);
+  if (P.moments !== undefined) {   // (the checker's own reading of hub:moment: its problems are errors above)
+    const tags = [...html.slice(0, html.indexOf('</head>')).matchAll(/<meta name="hub:moment" content="([^"]*)">/g)].map(m => m[1]), read = readMoments(tags);
+    check(`${P.file}: ${read.moments.length} hub:moment tags read (${read.moments.map(m => m.id).join(', ')}), ${P.moments} as the plan says`, read.moments.length === P.moments && !read.problems.length, read.problems.join('; '));
+  }
   const L = linesCheck(html);
   check(`${P.file}: its lines blocks pass tools/lines.mjs --check`, !L.errors.length, L.errors.slice(0, 3).join(' | '));
   const head = Buffer.byteLength(html.slice(0, html.indexOf('</head>')));

@@ -5,6 +5,46 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.150.0 (2026-12-14)
+
+- **Emberdeep**: plays 52in1's moments (`docs/HANDOFF-52IN1.md`, Part F; `src/emberdeep/91-reel.js`, `98-hub.js`; DESIGN.md,
+  Sessions (52in1); D169 to D171): eight short scenes, of which a round of moments plays three, 1 to 4 players: the
+  Powder Vaults (blow up 6 foes with the powder kegs, 30 s), the Sundered Bridges and the Howling Galleries (reach the
+  waystone, 30 s), the Rime Deep (25 s), the Cinder King and the Brood Mother (defeat them, 60 s), the brood and the
+  Deep Wyrm (survive 30 s). Each opens straight into its depth with a hero of its own, readies by itself, and is the
+  same every round but for where he stands (one of six vetted stands, chosen by the round's seed: the same on every
+  copy) and the rolls of the fight; the world waits for GO; a fall fails it (no rise), the waystone, the boss's fall or
+  the sixth foe blown up clears it, at time-up a moment to survive is cleared and any other failed; one `result({ won })`,
+  its time the hub's clock. A moment to reach starts on one of six stands six cells apart or more, nothing within 190 of
+  any of them (none finds a hero who stops to get his bearings), its waystone on the map from the start (the HUD's arrow
+  points the way). Its HUD: the 3-2-1 with the moment's goal under it, the depth's card gone by GO (but the Powder
+  Vaults', whose tip is how it is won), the time left (amber in its last 5 s), the kegs' count ("2 of 6 blown up", never
+  past 6), then CLEARED or FAILED and "waiting for the others" (above a boss's name card shown low), every row in the
+  player's language (above the skill bar however tall its letters). A moment's blasts count only the kegs the hero set
+  off (D170). Each hero measured with the autopilot playing the moment as a player would and with a hero left alone
+  (TUNING.md, Moments: the autopilot clears each in 11 or 12 seeds of 12 and every fight costs it life, a hero left alone
+  fails every one but the two to survive, where he falls in 12 of 12). The head: eight `hub:moment` tags, `moments 1-4`
+  in `hub:multiplayer`, `hub:session-goal-moments`, `hub:session-minutes-moments` 4. Test flag
+  `?moment=ID[&seed=S&limit=L]` plays one offline (an ID with no moment says so on the page). Outside a moment Emberdeep
+  plays exactly as before (filmstrips of the title, depth 1, the town, a parallel round's card and 3-2-1, a bot's round,
+  the echo and a clip under `?noui`, pixel for pixel against Part E's build; the attract mode's clips the same to the
+  hundredth).
+- **Tools**: `tools/ed-reel-test.mjs` 5: each moment's spec and its head tag as 52in1 reads it, one for one, its goal line the
+  tag's GOAL, its layout the same at three seeds and its whole set-up the same after other draws on `Math.random`, its
+  hero on a vetted stand, a moment to reach's waystone on the map and its stands quiet and apart, the autopilot clearing
+  it and a hero left alone failing it, one result each; `--measure` (TUNING.md's Moments table and its bars, a fight
+  costing the autopilot life among them), `--moments`, `--clips`, and one moment's run alone (`--moment`, `--trace`).
+- **Tools**: `tools/ed-hub-test.mjs` 10 (`--moments`): a round of three moments in the scripted hub, two copies step by step: the
+  same set-up on both, the card and the 3-2-1, a fall that fails and stays down, the King's fall, time-up on a moment to
+  survive and to reach, the waystone, one result a copy, each moment loaded afresh, the round played; screenshots
+  `check-output/ed-moment-*.png`.
+- **Tools**: `tools/hub-test.mjs`: a page's own moments each played at least once in 52in1's harness, three a round at 1 player,
+  besides the harness's draws at 1 and 2 and the host leaving; `--quick` plays moments at 1; at 4 players in moments,
+  every copy ready within 12 s of each moment's start (the page loads afresh for each).
+- **Tools**: `tools/catalogue-test.mjs`: Emberdeep plays moments 1-4, its eight `hub:moment` tags read by the checker's own reader.
+- **Docs**: `src/emberdeep/DESIGN.md` (Sessions (52in1): moments), `src/emberdeep/TUNING.md` (Moments), the plan's Part F as
+  landed (its table: "waystone", the Brood Mother, the Deep Wyrm, the Powder Vaults), `AGENTS.md`, D169 to D171.
+
 ## 0.149.0 (2026-12-14)
 
 - **Emberdeep**: scenes (52in1, Part E): `def('scene', id, spec)` opens straight into a part of the game, set up the same way every time (the place,

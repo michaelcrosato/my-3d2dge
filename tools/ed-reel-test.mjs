@@ -18,14 +18,35 @@
 //   4. the borrow puts everything back: on the title, the hero's save, DEV, DIFF, TUNE, every overridden field, the boss
 //      scars, OPT, the view, the yaw, the zoom, the hidden HUD, the portal home and every storage key, the same after
 //      10 s idle started the loop and a key ended it as before it, and ED.hero the same object
-// Each clip runs in a process of its own (--jobs at a time: the machine's cores, 6 at most): a few minutes in all.
-//   node tools/ed-reel-test.mjs [--only <id>] [--jobs n] [--file examples/emberdeep.html]   (exit code 1 on a failure)
+//   5. the moments (Part F; 52in1's round of moments, ?moment=ID&seed=S&limit=SECONDS, a round played offline): each a
+//      scene at a level, its verb the protocol's, 3 to 60 s, its win one the runner knows; the head's hub:moment tags
+//      read as 52in1 reads them (vendor/hub/round.js parseMoments) are the specs one for one and in order (id, verb,
+//      seconds), each GOAL its line moment.<id>.goal word for word in English, at least 5, and hub:multiplayer names
+//      moments 1-4; at seeds 1, 2 and 3 its layout (the depth, its foes and things) the same, the hero on one of its
+//      vetted stands; seed 1 opened after another number of draws on Math.random the same set-up whole (every copy the
+//      same, whatever it drew while it waited: the round's seed reaches it only through HUB.rng); a moment to reach
+//      with its waystone on the map from the start (the HUD's arrow), no foe within 190 of its stands (91-reel.js
+//      REEL_QUIET: a foe sees a hero standing still at 150, and strolls 34 from its post) and its stands at least 96
+//      apart at the farthest; the autopilot
+//      (&hubtest=bot) clears it at seed 1 (a moment to survive: stands at the end) within its seconds, and a hero left
+//      alone fails each moment but those to survive; each run sends one result, won true or false, and no error
+//   --measure [--seeds 12] [--moments a,b]: each moment at each seed, the autopilot's run and a hero left alone, its table
+//      for TUNING.md, "Moments": how many the autopilot cleared and in what time (the median, the slowest), its lowest
+//      life (the median), how many the idle hero failed (to survive: fell). The bars (Part F): the autopilot clears a
+//      moment to reach, defeat or destroy within 75% of its seconds in two seeds of three or more, a hero left alone
+//      fails every one; it survives a moment to survive in two of three or more, and a hero left alone falls in at least
+//      half; a moment to defeat or survive costs it life (its lowest, the median, under 90%: LOW_BAR)
+// Each clip and moment runs in a process of its own (--jobs at a time: the machine's cores, 6 at most): a few minutes.
+//   node tools/ed-reel-test.mjs [--only <id>] [--clips | --moments] [--jobs n] [--file examples/emberdeep.html]
+//   node tools/ed-reel-test.mjs --measure [--seeds 12] [--moments-only a,b] [--jobs n]   (exit code 1 on a failure)
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { open } from './page.mjs';
+import { parseMoments, VERBS } from '../vendor/hub/round.js';
 
 const self = fileURLToPath(import.meta.url), root = join(dirname(self), '..');
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : null; };
@@ -33,7 +54,7 @@ const FILE = resolve(root, opt('file') || 'examples/emberdeep.html');
 const STEP = 1 / 120;
 /** a page of Emberdeep with Math.random seeded (mulberry32, as tools/filmstrip.mjs seeds it), booted */
 async function page(o = {}) {
-  const seed = o.seed || 1;
+  const seed = o.seed || 1;   // (Math.random's: the page's own draws, before and after)
   const p = open(FILE, { hash: o.hash || '', search: o.search || '', before: w => vm.runInContext(`{ let s = ${seed} >>> 0; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }`, w) });
   const W = p.window, X = W.__ed;
   if (!X) throw new Error('no window.__ed: ' + p.errors.slice(0, 3).join(' | '));
@@ -50,6 +71,107 @@ async function start(P, id) {
   await settle(); await P.step(1);
   const c = P.X.ED.staged; if (!c || c.id !== id) throw new Error(id + ': not entered (' + JSON.stringify(res) + ')');
   return { c, done: () => res };
+}
+
+// ---------- one moment, in this process (item 5 and --measure): a line of JSON ----------
+/** a moment's page (?moment=ID&seed=S&limit=its seconds, &hubtest=bot for the autopilot), Math.random seeded rseed, set
+ *  up: { P, X, c (the run), S (its spec), results (HUB.result's calls: [won, sent]) } */
+async function momentPage(id, seed, o = {}) {
+  const secs = o.secs, P = await page({ seed: o.rseed || seed, search: `?moment=${id}&seed=${seed}&limit=${secs}${o.bot ? '&hubtest=bot' : ''}` }), X = P.X, results = [];
+  const r0 = X.HUB.result.bind(X.HUB); X.HUB.result = r => { const ok = r0(r); results.push([r && r.won, ok]); return ok; };
+  for (let i = 0; i < 600 && !(X.ED.staged && X.ED.staged.fp); i++) await P.step(1, 0);
+  const c = X.ED.staged; if (!c || c.id !== id || !c.moment) throw new Error(id + ': the moment did not start (' + X.game.sceneName + ', ' + P.errs().slice(0, 2).join(' | ') + ')');
+  return { P, X, c, S: X.REG.scene[id], results };
+}
+/** the layout of a moment's depth as it stands set up: the cells, its foes and its things, not the hero */
+const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); };
+const layoutOf = X => X.hub.fingerprint(false) + ':' + fnv(JSON.stringify((X.ED.L.things || []).filter(t => !t.dead).map(t => [t.kind, t.x | 0, t.y | 0].join(',')).sort()));
+if (opt('moment')) {
+  const id = opt('moment'), seed = +opt('seed') || 1, how = opt('how') || 'setup', out = { id, seed, how, problems: [] }, bad = s => out.problems.push(s), t0 = Date.now();
+  try {
+    const secs = +opt('secs') || 30;
+    if (how === 'setup') {   // seeds 1, 2, 3 and seed 1 again after other draws: the layout, the stand, the whole set-up
+      const runs = [];
+      for (const [sd, rs] of [[1, 1], [2, 2], [3, 3], [1, 9]]) {
+        const M = await momentPage(id, sd, { secs, rseed: rs }), h = M.X.ED.hero, st = M.c.stands || [];   // (the vetted stands as the set-up found them)
+        const on = st.findIndex(q => Math.abs(q.x - h.x) < .5 && Math.abs(q.y - h.y) < .5);
+        runs.push({ seed: sd, rseed: rs, layout: layoutOf(M.X), fp: M.c.fp, stand: on, stands: st.length, at: [h.x | 0, h.y | 0], phase: M.X.HUB.phase });
+        if (on < 0) bad(`seed ${sd}: the hero at (${h.x | 0}, ${h.y | 0}) is on none of its ${st.length} vetted stands`);
+        if (!M.X.botWalkable(M.X.ED.L, h.x, h.y)) bad(`seed ${sd}: he stands where the autopilot would not walk`);
+        if (M.P.errs().length) bad(`seed ${sd}: errors: ` + M.P.errs().slice(0, 3).join(' | '));
+        if (sd === 1 && rs === 1 && M.S.moment.win === 'waystone') {   // a moment to reach: the way shown, none in sight at GO, its stands apart
+          const L0 = M.X.ED.L, e = L0.exit, seen = !!(e && L0.seen[Math.floor(e.y / 16) * L0.w + Math.floor(e.x / 16)]), near = M.X.ED.foes.filter(m => m.alive && !m.boss && st.some(q => Math.hypot(m.x - q.x, m.y - q.y) < 190)).length;
+          let far = 0; for (const a of st) for (const b of st) far = Math.max(far, Math.hypot(a.x - b.x, a.y - b.y));
+          out.reach = { seen, near, far: Math.round(far) };
+          if (!seen) bad('its waystone is not on the map at the start (the HUD\'s arrow waits for its cell to be seen)');
+          if (near) bad(near + ' foe(s) within 190 of its stands at the start (a foe sees a hero standing still at 150, and strolls 34 from its post)');
+          if (far < 96) bad(`its stands lie within ${Math.round(far)} units of each other (the round's seed hardly moves him)`);
+        }
+      }
+      out.runs = runs;
+      if (new Set(runs.map(r => r.layout)).size !== 1) bad('its layout differs with the round\'s seed: ' + runs.map(r => r.layout).join(' '));
+      if (runs[0].fp !== runs[3].fp) bad(`seed 1 set up differently after other draws on Math.random: ${runs[0].fp} against ${runs[3].fp}`);
+      if (runs.some(r => r.stands < 2)) bad('fewer than two vetted stands: ' + runs.map(r => r.stands).join(' '));
+    } else {   // a run: the autopilot's (bot) or a hero left alone (idle); --full plays on to the round's end (one result)
+      const M = await momentPage(id, seed, { secs, rseed: seed, bot: how === 'bot' }), X = M.X, h = X.ED.hero, R0 = X.ED.round, full = args.includes('--full');
+      let moved = 0, lx = h.x, ly = h.y, n = 0, low = 1;   // (low: his lowest life while the moment plays)
+      const trace = args.includes('--trace'), L0 = X.ED.L; let sec = -1;   // (--trace: a line a second on stderr, to look at a run)
+      while (n++ < (secs + 12) * 120 && X.HUB.phase !== 'over' && (full || !R0.done)) {
+        await M.P.step(1, full ? 30 : 0);
+        if (X.HUB.playing && !R0.done) { moved += Math.hypot(h.x - lx, h.y - ly); lx = h.x; ly = h.y; low = Math.min(low, h.dead ? 0 : h.hp / h.maxHp); }
+        if (trace && X.HUB.now >= 0 && Math.floor(X.HUB.now) !== sec) { sec = Math.floor(X.HUB.now); const B = h.bot; process.stderr.write(`${sec} at ${h.x | 0},${h.y | 0} life ${Math.round(h.hp / h.maxHp * 100)}% ${h.act ? h.act.name : '-'} exit ${L0.exit ? Math.round(Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y)) : '-'} foes<60 ${X.ED.foes.filter(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 60).length} floor ${L0.map.floorAt(h.x, h.y)}${B && B.tgt ? ' tgt ' + B.tgt.kind : ''}${M.c.boss ? ' boss ' + Math.round(M.c.boss.hp / M.c.boss.maxHp * 100) + '%' : ''} blasts ${M.c.blasts}\n`); }
+      }
+      const o = X.HUB.outcome;
+      Object.assign(out, { won: o ? o.won : null, at: o ? +(o.time / 1000).toFixed(2) : null, dead: !!h.dead, hp: Math.round(h.hp / h.maxHp * 100), low: Math.round(Math.max(0, low) * 100), moved: Math.round(moved), blasts: M.c.blasts, results: M.results, phase: X.HUB.phase, boss: M.c.boss ? Math.round(M.c.boss.hp / M.c.boss.maxHp * 100) : null });
+      if (!o || typeof o.won !== 'boolean') bad('no result with won: ' + JSON.stringify(o));
+      if (full && M.results.filter(r => r[1]).length !== 1) bad('results sent: ' + JSON.stringify(M.results));
+      if (o && !(o.time >= 0 && o.time <= secs * 1000 + 50)) bad('its time ' + o.time + ' ms is not within its ' + secs + ' s');
+      if (M.P.errs().length) bad('errors: ' + M.P.errs().slice(0, 3).join(' | '));
+    }
+  } catch (e) { bad('threw: ' + (e && e.stack || e)); }
+  out.seconds = Math.round((Date.now() - t0) / 1000);
+  process.stdout.write(JSON.stringify(out) + '\n', () => process.exit(0));
+}
+/** a child process of this file: its last line of JSON */
+const child = (argv, id) => new Promise(done => {
+  const ch = spawn(process.execPath, [self, ...argv, ...(opt('file') ? ['--file', opt('file')] : [])], { cwd: root }); let s = '', e = '';
+  ch.stdout.on('data', d => s += d); ch.stderr.on('data', d => e += d);
+  ch.on('close', () => { try { done(JSON.parse(s.trim().split('\n').pop())); } catch (x) { done({ id, problems: ['no result: ' + (e || s).slice(0, 300)] }); } });
+});
+/** jobs at a time from a queue of [argv, id, then(result)] */
+async function pool(queue, jobs) { await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, async () => { while (queue.length) { const [argv, id, then] = queue.shift(); then(await child(argv, id)); } })); }
+/** the head's hub: tags as 52in1 reads them (from the built file: tools/page.mjs has no head) */
+function headTags() {
+  const html = readFileSync(FILE, 'utf8'), head = html.slice(0, html.search(/<\/head>/i)), metas = [];
+  for (const m of head.matchAll(/<meta\b([^>]*)>/gi)) { const a = {}; for (const x of m[1].matchAll(/([\w:-]+)="([^"]*)"/g)) a[x[1]] = x[2]; if (a.name) metas.push([a.name, a.content || '']); }
+  return { multiplayer: (metas.find(([n]) => n === 'hub:multiplayer') || [])[1] || '', moments: metas.filter(([n]) => n === 'hub:moment').map(([, c]) => c) };
+}
+const median = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : NaN; };
+/** a fight a moment holds (to defeat or survive) is one only if it costs the autopilot life: its lowest life, the median
+ *  of the seeds, under this many per cent, a tenth of it gone in half the seeds or more (a boss that never threatens is
+ *  a damage race against a sponge: the Brood Mother's hero at 22 left it at 95%) */
+const LOW_BAR = 90;
+if (args.includes('--measure')) {
+  const t0 = Date.now(), P = await page(), REG = P.X.REG, ids = Object.keys(REG.scene).filter(id => REG.scene[id].moment), only = opt('moments-only'), list = only ? only.split(',') : ids;
+  const seeds = Array.from({ length: +opt('seeds') || 12 }, (_, i) => i + 1), jobs = Math.max(1, +opt('jobs') || Math.min(12, availableParallelism())), res = {};
+  console.log(`--measure: ${list.length} moments, seeds ${seeds[0]} to ${seeds.at(-1)}, the autopilot and a hero left alone, ${jobs} at a time`);
+  const queue = [];
+  for (const id of list) { res[id] = { bot: [], idle: [] }; for (const sd of seeds) for (const how of ['bot', 'idle']) queue.push([['--moment', id, '--seed', String(sd), '--how', how, '--secs', String(REG.scene[id].moment.secs)], id, r => res[id][how].push(r)]); }
+  await pool(queue, jobs);
+  let fails = 0;
+  console.log('\n| Moment | Verb, s | Hero | Autopilot clears | Its time (median, slowest) | Its lowest life (median) | Left alone | Problems |\n|---|---|---|---|---|---|---|---|');
+  for (const id of list) {
+    const M = REG.scene[id].moment, H = M.hero || REG.scene[id].hero, B = res[id].bot.sort((a, b) => a.seed - b.seed), I = res[id].idle.sort((a, b) => a.seed - b.seed), n = seeds.length, survive = M.verb === 'survive';
+    const won = B.filter(r => r.won), t = won.map(r => r.at), idleWon = I.filter(r => r.won).length, idleDead = I.filter(r => r.dead).length, low = median(B.map(r => r.low));
+    const probs = [...B, ...I].filter(r => r.problems.length).map(r => `${r.how} ${r.seed}: ${r.problems.join('; ')}`);
+    const fight = survive || M.verb === 'defeat', ok = (survive ? won.length >= n * 2 / 3 && idleDead >= n / 2 : t.filter(x => x <= M.secs * .75).length >= n * 2 / 3 && idleWon === 0) && !(fight && !(low < LOW_BAR));
+    if (!ok || probs.length) fails++;
+    console.log(`| \`${id}\` | ${M.verb}, ${M.secs} | ${H.character === 'wanderer' ? 'Wanderer' : H.character} ${H.level}${H.ilvl ? ', ilvl ' + H.ilvl : ''}${H.rarity ? ', rarity ' + H.rarity.join('-') : ''}${H.potions ? ', ' + H.potions + ' potions' : ''} | ${won.length} of ${n}${survive ? ' survive' : ', ' + t.filter(x => x <= M.secs * .75).length + ' within ' + +(M.secs * .75).toFixed(1) + ' s'} | ${t.length ? median(t).toFixed(1) + ' s, ' + Math.max(...t).toFixed(1) + ' s' : '-'} | ${low}% | ${survive ? idleDead + ' of ' + n + ' fall' : (n - idleWon) + ' of ' + n + ' fail'} | ${ok ? '' : 'MISSES ITS BAR; '}${probs.slice(0, 2).join(' / ')} |`);
+    console.log('    autopilot: ' + B.map(r => `${r.seed}:${r.won ? '✓' + r.at : '✗' + (r.dead ? ' fell ' + r.at : ' ' + r.at)}${r.boss !== null ? ' (boss ' + r.boss + '%)' : ''}${r.blasts ? ' b' + r.blasts : ''} ↓${r.low}%`).join(' '));
+    console.log('    left alone: ' + I.map(r => `${r.seed}:${r.won ? '✓' : '✗'}${r.dead ? ' fell ' + r.at : ' ↓' + r.low + '%'}${r.blasts ? ' b' + r.blasts : ''}`).join(' '));
+  }
+  console.log(`\n--measure: ${fails ? fails + ' moment(s) miss their bar' : 'every moment meets its bar'} in ${Math.round((Date.now() - t0) / 1000)} s`);
+  process.exit(fails ? 1 : 0);
 }
 
 // ---------- one clip, in this process (items 2 and 3): a line of JSON ----------
@@ -130,14 +252,17 @@ if (opt('one')) {
     if (S.clip && !(S.clip.secs >= 15 && S.clip.secs <= 32)) bad1.push(id + ': a clip of ' + S.clip.secs + ' s');
     if (S.clip && !['fight', 'exit', 'path'].includes(S.clip.plan)) bad1.push(id + ': plan ' + S.clip.plan);
     if (S.moment && S.at !== 'level') bad1.push(id + ': a moment not at a level');
+    const M = S.moment;
+    if (M && (!VERBS.includes(M.verb) || !(Number.isInteger(M.secs) && M.secs >= 3 && M.secs <= 60) || !/^(waystone|boss|survive|blasts:\d+)$/.test(M.win) || (M.verb === 'survive') !== (M.win === 'survive'))) bad1.push(id + ': a moment ' + JSON.stringify([M.verb, M.secs, M.win]));
   }
   const A = P.W.attract, order = ids.filter(id => REG.scene[id].clip);
   check(!bad1.length, 'the specs: ' + ids.length + ' scenes, ids, places, depths and lengths', bad1.join('; '));
   check(!!A && Array.isArray(A.clips) && Object.isFrozen(A.clips) && A.clips.join() === order.join() && typeof A.play === 'function' && A.clips.length >= 12, 'window.attract: { clips (frozen, the registry\'s order: ' + A.clips.length + '), play }', A && A.clips.join());
   let rej = null; await A.play('no-such-clip').catch(e => { rej = e.message; });
   check(/no clip "no-such-clip"/.test(rej || ''), 'play() of a name that is no clip rejects', rej);
+  const CLIPS = !args.includes('--moments'), MOMENTS = !args.includes('--clips') && !opt('only');
   // ---------- 4. the borrow puts everything back ----------
-  {
+  if (CLIPS) {
     const Q = await page({ seed: 5 }), Y = Q.X, ED = Y.ED;
     // the player's own: a tuned knob, an override, a harder difficulty, a switch, scars, his options, a turned view, the HUD hidden
     Y.tuneSet('baseLife', 150); Y.ovrSet('skills.blade.dmgMul', 1.5); Y.DIFF.foeDmg = 2; Y.DEV.cooldowns = true; Y.DEV.mechs = ['gale']; Y.BOSS_SCARS[10] = 1;
@@ -159,9 +284,32 @@ if (opt('one')) {
       ED.mode + ' ' + (after === before ? '' : 'digest differs: ' + [...Object.keys(JSON.parse(before))].filter(k => JSON.stringify(JSON.parse(before)[k]) !== JSON.stringify(JSON.parse(after)[k])).join(', ')));
     check(!Q.errs().length, 'no errors in the round trip', Q.errs().slice(0, 3).join(' | '));
   }
+  // ---------- 5. the moments: the head's tags, then each moment's set-up and two runs in processes of their own ----------
+  const jobs = Math.max(1, +opt('jobs') || Math.min(6, availableParallelism()));
+  if (MOMENTS) {
+    const mids = ids.filter(id => REG.scene[id].moment), H = headTags(), read = parseMoments(H.moments);
+    const same = read.moments.length === mids.length && read.moments.every((m, i) => m.id === mids[i] && m.verb === REG.scene[mids[i]].moment.verb && m.seconds === REG.scene[mids[i]].moment.secs);
+    check(!read.problems.length && read.moments.length >= 5 && same, `the head's ${read.moments.length} hub:moment tags read as 52in1 reads them, the moments' specs one for one and in order (id, verb, seconds)`,
+      read.problems.join('; ') + ' ' + read.moments.map(m => m.id + ' ' + m.verb + ' ' + m.seconds).join(', ') + ' against ' + mids.map(id => id + ' ' + REG.scene[id].moment.verb + ' ' + REG.scene[id].moment.secs).join(', '));
+    const goals = read.moments.map(m => [m.id, m.goal, REG.scene[m.id] && REG.scene[m.id].moment ? X.hub.momentGoal(m.id) : null]), off = goals.filter(([, a, b]) => a !== b);
+    check(!off.length, 'each tag\'s GOAL is its line moment.<id>.goal word for word (in English: 91-reel.lines.json)', off.map(([id, a, b]) => `${id}: "${a}" against "${b}"`).join('; '));
+    check(/(^|,)\s*moments\s+1-4\s*(,|$)/.test(H.multiplayer), 'hub:multiplayer names moments 1-4', H.multiplayer);
+    console.log(`${mids.length} moments, each set up at seeds 1, 2 and 3 and after other draws, the autopilot's run and a hero left alone (?moment=ID), ${Math.min(jobs, mids.length * 3)} at a time`);
+    const res = {}, queue = [];
+    for (const id of mids) { res[id] = {}; for (const how of ['setup', 'bot', 'idle']) queue.push([['--moment', id, '--seed', '1', '--how', how, '--secs', String(REG.scene[id].moment.secs), '--full'], id, r => { res[id][how] = r; }]); }
+    await pool(queue, jobs);
+    for (const id of mids) {
+      const M = REG.scene[id].moment, { setup: Su, bot: Bo, idle: Id } = res[id], survive = M.verb === 'survive', one = r => r && (r.results || []).filter(x => x[1]).length === 1;
+      const probs = [Su, Bo, Id].flatMap(r => (r && r.problems || []).map(p => (r.how || '?') + ': ' + p));
+      if (Bo && !Bo.won) probs.push('the autopilot did not ' + (survive ? 'survive it' : 'clear it') + ' (' + JSON.stringify([Bo.at, Bo.dead]) + ')');
+      if (Id && !survive && Id.won !== false) probs.push('a hero left alone cleared it');
+      if (!one(Bo) || !one(Id)) probs.push('not exactly one result each: ' + JSON.stringify([Bo && Bo.results, Id && Id.results]));
+      check(!probs.length, `${id} (${M.verb} ${M.secs} s): the same layout at seeds 1, 2 and 3 (${Su && Su.runs ? Su.runs.map(r => 'stand ' + (r.stand + 1) + ' of ' + r.stands).join(', ') : '?'}), seed 1 whole after other draws${Su && Su.reach ? `, its waystone on the map, no foe within 190 of its stands, ${Su.reach.far} apart at the farthest` : ''}; the autopilot ${Bo ? (Bo.won ? (survive ? 'survives' : 'clears it at ' + Bo.at + ' s') : 'fails') : '?'}, left alone ${Id ? (Id.won ? 'cleared' : Id.dead ? 'falls at ' + Id.at + ' s' : 'fails at ' + Id.at + ' s') : '?'}; one result each`, probs.join('; '));
+    }
+  }
   // ---------- 2 and 3: each clip in a process of its own ----------
-  const only = opt('only'), list = only ? only.split(',') : A.clips.slice(), jobs = Math.max(1, +opt('jobs') || Math.min(6, availableParallelism()));
-  console.log(`${list.length} clip${list.length === 1 ? '' : 's'}, each from the title to its end and from three other starts, ${Math.min(jobs, list.length)} at a time`);
+  const only = opt('only'), list = !CLIPS ? [] : only ? only.split(',') : A.clips.slice();
+  if (list.length) console.log(`${list.length} clip${list.length === 1 ? '' : 's'}, each from the title to its end and from three other starts, ${Math.min(jobs, list.length)} at a time`);
   const results = [], queue = list.slice();
   await Promise.all(Array.from({ length: Math.min(jobs, list.length) }, async () => {
     while (queue.length) {

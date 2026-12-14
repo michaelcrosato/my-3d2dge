@@ -774,6 +774,7 @@ function BOS_drawCard(r) {
     // HUD's lines, which stand higher there: UI.overBar)
     const W = r.W, H = r.H, cx = Math.round(W / 2), bh = Math.round(20 * bars), sc = E.font.width(C.name, { scale: 3 }) <= W - 30 ? 3 : E.font.width(C.name, { scale: 2 }) <= W - 30 ? 2 : 1, gr = UI_up(sc) + UI_up();
     const yl = Math.round(H * .62), y = (C.low ? (E.lang.big ? Math.min(yl, (UI.overBar || H) - 40 - gr) : yl) : Math.round(H * .22)) + Math.round(6 * (1 - a));
+    C.top = y - 12;   // (its band's top: what else is drawn low keeps above it, a 52in1 moment's CLEARED or FAILED, 98-hub.js)
     px.blend(g, .92, 'normal', () => { px.rect(g, 0, 0, W, bh, '#05030a'); px.rect(g, 0, H - Math.round(bh * .5), W, Math.round(bh * .5), '#05030a'); });
     px.blend(g, a, 'normal', () => {
       px.blend(g, .5, 'normal', () => px.rect(g, 0, y - 12, W, 50 + gr, '#05030a'));
