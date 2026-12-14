@@ -5,6 +5,10 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.151.1 (2026-12-14)
+
+- **Tools**: the suites' wall-clock checks hold on a busy machine (a full `npm test` beside other work failed them by chance, and they passed alone): `tools/ed-hub-test.mjs` waits on each copy's own clock (`game.real`, the steps it ran) wherever a wait means the game's time, makes its presses and walks inside the copy, and judges a ghost's frame by the moment of B's walk it shows; a measure the machine starved (a walk whose frames reached A too late, a descent A heard late) is taken again and never passes; the fall's result is held to the hub's clock between the blow and the first frame drawn with it; the time-up's 50 ms is the copy's own answer when its thread was busy. `tools/phone-test.mjs` holds the zero kit's stick for 36 of the game's own steps, and its waits are the game's time. `tools/hub-test.mjs` gives the bot's finish twice the play window and prints each copy's own seconds. Each passes alone and beside 32 CPU burners (load 30), and a ghost planted to jump 9 units still fails its check.
+
 ## 0.151.0 (2026-12-14)
 
 - **Emberdeep**: the hero's moves, G-1: lively poses (`docs/HANDOFF-52IN1.md`, Part G; `src/emberdeep/24-moves.js`; D172 to D174):

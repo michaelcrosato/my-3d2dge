@@ -21,8 +21,10 @@
 // 2, ghost at 2 and moments at 1 (the harness's draw): about four minutes with Emberdeep; with no flag the whole plan, and
 // Emberdeep's finish: about twenty minutes. CHROMIUM_PATH picks a browser.
 // Emberdeep's finish (--finish, or the whole plan): a round of 2 on the poor network with the autopilot on at GO and the
-// Descent ending at depth 1 (?hubtest=bot&hubgoal=1), long enough for the bot (&play=480000&limit=600: with auto=1 the
-// harness calls time-up after 1.5 s + play/2, whatever the limit), played with a timed result from each copy. --long
+// Descent ending at depth 1 (?hubtest=bot&hubgoal=1), long enough for the bot however busy the machine (&play=960000&
+// limit=600: with auto=1 the harness calls time-up after 1.5 s + play/2, whatever the limit; the round ends once both
+// copies finish, in one to three minutes on a quiet machine, but the autopilot plays on its game's own clock, which a
+// busy one slows), played with a timed result from each copy (each copy's own seconds stepped in the detail). --long
 // (alone): the whole Descent at 1 player (&play=1300000&limit=900), its time printed beside hub:session-minutes.
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -137,7 +139,7 @@ async function harness(page, { mode, n, scenario, moment }, o = {}) {
   const report = (await tab.evaluate(() => window.__hubCheck).catch(() => null)) || { pass: false, checks: [], log: [] };
   if (!finished) report.checks.push({ name: `the harness finished within ${waitMs / 1000} s`, pass: false, detail: 'stopped after: ' + ((report.checks.at(-1) || {}).name || 'nothing') });
   // every frame still there: what its E.Hub refused, and how it saw the round
-  const frames = await Promise.all(tab.frames().filter(f => f !== tab.mainFrame()).map(f => f.evaluate(() => { const H = window.My3D2dge && My3D2dge.Hub, S = H && H.session, G = window.__ed && __ed.hub && __ed.hub.ghostStats; return S ? { mode: S.mode, me: S.me, phase: S.phase, ended: S.ended, stats: S.stats, outcome: S.outcome, ghosts: G ? G() : null } : null; }).catch(() => null)));
+  const frames = await Promise.all(tab.frames().filter(f => f !== tab.mainFrame()).map(f => f.evaluate(() => { const H = window.My3D2dge && My3D2dge.Hub, S = H && H.session, G = window.__ed && __ed.hub && __ed.hub.ghostStats; return S ? { mode: S.mode, me: S.me, phase: S.phase, ended: S.ended, stats: S.stats, outcome: S.outcome, ghosts: G ? G() : null, real: window.__ed ? __ed.game.real : null } : null; }).catch(() => null)));
   const seen = frames.filter(Boolean), refused = seen.filter(s => s.stats.refused);
   const extra = [
     { name: 'no client warnings (oversized or too many sends, misuse)', pass: !warnings.length, detail: [...new Set(warnings)].slice(0, 4).join('; ') },
@@ -153,7 +155,7 @@ async function harness(page, { mode, n, scenario, moment }, o = {}) {
     if (round && ready.length && mode.where === 'moments') { let from = at(round); late = -Infinity; for (const l of log.slice(log.indexOf(round))) { if (/ moment \d+ of \d+: /.test(l)) from = at(l); else if (/→ hub: ready$/.test(l)) late = Math.max(late, at(l) - from); } }
     extra.push({ name: `every copy ready within ${READY_AT_4} s${mode.where === 'moments' ? ' of each moment' : ''} at 4 players`, pass: late <= READY_AT_4, detail: Number.isFinite(late) ? late.toFixed(1) + ' s' : 'no ready in the log' });
   }
-  if (o.timed) extra.push({ name: `every copy's result is a time (it finished)`, pass: seen.length === n && seen.every(s => s.outcome && s.outcome.time > 0), detail: seen.map(s => `p${s.me}: ${s.outcome ? (s.outcome.time > 0 ? (s.outcome.time / 1000).toFixed(1) + ' s' : 'score ' + s.outcome.score) : 'none'}`).join('; ') });
+  if (o.timed) extra.push({ name: `every copy's result is a time (it finished)`, pass: seen.length === n && seen.every(s => s.outcome && s.outcome.time > 0), detail: seen.map(s => `p${s.me}: ${s.outcome ? (s.outcome.time > 0 ? (s.outcome.time / 1000).toFixed(1) + ' s' : 'score ' + s.outcome.score) : 'none'}${s.real !== null ? ` (its game stepped ${s.real.toFixed(0)} s in all)` : ''}`).join('; ') });
   if (notes.length) extra.push({ name: 'E.Hub\'s own notes (not failures)', pass: true, detail: [...new Set(notes)].slice(0, 3).join('; ') });
   await context.close();
   const checks = [...report.checks, ...extra];
@@ -217,7 +219,7 @@ try {
   }
   if (FINISH || LONG) {   // Emberdeep's Descent played to its end by the autopilot (D158: ?hubtest=bot, ?hubgoal=N)
     const mode = planOf(EMBERDEEP).map(r => r.mode).find(m => m.where === 'parallel');
-    const run = LONG ? { page: EMBERDEEP + '?hubtest=bot', n: 1, play: 1300000, limit: 900, label: 'the whole Descent, 1 player' } : { page: EMBERDEEP + '?hubtest=bot&hubgoal=1', n: 2, play: 480000, limit: 600, label: 'the finish (depth 1), 2 players' };
+    const run = LONG ? { page: EMBERDEEP + '?hubtest=bot', n: 1, play: 1300000, limit: 900, label: 'the whole Descent, 1 player' } : { page: EMBERDEEP + '?hubtest=bot&hubgoal=1', n: 2, play: 960000, limit: 600, label: 'the finish (depth 1), 2 players' };
     const r = await harness(run.page, { mode, n: run.n, scenario: 'standard' }, { play: run.play, limit: run.limit, timed: true });
     say(r.pass, `${run.page}  ${mode.key}  ${run.label}  (${r.secs.toFixed(0)} s)`, r.checks);
     if (LONG) { const t = r.checks.find(c => /result is a time/.test(c.name)), mins = headOf(EMBERDEEP + '').minutes; console.log(`        the Descent: ${t ? t.detail : '?'}; hub:session-minutes ${mins}`); }
