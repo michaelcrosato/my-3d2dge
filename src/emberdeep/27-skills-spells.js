@@ -663,7 +663,7 @@ def('skills', 'bladestorm', {
   name: TX('skill.bladestorm.name'), kind: 'core', tags: ['spell', 'aoe'], el: 'phys', cost: 30, cd: 12, unlock: 9, range: 40, color: '#1a4a5a',
   runes: [{ id: 'legion', name: TX('skill.bladestorm.rune.legion.name'), desc: TX('skill.bladestorm.rune.legion.desc') },
     { id: 'volley', name: TX('skill.bladestorm.rune.volley.name'), desc: TX('skill.bladestorm.rune.volley.desc') }],
-  desc: (rank, rune) => TX('skill.bladestorm.desc', { secs: SKS_sec(6 + (rune === 'legion' ? 1 : 0) + .25 * (rank - 1)), dmg: SKS_pc(.36, rank), armor: 6 + 3 * rank }) +
+  desc: (rank, rune) => TX('skill.bladestorm.desc', { secs: SKS_sec(6 + (rune === 'legion' ? 1 : 0) + .25 * (rank - 1)), dmg: SKS_pc(.36, rank), armor: '+' + E.lang.num(6 + 3 * rank) }) +
     (rune === 'legion' ? ' ' + TX('skill.bladestorm.rune.legion.desc_short') : rune === 'volley' ? ' ' + TX('skill.bladestorm.rune.volley.desc_short', { dmg: SKS_pc(1.1, rank) }) : ''),
   icon: (g, x, y, s) => SKS_ICON.blades(g, x, y, s),
   cast(h, ctx) {
@@ -836,12 +836,15 @@ function SKS_aura(h, buff, col, col2) {
   } });
   return f;
 }
+/** War Cry's numbers, which its description reads so the words keep to the rule: its faster steps (move, a percentage),
+ *  Rallying Cry's heal (heal, a percentage of life) and faster attacks (atk, a percentage) */
+const SKS_CRY = { move: 12, heal: 20, atk: 20 };
 def('skills', 'warcry', {
   name: TX('skill.warcry.name'), kind: 'core', tags: ['shout', 'aoe'], el: 'phys', cost: 0, cd: 16, unlock: 5, range: 60, color: '#7a3a14',
-  runes: [{ id: 'rally', name: TX('skill.warcry.rune.rally.name'), desc: TX('skill.warcry.rune.rally.desc') },
+  runes: [{ id: 'rally', name: TX('skill.warcry.rune.rally.name'), desc: TX('skill.warcry.rune.rally.desc', { heal: pct(SKS_CRY.heal) }) },
     { id: 'thunder', name: TX('skill.warcry.rune.thunder.name'), desc: TX('skill.warcry.rune.thunder.desc') }],
-  desc: (rank, rune) => TX('skill.warcry.desc', { flee: SKS_sec(rune === 'thunder' ? 1 : (2.4 + .15 * rank)), secs: SKS_sec(6 + .5 * (rank - 1)), dmg: pct(20 + 4 * rank) }) +
-    (rune === 'rally' ? ' ' + TX('skill.warcry.rune.rally.desc_short') : rune === 'thunder' ? ' ' + TX('skill.warcry.rune.thunder.desc_short', { dmg: SKS_pc(1.1, rank) }) : ''),
+  desc: (rank, rune) => TX('skill.warcry.desc', { flee: SKS_sec(rune === 'thunder' ? 1 : (2.4 + .15 * rank)), secs: SKS_sec(6 + .5 * (rank - 1)), dmg: '+' + pct(20 + 4 * rank), speed: pct(SKS_CRY.move) }) +
+    (rune === 'rally' ? ' ' + TX('skill.warcry.rune.rally.desc_short', { heal: pct(SKS_CRY.heal), atk: '+' + pct(SKS_CRY.atk) }) : rune === 'thunder' ? ' ' + TX('skill.warcry.rune.thunder.desc_short', { dmg: SKS_pc(1.1, rank) }) : ''),
   icon: (g, x, y, s) => SKS_ICON.cry(g, x, y, s),
   cast(h, ctx) {
     const R = 74 * ctx.area, thunder = ctx.rune === 'thunder', rally = ctx.rune === 'rally', col = rally ? '#ffd36a' : thunder ? '#ffe45a' : '#ff8a3a';
@@ -860,9 +863,9 @@ def('skills', 'warcry', {
             const near = []; eachEnemy('hero', h.x, h.y, R, u => near.push(u)); near.sort((a, b) => dist2(a, h) - dist2(b, h));
             near.slice(0, 3).forEach((u, i) => FX.strike({ team: 'hero', src: h, x: u.x, y: u.y, r: 14, delay: .12 + i * .08, el: 'storm', hit: ctx.hit(1.1, { el: 'storm', kb: 80, extra: { status: 'shock', statusChance: 1 } }) }));
           }
-          const buff = { id: 'warcry', name: rally ? TX('skill.warcry.rune.rally.name') : TX('skill.warcry.name'), color: col, t: 6 + .5 * (ctx.rank - 1), stats: Object.assign({ incDmg: 20 + 4 * ctx.rank, moveSpeed: 12 }, rally ? { atkSpeed: 20, lifeRegen: 2 + ctx.rank } : {}) };
+          const buff = { id: 'warcry', name: rally ? TX('skill.warcry.rune.rally.name') : TX('skill.warcry.name'), color: col, t: 6 + .5 * (ctx.rank - 1), stats: Object.assign({ incDmg: 20 + 4 * ctx.rank, moveSpeed: SKS_CRY.move }, rally ? { atkSpeed: SKS_CRY.atk, lifeRegen: 2 + ctx.rank } : {}) };
           h.buffs = h.buffs.filter(b => b.id !== 'warcry'); h.buffs.push(buff); computeStats(h);
-          if (rally) { h.hp = Math.min(h.maxHp, h.hp + h.maxHp * .2); P.glints(h.x, h.y, 16, 12, '#ffd36a', 16); sfx('heal', { vol: .6 }); }
+          if (rally) { h.hp = Math.min(h.maxHp, h.hp + h.maxHp * (SKS_CRY.heal / 100)); P.glints(h.x, h.y, 16, 12, '#ffd36a', 16); sfx('heal', { vol: .6 }); }
           buff.sksMake = () => SKS_aura(h, buff, col, rally ? '#fff0b0' : thunder ? '#ffffff' : '#ffd36a'); buff.sksFx = buff.sksMake();   // the old cry's aura ends with its buff
           this.shout = game.time;
         }

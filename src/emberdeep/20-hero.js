@@ -105,8 +105,9 @@ function levelUpFx(h, up = 1) {
 }
 /** the level-up's notice: 'LEVEL 7  •  +1 SKILL POINT  +1 PASSIVE POINT' for hero level lvl and the skill and passive
  *  points it gave (none: the level alone). The notice feed (60-ui-core.js) folds level-ups into one line with it, from the
- *  notice's lv ({ lvl, sk, pa }), never from its text */
-const levelUpText = (lvl, sk, pa) => CAPS(TX('hero.level', { level: NUM(lvl) }) + (sk || pa ? '  •  ' + TX('hero.points.skill', { count: sk }) + '  ' + TX('hero.points.passive', { count: pa }) : ''));
+ *  notice's lv ({ lvl, sk, pa }), never from its text. A count's sign is in its value ({points}: '+1', one run right to
+ *  left), its plural form from count */
+const levelUpText = (lvl, sk, pa) => CAPS(TX('hero.level', { level: NUM(lvl) }) + (sk || pa ? '  •  ' + TX('hero.points.skill', { count: sk, points: '+' + E.lang.num(sk) }) + '  ' + TX('hero.points.passive', { count: pa, points: '+' + E.lang.num(pa) }) : ''));
 function gainGold(h, n) { h.gold += n; BUS.emit('gold', { n }); }
 
 /* ---------- getting hurt ---------- */

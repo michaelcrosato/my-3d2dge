@@ -974,7 +974,7 @@ function MKA_nestBurst(n) {
   dropLoot('item', x, y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d + 1, rnd, mf, .3) }) });
   if (rnd.chance(.45 * DIFF.loot)) dropLoot('item', x, y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d + 1, rnd, mf, .15) }) });
   if (h && rnd.chance(.35) && h.potions < h.maxPotions) dropLoot('potion', x, y);
-  if (h && h.alive) { const xp = Math.round(50 * SCALE.foeXp(d)); gainXp(h, xp); P.text(x, y, 34, TX('mech.brood.xp', { xp: fmt(xp * (1 + (h.stats.xpGain || 0) / 100) * DIFF.xp) }), '#c8a0ff'); }
+  if (h && h.alive) { const xp = Math.round(50 * SCALE.foeXp(d)); gainXp(h, xp); P.text(x, y, 34, TX('mech.brood.xp', { xp: '+' + fmt(xp * (1 + (h.stats.xpGain || 0) / 100) * DIFF.xp) }), '#c8a0ff'); }
   for (const k of n.kids) if (k.alive) k.stunT = Math.max(k.stunT || 0, .9);   // its brood reels
   notify(CAPS(TX('mech.brood.burst')), '#ff8a9a', 1.6);
 }

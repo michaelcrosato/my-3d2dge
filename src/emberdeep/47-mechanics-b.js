@@ -526,13 +526,13 @@ function MKB_rushHud(r, L0) {
       px.rect(g, x - bw + 1, by + 1, Math.round((bw - 2) * u), 3, warn ? '#ffffff' : '#e0202e'); px.rect(g, x - bw + 1, by + 1, Math.round((bw - 2) * u), 1, warn ? '#ffffff' : '#ff8a8a');
       const st = Math.min(MKB_BR.stacks, S.n);
       E.font.text(g, TX('mech.bloodrush.hud_xp', { mul: E.lang.num(+S.mul.toFixed(2), { minimumFractionDigits: 1, maximumFractionDigits: 2, useGrouping: false }) }), x, by + 8, S.mul >= MKB_BR.cap ? '#ffd36a' : '#ffc0a0', { align: 'right', outline: '#1a0008' });
-      if (st) E.font.text(g, CAPS(TX('mech.bloodrush.hud_bonus', { speed: pct(st * MKB_BR.mv), attack: pct(st * MKB_BR.as) })), x, by + 18, '#e8a0a8', sf);
+      if (st) E.font.text(g, CAPS(TX('mech.bloodrush.hud_bonus', { speed: '+' + pct(st * MKB_BR.mv), attack: '+' + pct(st * MKB_BR.as) })), x, by + 18, '#e8a0a8', sf);
     } else if (S.endT > 0) {
       const a = clamp(S.endT / .6, 0, 1);
       px.blend(g, a, 'normal', () => {
         const sf = UI_tf({ align: 'right', outline: '#1a0008' }); E.font.text(g, CAPS(TX('mech.bloodrush.ended')), x, y - (sf.font ? 0 : 2), '#c88a90', sf);   // (the normal font on a TV)
         E.font.title(g, 'x' + NUM(S.last), x, y + 8, { scale: 2, colors: ['#e8c8c8', '#a84050'], depth: 1, depthColor: '#2a0008', outline: '#12000a', align: 'right' });
-        if (S.lastXp >= 1) E.font.text(g, TXCAPS('mech.bloodrush.bonus_xp', null, { xp: fmt(S.lastXp) }), x, y + 26, '#ffd36a', { align: 'right', outline: '#1a0008' });
+        if (S.lastXp >= 1) E.font.text(g, TXCAPS('mech.bloodrush.bonus_xp', null, { xp: '+' + fmt(S.lastXp) }), x, y + 26, '#ffd36a', { align: 'right', outline: '#1a0008' });
       });
     }
   } finally { HUD_out(g); } });

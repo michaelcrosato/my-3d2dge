@@ -292,7 +292,7 @@ def('powers', 'bladesinger', { name: TX('item.power.bladesinger.name'), slots: [
 def('powers', 'rallying', { name: TX('item.power.rallying.name'), slots: ['helm', 'chest', 'amulet'], desc: TX('item.power.rallying.desc'),
   install() { LOT_on('rallying', 'skill', (e, h) => {
     if (e.id !== 'warcry') return; const heal = h.maxHp * .2; h.hp = Math.min(h.maxHp, h.hp + heal);
-    LOT_buff(h, 'rally', TX('item.power.rallying.buff'), '#ffd36a', 6, { atkSpeed: 30, castSpeed: 30 }); P.ring(h.x, h.y, 4, 54, '#ffd36a', .5); P.glints(h.x, h.y, 16, 12, '#ffe070', 20); P.text(h.x, h.y, 34, '+' + fmt(heal), '#8aff8a');
+    LOT_buff(h, 'rally', TX('item.power.rallying.buff'), '#ffd36a', 6, { atkSpeed: 30, castSpeed: 30 }); P.ring(h.x, h.y, 4, 54, '#ffd36a', .5); P.glints(h.x, h.y, 16, 12, '#ffe070', 20); P.text(h.x, h.y, 34, ISO('+' + fmt(heal)), '#8aff8a');
   }); } });
 def('powers', 'ninepins', { name: TX('item.power.ninepins.name'), slots: ['gloves', 'boots', 'legs'], desc: TX('item.power.ninepins.desc'),
   install() {
@@ -341,13 +341,15 @@ def('powers', 'dancer', { name: TX('item.power.dancer.name'), slots: ['boots', '
 def('powers', 'midas', { name: TX('item.power.midas.name'), slots: ['ring', 'amulet', 'gloves'], stats: { goldFind: 30 }, desc: TX('item.power.midas.desc'),
   install() { LOT_on('midas', 'gold', (e, h) => {
     const heal = h.maxHp * .03; h.hp = Math.min(h.maxHp, h.hp + heal); P.glints(h.x, h.y, 16, 3, '#ffd23a', 12);
-    if (LOT_ready(h, 'midasTxt', .4)) P.text(h.x + 6, h.y, 24, '+' + fmt(heal), '#8aff8a');
+    if (LOT_ready(h, 'midasTxt', .4)) P.text(h.x + 6, h.y, 24, ISO('+' + fmt(heal)), '#8aff8a');
   }); } });
-def('powers', 'frenzy', { name: TX('item.power.frenzy.name'), slots: ['helm', 'amulet', 'gloves'], desc: TX('item.power.frenzy.desc'),
+/** Frenzy's stack: atk% attack speed and move% movement speed, up to max stacks (its description reads them) */
+const LOT_FRENZY = { atk: 4, move: 1, max: 10 };
+def('powers', 'frenzy', { name: TX('item.power.frenzy.name'), slots: ['helm', 'amulet', 'gloves'], desc: TX('item.power.frenzy.desc', { atk: '+' + pct(LOT_FRENZY.atk), move: '+' + pct(LOT_FRENZY.move), stacks: NUM(LOT_FRENZY.max) }),
   install() { LOT_on('frenzy', 'kill', (e, h) => {
     if (e.src !== h || e.tgt.team !== 'foe') return;
     for (const b of h.buffs) if (b.id !== 'frenzy') { b._lotMax = b._lotMax || b.t * 2 + 2; b.t = Math.min(b.t + 1, b._lotMax); }
-    const f = h.buffs.find(b => b.id === 'frenzy'), n = Math.min(10, (f ? f.n : 0) + 1), b = LOT_buff(h, 'frenzy', TX('item.power.frenzy.buff', { stacks: n }), '#ff5a5a', 4, { atkSpeed: 4 * n, moveSpeed: n }); b.n = n;
+    const f = h.buffs.find(b => b.id === 'frenzy'), n = Math.min(LOT_FRENZY.max, (f ? f.n : 0) + 1), b = LOT_buff(h, 'frenzy', TX('item.power.frenzy.buff', { stacks: n }), '#ff5a5a', 4, { atkSpeed: LOT_FRENZY.atk * n, moveSpeed: LOT_FRENZY.move * n }); b.n = n;
     P.glints(h.x, h.y, 20, 2, '#ff5a5a', 10);
   }); } });
 def('powers', 'hoarder', { name: TX('item.power.hoarder.name'), slots: ['helm', 'ring', 'amulet'], stats: { magicFind: 15 }, desc: TX('item.power.hoarder.desc'),
@@ -510,7 +512,9 @@ def('powers', 'emberheart', { name: TX('item.power.emberheart.name'), noun: true
       L.add(c[0], c[1], c[2], 30 + pul * 24, .35 + pul * .4, { color: '#ff8a3a' });
     });
   } });
-def('powers', 'deepcrown', { name: TX('item.power.deepcrown.name'), noun: true, slots: [], desc: TX('item.power.deepcrown.desc'),
+/** the Crown of the Deep: dmg% damage and life% life a depth reached, to depth (its description reads them) */
+const LOT_CROWN = { dmg: 2, life: 1, depth: 50 };
+def('powers', 'deepcrown', { name: TX('item.power.deepcrown.name'), noun: true, slots: [], desc: TX('item.power.deepcrown.desc', { dmg: '+' + pct(LOT_CROWN.dmg), life: '+' + pct(LOT_CROWN.life), depth: NUM(LOT_CROWN.depth) }),
   install() {
     LOT_drawFx('deepcrown', (h, r) => {
       const hd = h.rig.head(), t = game.time;
@@ -521,13 +525,15 @@ def('powers', 'deepcrown', { name: TX('item.power.deepcrown.name'), noun: true, 
       L.add(hd[0], hd[1], hd[2] + 6, 30, .4, { color: '#5ae0c8' });
     });
   } });
-statSource((h, add) => { if (!hasPower(h, 'deepcrown')) return; const d = Math.min(50, h.maxDepth || 1); add('incDmg', 2 * d); add('lifePct', d); });
-def('powers', 'warden', { name: TX('item.power.warden.name'), noun: true, slots: [], desc: TX('item.power.warden.desc'),
+statSource((h, add) => { if (!hasPower(h, 'deepcrown')) return; const d = Math.min(LOT_CROWN.depth, h.maxDepth || 1); add('incDmg', LOT_CROWN.dmg * d); add('lifePct', LOT_CROWN.life * d); });
+/** the Warden's ward: armor% more armor and res% all resistances (its description reads them) */
+const LOT_WARD = { armor: 100, res: 20 };
+def('powers', 'warden', { name: TX('item.power.warden.name'), noun: true, slots: [], desc: TX('item.power.warden.desc', { armor: '+' + pct(LOT_WARD.armor), res: '+' + pct(LOT_WARD.res) }),
   install() {
     LOT_tick('warden', (h, dt) => {
       h._lotStill = Math.hypot(h.vx, h.vy) < 10 && h.dodgeT <= 0 ? (h._lotStill || 0) + dt : 0;
       const on = h.buffs.some(b => b.id === 'ward');
-      if (h._lotStill > .5 && !on) { LOT_buff(h, 'ward', TX('item.power.warden.buff'), '#e8c860', 9999, { armorPct: 100, resAll: 20 }); P.ring(h.x, h.y, 22, 6, '#e8c860', .3); sfx('chime', { vol: .35 }); }
+      if (h._lotStill > .5 && !on) { LOT_buff(h, 'ward', TX('item.power.warden.buff'), '#e8c860', 9999, { armorPct: LOT_WARD.armor, resAll: LOT_WARD.res }); P.ring(h.x, h.y, 22, 6, '#e8c860', .3); sfx('chime', { vol: .35 }); }
       else if (h._lotStill <= .5 && on) { h.buffs = h.buffs.filter(b => b.id !== 'ward'); computeStats(h); }
     });
     LOT_on('warden', 'hurt', (e, h) => { const m = e.hit && e.hit.src; if (!h.buffs.some(b => b.id === 'ward') || !m || m.team !== 'foe' || !m.alive || m.boss) return; knock(m, angTo(h, m), 260, 40); m.kbT = .3; P.impact(m.x, m.y, 12, 7, '#e8c860'); sfx('clang', { vol: .4 }); });
@@ -1030,7 +1036,7 @@ function LOT_drawTip(g, it, ax, ay, o = {}, WT0) {
     subL.forEach((l, i) => row(l, bx + 45, hy - (subL.length - 1 - i) * hs, room, '#9a90b0', sf));
     const ilv = (s, e) => CAPS(TX(s, { level: fmt(it.ilvl) }) + (it.enchants ? '  •  ' + TX(e) : '')), il0 = ilv('pickup.tip.level', 'pickup.tip.enchanted');
     E.font.text(g, E.font.width(il0, ft) <= room ? il0 : ilv('pickup.tip.level_short', 'pickup.tip.enchanted_short'), bx + 45, hy + hs, '#6a6488', sf);
-    if (G) { const gt = it.dmg || it.armor ? CAPS(TX('pickup.tip.grade_base', { grade: G.name, pct: pct((G.k - 1) * 100) })) : CAPS(G.name); E.font.text(g, E.font.width(gt, ft) <= room ? gt : CAPS(G.name), bx + 45, hy + hs * 2, G.c, sf); }   // the grade: deeper bases hit harder
+    if (G) { const gt = it.dmg || it.armor ? CAPS(TX('pickup.tip.grade_base', { grade: G.name, pct: '+' + pct((G.k - 1) * 100) })) : CAPS(G.name); E.font.text(g, E.font.width(gt, ft) <= room ? gt : CAPS(G.name), bx + 45, hy + hs * 2, G.c, sf); }   // the grade: deeper bases hit harder
     let yy = by + hdH;
     for (const l of body) {
       if (l.sep) { px.rect(g, bx + 8, yy + 2, WT - 16, 1, '#2e2644'); yy += 5; continue; }

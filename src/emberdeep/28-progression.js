@@ -299,7 +299,7 @@ BUS.on('skill', e => {
   const S = REG.skills[e.id], cost = S ? skillCost(h, S) : 0; if (cost <= 0) return;
   h.ember = Math.min(h.maxEmber, h.ember + cost);
   const pay = Math.min(cost, Math.max(0, h.hp - 1)); h.hp -= pay;
-  P.bits(h.x, h.y, 16, 5, ['#d8303a', '#8a1a2a', '#ff6a7a']); P.text(h.x + 4, h.y, 30, '-' + NUM(Math.round(pay)), '#ff4a5a'); P.ring(h.x, h.y, 2, 12, '#c8303a', .25);
+  P.bits(h.x, h.y, 16, 5, ['#d8303a', '#8a1a2a', '#ff6a7a']); P.text(h.x + 4, h.y, 30, ISO('-' + NUM(Math.round(pay))), '#ff4a5a'); P.ring(h.x, h.y, 2, 12, '#c8303a', .25);
 });
 BUS.on('step', () => { const h = ED.hero; if (h && h.alive && PRG_on(h, 'bloodmagic')) h.ember = h.maxEmber; });
 // Juggernaut: the shove is mostly refused, the stagger cut short, a knockdown undone on the spot
@@ -406,6 +406,9 @@ const PRG_mast = (h, id) => (h.skills[id] && h.skills[id].mastery) || 0;
 const PRG_mastDmg = m => m > 0 ? 12 * (Math.sqrt(1 + m) - 1) : 0;
 /** rune tiers: I when a rune is chosen, II at mastery 5, III at 15, IV at 30, V at 50 ... (each gap 5 wider) */
 const PRG_tierAt = n => 5 * n * (n - 1) / 2;   // the mastery tier n needs (n >= 2)
+/** the rune tiers' line's values (skills.tip.tiers): the mastery tiers II to V need, and the rank each tier adds (the
+ *  statSource below adds tier - 1), its sign in its value */
+const PRG_TIERS = () => ({ at_2: NUM(PRG_tierAt(2)), at_3: NUM(PRG_tierAt(3)), at_4: NUM(PRG_tierAt(4)), at_5: NUM(PRG_tierAt(5)), ranks: '+' + NUM(1) });
 function PRG_tier(h, id) {
   const S = REG.skills[id], k = h.skills[id]; if (!S || !k || !k.rank || (S.runes && S.runes.length && !k.rune)) return 0;
   const m = k.mastery || 0; let n = 1; while (PRG_tierAt(n + 1) <= m && n < 99) n++; return n;
@@ -431,7 +434,7 @@ const PRG_pct1 = v => E.lang.num(+v.toFixed(1) / 100, { style: 'percent', minimu
 /** tooltip lines about a skill's mastery and rune tier (the HUD's skill tooltip may append them; mastery: true marks them) */
 function PRG_skillExtra(h, id) {
   const m = h && h.skills && PRG_mast(h, id), n = m ? PRG_tier(h, id) : 0; if (!m) return [];
-  return [{ t: TX('skills.extra.mastery', { mastery: NUM(m), dmg: PRG_pct1(PRG_mastDmg(m)) }), c: '#c8b0ff', mastery: true }].concat(n > 1 ? [{ t: TX('skills.extra.tier', { tier: PRG_roman(n), ranks: n - 1 }), c: '#ffb070', mastery: true }] : []);
+  return [{ t: TX('skills.extra.mastery', { mastery: NUM(m), dmg: '+' + PRG_pct1(PRG_mastDmg(m)) }), c: '#c8b0ff', mastery: true }].concat(n > 1 ? [{ t: TX('skills.extra.tier', { tier: PRG_roman(n), ranks: '+' + NUM(n - 1) }), c: '#ffb070', mastery: true }] : []);
 }
 /** spend spare skill points on the mastery of the slotted skills, the least mastered first (the autopilot's sink,
  *  once every slotted skill is rank 5). Returns the points spent */
@@ -1152,7 +1155,7 @@ function PRG_skillRow(g, h, id, rx, ry0, rw, t, m, RH = 20, thb = 0) {   // (RH:
   // level a locked skill waits for in the normal font on a TV)
   let mx = rx + 53; const nf = UI_tf(), ny = ry + (nf.font ? 12 : 11) + up - UI_nm('0', nf);   // (a number beside the pips, as English has it)
   if (mast) { PRG_spark(g, mx + 3, ry + 14 + up, lit ? '#ffffff' : '#c8b0ff', '#6a4aa8'); const s = NUM(mast); PRG_txt(g, s, mx + 8, ny, lit ? '#ffffff' : '#d8c8ff', nf); mx += 11 + E.font.width(s, nf); }
-  if (base + gear > 5) PRG_txt(g, '+' + NUM(base + gear - 5), mx, ny, '#8ab4ff', nf);
+  if (base + gear > 5) PRG_txt(g, ISO('+' + NUM(base + gear - 5)), mx, ny, '#8ab4ff', nf);   // (its sign in its run, right to left)
   let rx1 = rx + rw - 3 - pc;
   if (slot >= 0) { const tv = !skf.font, bh = UI_bh(tv ? 10 : 8, skf), by = E.lang.big ? ry0 + ((RH - 1 - bh) >> 1) : ry + (tv ? 5 : 6); E.ui.box(g, rx1 - skw, by, skw, bh, { bg: '#0c0818', border: '#6a5a88', shadow: false, gradient: false }); E.font.text(g, sk, rx1 - skw + 2, E.lang.big ? UI_ty(by, bh, skf) : ry + (tv ? 6 : 7), '#c8c0d8', skf); rx1 -= skw + 3; }   // (the badge in the row's middle, as tall as its key where the letters are taller)
   if (locked) PRG_txt(g, CAPS(TX('skills.locked', { level: NUM(lv) })), rx1, E.lang.big ? UI_ty(ry0, RH - 1, nf) : ry + (nf.font ? 7 : 6), '#8a6a7a', Object.assign({ align: 'right' }, nf));
@@ -1164,8 +1167,8 @@ function PRG_skillRow(g, h, id, rx, ry0, rw, t, m, RH = 20, thb = 0) {   // (RH:
   const tip = () => {
     const out = skillTip(h, id); if (!out.some(l => l.mastery)) out.push(...PRG_skillExtra(h, id));   // (the skill's tooltip may have them already)
     out.push({ t: '', sep: true });
-    if (inPlus(UI.mouse)) out.push({ t: cr.why, c: cr.mastery ? '#c8b0ff' : GOLD }, ...(cr.mastery ? [{ t: TX('skills.mastery.next', { dmg: PRG_pct1(PRG_mastDmg(mast + 1) - PRG_mastDmg(mast)), skill: S.name }), c: '#c8c0d8' }] : []));
-    else { out.push({ t: base ? [TX('skills.rank_of', { rank: NUM(base) })].concat(mast ? [TX('skills.mastery_n', { mastery: NUM(mast) })] : []).join('  •  ') + (gear > 0 ? '  ' + TX('skills.gear', { gear: NUM(gear) }) : '') : cr.why, c: base ? '#c8c0d8' : cr.ok ? GOLD : '#ff8a7a' }); if (K.armed !== null && base) out.push({ t: TX(ctlDevice() === 'touch' ? 'skills.put.touch' : 'skills.put.mouse', { slot: slotKey(K.armed) }), c: GOLD }); }
+    if (inPlus(UI.mouse)) out.push({ t: cr.why, c: cr.mastery ? '#c8b0ff' : GOLD }, ...(cr.mastery ? [{ t: TX('skills.mastery.next', { dmg: '+' + PRG_pct1(PRG_mastDmg(mast + 1) - PRG_mastDmg(mast)), skill: S.name }), c: '#c8c0d8' }] : []));
+    else { out.push({ t: base ? [TX('skills.rank_of', { rank: NUM(base) })].concat(mast ? [TX('skills.mastery_n', { mastery: NUM(mast) })] : []).join('  •  ') + (gear > 0 ? '  ' + TX('skills.gear', { gear: '+' + NUM(gear) }) : '') : cr.why, c: base ? '#c8c0d8' : cr.ok ? GOLD : '#ff8a7a' }); if (K.armed !== null && base) out.push({ t: TX(ctlDevice() === 'touch' ? 'skills.put.touch' : 'skills.put.mouse', { slot: slotKey(K.armed) }), c: GOLD }); }
     return out;
   };
   // a thumb: the row and its plus are two rects that act when the finger lifts without dragging (it drags the list);
@@ -1232,13 +1235,13 @@ function PRG_pageBody(g, h, id, dx, dy, dw, dh, t, o = {}) {
   const y1 = iy + UI_lh(10); PRG_txt(g, S.name, tx, iy, GOLD); PRG_txt(g, rk, tx, y1, base ? '#e8e0f8' : '#9a90b0');
   let rx0 = tx + E.font.width(rk) + 6;
   if (mast) { PRG_spark(g, rx0 + 3, y1 + 3 + UI_px(), '#c8b0ff', '#6a4aa8'); PRG_txt(g, ms, rx0 + 9, y1, '#d8c8ff'); rx0 += mw(ms); }
-  const gw = gear > 0 ? TX('skills.gear_short', { gear: NUM(gear) }) : ''; if (gear > 0 && rx0 + E.font.width(gw) <= tr) PRG_txt(g, gw, rx0, y1, '#8ab4ff');
+  const gw = gear > 0 ? TX('skills.gear_short', { gear: '+' + NUM(gear) }) : ''; if (gear > 0 && rx0 + E.font.width(gw) <= tr) PRG_txt(g, gw, rx0, y1, '#8ab4ff');
   // its kind and tags, then what it costs and its cooldown: the normal font on a TV, where the tags a line can't hold go
   // (the tooltip has them all) and the costs take shorter words (COSTS 12, +5 EMBER); the tiny one elsewhere
   const tv = UI_tv(), tl = [kd.label].concat((S.tags || []).map(s => CAPS(skillTagName(s)))).concat(S.el && S.el !== 'phys' ? [CAPS(EL(S.el).name)] : []), tf = tv ? {} : { font: 'tiny' };
   while (tl.length > 1 && tx + E.font.width(tl.join(' • '), tf) > tr) tl.splice(tl.length > 2 && S.el && S.el !== 'phys' ? tl.length - 2 : tl.length - 1, 1);   // the element stays: it says the most
   const y2 = y1 + UI_lh(tv ? 10 : 11);
-  const cost = skillCost(h, S), bits = []; if (cost) bits.push([[CAPS(TX('skills.cost', { cost })), CAPS(TX('skills.cost_short', { cost }))], '#ffb070']); if (S.gen) bits.push([[CAPS(TX('skills.gen', { gen: S.gen })), CAPS(TX('skills.gen_short', { gen: S.gen }))], '#ffb070']);
+  const cost = skillCost(h, S), bits = []; if (cost) bits.push([[CAPS(TX('skills.cost', { cost })), CAPS(TX('skills.cost_short', { cost }))], '#ffb070']); if (S.gen) bits.push([[CAPS(TX('skills.gen', { gen: S.gen })), CAPS(TX('skills.gen_short', { gen: '+' + E.lang.num(S.gen) }))], '#ffb070']);
   if (S.cd) bits.push([[CAPS(TX('skills.cooldown', { secs: PRG_dec1(skillCd(h, S)) }))], '#8fe3ff']); if (!bits.length) bits.push([[CAPS(TX('skills.free'))], '#c8c0d8']);
   const word = (q, k) => q[Math.min(k, q.length - 1)], fits = k => tx + bits.reduce((a, [q]) => a + E.font.width(word(q, k)) + 8, -8) <= dx + dw - 4, bk = tv ? [0, 1].find(fits) : undefined, bf = bk !== undefined ? {} : { font: 'tiny' };
   let y3 = y2 + UI_lh(tv ? 9 : 8, tf), bx0 = tx;
@@ -1298,12 +1301,12 @@ function PRG_pageBody(g, h, id, dx, dy, dw, dh, t, o = {}) {
   // (PRG_listPress, PRG_skillsUpdate), so the flick that takes the panel away buys nothing where it began on it
   px.rect(g, dx + 6, ry - 4, dw - 12, 1, '#2e2644');
   const M = !!cr.mastery, nextM = PRG_mastDmg(mast + 1) - PRG_mastDmg(mast), rl0 = CAPS(TX(base ? (base >= 5 ? 'skills.button.mastery' : 'skills.button.rank_up') : 'skills.button.learn'));
-  const rtip = M ? [{ t: cr.why, c: cr.ok ? '#c8b0ff' : '#ff8a7a' }, { t: TX('skills.tip.mastery', { skill: S.name }), c: '#c8c0d8' }, { t: TX('skills.tip.tiers'), c: '#ffb070' }]
+  const rtip = M ? [{ t: cr.why, c: cr.ok ? '#c8b0ff' : '#ff8a7a' }, { t: TX('skills.tip.mastery', { skill: S.name }), c: '#c8c0d8' }, { t: TX('skills.tip.tiers', PRG_TIERS()), c: '#ffb070' }]
     : [{ t: cr.why, c: cr.ok ? GOLD : '#ff8a7a' }, { t: TX('skills.tip.rank'), c: '#c8c0d8' }];
   button(g, dx + 6, ry, 98, bh, rl0, () => PRG_rankUp(h, id), { disabled: !cr.ok, color: cr.ok ? (M ? '#4a2a7a' : '#6a3a14') : '#2a2438', tip: rtip });
   if (cr.ok && ctlDevice() === 'touch') hot(dx + 6, ry, 98, bh, { label: rl0, drag: PRG_listPress(id, true, false), tip: rtip });
-  const nv = { next: PRG_pct1(nextM), now: pct(PRG_mastDmg(mast)) }, note = M ? (cr.ok ? [CAPS(TX('skills.note.mastery', nv)), CAPS(TX('skills.note.mastery_mid', nv)), CAPS(TX('skills.note.mastery_short', nv))] : [CAPS(cr.why), CAPS(TX('skills.points_none')), ''])
-    : cr.ok ? [CAPS(TX('skills.note.rank', { pct: pct(TUNE.rankBonus * 100) })), CAPS(TX('skills.note.rank_short', { pct: pct(TUNE.rankBonus * 100) }))] : [CAPS(cr.why), ''];   // (the share a rank adds, as tuned)
+  const nv = { next: '+' + PRG_pct1(nextM), now: '+' + pct(PRG_mastDmg(mast)) }, note = M ? (cr.ok ? [CAPS(TX('skills.note.mastery', nv)), CAPS(TX('skills.note.mastery_mid', nv)), CAPS(TX('skills.note.mastery_short', nv))] : [CAPS(cr.why), CAPS(TX('skills.points_none')), ''])
+    : cr.ok ? [CAPS(TX('skills.note.rank', { pct: '+' + pct(TUNE.rankBonus * 100) })), CAPS(TX('skills.note.rank_short', { pct: '+' + pct(TUNE.rankBonus * 100) }))] : [CAPS(cr.why), ''];   // (the share a rank adds, as tuned)
   const [nt, ntf] = PRG_fit(note.concat(''), dw - 116); PRG_txt(g, nt, dx + 110, beside ? ry + (bh >> 1) - 9 - UI_up(ntf) : E.lang.big ? UI_ty(ry, bh, ntf) : ry + ((bh - (ntf.font ? 5 : 7)) >> 1), cr.ok ? (M ? '#b8a0e0' : '#c8a878') : '#8a7a9a', ntf);
   // runes: two cards, one may be chosen from rank 2; mastery deepens the chosen one a tier at a time
   const tv0 = { tier: PRG_roman(tier), next: PRG_roman(tier + 1), at: NUM(PRG_tierAt(tier + 1)) }, on = ctlDevice() === 'gamepad' ? 'pad' : ctlDevice() === 'touch' ? 'touch' : 'mouse';
