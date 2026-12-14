@@ -1,4 +1,4 @@
-# my-3D2dge API index (v0.147.0)
+# my-3D2dge API index (v0.147.1)
 
 Every public name in `engine/my-3d2dge.js` and its modules (`engine/modules/`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: `new E.Game({ expand })`). Written by `node tools/api-index.mjs` from the engine itself; `doctrine-check` fails when a public name has no description here. Search it for a name; `API.md` and the agent edition's header are the overviews. † marks a name the agent edition (`my-3d2dge-agent.js`) doesn't have.
 
@@ -61,57 +61,57 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 395 Languages
 - 429 Lighting; game.lights
 - 448 Particles; E.Particles: game.particles
-- 468 Renderer; r
-- 518 Game; E.Game: game
-- 634 Standard features; settings, fullscreen
-- 651 10c. Boot
-- 656 10d. Tweens and scripts; E.Script: script, E.Tween: tween
-- 673 10e. Paths; E.Path: path
-- 683 10g. Weather
-- 687 10k. Save slots; E.Saves: saves
-- 710 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 791 Blob rig; E.Blob: blob
-- 811 Tile map; E.TileMap: map
-- 877 Materials
-- 898 Flow field; E.FlowField: flow
-- 916 Texture helpers for floortex functions
-- 927 Platform map; E.PlatformMap: level
-- 961 Platformer; E.Platformer: hero
-- 1017 Body; E.Body: body
-- 1040 Actions; E.Action: action
-- 1062 17c. Mover; E.Mover: mover
-- 1148 17d. Perception; E.Suspicion: suspicion
-- 1165 Bullets; E.Bullets: shots
-- 1185 Spatial hash; E.SpatialHash: grid
-- 1195 Audio; game.audio
-- 1229 Backdrops; E.Backdrop: backdrop
-- 1237 21c. Props
-- 1242 21e. Shapes
-- 1254 Ui; E.Dialog: talk, E.Menu: menu
-- 1316 21d. Shell; E.Shell: shell
-- 1345 Gpu lighting (webgpu); game.gpu
-- 1366 Sessions
-- 1376 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1411 Module click: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory (engine/modules/click.js); E.Click: click, E.Walkbox: walkbox
-- 1456 Module drive: cars on the ground plane, a race round a track, the drivers who race it (engine/modules/drive.js); E.Car: car, E.Race: race
-- 1495 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1501 Module fight: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training (engine/modules/fight.js); E.FightAI: fightai, E.FightSelect: fightselect, E.FightStage: fightstage, E.Fighter: fighter, E.Match: match
-- 1582 Module gen: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed (engine/modules/gen.js)
-- 1593 Module grid: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns (engine/modules/grid.js); E.Fog: fog, E.Grid: grid, E.GridMover: gridmover, E.Turns: turns
-- 1652 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1661 Module mesh: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection (engine/modules/mesh.js); E.Mesh: mesh
-- 1671 Module mga: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code) (engine/modules/mga.js)
-- 1678 Module mode7: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance (engine/modules/mode7.js); E.Mode7: mode7
-- 1704 Module physics: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through (engine/modules/physics.js); E.Physics: physics
-- 1733 Module rewind: time run backwards: the game's state kept a moment at a time, walked back on request (engine/modules/rewind.js); E.Rewind: rewind
-- 1743 Module rhythm: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway (engine/modules/rhythm.js); E.Rhythm: rhythm
-- 1775 Module road: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels (engine/modules/road.js); E.Road: road
-- 1794 Module rooms: a world of rooms joined at their edges, the map of what was explored, gates and saves (engine/modules/rooms.js); E.World: world
-- 1823 Module rpg: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters (engine/modules/rpg.js); E.RPG: rpg
-- 1842 Module songs: the songbook: the kits' best songs and more, and jingles, tagged by mood (engine/modules/songs.js)
-- 1850 Module story: dialogue as data, flags and values, a quest log and emote balloons (engine/modules/story.js); E.Story: story
-- 1879 Module strategy: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays (engine/modules/strategy.js); E.Clock: clock, E.Strategy: strategy
-- 1926 Module terrain: destructible ground in the side plane: carved and added, walked on, drawn in chunks (engine/modules/terrain.js); E.Terrain: terrain
+- 469 Renderer; r
+- 519 Game; E.Game: game
+- 635 Standard features; settings, fullscreen
+- 652 10c. Boot
+- 657 10d. Tweens and scripts; E.Script: script, E.Tween: tween
+- 674 10e. Paths; E.Path: path
+- 684 10g. Weather
+- 688 10k. Save slots; E.Saves: saves
+- 711 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 792 Blob rig; E.Blob: blob
+- 812 Tile map; E.TileMap: map
+- 878 Materials
+- 899 Flow field; E.FlowField: flow
+- 917 Texture helpers for floortex functions
+- 928 Platform map; E.PlatformMap: level
+- 962 Platformer; E.Platformer: hero
+- 1018 Body; E.Body: body
+- 1041 Actions; E.Action: action
+- 1063 17c. Mover; E.Mover: mover
+- 1149 17d. Perception; E.Suspicion: suspicion
+- 1166 Bullets; E.Bullets: shots
+- 1186 Spatial hash; E.SpatialHash: grid
+- 1196 Audio; game.audio
+- 1230 Backdrops; E.Backdrop: backdrop
+- 1238 21c. Props
+- 1243 21e. Shapes
+- 1255 Ui; E.Dialog: talk, E.Menu: menu
+- 1317 21d. Shell; E.Shell: shell
+- 1346 Gpu lighting (webgpu); game.gpu
+- 1367 Sessions
+- 1377 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1412 Module click: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory (engine/modules/click.js); E.Click: click, E.Walkbox: walkbox
+- 1457 Module drive: cars on the ground plane, a race round a track, the drivers who race it (engine/modules/drive.js); E.Car: car, E.Race: race
+- 1496 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1502 Module fight: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training (engine/modules/fight.js); E.FightAI: fightai, E.FightSelect: fightselect, E.FightStage: fightstage, E.Fighter: fighter, E.Match: match
+- 1583 Module gen: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed (engine/modules/gen.js)
+- 1594 Module grid: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns (engine/modules/grid.js); E.Fog: fog, E.Grid: grid, E.GridMover: gridmover, E.Turns: turns
+- 1653 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1662 Module mesh: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection (engine/modules/mesh.js); E.Mesh: mesh
+- 1672 Module mga: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code) (engine/modules/mga.js)
+- 1679 Module mode7: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance (engine/modules/mode7.js); E.Mode7: mode7
+- 1705 Module physics: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through (engine/modules/physics.js); E.Physics: physics
+- 1734 Module rewind: time run backwards: the game's state kept a moment at a time, walked back on request (engine/modules/rewind.js); E.Rewind: rewind
+- 1744 Module rhythm: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway (engine/modules/rhythm.js); E.Rhythm: rhythm
+- 1776 Module road: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels (engine/modules/road.js); E.Road: road
+- 1795 Module rooms: a world of rooms joined at their edges, the map of what was explored, gates and saves (engine/modules/rooms.js); E.World: world
+- 1824 Module rpg: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters (engine/modules/rpg.js); E.RPG: rpg
+- 1843 Module songs: the songbook: the kits' best songs and more, and jingles, tagged by mood (engine/modules/songs.js)
+- 1851 Module story: dialogue as data, flags and values, a quest log and emote balloons (engine/modules/story.js); E.Story: story
+- 1880 Module strategy: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays (engine/modules/strategy.js); E.Clock: clock, E.Strategy: strategy
+- 1927 Module terrain: destructible ground in the side plane: carved and added, walked on, drawn in chunks (engine/modules/terrain.js); E.Terrain: terrain
 
 ## The engine object (E = My3D2dge)
 
@@ -120,7 +120,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.build: "dev-build"`: the commit this copy was built from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07')
 - `E.current: null`: the latest game made (My3D2dge.current, for tools and tests)
 - `E.name: "my-3D2dge"`: the engine's name, 'my-3D2dge'
-- `E.version: "0.147.0"`: the release (package.json, written everywhere by node tools/version.mjs)
+- `E.version: "0.147.1"`: the release (package.json, written everywhere by node tools/version.mjs)
 - `E.versionLabel()`: 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports
 - `E.warn(key, msg)`: one console warning per distinct problem, prefixed so tools (and people) can spot engine advice: warn(key, message)
 
@@ -420,7 +420,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.lang.pieces(line, by)`: what a typewriter reveals one step at a time: whole letters (whole words in Arabic script), a {tag} one step of its own. by: 'grapheme' or 'word' to choose
 - `E.lang.source`: the game's own language (its game-lines block's)
 - `E.lang.sourceLength(text)`: the original line's letter count for text E.t gave in another language (E.Dialog types it over the original's time), or 0
-- `E.lang.t(id, values, fallback)`: a line in the player's language: E.t('hud.lives', { count: 3 }). values fill its {blanks} (a number in the language's format, wrapped in Unicode isolates in a right-to-left language); {count} picks a plural form ({ zero, one, two, few, many, other }); {key:jump} is the key or button that does jump on the device in use; other tags ({c=#hex}, {w=.5}) stay for E.Dialog. A translation missing, empty or broken shows the game's own line (Critical), an id in neither the game's lines nor the engine's shows fallback, else the id itself
+- `E.lang.t(id, values, fallback)`: a line in the player's language: E.t('hud.lives', { count: 3 }). values fill its {blanks} (a number in the language's format, wrapped in Unicode isolates in a right-to-left language, with a sign or a % beside it and values side by side or over a ' / ': LANG_RUNS); {count} picks a plural form ({ zero, one, two, few, many, other }); {key:jump} is the key or button that does jump on the device in use; other tags ({c=#hex}, {w=.5}) stay for E.Dialog. A translation missing, empty or broken shows the game's own line (Critical), an id in neither the game's lines nor the engine's shows fallback, else the id itself
 - `E.lang.test`: true in a test language (en-XA, zh-XC, ar-XB)
 - `E.lang.upper(s)`: capitals in the player's language (Turkish i is İ)
 - `E.lang.width(line)`: a line's width for max: whole letters, a Chinese, Japanese or Korean character counting two; tags count nothing
@@ -464,6 +464,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `game.particles.ground = null` †: null (the floor is z 0), or (x, y, z) -> the floor's height under a particle (a side-scroller's platforms, a 3D level: engine/my-3d2dge-3d.js sets it), asked again when a particle enters a new 8-unit cell
 - `game.particles.list = []`: the live particles
 - `game.particles.max = 900`: at most this many at once (add() skips the rest)
+- `game.particles.textUnder = false`: false (a 'text' particle, a damage number, draws over every r.overlay of the frame), or true to draw them under the game's own overlays (its HUD, its windows: a word floating up from the world never covers an open window)
 
 ## 9. Renderer
 

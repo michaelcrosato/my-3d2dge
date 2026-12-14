@@ -1,5 +1,5 @@
 /*!
-my-3D2dge AGENT EDITION v0.147.0: the essential engine in one file, for AI coding agents
+my-3D2dge AGENT EDITION v0.147.1: the essential engine in one file, for AI coding agents
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 Retro-modern 2D games drawn entirely by code: no image or sound files, no dependencies, no network.
@@ -389,7 +389,7 @@ only what the game needs; never read one whole. Its home page, index.html, opens
 (function (root) {
 'use strict';
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
-const E = { version: '0.147.0', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
+const E = { version: '0.147.1', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
 // tools/play.mjs), where every page it carries shares the path, the page it plays (?play=<id>) too. href: a recorded
@@ -1059,6 +1059,10 @@ E.font = {
 // game-translations blocks; E.lang chooses the language, makes the three test languages, and lends the fonts the device's font ----
 // @lang-shared-start (the agent edition has this text too, the same to the letter: contract-test holds it)
 const LANG_RTL = /^(ar|fa|ur|he|ps|sd|ug|yi|ckb|dv)\b/i, LANG_JOINED = /^(ar|fa|ur|ps|sd|ug|ckb)\b/i, LANG_FAKE = ['en-XA', 'zh-XC', 'ar-XB'];
+// a right-to-left line's filled values kept the way they read (each is isolated, U+2068 ... U+2069): a sign before a value
+// goes into its run ('+⁨5⁩' read '5+'), a '%' after one too, values side by side are one run ('⁨W⁩⁨A⁩⁨S⁩⁨D⁩' read DSAW),
+// and a count over a count is one ('⁨3⁩ / ⁨10⁩', '⁨3⁩ / 10' read '10 / 3')
+const LANG_RUNS = s => s.replace(/(^|[\s(:：،])([+−±-])⁨/g, '$1⁨$2').replace(/⁩([%٪])/g, '$1⁩').replace(/⁩⁨/g, '').replace(/⁩(\s*\/\s*)⁨/g, '$1').replace(/⁩(\s*\/\s*)(\d+)/g, '$1$2⁩');
 const LANG_OWN = (o, k) => (o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
 const LANG_OK = v => (typeof v === 'string' && v !== '') || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.values(v).every(s => typeof s === 'string'));
 const LANG_CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}　-〿＀-￯]/u;
@@ -1130,7 +1134,8 @@ E.lang = {
   has(id) { this._ensure(); return LANG_OK(LANG_OWN(this._src.lines, id)) || LANG_OK(LANG_OWN(ENGINE_LINES, id)); },
   /**
    * a line in the player's language: E.t('hud.lives', { count: 3 }). values fill its {blanks} (a number in the
-   * language's format, wrapped in Unicode isolates in a right-to-left language); {count} picks a plural form ({ zero,
+   * language's format, wrapped in Unicode isolates in a right-to-left language, with a sign or a % beside it and values
+   * side by side or over a ' / ': LANG_RUNS); {count} picks a plural form ({ zero,
    * one, two, few, many, other }); {key:jump} is the key or button that does jump on the device in use; other tags
    * ({c=#hex}, {w=.5}) stay for E.Dialog. A translation missing, empty or broken shows the game's own line (Critical),
    * an id in neither the game's lines nor the engine's shows fallback, else the id itself
@@ -1155,6 +1160,7 @@ E.lang = {
       const x = v[k], s = typeof x === 'number' && nf ? nf.format(x) : String(x);
       return rtl ? '⁨' + s + '⁩' : s;   // (isolated: a Latin name or a number can't scramble the line round it)
     });
+    if (rtl) line = LANG_RUNS(line);
     if (!this.test && lang !== this.code && LANG_RTL.test(lang) !== rtl) line = '⁨' + line + '⁩';   // (the game's own line in the other direction)
     return line;
   },
@@ -1294,7 +1300,9 @@ E.t = (id, values, fallback) => E.lang.t(id, values, fallback);
 
 // ---- 7. PARTICLES: 3D, projected. kinds: dust spark bit ember ring text fire smoke impact glint. g > 0 pulls down, bounce 0..1 ----
 class Particles {
-  constructor(game) { this._game = game; this.list = []; this.max = 900; }
+  /** game.particles: list, the live ones; max, at most this many; textUnder: true draws the 'text' ones (damage numbers)
+   *  under the game's own overlays (its HUD, its windows) rather than over them */
+  constructor(game) { this._game = game; this.list = []; this.max = 900; this.textUnder = false; }
   add(p) {
     if (this.list.length >= this.max) return null;
     const q = Object.assign({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: .5, g: 0, drag: 0, bounce: 0, kind: 'dust', color: '#d8c6a8', size: 1 }, p);
@@ -1318,6 +1326,7 @@ class Particles {
     const view = r.view, s = view.scale;
     // flat overhead views have no screen height, so rising particles lift on screen instead
     if (view.isTop) r = Object.create(r, { w: { value: (x, y, z) => { const q = Renderer.prototype.w.call(r, x, y, 0); q[1] -= z * .5; return q; } } });
+    let ui = 0; const text = this.textUnder ? fn => r._overlays.splice(ui++, 0, fn) : fn => r.overlay(fn);   // (textUnder: before the game's overlays, in their own order)
     for (const p of this.list) {
       if (p.kind !== 'ring' && !r.visible(p.x, p.y, p.z, 12, 12, 12)) continue;
       const u = p.life / p.max, at = () => r.w(p.x, p.y, p.z);
@@ -1328,7 +1337,7 @@ class Particles {
         case 'ember': r.queue(p.x, p.y, p.z, g => { const [x, y] = at(); px.blend(g, 1 - u * .8, 'add', () => px.dot(g, x, y, u < .4 ? '#fff0b0' : p.color)); }); break;
         case 'ring': if (view.pitchDeg < 20) r.queue(p.x, p.y, p.z, g => { const [x, y] = at(), rad = lerp(p.r0, p.r1, ease.outQuad(u)) * s, n = Math.max(16, Math.round(rad * 3)); px.blend(g, 1 - u, 'add', () => { px.col(g, p.color); for (let i = 0; i < n; i++) { const a = i / n * TAU; g.fillRect(Math.round(x + Math.cos(a) * rad), Math.round(y + Math.sin(a) * rad * .9), 1, 1); } }); }, { bias: .3 });
           else r.decal(() => r.groundRing(p.x, p.y, lerp(p.r0, p.r1, ease.outQuad(u)), p.color, 1 - u, p.z)); break;
-        case 'text': r.overlay(g => { const [x, y] = at(); if (u < .75 || Math.floor(p.life * 20) % 2) E.font.text(g, p.text, x, y, p.color, { align: 'center', scale: p.scale || 1, outline: '#0b0814' }); }); break;
+        case 'text': text(g => { const [x, y] = at(); if (u < .75 || Math.floor(p.life * 20) % 2) E.font.text(g, p.text, x, y, p.color, { align: 'center', scale: p.scale || 1, outline: '#0b0814' }); }); break;
         case 'fire': r.queue(p.x, p.y, p.z, g => {   // white-hot core, yellow, orange, red rim, then smoke
           const [x, y] = at(), rad = p.size * s * (u < .3 ? .6 + u * 1.4 : 1.02 - (u - .3) * .5), c = u < .15 ? '#fffbe0' : u < .3 ? '#ffe070' : u < .5 ? '#ffa030' : u < .7 ? '#e0502a' : '#5a4a4a';
           px.blend(g, u < .7 ? 1 : (1 - u) / .3, 'normal', () => { px.disc(g, x, y, rad, c); if (u < .5) px.disc(g, x - rad * .2, y - rad * .2, rad * .55, u < .25 ? '#ffffff' : '#fff0a0'); else px.disc(g, x - rad * .25, y - rad * .25, rad * .4, shade(c, .2)); });
@@ -2105,6 +2114,7 @@ Object.assign(BOOT, {
     const had = el.querySelector('b'), title = (o && o.title) || (had && had.textContent) || document.title || '';   // (the splash's own title, the build's, before the page's <title>)
     el.innerHTML = '<pre class="e3-sys"></pre><div><b></b><div class="e3-step">Starting</div><span class="e3-bar"><i style="width:4%"></i></span><div class="e3-quip"></div></div>';
     el.querySelector('b').textContent = title;
+    el.querySelector('div').dir = E.lang._ensure().dir;   // (the title, the step and the lines in the language's direction; the system's check stays left to right)
     this.el = el; this.game = game; this.lines = []; this.played = false;
     const msgs = o && o.messages === false ? [] : (o && o.messages) || BOOT_MESSAGES, pick = rng((Date.now() >>> 0) || 1), q = el.querySelector('.e3-quip');   // (its own random numbers: never the game's)
     const quip = () => { if (msgs.length && this.el === el) q.textContent = msgs[Math.floor(pick() * msgs.length)] + '…'; };
@@ -2116,7 +2126,7 @@ Object.assign(BOOT, {
   _line(label, value, ok = true) {
     const t = (label + '          ').slice(0, 9) + value; this.lines.push(t); if (!this.el) return;
     const s = this.el.querySelector('.e3-sys'); if (!s) return;
-    const row = document.createElement('div'); row.textContent = t; if (!ok) row.className = 'no'; s.appendChild(row);
+    const row = document.createElement('div'); row.textContent = t; row.dir = 'auto'; if (!ok) row.className = 'no'; s.appendChild(row);   // (auto: a step's label in a right-to-left language runs right to left)
   },
   /** the system's lines, from E.diagnose */
   _checks(game) {
@@ -2128,7 +2138,7 @@ Object.assign(BOOT, {
   /** step k of n is under way */
   _step(k, n, label) {
     if (!this.el) return;
-    this.el.querySelector('.e3-step').textContent = label + (n > 1 ? '  ·  ' + k + ' / ' + n : '');
+    this.el.querySelector('.e3-step').textContent = label + (n > 1 ? '  ·  ⁦' + k + ' / ' + n + '⁩' : '');   // (the count one left-to-right run: right to left it would read 3 / 1)
     this.el.querySelector('.e3-bar i').style.width = Math.round(4 + 92 * (k - 1) / Math.max(1, n)) + '%';
   },
   /** play has started (the game drew under the screen): take the screen away */
@@ -3996,7 +4006,7 @@ class Dialog {
       const d = this._dims(), ui = E.ui;
       ui.box(g, d.x, d.y, d.w, d.h, { bg: this.bg, border: this.border, alpha: this._alpha });
       if (this.portrait) this.portrait(g, d.x + 5, d.y + Math.round((d.h - d.P) / 2), d.P);
-      if (this.name) { const nw = E.font.width(this.name) + 12, nx = d.x + (this.portrait ? d.tx - 6 : 4); ui.box(g, nx, d.y - 12, nw, 14, { bg: this.bg, border: this.border }); E.font.text(g, this.name, nx + 6, d.y - 9, this.nameColor, { outline: false, shadow: '#05040a' }); }
+      if (this.name) { const nw = E.font.width(this.name) + 12, nx = d.x + (this.portrait ? d.tx - 6 : 4), nh = E.font.height(1) + 5; ui.box(g, nx, d.y - nh + 2, nw, nh, { bg: this.bg, border: this.border }); E.font.text(g, this.name, nx + 6, d.y - nh + 5, this.nameColor, { outline: false, shadow: '#05040a' }); }   // (the tag as tall as its name: 14 px, taller in a language whose letters are: E.lang.big)
       let left = this._snap(Math.floor(this.shown));
       const mk = this._fx && this._fx[this.i], o = { outline: false, shadow: '#05040a' };
       const at = (line, s, y, c) => LANG_DEV.RTL.test(line) ? E.font.text(g, s, d.x + d.w - 7, y, c, Object.assign({ align: 'right' }, o)) : E.font.text(g, s, d.x + d.tx, y, c, o);   // (right to left: from the box's right edge)

@@ -5,6 +5,46 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.147.1 (2026-12-14)
+
+- **Engine**: the 3 x 5 pixel font ('tiny') has the accented capitals of the Latin alphabets (À Á Â Ã Ä Å Ç È É Ê Ë Ì
+  Í Î Ï Ñ Ò Ó Ô Õ Ö Ù Ú Û Ü Ý, the letter four rows tall under its accent), so a French or Spanish label in it stays 3 x 5:
+  each was drawn by the device's font at 12 px over a 5 px row before, running into the rows around it.
+- **Engine**: `E.Dialog`'s name tag is as tall as its name (14 px; taller in a language the device's font draws, where it
+  ran past its box onto the first line), in both editions.
+- **Engine**: the boot screen's title, step and lines run in the language's direction (`dir`), and each line of its
+  list takes its own text's direction (`dir=auto`): a game's steps in Arabic ran left to right. The system's check stays
+  left to right. Both editions.
+- **Emberdeep**: the HUD, the cards, the notices and every window fit a language the device's font draws (Chinese,
+  Japanese, Arabic: `E.lang.big`), whose rows are taller: rows a step apart grown to hold them, boxes (buttons, tabs, the
+  close button, badges, bubbles) as tall as their words, a row in its box's middle, the HUD's bottom lines raised clear
+  of the screen's edge, a number kept in its place (60-ui-core's `UI_up`, `UI_lh`, `UI_bh`, `UI_ty`, `UI_mid`, `UI_px`,
+  `UI_nm`). The level card keeps to seven English rows' height and over the prompt's line; a shop's keeper header grows
+  to his line's rows; the bag's readout, the chest's lines, the skills page, the passive tree's bars, the item
+  tooltip, the death panel, the waystone, the pause menu, the title menu, the gallery's foot and the boss's name card
+  grow or move with their rows; a landscape shop goes into its pages on a phone where its taller rows won't fit. English
+  shows as before (compared screen against screen, the texts' places), but where the change is the fix below.
+- **Emberdeep**: a longer language's words are never cut short or dropped: the title's two lines of controls, the
+  shops', bag's, stash's and tree's footers, the gallery's keys and description, the death panel's blow and price, the
+  waystone's line, the empty anvil's line, a tooltip's base line and its comparison heading, the altar's lines, a rune's
+  name, a level card's lines (whole lines only: one that won't fit goes, the HUD's element icons having every rule in
+  full) take as many rows as they need; the skill slots' keys go under the slots where a corner can't hold them (the
+  HUD and the skills panel), and a rune card's text takes the card's width under its gem where that makes it fit.
+- **Emberdeep**: in a right-to-left language the rows the game wraps itself start at their box's right edge (tooltips,
+  the item tooltip, the shopkeeper's balloon, the skills page and its rune cards, the altar), a level card's coloured
+  head leads from the right, and the touch buttons' words run right to left.
+- **Emberdeep**: the level card is not drawn under an open window (the notices' band shows over it there).
+- **Emberdeep**: Settings > Keys & help's guide to the Tuning pages is developer text a player can reach: `dev.guide.*`
+  lines in 64-menu.lines.json (35 lines; translation skips `dev.*`), shown by 64-menu.js's `helpGuide` (it was
+  62-developer.js's `devGuide`, in English in the code). The Tuning pages themselves stay English.
+- **Tools**: `tools/ed-lang-test.mjs` (the suite `ed-lang`; 52in1, Part B5; run for a change to src/emberdeep, its template, tools/lines.mjs
+  or itself): Emberdeep in `?lang=en-XA`, `zh-XC` and `ar-XB`, on a laptop and a phone held either way, every screen (the
+  title, Settings, the town and its shops, depths, the bag, skills, the tree, a boss, death, the gallery), held to the
+  languages standard's three test languages: every word a line and no `]` cut off, no `?` or empty box and no rows over
+  each other, right to left; screenshots in check-output/ed-lang/. About four minutes.
+- **Docs**: DESIGN.md, Words, Room: the helpers that keep the HUD and the windows right where the letters are taller and
+  right to left, and never dropping a wrap's rows.
+
 ## 0.147.0 (2026-12-14)
 
 - **Emberdeep**: plays 52in1's online rounds in parallel, 1 to 4 players each on their own device (AI Hub Session

@@ -395,12 +395,17 @@ function matrixFixes(E, ed) {
   const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); };
   const drawIn = (F, s, font) => { const lit = new Set(); const g = { fillStyle: '', globalAlpha: 1, fillRect(x, y, w, h) { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) lit.add((x + i) + ',' + (y + j)); }, save() {}, restore() {} }; F.font.text(g, s, 0, 0, '#ffffff', { outline: false, font }); return [...lit].sort().join(';'); };   // (the pixels lit, not the calls: a row's runs may merge)
   const FULL = ed === 'full' ? E : load('engine/my-3d2dge.js'), keysOf = font => Object.keys(FULL.font._f({ font }).glyphs).filter(c => c !== ' ').sort();
-  const print = (F, font) => fnv(keysOf(font).map(c => c + ':' + F.font.width(c, { font }) + ':' + drawIn(F, c, font)).join('|'));
+  // (the 3x5 font's accented capitals came at v0.146.x, so a French or Spanish label in it stays 3 x 5: the glyphs of
+  // v0.86.0 are those without them)
+  const ACC = [...'ÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝ'], old = font => keysOf(font).filter(c => font !== 'tiny' || !ACC.includes(c));
+  const print = (F, font, keys = old(font)) => fnv(keys.map(c => c + ':' + F.font.width(c, { font }) + ':' + drawIn(F, c, font)).join('|'));
   if (ed === 'full') {
     const table = src => (src.match(/"((?:[^"\\]|\\.){400,})"\.split\(" "\)/) || [])[1];
     const fullSrc = readFileSync(join(root, 'engine/my-3d2dge.js'), 'utf8'), agentTable = table(readFileSync(join(root, 'engine/my-3d2dge-agent.js'), 'utf8'));
     check(`${ed}: the 5x7 font is the agent edition's table (a base-32 digit a row), not rows of # and .`, !!agentTable && fullSrc.includes('"' + agentTable + '"') && !/'[.#]{3,5}\|[.#]{3,5}\|/.test(fullSrc), 'the full engine spells its glyphs as rows of # and .');
-    check(`${ed}: every glyph of the 5x7 and 3x5 fonts draws as it did at v0.86.0`, print(E, 'normal') === 'a1fc4152' && print(E, 'tiny') === '72d9f4af' && keysOf('normal').length === 189 && keysOf('tiny').length === 89, print(E, 'normal') + ' ' + print(E, 'tiny'));
+    check(`${ed}: every glyph of the 5x7 and 3x5 fonts draws as it did at v0.86.0`, print(E, 'normal') === 'a1fc4152' && print(E, 'tiny') === '72d9f4af' && old('normal').length === 189 && old('tiny').length === 89, print(E, 'normal') + ' ' + print(E, 'tiny'));
+    const acc = ACC.filter(c => keysOf('tiny').includes(c) && E.font.width(c, { font: 'tiny' }) === 3);
+    check(`${ed}: the 3x5 font has the Latin accented capitals, each 3 wide (a French or Spanish label stays 3 x 5)`, acc.length === ACC.length, 'missing or not 3 wide: ' + ACC.filter(c => !acc.includes(c)).join(' '));
   } else check(`${ed}: every glyph of the 5x7 font draws as the full engine's`, print(E, 'normal') === print(FULL, 'normal'));
   // a rig moved with vx alone (no vy) walks: its joints stay finite, and so after a NaN
   const rig = new E.Humanoid({}); for (let i = 0; i < 30; i++) rig.update(1 / 120, { x: 0, y: 0, vx: 40 }); rig.update(1 / 120, { x: 0, y: 0, vx: NaN, vy: 20 });
@@ -1602,9 +1607,9 @@ function shellHeadless(E, ed) {
 // fallback; the language chosen as the spec orders it; the three test languages; whole letters; the fonts' widths and
 // wraps with the device's font; the Dialog's pace; the engine's own lines; and the shared text the same in both editions
 {
-  const SRC = { version: 1, language: 'en', lines: { 'menu.start': 'Start', 'hud.lives': { zero: 'No lives left', one: '{count} life left', other: '{count} lives left' }, score: 'Score {points}', jump: 'Press {key:jump} to jump', relay: '{c=#ffd36a}{player}{/c}, the relay is dark.', hp: 'HP', hi: 'Hello there, traveler.' }, max: { hp: 4 } };
+  const SRC = { version: 1, language: 'en', lines: { 'menu.start': 'Start', 'hud.lives': { zero: 'No lives left', one: '{count} life left', other: '{count} lives left' }, score: 'Score {points}', jump: 'Press {key:jump} to jump', relay: '{c=#ffd36a}{player}{/c}, the relay is dark.', hp: 'HP', hi: 'Hello there, traveler.', bonus: '+{n} power', pair: '{a}{b} together', left: '{now} / {max} left', rank: 'Rank {rank} / 5' }, max: { hp: 4 } };
   const TR = { 'es-419': { by: 't', lines: { 'menu.start': 'Empezar', 'hud.lives': { zero: 'Sin vidas', one: 'Te queda {count} vida', other: 'Te quedan {count} vidas' }, score: '', hi: 'Hola, viajero que llegas de muy lejos.' } },
-    ru: { by: 't', lines: { 'hud.lives': { one: 'Осталась {count} жизнь', few: 'Осталось {count} жизни', many: 'Осталось {count} жизней', other: '{count}' } } }, ar: { by: 't', lines: { score: 'النقاط {points}' } },
+    ru: { by: 't', lines: { 'hud.lives': { one: 'Осталась {count} жизнь', few: 'Осталось {count} жизни', many: 'Осталось {count} жизней', other: '{count}' } } }, ar: { by: 't', lines: { score: 'النقاط {points}', bonus: '+{n} قوة', pair: '{a}{b} معا', left: '{now} / {max} باقية', rank: 'رتبة {rank} / 5' } },
     'zh-Hans': { lines: { 'menu.start': '开始' } }, 'zh-Hant': { lines: { 'menu.start': '開始' } }, 'pt-BR': { lines: { 'menu.start': 'Começar' } } };
   for (const [ed, file] of EDITIONS) {
     const E = load(file), L = E.lang, at = lang => { L.load({ lines: SRC, translations: TR, lang }); return L; };
@@ -1620,6 +1625,8 @@ function shellHeadless(E, ed) {
     check(`${ed}: E.t: Russian's plural forms (one also covers 21), a broken block shows the original`, broken === 'Start' && ru.join('|') === 'Осталась 1 жизнь|Осталось 3 жизни|Осталось 5 жизней|Осталась 21 жизнь', broken + ' ' + ru.join('|'));
     at('ar');
     check(`${ed}: E.t right to left: values isolated (U+2068, U+2069), the game's own line isolated where no translation, dir 'rtl', the device's font needed (big)`, L.dir === 'rtl' && E.t('score', { points: 7 }) === 'النقاط ⁨7⁩' && E.t('hp') === '⁨HP⁩' && L.big === true, JSON.stringify(E.t('score', { points: 7 })));
+    const runs = [E.t('bonus', { n: 5 }), E.t('pair', { a: 'W', b: 'A' }), E.t('left', { now: 3, max: 10 }), E.t('rank', { rank: 1 })];
+    check(`${ed}: E.t right to left keeps one run what reads as one: a sign with its value, values side by side, a count over a count (LANG_RUNS)`, runs.join('|') === '⁨+5⁩ قوة|⁨WA⁩ معا|⁨3 / 10⁩ باقية|رتبة ⁨1 / 5⁩', JSON.stringify(runs));
     const picked = ['zh-TW', 'zh-CN', 'pt-PT', 'fr'].map(c => at(c).code).join(' ');
     check(`${ed}: the language: in full, then the same language and writing (zh-TW gets zh-Hant), then the same language (pt-PT gets pt-BR), else the game's own`, picked === 'zh-Hant zh-Hans pt-BR en', picked);
     at('en-XA'); const xa = [E.t('menu.start'), E.t('hp'), E.t('relay', { player: 'ROWAN' })];

@@ -429,20 +429,6 @@ function devBadges() {
 	}
 }
 
-const DEV_GUIDE = [
-	["Change how a monster behaves", "How aggressive monsters are lives in Monsters > Aggression: how far they see you, how many may attack at once, the pause between attacks, and how long they telegraph a swing. To change one monster (its life, speed, damage, each attack's wind-up and cooldown), use the Monster inspector at the bottom of Monsters.", "monsters", "sight"],
-	["Make a monster tougher, weaker or faster", "Monsters > Monster inspector: pick it, then change hp, dmg or speed. For all monsters at once, use the Settings difficulty sliders, or Monsters > Strength for how they grow with depth.", "monsters"],
-	["Change gravity", "Physics & world > Gravity. It changes how hard everything falls: monsters thrown into the air, your falls, hopping slimes, lobbed shots and loot bouncing out of corpses.", "world", "gravity"],
-	["Change how an item works", "Loot > Item base inspector (weapon damage, armor, how often it drops) and Item affix inspector (each magic property's roll range and rarity). Drop rates, rarity and prices are in Loot's sliders.", "loot"],
-	["More or less loot", "Loot > Drops: item drop chance, gold, potions, and elite and boss items. Loot > Rarity luck makes drops better.", "loot", "dropChance"],
-	["Tune the dodge roll and movement", "Hero > Movement and Dodge roll: speed, distance, duration, recharge and charges.", "hero", "dodgeSpeed"],
-	["The deep gets too hard (or too easy)", "Two numbers race: Monsters > Life and Damage growth per depth against Loot > Item power growth. Lower the first or raise the second to keep up longer.", "monsters", "foeHpGrowth"],
-	["Make a boss fight longer or faster", "Bosses: life, damage and pattern speed for all of them; the Boss inspector changes one, including how long it rests between attacks in each phase.", "bosses"],
-	["A skill is too strong, weak or slow", "Skills > Skill inspector: its damage multiplier, ember cost, cooldown and ember generated.", "skills"],
-	["Level up faster or slower", "Progression: XP needed per level, points per level, and damage per skill rank.", "progress", "xpCurve"],
-	["Make hits feel heavier or calmer", "Physics & world > Feel (hit stop and screen shake) and Combat > Knockback.", "world", "hitStop"],
-	["Spawn monsters, travel, make items", "Tools: go invulnerable, freeze or pause the world, jump to any depth, spawn any monster or boss, grant points and gold, make any item. They act on the hero you play.", "tools"],
-];
 /* ---------- recording a session for a bug report (E.session: the engine records, tools/replay.mjs replays) ---------- */
 // a sharper checksum for the recording: the hero, the level and the crowd, so a replay stops at the first frame that differs
 game.stateHash = () => {
@@ -464,27 +450,6 @@ function devSessionBlock(el) {
 			if (S.share) S.share().then(() => formStatus("Session saved: send the file to Claude with what went wrong and when."));
 		});
 	} else if (S.wanted() && !window.AIHubSettings) formButton(el, "Start recording now (reloads the page)", () => location.reload()); // (not on 52in1: a reload there would drop the player's session, so recording starts the next time the game opens)
-}
-/** Help's guide to the tuning: how its pages work, and where each common change lives */
-function devGuide(el) {
-	devSection(el, "Where do I change…?", "Tap a question to jump to the right place.");
-	for (const [q, a, tab, knobId] of DEV_GUIDE) {
-		const card = formElement("div", "", el, { class: "ed-guide" });
-		formButton(card, q + " →", () => menuGo(tab, knobId)).className = "ed-guide-q";
-		formElement("p", a, card, { class: "ed-about" });
-	}
-	devSection(el, "How the tuning pages work", null);
-	const ul = formElement("ul", "", el, { class: "ed-dev-list" });
-	for (const t of [
-		"Each page under Tuning is one part of the game. It starts with what that part does, then its settings, grouped.",
-		"Simple shows the settings that change the game the most. Advanced shows every one (and Simple always shows any you changed).",
-		"Every setting says what it changes in plain words, its default, and the source file that reads it, if you want to go further than the slider.",
-		"Drag a slider or type an exact number. ↺ puts one setting back; each page also has a reset for the whole page.",
-		"Changes count at once and stay in this browser until you reset them. While any is in force, TUNED shows at the top of the screen.",
-		"Copy tuning puts all your changes on the clipboard, so you can keep them, share them, or hand them to Claude to make them the game's new defaults.",
-	])
-		formElement("li", t, ul);
-	devSection(el, "Not here?", "Some things are code, not numbers: a brand-new attack, a different way for one monster to move, a new item power. Ask Claude, and name the part (for example “make skeletons circle around me before attacking”).");
 }
 /** a tuning page: Simple or Advanced, the copy, paste and reset of all the tuning, then the section's knobs and inspectors */
 function devTuneTab(el, sec) {

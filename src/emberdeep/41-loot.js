@@ -921,7 +921,7 @@ function LOT_fit(s, w, f) {
 /** the pip legend under a tooltip's lines: the five pip colors, what they mean, and how to see more (tiny, but the
  *  normal font on a TV, the pips and the star kept to the middle of its taller line) */
 function LOT_legend(g, x, y, w, great, adv, f) {   // (f: the tooltip's small-line font, the normal one on a TV and held upright)
-  const ft = f || UI_tf({ outline: false }), py = ft.font ? 1 : 2;
+  const ft = f || UI_tf({ outline: false }), py = (ft.font ? 1 : 2) + UI_px(ft);   // (UI_px: the pips beside the letters in a taller row)
   if (adv) { E.font.text(g, CAPS(TX('pickup.legend.advanced')), x, y, '#8a80a8', ft); return; }
   LOT_PIP.forEach((c, i) => { px.rect(g, x + i * 4, y + py, 3, 3, c); px.dot(g, x + i * 4 + 1, y + py, '#ffffff'); });
   let tx = x + 22; const put = (t, c) => { E.font.text(g, t, tx, y, c, ft); tx += E.font.width(t, ft) + 6; };
@@ -940,9 +940,11 @@ function LOT_drawTip(g, it, ax, ay, o = {}, WT0) {
   // hs their line steps in the body, the footer and the header. A phone held upright (UI_tall: a game pixel is about a
   // CSS pixel there, so the tiny font is 5 px tall) does the same, its box up to the screen's width (the comparison goes
   // under it). Elsewhere they stay tiny, as they were. o.floor: a y the box keeps above (a finger's pop-up buttons)
-  const up = UI_tall(), tv = UI_tv() || up, ft = tv ? {} : { font: 'tiny' }, sm = tv ? 9 : 7, fs = tv ? 9 : 8, hs = tv ? 10 : 7, h0 = tv ? 6 : 7, hd2 = tv ? 2 : 0;
+  // (every step grows where the letters are taller, UI_lh; a row the tooltip wrapped runs from the box's right edge in a
+  // right-to-left language, row())
+  const up = UI_tall(), tv = UI_tv() || up, ft = tv ? {} : { font: 'tiny' }, sm = UI_lh(tv ? 9 : 7, ft), fs = UI_lh(tv ? 9 : 8, ft), hs = UI_lh(tv ? 10 : 7, ft), h0 = tv ? 6 : 7, hd2 = tv ? 2 : 0;
   const h = ED.hero, SW = game.W, SH = o.floor > 0 ? Math.min(game.H, o.floor) : game.H, WT = WT0 || (tv ? Math.min(250, up ? SW - 8 : Math.floor((SW - 8) / 2)) : Math.min(176, SW - 8)), rc = RARITY[it.rarity], base = REG.itemBases[it.base];
-  const lh = 9, body = [], wrapW = WT - 12, adv = LOT_adv(), G = gradeInfo(it.grade);
+  const lh = UI_lh(9), body = [], wrapW = WT - 12, adv = LOT_adv(), G = gradeInfo(it.grade), row = (t, x, y, w, c, f) => { const [rx, ro] = UI_rtl(x, w, f); E.font.text(g, t, rx, y, c, ro); };
   const push = (t, c, x = 0, pip = null, q = {}) => { for (const l of E.font.wrap(q.tiny ? CAPS(t) : t, wrapW - x, q.tiny ? ft : undefined)) { body.push({ t: l, c, x, pip, star: q.star, tiny: q.tiny }); pip = null; } };
   if (it.dmg) push(dmgText(it), it.el && it.el !== 'phys' ? EL(it.el).light : '#ffffff');
   for (const a of it.implicit) push(statText(a.stat, a.v), '#c8c0d8');
@@ -968,27 +970,28 @@ function LOT_drawTip(g, it, ax, ay, o = {}, WT0) {
   if (o.equipped) cmp.push({ t: CAPS(TX('pickup.compare.equipped')), c: '#bff6ff', head: true });
   else if (o.compare !== false && h && it.slot) {
     const C = LOT_compare(h, it), vs = n => TXCAPS('pickup.compare.vs', {}, { name: n });
-    let hd = C.other ? vs(C.other.name) : CAPS(TX('pickup.compare.empty', { slot: SLOT_NAMES[C.slot] }));
-    if (C.other && E.font.width(hd, ft) > WT - 12) hd = vs(LOT_fit(C.other.name, WT - 12 - E.font.width(vs(''), ft), ft));   // (a long name gives way: the heading is in the small lines' font)
-    cmp.push({ t: hd, c: '#9a90b0', head: true });
+    const hd = C.other ? vs(C.other.name) : CAPS(TX('pickup.compare.empty', { slot: SLOT_NAMES[C.slot] }));
+    E.font.wrap(hd, WT - 12, ft).forEach((t, k) => cmp.push({ t, c: '#9a90b0', head: !k, more: k > 0 }));   // (a long name wraps: the heading is in the small lines' font)
     for (const l of C.head) cmp.push({ t: (l.c === '#8aff8a' ? '↑ ' : '↓ ') + l.t, c: l.c });
     for (const l of C.lines.slice(0, 8)) cmp.push(l);
     if (C.lines.length > 8) cmp.push({ t: TX('pickup.compare.more', { count: C.lines.length - 8 }), c: '#6a6488' });
     if (!C.head.length && !C.lines.length) cmp.push({ t: TX('pickup.compare.same'), c: '#9a90b0' });
   }
-  for (let i = cmp.length - 1; i >= 0; i--) { const l = cmp[i]; if (l.head) continue; const ws = E.font.wrap(l.t, WT - 12); if (ws.length > 1) cmp.splice(i, 1, ...ws.map((t, k) => ({ t: (k ? '  ' : '') + t, c: l.c }))); }
-  const foot = [], addF = l => { for (const t of E.font.wrap(l.t, WT - 12, ft)) foot.push({ t, c: l.c }); };
-  addF(o.price || { t: TX('pickup.tip.sells', { gold: fmt(it.value) }), c: '#8a8070' });
-  if (rolled) foot.push({ legend: true });
-  for (const l of o.hint || []) addF(l);
-  // measure: header (icon + name), body, compare, footer
-  const nameL = E.font.wrap(it.name, WT - 48), hdH = Math.max(44, nameL.length * 9 + h0 + hs * (G ? 3 : 2) + 3), bodyH = body.reduce((a, l) => a + (l.sep ? 5 : l.tiny ? sm : lh), 0);
-  while (foot.length > 1 && hdH + bodyH + foot.length * fs + 10 > SH - 4) foot.pop();   // a very long item on a short screen gives up its hint lines first
-  const cmpH = cmp.length ? cmp.length * lh + 6 + hd2 : 0, footH = foot.length * fs + 4;   // (hd2: a normal-font heading's two more rows)
+  for (let i = cmp.length - 1; i >= 0; i--) { const l = cmp[i]; if (l.head || l.more) continue; const ws = E.font.wrap(l.t, WT - 12); if (ws.length > 1) cmp.splice(i, 1, ...ws.map((t, k) => ({ t: (k ? '  ' : '') + t, c: l.c }))); }
+  const foot = [], addF = (l, k) => { for (const t of E.font.wrap(l.t, WT - 12, ft)) foot.push({ t, c: l.c, k }); };   // (k: the hint a row is of)
+  addF(o.price || { t: TX('pickup.tip.sells', { gold: fmt(it.value) }), c: '#8a8070' }, 0);
+  if (rolled) foot.push({ legend: true, k: 0 });
+  (o.hint || []).forEach((l, i) => addF(l, i + 1));
+  // measure: header (icon + name, the base, the level, the grade), body, compare, footer
+  const sub = TX('pickup.tip.kind', { rarity: rc.name, base: base ? base.name : '' }), room = WT - 50, sf = Object.assign({ outline: false }, ft), subL = E.font.wrap(sub, room, sf);   // (the base on as many rows as it needs: a longer language's)
+  const nl = UI_lh(9), nameL = E.font.wrap(it.name, WT - 48), hdH = Math.max(44, nameL.length * nl + h0 + hs * (G ? 3 : 2) + (subL.length - 1) * hs + 3), bodyH = body.reduce((a, l) => a + (l.sep ? 5 : l.tiny ? sm : lh), 0);
+  while (foot.length > 1 && foot[foot.length - 1].k > 0 && hdH + bodyH + foot.length * fs + 10 > SH - 4) { const k = foot[foot.length - 1].k; while (foot.length > 1 && foot[foot.length - 1].k === k) foot.pop(); }   // a very long item on a short screen gives up its hint lines first, each whole
+  const hx = E.lang.big ? 3 * cmp.filter(l => l.head || l.more).length : 0;   // (a heading's row 3 px down in its step: where the letters are taller it needs them under it too)
+  const cmpH = cmp.length ? cmp.length * lh + 6 + hd2 + hx : 0, footH = foot.length * fs + 4;   // (hd2: a normal-font heading's two more rows)
   let HT = hdH + bodyH + footH + 6, side = false;
   if (HT + cmpH > SH - 4 && cmp.length) side = true; else HT += cmpH;
   if (side && WT * 2 + 4 > SW - 4 && !WT0) return LOT_drawTip(g, it, ax, ay, o, Math.floor((SW - 8) / 2));   // too narrow for two boxes: make both slimmer
-  const totalW = side ? WT * 2 + 4 : WT, ch = cmp.length * lh + 10 + hd2;
+  const totalW = side ? WT * 2 + 4 : WT, ch = cmp.length * lh + 10 + hd2 + hx;
   let bx, by, cbx = 0, cby = 0;
   if (o.anchor) { const [rx, ry, rw] = o.anchor, right = rx + rw / 2 < SW * .45; bx = right ? rx + rw + 4 : rx - totalW - 4; if (bx < 2) bx = rx + rw + 4; if (bx + totalW > SW - 2) bx = rx - totalW - 4; by = ry - 6; }
   else { bx = ax + 12; if (bx + totalW > SW - 2) bx = ax - totalW - 8; by = ay - 8; }
@@ -1008,30 +1011,46 @@ function LOT_drawTip(g, it, ax, ay, o = {}, WT0) {
     }
   }
   const bd = LOT_RAR[it.rarity] ? LOT_RAR[it.rarity].bd : '#6a5a88';
-  E.ui.box(g, bx, by, WT, HT, { bg: ['#1c1630', '#0a0812'], border: bd, shadow: '#000000' });
-  if (it.rarity >= 1) px.blend(g, it.rarity >= 3 ? .3 : .18, 'normal', () => { for (let i = 0; i < hdH - 4; i++) px.rect(g, bx + 2, by + 2 + i, WT - 4, 1, E.mix(LOT_RAR[it.rarity].tint, '#0a0812', i / (hdH - 4))); });
-  // header: the icon big, the name in its rarity color, the base and item level
-  E.ui.box(g, bx + 5, by + 4, 36, 36, { bg: ['#141024', '#07050c'], border: bd, shadow: false });
-  drawItemIconEx(g, it, bx + 7, by + 6, 2);
-  nameL.forEach((l, i) => E.font.text(g, l, bx + 45, by + 5 + i * 9, rc.color, { outline: false, shadow: '#05040a' }));
-  const sub = TX('pickup.tip.kind', { rarity: rc.name, base: base ? base.name : '' }), room = WT - 50;
-  const sf = Object.assign({ outline: false }, ft), hy = by + h0 + nameL.length * 9;   // (the small lines' font; the header's first small line)
-  E.font.text(g, LOT_fit(sub, room, sf), bx + 45, hy, '#9a90b0', sf);
-  const ilv = (s, e) => CAPS(TX(s, { level: fmt(it.ilvl) }) + (it.enchants ? '  •  ' + TX(e) : '')), il0 = ilv('pickup.tip.level', 'pickup.tip.enchanted');
-  E.font.text(g, E.font.width(il0, ft) <= room ? il0 : ilv('pickup.tip.level_short', 'pickup.tip.enchanted_short'), bx + 45, hy + hs, '#6a6488', sf);
-  if (G) { const gt = it.dmg || it.armor ? CAPS(TX('pickup.tip.grade_base', { grade: G.name, pct: pct((G.k - 1) * 100) })) : CAPS(G.name); E.font.text(g, E.font.width(gt, ft) <= room ? gt : CAPS(G.name), bx + 45, hy + hs * 2, G.c, sf); }   // the grade: deeper bases hit harder
-  let yy = by + hdH;
-  for (const l of body) {
-    if (l.sep) { px.rect(g, bx + 8, yy + 2, WT - 16, 1, '#2e2644'); yy += 5; continue; }
-    if (l.pip) { if (l.star) LOT_star(g, bx + 8, yy + 4, l.pip); else { px.rect(g, bx + 7, yy + 3, 3, 3, l.pip); px.dot(g, bx + 8, yy + 3, '#ffffff'); } }
-    if (l.tiny) { E.font.text(g, l.t, bx + 6 + l.x, yy, l.c, sf); yy += sm; continue; }
-    E.font.text(g, l.t, bx + 6 + l.x, yy, l.c, { outline: false, shadow: '#05040a' }); yy += lh;
-  }
-  const drawCmp = (cx, cy) => { for (const l of cmp) { if (l.head) { px.rect(g, cx + 6, cy + 1, WT - 12, 1, '#2e2644'); E.font.text(g, l.t, cx + 6, cy + 3, l.c, sf); cy += lh + hd2; continue; } E.font.text(g, l.t, cx + 6, cy, l.c, { outline: false, shadow: '#05040a' }); cy += lh; } };
-  if (cmp.length && !side) { drawCmp(bx, yy + 2); yy += cmpH; }
-  px.rect(g, bx + 8, yy + 2, WT - 16, 1, '#2e2644'); yy += 5;
-  for (const l of foot) { if (l.legend) LOT_legend(g, bx + 6, yy, WT - 12, great, adv, sf); else E.font.text(g, l.t, bx + 6, yy, l.c, sf); yy += fs; }
-  if (side) { E.ui.box(g, cbx, cby, WT, ch, { bg: ['#1a1428', '#0c0818'], border: '#6a5a88', shadow: '#000000' }); drawCmp(cbx, cby + 2); }
+  // a box taller than the screen (a long item where the letters are taller, on a short screen) shows in a window the
+  // screen's height and rolls through what it holds (LOT_tipRoll): nothing in it is cut or left out (roll: its frame at
+  // the window, then what it holds at y0, under the window's clip)
+  const roll = (x, y, h, key, frame, draw) => {
+    if (h <= SH - 4) { frame(y, h); return draw(y); }
+    frame(2, SH - 4); const so = LOT_tipRoll(key, h - (SH - 4)); g.save(); g.beginPath(); g.rect(x + 1, 3, WT - 2, SH - 6); g.clip();
+    try { draw(2 - so); } finally { g.restore(); }
+  };
+  const drawCmp = (cx, cy) => { for (const l of cmp) { if (l.head || l.more) { if (l.head) px.rect(g, cx + 6, cy + 1, WT - 12, 1, '#2e2644'); row(l.t, cx + 6, cy + 3, WT - 12, l.c, sf); cy += lh + hd2 + (E.lang.big ? 3 : 0); continue; } row(l.t, cx + 6, cy, WT - 12, l.c, { outline: false, shadow: '#05040a' }); cy += lh; } };
+  const drawItem = by => {
+    if (it.rarity >= 1) px.blend(g, it.rarity >= 3 ? .3 : .18, 'normal', () => { for (let i = 0; i < hdH - 4; i++) px.rect(g, bx + 2, by + 2 + i, WT - 4, 1, E.mix(LOT_RAR[it.rarity].tint, '#0a0812', i / (hdH - 4))); });
+    // header: the icon big, the name in its rarity color, the base and item level
+    E.ui.box(g, bx + 5, by + 4, 36, 36, { bg: ['#141024', '#07050c'], border: bd, shadow: false });
+    drawItemIconEx(g, it, bx + 7, by + 6, 2);
+    nameL.forEach((l, i) => row(l, bx + 45, by + 5 + i * nl, WT - 50, rc.color, { outline: false, shadow: '#05040a' }));
+    const hy = by + h0 + nameL.length * nl + (subL.length - 1) * hs;   // (the header's small line after the base's rows)
+    subL.forEach((l, i) => row(l, bx + 45, hy - (subL.length - 1 - i) * hs, room, '#9a90b0', sf));
+    const ilv = (s, e) => CAPS(TX(s, { level: fmt(it.ilvl) }) + (it.enchants ? '  •  ' + TX(e) : '')), il0 = ilv('pickup.tip.level', 'pickup.tip.enchanted');
+    E.font.text(g, E.font.width(il0, ft) <= room ? il0 : ilv('pickup.tip.level_short', 'pickup.tip.enchanted_short'), bx + 45, hy + hs, '#6a6488', sf);
+    if (G) { const gt = it.dmg || it.armor ? CAPS(TX('pickup.tip.grade_base', { grade: G.name, pct: pct((G.k - 1) * 100) })) : CAPS(G.name); E.font.text(g, E.font.width(gt, ft) <= room ? gt : CAPS(G.name), bx + 45, hy + hs * 2, G.c, sf); }   // the grade: deeper bases hit harder
+    let yy = by + hdH;
+    for (const l of body) {
+      if (l.sep) { px.rect(g, bx + 8, yy + 2, WT - 16, 1, '#2e2644'); yy += 5; continue; }
+      const py = yy + UI_px();   // (the pip beside the row's letters)
+      if (l.pip) { if (l.star) LOT_star(g, bx + 8, py + 4, l.pip); else { px.rect(g, bx + 7, py + 3, 3, 3, l.pip); px.dot(g, bx + 8, py + 3, '#ffffff'); } }
+      if (l.tiny) { row(l.t, bx + 6 + l.x, yy, WT - 12 - l.x, l.c, sf); yy += sm; continue; }
+      row(l.t, bx + 6 + l.x, yy, WT - 12 - l.x, l.c, { outline: false, shadow: '#05040a' }); yy += lh;
+    }
+    if (cmp.length && !side) { drawCmp(bx, yy + 2); yy += cmpH; }
+    px.rect(g, bx + 8, yy + 2, WT - 16, 1, '#2e2644'); yy += 5;
+    for (const l of foot) { if (l.legend) LOT_legend(g, bx + 6, yy, WT - 12, great, adv, sf); else row(l.t, bx + 6, yy, WT - 12, l.c, sf); yy += fs; }
+  };
+  roll(bx, by, HT, it.uid + ':i', (y, h) => E.ui.box(g, bx, y, WT, h, { bg: ['#1c1630', '#0a0812'], border: bd, shadow: '#000000' }), drawItem);
+  if (side) roll(cbx, cby, ch, it.uid + ':c', (y, h) => E.ui.box(g, cbx, y, WT, h, { bg: ['#1a1428', '#0c0818'], border: '#6a5a88', shadow: '#000000' }), y => drawCmp(cbx, y + 2));
+}
+/** where a tooltip taller than the screen has rolled to (over: the pixels it has past the screen): still a moment, then
+ *  down at 18 px a second to its end, a moment there, then from its top again. Another box starts from its top */
+function LOT_tipRoll(key, over) {
+  const R = LOT_UI.roll || (LOT_UI.roll = { key: null, t0: 0 }), now = performance.now() / 1000; if (R.key !== key) { R.key = key; R.t0 = now; }
+  const t = (now - R.t0) % (1.5 + over / 18 + 2); return Math.round(clamp((t - 1.5) * 18, 0, over));
 }
 
 /* =============================================================================

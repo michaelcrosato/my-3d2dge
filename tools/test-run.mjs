@@ -27,6 +27,10 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
   ['new-character', 'node tools/new-character.mjs --test', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/new-character.mjs', 'docs/CHARACTERS.md']],
   ['ed-tune', 'node tools/ed-tune-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-tune-test.mjs']],
   ['ed-scenes', 'node tools/ed-scenes-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/assets/sets/emberdeep.js', 'tools/ed-scenes-test.mjs']],
+  // Emberdeep in the three test languages (B5 of docs/HANDOFF-52IN1.md): its parts and their lines files, the page, the
+  // block's writer; the engine's side (section 6b: E.t, the test languages, the device's font) is the engine's, whose
+  // change runs every suite (EVERYTHING, below)
+  ['ed-lang', 'node tools/ed-lang-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/lines.mjs', 'tools/ed-lang-test.mjs']],
   ['bench', 'node tools/agent-bench.mjs --selftest', ['tools/agent-bench']],
   ['standard', 'node tools/standard-test.mjs', ['tools/standard-test.mjs', 'src/starter/', 'src/starter.template.html', 'src/handoff/']],
   ['phone', 'node tools/phone-test.mjs', ['src/starter/', 'tools/phone-test.mjs', 'tools/build.mjs', 'tools/diet.mjs', 'engine/modules/strategy.js', 'tools/fixtures/army.html', 'tools/fixtures/touchless.html']],

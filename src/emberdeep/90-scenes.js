@@ -178,7 +178,8 @@ function startGame(fresh) { if (fresh) { E.store.remove(characterSaveKey()); ED.
  *  tall too, in two columns either side of the hero (one column of them would climb over the title): k rows a column,
  *  dx(i) an item's left from the middle, top(i) its top; base: the menu's foot; feet: where the hero stands */
 function titleMenu(n) {
-  const tall = !!TOUCH.el && UI_tall(), side = !!TOUCH.el && !tall, T = clamp(UI_finger(), 13, 60), step = tall || side ? T + 4 : game.H < 260 ? 14 : 16, rowH = tall || side ? T : 13, base = game.H - UI.frame.b - 8 - legendRows()[2];
+  // (rows tall enough for their words where the letters are taller, UI_bh; the menu's foot over the line under it, UI_up)
+  const tall = !!TOUCH.el && UI_tall(), side = !!TOUCH.el && !tall, T = UI_bh(clamp(UI_finger(), 13, 60)), rowH = tall || side ? T : UI_bh(13), step = tall || side ? T + 4 : (game.H < 260 ? 14 : 16) + rowH - 13, base = game.H - UI.frame.b - 8 - legendRows()[2] - UI_up(UI_tf());
   if (side) { const k = Math.ceil(n / 2), y = base - k * step, gap = 76, bw = Math.min(124, Math.floor((game.W - gap) / 2) - 8); return { y, step, rowH, bw, k, base, feet: base - 12, dx: i => i < k ? -gap / 2 - bw : gap / 2, top: i => y + (i % k) * step }; }
   const y = base - n * step, bw = tall ? Math.min(game.W - 40, 240) : 118;
   return { y, step, rowH, bw, k: n, base, feet: y - 3, dx: () => -bw / 2, top: i => y + i * step };
@@ -189,7 +190,7 @@ function titleMenu(n) {
  *  (the short form for a long name), {keys} with the skill slots' */
 function legendLines() {
   const dev = ctlDevice(), K = a => { const l = keyLabel(a, false, dev); return l.length > 6 ? keyLabel(a, true, dev) : l; }, alt = CONTROL.handed === 'left';   // (Space, but LMB and ↑ for the long names)
-  const slots = SLOT_ACTS.map(a => K(a)).join(' '), G = (id, v) => CAPS(TX(id, v)).replace(/\{key:(\w+)\}/g, (t, a) => ISO(K(a))).replace(/\{keys\}/g, () => ISO(slots));   // (each label isolated in a right-to-left language: ISO)
+  const slots = SLOT_ACTS.map(a => K(a)).join(' '), G = (id, v) => ISO_RUN(CAPS(TX(id, v)).replace(/\{key:(\w+)\}/g, (t, a) => ISO(K(a))).replace(/\{keys\}/g, () => ISO(slots)));   // (each label isolated in a right-to-left language: ISO)
   return dev === 'touch' || (TOUCH.el && dev !== 'gamepad' && UI.keyT < 0) ? [   // touch buttons showing (and no key pressed yet): the thumbs, not the keys
     G(alt ? 'title.legend.drag_right' : 'title.legend.drag_left') + '  •  ' + G(alt ? 'title.legend.buttons_left' : 'title.legend.buttons_right'),
     G('title.legend.buttons_top', { buttons: ['pause', 'bag', 'map', 'portal'].map(touchName).join('  ') })]   // (the touch buttons' own names)
@@ -198,14 +199,14 @@ function legendLines() {
     : [['title.legend.move', 'title.legend.mouse_aims', 'title.legend.slots', 'title.legend.dodge', 'title.legend.potion'].map(id => G(id)).join('  '),
       ['title.legend.use', 'title.legend.portal', 'title.legend.bag', 'title.legend.skills', 'title.legend.passives', 'title.legend.view', 'title.legend.menu'].map(id => G(id)).join('  ')];
 }
-/** the legend as drawn: [its rows, their step, the band's height]. The two lines in the tiny font; on a TV in the normal
- *  font, each wrapped to the screen (a pad's first line is wider than a 4K TV's 405 game pixels), the band as tall as
- *  they need (the title menu stands on it) */
+/** the legend as drawn: [its rows, their step, the band's height]. The two lines in the tiny font (on a TV the normal
+ *  one), each wrapped to the screen where it is too wide (a pad's first line is wider than a 4K TV's 405 game pixels; a
+ *  language's longer words), the band as tall as they need (the title menu stands on it) */
 function legendRows() {
-  const L = legendLines(); if (!UI_tv()) return [L, 7, 21];
-  // (on a TV the normal font: a line too wide breaks between its key-and-action groups, never inside one: 'L2 POTION' stays whole)
-  const room = game.W - 12, pack = l => { const out = []; let cur = ''; for (const gp of l.split('  •  ')) { const t = cur ? cur + '  •  ' + gp : gp; if (!cur || E.font.width(t) <= room) cur = t; else { out.push(cur); cur = gp; } } if (cur) out.push(cur); return out.flatMap(r => E.font.width(r) > room ? E.font.wrap(r, room) : [r]); };
-  const R = L.flatMap(pack); return [R, 9, R.length * 9 + 5];
+  const L = legendLines(), f = UI_tf(), room = game.W - 12;
+  // (a line too wide breaks between its key-and-action groups, never inside one: 'L2 POTION' stays whole)
+  const pack = l => { const sep = l.includes('  •  ') ? '  •  ' : '  '; return UI_hintRows(l.split(sep), room, f, sep); };
+  const R = L.flatMap(pack), lh = UI_lh(f.font ? 7 : 9, f); return [R, lh, f.font ? R.length * lh + 7 : R.length * lh + 5];
 }
 function legend(g, cx, Hb) {
   const [R, lh, bh] = legendRows(), f = UI_tf({ align: 'center', outline: false });
@@ -283,7 +284,7 @@ const titleScene = {
       const h2 = ED.titleHero; if (characterSave()) E.font.text(g, CAPS(TX('title.save.level', { level: NUM(h2.level) }) + '  •  ' + TX('title.save.deepest', { depth: NUM(h2.maxDepth) })), cx, M.base + 1, '#c8c0d8', UI_tf({ align: 'center', outline: '#05040a' }));
       const lb = legendRows()[2]; px.blend(g, .7, 'normal', () => px.rect(g, 0, Hb - lb, W, lb + F.b, '#05040a'));   // (the band: taller on a TV, its rows in the normal font)
       legend(g, cx, Hb);
-      E.font.text(g, ('v' + E.version + ' • ' + E.build).toUpperCase(), W - F.r - 4, Hb - lb - (UI_tv() ? 10 : 8), '#6f6788', UI_tf({ align: 'right', outline: false }));   // which release and build this is
+      E.font.text(g, ('v' + E.version + ' • ' + E.build).toUpperCase(), W - F.r - 4, Hb - lb - (UI_tv() ? 10 : 8) - UI_up(UI_tf()), '#6f6788', UI_tf({ align: 'right', outline: false }));   // which release and build this is
     });
     drawPanels(r);
   }

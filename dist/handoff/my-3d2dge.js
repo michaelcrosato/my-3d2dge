@@ -1,5 +1,5 @@
 /*!
- * my-3D2dge v0.147.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.147.1  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -87,7 +87,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.147.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.147.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -1631,14 +1631,16 @@ E.assist = {
  * ============================================================================= */
 // Both fonts are tables of glyphs: each entry a character, then one digit for each row of its pixels, top to bottom, the
 // row's pixels being the digit's bits from the left. The 3x5 ('tiny', upper case, for in-world numbers and labels): five
-// octal digits, so '075557' is 0 drawn as 7 = ###, 5 = #.#, #.#, #.#, ###. The 5x7 ('normal', the default): its width,
+// octal digits, so '075557' is 0 drawn as 7 = ###, 5 = #.#, #.#, #.#, ###; beside ASCII and its symbols it has the
+// accented capitals of the Latin alphabets (À É Î Ñ Ç Ö Ú ..., the letter four rows tall under its accent), so a French
+// or Spanish label stays 3 x 5 instead of the device's font. The 5x7 ('normal', the default): its width,
 // then a base-32 digit a row (0-9 then a-v, 5 bits), seven above the baseline and up to two below, so 'A5ehhvhhh' is A,
 // 5 wide, e = .###., h = #...#, h, v = #####, h, h, h. The 5x7 is proportional with lower case and descenders; beside
 // ASCII it draws every symbol input.label() returns (✕ ○ □ △ and the arrows), ✓ ✗ · • … – — ° ² ³ × € £ ¢ ¡ ¿ ’ “ ”,
 // ▲ ▼ ◀ ▶ ◂ ▸ ● ■ ★ ♥ ♪ © and the accented letters of the Latin alphabets (é à ç ñ ü ö ß ..., a capital five rows tall
 // under its accent); any other character draws as ?. It is the agent edition's table. To see glyphs as rows of # and .:
 // node tools/font.mjs <characters> [--tiny]
-const GLYPHS = "075557 126227 271747 371717 455711 574717 674757 771222 875757 975717 A25755 B65656 C34443 D65556 E74647 F74644 G34553 H55755 I72227 J11152 K55655 L44447 M57755 N65555 O25552 P65644 Q25563 R65655 S34216 T72222 U55557 V55552 W55775 X55255 Y55222 Z71247 +02720 -00700 !22202 .00002 :02020 /11244 x05250 ?71202 ,00024 '22000 \"55000 (12221 )42224 %51245 *05250 =07070 <12421 >42124 #57575 &25253 _00007 ;02024 [64446 ]31113 $36736 ^25000 @75743 ~03600 ♥57720 ♡55520 ★27250 •02720 ←04740 →01710 ↑27222 ↓22272 ©75557 ✕05250 ○02520 □07570 △02570 ✓01520 ·00200 –00700 —00700 ▲02700 ▼07200 ▶46764 ◀13731 ▸46764 ◂13731 °25200 −00700";
+const GLYPHS = "075557 126227 271747 371717 455711 574717 674757 771222 875757 975717 A25755 B65656 C34443 D65556 E74647 F74644 G34553 H55755 I72227 J11152 K55655 L44447 M57755 N65555 O25552 P65644 Q25563 R65655 S34216 T72222 U55557 V55552 W55775 X55255 Y55222 Z71247 +02720 -00700 !22202 .00002 :02020 /11244 x05250 ?71202 ,00024 '22000 \"55000 (12221 )42224 %51245 *05250 =07070 <12421 >42124 #57575 &25253 _00007 ;02024 [64446 ]31113 $36736 ^25000 @75743 ~03600 ♥57720 ♡55520 ★27250 •02720 ←04740 →01710 ↑27222 ↓22272 ©75557 ✕05250 ○02520 □07570 △02570 ✓01520 ·00200 –00700 —00700 ▲02700 ▼07200 ▶46764 ◀13731 ▸46764 ◂13731 °25200 −00700 À47575 Á17575 Â27575 Ã37575 Ä57575 Å27575 Ç34432 È47647 É17647 Ê27647 Ë57647 Ì47227 Í17227 Î27227 Ï57227 Ñ36555 Ò47557 Ó17557 Ô27557 Õ37557 Ö57557 Ù45557 Ú15557 Û25557 Ü55557 Ý15522";
 const G57 = "05ehjlphe 154c4444e 25eh1248v 35u11e11u 4526aiv22 55vgu11he 65egguhhe 75v124888 85ehhehhe 95ehhf11e A5ehhvhhh B5uhhuhhu C5ehggghe D5uhhhhhu E5vgguggv F5vgguggg G5ehgnhhf H5hhhvhhh I37222227 J572222ic K5hikokih L5ggggggv M5hrllhhh N5hhpljhh O5ehhhhhe P5uhhuggg Q5ehhhlid R5uhhukih S5fgge11u T5v444444 U5hhhhhhe V5hhhhha4 W5hhhllla X5hha4ahh Y5hha4444 Z5v1248gv a500e1fhf b5gguhhhu c500eggge d511fhhhf e500ehvge f434f4444 g500fhhhf1e h5gguhhhh i11011111 j3101111152 k4889aca9 l22222221 m500qllll n500uhhhh o500ehhhe p500uhhhugg q500fhhhf11 r400bc888 s500fge1u t444f4443 u500hhhhf v500hhha4 w500hhlla x500ha4ah y500hhhhf1e z500v248v !11111101 \"35500000 #5aavavaa $54fke5u4 %5pp248jj &5cik8lid '11100000 (31244421 )34211124 *50level0 +5044v440 ,200000112 -4000f000 .10000001 /511248gg :10010010 ;200100112 <41248421 =500v0v00 >48421248 ?5eh12404 @5ehnlngf [37444447 \\5gg84211 ]37111117 ^54ah0000 _5000000v `22100000 {43448443 |11111111 }4c22122c ~5008l200 ♥50avve40 ★544veah0 ←5048v840 →5042v240 ↑54el4440 ↓50444le4 •30027200 ©5ehlklhe ×50ha4ah0 ▸48cefec8 ♪56544cs8 ✕50ha4ah0 ○50ehhhe0 □50vhhhv0 △504aahv0 ✓50012k80 ✗50ha4ah0 ◂4137f731 ◀4137f731 ▶48cefec8 ◄4137f731 ►48cefec8 ▲5004ev00 ▼500ve400 ●50evvve0 ■50vvvvv0 ·10001000 –4000f000 —5000v000 …5000000l ’21120000 ‘21220000 “45aa0000 ”455a0000 °32520000 ²36127000 ³37317000 €578u8u87 £5698s88v ¢504ekke4 ¡11011111 ¿54048ghe ß5ciimhhm á524e1fhf é524ehvge í31222222 ó524ehhhe ú524hhhhf ý524hhhhf1e Á524ehvhh É524vgugv Í31272227 Ó524ehhhe Ú524hhhhe Ý524ha444 à584e1fhf è584ehvge ì34222222 ò584ehhhe ù584hhhhf À584ehvhh È584vgugv Ì34272227 Ò584ehhhe Ù584hhhhe â54ae1fhf ê54aehvge î32522222 ô54aehhhe û54ahhhhf Â54aehvhh Ê54avgugv Î32572227 Ô54aehhhe Û54ahhhhe ä5a0e1fhf ë5a0ehvge ï35022222 ö5a0ehhhe ü5a0hhhhf ÿ5a0hhhhf1e Ä5a0ehvhh Ë5a0vgugv Ï35072227 Ö5a0ehhhe Ü5a0hhhhe ã59me1fhf õ59mehhhe ñ59muhhhh Ã59mehvhh Õ59mehhhe Ñ59mhpljh ç500eggge4c Ç5ehggghe4c −5000v000";
 const parseFont = (src, mono) => {   // -> { char: { w, runs: [[x, y, n] ...] } }, the lit pixels of each row in runs
   const out = {};
@@ -1815,6 +1817,10 @@ E.font = {
  * ============================================================================= */
 // @lang-shared-start (the agent edition has this text too, the same to the letter: contract-test holds it)
 const LANG_RTL = /^(ar|fa|ur|he|ps|sd|ug|yi|ckb|dv)\b/i, LANG_JOINED = /^(ar|fa|ur|ps|sd|ug|ckb)\b/i, LANG_FAKE = ['en-XA', 'zh-XC', 'ar-XB'];
+// a right-to-left line's filled values kept the way they read (each is isolated, U+2068 ... U+2069): a sign before a value
+// goes into its run ('+⁨5⁩' read '5+'), a '%' after one too, values side by side are one run ('⁨W⁩⁨A⁩⁨S⁩⁨D⁩' read DSAW),
+// and a count over a count is one ('⁨3⁩ / ⁨10⁩', '⁨3⁩ / 10' read '10 / 3')
+const LANG_RUNS = s => s.replace(/(^|[\s(:：،])([+−±-])⁨/g, '$1⁨$2').replace(/⁩([%٪])/g, '$1⁩').replace(/⁩⁨/g, '').replace(/⁩(\s*\/\s*)⁨/g, '$1').replace(/⁩(\s*\/\s*)(\d+)/g, '$1$2⁩');
 const LANG_OWN = (o, k) => (o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
 const LANG_OK = v => (typeof v === 'string' && v !== '') || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0 && Object.values(v).every(s => typeof s === 'string'));
 const LANG_CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}　-〿＀-￯]/u;
@@ -1886,7 +1892,8 @@ E.lang = {
   has(id) { this._ensure(); return LANG_OK(LANG_OWN(this._src.lines, id)) || LANG_OK(LANG_OWN(ENGINE_LINES, id)); },
   /**
    * a line in the player's language: E.t('hud.lives', { count: 3 }). values fill its {blanks} (a number in the
-   * language's format, wrapped in Unicode isolates in a right-to-left language); {count} picks a plural form ({ zero,
+   * language's format, wrapped in Unicode isolates in a right-to-left language, with a sign or a % beside it and values
+   * side by side or over a ' / ': LANG_RUNS); {count} picks a plural form ({ zero,
    * one, two, few, many, other }); {key:jump} is the key or button that does jump on the device in use; other tags
    * ({c=#hex}, {w=.5}) stay for E.Dialog. A translation missing, empty or broken shows the game's own line (Critical),
    * an id in neither the game's lines nor the engine's shows fallback, else the id itself
@@ -1911,6 +1918,7 @@ E.lang = {
       const x = v[k], s = typeof x === 'number' && nf ? nf.format(x) : String(x);
       return rtl ? '⁨' + s + '⁩' : s;   // (isolated: a Latin name or a number can't scramble the line round it)
     });
+    if (rtl) line = LANG_RUNS(line);
     if (!this.test && lang !== this.code && LANG_RTL.test(lang) !== rtl) line = '⁨' + line + '⁩';   // (the game's own line in the other direction)
     return line;
   },
@@ -2208,8 +2216,10 @@ class Lighting {
 class Particles {
   /** game.particles. game: its game; list: the live particles; max: at most this many at once (add() skips the rest);
    *  ground: null (the floor is z 0), or (x, y, z) -> the floor's height under a particle (a side-scroller's platforms,
-   *  a 3D level: engine/my-3d2dge-3d.js sets it), asked again when a particle enters a new 8-unit cell */
-  constructor(game) { this._game = game; this.list = []; this.max = 900; this.ground = null; }
+   *  a 3D level: engine/my-3d2dge-3d.js sets it), asked again when a particle enters a new 8-unit cell; textUnder: false
+   *  (a 'text' particle, a damage number, draws over every r.overlay of the frame), or true to draw them under the
+   *  game's own overlays (its HUD, its windows: a word floating up from the world never covers an open window) */
+  constructor(game) { this._game = game; this.list = []; this.max = 900; this.ground = null; this.textUnder = false; }
   /** add one particle { x, y, z, vx, vy, vz, life, max (seconds), g (gravity, > 0 pulls down), drag, bounce (0..1),
    *  kind: 'dust' | 'spark' | 'bit' | 'ember' | 'ring' | 'text', color, size }; returns it, or null when full */
   add(p) {
@@ -2237,6 +2247,7 @@ class Particles {
     const view = r.view, s = view.scale;
     // flat overhead views have no screen height, so rising and bouncing particles lift on screen instead
     if (view.isTop) r = Object.create(r, { w: { value: (x, y, z) => { const q = Renderer.prototype.w.call(r, x, y, 0); q[1] -= z * .5; return q; } } });
+    let ui = 0; const text = this.textUnder ? fn => r._overlays.splice(ui++, 0, fn) : fn => r.overlay(fn);   // (textUnder: before the game's overlays, in their own order)
     for (const p of this.list) {
       if (p.kind !== 'ring' && !r.visible(p.x, p.y, p.z, 12, 12, 12)) continue;
       const u = p.life / p.max;
@@ -2255,7 +2266,7 @@ class Particles {
         case 'ember': r.queue(p.x, p.y, p.z, g => { px.glow(g, .4); const [x, y] = r.w(p.x, p.y, p.z); if (useAlpha(g)) px.blend(g, 1 - u * .8, 'add', () => px.dot(g, x, y, u < .4 ? '#fff0b0' : p.color)); else if ((1 - u) > bayer(Math.round(x) + r.ix, Math.round(y) + r.iy) * .7) px.dot(g, x, y, u < .4 ? '#fff0b0' : p.color); }, { emissive: true }); break;
         case 'ring': if (view.pitchDeg < 20) r.queue(p.x, p.y, p.z, g => { const [x, y] = r.w(p.x, p.y, p.z), rad = lerp(p.r0, p.r1, ease.outQuad(u)) * s, n = Math.max(16, Math.round(rad * 3)); px.blend(g, 1 - u, 'add', () => { px.col(g, p.color); for (let i = 0; i < n; i++) { const a = i / n * TAU; g.fillRect(Math.round(x + Math.cos(a) * rad), Math.round(y + Math.sin(a) * rad * .9), 1, 1); } }); }, { emissive: true, bias: .3 });
           else r.decal(g => r.groundRing(p.x, p.y, lerp(p.r0, p.r1, ease.outQuad(u)), p.color, 1 - u, p.z), { emissive: .8 * (1 - u) }); break;
-        case 'text': r.overlay(g => { const [x, y] = r.w(p.x, p.y, p.z), sc2 = p.scale || 1; if (u < .75 || Math.floor(p.life * 20) % 2) E.font.text(g, p.text, x, y, p.color, { align: 'center', scale: sc2, outline: '#0b0814' }); }); break;
+        case 'text': text(g => { const [x, y] = r.w(p.x, p.y, p.z), sc2 = p.scale || 1; if (u < .75 || Math.floor(p.life * 20) % 2) E.font.text(g, p.text, x, y, p.color, { align: 'center', scale: sc2, outline: '#0b0814' }); }); break;
         case 'fire': r.queue(p.x, p.y, p.z, g => {   // fireball puff: white-hot core, yellow, orange, red rim, then smoke
           const [x, y] = r.w(p.x, p.y, p.z), rad = p.size * s * (u < .3 ? .6 + u * 1.4 : 1.02 - (u - .3) * .5), hot = u < .45;
           if (hot) px.glow(g, 1 - u);
@@ -3970,6 +3981,7 @@ Object.assign(BOOT, {
     el.innerHTML = '<pre class="e3-sys"></pre><div><b></b><div class="e3-step"></div><span class="e3-bar"><i style="width:4%"></i></span><div class="e3-quip"></div></div>';
     el.querySelector('.e3-step').textContent = ENG('boot.starting');
     el.querySelector('b').textContent = title;
+    el.querySelector('div').dir = E.lang._ensure().dir;   // (the title, the step and the lines in the language's direction; the system's check stays left to right)
     this.el = el; this.game = game; this.lines = []; this.played = false;
     const msgs = o && o.messages === false ? [] : (o && o.messages) || BOOT_MESSAGES.map((m, i) => ENG('boot.' + (i + 1))), pick = rng((Date.now() >>> 0) || 1), q = el.querySelector('.e3-quip');   // (its own random numbers: never the game's)
     const quip = () => { if (msgs.length && this.el === el) q.textContent = msgs[Math.floor(pick() * msgs.length)] + '…'; };
@@ -3981,7 +3993,7 @@ Object.assign(BOOT, {
   _line(label, value, ok = true) {
     const t = (label + '          ').slice(0, 9) + value; this.lines.push(t); if (!this.el) return;
     const s = this.el.querySelector('.e3-sys'); if (!s) return;
-    const row = document.createElement('div'); row.textContent = t; if (!ok) row.className = 'no'; s.appendChild(row);
+    const row = document.createElement('div'); row.textContent = t; row.dir = 'auto'; if (!ok) row.className = 'no'; s.appendChild(row);   // (auto: a step's label in a right-to-left language runs right to left)
   },
   /** the system's lines, from E.diagnose */
   _checks(game) {
@@ -3993,7 +4005,7 @@ Object.assign(BOOT, {
   /** step k of n is under way */
   _step(k, n, label) {
     if (!this.el) return;
-    this.el.querySelector('.e3-step').textContent = label + (n > 1 ? '  ·  ' + k + ' / ' + n : '');
+    this.el.querySelector('.e3-step').textContent = label + (n > 1 ? '  ·  ⁦' + k + ' / ' + n + '⁩' : '');   // (the count one left-to-right run: right to left it would read 3 / 1)
     this.el.querySelector('.e3-bar i').style.width = Math.round(4 + 92 * (k - 1) / Math.max(1, n)) + '%';
   },
   /** play has started (the game drew under the screen): take the screen away */
@@ -12605,7 +12617,7 @@ class Dialog {
         if (typeof this.portrait === 'function') this.portrait(g, px0, py0, d.P);
         else { this.portrait._talk = this.typing; this.portrait.drawPortrait(g, px0, py0, d.P, Object.assign({ bg: shade(Array.isArray(this.bg) ? this.bg[0] : this.bg, .12), border: this.border, shadow: false }, this._pOpts)); this.portrait._talk = false; }   // the mouth moves while the text types
       }
-      if (this.name) { const nw = E.font.width(this.name) + 12, nx = d.x + (this.portrait ? d.tx - 6 : 4); ui.box(g, nx, d.y - 12, nw, 14, { bg: this.bg, border: this.border }); E.font.text(g, this.name, nx + 6, d.y - 9, this.nameColor, { outline: false, shadow: '#05040a' }); }
+      if (this.name) { const nw = E.font.width(this.name) + 12, nx = d.x + (this.portrait ? d.tx - 6 : 4), nh = E.font.height(1) + 5; ui.box(g, nx, d.y - nh + 2, nw, nh, { bg: this.bg, border: this.border }); E.font.text(g, this.name, nx + 6, d.y - nh + 5, this.nameColor, { outline: false, shadow: '#05040a' }); }   // (the tag as tall as its name: 14 px, taller in a language whose letters are: E.lang.big)
       let left = this._snap(Math.floor(this.shown));
       const mk = this._fx && this._fx[this.i], o = { outline: false, shadow: '#05040a' };
       const at = (line, s, y, c) => LANG_DEV.RTL.test(line) ? E.font.text(g, s, d.x + d.w - 7, y, c, Object.assign({ align: 'right' }, o)) : E.font.text(g, s, d.x + d.tx, y, c, o);   // (right to left: from the box's right edge)
@@ -14255,7 +14267,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /*!
-my-3D2dge module ARCADE v0.147.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+my-3D2dge module ARCADE v0.147.1: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -14496,7 +14508,7 @@ E.Arcade = Arcade;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module CLICK v0.147.0: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory
+my-3D2dge module CLICK v0.147.1: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -14913,7 +14925,7 @@ E.Click = Click;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module DRIVE v0.147.0: cars on the ground plane, a race round a track, the drivers who race it
+my-3D2dge module DRIVE v0.147.1: cars on the ground plane, a race round a track, the drivers who race it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -15158,7 +15170,7 @@ Object.assign(E, { Car, Race });
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module DUALSENSE v0.147.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.147.1: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -15472,7 +15484,7 @@ E.DualSense = {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module FIGHT v0.147.0: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
+my-3D2dge module FIGHT v0.147.1: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -16046,7 +16058,7 @@ E.FightSelect = FightSelect;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module GEN v0.147.0: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
+my-3D2dge module GEN v0.147.1: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16229,7 +16241,7 @@ E.gen = gen;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module GRID v0.147.0: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
+my-3D2dge module GRID v0.147.1: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16638,7 +16650,7 @@ E.Turns = Turns;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module HUB v0.147.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.147.1: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17210,7 +17222,7 @@ E.Hub = Hub;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MESH v0.147.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
+my-3D2dge module MESH v0.147.1: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17348,7 +17360,7 @@ E.Mesh = Mesh;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MGA v0.147.0: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code)
+my-3D2dge module MGA v0.147.1: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code)
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -17508,7 +17520,7 @@ E.MGA = {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MODE7 v0.147.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
+my-3D2dge module MODE7 v0.147.1: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17867,7 +17879,7 @@ E.Mode7 = Mode7;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module PHYSICS v0.147.0: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
+my-3D2dge module PHYSICS v0.147.1: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18234,7 +18246,7 @@ E.Physics = Physics;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module REWIND v0.147.0: time run backwards: the game's state kept a moment at a time, walked back on request
+my-3D2dge module REWIND v0.147.1: time run backwards: the game's state kept a moment at a time, walked back on request
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18294,7 +18306,7 @@ E.Rewind = Rewind;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module RHYTHM v0.147.0: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway
+my-3D2dge module RHYTHM v0.147.1: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -18501,7 +18513,7 @@ E.Rhythm = Rhythm;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module ROAD v0.147.0: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels
+my-3D2dge module ROAD v0.147.1: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18690,7 +18702,7 @@ E.Road = Road;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module ROOMS v0.147.0: a world of rooms joined at their edges, the map of what was explored, gates and saves
+my-3D2dge module ROOMS v0.147.1: a world of rooms joined at their edges, the map of what was explored, gates and saves
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18873,7 +18885,7 @@ E.World = World;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module RPG v0.147.0: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
+my-3D2dge module RPG v0.147.1: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -19208,7 +19220,7 @@ E.RPG = RPG;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module SONGS v0.147.0: the songbook: the kits' best songs and more, and jingles, tagged by mood
+my-3D2dge module SONGS v0.147.1: the songbook: the kits' best songs and more, and jingles, tagged by mood
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -19362,7 +19374,7 @@ E.Songbook = Songbook;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module STORY v0.147.0: dialogue as data, flags and values, a quest log and emote balloons
+my-3D2dge module STORY v0.147.1: dialogue as data, flags and values, a quest log and emote balloons
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -19570,7 +19582,7 @@ E.Story = Story;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module STRATEGY v0.147.0: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
+my-3D2dge module STRATEGY v0.147.1: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: grid.
 
@@ -20025,7 +20037,7 @@ E.tooltip = (r, x, y, lines) => {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module TERRAIN v0.147.0: destructible ground in the side plane: carved and added, walked on, drawn in chunks
+my-3D2dge module TERRAIN v0.147.1: destructible ground in the side plane: carved and added, walked on, drawn in chunks
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 

@@ -51,14 +51,14 @@ function LOT_btn(g, x, y, w, h, label, fn, o = {}) {
   const focus = LOT_nav('btn:' + (o.key || label), x, y, w, h, { act: o.disabled ? null : fn });
   if (LOT_UI.active) { const r = button(g, x, y, w, h, label, fn, Object.assign({}, o, { focus: focus || o.focus })); if (LOT_lifts() && !o.disabled) hot(x, y, w, h, LOT_act('btn:' + (o.key || label), () => { sfx('confirm', { vol: .6 }); fn(); })); return r; }
   E.ui.box(g, x, y, w, h, { bg: o.disabled ? '#242030' : o.color || '#3a3058', border: o.active ? '#bff6ff' : '#6a5a88', shadow: false });
-  E.font.text(g, label, x + w / 2, y + Math.round((h - 7) / 2), o.disabled ? '#6a6488' : '#e8e0f8', { align: 'center', outline: false, shadow: '#05040a' }); return false;
+  E.font.text(g, label, x + w / 2, UI_ty(y, h), o.disabled ? '#6a6488' : '#e8e0f8', { align: 'center', outline: false, shadow: '#05040a' }); return false;
 }
 /** a tab on top of a panel area */
 function LOT_tabBtn(g, x, y, w, label, on, fn, key, th = 12) {   // (th: its height; a finger's on a touch screen)
   const over = LOT_hot(x, y, w, th, LOT_act('tab:' + key, () => { if (!on) { sfx('select', { vol: .4 }); fn(); } })), focus = LOT_nav('tab:' + key, x, y, w, th, { act: fn }), lit = (over && !UI.keyNav) || focus;
   E.ui.box(g, x, y, w, on ? th + 1 : th, { bg: on ? ['#3a3058', '#241c3a'] : lit ? '#2a2440' : '#18142a', border: on ? GOLD : lit ? '#c8b8e8' : '#4a3a60', shadow: false });
   const o = LOT_rf(label, w - 4, { align: 'center' });   // (the normal font on a TV and held upright, where it fits)
-  E.font.text(g, label, x + w / 2, y + Math.round((th - (o.font ? 5 : 7)) / 2), on ? '#fff6d8' : lit ? '#e8e0f8' : '#8a80a8', o);
+  E.font.text(g, label, x + w / 2, UI_ty(y, th, o), on ? '#fff6d8' : lit ? '#e8e0f8' : '#8a80a8', o);
 }
 /** a tab's or a button's width for its label: w0 (its width in the layout), or wider where the label needs it (the tiny
  *  font's width off a TV and held upright, as LOT_rf draws it; the normal one's on a button) */
@@ -69,6 +69,27 @@ const LOT_rf = (s, w, o = {}) => Object.assign({ outline: false }, o, (UI_tv() |
 /** a panel's footer on a TV: in the normal font, the hints that won't fit in w dropped from its end (each footer names the
  *  most needed first: a pad's ○ BACK goes before its ✕). Elsewhere the footer as it is */
 const LOT_footTV = (s, w) => { if (!UI_tv()) return s; const P = s.split('  •  '); while (P.length > 1 && E.font.width(P.join('  •  ')) > w) P.pop(); return P.join('  •  '); };
+/** the footer's growth where the letters are taller: each panel's foot line (y + hh - 10) rises by it, and what is over
+ *  the foot with it */
+const LOT_fu = () => UI_up({ font: 'tiny' });
+/** a panel's footer fs (its hints joined by '  •  ') centred in the panel at x, w wide, on the line foot + dy in o's font:
+ *  one row where it fits (as English has it), else its hints on as many rows as they need, the last on that line.
+ *  Returns the first row's top */
+function LOT_footRows(g, x, w, foot, fs, o, dy = 1) {
+  const R = UI_hintRows(fs.split('  •  '), w - 14, o), st = UI_lh(o.font ? 7 : 9, o), y1 = foot + dy;
+  if (!LOT_popped()) R.forEach((r, i) => E.font.text(g, r, x + w / 2, y1 - (R.length - 1 - i) * st, '#5a5478', o));   // (a finger's chosen item: its actions take the hints' place, LOT_end)
+  const top = y1 - (R.length - 1) * st; if (LOT_UI.active && LOT_UI.P) { LOT_UI.P._footX = top < y1 ? y1 - top : 0; LOT_UI.footTop = top; }   // (what is over it keeps clear of its rows: LOT_footX, the pop-up)
+  return top;
+}
+/** a finger has chosen an item in the panel drawing now: its actions show along the panel's foot (LOT_end), in place of
+ *  the footer's hints */
+const LOT_popped = () => !!(LOT_UI.active && LOT_UI.pickSeen && LOT_UI.pick && LOT_UI.pickAt && ctlDevice() === 'touch' && !(LOT_UI.press && LOT_UI.press.moved));
+/** where a finger's touch screen keeps the panel's content over the strip a chosen item's actions take at its foot
+ *  (LOT_end): T, a finger's size where fingers press it (0: no strip, as with a mouse) */
+const LOT_popTop = (y, hh, T) => T ? y + hh - 7 - LOT_popH() : 1e9;
+/** the pixels the open panel's footer took over its one row, the last time it drew (where a language's longer hints
+ *  wrap): what is over the foot keeps clear of them (0 in English, where one row holds them) */
+const LOT_footX = () => { const P = UI.top(); return (P && P._footX) || 0; };
 /** a price on a TV, in the normal font: the first wording that fits room (8,348, then 8.3K, 455K, 1.2M; the tooltip has it
  *  whole); off a TV as it always was */
 const LOT_tvGold = (n, room) => { if (!UI_tv() || n < 1000) return fmt(n); const N = v => E.lang.num(v, { useGrouping: false }), k = [fmt(n), N(Math.round(n / 100) / 10) + 'K', N(Math.round(n / 1000)) + 'K'].concat(n >= 1e6 ? [N(Math.round(n / 1e5) / 10) + 'M', N(Math.round(n / 1e6)) + 'M'] : []); return k.find(q => E.font.width(q) <= room) || k[k.length - 1]; };   // (the units stay as written, as fmt's)
@@ -82,7 +103,7 @@ const LOT_tvGold = (n, room) => { if (!UI_tv() || n < 1000) return fmt(n); const
  * the keys and a pad on a landscape screen without them meet neither: theirs is the landscape layout as it was */
 const LOT_popH = () => clamp(UI_finger(), 14, 48);   // the pop-up's buttons
 const LOT_F = () => TOUCH.el && ctlDevice() === 'touch' && !UI_tall() ? clamp(UI_finger(), 0, 30) : 0;   // (the device in use: a mouse on a touchscreen laptop keeps its layout)
-const LOT_footR = () => 17 + LOT_popH();   // what a panel held upright keeps free at its foot: the pop-up and the hint line
+const LOT_footR = () => 17 + LOT_popH() + LOT_fu() + LOT_footX();   // what a panel held upright keeps free at its foot: the pop-up and the hint line (its rows)
 const LOT_bagCS = (T, w) => clamp(Math.floor(w / 8), 16, T + 2);
 /** the bag block's height at finger T (LOT_shopBag): what he wears in two rows of five (worn), or a label line; the bag 8 x 5 */
 const LOT_bagH = (T, w, worn) => (worn ? 2 * T + 4 : 10) + 5 * LOT_bagCS(T, w);
@@ -135,11 +156,20 @@ const LOT_WIDE = {
 function LOT_wide(id, W = game.W, H = game.H) {
   if (!TOUCH.el || UI_tall()) return 0;
   const T = UI_finger(), [wm, hm, least] = LOT_WIDE[id];
-  return least(Math.min(T, 30), Math.min(W - 8, wm), Math.min(H - 8, hm)) < T ? T : 0;
+  return least(Math.min(T, 30), Math.min(W - 8, wm), Math.min(H - 8, hm) - LOT_wideG(id)) < T ? T : 0;
 }
+/** what the rows of panel id's landscape layout add to its height where the letters are taller (the footer, the keeper's
+ *  header or the chest's lines, the readout, a row or two between): its sums above leave that much less room (0 in English) */
+const LOT_wideG = id => !E.lang.big ? 0 : LOT_fu() + 2 * UI_up() + (id === 'inventory' ? LOT_readG() : id === 'stash' ? 2 * UI_up() : LOT_hdH(id, 220) - 42);
 /** a panel in pages on its side: its width (up to 560: ten finger-wide columns beside the rail) and its rail's (a finger,
  *  and room for CHARACTER in the tiny font) */
-const LOT_wideW = W => Math.min(W - 8, 560), LOT_railW = T => Math.max(T, 44);
+const LOT_wideW = W => Math.min(W - 8, 560), LOT_railW = T => Math.max(T, 44, LOT_railWords());
+/** the widest of the rails' page tabs' words in the tiny font, and a tab's margin: CHARACTER's 44 in English, wider in a
+ *  language whose words are (worked out once: the language is the page's for its life) */
+function LOT_railWords() {
+  if (LOT_railWords.w === undefined) LOT_railWords.w = Math.max(...['bag.tab.gear', 'bag.tab.bag', 'bag.tab.character', 'vendor.tab.buy', 'vendor.tab.buyback', 'vendor.tab.gamble', 'smith.tab.anvil', 'mystic.tab.altar', 'mystic.tab.imprint', 'mystic.tab.enchant'].map(id => E.font.width(CAPS(TX(id)), { font: 'tiny' }) + 8));
+  return LOT_railWords.w;
+}
 /** where the rail of n page tabs stands on a panel x, y (w x hh) in pages on its side: down its right, from under the touch
  *  bar's Back where Back stands over the panel's corner (so it never lands on a tab). Where the tabs and ex pixels under
  *  them (the gold, SORT) would run past the panel's foot there (a short screen: a phone with its browser's bars showing),
@@ -147,7 +177,7 @@ const LOT_wideW = W => Math.min(W - 8, 560), LOT_railW = T => Math.max(T, 44);
  *  Returns { x (its left), y0, rows (a column's tabs), RW (a tab's width), ex (ex fits under the last tab) }: a page's
  *  content ends 6 px left of x */
 function LOT_railAt(x, y, w, hh, T, n, ex = 0) {
-  const RW = LOT_railW(T), F = UI.frame, foot = y + hh - 12, top = y + 19, under = !!TOUCH.el && F.barB + 2 > top && F.barL < x + w, end = (y0, k) => y0 + k * (T + 2) - 2;
+  const RW = LOT_railW(T), F = UI.frame, foot = y + hh - 12 - LOT_fu(), top = y + 19, under = !!TOUCH.el && F.barB + 2 > top && F.barL < x + w, end = (y0, k) => y0 + k * (T + 2) - 2;
   let y0 = under ? F.barB + 2 : top, r = x + w - 7;
   if (under && end(y0, n) + ex > foot) { y0 = top; r = Math.min(r, F.barL - 2); }
   const rows = clamp(Math.floor((foot - y0 + 2) / (T + 2)), 1, n), cols = Math.ceil(n / rows);
@@ -229,15 +259,16 @@ const LOT_act = (key, fn) => LOT_lifts() ? { drag: LOT_tapPress(key, fn) } : { c
 function LOT_gridWheel(d) { const m = UI.mouse, G = (LOT_UI.gridsLast || []).find(q => q.at && LOT_in(m, ...q.at)); if (!G || !d) return false; LOT_UI.sc[G.name] = clamp(G.r0 + Math.sign(d), 0, G.max); return true; }
 /** what each shop's stack takes held upright: the title, the shopkeeper, the counter, the bag, the foot */
 const LOT_NEED = {
-  vendor: (T, w) => 19 + 42 + T + 4 + LOT_vendA(T, w) + 6 + LOT_bagH(T, w, false) + LOT_footR(),
-  smith: (T, w) => 19 + 42 + 66 + 3 + 18 + 3 * (T + 3) + 3 + LOT_bagH(T, w, true) + LOT_footR(),
-  mystic: (T, w) => 19 + 42 + 44 + 4 + 3 * (T + 3) + 3 + Math.max(LOT_bagH(T, w, true), 12 + 6 * (T + 2) + 4) + LOT_footR(),   // (the altar's lines take the bag's place)
-  stash: (T, w) => 19 + 40 + T + 3 + 5 * LOT_bagCS(T, w) + 8 + LOT_bagH(T, w, false) + LOT_footR()
+  vendor: (T, w) => 19 + LOT_hdH('vendor', w) + T + 4 + LOT_vendA(T, w) + 6 + LOT_bagH(T, w, false) + LOT_footR(),   // (LOT_hdH: the keeper's header, 42 in English)
+  smith: (T, w) => 19 + LOT_hdH('smith', w) + 66 + 3 + 18 + 3 * (T + 3) + 3 + LOT_bagH(T, w, true) + LOT_footR(),
+  mystic: (T, w) => 19 + LOT_hdH('mystic', w) + 44 + 4 + 3 * (T + 3) + 3 + Math.max(LOT_bagH(T, w, true), 12 + 6 * (T + 2) + 4) + LOT_footR(),   // (the altar's lines take the bag's place)
+  stash: (T, w) => 19 + 40 + 2 * UI_up() + LOT_keptX(w) + T + 3 + 5 * LOT_bagCS(T, w) + 8 + LOT_bagH(T, w, false) + LOT_footR()   // (LOT_keptX: the chest's line on a second row)
 };
 /** Cobb's counter held upright: three rows of stock with their prices, or the parcels and a gamble's reveal */
 const LOT_vendA = (T, w) => Math.max(3 * (clamp(Math.floor((w - 8) / 6), 16, T + 2) + 12) + 6, 2 * (T + 3) + 72);
 function LOT_begin(P, x, y, w, h) {
   LOT_UI.active = UI.top() === P; if (!LOT_UI.active) return;
+  LOT_UI.P = P; LOT_UI.footTop = null;
   LOT_UI.targets = []; LOT_UI.nav = []; LOT_UI.tip = null; LOT_UI.panelRect = [x, y, w, h]; LOT_UI.pickSeen = false; LOT_UI.grids = []; LOT_UI.pg = false;   // (the core keeps the HUD and the panels below display only)
 }
 /** after a panel draws: the dragged item under the mouse, sparkles and coins, and the tooltip (drawn last, over everything) */
@@ -254,15 +285,15 @@ function LOT_end(g) {
   }
   // a finger's chosen item: its actions as buttons along the panel's foot, drawn over everything; the tooltip keeps above them
   if (!LOT_UI.pickSeen || ctlDevice() !== 'touch') { LOT_UI.pick = null; LOT_UI.pickAt = null; }
-  const K = LOT_UI.pickAt, popped = !!(K && LOT_UI.pick && !(P && P.moved)), bh = LOT_popH(), by = LOT_UI.panelRect[1] + LOT_UI.panelRect[3] - 14 - bh;
+  const K = LOT_UI.pickAt, popped = !!(K && LOT_UI.pick && !(P && P.moved)), bh = LOT_popH(), by = LOT_UI.panelRect[1] + LOT_UI.panelRect[3] - 4 - bh;   // (at the panel's foot, in the hints' place)
   const T = LOT_UI.tip;
   if (T && T.it && !(P && P.moved)) game.r.overlay(g2 => LOT_drawTip(g2, T.it, m.x, m.y, Object.assign({ anchor: T.anchor, floor: popped ? by - 2 : 0 }, T.o)));
   if (popped) {   // (their rects take taps now, over the cells)
-    const list = [[K.verbs[0], K.act], K.verbs[1] && K.alt ? [K.verbs[1], K.alt] : null].filter(Boolean), bw = Math.max(54, bh * 2), n = list.length;
+    const list = [[K.verbs[0], K.act], K.verbs[1] && K.alt ? [K.verbs[1], K.alt] : null].filter(Boolean), bw = Math.max(54, bh * 2, ...list.map(([l]) => E.font.width(l) + 8)), n = list.length;   // (as wide as its word, and a margin)
     const [px0, , pw] = LOT_UI.panelRect, rs = [];
     let bx = Math.round(px0 + pw / 2 - (n * (bw + 6) - 6) / 2);
     for (const [label, fn] of list) { hot(bx, by, bw, bh, Object.assign({ label }, LOT_act('pop:' + label, () => { sfx('confirm', { vol: .6 }); LOT_UI.pick = null; fn(); }))); rs.push([bx, label]); bx += bw + 6; }
-    game.r.overlay(g2 => { for (const [x0, label] of rs) { E.ui.box(g2, x0, by, bw, bh, { bg: '#4a3a1a', border: GOLD, shadow: false }); E.font.text(g2, label, x0 + bw / 2, by + Math.round((bh - 7) / 2), '#fff6d8', { align: 'center', outline: false, shadow: '#05040a' }); } });
+    game.r.overlay(g2 => { for (const [x0, label] of rs) { E.ui.box(g2, x0, by, bw, bh, { bg: '#4a3a1a', border: GOLD, shadow: false }); E.font.text(g2, label, x0 + bw / 2, UI_ty(by, bh), '#fff6d8', { align: 'center', outline: false, shadow: '#05040a' }); } });
   }
 }
 /** the shared per-step work of every loot panel: real-time clock, press release, keyboard, sparkles, dialogue, the doll */
@@ -462,8 +493,8 @@ function LOT_foot(mouse, pad, touch) { const d = ctlDevice(); return keyText(d =
 /** gold with a coin, and where flying coins go */
 function LOT_gold(g, x, y, h, align = 'left') {
   const s = fmt(h.gold), w = E.font.width(s) + 9, x0 = align === 'right' ? x - w : x;
-  LOT_coin(g, x0, y); E.font.text(g, s, x0 + 8, y, GOLD, { outline: false, shadow: '#05040a' }); LOT_UI.goldAt = [x0 + 3, y + 3];
-  LOT_hot(x0, y - 1, w, 9, { tip: [{ t: TX('bag.gold', { gold: fmt(h.gold) }), c: GOLD }, { t: TX('bag.gold_where'), c: '#c8c0d8' }] });
+  LOT_coin(g, x0, y + UI_px()); E.font.text(g, s, x0 + 8, y, GOLD, { outline: false, shadow: '#05040a' }); LOT_UI.goldAt = [x0 + 3, y + 3 + UI_px()];
+  LOT_hot(x0, y - 1, w, UI_lh(9), { tip: [{ t: TX('bag.gold', { gold: fmt(h.gold) }), c: GOLD }, { t: TX('bag.gold_where'), c: '#c8c0d8' }] });
 }
 
 /* =============================================================================
@@ -551,17 +582,21 @@ const LOT_n1 = v => E.lang.num(+v.toFixed(1), { minimumFractionDigits: 1, maximu
 const LOT_sgn = v => E.lang.num((Math.round(v) || 0) / 100, { style: 'percent', maximumFractionDigits: 0, useGrouping: false, signDisplay: v >= 0 ? 'always' : 'auto' });
 /** under the doll: level and experience, life, damage, armor, resistances, speeds. Tiny, three to a line; on a TV in the
  *  normal font, two to a line (three won't fit the doll's column), so one line more (the column has room under it) */
+/** what the readout under the doll adds to its height where the letters are taller (its four lines' growth: 0 in English) */
+const LOT_readG = () => E.lang.big ? 2 * (UI_lh(9, { font: 'tiny' }) - 9) + (UI_lh(10) - 10) + UI_up({ font: 'tiny' }) : 0;
 function LOT_readout(g, x, y, w, h) {
   const need = SCALE.xpNeed(h.level), tv = UI_tv(), tiny = { font: 'tiny', outline: false }, pw = LOT_power(h), io = tv ? 1 : 0;   // (io: the icons and the bar drop to the normal font's middle)
   const tf = (s, room) => UI_tfit(s, room, { outline: false }), ty = f => tv && f.font ? 1 : 0;   // (a number too wide for its place on a TV: the tiny one, in the line's middle)
   const xp = CAPS(TX('bag.readout.xp')), xf = tv ? { outline: false } : tiny;
   E.font.text(g, xp, x, y, '#b88aff', xf);
-  const xl = Math.max(tv ? 14 : 12, E.font.width(xp, xf) + 2), bx = x + xl, bw = w - xl, by = y + io; px.rect(g, bx, by, bw, 5, '#0c0818'); px.rect(g, bx + 1, by + 1, Math.round((bw - 2) * clamp(h.xp / need, 0, 1)), 3, '#b88aff'); px.rect(g, bx + 1, by + 1, Math.round((bw - 2) * clamp(h.xp / need, 0, 1)), 1, '#e0c8ff');
+  const xl = Math.max(tv ? 14 : 12, E.font.width(xp, xf) + 2), bx = x + xl, bw = w - xl, by = y + io + UI_px(xf); px.rect(g, bx, by, bw, 5, '#0c0818'); px.rect(g, bx + 1, by + 1, Math.round((bw - 2) * clamp(h.xp / need, 0, 1)), 3, '#b88aff'); px.rect(g, bx + 1, by + 1, Math.round((bw - 2) * clamp(h.xp / need, 0, 1)), 1, '#e0c8ff');   // (UI_px: beside the letters in a taller row)
   LOT_hot(bx, by - 1, bw, 7, { tip: [{ t: TX('bag.level', { level: NUM(h.level) }), c: GOLD }, { t: TX('bag.readout.experience', { xp: fmt(h.xp), need: fmt(need) }), c: '#c8b0ff' }] });
   // life (a heart), damage (a sword), armor (a shield): a third of the line each, or on a TV life and damage, then armor
   // and the critical chance
-  const third = Math.floor(w / 3), half = Math.floor(w / 2), cw2 = tv ? half : third, y2 = y + (tv ? 10 : 9), yA = tv ? y2 + 10 : y2, lh = tv ? 9 : 8;
-  const sx = x + cw2, ax = tv ? x : x + third * 2, iy = y2 + io, ia = yA + io, num = (s, nx, ny, c) => { const f = tf(s, (nx < x + cw2 ? x + cw2 - 2 : x + w) - nx); E.font.text(g, s, nx, ny + ty(f), c, f); };   // (to the next stat's place or the line's end)
+  // (each line a grown step under the last where the letters are taller, UI_lh; a number keeps its English place in its
+  // taller row, UI_nm, beside its icon: LOT_readG is what all this adds to the readout's height)
+  const third = Math.floor(w / 3), half = Math.floor(w / 2), cw2 = tv ? half : third, y2 = y + UI_lh(tv ? 10 : 9, xf), yA = tv ? y2 + UI_lh(10) : y2, lh = UI_lh(tv ? 9 : 8);
+  const sx = x + cw2, ax = tv ? x : x + third * 2, iy = y2 + io, ia = yA + io, num = (s, nx, ny, c) => { const f = tf(s, (nx < x + cw2 ? x + cw2 - 2 : x + w) - nx); E.font.text(g, s, nx, ny + ty(f) - UI_nm(s, f), c, f); };   // (to the next stat's place or the line's end)
   E.font.text(g, '♥', x, y2 - 1 + io, '#ff5a6a', { outline: false }); num(fmt(h.maxHp), x + 8, y2, '#ffb0b0');
   px.line(g, sx, iy + 5, sx + 5, iy, '#dce8f1'); px.line(g, sx, iy + 3, sx + 2, iy + 5, '#e8b04e'); num(fmt(pw), sx + 8, y2, '#fff2c4');
   px.poly(g, [[ax, ia], [ax + 5, ia], [ax + 5, ia + 3], [ax + 2.5, ia + 5.5], [ax, ia + 3]], '#8a94a8'); px.rect(g, ax + 1, ia + 1, 2, 2, '#c8d0e0'); num(fmt(h.armor), ax + 8, yA, '#c8d0e0');
@@ -569,15 +604,15 @@ function LOT_readout(g, x, y, w, h) {
   LOT_hot(sx, y2 - 1, cw2 - 2, lh, { tip: [{ t: TX('bag.readout.damage', { amount: LOT_n1(pw) }), c: '#fff2c4' }, { t: TX('bag.sheet.rating.desc'), c: '#c8c0d8' }] });
   LOT_hot(ax, yA - 1, cw2 - 2, lh, { tip: [{ t: TX('bag.readout.armor', { amount: NUM(Math.round(h.armor)) }), c: '#c8d0e0' }, { t: TX('bag.readout.armor_desc'), c: '#c8c0d8' }] });
   // resistances: five chips in their element colors
-  const y3 = yA + 10, cw = Math.floor(w / 5);
+  const y3 = yA + UI_lh(10), cw = Math.floor(w / 5);
   ['fire', 'frost', 'storm', 'void', 'venom'].forEach((el, i) => {
     const e = EL(el), v = Math.round(h.res[el] * 100), cx0 = x + i * cw, cy = y3 + io, f = tv ? tf(String(v), cw - 8) : tiny;
     px.rect(g, cx0, cy, 5, 5, e.dark); px.rect(g, cx0, cy, 5, 1, e.light); px.rect(g, cx0 + 1, cy + 1, 3, 3, e.color);
-    E.font.text(g, String(v), cx0 + 7, y3 + ty(f), v >= 75 ? '#ffffff' : v > 0 ? e.light : '#6a6488', f);
-    LOT_hot(cx0, y3 - 1, cw - 1, tv ? 9 : 7, { tip: [{ t: TX('bag.readout.resist', { element: e.name, pct: pct(v) }), c: e.light }, { t: TX('bag.readout.resist_cap'), c: '#c8c0d8' }] });
+    E.font.text(g, String(v), cx0 + 7, y3 + ty(f) - UI_nm(String(v), f), v >= 75 ? '#ffffff' : v > 0 ? e.light : '#6a6488', f);
+    LOT_hot(cx0, y3 - 1, cw - 1, UI_lh(tv ? 9 : 7, f), { tip: [{ t: TX('bag.readout.resist', { element: e.name, pct: pct(v) }), c: e.light }, { t: TX('bag.readout.resist_cap'), c: '#c8c0d8' }] });
   });
   // the critical chance (on a TV beside the armor), the attack and running speeds
-  const y4 = y3 + (tv ? 10 : 9), cs = CAPS(TX('bag.readout.crit', { pct: pct(h.critChance * 100) }));
+  const y4 = y3 + UI_lh(tv ? 10 : 9, tiny), cs = CAPS(TX('bag.readout.crit', { pct: pct(h.critChance * 100) }));
   if (tv) num(cs, x + half, yA, '#ffd23a'); else E.font.text(g, cs, x, y4, '#ffd23a', tiny);
   num(CAPS(TX('bag.readout.atk', { pct: LOT_sgn((h.atkMul / DIFF.heroSpeed - 1) * 100) })), tv ? x : x + third, y4, '#e8e0f8');
   num(CAPS(TX('bag.readout.run', { pct: LOT_sgn((h.speedMul / DIFF.heroSpeed - 1) * 100) })), tv ? x + half : x + third * 2, y4, '#8fe3ff');
@@ -603,14 +638,14 @@ function LOT_statPages(h) {
   a(N('atk_speed'), sgn((h.atkMul / DIFF.heroSpeed - 1) * 100), D('atk_speed'));   // (the gear's share)
   a(N('cast_speed'), sgn((h.castMul / DIFF.heroSpeed - 1) * 100), D('cast_speed'));
   a = page('skills');
-  a(N('ember'), NUM(Math.floor(h.ember)) + ' / ' + NUM(h.maxEmber), D('ember'), '#ffb070');
+  a(N('ember'), ISO(NUM(Math.floor(h.ember)) + ' / ' + NUM(h.maxEmber)), D('ember'), '#ffb070');
   a(N('ember_regen'), LOT_n1(s.emberRegen || 0), D('ember_regen'), '#ffb070');
   a(N('cdr'), pct(s.cdr || 0), D('cdr'));
   a(N('area'), sgn(s.area || 0), D('area'));
   a(N('projectiles'), '+' + NUM(Math.round(s.projectiles || 0)), D('projectiles'));
   a(N('status'), sgn((h.statusMul - 1) * 100), D('status'));
   a = page('defense');
-  a(N('life'), fmt(Math.ceil(h.hp)) + ' / ' + fmt(h.maxHp), D('life'), '#ffb0b0');
+  a(N('life'), ISO(fmt(Math.ceil(h.hp)) + ' / ' + fmt(h.maxHp)), D('life'), '#ffb0b0');
   a(N('life_regen'), LOT_n1(s.lifeRegen || 0), D('life_regen'), '#ffb0b0');
   const ref = 10 * SCALE.foeDmg(Math.max(1, h.maxDepth || 1)), red = clamp(h.armor / (h.armor + 5 * ref + 30), 0, .75);
   a(N('armor'), NUM(Math.round(h.armor)) + ' (-' + pct(red * 100) + ')', D('armor'), '#c8d0e0');
@@ -704,7 +739,7 @@ const LOT_LEFT = ['helm', 'chest', 'gloves', 'legs', 'boots'], LOT_RIGHT = ['amu
    (44 CSS px: UI_finger), and the panel grows to hold it */
 /** the bag held upright: its stack at finger T (what he wears, the doll, the tabs, the bag, the foot); a phone too short
  *  for it (a phone's browser with its bars showing), or too narrow for eight finger-wide columns, has it in pages */
-const LOT_invNeed = T => 133 + 12 * T;
+const LOT_invNeed = T => 133 + 12 * T + LOT_readG();
 const LOT_invPg = () => { const f = LOT_tallOf(LOT_invNeed); return f ? f.paged : !!LOT_wide('inventory'); };   // (on its side: LOT_wide)
 /** in pages: GEAR, BAG, CHARACTER (the tabs 0, 1, 2); L1 R1 and a flick go round GEAR, the bag and the sheet's every page
  *  (LOT_statTurn's ring, with GEAR in it) */
@@ -738,42 +773,42 @@ LOT_PANELS.inventory = { title: CAPS(TX('bag.title')), w: (W, H) => LOT_wide('in
     LOT_RIGHT.forEach((s, i) => LOT_slotCell(g, rx0, top + i * (SS + gap), SS, s, h));
     LOT_readout(g, lx, top + colH + 5, rx0 + SS - lx, h);
     // the right column (under the doll, held upright): tabs, then the bag (or the character sheet)
-    const cx0 = tall ? lx : rx0 + SS + 9, cw = tall ? w - 2 * pad : x + w - pad - cx0, ty = tall ? top + colH + 46 : top, tw = tall ? 2 : 1;
-    const th = tall ? T : Math.max(12, F);   // (a finger's, on a touch screen)
+    const cx0 = tall ? lx : rx0 + SS + 9, cw = tall ? w - 2 * pad : x + w - pad - cx0, ty = tall ? top + colH + 46 + LOT_readG() : top, tw = tall ? 2 : 1;
+    const th = UI_bh(tall ? T : Math.max(12, F));   // (a finger's, on a touch screen; tall enough for its words, UI_bh)
     const tb0 = CAPS(TX('bag.tab.bag')), tb1 = CAPS(TX('bag.tab.character')), tw0 = LOT_tabW(tb0, 38 * tw), tw1 = LOT_tabW(tb1, 62 * tw), tkx = cx0 + tw0 + tw1 + 4 * tw + 2;   // (each tab as wide as it was, or as its word needs)
     LOT_tabBtn(g, cx0, ty, tw0, tb0, LOT_UI.tab === 'bag', () => { LOT_UI.tab = 'bag'; }, 'bag', th);
     LOT_tabBtn(g, cx0 + tw0 + 2 * tw, ty, tw1, tb1, LOT_UI.tab === 'stats', () => { LOT_UI.tab = 'stats'; }, 'stats', th);
     const tk = LOT_foot(keyLabel('pageNext', true), keyLabel('pagePrev', true) + ' ' + keyLabel('pageNext', true), ''), tkf = UI_tfit(tk, cx0 + cw - tkx, { outline: false });   // (the tab keys: Tab, L1 R1; the normal font on a TV)
-    E.font.text(g, tk, tkx, ty + Math.round((th - (tkf.font ? 5 : 7)) / 2), '#4a4468', tkf);
-    const gy = ty + th + 3, foot = y + hh - 11;
+    E.font.text(g, tk, tkx, UI_ty(ty, th, tkf), '#4a4468', tkf);
+    const gy = ty + th + 3, foot = y + hh - 11 - LOT_fu(), pf = Math.min(foot - LOT_footX(), LOT_UI.pick && LOT_UI.pickAt ? LOT_popTop(y, hh, F) : 1e9);   // (pf: the foot of what is under the tabs, over the footer's rows and, while a finger's chosen item shows its actions at the foot, over them: LOT_end)
     if (LOT_UI.tab === 'bag') {
       const cols = tall ? 8 : 10, rows = tall ? 5 : 4, CS = tall ? clamp(Math.floor(cw / cols), 16, T + 2) : Math.max(clamp(Math.floor(cw / cols), 16, 26), Math.min(F, Math.floor(cw / cols))), gx = cx0 + Math.floor((cw - CS * cols) / 2);
       LOT_bagGrid(g, gx, gy, cols, rows, CS, h, { kind: 'inv' });
       const by = gy + rows * CS + 4;
-      const so = CAPS(TX('bag.sort')), sw = LOT_btnW(so, tall ? 76 : F ? 48 : 38), sh = tall ? T : Math.max(12, F);   // (SORT a finger's size on a touch screen)
+      const so = CAPS(TX('bag.sort')), sw = LOT_btnW(so, tall ? 76 : F ? 48 : 38), sh = UI_bh(tall ? T : Math.max(12, F));   // (SORT a finger's size on a touch screen)
       LOT_gold(g, gx, by + 2, h);
-      E.font.text(g, NUM(h.bag.length) + ' / ' + NUM(BAG_MAX), gx + cols * CS - sw - 6, by + 2, h.bag.length >= BAG_MAX ? '#ff8a7a' : '#9a90b0', { align: 'right', outline: false });
+      E.font.text(g, ISO(NUM(h.bag.length) + ' / ' + NUM(BAG_MAX)), gx + cols * CS - sw - 6, by + 2, h.bag.length >= BAG_MAX ? '#ff8a7a' : '#9a90b0', { align: 'right', outline: false });
       LOT_btn(g, gx + cols * CS - sw, by, sw, sh, so, () => LOT_sort(h), { key: 'sort' });
-      LOT_powers(g, gx, by + sh + 5, cols * CS, foot, h);
-    } else LOT_drawStats(g, cx0, gy, cw, foot - gy - 2, h, tall ? T : F, !tall && F > 0);   // (a touch screen on its side: every line a finger tall, the pages shorter)
+      LOT_powers(g, gx, by + sh + 5, cols * CS, pf, h);
+    } else LOT_drawStats(g, cx0, gy, cw, pf - gy - 2, h, tall ? T : F, !tall && F > 0);   // (a touch screen on its side: every line a finger tall, the pages shorter)
     LOT_invFoot(g, x, w, foot, false);
     LOT_end(g);
   } };
 /** the powers he wears, from py down to foot, pw wide (a line on what they are while he has none) */
 function LOT_powers(g, gx, py, pw, foot, h) {
-  if (!h.powers.length && py < foot - 8) {   // (what they are, where all of it fits above the foot's line: else the heading alone)
+  if (!h.powers.length && py < foot - UI_lh(8)) {   // (its row clear of the footer's: UI_lh)   // (what they are, where all of it fits above the foot's line: else the heading alone)
     const s = TX('bag.powers.what'), t = CAPS(TX('bag.powers.none'));
     E.font.text(g, t, gx, py, '#6a6488', UI_tfit(t, pw, { outline: false }));
-    if (py + 7 + 9 * E.font.wrap(s, pw, { outline: false }).length <= foot) E.font.text(g, s, gx, py + 9, '#4a4468', { outline: false, wrap: pw });
+    if (py + UI_lh(7) + UI_lh(9) * E.font.wrap(s, pw, { outline: false }).length <= foot) E.font.text(g, s, gx, py + UI_lh(9), '#4a4468', { outline: false, wrap: pw });
   }
-  if (h.powers.length && py < foot - 8) {
-    const lp = CAPS(TX('bag.powers.title')), lf = UI_tfit(lp, pw, { outline: false }); E.font.text(g, lp, gx, py, '#9a90b0', lf); py += lf.font ? 8 : 10;   // (the normal font on a TV)
+  if (h.powers.length && py < foot - UI_lh(8)) {
+    const lp = CAPS(TX('bag.powers.title')), lf = UI_tfit(lp, pw, { outline: false }); E.font.text(g, lp, gx, py, '#9a90b0', lf); py += UI_lh(lf.font ? 8 : 10, lf);   // (the normal font on a TV)
     let px0 = gx;
     for (const id of h.powers) {
       const p = powerSpec(id); if (!p) continue; const tw = E.font.width(p.name) + 10;
-      if (px0 + tw > gx + pw) { px0 = gx; py += 10; } if (py > foot - 9) break;
-      const over = LOT_hot(px0, py - 1, tw, 10, { tip: [{ t: p.name, c: '#ffb070' }, { t: p.desc, c: '#ff9a4a' }] });
-      px.rect(g, px0, py + 2, 3, 3, '#ff8a2a'); px.dot(g, px0 + 1, py + 2, '#fff0a0');
+      if (px0 + tw > gx + pw) { px0 = gx; py += UI_lh(10); } if (py > foot - UI_lh(9)) break;
+      const over = LOT_hot(px0, py - 1, tw, UI_lh(10), { tip: [{ t: p.name, c: '#ffb070' }, { t: p.desc, c: '#ff9a4a' }] });
+      px.rect(g, px0, py + 2 + UI_mid(), 3, 3, '#ff8a2a'); px.dot(g, px0 + 1, py + 2 + UI_mid(), '#fff0a0');
       E.font.text(g, p.name, px0 + 6, py, over ? '#fff0c8' : '#ffb070', { outline: false, shadow: '#05040a' }); px0 += tw + 4;
     }
   }
@@ -784,7 +819,7 @@ function LOT_invFoot(g, x, w, foot, pg) {
   const name = shop && LOT_npcName(shop), F = (...a) => CAPS(TXS(...a));   // (a footer is its hints, a line each, joined as segments: LOT_footTV drops the last that won't fit)
   const fs = LOT_footTV(shop ? LOT_foot(F(['bag.foot.sell_to.mouse', { name }]), F(['bag.foot.sell_to.pad', { name }], 'bag.foot.back'), pg ? F('bag.foot.tap_sell', 'bag.foot.swipe') : F('bag.foot.tap_sell', ['bag.foot.drag_sell.touch', { name }]))
     : LOT_foot(F('bag.foot.equip.mouse', 'bag.foot.move.mouse', 'bag.foot.drop.mouse', 'bag.foot.close.mouse'), F('bag.foot.equip.pad', 'bag.foot.drop.pad', 'bag.foot.tabs', 'bag.foot.skills.pad', 'bag.foot.back'), pg ? F('bag.foot.tap_item', 'bag.foot.swipe') : F('bag.foot.tap_item', 'bag.foot.move.touch')), w - 14), ff = UI_tfit(fs, w - 14, { align: 'center', outline: false });   // (the normal font on a TV)
-  E.font.text(g, fs, x + w / 2, foot + (ff.font ? 2 : 1), '#5a5478', ff);
+  LOT_footRows(g, x, w, foot, fs, ff, ff.font ? 2 : 1);
 }
 /** the bag held upright on a short or narrow phone, in three pages under finger-tall tabs. GEAR: the doll between what he
  *  wears, his numbers under it and his powers where they fit; BAG: the bag in as many finger-wide columns as fit (it
@@ -793,34 +828,34 @@ function LOT_invFoot(g, x, w, foot, pg) {
  *  powers, the doll beside them; BAG has ten columns, the gold, the count and SORT on the rail under the tabs (under the
  *  grid where the rail has no room: LOT_railAt) */
 function LOT_invPaged(g, x, y, w, hh, h, T, wide = false) {
-  LOT_UI.pg = true; const pad = 7, cx0 = x + pad, RL = wide && LOT_railAt(x, y, w, hh, T, 3, 27 + T), cw = wide ? RL.x - x - 13 : w - 2 * pad, foot = y + hh - 11, bot = y + hh - LOT_footR(), pi = LOT_invPage(), y0 = wide ? y + 20 : y + 23 + T;
+  LOT_UI.pg = true; const pad = 7, cx0 = x + pad, RL = wide && LOT_railAt(x, y, w, hh, T, 3, 27 + T), cw = wide ? RL.x - x - 13 : w - 2 * pad, foot = y + hh - 11 - LOT_fu(), bot = y + hh - LOT_footR(), pi = LOT_invPage(), y0 = wide ? y + 20 : y + 23 + T;
   const R = LOT_tabs(g, x, y, w, T, RL, ['bag.tab.gear', 'bag.tab.bag', 'bag.tab.character'].map(id => CAPS(TX(id))), pi, i => { LOT_UI.gear = !i; if (i) LOT_UI.tab = i === 1 ? 'bag' : 'stats'; }, ['gear', 'bag', 'stats']);
   if (pi === 0 && wide) {
     const gw = 5 * T + 12;
     LOT_LEFT.concat(LOT_RIGHT).forEach((s, i) => LOT_slotCell(g, cx0 + (i % 5) * (T + 3), y0 + Math.floor(i / 5) * (T + 3), T, s, h));
     LOT_readout(g, cx0, y0 + 2 * T + 8, gw, h);
-    LOT_powers(g, cx0, y0 + 2 * T + 46, gw, bot, h);
+    LOT_powers(g, cx0, y0 + 2 * T + 46 + LOT_readG(), gw, bot, h);
     LOT_dollDraw(g, cx0 + gw + 8, y0, cw - gw - 8, bot - y0, h);
   } else if (pi === 0) {   // (the slots' gaps take what the page has spare, up to 12 px)
-    const gap = clamp(Math.floor((bot - y0 - 5 * T - 38) / 4), 1, 12), colH = 5 * T + 4 * gap, dx = cx0 + T + 4, dw = cw - 2 * T - 8, rx0 = dx + dw + 4;
+    const gap = clamp(Math.floor((bot - y0 - 5 * T - 38 - LOT_readG()) / 4), 1, 12), colH = 5 * T + 4 * gap, dx = cx0 + T + 4, dw = cw - 2 * T - 8, rx0 = dx + dw + 4;
     LOT_dollDraw(g, dx, y0, dw, colH, h);
     LOT_LEFT.forEach((s, i) => LOT_slotCell(g, cx0, y0 + i * (T + gap), T, s, h));
     LOT_RIGHT.forEach((s, i) => LOT_slotCell(g, rx0, y0 + i * (T + gap), T, s, h));
     LOT_readout(g, cx0, y0 + colH + 5, cw, h);
-    LOT_powers(g, cx0, y0 + colH + 43, cw, bot, h);
+    LOT_powers(g, cx0, y0 + colH + 43 + LOT_readG(), cw, bot, h);
   } else if (pi === 1) {
     const side = wide && RL.ex, G = LOT_grid('bag:inv', 'bag:', BAG_MAX, cw, T, y0, side ? bot : bot - T - 4, wide ? 10 : 8), gx = cx0 + G.x0, gw = G.cols * G.S, by = y0 + G.vis * G.S + 4, sw = LOT_btnW(CAPS(TX('bag.sort')), 76), nc = h.bag.length >= BAG_MAX ? '#ff8a7a' : '#9a90b0';
     LOT_bagGrid(g, gx, y0, G.cols, G.vis, G.S, h, { kind: 'inv' }, G); if (G.max) LOT_gridBar(g, G, gx + gw);
     if (side) {   // (the gold, the count and SORT down the rail, under the tabs, where they fit: else under the bag, as upright)
-      const [rx, ry] = R[2], sy = ry + T + 6;
-      LOT_gold(g, rx, sy, h); E.font.text(g, NUM(h.bag.length) + ' / ' + NUM(BAG_MAX), rx, sy + 10, nc, { outline: false });
-      LOT_btn(g, rx, sy + 21, RL.RW, T, CAPS(TX('bag.sort')), () => LOT_sort(h), { key: 'sort' });
+      const [rx, ry] = R[2], sy = ry + T + 6, cy = sy + UI_lh(10);   // (a row's step each, grown where the letters are taller)
+      LOT_gold(g, rx, sy, h); E.font.text(g, ISO(NUM(h.bag.length) + ' / ' + NUM(BAG_MAX)), rx, cy, nc, { outline: false });
+      LOT_btn(g, rx, cy + UI_lh(11), RL.RW, T, CAPS(TX('bag.sort')), () => LOT_sort(h), { key: 'sort' });
     } else {
       LOT_gold(g, gx, by + 2, h);
-      E.font.text(g, NUM(h.bag.length) + ' / ' + NUM(BAG_MAX), gx + gw - sw - 6, by + 2, nc, { align: 'right', outline: false });
+      E.font.text(g, ISO(NUM(h.bag.length) + ' / ' + NUM(BAG_MAX)), gx + gw - sw - 6, by + 2, nc, { align: 'right', outline: false });
       LOT_btn(g, gx + gw - sw, by, sw, T, CAPS(TX('bag.sort')), () => LOT_sort(h), { key: 'sort' });
     }
-  } else LOT_drawStats(g, cx0, y0, cw, foot - y0 - 2, h, T, true);
+  } else LOT_drawStats(g, cx0, y0, cw, foot - LOT_footX() - y0 - 2, h, T, true);
   LOT_invFoot(g, x, w, foot, true);
   LOT_end(g);
 }
@@ -856,18 +891,27 @@ function LOT_sayUpdate(dt) { LOT_SAY.t += dt; for (const k in LOT_NPC) { const r
 const LOT_npcOf = svc => { const d = UI.data(svc); return d && d.npc ? d.npc : null; };
 function LOT_npcName(svc) { const n = LOT_npcOf(svc); return (n && n.S && n.S.name) || LOT_NPC[svc].name; }
 function LOT_npcRig(svc) { const n = LOT_npcOf(svc); if (n && n.rig) return n.rig; const D = LOT_NPC[svc]; if (!D._rig) { D._rig = new E.Humanoid(Object.assign({}, D.rig, { colors: Object.assign({}, D.rig.colors) })); D._rig.update(0, { x: 0, y: 0, facing: Math.PI / 2 }); } return D._rig; }
+/** the shopkeeper's balloon at lw wide (his header's width): its rows, their step, its height, and the header's height
+ *  hd: 42 in English (the portrait, the name, a balloon of up to three rows), taller where its rows need it (a longer
+ *  language's fourth row; where the letters are taller, three taller rows' room at least, so what is under it stays put
+ *  as he talks) */
+function LOT_balloon(svc, lw) {
+  const bw = lw - 41, text = LOT_SAY.svc === svc ? LOT_SAY.text : '', lines = E.font.wrap(text, bw - 8), lh = UI_lh(9), bh = Math.max(20, Math.max(lines.length, E.lang.big ? 3 : 0) * lh + 5);
+  return { text, lines, lh, bh, hd: Math.max(42, 10 + UI_up() + bh) };
+}
+const LOT_hdH = (svc, lw) => LOT_balloon(svc, lw).hd;
 /** the shopkeeper's portrait, name and a speech balloon that types its line (the mouth moves while it types) */
 function LOT_npcHeader(g, x, y, w, svc) {
   const D = LOT_NPC[svc], n = LOT_npcOf(svc), rig = LOT_npcRig(svc), name = LOT_npcName(svc), title = (n && n.S && n.S.title) || D.title, PS = 34;
   const typing = LOT_SAY.svc === svc && LOT_typed() < LOT_SAY.n; rig._talk = typing;
   rig.drawPortrait(g, x + 2, y + 2, PS, { zoom: 2.3, turn: .45, bg: D.bg, border: D.border });
   const nx = x + PS + 9; E.font.text(g, name, nx, y, GOLD, { outline: false, shadow: '#05040a' });
-  const tt = CAPS(title || ''), tf = UI_tfit(tt, x + w - nx - E.font.width(name) - 5, { outline: false }); E.font.text(g, tt, nx + E.font.width(name) + 5, y + (tf.font ? 2 : 0), '#9a90b0', tf);   // (the normal font on a TV)
-  const bx = nx - 2, by = y + 9, bw = x + w - bx, text = LOT_SAY.svc === svc ? LOT_SAY.text : '', lines = E.font.wrap(text, bw - 8).slice(0, 3), bh = Math.max(20, lines.length * 9 + 5);
+  const tt = CAPS(title || ''), tf = UI_tfit(tt, x + w - nx - E.font.width(name) - 5, { outline: false }); E.font.text(g, tt, nx + E.font.width(name) + 5, y + (tf.font && !E.lang.big ? 2 : 0), '#9a90b0', tf);   // (the normal font on a TV)
+  const bx = nx - 2, by = y + 9 + UI_up(), bw = x + w - bx, { text, lines, lh, bh } = LOT_balloon(svc, w);   // (every row of the line: the header grows for a fourth, LOT_balloon)
   E.ui.box(g, bx, by, bw, bh, { bg: ['#f4ecdc', '#d8ccb4'], border: '#3a2a3a', shadow: false });
   px.poly(g, [[bx + 1, by + 5], [bx - 4, by + 8], [bx + 1, by + 11]], '#3a2a3a'); px.poly(g, [[bx + 2, by + 6], [bx - 1, by + 8], [bx + 2, by + 10]], '#ece2d0');
   let left = LOT_typed();
-  lines.forEach((l, i) => { const P = E.lang.pieces(l, 'grapheme'), s = P.slice(0, Math.max(0, left)).join(''); left -= P.length + 1; if (s) E.font.text(g, s, bx + 4, by + 3 + i * 9, '#2a1a2a', { outline: false }); });
+  lines.forEach((l, i) => { const P = E.lang.pieces(l, 'grapheme'), s = P.slice(0, Math.max(0, left)).join(''); left -= P.length + 1; const [rx, ro] = UI_rtl(bx + 4, bw - 8, { outline: false }); if (s) E.font.text(g, s, rx, by + 3 + i * lh, '#2a1a2a', ro); });   // (right to left from the balloon's right edge)
   if (!typing && text && Math.floor(performance.now() / 400) % 2) px.rect(g, bx + bw - 7, by + bh - 5, 3, 2, '#6a5a6a');
 }
 /* prices follow the items' own value curve (itemValue), so no service turns a profit when the result is sold:
@@ -930,10 +974,10 @@ function LOT_matsRow(g, x, y, h, align = 'left') {
   const ws = items.map(([, n]) => 9 + E.font.width(fmt(n), f) + 4), W0 = ws.reduce((a, b) => a + b, 0);
   let xx = align === 'right' ? x - W0 : x;
   items.forEach(([k, n], i) => {
-    LOT_matIcon(g, k, xx, y - 1); E.font.text(g, fmt(n), xx + 9, y - (f.font ? 0 : 1), n ? '#e8e0f8' : '#5a5478', f);
+    LOT_matIcon(g, k, xx, y - 1 + UI_px(f)); E.font.text(g, fmt(n), xx + 9, y - (f.font ? 0 : 1), n ? '#e8e0f8' : '#5a5478', f);
     const tip = k === 'ess' ? [{ t: TX('stash.essences') + '  ' + NUM(n), c: '#ffb070' }, { t: TX('stash.essences_desc'), c: '#c8c0d8' }].concat(Object.entries(S.ess).filter(([, c]) => c > 0).slice(0, 8).map(([id, c]) => ({ t: (powerSpec(id) ? powerSpec(id).name : id) + (c > 1 ? '  x' + NUM(c) : ''), c: '#ff9a4a' })))
       : [{ t: LOT_MATS[k].name + '  ' + fmt(n), c: LOT_MATS[k].color }, { t: LOT_MATS[k].desc, c: '#c8c0d8' }];
-    LOT_hot(xx - 1, y - 2, ws[i], 9, { tip }); xx += ws[i];
+    LOT_hot(xx - 1, y - 2, ws[i], UI_lh(9, f), { tip }); xx += ws[i];
   });
   return W0;
 }
@@ -953,17 +997,17 @@ function LOT_payAll(h, gold, need, svc) { if (!LOT_afford(h, gold, need, svc)) r
  *  side, a tablet). o.tail: text kept whole after the label, which then gives way to the price (a name, shortened) */
 function LOT_costBtn(g, x, y, w, BH, label, gold, need, h, fn, o = {}) {
   LOT_btn(g, x, y, w, BH, '', fn, o);
-  const S = LOT_stash(h), dis = o.disabled, ty = y + Math.round((BH - 7) / 2), cost = !dis || o.showCost;
-  let xx = x + w - 5; const f = UI_tv() || UI_tall() ? { outline: false } : { font: 'tiny', outline: false }, fy = ty + (f.font ? 1 : 0);   // (the price in the normal font on a TV and held upright)
+  const S = LOT_stash(h), dis = o.disabled, ty = UI_ty(y, BH), cost = !dis || o.showCost, io = UI_px();   // (io: where the pixel font's letters start in a taller row: the icons beside them)
+  let xx = x + w - 5; const f = UI_tv() || UI_tall() ? { outline: false } : { font: 'tiny', outline: false }, fy = ty + (f.font && !E.lang.big ? 1 : 0);   // (the price in the normal font on a TV and held upright)
   // where the price begins (as it is drawn below, from the right), and the wording that ends 3 px short of it
   let px0 = xx; if (cost) { if (need && need.ess && o.gain) px0 -= 12; for (const k of LOT_MAT_IDS) if (need && need[k]) px0 -= E.font.width((o.gain ? '+' : '') + NUM(need[k]), f) + 13; if (gold) px0 -= E.font.width(fmt(gold), f) + 6; }
   const L = [].concat(label), tl = o.tail || '', fit = 'tail' in o, room = px0 - 3 - x - 5 - E.font.width(tl);
   const lb = (L.find(q => E.font.width(q) <= room) || (fit ? LOT_fit(L[L.length - 1], room) : L[L.length - 1])) + tl;
   E.font.text(g, lb, x + 5, ty, dis ? '#6a6488' : '#e8e0f8', { outline: false, shadow: '#05040a' });
   if (!cost) return;
-  if (need && need.ess && o.gain) { xx -= 7; LOT_matIcon(g, 'ess', xx, ty); xx -= 5; }
-  for (const k of LOT_MAT_IDS.slice().reverse()) if (need && need[k]) { const s = (o.gain ? '+' : '') + NUM(need[k]), sw = E.font.width(s, f); xx -= sw; E.font.text(g, s, xx, fy, o.gain ? '#a8f0b0' : (S.mats[k] || 0) >= need[k] ? '#e8e0f8' : '#ff7a6a', f); xx -= 9; LOT_matIcon(g, k, xx, ty); xx -= 4; }
-  if (gold) { const s = fmt(gold), sw = E.font.width(s, f); xx -= sw; E.font.text(g, s, xx, fy, h.gold >= gold ? GOLD : '#ff7a6a', f); xx -= 6; LOT_coin(g, xx, ty + 1, true); }
+  if (need && need.ess && o.gain) { xx -= 7; LOT_matIcon(g, 'ess', xx, ty + io); xx -= 5; }
+  for (const k of LOT_MAT_IDS.slice().reverse()) if (need && need[k]) { const s = (o.gain ? '+' : '') + NUM(need[k]), sw = E.font.width(s, f); xx -= sw; E.font.text(g, s, xx, fy, o.gain ? '#a8f0b0' : (S.mats[k] || 0) >= need[k] ? '#e8e0f8' : '#ff7a6a', f); xx -= 9; LOT_matIcon(g, k, xx, ty + io); xx -= 4; }
+  if (gold) { const s = fmt(gold), sw = E.font.width(s, f); xx -= sw; E.font.text(g, s, xx, fy, h.gold >= gold ? GOLD : '#ff7a6a', f); xx -= 6; LOT_coin(g, xx, ty + 1 + io, true); }
 }
 /** salvage at the forge: materials (and a legendary's essence), never gold; rares and better ask twice */
 function LOT_salvage(h, it, at) {
@@ -986,12 +1030,13 @@ function LOT_salvage(h, it, at) {
  *  side): up to ten columns, and what he wears in one row of ten, the bag's count at its end, where that fits the width.
  *  Returns the bag's foot */
 function LOT_shopBag(g, x, y, w, bottom, h, mode, worn, mats, T = 0, pg = false) {
+  const F = UI.frame, xr = TOUCH.el && F.barB > y - 2 && F.barL > x && x + w > F.barL - 4 ? F.barL - 4 : x + w;   // (the gold's right edge, clear of the touch bar's Back over the panel's top corner)
   const cnt = NUM(h.bag.length) + '/' + NUM(BAG_MAX), cc = h.bag.length >= BAG_MAX ? '#ff8a7a' : '#6a6488', yb = CAPS(TX('bag.your_bag')), wn = CAPS(TX('bag.worn'));
-  const bagLabel = yy => { const o = LOT_rf(yb + ' ' + cnt, w / 2); E.font.text(g, yb, x, yy, '#9a90b0', o); E.font.text(g, cnt, x + (o.font ? Math.max(38, E.font.width(yb, o) + 6) : E.font.width(yb + ' ') + 3), yy, cc, o); };
+  const lu = UI_up(LOT_rf(yb + ' ' + cnt, w / 2)), bagLabel = yy => { const o = LOT_rf(yb + ' ' + cnt, w / 2); E.font.text(g, yb, x, yy, '#9a90b0', o); E.font.text(g, cnt, x + (o.font ? Math.max(38, E.font.width(yb, o) + 6) : E.font.width(yb + ' ') + 3), yy, cc, o); };
   const wornCell = (s, cx, cy, S) => { const it = h.gear[s]; LOT_itemCell(g, cx, cy, S - 1, it, { key: 'worn:' + s, sel: mode.sel && mode.sel === it, seam: 1, click: () => mode.select(it), alt: null, drop: T => { if (T && T.kind === 'anvil') mode.select(it); }, tipO: { equipped: true, hint: [LOT_hints(h, mode.kind)[0]] } }); if (!it) drawItemIconEx(g, LOT_ghost(s), cx + Math.floor((S - 17) / 2), cy + Math.floor((S - 17) / 2), 1, { alpha: .35, anim: false }); };
-  let gy = y + 9;
+  let gy = y + 9 + lu;   // (lu: the label's row's growth where the letters are taller)
   if (pg) {   // a page of its own: the gold and the materials at the right of the first line, then what he wears (two rows of five, the bag's count beside) or the bag's label
-    LOT_gold(g, x + w, y, h, 'right'); if (mats) LOT_matsRow(g, x + w - E.font.width(fmt(h.gold)) - 14, y + 1, h, 'right');
+    LOT_gold(g, xr, y, h, 'right'); if (mats) LOT_matsRow(g, xr - E.font.width(fmt(h.gold)) - 14, y + 1, h, 'right');
     const one = pg === 'wide' && 10 * T + 24 <= w;   // (on its side: what he wears in one row of ten, where it fits)
     if (worn && one) {
       E.font.text(g, wn, x, y + 1, '#9a90b0', LOT_rf(wn, 30));
@@ -1005,7 +1050,7 @@ function LOT_shopBag(g, x, y, w, bottom, h, mode, worn, mats, T = 0, pg = false)
       const ix = x + 5 * T + 6, bo = LOT_rf(yb + ' ' + cnt, x + w - ix), cw = E.font.width(cnt, bo), ly = y + 11 + 2 * T - (bo.font ? 7 : 9);
       E.font.text(g, cnt, x + w, ly, cc, Object.assign({ align: 'right' }, bo)); E.font.text(g, yb, x + w - cw - (bo.font ? 4 : 6), ly, '#9a90b0', Object.assign({ align: 'right' }, bo));
       gy = y + 15 + 2 * T;
-    } else { bagLabel(y + 1); gy = y + 11; }
+    } else { bagLabel(y + 1); gy = y + 11 + lu; }
     const G = LOT_grid('bag:' + mode.kind, 'bag:', BAG_MAX, w, T, gy, bottom, pg === 'wide' ? 10 : 8), gx = x + G.x0;
     LOT_bagGrid(g, gx, gy, G.cols, G.vis, G.S, h, mode, G); if (G.max) LOT_gridBar(g, G, gx + G.cols * G.S);
     return gy + G.vis * G.S;
@@ -1013,20 +1058,20 @@ function LOT_shopBag(g, x, y, w, bottom, h, mode, worn, mats, T = 0, pg = false)
   if (T && worn) {   // a finger's: two rows of five, and beside them the gold, the materials and the bag's count
     SLOTS.forEach((s, i) => wornCell(s, x + (i % 5) * T, y + Math.floor(i / 5) * T, T));
     const ix = x + 5 * T + 6, bo = LOT_rf(yb + ' ' + cnt, x + w - ix), cw = E.font.width(cnt, bo), ly = y + 2 * T - (bo.font ? 7 : 9);
-    E.font.text(g, wn, ix, y + 1, '#9a90b0', LOT_rf(wn, 30)); LOT_gold(g, x + w, y + 1, h, 'right');
+    E.font.text(g, wn, ix, y + 1, '#9a90b0', LOT_rf(wn, 30)); LOT_gold(g, xr, y + 1, h, 'right');
     if (mats) LOT_matsRow(g, x + w, y + T - 3, h, 'right');
     E.font.text(g, cnt, x + w, ly, cc, Object.assign({ align: 'right' }, bo)); E.font.text(g, yb, x + w - cw - (bo.font ? 4 : 6), ly, '#9a90b0', Object.assign({ align: 'right' }, bo));
     gy = y + 2 * T + 4;
   } else {
-    LOT_gold(g, x + w, y - 1, h, 'right');
-    if (mats) LOT_matsRow(g, x + w - E.font.width(fmt(h.gold)) - 14, y, h, 'right');
+    LOT_gold(g, xr, y - 1, h, 'right');
+    if (mats) LOT_matsRow(g, xr - E.font.width(fmt(h.gold)) - 14, y, h, 'right');
     if (worn) {
       E.font.text(g, wn, x, y, '#9a90b0', LOT_rf(wn, 30));
       const WS = clamp(Math.floor(w / 10), 14, 19);
       SLOTS.forEach((s, i) => wornCell(s, x + i * WS, gy, WS));
       gy += WS + 3; px.rect(g, x, gy, w, 1, '#3a3050'); gy += 3;   // a rule between what he wears and what he carries
-      bagLabel(gy); gy += 9;
-    } else { bagLabel(y); if (T) gy = y + 10; }
+      bagLabel(gy); gy += 9 + lu;
+    } else { bagLabel(y); if (T) gy = y + 10 + lu; }
   }
   const cols = 8, rows = 5, CS = T ? Math.max(16, Math.min(LOT_bagCS(T, w), Math.floor((bottom - gy) / rows))) : clamp(Math.min(Math.floor(w / cols), Math.floor((bottom - gy) / rows)), 14, 24);
   LOT_bagGrid(g, x + Math.floor((w - CS * cols) / 2), gy, cols, rows, CS, h, mode);
@@ -1082,10 +1127,10 @@ LOT_PANELS.vendor = { get title() { return CAPS(TX('vendor.title', { name: LOT_n
     // held upright the counter (tabs, stock) stands over the bag, full width; T: a finger's size (upright, or touch)
     const fit = LOT_tallOf(LOT_NEED.vendor), wT = !fit && LOT_wide('vendor'); if (fit && fit.paged) return LOT_vendorPaged(g, x, y, w, hh, h, fit.T);
     if (wT) return LOT_vendorPaged(g, x, y, w, hh, h, wT, true);   // (on its side, where the layout below would not hold a finger)
-    const tall = !!fit, T = fit ? fit.T : LOT_F(), pad = 7, top = y + 19, foot = y + hh - 10;
+    const tall = !!fit, T = fit ? fit.T : LOT_F(), pad = 7, top = y + 19, foot = y + hh - 10 - LOT_fu();
     const lw = tall ? w - pad * 2 : Math.floor((w - pad * 2 - 8) * .5), rx = tall ? x + pad : x + pad + lw + 8, rw = x + w - pad - rx;
     LOT_npcHeader(g, x + pad, top, lw, 'vendor');
-    const ty = top + 42, T0 = LOT_SHOP.tab, th = Math.max(12, T), tb = tall || UI_tv() ? Math.floor((lw - 4) / 3) : 0;   // (held upright and on a TV: three even tabs across, room for the normal font)
+    const ty = top + LOT_hdH('vendor', lw), T0 = LOT_SHOP.tab, th = UI_bh(Math.max(12, T)), tb = tall || UI_tv() ? Math.floor((lw - 4) / 3) : 0;   // (held upright and on a TV: three even tabs across, room for the normal font)
     const [l0, l1, l2] = LOT_VTABS.map(k => CAPS(TX('vendor.tab.' + k))), w0 = tb || LOT_tabW(l0, 34), w1 = tb || LOT_tabW(l1, 50), w2 = tb || LOT_tabW(l2, 44);   // (as wide as they were, or as their words need)
     LOT_tabBtn(g, x + pad, ty, w0, l0, T0 === 'buy', () => { LOT_SHOP.tab = 'buy'; }, 'buy', th);
     LOT_tabBtn(g, x + pad + w0 + 2, ty, w1, l1, T0 === 'buyback', () => { LOT_SHOP.tab = 'buyback'; }, 'buyback', th);
@@ -1094,14 +1139,14 @@ LOT_PANELS.vendor = { get title() { return CAPS(TX('vendor.title', { name: LOT_n
     if (LOT_UI.active) LOT_UI.targets.push({ x: x + pad, y: ay, w: lw, h: ah, kind: 'sell' });   // drag an item here to sell it
     E.ui.box(g, x + pad, ay, lw, ah, { bg: ['#16122a', '#0a0812'], border: '#3a3050', shadow: false });
     if (T0 === 'gamble') LOT_gambleArea(g, x + pad, ay, lw, ah, h, T); else LOT_stock(g, x + pad, ay, lw, ah, h, T, tall || UI_tv());
-    LOT_shopBag(g, rx, tall ? ay + ah + 6 : top, rw, tall ? y + hh - LOT_footR() : foot - 4, h, { kind: 'vendor' }, false, false, T);
+    LOT_shopBag(g, rx, tall ? ay + ah + 6 : top, rw, tall ? y + hh - LOT_footR() : Math.min(foot - 4 - LOT_footX(), LOT_popTop(y, hh, T)), h, { kind: 'vendor' }, false, false, T);
     LOT_vendFoot(g, x, w, foot);
     LOT_end(g);
   } };
 /** Cobb's footer: what each device does */
 function LOT_vendFoot(g, x, w, foot) {
   const F = (...a) => CAPS(TXS(...a)), fs = LOT_footTV(LOT_foot(F('vendor.foot.buy.mouse', ['vendor.foot.sell.mouse', { name: LOT_npcName('vendor') }], 'vendor.foot.tabs.mouse'), F('vendor.foot.buy.pad', 'vendor.foot.sell.pad', 'bag.foot.tabs', 'bag.foot.back'), F('vendor.foot.buy.touch', 'vendor.foot.sell.touch')), w - 14);   // (a TV: the normal font, the hints that won't fit dropped)
-  E.font.text(g, fs, x + w / 2, foot + 1, '#5a5478', LOT_rf(fs, w - 14, { align: 'center' }));
+  LOT_footRows(g, x, w, foot, fs, LOT_rf(fs, w - 14, { align: 'center' }));
 }
 /** Cobb's stock (buy) or what he sells back, in the counter's box at bx, ay: cols to a row (six; nine on a phone on its
  *  side), each with its price under it (big: the normal font on a TV and held upright, where it fits its column) */
@@ -1115,21 +1160,21 @@ function LOT_stock(g, bx, ay, lw, ah, h, T, big, cols = 6) {
       drop: T => { if (T && T.kind === 'bag') LOT_buy(h, it, list, price, [cx, cy], T.i); },
       tipO: { price: { t: CAPS(TX(T0 === 'buy' ? 'vendor.price.buy' : 'vendor.price.buyback', { gold: fmt(price) })), c: can ? GOLD : '#ff7a6a' }, hint: [{ t: LOT_foot(CAPS(TX('vendor.hint.mouse')), CAPS(TX('vendor.hint.pad')), CAPS(TX('vendor.hint.touch'))), c: '#8a80a8' }] } });
     const ps = LOT_tvGold(price, pitch - 9), pf = LOT_rf(ps, pitch - 9), pw0 = E.font.width(ps, pf) + 6, px0 = cx + Math.max(CS - pitch, Math.floor((CS - 1 - pw0) / 2)), py = cy + CS + (pf.font ? 1 : 2);   // (on a TV 8.3K or 455K where the whole price won't fit: the tooltip has it whole)
-    LOT_coin(g, px0, py + (pf.font ? 0 : 1), true); E.font.text(g, ps, px0 + 6, py, can ? GOLD : '#a04a4a', pf);
+    LOT_coin(g, px0, py + (pf.font ? 0 : 1), true); E.font.text(g, ps, px0 + 6, py - UI_nm(ps, pf), can ? GOLD : '#a04a4a', pf);   // (a number keeps its place in a taller row: UI_nm)
   }
 }
 /** Cobb's in pages: BUY, BUY BACK and GAMBLE are the counter (his portrait over it), BAG the bag, where a tap on an item
  *  pops up SELL; the counter has no pop-up, so it runs down to the hint line. wide: a phone on its side (LOT_wide), the
  *  tabs down the rail, the stock in nine columns (two rows) */
 function LOT_vendorPaged(g, x, y, w, hh, h, T, wide = false) {
-  LOT_UI.pg = true; const pad = 7, x0 = x + pad, RL = wide && LOT_railAt(x, y, w, hh, T, 4, 15), lw = wide ? RL.x - x - 13 : w - 2 * pad, foot = y + hh - 10, y0 = wide ? y + 20 : y + 23 + T, pi = LOT_vendPage();
+  LOT_UI.pg = true; const pad = 7, x0 = x + pad, RL = wide && LOT_railAt(x, y, w, hh, T, 4, 15), lw = wide ? RL.x - x - 13 : w - 2 * pad, foot = y + hh - 10 - LOT_fu(), y0 = wide ? y + 20 : y + 23 + T, pi = LOT_vendPage();
   const R = LOT_tabs(g, x, y, w, T, RL, LOT_VTABS.map(k => CAPS(TX('vendor.tab.' + k))).concat(CAPS(TX('bag.tab.bag'))), pi, LOT_vendGo, ['buy', 'buyback', 'gamble', 'vbag']);
   if (pi === 3) LOT_shopBag(g, x0, y0, lw, y + hh - LOT_footR(), h, { kind: 'vendor' }, false, false, T, wide ? 'wide' : true);
   else {
     if (wide && RL.ex) LOT_gold(g, R[3][0], R[3][1] + T + 6, h);   // (on its side his prices have the gold beside them, on the rail; where it won't fit there, at the right of his name)
     else if (wide) LOT_gold(g, x0 + lw, y0, h, 'right');
     LOT_npcHeader(g, x0, y0, lw, 'vendor');
-    const ay = y0 + 42, ah = foot - 3 - ay;
+    const ay = y0 + LOT_hdH('vendor', lw), ah = foot - 3 - ay;
     if (LOT_UI.active) LOT_UI.targets.push({ x: x0, y: ay, w: lw, h: ah, kind: 'sell' });
     E.ui.box(g, x0, ay, lw, ah, { bg: ['#16122a', '#0a0812'], border: '#3a3050', shadow: false });
     if (pi === 2) LOT_gambleArea(g, x0, ay, lw, ah, h, T); else LOT_stock(g, x0, ay, lw, ah, h, T, !wide, wide ? 9 : 6);
@@ -1199,20 +1244,21 @@ LOT_PANELS.smith = { get title() { return CAPS(TX('smith.title', { name: LOT_npc
     // held upright the anvil and its three services stand over the bag, full width; T: a finger's size (upright, or touch)
     const fit = LOT_tallOf(LOT_NEED.smith), wT = !fit && LOT_wide('smith'); if (fit && fit.paged) return LOT_smithPaged(g, x, y, w, hh, h, fit.T);
     if (wT) return LOT_smithPaged(g, x, y, w, hh, h, wT, true);   // (on its side, where the layout below would not hold a finger)
-    const tall = !!fit, T = fit ? fit.T : LOT_F(), pad = 7, top = y + 19, foot = y + hh - 10, it = LOT_SMITH.sel;
+    const tall = !!fit, T = fit ? fit.T : LOT_F(), pad = 7, top = y + 19, foot = y + hh - 10 - LOT_fu(), it = LOT_SMITH.sel;
     const lw = tall ? w - pad * 2 : Math.floor((w - pad * 2 - 8) * .5), rx = tall ? x + pad : x + pad + lw + 8, rw = x + w - pad - rx;
     LOT_npcHeader(g, x + pad, top, lw, 'smith');
     // the anvil (a touch screen on its side: lower, so the three services fit a finger's size under it)
-    const ay = top + 42, ah = tall ? 66 : T ? clamp(hh - 98 - 3 * Math.max(13, T), 32, 44) : hh >= 250 ? 66 : hh >= 226 ? 58 : 52, BH = Math.max(13, T);   // (on its side the anvil gives up what the three finger-tall buttons and the foot's line need)
+    const ay = top + LOT_hdH('smith', lw), BH = UI_bh(Math.max(13, T)), ah0 = tall ? 66 : T ? clamp(hh - 98 - 3 * Math.max(13, T), 32, 44) : hh >= 250 ? 66 : hh >= 226 ? 58 : 52;   // (on its side the anvil gives up what the three finger-tall buttons and the foot's line need)
+    const ah = tall || !(E.lang.big || LOT_footX()) ? ah0 : Math.min(ah0, Math.max(32, foot - 2 - LOT_footX() - ay - 30 - 3 * BH));   // (and, where a taller header and footer leave less, what the name and the three services over the foot's rows need)
     const by = LOT_forge(g, x + pad, ay, lw, ah, h, T, tall ? 58 : 30);
-    LOT_shopBag(g, rx, tall ? by + BH + 4 : top, rw, tall ? y + hh - LOT_footR() : foot - (T ? 2 : 4), h, { kind: 'smith', sel: it, select: LOT_SMITH.select }, true, true, T);
+    LOT_shopBag(g, rx, tall ? by + BH + 4 : top, rw, tall ? y + hh - LOT_footR() : Math.min(foot - (T ? 2 : 4) - LOT_footX(), LOT_popTop(y, hh, T)), h, { kind: 'smith', sel: it, select: LOT_SMITH.select }, true, true, T);
     LOT_smithFoot(g, x, w, foot);
     LOT_end(g);
   } };
 /** the forge's footer: what each device does */
 function LOT_smithFoot(g, x, w, foot) {
   const F = (...a) => CAPS(TXS(...a)), fs = LOT_footTV(LOT_foot(F('smith.foot.anvil.mouse', 'smith.foot.salvage.mouse'), F('smith.foot.anvil.pad', 'smith.foot.salvage.pad', 'bag.foot.back'), F('smith.foot.tap.touch')), w - 14);   // (a TV: the normal font, the hints that won't fit dropped)
-  E.font.text(g, fs, x + w / 2, foot + 1, '#5a5478', LOT_rf(fs, w - 14, { align: 'center' }));
+  LOT_footRows(g, x, w, foot, fs, LOT_rf(fs, w - 14, { align: 'center' }));
 }
 /** Harrow's forge in pages: ANVIL (his portrait, the anvil, the three services) and BAG (what he wears and the bag: an item
  *  put on the anvil brings the ANVIL page back, and a tap on the empty anvil turns to the bag). wide: a phone on its side
@@ -1220,18 +1266,18 @@ function LOT_smithFoot(g, x, w, foot) {
  *  name and the three services on the right */
 const LOT_smithTurn = (d, wrap, dry) => LOT_turn(2, LOT_SMITH.page || 0, d, wrap, i => { LOT_SMITH.page = i; }, dry);
 function LOT_smithPaged(g, x, y, w, hh, h, T, wide = false) {
-  LOT_UI.pg = true; const pad = 7, x0 = x + pad, RL = wide && LOT_railAt(x, y, w, hh, T, 2), lw = wide ? RL.x - x - 13 : w - 2 * pad, foot = y + hh - 10, y0 = wide ? y + 20 : y + 23 + T, it = LOT_SMITH.sel, pi = LOT_SMITH.page || 0;
+  LOT_UI.pg = true; const pad = 7, x0 = x + pad, RL = wide && LOT_railAt(x, y, w, hh, T, 2), lw = wide ? RL.x - x - 13 : w - 2 * pad, foot = y + hh - 10 - LOT_fu(), y0 = wide ? y + 20 : y + 23 + T, it = LOT_SMITH.sel, pi = LOT_SMITH.page || 0;
   LOT_tabs(g, x, y, w, T, RL, [CAPS(TX('smith.tab.anvil')), CAPS(TX('bag.tab.bag'))], pi, i => { LOT_SMITH.page = i; }, ['anvil', 'mbag']);
   if (pi) LOT_shopBag(g, x0, y0, lw, y + hh - LOT_footR(), h, { kind: 'smith', sel: it, select: q => { LOT_SMITH.select(q); if (q) LOT_SMITH.page = 0; } }, true, true, T, wide ? 'wide' : true);
   else if (wide) {   // (his portrait across the top, the anvil under it on the left and what he has to pay with, the services beside)
-    const aw = Math.floor((lw - 8) / 2), ay = y0 + 42, ah = clamp(foot - 3 - ay, 40, 66), sw = lw - aw - 8;
+    const aw = Math.floor((lw - 8) / 2), ay = y0 + LOT_hdH('smith', lw), ah = clamp(foot - 3 - ay, 40, 66), sw = lw - aw - 8;
     LOT_npcHeader(g, x0, y0, lw, 'smith');
     if (!it) LOT_hot(x0, ay, aw, ah, LOT_act('anvil', () => { LOT_SMITH.page = 1; sfx('select', { vol: .4 }); }));
     LOT_forge(g, x0, ay, aw, ah, h, T, Math.floor(sw / 6), [x0 + aw + 8, ay, sw]);
     LOT_wallet(g, x0, ay + ah + 6, h);
   } else {   // (the anvil as tall as the page spares, up to its own 66)
     LOT_npcHeader(g, x0, y0, lw, 'smith');
-    const ay = y0 + 42, ah = clamp(foot - 3 - ay - 21 - 3 * (T + 3), 40, 66);
+    const ay = y0 + LOT_hdH('smith', lw), ah = clamp(foot - 3 - ay - 21 - 3 * (T + 3), 40, 66);
     if (!it) LOT_hot(x0, ay, lw, ah, LOT_act('anvil', () => { LOT_SMITH.page = 1; sfx('select', { vol: .4 }); }));
     LOT_forge(g, x0, ay, lw, ah, h, T, Math.floor(lw / 6));
   }
@@ -1252,13 +1298,16 @@ function LOT_forge(g, bx, ay, lw, ah, h, T, nc, sv) {
     drawItemIconEx(g, it, ix, iy, 2);
     if (LOT_SMITH.flash > 0) px.blend(g, LOT_SMITH.flash / .15, 'add', () => px.ell(g, icx, iy + 16, 16, 16, '#fff0c0'));
     const over = LOT_hot(ix, iy, 32, 32, {}); if (over && !UI.keyNav) LOT_UI.tip = { it, anchor: [ix, iy, 32, 32], o: { equipped: !!LOT_worn(h, it), compare: false } };
-  } else { const s = CAPS(TX('smith.pick')), hw = E.font.width(s, UI_tv() ? {} : { font: 'tiny' }) / 2; E.font.text(g, s, clamp(icx, bx + 4 + hw, bx + lw - 4 - hw), ay + 8, '#c89a6a', LOT_rf(s, lw - 8, { align: 'center', outline: '#0c0806' })); }   // (kept inside the box, on a TV and in a narrow one: the anvil stands left of its middle)
+  } else {   // (kept inside the box, on a TV and in a narrow one: the anvil stands left of its middle; on two rows where one won't hold it)
+    const s = CAPS(TX('smith.pick')), f = LOT_rf(s, lw - 8, { align: 'center', outline: '#0c0806' }), L = E.font.width(s, f) <= lw - 8 ? [s] : E.font.wrap(s, lw - 8, f);
+    L.forEach((l, i) => { const hw = E.font.width(l, f) / 2; E.font.text(g, l, clamp(icx, bx + 4 + hw, bx + lw - 4 - hw), ay + 8 + i * UI_lh(7, f), '#c89a6a', f); });
+  }
   // the name and the three services
   const [sx, sy, sw] = sv || [bx, ay + ah + 3, lw], scx = sv ? sx + Math.round(sw / 2) : cx;
   let by = sy;
   if (it) { const lv = CAPS(TX('smith.level', { level: NUM(it.ilvl) }) + (LOT_worn(h, it) ? '  •  ' + TX('bag.worn') : '')); E.font.text(g, LOT_fit(it.name, Math.min(sw, nc * 6)), scx, by, RARITY[it.rarity].color, { align: 'center', outline: false, shadow: '#05040a' }); E.font.text(g, lv, scx, by + 9, '#8a80a8', LOT_rf(lv, sw, { align: 'center' })); }
   by += 18;
-  const bw = sw, d = Math.max(1, h.maxDepth || 1), uniq = it && it.rarity === 4, BH = Math.max(13, T);
+  const bw = sw, d = Math.max(1, h.maxDepth || 1), uniq = it && it.rarity === 4, BH = UI_bh(Math.max(13, T));
   const rc = it && !uniq && it.rarity >= 1 ? LOT_COST.reforge(it) : 0, tc = it && it.ilvl < d ? LOT_COST.temper(it, d) : 0, rm = it ? LOT_MATCOST.reforge(it) : null, tm = it && it.ilvl < d ? LOT_MATCOST.temper(it, d) : null;
   LOT_costBtn(g, sx, by, bw, BH, CAPS(TX(it && uniq ? 'smith.reforge.unique' : it && it.rarity < 1 ? 'smith.reforge.common' : 'smith.reforge')), rc, rm, h, () => {
     if (!it) return LOT_say('smith', 'pick'); if (uniq) return LOT_say('smith', 'unique'); if (it.rarity < 1) return;
@@ -1366,22 +1415,22 @@ LOT_PANELS.mystic = { get title() { return CAPS(TX('mystic.title', { name: LOT_n
     // while an item is on the altar its lines (or the essences) take the bag's place; '◂ YOUR BAG' (or ○) brings it back
     const fit = LOT_tallOf(LOT_NEED.mystic), wT = !fit && LOT_wide('mystic'); if (fit && fit.paged) return LOT_mystPaged(g, x, y, w, hh, h, fit.T);
     if (wT) return LOT_mystPaged(g, x, y, w, hh, h, wT, true);   // (on its side, where the layout below would not hold a finger)
-    const tall = !!fit, T = fit ? fit.T : LOT_F(), pad = 7, top = y + 19, foot = y + hh - 10, it = LOT_MYST.sel;
+    const tall = !!fit, T = fit ? fit.T : LOT_F(), pad = 7, top = y + 19, foot = y + hh - 10 - LOT_fu(), it = LOT_MYST.sel;
     const lw = tall ? w - pad * 2 : Math.floor((w - pad * 2 - 8) * .5), rx = tall ? x + pad : x + pad + lw + 8, rw = x + w - pad - rx;
     LOT_npcHeader(g, x + pad, top, lw, 'mystic');
-    const ay = top + 42, ah = tall ? 44 : hh >= 226 ? 40 : 34, ax = x + pad, BH = Math.max(13, T), by = T ? ay + ah + 4 : foot - 3 * (BH + 3);   // (transmute, imprint and respec: at the foot of the column, or (a finger's) under the altar)
+    const ay = top + LOT_hdH('mystic', lw), ah = (tall ? 44 : hh >= 226 ? 40 : 34) + 2 * UI_up(), ax = x + pad,   /* (the altar's words' rows grow where the letters are taller) */ BH = UI_bh(Math.max(13, T)), by = T ? ay + ah + 4 : foot - 3 * (BH + 3);   // (transmute, imprint and respec: at the foot of the column, or (a finger's) under the altar)
     const [ox, oy] = LOT_altar(g, ax, ay, lw, ah, h, T, by);
     // the item's lines: under the altar (landscape), or in the bag's place (a finger's); the bag beside, or under
     const mode = { kind: 'mystic', sel: it, select: LOT_MYST.select };
     if (!T) { if (it) LOT_altarLines(g, ax, ay + ah + 3, lw, foot - 3 * (BH + 3) - 1, it, h, ox, oy, 0); LOT_shopBag(g, rx, top, rw, foot - 4, h, mode, true, true); }
-    else { const ry = tall ? by + 3 * (BH + 3) + 1 : top, rb = tall ? y + hh - LOT_footR() : foot - 2; if (it) LOT_altarLines(g, rx, ry, rw, rb, it, h, ox, oy, T); else LOT_shopBag(g, rx, ry, rw, rb, h, mode, true, true, T); }
+    else { const ry = tall ? by + 3 * (BH + 3) + 1 : top, rb = tall ? y + hh - LOT_footR() : Math.min(foot - 2 - LOT_footX(), LOT_popTop(y, hh, T)); if (it) LOT_altarLines(g, rx, ry, rw, rb, it, h, ox, oy, T); else LOT_shopBag(g, rx, ry, rw, rb, h, mode, true, true, T); }
     LOT_mystFoot(g, x, w, foot, it, T);
     LOT_end(g);
   } };
 /** the altar's footer: what each device does (a finger's, with an item on the altar: what its lines do) */
 function LOT_mystFoot(g, x, w, foot, it, T) {
   const F = (...a) => CAPS(TXS(...a)), fs = LOT_footTV(LOT_foot(F('mystic.foot.altar.mouse'), F('mystic.foot.altar.pad', 'bag.foot.back'), it && T ? (LOT_MYST.imp ? F('mystic.foot.imprint.touch') : F('mystic.foot.enchant.touch', 'mystic.foot.another.touch')) : F('mystic.foot.tap.touch')), w - 14);   // (a TV: the normal font, the hints that won't fit dropped)
-  E.font.text(g, fs, x + w / 2, foot + 1, '#5a5478', LOT_rf(fs, w - 14, { align: 'center' }));
+  LOT_footRows(g, x, w, foot, fs, LOT_rf(fs, w - 14, { align: 'center' }));
 }
 /** Seren's altar in pages: ALTAR (her portrait, the altar, its three services) and the bag, whose page holds the lines of
  *  what lies on the altar while something does (ENCHANT; IMPRINT while she waits for a power), as the bag's place does
@@ -1391,7 +1440,7 @@ function LOT_mystFoot(g, x, w, foot, it, T) {
  *  won't hold them */
 const LOT_mystTurn = (d, wrap, dry) => LOT_turn(2, LOT_MYST.page || 0, d, wrap, i => { LOT_MYST.page = i; }, dry);
 function LOT_mystPaged(g, x, y, w, hh, h, T, wide = false) {
-  LOT_UI.pg = true; const pad = 7, x0 = x + pad, RL = wide && LOT_railAt(x, y, w, hh, T, 2), lw = wide ? RL.x - x - 13 : w - 2 * pad, foot = y + hh - 10, y0 = wide ? y + 20 : y + 23 + T, it = LOT_MYST.sel, pi = LOT_MYST.page || 0, ay = y0 + 42, ox = x0 + 22, oy = ay + 22;
+  LOT_UI.pg = true; const pad = 7, x0 = x + pad, RL = wide && LOT_railAt(x, y, w, hh, T, 2), lw = wide ? RL.x - x - 13 : w - 2 * pad, foot = y + hh - 10 - LOT_fu(), y0 = wide ? y + 20 : y + 23 + T, it = LOT_MYST.sel, pi = LOT_MYST.page || 0, ay = y0 + LOT_hdH('mystic', lw), ox = x0 + 22, oy = ay + 22;
   const aw = wide ? Math.floor((lw - 8) * .45) : lw;   // (the altar's width: on its side the services stand beside it, under her portrait, with room for TRANSMUTE (RARE IS THE LIMIT))
   LOT_tabs(g, x, y, w, T, RL, [CAPS(TX('mystic.tab.altar')), CAPS(TX(LOT_MYST.imp ? 'mystic.tab.imprint' : it ? 'mystic.tab.enchant' : 'bag.tab.bag'))], pi, i => { LOT_MYST.page = i; }, ['altar', 'mbag']);
   if (pi && it) LOT_altarLines(g, x0, y0, lw, foot - 3, it, h, ox, oy, T, wide);
@@ -1409,7 +1458,7 @@ function LOT_mystPaged(g, x, y, w, hh, h, T, wide = false) {
  *  three services (transmute, imprint, respec) from by down, BH = a finger T tall (13 at least), bw wide from bx (under
  *  it; beside it on a phone on its side). onImp: after IMPRINT is pressed. Returns the orb's [x, y] */
 function LOT_altar(g, ax, ay, lw, ah, h, T, by, onImp, bx = ax, bw = lw) {
-  const it = LOT_MYST.sel, t = performance.now() / 1000, BH = Math.max(13, T);
+  const it = LOT_MYST.sel, t = performance.now() / 1000, BH = UI_bh(Math.max(13, T));
   if (LOT_UI.active) LOT_UI.targets.push({ x: ax, y: ay, w: lw, h: ah, kind: 'anvil' });
   E.ui.box(g, ax, ay, lw, ah, { bg: ['#1a1030', '#08060e'], border: '#4a2a6a', shadow: false });
   const ox = ax + 22, oy = ay + ah / 2, pul = .5 + .5 * Math.sin(t * 2);
@@ -1419,14 +1468,14 @@ function LOT_altar(g, ax, ay, lw, ah, h, T, by, onImp, bx = ax, bw = lw) {
   if (it) {
     const iy = ay + 4 + Math.round(Math.sin(t * 2.4) * 1.5); drawItemIconEx(g, it, ox - 16, iy, 2);
     const over = LOT_hot(ox - 16, iy, 32, 32, {}); if (over && !UI.keyNav) LOT_UI.tip = { it, anchor: [ox - 16, iy, 32, 32], o: { equipped: !!LOT_worn(h, it), compare: false } };
-    const RN = CAPS(RARITY[it.rarity].name), nl = E.font.wrap(it.name, lw - 50).slice(0, 2), rw = lw - 48, IL = CAPS(TX('mystic.level', { level: NUM(it.ilvl) })), LV = CAPS(TX('bag.level', { level: NUM(it.ilvl) }));
+    const RN = CAPS(RARITY[it.rarity].name), nl = E.font.wrap(it.name, lw - 50), rw = lw - 48, sl = UI_lh(9), IL = CAPS(TX('mystic.level', { level: NUM(it.ilvl) })), LV = CAPS(TX('bag.level', { level: NUM(it.ilvl) }));
     const rl = [RN + '  •  ' + IL, RN + ' • ' + IL, RN + ' • ' + LV].find(q => E.font.width(q, UI_tv() ? {} : LOT_rf(q, rw)) <= rw) || (UI_tv() ? RN : LV);   // (shorter where it won't fit: on a TV in the normal font, else in the font it is drawn in; a narrow altar on its side)
-    nl.forEach((l, i) => E.font.text(g, l, ax + 44, ay + 5 + i * 9, RARITY[it.rarity].color, { outline: false, shadow: '#05040a' }));
-    E.font.text(g, rl, ax + 44, ay + 7 + nl.length * 9, '#8a80a8', LOT_rf(rl, rw));
+    nl.forEach((l, i) => { const [lx, lo] = UI_rtl(ax + 44, lw - 50, { outline: false, shadow: '#05040a' }); E.font.text(g, l, lx, ay + 5 + i * sl, RARITY[it.rarity].color, lo); });   // (every row of the name: right to left from the altar's right edge)
+    E.font.text(g, rl, ax + 44, ay + 7 + nl.length * sl, '#8a80a8', LOT_rf(rl, rw));
   } else {
     px.blend(g, .7, 'add', () => px.disc(g, ox, oy, 6, '#b070ff')); px.disc(g, ox, oy, 3, '#ecd8ff');
-    const s = CAPS(TX('mystic.place')), L = UI_tv() ? E.font.wrap(s, lw - 48).slice(0, 2) : E.font.width(s, { font: 'tiny' }) <= lw - 48 ? [s] : E.font.wrap(s, lw - 48, { font: 'tiny' }).slice(0, 2);   // (on a TV the normal font, on two lines where one won't do; a narrow altar too)
-    L.forEach((l, i) => E.font.text(g, l, ax + 44, oy - 3 - (L.length - 1) * 5 + i * 9, '#8a6aa8', LOT_rf(l, lw - 48)));
+    const s = CAPS(TX('mystic.place')), L = UI_tv() ? E.font.wrap(s, lw - 48) : E.font.width(s, { font: 'tiny' }) <= lw - 48 ? [s] : E.font.wrap(s, lw - 48, { font: 'tiny' });   // (on a TV the normal font, on more lines where one won't do; a narrow altar too)
+    L.forEach((l, i) => { const f = LOT_rf(l, lw - 48), st = UI_lh(9, f), [lx, lo] = UI_rtl(ax + 44, lw - 48, f); E.font.text(g, l, lx, oy - 3 - Math.round((L.length - 1) * st / 2) - UI_mid(f) + i * st, '#8a6aa8', lo); });   // (in the orb's middle; right to left from the altar's right edge)
   }
   const tcost = it && it.rarity < 2 ? LOT_COST.transmute(it) : 0, tm = it && it.rarity < 2 ? LOT_MATCOST.transmute(it) : null, rcost = LOT_COST.respec(h);
   LOT_costBtn(g, bx, by, bw, BH, CAPS(it ? (it.rarity >= 2 ? TX('mystic.transmute.limit') : TX('mystic.transmute.to', { rarity: RARITY[it.rarity + 1].name })) : TX('mystic.transmute')), tcost, tm, h, () => {
@@ -1608,10 +1657,10 @@ LOT_PANELS.stash = { title: CAPS(TX('stash.title')), hotkeyPanel: true, w: (W, H
     const fit = LOT_tallOf(LOT_NEED.stash), wT = !fit && LOT_wide('stash'); if (fit && fit.paged) return LOT_stashPaged(g, x, y, w, hh, h, fit.T);
     if (wT) return LOT_stashPaged(g, x, y, w, hh, h, wT, true);   // (on its side, where the layout below would not hold a finger)
     const tall = !!fit, T = fit ? fit.T : LOT_F(), side = T && !tall;
-    const S = LOT_stash(h), pad = 7, top = y + 19, lw = tall ? w - pad * 2 : Math.floor((w - pad * 2 - 8) * .5), rx = tall ? x + pad : x + pad + lw + 8, rw = x + w - pad - rx, foot = y + hh - 10;
-    const nx = LOT_chestHead(g, x + pad, top, lw, h, side);
+    const S = LOT_stash(h), pad = 7, top = y + 19, lw = tall ? w - pad * 2 : Math.floor((w - pad * 2 - 8) * .5), rx = tall ? x + pad : x + pad + lw + 8, rw = x + w - pad - rx, foot = y + hh - 10 - LOT_fu();
+    const nx = LOT_chestHead(g, x + pad, top, lw, h, side), fx = LOT_footX();   // (fx: the footer's rows over its one)
     // the tabs (an item dragged onto one goes into it): under the chest, or beside it on a touch screen on its side
-    const th = Math.max(12, T), ty = side ? top + 21 : top + 40, tx0 = side ? nx : x + pad, tw = Math.floor((x + pad + lw - tx0 - 6) / LOT_STASH_TABS);
+    const th = UI_bh(Math.max(12, T)), ty = side ? top + 21 + UI_up() : top + 40 + 2 * UI_up() + LOT_keptX(lw), tx0 = side ? nx : x + pad, tw = Math.floor((x + pad + lw - tx0 - 6) / LOT_STASH_TABS);
     for (let t = 0; t < LOT_STASH_TABS; t++) {
       const tx = tx0 + t * (tw + 2), n = LOT_stashCount(S, t);
       if (LOT_UI.active) LOT_UI.targets.push({ x: tx, y: ty, w: tw, h: th, kind: 'stashTab', tab: t });
@@ -1619,17 +1668,17 @@ LOT_PANELS.stash = { title: CAPS(TX('stash.title')), hotkeyPanel: true, w: (W, H
       LOT_tabFlash(g, t, tx, ty, tw, th);
     }
     // the grid of the open tab
-    const gy = ty + th + 3, cols = 8, rows = LOT_STASH_N / cols, CS = tall ? LOT_bagCS(T, lw) : clamp(Math.min(Math.floor(lw / cols), Math.floor((foot - 3 - gy) / rows)), 14, T ? Math.max(26, T + 2) : 26), gx = x + pad + Math.floor((lw - CS * cols) / 2);
+    const gy = ty + th + 3, cols = 8, rows = LOT_STASH_N / cols, CS = tall ? LOT_bagCS(T, lw) : clamp(Math.min(Math.floor(lw / cols), Math.floor((foot - 3 - fx - gy) / rows)), 14, T ? Math.max(26, T + 2) : 26), gx = x + pad + Math.floor((lw - CS * cols) / 2);
     LOT_stashCells(g, gx, gy, cols, rows, CS, h);
     // the bag, on the right (under the chest held upright): a click stores
-    LOT_shopBag(g, rx, tall ? gy + rows * CS + 8 : top, rw, tall ? y + hh - LOT_footR() : foot - 4, h, { kind: 'stash', select: it => LOT_toStash(h, it) }, false, false, T);
+    LOT_shopBag(g, rx, tall ? gy + rows * CS + 8 : top, rw, tall ? y + hh - LOT_footR() : Math.min(foot - 4 - fx, LOT_popTop(y, hh, T)), h, { kind: 'stash', select: it => LOT_toStash(h, it) }, false, false, T);
     LOT_stashFoot(g, x, w, foot, false);
     LOT_end(g);
   } };
 /** the stash's footer: what each device does (pg: in pages, where a drag scrolls, so a finger's says nothing of placing) */
 function LOT_stashFoot(g, x, w, foot, pg) {
   const F = (...a) => CAPS(TXS(...a)), fs = LOT_footTV(LOT_foot(F('stash.foot.move.mouse', 'stash.foot.place', 'stash.foot.wear.mouse', 'stash.foot.next.mouse'), F('stash.foot.move.pad', 'stash.foot.wear.pad', 'bag.foot.tabs'), pg ? F('stash.foot.tap.touch') : F('stash.foot.tap.touch', 'stash.foot.place')), w - 14);   // (a TV: the normal font, the hints that won't fit dropped)
-  E.font.text(g, fs, x + w / 2, foot + 1, '#5a5478', LOT_rf(fs, w - 14, { align: 'center' }));
+  LOT_footRows(g, x, w, foot, fs, LOT_rf(fs, w - 14, { align: 'center' }));
 }
 /** the chest at x, top (it opens, it hops when something goes in or out), its name, what it holds and the materials, in
  *  lw. side: a touch screen on its side, two lines. Returns where its words begin */
@@ -1637,13 +1686,23 @@ function LOT_chestHead(g, x, top, lw, h, side) {
   const S = LOT_stash(h), u = clamp(LOT_ST.openT / .45, 0, 1), open = clamp(E.ease.outBack(u) + Math.sin(Math.min(1, LOT_ST.bump / .35) * Math.PI) * .25, 0, 1.2);
   E.ui.box(g, x, top, 42, 36, { bg: ['#2a1c14', '#0e0806'], border: '#5a4030', shadow: false });
   LOT_chestDraw(g, x + 4, top + 3, open);
-  const nx = x + 48, total = S.tabs.reduce((a, q, t) => a + LOT_stashCount(S, t), 0), kept = NUM(total) + ' / ' + NUM(LOT_STASH_TABS * LOT_STASH_N), my = side ? top + 11 : top + 21, ts = CAPS(TX('stash.head'));
+  const up = UI_up(), nx = x + 48, total = S.tabs.reduce((a, q, t) => a + LOT_stashCount(S, t), 0), kept = NUM(total) + ' / ' + NUM(LOT_STASH_TABS * LOT_STASH_N), my = side ? top + 11 + up : top + 21 + 2 * up, ts = CAPS(TX('stash.head'));   // (up: each row's growth where the letters are taller)
   E.font.text(g, ts, nx, top + 1, GOLD, { outline: false, shadow: '#05040a' });
-  if (side) E.font.text(g, kept, nx + E.font.width(ts) + 6, top + 2, '#8a80a8', { font: 'tiny', outline: false });
-  else { const rw0 = x + lw - nx, K = CAPS(TX('stash.kept', { kept })), s = [K + '  •  ' + CAPS(TX('stash.safe'))].concat(UI_tv() ? [K + '  •  ' + CAPS(TX('stash.safe_short')), K] : []).find(q => !UI_tv() || E.font.width(q) <= rw0) || kept; E.font.text(g, s, nx, top + 11, '#8a80a8', LOT_rf(s, rw0)); }   // (shorter on a TV, in the normal font)
-  const ma = CAPS(TX('stash.materials')), mo = LOT_rf(ma, 60); E.font.text(g, ma, nx, my, '#9a90b0', mo); LOT_matsRow(g, nx + (mo.font ? Math.max(40, E.font.width(ma, mo) + 4) : E.font.width(ma) + 6), my, h);
+  if (side) E.font.text(g, kept, nx + E.font.width(ts) + 6, top + (E.lang.big ? 1 : 2), '#8a80a8', { font: 'tiny', outline: false });
+  else { const [R, f, st] = LOT_keptRows(lw); R.forEach((s, i) => E.font.text(g, s, nx, top + 11 + up + i * st, '#8a80a8', f)); }   // (shorter on a TV, in the normal font; elsewhere on a second row where one won't hold it)
+  const my2 = side ? my : my + LOT_keptX(lw), ma = CAPS(TX('stash.materials')), mo = LOT_rf(ma, 60); E.font.text(g, ma, nx, my2, '#9a90b0', mo); LOT_matsRow(g, nx + (mo.font ? Math.max(40, E.font.width(ma, mo) + 4) : E.font.width(ma) + 6), my2, h);
   return nx;
 }
+/** the chest's line under its name (lw: the head's width; its words from 48 px in): what it holds and that it keeps it
+ *  safe, in rows no wider than its room ([rows, font, step]). On a TV in the normal font, the safe words shorter or gone
+ *  where they won't fit; elsewhere one row where it fits (as English has it), else two */
+function LOT_keptRows(lw) {
+  const S = ED.hero ? LOT_stash(ED.hero) : null, total = S ? S.tabs.reduce((a, q, t) => a + LOT_stashCount(S, t), 0) : 0, kept = NUM(total) + ' / ' + NUM(LOT_STASH_TABS * LOT_STASH_N), rw0 = lw - 48 + 6, K = CAPS(TX('stash.kept', { kept }));   // (its room: to the bag's column, less 2 px)
+  if (UI_tv()) { const s = [K + '  •  ' + CAPS(TX('stash.safe')), K + '  •  ' + CAPS(TX('stash.safe_short')), K].find(q => E.font.width(q) <= rw0 - 6) || kept, f = LOT_rf(s, rw0 - 6); return [[s], f, UI_lh(9, f)]; }   // (on a TV as it was: the column's own width)
+  const f = LOT_rf(K + '  •  ' + CAPS(TX('stash.safe')), rw0); return [UI_hintRows([K, CAPS(TX('stash.safe'))], rw0, f), f, UI_lh(f.font ? 7 : 9, f)];
+}
+/** the pixels the chest's line takes over its one row (0 where one holds it, as in English) */
+const LOT_keptX = lw => { const [R, , st] = LOT_keptRows(lw); return (R.length - 1) * st; };
 /** a tab that just took an item (LOT_toStash into another tab) glows a moment */
 function LOT_tabFlash(g, t, tx, ty, tw, th) { const F = LOT_ST.tabFlash; if (F && F.t === t && F.k > 0) px.blend(g, F.k, 'add', () => px.rect(g, tx + 1, ty + 1, tw - 2, th - 2, '#ffd36a')); }
 /** the open tab's cells in their frame, cols x rows of CS from gx, gy. G: in pages, its grid (LOT_grid): the forty flow
@@ -1665,13 +1724,13 @@ const LOT_stashPage = () => LOT_ST.page ? 4 : LOT_ST.tab;
 const LOT_stashGo = i => { LOT_ST.page = i === 4 ? 1 : 0; if (i < 4) LOT_ST.tab = i; };
 const LOT_stashTurn = (d, wrap, dry) => LOT_turn(5, LOT_stashPage(), d, wrap, LOT_stashGo, dry);
 function LOT_stashPaged(g, x, y, w, hh, h, T, wide = false) {
-  LOT_UI.pg = true; const S = LOT_stash(h), pad = 7, x0 = x + pad, RL = wide && LOT_railAt(x, y, w, hh, T, 5), lw = wide ? RL.x - x - 13 : w - 2 * pad, foot = y + hh - 10, bot = y + hh - LOT_footR(), y0 = wide ? y + 20 : y + 23 + T, pi = LOT_stashPage();
+  LOT_UI.pg = true; const S = LOT_stash(h), pad = 7, x0 = x + pad, RL = wide && LOT_railAt(x, y, w, hh, T, 5), lw = wide ? RL.x - x - 13 : w - 2 * pad, foot = y + hh - 10 - LOT_fu(), bot = y + hh - LOT_footR(), y0 = wide ? y + 20 : y + 23 + T, pi = LOT_stashPage();
   const tabs = LOT_tabs(g, x, y, w, T, RL, [0, 1, 2, 3].map(t => ROMAN(t + 1) + '  ' + NUM(LOT_stashCount(S, t))).concat(CAPS(TX('bag.tab.bag'))), pi, LOT_stashGo, ['st0', 'st1', 'st2', 'st3', 'sbag']);
   tabs.slice(0, LOT_STASH_TABS).forEach(([tx, ty, tw, th], t) => { if (LOT_UI.active) LOT_UI.targets.push({ x: tx, y: ty, w: tw, h: th, kind: 'stashTab', tab: t, rail: wide }); LOT_tabFlash(g, t, tx, ty, tw, th); });   // (rail: beside the bag, no place a flick drops an item: updateUI)
   if (pi === 4) LOT_shopBag(g, x0, y0, lw, bot, h, { kind: 'stash', select: it => LOT_toStash(h, it) }, false, false, T, wide ? 'wide' : true);
   else {
     LOT_chestHead(g, x0, y0, lw, h, false);
-    const gy = y0 + 42, G = LOT_grid('stash', 'stash:' + LOT_ST.tab + ':', LOT_STASH_N, lw, T, gy, bot, wide ? 10 : 8), gx = x0 + G.x0;
+    const gy = y0 + 42 + 2 * UI_up() + LOT_keptX(lw), G = LOT_grid('stash', 'stash:' + LOT_ST.tab + ':', LOT_STASH_N, lw, T, gy, bot, wide ? 10 : 8), gx = x0 + G.x0;
     LOT_stashCells(g, gx, gy, G.cols, G.vis, G.S, h, G); if (G.max) LOT_gridBar(g, G, gx + G.cols * G.S);
   }
   LOT_stashFoot(g, x, w, foot, true);

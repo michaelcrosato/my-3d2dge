@@ -770,13 +770,16 @@ function BOS_drawCard(r) {
   const t = game.real - C.t0, dur = 3.8; if (t > dur || t < 0) { BOS_card = null; return; }
   const a = clamp(Math.min(t / .35, (dur - t) / .6), 0, 1), bars = E.ease.outQuad(clamp(Math.min(t / .4, (dur - t) / .5), 0, 1)), e = EL(C.el), c = BOS_tones(C.el);
   r.overlay(g => {
-    const W = r.W, H = r.H, cx = Math.round(W / 2), bh = Math.round(20 * bars), y = Math.round(H * (C.low ? .62 : .22)) + Math.round(6 * (1 - a));
+    // (where the letters are taller the name's row and the title's grow, gr, and a card low on the screen stays over the
+    // HUD's lines, which stand higher there: UI.overBar)
+    const W = r.W, H = r.H, cx = Math.round(W / 2), bh = Math.round(20 * bars), sc = E.font.width(C.name, { scale: 3 }) <= W - 30 ? 3 : E.font.width(C.name, { scale: 2 }) <= W - 30 ? 2 : 1, gr = UI_up(sc) + UI_up();
+    const yl = Math.round(H * .62), y = (C.low ? (E.lang.big ? Math.min(yl, (UI.overBar || H) - 40 - gr) : yl) : Math.round(H * .22)) + Math.round(6 * (1 - a));
     px.blend(g, .92, 'normal', () => { px.rect(g, 0, 0, W, bh, '#05030a'); px.rect(g, 0, H - Math.round(bh * .5), W, Math.round(bh * .5), '#05030a'); });
     px.blend(g, a, 'normal', () => {
-      px.blend(g, .5, 'normal', () => px.rect(g, 0, y - 12, W, 50, '#05030a'));
-      const sc = E.font.width(C.name, { scale: 3 }) <= W - 30 ? 3 : E.font.width(C.name, { scale: 2 }) <= W - 30 ? 2 : 1, rw = Math.round(Math.min(W * .38, 160) * E.ease.outQuad(clamp(t / .7, 0, 1)));
+      px.blend(g, .5, 'normal', () => px.rect(g, 0, y - 12, W, 50 + gr, '#05030a'));
+      const rw = Math.round(Math.min(W * .38, 160) * E.ease.outQuad(clamp(t / .7, 0, 1)));
       E.font.title(g, C.name, cx, y - 6, { scale: sc, colors: [c[3], e.light, e.color, e.dark], depth: 2, align: 'center' });
-      const ry = y + 7 * sc - 2;
+      const ry = y + 7 * sc - 2 + UI_up(sc);
       for (const s of [-1, 1]) { px.rect(g, s < 0 ? cx - rw : cx + 6, ry, rw - 6, 1, e.color); px.rect(g, s < 0 ? cx - rw + 8 : cx + 6, ry + 1, rw - 14, 1, e.dark); const ex = cx + s * rw; px.poly(g, [[ex, ry - 2], [ex + s * 3, ry], [ex, ry + 2]], c[2]); }
       px.poly(g, [[cx, ry - 3], [cx + 3, ry], [cx, ry + 3], [cx - 3, ry]], c[2]); px.dot(g, cx, ry, '#ffffff');
       if (C.title) E.font.text(g, C.title, cx, ry + 6, '#e8e0f8', { align: 'center', shadow: '#05040a', outline: false, wrap: W - 20 });   // (a long title in another language wraps)

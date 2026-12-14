@@ -157,7 +157,7 @@ function galReset() {
   // bosses leave their marks on the floor (webs, lava, craters) and things: a fresh stage for the next take
   if (ED.L.things.length || (ED.L.map.floorTags || []).some(Boolean) || ED.L.mechs.length) { enterWorld(galStage()); ED.depth = 3; L.ambient = .16; }
   const h = ED.hero, L0 = ED.L, cx = L0.w * 8, cy = L0.h * 8;
-  ED.foes.length = 0; ED.corpses.length = 0; ED.fx.length = 0; ED.allies.length = 0; ED.drops.length = 0; P.list.length = 0; ED.boss = null;
+  ED.foes.length = 0; ED.corpses.length = 0; ED.fx.length = 0; ED.allies.length = 0; ED.drops.length = 0; P.list.length = 0; ED.boss = null; BUS.emit('cardAway', {});   // (the last take's name card goes with it)
   endAction(h); h.vx = h.vy = 0; h.z = 0; h.facing = h.aim = 0; h.hp = h.maxHp; h.st = {}; h.inv = 0; h.dead = false; h.alive = true; h.ember = h.maxEmber; h.cds = {}; h.buffs = []; computeStats(h);
   h.bot = { manual: true, input: makeBotInput() };   // the gallery drives him through the autopilot's virtual input (the mouse must not steer the show)
   GAL.t = 0; GAL.fired = 0; GAL.next = .8; GAL.hold = 0; GAL.mon = null; GAL.rune = null;
@@ -288,27 +288,35 @@ const galleryScene = {
     BUS.emit('draw', { r, L: L0 });   // what skills leave behind (blades, rifts, totems) and the powers' own light
     L.add(L0.w * 8, L0.h * 8, 3, 70, .5, { color: '#4fe0cc' });
     r.overlay(g => { const f = HUD_in(g, r); try {   // inside a phone's safe frame, the top band under its touch buttons
-      const W = f.W, H = f.H, cx = W / 2, items = galItems(), T = HUD_under(), rh = TOUCH.el ? Math.max(10, UI_finger()) : 10;   // (a reel's target: a finger tall with the touch buttons up)
-      const tv = UI_tv(), fb = tv ? 41 : 38;   // (the foot's band: on a TV 3 px taller, the entry's title raised with the description)
-      px.blend(g, .6, 'normal', () => { px.rect(g, 0, -UI.frame.t, W, Math.max(31, 21 + rh) + T + UI.frame.t, '#05040a'); px.rect(g, 0, H - fb, W, fb + UI.frame.b, '#05040a'); });   // bands behind the text, so it reads on any floor (the top one under the reels' targets)
-      E.font.title(g, CAPS(TX('gallery.title')), cx, 4 + T, { scale: 2, colors: ['#fff6c8', '#ffd36a', '#e07a2a'], depth: 2, align: 'center' });
-      const sp = Math.min(60, (W - 16) / GAL.reels.length), ry = 22 + T + Math.floor((rh - 10) / 2);   // (six reels fit a phone held upright; each name in the middle of its target)
+      const tg = UI_up(2), W = f.W, H = f.H, cx = W / 2, items = galItems(), T = HUD_under() + tg, rh = UI_bh(TOUCH.el ? Math.max(10, UI_finger()) : 10, UI_tf());   // (a reel's target: a finger tall with the touch buttons up; tg: the title's growth where the letters are taller, the reels under it)
+      const tv = UI_tv();
+      px.blend(g, .6, 'normal', () => px.rect(g, 0, -UI.frame.t, W, Math.max(31, 21 + rh) + T + UI.frame.t, '#05040a'));   // a band behind the text, so it reads on any floor (under the reels' targets); the foot's below
+      E.font.title(g, CAPS(TX('gallery.title')), cx, 4 + T - tg, { scale: 2, colors: ['#fff6c8', '#ffd36a', '#e07a2a'], depth: 2, align: 'center' });
+      const sp = Math.min(60, (W - 16) / GAL.reels.length), ry = 22 + T + Math.floor((rh - (E.lang.big ? E.font.height(1, UI_tf()) : 10)) / 2);   // (six reels fit a phone held upright; each name in the middle of its target)
       GAL.reels.forEach((id, i) => { const n = CAPS(TX('gallery.reel.' + id)), rx = cx + (i - (GAL.reels.length - 1) / 2) * sp, over = hot(rx - sp / 2 + 1, 19 + T, sp - 2, rh, { click: () => GAL_pickReel(i) }); const nf = UI_tfit(n, sp - 2, { align: 'center', outline: '#0c0818' }); E.font.text(g, n, rx, ry - (nf.font ? 0 : 1), i === GAL.reel ? GOLD : over ? '#e8e0f8' : '#8a80a8', nf); });   // (a click picks a reel, a finger's tap too: GAL_pickReel; the normal font on a TV)
       const dev = ctlDevice(), K = a => keyLabel(a, true, dev), KF = s => s.replace(/\{key:(\w+)\}/g, (t, a) => ISO(K(a)));   // the keys of the device in use (the touch bar names its own), and a line's {key:action} tags filled with them
-      let title = '', sub = '';
-      if (GAL.reel === 0) { const S = REG.skills[GAL.cur]; if (S) { const rn = GAL.rune; title = rn ? TX('gallery.skill.rune', { skill: S.name, rune: rn.name }) : S.name; sub = rn ? rn.desc : typeof S.desc === 'function' ? S.desc(3, null) : S.desc || ''; drawSkillIcon(g, GAL.cur, 8, H - 32, 1); } }
+      let title = '', sub = '', icon = false;   // (icon: the skill's, drawn over the foot's band)
+      if (GAL.reel === 0) { const S = REG.skills[GAL.cur]; if (S) { const rn = GAL.rune; title = rn ? TX('gallery.skill.rune', { skill: S.name, rune: rn.name }) : S.name; sub = rn ? rn.desc : typeof S.desc === 'function' ? S.desc(3, null) : S.desc || ''; icon = true; } }
       else if (GAL.reel === 1) { const A0 = REG.archetypes[GAL.cur]; if (A0) { title = A0.name; sub = [GAL_list((A0.tags || []).map(t => TX('gallery.tag.' + t))), A0.themes ? TX('gallery.bestiary.lives_in', { themes: GAL_list(A0.themes.map(id => REG.themes[id] ? REG.themes[id].name : id)) }) : TX('gallery.bestiary.everywhere')].filter(Boolean).join('  •  '); } }   // (its traits and its places, by their lines)
       else if (GAL.reel === 2) { const B = REG.bosses[GAL.boss]; if (B) { const A0 = REG.archetypes[B.arch]; title = B.composed && B.title ? TX('gallery.boss.titled', { name: B.name, title: B.title }) : B.name; sub = [B.composed ? TX('gallery.boss.composed_' + EL(B.el).id, { body: A0 ? A0.name : TX('gallery.boss.a_body') }) : B.title || '', B.depth ? TX('gallery.boss.depth', { depth: NUM(B.depth) }) : '', TX('gallery.boss.patterns', { patterns: GAL_list(((GAL.mon && GAL.mon.patterns) || (B.phases || []).flatMap(p => p.patterns || []).filter((v, i, a) => a.indexOf(v) === i)).map(id => REG.patterns[id] ? REG.patterns[id].name : id)) })].filter(Boolean).join('  •  '); } }   // (its attacks, by their names)
       else if (GAL.reel === 4) { const p = GAL_MOVES[GAL.cur] || GAL_MOVES[0]; title = p[0]; sub = KF(p[1]); }
       else if (GAL.reel === 5) { const S = E.SHAPES[GAL.cur]; title = String(GAL.cur); sub = TX('dev.gallery.object', { about: S && S.about || '', code: "r.shape('" + GAL.cur + "', x, y, z)", doc: 'docs/ASSETS.md', lab: '/asset-lab' }); }   // (a catalogue of the engine's asset store, for builders: its id, its own description and the code are developer text, dev.*)
       else { const p = GAL_POSES[GAL.cur] || GAL_POSES[0]; title = p[0]; sub = p[2]; }
-      E.font.text(g, CAPS(title), cx, H - fb + 3, '#ffffff', { align: 'center', scale: 1, shadow: '#05040a', outline: '#0c0818' });   // (two clear rows over the description, which stands 3 px higher on a TV)
-      // the keys line: tiny; on a TV the normal font, on two lines where one won't hold it (the description then keeps one)
+      // the foot, laid up from the bottom: the keys line (tiny; on a TV the normal font, on two lines where one won't hold
+      // it, the description then keeping one in English), the description, the entry's title. Rows beyond those, a longer
+      // language's (each line whole: the keys break between their groups), and rows grown where the letters are taller
+      // (UI_lh) lift what is over them, and the band with them
       const on = GAL.slow ? ' ' + CAPS(TX('gallery.keys.on')) : '', keys = dev === 'touch' ? [CAPS(TX('gallery.keys.swipe')), CAPS(TX('gallery.keys.slow_button')) + on]
         : ['gallery.keys.pick', 'gallery.keys.reel', 'gallery.keys.replay', dev === 'gamepad' ? 'gallery.keys.slow_pad' : 'gallery.keys.slow', dev === 'gamepad' ? null : 'gallery.keys.view', 'gallery.keys.back'].filter(Boolean).map(id => KF(TX(id)) + (/\.slow/.test(id) ? on : ''));
-      const fs = [NUM(GAL.i + 1) + ' / ' + NUM(items.length)].concat(keys).join('   '), ff = UI_tf({ align: 'center', outline: false }), fl = ff.font ? [fs] : E.font.wrap(fs, W - 12).slice(0, 2);
-      E.font.wrap(sub, W - 60).slice(0, fl.length > 1 ? 1 : 2).forEach((l, i) => E.font.text(g, l, cx, H - (ff.font ? 25 : 28) + i * 9, '#d8d0e8', { align: 'center', shadow: '#05040a', outline: false }));
-      fl.forEach((l, i) => E.font.text(g, l, cx, H - (ff.font ? 6 : 10) - (fl.length - 1 - i) * 9, '#a89ec8', ff));   // (the normal font's descenders need two rows more: on a TV the keys and the description stand 2 and 3 px higher)
+      const parts = [ISO(NUM(GAL.i + 1) + ' / ' + NUM(items.length))].concat(keys), ff = UI_tf({ align: 'center', outline: false }), fl = ff.font ? UI_hintRows(parts, W - 12, ff, '   ') : E.font.wrap(parts.join('   '), W - 12);
+      const kl = UI_lh(9, ff), ky = H - (ff.font ? 6 : 10) - UI_up(ff), kTop = ky - (fl.length - 1) * kl, kEn = H - (ff.font ? 6 : 10) - (Math.min(fl.length, ff.font ? 1 : 2) - 1) * 9;   // (kEn: where English has the first keys row)
+      const dl = E.font.wrap(sub, W - 60), dmax = fl.length > 1 ? 1 : 2, dh = UI_lh(9), lift = (kEn - kTop) + Math.max(0, dl.length - dmax) * dh + Math.min(dl.length, dmax) * (dh - 9);
+      const dy = H - (ff.font ? 25 : 28) - lift, ty0 = Math.min(H - (tv ? 41 : 38) + 3, dy - E.font.height(1) + (E.lang.big ? -1 : 2)), fb = H - ty0 + 3;   // (the title over the description: in English its descenders' rows over the description's top)
+      px.blend(g, .6, 'normal', () => px.rect(g, 0, H - fb, W, fb + UI.frame.b, '#05040a'));
+      if (icon) drawSkillIcon(g, GAL.cur, 8, H - 32, 1);
+      E.font.text(g, CAPS(title), cx, ty0, '#ffffff', { align: 'center', scale: 1, shadow: '#05040a', outline: '#0c0818' });   // (two clear rows over the description, which stands 3 px higher on a TV)
+      dl.forEach((l, i) => E.font.text(g, l, cx, dy + i * dh, '#d8d0e8', { align: 'center', shadow: '#05040a', outline: false }));
+      fl.forEach((l, i) => E.font.text(g, l, cx, kTop + i * kl, '#a89ec8', ff));   // (the normal font's descenders need two rows more: on a TV the keys and the description stand 2 and 3 px higher)
     } finally { HUD_out(g); } });
     drawPanels(r);
   }

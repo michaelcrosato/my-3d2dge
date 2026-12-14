@@ -478,7 +478,7 @@ if (!process.argv.includes('--node')) {
     await b.waitForTimeout(250);
     const mid = await ev(b, () => { const el = document.getElementById('e3-boot'); return el ? [el.innerText, window.draws, game.sceneName] : null; });
     await ev(b, () => window.letGo());
-    check(`${ed}: the boot screen takes over the splash: the system's lines, each step, the game's lines; the game waits`, mid && /HARBOUR/.test(mid[0]) && /Engine +my-3D2dge/.test(mid[0]) && /Canvas +256x224/.test(mid[0]) && /Hanging the lanterns · 2 \/ 2/.test(mid[0]) && /Counting the bells/.test(mid[0]) && mid[1] === 0 && mid[2] === null, JSON.stringify(mid));
+    check(`${ed}: the boot screen takes over the splash: the system's lines, each step, the game's lines; the game waits`, mid && /HARBOUR/.test(mid[0]) && /Engine +my-3D2dge/.test(mid[0]) && /Canvas +256x224/.test(mid[0]) && /Hanging the lanterns · [\u2066-\u2068]?2 \/ 2\u2069?/.test(mid[0]) && /Counting the bells/.test(mid[0]) && mid[1] === 0 && mid[2] === null, JSON.stringify(mid));
     await b.close();
     b = await bootPage('', "{ steps: [['Quick', () => 1]] }"); await b.waitForTimeout(800);
     const end = await ev(b, () => { const el = document.getElementById('e3-boot'); return [!!el && getComputedStyle(el).display !== 'none', window.draws > 1, game.sceneName, window.randoms]; });

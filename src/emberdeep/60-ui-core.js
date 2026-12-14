@@ -14,7 +14,7 @@ const UI = {
   /* the HUD's frame on a phone (screen pixels): l t r b keep it out of the notch, the status bar and the home bar, and
      b lifts the HUD bar over the touch buttons on a screen held upright; barB is how far down the touch buttons at the
      top reach (the minimap, the boss bar and the notices go under them). HUD_layout in 61-controls sets them */
-  frame: { l: 0, t: 0, r: 0, b: 0, barB: 0, barL: 0 }, hotO: null,
+  frame: { l: 0, t: 0, r: 0, b: 0, barB: 0, barL: 0, actL: 0, actR: 0, actT: 0 }, hotO: null,
   def(id, spec) { spec.id = id; this.panels[id] = spec; return spec; },
   top() { return this.stack.length ? this.panels[this.stack[this.stack.length - 1].id] : null; },
   isOpen(id) { return this.stack.some(s => s.id === id); },
@@ -39,6 +39,42 @@ function UI_fit(s, w, o, tail = '') {
   if (!cut) return String(s);
   const out = L.join('').replace(/\s+$/, '') + '.', open = out.split('\u2068').length - out.split('\u2069').length;
   return out + '\u2069'.repeat(Math.max(0, open));
+}
+/* ---------- room: the HUD and the windows are laid out in the pixel font's rows (9 px, 5 in the tiny one); a language
+   the device's font draws (E.lang.big: Chinese, Arabic ...) has taller rows (section 6b), and a language whose words run
+   right to left starts a box's rows at its right edge. Each helper gives the English exactly as it was ---------- */
+/** the pixels a row of text gains in this language over the pixel font's own (o: the text's options; 0 in English) */
+function UI_up(o) { o = typeof o === 'number' ? { scale: o } : o || {}; if (!E.lang.big) return 0; const sc = Math.max(1, Math.round(o.scale || 1)); return E.font.height(1, o) - ((o.font || E.font.default) === 'tiny' ? 5 : 9) * sc; }
+/** a step of n pixels from one row to the next (counted in the pixel font), here at least the taller row and a pixel of
+ *  the English gap (the device's letters keep their own room above and below) */
+function UI_lh(n, o) { o = typeof o === 'number' ? { scale: o } : o || {}; if (!E.lang.big) return n; const rows = E.font.height(1, o), sc = Math.max(1, Math.round(o.scale || 1)), r0 = ((o.font || E.font.default) === 'tiny' ? 5 : 9) * sc; return Math.max(n, rows + Math.min(sc, n - r0)); }
+/** half a row's growth: a text drawn that much higher keeps its row's middle where the English row had it */
+function UI_mid(o) { return Math.floor(UI_up(o) / 2); }
+/** a box n pixels tall round one row of text, grown in this language to hold it (and a pixel over and under) */
+function UI_bh(n, o) { return E.lang.big ? Math.max(n, E.font.height(1, o) + 2) : n; }
+/** about where the pixel font's letters start in a row of this language (the device's taller rows set them lower): an
+ *  icon beside a number or a word keeps to them (0 in English) */
+function UI_px(o) { return E.lang.big ? UI_mid(o) + 1 : 0; }
+/** how much higher to draw s (o: its options) so a text the pixel font draws whole (a number, a key's letter) keeps its
+ *  English place in this language's taller row: its row grows, its letters don't (0 in English) */
+function UI_nm(s, o) { return E.lang.big && E.font.covers(String(s), o) ? UI_px(o) : 0; }
+/** where a row of text sits in a box at y, h tall: the pixel font's capitals in its middle, as English has it, or the
+ *  whole taller row in its middle */
+function UI_ty(y, h, o) { return y + Math.round((h - (E.lang.big ? E.font.height(1, o) : (o && o.font) === 'tiny' ? 5 : 7)) / 2); }
+/** a row the game wrapped itself (E.font.wrap), in a box from x, w wide: [x, options] to draw it from the box's left
+ *  edge, or in a right-to-left language from its right edge (E.font.text's own wrap does the same) */
+function UI_rtl(x, w, o) { return E.lang.dir === 'rtl' && (!o || !o.align || o.align === 'left') ? [x + w, Object.assign({}, o, { align: 'right' })] : [x, o || {}]; }
+/** hints in a line ('Click: equip', 'Drag: move' ...), joined by '  \u2022  ' into rows no wider than w (a hint too wide alone
+ *  wrapped): one row where they fit, as English has them */
+function UI_hintRows(parts, w, o, sep = '  •  ') {
+  const rows = []; let cur = '';
+  for (const p of parts.filter(Boolean)) {
+    const t = cur ? cur + sep + p : p;
+    if (!cur || E.font.width(t, o) <= w) { cur = t; continue; }
+    rows.push(cur); cur = p;
+  }
+  if (cur) rows.push(cur);
+  return rows.flatMap(r => E.font.width(r, o) <= w ? [r] : E.font.wrap(r, w, o));
 }
 canvas.setAttribute('aria-label', TX('ui.canvas'));   // (the page's own, in the template, is the English until now)
 /* the mouse in screen pixels (the canvas scale and letterbox undone). A panel opened from the keyboard starts in key navigation.
@@ -183,13 +219,14 @@ const PANEL_BG = ['#1c1830', '#100c1c'], PANEL_BORDER = '#8a7aa8', GOLD = '#ffd3
 function panelBox(g, x, y, w, h, title) {
   E.ui.box(g, x, y, w, h, { bg: PANEL_BG, border: PANEL_BORDER });
   px.rect(g, x + 3, y + 3, w - 6, 1, '#3a3050');
-  if (title) { E.font.title(g, title, x + w / 2, y + 5, { scale: 1, colors: ['#fff6c8', '#ffd36a', '#e07a2a'], depth: 1, align: 'center' }); px.rect(g, x + 8, y + 15, w - 16, 1, '#4a3a60'); }
+  if (title) { E.font.title(g, title, x + w / 2, y + 5 - UI_mid(), { scale: 1, colors: ['#fff6c8', '#ffd36a', '#e07a2a'], depth: 1, align: 'center' }); px.rect(g, x + 8, y + 15, w - 16, 1, '#4a3a60'); }
 }
 function button(g, x, y, w, h, label, onClick, o = {}) {
   const m = UI.mouse, focusMe = o.focus, over = hot(x, y, w, h, { label, click: o.disabled ? null : () => { sfx('confirm', { vol: .6 }); onClick(); }, tip: o.tip });
   const lit = !o.disabled && ((over && !UI.keyNav) || focusMe), c = o.color || '#3a3058';   // under key navigation a resting mouse lights nothing: one highlight
   E.ui.box(g, x, y, w, h, { bg: o.disabled ? '#242030' : lit ? E.shade(c, .25) : c, border: lit ? GOLD : o.active ? '#bff6ff' : '#6a5a88', shadow: false });
-  E.font.text(g, label, x + w / 2, y + Math.round((h - 7) / 2), o.disabled ? '#6a6488' : lit ? '#fff6d8' : '#e8e0f8', { align: 'center', outline: false, shadow: '#05040a' });
+  const f = E.font.width(label) > w - 4 && E.font.width(label, { font: 'tiny' }) <= w - 4 ? { font: 'tiny' } : {};   // (a word too long for the button in the normal font: the small one, where that holds it)
+  E.font.text(g, label, x + w / 2, UI_ty(y, h, f), o.disabled ? '#6a6488' : lit ? '#fff6d8' : '#e8e0f8', Object.assign({ align: 'center', outline: false, shadow: '#05040a' }, f));
   void m; return over;
 }
 /** a horizontal slider: value in [lo, hi] snapped to step (a value outside pins the knob to an end). Returns the (maybe changed) value via onChange */
@@ -209,11 +246,11 @@ function tipBox(g, lines, x, y, o = {}) {
   if (!lines.length) return;
   const W0 = o.w || Math.min(o.maxW || (UI_tv() ? Math.max(190, Math.floor(game.W / 2) - 4) : 190), Math.max(...lines.map(l => E.font.width(l.t || '') + 10)));   // (o.maxW: room it must keep to)
   const wrapped = []; for (const l of lines) { if (l.sep) { wrapped.push(l); continue; } for (const t of E.font.wrap(l.t || '', W0 - 10)) wrapped.push({ t, c: l.c, big: l.big }); }
-  const H0 = wrapped.reduce((a, l) => a + (l.sep ? 5 : 9), 0) + 8, W = game.W, H = game.H;
+  const H0 = wrapped.reduce((a, l) => a + (l.sep ? 5 : UI_lh(9)), 0) + 8, W = game.W, H = game.H;
   let bx = Math.round(x + 10), by = Math.round(y + 8); if (bx + W0 > W - 2) bx = Math.round(x - W0 - 6); if (by + H0 > H - 2) by = H - H0 - 2; if (by < 2) by = 2; if (bx < 2) bx = 2;
   E.ui.box(g, bx, by, W0, H0, { bg: ['#1a1428', '#0c0818'], border: o.border || '#6a5a88', shadow: '#000000' });
   let yy = by + 4;
-  for (const l of wrapped) { if (l.sep) { px.rect(g, bx + 6, yy + 2, W0 - 12, 1, '#3a3050'); yy += 5; continue; } E.font.text(g, l.t, bx + 5, yy, l.c || '#e8e0f8', { outline: false, shadow: '#05040a' }); yy += 9; }
+  for (const l of wrapped) { if (l.sep) { px.rect(g, bx + 6, yy + 2, W0 - 12, 1, '#3a3050'); yy += 5; continue; } const [rx, ro] = UI_rtl(bx + 5, W0 - 10, { outline: false, shadow: '#05040a' }); E.font.text(g, l.t, rx, yy, l.c || '#e8e0f8', ro); yy += UI_lh(9); }
 }
 
 /* ---------- the HUD ---------- */
@@ -305,36 +342,41 @@ function drawHudInner(g, r, h) {
     // its middle (the normal font is 7 rows to the tiny one's 5). Elsewhere they stay tiny, where they were. The slots'
     // keys go under the slots there (LMB is too wide for a slot's corner), so the bar rises 9 px over them (kb). A window
     // too narrow for the potions' key, LV, that bar and the gold in one line (under 356 game px: a 4:3 one) keeps them in
-    // the slots' corners, as it had them
+    // the slots' corners, as it had them. A key too wide for a corner (a language's longer name for a mouse button), or
+    // any in a language whose taller letters would cover the icon (E.lang.big), goes under the slots too, in the tiny font
+    // off a TV; one that would touch the key before it takes a second row, and the bar rises over every row
     const W = r.W, H = r.H, cx = Math.round(W / 2), tv = UI_tv(), ty = tv ? 1 : 0, touch = ctlDevice() === 'touch', keys = touch ? [] : SLOT_ACTS.map((a, i) => slotKey(i));
-    const kb = tv && keys.length > 0 && W >= 356, by = H - 24 - (kb ? 9 : 0);
+    const SW = 18, cbf = tv && keys.every(k => E.font.width(k) + 3 <= SW - 4) ? {} : { font: 'tiny' }, corner = !E.lang.big && keys.every(k => E.font.width(k, cbf) + 3 <= SW - 4);
+    const kb = keys.length > 0 && ((tv && W >= 356) || !corner), gap = kb ? 4 : 2, n = 6, bw = n * SW + (n - 1) * gap + 4, bx = cx - Math.round(bw / 2);   // (a TV's keys under the slots: 2 px more between them)
+    const km = i => bx + i * (SW + gap) + (i >= 2 ? 4 : 0) + SW / 2, kf = !kb ? [] : tv ? UI_keyFonts(keys, km, bx - 3, bx + bw + 3) : keys.map(() => ({ font: 'tiny' })), krow = [], ends = [];
+    if (kb) keys.forEach((k, i) => { const w = E.font.width(k, kf[i]), l = km(i) - w / 2; let q = 0; while (ends[q] !== undefined && l < ends[q] + 2) q++; ends[q] = l + w; krow[i] = q; });
+    const kbH = kb ? Math.max(1, ends.length) * UI_lh(9) : 0, by = H - 24 - kbH;
     // orbs
     const OR = 17;
     orb(g, 22, H - 22, OR, h.hp / h.maxHp, h.st.poison ? '#6ac03a' : '#d8303a', '#2a0c14');
     orb(g, W - 22, H - 22, OR, h.ember / h.maxEmber, '#ff8a2a', '#2a1408');
     if (hot(22 - OR, H - 22 - OR, OR * 2, OR * 2, { tip: () => [{ t: TX('hud.life', { now: fmt(Math.ceil(h.hp)), max: fmt(h.maxHp) }), c: '#ff8a8a' }, { t: TX('hud.life.regen', { amount: UI_dec(h.stats.lifeRegen || 0) }), c: '#c8c0d8' }] })) {}
     if (hot(W - 22 - OR, H - 22 - OR, OR * 2, OR * 2, { tip: () => [{ t: TX('hud.ember', { now: NUM(Math.floor(h.ember)), max: NUM(h.maxEmber) }), c: '#ffb070' }, { t: TX('hud.ember.about', { skill: REG.skills.blade ? REG.skills.blade.name : '' }), c: '#c8c0d8' }] })) {}
-    E.font.text(g, fmt(Math.ceil(h.hp)), 22, H - 25 - ty, '#ffffff', UI_tf({ align: 'center', outline: '#0c0818' }));
-    E.font.text(g, NUM(Math.floor(h.ember)), W - 22, H - 25 - ty, '#ffffff', UI_tf({ align: 'center', outline: '#0c0818' }));
+    E.font.text(g, fmt(Math.ceil(h.hp)), 22, H - 25 - ty - UI_mid(UI_tf()), '#ffffff', UI_tf({ align: 'center', outline: '#0c0818' }));
+    E.font.text(g, NUM(Math.floor(h.ember)), W - 22, H - 25 - ty - UI_mid(UI_tf()), '#ffffff', UI_tf({ align: 'center', outline: '#0c0818' }));
     // potions beside the life orb, with their key or button (none on touch: the Potion button says it)
     for (let i = 0; i < h.maxPotions; i++) { const x = 44 + i * 7, y = H - 12, full = i < h.potions; px.rect(g, x + 1, y - 7, 2, 2, full ? '#c8b890' : '#4a4050'); px.disc(g, x + 2, y - 2, 2.6, full ? '#e03a4a' : '#2a2030'); if (full) px.dot(g, x + 1, y - 3, '#ffc0c8'); }
-    if (!touch) E.font.text(g, keyLabel('potion', true), 44 + h.maxPotions * 7 + 2, H - 13 - ty, '#9a90b0', UI_tf({ outline: '#0c0818' }));
-    // skill bar
-    const SW = 18, gap = kb ? 4 : 2, n = 6, bw = n * SW + (n - 1) * gap + 4, bx = cx - Math.round(bw / 2);   // (a TV's keys under the slots: 2 px more between them)
+    if (!touch) E.font.text(g, keyLabel('potion', true), 44 + h.maxPotions * 7 + 2, H - 13 - ty - UI_mid(UI_tf()), '#9a90b0', UI_tf({ outline: '#0c0818' }));
+    // skill bar (SW, gap, bw, bx above)
     // the slots' keys: a badge in a slot's corner, tiny (on a TV too narrow for kb the normal font when every badge fits a
     // corner: a pad's □ R1 R2); on a TV (kb) a line under the slots, each key centred under its slot in the normal font
     // (UI_keyFonts), clear of the LV and the gold beside the bar
-    const bf = tv && keys.every(k => E.font.width(k) + 3 <= SW - 4) ? {} : { font: 'tiny' }, bh = bf.font ? 7 : 9, km = i => bx + i * (SW + gap) + (i >= 2 ? 4 : 0) + SW / 2, kf = kb ? UI_keyFonts(keys, km, bx - 3, bx + bw + 3) : [];
+    const bf = cbf, bh = bf.font ? 7 : 9;
     for (let i = 0; i < n; i++) {
       const x = bx + i * (SW + gap) + (i >= 2 ? 4 : 0), y = by, id = h.slots[i], S = id && REG.skills[id];
       E.ui.box(g, x - 1, y - 1, SW + 2, SW + 2, { bg: '#141020', border: h.cdWarn && h.cdWarn.slot === i && h.cdWarn.t > 0 ? '#ff5a5a' : h.act && h.act.slot === i ? GOLD : '#5a4a70', shadow: false, gradient: false });
       if (S) {
         drawSkillIcon(g, id, x + 1, y + 1, 1);
         const cd = h.cds[id], full = S.cd ? skillCd(h, S) : 0;
-        if (cd > 0 && full) { const k = Math.round(16 * cd / full), s = cd >= 1 ? NUM(Math.ceil(cd)) : UI_dec(cd), cf = tv && E.font.width(s) <= 16 ? {} : { font: 'tiny' }; px.blend(g, .7, 'normal', () => px.rect(g, x + 1, y + 1, 16, k, '#05040a')); E.font.text(g, s, x + 9, y + (cf.font ? 6 : 2), '#ffffff', Object.assign({ align: 'center', outline: '#0c0818' }, cf)); }
+        if (cd > 0 && full) { const k = Math.round(16 * cd / full), s = cd >= 1 ? NUM(Math.ceil(cd)) : UI_dec(cd), cf = tv && E.font.width(s) <= 16 ? {} : { font: 'tiny' }; px.blend(g, .7, 'normal', () => px.rect(g, x + 1, y + 1, 16, k, '#05040a')); E.font.text(g, s, x + 9, y + (cf.font ? 6 : 2) - UI_mid(cf), '#ffffff', Object.assign({ align: 'center', outline: '#0c0818' }, cf)); }
         else if (h.ember < skillCost(h, S)) px.blend(g, .5, 'normal', () => px.rect(g, x + 1, y + 1, 16, 16, '#101848'));
       }
-      if (kb) E.font.text(g, keys[i], km(i), y + SW + 2 + (kf[i].font ? 1 : 0), '#c8c0d8', Object.assign({ align: 'center', outline: '#0c0818' }, kf[i]));
+      if (kb) E.font.text(g, keys[i], km(i), y + SW + 2 + (kf[i].font ? 1 : 0) + krow[i] * UI_lh(9), '#c8c0d8', Object.assign({ align: 'center', outline: '#0c0818' }, kf[i]));
       else if (!touch) { const slotLabel = keys[i], kw = E.font.width(slotLabel, bf) + 3; px.rect(g, x + SW - kw, y + SW - bh + 1, kw + 1, bh, '#0c0818'); E.font.text(g, slotLabel, x + SW - kw + 2, y + SW - bh + 2, '#c8c0d8', Object.assign({ outline: false }, bf)); }   // (a touch button names its skill)
       hot(x, y, SW, SW, { tip: S ? () => skillTip(h, id) : () => [{ t: TX('hud.slot.empty'), c: '#9a90b0' }, { t: TX('hud.slot.assign'), c: '#c8c0d8' }], click: touch ? null : () => { if (UI.panels.skills) UI.open('skills', { slot: i }); } });
     }
@@ -354,7 +396,7 @@ function drawHudInner(g, r, h) {
     if (xf > 0) { px.rect(g, bx + 1, H - 3, xf, 2, '#8a5ae0'); px.rect(g, bx + 1, H - 3, xf, 1, '#c8a8ff'); px.dot(g, bx + xf, H - 3, '#ffffff'); }
     for (let q = 1; q < 4; q++) px.dot(g, bx + 1 + Math.round((xw - 2) * q / 4), H - 2, '#0c0818');
     if (!touch) hot(bx, H - 5, xw, 5, { tip: () => [{ t: TX('hud.level', { level: NUM(h.level) }), c: GOLD }, { t: TX('hud.xp', { now: fmt(h.xp), need: fmt(need) }), c: '#c8b0ff' }] });
-    E.font.text(g, CAPS(TX('hud.lv', { level: NUM(h.level) })), bx - 4, H - 8 - ty, '#c8b0ff', UI_tf({ align: 'right', outline: '#0c0818' }));
+    E.font.text(g, CAPS(TX('hud.lv', { level: NUM(h.level) })), bx - 4, H - 8 - ty - UI_up(UI_tf()), '#c8b0ff', UI_tf({ align: 'right', outline: '#0c0818' }));
     // the reminder only names a pool that can still buy something (every skill at max rank, or the whole tree taken,
     // and the points just wait): PRG_canSpend (28-progression) answers, asked again when the points or the level change
     const ck = h.pts.skill + ':' + h.pts.passive + ':' + h.level, cs = typeof PRG_canSpend !== 'function' ? null : UI.csKey === ck && game.real - UI.csT < 2 ? UI.cs : (UI.csKey = ck, UI.csT = game.real, UI.cs = PRG_canSpend(h));
@@ -368,32 +410,32 @@ function drawHudInner(g, r, h) {
       const s = CAPS(pts) + keys, sw0 = E.font.width(s, UI_tf());   // (the keys after it are the engine's labels, as they are)
       // on touch the chip and its target sit wholly over the bar's finger-tall target (t0), which reaches higher than the
       // bar's drawing where a finger is more than 27 game pixels (a phone held upright): the chip rises by that much
-      const lift = UI.chipLift = touch ? Math.max(0, by - 3 - t0) : 0, cy0 = by - lift;
-      if (touch) E.ui.box(g, cx - sw0 / 2 - 4, cy0 - 18 - ty * 2, sw0 + 8, 10 + ty * 2, { bg: '#1c1430', border: blink ? GOLD : '#8a6a30', shadow: false, gradient: false });
-      E.font.text(g, s, cx, cy0 - 15 - ty * 2, blink ? GOLD : '#e0a040', UI_tf({ align: 'center', outline: '#0c0818' }));
+      const lift = UI.chipLift = touch ? Math.max(0, by - 3 - t0) : 0, cy0 = by - lift, up = UI_up(UI_tf());   // (up: the row's growth in a language of taller letters, the chip's box growing upward with it)
+      if (touch) E.ui.box(g, cx - sw0 / 2 - 4, cy0 - 18 - ty * 2 - up, sw0 + 8, 10 + ty * 2 + up, { bg: '#1c1430', border: blink ? GOLD : '#8a6a30', shadow: false, gradient: false });
+      E.font.text(g, s, cx, cy0 - 15 - ty * 2 - up, blink ? GOLD : '#e0a040', UI_tf({ align: 'center', outline: '#0c0818' }));
       // a tap opens where the points go (a mouse's click there swings, as before). The chip is a short line, so its
       // target is a finger's (44 CSS px) square or more, reaching up from the top of the bar's: never over the bar
       if (touch) { const F = Math.max(UI_finger(), 16), fw = Math.max(sw0 + 8, F); chipTop = cy0 - 3 - F; hot(Math.round(cx - fw / 2), cy0 - 3 - F, fw, F, { label: 'POINTS' /* not words: the tests' handle on it, never shown */, click: () => { if (UI.panels.skills) UI.open(sk ? 'skills' : 'tree'); } }); }
     }
-    UI.overBar = by - 26 - UI.chipLift;   // the line over all that: the interaction prompt, then the quick notices over it
+    UI.overBar = by - 26 - UI.chipLift - UI_up(UI_tf()) - UI_up();   // the line over all that: the interaction prompt, then the quick notices over it (each row's growth where the letters are taller)
     if (chipTop !== null) UI.overBar = Math.min(UI.overBar, chipTop - 10);   // (on touch, over the chip's finger-tall target too; a flick that sweeps a notice away from its edge never opens Skills: the chip acts on a tap, UI.tap)
-    E.font.text(g, TXCAPS('hud.gold', null, { gold: fmt(h.gold) }), W - 44, H - 9 - ty, GOLD, UI_tf({ align: 'right', outline: '#0c0818' }));
+    E.font.text(g, TXCAPS('hud.gold', null, { gold: fmt(h.gold) }), W - 44, H - 9 - ty - UI_up(UI_tf()), GOLD, UI_tf({ align: 'right', outline: '#0c0818' }));
     // top left: where we are, the level's elements, buffs
     const L0 = ED.L; let leftW = 0;   // how far the place names reach (the boss bar keeps clear of them)
     if (L0) {
       const dl = CAPS(L0.kind === 'town' ? TX('hud.town') : TX('hud.depth', { depth: NUM(L0.depth) })), nm = (L0.kind === 'town' ? L0.where : L0.name) || '';   // (where: the town's own words, or a house of the quarter's)
       E.font.text(g, dl, 5, 4, GOLD, { shadow: '#05040a', outline: false });
-      E.font.text(g, nm, 5, 13, '#c8c0d8', { shadow: '#05040a', outline: false });
+      E.font.text(g, nm, 5, 13 + UI_up(), '#c8c0d8', { shadow: '#05040a', outline: false });
       leftW = Math.max(E.font.width(dl), E.font.width(nm));
       if (L0.kind === 'level' && !ED.round) {   // the speedrunner's clock: this depth's time, and the best (a 52in1 round's clock is its own: 98-hub.js)
         const tm = L0.t || 0, best = h.best && h.best[L0.depth], cs = UI_time(tm) + (best ? '  ' + TX('hud.best', { time: UI_time(best) }) : '');
         E.font.text(g, cs, E.font.width(dl) + 10, 4, best && tm > best ? '#9a90b0' : '#8fe3ff', UI_tf({ shadow: '#05040a', outline: false }));
         leftW = Math.max(leftW, E.font.width(dl) + 5 + E.font.width(cs, UI_tf()));
       }
-      let mx = 5;
-      for (const id of L0.mechs || []) { const M = REG.mechanics[id]; if (!M) continue; E.ui.box(g, mx, 24, 14, 14, { bg: '#1a1428', border: M.color || '#8a7aa8', shadow: false, gradient: false }); if (M.icon) M.icon(g, mx + 1, 25, .75); hot(mx, 24, 14, 14, { tip: [{ t: M.name, c: M.color || GOLD }, { t: M.tip || '', c: '#c8c0d8' }] }); mx += 16; }
+      let mx = 5; const iy = 24 + UI_up();   // (the icons' row, under the two names)
+      for (const id of L0.mechs || []) { const M = REG.mechanics[id]; if (!M) continue; E.ui.box(g, mx, iy, 14, 14, { bg: '#1a1428', border: M.color || '#8a7aa8', shadow: false, gradient: false }); if (M.icon) M.icon(g, mx + 1, iy + 1, .75); hot(mx, iy, 14, 14, { tip: [{ t: M.name, c: M.color || GOLD }, { t: M.tip || '', c: '#c8c0d8' }] }); mx += 16; }
       // buffs, then what afflicts him: painted icons with the skill bar's dark sweep for the time that has run out
-      let bxx = 5; const byy = L0.mechs && L0.mechs.length ? 42 : 26;
+      let bxx = 5; const byy = (L0.mechs && L0.mechs.length ? 42 : 26) + UI_up();
       for (const b of h.buffs) { drawTimedIcon(g, bxx, byy, b.color || '#8affc8', '#141020', b, b.n, () => buffPaint(g, b, bxx, byy)); hot(bxx, byy, 14, 14, { tip: () => [{ t: b.name, c: b.color }, { t: b.t > 999 ? TX('hud.buff.lasting') : TX('hud.secs', { secs: NUM(Math.ceil(b.t)) }), c: '#c8c0d8' }].concat(Object.keys(b.stats || {}).map(k => ({ t: statText(k, b.stats[k]), c: '#8ab4ff' }))) }); bxx += 16; }
       for (const id in h.st) { const S = REG.statuses[id], s = h.st[id]; if (!S) continue; drawTimedIcon(g, bxx, byy, S.color, '#1a0c14', s, s.n, () => UI_glyph(g, UI_STATUS_GLYPH[id] || 'skull', bxx + 3, byy + 3, S.color)); hot(bxx, byy, 14, 14, { tip: () => [{ t: S.name, c: S.color }, { t: (s.t > 0 ? TX('hud.secs', { secs: UI_dec(s.t) }) : '') + (s.n > 1 ? '  •  ' + TX('hud.stacks', { count: s.n }) : ''), c: '#c8c0d8' }].concat(UI_STATUS_TIP[id] ? [{ t: UI_STATUS_TIP[id], c: '#ff9a9a' }] : []) }); bxx += 16; }
       // the pickup log under that row; the notice column keeps clear of all of it (and of the minimap)
@@ -407,10 +449,10 @@ function drawHudInner(g, r, h) {
       if (ex < m || ex > W - m || ey < m || ey > H - m) {
         // (on a TV the arrow and its larger label keep clear of what always sits in the corners: above the HUD bar and the
         // orbs, below the place names and the minimap)
-        const mb = tv ? 44 + (kb ? 9 : 0) : m, mt = tv ? 62 + HUD_under() : m, dx = ex - cx, dy = ey - H / 2, k = Math.min((W / 2 - m) / Math.abs(dx || 1e-3), (H / 2 - (dy > 0 ? mb : mt)) / Math.abs(dy || 1e-3)), ax = cx + dx * k, ay = H / 2 + dy * k, a = Math.atan2(dy, dx), c = L0.exit.open ? '#6fd6cc' : '#8a7a9a';
+        const mb = tv ? 44 + kbH : m, mt = tv ? 62 + HUD_under() : m, dx = ex - cx, dy = ey - H / 2, k = Math.min((W / 2 - m) / Math.abs(dx || 1e-3), (H / 2 - (dy > 0 ? mb : mt)) / Math.abs(dy || 1e-3)), ax = cx + dx * k, ay = H / 2 + dy * k, a = Math.atan2(dy, dx), c = L0.exit.open ? '#6fd6cc' : '#8a7a9a';
         px.poly(g, [[ax + Math.cos(a) * 6, ay + Math.sin(a) * 6], [ax + Math.cos(a + 2.4) * 5, ay + Math.sin(a + 2.4) * 5], [ax + Math.cos(a - 2.4) * 5, ay + Math.sin(a - 2.4) * 5]], c);
         const dd = Math.round(Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) / T16), ad = tv ? 13 : 9;   // (the wider normal-font label sits further back from the arrow)
-        E.font.text(g, TX('hud.exit', { dist: NUM(dd) }), ax - Math.cos(a) * ad, ay - Math.sin(a) * ad - 2 - ty, c, UI_tf({ align: 'center', outline: '#0c0818' }));
+        E.font.text(g, TX('hud.exit', { dist: NUM(dd) }), ax - Math.cos(a) * ad, ay - Math.sin(a) * ad - 2 - ty - UI_mid(UI_tf()), c, UI_tf({ align: 'center', outline: '#0c0818' }));
       }
     }
     UI.hudLeftW = leftW;   // (what else sits in that gap keeps clear of them too: a 52in1 round's chips, 98-hub.js)
@@ -421,68 +463,87 @@ function drawHudInner(g, r, h) {
       let nm = CAPS(B.title ? TX('hud.boss', { name: B.name, title: B.title }) : B.name), tiny = false;
       if (E.font.width(nm) > w + 20) nm = CAPS(B.name); if (E.font.width(nm) > w + 20) tiny = true;
       E.font.text(g, nm, mid, tiny ? y + 2 : y, '#ff9a6a', { align: 'center', shadow: '#05040a', outline: false, font: tiny ? 'tiny' : undefined });
-      E.ui.bar(g, x, y + 10, w, 6, B.hp / B.maxHp, '#d8303a');
-      const ph = (B.bossDef.phases || []).slice(1); for (const p of ph) px.rect(g, x + Math.round(w * p.at), y + 10, 1, 6, '#ffd36a');
+      const yb = E.lang.big ? (tiny ? y + 2 : y) + E.font.height(1, { font: tiny ? 'tiny' : undefined }) + 1 : y + 10;   // (the bar under the name's row: lower where the letters are taller)
+      E.ui.bar(g, x, yb, w, 6, B.hp / B.maxHp, '#d8303a');
+      const ph = (B.bossDef.phases || []).slice(1); for (const p of ph) px.rect(g, x + Math.round(w * p.at), yb, 1, 6, '#ffd36a');
     }
     // the notices are drawn after the panels (drawNoticeFeed); the HUD tells it where the left column ends
     UI.hudDrawn = true;
     // interaction prompt (not under a panel or a conversation: '[E] Talk to ILSA' while Ilsa is talking reads as a bug)
     UI.promptShown = !!UI.prompt && !UI.modal && !(typeof talk !== 'undefined' && talk.open);
     if (UI.promptShown) E.font.text(g, promptText(UI.prompt), cx, UI.overBar, '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' });   // ('[E] Talk to Bram', '[L3] ...'; on touch the Use button says it)
-    // the level card: name, depth, the new element
-    if (UI.card && UI.cardT > 0) drawLevelCard(g, W, H, cx, UI.card);
+    // the level card: name, depth, the new element (not under a panel: over one the notices' band shows everything)
+    if (UI.card && UI.cardT > 0 && !UI.modal) drawLevelCard(g, W, H, cx, UI.card);
   }
 }
 
 /** the level card: the depth, the name, the new element and its rule. A composed depth's mech may carry lines (one
  *  rule per element and how they combine: levelCardInfo in 50-levels-core writes them), strings or { t, name, c }.
- *  Each gets its own rows, an element's name (name, or before a ':') picked out in its color, whole sentences only; at
- *  most seven rows, so the band ends near the top of the hero's head. The elements' icons lead the heading */
+ *  Each gets its own rows, an element's name (name, or before a ':') picked out in its color, whole lines only (one that
+ *  won't fit goes: the HUD's element icons have every rule in full); seven rows' height at most, so the band ends near
+ *  the top of the hero's head (fewer, taller rows where the letters are taller), and over the prompt's line. The
+ *  elements' icons lead the heading */
 function drawLevelCard(g, W, H, cx, c) {
   const a = clamp(Math.min(UI.cardT, (c.dur - UI.cardT) * 3), 0, 1);
   px.blend(g, a, 'normal', () => {
-    const y = Math.round(Math.max(H * .16, HUD_under() ? HUD_under() + 72 : 0));   // under the minimap when the touch buttons push it down
-    E.font.text(g, c.sub || '', cx, y - 12, '#c8c0d8', { align: 'center', shadow: '#05040a', outline: false });
-    const T0 = CAPS(c.title || ''), sc = E.font.width(T0, { scale: 2 }) <= W - 16 ? 2 : 1;   // long composed names drop to one scale on narrow screens
-    E.font.title(g, T0, cx, y + (sc === 1 ? 5 : 0), { scale: sc, colors: ['#fff6c8', '#ffd36a', '#e07a2a'], depth: sc, align: 'center' });
-    if (!c.mech) return;
-    const M = c.mech, ww = Math.min(M.lines ? 340 : 300, W - 30), rows = c._rows && c._rowsW === W && c._rowsD === ctlDevice() ? c._rows : [];   // (worked out again for another width or another device: its {key:} tags)
+    // where it stands: under the minimap when the touch buttons push it down; where its rules won't fit there, beside the
+    // minimap, as narrow as clears it (at: its top y, the width it may take wm, its title's scale, the rows' growth d1 d2,
+    // the rows it keeps to nMax and the rows down to the prompt's line, UI.overBar: a short screen's, nRoom)
+    const T0 = CAPS(c.title || ''), rh = UI_lh(9), M = c.mech;
+    const at = (y, wm) => { const sc = E.font.width(T0, { scale: 2 }) <= Math.min(W, wm) - 16 ? 2 : 1, d1 = UI_up({ scale: sc }), d2 = d1 + UI_up(), r0y = y + 32 + d2, nRoom = UI.overBar === undefined ? 7 : Math.floor((UI.overBar - 4 - r0y) / rh); return { y, wm: Math.min(W, wm), sc, d1, d2, nRoom, nMax: Math.max(1, Math.min(Math.floor((63 - d2) / rh), nRoom)) }; };   // (long composed names drop to one scale on narrow screens; what is under the title moves down by its row's growth, where the letters are taller; d2: the rows' start moved down by the heading's growth too; nMax: the rows that end where seven English rows end, near the top of the hero's head)
+    const key = W + ':' + H + ':' + ctlDevice() + ':' + HUD_under() + ':' + Math.round(UI.overBar || 0);   // (worked out again for another screen or another device: its {key:} tags)
     // rows wrap to balanced widths (no word left alone on a row), cut at whole sentences; worked out once per card
-    const bal = s => { const L = E.font.wrap(s, ww); if (L.length < 2) return L; let lo = ww * .4, hi = ww; while (hi - lo > 3) { const mid = (lo + hi) / 2; if (E.font.wrap(s, mid).length <= L.length) hi = mid; else lo = mid; } return E.font.wrap(s, Math.ceil(hi)); };
-    // (a language written without spaces, Chinese or Japanese, is joined without them, ends a sentence at 。 and loses its
-    // last word, not its whole row, where it is cut)
-    const sentences = (s, n) => { let L = bal(s); if (L.length > n) { const sp = /\s/.test(s), cut = L.slice(0, n).join(sp ? ' ' : ''), dot = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('。'));
-      L = bal(dot > cut.length * .5 ? cut.slice(0, dot + 1) : (sp ? cut.replace(/\s*\S*$/, '') : E.lang.pieces(cut, 'word').slice(0, -1).join('')) + '...').slice(0, n); } return L; };
-    if (!rows.length) {
-    const lines = Array.isArray(M.lines) ? M.lines.filter(Boolean) : null;
-    if (lines && lines.length) {
-      const body = [], mids = M.ids || [];
-      lines.forEach((l, li) => {
-        // the head picked out in color: the element's name the line gives ({ t, name, c }: levelCardInfo), with the colon
-        // after it, where t opens with it; else the words before its first ':' (the together line's, gold). A line of text
-        // takes the color of the card's li-th element (levelCardInfo writes them in the order of M.ids): its words are
-        // never read to find which element it is
-        const o = typeof l === 'object', s = keyText(o ? l.t || '' : l), nm = o && (l.head || l.name), k = s.indexOf(':');
-        const head = nm ? (s.startsWith(nm) ? nm + (/^ ?[:：]/.exec(s.slice(nm.length)) || [''])[0] : '') : k > 0 && E.font.width(s.slice(0, k + 1)) < ww / 2 ? s.slice(0, k + 1) : '', q = head && REG.mechanics[mids[li]];
-        sentences(s, 2).forEach((t, i) => body.push({ t, c: '#e8e0f8', head: i === 0 && head && t.startsWith(head) ? head : '', hc: (o && l.c) || (q && q.color) || GOLD }));
-      });
-      if (M.tip && body.length < 7) for (const t of sentences(keyText(M.tip), 1)) rows.push({ t, c: '#b8b0d0' });
-      rows.push(...body.slice(0, 7 - rows.length));
-    } else for (const t of sentences(keyText(M.tip || ''), 4)) rows.push({ t, c: '#e8e0f8' });
-    c._rows = rows; c._rowsW = W; c._rowsD = ctlDevice();
+    const balAt = ww => s => { const L = E.font.wrap(s, ww); if (L.length < 2) return L; let lo = ww * .4, hi = ww; while (hi - lo > 3) { const mid = (lo + hi) / 2; if (E.font.wrap(s, mid).length <= L.length) hi = mid; else lo = mid; } return E.font.wrap(s, Math.ceil(hi)); };
+    // (every line whole, on as many rows as it takes, the rules before the tip: the card keeps to nMax rows where they fit
+    // there, as English has them; else it takes the rows down to the prompt's line, then the screen's width, so no rule
+    // is ever cut or left out)
+    const layout = (n, ww) => {
+      const bal = balAt(ww), rows = [], lines = Array.isArray(M.lines) ? M.lines.filter(Boolean) : null;
+      if (lines && lines.length) {
+        const body = [], mids = M.ids || [];
+        lines.forEach((l, li) => {
+          // the head picked out in color: the element's name the line gives ({ t, name, c }: levelCardInfo), with the colon
+          // after it, where t opens with it; else the words before its first ':' (the together line's, gold). A line of text
+          // takes the color of the card's li-th element (levelCardInfo writes them in the order of M.ids): its words are
+          // never read to find which element it is
+          const o = typeof l === 'object', s = keyText(o ? l.t || '' : l), nm = o && (l.head || l.name), k = s.indexOf(':');
+          const head = nm ? (s.startsWith(nm) ? nm + (/^ ?[:：]/.exec(s.slice(nm.length)) || [''])[0] : '') : k > 0 && E.font.width(s.slice(0, k + 1)) < ww / 2 ? s.slice(0, k + 1) : '', q = head && REG.mechanics[mids[li]];
+          body.push(bal(s).map((t, i) => ({ t, c: '#e8e0f8', head: i === 0 && head && t.startsWith(head) ? head : '', hc: (o && l.c) || (q && q.color) || GOLD })));   // (a line's rows together: the card keeps whole lines)
+        });
+        const nb = body.flat().length, tr = M.tip ? bal(keyText(M.tip)) : [];
+        if (nb + tr.length <= n) for (const t of tr) rows.push({ t, c: '#b8b0d0' });
+        for (const ln of body) { if (rows.length + ln.length > n) break; rows.push(...ln); }
+        return { rows, ww, all: rows.length === nb + tr.length };
+      }
+      const tr = bal(keyText(M.tip || '')); if (tr.length <= n) for (const t of tr) rows.push({ t, c: '#e8e0f8' });
+      return { rows, ww, all: tr.length <= n };
+    };
+    if (!c._rows || c._rowsK !== key) {
+      const fit = P => { const w0 = Math.min(M.lines ? 340 : 300, W - 30, P.wm - 16); let R = layout(P.nMax, w0); for (const [n, w] of [[P.nRoom, w0], [P.nRoom, P.wm - 16]]) { if (R.all) break; const q = layout(Math.max(1, n), w); if (q.all || q.rows.length > R.rows.length) R = q; } return R; };
+      let P = at(Math.round(Math.max(H * .16, HUD_under() ? HUD_under() + 72 : 0)), W), R = M ? fit(P) : { rows: [], ww: 0, all: true };
+      if (M && !R.all && HUD_under() > 0) { const P2 = at(Math.round(H * .16), 2 * (W - 82 - cx)), R2 = fit(P2); if (R2.all || R2.rows.length > R.rows.length) { P = P2; R = R2; } }
+      c._rows = R.rows; c._rowsW = R.ww; c.rowsAt = P; c._rowsK = key;
     }
-    px.blend(g, .5, 'normal', () => px.rect(g, cx - ww / 2 - 8, y + 30, ww + 16, rows.length * 9 + 3, '#05030c'));   // a dark band: the rules read over any floor
+    const P = c.rowsAt, y = P.y, sc = P.sc, d1 = P.d1, d2 = P.d2, Wc = P.wm;   // (Wc: the width the heading keeps to)
+    E.font.text(g, c.sub || '', cx, y - 12 - UI_up(), '#c8c0d8', { align: 'center', shadow: '#05040a', outline: false });
+    E.font.title(g, T0, cx, y + (sc === 1 ? 5 : 0), { scale: sc, colors: ['#fff6c8', '#ffd36a', '#e07a2a'], depth: sc, align: 'center' });
+    if (!M) return;
+    const rows = c._rows, ww = c._rowsW;
+    if (rows.length) px.blend(g, .5, 'normal', () => px.rect(g, cx - ww / 2 - 8, y + 30 + d2, ww + 16, rows.length * rh + 3, '#05030c'));   // a dark band: the rules read over any floor
     // the heading, led by the elements' icons (all of a combination's)
     const mn = String(M.name || '');
-    let hd = CAPS(M.combo ? TX('card.new_combo', { name: mn }) : TX('card.new', { name: mn })); if (E.font.width(hd) > W - 40) hd = CAPS(mn);
-    const ids = (M.ids || (M.combo && ED.L && ED.L.mechs) || [M.id]).filter(id => REG.mechanics[id] && REG.mechanics[id].icon), iw = ids.length ? ids.length * 14 + 2 : 0, hw = E.font.width(hd, E.font.width(hd) > W - 40 - iw ? { font: 'tiny' } : undefined), x0 = Math.round(cx - (hw + iw) / 2);
-    ids.forEach((id, i) => { const Q = REG.mechanics[id]; E.ui.box(g, x0 + i * 14, y + 18, 13, 13, { bg: '#1a1428', border: Q.color || PANEL_BORDER, shadow: false, gradient: false }); Q.icon(g, x0 + i * 14 + 1, y + 19, .7); });
-    E.font.text(g, hd, x0 + iw, y + 22, M.color || GOLD, { shadow: '#05040a', outline: '#0c0818', font: hw < E.font.width(hd) ? 'tiny' : undefined });
+    let hd = CAPS(M.combo ? TX('card.new_combo', { name: mn }) : TX('card.new', { name: mn })); if (E.font.width(hd) > Wc - 40) hd = CAPS(mn);
+    const ids = (M.ids || (M.combo && ED.L && ED.L.mechs) || [M.id]).filter(id => REG.mechanics[id] && REG.mechanics[id].icon), iw = ids.length ? ids.length * 14 + 2 : 0, hw = E.font.width(hd, E.font.width(hd) > Wc - 40 - iw ? { font: 'tiny' } : undefined), x0 = Math.round(cx - (hw + iw) / 2);
+    const iy = y + 18 + d1 + UI_mid();
+    ids.forEach((id, i) => { const Q = REG.mechanics[id]; E.ui.box(g, x0 + i * 14, iy, 13, 13, { bg: '#1a1428', border: Q.color || PANEL_BORDER, shadow: false, gradient: false }); Q.icon(g, x0 + i * 14 + 1, iy + 1, .7); });
+    E.font.text(g, hd, x0 + iw, y + 22 + d1, M.color || GOLD, { shadow: '#05040a', outline: '#0c0818', font: hw < E.font.width(hd) ? 'tiny' : undefined });
     rows.forEach((l, i) => {
-      const yy = y + 32 + i * 9;
+      const yy = y + 32 + d2 + i * rh;
       if (!l.head) return E.font.text(g, l.t, cx, yy, l.c, { align: 'center', shadow: '#05040a', outline: false });
-      const lx = Math.round(cx - E.font.width(l.t) / 2), rest = l.t.slice(l.head.length);
-      E.font.text(g, l.head, lx, yy, l.hc, { shadow: '#05040a', outline: false }); E.font.text(g, rest, lx + E.font.width(l.head) + 1, yy, l.c, { shadow: '#05040a', outline: false });
+      // the head in its color, then the rest; right to left the head leads from the right
+      const tw = E.font.width(l.t), lx = Math.round(cx - tw / 2), rest = l.t.slice(l.head.length), hw0 = E.font.width(l.head);
+      if (E.lang.dir === 'rtl') { E.font.text(g, l.head, lx + tw, yy, l.hc, { shadow: '#05040a', outline: false, align: 'right' }); E.font.text(g, rest, lx + tw - hw0 - 1, yy, l.c, { shadow: '#05040a', outline: false, align: 'right' }); return; }
+      E.font.text(g, l.head, lx, yy, l.hc, { shadow: '#05040a', outline: false }); E.font.text(g, rest, lx + hw0 + 1, yy, l.c, { shadow: '#05040a', outline: false });
     });
   });
 }
@@ -547,41 +608,50 @@ function drawNoticeFeed(g, W, H, rect, hud) {
   const now = performance.now(); if (now - (UI.updAt || 0) > 120) { const dt = clamp((now - (NT.drawAt || now)) / 1000, 0, .1); UI.cardT -= dt; NT_age(dt); }   // a scene without updateUI (the attract mode) still ages its lines
   NT.drawAt = now;
   if (UI.isOpen('death')) return;
-  const cx = Math.round(W / 2), line = (s, x, y, c, a, band, bw) => {
-    if (band) px.blend(g, .82 * a, 'normal', () => px.rect(g, Math.round(x - bw / 2), y - 2, bw, 11, '#05030c'));
-    px.blend(g, a, 'normal', () => E.font.text(g, s, x, y, c, { align: 'center', shadow: '#05040a', outline: '#0c0818' }));
-  };
+  const cx = Math.round(W / 2), line = (s, x, y, c, a) => px.blend(g, a, 'normal', () => E.font.text(g, s, x, y, c, { align: 'center', shadow: '#05040a', outline: '#0c0818' }));
   const label = n => keyText(n.text) + (n.n > 1 ? '  x' + NUM(n.n) : '');   // ({key:action} filled now, for the device in use now)
   NT.rect = NT.qRect = null;
-  if (rect) {   // over a panel: a band above it, or (no room) the newest line over its title strip
-    const list = NT.top.concat(NT.quick).filter(n => NT_alpha(n) > 0).sort((a, b) => b.t - a.t), ww = Math.min(W - 16, 320), rows = [];   // oldest first: the newest is last
-    for (const n of list) for (const s of E.font.wrap(label(n), ww)) rows.push({ s, n });
-    if (!rows.length) return;
-    const full = rect[1] <= 1 && rect[3] >= H - 2;   // a full-screen panel (the passive tree): its footer hint line, not its header
-    const room = Math.floor((rect[1] - 3) / 11), keep = room >= 1 ? rows.slice(-room) : rows.slice(-1), y0 = room >= 1 ? rect[1] - 2 - keep.length * 11 : full ? H - 12 : rect[1] + 4;
-    const bw = r0 => Math.min(room >= 1 ? W : rect[2] - 34, E.font.width(r0.s) + 16);
-    keep.forEach((r0, i) => line(r0.s, cx, y0 + i * 11, r0.n.color, NT_alpha(r0.n), true, bw(r0)));
+  if (rect) {   // over a panel: whole notices in a band above it, the newest last; where the newest won't fit there, it
+    // alone over the panel's foot where it has a hint line there (a shop's, the bag's, the passive tree's: the title says
+    // where he is) and no finger's chosen item has its actions there (LOT_popped), else over its title strip; the band as
+    // wide as the line or the strip, so no piece of either shows round it
+    const list = NT.top.concat(NT.quick).filter(n => NT_alpha(n) > 0).sort((a, b) => b.t - a.t);   // oldest first: the newest is last
+    if (!list.length) return;
+    const full = rect[1] <= 1 && rect[3] >= H - 2, ft = full || (typeof LOT_UI !== 'undefined' && LOT_UI.P === UI.top() && LOT_UI.footTop != null && !LOT_popped()), st = UI_lh(11), top = TOUCH.el ? Math.max(3, (UI.frame.barB || 0) + 1) : 3, room = Math.floor((rect[1] - top) / st), sw = full ? W : ft ? rect[2] - 4 : rect[2] - 34;   // (top: under the touch buttons, where they show)
+    const rowsOf = (n, w) => E.font.wrap(label(n), w).map(s => ({ s, n }));
+    let keep = [];
+    if (room >= 1) for (let i = list.length - 1; i >= 0; i--) { const R = rowsOf(list[i], Math.min(W - 16, 320)); if (keep.length + R.length > room) break; keep = R.concat(keep); }
+    const above = keep.length > 0; if (!above) keep = rowsOf(list[list.length - 1], sw - 16);
+    const y0 = above ? rect[1] - 2 - keep.length * st : ft ? rect[1] + rect[3] - 12 - UI_up() - (keep.length - 1) * st : rect[1] + 4;
+    const bx = above || full ? cx : Math.round(rect[0] + rect[2] / 2);   // (over the foot or the strip: the panel's middle)
+    // (one band under every row, as tall as they are: above, the screen's width, the HUD's top row under it hidden a moment, not cut)
+    const bw = above ? W : sw, bh = (keep.length - 1) * st + Math.max(UI_lh(11), E.lang.big ? E.font.height(1) + 4 : 0);
+    px.blend(g, Math.max(...keep.map(r0 => NT_alpha(r0.n))), 'normal', () => px.rect(g, Math.round(bx - bw / 2), y0 - 2, bw, bh, '#05030c'));
+    keep.forEach((r0, i) => line(r0.s, bx, y0 + i * st, r0.n.color, NT_alpha(r0.n)));
     return;
   }
   if (!hud) {   // a scene without the HUD (the title, the gallery): the old place, a third of the way down
     let y = Math.round(H * .3);
-    for (const n of NT.top.slice(0, NT_TOP).concat(NT.quick)) for (const s of E.font.wrap(label(n), W - 20)) { line(s, cx, y, n.color, NT_alpha(n), false); y += 10; }
+    for (const n of NT.top.slice(0, NT_TOP).concat(NT.quick)) for (const s of E.font.wrap(label(n), W - 20)) { line(s, cx, y, n.color, NT_alpha(n)); y += UI_lh(10); }
     return;
   }
   // the column at the top: between the left column (place, elements, buffs, pickups) and the minimap
   if (!NT_held()) {
-    const L0 = UI.feedL || 118, R0 = 82, ww = clamp(W - L0 - R0 - 8, 110, 300), fx = Math.round(clamp((L0 + W - R0) / 2, ww / 2 + 4, W - ww / 2 - 4)), m = UI.mouse, rows = [];
+    // (L0 R0: the left column's end and the minimap's width; on a phone on its side the grid of skill buttons too, on
+    // the hand's side, where it reaches up beside the column: UI.frame.actL, actR, actT, HUD_layout)
+    const F = UI.frame, grid = TOUCH.el && F.actT > 0 && F.actT < 28 + UI_up() + HUD_under() + 5 * UI_lh(10) + 8, gr = grid && F.actL - F.l > W / 2;
+    const L0 = Math.max(UI.feedL || 118, grid && !gr ? F.actR - F.l + 4 : 0), R0 = Math.max(82, gr ? W - (F.actL - F.l) + 4 : 0), ww = clamp(W - L0 - R0 - 8, 110, 300), fx = Math.round(clamp((L0 + W - R0) / 2, ww / 2 + 4, W - ww / 2 - 4)), m = UI.mouse, rows = [];
     let shown = 0;   // whole lines from the oldest, at most five rows (the first always shows); the rest wait their turn
     for (const n of NT.top.slice(0, NT_TOP)) { const L = E.font.wrap(label(n), ww); if (shown && rows.length + L.length > 5) break; shown++; const a = NT_alpha(n); for (const s of L) rows.push({ s, n, a }); }
     NT.shown = shown;
-    const y0 = 28 + HUD_under(), o0 = UI.hotO || [0, 0], mx = m.x - o0[0], my = m.y - o0[1], ghost = rows.length && mx > fx - ww / 2 - 4 && mx < fx + ww / 2 + 4 && my > y0 - 3 && my < y0 + rows.length * 10 + 2 ? .3 : 1;
-    rows.forEach((r0, i) => { if (r0.a > 0) line(r0.s, fx, y0 + i * 10, r0.n.color, r0.a * ghost, false); });
-    if (rows.length) NT.rect = [fx - ww / 2 - 8 + o0[0], y0 - 8 + o0[1], ww + 16, rows.length * 10 + 16];   // (where a flick sweeps it away: screen pixels)
+    const st = UI_lh(10), y0 = 28 + UI_up() + HUD_under(), o0 = UI.hotO || [0, 0], mx = m.x - o0[0], my = m.y - o0[1], ghost = rows.length && mx > fx - ww / 2 - 4 && mx < fx + ww / 2 + 4 && my > y0 - 3 && my < y0 + rows.length * st + 2 ? .3 : 1;   // (under the boss bar, which is lower where the letters are taller)
+    rows.forEach((r0, i) => { if (r0.a > 0) line(r0.s, fx, y0 + i * st, r0.n.color, r0.a * ghost); });
+    if (rows.length) NT.rect = [fx - ww / 2 - 8 + o0[0], y0 - 8 + o0[1], ww + 16, rows.length * st + 16];   // (where a flick sweeps it away: screen pixels)
   }
   // quick feedback over the skill bar (above the interaction prompt when one shows)
-  let qy = (UI.overBar !== undefined ? UI.overBar : H - 50) - (UI.promptShown ? 11 : 0); const qy1 = qy + 10, o1 = UI.hotO || [0, 0];
-  for (let i = NT.quick.length - 1; i >= 0; i--) { const n = NT.quick[i], a = NT_alpha(n); if (a <= 0) continue; line(label(n), cx, qy, n.color, a, false); qy -= 10; }
-  if (qy < qy1 - 10) NT.qRect = [cx - 90 + o1[0], qy + 4 + o1[1], 180, qy1 - qy + 4];
+  let qy = (UI.overBar !== undefined ? UI.overBar : H - 50) - (UI.promptShown ? UI_lh(11) : 0); const qs = UI_lh(10), qy1 = qy + qs, o1 = UI.hotO || [0, 0];
+  for (let i = NT.quick.length - 1; i >= 0; i--) { const n = NT.quick[i], a = NT_alpha(n); if (a <= 0) continue; line(label(n), cx, qy, n.color, a); qy -= qs; }
+  if (qy < qy1 - qs) NT.qRect = [cx - 90 + o1[0], qy + 4 + o1[1], 180, qy1 - qy + 4];
 }
 /** a flick on a touch screen sweeps a notice away: up or sideways over the notice column empties it, over the quick lines
  *  above the skill bar empties those; up over the level card (or a boss's name card) puts the card away. Returns true
@@ -598,7 +668,7 @@ function NT_swipe(sw) {
 /** the pickup log: the items he just picked up, under the buff row. They slide in from the left in their rarity's
  *  color and fade out; names are cut to the column (tiny, but the normal font on a TV: UI_tf) */
 function NT_drawPicks(g, x, y, maxW) {
-  const f = UI_tf(), gy = f.font ? 0 : 1, step = f.font ? 8 : 9;   // (the gem keeps to the middle of the taller line)
+  const f = UI_tf(), gy = (f.font ? 0 : 1) + UI_mid(f), step = UI_lh(f.font ? 8 : 9, f);   // (the gem keeps to the middle of the taller line)
   let yy = y, w = 0;
   for (const q of NT.picks.slice(-5)) {
     const a = NT_alpha(q); if (a <= 0) continue;
@@ -715,15 +785,17 @@ function pauseItems() {
     ED.mode === 'level' ? [CAPS(TX('pause.portal')), () => { UI.closeAll(); openTownPortal(ED.hero); }] : null,
     [CAPS(TX('pause.quit')), () => { UI.closeAll(); saveGame(); game.go('title'); }]].filter(Boolean);
 }
-/** a menu row's height: 16 game pixels, a finger's (44 CSS px) on a screen held upright */
-const UI_rowH = () => UI_tall() ? clamp(UI_finger(), 16, 60) : 16;
+/** a menu row's height: 16 game pixels, a finger's (44 CSS px) on a screen held upright; tall enough for its words
+ *  where the letters are taller (UI_bh) */
+const UI_rowH = () => UI_bh(UI_tall() ? clamp(UI_finger(), 16, 60) : 16);
 /** the pause menu's rows: a finger tall held upright (UI_rowH) and, with the touch buttons up, on a screen on its side too,
  *  where its n rows go in two columns (the first half, then the rest) if one is taller than the screen: [row height,
  *  rows a column] */
-const PAUSE_rows = (n, H = game.H) => { const side = !!TOUCH.el && !UI_tall(), rh = side ? clamp(UI_finger(), 16, 60) : UI_rowH(); return [rh, side && 36 + n * (rh + 2) > H - 8 ? Math.ceil(n / 2) : n]; };
-UI.def('pause', { title: CAPS(TX('pause.title')), w: (W, H) => UI_tall() ? Math.min(W - 8, 260) : PAUSE_rows(pauseItems().length, H)[1] < pauseItems().length ? Math.min(W - 8, 300) : 180, h: (W, H) => { const [rh, k] = PAUSE_rows(pauseItems().length, H); return Math.min(H - 8, 36 + k * (rh + 2)); }, draw(g, x, y, w) {
+const PAUSE_gap = () => E.lang.big ? 1 : 2;   // (between the rows: a pixel less where the letters are taller, so the panel leaves a notice's row above it)
+const PAUSE_rows = (n, H = game.H) => { const side = !!TOUCH.el && !UI_tall(), rh = side ? UI_bh(clamp(UI_finger(), 16, 60)) : UI_rowH(); return [rh, side && 36 + n * (rh + PAUSE_gap()) > H - 8 ? Math.ceil(n / 2) : n]; };
+UI.def('pause', { title: CAPS(TX('pause.title')), w: (W, H) => UI_tall() ? Math.min(W - 8, 260) : PAUSE_rows(pauseItems().length, H)[1] < pauseItems().length ? Math.min(W - 8, 300) : 180, h: (W, H) => { const [rh, k] = PAUSE_rows(pauseItems().length, H); return Math.min(H - 8, 36 + k * (rh + PAUSE_gap())); }, draw(g, x, y, w) {
   const items = pauseItems(), [rh, k] = PAUSE_rows(items.length), cw = k < items.length ? Math.floor((w - 30) / 2) : w - 24;   // (two columns: 6 px between them)
-  items.forEach(([label, fn], i) => { if (button(g, x + 12 + (i >= k ? cw + 6 : 0), y + 20 + (i % k) * (rh + 2), cw, rh, label, fn, { focus: UI.keyNav && UI.focus === i }) && !UI.keyNav) UI.focus = i; });   // (the mouse moves the focus: the keys and a pad go on from the row it rests on)
+  items.forEach(([label, fn], i) => { if (button(g, x + 12 + (i >= k ? cw + 6 : 0), y + 20 + (i % k) * (rh + PAUSE_gap()), cw, rh, label, fn, { focus: UI.keyNav && UI.focus === i }) && !UI.keyNav) UI.focus = i; });   // (the mouse moves the focus: the keys and a pad go on from the row it rests on)
 }, update() {
   const items = pauseItems(), n = items.length, k = PAUSE_rows(n)[1], inp = game.input;
   if (k < n && (inp.repeat('menuLeft') || inp.repeat('menuRight'))) { UI.focus = UI.focus >= k ? UI.focus - k : Math.min(n - 1, UI.focus + k); UI.keyNav = true; sfx('select', { vol: .4 }); }   // (two columns: left and right cross between them)
@@ -813,9 +885,9 @@ function RUN_leave(retry) {
 const DTH_touch = () => ctlDevice() === 'touch';   // (the device in use: a mouse on a touchscreen laptop keeps its layout)
 const DTH_big = () => UI_tv() || UI_tall() || DTH_touch();
 /** the choices' height: a finger's on a touch screen, else a menu row's */
-const DTH_rh = () => DTH_touch() ? Math.max(UI_finger(), 16) : UI_rowH() - 1;
+const DTH_rh = () => UI_bh(DTH_touch() ? Math.max(UI_finger(), 16) : UI_rowH() - 1);
 UI.def('death', { title: CAPS(TX('death.title')), w: W => Math.min(W - 8, UI_tall() ? 420 : DTH_big() ? 360 : 290),
-  h: (W, H) => Math.min(H - 8, UI_tall() ? 216 + 2 * DTH_rh() : DTH_big() ? 140 + DTH_rh() : 144 + UI_rowH()),
+  h: (W, H) => Math.min(H - 8, (UI_tall() ? 216 + 2 * DTH_rh() : DTH_big() ? 140 + DTH_rh() : 144 + UI_rowH()) + (E.lang.big ? 64 : 0)),   // (taller where the letters are: E.lang.big)
   open() { RUN.focus = 0; },
   update(dt) {
     const inp = game.input, K = RUN.killer, m = K && K.m;
@@ -831,47 +903,49 @@ UI.def('death', { title: CAPS(TX('death.title')), w: W => Math.min(W - 8, UI_tal
     // who: the portrait, the name (in its rank's color), a champion's or a rare's affixes, and the blow
     const PS = tall ? 64 : 46, py0 = y + (tall ? 22 : 20), px0 = x + 10, tx = px0 + PS + 8, tw = x + w - 10 - tx;
     RUN_portrait(g, px0, py0, PS, K);
-    E.font.text(g, CAPS(TX('death.slain_by')), tx, py0 + 1, '#9a7080', f);
+    // (right to left the words beside the portrait run from their column's right edge, the element's chip leading them: R)
+    const rtl = E.lang.dir === 'rtl', R = (s, xx, yy, c, o, ww = tw) => { const [lx, lo] = rtl ? [tx + ww - (xx - tx), Object.assign({}, o, { align: 'right' })] : [xx, o]; E.font.text(g, s, lx, yy, c, lo); };
+    R(CAPS(TX('death.slain_by')), tx, py0 + 1, '#9a7080', f);
     const nc = m ? (m.boss ? '#ff9a6a' : m.elite === 2 ? GOLD : m.elite ? '#9ab8ff' : '#f0e8f8') : e.light, nm = String(K.name);
-    let ly = py0 + (big ? 10 : 9);
-    if (tall && E.font.width(nm, { scale: 2 }) <= tw) { E.font.text(g, nm, tx, ly, nc, { shadow: '#05040a', outline: false, scale: 2 }); ly += 18; }   // (upright: the name at twice the size where it fits)
-    else if (tall) for (const l of E.font.wrap(nm, tw).slice(0, 2)) { E.font.text(g, l, tx, ly, nc, { shadow: '#05040a', outline: false }); ly += 9; }
-    else { E.font.text(g, nm, tx, ly, nc, { shadow: '#05040a', outline: false, font: E.font.width(nm) > tw ? 'tiny' : undefined }); ly = y + 40; }
+    let ly = py0 + (big ? 10 : 9) + UI_up(f);   // (each row lower by the rows above's growth where the letters are taller: UI_up, UI_lh)
+    if (tall && E.font.width(nm, { scale: 2 }) <= tw) { R(nm, tx, ly, nc, { shadow: '#05040a', outline: false, scale: 2 }); ly += 18 + UI_up(2); }   // (upright: the name at twice the size where it fits)
+    else if (tall) for (const l of E.font.wrap(nm, tw)) { R(l, tx, ly, nc, { shadow: '#05040a', outline: false }); ly += UI_lh(9); }
+    else { R(nm, tx, ly, nc, { shadow: '#05040a', outline: false, font: E.font.width(nm) > tw ? 'tiny' : undefined }); ly = E.lang.big ? ly + UI_lh(10) : y + 40; }
     if (tall) ly += 1;
     const aff = m && (m.affixes || []).map(id => REG.affixes[id] && REG.affixes[id].name).filter(Boolean);
-    if (aff && aff.length) { const s = CAPS(aff.join('  •  ')); E.font.text(g, s, tx, ly, '#c8a8d8', fit(s, tw)); ly += step; }
+    if (aff && aff.length) { const s = CAPS(aff.join('  •  ')); R(s, tx, ly, '#c8a8d8', fit(s, tw)); ly += UI_lh(step, f); }
     const share = h && h.maxHp ? Math.round(K.dmg / h.maxHp * 100) : 0;
     const bp = K.dot ? [CAPS(TX('death.worn', { name: String(K.name) }))] : [TXCAPS('death.blow', { element: e.name }, { amount: fmt(Math.round(K.dmg)) })]
       .concat(share >= 100 ? [CAPS(TX('death.blow.all'))] : share >= 40 ? [CAPS(TX('death.blow.share', { share: pct(share) }))] : []), blow = bp.join('  ');
-    // the blow: one line on a laptop (as before); in the normal font it wraps to two (the share of his life on a line of
-    // its own) rather than shrink
-    const bl = !big ? [blow] : E.font.width(blow, f) <= tw - 8 ? [blow] : bp.length > 1 ? bp : E.font.wrap(blow, tw - 8).slice(0, 2);
-    px.rect(g, tx, ly + 1, 5, 5, e.dark); px.rect(g, tx, ly + 1, 5, 1, e.light); px.rect(g, tx + 1, ly + 2, 3, 3, e.color);   // the element chip
-    for (const l of bl) { E.font.text(g, l, tx + 8, ly + (big ? 0 : 1), e.light, fit(l, tw - 8)); ly += 9; }
+    // the blow: one line where it fits (a laptop's, as before); else the share of his life on a line of its own, and a
+    // part still too wide wraps, rather than shrink or run past the panel
+    const bl = E.font.width(blow, f) <= tw - 8 ? [blow] : (bp.length > 1 ? bp : [blow]).flatMap(p => E.font.width(p, f) <= tw - 8 || (!big && E.font.width(p, tiny) <= tw - 8) ? [p] : E.font.wrap(p, tw - 8, f));
+    const chx = rtl ? tx + tw - 5 : tx; px.rect(g, chx, ly + 1 + UI_mid(f), 5, 5, e.dark); px.rect(g, chx, ly + 1 + UI_mid(f), 5, 1, e.light); px.rect(g, chx + 1, ly + 2 + UI_mid(f), 3, 3, e.color);   // the element chip
+    for (const l of bl) { R(l, tx + 8, ly + (big ? 0 : 1), e.light, fit(l, tw - 8)); ly += UI_lh(9, f); }
     const prev = RUN.hits.slice(-3).reverse();
     if (prev.length && ly < py0 + PS - (big ? 6 : 0) + (tall ? 18 : 0)) {
-      const bf = CAPS(TX('death.before')); let hx = tx; E.font.text(g, bf, hx, ly, '#6a6488', f); hx += E.font.width(bf, f) + (big ? 5 : 3);
-      for (const q of prev) { const s = TX('death.before.hit', { amount: fmt(Math.round(q.dmg)), element: EL(q.el).short }), sw = E.font.width(s, f); if (hx + sw > x + w - 8) break; E.font.text(g, s, hx, ly, EL(q.el).color, f); hx += sw + (big ? 9 : 7); }
-      ly += step;
+      const bf = CAPS(TX('death.before')); let hx = tx; R(bf, hx, ly, '#6a6488', f); hx += E.font.width(bf, f) + (big ? 5 : 3);
+      for (const q of prev) { const s = TX('death.before.hit', { amount: fmt(Math.round(q.dmg)), element: EL(q.el).short }), sw = E.font.width(s, f); if (hx + sw > x + w - 8) break; R(s, hx, ly, EL(q.el).color, f); hx += sw + (big ? 9 : 7); }
+      ly += UI_lh(step, f);
     }
     // the descent in numbers: three across, the name over the number and what it means beside it (upright: under it)
-    const sy = tall ? Math.max(py0 + PS, ly) + 9 : y + 72; px.rect(g, x + 8, sy - 3, w - 16, 1, '#4a3a60');
+    const sy = tall ? Math.max(py0 + PS, ly) + 9 : Math.max(y + 72, ly + 4); px.rect(g, x + 8, sy - 3, w - 16, 1, '#4a3a60');
     const cw = Math.floor((w - 16) / 3);
     const cells = [[TX('death.depth'), ED.mode === 'proving' ? CAPS(TX('death.proving')) : NUM(ED.depth), h && h.maxDepth > ED.depth ? TX('death.deepest', { depth: NUM(h.maxDepth) }) : TX('death.your_deepest')],
       [TX('death.time'), UI_time(RUN.t), RUN.depths > 1 ? TX('death.depths', { count: RUN.depths }) : ''], [TX('death.kills'), fmt(RUN.kills), ''],
       [TX('death.loot'), fmt(RUN.items), RUN.legends ? TX('death.legendary', { count: RUN.legends }) : ''], [TX('death.gold'), '+' + fmt(RUN.gold), ''], [TX('death.levels'), '+' + NUM(RUN.levels), h ? TX('death.now', { level: NUM(h.level) }) : '']];
     cells.forEach(([k, v, sub], i) => {
-      const cx0 = x + 10 + (i % 3) * cw, cy0 = sy + 2 + Math.floor(i / 3) * (tall ? 40 : big ? 22 : 21), vy = cy0 + (big ? 9 : 7);
+      const up = UI_up(f) + (tall ? UI_up(2) + UI_up() : UI_up()), cy0 = sy + 2 + Math.floor(i / 3) * ((tall ? 40 : big ? 22 : 21) + up), vy = cy0 + (big ? 9 : 7) + UI_up(f), cx0 = x + 10 + (i % 3) * cw;   // (up: a cell's rows' growth)
       E.font.text(g, CAPS(k), cx0, cy0, '#8a80a8', f);
-      if (tall) { const vs = E.font.width(v, { scale: 2 }) <= cw - 6 ? 2 : 1; E.font.text(g, v, cx0, vy, '#fff6d8', { shadow: '#05040a', outline: false, scale: vs }); if (sub) E.font.text(g, CAPS(sub), cx0, vy + 17, '#6a6488', fit(CAPS(sub), cw - 6)); return; }
+      if (tall) { const vs = E.font.width(v, { scale: 2 }) <= cw - 6 ? 2 : 1; E.font.text(g, v, cx0, vy, '#fff6d8', { shadow: '#05040a', outline: false, scale: vs }); if (sub) E.font.text(g, CAPS(sub), cx0, vy + 17 + UI_up(vs), '#6a6488', fit(CAPS(sub), cw - 6)); return; }
       E.font.text(g, v, cx0, vy, '#fff6d8', { shadow: '#05040a', outline: false });
-      if (sub) { const S = CAPS(sub), sx = cx0 + E.font.width(v) + 4, sf = big ? fit(S, cx0 + cw - 4 - sx) : tiny; E.font.text(g, S, sx, vy + (sf.font ? 2 : 0), '#6a6488', sf); }   // (tiny where it cannot fit: bottoms aligned)
+      if (sub) { const S = CAPS(sub), sx = cx0 + E.font.width(v) + 4, sf = big ? fit(S, cx0 + cw - 4 - sx) : tiny; E.font.text(g, S, sx, vy + (sf.font && !E.lang.big ? 2 : 0), '#6a6488', sf); }   // (tiny where it cannot fit: bottoms aligned)
     });
     // the price, and the way back (upright: the two choices one under the other, across the panel)
     const rh = DTH_rh(), by = y + hh - 7 - (tall ? rh * 2 + 6 : rh), drop = TXCAPS('death.drop', null, { gold: fmt(Math.floor((h ? h.gold : 0) * .1)) });
     let price = CAPS(TX('death.carried')) + ' ' + drop;
-    if (!big) E.font.text(g, price, x + w / 2, by - 10, '#9a90b0', { align: 'center', font: 'tiny', outline: false });
-    else { const L = E.font.wrap(price, w - 20); if (!tall && L.length > 1) price = drop; (tall ? L : [price]).forEach((l, i, a) => E.font.text(g, l, x + w / 2, by - 11 - (a.length - 1 - i) * 9, '#9a90b0', { align: 'center', outline: false })); }
+    if (!big) UI_hintRows([CAPS(TX('death.carried')), drop], w - 20, tiny, ' ').forEach((l, i, a) => E.font.text(g, l, x + w / 2, by - 10 - UI_up(tiny) - (a.length - 1 - i) * UI_lh(7, tiny), '#9a90b0', { align: 'center', font: 'tiny', outline: false }));   // (one line, or a sentence a line where they don't fit)
+    else { const L = E.font.wrap(price, w - 20); if (!tall && L.length > 1) price = drop; (tall ? L : [price]).forEach((l, i, a) => E.font.text(g, l, x + w / 2, by - 11 - UI_up() - (a.length - 1 - i) * UI_lh(9), '#9a90b0', { align: 'center', outline: false })); }
     const bw = tall ? w - 20 : Math.floor((w - 26) / 2), rd = h ? RUN_retryDepth(h) : 1;
     const pv = ED.mode === 'proving';
     [[CAPS(TX('death.return')), false], [CAPS(pv ? TX('death.try_again') : TX('death.waystone', { depth: NUM(rd) })), true]].forEach(([label, retry], i) => {
@@ -887,7 +961,7 @@ UI.def('death', { title: CAPS(TX('death.title')), w: W => Math.min(W - 8, UI_tal
    up or down scrolls the list, the touch buttons up or hidden (Settings, Controls) */
 const WAY = { top: 0, rows: 1, press: null };
 /** a row's step and its button: a finger's with the touch buttons up, else a menu row's (UI_rowH: a finger's held upright) */
-const WAY_rows = () => { if (!TOUCH.el) return [UI_rowH() + 1, UI_rowH() - 2]; const F = Math.max(UI_finger(), 16); return [F + 3, F]; };
+const WAY_rows = () => { if (!TOUCH.el) { const b = UI_bh(UI_rowH() - 2); return [b + 3, b]; } const F = UI_bh(Math.max(UI_finger(), 16)); return [F + 3, F]; };   // (a button tall enough for its row of words: UI_bh)
 /** a finger on a row: its press, then the drag that scrolls the list (more than 6 px and it is no tap, as the loot
  *  panels' grids and Skills' list: the core's tap, UI.tap, is dropped, so a finger that scrolled a row under it in less
  *  than a tap's 12 CSS px, the rows a menu's height, never descends to it). A mouse's press is no finger's: it clicks the
@@ -902,8 +976,8 @@ const WAY_press = (mx, my) => {
 };
 UI.def('waystone', { title: CAPS(TX('waystone.title')), w: W => UI_tall() ? Math.min(W - 8, 300) : 220, h: (W, H) => Math.min(H - 8, UI_tall() ? H * .7 : TOUCH.el ? H : 200, 52 + (UI_tv() ? 4 : 0) + Math.min(10, ED.hero ? waystoneDepths(ED.hero).length : 4) * WAY_rows()[0]), open() { WAY.top = 0; WAY.press = null; }, draw(g, x, y, w, h) {
   const [rs, rb] = WAY_rows();   // (a row's step and its button)
-  const sf = UI_tf({ align: 'center', outline: false }), sl = sf.font ? 7 : 9;   // (the line under the title: the normal font on a TV, the panel 4 px taller for it)
-  const hero = ED.hero, list = waystoneDepths(hero), sub = E.font.wrap(TX('waystone.about'), w - 16, sf).slice(0, 2);
+  const sf = UI_tf({ align: 'center', outline: false }), sl = UI_lh(sf.font ? 7 : 9, sf);   // (the line under the title: the normal font on a TV, the panel 4 px taller for it)
+  const hero = ED.hero, list = waystoneDepths(hero), sub = E.font.wrap(TX('waystone.about'), w - 16, sf);   // (every row of it: a longer language's third pushes the list down, which scrolls)
   sub.forEach((l, i) => E.font.text(g, l, x + w / 2, y + 19 + i * sl, '#9a90b0', sf));
   const top = y + 21 + sub.length * sl, rows = Math.max(1, Math.floor((y + h - 6 - top) / rs)), f = clamp(UI.focus || 0, 0, list.length - 1);
   WAY.top = clamp(f < WAY.top ? f : f > WAY.top + rows - 1 ? f - rows + 1 : WAY.top, 0, Math.max(0, list.length - rows)); const start = WAY.top; WAY.rows = rows;
