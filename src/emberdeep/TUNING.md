@@ -193,6 +193,43 @@ Every skill’s ember cost, cooldown, ember generated, and a damage multiplier. 
 | Setting | Tier | Default (range) | What it changes |
 |---|---|---|---|
 
+## The round (52in1)
+
+A 52in1 round (`src/emberdeep/98-hub.js`; DESIGN.md, Sessions (52in1); D156) has three numbers of its own, constants at the top of `98-hub.js`, not knobs: every copy of a round must play the same rules, and in a session the page's storage is the hub's, empty, so a knob would only ever hold its default.
+
+| Constant | Value | What it is |
+| --- | --- | --- |
+| `ROUND_TO` | 5 | the Descent's last depth: the Cinder King's fall is the finish (`?hubgoal=N` for a test) |
+| `ROUND_HERO` | `{ character: 'wanderer', level: 1 }` | every seat's hero: a fresh Wanderer, its one skill point spent as the autopilot spends it (a higher level would be raised with its points spent the same way, the same on every copy) |
+| `ROUND_RISE` | 3 | seconds of the wall clock from a fall to the rise at the depth's entrance, with full life and the potions he had (a fall refills none; a boss keeps its wounds) |
+
+The head's `hub:session-minutes` (10) tells the hub how long a round runs; the hub stops one at 1.5 times that, at most 15 minutes: 15 minutes.
+
+**The measurement** (`node tools/ed-hub-test.mjs --measure --seeds 1,2,...,12`, and `--rush`: the autopilot from a fresh level-1 Wanderer, a round played offline on a virtual clock, so a seed plays the same run every time; the time is the hub's clock, wall time, with the death's and finishers' slow motion in it). The autopilot farms: it clears most of a depth before it leaves. With `--rush` it takes each waystone as soon as it is open (depths 1 to 4 have no boss: theirs open at once). At v0.146.0 plus Part C-2, every fall was at the King:
+
+| Seed | Farming: King falls | Falls | Level | Rushing: King falls | Falls | Level |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 8:56 | 4 | 7 | 7:01 | 6 | 7 |
+| 2 | 6:00 | 0 | 7 | 10:30 | 11 | 7 |
+| 3 | 9:53 | 6 | 7 | 5:29 | 2 | 6 |
+| 4 | 8:36 | 1 | 8 | 5:49 | 0 | 7 |
+| 5 | 11:10 | 9 | 7 | 7:11 | 3 | 7 |
+| 6 | 7:57 | 0 | 8 | 10:33 | 9 | 7 |
+| 7 | 5:40 | 0 | 7 | 5:58 | 2 | 6 |
+| 8 | 9:10 | 5 | 7 | 12:06 | 15 | 7 |
+| 9 | 10:21 | 3 | 8 | 6:20 | 5 | 7 |
+| 10 | 8:57 | 3 | 7 | 9:55 | 5 | 7 |
+| 11 | 9:32 | 1 | 7 | 6:09 | 1 | 7 |
+| 12 | 9:12 | 4 | 7 | 8:04 | 4 | 7 |
+
+Every run beat the King. Farming: median 9:04, slowest 11:10. Rushing: median 7:07, slowest 12:06, faster on 7 seeds of 12 and slower on 5 (a level at the end counts the King's own experience). The rush is the gamble it should be: a rusher reaches the King early, a level or two lighter and with fewer potions, and each fall there costs the walk back and the potions drunk.
+
+How the fall's rule was chosen (C-2's review): the first rule refilled his potions at the rise, so a fall cost about 3 s and the walk back, cheaper than a retreat, and the King fell to attrition: the rusher beat the King on 12 seeds of 12 and the farmer by about two minutes (medians 5:46 and 7:50 in C-2's first measurement), the farmer's extra level saving about 30 s at the King against two minutes spent farming. Keeping the potions he had made the rush the gamble above. A King that also mended a share of his life at each fall was measured and dropped: a tenth (with or without a potion at each rise) left 2 to 5 farmers and 5 or 6 rushers of 12 falling at the King for good, each of the autopilot's lives taking less than he mended; a fifth did so from the first seeds measured.
+
+So a level-1 hero and the five depths stay, and `hub:session-minutes` is 10. The design's own rule says otherwise in two places, and both were passed knowingly: a median past about eight minutes (9:04) was to start the hero stronger, which would shorten the race by blunting its choice (the levels a farmer earns are what a rusher gives up); and the median x 1.2 (10.9) was to set the minutes, which the hub's cap holds to 10 (its limit 15 minutes: a third over the farmer's slowest run, a quarter over the rusher's). Neither strategy measures a human's time in the bag, skills and passives (modal: the round's clock runs on under them; the autopilot spends its points with no panel): the limit's headroom is theirs. C-2's first measurement, under the first rule, had a median of 8:29 and set 9.
+
+The same step measured four copies in 52in1's harness (risk 1 of the plan's design): each says hello within 0.74 s of the round and all are ready within 2.85 s (the harness allows 11 and 20), still passing with the processor slowed eight times. Four copies share one page's thread: each draws about 17 frames a second, and the automatic quality (95-perf.js) turns every copy to low from two copies up.
+
 ## For developers
 
 **Adding a setting**

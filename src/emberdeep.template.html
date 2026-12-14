@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- @hub-client -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Emberdeep — A hack-and-slash that descends forever</title>
 <meta name="description" content="An isometric hack-and-slash that descends forever. Each depth brings one new hazard and is named for it: cut down its monsters and bosses, take their loot and grow your hero's skills.">
@@ -15,14 +16,23 @@
 <meta name="hub:model" content="Claude Opus 5.5">
 <meta name="hub:effort" content="xhigh">
 <meta name="hub:harness" content="Claude Code">
-<meta name="hub:session" content="0">
+<meta name="hub:session" content="1">
+<meta name="hub:session-players" content="1-4">
+<meta name="hub:session-mode" content="parallel">
+<meta name="hub:session-goal" content="Descend five depths and slay the Cinder King">
+<meta name="hub:session-howto" content="WASD to move; mouse to aim; click, right click or 1–4 for skills; Space to dodge">
+<meta name="hub:session-minutes" content="10">
+<meta name="hub:multiplayer" content="parallel 1-4">
 <meta name="hub:dualsense" content="light bar, adaptive triggers, motion, touchpad, speaker">
 <!-- @lines -->
 <!-- THE HEAD (D145, D146): first the catalogue's tags (AI Hub Catalogue v1, https://52in1.com/lib/hub/catalogue.md; 52in1
      reads them before any script or style), then the game-lines block, its words for translation (AI Hub Languages v1:
      src/emberdeep/*.lines.json and the engine's, tools/lines.mjs). Emberdeep is a game of its own on 52in1, under its
-     tagline (the wall has another Emberdeep); the play file (index.html) is the engine's Tech demo. hub:session turns 1
-     with the session client (docs/HANDOFF-52IN1.md, Part C). Its controls are the keys first, as the Couch draws them
+     tagline (the wall has another Emberdeep); the play file (index.html) is the engine's Tech demo. 52in1's session client
+     is the page's first script, right after the charset (the build pastes vendor/hub/session.js there: @hub-client, D159),
+     and hub:session 1 with its hub:session-* tags and hub:multiplayer say what a round is: the Descent, raced in parallel
+     by 1 to 4 (src/emberdeep/98-hub.js; hub:session-minutes measured: TUNING.md, The round; no hub:players while only
+     parallel is named, docs/HANDOFF-52IN1.md, Part C). Its controls are the keys first, as the Couch draws them
      (INPUT in 00-core.js); hub:model, hub:effort and hub:harness the model, the effort it ran at and the tool that built
      it (D150: a run at another effort says its own); hub:dualsense what engine/modules/dualsense.js does here
      (97-rumble.js); theme-color is the light bar's ember orange, the glow of its cabinet on 52in1 (outside it the page

@@ -5,6 +5,56 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.147.0 (2026-12-14)
+
+- **Emberdeep**: plays 52in1's online rounds in parallel, 1 to 4 players each on their own device (AI Hub Session
+  Protocol v1; `docs/HANDOFF-52IN1.md`, Part C-2; `src/emberdeep/98-hub.js`, DESIGN.md Sessions (52in1); D156): in a
+  session the page opens straight into the round, with no title, save, deep link or tip, every seat the same fresh
+  Wanderer (its skill point spent the same on every copy) on the same depths, and readies by itself once depth 1 is
+  built. The race is the Descent, depth 1 down to the Cinder King: his fall is the finish, sent as a time on the hub's
+  clock with stats (depth, kills, falls, level) and awards (Kingslayer, Unbroken); at time-up the score goes, the depth
+  times 1000 and the depth's progress, with "Depth 3 · 41 kills" each second on the hub's scoreboard. The world waits
+  for GO (the hub's card and a 3-2-1 with a tick a second; presses dropped, held keys kept; the depth's card waits whole
+  for the 3-2-1), a fall rises at the depth's entrance 3 s later on the wall clock with full life and the potions he
+  had (never cheaper than a retreat), and nothing leaves the round: no pause, death panel, Settings, town portal or
+  save, the touch bar without Menu and Portal. Once a player is done, only the presses that act in the world are dropped
+  (the sound, the HUD, the camera and Esc on a panel still answer). A HUD of its own: the round's clock in place of the
+  depth's (in the last minute "0:59.3 LEFT", amber), GO, a fall's count to the rise, a chip for each seat (in the gap
+  beside the minimap: the tiny font, shorter names or two rows on a phone held upright), and a banner once this player
+  is done ("TIME'S UP • DEPTH 3"). Every new word a line (`98-hub.lines.json`, `round.*`).
+- **Emberdeep**: every copy of a round builds the same start whatever it drew while it waited: each depth's seed carries
+  the round's, and the hero and each depth's start are built from the round's own numbers (`hubSeeded`: a scoped
+  `Math.random` and a reseeded combat stream, `RNG().reseed`; D157). BUS gains `levelClear {L, h, t}` (a depth's
+  waystone taken). Outside a session Emberdeep plays exactly as before (filmstrips of depth 1 and the town, pixel for
+  pixel against the page before).
+- **Emberdeep**: its page's head plays sessions: `hub:session` 1, `hub:session-players` 1-4, `hub:session-mode` and
+  `hub:multiplayer` parallel, its goal and how-to, and `hub:session-minutes` 10, measured: a farming and a rushing
+  autopilot's Descent from a fresh level-1 hero, 12 seeds each, medians 9:04 and 7:07, slowest 11:10 and 12:06 (TUNING.md,
+  The round); 52in1's client is its first script and the page carries `engine/modules/hub.js`. Test flags:
+  `?hubtest=round&seed=S` (a round offline), `bot` (the autopilot at GO), `?hubgoal=N` (D158).
+- **Engine**: E.Hub stops the game again when the round's end came while the game's boot still ran (the boot starts the
+  loop as it ends: a copy that sat out kept drawing); the boot's failure screen offers no Try again in a 52in1 session (a
+  page in the hub never reloads: `AIHub.fail` has the hub skip it), in both editions. Emberdeep's page is the first to
+  carry the hub module (an examples page carries the modules its build entry names).
+- **Tools**: the build pastes 52in1's session client where a template says `<!-- @hub-client -->`, exactly as
+  `vendor/hub/session.js` holds it, after checking it against `vendor/hub/VERSION.json`; the play file leaves a
+  session client out of the pages it carries (`tools/play.mjs` `prepare`), so it stays session 0 with no client (D159).
+- **Tools**: `tools/ed-hub-test.mjs` drives Emberdeep's round step by step in the scripted hub (straight into the round,
+  the same start on every copy and offline, the countdown and the depth's card through a long hub card, a fall and its
+  potions, nothing leaves, the touch bar, the finish and what still answers after it, time-up answered in the same task,
+  the end), and `--measure` times the autopilot's Descent seed by seed on a virtual clock, the same run every time
+  (`--rush`: an autopilot that takes each waystone as soon as it opens); registered as `ed-hub`. `tools/hub-test.mjs`
+  plays Emberdeep after the fixture in 52in1's harness (parallel at 1 and 2 players and with the host leaving, on
+  hub-check's poor network; `--quick` its parallel at 1 and 2), and its finish (`--finish`, and the whole plan: two
+  copies of the autopilot to depth 1's waystone, a time from each); `--long` plays the whole Descent at one player. The
+  `hub` suite runs for Emberdeep's sources and the play file too. `tools/catalogue-test.mjs` holds Emberdeep at session 1
+  with client 1.4.0 and the play file at session 0 with none. `tools/ed-build.mjs` and `new-character.mjs --test` carry
+  the hub module and `98-hub.js` (core now). `tools/contract-test.mjs` checks an end during a boot (both editions).
+- **Docs**: DESIGN.md's Sessions (52in1) (the round, `HUB`, the guards and where they are, BUS `levelClear`, the rule that
+  session code takes its numbers from `HUB.rng` or `hubSeeded`) and its file and word-area lists; TUNING.md's The round
+  (its constants, the measurement of both ways to race, how the fall's rule was chosen); the plan's Part C done (C-1 and
+  C-2); AGENTS.md's 52in1 row; D156 to D159.
+
 ## 0.146.0 (2026-12-14)
 
 - **Emberdeep**: every word a player reads is a line of its page's `game-lines` block, ready for 52in1 to translate

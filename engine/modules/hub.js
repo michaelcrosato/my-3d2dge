@@ -1,5 +1,5 @@
 /*!
-my-3D2dge module HUB v0.146.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.147.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -340,7 +340,11 @@ class Session {
     const A = g.audio;
     if (A) try { if (A.stopMusic) A.stopMusic(0); else if (A.music) A.music(null); if (A.mute) A.mute(true); } catch (x) { this._oops('end', x); }
     for (const I of this._inputs()) { if (I.stopRumble) I.stopRumble(); if (I.clear) I.clear(); }
-    if (this.o.stopOnEnd !== false && g.stop) g.stop();
+    if (this.o.stopOnEnd !== false && g.stop) {
+      g.stop();
+      // a boot still running (no scene yet) starts the loop as it ends, and game.booted settles after that: stopped again
+      if (!g.sceneName && g.booted && typeof g.booted.then === 'function') g.booted.then(() => g.stop(), () => {});
+    }
   }
   _inputs() { const g = this.o.game; if (!g) return []; const P = g.players; return Array.isArray(P) && P.length ? P : g.input ? [g.input] : []; }
   _present() { return this.players.filter(p => !p.left).map(p => p.id); }

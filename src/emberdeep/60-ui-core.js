@@ -10,7 +10,7 @@
  * ============================================================================= */
 const UI = {
   mouse: { x: -99, y: -99, cx: 0, cy: 0, down: false, active: false, wheel: 0, finger: false, id: null, x0: 0, y0: 0, far: Infinity, up: null },
-  panels: {}, stack: [], hot: [], nextHot: [], tip: null, drag: null, tap: null, hotItem: null, focus: 0, keyNav: false, keyT: -1e9, cardT: 0, card: null,
+  panels: {}, stack: [], hot: [], nextHot: [], tip: null, drag: null, tap: null, hotItem: null, focus: 0, keyNav: false, keyT: -1e9, cardT: 0, card: null, hudLeftW: 0,
   /* the HUD's frame on a phone (screen pixels): l t r b keep it out of the notch, the status bar and the home bar, and
      b lifts the HUD bar over the touch buttons on a screen held upright; barB is how far down the touch buttons at the
      top reach (the minimap, the boss bar and the notices go under them). HUD_layout in 61-controls sets them */
@@ -19,7 +19,8 @@ const UI = {
   top() { return this.stack.length ? this.panels[this.stack[this.stack.length - 1].id] : null; },
   isOpen(id) { return this.stack.some(s => s.id === id); },
   get modal() { return this.stack.some(s => this.panels[s.id] && this.panels[s.id].modal !== false); },
-  open(id, data) { const P0 = this.panels[id]; if (!P0) return; if (this.isOpen(id)) return this.close(id); this.stack.push({ id, data }); this.focus = 0; this.keyNav = game.input.lastDevice === 'gamepad' || performance.now() - this.keyT < 250; if (P0.open) P0.open(data); sfx('select'); game.input.clear(); },
+  open(id, data) { if (HUB.active && (id === 'pause' || id === 'death' || id === 'settings')) return;   // (nothing leaves a 52in1 round: Esc, Options, a lost focus and a fall open none of them, 98-hub.js)
+    const P0 = this.panels[id]; if (!P0) return; if (this.isOpen(id)) return this.close(id); this.stack.push({ id, data }); this.focus = 0; this.keyNav = game.input.lastDevice === 'gamepad' || performance.now() - this.keyT < 250; if (P0.open) P0.open(data); sfx('select'); game.input.clear(); },
   close(id) { const i = id ? this.stack.findIndex(s => s.id === id) : this.stack.length - 1; if (i < 0) return; const s = this.stack.splice(i, 1)[0], P0 = this.panels[s.id]; if (P0 && P0.close) P0.close(s.data); this.focus = 0; sfx('cancel', { vol: .5 }); game.input.clear(); },
   closeAll() { while (this.stack.length) this.close(); },
   data(id) { const s = this.stack.find(q => q.id === id); return s && s.data; }
@@ -384,7 +385,7 @@ function drawHudInner(g, r, h) {
       E.font.text(g, dl, 5, 4, GOLD, { shadow: '#05040a', outline: false });
       E.font.text(g, nm, 5, 13, '#c8c0d8', { shadow: '#05040a', outline: false });
       leftW = Math.max(E.font.width(dl), E.font.width(nm));
-      if (L0.kind === 'level') {   // the speedrunner's clock: this depth's time, and the best
+      if (L0.kind === 'level' && !ED.round) {   // the speedrunner's clock: this depth's time, and the best (a 52in1 round's clock is its own: 98-hub.js)
         const tm = L0.t || 0, best = h.best && h.best[L0.depth], cs = UI_time(tm) + (best ? '  ' + TX('hud.best', { time: UI_time(best) }) : '');
         E.font.text(g, cs, E.font.width(dl) + 10, 4, best && tm > best ? '#9a90b0' : '#8fe3ff', UI_tf({ shadow: '#05040a', outline: false }));
         leftW = Math.max(leftW, E.font.width(dl) + 5 + E.font.width(cs, UI_tf()));
@@ -412,6 +413,7 @@ function drawHudInner(g, r, h) {
         E.font.text(g, TX('hud.exit', { dist: NUM(dd) }), ax - Math.cos(a) * ad, ay - Math.sin(a) * ad - 2 - ty, c, UI_tf({ align: 'center', outline: '#0c0818' }));
       }
     }
+    UI.hudLeftW = leftW;   // (what else sits in that gap keeps clear of them too: a 52in1 round's chips, 98-hub.js)
     // boss bar: in the gap between the place names (top left) and the minimap (top right), centered when it can be
     const B = ED.boss;
     if (B && B.alive && !B.dormant) {

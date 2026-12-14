@@ -76,10 +76,12 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
   // page, the kits' modules, the 3D engine and its libraries, the card the kits inline; the core is EVERYTHING's)
   ['catalogue', 'node tools/catalogue-test.mjs', ['src/', 'engine/modules/', 'engine/my-3d2dge-3d.js', 'API.md', 'vendor/', 'tools/play.mjs', 'tools/lines.mjs', 'tools/catalogue-test.mjs', 'tools/vendor-hub.mjs']],   // (no browser: seconds)
   // 52in1 sessions (E.Hub, engine/modules/hub.js): 52in1's own round, bridges and client with the module and its fixture,
-  // headless; then 52in1's harness in Chromium on the fixture, both editions (the quick tier; the whole of hub-check's plan
-  // when the hub's files change, and in npm test). Emberdeep joins both when it plays sessions (Part C-2)
+  // headless; then 52in1's harness in Chromium on the fixture, both editions, and on Emberdeep's round (the quick tier;
+  // the whole of hub-check's plan and Emberdeep's finish when the hub's files change, and in npm test); Emberdeep's round
+  // driven step by step in the scripted hub (ed-hub)
   ['hub-sim', 'node tools/hub-sim.mjs', ['engine/modules/hub.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/fixtures/hub.html']],   // (no browser: seconds)
-  ['hub', 'node tools/hub-test.mjs --quick', ['engine/modules/hub.js', 'tools/hub-test.mjs', 'tools/fixtures/hub.html', 'tools/fixtures/hub-host.html']],
+  ['hub', 'node tools/hub-test.mjs --quick', ['engine/modules/hub.js', 'src/emberdeep/', 'src/emberdeep.template.html', 'tools/hub-test.mjs', 'tools/fixtures/hub.html', 'tools/fixtures/hub-host.html', 'tools/play.mjs']],
+  ['ed-hub', 'node tools/ed-hub-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub.js', 'tools/ed-hub-test.mjs', 'tools/fixtures/hub-host.html', 'tools/play.mjs']],
   ['hub-full', 'node tools/hub-test.mjs', ['vendor/hub/']],   // (every mode at every count: about ten minutes)
   ['kit3d', 'node tools/kit3d-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter3d', 'vendor/three-', 'vendor/rapier', 'tools/routes.json', 'API.md', 'tools/kit3d-test.mjs', 'tools/vendor-3d.mjs', 'tools/diet.mjs', 'src/handoff/', 'tools/check.mjs']]
 ];

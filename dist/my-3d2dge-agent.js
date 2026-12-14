@@ -1,5 +1,5 @@
 /*!
-my-3D2dge AGENT EDITION v0.146.0: the essential engine in one file, for AI coding agents
+my-3D2dge AGENT EDITION v0.147.0: the essential engine in one file, for AI coding agents
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 Retro-modern 2D games drawn entirely by code: no image or sound files, no dependencies, no network.
@@ -389,7 +389,7 @@ only what the game needs; never read one whole. Its home page, index.html, opens
 (function (root) {
 'use strict';
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
-const E = { version: '0.146.0', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
+const E = { version: '0.147.0', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
 // tools/play.mjs), where every page it carries shares the path, the page it plays (?play=<id>) too. href: a recorded
@@ -2140,8 +2140,8 @@ Object.assign(BOOT, {
     const gone = () => { el.hidden = true; el.style.display = 'none'; el.textContent = ''; };   // hidden, never removed: a recorded session finds the page's elements where they were
     if (reduce) gone(); else { el.classList.add('out'); setTimeout(gone, 400); }
   },
-  /** something failed before play: the screen becomes the report (what failed, the error, the system), with Try again,
-   *  Copy report and Continue */
+  /** something failed before play: the screen becomes the report (what failed, the error, the system), with Try again
+   *  (none in a 52in1 session: the page stays, and the hub skips a copy that cannot start), Copy report and Continue */
   fail(title, e) {
     if (typeof document === 'undefined' || !document.body) return;
     const el = this.el || this._open(this.game || E.current, this.game && this.game._bootOpt);
@@ -2156,7 +2156,7 @@ Object.assign(BOOT, {
     el.querySelector('.e3-err').textContent = title + '\n' + msg; el.querySelector('.e3-err').style.whiteSpace = 'pre-wrap';
     el.querySelector('.e3-rep').textContent = (stack.length ? stack.join('\n') + '\n' : '') + 'Code     ' + code + '\n' + d.text;
     const act = el.querySelector('.e3-act'), btn = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = fn; act.appendChild(b); return b; };
-    btn('Try again', () => location.reload());
+    if (!(typeof window !== 'undefined' && window.AIHub && window.AIHub.active)) btn('Try again', () => location.reload());   // (a 52in1 session's page never reloads: its round goes on without it)
     const copy = btn('Copy report', () => { const done = () => { copy.textContent = 'Copied'; }; try { navigator.clipboard.writeText(report).then(done, () => { copy.textContent = 'Select the text to copy'; }); } catch (x) { copy.textContent = 'Select the text to copy'; } });
     btn('Continue', () => { this.played = true; el.hidden = true; el.style.display = 'none'; this.el = null; });
     this.report = report;

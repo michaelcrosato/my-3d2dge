@@ -30,8 +30,14 @@
 // file's tags come at <!-- @play-head description|tags --> (PLAY_HUB, below). node tools/catalogue-test.mjs checks both pages.
 // MODULES (engine/modules/<name>.js, engine/modules/README.md): each loads after the core, in a <script> of its own. The
 // reference editions carry every module; a kit carries the ones its slice names in its header (@modules grid gen) and
-// the ones those need; the examples pages carry none.
+// the ones those need; an examples page the ones its entry names (Emberdeep: dualsense, hub).
+// THE SESSION CLIENT (AI Hub Session Protocol v1; D159): <!-- @hub-client --> in a template's <head>, right after its
+// <meta charset>, becomes 52in1's client exactly as vendor/hub/session.js holds it, in a <script> of its own with nothing
+// else inside (52in1's checker finds it by its banner and hashes it to its last line), the page's first script. The
+// build checks the file against vendor/hub/VERSION.json first and stops on a difference. The play file leaves it out of
+// the pages it carries (tools/play.mjs prepare): it plays no sessions.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -159,7 +165,7 @@ const builds = [
   // the same list with every page inside it, built last, below, at ?list and #list beside its home, Emberdeep: D139)
   { template: 'src/labs.template.html', out: 'examples/labs.html', vars: { HOME: 'labs', TITLE: 'Labs · my-3D2dge', H1: 'Labs', INTRO: 'Every page of my-3D2dge to play, test or judge, one tap away. Each opens in this tab; your browser\'s back button returns here.' } },
   // the signature game: src/emberdeep/*.js (one script, joined in name order)
-  { template: 'src/emberdeep.template.html', out: 'examples/emberdeep.html', vars: {}, modules: ['dualsense'] },   // (a DualSense's extras: docs/CONTROLS.md)
+  { template: 'src/emberdeep.template.html', out: 'examples/emberdeep.html', vars: {}, modules: ['dualsense', 'hub'] },   // (a DualSense's extras: docs/CONTROLS.md; 52in1's sessions: engine/modules/hub.js)
   // the files to share with AI models: API card + engine + starter slices
   { template: 'src/starter.template.html', out: 'dist/my-3d2dge.html', vars: Object.assign({ EDITION: 'single-file edition' }, ALL), modules: 'all' },
   { template: 'src/starter.template.html', out: 'dist/my-3d2dge-compact.html', vars: Object.assign({ EDITION: 'compact edition (engine minified)' }, ALL), compact: true, modules: 'all' },
@@ -315,6 +321,17 @@ async function engine3dMin() {
 }
 
 const read = file => readFileSync(join(root, file), 'utf8').replaceAll('</script', '<\\/script');
+/** 52in1's session client as vendor/hub/session.js holds it, once its bytes are the ones VERSION.json pins (D159) */
+let hubClient = null;
+function hubClientScript() {
+  if (hubClient) return hubClient;
+  const pin = JSON.parse(readFileSync(join(root, 'vendor/hub/VERSION.json'), 'utf8')).files['session.js'], buf = readFileSync(join(root, 'vendor/hub/session.js'));
+  const sha = createHash('sha256').update(buf).digest('hex');
+  if (!pin || sha !== pin.sha256 || buf.length !== pin.bytes) throw new Error(`vendor/hub/session.js is not the client vendor/hub/VERSION.json pins (sha256 ${sha.slice(0, 12)}…): node tools/vendor-hub.mjs --check`);
+  const text = buf.toString('utf8');
+  if (/<\/script|<!-- @|\{\{/i.test(text)) throw new Error('vendor/hub/session.js holds </script, <!-- @ or {{: it cannot be pasted as it is');
+  return (hubClient = '<script>\n' + text + '</script>');
+}
 // every page may say which release it is: {{VERSION}} (package.json) and {{BUILD}}, a placeholder that tools/stamp.mjs
 // turns into the commit in a copy made to share (the repo's copies keep it, so a rebuild matches them exactly)
 const GLOBAL = { VERSION: JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, BUILD: 'dev-build' };
@@ -447,6 +464,7 @@ for (const b of builds) {
     const how = file !== ENGINE || !min ? '' : ke && ke.diet.left.length ? ' (minified, less the sections its game never calls: the header above lists them; the readable engine is in the repo)' : ' (minified; the readable engine is in the repo)';
     return `<script>\n/* ---- inlined from ${file}${how} ---- */\n${src}\n</script>` + (file === ENGINE && mods ? '\n' + mods : '');
   });
+  html = html.replace('<!-- @hub-client -->', () => hubClientScript());   // (after every other directive: none of them reads the client)
   html = playStep(b, html);   // last: no directive above searches the pages the play file carries (D125)
   mkdirSync(dirname(join(root, b.out)), { recursive: true });
   writeFileSync(join(root, b.out), html);

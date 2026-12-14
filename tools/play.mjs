@@ -53,9 +53,13 @@ export function pages(root) {
 /** the file a route plays: pageFile(root, '3d') is 'dist/my-3d2dge-3d.html' (null: none) */
 export const pageFile = (root, id) => (pages(root).find(p => p[0] === id) || [])[1] || null;
 
+// 52in1's session client, pasted as a session page's first script (Emberdeep's: tools/build.mjs @hub-client): its banner,
+// written in two parts so this file never holds it whole (52in1's tools find a client by it)
+const CLIENT = new RegExp('^\\s*/\\*! aihub' + '-session ');
 /** a page as the play file carries it: its links to the others are routes, its way home '?#<self>' (self, the page's own
  *  id: its place in the home; '?' with none), its modules inert, its import map's libraries play:/vendor/... (the
- *  bootstrap swaps each for the module it makes), its <link>s to the web gone */
+ *  bootstrap swaps each for the module it makes), its <link>s to the web gone, and a session client left out (the play
+ *  file plays no sessions, hub:session 0, and 52in1's tools would find and rewrite a copy inside it: D159) */
 export function prepare(html, ids, self = '') {
   html = outside(html, t => t.replace(/<link\b[^>]*\bhref=["']https?:\/\/[^>]*>\n?/gi, ''));
   const link = html.replace(/(["'])((?:\.\.\/)?(?:examples\/|dist\/(?:kits\/)?)?([\w-]+)\.html)([?#][^"'\s]*)?\1/g, (m, q, path, base, tail = '') => {
@@ -69,7 +73,8 @@ export function prepare(html, ids, self = '') {
     return to(k[1] ? '3d' : '2d', tail);
   });
   return scripts(link, (a, b, c) => a === '<script type="module">' ? '<script type="text/x-play-module">' + b + c
-    : a === '<script type="importmap">' ? a + b.replace(/"(\/vendor\/[^"]+)"/g, '"play:$1"') + c : a + b + c);
+    : a === '<script type="importmap">' ? a + b.replace(/"(\/vendor\/[^"]+)"/g, '"play:$1"') + c
+    : a === '<script>' && CLIENT.test(b) ? '' : a + b + c);
 }
 
 /** the bootstrap, in the play file's head. On ?play=<id>, that page over the root. At the root, the home @play-boot

@@ -703,7 +703,7 @@ function syncTouchControls(force = false) {
 					["bag", TX("controls.button.bag")],
 					["map", TX("controls.button.map")],
 					["portal", TX("controls.button.portal")],
-				])
+				].filter(([a]) => !HUB.active || (a !== "pause" && a !== "portal")))   // (a 52in1 round has no menu and no way home: 98-hub.js)
 		formElement("button", label, bar, { type: "button", "data-act": a });
 	game.input.bindButtons(root);
 	TOUCH.look = {};

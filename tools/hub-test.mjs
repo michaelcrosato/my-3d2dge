@@ -10,11 +10,16 @@
 // 1.4.0 byte for byte (pasted, or loaded from vendor/hub/session.js); and the page on its own, as hub-check opens it
 // (Enter and Space pressed: no error, AIHub there and inactive, Math.random not seeded, something drawn). With the fixture,
 // one round more in the scripted hub (tools/fixtures/hub-host.html): ghost at 2, driven step by step.
-//   node tools/hub-test.mjs [page ...] [--quick] [--players 2,3] [--mode ghost] [--no-fixture] [-v]
+//   node tools/hub-test.mjs [page ...] [--quick] [--players 2,3] [--mode ghost] [--no-fixture] [--finish] [--long] [-v]
 // First the fixture (tools/fixtures/hub.html, a dot in every mode) on the full engine and on the agent edition, then the
-// pages named (a path from the repository's root, its query kept). --quick: the fixture's parallel at 1 and ghost at 2
-// (the agent edition's ghost at 2), a named page's parallel at 1 and ghost at 2: about a minute for the fixture; with no
-// flag the whole plan, about eight minutes for the fixture. CHROMIUM_PATH picks a browser.
+// pages named (a path from the repository's root, its query kept), Emberdeep (examples/emberdeep.html) when none is.
+// --quick: the fixture's parallel at 1 and ghost at 2 (the agent edition's ghost at 2), another page's parallel at 1 and
+// 2 and ghost at 2: about three minutes with Emberdeep; with no flag the whole plan, and Emberdeep's finish: about
+// fifteen minutes. CHROMIUM_PATH picks a browser.
+// Emberdeep's finish (--finish, or the whole plan): a round of 2 on the poor network with the autopilot on at GO and the
+// Descent ending at depth 1 (?hubtest=bot&hubgoal=1), long enough for the bot (&play=480000&limit=600: with auto=1 the
+// harness calls time-up after 1.5 s + play/2, whatever the limit), played with a timed result from each copy. --long
+// (alone): the whole Descent at 1 player (&play=1300000&limit=900), its time printed beside hub:session-minutes.
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
@@ -24,9 +29,10 @@ import { modesOf, isOnline, SELF_REPORTED } from '../vendor/hub/round.js';
 import { root } from './engine-lib.mjs';
 
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : null; };
-const QUICK = args.includes('--quick'), VERBOSE = args.includes('-v'), ASKED = opt('players'), ONLY = opt('mode');
-const FIXTURE = '/tools/fixtures/hub.html', NAMED = args.filter((a, i) => !a.startsWith('-') && !['--players', '--mode'].includes(args[i - 1])).map(p => p.startsWith('/') ? p : '/' + p);
-const PAGES = [...(args.includes('--no-fixture') ? [] : [FIXTURE, FIXTURE + '?edition=agent']), ...NAMED];   // (the module's own proof first, then the pages named)
+const QUICK = args.includes('--quick'), VERBOSE = args.includes('-v'), ASKED = opt('players'), ONLY = opt('mode'), LONG = args.includes('--long');
+const FIXTURE = '/tools/fixtures/hub.html', EMBERDEEP = '/examples/emberdeep.html', NAMED = args.filter((a, i) => !a.startsWith('-') && !['--players', '--mode'].includes(args[i - 1])).map(p => p.startsWith('/') ? p : '/' + p);
+const PAGES = LONG ? [] : [...(args.includes('--no-fixture') ? [] : [FIXTURE, FIXTURE + '?edition=agent']), ...(NAMED.length ? NAMED : [EMBERDEEP])];   // (the module's own proof first, then the pages named, else Emberdeep)
+const FINISH = !LONG && PAGES.includes(EMBERDEEP) && !ONLY && !ASKED && (args.includes('--finish') || !QUICK);
 const PAGE_MS = 300000, READY_AT_4 = 12;
 // 52in1's released clients, banner to last line with LF endings (52in1's scripts/lib/hub-client.mjs RELEASES; the one
 // pinned in vendor/hub/VERSION.json), and where a pasted copy starts and ends. Written in two parts, so this file never
@@ -59,7 +65,7 @@ function headOf(page) {
   const html = readFileSync(fileOf(page), 'utf8'), head = html.slice(0, Math.max(0, html.search(/<\/head>/i))), metas = [];
   for (const m of head.matchAll(/<meta\b([^>]*)>/gi)) { const a = {}; for (const x of m[1].matchAll(/([\w:-]+)="([^"]*)"/g)) a[x[1]] = x[2]; if (a.name) metas.push([a.name, a.content || '']); }
   const one = k => (metas.find(([n]) => n === k) || [])[1] ?? null;
-  return { session: one('hub:session'), sessionMode: one('hub:session-mode'), sessionPlayers: one('hub:session-players'), multiplayer: one('hub:multiplayer'), players: one('hub:players'),
+  return { session: one('hub:session'), sessionMode: one('hub:session-mode'), sessionPlayers: one('hub:session-players'), multiplayer: one('hub:multiplayer'), players: one('hub:players'), minutes: one('hub:session-minutes'),
     tags: (one('hub:tags') || '').split(',').map(t => t.trim()).filter(Boolean), moments: metas.filter(([n]) => n === 'hub:moment').map(([, c]) => c) };
 }
 /** hub-check's plan for a page: each online mode at its counts, the host leaving, a server once */
@@ -73,7 +79,9 @@ function planOf(page) {
     if (ASKED || leaving <= m.seats[1]) plan.push({ mode: m, n: leaving, scenario: 'host-leave' });
     if (!served && !SELF_REPORTED.includes(m.where) && (ASKED || (m.seats[0] <= 2 && m.seats[1] >= 2))) { plan.push({ mode: m, n: 2, scenario: 'server' }); served = true; }
   }
-  return QUICK ? plan.filter(r => r.scenario === 'standard' && ((r.mode.where === 'parallel' && r.n === 1 && !/edition=agent/.test(page)) || (r.mode.where === 'ghost' && r.n === 2))) : plan;
+  const quick = r => r.scenario === 'standard' && (page.startsWith(FIXTURE) ? (r.mode.where === 'parallel' && r.n === 1 && !/edition=agent/.test(page)) || (r.mode.where === 'ghost' && r.n === 2)
+    : (r.mode.where === 'parallel' && r.n <= 2) || (r.mode.where === 'ghost' && r.n === 2));
+  return QUICK ? plan.filter(quick) : plan;
 }
 
 // hub-check's watch(), run in every frame before its own scripts: a session's page is watched for dialogs and sockets
@@ -105,21 +113,23 @@ const say = (pass, label, checks) => {
   for (const c of checks) if (!c.pass || VERBOSE) console.log(`        ${c.pass ? '✓' : '✗'} ${c.name}${c.detail && (!c.pass || VERBOSE) ? ' — ' + c.detail : ''}`);
 };
 
-/** one harness run: its checks, with this suite's */
-async function harness(page, { mode, n, scenario }) {
+/** one harness run: its checks, with this suite's; o: { play (ms, 8000), limit (s, the hub's), timed (every copy's result
+ *  must be a time: Emberdeep's finish) } */
+async function harness(page, { mode, n, scenario }, o = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
   await context.addInitScript(watch);
   const tab = await context.newPage(), pageErrors = [], warnings = [], notes = [];
   tab.on('pageerror', e => pageErrors.push(e.message));
   tab.on('console', m => { const t = m.text(); if (t.startsWith('[AIHub]')) warnings.push(t); else if (t.startsWith('my-3D2dge: E.Hub')) notes.push(t); });
-  const query = { game: page, players: n, latency: 150, jitter: 50, loss: 5, auto: 1, scenario, play: 8000, mode: mode.where, ...(mode.play ? { how: mode.play } : {}), ...(mode.where === 'moments' ? { momentMinimum: 5 } : { sendMinimum: 30 }) };
+  const play = o.play || 8000, waitMs = Math.max(PAGE_MS, play / 2 + 120000);
+  const query = { game: page, players: n, latency: 150, jitter: 50, loss: 5, auto: 1, scenario, play, ...(o.limit ? { limit: o.limit } : {}), mode: mode.where, ...(mode.play ? { how: mode.play } : {}), ...(mode.where === 'moments' ? { momentMinimum: 5 } : { sendMinimum: 30 }) };
   const started = Date.now();
   await tab.goto(`${BASE}/vendor/hub/harness.html?${new URLSearchParams(query)}`);
-  const finished = await tab.waitForSelector('body[data-complete="true"]', { timeout: PAGE_MS }).then(() => true, () => false);
+  const finished = await tab.waitForSelector('body[data-complete="true"]', { timeout: waitMs }).then(() => true, () => false);
   const report = (await tab.evaluate(() => window.__hubCheck).catch(() => null)) || { pass: false, checks: [], log: [] };
-  if (!finished) report.checks.push({ name: `the harness finished within ${PAGE_MS / 1000} s`, pass: false, detail: 'stopped after: ' + ((report.checks.at(-1) || {}).name || 'nothing') });
+  if (!finished) report.checks.push({ name: `the harness finished within ${waitMs / 1000} s`, pass: false, detail: 'stopped after: ' + ((report.checks.at(-1) || {}).name || 'nothing') });
   // every frame still there: what its E.Hub refused, and how it saw the round
-  const frames = await Promise.all(tab.frames().filter(f => f !== tab.mainFrame()).map(f => f.evaluate(() => { const H = window.My3D2dge && My3D2dge.Hub, S = H && H.session; return S ? { mode: S.mode, me: S.me, phase: S.phase, ended: S.ended, stats: S.stats } : null; }).catch(() => null)));
+  const frames = await Promise.all(tab.frames().filter(f => f !== tab.mainFrame()).map(f => f.evaluate(() => { const H = window.My3D2dge && My3D2dge.Hub, S = H && H.session; return S ? { mode: S.mode, me: S.me, phase: S.phase, ended: S.ended, stats: S.stats, outcome: S.outcome } : null; }).catch(() => null)));
   const seen = frames.filter(Boolean), refused = seen.filter(s => s.stats.refused);
   const extra = [
     { name: 'no client warnings (oversized or too many sends, misuse)', pass: !warnings.length, detail: [...new Set(warnings)].slice(0, 4).join('; ') },
@@ -131,6 +141,7 @@ async function harness(page, { mode, n, scenario }) {
     const late = round && ready.length ? Math.max(...ready.map(at)) - at(round) : Infinity;
     extra.push({ name: `every copy ready within ${READY_AT_4} s at 4 players`, pass: late <= READY_AT_4, detail: Number.isFinite(late) ? late.toFixed(1) + ' s' : 'no ready in the log' });
   }
+  if (o.timed) extra.push({ name: `every copy's result is a time (it finished)`, pass: seen.length === n && seen.every(s => s.outcome && s.outcome.time > 0), detail: seen.map(s => `p${s.me}: ${s.outcome ? (s.outcome.time > 0 ? (s.outcome.time / 1000).toFixed(1) + ' s' : 'score ' + s.outcome.score) : 'none'}`).join('; ') });
   if (notes.length) extra.push({ name: 'E.Hub\'s own notes (not failures)', pass: true, detail: [...new Set(notes)].slice(0, 3).join('; ') });
   await context.close();
   const checks = [...report.checks, ...extra];
@@ -191,6 +202,13 @@ try {
       say(r.pass, `${page}  ${run.mode.key}  ${run.n} player${run.n > 1 ? 's' : ''}  ${run.scenario}  (${r.secs.toFixed(0)} s)`, r.checks);
     }
     const a = await alone(page); say(a.every(c => c.pass), `${page}  on its own`, a);
+  }
+  if (FINISH || LONG) {   // Emberdeep's Descent played to its end by the autopilot (D158: ?hubtest=bot, ?hubgoal=N)
+    const mode = planOf(EMBERDEEP).map(r => r.mode).find(m => m.where === 'parallel');
+    const run = LONG ? { page: EMBERDEEP + '?hubtest=bot', n: 1, play: 1300000, limit: 900, label: 'the whole Descent, 1 player' } : { page: EMBERDEEP + '?hubtest=bot&hubgoal=1', n: 2, play: 480000, limit: 600, label: 'the finish (depth 1), 2 players' };
+    const r = await harness(run.page, { mode, n: run.n, scenario: 'standard' }, { play: run.play, limit: run.limit, timed: true });
+    say(r.pass, `${run.page}  ${mode.key}  ${run.label}  (${r.secs.toFixed(0)} s)`, r.checks);
+    if (LONG) { const t = r.checks.find(c => /result is a time/.test(c.name)), mins = headOf(EMBERDEEP + '').minutes; console.log(`        the Descent: ${t ? t.detail : '?'}; hub:session-minutes ${mins}`); }
   }
   if (PAGES.some(p => p.startsWith(FIXTURE)) && !ONLY) { const s = await scripted(); say(s.every(c => c.pass), `${FIXTURE}  in the scripted hub (tools/fixtures/hub-host.html): ghost, 2 players`, s); }
 } finally {

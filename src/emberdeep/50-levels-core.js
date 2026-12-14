@@ -27,9 +27,10 @@ const PLAN = [
   { mech: 'quake', theme: 'cavern', layout: 'arena', boss: 'wyrm' }
 ];
 const PLANNED = PLAN.length - 1;
-/** the recipe for a depth. visit changes the seed so a depth plays differently each time you go down it */
+/** the recipe for a depth. visit changes the seed so a depth plays differently each time you go down it; a 52in1 round
+ *  mixes its own seed in (ED.seedTag: the same depths on every copy, other ones each round; '' outside a round) */
 function recipe(depth, visit = 0) {
-  const R = RNG('emberdeep:' + depth + ':' + visit);
+  const R = RNG('emberdeep:' + ED.seedTag + depth + ':' + visit);
   const has = (k, id) => id && REG[k][id];
   const p = PLAN[depth];
   const rec = { depth, seed: R.int(1, 2e9), R, hue: 0, size: [52, 52] };
