@@ -645,12 +645,23 @@ function PRG_zoomBy(k, sx, sy) { const V = PRG_V; V.zt = clamp(V.zt * k, PRG_zMi
 function PRG_pick(mx, my, near = 0) { let best = null, bd = 1e9; const z = PRG_V.z; for (const n of PRG_T.list) { if (n.sx === undefined || !n.vis) continue; const rr = Math.max(near, PRG_rad(n, z) + 3), d = (n.sx - mx) ** 2 + (n.sy - my) ** 2; if (d < rr * rr && d < bd) { bd = d; best = n; } } return best ? best.id : null; }
 const PRG_inR = (m, r0) => m.x >= r0[0] && m.y >= r0[1] && m.x < r0[0] + r0[2] && m.y < r0[1] + r0[3];
 
+/** the tree's bottom bar at W wide: the controls of the device in use, the longest wording that fits (PRG_fit: tiny, or
+ *  the normal font on a TV), its parts on as many rows as they need where even the shortest won't fit one; bh: the bar's
+ *  height (11 in English), taller for its rows */
+function PRG_treeFoot(W) {
+  const dev = ctlDevice(), hints = dev === 'gamepad' ? [PRG_hint('tree.hint.pad'), PRG_hint('tree.hint.short.pad')]
+    : dev === 'touch' ? [PRG_hint('tree.hint.touch')]
+    : (W > 470 ? [PRG_hint('tree.hint.mouse')] : []).concat([PRG_hint('tree.hint.short.mouse')]);   // (the keys of the device in use)
+  const [hint, hf] = PRG_fit(hints.concat(UI_tv() ? [PRG_hint(dev === 'gamepad' ? 'tree.hint.tv.pad' : 'tree.hint.tv.mouse')] : []), W - 8);   // (a TV's shortest wording, in the normal font)
+  const sep = hint.includes('  •  ') ? '  •  ' : ' • ', rows = UI_hintRows(hint.split(sep), W - 8, hf, sep);
+  return { rows, hf, bh: 11 + UI_up(hf) + (rows.length - 1) * UI_lh(hf.font ? 7 : 9, hf) };
+}
 function PRG_treeDraw(g, x0, y0, W, H) {
   const h = ED.hero; if (!h) return;
   PRG_sanitize(h);
   const V = PRG_V, T = PRG_T, t = game.real, set = PRG_set(h), op = PRG_open(h), pts = h.pts.passive || 0, m = UI.mouse, open = E.ease.outQuad(clamp(V.openT / .35, 0, 1));
   // the top bar: 18 px, and a thumb's height (and 4) where the touch buttons show, its buttons a thumb's size
-  const thb = PRG_thumb(), BH = thb > 11 ? Math.max(18, thb + 4) : 18; V.bar = BH;
+  const thb = PRG_thumb(), BH = thb > 11 ? Math.max(UI_bh(18), thb + 4) : Math.max(18, UI_bh(11) + 4), TF = V.foot = PRG_treeFoot(W); V.bar = BH;   // (its buttons as tall as their words: UI_bh; TF: the bottom bar, its rows and its height)
   const z = V.z * (.86 + .14 * open); V.W = W; V.H = H; V.ox = x0 + Math.round(W / 2); V.oy = y0 + Math.round(H / 2) + 3 + ((BH - 18) >> 1);
   const zv = V.z; V.z = z; PRG_space(g, x0, y0, W, H, V, t, op); V.z = zv;
   // a ring waking: its stars light one after another behind a comet that runs once round it
@@ -658,8 +669,8 @@ function PRG_treeDraw(g, x0, y0, W, H) {
   for (const n of T.list) { n.vis = n.ring <= op && !(rv && n.ring === rv.k && n.j / rvD.cnt > rvU); n.sx = Math.round(V.ox + (n.x - V.cx) * z); n.sy = Math.round(V.oy + (n.y - V.cy) * z); }
   // chrome rects (the tree gives way to them for hover and clicks)
   // (the totals are wider on a TV, where they are drawn in the normal font; a finger's star brings its buttons)
-  const mini = Math.min(64, Math.round(H * .27)), miniR = [x0 + W - mini - 5, y0 + H - mini - 14, mini, mini], sumR = V.sumR = [x0 + 4, y0 + BH + 4, UI_tv() ? Math.min(236, Math.round(W * .49)) : Math.min(178, Math.round(W * .45)), H - BH - 20], pick = PRG_pickRow(x0, y0, W, H, h);
-  const overChrome = m.y < y0 + BH || m.y >= y0 + H - 11 || PRG_inR(m, miniR) || (V.sum && PRG_inR(m, sumR)) || (pick && PRG_inR(m, pick.r)) || V.labels.some(l => PRG_inR(m, l.hr));
+  const mini = Math.min(64, Math.round(H * .27)), miniR = [x0 + W - mini - 5, y0 + H - mini - 3 - TF.bh, mini, mini], sumR = V.sumR = [x0 + 4, y0 + BH + 4, UI_tv() ? Math.min(236, Math.round(W * .49)) : Math.min(178, Math.round(W * .45)), H - BH - 9 - TF.bh], pick = PRG_pickRow(x0, y0, W, H, h);
+  const overChrome = m.y < y0 + BH || m.y >= y0 + H - TF.bh || PRG_inR(m, miniR) || (V.sum && PRG_inR(m, sumR)) || (pick && PRG_inR(m, pick.r)) || V.labels.some(l => PRG_inR(m, l.hr));
   // hover: the star under the cursor, or under the reticle when steering with keys
   let hov = null;
   if (UI.keyNav) { let bd = 24 * 24; for (const n of T.list) { if (!n.vis) continue; const d = (n.sx - V.ox) ** 2 + (n.sy - V.oy) ** 2; if (d < bd) { bd = d; hov = n; } } }
@@ -740,7 +751,7 @@ function PRG_treeDraw(g, x0, y0, W, H) {
     const d = V.drag; d.moved = Math.max(d.moved, Math.abs(mx - d.x) + Math.abs(my - d.y));
     if (d.moved > 3) { V.cx = d.cx - (mx - d.x) / V.z; V.cy = d.cy - (my - d.y) / V.z; V.anchor = null; V.go = null; }
   };
-  hot(x0, y0 + BH, W, H - BH - 11, { drag: pan, rclick: () => { const id = PRG_pick(UI.mouse.x, UI.mouse.y) || V.hover; if (id) PRG_undo(h, id); }, tip: hov && !UI.keyNav ? () => PRG_treeTip(h, hov) : undefined, tipBorder: hov ? (hov.type === 'keystone' ? '#ff9a4a' : hov.type === 'notable' ? GOLD : undefined) : undefined });
+  hot(x0, y0 + BH, W, H - BH - TF.bh, { drag: pan, rclick: () => { const id = PRG_pick(UI.mouse.x, UI.mouse.y) || V.hover; if (id) PRG_undo(h, id); }, tip: hov && !UI.keyNav ? () => PRG_treeTip(h, hov) : undefined, tipBorder: hov ? (hov.type === 'keystone' ? '#ff9a4a' : hov.type === 'notable' ? GOLD : undefined) : undefined });
   // a region's name flies to its keystone: on a click, or with a finger on release (its tap area is a thumb's, so a pan
   // may start in it: a finger that moves pans instead)
   const thumbs = PRG_thumb();
@@ -814,14 +825,15 @@ function PRG_touchList(g, h, x0, y0, W, H, pan) {
    a thumb's tap (PRG_thumb): its rect for taps (hr) is that big, and it is that rect that must be clear of every star,
    of the chrome and of the other names. Returns the rects */
 function PRG_labels(g, x0, y0, W, H, z, op, avoid) {
-  const V = PRG_V, out = [], rim = op ? PRG_ringR(op) + 18 : 262, Ox = V.ox - V.cx * z, Oy = V.oy - V.cy * z, L = x0 + 2, R = x0 + W - 2, Tp = y0 + V.bar + 3, B = y0 + H - 13, T = PRG_thumb(), tv = UI_tv();
+  const V = PRG_V, out = [], rim = op ? PRG_ringR(op) + 18 : 262, Ox = V.ox - V.cx * z, Oy = V.oy - V.cy * z, L = x0 + 2, R = x0 + W - 2, Tp = y0 + V.bar + 3, B = y0 + H - 2 - (V.foot ? V.foot.bh : 11), T = PRG_thumb(), tv = UI_tv();
   const near = PRG_T.list.filter(n => n.vis && n.sx > x0 - 12 && n.sx < x0 + W + 12 && n.sy > y0 - 12 && n.sy < y0 + H + 12);
   const clear = r => { for (const n of near) { const q = PRG_rad(n, z) + 2; if (n.sx + q > r[0] && n.sx - q < r[0] + r[2] && n.sy + q > r[1] && n.sy - q < r[1] + r[3]) return false; }
     for (const q of avoid.concat(out.map(o => o.hr))) if (r[0] < q[0] + q[2] && r[0] + r[2] > q[0] && r[1] < q[1] + q[3] && r[1] + r[3] > q[1]) return false; return true; };
   const inside = r => r[0] >= L && r[1] >= Tp && r[0] + r[2] <= R && r[1] + r[3] <= B;
   for (const G of PRG_REGIONS) {
     const a = G.ang * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), C = E.tones(G.color), ks = PRG_T.N['ks_' + G.ks];
-    const GN = CAPS(G.name), lay = (big, about, arrow, tiny = true) => { const tw = E.font.width(GN, { scale: big ? 2 : 1 }), th = big ? 15 : 8, ab = CAPS(G.about), af = tiny ? { font: 'tiny' } : {}, aw = about ? E.font.width(ab, af) : 0, ah = about ? (tiny ? 8 : 10) : 0, w = Math.max(tw + (arrow ? 9 : 0), aw) + 8, h = th + ah + 5; return { big, about, arrow, tw, th, ab, af, ah, w, h, hw: Math.max(w, T), hh: Math.max(h, T) }; };
+    // (the name's row and what it is about grow where the letters are taller: UI_up)
+    const GN = CAPS(G.name), lay = (big, about, arrow, tiny = true) => { const tw = E.font.width(GN, { scale: big ? 2 : 1 }), th = (big ? 15 : 8) + UI_up({ scale: big ? 2 : 1 }), ab = CAPS(G.about), af = tiny ? { font: 'tiny' } : {}, aw = about ? E.font.width(ab, af) : 0, ah = about ? (tiny ? 8 : 10) + UI_up(af) : 0, w = Math.max(tw + (arrow ? 9 : 0), aw) + 8, h = th + ah + 5; return { big, about, arrow, tw, th, ab, af, ah, w, h, hw: Math.max(w, T), hh: Math.max(h, T) }; };
     const box = (o, cx, cy) => [Math.round(cx - o.w / 2), Math.round(cy - o.h / 2), o.w, o.h], hbox = (o, cx, cy) => [Math.round(cx - o.hw / 2), Math.round(cy - o.hh / 2), o.hw, o.hh];
     let pick = null;
     // its own place: the near edge of its rect for taps just past the rim, on the axis
@@ -837,8 +849,7 @@ function PRG_labels(g, x0, y0, W, H, z, op, avoid) {
     }
     if (!pick) continue;
     const { o, r, hr } = pick, up = s < -.2, cx = r[0] + r[2] / 2;
-    px.blend(g, .7, 'normal', () => px.rect(g, r[0], r[1], r[2], r[3], '#06040c'));
-    px.blend(g, .8, 'normal', () => { px.rect(g, r[0] + 1, r[1], r[2] - 2, 1, C.deep); px.rect(g, r[0] + 1, r[1] + r[3] - 1, r[2] - 2, 1, C.deep); px.rect(g, r[0], r[1] + 1, 1, r[3] - 2, C.deep); px.rect(g, r[0] + r[2] - 1, r[1] + 1, 1, r[3] - 2, C.deep); });
+    E.ui.box(g, r[0], r[1], r[2], r[3], { bg: '#06040c', border: C.deep, alpha: .7, shadow: false });   // (see-through: the stars behind it show)
     const ty = r[1] + 3 + (o.about && up ? o.ah : 0), tx = cx + (o.arrow ? 5 : 0);
     E.font.title(g, GN, tx, ty, { scale: o.big ? 2 : 1, colors: [C.hi, C.lt, C.base], depth: 1, depthColor: C.deep, align: 'center' });
     if (o.about) PRG_txt(g, o.ab, cx, up ? r[1] + 3 : ty + o.th + 1, C.sh, Object.assign({ align: 'center' }, o.af));
@@ -852,36 +863,33 @@ function PRG_labels(g, x0, y0, W, H, z, op, avoid) {
 }
 function PRG_treeChrome(g, x0, y0, W, H, h, set, pts, miniR, sumR, t, op) {
   const WR = TOUCH.el && UI.frame.barL > x0 + W * .4 ? Math.min(W, UI.frame.barL - x0 - 4) : W;   // (the top row ends before the touch bar's Back)
-  const V = PRG_V, span = PRG_span(op), BH = V.bar, big = BH > 18;
+  const V = PRG_V, span = PRG_span(op), BH = V.bar, big = BH > Math.max(18, UI_bh(11) + 4);   // (big: the bar a thumb tall; taller letters' own bar is not)
   // frame: gold corner brackets over the whole screen
-  const C = PRG_GOLDT; for (const [cx, cy, sx, sy] of [[x0 + 1, y0 + BH + 1, 1, 1], [x0 + W - 2, y0 + BH + 1, -1, 1], [x0 + 1, y0 + H - 12, 1, -1], [x0 + W - 2, y0 + H - 12, -1, -1]]) { px.rect(g, Math.min(cx, cx + sx * 9), cy, 10, 1, C.sh); px.rect(g, cx, Math.min(cy, cy + sy * 9), 1, 10, C.sh); px.dot(g, cx, cy, C.hi); }
+  const C = PRG_GOLDT; for (const [cx, cy, sx, sy] of [[x0 + 1, y0 + BH + 1, 1, 1], [x0 + W - 2, y0 + BH + 1, -1, 1], [x0 + 1, y0 + H - 1 - (PRG_V.foot ? PRG_V.foot.bh : 11), 1, -1], [x0 + W - 2, y0 + H - 1 - (PRG_V.foot ? PRG_V.foot.bh : 11), -1, -1]]) { px.rect(g, Math.min(cx, cx + sx * 9), cy, 10, 1, C.sh); px.rect(g, cx, Math.min(cy, cy + sy * 9), 1, 10, C.sh); px.dot(g, cx, cy, C.hi); }
   // the top bar: title, points, count, buttons. Where a thumb presses them (the bar a thumb tall: PRG_thumb) the buttons
   // are a thumb's size, and when the row can't hold it all (a phone held upright) the title, the points and the count
   // stack on its left. The count is in the normal font on a TV
   px.blend(g, .85, 'normal', () => px.rect(g, x0, y0, W, BH, '#06040c')); px.rect(g, x0, y0 + BH, W, 1, '#3a3050'); px.rect(g, x0, y0 + BH - 1, W, 1, '#17122a');
-  const bb = big ? BH - 4 : 11, by = y0 + (big ? 2 : 3), tw = Math.max(43, bb), zw = Math.max(12, bb), tbx = x0 + WR - (big ? 3 : 17) - tw, pbx = tbx - 2 - zw, mbx = pbx - 2 - zw, cr = mbx - 10, cf = UI_tf();
+  const bb = big ? BH - 4 : UI_bh(11), by = y0 + (big || E.lang.big ? 2 : 3), tw = Math.max(43, bb, E.font.width(CAPS(TX('tree.button.totals'))) + 8), zw = Math.max(12, bb), tbx = x0 + WR - (big ? 3 : 17) - tw, pbx = tbx - 2 - zw, mbx = pbx - 2 - zw, cr = mbx - 10, cf = UI_tf();
   // (the count on the right goes first: the points label takes its short wording when the two would touch)
-  let cnt = NUM(set.size) + ' / ' + NUM(PRG_T.coreN), cc = '#9a90b0', cnt2 = cnt;
-  if (op) { const D = PRG_DEEP[op], lit = D.ids.reduce((a, id) => a + (set.has(id) ? 1 : 0), 0); cnt2 = NUM(lit) + ' / ' + NUM(D.cnt); cnt = CAPS(TX('tree.count.deep', { ring: PRG_roman(op), lit: cnt2 })); cc = E.mix(D.tint, '#9a90b0', .4); }
+  let cnt = ISO(NUM(set.size) + ' / ' + NUM(PRG_T.coreN)), cc = '#9a90b0', cnt2 = cnt;
+  if (op) { const D = PRG_DEEP[op], lit = D.ids.reduce((a, id) => a + (set.has(id) ? 1 : 0), 0); cnt2 = ISO(NUM(lit) + ' / ' + NUM(D.cnt)); cnt = CAPS(TX('tree.count.deep', { ring: PRG_roman(op), lit: cnt2 })); cc = E.mix(D.tint, '#9a90b0', .4); }
   const blink = pts > 0 && Math.floor(t * 2.5) % 2, cx = x0 + Math.round(W * (W > 400 ? .53 : .45)), short = CAPS(pts ? TX('tree.points.short', { count: pts }) : TX('tree.points.none')), sw = E.font.width(short) + 12;
   const tLong = CAPS(TX('tree.title')), tShort = CAPS(TX('tree.title_short')), stack = big && (x0 + 12 + E.font.width(W > 400 ? tLong : tShort) > cx - sw / 2 || cx + sw / 2 + 6 > cr - E.font.width(cnt2, cf));
-  const sy = (BH - 33) >> 1, ty = stack ? y0 + sy : y0 + ((BH - 7) >> 1), title = (stack ? E.font.width(tLong) <= mbx - x0 - 12 : W > 400) ? tLong : tShort;
+  const sy = (BH - 33) >> 1, ty = stack ? y0 + sy : E.lang.big ? UI_ty(y0, BH) : y0 + ((BH - 7) >> 1), title = (stack ? E.font.width(tLong) <= mbx - x0 - 12 : W > 400) ? tLong : tShort;
   E.font.title(g, title, x0 + 6, ty, { scale: 1, colors: ['#fff6c8', '#ffd36a', '#e07a2a'], depth: 1 });
   const fitL = l => (stack ? x0 + 16 + E.font.width(l) <= mbx - 6 : cx - (E.font.width(l) + 12) / 2 + 10 + E.font.width(l) + 6 <= cr - E.font.width(cnt, cf)) ? l : null;
   const label = pts ? fitL(CAPS(TX('tree.points.spend', { count: pts }))) || short : fitL(CAPS(TX('tree.points.none_long'))) || short, lw = E.font.width(label) + 12, lx = stack ? x0 + 6 : cx - lw / 2, ly = stack ? y0 + sy + 13 : ty;
   if (!stack && cx - lw / 2 + 10 + E.font.width(label) + 6 > cr - E.font.width(cnt, cf)) cnt = cnt2;
   PRG_txt(g, '★', lx, ly, pts ? (blink ? '#fff6c8' : GOLD) : '#4a4466'); PRG_txt(g, label, lx + 10, ly, pts ? (blink ? '#fff6c8' : GOLD) : '#6a6488');
-  if (!TOUCH.el) button(g, x0 + WR - 14, y0 + 3, 11, 11, 'x', () => UI.close('tree'), { color: '#4a2a3a' });   // (touch: the bar's Back closes it)
+  if (!TOUCH.el) button(g, x0 + WR - 14, by, 11, bb, 'x', () => UI.close('tree'), { color: '#4a2a3a' });   // (touch: the bar's Back closes it)
   button(g, tbx, by, tw, bb, CAPS(TX('tree.button.totals')), () => { V.sum = !V.sum; if (V.sum) V.tlist = null; }, { active: V.sum, tip: [{ t: TX('tree.totals.title'), c: GOLD }, { t: TX('tree.totals.about'), c: '#c8c0d8' }] });   // (a crowd's list goes as they open: it was drawn over them)
   // how much is lit: the core, then the outermost awake ring
-  if (stack) PRG_txt(g, cnt, x0 + 6, y0 + sy + 26, cc, cf); else PRG_txt(g, cnt, mbx - 4, y0 + ((BH - (cf.font ? 5 : 7)) >> 1), cc, Object.assign({ align: 'right' }, cf));
-  // the bottom bar: the controls (the normal font on a TV where they fit)
-  px.blend(g, .85, 'normal', () => px.rect(g, x0, y0 + H - 11, W, 11, '#06040c')); px.rect(g, x0, y0 + H - 12, W, 1, '#3a3050');
-  const dev = ctlDevice(), hints = dev === 'gamepad' ? [PRG_hint('tree.hint.pad'), PRG_hint('tree.hint.short.pad')]
-    : dev === 'touch' ? [PRG_hint('tree.hint.touch')]
-    : (W > 470 ? [PRG_hint('tree.hint.mouse')] : []).concat([PRG_hint('tree.hint.short.mouse')]);   // (the keys of the device in use)
-  const [hint, hf] = PRG_fit(hints.concat(UI_tv() ? [PRG_hint(dev === 'gamepad' ? 'tree.hint.tv.pad' : 'tree.hint.tv.mouse')] : []), W - 8);   // (a TV's shortest wording, in the normal font)
-  PRG_txt(g, hint, x0 + W / 2, y0 + H - (hf.font ? 8 : 9), '#8a80a8', Object.assign({ align: 'center' }, hf));
+  if (stack) PRG_txt(g, cnt, x0 + 6, y0 + sy + 26, cc, cf); else PRG_txt(g, cnt, mbx - 4, E.lang.big ? UI_ty(y0, BH, cf) : y0 + ((BH - (cf.font ? 5 : 7)) >> 1), cc, Object.assign({ align: 'right' }, cf));
+  // the bottom bar: the controls (the normal font on a TV where they fit; on more rows where even the shortest won't fit)
+  const TF = PRG_V.foot || PRG_treeFoot(W); px.blend(g, .85, 'normal', () => px.rect(g, x0, y0 + H - TF.bh, W, TF.bh, '#06040c')); px.rect(g, x0, y0 + H - TF.bh - 1, W, 1, '#3a3050');
+  const hf = TF.hf, hl = UI_lh(hf.font ? 7 : 9, hf), hy = y0 + H - (hf.font ? 8 : 9) - UI_up(hf);
+  TF.rows.forEach((l, i) => PRG_txt(g, l, x0 + W / 2, hy - (TF.rows.length - 1 - i) * hl, '#8a80a8', Object.assign({ align: 'center' }, hf)));
   // zoom buttons left of TOTALS: the tree zooms without a wheel, keys or a pinch (a finger, a mouse alone)
   button(g, mbx, by, zw, bb, '-', () => PRG_zoomBy(.8, V.ox, V.oy), { tip: [{ t: TX('tree.zoom_out'), c: GOLD }] });
   button(g, pbx, by, zw, bb, '+', () => PRG_zoomBy(1.25, V.ox, V.oy), { tip: [{ t: TX('tree.zoom_in'), c: GOLD }] });
@@ -1032,12 +1040,12 @@ function PRG_lock(g, x, y) { px.rect(g, x - 3, y - 1, 7, 6, '#0a0812'); px.rect(
 /** a slot of the six: its skill's icon (a plus when empty) and its key in the corner. s = 2 draws it twice the size (held
  *  upright on a phone, where it is a thumb's target), its key then in the normal font. kf: the key's font under the slot
  *  instead (on a TV: UI_keyFonts) */
-function PRG_slotBox(g, h, i, x, y, armed, t, s = 1, kf = null) {
+function PRG_slotBox(g, h, i, x, y, armed, t, s = 1, kf = null, kr = 0) {   // (kr: the key's row under the slots, where two would touch)
   const id = h.slots[i], fl = PRG_K.flash[i], S = id && REG.skills[id], B = 18 * s, c = x + (B >> 1);
   E.ui.box(g, x - 1, y - 1, B + 2, B + 2, { bg: '#141020', border: armed ? (Math.sin(t * 10) > 0 ? '#fff6c8' : GOLD) : fl > 0 ? '#fff6c8' : '#5a4a70', shadow: false, gradient: false });
   if (S) drawSkillIcon(g, id, x + 1, y + 1, s); else { px.rect(g, x + 4 * s, y + 8 * s, 10 * s, 2 * s, '#241e36'); px.rect(g, x + 8 * s, y + 4 * s, 2 * s, 10 * s, '#241e36'); }
   if (fl > 0) px.blend(g, fl, 'add', () => px.rect(g, x + 1, y + 1, 16 * s, 16 * s, '#fff0c0'));
-  if (kf) E.font.text(g, slotKey(i), x + (B >> 1), y + B + 2 + (kf.font ? 1 : 0), armed ? GOLD : '#c8c0d8', Object.assign({ align: 'center', outline: false }, kf));
+  if (kf) E.font.text(g, slotKey(i), x + (B >> 1), y + B + 2 + (kf.font ? 1 : 0) + kr * UI_lh(9), armed ? GOLD : '#c8c0d8', Object.assign({ align: 'center', outline: false }, kf));
   else { const sk = slotKey(i), kf = s > 1 ? {} : { font: 'tiny' }, kh = s > 1 ? 9 : 7, kw = E.font.width(sk, kf) + 3; px.rect(g, x + B - kw, y + B - kh + 1, kw + 1, kh, '#0c0818'); E.font.text(g, sk, x + B - kw + 2, y + B - kh + 2, armed ? GOLD : '#c8c0d8', Object.assign({ outline: false }, kf)); }
   if (PRG_K.slotRow && PRG_K.slotFocus === i && UI.keyNav) E.ui.box(g, x - 2, y - 2, B + 4, B + 4, { bg: null, border: Math.sin(t * 8) > 0 ? '#fff6c8' : GOLD, shadow: false, gradient: false });   // (a controller's focus on the slot row)
   if (armed) { const bob = Math.round(Math.sin(t * 8)); px.poly(g, [[c - 4, y - 7 + bob], [c + 4, y - 7 + bob], [c, y - 3 + bob]], GOLD); px.dot(g, c, y - 4 + bob, '#fff6c8'); }
@@ -1065,30 +1073,37 @@ function PRG_skillsDraw(g, x, y, w, hh) {
   const pts = h.pts.skill || 0, blink = pts > 0 && Math.floor(t * 2.5) % 2, thb = PRG_thumb(), tall = UI_tall() && hh > 400;
   const gx = x + 12, gy = y + 25; px.poly(g, [[gx, gy - 5], [gx + 5, gy], [gx, gy + 5], [gx - 5, gy]], '#0a0812'); px.poly(g, [[gx, gy - 4], [gx + 4, gy], [gx, gy + 4], [gx - 4, gy]], pts ? '#ffb347' : '#3a3450'); px.poly(g, [[gx, gy - 4], [gx - 4, gy], [gx, gy]], pts ? '#ffe9a0' : '#4a4466');
   PRG_txt(g, CAPS(pts ? TX('skills.points', { count: pts }) : TX('skills.points_none')), x + 21, y + 21, pts ? (blink ? '#fff6c8' : GOLD) : '#6a6488');
+  const up = UI_up();   // (a row's growth where the letters are taller: the hint and the list go lower)
   // (on a TV a slot's key goes under it in the normal font: kb. The slots rise 3 px for it and the list starts 3 px lower.
   // On a phone on its side the panel can't drop below the touch bar, so the row ends before its Back: UI.frame.barL)
   const F = UI.frame, R0 = x + w - 10, underBar = !!TOUCH.el && F.barB > y + 21 && F.barL < R0;
-  const ss = tall && thb >= 40 ? 2 : 1, SC = Math.max(18 * ss + 2, thb), sbw = 6 * SC + 4, sbx = (underBar ? Math.min(R0, F.barL - 4) : R0) - sbw, row2 = !!thb && sbx - 30 - (x + 21) < 120, kb = UI_tv() && !thb && ss === 1, scy = row2 ? y + 40 : kb ? y + 18 : y + 21, room = row2 ? w - 31 : sbx - 30 - (x + 21) - (UI_tv() ? 10 : 0);
-  const sMid = i => sbx - 1 + i * SC + (i >= 2 ? 4 : 0) + (SC >> 1), skf = kb ? UI_keyFonts(SLOT_ACTS.map((a, i) => slotKey(i)), sMid, sbx - 1, sbx - 1 + sbw) : [];
+  // (a key too wide for a slot's corner, a language's longer name for a mouse button, or any where the letters are taller
+  // (E.lang.big), goes under its slot too, in the tiny font off a TV; one that would touch the key before it takes a second row)
+  const keys6 = SLOT_ACTS.map((a, i) => slotKey(i)), ss = tall && thb >= 40 ? 2 : 1, kf0 = ss > 1 ? {} : { font: 'tiny' }, corner = !E.lang.big && keys6.every(k => E.font.width(k, kf0) + 3 <= 18 * ss - 4);
+  // (off a TV a key under its slot spreads the slots to hold it: SC, a slot's pitch; SV, its square's height, stays)
+  const SV = Math.max(18 * ss + 2, thb), SC = Math.max(SV, corner || UI_tv() ? 0 : Math.max(...keys6.map(k => E.font.width(k, kf0))) + 3), sbw = 6 * SC + 4, sbx = (underBar ? Math.min(R0, F.barL - 4) : R0) - sbw, row2 = !!thb && sbx - 30 - (x + 21) < 120, kb = (UI_tv() && !thb && ss === 1) || !corner, scy = row2 ? y + 40 + 2 * up : kb ? y + 18 : y + 21, room = row2 ? w - 31 : sbx - 30 - (x + 21) - (UI_tv() ? 10 : 0);
+  const sMid = i => sbx - 1 + i * SC + (i >= 2 ? 4 : 0) + (SC >> 1), skf = !kb ? [] : UI_tv() && ss === 1 ? UI_keyFonts(keys6, sMid, sbx - 1, sbx - 1 + sbw) : keys6.map(() => (ss > 1 ? {} : { font: 'tiny' })), krow = [], kends = [];
+  if (kb) keys6.forEach((k, i) => { const w0 = E.font.width(k, skf[i]), l = sMid(i) - w0 / 2; let q = 0; while (kends[q] !== undefined && l < kends[q] + 2) q++; kends[q] = l + w0; krow[i] = q; });
+  const kbH = kb ? Math.max(1, kends.length) * UI_lh(9) + 1 : 4;   // (the room under the slots: their keys' rows, or 4 px)
   const dev = ctlDevice(), Kk = a => keyLabel(a, true), slots = SLOT_ACTS.map(a => Kk(a)).filter(Boolean), sv = K.armed !== null ? { slot: slotKey(K.armed) } : {};   // (the keys of the device in use)
   const [hint, hf] = PRG_fit(K.armed !== null ? [PRG_hint('skills.hint.armed', sv) + (dev === 'touch' ? '' : '  •  ' + PRG_hint('skills.hint.cancels')), PRG_hint('skills.hint.armed_short', sv) + (dev === 'touch' ? '' : ' • ' + PRG_hint('skills.hint.cancels')), PRG_hint('skills.hint.armed_short', sv)]
     : K.slotRow && dev === 'gamepad' ? [PRG_hint('skills.hint.slots.pad'), PRG_hint('skills.hint.slots_short.pad')]
     : dev === 'touch' ? [PRG_hint('skills.hint.touch'), PRG_hint('skills.hint.mid.touch'), PRG_hint('skills.hint.short.touch')]
     : dev === 'gamepad' ? [PRG_hint('skills.hint.pad'), PRG_hint('skills.hint.mid.pad'), PRG_hint('skills.hint.short.pad')]
     : [PRG_hint('skills.hint.mouse', { keys: slots.slice(2).join(' ') }), PRG_hint('skills.hint.mid.mouse', { keys: slots.slice(2).join('') }), '↑↓ ←→ ' + Kk('confirm') + ' ' + slots.slice(2).join('')], room);   // (the longest wording that fits)
-  PRG_txt(g, hint, x + 21, y + 31, K.armed !== null ? (Math.sin(t * 6) > 0 ? GOLD : '#c8a040') : '#7a7098', hf);
-  const lf = UI_tf(); PRG_txt(g, CAPS(TX('skills.slots')), sbx - 4, scy + ((SC - (lf.font ? 5 : 7)) >> 1), '#7a7098', Object.assign({ align: 'right' }, lf));
+  PRG_txt(g, hint, x + 21, y + 31 + up, K.armed !== null ? (Math.sin(t * 6) > 0 ? GOLD : '#c8a040') : '#7a7098', hf);
+  const lf = UI_tf(); PRG_txt(g, CAPS(TX('skills.slots')), sbx - 4, E.lang.big ? UI_ty(scy, SV, lf) : scy + ((SV - (lf.font ? 5 : 7)) >> 1), '#7a7098', Object.assign({ align: 'right' }, lf));
   for (let i = 0; i < 6; i++) {
     const cx = sbx - 1 + i * SC + (i >= 2 ? 4 : 0), id = h.slots[i];   // (the slot's square; its box drawn in the middle of it)
-    PRG_slotBox(g, h, i, cx + ((SC - 18 * ss - 2) >> 1) + 1, scy + ((SC - 18 * ss - 2) >> 1) + 1, K.armed === i, t, ss, kb ? skf[i] : null);
-    hot(cx, scy, SC, SC, { click: () => { if (K.armed === i) K.armed = null; else { K.armed = i; if (id) K.sel = id; K.follow = true; } sfx('select', { vol: .5 }); }, rclick: () => { if (h.slots[i]) { h.slots[i] = null; K.dirty = true; sfx('cancel', { vol: .5 }); } },
+    PRG_slotBox(g, h, i, cx + ((SC - 18 * ss - 2) >> 1) + 1, scy + ((SV - 18 * ss - 2) >> 1) + 1, K.armed === i, t, ss, kb ? skf[i] : null, krow[i] || 0);
+    hot(cx, scy, SC, SV, { click: () => { if (K.armed === i) K.armed = null; else { K.armed = i; if (id) K.sel = id; K.follow = true; } sfx('select', { vol: .5 }); }, rclick: () => { if (h.slots[i]) { h.slots[i] = null; K.dirty = true; sfx('cancel', { vol: .5 }); } },
       tip: () => (id && REG.skills[id] ? skillTip(h, id) : [{ t: TX('skills.slot.empty', { slot: slotKey(i) }), c: '#9a90b0' }]).concat([{ t: '', sep: true }, { t: ctlDevice() === 'touch' ? (K.armed === i ? TX('skills.slot.armed.touch') : TX('skills.slot.touch')) : K.armed === i ? TX('skills.slot.armed.mouse') : TX('skills.slot.mouse'), c: '#c8c0d8' }]) });
   }
   // the list
   // held upright (a phone), the list runs the panel's width with rows a finger tall and the skill's page sits under it;
   // on its side the rows are a thumb tall too (PRG_thumb), and a finger drags the list to scroll it (PRG_listPress). There
   // the list gives up width (to 150) where the page beside it would otherwise squeeze its six ASSIGN buttons under a thumb
-  const RH = thb ? clamp(thb + 1, 20, 49) : tall ? clamp(UI_finger(), 20, 48) : 20, LX = x + 8, LY = Math.max(y + 45, scy + SC + (kb ? 10 : 4)), LW = tall ? w - 16 : Math.min(clamp(Math.round(w * .43), 150, 196), thb ? Math.max(150, w - 48 - 6 * thb) : 196), LH = tall ? Math.round((hh - (LY - y) - 8) * .5) : hh - (LY - y) - 8, rh = r0 => r0.head ? 12 : RH;
+  const RH = (thb ? clamp(thb + 1, 20, 49) : tall ? clamp(UI_finger(), 20, 48) : 20) + up, LX = x + 8, LY = Math.max(y + 45 + 2 * up, scy + SV + kbH), LW = tall ? w - 16 : Math.min(clamp(Math.round(w * .43), 150, 196), thb ? Math.max(150, w - 48 - 6 * thb) : 196), LH = tall ? Math.round((hh - (LY - y) - 8) * .5) : hh - (LY - y) - 8, HH = UI_bh(12, UI_tf()), rh = r0 => r0.head ? HH : RH;   // (HH: a kind's header row, as tall as its words)
   const rowTop = []; let acc = 0; for (const r0 of rows) { rowTop.push(acc); acc += rh(r0); }
   const total = acc, maxS = (() => { let s = 0; while (s < rows.length && total - rowTop[s] > LH) s++; return s; })();
   if (K.follow) { K.follow = false; const si = rows.findIndex(r0 => r0.id === K.sel); if (si >= 0) { if (si <= K.scroll) K.scroll = si > 0 && rows[si - 1].head ? si - 1 : si; while (K.scroll < si && rowTop[si] + RH - rowTop[K.scroll] > LH) K.scroll++; } }
@@ -1099,9 +1114,10 @@ function PRG_skillsDraw(g, x, y, w, hh) {
     const r0 = rows[i];
     if (r0.head) {   // a kind header: its name, a rule, and what the kind is for (the normal font on a TV where it fits)
       const kd = PRG_KINDS[r0.head] || { label: CAPS(r0.head), note: '', color: '#c8c0d8' }, C = E.tones(kd.color), kf = UI_tf(), lw = E.font.width(kd.label, kf), [note, nf] = PRG_fit([CAPS(kd.note)].concat(UI_tv() && kd.short ? [CAPS(kd.short)] : [], ['']), rw - lw - 23), nw = E.font.width(note, nf), room = rw - lw - nw - 16;
-      PRG_txt(g, kd.label, LX + 2, yy + (kf.font ? 3 : 2), kd.color, kf);
-      if (note) { px.rect(g, LX + lw + 6, yy + 5, room, 1, C.deep); px.dot(g, LX + lw + 6 + room, yy + 5, C.sh); PRG_txt(g, note, LX + rw - 2, yy + (nf.font ? 3 : 2), C.sh, Object.assign({ align: 'right' }, nf)); } else px.rect(g, LX + lw + 6, yy + 5, rw - lw - 8, 1, C.deep);
-      hot(LX, yy, rw, 11, { drag: thb ? PRG_listPress(null, false) : undefined, tip: [{ t: kd.label, c: kd.color }, { t: kd.note, c: '#c8c0d8' }] }); continue;
+      const ly = E.lang.big ? UI_ty(yy, HH, kf) : yy + (kf.font ? 3 : 2), ry0 = yy + 5 + UI_mid(kf);   // (ry0: the rule's row, at the words' middle)
+      PRG_txt(g, kd.label, LX + 2, ly, kd.color, kf);
+      if (note) { px.rect(g, LX + lw + 6, ry0, room, 1, C.deep); px.dot(g, LX + lw + 6 + room, ry0, C.sh); PRG_txt(g, note, LX + rw - 2, E.lang.big ? UI_ty(yy, HH, nf) : yy + (nf.font ? 3 : 2), C.sh, Object.assign({ align: 'right' }, nf)); } else px.rect(g, LX + lw + 6, ry0, rw - lw - 8, 1, C.deep);
+      hot(LX, yy, rw, HH - 1, { drag: thb ? PRG_listPress(null, false) : undefined, tip: [{ t: kd.label, c: kd.color }, { t: kd.note, c: '#c8c0d8' }] }); continue;
     }
     PRG_skillRow(g, h, r0.id, LX, yy, rw, t, m, RH, thb);
   }
@@ -1114,31 +1130,32 @@ function PRG_skillsDraw(g, x, y, w, hh) {
   for (const f of K.fx) { const u = f.t / f.dur; if (u < 0) continue; px.dot(g, f.x + f.vx * u, f.y + f.vy * u + 20 * u * u, u < .5 ? '#ffffff' : f.c); }
 }
 function PRG_skillRow(g, h, id, rx, ry0, rw, t, m, RH = 20, thb = 0) {   // (RH: the row's height; its content sits in the middle)
-  const ry = ry0 + Math.floor((RH - 20) / 2), K = PRG_K, S = REG.skills[id], base = PRG_base(h, id), eff = skillRank(h, id), lv = S.unlock || 1, locked = !base && h.level < lv, sel = K.sel === id, slot = h.slots.indexOf(id), cr = PRG_canRank(h, id), over = m.x >= rx && m.x < rx + rw && m.y >= ry0 && m.y < ry0 + RH - 1;
+  const up = UI_up(), ry = ry0 + Math.floor((RH - 20 - up) / 2), K = PRG_K, S = REG.skills[id], base = PRG_base(h, id), eff = skillRank(h, id), lv = S.unlock || 1, locked = !base && h.level < lv, sel = K.sel === id, slot = h.slots.indexOf(id), cr = PRG_canRank(h, id), over = m.x >= rx && m.x < rx + rw && m.y >= ry0 && m.y < ry0 + RH - 1;
   // the rank-up plus: 11 px at the row's end; where a thumb presses it (thb) bigger, in a column of its own the row's
   // height and a thumb wide (pw), so the row and its plus never share a tap
   const pw = cr.ok && thb ? Math.max(14, thb) : 0, ps = pw ? Math.min(Math.max(11, Math.round(thb * .5)), RH - 5) : 11, colR = pw ? [rx + rw - pw, ry0, pw, RH - 1] : null;
-  const plusR = cr.ok ? (pw ? [rx + rw - pw + ((pw - ps) >> 1), ry0 + ((RH - 1 - ps) >> 1), ps, ps] : [rx + rw - 14, ry + 4, 11, 11]) : null, inPlus = q => !!plusR && PRG_inR(q, colR || plusR), overPlus = inPlus(m);
+  const plusR = cr.ok ? (pw ? [rx + rw - pw + ((pw - ps) >> 1), ry0 + ((RH - 1 - ps) >> 1), ps, ps] : [rx + rw - 14, ry + 4 + UI_mid(), 11, 11]) : null, inPlus = q => !!plusR && PRG_inR(q, colR || plusR), overPlus = inPlus(m);
   E.ui.box(g, rx, ry0, rw, RH - 1, { bg: sel ? ['#3a2c58', '#221a38'] : over ? ['#2a2244', '#191430'] : ['#1a1430', '#100c1c'], border: sel ? GOLD : K.armed !== null && base ? (Math.sin(t * 6) > 0 ? '#8a7ab8' : '#5a4a88') : '#30284a', shadow: false });
-  drawSkillIcon(g, id, rx + 2, ry + 2, 1);
-  if (!base) px.blend(g, .62, 'normal', () => px.rect(g, rx + 2, ry + 2, 16, 16, '#08060e'));
-  if (locked) PRG_lock(g, rx + 10, ry + 10);
-  if (K.pulse && K.pulse.id === id && K.pulse.t < .5) px.blend(g, 1 - K.pulse.t * 2, 'add', () => px.rect(g, rx + 2, ry + 2, 16, 16, '#fff0c0'));
+  const iy = ry + 2 + UI_mid();   // (the icon in the row's middle)
+  drawSkillIcon(g, id, rx + 2, iy, 1);
+  if (!base) px.blend(g, .62, 'normal', () => px.rect(g, rx + 2, iy, 16, 16, '#08060e'));
+  if (locked) PRG_lock(g, rx + 10, iy + 8);
+  if (K.pulse && K.pulse.id === id && K.pulse.t < .5) px.blend(g, 1 - K.pulse.t * 2, 'add', () => px.rect(g, rx + 2, iy, 16, 16, '#fff0c0'));
   const mast = PRG_mast(h, id), tier = mast ? PRG_tier(h, id) : 0, gear = eff - base - Math.max(0, tier - 1);   // ranks from gear (a deeper rune tier is its own rank)
   // the key of the slot it sits in: a tiny badge, the normal font on a TV (the name keeps clear of the wider one)
   const sk = slot >= 0 ? slotKey(slot) : '', skf = UI_tf({ outline: false }), skw = E.font.width(sk, skf) + 4;
   const pc = cr.ok ? pw || 14 : 0, maxName = rw - 22 - (slot >= 0 ? (skf.font ? 22 : Math.max(22, skw + 5)) : 0) - pc - (locked ? 24 : 0); let nm = S.name; if (E.font.width(nm) > maxName) { const q = E.lang.pieces(nm, 'grapheme'), n0 = q.length; while (q.length > 3 && E.font.width(q.join('')) > maxName) q.pop(); if (q.length < n0) { q.pop(); nm = q.join('').trimEnd() + '.'; } }   // (cut by whole letters to fit, its end a dot)
   PRG_txt(g, nm, rx + 22, ry + 2, base ? (sel ? '#fff6d8' : '#e8e0f8') : locked ? '#5a5478' : '#a8a0c0');
   const lit = K.pulse && K.pulse.id === id && K.pulse.t < .4;
-  for (let i = 0; i < 5; i++) PRG_pip(g, rx + 22 + i * 6, ry + 12, i < base ? (i === base - 1 && lit && !mast ? '#fff6d8' : '#ffc040') : i < base + gear ? '#6a9aff' : null, i < base ? '#6a3a0a' : i < base + gear ? '#1a2a6a' : '#3a3252');
+  for (let i = 0; i < 5; i++) PRG_pip(g, rx + 22 + i * 6, ry + 12 + up, i < base ? (i === base - 1 && lit && !mast ? '#fff6d8' : '#ffc040') : i < base + gear ? '#6a9aff' : null, i < base ? '#6a3a0a' : i < base + gear ? '#1a2a6a' : '#3a3252');
   // past the pips: the mastery (a starlight spark and its count), then what gear adds beyond five (the counts and the
   // level a locked skill waits for in the normal font on a TV)
-  let mx = rx + 53; const nf = UI_tf(), ny = ry + (nf.font ? 12 : 11);
-  if (mast) { PRG_spark(g, mx + 3, ry + 14, lit ? '#ffffff' : '#c8b0ff', '#6a4aa8'); const s = NUM(mast); PRG_txt(g, s, mx + 8, ny, lit ? '#ffffff' : '#d8c8ff', nf); mx += 11 + E.font.width(s, nf); }
+  let mx = rx + 53; const nf = UI_tf(), ny = ry + (nf.font ? 12 : 11) + up - UI_nm('0', nf);   // (a number beside the pips, as English has it)
+  if (mast) { PRG_spark(g, mx + 3, ry + 14 + up, lit ? '#ffffff' : '#c8b0ff', '#6a4aa8'); const s = NUM(mast); PRG_txt(g, s, mx + 8, ny, lit ? '#ffffff' : '#d8c8ff', nf); mx += 11 + E.font.width(s, nf); }
   if (base + gear > 5) PRG_txt(g, '+' + NUM(base + gear - 5), mx, ny, '#8ab4ff', nf);
   let rx1 = rx + rw - 3 - pc;
-  if (slot >= 0) { const tv = !skf.font; E.ui.box(g, rx1 - skw, ry + (tv ? 5 : 6), skw, tv ? 10 : 8, { bg: '#0c0818', border: '#6a5a88', shadow: false, gradient: false }); E.font.text(g, sk, rx1 - skw + 2, ry + (tv ? 6 : 7), '#c8c0d8', skf); rx1 -= skw + 3; }
-  if (locked) PRG_txt(g, CAPS(TX('skills.locked', { level: NUM(lv) })), rx1, ry + (nf.font ? 7 : 6), '#8a6a7a', Object.assign({ align: 'right' }, nf));
+  if (slot >= 0) { const tv = !skf.font, bh = UI_bh(tv ? 10 : 8, skf), by = E.lang.big ? ry0 + ((RH - 1 - bh) >> 1) : ry + (tv ? 5 : 6); E.ui.box(g, rx1 - skw, by, skw, bh, { bg: '#0c0818', border: '#6a5a88', shadow: false, gradient: false }); E.font.text(g, sk, rx1 - skw + 2, E.lang.big ? UI_ty(by, bh, skf) : ry + (tv ? 6 : 7), '#c8c0d8', skf); rx1 -= skw + 3; }   // (the badge in the row's middle, as tall as its key where the letters are taller)
+  if (locked) PRG_txt(g, CAPS(TX('skills.locked', { level: NUM(lv) })), rx1, E.lang.big ? UI_ty(ry0, RH - 1, nf) : ry + (nf.font ? 7 : 6), '#8a6a7a', Object.assign({ align: 'right' }, nf));
   if (plusR) {   // a gold plus for a rank; a violet one (starlight) for a mastery rank
     const glow = .5 + .5 * Math.sin(t * 5), M = cr.mastery, hiC = M ? '#c8b0ff' : GOLD, mid = M ? '#5a3a8a' : '#8a5a1a', [qx, qy, s] = plusR, w0 = s >= 18 ? 2 : 1, c0 = (s - w0) >> 1;
     E.ui.box(g, qx, qy, s, s, { bg: overPlus ? (M ? ['#5a3a9a', '#321c5a'] : ['#8a5a1a', '#5a3410']) : M ? ['#3a2466', '#1e1238'] : ['#6a4214', '#3a220a'], border: overPlus ? '#fff6c8' : E.mix(hiC, mid, 1 - glow), shadow: false });
@@ -1165,13 +1182,42 @@ function PRG_clip(lines, n) {
   out[n - 1] = (cut.length >= 3 ? cut : l.slice(0, -2)).replace(/[\s,:;•-]+$/, '') + '..';
   return out;
 }
-/** the right-hand page: the chosen skill in full */
+/** the right-hand page: the chosen skill in full. Where the page holds more than its room (a language of taller letters
+ *  on a short screen), nothing is cut or left out: the page scrolls in its window (the wheel over it, a finger's drag
+ *  on its words, a bar at its right edge; a pad's left and right, choosing a rune, bring the cards into view) */
+let PRG_dryG = null;
 function PRG_skillPage(g, h, id, dx, dy, dw, dh, t) {
+  const K = PRG_K;
+  if (!PRG_dryG) PRG_dryG = E.ctx2d(E.mkCanvas(4, 4));   // (the page measured on a scrap canvas: what it would take)
+  const want = PRG_pageBody(PRG_dryG, h, id, dx, dy, dw, dh, t, { measure: true });
+  if (K.pageId !== id) { K.pageId = id; K.pageS = 0; }
+  if (want <= dh + 6) { K.pageMax = 0; K.pageS = 0; K.pageR = null; PRG_pageBody(g, h, id, dx, dy, dw, dh, t); return; }   // (6: the gaps round the cards give up 3 px each where that holds them: sq)
+  K.pageMax = want - dh; K.pageS = clamp(Math.round(K.pageS || 0), 0, K.pageMax); K.pageR = [dx, dy, dw, dh];   // (scrolled, the page has its whole height: no squeeze)
+  E.ui.box(g, dx, dy, dw, dh, { bg: ['#1e1834', '#0c0916'], border: '#4a3a66', shadow: false });
+  hot(dx, dy, dw, dh, { drag: PRG_pageDrag });   // (under the page's buttons and cards, which take their own presses)
+  const n0 = UI.nextHot.length, o0 = UI.hotO || [0, 0], wx = dx + 1 + o0[0], wy = dy + 1 + o0[1], ww = dw - 2, wh = dh - 2;
+  g.save(); g.beginPath(); g.rect(dx + 1, dy + 1, dw - 2, dh - 2); g.clip();
+  try { PRG_pageBody(g, h, id, dx, dy - K.pageS, dw, want, t, { inner: true }); } finally { g.restore(); }
+  // what takes a press keeps to the window: cut to it, or gone where it is scrolled away
+  for (let i = UI.nextHot.length - 1; i >= n0; i--) {
+    const r0 = UI.nextHot[i], x0 = Math.max(r0.x, wx), y0 = Math.max(r0.y, wy), x1 = Math.min(r0.x + r0.w, wx + ww), y1 = Math.min(r0.y + r0.h, wy + wh);
+    if (x1 <= x0 || y1 <= y0) UI.nextHot.splice(i, 1); else Object.assign(r0, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+  }
+  // the bar: where the window is in the page
+  const tr = dh - 4, th = Math.max(10, Math.round(tr * dh / want)), ty = dy + 2 + Math.round((tr - th) * K.pageS / K.pageMax);
+  px.rect(g, dx + dw - 3, dy + 2, 2, tr, '#1c1830'); px.rect(g, dx + dw - 3, ty, 2, th, '#8a7aa8'); px.dot(g, dx + dw - 3, ty, '#c8b8e8');
+  if (!PRG_thumb()) hot(dx + dw - 5, dy, 6, dh, { drag: (qx, qy) => { K.pageS = clamp(Math.round((qy - dy) / dh * want - dh / 2), 0, K.pageMax); } });
+}
+/** a press on the page's words scrolls it as it drags (a finger's way, and a mouse's) */
+const PRG_pageDrag = (mx, my) => { const K = PRG_K; if (!K.pdrag) K.pdrag = { y: my, s: K.pageS || 0 }; K.pageS = clamp(Math.round(K.pdrag.s - (my - K.pdrag.y)), 0, K.pageMax || 0); };
+/** the page itself at dy, dh tall. o.measure: the height it takes for nothing to be cut (no drawing that counts);
+ *  o.inner: in the scrolling window (its frame drawn round the window instead) */
+function PRG_pageBody(g, h, id, dx, dy, dw, dh, t, o = {}) {
   const K = PRG_K, S = REG.skills[id], k = h.skills[id] || {}, base = PRG_base(h, id), eff = skillRank(h, id), cr = PRG_canRank(h, id), kd = PRG_KINDS[S.kind || 'core'] || { label: CAPS(S.kind || ''), color: '#c8c0d8' };
   const mast = k.mastery || 0, tier = PRG_tier(h, id), gear = eff - base - Math.max(0, tier - 1), m = UI.mouse;
-  E.ui.box(g, dx, dy, dw, dh, { bg: ['#1e1834', '#0c0916'], border: '#4a3a66', shadow: false });
+  if (!o.inner && !o.measure) E.ui.box(g, dx, dy, dw, dh, { bg: ['#1e1834', '#0c0916'], border: '#4a3a66', shadow: false });
   // the icon, twice size, in a gold frame with an ember glow when learned
-  const ix = dx + 7, iy = dy + 7, G = PRG_GOLDT; K.iconAt = [ix + 16, iy + 16];
+  const ix = dx + 7, iy = dy + 7, G = PRG_GOLDT; if (!o.measure) K.iconAt = [ix + 16, iy + 16];
   px.rect(g, ix - 3, iy - 3, 38, 38, '#0a0812'); px.rect(g, ix - 2, iy - 2, 36, 36, G.sh); px.rect(g, ix - 2, iy - 2, 35, 1, G.lt); px.rect(g, ix - 2, iy - 2, 1, 35, G.lt); px.rect(g, ix - 1, iy - 1, 34, 34, '#0a0812');
   drawSkillIcon(g, id, ix, iy, 2);
   if (!base) px.blend(g, .55, 'normal', () => px.rect(g, ix, iy, 32, 32, '#08060e'));
@@ -1182,19 +1228,25 @@ function PRG_skillPage(g, h, id, dx, dy, dw, dh, t) {
   const rOf = TX('skills.rank_of', { rank: NUM(base) }), rOnly = TX('skills.rank', { rank: NUM(base) });
   const tx = ix + 41, tr = dx + dw - 5, mw = s => mast ? E.font.width(s) + 15 : 0, ms = [TX('skills.mastery_n', { mastery: NUM(mast) }), NUM(mast)].find(s => tx + E.font.width(base ? rOnly : '') + 6 + mw(s) <= tr) || NUM(mast);
   const rk = base ? (tx + E.font.width(rOf) + 6 + mw(ms) <= tr ? rOf : rOnly) : S.unlock > h.level ? TX('skills.why.unlocks', { level: NUM(S.unlock) }) : TX('skills.not_learned');
-  PRG_txt(g, S.name, tx, iy, GOLD); PRG_txt(g, rk, tx, iy + 10, base ? '#e8e0f8' : '#9a90b0');
+  // (each line a step under the one before, the steps grown where the letters are taller: UI_lh)
+  const y1 = iy + UI_lh(10); PRG_txt(g, S.name, tx, iy, GOLD); PRG_txt(g, rk, tx, y1, base ? '#e8e0f8' : '#9a90b0');
   let rx0 = tx + E.font.width(rk) + 6;
-  if (mast) { PRG_spark(g, rx0 + 3, iy + 13, '#c8b0ff', '#6a4aa8'); PRG_txt(g, ms, rx0 + 9, iy + 10, '#d8c8ff'); rx0 += mw(ms); }
-  const gw = gear > 0 ? TX('skills.gear_short', { gear: NUM(gear) }) : ''; if (gear > 0 && rx0 + E.font.width(gw) <= tr) PRG_txt(g, gw, rx0, iy + 10, '#8ab4ff');
+  if (mast) { PRG_spark(g, rx0 + 3, y1 + 3 + UI_px(), '#c8b0ff', '#6a4aa8'); PRG_txt(g, ms, rx0 + 9, y1, '#d8c8ff'); rx0 += mw(ms); }
+  const gw = gear > 0 ? TX('skills.gear_short', { gear: NUM(gear) }) : ''; if (gear > 0 && rx0 + E.font.width(gw) <= tr) PRG_txt(g, gw, rx0, y1, '#8ab4ff');
   // its kind and tags, then what it costs and its cooldown: the normal font on a TV, where the tags a line can't hold go
   // (the tooltip has them all) and the costs take shorter words (COSTS 12, +5 EMBER); the tiny one elsewhere
   const tv = UI_tv(), tl = [kd.label].concat((S.tags || []).map(s => CAPS(skillTagName(s)))).concat(S.el && S.el !== 'phys' ? [CAPS(EL(S.el).name)] : []), tf = tv ? {} : { font: 'tiny' };
   while (tl.length > 1 && tx + E.font.width(tl.join(' • '), tf) > tr) tl.splice(tl.length > 2 && S.el && S.el !== 'phys' ? tl.length - 2 : tl.length - 1, 1);   // the element stays: it says the most
-  PRG_txt(g, tl.join(' • '), tx, iy + (tv ? 20 : 21), kd.color, tf);
+  const y2 = y1 + UI_lh(tv ? 10 : 11);
   const cost = skillCost(h, S), bits = []; if (cost) bits.push([[CAPS(TX('skills.cost', { cost })), CAPS(TX('skills.cost_short', { cost }))], '#ffb070']); if (S.gen) bits.push([[CAPS(TX('skills.gen', { gen: S.gen })), CAPS(TX('skills.gen_short', { gen: S.gen }))], '#ffb070']);
   if (S.cd) bits.push([[CAPS(TX('skills.cooldown', { secs: PRG_dec1(skillCd(h, S)) }))], '#8fe3ff']); if (!bits.length) bits.push([[CAPS(TX('skills.free'))], '#c8c0d8']);
   const word = (q, k) => q[Math.min(k, q.length - 1)], fits = k => tx + bits.reduce((a, [q]) => a + E.font.width(word(q, k)) + 8, -8) <= dx + dw - 4, bk = tv ? [0, 1].find(fits) : undefined, bf = bk !== undefined ? {} : { font: 'tiny' };
-  let bx0 = tx; for (const [q, c] of bits) { const s = word(q, bk || 0); if (bx0 + E.font.width(s, bf) > dx + dw - 4) break; PRG_txt(g, s, bx0, iy + 29, c, bf); bx0 += E.font.width(s, bf) + 8; }
+  let y3 = y2 + UI_lh(tv ? 9 : 8, tf), bx0 = tx;
+  if (E.lang.big) {   // (one line for both where the letters are taller: a row saved for the description)
+    const cw0 = bits.reduce((a, [q]) => a + E.font.width(word(q, bk || 0), bf) + 8, 0), tagW = () => E.font.width(tl.join(' • '), tf) + 8;
+    if (tx + E.font.width(kd.label, tf) + 8 + cw0 <= tr) { while (tl.length > 1 && tx + tagW() + cw0 > tr) tl.splice(tl.length > 2 && S.el && S.el !== 'phys' ? tl.length - 2 : tl.length - 1, 1); y3 = y2; bx0 = tx + tagW(); }
+  }
+  PRG_txt(g, tl.join(' • '), tx, y2, kd.color, tf); for (const [q, c] of bits) { const s = word(q, bk || 0); if (bx0 + E.font.width(s, bf) > dx + dw - 4) break; PRG_txt(g, s, bx0, y3, c, bf); bx0 += E.font.width(s, bf) + 8; }
   // the lower half is measured first. The rune cards grow until their whole text shows and the description takes the
   // rest (the small font when the normal one won't fit). When the page is too short for both, the description keeps
   // its room, the cards keep at least two lines each (cut at a word), and the description block shows the hovered
@@ -1203,25 +1255,44 @@ function PRG_skillPage(g, h, id, dx, dy, dw, dh, t) {
   // presses them (PRG_thumb) RANK UP, the cards and the ASSIGN row are a thumb tall (bh, ah), and the description gives
   // way to them; RANK UP a thumb tall holds the RUNES line beside it, under its note (beside), and the gap over it
   // narrows (gd): a line saved for the text
-  const thb = PRG_thumb(), bh = Math.max(14, thb), ah = Math.max(11, thb), beside = bh >= 24, gapR = beside ? 4 : 13, gd = beside ? 7 : 10, rlh = tv ? 9 : 6, rf = tv ? {} : { font: 'tiny' };
-  const runes = (S.runes || []).slice(0, 2), open = eff >= 2, descY = iy + 40, desc = typeof S.desc === 'function' ? S.desc(Math.max(1, eff), k.rune || null) : S.desc || '';
-  const room = dy + dh - 10 - gd - ah - bh - gapR - descY, cw = Math.floor((dw - 16) / 2), tw = dw - 14, cardH = n => 14 + rlh * n;
-  const rl = runes.map(ru => E.font.wrap(ru.desc || '', cw - 17, rf)), need = runes.length ? Math.max(cardH(Math.max(3, ...rl.map(l => l.length))), thb) : 16;
+  // (where the letters are taller every step grows, UI_lh: a card's name row by its growth, up; the RUNES line's gap by its)
+  // (the six ASSIGN buttons, each as wide as its key: where six in a row can't hold a language's longer names for the
+  // mouse buttons, two rows, the mouse's two over the keys' four: aR, the rows; aH, their height)
+  const kw = Math.max(...SLOT_ACTS.map((a, i) => E.font.width(slotKey(i)) + 4)), aR = Math.floor((dw - 14) / 6) - 2 >= kw ? 1 : 2;
+  const thb = PRG_thumb(), bh = UI_bh(Math.max(14, thb)), ah = UI_bh(Math.max(11, thb)), aH = aR * ah + (aR - 1) * 2, beside = bh >= 24, rf = tv ? {} : { font: 'tiny' }, lf0 = UI_tf(), gapR = beside ? 4 : 13 + UI_up(lf0), gd = beside ? 7 : 10, rlh = UI_lh(tv ? 9 : 6, rf), up = UI_up();
+  const runes = (S.runes || []).slice(0, 2), open = eff >= 2, descY = Math.max(y3 + UI_lh(11, bf), E.lang.big ? iy + 40 : 0), desc = typeof S.desc === 'function' ? S.desc(Math.max(1, eff), k.rune || null) : S.desc || '';
+  const room = dy + dh - 10 - gd - aH - bh - gapR - descY, cw = Math.floor((dw - 16) / 2), tw = dw - 14, cardH = n => 14 + up + rlh * n, dlN = UI_lh(9), dlT = UI_lh(7, { font: 'tiny' });
+  // (a name too long for its card in the normal font takes the small one, on a second row where it needs one: nmR its
+  // rows off a TV, nmX the text's rows they take)
+  const tierW = ru => (ru.id === k.rune && tier >= 2 ? E.font.width(PRG_roman(tier), UI_tf()) + 6 : 0), nmR = runes.map(ru => tv || E.font.width(ru.name) <= cw - 18 - tierW(ru) ? [ru.name] : E.font.wrap(CAPS(ru.name), cw - 18 - tierW(ru), { font: 'tiny' }));
+  const nmX = nmR.map(R => Math.ceil(Math.max(0, R.length - 1) * UI_lh(6, { font: 'tiny' }) / UI_lh(tv ? 9 : 6, rf)));
+  const rl = runes.map(ru => E.font.wrap(ru.desc || '', cw - 17, rf)), need = runes.length ? Math.max(cardH(Math.max(3, ...rl.map((l, i) => l.length + nmX[i]))), thb) : 16;
   const dN = E.font.wrap(desc, tw), dT = E.font.wrap(desc, tw, { font: 'tiny' });
-  const ch = clamp(room - (tv ? dN.length * 9 : Math.min(dN.length * 9, dT.length * 7)), Math.max(Math.min(need, cardH(2)), runes.length ? thb : 0), need), dRoom = room - ch, useN = tv || dN.length * 9 <= dRoom;
-  const nL = Math.floor((ch - 14) / rlh), cut = rl.map(l => l.length > nL), ay = dy + dh - 4 - ah, cy = ay - 6 - ch, ry = cy - bh - gapR;
-  const cardR = i => [dx + 6 + i * (cw + 4), cy, cw, ch];
+  if (o.measure) return descY - dy + (tv ? dN.length * dlN : Math.min(dN.length * dlN, dT.length * dlT)) + need + 10 + gd + aH + bh + gapR;   // (the room every line and card takes whole)
+  // (where the letters are taller and the page is short, a card may give up its text to its name alone: the card's own
+  // text then shows in the description's place while the card is hovered or just chosen, as a cut one's does)
+  const ch = clamp(room - (tv ? dN.length * dlN : Math.min(dN.length * dlN, dT.length * dlT)), Math.max(Math.min(need, E.lang.big ? cardH(0) + 2 : cardH(2)), runes.length ? thb : 0), need), dRoom = room - ch, useN = tv || dN.length * dlN <= dRoom;
+  const nmFit = Math.max(1, 1 + Math.floor((ch - 6 - E.font.height(1, { font: 'tiny' })) / UI_lh(6, { font: 'tiny' }))); for (let i = 0; i < nmX.length; i++) nmX[i] = Math.min(nmX[i], Math.ceil((nmFit - 1) * UI_lh(6, { font: 'tiny' }) / rlh));   // (the name's rows the card holds, nmFit)
+  // (a card's text that won't fit its rows beside the gem takes the card's width under the gem from its second row, where
+  // that makes it fit: fitR; and where a card's text would still be cut, the gaps over and under the cards give up 3 px
+  // each where that makes every card's fit: sq)
+  const rlA = rl.slice(), nOf = c => Math.floor((c - 14 - up) / rlh), fitR = (i, n) => { const L = rlA[i]; if (L.length <= n) return { rows: L, wide: false }; if (L.length >= 2 && n >= 2) { const W = [L[0]].concat(E.font.wrap(String(runes[i].desc || '').slice(L[0].length).replace(/^\s+/, ''), cw - 8, rf)); if (W.length <= n) return { rows: W, wide: true }; } return null; };
+  const sq = runes.some((ru, i) => !fitR(i, nOf(ch) - nmX[i])) && runes.every((ru, i) => fitR(i, nOf(ch + 6) - nmX[i])) ? 3 : 0, chF = ch + 2 * sq, nL = nOf(chF), FR = runes.map((ru, i) => fitR(i, nL - nmX[i])), wide = FR.map(f => !!f && f.wide);
+  FR.forEach((f, i) => { if (f) rl[i] = f.rows; });
+  const cut = rl.map((l, i) => l.length > nL - nmX[i]), ay = dy + dh - 4 - aH, cy = ay - 6 + sq - chF, ry = cy - bh - gapR + sq;
+  const cardR = i => [dx + 6 + i * (cw + 4), cy, cw, chF];
   const shown = K.runeShow && K.runeShow.id === id && game.real - K.runeShow.at < 3 ? K.runeShow.rune : null;
   const focus = runes.find((ru, i) => cut[i] && PRG_inR(m, cardR(i))) || runes.find((ru, i) => cut[i] && ru.id === shown);
   if (focus) {   // a rune the cards can't show whole: its name and text take the description's place for a moment
     PRG_txt(g, focus.name, dx + 7, descY, '#ff9a4a');
-    const av = dRoom - 10, fN = E.font.wrap(focus.desc || '', tw), fT = E.font.wrap(focus.desc || '', tw, { font: 'tiny' });
-    if (tv || fN.length * 9 <= av) PRG_clip(fN, Math.floor(av / 9)).forEach((l, i) => PRG_txt(g, l, dx + 7, descY + 10 + i * 9, '#f0dcc8'));
-    else PRG_clip(fT, Math.floor(av / 7)).forEach((l, i) => PRG_txt(g, l, dx + 7, descY + 10 + i * 7, '#f0dcc8', { font: 'tiny' }));
+    const av = dRoom - UI_lh(10), fN = E.font.wrap(focus.desc || '', tw), fT = E.font.wrap(focus.desc || '', tw, { font: 'tiny' });
+    const row = (l, yy, o) => { const [lx, lo] = UI_rtl(dx + 7, tw, o); PRG_txt(g, l, lx, yy, '#f0dcc8', lo); };   // (right to left from the page's right edge)
+    if (tv || fN.length * dlN <= av) PRG_clip(fN, Math.floor(av / dlN)).forEach((l, i) => row(l, descY + UI_lh(10) + i * dlN));
+    else PRG_clip(fT, Math.floor(av / dlT)).forEach((l, i) => row(l, descY + UI_lh(10) + i * dlT, { font: 'tiny' }));
   } else {
-    const lh = useN ? 9 : 7, lines = PRG_clip(useN ? dN : dT, Math.floor(dRoom / lh));
-    lines.forEach((l, i) => PRG_txt(g, l, dx + 7, descY + i * lh, '#d8d0ec', useN ? undefined : { font: 'tiny' }));
-    if (lines.length < (useN ? dN : dT).length) hot(dx + 4, descY, dw - 8, lines.length * lh, { tip: [{ t: S.name, c: GOLD }, { t: desc, c: '#e8e0f8' }] });
+    const lh = useN ? dlN : dlT, lines = dRoom < lh && E.lang.big ? [] : PRG_clip(useN ? dN : dT, Math.floor(dRoom / lh));   // (no room for a row where the letters are taller: the page's tooltip has it)
+    lines.forEach((l, i) => { const [lx, lo] = UI_rtl(dx + 7, tw, useN ? undefined : { font: 'tiny' }); PRG_txt(g, l, lx, descY + i * lh, '#d8d0ec', lo); });   // (right to left from the page's right edge)
+    if (lines.length < (useN ? dN : dT).length) hot(dx + 4, lines.length ? descY : iy, dw - 8, lines.length ? lines.length * lh : descY - iy, { tip: [{ t: S.name, c: GOLD }, { t: desc, c: '#e8e0f8' }] });
   }
   // rank up (a mastery rank once the five are bought): under a finger it spends as the finger lifts where it pressed
   // (PRG_listPress, PRG_skillsUpdate), so the flick that takes the panel away buys nothing where it began on it
@@ -1232,18 +1303,18 @@ function PRG_skillPage(g, h, id, dx, dy, dw, dh, t) {
   button(g, dx + 6, ry, 98, bh, rl0, () => PRG_rankUp(h, id), { disabled: !cr.ok, color: cr.ok ? (M ? '#4a2a7a' : '#6a3a14') : '#2a2438', tip: rtip });
   if (cr.ok && ctlDevice() === 'touch') hot(dx + 6, ry, 98, bh, { label: rl0, drag: PRG_listPress(id, true, false), tip: rtip });
   const nv = { next: PRG_pct1(nextM), now: pct(PRG_mastDmg(mast)) }, note = M ? (cr.ok ? [CAPS(TX('skills.note.mastery', nv)), CAPS(TX('skills.note.mastery_mid', nv)), CAPS(TX('skills.note.mastery_short', nv))] : [CAPS(cr.why), CAPS(TX('skills.points_none')), ''])
-    : cr.ok ? [CAPS(TX('skills.note.rank')), CAPS(TX('skills.note.rank_short'))] : [CAPS(cr.why), ''];
-  const [nt, ntf] = PRG_fit(note.concat(''), dw - 116); PRG_txt(g, nt, dx + 110, beside ? ry + (bh >> 1) - 9 : ry + ((bh - (ntf.font ? 5 : 7)) >> 1), cr.ok ? (M ? '#b8a0e0' : '#c8a878') : '#8a7a9a', ntf);
+    : cr.ok ? [CAPS(TX('skills.note.rank', { pct: pct(TUNE.rankBonus * 100) })), CAPS(TX('skills.note.rank_short', { pct: pct(TUNE.rankBonus * 100) }))] : [CAPS(cr.why), ''];   // (the share a rank adds, as tuned)
+  const [nt, ntf] = PRG_fit(note.concat(''), dw - 116); PRG_txt(g, nt, dx + 110, beside ? ry + (bh >> 1) - 9 - UI_up(ntf) : E.lang.big ? UI_ty(ry, bh, ntf) : ry + ((bh - (ntf.font ? 5 : 7)) >> 1), cr.ok ? (M ? '#b8a0e0' : '#c8a878') : '#8a7a9a', ntf);
   // runes: two cards, one may be chosen from rank 2; mastery deepens the chosen one a tier at a time
   const tv0 = { tier: PRG_roman(tier), next: PRG_roman(tier + 1), at: NUM(PRG_tierAt(tier + 1)) }, on = ctlDevice() === 'gamepad' ? 'pad' : ctlDevice() === 'touch' ? 'touch' : 'mouse';
   const st = !open ? [PRG_hint('skills.runes.unlock')] : k.rune && mast ? [PRG_hint('skills.runes.tier', tv0), PRG_hint('skills.runes.tier_mid', tv0), PRG_hint('skills.runes.tier_short', tv0)]
     : k.rune ? [PRG_hint('skills.runes.switch.' + on), PRG_hint('skills.runes.switch_short.' + on)] : base >= 5 ? [PRG_hint('skills.runes.choose_deepens'), PRG_hint('skills.runes.choose')] : [PRG_hint('skills.runes.choose')];
-  const lf = UI_tf(), rw0 = CAPS(TX('skills.runes.title')), rx = beside ? dx + 110 : dx + 7, rly = beside ? ry + (bh >> 1) + 2 : ry + bh + (lf.font ? 4 : 3), sx0 = rx + 6 + E.font.width(rw0, lf), [stq, stf] = PRG_fit(st, dx + dw - 8 - sx0);
+  const lf = UI_tf(), rw0 = CAPS(TX('skills.runes.title')), rx = beside ? dx + 110 : dx + 7, rly = beside ? ry + (bh >> 1) + 2 : ry + bh + (lf.font ? 4 : 3), sx0 = rx + 6 + E.font.width(rw0, lf), [stq, stf] = PRG_fit(st.concat(''), dx + dw - 8 - sx0);   // (none, where even the shortest won't fit: a locked card's tooltip says it)
   PRG_txt(g, rw0, rx, rly, '#c8b8e8', lf); PRG_txt(g, stq, sx0, rly, !open ? '#6a5a7a' : k.rune && mast ? '#d8a878' : '#8a80a8', stf);
   runes.forEach((ru, i) => {
     const [cx] = cardR(i), on = k.rune === ru.id, over = PRG_inR(m, cardR(i));
-    E.ui.box(g, cx, cy, cw, ch, { bg: on ? ['#4a2a16', '#26140a'] : over && open ? ['#2a2244', '#191430'] : ['#181228', '#0e0a18'], border: on ? (Math.sin(t * 4) > -.3 ? '#ffb070' : '#ff8a3a') : open ? '#5a4a78' : '#2a2438', shadow: false });
-    if (on && K.pulse && K.pulse.id === id && K.pulse.tier && K.pulse.t < .8) px.blend(g, (1 - K.pulse.t / .8) * .8, 'add', () => px.rect(g, cx + 1, cy + 1, cw - 2, ch - 2, '#ff9a4a'));   // the rune deepening
+    E.ui.box(g, cx, cy, cw, chF, { bg: on ? ['#4a2a16', '#26140a'] : over && open ? ['#2a2244', '#191430'] : ['#181228', '#0e0a18'], border: on ? (Math.sin(t * 4) > -.3 ? '#ffb070' : '#ff8a3a') : open ? '#5a4a78' : '#2a2438', shadow: false });
+    if (on && K.pulse && K.pulse.id === id && K.pulse.tier && K.pulse.t < .8) px.blend(g, (1 - K.pulse.t / .8) * .8, 'add', () => px.rect(g, cx + 1, cy + 1, cw - 2, chF - 2, '#ff9a4a'));   // the rune deepening
     const gx = cx + 7, gy = cy + 8, rc = on ? E.tones('#ff9a4a') : open ? E.tones('#8a7aa8') : E.tones('#4a4060');
     px.poly(g, [[gx, gy - 5], [gx + 4, gy], [gx, gy + 5], [gx - 4, gy]], rc.deep); px.poly(g, [[gx, gy - 4], [gx + 3, gy], [gx, gy + 4], [gx - 3, gy]], rc.base); px.line(g, gx, gy - 2, gx, gy + 2, rc.hi); px.dot(g, gx - 1, gy - 1, rc.lt);
     if (on) PRG_glow(g, gx, gy, 8, '#ff8a3a', .25);
@@ -1252,17 +1323,18 @@ function PRG_skillPage(g, h, id, dx, dy, dw, dh, t) {
     const nc = on ? '#ffd0a0' : open ? '#e8e0f8' : '#6a6488', ts = on && tier >= 2 ? PRG_roman(tier) : '', tsf = UI_tf(), tbw = ts ? E.font.width(ts, tsf) + 5 : 0, nmW = cw - 18 - (tbw ? tbw + 1 : 0);   // (the tier tab keeps its corner)
     if (E.font.width(ru.name) <= nmW) PRG_txt(g, ru.name, cx + 14, cy + 3, nc);
     else if (tv) { let nm = ru.name; while (/\s/.test(nm.trim()) && E.font.width(nm) > nmW) nm = nm.replace(/\.\.$/, '').replace(/\s*\S+$/, '') + '..'; PRG_txt(g, nm, cx + 14, cy + 3, nc); }
-    else { let nm = CAPS(ru.name); while (/\s/.test(nm.trim()) && E.font.width(nm, { font: 'tiny' }) > nmW) nm = nm.replace(/\.\.$/, '').replace(/\s*\S+$/, '') + '..'; PRG_txt(g, nm, cx + 14, cy + 4, nc, { font: 'tiny' }); }
-    PRG_clip(rl[i], nL).forEach((l, j) => PRG_txt(g, l, cx + 14, cy + 12 + j * rlh, on ? '#e8c0a0' : open ? '#a8a0c0' : '#5a5478', rf));
-    if (ts) { const bx = cx + cw - tbw - 3, by = cy - (tsf.font ? 3 : 1); E.ui.box(g, bx, by, tbw, tsf.font ? 9 : 11, { bg: ['#6a3a14', '#3a1e0a'], border: '#ffb070', shadow: false, gradient: false }); PRG_txt(g, ts, bx + 3, by + 2, '#fff0c8', tsf); }   // the tier, on a small gold tab over the card's corner (on a TV taller, so it drops 2 px: clear of the RUNES line)
-    hot(cx, cy, cw, ch, { click: () => PRG_setRune(h, id, ru.id), tip: (cut[i] ? [{ t: ru.name, c: '#ff9a4a' }] : [{ t: ru.name, c: '#ff9a4a' }, { t: ru.desc || '', c: '#e8e0f8' }]).concat([{ t: '', sep: true }, { t: !open ? TX('skills.rune.locked') : ctlDevice() === 'touch' ? (on ? TX('skills.rune.clear.touch') : TX('skills.rune.choose.touch')) : on ? TX('skills.rune.clear.mouse') : TX('skills.rune.choose.mouse'), c: open ? GOLD : '#ff8a7a' }]) });
+    else PRG_clip(nmR[i], nmFit).forEach((l, j) => { const [lx, lo] = UI_rtl(cx + 14, nmW, { font: 'tiny' }); PRG_txt(g, l, lx, cy + 4 - (E.lang.big ? 1 : 0) + j * UI_lh(6, { font: 'tiny' }), nc, lo); });   // (as many rows as the card holds: where the letters are taller and the page short, a cut, the whole in the card's tooltip)
+    (nL - nmX[i] > 0 ? PRG_clip(rl[i], nL - nmX[i]) : []).forEach((l, j) => { const [lx, lo] = wide[i] && j ? UI_rtl(cx + 4, cw - 8, rf) : UI_rtl(cx + 14, cw - 17, rf); PRG_txt(g, l, lx, cy + 12 + up + (j + nmX[i]) * rlh, on ? '#e8c0a0' : open ? '#a8a0c0' : '#5a5478', lo); });   // (right to left from the card's right edge)
+    if (ts) { const th = UI_bh(tsf.font ? 9 : 11, tsf), bx = cx + cw - tbw - 3, by = cy - (tsf.font ? 3 : 1) - (th - (tsf.font ? 9 : 11)); E.ui.box(g, bx, by, tbw, th, { bg: ['#6a3a14', '#3a1e0a'], border: '#ffb070', shadow: false, gradient: false }); PRG_txt(g, ts, bx + 3, E.lang.big ? UI_ty(by, th, tsf) : by + 2, '#fff0c8', tsf); }   // the tier, on a small gold tab over the card's corner (on a TV taller, so it drops 2 px: clear of the RUNES line)
+    hot(cx, cy, cw, chF, { click: () => PRG_setRune(h, id, ru.id), tip: (cut[i] ? [{ t: ru.name, c: '#ff9a4a' }] : [{ t: ru.name, c: '#ff9a4a' }, { t: ru.desc || '', c: '#e8e0f8' }]).concat([{ t: '', sep: true }, { t: !open ? TX('skills.rune.locked') : ctlDevice() === 'touch' ? (on ? TX('skills.rune.clear.touch') : TX('skills.rune.choose.touch')) : on ? TX('skills.rune.clear.mouse') : TX('skills.rune.choose.mouse'), c: open ? GOLD : '#ff8a7a' }]) });
   });
   if (!runes.length) PRG_txt(g, CAPS(TX('skills.runes.none')), dx + dw / 2, cy + 5, '#5a5478', Object.assign({ align: 'center' }, lf));
   // assign: the six slots' buttons, each a thumb's square where a thumb presses them (ah), the word before them in the
   // normal font on a TV. A narrow page drops the word so LMB and RMB keep their room
-  const aw0 = CAPS(TX('skills.assign')), a0 = 13 + E.font.width(aw0, lf), lab = dw >= 170 && a0 + 6 * (thb + 2) + 3 <= dw - 6; if (lab) PRG_txt(g, aw0, dx + 7, ay + ((ah - (lf.font ? 5 : 7)) >> 1), '#c8b8e8', lf);
-  const ax0 = lab ? a0 : 6, aw = Math.min(Math.max(thb, 22), Math.floor((dw - ax0 - 8) / 6) - 2);   // (a thumb wide where the page has room, narrower where not; ah keeps them a thumb tall)
-  for (let i = 0; i < 6; i++) { const ax = dx + ax0 + i * (aw + 2) + (i >= 2 ? 3 : 0); button(g, ax, ay, aw, ah, slotKey(i), () => PRG_assign(h, i, id), { disabled: !base, active: h.slots[i] === id, color: h.slots[i] === id ? '#3a5a6a' : '#2e2648', tip: [{ t: base ? TX('skills.assign.put', { skill: S.name, slot: slotKey(i) }) : TX('skills.assign.learn_first'), c: base ? GOLD : '#ff8a7a' }].concat(h.slots[i] && h.slots[i] !== id && REG.skills[h.slots[i]] ? [{ t: TX('skills.assign.replaces', { skill: REG.skills[h.slots[i]].name }), c: '#9a90b0' }] : []) }); }
+  // (each button as wide as its key at least: a language's longer name for a mouse button; the word goes first)
+  const aw0 = CAPS(TX('skills.assign')), a0 = 13 + E.font.width(aw0, lf), per = aR > 1 ? 4 : 6, lab = dw >= 170 && a0 + per * (Math.max(thb, kw > 22 ? kw : 0) + 2) + (aR > 1 ? 0 : 3) <= dw - 6; if (lab) PRG_txt(g, aw0, dx + 7, E.lang.big ? UI_ty(ay, ah, lf) : ay + ((ah - (lf.font ? 5 : 7)) >> 1), '#c8b8e8', lf);
+  const ax0 = lab ? a0 : 6, aw = Math.min(Math.max(thb, 22, kw), Math.floor((dw - ax0 - 8) / per) - 2);   // (a thumb wide where the page has room, narrower where not; ah keeps them a thumb tall)
+  for (let i = 0; i < 6; i++) { const r2 = aR > 1 && i >= 2, ax = dx + ax0 + (r2 ? i - 2 : i) * (aw + 2) + (i >= 2 && !r2 ? 3 : 0), ay1 = r2 ? ay + ah + 2 : ay; button(g, ax, ay1, aw, ah, slotKey(i), () => PRG_assign(h, i, id), { disabled: !base, active: h.slots[i] === id, color: h.slots[i] === id ? '#3a5a6a' : '#2e2648', tip: [{ t: base ? TX('skills.assign.put', { skill: S.name, slot: slotKey(i) }) : TX('skills.assign.learn_first'), c: base ? GOLD : '#ff8a7a' }].concat(h.slots[i] && h.slots[i] !== id && REG.skills[h.slots[i]] ? [{ t: TX('skills.assign.replaces', { skill: REG.skills[h.slots[i]].name }), c: '#9a90b0' }] : []) }); }
 }
 function PRG_skillsUpdate(dt) {
   const h = ED.hero, K = PRG_K, inp = game.input; if (!h) return;
@@ -1273,6 +1345,7 @@ function PRG_skillsUpdate(dt) {
   // plus); a drag scrolled. Where it lifted counts too, and a finger's is its own finger's tap (UI_tapped), as on the
   // tree, so a flick whose moves came between two steps (a hitch) spends nothing, and another finger landing or lifting
   // meanwhile takes no tap away (a mouse's: a step saw it down, or the engine saw its click)
+  if (K.pdrag && !UI.mouse.down) K.pdrag = null;   // (the page's drag let go)
   if (K.press && !UI.mouse.down) { const P = K.press; K.press = null; P.moved = Math.max(P.moved, Math.abs(UI.mouse.x - P.x) + Math.abs(UI.mouse.y - P.y)); if (P.moved <= 6 && (P.finger ? UI_tapped(P.pid) : P.down || inp.clicked()) && P.id) PRG_rowTap(h, P.id, P.plus); }
   const ids = K.rows.filter(r => r.id).map(r => r.id); if (!ids.length) return;
   let i = Math.max(0, ids.indexOf(K.sel));
@@ -1287,7 +1360,7 @@ function PRG_skillsUpdate(dt) {
   if (inp.repeat('menuUp')) { if (i === 0 && UI.keyNav && inp.lastDevice === 'gamepad') { K.slotRow = true; K.slotFocus = K.armed !== null ? K.armed : 0; sfx('select', { vol: .3 }); return; } K.sel = ids[(i + ids.length - 1) % ids.length]; K.follow = true; UI.keyNav = true; sfx('select', { vol: .3 }); }
   if (inp.repeat('menuDown')) { K.sel = ids[(i + 1) % ids.length]; K.follow = true; UI.keyNav = true; sfx('select', { vol: .3 }); }
   const S = REG.skills[K.sel], runes = (S && S.runes) || [], k = h.skills[K.sel];
-  if ((inp.pressed('menuLeft') || inp.pressed('menuRight')) && runes.length && k && skillRank(h, K.sel) >= 2) { const cur = runes.findIndex(r => r.id === k.rune), n = runes.length, nx = inp.pressed('menuLeft') ? (cur <= 0 ? n - 1 : cur - 1) : (cur + 1) % n; PRG_setRune(h, K.sel, runes[nx].id); }
+  if ((inp.pressed('menuLeft') || inp.pressed('menuRight')) && runes.length && k && skillRank(h, K.sel) >= 2) { const cur = runes.findIndex(r => r.id === k.rune), n = runes.length, nx = inp.pressed('menuLeft') ? (cur <= 0 ? n - 1 : cur - 1) : (cur + 1) % n; PRG_setRune(h, K.sel, runes[nx].id); K.pageS = K.pageMax || 0; }   // (a page that scrolls shows its cards)
   if (inp.pressed('confirm')) { if (K.armed !== null) { if (PRG_assign(h, K.armed, K.sel)) K.armed = null; } else PRG_rankUp(h, K.sel); }
   // a skill button assigns the chosen skill to its slot (not a press that backs out, ○, nor one that turns to the next
   // panel, L2 R2: the slot row reaches those slots)
@@ -1313,7 +1386,7 @@ function PRG_install() {
     open(d) { const K = PRG_K, h = ED.hero; PRG_hideHud(true, K); K.slotRow = false; K.press = null; K.armed = d && d.slot !== undefined ? d.slot : null; if (h && K.armed !== null && h.slots[K.armed]) K.sel = h.slots[K.armed]; K.follow = true; K.dirty = false; },
     close() { const K = PRG_K; PRG_hideHud(false, K); K.armed = null; K.press = null; if (K.dirty && typeof saveGame === 'function') saveGame(); K.dirty = false; },
     update: PRG_skillsUpdate, draw: PRG_skillsDraw,
-    wheel(dir) { const K = PRG_K; if (K.listR && PRG_inR(UI.mouse, K.listR)) K.scroll += Math.sign(dir); },
+    wheel(dir) { const K = PRG_K; if (K.pageR && K.pageMax > 0 && PRG_inR(UI.mouse, K.pageR)) K.pageS = clamp((K.pageS || 0) + Math.sign(dir) * 16, 0, K.pageMax); else if (K.listR && PRG_inR(UI.mouse, K.listR)) K.scroll += Math.sign(dir); },   // (over a page taller than its window: the page)
     api: { K: PRG_K, rows: PRG_skillRows, pagePt: PRG_pagePt, rankUp: id => PRG_rankUp(ED.hero, id), assign: (i, id) => PRG_assign(ED.hero, i, id), rune: (id, r) => PRG_setRune(ED.hero, id, r),
       mastery: () => autoAllocateMastery(ED.hero), tier: id => PRG_tier(ED.hero, id), canSpend: () => PRG_canSpend(ED.hero) } });
 }

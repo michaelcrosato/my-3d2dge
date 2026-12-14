@@ -45,8 +45,11 @@ lines, its menus are still lines.
 screen made with `E.Shell`, while the page has two languages or more and the address names none; a choice restarts the
 page in it), then the browser's languages, then the game's own. `E.lang.code` is the one shown, `E.lang.dir` its
 direction (`'rtl'` for Arabic, Urdu, Persian, Hebrew: a line with their letters is drawn whole, and in a box (`wrap`)
-starts at its right edge; `E.Dialog` starts its lines at the box's right edge). A missing, empty or broken translation
-shows the original line (the spec's Critical rule).
+starts at its right edge; `E.Dialog` starts its lines at the box's right edge). Right to left, `E.t` isolates each filled
+value, and keeps what reads as one run together: a sign or a `%` with its value (`+{pct}` reads `+12%`, not `12%+`),
+values side by side (`{key:up}{key:left}{key:down}{key:right}` reads WASD, not DSAW), a count over a count
+(`{now} / {max}`). A value a game builds itself (`3 + ' / ' + 10`) goes into the line whole, or in an isolate of its own.
+A missing, empty or broken translation shows the original line (the spec's Critical rule).
 
 ## Testing
 

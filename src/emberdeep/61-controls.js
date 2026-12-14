@@ -136,7 +136,7 @@ function keyText(s) {
 				if (!k) gone = true;
 				return k && ISO(k);
 			});
-		if (!gone) out.push(q);
+		if (!gone) out.push(ISO_RUN(q));   // (keys side by side, WASD, one run: right to left each alone would read DSAW)
 	}
 	return out.join("  •  ");
 }
@@ -682,7 +682,7 @@ function syncTouchControls(force = false) {
 			["potion", TX("controls.button.potion")],
 			["interact", TX("controls.button.use")],
 		])
-			formElement("button", label, actions, { type: "button", "data-act": a });
+			formElement("button", label, actions, { type: "button", "data-act": a, dir: E.lang.dir });   // (its words in the language's direction; the buttons keep their places)
 		TOUCH.look = {};
 	}
 	const bar = formElement("div", "", root, { class: "ed-touch-bar" });
@@ -704,7 +704,7 @@ function syncTouchControls(force = false) {
 					["map", TX("controls.button.map")],
 					["portal", TX("controls.button.portal")],
 				].filter(([a]) => !HUB.active || (a !== "pause" && a !== "portal")))   // (a 52in1 round has no menu and no way home: 98-hub.js)
-		formElement("button", label, bar, { type: "button", "data-act": a });
+		formElement("button", label, bar, { type: "button", "data-act": a, dir: E.lang.dir });
 	game.input.bindButtons(root);
 	TOUCH.look = {};
 	touchLook();
@@ -793,6 +793,11 @@ function HUD_layout() {
 				acts.style.setProperty("--touch-size", Math.max(44, Math.floor((a.bottom - mapB - 10) / 3)) + "px");
 		}
 	}
+	// (on its side, where the grid of skill buttons stands: the notices' column keeps clear of it, drawNoticeFeed)
+	const ag = acts && !tall && acts.childElementCount ? acts.getBoundingClientRect() : null;
+	F.actL = ag ? Math.floor(sx(ag.left)) : 0;
+	F.actR = ag ? Math.ceil(sx(ag.right)) : 0;
+	F.actT = ag ? Math.floor(sy(ag.top)) : 0;
 	// in play the hero sits in the middle of the open ground between them (kept while a panel is up, so the view holds
 	// still); the title and the gallery frame their own scenes
 	if (!["town", "level", "proving"].includes(ED.mode)) game.cam.offset = null;

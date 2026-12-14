@@ -1,0 +1,543 @@
+// Emberdeep in the three test languages (B5 of docs/HANDOFF-52IN1.md; AI Hub Languages v1, "Testing with three test
+// languages"; the engine makes them from the page's own lines: section 6b, docs/LANGUAGES.md). For each of ?lang=en-XA,
+// zh-XC and ar-XB, at a laptop's size (1280 x 720), a phone held upright (390 x 844 at 3x, touch) and on its side (844 x
+// 390), it walks Emberdeep's screens on one page: the boot screen, the title and its Language window, Settings (each page
+// but the developer's Tools and Tuning; Controls' three), the character menu, Emberhold (arriving, its notices, a word with
+// Pip, Cobb's, Harrow's and Seren's shops, the stash, the waystone), depths 1, 3 and 5 (each level card; the Cinder King
+// woken), the HUD with a level-up's notices, the bag and its legendary's tooltip (a finger's tap on a phone), the skills
+// (and its page scrolled to its end), the passive tree, the pause menu, the death panel and the gallery (its skills, bosses and objects reels). Each screen is saved
+// as check-output/ed-lang/<lang>/<size>-<screen>.png, and what it found in check-output/ed-lang/report.json.
+// It reads what each screen shows: every text the game draws in a frame (E.font.text and E.font.title: where it lands,
+// the panel it is drawn in, the E.ui.box under it, the overlay pass or the world's; the rows E.font.wrap gives the game;
+// each run of the device's font, its ink measured as fillText draws it) and every text of the page's HTML (Settings, the
+// character and Language windows, the boot screen, the touch buttons), and holds it to its language:
+//   every language  no page or game error; no {blank} or {key:action} left unfilled, no line's id shown in its place;
+//                   no words past the screen, past the panel they are drawn in or past the box drawn round them (the
+//                   last box drawn before it under where it starts, whose texts it is: every text between the two
+//                   starts in that box too; a pixel clear of its border), nor an HTML text cut off at its box's side;
+//                   no words partly under a box of their panel drawn after them, or across the edge of one not their
+//                   own (E.ui.box, and the overlay's solid px.rect: a bag's cells), or under a touch button; no line cut
+//                   short with '..', no wrap with some rows drawn and not all, no level card without its rule: what
+//                   en-XA's longer lines and zh-XC's taller ones find first. A window that scrolls (rect, clip) hides
+//                   what is outside it
+//   en-XA  every word a line: bracketed, or a row of one (accented), but for B5's exemptions (the logo EMBERDEEP and the
+//          version line, a language's own name in the Language window, Cobb's signpost and the EMBERHOLD painted by the
+//          road (scenery, 56-town.js), the Tuning and Tools pages (not visited), the Gallery's Objects reel's shape ids and
+//          its description, the asset store's own), numbers and their units, a pad's own button names and roman numerals,
+//          and the boot screen's system check (E.diagnose's report: debug text, out of the lines; the steps under it count);
+//          and no ']' cut off: every '[' drawn finds its ']' later in the screen's frames (a line cut short, or a box's
+//          rows dropped, loses it), and every ']' its '[' (rows dropped from a line's start)
+//   zh-XC  no '?' or U+FFFD where a line's letters are, no letter the device's fonts lack (an empty box: each letter drawn
+//          is checked against the browser's missing-glyph box), and no two texts of the overlay (the HUD, the notices, a
+//          panel) over each other: rows a counted number of pixels apart, where the device's font needs lineHeight() (a
+//          text a filled box drawn after it hides, the HUD under a panel, is not seen and overlaps nothing)
+//   ar-XB  the page right to left (E.lang.dir, <html lang>); every run of the device's font drawn right to left; a box's
+//          rows starting at its right edge (E.font.text's wrap and E.Dialog do; rows the game wraps with E.font.wrap and
+//          then draws from the left do not); every open HTML window rtl and every text in the HTML running right to left;
+//          no number or key turned round (a sign before its number, a count over a count, isolated keys side by side)
+// At the end the distinct problems: one a text and a check, with the screens it showed on (the HUD's show on most).
+// Usage: node tools/ed-lang-test.mjs [page.html] [--lang en-XA,zh-XC] [--size desktop,upright,side] [--screens title,bag]
+//        [--out check-output/ed-lang] [--dump]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). --screens
+//        reads those (the screens they stand on are walked); --dump writes what each screen drew beside its screenshot
+//        (<screen>.json: the texts, boxes, rows, runs and HTML read). About four minutes for the nine.
+// The page is served from the repository on a local port, a fresh browser context for each language and size (its own
+// storage: a new hero). Exit code 1 on a failure; each FAIL line names its screenshot.
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
+import { join, dirname, extname, resolve, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..'), T0 = Date.now();
+const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; };
+const VALUED = ['--lang', '--size', '--screens', '--out'], file = args.find((a, i) => !a.startsWith('--') && !VALUED.includes(args[i - 1])) || 'examples/emberdeep.html';
+const LANGS = opt('lang', 'en-XA,zh-XC,ar-XB').split(','), OUT = resolve(opt('out', 'check-output/ed-lang')), ONLY = opt('screens', '') ? opt('screens').split(',') : null;
+const SIZES = {
+  desktop: { viewport: { width: 1280, height: 720 } },
+  upright: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+  side: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
+};
+const SIZE_IDS = opt('size', Object.keys(SIZES).join(',')).split(','), DUMP = args.includes('--dump');
+if (!existsSync(resolve(file))) { console.error(`no ${file}: run node tools/build.mjs first`); process.exit(2); }
+
+const failures = [], ok = m => console.log('  ok   ' + m), fail = m => { failures.push(m); console.log('  FAIL ' + m); };
+
+/* ---------- the page, served ---------- */
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const server = createServer((req, res) => {
+  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname), f = join(root, path);
+  if (path === '/favicon.ico') { res.writeHead(204); res.end(); return; }
+  if (!f.startsWith(root) || !existsSync(f) || !statSync(f).isFile()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }); res.end(readFileSync(f));
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const URL0 = `http://127.0.0.1:${server.address().port}/${relative(root, resolve(file)).split('\\').join('/')}`;
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--autoplay-policy=no-user-gesture-required'] });
+
+/* ---------- in the page, before its scripts: what is drawn, where, and in what ---------- */
+function instrument() {
+  const L = window.__LT = { on: false, depth: 0, inText: 0, inBox: 0, seq: 0, ov: 0, og: 0, ogN: 0, panel: null, rec: null, frame: 0, ink: null, tc: new Map(), none: null };
+  const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
+  // a rectangle in the canvas's own pixels (the context's translation and scale applied: a HUD drawn inside a phone's safe frame)
+  const rect = (g, x, y, w, h) => { let a = 1, d = 1, e = 0, f = 0; try { const m = g.getTransform(); a = m.a; d = m.d; e = m.e; f = m.f; } catch (err) { /* a stand-in context */ } return [e + x * a, f + y * d, w * a, h * d]; };
+  // the window a context draws in: a rect() then clip() (a scroll view's, the skills page's), kept by save and restore.
+  // What is drawn outside it is hidden (scrolled away, still there: a line's ']' there still closes its '['); what is
+  // drawn across its edge shows the part inside
+  const CL = new WeakMap(), cs = g => { let s = CL.get(g); if (!s) CL.set(g, s = { c: null, p: null, k: [] }); return s; };
+  const isect = (a, b) => { const x = Math.max(a[0], b[0]), y = Math.max(a[1], b[1]); return [x, y, Math.min(a[0] + a[2], b[0] + b[2]) - x, Math.min(a[1] + a[3], b[1] + b[3]) - y]; };
+  const seenIn = (g, R) => { const s = CL.get(g), c = s && s.c; if (!c) return { r: R, hidden: false }; const v = isect(R, c); return v[2] <= 0 || v[3] <= 0 ? { r: R, hidden: true } : { r: v, hidden: false, cut: v[2] < R[2] || v[3] < R[3] }; };
+  for (const C of [window.CanvasRenderingContext2D, window.OffscreenCanvasRenderingContext2D].filter(Boolean)) {
+    const P = C.prototype, sv = P.save, rs = P.restore, bp = P.beginPath, rc = P.rect, cl = P.clip;
+    P.save = function () { const s = cs(this); s.k.push(s.c); return sv.apply(this, arguments); };
+    P.restore = function () { const s = cs(this); if (s.k.length) s.c = s.k.pop(); return rs.apply(this, arguments); };
+    P.beginPath = function () { cs(this).p = null; return bp.apply(this, arguments); };
+    P.rect = function (x, y, w, h) { const s = cs(this); s.p = s.p === null ? rect(this, x, y, w, h) : false; return rc.apply(this, arguments); };
+    P.clip = function () { const s = cs(this); if (s.p) s.c = s.c ? isect(s.c, s.p) : s.p; return cl.apply(this, arguments); };
+  }
+  // the canvas drawn on: the game's screen (its visible pixels are game.W x game.H) or another (a portrait, a cache)
+  const canvasOf = g => { const c = g && g.canvas, G = window.My3D2dge && window.My3D2dge.current, main = !!(G && G.screen && c === G.screen.buf); return { main, cw: main ? G.W : c ? c.width : 0, ch: main ? G.H : c ? c.height : 0 }; };
+  // the pixel font's sizes (section 6: rows above the baseline, rows below it, the gap between lines), for where its letters'
+  // ink lies in a taller line
+  const FM = { normal: [7, 2, 1], tiny: [5, 0, 2] };
+  const note = (g, s, x, y, o, res, title, ink) => {
+    if (o === null || o === undefined || o === false || typeof o === 'string') o = {}; else if (typeof o === 'number') o = { scale: o };
+    s = String(s); const w = (res && res.w) || 0, h = (res && res.h) || 0, al = o.align || 'left', E = window.My3D2dge;
+    let x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x;
+    if (o.wrap && RTL.test(s) && al === 'left') x0 = x + o.wrap - w;   // (right to left in a box: from its right edge, as E.font.text draws it)
+    let [X, Y, W, H] = rect(g, x0, y, w, h);
+    // where the ink is, top to bottom: in a language the device's font draws (zh-XC, ar-XB) every line is taller and the
+    // pixel font's letters sit lower in it; the device's letters are measured as they are drawn (their ascent and descent)
+    if (E.lang.big) {
+      const [fh, fd, gap] = FM[(o.font || E.font.default) === 'tiny' ? 'tiny' : 'normal'], sc = Math.max(1, Math.round(o.scale || (title ? 3 : 1)));
+      const ds = Math.max(12, Math.round((fh + fd) * sc * 1.2)), asc = Math.max(fh * sc, Math.ceil(ds * .9)), rows = asc + Math.max(fd * sc, Math.ceil(ds * .3));
+      const lh = rows + (o.lineGap === undefined ? gap : o.lineGap) * sc, n = Math.max(1, Math.round((h - rows) / lh) + 1), top = asc - fh * sc;
+      let y0 = Infinity, y1 = -Infinity;
+      if ([...s].some(ch => ch.trim() && E.font.covers(ch, o))) { const [, a0, , b0] = rect(g, 0, y + top, 0, (n - 1) * lh + (fh + fd) * sc); y0 = a0; y1 = a0 + b0; }
+      for (const q of ink || []) { y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[3]); }
+      if (y1 > y0) { Y = y0; H = y1 - y0; }
+    }
+    const [ax, ay] = rect(g, al === 'center' ? x : al === 'right' ? x - 1 : x + 1, y + 1, 0, 0), C = canvasOf(g), V = seenIn(g, [X, Y, W, H]); [X, Y, W, H] = V.r;
+    const UI = window.__ed && window.__ed.UI, PL = window.__ed && window.__ed.game.particles;
+    const pt = !!(PL && PL.list.some(p => p.kind === 'text' && p.text === s));   // (a word floating up from someone in the world: a particle's, as LEVEL 6 over the hero)
+    L.rec.texts.push({ s, x: X, y: Y, w: W, h: H, ax, ay, main: C.main, cw: C.cw, ch: C.ch, panel: L.panel, ov: L.ov > 0, og: L.og, pt, hud: !!(UI && UI.hudPass), align: al, wrap: !!o.wrap, title, hidden: V.hidden, clipped: !!V.cut, frame: L.frame, i: L.rec.texts.length, q: ++L.seq });
+  };
+  const hook = E => {
+    const F = E && E.font; if (!F || F.__lt) return; F.__lt = true;
+    const t0 = F.text, ti0 = F.title, w0 = F.wrap;
+    // (the device font's runs a text draws are measured as they go: L.ink; a title's own texts feed its)
+    F.text = function (g, s, x, y, c, o) {
+      const ink0 = L.ink, mine = !L.depth; if (mine) L.ink = [];
+      L.inText++; let res, ink; try { res = t0.apply(this, arguments); } finally { L.inText--; ink = L.ink; if (mine) L.ink = ink0; }
+      if (L.on && !L.depth && !L.inText) note(g, s, x, y, o, res, false, ink);
+      return res;
+    };
+    F.title = function (g, s, x, y, o) {
+      const ink0 = L.ink; L.ink = [];
+      L.depth++; let res, ink; try { res = ti0.apply(this, arguments); } finally { L.depth--; ink = L.ink; L.ink = ink0; }
+      if (L.on && !L.depth) note(g, s, x, y, Object.assign({}, o, { wrap: 0 }), res, true, ink);
+      return res;
+    };
+    F.wrap = function (s, maxW, o) { const out = w0.apply(this, arguments); if (L.on && !L.inText && !L.depth && out.length > 1) L.rec.wraps.push({ rows: out.map(String), frame: L.frame, i: L.rec.texts.length }); return out; };
+    const b0 = E.ui && E.ui.box;
+    // (op: the box is filled, so what was drawn under it before is hidden: a see-through one, alpha under .9, is not)
+    if (b0) E.ui.box = function (g, x, y, w, h, o) {
+      if (L.on) { const V = seenIn(g, rect(g, x, y, w, h)), [X, Y, W, H] = V.r; L.rec.boxes.push({ x: X, y: Y, w: W, h: H, hidden: V.hidden, q: ++L.seq, i: L.rec.texts.length, frame: L.frame, main: canvasOf(g).main, panel: L.panel ? L.panel.id : null, og: L.og, op: !(o && (o.bg === null || o.bg === false || (o.alpha !== undefined && o.alpha < .9))) }); }
+      L.inBox++; try { return b0.apply(this, arguments); } finally { L.inBox--; }
+    };
+    // the solid rectangles of the overlay drawn with px.rect (a bag's cell, a slot's square, a band), 6 px or more each
+    // way: what a text may run into or under (a box's own are its box's)
+    const r0 = E.px && E.px.rect;
+    if (r0) E.px.rect = function (g, x, y, w, h) {
+      if (L.on && L.ov > 0 && !L.inBox && !L.inText && !L.depth && g && Math.abs(w) >= 6 && Math.abs(h) >= 6) { const V = seenIn(g, rect(g, x, y, w, h)), [X, Y, W, H] = V.r; L.rec.rects.push({ x: X, y: Y, w: W, h: H, hidden: V.hidden, q: ++L.seq, i: L.rec.texts.length, frame: L.frame, main: canvasOf(g).main, panel: L.panel ? L.panel.id : null, og: L.og, a: g.globalAlpha }); }
+      return r0.apply(this, arguments);
+    };
+  };
+  let E0; Object.defineProperty(window, 'My3D2dge', { configurable: true, get() { return E0; }, set(E) { E0 = E; hook(E); } });
+  for (const C of [window.CanvasRenderingContext2D, window.OffscreenCanvasRenderingContext2D].filter(Boolean)) {
+    const f0 = C.prototype.fillText;
+    C.prototype.fillText = function (s, x, y) {
+      if (L.on) L.rec.fills.push({ s: String(s), dir: this.direction, align: this.textAlign, frame: L.frame });
+      if (L.on && L.ink) try { const m = this.measureText(s), T = this.getTransform(); L.ink.push([T.e + (x - m.actualBoundingBoxLeft) * T.a, T.f + (y - m.actualBoundingBoxAscent) * T.d, T.e + (x + m.actualBoundingBoxRight) * T.a, T.f + (y + m.actualBoundingBoxDescent) * T.d]); } catch (e) { /* no measure */ }
+      return f0.apply(this, arguments);
+    };
+  }
+  // each panel's draw knows its rectangle: the texts drawn inside it are held to it
+  L.wrapPanels = () => {
+    const UI = window.__ed && window.__ed.UI; if (!UI) return;
+    for (const id in UI.panels) {
+      const P = UI.panels[id]; if (typeof P.draw !== 'function' || P.draw.__lt) continue;
+      const d0 = P.draw, w = function (g, x, y, ww, hh) { const prev = L.panel; if (L.on) { const [X, Y, W, H] = rect(g, x, y, ww, hh); L.panel = { id, x: X, y: Y, w: W, h: H }; } try { return d0.apply(this, arguments); } finally { L.panel = prev; } };
+      w.__lt = true; P.draw = w;
+    }
+  };
+  // the overlay pass (the HUD, the panels, the cards, the labels over the world) told from the world's own (a sign painted on
+  // a wall goes off the screen with the wall); each overlay a number in the order it was asked for (og), so a label the
+  // world put over someone's head (asked for before the HUD's) is told from the HUD, the panels and the notices
+  L.wrapOverlay = () => {
+    const R = window.__ed && window.__ed.game.r; if (!R || R.__lt) return; R.__lt = true;
+    const o0 = R.overlay; R.overlay = function (fn) { const id = ++L.ogN; return o0.call(this, function () { const p = L.og; L.ov++; L.og = id; try { return fn.apply(this, arguments); } finally { L.ov--; L.og = p; } }); };
+  };
+  // (a level card works its rows out once: worked out again in the frames read, so its wraps are read)
+  L.begin = () => { L.wrapPanels(); L.wrapOverlay(); L.rec = { texts: [], boxes: [], rects: [], wraps: [], fills: [] }; L.frame = 0; const UI = window.__ed && window.__ed.UI; if (UI && UI.card) UI.card._rows = null; };
+  /** one frame drawn and read (the game's own step and draw, as quarter-test's) */
+  L.step = () => { L.wrapPanels(); L.on = true; L.frame++; try { window.__ed.game.advance(1 / 60, { draw: true }); } finally { L.on = false; } };
+  /** a letter the device's fonts lack draws as the browser's missing-glyph box: compare it with letters no font has */
+  L.missing = ch => {
+    if (L.tc.has(ch)) return L.tc.get(ch);
+    const c = L.tcv || (L.tcv = document.createElement('canvas')); c.width = c.height = 40;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    const sig = s => { g.clearRect(0, 0, 40, 40); g.font = '28px sans-serif'; g.textBaseline = 'top'; g.fillStyle = '#000'; g.fillText(s, 4, 4); const d = g.getImageData(0, 0, 40, 40).data; let h = 0; for (let i = 3; i < d.length; i += 4) h = (h * 31 + d[i]) | 0; return h + ':' + g.measureText(s).width.toFixed(1); };
+    if (!L.none) L.none = new Set(['\u{10FFFD}', '\u{F0001}', '\u{E0F3}'].map(sig));
+    const m = L.none.has(sig(ch)); L.tc.set(ch, m); return m;
+  };
+  /** what the screen showed: the frames' record, the page's HTML text, the letters drawn that no font has */
+  L.end = (o = {}) => {
+    const rec = L.rec, E = window.My3D2dge, dom = [], vis = el => (el.checkVisibility ? el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : !!el.offsetParent);
+    // the sides that cut a text off: a box that hides what overflows it (one that scrolls sideways, Settings' page list on a
+    // phone, keeps it a swipe away), and the window
+    const clipX = el => { let l = 0, r = innerWidth; for (let a = el; a && a !== document.documentElement; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') return [-Infinity, Infinity]; if (cs.overflowX === 'hidden' || cs.overflowX === 'clip') { const b = a.getBoundingClientRect(); l = Math.max(l, b.left + a.clientLeft); r = Math.min(r, b.left + a.clientLeft + a.clientWidth); } } return [l, r]; };
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+    while ((n = tw.nextNode())) {
+      const t = n.textContent, el = n.parentElement; if (!t.trim() || !el || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|OPTION)$/.test(el.tagName) || !vis(el) || (!o.boot && el.closest('#e3-boot.out'))) continue;   // (the boot screen fading away: read once, as it showed)
+      const r = document.createRange(); r.selectNodeContents(n); const rs = [...r.getClientRects()].filter(q => q.width > 0 && q.height > 0); if (!rs.length) continue;
+      const [cl, cr] = clipX(el), cut = rs.some(q => q.left < cl - 1 || q.right > cr + 1);
+      dom.push({ s: t.trim(), dir: getComputedStyle(el).direction, cut, where: el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : ''), lang: el.closest('[lang]') && el.closest('[lang]').getAttribute('lang'), own: !!el.closest('.ed-langs'), sys: !!el.closest('#e3-boot .e3-sys'), dialog: !!el.closest('dialog') });
+    }
+    for (const el of document.querySelectorAll('input[placeholder]')) if (vis(el) && !el.value) dom.push({ s: el.placeholder, dir: getComputedStyle(el).direction, cut: false, where: 'input placeholder', dialog: !!el.closest('dialog') });
+    for (const el of document.querySelectorAll('select')) if (vis(el) && el.selectedOptions[0]) dom.push({ s: el.selectedOptions[0].textContent.trim(), dir: getComputedStyle(el).direction, cut: false, where: 'select', dialog: !!el.closest('dialog') });
+    const dialogs = [...document.querySelectorAll('dialog[open]')].map(d => ({ dir: d.getAttribute('dir'), cdir: getComputedStyle(d).direction, cls: d.className }));
+    const letters = new Set(); for (const s of rec.fills.map(f => f.s).concat(dom.map(d => d.s))) for (const ch of s) if (ch.codePointAt(0) > 0x7e && !/[\s\p{Cf}\p{M}]/u.test(ch)) letters.add(ch);
+    const missing = [...letters].filter(ch => L.missing(ch));
+    // the touch buttons over the canvas, in the canvas's pixels (the game's screen: clientToScreen, less its inset)
+    const sc = E.current && E.current.screen, toG = (cx, cy) => { const p = sc.clientToScreen(cx, cy); return [p[0] - sc.ix, p[1] - sc.iy]; };
+    const touch = sc ? [...document.querySelectorAll('.ed-touch button')].filter(vis).map(el => { const r = el.getBoundingClientRect(), [x0, y0] = toG(r.left, r.top), [x1, y1] = toG(r.right, r.bottom); return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, s: el.textContent.trim() }; }).filter(r => r.w > 0 && r.h > 0) : [];
+    const G = E.current, UI = window.__ed && window.__ed.UI, cd = UI && UI.card && UI.cardT > 0 && !UI.modal && UI.card.mech ? { title: UI.card.title, rows: (UI.card._rows || []).length } : null;   // (a level card up with a rule to show)
+    // (what takes a press in the last frame drawn: a button, a cell, a finger's pop-up)
+    const ctl = UI && UI.hot ? UI.hot.filter(r => r.click || r.drag || r.rclick).map(r => ({ x: r.x, y: r.y, w: r.w, h: r.h })) : [];
+    return Object.assign(rec, { dom, dialogs, missing, card: cd, touch, ctl, frames: L.frame, W: G.W, H: G.H, lang: E.lang.code, dir: E.lang.dir, htmlLang: document.documentElement.lang, scene: G.sceneName, errors: G.errors.map(e => (e.where || '') + ': ' + e.message), shapes: Object.keys(E.SHAPES) });
+  };
+}
+
+/* ---------- the checks ---------- */
+const ACC = /[áéíóúñçÁÉÍÓÚÑÇ·]/;
+const PADS = /^((A|B|X|Y|LB|RB|LT|RT|LS|RS|L1|R1|L2|R2|L3|R3|ZL|ZR|View|Menu|Create|Options|Guide|PS|[✕○□△+−↑↓←→]) ?(\/ ?)?)+$/;   // (a gamepad's own button names, as its makers print them: lines-scan's)
+const SCENERY = new Set(['EMBERDEEP', 'COBB', 'EMBERHOLD']);   // (the logo; the names painted on the art: Cobb's signpost, Emberhold's by the road)
+const VERSION = /^V?\d+\.\d+\.\d+\b/i;
+// the boot screen's system check (E.diagnose's report, section 10c: the screen, the canvas, the GPU, sound, storage and
+// input, as a bug report reads them): debug text, which stays out of the lines (AI Hub Languages, What stays out). The
+// game's own steps listed under it are lines, and checked
+const DIAG = /^(Engine|System|Screen|Canvas|GPU|Sound|Storage|Input)\s/;
+/** the words of s that are no line's: what is left once every bracketed line is taken out, if it carries no accent (a
+ *  row of a long line has its accents but not both brackets), but numbers, units, pad buttons and roman numerals */
+function plainWords(s, exempt) {
+  s = String(s).replace(/[\u2066-\u2069]/g, '');
+  if (SCENERY.has(s.trim()) || VERSION.test(s.trim()) || (exempt && exempt.has(s.trim().toLowerCase()))) return [];
+  let t = s, prev; do { prev = t; t = t.replace(/\[[^[\]]*\]/g, ' '); } while (t !== prev);
+  if (ACC.test(t)) return [];
+  return (t.match(/\p{L}[\p{L}'’-]*/gu) || []).filter(w => /[A-Za-z]{3}/.test(w) && !/^[IVXLC]+$/.test(w) && !PADS.test(w) && !SCENERY.has(w));
+}
+/** the brackets that find no partner in the screen's frames, in draw order (rows of one line are drawn one after
+ *  another): a '[' whose ']' never comes (a line cut short, or a box's rows dropped from its end), and a ']' whose '['
+ *  never came (rows dropped from its start: a notice that keeps its last row) */
+function brackets(texts) {
+  const stack = [], lone = [];
+  for (const T of texts) for (const ch of T.s) { if (ch === '[') stack.push(T); else if (ch === ']') { if (stack.length) stack.pop(); else lone.push(T); } }
+  return { open: [...new Set(stack.map(T => T.s))], lone: [...new Set(lone.map(T => T.s))] };
+}
+const inside = (T, R, tol = 1) => T.x >= R.x - tol && T.y >= R.y - tol && T.x + T.w <= R.x + R.w + tol && T.y + T.h <= R.y + R.h + tol;
+/** inside a box's frame: a pixel clear of its 1 px border each side (a label on the border, or past it, merges with
+ *  the next one's), a pixel's slack up and down (where the device draws the letters, their ink is measured) */
+const framed = (T, B) => T.x >= B.x + 1 - .01 && T.x + T.w <= B.x + B.w - 1 + .01 && T.y >= B.y - 1 && T.y + T.h <= B.y + B.h + 1;
+/** two rectangles share more than a pixel each way */
+const meet = (A, B) => Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x) > 1 && Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y) > 1;
+// (the marks that keep a value's run whole, right to left: E.t's U+2068 ... U+2069, U+2066 and U+2067 too)
+const ISOLATED = /[\u2066-\u2068][^\u2066-\u2069]*\u2069/g;
+/** what turns round in a right-to-left run, outside any isolate: a sign before its number ('+12%' reads '12%+'), a
+ *  count over a count with spaces ('1 / 7' reads '7 / 1'), two isolated values side by side ('WASD' reads 'DSAW') */
+function flips(s) {
+  s = String(s); const out = [];
+  if (/\u2069[\u2066-\u2068]/.test(s)) out.push('two isolated values side by side');
+  let t = s, prev; do { prev = t; t = t.replace(ISOLATED, '\u0001'); } while (t !== prev);
+  if (/(^|[\s(:：،])[+−±][\d\u0001]/.test(t)) out.push('a sign before its number');
+  if (/[\d\u0001]\s+\/\s+[\d\u0001]/.test(t)) out.push('a count over a count');
+  return out;
+}
+const short = s => JSON.stringify(s.length > 70 ? s.slice(0, 67) + '...' : s);
+const ID_SHOWN = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/;
+
+/** every check of one screen: its problems, each { check, items: [{ k, d }] } (k: the text, to group a problem the screens
+ *  share; d: the text and where it was) */
+function problems(rec, lang, screen) {
+  const out = [], add = (check, list) => {
+    const items = [], seen = new Set();
+    for (const x of list) { const [k, d] = Array.isArray(x) ? x : [x, x]; if (!seen.has(d)) { seen.add(d); items.push({ k, d }); } }
+    if (items.length) out.push({ check, items });
+  };
+  const at = T => `${Math.round(T.x)},${Math.round(T.y)} ${Math.round(T.w)}x${Math.round(T.h)}`;
+  // what the screen shows: under an open HTML window (Settings, the character and Language windows) the game's screen is
+  // covered, its texts not read (a canvas of the window's own, the character's preview, is)
+  const drawn = rec.texts.filter(T => T.s.trim() && !(rec.dialogs.length && T.main)), texts = drawn.filter(T => !T.hidden);   // (hidden: scrolled out of its window)
+  const objects = screen === 'gallery-objects' ? new Set(rec.shapes.map(s => s.toLowerCase())) : null;
+  add('page or game errors', rec.errors.concat(rec.pageErrors || []));
+  if (rec.lang !== lang) add('the wrong language', [`the page is in ${rec.lang}, not ${lang}`]);
+  // every language: blanks and tags filled, no id in a line's place
+  add('a {blank} or {key:action} left unfilled', texts.map(T => T.s).concat(rec.dom.map(d => d.s)).filter(s => /\{(key:)?\w+\}/.test(s)).map(short));
+  add('a line\'s id shown in its place (a line missing)', texts.map(T => T.s.trim()).concat(rec.dom.map(d => d.s)).filter(s => ID_SHOWN.test(s)).map(short));
+  // every language: nothing past the screen, its panel, or the box round it; nothing cut off at the side of its HTML box
+  const room = lang === 'en-XA' ? ' (a \']\' cut off)' : lang === 'zh-XC' ? ' (text running off)' : '';
+  const scenery = T => SCENERY.has(T.s.trim()) && !T.panel;   // (painted on the world: it goes off the screen with it)
+  const seen = T => T.x < T.cw && T.y < T.ch && T.x + T.w > 0 && T.y + T.h > 0;   // (a text wholly off the screen is no text cut: a bubble over someone out of view)
+  // the box a text is drawn in: the last one drawn before it, in the same panel (or none) and the same overlay, under the
+  // point it starts at, whose texts it is: every text drawn between that box and this one starts inside it too (a box's
+  // own texts follow it; a box drawn earlier by something else, a bubble the level card passes over, is not the card's)
+  const at0 = (T, B) => T.ax >= B.x && T.ax < B.x + B.w && T.ay >= B.y && T.ay < B.y + B.h;
+  const boxOf = T => {
+    for (let k = rec.boxes.length - 1; k >= 0; k--) {
+      const B = rec.boxes[k]; if (B.frame !== T.frame || B.i > T.i || B.main !== T.main || B.og !== T.og || (B.panel || null) !== (T.panel ? T.panel.id : null) || !at0(T, B)) continue;
+      if (rec.texts.slice(B.i, T.i).every(U => U.frame !== T.frame || !String(U.s).trim() || at0(U, B))) return B;
+    }
+    return null;
+  };
+  // a text hidden under a filled box drawn after it (the HUD under a panel, a tooltip, the talk box): not seen, so it
+  // overlaps nothing
+  const covered = T => rec.boxes.some(B => B.op && B.frame === T.frame && B.main === T.main && B.q > T.q && T.x >= B.x - 1 && T.y >= B.y - 1 && T.x + T.w <= B.x + B.w + 1 && T.y + T.h <= B.y + B.h + 1);
+  // (words only: a number or a note's ♪ over the world at the screen's edge, a damage number, is cut in any language)
+  // (and a text whose own box the edge cuts too is a bubble over someone at the edge of the view: it goes with him)
+  const off = R => R.x < -1 || R.y < -1 || R.x + R.w > R.cw + 1 || R.y + R.h > R.ch + 1;
+  // (a label over someone in the world, a name over his head, his bubble or a word floating up from him, moves with him:
+  // the overlays asked for before the HUD's, or a particle's)
+  const hudOg = new Map(); for (const T of rec.texts) if (T.hud && (!hudOg.has(T.frame) || T.og < hudOg.get(T.frame))) hudOg.set(T.frame, T.og);
+  const world = T => T.pt || (hudOg.has(T.frame) && T.og < hudOg.get(T.frame));
+  // (such a label is excused where its box is cut by the edge too, or where what it labels is off the screen: its anchor,
+  // a name over an item on the ground at the edge of the view)
+  const gone = T => T.ax < 0 || T.ay < 0 || T.ax >= T.cw || T.ay >= T.ch;
+  add('past the screen' + room, texts.filter(T => T.ov && /\p{L}/u.test(T.s) && !scenery(T) && T.w > 0 && seen(T) && off(T) && !(world(T) && (gone(T) || (boxOf(T) && off(Object.assign({ cw: T.cw, ch: T.ch }, boxOf(T)))))))
+    .map(T => [short(T.s), `${short(T.s)} (${at(T)} on ${T.cw}x${T.ch})`]));
+  add('past its panel' + room, texts.filter(T => T.panel && T.main && !inside(T, T.panel, 2))
+    .map(T => [`${short(T.s)} in ${T.panel.id}`, `${short(T.s)} in ${T.panel.id} (${at(T)}; the panel ${at(T.panel)})`]));
+  add('past the box drawn round it' + room, texts.filter(T => T.w > 0 && !(T.title && SCENERY.has(T.s.trim()))).map(T => [T, boxOf(T)]).filter(([T, B]) => B && !framed(T, B))
+    .map(([T, B]) => [`${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''}`, `${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''} (${at(T)} in a box ${at(B)})`]));
+  // a text running into a box that is not its own: partly under a filled box of its panel drawn after it (a button over a
+  // hint line, the bag's cells over the chest's line) or under a control drawn after it over the panel (a pop-up), or drawn across the edge of one drawn before it (a hint over the
+  // grid's last row). Only part of it shows, or it runs over what another box holds. (A window over the HUD, a tooltip
+  // over a panel: another panel's, or none's)
+  // (a rectangle a panel paints before any of its words, half its width or more, is its background: the passive tree's sky
+  // in bands; a see-through one, under .8, is not solid either)
+  const pw = R => { const T = rec.texts.find(U => U.panel && U.panel.id === R.panel); return T ? T.panel.w : R.main ? rec.W : 0; };
+  const bg = R => R.w >= pw(R) * .5 && !rec.texts.some(T => T.frame === R.frame && T.i < R.i && (T.panel ? T.panel.id : null) === R.panel && T.og === R.og);
+  const solid = rec.boxes.filter(B => B.op && !B.hidden).concat((rec.rects || []).filter(R => R.a >= .8 && !R.hidden && !bg(R))), pid = T => T.panel ? T.panel.id : null;
+  // (a box that is a control, a button or a finger's pop-up: a press's rect where it is drawn, in the last frame)
+  const ctl = B => B.frame === rec.frames && (rec.ctl || []).some(r => Math.abs(r.x - B.x) <= 1 && Math.abs(r.y - B.y) <= 1 && Math.abs(r.w - B.w) <= 1 && Math.abs(r.h - B.h) <= 1);
+  const wordy = texts.filter(T => T.ov && T.main && T.w > 0 && T.h > 0 && /[\p{L}\d]/u.test(T.s) && !scenery(T)), under = [], across = [];
+  for (const T of wordy) {
+    const own = boxOf(T), mine = B => B.frame === T.frame && B.main && B.og === T.og && (B.panel || null) === pid(T) && meet(T, B) && !inside(T, B, 1);
+    const U = T.panel && solid.find(B => B.q > T.q && (mine(B) || (B.frame === T.frame && B.main && meet(T, B) && !inside(T, B, 1) && ctl(B))));   // (or a control of any overlay over it: a finger's pop-up over a hint)
+    if (U) { under.push([`${short(T.s)} in ${T.panel.id}`, `${short(T.s)} in ${T.panel.id} (${at(T)} under ${at(U)})`]); continue; }
+    const onTop = B => solid.some(S => S.frame === T.frame && S.main && S.og === T.og && S.q > B.q && S.q < T.q && inside(T, S, 1));   // (a key's badge over an icon's corner: the text is on the badge)
+    const A = solid.find(B => B !== own && B.i <= T.i && B.q < T.q && mine(B) && !inside(B, T, 0) && !(own && inside(own, B, 0)) && !onTop(B));   // (not its own box, nor one round its own: a panel's)
+    if (A) across.push([`${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''}`, `${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''} (${at(T)} across ${at(A)})`]);
+  }
+  add('partly under a box drawn after it' + room, under);
+  // a word of the overlay (the HUD, a panel, a notice) under a touch button (the HTML over the canvas): hidden there
+  add('under a touch button' + room, texts.filter(T => T.ov && T.main && T.w > 0 && /[\p{L}\d]/u.test(T.s) && !world(T)).flatMap(T => { const B = (rec.touch || []).find(R => meet(T, R)); return B ? [[`${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''}`, `${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''} (${at(T)} under the button ${short(B.s)} ${at(B)})`]] : []; }));
+  add('drawn across the edge of a box not its own' + room, across);
+  // a line the game cut short itself: '..' where it cut (PRG_clip), or in Chinese a '.' after a letter (UI_fit: the
+  // language's own stop is '。')
+  add('a line cut short (\'..\')', texts.filter(T => /[^.]\.\.\u2069*$/.test(T.s.trim()) || (lang === 'zh-XC' && /[\u3400-\u9fff]\.\u2069*$/.test(T.s.trim()))).map(T => `${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''}`));
+  // the rows the game wrapped itself (E.font.wrap): some drawn, some not (its first or its last among those drawn). A
+  // wrap only measured draws none
+  // (a text wrapped at several widths, a balanced card's rows tried narrower, is shown whole where one of them is)
+  const bare = q => String(q).replace(/[\u2066-\u2069\u200e\u200f\u061c]/g, '').trim();   // (a row drawn with its isolates' marks closed or trimmed is the same row)
+  const wrapOn = W0 => { const later = drawn.filter(T => T.frame === W0.frame && T.i >= W0.i).map(T => bare(T.s)); return W0.rows.map(r => later.includes(bare(r))); }, wkey = W0 => bare(W0.rows.join('')).replace(/\s+/g, '');
+  const whole = new Set(rec.wraps.filter(W0 => wrapOn(W0).every(Boolean)).map(wkey));
+  add('a line\'s rows dropped (some of its wrapped rows drawn)', rec.wraps.map(W0 => {
+    if (whole.has(wkey(W0))) return null;
+    const on = wrapOn(W0), n = on.filter(Boolean).length;
+    return n && n < W0.rows.length && (on[0] || on[on.length - 1]) ? `${short(W0.rows.join(' / '))} (${W0.rows.map((r, i) => on[i] ? 'drawn' : 'dropped').join(', ')})` : null;
+  }).filter(Boolean));
+  // a level card up with its rule but no row of it (the dark band empty)
+  if (rec.card && !rec.card.rows) add('a level card without its rule (an empty band)', [short(String(rec.card.title || ''))]);
+  add('cut off at the side of its HTML box' + room, rec.dom.filter(d => d.cut).map(d => `${short(d.s)} in ${d.where}`));
+  if (lang === 'en-XA') {
+    // (the Objects reel's description is the asset store's own, in English: dev.gallery.object, developer text)
+    add('drawn, not a line (no brackets)', texts.filter(T => !(objects && T.s.includes('r.shape(')) && plainWords(T.s, objects).length).map(T => `${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''}`));
+    add('in the HTML, not a line (no brackets)', rec.dom.filter(d => !d.own && !(d.sys && DIAG.test(d.s)) && plainWords(d.s).length).map(d => `${short(d.s)} in ${d.where}`));
+    const BR = brackets(drawn);
+    add('a \'[\' whose \']\' is never drawn (a line cut short, or a box\'s rows dropped)', BR.open.map(short));
+    add('a \']\' whose \'[\' was never drawn (a line\'s first rows dropped)', BR.lone.map(short));
+    add('in the HTML, a \'[\' with no \']\'', rec.dom.filter(d => d.s.includes('[') && d.s.lastIndexOf(']') < d.s.lastIndexOf('[')).map(d => `${short(d.s)} in ${d.where}`));
+  }
+  if (lang === 'zh-XC') {
+    // (a '?' in English words is a word that is no line: en-XA's to find; here a line's letters drawn as '?')
+    const glyphQ = s => /[?�]/.test(s) && !/[A-Za-z]{3}/.test(s);
+    add('a \'?\' or U+FFFD drawn', texts.map(T => T.s).concat(rec.fills.map(f => f.s)).filter(glyphQ).map(short));
+    add('in the HTML, a \'?\' or U+FFFD', rec.dom.filter(d => glyphQ(d.s)).map(d => `${short(d.s)} in ${d.where}`));
+    add('letters no font on this device has (empty boxes)', rec.missing.map(ch => `${ch} U+${ch.codePointAt(0).toString(16).toUpperCase()}`));
+    // two texts over each other (the HUD, the panels, the notices, the cards: the overlay's): rows laid a counted number
+    // of pixels apart, where lineHeight() is taller
+    // (a label over someone in the world, a name over his head, his bubble or a word floating up from him, moves with him:
+    // it may pass under the HUD or a notice, as it does in any language; its own rows are held to each other)
+    // (where they meet hidden under a filled box drawn between the two, a tooltip over a notice, the later one shows alone)
+    const over = [], P = texts.filter(T => T.ov && T.main && T.w > 0 && T.h > 0 && !T.title && !covered(T));
+    for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
+      const A = P[a], B = P[b]; if (A.frame !== B.frame || A.s === B.s || (A.panel && A.panel.id) !== (B.panel && B.panel.id) || (A.og !== B.og && (world(A) || world(B)))) continue;
+      const x0 = Math.max(A.x, B.x), y0 = Math.max(A.y, B.y), ox = Math.min(A.x + A.w, B.x + B.w) - x0, oy = Math.min(A.y + A.h, B.y + B.h) - y0;
+      if (!(ox > 2 && oy > 2)) continue;
+      const I = { x: x0, y: y0, w: ox, h: oy }, [E0, L0] = A.q < B.q ? [A, B] : [B, A];
+      if (solid.some(S => S.frame === A.frame && S.main && S.q > E0.q && S.q < L0.q && inside(I, S, 1))) continue;
+      over.push(`${short(A.s)} and ${short(B.s)}${A.panel ? ' in ' + A.panel.id : ''}`);
+    }
+    add('two texts over each other', over);
+  }
+  if (lang === 'ar-XB') {
+    if (rec.dir !== 'rtl' || rec.htmlLang !== 'ar-XB') add('the page not right to left', [`E.lang.dir ${rec.dir}, <html lang> ${rec.htmlLang}`]);
+    const RTL = /[֐-ࣿיִ-﷿ﹰ-ﻼ]/;
+    add('the device\'s font drew right-to-left letters left to right', rec.fills.filter(f => RTL.test(f.s) && f.dir !== 'rtl').map(f => short(f.s)));
+    // the rows the game wrapped itself (E.font.wrap) and drew from the left edge: a right-to-left box's rows start at its right
+    const lefty = [];
+    for (const W0 of rec.wraps) {
+      if (W0.rows.filter(r => RTL.test(r)).length < 2) continue;
+      const drawn = texts.filter(T => T.frame === W0.frame && T.i >= W0.i && W0.rows.includes(T.s));
+      const rows = drawn.filter(T => !T.wrap && T.align === 'left'), xs = new Set(rows.map(T => Math.round(T.x)));
+      if (rows.length >= 2 && xs.size === 1 && new Set(rows.map(T => Math.round(T.w))).size > 1) lefty.push(short(rows[0].s) + (rows[0].panel ? ' in ' + rows[0].panel.id : ''));
+    }
+    add('a box\'s rows drawn from its left edge (right to left, rows start at the right)', lefty);
+    add('an HTML window not right to left', rec.dialogs.filter(d => d.cdir !== 'rtl').map(d => `dialog.${d.cls} (dir ${d.dir})`));
+    add('HTML text with right-to-left letters running left to right', rec.dom.filter(d => !d.own && RTL.test(d.s) && d.dir !== 'rtl').map(d => `${short(d.s)} in ${d.where}`));
+    // numbers and keys right to left: what bidi turns round where nothing isolates it (the device's runs, and the HTML)
+    add('a number or a key turned round right to left', rec.fills.filter(f => f.dir === 'rtl').concat(rec.dom.filter(d => d.dir === 'rtl')).flatMap(f => flips(f.s).map(w => `${short(f.s)}: ${w}${f.where ? ' in ' + f.where : ''}`)));
+  }
+  return out;
+}
+const line = P => `${P.check}: ${P.items.slice(0, 5).map(i => i.d).join(', ')}${P.items.length > 5 ? ` (and ${P.items.length - 5} more)` : ''}`;
+
+/* ---------- the screens: what each does in the page before it is read ---------- */
+const ev = (page, fn, arg) => page.evaluate(fn, arg);
+const advance = (page, s) => ev(page, s => window.__ed.game.advance(s), s);
+const scene = (page, name) => page.waitForFunction(n => window.__ed && window.__ed.game.sceneName === n && window.__ed.ED.L, name, { timeout: 30000 });
+const closeAll = page => ev(page, () => { const e = window.__ed; e.UI.closeAll(); });
+const open = (id, data) => async page => { await closeAll(page); await ev(page, ([id, data]) => window.__ed.UI.open(id, data), [id, data || null]); await page.waitForTimeout(150); };
+// a townsperson in reach, and what using him does (his shop, or a word with him: the town's own prompt)
+const visit = id => async page => {
+  await closeAll(page);
+  const shop = await ev(page, id => { const e = window.__ed, n = e.ED.L.npcs.find(q => q.S.id === id), h = e.ED.hero; h.x = n.x; h.y = n.y + 14; h.vx = h.vy = 0; e.game.advance(2 / 60); if (e.UI.promptFn) e.UI.promptFn(); e.game.advance(.4); return !!n.S.service; }, id);
+  await page.waitForTimeout(shop ? 2500 : 100);   // (a shop's greeting types itself out on the wall clock: 42-inventory's LOT_update)
+};
+/** Pip's box: the next page (when next: false at the last, the box kept open), then the rest of it at once, so a frame
+ *  reads a whole page and the screenshot the last */
+const TALK = next => {
+  const e = window.__ed, n = e.ED.L.npcs.find(q => q.S.id === 'pip'), D = e.talk, tap = () => { e.game.input.tap('interact'); e.game.advance(2 / 60); };
+  if (!n || !n.talking || !D) return false; if (next) { if (D.i >= D.pages.length - 1) return false; tap(); } if (n.talking && D.typing) tap(); return !!n.talking;
+};
+const SETTINGS = ['graphics', 'sound', 'interface', 'controls', 'difficulty', 'help'];
+const SCREENS = [
+  ['title', async page => { await scene(page, 'title'); await advance(page, .3); }],
+  ['language', open('languages')],
+  ...SETTINGS.map(tab => ['settings-' + tab, open('settings', { tab })]),
+  ...['keys', 'pad', 'touch'].map((p, i) => ['settings-controls-' + p, async page => { await open('settings', { tab: 'controls' })(page); await ev(page, i => { const b = document.querySelectorAll('dialog[open] .ed-ctl-tabs button')[i]; if (b) b.click(); }, i); await page.waitForTimeout(100); }]),
+  ['characters', open('characters')],
+  ['town-arrival', async page => { await closeAll(page); await ev(page, () => window.__ed.startGame(true)); await scene(page, 'town'); await advance(page, 1.2); }],
+  ['town', async page => { await advance(page, 4); }],
+  // a word with Pip: the box's pages one after another, each shown whole (interact: the rest of a page at once, then the
+  // next page); the box closed after
+  ['talk', async page => { await visit('pip')(page); await ev(page, TALK, false); }, { frames: 8, between: page => ev(page, TALK, true) }],
+  // the shops (Pip's box closed first, its pages tapped through), the stash and the waystone
+  ['vendor', async page => { await ev(page, () => { const e = window.__ed, n = e.ED.L.npcs.find(q => q.talking); for (let k = 0; k < 20 && n && n.talking; k++) { e.game.input.tap('interact'); e.game.advance(2 / 60); } }); await visit('cobb')(page); }],
+  ['smith', visit('harrow')], ['mystic', visit('seren')], ['stash', open('stash')], ['waystone', open('waystone')],
+  ['depth-1', async page => { await closeAll(page); await ev(page, () => window.__ed.descend(1)); await scene(page, 'level'); await advance(page, 1.2); }],
+  // (the level card gone first: while it shows the notices wait, so the level-up's would not be in the HUD's column)
+  ['notices', async page => { await ev(page, () => { const e = window.__ed, h = e.ED.hero; e.ED.foes.length = 0; h.inv = 99; for (let k = 0; k < 40 && e.UI.cardT > 0; k++) e.game.advance(.25); h.inv = 0; e.gainXp(h, 5000); }); await advance(page, .3); }],
+  ['bag', async page => { await ev(page, () => { const e = window.__ed, h = e.ED.hero; for (const r of [0, 1, 2, 3, 4]) h.bag.push(e.makeItem({ ilvl: 6, rarity: r })); e.equip(h, e.makeItem({ ilvl: 6, rarity: 3, slot: 'weapon' })); }); await open('inventory')(page); }],
+  // an item's tooltip: the mouse over the bag's legendary (its power, its affixes and what it would replace: the longest
+  // tooltip), on a touch screen a finger's tap on it (its actions and its tooltip, the device in use staying touch)
+  ['bag-tooltip', async page => {
+    if (!(await ev(page, () => window.__ed.UI.isOpen('inventory')))) { await open('inventory')(page); await page.waitForTimeout(100); }
+    const at = await ev(page, () => {
+      const e = window.__ed, h = e.ED.hero, best = h.bag.reduce((k, it, i) => it && (k < 0 || it.rarity === 3 || (h.bag[k].rarity !== 3 && it.rarity > h.bag[k].rarity)) ? i : k, -1);
+      const c = (window.__edLoot.ui.targets || []).find(q => q.kind === 'bag' && q.i === best) || e.UI.hot.find(q => q.drag && q.rclick && q.w >= 18); if (!c) return null;
+      const sc = e.game.screen, a = sc.clientToScreen(0, 0), b = sc.clientToScreen(100, 100), kx = (b[0] - a[0]) / 100, ky = (b[1] - a[1]) / 100; return [(c.x + c.w / 2 + sc.ix - a[0]) / kx, (c.y + c.h / 2 + sc.iy - a[1]) / ky];
+    });
+    if (at && page.touchy) { await page.touchscreen.tap(at[0], at[1]); await page.waitForTimeout(250); }
+    else if (at) { await page.mouse.move(at[0], at[1]); await page.waitForTimeout(150); }
+  }],
+  ['skills', open('skills')],
+  // the skill's page scrolled to its end, where it holds more than it shows (a language of taller letters on a short screen)
+  ['skills-end', async page => { await ev(page, () => { const K = window.__ed.UI.panels.skills.api.K; K.pageS = 1e9; }); await advance(page, .1); }],
+  ['tree', open('tree')], ['pause', open('pause')],
+  ['depth-3', async page => { await closeAll(page); await ev(page, () => window.__ed.descend(3)); await scene(page, 'level'); await advance(page, 1.2); }],
+  ['depth-5', async page => { await closeAll(page); await ev(page, () => window.__ed.descend(5)); await scene(page, 'level'); await advance(page, 1.2); }],
+  // the Cinder King woken: the hero walks into his arena (his name's card and the boss's bar)
+  ['boss', async page => { await ev(page, () => { const e = window.__ed, B = e.ED.boss, h = e.ED.hero; if (!B) return; h.x = B.x; h.y = B.y + 90; h.vx = h.vy = 0; h.inv = 3; e.game.advance(2 / 60); }); await advance(page, 1.4); }],   // (a moment's grace, as a dodge gives: the Tools' invulnerable would write over play)
+  ['death', async page => { await ev(page, () => { const e = window.__ed, h = e.ED.hero; h.inv = 0; h.ghost = false; e.dealDamage(h, { amount: 1e9, var: 0, el: 'fire', src: e.ED.boss || null }); for (let k = 0; k < 60 && !e.UI.isOpen('death'); k++) e.game.advance(.25); }); await advance(page, .5); await page.waitForTimeout(100); }],   // (the fall plays in slow motion: the panel waits for it)
+  ['gallery', async page => { await closeAll(page); await ev(page, () => window.__ed.game.go('gallery')); await scene(page, 'gallery'); await advance(page, .6); }],
+  ['gallery-bosses', async page => { await ev(page, () => { window.__ed.galOpen('bosses'); window.__ed.galReset(); }); await advance(page, .4); }],
+  ['gallery-objects', async page => { await ev(page, () => { window.__ed.galOpen('objects'); window.__ed.galReset(); }); await advance(page, .4); }]
+];
+
+// (what a screen stands on besides the scenes: the bag's items, the skills panel open, Pip's box closed before a shop)
+const DEPS = { 'bag-tooltip': ['bag'], 'skills-end': ['skills'], notices: ['depth-1'] };
+
+/* ---------- each language at each size: the screens in order, on one page ---------- */
+const results = [];
+for (const lang of LANGS) {
+  mkdirSync(join(OUT, lang), { recursive: true });
+  for (const sid of SIZE_IDS) {
+    const S = SIZES[sid]; if (!S) { console.error('no size ' + sid); continue; }
+    console.log(`\n${lang}, ${sid} (${S.viewport.width} x ${S.viewport.height}${S.deviceScaleFactor ? ' at ' + S.deviceScaleFactor + 'x, touch' : ''})`);
+    const ctx = await browser.newContext(S), page = await ctx.newPage(), pageErrors = []; page.touchy = !!S.hasTouch;
+    page.on('pageerror', e => pageErrors.push('page error: ' + (e && e.message || e)));
+    page.on('console', m => { if (m.type() === 'error') pageErrors.push(m.text()); });
+    await page.addInitScript(instrument);
+    await page.goto(URL0 + '?lang=' + lang);
+    await page.waitForFunction(() => window.__ed && window.__ed.game && window.__LT, null, { timeout: 60000 });
+    // the boot screen (the engine's, section 10c: Emberdeep's lines, the system's checks) as it shows, then gone
+    if (!ONLY || ONLY.includes('boot')) {
+      const shot = join(OUT, lang, `${sid}-boot.png`), rel = relative(root, shot);
+      const rec = await ev(page, () => { window.__LT.begin(); return window.__LT.end({ boot: true }); }); rec.pageErrors = pageErrors.splice(0);
+      await page.screenshot({ path: shot });
+      const P = problems(rec, lang, 'boot'); results.push({ lang, size: sid, screen: 'boot', shot: rel, problems: P });
+      if (P.length) for (const p of P) fail(`${lang} ${sid} boot: ${line(p)}  [${rel}]`); else ok(`${lang} ${sid} boot: ${rec.dom.length} texts in the HTML  [${rel}]`);
+    }
+    await page.evaluate(() => Promise.race([window.__ed.game.booted, new Promise(r => setTimeout(r, 30000))]));
+    await page.waitForFunction(() => { const b = document.getElementById('e3-boot'); return !b || b.hidden || getComputedStyle(b).display === 'none' || b.classList.contains('out'); }, null, { timeout: 30000 }).catch(() => {});
+    for (const [name, go, o = {}] of SCREENS) {
+      if (ONLY && !ONLY.includes(name) && !['title', 'town-arrival', 'depth-1', 'depth-5', 'gallery'].includes(name) && !ONLY.some(q => (DEPS[q] || []).includes(name))) continue;   // (the screens a chosen one stands on are walked through)
+      const shot = join(OUT, lang, `${sid}-${name}.png`), rel = relative(root, shot);
+      try {
+        if (!page.touchy && name !== 'bag-tooltip') { await page.mouse.move(S.viewport.width - 2, S.viewport.height / 2); await ev(page, () => { const m = window.__ed.UI.mouse; m.x = m.y = -1e4; }); }   // (a resting mouse's tooltip would cover the next screen)
+        await go(page);
+        await ev(page, () => window.__LT.begin());
+        for (let f = 0; f < (o.frames || 1); f++) { if (f && o.between && !(await o.between(page))) break; await ev(page, () => window.__LT.step()); }
+        const rec = await ev(page, () => window.__LT.end());
+        rec.pageErrors = pageErrors.splice(0);
+        await page.screenshot({ path: shot });
+        if (ONLY && !ONLY.includes(name)) continue;
+        const P = problems(rec, lang, name);
+        results.push({ lang, size: sid, screen: name, shot: rel, problems: P, texts: rec.texts.length, dom: rec.dom.length });
+        if (DUMP) writeFileSync(shot.replace(/\.png$/, '.json'), JSON.stringify({ texts: rec.texts, boxes: rec.boxes, rects: rec.rects, touch: rec.touch, wraps: rec.wraps, fills: rec.fills.slice(0, 400), dom: rec.dom, dialogs: rec.dialogs, missing: rec.missing }, null, 1));
+        if (P.length) for (const p of P) fail(`${lang} ${sid} ${name}: ${line(p)}  [${rel}]`);
+        else ok(`${lang} ${sid} ${name}: ${rec.texts.length} texts drawn, ${rec.dom.length} in the HTML  [${rel}]`);
+      } catch (e) {
+        await page.screenshot({ path: shot }).catch(() => {});
+        fail(`${lang} ${sid} ${name}: could not be reached (${String(e && e.message || e).split('\n')[0]})  [${rel}]`);
+      }
+    }
+    await ctx.close();
+  }
+}
+await browser.close(); server.close();
+// the distinct problems: one a text and a check, with the screens it showed on (the HUD's is on every screen with the HUD)
+const groups = new Map();
+for (const R of results) for (const P of R.problems) for (const it of P.items) {
+  const key = R.lang + '\u0000' + P.check + '\u0000' + it.k, G = groups.get(key) || { lang: R.lang, check: P.check, text: it.k, where: it.d, on: [], shot: R.shot };
+  if (!G.on.includes(R.size + ' ' + R.screen)) G.on.push(R.size + ' ' + R.screen); groups.set(key, G);
+}
+const distinct = [...groups.values()].sort((a, b) => LANGS.indexOf(a.lang) - LANGS.indexOf(b.lang) || a.check.localeCompare(b.check) || b.on.length - a.on.length);
+writeFileSync(join(OUT, 'report.json'), JSON.stringify({ page: file, langs: LANGS, sizes: SIZE_IDS, screens: results.map(R => ({ lang: R.lang, size: R.size, screen: R.screen, shot: R.shot, problems: R.problems.length })), distinct }, null, 1));
+if (distinct.length) {
+  console.log(`\nthe distinct problems (${distinct.length}; each with the screens it showed on; ${relative(root, join(OUT, 'report.json'))} has them all):`);
+  for (const G of distinct) console.log(`  ${G.lang} | ${G.check}: ${G.where}\n      on ${G.on.length > 6 ? G.on.slice(0, 6).join(', ') + ` and ${G.on.length - 6} more` : G.on.join(', ')}  [${G.shot}]`);
+}
+const secs = Math.round((Date.now() - T0) / 1000);
+console.log(failures.length ? `\nFAILED ${failures.length} in ${secs} s: ${distinct.length} distinct problems (screens in ${relative(root, OUT)})` : `\nall passed in ${secs} s: ${results.length} screens in ${LANGS.join(', ')} (${relative(root, OUT)})`);
+process.exit(failures.length ? 1 : 0);

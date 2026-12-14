@@ -99,7 +99,7 @@ const menuDefault = t => TX('menu.default', { choice: t });
 /** a multiplier in the player's digits: 1.25×, 1,25× */
 const menuX = z => E.lang.num(z, { useGrouping: false }) + '×';
 /** a share of 1 as a percentage (a volume), and a tenth as n / 10 (the music's and the sounds' sliders) */
-const menuPct = v => pct(v * 100), menuTen = v => NUM(Math.round(v * 10)) + ' / ' + NUM(10);
+const menuPct = v => pct(v * 100), menuTen = v => ISO(NUM(Math.round(v * 10)) + ' / ' + NUM(10));   // (a count over a count, one run: right to left it would read 10 / 7)
 /** seconds, short, in the player's digits: 0.18s */
 const menuSec = v => E.lang.num(v, { style: 'unit', unit: 'second', unitDisplay: 'narrow', maximumFractionDigits: 2 });
 const MENU_SET = [
@@ -195,11 +195,40 @@ function helpPage(el) {
     if (pad) { key(TX('menu.help.panels'), both('panelPrev', 'panelNext')); key(TX('menu.help.pages'), both('pagePrev', 'pageNext')); }
     else for (const [what, a, b] of [[TX('menu.help.view'), 'camView'], [TX('menu.help.zoom'), 'camOut', 'camIn'], [TX('menu.help.turn'), 'camLeft', 'camRight'], [TX('menu.reset_camera.name'), 'camReset'], [TX('menu.mute.name'), 'mute'], [TX('menu.hide_hud.name'), 'hud']]) key(what, b ? both(a, b) : keyLabel(a));
   }
-  devGuide(el);
+  helpGuide(el);
   devSection(el, TX('menu.help.build'), null);
   formElement('p', TX('menu.help.version', { version: E.versionLabel() }), el, { class: 'ed-meta ed-version' });   // the release and the commit it was built from
   if (TOWN.standalone()) formElement('p', TX('menu.help.elsewhere'), el, { class: 'ed-about' });   // (a copy that stands alone has none beside it: 57-quarter.js)
   else formButton(el, TX('menu.help.every_page') + ' ↗', () => location.assign(TOWN.everyPage())).title = TX('menu.help.every_page.tip');
+}
+/** Help's guide to the developer's Tuning pages: where each common change lives (the question's id, the page it opens and
+ *  the setting it shows), how the pages work. Developer text a player can reach: dev.guide.* lines, which translation
+ *  skips (DESIGN.md, Words; the Tuning pages themselves stay English, 62-developer.js) */
+const HELP_GUIDE = [
+  ['monster_behaves', 'monsters', 'sight'],
+  ['monster_strength', 'monsters'],
+  ['gravity', 'world', 'gravity'],
+  ['item', 'loot'],
+  ['loot', 'loot', 'dropChance'],
+  ['dodge', 'hero', 'dodgeSpeed'],
+  ['deep', 'monsters', 'foeHpGrowth'],
+  ['boss', 'bosses'],
+  ['skill', 'skills'],
+  ['level', 'progress', 'xpCurve'],
+  ['feel', 'world', 'hitStop'],
+  ['tools', 'tools']
+];
+function helpGuide(el) {
+  devSection(el, TX('dev.guide.title'), TX('dev.guide.about'));
+  for (const [id, tab, knobId] of HELP_GUIDE) {
+    const card = formElement('div', '', el, { class: 'ed-guide' });
+    formButton(card, TX('dev.guide.' + id + '.q') + ' →', () => menuGo(tab, knobId)).className = 'ed-guide-q';
+    formElement('p', TX('dev.guide.' + id + '.a'), card, { class: 'ed-about' });
+  }
+  devSection(el, TX('dev.guide.pages.title'), null);
+  const ul = formElement('ul', '', el, { class: 'ed-dev-list' });
+  for (let i = 1; i <= 6; i++) formElement('li', TX('dev.guide.pages.line_' + i), ul);
+  devSection(el, TX('dev.guide.more.title'), TX('dev.guide.more.about'));
 }
 /** the search's results: matching settings on every page, then the tuning's knobs and inspectors */
 function menuSearch(el, q) {

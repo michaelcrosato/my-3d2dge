@@ -1,6 +1,6 @@
 # Handoff: Emberdeep on 52in1
 
-> **Status (2026-12-14, at v0.147.0):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 to come) and C (the module
+> **Status (2026-12-14, at v0.147.1):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1) and C (the module
 > C-1, v0.145.0; Emberdeep's parallel round C-2, v0.147.0) are done; D, the ghost race, is next, then E to L in order. Written at v0.143.0 (`79b7e33c`) from
 > 52in1's three standards as published that day (AI Hub Session Protocol v1, client 1.4.0; AI Hub Catalogue v1; AI Hub
 > Languages v1), my-game-matrix's attract mode `attr-10s-v3` and multiplayer `mp-hub-v6`, a run of 52in1's catalogue
@@ -245,6 +245,11 @@ are in its code.
   exemptions: the logo (EMBERDEEP) and the version line, a language's own name in the Language window, Cobb's signpost
   (scenery), the Tuning and Tools pages and the Tools switches' words over play, the Gallery's Objects reel's shape
   ids.
+  *At v0.147.1:* `tools/ed-lang-test.mjs` (the suite `ed-lang`) plays the page in a browser, in the three test
+  languages on a laptop and a phone held either way: 315 screens, each held to the rules above, every one passing. Its
+  first run found 494 problems, every one fixed (taller rows in Chinese and Arabic, longer lines in en-XA, wrapped rows
+  from the right). One more exemption: the boot screen's system check (`E.diagnose`'s report, debug text).
+  Settings > Keys & help's guide to the Tuning pages became `dev.guide.*` lines.
 - **B6. Every later part** writes its words as lines from the start.
 
 ## Part C. Sessions: the module, the harness, and parallel
@@ -488,8 +493,8 @@ their lines and pushes. Until then the package waits with its checks passed, and
 | Part | Landed | Notes |
 | --- | --- | --- |
 | A. The head and house rules | v0.144.0 (`1ebf5c4a`) | the checker passes both pages offline but for the screenshots (`npm run test:catalogue`); C1's vendoring and B1's block came with it (A8); D145 to D150 |
-| B. Words | v0.146.0 (`d0450226`) | every word a line (40 files, 3,092 lines), the Language menu, names and brief; D154, D155; B5's browser test to come |
-| C. Sessions and parallel | C-1 v0.145.0 (`d7d92d69`), C-2 v0.147.0 | C-1, the module: `E.Hub` (`engine/modules/hub.js`), its contract tests on both editions, `tools/hub-sim.mjs`, the fixtures and `tools/hub-test.mjs`: 52in1's harness passes the fixture in all four modes and the server scenario (35 of 35 runs); D151 to D153. C-2, Emberdeep's round (`src/emberdeep/98-hub.js`; DESIGN.md, Sessions (52in1)): the client pasted by the build and left out of the play file, the head's session tags (parallel 1-4, `hub:session-minutes` 10 from the measurement of a farming and a rushing autopilot: TUNING.md, The round), the Descent to the Cinder King (a fall rises with the potions he had); 52in1's harness passes Emberdeep in parallel at 1 and 2 players and with the host leaving, on the poor network, and its finish (two copies of the autopilot to depth 1's waystone, a time from each); `tools/ed-hub-test.mjs` drives the round step by step; D156 to D159. Four copies hello within 0.74 s and are ready within 2.85 s (risk 1 measured away). The design's one change: the King's waystone is kept after the finish (runtime spawners read it) and goes nowhere |
+| B. Words | v0.146.0 (`d0450226`) | every word a line (40 files, 3,092 lines), the Language menu, names and brief; D154, D155. B5, the browser test in the three test languages (315 screens): v0.147.1 |
+| C. Sessions and parallel | C-1 v0.145.0 (`d7d92d69`), C-2 v0.147.0 (`1ff564ac`) | C-1, the module: `E.Hub` (`engine/modules/hub.js`), its contract tests on both editions, `tools/hub-sim.mjs`, the fixtures and `tools/hub-test.mjs`: 52in1's harness passes the fixture in all four modes and the server scenario (35 of 35 runs); D151 to D153. C-2, Emberdeep's round (`src/emberdeep/98-hub.js`; DESIGN.md, Sessions (52in1)): the client pasted by the build and left out of the play file, the head's session tags (parallel 1-4, `hub:session-minutes` 10 from the measurement of a farming and a rushing autopilot: TUNING.md, The round), the Descent to the Cinder King (a fall rises with the potions he had); 52in1's harness passes Emberdeep in parallel at 1 and 2 players and with the host leaving, on the poor network, and its finish (two copies of the autopilot to depth 1's waystone, a time from each); `tools/ed-hub-test.mjs` drives the round step by step; D156 to D159. Four copies hello within 0.74 s and are ready within 2.85 s (risk 1 measured away). The design's one change: the King's waystone is kept after the finish (runtime spawners read it) and goes nowhere |
 | D. Ghost | | |
 | E. Scenes, attract clips, ?noui | | |
 | F. Moments | | |

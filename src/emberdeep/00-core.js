@@ -59,6 +59,7 @@ const game = new E.Game(Object.assign({ canvas, menu: false, corner: false, full
    session HUB does nothing (HUB.active false) */
 const HUB = E.Hub.join({ game, score: () => hubScore(), final: why => hubFinal(why), state: b => hubFrame(b), local: hubLocal() });
 const P = game.particles, L = game.lights, A = game.audio;
+P.textUnder = true;   // (a damage number, LEVEL 7 over the hero: under the HUD and the windows, never over an open one)
 L.enabled = true; L.ambient = .14;
 game.fadeTime = .3;
 
@@ -163,6 +164,8 @@ function TXCAPS(id, v, raw) { let s = CAPS(TX(id, v)); for (const k in raw || {}
 /** a value put into a line by hand (a key's label, a zoom), isolated in a right-to-left language as E.t isolates its
  *  values, so a Latin label or a number can't reorder the line round it */
 const ISO = s => E.lang.dir === 'rtl' ? '\u2068' + s + '\u2069' : String(s);
+/** isolated values side by side made one run (keys written together, WASD: right to left each alone would read DSAW) */
+const ISO_RUN = s => String(s).replace(/\u2069\u2068/g, '');
 /** a number that names rather than counts (a depth, a hero's level, a rank), in the player's digits, never grouped (1200) */
 const NUM = n => E.lang.num(n, { useGrouping: false });
 /** big numbers for a game that never ends: 12.3K, 4.5M, 6.7B, 8.9T, then Qa Qi Sx Sp Oc No Dc, then aa, ab... (1e36, 1e39...),
