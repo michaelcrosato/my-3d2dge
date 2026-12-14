@@ -1,8 +1,11 @@
 # Handoff: Emberdeep on 52in1
 
-> **Status (2026-12-14, at v0.151.0):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1), C (the module
+> **Status (2026-12-14, at v0.151.2):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1), C (the module
 > C-1, v0.145.0; Emberdeep's parallel round C-2, v0.147.0), D (the ghost race, v0.148.0), E (scenes, the attract mode
-> as clips, ?noui: v0.149.0) and F (moments: v0.150.0) are done; G is under way (G-1, the hero's idle poses: v0.151.0), then H to L in order. Written at v0.143.0 (`79b7e33c`) from
+> as clips, ?noui: v0.149.0) and F (moments: v0.150.0) are done; G is under way (G-1, the hero's idle poses: v0.151.0;
+> G-2 built on a branch), then H to L in order, the language fixes last. **Handed off:** [Handoff](#handoff-2026-12-14-at-v01512)
+> says where every part stands, on main or on a branch, and the designs and notes of the parts left are
+> `docs/HANDOFF-52IN1-G.md`, `-HI.md`, `-J.md`, `-KL.md` and `-NOTES.md`. Written at v0.143.0 (`79b7e33c`) from
 > 52in1's three standards as published that day (AI Hub Session Protocol v1, client 1.4.0; AI Hub Catalogue v1; AI Hub
 > Languages v1), my-game-matrix's attract mode `attr-10s-v3` and multiplayer `mp-hub-v6`, a run of 52in1's catalogue
 > checker on Emberdeep's page and the play file, and an audit of Emberdeep's code. Parts A to L land in order, each as
@@ -22,6 +25,72 @@ file with every check passed, and waits for the owner's word to go to 52in1.
 parallel before ghost (a ghost race is a parallel round with company); the scenes (E) before the moments that use
 them, Part G adding the clips and moments that show its moves; several heroes in one world (H) before split screen
 and the shared world, which both stand on it.
+
+## Handoff (2026-12-14, at v0.151.2)
+
+The work stopped here to be picked up by another session. Everything it built is on GitHub: what landed is on main,
+and each part built but not landed is a branch of its own on origin, one WIP commit holding the part's whole work.
+
+**On main:** Parts A to F, and G-1 (the rows of [Progress](#progress)); and three fixes found along the way: v0.148.1
+(a signed number reads the right way round right to left; `ed-words --ids` holds every line to it), v0.148.2 (the bag's
+powers list keeps clear of its buttons; the language suite's bag the same every run) and v0.151.1 (the suites'
+wall-clock checks hold on a busy machine).
+
+**What is left, in order** (each lands as its own version by "Every part" below, rebased on what landed first):
+
+| Part | Where it is | Its brief |
+| --- | --- | --- |
+| G-2, knocked off his feet, and kegs in hand | branch `claude/52in1-part-g2` (`da97865e`): built, reviewed (16 findings, all fixed or recorded), its final suites not yet run | [HANDOFF-52IN1-G.md](HANDOFF-52IN1-G.md); its notes: [HANDOFF-52IN1-NOTES.md](HANDOFF-52IN1-NOTES.md) |
+| G-3, swimming; G-4, the void (ledges, ropes, zip lines, landing rolls) | not started | [HANDOFF-52IN1-G.md](HANDOFF-52IN1-G.md), sections 4.4 to 4.8 and 8 |
+| H-1a, several heroes in one world, under the hood | branch `claude/52in1-part-h1a` (`e5ed26f0`): built, reviewed (19 findings, 18 fixed; the 19th is H-1b's) | [HANDOFF-52IN1-HI.md](HANDOFF-52IN1-HI.md); its notes, with the census and a rebase guide: [HANDOFF-52IN1-NOTES.md](HANDOFF-52IN1-NOTES.md) |
+| H-1b, the party's rules; H-2, joining; H-3, versus; I, split screen | not started | [HANDOFF-52IN1-HI.md](HANDOFF-52IN1-HI.md), section 10 |
+| J, the shared world (a module, co-op, versus) | not started | [HANDOFF-52IN1-J.md](HANDOFF-52IN1-J.md) |
+| K-1 and K-2, Emberdeep's own card | branch `claude/52in1-part-k` (`036ca9d2`): built, reviewed (14 findings, 13 fixed, 1 in part) | [HANDOFF-52IN1-KL.md](HANDOFF-52IN1-KL.md); its notes |
+| L-1, the package tool | branch `claude/52in1-part-l` (`8953e343`): built, reviewed (20 findings); it rewrites Part M | [HANDOFF-52IN1-KL.md](HANDOFF-52IN1-KL.md); its notes |
+| The language fixes (last, below) | the title's room on branch `claude/title-room` (`016e9351`), done and parked; the rest not started | the list below |
+| L-2, the package on main and every check; then the Part M ask | not started | [HANDOFF-52IN1-KL.md](HANDOFF-52IN1-KL.md), section 5 |
+
+**Rules learned on the way:**
+
+- **Translation work comes last** (the owner, 2026-12-14). New words are still lines from the start (B6), but fitting
+  the test languages (zh-XC's taller letters, ar-XB's right to left) waits: the language fixes land together, after
+  every other part and before L-2, whose checks include the three test languages. A part whose change makes
+  `tools/ed-lang-test.mjs` fail writes it down for that pass instead of fixing it.
+- **This machine runs out of memory** (30 GB, shared with other work): it did twice with four parts' suites running at
+  once. Two heavy jobs at a time at most, each part's suites one after another, never several browsers or balance runs
+  in parallel.
+- **A check that fails only on a busy machine:** run it again alone before believing it, then make the test hold (as
+  v0.151.1 did for four), never the game.
+- **A branch built on an older WIP commit** rebases with `git rebase --onto origin/main <the commit it was built on>`;
+  the version conflicts are settled as AGENTS.md, "When main has moved", says. Every branch's decisions were numbered
+  from its own tree (G-2 D175; H-1a D175 to D179; K D169 to D174; L-1 D169 to D173): renumber each from the next free
+  number at its rebase (`rg -n "D17[0-9]" src tools docs` on the branch lists where its own are cited).
+
+**Fixes found along the way, still to do** (each a version of its own):
+
+- Language (last): the round's HUD (`98-hub.js`, its clock, chips, rising line and finish banner) uses none of B5's room
+  helpers (`UI_up`, `UI_lh`, `UI_bh`, `UI_ty`, `UI_rtl`), so a round in zh-XC or ar-XB may overlap or run left to right
+  (add the round's screens to `ed-lang-test`); the CHARACTER sheet's rows overlap in zh-XC and ar-XB at every size, its
+  arrows run past their boxes, and in ar-XB its hint starts at the left; modal panels cut HUD words (the death panel: LV,
+  gold, the place and the clock; the pause panel: the points line; the shops: the place in en-XA, LV in ar-XB; the bag: LV
+  in ar-XB); held upright in zh-XC and ar-XB the bag's powers list has no room; `ed-lang-test`'s `ID_SHOWN` takes the
+  sheet's "x1.71" for an id; a 640 x 360 phone on its side puts the tooltip's top row under Back; ar-XB on a TV puts LV
+  past the screen; and the title's room (branch `claude/title-room`).
+- The engine's boot screen (section 10c, both editions): its `_step` runs after `BOOT.fail` and throws, hiding the
+  failure's message when a game fails during the boot (`if (!this.el || this.failed) return`); `98-hub.js` waits 0.2 s
+  round it (drop that after the fix).
+- Loot names drawn over a depth card's title (C-2's finish screenshot).
+- `23-executions.js` calls `sfx('slash')`, a sound no preset defines: the engine warns once.
+- A ghost standing just in front of the hero puts its name across his legs, dimmed: put it under the ghost's feet when
+  its box meets the hero's.
+- Codex's autopilot stalls at depth 6 in balance seeds 2 to 6 (before Part G too).
+
+**The owner's calls, open:** D165 (a panel open on the title stops the attract mode's count: a deviation from
+attr-10s-v3's letter, one line undoes it); D174 (the Wanderer's Ember Bolt cast the instant after a calm pose leaves up to
+8 units off, the engine's Humanoid easing its own move weights out: the fix is a small public engine way to empty them,
+in both editions); and Part M (L-1's branch rewrites it): the wall's `drive-emberdeep-foundry` is an early build of
+this Emberdeep, to be replaced by the new one (keeping its slug, plays and ratings) or kept beside it; and the hand-in
+itself.
 
 ## The standards
 
@@ -575,7 +644,7 @@ their lines and pushes. Until then the package waits with its checks passed, and
 | D. Ghost | v0.148.0 (`d7e9b588`) | ghost 2-4 and `hub:players` 1-4 in the head (D160: not the plan's 1-4); each copy sends its hero 30 times a second (`hubFrame`: about 75 B walking, 110 to 160 B on average fighting, at most about 270 B) and draws the others on its depth as their own bodies, see-through, in their seats' colours, named, a dot on the minimap, never part of the world (`r.queue`, not an x-ray occluder; seen in the dark, lighting nothing); a rise or a descent snaps a ghost; the chips say each seat's depth, ✓ once done; a frame a ghost cannot take hides it, never stops the copy; `?hubtest=echo`. 52in1's harness passes ghost at 2, 3 and 4 and the host leaving at 3 on the poor network, every copy sending 30 a second and drawing the n - 1 others; `tools/ed-hub-test.mjs` 9 holds the rest |
 | E. Scenes, attract clips, ?noui | v0.149.0 (`f9af7458`) | E-1 and E-2 as one version: `def('scene')` and its runner (`91-attract.js`), twelve clips (`91-reel.js`), the attract mode after 10 s idle, `window.attract`, `?noui`, `#scene/<id>`; `tools/ed-reel-test.mjs`, `tools/ed-attract-test.mjs`; D161 to D168 |
 | F. Moments | v0.150.0 (`36815fd2`) | eight moments (`91-reel.js`; DESIGN.md, Sessions (52in1)), each the same every round but for the hero's stand (one of six vetted, by the round's seed), its hero measured (TUNING.md, Moments: the autopilot as a player clears each in 11 or 12 seeds of 12, a hero left alone fails every one but those to survive); the head's eight `hub:moment` tags, `moments 1-4`; `?moment=ID`; 52in1's harness passes moments at 1 and 2 and the host leaving, every moment played; D169 to D171 |
-| G. The hero's new moves | G-1 v0.151.0 | G-1, lively, poses (`src/emberdeep/24-moves.js`): teeter, balance, pant, the head's look, the idling and sitting in town, for the Wanderer, Codex and Dan, the body's poses only when calm; `checkRig` holds every body to the moves; a ghost wears them; `?moves=off`; `tools/ed-moves-test.mjs`; the balance runs the same to the last byte, a cast from a pose in a fight the same; the Wanderer's cast the moment after a calm pose is D174 (the owner's call); D172 to D174. G-2 to G-4 to come |
+| G. The hero's new moves | G-1 v0.151.0 (`e2b86def`); G-2 on branch `claude/52in1-part-g2` | G-1, lively, poses (`src/emberdeep/24-moves.js`): teeter, balance, pant, the head's look, the idling and sitting in town, for the Wanderer, Codex and Dan, the body's poses only when calm; `checkRig` holds every body to the moves; a ghost wears them; `?moves=off`; `tools/ed-moves-test.mjs`; the balance runs the same to the last byte, a cast from a pose in a fight the same; the Wanderer's cast the moment after a calm pose is D174 (the owner's call); D172 to D174. G-2 to G-4 to come |
 | H. Same screen | | |
 | I. Split screen | | |
 | J. Shared world | | |
