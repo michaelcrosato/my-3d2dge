@@ -9,7 +9,7 @@
 let TIP_hold = 0;   // game.real until which tips wait (a boss's roar and name card, a boss's fall)
 /** tip id (its save key) shows text once per save: a string, or a function that makes it (made only when it shows) */
 function tip(id, text, color = '#bff6ff', dur = 5) {
-  const h = ED.hero; if (!h || ED.demo || (h.bot && !ED.demo && BOT_RUN.on) || !h.alive || h.dead) return;   // (a tip put off is not spent: it can come later)
+  const h = ED.hero; if (!h || ED.demo || HUB.active || (h.bot && !ED.demo && BOT_RUN.on) || !h.alive || h.dead) return;   // (a tip put off is not spent: it can come later; none in a 52in1 round)
   h.tips = h.tips || []; if (h.tips.includes(id)) return;
   // a boss that just fell holds them too: its kill hands out the level-ups (and their tip) before 'bossDown' is heard
   const B = ED.boss, fell = B && !B.alive ? 3 - (game.real - (B._tipFellAt || (B._tipFellAt = game.real))) : 0;

@@ -53,6 +53,11 @@ const INPUT = {
 };
 const SLOT_ACTS = ['s0', 's1', 's2', 's3', 's4', 's5'];
 const game = new E.Game(Object.assign({ canvas, menu: false, corner: false, fullscreen: 'button', view: qs.get('view') || 'iso', bg: '#05040a', input: INPUT }, BASE));
+/* the 52in1 round (98-hub.js; engine/modules/hub.js, E.Hub): joined at load, before the boot, so the hello leaves at once and
+   the hub's input lock (before GO, after the end) runs ahead of every 'input' hook below; after this copy's result 98-hub.js
+   drops only the presses that act in the world (no lockAfterResult: the sound, the camera and a panel's Esc stay); outside a
+   session HUB does nothing (HUB.active false) */
+const HUB = E.Hub.join({ game, score: () => hubScore(), final: why => hubFinal(why), state: b => hubFrame(b), local: hubLocal() });
 const P = game.particles, L = game.lights, A = game.audio;
 L.enabled = true; L.ambient = .14;
 game.fadeTime = .3;
@@ -72,7 +77,9 @@ const ED = {
   boss: null,          // the boss the HUD shows a bar for
   t: 0,                // level clock (game seconds)
   stats: { kills: 0 }, // per-run counters
-  paused: false        // true while a modal panel is open (the world waits)
+  paused: false,       // true while a modal panel is open (the world waits)
+  round: null,         // the 52in1 round being played (98-hub.js), else null
+  seedTag: ''          // mixed into every depth's seed: the round's (the same depths on every copy), '' outside one
 };
 
 /* ---------- difficulty and options (the playtest sliders live in the pause menu and on the title) ---------- */
@@ -103,8 +110,8 @@ const reg = (kind, id) => REG[kind][id] || null;
 /* ---------- event bus: mechanics, powers, passives and the HUD listen here ---------- */
 // BUS.on(event, fn, scope). scope 'level' listeners are cleared when a level ends (mechanics), 'run' on a new game.
 // Events: hit {src, tgt, hit, dmg}, kill {src, tgt, hit}, hurt {tgt: hero, hit, dmg}, skill {id, slot, h}, dodge {h},
-// perfectDodge {h}, pickup {item}, gold {n}, levelStart {L}, levelEnd {L}, bossDown {m}, heroLevel {lvl}, spawn {m},
-// thingHit {thing, hit}, step {dt} (every update while a level runs), draw {r}
+// perfectDodge {h}, pickup {item}, gold {n}, levelStart {L}, levelEnd {L}, levelClear {L, h, t} (its waystone taken), bossDown {m},
+// heroLevel {lvl}, spawn {m}, thingHit {thing, hit}, step {dt} (every update while a level runs), draw {r}
 const BUS = {
   L: {},
   on(ev, fn, scope = 'global') { (this.L[ev] || (this.L[ev] = [])).push({ fn, scope }); return fn; },
@@ -116,8 +123,10 @@ const BUS = {
 /* ---------- seeded randomness (levels, loot names, towns): same seed, same world ---------- */
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function RNG(seed) {
-  const f = E.rng((typeof seed === 'string' ? hashStr(seed) : seed) >>> 0 || 7);
+  let f = E.rng((typeof seed === 'string' ? hashStr(seed) : seed) >>> 0 || 7);
   const R = () => f();
+  /** start the stream again from another seed (a 52in1 round reseeds the combat rolls at each start: 98-hub.js) */
+  R.reseed = s => { f = E.rng((typeof s === 'string' ? hashStr(s) : s) >>> 0 || 7); return R; };
   R.range = (a, b) => a + f() * (b - a);
   R.int = (a, b) => Math.floor(a + f() * (b - a + 1));
   R.pick = l => l[Math.floor(f() * l.length)];

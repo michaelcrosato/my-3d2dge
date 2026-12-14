@@ -2,6 +2,496 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+/*! aihub-session 1.4.0 — AI Hub Session Protocol v1 client. Paste it into your game unmodified. */
+(function (root) {
+  'use strict';
+  if (root.AIHub) return;
+
+  var VERSION = '1.4.0';
+  var HELLO_EVERY_MS = 500;
+  var HELLO_TIMEOUT_MS = 10000;
+  var PROGRESS_EVERY_MS = 1000;
+  /** The hub's welcome may change these; a newer hub never needs a newer copy of this file for it. */
+  var limits = { maxBytes: 16384, ratePerS: 20, burst: 40 };
+
+  var framed = false;
+  try {
+    framed = root.parent && root.parent !== root;
+  } catch (e) {
+    framed = true;
+  }
+  var search = String(root.location && root.location.search);
+  var flagged = /[?&]aihub=/.test(search);
+  var seedArg = /[?&]aihub-seed=(\d+)/.exec(search);
+
+  var hub = {
+    version: VERSION,
+    protocol: 1,
+    /** True when the hub launched this page for a session (?aihub=1 inside a frame). */
+    active: !!(flagged && framed),
+    me: null,
+    host: null,
+    isHost: false,
+    players: [],
+    mode: null,
+    seed: 0,
+    limitMs: 0,
+    round: 0,
+    /** True when the hub shows the round's splash and collects every player's ready: call ready() once loaded, with no prompt. */
+    splash: false,
+    /** True when the hub seeded Math.random for this round (side by side): every copy draws the same numbers. */
+    seeded: false,
+  };
+
+  /** A storage that lives and dies with the page: the Storage methods, and items as properties too. */
+  function memoryStorage() {
+    var data = Object.create(null);
+    var api = {
+      getItem: function (k) {
+        k = String(k);
+        return k in data ? data[k] : null;
+      },
+      setItem: function (k, v) {
+        data[String(k)] = String(v);
+      },
+      removeItem: function (k) {
+        delete data[String(k)];
+      },
+      clear: function () {
+        for (var k in data) delete data[k];
+      },
+      key: function (i) {
+        var keys = Object.keys(data);
+        return i >= 0 && i < keys.length ? keys[i] : null;
+      },
+    };
+    if (typeof Proxy !== 'function') return api;
+    return new Proxy(api, {
+      get: function (t, k) {
+        if (k === 'length') return Object.keys(data).length;
+        if (typeof k === 'symbol' || k in t) return t[k];
+        return k in data ? data[k] : undefined;
+      },
+      set: function (t, k, v) {
+        if (typeof k !== 'symbol') data[k] = String(v);
+        return true;
+      },
+      has: function (t, k) {
+        return k in data || k in t;
+      },
+      deleteProperty: function (t, k) {
+        delete data[k];
+        return true;
+      },
+      ownKeys: function () {
+        return Object.keys(data);
+      },
+      getOwnPropertyDescriptor: function (t, k) {
+        return k in data ? { value: data[k], writable: true, enumerable: true, configurable: true } : undefined;
+      },
+    });
+  }
+
+  /** mulberry32: numbers in [0, 1), the same sequence everywhere for the same 32-bit start. */
+  function generator(a) {
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // A fair start: in a session the game gets an empty storage of its own, so
+  // every round starts as a first launch (no saved unlocks, upgrades or runs),
+  // and nothing the round saves touches the player's own saves.
+  if (hub.active) {
+    for (var s = 0, stores = ['localStorage', 'sessionStorage']; s < stores.length; s++) {
+      try {
+        Object.defineProperty(root, stores[s], { configurable: true, value: memoryStorage() });
+      } catch (e) {
+        warn('could not give the game a fresh ' + stores[s]);
+      }
+    }
+  }
+
+  // Side by side: before any of the game's own scripts run, Math.random becomes
+  // a generator seeded by the hub, so every copy builds the same start.
+  var realRandom = Math.random;
+  var seededRandom = null;
+  if (hub.active && seedArg) {
+    Math.random = seededRandom = generator(Number(seedArg[1]) >>> 0);
+    hub.seeded = true;
+  }
+
+  // In a session the hub owns fullscreen: a game that asks for it gets the
+  // hub's whole page, so the scoreboard and the hub's cards stay on top. The
+  // hub says when its page goes in and out, so the game's own toggle and its
+  // fullscreenchange listeners work as they always did.
+  var fullscreenOn = false;
+  if (hub.active && root.Element && root.document) {
+    var asks = function (on) {
+      return function () {
+        post('fullscreen', { on: on });
+        return Promise.resolve();
+      };
+    };
+    var proto = root.Element.prototype;
+    proto.requestFullscreen = proto.webkitRequestFullscreen = asks(true);
+    root.document.exitFullscreen = root.document.webkitExitFullscreen = asks(false);
+    var shown = function () {
+      return fullscreenOn ? root.document.documentElement || null : null;
+    };
+    try {
+      Object.defineProperty(root.document, 'fullscreenElement', { configurable: true, get: shown });
+      Object.defineProperty(root.document, 'webkitFullscreenElement', { configurable: true, get: shown });
+    } catch (e) {}
+  }
+
+  /**
+   * No hub after all: play on, with Math.random the page's own again. The
+   * empty storage stays: the game has read it already, and what it writes
+   * must never land on the player's real saves.
+   */
+  function standAlone() {
+    hub.active = false;
+    if (seededRandom && Math.random === seededRandom) Math.random = realRandom;
+    hub.seeded = false;
+  }
+
+  var origin = '*';
+  var welcomed = false;
+  var ended = false;
+  var connecting = null;
+  var goAt = null;
+  var sentReady = false;
+  var reported = false;
+  var handlers = {};
+  var pending = {};
+  var tokens = limits.burst;
+  var refilled = now();
+  var probeFn = null;
+  var lastProgress = -Infinity;
+  var nextProgress = null;
+  var progressTimer = null;
+
+  function now() {
+    return root.performance && root.performance.now ? root.performance.now() : Date.now();
+  }
+
+  function warn(text) {
+    if (root.console) root.console.warn('[AIHub] ' + text);
+  }
+
+  function own(o, k) {
+    return Object.prototype.hasOwnProperty.call(o, k);
+  }
+
+  /** This client's own fields, which no welcome may overwrite. */
+  var KEEP = { aihub: 1, type: 1, version: 1, protocol: 1, active: 1, seeded: 1 };
+
+  /** A plain JSON copy, or undefined when it is not JSON. */
+  function json(value) {
+    try {
+      var text = JSON.stringify(value);
+      return text === undefined ? undefined : JSON.parse(text);
+    } catch (e) {
+      return undefined;
+    }
+  }
+
+  function post(type, fields) {
+    var msg = { aihub: 1, type: type };
+    for (var key in fields) if (own(fields, key)) msg[key] = fields[key];
+    try {
+      root.parent.postMessage(msg, origin);
+    } catch (e) {
+      warn('could not reach the hub: ' + e.message);
+    }
+  }
+
+  function emit(type, args) {
+    var list = handlers[type];
+    if (!list || !list.length || pending[type]) {
+      (pending[type] = pending[type] || []).push(args);
+      return;
+    }
+    for (var i = 0; i < list.length; i++) {
+      try {
+        list[i].apply(null, args);
+      } catch (e) {
+        setTimeout(function () {
+          throw e;
+        });
+      }
+    }
+  }
+
+  function onMessage(event) {
+    if (event.source !== root.parent) return;
+    var m = event.data;
+    if (!m || m.aihub !== 1 || typeof m.type !== 'string') return;
+    if (m.type === 'welcome') {
+      if (welcomed) return;
+      welcomed = true;
+      origin = event.origin && event.origin !== 'null' ? event.origin : '*';
+      // Every field the hub sends is kept, so a newer hub can add one without a newer client.
+      for (var key in m) {
+        if (!own(m, key) || KEEP[key] || typeof hub[key] === 'function') continue;
+        hub[key] = m[key];
+      }
+      hub.players = (m.players || []).slice();
+      hub.seed = m.seed >>> 0;
+      hub.isHost = m.me === m.host;
+      hub.splash = m.splash === true;
+      if (m.limits) {
+        for (var l in limits) if (own(limits, l) && Number(m.limits[l]) > 0) limits[l] = Number(m.limits[l]);
+        tokens = limits.burst;
+      }
+      if (connecting) connecting.resolve(info());
+      return;
+    }
+    if (m.type === 'fullscreen') {
+      fullscreenOn = m.on === true;
+      try {
+        root.document.dispatchEvent(new root.Event('fullscreenchange'));
+      } catch (e) {}
+      return;
+    }
+    if (!welcomed || ended) return;
+    if (m.type === 'start') {
+      goAt = now() + Number(m.in || 0);
+      emit('start', [{ in: Number(m.in || 0) }]);
+    } else if (m.type === 'message') {
+      emit('message', [m.data, m.from]);
+    } else if (m.type === 'leave') {
+      hub.players = hub.players.filter(function (p) {
+        return p.id !== m.id;
+      });
+      emit('leave', [{ id: m.id, reason: m.reason }]);
+    } else if (m.type === 'time-up') {
+      emit('time-up', [{ graceMs: m.graceMs }]);
+    } else if (m.type === 'end') {
+      ended = true;
+      if (progressTimer) clearTimeout(progressTimer);
+      emit('end', [{ reason: m.reason, standings: m.standings || null }]);
+    } else {
+      // An event this client has never heard of: hand it on as it came.
+      var detail = {};
+      for (var k in m) if (own(m, k) && k !== 'aihub' && k !== 'type') detail[k] = m[k];
+      emit(m.type, [detail]);
+    }
+  }
+
+  function info() {
+    var out = {};
+    for (var key in hub) if (own(hub, key) && typeof hub[key] !== 'function' && !KEEP[key]) out[key] = hub[key];
+    out.players = hub.players.slice();
+    return out;
+  }
+
+  /** Join the session. Resolves with the round's info, or null when there is no hub: play normally. */
+  hub.connect = function (opts) {
+    if (connecting) return connecting.promise;
+    var done;
+    var promise = new Promise(function (resolve) {
+      done = resolve;
+    });
+    connecting = { promise: promise, resolve: done };
+    if (!hub.active) {
+      done(null);
+      return promise;
+    }
+    opts = opts || {};
+    root.addEventListener('message', onMessage);
+    var started = now();
+    var hello = function () {
+      if (welcomed) return;
+      if (now() - started > HELLO_TIMEOUT_MS) {
+        standAlone();
+        warn('no hub answered; playing normally');
+        done(null);
+        return;
+      }
+      post('hello', { v: 1, client: VERSION, mode: opts.mode || null, seats: opts.seats || null, card: opts.card === true });
+      setTimeout(hello, HELLO_EVERY_MS);
+    };
+    hello();
+    return promise;
+  };
+
+  /** Everything is loaded: at once when info.splash, otherwise from the player's ready gesture. */
+  hub.ready = function () {
+    if (!welcomed || sentReady || ended) return;
+    sentReady = true;
+    post('ready', {});
+  };
+
+  /** On the game's own card (connect({ card: true })): this player is 'ready', or asks for 'more' time (again takes it back). */
+  hub.answer = function (what) {
+    if (!welcomed || ended || goAt !== null) return;
+    if (what !== 'ready' && what !== 'more') return warn('answer is ready or more');
+    post('answer', { answer: what });
+  };
+
+  hub.on = function (type, fn) {
+    (handlers[type] = handlers[type] || []).push(fn);
+    if (pending[type] && !pending[type].flushing) {
+      pending[type].flushing = true;
+      setTimeout(function () {
+        var queued = pending[type];
+        delete pending[type];
+        for (var i = 0; i < queued.length; i++) emit(type, queued[i]);
+      });
+    }
+    return function () {
+      var list = handlers[type] || [];
+      var at = list.indexOf(fn);
+      if (at !== -1) list.splice(at, 1);
+    };
+  };
+
+  /** Send JSON data to every other player, or to one with {to: id}. {reliable: false} may drop or reorder. */
+  hub.send = function (data, opts) {
+    if (!welcomed || ended) return false;
+    opts = opts || {};
+    var text;
+    try {
+      text = JSON.stringify(data);
+    } catch (e) {
+      warn('send: data is not JSON');
+      return false;
+    }
+    if (text === undefined) return false;
+    if (text.length > limits.maxBytes) {
+      warn('send: message over ' + limits.maxBytes + ' bytes dropped');
+      return false;
+    }
+    var t = now();
+    tokens = Math.min(limits.burst, tokens + ((t - refilled) / 1000) * limits.ratePerS);
+    refilled = t;
+    if (tokens < 1) {
+      warn('send: over ' + limits.ratePerS + ' messages a second, dropped');
+      return false;
+    }
+    tokens -= 1;
+    var fields = { data: JSON.parse(text), reliable: opts.reliable !== false };
+    if (opts.to !== undefined && opts.to !== null) fields.to = opts.to;
+    post('send', fields);
+    return true;
+  };
+
+  /** Milliseconds since the synchronized start: negative during the countdown, -Infinity before start. */
+  hub.time = function () {
+    return goAt === null ? -Infinity : now() - goAt;
+  };
+
+  /** A seeded random number generator (0 ≤ n < 1), the same sequence on every device for the same label. */
+  hub.rng = function (label) {
+    var h = 2166136261;
+    var s = String(label === undefined ? '' : label);
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return generator((hub.seed ^ h) >>> 0);
+  };
+
+  /** A number the hub can rank: finite, given as a number or as text. Not null, '' or true, which JSON or Number would make 0. */
+  function finite(v) {
+    return (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && isFinite(v);
+  }
+
+  /**
+   * The whole outcome as plain JSON, field by field: the hub checks and trims
+   * it, so new optional fields need no new client. A field that is not JSON
+   * (a cycle, a BigInt) is left out, not the whole outcome.
+   */
+  function outcomeOf(outcome) {
+    if (!outcome || typeof outcome !== 'object' || Array.isArray(outcome)) {
+      warn('the outcome is not a plain object');
+      return null;
+    }
+    var copy = {};
+    for (var key in outcome) {
+      if (!own(outcome, key)) continue;
+      var value = json(outcome[key]);
+      if (value !== undefined) copy[key] = value;
+      else if (outcome[key] !== undefined) warn('the outcome\'s ' + key + ' is not JSON: left out');
+    }
+    return copy;
+  }
+
+  /** Race and side by side: report your own outcome once, {time: ms} (lower wins) or {score: n} (higher wins), with optional stats and awards. */
+  hub.result = function (outcome) {
+    if (!welcomed || ended || reported) return;
+    var fields = outcomeOf(outcome);
+    if (!fields) return;
+    var given = outcome || {};
+    delete fields.time;
+    delete fields.score;
+    if (finite(given.time)) fields.time = Number(given.time);
+    if (finite(given.score)) fields.score = Number(given.score);
+    if (!own(fields, 'time') && !own(fields, 'score')) return warn('result needs a finite time or score');
+    reported = true;
+    if (progressTimer) clearTimeout(progressTimer);
+    post('result', fields);
+  };
+
+  /** Versus and co-op: the host reports the standings once, best first, ties grouped: [[2], [0, 3], [1]]. */
+  hub.finish = function (outcome) {
+    if (!welcomed || ended || reported) return;
+    if (!hub.isHost) return warn('finish is for the host only');
+    var fields = outcomeOf(outcome);
+    if (!fields) return;
+    if (!Array.isArray(fields.standings)) return warn('finish needs standings');
+    reported = true;
+    post('finish', fields);
+  };
+
+  function sendProgress() {
+    progressTimer = null;
+    if (!nextProgress || ended || reported) return;
+    lastProgress = now();
+    post('progress', nextProgress);
+    nextProgress = null;
+  }
+
+  /** Your standing during play, for the hub's scoreboard: {score, label}. Call it as often as you like; the hub hears it about once a second. */
+  hub.progress = function (p) {
+    if (!welcomed || ended || reported || !p || !finite(p.score)) return;
+    nextProgress = { score: Number(p.score) };
+    if (p.label != null) nextProgress.label = String(p.label).slice(0, 24);
+    var wait = lastProgress + PROGRESS_EVERY_MS - now();
+    if (wait <= 0) sendProgress();
+    else if (!progressTimer) progressTimer = setTimeout(sendProgress, wait);
+  };
+
+  /** For the harness, in or out of a session: fn() → { scene, menu, world, input }, read with inspect(). */
+  hub.probe = function (fn) {
+    probeFn = typeof fn === 'function' ? fn : null;
+  };
+
+  hub.inspect = function () {
+    if (!probeFn) return null;
+    try {
+      return JSON.parse(JSON.stringify(probeFn()));
+    } catch (e) {
+      return { error: String((e && e.message) || e) };
+    }
+  };
+
+  /** The game cannot run here (no WebGL, failed load): the hub skips it. */
+  hub.fail = function (message) {
+    if (!hub.active) return;
+    post('error', { message: String(message || 'error').slice(0, 500), fatal: true });
+  };
+
+  root.AIHub = hub;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Emberdeep — A hack-and-slash that descends forever</title>
 <meta name="description" content="An isometric hack-and-slash that descends forever. Each depth brings one new hazard and is named for it: cut down its monsters and bosses, take their loot and grow your hero's skills.">
@@ -15,7 +505,13 @@
 <meta name="hub:model" content="Claude Opus 5.5">
 <meta name="hub:effort" content="xhigh">
 <meta name="hub:harness" content="Claude Code">
-<meta name="hub:session" content="0">
+<meta name="hub:session" content="1">
+<meta name="hub:session-players" content="1-4">
+<meta name="hub:session-mode" content="parallel">
+<meta name="hub:session-goal" content="Descend five depths and slay the Cinder King">
+<meta name="hub:session-howto" content="WASD to move; mouse to aim; click, right click or 1–4 for skills; Space to dodge">
+<meta name="hub:session-minutes" content="10">
+<meta name="hub:multiplayer" content="parallel 1-4">
 <meta name="hub:dualsense" content="light bar, adaptive triggers, motion, touchpad, speaker">
 <script type="application/json" id="game-lines">
 {
@@ -3102,6 +3598,23 @@
     "clips.boss_victory.desc": "A boss falls: a jump, fist raised.",
     "clips.level_up.name": "Level up",
     "clips.level_up.desc": "A fist pump for a new level.",
+    "round.progress": {"one":"Depth {depth} · {count} kill","other":"Depth {depth} · {count} kills"},
+    "round.go": "Go",
+    "round.rising": {"one":"Rising in {count}","other":"Rising in {count}"},
+    "round.finished": "The Cinder King falls",
+    "round.finished_depth": "Depth {depth} cleared",
+    "round.waiting": "Waiting for the others",
+    "round.time": "Time's up",
+    "round.depth": "Depth {depth}",
+    "round.left": "{time} left",
+    "round.stat.depth": "Depth",
+    "round.stat.kills": "Kills",
+    "round.stat.falls": "Falls",
+    "round.stat.level": "Level",
+    "round.award.king": "Kingslayer",
+    "round.award.king.detail": "Slew the Cinder King",
+    "round.award.unbroken": "Unbroken",
+    "round.award.unbroken.detail": "Slew the King without a single fall",
     "start.boot.line_1": "Stoking the braziers",
     "start.boot.line_2": "Whetting the longsword",
     "start.boot.line_3": "Hiding the powder kegs",
@@ -5813,6 +6326,23 @@
     "clips.boss_victory.desc": "The caption of \"Boss victory\" (Gallery, Poses reel), a motion-captured moment. He: the hero.",
     "clips.level_up.name": "The name of a motion-captured moment (an animation recorded from an actor) in the Gallery's Poses reel, in capitals over its caption: he gains a level: a fist pump.",
     "clips.level_up.desc": "The caption of \"Level up\" (Gallery, Poses reel), a motion-captured moment. He: the hero.",
+    "round.progress": "In an online race on 52in1 (several players, each on their own device, racing down the same depths): the line the site's scoreboard shows beside this player while the race runs, how far down they are and how many monsters they have slain. {depth} is a number (which depth: 3), {count} the monsters slain. Very little room.",
+    "round.go": "In an online race: shown huge in capitals after the countdown 3, 2, 1, the moment the race starts and the players may move. A starter's order.",
+    "round.rising": "In an online race: shown in capitals while the fallen hero lies dead, before he rises again at the depth's entrance by himself; {count} is the seconds left (3, 2, 1).",
+    "round.finished": "In an online race: shown in capitals on a band across the screen when this player has slain the Cinder King, the race's goal (the boss at the bottom of the fifth depth), followed by their time and, if others still race, round.waiting.",
+    "round.finished_depth": "In an online race whose goal is a depth's way down rather than a boss (a shorter race): shown in capitals when this player has taken it, followed by their time. {depth} is a number (which depth).",
+    "round.waiting": "In an online race: shown in capitals after this player's finish while the other players still race: the race ends for everyone when they finish or the time runs out.",
+    "round.time": "In an online race: shown in capitals on a band across the screen when the race's time has run out before this player finished, followed by round.depth (how far they got). Short, like a referee's call.",
+    "round.depth": "In an online race, after round.time: how far down this player got when the time ran out. {depth} is a number (which depth).",
+    "round.left": "In an online race: the race's clock at the top of the screen in its last minute, in capitals, counting down the time that remains before the race ends for everyone. {time} is the time left (0:59.3: minutes, seconds and tenths). Little room.",
+    "round.stat.depth": "The name of a number shown with this player's result on 52in1's results screen after an online race: the depth they reached.",
+    "round.stat.kills": "The name of a number shown with this player's result on 52in1's results screen after an online race: the monsters they slew.",
+    "round.stat.falls": "The name of a number shown with this player's result on 52in1's results screen after an online race: how many times their hero died and rose again.",
+    "round.stat.level": "The name of a number shown with this player's result on 52in1's results screen after an online race: their hero's level (experience).",
+    "round.award.king": "An award's title on 52in1's results screen after an online race, given to a player who slew the Cinder King (the race's goal, a boss). A short title, like a medal's name.",
+    "round.award.king.detail": "The line under round.award.king on the results screen: what the award was given for.",
+    "round.award.unbroken": "An award's title on 52in1's results screen after an online race, given to a player who slew the Cinder King without their hero dying once in the whole race. A short title, like a medal's name.",
+    "round.award.unbroken.detail": "The line under round.award.unbroken on the results screen: what the award was given for.",
     "start.boot.line_1": "One of the playful lines the loading screen shows, one after another, while the game sets itself up (in the manner of \"Reticulating splines\": a joke dressed as a loading step, in the -ing form). Braziers: the iron bowls of burning coals that light the dungeon.",
     "start.boot.line_2": "One of the playful lines the loading screen shows, one after another, while the game sets itself up (in the manner of \"Reticulating splines\": a joke dressed as a loading step, in the -ing form). Whetting: sharpening. The longsword is the hero's first weapon.",
     "start.boot.line_3": "One of the playful lines the loading screen shows, one after another, while the game sets itself up (in the manner of \"Reticulating splines\": a joke dressed as a loading step, in the -ing form). Powder kegs: barrels of gunpowder in the dungeon that explode when hit.",
@@ -6041,7 +6571,17 @@
     "gallery.reel.bosses": 10,
     "gallery.reel.poses": 10,
     "gallery.reel.moves": 10,
-    "gallery.reel.objects": 10
+    "gallery.reel.objects": 10,
+    "round.progress": 24,
+    "round.stat.depth": 16,
+    "round.stat.kills": 16,
+    "round.stat.falls": 16,
+    "round.stat.level": 16,
+    "round.award.king": 24,
+    "round.award.king.detail": 40,
+    "round.award.unbroken": 24,
+    "round.award.unbroken.detail": 40,
+    "round.left": 16
   },
   "names": ["Emberdeep","Emberhold","my-3D2dge","52in1","Harrow","Seren","Cobb","Ilsa","Pip","Duchess","Bram","Finch","Wren","Codex","Dan","Scarfrunner","Emberwell","Diablo","Bastion","Zelda","Stardew Valley","Hotline Miami","Streets of Rage","DualSense","WebGPU","Claude"],
   "brief": "Emberdeep is an isometric action RPG, a fast hack-and-slash in pixel art in the manner of Diablo and Path of Exile, with no story: the hero goes down forever, one depth after another. Each depth brings exactly one new element of play (a hazard, a trap, a kind of ground, a way the monsters fight) and is named after it; past the planned depths they combine. Between descents the hero rests in Emberhold, the last lit town, whose townsfolk forge, sell, read fortunes and talk; its Lantern Quarter holds a museum of the games made on the road to Emberdeep and a workshop of the engine it is made with, my-3D2dge.\n\nThe tone is dark fantasy told plainly, with warmth and dry humour in the town. Menus, the HUD, buttons and notices are terse, often in capitals, on a small pixel screen: keep them short. Items, skills, passives, monsters, bosses and places are named with ordinary words (The Cinder King, the Wanderer, the Lantern Quarter) and are translated; the names on the list stay as written.\n\nWho speaks: Emberhold's townsfolk, each in a voice of their own, casual and friendly to the hero, whom they call you: Harrow the blacksmith, gruff and dry; Seren the mystic, calm and deadpan; Cobb the merchant, a salesman's patter full of jokes (\"the sale is also on sale\"); Ilsa the Waykeeper, who keeps the waystone, solemn; Pip, a child racing Duchess the chicken, breathless and proud; Bram of the night watch, deadpan; Finch, the town's only minstrel, whose rhymes never quite work (that is the joke); Wren, Ilsa's apprentice and the museum's curator, cheerful. Their jokes are deadpan understatement: keep the joke, in your language's own words. The game addresses the player as you, in the familiar form.\n\nThe hero is the character the player chooses: the Wanderer, a swordsman (he); Codex, a lost archive that wrote itself a soul (it); or Dan, the Brood-Scythe, a creature the deep grew (it). 52in1 is the site the game is played on; Scarfrunner and Emberwell are earlier games made with the engine, shown in the museum.\n\nThe list holds the game's own people and places, the site and the engine, and the names Settings mentions: other games, named for their cameras (Diablo, Bastion, Zelda, Stardew Valley, Hotline Miami, Streets of Rage), a game controller (DualSense), a browser's graphics (WebGPU) and an AI assistant (Claude). Bastion is also an ordinary word in item names (a fortress), and is translated there. Names from myth and legend in item names (Midas, Nyx, the Phoenix, the Hydra, the Aegis, Zephyr, the Strix, the Nosferat, the Ouroboros) are not on the list: give each the form your language usually gives it. Ember, the fire the hero's skills spend (the hero's mana), and the Ember at the heart of the passive tree are ordinary words and translated; Emberdeep and Emberhold are names. A rare monster's or a composed boss's made-up name (Gorak, Vorgath) is built from random syllables while the game runs and stays in Latin letters; the epithets and titles joined to it are lines.\n\nLines with ids starting stat. and stats. are the hero's stats, named as action RPGs such as Diablo and Path of Exile name them. A stat's name is shown after its amount in a stat line (\"+12% Increased Fire Damage\", \"+30 Maximum Life\", \"+1 to Whirlwind\") on items, passives and buffs, and alone, as a heading, in the list of the hero's totals (the amount beside it). Increased adds to the other increases of its kind (+10% and +20% Increased Damage make +30%); More multiplies the total after them (More Damage): keep the two words apart, as your language's action RPGs do. Additional means whole extra ones (Additional Projectiles). Ember is the hero's mana: the fire the hero's skills spend. The names are written in title case in English; use your language's usual capitals for a name.\n\nCodex is an it: a lost archive, a book that wrote itself a soul, so its words are a writer's and a bookbinder's (quill, folio, margin, binding, postscript, the last word). Its spells are lines with ids starting skill.cx_, each with a name, a description and two runes (variants the player picks from a spell's second rank), each rune with a name and a description. Its charge is the manuscript: each hit of Quillshot inscribes a page, and at three pages its next spell is Illuminated (stronger, shown in gold). Its dodge is the foldstep. Ember is the resource the hero spends on skills.\n\nLines with ids starting skill.dan_ are Dan's six skills, each with a name and a description (in the Skills panel, the skill bar's tooltips and the character menu), and two runes: variants of a skill the player picks from its second rank, each with a name, a description, and a short form (desc_short) added to the end of the skill's description once chosen. Dan is an it: a creature the deep grew. Its brood is the six egg sacs on its hips; a kill ripens a sac; ripe sacs hatch into broodlings (small creatures that hunt and bite) or burst in a blast. Ember is the resource the hero spends on skills; void and venom are elements (kinds of damage).\n\nSkills. The hero has six skill slots and learns skills in the Skills panel. Each skill has a name, a description, and two runes: upgrades of which one may be chosen, each with a name and a card text; while a rune is chosen, its short sentence (an id ending desc_short) is added after the skill's description, joined by a space. A {dmg} or similar blank in a description is a share of the hero's weapon damage, already formatted as a percentage (260%). Ember is the resource skills spend (a glowing orb on the HUD): attacks that generate Ember fill it. Melee skills are the hero's sword, fists and feet; spells come from his free hand, or the sword raised. Skill and rune names are short and punchy, like spell names in an action RPG.\n\nThe passive tree (the Passives panel, P) is a constellation of stars the hero lights with passive points, one a level, each touching a lit one; the Ember at its heart is where every road begins. Its regions (Might, Grace, Storm, Ember, Rime, Void, and a small Fortune pocket) are named for what they raise. Small stars each raise one stat and are named for it, said short (tree.stat.*); notables are named stars that give two or three (tree.notable.*); keystones are great stars that change a rule (passive.\u003cid>.name, its rules passive.\u003cid>.rule_\u003cn>). Once every star is lit, rings of deep stars wake past the edge, without end; a deep notable's name is an adjective and a noun picked by chance (tree.deep.name). The Skills panel (K) lists the skills by kind, ranks them 1 to 5 with skill points, and past rank 5 buys mastery ranks; a chosen rune deepens in tiers, written in Roman numerals (II, III). Hint bars, labels and buttons there are set in capitals and kept short: where a longer wording won't fit, a shorter one is shown (ids with short, mid or tv).\n\nMonster names. A monster shows its kind's name (Husk). A champion, one of a small group of elites with a blue life bar, puts its power's name before its kind: monsters.champion.name, Hasted Husk. Far down the descent a whole pack may share a word for its size: monsters.variant.name, Giant Husk. A rare elite, whose name shows in gold, is called by a made-up name of two random syllables, which stays as written in Latin letters in every language, and an epithet: monsters.elite.name, Gorak the Hollow. Each part is a line of its own so that your language can put them in its own order; a name joined from parts may read a little stiffly, and that is acceptable.\n\nBosses. A boss at every fifth depth; past the planned ones (The Cinder King, The Brood Mother, The Deep Wyrm), the game composes them: a made-up name built at random from two syllables (Vorgath, Ishemne), which stays as written in Latin letters in every language, and a title shown under it on the boss's name card (the Deep King, Eater of Light: bosses.title_*). A boss's name is shown in capitals on its name card, its title under it as written; on the boss's life bar both are in capitals, joined by a comma.\n\nLoot: items drop from monsters in five rarities, and their names are built from parts, each a line: a base (Longsword), a grade for deeper bases (Tempered Longsword), a magic item's prefix and suffix tier names (Sharp Longsword of Haste: prefixes are adjectives before the base, suffixes are phrases after it, each affix with five tiers weakest first), a rare item's two made-up words (Grim Bite), a legendary item's power before its base (Thunderstruck Longsword), a unique's own name. The patterns are item.name.*; give each the word order your language needs, and keep the parts' forms such that any part fits its pattern (an item's gender or case need not agree: these are made-up names in the manner of Diablo). Past the hand-made words the deep language makes new ones from a root and an ending (Thunderwrought, of the Rimeheart): translate the roots and endings so they join into believable made-up words. Composed legendary powers are written the same way: a moment (When you kill an enemy), an effect for each element (a nova of fire bursts from its body), a damage sentence; and a made-up name (Cinderburst).\n\nLegendary powers are named to sit before an item's base (Thunderstruck Longsword, Stormcaller's Gloves): an adjective, a possessive or a name used as one. A unique item and its own power are noun phrases shown alone (The First Blade). The tooltip's small lines are drawn in capitals in a tiny pixel font: keep them short.\n\nThe bag (inventory), the character sheet and the town's three shops: Cobb the merchant's goods, Harrow the blacksmith's forge and Seren the mystic's altar, where items are bought, sold, reforged, tempered, salvaged into materials, enchanted, transmuted and given new powers, and the stash, a chest that keeps items safe. Labels, tabs, buttons and footers are drawn in capitals in a small pixel font: keep them short. A footer is a row of hints joined by a dot, each a line of its own. The shopkeepers' lines are typed into a speech balloon, in their voices (see the brief).\n\nEach depth brings one new element of play (mech.\u003cid>.*: Powder Kegs, Rime Ice, Blood Rush), and its words are a set. name: the element itself, a thing or a group of things, on its icon in the HUD and on the level card. title: the name of the depth that brings it (The Powder Vaults). adj: an adjective for the depths past the planned ones, which are named with each of their elements' adjectives in a row before a place noun of the depth's look (depth.name.composed, \"The {adjectives} {noun}\": The Blasted, Howling Crypts); write it so it can stand before most place nouns. noun: a place noun of its own. tip: its rule and how to use it, on the level card and in its icon's tooltip. brief: the rule in about 40 letters, after its name on a combined depth's card (Powder Kegs: Struck kegs explode and set off the next.).\n\nA combined depth's card ends with a sentence on how two of its elements play together, joined from these phrases (depth.together.*): lure, where to bring a pack of monsters, a phrase of place or direction after a verb of moving (Pull packs | into a keg cluster | , then strike a keg.); act, what to do there, an order in the form that follows \"then\", which also opens \"{act} to chain kills\"; move, an order that carries monsters along, followed by a lure phrase (knock packs down a wind lane | into the water.); zone, a place to fight inside (Fight where | rune circles | and | the water | meet.). Write each phrase so it fits those sentences in your language; the game gives the sentence its capital letter. Monsters are also called foes; a pack is a group of them. Exposed is a status: an Exposed monster takes more damage.\n\nEmberhold's townsfolk talk to the hero in two ways. In a bubble over their heads: a short greeting (hi_) when the hero walks up, a farewell (bye_) when the hero leaves their shop, and calls while they work (Cobb's calls to customers, Pip's cries as he chases Duchess the chicken). A bubble is small and wraps to a few short lines: keep these as short as the English. In a talk, in the dialog box with their name and portrait: their introduction (intro) the first time, then one talk line (line_) a talk, and now and then a line with the hero's own numbers (the deepest depth reached, the hero's level, the gold carried). They speak to the hero as you; the hero is the character the player chose (the Wanderer, he; Codex or Dan, it), so a line about the hero never says he or she. A delver is one who goes down into the deep: what the townsfolk call the hero.\n\nLines with ids starting quarter. are Emberhold's Lantern Quarter: a museum (the Hall of the Road) where each game made on the road to Emberdeep stands as an exhibit, and a Workshop of the engine's labs and kits with a Notice Board of notes to try. Emberdeep, Emberhold, Ilsa and Wren are names, and my-3D2dge the engine's; the Lantern Quarter, the Hall of the Road and the Workshop are named with ordinary words and translated; versions (v0.1.0) stay as they are.\n\nSettings is a window of ordinary HTML text, not the pixel font, so it has room: its headings show in capitals by themselves. Its Tuning and Tools pages are the developer's and stay in English; only their names in the list of pages are translated.\n\nLines with ids starting engine. are the engine's own words: its pause menu, settings, controls screen, save slots, notices and key names, shown on every game made with it. Keep them short: they sit on buttons and in narrow rows."
@@ -6050,8 +6590,11 @@
 <!-- THE HEAD (D145, D146): first the catalogue's tags (AI Hub Catalogue v1, https://52in1.com/lib/hub/catalogue.md; 52in1
      reads them before any script or style), then the game-lines block, its words for translation (AI Hub Languages v1:
      src/emberdeep/*.lines.json and the engine's, tools/lines.mjs). Emberdeep is a game of its own on 52in1, under its
-     tagline (the wall has another Emberdeep); the play file (index.html) is the engine's Tech demo. hub:session turns 1
-     with the session client (docs/HANDOFF-52IN1.md, Part C). Its controls are the keys first, as the Couch draws them
+     tagline (the wall has another Emberdeep); the play file (index.html) is the engine's Tech demo. 52in1's session client
+     is the page's first script, right after the charset (the build pastes vendor/hub/session.js there: @hub-client, D159),
+     and hub:session 1 with its hub:session-* tags and hub:multiplayer say what a round is: the Descent, raced in parallel
+     by 1 to 4 (src/emberdeep/98-hub.js; hub:session-minutes measured: TUNING.md, The round; no hub:players while only
+     parallel is named, docs/HANDOFF-52IN1.md, Part C). Its controls are the keys first, as the Couch draws them
      (INPUT in 00-core.js); hub:model, hub:effort and hub:harness the model, the effort it ran at and the tool that built
      it (D150: a run at another effort says its own); hub:dualsense what engine/modules/dualsense.js does here
      (97-rumble.js); theme-color is the light bar's ember orange, the glow of its cabinet on 52in1 (outside it the page
@@ -6098,7 +6641,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.146.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.147.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -6190,7 +6733,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.146.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.147.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -6278,7 +6821,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.146.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.147.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -10196,8 +10739,8 @@ Object.assign(BOOT, {
     const gone = () => { el.hidden = true; el.style.display = 'none'; el.textContent = ''; };   // hidden, never removed: a recorded session finds the page's elements where they were
     if (reduce) gone(); else { el.classList.add('out'); setTimeout(gone, 400); }
   },
-  /** something failed before play: the screen becomes the report (what failed, the error, the system), with Try again,
-   *  Copy report and Continue */
+  /** something failed before play: the screen becomes the report (what failed, the error, the system), with Try again
+   *  (none in a 52in1 session: the page stays, and the hub skips a copy that cannot start), Copy report and Continue */
   fail(title, e) {
     if (typeof document === 'undefined' || !document.body) return;
     const el = this.el || this._open(this.game || E.current, this.game && this.game._bootOpt);
@@ -10212,7 +10755,7 @@ Object.assign(BOOT, {
     el.querySelector('.e3-err').textContent = title + '\n' + msg; el.querySelector('.e3-err').style.whiteSpace = 'pre-wrap';
     el.querySelector('.e3-rep').textContent = (stack.length ? stack.join('\n') + '\n' : '') + 'Code     ' + code + '\n' + d.text;
     const act = el.querySelector('.e3-act'), btn = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = fn; act.appendChild(b); return b; };
-    btn('Try again', () => location.reload());
+    if (!(typeof window !== 'undefined' && window.AIHub && window.AIHub.active)) btn('Try again', () => location.reload());   // (a 52in1 session's page never reloads: its round goes on without it)
     const copy = btn('Copy report', () => { const done = () => { copy.textContent = 'Copied'; }; try { navigator.clipboard.writeText(report).then(done, () => { copy.textContent = 'Select the text to copy'; }); } catch (x) { copy.textContent = 'Select the text to copy'; } });
     btn('Continue', () => { this.played = true; el.hidden = true; el.style.display = 'none'; this.el = null; });
     this.report = report;
@@ -20449,7 +20992,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.146.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.147.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -20760,6 +21303,581 @@ E.DualSense = {
   /** a trigger effect's 11 bytes (null, { resist }, { weapon }, { pulse }), as the output report carries it: for a tool or a test */
   effect(e) { return effect(e); }
 };
+})(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
+
+</script>
+<script>
+/* ---- inlined from engine/modules/hub.js ---- */
+/*!
+my-3D2dge module HUB v0.147.0: 52in1 sessions: a round with up to four players, each on their own device
+https://github.com/michaelcrosato/my-3d2dge (MIT License)
+Loads after: the full engine or the agent edition. Needs: no other module.
+
+AI Hub Session Protocol v1 (https://52in1.com/lib/hub/README.md, which wins over this text), over 52in1's own client
+(https://52in1.com/lib/hub/session.js; the repository's vendor/hub/session.js), pasted unmodified as the page's first
+script. Outside a session every call is safe and does nothing: the game plays as on its own. Times are seconds (the
+protocol's are milliseconds).
+- const S = E.Hub.join({ game, score, final, state, ... }) at load, before the boot: the hello leaves at once. S.joined:
+  a promise of the welcome's info, or null (no session, or no hub within 10 s: play alone). One join a page. Options:
+  modes, seats (the head's hub:multiplayer, hub:session-mode and hub:session-players by default); card (true: the
+  game's own; Enter, NumpadEnter or Cross answer ready, Triangle more); ready (true: ready() itself once welcomed);
+  score() -> n | { score, label }: progress each second of play until a result (parallel and ghost need it: without,
+  0 and a warning); final(why) -> the outcome at time-up when none was sent (default: the last score; moments
+  { won: false }; a host: every player tied); state(b) -> this copy's frame (ghost: its player; shared world: its
+  input, to the host), world(b) the host's; rate (30, the hub's floor: less is raised); track (how others' frames are
+  drawn); lockAfterResult; stopOnEnd (true; false: the loop runs on, input still dead); local ({ seed, mode, moment }:
+  a round offline).
+- The welcome: S.mode, play, moment, attempt, me, players [{ id, name, color, left }], host, isHost, server, seed, limit.
+  S.phase: joining, card, countdown, play, grace, over ('off' outside). S.now: seconds of play (< 0 in the 3-2-1,
+  -Infinity before start); S.playing.
+- S.ready() once, no key (before the welcome it waits). S.answer('ready' | 'more') on the game's own card.
+- S.result({ time | score, won, stats, awards }) once (moments: time defaults to now; a time of 0 or less is no time);
+  S.finish({ standings, scores, won, ... }) the host's, once play has begun (standings made whole). Both -> bool. On
+  time-up the game's handlers run, then final() goes if nothing did.
+- S.send(data, { to, reliable }) -> bool, ghost and shared world: within the hub's limits, else false.
+- S.others(area) -> [{ id, name, color, s, age }]: the other players' frames as drawn now, a little behind their
+  arrival, in area; S.track(id): a player's E.Hub.Track. S.on(event, fn) -> off: card, start, play, message, frame,
+  leave, time-up, end (kept until a handler attaches). S.rng(label) is AIHub.rng(label); E.Hub.rng(label, seed) the
+  same numbers anywhere. S.fail(why). S.stats { sent, refused, bytes, late }. E.Hub.session: the page's S.
+- With game, every step (game.hook('input'), else a 50 ms timer, or S.tick()) it keeps the clock, sends progress and
+  frames (30 a second whatever the frame rate, within the client's bucket), and drops presses before play and after
+  the end (held keys stay held). In a session game.live is on and autoPause off. At end the music stops, the sound
+  mutes, input clears, game.stop().
+- new E.Hub.Pace(perS, cap).due(t): sends owed at t. new E.Hub.Track(o): push(t, s, at), at(t), view(now), lag.
+
+```js hub
+const E = My3D2dge, p = new E.Hub.Pace(30); let n = 0;
+for (let k = 0; k <= 1440; k++) n += p.due(k / 144);   // ten seconds at 144 Hz: 301 sends, 30 a second
+const tr = new E.Hub.Track({ angles: ['f'] }); tr.push(0, { x: 0, f: 3.1 }); tr.push(.5, { x: 10, f: -3.1 });
+const s = tr.at(.25), S = E.Hub.join({});
+if (E.Hub.active || S.active || n !== 301 || s.x !== 5 || Math.abs(Math.abs(s.f) - Math.PI) > .01) throw new Error('hub');
+if (E.Hub.rng('depths', 7)() !== E.rng((7 ^ 0x2c28aadb) >>> 0)()) throw new Error('hub rng');   // fnv1a('depths')
+```
+Rules: set a round up from S.rng (frames drawn while it waits draw on Math.random a different number of times on each
+copy); the world waits for S.playing; in a session no dialog, other page, quit, restart or title; names from the hub
+drawn as text, never HTML; send only through S.send.
+*/
+(function (E) {
+'use strict';
+if (!E) throw new Error('my-3D2dge module HUB: load engine/my-3d2dge.js (or the agent edition) first');
+
+/* =============================================================================
+ * HUB  a 52in1 session over the hub's client (window.AIHub, its only channel): the round's clock and phases, ready,
+ *   progress, one result or finish, time-up answered at once, the end; frames paced on the hub's clock within the
+ *   client's and the hub's buckets (mirrored here, so neither ever refuses one); other players' frames drawn behind
+ * ========================================================================== */
+const ROOT = typeof window !== 'undefined' ? window : globalThis;
+const MODES = ['parallel', 'ghost', 'moments', 'shared-world'], ALIAS = { race: 'ghost', 'co-op': 'shared-world', versus: 'shared-world' };
+const modeOf = w => { w = String(w == null ? '' : w).trim().toLowerCase(); return MODES.includes(w) ? w : ALIAS[w] || null; };   // (round.js's modeOf)
+// the limits a send keeps to: the welcome's (a hub from client 1.3.0 on sends them), else what client 1.4.0 itself keeps
+// to before one does (20 a second, bursts of 40, 16 KB) and the bytes the hub's bridge holds a copy to
+const LIMITS = { maxBytes: 16384, ratePerS: 20, burst: 40, bytesPerS: 327680, byteBurst: 655360 };
+const EVENTS = ['card', 'start', 'play', 'message', 'frame', 'leave', 'time-up', 'end'];
+const READY_KEYS = ['Enter', 'NumpadEnter', 'Pad0'], MORE_KEYS = ['Pad3'];   // the card's answers: Enter or Cross, Triangle
+const COLORS = ['#e8443a', '#3b82f6', '#22c55e', '#f5b700'];   // the hub's seat colours (a local round's)
+const SILENT = 3, EASE = .1, PACKET = 1200, LABEL = 24, ONE_OFFS = 64, RIDE = 8;
+const finite = v => typeof v === 'number' && isFinite(v);
+const text = v => { try { return JSON.stringify(v); } catch (e) { return undefined; } };   // a message's size is its JSON's length, as the client and the hub measure it
+const plain = v => { const t = text(v); return t === undefined ? undefined : JSON.parse(t); };
+// FNV-1a over a label's UTF-16 units, as the client's rng(label) hashes it
+const fnv1a = s => { let h = 2166136261; s = String(s === undefined ? '' : s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const seedOf = (label, seed = 0) => ((seed >>> 0) ^ fnv1a(label)) >>> 0;
+const meta = name => { try { const el = typeof document !== 'undefined' && document.querySelector && document.querySelector('meta[name="' + name + '"]'); const c = el && el.getAttribute('content'); return c ? String(c).trim() : null; } catch (e) { return null; } };
+/** the page's online modes: each hub:multiplayer names (parallel, ghost, moments, shared-world) and hub:session-mode's,
+ *  first when the other is missing or names moments alone (round.js modesOf: such a game still plays its session tag's
+ *  mode), else last. The round checks only that its mode is among those named, so one more is harmless */
+function metaModes() {
+  const out = [], tag = modeOf(meta('hub:session-mode')), said = String(meta('hub:multiplayer') || '').split(',').map(e => e.trim().split(/\s+/)[0].toLowerCase()).filter(Boolean);
+  for (const w of said) { const m = modeOf(w); if (m && !out.includes(m)) out.push(m); }
+  if (tag && !out.includes(tag)) { if (said.every(w => w === 'moments')) out.unshift(tag); else out.push(tag); }
+  return out;
+}
+/** the seats hub:session-players gives (MIN-MAX), or null */
+function metaSeats() { const n = (String(meta('hub:session-players') || '').match(/\d+/g) || []).map(Number); return n.length ? [n[0], Math.max(n[0], n[1] || n[0])] : null; }
+
+/** messages owed on a clock, whatever the frame rate: due(t) at t seconds gives how many to send now (0..cap); the first
+ *  call is the epoch (one is owed then). A debt past cap is forgiven, counted as sent (a stall never bursts past it) */
+class Pace {
+  /** new E.Hub.Pace(perS, cap): perS a second; cap: the most one call owes (E.Hub's: half the hub's burst) */
+  constructor(perS = 30, cap = 30) {
+    /** perS: messages a second; cap: the most one due() gives; sent: counted so far (forgiven ones too); epoch: the first due's t */
+    this.perS = perS; this.cap = cap; this.sent = 0; this.epoch = null;
+  }
+  /** the messages owed at t seconds (0..cap), counted as sent */
+  due(t) {
+    if (this.epoch === null) { this.epoch = t; this.sent = 0; }
+    let owed = Math.floor((t - this.epoch) * this.perS + 1e-9) + 1 - this.sent;
+    if (owed > this.cap) { this.sent += owed - this.cap; owed = this.cap; }
+    if (owed < 0) owed = 0;
+    this.sent += owed; return owed;
+  }
+  /** a new epoch at the next due() */
+  reset() { this.epoch = null; this.sent = 0; return this; }
+}
+
+const wrapAng = a => ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+/** a remote thing's frames (another player's), stamped on the hub's clock, which is one timeline on every device: at(t)
+ *  reads them at any time, view(now) is what to draw now, a little behind their arrival so a late or lost frame shows
+ *  nothing */
+class Track {
+  /** new E.Hub.Track({ delay, ahead, keep, angles, area, snap, pos, vel }): delay (.1 s) drawn behind the frames' lag;
+   *  ahead (.2 s) carried on past the newest; keep (1 s) of frames; angles: fields lerped the short way; area: the field
+   *  of a discrete area (never slid between); snap (64): a jump past it is no ease; pos ['x', 'y', 'z'] and vel
+   *  ['vx', 'vy']: the fields carried on past the newest */
+  constructor(o = {}) {
+    /** o: its options; frames: { t, s, n, at } oldest first; lag: the 90th percentile of the last 60 frames' lateness
+     *  (s); last: the newest frame; heard: the hub time the latest arrived */
+    this.o = Object.assign({ delay: .1, ahead: .2, keep: 1, angles: [], area: null, snap: 64, pos: ['x', 'y', 'z'], vel: ['vx', 'vy'] }, o);
+    this.frames = []; this.lag = 0; this.last = null; this.heard = -Infinity; this._lags = []; this._v = null;
+  }
+  /** a frame stamped t (hub seconds) that arrived at `at`, numbered n: out-of-order frames slot in, a duplicate t is
+   *  dropped, frames older than keep behind the newest are forgotten; false when dropped */
+  push(t, s, at = t, n) {
+    const F = this.frames; let i = F.length;
+    while (i > 0 && F[i - 1].t > t) i--;
+    if (i > 0 && F[i - 1].t === t) return false;
+    F.splice(i, 0, { t, s, n, at });
+    const newest = F[F.length - 1].t; let cut = 0;
+    while (cut < F.length - 1 && F[cut].t < newest - this.o.keep) cut++;
+    if (cut) F.splice(0, cut);
+    this.last = F[F.length - 1]; if (at > this.heard) this.heard = at;
+    const L = this._lags; L.push(at - t); if (L.length > 60) L.shift();
+    const q = L.slice().sort((a, b) => a - b); this.lag = q[Math.min(q.length - 1, Math.max(0, Math.ceil(q.length * .9) - 1))];
+    return F[0].t <= t;
+  }
+  /** the frames read at t: numbers lerped (angles the short way), every other field from the older frame; never across
+   *  an area change (the older frame until the newer's time); past the newest, carried on along vel (else the last two
+   *  frames' motion) for up to ahead, then held. null with no frames */
+  at(t) {
+    const F = this.frames; if (!F.length) return null;
+    if (t <= F[0].t) return Object.assign({}, F[0].s);
+    if (t >= F[F.length - 1].t) return this._ahead(t);
+    let i = F.length - 1; while (F[i - 1].t > t) i--;
+    const a = F[i - 1], b = F[i], K = this.o.area, out = Object.assign({}, a.s);
+    if (K && a.s[K] !== b.s[K]) return out;
+    const u = (t - a.t) / (b.t - a.t), A = this.o.angles;
+    for (const k in a.s) if (finite(a.s[k]) && finite(b.s[k])) out[k] = A.includes(k) ? wrapAng(a.s[k] + wrapAng(b.s[k] - a.s[k]) * u) : a.s[k] + (b.s[k] - a.s[k]) * u;
+    return out;
+  }
+  _ahead(t) {
+    const F = this.frames, z = F[F.length - 1], out = Object.assign({}, z.s), dt = Math.min(t - z.t, this.o.ahead);
+    if (dt <= 0) return out;
+    const v = this._vel(z.s);
+    this.o.pos.forEach((p, i) => { if (finite(out[p]) && v[i]) out[p] += v[i] * dt; });
+    return out;
+  }
+  // each pos field's speed: its vel field, else the newest two frames' motion (within one area)
+  _vel(s) {
+    const F = this.frames, z = F[F.length - 1], y = F.length > 1 ? F[F.length - 2] : null, K = this.o.area, V = this.o.vel;
+    return this.o.pos.map((p, i) => finite(s[V[i]]) ? s[V[i]] : y && z.t > y.t && (!K || y.s[K] === z.s[K]) && finite(y.s[p]) && finite(z.s[p]) ? (z.s[p] - y.s[p]) / (z.t - y.t) : 0);
+  }
+  /** what to draw now (hub seconds): at(now - lag - delay), where the lag it draws behind follows lag at a tenth of
+   *  time's pace (so it never runs backwards); a late frame that moves it by more than a step's motion is eased in over
+   *  .1 s, a jump past snap (a respawn) is not. The same now gives the same answer. null with no frames */
+  view(now) {
+    if (!this.frames.length) return null;
+    const V = this._v, want = Math.max(0, this.lag) + this.o.delay;
+    if (V && now === V.now) return V.out;
+    const d = V && now > V.now ? Math.max(V.d - (now - V.now) * .1, Math.min(V.d + (now - V.now) * .1, want)) : want;
+    const raw = this.at(now - d), P = this.o.pos, K = this.o.area;
+    let off = P.map(() => 0);
+    if (V && now > V.now && (!K || raw[K] === V.raw[K])) {
+      const dt = now - V.now, adv = dt - (d - V.d), v = this._vel(raw);
+      const dev = P.map((p, i) => finite(raw[p]) && finite(V.raw[p]) ? raw[p] - V.raw[p] - v[i] * adv : 0);
+      off = V.off.slice();
+      if (Math.hypot(...dev) > Math.hypot(...v.map(x => x * adv)) + 1e-6) dev.forEach((x, i) => { off[i] -= x; });
+      const keep = Math.max(0, 1 - dt / EASE); off = off.map(x => x * keep);
+      if (Math.hypot(...off) > this.o.snap) off = P.map(() => 0);
+    }
+    const out = Object.assign({}, raw); P.forEach((p, i) => { if (finite(out[p])) out[p] += off[i]; });
+    this._v = { now, d, raw, off, out };
+    return out;
+  }
+  /** the frames numbered after n, in order of n (a host applies each input once); every frame kept with no n */
+  since(n) { return this.frames.filter(f => n == null || f.n > n).sort((a, b) => a.n - b.n); }
+}
+
+/** a stand-in round played offline (join's local): the welcome at once, start .5 s after ready(), time-up at the limit,
+ *  the end after the grace; nothing is posted */
+function localClient(L, ms, later) {
+  const H = { active: true, local: true }, on = {}, n = Math.max(1, Math.min(4, (L.players | 0) || 1)), mode = modeOf(L.mode) || 'parallel';
+  const emit = (t, a) => { for (const f of (on[t] || []).slice()) f(...a); };
+  const info = { me: 0, host: 0, isHost: true, mode, play: null, moment: L.moment || null, seed: (L.seed >>> 0) || 0, round: 1, limitMs: (finite(L.limit) ? L.limit : 300) * 1000, splash: true, local: true,
+    players: Array.from({ length: n }, (_, i) => ({ id: i, name: 'P' + (i + 1), color: COLORS[i] })), limits: { maxBytes: 16384, ratePerS: mode === 'ghost' ? 30 : 60, burst: mode === 'ghost' ? 60 : 120, bytesPerS: 327680, byteBurst: 655360 } };
+  let goAt = null, readied = false, over = false;
+  const grace = mode === 'moments' ? 2000 : 5000, cd = (finite(L.countdown) ? L.countdown : 3) * 1000;
+  const end = () => { if (over) return; over = true; emit('end', [{ reason: 'finished', standings: [info.players.map(p => p.id)] }]); };
+  Object.assign(H, {
+    connect: () => Promise.resolve(info),
+    ready() { if (readied) return; readied = true; later(() => { goAt = ms() + cd; emit('start', [{ in: cd }]); later(() => { if (!over) { emit('time-up', [{ graceMs: grace }]); later(end, grace); } }, cd + info.limitMs); }, 500); },
+    time: () => goAt === null ? -Infinity : ms() - goAt,
+    rng: label => E.rng(seedOf(label, info.seed)),
+    on(t, f) { const l = on[t] || (on[t] = []); l.push(f); return () => { const i = l.indexOf(f); if (i >= 0) l.splice(i, 1); }; },
+    send: () => !over, progress() {}, result() {}, finish() {}, answer() {}, fail() {}
+  });
+  return H;
+}
+
+/** a game's place in a 52in1 session (E.Hub.join makes it: the manual above); inert outside one */
+class Session {
+  /** (E.Hub.join(o) makes one: o its options, client the hub's or a local round's, or none: inert) */
+  constructor(o, client) {
+    /** o: join's options; active: in a session or a local round; local: a local round; info: the welcome as it came;
+     *  mode, play, moment, attempt, round, me, host, isHost, server, seed: the welcome's; players: [{ id, name, color,
+     *  left }] (left: null, or the leave's reason); limit: seconds of play the round may last; limits: the sizes and
+     *  rates sends keep to; card: the last card state; timeUp: the grace (s) once time-up came, else 0; reported: a
+     *  result or finish was sent; outcome: what it sent; ended: the end's reason; standings: the end's; stats: { sent,
+     *  refused, bytes, late }; joined: a promise of the welcome's info, or null */
+    this.o = Object.assign({ game: null, modes: null, seats: null, card: false, moreKeys: [], ready: false, score: null, final: null, state: null, world: null,
+      rate: 30, track: null, lockAfterResult: false, stopOnEnd: true, keepPause: false, local: null, client: null, now: null, timer: true }, o);
+    this.active = false; this.local = false; this.info = null; this.mode = null; this.play = null; this.moment = null; this.attempt = 1; this.round = 0;
+    this.me = null; this.host = null; this.isHost = false; this.server = false; this.seed = 0; this.players = []; this.limit = 0; this.limits = null;
+    this.card = null; this.timeUp = 0; this.reported = false; this.outcome = null; this.ended = null; this.standings = null;
+    this.stats = { sent: 0, refused: 0, bytes: 0, late: 0 };
+    this._c = null; this._phase = 'off'; this._h = {}; this._q = {}; this._tracks = new Map(); this._ticked = -Infinity; this._progAt = -Infinity; this._last = null;
+    this._n = 0; this._pace = null; this._rate = 0; this._bucket = null; this._ride = []; this._out = []; this._held = new Set(); this._timer = null;
+    this.joined = Promise.resolve(null);
+    if (client) this._open(client);
+  }
+  /** 'off' (no session) | 'joining' | 'card' | 'countdown' | 'play' | 'grace' | 'over' */
+  get phase() { return this._phase === 'countdown' && this.now >= 0 ? 'play' : this._phase; }
+  /** seconds of play on the hub's clock: < 0 in the 3-2-1, -Infinity before start */
+  get now() { const c = this._c; return c && c.time ? c.time() / 1000 : -Infinity; }
+  /** play has begun and the round is not over (phase play or grace) */
+  get playing() { const p = this.phase; return p === 'play' || p === 'grace'; }
+  _ms() { return this.o.now ? this.o.now() : typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now(); }
+  _later(fn, ms) { return typeof setTimeout === 'function' ? setTimeout(fn, ms) : null; }
+  _open(c) {
+    const o = this.o, g = o.game;
+    this._c = c; this.active = true; this.local = !!c.local; this._phase = 'joining';
+    const modes = (o.modes ? [].concat(o.modes) : metaModes()).map(modeOf).filter((m, i, a) => m && a.indexOf(m) === i);
+    if (!modes.length) modes.push('parallel');
+    const seats = o.seats || metaSeats() || [1, 4];
+    // the hub's clock never waits for one copy: a frame of the harness loses focus all the time
+    if (g && !o.keepPause) { this._kept = { live: g.live, pause: g.o ? g.o.autoPause : undefined }; if ('live' in g) g.live = true; if (g.o) g.o.autoPause = false; }
+    // every handler at once, so nothing waits in the client
+    c.on('start', e => this._start(e)); c.on('message', (d, from) => this._receive(d, from)); c.on('leave', e => this._leave(e));
+    c.on('time-up', e => this._timeUp(e)); c.on('end', e => this._end(e)); c.on('card', e => this._card(e));
+    if (g && typeof g.hook === 'function') g.hook('input', () => this.tick());
+    this._arm();
+    this.joined = Promise.resolve(c.connect({ mode: modes.length === 1 ? modes[0] : modes, seats, card: !!o.card })).then(info => this._welcome(info));
+  }
+  // the fallback tick: whenever no step ticked for 40 ms (a boot, a stall, a hidden page, an edition without game.hook)
+  _arm() {
+    if (this.o.timer === false || this._timer || typeof setTimeout !== 'function') return;
+    const loop = () => { this._timer = null; if (!this.active || this._phase === 'over') return; if (this._ms() - this._ticked >= 40) this.tick(); this._timer = setTimeout(loop, 50); };
+    this._timer = setTimeout(loop, 50);
+  }
+  _welcome(info) {
+    if (!info) {   // no hub after all: play alone
+      this.active = false; this._phase = 'off';
+      const g = this.o.game, k = this._kept; if (g && k) { if ('live' in g) g.live = k.live; if (g.o) g.o.autoPause = k.pause; }
+      if (this._timer !== null && typeof clearTimeout === 'function') clearTimeout(this._timer); this._timer = null;
+      return null;
+    }
+    this.info = info; this.mode = modeOf(info.mode) || info.mode || null; this.play = info.play || null; this.moment = info.moment || null;
+    this.attempt = info.attempt || 1; this.round = info.round || 0; this.me = info.me; this.host = info.host; this.isHost = info.me === info.host;
+    this.server = info.server === true; this.seed = info.seed >>> 0; this.limit = (finite(info.limitMs) ? info.limitMs : 0) / 1000;
+    this.players = (info.players || []).map(p => ({ id: p.id, name: String(p.name == null ? '' : p.name), color: p.color, left: null }));
+    const L = this.limits = {}, W = info.limits || {};
+    for (const k in LIMITS) L[k] = Number(W[k]) > 0 ? Number(W[k]) : LIMITS[k];
+    this._bucket = { tokens: L.burst, bytes: L.byteBurst, at: this._ms() };   // both start full at the welcome, as the client's and the bridge's do
+    if (this.mode === 'ghost' || this.mode === 'shared-world') {
+      // the hub asks for 30 a second (README, Between messages): a lower rate is raised to it; a shared world keeps room
+      // for one-offs (on a hub too old to send its limits, which asked for no rate, 10 of the client's 20)
+      let want = finite(this.o.rate) && this.o.rate > 0 ? this.o.rate : 30;
+      if (want < 30) { E.warn('hub-rate', 'E.Hub: the hub asks for 30 frames a second; rate ' + want + ' was raised to 30'); want = 30; }
+      const R = L.ratePerS; this._rate = Math.min(want, this.mode === 'ghost' ? R : Math.max(R / 2, R - 10));
+      this._pace = new Pace(this._rate, Math.floor(L.burst / 2));
+    }
+    if ((this.mode === 'parallel' || this.mode === 'ghost') && typeof this.o.score !== 'function') E.warn('hub-score', 'E.Hub: no score() in ' + this.mode + ': the hub\'s scoreboard is told 0 each second (it asks for progress)');
+    if (this._phase === 'joining') this._phase = 'card';
+    if (this._wantReady) this._sendReady(); else if (this.o.ready) this._readyNext = true;
+    return info;
+  }
+  _sendReady() { if (this._readied) return; this._readied = true; this._wantReady = false; this._c.ready(); }
+  /** this copy has loaded: once, with no key; before the welcome it waits for it. false outside a session */
+  ready() {
+    if (!this.active || this._readied || this.ended) return false;
+    if (!this.info) this._wantReady = true; else this._sendReady();
+    return true;
+  }
+  /** on the game's own card (join's card: true), from its first card event until start: 'ready' or 'more' (asked again,
+   *  more takes it back); false otherwise */
+  answer(what) {
+    if (!this.active || !this.o.card || !this.card || this._phase !== 'card' || (what !== 'ready' && what !== 'more')) return false;
+    this._c.answer(what); return true;
+  }
+  _card(e) { if (this.ended) return; this.card = e; this._emit('card', e); }
+  _start(e) {
+    if (this.ended) return;
+    this._phase = 'countdown'; this._wantReady = false;
+    if (this._pace) this._pace.reset();
+    this._emit('start', e);
+    this._sync(); this._stream(this._ms());   // the stream's epoch: ghosts are there at GO
+  }
+  _sync() { if (this._phase === 'countdown' && this.now >= 0) { this._phase = 'play'; this._emit('play'); } }
+  _leave(e) {
+    const p = this.players.find(q => q.id === e.id);
+    if (p && !p.left) p.left = e.reason || 'left';
+    this._tracks.delete(e.id); this._emit('leave', { id: e.id, reason: e.reason });
+  }
+  _timeUp(e) {
+    if (this.ended) return;
+    this._sync(); this.timeUp = (e && finite(e.graceMs) ? e.graceMs : 5000) / 1000; this._phase = 'grace';
+    this._emit('time-up', e);
+    if (!this.reported) this._final('time-up');   // in the same task as the hub's time-up: no frame needed
+  }
+  // the outcome at time-up when the game sent none: final(why), else the default, which always goes
+  _final(why) {
+    let out = null;
+    if (this.o.final) try { out = this.o.final(why); } catch (e) { this._oops('final', e); out = null; }
+    if (this.mode === 'shared-world') { if (this.isHost && !(out && this.finish(out))) this.finish({ standings: [this._present()] }); return; }
+    if (out && this.result(out)) return;
+    this.result(this.mode === 'moments' ? { won: false } : { score: this._score() });
+  }
+  _score() {
+    let v = null; if (typeof this.o.score === 'function') try { v = this.o.score(); } catch (e) { this._oops('score', e); }
+    v = v && typeof v === 'object' ? v.score : v;
+    return finite(v) ? v : finite(this._last) ? this._last : 0;
+  }
+  _end(e) {
+    if (this._phase === 'over') return;
+    this._phase = 'over'; this.ended = (e && e.reason) || 'void'; this.standings = (e && e.standings) || null;
+    this._emit('end', { reason: this.ended, standings: this.standings });
+    if (this._timer !== null && typeof clearTimeout === 'function') clearTimeout(this._timer); this._timer = null; this._ride = []; this._out = [];
+    const g = this.o.game; if (!g) return;
+    const A = g.audio;
+    if (A) try { if (A.stopMusic) A.stopMusic(0); else if (A.music) A.music(null); if (A.mute) A.mute(true); } catch (x) { this._oops('end', x); }
+    for (const I of this._inputs()) { if (I.stopRumble) I.stopRumble(); if (I.clear) I.clear(); }
+    if (this.o.stopOnEnd !== false && g.stop) {
+      g.stop();
+      // a boot still running (no scene yet) starts the loop as it ends, and game.booted settles after that: stopped again
+      if (!g.sceneName && g.booted && typeof g.booted.then === 'function') g.booted.then(() => g.stop(), () => {});
+    }
+  }
+  _inputs() { const g = this.o.game; if (!g) return []; const P = g.players; return Array.isArray(P) && P.length ? P : g.input ? [g.input] : []; }
+  _present() { return this.players.filter(p => !p.left).map(p => p.id); }
+  _locked() {
+    const p = this.phase;
+    return p === 'joining' || p === 'card' || p === 'countdown' || p === 'over' || (this.o.lockAfterResult && this.reported);
+  }
+  /** one step of the session: the clock, ready, progress, frames, the input lock. join's game ticks it every step
+   *  (game.hook('input')), and a 50 ms timer when none did for 40 ms; a game without game.hook may call it each frame */
+  tick() {
+    if (!this.active) return;
+    const t = this._ms(), g = this.o.game; this._ticked = t;
+    if (g) {
+      if (this.o.card && this.card && this._phase === 'card' && g.input && g.input.held) {   // the card's answers: a key's edge
+        const H = g.input.held, was = this._held, edge = c => H.has(c) && !was.has(c);
+        if (READY_KEYS.some(edge)) this.answer('ready'); else if (MORE_KEYS.concat(this.o.moreKeys || []).some(edge)) this.answer('more');
+        this._held = new Set(H);
+      }
+      // presses dropped, held keys stay held; after the end (a loop left running: stopOnEnd false) every key let go too
+      if (this._locked()) for (const I of this._inputs()) { if (this._phase === 'over' && I.clear) I.clear(); else if (I.consumeAll) I.consumeAll(); }
+    }
+    if (this._phase === 'over' || this._phase === 'joining') return;
+    if (this._readyNext) { this._readyNext = false; this.ready(); }
+    this._sync(); this._progress(t); this._stream(t); this._flush(t);
+  }
+  _progress(t) {
+    const m = this.mode;
+    if ((m !== 'parallel' && m !== 'ghost') || this._phase !== 'play' || this.reported || this.timeUp || t - this._progAt < 1000) return;
+    this._progAt = t;
+    let v = 0; if (typeof this.o.score === 'function') try { v = this.o.score(); } catch (e) { this._oops('score', e); v = null; }   // (none: 0, the hub's check asks every copy for progress)
+    const score = v && typeof v === 'object' ? v.score : v; if (!finite(score)) return;
+    this._last = score; const p = { score };
+    if (v && typeof v === 'object' && v.label != null) p.label = String(v.label).slice(0, LABEL);
+    this._c.progress(p);
+  }
+  // the bucket as the client and the hub's bridge see it, refilled to t (ms)
+  _fill(t) { const B = this._bucket, L = this.limits, s = Math.max(0, t - B.at) / 1000; B.tokens = Math.min(L.burst, B.tokens + s * L.ratePerS); B.bytes = Math.min(L.byteBurst, B.bytes + s * L.bytesPerS); B.at = t; return B; }
+  _take(size, t) { const B = this._fill(t); if (B.tokens < 1 || B.bytes < size) return false; B.tokens -= 1; B.bytes -= size; return true; }
+  _post(msg, size, to, reliable, t) {
+    if (!this._take(size, t)) { this.stats.refused++; return false; }
+    if (!this._c.send(msg, to === null ? { reliable } : { to, reliable })) { this.stats.refused++; return false; }
+    this.stats.sent++; this.stats.bytes += size; return true;
+  }
+  // the frames owed now (ghost: every copy's state; shared world: the host's world to all, each other copy's state to the
+  // host), from start until the end. A ghost's one-offs ride in them, in order, as many as the frame has room for (at
+  // most 8; one always fits, send() sees to that): b.bytes leaves them room, a state that takes it anyway lets the last
+  // wait for the next frame, and the first goes in a beat. Never a frame over maxBytes: the client would refuse it
+  _stream(t) {
+    const P = this._pace, ph = this._phase;
+    if (!P || !(ph === 'countdown' || ph === 'play' || ph === 'grace')) return;
+    const owed = P.due(t / 1000); if (!owed) return;
+    const o = this.o, ghost = this.mode === 'ghost', L = this.limits, max = L.maxBytes, fits = s => s > 0 && s <= max, sz = v => (text(v) || '').length;
+    const fn = ghost ? o.state : this.isHost ? o.world || (this.server ? null : o.state) : o.state, to = !ghost && !this.isHost ? this.host : null;
+    for (let k = 0; k < owed; k++) {
+      const n = ++this._n, T = Math.round(this.now * 1000), f = { h: 's', t: T, n }, head = sz(f);
+      let e = null, ride = 0;   // the bytes the ride adds: ,"e":[ and ] (7) with the first entry, a comma with each next
+      if (ghost) for (const r of this._ride) { const add = r.size + (e ? 1 : 7); if ((e && e.length >= RIDE) || head + ride + add > max) break; (e || (e = [])).push(r); ride += add; }
+      if (e) this._ride.splice(0, e.length);
+      const b = { bytes: Math.max(0, Math.min(max - 64, Math.floor(this._fill(t).bytes / (owed - k))) - ride), n, t: this.now };
+      let d = null; if (fn) try { d = fn(b); } catch (x) { this._oops('state', x); }
+      if (d != null) f.d = d;
+      if (e) f.e = e.map(r => r.x);
+      let size = sz(f);
+      if (!fits(size) && 'd' in f && !fits(sz({ h: 's', t: T, n, d }))) {   // the state alone is over (or not JSON): a beat
+        delete f.d; size = sz(f);
+        if (!this._big) { this._big = true; E.warn('hub-big', 'E.Hub: a frame over ' + max + ' bytes (or not JSON) went as a beat'); }
+      }
+      while (!fits(size) && e && e.length > 1) { this._ride.unshift(e.pop()); f.e = e.map(r => r.x); size = sz(f); }   // the last wait for the next frame
+      if (!fits(size) && e) { delete f.d; size = sz(f); }   // the state and the first one-off are over together: the one-off goes in a beat
+      if (!e && size > PACKET && !this._packets) { this._packets = true; E.warn('hub-packet', 'E.Hub: an unreliable frame of ' + size + ' bytes travels as several packets, and is lost whole if one is'); }
+      if (!fits(size)) { this.stats.refused++; continue; }   // (a guard: a one-off of send()'s size fits in a beat)
+      if (!this._post(f, size, to, !!e, t) && e) this._ride.unshift(...e);
+    }
+  }
+  // a shared world's one-offs waiting for room: each goes once the bucket keeps the stream's next second in reserve
+  _flush(t) {
+    while (this._out.length && this._spare(this._out[0][1], t)) { const [m, size, to, rel] = this._out.shift(); this._post(m, size, to, rel, t); }
+  }
+  _spare(size, t) { const B = this._fill(t); return B.tokens - 1 >= this._rate && B.bytes >= size; }
+  /** ghost and shared world: data (JSON, within the hub's size) to every other copy, or o.to's; o.reliable (true) false
+   *  for data that may be lost. A ghost's rides in this copy's next frame; a shared world's goes at once when the bucket
+   *  keeps the stream's next second, else waits in order (64 at most). The receiver's 'message' gets the data alone */
+  send(data, o = {}) {
+    const m = this.mode;
+    if (!this.active || !this.info || this.ended) return false;
+    if (m !== 'ghost' && m !== 'shared-world') { E.warn('hub-send', 'E.Hub: send is for ghost and shared world; in ' + m + ' the copies send nothing'); return false; }
+    const d = plain(data), size = (text(data) || '').length;
+    if (d === undefined || size > this.limits.maxBytes - 64) { E.warn('hub-size', 'E.Hub: send takes JSON of at most ' + (this.limits.maxBytes - 64) + ' bytes'); return false; }
+    const to = o.to == null ? null : o.to;
+    if (to !== null && (to === this.me || !Number.isInteger(to) || (to !== this.host && !this.players.some(p => p.id === to)))) return false;
+    // (a ghost's entry [to, data] is the data and 7 bytes at most: in a beat beside a frame's head of 50 or less, within maxBytes)
+    if (m === 'ghost') { if (this._ride.length >= ONE_OFFS) return false; const x = [to, d]; this._ride.push({ x, size: text(x).length }); return true; }
+    const msg = { h: 'm', d }, t = this._ms(), rel = o.reliable !== false, mine = (text(msg) || '').length;
+    if (!this._out.length && this._spare(mine, t)) return this._post(msg, mine, to, rel, t);
+    if (this._out.length >= ONE_OFFS) return false;
+    this._out.push([msg, mine, to, rel]); return true;
+  }
+  _receive(d, from) {
+    if (this.ended) return;
+    if (d && typeof d === 'object' && d.h === 's') {   // a frame: its state to the sender's Track, its one-offs to 'message'
+      const t = finite(d.t) ? d.t / 1000 : null;
+      if (t !== null && d.d !== undefined) {
+        const tr = this.track(from), was = tr && tr.last, now = this.now;
+        if (tr && tr.push(t, d.d, finite(now) ? now : t, d.n) && was && t < was.t) this.stats.late++;
+        this._emit('frame', d.d, from, t, d.n);
+      }
+      if (Array.isArray(d.e)) for (const x of d.e.slice(0, RIDE)) if (Array.isArray(x) && (x[0] === null || x[0] === this.me)) this._emit('message', x[1], from);
+      return;
+    }
+    this._emit('message', d && typeof d === 'object' && d.h === 'm' ? d.d : d, from);
+  }
+  /** this copy's result, once: parallel and ghost { time (s, more than 0: lower wins) | score (higher wins), stats,
+   *  awards }; moments { won, time (defaults to now) }. false before start, after one, in a shared world, or with no
+   *  time or score */
+  result(r) {
+    if (!this.active || !this.info || this.ended || this.reported || !r || typeof r !== 'object') return false;
+    const m = this.mode, f = {};
+    if (m === 'shared-world') return this._no('result', 'a shared world\'s host calls finish, not result');
+    if (this._phase === 'card') return this._no('early', 'result before start');
+    if (m === 'moments') { f.won = !!r.won; f.time = Math.round(Math.max(0, finite(r.time) ? r.time : this.now) * 1000); }
+    else {
+      if (finite(r.time) && r.time > 0) f.time = r.time * 1000;   // (a time of 0 or less is no time: the score goes alone)
+      if (finite(r.score)) f.score = r.score;
+      if (!('time' in f) && !('score' in f)) return this._no('none', 'result needs a time over 0 or a score');
+    }
+    for (const k of ['stats', 'awards']) if (r[k] !== undefined) { const v = plain(r[k]); if (v !== undefined) f[k] = v; }
+    this.reported = true; this.outcome = Object.assign({ type: 'result' }, f); this._c.result(f); return true;
+  }
+  /** the host's (or server's) outcome in a shared world, once play has begun: { standings: [[ids tied], ...] best first,
+   *  scores, won, stats, awards }. Standings are made whole: unknown and repeated ids dropped, every player still here
+   *  who is left out placed last. false otherwise */
+  finish(r) {
+    if (!this.active || !this.info || this.ended || this.reported || !r || typeof r !== 'object' || !this.isHost) return false;
+    if (this.mode !== 'shared-world') return this._no('finish', 'finish is a shared world\'s: parallel, ghost and moments call result');
+    if (!(this.now >= 0)) return this._no('early', 'finish before play');
+    const ids = this.players.map(p => p.id), seen = new Set(), st = [];
+    for (const g of Array.isArray(r.standings) ? r.standings : []) {
+      const k = (Array.isArray(g) ? g : [g]).filter(id => Number.isInteger(id) && ids.includes(id) && !seen.has(id));
+      k.forEach(id => seen.add(id)); if (k.length) st.push(k);
+    }
+    const miss = this._present().filter(id => !seen.has(id)); if (miss.length) st.push(miss);
+    const f = { standings: st };
+    if (typeof r.won === 'boolean') f.won = r.won;
+    for (const k of ['scores', 'stats', 'awards']) if (r[k] !== undefined) { const v = plain(r[k]); if (v !== undefined) f[k] = v; }
+    this.reported = true; this.outcome = Object.assign({ type: 'finish' }, f); this._c.finish(f); return true;
+  }
+  _no(key, why) { E.warn('hub-' + key, 'E.Hub: ' + why); return false; }
+  /** a copy's Track (another player's frames, or a shared world's host's), made on first use; null for this copy, a
+   *  player gone or none */
+  track(id) {
+    let tr = this._tracks.get(id); if (tr) return tr;
+    const p = this.players.find(q => q.id === id);
+    if (id === this.me || id == null || (p ? p.left : id !== this.host)) return null;
+    tr = new Track(Object.assign({ delay: .1, area: 'a', angles: ['f'], snap: 64 }, this.o.track)); this._tracks.set(id, tr); return tr;
+  }
+  /** the other players' frames as drawn now (each Track's view), those whose area is `area` (any, when it is
+   *  undefined) and heard from in the last 3 s: [{ id, name, color, s, age }] (age: seconds since their last frame) */
+  others(area) {
+    const out = [], now = this.now; if (!finite(now)) return out;
+    for (const p of this.players) {
+      const tr = p.id !== this.me && !p.left && this._tracks.get(p.id); if (!tr || !tr.frames.length) continue;
+      const age = Math.max(0, now - tr.heard); if (age > SILENT) continue;
+      const s = tr.view(now), K = tr.o.area;
+      if (area !== undefined && K && s[K] !== area) continue;
+      out.push({ id: p.id, name: p.name, color: p.color, s, age });
+    }
+    return out;
+  }
+  /** AIHub.rng(label): numbers from the round's seed, the same on every copy whenever drawn */
+  rng(label) { return Hub.rng(label, this.seed); }
+  /** the seed of AIHub.rng(label), for a game's own stream */
+  seedOf(label) { return seedOf(label, this.seed); }
+  /** card, start, play (S.now crosses 0), message (data, from), frame (s, from, t, n), leave ({ id, reason }), time-up
+   *  ({ graceMs }), end ({ reason, standings }): fn's off; any other name goes to AIHub.on (a newer hub's events). What
+   *  came before a handler attached is kept and delivered in order, what comes meanwhile after it (as the client does) */
+  on(ev, fn) {
+    if (typeof fn !== 'function') return () => {};
+    if (!EVENTS.includes(ev)) return this._c && this._c.on ? this._c.on(ev, fn) : () => {};
+    const L = this._h[ev] || (this._h[ev] = []), Q = this._q[ev]; L.push(fn);
+    if (Q && !Q.flushing) {   // drained on the next task, oldest first; it stays the queue until it is empty
+      Q.flushing = true;
+      const run = () => { while (Q.length) { if (!L.length) { Q.flushing = false; return; } this._deliver(ev, Q.shift()); } if (this._q[ev] === Q) delete this._q[ev]; };
+      if (this._later(run, 0) === null) run();
+    }
+    return () => { const i = L.indexOf(fn); if (i >= 0) L.splice(i, 1); };
+  }
+  _emit(ev, ...a) {
+    const L = this._h[ev], Q = this._q[ev];
+    if (!L || !L.length || Q) { const q = Q || (this._q[ev] = []); if (q.length < 256) q.push(a); return; }
+    this._deliver(ev, a);
+  }
+  _deliver(ev, a) { for (const fn of (this._h[ev] || []).slice()) this._call(fn, ev, a); }
+  _call(fn, ev, a) { try { fn(...a); } catch (e) { this._oops(ev, e); } }
+  _oops(where, e) { const g = this.o.game; if (g && g.fail) g.fail('E.Hub ' + where, e); else E.warn('hub-' + where, 'E.Hub: ' + where + ': ' + ((e && e.message) || e)); }
+  /** the game cannot run here (no WebGL, a failed load): AIHub.fail(why), and the hub skips it */
+  fail(why) { if (this.active && this._c && this._c.fail) this._c.fail(String(why == null ? 'error' : why)); }
+}
+
+let ONE = null;
+/** E.Hub: 52in1 sessions (the manual above): join(o), rng(label, seed), seedOf(label, seed), Pace, Track; active (a
+ *  getter: the hub's client is in a session now, false again once it stood alone) and session (the page's Session, or
+ *  null before join) */
+const Hub = {
+  /** the page's Session, at once (one a page: a second call returns the first and warns); outside a session (no client,
+   *  or an inactive one) and with no o.local it is inert. Call it at load, before the game's boot */
+  join(o = {}) {
+    if (ONE) { E.warn('hub-join', 'E.Hub.join: one join a page; this is the first one\'s Session'); return ONE; }
+    const c = o.client || ROOT.AIHub, ms = () => o.now ? o.now() : typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+    ONE = new Session(o, c && c.active ? c : o.local ? localClient(o.local, ms, (fn, t) => typeof setTimeout === 'function' ? setTimeout(fn, t) : null) : null);
+    return ONE;
+  },
+  /** AIHub.rng(label)'s numbers for that seed, in or out of a session: E.rng(E.Hub.seedOf(label, seed)) */
+  rng(label, seed = 0) { return E.rng(seedOf(label, seed)); },
+  /** (seed ^ fnv1a(label)) >>> 0: the seed of rng(label, seed), for a game's own stream */
+  seedOf(label, seed = 0) { return seedOf(label, seed); },
+  /** new E.Hub.Pace(perS = 30, cap = 30): messages owed on a clock (pace.due(t), pace.reset()) */
+  Pace: Pace,
+  /** new E.Hub.Track(o): a remote thing's frames, drawn a little behind (track.push(t, s, at, n), at(t), view(now), since(n), lag, last) */
+  Track: Track
+};
+Object.defineProperty(Hub, 'active', { get() { const c = ROOT.AIHub; return !!(c && c.active); } });
+Object.defineProperty(Hub, 'session', { get() { return ONE; } });
+E.Hub = Hub;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 </script>
@@ -22533,7 +23651,7 @@ sprites: {
 
 </script>
 <script>
-/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 18-characters.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 29-codex-skills.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 53-scenes.js, 55-town-core.js, 56-town.js, 57-quarter.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 90-scenes.js, 92-gallery.js, 93-autopilot.js, 94-tips.js, 95-perf.js, 96-hero-clips.js, 97-rumble.js, 99-start.js) ---- */
+/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 18-characters.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 29-codex-skills.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 53-scenes.js, 55-town-core.js, 56-town.js, 57-quarter.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 90-scenes.js, 92-gallery.js, 93-autopilot.js, 94-tips.js, 95-perf.js, 96-hero-clips.js, 97-rumble.js, 98-hub.js, 99-start.js) ---- */
 /* =============================================================================
  * EMBERDEEP  the signature game of my-3D2dge
  * A hack-and-slash that goes down forever. The hero from the stress test (teal tunic, red cape) climbs out of
@@ -22589,6 +23707,11 @@ const INPUT = {
 };
 const SLOT_ACTS = ['s0', 's1', 's2', 's3', 's4', 's5'];
 const game = new E.Game(Object.assign({ canvas, menu: false, corner: false, fullscreen: 'button', view: qs.get('view') || 'iso', bg: '#05040a', input: INPUT }, BASE));
+/* the 52in1 round (98-hub.js; engine/modules/hub.js, E.Hub): joined at load, before the boot, so the hello leaves at once and
+   the hub's input lock (before GO, after the end) runs ahead of every 'input' hook below; after this copy's result 98-hub.js
+   drops only the presses that act in the world (no lockAfterResult: the sound, the camera and a panel's Esc stay); outside a
+   session HUB does nothing (HUB.active false) */
+const HUB = E.Hub.join({ game, score: () => hubScore(), final: why => hubFinal(why), state: b => hubFrame(b), local: hubLocal() });
 const P = game.particles, L = game.lights, A = game.audio;
 L.enabled = true; L.ambient = .14;
 game.fadeTime = .3;
@@ -22608,7 +23731,9 @@ const ED = {
   boss: null,          // the boss the HUD shows a bar for
   t: 0,                // level clock (game seconds)
   stats: { kills: 0 }, // per-run counters
-  paused: false        // true while a modal panel is open (the world waits)
+  paused: false,       // true while a modal panel is open (the world waits)
+  round: null,         // the 52in1 round being played (98-hub.js), else null
+  seedTag: ''          // mixed into every depth's seed: the round's (the same depths on every copy), '' outside one
 };
 
 /* ---------- difficulty and options (the playtest sliders live in the pause menu and on the title) ---------- */
@@ -22639,8 +23764,8 @@ const reg = (kind, id) => REG[kind][id] || null;
 /* ---------- event bus: mechanics, powers, passives and the HUD listen here ---------- */
 // BUS.on(event, fn, scope). scope 'level' listeners are cleared when a level ends (mechanics), 'run' on a new game.
 // Events: hit {src, tgt, hit, dmg}, kill {src, tgt, hit}, hurt {tgt: hero, hit, dmg}, skill {id, slot, h}, dodge {h},
-// perfectDodge {h}, pickup {item}, gold {n}, levelStart {L}, levelEnd {L}, bossDown {m}, heroLevel {lvl}, spawn {m},
-// thingHit {thing, hit}, step {dt} (every update while a level runs), draw {r}
+// perfectDodge {h}, pickup {item}, gold {n}, levelStart {L}, levelEnd {L}, levelClear {L, h, t} (its waystone taken), bossDown {m},
+// heroLevel {lvl}, spawn {m}, thingHit {thing, hit}, step {dt} (every update while a level runs), draw {r}
 const BUS = {
   L: {},
   on(ev, fn, scope = 'global') { (this.L[ev] || (this.L[ev] = [])).push({ fn, scope }); return fn; },
@@ -22652,8 +23777,10 @@ const BUS = {
 /* ---------- seeded randomness (levels, loot names, towns): same seed, same world ---------- */
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function RNG(seed) {
-  const f = E.rng((typeof seed === 'string' ? hashStr(seed) : seed) >>> 0 || 7);
+  let f = E.rng((typeof seed === 'string' ? hashStr(seed) : seed) >>> 0 || 7);
   const R = () => f();
+  /** start the stream again from another seed (a 52in1 round reseeds the combat rolls at each start: 98-hub.js) */
+  R.reseed = s => { f = E.rng((typeof s === 'string' ? hashStr(s) : s) >>> 0 || 7); return R; };
   R.range = (a, b) => a + f() * (b - a);
   R.int = (a, b) => Math.floor(a + f() * (b - a + 1));
   R.pick = l => l[Math.floor(f() * l.length)];
@@ -38786,8 +39913,8 @@ BUS.on('draw', e => {
 }, 'global');
 BUS.on('levelStart', e => {
   const L0 = e.L; MKA.falls.length = 0; MKA.motes.length = 0; MKA.chips.length = 0;
-  // the mechanics a link (?mechs=a,b) or Settings > Tools > Extra mechanics (DEV.mechs) adds to every depth
-  const want = String(qs.get('mechs') || DEV.mechs.join(',') || (typeof window !== 'undefined' && window.__mkaMechs) || '').split(',').map(s => s.trim()).filter(Boolean);
+  // the mechanics a link (?mechs=a,b) or Settings > Tools > Extra mechanics (DEV.mechs) adds to every depth (none in a 52in1 round)
+  const want = HUB.active ? [] : String(qs.get('mechs') || DEV.mechs.join(',') || (typeof window !== 'undefined' && window.__mkaMechs) || '').split(',').map(s => s.trim()).filter(Boolean);
   let k = 0;
   for (const id of want) {
     const M = REG.mechanics[id]; if (!M || L0.mechs.includes(id)) continue;
@@ -40731,9 +41858,10 @@ const PLAN = [
   { mech: 'quake', theme: 'cavern', layout: 'arena', boss: 'wyrm' }
 ];
 const PLANNED = PLAN.length - 1;
-/** the recipe for a depth. visit changes the seed so a depth plays differently each time you go down it */
+/** the recipe for a depth. visit changes the seed so a depth plays differently each time you go down it; a 52in1 round
+ *  mixes its own seed in (ED.seedTag: the same depths on every copy, other ones each round; '' outside a round) */
 function recipe(depth, visit = 0) {
-  const R = RNG('emberdeep:' + depth + ':' + visit);
+  const R = RNG('emberdeep:' + ED.seedTag + depth + ':' + visit);
   const has = (k, id) => id && REG[k][id];
   const p = PLAN[depth];
   const rec = { depth, seed: R.int(1, 2e9), R, hue: 0, size: [52, 52] };
@@ -46412,7 +47540,7 @@ TOWN.quarter = { panel: QTR_PANEL, buttons: X => QTR_buttons(X).map(b => b.label
  * ============================================================================= */
 const UI = {
   mouse: { x: -99, y: -99, cx: 0, cy: 0, down: false, active: false, wheel: 0, finger: false, id: null, x0: 0, y0: 0, far: Infinity, up: null },
-  panels: {}, stack: [], hot: [], nextHot: [], tip: null, drag: null, tap: null, hotItem: null, focus: 0, keyNav: false, keyT: -1e9, cardT: 0, card: null,
+  panels: {}, stack: [], hot: [], nextHot: [], tip: null, drag: null, tap: null, hotItem: null, focus: 0, keyNav: false, keyT: -1e9, cardT: 0, card: null, hudLeftW: 0,
   /* the HUD's frame on a phone (screen pixels): l t r b keep it out of the notch, the status bar and the home bar, and
      b lifts the HUD bar over the touch buttons on a screen held upright; barB is how far down the touch buttons at the
      top reach (the minimap, the boss bar and the notices go under them). HUD_layout in 61-controls sets them */
@@ -46421,7 +47549,8 @@ const UI = {
   top() { return this.stack.length ? this.panels[this.stack[this.stack.length - 1].id] : null; },
   isOpen(id) { return this.stack.some(s => s.id === id); },
   get modal() { return this.stack.some(s => this.panels[s.id] && this.panels[s.id].modal !== false); },
-  open(id, data) { const P0 = this.panels[id]; if (!P0) return; if (this.isOpen(id)) return this.close(id); this.stack.push({ id, data }); this.focus = 0; this.keyNav = game.input.lastDevice === 'gamepad' || performance.now() - this.keyT < 250; if (P0.open) P0.open(data); sfx('select'); game.input.clear(); },
+  open(id, data) { if (HUB.active && (id === 'pause' || id === 'death' || id === 'settings')) return;   // (nothing leaves a 52in1 round: Esc, Options, a lost focus and a fall open none of them, 98-hub.js)
+    const P0 = this.panels[id]; if (!P0) return; if (this.isOpen(id)) return this.close(id); this.stack.push({ id, data }); this.focus = 0; this.keyNav = game.input.lastDevice === 'gamepad' || performance.now() - this.keyT < 250; if (P0.open) P0.open(data); sfx('select'); game.input.clear(); },
   close(id) { const i = id ? this.stack.findIndex(s => s.id === id) : this.stack.length - 1; if (i < 0) return; const s = this.stack.splice(i, 1)[0], P0 = this.panels[s.id]; if (P0 && P0.close) P0.close(s.data); this.focus = 0; sfx('cancel', { vol: .5 }); game.input.clear(); },
   closeAll() { while (this.stack.length) this.close(); },
   data(id) { const s = this.stack.find(q => q.id === id); return s && s.data; }
@@ -46786,7 +47915,7 @@ function drawHudInner(g, r, h) {
       E.font.text(g, dl, 5, 4, GOLD, { shadow: '#05040a', outline: false });
       E.font.text(g, nm, 5, 13, '#c8c0d8', { shadow: '#05040a', outline: false });
       leftW = Math.max(E.font.width(dl), E.font.width(nm));
-      if (L0.kind === 'level') {   // the speedrunner's clock: this depth's time, and the best
+      if (L0.kind === 'level' && !ED.round) {   // the speedrunner's clock: this depth's time, and the best (a 52in1 round's clock is its own: 98-hub.js)
         const tm = L0.t || 0, best = h.best && h.best[L0.depth], cs = UI_time(tm) + (best ? '  ' + TX('hud.best', { time: UI_time(best) }) : '');
         E.font.text(g, cs, E.font.width(dl) + 10, 4, best && tm > best ? '#9a90b0' : '#8fe3ff', UI_tf({ shadow: '#05040a', outline: false }));
         leftW = Math.max(leftW, E.font.width(dl) + 5 + E.font.width(cs, UI_tf()));
@@ -46814,6 +47943,7 @@ function drawHudInner(g, r, h) {
         E.font.text(g, TX('hud.exit', { dist: NUM(dd) }), ax - Math.cos(a) * ad, ay - Math.sin(a) * ad - 2 - ty, c, UI_tf({ align: 'center', outline: '#0c0818' }));
       }
     }
+    UI.hudLeftW = leftW;   // (what else sits in that gap keeps clear of them too: a 52in1 round's chips, 98-hub.js)
     // boss bar: in the gap between the place names (top left) and the minimap (top right), centered when it can be
     const B = ED.boss;
     if (B && B.alive && !B.dormant) {
@@ -48026,7 +49156,7 @@ function syncTouchControls(force = false) {
 					["bag", TX("controls.button.bag")],
 					["map", TX("controls.button.map")],
 					["portal", TX("controls.button.portal")],
-				])
+				].filter(([a]) => !HUB.active || (a !== "pause" && a !== "portal")))   // (a 52in1 round has no menu and no way home: 98-hub.js)
 		formElement("button", label, bar, { type: "button", "data-act": a });
 	game.input.bindButtons(root);
 	TOUCH.look = {};
@@ -49460,7 +50590,8 @@ function setupGPU(map) {
 }
 /* ---------- save / load ---------- */
 const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips'];
-function saveGame() { const h = ED.hero; if (!h || ED.demo || ED.mode === 'gallery') return; const o = {}; for (const k of SAVE_KEYS) if (h[k] !== undefined) o[k] = h[k]; o.v = 1; E.store.set(characterSaveKey(h.character), o); }
+function saveGame() { const h = ED.hero; if (!h || ED.demo || ED.mode === 'gallery' || HUB.active) return;   // (a 52in1 round saves nothing: its storage is the hub's, empty)
+  const o = {}; for (const k of SAVE_KEYS) if (h[k] !== undefined) o[k] = h[k]; o.v = 1; E.store.set(characterSaveKey(h.character), o); }
 function loadSave(identity = CHAR.selected) { const s = characterSave(identity); if (!s || !s.v) return null; let mx = 0; const scan = it => { if (it && it.uid > mx) mx = it.uid; }; Object.values(s.gear || {}).forEach(scan); (s.bag || []).forEach(scan); const st = s.stash; (st && Array.isArray(st.tabs) ? st.tabs.flat() : Array.isArray(st) ? st : []).forEach(scan); itemUid = Math.max(itemUid, mx + 1); return s; }
 function newHero(identity = CHAR.selected) {
   const h = makeHero(null, identity);
@@ -49473,7 +50604,7 @@ function newHero(identity = CHAR.selected) {
 function reviveHero(h) { h.alive = true; h.dead = false; h.deadT = 0; h.st = {}; h.act = null; computeStats(h); h.hp = h.maxHp; h.ember = h.maxEmber; h.potions = h.maxPotions; }
 
 /* ---------- moving between places ---------- */
-function descend(depth) { ED.savedLevel = null; game.go('level', { depth }); }
+function descend(depth) { if (ED.round && ED.round.done) return; ED.savedLevel = null; game.go('level', { depth }); }   // (a 52in1 round that is over goes no deeper)
 function goTown(o = {}) { game.go('town', o); }
 /** T: a short channel, then a portal home appears where he stands (the level waits behind it) */
 function openTownPortal(h) {
@@ -49895,7 +51026,7 @@ const levelScene = {
     enterWorld(L0); populate(L0);
     for (const id of L0.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(L0); }
     h.x = L0.start.x; h.y = L0.start.y; h.vx = h.vy = 0; h.act = null; h.facing = h.aim = Math.PI / 4;
-    dropIn(h);
+    if (!o.round) dropIn(h);   // (a 52in1 round's first depth: he stands on the rune circle for the 3-2-1)
     const M = rec.newMech && REG.mechanics[rec.newMech];
     const first = M && !(h.seenMech || []).includes(M.id + (depth > PLANNED ? ':' + rec.mechs.join('+') : ''));
     const C = levelCardInfo(L0); showCard(C.title, C.sub, C.mech, first ? 6 : 4);   // (a combination card lists each element's rule and how they combine)
@@ -49936,9 +51067,10 @@ const levelScene = {
 const clockTime = v => NUM(Math.floor(v / 60)) + ':' + E.lang.num(Math.floor(v % 60), { minimumIntegerDigits: 2, useGrouping: false });
 /** a depth is done: record the time (best times per depth for speedrunners) and say how it went */
 function levelCleared(h, L0) {
-  const tm = L0.t || 0; h.best = h.best || {}; const pb = !h.best[L0.depth] || tm < h.best[L0.depth];
+  const tm = L0.t || 0; h.best = h.best || {}; const pb = !ED.round && (!h.best[L0.depth] || tm < h.best[L0.depth]);   // (a 52in1 round's hero is new: its depths' bests would say nothing)
   if (pb && !ED.demo) h.best[L0.depth] = +tm.toFixed(2);
   notify(CAPS(TX('scene.cleared', { depth: NUM(L0.depth), time: clockTime(tm) }) + (pb ? '  ' + TX('scene.cleared.best') : '') + '  •  ' + TX('scene.cleared.kills', { count: ED.stats.kills })), pb ? '#8fe3ff' : '#c8c0d8', 4);
+  BUS.emit('levelClear', { L: L0, h, t: tm });
 }
 
 /* ---------- THE PROVING GROUNDS: the stress test lives on as an endless horde in the rune hall ---------- */
@@ -50560,7 +51692,7 @@ BUS.on('heroDie', () => { if (!BOT_RUN.on) return; BOT_RUN.deaths = (BOT_RUN.dea
 let TIP_hold = 0;   // game.real until which tips wait (a boss's roar and name card, a boss's fall)
 /** tip id (its save key) shows text once per save: a string, or a function that makes it (made only when it shows) */
 function tip(id, text, color = '#bff6ff', dur = 5) {
-  const h = ED.hero; if (!h || ED.demo || (h.bot && !ED.demo && BOT_RUN.on) || !h.alive || h.dead) return;   // (a tip put off is not spent: it can come later)
+  const h = ED.hero; if (!h || ED.demo || HUB.active || (h.bot && !ED.demo && BOT_RUN.on) || !h.alive || h.dead) return;   // (a tip put off is not spent: it can come later; none in a 52in1 round)
   h.tips = h.tips || []; if (h.tips.includes(id)) return;
   // a boss that just fell holds them too: its kill hands out the level-ups (and their tip) before 'bossDown' is heard
   const B = ED.boss, fell = B && !B.alive ? 3 - (game.real - (B._tipFellAt || (B._tipFellAt = game.real))) : 0;
@@ -50844,18 +51976,232 @@ if (DS) game.hook('input', dt => {
   if (kr !== DSX.r2) { DSX.r2 = kr; DS.trigger('right', r2); }
 });
 
+/* =============================================================================
+ * THE 52in1 ROUND: Emberdeep in a session of 52in1's hub (docs/HANDOFF-52IN1.md, Part C; the module is
+ * engine/modules/hub.js, E.Hub, and HUB is this page's session, joined in 00-core.js: inert outside a round)
+ * The race is the Descent: depth 1 down to the Cinder King (ROUND_TO), his fall the finish, result({ time }), lower
+ * winning; at time-up result({ score }), the depth x 1000 and the depth's progress, sent by E.Hub from hubFinal. Every
+ * seat starts the same: the Wanderer at ROUND_HERO, on the same depths (the round's seed in every depth's: ED.seedTag),
+ * each start built from the round's own numbers (hubSeeded), so what came before (the boot, the frames drawn while it
+ * waited) changes nothing. The world waits for GO (hubGate); a fall rises at the depth's entrance ROUND_RISE seconds
+ * later on the wall clock, the round's clock running, with the potions he had (hubFallen); once this copy is done its
+ * presses that act in the world are dropped (hubLevel: the camera, the sound, the HUD and the panels' keys stay). Nothing leaves the round (HUB.active guards UI.open's pause, death and
+ * Settings, saveGame, tip, the touch bar's Menu and Portal, ?mechs; descend once the round is done).
+ * Its words are lines (98-hub.lines.json: round.*). DESIGN.md, Sessions (52in1); TUNING.md, The round.
+ * Test flags (D158): ?hubtest=round&seed=S plays a round offline (E.Hub's local round), bot turns the autopilot on at
+ * GO; ?hubgoal=N ends the Descent at depth N (a depth with no boss finishes at its waystone).
+ * ============================================================================= */
+const ROUND_TO = 5, ROUND_RISE = 3, ROUND_HERO = { character: 'wanderer', level: 1 };   // (measured: TUNING.md, The round)
+const ROUND_DONE_ACTS = SLOT_ACTS.concat(['dodge', 'potion', 'interact']);   // the presses dropped once this copy is done (those that act in the world)
+const HUB_TEST = new Set((qs.get('hubtest') || '').split(',').filter(Boolean)), HUB_GOAL = (+qs.get('hubgoal') | 0) > 0 ? +qs.get('hubgoal') | 0 : ROUND_TO;
+const HUB_WAIT = HUB.active;   // the page opened in a session: it waits in the hub scene for the welcome
+/** ?hubtest=round&seed=S: a round played offline (E.Hub's local round: the welcome at once, the start .5 s after ready,
+ *  the limit the hub would give, 1.5 x hub:session-minutes), else null. 00-core.js's join calls it before this file's
+ *  consts are set: it reads only qs and the head */
+function hubLocal() {
+  if (!(qs.get('hubtest') || '').split(',').includes('round')) return null;
+  const el = typeof document !== 'undefined' && document.querySelector ? document.querySelector('meta[name="hub:session-minutes"]') : null, mins = el ? +el.getAttribute('content') : 0;
+  return { seed: (+qs.get('seed') || 0) >>> 0, mode: 'parallel', limit: mins > 0 ? Math.min(900, mins * 90) : 300 };
+}
+/** fn() with the round's own numbers: Math.random is HUB.rng('build:' + label) and the combat rolls (rnd) start again
+ *  from HUB.seedOf('rnd:' + label) while it runs (Math.random put back after), so every copy builds the same start
+ *  whatever it drew before; outside a round, fn() */
+function hubSeeded(label, fn) {
+  if (!ED.round) return fn();
+  const was = Math.random; Math.random = HUB.rng('build:' + label); rnd.reseed(HUB.seedOf('rnd:' + label));
+  try { return fn(); } finally { Math.random = was; }
+}
+/** the round's hero: a new one of ROUND_HERO's character, raised to its level, its points spent as the autopilot spends
+ *  them (a fresh hero's one skill point too: the clock runs, and slot 1 is the first skill; under hubSeeded, the same
+ *  kit on every copy), full life and potions */
+function hubHero() {
+  const h = newHero(ROUND_HERO.character), lv = ROUND_HERO.level || 1;
+  for (; h.level < lv; h.level++) { h.pts.skill += TUNE.skillPts; h.pts.passive += TUNE.passivePts; }
+  botManage(h);
+  computeStats(h); h.hp = h.maxHp; h.ember = h.maxEmber; h.potions = h.maxPotions;
+  return h;
+}
+/** the welcome: the round's state, its depths' seed, its hero, then depth 1 (a go in the boot waits for it to end); null,
+ *  no hub after all (the client stood alone after 10 s): Emberdeep as on its own, from its title */
+function hubJoined(info) {
+  if (!info) { if (HUB_WAIT) game.go('title'); return; }
+  ED.round = { seed: HUB.seed, done: false, timeUp: false, at: 0, stop: 0, game: 0, falls: 0, kills: 0, foes0: 1, best: 0, cd: 0, fp: null, fps: {}, boss: !!(PLAN[HUB_GOAL] && PLAN[HUB_GOAL].boss) };
+  ED.seedTag = HUB.seedOf('depths') + ':';
+  CHAR.selected = ROUND_HERO.character;
+  ED.hero = hubSeeded('hero', hubHero);
+  game.go('level', { depth: 1, round: true }, { fade: 0 });
+}
+HUB.joined.then(hubJoined).catch(e => { HUB.fail(String((e && e.message) || e)); game.fail('98-hub.js hubJoined', e); });   // (a copy that cannot start its round: the hub skips it)
+/** the dark wait for the welcome: nothing drawn, nothing drawn from Math.random */
+const hubScene = { enter() { ED.mode = 'hub'; }, update() {}, draw() {} };
+/** the level scene in a round (S0 is levelScene): each depth's start built under hubSeeded, the world held until GO,
+ *  no town portal, a fall that rises; once this copy is done, the presses that act in the world dropped */
+function hubLevel(S0) {
+  return Object.assign({}, S0, {
+    enter(o = {}) {
+      if (!ED.round) return S0.enter(o);
+      hubSeeded('depth:' + (o.depth || 1), () => S0.enter(o));
+      if (o.round && (HUB.phase === 'card' || HUB.phase === 'joining')) A.stopMusic(0);   // (the hub's card is quiet: the song comes with the 3-2-1)
+    },
+    update(dt) {
+      if (!ED.round) return S0.update(dt);
+      if (hubGate(dt)) return;
+      const R0 = ED.round, inp = game.input;
+      inp.suppress('portal');   // (no way home: T, R3 and the d-pad's down open no portal)
+      if (R0.done) for (const a of ROUND_DONE_ACTS) inp.suppress(a);   // (the result is sent: no skill, dodge, potion or use; Esc still closes a panel)
+      S0.update(dt); hubFallen();
+      const L0 = ED.L, h = ED.hero; R0.game += dt;
+      if (R0.done && L0 && L0.leaving && L0.exit && h && Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) < 12) UI.prompt = null;   // (a waystone that takes him nowhere says nothing)
+    }
+  });
+}
+/** true while the world waits: the hub's card and the 3-2-1 (HUB.now < 0), and after the end. The hero breathes, the
+ *  notices run on, the depth's card waits whole until the 3-2-1 (the hub's card lasts as long as it does), each second
+ *  of the 3-2-1 ticks (E.Hub drops every press meanwhile) */
+function hubGate(dt) {
+  if (HUB.now >= 0 && !HUB.ended) return false;
+  const h = ED.hero, R0 = ED.round, n = Math.ceil(-HUB.now);
+  updateUI(dt);
+  if ((HUB.phase === 'card' || HUB.phase === 'joining') && UI.card) UI.cardT = Math.max(UI.cardT, UI.card.dur - .34);   // (shown whole: its fade-in is the first third of a second)
+  if (h && h.rig) h.rig.update(dt, { x: h.x, y: h.y, z: h.z, facing: h.facing });
+  if (HUB.phase === 'countdown' && n <= 3 && n !== R0.cd) { R0.cd = n; sfx('blip'); }
+  return true;
+}
+/** a fall: no death panel (UI.open refuses it); the world runs on, and ROUND_RISE seconds after it on the wall clock (the
+ *  death's slow motion stretches game time), once a rig that tracks its fall has landed, he drops in at the entrance with
+ *  full life, the potions he had (a fall refills none: never cheaper than a retreat) and 2 s of grace. The depth stays as
+ *  it is, a boss's wounds too: a fall costs the time and the potions, never the gold or the gear (a boss that mended at
+ *  each fall left the autopilot falling for good: TUNING.md, The round) */
+function hubFallen() {
+  const h = ED.hero, L0 = ED.L, R0 = ED.round;
+  if (!h || !h.dead || !L0 || ED.mode !== 'level' || wallClock() - (h.deadAt || 0) < ROUND_RISE || (h.rig && h.rig.fall < .95)) return;
+  const pots = h.potions; reviveHero(h); h.potions = Math.min(pots, h.maxPotions); h.x = L0.start.x; h.y = L0.start.y; h.vx = h.vy = 0;
+  if (h.deathZ) { game.setZoom(h.deathZ); h.deathZ = 0; }   // (the fall's push-in let go)
+  dropIn(h, 90); h.inv = 2; R0.falls++; game.cam.snap = true;
+  const B = ED.boss; if (B && B.alive && B.woke) A.music((B.bossDef && B.bossDef.music) || 'boss'); else playSong(L0.theme.music || 'deep');
+}
+/** the finish (the King's fall, or the waystone of a goal depth with no boss): the result, the hero untouchable, and on
+ *  a boss depth its waystone goes nowhere and wakes with no word (descend() goes no deeper once the round is done) */
+function hubFinish() {
+  const R0 = ED.round, h = ED.hero, L0 = ED.L;
+  R0.done = true; R0.at = R0.stop = HUB.now;
+  HUB.result({ time: R0.at, stats: hubStats(), awards: hubAwards() });
+  if (h) h.inv = 1e9;
+  if (L0 && L0.rec && L0.rec.boss) { L0.leaving = true; if (L0.exit) L0.exit.open = true; }   // (open already: levelScene says nothing of a waystone waking)
+}
+/** the round's progress: { score, label }, depth-dominant and never falling ((depth - 1) x 1000 + the depth's share:
+ *  a boss depth 100 + 800 x the boss's life taken, 900 once it is down; any other 800 x its foes slain), the label
+ *  "Depth 3 · 41 kills" */
+function hubScore() {
+  const R0 = ED.round; if (!R0) return { score: 0 };
+  const d = Math.max(1, ED.depth || 1), L0 = ED.L, B = ED.boss, boss = L0 && L0.rec && L0.rec.boss;
+  const within = !boss ? 800 * Math.min(1, (ED.stats.kills || 0) / Math.max(1, R0.foes0)) : !B || !B.alive || (R0.done && !R0.timeUp) ? 900 : 100 + 800 * clamp(1 - B.hp / B.maxHp, 0, 1);
+  R0.best = Math.max(R0.best, Math.round((d - 1) * 1000 + within));
+  return { score: R0.best, label: TX('round.progress', { depth: NUM(d), count: R0.kills }) };
+}
+/** the outcome at time-up (E.Hub sends it when nothing was): the score and the stats */
+function hubFinal() { return { score: hubScore().score, stats: hubStats() }; }
+/** the result's stats, named in the player's language: depth, kills, falls, level */
+function hubStats() {
+  const R0 = ED.round, h = ED.hero, s = {};
+  s[TX('round.stat.depth')] = ED.depth; s[TX('round.stat.kills')] = R0 ? R0.kills : 0; s[TX('round.stat.falls')] = R0 ? R0.falls : 0; s[TX('round.stat.level')] = h ? h.level : 1;
+  return s;
+}
+/** the finish's awards: Kingslayer for the King's fall, Unbroken when it came without a fall */
+function hubAwards() {
+  const R0 = ED.round; if (!R0 || !R0.boss) return [];
+  const out = [{ id: HUB.me, title: TX('round.award.king'), detail: TX('round.award.king.detail') }];
+  if (!R0.falls) out.push({ id: HUB.me, title: TX('round.award.unbroken'), detail: TX('round.award.unbroken.detail') });
+  return out;
+}
+/** a depth's start as a number (FNV-1a of its JSON): the map's cells and tags, the foes (kind, place, life, elite,
+ *  affixes) and the drops, sorted; with hero, his place, level, life, gear and slots. The same on every copy of a round */
+function hubFingerprint(hero = true) {
+  const L0 = ED.L, h = ED.hero; if (!L0 || !L0.cells) return null;
+  const foes = ED.foes.map(m => [m.kind, m.x | 0, m.y | 0, m.maxHp | 0, m.elite | 0, (m.affixes || []).join('+')].join(',')).sort();
+  const drops = ED.drops.map(d => [d.kind, d.x | 0, d.y | 0, d.item ? d.item.base + ':' + d.item.rarity : d.n | 0].join(',')).sort();
+  const o = { depth: L0.depth, seed: L0.rec && L0.rec.seed, cells: Array.from(L0.cells), tags: L0.tags, foes, drops };
+  if (hero && h) o.hero = [h.x | 0, h.y | 0, h.level, h.maxHp | 0, Object.keys(h.gear).sort().map(k => k + ':' + (h.gear[k] ? h.gear[k].base : '')), h.slots];
+  return hashStr(JSON.stringify(o)).toString(16);
+}
+/** this copy's frame for the others (a ghost race, Part D): none in parallel */
+function hubFrame() { return null; }
+/** a round's time as m:ss.t (5:42.3), in the player's digits and decimal mark */
+const hubClock = s => { const t = Math.max(0, Math.floor(s * 10 + 1e-6)); return NUM(Math.floor(t / 600)) + ':' + E.lang.num((t % 600) / 10, { minimumIntegerDigits: 2, minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }); };
+/** the round's HUD over the world: the clock, the 3-2-1 and GO, a rise's count, the seats' chips, the banner once this
+ *  copy is done (in the HUD's frame, under the panels) */
+function hubDraw(r) { r.overlay(g => { const f = HUD_in(g, r); try { hubHud(g, f); } finally { HUD_out(g); } }); }
+function hubHud(g, r) {
+  const R0 = ED.round, h = ED.hero, now = HUB.now, W = r.W, H = r.H, cx = Math.round(W / 2), B = ED.boss, O = { align: 'center', shadow: '#05040a', outline: '#0c0818' };
+  const top = 8 + HUD_under() + (B && B.alive && !B.dormant ? 20 : 0);
+  // the 3-2-1, then GO for most of a second
+  const big = (s, c, d) => { let k = 6; while (k > 2 && E.font.width(s, { scale: k }) > W - 16) k--; E.font.title(g, s, cx, Math.round(H * .56), { scale: k, colors: c, outline: '#1a0c10', depth: Math.ceil(k / 2), depthColor: d, align: 'center' }); };
+  if (HUB.phase === 'countdown' && now < 0 && now > -3.5) big(NUM(Math.ceil(-now)), ['#fff6c8', '#ffd36a', '#e07a2a'], '#6a2a1a');
+  else if (now >= 0 && now < .8) big(CAPS(TX('round.go')), ['#e8fff0', '#8fe3a0', '#2a9a5a'], '#14402a');
+  // the clock: the round's time (frozen once done), in the last minute the time left ("0:59.3 left"), amber
+  if (now >= 0) {
+    const left = HUB.limit - now, last = HUB.limit > 0 && left <= 60 && !R0.done;
+    E.font.text(g, last ? CAPS(TX('round.left', { time: hubClock(left) })) : hubClock(R0.done ? R0.stop : now), cx, top, last ? '#ffb347' : '#fff2c4', O);
+  }
+  // one chip a seat (with others in the round): its colour, its name from the hub (text, never HTML), greyed once gone;
+  // in the gap the boss bar keeps, between the place's name (top left: UI.hudLeftW) and the minimap. A row that does not
+  // fit takes the tiny font, then shorter names, then two rows
+  const P = HUB.players;
+  if (P.length > 1) {
+    const lx = 5 + (UI.hudLeftW || 0) + 6, rx = W - 84, room = rx - lx;
+    const lay = (font, cut) => P.map(p => { const s = [...String(p.name)].slice(0, cut).join(''); return { p, s, w: 9 + E.font.width(s, font) }; }), wide = row => row.reduce((a, c) => a + c.w, -3);
+    let font = {}, chips = lay(font, 12);
+    if (wide(chips) > room) { font = { font: 'tiny' }; for (const cut of [12, 8, 6]) if (wide(chips = lay(font, cut)) <= room) break; }
+    const half = Math.ceil(chips.length / 2), rows = wide(chips) <= room ? [chips] : [chips.slice(0, half), chips.slice(half)], tiny = !!font.font, lh = E.font.lineHeight(font) + 1;
+    rows.forEach((row, i) => {
+      let x = Math.round(clamp(cx - wide(row) / 2, lx, Math.max(lx, rx - wide(row)))); const y = top + 11 + i * lh;
+      for (const { p, s, w } of row) {
+        const gone = !!p.left;
+        px.rect(g, x, y + (tiny ? 1 : 2), 4, 4, gone ? '#4a4558' : p.color || '#c8c0d8');
+        E.font.text(g, s, x + 6, y, gone ? '#6a6478' : p.id === HUB.me ? '#ffffff' : '#c8c0d8', Object.assign({ shadow: '#05040a', outline: false }, font));
+        x += w;
+      }
+    });
+  }
+  // a fall: the count to the rise
+  if (h && h.dead && !R0.done) { const n = Math.ceil(ROUND_RISE - (wallClock() - (h.deadAt || 0))); if (n > 0) E.font.text(g, CAPS(TX('round.rising', { count: n })), cx, Math.round(H * .3), '#ffd36a', O); }
+  // this copy is done: how it ended, the time, and that the others still play
+  if (R0.done) {
+    const parts = R0.timeUp ? [CAPS(TX('round.time')), CAPS(TX('round.depth', { depth: NUM(ED.depth) }))]
+      : [CAPS(R0.boss ? TX('round.finished') : TX('round.finished_depth', { depth: NUM(ED.depth) })), hubClock(R0.at)].concat(P.filter(p => !p.left).length > 1 && !HUB.ended ? [CAPS(TX('round.waiting'))] : []);
+    const one = parts.join('  •  '), rows = E.font.width(one) <= W - 12 ? [one] : parts, y = Math.round(H * .3), lh = E.font.lineHeight();
+    px.blend(g, .7, 'normal', () => px.rect(g, 0, y - 4, W, rows.length * lh + 7, '#05040a'));
+    rows.forEach((s, i) => E.font.text(g, s, cx, y + i * lh, '#ffd36a', O));
+  }
+}
+// the round's listeners (scope 'global': BUS.clear('level') runs at every depth's enter)
+BUS.on('levelStart', e => {
+  const R0 = ED.round; if (!R0) return;
+  R0.foes0 = Math.max(1, ED.foes.filter(m => m.alive && m.team === 'foe').length);
+  R0.fps[e.L.depth] = hubFingerprint(false);
+  if (!R0.fp) { R0.fp = hubFingerprint(true); HUB.ready(); }   // the first depth is built: ready, with no key (the boot and the scenes run on the page's frames, so a page hidden from its load readies once it is first shown)
+});
+BUS.on('kill', e => { if (ED.round && e.tgt && e.tgt.team === 'foe') ED.round.kills++; });
+BUS.on('bossDown', () => { if (ED.round && !ED.round.done && ED.depth === HUB_GOAL) hubFinish(); });
+BUS.on('levelClear', e => { if (ED.round && !ED.round.done && ED.depth === HUB_GOAL && !(e.L.rec && e.L.rec.boss)) hubFinish(); });
+BUS.on('draw', e => { if (ED.round && !UI.hideHud) hubDraw(e.r); });
+HUB.on('start', () => { if (ED.mode === 'level' && ED.L) playSong(ED.L.theme.music || 'deep'); });
+HUB.on('play', () => { if (!ED.round) return; sfx('chime'); if (HUB_TEST.has('bot')) botOn(ED.hero, true); });
+HUB.on('time-up', () => { const R0 = ED.round; if (R0 && !R0.done) { R0.done = true; R0.timeUp = true; R0.stop = Math.min(HUB.now, HUB.limit || HUB.now); if (ED.hero) ED.hero.inv = 1e9; } });
+
 /* ---------- START: powers listen, the title (or a deep link: #town, #museum, #workshop, #quarter, #check, #at/<key>, a
  * page's way home #<its id>, the hall's old addresses, #depth-7, #proving, #gallery, #gallery/bestiary/husk) ---------- */
 // the head's theme-color is the catalogue's (Emberdeep's ember orange, the glow of its cabinet on 52in1, which reads it from
 // the file: D150); outside 52in1 the page's own bar stays the game's black, as before (a phone's browser, its home-screen app)
 if (!window.AIHubSettings && typeof document !== 'undefined' && typeof document.querySelector === 'function') { const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#05040a'); }
 installPowers();
-const scenes = { title: titleScene, town: townScene, level: levelScene, proving: provingScene, gallery: galleryScene };
+// in a 52in1 round (98-hub.js) the page waits in the hub scene for the welcome, then plays the round's level scene
+const scenes = { title: titleScene, town: townScene, level: HUB.active ? hubLevel(levelScene) : levelScene, proving: provingScene, gallery: galleryScene, hub: hubScene };
 game.views = VIEW_IDS.slice();
 // the Waystone Hall's addresses (the play file's home until v0.121.0, D139), so a bookmark keeps working: its hall the
 // town, its Gate Emberdeep's exhibit, its Board and a note on it the Notice Board's inbox and that note, its wings the house
 const HALL_TO = h => h === 'hall' ? 'town' : h === 'gate' ? 'at/line/emberdeep' : h === 'board' ? 'check' : h.startsWith('board/') ? 'at/check/' + h.slice(6) : h === 'wing/road' ? 'museum' : h.startsWith('wing/') ? 'workshop' : h;
-const link = HALL_TO((location.hash || '').slice(1)), dm = /^depth-(\d+)$/.exec(link), gm = /^gallery(?:\/([\w-]+)(?:\/([\w:.-]+))?)?$/.exec(link);
+const link = HUB.active ? '' : HALL_TO((location.hash || '').slice(1)), dm = /^depth-(\d+)$/.exec(link), gm = /^gallery(?:\/([\w-]+)(?:\/([\w:.-]+))?)?$/.exec(link);
 const room = TOWN.inside && Object.hasOwn(TOWN.inside, link) && !TOWN.inside[link].hidden ? link : null;   // a house of the Lantern Quarter (57-quarter.js): just inside its door
 const spot = !room && !dm && !gm && link !== 'town' && link !== 'proving' && TOWN.route ? TOWN.route(link) : null;   // a place of the quarter: #quarter, #at/<key>, a page's way home (57-quarter.js)
 if (link === 'town' || room || spot || dm || link === 'proving' || gm) { ED.hero = loadHeroOrNew(); }
@@ -50866,10 +52212,12 @@ if (OPT.pixels) applyPixels();   // Settings > Graphics > Pixel size (Large, the
    with lines of its own while it runs (99-start.lines.json: start.boot.*; DESIGN.md, Words) */
 const EMBER_LINES = [TX('start.boot.line_1'), TX('start.boot.line_2'), TX('start.boot.line_3'), TX('start.boot.line_4'), TX('start.boot.line_5'),
   TX('start.boot.line_6'), TX('start.boot.line_7'), TX('start.boot.line_8'), TX('start.boot.line_9', { depth: E.lang.num(2000) }), TX('start.boot.line_10')];
-game.start({ scenes, scene: link === 'town' || room || spot ? 'town' : dm ? 'level' : link === 'proving' ? 'proving' : gm ? 'gallery' : 'title', data: dm ? { depth: +dm[1] } : link === 'town' ? { arrive: 'waystone' } : room ? { inside: room } : spot || (gm && gm[1] ? { reel: gm[1], item: gm[2] } : undefined),
+game.start({ scenes, scene: HUB.active ? 'hub' : link === 'town' || room || spot ? 'town' : dm ? 'level' : link === 'proving' ? 'proving' : gm ? 'gallery' : 'title', data: HUB.active ? undefined : dm ? { depth: +dm[1] } : link === 'town' ? { arrive: 'waystone' } : room ? { inside: room } : spot || (gm && gm[1] ? { reel: gm[1], item: gm[2] } : undefined),
   boot: { title: 'EMBERDEEP' /* not words: the game's name, shown alone */, version: ED.version, accent: '#ff9a4a', messages: EMBER_LINES, steps: [
     [TX('start.boot.reach'), () => { for (const id in REG.archetypes) measureAttacks(REG.archetypes[id]); }],
-    [TX('start.boot.compose', { depth: NUM(PLANNED) }), () => comboAt(PLANNED + 200)]] } });
+    [TX('start.boot.compose', { depth: NUM(PLANNED) }), () => comboAt(PLANNED + 200)]].slice(0, HUB.active ? 1 : 2) } });   // (a round's Descent ends at depth 5: nothing past 15 to compose)
+// a boot that failed in a 52in1 round tells the hub, which skips this copy (AIHub.fail)
+game.booted.then(g => { if (g.bootError) HUB.fail(String(g.bootError.message || g.bootError)); }).catch(e => HUB.fail(String((e && e.message) || e)));
 /* the game's own handle for the engine's tools: tools/check.mjs prints snapshot(), tools/replay.mjs logs it at the end */
 game.debug = {
   snapshot() {
@@ -50881,7 +52229,8 @@ game.debug = {
   teleport(x, y) { const h = ED.hero; if (!h) return; h.x = x; h.y = y; h.vx = h.vy = 0; game.cam.snap = true; }
 };
 /* a handle for tools, tests and the curious: window.__ed */
-window.__ed = { TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR, CHARACTERS, CodexRig, charRig, checkRig, CHAR_STATES, CHAR_VIEWS, LOT_dollRig, characterSaveKey, characterOf, selectCharacter, useSlot, skillCtx, skillRank, startGame, loadHeroOrNew, dressHero, reviveHero, game, ED, REG, UI, DIFF, OPT, CONTROL, DEV, actionLabel, applyControls, devTravel, devStep, devSpawn, menuGo, chooseView, resetCamera, applyPixels, BUS, FX, SLOW, slowMo, levelCardInfo, comboAt, spawnMonster, spawnPack, spawnBoss, makeItem, equip, recipe, buildLevel, descend, goTown, TOWN, saveGame, newHero, computeStats, gainXp, dealDamage, heroHit, RNG, GAL, galItems, galOpen, galReset, bot: on => botOn(ED.hero, on !== false), botRun, BOT_RUN };
+window.__ed = { TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR, CHARACTERS, CodexRig, charRig, checkRig, CHAR_STATES, CHAR_VIEWS, LOT_dollRig, characterSaveKey, characterOf, selectCharacter, useSlot, skillCtx, skillRank, startGame, loadHeroOrNew, dressHero, reviveHero, game, ED, REG, UI, DIFF, OPT, CONTROL, DEV, actionLabel, applyControls, devTravel, devStep, devSpawn, menuGo, chooseView, resetCamera, applyPixels, BUS, FX, SLOW, slowMo, levelCardInfo, comboAt, spawnMonster, spawnPack, spawnBoss, makeItem, equip, recipe, buildLevel, descend, goTown, TOWN, saveGame, newHero, computeStats, gainXp, dealDamage, heroHit, RNG, GAL, galItems, galOpen, galReset, bot: on => botOn(ED.hero, on !== false), botRun, BOT_RUN,
+  HUB, hub: { fingerprint: hubFingerprint, frame: hubFrame, score: hubScore, stats: hubStats, seeded: hubSeeded } };
 })();
 
 </script>

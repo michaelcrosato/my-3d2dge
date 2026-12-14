@@ -1947,6 +1947,16 @@ async function hubs(ed) {
       JSON.stringify({ ends, musics, muted: A.muted, held: game.input.held.size, stops, after: P.posts.length - n, ended: S.ended }));
     done(P);
   }
+  // 12b. an end that comes while the game's boot still runs: the boot starts the loop as it ends, so game.stop() again then
+  {
+    const P = hubPage(ed), game = new P.E.Game({ headless: true }); let stops = 0, rel = null; const stop = game.stop.bind(game); game.stop = () => (stops++, stop());
+    game.start({ scenes: { a: { update() {}, draw() {} } }, scene: 'a', boot: { steps: [['wait', () => new Promise(r => { rel = r; })]] } });
+    P.E.Hub.join({ game }); P.welcome(); await P.wait(10);
+    P.hub('end', { reason: 'void' }); const before = { stops, scene: game.sceneName }; rel(); await P.wait(10);
+    check(name('an end during the boot: game.stop() at once and again once the boot has started the loop'), before.stops === 1 && !before.scene && stops === 2 && game.sceneName === 'a',
+      JSON.stringify({ before, stops, scene: game.sceneName }));
+    done(P);
+  }
   // 13. the stream: 30 frames a second in ghost at 24, 30, 60, 120 and 144 Hz, and across a 300 ms stall; none in
   // parallel or moments; nothing refused, no client warning (the agent edition on its fallback timer)
   {

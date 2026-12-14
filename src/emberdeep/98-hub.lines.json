@@ -1,0 +1,52 @@
+{
+  "lines": {
+    "round.progress": { "one": "Depth {depth} · {count} kill", "other": "Depth {depth} · {count} kills" },
+    "round.go": "Go",
+    "round.rising": { "one": "Rising in {count}", "other": "Rising in {count}" },
+    "round.finished": "The Cinder King falls",
+    "round.finished_depth": "Depth {depth} cleared",
+    "round.waiting": "Waiting for the others",
+    "round.time": "Time's up",
+    "round.depth": "Depth {depth}",
+    "round.left": "{time} left",
+    "round.stat.depth": "Depth",
+    "round.stat.kills": "Kills",
+    "round.stat.falls": "Falls",
+    "round.stat.level": "Level",
+    "round.award.king": "Kingslayer",
+    "round.award.king.detail": "Slew the Cinder King",
+    "round.award.unbroken": "Unbroken",
+    "round.award.unbroken.detail": "Slew the King without a single fall"
+  },
+  "notes": {
+    "round.progress": "In an online race on 52in1 (several players, each on their own device, racing down the same depths): the line the site's scoreboard shows beside this player while the race runs, how far down they are and how many monsters they have slain. {depth} is a number (which depth: 3), {count} the monsters slain. Very little room.",
+    "round.go": "In an online race: shown huge in capitals after the countdown 3, 2, 1, the moment the race starts and the players may move. A starter's order.",
+    "round.rising": "In an online race: shown in capitals while the fallen hero lies dead, before he rises again at the depth's entrance by himself; {count} is the seconds left (3, 2, 1).",
+    "round.finished": "In an online race: shown in capitals on a band across the screen when this player has slain the Cinder King, the race's goal (the boss at the bottom of the fifth depth), followed by their time and, if others still race, round.waiting.",
+    "round.finished_depth": "In an online race whose goal is a depth's way down rather than a boss (a shorter race): shown in capitals when this player has taken it, followed by their time. {depth} is a number (which depth).",
+    "round.waiting": "In an online race: shown in capitals after this player's finish while the other players still race: the race ends for everyone when they finish or the time runs out.",
+    "round.time": "In an online race: shown in capitals on a band across the screen when the race's time has run out before this player finished, followed by round.depth (how far they got). Short, like a referee's call.",
+    "round.depth": "In an online race, after round.time: how far down this player got when the time ran out. {depth} is a number (which depth).",
+    "round.left": "In an online race: the race's clock at the top of the screen in its last minute, in capitals, counting down the time that remains before the race ends for everyone. {time} is the time left (0:59.3: minutes, seconds and tenths). Little room.",
+    "round.stat.depth": "The name of a number shown with this player's result on 52in1's results screen after an online race: the depth they reached.",
+    "round.stat.kills": "The name of a number shown with this player's result on 52in1's results screen after an online race: the monsters they slew.",
+    "round.stat.falls": "The name of a number shown with this player's result on 52in1's results screen after an online race: how many times their hero died and rose again.",
+    "round.stat.level": "The name of a number shown with this player's result on 52in1's results screen after an online race: their hero's level (experience).",
+    "round.award.king": "An award's title on 52in1's results screen after an online race, given to a player who slew the Cinder King (the race's goal, a boss). A short title, like a medal's name.",
+    "round.award.king.detail": "The line under round.award.king on the results screen: what the award was given for.",
+    "round.award.unbroken": "An award's title on 52in1's results screen after an online race, given to a player who slew the Cinder King without their hero dying once in the whole race. A short title, like a medal's name.",
+    "round.award.unbroken.detail": "The line under round.award.unbroken on the results screen: what the award was given for."
+  },
+  "max": {
+    "round.progress": 24,
+    "round.stat.depth": 16,
+    "round.stat.kills": 16,
+    "round.stat.falls": 16,
+    "round.stat.level": 16,
+    "round.award.king": 24,
+    "round.award.king.detail": 40,
+    "round.award.unbroken": 24,
+    "round.award.unbroken.detail": 40,
+    "round.left": 16
+  }
+}

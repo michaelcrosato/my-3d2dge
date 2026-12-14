@@ -3197,3 +3197,115 @@ An entry:
   stay in Latin letters beside the same name spelled by sound in the talk.
 - **Answered:** a reversible call (a revert undoes it); flagged in the pull request
 - **Landed in:** v0.146.0
+
+## D156 · 2026-12-14 · Emberdeep's 52in1 round: the Descent, its rules and its score
+
+- **Principle:** the plan's C4 and C5 (the owner's brief); the standard (AI Hub Session Protocol v1: one result,
+  progress each second, nothing that leaves the round); Emberdeep's own rules bent only inside a round
+- **Call:**
+  - In a session (`HUB.active`, `src/emberdeep/98-hub.js`) the page opens straight into the round: no title, quarter,
+    deep link or save; a dark wait (the `hub` scene) until the welcome, then depth 1, the hero on its rune circle (no
+    drop-in), ready sent once the depth is built, with no key (the boot and the scenes run on the page's frames, so a page
+    hidden from its load readies when it is first shown). Every seat plays the Wanderer at `ROUND_HERO` (`{ level: 1 }`:
+    a fresh hero, its one skill point spent as the autopilot spends it, the same on every copy, since the clock runs and
+    no tip says K) with the defaults (the client's storage is empty).
+  - The race is the Descent: depth 1 to the Cinder King (`ROUND_TO` 5), his fall the finish, `result({ time })` on
+    the hub's clock, lower winning, with stats (depth, kills, falls, level) and awards (Kingslayer; Unbroken with no
+    fall). At time-up E.Hub sends `hubFinal`'s score: `(depth - 1) x 1000` and the depth's share (a boss depth 100 +
+    800 x the King's life taken, 900 once he is down; any other depth 800 x its foes slain), a running maximum, with
+    progress each second labelled "Depth 3 · 41 kills" (a line).
+  - The world waits for GO (`hubGate`: the hub's card and the 3-2-1, E.Hub dropping every press, held keys kept; the
+    depth's card waits whole through the hub's card, so its rule is read in the 3-2-1) and stops at the end. Once this
+    copy is done (its result, or time-up) `hubLevel` drops the presses that act in the world (skills, dodge, potion,
+    use), not E.Hub's `lockAfterResult`, which drops every press: the sound, the HUD, the camera and Esc on an open panel
+    still answer while the others race. A fall opens no death panel: the world runs on, and `ROUND_RISE` (3) seconds
+    later on the wall clock (the death's slow motion stretches game time, as `deathPanelDue` knows), once a rig that
+    tracks its fall has landed, he drops in at the depth's entrance with full life, the potions he had and 2 s of grace;
+    the depth stays as it is, a boss's wounds too: a fall costs time and potions, never gold or gear. (The first rule
+    refilled his potions: C-2's review found a fall cheaper than a retreat, and a rusher beating the King on 12 seeds of
+    12, by attrition, about two minutes ahead of the farmer. A boss that also mended a share of its life at each fall was measured and dropped:
+    a tenth left 5 farmers and 6 rushers of 12 falling at the King for good, the autopilot's lives each taking less than
+    the King mended; TUNING.md, The round.)
+  - Nothing leaves the round: `UI.open` refuses the pause, the death panel and Settings while `HUB.active` (so Esc,
+    Options, a lost focus and a hidden page open nothing), `saveGame` saves nothing, `tip` shows none, the touch bar has
+    no Menu or Portal, `?mechs` adds nothing, the portal action is suppressed, and once this copy is done `descend` goes
+    no deeper: the King's waystone, kept (runtime spawners still read `L0.exit`, so it is not set to null as the design
+    had it), takes him nowhere and is awake at once, so nothing announces it. The bag, skills, passives and map stay,
+    modal: the world waits under them, the hub's clock does not (the player's own cost; a shared world, Part J, must
+    change it). One clock shows, the round's: the HUD's depth clock gives way to it, and a depth cleared in a round
+    claims no best (the hero is new). A welcome that throws, or a boot that fails, calls `HUB.fail`, so the hub skips the
+    copy at once; the engine's failure screen offers no Try again in a session (a page in the hub never reloads).
+  - The length was measured (`node tools/ed-hub-test.mjs --measure`, and `--rush`; TUNING.md, The round), under the
+    fall's rule above, 12 seeds each: the farming autopilot's median 9:04, slowest 11:10; the rushing one's median 7:07,
+    slowest 12:06, faster on 7 seeds of 12. That passes both of the design's triggers (its 4.4), and both were passed
+    knowingly: a median past about eight minutes was to start the hero stronger, but `ROUND_HERO` stays a fresh
+    level-1 Wanderer and `ROUND_TO` 5, since a stronger start would shorten the race by blunting its choice (the levels a
+    farmer earns are what a rusher gives up); and the median x 1.2 (10.9) was to set `hub:session-minutes`, which the hub's
+    cap holds to **10** (its limit 15 minutes: a third over the farmer's slowest run, a quarter over the rusher's; the
+    headroom is a human's time in the modal panels, which the autopilot never opens). C-2's first measurement, under the
+    first fall rule (a full refill), had a median of 8:29, past the trigger already, and the caller set 9 (a limit a third
+    over its slowest run, 10:08); with the fall's cost that reason no longer held (12:06 against 13.5). Back to 9 is a
+    one-line change to the head, if the owner wants the shorter listing.
+- **Why:** the plan's race in the standard's terms: a time when he finishes, a score that never falls and is led by the
+  depth when the time runs out, and no screen, save or page that could take a player out of a round the hub runs on
+  every device at once. The wall clock for the rise because the hub's clock is wall time.
+- **Answered:** the plan's C4 and C5; the design's defaults for its open questions 1 to 4 (the Descent to depth 5, a
+  level-1 hero, no pause at all, no tips in the whole round), taken and logged here; reversible
+- **Landed in:** v0.147.0
+
+## D157 · 2026-12-14 · A round's start is built under a scoped Math.random and a reseeded combat stream
+
+- **Principle:** gameplay's randomness from `Math.random` or `E.rng` (CLAUDE.md, "Sources"), which a round needs the
+  same on every copy; an exception inside a round
+- **Call:**
+  - Every depth's seed carries the round's (`ED.seedTag`, `HUB.seedOf('depths')`: `recipe()` seeds
+    `'emberdeep:' + ED.seedTag + depth + ':' + visit`; `''` outside a round, so nothing changes there).
+  - The round's hero and each depth's start (the build, the packs, the wardens, the mechanics' start: `levelScene.enter`)
+    run inside `hubSeeded(label, fn)`: while `fn` runs `Math.random` is `HUB.rng('build:' + label)` and Emberdeep's
+    combat stream (`rnd`, which gains `reseed`) starts again from `HUB.seedOf('rnd:' + label)`; `Math.random` is put
+    back after, in `finally`. Outside a round `hubSeeded` is `fn()`.
+  - `tools/ed-hub-test.mjs` holds it: two copies of a seed build the same depth 1 (hero included) and the same depth 2
+    after one of them fought; another seed another start; `?hubtest=round&seed=S` offline the hub's.
+- **Why:** the client seeds `Math.random` before the scripts, but every frame drawn before the welcome (the boot, its
+  particles) draws on it a different number of times on each copy, and combat after GO draws `rnd` differently on
+  each: without the swap depth 1 already differed between copies, and depth 2 always would. The alternative, a seeded
+  stream through every draw on the build path (28 files draw `Math.random`), is a large change for the same result.
+  After GO the copies diverge with their players, as a race should.
+- **Answered:** the design's open question 6 (its default); reversible
+- **Landed in:** v0.147.0
+
+## D158 · 2026-12-14 · Test flags in Emberdeep's shipped page: ?hubtest= and ?hubgoal=
+
+- **Principle:** a shipped page holds what its players use; tests reach a page through its public handles
+- **Call:** Emberdeep's page reads `?hubtest=round&seed=S` (a round played offline: E.Hub's local round, its limit 1.5 x
+  `hub:session-minutes`), `?hubtest=bot` (the autopilot on at GO, in a round of either kind) and `?hubgoal=N` (the
+  Descent ends at depth N; a depth with no boss finishes at its waystone, BUS `levelClear`). `tools/ed-hub-test.mjs`
+  plays them (its `--measure` on a virtual clock), and `tools/hub-test.mjs` plays the finish in 52in1's harness
+  (`?hubtest=bot&hubgoal=1`, two players, `&play=480000&limit=600`).
+- **Why:** an offline round must be known at load (E.Hub's `local` is a join option), and the harness frames a page
+  by its address, so neither can be reached through `__ed` afterwards. The flags do nothing harmful: a round offline,
+  the autopilot, a shorter race.
+- **Answered:** the design's open question 5 (its default); reversible
+- **Landed in:** v0.147.0
+
+## D159 · 2026-12-14 · The build pastes 52in1's client into Emberdeep's page; the play file leaves it out
+
+- **Principle:** no network and the standard's own client (D147, D151); the play file plays no sessions (D145)
+- **Call:**
+  - `<!-- @hub-client -->`, right after `<meta charset>` in `src/emberdeep.template.html`, becomes
+    `vendor/hub/session.js` exactly as it is, in a `<script>` of its own and nothing else in it, the page's first
+    script (52in1's checker finds a client by its banner and hashes it to its last line). The build checks the file
+    against `vendor/hub/VERSION.json` first (its bytes and sha256) and stops on a difference; it replaces the marker after
+    every other directive, so none of them reads the client. Emberdeep's page carries `engine/modules/hub.js` too
+    (`modules: ['dualsense', 'hub']`), and its head says `hub:session` 1 with the session tags (C6: parallel 1-4, no
+    `hub:players` while only parallel is named). `tools/ed-build.mjs` and `new-character.mjs --test` inline the module
+    after the engine, with no client: Emberdeep joins at load, and is inert there.
+  - `tools/play.mjs` `prepare()` leaves a page's top-level script out when its body starts with the client's banner:
+    the play file is `hub:session` 0, so no client belongs in it, and 52in1's tools (its checker's `findClients`, its
+    upgrade) scan a file's whole text and would find and rewrite a copy packed inside it. In the play file
+    `window.AIHub` is undefined, E.Hub is inert and Emberdeep plays as before. `tools/catalogue-test.mjs` holds both:
+    Emberdeep session 1 with client 1.4.0, the play file session 0 with none.
+- **Why:** the standard's client is pasted unmodified, once, as the first script (`hub-test` checks that it is one copy,
+  byte for byte); a copy in the play file would be a second client in a page with no sessions.
+- **Answered:** the plan's C1 and C6, the design's 4.2; reversible
+- **Landed in:** v0.147.0

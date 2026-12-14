@@ -186,7 +186,7 @@ if (process.argv.includes('--test')) {
   html = html.replace('<!-- @lines -->', () => blockHTML(gameLines(files.map(f => 'src/emberdeep/' + f), { modules: ['dualsense'] })));   // (the words: DESIGN.md, Words)
   html = html.replace(/<!-- @inline-raw (\S+) -->/g, (_, f) => esc(readFileSync(join(root, f), 'utf8')));
   html = html.replace(/<!-- @inline-parts (\S+) -->/g, () => `<script>\n${files.map(f => esc(extra[f] || readFileSync(join(dir, f), 'utf8'))).join('\n')}\n</script>`);
-  html = html.replace(/<!-- @inline (\S+) -->/g, (_, f) => `<script>\n${esc(readFileSync(join(root, f), 'utf8'))}\n</script>`);
+  html = html.replace(/<!-- @inline (\S+) -->/g, (_, f) => `<script>\n${esc(readFileSync(join(root, f), 'utf8'))}\n</script>` + (f === 'engine/my-3d2dge.js' ? `\n<script>\n${esc(readFileSync(join(root, 'engine/modules/hub.js'), 'utf8'))}\n</script>` : ''));   // (and E.Hub, which 00-core.js joins: inert here)
   writeFileSync(join(tmp, 'page.html'), html);
   let ok = true;
   for (const id of ['tplhuman', 'tplbody']) {

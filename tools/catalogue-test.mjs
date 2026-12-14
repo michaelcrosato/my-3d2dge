@@ -5,8 +5,8 @@
 //      - the checker passes it: no ✗ but those only a package can clear (its screenshots: tools/package.mjs, Part L);
 //      - every note (!) it gives is one written down below, in ACCEPTED, with why it stays; any other fails, so a new
 //        one is looked at (fixed, or written down with its reason, and in the plan);
-//      - its name, type and session are what the plan says (Emberdeep a Game, the play file a Tech demo; sessions 0
-//        until Part C);
+//      - its name, type and session are what the plan says (Emberdeep a Game that plays sessions since Part C-2: hub:session
+//        1, 52in1's client 1.4.0 its first script, parallel for 1 to 4; the play file a Tech demo with none, no client in it);
 //      - its lines blocks pass tools/lines.mjs --check (the hub's own checks of a block);
 //      - the play file's head is within its budget (tools/play.mjs LIMITS.head, D125: it carries the quarter's lines
 //        only); Emberdeep's, which carries every line and will carry 52in1's translations, is held to what 52in1 weighs
@@ -41,8 +41,8 @@ const ACCEPTED = [
 ];
 
 const PAGES = [
-  { id: 'emberdeep', file: 'examples/emberdeep.html', name: 'Emberdeep', type: 'Game', translated: true },
-  { id: 'play', file: 'index.html', name: 'my-3D2dge', type: 'Tech demo' }
+  { id: 'emberdeep', file: 'examples/emberdeep.html', name: 'Emberdeep', type: 'Game', translated: true, session: { session: '1', client: '1.4.0', sessionMode: 'parallel', sessionPlayers: '1-4' } },
+  { id: 'play', file: 'index.html', name: 'my-3D2dge', type: 'Tech demo', session: { session: '0', client: null } }
 ];
 const MiB = 1024 * 1024, ENTRY_BYTES = 128 * 1024, PAGE_BYTES = 25 * MiB, LANGUAGES = 79;   // (52in1's upload.mjs, its catalogue's page, its languages but English)
 /** a translation's bytes in one language, as 52in1 writes it (compact JSON, UTF-8): each id and its quotes, a plural
@@ -78,8 +78,9 @@ for (const P of PAGES) {
     check(`${P.file}: the note "${n.text.slice(0, 110)}${n.text.length > 110 ? '…' : ''}"${a ? ' stays: ' + a.why : ''}`, !!a, a ? '' : 'not one written down: fix it, or add it to ACCEPTED with its reason (and to docs/HANDOFF-52IN1.md)');
   }
   const f = game ? game.fields : {};
-  check(`${P.file}: on the wall as ${JSON.stringify(f.name)}${f.tagline ? ' — ' + f.tagline : ''}, a ${f.type}, hub:session ${f.session}`, f.name === P.name && f.type === P.type && f.session === '0' && (f.tagline || '').length <= 60,
-    f.name === P.name && f.type === P.type && f.session === '0' ? '' : `want ${P.name}, a ${P.type}, session 0`);
+  const sessionOk = Object.entries(P.session).every(([k, v]) => (f[k] ?? null) === v), says = JSON.stringify(Object.fromEntries(Object.keys(P.session).map(k => [k, f[k] ?? null])));
+  check(`${P.file}: on the wall as ${JSON.stringify(f.name)}${f.tagline ? ' — ' + f.tagline : ''}, a ${f.type}, ${says}`, f.name === P.name && f.type === P.type && sessionOk && (f.tagline || '').length <= 60,
+    f.name === P.name && f.type === P.type && sessionOk ? '' : `want ${P.name}, a ${P.type}, ${JSON.stringify(P.session)}`);
   const L = linesCheck(html);
   check(`${P.file}: its lines blocks pass tools/lines.mjs --check`, !L.errors.length, L.errors.slice(0, 3).join(' | '));
   const head = Buffer.byteLength(html.slice(0, html.indexOf('</head>')));
