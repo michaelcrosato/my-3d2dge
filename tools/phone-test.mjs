@@ -28,7 +28,8 @@
 //  13d. road: BRAKE and REWIND thumb-sized; it accelerates by itself; the stick steers; the striker and the cotton show FIRE alone (the witch moved by the stick)
 //  13f. special: JUMP thumb-sized on the planet, a tap on it jumps; in the fort FIRE thumb-sized, the stick turns the
 //      soldier (and the world under him); in the arena the kart drives by itself and the stick pulled down backs it up
-//  13e. zero: BOOST thumb-sized; it accelerates by itself; the stick steers
+//  13e. zero: BOOST thumb-sized; it accelerates by itself; the stick steers (held for 36 of the game's own steps, not the
+//      wall's time: a busy machine runs fewer frames)
 //  13b. sky: GAS and SLOW thumb-sized in the plane (ACT only where it acts: the chute, a landing); the stick banks the
 //      plane and it turns; GAS opens the throttle; the dive's ACT and SLOW (no GAS): ACT tapped above the chute's band
 //      opens nothing, in it the chute; the voyage's GAS, SLOW and ACT (its landings); the hang glider's SLOW alone (its
@@ -176,6 +177,20 @@ async function steer(page, cdp, a, b, n = 30, ms = 30) {
   const t0 = await ev(page, () => window.__game.game.time), secs = n * ms / 1000;
   await drag(cdp, line(a, b, n), ms, async i => { if (i === n - 1) await page.waitForFunction(t => window.__game.game.time >= t, t0 + secs, { polling: 'raf', timeout: 10000 }).catch(() => {}); });
 }
+/** the stick dragged from a to b (n moves, ms apart) and held there for `steps` of the game's own steps (1/120 s each,
+ *  counted on its clock from the first frame that reads the stick at full tilt, not on the wall's: a machine busy with
+ *  other work runs fewer frames in the same wall time, and a drag timed on the wall steered for less game time, into a
+ *  wall sooner or later), then lifted: the kit's state().you at the start of the hold and at its end, each read in that
+ *  frame, with the game's time (t). The hold is short and the drag quick, so a car steered off a straight meets no wall */
+async function steerHeld(page, cdp, kit, a, b, steps = 36, n = 3, ms = 30) {
+  const at = (type, q) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [{ x: q[0], y: q[1], id: 1 }] : [] }), pts = line(a, b, n);
+  const you = ([kit, t]) => { const g = window.__game.game; return (t === null ? Math.abs(g.input.stick[0]) > .99 : g.time >= t - 1e-6) && Object.assign({ t: g.time }, window.__game.scenes[kit].state().you); };
+  const read = t => page.waitForFunction(you, [kit, t], { polling: 'raf', timeout: 30000 }).then(h => h.jsonValue(), () => null);
+  await at('touchStart', pts[0]); for (const q of pts.slice(1)) { await at('touchMove', q); await wait(ms); }
+  const s0 = await read(null), s1 = s0 && await read(s0.t + steps / 120); await at('touchEnd'); return [s0, s1];
+}
+/** until the game has stepped secs of its own clock (game.real) from now: a wait that means the game's time, not the wall's */
+const played = async (page, secs) => { const r = await ev(page, () => window.__game.game.real); await page.waitForFunction(t => window.__game.game.real >= t, r + secs, { polling: 'raf', timeout: 30000 + secs * 10000 }).catch(() => {}); };
 /** one finger held still at q (CSS px) for ms, then lifted: a real tap's moment; mid() measured while it is down */
 async function hold(cdp, q, ms = 120, mid) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: q[0], y: q[1], id: 1 }] }); await wait(ms);
@@ -721,19 +736,20 @@ if (want('road')) {
 if (want('zero')) {
   console.log('zero: BOOST, thumb-sized; it accelerates by itself; the stick steers');
   for (const [label, vp] of [['upright', UP], ['on its side', SIDE]]) {
-    const { page, ctx, cdp, errors } = await open('zero', vp, 'zero/city'); await page.touchscreen.tap(vp.width / 2, vp.height * .3); await wait(3600);   // (past the countdown)
-    await ev(page, () => { const R = window.__game.scenes.zero.race().racers.find(R => R.input); R.lap = 1; R.energy = 90; }); await wait(200);   // (BOOST shows only where it fires: from the second lap, with the energy)
-    const st = () => ev(page, () => window.__game.scenes.zero.state().you);
+    // (each wait the game's own time: past the countdown, the BOOST button's turn, the tap's; a busy machine runs fewer frames)
+    const { page, ctx, cdp, errors } = await open('zero', vp, 'zero/city'); await page.touchscreen.tap(vp.width / 2, vp.height * .3); await played(page, 3.6);   // (past the countdown)
+    await ev(page, () => { const R = window.__game.scenes.zero.race().racers.find(R => R.input); R.lap = 1; R.energy = 90; }); await played(page, .2);   // (BOOST shows only where it fires: from the second lap, with the energy)
     const btns = await ev(page, () => [...document.querySelectorAll('[data-sys=touch] button')].filter(b => b.style.display !== 'none' && b.dataset.act !== 'menu').map(b => { const q = b.getBoundingClientRect(); return { act: b.dataset.act, w: q.width, h: q.height }; }));
     const acts = btns.map(b => b.act).sort().join(), small = Math.min(...btns.map(b => Math.min(b.w, b.h)));
-    const s0 = await st(), sx = vp.width * .2, sy = vp.height * .75;
-    await steer(page, cdp, [sx, sy], [sx + 50, sy]); const s1 = await st();
+    // the stick held right for 36 of the game's steps (.3 s of its time, at full tilt): 2.05 radians a second at speed turns
+    // it .6 radians, twice the .3 asked (and meets no wall: a slower drag steered it into the start straight's)
+    const sx = vp.width * .2, sy = vp.height * .75, [s0, s1] = await steerHeld(page, cdp, 'zero', [sx, sy], [sx + 50, sy], 36), turned = s0 && s1 ? E_turn(s0.angle, s1.angle) : NaN;
     mkdirSync(resolve('check-output/phone'), { recursive: true }); await page.screenshot({ path: resolve('check-output/phone', `zero-${label.replace(/ /g, '-')}.png`) });
     check(`zero ${label}: BOOST, a thumb's size`, acts === 'boost' && small >= 44, `buttons ${acts}, smallest ${Math.round(small)} CSS px`);
-    check(`zero ${label}: it accelerates by itself; the stick held right turns it right`, s0.auto && s0.speed > 30 && E_turn(s0.angle, s1.angle) > .3 && !errors.length, `speed ${s0.speed}, turned ${E_turn(s0.angle, s1.angle).toFixed(2)}${errors.length ? ', errors: ' + errors.join(' | ') : ''}`);
+    check(`zero ${label}: it accelerates by itself; the stick held right turns it right`, !!s1 && s0.auto && s0.speed > 30 && turned > .3 && !errors.length, (s1 ? `speed ${s0.speed}, turned ${turned.toFixed(2)} in ${(s1.t - s0.t).toFixed(2)} s of its steps` : s0 ? 'the game stepped no .3 s with the stick held' : 'the game never read the stick at full tilt') + (errors.length ? ', errors: ' + errors.join(' | ') : ''));
     // its menu left alone 26 seconds races by itself; a tap (a phone presses no key) brings the menu back (state(): null there)
     const demo = await ev(page, () => { const g = window.__game.game; g.go('zero', null, { fade: 0 }); g.advance(26); const s = window.__game.scenes.zero.state(); return s && s.mode; });
-    await page.touchscreen.tap(vp.width / 2, vp.height * .3); await wait(400); const back = await ev(page, () => window.__game.scenes.zero.state());
+    await page.touchscreen.tap(vp.width / 2, vp.height * .3); await played(page, .4); const back = await ev(page, () => window.__game.scenes.zero.state());
     check(`zero ${label}: left alone it races by itself, and a tap brings the menu back`, demo === 'race' && back === null && !errors.length, `before the tap ${demo}, after it ${back ? back.mode : 'the menu'}`);
     await ctx.close();
   }
