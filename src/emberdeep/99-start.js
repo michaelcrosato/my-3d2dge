@@ -5,14 +5,18 @@
 if (!window.AIHubSettings && typeof document !== 'undefined' && typeof document.querySelector === 'function') { const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#05040a'); }
 installPowers();
 // in a 52in1 round (98-hub.js) the page waits in the hub scene for the welcome, then plays the round's level scene
-const scenes = { title: titleScene, town: townScene, level: HUB.active ? hubLevel(levelScene) : levelScene, proving: provingScene, gallery: galleryScene, hub: hubScene };
+const scenes = { title: titleScene, town: townScene, level: HUB.active ? hubLevel(levelScene) : levelScene, proving: provingScene, gallery: galleryScene, hub: hubScene, scene: sceneScene };   // (scene: a clip or a moment, run over one of the others: 91-attract.js)
 game.views = VIEW_IDS.slice();
 // the Waystone Hall's addresses (the play file's home until v0.121.0, D139), so a bookmark keeps working: its hall the
 // town, its Gate Emberdeep's exhibit, its Board and a note on it the Notice Board's inbox and that note, its wings the house
 const HALL_TO = h => h === 'hall' ? 'town' : h === 'gate' ? 'at/line/emberdeep' : h === 'board' ? 'check' : h.startsWith('board/') ? 'at/check/' + h.slice(6) : h === 'wing/road' ? 'museum' : h.startsWith('wing/') ? 'workshop' : h;
 const link = HUB.active ? '' : HALL_TO((location.hash || '').slice(1)), dm = /^depth-(\d+)$/.exec(link), gm = /^gallery(?:\/([\w-]+)(?:\/([\w:.-]+))?)?$/.exec(link);
+// #scene/<id>[/<seed>]: a clip of the attract mode from its first frame, as window.attract.play(id) starts it (a picture of
+// it: ?noui=1#scene/molten-throne); a name that is no clip opens the title
+const smLink = /^scene\/([a-z0-9-]+)(?:\/(\d+))?$/.exec(link), sm = smLink && Object.hasOwn(REG.scene, smLink[1]) && REG.scene[smLink[1]].clip ? smLink : null;
+if (smLink && !sm) E.warn('scene:link', 'Emberdeep: #' + link + ' names no clip of the attract mode; clips: ' + Object.keys(REG.scene).filter(id => REG.scene[id].clip).join(', '));
 const room = TOWN.inside && Object.hasOwn(TOWN.inside, link) && !TOWN.inside[link].hidden ? link : null;   // a house of the Lantern Quarter (57-quarter.js): just inside its door
-const spot = !room && !dm && !gm && link !== 'town' && link !== 'proving' && TOWN.route ? TOWN.route(link) : null;   // a place of the quarter: #quarter, #at/<key>, a page's way home (57-quarter.js)
+const spot = !room && !dm && !gm && !smLink && link !== 'town' && link !== 'proving' && TOWN.route ? TOWN.route(link) : null;   // a place of the quarter: #quarter, #at/<key>, a page's way home (57-quarter.js)
 if (link === 'town' || room || spot || dm || link === 'proving' || gm) { ED.hero = loadHeroOrNew(); }
 if (!qs.has('view') && VIEW_IDS.includes(OPT.view)) game.setView(OPT.view);
 if (OPT.pixels) applyPixels();   // Settings > Graphics > Pixel size (Large, the game's own sizing, needs nothing)
@@ -21,7 +25,7 @@ if (OPT.pixels) applyPixels();   // Settings > Graphics > Pixel size (Large, the
    with lines of its own while it runs (99-start.lines.json: start.boot.*; DESIGN.md, Words) */
 const EMBER_LINES = [TX('start.boot.line_1'), TX('start.boot.line_2'), TX('start.boot.line_3'), TX('start.boot.line_4'), TX('start.boot.line_5'),
   TX('start.boot.line_6'), TX('start.boot.line_7'), TX('start.boot.line_8'), TX('start.boot.line_9', { depth: E.lang.num(2000) }), TX('start.boot.line_10')];
-game.start({ scenes, scene: HUB.active ? 'hub' : link === 'town' || room || spot ? 'town' : dm ? 'level' : link === 'proving' ? 'proving' : gm ? 'gallery' : 'title', data: HUB.active ? undefined : dm ? { depth: +dm[1] } : link === 'town' ? { arrive: 'waystone' } : room ? { inside: room } : spot || (gm && gm[1] ? { reel: gm[1], item: gm[2] } : undefined),
+game.start({ scenes, scene: HUB.active ? 'hub' : sm ? 'scene' : link === 'town' || room || spot ? 'town' : dm ? 'level' : link === 'proving' ? 'proving' : gm ? 'gallery' : 'title', data: HUB.active ? undefined : sm ? { id: sm[1], seed: sm[2] === undefined ? undefined : +sm[2] } : dm ? { depth: +dm[1] } : link === 'town' ? { arrive: 'waystone' } : room ? { inside: room } : spot || (gm && gm[1] ? { reel: gm[1], item: gm[2] } : undefined),
   boot: { title: 'EMBERDEEP' /* not words: the game's name, shown alone */, version: ED.version, accent: '#ff9a4a', messages: EMBER_LINES, steps: [
     [TX('start.boot.reach'), () => { for (const id in REG.archetypes) measureAttacks(REG.archetypes[id]); }],
     [TX('start.boot.compose', { depth: NUM(PLANNED) }), () => comboAt(PLANNED + 200)]].slice(0, HUB.active ? 1 : 2) } });   // (a round's Descent ends at depth 5: nothing past 15 to compose)
@@ -33,11 +37,18 @@ game.debug = {
     const h = ED.hero, L0 = ED.L;
     return { mode: ED.mode, depth: ED.depth, level: L0 && L0.name, mechs: L0 && L0.mechs, foes: ED.foes.length, boss: ED.boss && ED.boss.alive ? ED.boss.name : null, drops: ED.drops.length,
       wardens: ED.foes.filter(m => m.ai && m.ai.wd).map(m => m.ai.wd.rung ? 'rung' : m.ai.wd.mind.state),
-      hero: h && { character: h.character, level: h.level, x: Math.round(h.x), y: Math.round(h.y), hp: Math.round(h.hp), maxHp: Math.round(h.maxHp), action: h.act && h.act.name } };
+      hero: h && { character: h.character, level: h.level, x: Math.round(h.x), y: Math.round(h.y), hp: Math.round(h.hp), maxHp: Math.round(h.maxHp), action: h.act && h.act.name },
+      scene: ED.staged && { id: ED.staged.id, moment: ED.staged.moment, t: +ED.staged.t.toFixed(2) } };
   },
   teleport(x, y) { const h = ED.hero; if (!h) return; h.x = x; h.y = y; h.vx = h.vy = 0; game.cam.snap = true; }
 };
 /* a handle for tools, tests and the curious: window.__ed */
 window.__ed = { TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR, CHARACTERS, CodexRig, charRig, checkRig, CHAR_STATES, CHAR_VIEWS, LOT_dollRig, characterSaveKey, characterOf, selectCharacter, useSlot, skillCtx, skillRank, startGame, loadHeroOrNew, dressHero, reviveHero, game, ED, REG, UI, DIFF, OPT, CONTROL, DEV, actionLabel, applyControls, devTravel, devStep, devSpawn, menuGo, chooseView, resetCamera, applyPixels, BUS, FX, SLOW, slowMo, levelCardInfo, comboAt, spawnMonster, spawnPack, spawnBoss, makeItem, equip, recipe, buildLevel, descend, goTown, TOWN, saveGame, newHero, computeStats, gainXp, dealDamage, heroHit, RNG, GAL, galItems, galOpen, galReset, talk, bot: on => botOn(ED.hero, on !== false), botRun, BOT_RUN,
-  HUB, hub: { fingerprint: hubFingerprint, frame: hubFrame, score: hubScore, stats: hubStats, seeded: hubSeeded, ghosts: hubGhostList, ghostStats: hubGhostStats, marks: hubMarks } };
+  HUB, hub: { fingerprint: hubFingerprint, frame: hubFrame, score: hubScore, stats: hubStats, seeded: hubSeeded, ghosts: hubGhostList, ghostStats: hubGhostStats, marks: hubMarks },
+  SCN, ATT, sceneStart, attractNext, SCN_fingerprint, ovrSlot, BOSS_SCARS, SAVE_KEYS, PROVE, botWalkable };
+/* the attract mode's clips (attr-10s-v3: a filming tool calls them one at a time): every scene with a clip, in the
+   registry's order (91-reel.js), and play(name), which starts one from its first frame whatever is on screen and resolves
+   when it ends (91-attract.js attractPlay). The page's source names window.attract, as the tool looks for */
+ATT.clips = Object.freeze(Object.keys(REG.scene).filter(id => REG.scene[id].clip));
+window.attract = { clips: ATT.clips, play: attractPlay };
 })();

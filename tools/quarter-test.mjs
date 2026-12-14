@@ -62,7 +62,9 @@ async function open(hash, viewport = { width: 1280, height: 720 }, o = {}) {
   page.on('pageerror', e => errors.push('page error: ' + (e && e.message || e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto((o.url || PAGE) + (o.query || '') + (hash ? '#' + hash : ''));
-  await page.waitForFunction(() => window.__ed && __ed.ED.L && __ed.ED.L.map && __ed.ED.hero && __ed.ED.hero.rig, null, { timeout: 60000 });
+  // (the title has no ED.hero until a game starts: it stands ready once its hall is built; before the attract mode
+  // left alone 10 s plays its clips, 91-attract.js, this waited for the old 28 s demo's hero)
+  await page.waitForFunction(() => window.__ed && __ed.ED.L && __ed.ED.L.map && ((__ed.ED.mode === 'title' && !__ed.ED.staged) || (__ed.ED.hero && __ed.ED.hero.rig)), null, { timeout: 60000 });
   await page.waitForTimeout(400);
   const close = async what => { const ge = await page.evaluate(() => __ed.game.errors.map(e => e.where + ': ' + e.message)).catch(() => []), all = errors.concat(ge); check(!all.length, what + ': no page or game error', what + ': ' + all.slice(0, 4).join(' | ')); await ctx.close(); };
   return { page, close };

@@ -889,7 +889,7 @@ BUS.on('draw', ({ r }) => {
     // bosses swing through their patterns' rig fields, not the monster attack the core smears: smear them here
     if (m.boss && m.rig && m.rigState && m.rigState.attack && !m.dormant) { const T = m.rig.trail; if (T.length > 1 && Math.hypot(T[0].t[0] - T[T.length - 1].t[0], T[0].t[1] - T[T.length - 1].t[1]) > 4) m.rig.drawSmear(r, EL(m.el).smear); }
   }
-  BOS_drawCard(r);
+  if (!UI.hideHud) BOS_drawCard(r);   // (H hides a boss's name card with the HUD, and so does ?noui; it runs out by itself)
 });
 // a boss struck while it slumbers wakes (no sniping it in its sleep)
 BUS.on('hit', e => { const m = e.tgt; if (m && m.boss && m.dormant && m.alive) wakeBoss(m); });

@@ -73,7 +73,7 @@ function drawNPC(n, r) {
   }, { outline: true });
   if (S.after) S.after(n, r);
   // name tag when the hero is near (not over an open panel); a speech bubble if there is one
-  if ((n.near && !UI.modal) || n.bubble) r.overlay(g => {
+  if (!UI_bare() && ((n.near && !UI.modal) || n.bubble)) r.overlay(g => {
     const [x, y] = r.w(n.x, n.y, (n.z || 0) + (n.rig.o.size || 1) * 34);
     const nf = UI_tf({ align: 'center', outline: false }), tv = !nf.font;   // (tiny, or the normal font on a TV)
     if (n.bubble) {   // wrapped to a few short lines, kept on screen, with a tail down to the speaker; it rises into place as it appears

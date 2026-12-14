@@ -107,6 +107,6 @@ BUS.on('step', () => {
   if (inp.pressed('interact')) { inp.consume('interact'); exeStart(h, t.m, t.kind); EXE.cur = null; }
 });
 BUS.on('draw', e => {
-  const t = EXE.cur; if (!t || !t.m.alive || t.m.exeBy) return;
+  const t = EXE.cur; if (!t || !t.m.alive || t.m.exeBy || UI_bare()) return;   // (no marker under ?noui in a scene)
   const m = t.m; e.r.marker(m.x, m.y, (m.z || 0) + (m.head || 28) * (m.scale || 1) + 4, { color: t.kind === 'silent' ? '#8fe3ff' : '#ff8a4a', offscreen: false });
 });

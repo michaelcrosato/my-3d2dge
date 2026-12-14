@@ -638,6 +638,7 @@ for (const ev of ["fullscreenchange", "webkitfullscreenchange"])
 const TOUCH = { el: null, key: "" };
 function syncTouchControls(force = false) {
 	const show =
+		!UI_bare() &&   // (?noui in a scene: only the picture)
 		!UI.top()?.dom &&
 		(CONTROL.touch === "on" ||
 			(CONTROL.touch === "auto" &&
@@ -646,6 +647,7 @@ function syncTouchControls(force = false) {
 	const key = [
 		show,
 		panel,
+		UI_bare(),   // (bareness comes and goes with the scenes during the page's life)
 		ED.mode,
 		CONTROL.size,
 		CONTROL.handed,

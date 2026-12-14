@@ -1,8 +1,8 @@
 # Handoff: Emberdeep on 52in1
 
-> **Status (2026-12-14, at v0.148.0):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1), C (the module
-> C-1, v0.145.0; Emberdeep's parallel round C-2, v0.147.0) and D (the ghost race, v0.148.0) are done; E is next, then F to L
-> in order. Written at v0.143.0 (`79b7e33c`) from
+> **Status (2026-12-14, at v0.149.0):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1), C (the module
+> C-1, v0.145.0; Emberdeep's parallel round C-2, v0.147.0), D (the ghost race, v0.148.0) and E (scenes, the attract mode
+> as clips, ?noui: v0.149.0) are done; F is next, then G to L in order. Written at v0.143.0 (`79b7e33c`) from
 > 52in1's three standards as published that day (AI Hub Session Protocol v1, client 1.4.0; AI Hub Catalogue v1; AI Hub
 > Languages v1), my-game-matrix's attract mode `attr-10s-v3` and multiplayer `mp-hub-v6`, a run of 52in1's catalogue
 > checker on Emberdeep's page and the play file, and an audit of Emberdeep's code. Parts A to L land in order, each as
@@ -82,6 +82,8 @@ is multiplayer." The session protocol adds moments: a new game offers at least f
   death, then the title; it loops. No cheats, no clips, and a "DEMO • PRESS ANY KEY" line over it.
 - **Hiding the HUD:** H or Settings > Interface (`UI.hideHud`, not saved) hides the HUD, bars, the level card, prompts
   and notices; not the HTML touch buttons, the demo line, the Proving Grounds' wave line, panels or the talk box.
+  *Changed at Part E (D166):* H hides a boss's name card and the Proving Grounds' wave line too; `?noui` hides the rest
+  while a scene plays.
 - **Addresses it reads:** `?view=`, `?character=`, `?mechs=`, `?lang=`, `?record=1`; hashes `#town`, `#quarter`,
   `#depth-N`, `#proving`, `#gallery/...` and the quarter's own (99-start.js). `window.__ed` and `game.debug` are
   always there.
@@ -348,7 +350,8 @@ more 3 s later.
   another scene): the depth or the quarter (`#depth-N`, `?mechs=` and the Proving Grounds show the way), the hero
   (character, level, kit), where he stands, the seed, what the autopilot does there, how it ends (a time, a boss's
   fall, the stairs). One spec serves the clips (E), the moments (F) and the screenshots (L).
-- **E2. The loop.** After 10 s without input on the title or a menu screen (no panel open), the clips play in order
+- **E2. The loop.** After 10 s without input on the title or a menu screen (no panel open: a deviation from the
+  standard's "title/menu screen", D165, the owner's to overrule), the clips play in order
   and loop, the autopilot at the controls, cheating freely: he cannot die (`DEV.god`), never runs short of mana or
   potions, and may pass what blocks him. Any input (a key, a button, a stick, a click, the mouse moved, a tap) goes
   back to the title as it was, the player's hero restored. Replaces today's 28 s random depth.
@@ -356,6 +359,10 @@ more 3 s later.
   tool files each take under its name). At least: the Lantern Quarter at work; the Powder Vaults (depth 1); a fight of
   spells and loot; the Sundered Bridges (3); the Rime Deep (6); the Cinder King; the Broodmother; Codex and Dan each in
   a fight; the Drowned Aqueduct and the Leaping Spires once Part G's moves are in.
+  *As built (D161):* twelve, in the loop's order: `powder-vaults`, `lantern-quarter`, `sundered-bridges`,
+  `molten-throne`, `proving-grounds`, `brood-warrens`, `codex`, `rime-deep`, `webbed-lair`, `howling-galleries`, `dan`,
+  `shuddering-descent` (24 to 32 s each, 336 s a loop at most; the two fungal depths three apart; their heroes in
+  `src/emberdeep/TUNING.md`, "Clips"). Part G appends `drowned-aqueduct` and `leaping-spires`.
 - **E4. The API.** `window.attract = { clips, play(name) }`, written so the page's HTML names `window.attract`. `play`
   starts the clip from its beginning from any state (another clip's `play` ends the first), returns a promise that
   resolves when the clip ends (by its own end, or input ending the attract mode), rejects for an unknown name, and
@@ -513,10 +520,10 @@ their lines and pushes. Until then the package waits with its checks passed, and
 | Part | Landed | Notes |
 | --- | --- | --- |
 | A. The head and house rules | v0.144.0 (`1ebf5c4a`) | the checker passes both pages offline but for the screenshots (`npm run test:catalogue`); C1's vendoring and B1's block came with it (A8); D145 to D150 |
-| B. Words | v0.146.0 (`d0450226`) | every word a line (40 files, 3,092 lines), the Language menu, names and brief; D154, D155. B5, the browser test in the three test languages (315 screens): v0.147.1 |
+| B. Words | v0.146.0 (`d0450226`) | every word a line (40 files, 3,092 lines), the Language menu, names and brief; D154, D155. B5, the browser test in the three test languages (315 screens): v0.147.1 (`ffb992fc`) |
 | C. Sessions and parallel | C-1 v0.145.0 (`d7d92d69`), C-2 v0.147.0 (`1ff564ac`) | C-1, the module: `E.Hub` (`engine/modules/hub.js`), its contract tests on both editions, `tools/hub-sim.mjs`, the fixtures and `tools/hub-test.mjs`: 52in1's harness passes the fixture in all four modes and the server scenario (35 of 35 runs); D151 to D153. C-2, Emberdeep's round (`src/emberdeep/98-hub.js`; DESIGN.md, Sessions (52in1)): the client pasted by the build and left out of the play file, the head's session tags (parallel 1-4, `hub:session-minutes` 10 from the measurement of a farming and a rushing autopilot: TUNING.md, The round), the Descent to the Cinder King (a fall rises with the potions he had); 52in1's harness passes Emberdeep in parallel at 1 and 2 players and with the host leaving, on the poor network, and its finish (two copies of the autopilot to depth 1's waystone, a time from each); `tools/ed-hub-test.mjs` drives the round step by step; D156 to D159. Four copies hello within 0.74 s and are ready within 2.85 s (risk 1 measured away). The design's one change: the King's waystone is kept after the finish (runtime spawners read it) and goes nowhere |
-| D. Ghost | v0.148.0 | ghost 2-4 and `hub:players` 1-4 in the head (D160: not the plan's 1-4); each copy sends its hero 30 times a second (`hubFrame`: about 75 B walking, 110 to 160 B on average fighting, at most about 270 B) and draws the others on its depth as their own bodies, see-through, in their seats' colours, named, a dot on the minimap, never part of the world (`r.queue`, not an x-ray occluder; seen in the dark, lighting nothing); a rise or a descent snaps a ghost; the chips say each seat's depth, ✓ once done; a frame a ghost cannot take hides it, never stops the copy; `?hubtest=echo`. 52in1's harness passes ghost at 2, 3 and 4 and the host leaving at 3 on the poor network, every copy sending 30 a second and drawing the n - 1 others; `tools/ed-hub-test.mjs` 9 holds the rest |
-| E. Scenes, attract clips, ?noui | | |
+| D. Ghost | v0.148.0 (`d7e9b588`) | ghost 2-4 and `hub:players` 1-4 in the head (D160: not the plan's 1-4); each copy sends its hero 30 times a second (`hubFrame`: about 75 B walking, 110 to 160 B on average fighting, at most about 270 B) and draws the others on its depth as their own bodies, see-through, in their seats' colours, named, a dot on the minimap, never part of the world (`r.queue`, not an x-ray occluder; seen in the dark, lighting nothing); a rise or a descent snaps a ghost; the chips say each seat's depth, ✓ once done; a frame a ghost cannot take hides it, never stops the copy; `?hubtest=echo`. 52in1's harness passes ghost at 2, 3 and 4 and the host leaving at 3 on the poor network, every copy sending 30 a second and drawing the n - 1 others; `tools/ed-hub-test.mjs` 9 holds the rest |
+| E. Scenes, attract clips, ?noui | v0.149.0 | E-1 and E-2 as one version: `def('scene')` and its runner (`91-attract.js`), twelve clips (`91-reel.js`), the attract mode after 10 s idle, `window.attract`, `?noui`, `#scene/<id>`; `tools/ed-reel-test.mjs`, `tools/ed-attract-test.mjs`; D161 to D168 |
 | F. Moments | | |
 | G. The hero's new moves | | |
 | H. Same screen | | |

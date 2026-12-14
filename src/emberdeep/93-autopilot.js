@@ -125,7 +125,7 @@ function botThink(h, dt) {
   if (foe && B.tgtT > 9 && B.t - B.lastHit > 7) { B.ignore.set(foe, B.t + 25); B.tgt = null; }   // chased it for 9 s without landing a blow: something is in the way
   const fd = foe ? Math.hypot(foe.x - h.x, foe.y - h.y) : 1e9;
   // done here? once most of the depth is down (or it has taken long enough), the waystone; only what blocks the way is fought
-  const exitOpen = L0.exit && L0.exit.open, leave = exitOpen && (alive <= B.total * .4 || (L0.t || 0) > 150 || !foe);
+  const exitOpen = L0.exit && L0.exit.open, leave = exitOpen && (B.leave || alive <= B.total * .4 || (L0.t || 0) > 150 || !foe);   // (B.leave: a scene sends him straight there, 91-attract.js)
   const near = foe && fp < (leave ? 50 : 170);
   let goal = null, obj = null;
   if (near) { goal = [foe.x, foe.y]; obj = foe; }
@@ -179,7 +179,10 @@ function botThink(h, dt) {
   if (h.act && h.act.hold && h.act.slot !== undefined) { B.holdT -= dt; if (B.holdT > 0 && botCrowd(h.x, h.y, 44).n >= 1) I._d[SLOT_ACTS[h.act.slot]] = true; }
   if (!near) return;
   // fight: AoE on crowds, mobility to close gaps, ultimates on elites and big packs, spenders otherwise; the basic attack in reach
-  const big = foe.elite || foe.boss, here = botCrowd(h.x, h.y, 50);
+  // (B.show, a clip of the attract mode: 91-attract.js) a show of all he has: smaller crowds call the AoE and the ultimate,
+  // and of the slots wanted now, the basic attack in reach among them, the one cast longest ago goes alone (B.cast)
+  const big = foe.elite || foe.boss, here = botCrowd(h.x, h.y, 50), show = !!B.show;
+  let pick = null;
   for (let i = 5; i >= 1; i--) {
     const id = h.slots[i]; if (!id) continue; const S = REG.skills[id]; if (!skillAvailable(h, S) || h.cds[id] > 0 || h.ember < skillCost(h, S)) continue;
     if (S.bot && S.bot.ready && !S.bot.ready(h)) continue;   // a skill that needs something first (Dan's brood)
@@ -187,14 +190,21 @@ function botThink(h, dt) {
     const tags = S.tags || [], melee = tags.includes('melee'), mob = S.kind === 'mobility' || tags.includes('movement'), ult = S.kind === 'ultimate', aoe = tags.includes('aoe') || tags.includes('channel'), range = S.range || (melee ? 40 : 150);
     let want, at = [foe.x, foe.y];
     if (mob) want = fd > 55 && fd < 150 && (pathD(foe) === null || pathD(foe) < 1e9);                 // close the gap (never leap at what cannot be reached)
-    else if (ult) { const c = botCrowd(foe.x, foe.y, 45); want = big || c.n >= 5 || here.n >= 6; at = [c.x, c.y]; }
-    else if (aoe) { const c = S.range ? botCrowd(h.x, h.y, S.range) : botCrowd(foe.x, foe.y, 40); want = c.n >= 3 || (big && fd < range); if (!S.range) at = [c.x, c.y]; }
+    else if (ult) { const c = botCrowd(foe.x, foe.y, 45); want = big || c.n >= (show ? 3 : 5) || here.n >= (show ? 4 : 6); at = [c.x, c.y]; }
+    else if (aoe) { const c = S.range ? botCrowd(h.x, h.y, S.range) : botCrowd(foe.x, foe.y, 40); want = c.n >= (show ? 2 : 3) || (big && fd < range); if (!S.range) at = [c.x, c.y]; }
     else want = big || here.n <= 2 || h.ember > h.maxEmber * .6;                                           // single-target spenders: bosses, stragglers, spare ember
     if (B.retreat > 0 && (melee || mob)) want = false;
-    if (want && (mob || fd < range)) { I.aimAt = at; I.press(SLOT_ACTS[i]); I._d[SLOT_ACTS[i]] = true; if (tags.includes('channel')) B.holdT = 1.4; break; }
+    if (!want || !(mob || fd < range)) continue;
+    if (!show) { I.aimAt = at; I.press(SLOT_ACTS[i]); I._d[SLOT_ACTS[i]] = true; if (tags.includes('channel')) B.holdT = 1.4; break; }
+    const last = B.cast && B.cast[id] !== undefined ? B.cast[id] : -1; if (!pick || last < pick.last) pick = { i, at, last, hold: tags.includes('channel') };
   }
-  if (fd < (rangedBasic ? basic.range || 140 : foe.r + 22) && (!(B.retreat > 0) || rangedBasic)) { I.press('s0'); I._d.s0 = true; }
+  const reachB = fd < (rangedBasic ? basic.range || 140 : foe.r + 22) && (!(B.retreat > 0) || rangedBasic);
+  if (show && reachB && basic) { const last = B.cast && B.cast[h.slots[0]] !== undefined ? B.cast[h.slots[0]] : -1; if (!pick || last < pick.last) pick = { i: 0, at: [foe.x, foe.y], last }; }
+  if (pick) { I.aimAt = pick.at; I.press(SLOT_ACTS[pick.i]); I._d[SLOT_ACTS[pick.i]] = true; if (pick.hold) B.holdT = 1.4; return; }
+  if (reachB) { I.press('s0'); I._d.s0 = true; }
 }
+/** a show's casts (B.show): when each slotted skill last went off, by the autopilot's clock */
+BUS.on('skill', e => { const B = e.h && e.h.bot; if (B && B.show) (B.cast || (B.cast = {}))[e.id] = B.t; });
 BUS.on('hit', e => { const h = ED.hero; if (h && h.bot && e.src === h) h.bot.lastHit = h.bot.t; });   // the target is still worth chasing
 BUS.on('step', e => {
   const h = ED.hero; if (h && h.bot && !h.bot.manual) botThink(h, e.dt);   // manual: a scene drives the virtual input itself (the Gallery)

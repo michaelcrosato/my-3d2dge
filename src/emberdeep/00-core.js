@@ -23,6 +23,8 @@
 'use strict';
 const E = My3D2dge, { px, clamp, lerp, approach, TAU } = E;
 const qs = new URLSearchParams(location.search);
+/** ?noui (any value): while a scene plays (an attract clip, a moment) only the picture shows, no words over it (91-attract.js) */
+const NOUI = qs.has('noui');
 
 /* ---------- game ---------- */
 const canvas = document.getElementById('screen');
@@ -80,7 +82,8 @@ const ED = {
   stats: { kills: 0 }, // per-run counters
   paused: false,       // true while a modal panel is open (the world waits)
   round: null,         // the 52in1 round being played (98-hub.js), else null
-  seedTag: ''          // mixed into every depth's seed: the round's (the same depths on every copy), '' outside one
+  seedTag: '',         // mixed into every depth's seed: the round's (the same depths on every copy), '' outside one
+  staged: null         // the scene being played (an attract clip, a moment: 91-attract.js), else null
 };
 
 /* ---------- difficulty and options (the playtest sliders live in the pause menu and on the title) ---------- */
@@ -98,7 +101,8 @@ applyAudioOpts(); P.max = [500, 1000, 1600][OPT.fx === undefined ? 2 : OPT.fx];
 const REG = {
   elements: {}, statuses: {}, skills: {}, archetypes: {}, ai: {}, affixes: {}, bosses: {}, patterns: {},
   itemBases: {}, itemAffixes: {}, powers: {}, uniques: {}, mechanics: {}, themes: {}, layouts: {}, npcs: {}, passives: {}, songs: {},
-  characters: {}   // playable heroes (18-characters.js)
+  characters: {},  // playable heroes (18-characters.js)
+  scene: {}        // scenes: what the attract mode's clips and the moments open into (91-attract.js, 91-reel.js)
 };
 /** register a part: def('archetypes', 'husk', { ... }). Returns the spec (with .id set) */
 function def(kind, id, spec) {

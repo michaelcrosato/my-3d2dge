@@ -238,8 +238,9 @@ BUS.on('draw', e => {
 }, 'global');
 BUS.on('levelStart', e => {
   const L0 = e.L; MKA.falls.length = 0; MKA.motes.length = 0; MKA.chips.length = 0;
-  // the mechanics a link (?mechs=a,b) or Settings > Tools > Extra mechanics (DEV.mechs) adds to every depth (none in a 52in1 round)
-  const want = HUB.active ? [] : String(qs.get('mechs') || DEV.mechs.join(',') || (typeof window !== 'undefined' && window.__mkaMechs) || '').split(',').map(s => s.trim()).filter(Boolean);
+  // the mechanics a link (?mechs=a,b) or Settings > Tools > Extra mechanics (DEV.mechs) adds to every depth (none in a
+  // 52in1 round, none in a scene: it opens the same way every time, 91-attract.js)
+  const want = HUB.active || ED.staged ? [] : String(qs.get('mechs') || DEV.mechs.join(',') || (typeof window !== 'undefined' && window.__mkaMechs) || '').split(',').map(s => s.trim()).filter(Boolean);
   let k = 0;
   for (const id of want) {
     const M = REG.mechanics[id]; if (!M || L0.mechs.includes(id)) continue;
