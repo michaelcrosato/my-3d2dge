@@ -49,7 +49,7 @@ const res = await page.evaluate(([id, SC]) => {
     g.drawImage(b, 0, 0);
     return { c, body: b };
   };
-  const LW = 92, HEAD = 18, bands = LW + CHAR_STATES.length * CW * SC > 2000 ? 2 : 1, cols = Math.ceil(CHAR_STATES.length / bands);
+  const LW = 92, HEAD = 18, bands = Math.max(1, Math.ceil((LW + CHAR_STATES.length * CW * SC) / 2000)), cols = Math.ceil(CHAR_STATES.length / bands);   // (as many bands of states as keep a row within about 2000 px)
   const W = LW + Math.max(cols, 8) * CW * SC, turnH = CH * SC;
   const H = HEAD + bands * (HEAD + CHAR_VIEWS.length * CH * SC) + HEAD + turnH + HEAD + CH * 2 + 24;
   const [S, sg] = canvas(W, H); sg.fillStyle = '#0d0b14'; sg.fillRect(0, 0, W, H);
@@ -101,10 +101,14 @@ const res = await page.evaluate(([id, SC]) => {
   // the bones that must keep their length: the body's own list (rig.bones, pairs of joint names) or, for a Humanoid, its
   // limbs (a custom body without a list has none measured: its knee to foot may not be a bone at all)
   const HUMAN = [['hipL', 'kneeL'], ['kneeL', 'footL'], ['hipR', 'kneeR'], ['kneeR', 'footR'], ['shL', 'elbowL'], ['elbowL', 'handL'], ['shR', 'elbowR'], ['elbowR', 'handR']];
+  // (a Humanoid's rows for the hero's moves, 24-moves.js, are the engine's own poses, section 17g, which set its hands
+  // and feet without IK: its limbs are not measured there, and the sheet says so on one line, a note, not a lint)
   const bonesOf = rig => rig.bones || (rig instanceof E.Humanoid ? HUMAN : []);
-  const lints = [], len = {}; let topSpeed = 0, topAt = '';
+  const lints = [], notes = [], len = {}; let topSpeed = 0, topAt = '';
+  const engineMoves = idle instanceof E.Humanoid ? CHAR_STATES.filter(r => r[3] && r[3].move).map(r => r[0]) : [];
+  if (engineMoves.length) notes.push('its limbs are not measured in ' + engineMoves.join(', ') + ': the engine\'s own move poses (section 17g), bent without IK, not this body\'s to fix');
   for (const [name, st, hold] of CHAR_STATES) {
-    const rig = make(), size = (rig.o && rig.o.size) || 1, seq = [[{}, .3], [st, hold], [{}, .5]], pops = {}, steps = {}; let prev = null, slide = 0;
+    const rig = make(), size = (rig.o && rig.o.size) || 1, seq = [[{}, .3], [st, hold], [{}, .5]], pops = {}, steps = {}, bones = engineMoves.includes(name) ? [] : bonesOf(rig); let prev = null, slide = 0;
     for (const [s0, secs] of seq) for (let i = 0; i < Math.round(secs * 60); i++) {
       rig.update(DT, Object.assign({ facing: .6 }, base, s0));
       const J = rig.J, P = {};
@@ -116,7 +120,7 @@ const res = await page.evaluate(([id, SC]) => {
         if (s0 === st && name === 'idle' && /^foot/.test(k)) slide += Math.hypot(P[k][0] - prev[k][0], P[k][1] - prev[k][1]);
       }
       for (const k in P) if (rig.z + P[k][2] < -1.5 * size) lints.push(name + ': ' + k + ' goes under the floor (z ' + (rig.z + P[k][2]).toFixed(1) + ')');
-      for (const [a, b] of bonesOf(rig)) if (J[a] && J[b]) { const l = Math.hypot(J[a][0] - J[b][0], J[a][1] - J[b][1], J[a][2] - J[b][2]); const r = len[a + '-' + b] || (len[a + '-' + b] = { min: l, max: l, at: name }); if (l < r.min) r.min = l; if (l > r.max) { r.max = l; r.at = name; } }
+      for (const [a, b] of bones) if (J[a] && J[b]) { const l = Math.hypot(J[a][0] - J[b][0], J[a][1] - J[b][1], J[a][2] - J[b][2]); const r = len[a + '-' + b] || (len[a + '-' + b] = { min: l, max: l, at: name }); if (l < r.min) r.min = l; if (l > r.max) { r.max = l; r.at = name; } }
       prev = P;
     }
     if (slide > 2 * size) lints.push('idle: its feet slide ' + slide.toFixed(1) + ' units while it stands still');
@@ -129,7 +133,7 @@ const res = await page.evaluate(([id, SC]) => {
   const views = Object.values(pixels); if (Math.min(...views) < Math.max(...views) * .5) lints.push('it nearly vanishes in one view: ' + Object.entries(pixels).map(([v, n]) => v + ' ' + n).join(', ') + ' pixels');
   if (palette < 6) lints.push('only ' + palette + ' colors: shade it with E.tones (3-5 tones a material)');
   for (const [tid, p] of Object.entries(contrast)) if (p < 50) lints.push('on the ' + tid + ' floor only ' + p + '% of it stands out');
-  return { png: S.toDataURL('image/png'), w: W, h: H, cell: [CW, CH], pixels, sizes, palette, contrast, topSpeed: +topSpeed.toFixed(2), topAt, bones: Object.keys(len).length, lints: [...new Set(lints)].slice(0, 30), version: E.versionLabel() };
+  return { png: S.toDataURL('image/png'), w: W, h: H, cell: [CW, CH], pixels, sizes, palette, contrast, topSpeed: +topSpeed.toFixed(2), topAt, bones: Object.keys(len).length, lints: [...new Set(lints)].slice(0, 30), notes, version: E.versionLabel() };
 }, [id, scale]);
 await browser.close();
 if (res.error) { console.error('character sheet: ' + res.error); process.exit(1); }
@@ -143,4 +147,5 @@ console.log('  palette: ' + res.palette + ' colors (idle, iso)');
 console.log('  stands out from the floor: ' + c.map(([t, p]) => t + ' ' + p + '%').join(', '));
 console.log('  motion: fastest joint ' + res.topSpeed + ' units a step (' + res.topAt + '); ' + (res.bones ? res.bones + ' bones measured' : 'no bones declared to measure (rig.bones)'));
 console.log(res.lints.length ? '  look at:\n    ' + res.lints.join('\n    ') : '  nothing to look at: no pops, no sliding, nothing under the floor, limbs keep their length');
+for (const n of res.notes || []) console.log('  note: ' + n);
 if (errors.length) console.log('  page errors: ' + errors.join('; '));

@@ -20,15 +20,18 @@ async function play(who) {
   const page = await (await browser.newContext()).newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   // no real-time frames (the run is stepped by hand), a clock that moves only with the steps (slow motion, the death
-  // panel and the performance governor read the clock), and seeded randomness: the same run every time
+  // panel and the performance governor read the clock), and seeded randomness: the same run every time. The boot
+  // screen's steps run one a frame (engine section 10c): those frames are let through until it has ended, the game's
+  // own loop's never (without them the boot never ended, and every run stalled at depth 0)
   await page.addInitScript(seed => {
-    window.requestAnimationFrame = () => 0;
+    window.requestAnimationFrame = f => { const g = window.My3D2dge && My3D2dge.current; if (g && g._booting) setTimeout(() => f(performance.now()), 0); return 0; };
     let vt = 1000; Object.defineProperty(performance, 'now', { value: () => vt, configurable: true }); Date.now = () => 1.7e12 + vt;
     window.__step = n => { const g = My3D2dge.current; for (let i = 0; i < n; i++) { vt += 1000 / 120; g._step(1 / 120); if (window.__ed && !__ed.BOT_RUN.on && window.__ran) return; } };
     let r = seed >>> 0; Math.random = () => { r = (r + 0x6D2B79F5) >>> 0; let t = r; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }, seed);
   await page.goto(url + '?test=balance&character=' + who);
   await page.waitForFunction(() => window.__ed);
+  await page.evaluate(() => Promise.resolve(__ed.game.booted).then(() => 0));   // (its boot over: the run starts from the title, every time)
   const t0 = Date.now();
   await page.evaluate(to => { __step(30); __ed.botRun({ to, speed: 1 }); window.__ran = true; }, to);
   let state = null;

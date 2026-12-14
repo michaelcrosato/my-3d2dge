@@ -48,7 +48,9 @@ def('archetypes', 'dummy', { name: TX('monster.dummy.name'), tags: ['object'], m
 
 const GAL = { reel: 0, i: 0, t: 0, slow: false, cur: null, key: null, reels: ['skills', 'bestiary', 'bosses', 'poses', 'moves', 'objects'], cam: null };   // (each reel's id: its address and its line, gallery.reel.<id>)
 
-/** a pose of the POSES reel: [its name, the rig's state, its caption, its address (the id with dashes: #gallery/poses/hands-on-hips)] */
+/** a pose of the POSES reel: [its name, the rig's state (or t => the state at the reel's time t: a pose that moves), its
+ *  caption, its address (the id with dashes: #gallery/poses/hands-on-hips), and true for a move's (24-moves.js: left
+ *  out with ?moves=off)] */
 /** a list in the player's language, its items side by side ("undead, melee"; the reels' traits, places and attacks) */
 const GAL_list = a => a.length ? E.lang.list(a, { type: 'unit', style: 'short' }) : '';
 const GAL_pose = (id, st) => [TX('gallery.pose.' + id + '.name'), st, TX('gallery.pose.' + id + '.desc'), id.replace(/_/g, '-')];
@@ -58,7 +60,11 @@ const GAL_POSES = [
   GAL_pose('cast', { pose: 'cast' }), GAL_pose('cheer', { pose: 'cheer', expr: 'shout' }), GAL_pose('wave', { pose: 'wave', expr: 'smile' }),
   GAL_pose('hands_on_hips', { pose: 'hips', expr: 'smile' }), GAL_pose('kneel', { pose: 'kneel' }), GAL_pose('crouch', { pose: 'crouch' }),
   GAL_pose('airborne', { air: true }), GAL_pose('dash', { dash: true }), GAL_pose('hurt', { hurt: true, expr: 'wince' }),
-  GAL_pose('knocked_down', { down: 1 }), GAL_pose('fall', { pose: 'die' }), GAL_pose('climb', { climb: true, vz: 30 })
+  GAL_pose('knocked_down', { down: 1 }), GAL_pose('fall', { pose: 'die' }), GAL_pose('climb', { climb: true, vz: 30 }),
+  // the hero's moves (24-moves.js): what he does left alone, at an edge, on a narrow bridge, out of breath
+  ...[['look_about', t => ({ lookAt: { yaw: 1.1 * Math.sin(t * 1.2), pitch: .15 * Math.sin(t * .7) } })], ['stretch', t => ({ stretch: E.ease.inOut(clamp(1.5 - 1.5 * Math.cos(t * 1.4), 0, 1)) })],
+    ['foot_tap', { pose: 'hips', tap: true }], ['sit', { sit: true }], ['doze', { sit: true, doze: true }],
+    ['teeter', { teeter: 1, expr: 'shout', lookAt: { yaw: 0, pitch: -.55 } }], ['balance', { balance: true, run: .45, lookAt: { yaw: 0, pitch: -.32 } }], ['out_of_breath', { pant: true }]].map(([id, st]) => GAL_pose(id, st).concat(true))
 ];
 /* ---- MOVES: [name, caption, what plays, its address]. The set: a stone block (climbs, the hop) and a low wall (the vault), drawn
  * with r.box; the hero is moved by E.Action alone (galMove holds him where it puts him, on top of the block too). A
@@ -110,7 +116,7 @@ function galItems() {
   if (GAL.reel === 2) return galBosses();
   if (GAL.reel === 4) return GAL_MOVES.map((p, i) => i);
   if (GAL.reel === 5) return Object.keys(E.SHAPES).filter(id => !id.includes(':'));   // (the core library: a set's entries are 'SET:id')
-  return GAL_POSES.map((p, i) => i);
+  return GAL_POSES.map((p, i) => i).filter(i => !(MOV.off && GAL_POSES[i][4]));   // (?moves=off: the reel as it was before Part G)
 }
 /** point the gallery at a reel by name and an entry by id (a pose by its name, spaces as dashes); unknown names warn and are ignored */
 function galOpen(reel, item) {
@@ -256,10 +262,10 @@ const galleryScene = {
       if (!h.act && GAL.t > .8) { if (GAL.doneT === null) GAL.doneT = GAL.t; if (GAL.t - GAL.doneT > (GAL.fired ? 1.2 : 0)) galReset(); }
     }
     if (GAL.reel === 3) {   // poses: the rig alone
-      const p = GAL_POSES[GAL.cur] || GAL_POSES[0], st = Object.assign({ x: h.x, y: h.y, z: 0, vx: 0, vy: 0, facing: Math.PI / 2 + Math.sin(GAL.t * .5) * .8 }, p[1]);
-      if (p[1].down) st.down = GAL.t % 4 < 2.2 ? 1 : 0;
-      if (p[1].pose === 'die' && GAL.t > 3.5) galReset();
-      h.rig.update(dt, st); h.facing = st.facing; settleCape(h.rig, dt, .3);
+      const p = GAL_POSES[GAL.cur] || GAL_POSES[0], ps = typeof p[1] === 'function' ? p[1](GAL.t) : p[1], st = Object.assign({ x: h.x, y: h.y, z: 0, vx: 0, vy: 0, facing: Math.PI / 2 + Math.sin(GAL.t * .5) * .8 }, ps);
+      if (ps.down) st.down = GAL.t % 4 < 2.2 ? 1 : 0;
+      if (ps.pose === 'die' && GAL.t > 3.5) galReset();
+      h.rig.update(dt, st); h.facing = st.facing; if (MOV_capeFree(GAL, st, dt)) settleCape(h.rig, dt, .3);   // (not under a move's pose: 24-moves.js)
       for (const b of ED.L.torches) b.t += dt;
     } else worldStep(dt, { canAct: false, gallery: true });
     // keep the show on the stage: the hero near his mark, monsters leashed to the circle (kiters and flyers wander off otherwise)
