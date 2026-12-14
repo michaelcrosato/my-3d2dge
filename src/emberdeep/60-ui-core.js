@@ -934,7 +934,7 @@ UI.def('death', { title: CAPS(TX('death.title')), w: W => Math.min(W - 8, UI_tal
     const cw = Math.floor((w - 16) / 3);
     const cells = [[TX('death.depth'), ED.mode === 'proving' ? CAPS(TX('death.proving')) : NUM(ED.depth), h && h.maxDepth > ED.depth ? TX('death.deepest', { depth: NUM(h.maxDepth) }) : TX('death.your_deepest')],
       [TX('death.time'), UI_time(RUN.t), RUN.depths > 1 ? TX('death.depths', { count: RUN.depths }) : ''], [TX('death.kills'), fmt(RUN.kills), ''],
-      [TX('death.loot'), fmt(RUN.items), RUN.legends ? TX('death.legendary', { count: RUN.legends }) : ''], [TX('death.gold'), '+' + fmt(RUN.gold), ''], [TX('death.levels'), '+' + NUM(RUN.levels), h ? TX('death.now', { level: NUM(h.level) }) : '']];
+      [TX('death.loot'), fmt(RUN.items), RUN.legends ? TX('death.legendary', { count: RUN.legends }) : ''], [TX('death.gold'), ISO('+' + fmt(RUN.gold)), ''], [TX('death.levels'), ISO('+' + NUM(RUN.levels)), h ? TX('death.now', { level: NUM(h.level) }) : '']];
     cells.forEach(([k, v, sub], i) => {
       const up = UI_up(f) + (tall ? UI_up(2) + UI_up() : UI_up()), cy0 = sy + 2 + Math.floor(i / 3) * ((tall ? 40 : big ? 22 : 21) + up), vy = cy0 + (big ? 9 : 7) + UI_up(f), cx0 = x + 10 + (i % 3) * cw;   // (up: a cell's rows' growth)
       E.font.text(g, CAPS(k), cx0, cy0, '#8a80a8', f);

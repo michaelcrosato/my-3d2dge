@@ -47,6 +47,7 @@ import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { join, dirname, extname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { flips } from './lines.mjs';   // (what turns round right to left: a sign before its number, a count over a count, values side by side; ed-words --ids holds every line to it)
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), T0 = Date.now();
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; };
@@ -250,18 +251,6 @@ const inside = (T, R, tol = 1) => T.x >= R.x - tol && T.y >= R.y - tol && T.x + 
 const framed = (T, B) => T.x >= B.x + 1 - .01 && T.x + T.w <= B.x + B.w - 1 + .01 && T.y >= B.y - 1 && T.y + T.h <= B.y + B.h + 1;
 /** two rectangles share more than a pixel each way */
 const meet = (A, B) => Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x) > 1 && Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y) > 1;
-// (the marks that keep a value's run whole, right to left: E.t's U+2068 ... U+2069, U+2066 and U+2067 too)
-const ISOLATED = /[\u2066-\u2068][^\u2066-\u2069]*\u2069/g;
-/** what turns round in a right-to-left run, outside any isolate: a sign before its number ('+12%' reads '12%+'), a
- *  count over a count with spaces ('1 / 7' reads '7 / 1'), two isolated values side by side ('WASD' reads 'DSAW') */
-function flips(s) {
-  s = String(s); const out = [];
-  if (/\u2069[\u2066-\u2068]/.test(s)) out.push('two isolated values side by side');
-  let t = s, prev; do { prev = t; t = t.replace(ISOLATED, '\u0001'); } while (t !== prev);
-  if (/(^|[\s(:：،])[+−±][\d\u0001]/.test(t)) out.push('a sign before its number');
-  if (/[\d\u0001]\s+\/\s+[\d\u0001]/.test(t)) out.push('a count over a count');
-  return out;
-}
 const short = s => JSON.stringify(s.length > 70 ? s.slice(0, 67) + '...' : s);
 const ID_SHOWN = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/;
 

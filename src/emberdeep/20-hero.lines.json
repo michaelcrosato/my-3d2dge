@@ -2,12 +2,12 @@
   "lines": {
     "hero.level": "Level {level}",
     "hero.points.skill": {
-      "one": "+{count} skill point",
-      "other": "+{count} skill points"
+      "one": "{points} skill point",
+      "other": "{points} skill points"
     },
     "hero.points.passive": {
-      "one": "+{count} passive point",
-      "other": "+{count} passive points"
+      "one": "{points} passive point",
+      "other": "{points} passive points"
     },
     "hero.evade": "Evade",
     "hero.perfect_dodge": "Perfect dodge",
@@ -15,8 +15,8 @@
   },
   "notes": {
     "hero.level": "Shown in capitals when the hero gains a level: as floating text beside the hero, and as the first part of the level-up notice at the top of the screen (\"LEVEL 7  •  +1 SKILL POINT  +1 PASSIVE POINT\"). {level} is the hero's new level, a number.",
-    "hero.points.skill": "The level-up notice, in capitals, after the level: the skill points the new level gives. The player spends them in the Skills panel to learn skills and raise their ranks. {count} is how many.",
-    "hero.points.passive": "The level-up notice, in capitals, after the skill points: the passive points the new level gives. The player spends them in the Passives panel (the passive tree, a constellation of lasting bonuses). {count} is how many.",
+    "hero.points.skill": "The level-up notice, in capitals, after the level: the skill points the new level gives. The player spends them in the Skills panel to learn skills and raise their ranks. {points} is how many, with its sign (+1); the form follows that number ({count}, not shown).",
+    "hero.points.passive": "The level-up notice, in capitals, after the skill points: the passive points the new level gives. The player spends them in the Passives panel (the passive tree, a constellation of lasting bonuses). {points} is how many, with its sign (+1); the form follows that number ({count}, not shown).",
     "hero.evade": "Floating text over the hero, in capitals, when a monster's hit misses because of the hero's Chance to Evade Hits stat: the hero evaded the hit (stepped aside from it). One word for what happened, not an order.",
     "hero.perfect_dodge": "A short notice in capitals when the hero rolls through an enemy's blow just as it lands, and time slows for a moment. Perfect dodge is the name of that move (a noun, not an order).",
     "hero.no_potions": "A quick notice in capitals over the skill bar when the player tries to drink a healing potion and the hero has none left."

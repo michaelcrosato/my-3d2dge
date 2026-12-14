@@ -690,12 +690,30 @@
     "item.cx.say.seekers.storm": "three crackling wisps rise {from} and hunt enemies down",
     "item.cx.say.seekers.void": "three shadow wisps rise {from} and hunt enemies down",
     "item.cx.say.seekers.venom": "three venomous wisps rise {from} and hunt enemies down",
-    "item.cx.say.surge.phys": "you surge: +{pct} Physical damage and +12% attack and cast speed for 4 seconds",
-    "item.cx.say.surge.fire": "you surge: +{pct} Fire damage and +12% attack and cast speed for 4 seconds",
-    "item.cx.say.surge.frost": "you surge: +{pct} Frost damage and +12% attack and cast speed for 4 seconds",
-    "item.cx.say.surge.storm": "you surge: +{pct} Storm damage and +12% attack and cast speed for 4 seconds",
-    "item.cx.say.surge.void": "you surge: +{pct} Void damage and +12% attack and cast speed for 4 seconds",
-    "item.cx.say.surge.venom": "you surge: +{pct} Venom damage and +12% attack and cast speed for 4 seconds",
+    "item.cx.say.surge.phys": {
+      "one": "you surge: {pct} Physical damage and {speed} attack and cast speed for {count} second",
+      "other": "you surge: {pct} Physical damage and {speed} attack and cast speed for {count} seconds"
+    },
+    "item.cx.say.surge.fire": {
+      "one": "you surge: {pct} Fire damage and {speed} attack and cast speed for {count} second",
+      "other": "you surge: {pct} Fire damage and {speed} attack and cast speed for {count} seconds"
+    },
+    "item.cx.say.surge.frost": {
+      "one": "you surge: {pct} Frost damage and {speed} attack and cast speed for {count} second",
+      "other": "you surge: {pct} Frost damage and {speed} attack and cast speed for {count} seconds"
+    },
+    "item.cx.say.surge.storm": {
+      "one": "you surge: {pct} Storm damage and {speed} attack and cast speed for {count} second",
+      "other": "you surge: {pct} Storm damage and {speed} attack and cast speed for {count} seconds"
+    },
+    "item.cx.say.surge.void": {
+      "one": "you surge: {pct} Void damage and {speed} attack and cast speed for {count} second",
+      "other": "you surge: {pct} Void damage and {speed} attack and cast speed for {count} seconds"
+    },
+    "item.cx.say.surge.venom": {
+      "one": "you surge: {pct} Venom damage and {speed} attack and cast speed for {count} second",
+      "other": "you surge: {pct} Venom damage and {speed} attack and cast speed for {count} seconds"
+    },
     "loot.dropped": "{rarity} dropped: {name}",
     "loot.potion": "+Potion",
     "loot.bag_full": "Bag full"
@@ -1115,12 +1133,12 @@
     "item.cx.say.seekers.storm": "A composed storm power's effect (homing wisps), after its moment and a comma. {from}: where (from the target).",
     "item.cx.say.seekers.void": "A composed void power's effect (homing wisps), after its moment and a comma. {from}: where (from the target).",
     "item.cx.say.seekers.venom": "A composed venom power's effect (homing wisps), after its moment and a comma. {from}: where (from the target).",
-    "item.cx.say.surge.phys": "A composed physical power's effect (a surge of power in the hero), after its moment and a comma. {pct}: a percentage.",
-    "item.cx.say.surge.fire": "A composed fire power's effect (a surge of power in the hero), after its moment and a comma. {pct}: a percentage.",
-    "item.cx.say.surge.frost": "A composed frost power's effect (a surge of power in the hero), after its moment and a comma. {pct}: a percentage.",
-    "item.cx.say.surge.storm": "A composed storm power's effect (a surge of power in the hero), after its moment and a comma. {pct}: a percentage.",
-    "item.cx.say.surge.void": "A composed void power's effect (a surge of power in the hero), after its moment and a comma. {pct}: a percentage.",
-    "item.cx.say.surge.venom": "A composed venom power's effect (a surge of power in the hero), after its moment and a comma. {pct}: a percentage.",
+    "item.cx.say.surge.phys": "A composed physical power's effect (a surge of power in the hero), after its moment and a comma. {pct}: the damage bonus, a percentage with its sign (+18%); {speed}: the attack and cast speed bonus, a percentage with its sign (+12%); {count}: how many seconds it lasts.",
+    "item.cx.say.surge.fire": "A composed fire power's effect (a surge of power in the hero), after its moment and a comma. {pct}: the damage bonus, a percentage with its sign (+18%); {speed}: the attack and cast speed bonus, a percentage with its sign (+12%); {count}: how many seconds it lasts.",
+    "item.cx.say.surge.frost": "A composed frost power's effect (a surge of power in the hero), after its moment and a comma. {pct}: the damage bonus, a percentage with its sign (+18%); {speed}: the attack and cast speed bonus, a percentage with its sign (+12%); {count}: how many seconds it lasts.",
+    "item.cx.say.surge.storm": "A composed storm power's effect (a surge of power in the hero), after its moment and a comma. {pct}: the damage bonus, a percentage with its sign (+18%); {speed}: the attack and cast speed bonus, a percentage with its sign (+12%); {count}: how many seconds it lasts.",
+    "item.cx.say.surge.void": "A composed void power's effect (a surge of power in the hero), after its moment and a comma. {pct}: the damage bonus, a percentage with its sign (+18%); {speed}: the attack and cast speed bonus, a percentage with its sign (+12%); {count}: how many seconds it lasts.",
+    "item.cx.say.surge.venom": "A composed venom power's effect (a surge of power in the hero), after its moment and a comma. {pct}: the damage bonus, a percentage with its sign (+18%); {speed}: the attack and cast speed bonus, a percentage with its sign (+12%); {count}: how many seconds it lasts.",
     "loot.dropped": "A notice when a legendary or unique item drops: {rarity} is Legendary or Unique, {name} the item's name. Shown in capitals except the item's name (LEGENDARY DROPPED: Thunderstruck Longsword).",
     "loot.potion": "Floating text over the hero when he picks up a healing potion, in capitals (+POTION): one more potion.",
     "loot.bag_full": "A notice in capitals when the hero walks over loot with no room left in his bag."

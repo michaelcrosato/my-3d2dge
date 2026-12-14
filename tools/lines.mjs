@@ -129,6 +129,40 @@ export function putBlock(html, obj, id = 'game-lines') {
   if (/<\/head>/i.test(html)) return html.replace(/<\/head>/i, () => b + '\n</head>');
   throw new Error('the page has no <head> to put the ' + id + ' block in');
 }
+// ---- right to left: what turns round ----
+// (the marks that keep a value's run whole, right to left: E.t's U+2068 ... U+2069, U+2066 and U+2067 too)
+const ISOLATED = /[\u2066-\u2068][^\u2066-\u2069]*\u2069/g;
+/** what turns round in a right-to-left run, outside any isolate: a sign before its number ('+12%' reads '12%+'), a
+ *  count over a count with spaces ('1 / 7' reads '7 / 1'), two isolated values side by side ('WASD' reads 'DSAW'): the
+ *  names of those found, [] for none. tools/ed-lang-test.mjs holds every text a page draws right to left to it, and
+ *  rtlFlips every line */
+export function flips(s) {
+  s = String(s); const out = [];
+  if (/\u2069[\u2066-\u2068]/.test(s)) out.push('two isolated values side by side');
+  let t = s, prev; do { prev = t; t = t.replace(ISOLATED, '\u0001'); } while (t !== prev);
+  if (/(^|[\s(:：،,])[+−±-][\d\u0001]/.test(t)) out.push('a sign before its number');
+  if (/[\d\u0001]\s+\/\s+[\d\u0001]/.test(t)) out.push('a count over a count');
+  return out;
+}
+/** the lines that turn round right to left, of lines ({ id: text or plural forms }): [{ id, text (its English), problem
+ *  (flips' name for it) }]. Each line as E.t draws it in ar-XB (every blank filled, an isolated value, and E.t's own runs
+ *  made: LANG_RUNS, section 6b of engine/my-3d2dge.js; each plural form E.t picks) is held to flips(), and each form as
+ *  written, its blanks isolated values, to flips()'s sign: E.t takes a sign before a blank into the value's run, but a
+ *  value filled after it (Emberdeep's TXCAPS) is isolated alone and a translation may write its sign apart, so a signed
+ *  value is one blank with its sign in the value the code passes ('{armor} Armor', armor: '+' + NUM(n)), never '+{armor}'
+ *  or '+4%' in the line. skip(id): the lines passed over (dev.*, which translation skips) */
+export function rtlFlips(lines, skip = id => id.startsWith('dev.')) {
+  const E = load(), mine = Object.entries(lines || {}).filter(([id, v]) => !skip(id) && v && (typeof v === 'string' || typeof v === 'object'));
+  E.lang.load({ lines: { language: 'en', lines: Object.fromEntries(mine) }, lang: 'ar-XB', page: false });
+  const out = [], seen = new Set(), put = (id, text, problem) => { if (!seen.has(id + '|' + problem)) { seen.add(id + '|' + problem); out.push({ id, text, problem }); } };
+  for (const [id, v] of mine) {
+    const fs = (typeof v === 'string' ? [v] : Object.values(v)).filter(f => typeof f === 'string'), en = fs.join(' | '), vals = {};
+    for (const f of fs) for (const [, k] of f.matchAll(/\{(\w+)\}/g)) vals[k] = 'x';
+    for (const f of fs) if (flips(f.replace(/\{key:\w+\}|\{\w+\}/g, '\u2068x\u2069')).includes('a sign before its number')) put(id, f, 'a sign before its number');
+    for (const n of typeof v === 'string' ? [1] : [0, 1, 2]) for (const p of flips(E.t(id, Object.assign({}, vals, { count: n })))) put(id, en, p);   // (0, 1, 2: zero, one, other)
+  }
+  return out;
+}
 const tags = s => (String(s).match(/\{[^{}]*\}/g) || []).slice().sort();
 const forms = v => typeof v === 'string' ? [v] : Object.values(v);
 /** the hub's checks on a page's blocks: { errors, flags } (errors: a translation not kept; flags: worth a look) */

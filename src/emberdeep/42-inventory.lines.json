@@ -297,12 +297,12 @@
     "mystic.choose": "Choose one",
     "mystic.keep": "Keep: {line}",
     "mystic.enchant.cost": {
-      "one": "Enchant one line  {gold} gold  +{count} dust",
-      "other": "Enchant one line  {gold} gold  +{count} dust"
+      "one": "Enchant one line  {gold} gold  {dust} dust",
+      "other": "Enchant one line  {gold} gold  {dust} dust"
     },
     "mystic.enchant.cost_short": {
-      "one": "Enchant  {gold} gold  +{count} dust",
-      "other": "Enchant  {gold} gold  +{count} dust"
+      "one": "Enchant  {gold} gold  {dust} dust",
+      "other": "Enchant  {gold} gold  {dust} dust"
     },
     "mystic.enchant.tip": {
       "one": "Enchant for {gold} gold and {count} Rune Dust",
@@ -337,20 +337,20 @@
     "stash.mat.scrap.name": "Iron Scrap",
     "stash.mat.scrap.desc": "Salvaged from anything. Harrow reforges and tempers with it.",
     "stash.mat.scrap.gain": {
-      "one": "+{count} Scrap",
-      "other": "+{count} Scrap"
+      "one": "{gain} Scrap",
+      "other": "{gain} Scrap"
     },
     "stash.mat.dust.name": "Rune Dust",
     "stash.mat.dust.desc": "Salvaged from magic items and better. Reforging, enchanting and transmuting use it.",
     "stash.mat.dust.gain": {
-      "one": "+{count} Dust",
-      "other": "+{count} Dust"
+      "one": "{gain} Dust",
+      "other": "{gain} Dust"
     },
     "stash.mat.core.name": "Ember Core",
     "stash.mat.core.desc": "Salvaged from legendary and unique items. An imprint burns two.",
     "stash.mat.core.gain": {
-      "one": "+{count} Core",
-      "other": "+{count} Core"
+      "one": "{gain} Core",
+      "other": "{gain} Core"
     },
     "stash.mat.essence_gain": "+Essence",
     "stash.foot.move.mouse": "Click moves between bag and stash",
@@ -655,8 +655,8 @@
     "mystic.cancel": "A button in capitals: leave the list of essences.",
     "mystic.choose": "The heading over an enchant's three choices, in capitals: keep the line or take one of two new ones.",
     "mystic.keep": "The first enchant choice, its start in capitals: keep the line as it is ({line}: +12% Increased Fire Damage).",
-    "mystic.enchant.cost": "The heading over the item's lines on the altar, in capitals: enchanting a line costs gold and Rune Dust ({count}).",
-    "mystic.enchant.cost_short": "A shorter heading for a narrow screen.",
+    "mystic.enchant.cost": "The heading over the item's lines on the altar, in capitals: enchanting a line costs gold and Rune Dust. {dust}: how much Rune Dust, with a plus sign before it (+3: and 3 dust); the form follows that number ({count}, not shown).",
+    "mystic.enchant.cost_short": "A shorter heading for a narrow screen. {dust}: how much Rune Dust, with a plus sign before it (+3); the form follows that number ({count}, not shown).",
     "mystic.enchant.tip": "The tooltip of an item's line on the altar: what enchanting it costs.",
     "mystic.enchant.desc": "The same tooltip's second line.",
     "mystic.enchant.locked": "The tooltip title of a line that cannot be enchanted.",
@@ -686,13 +686,13 @@
     "stash.essences_desc": "The same tooltip's second line.",
     "stash.mat.scrap.name": "A crafting material that salvage gives and crafting spends: its name, in tooltips and service descriptions.",
     "stash.mat.scrap.desc": "The tooltip of the material Iron Scrap.",
-    "stash.mat.scrap.gain": "Floating text in capitals over the anvil after a salvage: how much Iron Scrap it gave (+3 SCRAP). Short: one word for the material.",
+    "stash.mat.scrap.gain": "Floating text in capitals over the anvil after a salvage: how much Iron Scrap it gave (+3 SCRAP). Short: one word for the material. {gain}: how much, with its sign (+3); the form follows that number ({count}, not shown).",
     "stash.mat.dust.name": "A crafting material that salvage gives and crafting spends: its name, in tooltips and service descriptions.",
     "stash.mat.dust.desc": "The tooltip of the material Rune Dust.",
-    "stash.mat.dust.gain": "Floating text in capitals over the anvil after a salvage: how much Rune Dust it gave (+3 DUST). Short: one word for the material.",
+    "stash.mat.dust.gain": "Floating text in capitals over the anvil after a salvage: how much Rune Dust it gave (+3 DUST). Short: one word for the material. {gain}: how much, with its sign (+3); the form follows that number ({count}, not shown).",
     "stash.mat.core.name": "A crafting material that salvage gives and crafting spends: its name, in tooltips and service descriptions.",
     "stash.mat.core.desc": "The tooltip of the material Ember Core.",
-    "stash.mat.core.gain": "Floating text in capitals over the anvil after a salvage: how much Ember Core it gave (+3 CORE). Short: one word for the material.",
+    "stash.mat.core.gain": "Floating text in capitals over the anvil after a salvage: how much Ember Core it gave (+3 CORE). Short: one word for the material. {gain}: how much, with its sign (+3); the form follows that number ({count}, not shown).",
     "stash.mat.essence_gain": "The same floating text when a legendary's power came out as an essence.",
     "stash.foot.move.mouse": "A footer hint (capitals). The stash, with a mouse.",
     "stash.foot.place": "A footer hint (capitals). The stash: a drag puts an item on a cell or a tab.",

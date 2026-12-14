@@ -642,13 +642,13 @@ function LOT_statPages(h) {
   a(N('ember_regen'), LOT_n1(s.emberRegen || 0), D('ember_regen'), '#ffb070');
   a(N('cdr'), pct(s.cdr || 0), D('cdr'));
   a(N('area'), sgn(s.area || 0), D('area'));
-  a(N('projectiles'), '+' + NUM(Math.round(s.projectiles || 0)), D('projectiles'));
+  a(N('projectiles'), ISO('+' + NUM(Math.round(s.projectiles || 0))), D('projectiles'));
   a(N('status'), sgn((h.statusMul - 1) * 100), D('status'));
   a = page('defense');
   a(N('life'), ISO(fmt(Math.ceil(h.hp)) + ' / ' + fmt(h.maxHp)), D('life'), '#ffb0b0');
   a(N('life_regen'), LOT_n1(s.lifeRegen || 0), D('life_regen'), '#ffb0b0');
   const ref = 10 * SCALE.foeDmg(Math.max(1, h.maxDepth || 1)), red = clamp(h.armor / (h.armor + 5 * ref + 30), 0, .75);
-  a(N('armor'), NUM(Math.round(h.armor)) + ' (-' + pct(red * 100) + ')', D('armor'), '#c8d0e0');
+  a(N('armor'), NUM(Math.round(h.armor)) + ' (' + ISO('-' + pct(red * 100)) + ')', D('armor'), '#c8d0e0');
   a(N('evade'), pct(Math.min(60, Math.round(s.dodge || 0))), D('evade'));
   a(N('dodges'), NUM(h.maxDodge), D('dodges'));
   a(N('potions'), NUM(h.maxPotions) + (s.potionHeal ? ' (' + sgn(s.potionHeal) + ')' : ''), s.potionHeal ? TX('bag.sheet.potions.desc_heal') : D('potions'));
@@ -667,12 +667,12 @@ function LOT_statPages(h) {
 /** a stat as the BONUSES page shows it, [its name, its value]: statText's number ('+12%', '+2.5', '+12.3K') and its
  *  stat's name (STATS, a skill's for +n to a skill), made apart from the data, never read back out of statText's words */
 function LOT_statParts(k, v) {
-  if (k.startsWith('rank:')) { const S = REG.skills[k.slice(5)]; return [cap(S ? S.name : k.slice(5)), (v < 0 ? '' : '+') + NUM(v)]; }
+  if (k.startsWith('rank:')) { const S = REG.skills[k.slice(5)]; return [cap(S ? S.name : k.slice(5)), ISO((v < 0 ? '' : '+') + NUM(v))]; }
   const d = STATS[k]; if (!d) return [statText(k, v), ''];
   const dec = Math.abs(v) < 10 && v % 1 ? 1 : 0, n = Math.abs(v) >= 1e4 ? null : dec ? +v.toFixed(1) : Math.round(v);
   const val = d.f === 'pct' || d.f === 'pctd' ? E.lang.num((n === null ? v : n) / 100, { style: 'percent', minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: false, signDisplay: v < 0 ? 'auto' : 'always' })
     : (v < 0 ? '' : '+') + (n === null ? fmt(v) : E.lang.num(n, { minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: false }));
-  return [k === 'allSkills' ? TX('bag.sheet.all_skills.name') : cap(d.name), val];
+  return [k === 'allSkills' ? TX('bag.sheet.all_skills.name') : cap(d.name), ISO(val)];   // (a signed number the code draws itself: one isolated run)
 }
 /** the pages as drawn: one longer than n lines is split into n-line pages ('BONUSES 2 OF 3') */
 function LOT_statSplit(pages, n) {
@@ -957,7 +957,7 @@ function LOT_yield(it) {
   return { scrap: [1, 2, 2, 3, 3][r] * k, dust: [0, 1, 2, 3, 3][r] * k, core: r === 3 ? 1 + (it.ilvl >= 40 ? 1 : 0) : r === 4 ? 2 : 0,
     ess: pw && (r === 3 || (r === 4 && pw.slots && pw.slots.length)) ? pw.id : null };   // (a unique-only power stays with its unique)
 }
-const LOT_yieldText = y => CAPS(LOT_MAT_IDS.filter(k => y[k]).map(k => TX('stash.mat.' + k + '.gain', { count: y[k] })).concat(y.ess ? [TX('stash.mat.essence_gain')] : []).join('  '));
+const LOT_yieldText = y => CAPS(LOT_MAT_IDS.filter(k => y[k]).map(k => TX('stash.mat.' + k + '.gain', { count: y[k], gain: '+' + E.lang.num(y[k]) })).concat(y.ess ? [TX('stash.mat.essence_gain')] : []).join('  '));
 /** a material's 7 px icon: stacked ingots, a glittering heap of dust, a faceted core that glows */
 function LOT_matIcon(g, id, x, y) {
   if (id === 'ess') { const t = E.tones('#ffb070'); px.blend(g, .4, 'add', () => px.disc(g, x + 3.5, y + 4, 3.5, '#ff8a2a')); px.disc(g, x + 3.5, y + 4.5, 2.4, t.sh); px.disc(g, x + 3.2, y + 4, 1.6, t.base); px.dot(g, x + 3, y + 3, t.hi); px.dot(g, x + 5, y + 1, t.lt); px.dot(g, x + 4, y, t.hi); return; }
@@ -1000,13 +1000,13 @@ function LOT_costBtn(g, x, y, w, BH, label, gold, need, h, fn, o = {}) {
   const S = LOT_stash(h), dis = o.disabled, ty = UI_ty(y, BH), cost = !dis || o.showCost, io = UI_px();   // (io: where the pixel font's letters start in a taller row: the icons beside them)
   let xx = x + w - 5; const f = UI_tv() || UI_tall() ? { outline: false } : { font: 'tiny', outline: false }, fy = ty + (f.font && !E.lang.big ? 1 : 0);   // (the price in the normal font on a TV and held upright)
   // where the price begins (as it is drawn below, from the right), and the wording that ends 3 px short of it
-  let px0 = xx; if (cost) { if (need && need.ess && o.gain) px0 -= 12; for (const k of LOT_MAT_IDS) if (need && need[k]) px0 -= E.font.width((o.gain ? '+' : '') + NUM(need[k]), f) + 13; if (gold) px0 -= E.font.width(fmt(gold), f) + 6; }
+  let px0 = xx; if (cost) { if (need && need.ess && o.gain) px0 -= 12; for (const k of LOT_MAT_IDS) if (need && need[k]) px0 -= E.font.width(ISO((o.gain ? '+' : '') + NUM(need[k])), f) + 13; if (gold) px0 -= E.font.width(fmt(gold), f) + 6; }
   const L = [].concat(label), tl = o.tail || '', fit = 'tail' in o, room = px0 - 3 - x - 5 - E.font.width(tl);
   const lb = (L.find(q => E.font.width(q) <= room) || (fit ? LOT_fit(L[L.length - 1], room) : L[L.length - 1])) + tl;
   E.font.text(g, lb, x + 5, ty, dis ? '#6a6488' : '#e8e0f8', { outline: false, shadow: '#05040a' });
   if (!cost) return;
   if (need && need.ess && o.gain) { xx -= 7; LOT_matIcon(g, 'ess', xx, ty + io); xx -= 5; }
-  for (const k of LOT_MAT_IDS.slice().reverse()) if (need && need[k]) { const s = (o.gain ? '+' : '') + NUM(need[k]), sw = E.font.width(s, f); xx -= sw; E.font.text(g, s, xx, fy, o.gain ? '#a8f0b0' : (S.mats[k] || 0) >= need[k] ? '#e8e0f8' : '#ff7a6a', f); xx -= 9; LOT_matIcon(g, k, xx, ty + io); xx -= 4; }
+  for (const k of LOT_MAT_IDS.slice().reverse()) if (need && need[k]) { const s = ISO((o.gain ? '+' : '') + NUM(need[k])), sw = E.font.width(s, f); xx -= sw; E.font.text(g, s, xx, fy, o.gain ? '#a8f0b0' : (S.mats[k] || 0) >= need[k] ? '#e8e0f8' : '#ff7a6a', f); xx -= 9; LOT_matIcon(g, k, xx, ty + io); xx -= 4; }   // (a gain's sign in its run, right to left: ISO)
   if (gold) { const s = fmt(gold), sw = E.font.width(s, f); xx -= sw; E.font.text(g, s, xx, fy, h.gold >= gold ? GOLD : '#ff7a6a', f); xx -= 6; LOT_coin(g, xx, ty + 1 + io, true); }
 }
 /** salvage at the forge: materials (and a legendary's essence), never gold; rares and better ask twice */
@@ -1533,8 +1533,8 @@ function LOT_altarLines(g, ax, ly, lw, bottom, it, h, ox, oy, T = 0, wide = fals
   } else if (it.rarity === 4) { const s = CAPS(TX('mystic.enchant.unique')); E.font.text(g, s, ax + 2, ly + 2, '#8a80a8', tf(s)); }
   else if (!it.affixes.length) { const s = CAPS(TX('mystic.enchant.none')); E.font.text(g, s, ax + 2, ly + 2, '#8a80a8', tf(s)); }
   else {
-    const cost = LOT_COST.enchant(it), em = LOT_MATCOST.enchant(it), S = LOT_stash(h), s0 = CAPS(TX('mystic.enchant.cost', { gold: fmt(cost), count: em.dust })), rh = T || 11;
-    const s = UI_tv() && E.font.width(s0) > lw - 4 ? CAPS(TX('mystic.enchant.cost_short', { gold: fmt(cost), count: em.dust })) : s0;   // (shorter on a TV, in the normal font)
+    const cost = LOT_COST.enchant(it), em = LOT_MATCOST.enchant(it), S = LOT_stash(h), s0 = CAPS(TX('mystic.enchant.cost', { gold: fmt(cost), count: em.dust, dust: '+' + E.lang.num(em.dust) })), rh = T || 11;
+    const s = UI_tv() && E.font.width(s0) > lw - 4 ? CAPS(TX('mystic.enchant.cost_short', { gold: fmt(cost), count: em.dust, dust: '+' + E.lang.num(em.dust) })) : s0;   // (shorter on a TV, in the normal font)
     E.font.text(g, s, ax + 2, ly, h.gold >= cost && (S.mats.dust || 0) >= em.dust ? '#c890ff' : '#c87a8a', tf(s)); ly += T ? 12 : 8;
     const L = rows(it.affixes.length, ly, rh);
     it.affixes.forEach((a, i) => {

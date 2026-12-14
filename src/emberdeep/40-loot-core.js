@@ -607,7 +607,7 @@ function updateDrops(dt) {
     if (d.kind === 'gold' || d.kind === 'potion') {
       if (d.t > .4 && dd < pickupR(h) * 3) { const k = Math.min(1, dt * 10); d.x = lerp(d.x, h.x, k); d.y = lerp(d.y, h.y, k); }   // gold and potions fly to him
       if (d.t > .4 && dd < pickupR(h)) {
-        if (d.kind === 'gold') { gainGold(h, d.n); P.text(h.x, h.y, 30, '+' + fmt(d.n), '#ffd23a'); sfx('coin', { vol: .35 }); }
+        if (d.kind === 'gold') { gainGold(h, d.n); P.text(h.x, h.y, 30, ISO('+' + fmt(d.n)), '#ffd23a'); sfx('coin', { vol: .35 }); }
         else if (h.potions < h.maxPotions) { h.potions++; sfx('pickup'); P.text(h.x, h.y, 30, CAPS(TX('loot.potion')), '#ff8a9a'); } else continue;
         ED.drops.splice(i, 1);
       }
@@ -816,9 +816,12 @@ cxEffect('vortex', { word: TX('item.cx.word.vortex'), k: 1.4, say: (T, c) => TX(
   } });
 cxEffect('seekers', { word: TX('item.cx.word.seekers'), k: .7, dmg: 'item.cx.damage.each', say: (T, c) => TX('item.cx.say.seekers.' + c.el, { from: T.from }),
   fire(h, S, el, k) { for (let i = 0; i < 3; i++) FX.bolt({ team: 'hero', src: h, x: S.x, y: S.y, z: 14, ang: (S.ang || 0) + (i - 1) * 1.4 + Math.PI, speed: 120, life: 2, r: 4, el, home: 7, tags: ['proj', 'proc'], hit: cxHit(h, k * .7, el, { kb: 40, tags: ['proj', 'proc'] }), look: { kind: 'orb', size: 1.7 }, light: 24 }); } });
-cxEffect('surge', { word: TX('item.cx.word.surge'), k: 0, w: .6, say: (T, c) => TX('item.cx.say.surge.' + c.el, { pct: pct(18 * CX_T[c.t].k * c.k) }),
+/** a surge: inc% more damage of its element (times its moment's and its rank's k), speed% faster attacks and casts, for
+ *  secs seconds; its clause reads them, so the words keep to the rule */
+const CX_SURGE = { inc: 18, speed: 12, secs: 4 };
+cxEffect('surge', { word: TX('item.cx.word.surge'), k: 0, w: .6, say: (T, c) => TX('item.cx.say.surge.' + c.el, { pct: '+' + pct(CX_SURGE.inc * CX_T[c.t].k * c.k), speed: '+' + pct(CX_SURGE.speed), count: CX_SURGE.secs }),
   fire(h, S, el, k, c) {
-    const id = 'cx:' + c.id, st = { ['inc' + capId(el)]: Math.round(18 * k), atkSpeed: 12, castSpeed: 12 }, b = h.buffs.find(q => q.id === id);
-    if (b) b.t = 4; else { h.buffs.push({ id, name: powerSpec(c.id).name, color: EL(el).color, t: 4, stats: st }); computeStats(h); }
+    const id = 'cx:' + c.id, st = { ['inc' + capId(el)]: Math.round(CX_SURGE.inc * k), atkSpeed: CX_SURGE.speed, castSpeed: CX_SURGE.speed }, b = h.buffs.find(q => q.id === id);
+    if (b) b.t = CX_SURGE.secs; else { h.buffs.push({ id, name: powerSpec(c.id).name, color: EL(el).color, t: CX_SURGE.secs, stats: st }); computeStats(h); }
     P.ring(h.x, h.y, 4, 26, EL(el).light, .35); elBurst(h.x, h.y, 14, el, 8); sfx('charge', { vol: .35, pitch: 1.3 });
   } });

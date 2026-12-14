@@ -5,6 +5,12 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.148.1 (2026-12-14)
+
+- **Emberdeep**: right to left, a signed number reads the right way round. Every line whose English had a sign before a number or a blank (35, among them an item power's tooltip whose `+4% attack speed` read `4%+` in Arabic) takes the signed value as one blank, its sign in the value the code passes; the numbers in those descriptions come from their rules' own constants (`LOT_FRENZY`, `LOT_CROWN`, `LOT_WARD`, `CX_SURGE` with plural seconds, `SKS_CRY`, `PRG_TIERS`), Rallying Cry's long description too. The signed numbers the code draws itself (floating gold and heals, the character sheet's bonuses, projectiles and armor, the death panel, costs) go through `ISO`. English reads exactly as before (2,174 strings compared).
+- **Emberdeep**: DESIGN.md, Words: a signed value is one blank, its sign in the value the code passes; a number in a new or changed description is a blank from the rule's constant; `ed-words --ids` checks it.
+- **Tools**: `ed-words --ids` fails, naming the line's id, on any Emberdeep line that would turn round right to left (each line as `E.t` draws it in ar-XB, and as written: a sign, hyphen-minus included, before a number or a blank). `flips` lives in `tools/lines.mjs` with `rtlFlips`, and `ed-lang-test` imports it.
+
 ## 0.148.0 (2026-12-14)
 
 - **Emberdeep**: plays 52in1's ghost race too (`docs/HANDOFF-52IN1.md`, Part D; `src/emberdeep/98-hub.js`, DESIGN.md

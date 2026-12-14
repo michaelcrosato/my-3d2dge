@@ -613,8 +613,8 @@
     "character.wanderer.desc": "Steel, fire, and a stubborn heart. Chain sword strikes and tumble through danger.",
     "character.wanderer.style": "Grounded footwork · sword combos · somersault dodge",
     "hero.level": "Level {level}",
-    "hero.points.skill": {"one":"+{count} skill point","other":"+{count} skill points"},
-    "hero.points.passive": {"one":"+{count} passive point","other":"+{count} passive points"},
+    "hero.points.skill": {"one":"{points} skill point","other":"{points} skill points"},
+    "hero.points.passive": {"one":"{points} passive point","other":"{points} passive points"},
     "hero.evade": "Evade",
     "hero.perfect_dodge": "Perfect dodge",
     "hero.no_potions": "No potions",
@@ -820,7 +820,7 @@
     "skill.voidrift.rune.abyss.desc": "After the implosion a pool of void lingers for 4 seconds: it keeps dragging, slows and wounds whatever stands in it.",
     "skill.voidrift.rune.abyss.desc_short": "A void pool lingers.",
     "skill.bladestorm.name": "Spectral Blades",
-    "skill.bladestorm.desc": "Ghost swords peel off the blade and orbit you for {secs} seconds. Each cuts what it passes for {dmg} weapon damage. +{armor} Armor while they turn.",
+    "skill.bladestorm.desc": "Ghost swords peel off the blade and orbit you for {secs} seconds. Each cuts what it passes for {dmg} weapon damage. {armor} Armor while they turn.",
     "skill.bladestorm.rune.legion.name": "Legion of Blades",
     "skill.bladestorm.rune.legion.desc": "Six blades on a wider halo, and they last a second longer.",
     "skill.bladestorm.rune.legion.desc_short": "Six blades.",
@@ -836,10 +836,10 @@
     "skill.echo.rune.requiem.desc": "The echo lasts longer, its blows leave enemies Exposed, and it bursts in a spectral nova when it fades.",
     "skill.echo.rune.requiem.desc_short": "It bursts for {dmg} when it fades.",
     "skill.warcry.name": "War Cry",
-    "skill.warcry.desc": "Roar: enemies close by turn and flee for {flee} seconds, and for {secs} seconds you deal +{dmg} damage and move 12% faster.",
+    "skill.warcry.desc": "Roar: enemies close by turn and flee for {flee} seconds, and for {secs} seconds you deal {dmg} damage and move {speed} faster.",
     "skill.warcry.rune.rally.name": "Rallying Cry",
-    "skill.warcry.rune.rally.desc": "The cry heals you for 20% of your life and quickens your attacks while it lasts.",
-    "skill.warcry.rune.rally.desc_short": "Heals 20% life, +20% attack speed.",
+    "skill.warcry.rune.rally.desc": "The cry heals you for {heal} of your life and quickens your attacks while it lasts.",
+    "skill.warcry.rune.rally.desc_short": "Heals {heal} life, {atk} attack speed.",
     "skill.warcry.rune.thunder.name": "Thunder Shout",
     "skill.warcry.rune.thunder.desc": "The cry is a shockwave of Storm that hurls enemies back and calls lightning down on the nearest; their fear is brief.",
     "skill.warcry.rune.thunder.desc_short": "The shout strikes for {dmg} as Storm.",
@@ -1114,32 +1114,32 @@
     "skills.slot.armed.mouse": "Now click a skill to put it here.",
     "skills.slot.mouse": "Click, then click a skill to put it here. Right click empties it.",
     "skills.locked": "Lv {level}",
-    "skills.mastery.next": "+{dmg} more damage with {skill}",
+    "skills.mastery.next": "{dmg} more damage with {skill}",
     "skills.rank_of": "Rank {rank} / 5",
     "skills.rank": "Rank {rank}",
     "skills.mastery_n": "Mastery {mastery}",
-    "skills.gear": "(+{gear} from gear)",
-    "skills.gear_short": "+{gear} gear",
+    "skills.gear": "({gear} from gear)",
+    "skills.gear_short": "{gear} gear",
     "skills.put.touch": "Tap to put it in slot {slot}",
     "skills.put.mouse": "Click to put it in slot {slot}",
     "skills.not_learned": "Not learned",
     "skills.cost": "Costs {cost} Ember",
     "skills.cost_short": "Costs {cost}",
     "skills.gen": "Generates {gen} Ember",
-    "skills.gen_short": "+{gen} Ember",
+    "skills.gen_short": "{gen} Ember",
     "skills.cooldown": "{secs}s cooldown",
     "skills.free": "Free",
     "skills.button.mastery": "Mastery  (1)",
     "skills.button.rank_up": "Rank up  (1)",
     "skills.button.learn": "Learn  (1)",
     "skills.tip.mastery": "Past rank 5 every point is a mastery rank: more damage with {skill}, a little less each time.",
-    "skills.tip.tiers": "At mastery 5, 15, 30, 50 ... the chosen rune deepens a tier: +1 to the skill.",
+    "skills.tip.tiers": "At mastery {at_2}, {at_3}, {at_4}, {at_5} ... the chosen rune deepens a tier: {ranks} to the skill.",
     "skills.tip.rank": "Each rank adds 12% damage.",
-    "skills.note.mastery": "Next +{next}  •  Now +{now} more damage",
-    "skills.note.mastery_mid": "+{next} more damage next",
-    "skills.note.mastery_short": "+{next} next",
-    "skills.note.rank": "+{pct} damage per rank",
-    "skills.note.rank_short": "+{pct} per rank",
+    "skills.note.mastery": "Next {next}  •  Now {now} more damage",
+    "skills.note.mastery_mid": "{next} more damage next",
+    "skills.note.mastery_short": "{next} next",
+    "skills.note.rank": "{pct} damage per rank",
+    "skills.note.rank_short": "{pct} per rank",
     "skills.runes.title": "Runes",
     "skills.runes.none": "This skill has no runes",
     "skills.runes.unlock": "Unlock at rank 2",
@@ -1163,8 +1163,8 @@
     "skills.assign.put": "Put {skill} in slot {slot}",
     "skills.assign.learn_first": "Learn it first",
     "skills.assign.replaces": "Replaces {skill}",
-    "skills.extra.mastery": "Mastery {mastery}: +{dmg} more damage",
-    "skills.extra.tier": "Rune tier {tier}: +{ranks} to the skill",
+    "skills.extra.mastery": "Mastery {mastery}: {dmg} more damage",
+    "skills.extra.tier": "Rune tier {tier}: {ranks} to the skill",
     "skill.cx_quill.name": "Quillshot",
     "skill.cx_quill.desc": "Flick a luminous quill. Hits generate Ember and inscribe a page. At three pages, your next Codex spell is Illuminated: 50% stronger.",
     "skill.cx_quill.rune.fork.name": "Double Script",
@@ -2062,12 +2062,12 @@
     "item.cx.say.seekers.storm": "three crackling wisps rise {from} and hunt enemies down",
     "item.cx.say.seekers.void": "three shadow wisps rise {from} and hunt enemies down",
     "item.cx.say.seekers.venom": "three venomous wisps rise {from} and hunt enemies down",
-    "item.cx.say.surge.phys": "you surge: +{pct} Physical damage and +12% attack and cast speed for 4 seconds",
-    "item.cx.say.surge.fire": "you surge: +{pct} Fire damage and +12% attack and cast speed for 4 seconds",
-    "item.cx.say.surge.frost": "you surge: +{pct} Frost damage and +12% attack and cast speed for 4 seconds",
-    "item.cx.say.surge.storm": "you surge: +{pct} Storm damage and +12% attack and cast speed for 4 seconds",
-    "item.cx.say.surge.void": "you surge: +{pct} Void damage and +12% attack and cast speed for 4 seconds",
-    "item.cx.say.surge.venom": "you surge: +{pct} Venom damage and +12% attack and cast speed for 4 seconds",
+    "item.cx.say.surge.phys": {"one":"you surge: {pct} Physical damage and {speed} attack and cast speed for {count} second","other":"you surge: {pct} Physical damage and {speed} attack and cast speed for {count} seconds"},
+    "item.cx.say.surge.fire": {"one":"you surge: {pct} Fire damage and {speed} attack and cast speed for {count} second","other":"you surge: {pct} Fire damage and {speed} attack and cast speed for {count} seconds"},
+    "item.cx.say.surge.frost": {"one":"you surge: {pct} Frost damage and {speed} attack and cast speed for {count} second","other":"you surge: {pct} Frost damage and {speed} attack and cast speed for {count} seconds"},
+    "item.cx.say.surge.storm": {"one":"you surge: {pct} Storm damage and {speed} attack and cast speed for {count} second","other":"you surge: {pct} Storm damage and {speed} attack and cast speed for {count} seconds"},
+    "item.cx.say.surge.void": {"one":"you surge: {pct} Void damage and {speed} attack and cast speed for {count} second","other":"you surge: {pct} Void damage and {speed} attack and cast speed for {count} seconds"},
+    "item.cx.say.surge.venom": {"one":"you surge: {pct} Venom damage and {speed} attack and cast speed for {count} second","other":"you surge: {pct} Venom damage and {speed} attack and cast speed for {count} seconds"},
     "loot.dropped": "{rarity} dropped: {name}",
     "loot.potion": "+Potion",
     "loot.bag_full": "Bag full",
@@ -2146,7 +2146,7 @@
     "item.power.midas.name": "Midas",
     "item.power.midas.desc": "Picking up gold heals 3% of your life.",
     "item.power.frenzy.name": "Bloodfrenzied",
-    "item.power.frenzy.desc": "Kills extend your other buffs by a second and stack Frenzy: +4% attack speed and +1% movement speed each, up to 10.",
+    "item.power.frenzy.desc": "Kills extend your other buffs by a second and stack Frenzy: {atk} attack speed and {move} movement speed each, up to {stacks}.",
     "item.power.hoarder.name": "Hoarder's",
     "item.power.hoarder.desc": "Elites and bosses drop an extra item of higher rarity and burst into a shower of gold.",
     "item.power.rimeguard.name": "Rimeguard",
@@ -2172,9 +2172,9 @@
     "item.power.emberheart.name": "Emberheart",
     "item.power.emberheart.desc": "Every 4 seconds your heart beats fire: a burning pulse around you. Fire damage you deal heals you for 2% of it.",
     "item.power.deepcrown.name": "Crown of the Deep",
-    "item.power.deepcrown.desc": "You grow stronger the deeper you have been: +2% damage and +1% life for every depth you have reached (up to depth 50).",
+    "item.power.deepcrown.desc": "You grow stronger the deeper you have been: {dmg} damage and {life} life for every depth you have reached (up to depth {depth}).",
     "item.power.warden.name": "The Warden's Ward",
-    "item.power.warden.desc": "Stand your ground for half a second to raise a ward: +100% armor, +20% all resistances, and enemies that strike you are hurled back.",
+    "item.power.warden.desc": "Stand your ground for half a second to raise a ward: {armor} armor, {res} all resistances, and enemies that strike you are hurled back.",
     "item.power.stormglass.name": "Stormglass",
     "item.power.stormglass.desc": "Your spells arc lightning to two nearby enemies.",
     "item.power.broodfang.name": "The Broodmother's Bite",
@@ -2235,7 +2235,7 @@
     "pickup.tip.level_short": "Ilvl {level}",
     "pickup.tip.enchanted": "Enchanted",
     "pickup.tip.enchanted_short": "Ench.",
-    "pickup.tip.grade_base": "{grade}  +{pct} base",
+    "pickup.tip.grade_base": "{grade}  {pct} base",
     "pickup.tip.power_rank": "{power}  rank {rank}",
     "pickup.tip.tier": "T{tier} {name}  {range}",
     "pickup.tip.tier_fixed": "{name}  fixed",
@@ -2553,8 +2553,8 @@
     "mystic.cancel": "Cancel",
     "mystic.choose": "Choose one",
     "mystic.keep": "Keep: {line}",
-    "mystic.enchant.cost": {"one":"Enchant one line  {gold} gold  +{count} dust","other":"Enchant one line  {gold} gold  +{count} dust"},
-    "mystic.enchant.cost_short": {"one":"Enchant  {gold} gold  +{count} dust","other":"Enchant  {gold} gold  +{count} dust"},
+    "mystic.enchant.cost": {"one":"Enchant one line  {gold} gold  {dust} dust","other":"Enchant one line  {gold} gold  {dust} dust"},
+    "mystic.enchant.cost_short": {"one":"Enchant  {gold} gold  {dust} dust","other":"Enchant  {gold} gold  {dust} dust"},
     "mystic.enchant.tip": {"one":"Enchant for {gold} gold and {count} Rune Dust","other":"Enchant for {gold} gold and {count} Rune Dust"},
     "mystic.enchant.desc": "Reroll this line: keep it, or take one of two new ones.",
     "mystic.enchant.locked": "Locked",
@@ -2584,13 +2584,13 @@
     "stash.essences_desc": "Powers salvaged from legendaries. Seren imprints one on a rare or legendary item of a slot it fits.",
     "stash.mat.scrap.name": "Iron Scrap",
     "stash.mat.scrap.desc": "Salvaged from anything. Harrow reforges and tempers with it.",
-    "stash.mat.scrap.gain": {"one":"+{count} Scrap","other":"+{count} Scrap"},
+    "stash.mat.scrap.gain": {"one":"{gain} Scrap","other":"{gain} Scrap"},
     "stash.mat.dust.name": "Rune Dust",
     "stash.mat.dust.desc": "Salvaged from magic items and better. Reforging, enchanting and transmuting use it.",
-    "stash.mat.dust.gain": {"one":"+{count} Dust","other":"+{count} Dust"},
+    "stash.mat.dust.gain": {"one":"{gain} Dust","other":"{gain} Dust"},
     "stash.mat.core.name": "Ember Core",
     "stash.mat.core.desc": "Salvaged from legendary and unique items. An imprint burns two.",
-    "stash.mat.core.gain": {"one":"+{count} Core","other":"+{count} Core"},
+    "stash.mat.core.gain": {"one":"{gain} Core","other":"{gain} Core"},
     "stash.mat.essence_gain": "+Essence",
     "stash.foot.move.mouse": "Click moves between bag and stash",
     "stash.foot.place": "Drag places",
@@ -2653,7 +2653,7 @@
     "mech.brood.brief": "Nests birth swarmers: farm or burst them.",
     "mech.brood.lure": "to a nest",
     "mech.brood.act": "burst the nest",
-    "mech.brood.xp": "+{xp} XP",
+    "mech.brood.xp": "{xp} XP",
     "mech.brood.burst": "Nest burst",
     "mech.pylons.name": "Stormglass Pylons",
     "mech.pylons.title": "The Stormglass Mines",
@@ -2692,9 +2692,9 @@
     "mech.bloodrush.triple": "Triple experience",
     "mech.bloodrush.hud": "Kill streak",
     "mech.bloodrush.hud_xp": "XP x{mul}",
-    "mech.bloodrush.hud_bonus": "+{speed} speed  +{attack} attack",
+    "mech.bloodrush.hud_bonus": "{speed} speed  {attack} attack",
     "mech.bloodrush.ended": "Streak ended",
-    "mech.bloodrush.bonus_xp": "+{xp} bonus XP",
+    "mech.bloodrush.bonus_xp": "{xp} bonus XP",
     "mech.launch.name": "Launch Runes",
     "mech.launch.title": "The Leaping Spires",
     "mech.launch.adj": "Leaping",
@@ -4041,8 +4041,8 @@
     "character.wanderer.desc": "The Wanderer's description in the character menu, under his name and title. The first sentence says what he is made of; the second speaks to the player: link sword blows into combos, and roll through danger.",
     "character.wanderer.style": "How the Wanderer plays, in the character menu under his description: three short features, kept apart by \" · \" (keep the separators). He fights on his feet with firm steps, links sword blows into combos, and dodges with a somersault (a forward roll).",
     "hero.level": "Shown in capitals when the hero gains a level: as floating text beside the hero, and as the first part of the level-up notice at the top of the screen (\"LEVEL 7  •  +1 SKILL POINT  +1 PASSIVE POINT\"). {level} is the hero's new level, a number.",
-    "hero.points.skill": "The level-up notice, in capitals, after the level: the skill points the new level gives. The player spends them in the Skills panel to learn skills and raise their ranks. {count} is how many.",
-    "hero.points.passive": "The level-up notice, in capitals, after the skill points: the passive points the new level gives. The player spends them in the Passives panel (the passive tree, a constellation of lasting bonuses). {count} is how many.",
+    "hero.points.skill": "The level-up notice, in capitals, after the level: the skill points the new level gives. The player spends them in the Skills panel to learn skills and raise their ranks. {points} is how many, with its sign (+1); the form follows that number ({count}, not shown).",
+    "hero.points.passive": "The level-up notice, in capitals, after the skill points: the passive points the new level gives. The player spends them in the Passives panel (the passive tree, a constellation of lasting bonuses). {points} is how many, with its sign (+1); the form follows that number ({count}, not shown).",
     "hero.evade": "Floating text over the hero, in capitals, when a monster's hit misses because of the hero's Chance to Evade Hits stat: the hero evaded the hit (stepped aside from it). One word for what happened, not an order.",
     "hero.perfect_dodge": "A short notice in capitals when the hero rolls through an enemy's blow just as it lands, and time slows for a moment. Perfect dodge is the name of that move (a noun, not an order).",
     "hero.no_potions": "A quick notice in capitals over the skill bar when the player tries to drink a healing potion and the hero has none left.",
@@ -4126,10 +4126,12 @@
     "skill.meteor.desc_comet": "The description while the Frozen Comet rune is chosen: Frost (ice) instead of Fire.",
     "skill.meteor.crater": "Added after the meteor's description (but for the Frozen Comet rune): where it lands, the ground burns.",
     "skill.voidrift.desc": "{count}: seconds the rift pulls (1.6 or 2.4); {tick}: the damage it deals every 0.3 seconds as Void (an element); {burst}: the damage of the implosion.",
-    "skill.bladestorm.desc": "{secs}: seconds, always with one decimal (6.0); {armor}: the Armor (a defence stat) they give, a number.",
+    "skill.bladestorm.desc": "{secs}: seconds, always with one decimal (6.0); {armor}: the Armor (a defence stat) they give, a number with its sign (+9).",
     "skill.echo.desc": "The echo is a ghostly copy of the hero. {count}: how many seconds it stays; {dmg}: its share of the damage of the swings it copies.",
     "skill.echo.rune.requiem.desc": "Exposed is a status (a debuff): an exposed enemy takes more damage.",
-    "skill.warcry.desc": "{flee} and {secs}: seconds, always with one decimal (2.6, 6.0); {dmg}: the damage bonus, a percentage (24%).",
+    "skill.warcry.desc": "{flee} and {secs}: seconds, always with one decimal (2.6, 6.0); {dmg}: the damage bonus, a percentage with its sign (+24%); {speed}: how much faster the hero moves, a percentage (12%).",
+    "skill.warcry.rune.rally.desc": "Rallying Cry's description, on its rune card: {heal}: the share of the hero's life the cry heals, a percentage (20%).",
+    "skill.warcry.rune.rally.desc_short": "Rallying Cry's effect in short, after War Cry's description: {heal}: the share of the hero's life it heals, a percentage (20%); {atk}: the attack speed it adds, a percentage with its sign (+20%).",
     "skill.blink.desc": "105: how far the step reaches, in the game's units (a short room's width). {dmg}: a share of weapon damage (130%).",
     "passive.juggernaut.popup": "Pops up over the hero, in capitals, when the Juggernaut keystone undoes a knockdown.",
     "passive.overload.buff": "The buff the Elemental Overload keystone grants (its rule names it); shown in the HUD's buff tooltip.",
@@ -4199,26 +4201,29 @@
     "skills.slots": "A label, in capitals, before the row of six skill slots.",
     "skills.slot.empty": "An empty slot's tooltip: {slot} is its key or button.",
     "skills.locked": "Beside a locked skill, in capitals: Lv is short for level; {level}: the level it unlocks at.",
-    "skills.mastery.next": "{dmg}: the extra damage the next mastery rank adds, a percentage with one decimal (1.9%).",
+    "skills.mastery.next": "{dmg}: the extra damage the next mastery rank adds, a percentage with one decimal and its sign (+1.9%).",
     "skills.rank_of": "A skill's rank out of five.",
-    "skills.gear": "{gear}: extra ranks the hero's gear adds to this skill.",
-    "skills.gear_short": "A short form of skills.gear, on the skill's page.",
+    "skills.gear": "{gear}: extra ranks the hero's gear adds to this skill, with its sign (+1).",
+    "skills.gear_short": "A short form of skills.gear, on the skill's page. {gear}: the ranks, with its sign (+1).",
     "skills.cost": "In capitals on the skill's page: the Ember it costs.",
     "skills.gen": "In capitals: the Ember each hit generates.",
+    "skills.gen_short": "A short form of skills.gen, in capitals on the skill's page: {gen}: the Ember each hit generates, with its sign (+6).",
     "skills.cooldown": "In capitals: {secs} is seconds with one decimal (6.0), s short for seconds.",
     "skills.free": "In capitals: the skill costs nothing.",
     "skills.button.mastery": "The rank-up button, in capitals; (1): it costs one skill point. Past rank 5 it buys a mastery rank.",
-    "skills.tip.tiers": "Mastery ranks 5, 15, 30, 50 and on: at each, the chosen rune grows a tier (+1 rank to the skill).",
-    "skills.note.mastery": "Beside the rank-up button, in capitals: {next}: the damage the next mastery rank adds (1.9%); {now}: what mastery gives now (5%).",
-    "skills.note.rank": "Beside the rank-up button, in capitals: {pct}: the damage each rank of a skill adds (12%).",
-    "skills.note.rank_short": "The same, shorter, where the long one won't fit: {pct}: the damage a rank adds (12%).",
+    "skills.tip.tiers": "In the mastery button's tooltip: {at_2}, {at_3}, {at_4}, {at_5}: the mastery ranks at which the chosen rune grows a tier (5, 15, 30 and 50; the ... says it goes on past them); {ranks}: the rank each tier adds to the skill, with its sign (+1).",
+    "skills.note.mastery": "Beside the rank-up button, in capitals: {next}: the damage the next mastery rank adds, with its sign (+1.9%); {now}: what mastery gives now, with its sign (+5%).",
+    "skills.note.mastery_mid": "A shorter skills.note.mastery, where the long one won't fit: {next}: the damage the next mastery rank adds, with its sign (+1.9%).",
+    "skills.note.mastery_short": "The shortest skills.note.mastery: {next}: the damage the next mastery rank adds, with its sign (+1.9%).",
+    "skills.note.rank": "Beside the rank-up button, in capitals: {pct}: the damage each rank of a skill adds, with its sign (+12%).",
+    "skills.note.rank_short": "The same, shorter, where the long one won't fit: {pct}: the damage a rank adds, with its sign (+12%).",
     "skills.runes.tier": "Beside RUNES, in capitals: the chosen rune's tier ({tier}) and the mastery rank ({at}) the next tier ({next}) needs; tiers are Roman numerals.",
     "skills.runes.switch.pad": "Beside RUNES, in capitals: the buttons that switch to the other rune.",
     "skills.runes.choose_deepens": "Beside RUNES, in capitals: choose one of the two runes; mastery ranks make it stronger.",
     "skills.assign": "A label, in capitals, before the six buttons that put the skill in a slot.",
     "skills.assign.put": "{slot}: the slot's key or button (LMB, 3).",
-    "skills.extra.mastery": "In a skill's tooltip: {mastery} its mastery rank; {dmg} the damage it adds, with one decimal (5.0%).",
-    "skills.extra.tier": "In a skill's tooltip: {tier}: its rune's tier in Roman numerals; {ranks}: the ranks it adds.",
+    "skills.extra.mastery": "In a skill's tooltip: {mastery} its mastery rank; {dmg} the damage it adds, with one decimal and its sign (+5.0%).",
+    "skills.extra.tier": "In a skill's tooltip: {tier}: its rune's tier in Roman numerals; {ranks}: the ranks it adds, with its sign (+1).",
     "skill.cx_quill.name": "A spell's name: Codex's basic attack, a glowing quill (a feather pen) flicked at an enemy like a dart. A made-up word, quill and shot.",
     "skill.cx_quill.desc": "Ember is the resource the hero spends on skills; a page is one of the manuscript's three. Illuminated is Codex's charged state (codex_skills.illuminated).",
     "skill.cx_quill.rune.fork.name": "A rune of Quillshot: two quills at once (script: writing).",
@@ -4828,12 +4833,12 @@
     "item.cx.say.seekers.storm": "A composed storm power's effect (homing wisps), after its moment and a comma. {from}: where (from the target).",
     "item.cx.say.seekers.void": "A composed void power's effect (homing wisps), after its moment and a comma. {from}: where (from the target).",
     "item.cx.say.seekers.venom": "A composed venom power's effect (homing wisps), after its moment and a comma. {from}: where (from the target).",
-    "item.cx.say.surge.phys": "A composed physical power's effect (a surge of power in the hero), after its moment and a comma. {pct}: a percentage.",
-    "item.cx.say.surge.fire": "A composed fire power's effect (a surge of power in the hero), after its moment and a comma. {pct}: a percentage.",
-    "item.cx.say.surge.frost": "A composed frost power's effect (a surge of power in the hero), after its moment and a comma. {pct}: a percentage.",
-    "item.cx.say.surge.storm": "A composed storm power's effect (a surge of power in the hero), after its moment and a comma. {pct}: a percentage.",
-    "item.cx.say.surge.void": "A composed void power's effect (a surge of power in the hero), after its moment and a comma. {pct}: a percentage.",
-    "item.cx.say.surge.venom": "A composed venom power's effect (a surge of power in the hero), after its moment and a comma. {pct}: a percentage.",
+    "item.cx.say.surge.phys": "A composed physical power's effect (a surge of power in the hero), after its moment and a comma. {pct}: the damage bonus, a percentage with its sign (+18%); {speed}: the attack and cast speed bonus, a percentage with its sign (+12%); {count}: how many seconds it lasts.",
+    "item.cx.say.surge.fire": "A composed fire power's effect (a surge of power in the hero), after its moment and a comma. {pct}: the damage bonus, a percentage with its sign (+18%); {speed}: the attack and cast speed bonus, a percentage with its sign (+12%); {count}: how many seconds it lasts.",
+    "item.cx.say.surge.frost": "A composed frost power's effect (a surge of power in the hero), after its moment and a comma. {pct}: the damage bonus, a percentage with its sign (+18%); {speed}: the attack and cast speed bonus, a percentage with its sign (+12%); {count}: how many seconds it lasts.",
+    "item.cx.say.surge.storm": "A composed storm power's effect (a surge of power in the hero), after its moment and a comma. {pct}: the damage bonus, a percentage with its sign (+18%); {speed}: the attack and cast speed bonus, a percentage with its sign (+12%); {count}: how many seconds it lasts.",
+    "item.cx.say.surge.void": "A composed void power's effect (a surge of power in the hero), after its moment and a comma. {pct}: the damage bonus, a percentage with its sign (+18%); {speed}: the attack and cast speed bonus, a percentage with its sign (+12%); {count}: how many seconds it lasts.",
+    "item.cx.say.surge.venom": "A composed venom power's effect (a surge of power in the hero), after its moment and a comma. {pct}: the damage bonus, a percentage with its sign (+18%); {speed}: the attack and cast speed bonus, a percentage with its sign (+12%); {count}: how many seconds it lasts.",
     "loot.dropped": "A notice when a legendary or unique item drops: {rarity} is Legendary or Unique, {name} the item's name. Shown in capitals except the item's name (LEGENDARY DROPPED: Thunderstruck Longsword).",
     "loot.potion": "Floating text over the hero when he picks up a healing potion, in capitals (+POTION): one more potion.",
     "loot.bag_full": "A notice in capitals when the hero walks over loot with no room left in his bag.",
@@ -4912,7 +4917,7 @@
     "item.power.midas.name": "A legendary power: before an item's base (Midas Boots), and alone.",
     "item.power.midas.desc": "What the power does (its tooltip). Skill names in it are the skills' own.",
     "item.power.frenzy.name": "A legendary power: before an item's base (Bloodfrenzied Boots), and alone.",
-    "item.power.frenzy.desc": "What the power does (its tooltip). Skill names in it are the skills' own.",
+    "item.power.frenzy.desc": "What the power does (its tooltip). Skill names in it are the skills' own. {atk} and {move}: what each stack of Frenzy adds, percentages with their sign (+4%, +1%); {stacks}: the most stacks it holds (10).",
     "item.power.hoarder.name": "A legendary power: before an item's base (Hoarder's Boots), and alone.",
     "item.power.hoarder.desc": "What the power does (its tooltip). Skill names in it are the skills' own.",
     "item.power.rimeguard.name": "A legendary power: before an item's base (Rimeguard Boots), and alone.",
@@ -4938,9 +4943,9 @@
     "item.power.emberheart.name": "A unique item's own power: a noun phrase, shown alone.",
     "item.power.emberheart.desc": "What the power does (its tooltip). Skill names in it are the skills' own.",
     "item.power.deepcrown.name": "A unique item's own power: a noun phrase, shown alone.",
-    "item.power.deepcrown.desc": "What the power does (its tooltip). Skill names in it are the skills' own.",
+    "item.power.deepcrown.desc": "What the power does (its tooltip). Skill names in it are the skills' own. {dmg} and {life}: what each depth reached adds, percentages with their sign (+2%, +1%); {depth}: the deepest depth that counts (50).",
     "item.power.warden.name": "A unique item's own power: a noun phrase, shown alone.",
-    "item.power.warden.desc": "What the power does (its tooltip). Skill names in it are the skills' own.",
+    "item.power.warden.desc": "What the power does (its tooltip). Skill names in it are the skills' own. {armor} and {res}: what the ward adds, percentages with their sign (+100%, +20%).",
     "item.power.stormglass.name": "A unique item's own power: a noun phrase, shown alone.",
     "item.power.stormglass.desc": "What the power does (its tooltip). Skill names in it are the skills' own.",
     "item.power.broodfang.name": "A unique item's own power: a noun phrase, shown alone.",
@@ -5001,7 +5006,7 @@
     "pickup.tip.level_short": "A shorter Item level {level}, where the long one does not fit (a narrow tooltip).",
     "pickup.tip.enchanted": "After the item level, in capitals: Seren has enchanted one of its lines.",
     "pickup.tip.enchanted_short": "A shorter Enchanted, where the long one does not fit.",
-    "pickup.tip.grade_base": "The tooltip's third small line, in capitals: the base's grade and how much harder it hits (TEMPERED  +5% BASE).",
+    "pickup.tip.grade_base": "The tooltip's third small line, in capitals: the base's grade and how much harder it hits (TEMPERED  +5% BASE). {pct}: a percentage with its sign (+5%).",
     "pickup.tip.power_rank": "The legendary power's heading in the tooltip, in capitals: a composed power's name and its rank (a number).",
     "pickup.tip.tier": "With Alt held, under each line of properties: its tier (T and a number: tier 6 is T6), its tier's name (Sharp, of the Rimeheart) and the range its tier rolls (43-47).",
     "pickup.tip.tier_fixed": "With Alt held, under a line that has one value only: its tier's name, and fixed.",
@@ -5319,8 +5324,8 @@
     "mystic.cancel": "A button in capitals: leave the list of essences.",
     "mystic.choose": "The heading over an enchant's three choices, in capitals: keep the line or take one of two new ones.",
     "mystic.keep": "The first enchant choice, its start in capitals: keep the line as it is ({line}: +12% Increased Fire Damage).",
-    "mystic.enchant.cost": "The heading over the item's lines on the altar, in capitals: enchanting a line costs gold and Rune Dust ({count}).",
-    "mystic.enchant.cost_short": "A shorter heading for a narrow screen.",
+    "mystic.enchant.cost": "The heading over the item's lines on the altar, in capitals: enchanting a line costs gold and Rune Dust. {dust}: how much Rune Dust, with a plus sign before it (+3: and 3 dust); the form follows that number ({count}, not shown).",
+    "mystic.enchant.cost_short": "A shorter heading for a narrow screen. {dust}: how much Rune Dust, with a plus sign before it (+3); the form follows that number ({count}, not shown).",
     "mystic.enchant.tip": "The tooltip of an item's line on the altar: what enchanting it costs.",
     "mystic.enchant.desc": "The same tooltip's second line.",
     "mystic.enchant.locked": "The tooltip title of a line that cannot be enchanted.",
@@ -5350,13 +5355,13 @@
     "stash.essences_desc": "The same tooltip's second line.",
     "stash.mat.scrap.name": "A crafting material that salvage gives and crafting spends: its name, in tooltips and service descriptions.",
     "stash.mat.scrap.desc": "The tooltip of the material Iron Scrap.",
-    "stash.mat.scrap.gain": "Floating text in capitals over the anvil after a salvage: how much Iron Scrap it gave (+3 SCRAP). Short: one word for the material.",
+    "stash.mat.scrap.gain": "Floating text in capitals over the anvil after a salvage: how much Iron Scrap it gave (+3 SCRAP). Short: one word for the material. {gain}: how much, with its sign (+3); the form follows that number ({count}, not shown).",
     "stash.mat.dust.name": "A crafting material that salvage gives and crafting spends: its name, in tooltips and service descriptions.",
     "stash.mat.dust.desc": "The tooltip of the material Rune Dust.",
-    "stash.mat.dust.gain": "Floating text in capitals over the anvil after a salvage: how much Rune Dust it gave (+3 DUST). Short: one word for the material.",
+    "stash.mat.dust.gain": "Floating text in capitals over the anvil after a salvage: how much Rune Dust it gave (+3 DUST). Short: one word for the material. {gain}: how much, with its sign (+3); the form follows that number ({count}, not shown).",
     "stash.mat.core.name": "A crafting material that salvage gives and crafting spends: its name, in tooltips and service descriptions.",
     "stash.mat.core.desc": "The tooltip of the material Ember Core.",
-    "stash.mat.core.gain": "Floating text in capitals over the anvil after a salvage: how much Ember Core it gave (+3 CORE). Short: one word for the material.",
+    "stash.mat.core.gain": "Floating text in capitals over the anvil after a salvage: how much Ember Core it gave (+3 CORE). Short: one word for the material. {gain}: how much, with its sign (+3); the form follows that number ({count}, not shown).",
     "stash.mat.essence_gain": "The same floating text when a legendary's power came out as an essence.",
     "stash.foot.move.mouse": "A footer hint (capitals). The stash, with a mouse.",
     "stash.foot.place": "A footer hint (capitals). The stash: a drag puts an item on a cell or a tab.",
@@ -5419,7 +5424,7 @@
     "mech.brood.brief": "The brood nests' rule on a combined depth's card, after their name.",
     "mech.brood.lure": "Where to bring a pack (see 45-mechanics-core's brief: lure).",
     "mech.brood.act": "What to do there (see the brief: act): destroy the nest.",
-    "mech.brood.xp": "Floating text over a nest the hero destroyed: the experience he gains. {xp} is the amount (1.2K); XP is experience.",
+    "mech.brood.xp": "Floating text over a nest the hero destroyed: the experience he gains. {xp} is the amount with its sign (+1.2K); XP is experience.",
     "mech.brood.burst": "A short notice, in capitals, when the hero destroys a nest.",
     "mech.pylons.name": "An element of play: pylons (tall posts) of storm glass that hold lightning. The name on its icon and on the level card.",
     "mech.pylons.title": "The name of depth 8, the depth that brings the stormglass pylons.",
@@ -5458,9 +5463,9 @@
     "mech.bloodrush.triple": "Added to the same notice once a streak passes 50 kills: every kill now gives three times the experience. Shown in capitals.",
     "mech.bloodrush.hud": "A label in capitals on the HUD, at the top right, over the streak's count.",
     "mech.bloodrush.hud_xp": "On the HUD under the streak's count: the multiplier on experience. {mul} is a number (1.5); XP is experience.",
-    "mech.bloodrush.hud_bonus": "On the HUD under the streak's count, in capitals: the streak's bonuses. {speed} is the bonus to movement speed, {attack} to attack speed, each a percentage (12%).",
+    "mech.bloodrush.hud_bonus": "On the HUD under the streak's count, in capitals: the streak's bonuses. {speed} is the bonus to movement speed, {attack} to attack speed, each a percentage with its sign (+12%).",
     "mech.bloodrush.ended": "A label in capitals on the HUD, at the top right, when a streak runs out.",
-    "mech.bloodrush.bonus_xp": "On the HUD, in capitals, under the last streak's length: the extra experience it gave. {xp} is the amount (1.2K).",
+    "mech.bloodrush.bonus_xp": "On the HUD, in capitals, under the last streak's length: the extra experience it gave. {xp} is the amount with its sign (+1.2K).",
     "mech.launch.name": "An element of play: glowing rune pads in linked pairs that throw the hero (or a monster) through the air to the other pad. The name on its icon and on the level card.",
     "mech.launch.title": "The name of depth 13, the depth that brings the launch runes.",
     "mech.launch.adj": "The launch runes' adjective in a composed depth's name: full of leaps.",
@@ -6719,7 +6724,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.148.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.148.1</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -6811,7 +6816,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.148.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.148.1  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -6899,7 +6904,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.148.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.148.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -21082,7 +21087,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.148.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.148.1: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -21399,7 +21404,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.148.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.148.1: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -25100,8 +25105,9 @@ function levelUpFx(h, up = 1) {
 }
 /** the level-up's notice: 'LEVEL 7  •  +1 SKILL POINT  +1 PASSIVE POINT' for hero level lvl and the skill and passive
  *  points it gave (none: the level alone). The notice feed (60-ui-core.js) folds level-ups into one line with it, from the
- *  notice's lv ({ lvl, sk, pa }), never from its text */
-const levelUpText = (lvl, sk, pa) => CAPS(TX('hero.level', { level: NUM(lvl) }) + (sk || pa ? '  •  ' + TX('hero.points.skill', { count: sk }) + '  ' + TX('hero.points.passive', { count: pa }) : ''));
+ *  notice's lv ({ lvl, sk, pa }), never from its text. A count's sign is in its value ({points}: '+1', one run right to
+ *  left), its plural form from count */
+const levelUpText = (lvl, sk, pa) => CAPS(TX('hero.level', { level: NUM(lvl) }) + (sk || pa ? '  •  ' + TX('hero.points.skill', { count: sk, points: '+' + E.lang.num(sk) }) + '  ' + TX('hero.points.passive', { count: pa, points: '+' + E.lang.num(pa) }) : ''));
 function gainGold(h, n) { h.gold += n; BUS.emit('gold', { n }); }
 
 /* ---------- getting hurt ---------- */
@@ -28917,7 +28923,7 @@ def('skills', 'bladestorm', {
   name: TX('skill.bladestorm.name'), kind: 'core', tags: ['spell', 'aoe'], el: 'phys', cost: 30, cd: 12, unlock: 9, range: 40, color: '#1a4a5a',
   runes: [{ id: 'legion', name: TX('skill.bladestorm.rune.legion.name'), desc: TX('skill.bladestorm.rune.legion.desc') },
     { id: 'volley', name: TX('skill.bladestorm.rune.volley.name'), desc: TX('skill.bladestorm.rune.volley.desc') }],
-  desc: (rank, rune) => TX('skill.bladestorm.desc', { secs: SKS_sec(6 + (rune === 'legion' ? 1 : 0) + .25 * (rank - 1)), dmg: SKS_pc(.36, rank), armor: 6 + 3 * rank }) +
+  desc: (rank, rune) => TX('skill.bladestorm.desc', { secs: SKS_sec(6 + (rune === 'legion' ? 1 : 0) + .25 * (rank - 1)), dmg: SKS_pc(.36, rank), armor: '+' + E.lang.num(6 + 3 * rank) }) +
     (rune === 'legion' ? ' ' + TX('skill.bladestorm.rune.legion.desc_short') : rune === 'volley' ? ' ' + TX('skill.bladestorm.rune.volley.desc_short', { dmg: SKS_pc(1.1, rank) }) : ''),
   icon: (g, x, y, s) => SKS_ICON.blades(g, x, y, s),
   cast(h, ctx) {
@@ -29090,12 +29096,15 @@ function SKS_aura(h, buff, col, col2) {
   } });
   return f;
 }
+/** War Cry's numbers, which its description reads so the words keep to the rule: its faster steps (move, a percentage),
+ *  Rallying Cry's heal (heal, a percentage of life) and faster attacks (atk, a percentage) */
+const SKS_CRY = { move: 12, heal: 20, atk: 20 };
 def('skills', 'warcry', {
   name: TX('skill.warcry.name'), kind: 'core', tags: ['shout', 'aoe'], el: 'phys', cost: 0, cd: 16, unlock: 5, range: 60, color: '#7a3a14',
-  runes: [{ id: 'rally', name: TX('skill.warcry.rune.rally.name'), desc: TX('skill.warcry.rune.rally.desc') },
+  runes: [{ id: 'rally', name: TX('skill.warcry.rune.rally.name'), desc: TX('skill.warcry.rune.rally.desc', { heal: pct(SKS_CRY.heal) }) },
     { id: 'thunder', name: TX('skill.warcry.rune.thunder.name'), desc: TX('skill.warcry.rune.thunder.desc') }],
-  desc: (rank, rune) => TX('skill.warcry.desc', { flee: SKS_sec(rune === 'thunder' ? 1 : (2.4 + .15 * rank)), secs: SKS_sec(6 + .5 * (rank - 1)), dmg: pct(20 + 4 * rank) }) +
-    (rune === 'rally' ? ' ' + TX('skill.warcry.rune.rally.desc_short') : rune === 'thunder' ? ' ' + TX('skill.warcry.rune.thunder.desc_short', { dmg: SKS_pc(1.1, rank) }) : ''),
+  desc: (rank, rune) => TX('skill.warcry.desc', { flee: SKS_sec(rune === 'thunder' ? 1 : (2.4 + .15 * rank)), secs: SKS_sec(6 + .5 * (rank - 1)), dmg: '+' + pct(20 + 4 * rank), speed: pct(SKS_CRY.move) }) +
+    (rune === 'rally' ? ' ' + TX('skill.warcry.rune.rally.desc_short', { heal: pct(SKS_CRY.heal), atk: '+' + pct(SKS_CRY.atk) }) : rune === 'thunder' ? ' ' + TX('skill.warcry.rune.thunder.desc_short', { dmg: SKS_pc(1.1, rank) }) : ''),
   icon: (g, x, y, s) => SKS_ICON.cry(g, x, y, s),
   cast(h, ctx) {
     const R = 74 * ctx.area, thunder = ctx.rune === 'thunder', rally = ctx.rune === 'rally', col = rally ? '#ffd36a' : thunder ? '#ffe45a' : '#ff8a3a';
@@ -29114,9 +29123,9 @@ def('skills', 'warcry', {
             const near = []; eachEnemy('hero', h.x, h.y, R, u => near.push(u)); near.sort((a, b) => dist2(a, h) - dist2(b, h));
             near.slice(0, 3).forEach((u, i) => FX.strike({ team: 'hero', src: h, x: u.x, y: u.y, r: 14, delay: .12 + i * .08, el: 'storm', hit: ctx.hit(1.1, { el: 'storm', kb: 80, extra: { status: 'shock', statusChance: 1 } }) }));
           }
-          const buff = { id: 'warcry', name: rally ? TX('skill.warcry.rune.rally.name') : TX('skill.warcry.name'), color: col, t: 6 + .5 * (ctx.rank - 1), stats: Object.assign({ incDmg: 20 + 4 * ctx.rank, moveSpeed: 12 }, rally ? { atkSpeed: 20, lifeRegen: 2 + ctx.rank } : {}) };
+          const buff = { id: 'warcry', name: rally ? TX('skill.warcry.rune.rally.name') : TX('skill.warcry.name'), color: col, t: 6 + .5 * (ctx.rank - 1), stats: Object.assign({ incDmg: 20 + 4 * ctx.rank, moveSpeed: SKS_CRY.move }, rally ? { atkSpeed: SKS_CRY.atk, lifeRegen: 2 + ctx.rank } : {}) };
           h.buffs = h.buffs.filter(b => b.id !== 'warcry'); h.buffs.push(buff); computeStats(h);
-          if (rally) { h.hp = Math.min(h.maxHp, h.hp + h.maxHp * .2); P.glints(h.x, h.y, 16, 12, '#ffd36a', 16); sfx('heal', { vol: .6 }); }
+          if (rally) { h.hp = Math.min(h.maxHp, h.hp + h.maxHp * (SKS_CRY.heal / 100)); P.glints(h.x, h.y, 16, 12, '#ffd36a', 16); sfx('heal', { vol: .6 }); }
           buff.sksMake = () => SKS_aura(h, buff, col, rally ? '#fff0b0' : thunder ? '#ffffff' : '#ffd36a'); buff.sksFx = buff.sksMake();   // the old cry's aura ends with its buff
           this.shout = game.time;
         }
@@ -29517,7 +29526,7 @@ BUS.on('skill', e => {
   const S = REG.skills[e.id], cost = S ? skillCost(h, S) : 0; if (cost <= 0) return;
   h.ember = Math.min(h.maxEmber, h.ember + cost);
   const pay = Math.min(cost, Math.max(0, h.hp - 1)); h.hp -= pay;
-  P.bits(h.x, h.y, 16, 5, ['#d8303a', '#8a1a2a', '#ff6a7a']); P.text(h.x + 4, h.y, 30, '-' + NUM(Math.round(pay)), '#ff4a5a'); P.ring(h.x, h.y, 2, 12, '#c8303a', .25);
+  P.bits(h.x, h.y, 16, 5, ['#d8303a', '#8a1a2a', '#ff6a7a']); P.text(h.x + 4, h.y, 30, ISO('-' + NUM(Math.round(pay))), '#ff4a5a'); P.ring(h.x, h.y, 2, 12, '#c8303a', .25);
 });
 BUS.on('step', () => { const h = ED.hero; if (h && h.alive && PRG_on(h, 'bloodmagic')) h.ember = h.maxEmber; });
 // Juggernaut: the shove is mostly refused, the stagger cut short, a knockdown undone on the spot
@@ -29624,6 +29633,9 @@ const PRG_mast = (h, id) => (h.skills[id] && h.skills[id].mastery) || 0;
 const PRG_mastDmg = m => m > 0 ? 12 * (Math.sqrt(1 + m) - 1) : 0;
 /** rune tiers: I when a rune is chosen, II at mastery 5, III at 15, IV at 30, V at 50 ... (each gap 5 wider) */
 const PRG_tierAt = n => 5 * n * (n - 1) / 2;   // the mastery tier n needs (n >= 2)
+/** the rune tiers' line's values (skills.tip.tiers): the mastery tiers II to V need, and the rank each tier adds (the
+ *  statSource below adds tier - 1), its sign in its value */
+const PRG_TIERS = () => ({ at_2: NUM(PRG_tierAt(2)), at_3: NUM(PRG_tierAt(3)), at_4: NUM(PRG_tierAt(4)), at_5: NUM(PRG_tierAt(5)), ranks: '+' + NUM(1) });
 function PRG_tier(h, id) {
   const S = REG.skills[id], k = h.skills[id]; if (!S || !k || !k.rank || (S.runes && S.runes.length && !k.rune)) return 0;
   const m = k.mastery || 0; let n = 1; while (PRG_tierAt(n + 1) <= m && n < 99) n++; return n;
@@ -29649,7 +29661,7 @@ const PRG_pct1 = v => E.lang.num(+v.toFixed(1) / 100, { style: 'percent', minimu
 /** tooltip lines about a skill's mastery and rune tier (the HUD's skill tooltip may append them; mastery: true marks them) */
 function PRG_skillExtra(h, id) {
   const m = h && h.skills && PRG_mast(h, id), n = m ? PRG_tier(h, id) : 0; if (!m) return [];
-  return [{ t: TX('skills.extra.mastery', { mastery: NUM(m), dmg: PRG_pct1(PRG_mastDmg(m)) }), c: '#c8b0ff', mastery: true }].concat(n > 1 ? [{ t: TX('skills.extra.tier', { tier: PRG_roman(n), ranks: n - 1 }), c: '#ffb070', mastery: true }] : []);
+  return [{ t: TX('skills.extra.mastery', { mastery: NUM(m), dmg: '+' + PRG_pct1(PRG_mastDmg(m)) }), c: '#c8b0ff', mastery: true }].concat(n > 1 ? [{ t: TX('skills.extra.tier', { tier: PRG_roman(n), ranks: '+' + NUM(n - 1) }), c: '#ffb070', mastery: true }] : []);
 }
 /** spend spare skill points on the mastery of the slotted skills, the least mastered first (the autopilot's sink,
  *  once every slotted skill is rank 5). Returns the points spent */
@@ -30370,7 +30382,7 @@ function PRG_skillRow(g, h, id, rx, ry0, rw, t, m, RH = 20, thb = 0) {   // (RH:
   // level a locked skill waits for in the normal font on a TV)
   let mx = rx + 53; const nf = UI_tf(), ny = ry + (nf.font ? 12 : 11) + up - UI_nm('0', nf);   // (a number beside the pips, as English has it)
   if (mast) { PRG_spark(g, mx + 3, ry + 14 + up, lit ? '#ffffff' : '#c8b0ff', '#6a4aa8'); const s = NUM(mast); PRG_txt(g, s, mx + 8, ny, lit ? '#ffffff' : '#d8c8ff', nf); mx += 11 + E.font.width(s, nf); }
-  if (base + gear > 5) PRG_txt(g, '+' + NUM(base + gear - 5), mx, ny, '#8ab4ff', nf);
+  if (base + gear > 5) PRG_txt(g, ISO('+' + NUM(base + gear - 5)), mx, ny, '#8ab4ff', nf);   // (its sign in its run, right to left)
   let rx1 = rx + rw - 3 - pc;
   if (slot >= 0) { const tv = !skf.font, bh = UI_bh(tv ? 10 : 8, skf), by = E.lang.big ? ry0 + ((RH - 1 - bh) >> 1) : ry + (tv ? 5 : 6); E.ui.box(g, rx1 - skw, by, skw, bh, { bg: '#0c0818', border: '#6a5a88', shadow: false, gradient: false }); E.font.text(g, sk, rx1 - skw + 2, E.lang.big ? UI_ty(by, bh, skf) : ry + (tv ? 6 : 7), '#c8c0d8', skf); rx1 -= skw + 3; }   // (the badge in the row's middle, as tall as its key where the letters are taller)
   if (locked) PRG_txt(g, CAPS(TX('skills.locked', { level: NUM(lv) })), rx1, E.lang.big ? UI_ty(ry0, RH - 1, nf) : ry + (nf.font ? 7 : 6), '#8a6a7a', Object.assign({ align: 'right' }, nf));
@@ -30382,8 +30394,8 @@ function PRG_skillRow(g, h, id, rx, ry0, rw, t, m, RH = 20, thb = 0) {   // (RH:
   const tip = () => {
     const out = skillTip(h, id); if (!out.some(l => l.mastery)) out.push(...PRG_skillExtra(h, id));   // (the skill's tooltip may have them already)
     out.push({ t: '', sep: true });
-    if (inPlus(UI.mouse)) out.push({ t: cr.why, c: cr.mastery ? '#c8b0ff' : GOLD }, ...(cr.mastery ? [{ t: TX('skills.mastery.next', { dmg: PRG_pct1(PRG_mastDmg(mast + 1) - PRG_mastDmg(mast)), skill: S.name }), c: '#c8c0d8' }] : []));
-    else { out.push({ t: base ? [TX('skills.rank_of', { rank: NUM(base) })].concat(mast ? [TX('skills.mastery_n', { mastery: NUM(mast) })] : []).join('  •  ') + (gear > 0 ? '  ' + TX('skills.gear', { gear: NUM(gear) }) : '') : cr.why, c: base ? '#c8c0d8' : cr.ok ? GOLD : '#ff8a7a' }); if (K.armed !== null && base) out.push({ t: TX(ctlDevice() === 'touch' ? 'skills.put.touch' : 'skills.put.mouse', { slot: slotKey(K.armed) }), c: GOLD }); }
+    if (inPlus(UI.mouse)) out.push({ t: cr.why, c: cr.mastery ? '#c8b0ff' : GOLD }, ...(cr.mastery ? [{ t: TX('skills.mastery.next', { dmg: '+' + PRG_pct1(PRG_mastDmg(mast + 1) - PRG_mastDmg(mast)), skill: S.name }), c: '#c8c0d8' }] : []));
+    else { out.push({ t: base ? [TX('skills.rank_of', { rank: NUM(base) })].concat(mast ? [TX('skills.mastery_n', { mastery: NUM(mast) })] : []).join('  •  ') + (gear > 0 ? '  ' + TX('skills.gear', { gear: '+' + NUM(gear) }) : '') : cr.why, c: base ? '#c8c0d8' : cr.ok ? GOLD : '#ff8a7a' }); if (K.armed !== null && base) out.push({ t: TX(ctlDevice() === 'touch' ? 'skills.put.touch' : 'skills.put.mouse', { slot: slotKey(K.armed) }), c: GOLD }); }
     return out;
   };
   // a thumb: the row and its plus are two rects that act when the finger lifts without dragging (it drags the list);
@@ -30450,13 +30462,13 @@ function PRG_pageBody(g, h, id, dx, dy, dw, dh, t, o = {}) {
   const y1 = iy + UI_lh(10); PRG_txt(g, S.name, tx, iy, GOLD); PRG_txt(g, rk, tx, y1, base ? '#e8e0f8' : '#9a90b0');
   let rx0 = tx + E.font.width(rk) + 6;
   if (mast) { PRG_spark(g, rx0 + 3, y1 + 3 + UI_px(), '#c8b0ff', '#6a4aa8'); PRG_txt(g, ms, rx0 + 9, y1, '#d8c8ff'); rx0 += mw(ms); }
-  const gw = gear > 0 ? TX('skills.gear_short', { gear: NUM(gear) }) : ''; if (gear > 0 && rx0 + E.font.width(gw) <= tr) PRG_txt(g, gw, rx0, y1, '#8ab4ff');
+  const gw = gear > 0 ? TX('skills.gear_short', { gear: '+' + NUM(gear) }) : ''; if (gear > 0 && rx0 + E.font.width(gw) <= tr) PRG_txt(g, gw, rx0, y1, '#8ab4ff');
   // its kind and tags, then what it costs and its cooldown: the normal font on a TV, where the tags a line can't hold go
   // (the tooltip has them all) and the costs take shorter words (COSTS 12, +5 EMBER); the tiny one elsewhere
   const tv = UI_tv(), tl = [kd.label].concat((S.tags || []).map(s => CAPS(skillTagName(s)))).concat(S.el && S.el !== 'phys' ? [CAPS(EL(S.el).name)] : []), tf = tv ? {} : { font: 'tiny' };
   while (tl.length > 1 && tx + E.font.width(tl.join(' • '), tf) > tr) tl.splice(tl.length > 2 && S.el && S.el !== 'phys' ? tl.length - 2 : tl.length - 1, 1);   // the element stays: it says the most
   const y2 = y1 + UI_lh(tv ? 10 : 11);
-  const cost = skillCost(h, S), bits = []; if (cost) bits.push([[CAPS(TX('skills.cost', { cost })), CAPS(TX('skills.cost_short', { cost }))], '#ffb070']); if (S.gen) bits.push([[CAPS(TX('skills.gen', { gen: S.gen })), CAPS(TX('skills.gen_short', { gen: S.gen }))], '#ffb070']);
+  const cost = skillCost(h, S), bits = []; if (cost) bits.push([[CAPS(TX('skills.cost', { cost })), CAPS(TX('skills.cost_short', { cost }))], '#ffb070']); if (S.gen) bits.push([[CAPS(TX('skills.gen', { gen: S.gen })), CAPS(TX('skills.gen_short', { gen: '+' + E.lang.num(S.gen) }))], '#ffb070']);
   if (S.cd) bits.push([[CAPS(TX('skills.cooldown', { secs: PRG_dec1(skillCd(h, S)) }))], '#8fe3ff']); if (!bits.length) bits.push([[CAPS(TX('skills.free'))], '#c8c0d8']);
   const word = (q, k) => q[Math.min(k, q.length - 1)], fits = k => tx + bits.reduce((a, [q]) => a + E.font.width(word(q, k)) + 8, -8) <= dx + dw - 4, bk = tv ? [0, 1].find(fits) : undefined, bf = bk !== undefined ? {} : { font: 'tiny' };
   let y3 = y2 + UI_lh(tv ? 9 : 8, tf), bx0 = tx;
@@ -30516,12 +30528,12 @@ function PRG_pageBody(g, h, id, dx, dy, dw, dh, t, o = {}) {
   // (PRG_listPress, PRG_skillsUpdate), so the flick that takes the panel away buys nothing where it began on it
   px.rect(g, dx + 6, ry - 4, dw - 12, 1, '#2e2644');
   const M = !!cr.mastery, nextM = PRG_mastDmg(mast + 1) - PRG_mastDmg(mast), rl0 = CAPS(TX(base ? (base >= 5 ? 'skills.button.mastery' : 'skills.button.rank_up') : 'skills.button.learn'));
-  const rtip = M ? [{ t: cr.why, c: cr.ok ? '#c8b0ff' : '#ff8a7a' }, { t: TX('skills.tip.mastery', { skill: S.name }), c: '#c8c0d8' }, { t: TX('skills.tip.tiers'), c: '#ffb070' }]
+  const rtip = M ? [{ t: cr.why, c: cr.ok ? '#c8b0ff' : '#ff8a7a' }, { t: TX('skills.tip.mastery', { skill: S.name }), c: '#c8c0d8' }, { t: TX('skills.tip.tiers', PRG_TIERS()), c: '#ffb070' }]
     : [{ t: cr.why, c: cr.ok ? GOLD : '#ff8a7a' }, { t: TX('skills.tip.rank'), c: '#c8c0d8' }];
   button(g, dx + 6, ry, 98, bh, rl0, () => PRG_rankUp(h, id), { disabled: !cr.ok, color: cr.ok ? (M ? '#4a2a7a' : '#6a3a14') : '#2a2438', tip: rtip });
   if (cr.ok && ctlDevice() === 'touch') hot(dx + 6, ry, 98, bh, { label: rl0, drag: PRG_listPress(id, true, false), tip: rtip });
-  const nv = { next: PRG_pct1(nextM), now: pct(PRG_mastDmg(mast)) }, note = M ? (cr.ok ? [CAPS(TX('skills.note.mastery', nv)), CAPS(TX('skills.note.mastery_mid', nv)), CAPS(TX('skills.note.mastery_short', nv))] : [CAPS(cr.why), CAPS(TX('skills.points_none')), ''])
-    : cr.ok ? [CAPS(TX('skills.note.rank', { pct: pct(TUNE.rankBonus * 100) })), CAPS(TX('skills.note.rank_short', { pct: pct(TUNE.rankBonus * 100) }))] : [CAPS(cr.why), ''];   // (the share a rank adds, as tuned)
+  const nv = { next: '+' + PRG_pct1(nextM), now: '+' + pct(PRG_mastDmg(mast)) }, note = M ? (cr.ok ? [CAPS(TX('skills.note.mastery', nv)), CAPS(TX('skills.note.mastery_mid', nv)), CAPS(TX('skills.note.mastery_short', nv))] : [CAPS(cr.why), CAPS(TX('skills.points_none')), ''])
+    : cr.ok ? [CAPS(TX('skills.note.rank', { pct: '+' + pct(TUNE.rankBonus * 100) })), CAPS(TX('skills.note.rank_short', { pct: '+' + pct(TUNE.rankBonus * 100) }))] : [CAPS(cr.why), ''];   // (the share a rank adds, as tuned)
   const [nt, ntf] = PRG_fit(note.concat(''), dw - 116); PRG_txt(g, nt, dx + 110, beside ? ry + (bh >> 1) - 9 - UI_up(ntf) : E.lang.big ? UI_ty(ry, bh, ntf) : ry + ((bh - (ntf.font ? 5 : 7)) >> 1), cr.ok ? (M ? '#b8a0e0' : '#c8a878') : '#8a7a9a', ntf);
   // runes: two cards, one may be chosen from rank 2; mastery deepens the chosen one a tier at a time
   const tv0 = { tier: PRG_roman(tier), next: PRG_roman(tier + 1), at: NUM(PRG_tierAt(tier + 1)) }, on = ctlDevice() === 'gamepad' ? 'pad' : ctlDevice() === 'touch' ? 'touch' : 'mouse';
@@ -36791,7 +36803,7 @@ function updateDrops(dt) {
     if (d.kind === 'gold' || d.kind === 'potion') {
       if (d.t > .4 && dd < pickupR(h) * 3) { const k = Math.min(1, dt * 10); d.x = lerp(d.x, h.x, k); d.y = lerp(d.y, h.y, k); }   // gold and potions fly to him
       if (d.t > .4 && dd < pickupR(h)) {
-        if (d.kind === 'gold') { gainGold(h, d.n); P.text(h.x, h.y, 30, '+' + fmt(d.n), '#ffd23a'); sfx('coin', { vol: .35 }); }
+        if (d.kind === 'gold') { gainGold(h, d.n); P.text(h.x, h.y, 30, ISO('+' + fmt(d.n)), '#ffd23a'); sfx('coin', { vol: .35 }); }
         else if (h.potions < h.maxPotions) { h.potions++; sfx('pickup'); P.text(h.x, h.y, 30, CAPS(TX('loot.potion')), '#ff8a9a'); } else continue;
         ED.drops.splice(i, 1);
       }
@@ -37000,10 +37012,13 @@ cxEffect('vortex', { word: TX('item.cx.word.vortex'), k: 1.4, say: (T, c) => TX(
   } });
 cxEffect('seekers', { word: TX('item.cx.word.seekers'), k: .7, dmg: 'item.cx.damage.each', say: (T, c) => TX('item.cx.say.seekers.' + c.el, { from: T.from }),
   fire(h, S, el, k) { for (let i = 0; i < 3; i++) FX.bolt({ team: 'hero', src: h, x: S.x, y: S.y, z: 14, ang: (S.ang || 0) + (i - 1) * 1.4 + Math.PI, speed: 120, life: 2, r: 4, el, home: 7, tags: ['proj', 'proc'], hit: cxHit(h, k * .7, el, { kb: 40, tags: ['proj', 'proc'] }), look: { kind: 'orb', size: 1.7 }, light: 24 }); } });
-cxEffect('surge', { word: TX('item.cx.word.surge'), k: 0, w: .6, say: (T, c) => TX('item.cx.say.surge.' + c.el, { pct: pct(18 * CX_T[c.t].k * c.k) }),
+/** a surge: inc% more damage of its element (times its moment's and its rank's k), speed% faster attacks and casts, for
+ *  secs seconds; its clause reads them, so the words keep to the rule */
+const CX_SURGE = { inc: 18, speed: 12, secs: 4 };
+cxEffect('surge', { word: TX('item.cx.word.surge'), k: 0, w: .6, say: (T, c) => TX('item.cx.say.surge.' + c.el, { pct: '+' + pct(CX_SURGE.inc * CX_T[c.t].k * c.k), speed: '+' + pct(CX_SURGE.speed), count: CX_SURGE.secs }),
   fire(h, S, el, k, c) {
-    const id = 'cx:' + c.id, st = { ['inc' + capId(el)]: Math.round(18 * k), atkSpeed: 12, castSpeed: 12 }, b = h.buffs.find(q => q.id === id);
-    if (b) b.t = 4; else { h.buffs.push({ id, name: powerSpec(c.id).name, color: EL(el).color, t: 4, stats: st }); computeStats(h); }
+    const id = 'cx:' + c.id, st = { ['inc' + capId(el)]: Math.round(CX_SURGE.inc * k), atkSpeed: CX_SURGE.speed, castSpeed: CX_SURGE.speed }, b = h.buffs.find(q => q.id === id);
+    if (b) b.t = CX_SURGE.secs; else { h.buffs.push({ id, name: powerSpec(c.id).name, color: EL(el).color, t: CX_SURGE.secs, stats: st }); computeStats(h); }
     P.ring(h.x, h.y, 4, 26, EL(el).light, .35); elBurst(h.x, h.y, 14, el, 8); sfx('charge', { vol: .35, pitch: 1.3 });
   } });
 
@@ -37301,7 +37316,7 @@ def('powers', 'bladesinger', { name: TX('item.power.bladesinger.name'), slots: [
 def('powers', 'rallying', { name: TX('item.power.rallying.name'), slots: ['helm', 'chest', 'amulet'], desc: TX('item.power.rallying.desc'),
   install() { LOT_on('rallying', 'skill', (e, h) => {
     if (e.id !== 'warcry') return; const heal = h.maxHp * .2; h.hp = Math.min(h.maxHp, h.hp + heal);
-    LOT_buff(h, 'rally', TX('item.power.rallying.buff'), '#ffd36a', 6, { atkSpeed: 30, castSpeed: 30 }); P.ring(h.x, h.y, 4, 54, '#ffd36a', .5); P.glints(h.x, h.y, 16, 12, '#ffe070', 20); P.text(h.x, h.y, 34, '+' + fmt(heal), '#8aff8a');
+    LOT_buff(h, 'rally', TX('item.power.rallying.buff'), '#ffd36a', 6, { atkSpeed: 30, castSpeed: 30 }); P.ring(h.x, h.y, 4, 54, '#ffd36a', .5); P.glints(h.x, h.y, 16, 12, '#ffe070', 20); P.text(h.x, h.y, 34, ISO('+' + fmt(heal)), '#8aff8a');
   }); } });
 def('powers', 'ninepins', { name: TX('item.power.ninepins.name'), slots: ['gloves', 'boots', 'legs'], desc: TX('item.power.ninepins.desc'),
   install() {
@@ -37350,13 +37365,15 @@ def('powers', 'dancer', { name: TX('item.power.dancer.name'), slots: ['boots', '
 def('powers', 'midas', { name: TX('item.power.midas.name'), slots: ['ring', 'amulet', 'gloves'], stats: { goldFind: 30 }, desc: TX('item.power.midas.desc'),
   install() { LOT_on('midas', 'gold', (e, h) => {
     const heal = h.maxHp * .03; h.hp = Math.min(h.maxHp, h.hp + heal); P.glints(h.x, h.y, 16, 3, '#ffd23a', 12);
-    if (LOT_ready(h, 'midasTxt', .4)) P.text(h.x + 6, h.y, 24, '+' + fmt(heal), '#8aff8a');
+    if (LOT_ready(h, 'midasTxt', .4)) P.text(h.x + 6, h.y, 24, ISO('+' + fmt(heal)), '#8aff8a');
   }); } });
-def('powers', 'frenzy', { name: TX('item.power.frenzy.name'), slots: ['helm', 'amulet', 'gloves'], desc: TX('item.power.frenzy.desc'),
+/** Frenzy's stack: atk% attack speed and move% movement speed, up to max stacks (its description reads them) */
+const LOT_FRENZY = { atk: 4, move: 1, max: 10 };
+def('powers', 'frenzy', { name: TX('item.power.frenzy.name'), slots: ['helm', 'amulet', 'gloves'], desc: TX('item.power.frenzy.desc', { atk: '+' + pct(LOT_FRENZY.atk), move: '+' + pct(LOT_FRENZY.move), stacks: NUM(LOT_FRENZY.max) }),
   install() { LOT_on('frenzy', 'kill', (e, h) => {
     if (e.src !== h || e.tgt.team !== 'foe') return;
     for (const b of h.buffs) if (b.id !== 'frenzy') { b._lotMax = b._lotMax || b.t * 2 + 2; b.t = Math.min(b.t + 1, b._lotMax); }
-    const f = h.buffs.find(b => b.id === 'frenzy'), n = Math.min(10, (f ? f.n : 0) + 1), b = LOT_buff(h, 'frenzy', TX('item.power.frenzy.buff', { stacks: n }), '#ff5a5a', 4, { atkSpeed: 4 * n, moveSpeed: n }); b.n = n;
+    const f = h.buffs.find(b => b.id === 'frenzy'), n = Math.min(LOT_FRENZY.max, (f ? f.n : 0) + 1), b = LOT_buff(h, 'frenzy', TX('item.power.frenzy.buff', { stacks: n }), '#ff5a5a', 4, { atkSpeed: LOT_FRENZY.atk * n, moveSpeed: LOT_FRENZY.move * n }); b.n = n;
     P.glints(h.x, h.y, 20, 2, '#ff5a5a', 10);
   }); } });
 def('powers', 'hoarder', { name: TX('item.power.hoarder.name'), slots: ['helm', 'ring', 'amulet'], stats: { magicFind: 15 }, desc: TX('item.power.hoarder.desc'),
@@ -37519,7 +37536,9 @@ def('powers', 'emberheart', { name: TX('item.power.emberheart.name'), noun: true
       L.add(c[0], c[1], c[2], 30 + pul * 24, .35 + pul * .4, { color: '#ff8a3a' });
     });
   } });
-def('powers', 'deepcrown', { name: TX('item.power.deepcrown.name'), noun: true, slots: [], desc: TX('item.power.deepcrown.desc'),
+/** the Crown of the Deep: dmg% damage and life% life a depth reached, to depth (its description reads them) */
+const LOT_CROWN = { dmg: 2, life: 1, depth: 50 };
+def('powers', 'deepcrown', { name: TX('item.power.deepcrown.name'), noun: true, slots: [], desc: TX('item.power.deepcrown.desc', { dmg: '+' + pct(LOT_CROWN.dmg), life: '+' + pct(LOT_CROWN.life), depth: NUM(LOT_CROWN.depth) }),
   install() {
     LOT_drawFx('deepcrown', (h, r) => {
       const hd = h.rig.head(), t = game.time;
@@ -37530,13 +37549,15 @@ def('powers', 'deepcrown', { name: TX('item.power.deepcrown.name'), noun: true, 
       L.add(hd[0], hd[1], hd[2] + 6, 30, .4, { color: '#5ae0c8' });
     });
   } });
-statSource((h, add) => { if (!hasPower(h, 'deepcrown')) return; const d = Math.min(50, h.maxDepth || 1); add('incDmg', 2 * d); add('lifePct', d); });
-def('powers', 'warden', { name: TX('item.power.warden.name'), noun: true, slots: [], desc: TX('item.power.warden.desc'),
+statSource((h, add) => { if (!hasPower(h, 'deepcrown')) return; const d = Math.min(LOT_CROWN.depth, h.maxDepth || 1); add('incDmg', LOT_CROWN.dmg * d); add('lifePct', LOT_CROWN.life * d); });
+/** the Warden's ward: armor% more armor and res% all resistances (its description reads them) */
+const LOT_WARD = { armor: 100, res: 20 };
+def('powers', 'warden', { name: TX('item.power.warden.name'), noun: true, slots: [], desc: TX('item.power.warden.desc', { armor: '+' + pct(LOT_WARD.armor), res: '+' + pct(LOT_WARD.res) }),
   install() {
     LOT_tick('warden', (h, dt) => {
       h._lotStill = Math.hypot(h.vx, h.vy) < 10 && h.dodgeT <= 0 ? (h._lotStill || 0) + dt : 0;
       const on = h.buffs.some(b => b.id === 'ward');
-      if (h._lotStill > .5 && !on) { LOT_buff(h, 'ward', TX('item.power.warden.buff'), '#e8c860', 9999, { armorPct: 100, resAll: 20 }); P.ring(h.x, h.y, 22, 6, '#e8c860', .3); sfx('chime', { vol: .35 }); }
+      if (h._lotStill > .5 && !on) { LOT_buff(h, 'ward', TX('item.power.warden.buff'), '#e8c860', 9999, { armorPct: LOT_WARD.armor, resAll: LOT_WARD.res }); P.ring(h.x, h.y, 22, 6, '#e8c860', .3); sfx('chime', { vol: .35 }); }
       else if (h._lotStill <= .5 && on) { h.buffs = h.buffs.filter(b => b.id !== 'ward'); computeStats(h); }
     });
     LOT_on('warden', 'hurt', (e, h) => { const m = e.hit && e.hit.src; if (!h.buffs.some(b => b.id === 'ward') || !m || m.team !== 'foe' || !m.alive || m.boss) return; knock(m, angTo(h, m), 260, 40); m.kbT = .3; P.impact(m.x, m.y, 12, 7, '#e8c860'); sfx('clang', { vol: .4 }); });
@@ -38039,7 +38060,7 @@ function LOT_drawTip(g, it, ax, ay, o = {}, WT0) {
     subL.forEach((l, i) => row(l, bx + 45, hy - (subL.length - 1 - i) * hs, room, '#9a90b0', sf));
     const ilv = (s, e) => CAPS(TX(s, { level: fmt(it.ilvl) }) + (it.enchants ? '  •  ' + TX(e) : '')), il0 = ilv('pickup.tip.level', 'pickup.tip.enchanted');
     E.font.text(g, E.font.width(il0, ft) <= room ? il0 : ilv('pickup.tip.level_short', 'pickup.tip.enchanted_short'), bx + 45, hy + hs, '#6a6488', sf);
-    if (G) { const gt = it.dmg || it.armor ? CAPS(TX('pickup.tip.grade_base', { grade: G.name, pct: pct((G.k - 1) * 100) })) : CAPS(G.name); E.font.text(g, E.font.width(gt, ft) <= room ? gt : CAPS(G.name), bx + 45, hy + hs * 2, G.c, sf); }   // the grade: deeper bases hit harder
+    if (G) { const gt = it.dmg || it.armor ? CAPS(TX('pickup.tip.grade_base', { grade: G.name, pct: '+' + pct((G.k - 1) * 100) })) : CAPS(G.name); E.font.text(g, E.font.width(gt, ft) <= room ? gt : CAPS(G.name), bx + 45, hy + hs * 2, G.c, sf); }   // the grade: deeper bases hit harder
     let yy = by + hdH;
     for (const l of body) {
       if (l.sep) { px.rect(g, bx + 8, yy + 2, WT - 16, 1, '#2e2644'); yy += 5; continue; }
@@ -38749,13 +38770,13 @@ function LOT_statPages(h) {
   a(N('ember_regen'), LOT_n1(s.emberRegen || 0), D('ember_regen'), '#ffb070');
   a(N('cdr'), pct(s.cdr || 0), D('cdr'));
   a(N('area'), sgn(s.area || 0), D('area'));
-  a(N('projectiles'), '+' + NUM(Math.round(s.projectiles || 0)), D('projectiles'));
+  a(N('projectiles'), ISO('+' + NUM(Math.round(s.projectiles || 0))), D('projectiles'));
   a(N('status'), sgn((h.statusMul - 1) * 100), D('status'));
   a = page('defense');
   a(N('life'), ISO(fmt(Math.ceil(h.hp)) + ' / ' + fmt(h.maxHp)), D('life'), '#ffb0b0');
   a(N('life_regen'), LOT_n1(s.lifeRegen || 0), D('life_regen'), '#ffb0b0');
   const ref = 10 * SCALE.foeDmg(Math.max(1, h.maxDepth || 1)), red = clamp(h.armor / (h.armor + 5 * ref + 30), 0, .75);
-  a(N('armor'), NUM(Math.round(h.armor)) + ' (-' + pct(red * 100) + ')', D('armor'), '#c8d0e0');
+  a(N('armor'), NUM(Math.round(h.armor)) + ' (' + ISO('-' + pct(red * 100)) + ')', D('armor'), '#c8d0e0');
   a(N('evade'), pct(Math.min(60, Math.round(s.dodge || 0))), D('evade'));
   a(N('dodges'), NUM(h.maxDodge), D('dodges'));
   a(N('potions'), NUM(h.maxPotions) + (s.potionHeal ? ' (' + sgn(s.potionHeal) + ')' : ''), s.potionHeal ? TX('bag.sheet.potions.desc_heal') : D('potions'));
@@ -38774,12 +38795,12 @@ function LOT_statPages(h) {
 /** a stat as the BONUSES page shows it, [its name, its value]: statText's number ('+12%', '+2.5', '+12.3K') and its
  *  stat's name (STATS, a skill's for +n to a skill), made apart from the data, never read back out of statText's words */
 function LOT_statParts(k, v) {
-  if (k.startsWith('rank:')) { const S = REG.skills[k.slice(5)]; return [cap(S ? S.name : k.slice(5)), (v < 0 ? '' : '+') + NUM(v)]; }
+  if (k.startsWith('rank:')) { const S = REG.skills[k.slice(5)]; return [cap(S ? S.name : k.slice(5)), ISO((v < 0 ? '' : '+') + NUM(v))]; }
   const d = STATS[k]; if (!d) return [statText(k, v), ''];
   const dec = Math.abs(v) < 10 && v % 1 ? 1 : 0, n = Math.abs(v) >= 1e4 ? null : dec ? +v.toFixed(1) : Math.round(v);
   const val = d.f === 'pct' || d.f === 'pctd' ? E.lang.num((n === null ? v : n) / 100, { style: 'percent', minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: false, signDisplay: v < 0 ? 'auto' : 'always' })
     : (v < 0 ? '' : '+') + (n === null ? fmt(v) : E.lang.num(n, { minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: false }));
-  return [k === 'allSkills' ? TX('bag.sheet.all_skills.name') : cap(d.name), val];
+  return [k === 'allSkills' ? TX('bag.sheet.all_skills.name') : cap(d.name), ISO(val)];   // (a signed number the code draws itself: one isolated run)
 }
 /** the pages as drawn: one longer than n lines is split into n-line pages ('BONUSES 2 OF 3') */
 function LOT_statSplit(pages, n) {
@@ -39064,7 +39085,7 @@ function LOT_yield(it) {
   return { scrap: [1, 2, 2, 3, 3][r] * k, dust: [0, 1, 2, 3, 3][r] * k, core: r === 3 ? 1 + (it.ilvl >= 40 ? 1 : 0) : r === 4 ? 2 : 0,
     ess: pw && (r === 3 || (r === 4 && pw.slots && pw.slots.length)) ? pw.id : null };   // (a unique-only power stays with its unique)
 }
-const LOT_yieldText = y => CAPS(LOT_MAT_IDS.filter(k => y[k]).map(k => TX('stash.mat.' + k + '.gain', { count: y[k] })).concat(y.ess ? [TX('stash.mat.essence_gain')] : []).join('  '));
+const LOT_yieldText = y => CAPS(LOT_MAT_IDS.filter(k => y[k]).map(k => TX('stash.mat.' + k + '.gain', { count: y[k], gain: '+' + E.lang.num(y[k]) })).concat(y.ess ? [TX('stash.mat.essence_gain')] : []).join('  '));
 /** a material's 7 px icon: stacked ingots, a glittering heap of dust, a faceted core that glows */
 function LOT_matIcon(g, id, x, y) {
   if (id === 'ess') { const t = E.tones('#ffb070'); px.blend(g, .4, 'add', () => px.disc(g, x + 3.5, y + 4, 3.5, '#ff8a2a')); px.disc(g, x + 3.5, y + 4.5, 2.4, t.sh); px.disc(g, x + 3.2, y + 4, 1.6, t.base); px.dot(g, x + 3, y + 3, t.hi); px.dot(g, x + 5, y + 1, t.lt); px.dot(g, x + 4, y, t.hi); return; }
@@ -39107,13 +39128,13 @@ function LOT_costBtn(g, x, y, w, BH, label, gold, need, h, fn, o = {}) {
   const S = LOT_stash(h), dis = o.disabled, ty = UI_ty(y, BH), cost = !dis || o.showCost, io = UI_px();   // (io: where the pixel font's letters start in a taller row: the icons beside them)
   let xx = x + w - 5; const f = UI_tv() || UI_tall() ? { outline: false } : { font: 'tiny', outline: false }, fy = ty + (f.font && !E.lang.big ? 1 : 0);   // (the price in the normal font on a TV and held upright)
   // where the price begins (as it is drawn below, from the right), and the wording that ends 3 px short of it
-  let px0 = xx; if (cost) { if (need && need.ess && o.gain) px0 -= 12; for (const k of LOT_MAT_IDS) if (need && need[k]) px0 -= E.font.width((o.gain ? '+' : '') + NUM(need[k]), f) + 13; if (gold) px0 -= E.font.width(fmt(gold), f) + 6; }
+  let px0 = xx; if (cost) { if (need && need.ess && o.gain) px0 -= 12; for (const k of LOT_MAT_IDS) if (need && need[k]) px0 -= E.font.width(ISO((o.gain ? '+' : '') + NUM(need[k])), f) + 13; if (gold) px0 -= E.font.width(fmt(gold), f) + 6; }
   const L = [].concat(label), tl = o.tail || '', fit = 'tail' in o, room = px0 - 3 - x - 5 - E.font.width(tl);
   const lb = (L.find(q => E.font.width(q) <= room) || (fit ? LOT_fit(L[L.length - 1], room) : L[L.length - 1])) + tl;
   E.font.text(g, lb, x + 5, ty, dis ? '#6a6488' : '#e8e0f8', { outline: false, shadow: '#05040a' });
   if (!cost) return;
   if (need && need.ess && o.gain) { xx -= 7; LOT_matIcon(g, 'ess', xx, ty + io); xx -= 5; }
-  for (const k of LOT_MAT_IDS.slice().reverse()) if (need && need[k]) { const s = (o.gain ? '+' : '') + NUM(need[k]), sw = E.font.width(s, f); xx -= sw; E.font.text(g, s, xx, fy, o.gain ? '#a8f0b0' : (S.mats[k] || 0) >= need[k] ? '#e8e0f8' : '#ff7a6a', f); xx -= 9; LOT_matIcon(g, k, xx, ty + io); xx -= 4; }
+  for (const k of LOT_MAT_IDS.slice().reverse()) if (need && need[k]) { const s = ISO((o.gain ? '+' : '') + NUM(need[k])), sw = E.font.width(s, f); xx -= sw; E.font.text(g, s, xx, fy, o.gain ? '#a8f0b0' : (S.mats[k] || 0) >= need[k] ? '#e8e0f8' : '#ff7a6a', f); xx -= 9; LOT_matIcon(g, k, xx, ty + io); xx -= 4; }   // (a gain's sign in its run, right to left: ISO)
   if (gold) { const s = fmt(gold), sw = E.font.width(s, f); xx -= sw; E.font.text(g, s, xx, fy, h.gold >= gold ? GOLD : '#ff7a6a', f); xx -= 6; LOT_coin(g, xx, ty + 1 + io, true); }
 }
 /** salvage at the forge: materials (and a legendary's essence), never gold; rares and better ask twice */
@@ -39640,8 +39661,8 @@ function LOT_altarLines(g, ax, ly, lw, bottom, it, h, ox, oy, T = 0, wide = fals
   } else if (it.rarity === 4) { const s = CAPS(TX('mystic.enchant.unique')); E.font.text(g, s, ax + 2, ly + 2, '#8a80a8', tf(s)); }
   else if (!it.affixes.length) { const s = CAPS(TX('mystic.enchant.none')); E.font.text(g, s, ax + 2, ly + 2, '#8a80a8', tf(s)); }
   else {
-    const cost = LOT_COST.enchant(it), em = LOT_MATCOST.enchant(it), S = LOT_stash(h), s0 = CAPS(TX('mystic.enchant.cost', { gold: fmt(cost), count: em.dust })), rh = T || 11;
-    const s = UI_tv() && E.font.width(s0) > lw - 4 ? CAPS(TX('mystic.enchant.cost_short', { gold: fmt(cost), count: em.dust })) : s0;   // (shorter on a TV, in the normal font)
+    const cost = LOT_COST.enchant(it), em = LOT_MATCOST.enchant(it), S = LOT_stash(h), s0 = CAPS(TX('mystic.enchant.cost', { gold: fmt(cost), count: em.dust, dust: '+' + E.lang.num(em.dust) })), rh = T || 11;
+    const s = UI_tv() && E.font.width(s0) > lw - 4 ? CAPS(TX('mystic.enchant.cost_short', { gold: fmt(cost), count: em.dust, dust: '+' + E.lang.num(em.dust) })) : s0;   // (shorter on a TV, in the normal font)
     E.font.text(g, s, ax + 2, ly, h.gold >= cost && (S.mats.dust || 0) >= em.dust ? '#c890ff' : '#c87a8a', tf(s)); ly += T ? 12 : 8;
     const L = rows(it.affixes.length, ly, rh);
     it.affixes.forEach((a, i) => {
@@ -40902,7 +40923,7 @@ function MKA_nestBurst(n) {
   dropLoot('item', x, y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d + 1, rnd, mf, .3) }) });
   if (rnd.chance(.45 * DIFF.loot)) dropLoot('item', x, y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d + 1, rnd, mf, .15) }) });
   if (h && rnd.chance(.35) && h.potions < h.maxPotions) dropLoot('potion', x, y);
-  if (h && h.alive) { const xp = Math.round(50 * SCALE.foeXp(d)); gainXp(h, xp); P.text(x, y, 34, TX('mech.brood.xp', { xp: fmt(xp * (1 + (h.stats.xpGain || 0) / 100) * DIFF.xp) }), '#c8a0ff'); }
+  if (h && h.alive) { const xp = Math.round(50 * SCALE.foeXp(d)); gainXp(h, xp); P.text(x, y, 34, TX('mech.brood.xp', { xp: '+' + fmt(xp * (1 + (h.stats.xpGain || 0) / 100) * DIFF.xp) }), '#c8a0ff'); }
   for (const k of n.kids) if (k.alive) k.stunT = Math.max(k.stunT || 0, .9);   // its brood reels
   notify(CAPS(TX('mech.brood.burst')), '#ff8a9a', 1.6);
 }
@@ -41625,13 +41646,13 @@ function MKB_rushHud(r, L0) {
       px.rect(g, x - bw + 1, by + 1, Math.round((bw - 2) * u), 3, warn ? '#ffffff' : '#e0202e'); px.rect(g, x - bw + 1, by + 1, Math.round((bw - 2) * u), 1, warn ? '#ffffff' : '#ff8a8a');
       const st = Math.min(MKB_BR.stacks, S.n);
       E.font.text(g, TX('mech.bloodrush.hud_xp', { mul: E.lang.num(+S.mul.toFixed(2), { minimumFractionDigits: 1, maximumFractionDigits: 2, useGrouping: false }) }), x, by + 8, S.mul >= MKB_BR.cap ? '#ffd36a' : '#ffc0a0', { align: 'right', outline: '#1a0008' });
-      if (st) E.font.text(g, CAPS(TX('mech.bloodrush.hud_bonus', { speed: pct(st * MKB_BR.mv), attack: pct(st * MKB_BR.as) })), x, by + 18, '#e8a0a8', sf);
+      if (st) E.font.text(g, CAPS(TX('mech.bloodrush.hud_bonus', { speed: '+' + pct(st * MKB_BR.mv), attack: '+' + pct(st * MKB_BR.as) })), x, by + 18, '#e8a0a8', sf);
     } else if (S.endT > 0) {
       const a = clamp(S.endT / .6, 0, 1);
       px.blend(g, a, 'normal', () => {
         const sf = UI_tf({ align: 'right', outline: '#1a0008' }); E.font.text(g, CAPS(TX('mech.bloodrush.ended')), x, y - (sf.font ? 0 : 2), '#c88a90', sf);   // (the normal font on a TV)
         E.font.title(g, 'x' + NUM(S.last), x, y + 8, { scale: 2, colors: ['#e8c8c8', '#a84050'], depth: 1, depthColor: '#2a0008', outline: '#12000a', align: 'right' });
-        if (S.lastXp >= 1) E.font.text(g, TXCAPS('mech.bloodrush.bonus_xp', null, { xp: fmt(S.lastXp) }), x, y + 26, '#ffd36a', { align: 'right', outline: '#1a0008' });
+        if (S.lastXp >= 1) E.font.text(g, TXCAPS('mech.bloodrush.bonus_xp', null, { xp: '+' + fmt(S.lastXp) }), x, y + 26, '#ffd36a', { align: 'right', outline: '#1a0008' });
       });
     }
   } finally { HUD_out(g); } });
@@ -48717,7 +48738,7 @@ UI.def('death', { title: CAPS(TX('death.title')), w: W => Math.min(W - 8, UI_tal
     const cw = Math.floor((w - 16) / 3);
     const cells = [[TX('death.depth'), ED.mode === 'proving' ? CAPS(TX('death.proving')) : NUM(ED.depth), h && h.maxDepth > ED.depth ? TX('death.deepest', { depth: NUM(h.maxDepth) }) : TX('death.your_deepest')],
       [TX('death.time'), UI_time(RUN.t), RUN.depths > 1 ? TX('death.depths', { count: RUN.depths }) : ''], [TX('death.kills'), fmt(RUN.kills), ''],
-      [TX('death.loot'), fmt(RUN.items), RUN.legends ? TX('death.legendary', { count: RUN.legends }) : ''], [TX('death.gold'), '+' + fmt(RUN.gold), ''], [TX('death.levels'), '+' + NUM(RUN.levels), h ? TX('death.now', { level: NUM(h.level) }) : '']];
+      [TX('death.loot'), fmt(RUN.items), RUN.legends ? TX('death.legendary', { count: RUN.legends }) : ''], [TX('death.gold'), ISO('+' + fmt(RUN.gold)), ''], [TX('death.levels'), ISO('+' + NUM(RUN.levels)), h ? TX('death.now', { level: NUM(h.level) }) : '']];
     cells.forEach(([k, v, sub], i) => {
       const up = UI_up(f) + (tall ? UI_up(2) + UI_up() : UI_up()), cy0 = sy + 2 + Math.floor(i / 3) * ((tall ? 40 : big ? 22 : 21) + up), vy = cy0 + (big ? 9 : 7) + UI_up(f), cx0 = x + 10 + (i % 3) * cw;   // (up: a cell's rows' growth)
       E.font.text(g, CAPS(k), cx0, cy0, '#8a80a8', f);
