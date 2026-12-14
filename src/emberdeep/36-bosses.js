@@ -21,7 +21,8 @@
  *   bosRoar(b, kind) (its own roar effect: kind 'wake' | 'spawn' | 'phase'), arena: false (skip the waking, card, death
  *   burst and chest: a boss that stages its own). An archetype with ownEntrance (a body that stages its own waking and
  *   enrages) gets only the name card and its bosRoar visuals from the arena, so every boss has one entrance.
- * Private names start with BOS_. Everything here plugs in through def(), spec hooks, rig wrappers and BUS events.
+ * Private names start with BOS_. Everything here plugs in through def(), spec hooks, rig wrappers and BUS events. Its
+ * words are lines (36-bosses.lines.json; DESIGN.md, Words).
  * ============================================================================= */
 
 /* ---------- helpers ---------- */
@@ -206,7 +207,7 @@ const BOS_DRIVE = BOS_mv('plunge', { name: 'drive', hand: 'both', a0: 2.3, a1: -
  * ============================================================================= */
 
 // meteorrain: the boss calls the sky down. Warned circles, the first on the hero, then ahead of him and around him
-def('patterns', 'meteorrain', { name: 'Meteor Rain', role: 'zone', range: [0, 420], start(b) {
+def('patterns', 'meteorrain', { name: TX('pattern.meteorrain.name'), role: 'zone', range: [0, 420], start(b) {
   const h = ED.hero, n = 6 + 2 * Math.min(3, b.phase), el = b.el, z = BOS_sz(b);
   let k = 0; sfx('bos_rumble', { vol: .5 }); shake(2);
   return { t: 0, rig: { pose: 'cheer' }, update(dt) {
@@ -226,7 +227,7 @@ def('patterns', 'meteorrain', { name: 'Meteor Rain', role: 'zone', range: [0, 42
 
 // firewave: the weapon is driven into the floor and rings of waves run out along warned spokes: stand in the gaps.
 // Each ring is turned half a spoke from the last, so the safe gaps move
-def('patterns', 'firewave', { name: 'Fire Wave', role: 'zone', range: [0, 170], start(b) {
+def('patterns', 'firewave', { name: TX('pattern.firewave.name'), role: 'zone', range: [0, 170], start(b) {
   const el = b.el, z = BOS_sz(b), rings = 2 + (b.phase > 0 ? 1 : 0), n = 8 + Math.min(2, b.phase), len = 150 * z, wind = .8, gap = .65, off = rnd() * TAU, sp = BOS_DRIVE;
   const spokes = i => { const out = []; for (let k = 0; k < n; k++) out.push(off + (k + (i % 2) * .5) / n * TAU); return out; };
   const warn = (i, dur) => { for (const a of spokes(i)) FX.telegraph({ shape: 'line', x: b.x, y: b.y, ang: a, len, w: 10, dur, owner: b }); };
@@ -248,7 +249,7 @@ def('patterns', 'firewave', { name: 'Fire Wave', role: 'zone', range: [0, 170], 
 } });
 
 // sweepbeam: the whole sector it will sweep is warned first, then a beam pours from the boss's hands across it
-def('patterns', 'sweepbeam', { name: 'Sweeping Beam', role: 'zone', range: [40, 230], start(b) {
+def('patterns', 'sweepbeam', { name: TX('pattern.sweepbeam.name'), role: 'zone', range: [40, 230], start(b) {
   const h = ED.hero, el = b.el, dir = rnd.chance(.5) ? 1 : -1, arc = 1.8 + .25 * Math.min(2, b.phase), dur = 1.6 + .25 * Math.min(2, b.phase), warm = .85, len = 200;
   const a0 = angTo(b, h) - dir * arc * .5;
   FX.telegraph({ shape: 'arc', x: b.x, y: b.y, r: len * .8, ang: a0 + dir * arc * .5, half: arc * .5, dur: warm, owner: b });
@@ -271,7 +272,7 @@ function BOS_whirl(b, R, dur) {
   });
 }
 // spinattack: a crouch inside a warned circle, a whirlwind that chases the hero (slower than he runs), then a dizzy moment to punish
-def('patterns', 'spinattack', { name: 'Whirlwind', role: 'close', range: [0, 140], start(b) {
+def('patterns', 'spinattack', { name: TX('pattern.spinattack.name'), role: 'close', range: [0, 140], start(b) {
   const h = ED.hero, el = b.el, z = BOS_sz(b), R = b.r + 16 * z, spinT = 2.2 + .5 * Math.min(2, b.phase), sp = E.move('spin').spec, set = new Set();
   FX.telegraph({ shape: 'circle', x: b.x, y: b.y, r: R, dur: .6, owner: b, follow: b });
   let hitT = 0, dir = angTo(b, h), fx = null;
@@ -296,7 +297,7 @@ def('patterns', 'spinattack', { name: 'Whirlwind', role: 'close', range: [0, 140
 
 // leapchain: three leaps at the hero, each landing warned by a circle that fills as the boss comes down; the last lands
 // with a ring of waves
-def('patterns', 'leapchain', { name: 'Leap Chain', role: 'close', range: [40, 280], start(b) {
+def('patterns', 'leapchain', { name: TX('pattern.leapchain.name'), role: 'close', range: [40, 280], start(b) {
   const h = ED.hero, el = b.el, z = BOS_sz(b), n = 3, air = .6, sp = BOS_mv('plunge');
   let i = 0, st = 'crouch', t = 0, sx = b.x, sy = b.y, tx = b.x, ty = b.y, H = 40;
   const crouchT = k => k ? .24 : .45, rad = k => (k === n - 1 ? 34 : 24) * z;
@@ -362,7 +363,7 @@ function BOS_ringWave(b, gapA, gw, o = {}) {
   return f;
 }
 // shockring: the boss pounds the floor again and again; each blow sends a ring wall out with one gap, shown on the floor first
-def('patterns', 'shockring', { name: 'Shock Rings', role: 'zone', range: [0, 170], start(b) {
+def('patterns', 'shockring', { name: TX('pattern.shockring.name'), role: 'zone', range: [0, 170], start(b) {
   const h = ED.hero, n = 2 + (b.phase > 0 ? 1 : 0), warn = .85, every = 1.05, max = 165 * BOS_sz(b) / 1.05, gw = .42, sp = BOS_mv('overhead');
   const plan = []; let g0 = angTo(b, h) + (rnd() - .5) * 2.6;
   for (let i = 0; i < n; i++) { plan.push(g0); g0 += (rnd.chance(.5) ? 1 : -1) * (1.3 + rnd() * 1.5); }
@@ -383,7 +384,7 @@ def('patterns', 'shockring', { name: 'Shock Rings', role: 'zone', range: [0, 170
 } });
 
 // spiral: motes gather into the boss, then arms of bolts pour out and turn slowly: step into the widening gaps
-def('patterns', 'spiral', { name: 'Bolt Spiral', role: 'zone', range: [0, 220], start(b) {
+def('patterns', 'spiral', { name: TX('pattern.spiral.name'), role: 'zone', range: [0, 220], start(b) {
   const el = b.el, arms = Math.min(5, 3 + b.phase), dur = 2 + .4 * Math.min(2, b.phase), dir = rnd.chance(.5) ? 1 : -1, z0 = (b.head || 28) * .42, charge = .75, col = EL(el).color;
   let a = rnd() * TAU, next = 0, vol = 0;
   FX.telegraph({ shape: 'circle', x: b.x, y: b.y, r: 22 * BOS_sz(b), dur: charge, owner: b, follow: b });
@@ -403,7 +404,7 @@ def('patterns', 'spiral', { name: 'Bolt Spiral', role: 'zone', range: [0, 220], 
 /** a line of crystal spikes (in the element's colors) bursting up and sinking back; fire bosses raise spikes of obsidian */
 const BOS_spikeWave = (b, ang, len) => BOS_wave(b, ang, { speed: 240, len, w: 13, dmg: .8, kb: 90, up: 120, h: 14, el: b.el === 'fire' ? 'phys' : b.el });
 // groundspikes: the weapon hammers the floor; each blow bursts warned lines of spikes outward, each set turned between the last
-def('patterns', 'groundspikes', { name: 'Ground Spikes', role: 'zone', range: [0, 190], start(b) {
+def('patterns', 'groundspikes', { name: TX('pattern.groundspikes.name'), role: 'zone', range: [0, 190], start(b) {
   const z = BOS_sz(b), blows = 2 + Math.min(2, b.phase), n = 6, len = 150 * z, every = .8, first = .6, sp = BOS_mv('overhead'), off = rnd() * TAU;
   const lines = i => { const out = []; for (let j = 0; j < n; j++) out.push(off + (j + (i % 2) * .5) / n * TAU); return out; };
   const warn = (i, dur) => { for (const a of lines(i)) FX.telegraph({ shape: 'line', x: b.x, y: b.y, ang: a, len, w: 12, dur, owner: b }); };
@@ -435,7 +436,7 @@ function BOS_motes(b, el, dir = 1) {
   P.add({ kind: 'ember', x: b.x + Math.cos(q) * d, y: b.y + Math.sin(q) * d, z, vx: Math.cos(q) * 40 * dir, vy: Math.sin(q) * 40 * dir, vz: 15, drag: 1.5, max: .5, color: EL(el).color });
 }
 // teleportstrike: the boss dissolves, a circle opens behind the hero (in the element's color), it steps out and strikes
-def('patterns', 'teleportstrike', { name: 'Blink Strike', role: 'close', range: [50, 420], start(b) {
+def('patterns', 'teleportstrike', { name: TX('pattern.teleportstrike.name'), role: 'close', range: [50, 420], start(b) {
   const h = ED.hero, el = b.el, z = BOS_sz(b), R = b.r + 22 * z;
   let st = 'out', t = 0, tx = 0, ty = 0, atk = null;
   sfx('bos_blink'); elBurst(b.x, b.y, (b.head || 28) * .5, el, 12); b.bosVanish = true;
@@ -500,7 +501,7 @@ function BOS_clone(b, x, y) {
   return m;
 }
 // mirror: the boss flickers out and the ring around the hero fills with it: illusions and the real one, all casting
-def('patterns', 'mirror', { name: 'Mirror Images', role: 'aid', range: [0, 320], start(b) {
+def('patterns', 'mirror', { name: TX('pattern.mirror.name'), role: 'aid', range: [0, 320], start(b) {
   const h = ED.hero, el = b.el, live = ED.foes.filter(m => m.alive && m.bosCloneOf === b).length;
   if (live >= 2 || !REG.archetypes[b.kind]) return { t: 0, rig: { pose: 'cheer' }, update(dt) { this.t += dt; this.rig = { pose: 'cheer', expr: 'shout' }; return this.t < .6; } };
   const n = Math.min(4, 2 + b.phase), R = 64 + 10 * BOS_sz(b), a0 = rnd() * TAU, spots = [];
@@ -529,7 +530,7 @@ function BOS_rageStep(b, dt) {
 }
 function BOS_rageDraw(b, r) { const c = BOS_tones(b.el), p = .5 + .5 * Math.sin(game.time * 9); r.decal(() => { r.groundRing(b.x, b.y, b.r + 3 + p * 2, c[1], .7); r.groundDisc(b.x, b.y, b.r + 2, '#ff3a2a', .18 + .1 * p); }, { emissive: .7 }); L.add(b.x, b.y, 12, 60, .5 + .2 * p, { color: c[1] }); }
 // enrage: a crouch, then a roar that throws the hero back, then a burning aura: hasted and harder hitting for a while
-def('patterns', 'enrage', { name: 'Enrage', role: 'aid', range: [0, 420], start(b) {
+def('patterns', 'enrage', { name: TX('pattern.enrage.name'), role: 'aid', range: [0, 420], start(b) {
   const el = b.el;
   return { t: 0, rig: { pose: 'crouch' }, update(dt) {
     this.t += dt; b.vx *= .8; b.vy *= .8; const t = this.t;
@@ -549,7 +550,7 @@ def('patterns', 'enrage', { name: 'Enrage', role: 'aid', range: [0, 420], start(
  * or in front of it as they should.
  * ============================================================================= */
 // the Bone King: a robed skeleton with a crown, a long cape and a staff whose orb burns in its element; souls circle its skull
-def('archetypes', 'boneking', { name: 'Bone King', tags: ['undead'], bossBody: true, noPack: true, minDepth: 999, weight: 0, hp: 52, dmg: 13, speed: 28, r: 5, head: 30, mass: 3, armor: 6, xp: 40,
+def('archetypes', 'boneking', { name: TX('monster.boneking.name'), tags: ['undead'], bossBody: true, noPack: true, minDepth: 999, weight: 0, hp: 52, dmg: 13, speed: 28, r: 5, head: 30, mass: 3, armor: 6, xp: 40,
   rig: { build: 'skeleton', weapon: 'staff', outfit: 'robe', sleeves: 'long', hat: { style: 'crown', color: '#e8c050' }, cape: { len: 8, width: 5.5, seg: 2.3 }, eyeGlow: '#8ff0ff' },
   palettes: [
     { bone: '#e2d8be', cloth: '#3a2a4e', cape: '#4a1e5a', capeIn: '#1e1028', belt: '#c8a040', trim: '#e8c050', staff: '#3a2e2a', orb: '#8ff0ff' },
@@ -599,7 +600,7 @@ function BOS_colossusShield(m, g, ox, oy, view, near) {
   for (const q of [out[0], out[1], out[3]]) px.dot(g, lerp(q[0], cx, .2), lerp(q[1], cy, .2), gd.lt);
 }
 // the Armored Colossus: plate from head to foot, a horned full helm, a kite shield and a long blade held ready
-def('archetypes', 'colossus', { name: 'Armored Colossus', tags: ['construct', 'armored'], bossBody: true, noPack: true, minDepth: 999, weight: 0, hp: 72, dmg: 15, speed: 22, r: 6, head: 30, mass: 5, armor: 30, xp: 40, stance: 'ready',
+def('archetypes', 'colossus', { name: TX('monster.colossus.name'), tags: ['construct', 'armored'], bossBody: true, noPack: true, minDepth: 999, weight: 0, hp: 72, dmg: 15, speed: 22, r: 6, head: 30, mass: 5, armor: 30, xp: 40, stance: 'ready',
   rig: { build: 'bulky', armor: true, hat: { style: 'helmet', color: '#5a6070' }, sleeves: 'long', weapon: 'sword', bladeLen: 15, outfit: 'tunic', hair: 'bald', eyeGlow: '#ff6a3a', speedRef: 44 },
   palettes: [
     { cloth: '#6a2a2e', pants: '#3a3a46', boot: '#4a4c58', belt: '#8a6a3a', trim: '#d0a85a', metal: '#9aa2b4', metalDk: '#555c6c', glove: '#6a7080', skin: '#5a606e', hilt: '#8a6a3a', hair: '#3a3a44' },
@@ -631,7 +632,7 @@ function BOS_titanStitches(m, g, ox, oy, view) {
   }
 }
 // the Flesh Titan: a hunched hulk of stitched flesh, arms to its knees, bone spikes through its back
-def('archetypes', 'fleshtitan', { name: 'Flesh Titan', tags: ['undead', 'brute'], bossBody: true, noPack: true, minDepth: 999, weight: 0, hp: 80, dmg: 16, speed: 25, r: 6, head: 28, mass: 5, armor: 4, xp: 40,
+def('archetypes', 'fleshtitan', { name: TX('monster.fleshtitan.name'), tags: ['undead', 'brute'], bossBody: true, noPack: true, minDepth: 999, weight: 0, hp: 80, dmg: 16, speed: 25, r: 6, head: 28, mass: 5, armor: 4, xp: 40,
   rig: { build: 'bulky', weapon: null, hair: 'bald', hunch: .6, lean: .22, sleeves: 'none', outfit: 'shirt', armUpper: 6, armLower: 6.6, limbW: 3.1, headR: 2.7, eyeGlow: '#e8ff6a', speedRef: 40, stride: 6.2, swing: 3 },
   palettes: [
     { skin: '#b8948a', cloth: '#5a4038', pants: '#4a3830', boot: '#3a2a26', belt: '#6a4a30', trim: '#3a2a26', hair: '#2a1a1a' },
@@ -687,7 +688,7 @@ function BOS_reaverSeam(m, g, ox, oy, view) {
 }
 // the Six-Armed Reaver: a tall hooded giant in a long robe (the hood is drawn in its 'hair' color), a curved blade in each of
 // its six hands. Its four extra arms replay its own two a beat late: every swing is a cascade
-def('archetypes', 'reaver', { name: 'Six-Armed Reaver', tags: ['demon', 'melee'], bossBody: true, noPack: true, minDepth: 999, weight: 0, hp: 64, dmg: 14, speed: 30, r: 5.5, head: 32, mass: 4, armor: 10, xp: 40,
+def('archetypes', 'reaver', { name: TX('monster.reaver.name'), tags: ['demon', 'melee'], bossBody: true, noPack: true, minDepth: 999, weight: 0, hp: 64, dmg: 14, speed: 30, r: 5.5, head: 32, mass: 4, armor: 10, xp: 40,
   rig: { build: 'heroic', weapon: 'sword', bladeLen: 12, outfit: 'robe', sleeves: 'none', hood: true, hair: 'long', hunch: .25, lean: .08, cape: { len: 7, width: 5, seg: 2.3 }, eyeGlow: '#ff5a7a', speedRef: 60 },
   palettes: [
     { skin: '#8a8098', hair: '#2a2234', cloth: '#2c2234', coat: '#221a2a', pants: '#241c2a', boot: '#1a141e', belt: '#6a4a3a', trim: '#b8905a', glove: '#8a8098', metal: '#d0d4e0', metalDk: '#6a6e80', hilt: '#4a3a30', cape: '#3e1a2c', capeIn: '#1a0c14' },
@@ -762,7 +763,7 @@ let BOS_card = null;
 function BOS_showCard(m) {
   if (UI.card && UI.cardT > .35) UI.cardT = .35;
   const s = game.view.p(m.x, m.y, (m.z || 0) + (m.head || 28) * (m.scale || 1) * .5), sy = s[1] - game.cam.y;
-  BOS_card = { name: String(m.name || 'The Nameless').toUpperCase(), title: m.title || '', el: m.el || 'fire', t0: game.real, low: sy < game.screen.H * .52 };
+  BOS_card = { name: CAPS(m.name || TX('arena.nameless')), title: m.title || '', el: m.el || 'fire', t0: game.real, low: sy < game.screen.H * .52 };
 }
 function BOS_drawCard(r) {
   const C = BOS_card; if (!C) return;
@@ -773,12 +774,12 @@ function BOS_drawCard(r) {
     px.blend(g, .92, 'normal', () => { px.rect(g, 0, 0, W, bh, '#05030a'); px.rect(g, 0, H - Math.round(bh * .5), W, Math.round(bh * .5), '#05030a'); });
     px.blend(g, a, 'normal', () => {
       px.blend(g, .5, 'normal', () => px.rect(g, 0, y - 12, W, 50, '#05030a'));
-      const sc = E.font.width(C.name, { scale: 3 }) <= W - 30 ? 3 : 2, rw = Math.round(Math.min(W * .38, 160) * E.ease.outQuad(clamp(t / .7, 0, 1)));
+      const sc = E.font.width(C.name, { scale: 3 }) <= W - 30 ? 3 : E.font.width(C.name, { scale: 2 }) <= W - 30 ? 2 : 1, rw = Math.round(Math.min(W * .38, 160) * E.ease.outQuad(clamp(t / .7, 0, 1)));
       E.font.title(g, C.name, cx, y - 6, { scale: sc, colors: [c[3], e.light, e.color, e.dark], depth: 2, align: 'center' });
       const ry = y + 7 * sc - 2;
       for (const s of [-1, 1]) { px.rect(g, s < 0 ? cx - rw : cx + 6, ry, rw - 6, 1, e.color); px.rect(g, s < 0 ? cx - rw + 8 : cx + 6, ry + 1, rw - 14, 1, e.dark); const ex = cx + s * rw; px.poly(g, [[ex, ry - 2], [ex + s * 3, ry], [ex, ry + 2]], c[2]); }
       px.poly(g, [[cx, ry - 3], [cx + 3, ry], [cx, ry + 3], [cx - 3, ry]], c[2]); px.dot(g, cx, ry, '#ffffff');
-      if (C.title) E.font.text(g, C.title, cx, ry + 6, '#e8e0f8', { align: 'center', shadow: '#05040a', outline: false });
+      if (C.title) E.font.text(g, C.title, cx, ry + 6, '#e8e0f8', { align: 'center', shadow: '#05040a', outline: false, wrap: W - 20 });   // (a long title in another language wraps)
     });
   });
 }
@@ -809,7 +810,7 @@ function BOS_chestDrop(x, y, o = {}) {
       this.t += dt;
       if (!this.landed) {
         this.vz -= 420 * TUNE.gravity * dt; this.z += this.vz * dt;
-        if (this.z <= 0) { this.z = 0; if (this.vz < -110) { this.vz = -this.vz * .25; shake(3); sfx('thud'); P.dust(this.x, this.y, 0, 16, { speed: 70 }); P.ring(this.x, this.y, 4, 26, '#ffe070', .35); } else { this.vz = 0; this.landed = true; this.hittable = true; this.solid = true; notify('A TREASURE CHEST!  STRIKE IT OPEN', '#ffd36a', 3); } }
+        if (this.z <= 0) { this.z = 0; if (this.vz < -110) { this.vz = -this.vz * .25; shake(3); sfx('thud'); P.dust(this.x, this.y, 0, 16, { speed: 70 }); P.ring(this.x, this.y, 4, 26, '#ffe070', .35); } else { this.vz = 0; this.landed = true; this.hittable = true; this.solid = true; notify(CAPS(TX('arena.chest')), '#ffd36a', 3); } }
         return;
       }
       if (this.opened) { this.openT = Math.min(1, this.openT + dt * 2.8); this.lid = E.ease.outBack(this.openT); this.since = (this.since || 0) + dt; }
@@ -1001,7 +1002,7 @@ function BOS_kingEmbers(m, dt) {
   }
   if (m.phase >= 2 && Math.random() < dt * 5) P.add({ kind: 'fire', x: m.x + (rnd() - .5) * m.r, y: m.y + (rnd() - .5) * m.r, z: (m.head || 60) * (.55 + rnd() * .3), vz: 26, g: -12, drag: 3, max: .4, size: 2.4 });
 }
-def('archetypes', 'cinderking', { name: 'The Cinder King', tags: ['boss', 'fire'], noPack: true, minDepth: 999, weight: 0, hp: 60, dmg: 15, speed: 27, r: 6, head: 30, mass: 99, armor: 18, xp: 60, el: 'fire', res: { fire: .5 }, elTint: false,
+def('archetypes', 'cinderking', { name: TX('monster.cinderking.name'), tags: ['boss', 'fire'], noPack: true, minDepth: 999, weight: 0, hp: 60, dmg: 15, speed: 27, r: 6, head: 30, mass: 99, armor: 18, xp: 60, el: 'fire', res: { fire: .5 }, elTint: false,
   rig: { build: 'bulky', weapon: 'sword', bladeLen: 19, outfit: 'coat', hair: 'long', hat: { style: 'crown', color: '#f0b030' }, sleeves: 'long', cape: { len: 9, width: 6.5, seg: 2.5 }, speedRef: 48, face: { bangs: .3 } },
   palettes: [BOS_KING_PAL],
   ai: 'melee', attacks: [{ move: 'twohand', dmg: 1.4, kb: 200 }, { move: 'slash' }],
@@ -1077,7 +1078,7 @@ function BOS_drawThrone(r, T) {
 
 /* ---- his unique patterns ---- */
 // kingcombo: the greatsword string. A wide slash, a backslash, then an overhead that sends a wave of fire along the floor
-def('patterns', 'kingcombo', { name: 'Cinder Reaver', unique: true, range: [0, 90], start(b) {
+def('patterns', 'kingcombo', { name: TX('pattern.kingcombo.name'), unique: true, range: [0, 90], start(b) {
   const h = ED.hero, R = b.r + (b.rig ? (b.rig.o.bladeLen * .85 + 5) * b.rig.o.size : 30);
   const seq = [['slash', { wind: .55, active: .12, recover: .2 }, 1.25, 1.1], ['backslash', { wind: .34, active: .12, recover: .2 }, 1.25, 1.1], ['overhead', { wind: .52, active: .1, recover: .6, z0: -7, z1: -7 }, .5, 1.6]];
   let i = -1, atk = null;
@@ -1107,7 +1108,7 @@ def('patterns', 'kingcombo', { name: 'Cinder Reaver', unique: true, range: [0, 9
   } };
 } });
 // kingsummon: he drives the greatsword into the floor and calls; burning husks claw up out of fire circles around him
-def('patterns', 'kingsummon', { name: 'Call the Burning', unique: true, range: [0, 420], start(b) {
+def('patterns', 'kingsummon', { name: TX('pattern.kingsummon.name'), unique: true, range: [0, 420], start(b) {
   const h = ED.hero, alive = ED.foes.filter(m => m.alive && m.bosBurning).length, n = Math.max(0, Math.min(3 + b.phase, 7 - alive)), spots = [], sp = BOS_DRIVE;
   for (let k = 0; k < n * 4 && spots.length < n; k++) { const a = rnd() * TAU, d = 38 + rnd() * 55, x = b.x + Math.cos(a) * d, y = b.y + Math.sin(a) * d; if (BOS_open(x, y) && Math.hypot(x - h.x, y - h.y) > 26 && spots.every(s => Math.hypot(s[0] - x, s[1] - y) > 20) && ED.L.things.every(q => !q.solid || Math.hypot(q.x - x, q.y - y) > q.r + 10)) spots.push([x, y]); }
   for (const [x, y] of spots) FX.telegraph({ shape: 'circle', x, y, r: 12, dur: .95, color: '#ff8a3a' });
@@ -1129,7 +1130,7 @@ def('patterns', 'kingsummon', { name: 'Call the Burning', unique: true, range: [
   } };
 } });
 // inferno: a crouch in a warned ring, a spin with the burning blade, a fire nova; a dash at the hero; again, bigger at the end
-def('patterns', 'inferno', { name: 'Spinning Inferno', unique: true, range: [0, 220], start(b) {
+def('patterns', 'inferno', { name: TX('pattern.inferno.name'), unique: true, range: [0, 220], start(b) {
   const h = ED.hero, z = BOS_sz(b), spins = 3 + (b.phase >= 2 ? 1 : 0), R = b.r + 26 * z, sp = E.move('spin').spec, set = new Set();
   let i = 0, st = 'coil', t = 0;
   const coil = () => FX.telegraph({ shape: 'circle', x: b.x, y: b.y, r: R * (i === spins - 1 ? 2.1 : 1.45), dur: .38, owner: b, follow: b });
@@ -1193,7 +1194,7 @@ function BOS_kingDeath(b) {
   void f;
 }
 
-def('bosses', 'cinderking', { name: 'The Cinder King', title: 'Sovereign of Ash', arch: 'cinderking', size: 2.3, hp: 17, dmg: 1.4, el: 'fire', levelName: 'The Cinder Throne', music: 'boss', minDepth: 5,
+def('bosses', 'cinderking', { name: TX('boss.cinderking.name'), title: TX('boss.cinderking.title'), arch: 'cinderking', size: 2.3, hp: 17, dmg: 1.4, el: 'fire', levelName: TX('boss.cinderking.level_name'), music: 'boss', minDepth: 5,
   pal: BOS_KING_PAL,
   phases: [   // (the first boss must take a careless hero below a quarter of his life: a longer fight, less breathing room)
     { at: 1, patterns: ['kingcombo', 'slam', 'firewave'], gap: 1 },
@@ -1223,8 +1224,8 @@ def('bosses', 'cinderking', { name: 'The Cinder King', title: 'Sovereign of Ash'
     }
   },
   onPhase(b, i) {
-    if (i === 1) { b.bosForce = 'kingsummon'; notify('THE CINDER KING CALLS THE BURNING DEAD', '#ff8a3a', 2.5); }
-    if (i === 2) { b.bosForce = 'inferno'; b.speed *= 1.15; b.glow = ['#ffb040', 110]; notify('THE CINDER KING IS ABLAZE', '#ffd070', 2.5); }
+    if (i === 1) { b.bosForce = 'kingsummon'; notify(CAPS(TX('arena.cinderking.summon')), '#ff8a3a', 2.5); }
+    if (i === 2) { b.bosForce = 'inferno'; b.speed *= 1.15; b.glow = ['#ffb040', 110]; notify(CAPS(TX('arena.cinderking.ablaze')), '#ffd070', 2.5); }
   },
   onDie(b) { BOS_kingDeath(b); }
 });
@@ -1275,7 +1276,7 @@ function BOS_ventStep(v, dt) {
 /** a boss caught in a geyser: a scald worth a share of its life, and Exposed for a while */
 function BOS_scaldBoss(u, src) {
   dealDamage(u, { src, amount: Math.max(heroHitAmount(1.5), u.maxHp * .03), el: 'phys', kb: 0, tags: ['magma'] });
-  applyStatus(u, 'vuln', 0, src); BOS_kick(u, -4); P.text(u.x, u.y, (u.head || 40) + 8, 'EXPOSED', '#ff6a8a'); P.fire(u.x, u.y, 10, 6, { size: 4 });
+  applyStatus(u, 'vuln', 0, src); BOS_kick(u, -4); P.text(u.x, u.y, (u.head || 40) + 8, CAPS(TX('arena.exposed')), '#ff6a8a'); P.fire(u.x, u.y, 10, 6, { size: 4 });
 }
 /** the geyser: everything close is blasted up and set alight (the hero too), bosses are scalded */
 function BOS_erupt(v) {
@@ -1371,8 +1372,9 @@ function BOS_magmaLights(L0) {
   let n = 0; const t = game.time;
   for (const [x, y] of pts) { if (Math.abs(x - h.x) > 190 || Math.abs(y - h.y) > 150) continue; L.add(x, y, 2, 38, .5 + .12 * Math.sin(t * 3 + x * .1), { color: '#ff6a2a' }); if (++n >= 6) break; }
 }
-def('mechanics', 'magma', { name: 'Magma Vents', title: 'The Cinder Throne', adj: 'Molten', noun: 'Forges', color: '#ff6a2a', depth: 5, weight: 10, themes: ['forge'],
-  tip: 'Vents glow, then erupt in pillars of fire that burn everyone near. Lure monsters (and bosses) onto them; strike a vent to set it off. Molten cracks burn.',
+def('mechanics', 'magma', { name: TX('mech.magma.name'), title: TX('mech.magma.title'), adj: TX('mech.magma.adj'), noun: TX('mech.magma.noun'), color: '#ff6a2a', depth: 5, weight: 10, themes: ['forge'],
+  tip: TX('mech.magma.tip'),
+  brief: TX('mech.magma.brief'), lure: TX('mech.magma.lure'), act: TX('mech.magma.act'),   // (the level card's words: 50-levels-core.js, levelCardInfo)
   icon: (g, x, y, s) => {
     px.poly(g, [[x + 1 * s, y + 15 * s], [x + 6 * s, y + 7 * s], [x + 10 * s, y + 7 * s], [x + 15 * s, y + 15 * s]], '#4a3a3a'); px.poly(g, [[x + 3 * s, y + 15 * s], [x + 6.5 * s, y + 8 * s], [x + 8 * s, y + 8 * s], [x + 6 * s, y + 15 * s]], '#6a5048');
     px.poly(g, [[x + 5.5 * s, y + 7 * s], [x + 8 * s, y], [x + 10.5 * s, y + 7 * s]], '#ff8a3a'); px.poly(g, [[x + 6.8 * s, y + 7 * s], [x + 8 * s, y + 3 * s], [x + 9.2 * s, y + 7 * s]], '#ffe070');

@@ -1,6 +1,7 @@
 /* =============================================================================
  * SCENES: title, Emberhold (town), a depth (level), the Proving Grounds (the stress test's endless horde)
  * The world step and the world draw are shared: every scene with a hero runs worldStep / worldDraw.
+ * Its words are lines (90-scenes.lines.json: title.* on the title, scene.* in play; DESIGN.md, Words).
  * ============================================================================= */
 let gpu = null;
 function setupGPU(map) {
@@ -27,7 +28,7 @@ function goTown(o = {}) { game.go('town', o); }
 /** T: a short channel, then a portal home appears where he stands (the level waits behind it) */
 function openTownPortal(h) {
   if (!h || !h.alive || ED.mode !== 'level') return;
-  if (ED.L.portal) { notify('THE PORTAL IS ALREADY OPEN', '#8ab4ff', 1.5); return; }
+  if (ED.L.portal) { notify(CAPS(TX('scene.portal_open')), '#8ab4ff', 1.5); return; }
   startAction(h, { name: 'portal', moveK: 0, cancel: true, rig: { pose: 'cast', expr: null }, update(dt) {
     this.t += dt; if (Math.random() < .6) P.glints(h.x + Math.cos(h.facing) * 12, h.y + Math.sin(h.facing) * 12, 12, 1, '#8ab4ff', 10);
     if (this.t >= .9) { const x = h.x + Math.cos(h.facing) * 18, y = h.y + Math.sin(h.facing) * 18; ED.L.portal = { x, y, t: 0 }; sfx('portal'); P.ring(x, y, 2, 16, '#8ab4ff', .4); return false; }
@@ -69,6 +70,14 @@ function worldStep(dt, o = {}) {
   const a = h.aim;
   game.focus(h.x + Math.cos(a) * 16 * TUNE.camLead, h.y + Math.sin(a) * 16 * TUNE.camLead, 8 + (h.z || 0) * .7);   // the camera rises with leaps and flights
 }
+/** an item's name for the pick-up prompt, cut to its room (the width of 26 of the font's widest letters, so a name the
+ *  26-letter cut it replaces showed whole still does), a '.' where it is cut */
+const PICK_ROOM = 26 * 6 - 1;
+function pickName(s) {
+  s = String(s); if (E.font.width(s) <= PICK_ROOM) return s;
+  const a = E.lang.pieces(s, 'grapheme'); while (a.length > 1 && E.font.width(a.join('') + '.') > PICK_ROOM) a.pop();
+  return a.join('') + '.';
+}
 /** an item at his feet that walking over won't take (hidden by the loot filter, or one he dropped) is picked up with
  *  interact: a controller and a touch screen have no label to click. The nearest within reach */
 function pickupPrompt(h) {
@@ -76,8 +85,7 @@ function pickupPrompt(h) {
   let best = null, bd = Math.max(22, pickupR(h) * 2);
   for (const d of ED.drops) { if (d.kind !== 'item' || !d.rest || (labelShown(d) && !d.noAuto)) continue; const dd = Math.hypot(d.x - h.x, d.y - h.y); if (dd < bd) { bd = dd; best = d; } }
   if (!best) return;
-  const nm = best.item.name.length > 26 ? best.item.name.slice(0, 25) + '.' : best.item.name;
-  UI.prompt = '{key:interact} Pick up ' + nm; UI.promptVerb = 'Pick up'; UI.promptFn = () => LOT_pickup(best);
+  UI.prompt = '{key:interact} ' + TX('scene.use.pick_up', { item: pickName(best.item.name) }); UI.promptVerb = TX('scene.verb.pick_up'); UI.promptFn = () => LOT_pickup(best);
 }
 /** interact does what the prompt offers (a source that handles its own press, an execution, sets no promptFn) */
 function promptUse() { const inp = game.input; if (UI.promptFn && inp.pressed('interact')) { inp.consume('interact'); UI.promptFn(); } }
@@ -134,11 +142,34 @@ const TITLE = { menu: 0, t: 0 };
 function titleItems() {
   const save = characterSave();
   const play = TOWN.playFile && TOWN.playFile(), left = play && TOWN.notesLeft ? TOWN.notesLeft() : 0;   // (the play file's home, D139: every page and the notes waiting, a tap from the first paint)
-  return [save ? ['CONTINUE', () => startGame(false)] : null, ['NEW GAME', () => { if (save && !TITLE.confirmNew) { TITLE.confirmNew = true; notify('CHOOSE NEW GAME AGAIN TO RESTART ' + CHARACTERS[CHAR.selected].name.toUpperCase() + ' (THIS CHARACTER SAVE IS LOST)', '#ff9a7a', 3); return; } startGame(true); }],
-    play ? ['EVERY PAGE', () => location.assign(TOWN.everyPage())] : null, left ? ['TO CHECK · ' + left + ' LEFT', () => { ED.hero = loadHeroOrNew(); ED.savedLevel = null; goTown(TOWN.route('check')); }] : null,
-    ['CHARACTER', () => UI.open('characters')], ['PROVING GROUNDS', () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('proving'); }], ['GALLERY', () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('gallery'); }], ['SETTINGS', () => UI.open('settings')],
-    TOUCH.el && FS.can() && !FS.on() ? ['FULL SCREEN', () => FS.toggle()] : null].filter(Boolean);   // on a touch screen that can
+  const M = id => CAPS(TX(id));   // (the menu's items, in capitals)
+  return [save ? [M('title.menu.continue'), () => startGame(false)] : null, [M('title.menu.new_game'), () => { if (save && !TITLE.confirmNew) { TITLE.confirmNew = true; notify(CAPS(TX('title.restart', { name: CHARACTERS[CHAR.selected].name })), '#ff9a7a', 3); return; } startGame(true); }],
+    play ? [M('title.menu.every_page'), () => location.assign(TOWN.everyPage())] : null, left ? [CAPS(TX('title.menu.to_check', { count: left })), () => { ED.hero = loadHeroOrNew(); ED.savedLevel = null; goTown(TOWN.route('check')); }] : null,
+    [M('title.menu.character'), () => UI.open('characters')], [M('title.menu.proving'), () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('proving'); }], [M('title.menu.gallery'), () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('gallery'); }], [M('title.menu.settings'), () => UI.open('settings')],
+    E.lang.offer() ? [M('title.menu.language'), () => UI.open('languages')] : null,   // (the page has two languages or more, and the address names none)
+    TOUCH.el && FS.can() && !FS.on() ? [M('title.menu.full_screen'), () => FS.toggle()] : null].filter(Boolean);   // on a touch screen that can
 }
+/** the Language menu (AI Hub Languages, Choosing the language): on the title, where a restart costs nothing, while the
+ *  page has two languages or more and the address names none (E.lang.offer(): with ?lang= the hub's own menu is in
+ *  charge). It lists the page's languages, each in its own language (E.lang.name: Español latinoamericano, 繁體中文); a
+ *  choice is kept under lang:<the page> and starts the game again in it, on the title (E.lang.choose; a deep link's hash
+ *  is dropped first, so the page opens on the title) */
+function renderLanguages() {
+  openForm(TX('title.menu.language'), el => {
+    const list = formElement('div', '', el, { class: 'ed-langs' });
+    for (const code of E.lang.available) {
+      const b = formButton(list, E.lang.name(code), () => chooseLanguage(code));
+      b.lang = code; b.dir = 'auto'; b.setAttribute('aria-pressed', String(code === E.lang.code));   // (each name in its own language and direction)
+    }
+  });
+  const f = FORM.el && FORM.el.querySelector('.ed-langs [aria-pressed=true]'); if (f) f.focus();   // (the language shown now: keys and a pad go on from it)
+}
+function chooseLanguage(code) {
+  if (code === E.lang.code) { UI.close(); return; }
+  try { window.history.replaceState(window.history.state, '', location.pathname + location.search); } catch (e) { /* no history */ }
+  E.lang.choose(code);
+}
+UI.def('languages', { dom: true, captureKeys: true, open: renderLanguages, close: closeForm, update: updateForm });
 function loadHeroOrNew(identity = CHAR.selected) { const s = loadSave(identity); if (s) { const h = makeHero(s, identity); refreshPowers(h); computeStats(h); h.hp = h.maxHp; dressHero(h); return h; } return newHero(identity); }
 function startGame(fresh) { if (fresh) { E.store.remove(characterSaveKey()); ED.hero = newHero(); ED.hero.visits = {}; saveGame(); } else ED.hero = loadHeroOrNew(); ED.savedLevel = null; goTown({ arrive: fresh ? 'intro' : 'waystone' }); }
 /** The title menu grows upward from the key legend; shorter windows use tighter rows, a phone held upright taller ones
@@ -152,16 +183,19 @@ function titleMenu(n) {
   return { y, step, rowH, bw, k: n, base, feet: y - 3, dx: () => -bw / 2, top: i => y + i * step };
 }
 /** the title's two lines of controls, for the device in use: the thumbs on touch, the stick and the buttons on a
- *  controller (glyphs), the keys and the mouse on a keyboard (every key from the engine's labels, as bound now) */
+ *  controller (glyphs), the keys and the mouse on a keyboard (every key from the engine's labels, as bound now). Each
+ *  group a line (title.legend.*) in capitals, its {key:action} tags then filled with the labels as the legend shows them
+ *  (the short form for a long name), {keys} with the skill slots' */
 function legendLines() {
   const dev = ctlDevice(), K = a => { const l = keyLabel(a, false, dev); return l.length > 6 ? keyLabel(a, true, dev) : l; }, alt = CONTROL.handed === 'left';   // (Space, but LMB and ↑ for the long names)
+  const slots = SLOT_ACTS.map(a => K(a)).join(' '), G = (id, v) => CAPS(TX(id, v)).replace(/\{key:(\w+)\}/g, (t, a) => ISO(K(a))).replace(/\{keys\}/g, () => ISO(slots));   // (each label isolated in a right-to-left language: ISO)
   return dev === 'touch' || (TOUCH.el && dev !== 'gamepad' && UI.keyT < 0) ? [   // touch buttons showing (and no key pressed yet): the thumbs, not the keys
-    'DRAG ON THE ' + (alt ? 'RIGHT' : 'LEFT') + ' TO MOVE  •  THE BUTTONS ON THE ' + (alt ? 'LEFT' : 'RIGHT') + ' FIGHT',
-    'MENU  BAG  MAP  PORTAL: THE BUTTONS AT THE TOP']
-    : dev === 'gamepad' ? ['L STICK MOVES  •  R STICK AIMS  •  ' + SLOT_ACTS.map(a => K(a)).join(' ') + ' SKILLS  •  ' + K('dodge') + ' DODGE  •  ' + K('potion') + ' POTION',
-      K('interact') + ' USE  •  ' + K('portal') + ' PORTAL  •  ' + K('bag') + ' BAG  •  ' + K('map') + ' MAP  •  ' + K('labels') + ' LOOT  •  ' + K('pause') + ' MENU']
-    : [[K('up'), K('left'), K('down'), K('right')].join('') + ' MOVE  MOUSE AIMS  ' + SLOT_ACTS.map(a => K(a)).join(' ') + ' SKILLS  ' + K('dodge') + ' DODGE  ' + K('potion') + ' POTION',
-      K('interact') + ' USE  ' + K('portal') + ' PORTAL  ' + K('bag') + ' BAG  ' + K('skills') + ' SKILLS  ' + K('tree') + ' PASSIVES  ' + K('camView') + ' VIEW  ' + K('pause') + ' MENU'];
+    G(alt ? 'title.legend.drag_right' : 'title.legend.drag_left') + '  •  ' + G(alt ? 'title.legend.buttons_left' : 'title.legend.buttons_right'),
+    G('title.legend.buttons_top', { buttons: ['pause', 'bag', 'map', 'portal'].map(touchName).join('  ') })]   // (the touch buttons' own names)
+    : dev === 'gamepad' ? [['title.legend.left_stick', 'title.legend.right_stick', 'title.legend.slots', 'title.legend.dodge', 'title.legend.potion'].map(id => G(id)).join('  •  '),
+      ['title.legend.use', 'title.legend.portal', 'title.legend.bag', 'title.legend.map', 'title.legend.loot', 'title.legend.menu'].map(id => G(id)).join('  •  ')]
+    : [['title.legend.move', 'title.legend.mouse_aims', 'title.legend.slots', 'title.legend.dodge', 'title.legend.potion'].map(id => G(id)).join('  '),
+      ['title.legend.use', 'title.legend.portal', 'title.legend.bag', 'title.legend.skills', 'title.legend.passives', 'title.legend.view', 'title.legend.menu'].map(id => G(id)).join('  ')];
 }
 /** the legend as drawn: [its rows, their step, the band's height]. The two lines in the tiny font; on a TV in the normal
  *  font, each wrapped to the screen (a pad's first line is wider than a 4K TV's 405 game pixels), the band as tall as
@@ -193,7 +227,7 @@ const titleScene = {
   enter() {
     ED.mode = 'title'; UI.closeAll(); L.enabled = true; TITLE.t = 0; TITLE.confirmNew = false;
     // the rune hall of the stress test, torch-lit, the hero waiting in its circle
-    const rec = { depth: 1, seed: 5, name: 'The Rune Hall', theme: 'crypt', hue: 0, layout: 'halls', mechs: [], pool: [], size: [30, 24] };
+    const rec = { depth: 1, seed: 5, name: 'The Rune Hall' /* not words: the title draws no HUD, so its name never shows */, theme: 'crypt', hue: 0, layout: 'halls', mechs: [], pool: [], size: [30, 24] };
     const w = 30, hh = 24, cells = new Array(w * hh).fill(0); for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) if (!x || !y || x === w - 1 || y === hh - 1) cells[y * w + x] = 1;
     for (const [px0, py0] of [[6, 5], [22, 5], [6, 17], [22, 17]]) for (let k = 0; k < 4; k++) cells[(py0 + (k >> 1)) * w + px0 + (k & 1)] = 2;
     const L0 = { kind: 'title', rec, depth: 0, name: rec.name, theme: REG.themes.crypt, hue: 0, w, h: hh, cells, tags: new Array(w * hh).fill(null), rooms: [{ x: 1, y: 1, w: w - 2, h: hh - 2, cx: w / 2, cy: hh / 2 }], things: [], props: [], torches: [], runes: [{ x: w * 8, y: hh * 8, r: 54 }], mechs: [], seen: new Uint8Array(w * hh), npcs: [] };
@@ -241,11 +275,11 @@ const titleScene = {
     r.overlay(g => {
       const W = r.W, H = r.H, cx = W / 2, a = clamp(TITLE.t / 1.2, 0, 1), F = UI.frame, top = F.t, Hb = H - F.b;   // clear of a phone's status bar and home bar
       px.blend(g, .55 * a, 'normal', () => { for (let y = 0; y < 64 + top; y++) px.rect(g, 0, y, W, 1, '#05040a'); });
-      E.font.title(g, 'EMBERDEEP', cx, top + (H < 260 ? 5 : 14), { scale: H < 260 ? 3 : 4, colors: ['#fff6c8', '#ffd36a', '#ff8a3a', '#b83a1a'], depth: 3, align: 'center' });
-      E.font.text(g, characterOf(h).name.toUpperCase() + '  •  ' + characterOf(h).title, cx, top + (H < 260 ? 34 : 50), characterOf(h).color, UI_tf({ align: 'center', shadow: '#05040a', outline: false }));   // (the normal font on a TV)
+      E.font.title(g, 'EMBERDEEP' /* not words: the game's name, shown alone */, cx, top + (H < 260 ? 5 : 14), { scale: H < 260 ? 3 : 4, colors: ['#fff6c8', '#ffd36a', '#ff8a3a', '#b83a1a'], depth: 3, align: 'center' });
+      E.font.text(g, CAPS(characterOf(h).name) + '  •  ' + characterOf(h).title, cx, top + (H < 260 ? 34 : 50), characterOf(h).color, UI_tf({ align: 'center', shadow: '#05040a', outline: false }));   // (the normal font on a TV)
       const items = titleItems(), M = titleMenu(items.length), bw = M.bw;   // laid out up from the key legend, so every item shows
       items.forEach(([label, fn], i) => { if (button(g, cx + M.dx(i), M.top(i), bw, M.rowH, label, () => { TITLE.menu = i; FS.auto(); fn(); }, { focus: TITLE.menu === i }) && !UI.keyNav) TITLE.menu = i; });   // (the mouse moves the one highlight; keys and a pad go on from it)
-      const h2 = ED.titleHero; if (characterSave()) E.font.text(g, 'LEVEL ' + h2.level + '  •  DEEPEST ' + h2.maxDepth, cx, M.base + 1, '#c8c0d8', UI_tf({ align: 'center', outline: '#05040a' }));
+      const h2 = ED.titleHero; if (characterSave()) E.font.text(g, CAPS(TX('title.save.level', { level: NUM(h2.level) }) + '  •  ' + TX('title.save.deepest', { depth: NUM(h2.maxDepth) })), cx, M.base + 1, '#c8c0d8', UI_tf({ align: 'center', outline: '#05040a' }));
       const lb = legendRows()[2]; px.blend(g, .7, 'normal', () => px.rect(g, 0, Hb - lb, W, lb + F.b, '#05040a'));   // (the band: taller on a TV, its rows in the normal font)
       legend(g, cx, Hb);
       E.font.text(g, ('v' + E.version + ' • ' + E.build).toUpperCase(), W - F.r - 4, Hb - lb - (UI_tv() ? 10 : 8), '#6f6788', UI_tf({ align: 'right', outline: false }));   // which release and build this is
@@ -282,7 +316,7 @@ const townScene = {
     if (o.arrive === 'intro' || o.arrive === 'waystone') dropIn(h, o.arrive === 'intro' ? 180 : 90);
     if (o.arrive === 'portal') { h.facing = h.aim = Math.PI / 2; h.inv = 1; P.ring(at.x, at.y - 22, 3, 22, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); P.glints(h.x, h.y, 12, 10, '#bff6ff', 16); }   // he steps out of the portal
     game.cam.snap = true; playSong(L0.music || 'town'); if (L0.mix) L0.mix(); saveGame();   // (mix: the town's song as heard here, muffled in a house)
-    if (o.arrive === 'intro') { showCard('Emberhold', 'THE LAST LIT TOWN', null, 4); game.after(4.5, () => { notify('THE WAYSTONE IN THE SQUARE LEADS DOWN: WALK UP TO IT AND USE IT ({key:interact})', '#bff6ff', 5); notify('THE LANTERN QUARTER, EAST OF THE SQUARE, KEEPS THE TOWN\'S HISTORY', '#ffd27a', 5); }); }
+    if (o.arrive === 'intro') { showCard(TX('scene.intro.title'), CAPS(TX('scene.intro.sub')), null, 4); game.after(4.5, () => { notify(CAPS(TX('scene.intro.waystone')), '#bff6ff', 5); notify(CAPS(TX('scene.intro.quarter')), '#ffd27a', 5); }); }
     if (L0.arrived) L0.arrived(o);   // (a room of the quarter, once he stands in it: #at/<key> opens its exhibit's panel, 57-quarter.js)
   },
   update(dt) {
@@ -317,16 +351,18 @@ const townScene = {
  *  (the greeting is a bubble over them, not three presses of dialog), anyone else talks; a town's L.uses (the stash
  *  chest) are things with { x, y, r, label, use() } */
 const TOWN_HOLD = { use: null, t: 0 };
-const TOWN_VERB = { vendor: 'Trade with', smith: 'Craft with', mystic: 'Consult', waystone: 'Travel with' }, TOWN_WORD = { vendor: 'Trade', smith: 'Craft', mystic: 'Consult', waystone: 'Travel' };
+/** a service's prompt (its line: '{name}' the shopkeeper's) and its one word for the touch Use button, by n.S.service;
+ *  any other service is a visit */
+const TOWN_VERB = { vendor: 'scene.use.trade', smith: 'scene.use.craft', mystic: 'scene.use.consult', waystone: 'scene.use.travel' }, TOWN_WORD = { vendor: 'scene.verb.trade', smith: 'scene.verb.craft', mystic: 'scene.verb.consult', waystone: 'scene.verb.travel' };
 function townUse(L0, h) {
-  if (L0.waystone && Math.hypot(L0.waystone.x - h.x, L0.waystone.y - h.y) < 22) return { label: '{key:interact} Use the waystone', verb: 'Travel', fn: () => { UI.open('waystone'); UI.keyNav = true; } };   // opened by key: Enter picks the highlighted depth
+  if (L0.waystone && Math.hypot(L0.waystone.x - h.x, L0.waystone.y - h.y) < 22) return { label: '{key:interact} ' + TX('scene.use.waystone'), verb: TX('scene.verb.travel'), fn: () => { UI.open('waystone'); UI.keyNav = true; } };   // opened by key: Enter picks the highlighted depth
   let best = null, bd = 1e9;
   for (const n of L0.npcs) {
     const d = Math.hypot(n.x - h.x, n.y - h.y), svc = n.S.service && UI.panels[n.S.service] ? n.S.service : null; if (d >= (n.S.talkR || 26) || d >= bd) continue;
     // a shopkeeper's E opens the shop; a chat is a click on them (the mouse), or a hold of the button (a controller)
-    bd = d; best = svc ? { label: '{key:interact} ' + (TOWN_VERB[svc] || 'Visit') + ' ' + n.S.name + '  •  {mouse}click to talk  •  {pad}hold {key:interact} to talk', verb: TOWN_WORD[svc] || 'Visit', fn: () => serveNPC(n), hold: () => talkTo(n) } : { label: '{key:interact} Talk to ' + n.S.name, verb: 'Talk', fn: () => talkTo(n) };
+    bd = d; best = svc ? { label: '{key:interact} ' + TXS([TOWN_VERB[svc] || 'scene.use.visit', { name: n.S.name }], 'scene.use.chat.mouse', 'scene.use.chat.pad'), verb: TX(TOWN_WORD[svc] || 'scene.verb.visit'), fn: () => serveNPC(n), hold: () => talkTo(n) } : { label: '{key:interact} ' + TX('scene.use.talk_to', { name: n.S.name }), verb: TX('scene.verb.talk'), fn: () => talkTo(n) };
   }
-  for (const u of L0.uses || []) { const d = Math.hypot(u.x - h.x, u.y - h.y); if (d < u.r && d < bd) { bd = d; best = { label: u.label, verb: u.verb || 'Use', fn: () => u.use(h) }; } }
+  for (const u of L0.uses || []) { const d = Math.hypot(u.x - h.x, u.y - h.y); if (d < u.r && d < bd) { bd = d; best = { label: u.label, verb: u.verb || TX('scene.verb.use'), fn: () => u.use(h) }; } }
   return best;
 }
 /** open a shopkeeper's panel straight away: they turn to the hero, greet in a bubble, and keep him company while it is open */
@@ -431,10 +467,10 @@ const levelScene = {
     // wake the boss when the hero reaches its arena; open the exit when it falls
     const B = ED.boss;
     if (B && B.dormant && Math.hypot(B.x - h.x, B.y - h.y) < 130) wakeBoss(B);
-    if (L0.exit && !L0.exit.open && (!B || !B.alive)) { L0.exit.open = true; notify('THE WAYSTONE WAKES', '#6fd6cc', 3); sfx('chime'); }
+    if (L0.exit && !L0.exit.open && (!B || !B.alive)) { L0.exit.open = true; notify(CAPS(TX('scene.waystone_wakes')), '#6fd6cc', 3); sfx('chime'); }
     // the exit: stand on it for a moment and it takes you down
     if (L0.exit && L0.exit.open && Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) < 12 && h.alive) {
-      L0.exitT = (L0.exitT || 0) + dt; UI.prompt = 'DESCENDING...'; UI.promptVerb = UI.promptFn = null;
+      L0.exitT = (L0.exitT || 0) + dt; UI.prompt = CAPS(TX('scene.descending')); UI.promptVerb = UI.promptFn = null;
       if (L0.exitT > .7 && !L0.leaving) { L0.leaving = true; sfx('portal'); levelCleared(h, L0); startAction(h, { name: 'ascend', cancel: false, moveK: 0, rig: { pose: 'cheer' }, update(dt2) { this.t += dt2; P.glints(h.x, h.y, 10 + this.t * 30, 1, '#bff6ff', 14); return this.t < .8; } }); game.after(.7, () => descend(ED.depth + 1)); }
     } else if (L0.exit) L0.exitT = 0;
     // the town portal: walk in to go home (the level is kept until you come back or go down elsewhere)
@@ -443,15 +479,16 @@ const levelScene = {
       sfx('portal'); goTown({ arrive: 'portal' });
     }
   },
-  draw(r) { worldDraw(r); if (ED.demo) r.overlay(g => { const a = .6 + .4 * Math.sin(game.real * 3), y = r.H - 58; px.blend(g, .55, 'normal', () => px.rect(g, 0, y - 3, r.W, 13, '#05040a')); px.blend(g, a, 'normal', () => E.font.text(g, 'DEMO  •  ' + (ctlDevice() === 'gamepad' ? 'PRESS ANY BUTTON' : ctlDevice() === 'touch' ? 'TAP TO RETURN' : 'PRESS ANY KEY'), r.W / 2, y, '#ffd36a', { align: 'center', shadow: '#05040a', outline: '#0c0818' })); }); }   // above the hotbar, clear of the boss bar and item labels
+  draw(r) { worldDraw(r); if (ED.demo) r.overlay(g => { const a = .6 + .4 * Math.sin(game.real * 3), y = r.H - 58; px.blend(g, .55, 'normal', () => px.rect(g, 0, y - 3, r.W, 13, '#05040a')); px.blend(g, a, 'normal', () => E.font.text(g, CAPS(TXS('scene.demo.title', ctlDevice() === 'gamepad' ? 'scene.demo.any_button' : ctlDevice() === 'touch' ? 'scene.demo.tap' : 'scene.demo.any_key')), r.W / 2, y, '#ffd36a', { align: 'center', shadow: '#05040a', outline: '#0c0818' })); }); }   // above the hotbar, clear of the boss bar and item labels
 };
 
+/** a time as minutes and seconds (1:05), in the player's digits */
+const clockTime = v => NUM(Math.floor(v / 60)) + ':' + E.lang.num(Math.floor(v % 60), { minimumIntegerDigits: 2, useGrouping: false });
 /** a depth is done: record the time (best times per depth for speedrunners) and say how it went */
 function levelCleared(h, L0) {
   const tm = L0.t || 0; h.best = h.best || {}; const pb = !h.best[L0.depth] || tm < h.best[L0.depth];
   if (pb && !ED.demo) h.best[L0.depth] = +tm.toFixed(2);
-  const ft = v => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0');
-  notify('DEPTH ' + L0.depth + ' CLEARED  ' + ft(tm) + (pb ? '  NEW BEST' : '') + '  •  ' + ED.stats.kills + ' KILLS', pb ? '#8fe3ff' : '#c8c0d8', 4);
+  notify(CAPS(TX('scene.cleared', { depth: NUM(L0.depth), time: clockTime(tm) }) + (pb ? '  ' + TX('scene.cleared.best') : '') + '  •  ' + TX('scene.cleared.kills', { count: ED.stats.kills })), pb ? '#8fe3ff' : '#c8c0d8', 4);
 }
 
 /* ---------- THE PROVING GROUNDS: the stress test lives on as an endless horde in the rune hall ---------- */
@@ -462,7 +499,7 @@ function proveExtras() { return Object.keys(REG.archetypes).filter(id => { const
 const provingScene = {
   enter() {
     ED.mode = 'proving'; ED.depth = Math.max(1, Math.min(ED.hero.maxDepth, 20)); UI.closeAll(); BUS.clear('level');
-    const rec = { depth: ED.depth, seed: 77, name: 'The Proving Grounds', theme: 'crypt', hue: 0, layout: 'halls', mechs: ['powder'], pool: PROVE_CORE.slice(), size: [64, 44] };
+    const rec = { depth: ED.depth, seed: 77, name: TX('scene.proving.name'), theme: 'crypt', hue: 0, layout: 'halls', mechs: ['powder'], pool: PROVE_CORE.slice(), size: [64, 44] };
     // the stress test's hall: a grid of pillars, low walls, torches, the rune circle in the middle
     const w = 64, hh = 44, cells = new Array(w * hh).fill(0), R = RNG(5);
     for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) if (!x || !y || x === w - 1 || y === hh - 1) cells[y * w + x] = 1;
@@ -476,7 +513,7 @@ const provingScene = {
     enterWorld(L0);
     const h = ED.hero; reviveIfDead(h); h.x = L0.start.x; h.y = L0.start.y; h.act = null; dropIn(h, 100);
     PROVE.wave = 0; PROVE.next = 2; playSong('deep2');
-    showCard('The Proving Grounds', 'ENDLESS WAVES', { name: 'The stress test', tip: 'Waves grow without end. The menu ({key:pause}) has the difficulty sliders that shape the horde.', color: '#ff9a3a' }, 5);
+    showCard(rec.name, CAPS(TX('scene.proving.sub')), { name: TX('scene.proving.card'), tip: TX('scene.proving.tip'), color: '#ff9a3a' }, 5);
   },
   update(dt) {
     if (updateUI(dt)) return;
@@ -488,7 +525,7 @@ const provingScene = {
       // the horde grows and widens: the stress test's five, then one more kind of monster each wave (the whole bestiary by
       // wave ~17), a composed boss every tenth wave. Packs never land on top of the hero (a spot too close is re-rolled)
       const extras = proveExtras(), kinds = PROVE_CORE.concat(extras.slice(0, Math.max(0, w - 2))), fresh = w > 2 && w - 2 <= extras.length ? extras[w - 3] : null;
-      notify('WAVE ' + w + ' • ' + n + ' MONSTERS' + (boss ? ' • AND A BOSS' : fresh ? ' • NEW: ' + (REG.archetypes[fresh].name || fresh).toUpperCase() : ''), '#ff9a3a', 2.5);
+      notify(CAPS(TX('scene.wave', { wave: NUM(w) }) + ' • ' + TX('scene.wave.monsters', { count: n }) + (boss ? ' • ' + TX('scene.wave.boss') : fresh ? ' • ' + TX('scene.wave.new', { name: REG.archetypes[fresh].name || fresh }) : '')), '#ff9a3a', 2.5);
       const R = RNG(w * 31); let packs = 0, tries = 0;
       while (packs < Math.ceil(n / 8) && tries++ < 80) {
         const [x, y] = randomFloor(ED.L, R, {}); if (Math.hypot(x - h.x, y - h.y) < 80) continue;
@@ -500,22 +537,22 @@ const provingScene = {
     }
     if (game.input.pressed('portal')) goTown();
   },
-  draw(r) { worldDraw(r); r.overlay(g => E.font.text(g, 'WAVE ' + PROVE.wave + ' • ' + ED.foes.length + ' LEFT', r.W / 2, 4, '#ff9a3a', { align: 'center', shadow: '#05040a', outline: false })); }
+  draw(r) { worldDraw(r); r.overlay(g => E.font.text(g, CAPS(TX('scene.wave', { wave: NUM(PROVE.wave) }) + ' • ' + TX('scene.wave.left', { count: ED.foes.length })), r.W / 2, 4, '#ff9a3a', { align: 'center', shadow: '#05040a', outline: false })); }
 };
 
 /* ---------- the camera, the view, mute, hide HUD: fixed keys (INPUT camView, camIn...), a pinch, the wheel ---------- */
 const ZOOMS = [.75, 1, 1.25, 1.5, 2, 2.5];
-function zoomStep(d) { const i = ZOOMS.findIndex(z => z >= game.zoom - 1e-6), z = ZOOMS[clamp((i < 0 ? 2 : i) + d, 0, ZOOMS.length - 1)]; game.setZoom(z); OPT.zoom = z; saveOpts(); game.note('ZOOM ' + z + 'x'); }
+function zoomStep(d) { const i = ZOOMS.findIndex(z => z >= game.zoom - 1e-6), z = ZOOMS[clamp((i < 0 ? 2 : i) + d, 0, ZOOMS.length - 1)]; game.setZoom(z); OPT.zoom = z; saveOpts(); game.note(TXCAPS('scene.cam.zoom', null, { zoom: E.lang.num(z) + 'x' })); }   // (the x after the zoom stays small: put in after the capitals)
 game.input.pinches = true;   // two fingers pinch Emberdeep's own zoom steps (and the passive tree's): input.zoom() reads them
 const PINCH = { k: 1 };
 game.hook('input', () => {
   const inp = game.input, z = inp.zoom();
   if (UI.modal) { PINCH.k = 1; return; }
-  if (inp.pressed('camView')) { chooseView(VIEW_IDS[(VIEW_IDS.indexOf(game.baseView.id) + 1) % VIEW_IDS.length]); game.note(game.view.label.toUpperCase() + ' VIEW'); }
+  if (inp.pressed('camView')) { chooseView(VIEW_IDS[(VIEW_IDS.indexOf(game.baseView.id) + 1) % VIEW_IDS.length]); game.note(CAPS(TX('scene.cam.view', { view: game.view.label }))); }
   else if (inp.pressed('camOut')) zoomStep(-1);
   else if (inp.pressed('camIn')) zoomStep(1);
-  else if (inp.pressed('camLeft') || inp.pressed('camRight')) { game.rotateView(inp.pressed('camLeft') ? -45 : 45); game.note('TURN ' + game.yaw); }
-  else if (inp.pressed('camReset')) { resetCamera(); game.note('CAMERA RESET'); }
+  else if (inp.pressed('camLeft') || inp.pressed('camRight')) { game.rotateView(inp.pressed('camLeft') ? -45 : 45); game.note(CAPS(TX('scene.cam.turn', { yaw: NUM(game.yaw) }))); }
+  else if (inp.pressed('camReset')) { resetCamera(); game.note(CAPS(TX('scene.cam.reset'))); }
   else if (inp.pressed('mute')) A.mute();
   else if (inp.pressed('hud')) UI.hideHud = !UI.hideHud;
   // a pinch in play steps the zoom each time it has grown (or shrunk) by a sixth

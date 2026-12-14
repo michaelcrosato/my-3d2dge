@@ -1,5 +1,5 @@
 /*!
- * my-3D2dge v0.145.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.146.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -87,7 +87,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.145.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.146.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -962,10 +962,10 @@ class Input {
   _setBindings(b) { if (this._onBindings) this._onBindings(b); else this.bindings = b; }   // (the game saves them in its settings)
   /** a code as a person reads it: 'W' (or the keyboard's own letter there), 'Space', '↑', 'Left click', and a gamepad
    *  button by its symbol on the controller in use ('A', '✕', 'B'...; glyphs picks the family). short: true, the form
-   *  for a small badge ('LMB', 'Spc', '↑' for the d-pad's) */
+   *  for a small badge ('LMB', 'Spc', '↑' for the d-pad's; one with words in it a line, engine.key.short.mouse0) */
   codeLabel(code, short = false) {
     if (!code) return '';
-    if (short) { const t = SHORT_LABELS[code]; if (t) return t; const L = this.codeLabel(code); return /^Pad\d+$/.test(code) && /^D-pad /.test(PAD_GLYPHS.xbox[+code.slice(3)] || '') ? L.slice(-1) : L; }
+    if (short) { const t = SHORT_LABELS[code]; if (t) return /[A-Za-z]{2}/.test(t) ? ENG('key.short.' + idPart(code)) : t; const L = this.codeLabel(code); return /^Pad\d+$/.test(code) && /^D-pad /.test(PAD_GLYPHS.xbox[+code.slice(3)] || '') ? L.slice(-1) : L; }
     const L = this._layout && this._layout.get && this._layout.get(code);
     if (/^Key[A-Z]$/.test(code)) return (L || code.slice(3)).toUpperCase();
     if (/^Digit\d$/.test(code)) return L || code.slice(5);
@@ -2052,6 +2052,7 @@ const idPart = s => String(s).replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase
 /** the engine's own words: ENG('shell.resume') is the line engine.shell.resume in the player's language */
 const ENG = (id, v) => E.lang.t('engine.' + id, v);
 for (const c in CODE_LABELS) if (/[A-Za-z]{2}/.test(CODE_LABELS[c])) ENGINE_LINES['engine.key.' + idPart(c)] = CODE_LABELS[c];   // (the key names with words in them: Space, Left click)
+for (const c in SHORT_LABELS) if (/[A-Za-z]{2}/.test(SHORT_LABELS[c])) ENGINE_LINES['engine.key.short.' + idPart(c)] = SHORT_LABELS[c];   // (and their short forms for a badge: LMB, Spc)
 for (const a of ['up', 'down', 'left', 'right', 'attack', 'dash', 'skill', 'jump', 'start', 'pause', 'confirm', 'cancel', 'sprint', 'crouch', 'interact', 'block', 'dodge', 'use', 'map', 'fire', 'bomb', 'menu']) ENGINE_LINES['engine.action.' + a] = a.charAt(0).toUpperCase() + a.slice(1);   // (the presets' actions, named on the controls screen)
 const PAD_WORDS = { 'D-pad': 'dpad', 'L stick': 'lstick', 'R stick': 'rstick', Bottom: 'bottom', Right: 'right', Left: 'left', Top: 'top', Select: 'select', Start: 'start', Home: 'home', Touchpad: 'touchpad' };   // (a gamepad's words; its makers' names, A or Options, stay)
 for (const w in PAD_WORDS) ENGINE_LINES['engine.pad.' + PAD_WORDS[w]] = w;
@@ -3451,7 +3452,7 @@ class Game {
         ok(); if (live) { requestAnimationFrame(next); return; }   // one step a frame: the screen shows each
       }
       if (live && o.min && now() - t0 < o.min * 1000) { requestAnimationFrame(next); return; }
-      if (live) BOOT._step(n + 1, n + 1, 'Warming up');
+      if (live) BOOT._step(n + 1, n + 1, ENG('boot.warming'));
       this._booting = false; const bg = this._bootGo; this._bootGo = null;
       if (bg && h.scenes && h.scenes[bg.name]) Object.assign(h, { scene: bg.name, data: bg.data }); else if (bg) warn('go:' + bg.name, 'game.go("' + bg.name + '") in a boot step: no such scene. Scenes: ' + Object.keys(h.scenes || {}).join(', '));
       this.start(h); res(this);
@@ -3899,6 +3900,7 @@ const BOOT_MESSAGES = ['Reticulating splines', 'Snapping every pixel to the grid
   'Dithering the shadows', 'Untangling the capes', 'Warming up the chip synth', 'Sorting the world by depth', 'Lighting the torches',
   'Bribing the camera', 'Seeding the random numbers', 'Bending knees the inverse way', 'Polishing the parallax', 'Folding the pixels into 3D'];
 BOOT_MESSAGES.forEach((m, i) => { ENGINE_LINES['engine.boot.' + (i + 1)] = m; });   // (lines: the boot screen says them in the player's language)
+Object.assign(ENGINE_LINES, { 'engine.boot.starting': 'Starting', 'engine.boot.warming': 'Warming up' });   // (its first step and its last)
 const BOOT_CSS = `#e3-boot{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:space-between;gap:14px;background:#05040a;color:#a9a1c8;
 font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));transition:opacity .3s;overflow:auto}
 #e3-boot.out{opacity:0;pointer-events:none}#e3-boot b{color:#f4f0ff;font-size:16px;letter-spacing:.08em}#e3-boot .ok{color:#8fd49a}#e3-boot .no{color:#e8a06a}
@@ -3964,8 +3966,9 @@ Object.assign(BOOT, {
     let el = document.getElementById('e3-boot');
     if (!el) { el = document.createElement('div'); el.id = 'e3-boot'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
     el.removeAttribute('style'); el.classList.remove('out'); el.removeAttribute('data-failed'); el.hidden = false; if (o && o.accent) el.style.setProperty('--e3-accent', o.accent);
-    const title = (o && o.title) || document.title || '';
-    el.innerHTML = '<pre class="e3-sys"></pre><div><b></b><div class="e3-step">Starting</div><span class="e3-bar"><i style="width:4%"></i></span><div class="e3-quip"></div></div>';
+    const had = el.querySelector('b'), title = (o && o.title) || (had && had.textContent) || document.title || '';   // (the splash's own title, the build's, before the page's <title>)
+    el.innerHTML = '<pre class="e3-sys"></pre><div><b></b><div class="e3-step"></div><span class="e3-bar"><i style="width:4%"></i></span><div class="e3-quip"></div></div>';
+    el.querySelector('.e3-step').textContent = ENG('boot.starting');
     el.querySelector('b').textContent = title;
     this.el = el; this.game = game; this.lines = []; this.played = false;
     const msgs = o && o.messages === false ? [] : (o && o.messages) || BOOT_MESSAGES.map((m, i) => ENG('boot.' + (i + 1))), pick = rng((Date.now() >>> 0) || 1), q = el.querySelector('.e3-quip');   // (its own random numbers: never the game's)
@@ -14252,7 +14255,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /*!
-my-3D2dge module ARCADE v0.145.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+my-3D2dge module ARCADE v0.146.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -14493,7 +14496,7 @@ E.Arcade = Arcade;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module CLICK v0.145.0: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory
+my-3D2dge module CLICK v0.146.0: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -14910,7 +14913,7 @@ E.Click = Click;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module DRIVE v0.145.0: cars on the ground plane, a race round a track, the drivers who race it
+my-3D2dge module DRIVE v0.146.0: cars on the ground plane, a race round a track, the drivers who race it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -15155,7 +15158,7 @@ Object.assign(E, { Car, Race });
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module DUALSENSE v0.145.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.146.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -15469,7 +15472,7 @@ E.DualSense = {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module FIGHT v0.145.0: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
+my-3D2dge module FIGHT v0.146.0: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -16043,7 +16046,7 @@ E.FightSelect = FightSelect;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module GEN v0.145.0: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
+my-3D2dge module GEN v0.146.0: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16226,7 +16229,7 @@ E.gen = gen;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module GRID v0.145.0: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
+my-3D2dge module GRID v0.146.0: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16635,7 +16638,7 @@ E.Turns = Turns;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module HUB v0.145.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.146.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17203,7 +17206,7 @@ E.Hub = Hub;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MESH v0.145.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
+my-3D2dge module MESH v0.146.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17341,7 +17344,7 @@ E.Mesh = Mesh;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MGA v0.145.0: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code)
+my-3D2dge module MGA v0.146.0: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code)
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -17501,7 +17504,7 @@ E.MGA = {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MODE7 v0.145.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
+my-3D2dge module MODE7 v0.146.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17860,7 +17863,7 @@ E.Mode7 = Mode7;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module PHYSICS v0.145.0: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
+my-3D2dge module PHYSICS v0.146.0: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18227,7 +18230,7 @@ E.Physics = Physics;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module REWIND v0.145.0: time run backwards: the game's state kept a moment at a time, walked back on request
+my-3D2dge module REWIND v0.146.0: time run backwards: the game's state kept a moment at a time, walked back on request
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18287,7 +18290,7 @@ E.Rewind = Rewind;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module RHYTHM v0.145.0: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway
+my-3D2dge module RHYTHM v0.146.0: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -18494,7 +18497,7 @@ E.Rhythm = Rhythm;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module ROAD v0.145.0: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels
+my-3D2dge module ROAD v0.146.0: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18683,7 +18686,7 @@ E.Road = Road;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module ROOMS v0.145.0: a world of rooms joined at their edges, the map of what was explored, gates and saves
+my-3D2dge module ROOMS v0.146.0: a world of rooms joined at their edges, the map of what was explored, gates and saves
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18866,7 +18869,7 @@ E.World = World;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module RPG v0.145.0: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
+my-3D2dge module RPG v0.146.0: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -19201,7 +19204,7 @@ E.RPG = RPG;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module SONGS v0.145.0: the songbook: the kits' best songs and more, and jingles, tagged by mood
+my-3D2dge module SONGS v0.146.0: the songbook: the kits' best songs and more, and jingles, tagged by mood
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -19355,7 +19358,7 @@ E.Songbook = Songbook;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module STORY v0.145.0: dialogue as data, flags and values, a quest log and emote balloons
+my-3D2dge module STORY v0.146.0: dialogue as data, flags and values, a quest log and emote balloons
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -19563,7 +19566,7 @@ E.Story = Story;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module STRATEGY v0.145.0: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
+my-3D2dge module STRATEGY v0.146.0: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: grid.
 
@@ -20018,7 +20021,7 @@ E.tooltip = (r, x, y, lines) => {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module TERRAIN v0.145.0: destructible ground in the side plane: carved and added, walked on, drawn in chunks
+my-3D2dge module TERRAIN v0.146.0: destructible ground in the side plane: carved and added, walked on, drawn in chunks
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 

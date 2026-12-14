@@ -1,21 +1,23 @@
 /* Saved bindings, native settings dialogs, and multi-touch controls. Every key or button a player reads comes from
    the engine's input.label (keyLabel, keyText below), on the device used last: PlayStation glyphs for a controller by
-   default (Settings, Controls, Controller: Button symbols shows Xbox's), keys and mouse buttons for the keyboard. */
+   default (Settings, Controls, Controller: Button symbols shows Xbox's), keys and mouse buttons for the keyboard.
+   Its words are lines (61-controls.lines.json; DESIGN.md, Words): an action's name is action.<action> (the engine reads
+   those too), the rest controls.* */
 const CONTROL_ACTIONS = [
-	["up", "Move up"],
-	["down", "Move down"],
-	["left", "Move left"],
-	["right", "Move right"],
-	...SLOT_ACTS.map((a, i) => [a, "Skill " + (i + 1)]),
-	["dodge", "Dodge"],
-	["potion", "Potion"],
-	["interact", "Interact"],
-	["portal", "Town portal"],
-	["bag", "Inventory"],
-	["skills", "Skills"],
-	["tree", "Passives"],
-	["map", "Map (hold)"],
-	["labels", "Loot labels"],
+	["up", TX("action.up")],
+	["down", TX("action.down")],
+	["left", TX("action.left")],
+	["right", TX("action.right")],
+	...SLOT_ACTS.map((a) => [a, TX("action." + a)]),
+	["dodge", TX("action.dodge")],
+	["potion", TX("action.potion")],
+	["interact", TX("action.interact")],
+	["portal", TX("action.portal")],
+	["bag", TX("action.bag")],
+	["skills", TX("action.skills")],
+	["tree", TX("action.tree")],
+	["map", TX("action.map")],
+	["labels", TX("action.labels")],
 ];
 const CONTROL_DEFAULT = {
 	deadzone: 0.18,
@@ -83,20 +85,23 @@ CONTROL.opacity = clamp(CONTROL.opacity, 0.3, 1);
  * comes first (LMB, not J). '' where that device has none (a controller has no Skills key: a line says where else to
  * go), and on touch the touch button's own name (DODGE, USE, the skill in that slot) or ''. short: a badge's form
  * ('LMB', '□', 'Spc', '↑'). keyText(s): a line's {key:action} tags filled at draw time (the device may change while it
- * shows). A tag in brackets, ({key:a}), leaves with its brackets where there is nothing to show (on touch, or unbound);
- * a segment of a notice ('  •  ' between them) whose bare tag has nothing leaves whole; one that starts {mouse}, {pad}
- * or {touch} shows on that device only (a hover hint is the mouse's) */
+ * shows), each label isolated in a right-to-left language (ISO). A tag in brackets, ({key:a}) or full-width （{key:a}）,
+ * leaves with its brackets where there is nothing to show (on touch, or unbound); a segment of a notice ('  •  ' between
+ * them) whose bare tag has nothing leaves whole; one that starts {mouse}, {pad} or {touch} shows on that device only (a
+ * hover hint is the mouse's) */
 const ctlDevice = () => {
 	const d = game.input.lastDevice;
 	return d === "keyboard" ? "mouse" : d;
 };
-const TOUCH_NAMES = { dodge: "DODGE", potion: "POTION", interact: "USE", portal: "PORTAL", bag: "BAG", map: "MAP", pause: "MENU" };
+/** a touch button's name in capitals, as a line names it ({key:dodge} on a touch screen) */
+const TOUCH_NAMES = { dodge: CAPS(TX("controls.button.dodge")), potion: CAPS(TX("controls.button.potion")), interact: CAPS(TX("controls.button.use")), portal: CAPS(TX("controls.button.portal")),
+	bag: CAPS(TX("controls.button.bag")), map: CAPS(TX("controls.button.map")), pause: CAPS(TX("controls.button.menu")) };
 function touchName(a) {
 	const i = SLOT_ACTS.indexOf(a);
 	if (i < 0) return TOUCH_NAMES[a] || "";
 	const id = ED.hero && ED.hero.slots[i],
 		S = id && REG.skills[id];
-	return S ? S.name.toUpperCase() : "";
+	return S ? CAPS(S.name) : "";
 }
 function keyLabel(a, short = false, dev = ctlDevice()) {
 	const I = game.input;
@@ -122,14 +127,14 @@ function keyText(s) {
 		}
 		let gone = false;
 		q = q
-			.replace(/\s*\(\{key:(\w+)\}\)/g, (t, a) => {
+			.replace(/(\s*)([(（])\{key:(\w+)\}([)）])/g, (t, sp, o, a, c) => {   // (in brackets, ASCII or full-width as Chinese and Japanese write them: left out with them where the device has none)
 				const k = dev === "touch" ? "" : keyLabel(a, false, dev);
-				return k ? " (" + k + ")" : "";
+				return k ? sp + o + ISO(k) + c : "";
 			})
 			.replace(/\{key:(\w+)\}/g, (t, a) => {
 				const k = keyLabel(a, false, dev);
 				if (!k) gone = true;
-				return k;
+				return k && ISO(k);
 			});
 		if (!gone) out.push(q);
 	}
@@ -204,6 +209,10 @@ function formField(parent, label, type, value, change, extra = {}) {
 		);
 	return el;
 }
+/** true when the player's language is written in Latin, Greek or Cyrillic letters, the scripts whose letters may be
+ *  spaced apart: a heading's letter-spacing pulls apart the built letters of Hindi or Thai (AI Hub Languages, Letter
+ *  spacing), so a window gets .ed-spaced, which spaces its headings, only in these */
+const formSpaced = () => { try { return /^(Latn|Grek|Cyrl)$/.test(new Intl.Locale(E.lang.code).maximize().script); } catch (e) { return true; } };
 function openForm(title, build) {
 	closeForm();
 	const el = formElement("dialog", "", document.body, {
@@ -211,9 +220,11 @@ function openForm(title, build) {
 		"aria-labelledby": "ed-dialog-title",
 	});
 	FORM.el = el;
+	el.dir = E.lang.dir;   // (a right-to-left language's window reads from the right: its lines are set as text, never HTML)
+	if (formSpaced()) el.classList.add("ed-spaced");
 	const head = formElement("header", "", el);
 	formElement("h2", title, head, { id: "ed-dialog-title" });
-	formButton(head, "Back", () => UI.close());
+	formButton(head, TX("controls.back"), () => UI.close());
 	el.addEventListener("cancel", (e) => {
 		e.preventDefault();
 		if (FORM.capture) cancelBinding();
@@ -272,47 +283,35 @@ function formStatus(message) {
 }
 function cancelBinding() {
 	FORM.capture = null;
-	formStatus("Binding cancelled.");
+	formStatus(TX("controls.bind.cancelled"));
 	game.input.clear();
 }
 function beginBinding(a, kind) {
 	FORM.capture = { a, kind, prev: game.input.padPrev.slice() };
-	formStatus(
-		"Press " +
-			(kind === "pad" ? "a controller button" : "a key or mouse button") +
-			" for " +
-			CONTROL_ACTIONS.find((x) => x[0] === a)[1] +
-			". " +
-			cancelKeys() +
-			" cancels.",
-	);
+	const action = CONTROL_ACTIONS.find((x) => x[0] === a)[1];
+	formStatus((kind === "pad" ? TX("controls.bind.press_pad", { action }) : TX("controls.bind.press_key", { action })) + " " + TX("controls.bind.cancel", { keys: cancelKeys() }));
 }
 /** what cancels a binding being chosen: Esc, and the menu button on a pad (Options) */
-const cancelKeys = () => [game.input.codeLabel("Escape"), keyLabel("pause", false, "gamepad")].filter(Boolean).join(" or ");
+const cancelKeys = () => E.lang.list([game.input.codeLabel("Escape"), keyLabel("pause", false, "gamepad")].filter(Boolean), { type: "disjunction" });
 function setBinding(code) {
 	const c = FORM.capture;
 	if (!c) return;
 	if (!bindingCode(code) || RESERVED_KEYS.has(code)) {
-		formStatus("That input is reserved. Choose another; " + cancelKeys() + " cancels.");
+		formStatus(TX("controls.bind.reserved", { keys: cancelKeys() }));
 		return;
 	}
 	const conflict = CONTROL_ACTIONS.find(
 		([a]) => a !== c.a && actionCodes(a).includes(code),
 	);
 	if (conflict) {
-		formStatus(
-			codeLabel(code) +
-				" is used by " +
-				conflict[1] +
-				". Clear that binding first, or choose another.",
-		);
+		formStatus(TX("controls.bind.conflict", { input: codeLabel(code), action: conflict[1] }));
 		return;
 	}
 	// the touchpad is never an action's only button (a controller without one plays the whole game): it joins the pad
 	// buttons the action has
 	const pads = actionCodes(c.a).filter((k) => k.startsWith("Pad") && k !== "Pad17");
 	if (code === "Pad17" && !pads.length) {
-		formStatus("The touchpad goes beside another button. Give " + CONTROL_ACTIONS.find((x) => x[0] === c.a)[1] + " a button first.");
+		formStatus(TX("controls.bind.touchpad", { action: CONTROL_ACTIONS.find((x) => x[0] === c.a)[1] }));
 		return;
 	}
 	CONTROL.bindings[c.a] = code === "Pad17"
@@ -323,7 +322,7 @@ function setBinding(code) {
 	FORM.capture = null;
 	applyControls();
 	menuRender();
-	formStatus("Saved " + codeLabel(code) + ".");
+	formStatus(TX("controls.bind.saved", { input: codeLabel(code) }));
 }
 addEventListener(
 	"keydown",
@@ -358,15 +357,12 @@ function updateForm() {
 	const meter = el.querySelector("[data-pad]");
 	if (meter)
 		meter.textContent = inp.padId
-			? inp.padId +
-				" · sticks " +
-				inp.padAxes.map((v) => v.toFixed(2)).join(", ") +
-				" · buttons " +
-				inp.padPrev
-					.map((v, i) => (v ? i : null))
-					.filter((v) => v !== null)
-					.join(", ")
-			: "No controller detected. Press a button to connect.";
+			? TX("controls.pad.meter", {
+				pad: inp.padId,
+				sticks: E.lang.list(inp.padAxes.map((v) => UI_dec(v, 2)), { type: "unit", style: "short" }),
+				buttons: E.lang.list(inp.padPrev.map((v, i) => (v ? NUM(i) : null)).filter((v) => v !== null), { type: "unit", style: "short" }),
+			})
+			: TX("controls.pad.none");
 	if (FORM.capture) {
 		const c = FORM.capture;
 		const i = inp.padPrev.findIndex((v, i) => v && !c.prev[i] && i !== 16);   // (PS is the hub's)
@@ -418,15 +414,15 @@ function updateForm() {
  *  Touch (the buttons, their side and size, Touch assists). A binding is changed by choosing it and pressing the new key
  *  or button; changes save at once */
 const CTL_PAGES = [
-	["keys", "Keyboard & mouse"],
-	["pad", "Controller"],
-	["touch", "Touch"],
+	["keys", TX("controls.page.keys")],
+	["pad", TX("controls.page.pad")],
+	["touch", TX("controls.page.touch")],
 ];
 function controlsPage(el) {
 	const I = game.input;
 	if (!CTL_PAGES.some((p) => p[0] === FORM.ctl))
 		FORM.ctl = I.lastDevice === "gamepad" ? "pad" : I.lastDevice === "touch" ? "touch" : "keys";
-	const tabs = formElement("div", "", el, { class: "ed-seg ed-seg-wrap ed-ctl-tabs", role: "tablist", "aria-label": "Ways to play" });
+	const tabs = formElement("div", "", el, { class: "ed-seg ed-seg-wrap ed-ctl-tabs", role: "tablist", "aria-label": TX("controls.pages") });
 	for (const [id, name] of CTL_PAGES) {
 		const b = formButton(tabs, name, () => {
 			FORM.ctl = id;
@@ -441,64 +437,65 @@ function controlsPage(el) {
 		pad = page === "pad";
 	const L = (a) => keyLabel(a, false, pad ? "gamepad" : "mouse") || "—";
 	if (page !== "touch") {
+		const keys = { confirm: L("confirm"), cancel: L("cancel"), alt: L("alt"), page_prev: L("pagePrev"), page_next: L("pageNext"), panel_prev: L("panelPrev"), panel_next: L("panelNext"), pause: L("pause"), shift: codeLabel("ShiftLeft") };   // (the keys of this page's device, whichever is in use)
 		formElement(
 			"p",
 			pad
-				? "In menus " + L("confirm") + " chooses, " + L("cancel") + " goes back, " + L("alt") + " drops, sells or takes back, " + L("pagePrev") + " " + L("pageNext") + " turn tabs and pages, " + L("panelPrev") + " " + L("panelNext") + " go between the bag, skills and passives. Skills and passives are in the menu too (" + L("pause") + ")."
-				: "The mouse aims. In menus " + L("confirm") + " chooses, " + L("cancel") + " goes back, " + L("alt") + " drops, sells or takes back, " + L("pageNext") + " turns tabs (Shift + " + L("pageNext") + " back). Choose a binding to change it; changes save at once.",
+				? TX("controls.intro.pad", keys) + " " + TX("controls.intro.pad_menu", keys)
+				: TX("controls.intro.mouse") + " " + TX("controls.intro.keys", keys) + " " + TX("controls.intro.rebind"),
 			el,
 			{ class: "ed-dev-intro" },
 		);
 		if (pad) formElement("p", "", el, { "data-pad": "", class: "ed-meter" });
 		const table = formElement("div", "", el, { class: "ed-bindings" });
 		const kind = pad ? "pad" : "key";
-		if (pad) formElement("p", "The left stick moves and the right stick aims; the d-pad holds the map (↑, with the touchpad), the loot labels (←), opens a portal (↓) and uses (→).", table, { class: "ed-about" });
+		if (pad) formElement("p", TX("controls.pad.about"), table, { class: "ed-about" });
 		for (const [a, label] of CONTROL_ACTIONS) {
 			if (pad && MOVE_ACTS.includes(a) && !actionCodes(a).some((c) => c.startsWith("Pad"))) continue;   // (the stick moves: no rows of Unbound)
 			const row = formElement("div", "", table, { class: "ed-binding" });
 			formElement("strong", label, row);
 			const group = formElement("div", "", row);
 			const codes = actionCodes(a).filter((c) => c.startsWith("Pad") === pad);
-			const b = formButton(group, codes.map(codeLabel).join(" / ") || "Unbound", () => beginBinding(a, kind));
-			b.setAttribute("aria-label", label + (pad ? " gamepad" : " keyboard / mouse"));
+			const b = formButton(group, codes.map(codeLabel).join(" / ") || TX("controls.unbound"), () => beginBinding(a, kind));
+			b.setAttribute("aria-label", pad ? TX("controls.bind.aria_pad", { action: label }) : TX("controls.bind.aria_keys", { action: label }));
 			b.dataset.bind = a + ":" + kind;
-			const clear = formButton(group, "Clear", () => {
+			const clear = formButton(group, TX("controls.clear"), () => {
 				CONTROL.bindings[a] = actionCodes(a).filter((c) => c.startsWith("Pad") !== pad);
 				applyControls();
 				menuRender();
 			});
-			clear.setAttribute("aria-label", "Clear " + label + " " + kind);
+			clear.setAttribute("aria-label", pad ? TX("controls.clear.aria_pad", { action: label }) : TX("controls.clear.aria_key", { action: label }));
 		}
 	}
 	if (pad) {
-		formElement("h3", "Controller", el);
+		formElement("h3", TX("controls.page.pad"), el);
 		settingField(el, "glyphs");
-		formField(el, "Stick deadzone", "range", CONTROL.deadzone, (v) => {
+		formField(el, TX("controls.deadzone"), "range", CONTROL.deadzone, (v) => {
 			CONTROL.deadzone = v;
 			applyControls();
 		}, { min: 0.05, max: 0.5, step: 0.01 });
-		formField(el, "Invert right-stick Y", "checkbox", CONTROL.invertAimY, (v) => {
+		formField(el, TX("controls.invert_y"), "checkbox", CONTROL.invertAimY, (v) => {
 			CONTROL.invertAimY = v;
 			applyControls();
 		});
 		formField(
 			el,
-			"Vibration",
+			TX("controls.vibration"),
 			"range",
 			game.settings.rumble,
 			(v) => game.settings.set("rumble", v),   // the engine's setting (saved with the player's other choices): 0 turns it off
 			{ min: 0, max: 1, step: 0.05 },
 		);
-		formField(el, "Aim assist (controller and keyboard)", "checkbox", CONTROL.aimAssist, (v) => {
+		formField(el, TX("controls.aim_assist"), "checkbox", CONTROL.aimAssist, (v) => {
 			CONTROL.aimAssist = v;
 			applyControls();
 		});
 		const ds = ["padLight", "padTriggers", "gyro", "padSpeaker"].filter((k) => game.settings.spec(k));
 		if (ds.length) {
-			formElement("h3", "DualSense", el);
+			formElement("h3", TX("controls.dualsense_title"), el);
 			formElement(
 				"p",
-				"What a DualSense adds: the light bar shows your life, L2 clicks like a stopper while a potion is left, R2 pushes back while its skill waits, gyro aim fine-tunes the right stick, the speaker plays a potion and a pickup. Each works once the controller is allowed in 52in1 Settings.",
+				TX("controls.dualsense"),
 				el,
 				{ class: "ed-about" },
 			);
@@ -506,57 +503,69 @@ function controlsPage(el) {
 		}
 	}
 	if (page === "touch") {
-		formField(el, "Touch controls", "select", CONTROL.touch, (v) => {
+		formField(el, TX("controls.touch"), "select", CONTROL.touch, (v) => {
 			CONTROL.touch = v;
 			applyControls();
-		}, { options: [["auto", "Automatic"], ["on", "Always show"], ["off", "Hidden"]] });
-		formField(el, "Action buttons on", "select", CONTROL.handed, (v) => {
+		}, { options: [["auto", TX("controls.touch.auto")], ["on", TX("controls.touch.on")], ["off", TX("controls.touch.off")]] });
+		formField(el, TX("controls.side"), "select", CONTROL.handed, (v) => {
 			CONTROL.handed = v;
 			applyControls();
-		}, { options: [["right", "Right"], ["left", "Left"]] });
-		formField(el, "Touch button size", "range", CONTROL.size, (v) => {
+		}, { options: [["right", TX("controls.side.right")], ["left", TX("controls.side.left")]] });
+		formField(el, TX("controls.size"), "range", CONTROL.size, (v) => {
 			CONTROL.size = v;
 			applyControls();
 		}, { min: 44, max: 72, step: 2 });
-		formField(el, "Touch opacity", "range", CONTROL.opacity, (v) => {
+		formField(el, TX("controls.opacity"), "range", CONTROL.opacity, (v) => {
 			CONTROL.opacity = v;
 			applyControls();
 		}, { min: 0.3, max: 1, step: 0.05 });
 		settingField(el, "assists");
 		formElement(
 			"p",
-			"With Touch assists on, the basic attack swings by itself at a monster in reach (not while you pull away from it), and your aim leans onto the monster nearest the way you run. A controller, the keyboard and the mouse play as before. Swipe a window, a notice or a card away.",
+			TX("controls.touch.about", { assists: settingText("assists", "label") }),   // (the engine's setting, by its own name: its line)
 			el,
 			{ class: "ed-about" },
 		);
 	}
-	formButton(el, "Reset all controls", () => {
+	formButton(el, TX("controls.reset"), () => {
 		Object.assign(CONTROL, CONTROL_DEFAULT, { bindings: {} });
 		applyControls();
 		menuRender();
 	});
 }
+/** an engine setting's words in the player's language, as the engine's own Settings sheet shows them: its label (part
+ *  'label'), its help ('help') or an option's (the option's value), the engine's line engine.setting.<key>[.<part>]
+ *  (a key in camelCase in its snake form: padLight is pad_light), else the spec's own text */
+function settingText(key, part, en) {
+	const sp = game.settings.spec(key) || {},
+		snake = (s) => String(s).replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase().replace(/[^a-z0-9_]+/g, "_"),
+		id = "engine.setting." + snake(key) + (part === "label" ? "" : "." + snake(part));
+	if (en === undefined) en = part === "label" ? sp.label : part === "help" ? sp.help : "";
+	return E.lang.has(id) ? E.t(id) : en || "";
+}
 /** one of the engine's settings (game.settings: Button symbols, Touch assists, the DualSense's rows) as a field: a switch
- *  or a choice. A row the player can't change yet (the DualSense not allowed in 52in1) shows disabled, with why */
+ *  or a choice, in the engine's words (settingText). A row the player can't change yet (the DualSense not allowed in
+ *  52in1) shows disabled, with why (the engine's line too) */
 function settingField(el, key) {
 	const S = game.settings,
 		sp = S.spec(key);
 	if (!sp) return null;
-	const lock = typeof sp.locked === "function" ? sp.locked(game) : null;
+	const lock = typeof sp.locked === "function" ? sp.locked(game) : null,
+		label = settingText(key, "label");
 	const f =
 		sp.type === "toggle"
-			? formField(el, sp.label, "checkbox", !!S[key], (v) => {
+			? formField(el, label, "checkbox", !!S[key], (v) => {
 					S.set(key, v);
 					menuRender();
 				})
-			: formField(el, sp.label, "select", S[key], (v) => {
+			: formField(el, label, "select", S[key], (v) => {
 					S.set(key, v);
 					menuRender();
-				}, { options: (sp.options || []).map((o) => (Array.isArray(o) ? o : [o, String(o)])) });
+				}, { options: (sp.options || []).map((o) => (Array.isArray(o) ? o : [o, String(o)])).map((o) => [o[0], settingText(key, o[0], o[1])]) });
 	if (lock) {
 		f.disabled = true;
 		formElement("p", lock, el, { class: "ed-about ed-locked" });
-	} else if (sp.help) formElement("p", sp.help, el, { class: "ed-about" });
+	} else if (sp.help) formElement("p", settingText(key, "help"), el, { class: "ed-about" });
 	return f;
 }
 
@@ -668,10 +677,10 @@ function syncTouchControls(force = false) {
 	if (!panel) {
 		const actions = formElement("div", "", root, { class: "ed-touch-actions" });
 		for (const [a, label] of [
-			...SLOT_ACTS.map((a, i) => [a, "Skill " + (i + 1)]),
-			["dodge", "Dodge"],
-			["potion", "Potion"],
-			["interact", "Use"],
+			...SLOT_ACTS.map((a) => [a, TX("action." + a)]),   // (a skill's button names its skill once the slot has one: touchLook)
+			["dodge", TX("controls.button.dodge")],
+			["potion", TX("controls.button.potion")],
+			["interact", TX("controls.button.use")],
 		])
 			formElement("button", label, actions, { type: "button", "data-act": a });
 		TOUCH.look = {};
@@ -680,20 +689,20 @@ function syncTouchControls(force = false) {
 	if (!(ED.mode === "title" && !UI.modal))   // the title's menu is all on the canvas (FULL SCREEN too)
 		for (const [a, label] of ED.mode === "gallery" && !UI.modal
 		? [
-				["menuLeft", "Previous"],
-				["menuRight", "Next"],
-				["menuDown", "Reel"],
-				["confirm", "Replay"],
-				["labels", "Slow"],
-				["pause", "Back"],
+				["menuLeft", TX("controls.button.previous")],
+				["menuRight", TX("controls.button.next")],
+				["menuDown", TX("controls.button.reel")],
+				["confirm", TX("controls.button.replay")],
+				["labels", TX("controls.button.slow")],
+				["pause", TX("controls.button.back")],
 			]
 		: panel
-			? [["pause", "Back"]]
+			? [["pause", TX("controls.button.back")]]
 			: [
-					["pause", "Menu"],
-					["bag", "Bag"],
-					["map", "Map"],
-					["portal", "Portal"],
+					["pause", TX("controls.button.menu")],
+					["bag", TX("controls.button.bag")],
+					["map", TX("controls.button.map")],
+					["portal", TX("controls.button.portal")],
 				])
 		formElement("button", label, bar, { type: "button", "data-act": a });
 	game.input.bindButtons(root);
@@ -721,9 +730,9 @@ function touchLook() {
 			dim = !!S && (h.cds[id] > 0 || h.ember < skillCost(h, S));
 		} else if (a === "interact") {
 			hide = !UI.promptVerb || UI.modal;
-			text = UI.promptVerb || "Use";
+			text = UI.promptVerb || TX("controls.button.use");
 		} else if (a === "potion") {
-			text = "Potion " + h.potions;
+			text = TX("controls.button.potions", { n: NUM(h.potions) });
 			dim = h.potions <= 0;
 		} else if (a === "portal" && b.parentElement.classList.contains("ed-touch-bar")) gone = ED.mode !== "level" && ED.mode !== "proving";
 		const k = [text, hide, gone, dim].join("|");

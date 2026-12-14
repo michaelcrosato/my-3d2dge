@@ -5,7 +5,8 @@
  * hang from its hips. Every kill ripens one; a ripe brood hatches into broodlings or bursts in a void blast.
  * Silhouette: two pale crescents, a horned crown, a heavy tail. Motion: a low predator's stalk that rears up to strike.
  * Palette: violet-grey chitin with lit plates, ivory bone, purple sacs that glow as they ripen.
- * The body (DanRig) keeps the body contract; its skills and the brood are below it.
+ * The body (DanRig) keeps the body contract; its skills and the brood are below it. Its words are lines
+ * (22-char-dan.lines.json: character.dan.*, skill.dan_*.*, dan.*; DESIGN.md, Words).
  * ============================================================================= */
 const DAN_COL = {
   chitin: '#7c739a', under: '#4e4566', plate: '#c0b6d2', dark: '#2a2430', line: '#221b2e', vein: '#8e48c6', sac: '#4a2a5e', ripe: '#a050d8', glow: '#e4bcff',
@@ -329,7 +330,7 @@ class DanRig {
       for (let m = 0; m < n; m++) { const p = at(m / n), q = at((m + 1) / n); r.queue(p[0], p[1], p[2], g => px.line(g, ...r.w(...p), ...r.w(...q), cols[Math.min(cols.length - 1, i - 1)], i < 3 ? 2 : 1), { emissive: true }); }
     }
   }
-  drawPortrait(g, x, y, size = 40) { this.draw(g, x + size / 2, y + size * 1.25, new E.View('portrait', 'Dan', 0, 15, size / 34)); }
+  drawPortrait(g, x, y, size = 40) { this.draw(g, x + size / 2, y + size * 1.25, new E.View('portrait', 'Dan' /* not words */, 0, 15, size / 34)); }
 }
 
 /* =============================================================================
@@ -340,7 +341,7 @@ const DAN_isMe = h => !!(h && h === ED.hero && h.character === 'dan');
 function DAN_ripen(h, n = 1) {
   const was = h.brood || 0; h.brood = Math.min(DAN_SACS, was + n); if (h.brood === was) return;
   sfx('bloop', { pitch: 1.3 + h.brood * .08, vol: .4 }); P.glints(h.x, h.y, 10, 4, DAN_COL.glow, 8);
-  if (h.brood === DAN_SACS) { P.text(h.x, h.y, 40, 'BROOD RIPE', DAN_COL.glow); sfx('chime', { pitch: .8, vol: .3 }); }
+  if (h.brood === DAN_SACS) { P.text(h.x, h.y, 40, CAPS(TX('dan.brood_ripe')), DAN_COL.glow); sfx('chime', { pitch: .8, vol: .3 }); }
 }
 BUS.on('kill', e => { const h = ED.hero; if (DAN_isMe(h) && e.src === h && !(e.hit && e.hit.brood)) DAN_ripen(h); });
 BUS.on('heroDie', ({ h }) => { if (h && h.character === 'dan') h.brood = 0; });
@@ -352,7 +353,7 @@ BUS.on('draw', ({ r }) => {
     try {
       const x = f.W - 92, y = f.H - 45;
       for (let i = 0; i < DAN_SACS; i++) { const lit = i < h.brood, cx = x + i * 7; px.ell(g, cx, y, 2.5, 3.2, lit ? DAN_COL.ripe : '#3a2c46'); px.dot(g, cx - 1, y - 1, lit ? DAN_COL.glow : '#5a4a66'); }
-      const bf = UI_tf({ align: 'center' }); E.font.text(g, 'BROOD', x + 17, y + (bf.font ? 6 : 5), DAN_COL.glow, bf);   // (the normal font on a TV)
+      const bf = UI_tf({ align: 'center' }); E.font.text(g, CAPS(TX('dan.hud.brood')), x + 17, y + (bf.font ? 6 : 5), DAN_COL.glow, bf);   // (the normal font on a TV)
     } finally { HUD_out(g); }
   });
 });
@@ -425,10 +426,10 @@ const DAN_ICON = {
 };
 
 def('skills', 'dan_reap', {
-  name: 'Reap', kind: 'basic', tags: ['melee', 'attack'], el: 'phys', cost: 0, gen: 6, unlock: 1, color: '#4a3a5a', character: 'dan',
-  runes: [{ id: 'rend', name: 'Rending Reap', desc: 'Every cut makes the enemy bleed.' }, { id: 'gorge', name: 'Gorge', desc: 'The scissor cut heals 2% of your life for each enemy it hits.' }],
-  desc: (rank, rune) => 'Right scythe, left scythe, then both together in a scissor cut that hurls enemies back. Each press chains the next. Generates Ember.' +
-    (rune === 'rend' ? ' Cuts cause bleeding.' : rune === 'gorge' ? ' The scissor heals you.' : ''),
+  name: TX('skill.dan_reap.name'), kind: 'basic', tags: ['melee', 'attack'], el: 'phys', cost: 0, gen: 6, unlock: 1, color: '#4a3a5a', character: 'dan',
+  runes: [{ id: 'rend', name: TX('skill.dan_reap.rune.rend.name'), desc: TX('skill.dan_reap.rune.rend.desc') }, { id: 'gorge', name: TX('skill.dan_reap.rune.gorge.name'), desc: TX('skill.dan_reap.rune.gorge.desc') }],
+  desc: (rank, rune) => TX('skill.dan_reap.desc') +
+    (rune === 'rend' ? ' ' + TX('skill.dan_reap.rune.rend.desc_short') : rune === 'gorge' ? ' ' + TX('skill.dan_reap.rune.gorge.desc_short') : ''),
   icon: (g, x, y, s) => { DAN_ICON.scythe(g, x, y, s, false); DAN_ICON.scythe(g, x - 2 * s, y - s, s, true); },
   combo: null,
   cast(h, ctx) {
@@ -446,10 +447,10 @@ def('skills', 'dan_reap', {
 });
 
 def('skills', 'dan_pounce', {
-  name: 'Pounce', kind: 'mobility', tags: ['melee', 'attack', 'movement'], el: 'phys', cost: 10, cd: 4, unlock: 1, color: '#3a2a4a', character: 'dan',
-  runes: [{ id: 'rake', name: 'Rake', desc: 'The landing rakes everything around it, and they bleed.' }, { id: 'stalk', name: 'Stalker', desc: 'Leaps a third farther, and the cooldown is 1.5 s shorter.' }],
-  desc: (rank, rune) => 'Coil and leap where you aim, then drive both scythes down where it lands: a heavy impaling blow that stuns. Untouchable in the air.' +
-    (rune === 'rake' ? ' The landing rakes all around.' : rune === 'stalk' ? ' Farther, and sooner again.' : ''),
+  name: TX('skill.dan_pounce.name'), kind: 'mobility', tags: ['melee', 'attack', 'movement'], el: 'phys', cost: 10, cd: 4, unlock: 1, color: '#3a2a4a', character: 'dan',
+  runes: [{ id: 'rake', name: TX('skill.dan_pounce.rune.rake.name'), desc: TX('skill.dan_pounce.rune.rake.desc') }, { id: 'stalk', name: TX('skill.dan_pounce.rune.stalk.name'), desc: TX('skill.dan_pounce.rune.stalk.desc') }],
+  desc: (rank, rune) => TX('skill.dan_pounce.desc') +
+    (rune === 'rake' ? ' ' + TX('skill.dan_pounce.rune.rake.desc_short') : rune === 'stalk' ? ' ' + TX('skill.dan_pounce.rune.stalk.desc_short') : ''),
   icon: (g, x, y, s) => { for (let i = 0; i <= 8; i++) { const u = i / 8; px.rect(g, x + (2 + u * 10) * s, y + (13 - Math.sin(u * Math.PI) * 9) * s, Math.max(1, s), Math.max(1, s), i > 5 ? '#ffffff' : '#a898b8'); } DAN_ICON.scythe(g, x + 3 * s, y + 2 * s, s * .8, false); },
   cast(h, ctx) {
     const stalk = ctx.rune === 'stalk', maxD = (100 + ctx.rank * 3) * (stalk ? 1.33 : 1), a = Math.atan2(ctx.ty - h.y, ctx.tx - h.x);
@@ -485,9 +486,9 @@ def('skills', 'dan_pounce', {
 });
 
 def('skills', 'dan_whirl', {
-  name: 'Harvest Whirl', kind: 'core', tags: ['melee', 'attack', 'aoe'], el: 'phys', cost: 14, unlock: 1, color: '#3a3a5a', character: 'dan',
-  runes: [{ id: 'vortex', name: 'Vortex', desc: 'The whirl drags nearby enemies in toward the blades.' }, { id: 'harvest', name: 'Harvest', desc: 'Each kill of the whirl ripens a second sac.' }],
-  desc: (rank, rune) => 'Two turns with both scythes held out flat, cutting everything around four times for 60% weapon damage each.' + (rune === 'vortex' ? ' It drags enemies in.' : rune === 'harvest' ? ' Its kills ripen twice.' : ''),
+  name: TX('skill.dan_whirl.name'), kind: 'core', tags: ['melee', 'attack', 'aoe'], el: 'phys', cost: 14, unlock: 1, color: '#3a3a5a', character: 'dan',
+  runes: [{ id: 'vortex', name: TX('skill.dan_whirl.rune.vortex.name'), desc: TX('skill.dan_whirl.rune.vortex.desc') }, { id: 'harvest', name: TX('skill.dan_whirl.rune.harvest.name'), desc: TX('skill.dan_whirl.rune.harvest.desc') }],
+  desc: (rank, rune) => TX('skill.dan_whirl.desc') + (rune === 'vortex' ? ' ' + TX('skill.dan_whirl.rune.vortex.desc_short') : rune === 'harvest' ? ' ' + TX('skill.dan_whirl.rune.harvest.desc_short') : ''),
   icon: (g, x, y, s) => { for (let i = 0; i < 18; i++) { const a = i * .55, rr = 1.5 + i * .33; px.rect(g, x + (8 + Math.cos(a) * rr) * s, y + (8 + Math.sin(a) * rr * .8) * s, Math.max(1, s), Math.max(1, s), i > 12 ? '#ffffff' : DAN_COL.bone); } },
   cast(h, ctx) {
     const R = 34 * ctx.area, atk = new E.Attack(DAN_WHIRL); atk.start(); h.facing = h.aim;
@@ -513,14 +514,14 @@ def('skills', 'dan_whirl', {
 });
 
 def('skills', 'dan_hatch', {
-  name: 'Hatch', kind: 'core', tags: ['spell', 'summon'], el: 'void', cost: 6, cd: 1.5, unlock: 1, color: '#4a2a5a', character: 'dan', bot: { ready: h => (h.brood || 0) > 0 },
-  runes: [{ id: 'swarm', name: 'Swarm', desc: 'Two more broodlings hatch with the brood.' }, { id: 'volatile', name: 'Volatile', desc: 'Broodlings burst twice as hard when they die.' }],
-  desc: (rank, rune) => 'Spend every ripe sac: each one bursts into a broodling that hunts the nearest enemy, bites with void, and bursts when its seven seconds are up. Kills ripen sacs.' +
-    (rune === 'swarm' ? ' Two more hatch.' : rune === 'volatile' ? ' Their bursts are twice as strong.' : ''),
+  name: TX('skill.dan_hatch.name'), kind: 'core', tags: ['spell', 'summon'], el: 'void', cost: 6, cd: 1.5, unlock: 1, color: '#4a2a5a', character: 'dan', bot: { ready: h => (h.brood || 0) > 0 },
+  runes: [{ id: 'swarm', name: TX('skill.dan_hatch.rune.swarm.name'), desc: TX('skill.dan_hatch.rune.swarm.desc') }, { id: 'volatile', name: TX('skill.dan_hatch.rune.volatile.name'), desc: TX('skill.dan_hatch.rune.volatile.desc') }],
+  desc: (rank, rune) => TX('skill.dan_hatch.desc') +
+    (rune === 'swarm' ? ' ' + TX('skill.dan_hatch.rune.swarm.desc_short') : rune === 'volatile' ? ' ' + TX('skill.dan_hatch.rune.volatile.desc_short') : ''),
   icon: (g, x, y, s) => { DAN_ICON.eggs(g, x, y, s, 3); px.line(g, x + 6 * s, y + 4 * s, x + 9 * s, y + 8 * s, '#ffffff'); },
   cast(h, ctx) {
     const n = (h.brood || 0) + (ctx.rune === 'swarm' ? 2 : 0);
-    if (!(h.brood > 0)) { notify('NO RIPE BROOD: KILLS RIPEN IT', DAN_COL.glow, 1.2); return null; }
+    if (!(h.brood > 0)) { notify(CAPS(TX('dan.no_brood')), DAN_COL.glow, 1.2); return null; }
     h.facing = h.aim; let done = false;
     return SKM_act(h, { name: 'dan_hatch', moveK: .3, cancel: true, rig: { dan: 'hatch' }, dur: .45,
       update(dt) {
@@ -537,10 +538,10 @@ def('skills', 'dan_hatch', {
 });
 
 def('skills', 'dan_frenzy', {
-  name: 'Frenzy', kind: 'core', tags: ['buff'], el: 'phys', cost: 18, cd: 10, unlock: 1, color: '#5a2a3a', character: 'dan',
-  runes: [{ id: 'bloodlust', name: 'Bloodlust', desc: 'The frenzy lasts three seconds longer.' }, { id: 'howl', name: 'Howl', desc: 'The roar stuns enemies close by.' }],
-  desc: (rank, rune) => 'Rear up and roar: for six seconds it attacks ' + (30 + rank * 5) + '% faster, moves 15% faster and leeches 3% of its damage as life.' +
-    (rune === 'bloodlust' ? ' It lasts three seconds longer.' : rune === 'howl' ? ' The roar stuns those close.' : ''),
+  name: TX('skill.dan_frenzy.name'), kind: 'core', tags: ['buff'], el: 'phys', cost: 18, cd: 10, unlock: 1, color: '#5a2a3a', character: 'dan',
+  runes: [{ id: 'bloodlust', name: TX('skill.dan_frenzy.rune.bloodlust.name'), desc: TX('skill.dan_frenzy.rune.bloodlust.desc') }, { id: 'howl', name: TX('skill.dan_frenzy.rune.howl.name'), desc: TX('skill.dan_frenzy.rune.howl.desc') }],
+  desc: (rank, rune) => TX('skill.dan_frenzy.desc', { attack_speed: pct(30 + rank * 5) }) +
+    (rune === 'bloodlust' ? ' ' + TX('skill.dan_frenzy.rune.bloodlust.desc_short') : rune === 'howl' ? ' ' + TX('skill.dan_frenzy.rune.howl.desc_short') : ''),
   icon: (g, x, y, s) => { for (const [dx, dy] of [[-4, -1], [0, -2], [4, -1]]) px.line(g, x + 8 * s, y + 11 * s, x + (8 + dx) * s, y + (5 + dy) * s, '#ff6a7a', Math.max(1, s)); px.disc(g, x + 8 * s, y + 11 * s, 2.5 * s, DAN_COL.blood); },
   cast(h, ctx) {
     let done = false;
@@ -550,7 +551,7 @@ def('skills', 'dan_frenzy', {
         if (!done && this.t > .15) {
           done = true; sfx('roar', { vol: .7, pitch: 1.2 }); shake(3); P.ring(h.x, h.y, 4, 40, DAN_COL.blood, .45);
           h.buffs = h.buffs.filter(b => b.id !== 'dan_frenzy');
-          h.buffs.push({ id: 'dan_frenzy', name: 'Frenzy', color: DAN_COL.blood, glyph: 'up', t: ctx.rune === 'bloodlust' ? 9 : 6, stats: { atkSpeed: 30 + ctx.rank * 5, moveSpeed: 15, leech: 3 } });
+          h.buffs.push({ id: 'dan_frenzy', name: TX('skill.dan_frenzy.name'), color: DAN_COL.blood, glyph: 'up', t: ctx.rune === 'bloodlust' ? 9 : 6, stats: { atkSpeed: 30 + ctx.rank * 5, moveSpeed: 15, leech: 3 } });
           computeStats(h);
           if (ctx.rune === 'howl') hitCircle('hero', h.x, h.y, 46 * ctx.area, u => ctx.hit(.2, { kb: 90, extra: { ang: angTo(h, u), stun: .9 } }));
         }
@@ -561,14 +562,14 @@ def('skills', 'dan_frenzy', {
 });
 
 def('skills', 'dan_burst', {
-  name: 'Brood Burst', kind: 'ultimate', tags: ['spell', 'aoe'], el: 'void', cost: 20, cd: 8, unlock: 1, color: '#3a1a4a', character: 'dan', bot: { ready: h => (h.brood || 0) >= 2 },
-  runes: [{ id: 'venom', name: 'Venom Brood', desc: 'The burst leaves a pool of venom for three seconds.' }, { id: 'rupture', name: 'Rupture', desc: 'The burst deals 40% more damage.' }],
-  desc: (rank, rune) => 'Rupture every ripe sac at once: a void blast around it that grows with the brood (more damage and reach for each sac) and hurls enemies away.' +
-    (rune === 'venom' ? ' Leaves a venom pool.' : rune === 'rupture' ? ' 40% more damage.' : ''),
+  name: TX('skill.dan_burst.name'), kind: 'ultimate', tags: ['spell', 'aoe'], el: 'void', cost: 20, cd: 8, unlock: 1, color: '#3a1a4a', character: 'dan', bot: { ready: h => (h.brood || 0) >= 2 },
+  runes: [{ id: 'venom', name: TX('skill.dan_burst.rune.venom.name'), desc: TX('skill.dan_burst.rune.venom.desc') }, { id: 'rupture', name: TX('skill.dan_burst.rune.rupture.name'), desc: TX('skill.dan_burst.rune.rupture.desc') }],
+  desc: (rank, rune) => TX('skill.dan_burst.desc') +
+    (rune === 'venom' ? ' ' + TX('skill.dan_burst.rune.venom.desc_short') : rune === 'rupture' ? ' ' + TX('skill.dan_burst.rune.rupture.desc_short') : ''),
   icon: (g, x, y, s) => { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; px.line(g, x + 8 * s, y + 8 * s, x + (8 + Math.cos(a) * 6.5) * s, y + (8 + Math.sin(a) * 6.5) * s, i % 2 ? DAN_COL.glow : DAN_COL.ripe, Math.max(1, s)); } px.disc(g, x + 8 * s, y + 8 * s, 2.5 * s, '#ffffff'); },
   cast(h, ctx) {
     const n = h.brood || 0;
-    if (n <= 0) { notify('NO RIPE BROOD: KILLS RIPEN IT', DAN_COL.glow, 1.2); return null; }
+    if (n <= 0) { notify(CAPS(TX('dan.no_brood')), DAN_COL.glow, 1.2); return null; }
     let done = false;
     return SKM_act(h, { name: 'dan_burst', moveK: .1, cancel: false, rig: { dan: 'burst' }, dur: .6,
       update(dt) {
@@ -589,17 +590,17 @@ def('skills', 'dan_burst', {
 
 /* ---------- the character ---------- */
 def('characters', 'dan', {
-  name: 'Dan', title: 'The Brood-Scythe', color: '#c890ff',
-  desc: 'A thing the deep grew to harvest the deep. Two scythes of bone, a crown of horns, and a brood that ripens on its hips with every kill.',
-  style: 'Stalking crouch · scythe combos · a brood that hatches',
+  name: TX('character.dan.name'), title: TX('character.dan.title'), color: '#c890ff',
+  desc: TX('character.dan.desc'),
+  style: TX('character.dan.style'),
   skills: ['dan_reap', 'dan_pounce', 'dan_whirl', 'dan_hatch', 'dan_frenzy', 'dan_burst'],
   speed: 90, acceleration: 1300, dodgeTime: .24, dodgeSpeed: 270,
   head: 34, r: 5,   // (its hitbox is slimmer than its silhouette, like Codex's: a looming body that rolls out of a boss's blows)
   stats(h, add) { add('life', 30); add('lifeOnKill', 2); add('atkSpeed', 8); },
   init(h) { h.brood = 0; },
   prime(h) { h.brood = DAN_SACS; },   // a ripe brood for the gallery, Tools' unlimited resources and the tests
-  kit(h) {   // the scythes are its own forearms; the starting gear is named for the carapace it grows
-    h.gear.weapon.name = 'Bone Scythes'; h.gear.chest.name = 'Brood Carapace'; h.gear.boots.name = 'Talons'; h.gear.cloak.name = 'Membrane';
+  kit(h) {   // the scythes are its own forearms; the starting gear is named for the carapace it grows (lines kept by id: nameId)
+    h.gear.weapon.nameId = 'character.dan.kit.weapon'; h.gear.chest.nameId = 'character.dan.kit.chest'; h.gear.boots.nameId = 'character.dan.kit.boots'; h.gear.cloak.nameId = 'character.dan.kit.cloak';
   },
   rig: h => new DanRig(h),
   ownLayers: true,   // it skitters low for the dodge, hunches over the draught and sags when wounded on its own
@@ -626,9 +627,9 @@ def('characters', 'dan', {
   titleZoom: [.82, 1.25],
   dollHeight: 40,
   menuNotes(el, C) {
-    formElement('p', 'Brood: every kill ripens one of the six egg sacs on its hips. Hatch spends them as broodlings that hunt and bite; Brood Burst ruptures them in a void blast that grows with every sac.', el);
-    formElement('p', 'Starts with all six of its skills. Rank them and choose runes in Skills; shared skills, gear, crafting and passives remain available.', el);
+    formElement('p', TX('character.dan.menu_notes_1', { hatch: TX('skill.dan_hatch.name'), burst: TX('skill.dan_burst.name') }), el);
+    formElement('p', TX('character.dan.menu_notes_2'), el);
     const list = formElement('ul', '', el);
-    for (const id of C.skills) { const S = REG.skills[id]; if (S) formElement('li', S.name + ' — ' + S.desc(1, null), list); }
+    for (const id of C.skills) { const S = REG.skills[id]; if (S) formElement('li', TX('dan.menu.skill', { skill: S.name, desc: S.desc(1, null) }), list); }
   }
 });

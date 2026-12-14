@@ -6,6 +6,7 @@
  *     free: true in the follow-through (a skill may start; moving ends it unless moveCancel: false), hold (a channel) }
  * A skill press that finds him busy waits in a one-deep queue (h.slotQ) for half a second.
  * Skills return actions (see 25-skills-core.js). Gear changes the rig: colors, helm, armor, cape, blade.
+ * Its words are lines (20-hero.lines.json: hero.*; DESIGN.md, Words).
  * ============================================================================= */
 const HERO_LOOK = {   // the classic look: every piece of gear may override parts of it
   outfit: 'tunic', hair: 'short', sleeves: 'short', armor: false, hat: null, weapon: 'sword', bladeLen: 11, cape: { len: 6, width: 5, seg: 2.5 },
@@ -80,11 +81,10 @@ function gainXp(h, n) {
  * The column is three faint additive shafts (never a solid bar: he must stay visible inside it), sized by the zoom.
  */
 function levelUpFx(h, up = 1) {
-  const pts = up > 1 ? up + ' SKILL POINTS  +' + up + ' PASSIVE POINTS' : '1 SKILL POINT  +1 PASSIVE POINT';
-  sfx('powerup'); notify('LEVEL ' + h.level + '  •  +' + pts, '#ffe070', 3);
+  sfx('powerup'); notify(levelUpText(h.level, up, up), '#ffe070', 3, { lv: { lvl: h.level, sk: up, pa: up } });   // (lv: the feed folds level-ups from it)
   h.cheerT = .75; P.glints(h.x, h.y, 16, 10, '#ffe070', 18); P.ring(h.x, h.y, 4, 34, '#ffe070', .4);
   const sd = game.view.screenDirToGround(1, 0), sl = Math.hypot(sd[0], sd[1]) || 1;   // the ground direction that reads as screen-right
-  P.text(h.x + sd[0] / sl * 20, h.y + sd[1] / sl * 20, (h.head || 26) * .7, 'LEVEL ' + h.level, '#ffe070', { bounce: true });
+  P.text(h.x + sd[0] / sl * 20, h.y + sd[1] / sl * 20, (h.head || 26) * .7, CAPS(TX('hero.level', { level: NUM(h.level) })), '#ffe070', { bounce: true });
   let ring2 = false;
   FX.visual(.85, (r, u) => {
     const zm = r.view.zoom || 1, grow = E.ease.outCubic(Math.min(1, u * 6)), a = u < .15 ? 1 : 1 - (u - .15) / .85, x0 = h.x, y0 = h.y;
@@ -103,6 +103,10 @@ function levelUpFx(h, up = 1) {
     if (!ring2 && f.t > .18) { ring2 = true; P.ring(h.x, h.y, 3, 50, '#fff0b0', .45); P.glints(h.x, h.y, 30, 8, '#fff6d0', 14); }
   });
 }
+/** the level-up's notice: 'LEVEL 7  •  +1 SKILL POINT  +1 PASSIVE POINT' for hero level lvl and the skill and passive
+ *  points it gave (none: the level alone). The notice feed (60-ui-core.js) folds level-ups into one line with it, from the
+ *  notice's lv ({ lvl, sk, pa }), never from its text */
+const levelUpText = (lvl, sk, pa) => CAPS(TX('hero.level', { level: NUM(lvl) }) + (sk || pa ? '  •  ' + TX('hero.points.skill', { count: sk }) + '  ' + TX('hero.points.passive', { count: pa }) : ''));
 function gainGold(h, n) { h.gold += n; BUS.emit('gold', { n }); }
 
 /* ---------- getting hurt ---------- */
@@ -153,13 +157,13 @@ function heroDie(hit) {
 /** evasion: a chance to sidestep a hit entirely */
 function heroBeforeHit(hit, amt) {
   const ev = (this.stats.dodge || 0) / 100;
-  if (ev > 0 && Math.random() < Math.min(.6, ev)) { P.text(this.x, this.y, 30, 'EVADE', '#bff6ff'); return 0; }
+  if (ev > 0 && Math.random() < Math.min(.6, ev)) { P.text(this.x, this.y, 30, CAPS(TX('hero.evade')), '#bff6ff'); return 0; }
   return amt;
 }
 function heroDodgedHit(hit) {
   const h = this;
   if (h.dodgeT > 0 && h.dodgeT > .1 && !h.perfectT && hit.src && hit.src.team === 'foe') {   // dodged right through a strike: time slows for everyone else
-    h.perfectT = 1.1 * TUNE.perfectSlow; if (TUNE.perfectSlow > 0) slowMo(.35, 1.1 * TUNE.perfectSlow, 'perfect'); sfx('warp', { vol: .6 }); notify('PERFECT DODGE', '#8fe3ff', 1.5);
+    h.perfectT = 1.1 * TUNE.perfectSlow; if (TUNE.perfectSlow > 0) slowMo(.35, 1.1 * TUNE.perfectSlow, 'perfect'); sfx('warp', { vol: .6 }); notify(CAPS(TX('hero.perfect_dodge')), '#8fe3ff', 1.5);
     P.ring(h.x, h.y, 4, 40, '#8fe3ff', .4); game.flash('#8fe3ff', .15, .5);
     BUS.emit('perfectDodge', { h, hit });
   }
@@ -388,7 +392,7 @@ function drawFlask(h, g, ox, oy, view) {
   px.rect(g, x - 1 * z, y - (4 + tilt) * z, 2 * z, 2 * z, '#c8b890'); px.disc(g, x, y - 1 * z, 2.4 * z, '#6a1a2a'); px.disc(g, x, y - 1 * z, 1.8 * z, '#e03a4a'); px.dot(g, x - 1, y - 2 * z, '#ffc0c8');
 }
 function drinkPotion(h) {
-  if (h.potions <= 0 || h.potionT > 0 || h.dead) { if (h.potions <= 0) notify('NO POTIONS', '#ff8a7a', 1.2); return; }
+  if (h.potions <= 0 || h.potionT > 0 || h.dead) { if (h.potions <= 0) notify(CAPS(TX('hero.no_potions')), '#ff8a7a', 1.2); return; }
   h.potions--; h.potionT = .8;
   const heal = h.maxHp * TUNE.potionHeal * (1 + (h.stats.potionHeal || 0) / 100);
   h.hp = Math.min(h.maxHp, h.hp + heal * .35); h.healT = 1.5; h.healRate = heal * .65 / 1.5;

@@ -151,18 +151,15 @@ BUS.on('hurt', e => {
   HCL_play(h, (h.HCL_hits = (h.HCL_hits || 0) + 1) % 2 ? 'hitChest' : 'hitHead');
 });
 
-/* ---- the gallery's POSES reel: each captured moment, played whole on the spot, then again ---- */
+/* ---- the gallery's POSES reel: each captured moment, played whole on the spot, then again. [its id, the clip]: its
+ * words are lines (96-hero-clips.lines.json: clips.<id>.name, clips.<id>.desc), its address the id with dashes
+ * (#gallery/poses/captured-get-up) ---- */
 const HCL_GALLERY = [
-  ['Captured death', 'death', 'Motion capture: a stagger, then flat on his back.'], ['Captured get-up', 'rise', 'Motion capture: up off the ground.'],
-  ['Arms folded', 'wait', 'Waiting while someone talks.'], ['Open the stash', 'chest', 'He bends and lifts the lid.'],
-  ['Use the waystone', 'stone', 'Hands on the stone.'], ['Pick up', 'pickup', 'A quick reach for loot.'],
-  ['Hit in the chest', 'hitChest', 'A heavy blow snaps him back.'], ['Hit in the head', 'hitHead', 'A heavy blow to the head.'],
-  ['Worn down', 'deathSink', 'Poisoned or burned: he sinks down.'], ['Crushed', 'deathBlown', 'A crushing blow throws him back.'],
-  ['Landing', 'land', 'Dropped in: a three-point landing.'], ['Listening', 'listen', 'A hand on the hip while someone talks.'],
-  ['Head nod', 'nod', 'He nods as a talk begins.'], ['Boss victory', 'victory', 'A boss falls: a jump, fist raised.'],
-  ['Level up', 'levelUp', 'A fist pump for a new level.']
+  ['captured_death', 'death'], ['captured_get_up', 'rise'], ['arms_folded', 'wait'], ['open_the_stash', 'chest'], ['use_the_waystone', 'stone'],
+  ['pick_up', 'pickup'], ['hit_in_the_chest', 'hitChest'], ['hit_in_the_head', 'hitHead'], ['worn_down', 'deathSink'], ['crushed', 'deathBlown'],
+  ['landing', 'land'], ['listening', 'listen'], ['head_nod', 'nod'], ['boss_victory', 'victory'], ['level_up', 'levelUp']
 ];
-if (HCL.lib) for (const [name, id, cap] of HCL_GALLERY) GAL_POSES.push([name, { clip: id }, cap]);
+if (HCL.lib) for (const [k, id] of HCL_GALLERY) GAL_POSES.push([TX('clips.' + k + '.name'), { clip: id }, TX('clips.' + k + '.desc'), k.replace(/_/g, '-')]);   // (as 92-gallery.js's GAL_pose: name, state, caption, address)
 { const base = galItems;
   galItems = function () { const ids = base(); return GAL.reel === 3 && !HCL_fit(ED.hero) ? ids.filter(i => !GAL_POSES[i][1].clip) : ids; };
 }

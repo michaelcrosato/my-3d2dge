@@ -67,7 +67,7 @@ function WLD_farthest(cells, tags, w, h, nodes, ok = () => true) {
 /* ---------- ISLANDS: floating islands over the void, joined by narrow bridges ----------
  * Everything between them is 'pit' (void): no outer walls, the void blocks walkers (monsters knocked back fly
  * over it and fall). A margin of void on every side leaves room for the rock the islands hang from. */
-def('layouts', 'islands', { name: 'Islands', gen(R, o) {
+def('layouts', 'islands', { name: 'Islands' /* not words: a layout's name is never shown */, gen(R, o) {
   const w = 56, h = 56, M = 6, cells = new Array(w * h).fill(0), tags = new Array(w * h).fill('pit'), isl = [];
   const set = (x, y, v) => { if (x >= 1 && y >= 1 && x < w - 1 && y < h - 1) tags[y * w + x] = v; };
   // islands: the first (the start) is broad enough for the landing rune; the rest spread with void gaps between
@@ -121,7 +121,7 @@ def('layouts', 'islands', { name: 'Islands', gen(R, o) {
 /* ---------- CAVES: noisy chambers, winding tunnels (the chokepoints), pockets and rock pillars ----------
  * Chambers are wobbly blobs, tunnels are drunken walks two or three cells wide, then a cellular-automaton pass
  * roughens every edge (the cores of chambers and tunnels are protected, so nothing gets cut off). */
-def('layouts', 'caves', { name: 'Caves', gen(R, o) {
+def('layouts', 'caves', { name: 'Caves' /* not words: a layout's name is never shown */, gen(R, o) {
   const w = 56, h = 56, cells = new Array(w * h).fill(1), tags = new Array(w * h).fill(null), core = new Uint8Array(w * h), ch = [];
   const carve = (x, y, keep) => { if (x >= 2 && y >= 2 && x < w - 2 && y < h - 2) { cells[y * w + x] = 0; if (keep) core[y * w + x] = 1; } };
   for (let tries = 0; tries < 700 && ch.length < 12; tries++) {
@@ -189,7 +189,7 @@ def('layouts', 'caves', { name: 'Caves', gen(R, o) {
  * The hero lands in the antechamber (south), the side vaults hold the level's packs, a gate leads north into the
  * arena. A ring of pillars stands inside the wall (cover, and something for charges to hit). The exit waystone
  * sits toward the far side, and the boss waits over it. rooms[0] is the arena, so no packs clutter the fight. */
-def('layouts', 'arena', { name: 'Arena', bossOnly: true, gen(R, o) {
+def('layouts', 'arena', { name: 'Arena' /* not words: a layout's name is never shown */, bossOnly: true, gen(R, o) {
   const w = 52, h = 50, cells = new Array(w * h).fill(1), tags = new Array(w * h).fill(null);
   const cx = 26, cy = 20, Ra = R.int(12, 14), oct = R.chance(.5);
   const dist = (x, y) => { const dx = Math.abs(x + .5 - cx), dy = Math.abs(y + .5 - cy); return oct ? Math.max(dx, dy, (dx + dy) * Math.SQRT1_2) : Math.hypot(dx, dy); };
@@ -217,7 +217,7 @@ def('layouts', 'arena', { name: 'Arena', bossOnly: true, gen(R, o) {
 /* ---------- RING: a gallery around a well of void, chambers around it, sometimes a bridge across ----------
  * Chambers sit around the ring like the hours of a clock, each joined to the gallery by a short passage (and some
  * to their neighbours); half the time a narrow bridge crosses the well through a tiny platform in the middle. */
-def('layouts', 'ring', { name: 'Ring', gen(R, o) {
+def('layouts', 'ring', { name: 'Ring' /* not words: a layout's name is never shown */, gen(R, o) {
   const w = 58, h = 58, cells = new Array(w * h).fill(1), tags = new Array(w * h).fill(null), cx = w / 2, cy = h / 2;
   const Rw = R.range(5.5, 7.5), Rg = Rw + R.range(3.5, 4.5), ph = WLD_blob(R, 1);
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {

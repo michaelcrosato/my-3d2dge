@@ -3147,3 +3147,53 @@ An entry:
   and the others'.
 - **Answered:** the design (section 2.1, 8); no owner's answer asked; reversible (`keepPause`, or a revert)
 - **Landed in:** v0.145.0
+
+## D154 · 2026-12-14 · Emberdeep's page: what 52in1 weighs of its head, and its file with every translation
+
+- **Principle:** the catalogue (52in1's own limits, read from its code); the plan's B2, whose open question this is
+- **Call:**
+  - `tools/catalogue-test.mjs` no longer holds Emberdeep's head to the play file's `LIMITS.head` (120,000 B, D125). It
+    holds it to what 52in1 weighs of a head: its catalogue entry (its tags as the checker reads them, the icon apart),
+    within `ENTRY_BYTES`, 128 KiB (52in1's `lib/hub/upload.mjs`: `entryBytes`, refused as `head-too-big`; the
+    catalogue's "a head whose words come to over 128 KB"). It is 776 B. The `game-lines` block (517 KB: lines 168 KB,
+    notes 294 KB, the brief 14 KB) and the `game-translations` block 52in1 adds after it are not in the entry.
+  - And to its file with a translation in each of 52in1's 79 other languages, within the catalogue's 25 MiB for a game
+    in one file: a language repeats every id (20 characters on average) and takes 2 bytes a character of English (the
+    standard's "about 2 KB for every 1,000"), about 239 KB, so 18.4 MiB more on today's 4.3 MiB: 22.8 MiB. The
+    standard's estimate alone, ids left out, gives 16.4 MiB.
+  - The play file keeps its budgets (D125, the plan's call 8): its head carries the quarter's lines only, and it goes
+    to 52in1 by `pnpm ingest`.
+- **Why:** 52in1 refuses a head by its entry's weight, not its bytes, so the play file's budget would refuse
+  Emberdeep's page for words 52in1 takes. What binds a translated Emberdeep is its file's size: the translations grow it
+  about fourfold. The margin left, about 2.2 MiB, is some 9,000 more characters of English at today's rate, with the
+  code later parts add; past it the standard's way is the first set of languages first.
+- **Answered:** a reversible call (a revert undoes it), the plan's own question at B2; flagged in the pull request
+- **Landed in:** v0.146.0
+
+## D155 · 2026-12-14 · Emberdeep's list of names
+
+- **Principle:** the languages standard's list of names and brief (AI Hub Languages v1: "proper names only, as
+  written"; a name made of ordinary words is translated)
+- **Call:**
+  - `names` (`src/emberdeep/00-core.lines.json`) holds Emberdeep's people and places (Emberhold, Harrow, Seren, Cobb,
+    Ilsa, Pip, Duchess, Bram, Finch, Wren), its heroes with proper names (Codex, Dan), the game, the site, the engine
+    and the games in the museum (Emberdeep, 52in1, my-3D2dge, Scarfrunner, Emberwell), and the names Settings
+    mentions: games named for their cameras (Diablo, Bastion, Zelda, Stardew Valley, Hotline Miami, Streets of Rage),
+    a controller (DualSense), a browser's graphics (WebGPU) and an AI assistant (Claude): 26.
+  - Off the list, so translated: names made of ordinary words (the Wanderer, the Lantern Quarter, the Hall of the
+    Road, the Proving Grounds, the Cinder King, Stormglass, the Brood-Scythe; Ember, the hero's mana and the tree's
+    heart), and the names from myth and legend in item names (Midas, Nyx, the Phoenix, the Hydra, the Aegis, Zephyr,
+    the Strix, the Nosferat, the Ouroboros), which take the form a language gives them (Fénix, Hidra) where the list
+    would keep the English. The brief says so, and that Bastion is also an ordinary word in item names. A rare
+    monster's and a composed boss's made-up names are built from syllables while the game runs and stay in Latin
+    letters, on no list.
+  - A name on the list is a line wherever the game shows it alone (EMBERHOLD on the HUD, `hud.town`; the intro card,
+    `scene.intro.title`; the townsfolk's names; the DualSense heading), so another alphabet spells it by sound there as
+    in the talk. Only the title's logo (EMBERDEEP, the boot screen's too) and names painted into the scenery (the road
+    sign, Cobb's signpost) stay in the code.
+  - The quarter's brief no longer calls the Lantern Quarter a name (00-core's brief translates it).
+- **Why:** the list keeps a name as written in every Latin-alphabet language; a myth's name has a form of its own in
+  most (the Phoenix is Fénix, Phönix, Феникс), and the list would hold it to the English. A name drawn in code would
+  stay in Latin letters beside the same name spelled by sound in the talk.
+- **Answered:** a reversible call (a revert undoes it); flagged in the pull request
+- **Landed in:** v0.146.0

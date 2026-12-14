@@ -856,8 +856,8 @@ function devDraw(r) {
 			E.font.text(g, t, r.W / 2, y, c, UI_tf({ align: "center" })); // (the normal font on a TV)
 			y += 9;
 		};
-		if (tuned) line("TUNED", "#8fe3ff");
+		if (tuned) line(menuTunedText(), "#8fe3ff"); // (a player's Graphics rows change knobs too: the words are lines, 64-menu.js)
 		if (on.length) line(on.join(" • "), "#ffc06a");
-		if (OPT.perfOverlay) line(Math.round(game.fps) + " FPS • " + game.stats.updateMs.toFixed(1) + "ms UPDATE • " + game.stats.renderMs.toFixed(1) + "ms DRAW • " + ED.foes.length + " FOES", "#e8e0f8");
+		if (OPT.perfOverlay) line(menuPerfText(), "#e8e0f8"); // (the Overlays switch of Graphics: its words are lines too)
 	});
 }

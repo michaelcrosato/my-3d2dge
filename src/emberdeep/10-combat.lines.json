@@ -1,0 +1,8 @@
+{
+  "lines": {
+    "combat.crit": "{amount}!"
+  },
+  "notes": {
+    "combat.crit": "A critical hit's damage, a big number that pops up from the monster hit and bounces. {amount} is the damage (240, 12.3K). No words: keep the number and stress it as your language does (the exclamation mark in English)."
+  }
+}

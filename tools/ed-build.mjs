@@ -7,6 +7,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gameLines, blockHTML } from './lines.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dir = join(root, 'src/emberdeep');
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; };
@@ -18,6 +19,9 @@ const files = readdirSync(dir).filter(f => f.endsWith('.js')).sort().filter(f =>
 for (const f of mine) if (!files.includes(f)) console.warn('warning: ' + f + ' is not in src/emberdeep');
 const esc = s => s.replaceAll('</script', '<\\/script');
 let html = readFileSync(join(root, 'src/emberdeep.template.html'), 'utf8');
+// the words: the game-lines block of the parts built (their src/emberdeep/<part>.lines.json) and the engine's, as the build
+// writes it, so TX('tip.roll.dodge') shows its English here too (DESIGN.md, Words)
+html = html.replace('<!-- @lines -->', () => blockHTML(gameLines(files.map(f => 'src/emberdeep/' + f), { modules: ['dualsense'] })));
 html = html.replace(/<!-- @inline-parts (\S+) -->/g, () => `<script>\n${files.map(f => '/* ---- ' + f + ' ---- */\n' + esc(readFileSync(join(dir, f), 'utf8'))).join('\n')}\n</script>`);
 html = html.replace(/<!-- @inline (\S+) -->/g, (_, f) => `<script>\n${esc(readFileSync(join(root, f), 'utf8'))}\n</script>`);
 mkdirSync(dirname(resolve(out)), { recursive: true });

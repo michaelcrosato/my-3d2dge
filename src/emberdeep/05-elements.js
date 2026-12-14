@@ -2,22 +2,23 @@
  * ELEMENTS AND STATUSES
  * An element is a damage type with a color family and a status it tends to apply. A status lives on any unit
  * (hero, monster, ally) in unit.st[id] = { t, p, n } (time left, power, stacks) and ticks in tickStatus.
+ * Their words are lines (05-elements.lines.json: element.<id>.name and .short, status.<id>.name; DESIGN.md, Words).
  * ============================================================================= */
-def('elements', 'phys', { name: 'Physical', short: 'PHYS', color: '#e8dcc8', light: '#fff8e8', dark: '#8a7c6a', glow: '#ffe8c0', status: 'bleed', smear: ['#ffffff', '#f0ece4', '#c8c0b4', '#8a8478'], sfx: 'hit' });
-def('elements', 'fire', { name: 'Fire', short: 'FIRE', color: '#ff8a3a', light: '#ffe070', dark: '#b83a1a', glow: '#ffb050', status: 'burn', smear: ['#fffbe0', '#ffe070', '#ff8a3a', '#c83a1a'], sfx: 'hit' });
-def('elements', 'frost', { name: 'Frost', short: 'COLD', color: '#7fd8ff', light: '#e8fbff', dark: '#2f6ab0', glow: '#a8ecff', status: 'chill', smear: ['#ffffff', '#dff8ff', '#8fe0f2', '#4bb1d4'], sfx: 'hit' });
-def('elements', 'storm', { name: 'Storm', short: 'STORM', color: '#ffe45a', light: '#fffbd0', dark: '#b08a1a', glow: '#fff0a0', status: 'shock', smear: ['#ffffff', '#fff8c0', '#ffe45a', '#c8a020'], sfx: 'hit' });
-def('elements', 'void', { name: 'Void', short: 'VOID', color: '#b070ff', light: '#ecd8ff', dark: '#4a2090', glow: '#c890ff', status: 'curse', smear: ['#f4e8ff', '#d8b0ff', '#a060f0', '#5a2a9a'], sfx: 'hit' });
-def('elements', 'venom', { name: 'Venom', short: 'VENOM', color: '#8ae04a', light: '#e0ffc0', dark: '#3a7a1a', glow: '#b8f080', status: 'poison', smear: ['#f0ffe0', '#c8f090', '#8ae04a', '#3a8a2a'], sfx: 'hit' });
+def('elements', 'phys', { name: TX('element.phys.name'), short: CAPS(TX('element.phys.short')), color: '#e8dcc8', light: '#fff8e8', dark: '#8a7c6a', glow: '#ffe8c0', status: 'bleed', smear: ['#ffffff', '#f0ece4', '#c8c0b4', '#8a8478'], sfx: 'hit' });
+def('elements', 'fire', { name: TX('element.fire.name'), short: CAPS(TX('element.fire.short')), color: '#ff8a3a', light: '#ffe070', dark: '#b83a1a', glow: '#ffb050', status: 'burn', smear: ['#fffbe0', '#ffe070', '#ff8a3a', '#c83a1a'], sfx: 'hit' });
+def('elements', 'frost', { name: TX('element.frost.name'), short: CAPS(TX('element.frost.short')), color: '#7fd8ff', light: '#e8fbff', dark: '#2f6ab0', glow: '#a8ecff', status: 'chill', smear: ['#ffffff', '#dff8ff', '#8fe0f2', '#4bb1d4'], sfx: 'hit' });
+def('elements', 'storm', { name: TX('element.storm.name'), short: CAPS(TX('element.storm.short')), color: '#ffe45a', light: '#fffbd0', dark: '#b08a1a', glow: '#fff0a0', status: 'shock', smear: ['#ffffff', '#fff8c0', '#ffe45a', '#c8a020'], sfx: 'hit' });
+def('elements', 'void', { name: TX('element.void.name'), short: CAPS(TX('element.void.short')), color: '#b070ff', light: '#ecd8ff', dark: '#4a2090', glow: '#c890ff', status: 'curse', smear: ['#f4e8ff', '#d8b0ff', '#a060f0', '#5a2a9a'], sfx: 'hit' });
+def('elements', 'venom', { name: TX('element.venom.name'), short: CAPS(TX('element.venom.short')), color: '#8ae04a', light: '#e0ffc0', dark: '#3a7a1a', glow: '#b8f080', status: 'poison', smear: ['#f0ffe0', '#c8f090', '#8ae04a', '#3a8a2a'], sfx: 'hit' });
 const EL = id => REG.elements[id] || REG.elements.phys;
 const ELEMENT_IDS = ['phys', 'fire', 'frost', 'storm', 'void', 'venom'];
 
 /* Statuses. apply(u, power, src) sets or stacks it; tick(u, s, dt) runs every step while it lasts.
  * power is damage per second for damage-over-time statuses (a share of the hit that applied it). */
-def('statuses', 'burn', { name: 'Burning', color: '#ff8a3a', dur: 3,
+def('statuses', 'burn', { name: TX('status.burn.name'), color: '#ff8a3a', dur: 3,
   apply(u, p) { const s = u.st.burn; if (s) { s.t = 3; s.p = Math.max(s.p, p); } else u.st.burn = { t: 3, p }; },
   tick(u, s, dt) { dot(u, s.p * dt, 'fire', s); if (Math.random() < dt * 9) P.add({ kind: 'fire', x: u.x + (Math.random() - .5) * u.r * 2, y: u.y + (Math.random() - .5) * u.r * 2, z: (u.z || 0) + 4 + Math.random() * (u.head || 20) * .6, vz: 20, g: -10, drag: 3, max: .3, size: 2.2 }); } });
-def('statuses', 'chill', { name: 'Chilled', color: '#7fd8ff', dur: 2.5,
+def('statuses', 'chill', { name: TX('status.chill.name'), color: '#7fd8ff', dur: 2.5,
   // each application adds a stack (slower); at 5 stacks the unit freezes solid for a moment. A monster takes
   // 1 + power stacks (the hero's frost skills freeze in one blow). The HERO takes one or two per chilling hit and
   // thaws with two seconds' grace: the default power is 40% of the hit, so any frost blow over ~10 used to freeze
@@ -28,24 +29,24 @@ def('statuses', 'chill', { name: 'Chilled', color: '#7fd8ff', dur: 2.5,
     if (s.n >= 5 && !u.st.freeze && !u.boss && !(hero && game.time < (u.thawT || 0))) { delete u.st.chill; u.st.freeze = { t: hero ? .6 : 1.2 }; if (hero) u.thawT = game.time + 2.6; P.glints(u.x, u.y, (u.head || 20) * .5, 6, '#e8fbff'); sfx('freeze'); }
   },
   tick(u, s) { if (Math.random() < .02) P.glints(u.x, u.y, (u.z || 0) + 6 + Math.random() * 10, 1, '#dff8ff', 6); } });
-def('statuses', 'freeze', { name: 'Frozen', color: '#bfefff', dur: 1.2, tick() {} });
-def('statuses', 'shock', { name: 'Shocked', color: '#ffe45a', dur: 3,
+def('statuses', 'freeze', { name: TX('status.freeze.name'), color: '#bfefff', dur: 1.2, tick() {} });
+def('statuses', 'shock', { name: TX('status.shock.name'), color: '#ffe45a', dur: 3,
   apply(u) { u.st.shock = { t: 3 }; },
   tick(u) { if (Math.random() < .05) P.sparks(u.x, u.y, (u.z || 0) + (u.head || 20) * .6, 2, null, { color: '#ffe45a', hot: '#ffffff' }); } });
-def('statuses', 'curse', { name: 'Cursed', color: '#b070ff', dur: 4,
+def('statuses', 'curse', { name: TX('status.curse.name'), color: '#b070ff', dur: 4,
   apply(u) { u.st.curse = { t: 4 }; },
   tick(u) { if (Math.random() < .05) P.add({ kind: 'ember', x: u.x + (Math.random() - .5) * 8, y: u.y, z: (u.head || 20) + 2, vz: 12, max: .6, color: '#b070ff' }); } });
-def('statuses', 'poison', { name: 'Poisoned', color: '#8ae04a', dur: 4,
+def('statuses', 'poison', { name: TX('status.poison.name'), color: '#8ae04a', dur: 4,
   apply(u, p) { const s = u.st.poison || (u.st.poison = { t: 0, p: 0, n: 0 }); s.t = 4; s.n = Math.min(10, s.n + 1); s.p = Math.max(s.p, p); },
   tick(u, s, dt) { dot(u, s.p * s.n * .5 * dt, 'venom', s); if (Math.random() < dt * 4) P.add({ kind: 'dust', x: u.x, y: u.y, z: (u.head || 20) * .7, vz: 10, g: -6, drag: 3, max: .5, size: 1.4, color: '#8ae04a' }); } });
-def('statuses', 'bleed', { name: 'Bleeding', color: '#d83a3a', dur: 3,
+def('statuses', 'bleed', { name: TX('status.bleed.name'), color: '#d83a3a', dur: 3,
   apply(u, p) { const s = u.st.bleed; if (s) { s.t = 3; s.p += p * .5; } else u.st.bleed = { t: 3, p }; },
   tick(u, s, dt) { const moving = Math.hypot(u.vx || 0, u.vy || 0) > 10; dot(u, s.p * (moving ? 1.6 : 1) * dt, 'phys', s); if (Math.random() < dt * 5) P.add({ kind: 'bit', x: u.x, y: u.y, z: (u.head || 20) * .5, vx: (Math.random() - .5) * 30, vy: (Math.random() - .5) * 30, vz: 30, g: 300, max: .5, color: '#a82a2a' }); } });
-def('statuses', 'stun', { name: 'Stunned', color: '#fff2c4', dur: 1, tick(u) { if (Math.random() < .1) P.glints(u.x, u.y, (u.head || 20) + 3, 1, '#fff2c4', 6); } });
-def('statuses', 'fear', { name: 'Afraid', color: '#c8b0ff', dur: 2, tick() {} });
-def('statuses', 'slow', { name: 'Slowed', color: '#9ab8d8', dur: 2, tick() {} });
-def('statuses', 'haste', { name: 'Hasted', color: '#8affc8', dur: 5, tick() {} });
-def('statuses', 'vuln', { name: 'Exposed', color: '#ff6a8a', dur: 4, tick() {} });
+def('statuses', 'stun', { name: TX('status.stun.name'), color: '#fff2c4', dur: 1, tick(u) { if (Math.random() < .1) P.glints(u.x, u.y, (u.head || 20) + 3, 1, '#fff2c4', 6); } });
+def('statuses', 'fear', { name: TX('status.fear.name'), color: '#c8b0ff', dur: 2, tick() {} });
+def('statuses', 'slow', { name: TX('status.slow.name'), color: '#9ab8d8', dur: 2, tick() {} });
+def('statuses', 'haste', { name: TX('status.haste.name'), color: '#8affc8', dur: 5, tick() {} });
+def('statuses', 'vuln', { name: TX('status.vuln.name'), color: '#ff6a8a', dur: 4, tick() {} });
 
 /** damage over time: no hit reaction, a small number every so often, can kill */
 function dot(u, amount, el, s) {

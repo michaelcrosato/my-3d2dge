@@ -7,8 +7,13 @@
 //        one is looked at (fixed, or written down with its reason, and in the plan);
 //      - its name, type and session are what the plan says (Emberdeep a Game, the play file a Tech demo; sessions 0
 //        until Part C);
-//      - its lines blocks pass tools/lines.mjs --check (the hub's own checks of a block), and its head is within the
-//        play file's budget for one (52in1 refuses a head whose words pass 128 KB: tools/play.mjs LIMITS.head);
+//      - its lines blocks pass tools/lines.mjs --check (the hub's own checks of a block);
+//      - the play file's head is within its budget (tools/play.mjs LIMITS.head, D125: it carries the quarter's lines
+//        only); Emberdeep's, which carries every line and will carry 52in1's translations, is held to what 52in1 weighs
+//        of a head, its catalogue entry (its tags, the icon apart: 52in1's lib/hub/upload.mjs, entryBytes, within
+//        ENTRY_BYTES, 128 KiB), and its file, with a translation in each of 52in1's 79 other languages, to the
+//        catalogue's 25 MiB for a game in one file (D154): each language repeats every id and takes about 2 KB for
+//        every 1,000 characters of English (AI Hub Languages v1, The block);
 //      - it is not marked as standing alone: only the package's copy is (tools/package.mjs, D148)
 // Usage: node tools/catalogue-test.mjs   (run node tools/build.mjs first; no browser, no network). Exit code 1 on failure.
 import { readFileSync, existsSync } from 'node:fs';
@@ -16,7 +21,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { checkHub } from './vendor-hub.mjs';
-import { check as linesCheck } from './lines.mjs';
+import { check as linesCheck, readBlock } from './lines.mjs';
 import { LIMITS } from './play.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -36,9 +41,20 @@ const ACCEPTED = [
 ];
 
 const PAGES = [
-  { id: 'emberdeep', file: 'examples/emberdeep.html', name: 'Emberdeep', type: 'Game' },
+  { id: 'emberdeep', file: 'examples/emberdeep.html', name: 'Emberdeep', type: 'Game', translated: true },
   { id: 'play', file: 'index.html', name: 'my-3D2dge', type: 'Tech demo' }
 ];
+const MiB = 1024 * 1024, ENTRY_BYTES = 128 * 1024, PAGE_BYTES = 25 * MiB, LANGUAGES = 79;   // (52in1's upload.mjs, its catalogue's page, its languages but English)
+/** a translation's bytes in one language, as 52in1 writes it (compact JSON, UTF-8): each id and its quotes, a plural
+ *  line's form names, and 2 bytes a character of English (AI Hub Languages v1: about 2 KB for every 1,000) */
+function perLanguage(lines) {
+  let n = 0;
+  for (const [id, v] of Object.entries(lines)) {
+    n += Buffer.byteLength(JSON.stringify(id)) + 2;
+    for (const [k, t] of typeof v === 'string' ? [[null, v]] : Object.entries(v)) n += (k ? k.length + 4 : 0) + 2 * [...t].length;
+  }
+  return n;
+}
 
 console.log('1. vendor/hub/: 52in1\'s files as pinned');
 {
@@ -67,7 +83,13 @@ for (const P of PAGES) {
   const L = linesCheck(html);
   check(`${P.file}: its lines blocks pass tools/lines.mjs --check`, !L.errors.length, L.errors.slice(0, 3).join(' | '));
   const head = Buffer.byteLength(html.slice(0, html.indexOf('</head>')));
-  check(`${P.file}: its head is ${head.toLocaleString('en-US')} B, within ${LIMITS.head.toLocaleString('en-US')} (52in1 refuses one past 128 KB)`, head <= LIMITS.head);
+  if (!P.translated) check(`${P.file}: its head is ${head.toLocaleString('en-US')} B, within ${LIMITS.head.toLocaleString('en-US')} (D125)`, head <= LIMITS.head);
+  else {   // (D154: 52in1 weighs a head's catalogue entry, not its lines; the translations go in the head too)
+    const entry = Buffer.byteLength(JSON.stringify(Object.assign({}, f, { icon: undefined }))), B = readBlock(html) || { lines: {} };
+    const file = Buffer.byteLength(html), one = perLanguage(B.lines), all = file + LANGUAGES * one, M = n => (n / MiB).toFixed(1) + ' MiB';
+    check(`${P.file}: its catalogue entry is ${entry.toLocaleString('en-US')} B, within ${ENTRY_BYTES.toLocaleString('en-US')} (what 52in1 weighs of a head; its head is ${head.toLocaleString('en-US')} B: D154)`, entry <= ENTRY_BYTES);
+    check(`${P.file}: ${M(file)}, and with ${LANGUAGES} translations of about ${Math.round(one / 1024)} KB each ${M(all)}, within ${M(PAGE_BYTES)} (a game in one file: D154)`, all <= PAGE_BYTES);
+  }
   check(`${P.file}: not marked as standing alone (only the package's copy is: D148)`, !/<meta name="my3d2dge:standalone"/.test(html.slice(0, html.indexOf('</head>'))));
 }
 

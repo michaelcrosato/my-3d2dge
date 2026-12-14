@@ -1,4 +1,5 @@
-/* Character choice is a native, scrollable dialog for mouse, keyboard, touch and gamepad. */
+/* Character choice is a native, scrollable dialog for mouse, keyboard, touch and gamepad. Its words are lines
+   (63-character-menu.lines.json: chooser.*); a character's own (its name, title, story) are its spec's (18-characters) */
 function selectCharacter(id) {
 	CHAR.selected = characterId(id);
 	E.store.set("ed:character", CHAR.selected);
@@ -14,10 +15,10 @@ function renderCharacters(again = false) {
 	CHAR.preview = id;
 	CHAR.previewHero = newHero(id);
 	CHAR.previewTime = 0;
-	openForm("Choose your character", (el) => {
+	openForm(TX("chooser.title"), (el) => {
 		formElement(
 			"p",
-			"Each character has a separate save. Your existing Wanderer is kept.",
+			TX("chooser.about", { hero: CHARACTERS.wanderer ? CHARACTERS.wanderer.name : "" }),
 			el,
 		);
 		const choices = formElement("div", "", el, {
@@ -34,26 +35,26 @@ function renderCharacters(again = false) {
 			width: 320,
 			height: 210,
 			class: "ed-character-preview",
-			"aria-label": C.name + " animated character preview",
+			"aria-label": TX("chooser.preview", { name: C.name }),
 		});
 		CHAR.previewCanvas = cv;
-		formElement("h3", C.name + " · " + C.title, el);
+		formElement("h3", TX("chooser.heading", { name: C.name, title: C.title }), el);
 		formElement("p", C.desc, el);
 		formElement("p", C.style, el);
 		if (C.menuNotes) C.menuNotes(el, C); // a character's own lines (18-characters.js)
 		formElement(
 			"p",
 			saved
-				? "Saved: level " + saved.level + " · deepest floor " + saved.maxDepth
-				: "A new journey at level 1.",
+				? TX("chooser.saved", { level: NUM(saved.level), depth: NUM(saved.maxDepth) })
+				: TX("chooser.new", { level: NUM(1) }),
 			el,
 		);
-		formButton(el, "PLAY AS " + C.name.toUpperCase(), () => {
+		formButton(el, CAPS(TX("chooser.play", { name: C.name })), () => {
 			if (!selectCharacter(id)) return;
 			UI.closeAll();
 			startGame(false);
-		});
-		formButton(el, "VIEW IN GALLERY", () => {
+		}).dataset.play = "";   // (the focus a controller starts on: below)
+		formButton(el, CAPS(TX("chooser.gallery")), () => {
 			if (!selectCharacter(id)) return;
 			UI.closeAll();
 			game.go("gallery");
@@ -61,7 +62,7 @@ function renderCharacters(again = false) {
 	});
 	// the focus a pad or the keys go on from: the choice just made (the window was drawn again under it), or, opened from
 	// a controller, PLAY AS (not Back)
-	const f = FORM.el && (again ? FORM.el.querySelector(".ed-character-choices [aria-pressed=true]") : game.input.lastDevice === "gamepad" && [...FORM.el.querySelectorAll("button")].find((b) => /^PLAY AS /.test(b.textContent)));
+	const f = FORM.el && (again ? FORM.el.querySelector(".ed-character-choices [aria-pressed=true]") : game.input.lastDevice === "gamepad" && FORM.el.querySelector("[data-play]"));
 	if (f) f.focus({ preventScroll: again });
 }
 function updateCharacterPreview(dt) {
@@ -92,11 +93,11 @@ function updateCharacterPreview(dt) {
 	g.fillStyle = "#110e1e";
 	g.fillRect(0, 0, cv.width, cv.height);
 	px.ell(g, 160, 181, 56, 14, "#282338");
-	const V = new E.View("character", "Preview", 0, 20, 3.6);
+	const V = new E.View("character", "Preview" /* not words: a view's name, never shown */, 0, 20, 3.6);
 	h.rig.draw(g, 160, 181, V);
 	E.font.text(
 		g,
-		["IDLE", "GLIDE / RUN", "DODGE", "CAST"][part],
+		CAPS([TX("chooser.pose.idle"), TX("chooser.pose.run"), TX("chooser.pose.dodge"), TX("chooser.pose.cast")][part]),
 		160,
 		197,
 		"#83f4df",

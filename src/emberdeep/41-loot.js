@@ -12,51 +12,53 @@
  * Tooltips show every rolled line's pip (how close its tier is to the best that item level rolls; a star when greater),
  * a hybrid's second stat, and with Alt (or Shift) held each line's tier, tier name and the range that tier rolls.
  * Private names start with LOT_. Everything the inventory and shop panels (42-inventory.js) share lives here too
- * (LOT_drawTip, LOT_cell, LOT_pip and LOT_rangeText for any list of lines, LOT_compare).
+ * (LOT_drawTip, LOT_cell, LOT_pip and LOT_rangeText for any list of lines, LOT_compare, LOT_fit).
+ * Its words are lines (41-loot.lines.json; DESIGN.md, Words): the bases', powers' and uniques' as item.base.<id>.*,
+ * item.power.<id>.* and item.unique.<id>.*, the tooltip's and the ground's own as pickup.*.
  * ============================================================================= */
 
 /* ---------- more bases (the core's W / AR helpers and palettes) ---------- */
-W('dirk', 'Dirk', 2, [3, 7], { bladeLen: 7, colors: { metal: '#e8ecf4', metalDk: '#6a7080', hilt: '#3a2a2a' } }, { implicit: { atkSpeed: 10, crit: 2 } });
-W('falchion', 'Falchion', 3, [6, 12], { bladeLen: 10, colors: { metal: '#e0d8c8', metalDk: '#6a6258', hilt: '#8a3a2a' } }, { implicit: { dmgPct: 10 } });
-W('emberbrand', 'Emberbrand', 6, [8, 15], { bladeLen: 11, colors: { metal: '#ffc890', metalDk: '#a04a1a', hilt: '#3a1a10' } }, { implicit: { incFire: 15 }, el: 'fire' });
-W('claymore', 'Claymore', 10, [14, 24], { bladeLen: 15, colors: { metal: '#c0c8d8', metalDk: '#485060', hilt: '#3a2a4a' } }, { implicit: { atkSpeed: -10, area: 15 } });
-W('tempestrod', 'Tempest Rod', 8, [6, 14], { weapon: 'staff', colors: { staff: '#3a3a5a', orb: '#fff08a' } }, { implicit: { incStorm: 20, castSpeed: 8 }, el: 'storm' });
-W('blightstaff', 'Blight Staff', 10, [6, 14], { weapon: 'staff', colors: { staff: '#3a4a2a', orb: '#9ae05a' } }, { implicit: { incVenom: 20, statusChance: 15 }, el: 'venom' });
-W('hollowrod', 'Hollow Scepter', 12, [7, 15], { weapon: 'staff', colors: { staff: '#2a1a3a', orb: '#c890ff' } }, { implicit: { incVoid: 20, castSpeed: 8 }, el: 'void' });
-AR('ranger', 'helm', "Ranger's Cap", 2, 3, { hat: { style: 'cap', color: '#3a6a4a' } }, { implicit: { moveSpeed: 3 } });
-AR('cowl', 'helm', 'Shadow Cowl', 4, 3, { hood: true, colors: { hair: '#2a2438' } }, { implicit: { dodge: 3 } });
-AR('greathelm', 'helm', 'Great Helm', 9, 11, { hat: { style: 'helmet', color: '#b8c0d0' } }, { implicit: { resAll: 4 } });
-AR('diadem', 'helm', 'Diadem', 10, 4, { hat: { style: 'band', color: '#e8e8f0' } }, { implicit: { castSpeed: 6, ember: 10 } });
-AR('brigandine', 'chest', 'Brigandine', 6, 15, { outfit: 'coat', armor: true, sleeves: 'long' }, { colors: LEATHER, implicit: { life: 10 } });
-AR('vestments', 'chest', 'Vestments', 7, 5, { outfit: 'robe', sleeves: 'long', colors: { trim: '#e8c040' } }, { colors: CLOTH, implicit: { incSpell: 10, ember: 10 } });
-AR('duster', 'chest', "Wanderer's Coat", 10, 12, { outfit: 'coat', sleeves: 'long' }, { colors: LEATHER, implicit: { dodge: 4, moveSpeed: 3 } });
-AR('warplate', 'chest', 'War Plate', 14, 28, { outfit: 'tunic', armor: true, sleeves: 'long', colors: { trim: '#c8b078' } }, { colors: CLOTH, implicit: { moveSpeed: -4, resAll: 5 } });
-AR('bracers', 'gloves', 'Bracers', 3, 4, {}, { colors: LEATHER, lookKey: 'glove', implicit: { atkSpeed: 4 } });
-AR('silkgloves', 'gloves', 'Silk Gloves', 6, 2, {}, { colors: ['#e8e0f0', '#3a2a5a', '#8a2a3a', '#2a4a5a'], lookKey: 'glove', implicit: { castSpeed: 6 } });
-AR('chausses', 'legs', 'Mail Chausses', 3, 6, {}, { colors: METAL, lookKey: 'pants' });
-AR('leggings', 'legs', 'Leggings', 4, 4, {}, { colors: ['#4a3a5a', '#2a3a4a', '#5a2a2a', '#2a4a3a'], lookKey: 'pants', implicit: { dodge: 2 } });
-AR('treads', 'boots', 'Swift Treads', 6, 4, {}, { colors: LEATHER, lookKey: 'boot', implicit: { moveSpeed: 6 } });
-AR('shroud', 'cloak', 'Shroud', 8, 3, { cape: { len: 9, width: 5, seg: 2.6 } }, { colors: ['#1e1e2a', '#2a1a3a', '#3a1a1a', '#1a2a2a'], lookKey: 'cape', implicit: { dodge: 3 } });
-AR('warcloak', 'cloak', 'War Cloak', 11, 6, { cape: { len: 7, width: 7, seg: 2.5 } }, { colors: CAPES, lookKey: 'cape', implicit: { life: 12 } });
-def('itemBases', 'talisman', { slot: 'amulet', name: 'Talisman', minIlvl: 6, weight: 6, shape: 'talisman', gems: ['#e04a4a', '#4a8ae0', '#b070ff', '#ffb040'], implicit: { resAll: 3 } });
-def('itemBases', 'signet', { slot: 'ring', name: 'Signet', minIlvl: 5, weight: 6, shape: 'signet', gems: ['#c8a040', '#b9c1cf', '#d88a5a'], implicit: { incDmg: 3 } });
+W('dirk', 2, [3, 7], { bladeLen: 7, colors: { metal: '#e8ecf4', metalDk: '#6a7080', hilt: '#3a2a2a' } }, { implicit: { atkSpeed: 10, crit: 2 } });
+W('falchion', 3, [6, 12], { bladeLen: 10, colors: { metal: '#e0d8c8', metalDk: '#6a6258', hilt: '#8a3a2a' } }, { implicit: { dmgPct: 10 } });
+W('emberbrand', 6, [8, 15], { bladeLen: 11, colors: { metal: '#ffc890', metalDk: '#a04a1a', hilt: '#3a1a10' } }, { implicit: { incFire: 15 }, el: 'fire' });
+W('claymore', 10, [14, 24], { bladeLen: 15, colors: { metal: '#c0c8d8', metalDk: '#485060', hilt: '#3a2a4a' } }, { implicit: { atkSpeed: -10, area: 15 } });
+W('tempestrod', 8, [6, 14], { weapon: 'staff', colors: { staff: '#3a3a5a', orb: '#fff08a' } }, { implicit: { incStorm: 20, castSpeed: 8 }, el: 'storm' });
+W('blightstaff', 10, [6, 14], { weapon: 'staff', colors: { staff: '#3a4a2a', orb: '#9ae05a' } }, { implicit: { incVenom: 20, statusChance: 15 }, el: 'venom' });
+W('hollowrod', 12, [7, 15], { weapon: 'staff', colors: { staff: '#2a1a3a', orb: '#c890ff' } }, { implicit: { incVoid: 20, castSpeed: 8 }, el: 'void' });
+AR('ranger', 'helm', 2, 3, { hat: { style: 'cap', color: '#3a6a4a' } }, { implicit: { moveSpeed: 3 } });
+AR('cowl', 'helm', 4, 3, { hood: true, colors: { hair: '#2a2438' } }, { implicit: { dodge: 3 } });
+AR('greathelm', 'helm', 9, 11, { hat: { style: 'helmet', color: '#b8c0d0' } }, { implicit: { resAll: 4 } });
+AR('diadem', 'helm', 10, 4, { hat: { style: 'band', color: '#e8e8f0' } }, { implicit: { castSpeed: 6, ember: 10 } });
+AR('brigandine', 'chest', 6, 15, { outfit: 'coat', armor: true, sleeves: 'long' }, { colors: LEATHER, implicit: { life: 10 } });
+AR('vestments', 'chest', 7, 5, { outfit: 'robe', sleeves: 'long', colors: { trim: '#e8c040' } }, { colors: CLOTH, implicit: { incSpell: 10, ember: 10 } });
+AR('duster', 'chest', 10, 12, { outfit: 'coat', sleeves: 'long' }, { colors: LEATHER, implicit: { dodge: 4, moveSpeed: 3 } });
+AR('warplate', 'chest', 14, 28, { outfit: 'tunic', armor: true, sleeves: 'long', colors: { trim: '#c8b078' } }, { colors: CLOTH, implicit: { moveSpeed: -4, resAll: 5 } });
+AR('bracers', 'gloves', 3, 4, {}, { colors: LEATHER, lookKey: 'glove', implicit: { atkSpeed: 4 } });
+AR('silkgloves', 'gloves', 6, 2, {}, { colors: ['#e8e0f0', '#3a2a5a', '#8a2a3a', '#2a4a5a'], lookKey: 'glove', implicit: { castSpeed: 6 } });
+AR('chausses', 'legs', 3, 6, {}, { colors: METAL, lookKey: 'pants' });
+AR('leggings', 'legs', 4, 4, {}, { colors: ['#4a3a5a', '#2a3a4a', '#5a2a2a', '#2a4a3a'], lookKey: 'pants', implicit: { dodge: 2 } });
+AR('treads', 'boots', 6, 4, {}, { colors: LEATHER, lookKey: 'boot', implicit: { moveSpeed: 6 } });
+AR('shroud', 'cloak', 8, 3, { cape: { len: 9, width: 5, seg: 2.6 } }, { colors: ['#1e1e2a', '#2a1a3a', '#3a1a1a', '#1a2a2a'], lookKey: 'cape', implicit: { dodge: 3 } });
+AR('warcloak', 'cloak', 11, 6, { cape: { len: 7, width: 7, seg: 2.5 } }, { colors: CAPES, lookKey: 'cape', implicit: { life: 12 } });
+def('itemBases', 'talisman', { slot: 'amulet', name: TX('item.base.talisman.name'), minIlvl: 6, weight: 6, shape: 'talisman', gems: ['#e04a4a', '#4a8ae0', '#b070ff', '#ffb040'], implicit: { resAll: 3 } });
+def('itemBases', 'signet', { slot: 'ring', name: TX('item.base.signet.name'), minIlvl: 5, weight: 6, shape: 'signet', gems: ['#c8a040', '#b9c1cf', '#d88a5a'], implicit: { incDmg: 3 } });
 /* ---------- deep bases: new shapes keep arriving past the planned depths (grades then carry every base deeper) ---------- */
-W('moonblade', 'Moonblade', 18, [11, 19], { bladeLen: 12, colors: { metal: '#dfe8ff', metalDk: '#5a6a9a', hilt: '#c8c8e0' } }, { implicit: { crit: 3, critDmg: 15 }, weight: 12 });
-W('headsman', "Headsman's Blade", 24, [19, 31], { bladeLen: 16, colors: { metal: '#b8b0a8', metalDk: '#4a3a3a', hilt: '#3a1a1a' } }, { implicit: { incElite: 20, knockback: 30, atkSpeed: -12 }, weight: 12 });
-W('starstaff', 'Starfall Staff', 28, [11, 22], { weapon: 'staff', colors: { staff: '#2a2a4a', orb: '#fff4d0' } }, { implicit: { incSpell: 25, area: 10 }, weight: 12 });
-W('wyrmfang', 'Wyrmfang', 36, [13, 24], { bladeLen: 13, colors: { metal: '#f0e0c0', metalDk: '#8a6a4a', hilt: '#3a2a1a' } }, { implicit: { incFire: 15, incVenom: 15 }, el: 'fire', weight: 12 });
-W('glacierrod', 'Glacial Scepter', 42, [12, 23], { weapon: 'staff', colors: { staff: '#5a7aa0', orb: '#dff8ff' } }, { implicit: { incFrost: 25, statusChance: 15 }, el: 'frost', weight: 12 });
-W('sunsword', 'Sunsword', 50, [14, 26], { bladeLen: 13, colors: { metal: '#fff0b0', metalDk: '#b08a2a', hilt: '#8a2a1a' } }, { implicit: { incFire: 20, incDmg: 8 }, el: 'fire', weight: 12 });
-AR('dragonhelm', 'helm', 'Dragon Helm', 22, 14, { hat: { style: 'helmet', color: '#6a8a5a' } }, { implicit: { resAll: 6 }, weight: 12 });
-AR('hornedcrown', 'helm', 'Horned Crown', 34, 8, { hat: { style: 'crown', color: '#b890e0' } }, { implicit: { incDmg: 8, magicFind: 10 }, weight: 12 });
-AR('shadowweave', 'chest', 'Shadowweave', 26, 8, { outfit: 'robe', sleeves: 'long' }, { colors: ['#2a1a3a', '#1a2a3a', '#3a1a2a', '#1e1e2a'], implicit: { dodge: 5, incVoid: 12 }, weight: 12 });
-AR('sunplate', 'chest', 'Sunplate', 32, 34, { outfit: 'tunic', armor: true, sleeves: 'long', colors: { trim: '#ffd060' } }, { colors: CLOTH, implicit: { lifePct: 8, resFire: 10 }, weight: 12 });
-AR('scalegreaves', 'legs', 'Scaled Greaves', 28, 16, {}, { colors: METAL, lookKey: 'pants', implicit: { resAll: 5, life: 15 }, weight: 12 });
-AR('stormcloak', 'cloak', 'Stormcloak', 30, 6, { cape: { len: 9, width: 6.5, seg: 2.6 } }, { colors: ['#2a3a5a', '#3a3a4a', '#4a4a6a', '#1a2a3a'], lookKey: 'cape', implicit: { resStorm: 15, moveSpeed: 4 }, weight: 12 });
-AR('titangrips', 'gloves', 'Titan Grips', 38, 14, {}, { colors: METAL, lookKey: 'glove', implicit: { knockback: 25, armorPct: 12 }, weight: 12 });
-AR('phasewalkers', 'boots', 'Phasewalkers', 44, 9, {}, { colors: ['#3a2a5a', '#1a3a4a', '#4a2a3a'], lookKey: 'boot', implicit: { moveSpeed: 8, dodgeCd: 15 }, weight: 12 });
-def('itemBases', 'oculus', { slot: 'amulet', name: 'Oculus', minIlvl: 24, weight: 8, gems: ['#e8f0ff', '#ff4a6a', '#4affc8'], implicit: { critDmg: 15 } });
-def('itemBases', 'agesband', { slot: 'ring', name: 'Band of Ages', minIlvl: 38, weight: 8, shape: 'signet', gems: ['#e8e8f0', '#ffd84a', '#9fe8ff'], implicit: { cdr: 4 } });
+W('moonblade', 18, [11, 19], { bladeLen: 12, colors: { metal: '#dfe8ff', metalDk: '#5a6a9a', hilt: '#c8c8e0' } }, { implicit: { crit: 3, critDmg: 15 }, weight: 12 });
+W('headsman', 24, [19, 31], { bladeLen: 16, colors: { metal: '#b8b0a8', metalDk: '#4a3a3a', hilt: '#3a1a1a' } }, { implicit: { incElite: 20, knockback: 30, atkSpeed: -12 }, weight: 12 });
+W('starstaff', 28, [11, 22], { weapon: 'staff', colors: { staff: '#2a2a4a', orb: '#fff4d0' } }, { implicit: { incSpell: 25, area: 10 }, weight: 12 });
+W('wyrmfang', 36, [13, 24], { bladeLen: 13, colors: { metal: '#f0e0c0', metalDk: '#8a6a4a', hilt: '#3a2a1a' } }, { implicit: { incFire: 15, incVenom: 15 }, el: 'fire', weight: 12 });
+W('glacierrod', 42, [12, 23], { weapon: 'staff', colors: { staff: '#5a7aa0', orb: '#dff8ff' } }, { implicit: { incFrost: 25, statusChance: 15 }, el: 'frost', weight: 12 });
+W('sunsword', 50, [14, 26], { bladeLen: 13, colors: { metal: '#fff0b0', metalDk: '#b08a2a', hilt: '#8a2a1a' } }, { implicit: { incFire: 20, incDmg: 8 }, el: 'fire', weight: 12 });
+AR('dragonhelm', 'helm', 22, 14, { hat: { style: 'helmet', color: '#6a8a5a' } }, { implicit: { resAll: 6 }, weight: 12 });
+AR('hornedcrown', 'helm', 34, 8, { hat: { style: 'crown', color: '#b890e0' } }, { implicit: { incDmg: 8, magicFind: 10 }, weight: 12 });
+AR('shadowweave', 'chest', 26, 8, { outfit: 'robe', sleeves: 'long' }, { colors: ['#2a1a3a', '#1a2a3a', '#3a1a2a', '#1e1e2a'], implicit: { dodge: 5, incVoid: 12 }, weight: 12 });
+AR('sunplate', 'chest', 32, 34, { outfit: 'tunic', armor: true, sleeves: 'long', colors: { trim: '#ffd060' } }, { colors: CLOTH, implicit: { lifePct: 8, resFire: 10 }, weight: 12 });
+AR('scalegreaves', 'legs', 28, 16, {}, { colors: METAL, lookKey: 'pants', implicit: { resAll: 5, life: 15 }, weight: 12 });
+AR('stormcloak', 'cloak', 30, 6, { cape: { len: 9, width: 6.5, seg: 2.6 } }, { colors: ['#2a3a5a', '#3a3a4a', '#4a4a6a', '#1a2a3a'], lookKey: 'cape', implicit: { resStorm: 15, moveSpeed: 4 }, weight: 12 });
+AR('titangrips', 'gloves', 38, 14, {}, { colors: METAL, lookKey: 'glove', implicit: { knockback: 25, armorPct: 12 }, weight: 12 });
+AR('phasewalkers', 'boots', 44, 9, {}, { colors: ['#3a2a5a', '#1a3a4a', '#4a2a3a'], lookKey: 'boot', implicit: { moveSpeed: 8, dodgeCd: 15 }, weight: 12 });
+def('itemBases', 'oculus', { slot: 'amulet', name: TX('item.base.oculus.name'), minIlvl: 24, weight: 8, gems: ['#e8f0ff', '#ff4a6a', '#4affc8'], implicit: { critDmg: 15 } });
+def('itemBases', 'agesband', { slot: 'ring', name: TX('item.base.agesband.name'), minIlvl: 38, weight: 8, shape: 'signet', gems: ['#e8e8f0', '#ffd84a', '#9fe8ff'], implicit: { cdr: 4 } });
 
 /* ---------- helpers every power uses ---------- */
 /** a hit that came from a proc, a chain, thorns, a dot or a composed power: procs never trigger procs (no feedback loops) */
@@ -212,13 +214,13 @@ function LOT_timeStop(x, y, R, t) {
  * LEGENDARY POWERS
  * ============================================================================= */
 /* ---- skill modifiers (the contract's skill ids) ---- */
-def('powers', 'maelstrom', { name: 'Maelstrom', slots: ['weapon', 'gloves', 'amulet'], desc: 'Whirlwind drags every enemy around you into its edge. The spin of Blade Dance pulls them in too.',
+def('powers', 'maelstrom', { name: TX('item.power.maelstrom.name'), slots: ['weapon', 'gloves', 'amulet'], desc: TX('item.power.maelstrom.desc'),
   install() {
     const vortex = (h, dur, whirl) => { const f0 = FX.pull({ team: 'hero', src: h, x: h.x, y: h.y, r: 72, force: 320, dur, el: 'phys', onTick: f => { f.x = h.x; f.y = h.y; if (whirl && !(h.act && h.act.skill === 'whirlwind')) f.dur = Math.min(f.dur, f.t + .15); } }); f0.draw = null; LOT_vortex(h, dur + .15, 64, whirl ? () => h.act && h.act.skill === 'whirlwind' : null); return f0; };
     LOT_on('maelstrom', 'skill', (e, h) => { if (e.id === 'whirlwind') vortex(h, 8, true); });
     LOT_strike('maelstrom', (h, act, spec) => { if (spec.spin) { vortex(h, .5, false); P.ring(h.x, h.y, 70, 8, '#e8dcc8', .35); sfx('whoosh', { vol: .5, pitch: .7 }); } });
   } });
-def('powers', 'splinter', { name: 'Splintering', slots: ['weapon', 'gloves', 'ring'], desc: 'Ember Bolt splits into two smaller bolts when it hits, and each of those splits again.',
+def('powers', 'splinter', { name: TX('item.power.splinter.name'), slots: ['weapon', 'gloves', 'ring'], desc: TX('item.power.splinter.desc'),
   install() { LOT_on('splinter', 'hit', (e, h) => {
     if (e.src !== h || e.hit.skill !== 'ember' || (e.hit.gen || 0) >= 2) return;
     const gen = (e.hit.gen || 0) + 1, a0 = e.hit.ang !== undefined ? e.hit.ang : angTo(h, e.tgt), m = e.tgt;
@@ -226,7 +228,7 @@ def('powers', 'splinter', { name: 'Splintering', slots: ['weapon', 'gloves', 'ri
       hit: Object.assign(heroHit(h, .5, { el: 'fire', tags: ['spell', 'proj'], skill: 'ember' }), { gen, statusChance: .35 }), look: { kind: 'bolt', color: '#ffb347', core: '#fff3c4', size: 2 - gen * .4 }, light: 18 });
     P.sparks(m.x, m.y, 12, 6, a0, { color: '#ffb347', hot: '#fff3c4' }); sfx('shoot', { vol: .25, pitch: 1.6 });
   }); } });
-def('powers', 'cinderfall', { name: 'Cinderfall', slots: ['boots', 'legs'], desc: 'Every landing from a Leap (or any great height) leaves a crater of molten rock that burns enemies for 4 seconds.',
+def('powers', 'cinderfall', { name: TX('item.power.cinderfall.name'), slots: ['boots', 'legs'], desc: TX('item.power.cinderfall.desc'),
   install() {
     LOT_tick('cinderfall', (h, dt) => {
       if (h.z > 1) { h._lotPeak = Math.max(h._lotPeak || 0, h.z); return; }
@@ -239,7 +241,7 @@ def('powers', 'cinderfall', { name: 'Cinderfall', slots: ['boots', 'legs'], desc
       h._lotPeak = 0;
     });
   } });
-def('powers', 'shatterglass', { name: 'Shatterglass', slots: ['weapon', 'helm', 'amulet'], desc: 'Frost Nova shatters frozen and deeply chilled enemies for massive damage. Frozen enemies you kill burst into ice shards.',
+def('powers', 'shatterglass', { name: TX('item.power.shatterglass.name'), slots: ['weapon', 'helm', 'amulet'], desc: TX('item.power.shatterglass.desc'),
   install() {
     LOT_on('shatterglass', 'skill', (e, h) => { if (e.id !== 'frostnova') return; game.after(.2, () => eachEnemy('hero', h.x, h.y, 120, m => {
       const fr = m.st.freeze, ch = m.st.chill && m.st.chill.n >= 3; if (!fr && !ch) return;
@@ -248,7 +250,7 @@ def('powers', 'shatterglass', { name: 'Shatterglass', slots: ['weapon', 'helm', 
     LOT_on('shatterglass', 'kill', (e, h) => { const m = e.tgt; if (e.src !== h || m.team !== 'foe' || !(e.st && e.st.freeze)) return; LOT_iceBurst(m.x, m.y, 12, 16);
       for (let i = 0; i < 6; i++) FX.bolt({ team: 'hero', src: h, x: m.x, y: m.y, z: 10, ang: i / 6 * TAU + Math.random() * .4, speed: 190, life: .45, r: 3, el: 'frost', pierce: 1, tags: ['proj', 'proc'], hit: LOT_hit(h, .5, { el: 'frost', kb: 60, extra: { statusChance: .6 } }), look: LOT_SHARD, light: 16 }); });
   } });
-def('powers', 'resonant', { name: 'Resonant', slots: ['helm', 'amulet', 'ring'], desc: 'Echo and every other summon last 60% longer and shed embers that burn enemies near them.',
+def('powers', 'resonant', { name: TX('item.power.resonant.name'), slots: ['helm', 'amulet', 'ring'], desc: TX('item.power.resonant.desc'),
   install() {
     LOT_tick('resonant', (h, dt) => {
       for (const a of ED.allies) {
@@ -261,38 +263,38 @@ def('powers', 'resonant', { name: 'Resonant', slots: ['helm', 'amulet', 'ring'],
     });
     LOT_drawFx('resonant', (h, r) => { for (const a of ED.allies) if (a.x !== undefined && a.alive !== false) { const p = .5 + .5 * Math.sin(game.time * 6 + a.x); r.decal(() => { r.groundDisc(a.x, a.y, 15, '#ff5a1a', .22); r.groundRing(a.x, a.y, 15, '#ffb050', .75 + .2 * p); r.groundRing(a.x, a.y, 11 + p * 2, '#ffe070', .5); }, { emissive: .8 }); L.add(a.x, a.y, 10, 44, .6, { color: '#ff9a4a' }); } });
   } });
-def('powers', 'flicker', { name: 'Flickering', slots: ['boots', 'cloak'], desc: 'Kills reset the cooldown of Blink and refund a dodge charge (once per second).',
+def('powers', 'flicker', { name: TX('item.power.flicker.name'), slots: ['boots', 'cloak'], desc: TX('item.power.flicker.desc'),
   install() { LOT_on('flicker', 'kill', (e, h) => {
     if (e.src !== h || e.tgt.team !== 'foe' || !LOT_ready(h, 'flicker', 1)) return;
     let did = false; if (h.cds.blink > 0) { delete h.cds.blink; did = true; } if (h.dodges < h.maxDodge) { h.dodges++; did = true; }
     if (did) { P.ring(h.x, h.y, 3, 20, '#8fe3ff', .3); P.glints(h.x, h.y, 14, 5, '#bff6ff', 12); sfx('blip', { vol: .4, pitch: 1.6 }); }
   }); } });
-def('powers', 'seismic', { name: 'Seismic', slots: ['weapon', 'gloves'], desc: 'Cleave, Uppercut, Kick and Lunge tear a fissure along the ground that launches enemies.',
+def('powers', 'seismic', { name: TX('item.power.seismic.name'), slots: ['weapon', 'gloves'], desc: TX('item.power.seismic.desc'),
   install() { LOT_on('seismic', 'skill', (e, h) => {
     if (!['cleave', 'uppercut', 'kick', 'lunge'].includes(e.id)) return;
     game.after(.1, () => { if (!h.alive) return; FX.wave({ team: 'hero', src: h, x: h.x, y: h.y, ang: h.facing, speed: 240, len: 120, w: 18, el: 'phys', up: 130, hit: LOT_hit(h, .9, { kb: 90 }) }); LOT_fissure(h.x + Math.cos(h.facing) * 6, h.y + Math.sin(h.facing) * 6, h.facing, 120); shake(3); sfx('crack', { vol: .6 }); P.dust(h.x, h.y, 0, 8, { speed: 50 }); });
   }); } });
-def('powers', 'starfall', { name: 'Starfall', slots: ['helm', 'amulet'], desc: 'Meteor calls down two more meteors around the first.',
+def('powers', 'starfall', { name: TX('item.power.starfall.name'), slots: ['helm', 'amulet'], desc: TX('item.power.starfall.desc'),
   install() { LOT_on('starfall', 'skill', (e, h) => {
     if (e.id !== 'meteor') return; const tx = (e.ctx && e.ctx.tx) || h.tx || h.x, ty = (e.ctx && e.ctx.ty) || h.ty || h.y;
     for (let i = 0; i < 2; i++) { const a = Math.random() * TAU, d = 26 + Math.random() * 18; FX.meteor({ team: 'hero', src: h, x: tx + Math.cos(a) * d, y: ty + Math.sin(a) * d, r: 20, delay: 1 + i * .25, el: 'fire', size: .75, burn: 2, hit: LOT_hit(h, 1.3, { el: 'fire', tags: ['aoe', 'spell'] }) }); }
   }); } });
-def('powers', 'stormcaller', { name: "Stormcaller's", slots: ['gloves', 'ring', 'amulet'], stats: { crit: 3 }, desc: 'Critical strikes arc lightning to three nearby enemies.',
+def('powers', 'stormcaller', { name: TX('item.power.stormcaller.name'), slots: ['gloves', 'ring', 'amulet'], stats: { crit: 3 }, desc: TX('item.power.stormcaller.desc'),
   install() { LOT_on('stormcaller', 'hit', (e, h) => {
     if (e.src !== h || !e.hit.crit || LOT_isProc(e.hit) || !LOT_ready(h, 'storm', .12)) return;
     FX.chain({ team: 'hero', src: h, from: e.tgt, hops: 3, range: 75, el: 'storm', set: new Set([e.tgt]), hit: LOT_hit(h, .6, { el: 'storm', tags: ['spell'] }) });
   }); } });
-def('powers', 'bladesinger', { name: 'Bladesinger', slots: ['weapon', 'gloves', 'cloak'], desc: 'The spin of Blade Dance flings a ring of blades. Blade Throw and Bladestorm fire two extra blades.',
+def('powers', 'bladesinger', { name: TX('item.power.bladesinger.name'), slots: ['weapon', 'gloves', 'cloak'], desc: TX('item.power.bladesinger.desc'),
   install() {
     LOT_on('bladesinger', 'skill', (e, h) => { if (e.id === 'bladethrow' || e.id === 'bladestorm') game.after(.08, () => LOT_blades(h, h.x, h.y, 12, [h.aim - .35, h.aim + .35], { scale: .7, speed: 260, life: .7 })); });
     LOT_strike('bladesinger', (h, act, spec) => { if (!spec.spin) return; const n = 8; LOT_blades(h, h.x, h.y, 11, Array.from({ length: n }, (_, i) => i / n * TAU + h.facing), { scale: .45, speed: 210, life: .5 }); sfx('slash2', { vol: .5 }); });
   } });
-def('powers', 'rallying', { name: 'Rallying', slots: ['helm', 'chest', 'amulet'], desc: 'Warcry also heals 20% of your life and grants 30% attack and cast speed for 6 seconds.',
+def('powers', 'rallying', { name: TX('item.power.rallying.name'), slots: ['helm', 'chest', 'amulet'], desc: TX('item.power.rallying.desc'),
   install() { LOT_on('rallying', 'skill', (e, h) => {
     if (e.id !== 'warcry') return; const heal = h.maxHp * .2; h.hp = Math.min(h.maxHp, h.hp + heal);
-    LOT_buff(h, 'rally', 'Rallied', '#ffd36a', 6, { atkSpeed: 30, castSpeed: 30 }); P.ring(h.x, h.y, 4, 54, '#ffd36a', .5); P.glints(h.x, h.y, 16, 12, '#ffe070', 20); P.text(h.x, h.y, 34, '+' + fmt(heal), '#8aff8a');
+    LOT_buff(h, 'rally', TX('item.power.rallying.buff'), '#ffd36a', 6, { atkSpeed: 30, castSpeed: 30 }); P.ring(h.x, h.y, 4, 54, '#ffd36a', .5); P.glints(h.x, h.y, 16, 12, '#ffe070', 20); P.text(h.x, h.y, 34, '+' + fmt(heal), '#8aff8a');
   }); } });
-def('powers', 'ninepins', { name: 'Ninepins', slots: ['gloves', 'boots', 'legs'], desc: 'Enemies you knock back hard become missiles that crash into the enemies behind them.',
+def('powers', 'ninepins', { name: TX('item.power.ninepins.name'), slots: ['gloves', 'boots', 'legs'], desc: TX('item.power.ninepins.desc'),
   install() {
     const flying = new Set();
     LOT_on('ninepins', 'hit', (e, h) => { const m = e.tgt; if (e.src !== h || m.team !== 'foe' || m.boss || (e.hit.kb || 0) < 110 || LOT_isProc(e.hit)) return; m._lotPin = { t: .5, set: new Set([m]), amt: LOT_hit(h, .7).amount }; flying.add(m); });
@@ -309,7 +311,7 @@ def('powers', 'ninepins', { name: 'Ninepins', slots: ['gloves', 'boots', 'legs']
       }
     });
   } });
-def('powers', 'skyfall', { name: 'Skyfall', slots: ['weapon', 'gloves', 'helm', 'legs'], desc: 'Enemies you launch into the air take 50% more damage and crash down with a shockwave.',
+def('powers', 'skyfall', { name: TX('item.power.skyfall.name'), slots: ['weapon', 'gloves', 'helm', 'legs'], desc: TX('item.power.skyfall.desc'),
   install() {
     const up = new Set();
     LOT_on('skyfall', 'hit', (e, h) => { const m = e.tgt; if (e.src !== h || m.team !== 'foe' || !m.alive) return; if (m.air || m.z > 3) { if (!LOT_isProc(e.hit)) { m.hp -= e.dmg * .5; P.impact(m.x, m.y, m.z + 12, 5, '#bff6ff'); } up.add(m); } });
@@ -317,45 +319,45 @@ def('powers', 'skyfall', { name: 'Skyfall', slots: ['weapon', 'gloves', 'helm', 
   } });
 
 /* ---- general powers ---- */
-def('powers', 'bramble', { name: 'Bramblewoven', slots: ['chest', 'legs', 'cloak'], stats: { thorns: 6 }, desc: 'When struck, a nova of iron thorns bursts from you (once per second). It deals triple your thorns damage.',
+def('powers', 'bramble', { name: TX('item.power.bramble.name'), slots: ['chest', 'legs', 'cloak'], stats: { thorns: 6 }, desc: TX('item.power.bramble.desc'),
   install() { LOT_on('bramble', 'hurt', (e, h) => {
     if (e.tgt !== h || !LOT_ready(h, 'bramble', 1)) return;
     const amt = (h.stats.thorns || 0) * 3 + LOT_hit(h, .5).amount;
     FX.nova({ team: 'hero', src: h, x: h.x, y: h.y, r0: 4, r1: 46, dur: .3, el: 'phys', color: '#c8b890', tags: ['aoe', 'proc', 'thorns'], hit: { src: h, amount: amt, el: 'phys', kb: 150, proc: true, statusChance: .5, status: 'bleed', statusPower: amt * .3 } });
     LOT_spikes(h.x, h.y, 34, '#a89870', 14); sfx('crack', { vol: .5, pitch: .8 });
   }); } });
-def('powers', 'phoenix', { name: 'Phoenix', slots: ['amulet', 'ring', 'chest'], desc: 'Drinking a potion bursts into flame around you and grants 25% more damage and 15% movement speed for 8 seconds.',
+def('powers', 'phoenix', { name: TX('item.power.phoenix.name'), slots: ['amulet', 'ring', 'chest'], desc: TX('item.power.phoenix.desc'),
   install() {
     LOT_on('phoenix', 'potion', (e, h) => {   // drinkPotion's own event
-      LOT_buff(h, 'phoenix', 'Phoenix', '#ff8a3a', 8, { moreDmg: 25, moveSpeed: 15 });
+      LOT_buff(h, 'phoenix', TX('item.power.phoenix.buff'), '#ff8a3a', 8, { moreDmg: 25, moveSpeed: 15 });
       FX.nova({ team: 'hero', src: h, x: h.x, y: h.y, r0: 6, r1: 48, dur: .3, el: 'fire', tags: ['aoe', 'proc'], hit: LOT_hit(h, 1.1, { el: 'fire', kb: 160, extra: { statusChance: .8 } }) });
       for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; P.fire(h.x + Math.cos(a) * 14, h.y + Math.sin(a) * 14, 4, 1, { size: 4, speed: 30 }); }
       game.flash('#ffb050', .12, .3); sfx('explode', { vol: .5 }); shake(3);
     });
     LOT_tick('phoenix', h => { if (h.buffs.some(b => b.id === 'phoenix') && Math.random() < .35) P.add({ kind: 'ember', x: h.x + (Math.random() - .5) * 10, y: h.y + (Math.random() - .5) * 10, z: 4 + Math.random() * 18, vz: 30, max: .7, color: '#ff8a3a' }); });
   } });
-def('powers', 'dancer', { name: "Dancer's", slots: ['boots', 'cloak', 'gloves'], desc: 'Dodging throws a fan of five spinning blades where you aim.',
+def('powers', 'dancer', { name: TX('item.power.dancer.name'), slots: ['boots', 'cloak', 'gloves'], desc: TX('item.power.dancer.desc'),
   install() { LOT_on('dancer', 'dodge', (e, h) => { const a = h.aim; LOT_blades(h, h.x, h.y, 10, [-.5, -.25, 0, .25, .5].map(k => a + k), { scale: .5, speed: 270, life: .55 }); sfx('slash2', { vol: .45 }); }); } });
-def('powers', 'midas', { name: 'Midas', slots: ['ring', 'amulet', 'gloves'], stats: { goldFind: 30 }, desc: 'Picking up gold heals 3% of your life.',
+def('powers', 'midas', { name: TX('item.power.midas.name'), slots: ['ring', 'amulet', 'gloves'], stats: { goldFind: 30 }, desc: TX('item.power.midas.desc'),
   install() { LOT_on('midas', 'gold', (e, h) => {
     const heal = h.maxHp * .03; h.hp = Math.min(h.maxHp, h.hp + heal); P.glints(h.x, h.y, 16, 3, '#ffd23a', 12);
     if (LOT_ready(h, 'midasTxt', .4)) P.text(h.x + 6, h.y, 24, '+' + fmt(heal), '#8aff8a');
   }); } });
-def('powers', 'frenzy', { name: 'Bloodfrenzied', slots: ['helm', 'amulet', 'gloves'], desc: 'Kills extend your other buffs by a second and stack Frenzy: +4% attack speed and +1% movement speed each, up to 10.',
+def('powers', 'frenzy', { name: TX('item.power.frenzy.name'), slots: ['helm', 'amulet', 'gloves'], desc: TX('item.power.frenzy.desc'),
   install() { LOT_on('frenzy', 'kill', (e, h) => {
     if (e.src !== h || e.tgt.team !== 'foe') return;
     for (const b of h.buffs) if (b.id !== 'frenzy') { b._lotMax = b._lotMax || b.t * 2 + 2; b.t = Math.min(b.t + 1, b._lotMax); }
-    const f = h.buffs.find(b => b.id === 'frenzy'), n = Math.min(10, (f ? f.n : 0) + 1), b = LOT_buff(h, 'frenzy', 'Frenzy ' + n, '#ff5a5a', 4, { atkSpeed: 4 * n, moveSpeed: n }); b.n = n;
+    const f = h.buffs.find(b => b.id === 'frenzy'), n = Math.min(10, (f ? f.n : 0) + 1), b = LOT_buff(h, 'frenzy', TX('item.power.frenzy.buff', { stacks: n }), '#ff5a5a', 4, { atkSpeed: 4 * n, moveSpeed: n }); b.n = n;
     P.glints(h.x, h.y, 20, 2, '#ff5a5a', 10);
   }); } });
-def('powers', 'hoarder', { name: "Hoarder's", slots: ['helm', 'ring', 'amulet'], stats: { magicFind: 15 }, desc: 'Elites and bosses drop an extra item of higher rarity and burst into a shower of gold.',
+def('powers', 'hoarder', { name: TX('item.power.hoarder.name'), slots: ['helm', 'ring', 'amulet'], stats: { magicFind: 15 }, desc: TX('item.power.hoarder.desc'),
   install() { LOT_on('hoarder', 'kill', (e, h) => {
     const m = e.tgt; if (m.team !== 'foe' || !m.elite || m.noLoot) return; const d = m.level || ED.depth || 1;
     dropLoot('item', m.x, m.y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d, rnd, (h.stats.magicFind || 0) + 150, .6) }) });
     const n = Math.max(1, Math.round(6 * SCALE.gold(d) * (1 + (h.stats.goldFind || 0) / 100))); for (let i = 0; i < 5; i++) dropLoot('gold', m.x, m.y, { n: Math.ceil(n / 2) });
     P.glints(m.x, m.y, 16, 14, '#ffd23a', 26); sfx('coin', { vol: .6, pitch: .8 });
   }); } });
-def('powers', 'rimeguard', { name: 'Rimeguard', slots: ['chest', 'amulet', 'cloak'], desc: 'When your life drops below 35%, you encase yourself in ice: immune for 2 seconds, 20% of your life restored and every enemy nearby frozen solid (once every 30 seconds).',
+def('powers', 'rimeguard', { name: TX('item.power.rimeguard.name'), slots: ['chest', 'amulet', 'cloak'], desc: TX('item.power.rimeguard.desc'),
   install() { LOT_on('rimeguard', 'hurt', (e, h) => {
     if (e.tgt !== h || h.hp > h.maxHp * .35 || h.hp <= 0 || !LOT_ready(h, 'rime', 30)) return;
     h.inv = Math.max(h.inv, 2); h.hp = Math.min(h.maxHp, h.hp + h.maxHp * .2); LOT_timeStop(h.x, h.y, 70, 2.5); LOT_iceBurst(h.x, h.y, 14, 18);
@@ -369,15 +371,15 @@ def('powers', 'rimeguard', { name: 'Rimeguard', slots: ['chest', 'amulet', 'cloa
       }, { emissive: true, bias: .8 });
       L.add(h.x, h.y, 16, 60, .7 * a, { color: '#9fe8ff' });
     });
-    notify('RIMEGUARD', '#9fe8ff', 1.5);
+    notify(CAPS(TX('item.power.rimeguard.name')), '#9fe8ff', 1.5);
   }); } });
-def('powers', 'soulfire', { name: 'Soulfire', slots: ['helm', 'weapon', 'amulet'], desc: 'Enemies you kill release a soul flame that seeks out another enemy.',
+def('powers', 'soulfire', { name: TX('item.power.soulfire.name'), slots: ['helm', 'weapon', 'amulet'], desc: TX('item.power.soulfire.desc'),
   install() { LOT_on('soulfire', 'kill', (e, h) => {
     const m = e.tgt; if (e.src !== h || m.team !== 'foe' || (LOT_isProc(e.hit) && Math.random() < .4) || !LOT_ready(h, 'soul', .08)) return;
     FX.bolt({ team: 'hero', src: h, x: m.x, y: m.y, z: 14, ang: Math.random() * TAU, speed: 115, life: 2.2, r: 4, el: 'void', home: 7, tags: ['proj', 'proc'], hit: LOT_hit(h, .8, { el: 'void', tags: ['spell', 'proj'] }), look: { kind: 'orb', color: '#b070ff', core: '#ecd8ff', size: 1.8 }, light: 30 });
     P.add({ kind: 'ember', x: m.x, y: m.y, z: 16, vz: 30, max: .6, color: '#c890ff' });
   }); } });
-def('powers', 'conduit', { name: 'Conduit', slots: ['helm', 'amulet', 'weapon'], desc: 'Every 80 Ember you spend calls a meteor down on the nearest enemy.',
+def('powers', 'conduit', { name: TX('item.power.conduit.name'), slots: ['helm', 'amulet', 'weapon'], desc: TX('item.power.conduit.desc'),
   install() { LOT_on('conduit', 'skill', (e, h) => {
     const S = REG.skills[e.id]; if (!S) return; h._lotSpent = (h._lotSpent || 0) + skillCost(h, S);
     while (h._lotSpent >= 80) {
@@ -387,20 +389,20 @@ def('powers', 'conduit', { name: 'Conduit', slots: ['helm', 'amulet', 'weapon'],
       P.glints(h.x, h.y, 24, 6, '#ffb050', 10);
     }
   }); } });
-def('powers', 'riftwalker', { name: "Riftwalker's", slots: ['boots', 'cloak'], desc: 'A perfect dodge stops time around you: every enemy nearby is frozen for 2.5 seconds.',
+def('powers', 'riftwalker', { name: TX('item.power.riftwalker.name'), slots: ['boots', 'cloak'], desc: TX('item.power.riftwalker.desc'),
   install() { LOT_on('riftwalker', 'perfectDodge', (e, h) => LOT_timeStop(h.x, h.y, 84, 2.5)); } });
-def('powers', 'executioner', { name: "Executioner's", slots: ['weapon', 'gloves'], desc: 'Your hits execute enemies below 15% life (not bosses) in a spray of blood.',
+def('powers', 'executioner', { name: TX('item.power.executioner.name'), slots: ['weapon', 'gloves'], desc: TX('item.power.executioner.desc'),
   install() { LOT_on('executioner', 'hit', (e, h) => {
     const m = e.tgt; if (e.src !== h || m.team !== 'foe' || m.boss || !m.alive || m.hp <= 0 || m.hp > m.maxHp * .15 || LOT_isProc(e.hit)) return;
     killUnit(m, { src: h, amount: m.hp, el: 'phys', tags: ['execute'], ang: angTo(h, m) });
-    P.bits(m.x, m.y, 14, 14, ['#c82a2a', '#8a1a1a', '#ff5a5a']); P.impact(m.x, m.y, 14, 9, '#ff5a5a'); P.text(m.x, m.y, (m.head || 24) + 8, 'EXECUTED', '#ff5a5a');
+    P.bits(m.x, m.y, 14, 14, ['#c82a2a', '#8a1a1a', '#ff5a5a']); P.impact(m.x, m.y, 14, 9, '#ff5a5a'); P.text(m.x, m.y, (m.head || 24) + 8, CAPS(TX('item.power.executioner.executed')), '#ff5a5a');
     FX.visual(.3, (r, u) => r.queue(m.x, m.y, 12, g => {
       const [x, y] = r.w(m.x, m.y, 12), L0 = 10 * (r.view.zoom || 1) * Math.min(1, u * 5), a = 1 - u;
       px.glow(g, 1); px.blend(g, a, 'normal', () => { px.line(g, x - L0, y - L0 * .7, x + L0, y + L0 * .7, '#ff3a3a', 2); px.line(g, x + L0, y - L0 * .7, x - L0, y + L0 * .7, '#ff3a3a', 2); px.line(g, x - L0, y - L0 * .7, x + L0, y + L0 * .7, '#ffd0d0'); });
     }, { emissive: true, bias: .5 }));
     game.freeze(.05); shake(3); sfx('slash2', { vol: .6 });
   }); } });
-def('powers', 'emberwheel', { name: 'Emberwheel', slots: ['cloak', 'amulet', 'chest'], desc: 'Three ember blades orbit you, burning everything they cut.',
+def('powers', 'emberwheel', { name: TX('item.power.emberwheel.name'), slots: ['cloak', 'amulet', 'chest'], desc: TX('item.power.emberwheel.desc'),
   install() {
     const next = new WeakMap(), R0 = 22, spot = (h, i) => { const a = (h._lotWheel || 0) + i * TAU / 3; return [h.x + Math.cos(a) * R0, h.y + Math.sin(a) * R0, h.z + 11 + Math.sin(game.time * 3 + i * 2) * 1.5, a]; };
     LOT_tick('emberwheel', (h, dt) => {
@@ -424,7 +426,7 @@ def('powers', 'emberwheel', { name: 'Emberwheel', slots: ['cloak', 'amulet', 'ch
       }
     });
   } });
-def('powers', 'galeblade', { name: 'Galeblade', slots: ['weapon', 'gloves'], desc: 'Every melee strike looses a crescent of cutting wind that flies through enemies.',
+def('powers', 'galeblade', { name: TX('item.power.galeblade.name'), slots: ['weapon', 'gloves'], desc: TX('item.power.galeblade.desc'),
   install() { LOT_strike('galeblade', (h, act) => {
     if (!LOT_isMelee(act) || !LOT_ready(h, 'gale', .12)) return; const a = h.facing;
     FX.bolt({ team: 'hero', src: h, x: h.x + Math.cos(a) * 8, y: h.y + Math.sin(a) * 8, z: 10, ang: a, speed: 270, life: .45, r: 7, pierce: 99, el: 'phys', tags: ['proj', 'proc'], hit: LOT_hit(h, .55, { kb: 80 }), look: LOT_CRESCENT, light: 20 });
@@ -452,14 +454,14 @@ function LOT_rift(x, y, dur) {
     L.add(x, y, 16, 50, .7 * Math.min(1, open), { color: '#b070ff' });
   });
 }
-def('powers', 'riftblade', { name: 'Riftrending', slots: ['weapon', 'gloves'], minIlvl: 22, desc: 'Every fifth strike tears a rift in the air ahead of you: it drags enemies in, then snaps shut for 250% weapon damage as void.',
+def('powers', 'riftblade', { name: TX('item.power.riftblade.name'), slots: ['weapon', 'gloves'], minIlvl: 22, desc: TX('item.power.riftblade.desc'),
   install() { LOT_strike('riftblade', (h, act) => {
     if ((h._lotRift = (h._lotRift || 0) + 1) % 5 || LOT_town()) return;
     const a = h.facing, x = h.x + Math.cos(a) * 26, y = h.y + Math.sin(a) * 26, L0 = ED.L;
     LOT_rift(x, y, .75); const f = FX.pull({ team: 'hero', src: h, x, y, r: 48, force: 300, dur: .55, el: 'void' }); f.draw = null; sfx('whoosh', { vol: .5, pitch: .5 });
     game.after(.55, () => { if (ED.L !== L0 || !h.alive) return; FX.nova({ team: 'hero', src: h, x, y, r0: 3, r1: 30, dur: .2, el: 'void', tags: ['aoe', 'proc'], hit: LOT_hit(h, 2.5, { el: 'void', kb: 170, tags: ['aoe'] }) }); elBurst(x, y, 14, 'void', 18); P.ring(x, y, 12, 28, '#ecd8ff', .3); game.freeze(.04); shake(3); sfx('explode', { vol: .45, pitch: 1.5 }); });
   }); } });
-def('powers', 'tempest', { name: 'Stormcrowned', slots: ['helm', 'amulet'], minIlvl: 32, desc: 'A storm cloud follows you. While your Ember is above half, it strikes an enemy near you with lightning every 0.8 seconds for 120% weapon damage.',
+def('powers', 'tempest', { name: TX('item.power.tempest.name'), slots: ['helm', 'amulet'], minIlvl: 32, desc: TX('item.power.tempest.desc'),
   install() {
     const cloud = h => [h.x - 2, h.y - 2, h.z + 38 + Math.sin(game.time * 1.7) * 1.2];   // bobbing a hand above his head
     LOT_tick('tempest', (h, dt) => {
@@ -489,12 +491,12 @@ def('powers', 'tempest', { name: 'Stormcrowned', slots: ['helm', 'amulet'], minI
   } });
 
 /* ---- unique-only powers (slots: [] keeps them off random legendaries) ---- */
-def('powers', 'firstblade', { name: 'The First Blade', noun: true, slots: [], desc: "Blade Dance's spin looses the Proving Grounds' ring of cutting steel, and every Blade Dance kill restores 4 Ember.",
+def('powers', 'firstblade', { name: TX('item.power.firstblade.name'), noun: true, slots: [], desc: TX('item.power.firstblade.desc'),
   install() {
     LOT_strike('firstblade', (h, act, spec) => { if (!spec.spin || act.skill !== 'blade') return; LOT_blades(h, h.x, h.y, 11, Array.from({ length: 6 }, (_, i) => i / 6 * TAU + h.facing + .26), { scale: .6, speed: 230, life: .55, color: '#8fe0f2' }); P.ring(h.x, h.y, 6, 44, '#8fe0f2', .35); });
     LOT_on('firstblade', 'kill', (e, h) => { if (e.src === h && e.hit.skill === 'blade') { h.ember = Math.min(h.maxEmber, h.ember + 4); if (LOT_ready(h, 'fbGlint', .2)) P.glints(h.x, h.y, 16, 2, '#8fe0f2', 8); } });
   } });
-def('powers', 'emberheart', { name: 'Emberheart', noun: true, slots: [], desc: 'Every 4 seconds your heart beats fire: a burning pulse around you. Fire damage you deal heals you for 2% of it.',
+def('powers', 'emberheart', { name: TX('item.power.emberheart.name'), noun: true, slots: [], desc: TX('item.power.emberheart.desc'),
   install() {
     LOT_tick('emberheart', (h, dt) => {
       h._lotBeat = (h._lotBeat || 0) + dt; if (h._lotBeat < 4 || LOT_town()) return; h._lotBeat = 0;
@@ -508,7 +510,7 @@ def('powers', 'emberheart', { name: 'Emberheart', noun: true, slots: [], desc: '
       L.add(c[0], c[1], c[2], 30 + pul * 24, .35 + pul * .4, { color: '#ff8a3a' });
     });
   } });
-def('powers', 'deepcrown', { name: 'Crown of the Deep', noun: true, slots: [], desc: 'You grow stronger the deeper you have been: +2% damage and +1% life for every depth you have reached (up to depth 50).',
+def('powers', 'deepcrown', { name: TX('item.power.deepcrown.name'), noun: true, slots: [], desc: TX('item.power.deepcrown.desc'),
   install() {
     LOT_drawFx('deepcrown', (h, r) => {
       const hd = h.rig.head(), t = game.time;
@@ -520,12 +522,12 @@ def('powers', 'deepcrown', { name: 'Crown of the Deep', noun: true, slots: [], d
     });
   } });
 statSource((h, add) => { if (!hasPower(h, 'deepcrown')) return; const d = Math.min(50, h.maxDepth || 1); add('incDmg', 2 * d); add('lifePct', d); });
-def('powers', 'warden', { name: "The Warden's Ward", noun: true, slots: [], desc: 'Stand your ground for half a second to raise a ward: +100% armor, +20% all resistances, and enemies that strike you are hurled back.',
+def('powers', 'warden', { name: TX('item.power.warden.name'), noun: true, slots: [], desc: TX('item.power.warden.desc'),
   install() {
     LOT_tick('warden', (h, dt) => {
       h._lotStill = Math.hypot(h.vx, h.vy) < 10 && h.dodgeT <= 0 ? (h._lotStill || 0) + dt : 0;
       const on = h.buffs.some(b => b.id === 'ward');
-      if (h._lotStill > .5 && !on) { LOT_buff(h, 'ward', 'Ward', '#e8c860', 9999, { armorPct: 100, resAll: 20 }); P.ring(h.x, h.y, 22, 6, '#e8c860', .3); sfx('chime', { vol: .35 }); }
+      if (h._lotStill > .5 && !on) { LOT_buff(h, 'ward', TX('item.power.warden.buff'), '#e8c860', 9999, { armorPct: 100, resAll: 20 }); P.ring(h.x, h.y, 22, 6, '#e8c860', .3); sfx('chime', { vol: .35 }); }
       else if (h._lotStill <= .5 && on) { h.buffs = h.buffs.filter(b => b.id !== 'ward'); computeStats(h); }
     });
     LOT_on('warden', 'hurt', (e, h) => { const m = e.hit && e.hit.src; if (!h.buffs.some(b => b.id === 'ward') || !m || m.team !== 'foe' || !m.alive || m.boss) return; knock(m, angTo(h, m), 260, 40); m.kbT = .3; P.impact(m.x, m.y, 12, 7, '#e8c860'); sfx('clang', { vol: .4 }); });
@@ -538,12 +540,12 @@ def('powers', 'warden', { name: "The Warden's Ward", noun: true, slots: [], desc
       L.add(h.x, h.y, 6, 44, .45, { color: '#e8c860' });
     });
   } });
-def('powers', 'stormglass', { name: 'Stormglass', noun: true, slots: [], desc: 'Your spells arc lightning to two nearby enemies.',
+def('powers', 'stormglass', { name: TX('item.power.stormglass.name'), noun: true, slots: [], desc: TX('item.power.stormglass.desc'),
   install() { LOT_on('stormglass', 'hit', (e, h) => {
     if (e.src !== h || !(e.hit.tags || []).includes('spell') || LOT_isProc(e.hit) || !LOT_ready(h, 'sglass', .1)) return;
     FX.chain({ team: 'hero', src: h, from: e.tgt, hops: 2, range: 70, el: 'storm', set: new Set([e.tgt]), hit: LOT_hit(h, .5, { el: 'storm', tags: ['spell'] }) });
   }); } });
-def('powers', 'broodfang', { name: "The Broodmother's Bite", noun: true, slots: [], desc: 'Poisoned enemies you kill burst into a venom cloud and spit three seeking globs.',
+def('powers', 'broodfang', { name: TX('item.power.broodfang.name'), noun: true, slots: [], desc: TX('item.power.broodfang.desc'),
   install() {
     LOT_on('broodfang', 'kill', (e, h) => {   // poisoned when it died (e.st), or killed by his venom
       const m = e.tgt; if (m.team !== 'foe' || e.src !== h || !((e.st && e.st.poison) || (e.hit && e.hit.el === 'venom'))) return;
@@ -552,7 +554,7 @@ def('powers', 'broodfang', { name: "The Broodmother's Bite", noun: true, slots: 
       elBurst(m.x, m.y, 8, 'venom', 12); sfx('bloop', { vol: .5 });
     });
   } });
-def('powers', 'ouroboros', { name: 'The Endless Coil', noun: true, slots: [], desc: 'Every kill shortens all your cooldowns by 0.4 seconds.',
+def('powers', 'ouroboros', { name: TX('item.power.ouroboros.name'), noun: true, slots: [], desc: TX('item.power.ouroboros.desc'),
   install() { LOT_on('ouroboros', 'kill', (e, h) => {
     if (e.src !== h || e.tgt.team !== 'foe') return; let any = false;
     for (const k in h.cds) { h.cds[k] -= .4; any = true; }
@@ -563,69 +565,69 @@ def('powers', 'ouroboros', { name: 'The Endless Coil', noun: true, slots: [], de
  * UNIQUES: fixed stats, a power, a look that changes the rig, and flavor
  * ============================================================================= */
 const LOT_STRESS_SMEAR = ['#ffffff', '#dff8ff', '#8fe0f2', '#4bb1d4'];
-def('uniques', 'firstblade', { name: 'The First Blade', base: 'longsword', power: 'firstblade', minIlvl: 1,
+def('uniques', 'firstblade', { name: TX('item.unique.firstblade.name'), base: 'longsword', power: 'firstblade', minIlvl: 1,
   stats: [['dmgPct', 45], ['atkSpeed', 12], ['crit', 4], ['rank:blade', 2]],
   look: { bladeLen: 13, colors: { metal: '#e4f0f8', metalDk: '#7f93ab', hilt: '#e8b04e' }, smear: LOT_STRESS_SMEAR, glow: '#8fe0f2' },
-  flavor: '"It cut down ten thousand in the Proving Grounds, and it remembers every one."' });
-def('uniques', 'emberheart', { name: 'Emberheart', base: 'plate', power: 'emberheart', minIlvl: 4,
+  flavor: TX('item.unique.firstblade.flavor') });
+def('uniques', 'emberheart', { name: TX('item.unique.emberheart.name'), base: 'plate', power: 'emberheart', minIlvl: 4,
   stats: [['life', 30], ['incFire', 30], ['resFire', 25], ['lifeRegen', 1.5]],
   look: { outfit: 'tunic', armor: true, sleeves: 'long', colors: { cloth: '#6a1c1a', metal: '#4a3a44', trim: '#ffb040' } },
-  flavor: '"Forged around a coal from the first hearth of Emberhold. It has never gone out."' });
-def('uniques', 'deepcrown', { name: 'Crown of the Deep', base: 'crown', power: 'deepcrown', minIlvl: 8,
+  flavor: TX('item.unique.emberheart.flavor') });
+def('uniques', 'deepcrown', { name: TX('item.unique.deepcrown.name'), base: 'crown', power: 'deepcrown', minIlvl: 8,
   stats: [['magicFind', 25], ['allSkills', 1], ['ember', 20]],
   look: { hat: { style: 'crown', color: '#5ae0c8' }, eyeGlow: '#8ff0e0' },
-  flavor: '"Worn by the first king who went down. He is still down there."' });
-def('uniques', 'warden', { name: "The Warden's Mantle", base: 'longcape', power: 'warden', minIlvl: 3,
+  flavor: TX('item.unique.deepcrown.flavor') });
+def('uniques', 'warden', { name: TX('item.unique.warden.name'), base: 'longcape', power: 'warden', minIlvl: 3,
   stats: [['armorPct', 30], ['resAll', 10], ['life', 20]],
   look: { cape: { len: 9, width: 7, seg: 2.6 }, colors: { cape: '#1e2a5a', capeIn: '#0e1430', trim: '#e8c860' } },
-  flavor: '"Ilsa\'s mother stood at the waystone for forty years. Nothing came up."' });
-def('uniques', 'ashwalker', { name: 'Ashwalker Treads', base: 'boots', power: 'cindertrail', minIlvl: 2,
+  flavor: TX('item.unique.warden.flavor') });
+def('uniques', 'ashwalker', { name: TX('item.unique.ashwalker.name'), base: 'boots', power: 'cindertrail', minIlvl: 2,
   stats: [['moveSpeed', 15], ['resFire', 15], ['dodge', 4]],
   look: { colors: { boot: '#2a1a1a' } },
-  flavor: '"The soles are still warm. They always will be."' });
-def('uniques', 'stormglass', { name: 'Stormglass Rod', base: 'staff', power: 'stormglass', minIlvl: 6, el: 'storm',
+  flavor: TX('item.unique.ashwalker.flavor') });
+def('uniques', 'stormglass', { name: TX('item.unique.stormglass.name'), base: 'staff', power: 'stormglass', minIlvl: 6, el: 'storm',
   stats: [['incStorm', 40], ['castSpeed', 15], ['chains', 1]],
   look: { weapon: 'staff', colors: { staff: '#2a2a4a', orb: '#fff4a0' }, glow: '#fff08a' },
-  flavor: '"A shard of the Stormglass Mines, still humming with the storm that made it."' });
-def('uniques', 'broodfang', { name: "Broodmother's Fang", base: 'fang', power: 'broodfang', minIlvl: 9, el: 'venom',
+  flavor: TX('item.unique.stormglass.flavor') });
+def('uniques', 'broodfang', { name: TX('item.unique.broodfang.name'), base: 'fang', power: 'broodfang', minIlvl: 9, el: 'venom',
   stats: [['incVenom', 35], ['atkSpeed', 15], ['statusChance', 30]],
   look: { bladeLen: 9, colors: { metal: '#b8f070', metalDk: '#2a5a10', hilt: '#1a2a10' }, smear: ['#f0ffe0', '#c8f090', '#8ae04a', '#3a8a2a'], glow: '#8ae04a' },
-  flavor: '"Pulled from her jaw while she still twitched. It still drips."' });
-def('uniques', 'hollowmask', { name: 'Mask of the Hollow', base: 'hood', power: 'soulfire', minIlvl: 5,
+  flavor: TX('item.unique.broodfang.flavor') });
+def('uniques', 'hollowmask', { name: TX('item.unique.hollowmask.name'), base: 'hood', power: 'soulfire', minIlvl: 5,
   stats: [['incVoid', 30], ['lifeOnKill', 6], ['crit', 4]],
   look: { hood: true, eyeGlow: '#c890ff', colors: { hair: '#1a1024' } },
-  flavor: '"Behind it there is no face. Only the hunger that wore one."' });
-def('uniques', 'titan', { name: 'Gauntlets of the Titan', base: 'gauntlets', power: 'ninepins', minIlvl: 5,
+  flavor: TX('item.unique.hollowmask.flavor') });
+def('uniques', 'titan', { name: TX('item.unique.titan.name'), base: 'gauntlets', power: 'ninepins', minIlvl: 5,
   stats: [['knockback', 60], ['dmgPct', 25], ['armor', 10]],
   look: { colors: { glove: '#d8b048' } },
-  flavor: '"Too heavy to lift a cup. Just right for lifting a knight."' });
-def('uniques', 'coil', { name: 'The Ouroboros Coil', base: 'ring', power: 'ouroboros', minIlvl: 7, gem: '#5ae07a',
+  flavor: TX('item.unique.titan.flavor') });
+def('uniques', 'coil', { name: TX('item.unique.coil.name'), base: 'ring', power: 'ouroboros', minIlvl: 7, gem: '#5ae07a',
   stats: [['cdr', 10], ['emberRegen', 2]],
-  flavor: '"The serpent has been eating its tail since before the deep had a bottom."' });
-def('uniques', 'deeptear', { name: 'Tear of the Deep', base: 'amulet', power: 'rimeguard', minIlvl: 6, gem: '#9fe8ff',
+  flavor: TX('item.unique.coil.flavor') });
+def('uniques', 'deeptear', { name: TX('item.unique.deeptear.name'), base: 'amulet', power: 'rimeguard', minIlvl: 6, gem: '#9fe8ff',
   stats: [['resFrost', 25], ['life', 30], ['incFrost', 25]],
-  flavor: '"Wept by something vast, very far down, and frozen before it hit the floor."' });
-def('uniques', 'frostbrand', { name: 'Frostbrand', base: 'runeblade', power: 'shatterglass', minIlvl: 10, el: 'frost',
+  flavor: TX('item.unique.deeptear.flavor') });
+def('uniques', 'frostbrand', { name: TX('item.unique.frostbrand.name'), base: 'runeblade', power: 'shatterglass', minIlvl: 10, el: 'frost',
   stats: [['incFrost', 40], ['statusChance', 25], ['dmgPct', 30], ['crit', 3]],
   look: { bladeLen: 12, colors: { metal: '#e8fbff', metalDk: '#4bb1d4', hilt: '#9ab8d8' }, smear: ['#ffffff', '#dff8ff', '#8fe0f2', '#4bb1d4'], glow: '#9fe8ff' },
-  flavor: '"Rime grows on the blade faster than you can wipe it off."' });
+  flavor: TX('item.unique.frostbrand.flavor') });
 /* deep uniques: their powers are words of the composed language, ranked by the depth they drop at */
-def('uniques', 'starless', { name: 'The Starless Hour', base: 'voidblade', power: 'cx.slay.vortex.void', minIlvl: 20, el: 'void',
+def('uniques', 'starless', { name: TX('item.unique.starless.name'), base: 'voidblade', power: 'cx.slay.vortex.void', minIlvl: 20, el: 'void',
   stats: [['incVoid', 45], ['area', 15], ['cdr', 8], ['critDmg', 25]],
   look: { bladeLen: 13, colors: { metal: '#4a3a6a', metalDk: '#120a20', hilt: '#c8a0ff' }, smear: ['#f4e8ff', '#b070ff', '#6a2a9a', '#1a0a2a'], glow: '#b070ff' },
-  flavor: '"Forged in the hour after the last star went out. Somewhere in the blade, it is still that hour."' });
-def('uniques', 'wyrmheart', { name: 'Wyrmheart Hauberk', base: 'warplate', power: 'cx.struck.nova.fire', minIlvl: 30,
+  flavor: TX('item.unique.starless.flavor') });
+def('uniques', 'wyrmheart', { name: TX('item.unique.wyrmheart.name'), base: 'warplate', power: 'cx.struck.nova.fire', minIlvl: 30,
   stats: [['life', 60], ['resFire', 30], ['armorPct', 40], ['thorns', 12]],
   look: { outfit: 'tunic', armor: true, sleeves: 'long', colors: { cloth: '#5a1a1a', metal: '#a8683a', trim: '#ffb040' } },
-  flavor: '"Scaled from the Wyrm of the Quaking Deep. The scales still turn toward heat."' });
-def('uniques', 'cometstride', { name: 'Cometstriders', base: 'treads', power: 'cx.dodge.strikes.storm', minIlvl: 40,
+  flavor: TX('item.unique.wyrmheart.flavor') });
+def('uniques', 'cometstride', { name: TX('item.unique.cometstride.name'), base: 'treads', power: 'cx.dodge.strikes.storm', minIlvl: 40,
   stats: [['moveSpeed', 18], ['dodge', 6], ['dodgeCharges', 1], ['resStorm', 20]],
   look: { colors: { boot: '#2a2a4a' } },
-  flavor: '"They leave no footprints. Only scorch marks, very far apart."' });
-def('uniques', 'spire', { name: 'Greaves of the Leaping Spire', base: 'greaves', power: 'skyfall', minIlvl: 12,
+  flavor: TX('item.unique.cometstride.flavor') });
+def('uniques', 'spire', { name: TX('item.unique.spire.name'), base: 'greaves', power: 'skyfall', minIlvl: 12,
   stats: [['knockback', 30], ['life', 25], ['dodge', 3], ['moveSpeed', 6]],
   look: { colors: { pants: '#8a90b8' } },
-  flavor: '"Whoever wore these last never came down. Only the greaves did."' });
+  flavor: TX('item.unique.spire.flavor') });
 
 /* =============================================================================
  * THORNS (the 'thorns' stat from 'of Thorns' affixes and Bramblewoven): a struck hero hits back.
@@ -878,14 +880,14 @@ function LOT_compare(h, it) {
   const G = '#8aff8a', Rd = '#ff7a6a', head = [], lines = [], sg = v => (v > 0 ? '+' : ''), sgf = v => sg(v) + fmt(v), p0 = LOT_power(f0), p1 = LOT_power(f1);
   const dp = p0 > 0 ? (p1 / p0 - 1) * 100 : 0, dl = f1.maxHp - f0.maxHp, da = f1.armor - f0.armor;
   // a deep weapon can be a thousand times the one he holds: past +1000% the gain reads as a multiplier (x25.5, x1.2K)
-  if (Math.abs(dp) >= .5) { const x = p1 / p0; head.push({ t: dp >= 1000 ? '×' + (x < 100 ? x.toFixed(1) : fmt(x)) + ' damage' : sg(dp) + dp.toFixed(Math.abs(dp) >= 100 ? 0 : 1) + '% damage', c: dp > 0 ? G : Rd }); }
-  if (Math.abs(dl) >= 1) head.push({ t: sgf(dl) + ' life', c: dl > 0 ? G : Rd });
-  if (Math.abs(da) >= 1) head.push({ t: sgf(da) + ' armor', c: da > 0 ? G : Rd });
+  if (Math.abs(dp) >= .5) { const x = p1 / p0, d = Math.abs(dp) >= 100 ? 0 : 1; head.push({ t: dp >= 1000 ? TX('pickup.compare.damage_times', { times: x < 100 ? E.lang.num(+x.toFixed(1), { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }) : fmt(x) }) : TX('pickup.compare.damage', { pct: E.lang.num(+dp.toFixed(d) / 100, { style: 'percent', minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false, signDisplay: 'exceptZero' }) }), c: dp > 0 ? G : Rd }); }
+  if (Math.abs(dl) >= 1) head.push({ t: TX('pickup.compare.life', { amount: sgf(dl) }), c: dl > 0 ? G : Rd });
+  if (Math.abs(da) >= 1) head.push({ t: TX('pickup.compare.armor', { amount: sgf(da) }), c: da > 0 ? G : Rd });
   const skip = { life: 1, lifePct: 1, armor: 1, armorPct: 1, dmgFlat: 1, dmgPct: 1 }, keys = Object.keys(STATS).concat(Object.keys(f1.stats).concat(Object.keys(f0.stats)).filter(k => !STATS[k]));
   const seen = new Set();
-  for (const k of keys) { if (seen.has(k) || skip[k]) continue; seen.add(k); const d = (f1.stats[k] || 0) - (f0.stats[k] || 0); if (Math.abs(d) < .05) continue; const v = Math.round(d * 10) / 10; lines.push({ t: k.startsWith('rank:') && v < 0 ? v + statText(k, 1).slice(2) : statText(k, v), c: d > 0 ? G : Rd }); }
-  for (const p of f1.powers) if (!f0.powers.includes(p) && powerSpec(p)) lines.push({ t: 'Gain ' + powerSpec(p).name, c: '#ff9a4a' });
-  for (const p of f0.powers) if (!f1.powers.includes(p) && powerSpec(p)) lines.push({ t: 'Lose ' + powerSpec(p).name, c: Rd });
+  for (const k of keys) { if (seen.has(k) || skip[k]) continue; seen.add(k); const d = (f1.stats[k] || 0) - (f0.stats[k] || 0); if (Math.abs(d) < .05) continue; const v = Math.round(d * 10) / 10; lines.push({ t: k.startsWith('rank:') && v < 0 ? TX('pickup.compare.rank_down', { value: NUM(v), skill: REG.skills[k.slice(5)] ? REG.skills[k.slice(5)].name : k.slice(5) }) : statText(k, v), c: d > 0 ? G : Rd }); }
+  for (const p of f1.powers) if (!f0.powers.includes(p) && powerSpec(p)) lines.push({ t: TX('pickup.compare.gain', { power: powerSpec(p).name }), c: '#ff9a4a' });
+  for (const p of f0.powers) if (!f1.powers.includes(p) && powerSpec(p)) lines.push({ t: TX('pickup.compare.lose', { power: powerSpec(p).name }), c: Rd });
   const s0 = LOT_score(f0), s1 = LOT_score(f1), up = !other ? 1 : s1 > s0 * 1.005 ? 1 : s1 < s0 * .995 ? -1 : 0;
   c = { slot, other, up, head, lines }; LOT_CMP.set(key, c); return c;
 }
@@ -908,17 +910,24 @@ function LOT_pip(g, x, y, it, a) {
   const inf = a.id === 'u' || it.rarity === 4 ? null : affixInfo(it, a); px.rect(g, x + 1, y + 1, 3, 3, inf ? LOT_PIP[inf.pos] : '#e8c890'); px.dot(g, x + 2, y + 1, '#ffffff');
 }
 /** a line's tier and its tier's range as short text: 'T6 43-47' ('' for a unique's fixed line) */
-function LOT_rangeText(it, a) { const inf = a.id === 'u' || it.rarity === 4 ? null : affixInfo(it, a); return !inf ? '' : inf.fixed ? 'FIXED' : 'T' + (inf.t + 1) + ' ' + fmtV(inf.lo) + '-' + fmtV(inf.hi); }
+function LOT_rangeText(it, a) { const inf = a.id === 'u' || it.rarity === 4 ? null : affixInfo(it, a); return !inf ? '' : inf.fixed ? CAPS(TX('pickup.range.fixed')) : TX('pickup.range.tier', { tier: NUM(inf.t + 1), range: fmtV(inf.lo) + '-' + fmtV(inf.hi) }); }
+/** text s shortened to w pixels in font f (whole letters off its end, then a '.'), or s where it fits */
+function LOT_fit(s, w, f) {
+  s = String(s); if (E.font.width(s, f) <= w) return s;
+  const P = E.lang.pieces(s, 'grapheme'); let n = P.length - 1;
+  while (n > 1 && E.font.width(P.slice(0, n).join('') + '.', f) > w) n--;
+  return P.slice(0, n).join('').trimEnd() + '.';
+}
 /** the pip legend under a tooltip's lines: the five pip colors, what they mean, and how to see more (tiny, but the
  *  normal font on a TV, the pips and the star kept to the middle of its taller line) */
 function LOT_legend(g, x, y, w, great, adv, f) {   // (f: the tooltip's small-line font, the normal one on a TV and held upright)
   const ft = f || UI_tf({ outline: false }), py = ft.font ? 1 : 2;
-  if (adv) { E.font.text(g, 'T# TIER, ITS NAME, ITS RANGE', x, y, '#8a80a8', ft); return; }
+  if (adv) { E.font.text(g, CAPS(TX('pickup.legend.advanced')), x, y, '#8a80a8', ft); return; }
   LOT_PIP.forEach((c, i) => { px.rect(g, x + i * 4, y + py, 3, 3, c); px.dot(g, x + i * 4 + 1, y + py, '#ffffff'); });
   let tx = x + 22; const put = (t, c) => { E.font.text(g, t, tx, y, c, ft); tx += E.font.width(t, ft) + 6; };
-  put(great ? 'QUALITY' : 'ROLL QUALITY', '#8a80a8');
-  if (great) { LOT_star(g, tx + 2, y + py + 1, LOT_GREAT); tx += 7; put('GREATER', '#c8b060'); }
-  const at = ctlDevice() === 'mouse' ? game.input.codeLabel('AltLeft').toUpperCase() + ': TIERS' : '';   // (the advanced readout is the keyboard's: Alt or Shift held)
+  put(CAPS(TX(great ? 'pickup.legend.quality' : 'pickup.legend.roll_quality')), '#8a80a8');
+  if (great) { LOT_star(g, tx + 2, y + py + 1, LOT_GREAT); tx += 7; put(CAPS(TX('pickup.legend.greater')), '#c8b060'); }
+  const at = ctlDevice() === 'mouse' ? CAPS(TX('pickup.legend.alt', { alt: game.input.codeLabel('AltLeft') })) : '';   // (the advanced readout is the keyboard's: Alt or Shift held)
   if (at && tx + E.font.width(at, ft) <= x + w) put(at, '#6a6488');
 }
 /**
@@ -934,7 +943,7 @@ function LOT_drawTip(g, it, ax, ay, o = {}, WT0) {
   const up = UI_tall(), tv = UI_tv() || up, ft = tv ? {} : { font: 'tiny' }, sm = tv ? 9 : 7, fs = tv ? 9 : 8, hs = tv ? 10 : 7, h0 = tv ? 6 : 7, hd2 = tv ? 2 : 0;
   const h = ED.hero, SW = game.W, SH = o.floor > 0 ? Math.min(game.H, o.floor) : game.H, WT = WT0 || (tv ? Math.min(250, up ? SW - 8 : Math.floor((SW - 8) / 2)) : Math.min(176, SW - 8)), rc = RARITY[it.rarity], base = REG.itemBases[it.base];
   const lh = 9, body = [], wrapW = WT - 12, adv = LOT_adv(), G = gradeInfo(it.grade);
-  const push = (t, c, x = 0, pip = null, q = {}) => { for (const l of E.font.wrap(q.tiny ? t.toUpperCase() : t, wrapW - x, q.tiny ? ft : undefined)) { body.push({ t: l, c, x, pip, star: q.star, tiny: q.tiny }); pip = null; } };
+  const push = (t, c, x = 0, pip = null, q = {}) => { for (const l of E.font.wrap(q.tiny ? CAPS(t) : t, wrapW - x, q.tiny ? ft : undefined)) { body.push({ t: l, c, x, pip, star: q.star, tiny: q.tiny }); pip = null; } };
   if (it.dmg) push(dmgText(it), it.el && it.el !== 'phys' ? EL(it.el).light : '#ffffff');
   for (const a of it.implicit) push(statText(a.stat, a.v), '#c8c0d8');
   if (it.implicit.length || it.dmg) body.push({ sep: true });
@@ -946,29 +955,30 @@ function LOT_drawTip(g, it, ax, ay, o = {}, WT0) {
     if (inf) rolled = true; if (a.g) great = true;
     push(statText(a.stat, a.v), c, 6, uq ? '#e8c890' : a.g ? LOT_GREAT : LOT_PIP[inf ? inf.pos : 0], { star: !!a.g });
     for (const b of a.also || []) push('& ' + statText(b.stat, b.v), c, 12);
-    if (adv && inf) push((inf.fixed ? '' : 'T' + (inf.t + 1) + ' ') + inf.name + '  ' + (inf.fixed ? 'fixed' : fmtV(inf.lo) + '-' + fmtV(inf.hi) + inf.also.map(r => ' & ' + fmtV(r.lo) + '-' + fmtV(r.hi)).join('')) + (a.g ? ' x1.5' : ''), a.g ? '#c8b060' : inf.pos >= 3 ? E.mix(LOT_PIP[inf.pos], '#8a80a8', .45) : '#8a80a8', 12, null, { tiny: true });
+    if (adv && inf) push((inf.fixed ? TX('pickup.tip.tier_fixed', { name: inf.name }) : TX('pickup.tip.tier', { tier: NUM(inf.t + 1), name: inf.name, range: fmtV(inf.lo) + '-' + fmtV(inf.hi) + inf.also.map(r => ' & ' + fmtV(r.lo) + '-' + fmtV(r.hi)).join('') })) + (a.g ? ' x' + E.lang.num(1.5) : ''), a.g ? '#c8b060' : inf.pos >= 3 ? E.mix(LOT_PIP[inf.pos], '#8a80a8', .45) : '#8a80a8', 12, null, { tiny: true });
   });
   const pw = powerSpec(it.power);
   if (pw) {
-    body.push({ sep: true }); push(pw.name.toUpperCase() + (pw.rank ? '  RANK ' + fmt(pw.rank) : ''), '#ffb070', 6, '#ff8a2a');
-    const c0 = pw.composed && cxParse(pw.id); if (c0) push('composed: ' + c0.t + ' + ' + c0.e + ' + ' + c0.el, '#a8704a', 6, null, { tiny: true });   // the language shows its grammar
+    body.push({ sep: true }); push(CAPS(pw.rank ? TX('pickup.tip.power_rank', { power: pw.name, rank: NUM(pw.rank) }) : pw.name), '#ffb070', 6, '#ff8a2a');
     push(pw.desc, '#ff9a4a', 6);
   }
-  if (it.flavor) { body.push({ sep: true }); push(it.flavor, '#a89878'); }
+  const fl = itemFlavor(it); if (fl) { body.push({ sep: true }); push(fl, '#a89878'); }
   // the comparison block
   const cmp = [];
-  if (o.equipped) cmp.push({ t: 'EQUIPPED', c: '#bff6ff', head: true });
+  if (o.equipped) cmp.push({ t: CAPS(TX('pickup.compare.equipped')), c: '#bff6ff', head: true });
   else if (o.compare !== false && h && it.slot) {
-    const C = LOT_compare(h, it);
-    cmp.push({ t: C.other ? 'IF EQUIPPED (vs ' + (C.other.name.length > 18 ? C.other.name.slice(0, 17) + '.' : C.other.name) + ')' : 'IF EQUIPPED (' + SLOT_NAMES[C.slot] + ' is empty)', c: '#9a90b0', head: true });
+    const C = LOT_compare(h, it), vs = n => TXCAPS('pickup.compare.vs', {}, { name: n });
+    let hd = C.other ? vs(C.other.name) : CAPS(TX('pickup.compare.empty', { slot: SLOT_NAMES[C.slot] }));
+    if (C.other && E.font.width(hd, ft) > WT - 12) hd = vs(LOT_fit(C.other.name, WT - 12 - E.font.width(vs(''), ft), ft));   // (a long name gives way: the heading is in the small lines' font)
+    cmp.push({ t: hd, c: '#9a90b0', head: true });
     for (const l of C.head) cmp.push({ t: (l.c === '#8aff8a' ? '↑ ' : '↓ ') + l.t, c: l.c });
     for (const l of C.lines.slice(0, 8)) cmp.push(l);
-    if (C.lines.length > 8) cmp.push({ t: '... and ' + (C.lines.length - 8) + ' more', c: '#6a6488' });
-    if (!C.head.length && !C.lines.length) cmp.push({ t: 'No difference', c: '#9a90b0' });
+    if (C.lines.length > 8) cmp.push({ t: TX('pickup.compare.more', { count: C.lines.length - 8 }), c: '#6a6488' });
+    if (!C.head.length && !C.lines.length) cmp.push({ t: TX('pickup.compare.same'), c: '#9a90b0' });
   }
   for (let i = cmp.length - 1; i >= 0; i--) { const l = cmp[i]; if (l.head) continue; const ws = E.font.wrap(l.t, WT - 12); if (ws.length > 1) cmp.splice(i, 1, ...ws.map((t, k) => ({ t: (k ? '  ' : '') + t, c: l.c }))); }
   const foot = [], addF = l => { for (const t of E.font.wrap(l.t, WT - 12, ft)) foot.push({ t, c: l.c }); };
-  addF(o.price || { t: 'Sells for ' + fmt(it.value) + ' gold', c: '#8a8070' });
+  addF(o.price || { t: TX('pickup.tip.sells', { gold: fmt(it.value) }), c: '#8a8070' });
   if (rolled) foot.push({ legend: true });
   for (const l of o.hint || []) addF(l);
   // measure: header (icon + name), body, compare, footer
@@ -1004,12 +1014,12 @@ function LOT_drawTip(g, it, ax, ay, o = {}, WT0) {
   E.ui.box(g, bx + 5, by + 4, 36, 36, { bg: ['#141024', '#07050c'], border: bd, shadow: false });
   drawItemIconEx(g, it, bx + 7, by + 6, 2);
   nameL.forEach((l, i) => E.font.text(g, l, bx + 45, by + 5 + i * 9, rc.color, { outline: false, shadow: '#05040a' }));
-  const sub = (it.rarity === 4 ? 'Unique ' : rc.name + ' ') + (base ? base.name : '');
+  const sub = TX('pickup.tip.kind', { rarity: rc.name, base: base ? base.name : '' }), room = WT - 50;
   const sf = Object.assign({ outline: false }, ft), hy = by + h0 + nameL.length * 9;   // (the small lines' font; the header's first small line)
-  E.font.text(g, sub.length > 26 ? sub.slice(0, 25) + '.' : sub, bx + 45, hy, '#9a90b0', sf);
-  const ilv = 'ITEM LEVEL ' + fmt(it.ilvl) + (it.enchants ? '  •  ENCHANTED' : ''), room = WT - 50;
-  E.font.text(g, E.font.width(ilv, ft) <= room ? ilv : ilv.replace('ITEM LEVEL', 'ILVL').replace('ENCHANTED', 'ENCH.'), bx + 45, hy + hs, '#6a6488', sf);
-  if (G) { const gt = G.name.toUpperCase() + (it.dmg || it.armor ? '  +' + Math.round((G.k - 1) * 100) + '% BASE' : ''); E.font.text(g, E.font.width(gt, ft) <= room ? gt : G.name.toUpperCase(), bx + 45, hy + hs * 2, G.c, sf); }   // the grade: deeper bases hit harder
+  E.font.text(g, LOT_fit(sub, room, sf), bx + 45, hy, '#9a90b0', sf);
+  const ilv = (s, e) => CAPS(TX(s, { level: fmt(it.ilvl) }) + (it.enchants ? '  •  ' + TX(e) : '')), il0 = ilv('pickup.tip.level', 'pickup.tip.enchanted');
+  E.font.text(g, E.font.width(il0, ft) <= room ? il0 : ilv('pickup.tip.level_short', 'pickup.tip.enchanted_short'), bx + 45, hy + hs, '#6a6488', sf);
+  if (G) { const gt = it.dmg || it.armor ? CAPS(TX('pickup.tip.grade_base', { grade: G.name, pct: pct((G.k - 1) * 100) })) : CAPS(G.name); E.font.text(g, E.font.width(gt, ft) <= room ? gt : CAPS(G.name), bx + 45, hy + hs * 2, G.c, sf); }   // the grade: deeper bases hit harder
   let yy = by + hdH;
   for (const l of body) {
     if (l.sep) { px.rect(g, bx + 8, yy + 2, WT - 16, 1, '#2e2644'); yy += 5; continue; }
@@ -1031,8 +1041,8 @@ function LOT_drawTip(g, it, ax, ay, o = {}, WT0) {
 const LOT_PICK_R = 44;
 function LOT_pickup(d) {
   const h = ED.hero; if (!h || !h.alive || !ED.drops.includes(d) || d.kind !== 'item') return;
-  if (Math.hypot(h.x - d.x, h.y - d.y) > LOT_PICK_R) { notify('TOO FAR AWAY', '#9a90b0', 1); sfx('cancel', { vol: .3 }); return; }
-  if (h.bag.length >= BAG_MAX) { notify('BAG FULL', '#ff8a7a', 1.5); sfx('cancel', { vol: .4 }); return; }
+  if (Math.hypot(h.x - d.x, h.y - d.y) > LOT_PICK_R) { notify(CAPS(TX('pickup.too_far')), '#9a90b0', 1); sfx('cancel', { vol: .3 }); return; }
+  if (h.bag.length >= BAG_MAX) { notify(CAPS(TX('pickup.bag_full')), '#ff8a7a', 1.5); sfx('cancel', { vol: .4 }); return; }
   ED.drops.splice(ED.drops.indexOf(d), 1); h.bag.push(d.item); d.item._new = true;
   padSfx('pickup', { vol: .6 }); BUS.emit('pickup', { item: d.item }); if (d.item.rarity >= 1) notify(d.item.name, RARITY[d.item.rarity].color, 2.2);
   const it = d.item, sx = d.x, sy = d.y, sz = d.z;   // it flies into his hands
@@ -1042,8 +1052,8 @@ function LOT_pickup(d) {
 BUS.on('pickup', e => {
   const it = e.item; if (!it) return; it._new = true;
   if (typeof tip === 'function') {   // one-time hints (94-tips.js) the first time loot matters
-    if (it.rarity >= 3) tip('lot:legend', 'A ' + RARITY[it.rarity].name.toUpperCase() + '!  WEAR IT FROM THE BAG ({key:bag}): ITS POWER CHANGES HOW YOU FIGHT', RARITY[it.rarity].color, 6);
-    else if (it.rarity >= 1) tip('lot:bag', 'THE BAG ({key:bag}) HOLDS WHAT YOU FIND  •  {mouse}HOVER LOOT TO COMPARE  •  {mouse}CLICK A LABEL TO PICK IT UP  •  {pad}WALK OVER LOOT TO PICK IT UP  •  {touch}WALK OVER LOOT TO PICK IT UP', '#bff6ff', 5);
+    if (it.rarity >= 3) tip('lot:legend', CAPS(TX(it.rarity === 4 ? 'tip.lot_legend.unique' : 'tip.lot_legend.legendary')), RARITY[it.rarity].color, 6);
+    else if (it.rarity >= 1) tip('lot:bag', CAPS(TXS('tip.lot_bag.holds', 'tip.lot_bag.compare.mouse', 'tip.lot_bag.click.mouse', 'tip.lot_bag.walk.pad', 'tip.lot_bag.walk.touch')), '#bff6ff', 5);
   }
 });
 BUS.on('draw', e => {
@@ -1060,7 +1070,7 @@ BUS.on('draw', e => {
     if (!fing) for (const d of ED.drops) if (d.kind === 'item' && d.lab) { const [x, y, w, hh] = d.lab; hot(x, y, w, hh, { click: () => LOT_pickup(d) }); }
     const d = UI.hotItem;
     if (d && d.item && !(fing && game.input.stickOn)) r.overlay(g => { const near = Math.hypot(ED.hero.x - d.x, ED.hero.y - d.y) <= LOT_PICK_R;
-      LOT_drawTip(g, d.item, UI.mouse.x, UI.mouse.y, { anchor: d.lab, hint: [{ t: fing ? (d.noAuto ? 'WALK TO IT, THEN TAP PICK UP' : 'WALK OVER IT TO PICK IT UP') : near ? 'CLICK TO PICK UP' : 'CLICK TO PICK UP (COME CLOSER)', c: '#c8c0d8' }] }); });
+      LOT_drawTip(g, d.item, UI.mouse.x, UI.mouse.y, { anchor: d.lab, hint: [{ t: CAPS(TX(fing ? (d.noAuto ? 'pickup.ground.tap' : 'pickup.ground.walk') : near ? 'pickup.ground.click' : 'pickup.ground.closer')), c: '#c8c0d8' }] }); });
   });
 });
 

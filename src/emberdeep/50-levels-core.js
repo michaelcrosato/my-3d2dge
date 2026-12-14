@@ -2,7 +2,7 @@
  * LEVELS: recipes (what a depth is made of), layouts, themes, and building a level from a recipe
  * A LAYOUT is def('layouts', id, { name, gen(R, o) -> { w, h, cells, tags, rooms: [{ x, y, w, h, cx, cy }], start: [cx, cy], exit: [cx, cy] } })
  *   cells: 0 floor, 1 outer wall, 2 pillar, 3 low wall, 4+ theme extras. tags: per-cell floor tag or null ('pit', 'water', 'ice'...).
- * A THEME is def('themes', id, { name, nouns: ['Vaults'], pal, floor(L, x, y, tag) -> [r, g, b(, glow)], walls: { 1: {...}, 2, 3 },
+ * A THEME is def('themes', id, { name (a line: the Gallery lists it), nouns: ['Vaults'], pal, floor(L, x, y, tag) -> [r, g, b(, glow)], walls: { 1: {...}, 2, 3 },
  *   torch: 'brazier' | prop name, light: '#ff9a4a', ambient, decorate(L, R), ambience(L, dt), sky: [..] | null, music, pool: [archetype ids] })
  * A RECIPE is { depth, seed, name, theme, hue, layout, mechs: [ids], newMech, boss, pool, size }.
  * ============================================================================= */
@@ -107,80 +107,80 @@ function comboAt(depth) {
 }
 /** a level is named after its new element (the brief), and a composed one after where it is too:
  *  - a planned depth: the mechanic's own title ('The Powder Vaults');
- *  - a planned boss depth: the element woven into the boss's lair ('The Brood Mother's Lair' + webs: 'The Webbed Lair');
+ *  - a planned boss depth: the element woven into the boss's lair, a line of its own for each pair (depth.lair.<mechanic>_<boss>:
+ *    the Brood Mother's Lair with webs is 'The Webbed Lair'); a pair without one takes the mechanic's title;
  *  - a composed depth: every element's adjective, newest first, on a place noun of its theme ('The Molten, Howling
- *    Crypts') */
+ *    Crypts': depth.name.composed, the adjectives a short list in the player's language).
+ *  A theme's nouns hold no mechanic's adjective ('Sundered Halls' would promise chasms that are not there): a rule for
+ *  whoever writes them, since the code reads no words (DESIGN.md, Words) */
 function levelName(rec, R) {
   const ms = rec.mechs.map(id => REG.mechanics[id]).filter(Boolean), th = REG.themes[rec.theme], B = rec.boss && REG.bosses[rec.boss];
-  // (a noun holding any mechanic's adjective is skipped too: 'Sundered Halls' would promise chasms that are not there)
-  const adjs = ms.map(m => m.adj).filter(Boolean), used = new Set(Object.values(REG.mechanics).map(m => m.adj || '').join(' ').toLowerCase().split(/\s+/));
-  const nouns = (th && th.nouns && th.nouns.length ? th.nouns : ['Deep']), fit = nouns.filter(n => !n.toLowerCase().split(/\s+/).some(w => used.has(w)));
-  const noun = R.pick(fit.length ? fit : nouns);
-  if (!ms.length) return (B && B.levelName) || 'The ' + noun;
+  const adjs = ms.map(m => m.adj).filter(Boolean), nouns = th && th.nouns && th.nouns.length ? th.nouns : [TX('depth.noun.deep')];
+  const noun = R.pick(nouns);
+  if (!ms.length) return (B && B.levelName) || TX('depth.name.plain', { noun });
   if (rec.depth <= PLANNED) {
-    if (B && B.levelName && ms[0].adj) return 'The ' + ms[0].adj + ' ' + B.levelName.split(/\s+/).pop();
-    return ms[0].title || 'The ' + (ms[0].adj || '') + ' ' + (ms[0].noun || noun);
+    const lair = 'depth.lair.' + ms[0].id + '_' + rec.boss;
+    if (B && B.levelName && ms[0].adj && E.lang.has(lair)) return TX(lair);
+    return ms[0].title || TX('depth.name.composed', { adjectives: ms[0].adj || '', noun: ms[0].noun || noun });
   }
-  return 'The ' + (adjs.length ? adjs.join(', ') + ' ' : '') + noun;
+  return adjs.length ? TX('depth.name.composed', { adjectives: E.lang.list(adjs, { type: 'unit', style: 'short' }), noun }) : TX('depth.name.plain', { noun });
 }
 
 /* ---------- the level card: what the scene shows when a depth starts ---------- */
-/* Short words for mechanics defined outside the mechanics files (their own brief / lure / act fields win) */
-const LVL_WORDS = {
-  magma: { brief: 'Vents erupt in fire that burns all near.', lure: 'onto a vent', act: 'set the vent off' },
-  webs: { brief: 'Silk slows you, never spiders; fire burns it.', lure: 'onto the silk', act: 'set the silk alight', zone: 'the silk' },
-  quake: { brief: 'The ground heaves: fissures stun, rocks fall.', lure: 'onto a red fissure', act: 'let the quake stun them' }
-};
 /* pairs whose elements really work on each other in code (keyed by the two ids, sorted) */
 const LVL_SYNERGY = {
-  'flood+pylons': 'Pylon arcs that touch the water run through the whole pool.',
-  'flood+magma': 'Fire on the water raises scalding steam: erupt a vent in the shallows.',
-  'magma+webs': 'Fire burns silk in a rush of flame: erupt a vent under a nest.',
-  'powder+webs': 'A keg blast is fire: blow one on the silk and the web goes up.',
-  'chasm+gale': 'Gusts carry knocked foes far: blow a pack over the edge.',
-  'chasm+ice': 'Foes knocked on ice slide, and skate right off the edge.',
-  'gale+ice': 'Knock packs downwind on the ice: they fly the length of the room.',
-  'bloodrush+brood': 'Farm the swarmers: every kill feeds the streak.',
-  'flood+webs': 'Water and silk both slow you: keep to dry stone, and let them wade.'
+  'flood+pylons': TX('depth.synergy.flood_pylons'),
+  'flood+magma': TX('depth.synergy.flood_magma'),
+  'magma+webs': TX('depth.synergy.magma_webs'),
+  'powder+webs': TX('depth.synergy.powder_webs'),
+  'chasm+gale': TX('depth.synergy.chasm_gale'),
+  'chasm+ice': TX('depth.synergy.chasm_ice'),
+  'gale+ice': TX('depth.synergy.gale_ice'),
+  'bloodrush+brood': TX('depth.synergy.bloodrush_brood'),
+  'flood+webs': TX('depth.synergy.flood_webs')
 };
-const lvlWord = (M, k) => M[k] || (LVL_WORDS[M.id] || {})[k];
-const lvlCap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
-/** one line on how two elements play together: a hand-written pair when their systems touch, else a sentence built
- *  from their words (a mover's move toward the other's lure; a zone to fight in with the other's act) */
+/* a mechanic's own words for the card (brief, lure, act, move, zone): every mechanic carries them where it is def()ed,
+   the three outside the mechanics files too (magma in 36-bosses.js, webs and quake in 33-beasts.js) */
+const lvlWord = (M, k) => M[k];
+/** one line on how two elements play together: a hand-written pair when their systems touch, else a sentence with their
+ *  words in its blanks (depth.together.*: a mover's move toward the other's lure; a zone to fight in with the other's
+ *  act). A sentence that opens with a blank gets its capital from cap() */
 function lvlSynergy(A, B) {
   const key = [A.id, B.id].sort().join('+'); if (LVL_SYNERGY[key]) return LVL_SYNERGY[key];
   const w = (M, k) => lvlWord(M, k);
   for (const [X, Y] of [[A, B], [B, A]]) {
-    if (X.id === 'bloodrush') return (w(Y, 'act') ? lvlCap(w(Y, 'act')) + ' to chain kills' : 'Chain kills fast') + ': each one feeds the streak.';
-    if (X.id === 'brood' && w(Y, 'lure') && w(Y, 'act')) return 'Lure the swarmers ' + w(Y, 'lure') + ', then ' + w(Y, 'act') + '.';
+    if (X.id === 'bloodrush') return w(Y, 'act') ? cap(TX('depth.together.streak_act', { act: w(Y, 'act') })) : TX('depth.together.streak');
+    if (X.id === 'brood' && w(Y, 'lure') && w(Y, 'act')) return TX('depth.together.swarm', { lure: w(Y, 'lure'), act: w(Y, 'act') });
   }
-  for (const [X, Y] of [[A, B], [B, A]]) if (w(X, 'move') && w(Y, 'lure') && !w(Y, 'move')) return w(X, 'move') + ' ' + w(Y, 'lure') + '.';
-  if (w(A, 'zone') && w(B, 'zone')) return 'Fight where ' + w(A, 'zone') + ' and ' + w(B, 'zone') + ' meet.';
+  for (const [X, Y] of [[A, B], [B, A]]) if (w(X, 'move') && w(Y, 'lure') && !w(Y, 'move')) return cap(TX('depth.together.move', { move: w(X, 'move'), lure: w(Y, 'lure') }));
+  if (w(A, 'zone') && w(B, 'zone')) return TX('depth.together.zones', { zone_a: w(A, 'zone'), zone_b: w(B, 'zone') });
   const [X, Y] = w(B, 'zone') && !w(A, 'zone') ? [B, A] : [A, B];   // the zone (where to stand) lures, the other finishes
-  if (w(X, 'lure') && w(Y, 'act')) return 'Pull packs ' + w(X, 'lure') + ', then ' + w(Y, 'act') + '.';
-  if (w(Y, 'lure') && w(X, 'act')) return 'Pull packs ' + w(Y, 'lure') + ', then ' + w(X, 'act') + '.';
-  return 'Use one to set up the other.';
+  if (w(X, 'lure') && w(Y, 'act')) return TX('depth.together.pull', { lure: w(X, 'lure'), act: w(Y, 'act') });
+  if (w(Y, 'lure') && w(X, 'act')) return TX('depth.together.pull', { lure: w(Y, 'lure'), act: w(X, 'act') });
+  return TX('depth.together.any');
 }
 /** the level card for a level: { title, sub, mech }. title is the level name, sub 'DEPTH n', mech the new element's
  *  spec (a copy) or null: on a planned depth the mechanic itself (its tip is the card's text); on a combination
- *  { name: 'A + B', combo: true, ids, lines, tip: '' } where lines are one row per element, 'Magma Vents: Vents erupt in
- *  fire...' (the card picks the name out in its colour), and a last 'Together: ...' line on how they play off each other */
+ *  { name: 'A + B', combo: true, ids, lines, tip: '' } where lines are one row per element, { t: 'Magma Vents: Vents
+ *  erupt in fire...', c: its colour, name: 'Magma Vents' } (the card picks the name out in its colour), and a last
+ *  { t: 'Together: ...' } on how they play off each other */
 function levelCardInfo(L0) {
   const rec = L0.rec || {}, depth = L0.depth, M = rec.newMech && REG.mechanics[rec.newMech];
-  const info = { title: L0.name || rec.name || '', sub: 'DEPTH ' + depth, mech: null };
+  const info = { title: L0.name || rec.name || '', sub: CAPS(TX('depth.card.depth', { depth: NUM(depth) })), mech: null };
   if (!M) return info;
   const ms = (rec.mechs || []).map(id => REG.mechanics[id]).filter(Boolean);
   if (depth <= PLANNED || ms.length < 2) { info.mech = Object.assign({}, M); return info; }
   // the together line: a pair with a hand-written synergy if the combination holds one (the newest element's first), else the newest two
   let pair = [ms[0], ms[1]];
   outer: for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) if (LVL_SYNERGY[[ms[i].id, ms[j].id].sort().join('+')]) { pair = [ms[i], ms[j]]; break outer; }
-  const lines = ms.map(m => m.name + ': ' + (lvlWord(m, 'brief') || (m.tip || '').split(/(?<=\.)\s/)[0])).concat('Together: ' + lvlSynergy(pair[0], pair[1]));
+  const lines = ms.map(m => ({ t: TX('depth.card.element', { name: m.name, rule: lvlWord(m, 'brief') || m.tip || '' }), c: m.color, name: m.name }))
+    .concat({ t: TX('depth.card.together', { rule: lvlSynergy(pair[0], pair[1]) }) });
   info.mech = Object.assign({}, M, { name: ms.map(m => m.name).join(' + '), combo: true, ids: ms.map(m => m.id), lines, tip: '' });
   return info;
 }
 
 /* ---------- the classic layout: rooms joined by wide corridors ---------- */
-def('layouts', 'halls', { name: 'Halls', gen(R, o) {
+def('layouts', 'halls', { name: 'Halls' /* not words: a layout's name is never shown */, gen(R, o) {
   const w = o.w || 52, h = o.h || 52, cells = new Array(w * h).fill(1), tags = new Array(w * h).fill(null), rooms = [];
   const carve = (x, y, rw, rh) => { for (let j = y; j < y + rh; j++) for (let i = x; i < x + rw; i++) if (i > 0 && j > 0 && i < w - 1 && j < h - 1) cells[j * w + i] = 0; };
   for (let tries = 0; tries < 400 && rooms.length < (o.rooms || 11); tries++) {
@@ -222,7 +222,7 @@ function farthestRoom(cells, w, h, rooms, i) {
 /* ---------- the stress test's rune hall as a theme: flagstones, teal runes, moss at the edges ---------- */
 const CRYPT = { stones: ['#4b4559', '#554f64', '#433e51', '#5d566c'], mortar: '#221e2b', hi: '#6f6782', lo: '#322d3e', speck: '#3e384b', moss: ['#3f5a44', '#4d6b4b'], rune: '#2f7f82', runeHi: '#6fd6cc',
   cliff: '#3e3850', lip: '#4d6b4b', plank: '#5a4a3a', void: '#07060e' };   // (the rock under a chasm, its mossy lip, bridge planks: 51-themes.js reads these)
-def('themes', 'crypt', { name: 'Crypt', nouns: ['Vaults', 'Crypts', 'Halls', 'Catacombs'], pal: CRYPT, torch: 'brazier', light: '#ff9a4a', ambient: .12, music: 'deep',
+def('themes', 'crypt', { name: TX('theme.crypt.name'), nouns: [TX('theme.crypt.noun_1'), TX('theme.crypt.noun_2'), TX('theme.crypt.noun_3'), TX('theme.crypt.noun_4')], pal: CRYPT, torch: 'brazier', light: '#ff9a4a', ambient: .12, music: 'deep',
   // wall tops: broken rock over the solid mass, paving on pillars and low walls (the engine's default speckle read as
   // static). 'rubble' comes with the themes' masonry (51-themes.js); without it the tops stay plain
   walls: { 1: { h: 38, cut: true, cutH: 6, top: '#57506a', side: '#3d3750', line: '#2a2538', course: 8, roof: 'rubble' }, 2: { h: 36, top: '#6a6280', side: '#4a4360', line: '#302a40', course: 10, roof: 'slab' }, 3: { h: 12, top: '#5d566f', side: '#433d55', line: '#2e2940', course: 6, roof: 'slab' } },
@@ -436,12 +436,13 @@ function randomFloor(L0, R, o = {}) {
   return [L0.start.x + 20, L0.start.y];
 }
 /** spawn the level's packs (called when the level starts; the rare at the exit last) */
-/** the deeper, the stranger the packs: an element (recolor + status), a shared affix, giants and swarms */
+/** the deeper, the stranger the packs: an element (recolor + status), a shared affix, giants and swarms (prefix: a word
+ *  for before the monster's name, a line: spawnPack in 30-monsters-core.js puts it there) */
 function packVariant(depth, R) {
   const v = {};
   if (depth > 4 && R.chance(Math.min(.55, (depth - 4) * .05))) v.el = R.pick(['fire', 'frost', 'storm', 'void', 'venom']);
   if (depth > 11 && R.chance(Math.min(.45, (depth - 11) * .03))) { const aff = Object.values(REG.affixes).filter(a => (a.minDepth || 1) <= depth); if (aff.length) v.affix = R.pick(aff).id; }
-  if (depth > 17) { const k = R(); if (k < .14) Object.assign(v, { scale: 1.32, hpMul: 1.9, dmgMul: 1.3, speedMul: .82, prefix: 'Giant' }); else if (k < .24) Object.assign(v, { scale: .78, hpMul: .45, dmgMul: .7, speedMul: 1.25, count: 2, prefix: 'Swarming' }); }
+  if (depth > 17) { const k = R(); if (k < .14) Object.assign(v, { scale: 1.32, hpMul: 1.9, dmgMul: 1.3, speedMul: .82, prefix: TX('depth.pack.giant') }); else if (k < .24) Object.assign(v, { scale: .78, hpMul: .45, dmgMul: .7, speedMul: 1.25, count: 2, prefix: TX('depth.pack.swarming') }); }
   return v;
 }
 function populate(L0) {

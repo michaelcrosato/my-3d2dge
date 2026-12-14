@@ -1,0 +1,36 @@
+{
+  "lines": {
+    "chooser.title": "Choose your character",
+    "chooser.about": "Each character has a separate save. Your existing {hero} is kept.",
+    "chooser.preview": "{name} animated character preview",
+    "chooser.heading": "{name} · {title}",
+    "chooser.saved": "Saved: level {level} · deepest floor {depth}",
+    "chooser.new": "A new journey at level {level}.",
+    "chooser.play": "Play as {name}",
+    "chooser.gallery": "View in gallery",
+    "chooser.pose.idle": "Idle",
+    "chooser.pose.run": "Glide / run",
+    "chooser.pose.dodge": "Dodge",
+    "chooser.pose.cast": "Cast"
+  },
+  "notes": {
+    "chooser.title": "Title of the window where the player picks the hero to play (opened from the title screen).",
+    "chooser.about": "The character window, under its title: each hero has a save of its own. {hero} is the first hero's name (the Wanderer), the one every older save belongs to.",
+    "chooser.preview": "For screen readers: the moving picture of the hero chosen. {name} is the hero's name.",
+    "chooser.heading": "The character window, a heading: the hero's name, a dot, then its title (Codex · The Unwritten). Both come from the hero's own lines.",
+    "chooser.saved": "The character window: this hero's save: its level and the deepest depth it reached (floor: a depth of the dungeon). {level} and {depth} are numbers.",
+    "chooser.new": "The character window, for a hero with no save yet: it starts fresh, at level {level} (1).",
+    "chooser.play": "The character window's main button, in capitals: start the game as this hero. {name} is the hero's name.",
+    "chooser.gallery": "The character window's second button, in capitals: look at this hero in the gallery of animations.",
+    "chooser.pose.idle": "Under the hero's moving picture, in capitals, as it plays each move in turn: standing still. One word if you can.",
+    "chooser.pose.run": "Under the moving picture, in capitals: running (Codex glides instead of running, hence both).",
+    "chooser.pose.dodge": "Under the moving picture, in capitals: the dodge roll.",
+    "chooser.pose.cast": "Under the moving picture, in capitals: casting a spell."
+  },
+  "max": {
+    "chooser.pose.idle": 16,
+    "chooser.pose.run": 16,
+    "chooser.pose.dodge": 16,
+    "chooser.pose.cast": 16
+  }
+}

@@ -8,6 +8,7 @@
  *   WATCHER  a floating eye: a fleshy orb, an iris that tracks the hero, blinking lids, trailing tendrils
  * Monsters: crawler, webspinner, broodling (from egg sacs), burrower, eye.  Bosses: the Brood Mother (depth 10) and
  * the Deep Wyrm (depth 15), with their patterns.  Mechanics: WEBS (depth 10) and QUAKE (depth 15).
+ * Their words are lines (33-beasts.lines.json; DESIGN.md, Words).
  * Every part is drawn from continuous values (gait phases, timers, velocities), projected through any view and
  * depth sorted part by part (a boss's legs interleave with the hero standing between them).
  * ============================================================================= */
@@ -357,7 +358,7 @@ const BST_CRAWLER_PALS = [
   { base: '#2e2632', leg: '#28222c', belly: '#1e1a22', mark: '#d8303a', eye: '#ff4a4a', fang: '#e8d8c0', joint: '#5a4a5e' },   // widow, red hourglass
   { base: '#8a7e6a', leg: '#6e6454', belly: '#5a5040', mark: '#4a3a2a', eye: '#8affc8', fang: '#f0e8d8', joint: '#a89c86' },   // pale lurker
   { base: '#5a4a2a', leg: '#4a3c22', belly: '#3a2e1a', mark: '#9ae05a', eye: '#d8ff6a', fang: '#e0d8b8', joint: '#7a6a42' }];   // fungal
-def('archetypes', 'crawler', { name: 'Crawler', tags: ['beast', 'spider', 'melee'], themes: ['fungal', 'cavern', 'abyss', 'mine', 'ruins'], minDepth: 4, weight: 11,
+def('archetypes', 'crawler', { name: TX('monster.crawler.name'), tags: ['beast', 'spider', 'melee'], themes: ['fungal', 'cavern', 'abyss', 'mine', 'ruins'], minDepth: 4, weight: 11,
   hp: 15, dmg: 7, speed: 58, r: 4.5, xp: 8, head: 13, mass: .8, el: 'phys', ring: 36, pounceDmg: 1.4,
   body: BST_crawlerBody({ pattern: 'chevron' }), palettes: BST_CRAWLER_PALS, elKeys: ['mark', 'eye'], ai: BST_crawlerAI, corpseT: 2.4,
   onSpawn(m) { m.body.rig.o.pattern = rnd.pick(['chevron', 'chevron', 'hourglass', 'spots', 'bands']); },
@@ -498,7 +499,7 @@ function BST_egg(x, y, o = {}) {
   const L0 = o.L || ED.L; if (!L0) return null;
   const e = addThing(L0, { kind: 'bst_egg', x, y, z: o.z || 0, vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, r: 4.5 * (o.size || 1), s: o.size || 1, solid: false, hittable: true, t: 0, hatchT: o.hatch === undefined ? null : o.hatch, n: o.n || 3, cue: -1, ph: Math.random() * 9, mapColor: '#e8d8a0',
     onHit(hit) { if (this.z > 2) return; if (hit.el === 'fire') { this.burn(); return; } this.pop(true); },
-    pop(killed) { if (this.dead) return; this.dead = true; P.bits(this.x, this.y, 4, 10, ['#e8dcb0', '#c8b890', '#9ad84a']); P.dust(this.x, this.y, 0, 4, { color: '#c8c0a0' }); sfx('bst_egg', { vol: .6 }); FX.scorch(this.x, this.y, 5 * this.s, '#3a4a1a', 4); if (killed) P.text(this.x, this.y, 12, 'SQUISH', '#d8f0a0'); },
+    pop(killed) { if (this.dead) return; this.dead = true; P.bits(this.x, this.y, 4, 10, ['#e8dcb0', '#c8b890', '#9ad84a']); P.dust(this.x, this.y, 0, 4, { color: '#c8c0a0' }); sfx('bst_egg', { vol: .6 }); FX.scorch(this.x, this.y, 5 * this.s, '#3a4a1a', 4); if (killed) P.text(this.x, this.y, 12, CAPS(TX('beast.squish')), '#d8f0a0'); },
     burn() { if (this.dead) return; this.dead = true; P.fire(this.x, this.y, 3, 5, { size: 3 }); P.smoke(this.x, this.y, 6, 3, { size: 3 }); sfx('bst_burn', { vol: .5 }); FX.scorch(this.x, this.y, 6 * this.s, '#1a1016', 5); },
     hatch() { if (this.dead) return; this.dead = true; sfx('bst_squelch', { vol: .6, pitch: 1.3 }); P.bits(this.x, this.y, 5, 12, ['#e8dcb0', '#c8b890', '#9ad84a']); P.ring(this.x, this.y, 2, 14, '#e8dcb0', .3);
       for (let i = 0; i < this.n; i++) { const a = Math.random() * TAU, b = spawnMonster('broodling', this.x + Math.cos(a) * 3, this.y + Math.sin(a) * 3, { instant: true }); if (b) { b.ai.aware = true; b.vx = Math.cos(a) * 60; b.vy = Math.sin(a) * 60; b.cool = .6 + Math.random() * .5; b.noLoot = Math.random() < .7; } } },
@@ -562,7 +563,7 @@ function BST_spinnerAI(m, dt) {
   AI.move(m, a.go ? [mv[0] / ml, mv[1] / ml] : [0, 0], dt, .9); AI.face(m, a.go && want !== 0 ? Math.atan2(mv[1], mv[0]) : toH, dt, 8);
   if ((a.fire -= dt) <= 0 && d < 170 && ED.L.map.los(m.x, m.y, h.x, h.y) && AI.takeTurn(m)) { a.spit = .6; m.tok = true; sfx('bst_hiss', { vol: .3, pitch: 1.1 }); }
 }
-def('archetypes', 'webspinner', { name: 'Webspinner', tags: ['beast', 'spider', 'ranged'], themes: ['fungal', 'cavern', 'abyss', 'mine'], minDepth: 6, weight: 7,
+def('archetypes', 'webspinner', { name: TX('monster.webspinner.name'), tags: ['beast', 'spider', 'ranged'], themes: ['fungal', 'cavern', 'abyss', 'mine'], minDepth: 6, weight: 7,
   hp: 20, dmg: 8, speed: 40, r: 5, xp: 11, head: 15, mass: 1, el: 'phys', corpseT: 2.4,
   body: BST_crawlerBody({ pattern: 'bands', abd: 1.55, ceph: 1, long: 1.08, size: 1.05 }), elKeys: ['mark', 'eye'],
   palettes: [{ base: '#c8c0cc', leg: '#9a92a4', belly: '#6a6276', mark: '#4a3a5a', eye: '#ff6a8a', fang: '#f0e8e0', joint: '#e0d8e8' },
@@ -582,7 +583,7 @@ function BST_broodAI(m, dt) {
   AI.face(m, ang, dt, 14); p.fang = d < 24 ? .5 + .5 * Math.sin(game.time * 20 + m.ph) : 0;
   if (d < m.r + h.r + 5 && m.cool <= 0) { m.cool = 1 + Math.random() * .6; p.lunge = 1; if (dealDamage(h, { src: m, amount: m.dmg, el: m.el, kb: 20, ang: toH })) { onFoeHit(m, h); sfx('bst_bite', { vol: .25, pitch: 1.6 }); } }
 }
-def('archetypes', 'broodling', { name: 'Broodling', tags: ['beast', 'spider', 'swarm'], minDepth: 1, weight: 0, noPack: true,
+def('archetypes', 'broodling', { name: TX('monster.broodling.name'), tags: ['beast', 'spider', 'swarm'], minDepth: 1, weight: 0, noPack: true,
   hp: 5, dmg: 3, speed: 66, r: 2.6, xp: 2, head: 8, mass: .35, el: 'venom', corpseT: 1.4,
   body: BST_crawlerBody({ size: .5, pattern: 'spots', abd: 1.25, palps: false, thick: 1.35 }), elKeys: ['mark', 'eye'],
   palettes: [{ base: '#d8ccb0', leg: '#b0a488', belly: '#8a7e64', mark: '#9ad84a', eye: '#ff7a4a', fang: '#f0e8d8', joint: '#e8e0c8' }, { base: '#c8b8c0', leg: '#a09098', belly: '#7a6a72', mark: '#d85a7a', eye: '#ffda4a', fang: '#f0e8d8', joint: '#e0d4dc' }],
@@ -843,7 +844,7 @@ function BST_burrowAI(m, dt) {
       break; }
   }
 }
-def('archetypes', 'burrower', { name: 'Burrower', tags: ['beast', 'burrower', 'melee'], themes: ['cavern', 'mine', 'ruins', 'frost', 'fungal', 'abyss'], minDepth: 5, weight: 6,
+def('archetypes', 'burrower', { name: TX('monster.burrower.name'), tags: ['beast', 'burrower', 'melee'], themes: ['cavern', 'mine', 'ruins', 'frost', 'fungal', 'abyss'], minDepth: 5, weight: 6,
   hp: 26, dmg: 9, speed: 52, r: 4.5, xp: 12, head: 16, mass: 1.2, el: 'phys', corpseT: 2.4, stagger: true,
   body: BST_serpentBody({ n: 10, gap: 3, headR: 4.1, bodyR: 3.3, tailR: 1.1, fins: 3, horns: false }),
   palettes: [{ base: '#a8844e', belly: '#f0d8a0', spine: '#f4e4bc', fin: '#c85a3a', eye: '#ffd040', dirt: '#5a4a3a' }, { base: '#56688a', belly: '#c8d0d8', spine: '#e0e8f0', fin: '#3ab8b0', eye: '#8affe0', dirt: '#4a4448' },
@@ -984,7 +985,7 @@ function BST_eyeAI(m, dt) {
   if (Math.random() < dt * .3) a.orbit *= -1;
   if ((a.fire -= dt) <= 0 && d < 165 && !(m.stunT > 0) && ED.L.map.los(m.x, m.y, h.x, h.y) && AI.takeTurn(m)) { a.charge = .001; m.tok = true; sfx('bst_charge', { vol: .5 }); }
 }
-def('archetypes', 'eye', { name: 'Watcher', tags: ['aberration', 'ranged', 'flying'], themes: ['abyss', 'cavern', 'clockwork', 'crypt', 'ossuary', 'fungal'], minDepth: 8, weight: 6,
+def('archetypes', 'eye', { name: TX('monster.eye.name'), tags: ['aberration', 'ranged', 'flying'], themes: ['abyss', 'cavern', 'clockwork', 'crypt', 'ossuary', 'fungal'], minDepth: 8, weight: 6,
   hp: 24, dmg: 11, speed: 30, r: 5.5, xp: 14, head: 12, mass: .9, el: 'fire', flies: true, hover: 22, corpseT: 2, stagger: true,   // head: the orb's top above its hover height (bars, numbers and auras sit on it)
   body: BST_eyeBody({}), elKeys: ['iris'],
   palettes: [{ flesh: '#8a4a6a', iris: '#ffb03a', sclera: '#f0e2d4', vein: '#c84a5a', pupil: '#1a0a10', tendril: '#6a3a5a' }, { flesh: '#4a5a80', iris: '#ff6a4a', sclera: '#e8ecf0', vein: '#8a5ac8', pupil: '#0a0a1a', tendril: '#3a4a6a' },
@@ -1077,25 +1078,25 @@ function BST_drawThread(m, r) {
   const lift = m.bstLift || 0; if (lift < 3 || !m.alive) return;
   r.queue(m.x, m.y, lift, g => { const [x0, y0] = r.w(m.x, m.y, lift + 10 * (m.scale || 1)), [x1, y1] = r.w(m.x, m.y, lift + 420); px.blend(g, .8, 'normal', () => { px.line(g, x0, y0, x1, y1, '#e8e4f0'); px.line(g, x0 + 1, y0, x1 + 1, y1, '#8a86a0'); }); }, { bias: -.1 });
 }
-def('archetypes', 'broodmother', { name: 'Brood Mother', tags: ['beast', 'spider', 'boss'], bossBody: true, noPack: true, minDepth: 999, weight: 0, ownEntrance: true,   // her drop is her waking (the arena adds only the name card)
+def('archetypes', 'broodmother', { name: TX('monster.broodmother.name'), tags: ['beast', 'spider', 'boss'], bossBody: true, noPack: true, minDepth: 999, weight: 0, ownEntrance: true,   // her drop is her waking (the arena adds only the name card)
   hp: 42, dmg: 12, speed: 38, r: 7, xp: 40, head: 17, mass: 99, el: 'venom', corpseT: 5, stagger: false,
   body: BST_crawlerBody({ pattern: 'hourglass', egg: 1, big: true, flip: false, abd: 1.1, ceph: 1.1, thick: 1.1 }),
   palettes: [{ base: '#3e2c42', leg: '#322636', belly: '#1e1822', mark: '#e0405a', eye: '#ff3a3a', fang: '#ecdcc4', joint: '#7a5a7e', sac: '#b8a07e', vein: '#9a3a4a' }], elKeys: ['mark', 'eye'],
   ai: BST_crawlerAI, update: BST_broodTick,
   draw(m, r, a) { BST_drawBeast(m, r, a); BST_drawThread(m, r); },
   onDie(m) { BST_ichor(m, '#9ad84a', 30); P.bits(m.x, m.y, 12, 26, ['#f0e8c8', '#dccca4', '#9ad84a']); sfx('bst_screech', { vol: .9, pitch: .6 }); P.ring(m.x, m.y, 6, 60, '#9ad84a', .6); BST_webPatch(m.x, m.y, 30); } });
-def('bosses', 'broodmother', { name: 'The Brood Mother', title: 'Queen of the Nests', levelName: "The Brood Mother's Lair", arch: 'broodmother', size: 3.2, hp: 70, dmg: 1.9, el: 'venom', music: BST_SONG_BROOD,
+def('bosses', 'broodmother', { name: TX('boss.broodmother.name'), title: TX('boss.broodmother.title'), levelName: TX('boss.broodmother.level_name'), arch: 'broodmother', size: 3.2, hp: 70, dmg: 1.9, el: 'venom', music: BST_SONG_BROOD,
   phases: [{ at: 1, patterns: ['leapslam', 'webspray', 'scuttle'], gap: .85 }, { at: .66, patterns: ['leapslam', 'webspray', 'scuttle', 'broodeggs', 'venompools'], gap: .7 }, { at: .33, patterns: ['leapslam', 'webspray', 'scuttle', 'broodeggs', 'venompools'], gap: .5 }],
   intro(m) { m.bst = { t: 0, intro: -1, rage: 0 }; },
   // (a shared arena module, when present, calls this instead of its element burst when she wakes or enrages)
   bosRoar(m, kind) { P.ring(m.x, m.y, 10, 80, '#f0eef8', .6); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; P.add({ kind: 'bit', x: m.x + Math.cos(a) * 20, y: m.y + Math.sin(a) * 20, z: 6, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, vz: 60, g: 200, max: .8, color: '#f0eef8' }); } if (kind !== 'phase') BST_webPatch(m.x, m.y, 30, true); },
   update(m) { if (m.dormant) m.patT = Math.max(m.patT, 1); BST_webWalk(m); },   // runs before the core moves her: silk never slows her
   onPhase(m, i) { if (m.bst) m.bst.rage = 1.2; sfx('bst_screech', { vol: .8, pitch: .8 + i * .1 }); if (i >= 1) for (let k = 0; k < 2 + i; k++) { const a = Math.random() * TAU, d = 40 + Math.random() * 40; BST_egg(m.x, m.y, { z: 20, vz: 150, vx: Math.cos(a) * d / .75, vy: Math.sin(a) * d / .75, hatch: 2.5 + Math.random(), n: 2 }); } },
-  onDie(m) { notify('THE BROOD MOTHER IS SLAIN', '#9ad84a', 3); } });
+  onDie(m) { notify(CAPS(TX('beast.broodmother.slain')), '#9ad84a', 3); } });
 
 /* ---------- her patterns (any boss may use the generic ones: web spray, venom pools, the scuttling charge) ---------- */
 // leap slam: a crouch, a leap in a high arc with the legs tucked, a landing that shakes the arena and webs the floor
-def('patterns', 'leapslam', { name: 'Leap Slam', role: 'close', range: [30, 200], start(b) {
+def('patterns', 'leapslam', { name: TX('pattern.leapslam.name'), role: 'close', range: [30, 200], start(b) {
   const h = ED.hero, sx = b.x, sy = b.y, [tx, ty] = BST_walkPt(h.x, h.y, sx, sy), R = 24 + 6 * Math.sqrt(b.scale || 1);
   FX.telegraph({ shape: 'circle', x: tx, y: ty, r: R, dur: 1.15, owner: b }); sfx('bst_hiss', { vol: .5, pitch: .6 });
   return { t: 0, rig: {}, update(dt) {
@@ -1109,7 +1110,7 @@ def('patterns', 'leapslam', { name: 'Leap Slam', role: 'close', range: [30, 200]
   } };
 } });
 // web spray: rears up, a cone on the floor, then a fan of silk globs that slow and web the ground where they land
-def('patterns', 'webspray', { name: 'Web Spray', role: 'zone', range: [0, 170], start(b) {
+def('patterns', 'webspray', { name: TX('pattern.webspray.name'), role: 'zone', range: [0, 170], start(b) {
   const h = ED.hero, ang = angTo(b, h), n = 9 + b.phase * 3, waves = b.phase >= 2 ? 2 : 1;
   FX.telegraph({ shape: 'arc', x: b.x, y: b.y, r: 125, ang, half: .6, dur: .75, owner: b }); sfx('bst_hiss', { vol: .6, pitch: .7 });
   return { t: 0, fired: 0, rig: {}, update(dt) {
@@ -1119,7 +1120,7 @@ def('patterns', 'webspray', { name: 'Web Spray', role: 'zone', range: [0, 170], 
   } };
 } });
 // the scuttling charge: legs drum in place behind a red lane, then a zig-zag rush that bowls the hero over (a wall stuns her)
-def('patterns', 'scuttle', { name: 'Scuttling Charge', role: 'close', range: [28, 280], start(b) {   // (from close in too: bosses stalk to 40, so a far-only charge was almost never picked)
+def('patterns', 'scuttle', { name: TX('pattern.scuttle.name'), role: 'close', range: [28, 280], start(b) {   // (from close in too: bosses stalk to 40, so a far-only charge was almost never picked)
   const h = ED.hero, ang = angTo(b, h), len = BST_ray(b.x, b.y, ang, Math.min(250, Math.hypot(h.x - b.x, h.y - b.y) + 80)), sp = 320;
   FX.telegraph({ shape: 'line', x: b.x, y: b.y, ang, len, w: 12 + 10 * Math.sqrt(b.scale || 1), dur: .75, owner: b }); sfx('bst_hiss', { vol: .5 });
   return { t: 0, rig: {}, update(dt) {
@@ -1129,7 +1130,7 @@ def('patterns', 'scuttle', { name: 'Scuttling Charge', role: 'close', range: [28
       const a = ang + Math.sin((this.t - .75) * 16) * .3; b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; this.rig = { dash: true, expr: 'shout', bst: { fang: 1 } };
       if (Math.random() < dt * 30) P.dust(b.x, b.y, 0, 1, { speed: 40 }); if (Math.random() < dt * 12) sfx('bst_skitter', { vol: .6, pitch: .6 });
       if (!this.hit && Math.hypot(h.x - b.x, h.y - b.y) < b.r + h.r + 6) { this.hit = true; if (dealDamage(h, { src: b, amount: b.dmg * 1.4, el: b.el, kb: 260, ang, knockdown: true })) { shake(5); sfx('bst_bite'); P.impact(h.x, h.y, 14, 10); } }
-      if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 6), b.y + Math.sin(ang) * (b.r + 6))) { this.crash = this.t; b.vx = b.vy = 0; shake(7); sfx('boom'); P.dust(b.x + Math.cos(ang) * b.r, b.y + Math.sin(ang) * b.r, 10, 14, { speed: 70 }); P.text(b.x, b.y, 40, 'DAZED', '#fff2c4'); }
+      if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 6), b.y + Math.sin(ang) * (b.r + 6))) { this.crash = this.t; b.vx = b.vy = 0; shake(7); sfx('boom'); P.dust(b.x + Math.cos(ang) * b.r, b.y + Math.sin(ang) * b.r, 10, 14, { speed: 70 }); P.text(b.x, b.y, 40, CAPS(TX('beast.dazed')), '#fff2c4'); }
       return true;
     }
     b.vx *= .85; b.vy *= .85;
@@ -1138,7 +1139,7 @@ def('patterns', 'scuttle', { name: 'Scuttling Charge', role: 'close', range: [28
   } };
 } });
 // eggs: the sac heaves and flings egg sacs across the arena; left alone, each hatches broodlings
-def('patterns', 'broodeggs', { name: 'Brood', unique: true, range: [0, 400], start(b) {
+def('patterns', 'broodeggs', { name: TX('pattern.broodeggs.name'), unique: true, range: [0, 400], start(b) {
   const n = 3 + b.phase; sfx('bst_squelch', { vol: .7, pitch: .6 });
   return { t: 0, laid: 0, rig: {}, update(dt) {
     this.t += dt; b.vx = b.vy = 0; this.rig = { pose: 'crouch', bst: { crouch: .5, fang: .3 } };
@@ -1152,7 +1153,7 @@ def('patterns', 'broodeggs', { name: 'Brood', unique: true, range: [0, 400], sta
   } };
 } });
 // venom pools: lobbed globs that splash into lingering pools of poison (each landing is marked first)
-def('patterns', 'venompools', { name: 'Venom Pools', role: 'zone', range: [30, 240], start(b) {
+def('patterns', 'venompools', { name: TX('pattern.venompools.name'), role: 'zone', range: [30, 240], start(b) {
   const h = ED.hero, n = 3 + b.phase, el = b.el === 'phys' ? 'venom' : b.el, targets = [];
   for (let i = 0; i < n; i++) { const a = Math.random() * TAU, d = i ? 18 + Math.random() * 40 : 0; targets.push(BST_walkPt(h.x + Math.cos(a) * d + h.vx * .4, h.y + Math.sin(a) * d + h.vy * .4, h.x, h.y)); }
   return { t: 0, fired: 0, rig: {}, update(dt) {
@@ -1203,23 +1204,23 @@ function BST_wyrmTick(m, dt) {
   m.untargetable = m.hz < -R0 * .5 || !!m.dormant;
   BST_coils(m);
 }
-def('archetypes', 'wyrm', { name: 'Deep Wyrm', tags: ['beast', 'burrower', 'boss'], bossBody: true, noPack: true, minDepth: 999, weight: 0, ownEntrance: true,   // its eruption is its waking
+def('archetypes', 'wyrm', { name: TX('monster.wyrm.name'), tags: ['beast', 'burrower', 'boss'], bossBody: true, noPack: true, minDepth: 999, weight: 0, ownEntrance: true,   // its eruption is its waking
   hp: 46, dmg: 13, speed: 66, r: 13, xp: 50, head: 24, mass: 99, el: 'fire', corpseT: 5.5, stagger: false, flies: true,
   body: BST_serpentBody({ n: 24, gap: 6.3, headR: 12.5, bodyR: 9.2, tailR: 2.6, fins: 3, spines: true, magma: true, horns: true, maxScale: 1.15 }),
   palettes: [{ base: '#4e3c38', belly: '#a06a48', spine: '#e0d0b4', fin: '#c8402a', eye: '#ffd040', glow: '#ff7a2a', dirt: '#4a3a32', mouth: '#5a1410', tooth: '#f4ecd8' }], elKeys: ['glow', 'eye'],
   ai: BST_burrowAI, update: BST_wyrmTick, draw: (m, r, a) => BST_drawBeast(m, r, a),
   onDie(m) { shake(10); sfx('bst_roar', { vol: 1, pitch: .7 }); P.bits(m.x, m.y, 20, 30, ['#4e3c38', '#6a5a4a', '#ff7a2a']); for (let i = 0; i < 6; i++) { const a = Math.random() * TAU, d = 30 + Math.random() * 80; BST_rock({ team: 'hero', x: m.x + Math.cos(a) * d, y: m.y + Math.sin(a) * d, delay: .8 + i * .25, amount: 0 }); } } });
-def('bosses', 'wyrm', { name: 'The Deep Wyrm', title: 'That Which Bores Below', levelName: "The Wyrm's Descent", arch: 'wyrm', size: 1, hp: 52, dmg: 1.7, el: 'fire', music: BST_SONG_WYRM,
+def('bosses', 'wyrm', { name: TX('boss.wyrm.name'), title: TX('boss.wyrm.title'), levelName: TX('boss.wyrm.level_name'), arch: 'wyrm', size: 1, hp: 52, dmg: 1.7, el: 'fire', music: BST_SONG_WYRM,
   phases: [{ at: 1, patterns: ['wyrmdive', 'wyrmburst', 'spitring'], gap: 1 }, { at: .66, patterns: ['wyrmdive', 'wyrmburst', 'spitring', 'tailsweep', 'cavein'], gap: .85 }, { at: .33, patterns: ['wyrmdive', 'wyrmburst', 'spitring', 'tailsweep', 'cavein'], gap: .6 }],
   intro(m) { m.bst = { t: 0, intro: -1, rage: 0 }; m.hz = -BST_R0(m) * 3; m.body.rig.reset(m.x, m.y, m.hz, m.facing, 'column'); },
   bosRoar(m) { P.bits(m.x, m.y, 4, 26, ['#6a5a4a', '#8a7a64', '#4a3a2a', '#ff7a2a']); P.ring(m.x, m.y, 10, 70, '#c8a070', .5); P.dust(m.x, m.y, 0, 14, { speed: 90, size: 2.4, color: '#8a7a64' }); },
   update(m) { if (m.dormant) m.patT = Math.max(m.patT, 1); },
   onPhase(m, i) { if (i >= 2) for (let k = 0; k < 6; k++) { const h = ED.hero, a = Math.random() * TAU, d = 20 + Math.random() * 90; BST_rock({ team: 'foe', src: m, x: h.x + Math.cos(a) * d, y: h.y + Math.sin(a) * d, delay: 1 + k * .15, amount: m.dmg }); } },
-  onDie(m) { notify('THE DEEP WYRM FALLS', '#ffb070', 3); } });
+  onDie(m) { notify(CAPS(TX('beast.wyrm.falls')), '#ffb070', 3); } });
 
 /* ---------- the wyrm's patterns (the first three need a serpent; spit ring and cave-in work for any boss) ---------- */
 // dive: runs under the floor to the far side of the hero; a red lane; then it tears along the lane breaching in arcs
-def('patterns', 'wyrmdive', { name: 'Burrowing Dive', unique: true, range: [0, 999], start(b) {
+def('patterns', 'wyrmdive', { name: TX('pattern.wyrmdive.name'), unique: true, range: [0, 999], start(b) {
   const h = ED.hero, R0 = BST_R0(b), D = R0 * 1.9, A0 = R0 * 4.2, lam = 118, sp = 255;
   const line = (fx, fy) => { const a0 = Math.random() * TAU; for (let k = 0; k < 12; k++) { const a = a0 + k * .53, x = h.x + Math.cos(a) * 95, y = h.y + Math.sin(a) * 95; if (ED.L.map.walkable(Math.floor(x / BST_T), Math.floor(y / BST_T)) && ED.L.map.los(x, y, h.x, h.y)) return [x, y]; } return [fx, fy]; };
   const S0 = line(b.x, b.y);
@@ -1250,7 +1251,7 @@ def('patterns', 'wyrmdive', { name: 'Burrowing Dive', unique: true, range: [0, 9
   } };
 } });
 // burst: a circle chases the hero, locks; it erupts straight up through it, towers, then crashes down on him
-def('patterns', 'wyrmburst', { name: 'Eruption', unique: true, range: [0, 999], start(b) {
+def('patterns', 'wyrmburst', { name: TX('pattern.wyrmburst.name'), unique: true, range: [0, 999], start(b) {
   const h = ED.hero, R0 = BST_R0(b), D = R0 * 1.9, H = R0 * 5.5, tel = FX.telegraph({ shape: 'circle', x: h.x, y: h.y, r: 30, dur: 1.5, owner: b, follow: h });
   sfx('bst_rumble', { vol: .6 });
   return { t: 0, hz: b.hz, jaw: 0, sway: null, update(dt) {
@@ -1274,7 +1275,7 @@ def('patterns', 'wyrmburst', { name: 'Eruption', unique: true, range: [0, 999], 
   } };
 } });
 // tail sweep: it surfaces beside the hero, rears, and swings its whole body round like a scythe (standing by the head is safest)
-def('patterns', 'tailsweep', { name: 'Tail Sweep', unique: true, range: [0, 170], start(b) {
+def('patterns', 'tailsweep', { name: TX('pattern.tailsweep.name'), unique: true, range: [0, 170], start(b) {
   const h = ED.hero, R0 = BST_R0(b), rig = BST_isWorm(b) ? b.body.rig : null, dir0 = Math.random() < .5 ? 1 : -1;   // (a body with no coils only rears and lingers)
   return { t: 0, hz: b.hz, jaw: .3, stage: 'rise', update(dt) {
     this.t += dt; const t = this.t;
@@ -1309,7 +1310,7 @@ def('patterns', 'tailsweep', { name: 'Tail Sweep', unique: true, range: [0, 170]
   } };
 } });
 // spit ring: rears high and spits rings of burning globs that rain down all around (rotated waves in later phases)
-def('patterns', 'spitring', { name: 'Spit Ring', role: 'zone', range: [0, 230], start(b) {
+def('patterns', 'spitring', { name: TX('pattern.spitring.name'), role: 'zone', range: [0, 230], start(b) {
   const worm = BST_isWorm(b), R0 = BST_R0(b), H = R0 * 4.6, waves = 1 + Math.min(2, b.phase), el = b.el === 'phys' ? 'fire' : b.el;
   return { t: 0, fired: 0, hz: worm ? b.hz : undefined, jaw: .4, rig: { pose: 'cast' }, update(dt) {
     this.t += dt; b.vx = b.vy = 0; this.rig = { pose: 'cast', expr: 'shout', bst: { rear: 1, fang: 1 } };
@@ -1325,7 +1326,7 @@ def('patterns', 'spitring', { name: 'Spit Ring', role: 'zone', range: [0, 230], 
   } };
 } });
 // cave-in: a roar that shakes the arena; the ceiling comes down in boulders (marked on the floor), a few aimed at the hero
-def('patterns', 'cavein', { name: 'Cave-in', role: 'zone', range: [0, 999], start(b) {
+def('patterns', 'cavein', { name: TX('pattern.cavein.name'), role: 'zone', range: [0, 999], start(b) {
   const h = ED.hero, worm = BST_isWorm(b), R0 = BST_R0(b), n = 7 + 3 * b.phase;
   return { t: 0, hz: worm ? b.hz : undefined, jaw: .5, rig: { pose: 'cheer', expr: 'shout' }, update(dt) {
     this.t += dt; b.vx = b.vy = 0; this.rig = { pose: 'cheer', expr: 'shout', bst: { rear: 1, fang: 1 } };
@@ -1362,8 +1363,9 @@ function BST_cocoon(L0, x, y, R) {
       });
     } });
 }
-def('mechanics', 'webs', { name: 'Webs', title: 'The Webbed Nests', adj: 'Webbed', noun: 'Nests', color: '#e8e4f0', weight: 8, themes: ['fungal', 'cavern', 'abyss', 'crypt', 'ruins', 'mine'],
-  tip: 'Silk slows you, never the spiders. Fire burns it away in a rush of flame that sets alight whatever stands in it: lure a pack onto a nest, then throw one Ember Bolt.',
+def('mechanics', 'webs', { name: TX('mech.webs.name'), title: TX('mech.webs.title'), adj: TX('mech.webs.adj'), noun: TX('mech.webs.noun'), color: '#e8e4f0', weight: 8, themes: ['fungal', 'cavern', 'abyss', 'crypt', 'ruins', 'mine'],
+  tip: TX('mech.webs.tip', { skill: REG.skills.ember.name }),   // (the hero's fire bolt, by its own name)
+  brief: TX('mech.webs.brief'), lure: TX('mech.webs.lure'), act: TX('mech.webs.act'), zone: TX('mech.webs.zone'),   // (the level card's words: 50-levels-core.js, levelCardInfo)
   icon: (g, x, y, s) => { const c = x + 8 * s, d = y + 8 * s; for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; px.line(g, c, d, c + Math.cos(a) * 7 * s, d + Math.sin(a) * 7 * s, '#c8c4d8'); } for (const rr of [2.5, 4.5, 6.5]) for (let k = 0; k < 8; k++) { const a0 = k / 8 * TAU, a1 = (k + 1) / 8 * TAU; px.line(g, c + Math.cos(a0) * rr * s, d + Math.sin(a0) * rr * s, c + Math.cos(a1) * rr * s, d + Math.sin(a1) * rr * s, '#f0eef8'); } px.disc(g, c + 2 * s, d - 2 * s, 1.5 * s, '#2a2230'); px.dot(g, c + 2 * s, d - 2.5 * s, '#ff4a4a'); },
   place(L0, R) {
     for (const rm of L0.rooms) {   // more nests in bigger rooms (a boss arena gets a web-strewn floor); never at the start
@@ -1420,8 +1422,9 @@ function BST_tremor(L0) {
   for (let i = 0; i < nr; i++) { const a = Math.random() * TAU, rr = i === 0 ? 4 + Math.random() * 10 : 30 + Math.random() * 90, [x, y] = BST_walkPt(h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr, h.x, h.y);
     BST_rock({ team: 'foe', x, y, r: 15, delay: 1 + i * .15 + Math.random() * .4, amount: dmgH * 1.2, then() { hitCircle('hero', x, y, 15, u => ({ src: null, amount: dmgF, el: 'phys', kb: 140, ang: Math.atan2(u.y - y, u.x - x), stun: 1.6, tags: ['aoe', 'quake'] })); } }); }
 }
-def('mechanics', 'quake', { name: 'Tremors', title: 'The Shuddering Deep', adj: 'Shuddering', noun: 'Faults', color: '#c8a070', weight: 8, themes: ['cavern', 'mine', 'ruins', 'forge', 'abyss'],
-  tip: 'The ground heaves every few seconds: red fissures split open and boulders fall on everyone. What the quake catches is stunned: stand by a pack on a red line, then step off it.',
+def('mechanics', 'quake', { name: TX('mech.quake.name'), title: TX('mech.quake.title'), adj: TX('mech.quake.adj'), noun: TX('mech.quake.noun'), color: '#c8a070', weight: 8, themes: ['cavern', 'mine', 'ruins', 'forge', 'abyss'],
+  tip: TX('mech.quake.tip'),
+  brief: TX('mech.quake.brief'), lure: TX('mech.quake.lure'), act: TX('mech.quake.act'),   // (the level card's words: 50-levels-core.js, levelCardInfo)
   icon: (g, x, y, s) => { px.rect(g, x + s, y + 11 * s, 14 * s, 4 * s, '#6a5a4a'); px.rect(g, x + s, y + 11 * s, 14 * s, s, '#8a7a64'); px.line(g, x + 3 * s, y + 11 * s, x + 6 * s, y + 14 * s, '#ff5a3a'); px.line(g, x + 6 * s, y + 14 * s, x + 9 * s, y + 11 * s, '#ff5a3a'); px.line(g, x + 9 * s, y + 11 * s, x + 12 * s, y + 15 * s, '#ff5a3a');
     px.disc(g, x + 10 * s, y + 5 * s, 2.5 * s, '#8a7a64'); px.disc(g, x + 9.5 * s, y + 4.5 * s, 1.4 * s, '#b8a890'); px.line(g, x + 12 * s, y + 2 * s, x + 13 * s, y, '#c8b8a0'); },
   place(L0, R) {   // rubble and fallen stone about the rooms

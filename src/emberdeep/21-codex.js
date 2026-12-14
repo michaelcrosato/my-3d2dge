@@ -1014,18 +1014,19 @@ class CodexRig {
 		}
 	}
 	drawPortrait(g, x, y, size = 40) {
-		const v = new E.View("portrait", "Codex", 0, 15, size / 27);
+		const v = new E.View("portrait", "Codex" /* not words */, 0, 15, size / 27);
 		this.draw(g, x + size / 2, y + size * 1.2, v);
 	}
 }
 
-/* Codex as a playable character (18-characters.js): everything the game does differently for it is here. */
+/* Codex as a playable character (18-characters.js): everything the game does differently for it is here. Its words
+ * are lines (21-codex.lines.json: character.codex.*, codex.*; its spells' are 29-codex-skills.lines.json's) */
 def("characters", "codex", {
-	name: "Codex",
-	title: "The Unwritten",
+	name: TX("character.codex.name"),
+	title: TX("character.codex.title"),
 	color: "#9cebdd",
-	desc: "A lost archive that wrote itself a soul. An ivory mask, a brass-bound folio, and pages that refuse to fall.",
-	style: "Inertial glide · written magic · foldstep dodge",
+	desc: TX("character.codex.desc"),
+	style: TX("character.codex.style"),
 	skills: ["cx_quill", "cx_seal", "cx_folio", "cx_revision", "cx_orbit", "cx_finale"],
 	speed: 90,
 	acceleration: 620,
@@ -1041,13 +1042,13 @@ def("characters", "codex", {
 	init(h) {
 		h.manuscript = 0; // Quillshot's pages (29-codex-skills.js); three illuminate the next signature spell
 	},
-	kit(h) {
+	kit(h) {   // its starting gear's names are lines, kept by id (nameId: the save keeps the id, the name shows in the language of the moment)
 		h.gear.weapon = makeItem({ base: "staff", rarity: 0, ilvl: 1, R: RNG("codex-quill") });
-		h.gear.weapon.name = "The First Quill";
+		h.gear.weapon.nameId = "character.codex.kit.weapon";
 		h.gear.weapon.el = "storm";
-		h.gear.chest.name = "Archive Bindings";
+		h.gear.chest.nameId = "character.codex.kit.chest";
 		h.gear.chest.look.colors.cloth = "#30263f";
-		h.gear.cloak.name = "Unwritten Pages";
+		h.gear.cloak.nameId = "character.codex.kit.cloak";
 		h.gear.cloak.look.colors = { cape: "#eee2b9", capeIn: "#83d7cf" };
 	},
 	rig: (h) => new CodexRig(h),
@@ -1093,20 +1094,13 @@ def("characters", "codex", {
 	titleZoom: [0.85, 1.4],
 	dollHeight: 43,
 	menuNotes(el, C) {
-		formElement(
-			"p",
-			"Manuscript: land three Quillshot hits to illuminate your next Codex spell. Orbiting pages and three gold pips show the charge. Hovering is visual: walls, hazards and chasms still matter.",
-			el,
-		);
-		formElement(
-			"p",
-			"Starts with all six signature spells. Upgrade their ranks and choose runes in Skills; all shared skills, gear, crafting and passives remain available.",
-			el,
-		);
+		const Q = REG.skills.cx_quill;
+		formElement("p", TX("character.codex.menu_notes_1", { quillshot: Q ? Q.name : "" }), el);
+		formElement("p", TX("character.codex.menu_notes_2"), el);
 		const list = formElement("ul", "", el);
 		for (const skill of C.skills) {
 			const S = REG.skills[skill];
-			if (S) formElement("li", S.name + " — " + S.desc(), list);
+			if (S) formElement("li", TX("codex.menu.skill", { skill: S.name, desc: S.desc() }), list);
 		}
 	},
 });

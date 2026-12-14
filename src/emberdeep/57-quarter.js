@@ -9,7 +9,7 @@
  * footprint, so it fits a phone held upright at the town's zoom (the camera holds it centred; past that, it follows him
  * as the town does). M1 (docs/HANDOFF-MUSEUM.md): both rooms built, lit and furnished, holding no exhibits yet.
  * INSIDE[id] (TOWN.inside: the routes #museum and #workshop, 99-start.js) = {
- *   name, where (the HUD's line), w, h (the room's cells, its walls included), door (the doorway's cell in the south
+ *   name, where (the HUD's line), leave (its door's prompt), w, h (the room's cells, its walls included), door (the doorway's cell in the south
  *   wall), wall (its TileMap wall type: QTR_wall's decorate paints the inner faces), floor(x, y) -> [r, g, b], ambient,
  *   furnish(L, add, K) (its pieces; K: TOWN.kit, the town's painters and shapes) }
  * ============================================================================= */
@@ -252,7 +252,7 @@ function QTR_room(id, B, o = {}) {
     runes: [], rooms: [{ x: 1, y: 1, w: w - 2, h: h - 2, cx: w / 2, cy: h / 2 }], seen: new Uint8Array(w * h).fill(1), ambient: B.ambient, music: 'town', sky: null };
   const dx = (B.door + .5) * U, yW = (h - 1) * U;   // the doorway's middle, and the line of the front wall's inner face
   L0.start = { x: dx, y: yW - 14, facing: -Math.PI / 2 };   // just inside the door, facing in
-  L0.uses = [{ x: dx, y: yW + 2, r: 13, label: '{key:interact} ' + QW('use.leave_' + id, null, B.leave || 'Leave ' + B.where), verb: QW('verb.leave', null, 'Leave'), house: id, use: () => QTR_leave(id) }];
+  L0.uses = [{ x: dx, y: yW + 2, r: 13, label: '{key:interact} ' + B.leave, verb: QW('verb.leave', null, 'Leave'), house: id, use: () => QTR_leave(id) }];
   L0.randomFloor = (R, o2) => randomFloor(L0, R, o2);
   const add = t => addThing(L0, t);
   add(QTR_doorway(id, L0, dx, yW));
@@ -270,7 +270,7 @@ function QTR_room(id, B, o = {}) {
  * slots, an arch in the north wall to the annex */
 {
   const w = 11, h = 7, BOARDS = { c: ['#4a2e1e', '#553424', '#3f2718'].map(E.hex), line: E.hex('#22130c'), nail: E.hex('#a89078'), grain: E.hex('#5e3c28') };
-  INSIDE.museum = { name: 'The Hall of the Road', where: 'the Hall of the Road', w, h, door: 5, ambient: .16,
+  INSIDE.museum = { name: QTR_house('museum'), where: QW('where.museum', null, 'the Hall of the Road'), leave: QW('use.leave_museum', null, 'Leave the Hall of the Road'), w, h, door: 5, ambient: .16,
     wall: QTR_wall({ w, h, type: { h: 44, face: 'stone', roof: 'slab', top: '#4a4250', side: '#a69a8a', line: '#5c5246', course: 8 }, wain: '#4a2e20', wainH: 11, rail: '#6a4630', cornice: '#8a7e70', outer: '#5e5650',
       wins: { n: [2, 5], w: [3], e: [3] }, window: (f, u) => QTR_window(f, u, 17, 4.2, 13, { arched: true, frame: '#6a6070', sill: '#c8bcae' }) }),
     plan: () => QTR_museum(),
@@ -305,7 +305,7 @@ function QTR_room(id, B, o = {}) {
 {
   const w = 9, h = 7, BOARDS = { c: ['#a07448', '#946a40', '#aa7e52'].map(E.hex), line: E.hex('#4a2e1a'), nail: E.hex('#c8b89a'), grain: E.hex('#8a6038') };
   const DUST = E.hex('#d8bc8a'), RUG = { x0: 56, y0: 76, x1: 88, y1: 94, c: '#4a6a8a', b: '#c8a060', m: '#8a3a3a' };
-  INSIDE.workshop = { name: 'The Workshop', where: 'the Workshop', w, h, door: 4, ambient: .17,
+  INSIDE.workshop = { name: QTR_house('workshop'), where: QW('where.workshop', null, 'the Workshop'), leave: QW('use.leave_workshop', null, 'Leave the Workshop'), w, h, door: 4, ambient: .17,
     wall: QTR_wall({ w, h, type: { h: 40, face: 'plaster', roof: 'plain', top: '#4a3428', side: '#d8c8a8' }, wain: '#5a3a24', wainH: 9, rail: '#4a2e1c', cornice: '#4a3020', posts: '#4e3220', outer: '#6e5e48',
       wins: { n: [2, 6], w: [3], e: [3] }, window: (f, u) => QTR_window(f, u, 16, 4, 11, { panes: 3, frame: '#4a3020', lead: '#2a1a10', sill: '#8a6a48' }) }),
     plan: () => QTR_workshop(),
@@ -367,8 +367,8 @@ TOWN.playFile = () => QTR_HOME[0] === '?';
 TOWN.everyPage = () => QTR_ALONE ? null : QTR_withLang(TOWN.playFile() ? '?list' : QTR_HOME, QTR_lang());   // (beside the page's file, the Labs page as it always opened: labs.html; alone, none; the address's ?lang= with it, as PLAY carries it)
 /** the exhibit the list doesn't name: the Waystone Hall, the play file's home before the town took its stations in
  *  (D137). History only: no PLAY */
-const QTR_HALL = { key: 'museum/the_waystone_hall', slug: 'the_waystone_hall', pid: null, title: 'The Waystone Hall', made: 'in v0.113.0', history: true, links: [],
-  what: 'The play file\'s home from v0.113.0 to v0.121.0: Emberdeep\'s Rune Hall, run live on the engine, every page of the list a station in it, a waystone to travel between them. It closed when the town took its stations in, as the owner asked: the road came to this hall, the labs to the Workshop next door.' };
+const QTR_HALL = { key: 'museum/the_waystone_hall', slug: 'the_waystone_hall', pid: null, title: QW('hall.title', null, 'The Waystone Hall'), made: QW('hall.made', null, 'in v0.113.0'), history: true, links: [],
+  what: QW('hall.what', null, 'The play file\'s home from v0.113.0 to v0.121.0: Emberdeep\'s Rune Hall, run live on the engine, every page of the list a station in it, a waystone to travel between them. It closed when the town took its stations in, as the owner asked: the road came to this hall, the labs to the Workshop next door.') };
 
 /* ---------- the museum's plan: its exhibits' places (D123's Annex rule), its carpet ---------- */
 /** the slots of the museum's main room, plinth centres (world units), every exhibit facing south (the camera's side in
@@ -477,8 +477,8 @@ function QTR_tag(r, X, top) {
   if (!QTR_near(X)) return;
   r.overlay(g => {
     const [x, y] = r.w(X.x, X.y, top + 4), nf = UI_tf({ align: 'center', outline: '#0c0818' }), tv = !nf.font, e = X.entry;
-    E.font.text(g, QTR_say(e, 'title').toUpperCase(), x, y - (tv ? 17 : 12), '#ffd36a', nf);
-    E.font.text(g, (e.history ? QW('history', null, 'History') : e.made ? QW('tag.made', { made: QTR_say(e, 'made') }, 'Made {made}') : '').toUpperCase(), x, y - (tv ? 8 : 6), '#c8c0d8', nf);
+    E.font.text(g, CAPS(QTR_say(e, 'title')), x, y - (tv ? 17 : 12), '#ffd36a', nf);
+    E.font.text(g, CAPS(e.history ? QW('history', null, 'History') : e.made ? QW('tag.made', { made: QTR_say(e, 'made') }, 'Made {made}') : ''), x, y - (tv ? 8 : 6), '#c8c0d8', nf);
   });
 }
 /** open a place's panel: an exhibit's, a station's or a note's; the Board's is the inbox */
@@ -598,7 +598,7 @@ const QTR_DIO = {
       const ga = t * .8 % TAU, gq = W(Math.cos(ga) * RL, cz + Math.sin(ga) * RL); px.dot(g, gq[0], gq[1], '#fff6d8');
     },
     over(r, X) {   // the view's name on a brass plate under the lens (square to the screen, the town's sign style)
-      const V = QTR_LENS, k = game.time % (V.length * V.hold), v0 = V[Math.floor(k / V.hold)], name = QW('lens.' + v0[3], null, v0[0]).toUpperCase();
+      const V = QTR_LENS, k = game.time % (V.length * V.hold), v0 = V[Math.floor(k / V.hold)], name = CAPS(v0[0]);
       r.queue(X.x, X.y + .3, QTR_Z + 3, g => QTR_plate(r, g, X.x, X.y + .4, QTR_Z + 2.6, name), { bias: .003 });
     } },
   /* the Stress test: a glass case that fills with hundreds of tiny monsters (husks, bones, slimes, wisps) as a gauge's
@@ -653,7 +653,7 @@ const QTR_DIO = {
       if (t * 1.5 % 1 < .6) { const m = W(1.6, zb + 1.6); px.rect(g, Math.round(m[0]) - 1, Math.round(m[1]) - 1, 2, 2, '#ffd36a'); }   // you: here
       K.line3(r, g, P(0, zb), P(0, zt + hw * .7), '#3a3448'); K.line3(r, g, P(-hw, zt - 1.2), P(hw, zt - 1.2), '#3a3448');   // the leading
     },
-    over(r, X) { r.queue(X.x, X.y + .8, QTR_Z + 1, g => QTR_plate(r, g, X.x, X.y + 2.6, QTR_Z + .7, QW('sign.here', null, 'You are here').toUpperCase()), { bias: .003 }); },
+    over(r, X) { r.queue(X.x, X.y + .8, QTR_Z + 1, g => QTR_plate(r, g, X.x, X.y + 2.6, QTR_Z + .7, CAPS(QW('sign.here', null, 'You are here'))), { bias: .003 }); },
     light(r, X) { L.add(X.x, X.y + 2, QTR_Z + 6, 22, .35 + .15 * Math.sin(game.time * 2.2), { color: '#8ff0e0' }); } },
   /* the Waystone Hall: the Rune Hall in miniature on a slab of its flagstones, four pillars at its corners, two braziers
    * burning, its rune circle breathing round the waystone (D137) */
@@ -784,8 +784,8 @@ BUS.on('strike', e => {
   for (let i = 0; i < 10; i++) P.add({ kind: 'spark', x: A.x - 2 + (Math.random() - .5) * 4, y: A.y + (Math.random() - .5) * 3, z: 13, vx: (Math.random() - .5) * 60, vy: (Math.random() - .5) * 40, vz: 20 + Math.random() * 40, drag: 1.5, max: .5, color: Math.random() < .5 ? '#ffd36a' : '#ff9a3a', size: 1 });
   TOWN.kit.tsfx(TOWN.kit.snd.tink, A.x, A.y, { vol: .8, pitch: .8 + Math.random() * .3 });
 });
-/** the Perspective Lab's lens: each view [its name, yaw, pitch (degrees), its line's id], how long it holds, how long the turn takes */
-const QTR_LENS = Object.assign([['ISO', 45, 30, 'iso'], ['THREE-QUARTER', 0, 55, 'three_quarter'], ['TOP-DOWN', 0, 86, 'top_down']], { hold: 3.2, turn: .8 });   // (its plate: quarter.lens.<id>)
+/** the Perspective Lab's lens: each view [its name (its line, quarter.lens.<id>: its plate shows it in capitals), yaw, pitch (degrees), its line's id], how long it holds, how long the turn takes */
+const QTR_LENS = Object.assign([[QW('lens.iso', null, 'Iso'), 45, 30, 'iso'], [QW('lens.three_quarter', null, 'Three-quarter'), 0, 55, 'three_quarter'], [QW('lens.top_down', null, 'Top-down'), 0, 86, 'top_down']], { hold: 3.2, turn: .8 });
 /** the Stress test's case, how full: filling for 7 s (slow, then fast), full for 1.2 s, emptied in .8 s */
 const QTR_fill = t => { const k = t % 9; return k < 7 ? (k / 7) ** 1.6 : k < 8.2 ? 1 : 1 - (k - 8.2) / .8; };
 /** a small brass plate square to the screen under a point, its words in the tiny font (the town's sign style) */
@@ -829,15 +829,15 @@ const QTR_PANEL = { X: null, kick: null };
  *  untried), Copy a note and All notes (back to the inbox under it, or opened) */
 function QTR_buttons(X) {
   const e = X.entry, B = [], note = X.note;
-  if (!X.history && e.href && QTR_carried(e.href)) B.push({ label: QW('button.play', null, 'Play').toUpperCase(), go: () => { if (note) QTR_mark(e, true); QTR_go(X, e.href); }, primary: true });
-  for (const l of e.links || []) if (QTR_carried(l[1])) B.push({ label: QTR_linkLabel(e, l).toUpperCase(), go: () => { if (note) QTR_mark(e, true); QTR_go(X, l[1]); } });
+  if (!X.history && e.href && QTR_carried(e.href)) B.push({ label: CAPS(QW('button.play', null, 'Play')), go: () => { if (note) QTR_mark(e, true); QTR_go(X, e.href); }, primary: true });
+  for (const l of e.links || []) if (QTR_carried(l[1])) B.push({ label: CAPS(QTR_linkLabel(e, l)), go: () => { if (note) QTR_mark(e, true); QTR_go(X, l[1]); } });
   if (note) {
     const on = QTR_tried(e);
-    B.push({ label: (on ? QW('button.mark_untried', null, 'Mark untried') : QW('button.mark_tried', null, 'Mark tried')).toUpperCase(), go: () => QTR_mark(e, !on) });
-    B.push({ label: QW('button.copy', null, 'Copy a note').toUpperCase(), go: () => QTR_copy(X) });
-    B.push({ label: QW('button.all_notes', null, 'All notes').toUpperCase(), go: () => { UI.close('exhibit'); if (!UI.isOpen('inbox')) UI.open('inbox'); } });
+    B.push({ label: CAPS(on ? QW('button.mark_untried', null, 'Mark untried') : QW('button.mark_tried', null, 'Mark tried')), go: () => QTR_mark(e, !on) });
+    B.push({ label: CAPS(QW('button.copy', null, 'Copy a note')), go: () => QTR_copy(X) });
+    B.push({ label: CAPS(QW('button.all_notes', null, 'All notes')), go: () => { UI.close('exhibit'); if (!UI.isOpen('inbox')) UI.open('inbox'); } });
   }
-  B.push({ label: QW('button.back', null, 'Back').toUpperCase(), go: () => UI.close('exhibit') });
+  B.push({ label: CAPS(QW('button.back', null, 'Back')), go: () => UI.close('exhibit') });
   return B;
 }
 /** its layout at width w: the fonts, every line and button in place (from the panel's corner), its height. side: the
@@ -846,12 +846,12 @@ function QTR_buttons(X) {
 function QTR_layout(X, w, side, small) {
   const touch = !!TOUCH.el && ctlDevice() === 'touch', big = !small && (UI_tv() || UI_tall() || touch), f = big ? { outline: false } : { font: 'tiny', outline: false }, lh = big ? 9 : 7;
   const tw = side ? Math.floor(w * .54) - 16 : w - 20, cx = 10 + tw / 2, kf = { font: 'tiny', outline: false }, e = X.entry, house = INSIDE[X.room] ? QTR_house(X.room) : '', S = X.section;
-  const kick = E.font.wrap((house + '  •  ' + QTR_secTitle(S)).toUpperCase(), tw, kf), name = QTR_say(e, 'title');
+  const kick = E.font.wrap(CAPS(house + '  •  ' + QTR_secTitle(S)), tw, kf), name = QTR_say(e, 'title');
   const t2 = E.font.width(name, { scale: 2 }) <= tw, title = t2 ? [name] : E.font.wrap(name, tw);
   const added = () => e.added ? QW('panel.added', { date: e.added }, 'Added {date}') : '';
-  const made = (X.note ? (QTR_tried(e) ? QW('panel.tried_on', { version: QTR_marks()[QTR_hash(e)] }, 'Tried on {version}') : QW('panel.untried', null, 'Not tried yet')) + (QTR_COPY.key === X.key && QTR_COPY.ok ? '  •  ' + QW('panel.copied', null, 'Copied') : '')
+  const made = CAPS((X.note ? (QTR_tried(e) ? QW('panel.tried_on', { version: QTR_marks()[QTR_hash(e)] }, 'Tried on {version}') : QW('panel.untried', null, 'Not tried yet')) + (QTR_COPY.key === X.key && QTR_COPY.ok ? '  •  ' + QW('panel.copied', null, 'Copied') : '')
     : X.folded && X.host ? QW('panel.in', { host: QTR_say(X.host.entry, 'title') }, 'In {host}') + (e.added ? '  •  ' + added() : '')
-    : (X.n ? QW('panel.number', { n: X.n }, 'No. {n}') + '  •  ' : '') + (X.history ? QW('panel.span', { from: 'v0.113.0', to: 'v0.121.0' }, '{from} to {to}') : e.made ? QW('tag.made', { made: QTR_say(e, 'made') }, 'Made {made}') : added())).toUpperCase();
+    : (X.n ? QW('panel.number', { n: X.n }, 'No. {n}') + '  •  ' : '') + (X.history ? QW('panel.span', { from: 'v0.113.0', to: 'v0.121.0' }, '{from} to {to}') : e.made ? QW('tag.made', { made: QTR_say(e, 'made') }, 'Made {made}') : added())));
   const words = E.font.wrap(QTR_say(e, e.question ? 'question' : 'what'), tw, f).concat(e.look ? [''].concat(E.font.wrap(QW('panel.look', { look: QTR_say(e, 'look') }, 'Look for: {look}'), tw, f)) : [])
     .concat(QTR_ALONE && !X.history && e.href ? [''].concat(E.font.wrap(QW('panel.elsewhere', null, 'Its page is in the my-3D2dge play file: open my-3D2dge on 52in1.'), tw, f)) : []), B = QTR_buttons(X), rh = touch ? Math.max(UI_finger(), 16) : UI_rowH(), gap = touch ? 5 : 3;
   let y = 7; const at = {};
@@ -910,8 +910,9 @@ queueMicrotask(() => UI.def('exhibit', { title: null,
 /* ---------- Wren, the curator (D138): Ilsa's apprentice, on Emberhold's step machine, walks the road from piece to piece
  * (her tour: a place beside each, facing it), turns to greet the hero as the town's people do, and on Talk tells the
  * road's story, a piece a talk, in its order, from the plaques' words; a lantern lights her way ---------- */
-const QTR_ORD = ['', 'The first', 'The second', 'The third', 'The fourth', 'The fifth'];   // (her lines quarter.wren.nth_<n>; past five, quarter.wren.nth)
-const QTR_nth = n => QTR_ORD[n] ? QW('wren.nth_' + n, null, QTR_ORD[n]) : QW('wren.nth', { n }, 'Number {n}');
+/** the piece's place on the road as she says it: her lines quarter.wren.nth_<n>; past five, quarter.wren.nth */
+const QTR_nth = n => n === 1 ? QW('wren.nth_1', null, 'The first') : n === 2 ? QW('wren.nth_2', null, 'The second') : n === 3 ? QW('wren.nth_3', null, 'The third')
+  : n === 4 ? QW('wren.nth_4', null, 'The fourth') : n === 5 ? QW('wren.nth_5', null, 'The fifth') : QW('wren.nth', { n }, 'Number {n}');
 /** her tour of a room's places: beside each (on its open side, a pace back), facing it; then her rest by the ledger */
 function QTR_tour(places) {
   const T = places.filter(X => X.n || X.history).sort((a, b) => (a.n || 99) - (b.n || 99)).map(X => {
@@ -931,7 +932,7 @@ function QTR_story(n) {
   return [line];
 }
 TOWN.kit.npc('wren', {
-  name: QW('wren.name', null, 'Wren').toUpperCase(), title: QW('wren.title', null, 'Curator'), at: [130, 88], facing: Math.PI * .9, talkR: 30, voice: 1.15, greetPose: null,
+  name: CAPS(QW('wren.name', null, 'Wren')), title: QW('wren.title', null, 'Curator'), at: [130, 88], facing: Math.PI * .9, talkR: 30, voice: 1.15, greetPose: null,
   rig: { size: .9, weapon: null, outfit: 'coat', sleeves: 'long', hair: 'ponytail', face: { eyes: 'big', bangs: .5 },
     colors: { skin: '#f0c8a0', hair: '#a0502a', cloth: '#2e5a4e', trim: '#e0b850', pants: '#3a3446', boot: '#4a3024', belt: '#e0b850', eye: '#2a2030', iris: '#3a7a5a' } },
   items: () => [{ kind: 'lantern', hand: 'L', color: '#ffcf6a' }],
@@ -968,7 +969,7 @@ function QTR_arch(L0, add, A, o) {
         const arc = []; for (let i = 0; i <= 8; i++) { const a = Math.PI * i / 8; arc.push(K.W3(r, P(Math.cos(a) * 8.4, 30 + Math.sin(a) * 6))); }
         for (let i = 0; i + 1 < arc.length; i++) px.line(g, arc[i][0], arc[i][1], arc[i + 1][0], arc[i + 1][1], st.lt, Math.max(1, Math.round(r.view.scale)));
         const kq = K.W3(r, P(0, 36.6)); px.rect(g, Math.round(kq[0]) - 1, Math.round(kq[1]) - 1, 3, 3, st.hi);   // the keystone
-        QTR_plate(r, g, x, y0, 26, QW('sign.annex', null, 'Annex').toUpperCase());
+        QTR_plate(r, g, x, y0, 26, CAPS(QW('sign.annex', null, 'Annex')));
       }, { bias: .004 });
       L.add(x, y0 - 4, 10, 26, .35, { color: '#ffb060' });
     } });
@@ -977,7 +978,7 @@ function QTR_arch(L0, add, A, o) {
 function QTR_through(L0) { const h = ED.hero, K = TOWN.kit; if (!L0 || L0.leaving) return; L0.leaving = true; if (h) K.tsfx(K.snd.creak, h.x, h.y); goTown({ inside: 'annex' }); }
 {
   const h = 7, BOARDS = { c: ['#4a2e1e', '#553424', '#3f2718'].map(E.hex), line: E.hex('#22130c'), nail: E.hex('#a89078'), grain: E.hex('#5e3c28') };
-  INSIDE.annex = { name: 'The Hall of the Road', where: 'the Hall of the Road', hidden: true, w: 8, h, door: 1, ambient: .16, leave: 'Leave the annex',
+  INSIDE.annex = { name: QTR_house('museum'), where: QW('where.museum', null, 'the Hall of the Road'), hidden: true, w: 8, h, door: 1, ambient: .16, leave: QW('use.leave_annex', null, 'Leave the annex'),
     plan: () => { const M = QTR_museum(); return { w: Math.max(5, M.annexW), main: M.annex }; },
     wall: (w, hh) => QTR_wall({ w, h: hh, type: { h: 44, face: 'stone', roof: 'slab', top: '#4a4250', side: '#a69a8a', line: '#5c5246', course: 8 }, wain: '#4a2e20', wainH: 11, rail: '#6a4630', cornice: '#8a7e70', outer: '#5e5650',
       wins: { n: Array.from({ length: Math.max(0, Math.floor((w - 3) / 3)) }, (_, i) => 3 + i * 3), w: [3], e: [3] }, window: (f, u) => QTR_window(f, u, 17, 4.2, 13, { arched: true, frame: '#6a6070', sill: '#c8bcae' }) }),
@@ -1015,7 +1016,7 @@ function QTR_workshop() {
   for (const e of ents('keep')) { const look = e.pid === 'asset-lab' ? 'shelf' : e.pid === 'mocap-lab' ? 'stage' : null, at = look === 'shelf' ? QTR_WS.shelf : look === 'stage' ? QTR_WS.stage : spare.shift(); if (at) st(e, look || 'bench', at, 'keep'); else folded.push([e, 'keep', null]); }
   for (const e of ents('temporary')) { const at = spare.shift(); if (at) st(e, 'scaffold', at, 'temporary'); else folded.push([e, 'temporary', null]); }
   for (const e of kits) if (e !== great && e !== far && e !== mq) folded.push([e, 'kits', /^\?play=3d/.test(e.route) ? F : /^\?play=2d/.test(e.route) ? G : null]);
-  const B = QTR_place({ key: 'workshop/board', slug: 'board', pid: null, title: 'The Notice Board', what: '', links: [] }, 'workshop', 0, QTR_WS.board[0], QTR_WS.board[1], S('check'));
+  const B = QTR_place({ key: 'workshop/board', slug: 'board', pid: null, title: QW('board.title', null, 'The Notice Board'), what: '', links: [] }, 'workshop', 0, QTR_WS.board[0], QTR_WS.board[1], S('check'));
   B.board = true; B.look = 'board'; B.station = true; places.push(B);
   for (const e of ents('check')) notes.push(Object.assign(QTR_place(e, 'workshop', 0, B.x, B.y, S('check')), { note: true, at: B }));
   const fold = folded.map(([e, sec, host]) => { const H = host || B, X = QTR_place(e, 'workshop', 0, H.x, H.y, S(sec)); return Object.assign(X, { folded: true, host: host, vx: H.vx, vy: H.vy, face: H.face }); });
@@ -1042,7 +1043,7 @@ const QTR_COPY = { key: null, ok: null, text: '' };
 function QTR_copy(X) {
   const e = X.entry, text = [e.title, E.diagnose(game).short, e.route].join(' · ');
   Object.assign(QTR_COPY, { key: X.key, ok: null, text });
-  const done = ok => { if (QTR_COPY.key !== X.key || QTR_COPY.text !== text) return; QTR_COPY.ok = ok; if (ok) notify(QW('copy.done', null, 'Note copied').toUpperCase(), '#8affb0', 2); else UI.open('copybox', { X, text }); };
+  const done = ok => { if (QTR_COPY.key !== X.key || QTR_COPY.text !== text) return; QTR_COPY.ok = ok; if (ok) notify(CAPS(QW('copy.done', null, 'Note copied')), '#8affb0', 2); else UI.open('copybox', { X, text }); };
   let p = null; const S0 = E.session;
   if (!(S0 && (S0.recording || S0.replaying))) try { const c = navigator.clipboard; p = c && typeof c.writeText === 'function' ? c.writeText(text) : null; } catch (err) { p = null; }
   if (p && typeof p.then === 'function') p.then(() => done(true), () => done(false)); else done(false);
@@ -1079,7 +1080,7 @@ function QTR_inboxLay(w, h) {
   const per = Math.max(1, Math.floor((h - top - foot) / (rh + gap))), n = (QTR_workshop().notes || []).length, pages = Math.max(1, Math.ceil(n / per));
   return { rh, gap, top, per, pages, n };
 }
-queueMicrotask(() => UI.def('inbox', { title: QW('inbox.title', null, 'Notices').toUpperCase(),
+queueMicrotask(() => UI.def('inbox', { title: CAPS(QW('inbox.title', null, 'Notices')),
   w: W => UI_tall() ? W - 8 : Math.min(W - 8, UI_tv() ? 400 : 320),
   h: (W, H) => Math.min(H - 8, UI_tall() ? Math.round(H * .8) : 300),
   open() { const N = QTR_workshop().notes, i = N.findIndex(X => !QTR_tried(X.entry)); QTR_INBOX.page = 0; QTR_INBOX.first = Math.max(0, i); },
@@ -1088,13 +1089,13 @@ queueMicrotask(() => UI.def('inbox', { title: QW('inbox.title', null, 'Notices')
     if (QTR_INBOX.first !== undefined) { QTR_INBOX.page = Math.floor(QTR_INBOX.first / Y.per); UI.focus = QTR_INBOX.first % Y.per; QTR_INBOX.first = undefined; }
     QTR_INBOX.page = clamp(QTR_INBOX.page, 0, Y.pages - 1);
     const sf = UI_tf({ align: 'center', outline: false });
-    E.font.text(g, ((left ? QW('inbox.left', { count: left }, '{count} left to try') : QW('inbox.all_tried', null, 'All tried')) + (Y.pages > 1 ? '  •  ' + QW('inbox.page', { page: QTR_INBOX.page + 1, pages: Y.pages }, 'Page {page} of {pages}') : '')).toUpperCase(), x + w / 2, y + 20, left ? '#ffd27a' : '#8affb0', sf);
+    E.font.text(g, CAPS((left ? QW('inbox.left', { count: left }, '{count} left to try') : QW('inbox.all_tried', null, 'All tried')) + (Y.pages > 1 ? '  •  ' + QW('inbox.page', { page: QTR_INBOX.page + 1, pages: Y.pages }, 'Page {page} of {pages}') : '')), x + w / 2, y + 20, left ? '#ffd27a' : '#8affb0', sf);
     const rows = N.slice(QTR_INBOX.page * Y.per, QTR_INBOX.page * Y.per + Y.per);
     rows.forEach((X, i) => {
       const on = QTR_tried(X.entry), label = (on ? '✓ ' : '') + QTR_say(X.entry, 'title'), fit = E.font.width(label) <= w - 34 ? label : E.font.wrap(label, w - 40)[0] + '…';
       if (button(g, x + 12, y + Y.top + i * (Y.rh + Y.gap), w - 24, Y.rh, fit, () => UI.open('exhibit', { X }), { focus: UI.keyNav && UI.focus === i, color: on ? '#2a2638' : '#3a3058' }) && !UI.keyNav) UI.focus = i;
     });
-    const by = y + h - Y.rh - 8, bw = Math.floor((w - 24 - 12) / 3), items = [['‹ ' + QW('inbox.prev', null, 'Prev').toUpperCase(), -1], [QW('button.back', null, 'Back').toUpperCase(), 0], [QW('inbox.next', null, 'Next').toUpperCase() + ' ›', 1]];
+    const by = y + h - Y.rh - 8, bw = Math.floor((w - 24 - 12) / 3), items = [['‹ ' + CAPS(QW('inbox.prev', null, 'Prev')), -1], [CAPS(QW('button.back', null, 'Back')), 0], [CAPS(QW('inbox.next', null, 'Next')) + ' ›', 1]];
     items.forEach(([l, d], k) => { const off = d && (QTR_INBOX.page + d < 0 || QTR_INBOX.page + d >= Y.pages); button(g, x + 12 + k * (bw + 6), by, bw, Y.rh, l, () => { if (!d) UI.close('inbox'); else QTR_turn(d); }, { disabled: off, focus: UI.keyNav && UI.focus === rows.length + k }); });
   },
   update() {

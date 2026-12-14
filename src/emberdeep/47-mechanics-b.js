@@ -70,9 +70,9 @@ function MKB_hook() { const l = BUS.L.step; if (!l || !l.some(x => x.fn === MKB_
  * The hero keeps his own time. The exploit: fight inside, where every wind-up is three times as readable.
  * ============================================================================= */
 const MKB_TW = { k: .3, boss: .55, edge: 8, brass: E.tones('#c8963a'), dome: '#7ec8f0', domeHi: '#e0f6ff' };
-def('mechanics', 'timewell', { name: 'Time Wells', title: 'The Stilled Clockworks', adj: 'Stilled', noun: 'Clockworks', color: '#8ad8ff', depth: 9, weight: 8,
-  tip: 'Inside a clockwork dome monsters move, strike and shoot at a third of their speed. You keep your own time: fight inside.',
-  brief: 'Monsters in the domes move at a third speed.', lure: 'into a time well', act: 'fight inside the dome', zone: 'time wells',
+def('mechanics', 'timewell', { name: TX('mech.timewell.name'), title: TX('mech.timewell.title'), adj: TX('mech.timewell.adj'), noun: TX('mech.timewell.noun'), color: '#8ad8ff', depth: 9, weight: 8,
+  tip: TX('mech.timewell.tip'),
+  brief: TX('mech.timewell.brief'), lure: TX('mech.timewell.lure'), act: TX('mech.timewell.act'), zone: TX('mech.timewell.zone'),
   icon(g, x, y, s) {
     const cx = x + 8 * s, cy = y + 8 * s, B = MKB_TW.brass;
     px.disc(g, cx, cy, 7 * s, B.deep); px.disc(g, cx, cy, 6.3 * s, B.base); px.disc(g, cx - .5 * s, cy - .5 * s, 5.6 * s, B.lt); px.disc(g, cx, cy, 5 * s, '#15304a');
@@ -84,7 +84,7 @@ def('mechanics', 'timewell', { name: 'Time Wells', title: 'The Stilled Clockwork
     for (let i = 0, k = 0; i < n && k < n * 5; k++) {
       const room = R.pick(rooms), rad = clamp(Math.min(room.w, room.h) * T16 * .4, 34, 58);
       const p = MKB_spot(L0, R, { room, edge: 2, r: rad, gap: 6, minStart: 44 + rad, minExit: 16 + rad, big: true });
-      if (p) { addThing(L0, { kind: 'MKB_well', MKB_big: true, x: p[0], y: p[1], r: rad, rad, ph: R() * TAU, spin: R.chance(.5) ? 1 : -1, mapColor: '#8ad8ff', solid: false, hittable: false }); i++; }
+      if (p) { addThing(L0, { kind: 'MKB_well' /* not words */, MKB_big: true, x: p[0], y: p[1], r: rad, rad, ph: R() * TAU, spin: R.chance(.5) ? 1 : -1, mapColor: '#8ad8ff', solid: false, hittable: false }); i++; }
     }
   },
   start(L0) { MKB_hook(); L0.MKB_wells = L0.things.filter(t => t.kind === 'MKB_well'); },
@@ -216,9 +216,9 @@ function MKB_dome(w, r) {
  * light it is Exposed (the 'vuln' status) and takes half again as much. Light is the resource.
  * ============================================================================= */
 const MKB_DK = { amb: .015, dark: .965, heroR: 54, heroI: .75, burn: 32, lit: .5, hide: .3, iron: E.tones('#3e3446'), flame: E.tones('#ff9a3a') };
-def('mechanics', 'dark', { name: 'Darkness', title: 'The Lightless Maw', adj: 'Lightless', noun: 'Maw', color: '#ffb050', depth: 11, weight: 7,
-  tip: 'Only eyes shine in the dark, and unseen monsters shrug off blows. Strike a lantern: in its light they are Exposed and take far more.',
-  brief: 'Unseen foes resist; lanterns expose them.', lure: 'into lantern light', act: 'strike them while they are Exposed', zone: 'lantern light',
+def('mechanics', 'dark', { name: TX('mech.dark.name'), title: TX('mech.dark.title'), adj: TX('mech.dark.adj'), noun: TX('mech.dark.noun'), color: '#ffb050', depth: 11, weight: 7,
+  tip: TX('mech.dark.tip'),
+  brief: TX('mech.dark.brief'), lure: TX('mech.dark.lure'), act: TX('mech.dark.act'), zone: TX('mech.dark.zone'),
   icon(g, x, y, s) {
     const I = MKB_DK.iron, F = MKB_DK.flame, cx = x + 8 * s;
     px.rect(g, cx - .5 * s, y + s, s, 2 * s, I.lt); px.poly(g, [[cx - 4 * s, y + 5 * s], [cx + 4 * s, y + 5 * s], [cx + 2 * s, y + 3 * s], [cx - 2 * s, y + 3 * s]], I.base);
@@ -307,7 +307,7 @@ function MKB_eyes(r) {
 }
 /** an iron lantern on a post: struck, it flares into a big warm light and burns down; struck again, it swings */
 function MKB_lantern(x, y, R, fuel) {
-  return { kind: 'MKB_lantern', x, y, r: 3.2, solid: true, hittable: true, fuel, flare: fuel ? .5 : 0, sw: 0, swv: 0, arm: R() * TAU, ph: R() * 9, mapColor: fuel ? '#ffc060' : '#5a4a40', hitT: 0,
+  return { kind: 'MKB_lantern' /* not words */, x, y, r: 3.2, solid: true, hittable: true, fuel, flare: fuel ? .5 : 0, sw: 0, swv: 0, arm: R() * TAU, ph: R() * 9, mapColor: fuel ? '#ffc060' : '#5a4a40', hitT: 0,
     onHit(hit) {
       if (game.time - this.hitT < .15) return; this.hitT = game.time;
       const a = hit.ang !== undefined ? hit.ang : 0; this.swv += (Math.cos(a - this.arm) >= 0 ? 1 : -1) * 7;
@@ -389,9 +389,9 @@ function MKB_drawLantern(t, r) {
  * altar that is still refilling feed it. The counter is drawn big in the HUD and shakes on every kill.
  * ============================================================================= */
 const MKB_BR = { win: 2.5, cap: 3, per: .04, stacks: 30, mv: 1, as: 1.5, cd: 14, feed: 110, touch: 17 };
-def('mechanics', 'bloodrush', { name: 'Blood Rush', title: 'The Crimson Rush', adj: 'Crimson', noun: 'Killing Floors', color: '#ff3a4a', depth: 12, weight: 8,
-  tip: 'Kills within 2.5 seconds chain into a streak: faster steps, faster blows, up to triple experience. Blood altars refill the timer and burst.',
-  brief: 'Fast kills chain a streak: speed and 3x XP.', act: 'keep the streak alive',
+def('mechanics', 'bloodrush', { name: TX('mech.bloodrush.name'), title: TX('mech.bloodrush.title'), adj: TX('mech.bloodrush.adj'), noun: TX('mech.bloodrush.noun'), color: '#ff3a4a', depth: 12, weight: 8,
+  tip: TX('mech.bloodrush.tip'),
+  brief: TX('mech.bloodrush.brief'), act: TX('mech.bloodrush.act'),
   icon(g, x, y, s) {
     const cx = x + 8 * s;
     px.poly(g, [[cx, y + 1.5 * s], [cx + 5 * s, y + 9 * s], [cx + 4 * s, y + 12.5 * s], [cx, y + 14.5 * s], [cx - 4 * s, y + 12.5 * s], [cx - 5 * s, y + 9 * s]], '#6a0612');
@@ -437,14 +437,14 @@ function MKB_rushKill(L0, e) {
   FX.scorch(m.x + (Math.random() - .5) * 4, m.y + (Math.random() - .5) * 4, 4 + Math.random() * 4, '#4a0610', 6);   // blood on the floor
   P.bits(m.x, m.y, 8, 4, ['#a8141e', '#e0303a', '#5a0610']);
   if (game.time - MKB.rushT > .05) { MKB.rushT = game.time; const k = Math.pow(2, Math.min(24, S.n) / 12); sfx(Object.assign({}, MKB_SND.rush, { freq: 330 * k, to: 500 * k })); }
-  if ([10, 25, 50, 100, 200, 500].includes(S.n)) { notify('BLOOD RUSH  x' + S.n + (S.n >= 51 ? '  •  TRIPLE EXPERIENCE' : ''), '#ff5a6a', 2.5); sfx('powerup', { vol: .4, pitch: 1.2 }); game.flash('#ff2a3a', .1, .25); P.ring(h.x, h.y, 4, 44, '#ff3a4a', .45); }
+  if ([10, 25, 50, 100, 200, 500].includes(S.n)) { notify(TXCAPS('mech.bloodrush.streak', null, { streak: 'x' + NUM(S.n) }) + (S.n >= 51 ? '  •  ' + CAPS(TX('mech.bloodrush.triple')) : ''), '#ff5a6a', 2.5); sfx('powerup', { vol: .4, pitch: 1.2 }); game.flash('#ff2a3a', .1, .25); P.ring(h.x, h.y, 4, 44, '#ff3a4a', .45); }
   for (const a of L0.MKB_altars || []) if (a.charge < 1 && Math.hypot(a.x - m.x, a.y - m.y) < MKB_BR.feed) { a.charge = Math.min(1, a.charge + .12); MKB_mote(m, a); }   // kills feed the altars
 }
 /** the streak's buff: one entry in h.buffs, its stacks re-summed only when they change */
 function MKB_rushBuff(h, S) {
   const st = Math.min(MKB_BR.stacks, S.n), mv = Math.round(st * MKB_BR.mv), as = Math.round(st * MKB_BR.as);
   let b = h.buffs.find(q => q.id === 'MKB_rush');
-  if (!b) { b = { id: 'MKB_rush', name: 'Blood Rush', color: '#ff3a4a', t: S.t, stats: {} }; h.buffs.push(b); }
+  if (!b) { b = { id: 'MKB_rush' /* not words */, name: TX('mech.bloodrush.name'), color: '#ff3a4a', t: S.t, stats: {} }; h.buffs.push(b); }
   b.t = Math.max(.05, S.t);
   if (b.stats.moveSpeed !== mv || b.stats.atkSpeed !== as) { b.stats = { moveSpeed: mv, atkSpeed: as }; computeStats(h); }
 }
@@ -460,7 +460,7 @@ function MKB_mote(m, a) {
 }
 function MKB_altar(x, y, R) {
   const pool = []; for (let i = 0; i < 7; i++) { const a = R() * TAU, d = 6 + R() * 12; pool.push([Math.cos(a) * d, Math.sin(a) * d, 2.5 + R() * 5]); }   // blood splashed around it
-  return { kind: 'MKB_altar', x, y, r: 7, solid: true, pool, hittable: true, charge: 1, pulse: 0, ph: R() * 9, mapColor: '#ff3a4a', hitT: 0,
+  return { kind: 'MKB_altar' /* not words */, x, y, r: 7, solid: true, pool, hittable: true, charge: 1, pulse: 0, ph: R() * 9, mapColor: '#ff3a4a', hitT: 0,
     onHit(hit) { if (game.time - this.hitT < .2) return; this.hitT = game.time; if (this.charge >= 1 && ED.L) MKB_altarFire(this, ED.L); else { P.sparks(this.x, this.y, 8, 4, hit.ang, { color: '#ff6a6a' }); sfx('clang', { vol: .22, pitch: .7 }); } },
     update(dt) {
       this.pulse = Math.max(0, this.pulse - dt * 1.6);
@@ -518,21 +518,21 @@ function MKB_rushHud(r, L0) {
     if (S.n >= 1 || S.t > 0) {
       const sc = (S.n >= 50 ? 4 : 3) + (S.pop > 0 ? 1 : 0), hot = S.pop > 0, cols = hot ? ['#ffffff', '#ffffff', '#ffd0d0', '#ff6a7a'] : S.mul >= MKB_BR.cap ? ['#fff6d0', '#ffd36a', '#ff5a2a', '#8a1010'] : ['#fff0f0', '#ff8a8a', '#e0202e', '#7a0614'];
       const sf = UI_tf({ align: 'right', outline: '#1a0008' }), sy = sf.font ? 0 : 2;   // (its words in the normal font on a TV, 2 px higher: the same foot)
-      E.font.text(g, 'KILL STREAK', x, y - sy, '#ff8a8a', sf);
-      const tw = E.font.title(g, String(S.n), x + jx, y + 8 + jy - (hot ? 3 : 0), { scale: sc, colors: cols, depth: 2, depthColor: '#2a0008', outline: '#12000a', align: 'right' });
+      E.font.text(g, CAPS(TX('mech.bloodrush.hud')), x, y - sy, '#ff8a8a', sf);
+      const tw = E.font.title(g, NUM(S.n), x + jx, y + 8 + jy - (hot ? 3 : 0), { scale: sc, colors: cols, depth: 2, depthColor: '#2a0008', outline: '#12000a', align: 'right' });
       E.font.title(g, 'x', x + jx - tw.w - 2, y + 8 + jy + 7 * sc - 14, { scale: 2, colors: ['#ffc0c0', '#e0202e'], depth: 1, depthColor: '#2a0008', outline: '#12000a', align: 'right' });
       const bw = 62, by = y + 12 + 7 * (S.n >= 50 ? 4 : 3), u = clamp(S.t / MKB_BR.win, 0, 1), warn = u < .3 && Math.floor(game.real * 10) % 2;
       px.rect(g, x - bw, by, bw, 5, '#12000a'); px.rect(g, x - bw + 1, by + 1, bw - 2, 3, '#3a0610');
       px.rect(g, x - bw + 1, by + 1, Math.round((bw - 2) * u), 3, warn ? '#ffffff' : '#e0202e'); px.rect(g, x - bw + 1, by + 1, Math.round((bw - 2) * u), 1, warn ? '#ffffff' : '#ff8a8a');
       const st = Math.min(MKB_BR.stacks, S.n);
-      E.font.text(g, 'XP x' + S.mul.toFixed(2).replace(/0$/, ''), x, by + 8, S.mul >= MKB_BR.cap ? '#ffd36a' : '#ffc0a0', { align: 'right', outline: '#1a0008' });
-      if (st) E.font.text(g, '+' + Math.round(st * MKB_BR.mv) + '% SPEED  +' + Math.round(st * MKB_BR.as) + '% ATTACK', x, by + 18, '#e8a0a8', sf);
+      E.font.text(g, TX('mech.bloodrush.hud_xp', { mul: E.lang.num(+S.mul.toFixed(2), { minimumFractionDigits: 1, maximumFractionDigits: 2, useGrouping: false }) }), x, by + 8, S.mul >= MKB_BR.cap ? '#ffd36a' : '#ffc0a0', { align: 'right', outline: '#1a0008' });
+      if (st) E.font.text(g, CAPS(TX('mech.bloodrush.hud_bonus', { speed: pct(st * MKB_BR.mv), attack: pct(st * MKB_BR.as) })), x, by + 18, '#e8a0a8', sf);
     } else if (S.endT > 0) {
       const a = clamp(S.endT / .6, 0, 1);
       px.blend(g, a, 'normal', () => {
-        const sf = UI_tf({ align: 'right', outline: '#1a0008' }); E.font.text(g, 'STREAK ENDED', x, y - (sf.font ? 0 : 2), '#c88a90', sf);   // (the normal font on a TV)
-        E.font.title(g, 'x' + S.last, x, y + 8, { scale: 2, colors: ['#e8c8c8', '#a84050'], depth: 1, depthColor: '#2a0008', outline: '#12000a', align: 'right' });
-        if (S.lastXp >= 1) E.font.text(g, '+' + fmt(S.lastXp) + ' BONUS XP', x, y + 26, '#ffd36a', { align: 'right', outline: '#1a0008' });
+        const sf = UI_tf({ align: 'right', outline: '#1a0008' }); E.font.text(g, CAPS(TX('mech.bloodrush.ended')), x, y - (sf.font ? 0 : 2), '#c88a90', sf);   // (the normal font on a TV)
+        E.font.title(g, 'x' + NUM(S.last), x, y + 8, { scale: 2, colors: ['#e8c8c8', '#a84050'], depth: 1, depthColor: '#2a0008', outline: '#12000a', align: 'right' });
+        if (S.lastXp >= 1) E.font.text(g, TXCAPS('mech.bloodrush.bonus_xp', null, { xp: fmt(S.lastXp) }), x, y + 26, '#ffd36a', { align: 'right', outline: '#1a0008' });
       });
     }
   } finally { HUD_out(g); } });
@@ -548,9 +548,9 @@ function MKB_rushHud(r, L0) {
 const MKB_LP = { cols: ['#6affd0', '#ffb04a', '#c890ff', '#6ab8ff', '#ff6a9a', '#d8ff6a'], r: 9, max: 660 };
 /** the flight between two pads: distance, time in the air, apex height */
 const MKB_arc = (p, q) => { const D = Math.hypot(q.x - p.x, q.y - p.y); return { D, T: clamp(.5 + D / 400, .75, 1.7), H: clamp(26 + D * .12, 44, 72) }; };   // (the core camera looks at z 8, so the apex stays on screen)
-def('mechanics', 'launch', { name: 'Launch Runes', title: 'The Leaping Spires', adj: 'Leaping', noun: 'Spires', color: '#6affd0', depth: 13, weight: 7,
-  tip: 'Stand on a rune pad to be thrown to its twin; the landing slams everything around it. Monsters that wander onto one crash down. The pads chain toward the exit.',
-  brief: 'Pads throw you to a twin; landings slam.', lure: 'to a landing pad', act: 'slam down on them from a pad',
+def('mechanics', 'launch', { name: TX('mech.launch.name'), title: TX('mech.launch.title'), adj: TX('mech.launch.adj'), noun: TX('mech.launch.noun'), color: '#6affd0', depth: 13, weight: 7,
+  tip: TX('mech.launch.tip'),
+  brief: TX('mech.launch.brief'), lure: TX('mech.launch.lure'), act: TX('mech.launch.act'),
   icon(g, x, y, s) {
     px.ell(g, x + 5 * s, y + 13 * s, 4 * s, 1.8 * s, '#1a5a4a'); px.ell(g, x + 5 * s, y + 13 * s, 3 * s, 1.1 * s, '#6affd0');
     px.ell(g, x + 12.5 * s, y + 13.5 * s, 3 * s, 1.4 * s, '#1a5a4a'); px.ell(g, x + 12.5 * s, y + 13.5 * s, 2 * s, .8 * s, '#6affd0');
@@ -609,11 +609,11 @@ function MKB_padPairs(L0, R) {
   for (let k = 0; k < 14 && pairs.length < clamp(Math.round(n / 3), 2, 5); k++) { const a = R.pick(rooms), b = R.pick(rooms); if (Math.abs(a.d - b.d) > 12) add(a.r0, b.r0); }
   return pairs;
 }
-function MKB_pad(p, col, R) { return { kind: 'MKB_pad', x: p[0], y: p[1], r: MKB_LP.r, col, T: E.tones(col), ph: R() * 9, spin: R.chance(.5) ? 1 : -1, flash: 0, hold: false, solid: false, hittable: false, mapColor: col, to: null }; }
+function MKB_pad(p, col, R) { return { kind: 'MKB_pad' /* not words */, x: p[0], y: p[1], r: MKB_LP.r, col, T: E.tones(col), ph: R() * 9, spin: R.chance(.5) ? 1 : -1, flash: 0, hold: false, solid: false, hittable: false, mapColor: col, to: null }; }
 function MKB_launchHero(h, p) {
   const q = p.to, { T, H } = MKB_arc(p, q), ang = Math.atan2(q.y - p.y, q.x - p.x), C = .16, REC = .32;
   p.hold = q.hold = true; p.flash = .6; sfx('charge', { vol: .3, pitch: 2.2 });
-  startAction(h, { name: 'MKB_launch', cancel: false, interrupt: false, moveK: 0, face: ang, z: 0, rig: { pose: 'crouch' },
+  startAction(h, { name: 'MKB_launch' /* not words */, cancel: false, interrupt: false, moveK: 0, face: ang, z: 0, rig: { pose: 'crouch' },
     update(dt) {
       this.t += dt; h.traction = 0; h.inv = Math.max(h.inv, .15);
       const t = this.t;
@@ -658,8 +658,8 @@ function MKB_launchFoe(m, p, L0) {
 /** a thrown monster hits the floor: it takes a share of the hero's hit and its own life, and bowls over its neighbours */
 function MKB_crash(m, f) {
   const h = ED.hero;
-  dealDamage(m, { src: h, amount: MKB_hit(1.4) + m.maxHp * .12, el: 'phys', kb: 0, stun: .6, tags: ['MKB_crash'] });
-  hitCircle('hero', m.x, m.y, 20, u => u === m ? null : { src: h, amount: MKB_hit(.8), el: 'phys', kb: 150, up: 60, ang: Math.atan2(u.y - m.y, u.x - m.x), tags: ['aoe', 'MKB_crash'] });
+  dealDamage(m, { src: h, amount: MKB_hit(1.4) + m.maxHp * .12, el: 'phys', kb: 0, stun: .6, tags: ['MKB_crash' /* not words */] });
+  hitCircle('hero', m.x, m.y, 20, u => u === m ? null : { src: h, amount: MKB_hit(.8), el: 'phys', kb: 150, up: 60, ang: Math.atan2(u.y - m.y, u.x - m.x), tags: ['aoe', 'MKB_crash' /* not words */] });
   if (h && h.alive && Math.hypot(h.x - m.x, h.y - m.y) < 11) dealDamage(h, { src: m, amount: m.dmg * .8, el: 'phys', kb: 150, ang: Math.atan2(h.y - m.y, h.x - m.x) });
   P.dust(m.x, m.y, 0, 12, { speed: 70 }); P.ring(m.x, m.y, 3, 26, '#e8dcc8', .3); FX.scorch(m.x, m.y, 8); shake(2.5); game.freeze(.03); sfx('thud', { vol: .55 });
   m.vx *= .25; m.vy *= .25; void f;
@@ -724,9 +724,9 @@ function MKB_arcPreview(p, r, a) {
  * fire on water (hits, bolts, burning ground, burning units) raises scalding steam that veils monsters.
  * ============================================================================= */
 const MKB_FL = { low: .52, high: .95, per: 28, arcK: .65, arcCap: 14, clouds: 26, dry: 5, surge: 1.8, water: '#3a7cb4', wet: '#0a1422', foam: '#e0f4ff' };
-def('mechanics', 'flood', { name: 'Floodwater', title: 'The Drowned Aqueduct', adj: 'Drowned', noun: 'Aqueduct', color: '#5ab0e8', depth: 14, weight: 7,
-  tip: 'The tide breathes through the halls. A storm hit on anything in the water arcs through the whole pool; fire on water raises scalding steam.',
-  brief: 'Storm arcs through water; fire makes steam.', lure: 'into the water', act: 'strike the water with storm', zone: 'the water',
+def('mechanics', 'flood', { name: TX('mech.flood.name'), title: TX('mech.flood.title'), adj: TX('mech.flood.adj'), noun: TX('mech.flood.noun'), color: '#5ab0e8', depth: 14, weight: 7,
+  tip: TX('mech.flood.tip'),
+  brief: TX('mech.flood.brief'), lure: TX('mech.flood.lure'), act: TX('mech.flood.act'), zone: TX('mech.flood.zone'),
   icon(g, x, y, s) {
     px.rect(g, x + s, y + 9 * s, 14 * s, 6 * s, '#1a3a6a'); px.rect(g, x + s, y + 9 * s, 14 * s, 2 * s, '#2c6496');
     for (let k = 0; k < 2; k++) for (let i = 0; i < 7; i++) px.dot(g, x + (1.5 + i * 2 + k) * s, y + (9 + k * 3 + (i % 2)) * s, '#bfe8ff');
@@ -826,7 +826,7 @@ function MKB_tide(L0, dt) {
     for (const i of S.band) { const want = S.v[i] < lv, tg = tags[i]; if (want && !tg) { tags[i] = 'water'; S.dirty = true; } else if (!want && tg === 'water') { tags[i] = null; S.wet[i] = 1; S.dirty = true; } }
   }
   for (const i of S.band) { const on = tags[i] === 'water'; S.vis[i] = on ? Math.min(1, S.vis[i] + dt * F.surge) : Math.max(0, S.vis[i] - dt * F.surge); if (!on && S.wet[i] > 0) S.wet[i] = Math.max(0, S.wet[i] - dt / F.dry); }
-  if (rising !== S.rising) { S.rising = rising; if (rising && ED.t > 4 && (S.turns = (S.turns || 0) + 1) <= 3) { notify('THE WATER RISES', '#8ac8ff', 2.2); sfx(MKB_SND.tide); } }
+  if (rising !== S.rising) { S.rising = rising; if (rising && ED.t > 4 && (S.turns = (S.turns || 0) + 1) <= 3) { notify(CAPS(TX('mech.flood.rises')), '#8ac8ff', 2.2); sfx(MKB_SND.tide); } }
 }
 /** bodies of water: flood-fill labels over water and deep cells, rebuilt when the tide moved (at most once a second otherwise) */
 function MKB_labels(L0) {
@@ -878,7 +878,7 @@ function MKB_floodStep(L0, dt) {
   // conducted arcs land a beat apart, nearest first
   for (let k = S.arcs.length - 1; k >= 0; k--) {
     const a = S.arcs[k]; if (t < a.at) continue; S.arcs.splice(k, 1); const u = a.u; if (!u.alive) continue;
-    dealDamage(u, { src: a.src, amount: a.amt, el: 'storm', kb: 30, ang: Math.atan2(u.y - a.y, u.x - a.x), statusChance: .6, tags: ['MKB_arc', 'aoe'] });
+    dealDamage(u, { src: a.src, amount: a.amt, el: 'storm', kb: 30, ang: Math.atan2(u.y - a.y, u.x - a.x), statusChance: .6, tags: ['MKB_arc' /* not words */, 'aoe'] });
     elBurst(u.x, u.y, 8, 'storm', 5); S.bolts.push({ x0: a.x, y0: a.y, x1: u.x, y1: u.y, t0: t, seed: (rnd() * 999) | 0 }); if (S.bolts.length > 30) S.bolts.shift();
   }
   // fire over water: bolts hiss a trail of steam, burning ground and novas boil the pools they cover

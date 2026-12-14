@@ -1,0 +1,29 @@
+{
+  "lines": {
+    "monster.warden.name": "Warden",
+    "warden.tithe": "The Warden's tithe",
+    "warden.silenced": "Silenced",
+    "warden.rang": "A Warden rang the alarm",
+    "warden.heard": { "one": "{count} heard it", "other": "{count} heard it" },
+    "warden.alarm": "Alarm",
+    "warden.ringing": "Ringing",
+    "tip.warden.strike": "A Warden saw you: strike it before it rings",
+    "tip.warden.behind": "Out of its light, take one down from behind ({key:interact})"
+  },
+  "notes": {
+    "monster.warden.name": "A kind of monster: a hooded keeper of the deep who walks a beat with a lantern on a staff. If it sees the hero it rings a bell that calls every monster near. Shown over it and on the death screen; a name, so it keeps a capital in sentences (A Warden saw you).",
+    "warden.tithe": "A notice, in capitals, when a Warden is killed before it could ring its bell: it drops gold and a magic item, its tithe (a payment owed).",
+    "warden.silenced": "A word that floats up over a Warden, in capitals, when a blow stops it ringing its bell.",
+    "warden.rang": "A notice, in capitals, when a Warden has rung its bell to the end and every monster near is coming.",
+    "warden.heard": "The same notice's second part, after a dot: how many monsters heard the bell and are coming. {count} is that number.",
+    "warden.alarm": "A short label, in capitals, on the marker that points to a Warden that has rung its bell (on screen, or at the screen's edge). A noun: the alarm.",
+    "warden.ringing": "A short label, in capitals, on the marker that points to a Warden while it rings its bell (on screen, or at the screen's edge): it is ringing now.",
+    "tip.warden.strike": "A one-time tip, in capitals in the notice feed, when a Warden first sees the hero: strike (hit) it before it rings its bell. Several short sentences are shown together, one after another.",
+    "tip.warden.behind": "The same tip's second sentence: out of its lantern's light (unseen), you can kill one in a single move from behind, a takedown. {key:interact} is the key or button that does it; on a touch screen it is left out with its brackets."
+  },
+  "max": {
+    "warden.alarm": 10,
+    "warden.ringing": 10,
+    "warden.silenced": 16
+  }
+}
