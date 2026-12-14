@@ -1,0 +1,445 @@
+# Handoff: Emberdeep on 52in1
+
+> **Status (2026-12-13, at v0.143.1):** planned; nothing of it is built. Written at v0.143.0 (`79b7e33c`) from
+> 52in1's three standards as published that day (AI Hub Session Protocol v1, client 1.4.0; AI Hub Catalogue v1; AI Hub
+> Languages v1), my-game-matrix's attract mode `attr-10s-v3` and multiplayer `mp-hub-v6`, a run of 52in1's catalogue
+> checker on Emberdeep's page and the play file, and an audit of Emberdeep's code. Parts A to L land in order, each as
+> versions of its own; Part M is the owner's. When a part lands, its row in [Progress](#progress) says where. When the
+> package is handed in, this file goes. Where a standard has changed since, follow the standard and write down here
+> what changed.
+
+**In short.** 52in1 shows the play file (`index.html`) as `my-3d2dge`, a Tech demo with no sessions, at v0.140.0.
+Emberdeep is not on the wall as a game of its own. This plan makes it one: a page with the catalogue's head, ready for
+translation, an attract mode built of clips a filming tool can call, and play together in every mode the standards
+name: online parallel, ghost, moments, and a shared world played co-op and versus; on one device same-screen co-op and
+versus, and split-screen co-op. Its hero takes the moves the engine's roaming hero gained in v0.125.0 to v0.143.0 where
+Emberdeep's depths can use them. At the end one package, `examples/PACKAGE/`, holds Emberdeep and a refreshed play
+file with every check passed, and waits for the owner's word to go to 52in1.
+
+**The order** is the parts' letters: the head and the words first, so every later part writes its words as lines;
+parallel before ghost (a ghost race is a parallel round with company); the scenes (E) before the moments that use
+them, Part G adding the clips and moments that show its moves; several heroes in one world (H) before split screen
+and the shared world, which both stand on it.
+
+## The standards
+
+Read each original before a part that rests on it: they change, and they win over this summary. 52in1's repository is
+checked out at `/home/micha/dev/52in1` (its `lib/hub/` matched the site on 2026-12-13); the hub's own test of a game
+is its `scripts/hub-check.mjs`.
+
+| Standard | Where | Its tool |
+| --- | --- | --- |
+| Sessions | https://52in1.com/lib/hub/README.md | the client `session.js` (1.4.0, MIT) and the harness (`harness.html`, `bridge.js`, `round.js`) |
+| Catalogue | https://52in1.com/lib/hub/catalogue.md | `catalogue-check.mjs` |
+| Languages | https://52in1.com/lib/hub/languages.md | the engine's side is done: section 6b, `docs/LANGUAGES.md`, `tools/lines.mjs` |
+| Attract mode | my-game-matrix `matrix.config.json`, `dimensions.attractMode`, `attr-10s-v3` (quoted in Part E) | my-ai-marketing `tools/footage/capture.mjs` films it |
+| Play together | my-game-matrix `mp-hub-v6` (below) | the session harness, in each online mode |
+
+`mp-hub-v6`, word for word: "Support 52in1 sessions: follow https://52in1.com/lib/hub/README.md and pass the harness
+check in each online mode. Parallel is required, and ghost too when the game allows it. Also add these when the game
+can support them. Online: shared-world co-op and versus. On one device: same-screen co-op and versus, and split-screen
+co-op. List every mode in hub:multiplayer. Each mode should extend the core game, not reshape it, unless the core game
+is multiplayer." The session protocol adds moments: a new game offers at least five.
+
+## Where things stand (v0.143.0)
+
+- **On the wall:** `my-3d2dge`, the play file at v0.140.0: `Tech demo`, `hub:session` 0, ten languages 52in1
+  translated, three covers. Its head has none of the catalogue's tags: 52in1's entry was made for it. 3,505 games are
+  on the wall, 782 of them built on my-3D2dge; one other is called Emberdeep (`drive-emberdeep-foundry`).
+- **The checker** (`catalogue-check.mjs`) on `examples/emberdeep.html`: 49 checks, 10 failed (no `hub:catalogue`,
+  description, icon, type, genre, tags, controls, model, session, `game-lines` block), and notes for `hub:effort`,
+  `hub:harness`, `navigator.hid`, `localStorage.clear()` and three dialogs. On the play file: 48 checks, 10 failed (the
+  same tags, and `names` missing from its block).
+- **Scenes:** `title`, `town` (the Lantern Quarter; a house is `town` with `ED.L.inside`), `level`, `proving`,
+  `gallery` (99-start.js). The title's menu: CONTINUE, NEW GAME, EVERY PAGE and TO CHECK (play file only), CHARACTER,
+  PROVING GROUNDS, GALLERY, SETTINGS. A depth: `levelScene.enter` (90-scenes.js) runs `recipe`, `buildLevel`,
+  `populate`, `dropIn`, the level card and BUS `levelStart`; the exit waystone opens once no boss lives and standing on
+  it 0.7 s calls `levelCleared`, then `descend(depth + 1)`. Bosses at depths 5, 10 and 15, then one every fifth. The
+  descent is endless: a death opens the death panel (back to Emberhold, or the waystone to depth n, for a tenth of the
+  gold). The Proving Grounds are endless waves, a boss every tenth.
+- **What could score a round:** the level clock `L0.t` and best time per depth `h.best`, kills (`ED.stats.kills`),
+  the `RUN` record (time, kills, items, gold, depths since leaving town), `h.maxDepth`, `PROVE.wave`; `bossWake` and
+  `bossDown` bracket a boss fight.
+- **Randomness:** a depth's seed is `RNG('emberdeep:' + depth + ':' + visit)` (50-levels-core.js), so a fresh hero's
+  first visit to a depth always has the same layout, packs and wardens (streams seeded from it). Combat rolls use
+  `rnd = RNG(Math.random() * 1e9)` (00-core.js) and about 430 direct `Math.random()` calls in 28 files. No `Date.now`;
+  `performance.now` times slow motion, menus and the automatic quality.
+- **Storage:** through `E.store` (prefix `my3d2dge:`): `ed:save`, `ed:save:<id>`, `ed:diff`, `ed:opt`, `ed:tune`,
+  `ed:tune:ovr`, `ed:character`, `ed:controls`, `ed:dev:tier`, `ed:menu:tab`, `ed:quarter:left`, `front:tried`; the
+  engine's `settings:<page>` and `record`, and `lang:<page>` unprefixed (the languages standard's own key). The one
+  `localStorage.clear()` is the engine's session replay (section 23).
+- **Sound:** music (`OPT.music`) and effects (`OPT.sfx`) are Emberdeep's; the engine's audio already multiplies them
+  by `AIHubSettings.music` and `.effects` and follows `change`. Rumble scales by the game's own setting (the hub scales
+  it by the player's).
+- **Words:** `E.t` only in the Lantern Quarter (57-quarter.js, 66 `quarter.*` lines in `57-quarter.lines.json`, which
+  the play file's head carries: `<!-- @play-lines src/emberdeep -->`). Everything else is English in the code: about
+  2,200 distinct phrases (3,500 with one-word names), some 420 of them the developer's tuning and tools pages. No
+  Language menu (the engine's standard menu is off, `menu: false`).
+- **The attract demo:** after 28 s idle on the title it plays one random depth (1 to 15) with a fresh hero of level
+  3 + 2 x depth and random gear, the autopilot at the controls (93-autopilot.js), until any input, 70 s or the hero's
+  death, then the title; it loops. No cheats, no clips, and a "DEMO • PRESS ANY KEY" line over it.
+- **Hiding the HUD:** H or Settings > Interface (`UI.hideHud`, not saved) hides the HUD, bars, the level card, prompts
+  and notices; not the HTML touch buttons, the demo line, the Proving Grounds' wave line, panels or the talk box.
+- **Addresses it reads:** `?view=`, `?character=`, `?mechs=`, `?lang=`, `?record=1`; hashes `#town`, `#quarter`,
+  `#depth-N`, `#proving`, `#gallery/...` and the quarter's own (99-start.js). `window.__ed` and `game.debug` are
+  always there.
+- **The hero:** one `ED.hero`, read from `game.input` (or its bot's): one keyboard and mouse, one pad, touch. Its own
+  controller (20-hero.js `updateHero`), not an `E.Mover`: no jump; a dodge that is a forward somersault with charges
+  and i-frames; a rig state built each step (20-hero.js 318-334) for the Wanderer's `E.Humanoid` or a character's own
+  rig (Codex, Dan: procedural, `ownLayers`); 15 motion-capture moments for a Humanoid (96-hero-clips.js). Companions
+  are AI only (`ED.allies`). The level is a flat `E.TileMap` (floor tags pit, water, deep, ice, lava, web, blood,
+  snow); nothing pushable, no ropes, no moving platforms.
+- **The engine's play together:** several local players (`game.players`, `addPlayer`, `allowJoin`,
+  `Input.halfKeys`: section 10j), split screen (`game.splitScreen(n)`, 2 to 4 views), a camera that frames several
+  actors (`cam.frame(targets)`); the kart, zero, road, special, sports, brawler and puzzle kits use them. No network
+  layer: `E.session` is the local recorder.
+- **Against the hub's rules:** `confirm()` (62-developer.js, Reset all tuning) and `prompt()` (the tuning's copy and
+  paste); `location.assign` for EVERY PAGE, "Every page ↗" and the quarter's PLAY buttons (57-quarter.js
+  `TOWN.open`); `location.reload()` to start a recording. No network. The picture fills the window, at a whole-number
+  scale capped at 640 x 330 game pixels (1000 tall upright): bars only where a cap is hit.
+
+## Calls this plan makes
+
+Each is logged in `docs/DECISIONS.md` when its part lands (D145 was the next free number on 2026-12-13).
+
+1. **Emberdeep is a game of its own on the wall; the play file stays the Tech demo.** The Game is
+   `examples/emberdeep.html`, the page the play file already carries as its home. 52in1's `my-3d2dge` (the play file,
+   Tech demo, `hub:session` 0) is refreshed in the same package, so the wall never shows two Emberdeeps of different
+   builds.
+2. **The name.** Another game on the wall is called Emberdeep, so ours shows its tagline beside its name: the title is
+   `Emberdeep — TAGLINE`, a tagline that stands on its own (at most 60 characters). Its file is
+   `emberdeep-vX.Y.Z.html`, slug `emberdeep` (free on 2026-12-13).
+3. **The package is made, never kept.** `examples/PACKAGE/`, beside the game's page, written by a tool and ignored by
+   git: its screenshots are JPEGs, and the repository keeps no binary files.
+4. **The session client is pasted unmodified.** The protocol requires 52in1's own `session.js`, byte for byte, as the
+   page's first script (the hub swaps an unmodified copy for each new version). It is pinned in `vendor/hub/` with the
+   harness and the checker, fetched by a tool and verified by hash, as three.js and Rapier are: the one script in a
+   game the repository did not write, an exception to "no dependencies in the games".
+5. **Sessions are an engine module,** `engine/modules/hub.js` (`E.Hub`: `E.session` is the recorder's name), so any
+   kit can join sessions later; Emberdeep is its first user.
+6. **One registry of scenes** (`def('scene', id, spec)`) feeds the attract mode's clips, the moments and the
+   screenshots: a scene opens straight into a part of the game, set up the same way every time.
+7. **Emberdeep keeps its own hero controller.** The new moves come in as the poses and the few behaviours its depths
+   can use, not by making the hero an `E.Mover`.
+8. **The play file keeps its budgets** (D125: a head of 120,000 B, a file of 14.5 MiB, 52in1's upload limits). It
+   carries the Lantern Quarter's lines as now; the standalone Emberdeep carries all of them, and is the translated one
+   on 52in1. (Raising the play file's head budget instead is the owner's call: the 128 KB limit binds uploads, and the
+   play file goes in by `pnpm ingest`.)
+
+## Part A. The head and the hub's house rules
+
+- **A1. Emberdeep's head, in the catalogue's order** (`src/emberdeep.template.html`): `<!doctype html>`, `<html
+  lang="en">`, `<meta charset="utf-8">`, the session client (from Part C), the viewport, `<title>Emberdeep —
+  TAGLINE</title>`, `description` (one or two plain sentences, at most 200 characters), `theme-color`, `<link
+  rel="icon">` (a square emblem drawn for it, as an SVG `data:` URI, at most 32 KB), `hub:catalogue` 1, `hub:type`
+  Game, `hub:genre` RPG, `hub:tags` (2 to 5 from the lists; `isometric`, `action-rpg`, `dungeon crawler`, `gamepad`,
+  `touch` is a fair set: `gamepad` and `touch` only while it plays fully on each), `hub:controls` (keys first in the
+  catalogue's keycap words, `Square`, `Cross`, `left stick`, at most 160 characters, from `INPUT` in 00-core.js),
+  `hub:model`, `hub:effort` and `hub:harness` (the model and tool that build this part: `Claude Opus 5.5`, `Claude
+  Code`), `hub:session` 0 until Part C, `hub:dualsense` (what the DualSense module does: the wall lists light bar,
+  adaptive triggers, motion, touchpad and speaker for the play file; check each), the `game-lines` block (Part B), then
+  everything else. No script or style before the tags but the client.
+- **A2. The play file's head** (`src/labs.template.html`): the same tags as the Tech demo it is (`hub:type` Tech demo,
+  `hub:genre` Tech Demo, `hub:session` 0), and `names` in its block. Its head stays under `LIMITS.head`.
+- **A3. Storage.** Keys stay under `my3d2dge:` (Emberdeep's under `my3d2dge:ed:`); the engine's replay restore removes
+  the page's own keys instead of `localStorage.clear()`, in both editions (the play file carries the agent edition's
+  copy too). Nothing touches a key starting `ai-hub:`.
+- **A4. No browser dialogs.** The developer panel's `confirm()` and `prompt()` become the game's own (its dialogs, an
+  input in them, the clipboard). Reword the two comments the checker reads as dialogs (`alert ('!')` in the engine's
+  noise comment, `'[E] Talk to Bram'`) so the check is quiet.
+- **A5. Nothing leaves the page that has nowhere to go.** In the standalone page on 52in1 there are no pages beside it:
+  the quarter's PLAY buttons, EVERY PAGE and "Every page ↗" show nothing that navigates (say where the page is: the
+  my-3D2dge play file), unless the address is one this copy carries (57-quarter.js already asks for the play file).
+  The package's copy says it stands alone (a flag the package tool writes, as the stamp writes the build).
+- **A6. The rest of "In the hub":** the picture reaches every edge at 1600 x 900, 2100 x 900, 1200 x 900 and a phone
+  either way up, and follows a resize (if a cap leaves bars at any of them, draw past the cap); keys by `event.code`;
+  `?lang=` followed and the rest of the address ignored; nothing errors in the console. PS and Create + Options are
+  already the hub's (engine `Input`, docs/CONTROLS.md).
+- **A7. A suite that keeps it:** the checker, run offline on `examples/emberdeep.html` and the play file, fails on any
+  `✗` but the screenshots (a package's) and on a note not written down here. The `navigator.hid` note stays: the
+  DualSense module opens a controller only outside the hub, and in it reads `AIHubSettings.dualsense`, as the
+  catalogue says of this engine.
+- **A8. Brought forward:** C1's vendoring of the hub's files (A7 needs the checker) and B1's block (the checker fails
+  a page with no `game-lines` block) land with Part A.
+
+Done when the checker passes both pages offline but for the screenshots, and Emberdeep plays as before.
+
+## Part B. Words: Emberdeep ready for translation
+
+The engine's side is done (section 6b). Emberdeep's is not: its page has no `game-lines` block and most of its words
+are in its code.
+
+- **B1. The block** (lands with Part A, A8). The build writes Emberdeep's page a `game-lines` block as it writes each kit's: the engine's lines
+  and its modules' (`tools/lines.mjs`), and Emberdeep's own from `src/emberdeep/*.lines.json` (`{ lines, notes, max,
+  names, brief }`). `node tools/lines.mjs examples/emberdeep.html --check` passes.
+- **B2. Every word a player reads becomes a line,** shown with `E.t(id, values)`: menus, the HUD, prompts, notices,
+  cards, tips, items and their stats, skills and passives, monsters, bosses, depths and mechanics, the townsfolk's
+  talk (Harrow, Seren, Cobb, Ilsa, Pip, Bram, Finch), the shop, deaths and the gallery. Whole sentences with
+  `{blanks}`, plural forms on `{count}`, keys as `{key:action}`, numbers through `E.lang.num`; ids that say where a line
+  shows, kept once published. Saves keep ids, never sentences. The developer's tuning and tools pages (01-tune.js,
+  62-developer.js) stay English, out of the block. A tool lists what is left (string literals that reach `notify`,
+  `showCard`, `P.text`, the menus and the panels), so the work is measured, file by file.
+- **B3. Names and the brief.** `names`: Emberdeep, Emberhold, the Lantern Quarter's people, Codex, Dan, and the
+  bosses' names that are names. `brief`: no story, one depth after another, each named for the element it brings; the
+  tone; who speaks and how; the hero (each character's own); what a translator would ask.
+- **B4. A Language menu** on the title (where a restart costs nothing), listing the languages the page has, each in
+  its own language, shown only when the address has no `lang` (the engine's `E.lang`: choosing, saving under
+  `lang:<page>`).
+- **B5. The three test languages,** in a browser test: `?lang=en-XA` leaves no text without brackets on the title, the
+  menus, the HUD, a depth, the bag, the skills, the tree, the shop, a boss and the death panel, and no `]` cut off;
+  `zh-XC` shows no `?` or empty box and wraps; `ar-XB` runs right to left.
+- **B6. Every later part** writes its words as lines from the start.
+
+## Part C. Sessions: the module, the harness, and parallel
+
+- **C1. Vendor the hub's files** (lands with Part A, A8). `node tools/vendor-hub.mjs` fetches `session.js`, `harness.html`, `bridge.js`,
+  `round.js` and `catalogue-check.mjs` from https://52in1.com/lib/hub/ into `vendor/hub/`, pinned by hash; `--check`
+  verifies them. The build pastes `vendor/hub/session.js` unmodified right after `<meta charset>` in Emberdeep's page.
+  Log the exception (call 4).
+- **C2. `engine/modules/hub.js`, `E.Hub`.** Its header is its manual (a soft budget of 1,500 tokens, D98), the public
+  API only (`engine/modules/README.md`), tested in `tools/contract-test.mjs` on both editions. The protocol for any
+  game: `join({ modes, seats, card })` over `AIHub.connect` (null: the game runs as on its own); `ready()`; the clock
+  (`AIHub.time()` in seconds, play from 0); streams from `AIHub.rng(label)` shaped as `E.rng`'s; progress at most once
+  a second; `result` and `finish` that send once; time-up answered within `graceMs`; `end` (input and sound stop,
+  nothing sent after); `leave`; a send clock that keeps 30 messages a second whatever the frame rate (Parts D and J).
+  The rules every game keeps while `AIHub.active`: no dialog, and quitting, restarting or a title do nothing.
+- **C3. The harness as a suite.** `tools/hub-test.mjs <page>` serves the page beside the harness's files, opens
+  `harness.html?game=<page>&players=N&auto=1` in Chromium and waits for `window.__hubCheck.pass` and
+  `document.body.dataset.complete`, as `scripts/hub-check.mjs` does: parallel and moments at 1 and 2 players, the
+  others at 2, 3 and 4, each on a poor network (`&latency=150&jitter=50&loss=5`), once more with
+  `&scenario=host-leave`, a shared world with `&players=2&scenario=server`, and `&mode=...&how=...` for each mode
+  `hub:multiplayer` names. Registered in `tools/test-run.mjs`'s SUITES. Four copies of Emberdeep share one page in the
+  harness: the automatic quality (95-perf.js) keeps each drawing.
+- **C4. In a session Emberdeep opens straight into the round:** no title, quarter, menu, tip, intro or prompt before
+  it; the hub's card until Part K. Every seat plays the same hero with the same level and kit (the same start).
+  Depth seeds mix in the session's (`'emberdeep:' + seed + ':' + depth`, the seed from `AIHub.rng`), so every copy
+  builds the same depths and each round differs. While `AIHub.active`, pause, saving, the town portal, the quarter, the
+  developer panel and anything that leaves the round do nothing; the page's storage is the client's empty one.
+- **C5. The round: the Descent.** From depth 1 down to the Cinder King (depth 5): his fall is the finish,
+  `result({ time })`, lower winning. A hero who falls rises at the depth's entrance three seconds later, the clock
+  running. On time-up, `result({ score })`: depth x 1000 plus the depth's progress (rooms cleared, kills). Progress
+  each second with a label in the player's language ("Depth 3 · 41 kills"). Measure the autopilot's time to the
+  Cinder King first; if a round would run past about eight minutes, end it sooner (the stairs of depth 3) or start the
+  hero stronger, and set `hub:session-minutes` from the measure.
+- **C6. The head:** `hub:session` 1, `hub:session-players` 1-4, `hub:session-mode` parallel, `hub:session-goal` (at
+  most 60 characters), `hub:session-howto` (keys first, at most 80), `hub:session-minutes`, and `hub:multiplayer`
+  `parallel 1-4` (each later part adds its mode).
+
+Done when the harness passes parallel at 1 and 2 players, on a poor network and with the host leaving, and Emberdeep
+outside a session plays as before.
+
+## Part D. Ghost
+
+- **D1. In `E.Hub`:** a copy's own player sent 30 times a second whatever the screen's rate (unreliable: small and
+  late is fine; a frame that comes late sends what it owes, within the burst), and each other player's last states
+  kept and drawn about 100 ms behind, moving on every frame.
+- **D2. In Emberdeep:** each copy sends its hero's depth, place, height, facing and pose; another player's hero shows
+  only on the same depth, as their character's rig, faded, in their seat's colour, their name over it (the hub's, drawn
+  as text, never HTML). It touches nothing.
+- **D3. The head:** `ghost 1-4` in `hub:multiplayer`, its card lines if they differ (`hub:session-goal-ghost`).
+
+Done when the harness passes ghost at 2, 3 and 4 players, every copy sending 30 messages a second while the round
+plays.
+
+## Part E. Scenes, the attract mode as clips, and ?noui
+
+The standard (`attr-10s-v3`), word for word:
+
+> After 10 seconds without input on the title/menu screen, start a looping AI-played demo or scripted replay
+> (arcade/kiosk style); any input exits it. The AI (or replay) can be simple and may cheat freely (infinite health,
+> ammo, abilities, noclip, etc). Its only job is to show as much of the game as possible, the attract mode is not
+> meant to balance the game.
+>
+> We also film the attract mode for trailers, social media posts and ads, one clip at a time:
+> - Build it as a series of clips, each a scene showing a different part of the game. The loop plays them in order.
+> - Let our filming tool call them: window.attract.clips lists the clips' names, and window.attract.play(name) starts
+>   that clip from its beginning, whatever is on screen, and returns a promise that resolves when it ends.
+> - If it's easy, make ?noui hide the UI (HUD, labels, prompts) so only the game shows.
+
+The filming tool (my-ai-marketing `tools/footage/capture.mjs`) looks for `window.attract` for up to 15 s as the page
+boots, but only when the page's HTML names `window.attract` literally or the API is already live; films the title for
+5 s as the page opens; then opens the page again with `?noui=1` and films each clip in `clips` order, from the frame
+after `play(name)` starts it until its promise resolves, at most 40 s; a `play()` that throws at once is tried once
+more 3 s later.
+
+- **E1. Scenes.** `def('scene', id, spec)`: what a scene opens into, whatever is on screen (the title, a menu, a depth,
+  another scene): the depth or the quarter (`#depth-N`, `?mechs=` and the Proving Grounds show the way), the hero
+  (character, level, kit), where he stands, the seed, what the autopilot does there, how it ends (a time, a boss's
+  fall, the stairs). One spec serves the clips (E), the moments (F) and the screenshots (L).
+- **E2. The loop.** After 10 s without input on the title or a menu screen (no panel open), the clips play in order
+  and loop, the autopilot at the controls, cheating freely: he cannot die (`DEV.god`), never runs short of mana or
+  potions, and may pass what blocks him. Any input (a key, a button, a stick, a click, the mouse moved, a tap) goes
+  back to the title as it was, the player's hero restored. Replaces today's 28 s random depth.
+- **E3. The clips,** each 15 to 35 s (the tool cuts at 40), each a different part of the game, short stable names (the
+  tool files each take under its name). At least: the Lantern Quarter at work; the Powder Vaults (depth 1); a fight of
+  spells and loot; the Sundered Bridges (3); the Rime Deep (6); the Cinder King; the Broodmother; Codex and Dan each in
+  a fight; the Drowned Aqueduct and the Leaping Spires once Part G's moves are in.
+- **E4. The API.** `window.attract = { clips, play(name) }`, written so the page's HTML names `window.attract`. `play`
+  starts the clip from its beginning from any state (another clip's `play` ends the first), returns a promise that
+  resolves when the clip ends (by its own end, or input ending the attract mode), rejects for an unknown name, and
+  needs no idle wait.
+- **E5. `?noui`** (any value) hides the HUD, bars, labels, prompts, notices, tips, the talk box, the Proving Grounds'
+  wave line, the touch buttons, the cursor and the demo line: only the picture. The title as it opens keeps its UI.
+- **E6. A browser test:** the clips listed; each `play()` resolves within 40 s from the title, from a depth and from
+  inside another clip; 10 s idle on the title starts the loop; a key and a tap end it; with `?noui` none of the HUD's
+  pixels are drawn.
+
+## Part F. Moments
+
+At least five, eight if the game has them, each from a scene (E1): ID (lowercase letters, digits, hyphens, at most
+24), VERB from the protocol's list, 3 to 60 SECONDS, GOAL in at most 60 characters. From the planned descent, for
+example:
+
+| ID | VERB | SECONDS | GOAL |
+| --- | --- | --- | --- |
+| `sundered-bridges` | reach | 30 | Cross the broken bridges to the stairs |
+| `howling-galleries` | reach | 30 | Reach the stairs against the gale |
+| `molten-throne` | defeat | 60 | Defeat the Cinder King |
+| `rime-deep` | reach | 25 | Cross the ice to the stairs |
+| `brood-warrens` | survive | 30 | Survive the brood for 30 seconds |
+| `webbed-lair` | defeat | 60 | Defeat the Broodmother |
+| `drowned-aqueduct` | reach | 40 | Swim the flooded aqueduct to the stairs (once Part G brings swimming) |
+| `shuddering-descent` | survive | 30 | Survive the Wyrm's quake for 30 seconds |
+
+- **F1.** A moment opens straight into its set-up (no title, menu, story or travel), set up from
+  `AIHub.rng(info.moment)` so every copy has the same, and waits for play to begin. It reports `result({ won, time })`
+  once, cleared or failed; at time-up a survive moment counts as cleared, the rest as failed. Its hero is strong enough
+  for the moment to be fair in its seconds: tune the moment's hero, never the game.
+- **F2.** `?moment=ID` opens one outside a session (the tests, the harness's `&moment=ID,ID,ID`).
+- **F3. The head:** a `hub:moment` for each, `moments 1-4` in `hub:multiplayer`.
+
+Done when the harness passes moments at 1 and 2 players, every moment drawn at least once.
+
+## Part G. The hero's new moves
+
+The engine's roaming hero (`E.Mover`) gained them in v0.125.0 to v0.143.0 (the side view's `E.Platformer` some in
+v0.122.0 to v0.124.0); the Moves Playground lab (`examples/moves.html#yard`) shows each one. Bring in what a depth can
+use, as poses the hero's rigs draw and the behaviour that needs them:
+
+| Move | Where in Emberdeep | What it adds |
+| --- | --- | --- |
+| lively: look about, fidget, teeter, panting | everywhere: the quarter, a cleared room, an edge over a chasm or the void | idles beyond the town's hands on hips and the blade check |
+| knock: stagger, downed, getting up, turning to the hit, mercy frames | every fight | richer hits than today's knockdown and `getUp` |
+| carry and throw | depth 1's powder kegs (`powder`, 45-mechanics-core.js), and anywhere kegs stand | lift a keg, throw it, it bursts where it lands |
+| swim | depth 14's deep canals (`flood`, 47-mechanics-b.js) and any `deep` water | a slow swim where he is blocked today; no skills afloat |
+| ledge | the void of the islands and ring layouts (depths 3, 13) | a hero who steps or is knocked off an edge catches it and climbs back, or lets go |
+| rope swing | a wide gap at depth 3 (`chasm`) | a way across beside the bridges |
+| zip line | between the spires of depth 13 (`launch`) | a cable from one island to the next |
+| roll | the landing of a launch pad's arc | a roll out of a long fall |
+
+Left out, each with its reason in the part's changelog: the jump chain, backflip, ground pound, stomp, spin jump and
+twirl (Emberdeep has no jump button, and its skills are its attacks); shove, poles and monkey bars (nothing pushable
+and no high bars on a flat floor; a later depth may bring them).
+
+- **G1.** Choose the way in: the poses through the rig state the hero already builds (the Humanoid draws the Mover's
+  states: `Mover.rigState`, engine section 17) with the behaviours ported into `updateHero`, or an `E.Mover` the hero
+  hands his body to while he swims, hangs, swings or rides a cable. Write the choice in DECISIONS.
+- **G2.** Each move for each character: the Wanderer through the Humanoid; Codex and Dan in their own rigs
+  (docs/CHARACTERS.md; `npm run character:check -- <id>` after each change).
+- **G3.** A filmstrip for each move and character (`node tools/filmstrip.mjs ... --seed 1`), read before it lands;
+  the clips and moments that show them (E3, F) added as they arrive.
+
+## Part H. Heroes together on one device: same-screen co-op and versus
+
+- **H1. A world of several heroes.** The groundwork every later part shares: a list of heroes where there is one
+  `ED.hero`. Monsters choose among them (as they choose among `ED.allies`), the camera frames them all
+  (`cam.frame(targets)`, zoomed out to a limit, then holding each hero inside the view), loot, doors and the stairs
+  work for each, the HUD shows each hero's life and skills, a fallen hero is raised by another or at the next depth.
+  One player alone plays exactly as now.
+- **H2. Players join** with the engine's own: `game.allowJoin` (a second pad, or the arrows' half of the keyboard
+  through `Input.halfKeys`), an input each, bindings each (section 10j); each picks a character on joining.
+- **H3. Co-op:** the descent together. **Versus:** the Proving Grounds turned on each other: heroes hit heroes, the
+  waves keep coming, the last standing or the most knockouts when time runs out. Both from a Play together item on the
+  title.
+- **H4. The head:** `same-screen co-op 2-4, same-screen versus 2-4` in `hub:multiplayer`, `hub:players` 1-4, and
+  `hub:controls` naming the second keyboard player's keys.
+
+## Part I. Split screen co-op
+
+- **I1.** `game.splitScreen(n)` (2 to 4 views, each its own camera, section 10j), a view each at every window shape
+  (side by side when wide, stacked when tall, a grid for three and four), each view its own HUD. GPU lighting is off
+  while split: check that lava, the dark and embers still read.
+- **I2. The head:** `split-screen co-op 2-4` (2 if four views run too slow on a phone: measure). Split-screen versus
+  in the Proving Grounds too, if it costs little once H3 and I1 are in.
+
+## Part J. Shared world: co-op, then versus
+
+The largest part; it builds on H's world of several heroes.
+
+- **J1. The host's copy runs the world** (`AIHub.isHost`): monsters, missiles, loot, doors, the depth's mechanic, the
+  stairs. It sends the world at least 30 times a second: things by id, only what changed, each message under 16 KB,
+  what must arrive (a death, a pick-up, a new depth) reliable, positions unreliable.
+- **J2. The other copies** send their player's input at least 30 times a second, show the host's world moving on
+  every frame (interpolated, never jumping when a message lands), and move their own hero at once (predicted, then
+  eased to the host's).
+- **J3. A host with no player** (`AIHub.server`): the world runs with no hero, camera or input of its own.
+- **J4. Co-op:** one descent for all; the stairs take everyone; the host's `finish({ standings, won })` when the Cinder
+  King falls (`won`) or time runs out. **Versus:** H3's Proving Grounds online; `finish({ standings, scores })`.
+- **J5.** Randomness in a shared world comes from `AIHub.rng(label)` (Math.random is not seeded there).
+- **J6. The head:** `shared-world co-op 2-4, shared-world versus 2-4`, each its own card lines
+  (`hub:session-goal-co-op`, `hub:session-howto-versus`...).
+
+Done when the harness passes both at 2, 3 and 4 players on a poor network, with the host leaving and with a host that
+has no player.
+
+## Part K. Emberdeep's own card
+
+`join({ ..., card: true })`: the game's screen is the card from its first `card` event until `start`: the title, the
+players lined up as their heroes in their seats' colours, who is ready, how to win, this player's controls, the time
+left. Ready: Enter, Cross or a tap (`AIHub.answer('ready')`); More time: Triangle, a key it names, or a tap
+(`AIHub.answer('more')`). It changes nothing in the round and draws nothing from Math.random (`AIHub.rng('card')`).
+Each moment after the first has the hub's cue instead.
+
+## Part L. The package
+
+- **L1. `node tools/package.mjs`** (after the build) writes `examples/PACKAGE/`, git-ignored (and left out of the
+  doctrine check's search for binary files, the build's cleaning and `.ignore`'s searches):
+  ```
+  examples/PACKAGE/
+    games/emberdeep-vX.Y.Z.html    examples/emberdeep.html, stamped (tools/stamp.mjs) and marked standalone (A5)
+    covers/emberdeep/0.jpg 1.jpg 2.jpg
+    games/my-3d2dge-vX.Y.Z.html    index.html, stamped
+    covers/my-3d2dge/0.jpg 1.jpg 2.jpg
+  ```
+- **L2. The screenshots** by Playwright: a 960 x 720 window at device scale 2, JPEG quality 90 (1920 x 1440); `0.jpg`
+  the title as it opens; `1.jpg` and `2.jpg` two different moments of play (two scenes with `?noui`); in English,
+  outside a session, nothing over them that isn't the game's. Read each before it is handed in: never a loading, blank
+  or error screen, no two alike.
+- **L3. Every check:** `node vendor/hub/catalogue-check.mjs examples/PACKAGE` online (it compares names and spellings
+  with the wall) passes, its notes written down; the harness in every mode `hub:multiplayer` names; a browser at 1600
+  x 900, 2100 x 900 and 1200 x 900 filled, `?lang=en-XA`, `zh-XC` and `ar-XB` shown, no console error; the attract
+  test. A game in one file stays under 25 MiB.
+
+## Part M. The hand-in (the owner's)
+
+Publishing reaches outside this repository, so it waits for the owner's word (CLAUDE.md: a call that is hard to
+undo). With it, a session in 52in1's repository runs `pnpm ingest <this repository>/examples/PACKAGE --dry-run`, then
+`pnpm ingest <this repository>/examples/PACKAGE` (52in1's README, Adding a game): it brings the games in, translates
+their lines and pushes. Until then the package waits with its checks passed, and this file's status says so.
+
+## Every part
+
+- The flow in CLAUDE.md: a version (minor for a feature), its changelog lines (Emberdeep's under **Emberdeep**, the
+  module under **Engine**, the tools under **Tools**), the build, `npm run test:changed`, push, a squash merge titled
+  `vX.Y.Z: what it does`, the full `npm test` in the background, a failure fixed forward at once.
+- New words as lines (B), new public names with doc comments, no binary files, nothing over the network but `AIHub`.
+- Outside a session Emberdeep plays as it did: its quarter, saves, settings and the play file's routes.
+- Look at what changed: screenshots and filmstrips read before a part lands.
+
+## Progress
+
+| Part | Landed | Notes |
+| --- | --- | --- |
+| A. The head and house rules | | |
+| B. Words | | |
+| C. Sessions and parallel | | |
+| D. Ghost | | |
+| E. Scenes, attract clips, ?noui | | |
+| F. Moments | | |
+| G. The hero's new moves | | |
+| H. Same screen | | |
+| I. Split screen | | |
+| J. Shared world | | |
+| K. Its own card | | |
+| L. The package | | |
+| M. The hand-in | | the owner's |

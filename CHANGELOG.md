@@ -5,6 +5,17 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.143.1 (2026-12-14)
+
+- **Docs**: `docs/HANDOFF-52IN1.md`, the plan that makes Emberdeep a game of its own on 52in1, written from 52in1's three
+  standards (sessions, catalogue, languages), my-game-matrix's attract mode (`attr-10s-v3`) and play together
+  (`mp-hub-v6`), the catalogue checker's run on Emberdeep and the play file, and an audit of Emberdeep's code. Parts A to
+  L: the catalogue's head and the hub's house rules, every word a line, 52in1 sessions through a new `E.Hub` module
+  (parallel, ghost, moments, a shared world co-op and versus), same-screen co-op and versus and split-screen co-op, an
+  attract mode of clips a filming tool can call (`window.attract`, `?noui`), the hero's new moves where its depths use
+  them, Emberdeep's own card, and the package (`examples/PACKAGE/`); Part M, the hand-in, is the owner's. Nothing of it
+  is built yet.
+
 ## 0.143.0 (2026-12-13)
 
 - **Engine**: the roaming hero slides down zip lines: a rail with `slide: true` is a line
