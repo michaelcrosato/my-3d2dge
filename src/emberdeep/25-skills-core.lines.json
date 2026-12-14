@@ -1,0 +1,28 @@
+{
+  "lines": {
+    "slot.no_ember": "Not enough Ember",
+    "skill.blade.name": "Blade Dance",
+    "skill.blade.desc": "Slash, backslash, then spin: each press chains the next hit. Attack out of a dodge for a lunging thrust. Generates Ember.",
+    "skill.blade.rune.rend.name": "Rending Dance",
+    "skill.blade.rune.rend.desc": "Every hit makes the enemy bleed.",
+    "skill.blade.rune.rend.desc_short": "Hits cause bleeding.",
+    "skill.blade.rune.tempest.name": "Tempest Dance",
+    "skill.blade.rune.tempest.desc": "The spin throws out a ring of cutting wind.",
+    "skill.blade.rune.tempest.desc_short": "The spin releases a wind ring.",
+    "skill.ember.name": "Ember Bolt",
+    "skill.ember.desc": "Hurl a bolt of fire from the free hand. It sets enemies burning.",
+    "skill.ember.rune.split.name": "Scattered Embers",
+    "skill.ember.rune.split.desc": "Throws three bolts in a fan.",
+    "skill.ember.rune.split.desc_short": "Three bolts in a fan.",
+    "skill.ember.rune.blast.name": "Ember Blast",
+    "skill.ember.rune.blast.desc": "Bolts burst in a small fire nova.",
+    "skill.ember.rune.blast.desc_short": "Bursts on impact."
+  },
+  "notes": {
+    "slot.no_ember": "A short notice, in capitals, when the player presses a skill without enough Ember to pay for it.",
+    "skill.blade.name": "The Wanderer's first skill, on the main attack button: three sword cuts in a chain.",
+    "skill.blade.desc": "A dodge is the hero's quick roll; a lunging thrust is a stab that carries him forward.",
+    "skill.ember.name": "The Wanderer's second starting skill: a bolt of fire thrown from his free hand (the other holds the sword)."
+  },
+  "brief": "Skills. The hero has six skill slots and learns skills in the Skills panel. Each skill has a name, a description, and two runes: upgrades of which one may be chosen, each with a name and a card text; while a rune is chosen, its short sentence (an id ending desc_short) is added after the skill's description, joined by a space. A {dmg} or similar blank in a description is a share of the hero's weapon damage, already formatted as a percentage (260%). Ember is the resource skills spend (a glowing orb on the HUD): attacks that generate Ember fill it. Melee skills are the hero's sword, fists and feet; spells come from his free hand, or the sword raised. Skill and rune names are short and punchy, like spell names in an action RPG."
+}

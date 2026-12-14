@@ -3,39 +3,54 @@
  * A stat source is a function (h, add) that calls add(key, value) for each contribution. Gear, the passive
  * tree, buffs and powers each register one with statSource(fn). computeStats(h) sums them over the base.
  * Keys ending in Pct / inc* / res* are percents. 'rank:<skillId>' adds levels to one skill.
+ * Their words are lines (15-stats.lines.json; DESIGN.md, Words): a stat's name is stat.<its key in snake form>.name
+ * (lifePct: stat.life_pct.name), and a stat line is stats.line ('{value} {stat}') or stats.line.rank ('{value} to {skill}').
  * ============================================================================= */
 const STATS = {
-  life: { name: 'Maximum Life', f: 'flat' }, lifePct: { name: 'Increased Maximum Life', f: 'pct' }, lifeRegen: { name: 'Life per Second', f: 'dec' },
-  lifeOnHit: { name: 'Life on Hit', f: 'flat' }, lifeOnKill: { name: 'Life on Kill', f: 'flat' }, leech: { name: 'Damage Leeched as Life', f: 'pctd' },
-  ember: { name: 'Maximum Ember', f: 'flat' }, emberRegen: { name: 'Ember per Second', f: 'dec' }, emberOnHit: { name: 'Ember on Hit', f: 'dec' },
-  dmgFlat: { name: 'Weapon Damage', f: 'flat' }, dmgPct: { name: 'Increased Weapon Damage', f: 'pct' },
-  incDmg: { name: 'Increased Damage', f: 'pct' }, incMelee: { name: 'Increased Melee Damage', f: 'pct' }, incSpell: { name: 'Increased Spell Damage', f: 'pct' },
-  incProj: { name: 'Increased Projectile Damage', f: 'pct' }, incAoe: { name: 'Increased Area Damage', f: 'pct' }, incDot: { name: 'Increased Damage over Time', f: 'pct' },
-  incPhys: { name: 'Increased Physical Damage', f: 'pct' }, incFire: { name: 'Increased Fire Damage', f: 'pct' }, incFrost: { name: 'Increased Frost Damage', f: 'pct' },
-  incStorm: { name: 'Increased Storm Damage', f: 'pct' }, incVoid: { name: 'Increased Void Damage', f: 'pct' }, incVenom: { name: 'Increased Venom Damage', f: 'pct' },
-  incElite: { name: 'Increased Damage to Elites', f: 'pct' }, incBoss: { name: 'Increased Damage to Bosses', f: 'pct' }, incStatus: { name: 'Increased Damage to Afflicted Enemies', f: 'pct' },
-  moreDmg: { name: 'More Damage', f: 'pct' },
-  atkSpeed: { name: 'Increased Attack Speed', f: 'pct' }, castSpeed: { name: 'Increased Cast Speed', f: 'pct' }, moveSpeed: { name: 'Increased Movement Speed', f: 'pct' },
-  crit: { name: 'Critical Strike Chance', f: 'pctd' }, critDmg: { name: 'Critical Strike Damage', f: 'pct' },
-  armor: { name: 'Armor', f: 'flat' }, armorPct: { name: 'Increased Armor', f: 'pct' }, dodge: { name: 'Chance to Evade Hits', f: 'pctd' },
-  resFire: { name: 'Fire Resistance', f: 'pct' }, resFrost: { name: 'Frost Resistance', f: 'pct' }, resStorm: { name: 'Storm Resistance', f: 'pct' },
-  resVoid: { name: 'Void Resistance', f: 'pct' }, resVenom: { name: 'Venom Resistance', f: 'pct' }, resAll: { name: 'All Resistances', f: 'pct' },
-  area: { name: 'Increased Area of Effect', f: 'pct' }, projectiles: { name: 'Additional Projectiles', f: 'plus' }, pierce: { name: 'Projectiles Pierce', f: 'plus' },
-  chains: { name: 'Additional Chains', f: 'plus' }, cdr: { name: 'Cooldown Reduction', f: 'pct' }, costRed: { name: 'Ember Cost Reduction', f: 'pct' },
-  statusChance: { name: 'Increased Status Chance', f: 'pct' }, statusDmg: { name: 'Increased Burn, Poison and Bleed Damage', f: 'pct' },
-  thorns: { name: 'Thorns Damage', f: 'flat' }, dodgeCharges: { name: 'Dodge Charges', f: 'plus' }, dodgeCd: { name: 'Faster Dodge Recharge', f: 'pct' },
-  goldFind: { name: 'Increased Gold Found', f: 'pct' }, magicFind: { name: 'Increased Item Rarity', f: 'pct' }, xpGain: { name: 'Increased Experience', f: 'pct' },
-  pickup: { name: 'Increased Pickup Radius', f: 'pct' }, potionHeal: { name: 'Increased Potion Healing', f: 'pct' }, potionCharges: { name: 'Potion Charges', f: 'plus' },
-  knockback: { name: 'Increased Knockback', f: 'pct' }, allSkills: { name: 'to All Skills', f: 'plus' }, stun: { name: 'Chance to Stun', f: 'pctd' }
+  life: { name: TX('stat.life.name'), f: 'flat' }, lifePct: { name: TX('stat.life_pct.name'), f: 'pct' }, lifeRegen: { name: TX('stat.life_regen.name'), f: 'dec' },
+  lifeOnHit: { name: TX('stat.life_on_hit.name'), f: 'flat' }, lifeOnKill: { name: TX('stat.life_on_kill.name'), f: 'flat' }, leech: { name: TX('stat.leech.name'), f: 'pctd' },
+  ember: { name: TX('stat.ember.name'), f: 'flat' }, emberRegen: { name: TX('stat.ember_regen.name'), f: 'dec' }, emberOnHit: { name: TX('stat.ember_on_hit.name'), f: 'dec' },
+  dmgFlat: { name: TX('stat.dmg_flat.name'), f: 'flat' }, dmgPct: { name: TX('stat.dmg_pct.name'), f: 'pct' },
+  incDmg: { name: TX('stat.inc_dmg.name'), f: 'pct' }, incMelee: { name: TX('stat.inc_melee.name'), f: 'pct' }, incSpell: { name: TX('stat.inc_spell.name'), f: 'pct' },
+  incProj: { name: TX('stat.inc_proj.name'), f: 'pct' }, incAoe: { name: TX('stat.inc_aoe.name'), f: 'pct' }, incDot: { name: TX('stat.inc_dot.name'), f: 'pct' },
+  incPhys: { name: TX('stat.inc_phys.name'), f: 'pct' }, incFire: { name: TX('stat.inc_fire.name'), f: 'pct' }, incFrost: { name: TX('stat.inc_frost.name'), f: 'pct' },
+  incStorm: { name: TX('stat.inc_storm.name'), f: 'pct' }, incVoid: { name: TX('stat.inc_void.name'), f: 'pct' }, incVenom: { name: TX('stat.inc_venom.name'), f: 'pct' },
+  incElite: { name: TX('stat.inc_elite.name'), f: 'pct' }, incBoss: { name: TX('stat.inc_boss.name'), f: 'pct' }, incStatus: { name: TX('stat.inc_status.name'), f: 'pct' },
+  moreDmg: { name: TX('stat.more_dmg.name'), f: 'pct' },
+  atkSpeed: { name: TX('stat.atk_speed.name'), f: 'pct' }, castSpeed: { name: TX('stat.cast_speed.name'), f: 'pct' }, moveSpeed: { name: TX('stat.move_speed.name'), f: 'pct' },
+  crit: { name: TX('stat.crit.name'), f: 'pctd' }, critDmg: { name: TX('stat.crit_dmg.name'), f: 'pct' },
+  armor: { name: TX('stat.armor.name'), f: 'flat' }, armorPct: { name: TX('stat.armor_pct.name'), f: 'pct' }, dodge: { name: TX('stat.dodge.name'), f: 'pctd' },
+  resFire: { name: TX('stat.res_fire.name'), f: 'pct' }, resFrost: { name: TX('stat.res_frost.name'), f: 'pct' }, resStorm: { name: TX('stat.res_storm.name'), f: 'pct' },
+  resVoid: { name: TX('stat.res_void.name'), f: 'pct' }, resVenom: { name: TX('stat.res_venom.name'), f: 'pct' }, resAll: { name: TX('stat.res_all.name'), f: 'pct' },
+  area: { name: TX('stat.area.name'), f: 'pct' }, projectiles: { name: TX('stat.projectiles.name'), f: 'plus' }, pierce: { name: TX('stat.pierce.name'), f: 'plus' },
+  chains: { name: TX('stat.chains.name'), f: 'plus' }, cdr: { name: TX('stat.cdr.name'), f: 'pct' }, costRed: { name: TX('stat.cost_red.name'), f: 'pct' },
+  statusChance: { name: TX('stat.status_chance.name'), f: 'pct' }, statusDmg: { name: TX('stat.status_dmg.name'), f: 'pct' },
+  thorns: { name: TX('stat.thorns.name'), f: 'flat' }, dodgeCharges: { name: TX('stat.dodge_charges.name'), f: 'plus' }, dodgeCd: { name: TX('stat.dodge_cd.name'), f: 'pct' },
+  goldFind: { name: TX('stat.gold_find.name'), f: 'pct' }, magicFind: { name: TX('stat.magic_find.name'), f: 'pct' }, xpGain: { name: TX('stat.xp_gain.name'), f: 'pct' },
+  pickup: { name: TX('stat.pickup.name'), f: 'pct' }, potionHeal: { name: TX('stat.potion_heal.name'), f: 'pct' }, potionCharges: { name: TX('stat.potion_charges.name'), f: 'plus' },
+  knockback: { name: TX('stat.knockback.name'), f: 'pct' }, allSkills: { name: TX('stat.all_skills.name'), f: 'plus', rank: true }, stun: { name: TX('stat.stun.name'), f: 'pctd' }
 };
-/** '+12% Increased Fire Damage', '+30 Maximum Life', '+1 to Whirlwind' */
+/** a stat's amount as its line shows it, signed: '+12%', '-5%', '+2.5', '+30', '+12.3K%' (pct: a percentage), in the
+ *  player's digits and percent sign (12 %, %12) */
+function statAmount(v, pct) {
+  const a = Math.abs(v), o = { style: pct ? 'percent' : 'decimal', signDisplay: 'always', useGrouping: false };
+  if (a >= 1e4) return E.lang.num(v < 0 ? -1 : 1, o).replace(NUM(pct ? 100 : 1), fmt(a));   // (12.3K where the number is: the language's sign and percent round it)
+  const dec = a < 10 && v % 1 ? 1 : 0, x = dec ? +v.toFixed(1) : Math.round(v) || 0;
+  return E.lang.num(pct ? x / 100 : x, Object.assign(o, { minimumFractionDigits: dec, maximumFractionDigits: dec }));
+}
+/** a stat line's parts, for a table that shows them apart (the amount on one side, the name on the other):
+ *  { value: '+12%', name: 'Increased Fire Damage', rank: false }; a skill's ranks ('rank:<id>', allSkills) have rank: true
+ *  ({ value: '+1', name: 'Whirlwind' }). null for a key with no name */
+function statParts(key, v) {
+  if (key.startsWith('rank:')) { const s = REG.skills[key.slice(5)]; return { value: E.lang.num(v || 0, { signDisplay: 'always', useGrouping: false }), name: s ? s.name : key.slice(5), rank: true }; }
+  const d = STATS[key]; if (!d) return null;
+  return { value: statAmount(v, d.f === 'pct' || d.f === 'pctd'), name: d.name, rank: !!d.rank };
+}
+/** '+12% Increased Fire Damage', '+30 Maximum Life', '+1 to Whirlwind', '+1 to All Skills' (the lines stats.line and
+ *  stats.line.rank) */
 function statText(key, v) {
-  if (key.startsWith('rank:')) { const s = REG.skills[key.slice(5)]; return '+' + v + ' to ' + (s ? s.name : key.slice(5)); }
-  const d = STATS[key]; if (!d) return key + ' ' + v;
-  const n = Math.abs(v) < 10 && v % 1 ? v.toFixed(1) : Math.abs(v) >= 1e4 ? fmt(v) : Math.round(v), sg = v < 0 ? '' : '+';
-  if (d.f === 'pct' || d.f === 'pctd') return sg + n + '% ' + d.name;
-  if (d.f === 'plus') return sg + n + ' ' + d.name;
-  return sg + n + ' ' + d.name;
+  const p = statParts(key, v); if (!p) return key + ' ' + v;
+  return p.rank ? TX('stats.line.rank', { value: p.value, skill: p.name }) : TX('stats.line', { value: p.value, stat: p.name });
 }
 const STAT_SOURCES = [], STAT_FINAL = [];
 /** register where stats come from: statSource((h, add) => { add('life', 20); }) */
@@ -80,7 +95,7 @@ function skillRank(h, id) { const k = h.skills[id]; if (!k || !k.rank) return 0;
 function heroHit(h, scale, o = {}) {
   const s = h.stats, el = o.el || 'phys', tags = o.tags || [], w = h.gear.weapon;
   const base = (w && w.dmg ? (w.dmg[0] + w.dmg[1]) / 2 : 7) * (1 + (s.dmgPct || 0) / 100) + (s.dmgFlat || 0);
-  let inc = (s.incDmg || 0) + (s['inc' + cap(el)] || 0);
+  let inc = (s.incDmg || 0) + (s['inc' + capId(el)] || 0);   // (an id: never in the player's capitals)
   if (tags.includes('melee')) inc += s.incMelee || 0;
   if (tags.includes('spell')) inc += s.incSpell || 0;
   if (tags.includes('proj')) inc += s.incProj || 0;

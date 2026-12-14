@@ -1,4 +1,5 @@
-/* Codex's six written spells. They share damage, loot, ranks, runes and status rules with the game. */
+/* Codex's six written spells. They share damage, loot, ranks, runes and status rules with the game. Their words are lines
+ * (29-codex-skills.lines.json: skill.cx_<spell>.*, and codex_skills.* for the manuscript's and Revision's own; DESIGN.md, Words) */
 const CX = {
 	mint: "#83f4df",
 	paper: "#fff0c9",
@@ -210,6 +211,8 @@ function cxIcon(kind) {
 		}
 	};
 }
+/** a percentage that may have a half in it (Revision's illuminated heal: 28.5%), in the player's language */
+const cxPct = (v) => E.lang.num(v / 100, { style: "percent", maximumFractionDigits: 1, useGrouping: false });
 function cxSkill(id, spec) {
 	return def("skills", "cx_" + id, {
 		character: "codex",
@@ -222,25 +225,24 @@ function cxSkill(id, spec) {
 }
 
 cxSkill("quill", {
-	name: "Quillshot",
+	name: TX("skill.cx_quill.name"),
 	kind: "basic",
 	tags: ["spell", "proj"],
 	cost: 0,
 	gen: 9,
 	genOnHit: true,
 	range: 145,
-	desc: () =>
-		"Flick a luminous quill. Hits generate Ember and inscribe a page. At three pages, your next Codex spell is Illuminated: 50% stronger.",
+	desc: () => TX("skill.cx_quill.desc"),
 	runes: [
 		{
 			id: "fork",
-			name: "Double Script",
-			desc: "Two quills fan out, each dealing 70% damage.",
+			name: TX("skill.cx_quill.rune.fork.name"),
+			desc: TX("skill.cx_quill.rune.fork.desc"),
 		},
 		{
 			id: "seek",
-			name: "True Name",
-			desc: "Quills seek nearby enemies and pierce one extra target.",
+			name: TX("skill.cx_quill.rune.seek.name"),
+			desc: TX("skill.cx_quill.rune.seek.desc"),
 		},
 	],
 	cast(h, ctx) {
@@ -261,24 +263,23 @@ cxSkill("quill", {
 	},
 });
 cxSkill("seal", {
-	name: "Margin Seal",
+	name: TX("skill.cx_seal.name"),
 	kind: "core",
 	tags: ["spell", "aoe"],
 	el: "frost",
 	cost: 18,
 	cd: 2.8,
-	desc: () =>
-		"Write a seal at your aim point. After a short warning it snaps shut, damaging and slowing the pack. Illuminated: 50% more damage and a wider seal.",
+	desc: () => TX("skill.cx_seal.desc"),
 	runes: [
 		{
 			id: "bind",
-			name: "Binding Clause",
-			desc: "The seal also stuns for 0.6 seconds.",
+			name: TX("skill.cx_seal.rune.bind.name"),
+			desc: TX("skill.cx_seal.rune.bind.desc"),
 		},
 		{
 			id: "echo",
-			name: "Postscript",
-			desc: "A second, weaker seal follows the first.",
+			name: TX("skill.cx_seal.rune.echo.name"),
+			desc: TX("skill.cx_seal.rune.echo.desc"),
 		},
 	],
 	cast(h, ctx) {
@@ -334,21 +335,24 @@ cxSkill("seal", {
 	},
 });
 cxSkill("folio", {
-	name: "Razor Folio",
+	name: TX("skill.cx_folio.name"),
 	kind: "core",
 	tags: ["spell", "proj"],
 	cost: 22,
 	cd: 4,
 	range: 120,
 	el: "phys",
-	desc: () =>
-		"Unfurl a fan of five cutting pages. They pierce enemies, reach their edge, and return to your hands. Illuminated: 50% more damage.",
+	desc: () => TX("skill.cx_folio.desc"),
 	runes: [
-		{ id: "wide", name: "Loose Leaves", desc: "Seven pages in a wider fan." },
+		{
+			id: "wide",
+			name: TX("skill.cx_folio.rune.wide.name"),
+			desc: TX("skill.cx_folio.rune.wide.desc"),
+		},
 		{
 			id: "rend",
-			name: "Paper Cuts",
-			desc: "Pages inflict bleeding.",
+			name: TX("skill.cx_folio.rune.rend.name"),
+			desc: TX("skill.cx_folio.rune.rend.desc"),
 		},
 	],
 	cast(h, ctx) {
@@ -399,7 +403,7 @@ cxSkill("folio", {
 	},
 });
 cxSkill("revision", {
-	name: "Revision",
+	name: TX("skill.cx_revision.name"),
 	kind: "core",
 	tags: ["spell"],
 	cost: 24,
@@ -408,18 +412,18 @@ cxSkill("revision", {
 	bot: { heal: 0.65 }, // the autopilot casts it to heal, below 65% life
 	desc: (rank = 1) => {
 		const heal = 18 + Math.min(5, Math.max(0, rank - 1));
-		return `Redraw your bindings: recover ${heal}% life, cleanse damaging ailments, and restore one foldstep. Illuminated: heal ${heal * 1.5}% instead.`;
+		return TX("skill.cx_revision.desc", { heal: pct(heal), illuminated: cxPct(heal * 1.5) });
 	},
 	runes: [
 		{
 			id: "ward",
-			name: "Hardcover",
-			desc: "Gain 50% increased armor for four seconds.",
+			name: TX("skill.cx_revision.rune.ward.name"),
+			desc: TX("skill.cx_revision.rune.ward.desc"),
 		},
 		{
 			id: "flow",
-			name: "Free Verse",
-			desc: "Gain 20% movement speed for four seconds.",
+			name: TX("skill.cx_revision.rune.flow.name"),
+			desc: TX("skill.cx_revision.rune.flow.desc"),
 		},
 	],
 	cast(h, ctx) {
@@ -433,7 +437,7 @@ cxSkill("revision", {
 			h.buffs = h.buffs.filter((b) => b.id !== "cx_revision");
 			h.buffs.push({
 				id: "cx_revision",
-				name: "Revised",
+				name: TX("codex_skills.buff.revised"),
 				t: 4,
 				color: CX.mint,
 				stats:
@@ -451,24 +455,23 @@ cxSkill("revision", {
 	},
 });
 cxSkill("orbit", {
-	name: "Living Index",
+	name: TX("skill.cx_orbit.name"),
 	kind: "core",
 	tags: ["spell", "aoe"],
 	cost: 28,
 	cd: 10,
 	range: 58,
-	desc: () =>
-		"Release three orbiting leaves for four seconds. They cut nearby foes as you glide. Illuminated: 50% more damage.",
+	desc: () => TX("skill.cx_orbit.desc"),
 	runes: [
 		{
 			id: "reach",
-			name: "Wide Margins",
-			desc: "Leaves orbit farther out and last one second longer.",
+			name: TX("skill.cx_orbit.rune.reach.name"),
+			desc: TX("skill.cx_orbit.rune.reach.desc"),
 		},
 		{
 			id: "guard",
-			name: "Book Ward",
-			desc: "Gain 20% all resistances while the leaves orbit.",
+			name: TX("skill.cx_orbit.rune.guard.name"),
+			desc: TX("skill.cx_orbit.rune.guard.desc"),
 		},
 	],
 	cast(h, ctx) {
@@ -479,7 +482,7 @@ cxSkill("orbit", {
 				h.buffs = h.buffs.filter((b) => b.id !== "cx_index");
 				h.buffs.push({
 					id: "cx_index",
-					name: "Book Ward",
+					name: TX("skill.cx_orbit.rune.guard.name"), // (the rune's own name)
 					color: CX.gold,
 					t: dur,
 					stats: { resAll: 20 },
@@ -542,24 +545,23 @@ cxSkill("orbit", {
 	},
 });
 cxSkill("finale", {
-	name: "The Last Word",
+	name: TX("skill.cx_finale.name"),
 	kind: "ultimate",
 	tags: ["spell", "aoe"],
 	cost: 45,
 	cd: 18,
 	el: "void",
-	desc: () =>
-		"Open the archive at your aim point: draw the pack inward, then close the book in a radiant blast. Illuminated: 50% more damage and a larger finale.",
+	desc: () => TX("skill.cx_finale.desc"),
 	runes: [
 		{
 			id: "silence",
-			name: "Full Stop",
-			desc: "The final blast stuns for one second.",
+			name: TX("skill.cx_finale.rune.silence.name"),
+			desc: TX("skill.cx_finale.rune.silence.desc"),
 		},
 		{
 			id: "after",
-			name: "Afterword",
-			desc: "The blast leaves a damaging field for two seconds.",
+			name: TX("skill.cx_finale.rune.after.name"),
+			desc: TX("skill.cx_finale.rune.after.desc"),
 		},
 	],
 	cast(h, ctx) {
@@ -663,7 +665,7 @@ BUS.on("hit", (e) => {
 	h.manuscript = Math.min(3, was + 1);
 	if (was < 3 && h.manuscript === 3) {
 		sfx("chime", { pitch: 1.4, vol: 0.35 });
-		P.text(h.x, h.y, 39, "ILLUMINATED", CX.gold);
+		P.text(h.x, h.y, 39, CAPS(TX("codex_skills.illuminated")), CX.gold);
 	}
 });
 BUS.on("dodge", ({ h }) => {
@@ -698,7 +700,7 @@ BUS.on("draw", ({ r }) => {
 			);
 		}
 		const sf = UI_tf({ align: "center" }); // (the normal font on a TV)
-		E.font.text(g, "SCRIPT", x + 13, y + (sf.font ? 7 : 6), CX.paper, sf);
+		E.font.text(g, CAPS(TX("codex_skills.hud.script")), x + 13, y + (sf.font ? 7 : 6), CX.paper, sf);
 		} finally {
 			HUD_out(g);
 		}

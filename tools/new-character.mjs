@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, rmSync
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { gameLines, blockHTML } from './lines.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dir = join(root, 'src/emberdeep');
 const opt = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : d; };
@@ -182,6 +183,7 @@ if (process.argv.includes('--test')) {
   const files = readdirSync(dir).filter(f => f.endsWith('.js')).concat(Object.keys(extra)).sort();
   const esc = s => s.replaceAll('</script', '<\\/script');
   let html = readFileSync(join(root, 'src/emberdeep.template.html'), 'utf8');
+  html = html.replace('<!-- @lines -->', () => blockHTML(gameLines(files.map(f => 'src/emberdeep/' + f), { modules: ['dualsense'] })));   // (the words: DESIGN.md, Words)
   html = html.replace(/<!-- @inline-raw (\S+) -->/g, (_, f) => esc(readFileSync(join(root, f), 'utf8')));
   html = html.replace(/<!-- @inline-parts (\S+) -->/g, () => `<script>\n${files.map(f => esc(extra[f] || readFileSync(join(dir, f), 'utf8'))).join('\n')}\n</script>`);
   html = html.replace(/<!-- @inline (\S+) -->/g, (_, f) => `<script>\n${esc(readFileSync(join(root, f), 'utf8'))}\n</script>`);

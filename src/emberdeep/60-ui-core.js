@@ -4,6 +4,9 @@
  * the next update resolves clicks against them. A PANEL is UI.def(id, { title, modal, w, h, open(data), close(),
  * update(dt), draw(g, x, y, w, h) }) and UI.open(id, data) shows it; Esc closes the top one. Modal panels
  * pause the level (the town keeps living behind them).
+ * Its words are lines (60-ui-core.lines.json: hud.* the HUD, ui.* the tables Settings shows, pause.*, death.*,
+ * waystone.*, card.* the level card; DESIGN.md, Words); UI_dec, UI_time and UI_fit below are the number, clock and
+ * room helpers the windows of 61 to 64 use too (00-core's TXCAPS the capitals one).
  * ============================================================================= */
 const UI = {
   mouse: { x: -99, y: -99, cx: 0, cy: 0, down: false, active: false, wheel: 0, finger: false, id: null, x0: 0, y0: 0, far: Infinity, up: null },
@@ -21,6 +24,22 @@ const UI = {
   closeAll() { while (this.stack.length) this.close(); },
   data(id) { const s = this.stack.find(q => q.id === id); return s && s.data; }
 };
+/* ---------- words: the helpers every window uses (00-core's TX, CAPS, NUM, fmt and pct are the rest) ---------- */
+/** v with d decimals in the player's language (3.5, 3,5 in German), never grouped: a regeneration, a cooldown */
+const UI_dec = (v, d = 1) => E.lang.num(+v || 0, { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false });
+/** a clock of seconds, as m:ss in the player's digits (3:07) */
+const UI_time = v => NUM(Math.floor(v / 60)) + ':' + E.lang.num(Math.floor(v % 60), { minimumIntegerDigits: 2, useGrouping: false });
+/** s cut a whole letter at a time (E.lang.pieces: a Hindi letter or an emoji is one) until s + tail fits in w pixels
+ *  (font options o), three letters kept at least, a '.' where it was cut: a name too long for its column. A value
+ *  isolated in a right-to-left line (E.t's U+2068 ... U+2069) and cut keeps its closing mark */
+function UI_fit(s, w, o, tail = '') {
+  const L = E.lang.pieces(String(s), 'grapheme'); let cut = false;
+  while (L.length > 3 && E.font.width(L.join('') + tail, o) > w) { L.pop(); cut = true; }
+  if (!cut) return String(s);
+  const out = L.join('').replace(/\s+$/, '') + '.', open = out.split('\u2068').length - out.split('\u2069').length;
+  return out + '\u2069'.repeat(Math.max(0, open));
+}
+canvas.setAttribute('aria-label', TX('ui.canvas'));   // (the page's own, in the template, is the English until now)
 /* the mouse in screen pixels (the canvas scale and letterbox undone). A panel opened from the keyboard starts in key navigation.
    UI.mouse is the pointer that presses, followed by its own id from its press to its lift: a mouse, or a finger that
    isn't steering the stick. While it is down no other pointer moves it or lets it go (the stick's thumb landing or
@@ -225,7 +244,8 @@ const UI_GLYPHS = {
   skull: ['..1111..', '.144441.', '14444441', '14144141', '14444441', '.144441.', '.141141.', '..1111..']
 };
 const UI_STATUS_GLYPH = { burn: 'flame', chill: 'flake', freeze: 'flake', shock: 'bolt', curse: 'eye', poison: 'drop', bleed: 'drop', stun: 'stars', fear: 'skull', slow: 'down', haste: 'up', vuln: 'crack' };
-const UI_STATUS_TIP = { burn: 'Fire burns you each second.', chill: 'Slowed. Five stacks freeze you.', freeze: 'Frozen solid.', shock: 'You take more damage.', curse: 'Cursed.', poison: 'Venom each second; it stacks.', bleed: 'Bleeding: moving makes it worse.', stun: 'Stunned.', fear: 'Afraid.', slow: 'Slowed.', haste: 'Hasted.', vuln: 'Exposed: you take more damage.' };
+const UI_STATUS_TIP = { burn: TX('hud.status.burn'), chill: TX('hud.status.chill'), freeze: TX('hud.status.freeze'), shock: TX('hud.status.shock'), curse: TX('hud.status.curse'), poison: TX('hud.status.poison'),
+  bleed: TX('hud.status.bleed'), stun: TX('hud.status.stun'), fear: TX('hud.status.fear'), slow: TX('hud.status.slow'), haste: TX('hud.status.haste'), vuln: TX('hud.status.vuln') };
 // buffs that name their own look (a legendary power's, a keystone's) and the mechanics that grant one
 const UI_BUFF_GLYPH = { overload: 'bolt', phoenix: 'flame', frenzy: 'drop', ward: 'shield', rally: 'up' }, UI_BUFF_MECH = { MKB_rush: 'bloodrush', 'mka-ward': 'wards' };
 const UI_glyphCv = new Map();
@@ -259,7 +279,7 @@ function drawTimedIcon(g, x, y, c, bg, o, stacks, paint) {
   E.ui.box(g, x, y, S, S, { bg, border: blink ? '#ffffff' : c, shadow: false, gradient: false });
   paint();
   if (T < 999 && o._uiMax > 0) { const k = Math.round((S - 2) * (1 - clamp(T / o._uiMax, 0, 1))); if (k > 0) px.blend(g, .62, 'normal', () => px.rect(g, x + 1, y + 1, S - 2, k, '#05040a')); }
-  if (stacks > 1) { const f = UI_tfit(String(stacks), S - 2, { align: 'right', outline: '#0c0818' }); E.font.text(g, String(stacks), x + S, y + S - (f.font ? 5 : 7), '#ffffff', f); }   // (the normal font on a TV)
+  if (stacks > 1) { const f = UI_tfit(NUM(stacks), S - 2, { align: 'right', outline: '#0c0818' }); E.font.text(g, NUM(stacks), x + S, y + S - (f.font ? 5 : 7), '#ffffff', f); }   // (the normal font on a TV)
 }
 function drawHUD(r) {
   const h = ED.hero; if (!h) return;
@@ -291,10 +311,10 @@ function drawHudInner(g, r, h) {
     const OR = 17;
     orb(g, 22, H - 22, OR, h.hp / h.maxHp, h.st.poison ? '#6ac03a' : '#d8303a', '#2a0c14');
     orb(g, W - 22, H - 22, OR, h.ember / h.maxEmber, '#ff8a2a', '#2a1408');
-    if (hot(22 - OR, H - 22 - OR, OR * 2, OR * 2, { tip: [{ t: 'Life ' + fmt(Math.ceil(h.hp)) + ' / ' + fmt(h.maxHp), c: '#ff8a8a' }, { t: (h.stats.lifeRegen || 0).toFixed(1) + ' per second', c: '#c8c0d8' }] })) {}
-    if (hot(W - 22 - OR, H - 22 - OR, OR * 2, OR * 2, { tip: [{ t: 'Ember ' + Math.floor(h.ember) + ' / ' + h.maxEmber, c: '#ffb070' }, { t: 'Skills spend it; Blade Dance and other basic skills make it.', c: '#c8c0d8' }] })) {}
+    if (hot(22 - OR, H - 22 - OR, OR * 2, OR * 2, { tip: () => [{ t: TX('hud.life', { now: fmt(Math.ceil(h.hp)), max: fmt(h.maxHp) }), c: '#ff8a8a' }, { t: TX('hud.life.regen', { amount: UI_dec(h.stats.lifeRegen || 0) }), c: '#c8c0d8' }] })) {}
+    if (hot(W - 22 - OR, H - 22 - OR, OR * 2, OR * 2, { tip: () => [{ t: TX('hud.ember', { now: NUM(Math.floor(h.ember)), max: NUM(h.maxEmber) }), c: '#ffb070' }, { t: TX('hud.ember.about', { skill: REG.skills.blade ? REG.skills.blade.name : '' }), c: '#c8c0d8' }] })) {}
     E.font.text(g, fmt(Math.ceil(h.hp)), 22, H - 25 - ty, '#ffffff', UI_tf({ align: 'center', outline: '#0c0818' }));
-    E.font.text(g, String(Math.floor(h.ember)), W - 22, H - 25 - ty, '#ffffff', UI_tf({ align: 'center', outline: '#0c0818' }));
+    E.font.text(g, NUM(Math.floor(h.ember)), W - 22, H - 25 - ty, '#ffffff', UI_tf({ align: 'center', outline: '#0c0818' }));
     // potions beside the life orb, with their key or button (none on touch: the Potion button says it)
     for (let i = 0; i < h.maxPotions; i++) { const x = 44 + i * 7, y = H - 12, full = i < h.potions; px.rect(g, x + 1, y - 7, 2, 2, full ? '#c8b890' : '#4a4050'); px.disc(g, x + 2, y - 2, 2.6, full ? '#e03a4a' : '#2a2030'); if (full) px.dot(g, x + 1, y - 3, '#ffc0c8'); }
     if (!touch) E.font.text(g, keyLabel('potion', true), 44 + h.maxPotions * 7 + 2, H - 13 - ty, '#9a90b0', UI_tf({ outline: '#0c0818' }));
@@ -310,12 +330,12 @@ function drawHudInner(g, r, h) {
       if (S) {
         drawSkillIcon(g, id, x + 1, y + 1, 1);
         const cd = h.cds[id], full = S.cd ? skillCd(h, S) : 0;
-        if (cd > 0 && full) { const k = Math.round(16 * cd / full), s = cd >= 1 ? String(Math.ceil(cd)) : cd.toFixed(1), cf = tv && E.font.width(s) <= 16 ? {} : { font: 'tiny' }; px.blend(g, .7, 'normal', () => px.rect(g, x + 1, y + 1, 16, k, '#05040a')); E.font.text(g, s, x + 9, y + (cf.font ? 6 : 2), '#ffffff', Object.assign({ align: 'center', outline: '#0c0818' }, cf)); }
+        if (cd > 0 && full) { const k = Math.round(16 * cd / full), s = cd >= 1 ? NUM(Math.ceil(cd)) : UI_dec(cd), cf = tv && E.font.width(s) <= 16 ? {} : { font: 'tiny' }; px.blend(g, .7, 'normal', () => px.rect(g, x + 1, y + 1, 16, k, '#05040a')); E.font.text(g, s, x + 9, y + (cf.font ? 6 : 2), '#ffffff', Object.assign({ align: 'center', outline: '#0c0818' }, cf)); }
         else if (h.ember < skillCost(h, S)) px.blend(g, .5, 'normal', () => px.rect(g, x + 1, y + 1, 16, 16, '#101848'));
       }
       if (kb) E.font.text(g, keys[i], km(i), y + SW + 2 + (kf[i].font ? 1 : 0), '#c8c0d8', Object.assign({ align: 'center', outline: '#0c0818' }, kf[i]));
       else if (!touch) { const slotLabel = keys[i], kw = E.font.width(slotLabel, bf) + 3; px.rect(g, x + SW - kw, y + SW - bh + 1, kw + 1, bh, '#0c0818'); E.font.text(g, slotLabel, x + SW - kw + 2, y + SW - bh + 2, '#c8c0d8', Object.assign({ outline: false }, bf)); }   // (a touch button names its skill)
-      hot(x, y, SW, SW, { tip: S ? () => skillTip(h, id) : [{ t: 'Empty slot', c: '#9a90b0' }, { t: 'Assign a skill in the Skills panel ({key:skills}).', c: '#c8c0d8' }], click: touch ? null : () => { if (UI.panels.skills) UI.open('skills', { slot: i }); } });
+      hot(x, y, SW, SW, { tip: S ? () => skillTip(h, id) : () => [{ t: TX('hud.slot.empty'), c: '#9a90b0' }, { t: TX('hud.slot.assign'), c: '#c8c0d8' }], click: touch ? null : () => { if (UI.panels.skills) UI.open('skills', { slot: i }); } });
     }
     // on touch the bar is ONE target a finger's height (44 CSS px), not six 18 px squares: a tap opens the Skills panel for
     // the slot nearest it (a near miss arms the next slot, which the panel changes in a tap). Its top (t0) is where the
@@ -323,7 +343,7 @@ function drawHudInner(g, r, h) {
     const t0 = touch ? Math.min(by - 1, H - Math.max(UI_finger(), SW + 2)) : by - 1;
     if (touch) {
       const ox = UI.hotO ? UI.hotO[0] : 0, mid = i => bx + i * (SW + gap) + (i >= 2 ? 4 : 0) + SW / 2;
-      hot(bx - 2, t0, bw + 4, H - t0, { label: 'SKILL BAR', click: () => { if (!UI.panels.skills) return; const mx = UI.mouse.x - ox; let k = 0; for (let i = 1; i < n; i++) if (Math.abs(mid(i) - mx) < Math.abs(mid(k) - mx)) k = i; UI.open('skills', { slot: k }); } });
+      hot(bx - 2, t0, bw + 4, H - t0, { label: 'SKILL BAR' /* not words: the tests' handle on it, never shown */, click: () => { if (!UI.panels.skills) return; const mx = UI.mouse.x - ox; let k = 0; for (let i = 1; i < n; i++) if (Math.abs(mid(i) - mx) < Math.abs(mid(k) - mx)) k = i; UI.open('skills', { slot: k }); } });
     }
     if (h.cdWarn) h.cdWarn.t -= 1 / 60;
     // dodge charges over the bar, xp bar under it
@@ -332,18 +352,19 @@ function drawHudInner(g, r, h) {
     const xf = Math.round((xw - 2) * clamp(h.xp / need, 0, 1)); px.rect(g, bx, H - 4, xw, 4, '#0c0818'); px.rect(g, bx + 1, H - 3, xw - 2, 2, '#2a1e40');   // the xp bar: a 2 px fill with a lit top edge, and quarter ticks
     if (xf > 0) { px.rect(g, bx + 1, H - 3, xf, 2, '#8a5ae0'); px.rect(g, bx + 1, H - 3, xf, 1, '#c8a8ff'); px.dot(g, bx + xf, H - 3, '#ffffff'); }
     for (let q = 1; q < 4; q++) px.dot(g, bx + 1 + Math.round((xw - 2) * q / 4), H - 2, '#0c0818');
-    if (!touch) hot(bx, H - 5, xw, 5, { tip: [{ t: 'Level ' + h.level, c: GOLD }, { t: fmt(h.xp) + ' / ' + fmt(need) + ' experience', c: '#c8b0ff' }] });
-    E.font.text(g, 'LV ' + h.level, bx - 4, H - 8 - ty, '#c8b0ff', UI_tf({ align: 'right', outline: '#0c0818' }));
+    if (!touch) hot(bx, H - 5, xw, 5, { tip: () => [{ t: TX('hud.level', { level: NUM(h.level) }), c: GOLD }, { t: TX('hud.xp', { now: fmt(h.xp), need: fmt(need) }), c: '#c8b0ff' }] });
+    E.font.text(g, CAPS(TX('hud.lv', { level: NUM(h.level) })), bx - 4, H - 8 - ty, '#c8b0ff', UI_tf({ align: 'right', outline: '#0c0818' }));
     // the reminder only names a pool that can still buy something (every skill at max rank, or the whole tree taken,
     // and the points just wait): PRG_canSpend (28-progression) answers, asked again when the points or the level change
     const ck = h.pts.skill + ':' + h.pts.passive + ':' + h.level, cs = typeof PRG_canSpend !== 'function' ? null : UI.csKey === ck && game.real - UI.csT < 2 ? UI.cs : (UI.csKey = ck, UI.csT = game.real, UI.cs = PRG_canSpend(h));
     const skN = cs && !cs.skill ? 0 : h.pts.skill, paN = cs && !cs.passive ? 0 : h.pts.passive;
     UI.chipLift = 0; let chipTop = null;   // (how far the chip rose over the bar's target on touch, and the top of its own: the prompt and the quick lines stand over both)
-    if (skN + paN > 0) {   // '2 SKILL POINTS (K)', '1 PASSIVE POINT (P)', '2 SKILL + 1 PASSIVE POINTS (K / P)'; a controller has no key for
+    if (skN + paN > 0) {   // '2 SKILL POINTS (K)', '1 PASSIVE POINT (P)', '2 SKILL POINTS + 1 PASSIVE POINT (K / P)'; a controller has no key for
       // them: the menu's button; on touch the line is a chip a tap opens the panel from
       const blink = Math.floor(game.real * 2) % 2, sk = skN, pa = paN, dev = ctlDevice(), K = keyLabel('skills', true), Pk = keyLabel('tree', true);
       const keys = touch ? '' : K || Pk ? (sk && pa ? ' (' + [K, Pk].filter(Boolean).join(' / ') + ')' : sk && K ? ' (' + K + ')' : pa && Pk ? ' (' + Pk + ')' : '') : dev === 'gamepad' ? ' (' + keyLabel('pause', true) + ')' : '';
-      const s = (sk ? sk + ' SKILL' : '') + (sk && pa ? ' + ' : '') + (pa ? pa + ' PASSIVE' : '') + ' POINT' + (sk + pa > 1 ? 'S' : '') + keys, sw0 = E.font.width(s, UI_tf());
+      const pts = [sk && TX('hud.points.skill', { count: sk }), pa && TX('hud.points.passive', { count: pa })].filter(Boolean).join(' + ');   // (two counted things, two lines)
+      const s = CAPS(pts) + keys, sw0 = E.font.width(s, UI_tf());   // (the keys after it are the engine's labels, as they are)
       // on touch the chip and its target sit wholly over the bar's finger-tall target (t0), which reaches higher than the
       // bar's drawing where a finger is more than 27 game pixels (a phone held upright): the chip rises by that much
       const lift = UI.chipLift = touch ? Math.max(0, by - 3 - t0) : 0, cy0 = by - lift;
@@ -351,20 +372,20 @@ function drawHudInner(g, r, h) {
       E.font.text(g, s, cx, cy0 - 15 - ty * 2, blink ? GOLD : '#e0a040', UI_tf({ align: 'center', outline: '#0c0818' }));
       // a tap opens where the points go (a mouse's click there swings, as before). The chip is a short line, so its
       // target is a finger's (44 CSS px) square or more, reaching up from the top of the bar's: never over the bar
-      if (touch) { const F = Math.max(UI_finger(), 16), fw = Math.max(sw0 + 8, F); chipTop = cy0 - 3 - F; hot(Math.round(cx - fw / 2), cy0 - 3 - F, fw, F, { label: 'POINTS', click: () => { if (UI.panels.skills) UI.open(sk ? 'skills' : 'tree'); } }); }
+      if (touch) { const F = Math.max(UI_finger(), 16), fw = Math.max(sw0 + 8, F); chipTop = cy0 - 3 - F; hot(Math.round(cx - fw / 2), cy0 - 3 - F, fw, F, { label: 'POINTS' /* not words: the tests' handle on it, never shown */, click: () => { if (UI.panels.skills) UI.open(sk ? 'skills' : 'tree'); } }); }
     }
     UI.overBar = by - 26 - UI.chipLift;   // the line over all that: the interaction prompt, then the quick notices over it
     if (chipTop !== null) UI.overBar = Math.min(UI.overBar, chipTop - 10);   // (on touch, over the chip's finger-tall target too; a flick that sweeps a notice away from its edge never opens Skills: the chip acts on a tap, UI.tap)
-    E.font.text(g, fmt(h.gold) + ' GOLD', W - 44, H - 9 - ty, GOLD, UI_tf({ align: 'right', outline: '#0c0818' }));
+    E.font.text(g, TXCAPS('hud.gold', null, { gold: fmt(h.gold) }), W - 44, H - 9 - ty, GOLD, UI_tf({ align: 'right', outline: '#0c0818' }));
     // top left: where we are, the level's elements, buffs
     const L0 = ED.L; let leftW = 0;   // how far the place names reach (the boss bar keeps clear of them)
     if (L0) {
-      const dl = L0.kind === 'town' ? 'EMBERHOLD' : 'DEPTH ' + L0.depth, nm = L0.kind === 'town' ? L0.where || 'the last lit town' : L0.name || '';   // (where: a house of the quarter names itself)
+      const dl = CAPS(L0.kind === 'town' ? TX('hud.town') : TX('hud.depth', { depth: NUM(L0.depth) })), nm = (L0.kind === 'town' ? L0.where : L0.name) || '';   // (where: the town's own words, or a house of the quarter's)
       E.font.text(g, dl, 5, 4, GOLD, { shadow: '#05040a', outline: false });
       E.font.text(g, nm, 5, 13, '#c8c0d8', { shadow: '#05040a', outline: false });
       leftW = Math.max(E.font.width(dl), E.font.width(nm));
       if (L0.kind === 'level') {   // the speedrunner's clock: this depth's time, and the best
-        const tm = L0.t || 0, best = h.best && h.best[L0.depth], ft = v => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0'), cs = ft(tm) + (best ? '  best ' + ft(best) : '');
+        const tm = L0.t || 0, best = h.best && h.best[L0.depth], cs = UI_time(tm) + (best ? '  ' + TX('hud.best', { time: UI_time(best) }) : '');
         E.font.text(g, cs, E.font.width(dl) + 10, 4, best && tm > best ? '#9a90b0' : '#8fe3ff', UI_tf({ shadow: '#05040a', outline: false }));
         leftW = Math.max(leftW, E.font.width(dl) + 5 + E.font.width(cs, UI_tf()));
       }
@@ -372,8 +393,8 @@ function drawHudInner(g, r, h) {
       for (const id of L0.mechs || []) { const M = REG.mechanics[id]; if (!M) continue; E.ui.box(g, mx, 24, 14, 14, { bg: '#1a1428', border: M.color || '#8a7aa8', shadow: false, gradient: false }); if (M.icon) M.icon(g, mx + 1, 25, .75); hot(mx, 24, 14, 14, { tip: [{ t: M.name, c: M.color || GOLD }, { t: M.tip || '', c: '#c8c0d8' }] }); mx += 16; }
       // buffs, then what afflicts him: painted icons with the skill bar's dark sweep for the time that has run out
       let bxx = 5; const byy = L0.mechs && L0.mechs.length ? 42 : 26;
-      for (const b of h.buffs) { drawTimedIcon(g, bxx, byy, b.color || '#8affc8', '#141020', b, b.n, () => buffPaint(g, b, bxx, byy)); hot(bxx, byy, 14, 14, { tip: () => [{ t: b.name, c: b.color }, { t: b.t > 999 ? 'while it lasts' : Math.ceil(b.t) + 's', c: '#c8c0d8' }].concat(Object.keys(b.stats || {}).map(k => ({ t: statText(k, b.stats[k]), c: '#8ab4ff' }))) }); bxx += 16; }
-      for (const id in h.st) { const S = REG.statuses[id], s = h.st[id]; if (!S) continue; drawTimedIcon(g, bxx, byy, S.color, '#1a0c14', s, s.n, () => UI_glyph(g, UI_STATUS_GLYPH[id] || 'skull', bxx + 3, byy + 3, S.color)); hot(bxx, byy, 14, 14, { tip: () => [{ t: S.name, c: S.color }, { t: (s.t > 0 ? s.t.toFixed(1) + 's' : '') + (s.n > 1 ? '  •  ' + s.n + ' stacks' : ''), c: '#c8c0d8' }].concat(UI_STATUS_TIP[id] ? [{ t: UI_STATUS_TIP[id], c: '#ff9a9a' }] : []) }); bxx += 16; }
+      for (const b of h.buffs) { drawTimedIcon(g, bxx, byy, b.color || '#8affc8', '#141020', b, b.n, () => buffPaint(g, b, bxx, byy)); hot(bxx, byy, 14, 14, { tip: () => [{ t: b.name, c: b.color }, { t: b.t > 999 ? TX('hud.buff.lasting') : TX('hud.secs', { secs: NUM(Math.ceil(b.t)) }), c: '#c8c0d8' }].concat(Object.keys(b.stats || {}).map(k => ({ t: statText(k, b.stats[k]), c: '#8ab4ff' }))) }); bxx += 16; }
+      for (const id in h.st) { const S = REG.statuses[id], s = h.st[id]; if (!S) continue; drawTimedIcon(g, bxx, byy, S.color, '#1a0c14', s, s.n, () => UI_glyph(g, UI_STATUS_GLYPH[id] || 'skull', bxx + 3, byy + 3, S.color)); hot(bxx, byy, 14, 14, { tip: () => [{ t: S.name, c: S.color }, { t: (s.t > 0 ? TX('hud.secs', { secs: UI_dec(s.t) }) : '') + (s.n > 1 ? '  •  ' + TX('hud.stacks', { count: s.n }) : ''), c: '#c8c0d8' }].concat(UI_STATUS_TIP[id] ? [{ t: UI_STATUS_TIP[id], c: '#ff9a9a' }] : []) }); bxx += 16; }
       // the pickup log under that row; the notice column keeps clear of all of it (and of the minimap)
       const pw = NT_drawPicks(g, 6, byy + (bxx > 5 ? 19 : 2), tv ? 150 : 110);   // (a TV's normal-font names take a wider column)
       UI.feedL = Math.max(mx, bxx, pw ? pw + 10 : 0, 118);
@@ -388,15 +409,15 @@ function drawHudInner(g, r, h) {
         const mb = tv ? 44 + (kb ? 9 : 0) : m, mt = tv ? 62 + HUD_under() : m, dx = ex - cx, dy = ey - H / 2, k = Math.min((W / 2 - m) / Math.abs(dx || 1e-3), (H / 2 - (dy > 0 ? mb : mt)) / Math.abs(dy || 1e-3)), ax = cx + dx * k, ay = H / 2 + dy * k, a = Math.atan2(dy, dx), c = L0.exit.open ? '#6fd6cc' : '#8a7a9a';
         px.poly(g, [[ax + Math.cos(a) * 6, ay + Math.sin(a) * 6], [ax + Math.cos(a + 2.4) * 5, ay + Math.sin(a + 2.4) * 5], [ax + Math.cos(a - 2.4) * 5, ay + Math.sin(a - 2.4) * 5]], c);
         const dd = Math.round(Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) / T16), ad = tv ? 13 : 9;   // (the wider normal-font label sits further back from the arrow)
-        E.font.text(g, dd + 'm', ax - Math.cos(a) * ad, ay - Math.sin(a) * ad - 2 - ty, c, UI_tf({ align: 'center', outline: '#0c0818' }));
+        E.font.text(g, TX('hud.exit', { dist: NUM(dd) }), ax - Math.cos(a) * ad, ay - Math.sin(a) * ad - 2 - ty, c, UI_tf({ align: 'center', outline: '#0c0818' }));
       }
     }
     // boss bar: in the gap between the place names (top left) and the minimap (top right), centered when it can be
     const B = ED.boss;
     if (B && B.alive && !B.dormant) {
       const lx = L0 ? 5 + leftW + 6 : 4, rx = L0 ? W - 84 : W - 4, w = Math.max(60, Math.min(220, rx - lx)), x = Math.round(clamp(cx - w / 2, lx, Math.max(lx, rx - w))), y = 8 + HUD_under(), mid = x + w / 2;
-      let nm = B.name.toUpperCase() + (B.title ? ', ' + B.title.toUpperCase() : ''), tiny = false;
-      if (E.font.width(nm) > w + 20) nm = B.name.toUpperCase(); if (E.font.width(nm) > w + 20) tiny = true;
+      let nm = CAPS(B.title ? TX('hud.boss', { name: B.name, title: B.title }) : B.name), tiny = false;
+      if (E.font.width(nm) > w + 20) nm = CAPS(B.name); if (E.font.width(nm) > w + 20) tiny = true;
       E.font.text(g, nm, mid, tiny ? y + 2 : y, '#ff9a6a', { align: 'center', shadow: '#05040a', outline: false, font: tiny ? 'tiny' : undefined });
       E.ui.bar(g, x, y + 10, w, 6, B.hp / B.maxHp, '#d8303a');
       const ph = (B.bossDef.phases || []).slice(1); for (const p of ph) px.rect(g, x + Math.round(w * p.at), y + 10, 1, 6, '#ffd36a');
@@ -412,30 +433,37 @@ function drawHudInner(g, r, h) {
 }
 
 /** the level card: the depth, the name, the new element and its rule. A composed depth's mech may carry lines (one
- *  rule per element and how they combine: levelCardInfo in 50-levels-core writes them), strings or { t, c }. Each
- *  gets its own rows, an element's name before a ':' picked out in that element's color, whole sentences only; at
+ *  rule per element and how they combine: levelCardInfo in 50-levels-core writes them), strings or { t, name, c }.
+ *  Each gets its own rows, an element's name (name, or before a ':') picked out in its color, whole sentences only; at
  *  most seven rows, so the band ends near the top of the hero's head. The elements' icons lead the heading */
 function drawLevelCard(g, W, H, cx, c) {
   const a = clamp(Math.min(UI.cardT, (c.dur - UI.cardT) * 3), 0, 1);
   px.blend(g, a, 'normal', () => {
     const y = Math.round(Math.max(H * .16, HUD_under() ? HUD_under() + 72 : 0));   // under the minimap when the touch buttons push it down
     E.font.text(g, c.sub || '', cx, y - 12, '#c8c0d8', { align: 'center', shadow: '#05040a', outline: false });
-    const T0 = String(c.title || '').toUpperCase(), sc = E.font.width(T0, { scale: 2 }) <= W - 16 ? 2 : 1;   // long composed names drop to one scale on narrow screens
+    const T0 = CAPS(c.title || ''), sc = E.font.width(T0, { scale: 2 }) <= W - 16 ? 2 : 1;   // long composed names drop to one scale on narrow screens
     E.font.title(g, T0, cx, y + (sc === 1 ? 5 : 0), { scale: sc, colors: ['#fff6c8', '#ffd36a', '#e07a2a'], depth: sc, align: 'center' });
     if (!c.mech) return;
     const M = c.mech, ww = Math.min(M.lines ? 340 : 300, W - 30), rows = c._rows && c._rowsW === W && c._rowsD === ctlDevice() ? c._rows : [];   // (worked out again for another width or another device: its {key:} tags)
     // rows wrap to balanced widths (no word left alone on a row), cut at whole sentences; worked out once per card
     const bal = s => { const L = E.font.wrap(s, ww); if (L.length < 2) return L; let lo = ww * .4, hi = ww; while (hi - lo > 3) { const mid = (lo + hi) / 2; if (E.font.wrap(s, mid).length <= L.length) hi = mid; else lo = mid; } return E.font.wrap(s, Math.ceil(hi)); };
-    const sentences = (s, n) => { let L = bal(s); if (L.length > n) { const cut = L.slice(0, n).join(' '), dot = cut.lastIndexOf('. '); L = bal(dot > cut.length * .5 ? cut.slice(0, dot + 1) : cut.replace(/\s*\S*$/, '') + '...').slice(0, n); } return L; };
+    // (a language written without spaces, Chinese or Japanese, is joined without them, ends a sentence at 。 and loses its
+    // last word, not its whole row, where it is cut)
+    const sentences = (s, n) => { let L = bal(s); if (L.length > n) { const sp = /\s/.test(s), cut = L.slice(0, n).join(sp ? ' ' : ''), dot = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('。'));
+      L = bal(dot > cut.length * .5 ? cut.slice(0, dot + 1) : (sp ? cut.replace(/\s*\S*$/, '') : E.lang.pieces(cut, 'word').slice(0, -1).join('')) + '...').slice(0, n); } return L; };
     if (!rows.length) {
-    const byName = n => Object.values(REG.mechanics).find(q => q.name && q.name.toUpperCase() === n.trim().toUpperCase());
     const lines = Array.isArray(M.lines) ? M.lines.filter(Boolean) : null;
     if (lines && lines.length) {
-      const body = [];
-      for (const l of lines) {
-        const s = keyText(typeof l === 'string' ? l : l.t || ''), k = s.indexOf(':'), head = k > 0 && k < 28 ? s.slice(0, k + 1) : '', q = head && byName(head.slice(0, -1));
-        sentences(s, 2).forEach((t, i) => body.push({ t, c: '#e8e0f8', head: i === 0 && head && t.startsWith(head) ? head : '', hc: (typeof l === 'object' && l.c) || (q && q.color) || GOLD }));
-      }
+      const body = [], mids = M.ids || [];
+      lines.forEach((l, li) => {
+        // the head picked out in color: the element's name the line gives ({ t, name, c }: levelCardInfo), with the colon
+        // after it, where t opens with it; else the words before its first ':' (the together line's, gold). A line of text
+        // takes the color of the card's li-th element (levelCardInfo writes them in the order of M.ids): its words are
+        // never read to find which element it is
+        const o = typeof l === 'object', s = keyText(o ? l.t || '' : l), nm = o && (l.head || l.name), k = s.indexOf(':');
+        const head = nm ? (s.startsWith(nm) ? nm + (/^ ?[:：]/.exec(s.slice(nm.length)) || [''])[0] : '') : k > 0 && E.font.width(s.slice(0, k + 1)) < ww / 2 ? s.slice(0, k + 1) : '', q = head && REG.mechanics[mids[li]];
+        sentences(s, 2).forEach((t, i) => body.push({ t, c: '#e8e0f8', head: i === 0 && head && t.startsWith(head) ? head : '', hc: (o && l.c) || (q && q.color) || GOLD }));
+      });
       if (M.tip && body.length < 7) for (const t of sentences(keyText(M.tip), 1)) rows.push({ t, c: '#b8b0d0' });
       rows.push(...body.slice(0, 7 - rows.length));
     } else for (const t of sentences(keyText(M.tip || ''), 4)) rows.push({ t, c: '#e8e0f8' });
@@ -443,7 +471,8 @@ function drawLevelCard(g, W, H, cx, c) {
     }
     px.blend(g, .5, 'normal', () => px.rect(g, cx - ww / 2 - 8, y + 30, ww + 16, rows.length * 9 + 3, '#05030c'));   // a dark band: the rules read over any floor
     // the heading, led by the elements' icons (all of a combination's)
-    let hd = (M.combo ? 'NEW COMBINATION: ' : 'NEW: ') + String(M.name || '').toUpperCase(); if (E.font.width(hd) > W - 40) hd = String(M.name || '').toUpperCase();
+    const mn = String(M.name || '');
+    let hd = CAPS(M.combo ? TX('card.new_combo', { name: mn }) : TX('card.new', { name: mn })); if (E.font.width(hd) > W - 40) hd = CAPS(mn);
     const ids = (M.ids || (M.combo && ED.L && ED.L.mechs) || [M.id]).filter(id => REG.mechanics[id] && REG.mechanics[id].icon), iw = ids.length ? ids.length * 14 + 2 : 0, hw = E.font.width(hd, E.font.width(hd) > W - 40 - iw ? { font: 'tiny' } : undefined), x0 = Math.round(cx - (hw + iw) / 2);
     ids.forEach((id, i) => { const Q = REG.mechanics[id]; E.ui.box(g, x0 + i * 14, y + 18, 13, 13, { bg: '#1a1428', border: Q.color || PANEL_BORDER, shadow: false, gradient: false }); Q.icon(g, x0 + i * 14 + 1, y + 19, .7); });
     E.font.text(g, hd, x0 + iw, y + 22, M.color || GOLD, { shadow: '#05040a', outline: '#0c0818', font: hw < E.font.width(hd) ? 'tiny' : undefined });
@@ -473,8 +502,6 @@ const NT_TOP = 4;
 BUS.on('pickup', e => { if (e && e.item) NT.named.push({ name: e.item.name, it: e.item, t: game.real }); });
 BUS.on('bossWake', () => { NT.holdT = game.real + 3.9; });   // the boss's name card (36-bosses draws it for 3.8 s)
 BUS.on('heroDie', () => { NT.top.length = 0; NT.quick.length = 0; });   // nothing stale greets him in town
-/** 'LEVEL 7  •  +2 SKILL POINTS  +2 PASSIVE POINTS' -> { lvl, sk, pa } (points may be missing: the text is the hero's) */
-function NT_level(s) { const m = /^LEVEL (\d+)/.exec(s); if (!m) return null; const sk = /\+(\d+) SKILL/.exec(s), pa = /\+(\d+) PASSIVE/.exec(s); return { lvl: +m[1], sk: sk ? +sk[1] : 0, pa: pa ? +pa[1] : 0 }; }
 /** sort one new line into the feed. notify() pushes onto the core's `notes`, which keeps only six: the feed takes each
  *  line the moment it is pushed instead (a boss kill's burst of level-ups, drops and pickups loses nothing) */
 notes.push = function (...a) { for (const n of a) NT_route(n); return this.length; };
@@ -491,10 +518,11 @@ function NT_route(n) {
     }
     const same = NT.top.find(q => q.text === e.text) || NT.quick.find(q => q.text === e.text);
     if (same) { same.n++; same.t = Math.min(same.t, .2); same.dur = Math.max(same.dur, e.dur); return; }
-    const lv = NT_level(e.text), prev = lv && NT.top.find(q => q.lv);
-    if (prev) {   // level-ups fold: one line with the newest level and every point they gave
+    // a level-up carries its numbers ({ lv: { lvl, sk, pa } }: 20-hero's levelUpFx), never read back from its words
+    const lv = n.lv ? Object.assign({}, n.lv) : null, prev = lv && NT.top.find(q => q.lv);
+    if (prev) {   // level-ups fold: one line with the newest level and every point they gave (in the hero's own words: levelUpText)
       const L0 = prev.lv; L0.lvl = lv.lvl; L0.sk += lv.sk; L0.pa += lv.pa;
-      prev.text = L0.sk || L0.pa ? 'LEVEL ' + L0.lvl + '  •  +' + L0.sk + ' SKILL POINT' + (L0.sk > 1 ? 'S' : '') + '  +' + L0.pa + ' PASSIVE POINT' + (L0.pa > 1 ? 'S' : '') : e.text;
+      prev.text = L0.sk || L0.pa ? levelUpText(L0.lvl, L0.sk, L0.pa) : e.text;
       prev.t = Math.min(prev.t, .2); prev.dur = Math.max(prev.dur, e.dur); return;
     }
     if (lv) e.lv = lv;
@@ -521,7 +549,7 @@ function drawNoticeFeed(g, W, H, rect, hud) {
     if (band) px.blend(g, .82 * a, 'normal', () => px.rect(g, Math.round(x - bw / 2), y - 2, bw, 11, '#05030c'));
     px.blend(g, a, 'normal', () => E.font.text(g, s, x, y, c, { align: 'center', shadow: '#05040a', outline: '#0c0818' }));
   };
-  const label = n => keyText(n.text) + (n.n > 1 ? '  x' + n.n : '');   // ({key:action} filled now, for the device in use now)
+  const label = n => keyText(n.text) + (n.n > 1 ? '  x' + NUM(n.n) : '');   // ({key:action} filled now, for the device in use now)
   NT.rect = NT.qRect = null;
   if (rect) {   // over a panel: a band above it, or (no room) the newest line over its title strip
     const list = NT.top.concat(NT.quick).filter(n => NT_alpha(n) > 0).sort((a, b) => b.t - a.t), ww = Math.min(W - 16, 320), rows = [];   // oldest first: the newest is last
@@ -573,9 +601,7 @@ function NT_drawPicks(g, x, y, maxW) {
   for (const q of NT.picks.slice(-5)) {
     const a = NT_alpha(q); if (a <= 0) continue;
     const sx = x - Math.round((1 - E.ease.outCubic(Math.min(1, q.t / .22))) * 12), c = q.color || '#e8e0f8', dk = E.shade(c, -.55);
-    let s = q.text.toUpperCase(); const tail = q.n > 1 ? ' x' + q.n : '';
-    while (s.length > 3 && E.font.width(s + tail, f) > maxW - 8) s = s.slice(0, -1);
-    if (s.length < q.text.length) s = s.replace(/\s+$/, '') + '.';
+    const tail = q.n > 1 ? ' x' + NUM(q.n) : '', s = UI_fit(CAPS(q.text), maxW - 8, f, tail);
     px.blend(g, a, 'normal', () => {
       const gt = yy + gy;
       px.rect(g, sx + 1, gt, 3, 5, '#0c0818'); px.rect(g, sx, gt + 1, 5, 3, '#0c0818'); px.rect(g, sx + 2, gt + 1, 1, 3, c); px.rect(g, sx + 1, gt + 2, 3, 1, c); px.dot(g, sx + 2, gt + 2, q.it && q.it.rarity >= 3 ? '#ffffff' : dk);   // a rarity gem
@@ -585,12 +611,16 @@ function NT_drawPicks(g, x, y, maxW) {
   }
   return w;
 }
+/** a skill's tag (S.tags: 'melee', 'aoe') as the player reads it: 28-progression's word for it (skillTagName: its
+ *  skills.tag.* lines), else the tag itself (a page built without the skills panel) */
+const UI_tag = t => typeof skillTagName === 'function' ? skillTagName(t) : t;
 function skillTip(h, id) {
   const S = REG.skills[id], k = h.skills[id] || {}, rank = skillRank(h, id), rune = k.rune && S.runes && S.runes.find(q => q.id === k.rune);
-  const out = [{ t: S.name + '  •  rank ' + rank, c: GOLD, big: true }, { t: (S.tags || []).join(', ') + (S.el && S.el !== 'phys' ? ', ' + EL(S.el).name : ''), c: '#9a90b0' }];
-  const cost = skillCost(h, S); if (cost) out.push({ t: 'Costs ' + cost + ' Ember', c: '#ffb070' }); if (S.gen) out.push({ t: 'Generates ' + S.gen + ' Ember per hit', c: '#ffb070' }); if (S.cd) out.push({ t: 'Cooldown ' + skillCd(h, S).toFixed(1) + 's', c: '#8fe3ff' });
+  const tags = (S.tags || []).map(UI_tag).concat(S.el && S.el !== 'phys' ? [EL(S.el).name] : []);
+  const out = [{ t: S.name + '  •  ' + TX('hud.skill.rank', { rank: NUM(rank) }), c: GOLD, big: true }, { t: E.lang.list(tags, { type: 'unit', style: 'short' }), c: '#9a90b0' }];
+  const cost = skillCost(h, S); if (cost) out.push({ t: TX('hud.skill.cost', { cost: NUM(cost) }), c: '#ffb070' }); if (S.gen) out.push({ t: TX('hud.skill.gen', { gen: NUM(S.gen) }), c: '#ffb070' }); if (S.cd) out.push({ t: TX('hud.skill.cd', { time: TX('hud.secs', { secs: UI_dec(skillCd(h, S)) }) }), c: '#8fe3ff' });
   out.push({ t: typeof S.desc === 'function' ? S.desc(rank, k.rune) : S.desc || '', c: '#e8e0f8' });
-  if (rune) out.push({ t: rune.name + ': ' + rune.desc, c: '#ff9a4a' });
+  if (rune) out.push({ t: TX('hud.skill.rune', { rune: rune.name, desc: rune.desc }), c: '#ff9a4a' });
   if (typeof PRG_skillExtra === 'function') out.push(...PRG_skillExtra(h, id));   // mastery and rune tiers past rank 5
   return out;
 }
@@ -637,7 +667,7 @@ function drawMinimap(g, r, L0, h) {
   if (L0.npcs) for (const n of L0.npcs) { const q = M(n.x, n.y); if (inside(q)) px.dot(g, q[0], q[1], '#ffd36a'); }
   px.rect(g, cxm - 1, cym - 1, 3, 3, '#ffffff'); px.dot(g, cxm, cym, '#2f8f86');
   px.rect(g, x0, y0, W0, 1, '#5a4a70'); px.rect(g, x0, y0 + H0 - 1, W0, 1, '#5a4a70'); px.rect(g, x0, y0, 1, H0, '#5a4a70'); px.rect(g, x0 + W0 - 1, y0, 1, H0, '#5a4a70');
-  if (!big) hot(x0, y0, W0, H0, { tip: [{ t: 'Map', c: GOLD }, { t: 'Hold {key:map} for the full map.', c: '#c8c0d8' }] });
+  if (!big) hot(x0, y0, W0, H0, { tip: () => [{ t: TX('hud.map'), c: GOLD }, { t: TX('hud.map.hold'), c: '#c8c0d8' }] });
 }
 /** mark what the hero has seen (a radius around him) */
 function reveal(L0, h, rad = 9) {
@@ -678,10 +708,10 @@ function showCard(title, sub, mech, dur = 5) { UI.card = { title, sub, mech, dur
 
 /* ---------- panels: pause, death, waystone (Settings, the window for everything, is 64-menu.js) ---------- */
 function pauseItems() {
-  return [['RESUME', () => UI.close('pause')], ['INVENTORY', () => UI.open('inventory')], ['SKILLS', () => UI.open('skills')], ['PASSIVES', () => UI.open('tree')],
-    ['SETTINGS', () => UI.open('settings')], ['TOOLS', () => UI.open('settings', { tab: 'tools' })], FS.can() ? [FS.on() ? 'LEAVE FULL SCREEN' : 'FULL SCREEN', () => FS.toggle()] : null,
-    ED.mode === 'level' ? ['TOWN PORTAL', () => { UI.closeAll(); openTownPortal(ED.hero); }] : null,
-    ['SAVE AND QUIT', () => { UI.closeAll(); saveGame(); game.go('title'); }]].filter(Boolean);
+  return [[CAPS(TX('pause.resume')), () => UI.close('pause')], [CAPS(TX('pause.inventory')), () => UI.open('inventory')], [CAPS(TX('pause.skills')), () => UI.open('skills')], [CAPS(TX('pause.passives')), () => UI.open('tree')],
+    [CAPS(TX('pause.settings')), () => UI.open('settings')], [CAPS(TX('pause.tools')), () => UI.open('settings', { tab: 'tools' })], FS.can() ? [CAPS(FS.on() ? TX('pause.fullscreen_off') : TX('pause.fullscreen')), () => FS.toggle()] : null,
+    ED.mode === 'level' ? [CAPS(TX('pause.portal')), () => { UI.closeAll(); openTownPortal(ED.hero); }] : null,
+    [CAPS(TX('pause.quit')), () => { UI.closeAll(); saveGame(); game.go('title'); }]].filter(Boolean);
 }
 /** a menu row's height: 16 game pixels, a finger's (44 CSS px) on a screen held upright */
 const UI_rowH = () => UI_tall() ? clamp(UI_finger(), 16, 60) : 16;
@@ -689,7 +719,7 @@ const UI_rowH = () => UI_tall() ? clamp(UI_finger(), 16, 60) : 16;
  *  where its n rows go in two columns (the first half, then the rest) if one is taller than the screen: [row height,
  *  rows a column] */
 const PAUSE_rows = (n, H = game.H) => { const side = !!TOUCH.el && !UI_tall(), rh = side ? clamp(UI_finger(), 16, 60) : UI_rowH(); return [rh, side && 36 + n * (rh + 2) > H - 8 ? Math.ceil(n / 2) : n]; };
-UI.def('pause', { title: 'PAUSED', w: (W, H) => UI_tall() ? Math.min(W - 8, 260) : PAUSE_rows(pauseItems().length, H)[1] < pauseItems().length ? Math.min(W - 8, 300) : 180, h: (W, H) => { const [rh, k] = PAUSE_rows(pauseItems().length, H); return Math.min(H - 8, 36 + k * (rh + 2)); }, draw(g, x, y, w) {
+UI.def('pause', { title: CAPS(TX('pause.title')), w: (W, H) => UI_tall() ? Math.min(W - 8, 260) : PAUSE_rows(pauseItems().length, H)[1] < pauseItems().length ? Math.min(W - 8, 300) : 180, h: (W, H) => { const [rh, k] = PAUSE_rows(pauseItems().length, H); return Math.min(H - 8, 36 + k * (rh + 2)); }, draw(g, x, y, w) {
   const items = pauseItems(), [rh, k] = PAUSE_rows(items.length), cw = k < items.length ? Math.floor((w - 30) / 2) : w - 24;   // (two columns: 6 px between them)
   items.forEach(([label, fn], i) => { if (button(g, x + 12 + (i >= k ? cw + 6 : 0), y + 20 + (i % k) * (rh + 2), cw, rh, label, fn, { focus: UI.keyNav && UI.focus === i }) && !UI.keyNav) UI.focus = i; });   // (the mouse moves the focus: the keys and a pad go on from the row it rests on)
 }, update() {
@@ -705,9 +735,9 @@ function menuKeys(n, pick) {
   if (UI.keyNav && inp.pressed('confirm')) { inp.consumeAll(); pick(UI.focus); }
 }
 // [key, label, what it does, which way is easier: +1 when more is easier (hero, xp, loot), -1 for the monsters]
-const DIFF_ROWS = [['heroDmg', 'Hero damage', 'Every hit you deal.', 1], ['heroHp', 'Hero life', 'Your maximum life.', 1], ['heroSpeed', 'Hero speed', 'How fast you move, strike and cast.', 1],
-  ['foeDmg', 'Monster damage', 'Every hit a monster deals.', -1], ['foeHp', 'Monster life', 'Monster and boss life (the living ones change too).', -1], ['foeSpeed', 'Monster speed', 'How fast monsters and bosses move, wind up, strike and shoot (the living ones change too).', -1],
-  ['density', 'Monster density', 'Packs per room. Takes hold from the next depth.', -1], ['xp', 'Experience gain', 'Experience from every kill.', 1], ['loot', 'Loot drops', 'How often monsters drop items and gold.', 1]];
+const DIFF_ROWS = [['heroDmg', TX('ui.diff.hero_dmg.name'), TX('ui.diff.hero_dmg.about'), 1], ['heroHp', TX('ui.diff.hero_hp.name'), TX('ui.diff.hero_hp.about'), 1], ['heroSpeed', TX('ui.diff.hero_speed.name'), TX('ui.diff.hero_speed.about'), 1],
+  ['foeDmg', TX('ui.diff.foe_dmg.name'), TX('ui.diff.foe_dmg.about'), -1], ['foeHp', TX('ui.diff.foe_hp.name'), TX('ui.diff.foe_hp.about'), -1], ['foeSpeed', TX('ui.diff.foe_speed.name'), TX('ui.diff.foe_speed.about'), -1],
+  ['density', TX('ui.diff.density.name'), TX('ui.diff.density.about'), -1], ['xp', TX('ui.diff.xp.name'), TX('ui.diff.xp.about'), 1], ['loot', TX('ui.diff.loot.name'), TX('ui.diff.loot.about'), 1]];
 /** set one difficulty value and make it felt at once: stats recompute, living monsters take the new life and speed */
 function setDiff(k, v) {
   const was = DIFF[k] || 1; v = +clamp(v, .25, 4).toFixed(2); if (v === was) return; DIFF[k] = v; saveOpts();
@@ -717,8 +747,7 @@ function setDiff(k, v) {
 }
 /* the views Emberdeep plays in, in V's order (the engine's side view sees the floor edge on; overhead is for flat games) */
 const VIEW_IDS = ['iso', 'threequarter', 'topdown', 'brawler'];
-const VIEW_TIPS = { iso: 'Turned 45 degrees and tilted 30, as in Diablo and Bastion. The default.', threequarter: 'Straight on and tilted 55, as in Zelda and Stardew Valley.',
-  topdown: 'Straight on and nearly overhead, as in Hotline Miami.', brawler: 'Straight on and tilted only 25, as in Streets of Rage.' };
+const VIEW_TIPS = { iso: TX('ui.view.iso'), threequarter: TX('ui.view.threequarter'), topdown: TX('ui.view.topdown'), brawler: TX('ui.view.brawler') };
 /** look from another view (an id of VIEW_IDS), kept with the options: Settings > Graphics and the V key (which names it) */
 function chooseView(id) { game.setView(id); OPT.view = game.baseView.id; saveOpts(); }
 const settingsReset = () => { for (const k in DIFF_DEFAULT) setDiff(k, DIFF_DEFAULT[k]); };
@@ -734,10 +763,10 @@ function RUN_step(dt) {
 /** who dealt a hit: a monster's full name (a rare's own name, a champion's affix), a status for damage over time */
 function RUN_who(hit) {
   const s = hit.src;
-  if (s && s.team === 'hero') return 'Yourself';
+  if (s && s.team === 'hero') return TX('death.yourself');
   if (s && s.name) return s.name; if (hit.srcName) return hit.srcName;
   if (hit.tags && hit.tags.includes('dot')) { const st = REG.statuses[EL(hit.el).status]; return st ? st.name : EL(hit.el).name; }
-  return s && s.kind ? cap(String(s.kind)) : 'The deep itself';
+  return s && s.kind ? cap(String(s.kind)) : TX('death.deep');   // (a thing with a kind and no name: its id, a last resort no hit has needed yet)
 }
 BUS.on('levelStart', () => { if (ED.demo) return; if (RUN.stale || RUN.mode !== 'level') RUN_reset('level'); RUN.depths++; });
 BUS.on('kill', e => { if (!ED.demo && e.tgt && e.tgt.team === 'foe') RUN.kills++; });
@@ -761,7 +790,7 @@ function RUN_portrait(g, x, y, S, K) {
   const body = m && (m.rig || m.blob || m.body);
   if (!body) { UI_glyph(g, 'skull', x + S / 2 - 12, y + S / 2 - 13, e.light, 3); return; }
   const w = S - 2; if (!RUN.cv || RUN.cv.w !== w) { const cv = E.mkCanvas(w, w), out = E.mkCanvas(w, w); RUN.cv = { w, cv, g: E.ctx2d(cv), out, og: E.ctx2d(out) }; }
-  const C = RUN.cv, V = RUN.view || (RUN.view = new E.View('portrait', 'Killer', 0, 16, 1, 1)), tall = (m.head || 28) * (m.scale || 1) + 10;
+  const C = RUN.cv, V = RUN.view || (RUN.view = new E.View('portrait', 'Killer' /* not words: a view's name, never shown */, 0, 16, 1, 1)), tall = (m.head || 28) * (m.scale || 1) + 10;
   V.set(0, 16, clamp((S - 8) / tall, .35, 2), 1);
   C.g.clearRect(0, 0, w, w);
   try { if (m.rig) m.rig.draw(C.g, w / 2, w - 5, V); else if (m.blob) m.blob.draw(C.g, w / 2, w - 5, V); else m.body.draw(C.g, w / 2, w - 5, V, m); } catch (err) { void err; }
@@ -783,7 +812,7 @@ const DTH_touch = () => ctlDevice() === 'touch';   // (the device in use: a mous
 const DTH_big = () => UI_tv() || UI_tall() || DTH_touch();
 /** the choices' height: a finger's on a touch screen, else a menu row's */
 const DTH_rh = () => DTH_touch() ? Math.max(UI_finger(), 16) : UI_rowH() - 1;
-UI.def('death', { title: 'YOU DIED', w: W => Math.min(W - 8, UI_tall() ? 420 : DTH_big() ? 360 : 290),
+UI.def('death', { title: CAPS(TX('death.title')), w: W => Math.min(W - 8, UI_tall() ? 420 : DTH_big() ? 360 : 290),
   h: (W, H) => Math.min(H - 8, UI_tall() ? 216 + 2 * DTH_rh() : DTH_big() ? 140 + DTH_rh() : 144 + UI_rowH()),
   open() { RUN.focus = 0; },
   update(dt) {
@@ -794,13 +823,13 @@ UI.def('death', { title: 'YOU DIED', w: W => Math.min(W - 8, UI_tall() ? 420 : D
     RUN.anim += dt; if (m && m.rig && m.rig.update && m.rig.J) m.rig.update(dt, { x: m.x, y: m.y, z: 0, vx: 0, vy: 0, facing: E.approachAng(m.rig.facing || 0, Math.PI / 2 + .45, dt * 5), pose: RUN.anim % 4 < 1.6 ? 'cheer' : 'hips', expr: RUN.anim % 4 < 1.6 ? 'shout' : 'smile' });
   },
   draw(g, x, y, w, hh) {
-    const h = ED.hero, K = RUN.killer || { name: 'The deep itself', el: 'phys', dmg: 0 }, e = EL(K.el), tiny = { font: 'tiny', outline: false }, m = K.m;
+    const h = ED.hero, K = RUN.killer || { name: TX('death.deep'), el: 'phys', dmg: 0 }, e = EL(K.el), tiny = { font: 'tiny', outline: false }, m = K.m;
     // big: every line in the normal font (f; step: a line's height); tall: the upright layout. A laptop draws as before
     const tall = UI_tall(), big = tall || DTH_big(), f = big ? { outline: false } : tiny, step = big ? 9 : 8, fit = (s, mw) => E.font.width(s, f) <= mw ? f : tiny;
     // who: the portrait, the name (in its rank's color), a champion's or a rare's affixes, and the blow
     const PS = tall ? 64 : 46, py0 = y + (tall ? 22 : 20), px0 = x + 10, tx = px0 + PS + 8, tw = x + w - 10 - tx;
     RUN_portrait(g, px0, py0, PS, K);
-    E.font.text(g, 'SLAIN BY', tx, py0 + 1, '#9a7080', f);
+    E.font.text(g, CAPS(TX('death.slain_by')), tx, py0 + 1, '#9a7080', f);
     const nc = m ? (m.boss ? '#ff9a6a' : m.elite === 2 ? GOLD : m.elite ? '#9ab8ff' : '#f0e8f8') : e.light, nm = String(K.name);
     let ly = py0 + (big ? 10 : 9);
     if (tall && E.font.width(nm, { scale: 2 }) <= tw) { E.font.text(g, nm, tx, ly, nc, { shadow: '#05040a', outline: false, scale: 2 }); ly += 18; }   // (upright: the name at twice the size where it fits)
@@ -808,41 +837,44 @@ UI.def('death', { title: 'YOU DIED', w: W => Math.min(W - 8, UI_tall() ? 420 : D
     else { E.font.text(g, nm, tx, ly, nc, { shadow: '#05040a', outline: false, font: E.font.width(nm) > tw ? 'tiny' : undefined }); ly = y + 40; }
     if (tall) ly += 1;
     const aff = m && (m.affixes || []).map(id => REG.affixes[id] && REG.affixes[id].name).filter(Boolean);
-    if (aff && aff.length) { const s = aff.join('  •  ').toUpperCase(); E.font.text(g, s, tx, ly, '#c8a8d8', fit(s, tw)); ly += step; }
-    const pct = h && h.maxHp ? Math.round(K.dmg / h.maxHp * 100) : 0;
-    const blow = K.dot ? 'WORN DOWN BY ' + String(K.name).toUpperCase() : 'A ' + fmt(Math.round(K.dmg)) + ' ' + e.name.toUpperCase() + ' BLOW' + (pct >= 100 ? '  (MORE THAN ALL YOUR LIFE)' : pct >= 40 ? '  (' + pct + '% OF YOUR LIFE)' : '');
-    // the blow: one line on a laptop (as before); in the normal font it wraps to two (at the double space: the share of
-    // his life on a line of its own) rather than shrink
-    const bl = !big ? [blow] : E.font.width(blow, f) <= tw - 8 ? [blow] : blow.indexOf('  (') > 0 ? blow.split(/ {2}(?=\()/) : E.font.wrap(blow, tw - 8).slice(0, 2);
+    if (aff && aff.length) { const s = CAPS(aff.join('  •  ')); E.font.text(g, s, tx, ly, '#c8a8d8', fit(s, tw)); ly += step; }
+    const share = h && h.maxHp ? Math.round(K.dmg / h.maxHp * 100) : 0;
+    const bp = K.dot ? [CAPS(TX('death.worn', { name: String(K.name) }))] : [TXCAPS('death.blow', { element: e.name }, { amount: fmt(Math.round(K.dmg)) })]
+      .concat(share >= 100 ? [CAPS(TX('death.blow.all'))] : share >= 40 ? [CAPS(TX('death.blow.share', { share: pct(share) }))] : []), blow = bp.join('  ');
+    // the blow: one line on a laptop (as before); in the normal font it wraps to two (the share of his life on a line of
+    // its own) rather than shrink
+    const bl = !big ? [blow] : E.font.width(blow, f) <= tw - 8 ? [blow] : bp.length > 1 ? bp : E.font.wrap(blow, tw - 8).slice(0, 2);
     px.rect(g, tx, ly + 1, 5, 5, e.dark); px.rect(g, tx, ly + 1, 5, 1, e.light); px.rect(g, tx + 1, ly + 2, 3, 3, e.color);   // the element chip
     for (const l of bl) { E.font.text(g, l, tx + 8, ly + (big ? 0 : 1), e.light, fit(l, tw - 8)); ly += 9; }
     const prev = RUN.hits.slice(-3).reverse();
     if (prev.length && ly < py0 + PS - (big ? 6 : 0) + (tall ? 18 : 0)) {
-      let hx = tx; E.font.text(g, 'BEFORE:', hx, ly, '#6a6488', f); hx += big ? E.font.width('BEFORE:', f) + 5 : 30;
-      for (const q of prev) { const s = fmt(Math.round(q.dmg)) + ' ' + EL(q.el).short, sw = E.font.width(s, f); if (hx + sw > x + w - 8) break; E.font.text(g, s, hx, ly, EL(q.el).color, f); hx += sw + (big ? 9 : 7); }
+      const bf = CAPS(TX('death.before')); let hx = tx; E.font.text(g, bf, hx, ly, '#6a6488', f); hx += E.font.width(bf, f) + (big ? 5 : 3);
+      for (const q of prev) { const s = TX('death.before.hit', { amount: fmt(Math.round(q.dmg)), element: EL(q.el).short }), sw = E.font.width(s, f); if (hx + sw > x + w - 8) break; E.font.text(g, s, hx, ly, EL(q.el).color, f); hx += sw + (big ? 9 : 7); }
       ly += step;
     }
     // the descent in numbers: three across, the name over the number and what it means beside it (upright: under it)
     const sy = tall ? Math.max(py0 + PS, ly) + 9 : y + 72; px.rect(g, x + 8, sy - 3, w - 16, 1, '#4a3a60');
-    const ft = v => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0'), cw = Math.floor((w - 16) / 3);
-    const cells = [['DEPTH', ED.mode === 'proving' ? 'PROVING' : String(ED.depth), h && h.maxDepth > ED.depth ? 'deepest ' + h.maxDepth : 'your deepest'], ['TIME', ft(RUN.t), RUN.depths > 1 ? RUN.depths + ' depths' : ''], ['KILLS', fmt(RUN.kills), ''],
-      ['LOOT', fmt(RUN.items), RUN.legends ? RUN.legends + ' legendary' : ''], ['GOLD', '+' + fmt(RUN.gold), ''], ['LEVELS', '+' + RUN.levels, h ? 'now ' + h.level : '']];
+    const cw = Math.floor((w - 16) / 3);
+    const cells = [[TX('death.depth'), ED.mode === 'proving' ? CAPS(TX('death.proving')) : NUM(ED.depth), h && h.maxDepth > ED.depth ? TX('death.deepest', { depth: NUM(h.maxDepth) }) : TX('death.your_deepest')],
+      [TX('death.time'), UI_time(RUN.t), RUN.depths > 1 ? TX('death.depths', { count: RUN.depths }) : ''], [TX('death.kills'), fmt(RUN.kills), ''],
+      [TX('death.loot'), fmt(RUN.items), RUN.legends ? TX('death.legendary', { count: RUN.legends }) : ''], [TX('death.gold'), '+' + fmt(RUN.gold), ''], [TX('death.levels'), '+' + NUM(RUN.levels), h ? TX('death.now', { level: NUM(h.level) }) : '']];
     cells.forEach(([k, v, sub], i) => {
       const cx0 = x + 10 + (i % 3) * cw, cy0 = sy + 2 + Math.floor(i / 3) * (tall ? 40 : big ? 22 : 21), vy = cy0 + (big ? 9 : 7);
-      E.font.text(g, k, cx0, cy0, '#8a80a8', f);
-      if (tall) { const vs = E.font.width(v, { scale: 2 }) <= cw - 6 ? 2 : 1; E.font.text(g, v, cx0, vy, '#fff6d8', { shadow: '#05040a', outline: false, scale: vs }); if (sub) E.font.text(g, sub.toUpperCase(), cx0, vy + 17, '#6a6488', fit(sub.toUpperCase(), cw - 6)); return; }
+      E.font.text(g, CAPS(k), cx0, cy0, '#8a80a8', f);
+      if (tall) { const vs = E.font.width(v, { scale: 2 }) <= cw - 6 ? 2 : 1; E.font.text(g, v, cx0, vy, '#fff6d8', { shadow: '#05040a', outline: false, scale: vs }); if (sub) E.font.text(g, CAPS(sub), cx0, vy + 17, '#6a6488', fit(CAPS(sub), cw - 6)); return; }
       E.font.text(g, v, cx0, vy, '#fff6d8', { shadow: '#05040a', outline: false });
-      if (sub) { const S = sub.toUpperCase(), sx = cx0 + E.font.width(v) + 4, sf = big ? fit(S, cx0 + cw - 4 - sx) : tiny; E.font.text(g, S, sx, vy + (sf.font ? 2 : 0), '#6a6488', sf); }   // (tiny where it cannot fit: bottoms aligned)
+      if (sub) { const S = CAPS(sub), sx = cx0 + E.font.width(v) + 4, sf = big ? fit(S, cx0 + cw - 4 - sx) : tiny; E.font.text(g, S, sx, vy + (sf.font ? 2 : 0), '#6a6488', sf); }   // (tiny where it cannot fit: bottoms aligned)
     });
     // the price, and the way back (upright: the two choices one under the other, across the panel)
-    const rh = DTH_rh(), by = y + hh - 7 - (tall ? rh * 2 + 6 : rh), gold = fmt(Math.floor((h ? h.gold : 0) * .1));
-    let price = 'THE WAYSTONE CARRIES YOU OUT. YOU DROP ' + gold + ' GOLD.';
+    const rh = DTH_rh(), by = y + hh - 7 - (tall ? rh * 2 + 6 : rh), drop = TXCAPS('death.drop', null, { gold: fmt(Math.floor((h ? h.gold : 0) * .1)) });
+    let price = CAPS(TX('death.carried')) + ' ' + drop;
     if (!big) E.font.text(g, price, x + w / 2, by - 10, '#9a90b0', { align: 'center', font: 'tiny', outline: false });
-    else { const L = E.font.wrap(price, w - 20); if (!tall && L.length > 1) price = 'YOU DROP ' + gold + ' GOLD.'; (tall ? L : [price]).forEach((l, i, a) => E.font.text(g, l, x + w / 2, by - 11 - (a.length - 1 - i) * 9, '#9a90b0', { align: 'center', outline: false })); }
+    else { const L = E.font.wrap(price, w - 20); if (!tall && L.length > 1) price = drop; (tall ? L : [price]).forEach((l, i, a) => E.font.text(g, l, x + w / 2, by - 11 - (a.length - 1 - i) * 9, '#9a90b0', { align: 'center', outline: false })); }
     const bw = tall ? w - 20 : Math.floor((w - 26) / 2), rd = h ? RUN_retryDepth(h) : 1;
-    [['RETURN TO EMBERHOLD', false], [ED.mode === 'proving' ? 'TRY AGAIN' : 'WAYSTONE TO DEPTH ' + rd, true]].forEach(([label, retry], i) => {
+    const pv = ED.mode === 'proving';
+    [[CAPS(TX('death.return')), false], [CAPS(pv ? TX('death.try_again') : TX('death.waystone', { depth: NUM(rd) })), true]].forEach(([label, retry], i) => {
       const over = button(g, x + 10 + (tall ? 0 : i * (bw + 6)), by + (tall ? i * (rh + 6) : 0), bw, rh, label, () => RUN_leave(retry), { focus: RUN.focus === i, color: i ? '#3a2a4a' : undefined,
-        tip: i ? [{ t: ED.mode === 'proving' ? 'Try again' : 'Straight back down', c: GOLD }, { t: ED.mode === 'proving' ? 'The waves start over.' : 'Revive and walk into depth ' + rd + ' again (a fresh one), without the walk through town.', c: '#c8c0d8' }] : null });
+        tip: i ? () => [{ t: pv ? TX('death.try_again') : TX('death.retry'), c: GOLD }, { t: pv ? TX('death.retry.proving') : TX('death.retry.about', { depth: NUM(rd) }), c: '#c8c0d8' }] : null });
       if (over && !UI.keyNav) RUN.focus = i;   // the mouse moves the one highlight, the keys move it back
     });
   } });
@@ -866,14 +898,15 @@ const WAY_press = (mx, my) => {
   const n = ED.hero ? waystoneDepths(ED.hero).length : 1; WAY.top = clamp(Math.round(P.s - (my - P.y) / WAY_rows()[0]), 0, Math.max(0, n - WAY.rows));
   UI.focus = clamp(UI.focus || 0, WAY.top, WAY.top + WAY.rows - 1);   // (the focus stays in view, so the list stays where the finger left it)
 };
-UI.def('waystone', { title: 'THE WAYSTONE', w: W => UI_tall() ? Math.min(W - 8, 300) : 220, h: (W, H) => Math.min(H - 8, UI_tall() ? H * .7 : TOUCH.el ? H : 200, 52 + (UI_tv() ? 4 : 0) + Math.min(10, ED.hero ? waystoneDepths(ED.hero).length : 4) * WAY_rows()[0]), open() { WAY.top = 0; WAY.press = null; }, draw(g, x, y, w, h) {
+UI.def('waystone', { title: CAPS(TX('waystone.title')), w: W => UI_tall() ? Math.min(W - 8, 300) : 220, h: (W, H) => Math.min(H - 8, UI_tall() ? H * .7 : TOUCH.el ? H : 200, 52 + (UI_tv() ? 4 : 0) + Math.min(10, ED.hero ? waystoneDepths(ED.hero).length : 4) * WAY_rows()[0]), open() { WAY.top = 0; WAY.press = null; }, draw(g, x, y, w, h) {
   const [rs, rb] = WAY_rows();   // (a row's step and its button)
   const sf = UI_tf({ align: 'center', outline: false }), sl = sf.font ? 7 : 9;   // (the line under the title: the normal font on a TV, the panel 4 px taller for it)
-  const hero = ED.hero, list = waystoneDepths(hero), sub = E.font.wrap('Choose where to descend. Every fifth depth is remembered.', w - 16, sf).slice(0, 2);
+  const hero = ED.hero, list = waystoneDepths(hero), sub = E.font.wrap(TX('waystone.about'), w - 16, sf).slice(0, 2);
   sub.forEach((l, i) => E.font.text(g, l, x + w / 2, y + 19 + i * sl, '#9a90b0', sf));
   const top = y + 21 + sub.length * sl, rows = Math.max(1, Math.floor((y + h - 6 - top) / rs)), f = clamp(UI.focus || 0, 0, list.length - 1);
   WAY.top = clamp(f < WAY.top ? f : f > WAY.top + rows - 1 ? f - rows + 1 : WAY.top, 0, Math.max(0, list.length - rows)); const start = WAY.top; WAY.rows = rows;
-  list.slice(start, start + rows).forEach((d, i) => { const k = start + i, rec = recipe(d, 0), label = 'DEPTH ' + d + ' • ' + rec.name, l = label.length > 34 ? label.slice(0, 33) + '.' : label, go = () => { UI.closeAll(); descend(d); }; if (button(g, x + 12, top + i * rs, w - 24, rb, l, go, { focus: f === k, active: d === hero.maxDepth }) && !UI.keyNav) UI.focus = k;
+  list.slice(start, start + rows).forEach((d, i) => { const k = start + i, rec = recipe(d, 0), l = UI_fit(TXCAPS('waystone.depth', { depth: NUM(d) }, { name: rec.name }), w - 28), go = () => { UI.closeAll(); descend(d); };   // (UI_fit: a long name cut to the button)
+    if (button(g, x + 12, top + i * rs, w - 24, rb, l, go, { focus: f === k, active: d === hero.maxDepth }) && !UI.keyNav) UI.focus = k;
     hot(x + 12, top + i * rs, w - 24, rb, { label: l, drag: WAY_press, click: () => { sfx('confirm', { vol: .6 }); go(); } }); });   // (over the button, whatever was used last and whether the touch buttons show: a finger's press scrolls, its tap descends; a mouse's press clicks it, as the button's)
   if (list.length > rows) { const th = Math.max(6, Math.round((rows * rs - 3) * rows / list.length)), ty = top + Math.round((rows * rs - 3 - th) * start / Math.max(1, list.length - rows)); px.rect(g, x + w - 8, top, 2, rows * rs - 3, '#1c1830'); px.rect(g, x + w - 8, ty, 2, th, '#8a7aa8'); }
 }, update() {

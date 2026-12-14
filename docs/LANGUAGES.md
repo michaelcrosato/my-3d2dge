@@ -16,7 +16,9 @@ is how a game uses it. The engine's side is section 6b of `engine/my-3d2dge.js` 
    English in every language; `?lang=en-XA` brackets every line, so a word without brackets is one.
 2. **Whole sentences with `{blanks}`**, never glued: `E.t('hud.score', { points })` for `"Score {points}"`. A number is
    formatted in the player's language (12,500 / 12.500). `{count}` picks plural forms:
-   `{ "zero": "No lives left", "one": "{count} life left", "other": "{count} lives left" }`. A key or button is a
+   `{ "zero": "No lives left", "one": "{count} life left", "other": "{count} lives left" }`: an English line gives
+   `one` and `other` at least, even where one is never shown (52in1's checker refuses it otherwise, and so does
+   `tools/lines.mjs --check`). A key or button is a
    control tag, `{key:jump}` (the key, pad symbol or touch label that does it on the device in use): never write
    "Press Z". A line that changes with the device gets one per device (`help.jump.keys`, `help.jump.touch`). A dialog
    line given to E.Dialog as a function (`() => E.t('elder.1')`) is filled again when the device changes while it shows.
@@ -63,4 +65,6 @@ Each kit part's lines live beside it: `src/starter/<part>.lines.json` and `src/s
 slice, `action.<name>` for an action's name on the controls screen and its touch button). `tools/build.mjs` writes each
 page's block from its parts' files, the engine's lines and its modules' (`engine.<module>.*`, which a module registers
 with `E.lang.engine({...})`). The kits' English shows exactly as before: `node tools/kits-test.mjs --compare <before>`
-proves a conversion changed no pixel.
+proves a conversion changed no pixel. Emberdeep's parts do the same (`src/emberdeep/<part>.lines.json`): its convention is
+`src/emberdeep/DESIGN.md`, Words, and `node tools/ed-words.mjs` lists the English still in its code (`--ids`: its lines
+files and its code agree).

@@ -1149,10 +1149,10 @@ def('songs', 'cogs', { bpm: 128, steps: 4, tracks: [
   { wave: 'drums', vol: .07, notes: 'k h h h s h h h k h h h s h h h | k h h h s h h h k h k h s h o h' } ] });
 // the ossuary: a C minor dirge on a reedy organ, a funeral drum
 def('songs', 'dirge', { bpm: 58, steps: 4, tracks: [
-  { wave: 'pulse', vol: .08, notes: 'G4 - - - Ab4 - G4 - F4 - - - Eb4 - - - | C5 - - - Bb4 - Ab4 - G4 - - - - - . . | Ab4 - - - G4 - F4 - Eb4 - - - D4 - - - | Eb4 - - - D4 - - - C4 - - - - - . .' },
-  { wave: 'saw', vol: .04, notes: 'C4 - - - - - - - - - - - - - - - | Ab3 - - - - - - - - - - - - - - - | F3 - - - - - - - - - - - - - - - | G3 - - - - - - - - - - - - - - -' },
-  { wave: 'saw', vol: .03, notes: 'Eb4 - - - - - - - - - - - - - - - | C4 - - - - - - - - - - - - - - - | Ab3 - - - - - - - - - - - - - - - | B3 - - - - - - - - - - - - - - -' },
-  { wave: 'triangle', vol: .3, notes: 'C2 - - - - - - - C2 - - - - - - - | Ab1 - - - - - - - Ab1 - - - - - - - | F1 - - - - - - - F1 - - - - - - - | G1 - - - - - - - G1 - - - G1 - - -' },
+  { wave: 'pulse', vol: .08, notes: 'G4 - - - Ab4 - G4 - F4 - - - Eb4 - - - | C5 - - - Bb4 - Ab4 - G4 - - - - - . . | Ab4 - - - G4 - F4 - Eb4 - - - D4 - - - | Eb4 - - - D4 - - - C4 - - - - - . .' },   // (not words: a song's notes)
+  { wave: 'saw', vol: .04, notes: 'C4 - - - - - - - - - - - - - - - | Ab3 - - - - - - - - - - - - - - - | F3 - - - - - - - - - - - - - - - | G3 - - - - - - - - - - - - - - -' },   // (not words: a song's notes)
+  { wave: 'saw', vol: .03, notes: 'Eb4 - - - - - - - - - - - - - - - | C4 - - - - - - - - - - - - - - - | Ab3 - - - - - - - - - - - - - - - | B3 - - - - - - - - - - - - - - -' },   // (not words: a song's notes)
+  { wave: 'triangle', vol: .3, notes: 'C2 - - - - - - - C2 - - - - - - - | Ab1 - - - - - - - Ab1 - - - - - - - | F1 - - - - - - - F1 - - - - - - - | G1 - - - - - - - G1 - - - G1 - - -' },   // (not words: a song's notes)
   { wave: 'drums', vol: .07, notes: 'k . . . . . . . t . . . . . . . | k . . . . . . . t . . . t . . .' } ] });
 
 /* ---------- THE THEMES ----------
@@ -1164,7 +1164,7 @@ const WLD_dd = (kind, o) => (L1, R, x, y, nx, ny) => WLD_deco(L1, kind, x, y, Ob
 const WLD_rim = (L0, R, n, kind, o) => { for (const rm of L0.rooms) for (let k = R.int(n[0], n[1]); k > 0; k--) { const s = WLD_spot(L0, R, rm, { rim: 1, gap: 22, startGap: 24 }); if (s) WLD_deco(L0, kind, s[0], s[1], Object.assign({ overVoid: true, nx: s[2], ny: s[3] }, typeof o === 'function' ? o(R) : o)); } };
 
 /* RUINS (depths 3-4): a sunken temple of sun-bleached stone, overgrown, its halls broken open onto the glowing deep */
-def('themes', 'ruins', { name: 'Ruins', nouns: ['Ruins', 'Colonnades', 'Fallen Courts', 'Broken Halls'], music: 'ruins',
+def('themes', 'ruins', { name: TX('theme.ruins.name'), nouns: [TX('theme.ruins.noun_1'), TX('theme.ruins.noun_2'), TX('theme.ruins.noun_3'), TX('theme.ruins.noun_4')], music: 'ruins',
   pal: { stone: '#8c8472', stone2: '#958b76', stone3: '#827a6a', mortar: '#3e3a32', moss: '#5f7a3a', lichen: '#8e9468', dirt: '#5a4a36', lip: '#6f8a44', cliff: '#6a6254', plank: '#7a5a3a', rune: '#3f8a7a', runeHi: '#9ff0d8', void: '#1a0e14' },
   walls: { 1: { h: 38, cut: true, cutH: 6, top: '#6f6a5a', side: '#8a8270', line: '#4a4538', face: 'mossy', roof: 'moss', accent: '#5f7a3a' },
            2: { h: 40, top: '#a8a08a', side: '#9a927e', line: '#5a5446', face: 'stone', roof: 'slab', course: 10 },
@@ -1199,7 +1199,7 @@ def('themes', 'ruins', { name: 'Ruins', nouns: ['Ruins', 'Colonnades', 'Fallen C
 });
 
 /* FORGE (depth 5, the Cinder King): iron-strapped basalt, crucibles of molten metal, anvils, chains in the smoke */
-def('themes', 'forge', { name: 'Forge', nouns: ['Forge', 'Foundry', 'Smelteries', 'Anvil Halls'], music: 'forge',
+def('themes', 'forge', { name: TX('theme.forge.name'), nouns: [TX('theme.forge.noun_1'), TX('theme.forge.noun_2'), TX('theme.forge.noun_3'), TX('theme.forge.noun_4')], music: 'forge',
   pal: { slab: '#3a3234', slab2: '#433a3b', mortar: '#1a1416', soot: '#2c2426', iron: '#565866', ember: '#ff7a2a', emberDark: '#7a2a14', heat: '#4e2a24', cliff: '#3a2e2c', lip: '#4a3a36', plank: '#4a4048', rune: '#c0502a', runeHi: '#ffc070', void: '#2a0806' },
   walls: { 1: { h: 38, cut: true, cutH: 6, top: '#2e2628', side: '#4a3e3e', line: '#241c1e', face: 'iron', roof: 'rubble', accent: '#6a6a78' },
            2: { h: 42, top: '#5a4a44', side: '#56484a', line: '#2a2022', face: 'iron', roof: 'rubble', accent: '#7a7a88' },
@@ -1230,7 +1230,7 @@ def('themes', 'forge', { name: 'Forge', nouns: ['Forge', 'Foundry', 'Smelteries'
 // (kept a step darker than snow looks: every light in a fight lifts the floor to its full colour and adds its own on
 // top, and paler snow and ice swallowed white skeletons, ice crystals and the hero. pale: a deep recolor dims it too,
 // lightR / lightI: its blue braziers reach less far)
-def('themes', 'frost', { name: 'Frost', nouns: ['Rime', 'Glaciers', 'Hoarfrost Halls', 'Ice Caves'], music: 'rime', pale: .9,
+def('themes', 'frost', { name: TX('theme.frost.name'), nouns: [TX('theme.frost.noun_1'), TX('theme.frost.noun_2'), TX('theme.frost.noun_3'), TX('theme.frost.noun_4')], music: 'rime', pale: .9,
   pal: { stone: '#7a8ea4', snow: '#72859e', ice: '#4a7099', frost: '#8ba2bb', cliff: '#4a6482', lip: '#98adc4', plank: '#62707e', rune: '#3a9ad0', runeHi: '#dff8ff', void: '#040814' },
   walls: { 1: { h: 38, cut: true, cutH: 6, top: '#8c9eb4', side: '#5f7c9a', line: '#415e7c', face: 'ice', roof: 'snow' },
            2: { h: 40, top: '#98aabe', side: '#6a88a8', line: '#4e6c8a', face: 'ice', roof: 'snow' },
@@ -1257,7 +1257,7 @@ def('themes', 'frost', { name: 'Frost', nouns: ['Rime', 'Glaciers', 'Hoarfrost H
 });
 
 /* FUNGAL (depths 7, 10): the Brood Warrens. Loam veined with glowing mycelium, giant mushrooms, spore pods, glow-worms */
-def('themes', 'fungal', { name: 'Fungal', nouns: ['Warrens', 'Mycelia', 'Spore Caves', 'Rotwood'], music: 'spores',
+def('themes', 'fungal', { name: TX('theme.fungal.name'), nouns: [TX('theme.fungal.noun_1'), TX('theme.fungal.noun_2'), TX('theme.fungal.noun_3'), TX('theme.fungal.noun_4')], music: 'spores',
   pal: { loam: '#3e2e38', loam2: '#46343c', vein: '#5ff0c8', moss: '#3a6a5a', spore: '#aaffe0', root: '#5a4238', cliff: '#3a2a40', lip: '#3a6a5a', plank: '#5a4a3a', rune: '#2aa090', runeHi: '#aaffe8', void: '#06040a' },
   walls: { 1: { h: 36, cut: true, cutH: 6, top: '#2a2232', side: '#4a3a52', line: '#241a2a', face: 'fungus', roof: 'caps', accent: '#3aa890', accent2: '#b85a9a', moss: '#3a6a5a' },
            2: { h: 38, top: '#3a2e44', side: '#54425c', line: '#2a1e30', face: 'fungus', roof: 'caps', accent: '#ff8ad0', accent2: '#5ff0c8', moss: '#3a6a5a' },
@@ -1286,7 +1286,7 @@ def('themes', 'fungal', { name: 'Fungal', nouns: ['Warrens', 'Mycelia', 'Spore C
 });
 
 /* MINE (depth 8): the Stormglass Mines. Earth floors, timbered rock, rails with ore carts, stormglass in the seams */
-def('themes', 'mine', { name: 'Mine', nouns: ['Mines', 'Diggings', 'Shafts', 'Lodes'], music: 'forge',
+def('themes', 'mine', { name: TX('theme.mine.name'), nouns: [TX('theme.mine.noun_1'), TX('theme.mine.noun_2'), TX('theme.mine.noun_3'), TX('theme.mine.noun_4')], music: 'forge',
   pal: { dirt: '#5a4838', dirt2: '#645040', stone: '#7a6e62', stone2: '#6e6358', ore: '#6ad8ff', rail: '#8a8a96', sleeper: '#5a3e26', cliff: '#4a3e34', lip: '#5a4838', plank: '#7a5a38', rune: '#3a8ab8', runeHi: '#bff0ff', void: '#060504' },
   walls: { 1: { h: 38, cut: true, cutH: 6, top: '#3a3028', side: '#5e5244', line: '#2e2620', face: 'mine', roof: 'rubble', beam: '#6a4a2a', accent: '#6ad8ff' },
            2: { h: 40, top: '#6a4a2a', side: '#7a5a36', line: '#3a2616', face: 'plank', roof: 'plain', beam: '#5a3a1e' },
@@ -1313,7 +1313,7 @@ def('themes', 'mine', { name: 'Mine', nouns: ['Mines', 'Diggings', 'Shafts', 'Lo
 });
 
 /* CLOCKWORK (depth 9): the Stilled Clockworks. Brass and iron plates, grates, gears in the floor and on stands, steam */
-def('themes', 'clockwork', { name: 'Clockwork', nouns: ['Clockworks', 'Engines', 'Gearhalls', 'Orreries'], music: 'cogs',
+def('themes', 'clockwork', { name: TX('theme.clockwork.name'), nouns: [TX('theme.clockwork.noun_1'), TX('theme.clockwork.noun_2'), TX('theme.clockwork.noun_3'), TX('theme.clockwork.noun_4')], music: 'cogs',
   pal: { brass: '#a07a3a', iron: '#4e5260', iron2: '#555a68', seam: '#1a181e', rivet: '#9a8a6a', gear: '#c89a48', grate: '#2e2c36', cliff: '#4a4a56', lip: '#6a6a78', plank: '#5a5a66', rune: '#d8a040', runeHi: '#fff0b0', void: '#07060a' },
   walls: { 1: { h: 38, cut: true, cutH: 6, top: '#3a3a46', side: '#5a5e6e', line: '#2a2a34', face: 'metal', roof: 'grate', accent: '#b08a44' },
            2: { h: 42, top: '#a07a3a', side: '#8a6a34', line: '#4a3a1a', face: 'metal', roof: 'grate', accent: '#d8b060' },
@@ -1339,7 +1339,7 @@ def('themes', 'clockwork', { name: 'Clockwork', nouns: ['Clockworks', 'Engines',
 });
 
 /* ABYSS (depth 11): the Lightless Maw. Obsidian columns, violet fissures, rifts into nothing, shards orbiting cold hearts */
-def('themes', 'abyss', { name: 'Abyss', nouns: ['Maw', 'Abyss', 'Void Halls', 'Rifts'], music: 'spores',
+def('themes', 'abyss', { name: TX('theme.abyss.name'), nouns: [TX('theme.abyss.noun_1'), TX('theme.abyss.noun_2'), TX('theme.abyss.noun_3'), TX('theme.abyss.noun_4')], music: 'spores',
   pal: { obs: '#2a2436', obs2: '#322a40', crack: '#0e0a14', glow: '#b06aff', glowDark: '#3a1a5a', glass: '#6a5a8a', cliff: '#221c2e', lip: '#3a2a50', plank: '#2e2640', rune: '#8a4ae0', runeHi: '#e8c8ff', void: '#050210' },
   walls: { 1: { h: 40, cut: true, cutH: 6, top: '#1e1828', side: '#3a3048', line: '#140e1c', face: 'basalt', roof: 'glass', accent: '#b06aff' },
            2: { h: 44, top: '#2e2640', side: '#443a58', line: '#1a1424', face: 'basalt', roof: 'glass', accent: '#c88aff' },
@@ -1368,7 +1368,7 @@ def('themes', 'abyss', { name: 'Abyss', nouns: ['Maw', 'Abyss', 'Void Halls', 'R
 });
 
 /* OSSUARY (depth 12): the Crimson Rush. Walls of stacked skulls, bone-inlaid floors, sarcophagi, cages, candles */
-def('themes', 'ossuary', { name: 'Ossuary', nouns: ['Ossuary', 'Charnel Halls', 'Boneworks', 'Catacombs'], music: 'dirge',
+def('themes', 'ossuary', { name: TX('theme.ossuary.name'), nouns: [TX('theme.ossuary.noun_1'), TX('theme.ossuary.noun_2'), TX('theme.ossuary.noun_3'), TX('theme.ossuary.noun_4')], music: 'dirge',
   pal: { slab: '#3e3834', slab2: '#46403a', mortar: '#1c1818', bone: '#d8ceb4', blood: '#6a1a1e', cliff: '#3a3230', lip: '#4a403a', plank: '#4a3a30', rune: '#b03a3a', runeHi: '#ffb0a0', void: '#0a0406' },
   walls: { 1: { h: 38, cut: true, cutH: 6, top: '#2e2826', side: '#bcb096', line: '#4a3e34', face: 'bone', roof: 'bone' },
            2: { h: 40, top: '#cfc4a8', side: '#b8ad92', line: '#4a3e34', face: 'bone', roof: 'bone' },
@@ -1396,7 +1396,7 @@ def('themes', 'ossuary', { name: 'Ossuary', nouns: ['Ossuary', 'Charnel Halls', 
 });
 
 /* SKY (depth 13): the Leaping Spires. Marble gardens floating in a golden sky, gold inlay, pennants in the wind */
-def('themes', 'sky', { name: 'Sky', nouns: ['Spires', 'Sky Gardens', 'Aeries', 'Cloud Courts'], music: 'ruins', pale: .9,
+def('themes', 'sky', { name: TX('theme.sky.name'), nouns: [TX('theme.sky.noun_1'), TX('theme.sky.noun_2'), TX('theme.sky.noun_3'), TX('theme.sky.noun_4')], music: 'ruins', pale: .9,
   pal: { marble: '#b9b1a5', marble2: '#b0a89b', joint: '#857c70', gold: '#c89c38', vein: '#a0988c', cliff: '#9a8e84', lip: '#6aa04e', plank: '#b8a88a', rune: '#4a90d0', runeHi: '#dff4ff', void: '#f0d8b8' },
   // the rock mass (only walled layouts have it, in composed depths): an overgrown garden top, darker than the marble
   // floors, so it never reads as raised floor
@@ -1430,7 +1430,7 @@ def('themes', 'sky', { name: 'Sky', nouns: ['Spires', 'Sky Gardens', 'Aeries', '
 });
 
 /* AQUEDUCT (depth 14): the Drowned Aqueduct. Wet setts, water channels with curbs, waterfalls out of the dark */
-def('themes', 'aqueduct', { name: 'Aqueduct', nouns: ['Aqueduct', 'Cisterns', 'Waterworks', 'Sluices'], music: 'rime',
+def('themes', 'aqueduct', { name: TX('theme.aqueduct.name'), nouns: [TX('theme.aqueduct.noun_1'), TX('theme.aqueduct.noun_2'), TX('theme.aqueduct.noun_3'), TX('theme.aqueduct.noun_4')], music: 'rime',
   pal: { sett: '#6a7270', sett2: '#747c78', joint: '#243030', algae: '#3a6a4a', puddle: '#3a5a6a', curb: '#8a908a', cliff: '#4a5250', lip: '#3a6a4a', plank: '#5a4a3a', rune: '#2a9ab0', runeHi: '#c0f4ff', void: '#040a0e' },
   walls: { 1: { h: 38, cut: true, cutH: 6, top: '#4a5250', side: '#6a7470', line: '#3a4240', face: 'mossy', roof: 'moss', accent: '#3a6a4a', stain: 1 },
            2: { h: 42, top: '#8a928e', side: '#7a827e', line: '#4a5250', face: 'mossy', roof: 'slab', accent: '#3a6a4a', stain: 1 },
@@ -1457,7 +1457,7 @@ def('themes', 'aqueduct', { name: 'Aqueduct', nouns: ['Aqueduct', 'Cisterns', 'W
 });
 
 /* CAVERN (depth 15, the Wyrm): the deep rock itself. Sediment floors, stalagmites, amber crystals, glow-worms */
-def('themes', 'cavern', { name: 'Cavern', nouns: ['Caverns', 'Hollows', 'Grottoes', 'Deeps'], music: 'rime',
+def('themes', 'cavern', { name: TX('theme.cavern.name'), nouns: [TX('theme.cavern.noun_1'), TX('theme.cavern.noun_2'), TX('theme.cavern.noun_3'), TX('theme.cavern.noun_4')], music: 'rime',
   pal: { rock: '#5a524c', rock2: '#645a52', rock3: '#4e4640', damp: '#3e4a50', pebble: '#8a8078', cliff: '#4a423c', lip: '#5a524c', plank: '#6a5238', rune: '#c07a3a', runeHi: '#ffd8a0', void: '#080504' },
   walls: { 1: { h: 40, cut: true, cutH: 6, top: '#3a3430', side: '#5e544c', line: '#2e2824', face: 'rock', roof: 'rubble' },
            2: { h: 44, top: '#4e4640', side: '#665c52', line: '#2e2824', face: 'rock', roof: 'rubble' },

@@ -17,12 +17,13 @@ if (set) {   // (the page without the set: a scene whose shapes are missing leav
   const materials = {}; for (const k in set.materials) { const v = set.materials[k]; materials[k] = typeof v === 'string' ? v.replace(/^#[0-9a-fA-F]{6}/, SCN_tone) : v; }
   E.addAssets(Object.assign({}, set, { materials }));
 }
-/** Emberdeep's own entries: a camp's fire (lit: its light joins the level's), a dead one */
+/** Emberdeep's own entries: a camp's fire (lit: its light joins the level's), a dead one (about and tags: the asset store's
+ *  own description, for whoever builds with it, never shown in the game) */
 E.addAssets({ set: 'ed', format: 1, shapes: {
-  campfire: { about: 'a camp fire: a ring of stones, two crossed logs, flames', tags: 'camp light', mats: { s: '#6a6470 speck', w: 'bark', c: '#2a2020' },
+  campfire: { about: 'a camp fire: a ring of stones, two crossed logs, flames' /* not words */, tags: 'camp light' /* not words */, mats: { s: '#6a6470 speck', w: 'bark', c: '#2a2020' },
     parts: [['use','emberdeep:campfire-bricks',[0,0,0],{scale:.7,mats:{a:'s'}}], ['cyl','c',[0,0,0],4.2,.5], ['box','w',[0,0,.6],[11,2.4,2.4],{rot:30}], ['box','w',[0,0,1.4],[11,2.4,2.4],{rot:-35}]],
     flames: [[0,0,2,6,10]], lights: [[0,0,9,'#ff9a4a',72]] },
-  ashes: { about: 'a dead fire: the ring of stones, charred logs', tags: 'camp', mats: { s: '#6a6470 speck', w: '#2e2626', c: '#3a3434' },
+  ashes: { about: 'a dead fire: the ring of stones, charred logs' /* not words */, tags: 'camp', mats: { s: '#6a6470 speck', w: '#2e2626', c: '#3a3434' },
     parts: [['use','emberdeep:campfire-bricks',[0,0,0],{scale:.7,mats:{a:'s'}}], ['cyl','c',[0,0,0],4.2,.6], ['box','w',[0,0,.6],[10,2.2,2.2],{rot:25}], ['box','w',[1,1,.6],[8,2,2],{rot:-50}]] }
 } });
 
@@ -41,7 +42,7 @@ const SCN_SIZE = { 'emberdeep:barrel-small-stack': .62, 'emberdeep:keg': .55, 'e
  * shape, or with o.prop an engine prop (a candle's flame, bones). o: { t (a turn from facing forward, radians), s (scale),
  * mats ({ slot: material }; a '#hex pattern' turns with the level's hue), color (a prop's), z, opt (may be left out),
  * r (the floor it needs round it, units: 6) }. A scene goes down whole, its opt parts where they fit, or not at all. */
-const D = 'emberdeep:', st = c => c + ' speck amount=.1';   // (the store's grey stone came as steel or ice: here the theme's own)
+const D = 'emberdeep:', st = c => c + ' speck amount=.1';   // (the store's grey stone came as steel or ice: here the theme's own; not words: a material)
 const SCN_OPT = { opt: true };   // (a part that may be left out)
 const SC = {
   // the treasure nook: any theme, rare

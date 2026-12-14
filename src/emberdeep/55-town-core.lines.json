@@ -1,0 +1,21 @@
+{
+  "lines": {
+    "town.waykeeper.name": "Ilsa",
+    "town.waykeeper.title": "Waykeeper",
+    "town.waykeeper.line_1": "The waystone remembers every depth you have reached. Step on it when you are ready.",
+    "town.waykeeper.line_2": "Below the fifth depth the stone sings a lower note. Mind it.",
+    "town.waykeeper.line_3": "Every stair down is new. The deep rebuilds itself behind you."
+  },
+  "notes": {
+    "town.waykeeper.name": "Ilsa's name (a name on the list), shown in capitals over her head and as the speaker of her talk. This is the bare stand-in town that shows only when Emberhold itself is missing from a test page.",
+    "town.waykeeper.title": "What Ilsa is, shown small under her name over her head: she keeps the waystone, the standing stone that takes the hero down to the depths he has reached.",
+    "town.waykeeper.line_1": "Ilsa the Waykeeper, to the hero, when they talk (one line a talk), in the bare stand-in town. The waystone is the standing stone that takes the hero down to the depths; a depth is one level of the descent.",
+    "town.waykeeper.line_2": "Ilsa the Waykeeper, to the hero, when they talk: at every fifth depth a boss waits, and the stone hums a lower note there.",
+    "town.waykeeper.line_3": "Ilsa the Waykeeper, to the hero, when they talk: each depth is made anew every time the hero goes down."
+  },
+  "max": {
+    "town.waykeeper.name": 12,
+    "town.waykeeper.title": 16
+  },
+  "names": ["Ilsa"]
+}

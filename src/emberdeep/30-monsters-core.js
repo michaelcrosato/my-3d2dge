@@ -11,6 +11,8 @@
  * A MONSTER is a unit (see 10-combat.js) plus { arch, kind, level, elite: 0 | 1 champion | 2 rare | 3 boss, affixes,
  * pal, rig | blob | body, ai: {}, atk, cool, spawnT, name }.
  * An ELITE AFFIX is def('affixes', id, { name, color, minDepth, apply(m), update(m, dt), onHit(m, tgt, hit), onDie(m), draw(m, r) }).
+ * Names are lines (30-monsters-core.lines.json; DESIGN.md, Words): a kind's monster.<id>.name, an affix's affix.<id>.name,
+ * and the patterns that join them (a champion's, a rare's, a deep pack's).
  * ============================================================================= */
 const MOVE_FIX = {   // monster takes on E.MOVES (from the stress test), so each reads at game size
   claw: { plane: 'side', a0: 1.5, a1: -1.2, reach: 7, crouch: .5, lean: .45, hold: .45 },
@@ -41,8 +43,11 @@ function measureAttacks(arch) {
 }
 
 /* ---------- making monsters ---------- */
-const ELITE_NAMES = { a: ['Gor', 'Vel', 'Mor', 'Kra', 'Ash', 'Bal', 'Dra', 'Esk', 'Fen', 'Grim', 'Hul', 'Ith', 'Kel', 'Lor', 'Nak', 'Ov', 'Rath', 'Sul', 'Thar', 'Ul', 'Vor', 'Zer'], b: ['ak', 'eth', 'grim', 'moth', 'rak', 'vel', 'zul', 'dor', 'gash', 'mir', 'nok', 'rus', 'thul', 'ven', 'xis'], c: ['the Hollow', 'the Unbound', 'Bonegnaw', 'the Starved', 'Ashmaw', 'the Pale', 'Gloomcaller', 'the Rotten', 'Grimhide', 'the Weeping', 'Doomhand', 'the Blind', 'Emberbane', 'the Thrice-Slain'] };
-function eliteName(R) { return R.pick(ELITE_NAMES.a) + R.pick(ELITE_NAMES.b) + ' ' + R.pick(ELITE_NAMES.c); }
+/** a rare's name (monsters.elite.name, '{name} {epithet}': Gorak the Hollow): a made-up name of two syllables (a, b),
+ *  kept as written in every language, and an epithet (c: its lines) */
+const ELITE_NAMES = { a: ['Gor', 'Vel', 'Mor', 'Kra', 'Ash', 'Bal', 'Dra', 'Esk', 'Fen', 'Grim', 'Hul', 'Ith', 'Kel', 'Lor', 'Nak', 'Ov', 'Rath', 'Sul', 'Thar', 'Ul', 'Vor', 'Zer'], b: ['ak', 'eth', 'grim', 'moth', 'rak', 'vel', 'zul', 'dor', 'gash', 'mir', 'nok', 'rus', 'thul', 'ven', 'xis'],   // (not words: the syllables of a made-up name, kept as written)
+  c: Array.from({ length: 14 }, (_, i) => i + 1).map(n => 'monsters.elite.epithet_' + n) };
+function eliteName(R) { const name = R.pick(ELITE_NAMES.a) + R.pick(ELITE_NAMES.b); return TX('monsters.elite.name', { name, epithet: TX(R.pick(ELITE_NAMES.c)) }); }
 /** the palette for a monster: one of the archetype's, hue-shifted for deep levels and tinted by element */
 function foePalette(arch, R, depth, el) {
   const base = arch.palettes ? R.pick(arch.palettes) : {};
@@ -75,7 +80,7 @@ function spawnMonster(id, x, y, o = {}) {
     const pool = Object.values(REG.affixes).filter(a => (a.minDepth || 1) <= depth && (!a.ok || a.ok(arch)));
     const ids = o.affixes || (elite === 3 ? [] : R.shuffle(pool.slice()).slice(0, elite === 2 ? Math.max(0, Math.min(3, 1 + Math.floor(depth / 6)) + TUNE.eliteAffixes) : 1).map(a => a.id));   // bosses bring their own tricks
     for (const id2 of ids) addAffix(m, id2);
-    if (elite === 1) m.name = REG.affixes[m.affixes[0]] ? REG.affixes[m.affixes[0]].name + ' ' + arch.name : arch.name;
+    if (elite === 1) m.name = REG.affixes[m.affixes[0]] ? TX('monsters.champion.name', { affix: REG.affixes[m.affixes[0]].name, monster: arch.name }) : arch.name;
   }
   if (arch.onSpawn) arch.onSpawn(m, o);
   ED.foes.push(m); BUS.emit('spawn', { m });
@@ -446,7 +451,7 @@ function spawnPack(x, y, o = {}) {
   for (let i = 0; i < n * (mod.count || 1); i++) {
     const [px0, py0] = place(), champ = o.elite === 1 && i < 3 + (R() * 2 | 0);
     const m = spawnMonster(i % 3 === 2 ? second : main, px0, py0, { elite: champ ? 1 : 0, affixes: champ ? affixes : !champ && mod.affix && (!REG.affixes[mod.affix].ok || REG.affixes[mod.affix].ok(REG.archetypes[i % 3 === 2 ? second : main])) ? [mod.affix] : null, rng: R, instant: o.instant, el: o.el, scale: mod.scale, hpMul: mod.hpMul, dmgMul: mod.dmgMul });
-    if (m) { m.pack = packId; m.homeX = px0; m.homeY = py0; out.push(m); if (champ && !out.some(q => q.packLead)) m.packLead = true; if (mod.speedMul) m.speed *= mod.speedMul; if (mod.prefix && !champ) m.name = mod.prefix + ' ' + m.name; if (mod.scale && mod.scale > 1) m.mass *= mod.scale * mod.scale; }
+    if (m) { m.pack = packId; m.homeX = px0; m.homeY = py0; out.push(m); if (champ && !out.some(q => q.packLead)) m.packLead = true; if (mod.speedMul) m.speed *= mod.speedMul; if (mod.prefix && !champ) m.name = TX('monsters.variant.name', { variant: mod.prefix, monster: m.name }); if (mod.scale && mod.scale > 1) m.mass *= mod.scale * mod.scale; }
   }
   return out;
 }
@@ -458,26 +463,26 @@ const HUSK_COLORS = [
   { skin: '#9a9a7a', hair: '#403a30', cloth: '#4a5a4c', pants: '#35302c', boot: '#2a2420', belt: '#6a5a3a', cape: '#5a3a30', capeIn: '#32201a' },
   { skin: '#7f9a9a', hair: '#303a3f', cloth: '#5a4a5a', pants: '#302a36', boot: '#221e26', belt: '#6a6a7a', cape: '#3a4a5a', capeIn: '#202a36' }
 ];
-def('archetypes', 'husk', { name: 'Husk', tags: ['undead', 'melee'], minDepth: 1, weight: 14, hp: 30, dmg: 9, speed: 29, r: 5, xp: 9, head: 28,
+def('archetypes', 'husk', { name: TX('monster.husk.name'), tags: ['undead', 'melee'], minDepth: 1, weight: 14, hp: 30, dmg: 9, speed: 29, r: 5, xp: 9, head: 28,
   rig: { weapon: null, hunch: .4, lean: .18, stride: 5, swing: 2.5, speedRef: 40, armLower: 5.6, headR: 3.2, eyeGlow: '#ff6a3d' }, palettes: HUSK_COLORS,
   ai: 'melee', attacks: [{ move: 'claw', dmg: 1 }, { move: 'haymaker', dmg: 1.3, kb: 140 }, { move: 'hook', dmg: 1 }] });
-def('archetypes', 'skeleton', { name: 'Skeleton', tags: ['undead', 'melee'], minDepth: 1, weight: 12, hp: 24, dmg: 10, speed: 34, r: 5, xp: 10, head: 28,
+def('archetypes', 'skeleton', { name: TX('monster.skeleton.name'), tags: ['undead', 'melee'], minDepth: 1, weight: 12, hp: 24, dmg: 10, speed: 34, r: 5, xp: 10, head: 28,
   rig: { build: 'skeleton', bladeLen: 9 }, palettes: [
     { bone: '#d8cfb4', cloth: '#2c2434', belt: '#5a4a38', metal: '#b3b8c0', metalDk: '#636872', hilt: '#6a5038', cape: '#3a3040', capeIn: '#1e1826' },
     { bone: '#c2c7ae', cloth: '#26303a', belt: '#4a4034', metal: '#8f9a96', metalDk: '#525a58', hilt: '#5a4430', cape: '#2a3a3a', capeIn: '#161e20' }], elKeys: ['cloth'],
   ai: 'melee', attacks: [{ move: 'slash' }, { move: 'overhead', dmg: 1.3 }, { move: 'thrust' }] });
-def('archetypes', 'knight', { name: 'Hollow Knight', tags: ['undead', 'melee', 'armored'], minDepth: 2, weight: 7, hp: 56, dmg: 14, speed: 22, r: 6, xp: 18, head: 30, mass: 2, armor: 12, stance: 'ready',
+def('archetypes', 'knight', { name: TX('monster.knight.name'), tags: ['undead', 'melee', 'armored'], minDepth: 2, weight: 7, hp: 56, dmg: 14, speed: 22, r: 6, xp: 18, head: 30, mass: 2, armor: 12, stance: 'ready',
   rig: { build: 'bulky', armor: true, sleeves: 'long', hat: { style: 'helmet', color: '#737c90' }, speedRef: 45 },
   palettes: ['#7a2e34', '#2e4a78', '#3f5a3a'].map(t => ({ cloth: t, pants: '#34303c', boot: '#2a2630', belt: '#6a5030', trim: '#d0a85a', metal: '#b9c1cf', metalDk: '#687488', skin: '#d6a58a', hair: '#3a2a22', cape: E.shade(t, -.2), capeIn: E.shade(t, -.45) })),
   ai: 'melee', attacks: [{ move: 'overhead', dmg: 1.3, kb: 160 }, { move: 'bash', dmg: 1, kb: 200 }, { move: 'thrust' }] });
 const SLIME_PARTS = [{}, {}, { horns: true }, { ears: 'cat' }, { wings: true }];
-def('archetypes', 'slime', { name: 'Slime', tags: ['beast'], minDepth: 1, weight: 10, hp: 20, dmg: 7, speed: 30, r: 6, xp: 7, head: 16, body: 'blob', ai: 'pouncer',
+def('archetypes', 'slime', { name: TX('monster.slime.name'), tags: ['beast'], minDepth: 1, weight: 10, hp: 20, dmg: 7, speed: 30, r: 6, xp: 7, head: 16, body: 'blob', ai: 'pouncer',
   blob: { R: 6.2 }, palettes: [{ dk: '#6d2658', base: '#c95f9a', lt: '#f5a3cc' }, { dk: '#1e5a3a', base: '#4fb86a', lt: '#b8f0c0' }, { dk: '#1e4a86', base: '#4f98e0', lt: '#b8dcff' }], elKeys: ['base', 'lt'],
   onSpawn(m, o) { if (!o.blob) Object.assign(m.blob.o, rnd.pick(SLIME_PARTS)); } });
-def('archetypes', 'wisp', { name: 'Wisp', tags: ['spirit', 'ranged'], minDepth: 1, weight: 7, hp: 14, dmg: 8, speed: 30, r: 5, xp: 8, head: 10, body: 'wisp', ai: 'orb', flies: true, el: 'void', stagger: true,
+def('archetypes', 'wisp', { name: TX('monster.wisp.name'), tags: ['spirit', 'ranged'], minDepth: 1, weight: 7, hp: 14, dmg: 8, speed: 30, r: 5, xp: 8, head: 10, body: 'wisp', ai: 'orb', flies: true, el: 'void', stagger: true,
   shot: { every: 2.5, speed: 95, dmg: .9 } });
 
 /* ---------- a few elite affixes (more live in the monster content files) ---------- */
-def('affixes', 'hasted', { name: 'Hasted', color: '#8affc8', minDepth: 1, apply(m) { m.speed *= 1.45; }, update(m, dt) { if (Math.random() < dt * 6) P.add({ kind: 'dust', x: m.x, y: m.y, z: 2, vz: 6, max: .3, size: 1.2, color: '#8affc8' }); } });
-def('affixes', 'stoneskin', { name: 'Stoneskin', color: '#b8b0a0', minDepth: 2, apply(m) { m.armor += 40 + m.level * 6; m.mass *= 2; m.dmgTaken = .7; } });
-def('affixes', 'vampiric', { name: 'Vampiric', color: '#d83a5a', minDepth: 3, onHit(m) { m.hp = Math.min(m.maxHp, m.hp + m.maxHp * .08); P.glints(m.x, m.y, 18, 3, '#ff5a7a'); } });
+def('affixes', 'hasted', { name: TX('affix.hasted.name'), color: '#8affc8', minDepth: 1, apply(m) { m.speed *= 1.45; }, update(m, dt) { if (Math.random() < dt * 6) P.add({ kind: 'dust', x: m.x, y: m.y, z: 2, vz: 6, max: .3, size: 1.2, color: '#8affc8' }); } });
+def('affixes', 'stoneskin', { name: TX('affix.stoneskin.name'), color: '#b8b0a0', minDepth: 2, apply(m) { m.armor += 40 + m.level * 6; m.mass *= 2; m.dmgTaken = .7; } });
+def('affixes', 'vampiric', { name: TX('affix.vampiric.name'), color: '#d83a5a', minDepth: 3, onHit(m) { m.hp = Math.min(m.maxHp, m.hp + m.maxHp * .08); P.glints(m.x, m.y, 18, 3, '#ff5a7a'); } });

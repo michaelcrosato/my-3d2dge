@@ -5,6 +5,99 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.146.0 (2026-12-14)
+
+- **Emberdeep**: every word a player reads is a line of its page's `game-lines` block, ready for 52in1 to translate
+  (AI Hub Languages v1; `docs/HANDOFF-52IN1.md`, Part B): the title, the HUD, notices, prompts and cards, the pause,
+  death and waystone panels, Settings, the controls pages and the character chooser, the bag, the character sheet, the
+  shops, the stash and the anvil, items, their stats, powers and uniques, skills and runes, the passive tree and the
+  skills panel, monsters, champions, rare elites, wardens, bosses and their patterns, depths, mechanics and themes,
+  the townsfolk's talk, the Lantern Quarter, the gallery and the boot screen. Each part's words are its own
+  `src/emberdeep/<part>.lines.json` (40 files, 3,092 lines, 75,790 characters of English; a note for 2,428 of them, a
+  `max` for 215 where room is tight), shown by `TX`, `TXS`, `CAPS` and `TXCAPS` (00-core.js), with no English left in
+  the code. The developer's tuning and tools pages stay English, out of the block.
+- **Emberdeep**: its words follow the languages standard: whole sentences with `{blanks}` (an item's name, a
+  champion's, a rare elite's, a composed depth's and a composed boss's are patterns of parts, so a language can order
+  them; a planned boss depth's name is a whole line, The Webbed Lair), plural forms on `{count}`, keys and buttons as
+  `{key:action}` (the Warden's tip and the gallery's Execution caption now name the button of the device in use),
+  numbers, percentages and the big numbers' digits in the player's language (`fmt`, `pct`, `NUM`, `E.lang.list`),
+  capitals in the player's language (Turkish i is İ), text cut to fit by its width, never by counting letters, Settings
+  and every window set right to left in Arabic, Hebrew, Persian and Urdu, and a heading's letters spaced only in Latin,
+  Greek and Cyrillic.
+- **Emberdeep**: saves keep ids and numbers, never a sentence: an item's name is made from its parts each time it
+  shows (`it.nm`: a magic item's affixes and tiers, a rare's two words), a unique's flavor read from its registry, a
+  character's starting gear named by a line's id (`it.nameId`). An old save's items keep their names: its parts name
+  them (a rare's two words read back from its English name), a starting item's English name becomes its line, and a
+  name its parts no longer make (an item tempered since) stays as it was, in English.
+- **Emberdeep**: its code no longer reads the words it shows: the notice feed folds level-ups from the data `notify`
+  now carries (`notify(text, color, dur, data)`), the level card colours an element's name from its row's own fields,
+  the bag's Bonuses page builds its rows from the stats, the passive tree's notables keep their old ids without their
+  English names, a crit's number is found by its amount, the character window's Play button by an attribute.
+- **Emberdeep**: the English shows as before, compared page against page, but where the change is the fix: a cleared
+  depth's "1 KILL" (was 1 KILLS); the respec's notice in two counted lines, "3 SKILL POINTS RETURNED • 5 PASSIVE
+  POINTS RETURNED" (was "RETURNED: 3 SKILL AND 5 PASSIVE POINTS", and 1 PASSIVE POINTS); a long name cut to fit by
+  its width, so more of it shows (the pickup prompt, the waystone's rows, the comparison's heading, the tooltip's kind
+  line, the anvil's item, Seren's buttons); the TV's comparison heading in capitals; a boss's name too wide for its
+  card drawn smaller; and, far down only, a stat past 10,000% on the Bonuses page written whole (12345%, was 12.3K%)
+  and a count past 1,000 in the passive tree grouped (3,284); after review: the HUD's points label in two counted lines,
+  "2 SKILL POINTS + 1 PASSIVE POINT" (was "2 SKILL + 1 PASSIVE POINTS"), the frame-rate overlay's "1 FOE" (was 1 FOES),
+  the Graphics page's camera, darkness and shake sliders as the other rows are (their name, what they do, a slider and
+  a reset; no longer the tuning's default and source line), the Gallery's places named (Crypt, Ruins; were crypt,
+  ruins) and a boss's attacks by name (Leap Slam, Web Spray; were leapslam, webspray), and a composed power's small
+  print of its words' ids ("COMPOSED: SLAY + NOVA + FROST") gone.
+- **Emberdeep**: a Language menu on the title, where a restart costs nothing: LANGUAGE, after SETTINGS, when the page
+  has two languages or more and its address names none (52in1 always names one, and its own menu is in charge), opens
+  a window that lists them, each in its own language (Français, العربية, 日本語); a choice is kept under
+  `lang:<the page>`, the standard's key, and starts the game again in it, on the title (`E.lang.choose`).
+- **Emberdeep**: the translator's list of names and brief: 26 names (Emberdeep's people and places, Codex and Dan,
+  the site, the engine, and the games, the controller, the graphics and the assistant Settings mentions) and the
+  brief's paragraphs on what the game is, its tone, who speaks and how, the heroes, and which names are translated (the
+  Wanderer, the Lantern Quarter, myth's names in item names, Ember the hero's mana); the parts that need one add a
+  short brief of their own (skills and runes, the tree, monsters' and bosses' names, items' names, mechanics, the
+  town). EMBERHOLD on the HUD, the intro card's town and the townsfolk's names are lines, so another alphabet spells
+  them by sound there as in the talk (D155).
+- **Emberdeep**: its page carries 3,373 lines with the engine's, in a head of 545,231 B (was 44,287 B), and its file
+  is 4.3 MiB (was 3.8 MiB); with a translation in each of 52in1's 79 other languages it would come to about 22.8 MiB,
+  within the catalogue's 25 MiB for a game in one file (D154). The play file's head is 101,886 B of 120,000, its file
+  14,713,116 B of 15,204,352.
+- **Emberdeep**: Settings shows the engine's settings in the player's language (Button symbols, Touch assists, the
+  DualSense's rows, their help and choices: the engine's own `engine.setting.*` lines), the Graphics page's camera
+  smoothing, look-ahead, darkness and shake strength as rows of their own words (no longer the Tuning pages' English
+  rows), and the Tuning pages' names in its list of pages (the pages stay English); the overlays a player's Graphics
+  switches show over play are lines (TUNED, the frame rate and timings).
+- **Emberdeep**: the Gallery names a monster's traits and places and a boss's attacks by their lines, listed in the
+  player's language; the moves' captions take the engine's code as a blank; the Objects reel, a catalogue of the
+  engine's asset store, is developer text (`dev.gallery.object`, which translation skips).
+- **Emberdeep**: changing an item (transmute, imprint, enchant, a magic item's reforge) renames a character's starting
+  gear again, as it did before; an old save's starting gear becomes its line in any language, not only in English; a
+  shop opened without its keeper names them as the town does; a key in full-width brackets, （{key:skills}）, leaves
+  with them where the device has none, as one in ASCII brackets does; a key's label or a zoom put into a line by hand
+  is isolated in a right-to-left language (`ISO`, 00-core.js).
+- **Engine**: the short key labels a badge shows (LMB, RMB, Spc, Esc, Ent: `codeLabel(code, true)`) are lines,
+  `engine.key.short.*`; the boot screen's first and last steps are lines (`engine.boot.starting`, `engine.boot.warming`),
+  and it keeps the title of the page's splash (the build's) until the game gives its own, not the page's `<title>`
+  (both editions; the agent edition's boot has no lines).
+- **Tools**: `tools/ed-words.mjs` measures Emberdeep's words: the English left in its code, file by file (`--files`,
+  `--total`, `--strict`), read with acorn, each string with what it feeds (a notice, a field, a call), passing over
+  ids, keys, CSS, logs and errors; `--ids` checks that the lines files and the code agree (a file beside its part, ids
+  well formed and in one file, plural forms with `one` and `other`, `{key:action}` an action of INPUT, a `max` no
+  narrower than its English, every id the code shows a line, a pattern built while it runs matching one, an English
+  fallback the same as its line, every line used). `--ids` is the suite `ed-words` (no browser: seconds).
+- **Tools**: `tools/ed-build.mjs` and `tools/new-character.mjs --test` write the `game-lines` block into their test
+  pages, so a line shows its English there too.
+- **Tools**: `tools/lines.mjs --check` refuses an English line whose plural forms lack `one` or `other`, as 52in1's
+  checker does (seven of Emberdeep's took a `one`; every kit passes).
+- **Tools**: `tools/catalogue-test.mjs` holds Emberdeep's page to what 52in1 weighs of a head, its catalogue entry
+  within 128 KiB, and its file, with 79 translations, within 25 MiB (D154); the play file's head keeps its budget
+  (D125).
+- **Docs**: `src/emberdeep/DESIGN.md`, Words: the convention for Emberdeep's words (a lines file a part, ids by registry
+  kind or the part's own area, whole sentences, plural forms, controls, numbers, capitals, names built from parts,
+  notes and max, room, names and the brief, what stays out, saves, the tool); the title's Language item, the planned
+  boss depths' names, the level card's rows and the quarter's words brought up to date.
+- **Docs**: `docs/LANGUAGES.md` (an English plural line gives `one` and `other`; Emberdeep's parts and their tool),
+  `AGENTS.md` (the tool among the checks that need no browser), `README.md` (in the play file Emberdeep's own words
+  show in English: only its own page carries them for translation, the plan's call 8).
+
 ## 0.145.0 (2026-12-14)
 
 - **Engine**: `E.Hub`, 52in1 sessions as a module (`engine/modules/hub.js`, after either edition; AI Hub Session

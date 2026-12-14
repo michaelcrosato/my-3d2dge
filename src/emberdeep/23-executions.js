@@ -12,7 +12,8 @@
  *              wake with their packs; a mind of its own (o.hear(k, noise): the Warden's) is told instead
  * The one E would take (the nearest the hero can see, E.targets) gets a marker over its head and the prompt
  * '[E] Execute the Skeleton'. BUS 'execute' { h, m, kind: 'finish' | 'silent' } when it drops. The autopilot takes
- * every one it can, so the title's demo shows them off. Private names start with EXE_.
+ * every one it can, so the title's demo shows them off. Private names start with EXE_. Its words are lines
+ * (23-executions.lines.json: execution.*, and its two tips' tip.silent.* and tip.finish.*; DESIGN.md, Words).
  * ============================================================================= */
 const EXE = { range: { finish: 40, silent: 22 }, noise: { finish: 110, silent: 40 }, cur: null, told: {} };
 /** what E would do to monster m now: 'silent' (a takedown from behind), 'finish' (an execution) or null */
@@ -86,7 +87,7 @@ function EXE_fell(h, m, kind) {
   if (m.alive) { killUnit(m, { src: h, amount: m.hp, el: (h.look && h.look.el) || 'phys', tags: ['execute', 'melee'] }); m.rig.dieT = 1; }   // it lies where the action dropped it: the corpse's topple starts at its end
   if (!h.alive || h.dead) return;
   h.hp = Math.min(h.maxHp, h.hp + h.maxHp * TUNE.exeHeal); h.dodges = Math.min(h.maxDodge, h.dodges + 1);
-  P.text(h.x, h.y, (h.head || 26) + 10, kind === 'silent' ? 'SILENT' : 'EXECUTED', kind === 'silent' ? '#8fe3ff' : '#ffb04a');
+  P.text(h.x, h.y, (h.head || 26) + 10, CAPS(TX(kind === 'silent' ? 'execution.silent' : 'execution.executed')), kind === 'silent' ? '#8fe3ff' : '#ffb04a');
   makeNoise({ x: m.x, y: m.y, z: 10, loud: EXE.noise[kind] }, m);
   BUS.emit('execute', { h, m, kind });
 }
@@ -98,8 +99,10 @@ BUS.on('step', () => {
   for (const m of ED.foes) if (m.reelT > game.time && m.alive && !m.exeBy && Math.floor(game.time * 8) % 2) m.rimT = Math.max(m.rimT || 0, 1 / 60);   // the outline flickers (a glory-kill flash)
   const t = EXE.cur = exeTarget(h); if (!t) return;
   if (h.bot && !h.bot.manual) { exeStart(h, t.m, t.kind); EXE.cur = null; return; }   // the autopilot takes every one it can
-  if (!EXE.told[t.kind]) { EXE.told[t.kind] = true; tip(t.kind, t.kind === 'silent' ? 'IT HAS NOT SEEN YOU: TAKE IT DOWN FROM BEHIND ({key:interact}), QUIETLY' : 'A WOUNDED FOE REELS (ITS OUTLINE FLICKERS)  •  EXECUTE IT ({key:interact}): LIFE AND A DODGE COME BACK', '#ffb04a'); }
-  UI.prompt = '{key:interact} ' + (t.kind === 'silent' ? 'Take down ' : 'Execute ') + (t.m.elite === 2 ? t.m.name : 'the ' + t.m.name); UI.promptVerb = t.kind === 'silent' ? 'Take down' : 'Execute';   // (the touch Use button says it)
+  const silent = t.kind === 'silent', named = t.m.elite === 2;   // (a rare elite's name is its own: no article before it)
+  if (!EXE.told[t.kind]) { EXE.told[t.kind] = true; tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }
+  UI.prompt = '{key:interact} ' + TX(silent ? (named ? 'execution.prompt.silent_named' : 'execution.prompt.silent') : named ? 'execution.prompt.finish_named' : 'execution.prompt.finish', { monster: t.m.name });
+  UI.promptVerb = TX(silent ? 'execution.verb.silent' : 'execution.verb.finish');   // (the touch Use button says it)
   const inp = game.input;
   if (inp.pressed('interact')) { inp.consume('interact'); exeStart(h, t.m, t.kind); EXE.cur = null; }
 });

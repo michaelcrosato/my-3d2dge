@@ -8,7 +8,8 @@
  *   affixes    burning frozen shocking teleporter illusionist molten shielded plagued berserk vortex
  * Shared parts: MON_fight (the core melee loop, generalized: combos that flow, gap closers, slow turners), MON_blink
  * (fade, rings, reappear), MON_raise (a body climbs out of the floor), MON_guard (chained onBeforeHit filters), and
- * MON_draw (an archetype's floor runes and glows around the core drawFoe). Private names start with MON_.
+ * MON_draw (an archetype's floor runes and glows around the core drawFoe). Private names start with MON_. Their words are
+ * lines (31-monsters.lines.json; DESIGN.md, Words).
  * ============================================================================= */
 A.define('monScreech', [{ wave: 'saw', freq: 2600, to: 1500, dur: .16, vol: .1, vib: [34, .12] }, { wave: 'square', freq: 3200, to: 2400, dur: .08, vol: .05 }]);
 A.define('monBlink', [{ wave: 'sine', freq: 300, to: 1500, dur: .2, vol: .2 }, { wave: 'noise', freq: 6000, to: 2500, dur: .12, vol: .08, filter: 'highpass' }]);
@@ -265,7 +266,7 @@ function MON_quiver(g, m, ox, oy, view) {
   const H = J.handR, t0 = P0([H[0] - 5, H[1], H[2] + 1.4]), t1 = P0([H[0] + 6, H[1], H[2] - .6]);   // cocked above the shoulder, pointing at him
   px.line(g, t0[0], t0[1] + 1, t1[0], t1[1] + 1, b.deep, zm); px.line(g, t0[0], t0[1], t1[0], t1[1], b.base, zm); px.disc(g, t0[0], t0[1], 1.1 * zm, b.lt); px.dot(g, t1[0], t1[1], '#ffffff');
 }
-def('archetypes', 'bonethrower', { name: 'Bonethrower', tags: ['undead', 'ranged'], themes: ['crypt', 'ruins', 'ossuary', 'cavern', 'mine'], minDepth: 2, weight: 8,
+def('archetypes', 'bonethrower', { name: TX('monster.bonethrower.name'), tags: ['undead', 'ranged'], themes: ['crypt', 'ruins', 'ossuary', 'cavern', 'mine'], minDepth: 2, weight: 8,
   hp: 22, dmg: 9, speed: 31, r: 5, xp: 12, head: 28,
   rig: { build: 'skeleton', weapon: null, outfit: 'tunic', hat: { style: 'band', color: '#8a2a24' }, hunch: .25 },
   palettes: [{ bone: '#d8cfb4', cloth: '#5a2a24', belt: '#6a5038' }, { bone: '#c8c0a4', cloth: '#2c3a2a', belt: '#5a4a34' }, { bone: '#b4ab94', cloth: '#3a2a44', belt: '#4a3a2a' }], elKeys: ['cloth'],
@@ -333,7 +334,7 @@ function MON_rite(m, dt) {
   if (R0.t >= 1.05 && !R0.done) { R0.done = true; for (const [x, y] of R0.spots) MON_raise('skeleton', x, y, m); sfx('monRise', { vol: .6 }); shake(2); }
   if (R0.t >= 1.5) { m.ai.rite = null; m.rigState = null; m.ai.sumCd = 9 + Math.random() * 4; m.cool = Math.min(m.cool, .8); }
 }
-def('archetypes', 'cultist', { name: 'Ember Cultist', tags: ['human', 'caster', 'summoner'], themes: ['crypt', 'ruins', 'forge', 'abyss', 'ossuary'], minDepth: 3, weight: 4,
+def('archetypes', 'cultist', { name: TX('monster.cultist.name'), tags: ['human', 'caster', 'summoner'], themes: ['crypt', 'ruins', 'forge', 'abyss', 'ossuary'], minDepth: 3, weight: 4,
   el: 'fire', hp: 28, dmg: 10, speed: 30, r: 5, xp: 18, head: 30,
   rig: { build: 'heroic', weapon: 'staff', outfit: 'robe', hood: true, hat: { style: 'pointed', color: '#4a1414' }, sleeves: 'long', hair: 'short', hunch: .3, cape: { len: 7, width: 4.2, seg: 2.3 }, face: { bangs: 1 } },
   palettes: [
@@ -343,7 +344,7 @@ def('archetypes', 'cultist', { name: 'Ember Cultist', tags: ['human', 'caster', 
   elKeys: ['orb', 'trim'], elTint: true, ai: 'cultist', draw: MON_draw,
   onSpawn(m) { m.rig.o.eyeGlow = m.pal.eyeGlow || '#ffb040'; m.rig.o.hat = Object.assign({}, m.rig.o.hat, { color: m.pal.hair }); },
   react(m, hit) {
-    const R0 = m.ai.rite; if (R0 && !R0.done && (hit.kb || 0) >= 100) { m.ai.rite = null; m.rigState = null; m.ai.sumCd = 3; MON_say(m, 'INTERRUPTED', '#ffd36a'); for (const [x, y] of R0.spots) P.ring(x, y, 12, 2, '#ff8a3a', .3); return; }
+    const R0 = m.ai.rite; if (R0 && !R0.done && (hit.kb || 0) >= 100) { m.ai.rite = null; m.rigState = null; m.ai.sumCd = 3; MON_say(m, CAPS(TX('bestiary.interrupted')), '#ffd36a'); for (const [x, y] of R0.spots) P.ring(x, y, 12, 2, '#ff8a3a', .3); return; }
     if (hit.src === ED.hero && m.hp > 0 && !m.MON_bl && m.ai.blinkCd <= 0 && Math.random() < .5) {   // struck up close: it may slip away
       const s = MON_spot(m.x, m.y, 70, 105, angTo(ED.hero, m), 1.1) || MON_spot(m.x, m.y, 60, 100); if (s) { MON_blinkStart(m, s[0], s[1], { color: '#ff8a3a', out: .16 }); m.ai.blinkCd = 4.5 + Math.random() * 2; m.ai.rite = null; m.rigState = null; }
     }
@@ -460,7 +461,7 @@ function MON_charge(m, h) {
       if (ED.L && ED.L.map && ED.L.map.solidAt(fx, fy)) {   // into a wall: a crash and a daze
         st = 'daze'; daze = 1.4; m.vx = -Math.cos(ang) * 60; m.vy = -Math.sin(ang) * 60;
         shake(6); game.freeze(.05); sfx('boom', { vol: .6 }); P.dust(fx, fy, 8, 14, { speed: 70 }); P.bits(fx, fy, 10, 10, ['#5a5068', '#3a3448', '#8a7a6a']); P.impact(fx, fy, 16, 11, '#fff2c4');
-        applyStatus(m, 'vuln'); MON_say(m, 'DAZED', '#ffd36a'); return true;
+        applyStatus(m, 'vuln'); MON_say(m, CAPS(TX('bestiary.dazed')), '#ffd36a'); return true;
       }
       if (dist >= len || !MON_open(fx, fy)) { st = 'stop'; t0 = t; }
       return true;
@@ -514,7 +515,7 @@ function MON_bruteExtras(g, m, ox, oy, view) {
     if (p[2] >= hc - .2) { if (last) px.line(g, last[0], last[1], p[0], p[1], seam); if (i % 2) px.line(g, p[0] - 1, p[1] - 1, p[0] + 1, p[1] + 1, seam); last = p; } else last = null;
   }
 }
-def('archetypes', 'brute', { name: 'Grave Brute', tags: ['undead', 'melee', 'heavy'], themes: ['crypt', 'ossuary', 'cavern', 'mine', 'ruins'], minDepth: 5, weight: 3,
+def('archetypes', 'brute', { name: TX('monster.brute.name'), tags: ['undead', 'melee', 'heavy'], themes: ['crypt', 'ossuary', 'cavern', 'mine', 'ruins'], minDepth: 5, weight: 3,
   hp: 95, dmg: 17, speed: 24, r: 8, xp: 34, head: 42, mass: 3, armor: 8, corpseT: 2.2,
   rig: { build: 'bulky', size: 1.5, weapon: null, hair: 'bald', hunch: .55, lean: .12, sleeves: 'none', outfit: 'shirt', speedRef: 50, eyeGlow: '#f0f0b0', face: { bangs: 0 } },
   palettes: [
@@ -581,7 +582,7 @@ def('ai', 'duelist', { update(m, dt) {
   }
   MON_fight(m, dt, { turn: 3.5 });
 } });
-def('archetypes', 'duelist', { name: 'Hollow Duelist', tags: ['undead', 'melee', 'agile'], themes: ['ruins', 'clockwork', 'sky', 'aqueduct', 'ossuary'], minDepth: 6, weight: 4,
+def('archetypes', 'duelist', { name: TX('monster.duelist.name'), tags: ['undead', 'melee', 'agile'], themes: ['ruins', 'clockwork', 'sky', 'aqueduct', 'ossuary'], minDepth: 6, weight: 4,
   hp: 34, dmg: 12, speed: 42, r: 5, xp: 22, head: 32, stance: 'ready',
   rig: { build: 'heroic', weapon: 'sword', bladeLen: 12, outfit: 'coat', hair: 'ponytail', sleeves: 'long', eyeGlow: '#8ae8ff', speedRef: 70 },
   palettes: [
@@ -615,17 +616,17 @@ function MON_monkBlock(hit, amt) {
   const a = m.ai; a.guard = (a.guard === undefined ? 3 : a.guard) - ((hit.kb || 0) >= 200 ? 2 : 1);
   if (a.guard <= 0) {   // the guard gives: a stagger, and this hit lands harder
     a.guard = 0; m.stunT = .9; m.MON_blockT = 0; m.atk = null; m.plan = null;
-    MON_say(m, 'GUARD BREAK', '#ffd36a'); sfx('crack', { vol: .5 }); P.impact(m.x, m.y, 16, 9, '#ffd36a');
+    MON_say(m, CAPS(TX('bestiary.guard_break')), '#ffd36a'); sfx('crack', { vol: .5 }); P.impact(m.x, m.y, 16, 9, '#ffd36a');
     return amt * 1.25;
   }
   m.MON_blockT = .35; m.MON_blockedAt = game.time; m.atk = null; m.plan = null; m.cool = Math.min(m.cool, .12);   // blocked: forearms take it, and it counters soon
   hit.kb = (hit.kb || 0) * .25; hit.up = 0;
   const f = m.facing, bx = m.x + Math.cos(f) * 5, by = m.y + Math.sin(f) * 5;
   P.sparks(bx, by, 17, 6, f, { color: '#ffe0a0' }); P.impact(bx, by, 17, 5, '#ffe0a0'); sfx('punch', { vol: .45, pitch: .7 });
-  MON_say(m, 'BLOCK', '#c8c0d8'); if (m.rig) m.rig.kick(-1.5);
+  MON_say(m, CAPS(TX('bestiary.block')), '#c8c0d8'); if (m.rig) m.rig.kick(-1.5);
   return amt * .2;
 }
-def('archetypes', 'monk', { name: 'Ashen Monk', tags: ['human', 'melee', 'martial'], themes: ['ruins', 'sky', 'frost', 'clockwork', 'forge'], minDepth: 5, weight: 4,
+def('archetypes', 'monk', { name: TX('monster.monk.name'), tags: ['human', 'melee', 'martial'], themes: ['ruins', 'sky', 'frost', 'clockwork', 'forge'], minDepth: 5, weight: 4,
   hp: 40, dmg: 8, speed: 36, r: 5, xp: 22, head: 30, stance: 'guard',
   rig: { build: 'heroic', weapon: null, hair: 'bald', outfit: 'tunic', sleeves: 'none', hat: { style: 'band', color: '#c83a2a' }, eyeGlow: '#ff9a4a', face: { bangs: 0 } },
   palettes: [
@@ -662,14 +663,14 @@ function MON_shieldBlock(hit, amt) {
   if ((hit.kb || 0) >= 200 || MON_tag(hit, 'blast')) {   // a heavy hit knocks the shield aside: a stagger, the hit mostly lands
     m.MON_brokeT = .9; m.stunT = .9; m.atk = null; m.plan = null;
     sfx('clang', { pitch: .6 }); sfx('crack', { vol: .4 }); P.sparks(sx, sy, sz, 14, back); P.impact(sx, sy, sz, 10, '#fff2c4'); shake(3); game.freeze(.05);
-    MON_say(m, 'GUARD BROKEN', '#ffd36a');
+    MON_say(m, CAPS(TX('bestiary.guard_broken')), '#ffd36a');
     return amt * .7;
   }
   const proj = MON_tag(hit, 'proj'), spell = !proj && MON_tag(hit, 'aoe', 'spell', 'beam', 'chain');
   m.MON_shFlash = .12; m.MON_blockedAt = game.time; hit.kb = (hit.kb || 0) * .15; hit.up = 0;
   P.sparks(sx, sy, sz, 9, back, { color: '#fff0c0', hot: '#ffffff' }); P.impact(sx, sy, sz, 6, '#fff4d0'); sfx('clang', { vol: .5, pitch: .9 + Math.random() * .2 });
   const h = ED.hero; if (hit.src === h && MON_tag(hit, 'melee')) { game.freeze(.04); shake(1.5); const a = angTo(m, h); h.vx += Math.cos(a) * 70; h.vy += Math.sin(a) * 70; }   // the blade bounces off
-  MON_say(m, 'BLOCK', '#c8d8f0'); if (m.rig) m.rig.kick(-1);
+  MON_say(m, CAPS(TX('bestiary.block')), '#c8d8f0'); if (m.rig) m.rig.kick(-1);
   return amt * (spell ? .5 : .12);
 }
 /** a blocked hit lands on forearms or a shield: no flinch and no stun (so the next hit can be blocked too) */
@@ -699,7 +700,7 @@ function MON_drawShield(g, m, ox, oy, view) {
   }
   if (c[2] < rigScreen(rig, [(J.hipC[0] + J.shC[0]) / 2, 0, H[2]], ox, oy, view)[2] - .5) rig.draw(g, ox, oy, view);   // behind the body (at its own height): the body goes back over it
 }
-def('archetypes', 'bulwark', { name: 'Bulwark', tags: ['undead', 'melee', 'armored', 'shield'], themes: ['crypt', 'ruins', 'forge', 'clockwork', 'aqueduct'], minDepth: 4, weight: 4,
+def('archetypes', 'bulwark', { name: TX('monster.bulwark.name'), tags: ['undead', 'melee', 'armored', 'shield'], themes: ['crypt', 'ruins', 'forge', 'clockwork', 'aqueduct'], minDepth: 4, weight: 4,
   hp: 64, dmg: 13, speed: 21, r: 6, xp: 26, head: 31, mass: 2.5, armor: 14, cape: true,
   rig: { build: 'bulky', armor: true, sleeves: 'long', hat: { style: 'helmet', color: '#7a8496' }, weapon: 'sword', bladeLen: 8, speedRef: 45 },
   palettes: ['#2e4a78', '#7a2e34', '#3f5a3a', '#4a3a6a'].map(t => ({ cloth: t, pants: '#34303c', boot: '#2a2630', belt: '#6a5030', trim: '#d0a85a', metal: '#b9c1cf', metalDk: '#687488', skin: '#c8a88e', hair: '#3a2a22', cape: E.shade(t, -.2), capeIn: E.shade(t, -.45) })),
@@ -775,7 +776,7 @@ def('ai', 'bat', { update(m, dt) {
     if (u >= 1) { a.s = 'fly'; a.cd = 1.5 + Math.random() * 1.8; m.tok = false; m.vx *= .3; m.vy *= .3; }
   }
 } });
-def('archetypes', 'bat', { name: 'Cave Bat', tags: ['beast', 'flying'], minDepth: 1, weight: 7, hp: 11, dmg: 6, speed: 62, r: 4, xp: 5, head: 12, body: 'blob', flies: true,
+def('archetypes', 'bat', { name: TX('monster.bat.name'), tags: ['beast', 'flying'], minDepth: 1, weight: 7, hp: 11, dmg: 6, speed: 62, r: 4, xp: 5, head: 12, body: 'blob', flies: true,
   blob: { R: 4.2, wings: true, mouth: 'fangs', ears: 'cat', face: 'front' },
   palettes: [
     { dk: '#231726', base: '#4a3452', lt: '#8a6a96', wing: '#3a2442', eye: '#ffe060', pupil: '#300808', inner: '#c86a8a' },
@@ -834,7 +835,7 @@ function MON_impBall(m, h) {
     onEnd: p => { if (p.hitSet.size) return; FX.nova({ team: 'foe', src: m, x: p.x, y: p.y, r0: 3, r1: 16, dur: .2, el, hit: { amount: m.dmg * .7, kb: 90 } }); FX.area({ team: 'foe', src: m, x: p.x, y: p.y, r: 12, dur: 1.8, tick: .5, el, hit: { amount: m.dmg * .2 }, light: false }); sfx('explode', { vol: .3, pitch: 1.4 }); } });
   sfx('shoot', { vol: .4, pitch: 1.2 });
 }
-def('archetypes', 'imp', { name: 'Imp', tags: ['demon', 'ranged'], themes: ['forge', 'abyss', 'cavern', 'mine', 'ossuary'], minDepth: 3, weight: 6, el: 'fire', hp: 16, dmg: 8, speed: 40, r: 5, xp: 10, head: 16, body: 'blob',
+def('archetypes', 'imp', { name: TX('monster.imp.name'), tags: ['demon', 'ranged'], themes: ['forge', 'abyss', 'cavern', 'mine', 'ossuary'], minDepth: 3, weight: 6, el: 'fire', hp: 16, dmg: 8, speed: 40, r: 5, xp: 10, head: 16, body: 'blob',
   blob: { R: 5, horns: true, tail: true, mouth: 'fangs', feet: true, face: 'front' },
   palettes: [
     { dk: '#5a1410', base: '#b83424', lt: '#ff7a4a', horn: '#2a1614', eye: '#ffe070', pupil: '#2a0800', ext: '#3a0c08' },
@@ -907,7 +908,7 @@ function MON_bloatBody(m) {
     for (let i = 0; i < 4; i++) { const x = f.cx - f.rx * .34 + i * f.rx * .22, y = sy - i * f.ry * .02; px.line(g, x, y - 1.5, x + 1, y + 1.5, st.deep); }
   };
 }
-def('archetypes', 'bloater', { name: 'Bloater', tags: ['undead', 'volatile'], themes: ['fungal', 'aqueduct', 'crypt', 'abyss', 'ossuary'], minDepth: 3, weight: 5,
+def('archetypes', 'bloater', { name: TX('monster.bloater.name'), tags: ['undead', 'volatile'], themes: ['fungal', 'aqueduct', 'crypt', 'abyss', 'ossuary'], minDepth: 3, weight: 5,
   hp: 36, dmg: 12, speed: 17, r: 8, xp: 14, head: 22, mass: 2, body: 'blob',
   blob: { R: 8, feet: true, mouth: true, face: 'front' },
   palettes: [
@@ -956,7 +957,7 @@ function MON_split(m, hit) {
   }
   const C = m.blob.C; P.bits(m.x, m.y, 6, 14, [C.base, C.lt, C.dk]); P.ring(m.x, m.y, 3, 20 * (m.scale || 1), C.lt, .3); sfx('monSplat', { vol: .5, pitch: 1.1 + tier * .25 });
 }
-def('archetypes', 'mireslime', { name: 'Mire Slime', tags: ['beast', 'ooze'], themes: ['fungal', 'aqueduct', 'cavern', 'crypt', 'abyss'], minDepth: 3, weight: 5,
+def('archetypes', 'mireslime', { name: TX('monster.mireslime.name'), tags: ['beast', 'ooze'], themes: ['fungal', 'aqueduct', 'cavern', 'crypt', 'abyss'], minDepth: 3, weight: 5,
   hp: 56, dmg: 11, speed: 28, r: 9, xp: 16, head: 24, mass: 2.4, body: 'blob', ai: 'pouncer',
   blob: { R: 9.5, face: 'front', mouth: true },
   palettes: [{ dk: '#2a4a22', base: '#5a8a3a', lt: '#b8e088', eye: '#fff8d0', pupil: '#1a2a10' }, { dk: '#3a3018', base: '#7a6a38', lt: '#c8b878', eye: '#fff0c0', pupil: '#2a200a' }, { dk: '#241a36', base: '#4e3a6e', lt: '#9a88c8', eye: '#f0e8ff', pupil: '#1a1028' }],
@@ -980,7 +981,7 @@ const MON_VX = { until: 0 };   // one vortex pulls at a time
  * ELITE AFFIXES: each one shows (an aura, a trail, particles, a glow) and plays (a trail to avoid, a nova to outrun,
  * a bubble to break, a pull to dodge)
  * ============================================================================= */
-def('affixes', 'burning', { name: 'Burning', color: '#ff8a3a', minDepth: 2,
+def('affixes', 'burning', { name: TX('affix.burning.name'), color: '#ff8a3a', minDepth: 2,
   apply(m) { m.res.fire = Math.max(m.res.fire || 0, .5); m.MON_trail = { d: 0, x: m.x, y: m.y }; },
   update(m, dt) {
     const tr = m.MON_trail; tr.d += Math.hypot(m.x - tr.x, m.y - tr.y); tr.x = m.x; tr.y = m.y;
@@ -990,7 +991,7 @@ def('affixes', 'burning', { name: 'Burning', color: '#ff8a3a', minDepth: 2,
   onHit(m, tgt) { applyStatus(tgt, 'burn', m.dmg * .35, m); },
   draw(m, r) { const s = m.scale || 1; r.decal(() => r.groundDisc(m.x, m.y, m.r * s + 4, '#ff6a2a', .22 + .1 * Math.sin(game.time * 9 + m.ph)), { emissive: .6 }); L.add(m.x, m.y, 10, 54, .7, { color: '#ff8a3a' }); } });
 
-def('affixes', 'frozen', { name: 'Frozen', color: '#9fe8ff', minDepth: 3,
+def('affixes', 'frozen', { name: TX('affix.frozen.name'), color: '#9fe8ff', minDepth: 3,
   apply(m) { m.res.frost = Math.max(m.res.frost || 0, .5); },
   update(m, dt) { if (Math.random() < dt * 5) P.add({ kind: 'dust', x: m.x + (Math.random() - .5) * 10, y: m.y + (Math.random() - .5) * 10, z: 1, vz: 5, g: -2, drag: 2, max: .8, size: 2.2, color: '#cfefff' }); if (Math.random() < dt * 3) P.glints(m.x, m.y, (m.head || 20) * (m.scale || 1) * .6, 1, '#e8fbff', 12); },
   onHit(m, tgt) { applyStatus(tgt, 'chill', .5, m); },
@@ -1012,7 +1013,7 @@ def('affixes', 'frozen', { name: 'Frozen', color: '#9fe8ff', minDepth: 3,
     L.add(m.x, m.y, 12, 44, .5, { color: '#9fe8ff' });
   } });
 
-def('affixes', 'shocking', { name: 'Shocking', color: '#ffe45a', minDepth: 2,
+def('affixes', 'shocking', { name: TX('affix.shocking.name'), color: '#ffe45a', minDepth: 2,
   update(m, dt) { if (Math.random() < dt * 4) P.sparks(m.x + (Math.random() - .5) * 8, m.y + (Math.random() - .5) * 8, (m.head || 20) * (m.scale || 1) * (.3 + Math.random() * .5), 1, null, { color: '#ffe45a', hot: '#ffffff' }); },
   onHurt(m, hit) {   // struck, it arcs lightning back at whoever stands near
     if (!hit.src || hit.src.team !== 'hero' || game.time - (m.MON_zapT || 0) < .6) return;
@@ -1028,7 +1029,7 @@ def('affixes', 'shocking', { name: 'Shocking', color: '#ffe45a', minDepth: 2,
     L.add(m.x, m.y, 12, 40, .4 + .3 * Math.random(), { color: '#ffe45a' });
   } });
 
-def('affixes', 'teleporter', { name: 'Teleporting', color: '#c890ff', minDepth: 4,
+def('affixes', 'teleporter', { name: TX('affix.teleporter.name'), color: '#c890ff', minDepth: 4,
   apply(m) { m.MON_tpT = 2 + Math.random() * 2; },
   update(m, dt) {
     if (m.MON_bl) { MON_blinkStep(m, dt); return; }
@@ -1056,7 +1057,7 @@ function MON_pop(d) {
   d.elite = 0; d.gone = true; P.smoke(d.x, d.y, 8, 5, { size: 4, color: '#8a6ab0', dark: '#4a3a6a', light: '#d8b0ff' }); P.glints(d.x, d.y, 12, 8, '#d8b0ff', 14); P.ring(d.x, d.y, 3, 16, '#d8b0ff', .3); sfx('monPop', { vol: .5 });
   killUnit(d, { src: null, el: 'void', amount: 1, tags: ['pop'] });
 }
-def('affixes', 'illusionist', { name: 'Illusionist', color: '#d8b0ff', minDepth: 4, ok: A0 => !['bloater', 'mireslime'].includes(A0.id) && !A0.noPack,
+def('affixes', 'illusionist', { name: TX('affix.illusionist.name'), color: '#d8b0ff', minDepth: 4, ok: A0 => !['bloater', 'mireslime'].includes(A0.id) && !A0.noPack,
   apply(m) { m.MON_decT = 1.2; m.MON_decoys = []; },
   update(m, dt) {
     if (m.MON_decoy || m.boss || !REG.affixes.illusionist.ok(m.arch)) return;   // bosses keep their dignity (and their size)
@@ -1070,7 +1071,7 @@ def('affixes', 'illusionist', { name: 'Illusionist', color: '#d8b0ff', minDepth:
   },
   onDie(m) { for (const d of m.MON_decoys || []) if (d.alive) MON_pop(d); } });
 
-def('affixes', 'molten', { name: 'Molten', color: '#ff6a2a', minDepth: 5, ok: A0 => A0.id !== 'bloater',
+def('affixes', 'molten', { name: TX('affix.molten.name'), color: '#ff6a2a', minDepth: 5, ok: A0 => A0.id !== 'bloater',
   apply(m) { m.res.fire = Math.max(m.res.fire || 0, .6); },
   update(m, dt) {
     const s = m.scale || 1;
@@ -1098,10 +1099,10 @@ function MON_bubble(hit, amt) {
   const s = this.MON_sh; if (!s || s.v <= 0 || MON_tag(hit, 'floor')) return amt;
   const take = Math.min(amt, s.v); s.v -= take; s.t = 0; s.hitT = .15;
   if (game.time - (s.fx || 0) > .08) { s.fx = game.time; P.glints(this.x, this.y, (this.head || 20) * .5, 2, '#bff6ff', 10); sfx('monAbsorb', { vol: .35 }); if (OPT.numbers) P.text(this.x, this.y, (this.head || 20) * (this.scale || 1) + 6, fmt(take), '#8ad8ff'); }
-  if (s.v <= 0) { sfx('monShatter'); P.bits(this.x, this.y, 12, 16, ['#e8fbff', '#8ad8ff', '#bff6ff']); P.ring(this.x, this.y, 4, 24, '#bff6ff', .35); P.glints(this.x, this.y, 14, 8, '#ffffff', 16); game.freeze(.04); MON_say(this, 'SHIELD DOWN', '#8ad8ff'); }
+  if (s.v <= 0) { sfx('monShatter'); P.bits(this.x, this.y, 12, 16, ['#e8fbff', '#8ad8ff', '#bff6ff']); P.ring(this.x, this.y, 4, 24, '#bff6ff', .35); P.glints(this.x, this.y, 14, 8, '#ffffff', 16); game.freeze(.04); MON_say(this, CAPS(TX('bestiary.shield_down')), '#8ad8ff'); }
   return amt - take;
 }
-def('affixes', 'shielded', { name: 'Shielded', color: '#8ad8ff', minDepth: 3,
+def('affixes', 'shielded', { name: TX('affix.shielded.name'), color: '#8ad8ff', minDepth: 3,
   apply(m) { const mx = m.maxHp * .45; m.MON_sh = { v: mx, max: mx, t: 9, hitT: 0 }; MON_guard(m, MON_bubble); },
   update(m, dt) {
     const s = m.MON_sh; s.t += dt; s.hitT -= dt;
@@ -1119,7 +1120,7 @@ def('affixes', 'shielded', { name: 'Shielded', color: '#8ad8ff', minDepth: 3,
     }, { emissive: foeGlowSeen(m.x, m.y, z), bias: .5 });
   } });
 
-def('affixes', 'plagued', { name: 'Plagued', color: '#8ae04a', minDepth: 2,
+def('affixes', 'plagued', { name: TX('affix.plagued.name'), color: '#8ae04a', minDepth: 2,
   apply(m) { m.res.venom = Math.max(m.res.venom || 0, .5); m.MON_plT = 2 + Math.random() * 2; },
   update(m, dt) {
     if (Math.random() < dt * 4) P.add({ kind: 'dust', x: m.x + (Math.random() - .5) * 10, y: m.y + (Math.random() - .5) * 10, z: (m.head || 20) * (m.scale || 1) * Math.random(), vz: 8, g: -4, drag: 2, max: .8, size: 1.8, color: '#8ae04a' });
@@ -1140,13 +1141,13 @@ function MON_redden(m) {
   if (m.rig) { const C = m.rig.C; for (const k of ['cloth', 'skin', 'cape', 'coat', 'pants', 'hair', 'bone']) if (C[k]) C[k] = E.mix(C[k], R, .38); m.rig.o.eyeGlow = '#ff3a2a'; }
   if (m.blob) { const C = m.blob.C; for (const k of ['base', 'dk', 'lt', 'wing']) if (C[k]) C[k] = E.mix(C[k], R, .38); }
 }
-def('affixes', 'berserk', { name: 'Berserk', color: '#ff3a3a', minDepth: 3,
+def('affixes', 'berserk', { name: TX('affix.berserk.name'), color: '#ff3a3a', minDepth: 3,
   update(m, dt) {
     const b = m.MON_rage;
     if (!b) {
       if (m.hp < m.maxHp * .4) {
         m.MON_rage = { t: 0, s0: m.scale || 1, r0: m.rig ? m.rig.o.size : 0, b0: m.blob ? m.blob.scale : 0 }; MON_redden(m); m.speed *= 1.2; m.dmg *= 1.25;
-        sfx('roar', { vol: .4, pitch: 1.3 }); shake(3); P.ring(m.x, m.y, 4, 30, '#ff3a2a', .4); MON_say(m, 'ENRAGED', '#ff5a4a');
+        sfx('roar', { vol: .4, pitch: 1.3 }); shake(3); P.ring(m.x, m.y, 4, 30, '#ff3a2a', .4); MON_say(m, CAPS(TX('bestiary.enraged')), '#ff5a4a');
       }
       return;
     }
@@ -1157,7 +1158,7 @@ def('affixes', 'berserk', { name: 'Berserk', color: '#ff3a3a', minDepth: 3,
   },
   draw(m, r) { if (!m.MON_rage) return; const s = m.scale || 1, p = Math.sin(game.time * 12); r.decal(() => { r.groundDisc(m.x, m.y, m.r * s + 5, '#ff2a1a', .25 + .12 * p); r.groundRing(m.x, m.y, m.r * s + 7, '#ff6a4a', .5); }, { emissive: .7 }); L.add(m.x, m.y, 12, 46, .6, { color: '#ff3a2a' }); } });
 
-def('affixes', 'vortex', { name: 'Vortex', color: '#b070ff', minDepth: 5,
+def('affixes', 'vortex', { name: TX('affix.vortex.name'), color: '#b070ff', minDepth: 5,
   apply(m) { m.MON_vxT = 2 + Math.random() * 2; },
   update(m, dt) {
     const h = ED.hero; if (!h || !h.alive) { m.MON_vx = null; return; }

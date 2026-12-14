@@ -1,5 +1,7 @@
 /* =============================================================================
- * SETTINGS: one window for everything the game can change, its pages listed down the side.
+ * SETTINGS: one window for everything the game can change, its pages listed down the side. Its words are lines
+ * (64-menu.lines.json: menu.*; the difficulty sliders' and the views' are 60-ui-core's, the controls' 61-controls'); the
+ * Tuning and Tools pages are the developer's, in English (01-tune.js, 62-developer.js).
  *   Game      Graphics, Sound, Interface, Controls
  *   Playtest  Difficulty (the quick multipliers), Tools (the switches, travel, spawning, build experiments, recording:
  *             62-developer.js)
@@ -12,13 +14,13 @@
  * into one entry (they are a playtester's), and each setting's help shows under the focused row only (ed-pad); at a
  * TV's size the window's type and rows grow (the template's CSS). Every key named comes from the engine's labels.
  * ============================================================================= */
-const MENU_GROUPS = [
-  ['Game', [['graphics', 'Graphics'], ['sound', 'Sound'], ['interface', 'Interface'], ['controls', 'Controls']]],
-  ['Playtest', [['difficulty', 'Difficulty'], ['tools', 'Tools']]],
-  ['Tuning', TUNE_SECTIONS.map(S => [S.id, S.name])],
-  ['Help', [['help', 'Keys & help']]]
+const MENU_GROUPS = [   // [id, name, its pages: [id, name]]
+  ['game', TX('menu.group.game'), [['graphics', TX('menu.tab.graphics')], ['sound', TX('menu.tab.sound')], ['interface', TX('menu.tab.interface')], ['controls', TX('menu.tab.controls')]]],
+  ['playtest', TX('menu.group.playtest'), [['difficulty', TX('menu.tab.difficulty')], ['tools', TX('menu.tab.tools')]]],
+  ['tuning', TX('menu.group.tuning'), TUNE_SECTIONS.map(S => [S.id, TX('menu.tuning.' + S.id)])],   // (the pages' names in the list: lines; the pages stay English, 01-tune.js)
+  ['help', TX('menu.group.help'), [['help', TX('menu.tab.help')]]]
 ];
-const MENU_TABS = MENU_GROUPS.flatMap(([, tabs]) => tabs);
+const MENU_TABS = MENU_GROUPS.flatMap(([, , tabs]) => tabs);
 const menuTabName = id => (MENU_TABS.find(t => t[0] === id) || [id, id])[1];
 
 /* ---------- the pieces a page is made of ---------- */
@@ -29,7 +31,7 @@ function menuSetting(el, label, about, keys) {
   const row = formElement('div', '', el, { class: 'ed-set' }), head = formElement('label', '', row, { class: 'ed-set-head' });
   formElement('span', label, head, { class: 'ed-set-name' });
   const kk = typeof keys === 'function' ? keys() : keys;
-  if (kk) formElement('kbd', kk, head, { title: 'In play' });
+  if (kk) formElement('kbd', kk, head, { title: TX('menu.in_play') });
   if (about) formElement('p', typeof about === 'function' ? about() : about, row, { class: 'ed-about' });
   return row;
 }
@@ -51,6 +53,15 @@ function menuSlider(row, label, v, min, max, step, fmt, set) {
   const ctl = formElement('div', '', row, { class: 'ed-knob-ctl' });
   const r = formElement('input', '', ctl, { type: 'range', min, max, step, 'aria-label': label }), out = formElement('output', fmt(v), ctl, { class: 'ed-val' });
   r.value = v; r.oninput = () => { set(+r.value); out.textContent = fmt(+r.value); };
+  return ctl;
+}
+/** a tuning knob (01-tune.js) a player sets here, in the player's words: its slider and a reset to the game's own value.
+ *  The Tuning pages show the same knob in the developer's (devKnobRow, 62-developer.js) */
+function menuKnob(row, label, id, fmt) {
+  const K = tuneKnob(id); if (!K) return;
+  row.dataset.knob = id;   // (Help's guide jumps to it: menuGo)
+  const b = formButton(menuSlider(row, label, TUNE[id], K.min, K.max, K.step, fmt, v => tuneSet(id, v)), '↺', () => { tuneSet(id, K.def); menuRender(); });
+  b.setAttribute('aria-label', TX('menu.knob.reset', { name: label })); b.title = TX('menu.knob.reset_tip', { value: fmt(K.def) });
 }
 
 /* ---------- the camera and the picture ---------- */
@@ -62,7 +73,7 @@ function resetCamera() { game.resetCamera(); setCamZoom(CAM_ZOOM); }
    number that still shows 320 x 220 game pixels); Medium and Small take three quarters and half of that, never under
    two CSS pixels a game pixel (smaller would make the text unreadable: a phone keeps Large). Smaller pixels show more
    of the world and cost more to draw. It is worked out again whenever the window changes */
-const PIXELS = [['Large', 1], ['Medium', .75], ['Small', .5]], PIX = { key: '' };
+const PIXELS = [[TX('menu.pixels.large'), 1], [TX('menu.pixels.medium'), .75], [TX('menu.pixels.small'), .5]], PIX = { key: '' };
 function applyPixels() {
   const sc = game.screen, dpr = sc.dpr, rc = canvas.getBoundingClientRect(), pw = Math.round(rc.width * dpr), ph = Math.round(rc.height * dpr);
   if (!pw || !ph) return;
@@ -74,107 +85,121 @@ function applyPixels() {
   PIX.key = key; sc.setOptions(o);
 }
 addEventListener('resize', applyPixels);   // after the engine's own resize (registered first): the size it chose, then ours
-const pixelsNow = () => { const sc = game.screen; return 'Now ' + Math.round(sc.S / sc.dpr * 100) / 100 + ' screen pixels to a game pixel, ' + sc.W + ' × ' + sc.H + ' game pixels.'; };
-const gpuState = () => { const s = game.gpu ? game.gpu.status() : null; return s === 'unavailable' ? 'WebGPU is not available in this browser.' : s === 'loading' ? 'Starting…' : ''; };
+const pixelsNow = () => { const sc = game.screen; return TX('menu.pixels.now', { ratio: E.lang.num(Math.round(sc.S / sc.dpr * 100) / 100, { maximumFractionDigits: 2, useGrouping: false }), w: NUM(sc.W), h: NUM(sc.H) }); };
+const gpuState = () => { const s = game.gpu ? game.gpu.status() : null; return s === 'unavailable' ? TX('menu.gpu.none') : s === 'loading' ? TX('menu.gpu.starting') : ''; };
 
 /* ---------- the settings of Graphics, Sound and Interface: data, so the search finds them too ----------
  * { page, group, label, keys, about (text or a function), ctl(row, label): the control, show(): whether it applies
- *   here } or { page, group, knob: a tuning knob's id (01-tune.js), drawn as the tuning pages draw it } */
+ *   here }. A tuning knob a player may set (the camera's, the light's, the shake's) is a row of its own words drawn by
+ *   menuKnob */
+const MENU_HEADS = { camera: TX('menu.head.camera'), picture: TX('menu.head.picture'), light: TX('menu.head.light'), effects: TX('menu.head.effects'), overlays: TX('menu.head.overlays'),
+  volume: TX('menu.head.volume'), combat: TX('menu.head.combat'), loot: TX('menu.head.loot'), screen: TX('menu.head.screen') };
+/** a choice marked as the game's own: '1.25× (default)' */
+const menuDefault = t => TX('menu.default', { choice: t });
+/** a multiplier in the player's digits: 1.25×, 1,25× */
+const menuX = z => E.lang.num(z, { useGrouping: false }) + '×';
+/** a share of 1 as a percentage (a volume), and a tenth as n / 10 (the music's and the sounds' sliders) */
+const menuPct = v => pct(v * 100), menuTen = v => NUM(Math.round(v * 10)) + ' / ' + NUM(10);
+/** seconds, short, in the player's digits: 0.18s */
+const menuSec = v => E.lang.num(v, { style: 'unit', unit: 'second', unitDisplay: 'narrow', maximumFractionDigits: 2 });
 const MENU_SET = [
-  { page: 'graphics', group: 'Camera', label: 'View', keys: () => keyLabel('camView'), about: 'Where the camera looks from. Kept for your next visit.', ctl: (row, l) => menuSeg(row, l, VIEW_IDS.map(id => [id, E.VIEWS[id].label, VIEW_TIPS[id]]), game.baseView.id, chooseView) },
-  { page: 'graphics', group: 'Camera', label: 'Camera zoom', keys: () => ctlDevice() === 'touch' ? 'a pinch' : keyLabel('camOut') && keyLabel('camOut') + ' and ' + keyLabel('camIn') + ', the wheel', about: 'Closer or farther; 1.25× is the game\'s own. Characters and objects redraw sharp at any zoom, but the floor and walls are scaled, so above 1.25× they look blockier. Kept for your next visit.', ctl: (row, l) => menuSeg(row, l, ZOOMS.map(z => [z, z + '×' + (z === CAM_ZOOM ? ' (default)' : '')]), OPT.zoom, setCamZoom) },
-  { page: 'graphics', group: 'Camera', label: 'Camera turn', keys: () => keyLabel('camLeft') && keyLabel('camLeft') + ' and ' + keyLabel('camRight'), about: 'Turns the camera around the hero in 45° steps. Not kept after a reload.', ctl: (row, l) => menuSeg(row, l, [0, 45, 90, 135, 180, 225, 270, 315].map(d => [d, d + '°']), game.yaw || 0, d => game.rotateView(d - (game.yaw || 0))) },
-  { page: 'graphics', group: 'Camera', label: 'Reset the camera', keys: () => keyLabel('camReset'), about: 'Back to the game\'s own camera: 1.25× zoom, no turn.', ctl: row => formButton(row, 'Reset the camera', () => { resetCamera(); formStatus('The camera is back to 1.25×, no turn.'); }) },
-  { page: 'graphics', group: 'Camera', knob: 'camSmooth' },
-  { page: 'graphics', group: 'Camera', knob: 'camLead' },
-  { page: 'graphics', group: 'Picture', label: 'Pixel size', about: () => 'How big a game pixel is on your screen. Large is the classic look; Medium and Small draw finer pixels and show more of the world, and cost more to draw. A phone keeps Large, so the text stays readable. ' + pixelsNow(), ctl: (row, l) => menuSeg(row, l, PIXELS.map(([t], i) => [i, t + (i ? '' : ' (default)')]), OPT.pixels || 0, v => { OPT.pixels = v; saveOpts(); applyPixels(); }) },
-  { page: 'graphics', group: 'Picture', label: 'Frame rate', about: 'Auto: every refresh while the game keeps up, every other one, evenly, when it can\'t. 60: every other refresh on a 120 Hz screen. Full: every refresh.', ctl: (row, l) => menuSeg(row, l, [['auto', 'Auto'], ['60', '60'], ['full', 'Full']], game.settings.frameRate, v => game.settings.set('frameRate', v)) },
-  { page: 'graphics', group: 'Picture', label: 'Full screen', show: () => FS.can(), about: 'The game fills the whole screen. A phone goes full screen from the title\'s first tap unless you leave it.', ctl: (row, l) => menuSwitch(row, l, FS.on(), () => FS.toggle()) },
-  { page: 'graphics', group: 'Light', label: 'GPU lighting', about: () => 'Light and shadow worked out per pixel on the graphics card (WebGPU): smoother falloff and colored light. ' + gpuState(), ctl: (row, l) => menuSwitch(row, l, OPT.gpu, v => { OPT.gpu = v; if (game.gpu) game.gpu.enabled = v; saveOpts(); }, game.gpu && game.gpu.status() === 'unavailable') },
-  { page: 'graphics', group: 'Light', label: 'Full lighting', about: 'No darkness: every place lit evenly, to see a level whole. Torches, glows and the minimap\'s fog stay.', ctl: (row, l) => menuSwitch(row, l, OPT.fullLight, v => { OPT.fullLight = v; saveOpts(); }) },
-  { page: 'graphics', group: 'Light', knob: 'ambient' },
-  { page: 'graphics', group: 'Effects', label: 'Outlines', about: 'A dark line around every character and monster, so they read against the floor.', ctl: (row, l) => menuSwitch(row, l, OPT.outlines !== false, v => { OPT.outlines = v; saveOpts(); }) },
-  { page: 'graphics', group: 'Effects', label: 'Particles', about: 'How many sparks, embers and dust motes can be alive at once: 500, 1,000 or 1,600.', ctl: (row, l) => menuSeg(row, l, [[0, 'Low'], [1, 'Medium'], [2, 'High (default)']], OPT.fx === undefined ? 2 : OPT.fx, v => { OPT.fx = v; P.max = [500, 1000, 1600][v]; saveOpts(); }) },
-  { page: 'graphics', group: 'Effects', label: 'Screen shake', about: 'The screen shakes with big hits, explosions and bosses.', ctl: (row, l) => menuSwitch(row, l, OPT.shake, v => { OPT.shake = v; saveOpts(); }) },
-  { page: 'graphics', group: 'Effects', knob: 'shake' },
-  { page: 'graphics', group: 'Effects', label: 'Screen flashes', about: 'The flash that lights the screen on a death, a boss\'s rage, a big spell. 0 turns them off.', ctl: (row, l) => menuSlider(row, l, game.settings.flashes, 0, 1, .1, v => Math.round(v * 100) + '%', v => game.settings.set('flashes', v)) },
-  { page: 'graphics', group: 'Effects', label: 'Reduce motion', about: 'No screen shake, and shorter flashes. It starts on when your system asks for reduced motion.', ctl: (row, l) => menuSwitch(row, l, game.reduceMotion, v => game.settings.set('motion', v)) },
-  { page: 'graphics', group: 'Effects', label: 'Skip off-screen animation', about: 'Monsters out of sight are not posed every frame: faster with a big crowd, and a monster takes up its pose as it comes into view.', ctl: (row, l) => menuSwitch(row, l, OPT.lod, v => { OPT.lod = v; saveOpts(); }) },
-  { page: 'graphics', group: 'Effects', label: 'Automatic quality', about: () => 'When frames run long, ordinary monsters lose their outlines and particles are capped until there is room again. ' + (PERF.low ? 'Reduced now: frames have been running long.' : 'Full quality now.'), ctl: (row, l) => menuSwitch(row, l, OPT.autoQuality !== false, v => { OPT.autoQuality = v; saveOpts(); if (!v) perfRestore(); }) },
-  { page: 'graphics', group: 'Overlays', label: 'Frame rate and timings', about: 'At the top of the screen: frames a second, the update\'s and the drawing\'s cost, and how many monsters are alive.', ctl: (row, l) => menuSwitch(row, l, OPT.perfOverlay, v => { OPT.perfOverlay = v; saveOpts(); }) },
-  { page: 'graphics', group: 'Overlays', label: 'Collision circles', about: 'The circle every body collides with: yours blue, the monsters\' red.', ctl: (row, l) => menuSwitch(row, l, OPT.hitboxes, v => { OPT.hitboxes = v; saveOpts(); }) },
-  { page: 'sound', group: 'Volume', label: 'Master volume', about: 'Everything at once; music and effects are mixed under it.', ctl: (row, l) => menuSlider(row, l, game.settings.volume, 0, 1, .05, v => Math.round(v * 100) + '%', v => game.settings.set('volume', v)) },
-  { page: 'sound', group: 'Volume', label: 'Music', ctl: (row, l) => menuSlider(row, l, OPT.music, 0, 1, .1, v => Math.round(v * 10) + ' / 10', v => { OPT.music = v; saveOpts(); applyAudioOpts(); }) },
-  { page: 'sound', group: 'Volume', label: 'Sound effects', ctl: (row, l) => menuSlider(row, l, OPT.sfx, 0, 1, .1, v => Math.round(v * 10) + ' / 10', v => { OPT.sfx = v; saveOpts(); applyAudioOpts(); }) },
-  { page: 'sound', group: 'Volume', label: 'Mute', keys: () => keyLabel('mute'), about: 'Silences everything. Not kept after a reload.', ctl: (row, l) => menuSwitch(row, l, A.muted, v => A.mute(v)) },
-  { page: 'sound', group: 'Volume', label: 'Sound in the background', about: 'Keep playing sound while the page is hidden (another tab, the phone locked).', ctl: (row, l) => menuSwitch(row, l, game.settings.background, v => game.settings.set('background', v)) },
-  { page: 'interface', group: 'Combat', label: 'Damage numbers', about: 'The numbers that rise from every hit.', ctl: (row, l) => menuSwitch(row, l, OPT.numbers, v => { OPT.numbers = v; saveOpts(); }) },
-  { page: 'interface', group: 'Combat', label: 'Health bars', about: 'Bars over hurt monsters and elites (a boss always has its own bar).', ctl: (row, l) => menuSwitch(row, l, OPT.bars, v => { OPT.bars = v; saveOpts(); }) },
-  { page: 'interface', group: 'Loot', label: 'Loot labels', keys: () => keyLabel('labels') && keyLabel('labels') + ' shows all while held', about: 'Which items on the ground show their names.', ctl: (row, l) => menuSeg(row, l, [[0, 'All'], [1, 'Magic and better'], [2, 'Rare and better']], OPT.labels, v => { OPT.labels = v; saveOpts(); }) },
-  { page: 'interface', group: 'Screen', label: 'Hide the HUD', keys: () => keyLabel('hud'), about: 'The orbs, the skill bar, the minimap and the notices go, for screenshots. Not kept after a reload.', ctl: (row, l) => menuSwitch(row, l, UI.hideHud, v => { UI.hideHud = v; }) },
-  { page: 'interface', group: 'Screen', label: 'Tips', about: 'Each hint shows once per hero, at the moment it matters.', ctl: row => formButton(row, 'Show the tips again', () => { if (ED.hero) ED.hero.tips = []; formStatus('The tips will show again as they come up.'); }) }
+  { page: 'graphics', group: 'camera', label: TX('menu.view.name'), keys: () => keyLabel('camView'), about: TX('menu.view.about'), ctl: (row, l) => menuSeg(row, l, VIEW_IDS.map(id => [id, E.VIEWS[id].label, VIEW_TIPS[id]]), game.baseView.id, chooseView) },
+  { page: 'graphics', group: 'camera', label: TX('menu.zoom.name'), keys: () => ctlDevice() === 'touch' ? TX('menu.zoom.pinch') : keyLabel('camOut') && TX('menu.zoom.keys', { zoom_out: keyLabel('camOut'), zoom_in: keyLabel('camIn') }), about: TX('menu.zoom.about', { zoom: menuX(CAM_ZOOM) }), ctl: (row, l) => menuSeg(row, l, ZOOMS.map(z => [z, z === CAM_ZOOM ? menuDefault(menuX(z)) : menuX(z)]), OPT.zoom, setCamZoom) },
+  { page: 'graphics', group: 'camera', label: TX('menu.turn.name'), keys: () => keyLabel('camLeft') && TX('menu.turn.keys', { left: keyLabel('camLeft'), right: keyLabel('camRight') }), about: TX('menu.turn.about', { step: NUM(45) + '°' }), ctl: (row, l) => menuSeg(row, l, [0, 45, 90, 135, 180, 225, 270, 315].map(d => [d, NUM(d) + '°']), game.yaw || 0, d => game.rotateView(d - (game.yaw || 0))) },
+  { page: 'graphics', group: 'camera', label: TX('menu.reset_camera.name'), keys: () => keyLabel('camReset'), about: TX('menu.reset_camera.about', { zoom: menuX(CAM_ZOOM) }), ctl: row => formButton(row, TX('menu.reset_camera.name'), () => { resetCamera(); formStatus(TX('menu.reset_camera.done', { zoom: menuX(CAM_ZOOM) })); }) },
+  { page: 'graphics', group: 'camera', label: TX('menu.cam_smooth.name'), about: TX('menu.cam_smooth.about', { zero: NUM(0) }), ctl: (row, l) => menuKnob(row, l, 'camSmooth', menuSec) },
+  { page: 'graphics', group: 'camera', label: TX('menu.cam_lead.name'), about: TX('menu.cam_lead.about'), ctl: (row, l) => menuKnob(row, l, 'camLead', menuX) },
+  { page: 'graphics', group: 'picture', label: TX('menu.pixels.name'), about: () => TX('menu.pixels.about', { large: PIXELS[0][0], medium: PIXELS[1][0], small: PIXELS[2][0] }) + ' ' + pixelsNow(), ctl: (row, l) => menuSeg(row, l, PIXELS.map(([t], i) => [i, i ? t : menuDefault(t)]), OPT.pixels || 0, v => { OPT.pixels = v; saveOpts(); applyPixels(); }) },
+  { page: 'graphics', group: 'picture', label: TX('menu.frame_rate.name'), about: TX('menu.frame_rate.about', { auto: TX('menu.frame_rate.auto'), full: TX('menu.frame_rate.full'), fps: NUM(60), hz: NUM(120) }), ctl: (row, l) => menuSeg(row, l, [['auto', TX('menu.frame_rate.auto')], ['60', NUM(60)], ['full', TX('menu.frame_rate.full')]], game.settings.frameRate, v => game.settings.set('frameRate', v)) },
+  { page: 'graphics', group: 'picture', label: TX('menu.fullscreen.name'), show: () => FS.can(), about: TX('menu.fullscreen.about'), ctl: (row, l) => menuSwitch(row, l, FS.on(), () => FS.toggle()) },
+  { page: 'graphics', group: 'light', label: TX('menu.gpu.name'), about: () => TX('menu.gpu.about') + ' ' + gpuState(), ctl: (row, l) => menuSwitch(row, l, OPT.gpu, v => { OPT.gpu = v; if (game.gpu) game.gpu.enabled = v; saveOpts(); }, game.gpu && game.gpu.status() === 'unavailable') },
+  { page: 'graphics', group: 'light', label: TX('menu.full_light.name'), about: TX('menu.full_light.about'), ctl: (row, l) => menuSwitch(row, l, OPT.fullLight, v => { OPT.fullLight = v; saveOpts(); }) },
+  { page: 'graphics', group: 'light', label: TX('menu.darkness.name'), about: TX('menu.darkness.about', { zero: NUM(0) }), ctl: (row, l) => menuKnob(row, l, 'ambient', menuX) },
+  { page: 'graphics', group: 'effects', label: TX('menu.outlines.name'), about: TX('menu.outlines.about'), ctl: (row, l) => menuSwitch(row, l, OPT.outlines !== false, v => { OPT.outlines = v; saveOpts(); }) },
+  { page: 'graphics', group: 'effects', label: TX('menu.particles.name'), about: TX('menu.particles.about', { low: 500, mid: 1000, high: 1600 }), ctl: (row, l) => menuSeg(row, l, [[0, TX('menu.particles.low')], [1, TX('menu.particles.medium')], [2, menuDefault(TX('menu.particles.high'))]], OPT.fx === undefined ? 2 : OPT.fx, v => { OPT.fx = v; P.max = [500, 1000, 1600][v]; saveOpts(); }) },
+  { page: 'graphics', group: 'effects', label: TX('menu.shake.name'), about: TX('menu.shake.about'), ctl: (row, l) => menuSwitch(row, l, OPT.shake, v => { OPT.shake = v; saveOpts(); }) },
+  { page: 'graphics', group: 'effects', label: TX('menu.shake_strength.name'), about: TX('menu.shake_strength.about'), ctl: (row, l) => menuKnob(row, l, 'shake', menuX) },
+  { page: 'graphics', group: 'effects', label: TX('menu.flashes.name'), about: TX('menu.flashes.about', { off: NUM(0) }), ctl: (row, l) => menuSlider(row, l, game.settings.flashes, 0, 1, .1, menuPct, v => game.settings.set('flashes', v)) },
+  { page: 'graphics', group: 'effects', label: TX('menu.motion.name'), about: TX('menu.motion.about'), ctl: (row, l) => menuSwitch(row, l, game.reduceMotion, v => game.settings.set('motion', v)) },
+  { page: 'graphics', group: 'effects', label: TX('menu.lod.name'), about: TX('menu.lod.about'), ctl: (row, l) => menuSwitch(row, l, OPT.lod, v => { OPT.lod = v; saveOpts(); }) },
+  { page: 'graphics', group: 'effects', label: TX('menu.auto_quality.name'), about: () => TX('menu.auto_quality.about') + ' ' + (PERF.low ? TX('menu.auto_quality.low') : TX('menu.auto_quality.full')), ctl: (row, l) => menuSwitch(row, l, OPT.autoQuality !== false, v => { OPT.autoQuality = v; saveOpts(); if (!v) perfRestore(); }) },
+  { page: 'graphics', group: 'overlays', label: TX('menu.perf.name'), about: TX('menu.perf.about'), ctl: (row, l) => menuSwitch(row, l, OPT.perfOverlay, v => { OPT.perfOverlay = v; saveOpts(); }) },
+  { page: 'graphics', group: 'overlays', label: TX('menu.hitboxes.name'), about: TX('menu.hitboxes.about'), ctl: (row, l) => menuSwitch(row, l, OPT.hitboxes, v => { OPT.hitboxes = v; saveOpts(); }) },
+  { page: 'sound', group: 'volume', label: TX('menu.volume.name'), about: TX('menu.volume.about'), ctl: (row, l) => menuSlider(row, l, game.settings.volume, 0, 1, .05, menuPct, v => game.settings.set('volume', v)) },
+  { page: 'sound', group: 'volume', label: TX('menu.music.name'), ctl: (row, l) => menuSlider(row, l, OPT.music, 0, 1, .1, menuTen, v => { OPT.music = v; saveOpts(); applyAudioOpts(); }) },
+  { page: 'sound', group: 'volume', label: TX('menu.sfx.name'), ctl: (row, l) => menuSlider(row, l, OPT.sfx, 0, 1, .1, menuTen, v => { OPT.sfx = v; saveOpts(); applyAudioOpts(); }) },
+  { page: 'sound', group: 'volume', label: TX('menu.mute.name'), keys: () => keyLabel('mute'), about: TX('menu.mute.about'), ctl: (row, l) => menuSwitch(row, l, A.muted, v => A.mute(v)) },
+  { page: 'sound', group: 'volume', label: TX('menu.background.name'), about: TX('menu.background.about'), ctl: (row, l) => menuSwitch(row, l, game.settings.background, v => game.settings.set('background', v)) },
+  { page: 'interface', group: 'combat', label: TX('menu.numbers.name'), about: TX('menu.numbers.about'), ctl: (row, l) => menuSwitch(row, l, OPT.numbers, v => { OPT.numbers = v; saveOpts(); }) },
+  { page: 'interface', group: 'combat', label: TX('menu.bars.name'), about: TX('menu.bars.about'), ctl: (row, l) => menuSwitch(row, l, OPT.bars, v => { OPT.bars = v; saveOpts(); }) },
+  { page: 'interface', group: 'loot', label: TX('menu.labels.name'), keys: () => keyLabel('labels') && TX('menu.labels.keys', { key: keyLabel('labels') }), about: TX('menu.labels.about'), ctl: (row, l) => menuSeg(row, l, [[0, TX('menu.labels.all')], [1, TX('menu.labels.magic')], [2, TX('menu.labels.rare')]], OPT.labels, v => { OPT.labels = v; saveOpts(); }) },
+  { page: 'interface', group: 'screen', label: TX('menu.hide_hud.name'), keys: () => keyLabel('hud'), about: TX('menu.hide_hud.about'), ctl: (row, l) => menuSwitch(row, l, UI.hideHud, v => { UI.hideHud = v; }) },
+  { page: 'interface', group: 'screen', label: TX('menu.tips.name'), about: TX('menu.tips.about'), ctl: row => formButton(row, TX('menu.tips.again'), () => { if (ED.hero) ED.hero.tips = []; formStatus(TX('menu.tips.done')); }) }
 ];
+/** the overlays' words, as devDraw (62-developer.js) draws them over play: TUNED while a tuning knob differs from the
+ *  game's own (the rows above change knobs too), and the Overlays switch's frame rate, timings and monsters alive */
+const menuTunedText = () => CAPS(TX('menu.tuned'));
+const menuPerfText = () => { const ms = v => E.lang.num(v, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }); return CAPS(TX('menu.perf.overlay', { fps: NUM(Math.round(game.fps)), update: ms(game.stats.updateMs), draw: ms(game.stats.renderMs), count: ED.foes.length })); };
 /** a page's settings, grouped under their headings */
 function menuSettings(el, list) {
   let group = null;
   for (const it of list) {
     if (it.show && !it.show()) continue;
-    if (it.group !== group) { group = it.group; formElement('h4', group, el); }
-    if (it.knob) { const K = tuneKnob(it.knob); if (K) devKnobRow(el, K); continue; }
+    if (it.group !== group) { group = it.group; formElement('h4', MENU_HEADS[group] || group, el); }
     it.ctl(menuSetting(el, it.label, it.about, it.keys), it.label);
   }
 }
-const menuSetText = it => it.knob ? (K => K ? K.label + ' ' + K.about : '')(tuneKnob(it.knob)) : it.label + ' ' + (typeof it.about === 'function' ? it.about() : it.about || '') + ' ' + ((typeof it.keys === 'function' ? it.keys() : it.keys) || '');
+const menuSetText = it => it.label + ' ' + (typeof it.about === 'function' ? it.about() : it.about || '') + ' ' + ((typeof it.keys === 'function' ? it.keys() : it.keys) || '');
 
 /* ---------- the pages ---------- */
 const MENU_INTRO = {
-  graphics: 'How the game looks: the camera, the picture, light and effects. Changes show at once behind this window and are kept for your next visit.',
-  sound: 'Music and sound effect volumes.',
-  interface: 'What the screen shows over the game.',
-  difficulty: 'Quick multipliers for playtesting, 0.25× to 4×: drag a bar, use the arrow keys, or type a value (1.4 is 140%). Green is easier than the shipped game, red is harder.'
+  graphics: TX('menu.intro.graphics'),
+  sound: TX('menu.intro.sound'),
+  interface: TX('menu.intro.interface'),
+  difficulty: TX('menu.intro.difficulty', { lo: menuX(.25), hi: menuX(4), eg: E.lang.num(1.4), eg_pct: pct(140) })
 };
 function difficultyPage(el) {
   const ez = Math.round(DIFF_ROWS.reduce((a, [k, , , up]) => a + Math.log2(DIFF[k] || 1) * up, 0) * 2);   // a one-glance summary: how far from the default, and which way
-  formElement('p', ez ? (ez > 0 ? 'Easier' : 'Harder') + ' than the shipped game.' : 'As the shipped game.', el, { class: 'ed-meta' });
+  formElement('p', ez ? (ez > 0 ? TX('menu.diff.easier') : TX('menu.diff.harder')) : TX('menu.diff.same'), el, { class: 'ed-meta' });
   for (const [k, label, about, up] of DIFF_ROWS) {
     const v = DIFF[k], easy = (v - 1) * up, row = formElement('div', '', el, { class: 'ed-knob' + (v !== 1 ? ' ed-changed' : '') });
     const head = formElement('div', '', row, { class: 'ed-knob-head' });
     formElement('label', label, head, { for: 'diff-' + k });
-    formElement('output', +v.toFixed(2) + '×', head, { class: 'ed-val' + (v === 1 ? '' : easy > 0 ? ' ed-easy' : ' ed-hard') });
+    formElement('output', menuX(+v.toFixed(2)), head, { class: 'ed-val' + (v === 1 ? '' : easy > 0 ? ' ed-easy' : ' ed-hard') });
     formElement('p', about, row, { class: 'ed-about' });
     const ctl = formElement('div', '', row, { class: 'ed-knob-ctl' });
     // a log scale: 1x in the middle, 0.25x and 4x at the ends
     const r = formElement('input', '', ctl, { type: 'range', id: 'diff-' + k, min: -2, max: 2, step: .01, 'aria-label': label });
     r.value = Math.log2(v);
-    const num = formElement('input', '', ctl, { type: 'number', min: .25, max: 4, step: .01, 'aria-label': label + ' value' });
+    const num = formElement('input', '', ctl, { type: 'number', min: .25, max: 4, step: .01, 'aria-label': TX('menu.diff.value', { name: label }) });
     num.value = v;
     const rb = formButton(ctl, '↺', () => { setDiff(k, 1); menuRender(); });
-    rb.setAttribute('aria-label', 'Reset ' + label); rb.title = 'Back to 1×';
-    r.oninput = () => { setDiff(k, Math.pow(2, +r.value)); head.querySelector('output').textContent = +DIFF[k].toFixed(2) + '×'; num.value = DIFF[k]; };
+    rb.setAttribute('aria-label', TX('menu.diff.reset_one', { name: label })); rb.title = TX('menu.diff.reset_tip', { one: menuX(1) });
+    r.oninput = () => { setDiff(k, Math.pow(2, +r.value)); head.querySelector('output').textContent = menuX(+DIFF[k].toFixed(2)); num.value = DIFF[k]; };
     r.onchange = () => menuRender();   // (drawn again on release: the colors and the summary; a redraw mid-drag would drop the bar)
     num.onchange = () => { const n = parseFloat(num.value); if (isFinite(n) && n > 0) setDiff(k, n); menuRender(); };
   }
-  formButton(formElement('div', '', el, { class: 'ed-row' }), 'Reset difficulty', () => { settingsReset(); menuRender(); formStatus('Difficulty is back to the shipped game.'); });
+  formButton(formElement('div', '', el, { class: 'ed-row' }), TX('menu.diff.reset'), () => { settingsReset(); menuRender(); formStatus(TX('menu.diff.reset_done')); });
 }
 /** every key or button of the device in use, as bound now (Controls changes them); on the keyboard the fixed camera,
  *  sound and screen keys too */
 function helpPage(el) {
   const dev = ctlDevice(), pad = dev === 'gamepad', touch = dev === 'touch';
-  devSection(el, pad ? 'Buttons' : touch ? 'Touch' : 'Keys', touch ? 'Drag on the open side to move; the buttons fight. A flick sideways takes a window, a notice or a card away; two fingers pinch the zoom.' : 'As bound now; Controls changes them.' + (pad ? ' The left stick moves, the right stick aims.' : ' The camera, sound and screen keys are fixed.'));
+  devSection(el, pad ? TX('menu.help.buttons') : touch ? TX('menu.help.touch') : TX('menu.help.keys'), touch ? TX('menu.help.touch_about') : TX('menu.help.bound', { controls: menuTabName('controls') }) + ' ' + (pad ? TX('menu.help.sticks') : TX('menu.help.fixed')));
   const t = formElement('div', '', el, { class: 'ed-keys' });
   const key = (what, keys) => { formElement('span', what, t); formElement('kbd', keys, t); }, both = (a, b) => [keyLabel(a), keyLabel(b)].filter(Boolean).join(' / ');
   if (!touch) {
-    for (const [a, label] of CONTROL_ACTIONS) if (!(pad && MOVE_ACTS.includes(a))) key(label, keyLabel(a) || (pad ? 'the menu' : 'Unbound'));
-    key('Menu', keyLabel('pause'));
-    key('In a panel: back', keyLabel('cancel')); key('In a panel: drop, sell, take back', keyLabel('alt')); key('In a panel: tabs', pad ? both('pagePrev', 'pageNext') : keyLabel('pageNext') + ' (Shift + ' + keyLabel('pageNext') + ' back)');
-    if (pad) { key('Bag, skills, passives', both('panelPrev', 'panelNext')); key('Settings: the next or previous page', both('pagePrev', 'pageNext')); }
-    else for (const [what, a, b] of [['Change the view', 'camView'], ['Zoom out / in', 'camOut', 'camIn'], ['Turn the camera', 'camLeft', 'camRight'], ['Reset the camera', 'camReset'], ['Mute', 'mute'], ['Hide the HUD', 'hud']]) key(what, b ? both(a, b) : keyLabel(a));
+    for (const [a, label] of CONTROL_ACTIONS) if (!(pad && MOVE_ACTS.includes(a))) key(label, keyLabel(a) || (pad ? TX('menu.help.in_menu') : TX('menu.help.unbound')));
+    key(TX('menu.help.menu'), keyLabel('pause'));
+    key(TX('menu.help.panel_back'), keyLabel('cancel')); key(TX('menu.help.panel_alt'), keyLabel('alt')); key(TX('menu.help.panel_tabs'), pad ? both('pagePrev', 'pageNext') : TX('menu.help.tabs_back', { key: keyLabel('pageNext'), shift: game.input.codeLabel('ShiftLeft') }));
+    if (pad) { key(TX('menu.help.panels'), both('panelPrev', 'panelNext')); key(TX('menu.help.pages'), both('pagePrev', 'pageNext')); }
+    else for (const [what, a, b] of [[TX('menu.help.view'), 'camView'], [TX('menu.help.zoom'), 'camOut', 'camIn'], [TX('menu.help.turn'), 'camLeft', 'camRight'], [TX('menu.reset_camera.name'), 'camReset'], [TX('menu.mute.name'), 'mute'], [TX('menu.hide_hud.name'), 'hud']]) key(what, b ? both(a, b) : keyLabel(a));
   }
   devGuide(el);
-  devSection(el, 'This build', null);
-  formElement('p', 'Emberdeep on my-3D2dge ' + E.versionLabel(), el, { class: 'ed-meta ed-version' });   // the release and the commit it was built from
-  if (TOWN.standalone()) formElement('p', E.t('menu.help.elsewhere', null, 'Every page of my-3D2dge (its labs, kits and demos) is in its play file: open my-3D2dge on 52in1.'), el, { class: 'ed-about' });   // (a copy that stands alone has none beside it: 57-quarter.js)
-  else formButton(el, 'Every page ↗', () => location.assign(TOWN.everyPage())).title = 'Every page of my-3D2dge: the labs, the kits, the demos (the list)';
+  devSection(el, TX('menu.help.build'), null);
+  formElement('p', TX('menu.help.version', { version: E.versionLabel() }), el, { class: 'ed-meta ed-version' });   // the release and the commit it was built from
+  if (TOWN.standalone()) formElement('p', TX('menu.help.elsewhere'), el, { class: 'ed-about' });   // (a copy that stands alone has none beside it: 57-quarter.js)
+  else formButton(el, TX('menu.help.every_page') + ' ↗', () => location.assign(TOWN.everyPage())).title = TX('menu.help.every_page.tip');
 }
 /** the search's results: matching settings on every page, then the tuning's knobs and inspectors */
 function menuSearch(el, q) {
@@ -184,33 +209,33 @@ function menuSearch(el, q) {
     if (!list.length) continue;
     formElement('h3', name, el); menuSettings(el, list); n += list.length;
   }
-  for (const [k, label, about] of DIFF_ROWS) if ((label + ' ' + about + ' difficulty').toLowerCase().includes(q)) { formElement('h3', 'Difficulty', el); formButton(el, label + ' →', () => menuGo('difficulty')); n++; break; }
+  for (const [k, label, about] of DIFF_ROWS) if ((label + ' ' + about + ' ' + menuTabName('difficulty')).toLowerCase().includes(q)) { formElement('h3', menuTabName('difficulty'), el); formButton(el, label + ' →', () => menuGo('difficulty')); n++; break; }
   n += devSearch(el, q);
-  if (!n) formElement('p', 'Nothing matches. Try a simpler word (zoom, light, speed, life, drop, boss...), or ask Claude where it lives.', el, { class: 'ed-dev-blurb' });
+  if (!n) formElement('p', TX('menu.search.none'), el, { class: 'ed-dev-blurb' });
 }
 
 /* ---------- the window ---------- */
 /** the pages the list shows: every one with a mouse and keys; opened from a controller or a finger, the Tuning pages
  *  (a playtester's, a page per part) fold into one entry until it is chosen */
 const MENU_FOLD = { tune: false };
-const menuTabsShown = () => MENU_GROUPS.flatMap(([g, tabs]) => g === 'Tuning' && MENU_FOLD.tune ? [] : tabs);
+const menuTabsShown = () => MENU_GROUPS.flatMap(([g, , tabs]) => g === 'tuning' && MENU_FOLD.tune ? [] : tabs);
 function menuOpen(data) {
   if (data && data.tab) DEV_UI.tab = data.tab;
   if (!MENU_TABS.some(t => t[0] === DEV_UI.tab)) DEV_UI.tab = 'graphics';
   DEV_UI.find = ''; FORM.ctl = null;   // (Controls opens on the page of the device in use)
   const I = game.input, far = I.lastDevice === 'gamepad' || I.lastDevice === 'touch';
   MENU_FOLD.tune = far && !TUNE_SECTIONS.some(S => S.id === DEV_UI.tab);
-  openForm('Settings', el => {
+  openForm(TX('menu.title'), el => {
     el.classList.add('ed-menu');
-    if (I.lastDevice === 'gamepad') formElement('p', keyLabel('pagePrev', false, 'gamepad') + ' ' + keyLabel('pageNext', false, 'gamepad') + ' turn the pages  •  ' + keyLabel('cancel', false, 'gamepad') + ' goes back', el.querySelector('header'), { class: 'ed-pad-keys' });
+    if (I.lastDevice === 'gamepad') formElement('p', TX('menu.pad.pages', { prev: keyLabel('pagePrev', false, 'gamepad'), next: keyLabel('pageNext', false, 'gamepad') }) + '  •  ' + TX('menu.pad.back', { back: keyLabel('cancel', false, 'gamepad') }), el.querySelector('header'), { class: 'ed-pad-keys' });
     formElement('p', '', el, { 'data-status': '', role: 'status', class: 'ed-status' });
-    const find = formElement('input', '', el, { type: 'search', placeholder: 'Find a setting…', 'aria-label': 'Find a setting', class: 'ed-find' });
+    const find = formElement('input', '', el, { type: 'search', placeholder: TX('menu.find.placeholder'), 'aria-label': TX('menu.find'), class: 'ed-find' });
     find.oninput = () => { DEV_UI.find = find.value; menuRender(); };
-    const body = formElement('div', '', el, { class: 'ed-menu-body' }), nav = formElement('nav', '', body, { class: 'ed-menu-nav', 'aria-label': 'Pages' });
-    for (const [group, tabs] of MENU_GROUPS) {
+    const body = formElement('div', '', el, { class: 'ed-menu-body' }), nav = formElement('nav', '', body, { class: 'ed-menu-nav', 'aria-label': TX('menu.pages') });
+    for (const [gid, group, tabs] of MENU_GROUPS) {
       formElement('h4', group, nav);
       const list = formElement('div', '', nav, { role: 'tablist', 'aria-label': group, 'aria-orientation': 'vertical' });
-      if (group === 'Tuning' && MENU_FOLD.tune) { formButton(list, 'Tuning (' + tabs.length + ' pages)', () => { MENU_FOLD.tune = false; menuOpen({ tab: tabs[0][0] }); }).title = 'The game\'s rule numbers, a page per part: for playtesting'; continue; }
+      if (gid === 'tuning' && MENU_FOLD.tune) { formButton(list, TX('menu.tuning.fold', { count: tabs.length }), () => { MENU_FOLD.tune = false; menuOpen({ tab: tabs[0][0] }); }).title = TX('menu.tuning.fold.tip'); continue; }
       for (const [id, name] of tabs) {
         const b = formButton(list, '', () => menuGo(id));
         b.dataset.tab = id; b.setAttribute('role', 'tab'); b.setAttribute('aria-label', name);
@@ -229,7 +254,7 @@ function menuRender() {
   for (const b of el.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', String(!q && b.dataset.tab === tab));
   el.classList.toggle('ed-see', tab === 'graphics' && !q);   // the game shows through around the window while its look changes
   const y = body.scrollTop; body.textContent = '';
-  if (q) { formElement('h3', 'Results for “' + DEV_UI.find.trim() + '”', body); menuSearch(body, q); }
+  if (q) { formElement('h3', TX('menu.search.results', { query: DEV_UI.find.trim() }), body); menuSearch(body, q); }
   else {
     formElement('h3', menuTabName(tab), body, { class: 'ed-page-title' });
     if (MENU_INTRO[tab]) formElement('p', MENU_INTRO[tab], body, { class: 'ed-dev-intro' });

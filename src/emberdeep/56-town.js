@@ -14,6 +14,11 @@
  * while the dialog runs); their rounds stay in the old town. Animals (Duchess the chicken, the cat) are things with
  * Blob rigs. Everything private lives in this block; TOWN.build, TOWN.kit (the pieces the quarter's rooms are
  * furnished with: 57-quarter.js) and def('npcs', ...) are the only ways out.
+ * Its words are lines (56-town.lines.json; DESIGN.md, Words): a townsperson's town.<id>.<field> (name, title, intro,
+ * line_n its talk, hi_n and bye_n its bubbles, and a line its extra says with the hero's numbers), the town's own
+ * town.*; the signs over the quarter's doors and the Board's, and ENTER at them, are the quarter's (quarter.*, read with
+ * E.t('quarter.<id>'), as the quarter's words test finds them in this file). The names painted on the art (EMBERHOLD by
+ * the road, COBB on his signpost) stay as written.
  * ============================================================================= */
 {
 const TW = 64, TH = 40, U = 16;                                   // map size in cells, cell size in world units
@@ -65,11 +70,12 @@ const HOUSES = [
     door: { face: 'e', at: 292 }, windows: [['e', 268, 12], ['s', 40, 11], ['s', 80, 11]] },
   { id: 'cottageD', x0: 1, y0: 26, x1: 6, y1: 31, type: 6, roof: '#b0602e', ridge: 'y', rise: 22, chimney: [44, 440],
     door: { face: 'e', at: 456 }, windows: [['e', 424, 11], ['e', 490, 11], ['s', 56, 11]] },
-  // the Lantern Quarter's two houses, taller than the cottages, their doors open on its square (name: the door is a way
-  // in: ENTER builds the room 57-quarter.js keeps under the same id; sign: the words on the board over the door)
-  { id: 'museum', name: 'the Hall of the Road', sign: 'Hall of the Road', x0: 45, y0: 2, x1: 53, y1: 7, type: 12, roof: '#3e4660', ridge: 'x', rise: 30, chimney: [846, 58], shutter: '#34486a',
+  // the Lantern Quarter's two houses, taller than the cottages, their doors open on its square (room: the door is a way
+  // in: ENTER builds the room 57-quarter.js keeps under the same id; the words on the board over the door, and ENTER's,
+  // are the quarter's lines quarter.sign.<id> and quarter.use.enter_<id>)
+  { id: 'museum', room: true, x0: 45, y0: 2, x1: 53, y1: 7, type: 12, roof: '#3e4660', ridge: 'x', rise: 30, chimney: [846, 58], shutter: '#34486a',
     door: { face: 's', at: 792, open: true }, windows: [['s', 744, 11], ['s', 840, 11], ['s', 744, 28, 1], ['s', 840, 28, 1], ['e', 64, 12], ['e', 100, 12]] },
-  { id: 'workshop', name: 'the Workshop', sign: 'Workshop', x0: 55, y0: 2, x1: 61, y1: 7, type: 13, roof: '#8c4a2c', ridge: 'x', rise: 26, chimney: [904, 56], shutter: '#6a3426',
+  { id: 'workshop', room: true, x0: 55, y0: 2, x1: 61, y1: 7, type: 13, roof: '#8c4a2c', ridge: 'x', rise: 26, chimney: [904, 56], shutter: '#6a3426',
     door: { face: 's', at: 936, open: true }, windows: [['s', 900, 11], ['s', 972, 11], ['s', 900, 26, 1], ['s', 972, 26, 1], ['e', 80, 12]] }
 ];
 /* wall materials (TileMap types): face = side pattern, roof = top pattern (hidden under the pitched roofs) */
@@ -694,12 +700,12 @@ function stallThing() {
         const lq = W3(r, [446, 136, 9]); px.ell(g, lq[0], lq[1] - s, 4 * s, 1.8 * s, '#b0783a'); px.ell(g, lq[0] - s, lq[1] - 1.6 * s, 2.4 * s, 1 * s, '#d8a060');
         const cq = W3(r, [404, 136, 9]); for (let i = 0; i < 4; i++) px.ell(g, cq[0], cq[1] - i * s * .8, 2.2 * s, .9 * s, i === 3 ? '#fff0a0' : '#d8a038');
       }, { bias: .003 });
-      r.queue(338, 142, 0, g => {   // the signpost: COBB'S, a gold coin painted on the board
+      r.queue(338, 142, 0, g => {   // the signpost: COBB'S, a gold coin painted on the board (his name, as written: the art's)
         obox(r, g, 338, 142, 0, 31, 1.3, 1.3, 0, '#7a5232', '#5a3a22'); line3(r, g, [338, 142, 30], [347, 143, 30], '#2a2430', zw(r));
         const bz = 15, P = (dx, z) => [338 + dx, 143.6, z];
         quad(r, g, [P(-11, bz), P(11, bz), P(11, bz + 7), P(-11, bz + 7)], '#5a3820'); quad(r, g, [P(-10, bz + .8), P(10, bz + .8), P(10, bz + 6.2), P(-10, bz + 6.2)], '#9a6a3e');
         const cq = W3(r, P(-6, bz + 3.5)), s = r.view.scale; px.disc(g, cq[0], cq[1], Math.max(1, 1.8 * s), '#e8b840'); px.dot(g, cq[0] - 1, cq[1] - 1, '#fff0a0');
-        const tq = W3(r, P(3, bz + 3.5)); E.font.text(g, 'COBB', Math.round(tq[0]), Math.round(tq[1]) - 2, '#3a2010', { align: 'center', font: 'tiny', outline: false });
+        const tq = W3(r, P(3, bz + 3.5)); E.font.text(g, 'COBB' /* not words */, Math.round(tq[0]), Math.round(tq[1]) - 2, '#3a2010', { align: 'center', font: 'tiny', outline: false });
       });
       const BA = ED.L.broomAt || BROOM_AT, onCounter = !!ED.L.broomAt;
       if (!ED.L.broomHeld) r.queue(BA[0], BA[1], 0, g => {   // the broom leans on the crates until Cobb needs it (or on the counter's back, if a customer called him away)
@@ -790,11 +796,11 @@ const recolor = (id, c) => Object.assign({}, E.material(id).q, { color: c, ramp:
 const turned = (x, y) => E.hash2(Math.round(x), Math.round(y)) * TAU;   // (each piece faces a way of its own)
 /** a pine beyond the wall: the pine generator, as a prop's record drawProps draws (this file needs nothing but the core) */
 const pineAt = (Lv, x, y, size, color) => Lv.props.push({ name: 'pine', shape: 'pine', x, y, z: 0, o: { size }, so: { facing: turned(x, y), scale: Math.round(size * 16) / 16, mats: { l: recolor('needles', color) } } });
-/** the town's own entries, written as the store's are */
+/** the town's own entries, written as the store's are (about: what the shape is, for the engine's warnings: never shown) */
 const TOWN_SHAPES = {
-  table: { about: 'round tavern table on a post, two full mugs and an empty one', mats: { t: 'oak', l: 'walnut', m: '#b08850', f: '#f8f0d8', e: '#6a3a1a' },
+  table: { about: 'round tavern table on a post, two full mugs and an empty one' /* not words */, mats: { t: 'oak', l: 'walnut', m: '#b08850', f: '#f8f0d8', e: '#6a3a1a' },
     parts: [['cyl','l',[0,0,0],1.6,9], ['cyl','t',[0,0,9],8,1.5], ['cyl','m',[-3,-2,10.5],1.3,3.5], ['cyl','f',[-3,-2,14],1.1,.2], ['cyl','m',[0,4,10.5],1.3,3.5], ['cyl','f',[0,4,14],1.1,.2], ['cyl','m',[3,1,10.5],1.3,3.5], ['cyl','e',[3,1,14],1.1,.2]] },
-  hay: { about: 'hay bale bound with two bands of twine', mats: { s: 'straw', t: '#8a6a3a' }, parts: [['box','s',[0,0,0],[16,10,8]], ['mirror','x',['box','t',[3,0,0],[.8,10.2,8.2]]]] }
+  hay: { about: 'hay bale bound with two bands of twine' /* not words */, mats: { s: 'straw', t: '#8a6a3a' }, parts: [['box','s',[0,0,0],[16,10,8]], ['mirror','x',['box','t',[3,0,0],[.8,10.2,8.2]]]] }
 };
 const barrel = (x, y, c = '#8a5a32') => shapePiece('barrel', 'barrel', x, y, 5.5, { scale: .75, facing: turned(x, y), mats: { w: recolor('oak', c) } });
 const crate = (x, y, a = 0, s = 1, z = 0) => shapePiece('crate', 'crate', x, y, z ? 0 : 6 * s, { z, scale: .72 * s, facing: a + Math.PI / 2 });
@@ -1022,7 +1028,7 @@ const hammerStep = (spec, d, k) => ({ d, go: FORGE.A, face: Math.PI / 4, sp: 26,
   enter: n => { n.items[1].to = [12, 1.2, 12.6]; n.items[1].flip = 0; },
   tick: (n, u) => { if (cue(n, u, k >= 1 ? .6 : .5)) anvilHit(n, k); } });
 townNPC('harrow', {
-  name: 'HARROW', title: 'Blacksmith', service: 'smith', at: FORGE.A, facing: Math.PI / 4, talkR: 32, voice: .7, greetPose: 'hips',
+  name: CAPS(TX('town.harrow.name')), title: TX('town.harrow.title'), service: 'smith', at: FORGE.A, facing: Math.PI / 4, talkR: 32, voice: .7, greetPose: 'hips',
   rig: { build: 'bulky', size: 1.12, weapon: null, outfit: 'coat', sleeves: 'none', hair: 'short', hat: { style: 'band', color: '#2e2420' }, face: { bangs: .25 },
     colors: { skin: '#dc9c74', hair: '#b8542a', cloth: '#6e4428', coat: '#7a4a2a', trim: '#3e2414', pants: '#3e3434', boot: '#2e2420', belt: '#2a1a12', glove: '#5a4a44', eye: '#1a1010' } },
   items: () => [{ kind: 'hammer', hand: 'R' }, { kind: 'tongs', hand: 'L', to: null, flip: 0 }],
@@ -1062,17 +1068,11 @@ townNPC('harrow', {
       tick: (n, u) => { if (cue(n, u, .62)) { const [x, y, z] = n.rig.head(); P.add({ kind: 'bit', x, y, z: z + 1, vx: Math.cos(n.facing + 1.6) * 30, vy: Math.sin(n.facing + 1.6) * 30, vz: 50, g: 300, max: .7, size: 1, color: '#bfe8ff' }); P.add({ kind: 'dust', x, y, z: z - 2, vz: 6, max: .6, size: 1.6, color: '#d8d8e8' }); } } },
     { d: 1.8, face: Math.PI * .45, rig: { pose: 'hips', expr: 'smile' }, enter: n => n.rig.kick(2) }
   ],
-  hi: ['Mind the sparks!', 'Oi, delver!', 'Back in one piece?', 'Anvil\'s hot!'],
-  bye: ['Don\'t dull it on the first skull.', 'Go on, then.', 'Bring it back in one piece.'],
-  intro: 'Harrow. I keep the forge. You keep bleeding on my good steel, and I keep fixing it.',
-  lines: ['Steel remembers every blow. So do I. Bring me whatever the deep has been chewing on.',
-    'Hot iron, cold ale and a customer who pays. That is the whole of my religion.',
-    'You swing like a man chopping onions. Hand it here before you lose a finger.',
-    'This forge has not gone out in forty winters. Neither has my temper.',
-    'Found something that glows? Let me hit it until it glows properly.',
-    'If it cracked, I can mend it. If it bit you, I can make it sharper.',
-    'Mind where you stand. The last fellow who stood there still has no eyebrows.'],
-  extra: (n, h) => h && h.maxDepth >= 5 ? 'Depth ' + h.maxDepth + ', is it? Then you need better than tin. Let me see that blade.' : null
+  hi: [TX('town.harrow.hi_1'), TX('town.harrow.hi_2'), TX('town.harrow.hi_3'), TX('town.harrow.hi_4')],
+  bye: [TX('town.harrow.bye_1'), TX('town.harrow.bye_2'), TX('town.harrow.bye_3')],
+  intro: TX('town.harrow.intro'),
+  lines: [TX('town.harrow.line_1'), TX('town.harrow.line_2'), TX('town.harrow.line_3'), TX('town.harrow.line_4'), TX('town.harrow.line_5'), TX('town.harrow.line_6'), TX('town.harrow.line_7')],
+  extra: (n, h) => h && h.maxDepth >= 5 ? TX('town.harrow.depth', { depth: NUM(h.maxDepth) }) : null
 });
 function harrowBeard(g, rig, ox, oy, view, n) {
   // a big ginger beard and moustache, painted over the jaw when the face is toward the camera
@@ -1111,7 +1111,7 @@ function drawBook(g, r, x, y, z, open, flip, alpha, t) {
   });
 }
 townNPC('seren', {
-  name: 'SEREN', title: 'Mystic', service: 'mystic', at: SEREN_AT, facing: Math.PI / 4, talkR: 34, voice: 1.5, greetPose: null,
+  name: CAPS(TX('town.seren.name')), title: TX('town.seren.title'), service: 'mystic', at: SEREN_AT, facing: Math.PI / 4, talkR: 34, voice: 1.5, greetPose: null,
   rig: { build: 'heroic', size: 1, weapon: 'staff', outfit: 'robe', sleeves: 'long', hair: 'long', hat: { style: 'pointed', color: '#3a2a6e' }, cape: { len: 5, width: 5, seg: 2.2 }, face: { eyes: 'big', bangs: .55 },
     colors: { skin: '#f2d8cc', hair: '#e4e2f2', cloth: '#4a3a8a', trim: '#e8c860', belt: '#e8c860', pants: '#3a2e6a', boot: '#2a2040', cape: '#2a2058', capeIn: '#8a6ae0', staff: '#5a3a2a', orb: '#b890ff', eye: '#3a2a6a', iris: '#8a5ad8' } },
   hover: n => n.hov === undefined ? 7 : n.hov,
@@ -1158,17 +1158,11 @@ townNPC('seren', {
     L.add(n.x, n.y, n.z + 14, 44 + (n.flash || 0) * 90 + q.n * 4, .35 + (n.flash || 0) * 1 + (q.glow || 0) * .25, { color: '#b890ff' });
     glowAt(r, n.x, n.y, n.z + 14, 13, .35 + (q.glow || 0) * .5, '#c8a0ff');
   },
-  hi: ['The stars whisper...', 'Ah. You again.', 'Hmm. Curious.', 'Mind the candles, dear.'],
-  bye: ['The stars will be watching.', 'Go gently, dear.', 'Come back stranger.'],
-  intro: 'I am Seren. I read the stars, the stones and, on slow evenings, other people\'s letters.',
-  lines: ['The stars are loud tonight. They say you should buy something. I did not argue with them.',
-    'Every stone you carry up from the deep hums a little song. Let me listen to yours.',
-    'I read your fortune in the tea leaves. It said "more tea". The leaves are rarely wrong.',
-    'Magic is only patience that learned to glow.',
-    'Hold still. There is a thread of fate on your shoulder... no. It is lint.',
-    'The deep dreams of the surface, you know. Try not to wake it too rudely.',
-    'Bring me the strange things. The stranger, the sweeter.'],
-  extra: (n, h) => h && h.level >= 5 ? 'Level ' + h.level + '. Your aura has grown a whole shade brighter. It suits you.' : null
+  hi: [TX('town.seren.hi_1'), TX('town.seren.hi_2'), TX('town.seren.hi_3'), TX('town.seren.hi_4')],
+  bye: [TX('town.seren.bye_1'), TX('town.seren.bye_2'), TX('town.seren.bye_3')],
+  intro: TX('town.seren.intro'),
+  lines: [TX('town.seren.line_1'), TX('town.seren.line_2'), TX('town.seren.line_3'), TX('town.seren.line_4'), TX('town.seren.line_5'), TX('town.seren.line_6'), TX('town.seren.line_7')],
+  extra: (n, h) => h && h.level >= 5 ? TX('town.seren.level', { level: NUM(h.level) }) : null
 });
 const bookAt = n => [n.x + Math.cos(n.facing) * 8, n.y + Math.sin(n.facing) * 8];
 
@@ -1214,7 +1208,7 @@ function cobbServe(n, dt, rs, h) {
   if (cue(n, n.svT % .55, .45, 'svc' + k)) { tsfx(TWN_SFX.tink, n.x, n.y, { pitch: 1 + (k % 3) * .12 }); n.rig.kick(1.2); }
 }
 townNPC('cobb', {
-  name: 'COBB', title: 'Merchant', service: 'vendor', at: COBB_AT, facing: Math.PI / 2 - .3, talkR: 40, voice: 1.2, greetPose: 'hips',
+  name: CAPS(TX('town.cobb.name')), title: TX('town.cobb.title'), service: 'vendor', at: COBB_AT, facing: Math.PI / 2 - .3, talkR: 40, voice: 1.2, greetPose: 'hips',
   rig: { size: .95, weapon: null, outfit: 'coat', sleeves: 'long', hair: 'short', hat: { style: 'cap', color: '#b8402a' }, face: { eyes: 'big', bangs: .8 },
     colors: { skin: '#f0c49a', hair: '#6a3a1e', cloth: '#3a6a4a', coat: '#3a6a4a', trim: '#e8c860', pants: '#5a4030', boot: '#3a2a1a', belt: '#e8c860', eye: '#2a2a3a', iris: '#4a6a3a' } },
   items: () => [{ kind: 'coins', flip: -1 }],
@@ -1247,19 +1241,13 @@ townNPC('cobb', {
       tick: (n, u) => { if (cue(n, u, .45)) { ED.L.broomHeld = false; n.items = []; } } },
     { d: 2.6, go: COBB_AT, sp: 22, face: (n, u) => Math.PI / 2 - .3 + Math.sin(u * TAU) * .7, turn: 4, rig: { pose: 'hips', expr: 'smile' } }   // survey the plaza
   ],
-  bye: ['Pleasure doing business!', 'Come back soon!', 'Mind the change!', 'Tell your friends!'],
-  hi: ['Welcome, welcome!', 'Customer!', 'Ooh, shiny boots!', 'Back again? Excellent!'],
-  intro: 'Cobb\'s Goods, and I am Cobb! Honest trade since... this morning. But honestly!',
-  lines: ['Welcome, welcome! Everything is on sale, and the sale is also on sale.',
-    'Potions, rope, bandages and a very nice hat. Nobody ever buys the hat. Nobody.',
-    'You look like someone who needs more bags. Everybody who goes down there needs more bags.',
-    'I buy junk, I sell treasure, and some days I forget which pile is which.',
-    'Gold spends the same down there as up here. That is to say, not at all. Spend it here!',
-    'My prices are fair! Fair as in fairly high, but fair!',
-    'If a monster offers you a better deal, it is a trap. Probably. Come back and tell me.'],
-  extra: (n, h) => h && h.gold > 500 ? 'Is that ' + fmt(Math.floor(h.gold)) + ' gold I hear jingling? Music to my ears. Pure music.' : null
+  bye: [TX('town.cobb.bye_1'), TX('town.cobb.bye_2'), TX('town.cobb.bye_3'), TX('town.cobb.bye_4')],
+  hi: [TX('town.cobb.hi_1'), TX('town.cobb.hi_2'), TX('town.cobb.hi_3'), TX('town.cobb.hi_4')],
+  intro: TX('town.cobb.intro'),
+  lines: [TX('town.cobb.line_1'), TX('town.cobb.line_2'), TX('town.cobb.line_3'), TX('town.cobb.line_4'), TX('town.cobb.line_5'), TX('town.cobb.line_6'), TX('town.cobb.line_7')],
+  extra: (n, h) => h && h.gold > 500 ? TX('town.cobb.gold', { gold: fmt(Math.floor(h.gold)) }) : null
 });
-const COBB_CALLS = ['Potions! Fresh potions!', 'Bargains, delver!', 'Rope! Never too much rope!', 'Best prices in Emberhold!', 'Only prices in Emberhold!', 'Psst! Shiny things!'];
+const COBB_CALLS = [TX('town.cobb.call_1'), TX('town.cobb.call_2'), TX('town.cobb.call_3'), TX('town.cobb.call_4'), TX('town.cobb.call_5'), TX('town.cobb.call_6')];
 
 /* =============================================================================
  * ILSA, the waykeeper: stands guard by the waystone with her lantern raised, walks a slow round to look toward the
@@ -1283,7 +1271,7 @@ function ilsaCirclet(g, rig, ox, oy, view, n) {
   const gw = W(1.04, 0, .45); if (v.depth(gw[0], gw[1], gw[2]) > dc) { const q = S(gw), k = n.prayK || 0; px.disc(g, q[0], q[1], Math.max(1, rs * .3), '#2a8a8a'); px.dot(g, q[0], q[1], k > .4 ? '#ffffff' : '#8ff0e0'); }
 }
 townNPC('ilsa', {
-  name: 'ILSA', title: 'Waykeeper', service: 'waystone', at: ILSA_AT, facing: Math.PI / 2, talkR: 30, voice: .9, greetPose: null,
+  name: CAPS(TX('town.ilsa.name')), title: TX('town.ilsa.title'), service: 'waystone', at: ILSA_AT, facing: Math.PI / 2, talkR: 30, voice: .9, greetPose: null,
   face: ilsaCirclet,
   rig: { build: 'heroic', size: 1.02, weapon: 'sword', bladeLen: 12, armor: true, outfit: 'tunic', hair: 'ponytail', cape: { len: 7, width: 6, seg: 2.5 }, face: { bangs: .45 },
     colors: { cloth: '#3a5a8a', cape: '#2a3a6a', capeIn: '#1a2440', hair: '#c8a060', trim: '#e8c860', skin: '#e8c0a0', pants: '#2e3448', boot: '#3a3040', belt: '#6a4a2a', metal: '#c8d4e4', metalDk: '#6a7a90', hilt: '#e8c860', eye: '#2a2a3a', iris: '#3a6aa8' } },
@@ -1314,16 +1302,11 @@ townNPC('ilsa', {
     if (n.lanternDown) { const [x, y] = n.lanternDown; r.queue(x, y, 0, g => { const [lx, ly] = r.w(x, y, 3), s = r.view.scale; px.rect(g, lx - 2.2 * s, ly - 3 * s, 4.4 * s, 1.2 * s, '#2a2430'); px.rect(g, lx - 2 * s, ly - 1.8 * s, 4 * s, 4.4 * s, '#8ff0e0'); px.rect(g, lx - 1.2 * s, ly - 1.2 * s, 1.4 * s, 2.8 * s, '#f0fffc'); px.rect(g, lx - 2.2 * s, ly + 2.4 * s, 4.4 * s, 1.2 * s, '#2a2430'); }); glowAt(r, x, y, 3, 9, 1.1, '#8ff0e0'); L.add(x, y, 4, 46, .7 * fl, { color: '#6fd6cc' }); }
     else if (n.items.length) { const p = rigWorld(n.rig, n.rig.J.handL); glowAt(r, p[0], p[1], p[2] - 4, 9, 1.1, '#8ff0e0'); L.add(p[0], p[1], p[2], 52, .65 * fl, { color: '#6fd6cc' }); }
   },
-  hi: ['Light keep you.', 'Welcome home.', 'The stone is warm tonight.'],
-  bye: ['Come home safe.', 'The stone will remember.', 'Light keep you.'],
-  intro: 'Ilsa, keeper of the waystone. I keep the light; you keep coming back. That is our bargain.',
-  lines: ['The waystone remembers every depth you reach. Step close to it when you are ready to go down.',
-    'The stone hums lower at every fifth depth. It knows what waits there.',
-    'Down there the dark rebuilds itself behind you. Up here, we keep the lamps lit.',
-    'Pray? No. I only listen. The stone does most of the talking.',
-    'Come home whenever you need to. The waystone always knows the way back.',
-    'Every lamp in Emberhold is lit from this stone. Mind you do not let it go out.'],
-  extra: (n, h) => h && h.maxDepth > 1 ? 'The stone remembers depth ' + h.maxDepth + '. It will take you there, or anywhere it has kept for you.' : null
+  hi: [TX('town.ilsa.hi_1'), TX('town.ilsa.hi_2'), TX('town.ilsa.hi_3')],
+  bye: [TX('town.ilsa.bye_1'), TX('town.ilsa.bye_2'), TX('town.ilsa.bye_3')],
+  intro: TX('town.ilsa.intro'),
+  lines: [TX('town.ilsa.line_1'), TX('town.ilsa.line_2'), TX('town.ilsa.line_3'), TX('town.ilsa.line_4'), TX('town.ilsa.line_5'), TX('town.ilsa.line_6')],
+  extra: (n, h) => h && h.maxDepth > 1 ? TX('town.ilsa.depth', { depth: NUM(h.maxDepth) }) : null
 });
 
 /* =============================================================================
@@ -1369,7 +1352,7 @@ function chickenThing() {
   return c;
 }
 townNPC('pip', {
-  name: 'PIP', title: 'Troublemaker', at: [330, 360], facing: 0, talkR: 26, voice: 1.8, greetPose: 'cheer',
+  name: CAPS(TX('town.pip.name')), title: TX('town.pip.title'), at: [330, 360], facing: 0, talkR: 26, voice: 1.8, greetPose: 'cheer',
   rig: { size: .78, weapon: null, outfit: 'tunic', hair: 'spiky', face: { eyes: 'big', bangs: 1 }, colors: { skin: '#f4c8a0', hair: '#8a4a22', cloth: '#e8a83a', trim: '#fff0c0', pants: '#4a5a8a', boot: '#6a4a2a', belt: '#6a3a1e', eye: '#2a2a3a', iris: '#3a7a4a' } },
   talk: ['cheer', null, 'hips', null],
   work(n, dt, rs) {
@@ -1399,19 +1382,14 @@ townNPC('pip', {
     }
     rs.z = n.z;
   },
-  hi: ['Did you see that?!', 'Hi hi hi!', 'Wanna help?', 'She\'s SO fast!'],
-  intro: 'I\'m Pip! That\'s Duchess. She\'s the fastest chicken in the whole world. I\'m second fastest.',
-  lines: ['I almost caught her! Almost! She cheats, you know. She has wings.',
-    'When I grow up I\'m going down the waystone too! Mum says no. Mum says no to everything.',
-    'Did you fight a monster? Was it THIS big? Was it BIGGER?',
-    'Harrow says if I touch the anvil again he\'ll turn me into a horseshoe.',
-    'Watch this! ...she ran away. Watch again later!',
-    'Seren gave me a crystal once. Then she took it back. She said it was hers. It was.'],
-  extra: (n, h) => h && h.maxDepth >= 3 ? 'Depth ' + h.maxDepth + '?! That\'s like... ' + h.maxDepth + ' whole depths!' : null
+  hi: [TX('town.pip.hi_1'), TX('town.pip.hi_2'), TX('town.pip.hi_3'), TX('town.pip.hi_4')],
+  intro: TX('town.pip.intro'),
+  lines: [TX('town.pip.line_1'), TX('town.pip.line_2'), TX('town.pip.line_3'), TX('town.pip.line_4'), TX('town.pip.line_5'), TX('town.pip.line_6')],
+  extra: (n, h) => h && h.maxDepth >= 3 ? TX('town.pip.depth', { depth: NUM(h.maxDepth), count: h.maxDepth }) : null   // (count: the depth picks the plural form; it shows as {depth}, never grouped)
 });
 /** push a free-roaming NPC out of the town's solid things (but not out of its own body) */
 function pushOut(n) { for (const t of ED.L.things) if (t.solid && !t.dead && t.n !== n) { const dx = n.x - t.x, dy = n.y - t.y, d = Math.hypot(dx, dy), m = n.r + t.r; if (d < m && d > .001) { n.x = t.x + dx / d * m; n.y = t.y + dy / d * m; } } }
-const PIP_SAYS = ['Hee hee!', 'Almost!', 'Come back, Duchess!', 'So close!', 'Wait up!'];
+const PIP_SAYS = [TX('town.pip.say_1'), TX('town.pip.say_2'), TX('town.pip.say_3'), TX('town.pip.say_4'), TX('town.pip.say_5')];
 
 /* =============================================================================
  * BRAM, the night watch: a stocky guard in a brick-red gambeson and an iron kettle hat, a walrus moustache, a halberd
@@ -1431,7 +1409,7 @@ const bramBeat = {
     tick: (n, u) => { n.grounded = u > .08 && u < .82; if (cue(n, u, .12)) { const b = rigWorld(n.rig, [n.rig.J.handR[0], n.rig.J.handR[1], 0]); P.dust(b[0], b[1], 0, 4, { speed: 22 }); tsfx('thud', n.x, n.y, { vol: .35, pitch: 1.3 }); n.rig.kick(-2); } },
     exit: n => { n.grounded = false; } },
   yawn: { d: 2.4, rig: (n, u) => ({ pose: u > .1 && u < .7 ? 'cheer' : null, expr: u > .15 && u < .6 ? 'shout' : null }), ik: (n, u) => u > .08 && u < .75 ? null : bramCarry(n),   // a stretch, arms, lantern and halberd high
-    tick: (n, u) => { if (cue(n, u, .15)) { tsfx(TWN_SFX.yawn, n.x, n.y); if (n.bubbleCd <= 0) { say(n, '*yawn*', 1.6); n.bubbleCd = 4; } } } }
+    tick: (n, u) => { if (cue(n, u, .15)) { tsfx(TWN_SFX.yawn, n.x, n.y); if (n.bubbleCd <= 0) { say(n, TX('town.bram.yawn'), 1.6); n.bubbleCd = 4; } } } }
 };
 /** his kettle hat (a wide iron brim, a riveted dome with a ridge) and a walrus moustache, painted over the head */
 function bramKettle(g, rig, ox, oy, view, n) {
@@ -1452,7 +1430,7 @@ function bramKettle(g, rig, ox, oy, view, n) {
   for (const a of [.6, -.6]) { const w = W(Math.cos(a) * .8, Math.sin(a) * .8, .72); if (D(w) > dc) { const q = S(w); px.dot(g, q[0], q[1], mt.hi); } }   // rivets
 }
 townNPC('bram', {
-  name: 'BRAM', title: 'Night Watch', at: BRAM_ROUTE[0], facing: 0, talkR: 30, voice: .8, greetPose: null,
+  name: CAPS(TX('town.bram.name')), title: TX('town.bram.title'), at: BRAM_ROUTE[0], facing: 0, talkR: 30, voice: .8, greetPose: null,
   rig: { build: 'bulky', size: 1.04, weapon: null, outfit: 'coat', sleeves: 'long', hair: 'short', face: { bangs: 0 },
     colors: { cloth: '#6a2a24', coat: '#8a3a2a', trim: '#d8b048', skin: '#d8a888', hair: '#5a3a24', pants: '#3e3a44', boot: '#2e2626', belt: '#3a2618', glove: '#6a4a30', eye: '#1a1a24' } },
   items: () => [{ kind: 'halberd', hand: 'R', ground: 0 }, { kind: 'lantern', hand: 'L', color: '#ffd070' }],
@@ -1464,15 +1442,9 @@ townNPC('bram', {
     const t = game.time, fl = .9 + .1 * Math.sin(t * 8) * Math.sin(t * 2.9), p = rigWorld(n.rig, n.rig.J.handL);
     glowAt(r, p[0], p[1], p[2] - 4, 9, 1.1, '#ffd070'); L.add(p[0], p[1], p[2], 64, .8 * fl, { color: '#ffb050' });
   },
-  hi: ['All quiet.', 'Evening.', 'Move along. Or don\'t.'],
-  intro: 'Bram, night watch. I walk the wall. The wall does not walk anywhere, so somebody has to.',
-  lines: ['Quiet night. Good. I like quiet. Quiet does not bite.',
-    'Walls keep things out. The deep is under us. I try not to think about that.',
-    'Sixteen laps of the wall a night. I counted once. Then I stopped counting.',
-    'If anything crawls up out of the waystone, I am to shout very loudly. I have been practising.',
-    'The lamps stay lit until dawn. That is the whole rule of Emberhold.',
-    'This halberd was my father\'s. He never used it either. Proud tradition.',
-    'You could help with the rounds, you know. No? Figured.']
+  hi: [TX('town.bram.hi_1'), TX('town.bram.hi_2'), TX('town.bram.hi_3')],
+  intro: TX('town.bram.intro'),
+  lines: [TX('town.bram.line_1'), TX('town.bram.line_2'), TX('town.bram.line_3'), TX('town.bram.line_4'), TX('town.bram.line_5'), TX('town.bram.line_6'), TX('town.bram.line_7')]
 });
 
 /* =============================================================================
@@ -1487,7 +1459,7 @@ function spawnNote(n, big) {
   const h = ED.hero; if (h && Math.hypot(h.x - n.x, h.y - n.y) < 150) tsfx(TWN_SFX.pluck, n.x, n.y, { vol: .6, pitch: [1, 1.125, 1.26, 1.5, 1.68, 2][Math.floor(Math.random() * 6)] });
 }
 townNPC('finch', {
-  name: 'FINCH', title: 'Bard', at: FINCH_AT, facing: Math.PI / 4, talkR: 30, voice: 1.3, greetPose: null,
+  name: CAPS(TX('town.finch.name')), title: TX('town.finch.title'), at: FINCH_AT, facing: Math.PI / 4, talkR: 30, voice: 1.3, greetPose: null,
   rig: { size: 1, weapon: null, outfit: 'tunic', sleeves: 'long', hair: 'ponytail', hat: { style: 'pointed', color: '#3a7a4a' }, face: { eyes: 'big', bangs: .6 },
     colors: { skin: '#f0c8a8', hair: '#8a4a2a', cloth: '#c8543a', trim: '#f0d070', pants: '#3a3a5a', boot: '#5a3a24', belt: '#f0d070', eye: '#2a2030', iris: '#6a4a2a' } },
   items: () => [{ kind: 'lute', hand: 'R', body: LUTE_B, neck: LUTE_N, rel: 'sh', color: '#c8883a' }],
@@ -1507,14 +1479,9 @@ townNPC('finch', {
   after(n, r) {
     for (const o of n.notes || []) r.queue(o.x, o.y, 0, g => { const [sx, sy] = r.w(o.x, o.y, o.z), u = o.t / o.max; px.blend(g, u < .15 ? u / .15 : 1 - Math.max(0, (u - .6) / .4), 'normal', () => E.font.text(g, '♪', Math.round(sx), Math.round(sy), o.c, { align: 'center', outline: '#2a1a2a', scale: o.big && r.view.scale > 1.6 ? 2 : 1 })); });
   },
-  hi: ['A request?', 'La la laaa!', 'Encore? Already?'],
-  intro: 'Finch, minstrel of Emberhold! Also its only minstrel, which makes me the best one.',
-  lines: ['A song for the delver! Ahem: "Down he went, and down some more..." I am still working on the rhymes.',
-    'Every depth deserves a ballad. Tell me yours, and please bring back a good ending.',
-    'The tavern pays me in stew. The stew pays me in regret.',
-    'Music keeps the lamps warm. That is science.',
-    'I only know four chords. The trick is playing them with feeling.',
-    'Should you perish gloriously, I shall write you something in a minor key. You are welcome.']
+  hi: [TX('town.finch.hi_1'), TX('town.finch.hi_2'), TX('town.finch.hi_3')],
+  intro: TX('town.finch.intro'),
+  lines: [TX('town.finch.line_1'), TX('town.finch.line_2'), TX('town.finch.line_3'), TX('town.finch.line_4'), TX('town.finch.line_5'), TX('town.finch.line_6')]
 });
 
 /** the cat asleep: a curled loaf with tabby stripes, the tail wrapped round the front, head tucked; awake, the head lifts
@@ -1539,12 +1506,12 @@ const CAT = { dk: '#8a5028', base: '#e8a050', lt: '#ffd8a0', spec: '#fff0e0', pu
 function catThing(x, y) {
   const b = new E.Blob({ R: 4, colors: CAT, ears: 'cat', tail: true, mouth: true });
   return { kind: 'cat', x, y, z: 0, vz: 0, r: 4, hittable: true, keep: true, rig: b, home: [x, y], awake: 0, zzz: 0, run: 0, face: Math.PI * .75,
-    onHit() { if (this.run > 0) return; this.run = 1.2; this.vz = 90; const a = Math.random() * TAU; this.vx = Math.cos(a) * 70; this.vy = Math.sin(a) * 70; b.kick(-6); tsfx(TWN_SFX.catHiss, this.x, this.y); P.bits(this.x, this.y, 5, 4, ['#e8a050', '#ffd8a0']); this.bub = { t: 1.2, s: 'HSSS!' }; },
+    onHit() { if (this.run > 0) return; this.run = 1.2; this.vz = 90; const a = Math.random() * TAU; this.vx = Math.cos(a) * 70; this.vy = Math.sin(a) * 70; b.kick(-6); tsfx(TWN_SFX.catHiss, this.x, this.y); P.bits(this.x, this.y, 5, 4, ['#e8a050', '#ffd8a0']); this.bub = { t: 1.2, s: TX('town.cat.hiss') }; },
     update(dt) {
       const h = ED.hero, d = h ? Math.hypot(h.x - this.x, h.y - this.y) : 999;
       if (this.bub && (this.bub.t -= dt) <= 0) this.bub = null;
       if (this.run > 0) { this.run -= dt; this.x += this.vx * dt; this.y += this.vy * dt; this.vx *= .96; this.vy *= .96; collideUnit(this); this.face = Math.atan2(this.vy, this.vx); if (this.run <= 0) { this.home = [this.x, this.y]; } }
-      else { const wake = d < 30 ? 1 : 0; if (wake && this.awake < .5 && !this.bub) { this.bub = { t: 1.3, s: 'mrrp?' }; tsfx(TWN_SFX.meow, this.x, this.y); } this.awake = approach(this.awake, wake, dt * (wake ? 3 : .4)); }
+      else { const wake = d < 30 ? 1 : 0; if (wake && this.awake < .5 && !this.bub) { this.bub = { t: 1.3, s: TX('town.cat.mrrp') }; tsfx(TWN_SFX.meow, this.x, this.y); } this.awake = approach(this.awake, wake, dt * (wake ? 3 : .4)); }
       this.vz -= 400 * dt; this.z = Math.max(0, this.z + this.vz * dt); if (this.z <= 0) this.vz = 0;
       this.zzz -= dt; if (this.awake < .2 && this.run <= 0 && this.zzz <= 0) { this.zzz = 1.6; (this.zs = this.zs || []).push({ t: 0 }); }
       if (this.zs) for (let i = this.zs.length - 1; i >= 0; i--) if ((this.zs[i].t += dt) > 2) this.zs.splice(i, 1);
@@ -1567,18 +1534,18 @@ function catThing(x, y) {
  * ============================================================================= */
 function buildTown(o = {}) {
   const M = MAP || buildMap();
-  const Lv = { kind: 'town', name: 'Emberhold', where: 'the last lit town', depth: 0, w: TW, h: TH, cells: M.cells, tags: M.tags, map: M.map, flow: M.flow, things: [], props: [], torches: [], npcs: [], mechs: [], hue: 0, t: 0,
+  const Lv = { kind: 'town', name: 'Emberhold' /* not words */, where: TX('town.where'), depth: 0, w: TW, h: TH, cells: M.cells, tags: M.tags, map: M.map, flow: M.flow, things: [], props: [], torches: [], npcs: [], mechs: [], hue: 0, t: 0,
     runes: [{ x: WS.x, y: WS.y, r: 44 }], rooms: [{ x: 17, y: 13, w: 15, h: 15, cx: 24.5, cy: 20.5 }, { x: 34, y: 13, w: 10, h: 12, cx: 39, cy: 19 }, { x: 16, y: 29, w: 18, h: 7, cx: 25, cy: 32 }],
     seen: new Uint8Array(TW * TH).fill(1), ambient: .22, music: 'town',
     sky: ['#140f2c', '#241a44', '#3e2656', '#6a3458', '#a4505a', '#d8805c'] };
   Lv.waystone = { x: WS.x, y: WS.y }; Lv.portalSpot = { x: WS.x - 54, y: WS.y + 4 }; Lv.start = { x: WS.x, y: WS.y + 36 }; Lv.emberhold = true;
   // where the Lantern Quarter lies (for its routes and its tests): the old town's width, the archway, the lane, the square, its houses' doors
   Lv.quarter = { oldW: OLD_W, arch: { cx: ARCH.cx, cy: ARCH.cy.slice(), x: ARCH.x, y0: ARCH.y0, y1: ARCH.y1 }, lane: { p: LANE.p.map(p => p.slice()), w: LANE.w }, square: Object.assign({}, QSQ),
-    houses: HOUSES.filter(Hs => Hs.name).map(Hs => ({ id: Hs.id, name: Hs.name, x0: Hs.x0, y0: Hs.y0, x1: Hs.x1, y1: Hs.y1, door: Object.assign({}, Hs.door) })) };
+    houses: HOUSES.filter(Hs => Hs.room).map(Hs => ({ id: Hs.id, x0: Hs.x0, y0: Hs.y0, x1: Hs.x1, y1: Hs.y1, door: Object.assign({}, Hs.door) })) };
   Lv.randomFloor = (R, o) => randomFloor(Lv, R, o);
   for (const Hs of HOUSES) { if (!Hs.planes) houseParts(Hs); Hs.smoke.length = 0; addThing(Lv, houseThing(Hs)); }
   // back out of a house of the quarter (o.arrive 'door', o.from its id): on its step, facing out (townScene.enter turns him)
-  const out = o.arrive === 'door' && HOUSES.find(Hs => Hs.id === o.from && Hs.name);
+  const out = o.arrive === 'door' && HOUSES.find(Hs => Hs.id === o.from && Hs.room);
   if (out) { const D = out.door, n = FN[D.face], p = onFace(out, D.face, D.at, 0, 22); Lv.start = { x: p[0], y: p[1], facing: Math.atan2(n[1], n[0]) }; }   // (a pace past its use: no prompt to step straight back in)
   if (o.arrive === 'quarter') Lv.start = { x: ARCH.x - 24, y: (ARCH.y0 + ARCH.y1) / 2, facing: 0 };   // (#quarter: in the archway's mouth on the town's side, facing up the lane)
   addThing(Lv, waystoneThing()); addThing(Lv, towerThing()); Lv.drawWaystone = true;
@@ -1812,10 +1779,10 @@ function dressOutskirts(Lv) {
   const T = Lv.things, add = t => { T.push(t); t.dead = false; return t; };
   for (let y = OMH + 26; y < OMH + 150; y += 20) for (const sd of [-1, 1]) { const x = roadX(y) + sd * 20; add(piece('post', x, y, 0, (r, g) => { obox(r, g, x, y, 0, 7, .8, .8, 0, '#6a4a2e', '#4a3220'); if (y + 20 < OMH + 150) line3(r, g, [x, y, 5.5], [roadX(y + 20) + sd * 20, y + 20, 5.5], '#5a3a24', zw(r)); })); }
   for (const [x, y, a] of [[300, 700, .2], [318, 712, -.4], [520, 690, .5], [236, 742, .1], [604, 748, -.2]]) add(hay(x, y, a));
-  const sgx = roadX(704) + 24; add(piece('waysign', sgx, 704, 0, (r, g) => {   // EMBERHOLD, on a post by the road
+  const sgx = roadX(704) + 24; add(piece('waysign', sgx, 704, 0, (r, g) => {   // EMBERHOLD, on a post by the road (the town's name, as written: the art's)
     obox(r, g, sgx, 704, 0, 24, 1.1, 1.1, 0, '#7a5232', '#5a3a22'); const P0 = (dx, z) => [sgx + dx, 705, z];
     quad(r, g, [P0(-12, 15), P0(12, 15), P0(12, 21), P0(-12, 21)], '#5a3820'); quad(r, g, [P0(-11, 15.7), P0(11, 15.7), P0(11, 20.3), P0(-11, 20.3)], '#9a6a3e');
-    const q = W3(r, P0(0, 18)); E.font.text(g, 'EMBERHOLD', Math.round(q[0]), Math.round(q[1]) - 2, '#3a2010', { align: 'center', font: 'tiny', outline: false });
+    const q = W3(r, P0(0, 18)); E.font.text(g, 'EMBERHOLD' /* not words */, Math.round(q[0]), Math.round(q[1]) - 2, '#3a2010', { align: 'center', font: 'tiny', outline: false });
   }));
   add(lampThing(360, 668));
   for (let i = 0; i < 18; i++) pineAt(Lv, 20 + i * 62 + hs(i, 21) * 30, OMH + 104 + hs(i, 22) * 60, 1.4 + hs(i, 23) * .7, i % 3 ? '#1e3c34' : '#24463a');
@@ -1880,7 +1847,7 @@ function boardThing(x, y) {
         for (let k = 1; k < 3; k++) line3(r, g, P(-W - 3, z1 + 7.5 + k * 1.15, 3.2 - k * 1.07), P(W + 3, z1 + 7.5 + k * 1.15, 3.2 - k * 1.07), rt.deep);
         line3(r, g, P(-W - 3, z1 + 11.1, 0), P(W + 3, z1 + 11.1, 0), rt.lt, zw(r));
         if (front) {   // NOTICES on a little board nailed under the eaves (the town's sign style: square to the screen, the lettering the tiny font)
-          const tf = { align: 'center', font: 'tiny', outline: false }, NT = E.t('quarter.sign.notices', null, 'Notices').toUpperCase(), tw = E.font.width(NT, tf), hq = W3(r, P(0, z1 + 2.4, .3)), hw = Math.round(tw / 2) + 2, top = Math.round(hq[1]) - 4;
+          const tf = { align: 'center', font: 'tiny', outline: false }, NT = CAPS(E.t('quarter.sign.notices')), tw = E.font.width(NT, tf), hq = W3(r, P(0, z1 + 2.4, .3)), hw = Math.round(tw / 2) + 2, top = Math.round(hq[1]) - 4;
           px.rect(g, hq[0] - hw - 1, top - 1, hw * 2 + 2, 9, '#2a1a10'); px.rect(g, hq[0] - hw, top, hw * 2, 7, '#6a4428'); px.rect(g, hq[0] - hw, top, hw * 2, 1, '#8a5e38');
           E.font.text(g, NT, Math.round(hq[0]), top + 1, '#f0d890', tf);
         }
@@ -1892,8 +1859,8 @@ function boardThing(x, y) {
 function nameSign(r, g, Hs, colour) {
   const D = Hs.door, f = D.face, n = FN[f], [x, y] = onFace(Hs, f, D.at, 0, 0), z = Hs.h - 6, t = game.time, sw = Math.sin(t * 1.7 + x) * .7, bx = x + n[0] * 7, by = y + n[1] * 7, s = r.view.scale;
   line3(r, g, [x, y, z + 2], [bx + n[0], by + n[1], z + 2], '#2a2430', zw(r)); line3(r, g, [x, y, z - 3], [bx - n[0] * 2, by - n[1] * 2, z + 2], '#2a2430');
-  // (its words a line of the quarter's, quarter.sign.<id>, wrapped two lines to a board as narrow as HALL OF / THE ROAD)
-  const tf = { align: 'center', font: 'tiny', outline: false }, L0 = E.font.wrap(E.t('quarter.sign.' + Hs.id, null, Hs.sign).toUpperCase(), 36, tf), lh = 6, tw = Math.max(...L0.map(l => E.font.width(l, tf)));
+  // (its words a line of the quarter's, quarter.sign.<id>, in capitals, wrapped two lines to a board as narrow as HALL OF / THE ROAD)
+  const tf = { align: 'center', font: 'tiny', outline: false }, L0 = E.font.wrap(CAPS(E.t('quarter.sign.' + Hs.id)), 36, tf), lh = 6, tw = Math.max(...L0.map(l => E.font.width(l, tf)));
   const [ax, ay] = r.w(bx, by, z + 2), [cx, cy] = r.w(bx + n[1] * sw, by - n[0] * sw, z - 4), W = Math.round(Math.max(tw / 2 + 3, 8 * s)), H = Math.round(Math.max(L0.length * lh / 2 + 2, 3.2 * s)), top = Math.round(cy - H * .4);
   const bt = E.tones(colour);
   px.line(g, ax - W * .55, ay, cx - W * .55, top, '#3a3440'); px.line(g, ax + W * .55, ay, cx + W * .55, top, '#3a3440');   // its chains
@@ -1916,7 +1883,7 @@ function planter(x, y, a, bloom) {
 function dressTown(Lv) {
   const T = Lv.things, add = t => { T.push(t); t.dead = false; return t; }, prop = (name, x, y, o = {}, z = 0) => Lv.props.push({ name, x, y, z, o });
   add(forgeThing()); add(Lv.bellows = bellowsThing()); add(anvilThing()); add(Lv.quench = quenchThing()); add(stallThing()); add(wellThing());
-  const chest = add(stashThing()); Lv.uses = [{ x: chest.x, y: chest.y, r: 21, label: '{key:interact} Open the stash', verb: 'Stash', use: () => chest.use() }];   // the stash by Cobb's stall
+  const chest = add(stashThing()); Lv.uses = [{ x: chest.x, y: chest.y, r: 21, label: '{key:interact} ' + TX('town.use.stash'), verb: TX('town.verb.stash'), use: () => chest.use() }];   // the stash by Cobb's stall
   // the forge yard: a coal heap, a woodpile, a weapon rack, the smithy's sign
   add(piece('coal', 122, 334, 6, (r, g, x, y) => { const [cx, cy] = r.w(x, y, 0), s = r.view.scale; for (let i = 0; i < 14; i++) { const a = hs(i, 3) * TAU, d = hs(i, 5) * 6; px.disc(g, cx + Math.cos(a) * d * s, cy + Math.sin(a) * d * s * .5 - (6 - d) * s * .6, 2.2 * s, i % 4 ? '#2a2428' : '#4a4048'); } px.dot(g, cx - s, cy - 4 * s, '#8a8290'); }));
   add(piece('logs', 232, 318, 8, (r, g, x, y) => { for (let row = 0; row < 3; row++) for (let i = 0; i < 4 - row; i++) { const lx = x - 7 + i * 4.6 + row * 2.3, [cx, cy] = r.w(lx, y + 4, 3 + row * 4), s = r.view.scale; obox(r, g, lx, y, row * 4, row * 4 + 4, 2, 7, 0, null, '#7a5232', { edge: false }); px.disc(g, cx, cy, 2 * s, '#b08a5a'); px.dot(g, cx, cy, '#7a5a3a'); } }));
@@ -2000,12 +1967,12 @@ function dressQuarter(Lv, add, prop) {
   for (const [x, y] of [[780, 356], [780, 428], [826, 404], [842, 316], [904, 286], [848, 236], [836, 158], [912, 158]]) add(lampThing(x, y));   // either side of the archway, then up the lane and by the Board (clear of the camera's line to it)
   add(boardThing(870, 146)); for (const k of [-12.2, 12.2]) add({ kind: 'boardPost', x: 870 + k, y: 146, r: 1.6, solid: true, keep: true });   // (its posts: what a body bumps)
   add(bench(754, 172, 0));
-  for (const Hs of HOUSES) if (Hs.name) {
+  for (const Hs of HOUSES) if (Hs.room) {
     const D = Hs.door, p = onFace(Hs, D.face, D.at, 0, 6), museum = Hs.id === 'museum';   // (its use: at the step, within a pace)
     add(piece('sign', D.at, Hs.Y1 + 1.5, 0, (r, g) => nameSign(r, g, Hs, museum ? '#2c3e62' : '#6a3a22')));
     add(lanternThing(D.at + 16, Hs.Y1, Hs.h - 12, D.face));
     for (const k of [-18, 18]) add(planter(D.at + k, Hs.Y1 + 7, 0, k < 0 ? '#e87aa0' : museum ? '#c890ff' : '#f0d060'));
-    Lv.uses.push({ x: p[0], y: p[1], r: 14, label: '{key:interact} ' + E.t('quarter.use.enter_' + Hs.id, null, 'Enter ' + Hs.name), verb: E.t('quarter.verb.enter', null, 'Enter'), house: Hs.id, use: () => enterHouse(Hs) });
+    Lv.uses.push({ x: p[0], y: p[1], r: 14, label: '{key:interact} ' + E.t('quarter.use.enter_' + Hs.id), verb: E.t('quarter.verb.enter'), house: Hs.id, use: () => enterHouse(Hs) });
   }
   // the green: a few trees toward the front (as the old town's), bushes, flowers, tufts on the open grass
   for (const [x, y, sz, c] of [[836, 528, 1.15, '#3e7448'], [948, 452, 1.2, '#3a6e44'], [986, 598, 1.1, '#447a48'], [958, 322, 1.15, '#3e7244']]) add(treeThing(x, y, sz, c));
@@ -2034,6 +2001,6 @@ TOWN.build = buildTown;
  * houses by id (a room's door and size follow its house's), its people's step machine (npc: a townsperson's def;
  * person: one standing in a place; cue: a step's marks), and the Notice Board (board: its face inside the Workshop) */
 TOWN.kit = { U, FC, FN, rgb, hs, nz, W3, quad, line3, lerp3, zw, faces, glowAt, LIT, tone4, obox, cyl, frustum, crystal, flame, piece, shapePiece, recolor, turned,
-  barrel, crate, sack, table, stool, bench, planter, bushThing, lanternThing, candles, fireBowl, rugAt, snd: TWN_SFX, tsfx, house: id => HOUSES.find(Hs => Hs.id === id && Hs.name) || null,
+  barrel, crate, sack, table, stool, bench, planter, bushThing, lanternThing, candles, fireBowl, rugAt, snd: TWN_SFX, tsfx, house: id => HOUSES.find(Hs => Hs.id === id && Hs.room) || null,
   npc: townNPC, person: townsfolk, cue, board: boardThing };
 }

@@ -2,10 +2,13 @@
   "lines": {
     "quarter.museum": "The Hall of the Road",
     "quarter.workshop": "The Workshop",
+    "quarter.where.museum": "the Hall of the Road",
+    "quarter.where.workshop": "the Workshop",
     "quarter.history": "History",
     "quarter.sign.museum": "Hall of the Road",
     "quarter.sign.workshop": "Workshop",
     "quarter.sign.notices": "Notices",
+    "quarter.board.title": "The Notice Board",
     "quarter.sign.annex": "Annex",
     "quarter.sign.here": "You are here",
     "quarter.use.enter_museum": "Enter the Hall of the Road",
@@ -74,10 +77,13 @@
   "notes": {
     "quarter.museum": "The museum's name, a house in Emberhold's Lantern Quarter where each game on the road to Emberdeep stands as an exhibit (the panel's top line).",
     "quarter.workshop": "The other house's name: the labs and the starter kits, each a station, and the Notice Board of notes to try (the panel's top line).",
+    "quarter.where.museum": "Under the town's name on the HUD (the top left of the screen) while the hero is inside the museum or its annex: where the hero is. Lower case, as in a sentence: in Emberhold, the Hall of the Road.",
+    "quarter.where.workshop": "Under the town's name on the HUD (the top left of the screen) while the hero is inside the Workshop: where the hero is. Lower case, as in a sentence: in Emberhold, the Workshop.",
     "quarter.history": "In place of a section's name, and on its tag: an exhibit kept for history (the Waystone Hall, the old front door), with nothing to play.",
     "quarter.sign.museum": "The sign over the museum's door, in capitals, wrapped on a narrow board (as quarter.museum, shorter).",
     "quarter.sign.workshop": "The sign over the Workshop's door, in capitals, on a narrow board.",
     "quarter.sign.notices": "Lettered under the eaves of the Notice Board, where the notes to try are pinned; also the title of its list of notes.",
+    "quarter.board.title": "The Notice Board's own name, in the Workshop, where the notes to try are pinned: on its plaque in capitals as the hero nears it.",
     "quarter.sign.annex": "A small brass plate over an arch: the museum's second room, where the road goes on.",
     "quarter.sign.here": "A small brass plate under Emberdeep's exhibit, a window onto the town the player stands in.",
     "quarter.use.enter_museum": "What the use key does at the museum's door (the key's name goes before it).",
@@ -140,5 +146,5 @@
     "quarter.wren.nth_5": "In her story: the exhibit's place in the order (as in \"The fifth: Scarfrunner, ...\").",
     "quarter.wren.nth": "In her story, past the fifth exhibit: its number."
   },
-  "brief": "Lines with ids starting quarter. are Emberhold's Lantern Quarter: a museum (the Hall of the Road) where each game made on the road to Emberdeep stands as an exhibit, and a Workshop of the engine's labs and kits with a Notice Board of notes to try. Emberdeep, Emberhold, the Lantern Quarter, Ilsa and Wren are names, and my-3D2dge the engine's; versions (v0.1.0) stay as they are."
+  "brief": "Lines with ids starting quarter. are Emberhold's Lantern Quarter: a museum (the Hall of the Road) where each game made on the road to Emberdeep stands as an exhibit, and a Workshop of the engine's labs and kits with a Notice Board of notes to try. Emberdeep, Emberhold, Ilsa and Wren are names, and my-3D2dge the engine's; the Lantern Quarter, the Hall of the Road and the Workshop are named with ordinary words and translated; versions (v0.1.0) stay as they are."
 }

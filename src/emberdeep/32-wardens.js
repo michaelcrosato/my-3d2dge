@@ -11,7 +11,8 @@
  *            halved through a wall), and they come. Then it fights with its staff
  *   tithe    a Warden that never rang leaves gold and a magic item or better
  * Take one down from behind (E, 23-executions.js: archetype takedown: true) before it sees you. Speedrunners ring the
- * alarm on purpose: the level comes to them. Private names start with WDN_.
+ * alarm on purpose: the level comes to them. Its words are lines (32-wardens.lines.json; DESIGN.md, Words). Private
+ * names start with WDN_.
  * ============================================================================= */
 A.define('wdnBell', [{ wave: 'sine', freq: 988, dur: .7, vol: .2 }, { wave: 'sine', freq: 988 * 2.76, dur: .3, vol: .07 }, { wave: 'triangle', freq: 988 * 5.4, dur: .08, vol: .05 }]);
 A.define('wdnAlarm', [{ wave: 'sine', freq: 660, dur: 1.4, vol: .26, vib: [5, .04] }, { wave: 'sine', freq: 660 * 2.76, dur: .8, vol: .1 }, { wave: 'triangle', freq: 330, dur: 1.2, vol: .14 }, { wave: 'noise', freq: 4000, to: 900, dur: .2, vol: .12 }]);
@@ -23,7 +24,7 @@ const WDN_bad = (L0, x, y) => { const map = L0.map, cx = Math.floor(x / T16), cy
 /** its mind and its beat (made when it spawns): { mind, a, b (the far end, or null: it stands its ground), to, wait, ring, rung } */
 function WDN_state(m) { return m.ai.wd || (m.ai.wd = { mind: new E.Suspicion({ rise: 1.6, decay: .25, forget: 5 }), a: { x: m.x, y: m.y }, b: null, to: 'b', wait: 1 + Math.random(), ring: 0, rung: false, sweep: m.facing, st: 0 }); }
 
-def('archetypes', 'warden', { name: 'Warden', tags: ['undead', 'melee', 'sentry'], minDepth: 3, weight: 0, noPack: true, takedown: true,
+def('archetypes', 'warden', { name: TX('monster.warden.name'), tags: ['undead', 'melee', 'sentry'], minDepth: 3, weight: 0, noPack: true, takedown: true,
   hp: 34, dmg: 8, speed: 30, r: 5, xp: 24, head: 31, stance: 'ready',
   rig: { build: 'heroic', weapon: 'staff', outfit: 'robe', hood: true, sleeves: 'long', hunch: .12, eyeGlow: '#ffd060' },
   palettes: [
@@ -45,7 +46,7 @@ def('archetypes', 'warden', { name: 'Warden', tags: ['undead', 'melee', 'sentry'
     const d = m.level || ED.depth || 1, h = ED.hero;
     dropLoot('item', m.x, m.y, { item: makeItem({ ilvl: d + 1, rarity: Math.max(1, rollRarity(d, rnd, ((h && h.stats.magicFind) || 0) + TUNE.rarityBoost, .25)) }) });
     for (let i = 0; i < 2; i++) dropLoot('gold', m.x, m.y, { n: Math.max(1, Math.round((5 + rnd() * 8) * TUNE.goldDrop * SCALE.gold(d))) });
-    notify("THE WARDEN'S TITHE", '#ffd36a', 2);
+    notify(CAPS(TX('warden.tithe')), '#ffd36a', 2);
   } });
 
 /* ---------- its mind ---------- */
@@ -85,13 +86,13 @@ function WDN_said(m, st, was) {
   const z = (m.z || 0) + (m.head || 31) * (m.scale || 1) + 8;
   if (st === 'notice' && was === 'calm') { P.text(m.x, m.y, z, '?', '#ffd36a', { scale: 2 }); sfx('wdnSpot', { vol: .5 }); }
   else if (st === 'search' && was !== 'alert') P.text(m.x, m.y, z, '?', '#ff9a3a', { scale: 2 });
-  else if (st === 'alert') { P.text(m.x, m.y, z, '!', '#ff5a3a', { scale: 2 }); sfx('wdnSpot', { vol: .7, pitch: 1.4 }); if (ED.mode === 'level') tip('warden', "A WARDEN SAW YOU: STRIKE IT BEFORE IT RINGS  •  OUT OF ITS LIGHT, TAKE ONE DOWN FROM BEHIND (E)", '#ffd36a'); }
+  else if (st === 'alert') { P.text(m.x, m.y, z, '!', '#ff5a3a', { scale: 2 }); sfx('wdnSpot', { vol: .7, pitch: 1.4 }); if (ED.mode === 'level') tip('warden', () => CAPS(TXS('tip.warden.strike', 'tip.warden.behind')), '#ffd36a'); }
 }
 /** alert: stand, lift the lantern and ring. A stagger (or a stun) restarts the ring */
 function WDN_ring(m, W, dt) {
   AI.move(m, [0, 0], dt);
   const last = W.mind.last; if (last) AI.face(m, Math.atan2(last.y - m.y, last.x - m.x), dt, 4);
-  if (m.stunT > 0 || m.kbT > 0) { if (W.ring > .3) P.text(m.x, m.y, (m.z || 0) + (m.head || 31) + 8, 'SILENCED', '#c8c0d8'); W.ring = 0; return; }
+  if (m.stunT > 0 || m.kbT > 0) { if (W.ring > .3) P.text(m.x, m.y, (m.z || 0) + (m.head || 31) + 8, CAPS(TX('warden.silenced')), '#c8c0d8'); W.ring = 0; return; }
   W.ring += dt;
   m.rigState = { pose: 'cheer', expr: 'shout' };   // the lantern held high
   if ((W.bellT = (W.bellT || 0) - dt) <= 0) { W.bellT = .32; sfx('wdnBell', { vol: .5, pitch: 1 + W.ring * .2 }); P.ring(m.x, m.y, 4, 26 + W.ring * 24, '#ffb04a', .35); }
@@ -103,7 +104,7 @@ function WDN_alarm(m, W) {
   const n = makeNoise({ x: m.x, y: m.y, z: 30, loud: TUNE.wardenAlarm }, m);
   sfx('wdnAlarm', { vol: .9 }); shake(3); game.input.rumble(.5, .3);
   P.ring(m.x, m.y, 4, 90, '#ff7a3a', .6); P.ring(m.x, m.y, 4, 170, '#ff9a4a', .9);
-  notify('A WARDEN RANG THE ALARM' + (n ? '  •  ' + n + ' HEARD IT' : ''), '#ff9a4a', 3);
+  notify(CAPS(n ? TXS('warden.rang', ['warden.heard', { count: n }]) : TX('warden.rang')), '#ff9a4a', 3);
   BUS.emit('alarm', { m, n });
 }
 
@@ -129,7 +130,7 @@ BUS.on('draw', e => {
   }
   for (const m of ED.foes) {   // the one ringing (or that just rang), on screen or at its edge: go and silence it
     const W = m.ai && m.ai.wd; if (!W || !m.alive || !(W.ring > 0 || (W.rung && game.time - W.rungAt < 4))) continue;
-    r.marker(m.x, m.y, (m.z || 0) + (m.head || 31) * (m.scale || 1) + 6, { label: W.rung ? 'ALARM' : 'RINGING', color: '#ff7a3a', font: UI_tv() ? 'normal' : 'tiny' });   // (the normal font on a TV)
+    r.marker(m.x, m.y, (m.z || 0) + (m.head || 31) * (m.scale || 1) + 6, { label: CAPS(TX(W.rung ? 'warden.alarm' : 'warden.ringing')), color: '#ff7a3a', font: UI_tv() ? 'normal' : 'tiny' });   // (the normal font on a TV)
   }
 });
 

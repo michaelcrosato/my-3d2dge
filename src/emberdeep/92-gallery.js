@@ -14,9 +14,13 @@
  * A deep link opens one entry, so a tool can film it: #gallery/bestiary/husk, #gallery/skills/<skill id>,
  * #gallery/bosses/<boss id>, #gallery/poses/hands-on-hips, #gallery/moves/climb-up (add ?view=topdown, ?character=codex for Codex's skills).
  * In code: game.go('gallery', { reel: 'bestiary', item: 'husk' }). A wrong name warns with the list of right ones.
+ * Its words are lines (92-gallery.lines.json: gallery.*, and the dummy's monster.dummy.name; DESIGN.md, Words): a pose's
+ * and a move's name and caption are gallery.pose.<id>.* and gallery.move.<id>.* (its address: the id with dashes), a
+ * reel's name gallery.reel.<reel>. The ids the descriptions list (a monster's tags and themes, a boss's patterns, a
+ * shape's) are the code's, shown as written.
  * ============================================================================= */
 /* ---- a straw training dummy: a post, a stuffed body and a sack head on a damped spring, so every hit shows ---- */
-def('archetypes', 'dummy', { name: 'Training Dummy', tags: ['object'], minDepth: 999, weight: 0, noPack: true, hp: 1e9, dmg: 0, speed: 0, r: 5, xp: 0, head: 26, mass: 3, stagger: false,
+def('archetypes', 'dummy', { name: TX('monster.dummy.name'), tags: ['object'], minDepth: 999, weight: 0, noPack: true, hp: 1e9, dmg: 0, speed: 0, r: 5, xp: 0, head: 26, mass: 3, stagger: false,
   ai: m => { m.vx *= .8; m.vy *= .8; m.x = lerp(m.x, m.homeX, .1); m.y = lerp(m.y, m.homeY, .1); },
   body: m => ({ ax: 0, ay: 0, vx: 0, vy: 0, kick(v) { this.vx += (Math.random() - .5) * v * 30; },
     hit(ang, k) { this.vx += Math.cos(ang) * k; this.vy += Math.sin(ang) * k; },
@@ -42,27 +46,28 @@ def('archetypes', 'dummy', { name: 'Training Dummy', tags: ['object'], minDepth:
   react(m, hit) { if (m.body) m.body.hit(hit.ang || 0, 3 + (hit.kb || 0) * .02); m.hp = m.maxHp; P.add({ kind: 'bit', x: m.x, y: m.y, z: 16, vx: (Math.random() - .5) * 60, vy: (Math.random() - .5) * 60, vz: 60, g: 300, max: .8, color: '#d8b25a' }); }
 });
 
-const GAL = { reel: 0, i: 0, t: 0, slow: false, cur: null, key: null, reels: ['SKILLS', 'BESTIARY', 'BOSSES', 'POSES', 'MOVES', 'OBJECTS'], cam: null };
+const GAL = { reel: 0, i: 0, t: 0, slow: false, cur: null, key: null, reels: ['skills', 'bestiary', 'bosses', 'poses', 'moves', 'objects'], cam: null };   // (each reel's id: its address and its line, gallery.reel.<id>)
 
+/** a pose of the POSES reel: [its name, the rig's state, its caption, its address (the id with dashes: #gallery/poses/hands-on-hips)] */
+/** a list in the player's language, its items side by side ("undead, melee"; the reels' traits, places and attacks) */
+const GAL_list = a => a.length ? E.lang.list(a, { type: 'unit', style: 'short' }) : '';
+const GAL_pose = (id, st) => [TX('gallery.pose.' + id + '.name'), st, TX('gallery.pose.' + id + '.desc'), id.replace(/_/g, '-')];
 const GAL_POSES = [
-  ['Idle', {}, 'He breathes and shifts his weight.'], ['Walk', { run: .55 }, 'A gait driven by velocity, not frames.'], ['Run', { run: 1.1 }, 'The cape streams behind.'],
-  ['Guard', { pose: 'guard' }, 'A boxer\'s guard.'], ['Block', { pose: 'block' }, 'Blade upright across the body.'], ['Ready', { stance: 'ready' }, 'Weapon held forward.'],
-  ['Cast', { pose: 'cast' }, 'Both hands forward.'], ['Cheer', { pose: 'cheer', expr: 'shout' }, 'Victory: fists pump, the blade points up.'], ['Wave', { pose: 'wave', expr: 'smile' }, 'A greeting.'],
-  ['Hands on hips', { pose: 'hips', expr: 'smile' }, 'A cocky idle.'], ['Kneel', { pose: 'kneel' }, 'Resting, or wounded.'], ['Crouch', { pose: 'crouch' }, 'Ducking low.'],
-  ['Airborne', { air: true }, 'Legs tuck in a jump.'], ['Dash', { dash: true }, 'Leaning into a dash.'], ['Hurt', { hurt: true, expr: 'wince' }, 'A flinch: one arm shields the face.'],
-  ['Knocked down', { down: 1 }, 'Flat on his back, then up again.'], ['Fall', { pose: 'die' }, 'A stagger, the knees give, a topple.'], ['Climb', { climb: true, vz: 30 }, 'Hand over hand.']
+  GAL_pose('idle', {}), GAL_pose('walk', { run: .55 }), GAL_pose('run', { run: 1.1 }),
+  GAL_pose('guard', { pose: 'guard' }), GAL_pose('block', { pose: 'block' }), GAL_pose('ready', { stance: 'ready' }),
+  GAL_pose('cast', { pose: 'cast' }), GAL_pose('cheer', { pose: 'cheer', expr: 'shout' }), GAL_pose('wave', { pose: 'wave', expr: 'smile' }),
+  GAL_pose('hands_on_hips', { pose: 'hips', expr: 'smile' }), GAL_pose('kneel', { pose: 'kneel' }), GAL_pose('crouch', { pose: 'crouch' }),
+  GAL_pose('airborne', { air: true }), GAL_pose('dash', { dash: true }), GAL_pose('hurt', { hurt: true, expr: 'wince' }),
+  GAL_pose('knocked_down', { down: 1 }), GAL_pose('fall', { pose: 'die' }), GAL_pose('climb', { climb: true, vz: 30 })
 ];
-/* ---- MOVES: [name, caption, what plays]. The set: a stone block (climbs, the hop) and a low wall (the vault), drawn
- * with r.box; the hero is moved by E.Action alone (galMove holds him where it puts him, on top of the block too) ---- */
+/* ---- MOVES: [name, caption, what plays, its address]. The set: a stone block (climbs, the hop) and a low wall (the vault), drawn
+ * with r.box; the hero is moved by E.Action alone (galMove holds him where it puts him, on top of the block too). A
+ * caption's {key:interact} is filled as it is drawn ---- */
+const GAL_move = (id, k, code) => [TX('gallery.move.' + id + '.name'), TX('gallery.move.' + id + '.desc', { code }), k, id.replace(/_/g, '-')];   // (code: the engine's, filled into the caption as written)
+const GAL_act = a => 'E.ACTIONS.' /* not words: the engine's code */ + a;
 const GAL_MOVES = [
-  ['Execution', 'A wounded foe reels: E leaps onto it, and the two bodies play one action (E.ACTIONS.takedown, aerial).', 'finish'],
-  ['Takedown', 'Behind a Warden that has not seen you: the ground takedown, silent.', 'silent'],
-  ['Get up', 'Knocked flat: he sits up, comes to one knee and stands (E.ACTIONS.getUp), untouchable until he is up.', 'getUp'],
-  ['Climb up', 'Reach, hang under the edge, pull up and stand (E.ACTIONS.climbUp).', 'climbUp'],
-  ['Climb down', 'The same action played backwards (reverse: true).', 'climbDown'],
-  ['Hop down', 'A small rise, then the drop; a deep one lands on bent knees (E.ACTIONS.hopDown).', 'hopDown'],
-  ['Vault', 'A hand on a low wall and over it at a run (E.ACTIONS.vault).', 'vault'],
-  ['Roll', 'A forward roll, untouchable through its middle (E.ACTIONS.roll).', 'roll']
+  GAL_move('execution', 'finish', GAL_act('takedown') + ', aerial' /* not words: the action's kind, as the code writes it */), GAL_move('takedown', 'silent'), GAL_move('get_up', 'getUp', GAL_act('getUp')), GAL_move('climb_up', 'climbUp', GAL_act('climbUp')),
+  GAL_move('climb_down', 'climbDown', 'reverse: true' /* not words: an option */), GAL_move('hop_down', 'hopDown', GAL_act('hopDown')), GAL_move('vault', 'vault', GAL_act('vault')), GAL_move('roll', 'roll', GAL_act('roll'))
 ];
 /** the set, built for the view so it faces the camera: d is the ground axis toward the camera (he climbs away from it,
  *  up the face it sees), sr the screen's right on the ground. The block (a half width of 13, top 24) and the low wall
@@ -113,7 +118,7 @@ function galOpen(reel, item) {
   if (r < 0) { console.warn('gallery: no reel "' + reel + '". Reels: ' + GAL.reels.join(', ').toLowerCase()); return; }
   GAL.reel = r; GAL.i = 0;
   if (!item) return;
-  const items = galItems(), name = id => r === 3 || r === 4 ? (r === 3 ? GAL_POSES : GAL_MOVES)[id][0].toLowerCase().replace(/ /g, '-') : String(id).toLowerCase(), i = items.findIndex(id => name(id) === String(item).toLowerCase());
+  const items = galItems(), name = id => r === 3 || r === 4 ? (r === 3 ? GAL_POSES : GAL_MOVES)[id][3] : String(id).toLowerCase(), i = items.findIndex(id => name(id) === String(item).toLowerCase());
   if (i >= 0) GAL.i = i;
   else console.warn('gallery: no ' + GAL.reels[r].toLowerCase() + ' entry "' + item + '"' + (r === 0 ? ' for this character' : '') + '. Entries: ' + items.map(name).join(', '));
 }
@@ -131,7 +136,7 @@ function galBossId(key) {
 function galStage() {
   const w = 26, hh = 20, cells = new Array(w * hh).fill(0);
   for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) if (!x || !y || x === w - 1 || y === hh - 1) cells[y * w + x] = 1;
-  const L0 = { kind: 'gallery', rec: { depth: 3, seed: 3, pool: [] }, depth: 3, name: 'The Gallery', theme: REG.themes.crypt, hue: 0, w, h: hh, cells, tags: new Array(w * hh).fill(null), rooms: [{ x: 1, y: 1, w: w - 2, h: hh - 2, cx: w / 2, cy: hh / 2 }], things: [], props: [], torches: [], runes: [{ x: w * 8, y: hh * 8, r: 44 }], mechs: [], seen: new Uint8Array(w * hh).fill(1), t: 0 };
+  const L0 = { kind: 'gallery', rec: { depth: 3, seed: 3, pool: [] }, depth: 3, name: 'The Gallery' /* not words: the gallery draws no HUD, so its name never shows */, theme: REG.themes.crypt, hue: 0, w, h: hh, cells, tags: new Array(w * hh).fill(null), rooms: [{ x: 1, y: 1, w: w - 2, h: hh - 2, cx: w / 2, cy: hh / 2 }], things: [], props: [], torches: [], runes: [{ x: w * 8, y: hh * 8, r: 44 }], mechs: [], seen: new Uint8Array(w * hh).fill(1), t: 0 };
   L0.pal = CRYPT; L0.map = new E.TileMap({ w, h: hh, tile: T16, cells, types: REG.themes.crypt.walls, floorTex: (x, y, tag) => cryptFloor(L0, x, y, tag, CRYPT) }); deepCutaway(L0.map); L0.flow = new E.FlowField(L0.map);
   for (const [x, y] of [[5, 5], [21, 5], [5, 15], [21, 15]]) L0.torches.push({ x: x * T16, y: y * T16, t: Math.random() * 9, kind: 'brazier', color: '#ff9a4a', r: 4.5, solid: true });
   L0.randomFloor = (R, o) => randomFloor(L0, R, o); L0.start = { x: w * 8 - 30, y: hh * 8 };
@@ -286,21 +291,23 @@ const galleryScene = {
       const W = f.W, H = f.H, cx = W / 2, items = galItems(), T = HUD_under(), rh = TOUCH.el ? Math.max(10, UI_finger()) : 10;   // (a reel's target: a finger tall with the touch buttons up)
       const tv = UI_tv(), fb = tv ? 41 : 38;   // (the foot's band: on a TV 3 px taller, the entry's title raised with the description)
       px.blend(g, .6, 'normal', () => { px.rect(g, 0, -UI.frame.t, W, Math.max(31, 21 + rh) + T + UI.frame.t, '#05040a'); px.rect(g, 0, H - fb, W, fb + UI.frame.b, '#05040a'); });   // bands behind the text, so it reads on any floor (the top one under the reels' targets)
-      E.font.title(g, 'GALLERY', cx, 4 + T, { scale: 2, colors: ['#fff6c8', '#ffd36a', '#e07a2a'], depth: 2, align: 'center' });
+      E.font.title(g, CAPS(TX('gallery.title')), cx, 4 + T, { scale: 2, colors: ['#fff6c8', '#ffd36a', '#e07a2a'], depth: 2, align: 'center' });
       const sp = Math.min(60, (W - 16) / GAL.reels.length), ry = 22 + T + Math.floor((rh - 10) / 2);   // (six reels fit a phone held upright; each name in the middle of its target)
-      GAL.reels.forEach((n, i) => { const rx = cx + (i - (GAL.reels.length - 1) / 2) * sp, over = hot(rx - sp / 2 + 1, 19 + T, sp - 2, rh, { click: () => GAL_pickReel(i) }); const nf = UI_tfit(n, sp - 2, { align: 'center', outline: '#0c0818' }); E.font.text(g, n, rx, ry - (nf.font ? 0 : 1), i === GAL.reel ? GOLD : over ? '#e8e0f8' : '#8a80a8', nf); });   // (a click picks a reel, a finger's tap too: GAL_pickReel; the normal font on a TV)
+      GAL.reels.forEach((id, i) => { const n = CAPS(TX('gallery.reel.' + id)), rx = cx + (i - (GAL.reels.length - 1) / 2) * sp, over = hot(rx - sp / 2 + 1, 19 + T, sp - 2, rh, { click: () => GAL_pickReel(i) }); const nf = UI_tfit(n, sp - 2, { align: 'center', outline: '#0c0818' }); E.font.text(g, n, rx, ry - (nf.font ? 0 : 1), i === GAL.reel ? GOLD : over ? '#e8e0f8' : '#8a80a8', nf); });   // (a click picks a reel, a finger's tap too: GAL_pickReel; the normal font on a TV)
+      const dev = ctlDevice(), K = a => keyLabel(a, true, dev), KF = s => s.replace(/\{key:(\w+)\}/g, (t, a) => ISO(K(a)));   // the keys of the device in use (the touch bar names its own), and a line's {key:action} tags filled with them
       let title = '', sub = '';
-      if (GAL.reel === 0) { const S = REG.skills[GAL.cur]; if (S) { const rn = GAL.rune; title = S.name + (rn ? '  -  ' + rn.name.toUpperCase() : ''); sub = rn ? rn.desc : typeof S.desc === 'function' ? S.desc(3, null) : S.desc || ''; drawSkillIcon(g, GAL.cur, 8, H - 32, 1); } }
-      else if (GAL.reel === 1) { const A0 = REG.archetypes[GAL.cur]; if (A0) { title = A0.name; sub = (A0.tags || []).join(', ') + (A0.themes ? '  ·  lives in: ' + A0.themes.join(', ') : '  ·  found everywhere'); } }
-      else if (GAL.reel === 2) { const B = REG.bosses[GAL.boss]; if (B) { const A0 = REG.archetypes[B.arch]; title = B.name + (B.composed && B.title ? ', ' + B.title : ''); sub = (B.composed ? (A0 ? A0.name : 'a body') + ', composed in ' + EL(B.el).name.toLowerCase() + ' for the endless descent  ·  ' : B.title ? B.title + '  ·  ' : '') + (B.depth ? 'depth ' + B.depth + '  ·  ' : '') + 'patterns: ' + ((GAL.mon && GAL.mon.patterns) || (B.phases || []).flatMap(p => p.patterns || []).filter((v, i, a) => a.indexOf(v) === i)).join(', '); } }
-      else if (GAL.reel === 4) { const p = GAL_MOVES[GAL.cur] || GAL_MOVES[0]; title = p[0]; sub = p[1]; }
-      else if (GAL.reel === 5) { const S = E.SHAPES[GAL.cur]; title = String(GAL.cur); sub = (S && S.about || '') + '  ·  r.shape(\'' + GAL.cur + '\', x, y, z), docs/ASSETS.md; the Asset Lab (/asset-lab) has the whole store'; }
+      if (GAL.reel === 0) { const S = REG.skills[GAL.cur]; if (S) { const rn = GAL.rune; title = rn ? TX('gallery.skill.rune', { skill: S.name, rune: rn.name }) : S.name; sub = rn ? rn.desc : typeof S.desc === 'function' ? S.desc(3, null) : S.desc || ''; drawSkillIcon(g, GAL.cur, 8, H - 32, 1); } }
+      else if (GAL.reel === 1) { const A0 = REG.archetypes[GAL.cur]; if (A0) { title = A0.name; sub = [GAL_list((A0.tags || []).map(t => TX('gallery.tag.' + t))), A0.themes ? TX('gallery.bestiary.lives_in', { themes: GAL_list(A0.themes.map(id => REG.themes[id] ? REG.themes[id].name : id)) }) : TX('gallery.bestiary.everywhere')].filter(Boolean).join('  •  '); } }   // (its traits and its places, by their lines)
+      else if (GAL.reel === 2) { const B = REG.bosses[GAL.boss]; if (B) { const A0 = REG.archetypes[B.arch]; title = B.composed && B.title ? TX('gallery.boss.titled', { name: B.name, title: B.title }) : B.name; sub = [B.composed ? TX('gallery.boss.composed_' + EL(B.el).id, { body: A0 ? A0.name : TX('gallery.boss.a_body') }) : B.title || '', B.depth ? TX('gallery.boss.depth', { depth: NUM(B.depth) }) : '', TX('gallery.boss.patterns', { patterns: GAL_list(((GAL.mon && GAL.mon.patterns) || (B.phases || []).flatMap(p => p.patterns || []).filter((v, i, a) => a.indexOf(v) === i)).map(id => REG.patterns[id] ? REG.patterns[id].name : id)) })].filter(Boolean).join('  •  '); } }   // (its attacks, by their names)
+      else if (GAL.reel === 4) { const p = GAL_MOVES[GAL.cur] || GAL_MOVES[0]; title = p[0]; sub = KF(p[1]); }
+      else if (GAL.reel === 5) { const S = E.SHAPES[GAL.cur]; title = String(GAL.cur); sub = TX('dev.gallery.object', { about: S && S.about || '', code: "r.shape('" + GAL.cur + "', x, y, z)", doc: 'docs/ASSETS.md', lab: '/asset-lab' }); }   // (a catalogue of the engine's asset store, for builders: its id, its own description and the code are developer text, dev.*)
       else { const p = GAL_POSES[GAL.cur] || GAL_POSES[0]; title = p[0]; sub = p[2]; }
-      E.font.text(g, title.toUpperCase(), cx, H - fb + 3, '#ffffff', { align: 'center', scale: 1, shadow: '#05040a', outline: '#0c0818' });   // (two clear rows over the description, which stands 3 px higher on a TV)
-      const dev = ctlDevice(), K = a => keyLabel(a, true, dev);   // the keys of the device in use (the touch bar names its own)
+      E.font.text(g, CAPS(title), cx, H - fb + 3, '#ffffff', { align: 'center', scale: 1, shadow: '#05040a', outline: '#0c0818' });   // (two clear rows over the description, which stands 3 px higher on a TV)
       // the keys line: tiny; on a TV the normal font, on two lines where one won't hold it (the description then keeps one)
-      const fs = (GAL.i + 1) + ' / ' + items.length + (dev === 'touch' ? '   SWIPE TO PICK   SLOW' + (GAL.slow ? ' (ON)' : '') : '   ' + K('menuLeft') + ' ' + K('menuRight') + ' pick   ' + K('menuUp') + ' ' + K('menuDown') + ' reel   ' + K('confirm') + ' replay   ' + (dev === 'gamepad' ? K('alt') : K('labels')) + ' slow' + (GAL.slow ? ' (ON)' : '') + (dev === 'gamepad' ? '' : '   ' + K('camView') + ' view') + '   ' + K('cancel') + ' back'), ff = UI_tf({ align: 'center', outline: false }), fl = ff.font ? [fs] : E.font.wrap(fs, W - 12).slice(0, 2);
-      E.font.wrap(sub.replace(/·/g, '•'), W - 60).slice(0, fl.length > 1 ? 1 : 2).forEach((l, i) => E.font.text(g, l, cx, H - (ff.font ? 25 : 28) + i * 9, '#d8d0e8', { align: 'center', shadow: '#05040a', outline: false }));
+      const on = GAL.slow ? ' ' + CAPS(TX('gallery.keys.on')) : '', keys = dev === 'touch' ? [CAPS(TX('gallery.keys.swipe')), CAPS(TX('gallery.keys.slow_button')) + on]
+        : ['gallery.keys.pick', 'gallery.keys.reel', 'gallery.keys.replay', dev === 'gamepad' ? 'gallery.keys.slow_pad' : 'gallery.keys.slow', dev === 'gamepad' ? null : 'gallery.keys.view', 'gallery.keys.back'].filter(Boolean).map(id => KF(TX(id)) + (/\.slow/.test(id) ? on : ''));
+      const fs = [NUM(GAL.i + 1) + ' / ' + NUM(items.length)].concat(keys).join('   '), ff = UI_tf({ align: 'center', outline: false }), fl = ff.font ? [fs] : E.font.wrap(fs, W - 12).slice(0, 2);
+      E.font.wrap(sub, W - 60).slice(0, fl.length > 1 ? 1 : 2).forEach((l, i) => E.font.text(g, l, cx, H - (ff.font ? 25 : 28) + i * 9, '#d8d0e8', { align: 'center', shadow: '#05040a', outline: false }));
       fl.forEach((l, i) => E.font.text(g, l, cx, H - (ff.font ? 6 : 10) - (fl.length - 1 - i) * 9, '#a89ec8', ff));   // (the normal font's descenders need two rows more: on a TV the keys and the description stand 2 and 3 px higher)
     } finally { HUD_out(g); } });
     drawPanels(r);

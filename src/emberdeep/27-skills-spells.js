@@ -10,7 +10,8 @@
  *   blink           Shadow Step: he dissolves into smoke, crosses the room as a shadow and strikes out of it
  * Shared looks: frozen monsters wear a faceted ice shell (SKS_ice), frightened ones run and show a skull (SKS_fear).
  * Every effect lives in ED.fx or ED.allies, so levels, the town, the proving grounds and the gallery all show it.
- * Private names start with SKS_.
+ * Private names start with SKS_. Its words are lines (27-skills-spells.lines.json: skill.<id>.*, given where each is
+ * def()ed; DESIGN.md, Words).
  * ============================================================================= */
 
 /* ---------- sounds ---------- */
@@ -37,8 +38,11 @@ const SKS_SMOKE = { size: 4.2, color: '#6a5088', dark: '#3a2458', light: '#a488c
 const SKS_ICE = E.tones('#8fdfff'), SKS_BLADE = E.tones('#8fe8ff'), SKS_ICEBITS = ['#ffffff', '#bfefff', '#7fd8ff', '#4bb1d4'];
 const SKS_I = v => Math.max(1, Math.round(v));   // whole-pixel sizes for px.rect / px.line widths
 const SKS_cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-/** '85%' of weapon damage at a rank (heroHit's rank bonus included) */
-const SKS_pc = (scale, rank) => Math.round(scale * 100 * (1 + Math.max(0, rank - 1) * .12)) + '%';
+/** '85%' of weapon damage at a rank (heroHit's rank bonus included), in the player's language (pct) */
+const SKS_pc = (scale, rank) => pct(scale * 100 * (1 + Math.max(0, rank - 1) * .12));
+/** seconds as a description gives them, always with one decimal (1.5, 6.0), in the player's language (rounded by toFixed
+ *  first, as the English always was: 2.55 is 2.5 there, where Intl alone would make it 2.6) */
+const SKS_sec = v => E.lang.num(+v.toFixed(1), { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false });
 /** the tone of a face with world normal n under the key light */
 const SKS_tone = (T, n) => { const l = SKS_V.dot(n, SKS_LIGHT); return l > .62 ? T.hi : l > .3 ? T.lt : l > -.05 ? T.base : l > -.4 ? T.sh : T.deep; };
 /** run fn after t seconds of level time (an FX, so it goes away with the level) */
@@ -281,11 +285,11 @@ function SKS_nova(h, ctx, x, y, R) {
   }
 }
 def('skills', 'frostnova', {
-  name: 'Frost Nova', kind: 'core', tags: ['spell', 'aoe'], el: 'frost', cost: 22, cd: 6, unlock: 3, range: 45, color: '#1f4a7a',   // range: how close the autopilot wants the pack
-  runes: [{ id: 'shatter', name: 'Shattering Nova', desc: 'A moment later every enemy still frozen bursts apart in a spray of ice for heavy damage.' },
-    { id: 'rime', name: 'Rime Field', desc: 'The ring leaves a field of rime for 4 seconds that keeps chilling, and freezes again whoever stays.' }],
-  desc: (rank, rune) => 'Raise the sword in both hands and drive it into the floor: a ring of ice spikes bursts out for ' + SKS_pc(.85, rank) + ' weapon damage as Frost and freezes enemies solid for ' + (1.4 + .1 * rank).toFixed(1) + ' seconds.' +
-    (rune === 'shatter' ? ' Frozen enemies then shatter for ' + SKS_pc(1.3, rank) + '.' : rune === 'rime' ? ' A rime field lingers for 4 seconds.' : ''),
+  name: TX('skill.frostnova.name'), kind: 'core', tags: ['spell', 'aoe'], el: 'frost', cost: 22, cd: 6, unlock: 3, range: 45, color: '#1f4a7a',   // range: how close the autopilot wants the pack
+  runes: [{ id: 'shatter', name: TX('skill.frostnova.rune.shatter.name'), desc: TX('skill.frostnova.rune.shatter.desc') },
+    { id: 'rime', name: TX('skill.frostnova.rune.rime.name'), desc: TX('skill.frostnova.rune.rime.desc') }],
+  desc: (rank, rune) => TX('skill.frostnova.desc', { dmg: SKS_pc(.85, rank), secs: SKS_sec(1.4 + .1 * rank) }) +
+    (rune === 'shatter' ? ' ' + TX('skill.frostnova.rune.shatter.desc_short', { dmg: SKS_pc(1.3, rank) }) : rune === 'rime' ? ' ' + TX('skill.frostnova.rune.rime.desc_short') : ''),
   icon: (g, x, y, s) => SKS_ICON.frost(g, x, y, s),
   cast(h, ctx) {
     const atk = new E.Attack(Object.assign({}, SKS_SLAM)); atk.start(); h.facing = h.aim; sfx('sks_gather');
@@ -364,11 +368,11 @@ function SKS_fizzle(h, hp, el) {
   FX.visual(.3, (r, u) => { r.queue(x, y, 6, g => { const [x0, y0] = r.w(hp[0], hp[1], hp[2]), [x1, y1] = r.w(x, y, 0); px.glow(g, 1); if (u < .6) zig(g, x0, y0, x1, y1, e.color, 2, 6, seed); zig(g, x0, y0, x1, y1, '#ffffff', 1, 6, seed); }, { emissive: true, bias: 2 }); L.add(x, y, 4, 40, 1 - u, { color: e.glow }); });
 }
 def('skills', 'chainlightning', {
-  name: 'Chain Lightning', kind: 'core', tags: ['spell', 'chain'], el: 'storm', cost: 14, unlock: 2, color: '#6a5a10',
-  runes: [{ id: 'fork', name: 'Forked Lightning', desc: 'Every enemy struck splits the arc in two: it spreads through a pack like a branching tree.' },
-    { id: 'fire', name: 'Chain of Embers', desc: 'The arcs burn instead of shock: Fire damage that sets every target ablaze.' }],
-  desc: (rank, rune) => 'Fling lightning from the free hand. It strikes the enemy nearest where you aim for ' + SKS_pc(.95, rank) + ' weapon damage as ' + (rune === 'fire' ? 'Fire' : 'Storm') + ', then hops to ' + ((rune === 'fork' ? 5 : 2) + Math.floor(rank / 2)) + ' more, losing a little each hop.' +
-    (rune === 'fork' ? ' Each hop forks in two.' : rune === 'fire' ? ' Every target burns.' : ''),
+  name: TX('skill.chainlightning.name'), kind: 'core', tags: ['spell', 'chain'], el: 'storm', cost: 14, unlock: 2, color: '#6a5a10',
+  runes: [{ id: 'fork', name: TX('skill.chainlightning.rune.fork.name'), desc: TX('skill.chainlightning.rune.fork.desc') },
+    { id: 'fire', name: TX('skill.chainlightning.rune.fire.name'), desc: TX('skill.chainlightning.rune.fire.desc') }],
+  desc: (rank, rune) => TX(rune === 'fire' ? 'skill.chainlightning.desc_fire' : 'skill.chainlightning.desc', { dmg: SKS_pc(.95, rank), count: (rune === 'fork' ? 5 : 2) + Math.floor(rank / 2) }) +
+    (rune === 'fork' ? ' ' + TX('skill.chainlightning.rune.fork.desc_short') : rune === 'fire' ? ' ' + TX('skill.chainlightning.rune.fire.desc_short') : ''),
   icon: (g, x, y, s) => SKS_ICON.chain(g, x, y, s),
   cast(h, ctx) {
     const el = ctx.rune === 'fire' ? 'fire' : 'storm', e = EL(el), atk = new E.Attack(Object.assign({}, SKS_ZAP)); atk.start(); h.facing = h.aim; sfx('sks_crackle');
@@ -451,11 +455,11 @@ function SKS_callMeteor(h, ctx, x, y, o) {
   mfx.draw = SKS_rockDraw(mfx, x, y, o.delay, o.size, el);   // this meteor is drawn as a burning rock (the verb still times, warns and strikes)
 }
 def('skills', 'meteor', {
-  name: 'Meteor', kind: 'ultimate', tags: ['spell', 'aoe'], el: 'fire', cost: 40, cd: 9, unlock: 11, color: '#7a2a10',
-  runes: [{ id: 'shower', name: 'Meteor Shower', desc: 'Calls a storm of small meteors over the whole area instead of one great rock.' },
-    { id: 'comet', name: 'Frozen Comet', desc: 'A comet of ice falls instead: Frost damage that freezes everything it hits and leaves a frost field.' }],
-  desc: (rank, rune) => 'Raise the sword to the sky and call a meteor down where you aim: ' + (rune === 'shower' ? (6 + Math.floor(rank / 3)) + ' small meteors each deal ' + SKS_pc(1.15, rank) : SKS_pc(3.2, rank)) + ' weapon damage as ' + (rune === 'comet' ? 'Frost' : 'Fire') + ' and hurl enemies into the air.' +
-    (rune === 'comet' ? ' Everything struck freezes.' : ' The crater burns for a while.'),
+  name: TX('skill.meteor.name'), kind: 'ultimate', tags: ['spell', 'aoe'], el: 'fire', cost: 40, cd: 9, unlock: 11, color: '#7a2a10',
+  runes: [{ id: 'shower', name: TX('skill.meteor.rune.shower.name'), desc: TX('skill.meteor.rune.shower.desc') },
+    { id: 'comet', name: TX('skill.meteor.rune.comet.name'), desc: TX('skill.meteor.rune.comet.desc') }],
+  desc: (rank, rune) => (rune === 'shower' ? TX('skill.meteor.desc_shower', { count: 6 + Math.floor(rank / 3), dmg: SKS_pc(1.15, rank) }) : TX(rune === 'comet' ? 'skill.meteor.desc_comet' : 'skill.meteor.desc', { dmg: SKS_pc(3.2, rank) })) + ' ' +
+    TX(rune === 'comet' ? 'skill.meteor.rune.comet.desc_short' : 'skill.meteor.crater'),
   icon: (g, x, y, s) => SKS_ICON.meteor(g, x, y, s),
   cast(h, ctx) {
     const el = ctx.rune === 'comet' ? 'frost' : 'fire', e = EL(el), [tx, ty] = SKS_aimPt(h, ctx, 170, 20), face = Math.atan2(ty - h.y, tx - h.x);
@@ -553,11 +557,11 @@ function SKS_rift(h, ctx, x0, y0) {
   return f;
 }
 def('skills', 'voidrift', {
-  name: 'Void Rift', kind: 'core', tags: ['spell', 'aoe'], el: 'void', cost: 26, cd: 8, unlock: 7, color: '#3a1a6a',
-  runes: [{ id: 'maw', name: 'Hungering Maw', desc: 'The rift is larger, lasts longer and drifts toward the nearest enemies, swallowing the pack as it goes.' },
-    { id: 'abyss', name: 'Abyssal Pool', desc: 'After the implosion a pool of void lingers for 4 seconds: it keeps dragging, slows and wounds whatever stands in it.' }],
-  desc: (rank, rune) => 'Tear the air open where you aim. The rift drags enemies toward its heart for ' + (rune === 'maw' ? 2.4 : 1.6) + ' seconds (' + SKS_pc(.18, rank) + ' as Void every 0.3 s), then implodes for ' + SKS_pc(1.9, rank) + ' and flings them into the air.' +
-    (rune === 'maw' ? ' It hunts the nearest enemies.' : rune === 'abyss' ? ' A void pool lingers.' : ''),
+  name: TX('skill.voidrift.name'), kind: 'core', tags: ['spell', 'aoe'], el: 'void', cost: 26, cd: 8, unlock: 7, color: '#3a1a6a',
+  runes: [{ id: 'maw', name: TX('skill.voidrift.rune.maw.name'), desc: TX('skill.voidrift.rune.maw.desc') },
+    { id: 'abyss', name: TX('skill.voidrift.rune.abyss.name'), desc: TX('skill.voidrift.rune.abyss.desc') }],
+  desc: (rank, rune) => TX('skill.voidrift.desc', { count: rune === 'maw' ? 2.4 : 1.6, tick: SKS_pc(.18, rank), burst: SKS_pc(1.9, rank) }) +
+    (rune === 'maw' ? ' ' + TX('skill.voidrift.rune.maw.desc_short') : rune === 'abyss' ? ' ' + TX('skill.voidrift.rune.abyss.desc_short') : ''),
   icon: (g, x, y, s) => SKS_ICON.rift(g, x, y, s),
   cast(h, ctx) {
     const [ax, ay] = SKS_aimPt(h, ctx, 150, 24), [tx, ty] = SKS_reach(h.x, h.y, ax, ay), face = Math.atan2(ty - h.y, tx - h.x), atk = new E.Attack(Object.assign({}, SKS_TEAR));
@@ -602,7 +606,7 @@ function SKS_drawBlade(r, g, c, d, n, k = 1, alpha = 1) {
 }
 const SKS_BLADE_BOLT = (g, x, y, p, r) => { const a = Math.atan2(p.vy, p.vx), d = [Math.cos(a), Math.sin(a), 0], c = [p.x - d[0] * 3, p.y - d[1] * 3, p.z]; void x; void y; SKS_drawBlade(r, g, c, d, [0, 0, 1], .9); };
 function SKS_blades(h, ctx, N, dur, R0) {
-  const buff = { id: 'bladestorm', name: 'Spectral Blades', color: '#9fe8ff', t: dur, stats: { armor: 6 + 3 * ctx.rank } };
+  const buff = { id: 'bladestorm', name: TX('skill.bladestorm.name'), color: '#9fe8ff', t: dur, stats: { armor: 6 + 3 * ctx.rank } };
   h.buffs.push(buff); computeStats(h);
   buff.sksMake = () => SKS_bladesFx(h, ctx, N, R0, buff); buff.sksFx = buff.sksMake();   // the halo is bound to the buff (and comes back if a new level clears the effects)
 }
@@ -656,11 +660,11 @@ function SKS_bladesFx(h, ctx, N, R0, buff) {
   return f;
 }
 def('skills', 'bladestorm', {
-  name: 'Spectral Blades', kind: 'core', tags: ['spell', 'aoe'], el: 'phys', cost: 30, cd: 12, unlock: 9, range: 40, color: '#1a4a5a',
-  runes: [{ id: 'legion', name: 'Legion of Blades', desc: 'Six blades on a wider halo, and they last a second longer.' },
-    { id: 'volley', name: 'Parting Volley', desc: 'When the spell ends the blades do not fade: they hurl themselves at the nearest enemies.' }],
-  desc: (rank, rune) => 'Ghost swords peel off the blade and orbit you for ' + (6 + (rune === 'legion' ? 1 : 0) + .25 * (rank - 1)).toFixed(1) + ' seconds. Each cuts what it passes for ' + SKS_pc(.36, rank) + ' weapon damage. +' + (6 + 3 * rank) + ' Armor while they turn.' +
-    (rune === 'legion' ? ' Six blades.' : rune === 'volley' ? ' At the end they fly at the nearest enemies for ' + SKS_pc(1.1, rank) + ' each.' : ''),
+  name: TX('skill.bladestorm.name'), kind: 'core', tags: ['spell', 'aoe'], el: 'phys', cost: 30, cd: 12, unlock: 9, range: 40, color: '#1a4a5a',
+  runes: [{ id: 'legion', name: TX('skill.bladestorm.rune.legion.name'), desc: TX('skill.bladestorm.rune.legion.desc') },
+    { id: 'volley', name: TX('skill.bladestorm.rune.volley.name'), desc: TX('skill.bladestorm.rune.volley.desc') }],
+  desc: (rank, rune) => TX('skill.bladestorm.desc', { secs: SKS_sec(6 + (rune === 'legion' ? 1 : 0) + .25 * (rank - 1)), dmg: SKS_pc(.36, rank), armor: 6 + 3 * rank }) +
+    (rune === 'legion' ? ' ' + TX('skill.bladestorm.rune.legion.desc_short') : rune === 'volley' ? ' ' + TX('skill.bladestorm.rune.volley.desc_short', { dmg: SKS_pc(1.1, rank) }) : ''),
   icon: (g, x, y, s) => SKS_ICON.blades(g, x, y, s),
   cast(h, ctx) {
     const legion = ctx.rune === 'legion', N = (legion ? 6 : 4) + ctx.proj, dur = 6 + (legion ? 1 : 0) + .25 * (ctx.rank - 1), R0 = (legion ? 22 : 18) * Math.sqrt(ctx.area);
@@ -791,11 +795,11 @@ function SKS_echoDraw(e, r) {
 BUS.on('dodge', ev => { for (const a of ED.allies) if (a.kind === 'echo' && a.alive && a.owner === ev.h) { a.dash = .22; a.dashDir = ev.h.dodgeDir; a.atk = null; a.rig.kick(-3); P.dust(a.x, a.y, 0, 4, { speed: 40, color: '#8ad8f0' }); } });
 BUS.on('skill', ev => { const S = REG.skills[ev.id], tg = (S && S.tags) || []; if (!S || ev.id === 'echo' || !(tg.includes('spell') || tg.includes('shout'))) return; for (const a of ED.allies) if (a.kind === 'echo' && a.alive && a.owner === ev.h) { a.pose = tg.includes('shout') || ev.id === 'meteor' ? 'cheer' : 'cast'; a.poseT = .5; } });
 def('skills', 'echo', {
-  name: 'Echo of the Deep', kind: 'ultimate', tags: ['spell', 'summon'], el: 'phys', cost: 45, cd: 22, unlock: 13, color: '#14506a',
-  runes: [{ id: 'twin', name: 'Twin Echoes', desc: 'Two echoes step out of you, one on each side, each a little weaker.' },
-    { id: 'requiem', name: 'Requiem', desc: 'The echo lasts longer, its blows leave enemies Exposed, and it bursts in a spectral nova when it fades.' }],
-  desc: (rank, rune) => 'Your echo steps out of you and fights at your side for ' + (rune === 'requiem' ? 10 : rune === 'twin' ? 7 : 8) + ' seconds. It repeats your melee swings a heartbeat later, or finds its own targets, for ' + SKS_pc(rune === 'twin' ? .45 : .6, rank) + ' of their damage.' +
-    (rune === 'twin' ? ' Two echoes.' : rune === 'requiem' ? ' It bursts for ' + SKS_pc(1.5, rank) + ' when it fades.' : ''),
+  name: TX('skill.echo.name'), kind: 'ultimate', tags: ['spell', 'summon'], el: 'phys', cost: 45, cd: 22, unlock: 13, color: '#14506a',
+  runes: [{ id: 'twin', name: TX('skill.echo.rune.twin.name'), desc: TX('skill.echo.rune.twin.desc') },
+    { id: 'requiem', name: TX('skill.echo.rune.requiem.name'), desc: TX('skill.echo.rune.requiem.desc') }],
+  desc: (rank, rune) => TX('skill.echo.desc', { count: rune === 'requiem' ? 10 : rune === 'twin' ? 7 : 8, dmg: SKS_pc(rune === 'twin' ? .45 : .6, rank) }) +
+    (rune === 'twin' ? ' ' + TX('skill.echo.rune.twin.desc_short') : rune === 'requiem' ? ' ' + TX('skill.echo.rune.requiem.desc_short', { dmg: SKS_pc(1.5, rank) }) : ''),
   icon: (g, x, y, s) => SKS_ICON.echo(g, x, y, s),
   cast(h, ctx) {
     const twin = ctx.rune === 'twin', life = ctx.rune === 'requiem' ? 10 : twin ? 7 : 8, scale = twin ? .45 : .6;
@@ -833,11 +837,11 @@ function SKS_aura(h, buff, col, col2) {
   return f;
 }
 def('skills', 'warcry', {
-  name: 'War Cry', kind: 'core', tags: ['shout', 'aoe'], el: 'phys', cost: 0, cd: 16, unlock: 5, range: 60, color: '#7a3a14',
-  runes: [{ id: 'rally', name: 'Rallying Cry', desc: 'The cry heals you for 20% of your life and quickens your attacks while it lasts.' },
-    { id: 'thunder', name: 'Thunder Shout', desc: 'The cry is a shockwave of Storm that hurls enemies back and calls lightning down on the nearest; their fear is brief.' }],
-  desc: (rank, rune) => 'Roar: enemies close by turn and flee for ' + (rune === 'thunder' ? 1 : (2.4 + .15 * rank)).toFixed(1) + ' seconds, and for ' + (6 + .5 * (rank - 1)).toFixed(1) + ' seconds you deal +' + (20 + 4 * rank) + '% damage and move 12% faster.' +
-    (rune === 'rally' ? ' Heals 20% life, +20% attack speed.' : rune === 'thunder' ? ' The shout strikes for ' + SKS_pc(1.1, rank) + ' as Storm.' : ''),
+  name: TX('skill.warcry.name'), kind: 'core', tags: ['shout', 'aoe'], el: 'phys', cost: 0, cd: 16, unlock: 5, range: 60, color: '#7a3a14',
+  runes: [{ id: 'rally', name: TX('skill.warcry.rune.rally.name'), desc: TX('skill.warcry.rune.rally.desc') },
+    { id: 'thunder', name: TX('skill.warcry.rune.thunder.name'), desc: TX('skill.warcry.rune.thunder.desc') }],
+  desc: (rank, rune) => TX('skill.warcry.desc', { flee: SKS_sec(rune === 'thunder' ? 1 : (2.4 + .15 * rank)), secs: SKS_sec(6 + .5 * (rank - 1)), dmg: pct(20 + 4 * rank) }) +
+    (rune === 'rally' ? ' ' + TX('skill.warcry.rune.rally.desc_short') : rune === 'thunder' ? ' ' + TX('skill.warcry.rune.thunder.desc_short', { dmg: SKS_pc(1.1, rank) }) : ''),
   icon: (g, x, y, s) => SKS_ICON.cry(g, x, y, s),
   cast(h, ctx) {
     const R = 74 * ctx.area, thunder = ctx.rune === 'thunder', rally = ctx.rune === 'rally', col = rally ? '#ffd36a' : thunder ? '#ffe45a' : '#ff8a3a';
@@ -856,7 +860,7 @@ def('skills', 'warcry', {
             const near = []; eachEnemy('hero', h.x, h.y, R, u => near.push(u)); near.sort((a, b) => dist2(a, h) - dist2(b, h));
             near.slice(0, 3).forEach((u, i) => FX.strike({ team: 'hero', src: h, x: u.x, y: u.y, r: 14, delay: .12 + i * .08, el: 'storm', hit: ctx.hit(1.1, { el: 'storm', kb: 80, extra: { status: 'shock', statusChance: 1 } }) }));
           }
-          const buff = { id: 'warcry', name: rally ? 'Rallying Cry' : 'War Cry', color: col, t: 6 + .5 * (ctx.rank - 1), stats: Object.assign({ incDmg: 20 + 4 * ctx.rank, moveSpeed: 12 }, rally ? { atkSpeed: 20, lifeRegen: 2 + ctx.rank } : {}) };
+          const buff = { id: 'warcry', name: rally ? TX('skill.warcry.rune.rally.name') : TX('skill.warcry.name'), color: col, t: 6 + .5 * (ctx.rank - 1), stats: Object.assign({ incDmg: 20 + 4 * ctx.rank, moveSpeed: 12 }, rally ? { atkSpeed: 20, lifeRegen: 2 + ctx.rank } : {}) };
           h.buffs = h.buffs.filter(b => b.id !== 'warcry'); h.buffs.push(buff); computeStats(h);
           if (rally) { h.hp = Math.min(h.maxHp, h.hp + h.maxHp * .2); P.glints(h.x, h.y, 16, 12, '#ffd36a', 16); sfx('heal', { vol: .6 }); }
           buff.sksMake = () => SKS_aura(h, buff, col, rally ? '#fff0b0' : thunder ? '#ffffff' : '#ffd36a'); buff.sksFx = buff.sksMake();   // the old cry's aura ends with its buff
@@ -895,11 +899,11 @@ function SKS_blinkPath(h, ctx, range) {
   return { ex, ey, foe };
 }
 def('skills', 'blink', {
-  name: 'Shadow Step', kind: 'mobility', tags: ['spell', 'mobility', 'aoe'], el: 'void', cost: 12, cd: 3.5, unlock: 4, color: '#2a1440',
-  runes: [{ id: 'trail', name: 'Rift Trail', desc: 'Everything on the path is cut as you pass, and shadow flames burn along it for a while.' },
-    { id: 'ambush', name: 'Ambush', desc: 'Step behind the enemy you aim at. The cut out of the smoke always crits and stuns.' }],
-  desc: (rank, rune) => 'Vanish into smoke and step out of it where you aim (up to 105 away, never into a wall), striking all around for ' + SKS_pc(1.3, rank) + ' weapon damage.' +
-    (rune === 'trail' ? ' The path is cut and burns.' : rune === 'ambush' ? ' Lands behind the target; the cut crits and stuns.' : ''),
+  name: TX('skill.blink.name'), kind: 'mobility', tags: ['spell', 'mobility', 'aoe'], el: 'void', cost: 12, cd: 3.5, unlock: 4, color: '#2a1440',
+  runes: [{ id: 'trail', name: TX('skill.blink.rune.trail.name'), desc: TX('skill.blink.rune.trail.desc') },
+    { id: 'ambush', name: TX('skill.blink.rune.ambush.name'), desc: TX('skill.blink.rune.ambush.desc') }],
+  desc: (rank, rune) => TX('skill.blink.desc', { dmg: SKS_pc(1.3, rank) }) +
+    (rune === 'trail' ? ' ' + TX('skill.blink.rune.trail.desc_short') : rune === 'ambush' ? ' ' + TX('skill.blink.rune.ambush.desc_short') : ''),
   icon: (g, x, y, s) => SKS_ICON.blink(g, x, y, s),
   cast(h, ctx) {
     const range = 105 * ctx.area, { ex, ey, foe } = SKS_blinkPath(h, ctx, range), x0 = h.x, y0 = h.y, len = Math.hypot(ex - x0, ey - y0);

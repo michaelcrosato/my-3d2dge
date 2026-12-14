@@ -1,0 +1,23 @@
+{
+  "lines": {
+    "mech.powder.name": "Powder Kegs",
+    "mech.powder.title": "The Powder Vaults",
+    "mech.powder.adj": "Blasted",
+    "mech.powder.noun": "Powder Vaults",
+    "mech.powder.tip": "Kegs explode when struck and set off their neighbours. Pull a pack into a cluster, then strike once.",
+    "mech.powder.brief": "Struck kegs explode and set off the next.",
+    "mech.powder.lure": "into a keg cluster",
+    "mech.powder.act": "strike a keg"
+  },
+  "notes": {
+    "mech.powder.name": "An element of play (see the brief): barrels of black powder standing in clusters in the rooms. The name on its icon and on the level card.",
+    "mech.powder.title": "The name of depth 1, the depth that brings the powder kegs.",
+    "mech.powder.adj": "The powder kegs' adjective in a composed depth's name (see the brief): torn by explosions.",
+    "mech.powder.noun": "A place noun for the powder kegs: vaults where powder is stored.",
+    "mech.powder.tip": "The powder kegs' rule and how to use it, on the level card and its icon's tooltip. A pack is a group of monsters; to strike is to hit.",
+    "mech.powder.brief": "The powder kegs' rule on a combined depth's card, after their name.",
+    "mech.powder.lure": "Where to bring a pack of monsters (see the brief: lure): a cluster of kegs.",
+    "mech.powder.act": "What to do there (see the brief: act): hit a keg."
+  },
+  "brief": "Each depth brings one new element of play (mech.<id>.*: Powder Kegs, Rime Ice, Blood Rush), and its words are a set. name: the element itself, a thing or a group of things, on its icon in the HUD and on the level card. title: the name of the depth that brings it (The Powder Vaults). adj: an adjective for the depths past the planned ones, which are named with each of their elements' adjectives in a row before a place noun of the depth's look (depth.name.composed, \"The {adjectives} {noun}\": The Blasted, Howling Crypts); write it so it can stand before most place nouns. noun: a place noun of its own. tip: its rule and how to use it, on the level card and in its icon's tooltip. brief: the rule in about 40 letters, after its name on a combined depth's card (Powder Kegs: Struck kegs explode and set off the next.).\n\nA combined depth's card ends with a sentence on how two of its elements play together, joined from these phrases (depth.together.*): lure, where to bring a pack of monsters, a phrase of place or direction after a verb of moving (Pull packs | into a keg cluster | , then strike a keg.); act, what to do there, an order in the form that follows \"then\", which also opens \"{act} to chain kills\"; move, an order that carries monsters along, followed by a lure phrase (knock packs down a wind lane | into the water.); zone, a place to fight inside (Fight where | rune circles | and | the water | meet.). Write each phrase so it fits those sentences in your language; the game gives the sentence its capital letter. Monsters are also called foes; a pack is a group of them. Exposed is a status: an Exposed monster takes more damage."
+}

@@ -1,15 +1,17 @@
 /* =============================================================================
  * TOWN: Emberhold's map, its people, and the framework that animates them
  * An NPC is def('npcs', id, {
- *   name: 'HARROW', title: 'Blacksmith', rig: { Humanoid options }, at: [x, y] (world) or tag, facing,
+ *   name: CAPS(TX('town.harrow.name')), title: TX('town.harrow.title'), rig: { Humanoid options }, at: [x, y] (world) or tag, facing,
  *   service: 'smith' | 'vendor' | 'mystic' | 'waystone' | null (the panel E opens at once; a click on them chats instead),
- *   lines: ['greeting', ...] (one is picked per talk), held: { kind: 'hammer', hand: 'R' } (see heldItem),
- *   hi: ['short greeting', ...] (the bubble when the shop opens), bye: ['short farewell', ...] (the bubble when it closes),
+ *   lines: [TX('town.harrow.line_1'), ...] (one is picked per talk), held: { kind: 'hammer', hand: 'R' } (see heldItem),
+ *   hi: [TX('town.harrow.hi_1'), ...] (the bubble when the shop opens), bye: [TX('town.harrow.bye_1'), ...] (the bubble when it closes),
  *   script: [{ dur, rig: { fields for rig.update }, go: [x, y] (walk there), face: angle | 'hero', fx(n, u, dt) }, ...]  (loops),
  *   update(n, dt) (instead of or after the script), near(n) (the hero came close: wave, turn...)
  * })
  * heldItem(g, rig, ox, oy, view, spec) draws a hammer, lantern, broom, shield, tankard, lute, book or pick in a
  * rig's hand from its real joints, so held things follow every animation.
+ * Its words are lines (DESIGN.md, Words): an NPC's are town.<its id>.<field> in the lines file of the part that def()s
+ * it (55-town-core.lines.json: this fallback's waykeeper; 56-town.lines.json: Emberhold's people), its talk a line each.
  * ============================================================================= */
 /** a point in a rig's local frame (f forward, r right, z up) -> screen pixels, with the view the rig was drawn in */
 function rigScreen(rig, p, ox, oy, view) { const v = rig.lastView || view, w = rig.worldOffset(p), s = v.p(w[0], w[1], w[2]); return [ox + s[0], oy + s[1], v.depth(w[0], w[1], w[2])]; }
@@ -93,7 +95,7 @@ const TOWN = {
   fallback() {
     const w = 30, h = 24, cells = new Array(w * h).fill(0);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!x || !y || x === w - 1 || y === h - 1) cells[y * w + x] = 1;
-    const L0 = { kind: 'town', name: 'Emberhold', w, h, cells, things: [], props: [], torches: [], runes: [], npcs: [], rooms: [{ x: 1, y: 1, w: w - 2, h: h - 2, cx: w / 2, cy: h / 2 }], seen: new Uint8Array(w * h).fill(1), hue: 0 };
+    const L0 = { kind: 'town', name: 'Emberhold' /* not words */, w, h, cells, things: [], props: [], torches: [], runes: [], npcs: [], rooms: [{ x: 1, y: 1, w: w - 2, h: h - 2, cx: w / 2, cy: h / 2 }], seen: new Uint8Array(w * h).fill(1), hue: 0 };
     L0.map = new E.TileMap({ w, h, tile: T16, cells, types: { 1: { h: 18, top: '#3a6a3a', side: '#2a4a2a', face: 'hedge', roof: 'leaves' } }, floorTex: (x, y) => E.tex.grass(x, y) });
     L0.flow = new E.FlowField(L0.map);
     L0.waystone = { x: w / 2 * T16, y: h / 2 * T16 };
@@ -104,8 +106,8 @@ const TOWN = {
     return L0;
   }
 };
-def('npcs', 'waykeeper', { name: 'ILSA', title: 'Waykeeper', at: [15 * 16 + 26, 12 * 16 - 6], facing: Math.PI / 2, service: 'waystone',
+def('npcs', 'waykeeper', { name: CAPS(TX('town.waykeeper.name')), title: TX('town.waykeeper.title'), at: [15 * 16 + 26, 12 * 16 - 6], facing: Math.PI / 2, service: 'waystone',
   rig: { build: 'heroic', armor: true, hat: { style: 'helmet', color: '#8a94a8' }, cape: { len: 7, width: 6, seg: 2.5 }, weapon: null, colors: { cloth: '#3a5a8a', cape: '#2a3a6a', capeIn: '#1a2440', hair: '#c8a060', trim: '#e8c860', skin: '#e8c0a0' } },
   held: { kind: 'lantern', hand: 'R', color: '#8ff0e0' },
-  lines: ['The waystone remembers every depth you have reached. Step on it when you are ready.', 'Below the fifth depth the stone sings a lower note. Mind it.', 'Every stair down is new. The deep rebuilds itself behind you.'],
+  lines: [TX('town.waykeeper.line_1'), TX('town.waykeeper.line_2'), TX('town.waykeeper.line_3')],
   script: [{ dur: 3, rig: { pose: null }, face: Math.PI / 2 }, { dur: 2.2, rig: { pose: 'kneel' } }, { dur: 1.5, rig: { pose: null } }, { dur: 2.5, rig: { pose: 'guard' }, face: 0 }] });

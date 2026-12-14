@@ -5,6 +5,9 @@
  *   kind: 'basic' | 'core' | 'mobility' | 'ultimate' (grouping in the skills panel), unlock: hero level,
  *   runes: [{ id, name, desc }, { id, name, desc }]   (one may be chosen from rank 2: the skill's two upgrades),
  *   desc(rank, rune) -> 'text', icon(g, x, y, s, h) (a 16x16 pictogram, s = size),
+ *   (its words are lines, given where it is def()ed: name TX('skill.<id>.name'), desc TX('skill.<id>.desc', { its numbers }),
+ *   a rune's TX('skill.<id>.rune.<rune>.name' and '.desc'), and '.desc_short' added after the desc while that rune is
+ *   chosen; DESIGN.md, Words. This part's own: 25-skills-core.lines.json, slot.*)
  *   cast(h, ctx) -> an action (see 20-hero.js) or null (nothing happened),
  *   again(h, act, ctx) -> true if a press during its own action continues it (combos),
  *   character: 'codex' (one hero's own skill: the others never see it), bot: { heal: .65, ready(h) } (how the autopilot uses
@@ -38,7 +41,7 @@ function useSlot(h, i, held) {
   if (h.act && !(h.act.free || h.act.cancel === 'skill')) return false;
   if (h.cds[id] > 0) return h.act || held ? false : (h.cdWarn = { slot: i, t: .3 }, true);
   const cost = skillCost(h, S);
-  if (h.ember < cost) { if (!h.act && !held) { notify('NOT ENOUGH EMBER', '#ff9a7a', 1); sfx('cancel', { vol: .5 }); } return !h.act && !held; }
+  if (h.ember < cost) { if (!h.act && !held) { notify(CAPS(TX('slot.no_ember')), '#ff9a7a', 1); sfx('cancel', { vol: .5 }); } return !h.act && !held; }
   const act = S.cast(h, ctx);
   if (!act) return false;
   h.ember -= cost; if (S.cd) h.cds[id] = skillCd(h, S);
@@ -120,11 +123,11 @@ const ICON = {
   fist(g, x, y, s, c) { px.rect(g, x + 4 * s, y + 5 * s, 8 * s, 7 * s, c); for (let i = 0; i < 4; i++) px.rect(g, x + (4 + i * 2) * s, y + 4 * s, s * 1.6, s * 2, E.shade(c, .2)); px.rect(g, x + 3 * s, y + 8 * s, 2 * s, 3 * s, c); },
   skull(g, x, y, s, c) { px.disc(g, x + 8 * s, y + 7 * s, 5 * s, c); px.rect(g, x + 5 * s, y + 10 * s, 6 * s, 3 * s, c); px.rect(g, x + 5.5 * s, y + 6 * s, 2 * s, 2 * s, '#140c1c'); px.rect(g, x + 8.5 * s, y + 6 * s, 2 * s, 2 * s, '#140c1c'); }
 };
-/** draw a skill's icon (framed in its element color); a missing icon draws its initial */
+/** draw a skill's icon (framed in its element color); a missing icon draws its name's first letter (a whole one) */
 function drawSkillIcon(g, id, x, y, s = 1) {
   const S = REG.skills[id]; if (!S) return;
   ICON.frame(g, x, y, s, S.color || EL(S.el).dark);
-  if (S.icon) S.icon(g, x, y, s); else E.font.text(g, S.name[0], x + 8 * s, y + 4 * s, '#ffffff', { align: 'center', scale: s });
+  if (S.icon) S.icon(g, x, y, s); else E.font.text(g, E.lang.pieces(S.name, 'grapheme')[0] || '', x + 8 * s, y + 4 * s, '#ffffff', { align: 'center', scale: s });
 }
 
 /* ---------- BLADE DANCE (LMB): slash > backslash > spin, from the stress test; out of a dodge, a lunging thrust ----------
@@ -134,9 +137,9 @@ function drawSkillIcon(g, id, x, y, s = 1) {
 const BLADE_HIT = { slash: { range: 27, half: 1.35, dmg: 1, kb: 70, push: 70 }, backslash: { range: 27, half: 1.35, dmg: 1, kb: 70, push: 70 },
   spin: { range: 34, half: Math.PI, dmg: 1.7, kb: 180, push: 40, big: true }, thrust: { range: 38, half: .45, dmg: 1.6, kb: 220, push: 150, big: true } };
 def('skills', 'blade', {
-  name: 'Blade Dance', kind: 'basic', tags: ['melee', 'attack'], el: 'phys', cost: 0, gen: 6, unlock: 1, color: '#6a5a4a',
-  runes: [{ id: 'rend', name: 'Rending Dance', desc: 'Every hit makes the enemy bleed.' }, { id: 'tempest', name: 'Tempest Dance', desc: 'The spin throws out a ring of cutting wind.' }],
-  desc: (rank, rune) => 'Slash, backslash, then spin: each press chains the next hit. Attack out of a dodge for a lunging thrust. Generates Ember.' + (rune === 'rend' ? ' Hits cause bleeding.' : rune === 'tempest' ? ' The spin releases a wind ring.' : ''),
+  name: TX('skill.blade.name'), kind: 'basic', tags: ['melee', 'attack'], el: 'phys', cost: 0, gen: 6, unlock: 1, color: '#6a5a4a',
+  runes: [{ id: 'rend', name: TX('skill.blade.rune.rend.name'), desc: TX('skill.blade.rune.rend.desc') }, { id: 'tempest', name: TX('skill.blade.rune.tempest.name'), desc: TX('skill.blade.rune.tempest.desc') }],
+  desc: (rank, rune) => TX('skill.blade.desc') + (rune === 'rend' ? ' ' + TX('skill.blade.rune.rend.desc_short') : rune === 'tempest' ? ' ' + TX('skill.blade.rune.tempest.desc_short') : ''),
   icon: (g, x, y, s) => { ICON.sword(g, x, y, s); ICON.arc(g, x, y, s, '#8fe0f2'); },
   combo: null,
   cast(h, ctx) {
@@ -168,9 +171,9 @@ def('skills', 'blade', {
 /* ---------- EMBER BOLT (RMB): the free hand hurls fire ---------- */
 const EMBER_THROW = { rel: true, hand: 'L', a0: -2.3, a1: .2, z0: 1.5, z1: -1, reach: 8.5, wind: .07, active: .06, recover: .16, lunge: .9, lean: .3, twist: 1.3, blade: 0, hitAt: 0 };
 def('skills', 'ember', {
-  name: 'Ember Bolt', kind: 'core', tags: ['spell', 'proj'], el: 'fire', cost: 8, unlock: 1, color: '#8a3a1a',
-  runes: [{ id: 'split', name: 'Scattered Embers', desc: 'Throws three bolts in a fan.' }, { id: 'blast', name: 'Ember Blast', desc: 'Bolts burst in a small fire nova.' }],
-  desc: (rank, rune) => 'Hurl a bolt of fire from the free hand. It sets enemies burning.' + (rune === 'split' ? ' Three bolts in a fan.' : rune === 'blast' ? ' Bursts on impact.' : ''),
+  name: TX('skill.ember.name'), kind: 'core', tags: ['spell', 'proj'], el: 'fire', cost: 8, unlock: 1, color: '#8a3a1a',
+  runes: [{ id: 'split', name: TX('skill.ember.rune.split.name'), desc: TX('skill.ember.rune.split.desc') }, { id: 'blast', name: TX('skill.ember.rune.blast.name'), desc: TX('skill.ember.rune.blast.desc') }],
+  desc: (rank, rune) => TX('skill.ember.desc') + (rune === 'split' ? ' ' + TX('skill.ember.rune.split.desc_short') : rune === 'blast' ? ' ' + TX('skill.ember.rune.blast.desc_short') : ''),
   icon: (g, x, y, s) => ICON.orb(g, x, y, s, '#ffb347'),
   cast(h, ctx) {
     const atk = new E.Attack(Object.assign({ name: 'emberthrow' }, EMBER_THROW)); atk.start(); h.facing = h.aim;

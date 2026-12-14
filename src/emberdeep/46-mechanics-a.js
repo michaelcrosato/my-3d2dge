@@ -246,7 +246,7 @@ BUS.on('levelStart', e => {
     if (M.place) M.place(L0, RNG(((L0.rec && L0.rec.seed) || 1) + 101 * ++k));
     L0.mechs.push(id); if (M.start) M.start(L0);
   }
-  if (k) { L0.map.floors = {}; if (L0.flow) L0.flow.tx = -1; notify('TEST MIX: ' + L0.mechs.join(' + ').toUpperCase(), '#8fe3ff', 3); }
+  if (k) { L0.map.floors = {}; if (L0.flow) L0.flow.tx = -1; notify('TEST MIX: ' + L0.mechs.join(' + ').toUpperCase(), '#8fe3ff', 3); }   // (not words: a developer's test notice, its mechanics' ids)
   MKA_prepPits(L0);
 }, 'global');
 BUS.on('levelEnd', () => { const h = ED.hero; if (h) MKA_wardLook(h, false); }, 'global');
@@ -259,9 +259,9 @@ const MKA_WC = { deep: '#15383f', sh: '#2f7f82', base: '#6fd6cc', lt: '#bff6ff',
 const MKA_WARD_SMEAR = ['#ffffff', '#dff8ff', '#6fd6cc', '#2f7f82'];
 const MKA_GLYPHS = [[[-1.5, -1, 1.5, -1], [0, -1, 0, 1.6]], [[-1.4, -1.2, 1.4, 1.2], [-1.4, 1.2, 1.4, -1.2]], [[-1.5, -1.2, -1.5, 1.4], [-1.5, -.2, 1.5, 1.2]], [[-1.5, 1.2, 0, -1.4], [0, -1.4, 1.5, 1.2]], [[-1.5, 0, 1.5, 0], [-.6, -1.3, -.6, 1.3], [.8, -1.3, .8, 1.3]]];
 const MKA_RUNE_SPR = [['a.a', 'aaa', '.a.', '.a.', '.a.'], ['aa.', 'a.a', 'aa.', 'a.a', 'a..'], ['a..', 'aa.', 'a.a', 'aa.', 'a..']].map(rows => E.sprite(rows, { a: '#bff6ff' }));
-def('mechanics', 'wards', { name: 'Warding Circles', title: 'The Warded Halls', adj: 'Warded', noun: 'Rune Halls', color: '#6fd6cc', depth: 2, weight: 10,
-  tip: 'Rune circles empower you while you stand inside, more for every foe in there with you. Foes inside are slowed and exposed: pull packs in.',
-  brief: 'They empower you, more per foe inside.', lure: 'into a rune circle', act: 'fight from inside the circle', zone: 'rune circles',
+def('mechanics', 'wards', { name: TX('mech.wards.name'), title: TX('mech.wards.title'), adj: TX('mech.wards.adj'), noun: TX('mech.wards.noun'), color: '#6fd6cc', depth: 2, weight: 10,
+  tip: TX('mech.wards.tip'),
+  brief: TX('mech.wards.brief'), lure: TX('mech.wards.lure'), act: TX('mech.wards.act'), zone: TX('mech.wards.zone'),
   icon(g, x, y, s) {
     const R = MKA_ir(g, x, y, s);
     R(5, 0, 6, 12, MKA_WC.deep); R(6, 0, 4, 12, MKA_WC.sh); R(7, 0, 2, 12, MKA_WC.base);
@@ -308,9 +308,9 @@ def('mechanics', 'wards', { name: 'Warding Circles', title: 'The Warded Halls', 
     if (mine) {
       const n = Math.min(8, mine.n), stats = { incDmg: 30 + 6 * n, atkSpeed: 25, castSpeed: 25, emberRegen: 10 };
       if (!b) {
-        h.buffs.push({ id: 'mka-ward', name: 'Warded', color: MKA_WC.base, t: .45, stats }); computeStats(h);
+        h.buffs.push({ id: 'mka-ward', name: TX('mech.wards.buff'), color: MKA_WC.base, t: .45, stats }); computeStats(h);
         sfx('chime', { vol: .4, pitch: .8 }); P.ring(mine.x, mine.y, 4, mine.r + 4, MKA_WC.lt, .4); P.glints(h.x, h.y, 14, 8, MKA_WC.lt, 16);
-        if (!L0._mkaWardTold) { L0._mkaWardTold = true; notify('THE WARD EMPOWERS YOU', MKA_WC.base, 2.5); }
+        if (!L0._mkaWardTold) { L0._mkaWardTold = true; notify(CAPS(TX('mech.wards.empowered')), MKA_WC.base, 2.5); }
       } else { b.t = .45; if (b.stats.incDmg !== stats.incDmg) { b.stats = stats; computeStats(h); } }
       MKA_wardLook(h, true);
       if (Math.random() < dt * 14) P.add({ kind: 'ember', x: h.x + (Math.random() - .5) * 10, y: h.y + (Math.random() - .5) * 10, z: 1, vz: 22 + Math.random() * 16, drag: .5, max: .7, color: MKA_WC.base });
@@ -456,9 +456,9 @@ function MKA_leaps(L0) {
   }
   return out;
 }
-def('mechanics', 'chasm', { name: 'Chasms', title: 'The Sundered Bridges', adj: 'Sundered', noun: 'Bridges', color: '#b8a8e0', depth: 3, weight: 10,
-  tip: 'The floor is torn open. Knock foes over the edge and they fall for full experience. A dodge leaps a narrow gap.',
-  brief: 'Foes knocked over the edge fall, for full XP.', lure: 'to the edge', act: 'knock them over the edge',
+def('mechanics', 'chasm', { name: TX('mech.chasm.name'), title: TX('mech.chasm.title'), adj: TX('mech.chasm.adj'), noun: TX('mech.chasm.noun'), color: '#b8a8e0', depth: 3, weight: 10,
+  tip: TX('mech.chasm.tip'),
+  brief: TX('mech.chasm.brief'), lure: TX('mech.chasm.lure'), act: TX('mech.chasm.act'),
   icon(g, x, y, s) {
     const R = MKA_ir(g, x, y, s), Q = pts => pts.map(([a, b]) => [x + a * s, y + b * s]);
     R(1, 2, 14, 13, '#4b4559'); R(1, 2, 14, 1, '#7a7290'); R(1, 14, 14, 1, '#2a2634'); R(2, 6, 3, 1, '#5d566c'); R(11, 11, 3, 1, '#5d566c');
@@ -484,7 +484,7 @@ def('mechanics', 'chasm', { name: 'Chasms', title: 'The Sundered Bridges', adj: 
   update(L0, dt) {
     MKA_fallCheck(L0); MKA_fallStep(L0, dt);
     const h = ED.hero;
-    if (h && L0.mkaLeaps && !L0._mkaLeapTold) for (const q of L0.mkaLeaps) if (Math.hypot(h.x - q.mx, h.y - q.my) < 40) { L0._mkaLeapTold = true; notify('A DODGE ({key:dodge}) LEAPS A NARROW GAP', '#bff6ff', 3.5); break; }
+    if (h && L0.mkaLeaps && !L0._mkaLeapTold) for (const q of L0.mkaLeaps) if (Math.hypot(h.x - q.mx, h.y - q.my) < 40) { L0._mkaLeapTold = true; notify(CAPS(TX('mech.chasm.leap')), '#bff6ff', 3.5); break; }
   },
   draw(L0, r) {
     const h = ED.hero; if (!h || !L0.mkaLeaps) return;
@@ -547,9 +547,9 @@ function MKA_lane(L0, c, R) {
   for (let k = 2; k < len; k += 2) addThing(L0, { kind: 'windmark', mark: true, hidden: true, x: midX + dx * k * 16, y: midY + dy * k * 16, mapColor: '#3a5a6a' });   // the lane on the minimap
   return true;
 }
-def('mechanics', 'gale', { name: 'Gale Vents', title: 'The Howling Galleries', adj: 'Howling', noun: 'Galleries', color: '#cfe8b0', depth: 4, weight: 10,
-  tip: 'Vents blow wind lanes in gusts: you drift, shots curve, and foes knocked downwind fly. Ride a lane; knock packs down one.',
-  brief: 'Gusts carry you, your shots and foes.', lure: 'into a wind lane', act: 'knock them downwind', move: 'Knock packs down a wind lane',
+def('mechanics', 'gale', { name: TX('mech.gale.name'), title: TX('mech.gale.title'), adj: TX('mech.gale.adj'), noun: TX('mech.gale.noun'), color: '#cfe8b0', depth: 4, weight: 10,
+  tip: TX('mech.gale.tip'),
+  brief: TX('mech.gale.brief'), lure: TX('mech.gale.lure'), act: TX('mech.gale.act'), move: TX('mech.gale.move'),
   icon(g, x, y, s) {
     const R = MKA_ir(g, x, y, s), Ln = (x0, y0, x1, y1, c) => px.line(g, x + x0 * s, y + y0 * s, x + x1 * s, y + y1 * s, c);
     Ln(1, 4, 10, 4, '#e8f4ff'); Ln(10, 4, 12, 2, '#e8f4ff'); Ln(12, 2, 10, 1, '#9ab8d0');
@@ -691,9 +691,9 @@ function MKA_ventDraw(v, r) {
  * mirror-bright floors, glare sweeping across the ice.
  * ============================================================================= */
 const MKA_ICE = { deep: '#2f6ab0', sh: '#5aa8d8', base: '#9fdfff', lt: '#dff8ff', hi: '#ffffff' };
-def('mechanics', 'ice', { name: 'Rime Ice', title: 'The Rime Deep', adj: 'Frozen', noun: 'Rime Halls', color: '#8fd8ff', depth: 6, weight: 10,
-  tip: 'Foes knocked on ice slide far and slam into walls. Strike a rime crystal to freeze a pack, then break one: the frozen shatter, one into the next.',
-  brief: 'Knocked foes slide far; crystals freeze packs.', lure: 'onto the ice', act: 'freeze them with a rime crystal', move: 'Knock packs sliding across the ice',
+def('mechanics', 'ice', { name: TX('mech.ice.name'), title: TX('mech.ice.title'), adj: TX('mech.ice.adj'), noun: TX('mech.ice.noun'), color: '#8fd8ff', depth: 6, weight: 10,
+  tip: TX('mech.ice.tip'),
+  brief: TX('mech.ice.brief'), lure: TX('mech.ice.lure'), act: TX('mech.ice.act'), move: TX('mech.ice.move'),
   icon(g, x, y, s) {
     const R = MKA_ir(g, x, y, s);
     px.poly(g, [[x + 8 * s, y + 1 * s], [x + 12 * s, y + 6 * s], [x + 10.5 * s, y + 15 * s], [x + 5.5 * s, y + 15 * s], [x + 4 * s, y + 6 * s]], MKA_ICE.sh);
@@ -886,9 +886,9 @@ const MKA_FLESH_FL = { deep: '#c86a7a', sh: '#e08a98', base: '#f0b0b8', lt: '#ff
 const MKA_GORE = ['#9a2e4a', '#c85a6e', '#6a1a34', '#f0a0a8', '#d8c8a0'];
 const MKA_BROOD_SLIME = { dk: '#4a1428', base: '#b04a5a', lt: '#f0a0a8', spec: '#fff0f0', eye: '#f0e070', pupil: '#2a0810' };
 const MKA_beat = p => { const c = ((p % 1) + 1) % 1; return Math.exp(-(((c - .08) / .045) ** 2)) + .65 * Math.exp(-(((c - .27) / .05) ** 2)); };   // lub-dub
-def('mechanics', 'brood', { name: 'Brood Nests', title: 'The Brood Warrens', adj: 'Teeming', noun: 'Warrens', color: '#d8506a', depth: 7, weight: 10,
-  tip: 'Nests birth swarmers while you are near. Farm the brood for experience, or burst the nests for loot and move on.',
-  brief: 'Nests birth swarmers: farm or burst them.', lure: 'to a nest', act: 'burst the nest',
+def('mechanics', 'brood', { name: TX('mech.brood.name'), title: TX('mech.brood.title'), adj: TX('mech.brood.adj'), noun: TX('mech.brood.noun'), color: '#d8506a', depth: 7, weight: 10,
+  tip: TX('mech.brood.tip'),
+  brief: TX('mech.brood.brief'), lure: TX('mech.brood.lure'), act: TX('mech.brood.act'),
   icon(g, x, y, s) {
     const R = MKA_ir(g, x, y, s);
     px.ell(g, x + 8 * s, y + 10 * s, 7 * s, 5.2 * s, MKA_FLESH.deep); px.ell(g, x + 8 * s, y + 9.6 * s, 6 * s, 4.4 * s, '#b0405a'); px.ell(g, x + 6.2 * s, y + 8 * s, 2.6 * s, 1.8 * s, '#e07888'); R(5, 7, 1, 1, '#ffd0d8');
@@ -974,9 +974,9 @@ function MKA_nestBurst(n) {
   dropLoot('item', x, y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d + 1, rnd, mf, .3) }) });
   if (rnd.chance(.45 * DIFF.loot)) dropLoot('item', x, y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d + 1, rnd, mf, .15) }) });
   if (h && rnd.chance(.35) && h.potions < h.maxPotions) dropLoot('potion', x, y);
-  if (h && h.alive) { const xp = Math.round(50 * SCALE.foeXp(d)); gainXp(h, xp); P.text(x, y, 34, '+' + fmt(xp * (1 + (h.stats.xpGain || 0) / 100) * DIFF.xp) + ' XP', '#c8a0ff'); }
+  if (h && h.alive) { const xp = Math.round(50 * SCALE.foeXp(d)); gainXp(h, xp); P.text(x, y, 34, TX('mech.brood.xp', { xp: fmt(xp * (1 + (h.stats.xpGain || 0) / 100) * DIFF.xp) }), '#c8a0ff'); }
   for (const k of n.kids) if (k.alive) k.stunT = Math.max(k.stunT || 0, .9);   // its brood reels
-  notify('NEST BURST', '#ff8a9a', 1.6);
+  notify(CAPS(TX('mech.brood.burst')), '#ff8a9a', 1.6);
 }
 function MKA_nestStep(L0, n, dt) {
   n.sqV += (-220 * n.sq - 11 * n.sqV) * dt; n.sq = clamp(n.sq + n.sqV * dt, -.35, .35); n.flash -= dt;
@@ -1058,9 +1058,9 @@ function MKA_nestDraw(n, r) {
  * come near. A full pylon spills charge down its links: charge a hub and the web grows. Drag packs through it.
  * ============================================================================= */
 const MKA_PY = { dull: '#5a4a8a', bright: '#cdb8ff', storm: '#ffe45a', arc: '#b890ff' };
-def('mechanics', 'pylons', { name: 'Stormglass Pylons', title: 'The Stormglass Mines', adj: 'Stormlit', noun: 'Stormglass Mines', color: '#ffe45a', depth: 8, weight: 10,
-  tip: 'Strike a pylon to charge it. Charged pylons arc lightning to each other and zap what comes near. Charge a web, then drag packs through it.',
-  brief: 'Struck pylons charge and arc bolts.', lure: 'between the pylons', act: 'charge the pylons',
+def('mechanics', 'pylons', { name: TX('mech.pylons.name'), title: TX('mech.pylons.title'), adj: TX('mech.pylons.adj'), noun: TX('mech.pylons.noun'), color: '#ffe45a', depth: 8, weight: 10,
+  tip: TX('mech.pylons.tip'),
+  brief: TX('mech.pylons.brief'), lure: TX('mech.pylons.lure'), act: TX('mech.pylons.act'),
   icon(g, x, y, s) {
     const R = MKA_ir(g, x, y, s);
     px.poly(g, [[x + 8 * s, y + 1 * s], [x + 11 * s, y + 5 * s], [x + 11 * s, y + 13 * s], [x + 5 * s, y + 13 * s], [x + 5 * s, y + 5 * s]], '#7a6ab8');

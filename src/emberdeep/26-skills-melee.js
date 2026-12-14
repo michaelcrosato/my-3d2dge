@@ -8,6 +8,8 @@
  * The shared kit (SKM_*): move specs, the impact kit, the JUGGLE bonus (airborne foes take 30% more from these
  * skills: launch with Rising Blade, Leap Slam or the Flurry's finisher, then keep them up), floor cracks, kicked
  * bodies that bowl others over, the thrown sword, and a guard that always gives the hero his sword back.
+ * Its words are lines (26-skills-melee.lines.json: skill.<id>.* given where each is def()ed, melee.* the JUGGLE popup;
+ * DESIGN.md, Words).
  * ============================================================================= */
 
 /* ---------- sounds (chip voices layered per blow) ---------- */
@@ -27,8 +29,8 @@ const SKM_JUGGLE = 1.3, SKM_LIGHT = ['#ffffff', '#eafcff', '#a8e8ff', '#4a9ad4']
 const SKM_spec = (name, over) => Object.assign({ name, hitAt: .35, wind: .06, active: .1, recover: .18 }, E.MOVES[name] || {}, over || {});
 /** the attack state the rig wants for a spec at a moment (skills that time their own phases) */
 const SKM_st = (spec, phase, u) => ({ spec, phase, u: clamp(u, 0, 1) });
-/** '260%': a skill scale at a rank, as the tooltip reads it (heroHit adds 12% per rank) */
-const SKM_pct = (scale, rank) => Math.round(scale * (1 + Math.max(0, (rank || 1) - 1) * .12) * 100) + '%';
+/** '260%': a skill scale at a rank, as the tooltip reads it (heroHit adds 12% per rank), in the player's language (pct) */
+const SKM_pct = (scale, rank) => pct(scale * (1 + Math.max(0, (rank || 1) - 1) * .12) * 100);
 const SKM_air = u => !!(u.air || ((u.z || 0) > 3 && !u.canFly));
 /** can the hero stand at (x, y): open floor (no wall, pit or deep water) under him and around his feet */
 function SKM_open(x, y, r = 4.5) {
@@ -57,7 +59,8 @@ function SKM_hit(ctx, u, scale, o = {}) {
   }
   if (air && game.time - (u.skmJug || 0) > .6 && game.time - SKM_hit.pop > .35) {   // the label pops on the far side of the foe from him (the juggled foe hangs right in front of him: over it, it sat on his head)
     u.skmJug = SKM_hit.pop = game.time; const dx = u.x - h.x, dy = u.y - h.y, d = Math.hypot(dx, dy) || 1;
-    P.text(u.x + dx / d * 14, u.y + dy / d * 14, (u.z || 0) + (u.head || 20) * .8, u.skmJugN > 1 ? 'JUGGLE x' + u.skmJugN : 'JUGGLE', '#ffd23a');
+    const jw = CAPS(TX('melee.juggle'));
+    P.text(u.x + dx / d * 14, u.y + dy / d * 14, (u.z || 0) + (u.head || 20) * .8, u.skmJugN > 1 ? TX('melee.juggle.hits', { juggle: jw, hits: u.skmJugN }) : jw, '#ffd23a');
   }
   return ctx.hit(scale * (air ? SKM_JUGGLE : 1), q);
 }
@@ -149,11 +152,11 @@ function SKM_iconArc(g, x, y, s, cx, cy, r, a0, a1, c, n = 9) { const t = E.tone
  * ============================================================================= */
 const SKM_CLEAVE = SKM_spec('twohand', { wind: .27, active: .085, recover: .44, hold: .52, hop: 1.8, crouch: .7, lunge: 2.8, lean: .6, hitAt: .55 });
 def('skills', 'cleave', {
-  name: 'Overhead Cleave', kind: 'core', tags: ['melee', 'attack', 'aoe'], el: 'phys', cost: 14, unlock: 2, color: '#7a3a2e',
-  runes: [{ id: 'sunder', name: 'Sundering Cleave', desc: 'The blow splits the floor: three fissures race out and throw enemies into the air.' },
-    { id: 'molten', name: 'Molten Cleave', desc: 'The blade burns white-hot: Fire damage that ignites, and the cleft burns on.' }],
-  desc: (rank, rune) => 'A two-handed overhead chop: ' + SKM_pct(2.6, rank) + ' weapon damage in a long arc that staggers everything and bounces it off the floor.' +
-    (rune === 'sunder' ? ' Three fissures race out from the blow.' : rune === 'molten' ? ' Deals Fire damage and leaves the cleft burning.' : ''),
+  name: TX('skill.cleave.name'), kind: 'core', tags: ['melee', 'attack', 'aoe'], el: 'phys', cost: 14, unlock: 2, color: '#7a3a2e',
+  runes: [{ id: 'sunder', name: TX('skill.cleave.rune.sunder.name'), desc: TX('skill.cleave.rune.sunder.desc') },
+    { id: 'molten', name: TX('skill.cleave.rune.molten.name'), desc: TX('skill.cleave.rune.molten.desc') }],
+  desc: (rank, rune) => TX('skill.cleave.desc', { dmg: SKM_pct(2.6, rank) }) +
+    (rune === 'sunder' ? ' ' + TX('skill.cleave.rune.sunder.desc_short') : rune === 'molten' ? ' ' + TX('skill.cleave.rune.molten.desc_short') : ''),
   icon: (g, x, y, s) => {
     const P = SKM_P(x, y, s), W = Math.max(1, Math.round(s));
     SKM_iconArc(g, x, y, s, 9, 10, 7, -2.9, -1.75, '#ffe8b0', 6);
@@ -200,11 +203,11 @@ def('skills', 'cleave', {
 const SKM_WHIRL = SKM_spec('spin', { a0: 1.35, z0: -5.2, z1: -5.2, reach: 8.4, crouch: 0, hop: 1.3, lean: .16, lunge: 0, wind: .13, recover: .26, hold: .15 });
 const SKM_WHIRL_RATE = 2.6;   // turns per second
 def('skills', 'whirlwind', {
-  name: 'Whirlwind', kind: 'core', tags: ['melee', 'attack', 'aoe', 'channel'], el: 'phys', cost: 6, unlock: 12, color: '#3a5a6a', drain: 16,
-  runes: [{ id: 'vortex', name: 'Vortex', desc: 'The spin drags nearby enemies in toward the blade.' },
-    { id: 'glacial', name: 'Glacial Whirl', desc: 'Frost damage: every cut chills, and a freezing gale spins off the blade.' }],
-  desc: (rank, rune) => 'Hold to spin with the blade held out, cutting all around you for ' + SKM_pct(.42, rank) + ' weapon damage six times a second. Drains Ember.' +
-    (rune === 'vortex' ? ' Enemies are dragged into the spin.' : rune === 'glacial' ? ' Frost damage that chills and freezes.' : ''),
+  name: TX('skill.whirlwind.name'), kind: 'core', tags: ['melee', 'attack', 'aoe', 'channel'], el: 'phys', cost: 6, unlock: 12, color: '#3a5a6a', drain: 16,
+  runes: [{ id: 'vortex', name: TX('skill.whirlwind.rune.vortex.name'), desc: TX('skill.whirlwind.rune.vortex.desc') },
+    { id: 'glacial', name: TX('skill.whirlwind.rune.glacial.name'), desc: TX('skill.whirlwind.rune.glacial.desc') }],
+  desc: (rank, rune) => TX('skill.whirlwind.desc', { dmg: SKM_pct(.42, rank) }) +
+    (rune === 'vortex' ? ' ' + TX('skill.whirlwind.rune.vortex.desc_short') : rune === 'glacial' ? ' ' + TX('skill.whirlwind.rune.glacial.desc_short') : ''),
   icon: (g, x, y, s) => {
     const P = SKM_P(x, y, s);
     for (let i = 0; i < 22; i++) { const a = i * .5, rr = 1.6 + i * .27, c = i > 16 ? '#ffffff' : i > 9 ? '#bfefff' : '#6ab4d4'; px.rect(g, x + (8 + Math.cos(a) * rr) * s, y + (8.5 + Math.sin(a) * rr * .8) * s, Math.max(1, s), Math.max(1, s), c); }
@@ -265,11 +268,11 @@ def('skills', 'whirlwind', {
  * ============================================================================= */
 const SKM_LUNGE = SKM_spec('thrust', { wind: .13, active: .16, recover: .3, hold: .5, r0: 2.2, r1: 11.5, lunge: 4.5, lean: .42, crouch: .6, z0: -5.5, z1: -4.5 });
 def('skills', 'lunge', {
-  name: 'Piercing Lunge', kind: 'mobility', tags: ['melee', 'attack', 'movement'], el: 'phys', cost: 8, cd: 3, unlock: 3, color: '#3a4a7a',
-  runes: [{ id: 'impale', name: 'Impaling Lunge', desc: 'Enemies are skewered and carried along the dash, then flung off the blade.' },
-    { id: 'viper', name: 'Viper Lunge', desc: 'Venom damage that poisons, and the dash leaves a trail of venom behind.' }],
-  desc: (rank, rune) => 'A dash-thrust through a whole line of enemies: ' + SKM_pct(1.8, rank) + ' weapon damage each, and they are thrown aside.' +
-    (rune === 'impale' ? ' Skewers and carries them, then flings them off the blade.' : rune === 'viper' ? ' Poisons, and leaves a venom trail.' : ''),
+  name: TX('skill.lunge.name'), kind: 'mobility', tags: ['melee', 'attack', 'movement'], el: 'phys', cost: 8, cd: 3, unlock: 3, color: '#3a4a7a',
+  runes: [{ id: 'impale', name: TX('skill.lunge.rune.impale.name'), desc: TX('skill.lunge.rune.impale.desc') },
+    { id: 'viper', name: TX('skill.lunge.rune.viper.name'), desc: TX('skill.lunge.rune.viper.desc') }],
+  desc: (rank, rune) => TX('skill.lunge.desc', { dmg: SKM_pct(1.8, rank) }) +
+    (rune === 'impale' ? ' ' + TX('skill.lunge.rune.impale.desc_short') : rune === 'viper' ? ' ' + TX('skill.lunge.rune.viper.desc_short') : ''),
   icon: (g, x, y, s) => {
     const P = SKM_P(x, y, s), W = Math.max(1, Math.round(s));
     for (const [yy, c] of [[5, '#5a8ab4'], [8, '#8fe0f2'], [11, '#5a8ab4']]) px.line(g, ...P(1, yy), ...P(yy === 8 ? 3 : 5, yy), c, W);
@@ -337,11 +340,11 @@ def('skills', 'lunge', {
  * ============================================================================= */
 const SKM_LEAP = { name: 'leapslam', rel: true, plane: 'side', hand: 'both', a0: 2.4, a1: -1.4, reach: 7, r0: 6, r1: 9.5, wind: .1, active: .2, recover: .44, hold: .5, lunge: .6, crouch: .3, lean: .6, twist: 0, hitAt: 0 };
 def('skills', 'leap', {
-  name: 'Leap Slam', kind: 'mobility', tags: ['melee', 'attack', 'aoe', 'movement'], el: 'phys', cost: 12, cd: 6, unlock: 8, color: '#5a4a2a',
-  runes: [{ id: 'meteor', name: 'Meteor Slam', desc: 'He comes down like a falling star: a fire blast on landing that leaves the ground burning.' },
-    { id: 'quake', name: 'Aftershock', desc: 'Two more shockwaves roll out after the landing, each wider than the last.' }],
-  desc: (rank, rune) => 'Leap to where you aim and plunge the sword into the floor: ' + SKM_pct(2.3, rank) + ' weapon damage and a shockwave that launches. Untouchable in the air.' +
-    (rune === 'meteor' ? ' Lands in a fire blast and burning ground.' : rune === 'quake' ? ' Two aftershocks follow.' : ''),
+  name: TX('skill.leap.name'), kind: 'mobility', tags: ['melee', 'attack', 'aoe', 'movement'], el: 'phys', cost: 12, cd: 6, unlock: 8, color: '#5a4a2a',
+  runes: [{ id: 'meteor', name: TX('skill.leap.rune.meteor.name'), desc: TX('skill.leap.rune.meteor.desc') },
+    { id: 'quake', name: TX('skill.leap.rune.quake.name'), desc: TX('skill.leap.rune.quake.desc') }],
+  desc: (rank, rune) => TX('skill.leap.desc', { dmg: SKM_pct(2.3, rank) }) +
+    (rune === 'meteor' ? ' ' + TX('skill.leap.rune.meteor.desc_short') : rune === 'quake' ? ' ' + TX('skill.leap.rune.quake.desc_short') : ''),
   icon: (g, x, y, s) => {
     const P = SKM_P(x, y, s), W = Math.max(1, Math.round(s));
     for (let i = 0; i <= 8; i++) { const u = i / 8, xx = 1.5 + u * 9, yy = 13 - Math.sin(u * Math.PI) * 10; if (i % 2 === 0) px.rect(g, x + xx * s, y + yy * s, Math.max(1, s), Math.max(1, s), i > 5 ? '#ffe8b0' : '#b8a888'); }
@@ -414,11 +417,11 @@ function SKM_drawCrescent(g, r, p, cols) {
   px.blend(g, fade, 'normal', () => { px.poly(g, poly, cols[2]); for (let i = 1; i < out.length; i++) px.line(g, out[i - 1][0], out[i - 1][1], out[i][0], out[i][1], i > 2 && i < 9 ? cols[0] : cols[1], 1); });
 }
 def('skills', 'uppercut', {
-  name: 'Rising Blade', kind: 'core', tags: ['melee', 'attack'], el: 'phys', cost: 10, unlock: 6, color: '#3a6a5a',
-  runes: [{ id: 'skyward', name: 'Skyward Crescent', desc: 'The swing looses a crescent of light that flies on, launching everything in its path.' },
-    { id: 'thunder', name: 'Thunderclap', desc: 'Storm damage. At the top of their flight, lightning smashes the launched back down onto their friends.' }],
-  desc: (rank, rune) => 'A rising cut that launches enemies: ' + SKM_pct(1.5, rank) + ' weapon damage. Airborne enemies take 30% more from melee skills.' +
-    (rune === 'skyward' ? ' Looses a flying crescent.' : rune === 'thunder' ? ' Lightning slams the launched back down.' : ''),
+  name: TX('skill.uppercut.name'), kind: 'core', tags: ['melee', 'attack'], el: 'phys', cost: 10, unlock: 6, color: '#3a6a5a',
+  runes: [{ id: 'skyward', name: TX('skill.uppercut.rune.skyward.name'), desc: TX('skill.uppercut.rune.skyward.desc') },
+    { id: 'thunder', name: TX('skill.uppercut.rune.thunder.name'), desc: TX('skill.uppercut.rune.thunder.desc') }],
+  desc: (rank, rune) => TX('skill.uppercut.desc', { dmg: SKM_pct(1.5, rank), more: pct((SKM_JUGGLE - 1) * 100) }) +
+    (rune === 'skyward' ? ' ' + TX('skill.uppercut.rune.skyward.desc_short') : rune === 'thunder' ? ' ' + TX('skill.uppercut.rune.thunder.desc_short') : ''),
   icon: (g, x, y, s) => {
     const P = SKM_P(x, y, s), W = Math.max(1, Math.round(s));
     SKM_iconArc(g, x, y, s, 4, 12, 9, -.1, -1.45, '#bff6ff', 9);
@@ -523,11 +526,11 @@ function SKM_bowl(h, ctx, m, o) {
   m.skmBowl = f;
 }
 def('skills', 'kick', {
-  name: 'Spinning Kick', kind: 'core', tags: ['melee', 'attack'], el: 'phys', cost: 9, unlock: 5, color: '#6a4a2a',
-  runes: [{ id: 'domino', name: 'Domino Kick', desc: 'Enemies bowled over fly on themselves, knocking down whoever they hit in turn.' },
-    { id: 'blaze', name: 'Blazing Kick', desc: 'Fire damage: kicked enemies burn and burst into flame on every impact.' }],
-  desc: (rank, rune) => 'A spinning roundhouse: ' + SKM_pct(1.3, rank) + ' weapon damage. Kicked enemies bowl over their friends (' + SKM_pct(.9, rank) + ') and slam into walls.' +
-    (rune === 'domino' ? ' Bowled enemies fly on in a chain.' : rune === 'blaze' ? ' Kicked enemies burn and burst on impact.' : ''),
+  name: TX('skill.kick.name'), kind: 'core', tags: ['melee', 'attack'], el: 'phys', cost: 9, unlock: 5, color: '#6a4a2a',
+  runes: [{ id: 'domino', name: TX('skill.kick.rune.domino.name'), desc: TX('skill.kick.rune.domino.desc') },
+    { id: 'blaze', name: TX('skill.kick.rune.blaze.name'), desc: TX('skill.kick.rune.blaze.desc') }],
+  desc: (rank, rune) => TX('skill.kick.desc', { dmg: SKM_pct(1.3, rank), bowl: SKM_pct(.9, rank) }) +
+    (rune === 'domino' ? ' ' + TX('skill.kick.rune.domino.desc_short') : rune === 'blaze' ? ' ' + TX('skill.kick.rune.blaze.desc_short') : ''),
   icon: (g, x, y, s) => {   // a leg lashing out in a roundhouse, the arc behind it, a foe knocked flying off the boot
     const P = SKM_P(x, y, s), W = Math.max(1, Math.round(s)), pt = E.tones('#3b3552'), bt = E.tones('#8a5a32'), ft = E.tones('#c95f9a');
     SKM_iconArc(g, x, y, s, 4, 13, 9, -.25, -1.35, '#ffe8b0', 7);
@@ -593,11 +596,11 @@ function SKM_skyBolt(h, ctx, u) {
 const SKM_FLURRY_HIT = [{ r: 19, half: .6, dmg: .5, kb: 22, snd: 'punch', p: .8, push: 55 }, { r: 17, half: .85, dmg: .55, kb: 30, snd: 'punch', p: 1, push: 60 }, { r: 17, half: .75, dmg: .65, kb: 45, up: 60, snd: 'kick', p: 1.2, push: 70 },
   { r: 20, half: .75, dmg: 1, kb: 28, up: 180, snd: 'kick', p: 1.8, push: 80, big: true }];   // light pushes so the chain stays in reach; he steps in with every blow
 def('skills', 'flurry', {
-  name: 'Brawler\'s Flurry', kind: 'basic', tags: ['melee', 'attack'], el: 'phys', cost: 0, gen: 5, unlock: 1, color: '#6a3a4a',
-  runes: [{ id: 'thunder', name: 'Thunder Fists', desc: 'Storm damage: every blow arcs lightning to the enemies beside the target, and the finisher is an axe kick that calls a thunderbolt down (and spikes airborne enemies into the floor).' },
-    { id: 'iron', name: 'Iron Knuckles', desc: 'Every blow stuns, and the finisher is a crushing haymaker that hurls enemies away.' }],
-  desc: (rank, rune) => 'Jab, elbow, knee and a launching uppercut from the free hand (' + SKM_pct(.5, rank) + ' to ' + SKM_pct(1, rank) + '). Press or hold to chain. Generates Ember.' +
-    (rune === 'thunder' ? ' Blows arc lightning; the finisher is a thunderous axe kick.' : rune === 'iron' ? ' Blows stun; the finisher hurls.' : ''),
+  name: TX('skill.flurry.name'), kind: 'basic', tags: ['melee', 'attack'], el: 'phys', cost: 0, gen: 5, unlock: 1, color: '#6a3a4a',
+  runes: [{ id: 'thunder', name: TX('skill.flurry.rune.thunder.name'), desc: TX('skill.flurry.rune.thunder.desc') },
+    { id: 'iron', name: TX('skill.flurry.rune.iron.name'), desc: TX('skill.flurry.rune.iron.desc') }],
+  desc: (rank, rune) => TX('skill.flurry.desc', { min: SKM_pct(.5, rank), max: SKM_pct(1, rank) }) +
+    (rune === 'thunder' ? ' ' + TX('skill.flurry.rune.thunder.desc_short') : rune === 'iron' ? ' ' + TX('skill.flurry.rune.iron.desc_short') : ''),
   icon: (g, x, y, s) => {   // a shaded fist driving in, two fading blows behind it, the impact star it lands
     const P = SKM_P(x, y, s), W = Math.max(1, Math.round(s)), sk = E.tones('#f1c7a0'), sl = E.tones('#2f8f86');
     const fist = (fx, fy, a) => px.blend(g, a, 'normal', () => {
@@ -704,11 +707,11 @@ function SKM_blade(h, ctx, o) {
   return b;
 }
 def('skills', 'bladethrow', {
-  name: 'Returning Blade', kind: 'core', tags: ['melee', 'attack', 'proj'], el: 'phys', cost: 12, unlock: 10, color: '#4a3a6a',
-  runes: [{ id: 'echo', name: 'Phantom Blades', desc: 'Two spectral blades fly out beside the sword and return with it.' },
-    { id: 'reap', name: 'Reaping Orbit', desc: 'At the far end the sword hangs spinning, dragging enemies into its edge, before it comes back.' }],
-  desc: (rank, rune) => 'Throw your sword: it spins out and whirls back to your hand, cutting for ' + SKM_pct(1.3, rank) + ' going out and ' + SKM_pct(1, rank) + ' coming back.' +
-    (rune === 'echo' ? ' Two phantom blades fly beside it.' : rune === 'reap' ? ' It hangs at the far end, reaping.' : ''),
+  name: TX('skill.bladethrow.name'), kind: 'core', tags: ['melee', 'attack', 'proj'], el: 'phys', cost: 12, unlock: 10, color: '#4a3a6a',
+  runes: [{ id: 'echo', name: TX('skill.bladethrow.rune.echo.name'), desc: TX('skill.bladethrow.rune.echo.desc') },
+    { id: 'reap', name: TX('skill.bladethrow.rune.reap.name'), desc: TX('skill.bladethrow.rune.reap.desc') }],
+  desc: (rank, rune) => TX('skill.bladethrow.desc', { out: SKM_pct(1.3, rank), back: SKM_pct(1, rank) }) +
+    (rune === 'echo' ? ' ' + TX('skill.bladethrow.rune.echo.desc_short') : rune === 'reap' ? ' ' + TX('skill.bladethrow.rune.reap.desc_short') : ''),
   icon: (g, x, y, s) => {
     const P = SKM_P(x, y, s), W = Math.max(1, Math.round(s));
     for (let i = 0; i < 14; i++) { const a = -.6 + i * .38, c = i > 9 ? '#ffe8b0' : '#8a7ab8'; px.rect(g, x + (8 + Math.cos(a) * 6) * s, y + (9 + Math.sin(a) * 4.5) * s, Math.max(1, s), Math.max(1, s), c); }

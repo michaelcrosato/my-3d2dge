@@ -123,6 +123,7 @@ it under a new branch name and open its pull request there.
 ```
 npm run version:check                 # one version everywhere, and its section in the changelog
 node tools/ed-syntax.mjs --all        # Emberdeep's joined script parses
+node tools/ed-words.mjs --total       # Emberdeep's English still in its code, file by file (--ids: its lines files and code agree)
 npm run doctrine:check                # binaries, the manuals' budgets, the API boundary, the logs; a "note:" is a soft budget passed (D98), not a failure
 node tools/map-check.mjs              # this file, CLAUDE.md and README.md name only what exists; every doc is on this map
 node dist/handoff/game/test.mjs       # the template game plays headless, as a builder would run it

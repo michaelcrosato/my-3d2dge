@@ -1,0 +1,14 @@
+{
+  "lines": {
+    "character.wanderer.name": "Wanderer",
+    "character.wanderer.title": "The emberbound swordsman",
+    "character.wanderer.desc": "Steel, fire, and a stubborn heart. Chain sword strikes and tumble through danger.",
+    "character.wanderer.style": "Grounded footwork · sword combos · somersault dodge"
+  },
+  "notes": {
+    "character.wanderer.name": "A playable hero's name: the Wanderer, a swordsman who travels alone (he). Shown alone, without an article: in capitals on the title screen (\"WANDERER  •  The emberbound swordsman\"), in the character menu (\"Wanderer · The emberbound swordsman\") and wherever the game names the hero the player chose.",
+    "character.wanderer.title": "The Wanderer's title, shown after his name on the title screen and in the character menu. Emberbound: bound to the embers, the fire of the deep that the hero fights with (an invented word: translate its sense).",
+    "character.wanderer.desc": "The Wanderer's description in the character menu, under his name and title. The first sentence says what he is made of; the second speaks to the player: link sword blows into combos, and roll through danger.",
+    "character.wanderer.style": "How the Wanderer plays, in the character menu under his description: three short features, kept apart by \" · \" (keep the separators). He fights on his feet with firm steps, links sword blows into combos, and dodges with a somersault (a forward roll)."
+  }
+}

@@ -6,7 +6,8 @@
 //                                               made if it has none); --modules a,b and --3d add those parts' lines
 //                                               (a page that loads the 3D engine gets its lines without --3d)
 //   node tools/lines.mjs <page.html> --check    check its blocks as the hub will: valid JSON, ids of the right shape,
-//                                               lines that are text or plural forms of text, translations with the
+//                                               lines that are text or plural forms of text (one and other at least
+//                                               in English, as 52in1's checker asks), translations with the
 //                                               original's ids and tags and each plural form their language needs
 //   node tools/lines.mjs --engine [--3d]        print the engine's lines (JSON)
 // The build (tools/build.mjs) writes each kit's block from its parts' lines files: src/starter/<part>.lines.json and
@@ -138,7 +139,7 @@ export function check(html) {
   if (!src) return { errors: ['no game-lines block'], flags };
   if (src.version !== 1) errors.push('game-lines: version is not 1');
   if (typeof src.language !== 'string' || !src.language) errors.push('game-lines: no language');
-  for (const [id, v] of Object.entries(src.lines || {})) { if (!ID.test(id)) errors.push('game-lines: id "' + id + '" is not of the form a.b_c'); if (!OK(v)) errors.push('game-lines: ' + id + ' is not text or plural forms of text'); }
+  for (const [id, v] of Object.entries(src.lines || {})) { if (!ID.test(id)) errors.push('game-lines: id "' + id + '" is not of the form a.b_c'); if (!OK(v)) errors.push('game-lines: ' + id + ' is not text or plural forms of text'); else if (typeof v === 'object' && (!v.other || (src.language === 'en' && !v.one))) errors.push('game-lines: ' + id + ': plural forms need ' + (src.language === 'en' ? 'one and other' : 'other') + ' (52in1\'s checker)'); }
   for (const id of Object.keys(src.max || {})) if (!(id in (src.lines || {}))) flags.push('game-lines: max for ' + id + ', which has no line');
   try { tr = readBlock(html, 'game-translations'); } catch (e) { errors.push('game-translations: not valid JSON (' + e.message + ')'); }
   for (const [code, entry] of Object.entries(tr || {})) {

@@ -97,7 +97,7 @@ function damageNumber(u, amt, crit, el) {
   let nx = c.x + (hero ? 0 : (Math.random() - .5) * 6), ny = c.y, z0 = c.z + row * 7 * zk;
   if (hero) { const side = (damageNumber.side = -(damageNumber.side || 1)) * 13; nx += sd[0] / sl * side; ny += sd[1] / sl * side; z0 = (u.z || 0) + (u.head || 20) * .6 + row * 7 * zk; }
   else if (H && H.alive && d2(nx, ny, H.x, H.y) < 18 * 18) { const dx = nx - H.x, dy = ny - H.y, d = Math.hypot(dx, dy); const ux = d > .5 ? dx / d : sd[0] / sl, uy = d > .5 ? dy / d : sd[1] / sl; nx = H.x + ux * 18; ny = H.y + uy * 18; }
-  const p = P.add({ kind: 'text', x: nx, y: ny, z: z0, vz: (crit ? 70 : 38) * zk, g: (crit ? 260 : 40) * zk, bounce: crit ? .35 : 0, floor: crit ? z0 : undefined, text: crit ? fmt(amt) + '!' : fmt(amt), color: col, max: crit ? 1.1 : .8, scale: crit ? 2 : 1 });
+  const p = P.add({ kind: 'text', x: nx, y: ny, z: z0, vz: (crit ? 70 : 38) * zk, g: (crit ? 260 : 40) * zk, bounce: crit ? .35 : 0, floor: crit ? z0 : undefined, text: crit ? TX('combat.crit', { amount: fmt(amt) }) : fmt(amt), crit: crit ? amt : 0, color: col, max: crit ? 1.1 : .8, scale: crit ? 2 : 1 });   // (crit: its amount, for code that adds to it: never read off the text)
   u.numQ = p && !crit ? { p, col, sum: amt, t, t0: t } : null;
 }
 /** run a hit on a unit. Returns the damage dealt (0 if it missed or was ignored) */

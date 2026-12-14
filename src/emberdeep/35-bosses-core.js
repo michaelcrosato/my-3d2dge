@@ -1,12 +1,14 @@
 /* =============================================================================
  * BOSSES: a monster with phases of patterns, a bar across the top and a loot shower
- * A BOSS is def('bosses', id, { name, title, arch (archetype for the body), size, hp (x a normal monster), dmg, el,
- *   music: 'boss', phases: [{ at: 1, patterns: ['slam', 'charge'], gap: 1.2 }, { at: .5, ... }],
+ * A BOSS is def('bosses', id, { name, title, levelName (its lair's name: the depth's where it is fought; the planned
+ *   depth's own name weaves its element in, a line for each pair: 50-levels-core.js levelName), arch (archetype for the
+ *   body), size, hp (x a normal monster), dmg, el, music: 'boss', phases: [{ at: 1, patterns: ['slam', 'charge'], gap: 1.2 }, { at: .5, ... }],
  *   intro(b), update(b, dt), onPhase(b, i), onDie(b), minDepth, pal (its own colors), composed (made by composeBoss) })
  * A PATTERN is def('patterns', id, { name, range: [min, max] (distance it likes), role: 'close' | 'zone' | 'aid' (how a
  *   composed boss uses it: closes in and strikes, fills the floor with danger, or calls help), unique, start(b, P) -> runtime
  *   { update(dt) -> keep going?, rig: { fields for the body's rig } } }). Patterns are verbs any boss can use:
  * procedural bosses past the planned depths pick a body, an element and a set of patterns.
+ * Their words are lines (35-bosses-core.lines.json; DESIGN.md, Words): names and titles in the specs, read from there.
  * ============================================================================= */
 function spawnBoss(id, x, y, o = {}) {
   const B = REG.bosses[id]; if (!B) return null;
@@ -30,7 +32,7 @@ function spawnBoss(id, x, y, o = {}) {
  *  or a body's own drop or eruption, so a waking boss roars once) */
 function wakeBoss(m, quiet) {
   m.dormant = false; m.ai.aware = true; m.introT = 2.2;
-  if (m.bossScars && !m.scarSaid) { m.scarSaid = true; game.after(2.4, () => { if (m.alive) notify(String(m.name).toUpperCase() + ' STILL BEARS YOUR WOUNDS', '#ffb070', 3); }); }
+  if (m.bossScars && !m.scarSaid) { m.scarSaid = true; game.after(2.4, () => { if (m.alive) notify(CAPS(TX('bosses.scars', { boss: m.name })), '#ffb070', 3); }); }
   if (!quiet) { sfx('thud', { vol: .7, pitch: .6 }); shake(4); }
   bossMusic(m); BUS.emit('bossWake', { m });
 }
@@ -43,7 +45,7 @@ def('ai', 'boss', { update(m, dt) {
   // phases at health thresholds: a roar, a flash, new patterns
   const phases = B.phases || [{ at: 1, patterns: m.patterns || ['slam', 'charge'] }];
   const next = phases[m.phase + 1];
-  if (next && m.hp / m.maxHp <= next.at) { m.phase++; m.pat = null; m.patT = 1; m.introT = 1.2; game.flash('#ff8a5a', .2, .6); sfx('boom'); shake(5); P.ring(m.x, m.y, 6, 60, '#ff8a5a', .5); if (B.onPhase) B.onPhase(m, m.phase); notify(m.name.toUpperCase() + ' GROWS ENRAGED', '#ff8a5a', 2); return; }
+  if (next && m.hp / m.maxHp <= next.at) { m.phase++; m.pat = null; m.patT = 1; m.introT = 1.2; game.flash('#ff8a5a', .2, .6); sfx('boom'); shake(5); P.ring(m.x, m.y, 6, 60, '#ff8a5a', .5); if (B.onPhase) B.onPhase(m, m.phase); notify(CAPS(TX('bosses.enraged', { boss: m.name })), '#ff8a5a', 2); return; }
   const ph = phases[m.phase];
   if (B.update) B.update(m, dt);
   if (m.pat) { const keep = m.pat.update(dt * statusSpeed(m) * TUNE.bossTempo); m.rigState = m.pat.rig || null; if (!keep) { m.pat = null; m.patT = (ph.gap || 1.1) * (.8 + Math.random() * .4) / TUNE.bossTempo; m.rigState = null; } return; }
@@ -76,7 +78,7 @@ BUS.on('kill', e => {
 
 /* ---------- core patterns: the vocabulary procedural bosses are built from ---------- */
 // slam: a crouch, a leap at the hero, a landing shockwave
-def('patterns', 'slam', { name: 'Slam', role: 'close', range: [20, 140], start(b) {
+def('patterns', 'slam', { name: TX('pattern.slam.name'), role: 'close', range: [20, 140], start(b) {
   const h = ED.hero, tx = h.x, ty = h.y, sx = b.x, sy = b.y, R = 34 * (b.scale || 1);
   FX.telegraph({ shape: 'circle', x: tx, y: ty, r: R, dur: 1, owner: b });
   const P0 = { t: 0, rig: { pose: 'crouch' }, update(dt) {
@@ -89,7 +91,7 @@ def('patterns', 'slam', { name: 'Slam', role: 'close', range: [20, 140], start(b
   return P0;
 } });
 // charge: lines up, a red lane on the floor, then a rush that bowls the hero over
-def('patterns', 'charge', { name: 'Charge', role: 'close', range: [50, 260], start(b) {
+def('patterns', 'charge', { name: TX('pattern.charge.name'), role: 'close', range: [50, 260], start(b) {
   const h = ED.hero, ang = angTo(b, h), len = Math.min(220, Math.hypot(h.x - b.x, h.y - b.y) + 60);
   FX.telegraph({ shape: 'line', x: b.x, y: b.y, ang, len, w: 20 * (b.scale || 1), dur: .8, owner: b });
   return { t: 0, hitDone: false, rig: {}, update(dt) {
@@ -103,7 +105,7 @@ def('patterns', 'charge', { name: 'Charge', role: 'close', range: [50, 260], sta
   } };
 } });
 // nova: raises the weapon, a ring of bolts in the boss's element (rotated waves in later phases)
-def('patterns', 'nova', { name: 'Nova', role: 'zone', range: [0, 200], start(b) {
+def('patterns', 'nova', { name: TX('pattern.nova.name'), role: 'zone', range: [0, 200], start(b) {
   let waves = 1 + b.phase, fired = 0;
   return { t: 0, rig: { pose: 'cast' }, update(dt) {
     this.t += dt;
@@ -113,7 +115,7 @@ def('patterns', 'nova', { name: 'Nova', role: 'zone', range: [0, 200], start(b) 
   } };
 } });
 // summon: calls a pack of its kind around it
-def('patterns', 'summon', { name: 'Summon', role: 'aid', range: [0, 400], start(b) {
+def('patterns', 'summon', { name: TX('pattern.summon.name'), role: 'aid', range: [0, 400], start(b) {
   return { t: 0, rig: { pose: 'cheer' }, update(dt) {
     this.t += dt;
     if (this.t > .6 && !this.done) {   // (never more than 8 of its callers alive at once: a long fight must not drown in them)
@@ -124,7 +126,7 @@ def('patterns', 'summon', { name: 'Summon', role: 'aid', range: [0, 400], start(
   } };
 } });
 // cleave: a huge telegraphed swing in a wide arc in front
-def('patterns', 'cleave', { name: 'Cleave', role: 'close', range: [0, 60], start(b) {
+def('patterns', 'cleave', { name: TX('pattern.cleave.name'), role: 'close', range: [0, 60], start(b) {
   const atk = new E.Attack('twohand', { wind: .75, active: .12, recover: .5 }); atk.start();
   const h = ED.hero, R = 44 * (b.scale || 1) * .8;
   return { t: 0, rig: {}, update(dt) {
@@ -141,9 +143,11 @@ def('patterns', 'cleave', { name: 'Cleave', role: 'close', range: [0, 60], start
  * Mother, the Wyrm) come back only past depth 100, and never in their own element. The line of composed bosses is drawn in
  * order, each from its own seed, so a depth always meets the same boss, no body comes up again within three boss depths
  * and no name within twenty */
-const BOSS_NAMES = { a: ['Vor', 'Mal', 'Gor', 'Ser', 'Kha', 'Ul', 'Dre', 'Az', 'Mor', 'Thes', 'Ny', 'Bael', 'Ish', 'Cor', 'Vex', 'Oru'], b: ['gath', 'akar', 'eth', 'uun', 'orix', 'avel', 'grim', 'oth', 'ira', 'eon', 'ulus', 'aroth', 'emne', 'yx'],
-  t: ['the Deep King', 'Warden of the Stair', 'the Hungering', 'Who Waits Below', 'the Unmade', 'Heart of the Pit', 'the Hollow Crown', 'the Last Door', 'Keeper of the Dark'],
-  el: { fire: ['the Last Flame', 'the Cinderborn'], frost: ['the Pale Winter', 'Who Never Thaws'], storm: ['the Thunder Below', 'Stormcaller'], void: ['the Starless', 'Eater of Light'], venom: ['the Rot Queen', 'the Bloom of Plague'], phys: ['the Unbroken', 'Iron Hunger'] } };
+// a composed boss's name is made up of two syllables (a, b), kept as written in every language; its title is a line
+// (t: any boss's, el: one of that element's), each list its ids
+const BOSS_NAMES = { a: ['Vor', 'Mal', 'Gor', 'Ser', 'Kha', 'Ul', 'Dre', 'Az', 'Mor', 'Thes', 'Ny', 'Bael', 'Ish', 'Cor', 'Vex', 'Oru'], b: ['gath', 'akar', 'eth', 'uun', 'orix', 'avel', 'grim', 'oth', 'ira', 'eon', 'ulus', 'aroth', 'emne', 'yx'],   // (not words: syllables)
+  t: Array.from({ length: 9 }, (_, i) => i + 1).map(n => 'bosses.title_' + n),
+  el: Object.fromEntries(['fire', 'frost', 'storm', 'void', 'venom', 'phys'].map(e => [e, [1, 2].map(n => 'bosses.title.' + e + '_' + n)])) };
 /** a planned boss's body (the Brood Mother, the Wyrm): the bosses registered by name that wear it */
 const bossPlanned = id => Object.values(REG.bosses).find(B => B.arch === id && !B.composed) || null;
 /** a composed boss's name */
@@ -170,7 +174,7 @@ function composeBoss(depth, R, o = {}) {
   // help or powers up): a fight needs both a threat to dodge and one to outrun. Two random verbs were often two leaps,
   // every one of them rolled out of: a composed boss of depth 20 fought for 45 s without landing a blow
   const pool = Object.keys(REG.patterns).filter(id => !REG.patterns[id].unique), by = r => R.shuffle(pool.filter(id => (REG.patterns[id].role || 'zone') === r));
-  const close = by('close'), zone = by('zone'), aid = by('aid'), pats = [close[0], zone[0], close[1], zone[1], aid[0]].concat(depth > 40 ? [zone[2]] : []).filter(Boolean), title = R.pick(BOSS_NAMES.t.concat(BOSS_NAMES.el[el] || [], BOSS_NAMES.el[el] || [])), size = 1.9 + R() * .5;
+  const close = by('close'), zone = by('zone'), aid = by('aid'), pats = [close[0], zone[0], close[1], zone[1], aid[0]].concat(depth > 40 ? [zone[2]] : []).filter(Boolean), title = TX(R.pick(BOSS_NAMES.t.concat(BOSS_NAMES.el[el] || [], BOSS_NAMES.el[el] || []))), size = 1.9 + R() * .5;
   const hue = 60 + R.int(0, 240), id = o.id || 'composed' + depth; if (REG.bosses[id]) return id;
   // a returning set piece is recolored from head to foot (a new hue, its glowing parts in the new element), so the Brood
   // Mother of depth 10 never walks in again as herself; the earth it churns keeps its color

@@ -20,89 +20,97 @@
  * more damage with that skill, a little less each time, and at mastery 5, 15, 30, 50... the chosen rune deepens a
  * tier (+1 to the skill). So a skill point and a passive point always buy something: PRG_canSpend(h) says so.
  * This file sorts before 60-ui-core.js, so the two panels are registered from a microtask once the UI kit exists.
+ * Its words are lines (28-progression.lines.json; DESIGN.md, Words): a keystone's passive.<id>.*, the constellation's
+ * tree.* (its regions, notables, short stat names and the deep's made-up names), the skills panel's skills.*. A star's
+ * node id never comes from its name (a notable's is 'nt_' + its id in PRG_REGIONS). The hint bars, set in capitals, take
+ * the short key labels (PRG_keys); tooltips, the long ones (keyText, as they draw).
  * ============================================================================= */
 
 /* ---------- keystones: the build-defining rules (REG.passives). `rules` read in tooltips; stats go through the tree ---------- */
 const PRG_KS = {};
 function PRG_keystone(id, spec) { spec.keystone = true; PRG_KS[id] = def('passives', id, spec); }
-PRG_keystone('juggernaut', { name: 'Juggernaut', icon: 'shield', stats: { armorPct: 30, moveSpeed: -10 },
-  rules: ['You cannot be knocked down.', 'Knockback and staggers against you are 80% weaker.'] });
-PRG_keystone('windwalker', { name: 'Wind Walker', icon: 'gust', stats: { dodgeCharges: 1, armorPct: -25 },
-  rules: ['Dodging releases a gust that hurls nearby enemies away.'] });
-PRG_keystone('overload', { name: 'Elemental Overload', icon: 'bolt', stats: { critDmg: -40 },
-  rules: ['Critical strikes with elemental damage grant Overload: 40% more Damage for 4 seconds.'] });
-PRG_keystone('conflagration', { name: 'Conflagration', icon: 'flame', stats: { resFire: -30 },
-  rules: ['Burning enemies explode when they die, setting fire to everything around them.'] });
-PRG_keystone('absolutezero', { name: 'Absolute Zero', icon: 'flake', stats: { incFire: -40 },
-  rules: ['Frost hits chill twice.', 'Chilled and frozen enemies take 20% more damage from you.'] });
-PRG_keystone('bloodmagic', { name: 'Blood Magic', icon: 'drop', stats: { lifePct: 15 },
-  rules: ['Skills cost Life instead of Ember.', 'Your Ember is always full.'] });
-PRG_keystone('vampiric', { name: 'Vampiric Blade', icon: 'fang', stats: { potionHeal: -30 },
-  rules: ['Melee hits heal you for 4% of the damage they deal.', 'You have no natural Life Regeneration.'] });
-PRG_keystone('glasscannon', { name: 'Glass Cannon', icon: 'glass', stats: { moreDmg: 40, lifePct: -30 },
-  rules: ['Everything you do hits harder; everything that hits you hurts more.'] });
-PRG_keystone('ironreflexes', { name: 'Iron Reflexes', icon: 'reflex', stats: { armorPct: 15 },
-  rules: ['You can no longer evade hits.', 'Every 1% chance to evade you have becomes 5% increased Armor.'] });
+PRG_keystone('juggernaut', { name: TX('passive.juggernaut.name'), icon: 'shield', stats: { armorPct: 30, moveSpeed: -10 },
+  rules: [TX('passive.juggernaut.rule_1'), TX('passive.juggernaut.rule_2')] });
+PRG_keystone('windwalker', { name: TX('passive.windwalker.name'), icon: 'gust', stats: { dodgeCharges: 1, armorPct: -25 },
+  rules: [TX('passive.windwalker.rule_1')] });
+PRG_keystone('overload', { name: TX('passive.overload.name'), icon: 'bolt', stats: { critDmg: -40 },
+  rules: [TX('passive.overload.rule_1')] });
+PRG_keystone('conflagration', { name: TX('passive.conflagration.name'), icon: 'flame', stats: { resFire: -30 },
+  rules: [TX('passive.conflagration.rule_1')] });
+PRG_keystone('absolutezero', { name: TX('passive.absolutezero.name'), icon: 'flake', stats: { incFire: -40 },
+  rules: [TX('passive.absolutezero.rule_1'), TX('passive.absolutezero.rule_2')] });
+PRG_keystone('bloodmagic', { name: TX('passive.bloodmagic.name'), icon: 'drop', stats: { lifePct: 15 },
+  rules: [TX('passive.bloodmagic.rule_1'), TX('passive.bloodmagic.rule_2')] });
+PRG_keystone('vampiric', { name: TX('passive.vampiric.name'), icon: 'fang', stats: { potionHeal: -30 },
+  rules: [TX('passive.vampiric.rule_1'), TX('passive.vampiric.rule_2')] });
+PRG_keystone('glasscannon', { name: TX('passive.glasscannon.name'), icon: 'glass', stats: { moreDmg: 40, lifePct: -30 },
+  rules: [TX('passive.glasscannon.rule_1')] });
+PRG_keystone('ironreflexes', { name: TX('passive.ironreflexes.name'), icon: 'reflex', stats: { armorPct: 15 },
+  rules: [TX('passive.ironreflexes.rule_1'), TX('passive.ironreflexes.rule_2')] });
 // a conversion runs after every stat source (statFinal), so evasion from gear, the tree and buffs all turns to armor
 // (it asks the allocation directly, not PRG_on, so the loot panels' what-if copies of the hero convert too)
 statFinal((h, s) => { if (!h.tree || !h.tree.length || !PRG_set(h).has('ks_ironreflexes') || !(s.dodge > 0)) return; s.armorPct = (s.armorPct || 0) + s.dodge * 5; s.dodge = 0; });
 
 /* ---------- the regions: ring stat, trunk and road stats, and five notables each ---------- */
 // nt[0] sits on the middle road, nt[1] / nt[2] in the left / right wheel, nt[3] / nt[4] beyond them.
-// lead: the two stats the small stars on the way to that notable alternate between.
+// lead: the two stats the small stars on the way to that notable alternate between. A notable's id is its star's
+// ('nt_' + id: a save keeps it), never made from its name. A region's name and what it is about are written as they
+// read in a sentence (Might; Melee • physical ...): its label sets them in capitals
 const PRG_REGIONS = [
-  { id: 'might', code: 'mi', name: 'MIGHT', ang: -90, color: '#e0504a', about: 'melee • physical • life • armor • knockback', ks: 'juggernaut', ring: ['life', 8],
+  { id: 'might', code: 'mi', name: TX('tree.region.might.name'), ang: -90, color: '#e0504a', about: TX('tree.region.might.about'), ks: 'juggernaut', ring: ['life', 8],
     trunk: [['incMelee', 8], ['life', 10]], road: [['armor', 15], ['incMelee', 8]],
-    nt: [{ name: 'Warbringer', stats: { incMelee: 16, knockback: 20, stun: 3 }, lead: [['incMelee', 8], ['incPhys', 8]] },
-      { name: 'Titan Blood', stats: { life: 30, lifePct: 8, lifeRegen: 1.5 }, lead: [['life', 10], ['lifePct', 4]] },
-      { name: 'Iron Skin', stats: { armor: 40, armorPct: 18 }, lead: [['armor', 15], ['armorPct', 8]] },
-      { name: 'Brutal Edge', stats: { incPhys: 18, dmgPct: 10 }, lead: [['incPhys', 8], ['dmgPct', 5]] },
-      { name: 'Crushing Blows', stats: { stun: 4, knockback: 25, incMelee: 10 }, lead: [['knockback', 10], ['stun', 1.5]] }] },
-  { id: 'grace', code: 'gr', name: 'GRACE', ang: -30, color: '#5ad88a', about: 'movement • attack speed • crit • evasion', ks: 'windwalker', ring: ['moveSpeed', 2],
+    nt: [{ id: 'warbringer', name: TX('tree.notable.warbringer'), stats: { incMelee: 16, knockback: 20, stun: 3 }, lead: [['incMelee', 8], ['incPhys', 8]] },
+      { id: 'titanblood', name: TX('tree.notable.titanblood'), stats: { life: 30, lifePct: 8, lifeRegen: 1.5 }, lead: [['life', 10], ['lifePct', 4]] },
+      { id: 'ironskin', name: TX('tree.notable.ironskin'), stats: { armor: 40, armorPct: 18 }, lead: [['armor', 15], ['armorPct', 8]] },
+      { id: 'brutaledge', name: TX('tree.notable.brutaledge'), stats: { incPhys: 18, dmgPct: 10 }, lead: [['incPhys', 8], ['dmgPct', 5]] },
+      { id: 'crushingblows', name: TX('tree.notable.crushingblows'), stats: { stun: 4, knockback: 25, incMelee: 10 }, lead: [['knockback', 10], ['stun', 1.5]] }] },
+  { id: 'grace', code: 'gr', name: TX('tree.region.grace.name'), ang: -30, color: '#5ad88a', about: TX('tree.region.grace.about'), ks: 'windwalker', ring: ['moveSpeed', 2],
     trunk: [['moveSpeed', 3], ['atkSpeed', 4]], road: [['dodge', 1.5], ['dodgeCd', 6]],
-    nt: [{ name: 'Quicksilver', stats: { atkSpeed: 8, castSpeed: 8, moveSpeed: 4 }, lead: [['atkSpeed', 4], ['castSpeed', 4]] },
-      { name: 'Flurry of Steel', stats: { atkSpeed: 12, incMelee: 10 }, lead: [['atkSpeed', 4], ['incMelee', 6]] },
-      { name: 'Hawk Eye', stats: { crit: 3, critDmg: 18 }, lead: [['crit', 1], ['critDmg', 6]] },
-      { name: 'Fleet of Foot', stats: { moveSpeed: 8, dodgeCd: 20 }, lead: [['moveSpeed', 3], ['dodgeCd', 6]] },
-      { name: 'Ghost Step', stats: { dodge: 5, moveSpeed: 4 }, lead: [['dodge', 1.5], ['moveSpeed', 3]] }] },
-  { id: 'storm', code: 'st', name: 'STORM', ang: 30, color: '#ffe45a', about: 'storm • chains • critical damage', ks: 'overload', ring: ['incStorm', 5],
+    nt: [{ id: 'quicksilver', name: TX('tree.notable.quicksilver'), stats: { atkSpeed: 8, castSpeed: 8, moveSpeed: 4 }, lead: [['atkSpeed', 4], ['castSpeed', 4]] },
+      { id: 'flurryofsteel', name: TX('tree.notable.flurryofsteel'), stats: { atkSpeed: 12, incMelee: 10 }, lead: [['atkSpeed', 4], ['incMelee', 6]] },
+      { id: 'hawkeye', name: TX('tree.notable.hawkeye'), stats: { crit: 3, critDmg: 18 }, lead: [['crit', 1], ['critDmg', 6]] },
+      { id: 'fleetoffoot', name: TX('tree.notable.fleetoffoot'), stats: { moveSpeed: 8, dodgeCd: 20 }, lead: [['moveSpeed', 3], ['dodgeCd', 6]] },
+      { id: 'ghoststep', name: TX('tree.notable.ghoststep'), stats: { dodge: 5, moveSpeed: 4 }, lead: [['dodge', 1.5], ['moveSpeed', 3]] }] },
+  { id: 'storm', code: 'st', name: TX('tree.region.storm.name'), ang: 30, color: '#ffe45a', about: TX('tree.region.storm.about'), ks: 'overload', ring: ['incStorm', 5],
     trunk: [['incStorm', 8], ['crit', 1]], road: [['incStorm', 8], ['critDmg', 8]],
-    nt: [{ name: 'Thunderous', stats: { incStorm: 18, chains: 1 }, lead: [['incStorm', 8], ['statusChance', 5]] },
-      { name: 'Eye of the Storm', stats: { crit: 3, critDmg: 22 }, lead: [['crit', 1], ['critDmg', 8]] },
-      { name: 'Arc Conduit', stats: { chains: 1, incSpell: 12 }, lead: [['incSpell', 6], ['castSpeed', 3]] },
-      { name: 'Lightning Reflexes', stats: { castSpeed: 8, atkSpeed: 5, moveSpeed: 3 }, lead: [['atkSpeed', 3], ['castSpeed', 3]] },
-      { name: 'Static Field', stats: { incStorm: 10, statusChance: 12, incStatus: 8 }, lead: [['statusChance', 6], ['incStorm', 8]] }] },
-  { id: 'ember', code: 'em', name: 'EMBER', ang: 90, color: '#ff8a2a', about: 'fire • spells • ember', ks: 'conflagration', ring: ['incFire', 5],
+    nt: [{ id: 'thunderous', name: TX('tree.notable.thunderous'), stats: { incStorm: 18, chains: 1 }, lead: [['incStorm', 8], ['statusChance', 5]] },
+      { id: 'eyeofthestorm', name: TX('tree.notable.eyeofthestorm'), stats: { crit: 3, critDmg: 22 }, lead: [['crit', 1], ['critDmg', 8]] },
+      { id: 'arcconduit', name: TX('tree.notable.arcconduit'), stats: { chains: 1, incSpell: 12 }, lead: [['incSpell', 6], ['castSpeed', 3]] },
+      { id: 'lightningreflexes', name: TX('tree.notable.lightningreflexes'), stats: { castSpeed: 8, atkSpeed: 5, moveSpeed: 3 }, lead: [['atkSpeed', 3], ['castSpeed', 3]] },
+      { id: 'staticfield', name: TX('tree.notable.staticfield'), stats: { incStorm: 10, statusChance: 12, incStatus: 8 }, lead: [['statusChance', 6], ['incStorm', 8]] }] },
+  { id: 'ember', code: 'em', name: TX('tree.region.ember.name'), ang: 90, color: '#ff8a2a', about: TX('tree.region.ember.about'), ks: 'conflagration', ring: ['incFire', 5],
     trunk: [['incFire', 8], ['ember', 5]], road: [['incFire', 8], ['statusDmg', 10]],
-    nt: [{ name: 'Pyromancer', stats: { incSpell: 16, castSpeed: 6, incFire: 8 }, lead: [['incSpell', 8], ['incFire', 8]] },
-      { name: 'Hearthkeeper', stats: { emberOnHit: 1, costRed: 8 }, lead: [['emberRegen', .5], ['costRed', 3]] },
-      { name: 'Ember Heart', stats: { ember: 20, emberRegen: 2 }, lead: [['ember', 6], ['emberRegen', .5]] },
-      { name: 'Kindling', stats: { incFire: 16, statusDmg: 18 }, lead: [['statusDmg', 10], ['incFire', 8]] },
-      { name: 'Wildfire', stats: { incFire: 12, area: 8, statusChance: 10 }, lead: [['incFire', 8], ['area', 4]] }] },
-  { id: 'rime', code: 'ri', name: 'RIME', ang: 150, color: '#7fd8ff', about: 'frost • area • chill', ks: 'absolutezero', ring: ['incFrost', 5],
+    nt: [{ id: 'pyromancer', name: TX('tree.notable.pyromancer'), stats: { incSpell: 16, castSpeed: 6, incFire: 8 }, lead: [['incSpell', 8], ['incFire', 8]] },
+      { id: 'hearthkeeper', name: TX('tree.notable.hearthkeeper'), stats: { emberOnHit: 1, costRed: 8 }, lead: [['emberRegen', .5], ['costRed', 3]] },
+      { id: 'emberheart', name: TX('tree.notable.emberheart'), stats: { ember: 20, emberRegen: 2 }, lead: [['ember', 6], ['emberRegen', .5]] },
+      { id: 'kindling', name: TX('tree.notable.kindling'), stats: { incFire: 16, statusDmg: 18 }, lead: [['statusDmg', 10], ['incFire', 8]] },
+      { id: 'wildfire', name: TX('tree.notable.wildfire'), stats: { incFire: 12, area: 8, statusChance: 10 }, lead: [['incFire', 8], ['area', 4]] }] },
+  { id: 'rime', code: 'ri', name: TX('tree.region.rime.name'), ang: 150, color: '#7fd8ff', about: TX('tree.region.rime.about'), ks: 'absolutezero', ring: ['incFrost', 5],
     trunk: [['incFrost', 8], ['area', 4]], road: [['incFrost', 8], ['statusChance', 6]],
-    nt: [{ name: 'Winter Grasp', stats: { incFrost: 16, statusChance: 12 }, lead: [['incFrost', 8], ['statusChance', 6]] },
-      { name: 'Glacial Reach', stats: { area: 12, incAoe: 12 }, lead: [['area', 5], ['incAoe', 8]] },
-      { name: 'Frozen Heart', stats: { resFrost: 20, armor: 25, lifePct: 5 }, lead: [['resFrost', 8], ['armor', 12]] },
-      { name: 'Hoarfrost', stats: { incAoe: 10, cdr: 6 }, lead: [['cdr', 2], ['incAoe', 8]] },
-      { name: 'Shatterpoint', stats: { incFrost: 10, incStatus: 16 }, lead: [['incStatus', 8], ['incFrost', 8]] }] },
-  { id: 'void', code: 'vo', name: 'VOID', ang: 210, color: '#b070ff', about: 'void • leech • curses • statuses', ks: 'bloodmagic', ring: ['incVoid', 5],
+    nt: [{ id: 'wintergrasp', name: TX('tree.notable.wintergrasp'), stats: { incFrost: 16, statusChance: 12 }, lead: [['incFrost', 8], ['statusChance', 6]] },
+      { id: 'glacialreach', name: TX('tree.notable.glacialreach'), stats: { area: 12, incAoe: 12 }, lead: [['area', 5], ['incAoe', 8]] },
+      { id: 'frozenheart', name: TX('tree.notable.frozenheart'), stats: { resFrost: 20, armor: 25, lifePct: 5 }, lead: [['resFrost', 8], ['armor', 12]] },
+      { id: 'hoarfrost', name: TX('tree.notable.hoarfrost'), stats: { incAoe: 10, cdr: 6 }, lead: [['cdr', 2], ['incAoe', 8]] },
+      { id: 'shatterpoint', name: TX('tree.notable.shatterpoint'), stats: { incFrost: 10, incStatus: 16 }, lead: [['incStatus', 8], ['incFrost', 8]] }] },
+  { id: 'void', code: 'vo', name: TX('tree.region.void.name'), ang: 210, color: '#b070ff', about: TX('tree.region.void.about'), ks: 'bloodmagic', ring: ['incVoid', 5],
     trunk: [['incVoid', 8], ['incDot', 8]], road: [['incVoid', 8], ['statusChance', 6]],
-    nt: [{ name: 'Hex Weaver', stats: { incStatus: 16, statusChance: 10 }, lead: [['statusChance', 6], ['incStatus', 8]] },
-      { name: 'Entropy', stats: { incDot: 20, statusDmg: 15 }, lead: [['incDot', 8], ['statusDmg', 8]] },
-      { name: 'Hungering Blade', stats: { leech: 1, incMelee: 8 }, lead: [['leech', .3], ['incMelee', 6]] },
-      { name: 'Void Touched', stats: { incVoid: 16, resVoid: 15 }, lead: [['resVoid', 8], ['incVoid', 8]] },
-      { name: 'Soul Eater', stats: { lifeOnKill: 8, incVoid: 8 }, lead: [['lifeOnKill', 2], ['leech', .3]] }] }
+    nt: [{ id: 'hexweaver', name: TX('tree.notable.hexweaver'), stats: { incStatus: 16, statusChance: 10 }, lead: [['statusChance', 6], ['incStatus', 8]] },
+      { id: 'entropy', name: TX('tree.notable.entropy'), stats: { incDot: 20, statusDmg: 15 }, lead: [['incDot', 8], ['statusDmg', 8]] },
+      { id: 'hungeringblade', name: TX('tree.notable.hungeringblade'), stats: { leech: 1, incMelee: 8 }, lead: [['leech', .3], ['incMelee', 6]] },
+      { id: 'voidtouched', name: TX('tree.notable.voidtouched'), stats: { incVoid: 16, resVoid: 15 }, lead: [['resVoid', 8], ['incVoid', 8]] },
+      { id: 'souleater', name: TX('tree.notable.souleater'), stats: { lifeOnKill: 8, incVoid: 8 }, lead: [['lifeOnKill', 2], ['leech', .3]] }] }
 ];
-const PRG_FORTUNE = { id: 'fortune', code: 'fo', name: 'FORTUNE', ang: -60, color: '#ffd36a', about: 'gold • item rarity • experience • pickup' };
-const PRG_CORE = { id: 'core', name: 'THE EMBER', color: '#e8dcc8', about: 'the heart of the constellation' };
+const PRG_FORTUNE = { id: 'fortune', code: 'fo', name: TX('tree.region.fortune.name'), ang: -60, color: '#ffd36a' };   // (gold, item rarity, experience, pickup: it has no label, so no about)
+const PRG_CORE = { id: 'core', name: TX('tree.region.core.name'), color: '#e8dcc8' };   // (the heart of the constellation: the start and the inner ring)
 const PRG_RG = { core: PRG_CORE, fortune: PRG_FORTUNE }; for (const G of PRG_REGIONS) PRG_RG[G.id] = G;
 // the six boundary stars of the inner ring, and the bridges between neighbouring regions (Might|Grace, Grace|Storm ...)
 const PRG_RINGMIX = [['incDmg', 4], ['resAll', 4], ['incDmg', 4], ['resAll', 4], ['incDmg', 4], ['resAll', 4]];
 const PRG_BRIDGE = [['atkSpeed', 3], ['crit', 1], ['incSpell', 6], ['incAoe', 6], ['statusChance', 6], ['leech', .3]];
 const PRG_BORDER = { 1: { ks: 'glasscannon', road: [['crit', 1], ['critDmg', 8]] }, 5: { ks: 'vampiric', road: [['leech', .3], ['incMelee', 8]] } };
-const PRG_NAME = { leech: 'Life Leech', dodge: 'Evasion', dodgeCd: 'Dodge Recovery', costRed: 'Ember Efficiency', cdr: 'Cooldown Recovery', pickup: 'Reach', statusDmg: 'Affliction', incStatus: 'Cruelty', lifeOnKill: 'Life on Kill', emberOnHit: 'Ember on Hit', resAll: 'Resilience', dmgPct: 'Weapon Damage', potionHeal: 'Potion Healing' };
-function PRG_statName(k) { if (PRG_NAME[k]) return PRG_NAME[k]; const d = STATS[k]; return d ? d.name.replace(/^Increased /, '') : k; }
+// a small star's name: the stat it raises, said short (Fire Damage, where its tooltip says +5% Increased Fire Damage);
+// a stat whose name is already short reads its own (STATS, 15-stats.js)
+const PRG_SHORT = { area: TX('tree.stat.area'), armorPct: TX('tree.stat.armor_pct'), atkSpeed: TX('tree.stat.atk_speed'), castSpeed: TX('tree.stat.cast_speed'), cdr: TX('tree.stat.cdr'), costRed: TX('tree.stat.cost_red'), dmgPct: TX('tree.stat.dmg_pct'), dodge: TX('tree.stat.dodge'), dodgeCd: TX('tree.stat.dodge_cd'), goldFind: TX('tree.stat.gold_find'), incAoe: TX('tree.stat.inc_aoe'), incDmg: TX('tree.stat.inc_dmg'), incDot: TX('tree.stat.inc_dot'), incFire: TX('tree.stat.inc_fire'), incFrost: TX('tree.stat.inc_frost'), incMelee: TX('tree.stat.inc_melee'), incPhys: TX('tree.stat.inc_phys'), incSpell: TX('tree.stat.inc_spell'), incStatus: TX('tree.stat.inc_status'), incStorm: TX('tree.stat.inc_storm'), incVoid: TX('tree.stat.inc_void'), knockback: TX('tree.stat.knockback'), leech: TX('tree.stat.leech'), lifePct: TX('tree.stat.life_pct'), magicFind: TX('tree.stat.magic_find'), moveSpeed: TX('tree.stat.move_speed'), pickup: TX('tree.stat.pickup'), potionHeal: TX('tree.stat.potion_heal'), resAll: TX('tree.stat.res_all'), statusChance: TX('tree.stat.status_chance'), statusDmg: TX('tree.stat.status_dmg'), xpGain: TX('tree.stat.xp_gain') };
+function PRG_statName(k) { return PRG_SHORT[k] || (STATS[k] ? STATS[k].name : k); }
 
 /* ---------- the constellation: built once. Ids come from the build order, never from the random jitter ---------- */
 const PRG_T = (() => {
@@ -111,9 +119,9 @@ const PRG_T = (() => {
   const node = (id, [x, y], type, region, o) => { if (N[id]) throw new Error('constellation: star "' + id + '" twice'); const n = Object.assign({ id, x, y, type, region, stats: {}, links: [], name: '', ring: 0 }, o); N[id] = n; list.push(n); return n; };
   const link = (a, b) => { if (a === b || N[a].links.includes(b)) return; N[a].links.push(b); N[b].links.push(a); edges.push([a, b]); };
   const small = (id, [x, y], region, st) => node(id, [x + jit(1.5), y + jit(1.5)], 'small', region, { stats: { [st[0]]: st[1] }, name: PRG_statName(st[0]) });
-  const notable = (pos, region, spec) => node('nt_' + spec.name.toLowerCase().replace(/[^a-z]+/g, ''), pos, 'notable', region, { stats: Object.assign({}, spec.stats), name: spec.name });
+  const notable = (pos, region, spec) => node('nt_' + spec.id, pos, 'notable', region, { stats: Object.assign({}, spec.stats), name: spec.name });   // (the id, never the name: a save keeps it)
   const keystone = (ks, pos, region) => node('ks_' + ks, pos, 'keystone', region, { stats: Object.assign({}, PRG_KS[ks].stats), name: PRG_KS[ks].name, ks });
-  node('start', [0, 0], 'start', 'core', { name: 'The Ember' });
+  node('start', [0, 0], 'start', 'core', { name: PRG_CORE.name });
   // the inner ring: twelve stars; the six on the region axes are spokes from the start
   for (let i = 0; i < 12; i++) { const G = i % 2 ? null : PRG_REGIONS[i / 2], st = G ? G.ring : PRG_RINGMIX[(i - 1) / 2]; node('r' + i, P(42, -90 + i * 30), 'small', G ? G.id : 'core', { stats: { [st[0]]: st[1] }, name: PRG_statName(st[0]) }); if (G) link('start', 'r' + i); }
   for (let i = 0; i < 12; i++) link('r' + i, 'r' + (i + 1) % 12);
@@ -155,8 +163,8 @@ const PRG_T = (() => {
     const [cx, cy] = P(102, a), base = Math.atan2(N[prev].y - cy, N[prev].x - cx), orb = [], FS = [['goldFind', 10], ['xpGain', 3], ['pickup', 20], ['magicFind', 6], ['potionHeal', 8]];
     for (let j = 0; j < 5; j++) { const q = base + j * TAU / 5; orb.push(small('fo' + (k++), [cx + Math.cos(q) * 14, cy + Math.sin(q) * 14], 'fortune', FS[j]).id); }
     link(prev, orb[0]); for (let j = 0; j < 5; j++) link(orb[j], orb[(j + 1) % 5]);
-    const th0 = notable([cx, cy], 'fortune', { name: 'Treasure Hunter', stats: { magicFind: 15, goldFind: 20 } }); link(th0.id, orb[2]); link(th0.id, orb[3]);
-    for (const [ang, spec] of [[a - 9, { name: 'Scholar', stats: { xpGain: 10, pickup: 30 } }], [a + 9, { name: 'Apothecary', stats: { potionHeal: 25, potionCharges: 1 } }]]) {
+    const th0 = notable([cx, cy], 'fortune', { id: 'treasurehunter', name: TX('tree.notable.treasurehunter'), stats: { magicFind: 15, goldFind: 20 } }); link(th0.id, orb[2]); link(th0.id, orb[3]);
+    for (const [ang, spec] of [[a - 9, { id: 'scholar', name: TX('tree.notable.scholar'), stats: { xpGain: 10, pickup: 30 } }], [a + 9, { id: 'apothecary', name: TX('tree.notable.apothecary'), stats: { potionHeal: 25, potionCharges: 1 } }]]) {
       const pos = P(131, ang), near = orb.slice().sort((p, q) => Math.hypot(N[p].x - pos[0], N[p].y - pos[1]) - Math.hypot(N[q].x - pos[0], N[q].y - pos[1]))[0];
       link(near, notable(pos, 'fortune', spec).id);
     }
@@ -185,9 +193,12 @@ const PRG_DEEP_POOL = {
   rime: [['incFrost', 4], ['incAoe', 4], ['resFrost', 3], ['armor', 6]], void: [['incVoid', 4], ['incDot', 4], ['incStatus', 4], ['resVoid', 3]],
   fortune: [['goldFind', 4], ['magicFind', 3], ['xpGain', 1]]
 };
-const PRG_DEEP_ADJ = ['Far', 'Pale', 'Drowned', 'Hollow', 'Silent', 'Sunken', 'Starless', 'Ashen', 'Gilded', 'Waning', 'Elder', 'Veiled', 'Wandering', 'Dreaming', 'Last', 'Deep'];
-const PRG_DEEP_NOUN = { might: ['Anvil', 'Bulwark', 'Titan', 'Hammer', 'Oath'], grace: ['Feather', 'Hawk', 'Zephyr', 'Dancer', 'Arrow'], storm: ['Thunderhead', 'Spark', 'Tempest', 'Conduit', 'Squall'],
-  ember: ['Hearth', 'Pyre', 'Cinder', 'Kiln', 'Beacon'], rime: ['Glacier', 'Floe', 'Icicle', 'Winter', 'Hoar'], void: ['Hunger', 'Abyss', 'Hex', 'Shade', 'Maw'], fortune: ['Hoard', 'Crown', 'Coin'] };
+// a deep notable's name is made of two words (tree.deep.name: '{adjective} {noun}'): the ring's adjective (Far, Pale ...)
+// and a noun of its region, each a line (tree.deep.adj_<n>, tree.deep.<region>.noun_<n>). The lists keep their lengths:
+// the ring's seed picks from them, so a star keeps its name
+const PRG_DEEP_ADJ = Array.from({ length: 16 }, (_, i) => TX(`tree.deep.adj_${i + 1}`));
+const PRG_DEEP_NOUN = { might: 5, grace: 5, storm: 5, ember: 5, rime: 5, void: 5, fortune: 3 };
+for (const r in PRG_DEEP_NOUN) PRG_DEEP_NOUN[r] = Array.from({ length: PRG_DEEP_NOUN[r] }, (_, i) => TX(`tree.deep.${r}.noun_${i + 1}`));
 const PRG_DEEP_TINT = ['#9ab8ff', '#c8a0ff', '#8affd8', '#ffb8d8', '#fff0a0', '#a0e8ff'];   // each ring leans its regions toward one starlight
 const PRG_ringR = k => 300 + (k - 1) * 32;
 /** the region a deep star at angle a (radians) belongs to: the nearest axis, or Fortune's narrow wedge */
@@ -207,7 +218,7 @@ function PRG_deepRing(k) {
     const a = rot + j * TAU / cnt + (R() - .5) * .012, nt = j % 6 === 3, r = R0 + Math.sin(a * lobes + ph) * 5 + (R() - .5) * 3 + (nt ? 7 : 0), reg = PRG_deepRegion(a), rid = 'd' + k + reg;
     if (!PRG_RG[rid]) { const G0 = PRG_RG[reg]; PRG_RG[rid] = { id: reg, name: G0.name, color: E.mix(G0.color, tint, .28), about: G0.about, deep: k }; }
     const pool = PRG_DEEP_POOL[reg]; let stats, name;
-    if (nt) { const p = R.pick(pool), q = pool[(pool.indexOf(p) + 1 + R.int(0, pool.length - 2)) % pool.length]; stats = { [p[0]]: val(p[1] * 3), [q[0]]: val(q[1] * 3) }; name = adj + ' ' + R.pick(PRG_DEEP_NOUN[reg]); }
+    if (nt) { const p = R.pick(pool), q = pool[(pool.indexOf(p) + 1 + R.int(0, pool.length - 2)) % pool.length]; stats = { [p[0]]: val(p[1] * 3), [q[0]]: val(q[1] * 3) }; name = TX('tree.deep.name', { adjective: adj, noun: R.pick(PRG_DEEP_NOUN[reg]) }); }
     else { const p = R.pick(pool); stats = { [p[0]]: val(p[1]) }; name = PRG_statName(p[0]); }
     const n = { id: 'dp' + k + '_' + j, x: Math.cos(a) * r, y: Math.sin(a) * r, type: nt ? 'notable' : 'small', region: rid, stats, links: [], name, ring: k, j };
     N[n.id] = n; T.list.push(n); ids.push(n.id); if (nt) nts.push(n.id);
@@ -288,7 +299,7 @@ BUS.on('skill', e => {
   const S = REG.skills[e.id], cost = S ? skillCost(h, S) : 0; if (cost <= 0) return;
   h.ember = Math.min(h.maxEmber, h.ember + cost);
   const pay = Math.min(cost, Math.max(0, h.hp - 1)); h.hp -= pay;
-  P.bits(h.x, h.y, 16, 5, ['#d8303a', '#8a1a2a', '#ff6a7a']); P.text(h.x + 4, h.y, 30, '-' + Math.round(pay), '#ff4a5a'); P.ring(h.x, h.y, 2, 12, '#c8303a', .25);
+  P.bits(h.x, h.y, 16, 5, ['#d8303a', '#8a1a2a', '#ff6a7a']); P.text(h.x + 4, h.y, 30, '-' + NUM(Math.round(pay)), '#ff4a5a'); P.ring(h.x, h.y, 2, 12, '#c8303a', .25);
 });
 BUS.on('step', () => { const h = ED.hero; if (h && h.alive && PRG_on(h, 'bloodmagic')) h.ember = h.maxEmber; });
 // Juggernaut: the shove is mostly refused, the stagger cut short, a knockdown undone on the spot
@@ -296,7 +307,7 @@ BUS.on('hurt', e => {
   const h = e.tgt; if (!PRG_on(h, 'juggernaut')) return;
   const hit = e.hit || {}, ang = hit.ang !== undefined ? hit.ang : hit.src ? angTo(hit.src, h) : 0, v = Math.min(260, (hit.kb || 60) + 60) / (h.mass || 1);
   h.vx -= Math.cos(ang) * v * .8; h.vy -= Math.sin(ang) * v * .8; h.hurtT = Math.min(h.hurtT, .07);
-  if (h.act && h.act.name === 'down') { endAction(h); h.inv = Math.max(h.inv, .3); P.ring(h.x, h.y, 3, 22, '#e8dcc8', .3); P.dust(h.x, h.y, 0, 10, { speed: 60 }); P.text(h.x, h.y, 36, 'UNSTOPPABLE', '#ffb07a'); sfx('clang', { vol: .5 }); h.rig.kick(-3); }
+  if (h.act && h.act.name === 'down') { endAction(h); h.inv = Math.max(h.inv, .3); P.ring(h.x, h.y, 3, 22, '#e8dcc8', .3); P.dust(h.x, h.y, 0, 10, { speed: 60 }); P.text(h.x, h.y, 36, CAPS(TX('passive.juggernaut.popup')), '#ffb07a'); sfx('clang', { vol: .5 }); h.rig.kick(-3); }
 });
 // Wind Walker: a gust where the dodge begins
 BUS.on('dodge', e => {
@@ -333,7 +344,7 @@ function PRG_gust(r, x, y, a0, area, u) {
 }
 function PRG_overload(h) {
   const b = h.buffs.find(q => q.id === 'overload'); if (b) { b.t = 4; return; }
-  h.buffs.push({ id: 'overload', name: 'Overload', color: '#ffe45a', t: 4, stats: { moreDmg: 40 } }); computeStats(h);
+  h.buffs.push({ id: 'overload', name: TX('passive.overload.buff'), color: '#ffe45a', t: 4, stats: { moreDmg: 40 } }); computeStats(h);
   P.sparks(h.x, h.y, 16, 14, null, { color: '#ffe45a', hot: '#ffffff' }); P.ring(h.x, h.y, 4, 28, '#ffe45a', .3); P.glints(h.x, h.y, 22, 6, '#fffbd0', 14); sfx('zap', { vol: .45 });
 }
 // Conflagration: a burning foe bursts into a fire nova that sets its neighbours alight (chains through packs).
@@ -360,7 +371,7 @@ function PRG_respec(h, what = 'all', o = {}) {
     h.slots = h.slots.map(id => id && h.skills[id] && h.skills[id].rank > 0 ? id : null);
   }
   h.buffs = h.buffs.filter(b => b.id !== 'overload'); computeStats(h); PRG_V.session.clear();
-  if (!o.quiet) { sfx('warp', { vol: .6 }); if (out.skill + out.passive) notify('RETURNED: ' + out.skill + ' SKILL AND ' + out.passive + ' PASSIVE POINTS', '#d8b0ff', 4); }
+  if (!o.quiet) { sfx('warp', { vol: .6 }); const said = [['tree.respec.skill', { count: out.skill }], ['tree.respec.passive', { count: out.passive }]].filter(l => l[1].count); if (said.length) notify(CAPS(TXS(...said)), '#d8b0ff', 4); }   // (two counted things, two lines)
   return out;
 }
 /** refund skill and passive points: respecHero(h), respecHero(h, 'skill' | 'passive'). Returns { skill, passive } */
@@ -399,7 +410,7 @@ function PRG_tier(h, id) {
   const S = REG.skills[id], k = h.skills[id]; if (!S || !k || !k.rank || (S.runes && S.runes.length && !k.rune)) return 0;
   const m = k.mastery || 0; let n = 1; while (PRG_tierAt(n + 1) <= m && n < 99) n++; return n;
 }
-const PRG_ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const PRG_ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];   // (not words: a rune tier's numerals)
 const PRG_roman = n => n <= 10 ? PRG_ROMAN[n] : n < 40 ? 'X'.repeat(Math.floor(n / 10)) + PRG_ROMAN[n % 10] : String(n);
 // a deeper rune tier is a real rank of the skill (it scales everything the rank does: radius, chains, duration)
 statSource((h, add) => { if (!h.skills) return; for (const id in h.skills) { const n = h.skills[id] && h.skills[id].mastery ? PRG_tier(h, id) : 0; if (n > 1) add('rank:' + id, n - 1); } });
@@ -411,12 +422,16 @@ BUS.on('hit', e => {
   const add = e.dmg * PRG_mastDmg(m) / 100; e.tgt.hp -= add;
   if (!OPT.numbers || e.hit.noNumber) return;
   const q = e.tgt.numQ; if (q && q.p && q.t === game.time) { q.sum += add; q.p.text = fmt(q.sum); return; }
-  if (e.hit.crit) { const L = P.list, s = fmt(e.dmg) + '!'; for (let i = L.length - 1; i >= Math.max(0, L.length - 40); i--) { const p = L[i]; if (p.kind === 'text' && !p.life && p.text === s) { p.text = fmt(e.dmg + add) + '!'; break; } } }
+  if (e.hit.crit) { const L = P.list; for (let i = L.length - 1; i >= Math.max(0, L.length - 40); i--) { const p = L[i]; if (p.kind === 'text' && !p.life && p.crit === e.dmg) { p.crit = e.dmg + add; p.text = TX('combat.crit', { amount: fmt(p.crit) }); break; } } }   // (the crit's number damageNumber, 10-combat.js, just added: found by its amount)
 });
-/** tooltip lines about a skill's mastery and rune tier (the HUD's skill tooltip may append them) */
+/** a number with one decimal ('6.0'), and a percentage with one ('1.9%': a mastery's damage), in the player's language
+ *  (rounded by toFixed first, as the English always was: Intl alone rounds 2.55 up) */
+const PRG_dec1 = v => E.lang.num(+v.toFixed(1), { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false });
+const PRG_pct1 = v => E.lang.num(+v.toFixed(1) / 100, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false });
+/** tooltip lines about a skill's mastery and rune tier (the HUD's skill tooltip may append them; mastery: true marks them) */
 function PRG_skillExtra(h, id) {
   const m = h && h.skills && PRG_mast(h, id), n = m ? PRG_tier(h, id) : 0; if (!m) return [];
-  return [{ t: 'Mastery ' + m + ': +' + PRG_mastDmg(m).toFixed(1) + '% more damage', c: '#c8b0ff' }].concat(n > 1 ? [{ t: 'Rune tier ' + PRG_roman(n) + ': +' + (n - 1) + ' to the skill', c: '#ffb070' }] : []);
+  return [{ t: TX('skills.extra.mastery', { mastery: NUM(m), dmg: PRG_pct1(PRG_mastDmg(m)) }), c: '#c8b0ff', mastery: true }].concat(n > 1 ? [{ t: TX('skills.extra.tier', { tier: PRG_roman(n), ranks: n - 1 }), c: '#ffb070', mastery: true }] : []);
 }
 /** spend spare skill points on the mastery of the slotted skills, the least mastered first (the autopilot's sink,
  *  once every slotted skill is rank 5). Returns the points spent */
@@ -460,6 +475,13 @@ function PRG_fit(list, w) {
   if (UI_tv()) { const q = list.find(q => q && E.font.width(q) <= w); if (q !== undefined) return [q, {}]; if (list.includes('')) return ['', {}]; }
   return [list.find(q => E.font.width(q, { font: 'tiny' }) <= w) || list[list.length - 1], { font: 'tiny' }];
 }
+/** a hint bar's line, set in capitals (CAPS(TX(id))), with its {key:action} tags filled with the device's short labels
+ *  (LMB, □, Spc, ↑: keyLabel(a, true), in their own case) and its other {blanks} from v (a slot's key, a run of keys):
+ *  what keyText (61-controls.js) does with the long labels, for tooltips and notices */
+const PRG_keys = (s, v = {}) => String(s).replace(/\{key:(\w+)\}/g, (t, a) => ISO(keyLabel(a, true)))
+  .replace(/\{(\w+)\}/g, (t, k) => !Object.prototype.hasOwnProperty.call(v, k) ? t : ISO(v[k]));   // (isolated in a right-to-left language: ISO)
+/** PRG_keys(CAPS(TX(id)), v): a hint's line in capitals, its keys and blanks filled */
+const PRG_hint = (id, v) => PRG_keys(CAPS(TX(id)), v);
 const PRG_GOLDT = E.tones('#e8b04a'), PRG_BRONZE = E.tones('#6e5a48'), PRG_SILVER = E.tones('#a8a0c0');
 const PRG_SKY = Array.from({ length: 8 }, (_, i) => E.mix('#0d0a1f', '#040308', i / 7));
 const PRG_tones = region => E.tones((PRG_RG[region] || PRG_CORE).color);
@@ -575,18 +597,20 @@ function PRG_space(g, x0, y0, W, H, V, t, op) {
 /* ---- the panel ---- */
 function PRG_treeTip(h, n) {
   const G = PRG_RG[n.region] || PRG_CORE, set = PRG_set(h);
-  if (n.type === 'start') return [{ t: 'The Ember', c: GOLD, big: true }, { t: 'Every road begins here. Allocate a star that touches a lit one.', c: '#c8c0d8' }];
-  const kind = (n.ring ? 'Deep ' : '') + (n.type === 'keystone' ? 'Keystone' : n.type === 'notable' ? 'Notable' : n.ring ? 'Star' : 'Passive');
-  const out = [{ t: n.name, c: n.type === 'keystone' ? '#ff9a4a' : n.type === 'notable' ? GOLD : '#f0e8ff', big: true }, { t: kind + '  •  ' + cap(G.id === 'core' ? 'the Ember' : G.id) + (n.ring ? '  •  Ring ' + n.ring : ''), c: G.color }];
+  if (n.type === 'start') return [{ t: n.name, c: GOLD, big: true }, { t: TX('tree.tip.start'), c: '#c8c0d8' }];
+  const kind = n.ring ? (n.type === 'notable' ? TX('tree.kind.deep_notable') : TX('tree.kind.deep_star')) : n.type === 'keystone' ? TX('tree.kind.keystone') : n.type === 'notable' ? TX('tree.kind.notable') : TX('tree.kind.passive');   // (the deep has no keystones)
+  const out = [{ t: n.name, c: n.type === 'keystone' ? '#ff9a4a' : n.type === 'notable' ? GOLD : '#f0e8ff', big: true }, { t: [kind, G.name].concat(n.ring ? [TX('tree.tip.ring', { ring: NUM(n.ring) })] : []).join('  •  '), c: G.color }];
   if (n.type === 'keystone') for (const l of PRG_KS[n.ks].rules) out.push({ t: l, c: '#ffd0a0' });
   for (const k in n.stats) out.push({ t: statText(k, n.stats[k]), c: n.stats[k] < 0 ? '#ff8a8a' : '#8ab4ff' });
   out.push({ t: '', sep: true });
   const pts = h.pts.passive || 0;
-  const dev = ctlDevice(), take = dev === 'gamepad' ? keyLabel('alt') + ' takes it back' : dev === 'touch' ? 'TAKE BACK takes it back' : 'Right click to take it back', buy = dev === 'gamepad' ? keyLabel('confirm') + ' allocates' : dev === 'touch' ? 'ALLOCATE (or a second tap)' : 'Click to allocate';   // (in the words of the device in use)
-  if (set.has(n.id)) { out.push({ t: 'Allocated', c: '#8affc8' }); if (PRG_V.session.has(n.id)) out.push({ t: PRG_canUndo(h, n.id) ? take : 'Take back the stars beyond it first', c: '#9a90b0' }); }
+  // (in the words of the device in use: a controller's key, which the tooltip fills as it draws; on touch the buttons'
+  // own names, ALLOCATE and TAKE BACK)
+  const dev = ctlDevice(), on = dev === 'gamepad' ? 'pad' : dev === 'touch' ? 'touch' : 'mouse', btn = { button: CAPS(TX(on === 'touch' && set.has(n.id) ? 'tree.button.take_back' : 'tree.button.allocate')) };
+  if (set.has(n.id)) { out.push({ t: TX('tree.tip.allocated'), c: '#8affc8' }); if (PRG_V.session.has(n.id)) out.push({ t: PRG_canUndo(h, n.id) ? TX('tree.tip.take.' + on, btn) : TX('tree.tip.beyond'), c: '#9a90b0' }); }
   else { const path = PRG_path(h, n.id) || [], c = path.length;
-    if (c <= 1) out.push(pts ? { t: buy + '  (1 point)', c: GOLD } : { t: 'No passive points: earn one each level', c: '#ff8a7a' });
-    else out.push(pts >= c ? { t: buy + ' the road: ' + c + ' points', c: GOLD } : { t: 'The road costs ' + c + ' points (you have ' + pts + ')', c: '#ff8a7a' }); }
+    if (c <= 1) out.push(pts ? { t: TX('tree.tip.buy.' + on, btn), c: GOLD } : { t: TX('tree.tip.no_points'), c: '#ff8a7a' });
+    else out.push(pts >= c ? { t: TX('tree.tip.road.' + on, Object.assign({ count: c }, btn)), c: GOLD } : { t: TX('tree.tip.road_costs', { count: c, have: pts }), c: '#ff8a7a' }); }
   return out;
 }
 /** a star bought this visit can be taken back while the rest stays joined, and no star of a ring further out is lit */
@@ -606,11 +630,11 @@ function PRG_buy(h, id) {
   path.forEach((p, i) => { h.tree.push(p); PRG_V.session.add(p); PRG_V.fx.push({ id: p, t: -i * .07, dur: .6 }); });
   h.pts.passive -= path.length; computeStats(h); PRG_V.dirty = true;
   const n = PRG_T.N[id]; sfx(n.type === 'keystone' ? 'secret' : n.type === 'notable' ? 'powerup' : 'chime', { vol: n.type === 'small' ? .35 : .55 });
-  for (const p of path) { const q = PRG_T.N[p]; if (q.type !== 'small') PRG_V.banner = { text: (q.type === 'keystone' ? 'KEYSTONE  ' : '') + q.name.toUpperCase(), sub: q.type === 'keystone' ? PRG_KS[q.ks].rules[0] : Object.keys(q.stats).map(k => statText(k, q.stats[k])).join('  •  '), color: (PRG_RG[q.region] || PRG_CORE).color, t: 0 }; }
+  for (const p of path) { const q = PRG_T.N[p]; if (q.type !== 'small') PRG_V.banner = { text: CAPS(q.type === 'keystone' ? TX('tree.banner.keystone', { name: q.name }) : q.name), sub: q.type === 'keystone' ? PRG_KS[q.ks].rules[0] : Object.keys(q.stats).map(k => statText(k, q.stats[k])).join('  •  '), color: (PRG_RG[q.region] || PRG_CORE).color, t: 0 }; }
   // the last star of the core (or of a deep ring) wakes the next ring: the view pulls back, a comet runs round it
   // and lights its stars
   const op1 = PRG_open(h);
-  if (op1 > op0) { const D = PRG_deepRing(op1), V = PRG_V; V.reveal = { k: op1, t: 0 }; V.go = { x: 0, y: 0 }; V.anchor = null; V.zt = PRG_zMin(); PRG_V.banner = { text: op1 === 1 ? 'THE DEEP OPENS' : 'DEEP RING ' + PRG_roman(op1), sub: D.cnt + ' deep stars wake past the edge of the sky', color: D.tint, t: 0 }; sfx('secret', { vol: .7 }); sfx('warp', { vol: .4 }); }
+  if (op1 > op0) { const D = PRG_deepRing(op1), V = PRG_V; V.reveal = { k: op1, t: 0 }; V.go = { x: 0, y: 0 }; V.anchor = null; V.zt = PRG_zMin(); PRG_V.banner = { text: CAPS(op1 === 1 ? TX('tree.banner.deep_opens') : TX('tree.banner.deep_ring', { ring: PRG_roman(op1) })), sub: TX('tree.banner.deep_stars', { count: D.cnt }), color: D.tint, t: 0 }; sfx('secret', { vol: .7 }); sfx('warp', { vol: .4 }); }
   return path.length;
 }
 function PRG_click(h, id) { if (!id || id === 'start') return; if (PRG_has(h, id)) { sfx('select', { vol: .3 }); return; } PRG_buy(h, id); }
@@ -720,7 +744,7 @@ function PRG_treeDraw(g, x0, y0, W, H) {
   // a region's name flies to its keystone: on a click, or with a finger on release (its tap area is a thumb's, so a pan
   // may start in it: a finger that moves pans instead)
   const thumbs = PRG_thumb();
-  for (const l of V.labels) hot(l.hr[0], l.hr[1], l.hr[2], l.hr[3], { click: thumbs ? null : () => { V.go = { x: l.go[0], y: l.go[1] }; V.anchor = null; sfx('select', { vol: .35 }); }, drag: thumbs ? (mx, my) => { pan(mx, my); if (V.drag && V.drag.label === undefined) V.drag.label = l; } : undefined, tip: [{ t: l.name, c: l.color }, { t: cap(l.about), c: '#c8c0d8' }, { t: 'Click to fly to its keystone', c: '#9a90b0' }] });
+  for (const l of V.labels) hot(l.hr[0], l.hr[1], l.hr[2], l.hr[3], { click: thumbs ? null : () => { V.go = { x: l.go[0], y: l.go[1] }; V.anchor = null; sfx('select', { vol: .35 }); }, drag: thumbs ? (mx, my) => { pan(mx, my); if (V.drag && V.drag.label === undefined) V.drag.label = l; } : undefined, tip: [{ t: CAPS(l.name), c: l.color }, { t: l.about, c: '#c8c0d8' }, { t: TX('tree.tip.fly'), c: '#9a90b0' }] });
   PRG_treeChrome(g, x0, y0, W, H, h, set, pts, miniR, sumR, t, op);
   if (hov && UI.keyNav) tipBox(g, PRG_treeTip(h, hov), V.ox + 8, V.oy + 8, { border: '#8a7aa8', maxW: V.sum && UI_tv() ? Math.max(120, x0 + W - V.ox - 20) : 0 });   // (a TV's totals take the left half: it keeps to the right of the reticle)
   PRG_touchPick(g, h, pick, pan);
@@ -736,7 +760,7 @@ const PRG_lift = (pan, act) => (mx, my) => { pan(mx, my); const d = PRG_V.drag; 
 function PRG_pickRow(x0, y0, W, H, h) {
   const V = PRG_V, n = V.tsel && PRG_T.N[V.tsel]; if (!n) return null;
   const T = PRG_thumb(), has = PRG_has(h, n.id), undo = has && V.session.has(n.id), bw = Math.max(76, T), bh = Math.max(18, T), by = y0 + H - 16 - bh;
-  const list = [has ? null : ['ALLOCATE', () => PRG_click(h, n.id)], undo ? ['TAKE BACK', () => { if (PRG_undo(h, n.id)) V.tsel = null; }] : null, ['CLOSE', () => { V.tsel = null; }]].filter(Boolean);
+  const list = [has ? null : [CAPS(TX('tree.button.allocate')), () => PRG_click(h, n.id), '#4a3a1a'], undo ? [CAPS(TX('tree.button.take_back')), () => { if (PRG_undo(h, n.id)) V.tsel = null; }] : null, [CAPS(TX('tree.button.close')), () => { V.tsel = null; }]].filter(Boolean);   // [label, act, colour]
   const rw = list.length * (bw + 6) - 6, bx = Math.round(x0 + W / 2 - rw / 2);
   return { list, x: bx, y: by, w: bw, h: bh, r: [bx, by, rw, bh] };
 }
@@ -745,7 +769,7 @@ function PRG_pickRow(x0, y0, W, H, h) {
 function PRG_touchPick(g, h, P, pan) {
   const n = PRG_V.tsel && PRG_T.N[PRG_V.tsel]; if (!P || !n || n.sx === undefined) return;
   tipBox(g, PRG_treeTip(h, n), n.sx + 6, n.sy + 6, { border: n.type === 'keystone' ? '#ff9a4a' : n.type === 'notable' ? GOLD : '#8a7aa8' });
-  let bx = P.x; for (const [label, fn] of P.list) { button(g, bx, P.y, P.w, P.h, label, fn, { color: label === 'ALLOCATE' ? '#4a3a1a' : undefined }); hot(bx, P.y, P.w, P.h, { label, drag: PRG_lift(pan, fn) }); bx += P.w + 6; }
+  let bx = P.x; for (const [label, fn, color] of P.list) { button(g, bx, P.y, P.w, P.h, label, fn, { color }); hot(bx, P.y, P.w, P.h, { label, drag: PRG_lift(pan, fn) }); bx += P.w + 6; }
 }
 /** a finger's tap on the tree (x, y: where it pressed), the stars within half a finger of it, nearest first: a second tap
  *  on the chosen star allocates it (in a crowd, only right on it: its buttons are a finger's); one star is chosen (its
@@ -768,7 +792,7 @@ function PRG_touchList(g, h, x0, y0, W, H, pan) {
   const V = PRG_V, L = V.tlist; if (!L) return;
   const lo = V.sum && V.sumR ? Math.max(x0 + 6, V.sumR[0] + V.sumR[2] + 6) : x0 + 6;   // (its left bound: the screen's edge, or the totals' right one)
   const set = PRG_set(h), ns = L.ids.map(id => PRG_T.N[id]).filter(n => n && n.sx !== undefined), rh = Math.max(20, UI_finger()), rw = Math.min(W - 16, 170, x0 + W - 6 - lo), bh = ns.length * (rh + 2) - 2; if (!ns.length) return;
-  ns.forEach((n, i) => { const q = PRG_rad(n, V.z) + 3; PRG_circle(g, n.sx, n.sy, q, GOLD); E.font.text(g, String(i + 1), n.sx + q + 1, n.sy - q - 6, GOLD, { outline: '#05040a' }); });
+  ns.forEach((n, i) => { const q = PRG_rad(n, V.z) + 3; PRG_circle(g, n.sx, n.sy, q, GOLD); E.font.text(g, NUM(i + 1), n.sx + q + 1, n.sy - q - 6, GOLD, { outline: '#05040a' }); });
   // (the list beside the stars and their numbers, on the right where it fits, else on the left; where neither side has
   // room (the totals open on a phone held upright) under them, or over them)
   const right = Math.max(...ns.map(n => n.sx + PRG_rad(n, V.z) + 12)) + 6, left = Math.min(...ns.map(n => n.sx - PRG_rad(n, V.z) - 3)) - 6, top = y0 + V.bar + 6, bot = y0 + H - 16 - bh;
@@ -778,7 +802,8 @@ function PRG_touchList(g, h, x0, y0, W, H, pan) {
   ns.forEach((n, i) => {
     const ry = by + i * (rh + 2), lit = set.has(n.id), c = lit ? '#8affc8' : n.type === 'keystone' ? '#ff9a4a' : n.type === 'notable' ? GOLD : '#f0e8ff', k = Object.keys(n.stats || {})[0], ty = ry + Math.round(rh / 2) - (k ? 8 : 4), pickIt = () => { V.tsel = n.id; V.tlist = null; sfx('select', { vol: .3 }); };
     button(g, bx, ry, rw, rh, '', pickIt); hot(bx, ry, rw, rh, { label: '', drag: PRG_lift(pan, pickIt) });
-    E.font.text(g, (i + 1) + '  ' + String(n.name).toUpperCase() + (lit ? '  ✓' : ''), bx + 6, ty, c, { outline: false, shadow: '#05040a', font: E.font.width((i + 1) + '  ' + String(n.name).toUpperCase() + (lit ? '  ✓' : '')) > rw - 10 ? 'tiny' : undefined });
+    const row = NUM(i + 1) + '  ' + CAPS(n.name) + (lit ? '  ✓' : '');   // (its number on the tree, its name, a tick)
+    E.font.text(g, row, bx + 6, ty, c, { outline: false, shadow: '#05040a', font: E.font.width(row) > rw - 10 ? 'tiny' : undefined });
     if (k) E.font.text(g, statText(k, n.stats[k]), bx + 6, ty + 10, '#8ab4ff', { font: 'tiny', outline: false });
   });
 }
@@ -796,7 +821,7 @@ function PRG_labels(g, x0, y0, W, H, z, op, avoid) {
   const inside = r => r[0] >= L && r[1] >= Tp && r[0] + r[2] <= R && r[1] + r[3] <= B;
   for (const G of PRG_REGIONS) {
     const a = G.ang * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), C = E.tones(G.color), ks = PRG_T.N['ks_' + G.ks];
-    const lay = (big, about, arrow, tiny = true) => { const tw = E.font.width(G.name, { scale: big ? 2 : 1 }), th = big ? 15 : 8, ab = G.about.toUpperCase(), af = tiny ? { font: 'tiny' } : {}, aw = about ? E.font.width(ab, af) : 0, ah = about ? (tiny ? 8 : 10) : 0, w = Math.max(tw + (arrow ? 9 : 0), aw) + 8, h = th + ah + 5; return { big, about, arrow, tw, th, ab, af, ah, w, h, hw: Math.max(w, T), hh: Math.max(h, T) }; };
+    const GN = CAPS(G.name), lay = (big, about, arrow, tiny = true) => { const tw = E.font.width(GN, { scale: big ? 2 : 1 }), th = big ? 15 : 8, ab = CAPS(G.about), af = tiny ? { font: 'tiny' } : {}, aw = about ? E.font.width(ab, af) : 0, ah = about ? (tiny ? 8 : 10) : 0, w = Math.max(tw + (arrow ? 9 : 0), aw) + 8, h = th + ah + 5; return { big, about, arrow, tw, th, ab, af, ah, w, h, hw: Math.max(w, T), hh: Math.max(h, T) }; };
     const box = (o, cx, cy) => [Math.round(cx - o.w / 2), Math.round(cy - o.h / 2), o.w, o.h], hbox = (o, cx, cy) => [Math.round(cx - o.hw / 2), Math.round(cy - o.hh / 2), o.hw, o.hh];
     let pick = null;
     // its own place: the near edge of its rect for taps just past the rim, on the axis
@@ -815,7 +840,7 @@ function PRG_labels(g, x0, y0, W, H, z, op, avoid) {
     px.blend(g, .7, 'normal', () => px.rect(g, r[0], r[1], r[2], r[3], '#06040c'));
     px.blend(g, .8, 'normal', () => { px.rect(g, r[0] + 1, r[1], r[2] - 2, 1, C.deep); px.rect(g, r[0] + 1, r[1] + r[3] - 1, r[2] - 2, 1, C.deep); px.rect(g, r[0], r[1] + 1, 1, r[3] - 2, C.deep); px.rect(g, r[0] + r[2] - 1, r[1] + 1, 1, r[3] - 2, C.deep); });
     const ty = r[1] + 3 + (o.about && up ? o.ah : 0), tx = cx + (o.arrow ? 5 : 0);
-    E.font.title(g, G.name, tx, ty, { scale: o.big ? 2 : 1, colors: [C.hi, C.lt, C.base], depth: 1, depthColor: C.deep, align: 'center' });
+    E.font.title(g, GN, tx, ty, { scale: o.big ? 2 : 1, colors: [C.hi, C.lt, C.base], depth: 1, depthColor: C.deep, align: 'center' });
     if (o.about) PRG_txt(g, o.ab, cx, up ? r[1] + 3 : ty + o.th + 1, C.sh, Object.assign({ align: 'center' }, o.af));
     if (o.arrow) {   // a crisp 5 px pixel arrow (up, down, left or right), lit on its point
       const ax = Math.round(tx - o.tw / 2 - 6), ay = Math.round(r[1] + r[3] / 2) - 1, dir = o.dir;
@@ -836,31 +861,30 @@ function PRG_treeChrome(g, x0, y0, W, H, h, set, pts, miniR, sumR, t, op) {
   px.blend(g, .85, 'normal', () => px.rect(g, x0, y0, W, BH, '#06040c')); px.rect(g, x0, y0 + BH, W, 1, '#3a3050'); px.rect(g, x0, y0 + BH - 1, W, 1, '#17122a');
   const bb = big ? BH - 4 : 11, by = y0 + (big ? 2 : 3), tw = Math.max(43, bb), zw = Math.max(12, bb), tbx = x0 + WR - (big ? 3 : 17) - tw, pbx = tbx - 2 - zw, mbx = pbx - 2 - zw, cr = mbx - 10, cf = UI_tf();
   // (the count on the right goes first: the points label takes its short wording when the two would touch)
-  let cnt = set.size + ' / ' + PRG_T.coreN, cc = '#9a90b0', cnt2 = cnt;
-  if (op) { const D = PRG_DEEP[op], lit = D.ids.reduce((a, id) => a + (set.has(id) ? 1 : 0), 0); cnt = 'DEEP ' + PRG_roman(op) + '  ' + lit + ' / ' + D.cnt; cnt2 = lit + ' / ' + D.cnt; cc = E.mix(D.tint, '#9a90b0', .4); }
-  const blink = pts > 0 && Math.floor(t * 2.5) % 2, cx = x0 + Math.round(W * (W > 400 ? .53 : .45)), short = pts ? pts + ' TO SPEND' : 'NO POINTS', sw = E.font.width(short) + 12;
-  const stack = big && (x0 + 12 + E.font.width(W > 400 ? 'PASSIVE CONSTELLATION' : 'PASSIVES') > cx - sw / 2 || cx + sw / 2 + 6 > cr - E.font.width(cnt2, cf));
-  const sy = (BH - 33) >> 1, ty = stack ? y0 + sy : y0 + ((BH - 7) >> 1), title = (stack ? E.font.width('PASSIVE CONSTELLATION') <= mbx - x0 - 12 : W > 400) ? 'PASSIVE CONSTELLATION' : 'PASSIVES';
+  let cnt = NUM(set.size) + ' / ' + NUM(PRG_T.coreN), cc = '#9a90b0', cnt2 = cnt;
+  if (op) { const D = PRG_DEEP[op], lit = D.ids.reduce((a, id) => a + (set.has(id) ? 1 : 0), 0); cnt2 = NUM(lit) + ' / ' + NUM(D.cnt); cnt = CAPS(TX('tree.count.deep', { ring: PRG_roman(op), lit: cnt2 })); cc = E.mix(D.tint, '#9a90b0', .4); }
+  const blink = pts > 0 && Math.floor(t * 2.5) % 2, cx = x0 + Math.round(W * (W > 400 ? .53 : .45)), short = CAPS(pts ? TX('tree.points.short', { count: pts }) : TX('tree.points.none')), sw = E.font.width(short) + 12;
+  const tLong = CAPS(TX('tree.title')), tShort = CAPS(TX('tree.title_short')), stack = big && (x0 + 12 + E.font.width(W > 400 ? tLong : tShort) > cx - sw / 2 || cx + sw / 2 + 6 > cr - E.font.width(cnt2, cf));
+  const sy = (BH - 33) >> 1, ty = stack ? y0 + sy : y0 + ((BH - 7) >> 1), title = (stack ? E.font.width(tLong) <= mbx - x0 - 12 : W > 400) ? tLong : tShort;
   E.font.title(g, title, x0 + 6, ty, { scale: 1, colors: ['#fff6c8', '#ffd36a', '#e07a2a'], depth: 1 });
   const fitL = l => (stack ? x0 + 16 + E.font.width(l) <= mbx - 6 : cx - (E.font.width(l) + 12) / 2 + 10 + E.font.width(l) + 6 <= cr - E.font.width(cnt, cf)) ? l : null;
-  const label = pts ? fitL(pts + ' POINT' + (pts > 1 ? 'S' : '') + ' TO SPEND') || short : fitL('NO POINTS  •  ONE PER LEVEL') || short, lw = E.font.width(label) + 12, lx = stack ? x0 + 6 : cx - lw / 2, ly = stack ? y0 + sy + 13 : ty;
+  const label = pts ? fitL(CAPS(TX('tree.points.spend', { count: pts }))) || short : fitL(CAPS(TX('tree.points.none_long'))) || short, lw = E.font.width(label) + 12, lx = stack ? x0 + 6 : cx - lw / 2, ly = stack ? y0 + sy + 13 : ty;
   if (!stack && cx - lw / 2 + 10 + E.font.width(label) + 6 > cr - E.font.width(cnt, cf)) cnt = cnt2;
   PRG_txt(g, '★', lx, ly, pts ? (blink ? '#fff6c8' : GOLD) : '#4a4466'); PRG_txt(g, label, lx + 10, ly, pts ? (blink ? '#fff6c8' : GOLD) : '#6a6488');
   if (!TOUCH.el) button(g, x0 + WR - 14, y0 + 3, 11, 11, 'x', () => UI.close('tree'), { color: '#4a2a3a' });   // (touch: the bar's Back closes it)
-  button(g, tbx, by, tw, bb, 'TOTALS', () => { V.sum = !V.sum; if (V.sum) V.tlist = null; }, { active: V.sum, tip: [{ t: 'Totals ({key:totals})', c: GOLD }, { t: 'Everything the lit stars give you, added up.', c: '#c8c0d8' }] });   // (a crowd's list goes as they open: it was drawn over them)
+  button(g, tbx, by, tw, bb, CAPS(TX('tree.button.totals')), () => { V.sum = !V.sum; if (V.sum) V.tlist = null; }, { active: V.sum, tip: [{ t: TX('tree.totals.title'), c: GOLD }, { t: TX('tree.totals.about'), c: '#c8c0d8' }] });   // (a crowd's list goes as they open: it was drawn over them)
   // how much is lit: the core, then the outermost awake ring
   if (stack) PRG_txt(g, cnt, x0 + 6, y0 + sy + 26, cc, cf); else PRG_txt(g, cnt, mbx - 4, y0 + ((BH - (cf.font ? 5 : 7)) >> 1), cc, Object.assign({ align: 'right' }, cf));
   // the bottom bar: the controls (the normal font on a TV where they fit)
   px.blend(g, .85, 'normal', () => px.rect(g, x0, y0 + H - 11, W, 11, '#06040c')); px.rect(g, x0, y0 + H - 12, W, 1, '#3a3050');
-  const dev = ctlDevice(), K = a => keyLabel(a, true), hints = dev === 'gamepad' ? ['L STICK PAN  •  R STICK ZOOM  •  ' + K('confirm') + ' ALLOCATE  •  ' + K('alt') + ' UNDO  •  ' + K('totals') + ' TOTALS  •  ' + K('centre') + ' CENTRE  •  ' + K('cancel') + ' BACK', 'L STICK PAN • R STICK ZOOM • ' + K('confirm') + ' ALLOCATE • ' + K('alt') + ' UNDO • ' + K('totals') + ' TOTALS • ' + K('cancel') + ' BACK']
-    : dev === 'touch' ? ['DRAG TO PAN  •  PINCH OR - + TO ZOOM  •  TAP A STAR']
-    : (W > 470 ? ['DRAG OR ' + [K('up'), K('left'), K('down'), K('right')].join('') + ' PAN  •  WHEEL OR ' + K('zoomOut') + ' ' + K('zoomIn') + ' ZOOM  •  CLICK ALLOCATE  •  RIGHT CLICK UNDO  •  ' + K('totals') + ' TOTALS  •  ' + K('centre') + ' CENTRE  •  ' + K('tree') + ' CLOSE'] : [])
-      .concat(['DRAG PAN • WHEEL/' + K('zoomOut') + ' ' + K('zoomIn') + ' ZOOM • CLICK TAKE • RCLICK UNDO • ' + K('totals') + ' TOTALS • ' + K('centre') + ' CENTRE']);   // (the keys of the device in use)
-  const [hint, hf] = PRG_fit(hints.concat(UI_tv() ? [dev === 'gamepad' ? 'L STICK PAN • R STICK ZOOM • ' + K('confirm') + ' TAKE • ' + K('alt') + ' UNDO • ' + K('cancel') + ' BACK' : 'DRAG PAN • WHEEL ZOOM • CLICK TAKE • RIGHT CLICK UNDO'] : []), W - 8);   // (a TV's shortest wording, in the normal font)
+  const dev = ctlDevice(), hints = dev === 'gamepad' ? [PRG_hint('tree.hint.pad'), PRG_hint('tree.hint.short.pad')]
+    : dev === 'touch' ? [PRG_hint('tree.hint.touch')]
+    : (W > 470 ? [PRG_hint('tree.hint.mouse')] : []).concat([PRG_hint('tree.hint.short.mouse')]);   // (the keys of the device in use)
+  const [hint, hf] = PRG_fit(hints.concat(UI_tv() ? [PRG_hint(dev === 'gamepad' ? 'tree.hint.tv.pad' : 'tree.hint.tv.mouse')] : []), W - 8);   // (a TV's shortest wording, in the normal font)
   PRG_txt(g, hint, x0 + W / 2, y0 + H - (hf.font ? 8 : 9), '#8a80a8', Object.assign({ align: 'center' }, hf));
   // zoom buttons left of TOTALS: the tree zooms without a wheel, keys or a pinch (a finger, a mouse alone)
-  button(g, mbx, by, zw, bb, '-', () => PRG_zoomBy(.8, V.ox, V.oy), { tip: [{ t: 'Zoom out', c: GOLD }] });
-  button(g, pbx, by, zw, bb, '+', () => PRG_zoomBy(1.25, V.ox, V.oy), { tip: [{ t: 'Zoom in', c: GOLD }] });
+  button(g, mbx, by, zw, bb, '-', () => PRG_zoomBy(.8, V.ox, V.oy), { tip: [{ t: TX('tree.zoom_out'), c: GOLD }] });
+  button(g, pbx, by, zw, bb, '+', () => PRG_zoomBy(1.25, V.ox, V.oy), { tip: [{ t: TX('tree.zoom_in'), c: GOLD }] });
   // the overview: every star, the lit ones in colour, the view as a frame; drag in it to fly there
   const [mx, my, ms] = miniR, k = (ms - 6) / (2 * span), mcx = mx + ms / 2, mcy = my + ms / 2;
   px.rect(g, mx, my, ms, ms, '#06050c'); E.ui.box(g, mx, my, ms, ms, { bg: ['#0e0b1c', '#06050c'], border: '#4a3a66', shadow: false });
@@ -868,7 +892,7 @@ function PRG_treeChrome(g, x0, y0, W, H, h, set, pts, miniR, sumR, t, op) {
   for (const n of PRG_T.list) { if (!n.vis) continue; const on = n.id === 'start' || set.has(n.id), c = on ? PRG_tones(n.region).lt : n.type === 'small' ? '#2a2442' : '#4a4264', X = mcx + n.x * k, Y = mcy + n.y * k; if (n.type === 'keystone' || n.type === 'start') px.rect(g, X - 1, Y - 1, 2, 2, on ? PRG_tones(n.region).hi : c); else px.dot(g, X, Y, c); }
   const vw = V.W / V.z * k, vh = (V.H - 30) / V.z * k, vx = clamp(mcx + V.cx * k - vw / 2, mx + 1, mx + ms - 2), vy = clamp(mcy + V.cy * k - vh / 2, my + 1, my + ms - 2), vx1 = clamp(mcx + V.cx * k + vw / 2, mx + 1, mx + ms - 2), vy1 = clamp(mcy + V.cy * k + vh / 2, my + 1, my + ms - 2);
   px.rect(g, vx, vy, Math.max(1, vx1 - vx), 1, GOLD); px.rect(g, vx, vy1, Math.max(1, vx1 - vx), 1, GOLD); px.rect(g, vx, vy, 1, Math.max(1, vy1 - vy), GOLD); px.rect(g, vx1, vy, 1, Math.max(1, vy1 - vy + 1), GOLD);
-  hot(mx, my, ms, ms, { drag: (qx, qy) => { V.cx = clamp((qx - mcx) / k, -span, span); V.cy = clamp((qy - mcy) / k, -span, span); V.anchor = null; V.go = null; }, tip: [{ t: 'Overview', c: GOLD }, { t: 'Click or drag here to fly across the constellation.', c: '#c8c0d8' }] });
+  hot(mx, my, ms, ms, { drag: (qx, qy) => { V.cx = clamp((qx - mcx) / k, -span, span); V.cy = clamp((qy - mcy) / k, -span, span); V.anchor = null; V.go = null; }, tip: [{ t: TX('tree.overview.title'), c: GOLD }, { t: TX('tree.overview.about'), c: '#c8c0d8' }] });
   if (V.sum) PRG_drawTotals(g, sumR, h);
 }
 /** the totals (V.sum): every lit keystone and its rules, then what the lit stars add up to, one stat a row. On a TV
@@ -877,15 +901,15 @@ function PRG_treeChrome(g, x0, y0, W, H, h, set, pts, miniR, sumR, t, op) {
 function PRG_drawTotals(g, [bx, by, bw, bh], h) {
   const V = PRG_V, tot = PRG_totals(h), lines = [], tv = UI_tv(), f = tv ? {} : { font: 'tiny' }, lh = tv ? 9 : 7, ww = bw - 14;
   px.rect(g, bx, by, bw, bh, '#0a0814'); E.ui.box(g, bx, by, bw, bh, { bg: ['#161028', '#0a0814'], border: '#6a5a88' });
-  PRG_txt(g, 'TOTALS', bx + bw / 2, by + 4, GOLD, { align: 'center' }); px.rect(g, bx + 6, by + 13, bw - 12, 1, '#3a3050');
+  PRG_txt(g, CAPS(TX('tree.button.totals')), bx + bw / 2, by + 4, GOLD, { align: 'center' }); px.rect(g, bx + 6, by + 13, bw - 12, 1, '#3a3050');
   let band = 0;
-  for (const id of h.tree) { const n = PRG_T.N[id]; if (n && n.type === 'keystone') { band++; lines.push({ t: n.name.toUpperCase(), c: '#ff9a4a', band }); for (const l of PRG_KS[n.ks].rules) for (const w of E.font.wrap(l, ww - (tv ? 6 : 0), f)) lines.push({ t: w, c: '#c8a888', x: tv ? 6 : 0, band }); } }
-  const stats = []; for (const k in STATS) if (tot[k]) stats.push([statText(k, +tot[k].toFixed(2)), tot[k] < 0]); for (const k in tot) if (!STATS[k] && tot[k]) stats.push([statText(k, tot[k]), tot[k] < 0]);
-  if (tv) {   // '+16%' | 'Increased Maximum Life': the value right-aligned in its column, the name wrapped beside it
-    const parts = stats.map(([s, neg]) => { const i = s.indexOf(' '); return i < 0 ? ['', s, neg] : [s.slice(0, i), s.slice(i + 1), neg]; }), vw = Math.max(0, ...parts.map(p => E.font.width(p[0]))) + 6;
+  for (const id of h.tree) { const n = PRG_T.N[id]; if (n && n.type === 'keystone') { band++; lines.push({ t: CAPS(n.name), c: '#ff9a4a', band }); for (const l of PRG_KS[n.ks].rules) for (const w of E.font.wrap(l, ww - (tv ? 6 : 0), f)) lines.push({ t: w, c: '#c8a888', x: tv ? 6 : 0, band }); } }
+  const stats = []; for (const k in STATS) if (tot[k]) stats.push([k, +tot[k].toFixed(2), tot[k] < 0]); for (const k in tot) if (!STATS[k] && tot[k]) stats.push([k, tot[k], tot[k] < 0]);
+  if (tv) {   // '+16%' | 'Increased Maximum Life': the value right-aligned in its column, the name wrapped beside it (statParts, 15-stats.js)
+    const parts = stats.map(([k, v, neg]) => { const q = statParts(k, v); return q && !q.rank ? [q.value, q.name, neg] : ['', statText(k, v), neg]; }), vw = Math.max(0, ...parts.map(p => E.font.width(p[0]))) + 6;
     for (const [v, nm, neg] of parts) { band++; E.font.wrap(nm, ww - vw, f).forEach((w, i) => lines.push({ t: w, v: i ? null : v, vx: vw - 6, c: neg ? '#ff8a8a' : '#8ab4ff', vc: neg ? '#ffb8b8' : '#d8e8ff', x: vw, band })); }
-  } else for (const [s, neg] of stats) for (const w of E.font.wrap(s, ww, f)) lines.push({ t: w, c: neg ? '#ff8a8a' : '#8ab4ff' });
-  if (!lines.length) lines.push({ t: 'NOTHING YET: LIGHT A STAR', c: '#6a6488' });
+  } else for (const [k, v, neg] of stats) for (const w of E.font.wrap(statText(k, v), ww, f)) lines.push({ t: w, c: neg ? '#ff8a8a' : '#8ab4ff' });
+  if (!lines.length) lines.push({ t: CAPS(TX('tree.totals.empty')), c: '#6a6488' });
   // a controller pages with L1 R1: said under the list when there is more than a page
   const pad = ctlDevice() === 'gamepad', more = lines.length > Math.floor((bh - 20) / lh), rows = V.sumRows = Math.floor((bh - 20 - (pad && more ? lh + 2 : 0)) / lh);
   V.sumScroll = clamp(V.sumScroll, 0, Math.max(0, lines.length - rows));
@@ -895,7 +919,7 @@ function PRG_drawTotals(g, [bx, by, bw, bh], h) {
     if (l.v) PRG_txt(g, l.v, bx + 7 + l.vx, y, l.vc, { align: 'right' });
     PRG_txt(g, l.t, bx + 7 + (l.x || 0), y, l.c, f);
   });
-  if (pad && more) PRG_txt(g, keyLabel('pagePrev', true) + ' ' + keyLabel('pageNext', true) + '  PAGE', bx + bw / 2, by + bh - 3 - lh, '#8a80a8', Object.assign({ align: 'center' }, f));
+  if (pad && more) PRG_txt(g, PRG_hint('tree.totals.page'), bx + bw / 2, by + bh - 3 - lh, '#8a80a8', Object.assign({ align: 'center' }, f));
   if (lines.length > rows) { const th = Math.max(6, (bh - 22) * rows / lines.length), ty = by + 16 + (bh - 22 - th) * V.sumScroll / Math.max(1, lines.length - rows); px.rect(g, bx + bw - 4, by + 16, 1, bh - 22, '#2a2440'); px.rect(g, bx + bw - 4, ty, 1, th, '#8a7aa8'); }
   hot(bx, by, bw, bh, { drag: (qx, qy) => { const d = V.sumDrag || (V.sumDrag = { y: qy, s: V.sumScroll }); V.sumScroll = Math.round(d.s - (qy - d.y) / lh); } });   // (the next draw clamps it)
 }
@@ -943,24 +967,33 @@ function PRG_treeUpdate(dt) {
  * row (○ backs out, so its slot and R2's are chosen there), L2 R2 go to the bag and the passives. Every hint names the
  * device in use (keyLabel).
  * ============================================================================= */
-const PRG_KINDS = { basic: { label: 'BASIC', note: 'free, and every hit makes Ember', short: 'makes Ember', color: '#d8c8a8' }, core: { label: 'CORE', note: 'your main damage, spends Ember', short: 'spends Ember', color: '#ff9a4a' }, mobility: { label: 'MOBILITY', note: 'move, leap and reposition', short: 'moves you', color: '#8fe3ff' }, ultimate: { label: 'ULTIMATE', note: 'long cooldowns, huge effects', short: 'huge effects', color: '#d8a0ff' } };   // (short: the note on a TV where the whole won't fit)
+// a kind's label (in capitals), its note (as it reads in a sentence: the list's header sets it in capitals) and short
+// (the note on a TV where the whole won't fit)
+const PRG_KINDS = { basic: { label: CAPS(TX('skills.kind.basic.name')), note: TX('skills.kind.basic.note'), short: TX('skills.kind.basic.short'), color: '#d8c8a8' }, core: { label: CAPS(TX('skills.kind.core.name')), note: TX('skills.kind.core.note'), short: TX('skills.kind.core.short'), color: '#ff9a4a' },
+  mobility: { label: CAPS(TX('skills.kind.mobility.name')), note: TX('skills.kind.mobility.note'), short: TX('skills.kind.mobility.short'), color: '#8fe3ff' }, ultimate: { label: CAPS(TX('skills.kind.ultimate.name')), note: TX('skills.kind.ultimate.note'), short: TX('skills.kind.ultimate.short'), color: '#d8a0ff' } };
+// the words of the skills' tags (melee, aoe ...), skills.tag.*
+const PRG_TAGS = { melee: TX('skills.tag.melee'), attack: TX('skills.tag.attack'), spell: TX('skills.tag.spell'), proj: TX('skills.tag.proj'), aoe: TX('skills.tag.aoe'), channel: TX('skills.tag.channel'), movement: TX('skills.tag.movement'),
+  chain: TX('skills.tag.chain'), summon: TX('skills.tag.summon'), shout: TX('skills.tag.shout'), mobility: TX('skills.tag.mobility'), buff: TX('skills.tag.buff') };
+/** a skill tag's word in the player's language (the skills panel sets it in capitals; a skill's tooltip may list them):
+ *  skillTagName('aoe'). A tag with no line shows as it is */
+function skillTagName(tag) { return PRG_TAGS[tag] || tag; }
 const PRG_KIND_ORDER = ['basic', 'core', 'mobility', 'ultimate'];
 const PRG_K = { sel: null, armed: null, slotRow: false, slotFocus: 0, scroll: 0, follow: false, rows: [], flash: [0, 0, 0, 0, 0, 0], fx: [], pulse: null, runeShow: null, press: null, maxS: 0, rowH: 20, dirty: false, hud: false };
 /** the list rows: a header per kind, then its skills (by unlock level, then name). Works with any registered set */
 function PRG_skillRows() {
   const groups = {}; for (const id in REG.skills) { if (!skillAvailable(ED.hero, REG.skills[id])) continue; const k = REG.skills[id].kind || 'core'; (groups[k] || (groups[k] = [])).push(id); }
   const kinds = PRG_KIND_ORDER.filter(k => groups[k]).concat(Object.keys(groups).filter(k => !PRG_KIND_ORDER.includes(k)).sort()), rows = [];
-  for (const k of kinds) { rows.push({ head: k }); groups[k].sort((a, b) => (REG.skills[a].unlock || 1) - (REG.skills[b].unlock || 1) || REG.skills[a].name.localeCompare(REG.skills[b].name)); for (const id of groups[k]) rows.push({ id }); }
+  for (const k of kinds) { rows.push({ head: k }); groups[k].sort((a, b) => (REG.skills[a].unlock || 1) - (REG.skills[b].unlock || 1) || E.lang.compare(REG.skills[a].name, REG.skills[b].name)); for (const id of groups[k]) rows.push({ id }); }
   return rows;
 }
 const PRG_base = (h, id) => (h.skills[id] && h.skills[id].rank) || 0;
 function PRG_canRank(h, id) {
-  if (!skillAvailable(h, REG.skills[id])) return { ok: false, why: 'Codex signature skill' };
+  if (!skillAvailable(h, REG.skills[id])) return { ok: false, why: TX('skills.why.signature') };
   const S = REG.skills[id], r = PRG_base(h, id), lv = S.unlock || 1;
-  if (!r && h.level < lv) return { ok: false, why: 'Unlocks at level ' + lv };
-  if ((h.pts.skill || 0) < 1) return { ok: false, why: 'No skill points (one per level)', mastery: r >= 5 };
-  if (r >= 5) return { ok: true, why: 'Mastery ' + (PRG_mast(h, id) + 1) + ': 1 point', mastery: true };
-  return { ok: true, why: r ? 'Rank up: 1 point' : 'Learn: 1 point' };
+  if (!r && h.level < lv) return { ok: false, why: TX('skills.why.unlocks', { level: NUM(lv) }) };
+  if ((h.pts.skill || 0) < 1) return { ok: false, why: TX('skills.why.no_points'), mastery: r >= 5 };
+  if (r >= 5) return { ok: true, why: TX('skills.why.mastery', { mastery: NUM(PRG_mast(h, id) + 1) }), mastery: true };
+  return { ok: true, why: r ? TX('skills.why.rank_up') : TX('skills.why.learn') };
 }
 function PRG_rankUp(h, id) {
   const c = PRG_canRank(h, id); if (!c.ok) { sfx('cancel', { vol: .5 }); return false; }
@@ -969,7 +1002,7 @@ function PRG_rankUp(h, id) {
   if (k.rank === 1 && !h.slots.includes(id)) { const free = [2, 3, 4, 5, 1, 0].find(i => !h.slots[i]); if (free !== undefined) { h.slots[free] = id; PRG_K.flash[free] = .6; } }
   const t1 = PRG_tier(h, id), deeper = c.mastery && t1 > t0 && t1 > 1;
   computeStats(h); sfx(deeper ? 'secret' : k.rank === 1 && !c.mastery ? 'powerup' : c.mastery ? 'chime' : 'coin', { vol: .6 }); PRG_K.pulse = { id, t: 0, tier: deeper };
-  if (deeper) notify(REG.skills[id].name.toUpperCase() + ': RUNE TIER ' + PRG_roman(t1), '#ffb070', 2.5);
+  if (deeper) notify(CAPS(TX('skills.notice.tier', { skill: REG.skills[id].name, tier: PRG_roman(t1) })), '#ffb070', 2.5);
   // sparks from the icon: gold for a rank, starlight for a mastery, and a bigger burst when a rune deepens
   const at = PRG_K.iconAt, nS = deeper ? 30 : 16; if (at && PRG_K.sel === id) for (let i = 0; i < nS; i++) { const a = i / nS * TAU + Math.random() * .3, sp = (deeper ? 24 : 16) + Math.random() * 22; PRG_K.fx.push({ x: at[0], y: at[1], vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: -Math.random() * .05, dur: .45 + Math.random() * .3, c: deeper ? '#ffb070' : c.mastery ? '#c8b0ff' : k.rank === 1 ? '#ffe070' : GOLD }); }
   return true;
@@ -1019,37 +1052,37 @@ const PRG_listPress = (id, plus, scroll = true) => (mx, my) => {   // (scroll: f
 function PRG_rowTap(h, id, plus) {
   const K = PRG_K, S = REG.skills[id]; if (!S) return;
   if (plus) { K.sel = id; PRG_rankUp(h, id); return; }
-  K.sel = id; if (K.armed !== null) { if (PRG_assign(h, K.armed, id)) K.armed = null; else notify('LEARN ' + S.name.toUpperCase() + ' FIRST', '#ff9a7a', 1.5); } else sfx('select', { vol: .35 });
+  K.sel = id; if (K.armed !== null) { if (PRG_assign(h, K.armed, id)) K.armed = null; else notify(CAPS(TX('skills.notice.learn_first', { skill: S.name })), '#ff9a7a', 1.5); } else sfx('select', { vol: .35 });
 }
 
 function PRG_skillsDraw(g, x, y, w, hh) {
   const h = ED.hero; if (!h) return;
   const K = PRG_K, t = game.real, m = UI.mouse, rows = PRG_skillRows(), ids = rows.filter(r => r.id).map(r => r.id); K.rows = rows;
-  if (!ids.length) { PRG_txt(g, 'No skills are registered.', x + w / 2, y + hh / 2, '#9a90b0', { align: 'center' }); return; }
+  if (!ids.length) { PRG_txt(g, TX('skills.none'), x + w / 2, y + hh / 2, '#9a90b0', { align: 'center' }); return; }
   if (!K.sel || !REG.skills[K.sel]) K.sel = h.slots.find(Boolean) || ids[0];
   // the header: points (left), the six slots (right). Where a thumb presses them (PRG_thumb) each slot is a thumb's
   // square (twice the size held upright, on a row of their own under the points); the hint is in the normal font on a TV
   const pts = h.pts.skill || 0, blink = pts > 0 && Math.floor(t * 2.5) % 2, thb = PRG_thumb(), tall = UI_tall() && hh > 400;
   const gx = x + 12, gy = y + 25; px.poly(g, [[gx, gy - 5], [gx + 5, gy], [gx, gy + 5], [gx - 5, gy]], '#0a0812'); px.poly(g, [[gx, gy - 4], [gx + 4, gy], [gx, gy + 4], [gx - 4, gy]], pts ? '#ffb347' : '#3a3450'); px.poly(g, [[gx, gy - 4], [gx - 4, gy], [gx, gy]], pts ? '#ffe9a0' : '#4a4466');
-  PRG_txt(g, pts ? pts + ' SKILL POINT' + (pts > 1 ? 'S' : '') : 'NO SKILL POINTS', x + 21, y + 21, pts ? (blink ? '#fff6c8' : GOLD) : '#6a6488');
+  PRG_txt(g, CAPS(pts ? TX('skills.points', { count: pts }) : TX('skills.points_none')), x + 21, y + 21, pts ? (blink ? '#fff6c8' : GOLD) : '#6a6488');
   // (on a TV a slot's key goes under it in the normal font: kb. The slots rise 3 px for it and the list starts 3 px lower.
   // On a phone on its side the panel can't drop below the touch bar, so the row ends before its Back: UI.frame.barL)
   const F = UI.frame, R0 = x + w - 10, underBar = !!TOUCH.el && F.barB > y + 21 && F.barL < R0;
   const ss = tall && thb >= 40 ? 2 : 1, SC = Math.max(18 * ss + 2, thb), sbw = 6 * SC + 4, sbx = (underBar ? Math.min(R0, F.barL - 4) : R0) - sbw, row2 = !!thb && sbx - 30 - (x + 21) < 120, kb = UI_tv() && !thb && ss === 1, scy = row2 ? y + 40 : kb ? y + 18 : y + 21, room = row2 ? w - 31 : sbx - 30 - (x + 21) - (UI_tv() ? 10 : 0);
   const sMid = i => sbx - 1 + i * SC + (i >= 2 ? 4 : 0) + (SC >> 1), skf = kb ? UI_keyFonts(SLOT_ACTS.map((a, i) => slotKey(i)), sMid, sbx - 1, sbx - 1 + sbw) : [];
-  const dev = ctlDevice(), Kk = a => keyLabel(a, true), slots = SLOT_ACTS.map(a => Kk(a)).filter(Boolean);   // (the keys of the device in use)
-  const [hint, hf] = PRG_fit(K.armed !== null ? ['NOW CHOOSE A SKILL FOR SLOT ' + slotKey(K.armed) + (dev === 'touch' ? '' : '  •  ' + Kk('cancel') + ' CANCELS'), 'CHOOSE A SKILL FOR SLOT ' + slotKey(K.armed) + (dev === 'touch' ? '' : ' • ' + Kk('cancel') + ' CANCELS'), 'CHOOSE A SKILL FOR SLOT ' + slotKey(K.armed)]
-    : K.slotRow && dev === 'gamepad' ? [Kk('menuLeft') + ' ' + Kk('menuRight') + ' SLOT  •  ' + Kk('confirm') + ' CHOOSE IT  •  ' + Kk('menuDown') + ' BACK TO THE LIST', Kk('confirm') + ' CHOOSE THE SLOT']
-    : dev === 'touch' ? ['TAP + TO RANK UP  •  TAP A SLOT, THEN A SKILL', 'TAP + RANK UP • A SLOT, THEN A SKILL', 'TAP A SLOT, THEN A SKILL']
-    : dev === 'gamepad' ? [Kk('menuUp') + Kk('menuDown') + ' PICK  •  ' + Kk('menuLeft') + Kk('menuRight') + ' RUNE  •  ' + Kk('confirm') + ' RANK UP  •  A SKILL BUTTON ASSIGNS  •  ' + Kk('menuUp') + ' AT THE TOP: SLOTS', Kk('confirm') + ' RANK UP • A SKILL BUTTON ASSIGNS', Kk('confirm') + ' RANK UP']
-    : ['↑↓ PICK  •  ←→ RUNE  •  ' + Kk('confirm') + ' RANK UP  •  ' + slots.slice(2).join(' ') + ' ASSIGN', '↑↓ PICK • ←→ RUNE • ' + Kk('confirm') + ' RANK • ' + slots.slice(2).join('') + ' SLOT', '↑↓ ←→ ' + Kk('confirm') + ' ' + slots.slice(2).join('')], room);   // (the longest wording that fits)
+  const dev = ctlDevice(), Kk = a => keyLabel(a, true), slots = SLOT_ACTS.map(a => Kk(a)).filter(Boolean), sv = K.armed !== null ? { slot: slotKey(K.armed) } : {};   // (the keys of the device in use)
+  const [hint, hf] = PRG_fit(K.armed !== null ? [PRG_hint('skills.hint.armed', sv) + (dev === 'touch' ? '' : '  •  ' + PRG_hint('skills.hint.cancels')), PRG_hint('skills.hint.armed_short', sv) + (dev === 'touch' ? '' : ' • ' + PRG_hint('skills.hint.cancels')), PRG_hint('skills.hint.armed_short', sv)]
+    : K.slotRow && dev === 'gamepad' ? [PRG_hint('skills.hint.slots.pad'), PRG_hint('skills.hint.slots_short.pad')]
+    : dev === 'touch' ? [PRG_hint('skills.hint.touch'), PRG_hint('skills.hint.mid.touch'), PRG_hint('skills.hint.short.touch')]
+    : dev === 'gamepad' ? [PRG_hint('skills.hint.pad'), PRG_hint('skills.hint.mid.pad'), PRG_hint('skills.hint.short.pad')]
+    : [PRG_hint('skills.hint.mouse', { keys: slots.slice(2).join(' ') }), PRG_hint('skills.hint.mid.mouse', { keys: slots.slice(2).join('') }), '↑↓ ←→ ' + Kk('confirm') + ' ' + slots.slice(2).join('')], room);   // (the longest wording that fits)
   PRG_txt(g, hint, x + 21, y + 31, K.armed !== null ? (Math.sin(t * 6) > 0 ? GOLD : '#c8a040') : '#7a7098', hf);
-  const lf = UI_tf(); PRG_txt(g, 'SLOTS', sbx - 4, scy + ((SC - (lf.font ? 5 : 7)) >> 1), '#7a7098', Object.assign({ align: 'right' }, lf));
+  const lf = UI_tf(); PRG_txt(g, CAPS(TX('skills.slots')), sbx - 4, scy + ((SC - (lf.font ? 5 : 7)) >> 1), '#7a7098', Object.assign({ align: 'right' }, lf));
   for (let i = 0; i < 6; i++) {
     const cx = sbx - 1 + i * SC + (i >= 2 ? 4 : 0), id = h.slots[i];   // (the slot's square; its box drawn in the middle of it)
     PRG_slotBox(g, h, i, cx + ((SC - 18 * ss - 2) >> 1) + 1, scy + ((SC - 18 * ss - 2) >> 1) + 1, K.armed === i, t, ss, kb ? skf[i] : null);
     hot(cx, scy, SC, SC, { click: () => { if (K.armed === i) K.armed = null; else { K.armed = i; if (id) K.sel = id; K.follow = true; } sfx('select', { vol: .5 }); }, rclick: () => { if (h.slots[i]) { h.slots[i] = null; K.dirty = true; sfx('cancel', { vol: .5 }); } },
-      tip: () => (id && REG.skills[id] ? skillTip(h, id) : [{ t: 'Empty slot  ' + slotKey(i), c: '#9a90b0' }]).concat([{ t: '', sep: true }, { t: ctlDevice() === 'touch' ? (K.armed === i ? 'Now tap a skill to put it here.' : 'Tap, then tap a skill to put it here.') : K.armed === i ? 'Now click a skill to put it here.' : 'Click, then click a skill to put it here. Right click empties it.', c: '#c8c0d8' }]) });
+      tip: () => (id && REG.skills[id] ? skillTip(h, id) : [{ t: TX('skills.slot.empty', { slot: slotKey(i) }), c: '#9a90b0' }]).concat([{ t: '', sep: true }, { t: ctlDevice() === 'touch' ? (K.armed === i ? TX('skills.slot.armed.touch') : TX('skills.slot.touch')) : K.armed === i ? TX('skills.slot.armed.mouse') : TX('skills.slot.mouse'), c: '#c8c0d8' }]) });
   }
   // the list
   // held upright (a phone), the list runs the panel's width with rows a finger tall and the skill's page sits under it;
@@ -1065,10 +1098,10 @@ function PRG_skillsDraw(g, x, y, w, hh) {
   for (let i = K.scroll, yy = LY; i < rows.length && yy + rh(rows[i]) <= LY + LH + 1; yy += rh(rows[i]), i++) {
     const r0 = rows[i];
     if (r0.head) {   // a kind header: its name, a rule, and what the kind is for (the normal font on a TV where it fits)
-      const kd = PRG_KINDS[r0.head] || { label: r0.head.toUpperCase(), note: '', color: '#c8c0d8' }, C = E.tones(kd.color), kf = UI_tf(), lw = E.font.width(kd.label, kf), [note, nf] = PRG_fit([kd.note.toUpperCase()].concat(UI_tv() && kd.short ? [kd.short.toUpperCase()] : [], ['']), rw - lw - 23), nw = E.font.width(note, nf), room = rw - lw - nw - 16;
+      const kd = PRG_KINDS[r0.head] || { label: CAPS(r0.head), note: '', color: '#c8c0d8' }, C = E.tones(kd.color), kf = UI_tf(), lw = E.font.width(kd.label, kf), [note, nf] = PRG_fit([CAPS(kd.note)].concat(UI_tv() && kd.short ? [CAPS(kd.short)] : [], ['']), rw - lw - 23), nw = E.font.width(note, nf), room = rw - lw - nw - 16;
       PRG_txt(g, kd.label, LX + 2, yy + (kf.font ? 3 : 2), kd.color, kf);
       if (note) { px.rect(g, LX + lw + 6, yy + 5, room, 1, C.deep); px.dot(g, LX + lw + 6 + room, yy + 5, C.sh); PRG_txt(g, note, LX + rw - 2, yy + (nf.font ? 3 : 2), C.sh, Object.assign({ align: 'right' }, nf)); } else px.rect(g, LX + lw + 6, yy + 5, rw - lw - 8, 1, C.deep);
-      hot(LX, yy, rw, 11, { drag: thb ? PRG_listPress(null, false) : undefined, tip: [{ t: kd.label, c: kd.color }, { t: cap(kd.note), c: '#c8c0d8' }] }); continue;
+      hot(LX, yy, rw, 11, { drag: thb ? PRG_listPress(null, false) : undefined, tip: [{ t: kd.label, c: kd.color }, { t: kd.note, c: '#c8c0d8' }] }); continue;
     }
     PRG_skillRow(g, h, r0.id, LX, yy, rw, t, m, RH, thb);
   }
@@ -1094,28 +1127,28 @@ function PRG_skillRow(g, h, id, rx, ry0, rw, t, m, RH = 20, thb = 0) {   // (RH:
   const mast = PRG_mast(h, id), tier = mast ? PRG_tier(h, id) : 0, gear = eff - base - Math.max(0, tier - 1);   // ranks from gear (a deeper rune tier is its own rank)
   // the key of the slot it sits in: a tiny badge, the normal font on a TV (the name keeps clear of the wider one)
   const sk = slot >= 0 ? slotKey(slot) : '', skf = UI_tf({ outline: false }), skw = E.font.width(sk, skf) + 4;
-  const pc = cr.ok ? pw || 14 : 0, maxName = rw - 22 - (slot >= 0 ? (skf.font ? 22 : Math.max(22, skw + 5)) : 0) - pc - (locked ? 24 : 0); let nm = S.name; while (nm.length > 3 && E.font.width(nm) > maxName) nm = nm.slice(0, -1); if (nm !== S.name) nm = nm.slice(0, -1).trimEnd() + '.';
+  const pc = cr.ok ? pw || 14 : 0, maxName = rw - 22 - (slot >= 0 ? (skf.font ? 22 : Math.max(22, skw + 5)) : 0) - pc - (locked ? 24 : 0); let nm = S.name; if (E.font.width(nm) > maxName) { const q = E.lang.pieces(nm, 'grapheme'), n0 = q.length; while (q.length > 3 && E.font.width(q.join('')) > maxName) q.pop(); if (q.length < n0) { q.pop(); nm = q.join('').trimEnd() + '.'; } }   // (cut by whole letters to fit, its end a dot)
   PRG_txt(g, nm, rx + 22, ry + 2, base ? (sel ? '#fff6d8' : '#e8e0f8') : locked ? '#5a5478' : '#a8a0c0');
   const lit = K.pulse && K.pulse.id === id && K.pulse.t < .4;
   for (let i = 0; i < 5; i++) PRG_pip(g, rx + 22 + i * 6, ry + 12, i < base ? (i === base - 1 && lit && !mast ? '#fff6d8' : '#ffc040') : i < base + gear ? '#6a9aff' : null, i < base ? '#6a3a0a' : i < base + gear ? '#1a2a6a' : '#3a3252');
   // past the pips: the mastery (a starlight spark and its count), then what gear adds beyond five (the counts and the
   // level a locked skill waits for in the normal font on a TV)
   let mx = rx + 53; const nf = UI_tf(), ny = ry + (nf.font ? 12 : 11);
-  if (mast) { PRG_spark(g, mx + 3, ry + 14, lit ? '#ffffff' : '#c8b0ff', '#6a4aa8'); const s = String(mast); PRG_txt(g, s, mx + 8, ny, lit ? '#ffffff' : '#d8c8ff', nf); mx += 11 + E.font.width(s, nf); }
-  if (base + gear > 5) PRG_txt(g, '+' + (base + gear - 5), mx, ny, '#8ab4ff', nf);
+  if (mast) { PRG_spark(g, mx + 3, ry + 14, lit ? '#ffffff' : '#c8b0ff', '#6a4aa8'); const s = NUM(mast); PRG_txt(g, s, mx + 8, ny, lit ? '#ffffff' : '#d8c8ff', nf); mx += 11 + E.font.width(s, nf); }
+  if (base + gear > 5) PRG_txt(g, '+' + NUM(base + gear - 5), mx, ny, '#8ab4ff', nf);
   let rx1 = rx + rw - 3 - pc;
   if (slot >= 0) { const tv = !skf.font; E.ui.box(g, rx1 - skw, ry + (tv ? 5 : 6), skw, tv ? 10 : 8, { bg: '#0c0818', border: '#6a5a88', shadow: false, gradient: false }); E.font.text(g, sk, rx1 - skw + 2, ry + (tv ? 6 : 7), '#c8c0d8', skf); rx1 -= skw + 3; }
-  if (locked) PRG_txt(g, 'LV ' + lv, rx1, ry + (nf.font ? 7 : 6), '#8a6a7a', Object.assign({ align: 'right' }, nf));
+  if (locked) PRG_txt(g, CAPS(TX('skills.locked', { level: NUM(lv) })), rx1, ry + (nf.font ? 7 : 6), '#8a6a7a', Object.assign({ align: 'right' }, nf));
   if (plusR) {   // a gold plus for a rank; a violet one (starlight) for a mastery rank
     const glow = .5 + .5 * Math.sin(t * 5), M = cr.mastery, hiC = M ? '#c8b0ff' : GOLD, mid = M ? '#5a3a8a' : '#8a5a1a', [qx, qy, s] = plusR, w0 = s >= 18 ? 2 : 1, c0 = (s - w0) >> 1;
     E.ui.box(g, qx, qy, s, s, { bg: overPlus ? (M ? ['#5a3a9a', '#321c5a'] : ['#8a5a1a', '#5a3410']) : M ? ['#3a2466', '#1e1238'] : ['#6a4214', '#3a220a'], border: overPlus ? '#fff6c8' : E.mix(hiC, mid, 1 - glow), shadow: false });
     px.rect(g, qx + 3, qy + c0, s - 6, w0, '#fff6d8'); px.rect(g, qx + c0, qy + 3, w0, s - 6, '#fff6d8');
   }
   const tip = () => {
-    const out = skillTip(h, id); if (!out.some(l => /^Mastery /.test(l.t || ''))) out.push(...PRG_skillExtra(h, id));
+    const out = skillTip(h, id); if (!out.some(l => l.mastery)) out.push(...PRG_skillExtra(h, id));   // (the skill's tooltip may have them already)
     out.push({ t: '', sep: true });
-    if (inPlus(UI.mouse)) out.push({ t: cr.why, c: cr.mastery ? '#c8b0ff' : GOLD }, ...(cr.mastery ? [{ t: '+' + (PRG_mastDmg(mast + 1) - PRG_mastDmg(mast)).toFixed(1) + '% more damage with ' + S.name, c: '#c8c0d8' }] : []));
-    else { out.push({ t: base ? 'Rank ' + base + ' / 5' + (mast ? '  •  Mastery ' + mast : '') + (gear > 0 ? '  (+' + gear + ' from gear)' : '') : cr.why, c: base ? '#c8c0d8' : cr.ok ? GOLD : '#ff8a7a' }); if (K.armed !== null && base) out.push({ t: (ctlDevice() === 'touch' ? 'Tap' : 'Click') + ' to put it in slot ' + slotKey(K.armed), c: GOLD }); }
+    if (inPlus(UI.mouse)) out.push({ t: cr.why, c: cr.mastery ? '#c8b0ff' : GOLD }, ...(cr.mastery ? [{ t: TX('skills.mastery.next', { dmg: PRG_pct1(PRG_mastDmg(mast + 1) - PRG_mastDmg(mast)), skill: S.name }), c: '#c8c0d8' }] : []));
+    else { out.push({ t: base ? [TX('skills.rank_of', { rank: NUM(base) })].concat(mast ? [TX('skills.mastery_n', { mastery: NUM(mast) })] : []).join('  •  ') + (gear > 0 ? '  ' + TX('skills.gear', { gear: NUM(gear) }) : '') : cr.why, c: base ? '#c8c0d8' : cr.ok ? GOLD : '#ff8a7a' }); if (K.armed !== null && base) out.push({ t: TX(ctlDevice() === 'touch' ? 'skills.put.touch' : 'skills.put.mouse', { slot: slotKey(K.armed) }), c: GOLD }); }
     return out;
   };
   // a thumb: the row and its plus are two rects that act when the finger lifts without dragging (it drags the list);
@@ -1134,7 +1167,7 @@ function PRG_clip(lines, n) {
 }
 /** the right-hand page: the chosen skill in full */
 function PRG_skillPage(g, h, id, dx, dy, dw, dh, t) {
-  const K = PRG_K, S = REG.skills[id], k = h.skills[id] || {}, base = PRG_base(h, id), eff = skillRank(h, id), cr = PRG_canRank(h, id), kd = PRG_KINDS[S.kind || 'core'] || { label: (S.kind || '').toUpperCase(), color: '#c8c0d8' };
+  const K = PRG_K, S = REG.skills[id], k = h.skills[id] || {}, base = PRG_base(h, id), eff = skillRank(h, id), cr = PRG_canRank(h, id), kd = PRG_KINDS[S.kind || 'core'] || { label: CAPS(S.kind || ''), color: '#c8c0d8' };
   const mast = k.mastery || 0, tier = PRG_tier(h, id), gear = eff - base - Math.max(0, tier - 1), m = UI.mouse;
   E.ui.box(g, dx, dy, dw, dh, { bg: ['#1e1834', '#0c0916'], border: '#4a3a66', shadow: false });
   // the icon, twice size, in a gold frame with an ember glow when learned
@@ -1146,18 +1179,20 @@ function PRG_skillPage(g, h, id, dx, dy, dw, dh, t) {
   for (const [cx, cy] of [[ix - 2, iy - 2], [ix + 33, iy - 2], [ix - 2, iy + 33], [ix + 33, iy + 33]]) { px.rect(g, cx - 1, cy - 1, 3, 3, G.base); px.dot(g, cx, cy, G.hi); }
   // name, rank (and mastery past it), what it is
   // (on a narrow page the rank drops its '/ 5' and the mastery its word before anything runs off the edge)
-  const tx = ix + 41, tr = dx + dw - 5, mw = s => mast ? E.font.width(s) + 15 : 0, ms = [' Mastery ' + mast, ' ' + mast].map(s => s.trim()).find(s => tx + E.font.width(base ? 'Rank ' + base : '') + 6 + mw(s) <= tr) || String(mast);
-  const rk = base ? (tx + E.font.width('Rank ' + base + ' / 5') + 6 + mw(ms) <= tr ? 'Rank ' + base + ' / 5' : 'Rank ' + base) : S.unlock > h.level ? 'Unlocks at level ' + S.unlock : 'Not learned';
+  const rOf = TX('skills.rank_of', { rank: NUM(base) }), rOnly = TX('skills.rank', { rank: NUM(base) });
+  const tx = ix + 41, tr = dx + dw - 5, mw = s => mast ? E.font.width(s) + 15 : 0, ms = [TX('skills.mastery_n', { mastery: NUM(mast) }), NUM(mast)].find(s => tx + E.font.width(base ? rOnly : '') + 6 + mw(s) <= tr) || NUM(mast);
+  const rk = base ? (tx + E.font.width(rOf) + 6 + mw(ms) <= tr ? rOf : rOnly) : S.unlock > h.level ? TX('skills.why.unlocks', { level: NUM(S.unlock) }) : TX('skills.not_learned');
   PRG_txt(g, S.name, tx, iy, GOLD); PRG_txt(g, rk, tx, iy + 10, base ? '#e8e0f8' : '#9a90b0');
   let rx0 = tx + E.font.width(rk) + 6;
   if (mast) { PRG_spark(g, rx0 + 3, iy + 13, '#c8b0ff', '#6a4aa8'); PRG_txt(g, ms, rx0 + 9, iy + 10, '#d8c8ff'); rx0 += mw(ms); }
-  if (gear > 0 && rx0 + E.font.width('+' + gear + ' gear') <= tr) PRG_txt(g, '+' + gear + ' gear', rx0, iy + 10, '#8ab4ff');
+  const gw = gear > 0 ? TX('skills.gear_short', { gear: NUM(gear) }) : ''; if (gear > 0 && rx0 + E.font.width(gw) <= tr) PRG_txt(g, gw, rx0, iy + 10, '#8ab4ff');
   // its kind and tags, then what it costs and its cooldown: the normal font on a TV, where the tags a line can't hold go
   // (the tooltip has them all) and the costs take shorter words (COSTS 12, +5 EMBER); the tiny one elsewhere
-  const tv = UI_tv(), tl = [kd.label].concat((S.tags || []).map(s => s.toUpperCase())).concat(S.el && S.el !== 'phys' ? [EL(S.el).name.toUpperCase()] : []), tf = tv ? {} : { font: 'tiny' };
+  const tv = UI_tv(), tl = [kd.label].concat((S.tags || []).map(s => CAPS(skillTagName(s)))).concat(S.el && S.el !== 'phys' ? [CAPS(EL(S.el).name)] : []), tf = tv ? {} : { font: 'tiny' };
   while (tl.length > 1 && tx + E.font.width(tl.join(' • '), tf) > tr) tl.splice(tl.length > 2 && S.el && S.el !== 'phys' ? tl.length - 2 : tl.length - 1, 1);   // the element stays: it says the most
   PRG_txt(g, tl.join(' • '), tx, iy + (tv ? 20 : 21), kd.color, tf);
-  const cost = skillCost(h, S), bits = []; if (cost) bits.push([['COSTS ' + cost + ' EMBER', 'COSTS ' + cost], '#ffb070']); if (S.gen) bits.push([['GENERATES ' + S.gen + ' EMBER', '+' + S.gen + ' EMBER'], '#ffb070']); if (S.cd) bits.push([[skillCd(h, S).toFixed(1) + 'S COOLDOWN'], '#8fe3ff']); if (!bits.length) bits.push([['FREE'], '#c8c0d8']);
+  const cost = skillCost(h, S), bits = []; if (cost) bits.push([[CAPS(TX('skills.cost', { cost })), CAPS(TX('skills.cost_short', { cost }))], '#ffb070']); if (S.gen) bits.push([[CAPS(TX('skills.gen', { gen: S.gen })), CAPS(TX('skills.gen_short', { gen: S.gen }))], '#ffb070']);
+  if (S.cd) bits.push([[CAPS(TX('skills.cooldown', { secs: PRG_dec1(skillCd(h, S)) }))], '#8fe3ff']); if (!bits.length) bits.push([[CAPS(TX('skills.free'))], '#c8c0d8']);
   const word = (q, k) => q[Math.min(k, q.length - 1)], fits = k => tx + bits.reduce((a, [q]) => a + E.font.width(word(q, k)) + 8, -8) <= dx + dw - 4, bk = tv ? [0, 1].find(fits) : undefined, bf = bk !== undefined ? {} : { font: 'tiny' };
   let bx0 = tx; for (const [q, c] of bits) { const s = word(q, bk || 0); if (bx0 + E.font.width(s, bf) > dx + dw - 4) break; PRG_txt(g, s, bx0, iy + 29, c, bf); bx0 += E.font.width(s, bf) + 8; }
   // the lower half is measured first. The rune cards grow until their whole text shows and the description takes the
@@ -1191,19 +1226,20 @@ function PRG_skillPage(g, h, id, dx, dy, dw, dh, t) {
   // rank up (a mastery rank once the five are bought): under a finger it spends as the finger lifts where it pressed
   // (PRG_listPress, PRG_skillsUpdate), so the flick that takes the panel away buys nothing where it began on it
   px.rect(g, dx + 6, ry - 4, dw - 12, 1, '#2e2644');
-  const M = !!cr.mastery, nextM = PRG_mastDmg(mast + 1) - PRG_mastDmg(mast), rl0 = base ? (base >= 5 ? 'MASTERY  (1)' : 'RANK UP  (1)') : 'LEARN  (1)';
-  const rtip = M ? [{ t: cr.why, c: cr.ok ? '#c8b0ff' : '#ff8a7a' }, { t: 'Past rank 5 every point is a mastery rank: more damage with ' + S.name + ', a little less each time.', c: '#c8c0d8' }, { t: 'At mastery 5, 15, 30, 50 ... the chosen rune deepens a tier: +1 to the skill.', c: '#ffb070' }]
-    : [{ t: cr.why, c: cr.ok ? GOLD : '#ff8a7a' }, { t: 'Each rank adds 12% damage.', c: '#c8c0d8' }];
+  const M = !!cr.mastery, nextM = PRG_mastDmg(mast + 1) - PRG_mastDmg(mast), rl0 = CAPS(TX(base ? (base >= 5 ? 'skills.button.mastery' : 'skills.button.rank_up') : 'skills.button.learn'));
+  const rtip = M ? [{ t: cr.why, c: cr.ok ? '#c8b0ff' : '#ff8a7a' }, { t: TX('skills.tip.mastery', { skill: S.name }), c: '#c8c0d8' }, { t: TX('skills.tip.tiers'), c: '#ffb070' }]
+    : [{ t: cr.why, c: cr.ok ? GOLD : '#ff8a7a' }, { t: TX('skills.tip.rank'), c: '#c8c0d8' }];
   button(g, dx + 6, ry, 98, bh, rl0, () => PRG_rankUp(h, id), { disabled: !cr.ok, color: cr.ok ? (M ? '#4a2a7a' : '#6a3a14') : '#2a2438', tip: rtip });
   if (cr.ok && ctlDevice() === 'touch') hot(dx + 6, ry, 98, bh, { label: rl0, drag: PRG_listPress(id, true, false), tip: rtip });
-  const note = M ? (cr.ok ? ['NEXT +' + nextM.toFixed(1) + '%  •  NOW +' + Math.round(PRG_mastDmg(mast)) + '% MORE DAMAGE', '+' + nextM.toFixed(1) + '% MORE DAMAGE NEXT', '+' + nextM.toFixed(1) + '% NEXT'] : [cr.why.toUpperCase(), 'NO SKILL POINTS', ''])
-    : cr.ok ? ['+12% DAMAGE PER RANK', '+12% PER RANK'] : [cr.why.toUpperCase(), ''];
+  const nv = { next: PRG_pct1(nextM), now: pct(PRG_mastDmg(mast)) }, note = M ? (cr.ok ? [CAPS(TX('skills.note.mastery', nv)), CAPS(TX('skills.note.mastery_mid', nv)), CAPS(TX('skills.note.mastery_short', nv))] : [CAPS(cr.why), CAPS(TX('skills.points_none')), ''])
+    : cr.ok ? [CAPS(TX('skills.note.rank')), CAPS(TX('skills.note.rank_short'))] : [CAPS(cr.why), ''];
   const [nt, ntf] = PRG_fit(note.concat(''), dw - 116); PRG_txt(g, nt, dx + 110, beside ? ry + (bh >> 1) - 9 : ry + ((bh - (ntf.font ? 5 : 7)) >> 1), cr.ok ? (M ? '#b8a0e0' : '#c8a878') : '#8a7a9a', ntf);
   // runes: two cards, one may be chosen from rank 2; mastery deepens the chosen one a tier at a time
-  const st = !open ? ['UNLOCK AT RANK 2'] : k.rune && mast ? ['TIER ' + PRG_roman(tier) + '  •  ' + PRG_roman(tier + 1) + ' AT MASTERY ' + PRG_tierAt(tier + 1), 'TIER ' + PRG_roman(tier) + '  •  NEXT AT ' + PRG_tierAt(tier + 1), 'TIER ' + PRG_roman(tier)]
-    : k.rune ? (ctlDevice() === 'gamepad' ? [keyLabel('menuLeft', true) + ' ' + keyLabel('menuRight', true) + ' SWITCH', 'SWITCH'] : ctlDevice() === 'touch' ? ['TAP THE OTHER TO SWITCH', 'TAP TO SWITCH'] : ['CLICK THE OTHER TO SWITCH', 'CLICK TO SWITCH']) : base >= 5 ? ['CHOOSE ONE: MASTERY DEEPENS IT', 'CHOOSE ONE'] : ['CHOOSE ONE'];
-  const lf = UI_tf(), rx = beside ? dx + 110 : dx + 7, rly = beside ? ry + (bh >> 1) + 2 : ry + bh + (lf.font ? 4 : 3), sx0 = rx + 6 + E.font.width('RUNES', lf), [stq, stf] = PRG_fit(st, dx + dw - 8 - sx0);
-  PRG_txt(g, 'RUNES', rx, rly, '#c8b8e8', lf); PRG_txt(g, stq, sx0, rly, !open ? '#6a5a7a' : k.rune && mast ? '#d8a878' : '#8a80a8', stf);
+  const tv0 = { tier: PRG_roman(tier), next: PRG_roman(tier + 1), at: NUM(PRG_tierAt(tier + 1)) }, on = ctlDevice() === 'gamepad' ? 'pad' : ctlDevice() === 'touch' ? 'touch' : 'mouse';
+  const st = !open ? [PRG_hint('skills.runes.unlock')] : k.rune && mast ? [PRG_hint('skills.runes.tier', tv0), PRG_hint('skills.runes.tier_mid', tv0), PRG_hint('skills.runes.tier_short', tv0)]
+    : k.rune ? [PRG_hint('skills.runes.switch.' + on), PRG_hint('skills.runes.switch_short.' + on)] : base >= 5 ? [PRG_hint('skills.runes.choose_deepens'), PRG_hint('skills.runes.choose')] : [PRG_hint('skills.runes.choose')];
+  const lf = UI_tf(), rw0 = CAPS(TX('skills.runes.title')), rx = beside ? dx + 110 : dx + 7, rly = beside ? ry + (bh >> 1) + 2 : ry + bh + (lf.font ? 4 : 3), sx0 = rx + 6 + E.font.width(rw0, lf), [stq, stf] = PRG_fit(st, dx + dw - 8 - sx0);
+  PRG_txt(g, rw0, rx, rly, '#c8b8e8', lf); PRG_txt(g, stq, sx0, rly, !open ? '#6a5a7a' : k.rune && mast ? '#d8a878' : '#8a80a8', stf);
   runes.forEach((ru, i) => {
     const [cx] = cardR(i), on = k.rune === ru.id, over = PRG_inR(m, cardR(i));
     E.ui.box(g, cx, cy, cw, ch, { bg: on ? ['#4a2a16', '#26140a'] : over && open ? ['#2a2244', '#191430'] : ['#181228', '#0e0a18'], border: on ? (Math.sin(t * 4) > -.3 ? '#ffb070' : '#ff8a3a') : open ? '#5a4a78' : '#2a2438', shadow: false });
@@ -1216,17 +1252,17 @@ function PRG_skillPage(g, h, id, dx, dy, dw, dh, t) {
     const nc = on ? '#ffd0a0' : open ? '#e8e0f8' : '#6a6488', ts = on && tier >= 2 ? PRG_roman(tier) : '', tsf = UI_tf(), tbw = ts ? E.font.width(ts, tsf) + 5 : 0, nmW = cw - 18 - (tbw ? tbw + 1 : 0);   // (the tier tab keeps its corner)
     if (E.font.width(ru.name) <= nmW) PRG_txt(g, ru.name, cx + 14, cy + 3, nc);
     else if (tv) { let nm = ru.name; while (/\s/.test(nm.trim()) && E.font.width(nm) > nmW) nm = nm.replace(/\.\.$/, '').replace(/\s*\S+$/, '') + '..'; PRG_txt(g, nm, cx + 14, cy + 3, nc); }
-    else { let nm = ru.name.toUpperCase(); while (/\s/.test(nm.trim()) && E.font.width(nm, { font: 'tiny' }) > nmW) nm = nm.replace(/\.\.$/, '').replace(/\s*\S+$/, '') + '..'; PRG_txt(g, nm, cx + 14, cy + 4, nc, { font: 'tiny' }); }
+    else { let nm = CAPS(ru.name); while (/\s/.test(nm.trim()) && E.font.width(nm, { font: 'tiny' }) > nmW) nm = nm.replace(/\.\.$/, '').replace(/\s*\S+$/, '') + '..'; PRG_txt(g, nm, cx + 14, cy + 4, nc, { font: 'tiny' }); }
     PRG_clip(rl[i], nL).forEach((l, j) => PRG_txt(g, l, cx + 14, cy + 12 + j * rlh, on ? '#e8c0a0' : open ? '#a8a0c0' : '#5a5478', rf));
     if (ts) { const bx = cx + cw - tbw - 3, by = cy - (tsf.font ? 3 : 1); E.ui.box(g, bx, by, tbw, tsf.font ? 9 : 11, { bg: ['#6a3a14', '#3a1e0a'], border: '#ffb070', shadow: false, gradient: false }); PRG_txt(g, ts, bx + 3, by + 2, '#fff0c8', tsf); }   // the tier, on a small gold tab over the card's corner (on a TV taller, so it drops 2 px: clear of the RUNES line)
-    hot(cx, cy, cw, ch, { click: () => PRG_setRune(h, id, ru.id), tip: (cut[i] ? [{ t: ru.name, c: '#ff9a4a' }] : [{ t: ru.name, c: '#ff9a4a' }, { t: ru.desc || '', c: '#e8e0f8' }]).concat([{ t: '', sep: true }, { t: !open ? 'Reach rank 2 to choose a rune.' : ctlDevice() === 'touch' ? (on ? 'Chosen. Tap to clear it.' : 'Tap to choose this rune.') : on ? 'Chosen. Click to clear it.' : 'Click to choose this rune.', c: open ? GOLD : '#ff8a7a' }]) });
+    hot(cx, cy, cw, ch, { click: () => PRG_setRune(h, id, ru.id), tip: (cut[i] ? [{ t: ru.name, c: '#ff9a4a' }] : [{ t: ru.name, c: '#ff9a4a' }, { t: ru.desc || '', c: '#e8e0f8' }]).concat([{ t: '', sep: true }, { t: !open ? TX('skills.rune.locked') : ctlDevice() === 'touch' ? (on ? TX('skills.rune.clear.touch') : TX('skills.rune.choose.touch')) : on ? TX('skills.rune.clear.mouse') : TX('skills.rune.choose.mouse'), c: open ? GOLD : '#ff8a7a' }]) });
   });
-  if (!runes.length) PRG_txt(g, 'THIS SKILL HAS NO RUNES', dx + dw / 2, cy + 5, '#5a5478', Object.assign({ align: 'center' }, lf));
+  if (!runes.length) PRG_txt(g, CAPS(TX('skills.runes.none')), dx + dw / 2, cy + 5, '#5a5478', Object.assign({ align: 'center' }, lf));
   // assign: the six slots' buttons, each a thumb's square where a thumb presses them (ah), the word before them in the
   // normal font on a TV. A narrow page drops the word so LMB and RMB keep their room
-  const a0 = 13 + E.font.width('ASSIGN', lf), lab = dw >= 170 && a0 + 6 * (thb + 2) + 3 <= dw - 6; if (lab) PRG_txt(g, 'ASSIGN', dx + 7, ay + ((ah - (lf.font ? 5 : 7)) >> 1), '#c8b8e8', lf);
+  const aw0 = CAPS(TX('skills.assign')), a0 = 13 + E.font.width(aw0, lf), lab = dw >= 170 && a0 + 6 * (thb + 2) + 3 <= dw - 6; if (lab) PRG_txt(g, aw0, dx + 7, ay + ((ah - (lf.font ? 5 : 7)) >> 1), '#c8b8e8', lf);
   const ax0 = lab ? a0 : 6, aw = Math.min(Math.max(thb, 22), Math.floor((dw - ax0 - 8) / 6) - 2);   // (a thumb wide where the page has room, narrower where not; ah keeps them a thumb tall)
-  for (let i = 0; i < 6; i++) { const ax = dx + ax0 + i * (aw + 2) + (i >= 2 ? 3 : 0); button(g, ax, ay, aw, ah, slotKey(i), () => PRG_assign(h, i, id), { disabled: !base, active: h.slots[i] === id, color: h.slots[i] === id ? '#3a5a6a' : '#2e2648', tip: [{ t: base ? 'Put ' + S.name + ' in slot ' + slotKey(i) : 'Learn it first', c: base ? GOLD : '#ff8a7a' }].concat(h.slots[i] && h.slots[i] !== id && REG.skills[h.slots[i]] ? [{ t: 'Replaces ' + REG.skills[h.slots[i]].name, c: '#9a90b0' }] : []) }); }
+  for (let i = 0; i < 6; i++) { const ax = dx + ax0 + i * (aw + 2) + (i >= 2 ? 3 : 0); button(g, ax, ay, aw, ah, slotKey(i), () => PRG_assign(h, i, id), { disabled: !base, active: h.slots[i] === id, color: h.slots[i] === id ? '#3a5a6a' : '#2e2648', tip: [{ t: base ? TX('skills.assign.put', { skill: S.name, slot: slotKey(i) }) : TX('skills.assign.learn_first'), c: base ? GOLD : '#ff8a7a' }].concat(h.slots[i] && h.slots[i] !== id && REG.skills[h.slots[i]] ? [{ t: TX('skills.assign.replaces', { skill: REG.skills[h.slots[i]].name }), c: '#9a90b0' }] : []) }); }
 }
 function PRG_skillsUpdate(dt) {
   const h = ED.hero, K = PRG_K, inp = game.input; if (!h) return;
@@ -1272,7 +1308,7 @@ function PRG_install() {
     // test helpers: where a star is on screen, in page pixels (tools/ed-play mouse steps)
     api: { N: PRG_T.N, count: () => PRG_T.list.length, pagePt(id) { const n = PRG_T.N[id]; return n && n.sx !== undefined ? PRG_pagePt(n.sx, n.sy) : null; }, view: PRG_V, path: id => PRG_path(ED.hero, id), buy: id => PRG_buy(ED.hero, id), respec: (what, o) => respecHero(ED.hero, what, o), auto: () => autoAllocatePassives(ED.hero),
       open: () => PRG_open(ED.hero), ring: PRG_deepRing, canSpend: () => PRG_canSpend(ED.hero), labels: () => PRG_V.labels } });
-  UI.def('skills', { title: 'SKILLS', w: W => Math.min(W - 8, 470), h: (W, H) => Math.min(H - 8, UI_tall() ? Math.max(290, Math.round(H * .78)) : 290),
+  UI.def('skills', { title: CAPS(TX('skills.title')), w: W => Math.min(W - 8, 470), h: (W, H) => Math.min(H - 8, UI_tall() ? Math.max(290, Math.round(H * .78)) : 290),
     back() { const K = PRG_K; if (K.armed !== null || K.slotRow) { K.armed = null; K.slotRow = false; sfx('cancel', { vol: .4 }); return true; } return false; },   // (○: a slot waiting for its skill, then away)
     open(d) { const K = PRG_K, h = ED.hero; PRG_hideHud(true, K); K.slotRow = false; K.press = null; K.armed = d && d.slot !== undefined ? d.slot : null; if (h && K.armed !== null && h.slots[K.armed]) K.sel = h.slots[K.armed]; K.follow = true; K.dirty = false; },
     close() { const K = PRG_K; PRG_hideHud(false, K); K.armed = null; K.press = null; if (K.dirty && typeof saveGame === 'function') saveGame(); K.dirty = false; },

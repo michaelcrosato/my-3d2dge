@@ -1,7 +1,7 @@
 # Handoff: Emberdeep on 52in1
 
-> **Status (2026-12-14, at v0.145.0):** Part A is done (v0.144.0) and Part C's module (C-1, v0.145.0); Part B and C-2
-> are next, then D to L in order. Written at v0.143.0 (`79b7e33c`) from
+> **Status (2026-12-14, at v0.146.0):** Parts A (v0.144.0) and B (v0.146.0, its browser test B5 to come) are done, and
+> Part C's module (C-1, v0.145.0); C-2, Emberdeep's parallel round, is next, then D to L in order. Written at v0.143.0 (`79b7e33c`) from
 > 52in1's three standards as published that day (AI Hub Session Protocol v1, client 1.4.0; AI Hub Catalogue v1; AI Hub
 > Languages v1), my-game-matrix's attract mode `attr-10s-v3` and multiplayer `mp-hub-v6`, a run of 52in1's catalogue
 > checker on Emberdeep's page and the play file, and an audit of Emberdeep's code. Parts A to L land in order, each as
@@ -220,15 +220,31 @@ are in its code.
   shows, kept once published. Saves keep ids, never sentences. The developer's tuning and tools pages (01-tune.js,
   62-developer.js) stay English, out of the block. A tool lists what is left (string literals that reach `notify`,
   `showCard`, `P.text`, the menus and the panels), so the work is measured, file by file.
+  *Set up (before the parts are converted):* the convention is `src/emberdeep/DESIGN.md`, Words (a lines file a part,
+  ids by registry kind or by the part's own area, `TX`/`TXS`/`CAPS`/`NUM` in 00-core.js, `fmt` and `pct` in the player's
+  language, no English fallback in the code); `94-tips.js` is the worked example, its English the same to the byte. The
+  tool is `tools/ed-words.mjs` (`--total`, `--files`, `--strict`; `--ids`, the suite `ed-words`: the lines files and the
+  code agree). `ed-build.mjs` and `new-character.mjs --test` write the block into their test pages too.
+  *At Part B (D154):* 40 lines files, 3,092 lines, 75,790 characters of English; `ed-words --strict` passes every
+  part. Emberdeep's head is 545,231 B: 52in1 weighs a head's catalogue entry (776 B), not its lines, so the catalogue
+  suite holds the entry to 128 KiB and the file, with 79 translations, to 25 MiB (about 22.8 MiB today); the play file
+  keeps D125.
 - **B3. Names and the brief.** `names`: Emberdeep, Emberhold, the Lantern Quarter's people, Codex, Dan, and the
   bosses' names that are names. `brief`: no story, one depth after another, each named for the element it brings; the
   tone; who speaks and how; the hero (each character's own); what a translator would ask.
+  *At Part B (D155):* 26 names; myth's names in item names off the list; names shown alone are lines.
 - **B4. A Language menu** on the title (where a restart costs nothing), listing the languages the page has, each in
   its own language, shown only when the address has no `lang` (the engine's `E.lang`: choosing, saving under
   `lang:<page>`).
+  *At Part B:* LANGUAGE after SETTINGS on the title (90-scenes.js), an HTML window of the page's languages, a choice
+  through `E.lang.choose` after the hash is dropped.
 - **B5. The three test languages,** in a browser test: `?lang=en-XA` leaves no text without brackets on the title, the
   menus, the HUD, a depth, the bag, the skills, the tree, the shop, a boss and the death panel, and no `]` cut off;
   `zh-XC` shows no `?` or empty box and wraps; `ar-XB` runs right to left.
+  *At Part B:* still to do as a test of its own (v0.146.x): the probes so far ran in Node's stand-in page. Its
+  exemptions: the logo (EMBERDEEP) and the version line, a language's own name in the Language window, Cobb's signpost
+  (scenery), the Tuning and Tools pages and the Tools switches' words over play, the Gallery's Objects reel's shape
+  ids.
 - **B6. Every later part** writes its words as lines from the start.
 
 ## Part C. Sessions: the module, the harness, and parallel
@@ -472,8 +488,8 @@ their lines and pushes. Until then the package waits with its checks passed, and
 | Part | Landed | Notes |
 | --- | --- | --- |
 | A. The head and house rules | v0.144.0 (`1ebf5c4a`) | the checker passes both pages offline but for the screenshots (`npm run test:catalogue`); C1's vendoring and B1's block came with it (A8); D145 to D150 |
-| B. Words | | |
-| C. Sessions and parallel | C-1 v0.145.0 | C-1, the module: `E.Hub` (`engine/modules/hub.js`), its contract tests on both editions, `tools/hub-sim.mjs`, the fixtures and `tools/hub-test.mjs`: 52in1's harness passes the fixture in all four modes and the server scenario (35 of 35 runs); D151 to D153. C-2, Emberdeep's parallel round, is next |
+| B. Words | v0.146.0 | every word a line (40 files, 3,092 lines), the Language menu, names and brief; D154, D155; B5's browser test to come |
+| C. Sessions and parallel | C-1 v0.145.0 (`d7d92d69`) | C-1, the module: `E.Hub` (`engine/modules/hub.js`), its contract tests on both editions, `tools/hub-sim.mjs`, the fixtures and `tools/hub-test.mjs`: 52in1's harness passes the fixture in all four modes and the server scenario (35 of 35 runs); D151 to D153. C-2, Emberdeep's parallel round, is next |
 | D. Ghost | | |
 | E. Scenes, attract clips, ?noui | | |
 | F. Moments | | |

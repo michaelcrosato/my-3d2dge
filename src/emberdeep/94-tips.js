@@ -2,8 +2,12 @@
  * TIPS: one-time hints, each shown once per save (h.tips), at the moment it matters
  * A tip never talks over a title: it waits for the level card to fade, for a boss's name card to pass and for a
  * boss's fall to be seen (its column of light, its chest). A dead hero gets none: the death screen is his.
+ * Its words are lines (94-tips.lines.json: tip.<tip's id>.<what it says>, a sentence each; DESIGN.md, Words): TXS joins a
+ * tip's sentences as the notice's segments, CAPS sets them in capitals, and a sentence for one device (.mouse .pad .touch)
+ * shows on that device only. The tip's own id (h.tips) is a save key, not a line.
  * ============================================================================= */
 let TIP_hold = 0;   // game.real until which tips wait (a boss's roar and name card, a boss's fall)
+/** tip id (its save key) shows text once per save: a string, or a function that makes it (made only when it shows) */
 function tip(id, text, color = '#bff6ff', dur = 5) {
   const h = ED.hero; if (!h || ED.demo || (h.bot && !ED.demo && BOT_RUN.on) || !h.alive || h.dead) return;   // (a tip put off is not spent: it can come later)
   h.tips = h.tips || []; if (h.tips.includes(id)) return;
@@ -11,18 +15,18 @@ function tip(id, text, color = '#bff6ff', dur = 5) {
   const B = ED.boss, fell = B && !B.alive ? 3 - (game.real - (B._tipFellAt || (B._tipFellAt = game.real))) : 0;
   const wait = Math.max(UI.cardT, TIP_hold - game.real, UI.modal ? 1 : 0, fell);
   if (wait > 0) { game.after(wait + .6, () => tip(id, text, color, dur)); return; }   // never over the level card or a boss card, never lost in a panel
-  h.tips.push(id); notify(text, color, dur);
+  h.tips.push(id); notify(typeof text === 'function' ? text() : text, color, dur);
 }
 BUS.on('bossWake', () => { TIP_hold = game.real + 4.2; });
 BUS.on('bossDown', () => { TIP_hold = Math.max(TIP_hold, game.real + 3); });   // the kill, the column and the chest read first
 BUS.on('kill', e => { if (e.tgt && e.tgt.boss && !e.tgt._tipFellAt) e.tgt._tipFellAt = game.real; });   // (the hold above counts from the fall itself)
 BUS.on('levelStart', e => {
-  if (e.L.depth === 1) game.after(6.5, () => tip('roll', 'DODGE ({key:dodge}) TO ROLL THROUGH ATTACKS  •  ROLL JUST AS A BLOW LANDS AND TIME SLOWS'));
-  if (e.L.depth === 1) game.after(14, () => tip('exit', 'THE WAYSTONE AT THE FAR END TAKES YOU DEEPER  •  A TOWN PORTAL ({key:portal}) TAKES YOU HOME'));
-  if (e.L.depth === 2 && OPT.labels > 0) game.after(20, () => tip('filter', 'PLAIN ITEMS ARE HIDDEN  •  HOLD {key:labels} TO SEE ALL LOOT  •  {touch}STAND BY ONE TO PICK IT UP  •  THE FILTER IS IN SETTINGS', '#d8d0c0'));
+  if (e.L.depth === 1) game.after(6.5, () => tip('roll', CAPS(TXS('tip.roll.dodge', 'tip.roll.time'))));
+  if (e.L.depth === 1) game.after(14, () => tip('exit', CAPS(TXS('tip.exit.waystone', 'tip.exit.portal'))));
+  if (e.L.depth === 2 && OPT.labels > 0) game.after(20, () => tip('filter', CAPS(TXS('tip.filter.hidden', 'tip.filter.hold', 'tip.filter.touch', 'tip.filter.settings')), '#d8d0c0'));
 });
-BUS.on('hurt', e => { const h = ED.hero; if (h && h.alive && !h.dead && h.hp > 0 && h.hp < h.maxHp * .45 && h.potions > 0) tip('potion', 'DRINK A POTION ({key:potion})  •  POTIONS REFILL IN TOWN AND DROP FROM MONSTERS', '#ff9aa8'); });
-BUS.on('heroLevel', () => tip('points', 'LEVEL UP!  SPEND THE POINTS IN SKILLS ({key:skills}) AND PASSIVES ({key:tree})  •  {pad}THEY ARE IN THE MENU ({key:pause})  •  {touch}TAP THE POINTS OVER THE SKILL BAR', '#ffe070', 6));
+BUS.on('hurt', e => { const h = ED.hero; if (h && h.alive && !h.dead && h.hp > 0 && h.hp < h.maxHp * .45 && h.potions > 0) tip('potion', () => CAPS(TXS('tip.potion.drink', 'tip.potion.refill')), '#ff9aa8'); });   // (made when it shows: every hit is heard)
+BUS.on('heroLevel', () => tip('points', CAPS(TXS('tip.points.spend', 'tip.points.pad', 'tip.points.touch')), '#ffe070', 6));
 // the loot tips (the bag, a first legendary) live with the loot, in 41-loot.js
-BUS.on('spawn', e => { if (e.m.elite === 2 && ED.mode === 'level') game.after(1, () => tip('elite', 'GOLD NAMES ARE RARE ELITES: EXTRA AFFIXES, EXTRA LOOT', '#ffd36a')); });
-BUS.on('perfectDodge', () => tip('perfect', 'PERFECT DODGE: A ROLL THROUGH A STRIKE SLOWS TIME', '#8fe3ff'));
+BUS.on('spawn', e => { if (e.m.elite === 2 && ED.mode === 'level') game.after(1, () => tip('elite', CAPS(TX('tip.elite')), '#ffd36a')); });
+BUS.on('perfectDodge', () => tip('perfect', CAPS(TX('tip.perfect')), '#8fe3ff'));

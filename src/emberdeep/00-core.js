@@ -134,27 +134,55 @@ const wpick = (list, w) => rnd.weighted(list, w);
 const dist2 = (a, b) => { const dx = a.x - b.x, dy = a.y - b.y; return dx * dx + dy * dy; };
 const d2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
 const angTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
-/** big numbers for a game that never ends: 12.3K, 4.5M, 6.7B, 8.9T, then Qa Qi Sx Sp Oc No Dc, then aa, ab... (1e36, 1e39...) */
-const FMT_U = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+/* ---------- words: every word a player reads is a line of the page's game-lines block, written in the part's own
+   src/emberdeep/<part>.lines.json (DESIGN.md, Words; the engine's section 6b). node tools/ed-words.mjs lists what is left ---------- */
+const TX_KEEP = () => '';   // (E.t leaves a {key:action} tag as it is where the control says nothing: keyText fills it as it is drawn)
+/** a line in the player's language: TX('tip.roll.dodge'), TX('hud.depth', { depth: NUM(d) }), TX('bag.left', { count: n }).
+ *  Its {blanks} filled (a number in the language's format), {count} picks a plural form; its {key:action} tags stay, for
+ *  keyText (61-controls.js) to fill when it is drawn, on the device in use then */
+function TX(id, v) { const c = E.lang.control; E.lang.control = TX_KEEP; try { return E.t(id, v); } finally { E.lang.control = c; } }
+/** a notice of several sentences, each a line, joined as the notice feed's segments ('  •  '): an item is an id or
+ *  [id, values]; a line whose id ends .mouse, .pad or .touch shows on that device only (keyText's {mouse} {pad} {touch}) */
+const TXS = (...ls) => ls.map(l => { const [id, v] = Array.isArray(l) ? l : [l], d = /\.(mouse|pad|touch)$/.exec(id); return (d ? '{' + d[1] + '}' : '') + TX(id, v); }).join('  •  ');
+/** capitals in the player's language (Turkish i is İ), its {tags} left as written: CAPS(TX('tip.roll.dodge')) */
+const CAPS = s => String(s).split(/(\{[^{}]*\})/).map((p, i) => i % 2 ? p : E.lang.upper(p)).join('');
+/** a line in capitals with raw's values filled in after them, as written: an item's name, a key's label or fmt's units
+ *  (4.1Qa, a streak's x12) keep their own letters, which CAPS would change. values (v) are filled first and set in
+ *  capitals with the line; raw's are isolated in a right-to-left language, as E.t isolates a value; {key:action} tags
+ *  stay for the notice or keyText to fill. TXCAPS('hud.gold', null, { gold: fmt(n) }) is '4.1Qa GOLD' */
+function TXCAPS(id, v, raw) { let s = CAPS(TX(id, v)); for (const k in raw || {}) s = s.split('{' + k + '}').join(ISO(raw[k])); return s; }
+/** a value put into a line by hand (a key's label, a zoom), isolated in a right-to-left language as E.t isolates its
+ *  values, so a Latin label or a number can't reorder the line round it */
+const ISO = s => E.lang.dir === 'rtl' ? '\u2068' + s + '\u2069' : String(s);
+/** a number that names rather than counts (a depth, a hero's level, a rank), in the player's digits, never grouped (1200) */
+const NUM = n => E.lang.num(n, { useGrouping: false });
+/** big numbers for a game that never ends: 12.3K, 4.5M, 6.7B, 8.9T, then Qa Qi Sx Sp Oc No Dc, then aa, ab... (1e36, 1e39...),
+ *  in the player's digits and decimal mark (12,3K in German); the units stay as written */
+const FMT_U = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];   // (not words: the units stay as written)
 const fmt = n => {
-  if (!isFinite(n)) return n < 0 ? '-MAX' : 'MAX';
+  if (!isFinite(n)) return (n < 0 ? '-' : '') + CAPS(TX('core.max'));
   if (n < 0) return '-' + fmt(-n);
-  if (n < 1e4) return String(Math.round(n));
+  if (n < 1e4) return NUM(Math.round(n) || 0);   // (|| 0: never -0)
   let e = Math.floor(Math.log10(n) / 3), v = n / Math.pow(1000, e);
   if (v < 1) { e--; v *= 1000; } else if (v >= 999.95) { e++; v /= 1000; }   // (float edges: 1e15, 999999)
   const k = e - FMT_U.length, u = k < 0 ? FMT_U[e] : String.fromCharCode(97 + Math.floor(k / 26) % 26) + String.fromCharCode(97 + k % 26);
-  return v.toFixed(1) + u;
+  return E.lang.num(+v.toFixed(1), { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }) + u;
 };
-const pct = v => Math.round(v) + '%';
-const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+/** a percentage in the player's language: 12%, 12 % (French), %12 (Turkish) */
+const pct = v => E.lang.num((Math.round(v) || 0) / 100, { style: 'percent', maximumFractionDigits: 0, useGrouping: false });
+/** a line's first letter in the player's capitals (Turkish i is İ): a sentence that opens with a blank */
+const cap = s => { s = String(s); return E.lang.upper(s.charAt(0)) + s.slice(1); };
+/** an id's first letter in plain A-Z, to build another id ('inc' + capId('fire') is incFire), never the player's capitals */
+const capId = s => { s = String(s); return s.charAt(0).toUpperCase() + s.slice(1); };
 /** rotate a hex color's hue by deg (deep levels recolor their themes and monsters with this) */
 const hueShift = (c, deg, sat = 0, lit = 0) => { if (!deg && !sat && !lit) return c; const [h, s, l] = E.toHsl(c); return E.hsl(h + deg, clamp(s + sat, 0, 1), clamp(l + lit, 0, 1)); };
 /** recolor every string color in an object (a palette) */
 const shiftPal = (pal, deg, sat, lit) => { const o = {}; for (const k in pal) o[k] = typeof pal[k] === 'string' && pal[k][0] === '#' ? hueShift(pal[k], deg, sat, lit) : pal[k]; return o; };
 const sfx = (name, o) => A.sfx(name, o);
-/** floating notice line in the HUD feed (level up, loot, tips) */
+/** floating notice line in the HUD feed (level up, loot, tips). data: what the notice says, for code that sorts or folds
+ *  notices (it never reads the text, which is in the player's language): { lv: { lvl, sk, pa } } on a level-up */
 const notes = [];
-function notify(text, color = '#fff2c4', dur = 3) { notes.push({ text, color, t: 0, dur }); if (notes.length > 6) notes.shift(); }
+function notify(text, color = '#fff2c4', dur = 3, data) { notes.push(Object.assign({}, data, { text, color, t: 0, dur })); if (notes.length > 6) notes.shift(); }
 /** screen shake that respects the option */
 const shake = n => { if (OPT.shake) game.shake(n); };
 /** slow motion that stacks: a perfect dodge, a pack finisher and a boss's death may overlap. The slowest live one wins
