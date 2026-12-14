@@ -7,7 +7,8 @@
 //     So a draw's errors show (the game catches them in game.errors) and no picture does
 //   - no WebGL and no WebGPU (getContext gives null: a 2D game falls back to the canvas, a 3D page cannot start),
 //     no sound (no AudioContext), no gamepad, no fullscreen, no fonts to load
-//   - time is the page's own: performance.now(), timers and animation frames move only when tick(ms) is called;
+//   - time is the page's own: performance.now(), timers and animation frames move only when tick(ms) is called (or
+//     clock(ms): the time and the timers, no frame);
 //     a game's fixed steps are driven as in any test, by game.advance(t)
 //   - the document is the elements that carry an id in the file (and the page's scripts, in order); an element made
 //     later, or looked up inside another, is a bare one that takes any style, attribute, child and listener
@@ -15,7 +16,7 @@
 // function"): the engine has begun to use a part of the page this stand-in lacks, and it is added below.
 //   import { open } from './page.mjs';
 //   const page = open('dist/kits/my-3d2dge-kart.html', { hash: '#kart', width: 960, height: 640 });
-//   page.window.__game.game.advance(2);   page.errors   page.logs   page.tick(1000 / 60)   page.key('keydown', 'KeyJ')
+//   page.window.__game.game.advance(2);   page.errors   page.logs   page.tick(1000 / 60)   page.clock(1000 / 120)   page.key('keydown', 'KeyJ')
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 
@@ -82,7 +83,9 @@ function element(tag, page) {
  *  o.hash and o.search: the address's #part and ?query; o.width, o.height: the window, in CSS pixels (960 x 640);
  *  o.before(window): called before the page's first script. Returns { window, errors: what a script, a timer or a frame
  *  threw and every console.error; logs: [kind, text] of all the console took; tick(ms): the page's clock moved on, its
- *  timers due and one animation frame run; key(type, code): a key event on the window; resize(w, h) } */
+ *  timers due and one animation frame run; clock(ms): the clock moved on and its timers due, no frame (a test that steps
+ *  the game itself, game.advance(1 / 120) with clock(1000 / 120), so slow motion, a module's timers and a wall-clock cap
+ *  run as in a browser); key(type, code): a key event on the window; resize(w, h) } */
 export function open(file, o = {}) {
   const html = readFileSync(file, 'utf8'), page = { W: o.width || 960, H: o.height || 640 };
   const byId = {}, scripts = [], errors = [], logs = [], winL = {}, docL = {}, timers = [], frames = [], store = new Map();
@@ -134,13 +137,17 @@ export function open(file, o = {}) {
   vm.createContext(w);
   if (o.before) o.before(w);
   scripts.forEach((src, i) => { try { vm.runInContext(src, w, { filename: file + '#script-' + (i + 1) }); } catch (e) { threw('script ' + (i + 1), e); } });
+  const clock = ms => {
+    now += +ms || 0;
+    for (const t of timers.filter(t => t.at <= now)) { if (t.every) t.at = now + t.every; else untimer(t.id); try { typeof t.f === 'function' && t.f(); } catch (e) { threw('a timer', e); } }
+  };
   return {
     window: w, errors, logs, store,
     tick(ms = 1000 / 60) {
-      now += ms;
-      for (const t of timers.filter(t => t.at <= now)) { if (t.every) t.at = now + t.every; else untimer(t.id); try { typeof t.f === 'function' && t.f(); } catch (e) { threw('a timer', e); } }
+      clock(ms);
       for (const t of frames.splice(0)) try { t.f(now); } catch (e) { threw('a frame', e); }
     },
+    clock,
     key(type, code, key) { return w.dispatchEvent(new Event(type, { code, key: key || code, repeat: false })); },
     resize(width, height) { page.W = width; page.H = height; w.dispatchEvent(new Event('resize')); }
   };

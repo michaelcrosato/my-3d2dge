@@ -646,8 +646,9 @@ function drawDrops(r) {
       labels.push(d);
     }
   }
-  // name labels above items (overlapping ones stack upward). Tiny, or the normal font on a TV (each label 11 px tall, not 9)
-  r.overlay(g => {
+  // name labels above items (overlapping ones stack upward). Tiny, or the normal font on a TV (each label 11 px tall, not 9);
+  // none under ?noui in a scene (the beams stay: they are the picture)
+  if (!UI_bare()) r.overlay(g => {
     const placed = [], nf = UI_tf({ outline: false }), lh = nf.font ? 9 : 11, so = nf.font ? 0 : 1;   // (so: the star keeps to the taller line's middle)
     for (const d of labels) {
       let [x, y] = r.w(d.x, d.y, d.z + 16); const it = d.item, gs = !!(it.affixes && it.affixes.some(a => a.g)), w = E.font.width(it.name, nf) + 6 + (gs ? 6 : 0);   // a star marks greater lines (worth a look deep down)

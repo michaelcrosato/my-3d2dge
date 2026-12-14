@@ -474,7 +474,7 @@ const QTR_near = X => {
 /** its plaque's words over it as he nears: the title in gold, when it was made under it (the town's name tags'
  *  look: the tiny font, the normal one on a TV) */
 function QTR_tag(r, X, top) {
-  if (!QTR_near(X)) return;
+  if (UI_bare() || !QTR_near(X)) return;   // (?noui in a scene: no plaque)
   r.overlay(g => {
     const [x, y] = r.w(X.x, X.y, top + 4), nf = UI_tf({ align: 'center', outline: '#0c0818' }), tv = !nf.font, e = X.entry;
     E.font.text(g, CAPS(QTR_say(e, 'title')), x, y - (tv ? 17 : 12), '#ffd36a', nf);

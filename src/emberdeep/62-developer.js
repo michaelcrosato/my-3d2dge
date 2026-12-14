@@ -665,10 +665,10 @@ function devToolsPage(el) {
 	formButton(go, "Proving grounds", away(() => game.go("proving")));
 	formButton(go, "Gallery", away(() => game.go("gallery")));
 	if (ED.mode === "title")
-		formButton(go, "Watch the attract demo", () => {
+		formButton(go, "Watch the attract mode", () => {
 			UI.closeAll();
-			startDemo();
-		}).title = "The autopilot plays a random depth, as the title does when left alone; any key or button comes back";
+			attractNext();
+		}).title = "Its clips in order, as the title plays them when left alone; any key or button comes back";
 	formElement("h4", "Autopilot run", el);
 	formElement("p", "The autopilot plays depth after depth at 3× speed and logs each one: a soak or balance run (__ed.botRun). It revives and goes on after a death, up to 10.", el, { class: "ed-about" });
 	formField(el, "From depth", "number", DEV.runFrom, (v) => Number.isFinite(v) && (DEV.runFrom = clamp(Math.round(v), 1, 500)), { min: 1, max: 500, step: 1 });
@@ -808,7 +808,7 @@ function devBeforeWorld() {
 /** what the screen says about a game that is not as shipped: TUNED (the tuning), the switches in force, and the
  *  overlays Settings > Graphics turns on (the collision circles, the frame rate and timings) */
 function devDraw(r) {
-	if (ED.mode === "title" || ED.demo) return;
+	if (ED.mode === "title" || ED.demo || UI_bare()) return;
 	if (OPT.hitboxes)
 		for (const u of [ED.hero, ...ED.foes])
 			if (u && u.alive) r.decal(() => r.groundRing(u.x, u.y, u.r, u === ED.hero ? "#8fe3ff" : "#ff8a6a", 0.9), { emissive: true });

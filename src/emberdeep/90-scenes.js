@@ -24,7 +24,7 @@ function newHero(identity = CHAR.selected) {
 function reviveHero(h) { h.alive = true; h.dead = false; h.deadT = 0; h.st = {}; h.act = null; computeStats(h); h.hp = h.maxHp; h.ember = h.maxEmber; h.potions = h.maxPotions; }
 
 /* ---------- moving between places ---------- */
-function descend(depth) { if (ED.round && ED.round.done) return; ED.savedLevel = null; game.go('level', { depth }); }   // (a 52in1 round that is over goes no deeper)
+function descend(depth) { if ((ED.round && ED.round.done) || ED.staged) return; ED.savedLevel = null; game.go('level', { depth }); }   // (a 52in1 round that is over goes no deeper; a scene never goes deeper: 91-attract.js)
 function goTown(o = {}) { game.go('town', o); }
 /** T: a short channel, then a portal home appears where he stands (the level waits behind it) */
 function openTownPortal(h) {
@@ -117,9 +117,9 @@ function worldDraw(r) {
   // a talk (Pip's, a shopkeeper's chat) draws over the HUD; while a modal panel is up (the pause menu opened mid-talk,
   // the talk frozen under it) it draws under the panels and their dim, so no row of the panel, which still takes taps,
   // hides under the box. With none up it draws after them, over the notices and the tooltip, as it always has
-  const under = UI.modal; if (under) talk.draw(r);
+  const under = UI.modal; if (under && !UI_bare()) talk.draw(r);   // (?noui in a scene: no talk box)
   drawPanels(r);
-  if (!under) talk.draw(r);
+  if (!under && !UI_bare()) talk.draw(r);
 }
 function enterWorld(L0) {
   ED.L = L0; ED.fx.length = 0; ED.drops.length = 0; ED.corpses.length = 0; ED.foes.length = 0; ED.allies.length = 0; ED.boss = null; ED.t = 0;
@@ -227,7 +227,7 @@ function titleKata(t) {
 }
 const titleScene = {
   enter() {
-    ED.mode = 'title'; UI.closeAll(); L.enabled = true; TITLE.t = 0; TITLE.confirmNew = false;
+    ED.mode = 'title'; UI.closeAll(); L.enabled = true; TITLE.t = 0; TITLE.idle = 0; TITLE.confirmNew = false;
     // the rune hall of the stress test, torch-lit, the hero waiting in its circle
     const rec = { depth: 1, seed: 5, name: 'The Rune Hall' /* not words: the title draws no HUD, so its name never shows */, theme: 'crypt', hue: 0, layout: 'halls', mechs: [], pool: [], size: [30, 24] };
     const w = 30, hh = 24, cells = new Array(w * hh).fill(0); for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) if (!x || !y || x === w - 1 || y === hh - 1) cells[y * w + x] = 1;
@@ -237,7 +237,6 @@ const titleScene = {
     for (const [x, y] of [[10, 8], [20, 8], [10, 16], [20, 16]]) L0.torches.push({ x: x * T16, y: y * T16, t: Math.random() * 9, kind: 'brazier', color: '#ff9a4a', r: 4.5, solid: true });
     L0.start = { x: w * 8, y: hh * 8 };   // the centre of the rune circle
     enterWorld(L0); L.ambient = .1;
-    if (ED.demo) { ED.demo = false; ED.hero = ED.realHero || null; ED.realHero = null; }   // back from the attract mode (swapped here, not before the fade: the demo depth still draws while it fades out)
     const h = ED.hero || loadHeroOrNew(); ED.titleHero = h; h.x = L0.start.x; h.y = L0.start.y; h.facing = Math.PI / 2 * .9; h.aim = h.facing; h.act = null; h.z = 0;
     game.cam.snap = true; game.setZoom(1.75); playSong('title');
   },
@@ -247,9 +246,10 @@ const titleScene = {
     const h = ED.titleHero, items = titleItems();
     const C = characterOf(h), tz = C.titleZoom || [1.05, 1.75], titleZoom = game.H < 260 ? tz[0] : tz[1];
     if (game.zoom !== titleZoom) game.setZoom(titleZoom);
-    const mm = UI.mouse.cx + ',' + UI.mouse.cy, moved = mm !== TITLE.mm; TITLE.mm = mm;   // a hand on the mouse is not idle either
-    if (game.input.anyPressed() || UI.mouse.down || moved) TITLE.idle = 0; else TITLE.idle = (TITLE.idle || 0) + dt;
-    if (TITLE.idle > 28 && !UI.stack.length) { TITLE.idle = 0; startDemo(); return; }
+    // left alone (no key, button, stick, click, tap or move of the mouse: 91-attract.js) with no panel open (a panel
+    // stops it, unlike attr-10s-v3's letter: D165), the attract mode's clips play in order
+    TITLE.idle = ATT_quiet(dt, TITLE.idle);
+    if (TITLE.idle > ATT.idle && !UI.stack.length) { TITLE.idle = 0; attractNext(); return; }
     const pose = C.titlePose ? C.titlePose(TITLE.t) : titleKata(TITLE.t);   // the Wanderer's kata, or the character's own loop
     h.rig.update(dt, Object.assign({ x: h.x, y: h.y, z: 0, facing: E.lerpAng(h.facing, Math.PI / 2 + Math.sin(TITLE.t * .4) * .5, .02) }, pose));
     h.facing = h.rig.facing;
@@ -289,18 +289,6 @@ const titleScene = {
     drawPanels(r);
   }
 };
-
-/* ---------- ATTRACT MODE: a demo hero, played by the autopilot on a random depth; any key returns to the title ---------- */
-function startDemo() {
-  ED.demo = true; ED.demoEnding = false; ED.realHero = ED.hero;
-  const h = newHero(), depth = 1 + Math.floor(Math.random() * Math.min(15, PLANNED)), R = RNG(depth * 7 + 1);
-  h.level = 3 + depth * 2; h.pts.skill = h.level; h.pts.passive = 0;
-  for (const s of ['weapon', 'helm', 'chest', 'gloves', 'boots', 'cloak', 'legs']) if (R() < .8) h.gear[s] = makeItem({ slot: s, ilvl: depth + 2, rarity: R.int(1, 3), R });
-  refreshPowers(h); computeStats(h); h.hp = h.maxHp; dressHero(h);
-  ED.hero = h; botOn(h, true); botManage(h);
-  game.go('level', { depth, demo: true });
-}
-function endDemo() { if (!ED.demoEnding) { ED.demoEnding = true; game.go('title'); } }   // titleScene.enter swaps the real hero back
 
 /* ---------- TOWN ---------- */
 const talk = new E.Dialog(game, { bg: ['#2a2040', '#141024'], border: '#c8b8e8' });
@@ -458,7 +446,6 @@ const levelScene = {
   },
   exit() { BUS.emit('levelEnd', { L: ED.L }); slowMoReset(SLOW.raw === undefined ? SLOW.base : SLOW.raw); },
   update(dt) {
-    if (ED.demo) { if (game.input.anyPressed() || UI.mouse.down || game.input.stickOn || ED.t > 70 || ED.hero.dead) { endDemo(); return; } worldStep(dt); return; }   // (a touch on open ground starts the stick: no press, UI.mouse)
     if (talkStep(dt)) return;
     if (updateUI(dt)) return;
     const L0 = ED.L, h = ED.hero, inp = game.input;
@@ -481,7 +468,7 @@ const levelScene = {
       sfx('portal'); goTown({ arrive: 'portal' });
     }
   },
-  draw(r) { worldDraw(r); if (ED.demo) r.overlay(g => { const a = .6 + .4 * Math.sin(game.real * 3), y = r.H - 58; px.blend(g, .55, 'normal', () => px.rect(g, 0, y - 3, r.W, 13, '#05040a')); px.blend(g, a, 'normal', () => E.font.text(g, CAPS(TXS('scene.demo.title', ctlDevice() === 'gamepad' ? 'scene.demo.any_button' : ctlDevice() === 'touch' ? 'scene.demo.tap' : 'scene.demo.any_key')), r.W / 2, y, '#ffd36a', { align: 'center', shadow: '#05040a', outline: '#0c0818' })); }); }   // above the hotbar, clear of the boss bar and item labels
+  draw(r) { worldDraw(r); }   // (an attract clip's demo line is the scene runner's: 91-attract.js)
 };
 
 /** a time as minutes and seconds (1:05), in the player's digits */
@@ -540,7 +527,7 @@ const provingScene = {
     }
     if (game.input.pressed('portal')) goTown();
   },
-  draw(r) { worldDraw(r); r.overlay(g => E.font.text(g, CAPS(TX('scene.wave', { wave: NUM(PROVE.wave) }) + ' • ' + TX('scene.wave.left', { count: ED.foes.length })), r.W / 2, 4, '#ff9a3a', { align: 'center', shadow: '#05040a', outline: false })); }
+  draw(r) { worldDraw(r); if (!UI.hideHud) r.overlay(g => E.font.text(g, CAPS(TX('scene.wave', { wave: NUM(PROVE.wave) }) + ' • ' + TX('scene.wave.left', { count: ED.foes.length })), r.W / 2, 4, '#ff9a3a', { align: 'center', shadow: '#05040a', outline: false })); }   // (H hides the wave line with the HUD, and so does ?noui)
 };
 
 /* ---------- the camera, the view, mute, hide HUD: fixed keys (INPUT camView, camIn...), a pinch, the wheel ---------- */

@@ -31,6 +31,10 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
   // block's writer; the engine's side (section 6b: E.t, the test languages, the device's font) is the engine's, whose
   // change runs every suite (EVERYTHING, below)
   ['ed-lang', 'node tools/ed-lang-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/lines.mjs', 'tools/ed-lang-test.mjs']],
+  // the attract mode's clips (src/emberdeep/91-attract.js, 91-reel.js): each to its end and the same start whatever came
+  // before, in Node; then window.attract, the idle, every input that ends it and ?noui in Chromium
+  ['ed-reel', 'node tools/ed-reel-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-reel-test.mjs', 'tools/page.mjs', 'engine/modules/hub.js']],   // (no browser: Emberdeep in tools/page.mjs, a few minutes)
+  ['ed-attract', 'node tools/ed-attract-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-attract-test.mjs']],
   ['bench', 'node tools/agent-bench.mjs --selftest', ['tools/agent-bench']],
   ['standard', 'node tools/standard-test.mjs', ['tools/standard-test.mjs', 'src/starter/', 'src/starter.template.html', 'src/handoff/']],
   ['phone', 'node tools/phone-test.mjs', ['src/starter/', 'tools/phone-test.mjs', 'tools/build.mjs', 'tools/diet.mjs', 'engine/modules/strategy.js', 'tools/fixtures/army.html', 'tools/fixtures/touchless.html']],

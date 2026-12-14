@@ -3367,3 +3367,141 @@ An entry:
 - **Answered:** the plan's D1 to D3 (D3 bent as above), the design's section 8 item 3 and its open question 7 (ghost
   2-4: a deviation, logged here); reversible
 - **Landed in:** v0.148.0
+
+## D161 · 2026-12-14 · Scenes are an Emberdeep registry, run by one engine scene over the base scene
+
+- **Principle:** registries over shared files (`src/emberdeep/DESIGN.md`); the module rule (CLAUDE.md: a system several
+  genres share is a module), not taken up yet
+- **Call:**
+  - A scene is `def('scene', id, spec)` (`src/emberdeep/91-reel.js`; the kind singular, as the plan's call 6 names it,
+    where every other kind is plural): the place, the hero, where he stands, what the autopilot does, how it ends. One
+    spec serves the attract mode's clips (Part E), the moments (Part F) and the package's pictures (Part L).
+  - One engine scene, `scene` (`91-attract.js`), wraps the base scene (`scenes[S.at]`: the level, the town, the Proving
+    Grounds, a 52in1 session's wrapper included) and runs its own update and draw around it; nothing else in Emberdeep
+    changes scene to play one. Registry order is the loop's and `window.attract.clips`'s; the ids are the takes' names,
+    kept once published, and new clips go at the end.
+  - Not an engine module: `E.Arcade` already has an attract mode for kits (`engine/modules/arcade.js`: title, demo,
+    scores); an `E.Attract` module serving `window.attract` for every kit is a later step that reconciles the two first.
+- **Why:** a scene opens straight into a part of the game, set up the same way every time, whatever is on screen; doing it
+  as a registry keeps the specs data and the runner one place, and the base scenes play as they always do. A module
+  now would be a second attract mode beside `E.Arcade`'s with one user.
+- **Answered:** the plan's call 6 and the Part E design (section 2); no owner's answer asked; reversible
+- **Landed in:** v0.149.0
+
+## D162 · 2026-12-14 · A staged run is pristine, and the player's hero and settings are borrowed, never saved
+
+- **Principle:** play-tested state stays the player's (a staged run must not change a save, a setting or a tuning)
+- **Call:**
+  - From a place he plays in, the player's hero is saved first; then his hero, depth, portal home, `DEV`, `DIFF`, `TUNE`,
+    the boss scars, `OPT`, the hidden HUD, the view, the yaw and the zoom are kept, and put back by a `game.hook('enter')`
+    as any other scene starts (the title, after input). Nothing of a staged run is saved (`ED.demo`; the options are
+    assigned, never set through their savers).
+  - Every staged run starts pristine: the shipped tuning, each override written back to the registry's own number
+    (`TUNE_OVR` and its storage untouched: the overrides live in the registries, so emptying the object would undo
+    nothing), the default difficulty (a scene's `diff` over it) and look (`numbers shake labels bars view zoom fullLight
+    hitboxes perfOverlay`; the device's sound, quality, pixels and full screen stay), no test mixes (`?mechs=`,
+    `DEV.mechs`), no boss scars, the iso view, the base speed. Each archetype's swings are measured before the scene's
+    seeded build (measuring draws on `Math.random`, and an undone override asks for it again).
+  - The build runs with `Math.random` a stream of the scene's seed and the combat rolls reseeded (`RNG(...).reseed`, the
+    same line as Part C-2's), so a clip starts the same from the title, a depth, a changed game or another clip
+    (`tools/ed-reel-test.mjs` holds the four equal).
+- **Why:** the filming tool calls `play()` from anywhere, a player's game included, and every take of a clip must be the
+  same picture; a player who leaves the title alone must find his game exactly as he left it.
+- **Answered:** the Part E design (sections 2.3, 2.4); no owner's answer asked; reversible
+- **Landed in:** v0.149.0
+
+## D163 · 2026-12-14 · The attract mode's clips cheat
+
+- **Principle:** the game plays by its rules (an exception: the attract mode, which the standard lets cheat freely)
+- **Call:** a clip's hero is invulnerable (`DEV.god`) with unlimited resources, his life back to full under half (damage
+  over time goes round `DEV.god`), and he hops up to 40 units toward a goal he has not come 12 closer to in 4 s (the
+  autopilot's own stuck count resets at 1.5 s). A boss clip's director keeps the boss's share of life within .12 of the
+  line from 1 at 4 s to 0 at 24 s, up or down, and lands the last blow at 27 s, so the fall comes at 22 to 27 s whatever
+  the balance; the clip ends 3 s after it. A clip is a show too: the hero stands at his place from the first frame
+  (the base's drop-in let go), and the autopilot (`h.bot.show`) calls an AoE for 2 foes and an ultimate for 3 (4 round
+  him), and of the slots it wants, the basic attack in reach among them, presses only the one cast longest ago. Moments
+  (Part F) cheat in nothing.
+- **Why:** attr-10s-v3: "The AI (or replay) can be simple and may cheat freely ... the attract mode is not meant to
+  balance the game"; a clip must show its part of the game within its seconds, every take. Filmed, the drop-in opened
+  every depth's take on a second of dark (the camera rises with the fall, over the void above the depth), and with
+  unlimited ember the top single-target spender won every choice (Chain Lightning 80 times in the Proving Grounds,
+  Meteor, Frost Nova and Bladestorm never).
+- **Answered:** the standard; the Part E design (sections 3.5, 3.6); reversible
+- **Landed in:** v0.149.0
+
+## D164 · 2026-12-14 · play() goes on with the loop, and a clip ends on its own clock with a wall cap
+
+- **Principle:** time from `dt` and the game's clocks (CLAUDE.md, "Sources"), an exception for the cap
+- **Call:** a clip ends by its own rules on its clock (the real seconds stepped, every step: slow motion and a hit stop
+  don't stretch it): `time`, `stairs`, `boss` (none before 15 s). Ended by itself, the next clip starts with a fade: the
+  loop goes on, and the tool's next `play()` cuts to its clip. A wall-clock cap ends it `time` at its secs + 4
+  whatever the frames (a slow device: under 20 fps game time runs slower than the wall): checked each step on the
+  frame's time, so a recorded session (engine section 23, which pins `performance.now()` to the frame and records no
+  timer) ends the clip on the same frame in its replay; a 500 ms timer ends it only where no step has run for a second
+  (a hidden tab, a stall), never while recording or replaying. `play()` resolves `{ clip, how, secs }` (`replaced` when another takes over,
+  `input` when input ends the attract mode) and rejects a name that is no clip, a set-up that throws (the tool tries
+  again 3 s later) and in a 52in1 session.
+- **Why:** every clip is at most 32 s, so every promise resolves within 36 wall seconds, under the filming tool's 40 s cut,
+  even at 16 fps; a cap checked in `update` alone stops with the frames, and one by timer alone ended a clip between
+  frames, where a replay could not follow it. Neither holds when the browser stops the page's timers and frames together
+  (seen once in review, under heavy load: a take of 48 s); the tool's own cut is then a page timer too.
+- **Answered:** the Part E design (sections 3.3, 3.4); reversible
+- **Landed in:** v0.149.0
+
+## D165 · 2026-12-14 · The idle is 10 s, every input counts, and the press that ends the attract mode is swallowed
+
+- **Principle:** the standard (attr-10s-v3: "After 10 seconds without input on the title/menu screen ... any input exits
+  it"); it replaces the 28 s random depth
+- **Call:** capture listeners on the window (before the engine's) count a key (but in a text field), a mouse button, a
+  touch, the wheel and the mouse moved 4 CSS px (the first move only sets the point: Chrome sends moves with no
+  travel); an `input` hook a pad's button rising past half (but 16, the hub's PS), its left stick past .3, its right
+  stick and the touch stick. Each starts the title's idle again; while a clip plays it ends the attract mode and goes no
+  further (the event stopped, a pad's presses consumed, `UI.mouse` let go: a click held through the fade never presses
+  CONTINUE). The touch and wheel listeners that stop the event are added only while the attract mode is on screen; the
+  ones always there are passive (a page's scroll, Settings on a phone, never waits on the game's frame). A suite that
+  must idle on the title sets `__ed.ATT.idle = Infinity`.
+  **A deviation from the standard's letter:** a panel open on the title (CHARACTER, SETTINGS, LANGUAGE) stops the count,
+  where attr-10s-v3 says "on the title/menu screen", which a panel opened from the title arguably is: a kiosk left on
+  Settings never shows the demo. Kept so a player reading Keys & help or choosing a character isn't thrown out of it
+  after 10 s. To overrule: count the title's idle before its `updateUI` and drop `!UI.stack.length` (90-scenes.js);
+  `SCN_pristine` already closes the panels, and the restore brings the title back.
+- **Why:** the engine's `anyPressed()` sees only bound actions (an unbound key, a mouse move or a stick missed it), and a
+  press that reached the game would act on the title as it came back.
+- **Answered:** the standard; the Part E design (sections 3.1, 3.2); reversible
+- **Landed in:** v0.149.0
+
+## D166 · 2026-12-14 · ?noui hides every word over the picture while a scene plays, and H hides two more
+
+- **Principle:** the standard (attr-10s-v3: "If it's easy, make ?noui hide the UI (HUD, labels, prompts) so only the game
+  shows")
+- **Call:** `?noui` (any value) applies only while a scene plays (`UI_bare()`): the title as it opens keeps its UI (a
+  global `hideHud` would have hidden its notices). Then `UI.hideHud` is on, a filter on `P.add` drops every floating
+  word (24 of 28 `P.text` calls ignore `OPT.numbers`), and the loot labels and tooltips, the townsfolk's names and
+  bubbles, the cat's, the quarter's plaques, a boss's name card, the talk box, the wave line, the touch buttons, the
+  developer's overlay, the demo line and the cursor go. What is drawn in the world stays (the town's signs, the beams).
+  H (hide the HUD) now hides a boss's name card and the Proving Grounds' wave line too.
+- **Why:** the takes are for trailers, posts and ads: only the picture; the filming tool's own NOUI style hides only HTML.
+- **Answered:** the standard; the Part E design (section 4); reversible
+- **Landed in:** v0.149.0
+
+## D167 · 2026-12-14 · A net on game.go while a scene plays
+
+- **Principle:** process (a staged hero never leaves his scene by the game's own ways)
+- **Call:** `91-attract.js` wraps `game.go` at load (as `01-tune.js` wraps `game.freeze` and `game.shake`): while a scene
+  plays, a go to any scene but `scene` that is not the runner's own is held and warned once by name (`scene:go:<name>`);
+  a clip then ends `ended` and the loop goes on, a moment ignores it. `descend` does nothing then, and `ED.L.leaving`
+  keeps the waystone and the quarter's doors quiet before it.
+- **Why:** the waystone, the doors and the town's portal home can each take a hero away; a held go and its warning show a
+  missed way instead of a clip that wanders off. Both new suites fail on the warning.
+- **Answered:** the Part E design (section 2.4); reversible
+- **Landed in:** v0.149.0
+
+## D168 · 2026-12-14 · A deep link to a clip: #scene/<id>[/<seed>]
+
+- **Principle:** process (the game's addresses: 99-start.js)
+- **Call:** `#scene/<id>` opens a clip of the attract mode as `play(id)` starts it after the boot, `/<seed>` with another
+  seed; a name that is no clip warns and opens the title. Part L's pictures open `?noui=1#scene/<id>` and shoot at the
+  scene's `shot` seconds.
+- **Why:** a picture of a part of the game is the same picture every time, from an address a tool can open.
+- **Answered:** the Part E design (section 2.5); reversible
+- **Landed in:** v0.149.0

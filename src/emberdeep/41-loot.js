@@ -1084,7 +1084,7 @@ BUS.on('pickup', e => {
 BUS.on('draw', e => {
   const r = e.r; UI.hotItem = null;
   for (const d of ED.drops) if (d.kind === 'item') d.lab = null;   // drawDrops' overlay sets the labels it really draws this frame
-  if (UI.stack.length || !ED.hero) return;
+  if (UI.stack.length || !ED.hero || UI_bare()) return;
   r.overlay(() => {
     // (under a finger a label is no target: labels stack 9 px apart, too close for a finger each, so a finger walks over
     // loot, or USE picks up what walking won't take, and a touch on a label starts the stick there as on open ground)

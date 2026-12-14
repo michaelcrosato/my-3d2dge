@@ -5,6 +5,43 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.149.0 (2026-12-14)
+
+- **Emberdeep**: scenes (52in1, Part E): `def('scene', id, spec)` opens straight into a part of the game, set up the same way every time (the place,
+  the hero, where he stands, what the autopilot does, how it ends), played by one engine scene over the depth, the town
+  or the Proving Grounds; the player's hero and settings are borrowed and put back, nothing saved, and a staged run
+  starts from the shipped tuning whatever this browser changed (`91-attract.js`; D161, D162, D167).
+- **Emberdeep**: the attract mode: left alone 10 s on the title, twelve clips play in order and loop (the Powder Vaults, the Lantern
+  Quarter and the town at work, the Sundered Bridges, the Cinder King, the Proving Grounds, the Brood Warrens, Codex,
+  the Rime Deep, the Brood Mother, the Howling Galleries, Dan, the Deep Wyrm; `91-reel.js`), the autopilot cheating
+  freely and putting on a show (no drop-in: each take opens on the hero at his place, the depth lit; it casts round all
+  he has), a boss's fall paced to land at 22 to 27 s; any key, button, stick, click, wheel, move of the mouse or tap
+  goes back to the title as it was, the press swallowed. A panel open on the title stops the count (a deviation from
+  attr-10s-v3's letter, D165). It replaces the 28 s random depth (D163, D165).
+- **Emberdeep**: `window.attract = { clips, play(name) }` for a filming tool: any clip from its first frame whatever is on screen,
+  resolving when it ends, within its seconds + 4 on the wall whatever the frame rate, the cap checked on the frame's
+  time so a recorded session replays it (D164); `#scene/<id>[/<seed>]` opens one from the address (D168).
+- **Emberdeep**: `?noui`: while a scene plays only the picture shows (no HUD, labels, floating words, bubbles, plaques, markers, talk
+  box, touch buttons, demo line or cursor); the title keeps its UI. H now also hides a boss's name card and the Proving
+  Grounds' wave line (D166).
+- **Emberdeep**: the autopilot's `show` (a clip's, `93-autopilot.js`): an AoE for 2 foes, an ultimate for 3, and of the slots it wants
+  the one cast longest ago; outside a clip it plays as before.
+- **Tools**: `tools/quarter-test.mjs`: a page opened on the title stands ready once its hall is built (it waited for a hero, which
+  only the old 28 s demo brought: its new game's intro and the own title's check ran inside that demo).
+- **Tools**: `tools/ed-reel-test.mjs` (no browser, Emberdeep in `tools/page.mjs`): each clip to its end under `?noui` (the hero on
+  the ground at its first step, how it ends, its length, the hero's walk and kills, three skills or more in a fight, a
+  boss's fall, the Proving Grounds' six skills twice each, the Powder Vaults' kegs lit by his bolt, the town's walk to
+  its end past three townsfolk, no word over the picture), its start the same from the title, a depth, a changed game
+  and another clip, and the borrow putting everything back; `tools/ed-attract-test.mjs` (Chromium): `window.attract`,
+  every clip from the title (its first frames lit as its third to fifth seconds), a depth, the town and another clip,
+  the idle, eight inputs that end it, real time on a processor slowed 4 times, `?noui`. Both are in `SUITES` (`ed-reel`,
+  `ed-attract`).
+- **Tools**: `tools/page.mjs`: `clock(ms)` moves the page's time and fires its timers with no frame (a test that steps the game
+  itself).
+- **Docs**: `src/emberdeep/DESIGN.md` "Scenes and the attract mode" (and the registries' `scene` row, the title's, the
+  autopilot's and Tools' lines); `src/emberdeep/TUNING.md` "Clips"; `AGENTS.md`'s row for scenes and the attract mode;
+  the plan's Part E (E2's deviation, E3 as built, H, Progress); D161 to D168.
+
 ## 0.148.2 (2026-12-14)
 
 - **Emberdeep**: the bag held upright: with an item chosen by a tap, the legendary powers list ends before its EQUIP and DROP buttons (as clear of them as English always was); a name too wide takes rows of its own, whole words first, in the tiny font where the normal one won't fit, never cut; a name too long for the rows left gives the next one its place. The CHARACTER sheet keeps its lines and pages, and its hint shows over the buttons only where all of it fits. en-XA's longer names, and English on a phone with a smaller game scale (430 x 932), no longer run under the buttons (the full suite's chance failure at v0.148.0).

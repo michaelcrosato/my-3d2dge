@@ -128,7 +128,7 @@ BUS.on('draw', e => {
     L.add(lx, ly, lz, 84, 1.05 * (.93 + .07 * Math.sin(game.time * 11 + m.ph)), { color: '#ffc860', shadow: true });
     if (!W.rung && !m.exeBy) r.sightCone(m, { map: L0.map, range: TUNE.wardenSight, fov: WDN_FOV, color: WDN_COLOR[W.mind.state], alpha: .36 + .24 * Math.min(1, W.mind.level) });
   }
-  for (const m of ED.foes) {   // the one ringing (or that just rang), on screen or at its edge: go and silence it
+  if (!UI_bare()) for (const m of ED.foes) {   // the one ringing (or that just rang), on screen or at its edge: go and silence it (no marker under ?noui in a scene)
     const W = m.ai && m.ai.wd; if (!W || !m.alive || !(W.ring > 0 || (W.rung && game.time - W.rungAt < 4))) continue;
     r.marker(m.x, m.y, (m.z || 0) + (m.head || 31) * (m.scale || 1) + 6, { label: CAPS(TX(W.rung ? 'warden.alarm' : 'warden.ringing')), color: '#ff7a3a', font: UI_tv() ? 'normal' : 'tiny' });   // (the normal font on a TV)
   }

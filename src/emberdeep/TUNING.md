@@ -230,6 +230,41 @@ So a level-1 hero and the five depths stay, and `hub:session-minutes` is 10. The
 
 The same step measured four copies in 52in1's harness (risk 1 of the plan's design): each says hello within 0.74 s of the round and all are ready within 2.85 s (the harness allows 11 and 20), still passing with the processor slowed eight times. Four copies share one page's thread: each draws about 17 frames a second, and the automatic quality (95-perf.js) turns every copy to low from two copies up.
 
+## Clips
+
+The attract mode's clips (`src/emberdeep/91-reel.js`, `91-attract.js`; DESIGN.md, "Scenes and the attract mode") are
+not tuned through these pages: a staged run starts from the shipped numbers whatever this browser changed, and its hero
+is the clip's own. Tune a clip's hero (its spec in `91-reel.js`), never the game. Each clip's hero below (the Wanderer unless named; gear of
+seven pieces at that item level and rarity, the same kit every take; skills not named spent as the autopilot spends
+them; named ones at rank 5), and how the clip ran in `node tools/ed-reel-test.mjs` (Node, seed 1, under `?noui`: its
+end, on its clock, how far the hero walked, the kills). A clip's own clock counts real seconds stepped; a wall-clock cap
+ends any clip at its secs + 4. Every take opens on the hero at his place, the depth lit (no drop-in).
+
+| # | Clip | Place | Hero (level, item level, rarity) | Plan | Secs | Measured |
+|---|---|---|---|---|---|---|
+| 1 | `powder-vaults` | depth 1, 3-4 cells from the densest kegs, two packs aware | 6, 3, 1-2 | fight; an Ember Bolt at a keg a foe stands by (in sight within 160, no foe between) | 26 | time; 2,364 units, 49 kills, 4 kegs lit by his bolt |
+| 2 | `lantern-quarter` | the town, from the forge past the waystone, Cobb's stall and Seren's tower, through the archway, up the lane to the two doors | 20, 12, 2-3 | path (2 s at the anvil, 1.5 s at the stall, the tower and each door; the last held) | 26 | time; 1,383 units, 5 townsfolk passed within 140 |
+| 3 | `sundered-bridges` | depth 3, 40-50 path cells from the waystone | 10, 5, 1-2 | exit | 28 | stairs at 15.0 s; 724 units, 25 kills |
+| 4 | `molten-throne` | depth 5, 7-8 cells from the Cinder King | 16, 8, 2-3 | fight; paced | 32 | boss at 24.4 s; 6 kills |
+| 5 | `proving-grounds` | the Proving Grounds from wave 3 (42 foes), loot x4, a wave as the last foe falls | 20, 10, 2-3; blade, meteor, blink, frost nova, void rift, bladestorm; depth 8 | fight | 30 | time; 60 kills, each skill cast twice or more |
+| 6 | `brood-warrens` | depth 7, 3-4 cells from the nest nearest the middle, packs within 240 aware | 14, 7, 1-2; blade, whirlwind, cleave, leap, uppercut, kick | fight | 26 | time; 57 kills |
+| 7 | `codex` | depth 9, inside the time well nearest the start, two packs aware | Codex 16, 8, 1-2 | fight | 26 | time; 69 kills |
+| 8 | `rime-deep` | depth 6, 2-3 cells from the rime crystal with a pack nearest, its pack aware | 12, 6, 1-2 | fight; strikes the crystal when three foes are in its burst | 24 | time; 25 kills |
+| 9 | `webbed-lair` | depth 10, 7-8 cells from the Brood Mother | 24, 12, 2-3; blade, blade throw, leap, frost nova, war cry, echo | fight; paced | 32 | boss at 30.1 s; 18 kills |
+| 10 | `howling-galleries` | depth 4, 2-3 cells from the gale vent nearest the start, its pack aware | 10, 5, 1-2 | fight | 26 | time; 44 kills |
+| 11 | `dan` | depth 12 from its start, two packs aware | Dan 22, 11, 1-2 | fight | 28 | time; 63 kills |
+| 12 | `shuddering-descent` | depth 15, 7-8 cells from the Deep Wyrm | 30, 16, 2-3 | fight; paced | 32 | boss at 29.5 s |
+
+The two fungal depths (the Brood Warrens, the Webbed Lair) are three clips apart, so the loop never shows one cave twice
+in a row. **The pace** (a boss clip, `pace: [[4, 1], [24, 0]]`): the boss's share of life is kept within .12 of the line
+from 1 at 4 s to 0 at 24 s, up when the hero is quick, down when he is slow; at 27 s the last blow lands. Its fall comes
+at 22 to 27 s, and the clip ends 3 s later. **The cheats**: invulnerable, unlimited resources, life back to full under
+half, a hop of up to 40 units toward a goal he hasn't come 12 closer to in 4 s. **The show** (the autopilot's
+`h.bot.show`): an AoE for 2 foes, an ultimate for 3 (4 round him), and of the slots it wants, the basic attack in reach
+among them, only the one cast longest ago (each fight casts 3 skills or more; with unlimited ember the top spender won
+every choice). A clip whose hero would still spend it all on one bolt names its skills (the Proving Grounds, the Brood
+Warrens, the Webbed Lair).
+
 ## For developers
 
 **Adding a setting**

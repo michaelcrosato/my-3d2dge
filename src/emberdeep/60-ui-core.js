@@ -25,6 +25,9 @@ const UI = {
   closeAll() { while (this.stack.length) this.close(); },
   data(id) { const s = this.stack.find(q => q.id === id); return s && s.data; }
 };
+/** ?noui while a scene plays (91-attract.js): only the picture, no word over it (the HUD hides with UI.hideHud; the
+ *  labels, bubbles, plaques and the talk box ask this). The title as it opens keeps everything */
+function UI_bare() { return NOUI && !!ED.staged; }
 /* ---------- words: the helpers every window uses (00-core's TX, CAPS, NUM, fmt and pct are the rest) ---------- */
 /** v with d decimals in the player's language (3.5, 3,5 in German), never grouped: a regeneration, a cooldown */
 const UI_dec = (v, d = 1) => E.lang.num(+v || 0, { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false });
