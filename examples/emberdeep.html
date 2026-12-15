@@ -6832,7 +6832,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.153.3</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.153.4</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -6924,7 +6924,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.153.3  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.153.4  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -7012,7 +7012,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.153.3', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.153.4', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -21195,7 +21195,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.153.3: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.153.4: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -21512,7 +21512,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.153.3: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.153.4: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -54817,8 +54817,9 @@ function hubGhostPaint(G, rig, gh, r, fr) {
 }
 /** the ghosts' names (an overlay, with the HUD): over each body, in its seat's colour, the nearest the camera first and
  *  each further one moved a row up or down off the names already placed; faded out within a few steps of the hero (every
- *  seat starts and rises on his spot: a name there read as his own), dimmed where it crosses his body, kept below the
- *  round's clock and chips (HUB_G.band, the frame before's) and off the minimap */
+ *  seat starts and rises on his spot: a name there read as his own), under its feet where over its head it would lie
+ *  across his body (dimmed there, where neither is free), kept below the round's clock and chips (HUB_G.band, the frame
+ *  before's) and off the minimap */
 function hubGhostNames(r, on) {
   const h = ED.hero, nf = UI_tf({ align: 'center', outline: '#0c0818' }), lh = E.font.lineHeight(nf) + 1, zm = (r.view && r.view.zoom) || 1, F = UI.frame;
   const meets = (b, q) => !!q && b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1];
@@ -54838,6 +54839,9 @@ function hubGhostNames(r, on) {
   for (const N of names) {
     let y0 = Math.max(N.y, lo);
     if (meets([N.x0, y0, N.x1, y0 + lh], mm)) y0 = mm[3] + 1;
+    // a ghost standing just in front of the hero: its name would lie across his legs, so it goes under its feet
+    const under = Math.round(N.foot) + 3;
+    if (meets([N.x0, y0, N.x1, y0 + lh], hb) && under >= lo && ![hb, mm].some(q => meets([N.x0, under, N.x1, under + lh], q))) y0 = under;
     N.y = y0;
     for (const k of [0, -1, 1, -2, 2, 3]) { const t = y0 + k * lh, b = [N.x0, t, N.x1, t + lh]; if (t >= lo && !meets(b, mm) && !placed.some(q => meets(b, q))) { N.y = t; break; } }
     placed.push(N.box = [N.x0, N.y, N.x1, N.y + lh]);
