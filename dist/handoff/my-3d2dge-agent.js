@@ -1,5 +1,5 @@
 /*!
-my-3D2dge AGENT EDITION v0.153.0: the essential engine in one file, for AI coding agents
+my-3D2dge AGENT EDITION v0.153.1: the essential engine in one file, for AI coding agents
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 Retro-modern 2D games drawn entirely by code: no image or sound files, no dependencies, no network.
@@ -388,7 +388,7 @@ only what the game needs; never read one whole. Its home page, index.html, opens
 (function (root) {
 'use strict';
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
-const E = { version: '0.153.0', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
+const E = { version: '0.153.1', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
 // tools/play.mjs), where every page it carries shares the path, the page it plays (?play=<id>) too. href: a recorded
@@ -2114,7 +2114,7 @@ Object.assign(BOOT, {
     el.innerHTML = '<pre class="e3-sys"></pre><div><b></b><div class="e3-step">Starting</div><span class="e3-bar"><i style="width:4%"></i></span><div class="e3-quip"></div></div>';
     el.querySelector('b').textContent = title;
     el.querySelector('div').dir = E.lang._ensure().dir;   // (the title, the step and the lines in the language's direction; the system's check stays left to right)
-    this.el = el; this.game = game; this.lines = []; this.played = false;
+    this.el = el; this.game = game; this.lines = []; this.played = this.failed = false;
     const msgs = o && o.messages === false ? [] : (o && o.messages) || BOOT_MESSAGES, pick = rng((Date.now() >>> 0) || 1), q = el.querySelector('.e3-quip');   // (its own random numbers: never the game's)
     const quip = () => { if (msgs.length && this.el === el) q.textContent = msgs[Math.floor(pick() * msgs.length)] + '…'; };
     quip(); clearInterval(this._quip); this._quip = setInterval(quip, 1400);
@@ -2134,9 +2134,9 @@ Object.assign(BOOT, {
     this._line('Canvas', d.canvas, !/FAILED/.test(d.canvas)); this._line('GPU', d.gpu); this._line('Sound', d.sound, !/^off/.test(d.sound));
     this._line('Storage', d.storage, d.storage === 'OK'); this._line('Input', d.input.replace(/^\w+ · /, ''));
   },
-  /** step k of n is under way */
+  /** step k of n is under way (nothing to show once something failed: the screen is the report, and stays it) */
   _step(k, n, label) {
-    if (!this.el) return;
+    if (!this.el || this.failed) return;
     this.el.querySelector('.e3-step').textContent = label + (n > 1 ? '  ·  ⁦' + k + ' / ' + n + '⁩' : '');   // (the count one left-to-right run: right to left it would read 3 / 1)
     this.el.querySelector('.e3-bar i').style.width = Math.round(4 + 92 * (k - 1) / Math.max(1, n)) + '%';
   },

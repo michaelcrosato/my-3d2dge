@@ -79,9 +79,9 @@ function hubJoined(info) {
   if (HUB.mode === 'moments') {   // a moment (Part F): its scene, its stand chosen by the round's numbers (91-attract.js sceneScene, 91-reel.js)
     const id = String(info.moment || ''), S = Object.hasOwn(REG.scene, id) ? REG.scene[id] : null;
     ED.round.moment = id; ED.seedTag = '';
-    if (!S || !S.moment) {   // (the hub skips this copy; offline, ?moment= named none: the page says so, and which there are, once it has booted)
+    if (!S || !S.moment) {   // (the hub skips this copy; offline, ?moment= named none: the page says so, and which there are)
       HUB.fail('Emberdeep has no moment "' + id + '"');
-      if (HUB.local) game.after(.2, () => game.fail('?moment=' + id, new Error('Emberdeep has no moment "' + id + '"; its moments: ' + Object.keys(REG.scene).filter(k => REG.scene[k].moment).join(', '))), { keep: true });
+      if (HUB.local) game.fail('?moment=' + id, new Error('Emberdeep has no moment "' + id + '"; its moments: ' + Object.keys(REG.scene).filter(k => REG.scene[k].moment).join(', ')));
       return;
     }
     CHAR.selected = (S.moment.hero || S.hero || {}).character || 'wanderer';
