@@ -25,7 +25,7 @@
 //      too; a frame his ghost cannot take hides it and never stops A's world; B's finish shows on A's chip of him (✓).
 //      ?hubtest=echo outside a session (the Wanderer, Codex and Dan): the hero's ghost a second behind, his own body,
 //      wearing his moves (out of breath: the frame's g, 24-moves.js), and a keg in his hands in its own (g [4, ...], the
-//      keg painted between its hands)
+//      keg painted between its hands), and swimming where he swims (g [1, ...])
 //  10. moments (Part F; mode moments, seed 5, 2 copies: the Cinder King, the brood, the Sundered Bridges): each copy opens
 //      straight into the moment's scene, the same set-up on both, its hero the spec's on a vetted stand, the King alone,
 //      readied with no key; keys on the card leave him where he was; the 3-2-1 with the moment's goal under it (a
@@ -472,6 +472,15 @@ async function ghosts() {
       return { g: f && f.g, carry: !!(h.act && h.act.name === 'MOV_carry'), hold: !!(g && g.rs && g.rs.hold), keg: g && g.keg, share: n ? +(opaque / n).toFixed(2) : 0 };
     });
     check(`?hubtest=echo (${c}): a keg in his hands, his ghost carries it (the frame's g [4, ...], its state's hold, the keg painted in its hands)`, !!kg && kg.carry && Array.isArray(kg.g) && kg.g[0] === 4 && kg.hold && !!kg.keg && kg.share >= .3, JSON.stringify(kg));
+    // swimming (G-3): water dug about him (the keg goes down on the floor he stood on last), the frame's g [1, stroke],
+    // and a second on his ghost swims too, its hips down in the water as his
+    await pg.evaluate(() => { const h = __ed.ED.hero, m = __ed.ED.L.map, cx = Math.floor(h.x / 16), cy = Math.floor(h.y / 16); window.__hip = __ed.hub.ghosts()[0].gh.rig.worldOffset(__ed.hub.ghosts()[0].gh.rig.J.hipC)[2]; for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 2; x <= cx + 2; x++) if (m.walkable(x, y)) m.setFloor(x, y, 'deep', true); });
+    const sw = await until(() => pg.evaluate(() => { const g = __ed.hub.ghosts()[0]; return !!(g && g.rs && g.rs.swim); }), 8000) && (await played(pg, .6), await pg.evaluate(() => {
+      const g = __ed.hub.ghosts()[0], f = __ed.hub.frame(), h = __ed.ED.hero, z = r => +r.worldOffset(r.J.hipC)[2].toFixed(1);
+      return { g: f && f.g, swim: !!(h.act && h.act.name === 'MOV_swim'), afloat: !!(g && g.rs && g.rs.afloat), room: !!(g && g.rs && Array.isArray(g.rs.room)), own: z(h.rig), ghost: g ? z(g.gh.rig) : null, stood: +window.__hip.toFixed(1) };
+    }));
+    check(`?hubtest=echo (${c}): he swims, and his ghost swims after him (the frame's g [1, ...], its state's swim, its hips down in the water)`, !!sw && sw.swim && Array.isArray(sw.g) && sw.g[0] === 1 && sw.afloat && sw.room && Math.abs(sw.ghost - sw.own) < 2 && sw.ghost < sw.stood - 2 && !perr.length, JSON.stringify(sw) + (perr.length ? ' ' + perr.slice(0, 2).join(' | ') : ''));
+    await pg.screenshot({ path: join(root, `check-output/ed-hub-swim-${c}.png`) }).catch(() => {});
     await ctx.close();
   }
 }

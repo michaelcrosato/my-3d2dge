@@ -299,7 +299,7 @@ function hubRigState(s) {
     if (!n || !((typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 24))) continue;
     rs[n] = v === 1 && (n === 'dash' || n === 'hurt' || n === 'air') ? true : v;
   }
-  if (s.g !== undefined) Object.assign(rs, MOV_unghost(s.g, hubWord(s.c) ? CHARACTERS[characterId(s.c)].head : 26));   // (a ghost wears his move's pose, a keg in its hands too: 24-moves.js)
+  if (s.g !== undefined) Object.assign(rs, MOV_unghost(s.g, hubWord(s.c) ? CHARACTERS[characterId(s.c)].head : 26, rs));   // (a ghost wears his move's pose, a keg in its hands too, and swims: 24-moves.js)
   if (s.m !== undefined && typeof s.mp === 'number' && isFinite(s.mp) && s.mp >= 0) {
     const r = s.mp - 4 * Math.floor(s.mp / 4), i = Math.min(2, Math.floor(r));
     rs.attack = { spec: hubUnspec(s.m), phase: HUB_PHASES[i], u: r >= 3 ? 1 : clamp(r - i, 0, 1) };   // (3 and past: the last swing's end, until the next swing's frame)
@@ -354,7 +354,7 @@ function hubGhostStep(G, o, s, now) {
   if (G.C.ownLayers || s.fz) return;   // (the Wanderer's layers: the flask, the hand to his wound, the cape settling)
   if (gh.dodgeT <= 0 && gh.potionT > 0) heroDrinkPose(gh, pt); else gh.drinkK = 0;
   heroWoundPose(gh, step, rs.pose || rs.hurt ? 0 : lw);
-  if (MOV_capeFree(G, rs, step) && gh.dodgeT <= 0 && !(rs.attack && rs.attack.phase === 'active')) settleCape(rig, step, rs.hurt ? 1 : clamp(1 - Math.hypot(rs.vx, rs.vy) / 60, 0, 1));
+  if (MOV_capeFree(G, rs, step, rig) && gh.dodgeT <= 0 && !(rs.attack && rs.attack.phase === 'active')) settleCape(rig, step, rs.hurt ? 1 : clamp(1 - Math.hypot(rs.vx, rs.vy) / 60, 0, 1));
 }
 /** a ghost that threw (posed or drawn from a frame its body cannot take): hidden, its body dropped (built again from
  *  the next frame, half a second on), one warning a seat */
@@ -392,7 +392,7 @@ function hubDrawGhosts(r) {
   for (const G of on) {
     const rig = G.rig, gh = G.gh, x = rig.x, y = rig.y, z = rig.z || 0, k = G.fade * G.fd;
     G.drawn = { x, y, z, n: HUB_G.draws, at: typeof performance !== 'undefined' ? performance.now() : 0 };
-    r.shadow(x, y, 5.5, .3 * k, undefined, ED.L && ED.L.map ? ED.L.map.groundAt(x, y, 4.5, z) : 0);
+    if (!(G.rs && G.rs.swim)) r.shadow(x, y, 5.5, .3 * k, undefined, ED.L && ED.L.map ? ED.L.map.groundAt(x, y, 4.5, z) : 0);
     if (!r.visible(x, y, z, 60)) continue;
     let pass = 0;
     r.queue(x, y, z, g => {

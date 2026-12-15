@@ -181,7 +181,7 @@ class CodexRig {
 		// an action, a roll or a blow empties them at once (a skill leaves from the hands: D174)
 		const lv =
 				this.lv ||
-				(this.lv = { stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0 }),
+				(this.lv = { stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0, swim: 0 }),
 			busy = !!(st || s.codexPose || s.codexStroke || s.dash || s.hurt || s.down || s.pose === "cast");
 		for (const [k, on, rate] of [
 			["stretch", clamp(+s.stretch || 0, 0, 1), 6],
@@ -191,11 +191,13 @@ class CodexRig {
 			["teeter", s.teeter ? 1 : 0, 7],
 			["balance", s.balance ? 1 : 0, 6],
 			["pant", s.pant ? 1 : 0, 4],
+			["swim", s.swim ? 1 : 0, 5],
 		])
 			lv[k] = approach(lv[k], on, dt * (busy && on < lv[k] ? 30 : rate));
 		// the drop it teeters at (1 ahead, -1 behind) turns over smoothly, and its wheeling with it
 		if (s.teeter) this.lvDrop = approach(this.lvDrop || 1, s.teeter < 0 ? -1 : 1, dt * 6);
 		this.lvWheel = (this.lvWheel || 0) + dt * 9 * (this.lvDrop || 1);
+		this.swimPh = (this.swimPh || 0) + dt * (2.4 + 6 * clamp(+s.stroke || 0, 0, 1)); // (the paddling's clock)
 		const hover0 = (4 + Math.sin(t * 2.8) * 0.7 + this.run * 1.2 + this.recoil) * (1 - this.fall); // (the hands float on it: without the moves)
 		this.hover = hover0 * (1 - 0.85 * lv.sit);
 
@@ -554,6 +556,29 @@ class CodexRig {
 			P.mask = [P.mask[0] + 1.6 * dz, P.mask[1], P.mask[2] - 0.5 * w - 2.4 * dz];
 			P.nod += (0.1 + (0.42 + 0.06 * Math.sin(t * 1.3)) * dz) * w;
 		}
+		if (lv.swim > 0) {
+			// deep water (24-moves.js): it skims low over it, nose down, the covers half shut on the pages to keep them dry,
+			// the mask held up to see ahead; the gauntlets paddle in turn (reaching out ahead over the water, then drawn back
+			// through its surface) and the leaves are drawn out behind
+			const w = lv.swim,
+				a = this.swimPh,
+				reach = (p) => [5 + 6.5 * Math.cos(p), 3.2 + 3.6 * Math.sin(p)],
+				[fl, zl] = reach(a),
+				[fr, zr] = reach(a + Math.PI),
+				sunk = (k, to) => (mv[k] = E.V3.sub(codexMix(E.V3.add(P[k], mv[k]), to, w), P[k]));
+			sunk("L", [fl, -9.5, zl]);
+			sunk("R", [fr, 9.5, zr]);
+			sunk("q", [0.95, 0.25, 0.15]);
+			P.palm = codexMix(P.palm, [0.8, 0, -0.6], w);
+			P.gripL = lerp(P.gripL, 0.15, w);
+			P.pitch = lerp(P.pitch, 0.66 + 0.04 * Math.sin(t * 2.6), w);
+			P.roll += 0.08 * Math.sin(a) * w;
+			P.shut = lerp(P.shut, 0.42, w);
+			P.nod = lerp(P.nod, -0.35, w);
+			P.leaf -= 3.5 * w;
+			P.leafZ -= 1 * w;
+			P.haloTilt = lerp(P.haloTilt, 0.25, w);
+		}
 		// a keg (24-moves.js: hold, then toss): the gauntlets raised under it, the covers lying flat; low, they hold its
 		// sides and the folio dips to it; the heave flings both forward and down (the hands it is drawn at). The grip is laid
 		// over where the springs carry the hands (keg: blended in after them, so a flinch never shakes it loose), the quill
@@ -629,7 +654,7 @@ class CodexRig {
 		const ground = 4.2; // the folio's centre when it lies on its back
 		B.z = this.spring(
 			"z",
-			lerp(lerp(16 + this.hover + (P.lift + mv.lift), 8.6, lv.sit), ground, fallen),
+			lerp(lerp(lerp(16 + this.hover + (P.lift + mv.lift), 8.6, lv.sit), 9.6 + 0.6 * Math.sin(t * 2.2), lv.swim), ground, fallen),
 			14,
 			down ? 0.4 : 0.75,
 		);
@@ -666,7 +691,7 @@ class CodexRig {
 		this.leafR = this.spring("leaf", 12 + this.flare * 6 + P.leaf, 9, 0.55);
 		this.leafA += this.spring("leafSpin", P.leafSpin, 7, 1) * dt;
 		this.leafZ = this.spring("leafZ", P.leafZ, 8, 0.7);
-		this.leafBack = this.spring("leafBack", g * 3, 5, 0.8);
+		this.leafBack = this.spring("leafBack", g * 3 + 7 * lv.swim, 5, 0.8);
 		this.leafDown = this.spring("leafDown", fallen > 0.6 ? 1 : 0, 3.2, 1); // the leaves flutter down last
 		this.J = {
 			hipC: this._place(this._book([0, 0, -7])),

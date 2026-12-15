@@ -524,6 +524,7 @@
 <meta name="hub:moment" content="howling-galleries reach 30 Reach the waystone against the gale">
 <meta name="hub:moment" content="shuddering-descent survive 30 Survive the Deep Wyrm for 30 seconds">
 <meta name="hub:moment" content="keg-toss throw 25 Blow up 6 foes with thrown kegs">
+<meta name="hub:moment" content="drowned-aqueduct reach 40 Swim the flooded aqueduct to the waystone">
 <meta name="hub:dualsense" content="light bar, adaptive triggers, motion, touchpad, speaker">
 <script type="application/json" id="game-lines">
 {
@@ -716,7 +717,9 @@
     "move.prompt.throw": "Throw the keg",
     "move.verb.lift": "Lift",
     "move.verb.throw": "Throw",
+    "move.swim.refused": "No skills or rolls while swimming",
     "tip.keg.carry": "Lift a powder keg ({key:interact}), then throw it ({key:interact} or any skill): it bursts where it lands",
+    "tip.swim.water": "Deep water: you swim, slowly, and can't fight or roll until you climb out",
     "slot.no_ember": "Not enough Ember",
     "skill.blade.name": "Blade Dance",
     "skill.blade.desc": "Slash, backslash, then spin: each press chains the next hit. Attack out of a dodge for a lunging thrust. Generates Ember.",
@@ -3505,6 +3508,7 @@
     "moment.shuddering_descent.goal": {"one":"Survive the Deep Wyrm for {count} second","other":"Survive the Deep Wyrm for {count} seconds"},
     "moment.keg_toss.goal": {"one":"Blow up {count} foe with thrown kegs","other":"Blow up {count} foes with thrown kegs"},
     "moment.keg_toss.progress": {"one":"{count} of {goal} blown up","other":"{count} of {goal} blown up"},
+    "moment.drowned_aqueduct.goal": "Swim the flooded aqueduct to the waystone",
     "monster.dummy.name": "Training Dummy",
     "gallery.title": "Gallery",
     "gallery.reel.skills": "Skills",
@@ -3571,6 +3575,8 @@
     "gallery.pose.carry.desc": "A powder keg lifted over his head.",
     "gallery.pose.throw.name": "Throw",
     "gallery.pose.throw.desc": "The keg heaved at whoever stands where it lands.",
+    "gallery.pose.swim.name": "Swim",
+    "gallery.pose.swim.desc": "Across deep water, with no skills and no rolls.",
     "gallery.move.execution.name": "Execution",
     "gallery.move.execution.desc": "A wounded foe reels: {key:interact} leaps onto it, and the two bodies play one action ({code}).",
     "gallery.move.takedown.name": "Takedown",
@@ -4159,7 +4165,9 @@
     "move.prompt.throw": "A prompt over the screen's bottom, after the key or button that does it ([E] Throw the keg): the hero holds a keg of black powder over his head and can hurl it where he aims; it bursts where it lands.",
     "move.verb.lift": "The touch screen's Use button while the hero can pick up a powder keg (move.prompt.lift): a short order, on a small round button.",
     "move.verb.throw": "The touch screen's Use button while the hero holds a powder keg over his head (move.prompt.throw): a short order, on a small round button.",
+    "move.swim.refused": "A notice, in capitals, when the player presses a skill or the dodge roll while the hero swims in deep water: neither works until he climbs out. Short: it shows over the skill bar in the middle of a fight.",
     "tip.keg.carry": "A one-time tip, in capitals in the notice feed, the first time the hero stands by a powder keg (a barrel of black powder that blows up when lit) he can lift. An order: pick it up, then throw it; it bursts where it lands. {key:interact} is the key or button that does it (left out with its brackets on a touch screen); \"any skill\": pressing any of the hero's attack or skill keys throws it too.",
+    "tip.swim.water": "A one-time tip, in capitals in the notice feed, the first time the hero goes into deep water (a canal) and swims: he moves at half his speed and can use no skill and no dodge roll until he climbs out on a bank. \"You\" is the player.",
     "slot.no_ember": "A short notice, in capitals, when the player presses a skill without enough Ember to pay for it.",
     "skill.blade.name": "The Wanderer's first skill, on the main attack button: three sword cuts in a chain.",
     "skill.blade.desc": "A dodge is the hero's quick roll; a lunging thrust is a stab that carries him forward.",
@@ -6316,6 +6324,7 @@
     "moment.shuddering_descent.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Deep Wyrm is the boss of the fifteenth depth, a giant serpent that tunnels through the ground. {count} is how long the player must stay alive (30). A command to the player.",
     "moment.keg_toss.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. In the first depth the hero can lift a keg of black powder (a barrel that blows up when lit) over his head and throw it; it bursts where it lands. {count} is how many monsters the kegs he throws must kill (6). A command to the player.",
     "moment.keg_toss.progress": "In the keg toss's moment, under its clock at the top of the screen, in capitals: how many monsters the kegs the player threw have killed so far, out of how many the moment asks for. {count} is that many so far (2), {goal} how many it asks (6). Little room.",
+    "moment.drowned_aqueduct.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Drowned Aqueduct is the fourteenth depth, old water halls; here two of them stand full of deep water, and swimming is the only way across; the waystone is the glowing crystal that takes the hero down a depth. A command to the player.",
     "monster.dummy.name": "A monster's name: the straw training dummy (a post with a stuffed body and a sack head) that the Gallery's hero strikes to show off each skill. It never fights back.",
     "gallery.title": "The heading of the Gallery, drawn in big capitals at the top of its screen. The Gallery is a showcase of every animation in the game (title menu > Gallery).",
     "gallery.reel.skills": "One of the six reels (sections) of the Gallery, a tab along its top, in capitals and in a narrow space: the hero performs each of his skills on training dummies.",
@@ -6382,6 +6391,8 @@
     "gallery.pose.carry.desc": "The caption of the pose \"Carry\" (Gallery, Poses reel): what the hero (he) does in it. He holds a barrel of black powder (a keg that blows up when lit) over his head with both hands.",
     "gallery.pose.throw.name": "A pose's name in the Gallery's Poses reel, in capitals over its caption. Throwing something (the keg).",
     "gallery.pose.throw.desc": "The caption of the pose \"Throw\" (Gallery, Poses reel): what the hero (he) does in it. He hurls the powder keg he held over his head; it bursts where it lands, on the monsters there.",
+    "gallery.pose.swim.name": "A pose's name in the Gallery's Poses reel, in capitals over its caption. Swimming.",
+    "gallery.pose.swim.desc": "The caption of the pose \"Swim\" (Gallery, Poses reel): what the hero (he) does in it. He swims across deep water, where he can use no skill (no blow, no spell) and no dodge roll.",
     "gallery.move.execution.name": "A special move's name in the Gallery's Moves reel, in capitals over its caption.",
     "gallery.move.execution.desc": "The caption of the move \"Execution\" (Gallery, Moves reel). A foe that is badly hurt staggers (reels); {key:interact} is the key the player presses then (E on a keyboard): the hero leaps onto it and he and the monster play one animation together. {code} is the engine's code (an action's name and its kind), filled in as written.",
     "gallery.move.takedown.name": "A special move's name in the Gallery's Moves reel, in capitals over its caption.",
@@ -6749,6 +6760,7 @@
     "moment.shuddering_descent.goal": 60,
     "moment.keg_toss.goal": 60,
     "moment.keg_toss.progress": 28,
+    "moment.drowned_aqueduct.goal": 60,
     "gallery.title": 14,
     "gallery.reel.skills": 10,
     "gallery.reel.bestiary": 10,
@@ -6832,7 +6844,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.153.5</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.154.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -6924,7 +6936,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.153.5  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.154.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -7012,7 +7024,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.153.5', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.154.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -21195,7 +21207,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.153.5: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.154.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -21512,7 +21524,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.153.5: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.154.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -24339,6 +24351,7 @@ knob('hero', 'Getting hit', 2, 'hurtInv', 'Mercy invulnerability', .35, 0, 2, .0
 knob('hero', 'Moves', 2, 'knockHop', 'Knockdown hop', 70, 0, 85, 1, 'u/s', 'How hard a crushing blow throws you off your feet: the upward speed of the short hop before you land on your back (70 peaks under 5 units). 0 keeps you on the floor, as before the hero\'s moves.', '24-moves.js (MOV_hop), 20-hero.js (knockDown)');
 knob('hero', 'Moves', 2, 'carrySpeed', 'Carrying speed', .8, .3, 1, .01, 'x', 'How fast you walk with a powder keg over your head, as a share of your run.', '24-moves.js (MOV_lift)');
 knob('hero', 'Moves', 2, 'kegThrow', 'Keg throw range', 110, 40, 200, 5, '', 'How far you can throw a powder keg (world units; 16 = one tile). It flies to where you aim, at most this far (and never nearer than its own blast reaches you), and bursts on the first monster it meets or a wall.', '24-moves.js (MOV_landAt, MOV_fly)');
+knob('hero', 'Moves', 2, 'swimSpeed', 'Swimming speed', .5, .2, 1, .01, 'x', 'How fast you swim in deep water, as a share of your run. Afloat you cannot use skills or roll until you climb out.', '24-moves.js (MOV_swim)');
 knob('hero', 'Potions', 1, 'potionHeal', 'Potion healing', .45, .05, 1, .01, 'x', 'Share of maximum life one potion restores (0.45 = 45%). A third lands at once, the rest over 1.5 s.', '20-hero.js (drinkPotion)');
 knob('hero', 'Potions', 2, 'levelHeal', 'Level-up heal', .35, 0, 1, .01, 'x', 'Share of maximum life restored when you level up (ember always refills).', '20-hero.js (gainXp)');
 knob('hero', 'Potions', 2, 'potionCharges', 'Extra potion charges', 0, -2, 10, 1, '+', 'Potions you carry (3 to start). Refilled in town and from potion drops.', '15-stats.js (baseStats)');
@@ -25225,7 +25238,10 @@ function heroHit(h, scale, o = {}) {
  *                          G-2: hold ([ahead, up, half its width, its height] from the feet, world units: a keg in
  *                          both hands, on its sides while it is low, under it over the head; the keg is drawn
  *                          between hand('L') and hand('R')), toss (0..1 with hold: the throw, the hands swung from
- *                          overhead forward and down); and down with hurt and z over 0: thrown off its feet
+ *                          overhead forward and down); and down with hurt and z over 0: thrown off its feet.
+ *                          G-3: swim with afloat (in deep water, its surface at z 0: the body down in it or low over
+ *                          it, going by its strokes; stroke: 0..1, how hard; room: [ahead, behind], how near a bank
+ *                          is to its middle each way, undefined past 26)
  *   draw(g, ox, oy, view)  draw it with its feet at screen (ox, oy) (E.charView(view) keeps faces readable in steep views)
  *   drawSmear(r, smear)    its weapon trail this step (it may draw nothing); drawPortrait(g, x, y, size) a bust for menus
  *   kick(v)                a jolt (squash, recoil): blows, landings, swings
@@ -25273,7 +25289,8 @@ def('characters', 'wanderer', {
 /** the states a body is checked and drawn in (checkRig, tools/ed-sheet.mjs): [label, rig state, seconds to hold it, o].
  *  o, the hero's moves' rows (24-moves.js): move (the body must answer it: one of hipC, shC, head, handL, handR, and the
  *  feet where it has them, more than a unit from where it stands at idle, or in o.vs, the same state without the move),
- *  look (the head must turn, headYaw, and no hand and no tip() move with it) */
+ *  look (the head must turn, headYaw, and no hand and no tip() move with it), below (its joints may go under the floor:
+ *  it lies in water). A row whose state has swim asks for its hips at least 3 under idle's too */
 const CHAR_STATES = [
   ['idle', {}, .6], ['run', { vx: 84, run: 1 }, .6], ['dodge', { dash: true, vx: 220 }, .15], ['jump', { air: true, z: 10 }, .3],
   ['wind-up', { attack: E.move('slash', .8, 'wind') }, .2], ['strike', { attack: E.move('slash', .5, 'active') }, .2],
@@ -25286,7 +25303,9 @@ const CHAR_STATES = [
   ['balance', { balance: true, vx: 30 }, .6, { move: true, vs: { vx: 30 } }], ['out of breath', { pant: true }, .8, { move: true }],   // (not words: the states' labels)
   // G-2: knocked off its feet, a keg in its hands and thrown (not words: the states' labels)
   ['thrown', { down: 1, hurt: true, z: 8 }, .3, { move: true }], ['carry', { hold: [.5, 30, 5, 12] }, .6, { move: true }],   // (not words: the states' labels)
-  ['throw', { hold: [.5, 30, 5, 12], toss: .6 }, .3, { move: true, vs: { hold: [.5, 30, 5, 12] } }]   // (not words: the states' labels)
+  ['throw', { hold: [.5, 30, 5, 12], toss: .6 }, .3, { move: true, vs: { hold: [.5, 30, 5, 12] } }],   // (not words: the states' labels)
+  // G-3: swimming, going ahead at its stroke
+  ['swim', { swim: true, afloat: true, stroke: .6, vx: 40 }, .6, { move: true, below: true }]   // (not words: the states' labels)
 ];
 const CHAR_MOVED = ['hipC', 'shC', 'head', 'handL', 'handR'], CHAR_FEET = ['footL', 'footR'];   // (the joints a move must stir: CHAR_STATES' move rows; the feet where a body has them)
 const CHAR_VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side'];
@@ -25320,6 +25339,10 @@ function checkRig(make, o = {}) {
     for (let i = 0; i < steps; i++) { tryIt('update(' + label + ')', () => rig.update(1 / 60, s)); if (ref) tryIt('update(' + label + ')', () => ref.update(1 / 60, rs)); }
     const near = k => E.V3.len(E.V3.sub(rig.J[k], ref.J[k])) < 1;
     if (mv && mv.move && ref && ref.J && rig.J && CHAR_MOVED.every(k => fin(rig.J[k]) && fin(ref.J[k]) && near(k)) && CHAR_FEET.every(k => !(fin(rig.J[k]) && fin(ref.J[k])) || near(k))) say('move:' + label, label + ': the body stands as it does ' + (mv.vs ? 'without the move' : 'at idle') + ': a move it ignores (' + Object.keys(st).filter(k => !(mv.vs && k in mv.vs)).join(', ') + ': see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
+    if (mv && mv.move && st.swim && ref && fin(rig.J && rig.J.hipC) && fin(ref.J && ref.J.hipC)) {   // (afloat it is down in the water, not walking on it)
+      const z1 = rig.worldOffset(rig.J.hipC)[2], z0 = ref.worldOffset(ref.J.hipC)[2];
+      if (z1 > z0 - 3) say('sunk:' + label, label + ': its hips are at ' + z1.toFixed(1) + ', standing at ' + z0.toFixed(1) + ': in deep water they sink 3 at least (swim, afloat: see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
+    }
     if (mv && mv.look && !(Math.abs(rig.headYaw || 0) >= .3)) say('look:' + label, label + ': the head does not turn (headYaw ' + (+(rig.headYaw || 0)).toFixed(2) + ' for a lookAt of ' + JSON.stringify(st.lookAt) + ': see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
     if (mv && mv.look && ref && ref.J && rig.J) for (const [name, fn] of [['hand(\'L\')', b => b.hand('L')], ['hand(\'R\')', b => b.hand('R')], ['tip()', b => b.tip()]]) {   // (not words: the rig's methods, named in checkRig's report)
       const a = tryIt(name, () => fn(rig)), b = tryIt(name, () => fn(ref)), d = fin(a) && fin(b) ? E.V3.len(E.V3.sub(a, b)) : 0;
@@ -25328,11 +25351,11 @@ function checkRig(make, o = {}) {
     for (const k in rig.J) if (rig.J[k] && !fin(rig.J[k])) say('nan:' + label + k, label + ': J.' + k + ' is not a number');   // (not words: checkRig's report, for a character's maker)
     if (Math.abs(E.angDiff(rig.facing || 0, facing)) > .01) say('face:' + label, label + ': facing does not follow s.facing (' + (rig.facing || 0).toFixed(2) + ' for ' + facing + ')');   // (not words: checkRig's report, for a character's maker)
     if (rig.x !== 0 || rig.y !== 0) say('pos:' + label, label + ': x, y do not follow s.x, s.y');
-    const reach = 70 * (rig.o.size || 1);
+    const reach = 70 * (rig.o.size || 1), floor = mv && mv.below ? -40 : -12;   // (below: lying in water)
     for (const [name, fn] of [['hand(\'L\')', () => rig.hand('L')], ['hand(\'R\')', () => rig.hand('R')], ['head()', () => rig.head()], ['tip()', () => rig.tip()]]) {   // (not words: the rig's methods, named in checkRig's report)
       const p = tryIt(label + ': ' + name, fn); if (p === undefined) continue;
       if (!fin(p)) say('pt:' + label + name, label + ': ' + name + ' is not a world point [x, y, z]');   // (not words: checkRig's report, for a character's maker)
-      else if (Math.hypot(p[0], p[1]) > reach || p[2] < -12 || p[2] > reach) say('far:' + label + name, label + ': ' + name + ' is ' + Math.round(Math.hypot(p[0], p[1], p[2])) + ' units from its feet (a world point, not a local one?)');   // (not words: checkRig's report, for a character's maker)
+      else if (Math.hypot(p[0], p[1]) > reach || p[2] < floor || p[2] > reach) say('far:' + label + name, label + ': ' + name + ' is ' + Math.round(Math.hypot(p[0], p[1], p[2])) + ' units from its feet (a world point, not a local one?)');   // (not words: checkRig's report, for a character's maker)
     }
     tryIt('kick', () => { rig.kick(3); rig.update(1 / 60, s); });
     for (const k of CHAR_JOINTS) if (rig.J[k] && !fin(rig.J[k])) say('kick:' + k, 'after kick(): J.' + k + ' is not a number');   // (not words: checkRig's report, for a character's maker)
@@ -25609,7 +25632,8 @@ function updateHero(h, dt, o = {}) {
     h.deadT += dt;
     if (h.deathZ) game.setZoom(h.deathZ * (1 + .3 * E.ease.outCubic(Math.min(1, h.deadT / 1.3))));   // the camera leans in on the fall (a new world entry resets the zoom)
     if (h.z > 0) { h.vz -= 520 * TUNE.gravity * dt; h.z = Math.max(0, h.z + h.vz * dt); if (!h.z) { h.vz = 0; P.dust(h.x, h.y, 0, 6, { speed: 40 }); sfx('thud', { vol: .5 }); } }
-    h.rig.update(dt, h.rigState = { x: h.x, y: h.y, z: h.z, facing: h.facing, pose: h.z > 1 ? null : 'die', air: h.z > 1, hurt: h.z > 1, expr: 'wince' }); return;
+    const w = MOV_drowned(h);   // (slain in deep water he lies in it: 24-moves.js)
+    h.rig.update(w ? dt * w.k : dt, h.rigState = Object.assign({ x: h.x, y: h.y, z: h.z, facing: h.facing, pose: h.z > 1 ? null : 'die', air: h.z > 1, hurt: h.z > 1, expr: 'wince' }, w && w.rig)); return;
   }
   // regeneration, heal over time (potions)
   const s = h.stats;
@@ -25677,7 +25701,7 @@ function updateHero(h, dt, o = {}) {
   h.x += h.vx * dt * (sp || 0); h.y += h.vy * dt * (sp || 0);
   if (h.drift) { h.x += h.drift[0] * dt; h.y += h.drift[1] * dt; }
   h.traction = undefined; h.speedK = undefined; h.drift = null;   // mechanics set these every step (ice, mud, wind)
-  const bx = h.x, by = h.y; collideUnit(h);
+  const bx = h.x, by = h.y; if (!(act && act.collide === false)) collideUnit(h, MOV_wet(ED.L));   // (an action that owns his place, collide: false, is never pushed; deep water is open to him: 24-moves.js)
   // a wall or a solid thing pushed him back: drop the part of his velocity that points into it, so running into a wall
   // stands him still (no sprint in place, no footsteps) and running along one slides him with a walking gait
   const cx = h.x - bx, cy = h.y - by, cl = Math.hypot(cx, cy);
@@ -25702,16 +25726,17 @@ function updateHero(h, dt, o = {}) {
   if (h.dodgeT <= 0 && h.potionT > 0) heroDrinkPose(h, 1 - h.potionT / .8);
   if (!(sp === 0 && h.st.freeze)) heroWoundPose(h, dt, rs.pose || h.hurtT > 0 ? 0 : low);   // (a pose or a flinch has the hand; frozen solid, the rig keeps last step's joints and nothing may be added twice)
   // footsteps on the gait: one soft step each time a foot comes down
-  const ph = Math.floor(h.rig.phase / Math.PI); if (ph !== h.stepPh) { h.stepPh = ph; if (Math.hypot(h.vx, h.vy) > 30 && h.z < 1) sfx('step', { vol: .35 }); }
-  if (MOV_capeFree(h, rs, dt) && h.dodgeT <= 0 && !(act && act.rig && act.rig.attack && act.rig.attack.phase === 'active')) settleCape(h.rig, dt, h.hurtT > 0 ? 1 : clamp(1 - Math.hypot(h.vx, h.vy) / 60, 0, 1));   // (not while a move's pose bends him: 24-moves.js)
+  const ph = Math.floor(h.rig.phase / Math.PI); if (ph !== h.stepPh) { h.stepPh = ph; if (Math.hypot(h.vx, h.vy) > 30 && h.z < 1 && !(act && act.quiet)) sfx('step', { vol: .35 }); }   // (none afloat: quiet, 24-moves.js)
+  if (MOV_capeFree(h, rs, dt, h.rig) && h.dodgeT <= 0 && !(act && act.rig && act.rig.attack && act.rig.attack.phase === 'active')) settleCape(h.rig, dt, h.hurtT > 0 ? 1 : clamp(1 - Math.hypot(h.vx, h.vy) / 60, 0, 1));   // (not while a move's pose bends him; afloat it lies along his back: 24-moves.js)
 }
 /** push a unit out of walls and solid things (braziers, pylons, kegs). A unit that is knocked back, airborne or
- *  flying may cross blocked floor (pits, deep water): that is how monsters get knocked into chasms */
+ *  flying may cross blocked floor (pits, deep water): that is how monsters get knocked into chasms. map: the map as it
+ *  meets it (the hero's, its deep water open to him: 24-moves.js MOV_wet); the level's without */
 const _probe = { x: 0, y: 0, r: 0, z: 0, step: 2 };
-function collideUnit(u) {
+function collideUnit(u, map) {
   const L0 = ED.L; if (!L0 || !L0.map) return;
   if (u.team === 'foe' && (u.kbT > 0 || u.air || u.canFly || u.z > 2)) { _probe.x = u.x; _probe.y = u.y; _probe.r = u.r; _probe.z = Math.max(u.z || 0, 4.5); L0.map.collide(_probe); u.x = _probe.x; u.y = _probe.y; }
-  else L0.map.collide(u);
+  else (map || L0.map).collide(u);
   if (L0.things) for (const t of L0.things) if (t.solid && !t.dead) { const dx = u.x - t.x, dy = u.y - t.y, d = Math.hypot(dx, dy), m = u.r + t.r; if (d < m && d > .001) { u.x = t.x + dx / d * m; u.y = t.y + dy / d * m; } }
 }
 /** after a spin, lunge or knockback the cape keeps its swing: draw it back toward hanging (from the stress test) */
@@ -25779,8 +25804,8 @@ function actGhost(h, dodging) {
 }
 function drawHero(h, r) {
   if (!h.rig) return;
-  const t = game.time, view = r.view;
-  if (!h.dead) r.shadow(h.x, h.y, 5.5, .55, undefined, ED.L && ED.L.map ? ED.L.map.groundAt(h.x, h.y, h.r, h.z) : 0);
+  const t = game.time, view = r.view, flat = !!(h.act ? h.act.noShadow : h.rigState && h.rigState.swim);   // (flat: no shadow under him, lying in deep water: 24-moves.js, and the gallery's swim)
+  if (!h.dead && !flat) r.shadow(h.x, h.y, 5.5, .55, undefined, ED.L && ED.L.map ? ED.L.map.groundAt(h.x, h.y, h.r, h.z) : 0);
   const ghost = h.dodgeT > 0 && t - h.lastGhost > .04; if (ghost) h.lastGhost = t;
   const tint = statusTint(h), fl = h.flash > 0 ? ['#ffe6d8', .3] : tint;
   r.actor(h.x, h.y, h.z, (g, ox, oy) => { h.rig.draw(g, ox, oy, view); drawFlask(h, g, ox, oy, view); if (h.drawExtra) h.drawExtra(g, ox, oy, view); },
@@ -25788,7 +25813,7 @@ function drawHero(h, r) {
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);
   if (h.act && h.act.draw) h.act.draw(r);
   // his own light: h.lightR / h.lightI let mechanics (the dark) and gear change it
-  if (r.gpu) { L.add(h.x, h.y, 18, h.lightR || 84, h.lightI === undefined ? .6 : h.lightI * .7, { color: '#c9c2ec' }); L.caster(h.x, h.y, 3.2, 24); } else L.add(h.x, h.y, 10, h.lightR || 92, h.lightI === undefined ? .85 : h.lightI, { color: '#fff0d8' });
+  if (r.gpu) { L.add(h.x, h.y, 18, h.lightR || 84, h.lightI === undefined ? .6 : h.lightI * .7, { color: '#c9c2ec' }); if (!flat) L.caster(h.x, h.y, 3.2, 24); } else L.add(h.x, h.y, 10, h.lightR || 92, h.lightI === undefined ? .85 : h.lightI, { color: '#fff0d8' });
 }
 
 /* Codex is a separate procedural rig, not a Humanoid skin. Local coordinates: forward, right, up.
@@ -25974,7 +25999,7 @@ class CodexRig {
 		// an action, a roll or a blow empties them at once (a skill leaves from the hands: D174)
 		const lv =
 				this.lv ||
-				(this.lv = { stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0 }),
+				(this.lv = { stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0, swim: 0 }),
 			busy = !!(st || s.codexPose || s.codexStroke || s.dash || s.hurt || s.down || s.pose === "cast");
 		for (const [k, on, rate] of [
 			["stretch", clamp(+s.stretch || 0, 0, 1), 6],
@@ -25984,11 +26009,13 @@ class CodexRig {
 			["teeter", s.teeter ? 1 : 0, 7],
 			["balance", s.balance ? 1 : 0, 6],
 			["pant", s.pant ? 1 : 0, 4],
+			["swim", s.swim ? 1 : 0, 5],
 		])
 			lv[k] = approach(lv[k], on, dt * (busy && on < lv[k] ? 30 : rate));
 		// the drop it teeters at (1 ahead, -1 behind) turns over smoothly, and its wheeling with it
 		if (s.teeter) this.lvDrop = approach(this.lvDrop || 1, s.teeter < 0 ? -1 : 1, dt * 6);
 		this.lvWheel = (this.lvWheel || 0) + dt * 9 * (this.lvDrop || 1);
+		this.swimPh = (this.swimPh || 0) + dt * (2.4 + 6 * clamp(+s.stroke || 0, 0, 1)); // (the paddling's clock)
 		const hover0 = (4 + Math.sin(t * 2.8) * 0.7 + this.run * 1.2 + this.recoil) * (1 - this.fall); // (the hands float on it: without the moves)
 		this.hover = hover0 * (1 - 0.85 * lv.sit);
 
@@ -26347,6 +26374,29 @@ class CodexRig {
 			P.mask = [P.mask[0] + 1.6 * dz, P.mask[1], P.mask[2] - 0.5 * w - 2.4 * dz];
 			P.nod += (0.1 + (0.42 + 0.06 * Math.sin(t * 1.3)) * dz) * w;
 		}
+		if (lv.swim > 0) {
+			// deep water (24-moves.js): it skims low over it, nose down, the covers half shut on the pages to keep them dry,
+			// the mask held up to see ahead; the gauntlets paddle in turn (reaching out ahead over the water, then drawn back
+			// through its surface) and the leaves are drawn out behind
+			const w = lv.swim,
+				a = this.swimPh,
+				reach = (p) => [5 + 6.5 * Math.cos(p), 3.2 + 3.6 * Math.sin(p)],
+				[fl, zl] = reach(a),
+				[fr, zr] = reach(a + Math.PI),
+				sunk = (k, to) => (mv[k] = E.V3.sub(codexMix(E.V3.add(P[k], mv[k]), to, w), P[k]));
+			sunk("L", [fl, -9.5, zl]);
+			sunk("R", [fr, 9.5, zr]);
+			sunk("q", [0.95, 0.25, 0.15]);
+			P.palm = codexMix(P.palm, [0.8, 0, -0.6], w);
+			P.gripL = lerp(P.gripL, 0.15, w);
+			P.pitch = lerp(P.pitch, 0.66 + 0.04 * Math.sin(t * 2.6), w);
+			P.roll += 0.08 * Math.sin(a) * w;
+			P.shut = lerp(P.shut, 0.42, w);
+			P.nod = lerp(P.nod, -0.35, w);
+			P.leaf -= 3.5 * w;
+			P.leafZ -= 1 * w;
+			P.haloTilt = lerp(P.haloTilt, 0.25, w);
+		}
 		// a keg (24-moves.js: hold, then toss): the gauntlets raised under it, the covers lying flat; low, they hold its
 		// sides and the folio dips to it; the heave flings both forward and down (the hands it is drawn at). The grip is laid
 		// over where the springs carry the hands (keg: blended in after them, so a flinch never shakes it loose), the quill
@@ -26422,7 +26472,7 @@ class CodexRig {
 		const ground = 4.2; // the folio's centre when it lies on its back
 		B.z = this.spring(
 			"z",
-			lerp(lerp(16 + this.hover + (P.lift + mv.lift), 8.6, lv.sit), ground, fallen),
+			lerp(lerp(lerp(16 + this.hover + (P.lift + mv.lift), 8.6, lv.sit), 9.6 + 0.6 * Math.sin(t * 2.2), lv.swim), ground, fallen),
 			14,
 			down ? 0.4 : 0.75,
 		);
@@ -26459,7 +26509,7 @@ class CodexRig {
 		this.leafR = this.spring("leaf", 12 + this.flare * 6 + P.leaf, 9, 0.55);
 		this.leafA += this.spring("leafSpin", P.leafSpin, 7, 1) * dt;
 		this.leafZ = this.spring("leafZ", P.leafZ, 8, 0.7);
-		this.leafBack = this.spring("leafBack", g * 3, 5, 0.8);
+		this.leafBack = this.spring("leafBack", g * 3 + 7 * lv.swim, 5, 0.8);
 		this.leafDown = this.spring("leafDown", fallen > 0.6 ? 1 : 0, 3.2, 1); // the leaves flutter down last
 		this.J = {
 			hipC: this._place(this._book([0, 0, -7])),
@@ -27088,8 +27138,9 @@ class DanRig {
     this.C = { metal: DAN_COL.bone, metalDk: '#8f8472', hilt: DAN_COL.vein, chitin: DAN_COL.chitin };
     this.t = Math.random() * 10; this.phase = 0; this.facing = 0; this.spin = 0; this.x = this.y = this.z = 0;
     this.W = { run: 0, low: 0, fall: 0, die: 0, rear: 0, cheer: 0, hatch: 0, guard: 0, wave: 0, hurt: 0, air: 0, impale: 0, whirl: 0, drink: 0, wound: 0, ready: 0, both: 0, cutR: 0, cutL: 0, stab: 0,
-      stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0, hold: 0, toss: 0 };   // (the last row: the hero's moves, 24-moves.js)
+      stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0, hold: 0, toss: 0, swim: 0 };   // (the last row: the hero's moves, 24-moves.js)
     this.drop = 1; this.wheel = 0; this.lookY = this.lookVY = this.lookP = this.lookVP = 0; this.headYaw = 0;   // (the drop it teeters at and its scythes' wheeling; its head's turn to a lookAt, eased)
+    this.swimPh = 0; this.swimBk = 0;   // (its swimming: the legs' and the tail's clock, and how far it lies back from a bank ahead)
     this.hold = [8, 0, 5, 12]; this.tossP = 0;   // (a keg in its arms: the last hold it was given, [ahead, up, half width, height], and how far through the heave)
     this.swR = this.swL = this.vR = this.vL = 0; this.recoil = 0; this.ripe = 0;
     this.turn = 0; this.rise = 0; this.spinV = 0; this.flinch = 1; this.own = null; this.ownT = 0; this.lastF = null; this.lastZ = 0; this.wasHurt = false;
@@ -27131,7 +27182,7 @@ class DanRig {
     // empties them at once (a skill leaves from the scythes: D174). The drop it teeters at turns over smoothly
     const busy = !!(st || hw || s.dash || s.hurt || s.down || s.pose === 'cast'), mv = (k, to, up, down) => ease(k, to, up, busy ? 30 : down);
     mv('stretch', clamp(+s.stretch || 0, 0, 1), 6, 6); mv('tap', s.tap ? 1 : 0, 6, 6); mv('sit', s.sit ? 1 : 0, 2.2, 3); mv('doze', s.sit && s.doze ? 1 : 0, 1.2, 3);
-    mv('teeter', s.teeter ? 1 : 0, 7, 6); mv('balance', s.balance ? 1 : 0, 6, 6); mv('pant', s.pant ? 1 : 0, 4, 4);
+    mv('teeter', s.teeter ? 1 : 0, 7, 6); mv('balance', s.balance ? 1 : 0, 6, 6); mv('pant', s.pant ? 1 : 0, 4, 4); mv('swim', s.swim ? 1 : 0, 6, 6);
     if (s.teeter) this.drop = approach(this.drop, s.teeter < 0 ? -1 : 1, dt * 6);
     // a keg in its arms (24-moves.js: hold, then toss): carried on the crossed flats of its scythes over its crown, and
     // heaved with both arms; kept to the last hold given as it eases out, emptied at once by an action once it is gone
@@ -27141,6 +27192,10 @@ class DanRig {
     mv('hold', s.hold && s.hold.length ? 1 : 0, 14, 9); mv('toss', s.toss > 0 ? 1 : 0, W.hold > .95 ? 60 : 20, 7);
     if (s.hold && s.hold.length) this.hold = s.hold; if (s.toss > 0) this.tossP = +s.toss;
     this.wheel += dt * 8 * this.drop;
+    // afloat (swim): the clock of its strokes, and clear of a bank near it (room: its snout first, then its feet), as the
+    // Humanoid lies (engine section 17g)
+    this.swimPh += dt * (3 + 7 * clamp(+s.stroke || 0, 0, 1));
+    { const R = s.swim && s.room, nA = R && R[0] !== undefined ? 15 - R[0] : -99, nB = R && R[1] !== undefined ? 12 - R[1] : -99; this.swimBk = approach(this.swimBk, nA > 0 ? -nA : nB > 0 ? Math.min(nB, -nA) : 0, dt * 60); }
     // its head turns to a lookAt and eases back, on a spring with no overshoot (the Humanoid's way: section 11b)
     { const k = 13, e = Math.exp(-k * dt), turn = (x, v, to) => { const d = x - to, c = v + k * d; return [to + (d + c * dt) * e, (v - c * k * dt) * e]; };
       [this.lookY, this.lookVY] = turn(this.lookY, this.lookVY, MOV_lookYaw(this, s)); [this.lookP, this.lookVP] = turn(this.lookP, this.lookVP, MOV_lookPitch(this, s)); }
@@ -27188,23 +27243,23 @@ class DanRig {
     const st = W.stretch * live, sit = W.sit * live, dz = W.doze * sit, te = W.teeter * live, ba = W.balance * live, pa = W.pant * live, tap = W.tap * live, drop = this.drop, heave = Math.sin(t * 6) * pa;   // (the hero's moves)
     // a keg (hold, toss): over its crown once it is up (ov), bent down to it while it is low (bend), the heave's swing (tw2)
     const kh = this.hold, kup = kh[1] / (((this.hero && this.hero.head) || 34) + 4), ov = clamp((kup - .55) / .2, 0, 1), hold = W.hold * live, bend = hold * (1 - ov) * clamp(1 - (kh[1] + kh[3] * .5) / 20, 0, 1);
-    const tp = this.tossP, te2 = 1 - (1 - tp) * (1 - tp), toss = W.toss * live, tw2 = Math.sin(Math.min(1, te2 * 1.15) * Math.PI * .5) * toss;
-    const calm = stand * (1 - clamp(rear + Math.abs(drive) + low + W.guard + W.hurt + W.drink + air + hatch + whirl + st + sit + te + ba + pa + hold, 0, 1));
+    const tp = this.tossP, te2 = 1 - (1 - tp) * (1 - tp), toss = W.toss * live, swim = W.swim * live, kick = this.swimPh, tw2 = Math.sin(Math.min(1, te2 * 1.15) * Math.PI * .5) * toss;
+    const calm = stand * (1 - clamp(rear + Math.abs(drive) + low + W.guard + W.hurt + W.drink + air + hatch + whirl + st + sit + te + ba + pa + hold + swim, 0, 1));
     // the shoulders turn about the spine: into a cut, against the stride, away from a blow (+ brings the right one forward)
     const tw = ((sR - sL) * .5 * (1 - whirl) + Math.sin(ph) * .2 * run + Math.sin(t * .6) * .06 * calm + W.hurt * .32 * this.flinch) * live;
     const hipZ0 = (13 - 5 * low + 1.5 * rear + bob + breath * .4 - W.hurt * .8 - W.wound * 1.2 + this.recoil * .4 - .7 * Math.max(0, drive) + .5 * Math.max(0, -drive) - .8 * whirl - 1.6 * hatch + st + 1.2 * te - 1.4 * pa + .5 * heave - 5.5 * bend + .6 * hold * ov - 1.2 * tw2) * live + 4.2 * fall;
-    const hipZ = lerp(hipZ0, 5.2 + breath * .3 - .5 * dz, sit);   // sitting: down on its hocks
+    const hipZ = lerp(lerp(hipZ0, 5.2 + breath * .3 - .5 * dz, sit), 1.4 + .5 * Math.sin(t * 2.6), swim);   // sitting: down on its hocks; afloat: flat on the water, half in it
     const J = {};
-    J.hipC = [-1 - low + .8 * drive + 1.4 * W.impale * live - 1.5 * sit - 1.5 * drop * te, (Math.sin(ph) * .45 * run + Math.sin(t * .6 + 1) * .35 * calm + shake * .3 * hatch + Math.sin(t * 6) * .8 * te) * live, hipZ];
+    J.hipC = [-1 - low + .8 * drive + 1.4 * W.impale * live - 1.5 * sit - 1.5 * drop * te + (this.swimBk - 1) * swim, (Math.sin(ph) * .45 * run + Math.sin(t * .6 + 1) * .35 * calm + shake * .3 * hatch + Math.sin(t * 6) * .8 * te) * live, hipZ];
     // the spine: a fixed length from the hips, tilted forward in the stalk, flat when low, upright when it rears, thrown
     // back in the roar and over its blades when it impales
-    const tilt = ((lerp(29 + 9 * run + 40 * low - 27 * rear - 9 * roar - 10 * W.hurt + 9 * W.wound + 8 * W.drink + 7 * drive + 30 * W.impale + air * (16 - 24 * down) + 10 * hatch + shake * 1.1 - 30 * st - 22 * te + 6 * Math.sin(t * 7) * te + 15 * pa + 42 * bend - 14 * hold * ov * (1 - tw2) + 34 * tw2, 6 + 10 * dz, sit)) * live + 84 * fall) * E.DEG;   // (the heave's lean follows its swing, not its weight)   // fallen: flat on the floor; sitting: its chest up
+    const tilt = ((lerp(lerp(29 + 9 * run + 40 * low - 27 * rear - 9 * roar - 10 * W.hurt + 9 * W.wound + 8 * W.drink + 7 * drive + 30 * W.impale + air * (16 - 24 * down) + 10 * hatch + shake * 1.1 - 30 * st - 22 * te + 6 * Math.sin(t * 7) * te + 15 * pa + 42 * bend - 14 * hold * ov * (1 - tw2) + 34 * tw2, 6 + 10 * dz, sit), 72, swim)) * live + 84 * fall) * E.DEG;   // (the heave's lean follows its swing, not its weight)   // fallen: flat on the floor; sitting: its chest up
     J.shC = [J.hipC[0] + 9.4 * Math.sin(tilt), -J.hipC[1] * .4, hipZ + 9.4 * Math.cos(tilt) + breath * .5 + .35 * heave];
-    const pitch = (-.35 * low + .55 * rear * lerp(.6, 1, W.cheer) + .3 * roar + .45 * W.hurt - .5 * W.drink - .25 * W.wound - .2 * Math.max(0, drive) + .15 * Math.max(0, -drive) - .4 * W.impale + air * (.3 - .55 * down) + .45 * st + .1 * tap - .7 * dz - .5 * pa + this.lookP) * live - .55 * fall;   // the head's tilt (up is +)
+    const pitch = (-.35 * low + .55 * rear * lerp(.6, 1, W.cheer) + .3 * roar + .45 * W.hurt - .5 * W.drink - .25 * W.wound - .2 * Math.max(0, drive) + .15 * Math.max(0, -drive) - .4 * W.impale + air * (.3 - .55 * down) + .45 * st + .1 * tap - .7 * dz - .5 * pa + .25 * swim + this.lookP) * live - .55 * fall;   // the head's tilt (up is +)
     // the head turns into a turn before the body has finished it, and looks about when it stands idle
     const yaw = (clamp(this.turn * .05, -.5, .5) + Math.sin(t * .45 + 2) * Math.sin(t * .17) * .3 * calm + this.lookY) * live + .5 * W.die * fall;
     this.headYaw = yaw;   // (where its head is turned now: the BODY CONTRACT's headYaw)
-    J.neck = V.add(J.shC, [2.2, 0, 2]);
+    J.neck = V.add(J.shC, [2.2, 0, 2 + 2 * swim]);   // (afloat its head and crown held up out of the water)
     const hd = [Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch)], up = [-Math.sin(pitch) * Math.cos(yaw), -Math.sin(pitch) * Math.sin(yaw), Math.cos(pitch)];
     J.head = V.add(J.neck, [2.6 * hd[0] + 1.2 * low, 2.6 * hd[1], 2.2 + 2.6 * hd[2] - 1.2 * low + shake * .25 - 1.8 * dz]);
     J.snout = V.add(J.head, V.add(V.mul(hd, 4.6), V.mul(up, -1.1)));
@@ -27218,8 +27273,10 @@ class DanRig {
       const hip = [J.hipC[0] - sd * 3.2 * Math.sin(tw * .3), J.hipC[1] + sd * 3.2, J.hipC[2]];
       foot = V.lerp(foot, [lerp(-5.5, 3.5, down), sd * lerp(3, 4.2, down), hipZ - lerp(10.5, 7.5, down)], air);
       foot = V.lerp(foot, [J.hipC[0] - 1.5 - sd * 1.6 * W.die, sd * (8 - (sd < 0 ? 2.5 * W.die : 0)), 0], fall);   // splayed when it falls (dead, one leg drawn in)
-      const ma = (33 + 22 * low + 12 * run * Math.sin(p) - 8 * rear - 6 * W.impale + 54 * sit) * E.DEG, hockT = V.add(foot, [-5.5 * Math.sin(ma), sd * .2, 5.5 * Math.cos(ma)]);   // the long foot bone: one length, flatter when it crouches or reaches, upright as it pushes off
-      const [knee, hock] = E.ik3(hip, hockT, 6.8, 6.4, [1 - .7 * fall, sd * (.25 + fall), .3 - .25 * fall]);   // (fallen, the knees splay out to the sides instead of standing over its back)
+      const beat = Math.sin(kick + (sd > 0 ? Math.PI : 0));
+      foot = V.lerp(foot, [J.hipC[0] - 14.5 + 1.8 * beat, sd * 3.8, -2.6 + 1.5 * beat], swim);   // afloat: trailing under the water, kicking in turn
+      const ma = lerp(33 + 22 * low + 12 * run * Math.sin(p) - 8 * rear - 6 * W.impale + 54 * sit, -76 + 12 * beat, swim) * E.DEG, hockT = V.add(foot, [-5.5 * Math.sin(ma), sd * .2, 5.5 * Math.cos(ma)]);   // the long foot bone: one length, flatter when it crouches or reaches, upright as it pushes off
+      const [knee, hock] = E.ik3(hip, hockT, 6.8, 6.4, [1 - .7 * fall - swim, sd * (.25 + fall + .5 * swim), .3 - .25 * fall - 1.3 * swim]);   // (fallen, the knees splay out to the sides instead of standing over its back)
       J['hip' + k] = hip; J['knee' + k] = knee; J['hock' + k] = hock; J['foot' + k] = V.add(hock, V.sub(foot, hockT));
     }
     // arms: the wrist (where the scythe grows) goes where the poses blend it, the elbow is solved by IK so the arm keeps
@@ -27252,6 +27309,7 @@ class DanRig {
       { const a = this.wheel + (sd > 0 ? 0 : 2.5); pose([1 + 3 * Math.cos(a), 8, 3 + 3 * Math.sin(a)], 30 + 25 * Math.sin(a), 70, te); }   // at a drop: spread, wheeling
       pose([3, 3.2, -8.5], -80, 12, pa);                                 // out of breath: hanging, the tips near the floor
       pose([5.5, 3.6, -7.5], -70, 12, sit);                              // sitting: rested on the floor before it
+      pose([5 + .8 * Math.sin(kick + (sd > 0 ? Math.PI : 0)), 4.2, 1.6], -14, 163, swim);   // afloat: folded, mantis-wise, the wrists up by the jaw, the blades back along its flanks
       // a keg: low, the wrists at its sides, the blades down along them; up, the forearms raised and the blades crossed
       // flat over the crown under it; the heave flings both forward and down (24-moves.js; the hands it is drawn at)
       const fromSh = p => [p[0] - sh[0], sd * (p[1] - sh[1]), p[2] - sh[2]];   // (a point of the frame's own, from its feet: as pose() takes it)
@@ -27285,8 +27343,8 @@ class DanRig {
     const sway = (1 + run) * live, root = V.add(J.hipC, [-3, 0, -.5]), drag = clamp(this.turn * .07 + this.spinV * .05, -1.1, 1.1) * live;
     J.tail0 = root;
     for (let i = 1; i <= 5; i++) {
-      const lat = Math.sin(t * 1.9 - i * .7 + ph * .5) * .38 * i * sway + drag * i * i * .2 - tw * i * .5 + Math.sin(t * 9 - i * .8) * i * .6 * te + .42 * i * i * sit, drop = i * (1.9 - .9 * low - .2 * rear - 1.5 * W.impale * live - .5 * roar - .7 * air * (1 - down));   // (seated, curled round to one side; at a drop, lashing)
-      const p = [root[0] - i * (3.1 + .5 * low) * (1 - .3 * sit), root[1] + lat, Math.max(1, root[2] - drop)];
+      const lat = Math.sin(t * 1.9 - i * .7 + ph * .5) * .38 * i * sway + drag * i * i * .2 - tw * i * .5 + Math.sin(t * 9 - i * .8) * i * .6 * te + .42 * i * i * sit + Math.sin(kick * .8 - i * .9) * i * .95 * swim, drop = i * (1.9 - .9 * low - .2 * rear - 1.5 * W.impale * live - .5 * roar - .7 * air * (1 - down));   // (seated, curled round to one side; at a drop, lashing; afloat, sculling)
+      const p = [root[0] - i * (3.1 + .5 * low) * (1 - .3 * sit), root[1] + lat, lerp(Math.max(1, root[2] - drop), root[2] - .3 - i * .7, swim)];
       J['tail' + i] = p;
     }
     if (fall > 0) for (const k in J) if (!/^dir|^bladeDir/.test(k) && J[k][2] < 0) J[k] = [J[k][0], J[k][1], 0];   // nothing sinks into the floor
@@ -27298,7 +27356,8 @@ class DanRig {
     this.lastView = view;   // (rigScreen and held items project with it)
     const V = E.V3, S = p => { const w = this.worldOffset(p), s = view.p(w[0], w[1], w[2]); return [ox + s[0], oy + s[1], view.depth(w[0], w[1], w[2])]; };
     const C = DAN_COL, ch = E.tones(C.chitin), un = E.tones(C.under), pl = E.tones(C.plate), bn = E.tones(C.bone), hn = E.tones(C.horn), vn = E.tones(C.vein), LN = C.line, parts = [];
-    const add = (d, f) => parts.push({ d, f });
+    const add = (d, f, u) => parts.push({ d, f, u });   // (u: under the water it swims in, its middle at least)
+    const wet = this.W.swim > .5, sunk = (a, b) => wet && a[2] + b[2] < -.8;
     const W1 = Math.max(1, Math.round(k * .8)), O = Math.max(1, Math.round(k * .5));   // a line's width, and the contour's: 1 px at game scale
     const dim = T => ({ base: T.sh, lt: T.base, sh: T.deep, deep: T.deep, hi: T.lt });   // a tone down: the far side, and what sits under something
     // a limb: a tapered quad between two points with round ends. A contour in its own deepest tone goes down first, a
@@ -27307,13 +27366,13 @@ class DanRig {
     const cap = (a, b, ra, rb, T, o = {}) => {
       const A = S(a), B = S(b), dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, r0 = ra * k, r1 = rb * k, d = o.d === undefined ? (A[2] + B[2]) / 2 + (o.bias || 0) : o.d;
       const quad = (f0, f1, e = 0) => [[A[0] + nx * (r0 * f0 + e), A[1] + ny * (r0 * f0 + e)], [B[0] + nx * (r1 * f0 + e), B[1] + ny * (r1 * f0 + e)], [B[0] + nx * (r1 * f1 - e), B[1] + ny * (r1 * f1 - e)], [A[0] + nx * (r0 * f1 - e), A[1] + ny * (r0 * f1 - e)]];
-      if (o.line !== false) add(o.under === undefined ? d - .02 : o.under, () => { const c = o.line || T.deep; px.poly(g, quad(1, -1, O), c); px.disc(g, A[0], A[1], r0 + O, c); px.disc(g, B[0], B[1], r1 + O, c); });
+      if (o.line !== false) add(o.under === undefined ? d - .02 : o.under, () => { const c = o.line || T.deep; px.poly(g, quad(1, -1, O), c); px.disc(g, A[0], A[1], r0 + O, c); px.disc(g, B[0], B[1], r1 + O, c); }, o.u || sunk(a, b));
       add(d, () => {
         px.poly(g, quad(1, -1), T.base); px.disc(g, A[0], A[1], r0, T.base); px.disc(g, B[0], B[1], r1, T.base);
         const lu = nx * -.4 - ny > 0 ? 1 : -1;   // the side the light falls on
         if (o.shade !== false) { if (Math.min(r0, r1) >= 2.2) px.poly(g, quad(-lu * .15, -lu), T.sh); else px.line(g, A[0] - nx * r0 * .75 * lu, A[1] - ny * r0 * .75 * lu, B[0] - nx * r1 * .75 * lu, B[1] - ny * r1 * .75 * lu, T.sh); }
         if (o.lit !== false && l > 2) px.line(g, A[0] + nx * r0 * .6 * lu, A[1] + ny * r0 * .6 * lu, B[0] + nx * r1 * .6 * lu, B[1] + ny * r1 * .6 * lu, T.lt);
-      });
+      }, o.u || sunk(a, b));
     };
     // a spike: a triangle from two base points to a tip, contoured, a lit edge
     const spike = (a, b, tip, T, d) => {
@@ -27331,14 +27390,14 @@ class DanRig {
     // legs: the thigh under its plate, the shin, the long foot bone and three talons
     for (const sd of [-1, 1]) {
       const K = sd < 0 ? 'L' : 'R', T = tone(sd), U = dim(T), hip = J['hip' + K], kn = J['knee' + K], hk = J['hock' + K], ft = J['foot' + K];
-      cap(hip, kn, 2.3, 1.6, T); cap(kn, hk, 1.5, 1.05, U); cap(hk, ft, 1, .8, U);
-      cap(V.lerp(hip, kn, .1), V.lerp(hip, kn, .62), 1.5, 1.05, tone(sd, pl), { line: false, bias: .02 });   // the thigh's plate
+      cap(hip, kn, 2.3, 1.6, T, { u: wet }); cap(kn, hk, 1.5, 1.05, U, { u: wet }); cap(hk, ft, 1, .8, U, { u: wet });   // (afloat, the legs under the water)
+      cap(V.lerp(hip, kn, .1), V.lerp(hip, kn, .62), 1.5, 1.05, tone(sd, pl), { line: false, bias: .02, u: wet });   // the thigh's plate
       const F = S(ft), H = S(hk);
       add(F[2] + .02, () => {
         for (const [df, dr] of [[3, -1.5], [3.7, 0], [3, 1.5]]) { const tq = S(V.add(ft, [df, sd * dr * .9, -.4])); px.line(g, F[0], F[1], tq[0], tq[1], LN, W1 + 2 * O); }
         for (const [df, dr] of [[3, -1.5], [3.7, 0], [3, 1.5]]) { const tq = S(V.add(ft, [df, sd * dr * .9, -.4])); px.line(g, F[0], F[1], tq[0], tq[1], bn.base, W1); px.dot(g, tq[0], tq[1], bn.hi); }
         const sp = S(V.add(hk, [-1.8, 0, -.4])); px.line(g, H[0], H[1], sp[0], sp[1], bn.sh, W1);   // the spur behind the hock
-      });
+      }, wet);
     }
     // the abdomen and the egg sacs on each hip (the ripe ones swell and glow)
     const hipC = J.hipC, shC = J.shC, A0 = S(hipC);
@@ -27412,7 +27471,10 @@ class DanRig {
       for (let i = -1; i <= 1; i++) { const a = S(at(3, -1.7 - open, i * .6)), b = S(at(3.4 + Math.sin(wig + i) * .4, -3.7 - open - fan * 1.4, i * (.9 + fan))); px.line(g, a[0], a[1], b[0], b[1], this.W.drink > .3 ? C.blood : C.tendril); }
     });
     parts.sort((a, b) => a.d - b.d);
-    for (const p of parts) p.f();
+    // afloat, what is under the water shows faintly through it, beneath all that is above (as the Humanoid's: engine
+    // section 17i)
+    if (wet) px.blend(g, .3, 'normal', () => { for (const p of parts) if (p.u) p.f(); });
+    for (const p of parts) if (!p.u) p.f();
   }
   /** the scythes' trails: whichever blade is sweeping leaves a crescent of light, bent round the body between one step
    *  and the next (a fast turn drew straight chords) */
@@ -27849,7 +27911,7 @@ BUS.on('draw', e => {
 });
 
 /* =============================================================================
- * THE HERO'S MOVES (Part G of docs/HANDOFF-52IN1.md; D172, D173, D175): what the engine's roaming hero (E.Mover, engine
+ * THE HERO'S MOVES (Part G of docs/HANDOFF-52IN1.md; D172, D173, D175, D178): what the engine's roaming hero (E.Mover, engine
  * sections 17e to 17p) learned, brought to Emberdeep's hero as rig-state keys his bodies draw: the Wanderer through the
  * Humanoid's own poses (section 17g), Codex and Dan in their own rigs (21-codex.js, 22-char-dan.js). Emberdeep keeps its
  * controller: no E.Mover ever holds him, and a move that needs a behaviour is an ordinary hero action (G-2 on).
@@ -27882,9 +27944,9 @@ BUS.on('draw', e => {
  *   knock     a crushing blow (20-hero.js knockDown) throws him off his feet: a short hop (MOV_hop: TUNE.knockHop up,
  *             with the shove the blow gave) landing on his back; the time he lies and the get-up keep their lengths,
  *             and once he stands he blinks, untouchable for TUNE.hurtInv (MOV_mercy, MOV_alpha: drawHero's alpha; a
- *             steady .7 where the player asks for less motion). No hop where the shove heads for a drop or deep water
- *             within 40 (in the air the engine would let him over it; the catch at a lip is G-4's). An action that
- *             keeps him off the floor (noDown: G-3 on) takes the blow as a flinch
+ *             steady .7 where the player asks for less motion). No hop where the shove heads for a drop within 40 (in
+ *             the air the engine would let him over it; the catch at a lip is G-4's); toward deep water he is thrown
+ *             in, and swims. An action that keeps him off the floor (noDown: the swim) takes the blow as a flinch
  *   carry     an unlit powder keg in reach (his width, its own and 8) and nothing else to do (an item by it only
  *             interact picks up comes first): the prompt "Lift the keg" (interact; the touch Use button). MOV_lift: the
  *             keg leaves the floor (held: no longer solid, hittable or drawn as a thing; its place his) and he lifts it
@@ -27902,19 +27964,39 @@ BUS.on('draw', e => {
  *             sets off by him are kegs, and theirs do
  *   The autopilot never lifts a keg (no prompt for a bot): the balance runs stay comparable; but a clip's show
  *   (h.bot.show, 93-autopilot.js botKeg) lifts one beside him with a crowd 40 to 110 away and throws it at them.
+ * G-3, swimming (MOV.applied turns true as his width first reaches over deep water, or a foe's way is turned by it):
+ *   the way in   deep water (floor tagged 'deep', blocked to every walker: the Drowned Aqueduct's canals) is open to him
+ *             alone: updateHero collides him with MOV_wet(L0), the level's map with its deep cells open; he walks, rolls,
+ *             leaps or is knocked into it. Once his middle is over it, off his roll and on its level, MOV_swim starts
+ *             (what he was doing ends; a keg in his hands is set down on the last open floor he stood on, h.MOV_safe;
+ *             thrown in by a blow he has the mercy he would have had on his feet)
+ *   afloat    the action MOV_swim (rig swim, afloat, stroke, room): he goes where he steers at TUNE.swimSpeed of his run,
+ *             slower to gather way (traction .35) and to turn (6.4 rad/s), his body along his way; no skill and no roll
+ *             (a press is refused, not kept: "No skills or rolls while swimming", once a second at most), no footsteps
+ *             and no shadow; the flask works; a blow is a flinch; he climbs out wherever the bank is, and walks on. Its
+ *             flags, read by 20-hero.js: noDown, noShadow, quiet (and collide: false, G-4's: an action that owns his
+ *             place). A foe's storm hit still runs through the water, and it puts out his burning (47-mechanics-b.js).
+ *             Slain afloat he lies in the water (MOV_drowned)
+ *   the foes  cannot follow: the level's flow field leads to the last open floor he stood on while he swims (or flies
+ *             over a gap: MOV_ground, 90-scenes.js), so they gather at that bank. The autopilot never heads into deep
+ *             water, and knocked in it makes for the nearest bank (93-autopilot.js botThink)
+ *   MOV.canals() the level's canals (connected deep cells), each with the crossing that saves the most walking (MOV_canals)
  * The bodies hold and toss (the Humanoid's own 17g poses; CodexRig's and DanRig's own: the BODY CONTRACT) and the keg is
  * drawn at their hands (MOV_kegAt: hands on its sides while low, under it over his head); a ghost carries one too
- * (MOV_ghost code 4). Its words are lines (24-moves.lines.json: move.*, and the tip tip.keg.carry).
+ * (MOV_ghost code 4). They swim too: the Humanoid afloat (section 17i: his limbs seen through the water, its rings), Codex
+ * skimming nose down, Dan flat on the water (a ghost: code 1); Codex's and Dan's wake is MOV_swim's. Its words are lines
+ * (24-moves.lines.json: move.*, and the tips tip.keg.carry and tip.swim.water).
  * ?moves=off (or __ed.MOV.off = true) makes every hook do nothing: the game exactly as before Part G, the gallery's
  * POSES reel without the moves' rows (tests and filmstrip comparisons use it). MOV.stage(name) puts the hero where a
- * move shows ('teeter', 'pant', 'knock', 'carry', 'throw': filmstrips, clips, tests).
+ * move shows ('teeter', 'pant', 'knock', 'carry', 'throw', 'swim': filmstrips, clips, tests).
  * Private names start with MOV_.
  * ============================================================================= */
 const MOV = {
   /** true: every move's hook does nothing (?moves=off, or set by a test): the game as it was before Part G */
   off: qs.get('moves') === 'off',
   /** true once a move has changed play this run (a test compares two runs until then): a knockdown's hop or mercy, a keg
-   *  lifted. G-1's lively moves never set it: they are poses (a cast in the moment after one is D174's) */
+   *  lifted, his width over deep water, the foes' way turned while he is over blocked floor. G-1's lively moves never set
+   *  it: they are poses (a cast in the moment after one is D174's) */
   applied: false,
   /** thrown kegs in the air: { k, h, x0, y0, z0, x1, y1, t, T, x, y, z, lx, ly } (MOV_fly) */
   flying: [],
@@ -27923,12 +28005,17 @@ const MOV = {
   /** true while a thrown keg's blast goes off (its own, or that of a keg it set off: MOV_wrap); tossKills: the foes such
    *  blasts slew (the keg-toss moment) */
   tossing: false, tossKills: 0,
+  /** how many times he has been told that a skill or a roll pressed afloat was refused (MOV_swim; a test reads it) */
+  refused: 0,
   /** the hero's alpha this frame (MOV_alpha: his mercy's blink), and keg k lifted by h (MOV_lift): for tests and tools */
   alpha: h => MOV_alpha(h), lift: (h, k) => MOV_lift(h, k),
+  /** this level's canals, the best crossing first (MOV_canals); swim(h): start h swimming where he is (MOV_swim) */
+  canals: () => MOV_canals(ED.L), swim: h => MOV_swim(h),
   /** put the hero where a move shows on this level and start it: 'teeter' (stood at the nearest pit's edge, facing the
    *  drop), 'pant' (his rolls spent), 'knock' (a crushing blow from ahead, no damage: under DEV.god too), 'carry' (by
    *  the nearest unlit keg, lifting it), 'throw' (that, then thrown at once at the nearest crowd 40 to TUNE.kegThrow
-   *  away, else ahead of him). -> true, or false where the level has none (no pits, no keg) or no hero */
+   *  away, else ahead of him), 'swim' (in the water off the near bank of the level's best crossing, facing the far one:
+   *  MOV.canals()[0]). -> true, or false where the level has none (no pits, no keg, no canal to cross) or no hero */
   stage(name) {
     const h = ED.hero, L0 = ED.L; if (!h || !h.alive || h.dead || !L0 || !L0.map) return false;
     if (name === 'pant') { if (h.act) endAction(h); h.dodges = 0; h.dodgeRe = Math.max(h.dodgeRe, TUNE.dodgeRecharge); h.vx = h.vy = 0; return true; }
@@ -27956,6 +28043,12 @@ const MOV = {
       if (!MOV_lift(h, k)) return false;
       if (name === 'throw') { const c = MOV_crowd(h); h.act.throwAt = c ? [c.x, c.y] : [h.x + Math.cos(h.facing) * 70, h.y + Math.sin(h.facing) * 70]; }
       return true;
+    }
+    if (name === 'swim') {
+      const c = MOV.off ? null : MOV_canals(L0)[0]; if (!c) return false;
+      if (h.act) endAction(h); h.dodgeT = 0;
+      h.x = c.near[0]; h.y = c.near[1]; h.MOV_safe = [h.x, h.y]; h.MOV_safeL = L0; h.vx = h.vy = 0; h.facing = h.aim = Math.atan2(c.far[1] - h.y, c.far[0] - h.x); game.cam.snap = true;
+      h.x = c.water[0]; h.y = c.water[1]; return MOV_swim(h);
     }
     return false;
   }
@@ -28064,10 +28157,19 @@ function MOV_lively(h, rs, dt, town, mlen, busy) {
   if (!doze && (look || glance)) rs.lookAt = look || glance;
 }
 /** may 20-hero.js's settleCape draw this body's cape toward hanging this step (the hero's, a ghost's, the gallery's)? Not
- *  while a pose of the moves bends it (teeter, a stretch, sitting, out of breath) or for .8 s after: the Humanoid turns
- *  the cape with the body for the drawing, and the settling, fighting that, flicks it up. o keeps the time (MOV_bent) */
-function MOV_capeFree(o, rs, dt) {
-  o.MOV_bent = rs && (rs.teeter || rs.pant || rs.sit || rs.stretch || rs.hold) ? 0 : (o.MOV_bent === undefined ? 9 : o.MOV_bent) + dt;
+ *  while a pose of the moves bends it (teeter, a stretch, sitting, out of breath, a keg, a swim) or for .8 s after: the
+ *  Humanoid turns the cape with the body for the drawing, and the settling, fighting that, flicks it up. o keeps the
+ *  time (MOV_bent).
+ *  Afloat it lays the cape along his back instead (rig's): the cloth moves as if he stood, so one that streamed behind
+ *  his run stood straight up over the water once he lay in it. Only for the drawing: the Humanoid puts the cloth back
+ *  before its next step (engine section 17g), and the weight never outlasts its own swim's */
+function MOV_capeFree(o, rs, dt, rig) {
+  const k = o.MOV_lay = MOV.off ? 0 : approach(o.MOV_lay || 0, rs && rs.swim ? 1 : 0, dt * (rs && rs.swim ? 4.5 : 9));
+  if (k > 0 && rig && rig.capeL && rig.o.cape) {
+    const fx = Math.cos(rig.facing), fy = Math.sin(rig.facing), seg = (rig.o.cape.seg || 2.4) * rig.o.size;
+    for (const ch of [rig.capeL, rig.capeR]) for (let i = 1; i < ch.length; i++) { const n = ch[i], a = ch[0], s = i * seg; n.x = lerp(n.x, a.x - fx * .97 * s, k); n.y = lerp(n.y, a.y - fy * .97 * s, k); n.z = lerp(n.z, Math.max(a.z - .25 * s, rig.z + .5) + .5 * Math.sin(rig.t * 5 - i), k); }
+  }
+  o.MOV_bent = rs && (rs.teeter || rs.pant || rs.sit || rs.stretch || rs.hold || rs.swim) ? 0 : (o.MOV_bent === undefined ? 9 : o.MOV_bent) + dt;
   return MOV.off || o.MOV_bent >= .8;
 }
 /** where a custom body's head turns for state s's lookAt (section 11b's: a world point [x, y, z], a thing { x, y, z },
@@ -28098,13 +28200,14 @@ function MOV_lookPitch(rig, s) {
   return isFinite(d) ? clamp(Math.atan2(tz - p[2], Math.max(d, 2)), -.6, .7) : 0;
 }
 /** the ghost frame's field g (98-hub.js hubFrame: a 52in1 ghost race) for rig state rs: 0, or [code, value] for the
- *  move he is in. Codes (the brief's, Part G section 6.3; 1 to 3 come with G-3 and G-4): 4 a keg in his hands (value:
+ *  move he is in. Codes (the brief's, Part G section 6.3; 2 and 3 come with G-4): 1 swimming (value: the stroke), 4 a keg in his hands (value:
  *  the heave's progress, 0 to 1, while he throws it; under 0 while he lifts it, -1 on the floor to 0 over his head),
  *  5 teeter (+1 or -1), 6 pant, 7 sit (value 1: dozing), 8 balance. (9, the brief's knockdown, is not needed: the frame
  *  carries down as dn, the hop as z, the flinch as hu.) head: his height (the lift's share of it). The keys it carries
  *  leave the frame's own list (MOV_GHOSTED) */
 function MOV_ghost(rs, head = 26) {
   if (!rs || MOV.off) return 0;
+  if (rs.swim) return [1, Math.round(clamp(+rs.stroke || 0, 0, 1) * 100) / 100];
   if (rs.hold && rs.hold.length) return [4, rs.toss > 0 ? Math.round(clamp(rs.toss, 0, 1) * 100) / 100 : Math.round((clamp(rs.hold[1] / (head + 4), 0, 1) - 1) * 100) / 100];
   if (rs.teeter) return [5, rs.teeter < 0 ? -1 : 1];
   if (rs.balance) return [8];
@@ -28112,25 +28215,27 @@ function MOV_ghost(rs, head = 26) {
   if (rs.sit) return rs.doze ? [7, 1] : [7];
   return 0;
 }
-const MOV_GHOSTED = new Set(['teeter', 'balance', 'pant', 'sit', 'doze', 'hold', 'toss']);
+const MOV_GHOSTED = new Set(['teeter', 'balance', 'pant', 'sit', 'doze', 'hold', 'toss', 'swim', 'afloat', 'stroke', 'room']);
 /** a frame's g as rig-state keys for the ghost's body (only these, only numbers: it came from another copy); {} for 0
- *  or a code this build does not know. head: the ghost's character's height (a keg's lift) */
-function MOV_unghost(g, head = 26) {
+ *  or a code this build does not know. head: the ghost's character's height (a keg's lift); at: where it is and faces
+ *  ({ x, y, facing }: how near the banks are to a swimmer, MOV_room, read off this copy's own level) */
+function MOV_unghost(g, head = 26, at = null) {
   if (MOV.off || !Array.isArray(g) || !Number.isInteger(g[0])) return {};
   const v = typeof g[1] === 'number' && isFinite(g[1]) ? g[1] : 0;
   if (g[0] === 4) { const e = v < 0 ? clamp(1 + v, 0, 1) : 1, up = (+head > 0 ? +head : 26) + 4; return v > 0 ? { hold: [.5, up, MOV_KEG.hw, MOV_KEG.th], toss: clamp(v, 0, 1) } : { hold: [lerp(8, .5, e), up * e, MOV_KEG.hw, MOV_KEG.th] }; }
+  if (g[0] === 1) return { swim: true, afloat: true, stroke: clamp(v, 0, 1), room: at ? MOV_room(ED.L, at.x, at.y, at.facing) : undefined };
   return g[0] === 5 ? { teeter: v < 0 ? -1 : 1, expr: 'shout' } : g[0] === 6 ? { pant: true } : g[0] === 7 ? { sit: true, doze: v === 1 } : g[0] === 8 ? { balance: true } : {};
 }
 
 /* ---------- G-2: knocked off his feet ---------- */
 /** the knockdown's hop (20-hero.js knockDown): its upward speed, TUNE.knockHop (70: up 4.7, in the air about .27 s);
  *  0 with the moves off (he falls where he stands, as before Part G), and 0 where the shove would carry him toward
- *  blocked floor (a pit, deep water) or a wall low enough to hop within MOV_HOP_CLEAR of him: off the floor the engine's
- *  collision lets a body over both (engine section 9, collide), and the catch at a lip is G-4's. Until then a blow by a
- *  drop or a bank knocks him down where he stands, as before */
+ *  a pit or a wall low enough to hop within MOV_HOP_CLEAR of him: off the floor the engine's collision lets a body over
+ *  both (engine section 9, collide), and the catch at a lip is G-4's. Until then a blow by a drop knocks him down where
+ *  he stands, as before. Deep water is open to him (MOV_wet): thrown in, he swims */
 function MOV_hop(h) {
   if (MOV.off || !(TUNE.knockHop > 0)) return 0;
-  const L0 = ED.L, m = L0 && L0.map;
+  const L0 = ED.L, m = L0 && L0.map && MOV_wet(L0);
   if (h && m) {
     const sp = Math.hypot(h.vx || 0, h.vy || 0), a = sp > 1 ? Math.atan2(h.vy, h.vx) : (h.hitA !== undefined ? h.hitA : h.facing || 0) + Math.PI, T = m.T || 16;   // (the shove's way: his speed from the blow, else away from it)
     const step = E.HEIGHTS.step, top = TUNE.knockHop * TUNE.knockHop / (1040 * (TUNE.gravity || 1)) + step;   // (the hop's peak and the step a body clears; a wall that low he walks onto anyway)
@@ -28237,14 +28342,14 @@ function MOV_lift(h, k) {
   });
 }
 /** keg k, held by h, put back on the floor unlit: ahead of him (his width and 6), else beside or behind him, else at his
- *  feet; into the dark where he stands over the void. It is a thing again (solid, hittable, drawn). MOV.dropped knows
- *  it, for the hit that may have done it ('hurt' below) */
+ *  feet; into the dark where he stands over the void, on the last open floor he stood on where he is in deep water. It is
+ *  a thing again (solid, hittable, drawn). MOV.dropped knows it, for the hit that may have done it ('hurt' below) */
 function MOV_setDown(h, k) {
   if (!k || k.dead) return;
   const L0 = ED.L; k.heldBy = null; k.MOV_fly = false; k.hidden = false; k.solid = true; k.hittable = true;
   if (L0 && L0.map && MOV_pit(L0, h.x, h.y)) { k.dead = true; return; }   // (over the void: gone into the dark)
-  let x = h.x, y = h.y;
-  for (const da of [0, 1.57, -1.57, Math.PI]) { const a = h.facing + da, qx = h.x + Math.cos(a) * (h.r + 6), qy = h.y + Math.sin(a) * (h.r + 6); if (L0 && botWalkable(L0, qx, qy) && !MOV_solidAt(L0, qx, qy, k.r, k)) { x = qx; y = qy; break; } }
+  let x = h.x, y = h.y; const safe = L0 && L0.map && MOV_deep(L0, x, y) ? MOV_dry(h) : null;
+  if (safe) { x = safe[0]; y = safe[1]; } else for (const da of [0, 1.57, -1.57, Math.PI]) { const a = h.facing + da, qx = h.x + Math.cos(a) * (h.r + 6), qy = h.y + Math.sin(a) * (h.r + 6); if (L0 && botWalkable(L0, qx, qy) && !MOV_solidAt(L0, qx, qy, k.r, k)) { x = qx; y = qy; break; } }
   k.x = x; k.y = y; MOV.dropped = { k, t: game.time };
 }
 /** where a throw goes: the mouse's ground point, or the right stick's aim (h.tx, h.ty, 20-hero.js heroAim); with
@@ -28289,7 +28394,7 @@ function MOV_flights(dt) {
     else if (far) for (const m of ED.foes) if (m.alive && !m.untargetable && !(m.spawnT > 0) && Math.hypot(m.x - f.x, m.y - f.y) < (m.r || 5) + 5 && f.z < (m.z || 0) + (m.head || 20) * (m.scale || 1)) { at = [f.x, f.y]; break; }
     if (!at && u >= 1) {
       if (MOV_pit(L0, f.x, f.y)) { k.dead = true; F.splice(i, 1); P.dust(f.x, f.y, 0, 4, { speed: 20 }); continue; }   // (over the void: it falls)
-      if (L0.map.floorAt(f.x, f.y) === 'deep') { k.dead = true; F.splice(i, 1); P.ring(f.x, f.y, 2, 14, '#8fd8ff', .4); sfx('bloop'); continue; }   // (in deep water: put out)
+      if (MOV_deep(L0, f.x, f.y)) { k.dead = true; F.splice(i, 1); P.ring(f.x, f.y, 2, 14, '#8fd8ff', .4); sfx('bloop'); continue; }   // (in deep water: put out)
       at = [f.x, f.y];
     }
     if (!at) continue;
@@ -28330,7 +28435,138 @@ function MOV_paintHeld(g, rig, ox, oy, view, s, head = 26) {
   const spr = pr.frames[0], x = Math.round(ox + v[0]) - Math.floor(spr.w / 2), y = Math.round(oy + v[1]) - spr.h; px.sprite(g, spr, x, y, false);
   return [x, y, spr.w, spr.h];
 }
-// the thrown kegs' flight, and the prompts: lift a keg in reach, throw the one he holds (never for a bot; an execution's
+
+/* ---------- G-3: swimming ---------- */
+/** is the world point (x, y) over deep water: floor tagged 'deep', no wall */
+function MOV_deep(L0, x, y) {
+  const m = L0 && L0.map; if (!m || !m.floorTags) return false;
+  const T = m.T || 16, cx = Math.floor(x / T), cy = Math.floor(y / T); if (cx < 0 || cy < 0 || cx >= m.w || cy >= m.h) return false;
+  const i = cy * m.w + cx; return m.floorTags[i] === 'deep' && m.cells[i] === 0;
+}
+/** the map as the hero meets it (20-hero.js's collision; the flow field of a plan that swims): L0.map, or where it has
+ *  deep water the same map with its deep cells open floor, kept till the map changes (map.version: water dug or drained
+ *  while a level is played goes through map.setFloor or map.block, DESIGN.md). With the moves off, L0.map */
+function MOV_wet(L0) {
+  const m = L0 && L0.map; if (MOV.off || !m || !m.blocked || !m.floorTags) return m;
+  let W = L0.MOV_w;
+  if (!W || W.src !== m || W.v !== m.version) {
+    let n = 0; const b = Uint8Array.from(m.blocked), tags = m.floorTags;
+    for (let i = 0; i < b.length; i++) if (b[i] && tags[i] === 'deep' && m.cells[i] === 0) { b[i] = 0; n++; }
+    W = L0.MOV_w = { src: m, v: m.version, n, m: n ? Object.assign(Object.create(m), { blocked: b }) : m };
+  }
+  return W.m;
+}
+/** the last open floor he stood on in this level ([x, y]: h.MOV_safe, the step listener's), or null */
+const MOV_dry = h => (h.MOV_safe && h.MOV_safeL === ED.L ? h.MOV_safe : null);
+/** where the level's paths lead while he is played (90-scenes.js): to him, or while he is over blocked floor (swimming,
+ *  or flying over a gap) to the last open floor he stood on: a flow field aimed at blocked floor reaches nobody, and
+ *  every foe would steer straight at him, into walls and banks */
+const MOV_g = [0, 0];
+function MOV_ground(h) {
+  const m = ED.L && ED.L.map, s = MOV.off ? null : MOV_dry(h); MOV_g[0] = h.x; MOV_g[1] = h.y;
+  if (!s || !m || !m.walkable) return MOV_g;
+  const T = m.T || 16; if (m.walkable(Math.floor(h.x / T), Math.floor(h.y / T))) return MOV_g;
+  MOV.applied = true; return s;
+}
+/** how near the banks are to a swimmer at (x, y) facing f: [ahead, behind], from 4 to 26 along his facing (undefined:
+ *  further): the Humanoid lies clear of them (rig state room, engine section 17i) */
+function MOV_room(L0, x, y, f) {
+  const c = Math.cos(f), s = Math.sin(f), near = k => { for (let d = 4; d <= 26; d++) if (!MOV_deep(L0, x + c * d * k, y + s * d * k)) return d; return undefined; };
+  return [near(1), near(-1)];
+}
+/** the actions that hold him in the water or (G-4) over the void: none of them gives way to the swim */
+const MOV_OWN = new Set(['MOV_swim' /* not words */]), MOV_FLY = new Set(['MKB_launch' /* not words */, 'dropin']);   // (MOV_FLY: an arc or a fall that comes down by itself)
+const MOV_WATER = ['#bfe8ff', '#e0f4ff', '#5ab0e8'];   // (drops and rings: the Drowned Aqueduct's own water, 47-mechanics-b.js)
+let MOV_noT = -9, MOV_inT = -9;   // (game.time of the last refusal told, and of the last splash)
+/** a ring, drops and a splash where he goes in (k 1) or climbs out (k under 1); one that follows at once is quiet */
+function MOV_splash(h, k) {
+  P.ring(h.x, h.y, 2, 8 + 10 * k, MOV_WATER[0], .4);
+  if (Math.abs(game.time - MOV_inT) < .4) return; MOV_inT = game.time;
+  P.bits(h.x, h.y, 1, Math.round(7 * k), MOV_WATER); sfx('bloop', { vol: .35 + .65 * k, pitch: k < 1 ? 1.35 : 1 });
+}
+/**
+ * He swims (the step listener starts it once his middle is over deep water): the action MOV_swim, until it is not. He
+ * steers as ashore, at TUNE.swimSpeed of his run, slower to gather way and to turn; every skill and roll pressed is
+ * refused (its press dropped, so nothing goes off as he climbs out). -> true once begun; false where the water is not
+ * deep, with the moves off, or for a hero who cannot
+ */
+function MOV_swim(h) {
+  if (MOV.off || !h || !h.alive || h.dead || !MOV_deep(ED.L, h.x, h.y)) return false;
+  MOV.applied = true;
+  const thrown = !!(h.act && h.act.name === 'down'), wake = !(h.rig instanceof E.Humanoid);   // (the Humanoid's afloat drawing has rings of its own)
+  h.vx *= .6; h.vy *= .6;
+  const act = startAction(h, { name: 'MOV_swim' /* not words */, cancel: false, interrupt: false, noDown: true, noShadow: true, quiet: true, moveK: 1, face: h.facing, stroke: 0, wakeT: 0,
+    rig: { swim: true, afloat: true, stroke: 0, room: MOV_room(ED.L, h.x, h.y, h.facing) },
+    update(dt) {
+      this.t += dt;
+      if (h.slotQ || h.dodgeQ > 0) {
+        h.slotQ = null; h.dodgeQ = 0;
+        if (!h.bot && game.time - MOV_noT >= 1) { MOV_noT = game.time; MOV.refused++; notify(CAPS(TX('move.swim.refused')), '#8fe3ff', 1.4); }
+      }
+      if (MOV.off || !MOV_deep(ED.L, h.x, h.y)) return false;
+      h.speedK = (h.speedK === undefined ? 1 : h.speedK) * TUNE.swimSpeed; h.traction = Math.min(h.traction === undefined ? 1 : h.traction, .35);   // (updateHero clears both every step)
+      const v = Math.hypot(h.vx, h.vy), top = characterOf(h).speed * TUNE.heroRun * h.speedMul * TUNE.swimSpeed;
+      if (v > 4) this.face = E.approachAng(this.face, Math.atan2(h.vy, h.vx), 6.4 * dt);   // (16 a second ashore, .4 of it afloat: the Mover's)
+      this.stroke = approach(this.stroke, clamp(v / (top || 1), 0, 1), dt * 4);
+      this.rig = { swim: true, afloat: true, stroke: this.stroke, room: MOV_room(ED.L, h.x, h.y, h.facing) };
+      if (wake && (this.wakeT -= dt) <= 0) { this.wakeT = v > 12 ? .24 : .7; const c = Math.cos(h.facing) * 3, s = Math.sin(h.facing) * 3; P.ring(h.x - c, h.y - s, 3, v > 12 ? 13 : 10, MOV_WATER[0], .6); }
+      return true;
+    },
+    end() { if (h.alive && !h.dead && !MOV_deep(ED.L, h.x, h.y)) MOV_splash(h, .4); }
+  });
+  if (thrown) MOV_mercy(h);
+  MOV_splash(h, 1);
+  return !!act;
+}
+/** slain in deep water (updateHero's dead branch): what his body is told over the fall's own state, and the share of time
+ *  it moves at (k); null ashore. The Wanderer lies in the water as he swam and goes still (his fall would stand him up on
+ *  it first); Codex's and Dan's bodies fall from their swims, and float */
+function MOV_drowned(h) {
+  if (MOV.off || h.z > 1 || !MOV_deep(ED.L, h.x, h.y)) return null;
+  const rig = { swim: true, afloat: true, stroke: 0, room: MOV_room(ED.L, h.x, h.y, h.facing) };
+  return h.rig instanceof E.Humanoid ? { k: Math.max(.08, 1 - h.deadT / 1.4), rig: Object.assign(rig, { pose: null, hurt: h.deadT < .25 }) } : { k: 1, rig };
+}
+/** each step, where the level has deep water or none: the last open floor he stands on (h.MOV_safe), and into the water
+ *  once his middle is over it, off his roll and down on its level */
+function MOV_waters(h) {
+  const L0 = ED.L, m = L0 && L0.map; if (!m || !m.walkable) return;
+  const T = m.T || 16;
+  if (m.walkable(Math.floor(h.x / T), Math.floor(h.y / T))) { if (h.MOV_safeL !== L0 || !h.MOV_safe) { h.MOV_safe = [0, 0]; h.MOV_safeL = L0; } h.MOV_safe[0] = h.x; h.MOV_safe[1] = h.y; }
+  if (MOV_wet(L0) === m) return;
+  if (!MOV.applied && !(h.z > 2)) { const r = h.r || 4.5; for (let cy = Math.floor((h.y - r) / T); cy <= Math.floor((h.y + r) / T); cy++) for (let cx = Math.floor((h.x - r) / T); cx <= Math.floor((h.x + r) / T); cx++) if (MOV_deep(L0, (cx + .5) * T, (cy + .5) * T) && Math.hypot(h.x - clamp(h.x, cx * T, cx * T + T), h.y - clamp(h.y, cy * T, cy * T + T)) < r) MOV.applied = true; }   // (his width over the water: the bank would have held him back before)
+  const a = h.act;
+  if (h.z < 1 && h.dodgeT <= 0 && !(a && (MOV_OWN.has(a.name) || MOV_FLY.has(a.name))) && MOV_deep(L0, h.x, h.y) && MOV_swim(h) && !h.bot) tip('swim', CAPS(TX('tip.swim.water')), MOV_WATER[0]);   // (once: the save keeps it)
+}
+/**
+ * The level's canals (connected deep cells), each with its best crossing, the one that saves the most walking first:
+ * [{ near, far (a bank cell's middle each side, [x, y]), water (off the near bank, in), cells (how many to swim), gain (cells
+ * of walking round it saves: 999 with no way round), n (the canal's cells), id }]. A crossing goes straight across, along a
+ * row or a column; read once a level (kept till its map changes)
+ */
+function MOV_canals(L0) {
+  const m = L0 && L0.map; if (!m || !m.floorTags || !m.walkable) return [];
+  const C = L0.MOV_cn; if (C && C.src === m && C.v === m.version) return C.list;
+  const W = m.w, H = m.h, T = m.T || 16, deep = i => m.floorTags[i] === 'deep' && m.cells[i] === 0, lab = new Int32Array(W * H), size = [0], best = [], mid = i => [(i % W + .5) * T, (Math.floor(i / W) + .5) * T];
+  for (let s = 0; s < W * H; s++) {
+    if (lab[s] || !deep(s)) continue;
+    const id = size.length, q = [s]; lab[s] = id; size.push(0); best.push(null);
+    for (let k = 0; k < q.length; k++) { const c = q[k], cx = c % W; size[id]++; for (const j of [cx > 0 ? c - 1 : -1, cx < W - 1 ? c + 1 : -1, c - W, c + W]) if (j >= 0 && j < W * H && !lab[j] && deep(j)) { lab[j] = id; q.push(j); } }
+  }
+  const F = size.length > 1 ? new E.FlowField(m) : null;
+  if (F) for (let cy = 0; cy < H; cy++) for (let cx = 0; cx < W; cx++) {
+    if (!m.walkable(cx, cy)) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      let n = 0; const at = k => (cy + dy * k) * W + cx + dx * k, inside = k => cx + dx * k >= 0 && cx + dx * k < W && cy + dy * k >= 0 && cy + dy * k < H;
+      while (inside(n + 1) && deep(at(n + 1))) n++;
+      if (!n || n > 12 || !inside(n + 1) || !m.walkable(cx + dx * (n + 1), cy + dy * (n + 1))) continue;
+      const a = at(0), b = at(n + 1), id = lab[at(1)]; F.update(...mid(a)); const d = F.d[b], gain = d >= 1e9 ? 999 : d - n - 1, was = best[id - 1];
+      if (gain > 0 && (!was || gain > was.gain || (gain === was.gain && n < was.cells))) best[id - 1] = { near: mid(a), far: mid(b), water: mid(at(1)), cells: n, gain, n: size[id], id };
+    }
+  }
+  const list = best.filter(Boolean).sort((a, b) => b.gain - a.gain || a.id - b.id); L0.MOV_cn = { src: m, v: m.version, list }; return list;
+}
+
+// the thrown kegs' flight, his way into deep water, and the prompts: lift a keg in reach, throw the one he holds (never for a bot; an execution's
 // prompt, set in its own earlier 'step', comes first, and so does an item to pick up: 90-scenes.js pickupPrompt, an item
 // only interact picks up). The tip: asked for once a level until he has had it (it waits out a card: one call, not one
 // a step)
@@ -28338,7 +28574,8 @@ let MOV_told = false;
 BUS.on('step', e => {
   if (MOV.off) return;
   MOV_flights(e.dt);
-  const h = ED.hero; if (!h || !h.alive || h.dead || ED.mode !== 'level' || UI.prompt || UI.modal) return;
+  const h = ED.hero; if (h && h.alive && !h.dead) MOV_waters(h);
+  if (!h || !h.alive || h.dead || ED.mode !== 'level' || UI.prompt || UI.modal) return;
   if (h.bot) { botKeg(h); return; }   // (the autopilot's show: 93-autopilot.js)
   const a = h.act;
   if (a && a.name === 'MOV_carry') {
@@ -42991,8 +43228,8 @@ function MKB_arcPreview(p, r, a) {
 
 /* =============================================================================
  * THE DROWNED AQUEDUCT (depth 14)
- * Floodwater pools (floor tag 'water': the core slows walkers and ripples them) and deep canals ('deep': blocked,
- * crossed by a ford; a canal is only dug where it cuts nothing off). The tide breathes: a band of cells around every
+ * Floodwater pools (floor tag 'water': the core slows walkers and ripples them) and deep canals ('deep': blocked to
+ * walkers, crossed by a ford, and swum by the hero: 24-moves.js; a canal is only dug where it cuts nothing off). The tide breathes: a band of cells around every
  * pool floods and drains on a half-minute cycle. The band is re-tagged live but never re-baked (a bake costs a
  * visible hitch): the floor bakes it dry and its water is drawn over it, surging in with foam and leaving wet
  * stones that dry. Storm hits on anything in the water arc through the whole body of water (flood-filled, capped);
@@ -43514,7 +43751,7 @@ def('themes', 'crypt', { name: TX('theme.crypt.name'), nouns: [TX('theme.crypt.n
   ambience(L0, dt) { if (typeof WLD_mood !== 'function') return; WLD_mood(this); WLD_motes(dt, 3, (x, y) => ({ kind: 'dust', x, y, z: 30 + Math.random() * 30, vx: 1.5, vy: 1, vz: -3, max: 5, size: .8, color: '#8a809a' })); }
 });
 /* ---------- standard floor tags: every theme renders them, the core applies their effects ----------
- * pit (nothing: the void shows; blocked for walkers), water (shallow: slows), deep (deep water: blocked), ice (no
+ * pit (nothing: the void shows; blocked for walkers), water (shallow: slows), deep (deep water: blocked; the hero swims it: 24-moves.js), ice (no
  * traction), lava (burns), web (slows, fire clears it), blood, snow. A theme's floor() calls standardFloor first:
  *   const s = standardFloor(L, x, y, tag, base); if (s !== undefined) return s;   // base(x, y) = the theme's own floor */
 const STD_TAGS = ['pit', 'water', 'deep', 'ice', 'lava', 'web', 'blood', 'snow'];
@@ -52158,9 +52395,9 @@ function worldStep(dt, o = {}) {
   BUS.emit('step', { dt, L: L0 });
   if (!UI.prompt && !o.gallery) pickupPrompt(h);   // (an execution's prompt, set in 'step', comes first)
   reveal(L0, h, Math.round(9 * TUNE.reveal));
-  if (L0.flow && h.alive) L0.flow.update(h.x, h.y);   // the level's paths lead to the hero (cached per cell)
+  if (L0.flow && h.alive) { const g = MOV_ground(h); L0.flow.update(g[0], g[1]); }   // the level's paths lead to the hero (cached per cell), or to the last open floor he stood on while he swims or flies over a gap (24-moves.js)
   const a = h.aim;
-  game.focus(h.x + Math.cos(a) * 16 * TUNE.camLead, h.y + Math.sin(a) * 16 * TUNE.camLead, 8 + (h.z || 0) * .7);   // the camera rises with leaps and flights
+  game.focus(h.x + Math.cos(a) * 16 * TUNE.camLead, h.y + Math.sin(a) * 16 * TUNE.camLead, 8 + Math.max(0, h.z || 0) * .7);   // the camera rises with leaps and flights (and never sinks under the floor with him)
 }
 /** an item's name for the pick-up prompt, cut to its room (the width of 26 of the font's widest letters, so a name the
  *  26-letter cut it replaces showed whole still does), a '.' where it is cut */
@@ -53062,12 +53299,12 @@ if (NOUI) { const add = P.add.bind(P); P.add = p => p && p.kind === 'text' && UI
  * 'survive' (standing at the end); its own hero, stand, prep and botStep in place of the clip's; card: true keeps the
  * depth's card its whole time from the 3-2-1 (its tip is how the moment is won), else it is gone by GO. Its id is its
  * hub:moment tag's (the head, in this order), its goal the line moment.<id with _>.goal (91-reel.lines.json), the tag's
- * GOAL word for word. The depth is a fresh hero's first visit, built from the scene's own seed; the round's seed picks his
- * stand among six vetted ones (to reach the waystone, the quietest ways there, far apart, none in a foe's sight at GO and
- * the waystone shown; by a boss, inside its wake range; by the kegs, the three densest clusters, quiet at the start), and
- * the place is the same whichever he stands on, so every round of one moment is as fair as the next: tune its hero
- * (TUNING.md, "Moments"), never the game. Its botStep is the plan a player follows there, for the autopilot to measure
- * it by (REEL_run, REEL_hunt, REEL_lure: D171).
+ * GOAL word for word. The depth is a fresh hero's first visit (or the scene's own visit), built from the scene's own
+ * seed; the round's seed picks his stand among six vetted ones (to reach the waystone, the quietest ways there, far
+ * apart, none in a foe's sight at GO and the waystone shown; by a boss, inside its wake range; by the kegs, the three
+ * densest clusters, quiet at the start), and the place is the same whichever he stands on, so every round of one moment
+ * is as fair as the next: tune its hero (TUNING.md, "Moments"), never the game. Its botStep is the plan a player follows
+ * there, for the autopilot to measure it by (REEL_run, REEL_hunt, REEL_lure, REEL_toss, REEL_swim: D171).
  * ============================================================================= */
 /** cells whose path distance from (x, y) is lo to hi cells, on ground the autopilot walks, at most maxR away as the crow
  *  flies and clear of solid things: k of them spread across the list, nearest first, each facing (x, y) */
@@ -53136,15 +53373,18 @@ function REEL_shoo(x, y, r) { for (let i = ED.foes.length - 1; i >= 0; i--) { co
  *  waystone along a field of its own, round walls and gaps, easing in over its last steps (ice slides on); the
  *  autopilot's rolls kept, and its blows only at a foe in the way (at arm's length, ahead of him) or while he has come
  *  no closer for over half a second (a doorway held), never a step after a foe elsewhere; held a second, he steps round
- *  it, a side at a time, and past one and a half rolls by; a swing he is in finishes */
-function REEL_run(c, h, I, dt) {
+ *  it, a side at a time, and past one and a half rolls by; a swing he is in finishes. map: the map his way is read on
+ *  (the level's; REEL_swim: its deep water open), and afloat he only steers */
+function REEL_run(c, h, I, dt, map = ED.L.map) {
   const L0 = ED.L, e = L0.exit; if (!e) return;
-  if (!c.run || c.run.map !== L0.map) { c.run = new E.FlowField(L0.map); c.run.update(e.x, e.y); c.rr = { best: Infinity, t: 0, side: 1 }; }
+  if (!c.run || c.run.map !== map) { c.run = new E.FlowField(map); c.run.update(e.x, e.y); c.rr = { best: Infinity, t: 0, side: 1 }; }
   const R = c.rr, d = Math.hypot(e.x - h.x, e.y - h.y), pd = c.run.d[Math.floor(h.y / T16) * L0.map.w + Math.floor(h.x / T16)];
   if (pd < R.best) { R.best = pd; R.t = 0; } else if (d > 12) R.t += dt || 0;
-  if (I._p.dodge || (h.act && !(h.act.free || h.act.cancel === 'skill'))) return;
+  const afloat = !!(h.act && h.act.name === 'MOV_swim');
+  if (!afloat && (I._p.dodge || (h.act && !(h.act.free || h.act.cancel === 'skill')))) return;
   let mv = d < 22 ? [(e.x - h.x) / (d || 1), (e.y - h.y) / (d || 1)] : c.run.dir(h.x, h.y, e.x, e.y); const k = d < 16 ? Math.max(.25, d / 16) : 1;
   if (!(mv[0] || mv[1])) return;
+  if (afloat) { R.t = 0; I.worldMove = mv; I.aimAt = [h.x + mv[0] * 30 + .01, h.y + mv[1] * 30]; return; }   // (no blow and no roll in the water: 24-moves.js)
   const block = ED.foes.find(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < (m.r || 5) + 14 && (m.x - h.x) * mv[0] + (m.y - h.y) * mv[1] > 0);
   if (block) I.aimAt = [block.x, block.y];
   else if (R.t < .6) { for (const a of SLOT_ACTS) { I._p[a] = false; I._d[a] = false; } I.aimAt = [h.x + mv[0] * 30 + .01, h.y + mv[1] * 30]; }
@@ -53522,6 +53762,103 @@ def('scene', 'keg-toss', { at: 'level', depth: 1,
       BUS.on('step', () => { if (ED.staged !== c || !ED.round || ED.round.done) return; while (n <= due.length && c.t >= due[n - 1]) { REEL_tossWave(W[n % W.length], n + 1, true); n++; } }, 'level');   // (the moment's clock runs from GO)
     } } });
 
+// 14. THE DROWNED AQUEDUCT (depth 14; Part G, 24-moves.js): swimming. The depth's eleventh visit: its longest canal lies
+//     across a wide hall in the open, a pool and two packs at its bank (the clip), and the way from its start to the
+//     waystone runs through three halls (the moment)
+/** the rooms on the shortest way from the depth's start to its waystone, in order, but the first and the last */
+function REEL_halls(L0) {
+  const M = L0.map, W = M.w, F = new E.FlowField(M), out = []; F.update(L0.exit.x, L0.exit.y);
+  let j = Math.floor(L0.start.y / T16) * W + Math.floor(L0.start.x / T16);
+  for (let n = 0; n < W * M.h && F.d[j] > 0 && F.d[j] < 1e9; n++) {
+    const cx = j % W, cy = j / W | 0, r = L0.rooms.find(q => cx >= q.x && cx < q.x + q.w && cy >= q.y && cy < q.y + q.h);
+    if (r && !out.includes(r)) out.push(r);
+    let nx = -1; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = cx + dx, y = cy + dy, q = y * W + x; if (x >= 0 && x < W && y >= 0 && y < M.h && F.d[q] < F.d[j] && (nx < 0 || F.d[q] < F.d[nx])) nx = q; }
+    if (nx < 0) break; j = nx;
+  }
+  return out.slice(1, -1);
+}
+/** the moment's flood: the cells of every other hall on the way (the first, the third), wall to wall, that deep water
+ *  fills (but under a brazier or a solid thing: an islet), so the only way to the waystone is to swim, twice, with a
+ *  hall to cross on foot between. Read before it is dug (the stands) and by the prep that digs it */
+function REEL_flood(L0) {
+  const M = L0.map, W = M.w, cell = o => Math.floor(o.y / T16) * W + Math.floor(o.x / T16), keep = new Set(L0.torches.concat(L0.things.filter(t => t.solid && !t.dead)).map(cell)), out = [];
+  REEL_halls(L0).forEach((r, k) => { if (k % 2 === 0) for (let cy = r.y; cy < r.y + r.h; cy++) for (let cx = r.x; cx < r.x + r.w; cx++) { const i = cy * W + cx; if (M.cells[i] === 0 && !keep.has(i)) out.push(i); } });
+  return out;
+}
+/** dig it: the cells deep water (the flood's own, 47-mechanics-b.js: its canals' kerb and colour, no tide over them),
+ *  what stood or lay on them gone */
+function REEL_dig(L0, cells) {
+  const M = L0.map, W = M.w, S = L0.MKB_fl, set = new Set(cells), on = o => set.has(Math.floor(o.y / T16) * W + Math.floor(o.x / T16));
+  if (S) { for (const i of cells) { if (S.own[i] !== 2) S.deep.push(i); S.own[i] = 2; S.v[i] = 9; S.vis[i] = S.wet[i] = 0; } S.band = S.band.filter(i => !set.has(i)); S.dirty = true; }
+  for (const i of cells) M.setFloor(i % W, i / W | 0, 'deep', true);
+  if (L0.props) L0.props = L0.props.filter(p => !on(p));
+  for (const t of L0.things) if (on(t)) t.dead = true;
+  for (let i = ED.foes.length - 1; i >= 0; i--) if (on(ED.foes[i])) ED.foes.splice(i, 1);
+}
+/** the foes of the halls on the way that stay dry (the moment's between its two swims: they keep them) */
+const REEL_between = L0 => { const R = REEL_halls(L0).filter((r, k) => k % 2 === 1); return ED.foes.filter(m => m.alive && R.some(r => m.x >= r.x * T16 && m.x < (r.x + r.w) * T16 && m.y >= r.y * T16 && m.y < (r.y + r.h) * T16)); };
+/** the moment's stands: cells with no dry way to the waystone once the halls are flooded, lo to hi steps from it through
+ *  the water, on ground the autopilot walks, clear of solid things and REEL_QUIET at least from every foe of the hall
+ *  between (REEL_between: the prep clears no one there): k of them six cells apart or more (closer only where too few
+ *  are), the nearest first, each facing the way he goes */
+function REEL_banks(L0, lo, hi, k = 6) {
+  const e = L0.exit, M = L0.map, W = M.w; if (!e) return [];
+  const cells = REEL_flood(L0), b = Uint8Array.from(M.blocked), w = Uint8Array.from(MOV_wet(L0).blocked); for (const i of cells) { b[i] = 1; w[i] = 0; }
+  const A = new E.FlowField(Object.assign(Object.create(M), { blocked: b })), B = new E.FlowField(Object.assign(Object.create(M), { blocked: w })); A.update(e.x, e.y); B.update(e.x, e.y);
+  const out = [], pick = [], held = REEL_between(L0);
+  for (let i = 0; i < W * M.h; i++) {
+    const d = B.d[i], x = (i % W + .5) * T16, y = ((i / W | 0) + .5) * T16; if (b[i] || A.d[i] < 1e9 || d < lo || d > hi || !botWalkable(L0, x, y)) continue;
+    if (L0.things.some(t => t.solid && !t.dead && Math.hypot(t.x - x, t.y - y) < (t.r || 5) + 7) || held.some(m => Math.hypot(m.x - x, m.y - y) < REEL_QUIET)) continue;
+    const f = B.dir(x, y, e.x, e.y); out.push({ d, i, x, y, facing: Math.atan2(f[1], f[0]) });
+  }
+  out.sort((p, q) => p.d - q.d || p.i - q.i);
+  for (let gap = 6 * T16; pick.length < Math.min(k, out.length) && gap >= 1; gap /= 2)
+    for (const q of out) if (pick.length < k && !pick.includes(q) && pick.every(p => Math.hypot(p.x - q.x, p.y - q.y) >= gap)) pick.push(q);
+  return pick.sort((p, q) => p.d - q.d || p.i - q.i).map(q => ({ x: q.x, y: q.y, facing: q.facing }));
+}
+/** the moment as a player swims it (its botStep): REEL_run, its way read with the deep water open to him */
+function REEL_swim(c, h, I, dt) { REEL_run(c, h, I, dt, MOV_wet(ED.L)); }
+/** the longest swim of the level's canals, for a film: { a, b (a bank each side, [x, y]), p, q (the water's cells off
+ *  them), n (cells) } straight from p to q through deep water, or null */
+function REEL_longSwim(L0) {
+  const M = L0.map, W = M.w, deep = (x, y) => MOV_deep(L0, x, y), mid = i => [(i % W + .5) * T16, ((i / W | 0) + .5) * T16], ends = []; let best = null;
+  for (let i = 0; i < W * M.h; i++) {
+    const [x, y] = mid(i); if (!deep(x, y)) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (botWalkable(L0, x + dx * T16, y + dy * T16)) ends.push({ p: [x, y], a: [x + dx * T16, y + dy * T16], dx, dy });
+  }
+  for (const s of ends) for (const t of ends) {
+    if (s.dx + t.dx || s.dy + t.dy) continue;   // (out on the other side)
+    const l = Math.hypot(t.p[0] - s.p[0], t.p[1] - s.p[1]); if (best && l <= best.l + 1e-6) continue;
+    let ok = true; for (let u = 4; u < l && ok; u += 4) { const x = lerp(s.p[0], t.p[0], u / l), y = lerp(s.p[1], t.p[1], u / l); ok = deep(x, y); }
+    if (ok) best = { a: s.a, b: t.a, p: s.p, q: t.p, l };
+  }
+  return best && Object.assign(best, { n: Math.round(best.l / T16) + 1 });
+}
+/** the clip's swim (its botStep from its 11th second): off the fight to the bank he is nearer, in, the canal's length
+ *  across to the other bank, and out; then the autopilot fights on. No blow is struck on the way (a foe in it is walked
+ *  round: the cheats keep him whole), and a swim that has not ended by the 20th second is let go */
+function REEL_clipSwim(c, h, I) {
+  const L0 = ED.L, go = (x, y) => { const d = Math.hypot(x - h.x, y - h.y); for (const a of SLOT_ACTS) { I._p[a] = false; I._d[a] = false; } I._p.dodge = false; return d; };
+  if (c.swum || c.t < 11 || MOV.off) return;
+  if (!c.sw) { const s = REEL_longSwim(L0); if (!s) { c.swum = true; return; } const far = Math.hypot(s.b[0] - h.x, s.b[1] - h.y) < Math.hypot(s.a[0] - h.x, s.a[1] - h.y); c.sw = far ? { way: [s.b, s.q, s.p, s.a], k: 0 } : { way: [s.a, s.p, s.q, s.b], k: 0 }; }
+  const S = c.sw, [x, y] = S.way[S.k], d = go(x, y); c.watch.t = 0;   // (no hop toward the autopilot's own goal meanwhile: 91-attract.js SCN_cheats)
+  if (c.t > 20 || (S.k === 3 && d < 5 && !MOV_deep(L0, h.x, h.y))) { c.swum = true; return; }
+  if (d < 5 && S.k < 3) { S.k++; return REEL_clipSwim(c, h, I); }
+  if (h.act && !(h.act.free || h.act.name === 'MOV_swim' || h.act.cancel === 'skill')) { I.worldMove = [0, 0]; return; }   // (the blow he is in ends first)
+  let mv = d > .1 ? [(x - h.x) / d, (y - h.y) / d] : [0, 0];
+  if (S.k === 0 && d > 22) { if (!c.kf || c.kf.map !== L0.map) c.kf = new E.FlowField(L0.map); c.kf.update(x, y); mv = c.kf.dir(h.x, h.y, x, y); }
+  I.worldMove = mv; I.aimAt = [h.x + mv[0] * 30 + .01, h.y + mv[1] * 30];
+}
+def('scene', 'drowned-aqueduct', { at: 'level', depth: 14, visit: 11, shot: 13,
+  hero: REEL_W(18, 9, [1, 2], { skills: ['blade', 'chainlightning', 'cleave', 'frostnova', 'uppercut', 'whirlwind'] }),
+  stand: L0 => { const s = REEL_longSwim(L0); return s ? REEL_band(L0, s.a[0], s.a[1], 1, 3) : []; },
+  prep(L0, h) { REEL_aware(L0, h.x, h.y, 2); },
+  botStep: REEL_clipSwim,
+  clip: { secs: 25, plan: 'fight' },
+  moment: { verb: 'reach', secs: 40, win: 'waystone', hero: REEL_W(18, 9), botStep: REEL_swim,
+    stand: L0 => REEL_banks(L0, 46, 60),
+    prep(L0, h, c) { if (!MOV.off) REEL_dig(L0, REEL_flood(L0)); REEL_way(L0, h, c); } } });   // (?moves=off: no swimming, so the halls stay dry)
+
 /* =============================================================================
  * THE GALLERY: the animation showcase (title menu > GALLERY, or #gallery)
  *   SKILLS   the hero performs every registered skill on straw training dummies
@@ -53592,7 +53929,9 @@ const GAL_POSES = [
     // G-2: thrown off his feet (the hop, on his back, up again), a keg carried over his head, and one lifted and thrown
     ['thrown', t => { const c = t % 2.6, z = c < .27 ? 70 * c - 260 * c * c : 0; return { down: c < 1.9 ? 1 : 0, hurt: z > 0, z: Math.max(0, z), expr: z > 0 ? 'wince' : null }; }],
     ['carry', () => ({ hold: [.5, GAL_up(), 5, 12], run: .45 })],
-    ['throw', t => { const c = t % 2.4, e = E.ease.inOut(clamp((c - .1) / .3, 0, 1)); return c < 1.1 ? { hold: [lerp(9, .5, e), GAL_up() * e, 5, 12] } : c < 1.34 ? { hold: [.5, GAL_up(), 5, 12], toss: (c - 1.1) / .24 } : {}; }]].map(([id, st]) => GAL_pose(id, st).concat(true))
+    ['throw', t => { const c = t % 2.4, e = E.ease.inOut(clamp((c - .1) / .3, 0, 1)); return c < 1.1 ? { hold: [lerp(9, .5, e), GAL_up() * e, 5, 12] } : c < 1.34 ? { hold: [.5, GAL_up(), 5, 12], toss: (c - 1.1) / .24 } : {}; }],
+    // G-3: swimming on the spot, his strokes quickening and easing (galPool draws the water)
+    ['swim', t => ({ swim: true, afloat: true, stroke: .5 + .4 * Math.sin(t * .9) })]].map(([id, st]) => GAL_pose(id, st).concat(true))
 ];
 /** a keg's height over the gallery's hero's feet, held over his head (24-moves.js: his head and 4) */
 function GAL_up() { return ((ED.hero && ED.hero.head) || 26) + 4; }
@@ -53615,6 +53954,12 @@ function galSet() {
   const at = (k2, j = 0) => ({ x: c.x + d[0] * k2 - d[1] * j, y: c.y + d[1] * k2 + d[0] * j });
   const box = (hk, hj, top) => { const p0 = at(-hk, -hj), p1 = at(hk, hj); return { x0: Math.min(p0.x, p1.x), x1: Math.max(p0.x, p1.x), y0: Math.min(p0.y, p1.y), y1: Math.max(p0.y, p1.y), top, back: at(-hk) }; };
   return { k, c, d, sr, at, toward: Math.atan2(d[1], d[0]), away: Math.atan2(-d[1], -d[0]), B: box(13, 13, 24), W: box(3.5, 15, 10), block: ['climbUp', 'climbDown', 'hopDown'].includes(k), wall: k === 'vault' };
+}
+/** the Swim pose's pool: deep water in the floor about him, its stone lip, and a ring spreading over it now and then
+ *  (the Drowned Aqueduct's colours: 50-levels-core.js standardFloor) */
+function galPool(r) {
+  const h = ED.hero, u = (GAL.t * .45) % 1;
+  r.decal(() => { r.groundDisc(h.x, h.y, 36, '#4a4468', 1); r.groundDisc(h.x, h.y, 34, '#0c1830', 1); r.groundDisc(h.x, h.y, 32.5, '#162f60', 1); r.groundDisc(h.x + 3, h.y - 2, 22, '#1a3a6e', .5); r.groundRing(h.x, h.y, 12 + 18 * u, '#8fc8ee', .5 * (1 - u)); });
 }
 /** play one of the engine's actions on the hero: a beat standing where it starts, the action, then a beat where it ended */
 function galMove(h) {
@@ -53795,7 +54140,7 @@ const galleryScene = {
       const p = GAL_POSES[GAL.cur] || GAL_POSES[0], ps = typeof p[1] === 'function' ? p[1](GAL.t) : p[1], st = Object.assign({ x: h.x, y: h.y, z: 0, vx: 0, vy: 0, facing: Math.PI / 2 + Math.sin(GAL.t * .5) * .8 }, ps);
       if (ps.down && typeof p[1] !== 'function') st.down = GAL.t % 4 < 2.2 ? 1 : 0;   // (a row of its own time keeps its own)
       if (ps.pose === 'die' && GAL.t > 3.5) galReset();
-      h.rig.update(dt, st); h.rigState = st; h.facing = st.facing; if (MOV_capeFree(GAL, st, dt)) settleCape(h.rig, dt, .3);   // (not under a move's pose: 24-moves.js; the state it was told: a keg in his hands is drawn from it)
+      h.rig.update(dt, st); h.rigState = st; h.facing = st.facing; if (MOV_capeFree(GAL, st, dt, h.rig)) settleCape(h.rig, dt, .3);   // (not under a move's pose: 24-moves.js; the state it was told: a keg in his hands is drawn from it)
       for (const b of ED.L.torches) b.t += dt;
     } else worldStep(dt, { canAct: false, gallery: true });
     // keep the show on the stage: the hero near his mark, monsters leashed to the circle (kiters and flyers wander off otherwise)
@@ -53805,7 +54150,7 @@ const galleryScene = {
     // the camera frames what matters: the hero and the dummies, the monster (at its height: flyers too), or the hero alone
     const m = GAL.mon, tgt = GAL.reel === 0 ? [(GAL.markX + cx + GAL_K) / 2 + 4, cy, 10]
       : (GAL.reel === 1 || GAL.reel === 2) && m ? [(h.x + m.x) / 2, (h.y + m.y) / 2, 8 + Math.max(0, (m.z || 0)) * .5 + (GAL.reel === 2 ? 14 : 0)]
-      : GAL.reel === 4 ? [ED.L.w * 8 - 4, ED.L.h * 8, 16] : GAL.reel === 5 ? [cx - 10, cy, 14] : [h.x, h.y, 19];
+      : GAL.reel === 4 ? [ED.L.w * 8 - 4, ED.L.h * 8, 16] : GAL.reel === 5 ? [cx - 10, cy, 14] : [h.x, h.y, h.rigState && h.rigState.swim ? 6 : 19];   // (a swimmer lies low)
     const c = GAL.cam || (GAL.cam = tgt.slice()), k = Math.min(1, dt * 3); for (let i = 0; i < 3; i++) c[i] += (tgt[i] - c[i]) * k;
     game.focus(c[0], c[1], c[2]);
     game.cam.offset = TOUCH.el ? [0, Math.round(Math.max(0, UI_finger() - 10) / 2)] : null;   // (the reels' finger-tall targets widen the top band: the stage keeps to the middle of what is left)
@@ -53816,6 +54161,7 @@ const galleryScene = {
     const L0 = ED.L;
     L0.map.drawFloor(r); L0.map.queueWalls(r); drawTorches(L0, r);
     if (GAL.reel === 4) galSetDraw(r);
+    if (GAL.reel === 3 && ED.hero.rigState && ED.hero.rigState.swim) galPool(r);
     if (GAL.reel === 5 && E.SHAPES[GAL.cur]) r.shape(GAL.cur, L0.w * 8 + 6, L0.h * 8, 0, { facing: Math.PI / 2 + GAL.t * .6 });   // (turning, so every side shows)
     for (const m of ED.corpses) drawFoe(m, r);
     for (const m of ED.foes) drawFoe(m, r);
@@ -53895,8 +54241,8 @@ function botSafeDir(h, a, reach = 38) {
   }
   return a;
 }
-/** out of burning ground (lava): the nearest safe footing, favouring the way it was going. It used to step straight back
- *  the way it came, then walk on into the same fissure, and burned to death wading to and fro across it */
+/** out of burning ground (lava) or deep water: the nearest safe footing, favouring the way it was going. It used to step
+ *  straight back the way it came, then walk on into the same fissure, and burned to death wading to and fro across it */
 function botLavaOut(h, goalA) {
   const L0 = ED.L; let best = null, bs = 1e9;
   for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; for (let d = 6; d <= 54; d += 6) if (botWalkable(L0, h.x + Math.cos(a) * d, h.y + Math.sin(a) * d)) { const sc = d - 14 * Math.cos(E.angDiff(a, goalA)); if (sc < bs) { bs = sc; best = { a, d }; } break; } }
@@ -53958,6 +54304,12 @@ function botThink(h, dt) {
   // drink when low (sooner facing a boss, whose blows come in pairs: at a third of his life one combo was his last)
   const B0 = ED.boss, bossNear = B0 && B0.alive && !B0.dormant && Math.hypot(B0.x - h.x, B0.y - h.y) < 160;
   if (h.hp < h.maxHp * (bossNear ? .5 : .38) && h.potions > 0 && h.potionT <= 0) I.press('potion');
+  // knocked into deep water (it never heads there: BOT_BAD_FLOOR): straight out, at the nearest bank, the way it was
+  // going where that is as near; no skill and no roll goes off afloat (24-moves.js MOV_swim)
+  if (h.act && h.act.name === 'MOV_swim') {
+    const g = B.goal, out = botLavaOut(h, g ? Math.atan2(g[1] - h.y, g[0] - h.x) : h.facing), a = out ? out.a : h.facing;
+    I.worldMove = [Math.cos(a), Math.sin(a)]; I.aimAt = [h.x + I.worldMove[0] * 30, h.y + I.worldMove[1] * 30]; B.stuck = 0; B.lx = h.x; B.ly = h.y; return;
+  }
   // danger: roll out of telegraphs, swings and shots (sometimes through a swing, for the perfect dodge); walk out of burning ground
   let dodge = false, avoid = null;
   const dz = botDanger(h);
@@ -54253,7 +54605,7 @@ const HCL_waiting = () => !!(talk.open || (ED.L && ED.L.serving));
 /** the moments that start from his state: dying, getting up after a revive, landing, a celebration he has earned */
 function HCL_auto(h) {
   const k = h.HCL;
-  if (h.dead) { if ((!k || !HCL_DEATHS.has(k.id)) && (h.z || 0) <= 1) HCL_play(h, HCL_deathFor(h, h.HCL_cause)); return; }
+  if (h.dead) { if ((!k || !HCL_DEATHS.has(k.id)) && (h.z || 0) <= 1 && !MOV_drowned(h)) HCL_play(h, HCL_deathFor(h, h.HCL_cause)); return; }   // (slain in deep water: none, he lies in it, 24-moves.js)
   if (h.HCL_rise) { h.HCL_rise = false; if (!(h.act && h.act.name === 'dropin') && !((h.z || 0) > 1)) HCL_play(h, 'rise'); }   // (dropped in from above, he lands on his feet)
   const a = h.act; if (a && a.name === 'dropin' && a.land !== undefined && !a.HCL_land) { a.HCL_land = true; HCL_play(h, 'land'); }   // his feet have just touched
   // a boss down or a level gained: celebrated once he stands still and nothing else is playing, if that is within 3 s
@@ -54704,7 +55056,7 @@ function hubRigState(s) {
     if (!n || !((typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 24))) continue;
     rs[n] = v === 1 && (n === 'dash' || n === 'hurt' || n === 'air') ? true : v;
   }
-  if (s.g !== undefined) Object.assign(rs, MOV_unghost(s.g, hubWord(s.c) ? CHARACTERS[characterId(s.c)].head : 26));   // (a ghost wears his move's pose, a keg in its hands too: 24-moves.js)
+  if (s.g !== undefined) Object.assign(rs, MOV_unghost(s.g, hubWord(s.c) ? CHARACTERS[characterId(s.c)].head : 26, rs));   // (a ghost wears his move's pose, a keg in its hands too, and swims: 24-moves.js)
   if (s.m !== undefined && typeof s.mp === 'number' && isFinite(s.mp) && s.mp >= 0) {
     const r = s.mp - 4 * Math.floor(s.mp / 4), i = Math.min(2, Math.floor(r));
     rs.attack = { spec: hubUnspec(s.m), phase: HUB_PHASES[i], u: r >= 3 ? 1 : clamp(r - i, 0, 1) };   // (3 and past: the last swing's end, until the next swing's frame)
@@ -54759,7 +55111,7 @@ function hubGhostStep(G, o, s, now) {
   if (G.C.ownLayers || s.fz) return;   // (the Wanderer's layers: the flask, the hand to his wound, the cape settling)
   if (gh.dodgeT <= 0 && gh.potionT > 0) heroDrinkPose(gh, pt); else gh.drinkK = 0;
   heroWoundPose(gh, step, rs.pose || rs.hurt ? 0 : lw);
-  if (MOV_capeFree(G, rs, step) && gh.dodgeT <= 0 && !(rs.attack && rs.attack.phase === 'active')) settleCape(rig, step, rs.hurt ? 1 : clamp(1 - Math.hypot(rs.vx, rs.vy) / 60, 0, 1));
+  if (MOV_capeFree(G, rs, step, rig) && gh.dodgeT <= 0 && !(rs.attack && rs.attack.phase === 'active')) settleCape(rig, step, rs.hurt ? 1 : clamp(1 - Math.hypot(rs.vx, rs.vy) / 60, 0, 1));
 }
 /** a ghost that threw (posed or drawn from a frame its body cannot take): hidden, its body dropped (built again from
  *  the next frame, half a second on), one warning a seat */
@@ -54797,7 +55149,7 @@ function hubDrawGhosts(r) {
   for (const G of on) {
     const rig = G.rig, gh = G.gh, x = rig.x, y = rig.y, z = rig.z || 0, k = G.fade * G.fd;
     G.drawn = { x, y, z, n: HUB_G.draws, at: typeof performance !== 'undefined' ? performance.now() : 0 };
-    r.shadow(x, y, 5.5, .3 * k, undefined, ED.L && ED.L.map ? ED.L.map.groundAt(x, y, 4.5, z) : 0);
+    if (!(G.rs && G.rs.swim)) r.shadow(x, y, 5.5, .3 * k, undefined, ED.L && ED.L.map ? ED.L.map.groundAt(x, y, 4.5, z) : 0);
     if (!r.visible(x, y, z, 60)) continue;
     let pass = 0;
     r.queue(x, y, z, g => {

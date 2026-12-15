@@ -86,7 +86,7 @@ const HCL_waiting = () => !!(talk.open || (ED.L && ED.L.serving));
 /** the moments that start from his state: dying, getting up after a revive, landing, a celebration he has earned */
 function HCL_auto(h) {
   const k = h.HCL;
-  if (h.dead) { if ((!k || !HCL_DEATHS.has(k.id)) && (h.z || 0) <= 1) HCL_play(h, HCL_deathFor(h, h.HCL_cause)); return; }
+  if (h.dead) { if ((!k || !HCL_DEATHS.has(k.id)) && (h.z || 0) <= 1 && !MOV_drowned(h)) HCL_play(h, HCL_deathFor(h, h.HCL_cause)); return; }   // (slain in deep water: none, he lies in it, 24-moves.js)
   if (h.HCL_rise) { h.HCL_rise = false; if (!(h.act && h.act.name === 'dropin') && !((h.z || 0) > 1)) HCL_play(h, 'rise'); }   // (dropped in from above, he lands on his feet)
   const a = h.act; if (a && a.name === 'dropin' && a.land !== undefined && !a.HCL_land) { a.HCL_land = true; HCL_play(h, 'land'); }   // his feet have just touched
   // a boss down or a level gained: celebrated once he stands still and nothing else is playing, if that is within 3 s

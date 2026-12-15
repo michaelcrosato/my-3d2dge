@@ -716,8 +716,8 @@ function MKB_arcPreview(p, r, a) {
 
 /* =============================================================================
  * THE DROWNED AQUEDUCT (depth 14)
- * Floodwater pools (floor tag 'water': the core slows walkers and ripples them) and deep canals ('deep': blocked,
- * crossed by a ford; a canal is only dug where it cuts nothing off). The tide breathes: a band of cells around every
+ * Floodwater pools (floor tag 'water': the core slows walkers and ripples them) and deep canals ('deep': blocked to
+ * walkers, crossed by a ford, and swum by the hero: 24-moves.js; a canal is only dug where it cuts nothing off). The tide breathes: a band of cells around every
  * pool floods and drains on a half-minute cycle. The band is re-tagged live but never re-baked (a bake costs a
  * visible hitch): the floor bakes it dry and its water is drawn over it, surging in with foam and leaving wet
  * stones that dry. Storm hits on anything in the water arc through the whole body of water (flood-filled, capped);

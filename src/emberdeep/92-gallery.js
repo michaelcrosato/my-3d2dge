@@ -68,7 +68,9 @@ const GAL_POSES = [
     // G-2: thrown off his feet (the hop, on his back, up again), a keg carried over his head, and one lifted and thrown
     ['thrown', t => { const c = t % 2.6, z = c < .27 ? 70 * c - 260 * c * c : 0; return { down: c < 1.9 ? 1 : 0, hurt: z > 0, z: Math.max(0, z), expr: z > 0 ? 'wince' : null }; }],
     ['carry', () => ({ hold: [.5, GAL_up(), 5, 12], run: .45 })],
-    ['throw', t => { const c = t % 2.4, e = E.ease.inOut(clamp((c - .1) / .3, 0, 1)); return c < 1.1 ? { hold: [lerp(9, .5, e), GAL_up() * e, 5, 12] } : c < 1.34 ? { hold: [.5, GAL_up(), 5, 12], toss: (c - 1.1) / .24 } : {}; }]].map(([id, st]) => GAL_pose(id, st).concat(true))
+    ['throw', t => { const c = t % 2.4, e = E.ease.inOut(clamp((c - .1) / .3, 0, 1)); return c < 1.1 ? { hold: [lerp(9, .5, e), GAL_up() * e, 5, 12] } : c < 1.34 ? { hold: [.5, GAL_up(), 5, 12], toss: (c - 1.1) / .24 } : {}; }],
+    // G-3: swimming on the spot, his strokes quickening and easing (galPool draws the water)
+    ['swim', t => ({ swim: true, afloat: true, stroke: .5 + .4 * Math.sin(t * .9) })]].map(([id, st]) => GAL_pose(id, st).concat(true))
 ];
 /** a keg's height over the gallery's hero's feet, held over his head (24-moves.js: his head and 4) */
 function GAL_up() { return ((ED.hero && ED.hero.head) || 26) + 4; }
@@ -91,6 +93,12 @@ function galSet() {
   const at = (k2, j = 0) => ({ x: c.x + d[0] * k2 - d[1] * j, y: c.y + d[1] * k2 + d[0] * j });
   const box = (hk, hj, top) => { const p0 = at(-hk, -hj), p1 = at(hk, hj); return { x0: Math.min(p0.x, p1.x), x1: Math.max(p0.x, p1.x), y0: Math.min(p0.y, p1.y), y1: Math.max(p0.y, p1.y), top, back: at(-hk) }; };
   return { k, c, d, sr, at, toward: Math.atan2(d[1], d[0]), away: Math.atan2(-d[1], -d[0]), B: box(13, 13, 24), W: box(3.5, 15, 10), block: ['climbUp', 'climbDown', 'hopDown'].includes(k), wall: k === 'vault' };
+}
+/** the Swim pose's pool: deep water in the floor about him, its stone lip, and a ring spreading over it now and then
+ *  (the Drowned Aqueduct's colours: 50-levels-core.js standardFloor) */
+function galPool(r) {
+  const h = ED.hero, u = (GAL.t * .45) % 1;
+  r.decal(() => { r.groundDisc(h.x, h.y, 36, '#4a4468', 1); r.groundDisc(h.x, h.y, 34, '#0c1830', 1); r.groundDisc(h.x, h.y, 32.5, '#162f60', 1); r.groundDisc(h.x + 3, h.y - 2, 22, '#1a3a6e', .5); r.groundRing(h.x, h.y, 12 + 18 * u, '#8fc8ee', .5 * (1 - u)); });
 }
 /** play one of the engine's actions on the hero: a beat standing where it starts, the action, then a beat where it ended */
 function galMove(h) {
@@ -271,7 +279,7 @@ const galleryScene = {
       const p = GAL_POSES[GAL.cur] || GAL_POSES[0], ps = typeof p[1] === 'function' ? p[1](GAL.t) : p[1], st = Object.assign({ x: h.x, y: h.y, z: 0, vx: 0, vy: 0, facing: Math.PI / 2 + Math.sin(GAL.t * .5) * .8 }, ps);
       if (ps.down && typeof p[1] !== 'function') st.down = GAL.t % 4 < 2.2 ? 1 : 0;   // (a row of its own time keeps its own)
       if (ps.pose === 'die' && GAL.t > 3.5) galReset();
-      h.rig.update(dt, st); h.rigState = st; h.facing = st.facing; if (MOV_capeFree(GAL, st, dt)) settleCape(h.rig, dt, .3);   // (not under a move's pose: 24-moves.js; the state it was told: a keg in his hands is drawn from it)
+      h.rig.update(dt, st); h.rigState = st; h.facing = st.facing; if (MOV_capeFree(GAL, st, dt, h.rig)) settleCape(h.rig, dt, .3);   // (not under a move's pose: 24-moves.js; the state it was told: a keg in his hands is drawn from it)
       for (const b of ED.L.torches) b.t += dt;
     } else worldStep(dt, { canAct: false, gallery: true });
     // keep the show on the stage: the hero near his mark, monsters leashed to the circle (kiters and flyers wander off otherwise)
@@ -281,7 +289,7 @@ const galleryScene = {
     // the camera frames what matters: the hero and the dummies, the monster (at its height: flyers too), or the hero alone
     const m = GAL.mon, tgt = GAL.reel === 0 ? [(GAL.markX + cx + GAL_K) / 2 + 4, cy, 10]
       : (GAL.reel === 1 || GAL.reel === 2) && m ? [(h.x + m.x) / 2, (h.y + m.y) / 2, 8 + Math.max(0, (m.z || 0)) * .5 + (GAL.reel === 2 ? 14 : 0)]
-      : GAL.reel === 4 ? [ED.L.w * 8 - 4, ED.L.h * 8, 16] : GAL.reel === 5 ? [cx - 10, cy, 14] : [h.x, h.y, 19];
+      : GAL.reel === 4 ? [ED.L.w * 8 - 4, ED.L.h * 8, 16] : GAL.reel === 5 ? [cx - 10, cy, 14] : [h.x, h.y, h.rigState && h.rigState.swim ? 6 : 19];   // (a swimmer lies low)
     const c = GAL.cam || (GAL.cam = tgt.slice()), k = Math.min(1, dt * 3); for (let i = 0; i < 3; i++) c[i] += (tgt[i] - c[i]) * k;
     game.focus(c[0], c[1], c[2]);
     game.cam.offset = TOUCH.el ? [0, Math.round(Math.max(0, UI_finger() - 10) / 2)] : null;   // (the reels' finger-tall targets widen the top band: the stage keeps to the middle of what is left)
@@ -292,6 +300,7 @@ const galleryScene = {
     const L0 = ED.L;
     L0.map.drawFloor(r); L0.map.queueWalls(r); drawTorches(L0, r);
     if (GAL.reel === 4) galSetDraw(r);
+    if (GAL.reel === 3 && ED.hero.rigState && ED.hero.rigState.swim) galPool(r);
     if (GAL.reel === 5 && E.SHAPES[GAL.cur]) r.shape(GAL.cur, L0.w * 8 + 6, L0.h * 8, 0, { facing: Math.PI / 2 + GAL.t * .6 });   // (turning, so every side shows)
     for (const m of ED.corpses) drawFoe(m, r);
     for (const m of ED.foes) drawFoe(m, r);

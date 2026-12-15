@@ -20,12 +20,12 @@
  * 'survive' (standing at the end); its own hero, stand, prep and botStep in place of the clip's; card: true keeps the
  * depth's card its whole time from the 3-2-1 (its tip is how the moment is won), else it is gone by GO. Its id is its
  * hub:moment tag's (the head, in this order), its goal the line moment.<id with _>.goal (91-reel.lines.json), the tag's
- * GOAL word for word. The depth is a fresh hero's first visit, built from the scene's own seed; the round's seed picks his
- * stand among six vetted ones (to reach the waystone, the quietest ways there, far apart, none in a foe's sight at GO and
- * the waystone shown; by a boss, inside its wake range; by the kegs, the three densest clusters, quiet at the start), and
- * the place is the same whichever he stands on, so every round of one moment is as fair as the next: tune its hero
- * (TUNING.md, "Moments"), never the game. Its botStep is the plan a player follows there, for the autopilot to measure
- * it by (REEL_run, REEL_hunt, REEL_lure: D171).
+ * GOAL word for word. The depth is a fresh hero's first visit (or the scene's own visit), built from the scene's own
+ * seed; the round's seed picks his stand among six vetted ones (to reach the waystone, the quietest ways there, far
+ * apart, none in a foe's sight at GO and the waystone shown; by a boss, inside its wake range; by the kegs, the three
+ * densest clusters, quiet at the start), and the place is the same whichever he stands on, so every round of one moment
+ * is as fair as the next: tune its hero (TUNING.md, "Moments"), never the game. Its botStep is the plan a player follows
+ * there, for the autopilot to measure it by (REEL_run, REEL_hunt, REEL_lure, REEL_toss, REEL_swim: D171).
  * ============================================================================= */
 /** cells whose path distance from (x, y) is lo to hi cells, on ground the autopilot walks, at most maxR away as the crow
  *  flies and clear of solid things: k of them spread across the list, nearest first, each facing (x, y) */
@@ -94,15 +94,18 @@ function REEL_shoo(x, y, r) { for (let i = ED.foes.length - 1; i >= 0; i--) { co
  *  waystone along a field of its own, round walls and gaps, easing in over its last steps (ice slides on); the
  *  autopilot's rolls kept, and its blows only at a foe in the way (at arm's length, ahead of him) or while he has come
  *  no closer for over half a second (a doorway held), never a step after a foe elsewhere; held a second, he steps round
- *  it, a side at a time, and past one and a half rolls by; a swing he is in finishes */
-function REEL_run(c, h, I, dt) {
+ *  it, a side at a time, and past one and a half rolls by; a swing he is in finishes. map: the map his way is read on
+ *  (the level's; REEL_swim: its deep water open), and afloat he only steers */
+function REEL_run(c, h, I, dt, map = ED.L.map) {
   const L0 = ED.L, e = L0.exit; if (!e) return;
-  if (!c.run || c.run.map !== L0.map) { c.run = new E.FlowField(L0.map); c.run.update(e.x, e.y); c.rr = { best: Infinity, t: 0, side: 1 }; }
+  if (!c.run || c.run.map !== map) { c.run = new E.FlowField(map); c.run.update(e.x, e.y); c.rr = { best: Infinity, t: 0, side: 1 }; }
   const R = c.rr, d = Math.hypot(e.x - h.x, e.y - h.y), pd = c.run.d[Math.floor(h.y / T16) * L0.map.w + Math.floor(h.x / T16)];
   if (pd < R.best) { R.best = pd; R.t = 0; } else if (d > 12) R.t += dt || 0;
-  if (I._p.dodge || (h.act && !(h.act.free || h.act.cancel === 'skill'))) return;
+  const afloat = !!(h.act && h.act.name === 'MOV_swim');
+  if (!afloat && (I._p.dodge || (h.act && !(h.act.free || h.act.cancel === 'skill')))) return;
   let mv = d < 22 ? [(e.x - h.x) / (d || 1), (e.y - h.y) / (d || 1)] : c.run.dir(h.x, h.y, e.x, e.y); const k = d < 16 ? Math.max(.25, d / 16) : 1;
   if (!(mv[0] || mv[1])) return;
+  if (afloat) { R.t = 0; I.worldMove = mv; I.aimAt = [h.x + mv[0] * 30 + .01, h.y + mv[1] * 30]; return; }   // (no blow and no roll in the water: 24-moves.js)
   const block = ED.foes.find(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < (m.r || 5) + 14 && (m.x - h.x) * mv[0] + (m.y - h.y) * mv[1] > 0);
   if (block) I.aimAt = [block.x, block.y];
   else if (R.t < .6) { for (const a of SLOT_ACTS) { I._p[a] = false; I._d[a] = false; } I.aimAt = [h.x + mv[0] * 30 + .01, h.y + mv[1] * 30]; }
@@ -479,3 +482,100 @@ def('scene', 'keg-toss', { at: 'level', depth: 1,
       const due = [6, 12]; let n = 1;
       BUS.on('step', () => { if (ED.staged !== c || !ED.round || ED.round.done) return; while (n <= due.length && c.t >= due[n - 1]) { REEL_tossWave(W[n % W.length], n + 1, true); n++; } }, 'level');   // (the moment's clock runs from GO)
     } } });
+
+// 14. THE DROWNED AQUEDUCT (depth 14; Part G, 24-moves.js): swimming. The depth's eleventh visit: its longest canal lies
+//     across a wide hall in the open, a pool and two packs at its bank (the clip), and the way from its start to the
+//     waystone runs through three halls (the moment)
+/** the rooms on the shortest way from the depth's start to its waystone, in order, but the first and the last */
+function REEL_halls(L0) {
+  const M = L0.map, W = M.w, F = new E.FlowField(M), out = []; F.update(L0.exit.x, L0.exit.y);
+  let j = Math.floor(L0.start.y / T16) * W + Math.floor(L0.start.x / T16);
+  for (let n = 0; n < W * M.h && F.d[j] > 0 && F.d[j] < 1e9; n++) {
+    const cx = j % W, cy = j / W | 0, r = L0.rooms.find(q => cx >= q.x && cx < q.x + q.w && cy >= q.y && cy < q.y + q.h);
+    if (r && !out.includes(r)) out.push(r);
+    let nx = -1; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = cx + dx, y = cy + dy, q = y * W + x; if (x >= 0 && x < W && y >= 0 && y < M.h && F.d[q] < F.d[j] && (nx < 0 || F.d[q] < F.d[nx])) nx = q; }
+    if (nx < 0) break; j = nx;
+  }
+  return out.slice(1, -1);
+}
+/** the moment's flood: the cells of every other hall on the way (the first, the third), wall to wall, that deep water
+ *  fills (but under a brazier or a solid thing: an islet), so the only way to the waystone is to swim, twice, with a
+ *  hall to cross on foot between. Read before it is dug (the stands) and by the prep that digs it */
+function REEL_flood(L0) {
+  const M = L0.map, W = M.w, cell = o => Math.floor(o.y / T16) * W + Math.floor(o.x / T16), keep = new Set(L0.torches.concat(L0.things.filter(t => t.solid && !t.dead)).map(cell)), out = [];
+  REEL_halls(L0).forEach((r, k) => { if (k % 2 === 0) for (let cy = r.y; cy < r.y + r.h; cy++) for (let cx = r.x; cx < r.x + r.w; cx++) { const i = cy * W + cx; if (M.cells[i] === 0 && !keep.has(i)) out.push(i); } });
+  return out;
+}
+/** dig it: the cells deep water (the flood's own, 47-mechanics-b.js: its canals' kerb and colour, no tide over them),
+ *  what stood or lay on them gone */
+function REEL_dig(L0, cells) {
+  const M = L0.map, W = M.w, S = L0.MKB_fl, set = new Set(cells), on = o => set.has(Math.floor(o.y / T16) * W + Math.floor(o.x / T16));
+  if (S) { for (const i of cells) { if (S.own[i] !== 2) S.deep.push(i); S.own[i] = 2; S.v[i] = 9; S.vis[i] = S.wet[i] = 0; } S.band = S.band.filter(i => !set.has(i)); S.dirty = true; }
+  for (const i of cells) M.setFloor(i % W, i / W | 0, 'deep', true);
+  if (L0.props) L0.props = L0.props.filter(p => !on(p));
+  for (const t of L0.things) if (on(t)) t.dead = true;
+  for (let i = ED.foes.length - 1; i >= 0; i--) if (on(ED.foes[i])) ED.foes.splice(i, 1);
+}
+/** the foes of the halls on the way that stay dry (the moment's between its two swims: they keep them) */
+const REEL_between = L0 => { const R = REEL_halls(L0).filter((r, k) => k % 2 === 1); return ED.foes.filter(m => m.alive && R.some(r => m.x >= r.x * T16 && m.x < (r.x + r.w) * T16 && m.y >= r.y * T16 && m.y < (r.y + r.h) * T16)); };
+/** the moment's stands: cells with no dry way to the waystone once the halls are flooded, lo to hi steps from it through
+ *  the water, on ground the autopilot walks, clear of solid things and REEL_QUIET at least from every foe of the hall
+ *  between (REEL_between: the prep clears no one there): k of them six cells apart or more (closer only where too few
+ *  are), the nearest first, each facing the way he goes */
+function REEL_banks(L0, lo, hi, k = 6) {
+  const e = L0.exit, M = L0.map, W = M.w; if (!e) return [];
+  const cells = REEL_flood(L0), b = Uint8Array.from(M.blocked), w = Uint8Array.from(MOV_wet(L0).blocked); for (const i of cells) { b[i] = 1; w[i] = 0; }
+  const A = new E.FlowField(Object.assign(Object.create(M), { blocked: b })), B = new E.FlowField(Object.assign(Object.create(M), { blocked: w })); A.update(e.x, e.y); B.update(e.x, e.y);
+  const out = [], pick = [], held = REEL_between(L0);
+  for (let i = 0; i < W * M.h; i++) {
+    const d = B.d[i], x = (i % W + .5) * T16, y = ((i / W | 0) + .5) * T16; if (b[i] || A.d[i] < 1e9 || d < lo || d > hi || !botWalkable(L0, x, y)) continue;
+    if (L0.things.some(t => t.solid && !t.dead && Math.hypot(t.x - x, t.y - y) < (t.r || 5) + 7) || held.some(m => Math.hypot(m.x - x, m.y - y) < REEL_QUIET)) continue;
+    const f = B.dir(x, y, e.x, e.y); out.push({ d, i, x, y, facing: Math.atan2(f[1], f[0]) });
+  }
+  out.sort((p, q) => p.d - q.d || p.i - q.i);
+  for (let gap = 6 * T16; pick.length < Math.min(k, out.length) && gap >= 1; gap /= 2)
+    for (const q of out) if (pick.length < k && !pick.includes(q) && pick.every(p => Math.hypot(p.x - q.x, p.y - q.y) >= gap)) pick.push(q);
+  return pick.sort((p, q) => p.d - q.d || p.i - q.i).map(q => ({ x: q.x, y: q.y, facing: q.facing }));
+}
+/** the moment as a player swims it (its botStep): REEL_run, its way read with the deep water open to him */
+function REEL_swim(c, h, I, dt) { REEL_run(c, h, I, dt, MOV_wet(ED.L)); }
+/** the longest swim of the level's canals, for a film: { a, b (a bank each side, [x, y]), p, q (the water's cells off
+ *  them), n (cells) } straight from p to q through deep water, or null */
+function REEL_longSwim(L0) {
+  const M = L0.map, W = M.w, deep = (x, y) => MOV_deep(L0, x, y), mid = i => [(i % W + .5) * T16, ((i / W | 0) + .5) * T16], ends = []; let best = null;
+  for (let i = 0; i < W * M.h; i++) {
+    const [x, y] = mid(i); if (!deep(x, y)) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (botWalkable(L0, x + dx * T16, y + dy * T16)) ends.push({ p: [x, y], a: [x + dx * T16, y + dy * T16], dx, dy });
+  }
+  for (const s of ends) for (const t of ends) {
+    if (s.dx + t.dx || s.dy + t.dy) continue;   // (out on the other side)
+    const l = Math.hypot(t.p[0] - s.p[0], t.p[1] - s.p[1]); if (best && l <= best.l + 1e-6) continue;
+    let ok = true; for (let u = 4; u < l && ok; u += 4) { const x = lerp(s.p[0], t.p[0], u / l), y = lerp(s.p[1], t.p[1], u / l); ok = deep(x, y); }
+    if (ok) best = { a: s.a, b: t.a, p: s.p, q: t.p, l };
+  }
+  return best && Object.assign(best, { n: Math.round(best.l / T16) + 1 });
+}
+/** the clip's swim (its botStep from its 11th second): off the fight to the bank he is nearer, in, the canal's length
+ *  across to the other bank, and out; then the autopilot fights on. No blow is struck on the way (a foe in it is walked
+ *  round: the cheats keep him whole), and a swim that has not ended by the 20th second is let go */
+function REEL_clipSwim(c, h, I) {
+  const L0 = ED.L, go = (x, y) => { const d = Math.hypot(x - h.x, y - h.y); for (const a of SLOT_ACTS) { I._p[a] = false; I._d[a] = false; } I._p.dodge = false; return d; };
+  if (c.swum || c.t < 11 || MOV.off) return;
+  if (!c.sw) { const s = REEL_longSwim(L0); if (!s) { c.swum = true; return; } const far = Math.hypot(s.b[0] - h.x, s.b[1] - h.y) < Math.hypot(s.a[0] - h.x, s.a[1] - h.y); c.sw = far ? { way: [s.b, s.q, s.p, s.a], k: 0 } : { way: [s.a, s.p, s.q, s.b], k: 0 }; }
+  const S = c.sw, [x, y] = S.way[S.k], d = go(x, y); c.watch.t = 0;   // (no hop toward the autopilot's own goal meanwhile: 91-attract.js SCN_cheats)
+  if (c.t > 20 || (S.k === 3 && d < 5 && !MOV_deep(L0, h.x, h.y))) { c.swum = true; return; }
+  if (d < 5 && S.k < 3) { S.k++; return REEL_clipSwim(c, h, I); }
+  if (h.act && !(h.act.free || h.act.name === 'MOV_swim' || h.act.cancel === 'skill')) { I.worldMove = [0, 0]; return; }   // (the blow he is in ends first)
+  let mv = d > .1 ? [(x - h.x) / d, (y - h.y) / d] : [0, 0];
+  if (S.k === 0 && d > 22) { if (!c.kf || c.kf.map !== L0.map) c.kf = new E.FlowField(L0.map); c.kf.update(x, y); mv = c.kf.dir(h.x, h.y, x, y); }
+  I.worldMove = mv; I.aimAt = [h.x + mv[0] * 30 + .01, h.y + mv[1] * 30];
+}
+def('scene', 'drowned-aqueduct', { at: 'level', depth: 14, visit: 11, shot: 13,
+  hero: REEL_W(18, 9, [1, 2], { skills: ['blade', 'chainlightning', 'cleave', 'frostnova', 'uppercut', 'whirlwind'] }),
+  stand: L0 => { const s = REEL_longSwim(L0); return s ? REEL_band(L0, s.a[0], s.a[1], 1, 3) : []; },
+  prep(L0, h) { REEL_aware(L0, h.x, h.y, 2); },
+  botStep: REEL_clipSwim,
+  clip: { secs: 25, plan: 'fight' },
+  moment: { verb: 'reach', secs: 40, win: 'waystone', hero: REEL_W(18, 9), botStep: REEL_swim,
+    stand: L0 => REEL_banks(L0, 46, 60),
+    prep(L0, h, c) { if (!MOV.off) REEL_dig(L0, REEL_flood(L0)); REEL_way(L0, h, c); } } });   // (?moves=off: no swimming, so the halls stay dry)

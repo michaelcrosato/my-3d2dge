@@ -19,13 +19,13 @@
 //      no teeter; walked along a one-lane bridge he balances; his rolls spent and standing, he pants after .4 s
 //      (MOV.stage('pant') too) and not with both rolls back, and after two real rolls the pant lasts .6 s at least, and
 //      none while he drinks; an unaware foe 60 to his right turns his head that way (rig.headYaw) after .3 s, and one
-//      behind a wall does not; nothing of it in the gallery, whose POSES reel loses the moves' rows (eleven, G-2's
-//      three among them) with the moves off
+//      behind a wall does not; nothing of it in the gallery, whose POSES reel loses the moves' rows (twelve: G-1's
+//      eight, G-2's three and G-3's swim) with the moves off
 //   3. knock (G-2), for each hero: a crushing blow throws him off his feet (z over 3), he lies and gets up in as many
 //      steps as with the moves off (whose z stays 0), and once up he is untouchable for TUNE.hurtInv (h.inv) and blinks
 //      (MOV.alpha .4 and 1 by turns; a steady .7 where the player asks for less motion), then is drawn whole again;
-//      knocked down 8 from a drop (depth 3) or deep water (depth 14), shoved toward it, he is never over it and never
-//      jumps (no hop there: G-4's catch is to come)
+//      knocked down 8 from a drop (depth 3), shoved toward it, he is never over it and never jumps (no hop there: G-4's
+//      catch is to come); 8 from deep water (depth 14) he is thrown in, and swims, blinking
 //   4. carry (G-2), for each hero at depth 1: by an unlit keg the prompt (Lift the keg) and the touch Use button's word
 //      (Lift), none for the autopilot, but an item there only interact picks up has its prompt first; interact lifts it (held: not solid, not hittable, hidden as a thing; its place
 //      his), his speed with it at most TUNE.carrySpeed of his run without it; a keg blowing up beside him leaves it
@@ -38,10 +38,19 @@
 //      the moves off no prompt and no lift; a skill from the hand pressed during the heave (Ember Bolt for each, Quillshot
 //      for Codex) leaves as the throw ends from where it does standing (Dan to a hundredth; Codex within a twentieth, its
 //      hands trailing the turn to his aim the carry made; the Wanderer within half a unit: D174)
-// (G-3 and G-4 add their groups: swimming, ledges, ropes and lines, rolls, and the first visits of depths 3, 13 and 14
-// with a rope, a line and a crossing, for the clips and filmstrips.) Page errors and engine warnings (my-3D2dge: /
-// EMBERDEEP:) fail it.
-// Usage: node tools/ed-moves-test.mjs [--page examples/emberdeep.html] [--only inert|casts|lively|knock|carry]
+//   5. swim (G-3), for each hero at depth 14's best crossing (MOV.canals(), its first visit, printed with the visits that
+//      have one): walked off the bank he swims (the action, afloat, no footsteps, no shadow), at most TUNE.swimSpeed of his
+//      run, and walks out on the far bank; a skill pressed afloat spends no ember and starts nothing, a roll pressed
+//      does not roll, each refused with one notice a second at most, and nothing goes off once he is out; the flask works;
+//      a crushing blow leaves him swimming; rolled in off the bank he swims once the roll is over; a keg in his hands is
+//      set down on the last open floor he stood on; a foe's storm hit arcs to an ally in the same water, and it puts his
+//      burning out; while he swims the foes' paths lead to the last open floor he stood on (every foe who could reach him
+//      ashore has a way, none steers into the bank); the autopilot put in the middle is out within 3 s; a ghost's frame
+//      carries the swim (g code 1) and his body swims from it; slain afloat he stays down in the water; water dug while the
+//      level is played (map.setFloor) is open to him at once; and with the moves off the bank holds him as before
+// (G-4 adds its groups: ledges, ropes and lines, rolls, and the first visits of depths 3 and 13 with a rope and a line,
+// for the clips and filmstrips.) Page errors and engine warnings (my-3D2dge: / EMBERDEEP:) fail it.
+// Usage: node tools/ed-moves-test.mjs [--page examples/emberdeep.html] [--only inert|casts|lively|knock|carry|swim]
 //          [--depths 1-15] [--heroes wanderer,codex,dan] [-v]   (run node tools/build.mjs first)
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -331,7 +340,7 @@ async function lively() {
       rows[q || 'on'] = await P.page.evaluate(() => { __step(2); return __ed.galItems().length; });
       clean(P.log, 'the POSES reel' + (q ? ' (moves off)' : '')); await P.close();
     }
-    check('the POSES reel: eleven rows more with the moves on than off (G-1\'s eight, G-2\'s thrown, carry and throw)', rows.on - rows['&moves=off'] === 11, JSON.stringify(rows));
+    check('the POSES reel: twelve rows more with the moves on than off (G-1\'s eight, G-2\'s thrown, carry and throw, G-3\'s swim)', rows.on - rows['&moves=off'] === 12, JSON.stringify(rows));
   }
 }
 
@@ -359,9 +368,10 @@ async function knock() {
     check(`${c}: less motion asked for, a steady .7 in place of the blink`, calm.alphas.includes(.7) && !calm.alphas.includes(.4), JSON.stringify(calm.alphas));
     for (const r of [on, off, calm]) if (r.log.errors.length || r.log.warnings.length) clean(r.log, c + ' knocked down');
   }
-  // by a drop (depth 3's rift) and by deep water (depth 14's canal): a blow shoving him toward it, 8 from its lip, never
-  // leaves him over blocked floor nor moves him more than a shove does in a step (in the air the engine's collision lets
-  // a body over both, and would put him back on the nearest open floor in one jump: no hop there until G-4's catch)
+  // by a drop (depth 3's rift): a blow shoving him toward it, 8 from its lip, never leaves him over blocked floor nor
+  // moves him more than a shove does in a step (in the air the engine's collision lets a body over it, and would put him
+  // back on the nearest open floor in one jump: no hop there until G-4's catch); by deep water (depth 14's canal) it
+  // throws him in, with no jump: he swims, and has the mercy he would have had once up
   for (const c of HEROES) for (const [d, what] of [[3, 'pit'], [14, 'deep']]) {
     const P = await open('depth-' + d, { query: '&character=' + c });
     const r = await P.page.evaluate(what => {
@@ -378,14 +388,15 @@ async function knock() {
           h.x = lx - Math.cos(f) * (h.r + 8); h.y = ly - Math.sin(f) * (h.r + 8); h.vx = h.vy = 0; if (h.act) h.act = null; __step(10);
           DEV.god = false; h.hp = h.maxHp; h.inv = 0; h.facing = f + Math.PI;
           __ed.dealDamage(h, { amount: 1, var: 0, el: 'phys', kb: 220, knockdown: true, src: { x: h.x - Math.cos(f) * 10, y: h.y - Math.sin(f) * 10, team: 'foe' } });
-          let over = 0, jump = 0, zmax = 0, px0 = h.x, py0 = h.y;
-          for (let k = 0; k < 70; k++) { __step(1); if (tag(h.x, h.y) === 'B') over++; jump = Math.max(jump, Math.hypot(h.x - px0, h.y - py0)); zmax = Math.max(zmax, h.z); px0 = h.x; py0 = h.y; }
-          out.push({ over, jump: +jump.toFixed(1), zmax: +zmax.toFixed(1) }); DEV.god = true; h.hp = h.maxHp; __step(60);
+          let over = 0, jump = 0, zmax = 0, px0 = h.x, py0 = h.y, swims = 0, blink = 0;
+          for (let k = 0; k < 70; k++) { __step(1); if (tag(h.x, h.y) === 'B') over++; if (h.act && h.act.name === 'MOV_swim') swims++; if (__ed.MOV.alpha(h) < 1) blink++; jump = Math.max(jump, Math.hypot(h.x - px0, h.y - py0)); zmax = Math.max(zmax, h.z); px0 = h.x; py0 = h.y; }
+          out.push({ over, jump: +jump.toFixed(1), zmax: +zmax.toFixed(1), swims, blink, act: h.act ? h.act.name : null }); DEV.god = true; h.hp = h.maxHp; __step(60);
         }
       }
       return out;
     }, what);
-    check(`${c}: knocked down 8 from ${what === 'pit' ? 'a drop' : 'deep water'} (depth ${d}), shoved toward it: never over it, no jump (${r.map(q => q.over + ' over, ' + q.jump + ' a step at most, z ' + q.zmax).join('; ') || 'no bank found'})`, r.length > 0 && r.every(q => q.over === 0 && q.jump <= 6), JSON.stringify(r));
+    if (what === 'pit') check(`${c}: knocked down 8 from a drop (depth ${d}), shoved toward it: never over it, no jump (${r.map(q => q.over + ' over, ' + q.jump + ' a step at most, z ' + q.zmax).join('; ') || 'no lip found'})`, r.length > 0 && r.every(q => q.over === 0 && q.jump <= 6), JSON.stringify(r));
+    else check(`${c}: knocked down 8 from deep water (depth ${d}), shoved toward it: thrown off his feet into it, and swims, blinking, no jump (${r.map(q => q.swims + ' steps swum, ' + q.jump + ' a step at most, z ' + q.zmax).join('; ') || 'no bank found'})`, r.length > 0 && r.every(q => q.zmax > 3 && q.swims > 10 && q.blink > 0 && q.jump <= 6), JSON.stringify(r));
     clean(P.log, c + ' knocked down by a ' + what); await P.close();
   }
 }
@@ -551,11 +562,105 @@ async function carry() {
   }
 }
 
+// ---------- 5. swim: deep water open to him ----------
+async function swim() {
+  console.log('swim: depth 14\'s canals');
+  {   // the visits with a crossing worth a film: the canals of each, its best crossing's gain (cells of walking it saves)
+    const P = await open('depth-14'), list = [];
+    for (let k = 1; k <= 12; k++) list.push(await P.page.evaluate(k => { __ed.ED.hero.visits[14] = k - 1; __ed.descend(14); __step(90); const C = __ed.MOV.canals(); return { k, n: C.length, gain: C[0] ? C[0].gain : 0, cells: Math.max(0, ...C.map(c => c.n)) }; }, k));
+    check('depth 14: a crossing at every visit from 1 to 12 that has a canal (' + list.map(v => v.k + ': ' + (v.n ? v.n + (v.n === 1 ? ' canal' : ' canals') + ', gain ' + v.gain + ', the largest ' + v.cells + ' cells' : 'none')).join('; ') + ')', list.filter(v => v.n && v.gain > 0).length >= 10, JSON.stringify(list));
+    clean(P.log, 'depth 14\'s first visits'); await P.close();
+  }
+  for (const c of HEROES) {
+    const P = await open('depth-14', { query: '&character=' + c });
+    const r = await P.page.evaluate(() => {
+      const { ED, MOV, BUS, TUNE, DEV } = __ed, h = ED.hero, L0 = ED.L, m = L0.map, T = m.T || 16, out = {}; __step(120); const pack = ED.foes.splice(0); DEV.god = true;
+      const C = MOV.canals()[0]; if (!C) return { error: 'no canal at the first visit' };
+      const deep = () => m.floorAt(h.x, h.y) === 'deep', swimming = () => !!(h.act && h.act.name === 'MOV_swim'), dir = [C.far[0] - C.near[0], C.far[1] - C.near[1]], l = Math.hypot(...dir), ux = dir[0] / l, uy = dir[1] / l;
+      __ed.bot(true); h.bot.manual = true; const I = h.bot.input;
+      const bank = (back = 0) => { if (h.act) { if (h.act.end) h.act.end(false); h.act = null; } h.dodgeT = 0; h.slotQ = null; h.dodgeQ = 0; h.x = C.near[0] - ux * back; h.y = C.near[1] - uy * back; h.vx = h.vy = 0; h.facing = h.aim = Math.atan2(uy, ux); I.worldMove = [0, 0]; I._p = {}; I._d = {}; I.aimAt = [h.x + ux * 60, h.y + uy * 60]; h.dodges = h.maxDodge; __step(2); };
+      // his run ashore: the fastest he goes along the way with the most open floor
+      const lane = () => { let best = null; for (let a = 0; a < 32; a++) { const an = a / 32 * Math.PI * 2; let n = 0; while (n < 16 && __ed.botWalkable(L0, h.x + Math.cos(an) * 8 * (n + 1), h.y + Math.sin(an) * 8 * (n + 1)) && !['water', 'deep'].includes(m.floorAt(h.x + Math.cos(an) * 8 * (n + 1), h.y + Math.sin(an) * 8 * (n + 1)))) n++; if (!best || n > best[1]) best = [an, n]; } return best[0]; };
+      h.x = L0.start.x; h.y = L0.start.y; __step(2); { const a = lane(); I.worldMove = [Math.cos(a), Math.sin(a)]; let v = 0; __step(40, i => { if (i > 15 && m.floorAt(h.x, h.y) === null) v = Math.max(v, Math.hypot(h.vx, h.vy)); }); out.run = v; }
+      // off the bank, across and out on the far one: swimming, its flags, its speed, how long
+      bank(); I.worldMove = [ux, uy]; let v = 0, n = 0, rig = null, flags = null, i = 0, entered = -1;
+      for (; i < 400; i++) { __step(1); if (swimming()) { if (entered < 0) entered = i; n++; if (n > 8) v = Math.max(v, Math.hypot(h.vx, h.vy)); if (n === 8) { rig = Object.assign({}, h.rigState); flags = { noDown: h.act.noDown, noShadow: h.act.noShadow, quiet: h.act.quiet, cancel: h.act.cancel }; } } else if (entered >= 0) break; }
+      out.cross = { entered, n, v, flags, rig: rig && { swim: rig.swim, afloat: rig.afloat, stroke: rig.stroke, room: rig.room }, far: Math.round((h.x - C.near[0]) * ux + (h.y - C.near[1]) * uy), cells: C.cells, out: !deep() && m.walkable(Math.floor(h.x / T), Math.floor(h.y / T)), gain: C.gain };
+      // afloat, pressed: every skill and the roll refused (no ember, no 'skill', no roll), one notice; nothing off once out
+      const start = () => { bank(); h.x = C.water[0]; h.y = C.water[1]; __step(2); };
+      start(); __ed.bot(false); const G = __ed.game.input; let skills = 0; const on = BUS.on('skill', () => { skills++; }); h.ember = h.maxEmber;
+      const ember = h.ember, dodges = h.dodges, heard = []; const t0 = __ed.game.time, key = code => { dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true })); __step(2); dispatchEvent(new KeyboardEvent('keyup', { code, key: code, bubbles: true })); __step(2); };
+      const told0 = MOV.refused; for (const code of ['Digit1', 'Digit2', 'Space', 'Digit1', 'Space']) { key(code); heard.push(swimming()); }
+      out.refused = { swimming: heard.every(Boolean), skills, ember: +(h.ember - ember).toFixed(2), dodgeT: h.dodgeT, dodges: dodges - h.dodges, queued: !!h.slotQ || h.dodgeQ > 0, secs: +(__ed.game.time - t0).toFixed(2), told: MOV.refused - told0 };
+      key('Space'); __ed.bot(true); h.bot.manual = true; h.bot.input.worldMove = [ux, uy]; h.bot.input.aimAt = [h.x + ux * 60, h.y + uy * 60];
+      for (let k = 0; k < 300 && swimming(); k++) __step(1); __step(40);
+      out.after = { out: !swimming() && !deep(), skills, dodgeT: h.dodgeT, dodges: dodges - h.dodges }; BUS.off('skill', on);
+      // the flask works afloat
+      const J = h.bot.input; const refloat = () => { h.x = C.water[0]; h.y = C.water[1]; h.vx = h.vy = 0; J.worldMove = [0, 0]; __step(2); };
+      refloat(); h.potions = 2; h.potionT = 0; h.hp = h.maxHp * .5; J._p.potion = true; __step(1); J._p = {}; out.drink = { drank: h.potions === 1 && h.potionT > 0, swimming: swimming() }; __step(60); h.hp = h.maxHp;
+      // a crushing blow: a flinch, still swimming
+      refloat(); DEV.god = false; h.inv = 0; __ed.dealDamage(h, { amount: 1, var: 0, el: 'phys', kb: 60, knockdown: true, src: { x: h.x - ux * 10, y: h.y - uy * 10, team: 'foe' } }); const hurt = h.hurtT > 0; __step(4); out.blow = { hurt, swimming: swimming(), z: h.z }; DEV.god = true; h.hp = h.maxHp;
+      // burning put out, and a foe's storm hit arcs to an ally in the same water
+      refloat(); h.st.burn = { t: 3, p: 1 }; __step(3); out.burn = !h.st.burn;
+      { let hitA = 0; const ally = { kind: 'echo', team: 'hero', alive: true, targetable: true, x: C.water[0] + uy * 14, y: C.water[1] + ux * 14, z: 0, vx: 0, vy: 0, r: 4.5, head: 26, hp: 1e6, maxHp: 1e6, st: {}, res: {}, armor: 0, react() { hitA++; }, update() { return true; } };
+        if (m.floorAt(ally.x, ally.y) !== 'deep') { ally.x = C.water[0] - uy * 14; ally.y = C.water[1] - ux * 14; }
+        ED.allies.push(ally); DEV.god = false; h.inv = 0; __ed.dealDamage(h, { amount: 4, var: 0, el: 'storm', kb: 0, src: { x: h.x + 60, y: h.y, team: 'foe' } }); __step(30); out.storm = { ally: hitA, floor: m.floorAt(ally.x, ally.y) }; ED.allies.splice(ED.allies.indexOf(ally), 1); DEV.god = true; for (const s in h.st) delete h.st[s]; h.hp = h.maxHp; }
+      // rolled in off the bank: no swim while the roll has him in the air, then it
+      out.roll = []; for (const back of [8, 24, 32, 40]) {
+        bank(back); J.worldMove = [ux, uy]; J._p.dodge = true; let airborne = 0, wet = 0, during = 0, stood = 0;
+        for (let k = 0; k < 60; k++) { __step(1); J._p = {}; J.worldMove = [0, 0]; if (h.dodgeT > 0) { airborne++; if (swimming()) during++; } else if (swimming()) wet++; else if (deep()) stood++; }
+        out.roll.push({ back, airborne, during, wet, stood });
+      }
+      // the foes' way while he swims: from every cell a foe could reach him from ashore; none steers into the bank
+      bank(); const dry = []; for (let k = 0; k < L0.flow.d.length; k++) if (L0.flow.d[k] < 1e9) dry.push(k); refloat(); __step(2);
+      out.flow = { ashore: dry.length, afloat: dry.filter(k => L0.flow.d[k] < 1e9).length, target: m.walkable(L0.flow.tx, L0.flow.ty), foes: pack.length, reach: pack.filter(q => L0.flow.d[Math.floor(q.y / T) * m.w + Math.floor(q.x / T)] < 1e9).length };
+      // a keg in his hands, walked into the water: set down on the last open floor he stood on, unlit
+      { const k = { kind: 'keg', x: C.near[0] - ux * 8, y: C.near[1] - uy * 8, r: 5, solid: true, hittable: true, hp: 1, fuse: -1, t: 0, v: 0, update() {}, draw() {}, onHit() {} }; L0.things.push(k); bank(22); const up = MOV.lift(h, k); __step(25); J.worldMove = [ux, uy]; for (let q = 0; q < 120 && !swimming(); q++) __step(1);
+        out.keg = { up, swimming: swimming(), down: !k.heldBy && k.solid && !k.hidden, dry: m.walkable(Math.floor(k.x / T), Math.floor(k.y / T)), lit: k.fuse >= 0, from: Math.round(Math.hypot(k.x - h.x, k.y - h.y)) }; L0.things.splice(L0.things.indexOf(k), 1); }
+      // a ghost's frame of him, and a body posed from it
+      refloat(); J.worldMove = [ux, uy]; __step(12); { const f = JSON.parse(JSON.stringify(__ed.hub.frame({ bytes: 16000, n: 1, t: 0 }) || {})); out.ghost = { g: f.g, keys: ['swim', 'afloat', 'stroke', 'room'].filter(k => k in f) }; }
+      // the autopilot, put in the middle: out by itself within 3 s
+      bank(); h.x = (C.near[0] + C.far[0]) / 2; h.y = (C.near[1] + C.far[1]) / 2; h.bot.manual = false; let t = 0; __step(2); const began = swimming(); for (; t < 240 && (swimming() || deep()); t++) __step(1); out.bot = { began, t: +(t / 60).toFixed(2) };
+      // water dug while the level is played is open to him at once, and closed again
+      h.bot.manual = true; bank(); const cx = Math.floor(C.near[0] / T), cy = Math.floor(C.near[1] / T), was = m.floorTags[cy * m.w + cx]; m.setFloor(cx, cy, 'deep', true); __step(2); const dug = swimming(); m.setFloor(cx, cy, was, false); __step(2); out.dug = { dug, filled: !swimming() };
+      // slain afloat: down in the water
+      refloat(); DEV.god = false; h.inv = 0; __ed.dealDamage(h, { amount: 1e9, var: 0, crit: false, el: 'phys', kb: 0, src: { x: h.x - 10, y: h.y, team: 'foe' } }); __step(40); { const J1 = h.rig.J, s = h.rigState || {}; out.slain = { dead: h.dead, swim: !!s.swim, hips: +h.rig.worldOffset(J1.hipC)[2].toFixed(1), head: +h.rig.worldOffset(J1.head)[2].toFixed(1), fin: Object.keys(J1).every(k => !J1[k] || J1[k].every(Number.isFinite)) }; }
+      return out;
+    });
+    const Q = await open('depth-14', { query: '&character=' + c + '&moves=off' });
+    const off = await Q.page.evaluate(() => {
+      const { ED, MOV } = __ed, h = ED.hero, m = ED.L.map; __step(120); ED.foes.splice(0); __ed.DEV.god = true;
+      MOV.off = false; const C = MOV.canals()[0]; MOV.off = true; const l = Math.hypot(C.far[0] - C.near[0], C.far[1] - C.near[1]), ux = (C.far[0] - C.near[0]) / l, uy = (C.far[1] - C.near[1]) / l;
+      h.x = C.near[0]; h.y = C.near[1]; h.vx = h.vy = 0; __ed.bot(true); h.bot.manual = true; h.bot.input.worldMove = [ux, uy]; let over = 0; __step(90, () => { if (m.floorAt(h.x, h.y) === 'deep') over++; });
+      return { over, act: h.act && h.act.name, stage: MOV.stage('swim'), applied: MOV.applied };
+    });
+    if (r.error) { check(`${c}: swims`, false, r.error); await P.close(); await Q.close(); continue; }
+    const K = r.cross;
+    check(`${c}: walked off the bank he swims (afloat, no footsteps, no shadow, no knockdown), ${K.n} steps over ${K.cells} cells, and walks out on the far bank`, K.entered >= 0 && K.n > 20 && K.rig && K.rig.swim && K.rig.afloat && K.rig.stroke > 0 && Array.isArray(K.rig.room) && K.flags.noDown && K.flags.noShadow && K.flags.quiet && K.flags.cancel === false && K.out && K.far > K.cells * 16, JSON.stringify(K));
+    check(`${c}: at most TUNE.swimSpeed of his run (${K.v.toFixed(1)} against ${r.run.toFixed(1)})`, K.v > 10 && r.run > 40 && K.v <= r.run * .5 + .5, JSON.stringify([K.v, r.run]));
+    check(`${c}: skills and rolls pressed afloat are refused (no skill, no ember, no roll; ${r.refused.told} notice for five presses in ${r.refused.secs} s), and nothing goes off once he is out`, r.refused.swimming && r.refused.told === 1 && r.refused.secs < 1 && r.refused.skills === 0 && r.refused.ember >= 0 && r.refused.dodges === 0 && !r.refused.queued && !(r.refused.dodgeT > 0) && r.after.out && r.after.skills === 0 && r.after.dodges === 0, JSON.stringify([r.refused, r.after]));
+    check(`${c}: the flask works afloat`, r.drink.drank && r.drink.swimming, JSON.stringify(r.drink));
+    check(`${c}: a crushing blow is a flinch: he swims on`, r.blow.hurt && r.blow.swimming && r.blow.z === 0, JSON.stringify(r.blow));
+    check(`${c}: the water puts his burning out, and a foe's storm hit on him arcs to an ally in it (${r.storm.ally})`, r.burn && r.storm.floor === 'deep' && r.storm.ally >= 1, JSON.stringify([r.burn, r.storm]));
+    check(`${c}: rolled off the bank he swims once the roll is over, not before, or has rolled across (${r.roll.map(q => q.back + ' back: ' + q.wet + ' steps swum').join(', ')})`, r.roll.every(q => q.airborne > 8 && q.during === 0 && q.stood <= 1) && r.roll.some(q => q.wet > 5), JSON.stringify(r.roll));
+    check(`${c}: while he swims the foes' paths lead to the bank he left: every cell that had a way to him ashore has one (${r.flow.afloat} of ${r.flow.ashore}), and ${r.flow.reach} of ${r.flow.foes} foes`, r.flow.target && r.flow.ashore > 100 && r.flow.afloat === r.flow.ashore && r.flow.reach > r.flow.foes * .9, JSON.stringify(r.flow));
+    check(`${c}: a keg in his hands is set down on the open floor he left, unlit (${r.keg.from} from him)`, r.keg.up && r.keg.swimming && r.keg.down && r.keg.dry && !r.keg.lit && r.keg.from < 20, JSON.stringify(r.keg));
+    check(`${c}: a ghost's frame carries the swim (g ${JSON.stringify(r.ghost.g)}), its keys in no other field`, Array.isArray(r.ghost.g) && r.ghost.g[0] === 1 && r.ghost.g[1] >= 0 && r.ghost.g[1] <= 1 && !r.ghost.keys.length, JSON.stringify(r.ghost));
+    check(`${c}: the autopilot put in the middle is out within 3 s (${r.bot.t} s)`, r.bot.began && r.bot.t <= 3, JSON.stringify(r.bot));
+    check(`${c}: water dug while the level is played is open to him at once, and filled in he stands again`, r.dug.dug && r.dug.filled, JSON.stringify(r.dug));
+    check(`${c}: slain afloat he lies in the water (hips at ${r.slain.hips}, head at ${r.slain.head})`, r.slain.dead && r.slain.swim && r.slain.fin && r.slain.hips < 6 && r.slain.head < 14, JSON.stringify(r.slain));
+    check(`${c}: with the moves off the bank holds him, as before`, off.over === 0 && !off.act && off.stage === false && !off.applied, JSON.stringify(off));
+    clean(P.log, c + ' swimming'); clean(Q.log, c + ' at the bank with the moves off'); await P.close(); await Q.close();
+    if (VERBOSE) console.log('   (' + c + ': ' + JSON.stringify(r) + ')');
+  }
+}
+
 if (!only || only === 'inert') await inert();
 if (!only || only === 'casts') await casts();
 if (!only || only === 'lively') await lively();
 if (!only || only === 'knock') await knock();
 if (!only || only === 'carry') await carry();
+if (!only || only === 'swim') await swim();
 await browser.close();
 console.log(failed ? `ed-moves: ${failed} FAILED` : 'ed-moves: all passed');
 process.exit(failed ? 1 : 0);

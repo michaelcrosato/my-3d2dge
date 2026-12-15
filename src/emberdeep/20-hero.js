@@ -251,7 +251,8 @@ function updateHero(h, dt, o = {}) {
     h.deadT += dt;
     if (h.deathZ) game.setZoom(h.deathZ * (1 + .3 * E.ease.outCubic(Math.min(1, h.deadT / 1.3))));   // the camera leans in on the fall (a new world entry resets the zoom)
     if (h.z > 0) { h.vz -= 520 * TUNE.gravity * dt; h.z = Math.max(0, h.z + h.vz * dt); if (!h.z) { h.vz = 0; P.dust(h.x, h.y, 0, 6, { speed: 40 }); sfx('thud', { vol: .5 }); } }
-    h.rig.update(dt, h.rigState = { x: h.x, y: h.y, z: h.z, facing: h.facing, pose: h.z > 1 ? null : 'die', air: h.z > 1, hurt: h.z > 1, expr: 'wince' }); return;
+    const w = MOV_drowned(h);   // (slain in deep water he lies in it: 24-moves.js)
+    h.rig.update(w ? dt * w.k : dt, h.rigState = Object.assign({ x: h.x, y: h.y, z: h.z, facing: h.facing, pose: h.z > 1 ? null : 'die', air: h.z > 1, hurt: h.z > 1, expr: 'wince' }, w && w.rig)); return;
   }
   // regeneration, heal over time (potions)
   const s = h.stats;
@@ -319,7 +320,7 @@ function updateHero(h, dt, o = {}) {
   h.x += h.vx * dt * (sp || 0); h.y += h.vy * dt * (sp || 0);
   if (h.drift) { h.x += h.drift[0] * dt; h.y += h.drift[1] * dt; }
   h.traction = undefined; h.speedK = undefined; h.drift = null;   // mechanics set these every step (ice, mud, wind)
-  const bx = h.x, by = h.y; collideUnit(h);
+  const bx = h.x, by = h.y; if (!(act && act.collide === false)) collideUnit(h, MOV_wet(ED.L));   // (an action that owns his place, collide: false, is never pushed; deep water is open to him: 24-moves.js)
   // a wall or a solid thing pushed him back: drop the part of his velocity that points into it, so running into a wall
   // stands him still (no sprint in place, no footsteps) and running along one slides him with a walking gait
   const cx = h.x - bx, cy = h.y - by, cl = Math.hypot(cx, cy);
@@ -344,16 +345,17 @@ function updateHero(h, dt, o = {}) {
   if (h.dodgeT <= 0 && h.potionT > 0) heroDrinkPose(h, 1 - h.potionT / .8);
   if (!(sp === 0 && h.st.freeze)) heroWoundPose(h, dt, rs.pose || h.hurtT > 0 ? 0 : low);   // (a pose or a flinch has the hand; frozen solid, the rig keeps last step's joints and nothing may be added twice)
   // footsteps on the gait: one soft step each time a foot comes down
-  const ph = Math.floor(h.rig.phase / Math.PI); if (ph !== h.stepPh) { h.stepPh = ph; if (Math.hypot(h.vx, h.vy) > 30 && h.z < 1) sfx('step', { vol: .35 }); }
-  if (MOV_capeFree(h, rs, dt) && h.dodgeT <= 0 && !(act && act.rig && act.rig.attack && act.rig.attack.phase === 'active')) settleCape(h.rig, dt, h.hurtT > 0 ? 1 : clamp(1 - Math.hypot(h.vx, h.vy) / 60, 0, 1));   // (not while a move's pose bends him: 24-moves.js)
+  const ph = Math.floor(h.rig.phase / Math.PI); if (ph !== h.stepPh) { h.stepPh = ph; if (Math.hypot(h.vx, h.vy) > 30 && h.z < 1 && !(act && act.quiet)) sfx('step', { vol: .35 }); }   // (none afloat: quiet, 24-moves.js)
+  if (MOV_capeFree(h, rs, dt, h.rig) && h.dodgeT <= 0 && !(act && act.rig && act.rig.attack && act.rig.attack.phase === 'active')) settleCape(h.rig, dt, h.hurtT > 0 ? 1 : clamp(1 - Math.hypot(h.vx, h.vy) / 60, 0, 1));   // (not while a move's pose bends him; afloat it lies along his back: 24-moves.js)
 }
 /** push a unit out of walls and solid things (braziers, pylons, kegs). A unit that is knocked back, airborne or
- *  flying may cross blocked floor (pits, deep water): that is how monsters get knocked into chasms */
+ *  flying may cross blocked floor (pits, deep water): that is how monsters get knocked into chasms. map: the map as it
+ *  meets it (the hero's, its deep water open to him: 24-moves.js MOV_wet); the level's without */
 const _probe = { x: 0, y: 0, r: 0, z: 0, step: 2 };
-function collideUnit(u) {
+function collideUnit(u, map) {
   const L0 = ED.L; if (!L0 || !L0.map) return;
   if (u.team === 'foe' && (u.kbT > 0 || u.air || u.canFly || u.z > 2)) { _probe.x = u.x; _probe.y = u.y; _probe.r = u.r; _probe.z = Math.max(u.z || 0, 4.5); L0.map.collide(_probe); u.x = _probe.x; u.y = _probe.y; }
-  else L0.map.collide(u);
+  else (map || L0.map).collide(u);
   if (L0.things) for (const t of L0.things) if (t.solid && !t.dead) { const dx = u.x - t.x, dy = u.y - t.y, d = Math.hypot(dx, dy), m = u.r + t.r; if (d < m && d > .001) { u.x = t.x + dx / d * m; u.y = t.y + dy / d * m; } }
 }
 /** after a spin, lunge or knockback the cape keeps its swing: draw it back toward hanging (from the stress test) */
@@ -421,8 +423,8 @@ function actGhost(h, dodging) {
 }
 function drawHero(h, r) {
   if (!h.rig) return;
-  const t = game.time, view = r.view;
-  if (!h.dead) r.shadow(h.x, h.y, 5.5, .55, undefined, ED.L && ED.L.map ? ED.L.map.groundAt(h.x, h.y, h.r, h.z) : 0);
+  const t = game.time, view = r.view, flat = !!(h.act ? h.act.noShadow : h.rigState && h.rigState.swim);   // (flat: no shadow under him, lying in deep water: 24-moves.js, and the gallery's swim)
+  if (!h.dead && !flat) r.shadow(h.x, h.y, 5.5, .55, undefined, ED.L && ED.L.map ? ED.L.map.groundAt(h.x, h.y, h.r, h.z) : 0);
   const ghost = h.dodgeT > 0 && t - h.lastGhost > .04; if (ghost) h.lastGhost = t;
   const tint = statusTint(h), fl = h.flash > 0 ? ['#ffe6d8', .3] : tint;
   r.actor(h.x, h.y, h.z, (g, ox, oy) => { h.rig.draw(g, ox, oy, view); drawFlask(h, g, ox, oy, view); if (h.drawExtra) h.drawExtra(g, ox, oy, view); },
@@ -430,5 +432,5 @@ function drawHero(h, r) {
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);
   if (h.act && h.act.draw) h.act.draw(r);
   // his own light: h.lightR / h.lightI let mechanics (the dark) and gear change it
-  if (r.gpu) { L.add(h.x, h.y, 18, h.lightR || 84, h.lightI === undefined ? .6 : h.lightI * .7, { color: '#c9c2ec' }); L.caster(h.x, h.y, 3.2, 24); } else L.add(h.x, h.y, 10, h.lightR || 92, h.lightI === undefined ? .85 : h.lightI, { color: '#fff0d8' });
+  if (r.gpu) { L.add(h.x, h.y, 18, h.lightR || 84, h.lightI === undefined ? .6 : h.lightI * .7, { color: '#c9c2ec' }); if (!flat) L.caster(h.x, h.y, 3.2, 24); } else L.add(h.x, h.y, 10, h.lightR || 92, h.lightI === undefined ? .85 : h.lightI, { color: '#fff0d8' });
 }

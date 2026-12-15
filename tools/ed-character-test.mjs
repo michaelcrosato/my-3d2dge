@@ -215,8 +215,9 @@ for (const C of list) {
       await page.waitForFunction(() => __ed.ED.mode === 'town' && __ed.ED.hero.alive, null, { timeout: 10000 }).catch(() => { throw new Error('it was not revived in town'); });
     });
 
-    // the hero's moves (src/emberdeep/24-moves.js; G-2): MOV.stage at depth 1, its body finite all through, no error
-    await check('takes the moves: knocked off its feet, a keg lifted, carried and thrown', async () => {
+    // the hero's moves (src/emberdeep/24-moves.js; G-2, G-3): MOV.stage at depth 1, then the swim at depth 14, its body
+    // finite all through, no error
+    await check('takes the moves: knocked off its feet, a keg lifted, carried and thrown, a canal swum', async () => {
       await page.evaluate(() => __ed.descend(1));
       await page.waitForFunction(() => __ed.ED.mode === 'level' && __ed.ED.hero && !__ed.ED.hero.act && __ed.ED.hero.z === 0, null, { timeout: 10000 });
       const r = await page.evaluate(() => {
@@ -235,6 +236,20 @@ for (const C of list) {
       must(r.thrown, 'it did not throw the keg: ' + JSON.stringify(r));
       must(!r.bad.length, 'its joints are not numbers in the moves: ' + r.bad.join(', '));
       must(!r.errors.length, 'the game threw: ' + r.errors.join('; '));
+      await page.evaluate(() => __ed.descend(14));
+      await page.waitForFunction(() => __ed.ED.mode === 'level' && __ed.ED.depth === 14 && __ed.ED.hero && !__ed.ED.hero.act && __ed.ED.hero.z === 0, null, { timeout: 10000 });
+      const w = await page.evaluate(() => {
+        const X = __ed, h = X.ED.hero, g = X.game, out = {}, bad = new Set(), hips = () => h.rig.worldOffset(h.rig.J.hipC)[2];
+        const run = (s, each) => { for (let i = 0; i < Math.ceil(s * 60); i++) { g.hitstop = 0; g._step(1 / 60); if (i % 6 === 0) g._frame(); for (const k in h.rig.J) if (h.rig.J[k] && !h.rig.J[k].every(Number.isFinite)) bad.add(k); if (each && each()) return; } };
+        X.ED.foes.length = 0; X.DEV.god = true; run(.2); const stood = hips(), C = X.MOV.canals()[0];
+        out.swim = X.MOV.stage('swim'); run(.4); out.afloat = !!(h.act && h.act.name === 'MOV_swim' && h.rigState.swim); out.hips = [+stood.toFixed(1), +hips().toFixed(1)];
+        if (!C) return out; const l = Math.hypot(C.far[0] - h.x, C.far[1] - h.y);
+        X.bot(true); h.bot.manual = true; h.bot.input.worldMove = [(C.far[0] - h.x) / l, (C.far[1] - h.y) / l]; run(3, () => !h.act); out.ashore = !h.act && X.ED.L.map.floorAt(h.x, h.y) !== 'deep'; h.bot.input.worldMove = [0, 0]; run(.4); X.bot(false);
+        out.bad = [...bad]; X.DEV.god = false; return Object.assign(out, { errors: g.errors.slice() });
+      });
+      must(w.swim && w.afloat && w.hips[1] < w.hips[0] - 2, 'it does not swim (its hips stood, then afloat: ' + JSON.stringify(w.hips) + '): ' + JSON.stringify(w));
+      must(w.ashore, 'it did not climb out on the far bank: ' + JSON.stringify(w));
+      must(!w.bad.length && !w.errors.length, 'swimming, its joints or the game: ' + JSON.stringify(w));
       await page.evaluate(() => __ed.goTown());
       await page.waitForFunction(() => __ed.ED.mode === 'town', null, { timeout: 10000 });
     });

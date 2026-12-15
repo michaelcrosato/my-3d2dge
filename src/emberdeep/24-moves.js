@@ -1,5 +1,5 @@
 /* =============================================================================
- * THE HERO'S MOVES (Part G of docs/HANDOFF-52IN1.md; D172, D173, D175): what the engine's roaming hero (E.Mover, engine
+ * THE HERO'S MOVES (Part G of docs/HANDOFF-52IN1.md; D172, D173, D175, D178): what the engine's roaming hero (E.Mover, engine
  * sections 17e to 17p) learned, brought to Emberdeep's hero as rig-state keys his bodies draw: the Wanderer through the
  * Humanoid's own poses (section 17g), Codex and Dan in their own rigs (21-codex.js, 22-char-dan.js). Emberdeep keeps its
  * controller: no E.Mover ever holds him, and a move that needs a behaviour is an ordinary hero action (G-2 on).
@@ -32,9 +32,9 @@
  *   knock     a crushing blow (20-hero.js knockDown) throws him off his feet: a short hop (MOV_hop: TUNE.knockHop up,
  *             with the shove the blow gave) landing on his back; the time he lies and the get-up keep their lengths,
  *             and once he stands he blinks, untouchable for TUNE.hurtInv (MOV_mercy, MOV_alpha: drawHero's alpha; a
- *             steady .7 where the player asks for less motion). No hop where the shove heads for a drop or deep water
- *             within 40 (in the air the engine would let him over it; the catch at a lip is G-4's). An action that
- *             keeps him off the floor (noDown: G-3 on) takes the blow as a flinch
+ *             steady .7 where the player asks for less motion). No hop where the shove heads for a drop within 40 (in
+ *             the air the engine would let him over it; the catch at a lip is G-4's); toward deep water he is thrown
+ *             in, and swims. An action that keeps him off the floor (noDown: the swim) takes the blow as a flinch
  *   carry     an unlit powder keg in reach (his width, its own and 8) and nothing else to do (an item by it only
  *             interact picks up comes first): the prompt "Lift the keg" (interact; the touch Use button). MOV_lift: the
  *             keg leaves the floor (held: no longer solid, hittable or drawn as a thing; its place his) and he lifts it
@@ -52,19 +52,39 @@
  *             sets off by him are kegs, and theirs do
  *   The autopilot never lifts a keg (no prompt for a bot): the balance runs stay comparable; but a clip's show
  *   (h.bot.show, 93-autopilot.js botKeg) lifts one beside him with a crowd 40 to 110 away and throws it at them.
+ * G-3, swimming (MOV.applied turns true as his width first reaches over deep water, or a foe's way is turned by it):
+ *   the way in   deep water (floor tagged 'deep', blocked to every walker: the Drowned Aqueduct's canals) is open to him
+ *             alone: updateHero collides him with MOV_wet(L0), the level's map with its deep cells open; he walks, rolls,
+ *             leaps or is knocked into it. Once his middle is over it, off his roll and on its level, MOV_swim starts
+ *             (what he was doing ends; a keg in his hands is set down on the last open floor he stood on, h.MOV_safe;
+ *             thrown in by a blow he has the mercy he would have had on his feet)
+ *   afloat    the action MOV_swim (rig swim, afloat, stroke, room): he goes where he steers at TUNE.swimSpeed of his run,
+ *             slower to gather way (traction .35) and to turn (6.4 rad/s), his body along his way; no skill and no roll
+ *             (a press is refused, not kept: "No skills or rolls while swimming", once a second at most), no footsteps
+ *             and no shadow; the flask works; a blow is a flinch; he climbs out wherever the bank is, and walks on. Its
+ *             flags, read by 20-hero.js: noDown, noShadow, quiet (and collide: false, G-4's: an action that owns his
+ *             place). A foe's storm hit still runs through the water, and it puts out his burning (47-mechanics-b.js).
+ *             Slain afloat he lies in the water (MOV_drowned)
+ *   the foes  cannot follow: the level's flow field leads to the last open floor he stood on while he swims (or flies
+ *             over a gap: MOV_ground, 90-scenes.js), so they gather at that bank. The autopilot never heads into deep
+ *             water, and knocked in it makes for the nearest bank (93-autopilot.js botThink)
+ *   MOV.canals() the level's canals (connected deep cells), each with the crossing that saves the most walking (MOV_canals)
  * The bodies hold and toss (the Humanoid's own 17g poses; CodexRig's and DanRig's own: the BODY CONTRACT) and the keg is
  * drawn at their hands (MOV_kegAt: hands on its sides while low, under it over his head); a ghost carries one too
- * (MOV_ghost code 4). Its words are lines (24-moves.lines.json: move.*, and the tip tip.keg.carry).
+ * (MOV_ghost code 4). They swim too: the Humanoid afloat (section 17i: his limbs seen through the water, its rings), Codex
+ * skimming nose down, Dan flat on the water (a ghost: code 1); Codex's and Dan's wake is MOV_swim's. Its words are lines
+ * (24-moves.lines.json: move.*, and the tips tip.keg.carry and tip.swim.water).
  * ?moves=off (or __ed.MOV.off = true) makes every hook do nothing: the game exactly as before Part G, the gallery's
  * POSES reel without the moves' rows (tests and filmstrip comparisons use it). MOV.stage(name) puts the hero where a
- * move shows ('teeter', 'pant', 'knock', 'carry', 'throw': filmstrips, clips, tests).
+ * move shows ('teeter', 'pant', 'knock', 'carry', 'throw', 'swim': filmstrips, clips, tests).
  * Private names start with MOV_.
  * ============================================================================= */
 const MOV = {
   /** true: every move's hook does nothing (?moves=off, or set by a test): the game as it was before Part G */
   off: qs.get('moves') === 'off',
   /** true once a move has changed play this run (a test compares two runs until then): a knockdown's hop or mercy, a keg
-   *  lifted. G-1's lively moves never set it: they are poses (a cast in the moment after one is D174's) */
+   *  lifted, his width over deep water, the foes' way turned while he is over blocked floor. G-1's lively moves never set
+   *  it: they are poses (a cast in the moment after one is D174's) */
   applied: false,
   /** thrown kegs in the air: { k, h, x0, y0, z0, x1, y1, t, T, x, y, z, lx, ly } (MOV_fly) */
   flying: [],
@@ -73,12 +93,17 @@ const MOV = {
   /** true while a thrown keg's blast goes off (its own, or that of a keg it set off: MOV_wrap); tossKills: the foes such
    *  blasts slew (the keg-toss moment) */
   tossing: false, tossKills: 0,
+  /** how many times he has been told that a skill or a roll pressed afloat was refused (MOV_swim; a test reads it) */
+  refused: 0,
   /** the hero's alpha this frame (MOV_alpha: his mercy's blink), and keg k lifted by h (MOV_lift): for tests and tools */
   alpha: h => MOV_alpha(h), lift: (h, k) => MOV_lift(h, k),
+  /** this level's canals, the best crossing first (MOV_canals); swim(h): start h swimming where he is (MOV_swim) */
+  canals: () => MOV_canals(ED.L), swim: h => MOV_swim(h),
   /** put the hero where a move shows on this level and start it: 'teeter' (stood at the nearest pit's edge, facing the
    *  drop), 'pant' (his rolls spent), 'knock' (a crushing blow from ahead, no damage: under DEV.god too), 'carry' (by
    *  the nearest unlit keg, lifting it), 'throw' (that, then thrown at once at the nearest crowd 40 to TUNE.kegThrow
-   *  away, else ahead of him). -> true, or false where the level has none (no pits, no keg) or no hero */
+   *  away, else ahead of him), 'swim' (in the water off the near bank of the level's best crossing, facing the far one:
+   *  MOV.canals()[0]). -> true, or false where the level has none (no pits, no keg, no canal to cross) or no hero */
   stage(name) {
     const h = ED.hero, L0 = ED.L; if (!h || !h.alive || h.dead || !L0 || !L0.map) return false;
     if (name === 'pant') { if (h.act) endAction(h); h.dodges = 0; h.dodgeRe = Math.max(h.dodgeRe, TUNE.dodgeRecharge); h.vx = h.vy = 0; return true; }
@@ -106,6 +131,12 @@ const MOV = {
       if (!MOV_lift(h, k)) return false;
       if (name === 'throw') { const c = MOV_crowd(h); h.act.throwAt = c ? [c.x, c.y] : [h.x + Math.cos(h.facing) * 70, h.y + Math.sin(h.facing) * 70]; }
       return true;
+    }
+    if (name === 'swim') {
+      const c = MOV.off ? null : MOV_canals(L0)[0]; if (!c) return false;
+      if (h.act) endAction(h); h.dodgeT = 0;
+      h.x = c.near[0]; h.y = c.near[1]; h.MOV_safe = [h.x, h.y]; h.MOV_safeL = L0; h.vx = h.vy = 0; h.facing = h.aim = Math.atan2(c.far[1] - h.y, c.far[0] - h.x); game.cam.snap = true;
+      h.x = c.water[0]; h.y = c.water[1]; return MOV_swim(h);
     }
     return false;
   }
@@ -214,10 +245,19 @@ function MOV_lively(h, rs, dt, town, mlen, busy) {
   if (!doze && (look || glance)) rs.lookAt = look || glance;
 }
 /** may 20-hero.js's settleCape draw this body's cape toward hanging this step (the hero's, a ghost's, the gallery's)? Not
- *  while a pose of the moves bends it (teeter, a stretch, sitting, out of breath) or for .8 s after: the Humanoid turns
- *  the cape with the body for the drawing, and the settling, fighting that, flicks it up. o keeps the time (MOV_bent) */
-function MOV_capeFree(o, rs, dt) {
-  o.MOV_bent = rs && (rs.teeter || rs.pant || rs.sit || rs.stretch || rs.hold) ? 0 : (o.MOV_bent === undefined ? 9 : o.MOV_bent) + dt;
+ *  while a pose of the moves bends it (teeter, a stretch, sitting, out of breath, a keg, a swim) or for .8 s after: the
+ *  Humanoid turns the cape with the body for the drawing, and the settling, fighting that, flicks it up. o keeps the
+ *  time (MOV_bent).
+ *  Afloat it lays the cape along his back instead (rig's): the cloth moves as if he stood, so one that streamed behind
+ *  his run stood straight up over the water once he lay in it. Only for the drawing: the Humanoid puts the cloth back
+ *  before its next step (engine section 17g), and the weight never outlasts its own swim's */
+function MOV_capeFree(o, rs, dt, rig) {
+  const k = o.MOV_lay = MOV.off ? 0 : approach(o.MOV_lay || 0, rs && rs.swim ? 1 : 0, dt * (rs && rs.swim ? 4.5 : 9));
+  if (k > 0 && rig && rig.capeL && rig.o.cape) {
+    const fx = Math.cos(rig.facing), fy = Math.sin(rig.facing), seg = (rig.o.cape.seg || 2.4) * rig.o.size;
+    for (const ch of [rig.capeL, rig.capeR]) for (let i = 1; i < ch.length; i++) { const n = ch[i], a = ch[0], s = i * seg; n.x = lerp(n.x, a.x - fx * .97 * s, k); n.y = lerp(n.y, a.y - fy * .97 * s, k); n.z = lerp(n.z, Math.max(a.z - .25 * s, rig.z + .5) + .5 * Math.sin(rig.t * 5 - i), k); }
+  }
+  o.MOV_bent = rs && (rs.teeter || rs.pant || rs.sit || rs.stretch || rs.hold || rs.swim) ? 0 : (o.MOV_bent === undefined ? 9 : o.MOV_bent) + dt;
   return MOV.off || o.MOV_bent >= .8;
 }
 /** where a custom body's head turns for state s's lookAt (section 11b's: a world point [x, y, z], a thing { x, y, z },
@@ -248,13 +288,14 @@ function MOV_lookPitch(rig, s) {
   return isFinite(d) ? clamp(Math.atan2(tz - p[2], Math.max(d, 2)), -.6, .7) : 0;
 }
 /** the ghost frame's field g (98-hub.js hubFrame: a 52in1 ghost race) for rig state rs: 0, or [code, value] for the
- *  move he is in. Codes (the brief's, Part G section 6.3; 1 to 3 come with G-3 and G-4): 4 a keg in his hands (value:
+ *  move he is in. Codes (the brief's, Part G section 6.3; 2 and 3 come with G-4): 1 swimming (value: the stroke), 4 a keg in his hands (value:
  *  the heave's progress, 0 to 1, while he throws it; under 0 while he lifts it, -1 on the floor to 0 over his head),
  *  5 teeter (+1 or -1), 6 pant, 7 sit (value 1: dozing), 8 balance. (9, the brief's knockdown, is not needed: the frame
  *  carries down as dn, the hop as z, the flinch as hu.) head: his height (the lift's share of it). The keys it carries
  *  leave the frame's own list (MOV_GHOSTED) */
 function MOV_ghost(rs, head = 26) {
   if (!rs || MOV.off) return 0;
+  if (rs.swim) return [1, Math.round(clamp(+rs.stroke || 0, 0, 1) * 100) / 100];
   if (rs.hold && rs.hold.length) return [4, rs.toss > 0 ? Math.round(clamp(rs.toss, 0, 1) * 100) / 100 : Math.round((clamp(rs.hold[1] / (head + 4), 0, 1) - 1) * 100) / 100];
   if (rs.teeter) return [5, rs.teeter < 0 ? -1 : 1];
   if (rs.balance) return [8];
@@ -262,25 +303,27 @@ function MOV_ghost(rs, head = 26) {
   if (rs.sit) return rs.doze ? [7, 1] : [7];
   return 0;
 }
-const MOV_GHOSTED = new Set(['teeter', 'balance', 'pant', 'sit', 'doze', 'hold', 'toss']);
+const MOV_GHOSTED = new Set(['teeter', 'balance', 'pant', 'sit', 'doze', 'hold', 'toss', 'swim', 'afloat', 'stroke', 'room']);
 /** a frame's g as rig-state keys for the ghost's body (only these, only numbers: it came from another copy); {} for 0
- *  or a code this build does not know. head: the ghost's character's height (a keg's lift) */
-function MOV_unghost(g, head = 26) {
+ *  or a code this build does not know. head: the ghost's character's height (a keg's lift); at: where it is and faces
+ *  ({ x, y, facing }: how near the banks are to a swimmer, MOV_room, read off this copy's own level) */
+function MOV_unghost(g, head = 26, at = null) {
   if (MOV.off || !Array.isArray(g) || !Number.isInteger(g[0])) return {};
   const v = typeof g[1] === 'number' && isFinite(g[1]) ? g[1] : 0;
   if (g[0] === 4) { const e = v < 0 ? clamp(1 + v, 0, 1) : 1, up = (+head > 0 ? +head : 26) + 4; return v > 0 ? { hold: [.5, up, MOV_KEG.hw, MOV_KEG.th], toss: clamp(v, 0, 1) } : { hold: [lerp(8, .5, e), up * e, MOV_KEG.hw, MOV_KEG.th] }; }
+  if (g[0] === 1) return { swim: true, afloat: true, stroke: clamp(v, 0, 1), room: at ? MOV_room(ED.L, at.x, at.y, at.facing) : undefined };
   return g[0] === 5 ? { teeter: v < 0 ? -1 : 1, expr: 'shout' } : g[0] === 6 ? { pant: true } : g[0] === 7 ? { sit: true, doze: v === 1 } : g[0] === 8 ? { balance: true } : {};
 }
 
 /* ---------- G-2: knocked off his feet ---------- */
 /** the knockdown's hop (20-hero.js knockDown): its upward speed, TUNE.knockHop (70: up 4.7, in the air about .27 s);
  *  0 with the moves off (he falls where he stands, as before Part G), and 0 where the shove would carry him toward
- *  blocked floor (a pit, deep water) or a wall low enough to hop within MOV_HOP_CLEAR of him: off the floor the engine's
- *  collision lets a body over both (engine section 9, collide), and the catch at a lip is G-4's. Until then a blow by a
- *  drop or a bank knocks him down where he stands, as before */
+ *  a pit or a wall low enough to hop within MOV_HOP_CLEAR of him: off the floor the engine's collision lets a body over
+ *  both (engine section 9, collide), and the catch at a lip is G-4's. Until then a blow by a drop knocks him down where
+ *  he stands, as before. Deep water is open to him (MOV_wet): thrown in, he swims */
 function MOV_hop(h) {
   if (MOV.off || !(TUNE.knockHop > 0)) return 0;
-  const L0 = ED.L, m = L0 && L0.map;
+  const L0 = ED.L, m = L0 && L0.map && MOV_wet(L0);
   if (h && m) {
     const sp = Math.hypot(h.vx || 0, h.vy || 0), a = sp > 1 ? Math.atan2(h.vy, h.vx) : (h.hitA !== undefined ? h.hitA : h.facing || 0) + Math.PI, T = m.T || 16;   // (the shove's way: his speed from the blow, else away from it)
     const step = E.HEIGHTS.step, top = TUNE.knockHop * TUNE.knockHop / (1040 * (TUNE.gravity || 1)) + step;   // (the hop's peak and the step a body clears; a wall that low he walks onto anyway)
@@ -387,14 +430,14 @@ function MOV_lift(h, k) {
   });
 }
 /** keg k, held by h, put back on the floor unlit: ahead of him (his width and 6), else beside or behind him, else at his
- *  feet; into the dark where he stands over the void. It is a thing again (solid, hittable, drawn). MOV.dropped knows
- *  it, for the hit that may have done it ('hurt' below) */
+ *  feet; into the dark where he stands over the void, on the last open floor he stood on where he is in deep water. It is
+ *  a thing again (solid, hittable, drawn). MOV.dropped knows it, for the hit that may have done it ('hurt' below) */
 function MOV_setDown(h, k) {
   if (!k || k.dead) return;
   const L0 = ED.L; k.heldBy = null; k.MOV_fly = false; k.hidden = false; k.solid = true; k.hittable = true;
   if (L0 && L0.map && MOV_pit(L0, h.x, h.y)) { k.dead = true; return; }   // (over the void: gone into the dark)
-  let x = h.x, y = h.y;
-  for (const da of [0, 1.57, -1.57, Math.PI]) { const a = h.facing + da, qx = h.x + Math.cos(a) * (h.r + 6), qy = h.y + Math.sin(a) * (h.r + 6); if (L0 && botWalkable(L0, qx, qy) && !MOV_solidAt(L0, qx, qy, k.r, k)) { x = qx; y = qy; break; } }
+  let x = h.x, y = h.y; const safe = L0 && L0.map && MOV_deep(L0, x, y) ? MOV_dry(h) : null;
+  if (safe) { x = safe[0]; y = safe[1]; } else for (const da of [0, 1.57, -1.57, Math.PI]) { const a = h.facing + da, qx = h.x + Math.cos(a) * (h.r + 6), qy = h.y + Math.sin(a) * (h.r + 6); if (L0 && botWalkable(L0, qx, qy) && !MOV_solidAt(L0, qx, qy, k.r, k)) { x = qx; y = qy; break; } }
   k.x = x; k.y = y; MOV.dropped = { k, t: game.time };
 }
 /** where a throw goes: the mouse's ground point, or the right stick's aim (h.tx, h.ty, 20-hero.js heroAim); with
@@ -439,7 +482,7 @@ function MOV_flights(dt) {
     else if (far) for (const m of ED.foes) if (m.alive && !m.untargetable && !(m.spawnT > 0) && Math.hypot(m.x - f.x, m.y - f.y) < (m.r || 5) + 5 && f.z < (m.z || 0) + (m.head || 20) * (m.scale || 1)) { at = [f.x, f.y]; break; }
     if (!at && u >= 1) {
       if (MOV_pit(L0, f.x, f.y)) { k.dead = true; F.splice(i, 1); P.dust(f.x, f.y, 0, 4, { speed: 20 }); continue; }   // (over the void: it falls)
-      if (L0.map.floorAt(f.x, f.y) === 'deep') { k.dead = true; F.splice(i, 1); P.ring(f.x, f.y, 2, 14, '#8fd8ff', .4); sfx('bloop'); continue; }   // (in deep water: put out)
+      if (MOV_deep(L0, f.x, f.y)) { k.dead = true; F.splice(i, 1); P.ring(f.x, f.y, 2, 14, '#8fd8ff', .4); sfx('bloop'); continue; }   // (in deep water: put out)
       at = [f.x, f.y];
     }
     if (!at) continue;
@@ -480,7 +523,138 @@ function MOV_paintHeld(g, rig, ox, oy, view, s, head = 26) {
   const spr = pr.frames[0], x = Math.round(ox + v[0]) - Math.floor(spr.w / 2), y = Math.round(oy + v[1]) - spr.h; px.sprite(g, spr, x, y, false);
   return [x, y, spr.w, spr.h];
 }
-// the thrown kegs' flight, and the prompts: lift a keg in reach, throw the one he holds (never for a bot; an execution's
+
+/* ---------- G-3: swimming ---------- */
+/** is the world point (x, y) over deep water: floor tagged 'deep', no wall */
+function MOV_deep(L0, x, y) {
+  const m = L0 && L0.map; if (!m || !m.floorTags) return false;
+  const T = m.T || 16, cx = Math.floor(x / T), cy = Math.floor(y / T); if (cx < 0 || cy < 0 || cx >= m.w || cy >= m.h) return false;
+  const i = cy * m.w + cx; return m.floorTags[i] === 'deep' && m.cells[i] === 0;
+}
+/** the map as the hero meets it (20-hero.js's collision; the flow field of a plan that swims): L0.map, or where it has
+ *  deep water the same map with its deep cells open floor, kept till the map changes (map.version: water dug or drained
+ *  while a level is played goes through map.setFloor or map.block, DESIGN.md). With the moves off, L0.map */
+function MOV_wet(L0) {
+  const m = L0 && L0.map; if (MOV.off || !m || !m.blocked || !m.floorTags) return m;
+  let W = L0.MOV_w;
+  if (!W || W.src !== m || W.v !== m.version) {
+    let n = 0; const b = Uint8Array.from(m.blocked), tags = m.floorTags;
+    for (let i = 0; i < b.length; i++) if (b[i] && tags[i] === 'deep' && m.cells[i] === 0) { b[i] = 0; n++; }
+    W = L0.MOV_w = { src: m, v: m.version, n, m: n ? Object.assign(Object.create(m), { blocked: b }) : m };
+  }
+  return W.m;
+}
+/** the last open floor he stood on in this level ([x, y]: h.MOV_safe, the step listener's), or null */
+const MOV_dry = h => (h.MOV_safe && h.MOV_safeL === ED.L ? h.MOV_safe : null);
+/** where the level's paths lead while he is played (90-scenes.js): to him, or while he is over blocked floor (swimming,
+ *  or flying over a gap) to the last open floor he stood on: a flow field aimed at blocked floor reaches nobody, and
+ *  every foe would steer straight at him, into walls and banks */
+const MOV_g = [0, 0];
+function MOV_ground(h) {
+  const m = ED.L && ED.L.map, s = MOV.off ? null : MOV_dry(h); MOV_g[0] = h.x; MOV_g[1] = h.y;
+  if (!s || !m || !m.walkable) return MOV_g;
+  const T = m.T || 16; if (m.walkable(Math.floor(h.x / T), Math.floor(h.y / T))) return MOV_g;
+  MOV.applied = true; return s;
+}
+/** how near the banks are to a swimmer at (x, y) facing f: [ahead, behind], from 4 to 26 along his facing (undefined:
+ *  further): the Humanoid lies clear of them (rig state room, engine section 17i) */
+function MOV_room(L0, x, y, f) {
+  const c = Math.cos(f), s = Math.sin(f), near = k => { for (let d = 4; d <= 26; d++) if (!MOV_deep(L0, x + c * d * k, y + s * d * k)) return d; return undefined; };
+  return [near(1), near(-1)];
+}
+/** the actions that hold him in the water or (G-4) over the void: none of them gives way to the swim */
+const MOV_OWN = new Set(['MOV_swim' /* not words */]), MOV_FLY = new Set(['MKB_launch' /* not words */, 'dropin']);   // (MOV_FLY: an arc or a fall that comes down by itself)
+const MOV_WATER = ['#bfe8ff', '#e0f4ff', '#5ab0e8'];   // (drops and rings: the Drowned Aqueduct's own water, 47-mechanics-b.js)
+let MOV_noT = -9, MOV_inT = -9;   // (game.time of the last refusal told, and of the last splash)
+/** a ring, drops and a splash where he goes in (k 1) or climbs out (k under 1); one that follows at once is quiet */
+function MOV_splash(h, k) {
+  P.ring(h.x, h.y, 2, 8 + 10 * k, MOV_WATER[0], .4);
+  if (Math.abs(game.time - MOV_inT) < .4) return; MOV_inT = game.time;
+  P.bits(h.x, h.y, 1, Math.round(7 * k), MOV_WATER); sfx('bloop', { vol: .35 + .65 * k, pitch: k < 1 ? 1.35 : 1 });
+}
+/**
+ * He swims (the step listener starts it once his middle is over deep water): the action MOV_swim, until it is not. He
+ * steers as ashore, at TUNE.swimSpeed of his run, slower to gather way and to turn; every skill and roll pressed is
+ * refused (its press dropped, so nothing goes off as he climbs out). -> true once begun; false where the water is not
+ * deep, with the moves off, or for a hero who cannot
+ */
+function MOV_swim(h) {
+  if (MOV.off || !h || !h.alive || h.dead || !MOV_deep(ED.L, h.x, h.y)) return false;
+  MOV.applied = true;
+  const thrown = !!(h.act && h.act.name === 'down'), wake = !(h.rig instanceof E.Humanoid);   // (the Humanoid's afloat drawing has rings of its own)
+  h.vx *= .6; h.vy *= .6;
+  const act = startAction(h, { name: 'MOV_swim' /* not words */, cancel: false, interrupt: false, noDown: true, noShadow: true, quiet: true, moveK: 1, face: h.facing, stroke: 0, wakeT: 0,
+    rig: { swim: true, afloat: true, stroke: 0, room: MOV_room(ED.L, h.x, h.y, h.facing) },
+    update(dt) {
+      this.t += dt;
+      if (h.slotQ || h.dodgeQ > 0) {
+        h.slotQ = null; h.dodgeQ = 0;
+        if (!h.bot && game.time - MOV_noT >= 1) { MOV_noT = game.time; MOV.refused++; notify(CAPS(TX('move.swim.refused')), '#8fe3ff', 1.4); }
+      }
+      if (MOV.off || !MOV_deep(ED.L, h.x, h.y)) return false;
+      h.speedK = (h.speedK === undefined ? 1 : h.speedK) * TUNE.swimSpeed; h.traction = Math.min(h.traction === undefined ? 1 : h.traction, .35);   // (updateHero clears both every step)
+      const v = Math.hypot(h.vx, h.vy), top = characterOf(h).speed * TUNE.heroRun * h.speedMul * TUNE.swimSpeed;
+      if (v > 4) this.face = E.approachAng(this.face, Math.atan2(h.vy, h.vx), 6.4 * dt);   // (16 a second ashore, .4 of it afloat: the Mover's)
+      this.stroke = approach(this.stroke, clamp(v / (top || 1), 0, 1), dt * 4);
+      this.rig = { swim: true, afloat: true, stroke: this.stroke, room: MOV_room(ED.L, h.x, h.y, h.facing) };
+      if (wake && (this.wakeT -= dt) <= 0) { this.wakeT = v > 12 ? .24 : .7; const c = Math.cos(h.facing) * 3, s = Math.sin(h.facing) * 3; P.ring(h.x - c, h.y - s, 3, v > 12 ? 13 : 10, MOV_WATER[0], .6); }
+      return true;
+    },
+    end() { if (h.alive && !h.dead && !MOV_deep(ED.L, h.x, h.y)) MOV_splash(h, .4); }
+  });
+  if (thrown) MOV_mercy(h);
+  MOV_splash(h, 1);
+  return !!act;
+}
+/** slain in deep water (updateHero's dead branch): what his body is told over the fall's own state, and the share of time
+ *  it moves at (k); null ashore. The Wanderer lies in the water as he swam and goes still (his fall would stand him up on
+ *  it first); Codex's and Dan's bodies fall from their swims, and float */
+function MOV_drowned(h) {
+  if (MOV.off || h.z > 1 || !MOV_deep(ED.L, h.x, h.y)) return null;
+  const rig = { swim: true, afloat: true, stroke: 0, room: MOV_room(ED.L, h.x, h.y, h.facing) };
+  return h.rig instanceof E.Humanoid ? { k: Math.max(.08, 1 - h.deadT / 1.4), rig: Object.assign(rig, { pose: null, hurt: h.deadT < .25 }) } : { k: 1, rig };
+}
+/** each step, where the level has deep water or none: the last open floor he stands on (h.MOV_safe), and into the water
+ *  once his middle is over it, off his roll and down on its level */
+function MOV_waters(h) {
+  const L0 = ED.L, m = L0 && L0.map; if (!m || !m.walkable) return;
+  const T = m.T || 16;
+  if (m.walkable(Math.floor(h.x / T), Math.floor(h.y / T))) { if (h.MOV_safeL !== L0 || !h.MOV_safe) { h.MOV_safe = [0, 0]; h.MOV_safeL = L0; } h.MOV_safe[0] = h.x; h.MOV_safe[1] = h.y; }
+  if (MOV_wet(L0) === m) return;
+  if (!MOV.applied && !(h.z > 2)) { const r = h.r || 4.5; for (let cy = Math.floor((h.y - r) / T); cy <= Math.floor((h.y + r) / T); cy++) for (let cx = Math.floor((h.x - r) / T); cx <= Math.floor((h.x + r) / T); cx++) if (MOV_deep(L0, (cx + .5) * T, (cy + .5) * T) && Math.hypot(h.x - clamp(h.x, cx * T, cx * T + T), h.y - clamp(h.y, cy * T, cy * T + T)) < r) MOV.applied = true; }   // (his width over the water: the bank would have held him back before)
+  const a = h.act;
+  if (h.z < 1 && h.dodgeT <= 0 && !(a && (MOV_OWN.has(a.name) || MOV_FLY.has(a.name))) && MOV_deep(L0, h.x, h.y) && MOV_swim(h) && !h.bot) tip('swim', CAPS(TX('tip.swim.water')), MOV_WATER[0]);   // (once: the save keeps it)
+}
+/**
+ * The level's canals (connected deep cells), each with its best crossing, the one that saves the most walking first:
+ * [{ near, far (a bank cell's middle each side, [x, y]), water (off the near bank, in), cells (how many to swim), gain (cells
+ * of walking round it saves: 999 with no way round), n (the canal's cells), id }]. A crossing goes straight across, along a
+ * row or a column; read once a level (kept till its map changes)
+ */
+function MOV_canals(L0) {
+  const m = L0 && L0.map; if (!m || !m.floorTags || !m.walkable) return [];
+  const C = L0.MOV_cn; if (C && C.src === m && C.v === m.version) return C.list;
+  const W = m.w, H = m.h, T = m.T || 16, deep = i => m.floorTags[i] === 'deep' && m.cells[i] === 0, lab = new Int32Array(W * H), size = [0], best = [], mid = i => [(i % W + .5) * T, (Math.floor(i / W) + .5) * T];
+  for (let s = 0; s < W * H; s++) {
+    if (lab[s] || !deep(s)) continue;
+    const id = size.length, q = [s]; lab[s] = id; size.push(0); best.push(null);
+    for (let k = 0; k < q.length; k++) { const c = q[k], cx = c % W; size[id]++; for (const j of [cx > 0 ? c - 1 : -1, cx < W - 1 ? c + 1 : -1, c - W, c + W]) if (j >= 0 && j < W * H && !lab[j] && deep(j)) { lab[j] = id; q.push(j); } }
+  }
+  const F = size.length > 1 ? new E.FlowField(m) : null;
+  if (F) for (let cy = 0; cy < H; cy++) for (let cx = 0; cx < W; cx++) {
+    if (!m.walkable(cx, cy)) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      let n = 0; const at = k => (cy + dy * k) * W + cx + dx * k, inside = k => cx + dx * k >= 0 && cx + dx * k < W && cy + dy * k >= 0 && cy + dy * k < H;
+      while (inside(n + 1) && deep(at(n + 1))) n++;
+      if (!n || n > 12 || !inside(n + 1) || !m.walkable(cx + dx * (n + 1), cy + dy * (n + 1))) continue;
+      const a = at(0), b = at(n + 1), id = lab[at(1)]; F.update(...mid(a)); const d = F.d[b], gain = d >= 1e9 ? 999 : d - n - 1, was = best[id - 1];
+      if (gain > 0 && (!was || gain > was.gain || (gain === was.gain && n < was.cells))) best[id - 1] = { near: mid(a), far: mid(b), water: mid(at(1)), cells: n, gain, n: size[id], id };
+    }
+  }
+  const list = best.filter(Boolean).sort((a, b) => b.gain - a.gain || a.id - b.id); L0.MOV_cn = { src: m, v: m.version, list }; return list;
+}
+
+// the thrown kegs' flight, his way into deep water, and the prompts: lift a keg in reach, throw the one he holds (never for a bot; an execution's
 // prompt, set in its own earlier 'step', comes first, and so does an item to pick up: 90-scenes.js pickupPrompt, an item
 // only interact picks up). The tip: asked for once a level until he has had it (it waits out a card: one call, not one
 // a step)
@@ -488,7 +662,8 @@ let MOV_told = false;
 BUS.on('step', e => {
   if (MOV.off) return;
   MOV_flights(e.dt);
-  const h = ED.hero; if (!h || !h.alive || h.dead || ED.mode !== 'level' || UI.prompt || UI.modal) return;
+  const h = ED.hero; if (h && h.alive && !h.dead) MOV_waters(h);
+  if (!h || !h.alive || h.dead || ED.mode !== 'level' || UI.prompt || UI.modal) return;
   if (h.bot) { botKeg(h); return; }   // (the autopilot's show: 93-autopilot.js)
   const a = h.act;
   if (a && a.name === 'MOV_carry') {

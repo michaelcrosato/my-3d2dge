@@ -5,6 +5,51 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.154.0 (2026-12-15)
+
+- **Emberdeep**: the hero's moves, G-3: swimming (`docs/HANDOFF-52IN1.md`, Part G; `src/emberdeep/24-moves.js`; D178). Deep water
+  (the Drowned Aqueduct's canals, and any level with floodwater) is open to him: walked, rolled, leapt or knocked into it
+  he swims, at half his run (Moves: Swimming speed), slow to gather way and to turn, and climbs out on any bank. Afloat no
+  skill and no roll goes off: a press is refused ("No skills or rolls while swimming", once a second at most) and never
+  kept for later; the flask works, and a crushing blow is a flinch. A keg in his hands is set down on the bank he left. A
+  foe's storm still runs through the water to him, and the water puts his burning out. Walkers cannot follow: their paths
+  lead to the last open floor he stood on, so they gather at that bank (and so they do while he flies or rolls over a
+  gap on any depth: they ran at him into walls and lips before). A crushing blow toward deep water throws him off his
+  feet into it (G-2 had held the hop back there). Slain in the water he lies in it. A one-time tip says how. The autopilot
+  never heads into deep water, and knocked in it makes for the nearest bank. A ghost in a 52in1 ghost race swims where he
+  swims (the frame's `g`, code 1). `__ed.MOV.stage('swim')` puts him in the level's best crossing (`MOV.canals()`). With
+  `?moves=off` the game is as before Part G (the bank of a canal, a blow beside it and a clip pixel for pixel against the
+  build before, the Wanderer's balance run the same to the second), but that the Drowned Aqueduct's clip and moment are
+  there, without the swim.
+- **Emberdeep**: a thirteenth clip, the Drowned Aqueduct (`drowned-aqueduct`, 25 s, depth 14): a fight in a pool with Chain Lightning, the
+  storm running through the water, then from its 11th second the hero swims the length of the canal with the pack gathering at the
+  bank, and climbs out to fight on.
+- **Emberdeep**: a tenth 52in1 moment, the Drowned Aqueduct (`drowned-aqueduct`, reach 40 s: "Swim the flooded aqueduct to the
+  waystone"): two halls of the way flooded wall to wall, the hall between them keeping the foes the depth gave it, so the
+  only way to the waystone is to swim twice. Measured as the others (TUNING.md, Moments): the autopilot clears it in 24 seeds of 24 (18.7 s in
+  median, 24.8 s at worst), and every hero left alone fails it.
+- **Emberdeep**: the gallery's POSES reel shows Swim, over a pool.
+- **Characters**: Codex and Dan swim in poses of their own: Codex skims low over the water, nose down, its covers half shut, its
+  gauntlets paddling in turn and its leaves drawn out behind; Dan lies flat, half in it, its head and crown up, its scythes
+  folded along its flanks, its legs kicking and its tail sculling under the surface, seen faintly through it, and keeps
+  clear of a bank ahead as the Wanderer's body does. Each leaves rings behind it. The Wanderer is the engine's Humanoid
+  afloat, his cape laid along his back (it had stood straight up over the water).
+- **Characters**: The body contract names `swim`, `afloat`, `stroke` and `room`; a new row of `CHAR_STATES` (swim) holds every body to it: its hips
+  at least 3 under where they stand, its joints free to go under the floor (`below`); the custom-body template answers it
+  (`npm run new:character`).
+- **Tools**: `tools/ed-moves-test.mjs`: the swim, for each hero (off a bank and out on the far one, its speed, the presses refused and
+  nothing going off after, the flask, a blow, a roll's end, a keg set down on the bank, the storm's arc, burning put out,
+  the foes' paths, the autopilot's way out, a ghost's frame, water dug while a level is played, slain afloat, the bank
+  holding him with the moves off); knocked down by deep water he now swims.
+- **Tools**: `tools/ed-character-test.mjs`: every character swims a canal and climbs out. `tools/ed-hub-test.mjs`: the echo ghost swims after
+  him. `tools/determinism-test.mjs`: a canal swum, pixel for pixel twice (the moves' case now with floodwater).
+- **Tools**: `tools/ed-reel-test.mjs`: the Drowned Aqueduct's clip swims its canal and sends its storm through the water, its moment is
+  never won on foot; the runs say the seconds swum. `tools/catalogue-test.mjs`: ten moments. `tools/ed-sheet.mjs`: a body lying in water may
+  go under the floor.
+- **Docs**: `src/emberdeep/DESIGN.md` (24-moves.js's G-3, the actions' flags, floor blocked while a level is played, the seam, the
+  moment), `src/emberdeep/TUNING.md` (the Swimming speed knob, the clip, the moment), `docs/CHARACTERS.md`, `docs/CODEX.md`,
+  `docs/DAN.md`, the plan's Part G (G-3), its moments and its Progress row; D178.
+
 ## 0.153.5 (2026-12-15)
 
 - **Emberdeep**: the autopilot stops on a waystone that stands on ice: it slid over it and back for ever, so Codex's
