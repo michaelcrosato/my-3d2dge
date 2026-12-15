@@ -79,14 +79,9 @@ wall-clock checks hold on a busy machine).
   in ar-XB); held upright in zh-XC and ar-XB the bag's powers list has no room; `ed-lang-test`'s `ID_SHOWN` takes the
   sheet's "x1.71" for an id; a 640 x 360 phone on its side puts the tooltip's top row under Back; ar-XB on a TV puts LV
   past the screen; and the title's room (branch `claude/title-room`).
-- The engine's boot screen (section 10c, both editions): its `_step` runs after `BOOT.fail` and throws, hiding the
-  failure's message when a game fails during the boot (`if (!this.el || this.failed) return`); `98-hub.js` waits 0.2 s
-  round it (drop that after the fix).
-- Loot names drawn over a depth card's title (C-2's finish screenshot).
-- `23-executions.js` calls `sfx('slash')`, a sound no preset defines: the engine warns once.
-- A ghost standing just in front of the hero puts its name across his legs, dimmed: put it under the ghost's feet when
-  its box meets the hero's.
-- Codex's autopilot stalls at depth 6 in balance seeds 2 to 6 (before Part G too).
+- Done: the engine's boot screen keeps a failure's message (v0.153.1); an execution's cut is heard (v0.153.2); loot
+  names dim under a depth's card (v0.153.3); a ghost's name keeps off the hero (v0.153.4); the autopilot stops on an icy
+  waystone, where Codex's balance runs stalled at depth 6 (v0.153.5).
 
 **The owner's calls, open:** D165 (a panel open on the title stops the attract mode's count: a deviation from
 attr-10s-v3's letter, one line undoes it); D174 (the Wanderer's Ember Bolt cast the instant after a calm pose leaves up to

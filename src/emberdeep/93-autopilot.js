@@ -93,7 +93,7 @@ function botThink(h, dt) {
   const B = h.bot, I = B.input, L0 = ED.L; I.clear(); I._d = {};
   if (!L0 || !L0.map || !h.alive) return;
   B.t += dt; B.think -= dt;
-  if (B.L !== L0) { B.L = L0; B.total = Math.max(1, ED.foes.filter(m => m.alive).length); B.ignore.clear(); B.flow = null; B.ft = [-1, -1]; B.tgt = null; B.stuckSum = 0; }
+  if (B.L !== L0) { B.L = L0; B.total = Math.max(1, ED.foes.filter(m => m.alive).length); B.ignore.clear(); B.flow = null; B.ft = [-1, -1]; B.tgt = null; B.stuckSum = 0; B.slid = 0; }
   if (B.think <= 0) { B.think = .5; botManage(h); }
   // drink when low (sooner facing a boss, whose blows come in pairs: at a third of his life one combo was his last)
   const B0 = ED.boss, bossNear = B0 && B0.alive && !B0.dormant && Math.hypot(B0.x - h.x, B0.y - h.y) < 160;
@@ -152,6 +152,15 @@ function botThink(h, dt) {
   const gd = Math.hypot(goal[0] - h.x, goal[1] - h.y), reach = near ? (rangedBasic ? 74 : foe.r + 14) : 4;
   let mv = [0, 0];
   if (gd > reach) mv = gd < 22 ? [(goal[0] - h.x) / gd, (goal[1] - h.y) / gd] : B.flow.dir(h.x, h.y, goal[0], goal[1]);
+  // a waystone on ice: once he has slid over it and off it again (slid: 1 on it, 2 off), he comes in no faster than the
+  // ice can stop him (its traction is .12: floorEffects), where he slid to and fro across it for ever
+  if (leave && goal[0] === L0.exit.x && goal[1] === L0.exit.y) {
+    if (gd < 12) B.slid = Math.max(B.slid || 0, 1); else if (gd > 20 && B.slid === 1) B.slid = 2;
+    if (B.slid === 2 && gd < 90 && L0.map.floorAt(goal[0], goal[1]) === 'ice') {
+      const pf = characterOf(h), top = pf.speed * TUNE.heroRun * h.speedMul, stop = .1 * pf.acceleration * TUNE.heroAccel, v = Math.min(1, Math.sqrt(2 * stop * Math.max(0, gd - 4)) / top), d = gd > 1 ? gd : 1;
+      mv = gd < 22 ? [(goal[0] - h.x) / d * v, (goal[1] - h.y) / d * v] : [mv[0] * v, mv[1] * v]; B.stuck = 0;
+    }
+  }
   // out of potions and nearly dead next to something big: back off (still casting) until the life comes back or a potion drops
   if (h.hp < h.maxHp * .3 && h.potions <= 0 && near && (foe.elite || foe.boss || botCrowd(h.x, h.y, 40).n >= 3)) B.retreat = 5;
   if (B.retreat > 0) { B.retreat = h.hp > h.maxHp * .55 || h.potions > 0 ? 0 : B.retreat - dt; if (near && fd < 90) { const a = botSafeDir(h, Math.atan2(h.y - foe.y, h.x - foe.x), 30); mv = [Math.cos(a), Math.sin(a)]; } }
