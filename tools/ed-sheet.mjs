@@ -107,7 +107,7 @@ const res = await page.evaluate(([id, SC]) => {
   const lints = [], notes = [], len = {}; let topSpeed = 0, topAt = '';
   const engineMoves = idle instanceof E.Humanoid ? CHAR_STATES.filter(r => r[3] && r[3].move).map(r => r[0]) : [];
   if (engineMoves.length) notes.push('its limbs are not measured in ' + engineMoves.join(', ') + ': the engine\'s own move poses (section 17g), bent without IK, not this body\'s to fix');
-  for (const [name, st, hold] of CHAR_STATES) {
+  for (const [name, st, hold, mv] of CHAR_STATES) {   // (mv.below: a body lying in water may go under the floor)
     const rig = make(), size = (rig.o && rig.o.size) || 1, seq = [[{}, .3], [st, hold], [{}, .5]], pops = {}, steps = {}, bones = engineMoves.includes(name) ? [] : bonesOf(rig); let prev = null, slide = 0;
     for (const [s0, secs] of seq) for (let i = 0; i < Math.round(secs * 60); i++) {
       rig.update(DT, Object.assign({ facing: .6 }, base, s0));
@@ -119,7 +119,7 @@ const res = await page.evaluate(([id, SC]) => {
         (steps[k] || (steps[k] = [])).push(d);
         if (s0 === st && name === 'idle' && /^foot/.test(k)) slide += Math.hypot(P[k][0] - prev[k][0], P[k][1] - prev[k][1]);
       }
-      for (const k in P) if (rig.z + P[k][2] < -1.5 * size) lints.push(name + ': ' + k + ' goes under the floor (z ' + (rig.z + P[k][2]).toFixed(1) + ')');
+      if (!(mv && mv.below)) for (const k in P) if (rig.z + P[k][2] < -1.5 * size) lints.push(name + ': ' + k + ' goes under the floor (z ' + (rig.z + P[k][2]).toFixed(1) + ')');
       for (const [a, b] of bones) if (J[a] && J[b]) { const l = Math.hypot(J[a][0] - J[b][0], J[a][1] - J[b][1], J[a][2] - J[b][2]); const r = len[a + '-' + b] || (len[a + '-' + b] = { min: l, max: l, at: name }); if (l < r.min) r.min = l; if (l > r.max) { r.max = l; r.at = name; } }
       prev = P;
     }

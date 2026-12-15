@@ -1,6 +1,6 @@
 # Handoff: Emberdeep on 52in1, the design of Part G, the hero's new moves (G-1 to G-4)
 
-> **Status (2026-12-14, at v0.151.2):** G-1 landed as v0.151.0 (`e2b86def`). G-2 (the knock and the kegs) landed as v0.152.0. G-3 (swimming) and G-4 (the void: ledges, ropes, zip lines, landing rolls) are not started: build them from sections 4.4 to 4.8 and 8 below. This is the frozen design the implementing agents were briefed with, part of [HANDOFF-52IN1.md](HANDOFF-52IN1.md) (the plan, its status and its rules); where the code as built differs, the code wins, and the parts landed since it was written moved line numbers (re-find a line by its quoted text). Paths under `scratch/` were a working session's scratch files and are gone. This file goes when its parts have landed.
+> **Status (2026-12-14, at v0.151.2):** G-1 landed as v0.151.0 (`e2b86def`). G-2 (the knock and the kegs) landed as v0.152.0, G-3 (swimming) as v0.154.0 (D178 lists what it changed of section 4.4). G-4 (the void: ledges, ropes, zip lines, landing rolls) is not started: build it from sections 4.5 to 4.8 and 8 below. This is the frozen design the implementing agents were briefed with, part of [HANDOFF-52IN1.md](HANDOFF-52IN1.md) (the plan, its status and its rules); where the code as built differs, the code wins, and the parts landed since it was written moved line numbers (re-find a line by its quoted text). Paths under `scratch/` were a working session's scratch files and are gone. This file goes when its parts have landed.
 
 ---
 

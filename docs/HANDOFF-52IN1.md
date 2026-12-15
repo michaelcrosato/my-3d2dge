@@ -1,13 +1,13 @@
 # Handoff: Emberdeep on 52in1
 
-> **Status (2026-12-14, at v0.152.0):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1), C (the module
+> **Status (2026-12-15, at v0.154.0):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1), C (the module
 > C-1, v0.145.0; Emberdeep's parallel round C-2, v0.147.0), D (the ghost race, v0.148.0), E (scenes, the attract mode
 > as clips, ?noui: v0.149.0) and F (moments: v0.150.0) are done; G is under way (G-1, the hero's idle poses: v0.151.0;
-> G-2, knocks and kegs: v0.152.0), then H to L in order, the language fixes last. **Handed off:** [Handoff](#handoff-2026-12-14-at-v01512)
-> says where every part stands, on main or on a branch, and the designs and notes of the parts left are
-> `docs/HANDOFF-52IN1-G.md`, `-HI.md`, `-J.md`, `-KL.md` and `-NOTES.md`. Written at v0.143.0 (`79b7e33c`) from
-> 52in1's three standards as published that day (AI Hub Session Protocol v1, client 1.4.0; AI Hub Catalogue v1; AI Hub
-> Languages v1), my-game-matrix's attract mode `attr-10s-v3` and multiplayer `mp-hub-v6`, a run of 52in1's catalogue
+> G-2, knocks and kegs: v0.152.0; G-3, swimming: v0.154.0), then H to L in order, the language fixes last. **Handed
+> off:** [Handoff](#handoff-2026-12-14-at-v01512) says where every part stands, on main or on a branch, and the designs
+> and notes of the parts left are `docs/HANDOFF-52IN1-G.md`, `-HI.md`, `-J.md`, `-KL.md` and `-NOTES.md`. Written at
+> v0.143.0 (`79b7e33c`) from 52in1's three standards as published that day (AI Hub Session Protocol v1, client 1.4.0;
+> AI Hub Catalogue v1; AI Hub Languages v1), my-game-matrix's attract mode `attr-10s-v3` and multiplayer `mp-hub-v6`, a run of 52in1's catalogue
 > checker on Emberdeep's page and the play file, and an audit of Emberdeep's code. Parts A to L land in order, each as
 > versions of its own; Part M is the owner's. When a part lands, its row in [Progress](#progress) says where. When the
 > package is handed in, this file goes. Where a standard has changed since, follow the standard and write down here
@@ -35,7 +35,7 @@ and each part built but not landed is a branch of its own on origin, one WIP com
 (D176). Run the full `npm test` on main first; fix forward in a version of its own whatever it finds (or revert G-2
 where the fix is not quick).
 
-**On main:** Parts A to F, G-1 and G-2 (the rows of [Progress](#progress)); and three fixes found along the way: v0.148.1
+**On main:** Parts A to F, G-1, G-2 and G-3 (the rows of [Progress](#progress)); and three fixes found along the way: v0.148.1
 (a signed number reads the right way round right to left; `ed-words --ids` holds every line to it), v0.148.2 (the bag's
 powers list keeps clear of its buttons; the language suite's bag the same every run) and v0.151.1 (the suites'
 wall-clock checks hold on a busy machine).
@@ -44,7 +44,7 @@ wall-clock checks hold on a busy machine).
 
 | Part | Where it is | Its brief |
 | --- | --- | --- |
-| G-3, swimming; G-4, the void (ledges, ropes, zip lines, landing rolls) | not started | [HANDOFF-52IN1-G.md](HANDOFF-52IN1-G.md), sections 4.4 to 4.8 and 8 |
+| G-4, the void (ledges, ropes, zip lines, landing rolls) | not started (G-3, swimming, landed as v0.154.0: the seam it leaves ready is D178's) | [HANDOFF-52IN1-G.md](HANDOFF-52IN1-G.md), sections 4.5 to 4.8 and 8 |
 | H-1a, several heroes in one world, under the hood | branch `claude/52in1-part-h1a` (`e5ed26f0`): built, reviewed (19 findings, 18 fixed; the 19th is H-1b's) | [HANDOFF-52IN1-HI.md](HANDOFF-52IN1-HI.md); its notes, with the census and a rebase guide: [HANDOFF-52IN1-NOTES.md](HANDOFF-52IN1-NOTES.md) |
 | H-1b, the party's rules; H-2, joining; H-3, versus; I, split screen | not started | [HANDOFF-52IN1-HI.md](HANDOFF-52IN1-HI.md), section 10 |
 | J, the shared world (a module, co-op, versus) | not started | [HANDOFF-52IN1-J.md](HANDOFF-52IN1-J.md) |
@@ -429,7 +429,8 @@ more 3 s later.
   *As built (D161):* twelve, in the loop's order: `powder-vaults`, `lantern-quarter`, `sundered-bridges`,
   `molten-throne`, `proving-grounds`, `brood-warrens`, `codex`, `rime-deep`, `webbed-lair`, `howling-galleries`, `dan`,
   `shuddering-descent` (24 to 32 s each, 336 s a loop at most; the two fungal depths three apart; their heroes in
-  `src/emberdeep/TUNING.md`, "Clips"). Part G appends `drowned-aqueduct` and `leaping-spires`.
+  `src/emberdeep/TUNING.md`, "Clips"). Part G appends `drowned-aqueduct` (the thirteenth, G-3) and `leaping-spires`
+  (G-4).
 - **E4. The API.** `window.attract = { clips, play(name) }`, written so the page's HTML names `window.attract`. `play`
   starts the clip from its beginning from any state (another clip's `play` ends the first), returns a promise that
   resolves when the clip ends (by its own end, or input ending the attract mode), rejects for an unknown name, and
@@ -456,12 +457,13 @@ example:
 | `webbed-lair` | defeat | 60 | Defeat the Brood Mother |
 | `howling-galleries` | reach | 30 | Reach the waystone against the gale |
 | `shuddering-descent` | survive | 30 | Survive the Deep Wyrm for 30 seconds |
-| `drowned-aqueduct` | reach | 40 | Swim the flooded aqueduct to the waystone (once Part G brings swimming) |
+| `keg-toss` | throw | 25 | Blow up 6 foes with thrown kegs (Part G-2) |
+| `drowned-aqueduct` | reach | 40 | Swim the flooded aqueduct to the waystone (Part G-3) |
 
 *Changed at Part F (D169):* the table above is as landed (the first eight, in the head's order, which is the
 registry's), the goals saying "waystone" (the game's word, not "stairs") and the bosses' own names (the Brood Mother,
-the Deep Wyrm), and `powder-vaults` added (destroy: the powder kegs, the first depth's own rule). Part G appends
-`drowned-aqueduct` and `leaping-spires`.
+the Deep Wyrm), and `powder-vaults` added (destroy: the powder kegs, the first depth's own rule). Part G appended
+`keg-toss` (G-2) and `drowned-aqueduct` (G-3: the tenth), and `spire-lines` comes with G-4.
 
 - **F1.** A moment opens straight into its set-up (no title, menu, story or travel), set up from
   `AIHub.rng(info.moment)` so every copy has the same, and waits for play to begin. It reports `result({ won, time })`
@@ -557,6 +559,19 @@ swimming, G-4 the void (ledges, ropes, zip lines, landing rolls).
   1 to 6), 14 the same to the second, every total within 10%, no new death; the design's bar per depth is not met where
   one knockdown forks a run (the Wanderer's seeds 1 and 5, Codex's seed 1: depth 5 64 to 183 s), so D175 holds G-2 to
   the totals and says why.
+- **G-3 (v0.154.0).** Deep water (depth 14's canals, and any `deep` floor) is open to him: walked, rolled, leapt or knocked
+  into it he swims, at `TUNE.swimSpeed` (half) of his run, with no skill and no roll (a press is refused, once a second
+  told), and climbs out on any bank; the flask works, a blow is a flinch, a foe's storm still runs through the water to
+  him, and it puts his burning out. Walkers cannot follow: the level's flow field leads to the last open floor he stood
+  on, so they gather at that bank; the autopilot never heads in, and knocked in makes for the nearest bank. The Wanderer
+  swims as the engine's Humanoid afloat, Codex skims nose down, Dan lies flat with its crown up; a twelfth row of the
+  moves' states holds every body to it, the gallery shows Swim over a pool, a ghost swims (`g` code 1), and slain in the
+  water he lies in it. The thirteenth clip, `drowned-aqueduct`: a fight in a pool with Chain Lightning, the storm running
+  through it, then the canal swum with the pack gathering at the bank, and out to fight on. The tenth moment,
+  `drowned-aqueduct` (reach 40): two halls of the way flooded wall to wall, the one between keeping its foes, so the only
+  way to the waystone is to swim twice (TUNING.md, Moments). Each depth played from one same start before and after (112
+  pairs of runs) is the same to the last step in 85, every depth's time within 4% over the heroes, no new death; the
+  whole runs fork from the first roll over a gap, as D175's did at a knockdown (D178).
 
 ## Part H. Heroes together on one device: same-screen co-op and versus
 
@@ -655,7 +670,7 @@ their lines and pushes. Until then the package waits with its checks passed, and
 | D. Ghost | v0.148.0 (`d7e9b588`) | ghost 2-4 and `hub:players` 1-4 in the head (D160: not the plan's 1-4); each copy sends its hero 30 times a second (`hubFrame`: about 75 B walking, 110 to 160 B on average fighting, at most about 270 B) and draws the others on its depth as their own bodies, see-through, in their seats' colours, named, a dot on the minimap, never part of the world (`r.queue`, not an x-ray occluder; seen in the dark, lighting nothing); a rise or a descent snaps a ghost; the chips say each seat's depth, ✓ once done; a frame a ghost cannot take hides it, never stops the copy; `?hubtest=echo`. 52in1's harness passes ghost at 2, 3 and 4 and the host leaving at 3 on the poor network, every copy sending 30 a second and drawing the n - 1 others; `tools/ed-hub-test.mjs` 9 holds the rest |
 | E. Scenes, attract clips, ?noui | v0.149.0 (`f9af7458`) | E-1 and E-2 as one version: `def('scene')` and its runner (`91-attract.js`), twelve clips (`91-reel.js`), the attract mode after 10 s idle, `window.attract`, `?noui`, `#scene/<id>`; `tools/ed-reel-test.mjs`, `tools/ed-attract-test.mjs`; D161 to D168 |
 | F. Moments | v0.150.0 (`36815fd2`) | eight moments (`91-reel.js`; DESIGN.md, Sessions (52in1)), each the same every round but for the hero's stand (one of six vetted, by the round's seed), its hero measured (TUNING.md, Moments: the autopilot as a player clears each in 11 or 12 seeds of 12, a hero left alone fails every one but those to survive); the head's eight `hub:moment` tags, `moments 1-4`; `?moment=ID`; 52in1's harness passes moments at 1 and 2 and the host leaving, every moment played; D169 to D171 |
-| G. The hero's new moves | G-1 v0.151.0 (`e2b86def`), G-2 v0.152.0 | G-1, lively, poses (`src/emberdeep/24-moves.js`): teeter, balance, pant, the head's look, the idling and sitting in town, for the Wanderer, Codex and Dan, the body's poses only when calm; `checkRig` holds every body to the moves; a ghost wears them; `?moves=off`; `tools/ed-moves-test.mjs`; the balance runs the same to the last byte, a cast from a pose in a fight the same; the Wanderer's cast the moment after a calm pose is D174 (the owner's call); D172 to D174. G-2, knocked off his feet and kegs in hand: the hop and the mercy, a keg lifted, carried and thrown, the Powder Vaults' clip's throw, the `keg-toss` moment; D175. G-3 and G-4 to come |
+| G. The hero's new moves | G-1 v0.151.0 (`e2b86def`), G-2 v0.152.0 (`bd714010`), G-3 v0.154.0 | G-1, lively, poses (`src/emberdeep/24-moves.js`): teeter, balance, pant, the head's look, the idling and sitting in town, for the Wanderer, Codex and Dan, the body's poses only when calm; `checkRig` holds every body to the moves; a ghost wears them; `?moves=off`; `tools/ed-moves-test.mjs`; the balance runs the same to the last byte, a cast from a pose in a fight the same; the Wanderer's cast the moment after a calm pose is D174 (the owner's call); D172 to D174. G-2, knocked off his feet and kegs in hand: the hop and the mercy, a keg lifted, carried and thrown, the Powder Vaults' clip's throw, the `keg-toss` moment; D175. G-3, swimming: deep water open to him alone, no skills or rolls afloat, the foes at the bank he left, the three bodies afloat, the `drowned-aqueduct` clip and moment; D178. G-4 to come |
 | H. Same screen | | |
 | I. Split screen | | |
 | J. Shared world | | |

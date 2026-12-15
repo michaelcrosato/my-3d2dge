@@ -98,7 +98,7 @@ class ${Rig} {
     this.C = { robe: '#3a4a7a', trim: '#e0c070', face: '#1a1426', eye: '#bff6ff', glow: '#8fe0ff', metal: '#dce8f1', hilt: '#e0c070' };
     this.t = Math.random() * 10; this.phase = 0; this.facing = 0; this.x = this.y = this.z = 0;
     this.run = this.fold = this.fall = this.lift = this.wave = this.guard = this.hurt = this.swing = this.recoil = 0;
-    this.lv = { stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0, hold: 0, toss: 0 }; this.drop = 1; this.headYaw = 0; this.kh = [8, 0, 5, 12]; this.tossP = 0;   // the hero's moves (24-moves.js)
+    this.lv = { stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0, hold: 0, toss: 0, swim: 0 }; this.drop = 1; this.headYaw = 0; this.kh = [8, 0, 5, 12]; this.tossP = 0;   // the hero's moves (24-moves.js)
     this.J = {}; this.state = {}; this.trail = [];
     this.update(0, {});
   }
@@ -143,7 +143,7 @@ class ${Rig} {
     for (const k of ['handL', 'handR']) { J[k][1] *= 1 - fold * .7; J[k][2] = lerp(J[k][2], 8, fold); }
     // the moves, a minimal answer to each (make them its own): a stretch raises both hands, a tap bobs the right one at
     // the hip, at a drop it leans out and wheels its hands, along a beam its hands go out wide, out of breath it bends
-    // over, sitting it sinks to the floor, dozing its head drops
+    // over, sitting it sinks to the floor, dozing its head drops, swimming it goes down to its waist
     const mv = this.lv, dr = this.drop, wh = Math.sin(this.t * 9);
     J.handL[2] += 10 * mv.stretch + 4 * wh * mv.teeter - 3 * mv.pant; J.handR[2] += 10 * mv.stretch - 4 * wh * mv.teeter - 3 * mv.pant + Math.max(0, wh) * 1.5 * mv.tap;
     J.handR[0] -= 2 * mv.tap; J.handL[1] -= 6 * mv.balance; J.handR[1] += 6 * mv.balance;
@@ -153,6 +153,9 @@ class ${Rig} {
     // it over the head; a throw swings them forward and down (24-moves.js draws the keg between the hands)
     if (mv.hold > 0) { const kh = this.kh, ov = clamp((kh[1] / ((this.hero && this.hero.head || 26) + 4) - .55) / .2, 0, 1); for (const [k, sd] of [['handL', -1], ['handR', 1]]) J[k] = E.V3.lerp(J[k], E.V3.lerp([kh[0], sd * (kh[2] + 1), kh[1] + kh[3] * .45], [kh[0] + .5, sd * 3, kh[1]], ov), mv.hold); }
     if (mv.toss > 0) { const e = 1 - (1 - this.tossP) * (1 - this.tossP), a = 1.6 - 2.05 * e; for (const [k, sd] of [['handL', -1], ['handR', 1]]) J[k] = E.V3.lerp(J[k], [1 + Math.cos(a) * 10, sd * 3.5, top + 4 + Math.sin(a) * 10], mv.toss); }
+    // swimming (swim, afloat: deep water, its surface at z 0): sunk to its waist, bent forward, the hands paddling in turn on
+    // the gait clock
+    if (mv.swim > 0) { const a = this.phase; for (const k in J) if (k !== 'bladeDir') J[k][2] -= 8 * mv.swim; J.shC[0] += 3 * mv.swim; J.head[0] += 6 * mv.swim; for (const [k, p] of [['handL', 0], ['handR', Math.PI]]) { J[k][0] += (4 + 4 * Math.cos(a + p)) * mv.swim; J[k][2] += 3 * Math.sin(a + p) * mv.swim; } }
     if (mv.sit > 0) for (const k in J) if (k !== 'bladeDir') J[k][2] = Math.max(1, J[k][2] - 5 * mv.sit);
     if (f > 0) { const a = f * 1.45, c = Math.cos(a), sn = Math.sin(a); for (const k in J) if (k !== 'bladeDir') { const p = J[k]; J[k] = [p[0] * c - p[2] * sn, p[1], Math.max(1, p[0] * sn + p[2] * c)]; } }
     this.J = J;

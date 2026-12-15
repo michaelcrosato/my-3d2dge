@@ -67,9 +67,9 @@ function worldStep(dt, o = {}) {
   BUS.emit('step', { dt, L: L0 });
   if (!UI.prompt && !o.gallery) pickupPrompt(h);   // (an execution's prompt, set in 'step', comes first)
   reveal(L0, h, Math.round(9 * TUNE.reveal));
-  if (L0.flow && h.alive) L0.flow.update(h.x, h.y);   // the level's paths lead to the hero (cached per cell)
+  if (L0.flow && h.alive) { const g = MOV_ground(h); L0.flow.update(g[0], g[1]); }   // the level's paths lead to the hero (cached per cell), or to the last open floor he stood on while he swims or flies over a gap (24-moves.js)
   const a = h.aim;
-  game.focus(h.x + Math.cos(a) * 16 * TUNE.camLead, h.y + Math.sin(a) * 16 * TUNE.camLead, 8 + (h.z || 0) * .7);   // the camera rises with leaps and flights
+  game.focus(h.x + Math.cos(a) * 16 * TUNE.camLead, h.y + Math.sin(a) * 16 * TUNE.camLead, 8 + Math.max(0, h.z || 0) * .7);   // the camera rises with leaps and flights (and never sinks under the floor with him)
 }
 /** an item's name for the pick-up prompt, cut to its room (the width of 26 of the font's widest letters, so a name the
  *  26-letter cut it replaces showed whole still does), a '.' where it is cut */

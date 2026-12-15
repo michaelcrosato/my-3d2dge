@@ -10,7 +10,8 @@
     "moment.webbed_lair.goal": "Defeat the Brood Mother",
     "moment.shuddering_descent.goal": { "one": "Survive the Deep Wyrm for {count} second", "other": "Survive the Deep Wyrm for {count} seconds" },
     "moment.keg_toss.goal": { "one": "Blow up {count} foe with thrown kegs", "other": "Blow up {count} foes with thrown kegs" },
-    "moment.keg_toss.progress": { "one": "{count} of {goal} blown up", "other": "{count} of {goal} blown up" }
+    "moment.keg_toss.progress": { "one": "{count} of {goal} blown up", "other": "{count} of {goal} blown up" },
+    "moment.drowned_aqueduct.goal": "Swim the flooded aqueduct to the waystone"
   },
   "notes": {
     "moment.powder_vaults.goal": "A moment (a short challenge of 52in1's online rounds, each player on their own device): its goal, shown in capitals under the countdown as it begins. In the Powder Vaults, the first depth, kegs of black powder stand about; any hit lights one, and it blows up a moment later. {count} is how many monsters the player's kegs must kill (6). A command to the player.",
@@ -23,7 +24,8 @@
     "moment.webbed_lair.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Brood Mother is the boss of the tenth depth, a giant spider in her webbed lair. A command to the player.",
     "moment.shuddering_descent.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Deep Wyrm is the boss of the fifteenth depth, a giant serpent that tunnels through the ground. {count} is how long the player must stay alive (30). A command to the player.",
     "moment.keg_toss.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. In the first depth the hero can lift a keg of black powder (a barrel that blows up when lit) over his head and throw it; it bursts where it lands. {count} is how many monsters the kegs he throws must kill (6). A command to the player.",
-    "moment.keg_toss.progress": "In the keg toss's moment, under its clock at the top of the screen, in capitals: how many monsters the kegs the player threw have killed so far, out of how many the moment asks for. {count} is that many so far (2), {goal} how many it asks (6). Little room."
+    "moment.keg_toss.progress": "In the keg toss's moment, under its clock at the top of the screen, in capitals: how many monsters the kegs the player threw have killed so far, out of how many the moment asks for. {count} is that many so far (2), {goal} how many it asks (6). Little room.",
+    "moment.drowned_aqueduct.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Drowned Aqueduct is the fourteenth depth, old water halls; here two of them stand full of deep water, and swimming is the only way across; the waystone is the glowing crystal that takes the hero down a depth. A command to the player."
   },
   "max": {
     "moment.powder_vaults.goal": 60,
@@ -36,6 +38,7 @@
     "moment.webbed_lair.goal": 60,
     "moment.shuddering_descent.goal": 60,
     "moment.keg_toss.goal": 60,
-    "moment.keg_toss.progress": 28
+    "moment.keg_toss.progress": 28,
+    "moment.drowned_aqueduct.goal": 60
   }
 }

@@ -14,9 +14,10 @@ const CASES = [   // [name, page, steps (' | ' between them), seed]
   ['emberdeep', 'examples/emberdeep.html#depth-3', ['wait:3500', ed('e.spawnPack(h.x + 44, h.y + 10, { n: 6, instant: true });'), 'wait:300', 'rec:24:10',
     ed('e.useSlot(h, 0);'), 'wait:700', ed('e.useSlot(h, 0);'), 'wait:700', ed('e.useSlot(h, 1);'), 'wait:900', 'press:Space', 'wait:600', ed('e.useSlot(h, 0);'), 'wait:2000'], 7],
   // Emberdeep's moves (24-moves.js; Part G): a pack spawned by a keg, the hero lifts it and throws it into them (the
-  // flight, the blast, the kegs it sets off), then a crushing blow throws him off his feet and he gets up blinking
-  ['emberdeep-moves', 'examples/emberdeep.html#depth-1', ['wait:3500', ed('const k = e.ED.L.things.filter(t => t.kind === "keg" && !t.dead).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0]; e.spawnPack(k.x + 70, k.y + 10, { n: 4, instant: true }); e.MOV.stage("throw");'), 'rec:24:6',
-    'wait:1800', ed('e.MOV.stage("knock");'), 'wait:1800'], 5],
+  // flight, the blast, the kegs it sets off), then a crushing blow throws him off his feet and he gets up blinking, then
+  // he swims a canal (the first depth with the fourteenth's floodwater) and climbs out
+  ['emberdeep-moves', 'examples/emberdeep.html?mechs=flood#depth-1', ['wait:3500', ed('const k = e.ED.L.things.filter(t => t.kind === "keg" && !t.dead).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0]; e.spawnPack(k.x + 70, k.y + 10, { n: 4, instant: true }); e.MOV.stage("throw");'), 'rec:40:9',
+    'wait:1800', ed('e.MOV.stage("knock");'), 'wait:1800', ed('if (!e.MOV.stage("swim")) throw new Error("no canal to swim");'), 'down:KeyD', 'wait:1200', 'up:KeyD', 'wait:900'], 5],
   // a starter game, what models copy: the brawler slice's thugs walk in and trade blows with the hero
   ['brawler', 'dist/my-3d2dge.html#brawler', ['wait:1500', 'press:Enter', 'wait:800', 'rec:16:6', 'down:ArrowRight', 'wait:900', 'up:ArrowRight',
     'press:KeyJ', 'wait:200', 'press:KeyJ', 'wait:200', 'press:KeyJ', 'wait:900', 'press:KeyK', 'wait:1200'], 3],

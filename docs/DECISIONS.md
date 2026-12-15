@@ -3791,3 +3791,68 @@ An entry:
 - **Answered:** the owner asked for it ("do whatever you need to do to make it easier for agents to work with"); the
   calls above are mine; reversible (the player and the tools are additions, the package list is one block)
 - **Landed in:** v0.153.0
+
+## D178 · 2026-12-15 · Part G-3: deep water open to the hero, and the Drowned Aqueduct's clip and moment
+
+- **Principle:** the Part G design (sections 2.1 items 1, 2, 5 and 6, 2.2, 2.4, 3, 4.4, 5, 6, 8 item 3), its own rule that
+  the code as built wins over it, and its bar for G-3 (balance measured, not byte for byte: the foes' paths change on
+  every depth with a gap; clear times per depth within about 10%, no new death; D175 held G-2 to the totals)
+- **Call:** deep water (floor tagged `deep`) is open to the hero alone: he is collided with a map of his own, the level's
+  with its deep cells open (`MOV_wet`), and once his middle is over it he swims (the action `MOV_swim`,
+  `src/emberdeep/24-moves.js`; the seam in `20-hero.js` and `90-scenes.js` is D173's): `TUNE.swimSpeed` (.5) of his run,
+  no skill and no roll (a press refused, told once a second), the flask, a blow a flinch, out on any bank. While he swims
+  or flies over a gap the level's flow field leads to the last open floor he stood on (`MOV_ground`). The thirteenth
+  clip and the tenth moment, `drowned-aqueduct` (reach 40: "Swim the flooded aqueduct to the waystone"). Changes from the
+  design, each with its reason:
+  - **the moment's place is made** (its prep, `REEL_flood`, `REEL_dig`): the first and the third of the halls on the way to
+    the waystone are flooded wall to wall, so the only way is to swim twice, the hall between keeping the foes the depth
+    gave it. The design asked for a visit with a crossing whose far bank is nearer the exit: over depth 14's first twelve
+    visits a swim across saves at most 14 of 92 steps of the way there (the fords are near, and he swims at half his run),
+    so the moment would have been won on foot, round by a ford, and its goal a lie. The keg toss's place was made too
+    (D175). Its stands are 46 to 60 steps from the waystone by water, none with a dry way, 190 at least from every foe of
+    the hall between; its hero 18, item level 9;
+  - **the clip swims the length of a canal** (`REEL_longSwim`: some 2.7 s), not the crossing that saves the most walking
+    (.8 s, and by a wall that hides it), and walks to its bank from the fight: the design's `stage('swim')` would cut the
+    take in the middle. The depth's eleventh visit (its spec's `visit`, as the runner already read it): its longest canal, 16
+    cells, crosses a wide hall in the open with a pool and two packs at its bank. Its hero is 18, not stronger: at 26 he
+    slew every foe by the 10th second, and none stood at the bank as he swam;
+  - **a hop toward deep water**: G-2 held it back there (D175) until something took him in; now he is thrown in and swims,
+    and since no get-up follows he has the mercy it would have given (`MOV_mercy`), blinking. Toward a pit it is still held
+    back (G-4's catch);
+  - **slain afloat he lies in the water** (`MOV_drowned`, one line in `20-hero.js`'s dead branch and one condition in
+    `96-hero-clips.js`, which the design leaves alone): as designed he stood up on the water to fall on it;
+  - **the cape** is laid along his back while he swims, for the drawing alone (`MOV_capeFree`): the Humanoid moves the cloth
+    as if he stood and turns it with the body, so a cape that streamed behind his run stood straight up over the water
+    for most of a short swim;
+  - no shadow in the GPU lighting either (`L.caster`), and none under a swimming ghost; the ghost's `room` (how near the banks
+    are) is read off the receiving copy's own level, not sent;
+  - Dan's hips are at 1.4 over the water, not 3, and his legs and the end of his tail under it are drawn faint beneath the
+    rest, as the Humanoid's limbs are: at 3 he lay on the water as on a floor. Codex skims with its folio's middle at 9.6
+    (16 and its hover standing);
+  - the tip's line is `tip.swim.water` (the tips' own area, as `tip.keg.carry`), not `move.tip.swim`; the canals are kept on
+    `L0.MOV_cn`, not `L0.MOV.canals` (`L0.MOV` is G-4's, whose first step in a level is known by its absence);
+  - the seam is ready for G-4: an action with `collide: false` is never pushed (none says so yet), the camera never sinks
+    under the floor, `MOV_OWN` and `MOV_dry` (the last open floor) are there, and `MOV_catch` joins the collision line then.
+- **Exceptions:** with `?moves=off` the game is as before Part G (a blow and a walk at a canal's bank for each hero, and a
+  clip, pixel for pixel against the build before; the Wanderer's balance run the numbers D175 gives for the build before
+  Part G), but that the Drowned Aqueduct is one clip and one moment more, its clip without the swim and its moment's halls
+  left dry (walked: a test switch, 52in1 never sets it).
+- **Why:** the balance runs, before (v0.152.0) against after. The design's bar is each depth's clear time within about 10%
+  and no new death, and a whole run cannot show it, as D175 found: once one step differs the run goes its own way, and
+  here the first one comes at depth 3, where a roll over a gap used to send every foe straight at him and now leads them
+  round (`MOV_ground`). So each depth was also played from one same start on both builds (a hero at the depth's level in
+  a plain kit; the Wanderer's fifteen depths at seeds 1 to 4; Dan's and Codex's 3 to 5, 13 and 14 at seeds 1 to 4 and 7 to 12
+  at seed 1: 112 pairs of runs): 85 are the same to the last step; the rest are at depths 3, 4, 5, 13 and 14 (a gap or
+  a canal), whose times summed over the heroes and seeds change by -1%, +1%, 0%, +4% and -1% (a hero's depth by -6% to
+  +4%, but Dan's 13, 97 to 113 s over three seeds, +16%; his fourth stalled before and clears now); all of them +0.1%,
+  6 deaths before and 6 after. So the bar is met at every depth taken over the heroes and at every hero's depth but
+  Dan's 13 (his and Codex's 1, 2, 6 and 15 were not played this way). The whole runs (`tools/ed-balance.mjs --to 15`,
+  seeds 1 and 2) fork from depth 3: the Wanderer 1,013 to 993 s and 950 to 1,118 s (a death at the Cinder King more), Dan 735 to 804 s and 896
+  to 682 s (a death fewer), Codex, whose autopilot stalls at depth 6 in some runs (the plan's list of fixes), clears
+  seed 1 before and not after, and seed 2 after and not before. Seeds 3 to 6 of the Wanderer: 955 to 1,057, 1,222 to
+  1,192, 1,060 to 1,094, 1,128 to 1,232 s; over his six runs 5 deaths before and 11 after, most at the King, so depths 3
+  to 5 were played in a row at twelve seeds more: 9 deaths before, 4 after. The King's fight is a coin's toss for the
+  autopilot, and the swim does not weigh on it (it plays the same from the same start). It swam in 2 of the 112 runs,
+  a second or less each: it never heads for the water.
+- **Answered:** the Part G design (G-3), measured; reversible
+- **Landed in:** v0.154.0 (G-3)

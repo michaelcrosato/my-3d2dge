@@ -35,8 +35,8 @@ function botSafeDir(h, a, reach = 38) {
   }
   return a;
 }
-/** out of burning ground (lava): the nearest safe footing, favouring the way it was going. It used to step straight back
- *  the way it came, then walk on into the same fissure, and burned to death wading to and fro across it */
+/** out of burning ground (lava) or deep water: the nearest safe footing, favouring the way it was going. It used to step
+ *  straight back the way it came, then walk on into the same fissure, and burned to death wading to and fro across it */
 function botLavaOut(h, goalA) {
   const L0 = ED.L; let best = null, bs = 1e9;
   for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; for (let d = 6; d <= 54; d += 6) if (botWalkable(L0, h.x + Math.cos(a) * d, h.y + Math.sin(a) * d)) { const sc = d - 14 * Math.cos(E.angDiff(a, goalA)); if (sc < bs) { bs = sc; best = { a, d }; } break; } }
@@ -98,6 +98,12 @@ function botThink(h, dt) {
   // drink when low (sooner facing a boss, whose blows come in pairs: at a third of his life one combo was his last)
   const B0 = ED.boss, bossNear = B0 && B0.alive && !B0.dormant && Math.hypot(B0.x - h.x, B0.y - h.y) < 160;
   if (h.hp < h.maxHp * (bossNear ? .5 : .38) && h.potions > 0 && h.potionT <= 0) I.press('potion');
+  // knocked into deep water (it never heads there: BOT_BAD_FLOOR): straight out, at the nearest bank, the way it was
+  // going where that is as near; no skill and no roll goes off afloat (24-moves.js MOV_swim)
+  if (h.act && h.act.name === 'MOV_swim') {
+    const g = B.goal, out = botLavaOut(h, g ? Math.atan2(g[1] - h.y, g[0] - h.x) : h.facing), a = out ? out.a : h.facing;
+    I.worldMove = [Math.cos(a), Math.sin(a)]; I.aimAt = [h.x + I.worldMove[0] * 30, h.y + I.worldMove[1] * 30]; B.stuck = 0; B.lx = h.x; B.ly = h.y; return;
+  }
   // danger: roll out of telegraphs, swings and shots (sometimes through a swing, for the perfect dodge); walk out of burning ground
   let dodge = false, avoid = null;
   const dz = botDanger(h);

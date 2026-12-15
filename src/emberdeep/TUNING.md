@@ -52,7 +52,7 @@ Changes take effect at once and are saved in this browser (`ed:tune` for the set
 | More or better loot | Loot → Drops, Rarity luck | `40-loot-core.js` (the kill drop listener, `rollRarity`) |
 | Dodge distance, speed or recharge | Hero → Dodge roll | `18-characters.js`, `20-hero.js` |
 | How heavy a knockdown feels (the hop, the mercy after it) | Hero → Moves: Knockdown hop; Getting hit: Mercy invulnerability | `24-moves.js` (`MOV_hop`, `MOV_mercy`), `20-hero.js` (`knockDown`) |
-| How the hero's moves feel (carrying a keg, throwing it) | Hero → Moves: Carrying speed, Keg throw range | `24-moves.js` |
+| How the hero's moves feel (carrying a keg, throwing it, swimming) | Hero → Moves: Carrying speed, Keg throw range, Swimming speed | `24-moves.js` |
 | The deep gets too hard or too easy | Monsters → Life and Damage growth per depth, against Loot → Item power growth | `00-core.js` (`SCALE`) |
 | Boss life, damage, tempo, phases | Bosses, plus the Boss inspector | `35-bosses-core.js`, `36-bosses.js` |
 | A skill's damage, cost or cooldown | Skills → Skill inspector | `25`–`29-*.js` |
@@ -83,6 +83,7 @@ How your character moves, survives and recovers: running, the dodge roll, potion
 | **Knockdown hop** (Moves) | Advanced | 70 (0 to 85) | How hard a crushing blow throws you off your feet: the upward speed of the short hop before you land on your back (70 peaks under 5 units). 0 keeps you on the floor, as before the hero's moves. |
 | **Carrying speed** (Moves) | Advanced | 0.8× (0.3× to 1×) | How fast you walk with a powder keg over your head, as a share of your run. |
 | **Keg throw range** (Moves) | Advanced | 110 (40 to 200) | How far you can throw a powder keg (world units; 16 = one tile). It flies to where you aim, at most this far (and never nearer than its own blast reaches you), and bursts on the first monster it meets or a wall. |
+| **Swimming speed** (Moves) | Advanced | 0.5× (0.2× to 1×) | How fast you swim in deep water, as a share of your run. Afloat you cannot use skills or roll until you climb out. |
 | **Potion healing** (Potions) | Simple | 0.45× (0.05× to 1×) | Share of maximum life one potion restores (0.45 = 45%). A third lands at once, the rest over 1.5 s. |
 | **Level-up heal** (Potions) | Advanced | 0.35× (0× to 1×) | Share of maximum life restored when you level up (ember always refills). |
 | **Extra potion charges** (Potions) | Advanced | 0 (-2 to +10) | Potions you carry (3 to start). Refilled in town and from potion drops. |
@@ -259,6 +260,7 @@ ends any clip at its secs + 4. Every take opens on the hero at his place, the de
 | 10 | `howling-galleries` | depth 4, 2-3 cells from the gale vent nearest the start, its pack aware | 10, 5, 1-2 | fight | 26 | time; 44 kills |
 | 11 | `dan` | depth 12 from its start, two packs aware | Dan 22, 11, 1-2 | fight | 28 | time; 63 kills |
 | 12 | `shuddering-descent` | depth 15, 7-8 cells from the Deep Wyrm | 30, 16, 2-3 | fight; paced | 32 | boss at 29.5 s |
+| 13 | `drowned-aqueduct` | depth 14's eleventh visit, 1-3 cells from its longest canal, in a pool, two packs aware (Part G) | 18, 9, 1-2; blade, chain lightning, cleave, frost nova, uppercut, whirlwind | fight; from its 11th second the canal's length swum, then the fight again | 25 | time; 990 units, 43 kills, 3.1 s swum, 148 storm arcs through the water |
 
 The two fungal depths (the Brood Warrens, the Webbed Lair) are three clips apart, so the loop never shows one cave twice
 in a row. **The pace** (a boss clip, `pace: [[4, 1], [24, 0]]`): the boss's share of life is kept within .12 of the line
@@ -273,7 +275,7 @@ Warrens, the Webbed Lair).
 ## Moments
 
 52in1's moments (`src/emberdeep/91-reel.js`, a scene's `moment`; `98-hub.js` plays them; DESIGN.md, Sessions (52in1);
-D169 to D171; Part G's keg toss, D175) are not tuned through these pages either: each opens on the shipped numbers and
+D169 to D171; Part G's keg toss, D175, and its drowned aqueduct, D178) are not tuned through these pages either: each opens on the shipped numbers and
 its own hero, the same every round but for his stand (one of six vetted, chosen by the round's seed) and the rolls of
 the fight. **Tune a moment's hero (or its stand or its place), never the game.** Each hero below is the Wanderer (gear
 of seven pieces at that item level and rarity, the same kit every round; none: the starting kit; skills spent as the
@@ -282,7 +284,7 @@ autopilot spends them).
 | Moment | Verb, s | Place, stand | Hero | Autopilot clears | Its time (median, slowest) | Its lowest life (median) | Left alone |
 |---|---|---|---|---|---|---|---|
 | `powder-vaults` | destroy, 30 | depth 1; 2-3 cells from one of the three densest keg clusters, none of the three with a foe within 70 at the start; the three nearest packs coming; the depth's card kept (its tip: lure them to the kegs) | 3 (starting kit) | 11 of 12, 10 within 22.5 s | 5.8 s, 28.3 s | 88.5% | 12 of 12 fail (fall at 13-18 s) |
-| `sundered-bridges` | reach, 30 | depth 3; 52-64 steps from the waystone (none is further), the quietest ways (below); its circle clear within 90 | 7, ilvl 4 | 12 of 12 | 12.2 s, 14.3 s | 100% | 12 of 12 fail |
+| `sundered-bridges` | reach, 30 | depth 3; 52-64 steps from the waystone (none is further), the quietest ways (below); its circle clear within 90 | 7, ilvl 4 | 12 of 12 | 12.2 s, 14.0 s | 100% | 12 of 12 fail |
 | `molten-throne` | defeat, 60 | depth 5; 7-8 cells from the Cinder King (he wakes at GO), every other foe gone | 7, ilvl 4, rarity 1-2 | 12 of 12 | 20.6 s, 25.3 s | 46.5% | 12 of 12 fail (fall at 11-18 s) |
 | `brood-warrens` | survive, 30 | depth 7; 2-3 cells from the nest nearest the middle, every pack within 240 coming | 9 (starting kit), 2 potions | 12 of 12 survive | | 44% | 12 of 12 fall (13-16 s) |
 | `rime-deep` | reach, 25 | depth 6; 26-34 steps from the waystone, the quietest ways; its circle clear within 90 | 12, ilvl 6 | 12 of 12 | 6.6 s, 6.9 s | 100% | 12 of 12 fail |
@@ -290,6 +292,7 @@ autopilot spends them).
 | `howling-galleries` | reach, 30 | depth 4; 40-50 steps from the waystone, the quietest ways; its circle clear within 90 | 8, ilvl 4 | 12 of 12 | 7.2 s, 7.7 s | 100% | 12 of 12 fail |
 | `shuddering-descent` | survive, 30 | depth 15; 7-8 cells from the Deep Wyrm (awake at GO) | 17, ilvl 9 | 12 of 12 survive | | 83.5% | 12 of 12 fall (13-27 s) |
 | `keg-toss` | throw, 25 | depth 1; the densest keg cluster made a compact pile of four, him in front of it facing the first wave (every keg of it behind him), in reach of a keg (its prompt at GO), three kegs more off the waves' way, the depth cleared within 360; three waves of four husks from three sides 80-115 from the pile in sight of the kegs, coming, at GO, 6 s and 12 s (Part G) | 3 (starting kit) | 12 of 12, 12 within 18.8 s | 7.0 s, 7.0 s | 100% | 12 of 12 fail (9 fall at 15-22 s) |
+| `drowned-aqueduct` | reach, 40 | depth 14, its eleventh visit; the first and the third hall on the way to the waystone flooded wall to wall with deep water; 46-60 steps from the waystone by water (there is no dry way), 190 at least from the foes of the hall between, which keeps them; its circle clear within 90 (Part G) | 18, ilvl 9 | 12 of 12, 12 within 30 s | 18.7 s, 24.8 s | 90% | 12 of 12 fail |
 
 At 24 seeds (`--seeds 24`) every moment meets its bars too: the Powder Vaults 20 of 24 cleared (19 within 22.5 s), the
 Brood Mother 24 of 24 (23 within 45 s, the autopilot's lowest life 82% in median), the Deep Wyrm survived in 24 of 24
@@ -350,6 +353,18 @@ three kegs more lie off the waves' way and clear of such a throw: that player no
 at 24 seeds the autopilot clears it in every one (7.0 s in median and at worst, its life untouched) while every hero
 left alone fails it, 11 of them falling. A moment to throw is held to the bars of a moment to destroy (cleared within
 three quarters of its seconds, every hero left alone failing).
+
+The drowned aqueduct (Part G, `24-moves.js`: deep water swum) floods two halls (`REEL_flood`, `REEL_dig`) because no
+visit of depth 14 makes a swim worth it as it stands: over its first twelve visits the canals save at most 14 of the 92
+steps to the waystone, and he swims at half his run, so the moment would be won on foot, round by a ford. Flooded, the
+only way is to swim, twice, and the hall between keeps the pack the depth gave it (a bulwark among them), so the pause
+between the swims is a fight or a run past one. Its autopilot (`REEL_swim`) runs for the waystone as the others' do, its
+way read with the water open to it. At 24 seeds it clears every one (18.7 s in median, 24.8 s at worst, its lowest life
+90% in median), four to seven seconds of it afloat, and every hero left alone fails it. Its hero, 18 at item level 9,
+was the first tried, and met every bar.
+
+Every moment was measured again for it at 12 seeds (D178: the foes' paths while he is over a gap changed): every number
+as above but the Sundered Bridges' slowest run, 14.0 s (14.3 before).
 
 ## For developers
 

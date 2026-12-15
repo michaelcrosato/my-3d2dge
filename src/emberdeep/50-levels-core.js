@@ -254,7 +254,7 @@ def('themes', 'crypt', { name: TX('theme.crypt.name'), nouns: [TX('theme.crypt.n
   ambience(L0, dt) { if (typeof WLD_mood !== 'function') return; WLD_mood(this); WLD_motes(dt, 3, (x, y) => ({ kind: 'dust', x, y, z: 30 + Math.random() * 30, vx: 1.5, vy: 1, vz: -3, max: 5, size: .8, color: '#8a809a' })); }
 });
 /* ---------- standard floor tags: every theme renders them, the core applies their effects ----------
- * pit (nothing: the void shows; blocked for walkers), water (shallow: slows), deep (deep water: blocked), ice (no
+ * pit (nothing: the void shows; blocked for walkers), water (shallow: slows), deep (deep water: blocked; the hero swims it: 24-moves.js), ice (no
  * traction), lava (burns), web (slows, fire clears it), blood, snow. A theme's floor() calls standardFloor first:
  *   const s = standardFloor(L, x, y, tag, base); if (s !== undefined) return s;   // base(x, y) = the theme's own floor */
 const STD_TAGS = ['pit', 'water', 'deep', 'ice', 'lava', 'web', 'blood', 'snow'];
