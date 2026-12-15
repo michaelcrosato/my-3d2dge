@@ -1,5 +1,5 @@
 /*!
- * my-3D2dge v0.152.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.153.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -72,9 +72,9 @@
  *    each: search it), AI_GUIDE.md (the recipes), tools/check.mjs, filmstrip.mjs and replay.mjs, and game/, a
  *    template game with a headless test.
  * MORE, outside this file (github.com/michaelcrosato/my-3d2dge; search it and take only what a game needs, its files
- *    are large): 325 curated motion clips and 2,548 motion-capture takes as readable key poses that play on any
- *    Humanoid (src/mocap/: the catalogs list every clip's tags and description, tools/anim-set.mjs cuts the ones you
- *    want into a small set, src/mocap/mocap.js plays them), and Emberdeep (src/emberdeep/), a whole game of worked
+ *    are large): 329 curated motion clips and 2,548 motion-capture takes as readable key poses that play on any
+ *    Humanoid by name (docs/CLIPS.md is their card: tools/anim-find.mjs searches them, tools/anim-set.mjs cuts the
+ *    ones you want into a small set, rig.clips.play(name) plays one), and Emberdeep (src/emberdeep/), a whole game of worked
  *    examples: monsters, bosses, heroes with bodies that are not people, skills. AI_GUIDE.md, "Where to find more",
  *    says how to search them and take what you need. Still objects and materials as data (r.shape, E.MATERIALS):
  *    docs/ASSETS.md, its recipe checked with tools/asset-sheet.mjs.
@@ -87,7 +87,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.152.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.153.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,

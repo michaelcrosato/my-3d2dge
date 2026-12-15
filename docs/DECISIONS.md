@@ -3761,3 +3761,33 @@ An entry:
   a version of its own (or G-2 reverted where the fix is not quick). The plan's Handoff section says so.
 - **Answered:** the owner, in the session that handed the plan off; reversible (`git revert` of the merge)
 - **Landed in:** v0.152.0
+
+## D177 · 2026-12-15 · The clips get a player, a card, tools without a browser, and a place in the package
+
+- **Principle:** 1 (agent-readable), 2 (agent-operable), 3 (verifiable without a display)
+- **Call:** a review found why agents struggled to use the clip library: no player (every game wrote its own timer,
+  crossfade and state machine around `lib.sample`), a wrong name gave `null` and a crash far from the slip, no way to
+  see a clip without a browser, no example, and nothing of it in the handoff package. So:
+  - `Mocap.drive(rig, set)` gives the rig a player, `rig.clips` (`src/mocap/mocap.js`): `play(name, options)`,
+    `stop()`, `is(name)`, and its read-backs. It crossfades in and out, loops, holds, plays the upper body alone over
+    the rig's own legs, fires cues, measures a clip's travel in world units, lets go when the body moves, and takes a
+    clip named in the rig's state (`rig.update(dt, { ...state, clip: 'Sitting_Idle_Loop' })`). It lives beside the
+    clips, not in the engine: a game that plays no clip pays nothing, and both editions and every kit keep their size.
+  - a wrong name throws an `Error` that names the clip meant and lists the set's; `play` called every step warns once.
+  - `tools/anim-find.mjs` searches every set by words; `tools/anim-strip.mjs` draws a clip's frames with the engine's
+    own drawing code on a stand-in canvas (`tools/soft-canvas.mjs`) into one PNG under `check-output/`, and says each
+    frame in words. Neither needs a browser or a package.
+  - the handoff package carries the clip card (`docs/CLIPS.md`), the four sets and their catalogs, the two scripts,
+    the three tools, and `clips/`, a small game that plays six clips by name with a headless test. It grows from
+    171 files and 11,129 KB to 191 files and 13,353 KB of text, as `node tools/handoff.mjs` counts (the sets are 2 MB).
+  - the older calls (`Mocap.load`, `lib.sample`, `rig.mocap = pose`) work as before: Emberdeep and the lab are untouched.
+- **Why:** this engine is built for agents and no person is expected to use it (the owner's word), so the clips
+  should be one call to play, one command to find and one to look at, with a mistake answered where it is made.
+- **Then:** a hand prop in a clip (a sword, a mug) has no hold point yet; a clip's feet can slide on a rig whose stride
+  differs; the suites that open a page (`mocap`, `ed-clips`, `agent`, `contract` and the rest) were not run where this
+  was written (a machine with no browser), so the four checks added to `tools/contract-test.mjs` have never run: its
+  pull request is a draft until they have, on a machine that has one. The build and every suite that needs no browser
+  ran there. The hero in the game is not changed: that waits for the owner's review.
+- **Answered:** the owner asked for it ("do whatever you need to do to make it easier for agents to work with"); the
+  calls above are mine; reversible (the player and the tools are additions, the package list is one block)
+- **Landed in:** v0.153.0

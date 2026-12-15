@@ -1,5 +1,7 @@
 # Importing ready-made animation
 
+**To play a clip in a game, read `docs/CLIPS.md`, the clip card: finding one, seeing one, cutting a set, `rig.clips.play(name)`.** This page is the workshop behind it: importing a library, the format, retargeting, where every clip came from.
+
 my-3D2dge animates with code, but its rigs can also play animation made for 3D games. Imported animation is stored in one format that both people and AI models can read and edit: **readable key poses**, plain JSON with whole numbers (below). It is organised in **sets**:
 
 - **QUATERNIUS** (`src/mocap/sets/quaternius.js`): every free clip of [Quaternius' Universal Animation Library 1](https://quaternius.com/packs/universalanimationlibrary.html) and [Library 2](https://quaternius.com/packs/universalanimationlibrary2.html) (both CC0). 88 clips: 45 from the first library plus its T-pose, and 42 from the second. It is the library a game or a model picks from.
@@ -68,7 +70,8 @@ libraries (.glb) ──tools/anim-import.mjs──▶ src/mocap/sets/quaternius.
    | HERO | 15 | 238 | 74 KB | 17 KB | ~34k |
 
    For comparison, the old raw form (every frame of the first library's 46 clips as base64 Int16) was 591 KB, 232 KB gzipped, and unreadable.
-4. **Play**: `const lib = Mocap.load(window.MOCAP.HERO)`. Then:
+4. **Play**, in a game: `Mocap.drive(rig, window.MOCAP.HERO)` once, then `rig.clips.play('Victory')` (the player: crossfades in and out, holds, loops, the upper body alone, cues, travel; `docs/CLIPS.md`). Underneath it, and for a tool that poses a figure itself, `const lib = Mocap.load(window.MOCAP.HERO)`, and:
+   - `lib.need(name)` returns the clip, and throws an error that lists the names when there is none (`lib.find(words)` searches them);
    - `lib.clip(name)` returns the clip;
    - `lib.sample(clip, t)` returns the pose at time t, in-betweening the key poses (loops wrap, one-shots hold their last pose);
    - `lib.moveAt(clip, t)` returns how far a travelling clip has carried the body;
@@ -79,7 +82,7 @@ libraries (.glb) ──tools/anim-import.mjs──▶ src/mocap/sets/quaternius.
    `src/mocap/readable.js` (`MocapReadable`) holds the format itself, shared by the browser and the Node tools.
 5. **Draw or drive**:
    - `new Mocap.Mannequin(lib, { height }).draw(g, ox, oy, view, pose, facing)` draws the look-alike. It is built from shaded capsules sorted by camera depth, the way the engine's HD rigs are drawn.
-   - `Mocap.drive(humanoid, lib)` makes a `Humanoid` take `rig.mocap = pose` after it poses itself.
+   - `Mocap.drive(humanoid, lib)` gives a `Humanoid` its player, `rig.clips`, and makes it take `rig.mocap = pose` after it poses itself (a pose set by hand, for one step: the player is the way to play a clip).
 
 ## Adding a library, step by step
 
@@ -398,5 +401,7 @@ Prices and contents as of October 2026.
 - a clip of a picked set (the hero's) that is not key for key the clip it was picked from;
 - a broken edit accepted, or rejected without a clear message;
 - an edit applied in the panel that does not play, or that Reset does not undo.
+
+`npm run test:clips` (`tools/clips-test.mjs`, no browser: both editions of the engine in Node) checks the player, `rig.clips`: a clip plays to its end and lets go, crossfades in and out, loops, holds, the upper body alone over the rig's own legs, cues, travel in world units, a clip named in the rig's state, a one-shot over the state's loop, every error's wording, the warning for `play` called every step, the search and strip tools, and the package's clips example (`src/handoff/clips/`) with its own test.
 
 `tools/ed-clips-test.mjs` plays Emberdeep and checks each of the hero's moments: the stash (and that he turns to it), the waystone, a talk, walking off, loot, a heavy blow, death (the YOU DIED panel waits until he has landed, and he lies on his back), the get-up in town, and every gallery entry.

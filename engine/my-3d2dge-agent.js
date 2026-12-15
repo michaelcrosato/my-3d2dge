@@ -1,5 +1,5 @@
 /*!
-my-3D2dge AGENT EDITION v0.152.0: the essential engine in one file, for AI coding agents
+my-3D2dge AGENT EDITION v0.153.0: the essential engine in one file, for AI coding agents
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 Retro-modern 2D games drawn entirely by code: no image or sound files, no dependencies, no network.
@@ -368,17 +368,16 @@ game.start({
 ## More, outside this file: animation and examples to take from
 In the repo (github.com/michaelcrosato/my-3d2dge; every clip is free to use). Its files are large: search them and take
 only what the game needs; never read one whole. Its home page, index.html, opens all of it.
-- Motion clips: 325 curated (idles, walks, runs, jumps, fights, hits, deaths, chores, dances) and 2,548 motion-capture
-  takes, as readable key poses that play on any Humanoid (either engine; the full one also turns the face and hair).
-    find  src/mocap/catalogs/quaternius.json, mesh2motion.json, cmu.json: each clip's name, tags and description;
-          node tools/cmu.mjs ledger kick (or grep src/mocap/catalogs/cmu-takes.tsv): the takes, one a line
+- Motion clips: 329 curated (idles, walks, runs, jumps, fights, deaths, chores, dances) and 2,548 motion-capture
+  takes, as readable key poses that play on any Humanoid by name (either engine). docs/CLIPS.md is their card.
+    find  node tools/anim-find.mjs "sit down" (or read src/mocap/catalogs/quaternius.json, mesh2motion.json, cmu.json);
+          node tools/cmu.mjs ledger kick: the takes. See one, no browser: node tools/anim-strip.mjs <set file>
     take  node tools/anim-set.mjs src/mocap/sets/quaternius.js examples/cmu-lib/CMU_10.js --clips Idle_Loop,10_01
           --name MINE --out mine.js     (take NN_xx is in examples/cmu-lib/CMU_NN.js; curated sets: src/mocap/sets/)
     play  load src/mocap/readable.js, src/mocap/mocap.js and mine.js after the engine, then
-          const lib = Mocap.load(MOCAP.MINE); Mocap.drive(rig, lib);
-          and each step rig.mocap = lib.sample(lib.clip(name), t) (rig.mocapW 0..1 fades it over the rig's own motion;
-          rig.mocapMask = 'upper' keeps the rig's own legs)
-    docs/MOCAP.md: the format, retargeting, and where every clip came from.
+          Mocap.drive(rig, MOCAP.MINE) once, and rig.clips.play('Idle_Loop') when it should start (not every step:
+          rig.update steps it). Options { mask: 'upper' } keeps the rig's own legs, { hold: true } the last pose;
+          rig.clips.stop() lets go. docs/MOCAP.md: the format, each clip's source.
 - Objects and materials as data (full engine): r.shape('barrel', x, y, 0, { facing }) draws a still object from any
   view; materials dress floors, walls and tiles. docs/ASSETS.md: the format, the library, tools/asset-sheet.mjs.
 - Worked examples: Emberdeep (src/emberdeep/), a whole game on the full engine, one line per part:
@@ -389,7 +388,7 @@ only what the game needs; never read one whole. Its home page, index.html, opens
 (function (root) {
 'use strict';
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
-const E = { version: '0.152.0', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
+const E = { version: '0.153.0', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
 // tools/play.mjs), where every page it carries shares the path, the page it plays (?play=<id>) too. href: a recorded

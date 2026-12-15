@@ -5,6 +5,28 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.153.0 (2026-12-15)
+
+- **Mocap**: a clip player. `Mocap.drive(rig, set)` gives a Humanoid `rig.clips`: `play(name, options)` crossfades in
+  and out over the rig's own animation, loops, holds, plays the upper body alone, fires cues, measures a travelling
+  clip's steps in world units and lets go when the body moves; a clip can be named in the rig's state
+  (`rig.update(dt, { ...state, clip: 'Sitting_Idle_Loop' })`). A wrong name throws an error that names the clip meant
+  and lists the set's; `play` called every step warns once. `lib.need(name)` and `lib.find(words)` beside `lib.clip`.
+  The older calls (`Mocap.load`, `lib.sample`, `rig.mocap = pose`) work as before (`src/mocap/mocap.js`,
+  `docs/CLIPS.md`; D177).
+- **Tools**: `tools/anim-find.mjs` (`npm run mocap:find`) searches every clip by words; `tools/anim-strip.mjs`
+  (`npm run mocap:strip`) draws a clip's frames into one PNG with the engine's own drawing code on a stand-in canvas
+  (`tools/soft-canvas.mjs`) and says each frame in words: neither needs a browser or a package. `tools/anim-set.mjs`
+  cuts from two sets that share a library.
+- **Tools**: the handoff package carries the clip card, the four sets and their catalogs, the clip tools and
+  `clips/`, a small game that plays six clips by name with a headless test of its own (`node clips/test.mjs`).
+- **Tools**: `npm run test:clips` (`tools/clips-test.mjs`, 191 checks, no browser): the player on both editions, the
+  two tools, the set cutter, and the package's example in English and the test language. The contract suite gains four
+  checks of the package's clips (written where no browser could run them: see D177).
+- **Docs**: the clip card, `docs/CLIPS.md` (find, look, take, play, edit, test). The Motion clips parts of
+  `AI_GUIDE.md`, `API.md`, both engine headers, `docs/MOCAP.md`, the package's README and the repository's map point
+  to it; they count 329 curated clips (they said 325).
+
 ## 0.152.0 (2026-12-14)
 
 - **Emberdeep**: the hero's moves, G-2: knocked off his feet, and kegs in hand (`docs/HANDOFF-52IN1.md`, Part G;

@@ -19,7 +19,7 @@
 <body>
 <main>
 <h1>my-3D2dge handoff package</h1>
-<p>v0.152.0 · dev-build. Everything a coding agent needs to build, run, test and check a game on my-3D2dge, in 2D or in real 3D, as text files. Start with <a href="README.md">README.md</a>, then read <a href="API.md">API.md</a>; for a game in real 3D, the 3D manual too (the header of <a href="my-3d2dge-3d.js">my-3d2dge-3d.js</a>). Play <a href="kits/README.md">a genre kit</a>, <a href="game/index.html">the 2D template game</a> or <a href="game3d/index.html">the 3D one</a>.</p>
+<p>v0.153.0 · dev-build. Everything a coding agent needs to build, run, test and check a game on my-3D2dge, in 2D or in real 3D, as text files. Start with <a href="README.md">README.md</a>, then read <a href="API.md">API.md</a>; for a game in real 3D, the 3D manual too (the header of <a href="my-3d2dge-3d.js">my-3d2dge-3d.js</a>). Play <a href="kits/README.md">a genre kit</a>, <a href="game/index.html">the 2D template game</a> or <a href="game3d/index.html">the 3D one</a>.</p>
 <h2>Start here</h2>
 <ul>
 <li><a href="README.md">README.md</a><span>what the package holds, 2D or 3D, which page to read, how to run and test a game</span></li>
@@ -31,6 +31,7 @@
 <li><a href="kits/README.md">kits/3d-*</a><span>the 7 3D genre kits on the 3D engine, readable (kits/3d-&lt;id&gt;.js, and the page that plays it, served): <a href="kits/3d-action.html#action">3d-action</a> <a href="kits/3d-platformer.html#platformer">3d-platformer</a> <a href="kits/3d-shooter.html#shooter">3d-shooter</a> <a href="kits/3d-horror.html#horror">3d-horror</a> <a href="kits/3d-racing.html#racing">3d-racing</a> <a href="kits/3d-flight.html#flight">3d-flight</a> <a href="kits/3d-crawler.html#crawler">3d-crawler</a></span></li>
 <li><a href="game/index.html">game/</a><span>the 2D template game: play it; game/game.js to copy, node game/test.mjs its headless test</span></li>
 <li><a href="game3d/index.html">game3d/</a><span>the 3D template game (the 3D manual's quick start): served, node tools/check.mjs game3d/index.html; game3d/game.js to copy</span></li>
+<li><a href="clips/index.html">clips/</a><span>the clips example: a figure that plays clips by name; clips/game.js to copy, node clips/test.mjs its headless test</span></li>
 </ul>
 <h2>The engines</h2>
 <ul>
@@ -45,6 +46,7 @@
 <li><a href="API-INDEX.md">API-INDEX.md</a><span>every public 2D name, one line each: search it (3D names: the 3D manual)</span></li>
 <li><a href="AI_GUIDE.md">AI_GUIDE.md</a><span>the guide: recipes for every genre, the look, heights, sessions: search it</span></li>
 <li><a href="docs/ASSETS.md">docs/ASSETS.md</a><span>the asset card: objects and materials as data (r.shape), the core library, writing one</span></li>
+<li><a href="docs/CLIPS.md">docs/CLIPS.md</a><span>the clip card: captured movement played on a figure by name (rig.clips.play), finding a clip, seeing it without a browser</span></li>
 <li><a href="docs/LANGUAGES.md">docs/LANGUAGES.md</a><span>every word a line: a game in the player's own language</span></li>
 </ul>
 <h2>Tools</h2>
@@ -57,11 +59,15 @@
 <li><a href="tools/asset-find.mjs">tools/asset-find.mjs</a><span>searches the core library and the store: node tools/asset-find.mjs "tavern table"</span></li>
 <li><a href="tools/asset-sheet.mjs">tools/asset-sheet.mjs</a><span>draws an object in every view and says what reads badly</span></li>
 <li><a href="tools/asset-set.mjs">tools/asset-set.mjs</a><span>cuts the few entries a game uses from the store's sets (asset-lib.mjs is theirs)</span></li>
+<li><a href="tools/anim-find.mjs">tools/anim-find.mjs</a><span>searches every clip by words: node tools/anim-find.mjs "sit down"</span></li>
+<li><a href="tools/anim-strip.mjs">tools/anim-strip.mjs</a><span>draws a clip's frames as a picture and says each in words, with no browser</span></li>
+<li><a href="tools/anim-set.mjs">tools/anim-set.mjs</a><span>cuts the few clips a game plays into a small set of its own (mocap-lib.mjs and soft-canvas.mjs are theirs)</span></li>
 <li><a href="package.json">package.json</a><span>pins Playwright for the tools</span></li>
 </ul>
 <h2>Assets</h2>
 <ul>
 <li><a href="src/assets/README.md">src/assets/</a><span>the asset store: 29 sets of objects and materials converted from CC0 libraries, and their catalogs</span></li>
+<li><a href="src/mocap/mocap.js">src/mocap/</a><span>the clip player (its header its manual), the format it reads (readable.js) and 4 sets of clips with their catalogs (sets/, catalogs/)</span></li>
 </ul>
 </main>
 </body>

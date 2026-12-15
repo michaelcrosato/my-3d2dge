@@ -23,6 +23,7 @@ changed and why helps: it shows what the engine lacks.
 | a module (grids and turns, races, fights, an RPG's rules, songs ...) | `modules/<name>.js`, whose header is its manual (`my-3d2dge.js` carries every module) |
 | a genre's recipe, the look to aim for, heights, recorded sessions | `AI_GUIDE.md` (search it) |
 | objects without drawing code (a barrel, a table, a tree) | `docs/ASSETS.md`, then `node tools/asset-find.mjs "market stall"` |
+| a captured move on a rig (a cheer, sitting down, a fall, a roll, a dance) | `docs/CLIPS.md`, then `node tools/anim-find.mjs "sit down"`; `clips/` is a small game that plays six by name |
 | the player's own language | `docs/LANGUAGES.md` |
 | to see the game play, film it, replay a session | `tools/check.mjs`, `tools/filmstrip.mjs`, `tools/replay.mjs` |
 
@@ -69,6 +70,11 @@ What differs is the camera.
    `node tools/asset-find.mjs "market stall"` searches it and the store (`src/assets/sets/`: about a thousand
    objects, materials and sprites, each with where it came from), and `node tools/asset-sheet.mjs mine.js#stool` draws
    one you wrote, to look at before you use it.
+8. **Captured moves without animating them:** 329 motion clips play on any rig by name, laid over its own moves.
+   Read `docs/CLIPS.md` (short) before you animate a cheer, a fall or a dance by hand: `node tools/anim-find.mjs "sit
+   down"` searches them, `node tools/anim-strip.mjs <set> --clips <names>` shows frames as a picture and in words (no
+   browser), `Mocap.drive(rig, MOCAP.MINE)` once and `rig.clips.play('Victory')` plays one. `clips/game.js` is every
+   recipe at work, and `node clips/test.mjs` its headless test.
 
 ## What is here
 
@@ -90,6 +96,7 @@ What differs is the camera.
 | `API-INDEX.md` | every public name of the 2D engine and its modules, one line each: search it |
 | `AI_GUIDE.md` | the guide: ideas, workflow, a recipe for each genre, the look, heights, sessions, the checklist: search it |
 | `docs/ASSETS.md` | the asset card: still objects and materials as data (`r.shape`, `map.solid`, `E.MATERIALS`), the core library, writing one |
+| `docs/CLIPS.md` | the clip card: captured moves played on a rig by name (`rig.clips.play`), finding one, seeing one with no browser, cutting a small set |
 | `docs/LANGUAGES.md` | every word a line (AI Hub Languages v1): the page's `game-lines` block and `E.t` |
 
 **The games to start from**
@@ -99,6 +106,7 @@ What differs is the camera.
 | `kits/` | every genre kit, readable: each 2D kit's game (`<id>.js`) and the page that plays it (`<id>.html`), each 3D kit's (`3d-<id>.js`, `3d-<id>.html`), their tables (`README.md`) and the 2D kits' headless test (`test.mjs`) |
 | `game/` | the 2D template game: `index.html`, `game.js`, its words (`game.lines.json`) and its headless test (`test.mjs`) |
 | `game3d/` | the 3D template game: the 3D manual's quick start, `index.html` (the import map, both engines, the game) and `game.js` |
+| `clips/` | the clips example: a small 2D game that plays six captured moves by name (a cheer, a pick-up over the walk, a fall held and a get-up, a roll that travels, a waiting loop), its set (`moves.js`), its words and its headless test (`test.mjs`) |
 
 **The tools** (Node and Playwright: `npm install` once)
 
@@ -109,11 +117,18 @@ What differs is the camera.
 | `tools/replay.mjs` | replays a recorded play session exactly (`E.session`, a bug seen on a phone) |
 | `tools/lines.mjs`, `tools/lines-scan.mjs` | the engine's own lines put in a page's `game-lines` block and its blocks checked as the hub checks them; a page played in the test language `en-XA`, listing words left in the code |
 | `tools/asset-find.mjs`, `asset-sheet.mjs`, `asset-set.mjs` | search the core library and the store; draw an object in every view and lint it; cut the few entries a game uses into a set of its own (`asset-lib.mjs` is theirs) |
+| `tools/anim-find.mjs`, `anim-strip.mjs`, `anim-set.mjs` | no browser, nothing to install: search every motion clip by words; draw a clip's frames as one picture and say each frame in words; cut the few clips a game plays into a set of its own (`mocap-lib.mjs` and `soft-canvas.mjs` are theirs) |
 | `package.json` | pins Playwright for the tools |
 
 **The asset store:** `src/assets/`, sets of objects and materials converted from CC0 libraries (Kenney, KayKit,
 ambientCG), with their catalogs. A game loads one with its script and `E.addAssets(window.ASSETS['kenney-furniture'])`;
 the Asset Lab shows them all (`examples/asset-lab.html` in the repository).
+
+**The clip store:** `src/mocap/`, 329 motion clips as readable key poses in three sets (`sets/quaternius.js`,
+`sets/mesh2motion.js`, `sets/cmu.js`) and `sets/hero.js`, 15 of them cut small to start with; their catalogs
+(`catalogs/`: each clip's tags and a line on what the body does) and the two scripts that play them (`readable.js`,
+`mocap.js`). All free to use (CC0, and CMU's capture data). The sets are large (75 KB to 820 KB): search them, cut the
+few clips the game plays (`tools/anim-set.mjs`), and load that.
 
 ## Run, test, check
 
@@ -122,6 +137,9 @@ npm install                          # Playwright, for the tools (once)
 npx playwright install chromium      # its browser (once)
 node game/test.mjs                   # the 2D game's headless test: no browser, a second
 node tools/check.mjs game/index.html # play it in a browser: errors, screenshots, its snapshot
+node clips/test.mjs                  # the clips example's headless test: no browser
+node tools/anim-find.mjs "sit down"  # search the motion clips by words: no browser
+node tools/anim-strip.mjs clips/moves.js --clips Victory   # a clip's frames, as a picture and in words: no browser
 node kits/test.mjs arcade            # a 2D kit, headless: it plays, and its proof gives the same hash twice
 node tools/check.mjs kits/arcade.html#arcade/maze   # a kit in a browser, at a part (its deep link)
 node tools/check.mjs game3d/index.html              # a 3D page: served and played on WebGL 2 (its boot takes seconds)
