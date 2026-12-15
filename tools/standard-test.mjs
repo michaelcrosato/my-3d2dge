@@ -28,8 +28,8 @@
 //                stops the start and is in game.errors; in a page the boot screen takes over the splash, shows the
 //                system's lines and each step, draws nothing from the game's random numbers and goes once the game has
 //                drawn; a failing step, or a script error before play, turns it into a report (what failed, the error,
-//                a code, the engine, the canvas) whose Continue takes it away; after play an error goes to the red box
-//                with the report's line; boot: false takes a splash away; E.diagnose()
+//                a code, the engine, the canvas) whose Continue takes it away, and a failure the game reports itself while
+//                it boots stays on it as the later steps run; after play an error goes to the red box with the report's line; boot: false takes a splash away; E.diagnose()
 //   saves (full) game.saves: three slots and an autosave with their place, level and time played (counted in the game's
 //                scenes, not its titles); save, load, copy, erase; kept in storage per game, read back after a reload; a
 //                damaged save and one from a newer version refused without an error, an older one migrated; blocked
@@ -491,6 +491,12 @@ if (!process.argv.includes('--node')) {
     const failed = await ev(b, () => { const el = document.querySelector('#e3-boot[data-failed]'); return el ? [el.innerText, game.sceneName] : null; });
     check(`${ed}: a failing step turns the screen into a report: what failed, the error, a code, the engine, the canvas`, failed && /HARBOUR could not start/i.test(failed[0]) && /Teaching the guards to look up/.test(failed[0]) && /guard\.eyes is undefined/.test(failed[0]) && /E3-[0-9A-F]{6}/.test(failed[0]) && /Engine +my-3D2dge v/.test(failed[0]) && /Canvas +256x224/.test(failed[0]) && failed[1] === null, JSON.stringify(failed));
     await b.click('#e3-boot button:has-text("Continue")'); check(`${ed}: the report's Continue takes it away`, await ev(b, () => getComputedStyle(document.getElementById('e3-boot')).display === 'none'));
+    await b.close();
+    // a game that reports a failure of its own while it boots (game.fail in a step, the steps after it still to run)
+    b = await bootPage('', "{ title: 'HARBOUR', steps: [['Reading the tide', g => { g.fail('the tide table', new Error('no tide for today')); }], ['Hanging the lanterns', () => 1], ['Ringing the bell', () => 1]] }"); await b.waitForTimeout(500);
+    const told = await ev(b, () => { const el = document.querySelector('#e3-boot[data-failed]'); return [el && getComputedStyle(el).display !== 'none' ? el.innerText : '', game.sceneName]; });
+    check(`${ed}: a failure the game reports during its boot stays on the screen while the steps after it run`, /the tide table/.test(told[0]) && /no tide for today/.test(told[0]) && told[1] === 'play' && !b.errors.length, JSON.stringify(told) + b.errors.join(' | '));
+    await b.click('#e3-boot button:has-text("Continue")'); check(`${ed}: ... and its Continue shows the game under it`, await ev(b, () => getComputedStyle(document.getElementById('e3-boot')).display === 'none'));
     await b.close();
     b = await bootPage("throw new Error('bad level rows');", "{}"); await b.waitForTimeout(300);
     const top = await ev(b, () => { const el = document.querySelector('#e3-boot[data-failed]'); return el ? el.innerText : ''; });
