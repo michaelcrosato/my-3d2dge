@@ -3780,14 +3780,14 @@ An entry:
   - the handoff package carries the clip card (`docs/CLIPS.md`), the four sets and their catalogs, the two scripts,
     the three tools, and `clips/`, a small game that plays six clips by name with a headless test. It grows from
     171 files and 11,129 KB to 191 files and 13,353 KB of text, as `node tools/handoff.mjs` counts (the sets are 2 MB).
-  - the older calls (`Mocap.load`, `lib.sample`, `rig.mocap = pose`) work as before: Emberdeep and the lab are untouched.
+  - the older calls (`Mocap.load`, `lib.sample`, `rig.mocap = pose`) work as before: the lab is untouched, and Emberdeep but for
+    one key (its gallery kept its own clip names in the state's `clip`, which the player now reads: they are `hcl`).
 - **Why:** this engine is built for agents and no person is expected to use it (the owner's word), so the clips
   should be one call to play, one command to find and one to look at, with a mistake answered where it is made.
 - **Then:** a hand prop in a clip (a sword, a mug) has no hold point yet; a clip's feet can slide on a rig whose stride
-  differs; the suites that open a page (`mocap`, `ed-clips`, `agent`, `contract` and the rest) were not run where this
-  was written (a machine with no browser), so the four checks added to `tools/contract-test.mjs` have never run: its
-  pull request is a draft until they have, on a machine that has one. The build and every suite that needs no browser
-  ran there. The hero in the game is not changed: that waits for the owner's review.
+  differs; it was written on a machine with no browser; every suite then ran on one that has it, the four checks
+  added to `tools/contract-test.mjs` among them, and found the gallery's key above, nothing else. The hero in the game
+  is not changed: that waits for the owner's review.
 - **Answered:** the owner asked for it ("do whatever you need to do to make it easier for agents to work with"); the
   calls above are mine; reversible (the player and the tools are additions, the package list is one block)
 - **Landed in:** v0.153.0

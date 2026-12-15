@@ -159,15 +159,15 @@ const HCL_GALLERY = [
   ['pick_up', 'pickup'], ['hit_in_the_chest', 'hitChest'], ['hit_in_the_head', 'hitHead'], ['worn_down', 'deathSink'], ['crushed', 'deathBlown'],
   ['landing', 'land'], ['listening', 'listen'], ['head_nod', 'nod'], ['boss_victory', 'victory'], ['level_up', 'levelUp']
 ];
-if (HCL.lib) for (const [k, id] of HCL_GALLERY) GAL_POSES.push([TX('clips.' + k + '.name'), { clip: id }, TX('clips.' + k + '.desc'), k.replace(/_/g, '-')]);   // (as 92-gallery.js's GAL_pose: name, state, caption, address)
+if (HCL.lib) for (const [k, id] of HCL_GALLERY) GAL_POSES.push([TX('clips.' + k + '.name'), { hcl: id }, TX('clips.' + k + '.desc'), k.replace(/_/g, '-')]);   // (as 92-gallery.js's GAL_pose: name, state, caption, address; hcl: this file's own name for it, never the state's clip, which rig.clips plays: src/mocap/mocap.js)
 { const base = galItems;
-  galItems = function () { const ids = base(); return GAL.reel === 3 && !HCL_fit(ED.hero) ? ids.filter(i => !GAL_POSES[i][1].clip) : ids; };
+  galItems = function () { const ids = base(); return GAL.reel === 3 && !HCL_fit(ED.hero) ? ids.filter(i => !GAL_POSES[i][1].hcl) : ids; };
 }
 { const base = galleryScene.update;
   galleryScene.update = function (dt) {
     const h = ED.hero;
     if (HCL_fit(h)) {
-      const p = GAL.reel === 3 && GAL_POSES[GAL.cur], id = p && p[1].clip, k = h.HCL;
+      const p = GAL.reel === 3 && GAL_POSES[GAL.cur], id = p && p[1].hcl, k = h.HCL;
       if (id) {
         const again = k && k.gal && k.id === id && !k.c.loop && k.t > k.c.dur + 1.2;   // the end pose holds a moment, then the take runs again
         if (again) galReset();

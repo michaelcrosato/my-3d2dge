@@ -14,6 +14,8 @@ One version number covers the engine, its agent edition, the docs and the games 
   and lists the set's; `play` called every step warns once. `lib.need(name)` and `lib.find(words)` beside `lib.clip`.
   The older calls (`Mocap.load`, `lib.sample`, `rig.mocap = pose`) work as before (`src/mocap/mocap.js`,
   `docs/CLIPS.md`; D177).
+- **Emberdeep**: the gallery's captured moments name their clip under a key of their own (`hcl`, 96-hero-clips.js): its
+  `clip` in the rig's state is now the player's.
 - **Tools**: `tools/anim-find.mjs` (`npm run mocap:find`) searches every clip by words; `tools/anim-strip.mjs`
   (`npm run mocap:strip`) draws a clip's frames into one PNG with the engine's own drawing code on a stand-in canvas
   (`tools/soft-canvas.mjs`) and says each frame in words: neither needs a browser or a package. `tools/anim-set.mjs`
@@ -22,7 +24,7 @@ One version number covers the engine, its agent edition, the docs and the games 
   `clips/`, a small game that plays six clips by name with a headless test of its own (`node clips/test.mjs`).
 - **Tools**: `npm run test:clips` (`tools/clips-test.mjs`, 191 checks, no browser): the player on both editions, the
   two tools, the set cutter, and the package's example in English and the test language. The contract suite gains four
-  checks of the package's clips (written where no browser could run them: see D177).
+  checks of the package's clips.
 - **Docs**: the clip card, `docs/CLIPS.md` (find, look, take, play, edit, test). The Motion clips parts of
   `AI_GUIDE.md`, `API.md`, both engine headers, `docs/MOCAP.md`, the package's README and the repository's map point
   to it; they count 329 curated clips (they said 325).
