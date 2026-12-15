@@ -11,6 +11,7 @@ A.define('crack', [{ wave: 'noise', freq: 2500, to: 800, dur: .15, vol: .35, fil
 A.define('bloop', { wave: 'sine', freq: 300, to: 120, dur: .12, vol: .3 });
 A.define('roar', [{ wave: 'saw', freq: 110, to: 70, dur: .8, vol: .2, vib: [14, .12] }, { wave: 'noise', freq: 600, to: 200, dur: .8, vol: .25, filter: 'lowpass' }]);
 A.define('chime', { wave: 'triangle', freq: 1320, arp: [0, 7, 12], step: .06, dur: .4, vol: .2 });
+A.define('slash', { wave: 'noise', freq: 2800, to: 800, dur: .09, vol: .2 });   // (an execution's cut, 23-executions.js; slash2, its finishing blow's)
 A.define('slash2', { wave: 'noise', freq: 3200, to: 900, dur: .1, vol: .22 });
 
 /* stings: a short phrase over the music when a depth begins (a low bell and a falling minor arpeggio: down we go) and
