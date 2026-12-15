@@ -421,8 +421,9 @@ function hubGhostPaint(G, rig, gh, r, fr) {
 }
 /** the ghosts' names (an overlay, with the HUD): over each body, in its seat's colour, the nearest the camera first and
  *  each further one moved a row up or down off the names already placed; faded out within a few steps of the hero (every
- *  seat starts and rises on his spot: a name there read as his own), dimmed where it crosses his body, kept below the
- *  round's clock and chips (HUB_G.band, the frame before's) and off the minimap */
+ *  seat starts and rises on his spot: a name there read as his own), under its feet where over its head it would lie
+ *  across his body (dimmed there, where neither is free), kept below the round's clock and chips (HUB_G.band, the frame
+ *  before's) and off the minimap */
 function hubGhostNames(r, on) {
   const h = ED.hero, nf = UI_tf({ align: 'center', outline: '#0c0818' }), lh = E.font.lineHeight(nf) + 1, zm = (r.view && r.view.zoom) || 1, F = UI.frame;
   const meets = (b, q) => !!q && b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1];
@@ -442,6 +443,9 @@ function hubGhostNames(r, on) {
   for (const N of names) {
     let y0 = Math.max(N.y, lo);
     if (meets([N.x0, y0, N.x1, y0 + lh], mm)) y0 = mm[3] + 1;
+    // a ghost standing just in front of the hero: its name would lie across his legs, so it goes under its feet
+    const under = Math.round(N.foot) + 3;
+    if (meets([N.x0, y0, N.x1, y0 + lh], hb) && under >= lo && ![hb, mm].some(q => meets([N.x0, under, N.x1, under + lh], q))) y0 = under;
     N.y = y0;
     for (const k of [0, -1, 1, -2, 2, 3]) { const t = y0 + k * lh, b = [N.x0, t, N.x1, t + lh]; if (t >= lo && !meets(b, mm) && !placed.some(q => meets(b, q))) { N.y = t; break; } }
     placed.push(N.box = [N.x0, N.y, N.x1, N.y + lh]);
