@@ -506,7 +506,16 @@ const HANDOFF = [
   ['docs/ASSETS.md', 'docs/ASSETS.md'], ...['find', 'sheet', 'set', 'lib'].map(t => ['tools/asset-' + t + '.mjs', 'tools/asset-' + t + '.mjs']),
   ...readdirSync(join(root, 'src/assets/sets')).filter(f => f.endsWith('.js')).sort().map(f => ['src/assets/sets/' + f, 'src/assets/sets/' + f]),
   ...readdirSync(join(root, 'src/assets/catalogs')).filter(f => f.endsWith('.json')).sort().map(f => ['src/assets/catalogs/' + f, 'src/assets/catalogs/' + f]),
-  ...readdirSync(join(root, 'src/handoff/game')).sort().map(f => ['game/' + f, 'src/handoff/game/' + f])
+  // motion clips: the clip card, the player and the format it reads, the sets with their catalogs (each clip's tags and
+  // description, to read where no command can run) and the tools that find, show and cut them, at the repository's own
+  // paths so the card's commands work as written (the raw CMU takes and their ledger stay in the repository)
+  ['docs/CLIPS.md', 'docs/CLIPS.md'], ['src/mocap/readable.js', 'src/mocap/readable.js'], ['src/mocap/mocap.js', 'src/mocap/mocap.js'],
+  ...readdirSync(join(root, 'src/mocap/sets')).filter(f => f.endsWith('.js')).sort().map(f => ['src/mocap/sets/' + f, 'src/mocap/sets/' + f]),
+  ...readdirSync(join(root, 'src/mocap/catalogs')).filter(f => f.endsWith('.json')).sort().map(f => ['src/mocap/catalogs/' + f, 'src/mocap/catalogs/' + f]),
+  ...['anim-find', 'anim-strip', 'anim-set', 'mocap-lib', 'soft-canvas'].map(t => ['tools/' + t + '.mjs', 'tools/' + t + '.mjs']),
+  ...readdirSync(join(root, 'src/handoff/game')).sort().map(f => ['game/' + f, 'src/handoff/game/' + f]),
+  // the clips example: a figure that plays clips by name, its own small set (moves.js) and its headless test
+  ...readdirSync(join(root, 'src/handoff/clips')).sort().map(f => ['clips/' + f, 'src/handoff/clips/' + f])
 ];
 if (existsSync(join(root, H))) rmSync(join(root, H), { recursive: true });
 const fill = s => boot(s.replaceAll('{{VERSION}}', GLOBAL.VERSION).replaceAll('{{BUILD}}', GLOBAL.BUILD));
@@ -514,7 +523,8 @@ for (const [to, from] of HANDOFF) {
   mkdirSync(dirname(join(root, H, to)), { recursive: true });
   if (from.startsWith('vendor/')) { writeFileSync(join(root, H, to), readFileSync(join(root, from))); continue; }   // (as they are: their checksums are in VERSION.json)
   const text = readFileSync(join(root, from), 'utf8');
-  const lines = from === 'src/handoff/game/index.html' ? blockHTML(gameLines(['src/handoff/game/game.js'], { modules: [] })) : null;   // (the template game's words, in its page's head)
+  const own = /^src\/handoff\/(game|clips)\/index\.html$/.exec(from);
+  const lines = own ? blockHTML(gameLines(['src/handoff/' + own[1] + '/game.js'], { modules: [] })) : null;   // (the template game's words, and the clips example's, each in its page's head)
   writeFileSync(join(root, H, to), (from.startsWith('src/handoff/') && !from.endsWith('.js') && !from.endsWith('.mjs') ? fill(text) : text).replace('<!-- @lines -->', () => lines || ''));
 }
 // the store: a page of its own listing every set (what each holds, from its header; the folder itself has no page), and
@@ -561,6 +571,7 @@ mkdirSync(join(root, H, 'game3d'), { recursive: true });
 writeFileSync(join(root, H, 'game3d/game.js'), '// The 3D template game: the 3D engine\'s quick start (the manual, the header of ../my-3d2dge-3d.js), a complete small\n// game (collect the gems, mind the slimes) to change into yours. index.html loads it as a module after both engines;\n// node tools/check.mjs game3d/index.html plays it in a browser. For a genre\'s game, start from its 3D kit instead\n// (kits/3d-<id>.js: kits/README.md). Its words are not lines yet (docs/LANGUAGES.md: E.t and the page\'s game-lines block).\n' + quick);
 writeFileSync(join(root, H, 'game3d/index.html'), fill(readFileSync(join(root, 'src/handoff/game3d/index.html'), 'utf8').replace('{{IMPORTMAP}}', () => importMap('../'))).replace('<!-- @lines -->', () => blockHTML(gameLines([], { modules: [], threeD: true }))));
 // the index page: the package's files by what an agent wants of them
+const clipSets = HANDOFF.filter(([to]) => to.startsWith('src/mocap/sets/'));
 const SAY = { 'my-3d2dge.js': 'the full 2D engine, readable: the core and every module; every 2D page here loads it, and so does every 3D page, first',
   'my-3d2dge-agent.js': 'the agent edition: the essential engine, its header a short manual', 'my-3d2dge-3d.js': 'the 3D engine (an ES module): a three.js and Rapier world under a game; its header is the 3D manual, with a complete game',
   'vendor/': 'three.js r182 and Rapier 0.19.3, the libraries the 3D engine loads (their licences and checksums with them)',
@@ -570,7 +581,11 @@ const SAY = { 'my-3d2dge.js': 'the full 2D engine, readable: the core and every 
   'tools/check.mjs': 'plays a game in a browser (a 3D page served) and reports errors, screenshots and its snapshot', 'tools/filmstrip.mjs': 'records frames into one picture',
   'tools/replay.mjs': 'replays a recorded play session exactly', 'tools/lines.mjs': 'a page\'s words: puts the engine\'s lines in its game-lines block, --check checks it as the AI Hub will', 'tools/lines-scan.mjs': 'plays a page in the test language en-XA and lists words not from its lines',
   'tools/asset-find.mjs': 'searches the core library and the store: node tools/asset-find.mjs "tavern table"', 'tools/asset-sheet.mjs': 'draws an object in every view and says what reads badly',
-  'tools/asset-set.mjs': 'cuts the few entries a game uses from the store\'s sets (asset-lib.mjs is theirs)', 'src/assets/README.md': `the asset store: ${sets.length} sets of objects and materials converted from CC0 libraries, and their catalogs` };
+  'tools/asset-set.mjs': 'cuts the few entries a game uses from the store\'s sets (asset-lib.mjs is theirs)', 'src/assets/README.md': `the asset store: ${sets.length} sets of objects and materials converted from CC0 libraries, and their catalogs`,
+  'docs/CLIPS.md': 'the clip card: captured movement played on a figure by name (rig.clips.play), finding a clip, seeing it without a browser', 'clips/index.html': 'the clips example: a figure that plays clips by name; clips/game.js to copy, node clips/test.mjs its headless test',
+  'tools/anim-find.mjs': 'searches every clip by words: node tools/anim-find.mjs "sit down"', 'tools/anim-strip.mjs': 'draws a clip\'s frames as a picture and says each in words, with no browser',
+  'tools/anim-set.mjs': 'cuts the few clips a game plays into a small set of its own (mocap-lib.mjs and soft-canvas.mjs are theirs)',
+  'src/mocap/mocap.js': `the clip player (its header its manual), the format it reads (readable.js) and ${clipSets.length} sets of clips with their catalogs (sets/, catalogs/)` };
 const item = (href, text, say) => `<li><a href="${href}">${text}</a><span>${say}</span></li>`;
 const linkList = (list, f) => list.map(x => `<a href="${f(x)[0]}">${f(x)[1]}</a>`).join(' ');
 const GROUPS = [
@@ -578,13 +593,13 @@ const GROUPS = [
   ['Games to start from', [
     `<li><a href="kits/README.md">kits/</a><span>the ${KITS.length} 2D genre kits, readable (each kit's game, kits/&lt;id&gt;.js, and the page that plays it; node kits/test.mjs runs them headless): ${linkList(KITS, k => ['kits/' + k.id + '.html', k.id])}</span></li>`,
     `<li><a href="kits/README.md">kits/3d-*</a><span>the ${KITS3D.length} 3D genre kits on the 3D engine, readable (kits/3d-&lt;id&gt;.js, and the page that plays it, served): ${linkList(KITS3D, k => ['kits/3d-' + k.id + '.html#' + k.id, '3d-' + k.id])}</span></li>`,
-    item('game/index.html', 'game/', SAY['game/index.html']), item('game3d/index.html', 'game3d/', SAY['game3d/index.html'])]],
+    item('game/index.html', 'game/', SAY['game/index.html']), item('game3d/index.html', 'game3d/', SAY['game3d/index.html']), item('clips/index.html', 'clips/', SAY['clips/index.html'])]],
   ['The engines', [...['my-3d2dge.js', 'my-3d2dge-agent.js', 'my-3d2dge-3d.js'].map(f => item(f, f, SAY[f])),
     `<li><a href="modules/${EVERY[0].name}.js">modules/</a><span>each module on its own, loaded after the engine (its header its manual; my-3d2dge.js has them all): ${linkList(EVERY, m => ['modules/' + m.name + '.js', m.name])}</span></li>`,
     item(VENDOR.find(f => /three.*VERSION\.json$/.test(f)), 'vendor/', SAY['vendor/'])]],
-  ['Manuals', ['API-INDEX.md', 'AI_GUIDE.md', 'docs/ASSETS.md', 'docs/LANGUAGES.md'].map(f => item(f, f, SAY[f]))],
-  ['Tools', ['tools/check.mjs', 'tools/filmstrip.mjs', 'tools/replay.mjs', 'tools/lines.mjs', 'tools/lines-scan.mjs', 'tools/asset-find.mjs', 'tools/asset-sheet.mjs', 'tools/asset-set.mjs'].map(f => item(f, f, SAY[f])).concat(item('package.json', 'package.json', 'pins Playwright for the tools'))],
-  ['Assets', [item('src/assets/README.md', 'src/assets/', SAY['src/assets/README.md'])]]
+  ['Manuals', ['API-INDEX.md', 'AI_GUIDE.md', 'docs/ASSETS.md', 'docs/CLIPS.md', 'docs/LANGUAGES.md'].map(f => item(f, f, SAY[f]))],
+  ['Tools', ['tools/check.mjs', 'tools/filmstrip.mjs', 'tools/replay.mjs', 'tools/lines.mjs', 'tools/lines-scan.mjs', 'tools/asset-find.mjs', 'tools/asset-sheet.mjs', 'tools/asset-set.mjs', 'tools/anim-find.mjs', 'tools/anim-strip.mjs', 'tools/anim-set.mjs'].map(f => item(f, f, SAY[f])).concat(item('package.json', 'package.json', 'pins Playwright for the tools'))],
+  ['Assets', [item('src/assets/README.md', 'src/assets/', SAY['src/assets/README.md']), item('src/mocap/mocap.js', 'src/mocap/', SAY['src/mocap/mocap.js'])]]
 ];
 writeFileSync(join(root, H, 'index.html'), fill(readFileSync(join(root, 'src/handoff/index.html'), 'utf8')).replace('{{FILES}}', () => GROUPS.map(([h, l]) => `<h2>${h}</h2>\n<ul>\n${l.join('\n')}\n</ul>`).join('\n')));
 console.log('built ' + H + '/ (' + (HANDOFF.length + 6 + (KITS.length + KITS3D.length) * 2) + ' files)');

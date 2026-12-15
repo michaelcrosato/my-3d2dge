@@ -1738,16 +1738,16 @@ const RULES = () => {
 // or of the package, so a rename can't leave a card pointing at nothing; and the package's own pages cite only what the
 // package holds, but on a line that says it is the repository's (a source a kit was built from)
 if (existsSync(join(root, 'dist/handoff/kits/README.md'))) {
-  const H = join(root, 'dist/handoff'), ROOTS = /^(engine|src|tools|docs|dist|examples|vendor|game|game3d|kits|modules)\//;
+  const H = join(root, 'dist/handoff'), ROOTS = /^(engine|src|tools|docs|dist|examples|vendor|game|game3d|clips|kits|modules)\//;
   // (each path with what it is said in: its paragraph, or its row of a table)
   const cited = text => text.split(/\n\s*\n/).flatMap(para => para.split('\n').flatMap(line => [...line.matchAll(/`([^`]+)`|\]\(([^)\s]+)\)/g)].flatMap(m => (m[1] || m[2]).split(/[\s,;()]+/))
     .map(t => t.replace(/[#?].*$/, '').replace(/[.:]+$/, '')).filter(t => ROOTS.test(t)).map(path => ({ path, line: line.startsWith('|') ? line : para }))));
   const there = (base, p) => { const q = p.replace(/[^/]*[<*].*$/, ''); return existsSync(join(base, q)); };
-  for (const card of ['API.md', 'AI_GUIDE.md', 'docs/ASSETS.md']) {
+  for (const card of ['API.md', 'AI_GUIDE.md', 'docs/ASSETS.md', 'docs/CLIPS.md']) {
     const dead = cited(readFileSync(join(root, card), 'utf8')).filter(c => !there(root, c.path) && !there(H, c.path)).map(c => c.path);
     check(`${card}: every path it names is in the repository or the handoff package`, !dead.length, [...new Set(dead)].join(', '));
   }
-  for (const page of ['README.md', 'kits/README.md']) {
+  for (const page of ['README.md', 'kits/README.md', 'docs/CLIPS.md']) {
     const out = cited(readFileSync(join(H, page), 'utf8')).filter(c => !there(H, c.path) && !there(dirname(join(H, page)), c.path) && !/repository|github\.com/.test(c.line)).map(c => c.path);
     check(`handoff: ${page} names only what the package holds`, !out.length, [...new Set(out)].join(', '));
   }
@@ -2394,6 +2394,23 @@ if (existsSync(join(root, 'dist/handoff/game/test.mjs'))) {
   // the asset card's tools run on the package alone (its engine and its copy of the store), as the card says
   const f = spawnSync(process.execPath, [join(root, 'dist/handoff/tools/asset-find.mjs'), 'graveyard urn', '--top', '3'], { encoding: 'utf8', cwd: join(root, 'dist/handoff') });
   check('handoff: docs/ASSETS.md is there and tools/asset-find.mjs finds a store entry', existsSync(join(root, 'dist/handoff/docs/ASSETS.md')) && f.status === 0 && /kenney-graveyard:urn-round/.test(f.stdout), (f.stdout + f.stderr).slice(0, 300));
+  // the clip card's tools and its example run on the package alone (its engine, its copy of the clips), as the card says:
+  // the example's headless test passes, the search finds a clip, a clip is said in words, and the page plays a clip
+  const H = join(root, 'dist/handoff'), cl = spawnSync(process.execPath, [join(H, 'clips/test.mjs')], { encoding: 'utf8' });
+  check('handoff: clips/test.mjs passes', cl.status === 0 && /all checks passed/.test(cl.stdout), (cl.stdout + cl.stderr).split('\n').filter(l => /FAIL|Error/.test(l)).join(' | ').slice(0, 600));
+  const af = spawnSync(process.execPath, [join(H, 'tools/anim-find.mjs'), 'sit down', '--top', '3'], { encoding: 'utf8', cwd: H });
+  check('handoff: docs/CLIPS.md is there and tools/anim-find.mjs finds a clip', existsSync(join(H, 'docs/CLIPS.md')) && af.status === 0 && /QUATERNIUS:Sitting_Enter/.test(af.stdout), (af.stdout + af.stderr).slice(0, 300));
+  const st = spawnSync(process.execPath, [join(H, 'tools/anim-strip.mjs'), 'clips/moves.js', '--clips', 'Victory', '--no-png'], { encoding: 'utf8', cwd: H });
+  check('handoff: tools/anim-strip.mjs says a clip of the example\'s set in words', st.status === 0 && /MOVES:Victory/.test(st.stdout) && /in the air/.test(st.stdout), (st.stdout + st.stderr).slice(0, 300));
+  {
+    const page = await browser.newPage(), errors = [];
+    page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.addInitScript(CLOCK); await page.goto(pathToFileURL(join(H, 'clips/index.html')).href);
+    const snap = await page.evaluate(() => { let f = 0; const run = n => { for (let i = 0; i < n; i++) window.__frame(++f * 1000 / 60); };
+      run(40); const g = My3D2dge.current; g.input.tap('cheer'); run(30); return g.debug.snapshot(); });
+    await page.close();
+    check('handoff: clips/index.html plays a clip in a browser', !errors.length && snap.scene === 'play' && snap.clip === 'Victory' && snap.playing, errors.join(' | ') + JSON.stringify(snap));
+  }
   // the genre kits, readable (kits/): every kit runs headless (kits/test.mjs: its slice plays and its proof gives the same
   // hash twice) and its page plays it in a browser at its deep link, as kits/README.md says
   const k = spawnSync(process.execPath, [join(root, 'dist/handoff/kits/test.mjs')], { encoding: 'utf8' });

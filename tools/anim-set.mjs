@@ -25,7 +25,7 @@ for (const want of opt('clips').split(',')) {
 const sources = {}, first = srcs[0], lead = Object.keys(first.sources)[0];
 sources[lead] = first.sources[lead];
 for (const S of srcs) for (const [id, rec] of Object.entries(S.sources)) if (used.has(S.set + '/' + id)) {
-  if (sources[id] && sources[id] !== rec) { console.error('two sets name a library ' + id + ': rename one'); process.exit(1); }
+  if (sources[id] && JSON.stringify(sources[id]) !== JSON.stringify(rec)) { console.error('two sets name a library ' + id + ' with different records: rename one'); process.exit(1); }   // (the same record in two sets is one library: HERO's clips came from QUATERNIUS)
   sources[id] = rec;
 }
 const out = Object.assign({ set: opt('name') }, opt('title') ? { title: opt('title') } : {}, { format: first.format, credit: opt('credit') || first.credit,

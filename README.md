@@ -372,6 +372,7 @@ npm run test:smoke -- --character codex --secs 2 --out check-output/codex-smoke
 npm run test:codex                # character, spells, progression, saves and device checks
 npm run test:agent                # agent edition: header examples and a coverage scene on both engines, API subset
 npm run test:mocap                # both animation sets on the mannequin and the hero in every view, and the hero's captured moments in Emberdeep
+npm run test:clips                # no browser: the clip player (rig.clips), its errors, the search and strip tools, the package's clips example
 npm run doctrine:check            # the doctrine's quick checks: binary files, the manuals' token budgets, the API boundary, the decisions log
 node tools/map-check.mjs          # the map: every path and npm script AGENTS.md, CLAUDE.md and this file name exists, and every doc is on the map
 npm run test:determinism          # a fight in Emberdeep and in a starter game, played twice under the harness: the same pixels
@@ -410,7 +411,7 @@ The checker presses start and plays the game (move, jump, attack, fire), then cy
 
 ## Versions
 
-One version number covers the engine, its agent edition, the docs and the games: `My3D2dge.version`, now **0.152.0**. Every change merged to `main` bumps it, except one confined to a prototype (a Temporary lab, `DOCTRINE.md`) (`node tools/version.mjs 0.8.0` writes it everywhere) and adds its lines to `CHANGELOG.md`; `npm test` fails while any place disagrees. The repository's pages say `dev-build`; `tools/stamp.mjs`, run on a copy made to share, stamps each page with the commit it was built from, so the Emberdeep title, its Settings (Keys & help), the Labs page, the home page and the Mocap Lab say exactly which build they are (`v0.7.0 · a1b2c3d 2026-10-07`).
+One version number covers the engine, its agent edition, the docs and the games: `My3D2dge.version`, now **0.153.0**. Every change merged to `main` bumps it, except one confined to a prototype (a Temporary lab, `DOCTRINE.md`) (`node tools/version.mjs 0.8.0` writes it everywhere) and adds its lines to `CHANGELOG.md`; `npm test` fails while any place disagrees. The repository's pages say `dev-build`; `tools/stamp.mjs`, run on a copy made to share, stamps each page with the commit it was built from, so the Emberdeep title, its Settings (Keys & help), the Labs page, the home page and the Mocap Lab say exactly which build they are (`v0.7.0 · a1b2c3d 2026-10-07`).
 
 ## Docs
 
@@ -428,6 +429,7 @@ One version number covers the engine, its agent edition, the docs and the games:
 - `docs/CHARACTERS.md`: adding a playable character to Emberdeep, from a brief to a checked hero: the scaffold, the body contract, the character test, the character sheet and the balance run.
 - `CHANGELOG.md`: what each version changed, by part (rendering, animation, art, mocap, Emberdeep, characters, tools, docs). `CLAUDE.md`: the rules every change follows (versioning, building, testing).
 - `docs/ASSETS.md`: the asset card: still objects and materials as data (`r.shape`, `E.MATERIALS`), the core library, writing an object and checking it with `tools/asset-sheet.mjs`. `docs/ASSET-IMPORT.md`: how the asset store is made from CC0 libraries (`tools/asset-fetch.mjs`, `asset-import.mjs`, `asset-set.mjs`, `asset-find.mjs`), adding a library step by step, provenance and fit.
+- `docs/CLIPS.md`: the clip card, for a game that plays captured moves: `Mocap.drive(rig, set)` once and `rig.clips.play(name)` (crossfades, loops, holds, the upper body alone, cues, travel), finding a clip by words (`tools/anim-find.mjs`), seeing one with no browser (`tools/anim-strip.mjs`), cutting a small set (`tools/anim-set.mjs`), and the package's example (`src/handoff/clips/`).
 - `docs/MOCAP.md`: importing ready-made skeletal animation into the readable key-pose format: a step-by-step guide to adding a library (`tools/to-glb.py` converts Blender, FBX and BVH files, `tools/anim-import.mjs` imports, `tools/anim-sheet.mjs` draws contact sheets for the catalog, `tools/anim-set.mjs` picks a game's clips), where to get more animation and what it costs, retargeting onto the engine's rigs, and the hero's captured moments.
 
 ## License
