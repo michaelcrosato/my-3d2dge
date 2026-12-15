@@ -5,6 +5,12 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.153.5 (2026-12-15)
+
+- **Emberdeep**: the autopilot stops on a waystone that stands on ice: it slid over it and back for ever, so Codex's
+  balance runs stalled at depth 6 (seeds 2 to 6; they clear it in 48 to 85 s now). It comes in no faster than the ice can
+  stop it, once it has slid off one; until then it plays as before (93-autopilot.js).
+
 ## 0.153.4 (2026-12-15)
 
 - **Emberdeep**: in a 52in1 ghost race, a ghost standing just in front of the hero has its name under its own feet, where
