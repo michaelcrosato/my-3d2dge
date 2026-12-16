@@ -20,7 +20,7 @@
  * the keyboard's halves, which 61-controls.js asks for at its load. No words.
  * Function declarations (a later file may call them at its load); the load-time code uses only 00-18.
  * ============================================================================= */
-/** the party's state. mode: null alone, 'coop' with a seat taken, 'versus' (87-versus.js). view: 'same', one screen for all, or 'split', a view each (88-split.js).
+/** the party's state. mode: null alone, 'coop' with a seat taken, 'versus' (87-versus.js). view: 'same', one screen for all, or 'split', a view each (88-split.js), or 'net', a screen each, online (98-net.js).
  *  frame, zoom: what the camera keeps in view and how far out and in it may go (86-party.js; the engine reads both as they
  *  stand). apart: seconds a hero has been off the screen. plates: where the last frame drew them ({ h, x, y, hh, over }).
  *  vs: the round of a versus game (87-versus.js), null in any other; saved: player 1's own hero, set aside for it. actor: in versus, the hero whose doing this is (asHero);
@@ -44,10 +44,10 @@ function heroSeat(h) {
 }
 /** what drives h: the autopilot's input (h.bot), else his player's own (heroKeys), else nothing; nobody before GO (a versus
  *  round's 3-2-1) */
-function heroInput(h) { return PTY.vs && PTY.vs.ready > 0 ? PTY_NONE : h.bot ? h.bot.input : heroKeys(h) || PTY_NONE; }
+function heroInput(h) { return PTY.vs && PTY.vs.ready > 0 ? PTY_NONE : h.bot ? h.NET_bot || h.bot.input : ED.net && UI.top() && UI_hero() === h ? PTY_NONE : heroKeys(h) || PTY_NONE; }   // (online the world runs on under his open panel, and he stands: 98-net.js)
 /** h's player's own input, never the autopilot's: player 1's is the game's; a seat's his own (h.input), null for a
- *  bot's seat (no prompt, rumble or panel of its own) */
-function heroKeys(h) { return heroSeat(h) ? h.input || null : game.input; }
+ *  bot's seat (no prompt, rumble or panel of its own). h.net: on a shared world's host, what a player's own device sends (98-net.js) */
+function heroKeys(h) { return h.net || (heroSeat(h) ? h.input || null : game.input); }
 /** is u one of the world's heroes */
 function isHero(u) {
   const H = ED.heroes; if (H.length < 2) return !!u && u === H[0];
@@ -130,8 +130,8 @@ function partyK(per) { const n = ED.heroes.length; if (n < 2 || PTY.vs) return 1
  *  hero has left, is anyone's. Alone, always */
 function dropFor(d, h) { return !d.owner || d.owner === h || !ED.heroes.includes(d.owner); }
 /** a slow motion that is one hero's (a perfect dodge, a finisher, an execution) slows nobody while several play; a boss's
- *  fall and the last hero's still slow the world. Alone, never quiet */
-function PTY_quiet(id) { if (ED.heroes.length < 2 || (id !== 'perfect' && id !== 'finisher' && id !== 'execute')) return false; PTY.stats.branches++; return true; }
+ *  fall and the last hero's still slow the world. Alone, never quiet; online, always: one copy's clock is everyone's */
+function PTY_quiet(id) { if (ED.net) return true; if (ED.heroes.length < 2 || (id !== 'perfect' && id !== 'finisher' && id !== 'execute')) return false; PTY.stats.branches++; return true; }
 /** is h the last to fall: no other hero stands. Alone, true; in versus never (no fall ends the run) */
 function PTY_lastDown(h) { if (PTY.vs) return false; for (const q of ED.heroes) if (q !== h && q.alive && !q.dead) return false; return true; }
 /** nobody stands: the hero who fell last (the death panel waits for him), else null. Alone, him once he has fallen; in
@@ -144,8 +144,11 @@ function PTY_down() {
   return last;
 }
 /** a seat's colour (the engine's players': blue, red, green, yellow) and its name on the screen ('P2': the engine's own) */
-function seatColor(h) { return E.PLAYER_COLORS[heroSeat(h) % 4]; }
-function seatName(h) { const K = heroKeys(h); return (K && K.name) || 'P' + (heroSeat(h) + 1); }
+function seatColor(h) { return (h && h.color) || E.PLAYER_COLORS[heroSeat(h) % 4]; }   // (h.color, h.label: online, the hub's colour and name for his player)
+function seatName(h) { if (h && h.label) return h.label; const K = heroKeys(h); return (K && K.name) || 'P' + (heroSeat(h) + 1); }
+/** is a window in hero h's way (his prompts and what interact does for him wait): any open one stops the world; online, where
+ *  it runs on, only his own */
+function uiBusy(h) { return UI.modal && (!ED.net || UI_hero() === h); }
 /** set h's interact prompt: player 1's is UI's (the HUD's bar, the touch Use button: UI.prompt, promptVerb, promptFn),
  *  a seat's his own (h.prompt) */
 function heroPrompt(h, text, verb, fn) {
@@ -231,7 +234,7 @@ function PTY_can() { const md = ED.mode; return !HUB.active && !ED.staged && !ED
 /** the party is over (the title, the gallery, a scene): the seats leave, each player's hero saved (85-join.js), the door shut
  *  behind them; player 1 stays */
 function PTY_end() { PTY.view = 'same'; while (ED.heroes.length > 1) { const h = ED.heroes[ED.heroes.length - 1]; if (JOIN_player(h)) JOIN_leave(h, true); else PTY_unseat(h); } JOIN_shut(); }
-game.hook('enter', name => { if ((ED.heroes.length > 1 || JOIN.at) && (name === 'title' || name === 'gallery' || name === 'scene' || HUB.active || ED.staged)) PTY_end(); });   // (before a scene borrows player 1's hero: 91-attract.js)
+game.hook('enter', name => { if ((ED.heroes.length > 1 || JOIN.at) && !ED.net && (name === 'title' || name === 'gallery' || name === 'scene' || HUB.active || ED.staged)) PTY_end(); });   // (before a scene borrows player 1's hero: 91-attract.js)
 /** a bot's seat (the tests: __ed.party.add({ character }); Settings, Tools, Add a bot companion): a new hero of that
  *  character, raised to player 1's level with a kit of his deepest depth's items, the autopilot driving him; built the same
  *  every time (PTY_seeded) */

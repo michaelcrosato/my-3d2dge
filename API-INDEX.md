@@ -1,4 +1,4 @@
-# my-3D2dge API index (v0.161.0)
+# my-3D2dge API index (v0.162.0)
 
 Every public name in `engine/my-3d2dge.js` and its modules (`engine/modules/`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: `new E.Game({ expand })`). Written by `node tools/api-index.mjs` from the engine itself; `doctrine-check` fails when a public name has no description here. Search it for a name; `API.md` and the agent edition's header are the overviews. † marks a name the agent edition (`my-3d2dge-agent.js`) doesn't have.
 
@@ -121,7 +121,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.build: "dev-build"`: the commit this copy was built from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07')
 - `E.current: null`: the latest game made (My3D2dge.current, for tools and tests)
 - `E.name: "my-3D2dge"`: the engine's name, 'my-3D2dge'
-- `E.version: "0.161.0"`: the release (package.json, written everywhere by node tools/version.mjs)
+- `E.version: "0.162.0"`: the release (package.json, written everywhere by node tools/version.mjs)
 - `E.versionLabel()`: 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports
 - `E.warn(key, msg)`: one console warning per distinct problem, prefixed so tools (and people) can spot engine advice: warn(key, message)
 
@@ -1663,7 +1663,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 ## Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js)
 
 - `new E.HubWorld(S, o = {}) → W`: (E.HubWorld.join(S, o) makes one)
-- `E.HubWorld.join(S, o)`: the page's world on S, an E.Hub session: E.HubWorld.join(S, { game, kinds, input, avatar, places, frame, most, tail, stale, delay }); frame (1,150): the characters a world frame fills, most (2,300) what it may reach for records that waited longer than stale (.25 s); tail (2): how many more frames carry a record after its last change; delay (.1 s): how far a client draws behind the host's lag
+- `E.HubWorld.join(S, o)`: the page's world on S, an E.Hub session: E.HubWorld.join(S, { game, kinds, input, avatar, places, frame, most, tail, stale, delay }); frame (1,150): the characters a world frame fills, most (2,300) what it may reach for records that waited longer than stale (.25 s); tail (2): how many more frames carry a record after its last change; delay (.1 s): how far a client draws behind the host's lag. input.steady: true: each frame of a player's is read as long after it was sent as nearly every one of his takes to come, so he moves there as he did on his own copy; avatar.loose(o): true while an action (a leap, a roll) has him: where he is then says when it began, no error of place, and what is left is mended after it
 - `E.HubWorld.plain(v, ref = null)`: v's JSON part, for a birth's or an event's data: numbers to a thousandth, functions and what is not finite left out (null in an array), depth 4, the first 64 of an array, 512 objects in all; ref(o) -> what stands for a thing (W.ref), or null
 - `W.active`: true in a shared-world round: from the welcome to the end
 - `W.adopt()`: a client, once the place 'epoch' named is built as the host built it: its lists numbered as the host's were, in their order, and what waited for it taken up. false when no place waits

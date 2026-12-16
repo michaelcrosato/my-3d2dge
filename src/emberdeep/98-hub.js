@@ -43,8 +43,9 @@ function hubLocal() {
     if (!(lim > 0) && typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') for (const el of document.querySelectorAll('meta[name="hub:moment"]')) { const w = String(el.getAttribute('content') || '').trim().split(/\s+/); if (w[0] === mo) lim = +w[2]; }
     return { seed: (+qs.get('seed') || 1) >>> 0, mode: 'moments', moment: mo, limit: lim > 0 ? lim : 30 };
   }
-  if (!(qs.get('hubtest') || '').split(',').includes('round')) return null;
+  const T = (qs.get('hubtest') || '').split(','); if (!T.includes('round')) return null;
   const el = typeof document !== 'undefined' && document.querySelector ? document.querySelector('meta[name="hub:session-minutes"]') : null, mins = el ? +el.getAttribute('content') : 0;
+  if (T.includes('world')) return { seed: (+qs.get('seed') || 0) >>> 0, mode: 'shared-world', play: qs.get('hubplay') === 'versus' ? 'versus' : 'co-op', players: Math.max(1, Math.min(4, +qs.get('hubplayers') || 2)), limit: 900 };   // (a shared world's host with stand-in seats: 98-net.js)
   return { seed: (+qs.get('seed') || 0) >>> 0, mode: 'parallel', limit: mins > 0 ? Math.min(900, mins * 90) : 300 };
 }
 /** fn() with the round's own numbers: Math.random is HUB.rng('build:' + label) and the combat rolls (rnd) start again
@@ -55,11 +56,11 @@ function hubSeeded(label, fn) {
   const was = Math.random; Math.random = HUB.rng('build:' + label); rnd.reseed(HUB.seedOf('rnd:' + label));
   try { return fn(); } finally { Math.random = was; }
 }
-/** the round's hero: a new one of ROUND_HERO's character, raised to its level, its points spent as the autopilot spends
+/** the round's hero: a new one of ROUND_HERO's character (c: a seat's own in a shared world, 98-net.js), raised to its level, its points spent as the autopilot spends
  *  them (a fresh hero's one skill point too: the clock runs, and slot 1 is the first skill; under hubSeeded, the same
  *  kit on every copy), full life and potions */
-function hubHero() {
-  const h = newHero(ROUND_HERO.character), lv = ROUND_HERO.level || 1;
+function hubHero(c = ROUND_HERO.character) {
+  const h = newHero(c), lv = ROUND_HERO.level || 1;
   for (; h.level < lv; h.level++) { h.pts.skill += TUNE.skillPts; h.pts.passive += TUNE.passivePts; }
   botManage(h);
   computeStats(h); h.hp = h.maxHp; h.ember = h.maxEmber; h.potions = h.maxPotions;
@@ -89,6 +90,7 @@ function hubJoined(info) {
     return;
   }
   ED.seedTag = HUB.seedOf('depths') + ':';
+  if (HUB.mode === 'shared-world') return netJoined();   // (one world for every player: 98-net.js)
   CHAR.selected = ROUND_HERO.character;
   ED.hero = hubSeeded('hero', hubHero);
   game.go('level', { depth: 1, round: true }, { fade: 0 });
@@ -138,18 +140,20 @@ function hubGate(dt) {
  *  death's slow motion stretches game time), once a rig that tracks its fall has landed, he drops in at the entrance with
  *  full life, the potions he had (a fall refills none: never cheaper than a retreat) and 2 s of grace. The depth stays as
  *  it is, a boss's wounds too: a fall costs the time and the potions, never the gold or the gear (a boss that mended at
- *  each fall left the autopilot falling for good: TUNING.md, The round) */
-function hubFallen() {
-  const h = ED.hero, L0 = ED.L, R0 = ED.round;
+ *  each fall left the autopilot falling for good: TUNING.md, The round). h: in a shared world each of its heroes */
+function hubFallen(h = ED.hero) {
+  const L0 = ED.L, R0 = ED.round;
   if (R0.moment || !h || !h.dead || !L0 || ED.mode !== 'level' || wallClock() - (h.deadAt || 0) < ROUND_RISE || (h.rig && h.rig.fall < .95)) return;
   const pots = h.potions; reviveHero(h); h.potions = Math.min(pots, h.maxPotions); h.x = L0.start.x; h.y = L0.start.y; h.vx = h.vy = 0;
   if (h.deathZ) { game.setZoom(h.deathZ); h.deathZ = 0; }   // (the fall's push-in let go)
+  if (ED.net) { netRise(h); return; }   // (a shared world: every copy hears of it, and its songs are its own: 98-net.js)
   dropIn(h, 90); h.inv = 2; R0.falls++; game.cam.snap = true;
   const B = ED.boss; if (B && B.alive && B.woke) A.music((B.bossDef && B.bossDef.music) || 'boss'); else playSong(L0.theme.music || 'deep');
 }
 /** the finish (the King's fall, or the waystone of a goal depth with no boss): the result, the hero untouchable, and on
  *  a boss depth its waystone goes nowhere and wakes with no word (descend() goes no deeper once the round is done) */
 function hubFinish() {
+  if (HUB.mode === 'shared-world') return netFinish(true);
   const R0 = ED.round, h = ED.hero, L0 = ED.L;
   R0.done = true; R0.at = R0.stop = HUB.now;
   HUB.result({ time: R0.at, stats: hubStats(), awards: hubAwards() });
@@ -168,7 +172,8 @@ function hubScore() {
 }
 /** the outcome at time-up (E.Hub sends it when nothing was): the score and the stats; in a moment, cleared when it is
  *  one to survive and he stands (the time-up listener has sent it already: this is the net) */
-function hubFinal() {
+function hubFinal(why) {
+  if (HUB.mode === 'shared-world') return netFinal(why);
   const R0 = ED.round, h = ED.hero;
   if (R0 && R0.moment) { const S = REG.scene[R0.moment]; return { won: !!(S && S.moment && S.moment.verb === 'survive' && h && h.alive && !h.dead) }; }
   return { score: hubScore().score, stats: hubStats() };
@@ -251,10 +256,10 @@ function hubPlainLook(c, w) {
   return (K[key] = lk);
 }
 /** this copy's frame for the others: its hero (the frame above), within b.bytes (else only where he is); none before
- *  there is a hero */
-function hubFrame(b) {
-  const h = ED.hero; if (!h) return null;
-  const T = HUB_TX, s = h.rigState || { x: h.x, y: h.y, z: h.z, facing: h.facing }, depth = ED.mode === 'level' ? ED.depth : 0, z = h.z || 0, was = T.last;
+ *  there is a hero. h: in a shared world each hero of the host's (98-net.js), with a sender's memory of his own */
+function hubFrame(b, h = ED.hero) {
+  if (!h) return null;
+  const T = !ED.net ? HUB_TX : h.HUB_tx || (h.HUB_tx = Object.assign({}, HUB_TX, { last: null })), s = h.rigState || { x: h.x, y: h.y, z: h.z, facing: h.facing }, depth = ED.mode === 'level' ? ED.depth : 0, z = h.z || 0, was = T.last;
   if (was && was.depth === depth && Math.hypot(h.x - was.x, h.y - was.y, z - was.z) > 48) T.place++;   // (no step moves him 48 in a 30th of a second)
   T.last = { depth, x: h.x, y: h.y, z };
   const f = { a: depth + (T.place ? ':' + T.place : ''), c: h.character, x: hubRound(h.x), y: hubRound(h.y), z: hubRound(z), f: hubRound(s.facing || 0, 100), vx: Math.round(s.vx || 0), vy: Math.round(s.vy || 0) };
@@ -343,15 +348,20 @@ function hubGhostStep(G, o, s, now) {
   G.a = s.a; G.name = [...String(o.name == null ? '' : o.name)].slice(0, 12).join(''); G.color = /^#[0-9a-f]{3,8}$/i.test(o.color || '') ? o.color : '#c8c0d8';
   G.fade = o.age <= .5 ? 1 : clamp(1.5 - o.age, 0, 1); G.fd = typeof s.fd === 'number' ? clamp(s.fd, 0, 1) : 1;
   const step = G.fresh ? 0 : clamp(now - G.now, 0, .1); G.now = now; G.fresh = false;
+  hubPose(G, s, step); G.shown = G.fade > 0; G.bad = undefined;
+}
+/** a body posed from a frame: G { gh (the hero it is drawn from: a ghost's stand-in, or with real another player's hero in a
+ *  shared world, 98-net.js, whose life, fall and action are told apart), rig, C (his character) }, s the frame as drawn now,
+ *  step the seconds since the last. G.rs keeps the state its body wears (a keg in its hands is painted from it) */
+function hubPose(G, s, step) {
   const rs = hubRigState(s), gh = G.gh, rig = G.rig, lw = typeof s.lw === 'number' ? clamp(s.lw, 0, 1) : 0, pt = typeof s.pt === 'number' ? clamp(s.pt, 0, 1) : 1;
-  gh.x = s.x; gh.y = s.y; gh.z = s.z; gh.dead = rs.pose === 'die'; gh.hp = lw ? (1 - lw) * .35 : 1; gh.potionT = pt < 1 ? (1 - pt) * .8 : 0; gh.dodgeT = rs.dash ? 1 : 0;
-  gh.act = s.ac ? { rig: { attack: rs.attack || null } } : null;
+  gh.x = s.x; gh.y = s.y; gh.z = s.z; gh.potionT = pt < 1 ? (1 - pt) * .8 : 0; gh.dodgeT = rs.dash ? 1 : 0;
+  if (!G.real) { gh.dead = rs.pose === 'die'; gh.hp = lw ? (1 - lw) * .35 : 1; gh.act = s.ac ? { rig: { attack: rs.attack || null } } : null; }
   if (s.h && typeof s.h === 'object' && G.C.ghostFields) for (const k of G.C.ghostFields) gh[k] = typeof s.h[k] === 'number' && isFinite(s.h[k]) ? s.h[k] : 0;
   else if (G.C.ghostFields) for (const k of G.C.ghostFields) gh[k] = 0;
   if (rig.o) { rig.o.hunch = lw * .3; rig.o.lean = lw * .12; }
   hubGhostClip(G, s);
-  rig.update(s.fz ? 0 : step, rs); G.rs = rs;   // (its state: a keg in its hands is painted from it, hubGhostPaint)
-  G.shown = G.fade > 0; G.bad = undefined;
+  rig.update(s.fz ? 0 : step, rs); G.rs = rs;
   if (G.C.ownLayers || s.fz) return;   // (the Wanderer's layers: the flask, the hand to his wound, the cape settling)
   if (gh.dodgeT <= 0 && gh.potionT > 0) heroDrinkPose(gh, pt); else gh.drinkK = 0;
   heroWoundPose(gh, step, rs.pose || rs.hurt ? 0 : lw);
@@ -539,11 +549,11 @@ function hubHud(g, r) {
   }
   HUB_G.band = (UI.frame.t || 0) + band + 1;   // (the ghosts' names keep below it: hubGhostNames, the next frame)
   // a fall: the count to the rise
-  if (h && h.dead && !R0.done) { const n = Math.ceil(ROUND_RISE - (wallClock() - (h.deadAt || 0))); if (n > 0) E.font.text(g, CAPS(TX('round.rising', { count: n })), cx, Math.round(H * .3), '#ffd36a', O); }
+  if (h && h.dead && !R0.done && !h.net) { const n = Math.ceil(ROUND_RISE - (wallClock() - (h.deadAt || 0))); if (n > 0) E.font.text(g, CAPS(TX('round.rising', { count: n })), cx, Math.round(H * .3), '#ffd36a', O); }
   // this copy is done: how it ended, the time, and that the others still play
   if (R0.done) {
     const parts = R0.timeUp ? [CAPS(TX('round.time')), CAPS(TX('round.depth', { depth: NUM(ED.depth) }))]
-      : [CAPS(R0.boss ? TX('round.finished') : TX('round.finished_depth', { depth: NUM(ED.depth) })), hubClock(R0.at)].concat(P.filter(p => !p.left).length > 1 && !HUB.ended ? [CAPS(TX('round.waiting'))] : []);
+      : [CAPS(R0.boss ? TX('round.finished') : TX('round.finished_depth', { depth: NUM(ED.depth) })), hubClock(R0.at)].concat(P.filter(p => !p.left).length > 1 && !HUB.ended && !ED.net ? [CAPS(TX('round.waiting'))] : []);   // (a shared world is done for everyone at once)
     const one = parts.join('  •  '), rows = E.font.width(one) <= W - 12 ? [one] : parts, y = Math.round(H * .3), lh = E.font.lineHeight();
     px.blend(g, .7, 'normal', () => px.rect(g, 0, y - 4, W, rows.length * lh + 7, '#05040a'));
     rows.forEach((s, i) => E.font.text(g, s, cx, y + i * lh, '#ffd36a', O));
@@ -642,7 +652,8 @@ BUS.on('minimap', e => {   // the others on this depth on the minimap: a dot in 
 HUB.on('start', () => { if (ED.mode === 'level' && ED.L) playSong(ED.L.theme.music || 'deep'); });
 HUB.on('play', () => {
   const R0 = ED.round, h = ED.hero; if (!R0) return; sfx('chime');
-  if (HUB_TEST.has('bot') && h) { botOn(h, true); const S = R0.moment && REG.scene[R0.moment]; if (S && S.moment && S.moment.win === 'waystone') h.bot.leave = true; }   // (a moment to reach the waystone: straight there)
+  if (HUB_TEST.has('bot') && ED.net && HUB.local) for (const q of ED.heroes) botOn(q, true);   // (a shared world offline: every seat's)
+  else if (HUB_TEST.has('bot') && h && !h.net) { botOn(h, true); const S = R0.moment && REG.scene[R0.moment]; if (S && S.moment && S.moment.win === 'waystone') h.bot.leave = true; }   // (a moment to reach the waystone: straight there)
 });
 HUB.on('time-up', () => {
   const R0 = ED.round, h = ED.hero; if (!R0 || R0.done) return;

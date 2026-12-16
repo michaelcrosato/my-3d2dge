@@ -608,6 +608,7 @@ function updateDrops(dt) {
       if (map && map.solidAt(nx, ny)) { d.vx *= -.5; d.vy *= -.5; } else { d.x = nx; d.y = ny; }
       if (d.z <= 0) { d.z = 0; if (d.bounces++ < 2 && d.vz < -40) { d.vz = -d.vz * .35; d.vx *= .5; d.vy *= .5; if (d.kind === 'gold') sfx('coin', { vol: .15, pitch: 1.5 }); } else { d.rest = true; d.vx = d.vy = d.vz = 0; if (map) lootToGround(d, map); } }
     }
+    if (ED.net === 'client') continue;   // (it falls here too; who takes it is the host's to say: 98-net.js)
     const h = d.owner && ED.heroes.includes(d.owner) ? d.owner : nearestHero(d.x, d.y); if (!h || !h.alive) continue;   // (its own hero takes it, once he is up; nobody's, the hero nearest it)
     const dd = Math.hypot(h.x - d.x, h.y - d.y);
     if (d.kind === 'gold' || d.kind === 'potion') {

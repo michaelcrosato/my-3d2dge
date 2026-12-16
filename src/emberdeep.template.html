@@ -25,7 +25,10 @@
 <meta name="hub:session-minutes" content="10">
 <meta name="hub:session-goal-moments" content="Three trials from the depths: clear each in time">
 <meta name="hub:session-minutes-moments" content="4">
-<meta name="hub:multiplayer" content="parallel 1-4, ghost 2-4, moments 1-4, same-screen co-op 2-4, same-screen versus 2-4, split-screen co-op 2, split-screen versus 2">
+<meta name="hub:session-goal-co-op" content="Descend together and slay the Cinder King">
+<meta name="hub:session-howto-co-op" content="WASD to move; mouse to aim; click or 1–4 for skills; E to raise a friend">
+<meta name="hub:session-minutes-co-op" content="7">
+<meta name="hub:multiplayer" content="parallel 1-4, ghost 2-4, moments 1-4, shared-world co-op 2-4, same-screen co-op 2-4, same-screen versus 2-4, split-screen co-op 2, split-screen versus 2">
 <meta name="hub:moment" content="powder-vaults destroy 30 Blow up 6 foes with the powder kegs">
 <meta name="hub:moment" content="sundered-bridges reach 30 Cross the broken bridges to the waystone">
 <meta name="hub:moment" content="molten-throne defeat 60 Defeat the Cinder King">
@@ -50,14 +53,16 @@
      its own; ghost from 2, since a ghost race of one is a parallel round: D160), or played as moments by 1 to 4: three
      short scenes a round, one hub:moment each (ID VERB SECONDS GOAL) in the order 91-reel.js defines them, each GOAL its
      line moment.<id>.goal word for word (src/emberdeep/91-reel.js; their card's goal and length their own: TUNING.md,
-     Moments; D169); same-screen co-op 2-4 is PLAY TOGETHER on the title, outside a session (src/emberdeep/85-join.js,
-     86-party.js), and same-screen versus 2-4 its MODE row turned to versus, in the Proving Grounds (87-versus.js);
-     split-screen co-op 2 and split-screen versus 2 are its VIEW row (88-split.js: three and four play split too, but a
-     phone's frames are too dear past two views, TUNING.md, Together); hub:players 1-4, the most a ghost race or a couch
-     seats (52in1's checker asks for it once ghost is
-     named). Its controls are the keys first, as the Couch draws them (INPUT in 00-core.js), within the 160 characters the
-     tag takes: player 2 is the one at the keyboard's right half (PTY_RIGHT, 19-heroes.js), and the right click (the second
-     skill), Q (the potion) and the rest of both halves are in docs/CONTROLS.md; hub:model, hub:effort and hub:harness the
+     Moments; D169), or as one world by 2 to 4, run by the host's copy (shared-world co-op: src/emberdeep/98-net.js; its card's
+     goal, controls and measured length its own: TUNING.md, A shared world; D222); same-screen co-op 2-4 is PLAY TOGETHER on
+     the title, outside a session (src/emberdeep/85-join.js, 86-party.js), and same-screen versus 2-4 its MODE row turned to
+     versus, in the Proving Grounds (87-versus.js); split-screen co-op 2 and split-screen versus 2 are its VIEW row
+     (88-split.js: three and four play split too, but a phone's frames are too dear past two views, TUNING.md, Together);
+     hub:players 1-4, the most a ghost race or a couch
+     seats (52in1's checker asks for it once ghost is named). Its controls are the keys first, as the Couch draws them (INPUT
+     in 00-core.js), within the 160 characters the tag takes: player 2 is the one at the keyboard's right half (PTY_RIGHT,
+     19-heroes.js), and the right click (the second skill), Q (the potion) and the rest of both halves are in
+     docs/CONTROLS.md; hub:model, hub:effort and hub:harness the
      model, the effort it ran at and the tool that built it (D150: a run at another effort says its own); hub:dualsense
      what engine/modules/dualsense.js does here (97-rumble.js); theme-color is the light bar's ember orange, the glow of
      its cabinet on 52in1 (outside it the page sets its bar back to the game's black: 99-start.js) -->

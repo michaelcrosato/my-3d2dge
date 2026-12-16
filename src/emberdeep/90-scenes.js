@@ -114,7 +114,7 @@ function worldDraw(r) {
   for (const m of ED.corpses) drawFoe(m, r);
   for (const m of ED.foes) drawFoe(m, r);
   for (const a of ED.allies) if (a.draw) a.draw(r);
-  for (const h of ED.heroes) drawHero(h, r);   // (player 1 first)
+  for (const h of ED.heroes) if (ED.net) netDrawHero(h, r); else drawHero(h, r);   // (player 1 first)
   drawFx(r);
   for (const id of L0.mechs || []) { const M = REG.mechanics[id]; if (M && M.draw) M.draw(L0, r); }
   if (L0.drawOver) L0.drawOver(r);

@@ -226,6 +226,7 @@ function MKA_drawFall(r, m, queued) {
 }
 
 /* ---------- global hooks: the abyss for any pit level, custom bodies falling, test mixes ---------- */
+BUS.on('netFall', ({ m }) => { if (ED.L && ED.L.mkaPit) MKA_fall(ED.L, m); else m.gone = true; }, 'global');   // (a shared world's client: a monster the host says fell into the dark, 98-net.js)
 BUS.on('step', e => { const L0 = e.L; if (L0 && L0.map && L0.map.floorTags && (ED.mode === 'level' || ED.mode === 'proving')) MKA_pitStep(L0, e.dt); }, 'global');
 BUS.on('draw', e => {
   const L0 = e.L, r = e.r; if (!L0 || !L0.mkaPit) return;

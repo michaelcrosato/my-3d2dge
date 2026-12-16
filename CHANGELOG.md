@@ -5,6 +5,15 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.162.0 (2026-12-16)
+
+- **Emberdeep**: play it together online: in 52in1's shared world (co-op) two to four players, each on their own device, go down the five depths in one descent and slay the Cinder King as one; the waystone waits for everyone, a friend beside you raises you, and each has his own loot, bag and skills
+- **Emberdeep**: online your own hero walks, rolls, casts and strikes the moment you press; a blow you had already rolled from when it landed is dodged (Dodge grace online, Physics & world, Together); nobody's open bag, fall or perfect dodge stops the world
+- **Emberdeep**: a shared world can be hosted by a server with no player: it draws a plate for every hero, silent, its keys playing nobody
+- **Engine**: `E.HubWorld`: `input.steady` reads each player's frames evenly, as late as nearly every one of them comes; `avatar.loose` takes no error while an action carries the player's own thing; a place as built is each thing's first record, and a thing whose records come seldom goes on at the pace of the gap between them, not of a frame (it darted off)
+- **Tools**: `node tools/hub-sim.mjs --page examples/emberdeep.html` plays a round of whole copies of the built page with no browser, in 52in1's own round and poor network, each client compared with the host; `--census`, `--purity`, `--replay`, `--measure`; `tools/ed-net-test.mjs` drives the shared world in Chromium (new suites `ed-net-sim`, `ed-net-census`, `ed-net`)
+- **Docs**: DESIGN.md, "A shared world (52in1)", with what new content files for it; TUNING.md, A shared world; D222 to D226
+
 ## 0.161.0 (2026-12-16)
 
 - **Engine**: new module `hub-world` (`E.HubWorld`, needs `hub`; both editions): one world for up to four players of a 52in1

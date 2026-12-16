@@ -46,7 +46,7 @@ wall-clock checks hold on a busy machine).
 | Part | Where it is | Its brief |
 | --- | --- | --- |
 | G-4, the void (ledges, ropes, zip lines, landing rolls) | landed as v0.155.0: Part G is done | [HANDOFF-52IN1-G.md](HANDOFF-52IN1-G.md); what it changed of the design: D179 to D181 |
-| J-2, Emberdeep's shared-world co-op; J-3, versus | not started; J-1, the module they stand on, is done (its row in [Progress](#progress)) | [HANDOFF-52IN1-J.md](HANDOFF-52IN1-J.md) |
+| J-3, Emberdeep's shared-world versus | not started; J-1, the module, and J-2, co-op, are done (their row in [Progress](#progress)): its seams are under "Co-op as built" at the design's top | [HANDOFF-52IN1-J.md](HANDOFF-52IN1-J.md) |
 | K-1 and K-2, Emberdeep's own card | branch `claude/52in1-part-k` (`036ca9d2`): built, reviewed (14 findings, 13 fixed, 1 in part) | [HANDOFF-52IN1-KL.md](HANDOFF-52IN1-KL.md); its notes |
 | L-1, the package tool | branch `claude/52in1-part-l` (`8953e343`): built, reviewed (20 findings); it rewrites Part M | [HANDOFF-52IN1-KL.md](HANDOFF-52IN1-KL.md); its notes |
 | The language fixes (last, below) | the title's room on branch `claude/title-room` (`016e9351`), done and parked; the rest not started | the list below |
@@ -702,6 +702,14 @@ same time, its own within 5 px, at the 95th percentile; 11 to 14 KB a second fro
 on both editions). Emberdeep is untouched: J-2 and J-3 stand on it once several heroes share a world.
 [HANDOFF-52IN1-J.md](HANDOFF-52IN1-J.md) says at its top where the module as built differs from its design.
 
+**As it landed: J-2, Emberdeep's co-op (v0.162.0, D222 to D226).** The Descent as one world for two to four players, each on
+their own device (`src/emberdeep/98-net.js`; DESIGN.md, "A shared world (52in1)"; TUNING.md, A shared world). The host's copy, or a server
+with no player, runs it by the rules of several heroes; every other builds the same places, shows the rest about .3 s behind it and plays its own
+hero ahead. A client's hero walks, rolls, casts and executes the moment he is told to, and the host's copy of him does the same from the
+same place. Nobody's window, fall or perfect dodge stops the world. The head names `shared-world co-op 2-4` with its card lines; its minutes are measured. New tools:
+`tools/hub-sim.mjs --page` (whole copies headless in 52in1's own round, with `--census`, `--purity`, `--replay`, `--measure`)
+and `tools/ed-net-test.mjs`. What differs from the design is at its top ("Co-op as built").
+
 ## Part K. Emberdeep's own card
 
 `join({ ..., card: true })`: the game's screen is the card from its first `card` event until `start`: the title, the
@@ -762,7 +770,7 @@ their lines and pushes. Until then the package waits with its checks passed, and
 | | H-2 v0.158.0 (`474298e5`) | H-2, play together on one screen: `85-join.js` (D196 to D202): the lobby, joining by pad or half the keyboard, drop-ins, a save and a catch-up for each friend, one owner a panel, a guest's pause, a lost pad, Controls' Player tabs; `same-screen co-op 2-4` in the head; one player alone the same to the byte but for the title's new item; depth 1 played to its end by two pads and by two keyboard halves in `tools/ed-party-test.mjs` |
 | | H-3 v0.159.0 (`5858e117`) | H-3, versus in the Proving Grounds: `87-versus.js` (D203 to D209): trial heroes, whose doing each blow is (`asHero`), lives, knock-outs, the clock, the result and the rematch, the lobby's MODE row; `same-screen versus 2-4` in the head; one player alone and a co-op party the same step by step; a round played to its end and again by two pads and by two keyboard halves; fifty bot rounds a pair of characters (TUNING.md, Versus) |
 | I. Split screen | v0.160.0 (`2e1e2116`) | split screen, co-op and versus: `88-split.js` (D210 to D216): VIEW in the lobby, a view, a camera, a HUD, a map and a level card each, at every window's shape, the notices and the panels once over them, the spare corner's map and plates, the mouse through player 1's view, shakes and flashes where they happen; versus' clock, scores, 3-2-1 and result once; the same world however many views draw it; one player alone, a party and a versus round on one screen as before; depth 1 played to its end split by two pads and by two keyboard halves, a versus round by two pads; the cost measured (TUNING.md), `split-screen co-op 2, split-screen versus 2` in the head |
-| J. Shared world | J-1 v0.161.0 | J-1, the module `E.HubWorld` (`engine/modules/hub-world.js`) with the fixture's shared world, co-op and versus, on it: 52in1's harness passes both at 2, 3 and 4 players, with the host leaving and with a server, on the poor network and both editions; D217 to D221. |
+| J. Shared world | J-1 v0.161.0, J-2 v0.162.0 | J-1, the module `E.HubWorld` (`engine/modules/hub-world.js`) with the fixture's shared world, co-op and versus, on it: 52in1's harness passes both at 2, 3 and 4 players, with the host leaving and with a server, on the poor network and both editions; D217 to D221. J-2 v0.162.0, Emberdeep's co-op at 2 to 4 (`src/emberdeep/98-net.js`): 52in1's harness passes it at 2, 3 and 4, with the host leaving at 3 and hosted by a server at 2, on the poor network; D222 to D226. J-3 (versus) is next |
 | K. Its own card | | |
 | L. The package | | |
 | M. The hand-in | | the owner's |

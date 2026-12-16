@@ -1,0 +1,10 @@
+{
+  "lines": {
+    "net.wait": "Waiting for the host",
+    "net.left": "{name} left"
+  },
+  "notes": {
+    "net.wait": "In an online co-op round on 52in1 (two to four players, each on their own device, in one world run by one player's copy, the host): a notice in capitals while this player's screen waits for the host's word of where everyone is.",
+    "net.left": "In an online co-op round: a notice in capitals, in the colour of the player it names, when that player has left the round (closed the page, or lost the connection); the others play on. {name} is the player's name on 52in1, kept as they wrote it."
+  }
+}

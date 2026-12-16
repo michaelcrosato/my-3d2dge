@@ -31,7 +31,7 @@ const UI = {
  *  rows, its tabs and its pages, and its words name them (keyLabel's default, 61-controls.js); the pointer and touch stay
  *  player 1's (DESIGN.md, Several heroes). An owner whose controller is gone lends his panel to another player (JOIN_hand) */
 function UI_hero() { return UI.who || ED.hero; }
-function UI_in() { const K = UI.by || heroKeys(UI_hero()) || game.input; return UI.stack.length && ED.heroes.length > 1 && JOIN_lost(K) ? JOIN_hand(K) : K; }
+function UI_in() { const h = UI_hero(), K = UI.by || (h && !h.net && heroKeys(h)) || game.input; return UI.stack.length && ED.heroes.length > 1 && !ED.net && JOIN_lost(K) ? JOIN_hand(K) : K; }   // (h.net: a player of another device, whose panels are his own copy's)
 /** open a panel for hero h: he owns it while it is open (with none open; a refused open leaves no owner). Player 1's is
  *  UI.open */
 function UI_openFor(h, id, data) {
@@ -222,7 +222,7 @@ function updateUI(dt) {
   UI.mouse.wheel = 0;
   // a finger has lifted: the pointer goes once its tap has been taken, so a touch leaves no hover (no tooltip stays)
   if (UI.mouse.lift && !UI.mouse.down) { UI.mouse.lift = false; UI.mouse.cx = UI.mouse.cy = -1e5; UI.mouse.x = UI.mouse.y = -99; }
-  return UI.modal || (DEV.paused && !DEV.steps);
+  return (UI.modal && !ED.net) || (DEV.paused && !DEV.steps);   // (a shared world waits for no player: 98-net.js)
 }
 /** a panel's page step: L1 / R1 (Tab next, Shift + Tab back), or a flick on a DualSense's touchpad (left: the next
  *  page). -1, 0 or 1. (Shift is the roll's by default; a panel is modal, so it rolls nobody, and if the player moved the
@@ -356,10 +356,11 @@ function drawHUD(r) {
 /** the heroes whose whole HUD a view draws: player 1's; two on one screen each a half of it, where a half holds a HUD (240
  *  game pixels) and no touch buttons share it; every other hero of a party has a plate. In a split each view's own, where
  *  the view is large enough (SPL_size) */
-const HUD_ONE = [null];
+const HUD_ONE = [null], HUD_NONE = [];
 function HUD_heroes(r) {
-  HUD_ONE[0] = ED.hero; if (ED.heroes.length < 2) return HUD_ONE;
-  PTY.stats.branches++; if (r.viewport) { HUD_ONE[0] = SPL_heroAt(r.viewport.i); return SPL_size(r.viewport).hud ? HUD_ONE : []; }
+  HUD_ONE[0] = ED.hero; if (ED.net) return HUD_ONE[0] && !HUD_ONE[0].net ? HUD_ONE : HUD_NONE;   // (online this copy's own hero; a server has none, so every hero has a plate)
+  if (ED.heroes.length < 2) return HUD_ONE;
+  PTY.stats.branches++; if (r.viewport) { HUD_ONE[0] = SPL_heroAt(r.viewport.i); return SPL_size(r.viewport).hud ? HUD_ONE : HUD_NONE; }
   return ED.heroes.length === 2 && !TOUCH.el && HUD_halfW(r) >= 240 ? ED.heroes : HUD_ONE;
 }
 const HUD_halfW = r => Math.floor((r.W - UI.frame.l - UI.frame.r) / 2);

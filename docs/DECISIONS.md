@@ -4591,3 +4591,71 @@ An entry:
 - **Why:** the owner's done-line for Part J: each shared world also with a host that has no player.
 - **Answered:** the owner (the plan's Part J), and the design; reversible
 - **Landed in:** v0.161.0 (J-1)
+
+## D222 · 2026-12-15 · Emberdeep's shared world: each copy makes a hero's own action for itself, and the host says the rest
+
+- **Principle:** 7 (common ground); the Part J design (`docs/HANDOFF-52IN1-J.md`, sections 3.1 and 3.7)
+- **Call:** in shared-world co-op (`src/emberdeep/98-net.js`) another player's cast travels as what was pressed (the skill,
+  its rank and rune, the aim, his reach) and every copy runs the skill's own code on his body; so his blades, bolts,
+  particles and sounds are made on each copy and never sent. An effect made outside a hero's own action (by a monster, a
+  thing, a mechanic, a power or any BUS listener) is the host's: it travels as its maker's name and arguments and is made
+  again, with no hit in it. The design had every effect travel, its makers named one by one, the skills' too.
+- **Exceptions:** what a listener draws for a hero (a proc) comes with the host's word, about half a second after the blow on
+  the hero's own copy; three small pictures show on the host's copy alone (`NET_ALONE`, each with its reason).
+- **Why:** the skills draw with functions of their own (fourteen raw `addFx`, dozens of `FX.visual`), which no list of makers
+  holds; their code is on every copy already. A new skill needs nothing for it. The census
+  (`tools/hub-sim.mjs --page ... --census`) names whatever the world makes that nobody filed.
+- **Answered:** without an answer, flagged in the pull request; reversible
+- **Landed in:** v0.162.0 (J-2)
+
+## D223 · 2026-12-15 · The host's hero of another player does what that player's copy says it did, from where and when it did
+
+- **Principle:** 7; the Part J design (3.6: "input in, the host decides", and its graft of leases)
+- **Call:** a player's frames say what his hero has just begun on his own copy (a skill, a roll, an execution and whose, a
+  swing's step-in), its aim and how long ago; the host begins it from where its hero stood then and plays those steps again,
+  so both are in one place when it is over. The host still owns what it costs and whether it can begin: a cooldown within
+  a quarter second or a few ember short is no refusal (his copy ran it down a moment sooner), anything else is, and
+  a refused execution is told to him. With it, E.HubWorld reads a player's frames evenly (`input.steady`, each as long after
+  it was sent as nearly every one takes) and takes no error while an action carries him (`avatar.loose`).
+- **Why:** measured on the poor network (150 ± 50 ms, 5% lost) with bots fighting, 60 Hz: with presses alone a client's
+  hero stood 41 to 50 px from the host's at the 99th percentile, with 100 to 300 corrections a minute, because a press a
+  thirtieth of a second late turned a roll, missed a combo's window or stepped in on a monster that stood elsewhere .3 s
+  before. Now it is 5 to 24 px at two and three players but for the second after a blow (up to 44 at four), with 20 to 90
+  corrections a minute, about one of them past 64 px.
+- **Exceptions:** a copy someone changed could claim casts its ember would not give within those margins. Co-op is played
+  with friends, a life or a kill is never a client's word, and versus (J-3) should look at the margins again.
+- **Answered:** without an answer, flagged in the pull request; reversible
+- **Landed in:** v0.162.0 (J-2)
+
+## D224 · 2026-12-15 · What a client's hero has spent is his copy's word until the host has heard it
+
+- **Principle:** 7; the Part J design (3.6 had each resource leased until the press was acknowledged)
+- **Call:** each spend (ember, a roll, a potion, a cooldown) is noted with the number of the input frame that carries it; what the
+  host says he has counts less what it has not heard him spend. A difference that stays is taken up, a passing one is not.
+- **Why:** a hero who casts all the time never had a moment with nothing in flight, so a lease until acknowledged never ended.
+- **Answered:** without an answer; reversible
+- **Landed in:** v0.162.0 (J-2)
+
+## D225 · 2026-12-15 · Online the kit is its player's, and a blow on him waits for a roll already pressed
+
+- **Principle:** process (the Part J design, 3.8 and 3.9)
+- **Call:** gear, bag, ranks, slots and passives are changed in a player's windows on his own copy and sent to the host
+  whole; the host uses them without asking how he came by them and knows of the bag only how full it is. A blow on a player of
+  another device waits `TUNE.netGrace` (.12 s) for a roll he pressed before it fell.
+- **Why:** a window that asked the host for every click would answer half a second late; a press on its way would cost
+  him a blow he had dodged on his screen. Items are still the host's to give: each pick-up comes by name.
+- **Answered:** the design; reversible
+- **Landed in:** v0.162.0 (J-2)
+
+## D226 · 2026-12-15 · A round of whole copies, headless: hub-sim plays the built page
+
+- **Principle:** 5 (the evidence a change carries)
+- **Call:** `tools/hub-sim.mjs --page <file>` (`tools/hub-page.mjs`) opens the built page two to five times over in
+  `tools/page.mjs`, each with 52in1's own bridge, round and network between them, on one virtual clock and seeded numbers, and
+  compares every client with the host at the same time of the hub's clock. `--census`, `--purity`, `--replay` and `--measure` are
+  the design's 7.4. The design's bar for the own hero (a correction under 24 px at the 99th percentile) is held on his
+  error, outside the second after a blow: a shove is the host's alone to say, so a client learns of it late by as much as the way is long.
+- **Why:** a round at two plays in half a minute with no browser and gives the same numbers for the same seed; the browser's
+  test (`tools/ed-net-test.mjs`) keeps to what a player sees.
+- **Answered:** the design, and in J-2 for the bar, to review; reversible
+- **Landed in:** v0.162.0 (J-2)

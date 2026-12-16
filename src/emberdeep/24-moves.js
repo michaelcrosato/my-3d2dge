@@ -501,7 +501,7 @@ function MOV_setDown(h, k) {
  *  MOV_crowd finds (most foes, 40 to TUNE.kegThrow away), else 60 ahead of him (heroAim's own) */
 function MOV_aim(h) {
   const inp = heroInput(h);
-  if (h.bot || inp.aimSource === 'mouse' || (inp.aimSource === 'pad' && inp.padAim)) return [h.tx, h.ty];
+  if (h.bot || h.net || inp.aimSource === 'mouse' || (inp.aimSource === 'pad' && inp.padAim)) return [h.tx, h.ty];   // (h.net: his own copy has worked it out, 98-net.js)
   const assist = inp.lastDevice === 'touch' ? inp.assist : CONTROL.aimAssist;
   if (assist && nearestEnemy('hero', h.x + Math.cos(h.aim) * 40, h.y + Math.sin(h.aim) * 40, 70)) return [h.tx, h.ty];   // (heroAim's assist: the foe it chose)
   const c = MOV_crowd(h); return c ? [c.x, c.y] : [h.tx, h.ty];
@@ -1182,7 +1182,7 @@ BUS.on('step', e => {
 function MOV_heroStep(h) {
   if (!h.alive || h.dead) return;
   MOV_rolledOff(h); MOV_waters(h);
-  if (ED.mode !== 'level' || promptOf(h) || UI.modal) return;
+  if (ED.mode !== 'level' || promptOf(h) || uiBusy(h)) return;
   if (h.bot) { botKeg(h); botRope(h); return; }   // (the autopilot's show: 93-autopilot.js)
   const a = h.act;
   if (a && a.name === 'MOV_carry') {
