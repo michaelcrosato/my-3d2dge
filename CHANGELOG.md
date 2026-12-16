@@ -5,6 +5,16 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.166.1 (2026-12-16)
+
+- **Emberdeep**: the title's menu keeps clear of its head in every language, the play file's longer one too (up to nine items with a save): where the
+  letters are taller (Chinese, Arabic) the rows close up, then stand in two columns, and the hero's stage between them and the logo
+  stays open; on a phone on its side the menu stands beside the head, or under the logo, in columns as narrow as their words. The columns
+  run from the right in a right-to-left language. English is unchanged (DESIGN.md, Title).
+- **Tools**: `tools/ed-lang-test.mjs` reads the play file's title at every size (`play-title`), holds both titles' logo clear of the line under it and their
+  buttons to 44 CSS pixels under a finger, and takes any size (`--size 640x360@3t`).
+- **Docs**: `docs/HANDOFF-52IN1-NOTES.md`, empty now, is gone.
+
 ## 0.166.0 (2026-12-16)
 
 - **Tools**: `tools/package.mjs`: the package for 52in1 (the plan's Part L), after a build: `games/emberdeep-vX.Y.Z.html`

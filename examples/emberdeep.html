@@ -7097,7 +7097,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.166.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.166.1</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -7189,7 +7189,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.166.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.166.1  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -7277,7 +7277,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.166.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.166.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -21465,7 +21465,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.166.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.166.1: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -21782,7 +21782,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.166.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.166.1: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -22399,7 +22399,7 @@ E.Hub = Hub;
 <script>
 /* ---- inlined from engine/modules/hub-world.js ---- */
 /*!
-my-3D2dge module HUB-WORLD v0.166.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+my-3D2dge module HUB-WORLD v0.166.1: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: hub.
 
@@ -44845,7 +44845,8 @@ const sc=Math.max(1,Math.round(o.scale||1))
 return E.font.height(1,o)-((o.font||E.font.default)==="tiny"?5:9)*sc}function UI_lh(n,o){o=typeof o==="number"?{scale:o}:o||{}
 if(!E.lang.big)return n
 const rows=E.font.height(1,o),sc=Math.max(1,Math.round(o.scale||1)),r0=((o.font||E.font.default)==="tiny"?5:9)*sc
-return Math.max(n,rows+Math.min(sc,n-r0))}function UI_mid(o){return Math.floor(UI_up(o)/2)}function UI_bh(n,o){return E.lang.big?Math.max(n,E.font.height(1,o)+2):n}function UI_px(o){return E.lang.big?UI_mid(o)+1:0}function UI_nm(s,o){return E.lang.big&&E.font.covers(String(s),o)?UI_px(o):0}function UI_ty(y,h,o){return y+Math.round((h-(E.lang.big?E.font.height(1,o):(o&&o.font)==="tiny"?5:7))/2)}function UI_rtl(x,w,o){return E.lang.dir==="rtl"&&(!o||!o.align||o.align==="left")?[x+w,Object.assign({},o,{align:"right"})]:[x,o||{}]}function UI_hintRows(parts,w,o,sep="  •  "){const rows=[]
+return Math.max(n,rows+Math.min(sc,n-r0))}function UI_mid(o){return Math.floor(UI_up(o)/2)}function UI_bh(n,o){return E.lang.big?Math.max(n,E.font.height(1,o)+2):n}function UI_px(o){return E.lang.big?UI_mid(o)+1:0}function UI_nm(s,o){return E.lang.big&&E.font.covers(String(s),o)?UI_px(o):0}function UI_ty(y,h,o){return y+Math.round((h-(E.lang.big?E.font.height(1,o):(o&&o.font)==="tiny"?5:7))/2)}function UI_rtl(x,w,o){return E.lang.dir==="rtl"&&(!o||!o.align||o.align==="left")?[x+w,Object.assign({},o,{align:"right"})]:[x,o||{}]}const UI_col=(k,n)=>E.lang.dir==="rtl"?n-1-k:k
+function UI_hintRows(parts,w,o,sep="  •  "){const rows=[]
 let cur=""
 for(const p of parts.filter(Boolean)){const t=cur?cur+sep+p:p
 if(!cur||E.font.width(t,o)<=w){cur=t
@@ -47565,10 +47566,27 @@ ED.hero=newHero()
 ED.hero.visits={}
 saveGame()}else ED.hero=loadHeroOrNew()
 ED.savedLevel=null
-goTown({arrive:fresh?"intro":"waystone"})}function titleMenu(n){const tall=!!TOUCH.el&&UI_tall(),side=!!TOUCH.el&&!tall,T=UI_bh(clamp(UI_finger(),13,60)),rowH=tall||side?T:UI_bh(13),step=tall||side?T+4:(game.H<260?14:16)+rowH-13,base=game.H-UI.frame.b-8-legendRows()[2]-UI_up(UI_tf())
-if(side){const k=Math.ceil(n/2),y=base-k*step,gap=76,bw=Math.min(124,Math.floor((game.W-gap)/2)-8)
-return{y:y,step:step,rowH:rowH,bw:bw,k:k,base:base,feet:base-12,dx:i=>i<k?-gap/2-bw:gap/2,top:i=>y+i%k*step}}const y=base-n*step,bw=tall?Math.min(game.W-40,240):118
-return{y:y,step:step,rowH:rowH,bw:bw,k:n,base:base,feet:y-3,dx:()=>-bw/2,top:i=>y+i*step}}function legendLines(o={}){const dev=ctlDevice(),thumbs=dev==="touch"||(o.touch===undefined?!!TOUCH.el:!!o.touch)&&dev!=="gamepad"&&UI.keyT<0
+goTown({arrive:fresh?"intro":"waystone"})}function titleHead(wrap=game.W-8,small=game.H<260){const C=characterOf(ED.titleHero),top=UI.frame.t,sc=small?3:4,lo={scale:sc},ly=top+(small?5:14)-UI_px(lo),sy=top+(small?34:50)
+const sub=CAPS(C.name)+"  •  "+C.title,sf=UI_tf({align:"center",shadow:"#05040a",outline:false,wrap:wrap}),rows=E.font.wrap(sub,wrap,sf)
+const logo="EMBERDEEP"
+const lw=E.font.width(logo,lo)+6,lf=top+(small?5:14)+7*sc+3+(E.lang.big?2:0)
+return{logo:logo,sc:sc,ly:ly,lw:lw,lf:lf,sub:sub,sf:sf,sy:sy,sw:Math.max(...rows.map(s=>E.font.width(s,sf)+2)),foot:Math.max(lf,sy+E.font.height(rows.length,sf)+1+(E.lang.big?1:0))}}const titleZoom=()=>{const z=characterOf(ED.titleHero).titleZoom||[1.05,1.75]
+return game.H<260?z[0]:z[1]},titleTall=()=>Math.round(38*titleZoom())
+function titleMenu(items){const n=items.length,tall=!!TOUCH.el&&UI_tall(),side=!!TOUCH.el&&!tall,T=UI_bh(clamp(UI_finger(),13,60)),F=UI.frame,W=game.W,hd=titleHead(),k=Math.ceil(n/2)
+const base=game.H-F.b-8-legendRows()[2]-UI_up(UI_tf()),room=base-hd.foot-(E.lang.big?2:0)
+const rowH0=tall||side?T:UI_bh(13),step0=tall||side?T+4:(game.H<260?14:16)+rowH0-13,lo=tall||side?T:UI_bh(11)
+const fit=(m,r)=>m*step0<=r?[rowH0,step0]:(s=>s>rowH0?[rowH0,s]:s>lo?[s-1,s]:null)(Math.floor(r/m))
+const bw0=Math.min(side?124:tall?240:118,Math.floor((W-76)/2)-8)
+const cols=([rowH,step],h=hd,gap=76,bw=bw0)=>{const y=base-k*step
+return{y:y,step:step,rowH:rowH,bw:bw,k:k,base:base,feet:base-12,hd:h,dx:i=>UI_col(i<k?0:1,2)?gap/2:-gap/2-bw,top:i=>y+i%k*step}}
+const his=E.lang.big&&!tall&&fit(k,room)?titleTall():0,one=side?null:fit(n,room-his)
+if(one){const[rowH,step]=one,y=base-n*step,b1=tall?Math.min(W-40,240):118
+return{y:y,step:step,rowH:rowH,bw:b1,k:n,base:base,feet:y-3,hd:hd,dx:()=>-b1/2,top:i=>y+i*step}}const under=fit(k,room)
+if(under)return cols(under)
+if(side){const in2=2*(Math.max(F.l,F.r)+2)+4,need=Math.min(bw0,Math.max(...items.map(q=>E.font.width(q[0])))+6)
+for(const small of game.H<260?[true]:[false,true]){const b=Math.min(bw0,Math.floor((W-in2-titleHead(W-8,small).lw)/2)),by=b>=need,bw=by?b:need,mid=W-in2-2*bw
+const h=titleHead(Math.min(W-8,mid-2),small),r=h.sw<=mid&&fit(k,base-(by?F.t:h.lf)-2)
+if(r)return cols(r,h,Math.max(76,(by?Math.max(h.lw,h.sw):h.sw)+6),bw)}}return cols([lo,lo+1])}function legendLines(o={}){const dev=ctlDevice(),thumbs=dev==="touch"||(o.touch===undefined?!!TOUCH.el:!!o.touch)&&dev!=="gamepad"&&UI.keyT<0
 const K=a=>{if(thumbs)return touchName(a)
 const l=keyLabel(a,false,dev)
 return l.length>6?keyLabel(a,true,dev):l},alt=CONTROL.handed==="left"
@@ -47616,8 +47634,8 @@ game.setZoom(1.75)
 playSong("title")},update(dt){TITLE.t+=dt
 if(updateUI(dt))return
 const h=ED.titleHero,items=titleItems()
-const C=characterOf(h),tz=C.titleZoom||[1.05,1.75],titleZoom=game.H<260?tz[0]:tz[1]
-if(game.zoom!==titleZoom)game.setZoom(titleZoom)
+const C=characterOf(h),zoom=titleZoom()
+if(game.zoom!==zoom)game.setZoom(zoom)
 TITLE.idle=ATT_quiet(dt,TITLE.idle)
 if(TITLE.idle>ATT.idle&&!UI.stack.length){TITLE.idle=0
 attractNext()
@@ -47630,7 +47648,7 @@ if(inp.repeat("menuUp")){TITLE.menu=(TITLE.menu+items.length-1)%items.length
 sfx("select")
 UI.keyNav=true}if(inp.repeat("menuDown")){TITLE.menu=(TITLE.menu+1)%items.length
 sfx("select")
-UI.keyNav=true}const M=titleMenu(items.length)
+UI.keyNav=true}const M=titleMenu(items)
 if(M.k<items.length&&(inp.repeat("menuLeft")||inp.repeat("menuRight"))){TITLE.menu=TITLE.menu>=M.k?TITLE.menu-M.k:Math.min(items.length-1,TITLE.menu+M.k)
 sfx("select")
 UI.keyNav=true}if(inp.pressed("confirm")||inp.pressed("start")){inp.consumeAll()
@@ -47647,10 +47665,10 @@ r.actor(h.x,h.y,0,(g,ox,oy)=>h.rig.draw(g,ox,oy,r.view),{})
 h.rig.drawSmear(r,h.smear||undefined)
 L.add(L0.w*8,L0.h*8,3,78,.55+.12*Math.sin(game.time*1.7),{color:"#4fe0cc",shadow:true})
 r.overlay(g=>{const W=r.W,H=r.H,cx=W/2,a=clamp(TITLE.t/1.2,0,1),F=UI.frame,top=F.t,Hb=H-F.b
-px.blend(g,.55*a,"normal",()=>{for(let y=0;y<64+top;y++)px.rect(g,0,y,W,1,"#05040a")})
-E.font.title(g,"EMBERDEEP",cx,top+(H<260?5:14),{scale:H<260?3:4,colors:["#fff6c8","#ffd36a","#ff8a3a","#b83a1a"],depth:3,align:"center"})
-E.font.text(g,CAPS(characterOf(h).name)+"  •  "+characterOf(h).title,cx,top+(H<260?34:50),characterOf(h).color,UI_tf({align:"center",shadow:"#05040a",outline:false}))
-const items=titleItems(),M=titleMenu(items.length),bw=M.bw
+const items=titleItems(),M=titleMenu(items),bw=M.bw,hd=M.hd
+px.blend(g,.55*a,"normal",()=>{for(let y=0;y<Math.max(64+top,hd.foot+3);y++)px.rect(g,0,y,W,1,"#05040a")})
+E.font.title(g,hd.logo,cx,hd.ly,{scale:hd.sc,colors:["#fff6c8","#ffd36a","#ff8a3a","#b83a1a"],depth:3,align:"center"})
+E.font.text(g,hd.sub,cx,hd.sy,characterOf(h).color,hd.sf)
 items.forEach(([label,fn],i)=>{if(button(g,cx+M.dx(i),M.top(i),bw,M.rowH,label,()=>{TITLE.menu=i
 FS.auto()
 fn()},{focus:TITLE.menu===i})&&!UI.keyNav)TITLE.menu=i})

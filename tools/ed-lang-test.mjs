@@ -7,9 +7,11 @@
 // woken), the HUD with a level-up's notices, the bag and its legendary's tooltip (a finger's tap on a phone), the skills
 // (and its page scrolled to its end), the passive tree, the pause menu, the death panel, the gallery (its skills, bosses and objects reels), and last the
 // card before a 52in1 round (a local round of four, ?hubtest=round,card&hubplayers=4: the seats' names are the hub's, no lines;
-// nothing of it run under its buttons) and a shared world's (its own goal and controls), the two alone again on a small phone
-// on its side (667 x 375 at 3x, touch). Each screen is saved
-// as check-output/ed-lang/<lang>/<size>-<screen>.png, and what it found in check-output/ed-lang/report.json.
+// nothing of it run under its buttons) and a shared world's (its own goal and controls); then, on a page of its own, the play file's title (play-title: index.html, whose
+// home is Emberdeep's title with its longer menu: Every page, To check; with a save, its longest), where the page walked is
+// examples/emberdeep.html and the play file is built (asked for anywhere else, --screens play-title fails). The
+// titles and the cards again on a small phone on its side (667 x 375 at 3x, touch). Each screen is
+// saved as check-output/ed-lang/<lang>/<size>-<screen>.png, and what it found in check-output/ed-lang/report.json.
 // It reads what each screen shows: every text the game draws in a frame (E.font.text and E.font.title: where it lands,
 // the panel it is drawn in, the E.ui.box under it, the overlay pass or the world's; the rows E.font.wrap gives the game;
 // each run of the device's font, its ink measured as fillText draws it) and every text of the page's HTML (Settings, the
@@ -23,7 +25,9 @@
 //                   overlay's solid px.rect: a bag's cells), or under a touch button; no line cut
 //                   short with '..', no wrap with some rows drawn and not all, no level card without its rule: what
 //                   en-XA's longer lines and zh-XC's taller ones find first. A window that scrolls (rect, clip) hides
-//                   what is outside it
+//                   what is outside it. On the title (both pages'): the logo's letters and their depth clear of the
+//                   line under it, and on a touch screen every button at least 44 CSS px each way (docs/CONTROLS-TOUCH.md
+//                   rule 9)
 //   en-XA  every word a line: bracketed, or a row of one (accented), but for B5's exemptions (the logo EMBERDEEP and the
 //          version line, a language's own name in the Language window, Cobb's signpost and the EMBERHOLD painted by the
 //          road (scenery, 56-town.js), the Tuning and Tools pages (not visited), the Gallery's Objects reel's shape ids and
@@ -42,8 +46,10 @@
 // At the end the distinct problems: one a text and a check, with the screens it showed on (the HUD's show on most).
 // Usage: node tools/ed-lang-test.mjs [page.html] [--lang en-XA,zh-XC] [--size desktop,upright,side,side-small] [--screens title,bag]
 //        [--out check-output/ed-lang] [--dump]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). --screens
-//        reads those (the screens they stand on are walked); --dump writes what each screen drew beside its screenshot
-//        (<screen>.json: the texts, boxes, rows, runs and HTML read). About four minutes for the nine.
+//        reads those (the screens they stand on are walked; --screens play-title the play file's title alone); --dump
+//        writes what each screen drew beside its screenshot (<screen>.json: the texts, boxes, rows, runs and HTML read);
+//        --size takes any other size too, in CSS pixels (1920x1080; 640x360@3t: 3 device pixels each, touch).
+//        About four minutes for the nine.
 // The page is served from the repository on a local port, a fresh browser context for each language and size (its own
 // storage: a new hero). Exit code 1 on a failure; each FAIL line names its screenshot.
 import { chromium } from 'playwright';
@@ -63,8 +69,10 @@ const SIZES = {
   side: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
   'side-small': { viewport: { width: 667, height: 375 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
 };
-const SIZE_ONLY = { 'side-small': ['card', 'card-coop'] };   // (a size for those screens alone: the card's tightest fit)
-const SIZE_IDS = opt('size', Object.keys(SIZES).join(',')).split(','), DUMP = args.includes('--dump');
+const SIZE_ONLY = { 'side-small': ['title', 'play-title', 'card', 'card-coop'] };   // (a size for those screens alone: the title's and the card's tightest fit)
+const SIZE_IDS = opt('size', Object.keys(SIZES).join(',')).split(',');
+for (const id of SIZE_IDS) { const m = /^(\d+)x(\d+)(?:@([\d.]+)(t?))?$/.exec(id); if (m) SIZES[id] = Object.assign({ viewport: { width: +m[1], height: +m[2] } }, m[3] ? { deviceScaleFactor: +m[3], isMobile: !!m[4], hasTouch: !!m[4] } : {}); }   // (a size asked for by its pixels)
+const DUMP = args.includes('--dump');
 if (!existsSync(resolve(file))) { console.error(`no ${file}: run node tools/build.mjs first`); process.exit(2); }
 
 const failures = [], ok = m => console.log('  ok   ' + m), fail = m => { failures.push(m); console.log('  FAIL ' + m); };
@@ -126,7 +134,7 @@ function instrument() {
     const [ax, ay] = rect(g, al === 'center' ? x : al === 'right' ? x - 1 : x + 1, y + 1, 0, 0), C = canvasOf(g), V = seenIn(g, [X, Y, W, H]); [X, Y, W, H] = V.r;
     const UI = window.__ed && window.__ed.UI, PL = window.__ed && window.__ed.game.particles;
     const pt = !!(PL && PL.list.some(p => p.kind === 'text' && p.text === s));   // (a word floating up from someone in the world: a particle's, as LEVEL 6 over the hero)
-    L.rec.texts.push({ s, x: X, y: Y, w: W, h: H, ax, ay, main: C.main, cw: C.cw, ch: C.ch, panel: L.panel, ov: L.ov > 0, og: L.og, pt, hud: !!(UI && UI.hudPass), align: al, wrap: !!o.wrap, title, hidden: V.hidden, clipped: !!V.cut, frame: L.frame, i: L.rec.texts.length, q: ++L.seq });
+    L.rec.texts.push({ s, x: X, y: Y, w: W, h: H, ax, ay, main: C.main, cw: C.cw, ch: C.ch, panel: L.panel, ov: L.ov > 0, og: L.og, pt, hud: !!(UI && UI.hudPass), align: al, wrap: !!o.wrap, title, sc: title ? Math.max(1, Math.round(o.scale || 3)) : 0, hidden: V.hidden, clipped: !!V.cut, frame: L.frame, i: L.rec.texts.length, q: ++L.seq });
   };
   const hook = E => {
     const F = E && E.font; if (!F || F.__lt) return; F.__lt = true;
@@ -221,7 +229,8 @@ function instrument() {
     const G = E.current, UI = window.__ed && window.__ed.UI, cd = UI && UI.card && UI.cardT > 0 && !UI.modal && !UI.hideHud && UI.card.mech ? { title: UI.card.title, rows: (UI.card._rows || []).length } : null;   // (a level card up with a rule to show: it hides with the HUD, under a 52in1 round's own card too)
     // (what takes a press in the last frame drawn: a button, a cell, a finger's pop-up)
     const ctl = UI && UI.hot ? UI.hot.filter(r => r.click || r.drag || r.rclick).map(r => ({ x: r.x, y: r.y, w: r.w, h: r.h })) : [];
-    return Object.assign(rec, { dom, dialogs, missing, card: cd, touch, ctl, frames: L.frame, W: G.W, H: G.H, lang: E.lang.code, dir: E.lang.dir, htmlLang: document.documentElement.lang, scene: G.sceneName, errors: G.errors.map(e => (e.where || '') + ': ' + e.message), shapes: Object.keys(E.SHAPES), seats: window.__ed && window.__ed.hub && window.__ed.hub.card ? window.__ed.hub.card().seats.map(q => String(q.name)) : [], cardFit: window.__ed && window.__ed.hub && window.__ed.hub.card && window.__ed.hub.card().up ? window.__ed.hub.card().layout : null });
+    const css = sc ? (sc.S || 1) / (sc.dpr || devicePixelRatio || 1) : 1;   // (CSS pixels a game pixel: a finger's 44 measured in them)
+    return Object.assign(rec, { dom, dialogs, missing, card: cd, touch, ctl, css, frames: L.frame, W: G.W, H: G.H, lang: E.lang.code, dir: E.lang.dir, htmlLang: document.documentElement.lang, scene: G.sceneName, errors: G.errors.map(e => (e.where || '') + ': ' + e.message), shapes: Object.keys(E.SHAPES), seats: window.__ed && window.__ed.hub && window.__ed.hub.card ? window.__ed.hub.card().seats.map(q => String(q.name)) : [], cardFit: window.__ed && window.__ed.hub && window.__ed.hub.card && window.__ed.hub.card().up ? window.__ed.hub.card().layout : null });
   };
 }
 
@@ -356,6 +365,16 @@ function problems(rec, lang, screen) {
   if (rec.card && !rec.card.rows) add('a level card without its rule (an empty band)', [short(String(rec.card.title || ''))]);
   if (screen.startsWith('card') && (!rec.cardFit || rec.cardFit.over > 0)) add('the round\'s card run under its buttons (or not laid out)', [JSON.stringify(rec.cardFit)]);
   add('cut off at the side of its HTML box' + room, rec.dom.filter(d => d.cut).map(d => `${short(d.s)} in ${d.where}`));
+  // the title (Emberdeep's, and the play file's with its longest menu): the logo's capitals, their outline and their depth
+  // clear of the line under it (where the letters are taller the pixel font's sit lower in their row: the logo is drawn
+  // higher), and under a finger every button of it a finger's size (docs/CONTROLS-TOUCH.md rule 9: 44 CSS px, not shrunk
+  // to fit, rule 10)
+  if (screen === 'title' || screen === 'play-title') {
+    const logo = texts.find(T => T.title && T.s.trim() === 'EMBERDEEP' && !T.panel), sub = logo && rec.texts[logo.i + 1];
+    const ink = logo && { x: logo.x - 1, y: logo.y - 1, w: logo.w + 4, h: 7 * logo.sc + 4 }, sx = sub && Math.min(ink.x + ink.w, sub.x + sub.w) - Math.max(ink.x, sub.x), sy = sub && Math.min(ink.y + ink.h, sub.y + sub.h) - Math.max(ink.y, sub.y);
+    if (sub && sub.frame === logo.frame && sx > 0 && sy > 0) add('the logo over the line under it' + room, [[short(sub.s), `${short(sub.s)} (${at(sub)} under the logo's letters, ${at(ink)})`]]);
+    if (rec.touchy) add('a button under a finger smaller than 44 CSS px', rec.ctl.filter(R => Math.min(R.w, R.h) * rec.css < 44 - .01).map(R => [`a button ${(Math.min(R.w, R.h) * rec.css).toFixed(1)} CSS px`, `${at(R)}: ${(Math.min(R.w, R.h) * rec.css).toFixed(1)} CSS px (a game pixel ${rec.css.toFixed(2)})`]));
+  }
   if (lang === 'en-XA') {
     // (the Objects reel's description is the asset store's own, in English: dev.gallery.object, developer text)
     add('drawn, not a line (no brackets)', texts.filter(T => !(objects && T.s.includes('r.shape(')) && plainWords(T.s, exempt).length).map(T => `${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''}`));
@@ -506,54 +525,83 @@ const SCREENS = [
 const DEPS = { bag: ['notices'], 'bag-tooltip': ['bag', 'notices'], 'skills-end': ['skills'], notices: ['depth-1'] };
 
 /* ---------- each language at each size: the screens in order, on one page ---------- */
-const results = [];
+// (and the play file's title, play-title: index.html, whose home is Emberdeep's title with the play file's longer menu,
+// D139, read with a save, its longest: CONTINUE too; read where the page walked is Emberdeep's own and the play file is
+// built, on a page of its own)
+const PLAY = relative(root, resolve(file)).split('\\').join('/') === 'examples/emberdeep.html' && existsSync(join(root, 'index.html')) ? `http://127.0.0.1:${server.address().port}/index.html` : null;
+const MAIN = !ONLY || ONLY.some(q => q !== 'play-title'), results = [];
+if (ONLY && ONLY.includes('play-title') && !PLAY) fail(`play-title: the play file's title is read where the page walked is examples/emberdeep.html and index.html is built (here ${file}${existsSync(join(root, 'index.html')) ? '' : ', no index.html'})`);
+const playTitle = async page => {
+  await SCREENS[0][1](page);
+  const saved = await ev(page, () => { const e = window.__ed; e.ED.hero = e.ED.titleHero; e.saveGame(); return !!window.My3D2dge.store.get(e.characterSaveKey(), null); });
+  if (!saved) throw new Error('no save made for the title\'s CONTINUE');
+  await advance(page, .1);
+};
+/** a page at size S in lang, instrumented, its game up and its boot screen gone (read first where boot) */
+async function load(S, url, lang, sid, boot) {
+  const ctx = await browser.newContext(S), page = await ctx.newPage(), pageErrors = []; page.touchy = !!S.hasTouch;
+  page.on('pageerror', e => pageErrors.push('page error: ' + (e && e.message || e)));
+  page.on('console', m => { if (m.type() === 'error') pageErrors.push(m.text()); });
+  await page.addInitScript(instrument);
+  await page.goto(url + '?lang=' + lang);
+  await page.waitForFunction(() => window.__ed && window.__ed.game && window.__LT, null, { timeout: 60000 });
+  // the boot screen (the engine's, section 10c: Emberdeep's lines, the system's checks) as it shows, then gone
+  if (boot) {
+    const shot = join(OUT, lang, `${sid}-boot.png`), rel = relative(root, shot);
+    const rec = await ev(page, () => { window.__LT.begin(); return window.__LT.end({ boot: true }); }); rec.pageErrors = pageErrors.splice(0);
+    await page.screenshot({ path: shot });
+    const P = problems(rec, lang, 'boot'); results.push({ lang, size: sid, screen: 'boot', shot: rel, problems: P });
+    if (P.length) for (const p of P) fail(`${lang} ${sid} boot: ${line(p)}  [${rel}]`); else ok(`${lang} ${sid} boot: ${rec.dom.length} texts in the HTML  [${rel}]`);
+  }
+  await page.evaluate(() => Promise.race([window.__ed.game.booted, new Promise(r => setTimeout(r, 30000))]));
+  await page.waitForFunction(() => { const b = document.getElementById('e3-boot'); return !b || b.hidden || getComputedStyle(b).display === 'none' || b.classList.contains('out'); }, null, { timeout: 30000 }).catch(() => {});
+  return { ctx, page, pageErrors };
+}
+/** a screen: go, its frames read and its screenshot taken, then what it shows held to its language (where it was asked for) */
+async function read(page, S, lang, sid, name, go, o, pageErrors) {
+  const shot = join(OUT, lang, `${sid}-${name}.png`), rel = relative(root, shot);
+  try {
+    if (!page.touchy && name !== 'bag-tooltip') { await page.mouse.move(S.viewport.width - 2, S.viewport.height / 2); await ev(page, () => { const m = window.__ed.UI.mouse; m.x = m.y = -1e4; }); }   // (a resting mouse's tooltip would cover the next screen)
+    await go(page);
+    await ev(page, () => window.__LT.begin());
+    for (let f = 0; f < (o.frames || 1); f++) { if (f && o.between && !(await o.between(page))) break; await ev(page, () => window.__LT.step()); }
+    const rec = await ev(page, () => window.__LT.end());
+    rec.pageErrors = pageErrors.splice(0); rec.touchy = page.touchy;
+    await page.screenshot({ path: shot });
+    if (ONLY && !ONLY.includes(name)) return;
+    const P = problems(rec, lang, name);
+    results.push({ lang, size: sid, screen: name, shot: rel, problems: P, texts: rec.texts.length, dom: rec.dom.length });
+    if (DUMP) writeFileSync(shot.replace(/\.png$/, '.json'), JSON.stringify({ texts: rec.texts, boxes: rec.boxes, rects: rec.rects, touch: rec.touch, wraps: rec.wraps, fills: rec.fills.slice(0, 400), dom: rec.dom, dialogs: rec.dialogs, missing: rec.missing }, null, 1));
+    if (P.length) for (const p of P) fail(`${lang} ${sid} ${name}: ${line(p)}  [${rel}]`);
+    else ok(`${lang} ${sid} ${name}: ${rec.texts.length} texts drawn, ${rec.dom.length} in the HTML  [${rel}]`);
+  } catch (e) {
+    await page.screenshot({ path: shot }).catch(() => {});
+    fail(`${lang} ${sid} ${name}: could not be reached (${String(e && e.message || e).split('\n')[0]})  [${rel}]`);
+  }
+}
 for (const lang of LANGS) {
   mkdirSync(join(OUT, lang), { recursive: true });
   for (const sid of SIZE_IDS) {
     const S = SIZES[sid]; if (!S) { console.error('no size ' + sid); continue; }
     console.log(`\n${lang}, ${sid} (${S.viewport.width} x ${S.viewport.height}${S.deviceScaleFactor ? ' at ' + S.deviceScaleFactor + 'x, touch' : ''})`);
-    const ctx = await browser.newContext(S), page = await ctx.newPage(), pageErrors = []; page.touchy = !!S.hasTouch;
-    page.on('pageerror', e => pageErrors.push('page error: ' + (e && e.message || e)));
-    page.on('console', m => { if (m.type() === 'error') pageErrors.push(m.text()); });
-    await page.addInitScript(instrument);
-    await page.goto(URL0 + '?lang=' + lang);
-    await page.waitForFunction(() => window.__ed && window.__ed.game && window.__LT, null, { timeout: 60000 });
-    // the boot screen (the engine's, section 10c: Emberdeep's lines, the system's checks) as it shows, then gone
     const only = SIZE_ONLY[sid] ? (ONLY || SCREENS.map(q => q[0])).filter(q => SIZE_ONLY[sid].includes(q)) : ONLY;
-    if (SIZE_ONLY[sid] && !only.length) { await ctx.close(); continue; }
-    if (!SIZE_ONLY[sid] && (!ONLY || ONLY.includes('boot'))) {
-      const shot = join(OUT, lang, `${sid}-boot.png`), rel = relative(root, shot);
-      const rec = await ev(page, () => { window.__LT.begin(); return window.__LT.end({ boot: true }); }); rec.pageErrors = pageErrors.splice(0);
-      await page.screenshot({ path: shot });
-      const P = problems(rec, lang, 'boot'); results.push({ lang, size: sid, screen: 'boot', shot: rel, problems: P });
-      if (P.length) for (const p of P) fail(`${lang} ${sid} boot: ${line(p)}  [${rel}]`); else ok(`${lang} ${sid} boot: ${rec.dom.length} texts in the HTML  [${rel}]`);
-    }
-    await page.evaluate(() => Promise.race([window.__ed.game.booted, new Promise(r => setTimeout(r, 30000))]));
-    await page.waitForFunction(() => { const b = document.getElementById('e3-boot'); return !b || b.hidden || getComputedStyle(b).display === 'none' || b.classList.contains('out'); }, null, { timeout: 30000 }).catch(() => {});
-    for (const [name, go, o = {}] of SCREENS) {
-      if (SIZE_ONLY[sid] && !only.includes(name)) continue;   // (the card goes to its own page: it stands on no other screen)
-      if (ONLY && !ONLY.includes(name) && !['title', 'town-arrival', 'depth-1', 'depth-5', 'gallery'].includes(name) && !ONLY.some(q => (DEPS[q] || []).includes(name))) continue;   // (the screens a chosen one stands on are walked through)
-      const shot = join(OUT, lang, `${sid}-${name}.png`), rel = relative(root, shot);
-      try {
-        if (!page.touchy && name !== 'bag-tooltip') { await page.mouse.move(S.viewport.width - 2, S.viewport.height / 2); await ev(page, () => { const m = window.__ed.UI.mouse; m.x = m.y = -1e4; }); }   // (a resting mouse's tooltip would cover the next screen)
-        await go(page);
-        await ev(page, () => window.__LT.begin());
-        for (let f = 0; f < (o.frames || 1); f++) { if (f && o.between && !(await o.between(page))) break; await ev(page, () => window.__LT.step()); }
-        const rec = await ev(page, () => window.__LT.end());
-        rec.pageErrors = pageErrors.splice(0);
-        await page.screenshot({ path: shot });
-        if (only && !only.includes(name)) continue;
-        const P = problems(rec, lang, name);
-        results.push({ lang, size: sid, screen: name, shot: rel, problems: P, texts: rec.texts.length, dom: rec.dom.length });
-        if (DUMP) writeFileSync(shot.replace(/\.png$/, '.json'), JSON.stringify({ texts: rec.texts, boxes: rec.boxes, rects: rec.rects, touch: rec.touch, wraps: rec.wraps, fills: rec.fills.slice(0, 400), dom: rec.dom, dialogs: rec.dialogs, missing: rec.missing }, null, 1));
-        if (P.length) for (const p of P) fail(`${lang} ${sid} ${name}: ${line(p)}  [${rel}]`);
-        else ok(`${lang} ${sid} ${name}: ${rec.texts.length} texts drawn, ${rec.dom.length} in the HTML  [${rel}]`);
-      } catch (e) {
-        await page.screenshot({ path: shot }).catch(() => {});
-        fail(`${lang} ${sid} ${name}: could not be reached (${String(e && e.message || e).split('\n')[0]})  [${rel}]`);
+    if (MAIN && !(SIZE_ONLY[sid] && !only.some(q => q !== 'play-title'))) {
+      let left = only && only.filter(q => q !== 'play-title' && q !== 'boot').length;   // (the walk ends with the last screen asked for)
+      const { ctx, page, pageErrors } = await load(S, URL0, lang, sid, !SIZE_ONLY[sid] && (!ONLY || ONLY.includes('boot')));
+      for (const [name, go, o = {}] of SCREENS) {
+        if (left === 0) break;
+        if (SIZE_ONLY[sid] && !only.includes(name)) continue;   // (the card goes to its own page: it stands on no other screen)
+        if (ONLY && !ONLY.includes(name) && !['title', 'town-arrival', 'depth-1', 'depth-5', 'gallery'].includes(name) && !ONLY.some(q => (DEPS[q] || []).includes(name))) continue;   // (the screens a chosen one stands on are walked through)
+        await read(page, S, lang, sid, name, go, o, pageErrors); if (only && only.includes(name)) left--;
       }
+      await ctx.close();
     }
-    await ctx.close();
+    if (PLAY && (!ONLY || ONLY.includes('play-title'))) {
+      let P0 = null;
+      try { P0 = await load(S, PLAY, lang, sid, false); await read(P0.page, S, lang, sid, 'play-title', playTitle, {}, P0.pageErrors); }
+      catch (e) { fail(`${lang} ${sid} play-title: could not be reached (${String(e && e.message || e).split('\n')[0]})`); }
+      if (P0) await P0.ctx.close();
+    }
   }
 }
 await browser.close(); server.close();

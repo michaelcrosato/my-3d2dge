@@ -184,16 +184,58 @@ function chooseLanguage(code) {
 UI.def('languages', { dom: true, captureKeys: true, open: renderLanguages, close: closeForm, update: updateForm });
 function loadHeroOrNew(identity = CHAR.selected, seat = 0) { const s = loadSave(identity, seat); if (s) { const h = makeHero(s, identity); refreshPowers(h); computeStats(h); h.hp = h.maxHp; dressHero(h); return h; } return newHero(identity); }
 function startGame(fresh) { if (fresh) { E.store.remove(characterSaveKey()); ED.hero = newHero(); ED.hero.visits = {}; saveGame(); } else ED.hero = loadHeroOrNew(); ED.savedLevel = null; goTown({ arrive: fresh ? 'intro' : 'waystone' }); }
-/** The title menu grows upward from the key legend; shorter windows use tighter rows, a phone held upright taller ones
- *  (a finger's target: about 44 CSS pixels). With the touch buttons on a screen held on its side the rows are a finger
- *  tall too, in two columns either side of the hero (one column of them would climb over the title): k rows a column,
- *  dx(i) an item's left from the middle, top(i) its top; base: the menu's foot; feet: where the hero stands */
-function titleMenu(n) {
+/** the title's head, as it is drawn and as the menu keeps clear of it: the logo (its scale sc, 3 where small, as on a
+ *  short screen; its y, where the letters are taller drawn higher by about what they sink in their taller row, UI_px:
+ *  clear of the line under it, a pixel or two under their English place) and that line, the hero's name and title (sub,
+ *  its options sf, wrapped to wrap, and its y); lw, sw: the width each takes round the middle (the logo's depth and
+ *  outline, the line's shadow); lf, foot: the first row under the logo, and under both, reckoned in this language's font
+ *  (the logo's capitals and their depth, as low as they sink; the line's rows, E.font.height, its shadow, and where the device draws the
+ *  letters a row more: Arabic's hang a pixel under their row) */
+function titleHead(wrap = game.W - 8, small = game.H < 260) {
+  const C = characterOf(ED.titleHero), top = UI.frame.t, sc = small ? 3 : 4, lo = { scale: sc }, ly = top + (small ? 5 : 14) - UI_px(lo), sy = top + (small ? 34 : 50);
+  const sub = CAPS(C.name) + '  •  ' + C.title, sf = UI_tf({ align: 'center', shadow: '#05040a', outline: false, wrap }), rows = E.font.wrap(sub, wrap, sf);   // (the normal font on a TV)
+  const logo = 'EMBERDEEP' /* not words: the game's name, shown alone */;
+  const lw = E.font.width(logo, lo) + 6, lf = top + (small ? 5 : 14) + 7 * sc + 3 + (E.lang.big ? 2 : 0);
+  return { logo, sc, ly, lw, lf, sub, sf, sy, sw: Math.max(...rows.map(s => E.font.width(s, sf) + 2)), foot: Math.max(lf, sy + E.font.height(rows.length, sf) + 1 + (E.lang.big ? 1 : 0)) };
+}
+/** the title's zoom for its hero (short screens closer: his character's own, titleZoom), and about how tall he stands in it */
+const titleZoom = () => { const z = characterOf(ED.titleHero).titleZoom || [1.05, 1.75]; return game.H < 260 ? z[0] : z[1]; }, titleTall = () => Math.round(38 * titleZoom());
+/** The title menu grows upward from the key legend, under the title's head (titleHead's foot; two pixels clear where the
+ *  device draws the letters, their ink reckoned, not measured). Shorter windows use tighter rows, a phone held upright
+ *  taller ones (a finger's target: about 44 CSS pixels); with the touch buttons on a screen held on its side they are a
+ *  finger tall too, in two columns either side of the hero (one column of them would climb over the title). Where its
+ *  rows won't fit under the head (a language of taller letters, the play file's longer menu) they close up to a pixel
+ *  apart, as on a short screen; then, but under a finger, they grow no taller than their words (UI_bh(11)); then they
+ *  stand in two columns either side of the hero (where the letters are taller, as soon as one column would leave him no
+ *  room under the head: titleTall). The first column is on the side the language starts from (UI_col).
+ *  Rows a finger tall never shrink (docs/CONTROLS-TOUCH.md rules 9 and 10, D109): on its side, where two columns won't
+ *  fit under the head, they stand either side of it from the frame's top, or where the logo is too wide for that, under
+ *  it and either side of its line (the head small, its line wrapped to the room between them and the columns as narrow
+ *  as their widest words, where it must). Where none of these fits, two columns as tight as they go, a finger's rows
+ *  standing over the head: no menu at any size the suites play, nor on the touch standard's phones as their makers make
+ *  them (320 x 454 to 430 x 932 either way), but a squarish one on its side with big pixels (454 x 320 at 3x: a game 341
+ *  wide, no room beside the logo).
+ *  items: the menu's (titleItems); k rows a column, dx(i) an item's left from the middle, top(i) its top; base: the
+ *  menu's foot; feet: where the hero stands; hd: the head (titleHead) */
+function titleMenu(items) {
   // (rows tall enough for their words where the letters are taller, UI_bh; the menu's foot over the line under it, UI_up)
-  const tall = !!TOUCH.el && UI_tall(), side = !!TOUCH.el && !tall, T = UI_bh(clamp(UI_finger(), 13, 60)), rowH = tall || side ? T : UI_bh(13), step = tall || side ? T + 4 : (game.H < 260 ? 14 : 16) + rowH - 13, base = game.H - UI.frame.b - 8 - legendRows()[2] - UI_up(UI_tf());
-  if (side) { const k = Math.ceil(n / 2), y = base - k * step, gap = 76, bw = Math.min(124, Math.floor((game.W - gap) / 2) - 8); return { y, step, rowH, bw, k, base, feet: base - 12, dx: i => i < k ? -gap / 2 - bw : gap / 2, top: i => y + (i % k) * step }; }
-  const y = base - n * step, bw = tall ? Math.min(game.W - 40, 240) : 118;
-  return { y, step, rowH, bw, k: n, base, feet: y - 3, dx: () => -bw / 2, top: i => y + i * step };
+  const n = items.length, tall = !!TOUCH.el && UI_tall(), side = !!TOUCH.el && !tall, T = UI_bh(clamp(UI_finger(), 13, 60)), F = UI.frame, W = game.W, hd = titleHead(), k = Math.ceil(n / 2);
+  const base = game.H - F.b - 8 - legendRows()[2] - UI_up(UI_tf()), room = base - hd.foot - (E.lang.big ? 2 : 0);
+  const rowH0 = tall || side ? T : UI_bh(13), step0 = tall || side ? T + 4 : (game.H < 260 ? 14 : 16) + rowH0 - 13, lo = tall || side ? T : UI_bh(11);
+  const fit = (m, r) => m * step0 <= r ? [rowH0, step0] : (s => s > rowH0 ? [rowH0, s] : s > lo ? [s - 1, s] : null)(Math.floor(r / m));   // ([row, step] for m rows in r pixels, or none)
+  const bw0 = Math.min(side ? 124 : tall ? 240 : 118, Math.floor((W - 76) / 2) - 8);   // (two columns, gap pixels apart: the hero between them)
+  const cols = ([rowH, step], h = hd, gap = 76, bw = bw0) => { const y = base - k * step; return { y, step, rowH, bw, k, base, feet: base - 12, hd: h, dx: i => UI_col(i < k ? 0 : 1, 2) ? gap / 2 : -gap / 2 - bw, top: i => y + (i % k) * step }; };
+  const his = E.lang.big && !tall && fit(k, room) ? titleTall() : 0, one = side ? null : fit(n, room - his);
+  if (one) { const [rowH, step] = one, y = base - n * step, b1 = tall ? Math.min(W - 40, 240) : 118; return { y, step, rowH, bw: b1, k: n, base, feet: y - 3, hd, dx: () => -b1 / 2, top: i => y + i * step }; }
+  const under = fit(k, room); if (under) return cols(under);
+  if (side) {   // (beside the head: mid, the room between two columns at the screen's sides, a notch's inset clear)
+    const in2 = 2 * (Math.max(F.l, F.r) + 2) + 4, need = Math.min(bw0, Math.max(...items.map(q => E.font.width(q[0]))) + 6);
+    for (const small of game.H < 260 ? [true] : [false, true]) {   // (by: beside the logo too; else under it, beside the line alone)
+      const b = Math.min(bw0, Math.floor((W - in2 - titleHead(W - 8, small).lw) / 2)), by = b >= need, bw = by ? b : need, mid = W - in2 - 2 * bw;
+      const h = titleHead(Math.min(W - 8, mid - 2), small), r = h.sw <= mid && fit(k, base - (by ? F.t : h.lf) - 2); if (r) return cols(r, h, Math.max(76, (by ? Math.max(h.lw, h.sw) : h.sw) + 6), bw);
+    }
+  }
+  return cols([lo, lo + 1]);
 }
 /** the title's two lines of controls, for the device in use: the thumbs on touch, the stick and the buttons on a
  *  controller (glyphs), the keys and the mouse on a keyboard (every key from the engine's labels, as bound now). Each
@@ -260,8 +302,8 @@ const titleScene = {
     TITLE.t += dt;
     if (updateUI(dt)) return;
     const h = ED.titleHero, items = titleItems();
-    const C = characterOf(h), tz = C.titleZoom || [1.05, 1.75], titleZoom = game.H < 260 ? tz[0] : tz[1];
-    if (game.zoom !== titleZoom) game.setZoom(titleZoom);
+    const C = characterOf(h), zoom = titleZoom();
+    if (game.zoom !== zoom) game.setZoom(zoom);
     // left alone (no key, button, stick, click, tap or move of the mouse: 91-attract.js) with no panel open (a panel
     // stops it, unlike attr-10s-v3's letter: D165), the attract mode's clips play in order
     TITLE.idle = ATT_quiet(dt, TITLE.idle);
@@ -273,7 +315,7 @@ const titleScene = {
     const inp = game.input;
     if (inp.repeat('menuUp')) { TITLE.menu = (TITLE.menu + items.length - 1) % items.length; sfx('select'); UI.keyNav = true; }
     if (inp.repeat('menuDown')) { TITLE.menu = (TITLE.menu + 1) % items.length; sfx('select'); UI.keyNav = true; }
-    const M = titleMenu(items.length);   // (two columns: left and right cross between them, as the pause menu's)
+    const M = titleMenu(items);   // (two columns: left and right cross between them, as the pause menu's)
     if (M.k < items.length && (inp.repeat('menuLeft') || inp.repeat('menuRight'))) { TITLE.menu = TITLE.menu >= M.k ? TITLE.menu - M.k : Math.min(items.length - 1, TITLE.menu + M.k); sfx('select'); UI.keyNav = true; }
     if (inp.pressed('confirm') || inp.pressed('start')) { inp.consumeAll(); sfx('confirm'); items[clamp(TITLE.menu, 0, items.length - 1)][1](); }
     if (Math.random() < dt * 8) { const b = rnd.pick(ED.L.torches); P.add({ kind: 'ember', x: b.x + (Math.random() - .5) * 6, y: b.y + (Math.random() - .5) * 6, z: 14, vx: (Math.random() - .5) * 14, vy: (Math.random() - .5) * 14, vz: 20 + Math.random() * 40, max: 1.2, color: '#ff8a3a' }); }
@@ -292,10 +334,10 @@ const titleScene = {
     L.add(L0.w * 8, L0.h * 8, 3, 78, .55 + .12 * Math.sin(game.time * 1.7), { color: '#4fe0cc', shadow: true });
     r.overlay(g => {
       const W = r.W, H = r.H, cx = W / 2, a = clamp(TITLE.t / 1.2, 0, 1), F = UI.frame, top = F.t, Hb = H - F.b;   // clear of a phone's status bar and home bar
-      px.blend(g, .55 * a, 'normal', () => { for (let y = 0; y < 64 + top; y++) px.rect(g, 0, y, W, 1, '#05040a'); });
-      E.font.title(g, 'EMBERDEEP' /* not words: the game's name, shown alone */, cx, top + (H < 260 ? 5 : 14), { scale: H < 260 ? 3 : 4, colors: ['#fff6c8', '#ffd36a', '#ff8a3a', '#b83a1a'], depth: 3, align: 'center' });
-      E.font.text(g, CAPS(characterOf(h).name) + '  •  ' + characterOf(h).title, cx, top + (H < 260 ? 34 : 50), characterOf(h).color, UI_tf({ align: 'center', shadow: '#05040a', outline: false }));   // (the normal font on a TV)
-      const items = titleItems(), M = titleMenu(items.length), bw = M.bw;   // laid out up from the key legend, so every item shows
+      const items = titleItems(), M = titleMenu(items), bw = M.bw, hd = M.hd;   // laid out up from the key legend, so every item shows (the head as the menu keeps clear of it)
+      px.blend(g, .55 * a, 'normal', () => { for (let y = 0; y < Math.max(64 + top, hd.foot + 3); y++) px.rect(g, 0, y, W, 1, '#05040a'); });   // (the dark band behind the head, as deep as it is)
+      E.font.title(g, hd.logo, cx, hd.ly, { scale: hd.sc, colors: ['#fff6c8', '#ffd36a', '#ff8a3a', '#b83a1a'], depth: 3, align: 'center' });
+      E.font.text(g, hd.sub, cx, hd.sy, characterOf(h).color, hd.sf);
       items.forEach(([label, fn], i) => { if (button(g, cx + M.dx(i), M.top(i), bw, M.rowH, label, () => { TITLE.menu = i; FS.auto(); fn(); }, { focus: TITLE.menu === i }) && !UI.keyNav) TITLE.menu = i; });   // (the mouse moves the one highlight; keys and a pad go on from it)
       const h2 = ED.titleHero; if (characterSave()) E.font.text(g, CAPS(TX('title.save.level', { level: NUM(h2.level) }) + '  •  ' + TX('title.save.deepest', { depth: NUM(h2.maxDepth) })), cx, M.base + 1, '#c8c0d8', UI_tf({ align: 'center', outline: '#05040a' }));
       const lb = legendRows()[2]; px.blend(g, .7, 'normal', () => px.rect(g, 0, Hb - lb, W, lb + F.b, '#05040a'));   // (the band: taller on a TV, its rows in the normal font)
