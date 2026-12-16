@@ -124,9 +124,9 @@ function QTR_doorway(id, L0, dx, yW) {
   const K = TOWN.kit;
   return { kind: 'doorway', x: dx, y: yW, r: 0, keep: true,
     update() {
-      const h = ED.hero; if (!h || !h.alive || L0.leaving || ED.L !== L0) return;
+      const h = ED.hero; if (!h || !h.alive || L0.leaving || ED.L !== L0) return;   // (player 1 walks out, as he takes the stairs, until Part H-1b: D186)
       if (Math.abs(h.x - dx) > 13 || h.y < yW - 8) return;   // (not at the door)
-      const inp = h.bot ? h.bot.input : game.input, mv = inp.move(), md = inp.worldMove || game.view.screenDirToGround(mv[0], mv[1]), ml = Math.hypot(md[0], md[1]);
+      const inp = heroInput(h), mv = inp.move(), md = inp.worldMove || game.view.screenDirToGround(mv[0], mv[1]), ml = Math.hypot(md[0], md[1]);
       if (h.y > yW + 1 || (ml > .3 && md[1] / ml > .35)) QTR_leave(id);
     },
     draw(r) {
@@ -467,7 +467,7 @@ function QTR_plinth(r, g, X) {
 /** is he near enough an exhibit to read its plaque: within reach of it, no panel open, and no townsperson nearer him
  *  (whose name then shows, as USE would talk to them) */
 const QTR_near = X => {
-  const h = ED.hero; if (!h || UI.modal) return false;
+  const h = nearestHero(X.ux, X.uy); if (!h || UI.modal) return false;
   const d = Math.hypot(h.x - X.ux, h.y - X.uy); if (d >= 26) return false;
   return !(ED.L.npcs || []).some(n => n.near && Math.hypot(h.x - n.x, h.y - n.y) < d);
 };
@@ -902,7 +902,7 @@ queueMicrotask(() => UI.def('exhibit', { title: null,
     Y.B.forEach((b, i) => { const [bx, by, bw] = Y.pos[i]; if (by + Y.rh > h - 2) return; const over = button(g, x + bx, y + by, bw, Y.rh, b.label, b.go, { focus: UI.keyNav && UI.focus === i, color: b.primary ? '#6a4418' : undefined, active: b.primary }); if (over && !UI.keyNav) UI.focus = i; });
   },
   update() {
-    const X = QTR_PANEL.X; if (!X) return; const B = QTR_buttons(X), n = B.length, inp = game.input;
+    const X = QTR_PANEL.X; if (!X) return; const B = QTR_buttons(X), n = B.length, inp = UI_in();
     if (inp.repeat('menuLeft') || inp.repeat('menuRight')) { UI.focus = (UI.focus + (inp.repeat('menuLeft') ? n - 1 : 1)) % n; UI.keyNav = true; sfx('select', { vol: .4 }); }
     menuKeys(n, i => B[i].go());
   } }));
@@ -956,8 +956,8 @@ function QTR_arch(L0, add, A, o) {
   L0.uses.push({ x, y: y0 + 2, r: 12, label: '{key:interact} ' + QW('use.enter_annex', null, 'Enter the annex'), verb: QW('verb.enter', null, 'Enter'), use: () => QTR_through(L0) });
   add({ kind: 'arch', x, y: y0 - 1, r: 0, keep: true,
     update() {
-      const h = ED.hero; if (!h || !h.alive || L0.leaving || ED.L !== L0 || Math.abs(h.x - x) > 7 || h.y > y0 + 8) return;
-      const inp = h.bot ? h.bot.input : game.input, mv = inp.move(), md = inp.worldMove || game.view.screenDirToGround(mv[0], mv[1]), ml = Math.hypot(md[0], md[1]);
+      const h = ED.hero; if (!h || !h.alive || L0.leaving || ED.L !== L0 || Math.abs(h.x - x) > 7 || h.y > y0 + 8) return;   // (player 1's, until Part H-1b)
+      const inp = heroInput(h), mv = inp.move(), md = inp.worldMove || game.view.screenDirToGround(mv[0], mv[1]), ml = Math.hypot(md[0], md[1]);
       if (h.y < y0 - 2 || (ml > .3 && md[1] / ml < -.35)) QTR_through(L0);
     },
     draw(r) {
@@ -1068,7 +1068,7 @@ queueMicrotask(() => UI.def('copybox', { dom: true, captureKeys: true,
     QTR_BOX.ta.focus({ preventScroll: true }); QTR_BOX.ta.setSelectionRange(0, d.text.length);
   },
   close() { if (QTR_BOX.el && QTR_BOX.el.open) QTR_BOX.el.close(); },
-  update() { const inp = game.input; if (inp.pressed('cancel')) { inp.consumeAll(); UI.close('copybox'); } } }));
+  update() { const inp = UI_in(); if (inp.pressed('cancel')) { inp.consumeAll(); UI.close('copybox'); } } }));
 
 /* ---------- the inbox (the Board's panel): the notes to check in the list's order, as many to a page as fit, the
  * untried bright and first focused, a tried one dimmed with its tick; a row opens its note's panel over it; the pages
@@ -1099,7 +1099,7 @@ queueMicrotask(() => UI.def('inbox', { title: CAPS(QW('inbox.title', null, 'Noti
     items.forEach(([l, d], k) => { const off = d && (QTR_INBOX.page + d < 0 || QTR_INBOX.page + d >= Y.pages); button(g, x + 12 + k * (bw + 6), by, bw, Y.rh, l, () => { if (!d) UI.close('inbox'); else QTR_turn(d); }, { disabled: off, focus: UI.keyNav && UI.focus === rows.length + k }); });
   },
   update() {
-    const inp = game.input, N = QTR_workshop().notes, W = game.W, H = game.H, P0 = UI.panels.inbox, Y = QTR_inboxLay(P0.w(W, H), P0.h(W, H));
+    const inp = UI_in(), N = QTR_workshop().notes, W = game.W, H = game.H, P0 = UI.panels.inbox, Y = QTR_inboxLay(P0.w(W, H), P0.h(W, H));
     const rows = N.slice(QTR_INBOX.page * Y.per, QTR_INBOX.page * Y.per + Y.per), n = rows.length + 3;
     if (inp.repeat('menuLeft')) QTR_turn(-1); if (inp.repeat('menuRight')) QTR_turn(1);
     const pg = pageStep(); if (pg) QTR_turn(pg);

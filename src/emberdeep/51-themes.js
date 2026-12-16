@@ -399,7 +399,7 @@ function WLD_deco(L0, kind, x, y, o = {}) {
   return t;
 }
 /** is a decoration near enough to the hero to be seen (and so worth its particles)? */
-const WLD_awake = t => { const h = ED.hero; return !h || (Math.abs(t.x - h.x) < 340 && Math.abs(t.y - h.y) < 300); };
+const WLD_awake = t => { const h = nearestHero(t.x, t.y); return !h || (Math.abs(t.x - h.x) < 340 && Math.abs(t.y - h.y) < 300); };
 /** tones of a colour, hue-shifted for the level */
 const WLD_tn = (L0, c) => E.tones(WLD_c(L0, c));
 /** every room, plus the open spaces that are not rooms (an arena's antechamber) */
@@ -470,7 +470,7 @@ function WLD_mood(th) { const d = th.dark || WLD_DARK0; if (L.dark[0] !== d[0] |
 BUS.on('levelEnd', () => { L.dark = WLD_DARK0.slice(); L.refresh(); L.tint = undefined; }, 'global');
 /** drifting motes near the hero: rate per second, mk(x, y) returns the particle */
 function WLD_motes(dt, rate, mk, spread = 300) {
-  const h = ED.hero; if (!h) return;
+  const h = ambientHero(); if (!h) return;
   for (let n = rate * dt; n > 0; n--) { if (n < 1 && Math.random() > n) break; P.add(mk(h.x + (Math.random() - .5) * spread, h.y + (Math.random() - .5) * spread)); }
 }
 
@@ -1334,7 +1334,7 @@ def('themes', 'clockwork', { name: TX('theme.clockwork.name'), nouns: [TX('theme
   ambience(L0, dt) {
     WLD_mood(this);
     WLD_motes(dt, 4, (x, y) => ({ kind: 'dust', x, y, z: 10 + Math.random() * 40, vx: 2, vy: 1, vz: 3, max: 3, size: 1, color: '#c8c0b0' }));
-    if (Math.random() < dt * .8) { const h = ED.hero; if (h) P.sparks(h.x + (Math.random() - .5) * 240, h.y + (Math.random() - .5) * 240, 30 + Math.random() * 20, 3, null, { color: '#ffd070' }); }
+    if (Math.random() < dt * .8) { const h = ambientHero(); if (h) P.sparks(h.x + (Math.random() - .5) * 240, h.y + (Math.random() - .5) * 240, 30 + Math.random() * 20, 3, null, { color: '#ffd070' }); }
   }
 });
 

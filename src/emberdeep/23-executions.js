@@ -15,7 +15,7 @@
  * every one it can, so the title's demo shows them off. Private names start with EXE_. Its words are lines
  * (23-executions.lines.json: execution.*, and its two tips' tip.silent.* and tip.finish.*; DESIGN.md, Words).
  * ============================================================================= */
-const EXE = { range: { finish: 40, silent: 22 }, noise: { finish: 110, silent: 40 }, cur: null, told: {} };
+const EXE = { range: { finish: 40, silent: 22 }, noise: { finish: 110, silent: 40 }, told: {} };   // (the one E would take now is each hero's own: h.exeCur)
 /** what E would do to monster m now: 'silent' (a takedown from behind), 'finish' (an execution) or null */
 function exeKind(h, m) {
   if (!m.alive || m.spawnT > 0 || m.exeBy || m.boss || m.arch.bossBody || m.canFly || m.air || (m.z || 0) > 2 || m.st.freeze || !(m.rig instanceof E.Humanoid)) return null;
@@ -81,7 +81,7 @@ function EXE_strike(h, m, kind) {
   game.freeze(.04); shake(kind === 'finish' ? 4 : 2); slowMo(.4, .22, 'execute');   // (hit stop runs on the slowed clock: keep it short)
   P.impact(m.x, m.y, z, 7, '#ffe6a0'); P.sparks(m.x, m.y, z, 10, angTo(h, m), { color: '#ffd36a' }); if (el !== 'phys') elBurst(m.x, m.y, z, el, 8);
   sfx(kind === 'finish' ? 'slash2' : 'slash', { vol: .8, pitch: kind === 'silent' ? .8 : 1 }); sfx('thud', { vol: .5 });
-  game.input.rumble(kind === 'finish' ? .8 : .45, .18);
+  const K = heroKeys(h); if (K) K.rumble(kind === 'finish' ? .8 : .45, .18);   // (his player's pad: a seat's autopilot has none)
 }
 function EXE_fell(h, m, kind) {
   if (m.alive) { killUnit(m, { src: h, amount: m.hp, el: (h.look && h.look.el) || 'phys', tags: ['execute', 'melee'] }); m.rig.dieT = 1; }   // it lies where the action dropped it: the corpse's topple starts at its end
@@ -94,19 +94,25 @@ function EXE_fell(h, m, kind) {
 
 /* ---------- each step: the prompt, the key, the autopilot, the flicker ---------- */
 BUS.on('step', () => {
-  const h = ED.hero; EXE.cur = null;
-  if (!h || ED.mode === 'title' || ED.mode === 'gallery' || UI.modal) return;
+  const H = ED.heroes; for (const h of H) h.exeCur = null;
+  if (!H.length || ED.mode === 'title' || ED.mode === 'gallery' || UI.modal) return;
   for (const m of ED.foes) if (m.reelT > game.time && m.alive && !m.exeBy && Math.floor(game.time * 8) % 2) m.rimT = Math.max(m.rimT || 0, 1 / 60);   // the outline flickers (a glory-kill flash)
-  const t = EXE.cur = exeTarget(h); if (!t) return;
-  if (h.bot && !h.bot.manual) { exeStart(h, t.m, t.kind); EXE.cur = null; return; }   // the autopilot takes every one it can
+  for (const h of H) EXE_step(h);
+});
+/** each hero's own: the one E would take, its prompt, his key (or his autopilot) */
+function EXE_step(h) {
+  const t = h.exeCur = exeTarget(h); if (!t) return;
+  if (h.bot && !h.bot.manual) { exeStart(h, t.m, t.kind); h.exeCur = null; return; }   // the autopilot takes every one it can
   const silent = t.kind === 'silent', named = t.m.elite === 2;   // (a rare elite's name is its own: no article before it)
   if (!EXE.told[t.kind]) { EXE.told[t.kind] = true; tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }
-  UI.prompt = '{key:interact} ' + TX(silent ? (named ? 'execution.prompt.silent_named' : 'execution.prompt.silent') : named ? 'execution.prompt.finish_named' : 'execution.prompt.finish', { monster: t.m.name });
-  UI.promptVerb = TX(silent ? 'execution.verb.silent' : 'execution.verb.finish');   // (the touch Use button says it)
-  const inp = game.input;
-  if (inp.pressed('interact')) { inp.consume('interact'); exeStart(h, t.m, t.kind); EXE.cur = null; }
-});
+  heroPrompt(h, '{key:interact} ' + TX(silent ? (named ? 'execution.prompt.silent_named' : 'execution.prompt.silent') : named ? 'execution.prompt.finish_named' : 'execution.prompt.finish', { monster: t.m.name }),
+    TX(silent ? 'execution.verb.silent' : 'execution.verb.finish'), null);   // (the touch Use button says it; no promptFn: the press is handled here)
+  const inp = heroKeys(h);
+  if (inp && inp.pressed('interact')) { inp.consume('interact'); exeStart(h, t.m, t.kind); h.exeCur = null; }
+}
 BUS.on('draw', e => {
-  const t = EXE.cur; if (!t || !t.m.alive || t.m.exeBy || UI_bare()) return;   // (no marker under ?noui in a scene)
-  const m = t.m; e.r.marker(m.x, m.y, (m.z || 0) + (m.head || 28) * (m.scale || 1) + 4, { color: t.kind === 'silent' ? '#8fe3ff' : '#ff8a4a', offscreen: false });
+  for (const h of ED.heroes) {
+    const t = h.exeCur; if (!t || !t.m.alive || t.m.exeBy || UI_bare()) continue;   // (no marker under ?noui in a scene)
+    const m = t.m; e.r.marker(m.x, m.y, (m.z || 0) + (m.head || 28) * (m.scale || 1) + 4, { color: t.kind === 'silent' ? '#8fe3ff' : '#ff8a4a', offscreen: false });
+  }
 });

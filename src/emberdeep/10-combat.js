@@ -9,7 +9,7 @@
 const TEAMS_HIT = { hero: 'foe', foe: 'hero' };
 /** the units a team fights: the hero side hits monsters, monsters hit the hero and his allies */
 function enemiesOf(team) { return team === 'hero' ? ED.foes : heroSide(); }
-function heroSide() { const out = []; if (ED.hero && ED.hero.alive) out.push(ED.hero); for (const a of ED.allies) if (a.alive && a.targetable !== false) out.push(a); return out; }
+function heroSide() { const out = []; for (const h of ED.heroes) if (h.alive) out.push(h); for (const a of ED.allies) if (a.alive && a.targetable !== false) out.push(a); return out; }
 
 /* ---------- the crowd grid (rebuilt once per step) ---------- */
 const GRID = {
@@ -65,7 +65,7 @@ const HITSTOP = { debt: 0, t: 0, soft: .07, refill: .22, impT: -1, impN: 0, hard
   const glints0 = P.glints.bind(P);
   P.glints = (x, y, z, n = 5, color, spread) => {
     const H = HITSTOP; if (game.time !== H.glT) { H.glT = game.time; H.glN = 0; }
-    const h = ED.hero; let k = H.glN > 12 ? .35 : 1; if (h && d2(x, y, h.x, h.y) < 20 * 20) k *= .5;
+    const h = nearestHero(x, y); let k = H.glN > 12 ? .35 : 1; if (h && d2(x, y, h.x, h.y) < 20 * 20) k *= .5;
     const m = k < 1 ? Math.floor(n * k + Math.random()) : n; if (m <= 0) return; H.glN += m; glints0(x, y, z, m, color, spread);
   };
   P.impact = (x, y, z, size = 6, color) => {
@@ -93,7 +93,7 @@ function damageNumber(u, amt, crit, el) {
   const zk = clamp(1.5 / Math.max(.1, Math.abs(game.view.p(0, 0, 10)[1] - game.view.p(0, 0, 0)[1]) / 10), .6, 4);
   // never on his head: the hero's own numbers pop out beside his shoulder (alternating sides), and a monster's number
   // that would rise through him (a foe in his face) is pushed out to the far side of it, so he stays readable in a brawl
-  const H = ED.hero, sd = game.view.screenDirToGround(1, 0), sl = Math.hypot(sd[0], sd[1]) || 1;
+  const H = nearestHero(c.x, c.y), sd = game.view.screenDirToGround(1, 0), sl = Math.hypot(sd[0], sd[1]) || 1;
   let nx = c.x + (hero ? 0 : (Math.random() - .5) * 6), ny = c.y, z0 = c.z + row * 7 * zk;
   if (hero) { const side = (damageNumber.side = -(damageNumber.side || 1)) * 13; nx += sd[0] / sl * side; ny += sd[1] / sl * side; z0 = (u.z || 0) + (u.head || 20) * .6 + row * 7 * zk; }
   else if (H && H.alive && d2(nx, ny, H.x, H.y) < 18 * 18) { const dx = nx - H.x, dy = ny - H.y, d = Math.hypot(dx, dy); const ux = d > .5 ? dx / d : sd[0] / sl, uy = d > .5 ? dy / d : sd[1] / sl; nx = H.x + ux * 18; ny = H.y + uy * 18; }
@@ -216,7 +216,7 @@ FX.bolt = o => {
       else { elBurst(p.x, p.y, p.z, p.el, 4); end(); return false; }
     } else { p.x = nx; p.y = ny; }
     if (lk.trail !== false && Math.random() < dt * 30) trail();
-    if (p.team === 'foe' && !p.nearMiss && ED.hero && ED.hero.dodgeT > .1) { const h = ED.hero; if (d2(p.x, p.y, h.x, h.y) < (h.r + p.r + 14) ** 2 && Math.abs(p.z - (h.z || 0) - 8) < 20) { p.nearMiss = true; heroNearMiss(p.src, () => -1); } }   // a shot that flies past a roll
+    if (p.team === 'foe' && !p.nearMiss) for (const h of ED.heroes) if (h.dodgeT > .1 && d2(p.x, p.y, h.x, h.y) < (h.r + p.r + 14) ** 2 && Math.abs(p.z - (h.z || 0) - 8) < 20) { p.nearMiss = true; heroNearMissOf(h, p.src, () => -1); break; }   // a shot that flies past a roll (his, not another hero's)
     // hits: the first target it overlaps (all of them when piercing)
     let done = false;
     eachEnemy(p.team, p.x, p.y, p.r, u => {
@@ -340,7 +340,7 @@ FX.telegraph = o => {
 /** a hostile warning goes off: how far outside its shape the hero stands (a roll just then, even away from it, is a
  *  perfect dodge: heroNearMiss in 20-hero.js). The hero's own warnings (FX.strike / FX.meteor with team 'hero') don't count */
 function teleNearMiss(f) {
-  const h = ED.hero; if (!h || !(h.dodgeT > .1) || h.perfectT || f.team === 'hero' || (f.owner && f.owner.team === 'hero')) return;
+  if (f.team === 'hero' || (f.owner && f.owner.team === 'hero') || !ED.heroes.some(h => h.dodgeT > .1 && !h.perfectT)) return;   // (each rolling hero: heroNearMiss)
   heroNearMiss(f.owner || f.src, (x, y) => {
     const dx = x - f.x, dy = y - f.y, d = Math.hypot(dx, dy);
     if (f.shape === 'circle') return d - f.r;

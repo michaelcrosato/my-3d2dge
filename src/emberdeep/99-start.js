@@ -45,7 +45,11 @@ game.debug = {
 /* a handle for tools, tests and the curious: window.__ed */
 window.__ed = { TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR, CHARACTERS, CodexRig, charRig, checkRig, CHAR_STATES, CHAR_VIEWS, LOT_dollRig, characterSaveKey, characterOf, selectCharacter, useSlot, skillCtx, skillRank, startGame, loadHeroOrNew, dressHero, reviveHero, game, ED, REG, UI, DIFF, OPT, CONTROL, DEV, actionLabel, applyControls, devTravel, devStep, devSpawn, menuGo, chooseView, resetCamera, applyPixels, BUS, FX, SLOW, slowMo, levelCardInfo, comboAt, spawnMonster, spawnPack, spawnBoss, makeItem, equip, recipe, buildLevel, descend, goTown, TOWN, saveGame, newHero, computeStats, gainXp, dealDamage, heroHit, RNG, GAL, galItems, galOpen, galReset, talk, bot: on => botOn(ED.hero, on !== false), botRun, BOT_RUN,
   HUB, hub: { fingerprint: hubFingerprint, frame: hubFrame, score: hubScore, stats: hubStats, seeded: hubSeeded, ghosts: hubGhostList, ghostStats: hubGhostStats, marks: hubMarks, momentGoal },
-  SCN, ATT, sceneStart, attractNext, SCN_fingerprint, ovrSlot, BOSS_SCARS, SAVE_KEYS, PROVE, botWalkable, MOV };
+  SCN, ATT, sceneStart, attractNext, SCN_fingerprint, ovrSlot, BOSS_SCARS, SAVE_KEYS, PROVE, botWalkable, MOV,
+  // several heroes in one world (19-heroes.js; tools/ed-party-sim.mjs): bot seats for the tests, the helpers they check
+  party: { PTY, AI, blast, add: o => PTY_botSeat(o), remove: k => PTY_unseat(ED.heroes[k]), kill: k => { const h = ED.heroes[k]; if (h && h.alive) killUnit(h, { src: null, amount: h.hp, el: 'phys', tags: ['test'] }); return !!h; },
+    go: depth => descend(depth), end: () => PTY_end(), list: () => ED.heroes.map((h, k) => ({ seat: k, character: h.character, bot: !!h.bot, alive: !!h.alive, dead: !!h.dead, hp: Math.round(h.hp), maxHp: Math.round(h.maxHp), level: h.level, x: Math.round(h.x), y: Math.round(h.y), kills: h.kills || 0, gold: h.gold, bag: h.bag.length })),
+    target: m => AI.target(m), mark: m => AI.mark(m), standing, nearestHero, heroInput, heroKeys, isHero, heroOf, promptOf, UI_hero, UI_in, stats: PTY.stats } };
 /* the attract mode's clips (attr-10s-v3: a filming tool calls them one at a time): every scene with a clip, in the
    registry's order (91-reel.js), and play(name), which starts one from its first frame whatever is on screen and resolves
    when it ends (91-attract.js attractPlay). The page's source names window.attract, as the tool looks for */

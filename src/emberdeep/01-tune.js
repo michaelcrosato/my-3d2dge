@@ -139,7 +139,7 @@ function tuneSet(id, v) {
 }
 /** the knobs read outside a single line: hero stats are recomputed, the clock retimed, monster swings re-measured */
 function tuneApply(id) {
-  if (ED.hero && ED.hero.stats) computeStats(ED.hero);
+  for (const h of ED.heroes) if (h.stats) computeStats(h);
   if (!SLOW.live) { SLOW.base = (SLOW.raw === undefined ? 1 : SLOW.raw) * TUNE.gameSpeed; game.timeScale = SLOW.base; }
   if (id === 'windUp' || id === undefined) for (const k in REG.archetypes) REG.archetypes[k]._measured = false;   // (wind-ups are measured once per archetype)
 }

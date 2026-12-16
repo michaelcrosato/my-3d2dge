@@ -148,7 +148,7 @@ function MKA_abyss(L0, r) {
 function MKA_pitStep(L0, dt) {
   if ((L0._mkaScan = (L0._mkaScan || 0) - dt) <= 0) { L0._mkaScan = .5; MKA_prepPits(L0); }
   if (!L0.mkaPit) return;
-  const h = ED.hero;
+  const h = ambientHero();
   if (h && MKA_under(L0) && MKA.motes.length < 40 && Math.random() < dt * 24) {
     const cx = Math.floor(h.x / 16) + ((Math.random() * 25) | 0) - 12, cy = Math.floor(h.y / 16) + ((Math.random() * 19) | 0) - 9;
     if (MKA_pit(L0, cx, cy)) { const em = Math.random() < .35; MKA.motes.push({ x: (cx + Math.random()) * 16, y: (cy + Math.random()) * 16, z: -92 + Math.random() * 50, vz: 5 + Math.random() * 14, vx: (Math.random() - .5) * 6, t: 0, max: 2.5 + Math.random() * 2.5, ember: em, c: em ? (Math.random() < .5 ? '#ff8a3a' : '#ffb85c') : '#7a7092', s: Math.random() < .25 ? 2 : 1 }); }
@@ -229,8 +229,8 @@ function MKA_drawFall(r, m, queued) {
 BUS.on('step', e => { const L0 = e.L; if (L0 && L0.map && L0.map.floorTags && (ED.mode === 'level' || ED.mode === 'proving')) MKA_pitStep(L0, e.dt); }, 'global');
 BUS.on('draw', e => {
   const L0 = e.L, r = e.r; if (!L0 || !L0.mkaPit) return;
-  const h = ED.hero; let n = 0;   // embers far below: a faint warm glow in the widest dark
-  if (h && L0.mkaGlows && MKA_under(L0)) for (const q of L0.mkaGlows) { if (n > 4 || Math.abs(q.x - h.x) > 220 || Math.abs(q.y - h.y) > 180) continue; n++; L.add(q.x, q.y, 0, 44, .22 + .08 * Math.sin(game.time * 1.7 + q.ph), { color: '#ff6a2a' }); }
+  for (const h of viewHeroes(r)) { let n = 0;   // embers far below: a faint warm glow in the widest dark (round each hero the view shows)
+  if (h && L0.mkaGlows && MKA_under(L0)) for (const q of L0.mkaGlows) { if (n > 4 || Math.abs(q.x - h.x) > 220 || Math.abs(q.y - h.y) > 180) continue; n++; L.add(q.x, q.y, 0, 44, .22 + .08 * Math.sin(game.time * 1.7 + q.ph), { color: '#ff6a2a' }); } }
   for (const m of MKA.falls) {   // custom-drawn bodies, and every faller over a painted void, fall in the normal pass
     if (m.arch.draw && m.falling) m.arch.draw(m, r, clamp((1 - m.falling.t / m.falling.dur) * 3, 0, 1));
     else if (!MKA_under(L0)) MKA_drawFall(r, m, true);
@@ -250,7 +250,7 @@ BUS.on('levelStart', e => {
   if (k) { L0.map.floors = {}; if (L0.flow) L0.flow.tx = -1; notify('TEST MIX: ' + L0.mechs.join(' + ').toUpperCase(), '#8fe3ff', 3); }   // (not words: a developer's test notice, its mechanics' ids)
   MKA_prepPits(L0);
 }, 'global');
-BUS.on('levelEnd', () => { const h = ED.hero; if (h) MKA_wardLook(h, false); }, 'global');
+BUS.on('levelEnd', () => { for (const h of ED.heroes) MKA_wardLook(h, false); }, 'global');
 
 /* =============================================================================
  * WARDS (depth 2): rune circles in the rooms. Standing inside empowers the hero (damage, attack and cast speed, ember),
@@ -288,23 +288,28 @@ def('mechanics', 'wards', { name: TX('mech.wards.name'), title: TX('mech.wards.t
   start(L0) {
     // a foe that dies in a lit circle gives up its spark: it flies to the hero as ember
     BUS.on('kill', e => {
-      const m = e.tgt, h = ED.hero; if (m.team !== 'foe' || !h || !h.alive) return;
-      const w = (L0.mkaWards || []).find(q => q.on > .5 && Math.hypot(q.x - m.x, q.y - m.y) < q.r + 3); if (w) MKA_soul(m.x, m.y, (m.head || 20) * .5 * (m.scale || 1));
+      const m = e.tgt, h = nearestHero(m.x, m.y); if (m.team !== 'foe' || !h || !h.alive) return;
+      const w = (L0.mkaWards || []).find(q => q.on > .5 && Math.hypot(q.x - m.x, q.y - m.y) < q.r + 3); if (w) MKA_soul(m.x, m.y, (m.head || 20) * .5 * (m.scale || 1), h);
     }, 'level');
   },
   update(L0, dt) {
-    const h = ED.hero, W0 = L0.mkaWards; if (!h || !W0) return;
-    let mine = null;
+    const W0 = L0.mkaWards; if (!ED.heroes.length || !W0) return;
+    const inW = (h, w) => h.alive && !h.dead && Math.hypot(h.x - w.x, h.y - w.y) < w.r;
     for (const w of W0) {
-      const inside = h.alive && !h.dead && Math.hypot(h.x - w.x, h.y - w.y) < w.r;
+      const inside = ED.heroes.some(h => inW(h, w));   // (any hero in it lights it)
       w.on = approach(w.on, inside ? 1 : 0, dt * (inside ? 5 : 2)); w.rot += dt * (.25 + 1.4 * w.on);
       w.n = 0;
       eachEnemy('hero', w.x, w.y, w.r - 3, m => {   // foes in the circle: bound (slowed) and exposed
         if (!m.st.vuln || m.st.vuln.t < .3) m.st.vuln = { t: .3 };
         m.speedK = (m.speedK === undefined ? 1 : m.speedK) * .75; m._mkaW = game.time; w.n++;
       });
-      if (inside) mine = w;
     }
+    for (const h of ED.heroes) MKA_wardBuff(L0, h, W0.reduce((m, w) => inW(h, w) ? w : m, null), dt);   // (each hero inside one: its last, as it always was)
+  },
+  draw(L0, r) { MKA_wardsDraw(L0, r); }
+});
+/** a ward's gift to a hero standing in it (mine: the circle, null outside every one) */
+function MKA_wardBuff(L0, h, mine, dt) {
     const b = h.buffs.find(q => q.id === 'mka-ward');
     if (mine) {
       const n = Math.min(8, mine.n), stats = { incDmg: 30 + 6 * n, atkSpeed: 25, castSpeed: 25, emberRegen: 10 };
@@ -316,18 +321,17 @@ def('mechanics', 'wards', { name: TX('mech.wards.name'), title: TX('mech.wards.t
       MKA_wardLook(h, true);
       if (Math.random() < dt * 14) P.add({ kind: 'ember', x: h.x + (Math.random() - .5) * 10, y: h.y + (Math.random() - .5) * 10, z: 1, vz: 22 + Math.random() * 16, drag: .5, max: .7, color: MKA_WC.base });
     } else if (!b) MKA_wardLook(h, false);
-  },
-  draw(L0, r) {
-    const h = ED.hero; if (!h) return;
+}
+function MKA_wardsDraw(L0, r) {
+    if (!ED.heroes.length) return;
     // foes bound in a circle: a teal brand under their feet
     for (const m of ED.foes) if (m.alive && game.time - (m._mkaW || -9) < .05 && r.visible(m.x, m.y, 0)) r.decal(g => { r.groundRing(m.x, m.y, m.r * (m.scale || 1) + 2.5, MKA_WC.base, .75); r.groundRing(m.x, m.y, m.r * (m.scale || 1) + 1, MKA_WC.sh, .5); }, { emissive: .7 });
     // the empowered hero: runes circle him, his eyes and his blade burn teal
-    if (h._mkaWard && h.alive) {
+    for (const h of ED.heroes) if (h._mkaWard && h.alive) {
       for (let i = 0; i < 3; i++) { const a = game.time * 2.4 + i * TAU / 3, x = h.x + Math.cos(a) * 10, y = h.y + Math.sin(a) * 10, z = 13 + Math.sin(game.time * 3 + i * 2) * 3; r.sprite(x, y, z, MKA_RUNE_SPR[i], { anchor: 'center', glow: 1 }); }
       L.add(h.x, h.y, 12, 64, .7, { color: MKA_WC.base });
     }
-  }
-});
+}
 /** the empowered look: the hero's blade leaves teal trails and his eyes glow while he stands in a circle */
 function MKA_wardLook(h, on) {
   if (on) { if (!h._mkaWard) h._mkaWard = { rig: h.rig, eye: h.rig.o.eyeGlow }; if (h._mkaWard.rig !== h.rig) h._mkaWard = { rig: h.rig, eye: h.rig.o.eyeGlow }; h.smear = MKA_WARD_SMEAR; h.rig.o.eyeGlow = MKA_WC.lt; return; }
@@ -382,8 +386,8 @@ function MKA_wardDraw(w, r) {
   L.add(w.x, w.y, 8, 66 + 30 * on, .5 + .2 * pul + .5 * on, { color: C.base });
 }
 /** a spark from a foe slain in a lit circle: it arcs to the hero and becomes ember */
-function MKA_soul(x, y, z) {
-  const h = ED.hero, sa = Math.random() * TAU;
+function MKA_soul(x, y, z, h) {   // (h: the hero it flies to)
+  const sa = Math.random() * TAU;
   FX.visual(.5, (r, u) => {
     const k = u * u, bx = lerp(x, h.x, k) + Math.cos(sa) * Math.sin(u * Math.PI) * 14, by = lerp(y, h.y, k) + Math.sin(sa) * Math.sin(u * Math.PI) * 14, bz = lerp(z, 16, k) + Math.sin(u * Math.PI) * 16;
     r.queue(bx, by, bz, g => { const [X, Y] = r.w(bx, by, bz), zm = r.view.zoom || 1; px.glow(g, 1); r.glowDisc(g, X, Y, 5 * zm, MKA_WC.base, .5); px.disc(g, X, Y, 1.5 * zm, MKA_WC.lt); px.dot(g, X, Y, '#ffffff'); }, { emissive: true });
@@ -484,12 +488,11 @@ def('mechanics', 'chasm', { name: TX('mech.chasm.name'), title: TX('mech.chasm.t
   },
   update(L0, dt) {
     MKA_fallCheck(L0); MKA_fallStep(L0, dt);
-    const h = ED.hero;
-    if (h && L0.mkaLeaps && !L0._mkaLeapTold) for (const q of L0.mkaLeaps) if (Math.hypot(h.x - q.mx, h.y - q.my) < 40) { L0._mkaLeapTold = true; notify(CAPS(TX('mech.chasm.leap')), '#bff6ff', 3.5); break; }
+    if (ED.heroes.length && L0.mkaLeaps && !L0._mkaLeapTold) for (const q of L0.mkaLeaps) if ((h => Math.hypot(h.x - q.mx, h.y - q.my))(nearestHero(q.mx, q.my)) < 40) { L0._mkaLeapTold = true; notify(CAPS(TX('mech.chasm.leap')), '#bff6ff', 3.5); break; }
   },
   draw(L0, r) {
-    const h = ED.hero; if (!h || !L0.mkaLeaps) return;
-    for (const q of L0.mkaLeaps) {   // leap hints near the hero: marching chevrons at both lips, a dotted arc over the gap
+    if (!L0.mkaLeaps) return;
+    for (const h of viewHeroes(r)) if (h) for (const q of L0.mkaLeaps) {   // leap hints near each hero the view shows: marching chevrons at both lips, a dotted arc over the gap
       const d = Math.hypot(h.x - q.mx, h.y - q.my); if (d > 76) continue;
       const a = clamp((76 - d) / 28, 0, 1), fromA = Math.hypot(h.x - q.ax, h.y - q.ay) < Math.hypot(h.x - q.bx, h.y - q.by);
       const sx = fromA ? q.ax : q.bx, sy = fromA ? q.ay : q.by, ex = fromA ? q.bx : q.ax, ey = fromA ? q.by : q.ay, ang = Math.atan2(ey - sy, ex - sx), ca = Math.cos(ang), sa = Math.sin(ang), gap = Math.hypot(ex - sx, ey - sy), t = game.time;
@@ -582,11 +585,11 @@ def('mechanics', 'gale', { name: TX('mech.gale.name'), title: TX('mech.gale.titl
   },
   update(L0, dt) {
     const lanes = L0.mkaLanes; if (!lanes || !lanes.length) return;
-    const t = L0.t || 0, h = ED.hero, S = 58;   // full-gust drift in world units per second for a body of mass 1
+    const t = L0.t || 0, S = 58;   // full-gust drift in world units per second for a body of mass 1
     for (const ln of lanes) {
       const was = ln.gust; ln.gust = MKA_gust(t, ln.ph); ln.spin += dt * (3 + 24 * ln.gust);
       for (const s of ln.streaks) { s.u += (40 + 160 * ln.gust) * s.k * dt; if (s.u - s.l > ln.len) { s.u = -Math.random() * 30; s.o = Math.random() * 2 - 1; s.z = 3 + Math.random() * 21; } }
-      const near = h && Math.hypot(h.x - ln.x, h.y - ln.y) < 230;
+      const h = nearestHero(ln.x, ln.y), near = h && Math.hypot(h.x - ln.x, h.y - ln.y) < 230;   // (a hero near the vent)
       if (near && was < .6 && ln.gust >= .6) {   // a gust starts: the vent howls
         const v = clamp(1 - Math.hypot(h.x - ln.x, h.y - ln.y) / 230, .15, 1);
         sfx([{ wave: 'noise', freq: 420, to: 1300, dur: 1.5, vol: .07 * v, filter: 'bandpass', q: 5 }, { wave: 'sine', freq: 380, to: 470, dur: 1.3, vol: .025 * v, vib: [5, .07] }], { vary: .1 });
@@ -595,7 +598,7 @@ def('mechanics', 'gale', { name: TX('mech.gale.name'), title: TX('mech.gale.titl
       if (near && L0.mkaLeaves.length < 26 && Math.random() < dt * 1.6 * ln.gust) L0.mkaLeaves.push({ x: ln.x + ln.ax * (Math.random() - .5) * 20, y: ln.y + ln.ay * (Math.random() - .5) * 20, z: 5 + Math.random() * 12, vx: 0, vy: 0, ph: Math.random() * 9, t: 0, c: MKA_LEAF[(Math.random() * MKA_LEAF.length) | 0] });
     }
     const drift = (u, k) => { const w = MKA_wind(L0, u.x, u.y); if (!w) return; const f = S * k; u.drift = u.drift ? [u.drift[0] + w[0] * f, u.drift[1] + w[1] * f] : [w[0] * f, w[1] * f]; };
-    if (h && h.alive) drift(h, 1 / MKA_mass(h));
+    for (const h of ED.heroes) if (h.alive) drift(h, 1 / MKA_mass(h));
     for (const m of ED.foes) {
       if (!m.alive || m.spawnT > 0 || m.boss) continue;
       if (m.air || (m.z > 2 && !m.canFly)) { const w = MKA_wind(L0, m.x, m.y); if (w) { m.vx += w[0] * 160 * dt; m.vy += w[1] * 160 * dt; } continue; }   // in the air the wind carries the body itself
@@ -738,7 +741,7 @@ def('mechanics', 'ice', { name: TX('mech.ice.name'), title: TX('mech.ice.title')
     BUS.on('kill', e => { const m = e.tgt; if (m.team === 'foe' && !m.boss && !m.gone && game.time - (m._mkaFrz || -9) < .15) MKA_shatter(L0, m); }, 'level');
   },
   update(L0, dt) {
-    const h = ED.hero, map = L0.map;
+    const map = L0.map;
     for (const m of ED.foes) {
       if (!m.alive) continue;
       if (m.st.freeze) m._mkaFrz = game.time;
@@ -760,15 +763,15 @@ def('mechanics', 'ice', { name: TX('mech.ice.name'), title: TX('mech.ice.title')
     // frost breath: every living thing puffs a little cloud now and then (the undead do not breathe)
     const breathe = u => {
       if ((u._mkaBr = (u._mkaBr === undefined ? Math.random() * 2 : u._mkaBr) - dt) > 0) return;
-      u._mkaBr = 1.5 + Math.random() * 1.2 - (u === h && Math.hypot(h.vx, h.vy) > 40 ? .6 : 0);
+      u._mkaBr = 1.5 + Math.random() * 1.2 - (isHero(u) && Math.hypot(u.vx, u.vy) > 40 ? .6 : 0);
       let x, y, z; const f = u.facing || 0;
       if (u.rig) { const hd = u.rig.head(); x = hd[0] + Math.cos(f) * 2.4; y = hd[1] + Math.sin(f) * 2.4; z = hd[2] - 1.2 * (u.rig.o.size || 1); }
       else if (u.blob) { x = u.x + Math.cos(f) * 5; y = u.y + Math.sin(f) * 5; z = (u.z || 0) + 6 * (u.scale || 1); }
       else return;
       for (let k = 0; k < 3; k++) P.add({ kind: 'dust', x, y, z, vx: Math.cos(f) * (12 + k * 5) + (Math.random() - .5) * 4, vy: Math.sin(f) * (12 + k * 5) + (Math.random() - .5) * 4, vz: 3 + k, g: -3, drag: 2.4, max: .7 + k * .15, size: .8 + k * .25, color: '#eef6ff' });
     };
-    if (h && h.alive && !h.dead) breathe(h);
-    let n = 0; if (h) for (const m of ED.foes) { if (n > 18) break; if (!m.alive || m.spawnT > 0 || (m.arch.tags && m.arch.tags.includes('undead')) || m.arch.body === 'wisp' || Math.abs(m.x - h.x) > 200 || Math.abs(m.y - h.y) > 160) continue; n++; breathe(m); }
+    for (const h of ED.heroes) if (h.alive && !h.dead) breathe(h);
+    let n = 0; if (ED.heroes.length) for (const m of ED.foes) { if (n > 18) break; const h = nearestHero(m.x, m.y); if (!m.alive || m.spawnT > 0 || (m.arch.tags && m.arch.tags.includes('undead')) || m.arch.body === 'wisp' || Math.abs(m.x - h.x) > 200 || Math.abs(m.y - h.y) > 160) continue; n++; breathe(m); }
     // ice chunks skitter across the floor after a shatter
     const C = L0.mkaChunks || [];
     for (let i = C.length - 1; i >= 0; i--) {
@@ -779,7 +782,18 @@ def('mechanics', 'ice', { name: TX('mech.ice.name'), title: TX('mech.ice.title')
     }
   },
   draw(L0, r) {
-    const h = ED.hero; if (!h) return;
+    const V = viewHeroes(r); if (!V[0]) return;
+    for (const h of V) MKA_iceNear(L0, r, h);   // (glare, twinkles and reflections round each hero the view shows)
+    const zm = r.view.zoom || 1;
+    for (const c of L0.mkaChunks || []) {
+      if (!r.visible(c.x, c.y, 0, 10, 10, 10)) continue;
+      const a = clamp((c.max - c.t) * 2, 0, 1);
+      r.queue(c.x, c.y, 0, g => { const [X, Y] = r.w(c.x, c.y, .6), s = c.s * zm, q = c.rot; px.blend(g, a, 'normal', () => { px.poly(g, [[X + Math.cos(q) * s * 1.5, Y + Math.sin(q) * s * .8], [X + Math.cos(q + 2.1) * s, Y + Math.sin(q + 2.1) * s * .6 - s * .6], [X + Math.cos(q + 4.1) * s, Y + Math.sin(q + 4.1) * s * .6]], MKA_ICE.base); px.dot(g, X, Y - 1, '#ffffff'); }); });
+    }
+  }
+});
+/** the ice round hero h: glare sweeping across it, twinkles, and whoever stands on mirror ice shown beneath */
+function MKA_iceNear(L0, r, h) {
     const t = game.time, cx0 = Math.floor(h.x / 16), cy0 = Math.floor(h.y / 16), zm = r.view.zoom || 1, D0 = (t * 46) % 280, tw = [];
     // glare sweeping across the ice in parallel bands, and twinkles that come and go
     r.decal(g => {
@@ -804,29 +818,23 @@ def('mechanics', 'ice', { name: TX('mech.ice.name'), title: TX('mech.ice.title')
       if (h.alive || h.dead) refl(h);
       let n = 0; for (const m of ED.foes) { if (n >= 12) break; if (m.alive && m.spawnT <= 0 && Math.abs(m.x - h.x) < 180 && Math.abs(m.y - h.y) < 150) { n++; refl(m); } }
     }
-    for (const c of L0.mkaChunks || []) {
-      if (!r.visible(c.x, c.y, 0, 10, 10, 10)) continue;
-      const a = clamp((c.max - c.t) * 2, 0, 1);
-      r.queue(c.x, c.y, 0, g => { const [X, Y] = r.w(c.x, c.y, .6), s = c.s * zm, q = c.rot; px.blend(g, a, 'normal', () => { px.poly(g, [[X + Math.cos(q) * s * 1.5, Y + Math.sin(q) * s * .8], [X + Math.cos(q + 2.1) * s, Y + Math.sin(q + 2.1) * s * .6 - s * .6], [X + Math.cos(q + 4.1) * s, Y + Math.sin(q + 4.1) * s * .6]], MKA_ICE.base); px.dot(g, X, Y - 1, '#ffffff'); }); });
-    }
-  }
-});
+}
 /** a cluster of rime crystal: strike it and it bursts, freezing everything near; it grows back */
 function MKA_rime(x, y, R) {
   const shards = [];
   for (let i = 0; i < 5; i++) { const a = R() * TAU, d = i ? 2 + R() * 3.2 : 0; shards.push({ dx: Math.cos(a) * d, dy: Math.sin(a) * d, h: i ? 8 + R() * 8 : 19 + R() * 5, w: i ? 1.8 + R() * 1.1 : 3.3, lx: Math.cos(a) * (i ? 2.5 + R() * 3 : .4), ly: Math.sin(a) * (i ? 2.5 + R() * 3 : .4) }); }
   return { kind: 'rime', x, y, r: 6, solid: true, hittable: true, grow: 1, shards, flash: 0, mapColor: '#dff8ff',
-    onHit(hit) { if (this.grow < 1) return; this.grow = 0; this.hittable = false; this.solid = false; MKA_rimeBurst(this); },
+    onHit(hit) { if (this.grow < 1) return; this.grow = 0; this.hittable = false; this.solid = false; MKA_rimeBurst(this, hit.src); },
     update(dt) { this.flash -= dt; if (this.grow < 1 && (this.grow = Math.min(1, this.grow + dt / 18)) >= 1) { this.hittable = true; this.solid = true; P.glints(this.x, this.y, 12, 6, '#e8fbff', 12); sfx('chime', { vol: .2, pitch: 1.5 }); } },
     draw(r) { MKA_rimeDraw(this, r); } };
 }
-function MKA_rimeBurst(c) {
-  const h = ED.hero, x = c.x, y = c.y;
+function MKA_rimeBurst(c, by) {   // (by: what struck it: the hero behind it is credited, else player 1)
+  const h = heroOf(by) || ED.hero, x = c.x, y = c.y;
   sfx('freeze', { vol: 1 }); sfx('crack', { vol: .9 }); sfx('explode', { vol: .3, pitch: 1.8 }); game.freeze(.07); shake(4); game.flash('#bfefff', .12, .4);
   P.bits(x, y, 10, 28, ['#ffffff', '#dff8ff', '#9fdfff', '#5aa8d8']); P.glints(x, y, 12, 14, '#e8fbff', 30); P.ring(x, y, 4, 60, '#bfefff', .45); P.ring(x, y, 2, 36, '#ffffff', .3);
   eachEnemy('hero', x, y, 62, u => applyStatus(u, 'chill', u.boss ? 1 : 4, h));   // five stacks: frozen solid
   // (no knockback: the pack freezes where it stood, bunched, so that breaking one shatters the rest)
-  FX.nova({ team: 'hero', src: h, x, y, r0: 6, r1: 62, dur: .32, el: 'frost', color: '#bfefff', hit: MKA_hit(heroHitAmount(1.2), 'frost', { kb: 0, statusChance: 0, tags: ['aoe', 'mechanic'] }) });
+  FX.nova({ team: 'hero', src: h, x, y, r0: 6, r1: 62, dur: .32, el: 'frost', color: '#bfefff', hit: MKA_hit(heroHitAmount(1.2), 'frost', { src: h, kb: 0, statusChance: 0, tags: ['aoe', 'mechanic'] }) });
   FX.scorch(x, y, 24, '#a8d8f0', 7);
   MKA_chunks(ED.L, x, y, 10);
 }
@@ -964,18 +972,20 @@ function MKA_nestHit(n, hit) {
 }
 function MKA_nestBurst(n) {
   n.dead = true; n.hittable = false; n.deadT = 0; n.mapColor = null;
-  const x = n.x, y = n.y, d = n.depth, h = ED.hero;
+  const x = n.x, y = n.y, d = n.depth;
   sfx('explode', { vol: .55, pitch: 1.4 }); sfx({ wave: 'noise', freq: 900, to: 120, dur: .4, vol: .35, filter: 'lowpass' }); sfx('bloop', { vol: .5, pitch: .5 });
   game.freeze(.08); shake(5); game.flash('#ff6a7a', .1, .3);
   P.bits(x, y, 10, 44, MKA_GORE); P.ring(x, y, 4, 46, '#ff8a9a', .4); P.smoke(x, y, 6, 6, { size: 4, color: '#8a3a4a', dark: '#4a1a24', light: '#b86a78' }); FX.scorch(x, y, 24, '#3a0c18', 14);
   for (let i = 0; i < 10; i++) { const a = Math.random() * TAU, sp = 50 + Math.random() * 90; P.add({ kind: 'bit', x, y, z: 12, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 90 + Math.random() * 110, g: 420, bounce: .3, drag: .6, max: 1.4, size: 2, color: MKA_GORE[i % 3] }); }
   // a spray of loot and a chunk of experience
+  for (const h of lootHeroes()) {   // (for each hero)
   const gf = (h && h.stats.goldFind) || 0, mf = (h && h.stats.magicFind) || 0;
   for (let i = 0; i < 4; i++) dropLoot('gold', x, y, { n: Math.max(1, Math.round((4 + rnd() * 6) * SCALE.gold(d) * (1 + gf / 100) * DIFF.loot)) });
   dropLoot('item', x, y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d + 1, rnd, mf, .3) }) });
   if (rnd.chance(.45 * DIFF.loot)) dropLoot('item', x, y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d + 1, rnd, mf, .15) }) });
   if (h && rnd.chance(.35) && h.potions < h.maxPotions) dropLoot('potion', x, y);
   if (h && h.alive) { const xp = Math.round(50 * SCALE.foeXp(d)); gainXp(h, xp); P.text(x, y, 34, TX('mech.brood.xp', { xp: '+' + fmt(xp * (1 + (h.stats.xpGain || 0) / 100) * DIFF.xp) }), '#c8a0ff'); }
+  }
   for (const k of n.kids) if (k.alive) k.stunT = Math.max(k.stunT || 0, .9);   // its brood reels
   notify(CAPS(TX('mech.brood.burst')), '#ff8a9a', 1.6);
 }
@@ -986,12 +996,12 @@ function MKA_nestStep(L0, n, dt) {
   if (n.kids.some(k => !k.alive)) n.kids = n.kids.filter(k => k.alive);
   n.open = approach(n.open, n.birth > 0 ? 1 : 0, dt * (n.birth > 0 ? 3 : 4));
   if (n.birth > 0) { n.sqV += Math.sin(game.time * 45) * 60 * dt; if (Math.random() < dt * 20) P.add({ kind: 'bit', x: n.x, y: n.y, z: n.H, vx: (Math.random() - .5) * 30, vy: (Math.random() - .5) * 30, vz: 40, g: 300, max: .5, color: MKA_FLESH.hi }); if ((n.birth -= dt) <= 0) MKA_birth(L0, n); return; }
-  const h = ED.hero; if (!h || !h.alive || Math.hypot(h.x - n.x, h.y - n.y) > 170 || n.kids.length >= 4) return;
+  const h = nearestHero(n.x, n.y); if (!h || !h.alive || Math.hypot(h.x - n.x, h.y - n.y) > 170 || n.kids.length >= 4) return;
   let all = 0; for (const q of L0.mkaNests) all += q.kids.length; if (all >= 26) return;
   if ((n.cd -= dt * (1 + Math.min(1, (n.depth - 1) * .03))) <= 0) { n.cd = 2 + Math.random() * 1.2; n.birth = .55; sfx({ wave: 'sine', freq: 140, to: 90, dur: .5, vol: .18, vib: [9, .2] }); }
 }
 function MKA_birth(L0, n) {
-  const id = REG.archetypes.broodling ? 'broodling' : REG.archetypes.crawler ? 'crawler' : 'slime', h = ED.hero;
+  const id = REG.archetypes.broodling ? 'broodling' : REG.archetypes.crawler ? 'crawler' : 'slime', h = nearestHero(n.x, n.y);
   const a = (h ? Math.atan2(h.y - n.y, h.x - n.x) : 0) + (Math.random() - .5) * 1.4, x = n.x + Math.cos(a) * (n.r + 2), y = n.y + Math.sin(a) * (n.r + 2);
   const o = { instant: true, level: n.depth };
   if (id === 'slime') Object.assign(o, { scale: .7, pal: MKA_BROOD_SLIME, blob: { mouth: 'fangs', feet: true } });

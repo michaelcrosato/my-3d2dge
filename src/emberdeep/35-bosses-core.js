@@ -39,7 +39,7 @@ function wakeBoss(m, quiet) {
 /** its music starts once, however it woke (walked up to, struck, spawned awake) */
 function bossMusic(m) { if (m.woke) return; m.woke = true; A.music((m.bossDef && m.bossDef.music) || 'boss'); }
 def('ai', 'boss', { update(m, dt) {
-  const B = m.bossDef, h = ED.hero; if (!h || m.dormant) { if (m.dormant) { AI.move(m, [0, 0], dt); m.rigState = m.pat && m.pat.rig || m.rigState; } return; }   // asleep on its throne until the hero comes
+  const B = m.bossDef, h = AI.target(m); if (!h || m.dormant) { if (m.dormant) { AI.move(m, [0, 0], dt); m.rigState = m.pat && m.pat.rig || m.rigState; } return; }   // asleep on its throne until the hero comes
   bossMusic(m);
   if (m.introT > 0) { m.introT -= dt; AI.face(m, angTo(m, h), dt, 3); m.rigState = { pose: m.introT > .8 ? 'cheer' : null, expr: 'shout' }; if (m.introT > 1 && Math.random() < .2) shake(1); return; }
   // phases at health thresholds: a roar, a flash, new patterns
@@ -64,7 +64,7 @@ def('ai', 'boss', { update(m, dt) {
 } });
 /** defeats per depth at the hands of its (awake) boss this session: see spawnBoss; a win there clears them */
 const BOSS_SCARS = {};
-BUS.on('heroDie', () => { const b = ED.boss; if (b && b.alive && b.woke && !b.dormant && ED.mode === 'level') BOSS_SCARS[b.level] = (BOSS_SCARS[b.level] || 0) + 1; }, 'global');
+BUS.on('heroDie', e => { if (heroSeat(e && e.h)) return; const b = ED.boss; if (b && b.alive && b.woke && !b.dormant && ED.mode === 'level') BOSS_SCARS[b.level] = (BOSS_SCARS[b.level] || 0) + 1; }, 'global');
 BUS.on('kill', e => {
   const m = e.tgt; if (!m.boss) return;
   if (m.level) delete BOSS_SCARS[m.level];
@@ -79,7 +79,7 @@ BUS.on('kill', e => {
 /* ---------- core patterns: the vocabulary procedural bosses are built from ---------- */
 // slam: a crouch, a leap at the hero, a landing shockwave
 def('patterns', 'slam', { name: TX('pattern.slam.name'), role: 'close', range: [20, 140], start(b) {
-  const h = ED.hero, tx = h.x, ty = h.y, sx = b.x, sy = b.y, R = 34 * (b.scale || 1);
+  const h = AI.target(b), tx = h.x, ty = h.y, sx = b.x, sy = b.y, R = 34 * (b.scale || 1);
   FX.telegraph({ shape: 'circle', x: tx, y: ty, r: R, dur: 1, owner: b });
   const P0 = { t: 0, rig: { pose: 'crouch' }, update(dt) {
     this.t += dt; const t = this.t;
@@ -92,7 +92,7 @@ def('patterns', 'slam', { name: TX('pattern.slam.name'), role: 'close', range: [
 } });
 // charge: lines up, a red lane on the floor, then a rush that bowls the hero over
 def('patterns', 'charge', { name: TX('pattern.charge.name'), role: 'close', range: [50, 260], start(b) {
-  const h = ED.hero, ang = angTo(b, h), len = Math.min(220, Math.hypot(h.x - b.x, h.y - b.y) + 60);
+  const h = AI.target(b), ang = angTo(b, h), len = Math.min(220, Math.hypot(h.x - b.x, h.y - b.y) + 60);
   FX.telegraph({ shape: 'line', x: b.x, y: b.y, ang, len, w: 20 * (b.scale || 1), dur: .8, owner: b });
   return { t: 0, hitDone: false, rig: {}, update(dt) {
     this.t += dt; b.facing = ang;
@@ -128,7 +128,7 @@ def('patterns', 'summon', { name: TX('pattern.summon.name'), role: 'aid', range:
 // cleave: a huge telegraphed swing in a wide arc in front
 def('patterns', 'cleave', { name: TX('pattern.cleave.name'), role: 'close', range: [0, 60], start(b) {
   const atk = new E.Attack('twohand', { wind: .75, active: .12, recover: .5 }); atk.start();
-  const h = ED.hero, R = 44 * (b.scale || 1) * .8;
+  const h = AI.target(b), R = 44 * (b.scale || 1) * .8;
   return { t: 0, rig: {}, update(dt) {
     const began = atk.update(dt); this.rig = { attack: atk.state, expr: 'angry' };
     if (atk.phase === 'wind') { AI.face(b, angTo(b, h), dt, 3); if (!this.tel) { this.tel = true; FX.telegraph({ shape: 'arc', x: b.x, y: b.y, r: R, ang: b.facing, half: 1.2, dur: .75, owner: b, follow: b, followAng: true }); } }

@@ -654,7 +654,7 @@ BUS.on("hit", (e) => {
 	const h = e.src;
 	if (
 		!h ||
-		h !== ED.hero ||
+		!isHero(h) ||
 		h.character !== "codex" ||
 		e.hit.skill !== "cx_quill" ||
 		e.hit.proc ||
@@ -678,11 +678,13 @@ BUS.on("heroDie", ({ h }) => {
 	if (h.character === "codex") h.manuscript = 0;
 });
 BUS.on("draw", ({ r }) => {
-	const h = ED.hero;
+	for (const h of HUD_heroes(r)) cxPagesHud(h, r);
+});
+function cxPagesHud(h, r) {
 	if (!h || h.character !== "codex" || UI.hideHud || ED.mode === "gallery")
 		return;
 	r.overlay((g) => {
-		const f = HUD_in(g, r);
+		const f = HUD_in(g, r, h);
 		try {
 		const x = f.W - 89,
 			y = f.H - 45;
@@ -705,4 +707,4 @@ BUS.on("draw", ({ r }) => {
 			HUD_out(g);
 		}
 	});
-});
+}

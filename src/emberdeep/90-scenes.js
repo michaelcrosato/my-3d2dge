@@ -52,12 +52,13 @@ function drawPortal(pt, r, home) {
 
 /* ---------- the shared world step ---------- */
 function worldStep(dt, o = {}) {
-  const h = ED.hero, L0 = ED.L;
+  const h = ED.hero, L0 = ED.L, H = ED.heroes;   // (h: player 1's, whom the camera follows; H: every hero, each in turn, in seat order)
   tuneStep(); devBeforeWorld();
-  ED.t += dt; L0.t = (L0.t || 0) + dt; slowMoStep();
+  ED.t += dt; L0.t = (L0.t || 0) + dt; slowMoStep(); PTY.step++;
   UI.prompt = null; UI.promptVerb = null; UI.promptFn = null;   // (each source sets all three: the line, the touch Use button's word, what interact does)
-  floorEffects(h, dt); for (const m of ED.foes) if (m.alive && m.spawnT <= 0) floorEffects(m, dt);
-  updateHero(h, dt, o);
+  for (let k = 1; k < H.length; k++) H[k].prompt = null;   // (a seat's own prompt: heroPrompt)
+  for (const q of H) floorEffects(q, dt); for (const m of ED.foes) if (m.alive && m.spawnT <= 0) floorEffects(m, dt);
+  for (const q of H) updateHero(q, dt, o);
   if (!DEV.freezeFoes) updateFoes(dt); else GRID.build(ED.foes);
   updateCorpses(dt); updateFx(dt); updateThings(L0, dt); updateDrops(dt);
   for (let i = ED.allies.length - 1; i >= 0; i--) { const a = ED.allies[i]; if (a.update && a.update(dt) === false) ED.allies.splice(i, 1); }
@@ -65,9 +66,9 @@ function worldStep(dt, o = {}) {
   for (const b of L0.torches) b.t += dt;
   if (L0.theme && L0.theme.ambience) L0.theme.ambience(L0, dt);
   BUS.emit('step', { dt, L: L0 });
-  if (!UI.prompt && !o.gallery) pickupPrompt(h);   // (an execution's prompt, set in 'step', comes first)
-  reveal(L0, h, Math.round(9 * TUNE.reveal));
-  if (L0.flow && h.alive) { const g = MOV_ground(h); L0.flow.update(g[0], g[1]); }   // the level's paths lead to the hero (cached per cell), or to the last open floor he stood on while he swims or flies over a gap (24-moves.js)
+  for (const q of H) if (!promptOf(q) && !o.gallery) pickupPrompt(q);   // (an execution's prompt, set in 'step', comes first)
+  for (const q of H) reveal(L0, q, Math.round(9 * TUNE.reveal));
+  PTY_flow(L0);   // the level's paths lead to the heroes (cached per cell: 19-heroes.js)
   const a = h.aim;
   game.focus(h.x + Math.cos(a) * 16 * TUNE.camLead, h.y + Math.sin(a) * 16 * TUNE.camLead, 8 + Math.max(0, h.z || 0) * .7);   // the camera rises with leaps and flights (and never sinks under the floor with him)
 }
@@ -84,15 +85,16 @@ function pickName(s) {
 function pickupPrompt(h) {
   if (!h || !h.alive || h.dead || h.bot) return;
   let best = null, bd = Math.max(22, pickupR(h) * 2);
-  for (const d of ED.drops) { if (d.kind !== 'item' || !d.rest || (labelShown(d) && !d.noAuto)) continue; const dd = Math.hypot(d.x - h.x, d.y - h.y); if (dd < bd) { bd = dd; best = d; } }
+  for (const d of ED.drops) { if (d.kind !== 'item' || !d.rest || (labelShown(d, heroKeys(h)) && !d.noAuto)) continue; const dd = Math.hypot(d.x - h.x, d.y - h.y); if (dd < bd) { bd = dd; best = d; } }
   if (!best) return;
-  UI.prompt = '{key:interact} ' + TX('scene.use.pick_up', { item: pickName(best.item.name) }); UI.promptVerb = TX('scene.verb.pick_up'); UI.promptFn = () => LOT_pickup(best);
+  heroPrompt(h, '{key:interact} ' + TX('scene.use.pick_up', { item: pickName(best.item.name) }), TX('scene.verb.pick_up'), () => LOT_pickup(best, h));
 }
-/** interact does what the prompt offers (a source that handles its own press, an execution, sets no promptFn) */
-function promptUse() { const inp = game.input; if (UI.promptFn && inp.pressed('interact')) { inp.consume('interact'); UI.promptFn(); } }
+/** interact does what h's prompt offers, on his player's interact (a source that handles its own press, an execution,
+ *  sets no promptFn) */
+function promptUse(h) { const fn = promptFnOf(h), inp = fn && heroKeys(h); if (fn && inp && inp.pressed('interact')) { inp.consume('interact'); fn(); } }
 function worldDraw(r) {
   L.enabled = !OPT.fullLight; if (gpu) gpu.enabled = OPT.gpu && L.enabled;
-  const L0 = ED.L, h = ED.hero;
+  const L0 = ED.L;
   if (L0.sky) r.sky(L0.sky);
   if (L0.drawBack) L0.drawBack(r);   // behind the floor: backdrops, the abyss under chasms
   L0.map.drawFloor(r);
@@ -107,7 +109,7 @@ function worldDraw(r) {
   for (const m of ED.corpses) drawFoe(m, r);
   for (const m of ED.foes) drawFoe(m, r);
   for (const a of ED.allies) if (a.draw) a.draw(r);
-  drawHero(h, r);
+  for (const h of ED.heroes) drawHero(h, r);   // (player 1 first)
   drawFx(r);
   for (const id of L0.mechs || []) { const M = REG.mechanics[id]; if (M && M.draw) M.draw(L0, r); }
   if (L0.drawOver) L0.drawOver(r);
@@ -298,10 +300,11 @@ const townScene = {
     ED.mode = 'town'; ED.depth = 0; UI.closeAll(); BUS.clear('level');
     const L0 = (TOWN.build || TOWN.fallback)(o);   // (o.inside: a house of the Lantern Quarter, its room in place of Emberhold, ED.L.inside naming it: 57-quarter.js, D135)
     L0.mechs = []; enterWorld(L0);
-    const h = ED.hero; reviveIfDead(h);
+    const h = ED.hero; ED.heroes.forEach(reviveIfDead);   // (every hero up again; player 1 is placed, the seats round him)
     const at = o.arrive === 'portal' && L0.portalSpot ? { x: L0.portalSpot.x, y: L0.portalSpot.y + 22 } : L0.start;   // step off the portal, not onto it
     h.x = at.x; h.y = at.y; h.vx = h.vy = 0; h.act = null; h.potions = h.maxPotions; h.hp = h.maxHp;
     if (at.facing !== undefined) h.facing = h.aim = at.facing;   // (a house's door: facing in, and out again)
+    PTY_place(h);
     if (ED.savedLevel && L0.waystone) L0.portal = Object.assign({}, L0.portalSpot || { x: L0.waystone.x + 30, y: L0.waystone.y + 10 }, { t: 0 });   // (the portal home waits in Emberhold, not in a house)
     if (o.arrive === 'intro' || o.arrive === 'waystone') dropIn(h, o.arrive === 'intro' ? 180 : 90);
     if (o.arrive === 'portal') { h.facing = h.aim = Math.PI / 2; h.inv = 1; P.ring(at.x, at.y - 22, 3, 22, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); P.glints(h.x, h.y, 12, 10, '#bff6ff', 16); }   // he steps out of the portal
@@ -326,12 +329,12 @@ const townScene = {
     for (const n of L0.npcs) updateNPC(n, dt);
     townServed(L0);
     const use = townUse(L0, h);
-    if (use) { UI.prompt = use.label; UI.promptVerb = use.verb; UI.promptFn = use.fn; }
+    if (use) heroPrompt(h, use.label, use.verb, use.fn);
     const T = TOWN_HOLD;   // a controller at a shopkeeper: a tap of interact opens the shop, a hold talks (the mouse clicks them to talk)
     if (T.use && (T.use.label !== (use && use.label) || !inp.down('interact'))) { if (T.use.label === (use && use.label)) T.use.fn(); T.use = null; }
     else if (T.use && (T.t += dt) > .35) { T.use.hold(); T.use = null; }
     else if (use && use.hold && inp.lastDevice === 'gamepad' && inp.pressed('interact')) { inp.consume('interact'); T.use = use; T.t = 0; }
-    else if (!T.use) promptUse();
+    else if (!T.use) promptUse(h);
     if (L0.portal && ED.savedLevel && Math.hypot(L0.portal.x - h.x, L0.portal.y - h.y) < 10) returnThroughPortal();
   },
   draw(r) { worldDraw(r); }   // (worldDraw draws the talk: under a modal panel, else over the panels)
@@ -350,17 +353,18 @@ function townUse(L0, h) {
   for (const n of L0.npcs) {
     const d = Math.hypot(n.x - h.x, n.y - h.y), svc = n.S.service && UI.panels[n.S.service] ? n.S.service : null; if (d >= (n.S.talkR || 26) || d >= bd) continue;
     // a shopkeeper's E opens the shop; a chat is a click on them (the mouse), or a hold of the button (a controller)
-    bd = d; best = svc ? { label: '{key:interact} ' + TXS([TOWN_VERB[svc] || 'scene.use.visit', { name: n.S.name }], 'scene.use.chat.mouse', 'scene.use.chat.pad'), verb: TX(TOWN_WORD[svc] || 'scene.verb.visit'), fn: () => serveNPC(n), hold: () => talkTo(n) } : { label: '{key:interact} ' + TX('scene.use.talk_to', { name: n.S.name }), verb: TX('scene.verb.talk'), fn: () => talkTo(n) };
+    bd = d; best = svc ? { label: '{key:interact} ' + TXS([TOWN_VERB[svc] || 'scene.use.visit', { name: n.S.name }], 'scene.use.chat.mouse', 'scene.use.chat.pad'), verb: TX(TOWN_WORD[svc] || 'scene.verb.visit'), fn: () => serveNPC(n, h), hold: () => talkTo(n) } : { label: '{key:interact} ' + TX('scene.use.talk_to', { name: n.S.name }), verb: TX('scene.verb.talk'), fn: () => talkTo(n) };
   }
   for (const u of L0.uses || []) { const d = Math.hypot(u.x - h.x, u.y - h.y); if (d < u.r && d < bd) { bd = d; best = { label: u.label, verb: u.verb || TX('scene.verb.use'), fn: () => u.use(h) }; } }
   return best;
 }
-/** open a shopkeeper's panel straight away: they turn to the hero, greet in a bubble, and keep him company while it is open */
-function serveNPC(n) {
+/** open a shopkeeper's panel straight away: they turn to the hero, greet in a bubble, and keep him company while it is
+ *  open (h: the hero served, who owns the panel: UI_openFor) */
+function serveNPC(n, h) {
   const S = n.S, L0 = ED.L, pool = S.hi || [];
   if (!n.bubble && pool.length) { let t = pool[Math.floor(Math.random() * pool.length)]; if (t === n.lastHi && pool.length > 1) t = pool[(pool.indexOf(t) + 1) % pool.length]; n.lastHi = t; say(n, t, 2.4); }
   n.talking = true; n.rig.kick(2); L0.serving = n;
-  UI.open(S.service, { npc: n }); UI.keyNav = true;   // opened by key: driven by keys
+  UI_openFor(h, S.service, { npc: n }); UI.keyNav = true;   // opened by key: driven by keys
 }
 /** the shop closed: the shopkeeper says goodbye and goes back to work */
 function townServed(L0) {
@@ -391,7 +395,7 @@ function talkStep(dt) {
   return talk.update(dt);
 }
 function townLife(dt) {
-  const L0 = ED.L, h = ED.hero; for (const n of L0.npcs) updateNPC(n, dt); for (const b of L0.torches) b.t += dt; if (L0.theme && L0.theme.ambience) L0.theme.ambience(L0, dt);
+  const L0 = ED.L, h = UI_hero(); for (const n of L0.npcs) updateNPC(n, dt); for (const b of L0.torches) b.t += dt; if (L0.theme && L0.theme.ambience) L0.theme.ambience(L0, dt);
   for (const t of L0.things) if (t.lives && !t.dead) t.update(dt);   // (a thing that lives behind a panel: an exhibit's diorama, 57-quarter.js)
   const n = talk.open && L0.npcs.find(q => q.talking);
   if (n) h.facing = E.approachAng(h.facing, angTo(h, n), dt * 8);   // the hero turns to whoever he talks to
@@ -421,11 +425,11 @@ function deathPanelDue(h) {
 const levelScene = {
   enter(o = {}) {
     ED.mode = 'level'; UI.closeAll(); BUS.clear('level');
-    const h = ED.hero; reviveIfDead(h);
+    const h = ED.hero; ED.heroes.forEach(reviveIfDead);   // (every hero up again; player 1 is placed, the seats round him)
     if (o.resume) {   // back through the portal: the level exactly as it was
       const S = o.resume; ED.savedLevel = null;
       enterWorld(S.L); ED.depth = S.L.depth; ED.foes.push(...S.foes); ED.drops.push(...S.drops); ED.boss = S.boss;
-      h.x = S.L.portal.x; h.y = S.L.portal.y + 8; h.inv = 1; P.ring(S.L.portal.x, S.L.portal.y, 3, 20, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); S.L.portal = null;
+      h.x = S.L.portal.x; h.y = S.L.portal.y + 8; h.inv = 1; P.ring(S.L.portal.x, S.L.portal.y, 3, 20, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); S.L.portal = null; PTY_place(h);
       for (const id of S.L.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(S.L); }
       playSong(S.L.theme.music || 'deep'); game.cam.snap = true; return;
     }
@@ -434,7 +438,7 @@ const levelScene = {
     const rec = recipe(depth, visit), L0 = buildLevel(rec);
     enterWorld(L0); populate(L0);
     for (const id of L0.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(L0); }
-    h.x = L0.start.x; h.y = L0.start.y; h.vx = h.vy = 0; h.act = null; h.facing = h.aim = Math.PI / 4;
+    h.x = L0.start.x; h.y = L0.start.y; h.vx = h.vy = 0; h.act = null; h.facing = h.aim = Math.PI / 4; PTY_place(h);
     if (!o.round) dropIn(h);   // (a 52in1 round's first depth: he stands on the rune circle for the 3-2-1)
     const M = rec.newMech && REG.mechanics[rec.newMech];
     const first = M && !(h.seenMech || []).includes(M.id + (depth > PLANNED ? ':' + rec.mechs.join('+') : ''));
@@ -448,10 +452,10 @@ const levelScene = {
   update(dt) {
     if (talkStep(dt)) return;
     if (updateUI(dt)) return;
-    const L0 = ED.L, h = ED.hero, inp = game.input;
-    worldStep(dt); promptUse();
+    const L0 = ED.L, h = ED.hero;   // (player 1's: the stairs, the portal home, the boss's waking and the death panel until Part H-1b)
+    worldStep(dt); for (const q of ED.heroes) promptUse(q);
     if (h.dead) { if (deathPanelDue(h) && !UI.isOpen('death')) UI.open('death'); return; }
-    if (inp.pressed('portal')) openTownPortal(h);
+    for (const q of ED.heroes) { const K = heroKeys(q); if (K && K.pressed('portal')) openTownPortal(q); }   // (each player's own portal key)
     if ((L0.saveT = (L0.saveT || 0) + dt) > 30) { L0.saveT = 0; saveGame(); }   // autosave: a closed tab loses half a minute at most
     // wake the boss when the hero reaches its arena; open the exit when it falls
     const B = ED.boss;
@@ -501,14 +505,14 @@ const provingScene = {
     for (let ty = 4; ty < hh - 3; ty += 6) for (let tx = 4; tx < w - 3; tx += 7) { if (Math.hypot(tx - w / 2, ty - hh / 2) < 5 || R() < .5 || cells[ty * w + tx]) continue; L0.torches.push({ x: (tx + .5) * T16, y: (ty + .5) * T16, t: R() * 9, kind: 'brazier', color: '#ff9a4a', r: 4.5, solid: true }); }
     L0.start = { x: w * 8, y: hh * 8 + 40 };
     enterWorld(L0);
-    const h = ED.hero; reviveIfDead(h); h.x = L0.start.x; h.y = L0.start.y; h.act = null; dropIn(h, 100);
+    const h = ED.hero; ED.heroes.forEach(reviveIfDead); h.x = L0.start.x; h.y = L0.start.y; h.act = null; PTY_place(h); dropIn(h, 100);
     PROVE.wave = 0; PROVE.next = 2; playSong('deep2');
     showCard(rec.name, CAPS(TX('scene.proving.sub')), { name: TX('scene.proving.card'), tip: TX('scene.proving.tip'), color: '#ff9a3a' }, 5);
   },
   update(dt) {
     if (updateUI(dt)) return;
-    const h = ED.hero;
-    worldStep(dt); promptUse();
+    const h = ED.hero;   // (player 1's: the death panel until Part H-1b)
+    worldStep(dt); for (const q of ED.heroes) promptUse(q);
     if (h.dead) { if (deathPanelDue(h) && !UI.isOpen('death')) UI.open('death'); return; }
     if (!ED.foes.length && (PROVE.next -= dt) <= 0) {
       PROVE.wave++; PROVE.next = 2.5; const w = PROVE.wave, n = Math.round((12 + w * 10) * DIFF.density), boss = w % 10 === 0;
@@ -518,14 +522,14 @@ const provingScene = {
       notify(CAPS(TX('scene.wave', { wave: NUM(w) }) + ' • ' + TX('scene.wave.monsters', { count: n }) + (boss ? ' • ' + TX('scene.wave.boss') : fresh ? ' • ' + TX('scene.wave.new', { name: REG.archetypes[fresh].name || fresh }) : '')), '#ff9a3a', 2.5);
       const R = RNG(w * 31); let packs = 0, tries = 0;
       while (packs < Math.ceil(n / 8) && tries++ < 80) {
-        const [x, y] = randomFloor(ED.L, R, {}); if (Math.hypot(x - h.x, y - h.y) < 80) continue;
+        const [x, y] = randomFloor(ED.L, R, {}); if (ED.heroes.some(q => Math.hypot(x - q.x, y - q.y) < 80)) continue;   // (from every hero)
         const newest = fresh && packs === 0 ? fresh : R.pick(kinds);   // the newcomer always gets a pack
         const pk = spawnPack(x, y, { pool: kinds, kind: newest, n: 8, elite: packs === 0 && w % 3 === 0 ? 2 : packs % 4 === 1 ? 1 : 0, rng: R }); for (const m of pk) m.ai.aware = true; packs++;
       }
-      if (boss) for (let k = 0; k < 40; k++) { const [x, y] = randomFloor(ED.L, R, {}); if (Math.hypot(x - h.x, y - h.y) < 140) continue; const m = spawnBoss(composeBoss(100 + w, RNG(w * 97)), x, y, { level: ED.depth }); if (m) { ED.boss = m; wakeBoss(m); } break; }
+      if (boss) for (let k = 0; k < 40; k++) { const [x, y] = randomFloor(ED.L, R, {}); if (ED.heroes.some(q => Math.hypot(x - q.x, y - q.y) < 140)) continue; const m = spawnBoss(composeBoss(100 + w, RNG(w * 97)), x, y, { level: ED.depth }); if (m) { ED.boss = m; wakeBoss(m); } break; }
       playSong('deep2');   // (a fallen boss played its victory tune)
     }
-    if (game.input.pressed('portal')) goTown();
+    if (ED.heroes.some(q => { const K = heroKeys(q); return K && K.pressed('portal'); })) goTown();   // (any player's portal key: home)
   },
   draw(r) { worldDraw(r); if (!UI.hideHud) r.overlay(g => E.font.text(g, CAPS(TX('scene.wave', { wave: NUM(PROVE.wave) }) + ' • ' + TX('scene.wave.left', { count: ED.foes.length })), r.W / 2, 4, '#ff9a3a', { align: 'center', shadow: '#05040a', outline: false })); }   // (H hides the wave line with the HUD, and so does ?noui)
 };

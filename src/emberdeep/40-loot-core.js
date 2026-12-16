@@ -586,15 +586,18 @@ function dropLoot(kind, x, y, o = {}) {
 /** what a dead monster leaves: gold, potions, items (champions, rares and bosses much more) */
 BUS.on('kill', e => {
   const m = e.tgt; if (m.team !== 'foe' || m.noLoot) return;
-  const h = ED.hero, mf = ((h && h.stats.magicFind) || 0) + TUNE.rarityBoost, gf = (h && h.stats.goldFind) || 0, depth = m.level || ED.depth || 1, lk = DIFF.loot * TUNE.dropChance;   // (TUNE: Tuning's Loot)
+  for (const h of lootHeroes()) LOOT_roll(m, h);   // (a roll for each hero, with his own magic and gold find)
+});
+function LOOT_roll(m, h) {
+  const mf = ((h && h.stats.magicFind) || 0) + TUNE.rarityBoost, gf = (h && h.stats.goldFind) || 0, depth = m.level || ED.depth || 1, lk = DIFF.loot * TUNE.dropChance;   // (TUNE: Tuning's Loot)
   const nItems = m.elite ? Math.round((m.boss ? 5 + rnd.int(0, 3) : m.elite === 2 ? 2 + rnd.int(0, 1) : rnd.chance(.6) ? 1 : 0) * TUNE.eliteLoot) : rnd.chance(.1 * lk) ? 1 : 0;
   for (let i = 0; i < nItems; i++) dropLoot('item', m.x, m.y, { item: makeItem({ ilvl: depth + (m.elite ? 1 : 0), el: m.el, rarity: m.boss && i === 0 ? 3 : rollRarity(depth, rnd, mf, m.boss ? .6 : m.elite === 2 ? .35 : m.elite ? .15 : 0) }) });   // (el: deep loot leans to its killer's element)
   if (rnd.chance(m.elite ? .9 : .32 * lk)) { const n = Math.max(1, Math.round((3 + rnd() * 7) * TUNE.goldDrop * SCALE.gold(depth) * (1 + gf / 100) * (m.elite ? 3 : 1) * (m.boss ? 8 : 1))); const piles = m.boss ? 6 : m.elite ? 3 : 1; for (let i = 0; i < piles; i++) dropLoot('gold', m.x, m.y, { n: Math.ceil(n / piles) }); }
   if (h && rnd.chance((m.elite ? .35 : .035) * TUNE.potionDrop) && h.potions + ED.drops.filter(d => d.kind === 'potion').length < h.maxPotions) dropLoot('potion', m.x, m.y);
-});
+}
 const pickupR = h => 12 * TUNE.pickupRadius * (1 + ((h && h.stats.pickup) || 0) / 100);
 function updateDrops(dt) {
-  const h = ED.hero, map = ED.L && ED.L.map;
+  const map = ED.L && ED.L.map;
   for (let i = ED.drops.length - 1; i >= 0; i--) {
     const d = ED.drops[i]; d.t += dt;
     if (!d.rest) {
@@ -602,7 +605,7 @@ function updateDrops(dt) {
       if (map && map.solidAt(nx, ny)) { d.vx *= -.5; d.vy *= -.5; } else { d.x = nx; d.y = ny; }
       if (d.z <= 0) { d.z = 0; if (d.bounces++ < 2 && d.vz < -40) { d.vz = -d.vz * .35; d.vx *= .5; d.vy *= .5; if (d.kind === 'gold') sfx('coin', { vol: .15, pitch: 1.5 }); } else { d.rest = true; d.vx = d.vy = d.vz = 0; if (map) lootToGround(d, map); } }
     }
-    if (!h || !h.alive) continue;
+    const h = nearestHero(d.x, d.y); if (!h || !h.alive) continue;   // (the hero nearest it takes it)
     const dd = Math.hypot(h.x - d.x, h.y - d.y);
     if (d.kind === 'gold' || d.kind === 'potion') {
       if (d.t > .4 && dd < pickupR(h) * 3) { const k = Math.min(1, dt * 10); d.x = lerp(d.x, h.x, k); d.y = lerp(d.y, h.y, k); }   // gold and potions fly to him
@@ -611,9 +614,9 @@ function updateDrops(dt) {
         else if (h.potions < h.maxPotions) { h.potions++; sfx('pickup'); P.text(h.x, h.y, 30, CAPS(TX('loot.potion')), '#ff8a9a'); } else continue;
         ED.drops.splice(i, 1);
       }
-    } else if (d.rest && dd < pickupR(h) && labelShown(d) && !d.noAuto) {
+    } else if (d.rest && dd < pickupR(h) && labelShown(d, heroKeys(h)) && !d.noAuto) {
       if (h.bag.length >= BAG_MAX) { if (!d.fullWarn) { d.fullWarn = true; notify(CAPS(TX('loot.bag_full')), '#ff8a7a', 1.5); } continue; }
-      h.bag.push(d.item); ED.drops.splice(i, 1); padSfx('pickup', { vol: .6 }); BUS.emit('pickup', { item: d.item });   // (from a DualSense's speaker where it is on)
+      h.bag.push(d.item); ED.drops.splice(i, 1); padSfx('pickup', { vol: .6 }); BUS.emit('pickup', { item: d.item, h });   // (from a DualSense's speaker where it is on)
       if (d.item.rarity >= 1) notify(d.item.name, RARITY[d.item.rarity].color, 2.2);
     }
   }
@@ -625,8 +628,9 @@ function lootToGround(d, map) {
   for (let y = cy - 4; y <= cy + 4; y++) for (let x = cx - 4; x <= cx + 4; x++) if (map.walkable(x, y)) { const dd = (x - cx) * (x - cx) + (y - cy) * (y - cy); if (dd < bd) { bd = dd; best = [x, y]; } }
   if (best) { d.x = (best[0] + .3 + Math.random() * .4) * T16; d.y = (best[1] + .3 + Math.random() * .4) * T16; }
 }
-/** the loot filter: 0 shows everything, 1 hides commons, 2 shows rares and better (labels held shows all: Z, Alt, d-pad ←) */
-const labelShown = d => d.kind !== 'item' || d.item.rarity >= OPT.labels || game.input.down('labels');
+/** the loot filter: 0 shows everything, 1 hides commons, 2 shows rares and better (labels held shows all: Z, Alt, d-pad ←).
+ *  I: whose labels key (a hero's player's: heroKeys; none, a bot's seat); the screen's labels are player 1's */
+const labelShown = (d, I = game.input) => d.kind !== 'item' || d.item.rarity >= OPT.labels || !!(I && I.down('labels'));
 function drawDrops(r) {
   const labels = [];
   for (const d of ED.drops) {
@@ -699,9 +703,9 @@ function drawItemIcon(g, it, x, y, s = 1) {
 def('powers', 'cindertrail', { name: TX('item.power.cindertrail.name'), noun: false, slots: ['boots', 'cloak'], desc: TX('item.power.cindertrail.desc'),
   install() { BUS.on('dodge', e => { if (!hasPower(e.h, 'cindertrail')) return; const h = e.h; let n = 0; const tk = game.every(.05, () => { if (++n > 4) return tk.cancel(); FX.area({ team: 'hero', src: h, x: h.x, y: h.y, r: 10, dur: 2.5, el: 'fire', tick: .4, hit: heroHit(h, .25, { el: 'fire', tags: ['dot'] }) }); }); }); } });
 def('powers', 'thunderstruck', { name: TX('item.power.thunderstruck.name'), slots: ['weapon', 'gloves', 'ring'], desc: TX('item.power.thunderstruck.desc'),
-  install() { let n = 0; BUS.on('hit', e => { const h = ED.hero; if (e.src !== h || !hasPower(h, 'thunderstruck') || isProcHit(e.hit)) return; if (++n % 4) return; FX.strike({ team: 'hero', src: h, x: e.tgt.x, y: e.tgt.y, r: 14, delay: .12, el: 'storm', hit: heroHit(h, .9, { el: 'storm', tags: ['spell', 'proc'] }) }); }); } });
+  install() { const N = new WeakMap(); BUS.on('hit', e => { const h = heroOf(e.src); if (!h || e.src !== h || !hasPower(h, 'thunderstruck') || isProcHit(e.hit)) return; const n = (N.get(h) || 0) + 1; N.set(h, n); if (n % 4) return; FX.strike({ team: 'hero', src: h, x: e.tgt.x, y: e.tgt.y, r: 14, delay: .12, el: 'storm', hit: heroHit(h, .9, { el: 'storm', tags: ['spell', 'proc'] }) }); }); } });   // (every fourth of each wearer's own hits: N, his count)
 def('powers', 'shatter', { name: TX('item.power.shatter.name'), slots: ['weapon', 'amulet', 'chest'], desc: TX('item.power.shatter.desc'),
-  install() { BUS.on('kill', e => { const h = ED.hero; if (e.src !== h || !hasPower(h, 'shatter') || e.tgt.team !== 'foe') return; const el = e.tgt.el === 'phys' ? 'frost' : e.tgt.el; FX.nova({ team: 'hero', src: h, x: e.tgt.x, y: e.tgt.y, r0: 4, r1: 32, dur: .25, el, hit: heroHit(h, .5, { el, tags: ['aoe', 'proc'] }) }); }); } });
+  install() { BUS.on('kill', e => { const h = heroOf(e.src); if (!h || e.src !== h || !hasPower(h, 'shatter') || e.tgt.team !== 'foe') return; const el = e.tgt.el === 'phys' ? 'frost' : e.tgt.el; FX.nova({ team: 'hero', src: h, x: e.tgt.x, y: e.tgt.y, r0: 4, r1: 32, dur: .25, el, hit: heroHit(h, .5, { el, tags: ['aoe', 'proc'] }) }); }); } });
 function installPowers() { for (const p of Object.values(REG.powers)) if (p.install && !p._in) { p._in = true; p.install(); } }
 
 /* =============================================================================
@@ -753,8 +757,9 @@ function cxRoll(slot, il, R, el) {
   const X = R.weighted(Object.values(CX_E), x => x.w || 1), e = el && R() < .5 ? el : R.pick(ELEMENT_IDS);
   return ['cx', T.id, X.id, e, cxRankFor(il)].join('.');
 }
-function cxRun(ev, e) {
-  const h = ED.hero; if (!h || !h.alive || !h._cx || !h._cx.length || (ED.L && ED.L.kind === 'town')) return;
+function cxRun(ev, e) { for (const h of eventHeroes(ev, e)) cxRunFor(ev, e, h); }   // (the heroes the event is about: 19-heroes.js)
+function cxRunFor(ev, e, h) {
+  if (!h || !h.alive || !h._cx || !h._cx.length || (ED.L && ED.L.kind === 'town')) return;
   for (const c of h._cx) {
     const T = CX_T[c.t]; if (T.ev !== ev) continue;
     const S = T.test(e, h, c); if (!S) continue;

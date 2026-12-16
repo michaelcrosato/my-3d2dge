@@ -71,7 +71,7 @@ const plays = (id, ms) => page.evaluate(([id, ms]) => new Promise(res => { const
 await page.goto('about:blank'); await page.goto(url + '#depth-1');
 check(await page.waitForFunction(() => window.__ed && __ed.ED.hero && __ed.ED.hero.act && __ed.ED.hero.act.name === 'dropin', null, { timeout: 15000 }).then(() => plays('land', 4000)), 'dropped into a depth: he lands on one knee and a hand (Land_Three_Point)');
 await wait(1500);
-await page.evaluate(() => { const h = __ed.ED.hero; __ed.ED.foes.length = 0; h.act = null; __ed.BUS.emit('pickup', { item: __ed.makeItem({ base: 'longsword', rarity: 0, ilvl: 1, R: __ed.RNG('t') }) }); });
+await page.evaluate(() => { const h = __ed.ED.hero; __ed.ED.foes.length = 0; h.act = null; __ed.BUS.emit('pickup', { item: __ed.makeItem({ base: 'longsword', rarity: 0, ilvl: 1, R: __ed.RNG('t') }), h }); });
 await wait(250);
 s = await state();
 check(s.id === 'pickup' && s.mask === 'upper' && s.finite, 'loot: he reaches for it with the upper body (' + s.id + ', ' + s.mask + ')');

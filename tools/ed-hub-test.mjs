@@ -90,10 +90,11 @@ function watchBoot() {
     c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new MouseEvent('mousedown', o)); c.dispatchEvent(new PointerEvent('pointerup', o)); c.dispatchEvent(new MouseEvent('mouseup', o)); };
   addEventListener('error', e => window.__errs.push(e.message));
   // the hub's time-up, as it reaches the copy: was the result sent in the same task, before any frame was drawn?
-  // (a listener added after the page's scripts runs after the client's, in the same dispatch: the same task), and when
+  // (a listener added after the page's scripts runs after the client's, in the same dispatch: the same task; score is
+  // hubScore's there, read then: the copy's bot plays on, and a kill before a later read would move it), and when
   // it reached the copy (one added before them runs before the client's): the copy's own answer is the time between
   if (/[?&]aihub=/.test(location.search)) addEventListener('message', e => { const m = e.data; if (m && m.aihub === 1 && m.type === 'time-up') window.__tu0 = performance.now(); }, true);
-  if (/[?&]aihub=/.test(location.search)) addEventListener('DOMContentLoaded',() => addEventListener('message', e => { const m = e.data; if (m && m.aihub === 1 && m.type === 'time-up') { const S = window.My3D2dge && My3D2dge.Hub && My3D2dge.Hub.session; window.__tu = { at: performance.now(), reported: !!(S && S.reported), outcome: S && S.outcome }; } }));
+  if (/[?&]aihub=/.test(location.search)) addEventListener('DOMContentLoaded',() => addEventListener('message', e => { const m = e.data; if (m && m.aihub === 1 && m.type === 'time-up') { const S = window.My3D2dge && My3D2dge.Hub && My3D2dge.Hub.session; window.__tu = { at: performance.now(), reported: !!(S && S.reported), outcome: S && S.outcome, score: window.__ed && __ed.ED.round ? __ed.hub.score().score : null }; } }));
   new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.parentElement && n.parentElement.classList.contains('e3-sys')) window.__bootRows.push(n.textContent); })
     .observe(document, { childList: true, subtree: true });
 }
@@ -264,8 +265,8 @@ async function controlled() {
   });
   const frameThen = up ? await ed(g, ([a, b]) => { const F = window.__fr; let most = 0; for (let i = 1; i < F.length; i++) if (F[i] > a && F[i - 1] < b) most = Math.max(most, F[i] - F[i - 1]); return most; }, [up.from, up.to]) : 0;
   if (up) { delete up.from; delete up.to; }
-  const sc = await ed(g, () => ({ best: __ed.ED.round.best, now: __ed.hub.score().score, timeUp: __ed.ED.round.timeUp, tu: window.__tu, tu0: window.__tu0 })), answer = sc.tu && sc.tu0 !== undefined ? sc.tu.at - sc.tu0 : Infinity;
-  check('time-up: the score goes in the same task as the hub\'s time-up (no frame needed), as hubScore says, with no time', !!up && sc.tu && sc.tu.reported === true && up.time === undefined && up.score === sc.now && up.stats,
+  const sc = await ed(g, () => ({ best: __ed.ED.round.best, timeUp: __ed.ED.round.timeUp, tu: window.__tu, tu0: window.__tu0 })), answer = sc.tu && sc.tu0 !== undefined ? sc.tu.at - sc.tu0 : Infinity;
+  check('time-up: the score goes in the same task as the hub\'s time-up (no frame needed), as hubScore says, with no time', !!up && sc.tu && sc.tu.reported === true && up.time === undefined && up.score === sc.tu.score && up.stats,
     JSON.stringify([up, sc]));
   check('time-up: the hub hears it within 50 ms of calling it (250 with the copy drawing: one page, one thread)', !!up && (up.after <= 250 || (answer <= 50 && up.after <= frameThen + 50)),
     up ? `${up.after.toFixed(1)} ms (the copy's own answer ${answer.toFixed(1)} ms, its longest frame then ${frameThen.toFixed(0)} ms)` : 'no result');

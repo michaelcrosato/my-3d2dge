@@ -112,7 +112,7 @@ const MOV = {
   applied: false,
   /** thrown kegs in the air: { k, h, x0, y0, z0, x1, y1, t, T, x, y, z, lx, ly } (MOV_fly) */
   flying: [],
-  /** the keg a hit just made him set down ({ k, t: game.time }): the 'hurt' listener lights it */
+  /** the keg a hero just set down ({ k, h: that hero, t: game.time }): the 'hurt' listener lights it if a blow on h did it */
   dropped: null,
   /** true while a thrown keg's blast goes off (its own, or that of a keg it set off: MOV_wrap); tossKills: the foes such
    *  blasts slew (the keg-toss moment) */
@@ -494,13 +494,13 @@ function MOV_setDown(h, k) {
   if (L0 && L0.map && MOV_pit(L0, h.x, h.y)) { k.dead = true; return; }   // (over the void: gone into the dark)
   let x = h.x, y = h.y; const safe = L0 && L0.map && MOV_deep(L0, x, y) ? MOV_dry(h) : null;
   if (safe) { x = safe[0]; y = safe[1]; } else for (const da of [0, 1.57, -1.57, Math.PI]) { const a = h.facing + da, qx = h.x + Math.cos(a) * (h.r + 6), qy = h.y + Math.sin(a) * (h.r + 6); if (L0 && botWalkable(L0, qx, qy) && !MOV_solidAt(L0, qx, qy, k.r, k)) { x = qx; y = qy; break; } }
-  k.x = x; k.y = y; MOV.dropped = { k, t: game.time };
+  k.x = x; k.y = y; MOV.dropped = { k, h, t: game.time };
 }
 /** where a throw goes: the mouse's ground point, or the right stick's aim (h.tx, h.ty, 20-hero.js heroAim); with
  *  neither (touch, a pad's left stick alone, the keyboard) the foe the aim assist has ahead of him, else the crowd
  *  MOV_crowd finds (most foes, 40 to TUNE.kegThrow away), else 60 ahead of him (heroAim's own) */
 function MOV_aim(h) {
-  const inp = h.bot ? h.bot.input : game.input;
+  const inp = heroInput(h);
   if (h.bot || inp.aimSource === 'mouse' || (inp.aimSource === 'pad' && inp.padAim)) return [h.tx, h.ty];
   const assist = inp.lastDevice === 'touch' ? inp.assist : CONTROL.aimAssist;
   if (assist && nearestEnemy('hero', h.x + Math.cos(h.aim) * 40, h.y + Math.sin(h.aim) * 40, 70)) return [h.tx, h.ty];   // (heroAim's assist: the foe it chose)
@@ -605,11 +605,10 @@ const MOV_dry = h => (h.MOV_safe && h.MOV_safeL === ED.L ? h.MOV_safe : null);
 /** where the level's paths lead while he is played (90-scenes.js): to him, or while he is over blocked floor (swimming,
  *  hanging, or flying over a gap) or an action over the void has him (a line over another island) to the last open floor he stood on: a flow field aimed at blocked floor reaches nobody, and
  *  every foe would steer straight at him, into walls and banks */
-const MOV_g = [0, 0];
 function MOV_ground(h) {
-  const m = ED.L && ED.L.map, s = MOV.off ? null : MOV_dry(h); MOV_g[0] = h.x; MOV_g[1] = h.y;
-  if (!s || !m || !m.walkable) return MOV_g;
-  const T = m.T || 16; if (!(h.act && h.act.collide === false) && m.walkable(Math.floor(h.x / T), Math.floor(h.y / T))) return MOV_g;
+  const m = ED.L && ED.L.map, s = MOV.off ? null : MOV_dry(h), at = h.MOV_at || (h.MOV_at = [0, 0]); at[0] = h.x; at[1] = h.y;   // (an array of his own: with several heroes every one's is read at once)
+  if (!s || !m || !m.walkable) return at;
+  const T = m.T || 16; if (!(h.act && h.act.collide === false) && m.walkable(Math.floor(h.x / T), Math.floor(h.y / T))) return at;
   MOV.applied = true; return s;
 }
 /** how near the banks are to a swimmer at (x, y) facing f: [ahead, behind], from 4 to 26 along his facing (undefined:
@@ -682,7 +681,7 @@ function MOV_waters(h) {
   if (MOV_wet(L0) === m) return;
   if (!MOV.applied && !(h.z > 2)) { const r = h.r || 4.5; for (let cy = Math.floor((h.y - r) / T); cy <= Math.floor((h.y + r) / T); cy++) for (let cx = Math.floor((h.x - r) / T); cx <= Math.floor((h.x + r) / T); cx++) if (MOV_deep(L0, (cx + .5) * T, (cy + .5) * T) && Math.hypot(h.x - clamp(h.x, cx * T, cx * T + T), h.y - clamp(h.y, cy * T, cy * T + T)) < r) MOV.applied = true; }   // (his width over the water: the bank would have held him back before)
   const a = h.act;
-  if (h.z < 1 && h.dodgeT <= 0 && !(a && (MOV_OWN.has(a.name) || MOV_FLY.has(a.name))) && MOV_deep(L0, h.x, h.y) && MOV_swim(h) && !h.bot) tip('swim', CAPS(TX('tip.swim.water')), MOV_WATER[0]);   // (once: the save keeps it)
+  if (h.z < 1 && h.dodgeT <= 0 && !(a && (MOV_OWN.has(a.name) || MOV_FLY.has(a.name))) && MOV_deep(L0, h.x, h.y) && MOV_swim(h) && !h.bot && !heroSeat(h)) tip('swim', CAPS(TX('tip.swim.water')), MOV_WATER[0]);   // (once: the save keeps it)
 }
 /**
  * The level's canals (connected deep cells), each with its best crossing, the one that saves the most walking first:
@@ -723,7 +722,7 @@ const MOV_LIP = { over: .18, reach: 260, full: 1, chin: .77, away: .3, fall: .45
 function MOV_hold(h) { h.vx = h.vy = 0; h.traction = 0; h.drift = null; h.inv = Math.max(h.inv, .15); }
 /** the way the stick (or the autopilot) pushes him, on the ground: [x, y], at most 1 long */
 function MOV_stick(h) {
-  const inp = h.bot ? h.bot.input : game.input; if (inp.worldMove) return inp.worldMove;
+  const inp = heroInput(h); if (inp.worldMove) return inp.worldMove;
   const m = inp.move(); return game.view.screenDirToGround(m[0], m[1]);
 }
 /** where the level's collision would put a body of his width come down at (x, y): the nearest open floor ({ x, y }), or null
@@ -811,7 +810,7 @@ function MOV_hang(h, to) {
     end() { if (!this.done) { this.done = true; h.x = to.x; h.y = to.y; h.z = this.z = 0; } h.drawExtra = undefined; MOV_sheathe(h, this, false); }
   });
   h.drawExtra = (g, ox, oy, view) => { if (h.z < 0 && h.act && h.act.name === 'MOV_hang') MOV_hideUnder(g, ox, oy, view, h.x, h.y, MOV_drawZ(h, view), nx, ny); };
-  if (!h.bot) MOV_tip('ledge', TX('tip.ledge.hang'));
+  if (!h.bot) MOV_tip(h, 'ledge', TX('tip.ledge.hang'));
   return true;
 }
 /** how much taller a view draws a body than a height on its ground: 1, but in a steep view (Top-down: it draws bodies from a
@@ -1109,10 +1108,10 @@ function MOV_near(h) {
   for (const C of V.cables) if (!C.busy && !(C.at > 0) && d(C.a) < MOV_CABLE.near) return { line: C };
   return null;
 }
-/** a one-time tip of the moves, asked for once a level until the save has it (a tip that waits out a card is one call, not
- *  one a step) */
+/** a one-time tip of the moves, player 1's alone, asked for once a level until the save has it (a tip that waits out a card
+ *  is one call, not one a step) */
 const MOV_told = new Set();
-function MOV_tip(id, text, color = '#bff6ff') { if (MOV_told.has(id)) return; MOV_told.add(id); tip(id, CAPS(text), color); }
+function MOV_tip(h, id, text, color = '#bff6ff') { if (heroSeat(h) || MOV_told.has(id)) return; MOV_told.add(id); tip(id, CAPS(text), color); }
 /** a rope: up from its end (its rider's hands: R0.grip) into the dark (faded out above MOV_ROPE.dark), a knot at its end, its strands turning; and the
  *  pale rings at its lips, bright while he is near one */
 function MOV_drawRope(R0, r, h) {
@@ -1170,34 +1169,53 @@ function MOV_drawPost(t, r) {
 // the thrown kegs' flight, his way into deep water, and the prompts: lift a keg in reach, throw the one he holds (never for a bot; an execution's
 // prompt, set in its own earlier 'step', comes first, and so does an item to pick up: 90-scenes.js pickupPrompt, an item
 // only interact picks up). The tip: asked for once a level until he has had it (it waits out a card: one call, not one
-// a step)
+// a step). What is the level's (the flights, the ropes' sway) runs once a step, here; what is a hero's own is MOV_heroStep's,
+// called for each hero of the world in turn (DESIGN.md, Several heroes): his prompt his own (heroPrompt, promptOf), the
+// tips player 1's (MOV_tip)
 BUS.on('step', e => {
   if (MOV.off) return;
   MOV_flights(e.dt); MOV_voidStep(ED.L, e.dt);
-  const h = ED.hero; if (h && h.alive && !h.dead) { MOV_rolledOff(h); MOV_waters(h); }
-  if (!h || !h.alive || h.dead || ED.mode !== 'level' || UI.prompt || UI.modal) return;
+  for (const h of ED.heroes) MOV_heroStep(h);
+}, 'global');
+/** hero h's own part of a step: the lip a roll of his ends over, the water he stands by or is in, then what interact
+ *  offers him here */
+function MOV_heroStep(h) {
+  if (!h.alive || h.dead) return;
+  MOV_rolledOff(h); MOV_waters(h);
+  if (ED.mode !== 'level' || promptOf(h) || UI.modal) return;
   if (h.bot) { botKeg(h); botRope(h); return; }   // (the autopilot's show: 93-autopilot.js)
   const a = h.act;
   if (a && a.name === 'MOV_carry') {
-    if (a.toss < 0 && a.t >= MOV_KEG.lift && !a.throwAt) { UI.prompt = '{key:interact} ' + TX('move.prompt.throw'); UI.promptVerb = TX('move.verb.throw'); UI.promptFn = () => { a.throwAt = MOV_aim(h); }; }
+    if (a.toss < 0 && a.t >= MOV_KEG.lift && !a.throwAt) heroPrompt(h, '{key:interact} ' + TX('move.prompt.throw'), TX('move.verb.throw'), () => { a.throwAt = MOV_aim(h); });
     return;
   }
   if (!heroFree(h)) return;
   const k = MOV_kegNear(h), n = k ? null : MOV_near(h); if (!k && !n) return;
-  pickupPrompt(h); if (UI.prompt) return;   // (an item by it: its prompt, and interact picks it up first)
+  pickupPrompt(h); if (promptOf(h)) return;   // (an item by it: its prompt, and interact picks it up first)
   if (n) {
-    if (n.rope) { MOV_tip('rope', TX('tip.rope.swing')); UI.prompt = '{key:interact} ' + TX('move.prompt.swing'); UI.promptVerb = TX('move.verb.swing'); UI.promptFn = () => MOV_swing(h, n.rope); }
-    else { MOV_tip('cable', TX('tip.cable.ride')); UI.prompt = '{key:interact} ' + TX('move.prompt.ride'); UI.promptVerb = TX('move.verb.ride'); UI.promptFn = () => MOV_ride(h, n.line); }
+    if (n.rope) { MOV_tip(h, 'rope', TX('tip.rope.swing')); heroPrompt(h, '{key:interact} ' + TX('move.prompt.swing'), TX('move.verb.swing'), () => MOV_swing(h, n.rope)); }
+    else { MOV_tip(h, 'cable', TX('tip.cable.ride')); heroPrompt(h, '{key:interact} ' + TX('move.prompt.ride'), TX('move.verb.ride'), () => MOV_ride(h, n.line)); }
     return;
   }
-  MOV_tip('keg', TX('tip.keg.carry'), '#ffd36a');   // (once: the save keeps it)
-  UI.prompt = '{key:interact} ' + TX('move.prompt.lift'); UI.promptVerb = TX('move.verb.lift'); UI.promptFn = () => MOV_lift(h, k);
-}, 'global');
+  MOV_tip(h, 'keg', TX('tip.keg.carry'), '#ffd36a');   // (once: the save keeps it)
+  heroPrompt(h, '{key:interact} ' + TX('move.prompt.lift'), TX('move.verb.lift'), () => MOV_lift(h, k));
+}
 // the gallery's keg in his hands, the kegs in flight, and where the keg he holds up would land (a ring on the floor, for
 // the player: on a pad or a touch screen nothing else shows it, and a throw past its range falls short)
 BUS.on('draw', e => {
   if (MOV.off) return;
-  const r = e.r, h = ED.hero;   // (the keg he carries draws with him: the action's draw, called by drawHero)
+  const r = e.r; for (const h of viewHeroes(r)) MOV_heroDraw(h, r);
+  for (const f of MOV.flying) if (!f.k.dead) MOV_drawKeg(r, f.x, f.y, Math.max(0, f.z), f.k.v);
+  const V = ED.L && ED.L.MOV, H = viewHeroes(r); if (V) { for (const R0 of V.ropes) MOV_drawRope(R0, r, MOV_byEnd(H, R0)); for (const C of V.cables) MOV_drawCable(C, r, MOV_byEnd(H, C)); }
+}, 'global');
+/** whose nearness lights a rope's or a line's rings: of the heroes a view shows, the one nearest an end of it */
+function MOV_byEnd(H, P) {
+  if (H.length < 2) return H[0];
+  const d = h => Math.min(Math.hypot(h.x - P.a[0], h.y - P.a[1]), Math.hypot(h.x - P.b[0], h.y - P.b[1]));
+  return H.reduce((b, h) => (d(h) < d(b) ? h : b));
+}
+/** hero h's own part of it (the keg he carries draws with him: the action's draw, called by drawHero) */
+function MOV_heroDraw(h, r) {
   const a = h && h.act;
   if (a && a.name === 'MOV_carry' && !h.bot && !h.dead && ED.mode === 'level' && a.keg && a.toss < 0 && a.t >= MOV_KEG.lift && !UI.hideHud) {
     const [x, y] = MOV_landAt(h, a.throwAt || MOV_aim(h)), p = game.reduceMotion ? 1 : 1 + .15 * Math.sin(game.time * 6);   // (a keg's width, breathing; still where the player asks for less motion)
@@ -1207,21 +1225,19 @@ BUS.on('draw', e => {
     const s = h.rigState, p = MOV_kegAt(h.rig, s, h.head), g = clamp(s.hold[1] / ((h.head || 26) + 4) / .15, 0, 1), f = s.facing || 0;
     MOV_drawKeg(r, lerp(h.x + Math.cos(f) * s.hold[0], p[0], g), lerp(h.y + Math.sin(f) * s.hold[0], p[1], g), Math.max(0, p[2] * g), 2);
   }
-  for (const f of MOV.flying) if (!f.k.dead) MOV_drawKeg(r, f.x, f.y, Math.max(0, f.z), f.k.v);
-  const V = ED.L && ED.L.MOV; if (V) { for (const R0 of V.ropes) MOV_drawRope(R0, r, h); for (const C of V.cables) MOV_drawCable(C, r, h); }
-}, 'global');
+}
 // a hit that made him set a keg down lights it (any hit lights a keg), on a fuse longer than his mercy after that hit
 // (TUNE.hurtInv and a quarter second: MOV_DROP_FUSE): its blast takes those about him, and him only if he stays by it;
 // a knockdown's never (he lies untouchable longer). A thrown keg's own blast counts its kills
 const MOV_DROP_FUSE = .25;
-BUS.on('hurt', e => { const d = MOV.dropped; if (d && e.tgt === ED.hero && d.t === game.time && !d.k.dead && d.k.fuse < 0) { d.k.fuse = Math.max(0, TUNE.hurtInv) + MOV_DROP_FUSE; d.k.src = e.tgt; } MOV.dropped = null; }, 'global');
+BUS.on('hurt', e => { const d = MOV.dropped; if (!d || e.tgt !== d.h) return; MOV.dropped = null; if (d.t === game.time && !d.k.dead && d.k.fuse < 0) { d.k.fuse = Math.max(0, TUNE.hurtInv) + MOV_DROP_FUSE; d.k.src = d.h; } }, 'global');   // (a blow on another hero leaves his keg be)
 BUS.on('kill', e => { if (MOV.tossing && e.tgt && e.tgt.team === 'foe') MOV.tossKills++; }, 'global');
 BUS.on('levelStart', () => { MOV.flying.length = 0; MOV.dropped = null; MOV_told.clear(); }, 'global');
 // leaving a level (the town portal, the waystone, a descent) with a keg in his hands or in the air: it is set down where
 // he stands, or where it flew, unlit, in the level that is kept (90-scenes.js levelScene's exit; the town scene drops his
 // action without its end)
 BUS.on('levelEnd', () => {
-  const h = ED.hero; if (h && h.act && (h.act.name === 'MOV_carry' || h.act.collide === false)) endAction(h);   // (on a rope, a line, at a lip: he is put on firm floor, the rope let go)
+  for (const h of ED.heroes) if (h.act && (h.act.name === 'MOV_carry' || h.act.collide === false)) endAction(h);   // (on a rope, a line, at a lip: he is put on firm floor, the rope let go)
   const L0 = ED.L; for (const f of MOV.flying) { const k = f.k; if (!k || k.dead) continue; k.MOV_fly = k.MOV_thrown = false; k.hidden = false; k.solid = k.hittable = true; if (!L0 || !L0.map || !botWalkable(L0, k.x, k.y)) k.dead = true; }   // (over a pit, water or a wall: gone)
   MOV.flying.length = 0; MOV.dropped = null;
 }, 'global');

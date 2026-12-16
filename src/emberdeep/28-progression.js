@@ -243,7 +243,7 @@ const PRG_span = op => op > 0 ? Math.max(PRG_T.span, PRG_ringR(op) + 36) : PRG_T
 function PRG_set(h) { const c = h._prgSet, t = h.tree || []; if (c && c.arr === t && c.n === t.length) return c.s; const s = new Set(t); h._prgSet = { arr: t, n: t.length, s }; return s; }
 const PRG_has = (h, id) => !!(h && h.tree && PRG_set(h).has(id));
 /** is this keystone allocated on the current hero? (every hook asks at run time) */
-const PRG_on = (h, ks) => !!(h && h === ED.hero && h.tree && h.tree.length && PRG_set(h).has('ks_' + ks));
+const PRG_on = (h, ks) => !!(h && isHero(h) && h.tree && h.tree.length && PRG_set(h).has('ks_' + ks));
 const PRG_adj = (set, n) => n.links.some(l => l === 'start' || set.has(l));
 /** how many deep rings this hero sees: none until the core is complete, then one more than the complete rings (and
  *  always every ring a star is lit in, so an odd save still draws what it owns). Cached per allocation */
@@ -301,7 +301,7 @@ BUS.on('skill', e => {
   const pay = Math.min(cost, Math.max(0, h.hp - 1)); h.hp -= pay;
   P.bits(h.x, h.y, 16, 5, ['#d8303a', '#8a1a2a', '#ff6a7a']); P.text(h.x + 4, h.y, 30, ISO('-' + NUM(Math.round(pay))), '#ff4a5a'); P.ring(h.x, h.y, 2, 12, '#c8303a', .25);
 });
-BUS.on('step', () => { const h = ED.hero; if (h && h.alive && PRG_on(h, 'bloodmagic')) h.ember = h.maxEmber; });
+BUS.on('step', () => { for (const h of ED.heroes) if (h.alive && PRG_on(h, 'bloodmagic')) h.ember = h.maxEmber; });
 // Juggernaut: the shove is mostly refused, the stagger cut short, a knockdown undone on the spot
 BUS.on('hurt', e => {
   const h = e.tgt; if (!PRG_on(h, 'juggernaut')) return;
@@ -320,7 +320,7 @@ BUS.on('dodge', e => {
 });
 // Elemental Overload, Absolute Zero, Vampiric Blade
 BUS.on('hit', e => {
-  const h = ED.hero; if (!h || e.src !== h || !h.tree || !h.tree.length) return;
+  const h = heroOf(e.src); if (!h || e.src !== h || !h.tree || !h.tree.length) return;
   const hit = e.hit, t = e.tgt, el = hit.el || 'phys';
   if (hit.crit && el !== 'phys' && PRG_on(h, 'overload')) PRG_overload(h);
   if (PRG_on(h, 'absolutezero')) {
@@ -351,7 +351,8 @@ function PRG_overload(h) {
 // The kill event carries the statuses the foe died with (e.st), so any killer counts: a hit, a burn tick, a mechanic
 let PRG_boomT = 0, PRG_boomN = 0;
 BUS.on('kill', e => {
-  const h = ED.hero, t = e.tgt; if (!t || t.team !== 'foe' || !(e.st && e.st.burn) || !PRG_on(h, 'conflagration')) return;
+  const t = e.tgt; if (!t || t.team !== 'foe' || !(e.st && e.st.burn)) return;
+  const h = heroOf(e.src) || heroOf(e.st.burn.src) || nearestHero(t.x, t.y); if (!PRG_on(h, 'conflagration')) return;   // (the killer's keystone, else the one who set it burning, else the nearest hero's)
   if (game.time - PRG_boomT > .25) { PRG_boomT = game.time; PRG_boomN = 0; } if (++PRG_boomN > 10) return;   // a cap per quarter second
   const area = 1 + (h.stats.area || 0) / 100;
   FX.nova({ team: 'hero', src: h, x: t.x, y: t.y, r0: 4, r1: 34 * area, dur: .22, el: 'fire', tags: ['aoe', 'proc'], hit: heroHit(h, .5, { el: 'fire', tags: ['aoe', 'proc'], extra: { statusChance: 1 } }) });
@@ -420,7 +421,7 @@ statSource((h, add) => { if (!h.skills) return; for (const id in h.skills) { con
 // the mastery damage lands on top of the hit, the way the core adds damage to elites (before the kill check), and the
 // number that just rose from the hit is raised to the whole blow (a merged run of small hits, or a crit's own number)
 BUS.on('hit', e => {
-  const h = ED.hero, id = e.hit && e.hit.skill; if (!h || e.src !== h || !id || !h.skills || !e.tgt.alive) return;
+  const h = heroOf(e.src), id = e.hit && e.hit.skill; if (!h || e.src !== h || !id || !h.skills || !e.tgt.alive) return;
   const m = PRG_mast(h, id); if (!(m > 0)) return;
   const add = e.dmg * PRG_mastDmg(m) / 100; e.tgt.hp -= add;
   if (!OPT.numbers || e.hit.noNumber) return;
@@ -642,7 +643,7 @@ function PRG_buy(h, id) {
 }
 function PRG_click(h, id) { if (!id || id === 'start') return; if (PRG_has(h, id)) { sfx('select', { vol: .3 }); return; } PRG_buy(h, id); }
 /** the widest the view may zoom out: the whole sky (with every awake ring) fits the screen */
-const PRG_zMin = () => { const op = ED.hero ? PRG_open(ED.hero) : 0; return Math.min(.34, Math.max(.12, ((PRG_V.H || 240) - 40) / 2 / PRG_span(op))); };
+const PRG_zMin = () => { const op = UI_hero() ? PRG_open(UI_hero()) : 0; return Math.min(.34, Math.max(.12, ((PRG_V.H || 240) - 40) / 2 / PRG_span(op))); };
 function PRG_zoomBy(k, sx, sy) { const V = PRG_V; V.zt = clamp(V.zt * k, PRG_zMin(), 2.4); V.anchor = { sx, sy, tx: V.cx + (sx - V.ox) / V.z, ty: V.cy + (sy - V.oy) / V.z }; V.go = null; }
 /** the star under a screen point (from the last drawn positions; stars of rings still asleep are not drawn) */
 function PRG_pick(mx, my, near = 0) { let best = null, bd = 1e9; const z = PRG_V.z; for (const n of PRG_T.list) { if (n.sx === undefined || !n.vis) continue; const rr = Math.max(near, PRG_rad(n, z) + 3), d = (n.sx - mx) ** 2 + (n.sy - my) ** 2; if (d < rr * rr && d < bd) { bd = d; best = n; } } return best ? best.id : null; }
@@ -660,7 +661,7 @@ function PRG_treeFoot(W) {
   return { rows, hf, bh: 11 + UI_up(hf) + (rows.length - 1) * UI_lh(hf.font ? 7 : 9, hf) };
 }
 function PRG_treeDraw(g, x0, y0, W, H) {
-  const h = ED.hero; if (!h) return;
+  const h = UI_hero(); if (!h) return;
   PRG_sanitize(h);
   const V = PRG_V, T = PRG_T, t = game.real, set = PRG_set(h), op = PRG_open(h), pts = h.pts.passive || 0, m = UI.mouse, open = E.ease.outQuad(clamp(V.openT / .35, 0, 1));
   // the top bar: 18 px, and a thumb's height (and 4) where the touch buttons show, its buttons a thumb's size
@@ -935,7 +936,7 @@ function PRG_drawTotals(g, [bx, by, bw, bh], h) {
   hot(bx, by, bw, bh, { drag: (qx, qy) => { const d = V.sumDrag || (V.sumDrag = { y: qy, s: V.sumScroll }); V.sumScroll = Math.round(d.s - (qy - d.y) / lh); } });   // (the next draw clamps it)
 }
 function PRG_treeUpdate(dt) {
-  const V = PRG_V, h = ED.hero, inp = game.input; if (!h) return;
+  const V = PRG_V, h = UI_hero(), inp = UI_in(); if (!h) return;
   V.openT += dt; if (V.deny) V.deny.t += dt; if (V.banner) V.banner.t += dt; if (V.reveal) V.reveal.t += dt;
   for (let i = V.fx.length - 1; i >= 0; i--) if ((V.fx[i].t += dt) > V.fx[i].dur) V.fx.splice(i, 1);
   // a tap (no drag) on a star: the mouse allocates at once; a finger chooses it first (its tooltip, ALLOCATE and TAKE
@@ -992,7 +993,7 @@ const PRG_KIND_ORDER = ['basic', 'core', 'mobility', 'ultimate'];
 const PRG_K = { sel: null, armed: null, slotRow: false, slotFocus: 0, scroll: 0, follow: false, rows: [], flash: [0, 0, 0, 0, 0, 0], fx: [], pulse: null, runeShow: null, press: null, maxS: 0, rowH: 20, dirty: false, hud: false };
 /** the list rows: a header per kind, then its skills (by unlock level, then name). Works with any registered set */
 function PRG_skillRows() {
-  const groups = {}; for (const id in REG.skills) { if (!skillAvailable(ED.hero, REG.skills[id])) continue; const k = REG.skills[id].kind || 'core'; (groups[k] || (groups[k] = [])).push(id); }
+  const groups = {}; for (const id in REG.skills) { if (!skillAvailable(UI_hero(), REG.skills[id])) continue; const k = REG.skills[id].kind || 'core'; (groups[k] || (groups[k] = [])).push(id); }
   const kinds = PRG_KIND_ORDER.filter(k => groups[k]).concat(Object.keys(groups).filter(k => !PRG_KIND_ORDER.includes(k)).sort()), rows = [];
   for (const k of kinds) { rows.push({ head: k }); groups[k].sort((a, b) => (REG.skills[a].unlock || 1) - (REG.skills[b].unlock || 1) || E.lang.compare(REG.skills[a].name, REG.skills[b].name)); for (const id of groups[k]) rows.push({ id }); }
   return rows;
@@ -1067,7 +1068,7 @@ function PRG_rowTap(h, id, plus) {
 }
 
 function PRG_skillsDraw(g, x, y, w, hh) {
-  const h = ED.hero; if (!h) return;
+  const h = UI_hero(); if (!h) return;
   const K = PRG_K, t = game.real, m = UI.mouse, rows = PRG_skillRows(), ids = rows.filter(r => r.id).map(r => r.id); K.rows = rows;
   if (!ids.length) { PRG_txt(g, TX('skills.none'), x + w / 2, y + hh / 2, '#9a90b0', { align: 'center' }); return; }
   if (!K.sel || !REG.skills[K.sel]) K.sel = h.slots.find(Boolean) || ids[0];
@@ -1340,7 +1341,7 @@ function PRG_pageBody(g, h, id, dx, dy, dw, dh, t, o = {}) {
   for (let i = 0; i < 6; i++) { const r2 = aR > 1 && i >= 2, ax = dx + ax0 + (r2 ? i - 2 : i) * (aw + 2) + (i >= 2 && !r2 ? 3 : 0), ay1 = r2 ? ay + ah + 2 : ay; button(g, ax, ay1, aw, ah, slotKey(i), () => PRG_assign(h, i, id), { disabled: !base, active: h.slots[i] === id, color: h.slots[i] === id ? '#3a5a6a' : '#2e2648', tip: [{ t: base ? TX('skills.assign.put', { skill: S.name, slot: slotKey(i) }) : TX('skills.assign.learn_first'), c: base ? GOLD : '#ff8a7a' }].concat(h.slots[i] && h.slots[i] !== id && REG.skills[h.slots[i]] ? [{ t: TX('skills.assign.replaces', { skill: REG.skills[h.slots[i]].name }), c: '#9a90b0' }] : []) }); }
 }
 function PRG_skillsUpdate(dt) {
-  const h = ED.hero, K = PRG_K, inp = game.input; if (!h) return;
+  const h = UI_hero(), K = PRG_K, inp = UI_in(); if (!h) return;
   for (let i = 0; i < 6; i++) K.flash[i] = Math.max(0, K.flash[i] - dt * 1.5);
   if (K.pulse) K.pulse.t += dt;
   for (let i = K.fx.length - 1; i >= 0; i--) if ((K.fx[i].t += dt) > K.fx[i].dur) K.fx.splice(i, 1);
@@ -1377,20 +1378,20 @@ function PRG_hideHud(on, store) { if (on) { store.hud = !!UI.hideHud; UI.hideHud
 function PRG_install() {
   UI.def('tree', { title: null, box: false, dim: false, x: 0, y: 0, w: W => W, h: (W, H) => H,
     back() { const V = PRG_V; if (V.tlist) { V.tlist = null; return true; } if (V.tsel) { V.tsel = null; return true; } if (V.sum) { V.sum = false; sfx('select', { vol: .4 }); return true; } return false; },   // (○: a chosen star, then the totals, then away)
-    open() { const V = PRG_V; PRG_hideHud(true, V); V.tsel = V.tlist = null; V.openT = 0; V.drag = null; V.sumDrag = null; V.fx.length = 0; V.banner = null; V.reveal = null; V.labels = []; V.session.clear(); V.dirty = false; V.pathKey = ''; if (ED.hero) PRG_sanitize(ED.hero); },
+    open() { const V = PRG_V; PRG_hideHud(true, V); V.tsel = V.tlist = null; V.openT = 0; V.drag = null; V.sumDrag = null; V.fx.length = 0; V.banner = null; V.reveal = null; V.labels = []; V.session.clear(); V.dirty = false; V.pathKey = ''; if (UI_hero()) PRG_sanitize(UI_hero()); },
     close() { const V = PRG_V; PRG_hideHud(false, V); V.drag = null; if (V.dirty && typeof saveGame === 'function') saveGame(); V.dirty = false; },
     update: PRG_treeUpdate, draw: PRG_treeDraw,
     wheel(dir) { const V = PRG_V, m = UI.mouse; if (V.sum && V.sumR && PRG_inR(m, V.sumR)) { V.sumScroll += Math.sign(dir) * 2; return; } PRG_zoomBy(dir > 0 ? 1 / 1.2 : 1.2, m.x, m.y); },
     // test helpers: where a star is on screen, in page pixels (tools/ed-play mouse steps)
-    api: { N: PRG_T.N, count: () => PRG_T.list.length, pagePt(id) { const n = PRG_T.N[id]; return n && n.sx !== undefined ? PRG_pagePt(n.sx, n.sy) : null; }, view: PRG_V, path: id => PRG_path(ED.hero, id), buy: id => PRG_buy(ED.hero, id), respec: (what, o) => respecHero(ED.hero, what, o), auto: () => autoAllocatePassives(ED.hero),
-      open: () => PRG_open(ED.hero), ring: PRG_deepRing, canSpend: () => PRG_canSpend(ED.hero), labels: () => PRG_V.labels } });
+    api: { N: PRG_T.N, count: () => PRG_T.list.length, pagePt(id) { const n = PRG_T.N[id]; return n && n.sx !== undefined ? PRG_pagePt(n.sx, n.sy) : null; }, view: PRG_V, path: id => PRG_path(UI_hero(), id), buy: id => PRG_buy(UI_hero(), id), respec: (what, o) => respecHero(UI_hero(), what, o), auto: () => autoAllocatePassives(UI_hero()),
+      open: () => PRG_open(UI_hero()), ring: PRG_deepRing, canSpend: () => PRG_canSpend(UI_hero()), labels: () => PRG_V.labels } });
   UI.def('skills', { title: CAPS(TX('skills.title')), w: W => Math.min(W - 8, 470), h: (W, H) => Math.min(H - 8, UI_tall() ? Math.max(290, Math.round(H * .78)) : 290),
     back() { const K = PRG_K; if (K.armed !== null || K.slotRow) { K.armed = null; K.slotRow = false; sfx('cancel', { vol: .4 }); return true; } return false; },   // (○: a slot waiting for its skill, then away)
-    open(d) { const K = PRG_K, h = ED.hero; PRG_hideHud(true, K); K.slotRow = false; K.press = null; K.armed = d && d.slot !== undefined ? d.slot : null; if (h && K.armed !== null && h.slots[K.armed]) K.sel = h.slots[K.armed]; K.follow = true; K.dirty = false; },
+    open(d) { const K = PRG_K, h = UI_hero(); PRG_hideHud(true, K); K.slotRow = false; K.press = null; K.armed = d && d.slot !== undefined ? d.slot : null; if (h && K.armed !== null && h.slots[K.armed]) K.sel = h.slots[K.armed]; K.follow = true; K.dirty = false; },
     close() { const K = PRG_K; PRG_hideHud(false, K); K.armed = null; K.press = null; if (K.dirty && typeof saveGame === 'function') saveGame(); K.dirty = false; },
     update: PRG_skillsUpdate, draw: PRG_skillsDraw,
     wheel(dir) { const K = PRG_K; if (K.pageR && K.pageMax > 0 && PRG_inR(UI.mouse, K.pageR)) K.pageS = clamp((K.pageS || 0) + Math.sign(dir) * 16, 0, K.pageMax); else if (K.listR && PRG_inR(UI.mouse, K.listR)) K.scroll += Math.sign(dir); },   // (over a page taller than its window: the page)
-    api: { K: PRG_K, rows: PRG_skillRows, pagePt: PRG_pagePt, rankUp: id => PRG_rankUp(ED.hero, id), assign: (i, id) => PRG_assign(ED.hero, i, id), rune: (id, r) => PRG_setRune(ED.hero, id, r),
-      mastery: () => autoAllocateMastery(ED.hero), tier: id => PRG_tier(ED.hero, id), canSpend: () => PRG_canSpend(ED.hero) } });
+    api: { K: PRG_K, rows: PRG_skillRows, pagePt: PRG_pagePt, rankUp: id => PRG_rankUp(UI_hero(), id), assign: (i, id) => PRG_assign(UI_hero(), i, id), rune: (id, r) => PRG_setRune(UI_hero(), id, r),
+      mastery: () => autoAllocateMastery(UI_hero()), tier: id => PRG_tier(UI_hero(), id), canSpend: () => PRG_canSpend(UI_hero()) } });
 }
 queueMicrotask(() => { try { PRG_install(); } catch (e) { game.fail('28-progression install', e); } });

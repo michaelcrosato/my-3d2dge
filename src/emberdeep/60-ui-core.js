@@ -15,16 +15,27 @@ const UI = {
      b lifts the HUD bar over the touch buttons on a screen held upright; barB is how far down the touch buttons at the
      top reach (the minimap, the boss bar and the notices go under them). HUD_layout in 61-controls sets them */
   frame: { l: 0, t: 0, r: 0, b: 0, barB: 0, barL: 0, actL: 0, actR: 0, actT: 0 }, hotO: null,
+  who: null,   // the hero whose panel is open, null for player 1's (UI_openFor; cleared as the last panel closes: UI_hero, UI_in)
   def(id, spec) { spec.id = id; this.panels[id] = spec; return spec; },
   top() { return this.stack.length ? this.panels[this.stack[this.stack.length - 1].id] : null; },
   isOpen(id) { return this.stack.some(s => s.id === id); },
   get modal() { return this.stack.some(s => this.panels[s.id] && this.panels[s.id].modal !== false); },
   open(id, data) { if (HUB.active && (id === 'pause' || id === 'death' || id === 'settings')) return;   // (nothing leaves a 52in1 round: Esc, Options, a lost focus and a fall open none of them, 98-hub.js)
-    const P0 = this.panels[id]; if (!P0) return; if (this.isOpen(id)) return this.close(id); this.stack.push({ id, data }); this.focus = 0; this.keyNav = game.input.lastDevice === 'gamepad' || performance.now() - this.keyT < 250; if (P0.open) P0.open(data); sfx('select'); game.input.clear(); },
-  close(id) { const i = id ? this.stack.findIndex(s => s.id === id) : this.stack.length - 1; if (i < 0) return; const s = this.stack.splice(i, 1)[0], P0 = this.panels[s.id]; if (P0 && P0.close) P0.close(s.data); this.focus = 0; sfx('cancel', { vol: .5 }); game.input.clear(); },
+    const P0 = this.panels[id]; if (!P0) return; if (this.isOpen(id)) return this.close(id); const K = UI_in(); this.stack.push({ id, data }); this.focus = 0; this.keyNav = K.lastDevice === 'gamepad' || performance.now() - this.keyT < 250; if (P0.open) P0.open(data); sfx('select'); K.clear(); },
+  close(id) { const i = id ? this.stack.findIndex(s => s.id === id) : this.stack.length - 1; if (i < 0) return; const K = UI_in(), s = this.stack.splice(i, 1)[0], P0 = this.panels[s.id]; if (!this.stack.length) this.who = null; if (P0 && P0.close) P0.close(s.data); this.focus = 0; sfx('cancel', { vol: .5 }); K.clear(); },
   closeAll() { while (this.stack.length) this.close(); },
   data(id) { const s = this.stack.find(q => q.id === id); return s && s.data; }
 };
+/** the hero whose panel is open (its owner: UI.who, else player 1's), and his player's keys: a panel reads them for its
+ *  rows, its tabs and its pages; the pointer and touch stay player 1's (DESIGN.md, Several heroes) */
+function UI_hero() { return UI.who || ED.hero; }
+function UI_in() { return heroKeys(UI_hero()) || game.input; }
+/** open a panel for hero h: he owns it while it is open (with none open; a refused open leaves no owner). Player 1's is
+ *  UI.open */
+function UI_openFor(h, id, data) {
+  const none = !UI.stack.length; if (none) UI.who = heroSeat(h) ? h : null;
+  UI.open(id, data); if (none && !UI.stack.length) UI.who = null;
+}
 /** ?noui while a scene plays (91-attract.js): only the picture, no word over it (the HUD hides with UI.hideHud; the
  *  labels, bubbles, plaques and the talk box ask this). The title as it opens keeps everything */
 function UI_bare() { return NOUI && !!ED.staged; }
@@ -147,13 +158,13 @@ const UI_finger = () => { const sc = game.screen; return Math.ceil(44 * (sc.dpr 
 const inRect = (m, r0) => m.x >= r0.x && m.x < r0.x + r0.w && m.y >= r0.y && m.y < r0.y + r0.h;
 /** run every step before the world: clicks, drags, Esc, the panel's own update. Returns true when the world should wait */
 function updateUI(dt) {
-  const inp = game.input, m = mouseHUD();
+  const inp = game.input, K = UI_in(), m = mouseHUD();   // (inp: player 1's pointer, touch and swipes; K: the panel owner's keys)
   syncTouchControls();
   if (UI.top() && UI.top().dom) { UI.top().update(dt); return true; }
   UI.cardT -= dt; UI.updAt = performance.now();
   NT_pull(); NT_age(dt); RUN_step(dt);
   // a hero's stash is fitted once (an old save's, or none): its items' uids stay above every new item's (42-inventory)
-  const h0 = ED.hero; if (h0 && h0.stash !== UI.stashSeen && typeof LOT_stash === 'function' && !ED.demo) { LOT_stash(h0); UI.stashSeen = h0.stash; }
+  for (let k = 0; k < ED.heroes.length; k++) { const h0 = ED.heroes[k], seen = k ? h0.stashSeen : UI.stashSeen; if (h0.stash !== seen && typeof LOT_stash === 'function' && !ED.demo) { LOT_stash(h0); if (k) h0.stashSeen = h0.stash; else UI.stashSeen = h0.stash; } }
   let over = null; for (let i = UI.hot.length - 1; i >= 0; i--) if (inRect(m, UI.hot[i])) { over = UI.hot[i]; break; }   // the topmost rect (panels draw after the HUD)
   if (UI.drag && UI.mouse.down) UI.drag(m.x, m.y);
   // a rect that acts (click, drag, right click) takes the mouse buttons; one that only shows a tooltip (the orbs, the minimap,
@@ -187,9 +198,9 @@ function updateUI(dt) {
   }
   // ○ (Esc) backs out one layer: a panel's back() takes it first (a skill waiting for its slot, the tree's totals, a
   // sale waiting to be confirmed), then the panel closes. Death has no way back: it asks for a choice
-  if (inp.pressed('pause') && !(P0 && inp.pressed('cancel'))) { if (P0) UI.close();   // (Options closes a panel whole; Esc, pause and cancel at once, backs out a layer as ○ does)
+  if (K.pressed('pause') && !(P0 && K.pressed('cancel'))) { if (P0) UI.close();   // (Options closes a panel whole; Esc, pause and cancel at once, backs out a layer as ○ does)
     else if (ED.mode === 'level' || ED.mode === 'town' || ED.mode === 'proving') UI.open('pause'); else if (ED.mode === 'gallery') game.go('title'); }
-  else if (P0 && inp.pressed('cancel')) { if (!(P0.back && P0.back())) UI.close(); }
+  else if (P0 && K.pressed('cancel')) { if (!(P0.back && P0.back())) UI.close(); }
   // a flick sideways on a touch screen takes the panel away the same way (not the tree, which pans by dragging, nor an
   // item being dragged out of the bag, nor death, nor a panel in pages that has a page that way: flicks(dir), and its
   // update turns to it)
@@ -199,8 +210,8 @@ function updateUI(dt) {
   // panel hotkeys (toggle); L2 R2 step between the bag, the skills and the passives while one of them is open (how a
   // controller reaches Skills and Passives without the menu)
   if (ED.mode === 'level' || ED.mode === 'town' || ED.mode === 'proving') {
-    for (const [act, id] of [['bag', 'inventory'], ['skills', 'skills'], ['tree', 'tree']]) if (inp.pressed(act) && UI.panels[id] && !(P0 && P0.captureKeys)) { if (UI.isOpen(id)) UI.close(id); else { if (P0 && P0.modal !== false && !P0.hotkeyPanel) UI.closeAll(); UI.open(id); } }
-    const top = UI.top(), ring = ['inventory', 'skills', 'tree'], k = top ? ring.indexOf(top.id) : -1, d = k < 0 ? 0 : inp.pressed('panelNext') ? 1 : inp.pressed('panelPrev') ? -1 : 0;
+    for (const [act, id] of [['bag', 'inventory'], ['skills', 'skills'], ['tree', 'tree']]) if (K.pressed(act) && UI.panels[id] && !(P0 && P0.captureKeys)) { if (UI.isOpen(id)) UI.close(id); else { if (P0 && P0.modal !== false && !P0.hotkeyPanel) UI.closeAll(); UI.open(id); } }
+    const top = UI.top(), ring = ['inventory', 'skills', 'tree'], k = top ? ring.indexOf(top.id) : -1, d = k < 0 ? 0 : K.pressed('panelNext') ? 1 : K.pressed('panelPrev') ? -1 : 0;
     if (d && top === P0) { UI.close(); UI.open(ring[(k + d + 3) % 3]); UI.keyNav = true; }
   }
   if (UI.mouse.wheel && P0 && P0.wheel) P0.wheel(UI.mouse.wheel);
@@ -213,7 +224,7 @@ function updateUI(dt) {
  *  page). -1, 0 or 1. (Shift is the roll's by default; a panel is modal, so it rolls nobody, and if the player moved the
  *  roll off Shift, Shift + Tab is a plain Tab) */
 function pageStep() {
-  const inp = game.input, s = DS ? DS.swipe() : null, shift = inp.held.has('ShiftLeft') || inp.held.has('ShiftRight');
+  const inp = UI_in(), s = DS ? DS.swipe() : null, shift = inp.held.has('ShiftLeft') || inp.held.has('ShiftRight');
   if (inp.pressed('pageNext')) return shift && inp.held.has('Tab') ? -1 : 1;
   return s === 'left' ? 1 : inp.pressed('pagePrev') || s === 'right' ? -1 : 0;
 }
@@ -323,12 +334,15 @@ function drawTimedIcon(g, x, y, c, bg, o, stacks, paint) {
   if (stacks > 1) { const f = UI_tfit(NUM(stacks), S - 2, { align: 'right', outline: '#0c0818' }); E.font.text(g, NUM(stacks), x + S, y + S - (f.font ? 5 : 7), '#ffffff', f); }   // (the normal font on a TV)
 }
 function drawHUD(r) {
-  const h = ED.hero; if (!h) return;
-  r.overlay(g => { UI.hudPass = true; const f = HUD_in(g, r); try { drawHudInner(g, f, h); } finally { HUD_out(g); UI.hudPass = false; } });
+  for (const h of HUD_heroes(r)) if (h) r.overlay(g => { UI.hudPass = true; const f = HUD_in(g, r, h); try { drawHudInner(g, f, h); } finally { HUD_out(g); UI.hudPass = false; } });
 }
+/** the heroes whose HUD a view draws: player 1's (H-1b gives the others plates, Part I each view its own hero) */
+const HUD_ONE = [null];
+function HUD_heroes(r) { HUD_ONE[0] = ED.hero; return HUD_ONE; }
 /** draw inside the HUD's frame (UI.frame): the canvas moves to its corner and the renderer it gets back is the frame's
- *  size, so everything placed against an edge (the orbs, the skill bar, the place names, the minimap) lands inside it */
-function HUD_in(g, r) {
+ *  size, so everything placed against an edge (the orbs, the skill bar, the place names, the minimap) lands inside it.
+ *  h: the hero whose HUD it is (every hero's frame is the screen's until H-1b's halves) */
+function HUD_in(g, r, h) {
   const F = UI.frame; if (!F.l && !F.t && !F.r && !F.b) return r;
   g.save(); g.translate(F.l, F.t); UI.hotO = [F.l, F.t];
   const f = Object.create(r);
@@ -569,7 +583,7 @@ const NT = { top: [], quick: [], picks: [], named: [], holdT: 0, drawAt: 0 };
 const NT_TOP = 4;
 BUS.on('pickup', e => { if (e && e.item) NT.named.push({ name: e.item.name, it: e.item, t: game.real }); });
 BUS.on('bossWake', () => { NT.holdT = game.real + 3.9; });   // the boss's name card (36-bosses draws it for 3.8 s)
-BUS.on('heroDie', () => { NT.top.length = 0; NT.quick.length = 0; });   // nothing stale greets him in town
+BUS.on('heroDie', e => { if (heroSeat(e && e.h)) return; NT.top.length = 0; NT.quick.length = 0; });   // nothing stale greets him in town (player 1's fall: a seat's is H-1b's)
 /** sort one new line into the feed. notify() pushes onto the core's `notes`, which keeps only six: the feed takes each
  *  line the moment it is pushed instead (a boss kill's burst of level-ups, drops and pickups loses nothing) */
 notes.push = function (...a) { for (const n of a) NT_route(n); return this.length; };
@@ -704,7 +718,7 @@ function skillTip(h, id) {
 /** the minimap: explored floor, walls, the exit, monsters nearby, the hero. It is drawn through the camera's own
  *  projection (flattened to the ground), so it turns and tilts with the view like Diablo's automap */
 function drawMinimap(g, r, L0, h) {
-  const big = game.input.down('map') && !UI.modal, W0 = big ? r.W - 60 : 74, H0 = big ? r.H - 50 - HUD_under() : 54;   // (d-pad ↑ walks a panel's list: not the map then)
+  const big = (heroKeys(h) || PTY_NONE).down('map') && !UI.modal, W0 = big ? r.W - 60 : 74, H0 = big ? r.H - 50 - HUD_under() : 54;   // (d-pad ↑ walks a panel's list: not the map then)
   const x0 = big ? 30 : r.W - W0 - 4, y0 = (big ? 25 : 4) + HUD_under(), v = r.view, k = (big ? 3.2 : 1.3) / (T16 * v.scale / (v.zoom || 1)) * T16 / T16;
   const hp0 = v.p(h.x, h.y, 0), cxm = x0 + W0 / 2, cym = y0 + H0 / 2;
   const M = (wx, wy) => { const q = v.p(wx, wy, 0); return [cxm + (q[0] - hp0[0]) * k, cym + (q[1] - hp0[1]) * k]; };
@@ -747,10 +761,13 @@ function drawMinimap(g, r, L0, h) {
   px.rect(g, x0, y0, W0, 1, '#5a4a70'); px.rect(g, x0, y0 + H0 - 1, W0, 1, '#5a4a70'); px.rect(g, x0, y0, 1, H0, '#5a4a70'); px.rect(g, x0 + W0 - 1, y0, 1, H0, '#5a4a70');
   if (!big) hot(x0, y0, W0, H0, { tip: () => [{ t: TX('hud.map'), c: GOLD }, { t: TX('hud.map.hold'), c: '#c8c0d8' }] });
 }
-/** mark what the hero has seen (a radius around him) */
+/** mark what the hero has seen (a radius around him). The last cell swept is kept so a hero standing still costs
+ *  nothing: player 1's (and a place's) on the level, each seat's own (UI_SEEN) */
+const UI_SEEN = new WeakMap();
 function reveal(L0, h, rad = 9) {
   const cx = Math.floor(h.x / T16), cy = Math.floor(h.y / T16);
-  if (cx === L0._rvx && cy === L0._rvy) return; L0._rvx = cx; L0._rvy = cy;
+  if (heroSeat(h)) { let c = UI_SEEN.get(h); if (!c || c.L !== L0) UI_SEEN.set(h, c = { L: L0, x: null, y: null }); if (cx === c.x && cy === c.y) return; c.x = cx; c.y = cy; }
+  else { if (cx === L0._rvx && cy === L0._rvy) return; L0._rvx = cx; L0._rvy = cy; }
   for (let y = cy - rad; y <= cy + rad; y++) for (let x = cx - rad; x <= cx + rad; x++) if (x >= 0 && y >= 0 && x < L0.w && y < L0.h && (x - cx) * (x - cx) + (y - cy) * (y - cy) <= rad * rad) { const i = y * L0.w + x; if (!L0.seen[i]) { L0.seen[i] = 1; L0.seenV = (L0.seenV || 0) + 1; } }
 }
 /** draw the open panels and the tooltip (after the HUD) */
@@ -788,7 +805,7 @@ function showCard(title, sub, mech, dur = 5) { UI.card = { title, sub, mech, dur
 function pauseItems() {
   return [[CAPS(TX('pause.resume')), () => UI.close('pause')], [CAPS(TX('pause.inventory')), () => UI.open('inventory')], [CAPS(TX('pause.skills')), () => UI.open('skills')], [CAPS(TX('pause.passives')), () => UI.open('tree')],
     [CAPS(TX('pause.settings')), () => UI.open('settings')], [CAPS(TX('pause.tools')), () => UI.open('settings', { tab: 'tools' })], FS.can() ? [CAPS(FS.on() ? TX('pause.fullscreen_off') : TX('pause.fullscreen')), () => FS.toggle()] : null,
-    ED.mode === 'level' ? [CAPS(TX('pause.portal')), () => { UI.closeAll(); openTownPortal(ED.hero); }] : null,
+    ED.mode === 'level' ? [CAPS(TX('pause.portal')), () => { const h = UI_hero(); UI.closeAll(); openTownPortal(h); }] : null,
     [CAPS(TX('pause.quit')), () => { UI.closeAll(); saveGame(); game.go('title'); }]].filter(Boolean);
 }
 /** a menu row's height: 16 game pixels, a finger's (44 CSS px) on a screen held upright; tall enough for its words
@@ -803,13 +820,13 @@ UI.def('pause', { title: CAPS(TX('pause.title')), w: (W, H) => UI_tall() ? Math.
   const items = pauseItems(), [rh, k] = PAUSE_rows(items.length), cw = k < items.length ? Math.floor((w - 30) / 2) : w - 24;   // (two columns: 6 px between them)
   items.forEach(([label, fn], i) => { if (button(g, x + 12 + (i >= k ? cw + 6 : 0), y + 20 + (i % k) * (rh + PAUSE_gap()), cw, rh, label, fn, { focus: UI.keyNav && UI.focus === i }) && !UI.keyNav) UI.focus = i; });   // (the mouse moves the focus: the keys and a pad go on from the row it rests on)
 }, update() {
-  const items = pauseItems(), n = items.length, k = PAUSE_rows(n)[1], inp = game.input;
+  const items = pauseItems(), n = items.length, k = PAUSE_rows(n)[1], inp = UI_in();
   if (k < n && (inp.repeat('menuLeft') || inp.repeat('menuRight'))) { UI.focus = UI.focus >= k ? UI.focus - k : Math.min(n - 1, UI.focus + k); UI.keyNav = true; sfx('select', { vol: .4 }); }   // (two columns: left and right cross between them)
   menuKeys(n, i => items[i][1]());
 } });
 /** up / down / confirm over a panel's list of n entries */
 function menuKeys(n, pick) {
-  const inp = game.input;
+  const inp = UI_in();
   if (inp.repeat('menuUp')) { UI.focus = (UI.focus + n - 1) % n; UI.keyNav = true; sfx('select', { vol: .4 }); }
   if (inp.repeat('menuDown')) { UI.focus = (UI.focus + 1) % n; UI.keyNav = true; sfx('select', { vol: .4 }); }
   if (UI.keyNav && inp.pressed('confirm')) { inp.consumeAll(); pick(UI.focus); }
@@ -823,7 +840,7 @@ function setDiff(k, v) {
   const was = DIFF[k] || 1; v = +clamp(v, .25, 4).toFixed(2); if (v === was) return; DIFF[k] = v; saveOpts();
   const q = v / was;
   if (k === 'foeHp') for (const m of ED.foes) if (m.alive && m.maxHp) { m.maxHp *= q; m.hp *= q; }
-  if (ED.hero) computeStats(ED.hero);
+  for (const h of ED.heroes) computeStats(h);
 }
 /* the views Emberdeep plays in, in V's order (the engine's side view sees the floor edge on; overhead is for flat games) */
 const VIEW_IDS = ['iso', 'threequarter', 'topdown', 'brawler'];
@@ -837,7 +854,7 @@ const RUN = { mode: null, stale: true, t: 0, kills: 0, items: 0, legends: 0, gol
 function RUN_reset(mode) { Object.assign(RUN, { mode, stale: false, t: 0, kills: 0, items: 0, legends: 0, gold: 0, levels: 0, depths: 0, hits: [], killer: null }); }
 function RUN_step(dt) {
   const md = ED.mode; if (ED.demo) return;
-  if (md === 'level' || md === 'proving') { if (RUN.stale || RUN.mode !== md) RUN_reset(md); const h = ED.hero; if (h && h.alive && !UI.modal) RUN.t += dt; }
+  if (md === 'level' || md === 'proving') { if (RUN.stale || RUN.mode !== md) RUN_reset(md); if (ED.heroes.some(h => h.alive) && !UI.modal) RUN.t += dt; }   // (while any hero stands)
   else RUN.stale = true;
 }
 /** who dealt a hit: a monster's full name (a rare's own name, a champion's affix), a status for damage over time */
@@ -850,12 +867,13 @@ function RUN_who(hit) {
 }
 BUS.on('levelStart', () => { if (ED.demo) return; if (RUN.stale || RUN.mode !== 'level') RUN_reset('level'); RUN.depths++; });
 BUS.on('kill', e => { if (!ED.demo && e.tgt && e.tgt.team === 'foe') RUN.kills++; });
-BUS.on('pickup', e => { if (!ED.demo && e && e.item) { RUN.items++; if (e.item.rarity >= 3) RUN.legends++; } });
-BUS.on('gold', e => { if (!ED.demo && e && e.n > 0) RUN.gold += e.n; });
-BUS.on('heroLevel', () => { if (!ED.demo) RUN.levels++; });
-BUS.on('hurt', e => { if (ED.demo || !e.hit) return; RUN.hits.push({ name: RUN_who(e.hit), el: e.hit.el || 'phys', dmg: e.dmg || e.hit.dmg || e.hit.amount || 0, hit: e.hit }); if (RUN.hits.length > 5) RUN.hits.shift(); });
+// the run's report is player 1's (his death panel, D186): a seat's finds, levels, blows and fall are his own (heroSeat)
+BUS.on('pickup', e => { if (!ED.demo && e && e.item && !heroSeat(e.h)) { RUN.items++; if (e.item.rarity >= 3) RUN.legends++; } });
+BUS.on('gold', e => { if (!ED.demo && e && e.n > 0 && !heroSeat(e.h)) RUN.gold += e.n; });
+BUS.on('heroLevel', e => { if (!ED.demo && !heroSeat(e && e.h)) RUN.levels++; });
+BUS.on('hurt', e => { if (ED.demo || !e.hit || heroSeat(e.tgt)) return; RUN.hits.push({ name: RUN_who(e.hit), el: e.hit.el || 'phys', dmg: e.dmg || e.hit.dmg || e.hit.amount || 0, hit: e.hit }); if (RUN.hits.length > 5) RUN.hits.shift(); });
 BUS.on('heroDie', e => {
-  if (ED.demo) return; const hit = (e && e.hit) || {}, s = hit.src;
+  if (ED.demo || heroSeat(e && e.h)) return; const hit = (e && e.hit) || {}, s = hit.src;
   RUN.killer = { name: RUN_who(hit), el: hit.el || 'phys', dmg: hit.dmg || hit.amount || 0, m: s && s.team === 'foe' ? s : null, dot: !!(hit.tags && hit.tags.includes('dot')) };
   RUN.hits = RUN.hits.filter(q => q.hit !== e.hit);   // the killing blow may have been felt first: it is not 'before'
   RUN.anim = 0;
@@ -881,7 +899,7 @@ function RUN_portrait(g, x, y, S, K) {
 /** where the second button goes: the depth itself if the waystone remembers it, else the nearest remembered one above */
 const RUN_retryDepth = h => { const L = waystoneDepths(h).filter(d => d <= Math.max(1, ED.depth || 1)); return L.length ? Math.max(...L) : 1; };
 function RUN_leave(retry) {
-  const h = ED.hero; UI.closeAll(); h.gold = Math.floor(h.gold * .9); reviveHero(h);
+  const h = ED.hero; UI.closeAll(); for (const q of ED.heroes) { q.gold = Math.floor(q.gold * .9); reviveHero(q); }   // (each pays a tenth; player 1's depths say where a retry goes)
   if (!retry) goTown(); else if (ED.mode === 'proving') game.go('proving'); else descend(RUN_retryDepth(h));
 }
 /* the death screen reads from a sofa and on a phone: on a TV, on a touch screen and held upright its words are all in the

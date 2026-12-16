@@ -28,6 +28,7 @@ The **core** files, which you must NOT edit, are:
 10-combat.js        units, dealDamage(), killUnit(), knock(), GRID, eachEnemy(), hitCircle(), hitCone(), elBurst(), FX verbs
 15-stats.js         STATS, statText(), statSource(), computeStats(), skillRank(), heroHit()
 18-characters.js    playable characters: def('characters'), the body contract, checkRig(), charRig(), the Wanderer
+19-heroes.js        several heroes in one world: ED.heroes's helpers (heroInput, isHero, heroOf, nearestHero, lootHeroes...), PTY, bot seats (Several heroes)
 20-hero.js          the hero: actions, xp, dodge, potions, drawing, collideUnit(), settleCape()
 25-skills-core.js   skill runtime (useSlot, skillCtx, swingAction), ICON, drawSkillIcon, Blade Dance, Ember Bolt
 30-monsters-core.js monsters: spawnMonster(), AI helpers + melee/pouncer/orb AIs, affixes, packs, drawFoe(), 5 archetypes
@@ -156,7 +157,7 @@ Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for
 
 ## Core concepts you will use
 
-- **ED** (shared state): `ED.hero`, `ED.L` (the current level or town), `ED.foes`, `ED.allies`, `ED.corpses`, `ED.fx`, `ED.drops`, `ED.boss`, `ED.depth`, `ED.mode`. In a house of the Lantern Quarter `ED.mode` is still `'town'` and `ED.L.inside` names the house (D135).
+- **ED** (shared state): `ED.heroes` (every hero in the world; `ED.hero` is player 1's alone: Several heroes), `ED.L` (the current level or town), `ED.foes`, `ED.allies`, `ED.corpses`, `ED.fx`, `ED.drops`, `ED.boss`, `ED.depth`, `ED.mode`. In a house of the Lantern Quarter `ED.mode` is still `'town'` and `ED.L.inside` names the house (D135).
 - **A level `L`**:
   - `map` (E.TileMap), `flow` (E.FlowField), `w`, `h` (cells), `cells`, `tags`;
   - `rooms` [{x, y, w, h, cx, cy} in cells], `start` / `exit` {x, y} in world, `things`, `props`, `torches`, `runes`;
@@ -185,10 +186,12 @@ Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for
   - `m.fade` (0..1, darkness);
   - Knocked-back or airborne monsters may cross pits (`kbT`, `air`, `canFly`).
 - **BUS** events (`BUS.on(ev, fn, 'level')` is cleared when the level ends; `'global'` persists):
-  - combat: `hit {src, tgt, hit, dmg}`, `kill {src, tgt, hit}`, `hurt {tgt, hit, dmg}`, `heroDie`;
-  - hero actions: `skill {id, slot, h, ctx}`, `dodge {h}`, `perfectDodge`;
-  - loot: `pickup {item}`, `gold {n}`;
-  - progress: `levelStart {L}`, `levelEnd {L}`, `bossDown {m}`, `heroLevel {lvl}`, `spawn {m}`, `thingHit {thing, hit}`;
+  - combat: `hit {src, tgt, hit, dmg}`, `kill {src, tgt, hit}`, `hurt {tgt, hit, dmg}`, `heroDie {h, hit}`;
+  - hero actions: `skill {id, slot, h, ctx}`, `dodge {h}`, `perfectDodge {h, hit}`;
+  - loot: `pickup {item, h}`, `gold {n, h}`;
+  - progress: `levelStart {L}`, `levelEnd {L}`, `bossDown {m}`, `heroLevel {lvl, h}`, `spawn {m}`, `thingHit {thing, hit}`;
+  - the party: `partyJoin {h}`, `partyLeave {h}` (a seat taken or left: 19-heroes.js);
+  - an event about a hero names him (`h`, the hurt `tgt`, a hit's or a kill's `src`, `heroOf(src)` for an echo's): a listener reads him there, never player 1's hero (Several heroes);
   - stealth: `execute {h, m, kind: 'finish' | 'silent'}` (an execution or a takedown dropped m), `alarm {m, n}` (a Warden rang: n monsters heard it);
   - frame: `step {dt, L}`, `draw {r, L}`, `minimap {g, at(x, y), inside([sx, sy]), big}` (the HUD's minimap as it is drawn: a dot of one's own goes in over the map and under the hero's; at(x, y) is a world point's place in it).
 - **The hero's actions** (20-hero.js):
@@ -262,6 +265,62 @@ Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for
 - **The quarter's words** (D140): every word of the Lantern Quarter is a line, read with `E.t(id, values, the English)` so no id ever shows. Its own are `57-quarter.lines.json` (`quarter.*`, each with a note for its translator: the houses, the signs over the doors and the Board's, the plates, the uses' prompts and touch words, the panel's and the inbox's words and buttons, Copy a note's box, the lens's views, the Waystone Hall's exhibit, Wren); the list's prose is its `labs.*` lines (`QTR_say(entry, field)`, `QTR_secTitle`, `QTR_linkLabel`; the entries themselves stay English, since a note's tried mark hashes its words). A new word in the quarter is a new line in that file (quarter-test's group 7 fails on one the code reads that the file lacks, or one drawn in English under `?lang=en-XA`). The play file's head carries the block and the boot puts it, with 52in1's translations, into Emberdeep's page. Since Part B of `docs/HANDOFF-52IN1.md` Emberdeep's own words are lines too (Words, above): the quarter's `QW` keeps its English fallbacks, the rest of the game has none, and Emberdeep's page carries every part's lines.
 - **On 52in1** (`docs/HANDOFF-52IN1.md`, Part A; D145 to D150): Emberdeep is a game of its own on 52in1 (the play file stays the engine's Tech demo). Its head opens with the catalogue's tags (AI Hub Catalogue v1: `src/emberdeep.template.html`, its emblem `src/emberdeep/icon.svg`), then its `game-lines` block: every `src/emberdeep/<part>.lines.json`, with the names and the translator's brief in `00-core.lines.json`, and the engine's lines (in the play file the root's, the quarter's and the list's, are merged into it: `tools/play.mjs`; the play file's head carries only the quarter's, `@play-lines src/emberdeep 57-quarter`). Its `theme-color` is the light bar's ember orange, the glow of its cabinet; outside 52in1 the page sets its bar back to the game's black (99-start.js). The hub's house rules hold: no browser dialogs (the tuning's copy, paste and reset are boxes of Settings' own: 62-developer.js `devBox`), no reload (on 52in1 Settings, Tools has no Start recording now), storage through `E.store` only (the engine's session recorder keeps and restores only the engine's keys and the page's language), the picture to every edge at every shape (`BASE` in 00-core.js has no cap). A copy that stands alone (52in1's own, which `tools/package.mjs` marks with a meta tag named `my3d2dge:standalone`) opens no other page: `TOWN.standalone()`, an exhibit's panel says where its page is, Settings' Help names the play file. `node tools/catalogue-test.mjs` runs 52in1's checker on the page. Since Part C it plays the hub's online rounds: Sessions (52in1), below.
 - **The gallery's MOVES reel** (92-gallery.js): the engine's actions on the hero on a little set (a stone block and a low wall drawn with `r.box`, built to face the camera in any view): the execution and the takedown on real monsters, getting up, climbing up and down, hopping down, vaulting, a roll.
+
+## Several heroes
+
+The world holds every hero, in seat order, in `ED.heroes` (00-core.js); `ED.hero` is an accessor for `heroes[0]`,
+player 1's hero, and means only him: his save, the title, the developer, the gallery, the round, a scene's borrowed hero.
+Part H of `docs/HANDOFF-52IN1.md` builds on it (H-1a: the list, the helpers and every line filed; H-1b the party's rules;
+H-2 players joining; H-3 versus; I split screen). With one hero every helper gives that hero and every loop runs once in
+the order it always did, so one player alone plays exactly as before (the balance runs and the filmstrips, to the byte).
+
+- **The helpers** (19-heroes.js, 30-monsters-core.js, 60-ui-core.js). A line that read player 1's hero asks the one that
+  says who it is about:
+
+  | Group | The line asks | Use |
+  |---|---|---|
+  | T | the hero a monster or a boss acts on | `AI.target(m)` (`AI.mark(m)` in a draw: it reads, never chooses) |
+  | E | each hero: the step, the draw, a hazard, a loot roll, a per-hero listener | `for (const h of ED.heroes)`, `standing()`, `lootHeroes()`, `eventHeroes(ev, e)` |
+  | I | is this a hero; whose hit, kill, echo or event is it | `isHero(u)`, `heroOf(u)`, the event's own `h` |
+  | N | a hero near a place (ambience, waking, a sound's ear, townsfolk) | `nearestHero(x, y)`, `nearHero(x, y, d)`, `ambientHero()` |
+  | U | the hero whose panel is open | `UI_hero()`; its keys `UI_in()`; open one for a hero: `UI_openFor(h, id, data)` |
+  | V | the heroes a view or a HUD frame shows | `viewHeroes(r)`, `HUD_heroes(r)`, `HUD_in(g, r, h)` |
+  | R | player 1's own | `ED.hero` |
+
+  What drives a hero is `heroInput(h)` (the autopilot's `h.bot.input`, else his player's), his player's own presses
+  `heroKeys(h)` (player 1's is `game.input`; a bot's seat has none: null), every player's (a shake, a boss's fall)
+  `playerKeys()`; his interact prompt `heroPrompt(h, text, verb, fn)` and `promptOf(h)` (player 1's is `UI.prompt`).
+- **The census.** `tools/ed-party-sim.mjs` pins every literal `ED.hero` and `game.input` that remains by a piece of its
+  line (its `CENSUS`, a row a file saying whose they are; a file that is player 1's whole, its count). A new use fails
+  it, named by its line: file it on purpose, with a helper, or as player 1's, a pin in that row (and say why there;
+  `--pins` prints the rows as the files stand). A BUS listener of an event about a hero (`hurt`, `heroDie`,
+  `heroLevel`, `dodge`, `perfectDodge`, `potion`, `gold`, `pickup`) reads the event's hero (`e.h`, `e.tgt`) or asks
+  a helper: one that is player 1's (his tips, his run's report, his light bar) passes a seat's by (`if
+  (heroSeat(e.h)) return`); one about no hero in particular is pinned in the test's `LISTEN`, saying why.
+- **A new hazard** hurts each standing hero in its reach (`for (const h of ED.heroes) if (h.alive && ...)`), a new loot
+  roll is made for each of `lootHeroes()`, a new per-hero step listener loops over `ED.heroes`, and a monster's new AI
+  acts on `AI.target(m)`. Per-hero state lives on the hero (`h.combos` for a skill's chain, `h.exeCur` for the execution
+  in reach, `h.prompt`) or is kept by hero (a `WeakMap` from the hero: a power's own count or set, inside its
+  `install()`; a seat's last cell `reveal` swept), never in one module global every hero shares. A thing a hero uses
+  passes him on (`u.use(h)`, `onHit(hit)`'s `hit.src`), and a mechanic that changes a hero for a depth (the dark's
+  glow) records each hero the first time it does, so a hero seated mid-depth gets his own back at its end.
+- **A new move of the hero** (24-moves.js) takes its hero. What is his own runs for each hero: a step's part in
+  `MOV_heroStep(h)`, a draw's in `MOV_heroDraw(h, r)`, the two functions the file's `'step'` and `'draw'` listeners call for
+  every hero; what is the level's (the kegs in the air) stays in the listeners, once a step. His prompt is
+  `heroPrompt(h, text, verb, fn)`, left alone while `promptOf(h)` says another came first; his stick and aim are
+  `heroInput(h)`, a key of his player's `heroKeys(h)` (null for a bot's seat); his state is on him (`h.MOV_...`), or a
+  record names him (`MOV.dropped`'s and a flight's `h`); a tip is player 1's (`!heroSeat(h)`). An action that holds a
+  thing lets it go in its `end()`: a seat that leaves, or is moved as another joins, has his action ended (19-heroes.js),
+  and the file's `'levelEnd'` listener ends, for each hero, the ones that must not outlast the level (the carry).
+- **A monster's blow lands on its mark alone** in H-1a: a swing, a pounce, a bite, a charge test `AI.target(m)` only, so
+  a second hero inside the arc or the lane is not struck (hazards and delayed blows, above, reach every hero). H-1b
+  makes each strike test every standing hero in reach (`A.hits(standing(), ...)`, as `MON_burst` does).
+- **Seats** (19-heroes.js, prefix `PTY_`): `PTY_seat(h)`, `PTY_unseat(h)`, `PTY_place(lead)` (each enter stands the seats
+  round player 1), `PTY_flow(L0)` (the paths lead to every standing hero), `PTY` (the party's state; `PTY.stats.branches`
+  counts every helper call that took a party branch: 0 alone). A party sits only where the world plays (a depth, the
+  town, the Proving Grounds), never in a 52in1 session or a staged scene (`PTY_can()`, which every seat passes: `PTY_seat`
+  asks it); the title, the gallery and a scene end one. The tests seat bots: `__ed.party.add({ character })`,
+  `remove(k)`, `kill(k)`, `go(depth)`, `list()`, `end()`.
 
 ## Sessions (52in1)
 

@@ -6,15 +6,15 @@
  * Turning Shake off in Settings leaves the hero's own moments. Private names start with RMB_. A DualSense's extras (the
  * light bar, the adaptive triggers, gyro aim, the speaker) follow at the end: DS, DSX, DS_aim, padSfx.
  * ============================================================================= */
-const RMB_ = { hitT: 0 };
-{ const s0 = game.shake.bind(game); game.shake = n => { s0(n); if (n >= 1.5) game.input.rumble(Math.min(1, n / 8), Math.min(.4, .06 + n * .02)); }; }   // (after 01-tune.js's own wrap)
-BUS.on('hurt', e => { const h = e.tgt; if (h && h === ED.hero && e.dmg > 0) game.input.rumble(.25 + .75 * Math.min(1, e.dmg / (h.maxHp * .25)), .12); });
-BUS.on('hit', e => { if (e.hit && e.hit.crit && e.src === ED.hero && game.time - RMB_.hitT > .1) { RMB_.hitT = game.time; game.input.rumble(.18, .05); } });   // a crit ticks (ten a second at most)
-BUS.on('perfectDodge', () => game.input.rumble(.35, .1));
-BUS.on('kill', e => { const m = e.tgt; if (m && m.team === 'foe' && m.elite && !m.boss) game.input.rumble(.5, .16); });
-BUS.on('bossDown', () => game.input.rumble(1, .6));
-BUS.on('heroLevel', () => game.input.rumble(.3, .2));
-BUS.on('heroDie', () => game.input.rumble(.9, .45));
+const RMB_ = { hitT: new WeakMap() };   // (hitT: each input's last crit tick)
+{ const s0 = game.shake.bind(game); game.shake = n => { s0(n); if (n >= 1.5) for (const K of playerKeys()) K.rumble(Math.min(1, n / 8), Math.min(.4, .06 + n * .02)); }; }   // (after 01-tune.js's own wrap)
+BUS.on('hurt', e => { const h = e.tgt, K = isHero(h) && heroKeys(h); if (K && e.dmg > 0) K.rumble(.25 + .75 * Math.min(1, e.dmg / (h.maxHp * .25)), .12); });
+BUS.on('hit', e => { const K = isHero(e.src) && heroKeys(e.src); if (e.hit && e.hit.crit && K && game.time - (RMB_.hitT.get(K) || 0) > .1) { RMB_.hitT.set(K, game.time); K.rumble(.18, .05); } });   // a crit ticks (ten a second at most, each player's own)
+BUS.on('perfectDodge', e => { const K = heroKeys(e && e.h); if (K) K.rumble(.35, .1); });
+BUS.on('kill', e => { const m = e.tgt; if (m && m.team === 'foe' && m.elite && !m.boss) for (const h of eventHeroes('kill', e)) { const K = heroKeys(h); if (K) K.rumble(.5, .16); } });
+BUS.on('bossDown', () => { for (const K of playerKeys()) K.rumble(1, .6); });
+BUS.on('heroLevel', e => { const K = heroKeys(e && e.h); if (K) K.rumble(.3, .2); });
+BUS.on('heroDie', e => { const K = heroKeys(e && e.h); if (K) K.rumble(.9, .45); });
 /* ---------- the DualSense's extras (engine/modules/dualsense.js: nothing at all without a DualSense the player allowed) ----------
  * light bar: the hero's life (teal, amber below 60%, red below 35%, blinking near death; violet in a boss fight while
  * healthy; venom green while poisoned), a white flash on a heavy blow, gold on a level; the ember orange in town, on the
@@ -38,7 +38,7 @@ function DS_aim(dt, a) {
   return [a[0] / l * 48 + G[0], a[1] / l * 48 + G[1]];
 }
 BUS.on('hurt', e => { const h = e.tgt; if (h && h === ED.hero && e.dmg > h.maxHp * .15) { DSX.flash = .25; DSX.flashC = '#ffffff'; } });
-BUS.on('heroLevel', () => { DSX.flash = .6; DSX.flashC = '#ffe070'; });
+BUS.on('heroLevel', e => { if (heroSeat(e && e.h)) return; DSX.flash = .6; DSX.flashC = '#ffe070'; });   // (player 1's level: the light bar is his pad's)
 if (DS) game.hook('input', dt => {
   const h = ED.hero, md = ED.mode, play = !!h && !ED.demo && (md === 'level' || md === 'proving' || md === 'town'), B = ED.boss;
   DSX.flash -= dt;

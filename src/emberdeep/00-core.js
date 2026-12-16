@@ -71,7 +71,9 @@ const ED = {
   mode: null,          // 'title' | 'town' | 'level' | 'proving'
   depth: 0,            // current depth (0 = town)
   L: null,             // the current level (or town) object: map, flow, things, props, lights...
-  hero: null,
+  heroes: [],          // every hero in the world, in seat order (19-heroes.js; DESIGN.md, Several heroes): heroes[0] is player 1's
+  get hero() { return this.heroes[0] || null; },   // player 1's hero, and only that: his save, the title, the developer, the round
+  set hero(h) { if (h) this.heroes[0] = h; else this.heroes.length = 0; },
   foes: [],            // living monsters (team 'foe')
   allies: [],          // the hero's summons and echoes (team 'hero', not the hero)
   corpses: [],         // fallen monsters until they fade
@@ -115,8 +117,9 @@ const reg = (kind, id) => REG[kind][id] || null;
 /* ---------- event bus: mechanics, powers, passives and the HUD listen here ---------- */
 // BUS.on(event, fn, scope). scope 'level' listeners are cleared when a level ends (mechanics), 'run' on a new game.
 // Events: hit {src, tgt, hit, dmg}, kill {src, tgt, hit}, hurt {tgt: hero, hit, dmg}, skill {id, slot, h}, dodge {h},
-// perfectDodge {h}, pickup {item}, gold {n}, levelStart {L}, levelEnd {L}, levelClear {L, h, t} (its waystone taken), bossDown {m},
-// heroLevel {lvl}, spawn {m}, thingHit {thing, hit}, step {dt} (every update while a level runs), draw {r}
+// perfectDodge {h}, pickup {item, h}, gold {n, h}, levelStart {L}, levelEnd {L}, levelClear {L, h, t} (its waystone taken), bossDown {m},
+// heroLevel {lvl, h}, spawn {m}, thingHit {thing, hit}, step {dt} (every update while a level runs), draw {r}, partyJoin {h},
+// partyLeave {h} (a seat taken or left: 19-heroes.js). An event about a hero names him (h, tgt, src): never take player 1's hero for it
 const BUS = {
   L: {},
   on(ev, fn, scope = 'global') { (this.L[ev] || (this.L[ev] = [])).push({ fn, scope }); return fn; },

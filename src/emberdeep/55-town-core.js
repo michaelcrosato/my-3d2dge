@@ -40,7 +40,7 @@ function makeNPC(id) {
   return n;
 }
 function updateNPC(n, dt) {
-  const S = n.S, h = ED.hero, d = h ? Math.hypot(h.x - n.x, h.y - n.y) : 999;
+  const S = n.S, h = nearestHero(n.x, n.y), d = h ? Math.hypot(h.x - n.x, h.y - n.y) : 999;
   const nearNow = d < (S.talkR || 34);
   if (nearNow && !n.near && game.time - n.greeted > 8) { n.greeted = game.time; n.waveT = 1.4; if (S.near) S.near(n); }
   n.near = nearNow; n.waveT = (n.waveT || 0) - dt; n.st += dt;
