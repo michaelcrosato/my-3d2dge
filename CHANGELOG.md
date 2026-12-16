@@ -5,6 +5,16 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.167.0 (2026-12-16)
+
+- **Emberdeep**: it tells 52in1 when play starts, as its catalogue now asks of a game that can (`hub:play-start`, the signal `52in1:playing`): once a
+  page, as the player's hero has landed and is free to act, never on the title, in a clip, for the autopilot or in a round; nothing
+  listens outside 52in1 (`hubPlaying`, `src/emberdeep/98-hub.js`; D248).
+- **Tools**: `vendor/hub/` has 52in1's newest catalogue checker, which knows the tag (its other files are unchanged); `tools/ed-hub-test.mjs`
+  checks when the signal comes and when it must not.
+- **Tools**: `tools/ed-lang-test.mjs` asks 2 pixels between two headings or key names side by side, the gap the game itself keeps, not 3.
+- **Docs**: the 52in1 plan says what changed in the three standards since it was written; D248.
+
 ## 0.166.3 (2026-12-16)
 
 - **Emberdeep**: playing together and 52in1's rounds hold their words in the three test languages: the PLAY TOGETHER lobby, a party's and versus' HUD for

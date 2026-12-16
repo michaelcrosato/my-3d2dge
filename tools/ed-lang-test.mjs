@@ -40,7 +40,7 @@
 //                   what is outside it. No two texts of the overlay (the HUD, the notices, a panel) over each other: rows
 //                   a counted number of pixels apart, where the device's font needs lineHeight(), or two in one place (a
 //                   text a filled box drawn after it hides, the HUD under a panel, is not seen and overlaps nothing); nor two headings
-//                   side by side less than 3 pixels apart. No
+//                   side by side less than 2 pixels apart (the gap the game keeps between two keys' names: UI_keyFonts). No
 //                   word of the HUD half under an open panel (UI_say leaves it out whole), or under a party's plate, or
 //                   cut at the edge of its view of a split screen. On the title (both pages'): the
 //                   logo's letters and their depth clear of the line under it, and on a touch screen every button at least
@@ -433,14 +433,14 @@ function problems(rec, lang, screen) {
   for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
     const A = P[a], B = P[b]; if (A.frame !== B.frame || (A.v !== B.v && A.v >= 0 && B.v >= 0) || A.s === B.s || (world(A) && world(B) && Math.abs(A.x + A.w / 2 - B.x - B.w / 2) > 4) || (A.panel && A.panel.id) !== (B.panel && B.panel.id) || (A.og !== B.og && (world(A) || world(B)))) continue;
     const x0 = Math.max(A.x, B.x), y0 = Math.max(A.y, B.y), ox = Math.min(A.x + A.w, B.x + B.w) - x0, oy = Math.min(A.y + A.h, B.y + B.h) - y0;
-    if (ox > -3 && ox <= 2 && Math.abs(A.y - B.y) <= 2 && A.align === 'center' && B.align === 'center' && !world(A) && !world(B)) touch.push(`${short(A.s)} and ${short(B.s)} (${-Math.round(ox)} pixels apart)${A.panel ? ' in ' + A.panel.id : ''}`);
+    if (Math.round(-ox) < 2 && ox <= 2 && Math.abs(A.y - B.y) <= 2 && A.align === 'center' && B.align === 'center' && !world(A) && !world(B)) touch.push(`${short(A.s)} and ${short(B.s)} (${-Math.round(ox)} pixels apart)${A.panel ? ' in ' + A.panel.id : ''}`);
     if (!(ox > 2 && oy > 2)) continue;
     const I = { x: x0, y: y0, w: ox, h: oy }, [E0, L0] = A.q < B.q ? [A, B] : [B, A];
     if (hides.some(S => S.frame === A.frame && S.main && S.q > E0.q && S.q < L0.q && inside(I, S, 1))) continue;
     over.push(`${short(A.s)} and ${short(B.s)}${A.panel ? ' in ' + A.panel.id : ''}`);
   }
   add('two texts over each other', over);
-  add('two headings of one row less than 3 pixels apart', touch);
+  add('two headings of one row less than 2 pixels apart', touch);
   if (lang === 'en-XA') {
     // (the Objects reel's description is the asset store's own, in English: dev.gallery.object, developer text)
     add('drawn, not a line (no brackets)', texts.filter(T => !(objects && T.s.includes('r.shape(')) && plainWords(T.s, exempt).length).map(T => `${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''}`));

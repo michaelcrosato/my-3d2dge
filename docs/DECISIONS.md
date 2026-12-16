@@ -4996,3 +4996,16 @@ An entry:
 - **Why:** a rule of the depth is never cut or dropped (DESIGN.md, the level card), and such a view has four rows at most.
 - **Answered:** made while fitting the test languages; reversible
 - **Landed in:** v0.166.3
+
+## D248 · 2026-12-16 · Emberdeep tells 52in1 when play starts
+
+- **Principle:** the plan's rule (where a 52in1 standard has changed, follow it); AI Hub Catalogue v1 as it stands since 2026-12-16
+  ("Reporting the start of play")
+- **Call:** Emberdeep's head says `hub:play-start` `1`, and the page sends `52in1:playing` once, with no details, on the first step in which a
+  player's own hero is free to act (`hubPlaying`, `src/emberdeep/98-hub.js`): landed from his arrival, no panel open, versus' 3-2-1
+  over. Not on the title or in the gallery, not in a clip or under `?noui`, not for the autopilot, and not in a session, which has `ready()`.
+  The play file's own head leaves the tag out: its home sends the signal, the kits and labs it carries don't.
+- **Why:** the signal is optional, and times only the starts of players who allow it. It costs a page nothing where nobody listens, and it
+  says how long a player waits before playing.
+- **Answered:** without an answer, flagged in the pull request; reversible
+- **Landed in:** v0.167.0

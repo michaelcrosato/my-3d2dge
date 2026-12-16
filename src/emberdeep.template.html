@@ -44,6 +44,7 @@
 <meta name="hub:moment" content="drowned-aqueduct reach 40 Swim the flooded aqueduct to the waystone">
 <meta name="hub:moment" content="spire-lines reach 35 Ride the lines across the spires to the waystone">
 <meta name="hub:dualsense" content="light bar, adaptive triggers, motion, touchpad, speaker">
+<meta name="hub:play-start" content="1">
 <!-- @lines -->
 <!-- THE HEAD (D145, D146): first the catalogue's tags (AI Hub Catalogue v1, https://52in1.com/lib/hub/catalogue.md; 52in1
      reads them before any script or style), then the game-lines block, its words for translation (AI Hub Languages v1:
@@ -68,7 +69,8 @@
      19-heroes.js), and the right click (the second skill), Q (the potion) and the rest of both halves are in
      docs/CONTROLS.md; hub:model, hub:effort and hub:harness the
      model, the effort it ran at and the tool that built it (D150: a run at another effort says its own); hub:dualsense
-     what engine/modules/dualsense.js does here (97-rumble.js); theme-color is the light bar's ember orange, the glow of
+     what engine/modules/dualsense.js does here (97-rumble.js); hub:play-start: the page tells 52in1 when play
+     starts (98-hub.js, hubPlaying; D248); theme-color is the light bar's ember orange, the glow of
      its cabinet on 52in1 (outside it the page sets its bar back to the game's black: 99-start.js) -->
 <!-- a phone's home screen: Add to Home Screen opens it as an app, full screen, with no browser bars (an iPhone has no
      full screen for a web page; this is its way). The picture runs under the status bar and the game keeps clear of it -->
