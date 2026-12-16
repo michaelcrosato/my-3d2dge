@@ -134,7 +134,7 @@ function heroReact(hit) {
 function knockDown(h, t = .45) {
   if (h.act && h.act.noDown) return;   // (afloat or hanging: a flinch only: 24-moves.js)
   const f = h.hitA !== undefined ? h.hitA : h.facing; h.facing = f;
-  let up = null, z = 0, vz = MOV_hop(h);   // (thrown off his feet: the hop's speed; 0 with ?moves=off, or with a drop or deep water along the shove)
+  let up = null, z = 0, vz = MOV_hop(h);   // (thrown off his feet: the hop's speed; 0 with ?moves=off, or with a low wall along the shove)
   startAction(h, { name: 'down', cancel: false, moveK: 0, face: f, z: 0, rig: { down: 1 }, update(dt) {
     this.t += dt; this.cancel = this.t >= t * .6; h.inv = Math.max(h.inv, .2);
     if (vz || z > 0) { vz -= 520 * TUNE.gravity * dt; z = Math.max(0, z + vz * dt); if (!z) vz = 0; this.z = z; this.rig = { down: 1, hurt: z > 0 }; }   // (in the air he flinches; down, flat)
@@ -320,7 +320,7 @@ function updateHero(h, dt, o = {}) {
   h.x += h.vx * dt * (sp || 0); h.y += h.vy * dt * (sp || 0);
   if (h.drift) { h.x += h.drift[0] * dt; h.y += h.drift[1] * dt; }
   h.traction = undefined; h.speedK = undefined; h.drift = null;   // mechanics set these every step (ice, mud, wind)
-  const bx = h.x, by = h.y; if (!(act && act.collide === false)) collideUnit(h, MOV_wet(ED.L));   // (an action that owns his place, collide: false, is never pushed; deep water is open to him: 24-moves.js)
+  const bx = h.x, by = h.y; if (!(act && act.collide === false) && !MOV_catch(h)) collideUnit(h, MOV_wet(ED.L));   // (an action that owns his place, collide: false, is never pushed; come down on the void he catches the lip; deep water is open to him: 24-moves.js)
   // a wall or a solid thing pushed him back: drop the part of his velocity that points into it, so running into a wall
   // stands him still (no sprint in place, no footsteps) and running along one slides him with a walking gait
   const cx = h.x - bx, cy = h.y - by, cl = Math.hypot(cx, cy);
@@ -427,7 +427,7 @@ function drawHero(h, r) {
   if (!h.dead && !flat) r.shadow(h.x, h.y, 5.5, .55, undefined, ED.L && ED.L.map ? ED.L.map.groundAt(h.x, h.y, h.r, h.z) : 0);
   const ghost = h.dodgeT > 0 && t - h.lastGhost > .04; if (ghost) h.lastGhost = t;
   const tint = statusTint(h), fl = h.flash > 0 ? ['#ffe6d8', .3] : tint;
-  r.actor(h.x, h.y, h.z, (g, ox, oy) => { h.rig.draw(g, ox, oy, view); drawFlask(h, g, ox, oy, view); if (h.drawExtra) h.drawExtra(g, ox, oy, view); },
+  r.actor(h.x, h.y, MOV_drawZ(h, view), (g, ox, oy) => { h.rig.draw(g, ox, oy, view); drawFlask(h, g, ox, oy, view); if (h.drawExtra) h.drawExtra(g, ox, oy, view); },
     { xray: HERO_XRAY, alpha: h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h), flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: actGhost(h, ghost) });
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);
   if (h.act && h.act.draw) h.act.draw(r);

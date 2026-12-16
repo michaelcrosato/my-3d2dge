@@ -3856,3 +3856,105 @@ An entry:
   a second or less each: it never heads for the water.
 - **Answered:** the Part G design (G-3), measured; reversible
 - **Landed in:** v0.154.0 (G-3)
+
+## D179 · 2026-12-15 · Part G-4: the void as built, where it differs from its design
+
+- **Principle:** the Part G design (`docs/HANDOFF-52IN1-G.md`, sections 2, 4.5 to 4.8, 5, 6, 7, 8 item 4) and its own rule
+  that the code as built wins over it; "shared files stay as they are wherever a registry or a BUS event will do"
+  (CLAUDE.md, Emberdeep)
+- **Call:** ledges, rope swings, zip lines and landing rolls for all three heroes (`src/emberdeep/24-moves.js`). An action
+  over the void owns his place (`collide: false`), its way worked out and never simulated. Changes from the design, each
+  with its reason:
+  - **no pass under the floor.** The design draws him with the abyss where the abyss is drawn under the floor, and in the
+    normal pass "over a theme's own painted void". Every theme paints its own void in every view, so the first case never
+    comes up, and `46-mechanics-a.js` is untouched. He is drawn in the normal pass, and the pixels through which the
+    floor, or the rock of an island nearer the camera, would be seen are rubbed out of his picture (`MOV_hideUnder`, on the
+    hook `h.drawExtra`; the rock read as the themes' painter reads it, `WLD_mass`): what stands before him hides him
+    however the lip runs, in all four views and with a turned camera;
+  - **he hangs by his chin, not his elbows**, where the floor stands before him (.77 of his height under the lip, not 10
+    units): with the floor hiding him as it should, at 10 he stood waist high out of the rock;
+  - **the catch reaches 130 units**, not 48, its first beat longer by the distance: a roll straight out from a lip, or a
+    second one on its heels, comes down 58 and more from the floor, and past 48 he would have snapped back as before. The
+    place is where the old collision put him (the same call, asked of a probe);
+  - **a knockdown over a drop** throws him too now (G-2 held its hop back there), since something takes him in;
+  - **a steep view** (Top-down) draws bodies from a lower angle than its ground, taller than its heights (`E.charView`), so
+    his hands missed the lip, the rope and the line by a third of his height: what hangs, and the rope, the line and its
+    posts, are drawn at their heights times that (`MOV_tall`, `MOV_drawZ`; one word in `20-hero.js`'s drawHero, one in
+    the ghosts' painter);
+  - **the town portal's key** does nothing over the void (one condition in `90-scenes.js`'s openTownPortal): the portal
+    would have stood in the air. Any other way out of a level puts him on firm floor first (`levelEnd`);
+  - **his blade is put away** while both hands hold (`MOV_sheathe`): in his fist over his head it hung across his face;
+  - **`checkRig` holds the hands to what they grip** (within 3 of the lip at `hangZ` or of the rope at `gripZ`, the hips 8
+    under them), where the design asked for hands over the head: hanging by the chin they are beside it. `gripZ` (how
+    high a body's hands hold a rope) is new in the BODY CONTRACT; a Humanoid's is read off its build;
+  - **a ghost** swings on a rope painted in its own hands (codes 2 and 3 of `g`; a third value says a line, where no rope is
+    painted): this copy's own rope hangs where it was;
+  - **placing costs 2 to 15 ms** once a level, on its first step (the floor read once into flat arrays, `MOV_read`: 30 to
+    100 ms as first written).
+- **Exceptions:** with `?moves=off` the game is as before Part G, but that the Leaping Spires is one clip and one moment more,
+  the moment's bridges left standing and walked (a test switch: 52in1 never sets it).
+- **Why:** the balance runs, before (v0.154.0) against after, the autopilot for each hero. It never heads for a rope or a line
+  (its show in a clip does), so what it meets is the lip: a roll that ends over the void used to put him back on the floor
+  at no cost, and now costs him the hang and the climb, some .7 s. At first it climbed at a standing player's pace (1 s), and
+  Codex's autopilot, which rolls away from everything, took 19% longer at depth 3 over ten seeds; it now climbs as a player
+  who presses roll does, quicker (the move's own rule, not the game's). Each depth played from one same start on both
+  builds (D178's way): depths 3, 4 and 13 at ten seeds for each hero, the others at four or one (84 pairs), 174 pairs:
+  126 are the same to the last step, all 84 at the other depths among them. Summed over the heroes, depth 3 goes from 707
+  to 731 s (+3%; the Wanderer 293 to 294, Dan 199 to 196, Codex 215 to 241, +12%), depth 4 2,167 to 2,171, depth 13 1,324
+  to 1,264 (-5%; the Wanderer 492 to 493, Dan 382 to 329, Codex 450 to 442); 6 deaths before and the same 6 after. So the
+  bar (each depth within about 10%, no new death) holds at every depth over the heroes, and at every hero's depth but
+  Codex's third (+12%: two seeds of ten, six and eleven hangs) and Dan's 13 (-14%). The whole runs (`--to 15`, seeds 1 and 2)
+  fork from the first hang: the Wanderer 1,034 to 1,020 s and 1,117 to 1,096 s (1 and 1 deaths to 1 and 0), Dan 751 to 675
+  and 681 to 779 s, Codex 962 to 1,144 and 848 to 897 s (none before or after); the Wanderer's seeds 3 to 6 too, 4,479 to 4,385
+  s and 9 deaths to 6. Depths 3 to 5 in a row, twelve seeds for each hero: 7,166 to 6,895 s, 19 deaths to 15.
+- **Answered:** the Part G design (G-4), measured; reversible
+- **Landed in:** v0.155.0 (G-4)
+
+## D180 · 2026-12-15 · Part G-4: where the ropes and the lines hang, and the two clips and the moment that show them
+
+- **Principle:** the Part G design's targets (a rope on 70% or more of depth 3's visits 1 to 30, a line on 70% or more of
+  depth 13's) and its way out ("if fewer, lower the shortcut ratio, 2 to 1.6"); D175 and D178 (a moment's place may be made);
+  F1 (tune a moment's hero, never the game)
+- **Call:**
+  - **ropes at any angle**, over 44 to 100 units of void (3 to 6 cells), walking round at least 1.6 times as far. Only along x or
+    y and at twice as far, as designed, 14 of depth 3's 30 first visits had one; at 1.6 and any angle 26 do. All 30
+    of depth 13's have two lines;
+  - **a line's far post stands 84 past the far rim** (70 designed), its ends 61 and 52 high (50 and 40), and he lets go 10
+    past the rim (16): the taller ends keep Dan's and Codex's feet 13 over the void, the rest gives every body the room to
+    drop, roll 34 and stand. Nothing may stand in that lane: no pad (it would throw him on), no bench, no brazier, not the
+    waystone;
+  - **`sundered-bridges` swings the first rope of its visit and catches one lip** from the 8th second (a roll over it when no
+    foe is near, the void before it deep), then goes on to the waystone as before. It plays depth 3's eighth visit, not the
+    first: its rope hangs from a lit island with a pack on it into another pack (on the first the take opened 30% darker than
+    it went on, which `ed-attract-test` refuses). A clip may have a `visit` of its own for that (`clip.visit`,
+    `91-attract.js`): the moment of the same scene keeps the first, as it was measured;
+  - **`leaping-spires`** (the fourteenth, 28 s) picks its way off the level (`REEL_flight`: a pad whose long flight has room to
+    roll, its landing near a line's high post, foes at both ends) and walks onto the pad: the design's `stage('roll')` and
+    `stage('cable')` would cut the take;
+  - **`spire-lines`** (the eleventh, reach 35) makes its place, as the two before it did: on a visit as it stands the bridges
+    lead everywhere, and the moment would have been won on foot, its goal a lie. The prep (`REEL_spires`) lets the bridges
+    of his island and of the next fall, takes the launch pads away and hangs two lines in a row (`REEL_chain`), the second
+    island keeping the foes the depth gave it, its own quiet. A visit of its own (the nineteenth: of the first 24, seven have
+    two such lines, five of them foes on both islands; on one of those the autopilot was slow, half its seeds past three
+    quarters of the time), not one drawn each round: every round plays the same place, as every
+    other moment's. The card names the depth without its tip, the pads' that are not there. Its hero, 17 at item level 9,
+    was the first tried.
+- **Answered:** the Part G design (G-4), measured; reversible
+- **Landed in:** v0.155.0 (G-4)
+
+## D181 · 2026-12-15 · The void has no floor: letting go of a ledge costs life, never the life
+
+- **Principle:** the owner's plan for Part G ("hang at a ledge, climb back or let go"), read for a game whose void is
+  bottomless (the design's D-c)
+- **Call:** hanging at a lip, a fresh push away from it (the stick let go or turned since he caught it, then held away
+  for .3 s) lets go: he falls into the dark and stands on the lip again, `TUNE.fallCost` (a tenth) of his life the poorer,
+  never under 1, with the mercy a get-up gives. Nothing else drops him: a stick still held from the roll does not, nor
+  does the autopilot. Climbing back costs nothing and takes a beat (`TUNE.ledgeWait`, or at once on a push toward the
+  lip, a skill or a roll). On a rope, a line and at a lip nothing hurts him (but a burn he carries); the rope's rest
+  (`TUNE.ropeRest`) and the line's one way keep that from being a place to hide.
+- **Why:** before Part G a roll over a drop put him back on the edge at no cost, so a fall that killed, or that took much,
+  would have made the void a new danger in every depth that has one, against the rule that Part G leaves the balance where
+  it was. A lip caught costs the
+  autopilot some .7 s and no life (D179).
+- **Answered:** the Part G design (D-c); reversible (the knobs; `fallCost` 0 makes it free)
+- **Landed in:** v0.155.0 (G-4)

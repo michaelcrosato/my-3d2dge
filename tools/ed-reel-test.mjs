@@ -15,7 +15,8 @@
 //      boss's life by his blows, cast 3 skills or more, and a boss clip saw its boss fall; the Proving Grounds cast each
 //      of its hero's skills twice, the Powder Vaults lit two kegs or more with an Ember Bolt and threw one into a pack
 //      (Part G: a keg lifted and thrown, 24-moves.js), the Drowned Aqueduct's storm ran through the water and he swam its
-//      canal, a second and a half at least, and out; never dead; no go held
+//      canal, a second and a half at least, and out, the Sundered Bridges' hero swung a rope and hung at a lip, the Leaping
+//      Spires' was thrown by a pad, rolled out of the landing and rode a zip line; never dead; no go held
 //      (the net), no error, and no word drawn in an overlay from its first second on
 //   4. the borrow puts everything back: on the title, the hero's save, DEV, DIFF, TUNE, every overridden field, the boss
 //      scars, OPT, the view, the yaw, the zoom, the hidden HUD, the portal home and every storage key, the same after
@@ -117,16 +118,17 @@ if (opt('moment')) {
       if (runs.some(r => r.stands < 2)) bad('fewer than two vetted stands: ' + runs.map(r => r.stands).join(' '));
     } else {   // a run: the autopilot's (bot) or a hero left alone (idle); --full plays on to the round's end (one result)
       const M = await momentPage(id, seed, { secs, rseed: seed, bot: how === 'bot' }), X = M.X, h = X.ED.hero, R0 = X.ED.round, full = args.includes('--full');
-      let moved = 0, lx = h.x, ly = h.y, n = 0, low = 1, swum = 0;   // (low: his lowest life while the moment plays; swum: seconds afloat)
+      let moved = 0, lx = h.x, ly = h.y, n = 0, low = 1, swum = 0, rides = 0, riding = false;   // (low: his lowest life while the moment plays; swum: seconds afloat; rides: zip lines ridden)
       const trace = args.includes('--trace'), L0 = X.ED.L; let sec = -1;   // (--trace: a line a second on stderr, to look at a run)
       while (n++ < (secs + 12) * 120 && X.HUB.phase !== 'over' && (full || !R0.done)) {
         await M.P.step(1, full ? 30 : 0);
-        if (X.HUB.playing && !R0.done) { moved += Math.hypot(h.x - lx, h.y - ly); lx = h.x; ly = h.y; low = Math.min(low, h.dead ? 0 : h.hp / h.maxHp); if (h.act && h.act.name === 'MOV_swim') swum += STEP; }
+        if (X.HUB.playing && !R0.done) { moved += Math.hypot(h.x - lx, h.y - ly); lx = h.x; ly = h.y; low = Math.min(low, h.dead ? 0 : h.hp / h.maxHp); if (h.act && h.act.name === 'MOV_swim') swum += STEP; const on = !!(h.act && h.act.name === 'MOV_cable'); if (on && !riding) rides++; riding = on; }
         if (trace && X.HUB.now >= 0 && Math.floor(X.HUB.now) !== sec) { sec = Math.floor(X.HUB.now); const B = h.bot; process.stderr.write(`${sec} at ${h.x | 0},${h.y | 0} life ${Math.round(h.hp / h.maxHp * 100)}% ${h.act ? h.act.name : '-'} exit ${L0.exit ? Math.round(Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y)) : '-'} foes<60 ${X.ED.foes.filter(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 60).length} floor ${L0.map.floorAt(h.x, h.y)}${B && B.tgt ? ' tgt ' + B.tgt.kind : ''}${M.c.boss ? ' boss ' + Math.round(M.c.boss.hp / M.c.boss.maxHp * 100) + '%' : ''} blasts ${M.c.blasts}\n`); }
       }
       const o = X.HUB.outcome;
-      Object.assign(out, { won: o ? o.won : null, at: o ? +(o.time / 1000).toFixed(2) : null, dead: !!h.dead, hp: Math.round(h.hp / h.maxHp * 100), low: Math.round(Math.max(0, low) * 100), moved: Math.round(moved), blasts: M.c.blasts, tosses: X.MOV ? X.MOV.tossKills : 0, throws: M.c.throws || 0, swum: +swum.toFixed(1), results: M.results, phase: X.HUB.phase, boss: M.c.boss ? Math.round(M.c.boss.hp / M.c.boss.maxHp * 100) : null });
+      Object.assign(out, { won: o ? o.won : null, at: o ? +(o.time / 1000).toFixed(2) : null, dead: !!h.dead, hp: Math.round(h.hp / h.maxHp * 100), low: Math.round(Math.max(0, low) * 100), moved: Math.round(moved), blasts: M.c.blasts, tosses: X.MOV ? X.MOV.tossKills : 0, throws: M.c.throws || 0, swum: +swum.toFixed(1), rides, results: M.results, phase: X.HUB.phase, boss: M.c.boss ? Math.round(M.c.boss.hp / M.c.boss.maxHp * 100) : null });
       if (id === 'drowned-aqueduct' && o && o.won && !(swum > 3)) bad('won with ' + swum.toFixed(1) + ' s afloat: its halls are crossed some other way');
+      if (id === 'spire-lines' && o && o.won && rides < 2) bad('won with ' + rides + ' line(s) ridden: there is another way across');
       if (!o || typeof o.won !== 'boolean') bad('no result with won: ' + JSON.stringify(o));
       if (full && M.results.filter(r => r[1]).length !== 1) bad('results sent: ' + JSON.stringify(M.results));
       if (o && !(o.time >= 0 && o.time <= secs * 1000 + 50)) bad('its time ' + o.time + ' ms is not within its ' + secs + ' s');
@@ -171,7 +173,7 @@ if (args.includes('--measure')) {
     const fight = survive || M.verb === 'defeat', ok = (survive ? won.length >= n * 2 / 3 && idleDead >= n / 2 : t.filter(x => x <= M.secs * .75).length >= n * 2 / 3 && idleWon === 0) && !(fight && !(low < LOW_BAR));
     if (!ok || probs.length) fails++;
     console.log(`| \`${id}\` | ${M.verb}, ${M.secs} | ${H.character === 'wanderer' ? 'Wanderer' : H.character} ${H.level}${H.ilvl ? ', ilvl ' + H.ilvl : ''}${H.rarity ? ', rarity ' + H.rarity.join('-') : ''}${H.potions ? ', ' + H.potions + ' potions' : ''} | ${won.length} of ${n}${survive ? ' survive' : ', ' + t.filter(x => x <= M.secs * .75).length + ' within ' + +(M.secs * .75).toFixed(1) + ' s'} | ${t.length ? median(t).toFixed(1) + ' s, ' + Math.max(...t).toFixed(1) + ' s' : '-'} | ${low}% | ${survive ? idleDead + ' of ' + n + ' fall' : (n - idleWon) + ' of ' + n + ' fail'} | ${ok ? '' : 'MISSES ITS BAR; '}${probs.slice(0, 2).join(' / ')} |`);
-    console.log('    autopilot: ' + B.map(r => `${r.seed}:${r.won ? '✓' + r.at : '✗' + (r.dead ? ' fell ' + r.at : ' ' + r.at)}${r.boss !== null ? ' (boss ' + r.boss + '%)' : ''}${r.blasts ? ' b' + r.blasts : ''}${r.tosses ? ' t' + r.tosses + '/' + r.throws : ''}${r.swum ? ' s' + r.swum : ''} ↓${r.low}%`).join(' '));
+    console.log('    autopilot: ' + B.map(r => `${r.seed}:${r.won ? '✓' + r.at : '✗' + (r.dead ? ' fell ' + r.at : ' ' + r.at)}${r.boss !== null ? ' (boss ' + r.boss + '%)' : ''}${r.blasts ? ' b' + r.blasts : ''}${r.tosses ? ' t' + r.tosses + '/' + r.throws : ''}${r.swum ? ' s' + r.swum : ''}${r.rides ? ' r' + r.rides : ''} ↓${r.low}%`).join(' '));
     console.log('    left alone: ' + I.map(r => `${r.seed}:${r.won ? '✓' : '✗'}${r.dead ? ' fell ' + r.at : ' ↓' + r.low + '%'}${r.blasts ? ' b' + r.blasts : ''}${r.tosses ? ' t' + r.tosses : ''}`).join(' '));
   }
   console.log(`\n--measure: ${fails ? fails + ' moment(s) miss their bar' : 'every moment meets its bar'} in ${Math.round((Date.now() - t0) / 1000)} s`);
@@ -194,6 +196,7 @@ if (opt('one')) {
     A.X.BUS.on('skill', e => { if (e.h === h && A.X.ED.staged === a.c) casts[e.id] = (casts[e.id] || 0) + 1; });
     A.X.BUS.on('thingHit', e => { const k = e.thing; if (k && k.kind === 'keg' && !lit.has(k)) { lit.add(k); if (e.hit && e.hit.skill === 'ember' && e.hit.src === h) kegs++; } });   // (lit first by his bolt)
     if (A.X.MOV) A.X.MOV.flying.push = function (...f) { thrown += f.length; return Array.prototype.push.apply(this, f); };   // (a keg he threw: 24-moves.js MOV_fly)
+    const acts = {}; A.X.BUS.on('step', e => { const k = h.act && h.act.name; if (A.X.ED.staged === a.c && /^(MOV_|MKB_)/.test(k || '')) acts[k] = (acts[k] || 0) + e.dt; });   // (the seconds each of his moves' actions held him, from the first step)
     await A.step(2);
     if (S.clip.pace && !(a.c.boss && !a.c.boss.dormant)) bad('its boss is not awake within a step');
     await A.step(118);
@@ -210,7 +213,7 @@ if (opt('one')) {
     }
     const r = a.done(), t = a.c.t;
     out.words = words.n; if (words.n) bad(words.n + ' words drawn over the picture under ?noui');
-    out.end = r; out.t = +t.toFixed(2); out.moved = Math.round(moved); out.kills = kills; out.boss = B0 ? { hit: +(bossHit / B0.maxHp).toFixed(2), down } : null; out.hops = a.c.hops || 0; out.casts = casts; out.kegs = kegs; out.thrown = thrown; out.swum = +swum.toFixed(2); out.arcs = arcs; out.folk = folk.size;
+    out.end = r; out.t = +t.toFixed(2); out.moved = Math.round(moved); out.kills = kills; out.boss = B0 ? { hit: +(bossHit / B0.maxHp).toFixed(2), down } : null; out.hops = a.c.hops || 0; out.casts = casts; out.kegs = kegs; out.thrown = thrown; out.swum = +swum.toFixed(2); out.acts = Object.fromEntries(Object.entries(acts).map(([k, n]) => [k, +n.toFixed(2)])); out.arcs = arcs; out.folk = folk.size;
     if (!r || !['time', 'stairs', 'boss'].includes(r.how)) bad('it ended ' + JSON.stringify(r) + ', not by time, the stairs or a boss');
     if (!(t >= 15 - 1e-6 && t <= clip.secs + .05)) bad('its clock ran ' + t.toFixed(2) + ' s, not 15 to ' + clip.secs);
     if (moved < (id === 'lantern-quarter' ? 400 : 200)) bad('the hero moved ' + Math.round(moved) + ' units');
@@ -221,6 +224,8 @@ if (opt('one')) {
     if (id === 'powder-vaults' && kegs < 2) bad(kegs + ' keg(s) lit by an Ember Bolt, not two');
     if (id === 'powder-vaults' && thrown < 1) bad('no keg thrown into a pack (Part G)');
     if (id === 'drowned-aqueduct' && !(swum >= 1.5 && a.c.swum)) bad('he swam ' + swum.toFixed(1) + ' s, not 1.5 and out (Part G)');
+    if (id === 'sundered-bridges' && !(acts.MOV_rope > 1 && acts.MOV_hang > .8)) bad('on a rope ' + (acts.MOV_rope || 0) + ' s, at a lip ' + (acts.MOV_hang || 0) + ': not a swing and a hang (Part G)');
+    if (id === 'leaping-spires' && !(acts.MKB_launch > 1 && acts.MOV_roll > .3 && acts.MOV_cable > 1)) bad('no launch, landing roll and zip line (Part G): ' + JSON.stringify(acts));
     if (id === 'drowned-aqueduct' && arcs < 10) bad(arcs + ' storm arcs through the water, not ten');
     if (clip.plan === 'fight' && kills < 3 && !(B0 && bossHit >= B0.maxHp * .3)) bad('a fight with ' + kills + ' kills' + (B0 ? ' and ' + Math.round(bossHit / B0.maxHp * 100) + '% of its boss by his blows' : ''));
     if (clip.pace && !down) bad('its boss never fell');
@@ -330,7 +335,7 @@ if (opt('one')) {
       });
       results.push(r);
       const ok = !r.problems.length;
-      check(ok, `${id}: ${r.end ? r.end.how + ' at ' + r.t + ' s (' + r.end.secs + ' on the wall), moved ' + r.moved + ', ' + r.kills + ' kills' + (r.boss ? ', the boss ' + Math.round(r.boss.hit * 100) + '% by his blows' + (r.boss.down ? ', down' : '') : '') + (r.hops ? ', ' + r.hops + ' hop(s)' : '') + (r.kegs ? ', ' + r.kegs + ' kegs by his bolt' : '') + (r.thrown ? ', ' + r.thrown + ' thrown' : '') + (r.swum ? ', ' + r.swum + ' s swum' : '') + (r.arcs ? ', ' + r.arcs + ' arcs' : '') + (r.folk ? ', ' + r.folk + ' townsfolk passed' : '') : ''}; the same start from the title, a depth, a changed game and another clip (${r.seconds} s)`, (r.problems || []).join('; '));
+      check(ok, `${id}: ${r.end ? r.end.how + ' at ' + r.t + ' s (' + r.end.secs + ' on the wall), moved ' + r.moved + ', ' + r.kills + ' kills' + (r.boss ? ', the boss ' + Math.round(r.boss.hit * 100) + '% by his blows' + (r.boss.down ? ', down' : '') : '') + (r.hops ? ', ' + r.hops + ' hop(s)' : '') + (r.kegs ? ', ' + r.kegs + ' kegs by his bolt' : '') + (r.thrown ? ', ' + r.thrown + ' thrown' : '') + (r.swum ? ', ' + r.swum + ' s swum' : '') + (r.arcs ? ', ' + r.arcs + ' arcs' : '') + ['MOV_rope', 'MOV_hang', 'MKB_launch', 'MOV_roll', 'MOV_cable'].filter(k => (r.acts || {})[k]).map(k => ', ' + r.acts[k].toFixed(1) + ' s of ' + k).join('') + (r.folk ? ', ' + r.folk + ' townsfolk passed' : '') : ''}; the same start from the title, a depth, a changed game and another clip (${r.seconds} s)`, (r.problems || []).join('; '));
       if (r.casts && Object.keys(r.casts).length) console.log('     casts: ' + Object.entries(r.casts).sort((x, y) => y[1] - x[1]).map(([k, n]) => k + ' ' + n).join(', '));
     }
   }));

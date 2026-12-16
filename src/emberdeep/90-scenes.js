@@ -28,7 +28,7 @@ function descend(depth) { if ((ED.round && ED.round.done) || ED.staged) return; 
 function goTown(o = {}) { game.go('town', o); }
 /** T: a short channel, then a portal home appears where he stands (the level waits behind it) */
 function openTownPortal(h) {
-  if (!h || !h.alive || ED.mode !== 'level') return;
+  if (!h || !h.alive || ED.mode !== 'level' || (h.act && h.act.collide === false)) return;   // (not from a rope, a line or a lip: 24-moves.js)
   if (ED.L.portal) { notify(CAPS(TX('scene.portal_open')), '#8ab4ff', 1.5); return; }
   startAction(h, { name: 'portal', moveK: 0, cancel: true, rig: { pose: 'cast', expr: null }, update(dt) {
     this.t += dt; if (Math.random() < .6) P.glints(h.x + Math.cos(h.facing) * 12, h.y + Math.sin(h.facing) * 12, 12, 1, '#8ab4ff', 10);

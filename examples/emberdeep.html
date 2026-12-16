@@ -525,6 +525,7 @@
 <meta name="hub:moment" content="shuddering-descent survive 30 Survive the Deep Wyrm for 30 seconds">
 <meta name="hub:moment" content="keg-toss throw 25 Blow up 6 foes with thrown kegs">
 <meta name="hub:moment" content="drowned-aqueduct reach 40 Swim the flooded aqueduct to the waystone">
+<meta name="hub:moment" content="spire-lines reach 35 Ride the lines across the spires to the waystone">
 <meta name="hub:dualsense" content="light bar, adaptive triggers, motion, touchpad, speaker">
 <script type="application/json" id="game-lines">
 {
@@ -715,11 +716,18 @@
     "tip.finish.execute": "Execute it ({key:interact}): life and a dodge come back",
     "move.prompt.lift": "Lift the keg",
     "move.prompt.throw": "Throw the keg",
+    "move.prompt.swing": "Swing across",
+    "move.prompt.ride": "Ride the line",
     "move.verb.lift": "Lift",
     "move.verb.throw": "Throw",
+    "move.verb.swing": "Swing",
+    "move.verb.ride": "Ride",
     "move.swim.refused": "No skills or rolls while swimming",
     "tip.keg.carry": "Lift a powder keg ({key:interact}), then throw it ({key:interact} or any skill): it bursts where it lands",
     "tip.swim.water": "Deep water: you swim, slowly, and can't fight or roll until you climb out",
+    "tip.ledge.hang": "Over the edge you hang on: push toward it or roll to climb back",
+    "tip.rope.swing": "A rope over the gap: swing across ({key:interact})",
+    "tip.cable.ride": "A line between the spires: ride it down ({key:interact})",
     "slot.no_ember": "Not enough Ember",
     "skill.blade.name": "Blade Dance",
     "skill.blade.desc": "Slash, backslash, then spin: each press chains the next hit. Attack out of a dodge for a lunging thrust. Generates Ember.",
@@ -3509,6 +3517,7 @@
     "moment.keg_toss.goal": {"one":"Blow up {count} foe with thrown kegs","other":"Blow up {count} foes with thrown kegs"},
     "moment.keg_toss.progress": {"one":"{count} of {goal} blown up","other":"{count} of {goal} blown up"},
     "moment.drowned_aqueduct.goal": "Swim the flooded aqueduct to the waystone",
+    "moment.spire_lines.goal": "Ride the lines across the spires to the waystone",
     "monster.dummy.name": "Training Dummy",
     "gallery.title": "Gallery",
     "gallery.reel.skills": "Skills",
@@ -3577,6 +3586,12 @@
     "gallery.pose.throw.desc": "The keg heaved at whoever stands where it lands.",
     "gallery.pose.swim.name": "Swim",
     "gallery.pose.swim.desc": "Across deep water, with no skills and no rolls.",
+    "gallery.pose.hang.name": "Hang",
+    "gallery.pose.hang.desc": "Over the edge, he catches the lip and hangs on.",
+    "gallery.pose.rope_swing.name": "Rope swing",
+    "gallery.pose.rope_swing.desc": "Across a gap no roll can clear.",
+    "gallery.pose.zip_line.name": "Zip line",
+    "gallery.pose.zip_line.desc": "Down the line between two spires.",
     "gallery.move.execution.name": "Execution",
     "gallery.move.execution.desc": "A wounded foe reels: {key:interact} leaps onto it, and the two bodies play one action ({code}).",
     "gallery.move.takedown.name": "Takedown",
@@ -4163,11 +4178,18 @@
     "tip.finish.execute": "The same tip's second sentence: an order. Finishing a reeling monster ({key:interact}, the key or button that does it) gives the hero back some life and one dodge.",
     "move.prompt.lift": "A prompt over the screen's bottom, after the key or button that does it ([E] Lift the keg): the hero stands by a keg of black powder (a barrel that blows up when lit) and can pick it up and hold it over his head.",
     "move.prompt.throw": "A prompt over the screen's bottom, after the key or button that does it ([E] Throw the keg): the hero holds a keg of black powder over his head and can hurl it where he aims; it bursts where it lands.",
+    "move.prompt.swing": "A prompt over the screen's bottom, after the key or button that does it ([E] Swing across): the hero stands at the edge of a chasm by a rope hanging over it, and can swing on it to the other side.",
+    "move.prompt.ride": "A prompt over the screen's bottom, after the key or button that does it ([E] Ride the line): the hero stands by a tall post from which a cable (a zip line) runs down over the void to another island, and can slide down it hanging by his hands.",
     "move.verb.lift": "The touch screen's Use button while the hero can pick up a powder keg (move.prompt.lift): a short order, on a small round button.",
     "move.verb.throw": "The touch screen's Use button while the hero holds a powder keg over his head (move.prompt.throw): a short order, on a small round button.",
+    "move.verb.swing": "The touch screen's Use button while the hero can take a rope over a chasm (move.prompt.swing): a short order, on a small round button.",
+    "move.verb.ride": "The touch screen's Use button while the hero can slide down a zip line (move.prompt.ride): a short order, on a small round button.",
     "move.swim.refused": "A notice, in capitals, when the player presses a skill or the dodge roll while the hero swims in deep water: neither works until he climbs out. Short: it shows over the skill bar in the middle of a fight.",
     "tip.keg.carry": "A one-time tip, in capitals in the notice feed, the first time the hero stands by a powder keg (a barrel of black powder that blows up when lit) he can lift. An order: pick it up, then throw it; it bursts where it lands. {key:interact} is the key or button that does it (left out with its brackets on a touch screen); \"any skill\": pressing any of the hero's attack or skill keys throws it too.",
     "tip.swim.water": "A one-time tip, in capitals in the notice feed, the first time the hero goes into deep water (a canal) and swims: he moves at half his speed and can use no skill and no dodge roll until he climbs out on a bank. \"You\" is the player.",
+    "tip.ledge.hang": "A one-time tip, in capitals in the notice feed, the first time the hero comes down over a chasm and catches its edge with his hands: he hangs there and climbs back by himself after a moment, or at once when the player pushes the stick or the direction keys toward the edge, or presses the dodge roll. \"You\" is the player.",
+    "tip.rope.swing": "A one-time tip, in capitals in the notice feed, the first time the hero stands at a chasm's edge by a rope that hangs over it. {key:interact} is the key or button that takes it (left out with its brackets on a touch screen).",
+    "tip.cable.ride": "A one-time tip, in capitals in the notice feed, the first time the hero stands by the post of a zip line: a cable that runs down over the void from one floating island (a spire) to another. {key:interact} is the key or button that takes it (left out with its brackets on a touch screen).",
     "slot.no_ember": "A short notice, in capitals, when the player presses a skill without enough Ember to pay for it.",
     "skill.blade.name": "The Wanderer's first skill, on the main attack button: three sword cuts in a chain.",
     "skill.blade.desc": "A dodge is the hero's quick roll; a lunging thrust is a stab that carries him forward.",
@@ -6325,6 +6347,7 @@
     "moment.keg_toss.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. In the first depth the hero can lift a keg of black powder (a barrel that blows up when lit) over his head and throw it; it bursts where it lands. {count} is how many monsters the kegs he throws must kill (6). A command to the player.",
     "moment.keg_toss.progress": "In the keg toss's moment, under its clock at the top of the screen, in capitals: how many monsters the kegs the player threw have killed so far, out of how many the moment asks for. {count} is that many so far (2), {goal} how many it asks (6). Little room.",
     "moment.drowned_aqueduct.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Drowned Aqueduct is the fourteenth depth, old water halls; here two of them stand full of deep water, and swimming is the only way across; the waystone is the glowing crystal that takes the hero down a depth. A command to the player.",
+    "moment.spire_lines.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Leaping Spires is the thirteenth depth: spires of rock, islands floating in an open sky; the lines are zip lines, cables that run down from one spire to the next, and the hero slides down them hanging by his hands. The bridges are gone, so the lines are the only way to the waystone, the glowing crystal that takes the hero down a depth. A command to the player.",
     "monster.dummy.name": "A monster's name: the straw training dummy (a post with a stuffed body and a sack head) that the Gallery's hero strikes to show off each skill. It never fights back.",
     "gallery.title": "The heading of the Gallery, drawn in big capitals at the top of its screen. The Gallery is a showcase of every animation in the game (title menu > Gallery).",
     "gallery.reel.skills": "One of the six reels (sections) of the Gallery, a tab along its top, in capitals and in a narrow space: the hero performs each of his skills on training dummies.",
@@ -6393,6 +6416,12 @@
     "gallery.pose.throw.desc": "The caption of the pose \"Throw\" (Gallery, Poses reel): what the hero (he) does in it. He hurls the powder keg he held over his head; it bursts where it lands, on the monsters there.",
     "gallery.pose.swim.name": "A pose's name in the Gallery's Poses reel, in capitals over its caption. Swimming.",
     "gallery.pose.swim.desc": "The caption of the pose \"Swim\" (Gallery, Poses reel): what the hero (he) does in it. He swims across deep water, where he can use no skill (no blow, no spell) and no dodge roll.",
+    "gallery.pose.hang.name": "A pose's name in the Gallery's Poses reel, in capitals over its caption. Hanging by the hands.",
+    "gallery.pose.hang.desc": "The caption of the pose \"Hang\" (Gallery, Poses reel): what the hero (he) does in it. He has come down over a chasm, caught its edge (the lip) with both hands, and hangs from it.",
+    "gallery.pose.rope_swing.name": "A pose's name in the Gallery's Poses reel, in capitals over its caption. Swinging on a rope.",
+    "gallery.pose.rope_swing.desc": "The caption of the pose \"Rope swing\" (Gallery, Poses reel): where the hero does it. He swings on a rope over a chasm too wide to cross with a dodge roll.",
+    "gallery.pose.zip_line.name": "A pose's name in the Gallery's Poses reel, in capitals over its caption. A zip line: a cable one slides down, hanging by the hands.",
+    "gallery.pose.zip_line.desc": "The caption of the pose \"Zip line\" (Gallery, Poses reel): what the hero does in it. He slides down a cable between two spires (floating islands of rock), hanging by his hands.",
     "gallery.move.execution.name": "A special move's name in the Gallery's Moves reel, in capitals over its caption.",
     "gallery.move.execution.desc": "The caption of the move \"Execution\" (Gallery, Moves reel). A foe that is badly hurt staggers (reels); {key:interact} is the key the player presses then (E on a keyboard): the hero leaps onto it and he and the monster play one animation together. {code} is the engine's code (an action's name and its kind), filled in as written.",
     "gallery.move.takedown.name": "A special move's name in the Gallery's Moves reel, in capitals over its caption.",
@@ -6551,6 +6580,8 @@
     "execution.verb.finish": 10,
     "move.verb.lift": 10,
     "move.verb.throw": 10,
+    "move.verb.swing": 10,
+    "move.verb.ride": 10,
     "tree.button.allocate": 12,
     "tree.button.take_back": 12,
     "tree.button.close": 12,
@@ -6761,6 +6792,7 @@
     "moment.keg_toss.goal": 60,
     "moment.keg_toss.progress": 28,
     "moment.drowned_aqueduct.goal": 60,
+    "moment.spire_lines.goal": 60,
     "gallery.title": 14,
     "gallery.reel.skills": 10,
     "gallery.reel.bestiary": 10,
@@ -6844,7 +6876,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.154.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.155.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -6936,7 +6968,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.154.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.155.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -7024,7 +7056,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.154.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.155.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -21207,7 +21239,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.154.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.155.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -21524,7 +21556,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.154.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.155.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -24352,6 +24384,10 @@ knob('hero', 'Moves', 2, 'knockHop', 'Knockdown hop', 70, 0, 85, 1, 'u/s', 'How 
 knob('hero', 'Moves', 2, 'carrySpeed', 'Carrying speed', .8, .3, 1, .01, 'x', 'How fast you walk with a powder keg over your head, as a share of your run.', '24-moves.js (MOV_lift)');
 knob('hero', 'Moves', 2, 'kegThrow', 'Keg throw range', 110, 40, 200, 5, '', 'How far you can throw a powder keg (world units; 16 = one tile). It flies to where you aim, at most this far (and never nearer than its own blast reaches you), and bursts on the first monster it meets or a wall.', '24-moves.js (MOV_landAt, MOV_fly)');
 knob('hero', 'Moves', 2, 'swimSpeed', 'Swimming speed', .5, .2, 1, .01, 'x', 'How fast you swim in deep water, as a share of your run. Afloat you cannot use skills or roll until you climb out.', '24-moves.js (MOV_swim)');
+knob('hero', 'Moves', 2, 'ledgeWait', 'Hang before climbing', .6, 0, 3, .05, 's', 'Over a drop you catch the lip and hang: how long before you climb back by yourself. Push toward the lip, press a skill or roll and you climb at once.', '24-moves.js (MOV_hang)');
+knob('hero', 'Moves', 2, 'fallCost', 'Letting go of a ledge', .1, 0, .5, .01, 'x', 'Share of maximum life you lose when you let go of a lip (a fresh push away from it) and fall into the dark: you come back to the edge, never slain by it.', '24-moves.js (MOV_hang)');
+knob('hero', 'Moves', 2, 'ropeRest', 'Rope rest', 2.5, 0, 10, .1, 's', 'How long a rope over a gap swings free before you can take it again. Nothing hurts you on it, so a short rest makes it a place to hide.', '24-moves.js (MOV_swing)');
+knob('hero', 'Moves', 2, 'zipTop', 'Zip line top speed', 150, 60, 300, 5, 'u/s', 'The fastest you slide down a line between the spires (you run at about 84).', '24-moves.js (MOV_ride)');
 knob('hero', 'Potions', 1, 'potionHeal', 'Potion healing', .45, .05, 1, .01, 'x', 'Share of maximum life one potion restores (0.45 = 45%). A third lands at once, the rest over 1.5 s.', '20-hero.js (drinkPotion)');
 knob('hero', 'Potions', 2, 'levelHeal', 'Level-up heal', .35, 0, 1, .01, 'x', 'Share of maximum life restored when you level up (ember always refills).', '20-hero.js (gainXp)');
 knob('hero', 'Potions', 2, 'potionCharges', 'Extra potion charges', 0, -2, 10, 1, '+', 'Potions you carry (3 to start). Refilled in town and from potion drops.', '15-stats.js (baseStats)');
@@ -25242,6 +25278,11 @@ function heroHit(h, scale, o = {}) {
  *                          G-3: swim with afloat (in deep water, its surface at z 0: the body down in it or low over
  *                          it, going by its strokes; stroke: 0..1, how hard; room: [ahead, behind], how near a bank
  *                          is to its middle each way, undefined past 26)
+ *                          G-4: hang with hangZ (hanging by its hands from a lip that high over its feet: both hands on
+ *                          it, the body under them, facing the lip), swing (on a rope or a line: both hands held over
+ *                          it at its place, gripZ up, the body hanging from them turned by that angle, radians, + its
+ *                          feet toward its front; swingMove false: the hands hold still), reach (arms thrown up for
+ *                          one); and flail with air (0..1: falling into the dark)
  *   draw(g, ox, oy, view)  draw it with its feet at screen (ox, oy) (E.charView(view) keeps faces readable in steep views)
  *   drawSmear(r, smear)    its weapon trail this step (it may draw nothing); drawPortrait(g, x, y, size) a bust for menus
  *   kick(v)                a jolt (squash, recoil): blows, landings, swings
@@ -25252,6 +25293,8 @@ function heroHit(h, scale, o = {}) {
  *   C                      its colors (skills borrow C.metal and C.hilt); x, y, z, facing, t, phase (the gait clock)
  *   headYaw                where its head is turned now, radians from its facing (+ toward its right hand): the turn
  *                          a lookAt asks for, eased (the Humanoid's, section 11b)
+ *   gripZ (optional)       how high over its feet its hands hold a rope (swing): 1.25 of the hero's head without it (a
+ *                          Humanoid's comes from its build: MOV_gripOf, 24-moves.js); the game keeps that point on the rope
  *   bones (optional)       pairs of joint names that keep their length ([['hipL', 'kneeL'], ...]): the character sheet
  *                          measures them for stretching (a Humanoid's limbs are measured without it)
  * ============================================================================= */
@@ -25290,7 +25333,9 @@ def('characters', 'wanderer', {
  *  o, the hero's moves' rows (24-moves.js): move (the body must answer it: one of hipC, shC, head, handL, handR, and the
  *  feet where it has them, more than a unit from where it stands at idle, or in o.vs, the same state without the move),
  *  look (the head must turn, headYaw, and no hand and no tip() move with it), below (its joints may go under the floor:
- *  it lies in water). A row whose state has swim asks for its hips at least 3 under idle's too */
+ *  it lies in water). A row whose state has swim asks for its hips at least 3 under idle's too; one with hang for both
+ *  hands at the lip (hangZ, within 3) and the hips 8 under them; one with swing for both hands on the rope (within 3 of
+ *  gripZ over its place) */
 const CHAR_STATES = [
   ['idle', {}, .6], ['run', { vx: 84, run: 1 }, .6], ['dodge', { dash: true, vx: 220 }, .15], ['jump', { air: true, z: 10 }, .3],
   ['wind-up', { attack: E.move('slash', .8, 'wind') }, .2], ['strike', { attack: E.move('slash', .5, 'active') }, .2],
@@ -25305,7 +25350,10 @@ const CHAR_STATES = [
   ['thrown', { down: 1, hurt: true, z: 8 }, .3, { move: true }], ['carry', { hold: [.5, 30, 5, 12] }, .6, { move: true }],   // (not words: the states' labels)
   ['throw', { hold: [.5, 30, 5, 12], toss: .6 }, .3, { move: true, vs: { hold: [.5, 30, 5, 12] } }],   // (not words: the states' labels)
   // G-3: swimming, going ahead at its stroke
-  ['swim', { swim: true, afloat: true, stroke: .6, vx: 40 }, .6, { move: true, below: true }]   // (not words: the states' labels)
+  ['swim', { swim: true, afloat: true, stroke: .6, vx: 40 }, .6, { move: true, below: true }],   // (not words: the states' labels)
+  // G-4: the void: hanging at a lip, on a rope, down a line (not words: the states' labels)
+  ['hang', { hang: true, hangZ: 26 }, .5, { move: true }], ['rope swing', { swing: .8 }, .5, { move: true }],   // (not words: the states' labels)
+  ['zip line', { swing: -.3, swingMove: false, vx: 120 }, .5, { move: true, vs: { vx: 120 } }]   // (not words: the states' labels)
 ];
 const CHAR_MOVED = ['hipC', 'shC', 'head', 'handL', 'handR'], CHAR_FEET = ['footL', 'footR'];   // (the joints a move must stir: CHAR_STATES' move rows; the feet where a body has them)
 const CHAR_VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side'];
@@ -25316,8 +25364,8 @@ const CHAR_JOINTS = ['hipC', 'shC', 'head', 'handL', 'handR', 'bladeDir'];
  * states, views, pixels: { view: pixels drawn at idle } }. In the console or a test: __ed.checkRig('codex').
  */
 function checkRig(make, o = {}) {
-  const problems = [], seen = new Set(), say = (key, text) => { if (!seen.has(key)) { seen.add(key); problems.push(text); } };
-  if (typeof make === 'string') { const id = make; if (!CHARACTERS[id]) return { ok: false, problems: ['no character "' + id + '" (registered: ' + Object.keys(CHARACTERS).join(', ') + ')'] }; const h = newHero(id); make = () => charRig(h); }   // (not words: checkRig's report, for a character's maker)
+  let head = o.head || 26; const problems = [], seen = new Set(), say = (key, text) => { if (!seen.has(key)) { seen.add(key); problems.push(text); } };
+  if (typeof make === 'string') { const id = make; if (!CHARACTERS[id]) return { ok: false, problems: ['no character "' + id + '" (registered: ' + Object.keys(CHARACTERS).join(', ') + ')'] }; const h = newHero(id); head = h.head; make = () => charRig(h); }   // (not words: checkRig's report, for a character's maker)
   const fin = p => Array.isArray(p) && p.length >= 3 && p.every(Number.isFinite);
   const tryIt = (what, fn) => { try { return fn(); } catch (e) { say(what, what + ' threw: ' + (e && e.message || e)); return undefined; } };   // (not words: checkRig's report, for a character's maker)
   let rig = tryIt('building the body', make); if (!rig) return { ok: false, problems };   // (not words: checkRig's report, for a character's maker)
@@ -25342,6 +25390,14 @@ function checkRig(make, o = {}) {
     if (mv && mv.move && st.swim && ref && fin(rig.J && rig.J.hipC) && fin(ref.J && ref.J.hipC)) {   // (afloat it is down in the water, not walking on it)
       const z1 = rig.worldOffset(rig.J.hipC)[2], z0 = ref.worldOffset(ref.J.hipC)[2];
       if (z1 > z0 - 3) say('sunk:' + label, label + ': its hips are at ' + z1.toFixed(1) + ', standing at ' + z0.toFixed(1) + ': in deep water they sink 3 at least (swim, afloat: see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
+    }
+    if (mv && (st.hang || st.swing !== undefined)) {   // (its hands hold the lip, or the rope, wherever its body is)
+      const lip = st.hang ? st.hangZ : MOV_gripOf(rig, head), L = tryIt('hand(\'L\')', () => rig.hand('L')), R = tryIt('hand(\'R\')', () => rig.hand('R')), hz = fin(rig.J && rig.J.hipC) ? rig.worldOffset(rig.J.hipC)[2] : 0;   // (not words: the rig's methods, named in checkRig's report)
+      if (fin(L) && fin(R)) {
+        const off = Math.max(Math.abs(L[2] - lip), Math.abs(R[2] - lip)), out = st.hang ? 0 : Math.max(Math.hypot(L[0], L[1]), Math.hypot(R[0], R[1]));
+        if (off > 3 || out > 4) say('grip:' + label, label + ': its hands are ' + Math.max(off, out).toFixed(1) + ' off the ' + (st.hang ? 'lip it hangs from (hangZ ' + lip + ')' : 'rope (over its place, ' + lip + ' up: gripZ)') + ': see the BODY CONTRACT in 18-characters.js');   // (not words: checkRig's report, for a character's maker)
+        if (Math.min(L[2], R[2]) - hz < 8) say('under:' + label, label + ': its hips are at ' + hz.toFixed(1) + ', its hands at ' + Math.min(L[2], R[2]).toFixed(1) + ': it hangs under them, 8 at least (see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
+      }
     }
     if (mv && mv.look && !(Math.abs(rig.headYaw || 0) >= .3)) say('look:' + label, label + ': the head does not turn (headYaw ' + (+(rig.headYaw || 0)).toFixed(2) + ' for a lookAt of ' + JSON.stringify(st.lookAt) + ': see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
     if (mv && mv.look && ref && ref.J && rig.J) for (const [name, fn] of [['hand(\'L\')', b => b.hand('L')], ['hand(\'R\')', b => b.hand('R')], ['tip()', b => b.tip()]]) {   // (not words: the rig's methods, named in checkRig's report)
@@ -25515,7 +25571,7 @@ function heroReact(hit) {
 function knockDown(h, t = .45) {
   if (h.act && h.act.noDown) return;   // (afloat or hanging: a flinch only: 24-moves.js)
   const f = h.hitA !== undefined ? h.hitA : h.facing; h.facing = f;
-  let up = null, z = 0, vz = MOV_hop(h);   // (thrown off his feet: the hop's speed; 0 with ?moves=off, or with a drop or deep water along the shove)
+  let up = null, z = 0, vz = MOV_hop(h);   // (thrown off his feet: the hop's speed; 0 with ?moves=off, or with a low wall along the shove)
   startAction(h, { name: 'down', cancel: false, moveK: 0, face: f, z: 0, rig: { down: 1 }, update(dt) {
     this.t += dt; this.cancel = this.t >= t * .6; h.inv = Math.max(h.inv, .2);
     if (vz || z > 0) { vz -= 520 * TUNE.gravity * dt; z = Math.max(0, z + vz * dt); if (!z) vz = 0; this.z = z; this.rig = { down: 1, hurt: z > 0 }; }   // (in the air he flinches; down, flat)
@@ -25701,7 +25757,7 @@ function updateHero(h, dt, o = {}) {
   h.x += h.vx * dt * (sp || 0); h.y += h.vy * dt * (sp || 0);
   if (h.drift) { h.x += h.drift[0] * dt; h.y += h.drift[1] * dt; }
   h.traction = undefined; h.speedK = undefined; h.drift = null;   // mechanics set these every step (ice, mud, wind)
-  const bx = h.x, by = h.y; if (!(act && act.collide === false)) collideUnit(h, MOV_wet(ED.L));   // (an action that owns his place, collide: false, is never pushed; deep water is open to him: 24-moves.js)
+  const bx = h.x, by = h.y; if (!(act && act.collide === false) && !MOV_catch(h)) collideUnit(h, MOV_wet(ED.L));   // (an action that owns his place, collide: false, is never pushed; come down on the void he catches the lip; deep water is open to him: 24-moves.js)
   // a wall or a solid thing pushed him back: drop the part of his velocity that points into it, so running into a wall
   // stands him still (no sprint in place, no footsteps) and running along one slides him with a walking gait
   const cx = h.x - bx, cy = h.y - by, cl = Math.hypot(cx, cy);
@@ -25808,7 +25864,7 @@ function drawHero(h, r) {
   if (!h.dead && !flat) r.shadow(h.x, h.y, 5.5, .55, undefined, ED.L && ED.L.map ? ED.L.map.groundAt(h.x, h.y, h.r, h.z) : 0);
   const ghost = h.dodgeT > 0 && t - h.lastGhost > .04; if (ghost) h.lastGhost = t;
   const tint = statusTint(h), fl = h.flash > 0 ? ['#ffe6d8', .3] : tint;
-  r.actor(h.x, h.y, h.z, (g, ox, oy) => { h.rig.draw(g, ox, oy, view); drawFlask(h, g, ox, oy, view); if (h.drawExtra) h.drawExtra(g, ox, oy, view); },
+  r.actor(h.x, h.y, MOV_drawZ(h, view), (g, ox, oy) => { h.rig.draw(g, ox, oy, view); drawFlask(h, g, ox, oy, view); if (h.drawExtra) h.drawExtra(g, ox, oy, view); },
     { xray: HERO_XRAY, alpha: h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h), flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: actGhost(h, ghost) });
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);
   if (h.act && h.act.draw) h.act.draw(r);
@@ -25869,6 +25925,7 @@ class CodexRig {
 		this.stroke = this.dt = 0;
 		this.haloA = this.leafA = 0; // how far the halo and the leaves have turned
 		this.side = 1; // which way the next quill stroke goes (every other one comes from below)
+		this.gripZ = 34; // how high over its feet its gauntlets hold a rope (24-moves.js; the BODY CONTRACT)
 		this.reel = 1; // which way the next blow tips the mask
 		this.pageT = 2; // the idle page turn's clock; flip: how far through a turn it is (-1: none)
 		this.flip = -1;
@@ -25923,7 +25980,7 @@ class CodexRig {
 	_book(p) {
 		const B = this.B,
 			a = codexTurn(p, B.yaw, B.pitch, B.roll);
-		return [a[0], a[1], a[2] + B.z];
+		return [a[0] + (B.f || 0), a[1], a[2] + B.z];
 	}
 	/* the foldstep packs every part into a small bundle; nothing goes under the floor */
 	_place(p) {
@@ -25999,7 +26056,7 @@ class CodexRig {
 		// an action, a roll or a blow empties them at once (a skill leaves from the hands: D174)
 		const lv =
 				this.lv ||
-				(this.lv = { stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0, swim: 0 }),
+				(this.lv = { stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0, swim: 0, hang: 0, swing: 0, reach: 0 }),
 			busy = !!(st || s.codexPose || s.codexStroke || s.dash || s.hurt || s.down || s.pose === "cast");
 		for (const [k, on, rate] of [
 			["stretch", clamp(+s.stretch || 0, 0, 1), 6],
@@ -26010,6 +26067,9 @@ class CodexRig {
 			["balance", s.balance ? 1 : 0, 6],
 			["pant", s.pant ? 1 : 0, 4],
 			["swim", s.swim ? 1 : 0, 5],
+			["hang", s.hang ? 1 : 0, 12],
+			["swing", s.swing !== undefined && s.swing !== null ? 1 : 0, 14],
+			["reach", s.reach ? 1 : 0, 12],
 		])
 			lv[k] = approach(lv[k], on, dt * (busy && on < lv[k] ? 30 : rate));
 		// the drop it teeters at (1 ahead, -1 behind) turns over smoothly, and its wheeling with it
@@ -26436,6 +26496,29 @@ class CodexRig {
 			keg.tw = w;
 			P.pitch += 0.38 * Math.sin(Math.min(1, e * 1.15) * Math.PI * 0.5) * w;
 		}
+		// over the void (24-moves.js: hang, swing, reach): the gauntlets hold the lip, or the rope over its halo, and the folio
+		// hangs from them (by a rope, swung under them by its angle), half shut, the mask tipped up to them; laid over the
+		// springs as a keg's grip is
+		const over = Math.max(lv.hang, lv.swing),
+			ropeA = (this.ropeA = s.swing !== undefined && s.swing !== null ? +s.swing : this.ropeA || 0),
+			lipZ = (this.lipZ = s.hang ? +s.hangZ || 0 : this.lipZ || 26),
+			grab = { L: null, R: null, w: Math.max(over, lv.reach) * (1 - fallen) };
+		if (grab.w > 0) {
+			const k = over > 0 ? lv.hang / (lv.hang + lv.swing) : 0,
+				wide = lerp(3.4, 1.7, Math.min(1, lv.swing)),
+				at = (sd) => codexMix([0.4, sd * wide, this.gripZ], [4.4, sd * 6.2, Math.max(12, lipZ + 0.8)], k);
+			grab.L = at(-1);
+			grab.R = at(1);
+			mv.q = E.V3.sub(codexMix(E.V3.add(P.q, mv.q), k > 0.5 ? [0.9, 0.3, 0.3] : [0.15, 0.5, 0.85], grab.w), P.q);
+			P.palm = codexMix(P.palm, [0.5, 0, 0.8], grab.w);
+			P.gripL = lerp(P.gripL, 0.9, grab.w);
+			P.shut = lerp(P.shut, 0.3 + 0.05 * Math.sin(t * 5), over);
+			P.flare = lerp(P.flare, 0, over);
+			P.nod -= (0.35 + 0.15 * k) * over;
+			P.pitch = lerp(P.pitch, lerp(-ropeA, -0.12 + 0.05 * Math.sin(t * 2.1), k), over);
+			P.leaf -= 3 * over;
+			P.leafZ -= 4 * over;
+		}
 		if (fallen > 0) {
 			// unbound: the folio drops open on its back, the hands and the quill fall beside it, its light stops turning
 			P.pitch = lerp(P.pitch, -1.5, fallen);
@@ -26466,13 +26549,14 @@ class CodexRig {
 			roll: this.spring("roll", P.roll, 11, 0.6),
 			yaw: this.spring("yaw", P.yaw, 13, 0.6),
 			shut: this.spring("shut", P.shut, 24, 0.5),
+			f: this.spring("bf", (18 * Math.sin(ropeA) * lv.swing + 0.6 * lv.hang) * (1 - fallen), 20, 0.8), // (swung under its hands)
 			z: 0,
 		});
 		this.flare = Math.max(-0.2, this.spring("flare", P.flare, 16, 0.6));
 		const ground = 4.2; // the folio's centre when it lies on its back
 		B.z = this.spring(
 			"z",
-			lerp(lerp(lerp(16 + this.hover + (P.lift + mv.lift), 8.6, lv.sit), 9.6 + 0.6 * Math.sin(t * 2.2), lv.swim), ground, fallen),
+			lerp(lerp(lerp(lerp(lerp(16 + this.hover + (P.lift + mv.lift), 8.6, lv.sit), 9.6 + 0.6 * Math.sin(t * 2.2), lv.swim), 14 + 0.4 * Math.sin(t * 2.1), lv.hang), this.gripZ - 18 * Math.cos(ropeA), lv.swing), ground, fallen),
 			14,
 			down ? 0.4 : 0.75,
 		);
@@ -26485,6 +26569,7 @@ class CodexRig {
 			handR = E.V3.add(this.spring3("R", codexTurn(P.R, -trail, 0, 0), down ? 10 : P.quick, snap), codexTurn(mv.R, -trail, 0, 0));
 		if (keg.w > 0) { handL = codexMix(handL, codexTurn(keg.L, -trail, 0, 0), keg.w); handR = codexMix(handR, codexTurn(keg.R, -trail, 0, 0), keg.w); }   // (a keg's grip, then its heave: over the springs)
 		if (keg.tw > 0) { handL = codexMix(handL, codexTurn(keg.tL, -trail, 0, 0), keg.tw); handR = codexMix(handR, codexTurn(keg.tR, -trail, 0, 0), keg.tw); }
+		if (grab.w > 0) { handL = codexMix(handL, codexTurn(grab.L, -trail, 0, 0), grab.w); handR = codexMix(handR, codexTurn(grab.R, -trail, 0, 0), grab.w); }   // (the lip, or the rope)
 		this.palm = E.V3.norm(this.spring3("palm", P.palm, 14, 0.8));
 		this.gripL = this.spring("gripL", P.gripL, 18, 0.8);
 		this.gripR = this.spring("gripR", P.gripR, 18, 0.8);
@@ -27138,7 +27223,8 @@ class DanRig {
     this.C = { metal: DAN_COL.bone, metalDk: '#8f8472', hilt: DAN_COL.vein, chitin: DAN_COL.chitin };
     this.t = Math.random() * 10; this.phase = 0; this.facing = 0; this.spin = 0; this.x = this.y = this.z = 0;
     this.W = { run: 0, low: 0, fall: 0, die: 0, rear: 0, cheer: 0, hatch: 0, guard: 0, wave: 0, hurt: 0, air: 0, impale: 0, whirl: 0, drink: 0, wound: 0, ready: 0, both: 0, cutR: 0, cutL: 0, stab: 0,
-      stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0, hold: 0, toss: 0, swim: 0 };   // (the last row: the hero's moves, 24-moves.js)
+      stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0, hold: 0, toss: 0, swim: 0, hang: 0, swing: 0, reach: 0 };   // (the last rows: the hero's moves, 24-moves.js)
+    this.gripZ = 36; this.lipZ = 34; this.ropeA = 0;   // (how high over its feet it holds a rope: the BODY CONTRACT; the last lip's height it hung from, and the angle it swung at)
     this.drop = 1; this.wheel = 0; this.lookY = this.lookVY = this.lookP = this.lookVP = 0; this.headYaw = 0;   // (the drop it teeters at and its scythes' wheeling; its head's turn to a lookAt, eased)
     this.swimPh = 0; this.swimBk = 0;   // (its swimming: the legs' and the tail's clock, and how far it lies back from a bank ahead)
     this.hold = [8, 0, 5, 12]; this.tossP = 0;   // (a keg in its arms: the last hold it was given, [ahead, up, half width, height], and how far through the heave)
@@ -27183,6 +27269,9 @@ class DanRig {
     const busy = !!(st || hw || s.dash || s.hurt || s.down || s.pose === 'cast'), mv = (k, to, up, down) => ease(k, to, up, busy ? 30 : down);
     mv('stretch', clamp(+s.stretch || 0, 0, 1), 6, 6); mv('tap', s.tap ? 1 : 0, 6, 6); mv('sit', s.sit ? 1 : 0, 2.2, 3); mv('doze', s.sit && s.doze ? 1 : 0, 1.2, 3);
     mv('teeter', s.teeter ? 1 : 0, 7, 6); mv('balance', s.balance ? 1 : 0, 6, 6); mv('pant', s.pant ? 1 : 0, 4, 4); mv('swim', s.swim ? 1 : 0, 6, 6);
+    // over the void: hanging by its scythes from a lip, on a rope or a line, reaching for one
+    mv('hang', s.hang ? 1 : 0, 12, 8); mv('swing', s.swing !== undefined && s.swing !== null ? 1 : 0, 14, 8); mv('reach', s.reach ? 1 : 0, 12, 10);
+    if (s.hang) this.lipZ = +s.hangZ || 0; if (s.swing !== undefined && s.swing !== null) this.ropeA = +s.swing;
     if (s.teeter) this.drop = approach(this.drop, s.teeter < 0 ? -1 : 1, dt * 6);
     // a keg in its arms (24-moves.js: hold, then toss): carried on the crossed flats of its scythes over its crown, and
     // heaved with both arms; kept to the last hold given as it eases out, emptied at once by an action once it is gone
@@ -27244,18 +27333,21 @@ class DanRig {
     // a keg (hold, toss): over its crown once it is up (ov), bent down to it while it is low (bend), the heave's swing (tw2)
     const kh = this.hold, kup = kh[1] / (((this.hero && this.hero.head) || 34) + 4), ov = clamp((kup - .55) / .2, 0, 1), hold = W.hold * live, bend = hold * (1 - ov) * clamp(1 - (kh[1] + kh[3] * .5) / 20, 0, 1);
     const tp = this.tossP, te2 = 1 - (1 - tp) * (1 - tp), toss = W.toss * live, swim = W.swim * live, kick = this.swimPh, tw2 = Math.sin(Math.min(1, te2 * 1.15) * Math.PI * .5) * toss;
-    const calm = stand * (1 - clamp(rear + Math.abs(drive) + low + W.guard + W.hurt + W.drink + air + hatch + whirl + st + sit + te + ba + pa + hold + swim, 0, 1));
+    // over the void (hang, swing): the wrists stay where they hold and the body hangs from them: from a lip near upright, its
+    // shoulders 10 under it (under a lip near its chin just below it, the head over it), from a rope swung under it by its angle
+    const hang = W.hang * live, swing = W.swing * live, lipSh = Math.max(13, Math.min(this.lipZ - 1.5, 24.5)), ra = this.ropeA, rs = Math.sin(ra), rc = Math.cos(ra), dangle = Math.max(hang, swing);
+    const calm = stand * (1 - clamp(rear + Math.abs(drive) + low + W.guard + W.hurt + W.drink + air + hatch + whirl + st + sit + te + ba + pa + hold + swim + dangle, 0, 1));
     // the shoulders turn about the spine: into a cut, against the stride, away from a blow (+ brings the right one forward)
     const tw = ((sR - sL) * .5 * (1 - whirl) + Math.sin(ph) * .2 * run + Math.sin(t * .6) * .06 * calm + W.hurt * .32 * this.flinch) * live;
     const hipZ0 = (13 - 5 * low + 1.5 * rear + bob + breath * .4 - W.hurt * .8 - W.wound * 1.2 + this.recoil * .4 - .7 * Math.max(0, drive) + .5 * Math.max(0, -drive) - .8 * whirl - 1.6 * hatch + st + 1.2 * te - 1.4 * pa + .5 * heave - 5.5 * bend + .6 * hold * ov - 1.2 * tw2) * live + 4.2 * fall;
-    const hipZ = lerp(lerp(hipZ0, 5.2 + breath * .3 - .5 * dz, sit), 1.4 + .5 * Math.sin(t * 2.6), swim);   // sitting: down on its hocks; afloat: flat on the water, half in it
+    const hipZ = lerp(lerp(lerp(lerp(hipZ0, 5.2 + breath * .3 - .5 * dz, sit), 1.4 + .5 * Math.sin(t * 2.6), swim), lipSh - 9.2, hang), this.gripZ - 19 * rc, swing);   // sitting: down on its hocks; afloat: flat on the water, half in it; hanging: under its hands
     const J = {};
-    J.hipC = [-1 - low + .8 * drive + 1.4 * W.impale * live - 1.5 * sit - 1.5 * drop * te + (this.swimBk - 1) * swim, (Math.sin(ph) * .45 * run + Math.sin(t * .6 + 1) * .35 * calm + shake * .3 * hatch + Math.sin(t * 6) * .8 * te) * live, hipZ];
+    J.hipC = [lerp(lerp(-1 - low + .8 * drive + 1.4 * W.impale * live - 1.5 * sit - 1.5 * drop * te + (this.swimBk - 1) * swim, -1.6 + .4 * Math.sin(t * 2.1), hang), 19 * rs, swing), (Math.sin(ph) * .45 * run + Math.sin(t * .6 + 1) * .35 * calm + shake * .3 * hatch + Math.sin(t * 6) * .8 * te) * live, hipZ];
     // the spine: a fixed length from the hips, tilted forward in the stalk, flat when low, upright when it rears, thrown
     // back in the roar and over its blades when it impales
-    const tilt = ((lerp(lerp(29 + 9 * run + 40 * low - 27 * rear - 9 * roar - 10 * W.hurt + 9 * W.wound + 8 * W.drink + 7 * drive + 30 * W.impale + air * (16 - 24 * down) + 10 * hatch + shake * 1.1 - 30 * st - 22 * te + 6 * Math.sin(t * 7) * te + 15 * pa + 42 * bend - 14 * hold * ov * (1 - tw2) + 34 * tw2, 6 + 10 * dz, sit), 72, swim)) * live + 84 * fall) * E.DEG;   // (the heave's lean follows its swing, not its weight)   // fallen: flat on the floor; sitting: its chest up
+    const tilt = ((lerp(lerp(29 + 9 * run + 40 * low - 27 * rear - 9 * roar - 10 * W.hurt + 9 * W.wound + 8 * W.drink + 7 * drive + 30 * W.impale + air * (16 - 24 * down) + 10 * hatch + shake * 1.1 - 30 * st - 22 * te + 6 * Math.sin(t * 7) * te + 15 * pa + 42 * bend - 14 * hold * ov * (1 - tw2) + 34 * tw2, 6 + 10 * dz, sit), 72, swim) * (1 - dangle) + 9 * hang * (1 - swing) - ra / E.DEG * swing) * live + 84 * fall) * E.DEG;   // (the heave's lean follows its swing, not its weight)   // fallen: flat on the floor; sitting: its chest up
     J.shC = [J.hipC[0] + 9.4 * Math.sin(tilt), -J.hipC[1] * .4, hipZ + 9.4 * Math.cos(tilt) + breath * .5 + .35 * heave];
-    const pitch = (-.35 * low + .55 * rear * lerp(.6, 1, W.cheer) + .3 * roar + .45 * W.hurt - .5 * W.drink - .25 * W.wound - .2 * Math.max(0, drive) + .15 * Math.max(0, -drive) - .4 * W.impale + air * (.3 - .55 * down) + .45 * st + .1 * tap - .7 * dz - .5 * pa + .25 * swim + this.lookP) * live - .55 * fall;   // the head's tilt (up is +)
+    const pitch = (-.35 * low + .55 * rear * lerp(.6, 1, W.cheer) + .3 * roar + .45 * W.hurt - .5 * W.drink - .25 * W.wound - .2 * Math.max(0, drive) + .15 * Math.max(0, -drive) - .4 * W.impale + air * (.3 - .55 * down) + .45 * st + .1 * tap - .7 * dz - .5 * pa + .25 * swim + .35 * dangle + this.lookP) * live - .55 * fall;   // the head's tilt (up is +)
     // the head turns into a turn before the body has finished it, and looks about when it stands idle
     const yaw = (clamp(this.turn * .05, -.5, .5) + Math.sin(t * .45 + 2) * Math.sin(t * .17) * .3 * calm + this.lookY) * live + .5 * W.die * fall;
     this.headYaw = yaw;   // (where its head is turned now: the BODY CONTRACT's headYaw)
@@ -27275,8 +27367,9 @@ class DanRig {
       foot = V.lerp(foot, [J.hipC[0] - 1.5 - sd * 1.6 * W.die, sd * (8 - (sd < 0 ? 2.5 * W.die : 0)), 0], fall);   // splayed when it falls (dead, one leg drawn in)
       const beat = Math.sin(kick + (sd > 0 ? Math.PI : 0));
       foot = V.lerp(foot, [J.hipC[0] - 14.5 + 1.8 * beat, sd * 3.8, -2.6 + 1.5 * beat], swim);   // afloat: trailing under the water, kicking in turn
-      const ma = lerp(33 + 22 * low + 12 * run * Math.sin(p) - 8 * rear - 6 * W.impale + 54 * sit, -76 + 12 * beat, swim) * E.DEG, hockT = V.add(foot, [-5.5 * Math.sin(ma), sd * .2, 5.5 * Math.cos(ma)]);   // the long foot bone: one length, flatter when it crouches or reaches, upright as it pushes off
-      const [knee, hock] = E.ik3(hip, hockT, 6.8, 6.4, [1 - .7 * fall - swim, sd * (.25 + fall + .5 * swim), .3 - .25 * fall - 1.3 * swim]);   // (fallen, the knees splay out to the sides instead of standing over its back)
+      if (dangle > 0) { const g = t * 4.2 + (sd > 0 ? Math.PI : 0), dn = [-1.8 + 1.5 * Math.sin(g), sd * 3.4, -14.2 + 1.1 * Math.cos(g)], sn = rs * swing, cs = 1 - (1 - rc) * swing; foot = V.lerp(foot, [J.hipC[0] + dn[0] * cs - dn[2] * sn, dn[1], J.hipC[2] + dn[2] * cs + dn[0] * sn], dangle); if (this.z >= 0) foot[2] = Math.max(foot[2], 0); }   // hanging: the legs loose under it, treading the air
+      const ma = lerp(lerp(33 + 22 * low + 12 * run * Math.sin(p) - 8 * rear - 6 * W.impale + 54 * sit, -76 + 12 * beat, swim), 12 - 30 * ra * swing, dangle) * E.DEG, hockT = V.add(foot, [-5.5 * Math.sin(ma), sd * .2, 5.5 * Math.cos(ma)]);   // the long foot bone: one length, flatter when it crouches or reaches, upright as it pushes off
+      const [knee, hock] = E.ik3(hip, hockT, 6.8, 6.4, [1 - .7 * fall - swim, sd * (.25 + fall + .5 * swim), .3 - .25 * fall - 1.3 * swim + .4 * dangle]);   // (fallen, the knees splay out to the sides instead of standing over its back)
       J['hip' + k] = hip; J['knee' + k] = knee; J['hock' + k] = hock; J['foot' + k] = V.add(hock, V.sub(foot, hockT));
     }
     // arms: the wrist (where the scythe grows) goes where the poses blend it, the elbow is solved by IK so the arm keeps
@@ -27321,6 +27414,11 @@ class DanRig {
         const a = lerp(1.6, -.45, te2), top = fromSh([kh[0] + .4, sd * 2.2, kh[1] - .3]), arc = [.5 + Math.cos(a) * 11, 2.6, Math.sin(a) * 11], arc0 = [.5 + Math.cos(1.6) * 11, 2.6, Math.sin(1.6) * 11];
         pose(V.add(arc, V.mul(V.sub(top, arc0), 1 - te2)), lerp(4, -34, te2), lerp(-74, 14, te2), toss);
       }
+      // over the void: the wrists at the lip with the blades hooked flat over it, or up at the rope with the blades crossed
+      // over it, whatever the body does under them
+      if (W.reach > 0) pose(fromSh([1.5, sd * 3.2, this.gripZ - 2]), 62, 8, W.reach * live);
+      if (hang > 0) pose(fromSh([3.6, sd * 4.6, this.lipZ + 1]), 3, 6, hang);
+      if (swing > 0) pose(fromSh([0, sd * 1.5, this.gripZ]), 34, -62, swing);
       // the cut: the wrist travels an arc through three places (DAN_CUT, DAN_SCISSOR), so the blade reaches out at the
       // middle of the strike instead of dropping through its rest
       const a = Math.max(sd > 0 ? W.cutR : W.cutL, Math.min(1, Math.abs(sw) * 1.4)) * (1 - whirl);
@@ -27330,6 +27428,7 @@ class DanRig {
       }
       pose([3.5, 8.6, -3], -3, 78, fall);                                // fallen: the scythes splayed on the floor
       if (sd < 0) pose([6.5, 1.5, -2.5], -4, -34, fall * W.die);         // dead: one folded under it
+      const near = Math.hypot(wr[0], wr[1], wr[2]); if (dangle > 0 && near < 2) wr = near > .01 ? V.mul(wr, 2 / near) : [2, 0, 0];   // (swinging up to what it holds, a wrist may pass by the shoulder itself, where no elbow fits)
       const [el, hand] = E.ik3(sh, V.add(sh, wr), 6.4, 5.6, [-.6, sd * .8, -.25]);
       let P = pi * E.DEG; const Y = ya * E.DEG, L = this.o.bladeLen, lo = -1 - this.z;
       if (hand[2] + L * Math.sin(P) < lo) P = Math.asin(clamp((lo - hand[2]) / L, -1, 1));   // a tip stops in the floor, a little way in
@@ -27345,6 +27444,7 @@ class DanRig {
     for (let i = 1; i <= 5; i++) {
       const lat = Math.sin(t * 1.9 - i * .7 + ph * .5) * .38 * i * sway + drag * i * i * .2 - tw * i * .5 + Math.sin(t * 9 - i * .8) * i * .6 * te + .42 * i * i * sit + Math.sin(kick * .8 - i * .9) * i * .95 * swim, drop = i * (1.9 - .9 * low - .2 * rear - 1.5 * W.impale * live - .5 * roar - .7 * air * (1 - down));   // (seated, curled round to one side; at a drop, lashing; afloat, sculling)
       const p = [root[0] - i * (3.1 + .5 * low) * (1 - .3 * sit), root[1] + lat, lerp(Math.max(1, root[2] - drop), root[2] - .3 - i * .7, swim)];
+      if (dangle > 0) { const dn = [-.8 * i + .5 * Math.sin(t * 2.4 - i * .6) * i * .5, 0, -3 * i], sn = rs * swing, cs = 1 - (1 - rc) * swing, q = [root[0] + dn[0] * cs - dn[2] * sn * .8, root[1] + lat * .5, root[2] + dn[2] * cs + dn[0] * sn]; if (this.z >= 0) q[2] = Math.max(q[2], .6); for (let k = 0; k < 3; k++) p[k] = lerp(p[k], q[k], dangle); }   // (hanging: the tail straight down under it)
       J['tail' + i] = p;
     }
     if (fall > 0) for (const k in J) if (!/^dir|^bladeDir/.test(k) && J[k][2] < 0) J[k] = [J[k][0], J[k][1], 0];   // nothing sinks into the floor
@@ -27911,7 +28011,7 @@ BUS.on('draw', e => {
 });
 
 /* =============================================================================
- * THE HERO'S MOVES (Part G of docs/HANDOFF-52IN1.md; D172, D173, D175, D178): what the engine's roaming hero (E.Mover, engine
+ * THE HERO'S MOVES (Part G of docs/HANDOFF-52IN1.md; D172, D173, D175, D178 to D181): what the engine's roaming hero (E.Mover, engine
  * sections 17e to 17p) learned, brought to Emberdeep's hero as rig-state keys his bodies draw: the Wanderer through the
  * Humanoid's own poses (section 17g), Codex and Dan in their own rigs (21-codex.js, 22-char-dan.js). Emberdeep keeps its
  * controller: no E.Mover ever holds him, and a move that needs a behaviour is an ordinary hero action (G-2 on).
@@ -27944,9 +28044,10 @@ BUS.on('draw', e => {
  *   knock     a crushing blow (20-hero.js knockDown) throws him off his feet: a short hop (MOV_hop: TUNE.knockHop up,
  *             with the shove the blow gave) landing on his back; the time he lies and the get-up keep their lengths,
  *             and once he stands he blinks, untouchable for TUNE.hurtInv (MOV_mercy, MOV_alpha: drawHero's alpha; a
- *             steady .7 where the player asks for less motion). No hop where the shove heads for a drop within 40 (in
- *             the air the engine would let him over it; the catch at a lip is G-4's); toward deep water he is thrown
- *             in, and swims. An action that keeps him off the floor (noDown: the swim) takes the blow as a flinch
+ *             steady .7 where the player asks for less motion). No hop where the shove heads for a wall low enough to
+ *             hop within 40 (in the air the engine would let him over it); over a drop he is thrown too, and catches
+ *             the lip (ledge, below); toward deep water he is thrown in, and swims. An action that keeps him off the
+ *             floor (noDown: the swim, a lip, a rope, a line) takes the blow as a flinch
  *   carry     an unlit powder keg in reach (his width, its own and 8) and nothing else to do (an item by it only
  *             interact picks up comes first): the prompt "Lift the keg" (interact; the touch Use button). MOV_lift: the
  *             keg leaves the floor (held: no longer solid, hittable or drawn as a thing; its place his) and he lifts it
@@ -27974,28 +28075,51 @@ BUS.on('draw', e => {
  *             slower to gather way (traction .35) and to turn (6.4 rad/s), his body along his way; no skill and no roll
  *             (a press is refused, not kept: "No skills or rolls while swimming", once a second at most), no footsteps
  *             and no shadow; the flask works; a blow is a flinch; he climbs out wherever the bank is, and walks on. Its
- *             flags, read by 20-hero.js: noDown, noShadow, quiet (and collide: false, G-4's: an action that owns his
- *             place). A foe's storm hit still runs through the water, and it puts out his burning (47-mechanics-b.js).
+ *             flags, read by 20-hero.js: noDown, noShadow, quiet (and collide: false, an action that owns his
+ *             place: the void's, below). A foe's storm hit still runs through the water, and it puts out his burning (47-mechanics-b.js).
  *             Slain afloat he lies in the water (MOV_drowned)
  *   the foes  cannot follow: the level's flow field leads to the last open floor he stood on while he swims (or flies
  *             over a gap: MOV_ground, 90-scenes.js), so they gather at that bank. The autopilot never heads into deep
  *             water, and knocked in it makes for the nearest bank (93-autopilot.js botThink)
  *   MOV.canals() the level's canals (connected deep cells), each with the crossing that saves the most walking (MOV_canals)
+ * G-4, the void (an action over it owns his place, collide: false: his way is worked out, never simulated, so it cannot
+ * strand him, and nothing hurts him on it, MOV_hold; cut short by his death or by the level being left, it puts him on firm
+ * floor):
+ *   ledge     come down on the void (a roll that ends over it, a knockdown's hop, a leap) he catches the lip the collision
+ *             would have put him back on (MOV_catch, at 20-hero.js's collision line; MOV_rolledOff as a roll ends) and hangs
+ *             there (MOV_hang): he climbs back after TUNE.ledgeWait, at once when he pushes toward the lip or presses a
+ *             skill, quicker on a roll, and has his mercy. A fresh push away lets go: he falls into the dark, and stands on
+ *             the lip again TUNE.fallCost of his life the poorer. What the floor before him hides of a body under it is
+ *             rubbed out of his picture (MOV_hideUnder): the void is the theme's own painting, so nothing else would
+ *   rope      over a gap a roll cannot cross, where a chasm runs (MOV_place, MOV_ropes: two to a level at most, placed on
+ *             its first step from a stream of its own): "Swing across" (interact) by either lip (MOV_swing); it rests
+ *             TUNE.ropeRest after
+ *   line      a zip line from island to island, where launch pads are (MOV_cables): "Ride the line" by its high post
+ *             (MOV_ride), one way, to TUNE.zipTop; he drops off past the far rim and rolls
+ *   roll      out of a launch pad's long flight (MOV_LONG: 47-mechanics-b.js) and off a line, 34 on, where there is room
+ *             (MOV_roll, MOV_rollOk)
+ *   The autopilot never heads for a rope or a line; a clip's show takes a rope by its way (93-autopilot.js botRope), and its
+ *   plans take both (91-reel.js). L.MOV = { ropes, cables } holds a level's, rope.busy and line.busy while someone is on one.
  * The bodies hold and toss (the Humanoid's own 17g poses; CodexRig's and DanRig's own: the BODY CONTRACT) and the keg is
  * drawn at their hands (MOV_kegAt: hands on its sides while low, under it over his head); a ghost carries one too
  * (MOV_ghost code 4). They swim too: the Humanoid afloat (section 17i: his limbs seen through the water, its rings), Codex
- * skimming nose down, Dan flat on the water (a ghost: code 1); Codex's and Dan's wake is MOV_swim's. Its words are lines
- * (24-moves.lines.json: move.*, and the tips tip.keg.carry and tip.swim.water).
+ * skimming nose down, Dan flat on the water (a ghost: code 1); Codex's and Dan's wake is MOV_swim's. They hang from a lip
+ * and from a rope or a line in poses of their own (hang, hangZ, swing, reach; gripZ: how high a body's hands hold a rope; a
+ * ghost: codes 2 and 3). Its words are lines (24-moves.lines.json: move.*, and the tips tip.keg.carry, tip.swim.water,
+ * tip.ledge.hang, tip.rope.swing and tip.cable.ride).
  * ?moves=off (or __ed.MOV.off = true) makes every hook do nothing: the game exactly as before Part G, the gallery's
  * POSES reel without the moves' rows (tests and filmstrip comparisons use it). MOV.stage(name) puts the hero where a
- * move shows ('teeter', 'pant', 'knock', 'carry', 'throw', 'swim': filmstrips, clips, tests).
+ * move shows ('teeter', 'pant', 'knock', 'carry', 'throw', 'swim', 'ledge', 'letgo', 'rope', 'cable', 'roll': filmstrips,
+ * clips, tests).
  * Private names start with MOV_.
  * ============================================================================= */
 const MOV = {
   /** true: every move's hook does nothing (?moves=off, or set by a test): the game as it was before Part G */
   off: qs.get('moves') === 'off',
   /** true once a move has changed play this run (a test compares two runs until then): a knockdown's hop or mercy, a keg
-   *  lifted, his width over deep water, the foes' way turned while he is over blocked floor. G-1's lively moves never set
+   *  lifted, his width over deep water, the foes' way turned while he is over blocked floor, a lip caught, a rope or a line
+   *  taken, a landing rolled out of (the posts of a level's lines are solid from its first step: a test that compares sets
+   *  noPlace). G-1's lively moves never set
    *  it: they are poses (a cast in the moment after one is D174's) */
   applied: false,
   /** thrown kegs in the air: { k, h, x0, y0, z0, x1, y1, t, T, x, y, z, lx, ly } (MOV_fly) */
@@ -28011,12 +28135,18 @@ const MOV = {
   alpha: h => MOV_alpha(h), lift: (h, k) => MOV_lift(h, k),
   /** this level's canals, the best crossing first (MOV_canals); swim(h): start h swimming where he is (MOV_swim) */
   canals: () => MOV_canals(ED.L), swim: h => MOV_swim(h),
+  /** this level's ropes and zip lines (MOV_place: L.MOV); swing(h, rope), ride(h, line): h takes one from where he is;
+   *  noPlace true: a level entered from now on has neither (a test) */
+  ropes: () => (ED.L && ED.L.MOV || {}).ropes || [], cables: () => (ED.L && ED.L.MOV || {}).cables || [], swing: (h, R0) => MOV_swing(h, R0), ride: (h, C) => MOV_ride(h, C), noPlace: false,
   /** put the hero where a move shows on this level and start it: 'teeter' (stood at the nearest pit's edge, facing the
    *  drop), 'pant' (his rolls spent), 'knock' (a crushing blow from ahead, no damage: under DEV.god too), 'carry' (by
    *  the nearest unlit keg, lifting it), 'throw' (that, then thrown at once at the nearest crowd 40 to TUNE.kegThrow
    *  away, else ahead of him), 'swim' (in the water off the near bank of the level's best crossing, facing the far one:
-   *  MOV.canals()[0]). -> true, or false where the level has none (no pits, no keg, no canal to cross) or no hero */
-  stage(name) {
+   *  MOV.canals()[0]), 'ledge' (come down over the void by the nearest lip: way [dx, dy], the side the drop is on, if it
+   *  matters), 'letgo' (that, and let go of), 'rope' and 'cable' (the level's first, or the way-th: taken from its near
+   *  lip, its high post), 'roll' (the longest launch that ends in a landing roll). -> true, or false where the level has
+   *  none (no pits, no keg, no canal to cross, no rope, line or pad) or no hero */
+  stage(name, way) {
     const h = ED.hero, L0 = ED.L; if (!h || !h.alive || h.dead || !L0 || !L0.map) return false;
     if (name === 'pant') { if (h.act) endAction(h); h.dodges = 0; h.dodgeRe = Math.max(h.dodgeRe, TUNE.dodgeRecharge); h.vx = h.vy = 0; return true; }
     if (name === 'teeter') {
@@ -28050,6 +28180,25 @@ const MOV = {
       h.x = c.near[0]; h.y = c.near[1]; h.MOV_safe = [h.x, h.y]; h.MOV_safeL = L0; h.vx = h.vy = 0; h.facing = h.aim = Math.atan2(c.far[1] - h.y, c.far[0] - h.x); game.cam.snap = true;
       h.x = c.water[0]; h.y = c.water[1]; return MOV_swim(h);
     }
+    if (name === 'ledge' || name === 'letgo') {   // (come down 6 past the nearest lip, as a roll that falls short)
+      const e = MOV.off ? null : MOV_edge(L0, h.x, h.y, way); if (!e) return false;
+      if (h.act) endAction(h); h.dodgeT = 0; h.slotQ = null; h.dodgeQ = 0;
+      const c = Math.cos(e[2]), s = Math.sin(e[2]), d = h.r + 6.5; h.MOV_safe = [e[0], e[1]]; h.MOV_safeL = L0;
+      h.x = e[0] + c * d; h.y = e[1] + s * d; h.z = 0; h.vx = h.vy = 0; h.facing = h.aim = e[2]; game.cam.snap = true;
+      if (!MOV_catch(h)) { h.x = e[0]; h.y = e[1]; return false; }
+      if (name === 'letgo') h.act.letgo = true; return true;
+    }
+    if (name === 'rope' || name === 'cable') {
+      const V = MOV.off ? null : MOV_place(L0), P = V && (name === 'rope' ? V.ropes : V.cables)[way || 0]; if (!P) return false;
+      const p = name === 'rope' ? P.a : [P.a[0] - P.ux * 9, P.a[1] - P.uy * 9];
+      if (h.act) endAction(h); h.dodgeT = 0; P.rest = P.at = 0; h.x = p[0]; h.y = p[1]; h.vx = h.vy = 0; h.facing = h.aim = P.ang; game.cam.snap = true;
+      return name === 'rope' ? MOV_swing(h, P) : MOV_ride(h, P);
+    }
+    if (name === 'roll') {   // (the level's longest launch that ends in one)
+      let p = null, D = 0; for (const t of L0.MKB_pads || []) { const q = t.to, A = MKB_arc(t, q); if (A.T >= MOV_LONG && A.D > D && MOV_rollOk(L0, q.x, q.y, Math.atan2(q.y - t.y, q.x - t.x))) { D = A.D; p = t; } }
+      if (MOV.off || !p) return false;
+      if (h.act) endAction(h); h.dodgeT = 0; h.x = p.x; h.y = p.y; h.vx = h.vy = 0; game.cam.snap = true; MKB_launchHero(h, p); return true;
+    }
     return false;
   }
 };
@@ -28061,12 +28210,12 @@ function MOV_pit(L0, x, y) {
   const i = cy * m.w + cx; return m.floorTags[i] === 'pit' && m.cells[i] === 0;
 }
 /** the pit's edge nearest (x, y) on open floor, with two cells of pit beyond it: [x, y, the facing toward the drop] a
- *  body's width from the lip, or null (MOV.stage('teeter')) */
-function MOV_edge(L0, x, y) {
+ *  body's width from the lip, or null (MOV.stage('teeter'), 'ledge'); way: only a lip with the drop on that side */
+function MOV_edge(L0, x, y, way = null) {
   const m = L0.map, T = m.T || 16, h = ED.hero, r = (h && h.r) || 4.5; let best = null, bd = 1e9;
   for (let cy = 0; cy < m.h; cy++) for (let cx = 0; cx < m.w; cx++) {
     if (!m.walkable(cx, cy) || (m.floorTags && m.floorTags[cy * m.w + cx])) continue;   // (plain floor: never a bridge, a rail or lava)
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    for (const [dx, dy] of way ? [way] : [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const px0 = (cx + .5) * T, py0 = (cy + .5) * T;
       if (!MOV_pit(L0, px0 + dx * T, py0 + dy * T) || !MOV_pit(L0, px0 + dx * 2 * T, py0 + dy * 2 * T)) continue;
       const d = Math.hypot(px0 - x, py0 - y); if (d < bd) { bd = d; best = [px0 + dx * (T / 2 - r - .5), py0 + dy * (T / 2 - r - .5), Math.atan2(dy, dx)]; }
@@ -28200,7 +28349,8 @@ function MOV_lookPitch(rig, s) {
   return isFinite(d) ? clamp(Math.atan2(tz - p[2], Math.max(d, 2)), -.6, .7) : 0;
 }
 /** the ghost frame's field g (98-hub.js hubFrame: a 52in1 ghost race) for rig state rs: 0, or [code, value] for the
- *  move he is in. Codes (the brief's, Part G section 6.3; 2 and 3 come with G-4): 1 swimming (value: the stroke), 4 a keg in his hands (value:
+ *  move he is in. Codes (the brief's, Part G section 6.3): 1 swimming (value: the stroke), 2 hanging at a lip
+ *  (value: its height over his feet), 3 on a rope (value: the angle he hangs at) or, a third value 1, down a line, 4 a keg in his hands (value:
  *  the heave's progress, 0 to 1, while he throws it; under 0 while he lifts it, -1 on the floor to 0 over his head),
  *  5 teeter (+1 or -1), 6 pant, 7 sit (value 1: dozing), 8 balance. (9, the brief's knockdown, is not needed: the frame
  *  carries down as dn, the hop as z, the flinch as hu.) head: his height (the lift's share of it). The keys it carries
@@ -28208,6 +28358,8 @@ function MOV_lookPitch(rig, s) {
 function MOV_ghost(rs, head = 26) {
   if (!rs || MOV.off) return 0;
   if (rs.swim) return [1, Math.round(clamp(+rs.stroke || 0, 0, 1) * 100) / 100];
+  if (rs.hang) return [2, Math.round(clamp(+rs.hangZ || 0, 0, 60) * 10) / 10];
+  if (rs.swing !== undefined && rs.swing !== null) { const a = Math.round(clamp(+rs.swing || 0, -1.6, 1.6) * 100) / 100; return rs.swingMove === false ? [3, a, 1] : [3, a]; }
   if (rs.hold && rs.hold.length) return [4, rs.toss > 0 ? Math.round(clamp(rs.toss, 0, 1) * 100) / 100 : Math.round((clamp(rs.hold[1] / (head + 4), 0, 1) - 1) * 100) / 100];
   if (rs.teeter) return [5, rs.teeter < 0 ? -1 : 1];
   if (rs.balance) return [8];
@@ -28215,7 +28367,7 @@ function MOV_ghost(rs, head = 26) {
   if (rs.sit) return rs.doze ? [7, 1] : [7];
   return 0;
 }
-const MOV_GHOSTED = new Set(['teeter', 'balance', 'pant', 'sit', 'doze', 'hold', 'toss', 'swim', 'afloat', 'stroke', 'room']);
+const MOV_GHOSTED = new Set(['teeter', 'balance', 'pant', 'sit', 'doze', 'hold', 'toss', 'swim', 'afloat', 'stroke', 'room', 'hang', 'hangZ', 'swing', 'swingMove']);
 /** a frame's g as rig-state keys for the ghost's body (only these, only numbers: it came from another copy); {} for 0
  *  or a code this build does not know. head: the ghost's character's height (a keg's lift); at: where it is and faces
  *  ({ x, y, facing }: how near the banks are to a swimmer, MOV_room, read off this copy's own level) */
@@ -28223,6 +28375,8 @@ function MOV_unghost(g, head = 26, at = null) {
   if (MOV.off || !Array.isArray(g) || !Number.isInteger(g[0])) return {};
   const v = typeof g[1] === 'number' && isFinite(g[1]) ? g[1] : 0;
   if (g[0] === 4) { const e = v < 0 ? clamp(1 + v, 0, 1) : 1, up = (+head > 0 ? +head : 26) + 4; return v > 0 ? { hold: [.5, up, MOV_KEG.hw, MOV_KEG.th], toss: clamp(v, 0, 1) } : { hold: [lerp(8, .5, e), up * e, MOV_KEG.hw, MOV_KEG.th] }; }
+  if (g[0] === 2) return { hang: true, hangZ: clamp(v, 0, 60) };
+  if (g[0] === 3) return g[2] === 1 ? { swing: clamp(v, -1.6, 1.6), swingMove: false } : { swing: clamp(v, -1.6, 1.6) };
   if (g[0] === 1) return { swim: true, afloat: true, stroke: clamp(v, 0, 1), room: at ? MOV_room(ED.L, at.x, at.y, at.facing) : undefined };
   return g[0] === 5 ? { teeter: v < 0 ? -1 : 1, expr: 'shout' } : g[0] === 6 ? { pant: true } : g[0] === 7 ? { sit: true, doze: v === 1 } : g[0] === 8 ? { balance: true } : {};
 }
@@ -28230,9 +28384,9 @@ function MOV_unghost(g, head = 26, at = null) {
 /* ---------- G-2: knocked off his feet ---------- */
 /** the knockdown's hop (20-hero.js knockDown): its upward speed, TUNE.knockHop (70: up 4.7, in the air about .27 s);
  *  0 with the moves off (he falls where he stands, as before Part G), and 0 where the shove would carry him toward
- *  a pit or a wall low enough to hop within MOV_HOP_CLEAR of him: off the floor the engine's collision lets a body over
- *  both (engine section 9, collide), and the catch at a lip is G-4's. Until then a blow by a drop knocks him down where
- *  he stands, as before. Deep water is open to him (MOV_wet): thrown in, he swims */
+ *  a wall low enough to hop within MOV_HOP_CLEAR of him: off the floor the engine's collision lets a body over it (engine
+ *  section 9, collide). Over a drop he is thrown too, and catches the lip (MOV_catch); deep water is open to him
+ *  (MOV_wet): thrown in, he swims */
 function MOV_hop(h) {
   if (MOV.off || !(TUNE.knockHop > 0)) return 0;
   const L0 = ED.L, m = L0 && L0.map && MOV_wet(L0);
@@ -28242,7 +28396,7 @@ function MOV_hop(h) {
     for (let d = 0; d <= MOV_HOP_CLEAR; d += 4) for (const s of [-1, 0, 1]) {   // (his width either side of the way)
       const x = h.x + Math.cos(a) * d - Math.sin(a) * s * (h.r || 4.5), y = h.y + Math.sin(a) * d + Math.cos(a) * s * (h.r || 4.5), cx = Math.floor(x / T), cy = Math.floor(y / T);
       if (cx < 0 || cy < 0 || cx >= m.w || cy >= m.h) continue;
-      const ht = m.height(cx, cy); if ((ht === 0 && m.blocked && m.blocked[cy * m.w + cx]) || (ht > step && ht <= top)) return 0;
+      const ht = m.height(cx, cy); if ((ht === 0 && m.blocked && m.blocked[cy * m.w + cx] && !(L0.mkaPit && m.floorTags && m.floorTags[cy * m.w + cx] === 'pit')) || (ht > step && ht <= top)) return 0;
     }
   }
   MOV.applied = true; return TUNE.knockHop;
@@ -28251,8 +28405,10 @@ const MOV_HOP_CLEAR = 40;   // (how far along the shove the floor must be open f
 /** back on his feet after a knockdown: untouchable for TUNE.hurtInv more, blinking meanwhile (h.blinkUntil, MOV_alpha) */
 function MOV_mercy(h) { if (MOV.off || !h || !(TUNE.hurtInv > 0)) return; MOV.applied = true; h.inv = Math.max(h.inv, TUNE.hurtInv); h.blinkUntil = game.time + TUNE.hurtInv; }
 /** the hero's alpha (20-hero.js drawHero; Blink's own fade wins while it runs): 1, or while his mercy lasts a blink, .4
- *  and 1 twelve times a second (a steady .7 where the player asks for less motion) */
+ *  and 1 twelve times a second (a steady .7 where the player asks for less motion); an action's own (alpha: falling into
+ *  the dark, MOV_hang) comes first */
 function MOV_alpha(h) {
+  if (h && h.act && h.act.alpha !== undefined) return h.act.alpha;
   if (MOV.off || !h || !(h.blinkUntil > game.time) || !(h.inv > 0)) return 1;
   return game.reduceMotion ? .7 : Math.floor(game.time * 12) & 1 ? .4 : 1;
 }
@@ -28459,13 +28615,13 @@ function MOV_wet(L0) {
 /** the last open floor he stood on in this level ([x, y]: h.MOV_safe, the step listener's), or null */
 const MOV_dry = h => (h.MOV_safe && h.MOV_safeL === ED.L ? h.MOV_safe : null);
 /** where the level's paths lead while he is played (90-scenes.js): to him, or while he is over blocked floor (swimming,
- *  or flying over a gap) to the last open floor he stood on: a flow field aimed at blocked floor reaches nobody, and
+ *  hanging, or flying over a gap) or an action over the void has him (a line over another island) to the last open floor he stood on: a flow field aimed at blocked floor reaches nobody, and
  *  every foe would steer straight at him, into walls and banks */
 const MOV_g = [0, 0];
 function MOV_ground(h) {
   const m = ED.L && ED.L.map, s = MOV.off ? null : MOV_dry(h); MOV_g[0] = h.x; MOV_g[1] = h.y;
   if (!s || !m || !m.walkable) return MOV_g;
-  const T = m.T || 16; if (m.walkable(Math.floor(h.x / T), Math.floor(h.y / T))) return MOV_g;
+  const T = m.T || 16; if (!(h.act && h.act.collide === false) && m.walkable(Math.floor(h.x / T), Math.floor(h.y / T))) return MOV_g;
   MOV.applied = true; return s;
 }
 /** how near the banks are to a swimmer at (x, y) facing f: [ahead, behind], from 4 to 26 along his facing (undefined:
@@ -28474,8 +28630,8 @@ function MOV_room(L0, x, y, f) {
   const c = Math.cos(f), s = Math.sin(f), near = k => { for (let d = 4; d <= 26; d++) if (!MOV_deep(L0, x + c * d * k, y + s * d * k)) return d; return undefined; };
   return [near(1), near(-1)];
 }
-/** the actions that hold him in the water or (G-4) over the void: none of them gives way to the swim */
-const MOV_OWN = new Set(['MOV_swim' /* not words */]), MOV_FLY = new Set(['MKB_launch' /* not words */, 'dropin']);   // (MOV_FLY: an arc or a fall that comes down by itself)
+/** the actions that hold him in the water or over the void: none of them gives way to the swim */
+const MOV_OWN = new Set(['MOV_swim' /* not words */, 'MOV_hang' /* not words */, 'MOV_rope' /* not words */, 'MOV_cable' /* not words */]), MOV_FLY = new Set(['MKB_launch' /* not words */, 'dropin']);   // (MOV_FLY: an arc or a fall that comes down by itself)
 const MOV_WATER = ['#bfe8ff', '#e0f4ff', '#5ab0e8'];   // (drops and rings: the Drowned Aqueduct's own water, 47-mechanics-b.js)
 let MOV_noT = -9, MOV_inT = -9;   // (game.time of the last refusal told, and of the last splash)
 /** a ring, drops and a splash where he goes in (k 1) or climbs out (k under 1); one that follows at once is quiet */
@@ -28526,12 +28682,15 @@ function MOV_drowned(h) {
   const rig = { swim: true, afloat: true, stroke: 0, room: MOV_room(ED.L, h.x, h.y, h.facing) };
   return h.rig instanceof E.Humanoid ? { k: Math.max(.08, 1 - h.deadT / 1.4), rig: Object.assign(rig, { pose: null, hurt: h.deadT < .25 }) } : { k: 1, rig };
 }
+/** a roll that has just ended over the void: he catches the lip in the same step (a skill pressed the moment a roll is over
+ *  would begin, and spend its ember, before the collision of the next one found him there), but where another roll waits */
+function MOV_rolledOff(h) { if (h.z > 0 && h.z <= 2.2 && h.dodgeT <= 0 && !h.act && !(h.dodgeQ > 0 && h.dodges > 0)) MOV_catch(h); }
 /** each step, where the level has deep water or none: the last open floor he stands on (h.MOV_safe), and into the water
  *  once his middle is over it, off his roll and down on its level */
 function MOV_waters(h) {
   const L0 = ED.L, m = L0 && L0.map; if (!m || !m.walkable) return;
   const T = m.T || 16;
-  if (m.walkable(Math.floor(h.x / T), Math.floor(h.y / T))) { if (h.MOV_safeL !== L0 || !h.MOV_safe) { h.MOV_safe = [0, 0]; h.MOV_safeL = L0; } h.MOV_safe[0] = h.x; h.MOV_safe[1] = h.y; }
+  if (!(h.act && h.act.collide === false) && m.walkable(Math.floor(h.x / T), Math.floor(h.y / T))) { if (h.MOV_safeL !== L0 || !h.MOV_safe) { h.MOV_safe = [0, 0]; h.MOV_safeL = L0; } h.MOV_safe[0] = h.x; h.MOV_safe[1] = h.y; }
   if (MOV_wet(L0) === m) return;
   if (!MOV.applied && !(h.z > 2)) { const r = h.r || 4.5; for (let cy = Math.floor((h.y - r) / T); cy <= Math.floor((h.y + r) / T); cy++) for (let cx = Math.floor((h.x - r) / T); cx <= Math.floor((h.x + r) / T); cx++) if (MOV_deep(L0, (cx + .5) * T, (cy + .5) * T) && Math.hypot(h.x - clamp(h.x, cx * T, cx * T + T), h.y - clamp(h.y, cy * T, cy * T + T)) < r) MOV.applied = true; }   // (his width over the water: the bank would have held him back before)
   const a = h.act;
@@ -28566,26 +28725,484 @@ function MOV_canals(L0) {
   const list = best.filter(Boolean).sort((a, b) => b.gain - a.gain || a.id - b.id); L0.MOV_cn = { src: m, v: m.version, list }; return list;
 }
 
+/* ---------- G-4: the void: ledges ---------- */
+/** a hang: the fall over the lip (s; longer from afar, at reach a second), how far under it his feet hang (a share of his height: the pit before the camera, or
+ *  away from it: up to his chin, or the floor would hide him whole), a fresh push away held this long lets go (s), the
+ *  fall (s, and how deep), the furthest lip he can catch (past a roll straight out: a second roll's end), and from where a
+ *  stick counts as pushed */
+const MOV_LIP = { over: .18, reach: 260, full: 1, chin: .77, away: .3, fall: .45, deep: 80, far: 130, push: .5 };
+/** an action over the void holds him: nothing but it moves him this step (his speed, the wind), and nothing hurts him */
+function MOV_hold(h) { h.vx = h.vy = 0; h.traction = 0; h.drift = null; h.inv = Math.max(h.inv, .15); }
+/** the way the stick (or the autopilot) pushes him, on the ground: [x, y], at most 1 long */
+function MOV_stick(h) {
+  const inp = h.bot ? h.bot.input : game.input; if (inp.worldMove) return inp.worldMove;
+  const m = inp.move(); return game.view.screenDirToGround(m[0], m[1]);
+}
+/** where the level's collision would put a body of his width come down at (x, y): the nearest open floor ({ x, y }), or null
+ *  (none within MOV_LIP.far, or he needs no moving). Solid things push it too, as they would him */
+function MOV_ashore(L0, x, y, r) {
+  const p = { x, y, r, z: 0, team: 'hero' };
+  for (let i = 0; i < 4; i++) { const x0 = p.x, y0 = p.y; collideUnit(p); if (Math.hypot(p.x - x0, p.y - y0) < .01) break; }
+  const d = Math.hypot(p.x - x, p.y - y); return d >= .5 && d <= MOV_LIP.far && botWalkable(L0, p.x, p.y) ? { x: p.x, y: p.y } : null;
+}
+/**
+ * He has come down on the void (20-hero.js's collision line, and the step listener as a roll ends): true when he caught
+ * the lip, and the collision is skipped. Off a roll, a knockdown's hop, a leap or a blink that ends there: the lip is the
+ * one the collision would have put him back on. Not while an action that is not over yet carries him (a leap in the air,
+ * a launch, an execution: cancel false), nor on ground he runs on (the collision stops him at the lip before his middle is over it)
+ */
+function MOV_catch(h) {
+  const L0 = ED.L, a = h.act;
+  if (MOV.off || !h.alive || h.dead || h.dodgeT > 0 || h.z > 2.2 || !L0 || !L0.mkaPit || !MOV_pit(L0, h.x, h.y) || (ED.mode !== 'level' && ED.mode !== 'proving')) return false;
+  if (a && a.cancel === false && a.name !== 'down') return false;
+  const to = MOV_ashore(L0, h.x, h.y, h.r || 4.5); return !!to && MOV_hang(h, to);
+}
+/** the lip between open floor at `to` and (x, y) over the void: { x, y (on the edge), nx, ny (the way out over the drop,
+ *  square to a straight lip) } */
+function MOV_lip(L0, to, x, y) {
+  const T = L0.map.T || 16, dx = x - to.x, dy = y - to.y, l = Math.hypot(dx, dy) || 1; let px0 = to.x, py0 = to.y;
+  for (let d = 0; d <= l; d += .25) {
+    const qx = to.x + dx * d / l, qy = to.y + dy * d / l;
+    if (MOV_pit(L0, qx, qy)) {
+      const cx = Math.floor(qx / T), cy = Math.floor(qy / T), sx = cx - Math.floor(px0 / T), sy = cy - Math.floor(py0 / T);
+      if (sx && !sy) return { x: (sx > 0 ? cx : cx + 1) * T, y: qy, nx: sx, ny: 0 };
+      if (sy && !sx) return { x: qx, y: (sy > 0 ? cy : cy + 1) * T, nx: 0, ny: sy };
+      return { x: qx, y: qy, nx: dx / l, ny: dy / l };
+    }
+    px0 = qx; py0 = qy;
+  }
+  return { x, y, nx: dx / l, ny: dy / l };
+}
+/**
+ * He hangs by the lip next to open floor at `to` (MOV_hang(h, to) -> true): the action MOV_hang. Over it (.18 s or more), hanging,
+ * and up: after TUNE.ledgeWait, at once when he pushes toward the lip, when a skill is pressed (it stays parked and goes
+ * off once he is up), quicker when a roll is pressed, as the autopilot does (but where a clip's plan has him linger: h.bot.linger); he ends standing on `to`, with his mercy. A
+ * fresh push away from the lip (the stick let go or turned since he caught it, then held away .3 s) lets go: he falls into
+ * the dark and stands on `to` again, TUNE.fallCost of his life the poorer, never slain by it. However it is cut short (he
+ * dies of a burn, the level is left) he is put on `to`
+ */
+function MOV_hang(h, to) {
+  const L0 = ED.L; if (MOV.off || !L0 || !h || !h.alive || h.dead) return false;
+  const E0 = MOV_lip(L0, to, h.x, h.y), { nx, ny } = E0, v = game.view, r = h.r || 4.5, face = Math.atan2(-ny, -nx), K = MOV_LIP;
+  const o = h.rig instanceof E.Humanoid ? h.rig.o : null, chin = nx * v.fx + ny * v.fy < -.2, hx = E0.x + nx * r * .8, hy = E0.y + ny * r * .8, x0 = h.x, y0 = h.y, z0 = Math.max(0, h.z), over = Math.max(K.over, Math.hypot(hx - x0, hy - y0) / K.reach);
+  const depth = Math.max((h.head || 26) * (chin ? K.chin : K.full), o ? (o.hipZ + o.torso + 1) * o.size : 0);   // (a Humanoid's hands never go lower than its shoulders: they stay on the lip)
+  MOV.applied = true; h.inv = Math.max(h.inv, .15); let part = 'over', t = 0, climb = null, away = 0, fresh = false;
+  startAction(h, { name: 'MOV_hang' /* not words */, cancel: false, interrupt: false, noDown: true, noShadow: true, quiet: true, collide: false, moveK: 0, face, z: z0, to, lip: E0, depth, done: false, letgo: false, alpha: undefined,
+    rig: { air: true, hang: false, hangZ: 0 },
+    update(dt) {
+      this.t += dt; t += dt; MOV_hold(h); this.part = part;
+      if (part === 'over') {
+        const u = Math.min(1, t / over); h.x = lerp(x0, hx, E.ease.outQuad(u)); h.y = lerp(y0, hy, E.ease.outQuad(u)); this.z = lerp(z0, -depth, Math.pow(u, 1.6));
+        this.rig = { hang: u > .3, hangZ: Math.max(0, -this.z), air: u <= .3, expr: 'shout' };
+        if (u >= 1) { part = 'hang'; t = 0; MOV_sheathe(h, this, true); P.dust(E0.x, E0.y, 0, 5, { speed: 22 }); h.rig.kick(-3); sfx('thud', { vol: .35, pitch: 1.4 }); }
+        return true;
+      }
+      if (part === 'hang') {
+        h.x = hx; h.y = hy; this.z = -depth; this.rig = { hang: true, hangZ: depth, expr: 'wince' };
+        const s = MOV_stick(h), out = s[0] * nx + s[1] * ny;
+        if (out < K.push * .5) fresh = true;   // (let go of, or turned, since he caught the lip: a push away from here on is meant)
+        away = this.letgo || (fresh && !h.bot && out > K.push) ? away + dt : 0;
+        if (away > K.away) { part = 'fall'; t = 0; sfx('whoosh', { vol: .6, pitch: .6 }); return true; }
+        const roll = h.dodgeQ > 0 || (h.bot && !h.bot.linger); if (roll) h.dodgeQ = 0;   // (the autopilot comes up as a player in a hurry does)
+        if (!away && (roll || out < -K.push || h.slotQ || t >= TUNE.ledgeWait)) {
+          part = 'climb'; const speed = roll ? 1.6 : 1;
+          climb = new E.Action('climbUp', { body: h, from: { x: hx, y: hy, z: -depth }, to: { x: to.x, y: to.y, z: 0, facing: face, edge: [E0.x, E0.y] }, reach: depth + 1, speed }); climb.update(.28 / speed);   // (its hang beat is behind him)
+        }
+        return true;
+      }
+      if (part === 'climb') {
+        const going = climb.update(dt); this.rig = climb.rigState(); this.z = h.z; if (climb.beat === 'stand') MOV_sheathe(h, this, false); if (going) return true;
+        this.done = true; h.x = to.x; h.y = to.y; this.z = 0; MOV_mercy(h); return false;
+      }
+      const u = Math.min(1, t / K.fall); this.z = -depth - (K.deep - depth) * u * u; this.alpha = 1 - u; this.rig = { air: true, flail: 1, expr: 'shout' };   // (the fall)
+      if (u < 1) return true;
+      this.done = true; this.alpha = undefined; h.x = to.x; h.y = to.y; this.z = 0;
+      if (!DEV.god && TUNE.fallCost > 0) { const amt = Math.min(h.hp - 1, h.maxHp * TUNE.fallCost); if (amt > 0) { h.hp -= amt; h.flash = .06; damageNumber(h, amt, false, 'phys'); } }
+      P.dust(h.x, h.y, 0, 8, { speed: 34 }); sfx('hurt', { vol: .5 }); sfx('thud', { vol: .5 }); MOV_mercy(h); return false;
+    },
+    end() { if (!this.done) { this.done = true; h.x = to.x; h.y = to.y; h.z = this.z = 0; } h.drawExtra = undefined; MOV_sheathe(h, this, false); }
+  });
+  h.drawExtra = (g, ox, oy, view) => { if (h.z < 0 && h.act && h.act.name === 'MOV_hang') MOV_hideUnder(g, ox, oy, view, h.x, h.y, MOV_drawZ(h, view), nx, ny); };
+  if (!h.bot) MOV_tip('ledge', TX('tip.ledge.hang'));
+  return true;
+}
+/** how much taller a view draws a body than a height on its ground: 1, but in a steep view (Top-down: it draws bodies from a
+ *  lower angle, E.charView) 3.5, where its hands would miss the lip it hangs from, the rope and the line: what hangs is
+ *  drawn at its height times this. MOV_drawZ: the height h is drawn at (20-hero.js drawHero): his z, but that over the void */
+const MOV_tall = view => (view.bz ? E.charView(view).bz / view.bz : 1);
+const MOV_drawZ = (h, view) => (h.z < 0 || (h.act && h.act.collide === false) ? h.z * MOV_tall(view) : h.z);
+/** a body under the floor's level (hanging at a lip, falling), just drawn at (ox, oy) in its own canvas g: what the floor
+ *  before it hides is rubbed out, pixel by pixel (the ground point each looks through is floor, or the rock hanging under
+ *  floor between it and him: 51-themes.js WLD_cliff's ray), from the row its place has on the floor downward; nx, ny the
+ *  way out over the drop (the hands on the lip stay: 2 of the floor by the edge hide nothing). The void is the theme's own
+ *  painting, under the floor, so nothing else would hide him: in any view, however the lip runs */
+function MOV_hideUnder(g, ox, oy, view, x, y, z, nx, ny) {
+  const L0 = ED.L; if (!L0 || !L0.map || !view.inv) return;
+  const y0 = oy - view.bz * z, w = Math.ceil(32 * view.scale), hi = Math.ceil(oy + 22 * view.scale), i = view.inv, bx = x + nx * 2, by = y + ny * 2;
+  const step = Math.hypot(i[1], i[3]), ux = -i[1] / step, uy = -i[3] / step, gl = -step * view.bz, D = WLD_mass(L0), W = L0.map.w, T = L0.map.T || 16;   // (the way from the camera on the ground, and how far a ray goes along it for each unit it sinks)
+  const rock = (gx, gy) => {   // (rock across the void from his lip: his own he hangs before)
+    const far = (x - gx) * ux + (y - gy) * uy - 4;
+    for (let t = 2; t < far; t += 3) { const qx = gx + ux * t, qy = gy + uy * t; if ((qx - x) * nx + (qy - y) * ny > 4 && D[Math.floor(qy / T) * W + Math.floor(qx / T)] > t / gl) return true; }
+    return false;
+  };
+  for (let Y = Math.floor(y0); Y <= hi; Y++) {
+    let from = null;
+    for (let X = -w; X <= w + 1; X++) {
+      const dy = Y + .5 - y0, gx = bx + i[0] * X + i[1] * dy, gy = by + i[2] * X + i[3] * dy, on = X <= w && (!MOV_pit(L0, gx, gy) || rock(gx, gy));
+      if (on && from === null) from = X; else if (!on && from !== null) { g.clearRect(Math.round(ox) + from, Y, X - from, 1); from = null; }
+    }
+  }
+}
+
+/** a ghost over the void (98-hub.js hubGhostPaint: its own canvas, its feet at (ox, oy)), for its state s: the rope it
+ *  swings on, from its hands up (this copy's own rope hangs where it was: a ghost takes none), and hanging or falling
+ *  what the floor hides of it rubbed out */
+function MOV_paintVoid(g, rig, ox, oy, view, s) {
+  if (MOV.off || !s) return;
+  if (rig.z < 0) MOV_hideUnder(g, ox, oy, view, rig.x, rig.y, rig.z * MOV_tall(view), -Math.cos(rig.facing), -Math.sin(rig.facing));
+  if (s.swing === undefined || s.swingMove === false) return;
+  const L1 = rig.hand('L'), R1 = rig.hand('R'), c = Math.cos(rig.facing), n = Math.sin(rig.facing), sn = Math.sin(s.swing), cs = Math.cos(s.swing), zm = view.zoom || 1;
+  const at = k => { const v = view.p((L1[0] + R1[0]) / 2 - rig.x - c * sn * k, (L1[1] + R1[1]) / 2 - rig.y - n * sn * k, (L1[2] + R1[2]) / 2 - rig.z + cs * k); return [ox + v[0], oy + v[1]]; };
+  for (let k = 0; k < 48; k += 6) px.blend(g, clamp((52 - k) / 30, 0, 1), 'normal', () => px.line(g, ...at(k), ...at(k + 6), '#c8a878', Math.max(1, Math.round(1.3 * zm))));
+}
+
+/* ---------- G-4: ropes and zip lines ---------- */
+/** a rope: the gaps it crosses, how much further walking round is at the least, a lip spot's way from its edge, how near a press takes it, how near its
+ *  lips may stand to a rune and two ropes to each other, how many to a level, the height of its free end, and where it
+ *  fades into the dark above. A line: how far apart its rims are, how far its posts stand behind them (the far one past the landing), their heights,
+ *  the strap under it, how far past the far rim he lets go, how fast it gathers speed, and how near its ends may stand
+ *  to another's */
+const MOV_ROPE = { lo: 44, hi: 100, round: 1.6, spot: 6, near: 14, rune: 60, apart: 96, n: 2, end: 25, dark: 96, grip: 32.5 };
+const MOV_CABLE = { lo: 120, hi: 260, back: 16, run: 84, z0: 61, z1: 52, strap: 3, off: 10, drop: 22, acc: 220, apart: 96, n: 2, near: 14, rune: 60, pad: 24 };
+/** how high over its feet a body's hands hold a rope (rig state swing): its gripZ; a Humanoid's, from its build (engine section
+ *  17g: the crown of its head and half an arm); else 1.25 of its height (head) */
+function MOV_gripOf(rig, head = 26) {
+  const o = rig && rig.o; return (rig && rig.gripZ) || (rig instanceof E.Humanoid ? (o.hipZ + o.torso + o.neck + o.headR * 2 + (o.armUpper + o.armLower) * .55) * o.size : 1.25 * head);
+}
+const MOV_grip = h => MOV_gripOf(h.rig, h.head);
+/** a level's floor read once for the placing (thousands of points and some hundred walks are looked at): { pit(x, y), floor(x,
+ *  y) (as MOV_pit, botWalkable), steps(cell) -> the walk from a cell to every other (-1: none; the array is reused) }, kept
+ *  till the map changes */
+function MOV_read(L0) {
+  const m = L0.map, C = L0.MOV_rd; if (C && C.src === m && C.v === m.version) return C;
+  const W = m.w, n = W * m.h, T = m.T || 16, P = new Uint8Array(n), F = new Uint8Array(n), D = new Int32Array(n), q = new Int32Array(n), near = [1, -1, W, -W];
+  for (let i = 0; i < n; i++) { const t = m.floorTags ? m.floorTags[i] : null; if (m.cells[i] === 0) { if (t === 'pit') P[i] = 1; if (!m.blocked[i]) F[i] = BOT_BAD_FLOOR[t] ? 1 : 2; } }   // (F: 1 open floor a body can cross, 2 floor fit to stand on)
+  const X1 = W * T, Y1 = m.h * T, at = (x, y) => (x < 0 || y < 0 || x >= X1 || y >= Y1 ? -1 : ((y / T) | 0) * W + ((x / T) | 0));
+  return (L0.MOV_rd = { src: m, v: m.version, at, pit: (x, y) => { const i = at(x, y); return i >= 0 && P[i] === 1; }, floor: (x, y) => { const i = at(x, y); return i >= 0 && F[i] === 2; },
+    steps(s) { D.fill(-1); D[s] = 0; q[0] = s; for (let a = 0, b = 1; a < b; a++) { const c = q[a], x = c % W; for (let k = 0; k < 4; k++) { const j = c + near[k]; if (j < 0 || j >= n || D[j] >= 0 || !F[j] || (k === 0 && x === W - 1) || (k === 1 && x === 0)) continue; D[j] = D[c] + 1; q[b++] = j; } } return D; } });
+}
+/** may a rope's lip or a line's end be at this cell: open floor, no bridge, rail or lava, clear of the braziers, the props
+ *  and the things about (46-mechanics-a.js's own test, MKA_free, which its block keeps to itself), R0 from every rune */
+function MOV_clear(L0, cx, cy, R0) {
+  const m = L0.map, T = m.T || 16; if (!m.walkable(cx, cy)) return false;
+  const tag = m.floorTags ? m.floorTags[cy * m.w + cx] : null; if (tag === 'rail' || tag === 'bridge' || tag === 'lava') return false;
+  const x = (cx + .5) * T, y = (cy + .5) * T, near = (p, d) => Math.abs(p.x - x) < d && Math.abs(p.y - y) < d;
+  return !(L0.torches || []).some(b => near(b, 20)) && !L0.things.some(t => !t.dead && !t.mark && near(t, (t.kind === 'ward' ? 6 : t.r || 5) + 12)) && !(L0.props || []).some(p => near(p, 10))
+    && !(L0.runes || []).some(q => Math.hypot(q.x - x, q.y - y) < Math.max(R0, q.r + 6));
+}
+/** the level's ropes and lines (L0.MOV = { ropes, cables }), placed once, on its first step (by then every mechanic, a test
+ *  mix's too, and the scenes' props are in it), from a stream of the level's own seed, so a level is otherwise what it was and every copy
+ *  of a round has the same. A rope where a chasm runs, a line where launch pads are */
+function MOV_place(L0) {
+  if (L0.MOV) return L0.MOV;
+  const V = L0.MOV = { ropes: [], cables: [] }; if (MOV.off || MOV.noPlace || !L0.map || !L0.map.floorTags || !L0.start || !L0.exit) return V;
+  const R = RNG('emberdeep:moves:' + ((L0.rec && L0.rec.seed) || 1)), M = L0.mechs || [];
+  if (M.includes('chasm')) MOV_ropes(L0, R, V.ropes);
+  if (M.includes('launch')) MOV_cables(L0, R, V.cables);
+  return V;
+}
+/** the cells at the edge of the void that can be walked to (dS: the steps there from the start): [[x, y, its index]], never a bridge's */
+function MOV_rims(L0, dS) {
+  const m = L0.map, W = m.w, T = m.T || 16, out = [], M = MOV_read(L0), pit = (x, y) => M.pit((x + .5) * T, (y + .5) * T);
+  for (let y = 1; y < m.h - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (dS[i] >= 0 && m.floorTags[i] !== 'bridge' && (pit(x + 1, y) || pit(x - 1, y) || pit(x, y + 1) || pit(x, y - 1))) out.push([x, y, i]); }
+  return out;
+}
+/** ropes over the gaps a roll cannot cross: 44 to 100 units of void (3 to 6 cells) straight from rim to rim, at any angle
+ *  (a chasm's leaps are the gaps of 1 and 2), both lips in reach of the start, walking round at least MOV_ROPE.round times
+ *  as far, step for step; never in a boss's arena. Those by the way from the start to the waystone first, and those that
+ *  save the most walking */
+function MOV_ropes(L0, R, out) {
+  const m = L0.map, W = m.w, T = m.T || 16, K = MOV_ROPE, dS = MKB_bfs(L0, L0.start.x, L0.start.y), dE = MKB_bfs(L0, L0.exit.x, L0.exit.y), all = dS[Math.floor(L0.exit.y / T) * W + Math.floor(L0.exit.x / T)], list = [];
+  const arena = (x, y) => L0.rooms.some(r => r.kind === 'arena' && x >= r.x - 1 && x <= r.x + r.w && y >= r.y - 1 && y <= r.y + r.h), rims = MOV_rims(L0, dS).filter(([x, y]) => !arena(x, y) && MOV_clear(L0, x, y, K.rune));
+  for (let i = 0; i < rims.length; i++) {
+    let D = null; const [ax, ay, a] = rims[i];
+    for (let j = i + 1; j < rims.length; j++) {
+      const [bx, by, b] = rims[j], l = Math.hypot(bx - ax, by - ay) * T; if (l < K.lo || l > K.hi + 34) continue;
+      const g = MOV_gap(L0, (ax + .5) * T, (ay + .5) * T, (bx + .5) * T, (by + .5) * T); if (!g || g.d < K.lo || g.d > K.hi) continue;
+      D = D || MOV_read(L0).steps(a); const st = Math.abs(bx - ax) + Math.abs(by - ay), round = D[b]; if (round < K.round * st) continue;
+      const way = Math.min(dS[a] + dE[a], dS[b] + dE[b]) - all;   // (how far off the way to the waystone it hangs)
+      list.push({ g, k: way - .6 * Math.min(round - st, 40) + R() * 5 });
+    }
+  }
+  list.sort((p, q) => p.k - q.k);
+  for (const { g } of list) {
+    if (out.length >= K.n) break;
+    const mx = (g.a[0] + g.b[0]) / 2, my = (g.a[1] + g.b[1]) / 2; if (out.some(p => Math.hypot(p.mx - mx, p.my - my) < K.apart)) continue;
+    const A = MOV_stand(L0, g.a, -g.ux, -g.uy), B = MOV_stand(L0, g.b, g.ux, g.uy); if (!A || !B) continue;
+    const D = Math.hypot(B[0] - A[0], B[1] - A[1]), L1 = (D * D / 4 + 64) / 16;   // (so his feet go from 10 up to 2 and up to 10 again)
+    out.push({ a: A, b: B, ang: Math.atan2(g.uy, g.ux), dx: g.ux, dy: g.uy, D, mx: (A[0] + B[0]) / 2, my: (A[1] + B[1]) / 2, gap: g.d, H: 2 + K.grip + L1, grip: 0, th: 0, w: 0, ph: R() * TAU, rest: 0, busy: false, by: null });
+    for (const p of [A, B]) addThing(L0, { kind: 'MOV_rope' /* not words */, mark: true, hidden: true, x: p[0], y: p[1], r: 2, solid: false, hittable: false, mapColor: '#d8c8a0' });   // (its lips on the minimap)
+  }
+}
+/** the void straight between two points on floor: { a, b (its edges on the line), d (how wide), ux, uy }, or null where
+ *  there is none or there is floor in it */
+function MOV_gap(L0, ax, ay, bx, by) {
+  const l = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / l, uy = (by - ay) / l, M = MOV_read(L0), pit = d => M.pit(ax + ux * d, ay + uy * d); let s = 0, e = l;
+  while (s < l && !pit(s)) s += .5; while (e > s && !pit(e)) e -= .5; if (e <= s) return null;
+  for (let d = s; d <= e; d += 2) if (!pit(d)) return null;
+  return { a: [ax + ux * s, ay + uy * s], b: [ax + ux * e, ay + uy * e], d: e - s, ux, uy };
+}
+/** where he stands by the edge point e to take a rope: 6 to 16 back from it along (ux, uy), where nothing pushes him; null: nowhere */
+function MOV_stand(L0, e, ux, uy) { for (let d = MOV_ROPE.spot; d <= 16; d += 2) { const p = [e[0] + ux * d, e[1] + uy * d]; if (botWalkable(L0, p[0], p[1]) && !MOV_held(L0, p)) return p; } return null; }
+/** would a body standing at p be pushed (a wall, a lip, a solid thing)? */
+const MOV_held = (L0, p) => { const q = { x: p[0], y: p[1], r: 5, z: 0 }; L0.map.collide(q); return Math.hypot(q.x - p[0], q.y - p[1]) > .1 || MOV_solidAt(L0, p[0], p[1], 6); };
+/** zip lines from rim to rim of two islands (open floor that only a bridge joins to the rest), 120 to 260 apart, walking
+ *  round at least twice as far: from a post behind the rim nearer the start by path down to one past the landing on the
+ *  other, nothing but floor and void under it, no brazier near it, the run-out open. Not where a pair of launch pads
+ *  already goes. Those that lead toward the waystone first, by the way there */
+function MOV_cables(L0, R, out) {
+  const m = L0.map, W = m.w, H = m.h, T = m.T || 16, K = MOV_CABLE, dS = MKB_bfs(L0, L0.start.x, L0.start.y), dE = MKB_bfs(L0, L0.exit.x, L0.exit.y), isle = new Int32Array(W * H), rims = MOV_rims(L0, dS), list = [];
+  const land = i => dS[i] >= 0 && m.floorTags[i] !== 'bridge', all = dS[Math.floor(L0.exit.y / T) * W + Math.floor(L0.exit.x / T)]; let n = 0;
+  for (let s = 0; s < W * H; s++) { if (isle[s] || !land(s)) continue; const q = [s]; isle[s] = ++n; for (let k = 0; k < q.length; k++) for (const j of [q[k] - 1, q[k] + 1, q[k] - W, q[k] + W]) if (j >= 0 && j < W * H && !isle[j] && land(j)) { isle[j] = n; q.push(j); } }
+  for (const a of rims) for (const b of rims) {
+    if (isle[a[2]] === isle[b[2]] || dS[a[2]] >= dS[b[2]]) continue;   // (a: the rim nearer the start: the line carries him on)
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1]) * T; if (d < K.lo || d > K.hi) continue;
+    list.push({ a, b, d, k: dS[a[2]] + dE[a[2]] - all - .7 * (dE[a[2]] - dE[b[2]]) + R() * 8 });
+  }
+  list.sort((p, q) => p.k - q.k);
+  for (const { a, b } of list) {
+    if (out.length >= K.n) break;
+    const C = MOV_line(L0, (a[0] + .5) * T, (a[1] + .5) * T, (b[0] + .5) * T, (b[1] + .5) * T); if (!C || C.over < K.lo - 16 || C.over > K.hi || out.some(o => [o.a, o.b].some(p => [C.a, C.b].some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < K.apart)))) continue;
+    if (!MOV_clear(L0, Math.floor(C.a[0] / T), Math.floor(C.a[1] / T), K.rune) || !MOV_clear(L0, Math.floor(C.b[0] / T), Math.floor(C.b[1] / T), K.rune)) continue;
+    if (L0.things.some(t => t.kind === 'MKB_pad' /* not words */ && (Math.hypot(t.x - C.a[0], t.y - C.a[1]) < K.pad + t.r || Math.hypot(t.x - C.b[0], t.y - C.b[1]) < K.pad + t.r || (t.to && Math.hypot(t.x - C.a[0], t.y - C.a[1]) < 48 && Math.hypot(t.to.x - C.b[0], t.to.y - C.b[1]) < 48)))) continue;
+    if (MOV_read(L0).steps(a[2])[b[2]] * T < 2 * C.over) continue;
+    MOV_rig(L0, C, out);
+  }
+}
+/** line C joins a level's lines (out), its two posts solid things */
+function MOV_rig(L0, C, out) {
+  out.push(C); for (const [p, z] of [[C.a, MOV_CABLE.z0], [C.b, MOV_CABLE.z1]]) addThing(L0, { kind: 'MOV_post' /* not words */, x: p[0], y: p[1], r: 3, solid: true, hittable: false, mapColor: '#d8c8a0', top: z + 2, ang: C.ang, draw(r) { MOV_drawPost(this, r); } });
+}
+/** a line from island point (ax, ay) toward (bx, by) on another: { a, b (its posts: [x, y]), ang, ux, uy, len, rim (from a
+ *  to the near rim), far (to the far rim), over (rim to rim), off (where he lets go), at 0, busy false }, or null where
+ *  it does not go: a wall or a brazier under it, or no room to land and roll */
+function MOV_line(L0, ax, ay, bx, by) {
+  const K = MOV_CABLE, m = L0.map, l0 = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / l0, uy = (by - ay) / l0, { floor, pit } = MOV_read(L0);
+  let s = 0; while (s < l0 && !pit(ax + ux * s, ay + uy * s)) s += 1;
+  let e = l0; while (e > s && !pit(bx - ux * (l0 - e), by - uy * (l0 - e))) e -= 1; if (e <= s) return null;
+  const A = [ax + ux * (s - K.back), ay + uy * (s - K.back)], far = e - s + K.back, len = far + K.run, at = d => [A[0] + ux * d, A[1] + uy * d], B = at(len);
+  const open = (d, k) => floor(A[0] + ux * d - uy * k, A[1] + uy * d + ux * k);
+  for (let d = len + 4; d >= far + 6; d -= 6) if (!open(d, 0) || !open(d, -5) || !open(d, 5)) return null;   // (room to land, roll and stand)
+  for (let d = -5; d < K.back - 1; d += 4) if (!open(d, 0) || !open(d, -5) || !open(d, 5)) return null;   // (and by the high post, up to the rim)
+  for (let d = 0; d <= len; d += 4) if (m.cell(Math.floor((A[0] + ux * d) / 16), Math.floor((A[1] + uy * d) / 16)) !== 0) return null;
+  const seg = (o, d0, d1) => { const t = clamp((o.x - A[0]) * ux + (o.y - A[1]) * uy, d0, d1); return Math.hypot(o.x - A[0] - ux * t, o.y - A[1] - uy * t); };
+  if (seg(L0.exit, far, len) < 34 || L0.things.some(t => t.kind === 'MKB_pad' /* not words */ && !t.dead && seg(t, far, len) < t.r + 8)) return null;   // (never onto the waystone, nor onto a pad that would throw him on)
+  if ((L0.torches || []).some(b => seg(b, 0, len) < 14) || L0.things.some(t => t.solid && !t.dead && (seg(t, far, len) < (t.r || 5) + 8 || seg(t, 0, K.back) < (t.r || 5) + 10)) || [...(L0.props || []), ...L0.things.filter(t => t.kind === 'deco' && !t.dead)].some(p => !(p.z > 0) && (seg(p, far, len) < 11 || seg(p, 0, K.back) < 9))) return null;   // (nor does he land on a table, or its post stand in one)
+  return { a: A, b: B, ang: Math.atan2(uy, ux), ux, uy, len, rim: K.back, far, over: far - K.back, off: far + K.off, at: 0, v: 0, busy: false, by: null };
+}
+/** both his hands are on a lip, a rope or a line: the Wanderer's blade is put away (in his fist overhead it hung across his
+ *  face) until he lets go (on false) */
+function MOV_sheathe(h, act, on) {
+  if (on && !act.sheath && h.rig instanceof E.Humanoid && h.rig.o.weapon) { act.sheath = { o: h.rig.o, weapon: h.rig.o.weapon }; h.rig.o.weapon = null; }
+  else if (!on && act.sheath) { act.sheath.o.weapon = act.sheath.weapon; act.sheath = null; }
+}
+/** he swings across rope R0 from the lip he stands by to the other (MOV_swing(h, R0) -> true once begun): the action
+ *  MOV_rope. The rope comes to his raised hand and he steps off (.25 s), the swing (.5 s and the gap / 180, eased as a
+ *  pendulum's), and he lands (.15 s). His way is worked out, never simulated: it always ends on the far lip. Nothing
+ *  reaches him on it; then the rope rests TUNE.ropeRest before anyone takes it again. Cut short, he is on the lip nearer him */
+function MOV_swing(h, R0) {
+  if (MOV.off || !R0 || R0.busy || R0.rest > 0 || !h || !h.alive || h.dead) return false;
+  const back = Math.hypot(h.x - R0.b[0], h.y - R0.b[1]) < Math.hypot(h.x - R0.a[0], h.y - R0.a[1]), A = back ? R0.b : R0.a, B = back ? R0.a : R0.b, sg = back ? -1 : 1, ang = R0.ang + (back ? Math.PI : 0), ca = Math.cos(ang), sa = Math.sin(ang);
+  const G = MOV_grip(h), L1 = R0.H - 2 - G, top = Math.asin(clamp(R0.D / 2 / L1, 0, .95)), z1 = 2 + L1 * (1 - Math.cos(top)), T = .5 + R0.D / 180, x0 = h.x, y0 = h.y, th0 = R0.th; let part = 'reach', t = 0, half = false;
+  MOV.applied = true; R0.busy = true; R0.by = h; R0.w = 0; h.vx = h.vy = 0;
+  startAction(h, { name: 'MOV_rope' /* not words */, rope: R0, grip: G, cancel: false, interrupt: false, noDown: true, noShadow: false, quiet: true, collide: false, moveK: 0, face: ang, z: 0, th: -top, done: false, rig: { reach: true, air: true },
+    update(dt) {
+      this.t += dt; t += dt; MOV_hold(h); this.part = part;
+      if (part === 'reach') {
+        const u = Math.min(1, t / .25), e = E.ease.inOut(u); h.x = lerp(x0, A[0], e); h.y = lerp(y0, A[1], e); this.z = z1 * E.ease.inQuad(u); R0.th = lerp(th0, -top * sg, E.ease.outQuad(u));
+        this.rig = u < .45 ? { reach: true } : { swing: -top * clamp((u - .45) / .55, 0, 1) };
+        if (u > .45) { MOV_sheathe(h, this, true); R0.grip = L1 + 2; }
+        if (u >= 1) { part = 'swing'; t = 0; sfx('whoosh', { vol: .55, pitch: .8 }); P.dust(A[0], A[1], 0, 5, { speed: 26 }); }
+      } else if (part === 'swing') {
+        const u = Math.min(1, t / T), th = this.th = -top * Math.cos(Math.PI * u), s = L1 * Math.sin(th); h.x = R0.mx + ca * s; h.y = R0.my + sa * s; this.z = R0.H - L1 * Math.cos(th) - G; R0.th = th * sg;
+        this.rig = { swing: th, expr: u > .2 && u < .8 ? 'shout' : null }; this.noShadow = MOV_pit(ED.L, h.x, h.y);
+        if (!half && u > .5) { half = true; sfx('whoosh', { vol: .4, pitch: 1.1 }); }
+        if (u >= 1) { part = 'land'; t = 0; this.noShadow = false; R0.w = 0; }
+      } else {
+        const u = Math.min(1, t / .15), w = u / .6; h.x = B[0]; h.y = B[1]; this.z = z1 * (1 - u * u); this.rig = w < 1 ? { swing: top * (1 - w) } : { air: true }; if (w >= 1) { R0.grip = 0; MOV_sheathe(h, this, false); }   // (the body comes in under his hands as he lets go: its angle dropped at once, his feet jumped)
+        if (u >= 1) { this.done = true; this.z = 0; if (h.rig.land) h.rig.land(.5); else h.rig.kick(-4); P.dust(B[0], B[1], 0, 8, { speed: 40 }); sfx('thud', { vol: .4, pitch: 1.2 }); return false; }
+      }
+      return true;
+    },
+    end() {
+      if (!this.done) { const q = Math.hypot(h.x - B[0], h.y - B[1]) < Math.hypot(h.x - A[0], h.y - A[1]) ? B : A; h.x = q[0]; h.y = q[1]; h.z = this.z = 0; }
+      this.done = true; MOV_sheathe(h, this, false); R0.busy = false; R0.by = null; R0.grip = 0; R0.rest = TUNE.ropeRest;
+    }
+  });
+  return true;
+}
+/** the height of line C s from its high post (it sags a little), and the world point there */
+const MOV_lineZ = (C, s) => { const u = clamp(s / C.len, 0, 1); return lerp(MOV_CABLE.z0, MOV_CABLE.z1, u) - 12 * u * (1 - u); };
+const MOV_lineAt = (C, s) => [C.a[0] + C.ux * s, C.a[1] + C.uy * s, MOV_lineZ(C, s)];
+/** he rides line C from its high post (MOV_ride(h, C) -> true once begun): the action MOV_cable. A hop to the handle
+ *  (.2 s), down it, faster and faster to TUNE.zipTop, his body trailing from his hands; 10 past the far rim he lets go,
+ *  drops and rolls out of it (MOV_roll). Worked out, as a rope's swing is: it always ends on the far side, past the rim.
+ *  Nothing reaches him on it, and it goes one way: the handle runs back up by itself. Cut short he is by its high post, or past
+ *  its first half where he would have landed */
+function MOV_ride(h, C) {
+  if (MOV.off || !C || C.busy || C.at > 0 || !h || !h.alive || h.dead) return false;
+  const K = MOV_CABLE, G = MOV_grip(h), s0 = 7, feet = s => MOV_lineZ(C, s) - K.strap - G, x0 = h.x, y0 = h.y, off = C.off, zo = feet(off), Td = Math.sqrt(2 * Math.max(4, zo) / 520), land = off + K.drop; let part = 'hop', t = 0, s = s0, v = 40, spark = 0, lean = 0;
+  MOV.applied = true; C.busy = true; C.by = h; h.vx = h.vy = 0;
+  const at = d => { h.x = C.a[0] + C.ux * d; h.y = C.a[1] + C.uy * d; };
+  startAction(h, { name: 'MOV_cable' /* not words */, line: C, grip: G, cancel: false, interrupt: false, noDown: true, noShadow: false, quiet: true, collide: false, moveK: 0, face: C.ang, z: 0, done: false, rig: { reach: true, air: true },
+    update(dt) {
+      this.t += dt; t += dt; MOV_hold(h); this.part = part;
+      if (part === 'hop') {
+        const u = Math.min(1, t / .2), e = E.ease.inOut(u); h.x = lerp(x0, C.a[0] + C.ux * s0, e); h.y = lerp(y0, C.a[1] + C.uy * s0, e); this.z = feet(s0) * E.ease.outQuad(u); this.rig = u < .5 ? { reach: true, air: true } : { swing: 0, swingMove: false };
+        C.at = s0; if (u > .5) MOV_sheathe(h, this, true); if (u >= 1) { part = 'slide'; t = 0; sfx('whoosh', { vol: .6, pitch: .7 }); P.dust(C.a[0], C.a[1], 0, 5, { speed: 26 }); }
+      } else if (part === 'slide') {
+        v = Math.min(Math.max(40, TUNE.zipTop), v + K.acc * dt); s = Math.min(off, s + v * dt); at(s); C.at = s; this.z = feet(s); this.rig = { swing: -.3 * Math.min(1, v / TUNE.zipTop), swingMove: false, expr: 'shout' }; this.noShadow = MOV_pit(ED.L, h.x, h.y);
+        if ((spark -= dt) <= 0 && dt > 0) { spark = .05; const p = MOV_lineAt(C, s); P.sparks(p[0], p[1], p[2], 1, C.ang + Math.PI, { color: '#ffd36a', hot: '#fff6d0' }); }
+        if (s >= off) { part = 'drop'; t = 0; this.noShadow = false; C.busy = false; C.by = null; lean = this.rig.swing; }
+      } else {
+        const u = Math.min(1, t / Td), w = u / .6; at(lerp(off, land, u)); this.z = zo * (1 - u * u); this.rig = w < 1 ? { swing: lean * (1 - w), swingMove: false } : { air: true }; if (w >= 1) MOV_sheathe(h, this, false);
+        if (u >= 1) {
+          this.done = true; this.z = h.z = 0; P.dust(h.x, h.y, 0, 10, { speed: 60 }); sfx('thud', { vol: .5, pitch: 1.1 }); shake(1.5);
+          if (MOV_rollOk(ED.L, h.x, h.y, C.ang)) { MOV_roll(h, C.ang); return true; }
+          h.rig.kick(-5); return false;
+        }
+      }
+      return true;
+    },
+    end() { if (!this.done) { at(s > C.len * .45 ? land : -8); h.z = this.z = 0; } this.done = true; MOV_sheathe(h, this, false); if (C.by === h) { C.busy = false; C.by = null; } }
+  });
+  return true;
+}
+
+/* ---------- G-4: the landing roll ---------- */
+const MOV_LONG = 1.1;   // (a launch in the air this long or more, 240 units at the least, ends in a roll: 47-mechanics-b.js MKB_launchHero)
+/** is there room to roll 34 that way from (x, y): open floor (12, 24 and 34 ahead), no solid thing, no brazier, no bench, no table and no launch pad on the way, nor
+ *  the waystone at its end (a roll no one pressed takes no one down)? */
+function MOV_rollOk(L0, x, y, dir) {
+  const c = Math.cos(dir), s = Math.sin(dir), on = (t, r) => { const a = (t.x - x) * c + (t.y - y) * s; return a > 0 && a < 34 + r && Math.abs((t.y - y) * c - (t.x - x) * s) < r + 5; }; if (!L0 || !L0.map) return false;
+  if (L0.exit && Math.hypot(L0.exit.x - x - c * 34, L0.exit.y - y - s * 34) < 18) return false;
+  return [12, 24, 34].every(d => botWalkable(L0, x + c * d, y + s * d)) && !(L0.things || []).some(t => !t.dead && (t.solid || t.kind === 'deco' || t.kind === 'MKB_pad' /* not words */) && on(t, t.r || 5)) && !(L0.torches || []).some(b => on(b, b.r || 4.5)) && !(L0.props || []).some(p => !(p.z > 0) && on(p, 4));
+}
+/** he rolls out of a long landing, 34 on toward dir (the action MOV_roll, .43 s: the engine's roll, stopped by walls and lips;
+ *  hits miss in its middle, a roll of his own may follow from its rise) */
+function MOV_roll(h, dir) {
+  if (MOV.off || !h || !h.alive || h.dead || !ED.L) return false;
+  MOV.applied = true; h.z = 0; const A = new E.Action('roll', { body: h, dir, dist: 34, map: ED.L.map, speed: 1.4 });
+  startAction(h, { name: 'MOV_roll' /* not words */, cancel: false, interrupt: false, quiet: true, moveK: 0, face: dir, z: 0, rig: A.rigState({ dash: true }),
+    update(dt) { this.t += dt; const going = A.update(dt); this.cancel = A.canCancel; this.rig = A.rigState({ dash: !A.canCancel }); if (A.invulnerable) h.inv = Math.max(h.inv, .05); return going; } });
+  P.dust(h.x, h.y, 0, 8, { speed: 50 }); sfx('whoosh', { vol: .5, pitch: 1.2 });
+  return true;
+}
+
+/* ---------- G-4: each step, the prompts, the drawing ---------- */
+/** the ropes and the lines of a level, each step: placed on its first; a rope let go swings and settles, one at rest
+ *  sways, and a line's handle runs back up once its rider is off */
+function MOV_voidStep(L0, dt) {
+  if (!L0 || !L0.map) return; if (L0.MOV === undefined) { if (ED.mode === 'level') MOV_place(L0); else return; }
+  for (const R0 of L0.MOV.ropes) {
+    if (R0.busy) continue;
+    R0.rest = Math.max(0, R0.rest - dt); R0.w += (-520 / (R0.H - MOV_ROPE.end) * R0.th - 1.4 * R0.w) * dt; R0.th += R0.w * dt;
+    if (Math.abs(R0.th) < .004 && Math.abs(R0.w) < .02) R0.th = R0.w = 0;
+  }
+  for (const C of L0.MOV.cables) if (!C.busy && C.at > 0) C.at = Math.max(0, C.at - 170 * dt);
+}
+/** the rope's angle as it shows: where it swings, and its sway while it hangs free (3 either way at its end, on the game's clock) */
+const MOV_ropeTh = R0 => R0.th + (R0.busy ? 0 : 3 / (R0.H - MOV_ROPE.end) * Math.sin(game.time * 1.1 + R0.ph));
+/** the rope or the line he could take from where he stands: { rope } | { line } | null */
+function MOV_near(h) {
+  const V = ED.L && ED.L.MOV; if (!V || MOV.off) return null;
+  const d = p => Math.hypot(p[0] - h.x, p[1] - h.y);
+  for (const R0 of V.ropes) if (!R0.busy && !(R0.rest > 0) && Math.min(d(R0.a), d(R0.b)) < MOV_ROPE.near) return { rope: R0 };
+  for (const C of V.cables) if (!C.busy && !(C.at > 0) && d(C.a) < MOV_CABLE.near) return { line: C };
+  return null;
+}
+/** a one-time tip of the moves, asked for once a level until the save has it (a tip that waits out a card is one call, not
+ *  one a step) */
+const MOV_told = new Set();
+function MOV_tip(id, text, color = '#bff6ff') { if (MOV_told.has(id)) return; MOV_told.add(id); tip(id, CAPS(text), color); }
+/** a rope: up from its end (its rider's hands: R0.grip) into the dark (faded out above MOV_ROPE.dark), a knot at its end, its strands turning; and the
+ *  pale rings at its lips, bright while he is near one */
+function MOV_drawRope(R0, r, h) {
+  const K = MOV_ROPE, tl = MOV_tall(r.view), th = MOV_ropeTh(R0), L1 = R0.grip || R0.H - K.end, sn = Math.sin(th), cs = Math.cos(th), at = s => [R0.mx + R0.dx * sn * s, R0.my + R0.dy * sn * s, R0.H - cs * s];
+  const near = h && !R0.busy && !(R0.rest > 0) ? clamp((110 - Math.min(Math.hypot(h.x - R0.a[0], h.y - R0.a[1]), Math.hypot(h.x - R0.b[0], h.y - R0.b[1]))) / 60, 0, 1) : 0;
+  for (const p of [R0.a, R0.b]) if (r.visible(p[0], p[1], 0)) r.decal(() => { r.groundRing(p[0], p[1], 5.5, '#2a2430', .6); r.groundRing(p[0], p[1], 5, '#d8c8a0', .35 + .5 * near); r.groundRing(p[0], p[1], 2.2, '#f4e8c8', .2 + .5 * near); }, { emissive: .25 + .45 * near });
+  const e0 = at(L1); if (!r.visible(e0[0], e0[1], e0[2], 60, 120, 60)) return;
+  r.queue(e0[0], e0[1], Math.max(0, e0[2] - 22), g => {
+    const zm = r.view.zoom || 1, w = Math.max(1, Math.round(1.3 * zm)), P0 = p => r.w(p[0], p[1], p[2] * tl); let a = e0, pa = P0(a), k = 0;
+    for (let s = L1 - 4; s > 0; s -= 4, k++) {
+      const b = at(s), pb = P0(b), al = clamp((K.dark - b[2]) / 40, 0, 1); if (al <= 0) break;
+      px.blend(g, al, 'normal', () => { px.line(g, pa[0] + w, pa[1], pb[0] + w, pb[1], '#3a2c20'); px.line(g, pa[0], pa[1], pb[0], pb[1], k & 1 ? '#c8a878' : '#a88858', w); });
+      a = b; pa = pb;
+    }
+    const [x, y] = P0(e0); px.disc(g, x, y, 1.9 * zm, '#3a2c20'); px.disc(g, x, y, 1.3 * zm, '#c8a878');
+  }, { bias: .25 });
+}
+/** a line: its cable from post to post (drawn in pieces, each in its own place in depth), the handle on it, and the pale
+ *  ring by its high post with a glint running down the cable while he is near */
+function MOV_drawCable(C, r, h) {
+  const n = Math.ceil(C.len / 22), tl = MOV_tall(r.view), zm = r.view.zoom || 1, near = h && !C.busy && !(C.at > 0) ? clamp((110 - Math.hypot(h.x - C.a[0], h.y - C.a[1])) / 60, 0, 1) : 0;
+  if (r.visible(C.a[0], C.a[1], 0)) r.decal(() => { r.groundRing(C.a[0], C.a[1], 8.5, '#2a2430', .6); r.groundRing(C.a[0], C.a[1], 8, '#d8c8a0', .35 + .5 * near); }, { emissive: .25 + .45 * near });
+  for (let i = 0; i < n; i++) {
+    const a = MOV_lineAt(C, C.len * i / n), b = MOV_lineAt(C, C.len * (i + 1) / n), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; if (!r.visible(mx, my, a[2], 60, 60, 60)) continue;
+    r.queue(mx, my, a[2], g => { const p = r.w(a[0], a[1], a[2] * tl), q = r.w(b[0], b[1], b[2] * tl); px.line(g, p[0], p[1] + 1, q[0], q[1] + 1, '#1c1624', Math.max(1, Math.round(zm))); px.line(g, p[0], p[1], q[0], q[1], '#c8b890', Math.max(1, Math.round(.8 * zm))); }, { bias: .2 });
+  }
+  const s = C.at > 0 ? C.at : 7, p = MOV_lineAt(C, s), cx = -C.uy * 2.6, cy = C.ux * 2.6, zb = p[2] - MOV_CABLE.strap;
+  if (r.visible(p[0], p[1], p[2])) r.queue(p[0], p[1], zb, g => {   // (the handle: a wheel on the cable, two straps, a bar)
+    const W = (x, y, z) => r.w(x, y, z * tl), a = W(p[0], p[1], p[2]), l = W(p[0] + cx, p[1] + cy, zb), q = W(p[0] - cx, p[1] - cy, zb);
+    px.line(g, a[0], a[1], l[0], l[1], '#6a5030'); px.line(g, a[0], a[1], q[0], q[1], '#6a5030'); px.line(g, l[0], l[1] + 1, q[0], q[1] + 1, '#2a2018', Math.max(1, Math.round(zm))); px.line(g, l[0], l[1], q[0], q[1], '#d8a860', Math.max(1, Math.round(zm)));
+    px.disc(g, a[0], a[1], 1.9 * zm, '#2a2430'); px.disc(g, a[0], a[1], 1.2 * zm, '#b8c0c8');
+  }, { bias: .3 });
+  if (near > 0) r.queue(C.a[0], C.a[1], 60, g => px.blend(g, .8 * near, 'add', () => { for (let i = 0; i < 4; i++) { const u = (game.time * .55 + i / 4) % 1, d = MOV_lineAt(C, Math.min(C.far, 170) * u), [x, y] = r.w(d[0], d[1], d[2] * tl); px.rect(g, x - 1, y - 1, 2, 2, '#fff0c0'); } }), { emissive: true, bias: 4 });
+}
+/** a line's post (its thing's draw): a mast of old timber in a collar of stones, an iron ring at its head; a lantern on the
+ *  high one */
+function MOV_drawPost(t, r) {
+  if (!r.visible(t.x, t.y, 0, 40, 110, 40)) return;
+  const high = t.top > MOV_CABLE.z1 + 4, c = Math.cos(t.ang || 0), s = Math.sin(t.ang || 0);
+  r.shadow(t.x, t.y, 5, .5);
+  r.queue(t.x, t.y, 0, g => {
+    const zm = r.view.zoom || 1, tl = MOV_tall(r.view), W = (x, y, z) => r.w(x, y, z * tl), b = W(t.x, t.y, 0), h = W(t.x, t.y, t.top), w = 1.7 * zm;
+    for (const [a, q] of [[0, '#4a4454'], [1.3, '#6a6274'], [2.6, '#5a5264'], [3.9, '#746c80'], [5.2, '#3e3848']]) { const p = W(t.x + Math.cos(a) * 3.6, t.y + Math.sin(a) * 3.6, 0); px.disc(g, p[0], p[1], 2 * zm, '#221e2a'); px.disc(g, p[0], p[1] - zm * .5, 1.6 * zm, q); }
+    px.poly(g, [[b[0] - w * 1.25 - 1, b[1]], [b[0] + w * 1.25 + 1, b[1]], [h[0] + w + 1, h[1]], [h[0] - w - 1, h[1]]], '#1e1620');
+    px.poly(g, [[b[0] - w * 1.25, b[1]], [b[0] + w * 1.25, b[1]], [h[0] + w, h[1]], [h[0] - w, h[1]]], '#6a4c30');
+    px.poly(g, [[b[0] - w * 1.25, b[1]], [b[0] - w * .3, b[1]], [h[0] - w * .2, h[1]], [h[0] - w, h[1]]], '#8a6844');
+    for (const z of [t.top * .3, t.top * .62]) { const p = W(t.x, t.y, z); px.rect(g, p[0] - w * 1.2 - 1, p[1], w * 2.4 + 2, Math.max(1, Math.round(1.4 * zm)), '#3a3440'); }   // (iron bands)
+    const p = W(t.x - c * 9, t.y - s * 9, 0); if (!high) px.line(g, h[0], h[1] + 4 * zm, p[0], p[1], '#4a3828', Math.max(1, Math.round(1.4 * zm)));   // (the far one is stayed against the pull)
+    px.disc(g, h[0], h[1], 2.4 * zm, '#2a2430'); px.disc(g, h[0], h[1], 1.5 * zm, '#8a8494');
+    if (high) { const l = W(t.x - c * 4, t.y - s * 4, t.top - 13), k = W(t.x - c * 4, t.y - s * 4, t.top - 6), m = W(t.x, t.y, t.top - 6); px.line(g, m[0], m[1], k[0], k[1], '#3a3440', Math.max(1, Math.round(zm))); px.line(g, k[0], k[1], l[0], l[1], '#3a3440'); px.rect(g, l[0] - 1.6 * zm, l[1], 3.2 * zm, 3.6 * zm, '#3a2c20'); px.rect(g, l[0] - .9 * zm, l[1] + .8 * zm, 1.8 * zm, 2 * zm, '#ffe0a0'); }
+  }, { solid: true });
+  if (high) L.add(t.x - c * 4, t.y - s * 4, t.top - 14, 46, .65 + .06 * Math.sin(game.time * 5 + t.x), { color: '#ffc070' });
+}
+
 // the thrown kegs' flight, his way into deep water, and the prompts: lift a keg in reach, throw the one he holds (never for a bot; an execution's
 // prompt, set in its own earlier 'step', comes first, and so does an item to pick up: 90-scenes.js pickupPrompt, an item
 // only interact picks up). The tip: asked for once a level until he has had it (it waits out a card: one call, not one
 // a step)
-let MOV_told = false;
 BUS.on('step', e => {
   if (MOV.off) return;
-  MOV_flights(e.dt);
-  const h = ED.hero; if (h && h.alive && !h.dead) MOV_waters(h);
+  MOV_flights(e.dt); MOV_voidStep(ED.L, e.dt);
+  const h = ED.hero; if (h && h.alive && !h.dead) { MOV_rolledOff(h); MOV_waters(h); }
   if (!h || !h.alive || h.dead || ED.mode !== 'level' || UI.prompt || UI.modal) return;
-  if (h.bot) { botKeg(h); return; }   // (the autopilot's show: 93-autopilot.js)
+  if (h.bot) { botKeg(h); botRope(h); return; }   // (the autopilot's show: 93-autopilot.js)
   const a = h.act;
   if (a && a.name === 'MOV_carry') {
     if (a.toss < 0 && a.t >= MOV_KEG.lift && !a.throwAt) { UI.prompt = '{key:interact} ' + TX('move.prompt.throw'); UI.promptVerb = TX('move.verb.throw'); UI.promptFn = () => { a.throwAt = MOV_aim(h); }; }
     return;
   }
   if (!heroFree(h)) return;
-  const k = MOV_kegNear(h); if (!k) return;
-  pickupPrompt(h); if (UI.prompt) return;   // (an item by the keg: its prompt, and interact picks it up first)
-  if (!MOV_told) { MOV_told = true; tip('keg', CAPS(TX('tip.keg.carry')), '#ffd36a'); }   // (once: the save keeps it)
+  const k = MOV_kegNear(h), n = k ? null : MOV_near(h); if (!k && !n) return;
+  pickupPrompt(h); if (UI.prompt) return;   // (an item by it: its prompt, and interact picks it up first)
+  if (n) {
+    if (n.rope) { MOV_tip('rope', TX('tip.rope.swing')); UI.prompt = '{key:interact} ' + TX('move.prompt.swing'); UI.promptVerb = TX('move.verb.swing'); UI.promptFn = () => MOV_swing(h, n.rope); }
+    else { MOV_tip('cable', TX('tip.cable.ride')); UI.prompt = '{key:interact} ' + TX('move.prompt.ride'); UI.promptVerb = TX('move.verb.ride'); UI.promptFn = () => MOV_ride(h, n.line); }
+    return;
+  }
+  MOV_tip('keg', TX('tip.keg.carry'), '#ffd36a');   // (once: the save keeps it)
   UI.prompt = '{key:interact} ' + TX('move.prompt.lift'); UI.promptVerb = TX('move.verb.lift'); UI.promptFn = () => MOV_lift(h, k);
 }, 'global');
 // the gallery's keg in his hands, the kegs in flight, and where the keg he holds up would land (a ring on the floor, for
@@ -28603,6 +29220,7 @@ BUS.on('draw', e => {
     MOV_drawKeg(r, lerp(h.x + Math.cos(f) * s.hold[0], p[0], g), lerp(h.y + Math.sin(f) * s.hold[0], p[1], g), Math.max(0, p[2] * g), 2);
   }
   for (const f of MOV.flying) if (!f.k.dead) MOV_drawKeg(r, f.x, f.y, Math.max(0, f.z), f.k.v);
+  const V = ED.L && ED.L.MOV; if (V) { for (const R0 of V.ropes) MOV_drawRope(R0, r, h); for (const C of V.cables) MOV_drawCable(C, r, h); }
 }, 'global');
 // a hit that made him set a keg down lights it (any hit lights a keg), on a fuse longer than his mercy after that hit
 // (TUNE.hurtInv and a quarter second: MOV_DROP_FUSE): its blast takes those about him, and him only if he stays by it;
@@ -28610,12 +29228,12 @@ BUS.on('draw', e => {
 const MOV_DROP_FUSE = .25;
 BUS.on('hurt', e => { const d = MOV.dropped; if (d && e.tgt === ED.hero && d.t === game.time && !d.k.dead && d.k.fuse < 0) { d.k.fuse = Math.max(0, TUNE.hurtInv) + MOV_DROP_FUSE; d.k.src = e.tgt; } MOV.dropped = null; }, 'global');
 BUS.on('kill', e => { if (MOV.tossing && e.tgt && e.tgt.team === 'foe') MOV.tossKills++; }, 'global');
-BUS.on('levelStart', () => { MOV.flying.length = 0; MOV.dropped = null; MOV_told = false; }, 'global');
+BUS.on('levelStart', () => { MOV.flying.length = 0; MOV.dropped = null; MOV_told.clear(); }, 'global');
 // leaving a level (the town portal, the waystone, a descent) with a keg in his hands or in the air: it is set down where
 // he stands, or where it flew, unlit, in the level that is kept (90-scenes.js levelScene's exit; the town scene drops his
 // action without its end)
 BUS.on('levelEnd', () => {
-  const h = ED.hero; if (h && h.act && h.act.name === 'MOV_carry') endAction(h);
+  const h = ED.hero; if (h && h.act && (h.act.name === 'MOV_carry' || h.act.collide === false)) endAction(h);   // (on a rope, a line, at a lip: he is put on firm floor, the rope let go)
   const L0 = ED.L; for (const f of MOV.flying) { const k = f.k; if (!k || k.dead) continue; k.MOV_fly = k.MOV_thrown = false; k.hidden = false; k.solid = k.hittable = true; if (!L0 || !L0.map || !botWalkable(L0, k.x, k.y)) k.dead = true; }   // (over a pit, water or a wall: gone)
   MOV.flying.length = 0; MOV.dropped = null;
 }, 'global');
@@ -43142,7 +43760,7 @@ function MKB_launchHero(h, p) {
         else this.rig = { air: u < .93, expr: 'shout', attack: E.move('plunge', (u - .76) / .24, 'active') };
         return true;
       }
-      if (!this.landed) { this.landed = true; this.ghost = null; MKB_padLand(q, h); }
+      if (!this.landed) { this.landed = true; this.ghost = null; MKB_padLand(q, h); if (T >= MOV_LONG && MOV_rollOk(ED.L, q.x, q.y, ang) && MOV_roll(h, ang)) return true; }   // (a long flight ends in a roll, where there is room: 24-moves.js)
       h.vx = h.vy = 0; h.traction = 1; this.z = 0;
       const k = (t - C - T) / REC; this.rig = { pose: 'crouch', expr: 'angry', attack: E.move('plunge', clamp(k, 0, 1), 'recover') };
       return k < 1;
@@ -52356,7 +52974,7 @@ function descend(depth) { if ((ED.round && ED.round.done) || ED.staged) return; 
 function goTown(o = {}) { game.go('town', o); }
 /** T: a short channel, then a portal home appears where he stands (the level waits behind it) */
 function openTownPortal(h) {
-  if (!h || !h.alive || ED.mode !== 'level') return;
+  if (!h || !h.alive || ED.mode !== 'level' || (h.act && h.act.collide === false)) return;   // (not from a rope, a line or a lip: 24-moves.js)
   if (ED.L.portal) { notify(CAPS(TX('scene.portal_open')), '#8ab4ff', 1.5); return; }
   startAction(h, { name: 'portal', moveK: 0, cancel: true, rig: { pose: 'cast', expr: null }, update(dt) {
     this.t += dt; if (Math.random() < .6) P.glints(h.x + Math.cos(h.facing) * 12, h.y + Math.sin(h.facing) * 12, 12, 1, '#8ab4ff', 10);
@@ -53023,7 +53641,7 @@ function SCN_hero(H, c) {
   (H.skills || []).forEach((id, i) => { if (!REG.skills[id] || i > 5) return; h.skills[id] = { rank: H.rank || 5 }; h.slots[i] = id; });
   if (H.skills) for (let i = H.skills.length; i < 6; i++) h.slots[i] = null;
   h.maxDepth = H.depth || S.depth || 1;   // (the Proving Grounds take their depth from it)
-  h.visits = S.depth ? { [S.depth]: (S.visit || 1) - 1 } : {};   // (the depth's canonical visit: a fresh hero's first)
+  h.visits = S.depth ? { [S.depth]: ((!c.moment && S.clip && S.clip.visit) || S.visit || 1) - 1 } : {};   // (the depth's canonical visit: a fresh hero's first; a clip may have its own, its moment another)
   refreshPowers(h); botManage(h); dressHero(h);
   computeStats(h); h.hp = h.maxHp; h.ember = h.maxEmber; h.potions = Math.min(H.potions || h.maxPotions, h.maxPotions);
   return h;
@@ -53290,7 +53908,7 @@ if (NOUI) { const add = P.add.bind(P); P.add = p => p && p.kind === 'text' && UI
  *     botStep: (c, h, I, dt) => {} each step after the autopilot's thinking: a plan's own presses on its input I,
  *     seed (default hashStr('scene:' + id)), shot: seconds into the clip for a picture of it,
  *     clip: { secs (15 to 32), plan: 'fight' | 'exit' | 'path', path: L => [[x, y, pause, faceX, faceY]],
- *             pace: [[t0, 1], [t1, 0]] (a boss's life over the clip) },
+ *             pace: [[t0, 1], [t1, 0]] (a boss's life over the clip), visit (the clip's own, its moment at the scene's) },
  *     moment: { verb, secs, win, hero, stand, prep, botStep, card } (Part F: a 52in1 moment, below) })
  * The heroes' numbers are TUNING.md's ("Clips"). Part G appends its clips at the end, so the takes' numbers stay.
  * A MOMENT (52in1's round of moments; 98-hub.js plays it): verb (the protocol's: reach, defeat, destroy, survive, throw),
@@ -53304,7 +53922,7 @@ if (NOUI) { const add = P.add.bind(P); P.add = p => p && p.kind === 'text' && UI
  * apart, none in a foe's sight at GO and the waystone shown; by a boss, inside its wake range; by the kegs, the three
  * densest clusters, quiet at the start), and the place is the same whichever he stands on, so every round of one moment
  * is as fair as the next: tune its hero (TUNING.md, "Moments"), never the game. Its botStep is the plan a player follows
- * there, for the autopilot to measure it by (REEL_run, REEL_hunt, REEL_lure, REEL_toss, REEL_swim: D171).
+ * there, for the autopilot to measure it by (REEL_run, REEL_hunt, REEL_lure, REEL_toss, REEL_swim, REEL_lines: D171).
  * ============================================================================= */
 /** cells whose path distance from (x, y) is lo to hi cells, on ground the autopilot walks, at most maxR away as the crow
  *  flies and clear of solid things: k of them spread across the list, nearest first, each facing (x, y) */
@@ -53588,10 +54206,33 @@ def('scene', 'lantern-quarter', { at: 'town', data: { arrive: 'quarter' }, hero:
     for (const u of doors) out.push([u.x, u.y + 10, 1.5, u.x, u.y - 30]);
     return out;
   } } });
-// 3. THE SUNDERED BRIDGES (depth 3): across the islands to the waystone
-def('scene', 'sundered-bridges', { at: 'level', depth: 3, hero: REEL_W(10, 5), shot: 12,
-  stand: L0 => L0.exit ? REEL_band(L0, L0.exit.x, L0.exit.y, 40, 50) : [],
-  clip: { secs: 28, plan: 'exit' },
+// 3. THE SUNDERED BRIDGES (depth 3): across the islands to the waystone, the first gap on a rope, a roll that falls short of
+//    the next caught at the lip (Part G, 24-moves.js)
+/** the rope the clip swings on: { R (the rope), a, b (its lips, the nearer the start first) }, or null */
+function REEL_rope(L0) { const R = MOV_place(L0).ropes[0]; if (!R) return null; const d = MKB_bfs(L0, L0.exit.x, L0.exit.y), at = p => d[Math.floor(p[1] / T16) * L0.map.w + Math.floor(p[0] / T16)], back = at(R.b) > at(R.a); return { R, a: back ? R.b : R.a, b: back ? R.a : R.b }; }
+/** the clip's two moves over the void (its botStep): straight to the rope and across; then, from its 8th second to its 20th,
+ *  the first time he is free by a lip with no foe at hand and four cells of void beyond it, a roll over it, and he
+ *  hangs a moment and climbs back (linger, MOV_hang; the autopilot climbs at once). The way on is the autopilot's */
+function REEL_clipBridges(c, h, I) {
+  if (MOV.off) return;
+  const L0 = ED.L, a = h.act && h.act.name;
+  if (!c.swung) {
+    const P = c.rp || (c.rp = REEL_rope(L0)); if (!P || c.t > 9) { c.swung = c.t; return; }
+    if (a === 'MOV_rope' /* not words */) { c.onRope = true; return; } if (c.onRope) { c.swung = c.t; return; }
+    c.watch.t = 0; if (REEL_go(c, h, I, P.a[0], P.a[1], true) < 5 && heroFree(h)) MOV_swing(h, P.R);
+    return;
+  }
+  if (c.hung && h.bot.linger && c.t > c.hung + 1.6) h.bot.linger = false;
+  if (c.hung || c.t < 8 || c.t > 20 || a || h.dodges < 1 || h.dodgeT > 0 || ED.foes.some(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 45)) return;
+  for (let i = 0; i < 8; i++) {
+    const an = i * Math.PI / 4, cs = Math.cos(an), sn = Math.sin(an); if (cs * game.view.fx + sn * game.view.fy < -.1 || !MOV_pit(L0, h.x + cs * 14, h.y + sn * 14) || ![30, 46, 62, 78].every(d => MOV_pit(L0, h.x + cs * d, h.y + sn * d))) continue;   // (a lip he hangs from in front of the cliff, seen whole)
+    for (const b of SLOT_ACTS) { I._p[b] = false; I._d[b] = false; } I.worldMove = [cs, sn]; I.aimAt = [h.x + cs * 30, h.y + sn * 30]; I.press('dodge'); c.hung = c.t; h.bot.linger = true; return;
+  }
+}
+def('scene', 'sundered-bridges', { at: 'level', depth: 3, hero: REEL_W(10, 5), shot: 1.5,
+  stand: L0 => { const P = REEL_rope(L0); return P ? REEL_band(L0, P.a[0], P.a[1], 3, 6) : L0.exit ? REEL_band(L0, L0.exit.x, L0.exit.y, 40, 50) : []; },
+  botStep: REEL_clipBridges,
+  clip: { secs: 28, plan: 'exit', visit: 8 },   // (a lit island with a pack by its rope; the moment keeps the first visit)
   moment: { verb: 'reach', secs: 30, win: 'waystone', hero: REEL_W(7, 4), prep: REEL_way, botStep: REEL_run,
     stand: L0 => REEL_ways(L0, 52, 64) } });   // (no cell of the depth is further than 63 steps from it)
 // 4. THE MOLTEN THRONE (depth 5): the Cinder King
@@ -53859,6 +54500,125 @@ def('scene', 'drowned-aqueduct', { at: 'level', depth: 14, visit: 11, shot: 13,
     stand: L0 => REEL_banks(L0, 46, 60),
     prep(L0, h, c) { if (!MOV.off) REEL_dig(L0, REEL_flood(L0)); REEL_way(L0, h, c); } } });   // (?moves=off: no swimming, so the halls stay dry)
 
+// 15. THE LEAPING SPIRES (depth 13; Part G, 24-moves.js): a launch pad's long arc and the roll out of its landing, a fight
+//     where it lands, then down a zip line and into the next (the clip); and from island to island by the lines alone,
+//     every bridge to them gone (the moment)
+/** the clip's way over the spires: { p (a pad whose long launch ends in a roll), C (a line whose high post is a short walk
+ *  from that landing) }, the most foes about the landing and about the line's far end, the shortest walk; or null */
+function REEL_flight(L0) {
+  const T = T16, W = L0.map.w, near = (x, y) => ED.foes.filter(m => m.alive && Math.hypot(m.x - x, m.y - y) < 130).length; let best = null, bs = -1e9;
+  for (const p of L0.MKB_pads || []) {
+    const q = p.to, a = Math.atan2(q.y - p.y, q.x - p.x); if (MKB_arc(p, q).T < MOV_LONG || !MOV_rollOk(L0, q.x, q.y, a)) continue;
+    const d = MKB_bfs(L0, q.x, q.y); for (const C of MOV_place(L0).cables) {
+      const n = d[Math.floor(C.a[1] / T) * W + Math.floor(C.a[0] / T)]; if (n < 0 || n > 26) continue;
+      const s = Math.min(near(q.x, q.y), 12) + Math.min(near(C.b[0], C.b[1]), 12) - .6 * n; if (s > bs) { bs = s; best = { p, C }; }
+    }
+  }
+  return best;
+}
+/** steer to (x, y), nothing pressed on the way but a blow at a foe at arm's length (hit), on a field of its own from afar;
+ *  -> how far it is */
+function REEL_go(c, h, I, x, y, hit) {
+  const L0 = ED.L, d = Math.hypot(x - h.x, y - h.y), close = hit && ED.foes.find(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < (m.r || 5) + 12);
+  for (const a of SLOT_ACTS) if (a !== 's0' || !close) { I._p[a] = false; I._d[a] = false; } I._p.dodge = false;
+  if (h.act && !(h.act.free || h.act.cancel === 'skill')) { I.worldMove = [0, 0]; return d; }   // (the blow he is in ends first)
+  let mv = d > .1 ? [(x - h.x) / d, (y - h.y) / d] : [0, 0];
+  if (d > 22) { if (!c.gf || c.gf.map !== L0.map) c.gf = new E.FlowField(L0.map); const key = Math.floor(x / T16) + ',' + Math.floor(y / T16); if (c.gfk !== key) { c.gfk = key; c.gf.update(x, y); } mv = c.gf.dir(h.x, h.y, x, y); }
+  const k = d < 10 ? Math.max(.3, d / 10) : 1; I.worldMove = [mv[0] * k, mv[1] * k]; I.aimAt = close ? [close.x, close.y] : [h.x + mv[0] * 30 + .01, h.y + mv[1] * 30];
+  return d;
+}
+/** the clip's flight (its botStep): onto the pad, thrown, the roll; a fight where it lands until the 12th second (or it is
+ *  quiet there); then to the line's post and down it, and the fight goes on where it ends */
+function REEL_clipSpires(c, h, I) {
+  if (MOV.off || c.flown) return; if (!c.fl) { c.fl = REEL_flight(ED.L); c.fk = 0; if (!c.fl) { c.flown = true; return; } }
+  const { p, C } = c.fl, a = h.act && h.act.name; c.watch.t = 0;   // (no hop toward the autopilot's own goal meanwhile: 91-attract.js SCN_cheats)
+  if (c.fk === 0) { if (a === 'MKB_launch' /* not words */) { c.fk = 1; return; } if (c.t > 6) { c.fk = 2; return; } p.hold = false; REEL_go(c, h, I, p.x, p.y); return; }
+  if (c.fk === 1) { if (a === 'MKB_launch' /* not words */ || a === 'MOV_roll' /* not words */) return; c.landed = c.landed || c.t; for (const q of ED.L.MKB_pads || []) q.hold = true; if (c.t < 12 && (c.t < c.landed + 3 || ED.foes.some(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 110))) return; c.fk = 2; }
+  if (c.fk === 2) { if (a === 'MOV_cable' /* not words */) { c.fk = 3; return; } if (c.t > 20) { c.flown = true; return; } for (const q of ED.L.MKB_pads || []) q.hold = true; if (REEL_go(c, h, I, C.a[0] - C.ux * 8, C.a[1] - C.uy * 8, true) < 6 && heroFree(h)) MOV_ride(h, C); return; }
+  if (a !== 'MOV_cable' /* not words */) { c.flown = true; REEL_aware(ED.L, h.x, h.y, 1); }
+}
+/** the islands of the void: for each cell its island's number (1 on; 0: the void, a bridge, out of the start's reach) and
+ *  how many there are */
+function REEL_isles(L0) {
+  const m = L0.map, W = m.w, n0 = W * m.h, dS = MKB_bfs(L0, L0.start.x, L0.start.y), of = new Int32Array(n0), land = i => dS[i] >= 0 && m.floorTags[i] !== 'bridge'; let n = 0;
+  for (let s = 0; s < n0; s++) { if (of[s] || !land(s)) continue; const q = [s]; of[s] = ++n; for (let k = 0; k < q.length; k++) for (const j of [q[k] - 1, q[k] + 1, q[k] - W, q[k] + W]) if (j >= 0 && j < n0 && !of[j] && land(j)) { of[j] = n; q.push(j); } }
+  return { of, n, dS };
+}
+/** the moment's way: two lines in a row, from one island to a second and on to the waystone's: { A, B, E (the islands), of
+ *  (REEL_isles), L: [line, line] }, the second island big enough to keep a fight, the first to stand six ways; every other
+ *  way there is what the prep takes away. Read before the prep, kept on the level */
+function REEL_chain(L0) {
+  if (L0.REEL_ch !== undefined) return L0.REEL_ch;
+  const m = L0.map, W = m.w, T = T16, e = L0.exit, I0 = REEL_isles(L0), of = I0.of, E1 = of[Math.floor(e.y / T) * W + Math.floor(e.x / T)], rims = MOV_rims(L0, I0.dS), by = new Map(), size = new Int32Array(I0.n + 1), mid = i => (i + .5) * T;
+  for (const i of of) if (i) size[i]++;
+  for (const r of rims) if (of[r[2]]) { if (!by.has(of[r[2]])) by.set(of[r[2]], []); by.get(of[r[2]]).push(r); }
+  const foes = k => ED.foes.filter(f => f.alive && of[Math.floor(f.y / T) * W + Math.floor(f.x / T)] === k).length, dE = MKB_bfs(L0, e.x, e.y), clear = p => MOV_clear(L0, Math.floor(p[0] / T), Math.floor(p[1] / T), MOV_CABLE.rune);
+  // the lines from island a to island b, the steps from where he lands to (x, y) added up as their worth: the eight best
+  const best = (a, b, worth) => { const out = []; for (const p of by.get(a) || []) for (const q of by.get(b) || []) { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) * T; if (l < 100 || l > 260) continue; const C = MOV_line(L0, mid(p[0]), mid(p[1]), mid(q[0]), mid(q[1])); if (C && C.over >= 100 && clear(C.a) && clear(C.b)) out.push([worth(C), C]); } return out.sort((x, y) => y[0] - x[0]).slice(0, 8).map(x => x[1]); };
+  const cell = p => Math.floor(p[1] / T) * W + Math.floor(p[0] / T), off = (p, C) => { const t = clamp((p[0] - C.a[0]) * C.ux + (p[1] - C.a[1]) * C.uy, C.far, C.len); return Math.hypot(p[0] - C.a[0] - C.ux * t, p[1] - C.a[1] - C.uy * t); };
+  let pick = null, bs = -1e9;
+  for (let b = 1; b <= I0.n; b++) {
+    if (b === E1 || size[b] < 60) continue; const L2 = best(b, E1, C => dE[cell(C.b)]); if (!L2.length) continue;
+    for (let a = 1; a <= I0.n; a++) {
+      if (a === b || a === E1 || size[a] < 55) continue; const L1 = best(a, b, C => C.over); if (!L1.length) continue;
+      for (const C2 of L2) { const d = MKB_bfs(L0, C2.a[0], C2.a[1]); for (const C1 of L1) {
+        const n = d[cell(C1.b)]; if (n < 4 || off(C2.a, C1) < 22 || Math.hypot(C1.b[0] - C2.a[0], C1.b[1] - C2.a[1]) < 30) continue;
+        const s = Math.min(n, 12) + Math.min(dE[cell(C2.b)], 12) + Math.min(foes(b), 8) + Math.min(foes(E1), 8) + Math.min(size[a], 100) / 12; if (s > bs) { bs = s; pick = { A: a, B: b, E: E1, of, L: [C1, C2] }; }
+      } }
+    }
+  }
+  return (L0.REEL_ch = pick);
+}
+/** the moment's stands: cells of its first island at least four steps from the line's post, clear of solid things and
+ *  REEL_QUIET at least from every foe of the other two (they keep them): k of them, the furthest apart, each facing the post */
+function REEL_isle(L0, k = 6) {
+  const Ch = REEL_chain(L0); if (!Ch) return [];
+  const m = L0.map, W = m.w, C = Ch.L[0], d = MKB_bfs(L0, C.a[0], C.a[1]), far = ED.foes.filter(f => f.alive && [Ch.B, Ch.E].includes(Ch.of[Math.floor(f.y / T16) * W + Math.floor(f.x / T16)])), out = [], pick = [];
+  for (let i = 0; i < W * m.h; i++) {
+    const x = (i % W + .5) * T16, y = ((i / W | 0) + .5) * T16; if (Ch.of[i] !== Ch.A || d[i] < 4 || !botWalkable(L0, x, y)) continue;
+    if (L0.things.some(t => t.solid && !t.dead && Math.hypot(t.x - x, t.y - y) < (t.r || 5) + 7)) continue;
+    out.push({ x, y, d: d[i], q: Math.min(...far.map(f => Math.hypot(f.x - x, f.y - y)), 999) });
+  }
+  const quiet = out.filter(q => q.q >= REEL_QUIET + 4), from = quiet.length >= k * 2 ? quiet : out.sort((p, q) => q.q - p.q).slice(0, Math.max(k * 2, quiet.length));
+  if (from.length) pick.push(from.reduce((a, q) => q.d > a.d ? q : a));
+  while (pick.length < Math.min(k, from.length)) { let b = null, bd = -1; for (const q of from) { if (pick.includes(q)) continue; const e = Math.min(...pick.map(p => Math.hypot(p.x - q.x, p.y - q.y))); if (e > bd) { bd = e; b = q; } } pick.push(b); }
+  return pick.map(q => ({ x: q.x, y: q.y, facing: Math.atan2(C.a[1] - q.y, C.a[0] - q.x) }));
+}
+/** the moment's place (its prep): the chain's two lines in place of the level's own, every bridge that touches its first
+ *  two islands fallen, and no launch pads: the lines are the only way on */
+function REEL_spires(L0) {
+  const Ch = REEL_chain(L0); if (!Ch) return;
+  const m = L0.map, W = m.w, of = Ch.of, gone = new Set(), q = [], bridge = i => m.floorTags[i] === 'bridge' && !gone.has(i), on = o => gone.has(Math.floor(o.y / T16) * W + Math.floor(o.x / T16));
+  for (let i = 0; i < W * m.h; i++) if (of[i] === Ch.A || of[i] === Ch.B) for (const j of [i - 1, i + 1, i - W, i + W]) if (bridge(j)) { gone.add(j); q.push(j); }
+  for (let k = 0; k < q.length; k++) for (const j of [q[k] - 1, q[k] + 1, q[k] - W, q[k] + W]) if (j >= 0 && j < W * m.h && bridge(j)) { gone.add(j); q.push(j); }
+  for (const i of gone) m.setFloor(i % W, i / W | 0, 'pit', true);
+  m.floors = {}; L0._wbd = null;   // (the themes' own pictures of the void and of the bridges: 51-themes.js)
+  L0.props = L0.props.filter(p => !on(p)); L0.torches = L0.torches.filter(p => !on(p));
+  for (const t of L0.things) if (on(t) || ['MKB_pad', 'MOV_post', 'MOV_rope'].includes(t.kind)) t.dead = true;   // (not words: the kinds of things)
+  L0.things = L0.things.filter(t => !t.dead); L0.MKB_pads = [];
+  for (let i = ED.foes.length - 1; i >= 0; i--) if (on(ED.foes[i]) || of[Math.floor(ED.foes[i].y / T16) * W + Math.floor(ED.foes[i].x / T16)] === Ch.A) ED.foes.splice(i, 1);   // (his own island is quiet)
+  L0.MOV = { ropes: [], cables: [] }; for (const C of Ch.L) MOV_rig(L0, C, L0.MOV.cables);
+  if (UI.card) UI.card.mech = null;   // (the depth's card says only its name: its tip is the launch pads')
+}
+/** the moment as a player rides it (its botStep): to the post of the line from the island he is on and down it, round or
+ *  through what stands in the way; off the last, REEL_run */
+function REEL_lines(c, h, I, dt) {
+  const L0 = ED.L, Ch = L0.REEL_ch, k = c.rode || 0; if (h.act && h.act.name === 'MOV_cable' /* not words */) { if (!c.on) { c.on = true; c.rode = k + 1; } return; } c.on = false;
+  if (MOV.off || !Ch || k >= Ch.L.length) return REEL_run(c, h, I, dt);
+  const C = Ch.L[k], d = Math.hypot(C.a[0] - h.x, C.a[1] - h.y); if (I._p.dodge && d > 40) return;   // (the autopilot's rolls kept, but not by the post)
+  if (REEL_go(c, h, I, C.a[0] - C.ux * 9, C.a[1] - C.uy * 9, true) < 60 && d < MOV_CABLE.near - 1 && heroFree(h)) MOV_ride(h, C);
+}
+def('scene', 'leaping-spires', { at: 'level', depth: 13, shot: 1.3,
+  hero: REEL_W(18, 9, [1, 2]),
+  stand: L0 => { const F = REEL_flight(L0); return F ? REEL_band(L0, F.p.x, F.p.y, 1, 3) : []; },
+  prep(L0, h) { const F = REEL_flight(L0); if (F) REEL_aware(L0, F.p.to.x, F.p.to.y, 2); },
+  botStep: REEL_clipSpires,
+  clip: { secs: 28, plan: 'fight' } });
+def('scene', 'spire-lines', { at: 'level', depth: 13, visit: 19,
+  moment: { verb: 'reach', secs: 35, win: 'waystone', hero: REEL_W(17, 9), botStep: REEL_lines,
+    stand: L0 => REEL_isle(L0),
+    prep(L0, h, c) { if (!MOV.off) REEL_spires(L0); REEL_way(L0, h, c); } } });   // (?moves=off: no line, the bridges stand)
+
 /* =============================================================================
  * THE GALLERY: the animation showcase (title menu > GALLERY, or #gallery)
  *   SKILLS   the hero performs every registered skill on straw training dummies
@@ -53931,7 +54691,9 @@ const GAL_POSES = [
     ['carry', () => ({ hold: [.5, GAL_up(), 5, 12], run: .45 })],
     ['throw', t => { const c = t % 2.4, e = E.ease.inOut(clamp((c - .1) / .3, 0, 1)); return c < 1.1 ? { hold: [lerp(9, .5, e), GAL_up() * e, 5, 12] } : c < 1.34 ? { hold: [.5, GAL_up(), 5, 12], toss: (c - 1.1) / .24 } : {}; }],
     // G-3: swimming on the spot, his strokes quickening and easing (galPool draws the water)
-    ['swim', t => ({ swim: true, afloat: true, stroke: .5 + .4 * Math.sin(t * .9) })]].map(([id, st]) => GAL_pose(id, st).concat(true))
+    ['swim', t => ({ swim: true, afloat: true, stroke: .5 + .4 * Math.sin(t * .9) })],
+    // G-4: the void: hanging at a lip, on a rope, down a line (galGrip draws what he holds)
+    ['hang', t => ({ hang: true, hangZ: GAL_up() - 4, z: 6, expr: 'wince', facing: Math.atan2(-game.view.fy, -game.view.fx) + .5 * Math.sin(t * .6) })], ['rope_swing', t => ({ swing: .55 * Math.sin(t * 2.4), z: 8 })], ['zip_line', t => ({ swing: -.3 + .04 * Math.sin(t * 5), swingMove: false, z: 8, expr: 'shout' })]].map(([id, st]) => GAL_pose(id, st).concat(true))
 ];
 /** a keg's height over the gallery's hero's feet, held over his head (24-moves.js: his head and 4) */
 function GAL_up() { return ((ED.hero && ED.hero.head) || 26) + 4; }
@@ -53960,6 +54722,19 @@ function galSet() {
 function galPool(r) {
   const h = ED.hero, u = (GAL.t * .45) % 1;
   r.decal(() => { r.groundDisc(h.x, h.y, 36, '#4a4468', 1); r.groundDisc(h.x, h.y, 34, '#0c1830', 1); r.groundDisc(h.x, h.y, 32.5, '#162f60', 1); r.groundDisc(h.x + 3, h.y - 2, 22, '#1a3a6e', .5); r.groundRing(h.x, h.y, 12 + 18 * u, '#8fc8ee', .5 * (1 - u)); });
+}
+/** what the hero of the Hang, Rope swing and Zip line poses holds: a lip of stone before him at his hands, a rope up into
+ *  the dark, or a line running down the way he faces */
+function galGrip(r) {
+  const h = ED.hero, s = h.rigState; if (!s || !(s.hang || s.swing !== undefined)) return;
+  const c = Math.cos(s.facing), n = Math.sin(s.facing), L1 = h.rig.hand('L'), R1 = h.rig.hand('R'), x = (L1[0] + R1[0]) / 2, y = (L1[1] + R1[1]) / 2, z = (L1[2] + R1[2]) / 2, zm = r.view.zoom || 1, line = (g, a, b, col, w) => px.line(g, ...r.w(...a), ...r.w(...b), col, Math.max(1, Math.round(w * zm)));
+  if (s.hang) r.queue(x + c * 6, y + n * 6, z, g => {   // (a slab: its sides toward the camera, then its top)
+    const P0 = [[0, -17], [0, 17], [11, 17], [11, -17]].map(([f, j]) => [x + c * f - n * j, y + n * f + c * j]), top = P0.map(p => r.w(p[0], p[1], z - .5)), low = P0.map(p => r.w(p[0], p[1], z - 7));
+    for (let i = 0; i < 4; i++) { const k = (i + 1) % 4, nx = P0[k][1] - P0[i][1], ny = P0[i][0] - P0[k][0]; if (-(nx * r.view.fx + ny * r.view.fy) > 0) px.poly(g, [top[i], top[k], low[k], low[i]], '#3d3750'); }
+    px.poly(g, top, '#6a6280'); for (let i = 0; i < 4; i++) px.line(g, ...top[i], ...top[(i + 1) % 4], '#8a82a0');
+  });
+  else if (s.swingMove === false) r.queue(x, y, z, g => { for (let i = -6; i < 6; i++) { const at = k => [x + c * k * 12, y + n * k * 12, z + 2 - k * 1.6]; line(g, at(i), at(i + 1), '#c8b890', .9); } line(g, L1, R1, '#d8a860', 1); line(g, [x, y, z + 2], L1, '#6a5030', .6); line(g, [x, y, z + 2], R1, '#6a5030', .6); }, { bias: .3 });
+  else r.queue(x, y, z, g => { const a = s.swing, at = k => [x - c * Math.sin(a) * k, y - n * Math.sin(a) * k, z + Math.cos(a) * k]; for (let k = -2; k < 60; k += 4) px.blend(g, clamp((64 - k) / 40, 0, 1), 'normal', () => line(g, at(k), at(k + 4), k & 4 ? '#c8a878' : '#a88858', 1.3)); }, { bias: .3 });
 }
 /** play one of the engine's actions on the hero: a beat standing where it starts, the action, then a beat where it ended */
 function galMove(h) {
@@ -54098,7 +54873,7 @@ function GAL_pickReel(i) { if (GAL.reel !== i) { GAL.reel = i; GAL.i = 0; galRes
 const galleryScene = {
   enter(data) {
     ED.mode = 'gallery'; UI.closeAll(); BUS.clear('level');
-    GAL.real = ED.hero; ED.hero = loadHeroOrNew();   // a copy from the save: the show ranks skills up, and none of that may be saved
+    GAL.real = ED.hero; GAL.sheath = null; ED.hero = loadHeroOrNew();   // a copy from the save: the show ranks skills up, and none of that may be saved
     const L0 = galStage(); enterWorld(L0); ED.depth = 3; L.ambient = .16;
     GAL.i = 0; if (data && data.reel) galOpen(data.reel, data.item);   // a deep link: one reel and entry
     galReset(); game.cam.snap = true;
@@ -54140,7 +54915,7 @@ const galleryScene = {
       const p = GAL_POSES[GAL.cur] || GAL_POSES[0], ps = typeof p[1] === 'function' ? p[1](GAL.t) : p[1], st = Object.assign({ x: h.x, y: h.y, z: 0, vx: 0, vy: 0, facing: Math.PI / 2 + Math.sin(GAL.t * .5) * .8 }, ps);
       if (ps.down && typeof p[1] !== 'function') st.down = GAL.t % 4 < 2.2 ? 1 : 0;   // (a row of its own time keeps its own)
       if (ps.pose === 'die' && GAL.t > 3.5) galReset();
-      h.rig.update(dt, st); h.rigState = st; h.facing = st.facing; if (MOV_capeFree(GAL, st, dt, h.rig)) settleCape(h.rig, dt, .3);   // (not under a move's pose: 24-moves.js; the state it was told: a keg in his hands is drawn from it)
+      MOV_sheathe(h, GAL, st.swing !== undefined || !!st.hang); h.rig.update(dt, st); h.rigState = st; h.z = st.z || 0; h.facing = st.facing; if (MOV_capeFree(GAL, st, dt, h.rig)) settleCape(h.rig, dt, .3);   // (not under a move's pose: 24-moves.js; the state it was told: a keg in his hands is drawn from it)
       for (const b of ED.L.torches) b.t += dt;
     } else worldStep(dt, { canAct: false, gallery: true });
     // keep the show on the stage: the hero near his mark, monsters leashed to the circle (kiters and flyers wander off otherwise)
@@ -54150,7 +54925,7 @@ const galleryScene = {
     // the camera frames what matters: the hero and the dummies, the monster (at its height: flyers too), or the hero alone
     const m = GAL.mon, tgt = GAL.reel === 0 ? [(GAL.markX + cx + GAL_K) / 2 + 4, cy, 10]
       : (GAL.reel === 1 || GAL.reel === 2) && m ? [(h.x + m.x) / 2, (h.y + m.y) / 2, 8 + Math.max(0, (m.z || 0)) * .5 + (GAL.reel === 2 ? 14 : 0)]
-      : GAL.reel === 4 ? [ED.L.w * 8 - 4, ED.L.h * 8, 16] : GAL.reel === 5 ? [cx - 10, cy, 14] : [h.x, h.y, h.rigState && h.rigState.swim ? 6 : 19];   // (a swimmer lies low)
+      : GAL.reel === 4 ? [ED.L.w * 8 - 4, ED.L.h * 8, 16] : GAL.reel === 5 ? [cx - 10, cy, 14] : [h.x, h.y, h.rigState && h.rigState.swim ? 6 : h.rigState && (h.rigState.hang || h.rigState.swing !== undefined) ? 28 : 19];   // (a swimmer lies low, one on a rope hangs high)
     const c = GAL.cam || (GAL.cam = tgt.slice()), k = Math.min(1, dt * 3); for (let i = 0; i < 3; i++) c[i] += (tgt[i] - c[i]) * k;
     game.focus(c[0], c[1], c[2]);
     game.cam.offset = TOUCH.el ? [0, Math.round(Math.max(0, UI_finger() - 10) / 2)] : null;   // (the reels' finger-tall targets widen the top band: the stage keeps to the middle of what is left)
@@ -54166,7 +54941,7 @@ const galleryScene = {
     for (const m of ED.corpses) drawFoe(m, r);
     for (const m of ED.foes) drawFoe(m, r);
     for (const a of ED.allies) if (a.draw) a.draw(r);
-    drawHero(ED.hero, r); drawFx(r); drawThings(L0, r);
+    drawHero(ED.hero, r); drawFx(r); drawThings(L0, r); if (GAL.reel === 3) galGrip(r);
     BUS.emit('draw', { r, L: L0 });   // what skills leave behind (blades, rifts, totems) and the powers' own light
     L.add(L0.w * 8, L0.h * 8, 3, 70, .5, { color: '#4fe0cc' });
     r.overlay(g => { const f = HUD_in(g, r); try {   // inside a phone's safe frame, the top band under its touch buttons
@@ -54434,6 +55209,14 @@ function botKeg(h) {
   if (a && a.name === 'MOV_carry') { if (a.toss < 0 && a.t >= MOV_KEG.lift && !a.throwAt) { const c = MOV_crowd(h) || MOV_crowd(h, 0); a.throwAt = c ? [c.x, c.y] : [h.x + Math.cos(h.facing) * 70, h.y + Math.sin(h.facing) * 70]; } return; }
   if (!heroFree(h) || ED.foes.some(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 30) || !MOV_crowd(h, 3)) return;
   const k = MOV_kegNear(h, 18 - h.r); if (k) MOV_lift(h, k);
+}
+/** a show's rope (B.show; 24-moves.js calls it as botKeg): stood by a rope's lip with no foe within 30, he takes it when the
+ *  other side is nearer where he is going, by 4 cells at least */
+function botRope(h) {
+  const B = h.bot; if (!B || !B.show || B.manual || !B.flow || !B.flow.d || !heroFree(h) || ED.foes.some(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 30)) return;
+  const n = MOV_near(h), R0 = n && n.rope; if (!R0) return;
+  const at = p => B.flow.d[Math.floor(p[1] / T16) * ED.L.map.w + Math.floor(p[0] / T16)], back = Math.hypot(h.x - R0.b[0], h.y - R0.b[1]) < Math.hypot(h.x - R0.a[0], h.y - R0.a[1]);
+  if (at(back ? R0.a : R0.b) + 4 < at(back ? R0.b : R0.a)) MOV_swing(h, R0);
 }
 /** a show's casts (B.show): when each slotted skill last went off, by the autopilot's clock */
 BUS.on('skill', e => { const B = e.h && e.h.bot; if (B && B.show) (B.cast || (B.cast = {}))[e.id] = B.t; });
@@ -55149,14 +55932,14 @@ function hubDrawGhosts(r) {
   for (const G of on) {
     const rig = G.rig, gh = G.gh, x = rig.x, y = rig.y, z = rig.z || 0, k = G.fade * G.fd;
     G.drawn = { x, y, z, n: HUB_G.draws, at: typeof performance !== 'undefined' ? performance.now() : 0 };
-    if (!(G.rs && G.rs.swim)) r.shadow(x, y, 5.5, .3 * k, undefined, ED.L && ED.L.map ? ED.L.map.groundAt(x, y, 4.5, z) : 0);
+    if (!(G.rs && (G.rs.swim || ((G.rs.hang || G.rs.swing !== undefined) && MOV_pit(ED.L, x, y))))) r.shadow(x, y, 5.5, .3 * k, undefined, ED.L && ED.L.map ? ED.L.map.groundAt(x, y, 4.5, z) : 0);
     if (!r.visible(x, y, z, 60)) continue;
     let pass = 0;
     r.queue(x, y, z, g => {
       const main = g === r.ctx; if ((!main && r.gpu) || G.rig !== rig) return;   // (GPU lighting's info pass: nothing of the ghost goes into it; a body that threw this frame: hidden)
       const a = g.globalAlpha;
       try {
-        const cv = hubGhostPaint(G, rig, gh, r, fr), [sx, sy] = r.w(x, y, z);
+        const cv = hubGhostPaint(G, rig, gh, r, fr), [sx, sy] = r.w(x, y, z < 0 || (G.rs && G.rs.swing !== undefined) ? z * MOV_tall(r.view) : z);   // (over the void as the hero: MOV_drawZ, 24-moves.js)
         g.globalAlpha = a * k * (!main ? 1 : !glow ? .5 : pass++ ? HUB_GLOW : lit);   // (not the frame: the canvas lighting's glow mask, the ghost's whole shape)
         g.drawImage(cv, Math.round(sx) - HUB_CV.ax, Math.round(sy) - HUB_CV.ay);
       } catch (e) { hubGhostFault(G, e, G.now); } finally { g.globalAlpha = a; }
@@ -55171,7 +55954,7 @@ function hubGhostPaint(G, rig, gh, r, fr) {
   const cv = G.cv || (G.cv = E.mkCanvas(V.w, V.h)), c = G.cg || (G.cg = E.ctx2d(cv));
   G.cvAt = -1; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, V.w, V.h); c._c = null;
   try {
-    rig.draw(c, V.ax, V.ay, r.view); drawFlask(gh, c, V.ax, V.ay, r.view); G.keg = MOV_paintHeld(c, rig, V.ax, V.ay, r.view, G.rs, G.C.head);   // (a keg in its hands: 24-moves.js)
+    rig.draw(c, V.ax, V.ay, r.view); drawFlask(gh, c, V.ax, V.ay, r.view); G.keg = MOV_paintHeld(c, rig, V.ax, V.ay, r.view, G.rs, G.C.head); MOV_paintVoid(c, rig, V.ax, V.ay, r.view, G.rs);   // (a keg in its hands, the rope it swings on; under a lip, what the floor hides: 24-moves.js)
     c.globalCompositeOperation = 'source-atop'; c.globalAlpha = .45; c.fillStyle = G.color; c.fillRect(0, 0, V.w, V.h);
   } finally { c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c._c = null; }
   G.cvAt = fr; return cv;

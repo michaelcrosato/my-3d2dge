@@ -5,6 +5,51 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.155.0 (2026-12-16)
+
+- **Emberdeep**: the hero's moves, G-4: the void (`docs/HANDOFF-52IN1.md`, Part G; `src/emberdeep/24-moves.js`; D179 to D181).
+  **Ledges:** come down on a drop (a roll that ends over it, a crushing blow that throws him, a leap) he catches the lip
+  and hangs, where he used to snap back onto the floor: he climbs up by himself after a moment (Moves: Hang before climbing),
+  at once on a push toward the lip or a skill (which goes off once he is up), quicker on a roll, and blinks after. A fresh
+  push away lets go: he falls into the dark and stands on the lip again a tenth of his life the poorer (Letting go of a ledge),
+  never slain by it. A keg in his hands falls into the dark. **Ropes** hang over the gaps a roll cannot cross wherever a
+  chasm runs (the Sundered Bridges and the chasm's mixes; two to a level at most): "Swing across" by either lip. **Zip
+  lines** run from island to island wherever launch pads are (the Leaping Spires): "Ride the line" by the high post, one
+  way, up to 150 a second (Zip line top speed). Nothing reaches him on either; a rope rests 2.5 s after (Rope rest). **A
+  landing roll** ends a launch pad's long flight and a line's ride where there is room. Both are placed from a stream of
+  the level's own seed on its first step, so a level is otherwise what it was and every copy of a 52in1 round has the same;
+  their ends are on the minimap. One-time tips say how. The autopilot climbs at once and never heads for a rope or a line.
+  The town portal's key does nothing over the void. A ghost in a 52in1 ghost race hangs and swings where he does (the
+  frame's `g`, codes 2 and 3). `__ed.MOV.stage()` takes `ledge`, `letgo`, `rope`, `cable` and `roll`. With `?moves=off`
+  the game is as before Part G (a walk and rolls at a lip and a launch for each hero, and two clips, pixel for pixel against
+  the build before), but that the Leaping Spires' clip and the spire lines' moment are there, without the lines.
+- **Emberdeep**: a fourteenth clip, the Leaping Spires (`leaping-spires`, 28 s, depth 13): onto a launch pad and through its long arc, the roll
+  out of the landing, a fight there, then down a zip line into the next. The Sundered Bridges' clip opens on a rope swing and
+  has its hero catch a lip and climb back.
+- **Emberdeep**: an eleventh 52in1 moment, the spire lines (`spire-lines`, reach 35 s: "Ride the lines across the spires to the
+  waystone"): the bridges of the hero's island and of the next have fallen, the launch pads are gone, and two zip lines in a
+  row are the only way to the waystone, the island between keeping the foes the depth gave it. Measured as the others
+  (TUNING.md, Moments): the autopilot clears it in 24 seeds of 24 (14.3 s in median, 19.7 s at
+  worst), a slower scripted hand (1.8 s to react, 1 s to press) in 12 of 12 (17.1 s at worst), and every hero left alone fails it.
+- **Emberdeep**: the gallery's POSES reel shows Hang, Rope swing and Zip line, each with what it holds.
+- **Characters**: Codex and Dan hang and swing in poses of their own: Codex by its gauntlets, the folio dangling or swinging half shut
+  under them; Dan by its scythes, hooked over a lip or crossed over a rope. The Wanderer is the engine's Humanoid (hang,
+  `climbUp`, swing, roll), his blade put away while both hands hold.
+- **Characters**: the body contract names `hang`, `hangZ`, `swing`, `swingMove`, `reach`, `flail` and `gripZ`; three new rows of
+  `CHAR_STATES` (hang, rope swing, zip line) hold every body to them: its hands within 3 of the lip or the rope, its hips 8
+  under them at least; the custom-body template answers them (`npm run new:character`).
+- **Tools**: `tools/ed-moves-test.mjs`: the ledges (200 rolls, 200 crushing blows and 20 arcs onto the void at depths 3 and 13, each
+  ending where the collision would have put him, unhurt, in 1.6 s at most), the ropes and the zip lines (the rules they
+  are placed by over 30 visits of depths 3 and 13, every one taken from ten places) and the landing roll, for each hero
+  (`--only ledge|lines|roll`).
+- **Tools**: `tools/ed-character-test.mjs`: every character hangs, lets go, swings, rides and rolls out of it. `tools/ed-hub-test.mjs`: the echo
+  ghost hangs and swings after him. `tools/determinism-test.mjs`: a lip, a rope and a line, pixel for pixel twice.
+- **Tools**: `tools/ed-reel-test.mjs`: the Sundered Bridges' clip swings and hangs, the Leaping Spires' flies, rolls and rides, the spire
+  lines' moment is never won but by both lines; the runs say the lines ridden. `tools/catalogue-test.mjs`: eleven moments.
+- **Docs**: `src/emberdeep/DESIGN.md` (24-moves.js's G-4, the actions' flags, the seam, the moment), `src/emberdeep/TUNING.md` (four
+  knobs, the clips, the moment), `docs/CHARACTERS.md`, `docs/CODEX.md`, `docs/DAN.md`, the plan's Part G (G-4: Part G is done), its
+  moments and its Progress row; D179 to D181.
+
 ## 0.154.0 (2026-12-15)
 
 - **Emberdeep**: the hero's moves, G-3: swimming (`docs/HANDOFF-52IN1.md`, Part G; `src/emberdeep/24-moves.js`; D178). Deep water

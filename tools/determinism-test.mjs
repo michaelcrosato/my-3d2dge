@@ -18,6 +18,10 @@ const CASES = [   // [name, page, steps (' | ' between them), seed]
   // he swims a canal (the first depth with the fourteenth's floodwater) and climbs out
   ['emberdeep-moves', 'examples/emberdeep.html?mechs=flood#depth-1', ['wait:3500', ed('const k = e.ED.L.things.filter(t => t.kind === "keg" && !t.dead).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0]; e.spawnPack(k.x + 70, k.y + 10, { n: 4, instant: true }); e.MOV.stage("throw");'), 'rec:40:9',
     'wait:1800', ed('e.MOV.stage("knock");'), 'wait:1800', ed('if (!e.MOV.stage("swim")) throw new Error("no canal to swim");'), 'down:KeyD', 'wait:1200', 'up:KeyD', 'wait:900'], 5],
+  // and over the void (G-4): a roll's end at a lip, hung from and climbed, a rope swung, with a pack at the bank of it, then a
+  // zip line ridden and rolled out of (the Sundered Bridges with the launch pads of the thirteenth depth)
+  ['emberdeep-void', 'examples/emberdeep.html?mechs=launch#depth-3', ['wait:3500', ed('e.spawnPack(h.x + 60, h.y + 10, { n: 4, instant: true }); if (!e.MOV.stage("ledge")) throw new Error("no lip");'), 'rec:40:8',
+    'wait:1900', ed('if (!e.MOV.stage("rope")) throw new Error("no rope");'), 'wait:2200', ed('if (!e.MOV.stage("cable")) throw new Error("no line");'), 'wait:3600'], 5],
   // a starter game, what models copy: the brawler slice's thugs walk in and trade blows with the hero
   ['brawler', 'dist/my-3d2dge.html#brawler', ['wait:1500', 'press:Enter', 'wait:800', 'rec:16:6', 'down:ArrowRight', 'wait:900', 'up:ArrowRight',
     'press:KeyJ', 'wait:200', 'press:KeyJ', 'wait:200', 'press:KeyJ', 'wait:900', 'press:KeyK', 'wait:1200'], 3],

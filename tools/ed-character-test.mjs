@@ -2,7 +2,8 @@
 // all of them: its entry is complete and its body keeps the contract (checkRig); it is picked in the character menu
 // and keeps its own save; it moves and dodges; every starting skill casts and one at least hurts; every shared skill
 // works with its body and its Echo keeps that body; it arrives in a depth, drinks, is knocked down, dies and is revived;
-// it takes the hero's moves (knocked off its feet, a keg lifted, carried and thrown: src/emberdeep/24-moves.js); it shows
+// it takes the hero's moves (knocked off its feet, a keg lifted, carried and thrown, a canal swum, a lip caught and let go
+// of, a rope swung, a zip line ridden and rolled out of: src/emberdeep/24-moves.js); it shows
 // on the paper doll, the title and in the gallery; it plays in every view and on a phone held upright.
 // Usage: node tools/ed-character-test.mjs [--character codex | --all] [--page examples/emberdeep.html] [--out dir] [--quick]
 //   --all (the default) tests every registered character; --quick skips the shared skills and the phone.
@@ -250,6 +251,30 @@ for (const C of list) {
       must(w.swim && w.afloat && w.hips[1] < w.hips[0] - 2, 'it does not swim (its hips stood, then afloat: ' + JSON.stringify(w.hips) + '): ' + JSON.stringify(w));
       must(w.ashore, 'it did not climb out on the far bank: ' + JSON.stringify(w));
       must(!w.bad.length && !w.errors.length, 'swimming, its joints or the game: ' + JSON.stringify(w));
+    });
+
+    // the void (G-4): at depth 3 the teeter, a lip caught and climbed, one let go of, a rope; at depth 13 a zip line and a long
+    // launch's landing: each starts and ends on the floor, its hands where they hold, its joints finite, no error
+    await check('takes the void: a lip caught and climbed, one let go of, a rope swung, a zip line ridden, a landing rolled', async () => {
+      for (const [d, moves] of [[3, ['teeter', 'ledge', 'letgo', 'rope']], [13, ['cable', 'roll']]]) {
+        await page.evaluate(d => __ed.descend(d), d);
+        await page.waitForFunction(d => __ed.ED.mode === 'level' && __ed.ED.depth === d && __ed.ED.hero && !__ed.ED.hero.act && __ed.ED.hero.z === 0, d, { timeout: 10000 });
+        const v = await page.evaluate(moves => {
+          const X = __ed, h = X.ED.hero, g = X.game, bad = new Set(), out = {}, act = { ledge: 'MOV_hang', letgo: 'MOV_hang', rope: 'MOV_rope', cable: 'MOV_cable', roll: 'MOV_roll' };
+          const run = (s, each) => { for (let i = 0; i < Math.ceil(s * 60); i++) { g.hitstop = 0; g._step(1 / 60); if (i % 6 === 0) g._frame(); for (const k in h.rig.J) if (h.rig.J[k] && !h.rig.J[k].every(Number.isFinite)) bad.add(k); if (each) each(i); } };
+          X.ED.foes.length = 0; X.DEV.god = true; run(.2); const weapon = h.rig.o && h.rig.o.weapon;
+          for (const m of moves) {
+            const o = out[m] = { stage: X.MOV.stage(m), steps: 0, grip: 0 };
+            run(m === 'teeter' ? 1.2 : m === 'roll' ? 3.2 : 2.9, () => { const a = h.act, s = h.rigState; if (m === 'teeter') { if (s.teeter) o.steps++; return; } if (!a || a.name !== act[m]) return; o.steps++;
+              if (a.t > .4 && (s.hang || s.swing !== undefined) && (a.part === 'hang' || a.part === 'swing' || a.part === 'slide')) { const L = h.rig.hand('L'), R = h.rig.hand('R'), z = s.hang ? 0 : h.act.name === 'MOV_rope' ? h.act.rope.H - (h.act.rope.H - 2 - h.act.grip) * Math.cos(h.act.rope.th) : h.z + h.act.grip; o.grip = Math.max(o.grip, Math.abs(L[2] - z), Math.abs(R[2] - z)); } });
+            o.floor = X.botWalkable(X.ED.L, h.x, h.y); o.up = !h.act && h.z === 0; o.alpha = X.MOV.alpha(h); o.weapon = (h.rig.o && h.rig.o.weapon) === weapon; o.grip = +o.grip.toFixed(1); run(.4);
+          }
+          X.DEV.god = false; return { out, bad: [...bad], errors: g.errors.slice() };
+        }, moves);
+        await page.screenshot({ path: out + '/void-' + d + '.png' });
+        for (const m of moves) { const o = v.out[m]; must(o.stage && o.steps > (m === 'roll' ? 15 : 20) && o.floor && o.up && o.grip <= 3 && o.alpha === 1 && o.weapon, m + ' at depth ' + d + ': ' + JSON.stringify(o)); }
+        must(!v.bad.length && !v.errors.length, 'over the void, its joints or the game: ' + JSON.stringify([v.bad, v.errors]));
+      }
       await page.evaluate(() => __ed.goTown());
       await page.waitForFunction(() => __ed.ED.mode === 'town', null, { timeout: 10000 });
     });

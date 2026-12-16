@@ -1,5 +1,5 @@
 /* =============================================================================
- * THE HERO'S MOVES (Part G of docs/HANDOFF-52IN1.md; D172, D173, D175, D178): what the engine's roaming hero (E.Mover, engine
+ * THE HERO'S MOVES (Part G of docs/HANDOFF-52IN1.md; D172, D173, D175, D178 to D181): what the engine's roaming hero (E.Mover, engine
  * sections 17e to 17p) learned, brought to Emberdeep's hero as rig-state keys his bodies draw: the Wanderer through the
  * Humanoid's own poses (section 17g), Codex and Dan in their own rigs (21-codex.js, 22-char-dan.js). Emberdeep keeps its
  * controller: no E.Mover ever holds him, and a move that needs a behaviour is an ordinary hero action (G-2 on).
@@ -32,9 +32,10 @@
  *   knock     a crushing blow (20-hero.js knockDown) throws him off his feet: a short hop (MOV_hop: TUNE.knockHop up,
  *             with the shove the blow gave) landing on his back; the time he lies and the get-up keep their lengths,
  *             and once he stands he blinks, untouchable for TUNE.hurtInv (MOV_mercy, MOV_alpha: drawHero's alpha; a
- *             steady .7 where the player asks for less motion). No hop where the shove heads for a drop within 40 (in
- *             the air the engine would let him over it; the catch at a lip is G-4's); toward deep water he is thrown
- *             in, and swims. An action that keeps him off the floor (noDown: the swim) takes the blow as a flinch
+ *             steady .7 where the player asks for less motion). No hop where the shove heads for a wall low enough to
+ *             hop within 40 (in the air the engine would let him over it); over a drop he is thrown too, and catches
+ *             the lip (ledge, below); toward deep water he is thrown in, and swims. An action that keeps him off the
+ *             floor (noDown: the swim, a lip, a rope, a line) takes the blow as a flinch
  *   carry     an unlit powder keg in reach (his width, its own and 8) and nothing else to do (an item by it only
  *             interact picks up comes first): the prompt "Lift the keg" (interact; the touch Use button). MOV_lift: the
  *             keg leaves the floor (held: no longer solid, hittable or drawn as a thing; its place his) and he lifts it
@@ -62,28 +63,51 @@
  *             slower to gather way (traction .35) and to turn (6.4 rad/s), his body along his way; no skill and no roll
  *             (a press is refused, not kept: "No skills or rolls while swimming", once a second at most), no footsteps
  *             and no shadow; the flask works; a blow is a flinch; he climbs out wherever the bank is, and walks on. Its
- *             flags, read by 20-hero.js: noDown, noShadow, quiet (and collide: false, G-4's: an action that owns his
- *             place). A foe's storm hit still runs through the water, and it puts out his burning (47-mechanics-b.js).
+ *             flags, read by 20-hero.js: noDown, noShadow, quiet (and collide: false, an action that owns his
+ *             place: the void's, below). A foe's storm hit still runs through the water, and it puts out his burning (47-mechanics-b.js).
  *             Slain afloat he lies in the water (MOV_drowned)
  *   the foes  cannot follow: the level's flow field leads to the last open floor he stood on while he swims (or flies
  *             over a gap: MOV_ground, 90-scenes.js), so they gather at that bank. The autopilot never heads into deep
  *             water, and knocked in it makes for the nearest bank (93-autopilot.js botThink)
  *   MOV.canals() the level's canals (connected deep cells), each with the crossing that saves the most walking (MOV_canals)
+ * G-4, the void (an action over it owns his place, collide: false: his way is worked out, never simulated, so it cannot
+ * strand him, and nothing hurts him on it, MOV_hold; cut short by his death or by the level being left, it puts him on firm
+ * floor):
+ *   ledge     come down on the void (a roll that ends over it, a knockdown's hop, a leap) he catches the lip the collision
+ *             would have put him back on (MOV_catch, at 20-hero.js's collision line; MOV_rolledOff as a roll ends) and hangs
+ *             there (MOV_hang): he climbs back after TUNE.ledgeWait, at once when he pushes toward the lip or presses a
+ *             skill, quicker on a roll, and has his mercy. A fresh push away lets go: he falls into the dark, and stands on
+ *             the lip again TUNE.fallCost of his life the poorer. What the floor before him hides of a body under it is
+ *             rubbed out of his picture (MOV_hideUnder): the void is the theme's own painting, so nothing else would
+ *   rope      over a gap a roll cannot cross, where a chasm runs (MOV_place, MOV_ropes: two to a level at most, placed on
+ *             its first step from a stream of its own): "Swing across" (interact) by either lip (MOV_swing); it rests
+ *             TUNE.ropeRest after
+ *   line      a zip line from island to island, where launch pads are (MOV_cables): "Ride the line" by its high post
+ *             (MOV_ride), one way, to TUNE.zipTop; he drops off past the far rim and rolls
+ *   roll      out of a launch pad's long flight (MOV_LONG: 47-mechanics-b.js) and off a line, 34 on, where there is room
+ *             (MOV_roll, MOV_rollOk)
+ *   The autopilot never heads for a rope or a line; a clip's show takes a rope by its way (93-autopilot.js botRope), and its
+ *   plans take both (91-reel.js). L.MOV = { ropes, cables } holds a level's, rope.busy and line.busy while someone is on one.
  * The bodies hold and toss (the Humanoid's own 17g poses; CodexRig's and DanRig's own: the BODY CONTRACT) and the keg is
  * drawn at their hands (MOV_kegAt: hands on its sides while low, under it over his head); a ghost carries one too
  * (MOV_ghost code 4). They swim too: the Humanoid afloat (section 17i: his limbs seen through the water, its rings), Codex
- * skimming nose down, Dan flat on the water (a ghost: code 1); Codex's and Dan's wake is MOV_swim's. Its words are lines
- * (24-moves.lines.json: move.*, and the tips tip.keg.carry and tip.swim.water).
+ * skimming nose down, Dan flat on the water (a ghost: code 1); Codex's and Dan's wake is MOV_swim's. They hang from a lip
+ * and from a rope or a line in poses of their own (hang, hangZ, swing, reach; gripZ: how high a body's hands hold a rope; a
+ * ghost: codes 2 and 3). Its words are lines (24-moves.lines.json: move.*, and the tips tip.keg.carry, tip.swim.water,
+ * tip.ledge.hang, tip.rope.swing and tip.cable.ride).
  * ?moves=off (or __ed.MOV.off = true) makes every hook do nothing: the game exactly as before Part G, the gallery's
  * POSES reel without the moves' rows (tests and filmstrip comparisons use it). MOV.stage(name) puts the hero where a
- * move shows ('teeter', 'pant', 'knock', 'carry', 'throw', 'swim': filmstrips, clips, tests).
+ * move shows ('teeter', 'pant', 'knock', 'carry', 'throw', 'swim', 'ledge', 'letgo', 'rope', 'cable', 'roll': filmstrips,
+ * clips, tests).
  * Private names start with MOV_.
  * ============================================================================= */
 const MOV = {
   /** true: every move's hook does nothing (?moves=off, or set by a test): the game as it was before Part G */
   off: qs.get('moves') === 'off',
   /** true once a move has changed play this run (a test compares two runs until then): a knockdown's hop or mercy, a keg
-   *  lifted, his width over deep water, the foes' way turned while he is over blocked floor. G-1's lively moves never set
+   *  lifted, his width over deep water, the foes' way turned while he is over blocked floor, a lip caught, a rope or a line
+   *  taken, a landing rolled out of (the posts of a level's lines are solid from its first step: a test that compares sets
+   *  noPlace). G-1's lively moves never set
    *  it: they are poses (a cast in the moment after one is D174's) */
   applied: false,
   /** thrown kegs in the air: { k, h, x0, y0, z0, x1, y1, t, T, x, y, z, lx, ly } (MOV_fly) */
@@ -99,12 +123,18 @@ const MOV = {
   alpha: h => MOV_alpha(h), lift: (h, k) => MOV_lift(h, k),
   /** this level's canals, the best crossing first (MOV_canals); swim(h): start h swimming where he is (MOV_swim) */
   canals: () => MOV_canals(ED.L), swim: h => MOV_swim(h),
+  /** this level's ropes and zip lines (MOV_place: L.MOV); swing(h, rope), ride(h, line): h takes one from where he is;
+   *  noPlace true: a level entered from now on has neither (a test) */
+  ropes: () => (ED.L && ED.L.MOV || {}).ropes || [], cables: () => (ED.L && ED.L.MOV || {}).cables || [], swing: (h, R0) => MOV_swing(h, R0), ride: (h, C) => MOV_ride(h, C), noPlace: false,
   /** put the hero where a move shows on this level and start it: 'teeter' (stood at the nearest pit's edge, facing the
    *  drop), 'pant' (his rolls spent), 'knock' (a crushing blow from ahead, no damage: under DEV.god too), 'carry' (by
    *  the nearest unlit keg, lifting it), 'throw' (that, then thrown at once at the nearest crowd 40 to TUNE.kegThrow
    *  away, else ahead of him), 'swim' (in the water off the near bank of the level's best crossing, facing the far one:
-   *  MOV.canals()[0]). -> true, or false where the level has none (no pits, no keg, no canal to cross) or no hero */
-  stage(name) {
+   *  MOV.canals()[0]), 'ledge' (come down over the void by the nearest lip: way [dx, dy], the side the drop is on, if it
+   *  matters), 'letgo' (that, and let go of), 'rope' and 'cable' (the level's first, or the way-th: taken from its near
+   *  lip, its high post), 'roll' (the longest launch that ends in a landing roll). -> true, or false where the level has
+   *  none (no pits, no keg, no canal to cross, no rope, line or pad) or no hero */
+  stage(name, way) {
     const h = ED.hero, L0 = ED.L; if (!h || !h.alive || h.dead || !L0 || !L0.map) return false;
     if (name === 'pant') { if (h.act) endAction(h); h.dodges = 0; h.dodgeRe = Math.max(h.dodgeRe, TUNE.dodgeRecharge); h.vx = h.vy = 0; return true; }
     if (name === 'teeter') {
@@ -138,6 +168,25 @@ const MOV = {
       h.x = c.near[0]; h.y = c.near[1]; h.MOV_safe = [h.x, h.y]; h.MOV_safeL = L0; h.vx = h.vy = 0; h.facing = h.aim = Math.atan2(c.far[1] - h.y, c.far[0] - h.x); game.cam.snap = true;
       h.x = c.water[0]; h.y = c.water[1]; return MOV_swim(h);
     }
+    if (name === 'ledge' || name === 'letgo') {   // (come down 6 past the nearest lip, as a roll that falls short)
+      const e = MOV.off ? null : MOV_edge(L0, h.x, h.y, way); if (!e) return false;
+      if (h.act) endAction(h); h.dodgeT = 0; h.slotQ = null; h.dodgeQ = 0;
+      const c = Math.cos(e[2]), s = Math.sin(e[2]), d = h.r + 6.5; h.MOV_safe = [e[0], e[1]]; h.MOV_safeL = L0;
+      h.x = e[0] + c * d; h.y = e[1] + s * d; h.z = 0; h.vx = h.vy = 0; h.facing = h.aim = e[2]; game.cam.snap = true;
+      if (!MOV_catch(h)) { h.x = e[0]; h.y = e[1]; return false; }
+      if (name === 'letgo') h.act.letgo = true; return true;
+    }
+    if (name === 'rope' || name === 'cable') {
+      const V = MOV.off ? null : MOV_place(L0), P = V && (name === 'rope' ? V.ropes : V.cables)[way || 0]; if (!P) return false;
+      const p = name === 'rope' ? P.a : [P.a[0] - P.ux * 9, P.a[1] - P.uy * 9];
+      if (h.act) endAction(h); h.dodgeT = 0; P.rest = P.at = 0; h.x = p[0]; h.y = p[1]; h.vx = h.vy = 0; h.facing = h.aim = P.ang; game.cam.snap = true;
+      return name === 'rope' ? MOV_swing(h, P) : MOV_ride(h, P);
+    }
+    if (name === 'roll') {   // (the level's longest launch that ends in one)
+      let p = null, D = 0; for (const t of L0.MKB_pads || []) { const q = t.to, A = MKB_arc(t, q); if (A.T >= MOV_LONG && A.D > D && MOV_rollOk(L0, q.x, q.y, Math.atan2(q.y - t.y, q.x - t.x))) { D = A.D; p = t; } }
+      if (MOV.off || !p) return false;
+      if (h.act) endAction(h); h.dodgeT = 0; h.x = p.x; h.y = p.y; h.vx = h.vy = 0; game.cam.snap = true; MKB_launchHero(h, p); return true;
+    }
     return false;
   }
 };
@@ -149,12 +198,12 @@ function MOV_pit(L0, x, y) {
   const i = cy * m.w + cx; return m.floorTags[i] === 'pit' && m.cells[i] === 0;
 }
 /** the pit's edge nearest (x, y) on open floor, with two cells of pit beyond it: [x, y, the facing toward the drop] a
- *  body's width from the lip, or null (MOV.stage('teeter')) */
-function MOV_edge(L0, x, y) {
+ *  body's width from the lip, or null (MOV.stage('teeter'), 'ledge'); way: only a lip with the drop on that side */
+function MOV_edge(L0, x, y, way = null) {
   const m = L0.map, T = m.T || 16, h = ED.hero, r = (h && h.r) || 4.5; let best = null, bd = 1e9;
   for (let cy = 0; cy < m.h; cy++) for (let cx = 0; cx < m.w; cx++) {
     if (!m.walkable(cx, cy) || (m.floorTags && m.floorTags[cy * m.w + cx])) continue;   // (plain floor: never a bridge, a rail or lava)
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    for (const [dx, dy] of way ? [way] : [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const px0 = (cx + .5) * T, py0 = (cy + .5) * T;
       if (!MOV_pit(L0, px0 + dx * T, py0 + dy * T) || !MOV_pit(L0, px0 + dx * 2 * T, py0 + dy * 2 * T)) continue;
       const d = Math.hypot(px0 - x, py0 - y); if (d < bd) { bd = d; best = [px0 + dx * (T / 2 - r - .5), py0 + dy * (T / 2 - r - .5), Math.atan2(dy, dx)]; }
@@ -288,7 +337,8 @@ function MOV_lookPitch(rig, s) {
   return isFinite(d) ? clamp(Math.atan2(tz - p[2], Math.max(d, 2)), -.6, .7) : 0;
 }
 /** the ghost frame's field g (98-hub.js hubFrame: a 52in1 ghost race) for rig state rs: 0, or [code, value] for the
- *  move he is in. Codes (the brief's, Part G section 6.3; 2 and 3 come with G-4): 1 swimming (value: the stroke), 4 a keg in his hands (value:
+ *  move he is in. Codes (the brief's, Part G section 6.3): 1 swimming (value: the stroke), 2 hanging at a lip
+ *  (value: its height over his feet), 3 on a rope (value: the angle he hangs at) or, a third value 1, down a line, 4 a keg in his hands (value:
  *  the heave's progress, 0 to 1, while he throws it; under 0 while he lifts it, -1 on the floor to 0 over his head),
  *  5 teeter (+1 or -1), 6 pant, 7 sit (value 1: dozing), 8 balance. (9, the brief's knockdown, is not needed: the frame
  *  carries down as dn, the hop as z, the flinch as hu.) head: his height (the lift's share of it). The keys it carries
@@ -296,6 +346,8 @@ function MOV_lookPitch(rig, s) {
 function MOV_ghost(rs, head = 26) {
   if (!rs || MOV.off) return 0;
   if (rs.swim) return [1, Math.round(clamp(+rs.stroke || 0, 0, 1) * 100) / 100];
+  if (rs.hang) return [2, Math.round(clamp(+rs.hangZ || 0, 0, 60) * 10) / 10];
+  if (rs.swing !== undefined && rs.swing !== null) { const a = Math.round(clamp(+rs.swing || 0, -1.6, 1.6) * 100) / 100; return rs.swingMove === false ? [3, a, 1] : [3, a]; }
   if (rs.hold && rs.hold.length) return [4, rs.toss > 0 ? Math.round(clamp(rs.toss, 0, 1) * 100) / 100 : Math.round((clamp(rs.hold[1] / (head + 4), 0, 1) - 1) * 100) / 100];
   if (rs.teeter) return [5, rs.teeter < 0 ? -1 : 1];
   if (rs.balance) return [8];
@@ -303,7 +355,7 @@ function MOV_ghost(rs, head = 26) {
   if (rs.sit) return rs.doze ? [7, 1] : [7];
   return 0;
 }
-const MOV_GHOSTED = new Set(['teeter', 'balance', 'pant', 'sit', 'doze', 'hold', 'toss', 'swim', 'afloat', 'stroke', 'room']);
+const MOV_GHOSTED = new Set(['teeter', 'balance', 'pant', 'sit', 'doze', 'hold', 'toss', 'swim', 'afloat', 'stroke', 'room', 'hang', 'hangZ', 'swing', 'swingMove']);
 /** a frame's g as rig-state keys for the ghost's body (only these, only numbers: it came from another copy); {} for 0
  *  or a code this build does not know. head: the ghost's character's height (a keg's lift); at: where it is and faces
  *  ({ x, y, facing }: how near the banks are to a swimmer, MOV_room, read off this copy's own level) */
@@ -311,6 +363,8 @@ function MOV_unghost(g, head = 26, at = null) {
   if (MOV.off || !Array.isArray(g) || !Number.isInteger(g[0])) return {};
   const v = typeof g[1] === 'number' && isFinite(g[1]) ? g[1] : 0;
   if (g[0] === 4) { const e = v < 0 ? clamp(1 + v, 0, 1) : 1, up = (+head > 0 ? +head : 26) + 4; return v > 0 ? { hold: [.5, up, MOV_KEG.hw, MOV_KEG.th], toss: clamp(v, 0, 1) } : { hold: [lerp(8, .5, e), up * e, MOV_KEG.hw, MOV_KEG.th] }; }
+  if (g[0] === 2) return { hang: true, hangZ: clamp(v, 0, 60) };
+  if (g[0] === 3) return g[2] === 1 ? { swing: clamp(v, -1.6, 1.6), swingMove: false } : { swing: clamp(v, -1.6, 1.6) };
   if (g[0] === 1) return { swim: true, afloat: true, stroke: clamp(v, 0, 1), room: at ? MOV_room(ED.L, at.x, at.y, at.facing) : undefined };
   return g[0] === 5 ? { teeter: v < 0 ? -1 : 1, expr: 'shout' } : g[0] === 6 ? { pant: true } : g[0] === 7 ? { sit: true, doze: v === 1 } : g[0] === 8 ? { balance: true } : {};
 }
@@ -318,9 +372,9 @@ function MOV_unghost(g, head = 26, at = null) {
 /* ---------- G-2: knocked off his feet ---------- */
 /** the knockdown's hop (20-hero.js knockDown): its upward speed, TUNE.knockHop (70: up 4.7, in the air about .27 s);
  *  0 with the moves off (he falls where he stands, as before Part G), and 0 where the shove would carry him toward
- *  a pit or a wall low enough to hop within MOV_HOP_CLEAR of him: off the floor the engine's collision lets a body over
- *  both (engine section 9, collide), and the catch at a lip is G-4's. Until then a blow by a drop knocks him down where
- *  he stands, as before. Deep water is open to him (MOV_wet): thrown in, he swims */
+ *  a wall low enough to hop within MOV_HOP_CLEAR of him: off the floor the engine's collision lets a body over it (engine
+ *  section 9, collide). Over a drop he is thrown too, and catches the lip (MOV_catch); deep water is open to him
+ *  (MOV_wet): thrown in, he swims */
 function MOV_hop(h) {
   if (MOV.off || !(TUNE.knockHop > 0)) return 0;
   const L0 = ED.L, m = L0 && L0.map && MOV_wet(L0);
@@ -330,7 +384,7 @@ function MOV_hop(h) {
     for (let d = 0; d <= MOV_HOP_CLEAR; d += 4) for (const s of [-1, 0, 1]) {   // (his width either side of the way)
       const x = h.x + Math.cos(a) * d - Math.sin(a) * s * (h.r || 4.5), y = h.y + Math.sin(a) * d + Math.cos(a) * s * (h.r || 4.5), cx = Math.floor(x / T), cy = Math.floor(y / T);
       if (cx < 0 || cy < 0 || cx >= m.w || cy >= m.h) continue;
-      const ht = m.height(cx, cy); if ((ht === 0 && m.blocked && m.blocked[cy * m.w + cx]) || (ht > step && ht <= top)) return 0;
+      const ht = m.height(cx, cy); if ((ht === 0 && m.blocked && m.blocked[cy * m.w + cx] && !(L0.mkaPit && m.floorTags && m.floorTags[cy * m.w + cx] === 'pit')) || (ht > step && ht <= top)) return 0;
     }
   }
   MOV.applied = true; return TUNE.knockHop;
@@ -339,8 +393,10 @@ const MOV_HOP_CLEAR = 40;   // (how far along the shove the floor must be open f
 /** back on his feet after a knockdown: untouchable for TUNE.hurtInv more, blinking meanwhile (h.blinkUntil, MOV_alpha) */
 function MOV_mercy(h) { if (MOV.off || !h || !(TUNE.hurtInv > 0)) return; MOV.applied = true; h.inv = Math.max(h.inv, TUNE.hurtInv); h.blinkUntil = game.time + TUNE.hurtInv; }
 /** the hero's alpha (20-hero.js drawHero; Blink's own fade wins while it runs): 1, or while his mercy lasts a blink, .4
- *  and 1 twelve times a second (a steady .7 where the player asks for less motion) */
+ *  and 1 twelve times a second (a steady .7 where the player asks for less motion); an action's own (alpha: falling into
+ *  the dark, MOV_hang) comes first */
 function MOV_alpha(h) {
+  if (h && h.act && h.act.alpha !== undefined) return h.act.alpha;
   if (MOV.off || !h || !(h.blinkUntil > game.time) || !(h.inv > 0)) return 1;
   return game.reduceMotion ? .7 : Math.floor(game.time * 12) & 1 ? .4 : 1;
 }
@@ -547,13 +603,13 @@ function MOV_wet(L0) {
 /** the last open floor he stood on in this level ([x, y]: h.MOV_safe, the step listener's), or null */
 const MOV_dry = h => (h.MOV_safe && h.MOV_safeL === ED.L ? h.MOV_safe : null);
 /** where the level's paths lead while he is played (90-scenes.js): to him, or while he is over blocked floor (swimming,
- *  or flying over a gap) to the last open floor he stood on: a flow field aimed at blocked floor reaches nobody, and
+ *  hanging, or flying over a gap) or an action over the void has him (a line over another island) to the last open floor he stood on: a flow field aimed at blocked floor reaches nobody, and
  *  every foe would steer straight at him, into walls and banks */
 const MOV_g = [0, 0];
 function MOV_ground(h) {
   const m = ED.L && ED.L.map, s = MOV.off ? null : MOV_dry(h); MOV_g[0] = h.x; MOV_g[1] = h.y;
   if (!s || !m || !m.walkable) return MOV_g;
-  const T = m.T || 16; if (m.walkable(Math.floor(h.x / T), Math.floor(h.y / T))) return MOV_g;
+  const T = m.T || 16; if (!(h.act && h.act.collide === false) && m.walkable(Math.floor(h.x / T), Math.floor(h.y / T))) return MOV_g;
   MOV.applied = true; return s;
 }
 /** how near the banks are to a swimmer at (x, y) facing f: [ahead, behind], from 4 to 26 along his facing (undefined:
@@ -562,8 +618,8 @@ function MOV_room(L0, x, y, f) {
   const c = Math.cos(f), s = Math.sin(f), near = k => { for (let d = 4; d <= 26; d++) if (!MOV_deep(L0, x + c * d * k, y + s * d * k)) return d; return undefined; };
   return [near(1), near(-1)];
 }
-/** the actions that hold him in the water or (G-4) over the void: none of them gives way to the swim */
-const MOV_OWN = new Set(['MOV_swim' /* not words */]), MOV_FLY = new Set(['MKB_launch' /* not words */, 'dropin']);   // (MOV_FLY: an arc or a fall that comes down by itself)
+/** the actions that hold him in the water or over the void: none of them gives way to the swim */
+const MOV_OWN = new Set(['MOV_swim' /* not words */, 'MOV_hang' /* not words */, 'MOV_rope' /* not words */, 'MOV_cable' /* not words */]), MOV_FLY = new Set(['MKB_launch' /* not words */, 'dropin']);   // (MOV_FLY: an arc or a fall that comes down by itself)
 const MOV_WATER = ['#bfe8ff', '#e0f4ff', '#5ab0e8'];   // (drops and rings: the Drowned Aqueduct's own water, 47-mechanics-b.js)
 let MOV_noT = -9, MOV_inT = -9;   // (game.time of the last refusal told, and of the last splash)
 /** a ring, drops and a splash where he goes in (k 1) or climbs out (k under 1); one that follows at once is quiet */
@@ -614,12 +670,15 @@ function MOV_drowned(h) {
   const rig = { swim: true, afloat: true, stroke: 0, room: MOV_room(ED.L, h.x, h.y, h.facing) };
   return h.rig instanceof E.Humanoid ? { k: Math.max(.08, 1 - h.deadT / 1.4), rig: Object.assign(rig, { pose: null, hurt: h.deadT < .25 }) } : { k: 1, rig };
 }
+/** a roll that has just ended over the void: he catches the lip in the same step (a skill pressed the moment a roll is over
+ *  would begin, and spend its ember, before the collision of the next one found him there), but where another roll waits */
+function MOV_rolledOff(h) { if (h.z > 0 && h.z <= 2.2 && h.dodgeT <= 0 && !h.act && !(h.dodgeQ > 0 && h.dodges > 0)) MOV_catch(h); }
 /** each step, where the level has deep water or none: the last open floor he stands on (h.MOV_safe), and into the water
  *  once his middle is over it, off his roll and down on its level */
 function MOV_waters(h) {
   const L0 = ED.L, m = L0 && L0.map; if (!m || !m.walkable) return;
   const T = m.T || 16;
-  if (m.walkable(Math.floor(h.x / T), Math.floor(h.y / T))) { if (h.MOV_safeL !== L0 || !h.MOV_safe) { h.MOV_safe = [0, 0]; h.MOV_safeL = L0; } h.MOV_safe[0] = h.x; h.MOV_safe[1] = h.y; }
+  if (!(h.act && h.act.collide === false) && m.walkable(Math.floor(h.x / T), Math.floor(h.y / T))) { if (h.MOV_safeL !== L0 || !h.MOV_safe) { h.MOV_safe = [0, 0]; h.MOV_safeL = L0; } h.MOV_safe[0] = h.x; h.MOV_safe[1] = h.y; }
   if (MOV_wet(L0) === m) return;
   if (!MOV.applied && !(h.z > 2)) { const r = h.r || 4.5; for (let cy = Math.floor((h.y - r) / T); cy <= Math.floor((h.y + r) / T); cy++) for (let cx = Math.floor((h.x - r) / T); cx <= Math.floor((h.x + r) / T); cx++) if (MOV_deep(L0, (cx + .5) * T, (cy + .5) * T) && Math.hypot(h.x - clamp(h.x, cx * T, cx * T + T), h.y - clamp(h.y, cy * T, cy * T + T)) < r) MOV.applied = true; }   // (his width over the water: the bank would have held him back before)
   const a = h.act;
@@ -654,26 +713,484 @@ function MOV_canals(L0) {
   const list = best.filter(Boolean).sort((a, b) => b.gain - a.gain || a.id - b.id); L0.MOV_cn = { src: m, v: m.version, list }; return list;
 }
 
+/* ---------- G-4: the void: ledges ---------- */
+/** a hang: the fall over the lip (s; longer from afar, at reach a second), how far under it his feet hang (a share of his height: the pit before the camera, or
+ *  away from it: up to his chin, or the floor would hide him whole), a fresh push away held this long lets go (s), the
+ *  fall (s, and how deep), the furthest lip he can catch (past a roll straight out: a second roll's end), and from where a
+ *  stick counts as pushed */
+const MOV_LIP = { over: .18, reach: 260, full: 1, chin: .77, away: .3, fall: .45, deep: 80, far: 130, push: .5 };
+/** an action over the void holds him: nothing but it moves him this step (his speed, the wind), and nothing hurts him */
+function MOV_hold(h) { h.vx = h.vy = 0; h.traction = 0; h.drift = null; h.inv = Math.max(h.inv, .15); }
+/** the way the stick (or the autopilot) pushes him, on the ground: [x, y], at most 1 long */
+function MOV_stick(h) {
+  const inp = h.bot ? h.bot.input : game.input; if (inp.worldMove) return inp.worldMove;
+  const m = inp.move(); return game.view.screenDirToGround(m[0], m[1]);
+}
+/** where the level's collision would put a body of his width come down at (x, y): the nearest open floor ({ x, y }), or null
+ *  (none within MOV_LIP.far, or he needs no moving). Solid things push it too, as they would him */
+function MOV_ashore(L0, x, y, r) {
+  const p = { x, y, r, z: 0, team: 'hero' };
+  for (let i = 0; i < 4; i++) { const x0 = p.x, y0 = p.y; collideUnit(p); if (Math.hypot(p.x - x0, p.y - y0) < .01) break; }
+  const d = Math.hypot(p.x - x, p.y - y); return d >= .5 && d <= MOV_LIP.far && botWalkable(L0, p.x, p.y) ? { x: p.x, y: p.y } : null;
+}
+/**
+ * He has come down on the void (20-hero.js's collision line, and the step listener as a roll ends): true when he caught
+ * the lip, and the collision is skipped. Off a roll, a knockdown's hop, a leap or a blink that ends there: the lip is the
+ * one the collision would have put him back on. Not while an action that is not over yet carries him (a leap in the air,
+ * a launch, an execution: cancel false), nor on ground he runs on (the collision stops him at the lip before his middle is over it)
+ */
+function MOV_catch(h) {
+  const L0 = ED.L, a = h.act;
+  if (MOV.off || !h.alive || h.dead || h.dodgeT > 0 || h.z > 2.2 || !L0 || !L0.mkaPit || !MOV_pit(L0, h.x, h.y) || (ED.mode !== 'level' && ED.mode !== 'proving')) return false;
+  if (a && a.cancel === false && a.name !== 'down') return false;
+  const to = MOV_ashore(L0, h.x, h.y, h.r || 4.5); return !!to && MOV_hang(h, to);
+}
+/** the lip between open floor at `to` and (x, y) over the void: { x, y (on the edge), nx, ny (the way out over the drop,
+ *  square to a straight lip) } */
+function MOV_lip(L0, to, x, y) {
+  const T = L0.map.T || 16, dx = x - to.x, dy = y - to.y, l = Math.hypot(dx, dy) || 1; let px0 = to.x, py0 = to.y;
+  for (let d = 0; d <= l; d += .25) {
+    const qx = to.x + dx * d / l, qy = to.y + dy * d / l;
+    if (MOV_pit(L0, qx, qy)) {
+      const cx = Math.floor(qx / T), cy = Math.floor(qy / T), sx = cx - Math.floor(px0 / T), sy = cy - Math.floor(py0 / T);
+      if (sx && !sy) return { x: (sx > 0 ? cx : cx + 1) * T, y: qy, nx: sx, ny: 0 };
+      if (sy && !sx) return { x: qx, y: (sy > 0 ? cy : cy + 1) * T, nx: 0, ny: sy };
+      return { x: qx, y: qy, nx: dx / l, ny: dy / l };
+    }
+    px0 = qx; py0 = qy;
+  }
+  return { x, y, nx: dx / l, ny: dy / l };
+}
+/**
+ * He hangs by the lip next to open floor at `to` (MOV_hang(h, to) -> true): the action MOV_hang. Over it (.18 s or more), hanging,
+ * and up: after TUNE.ledgeWait, at once when he pushes toward the lip, when a skill is pressed (it stays parked and goes
+ * off once he is up), quicker when a roll is pressed, as the autopilot does (but where a clip's plan has him linger: h.bot.linger); he ends standing on `to`, with his mercy. A
+ * fresh push away from the lip (the stick let go or turned since he caught it, then held away .3 s) lets go: he falls into
+ * the dark and stands on `to` again, TUNE.fallCost of his life the poorer, never slain by it. However it is cut short (he
+ * dies of a burn, the level is left) he is put on `to`
+ */
+function MOV_hang(h, to) {
+  const L0 = ED.L; if (MOV.off || !L0 || !h || !h.alive || h.dead) return false;
+  const E0 = MOV_lip(L0, to, h.x, h.y), { nx, ny } = E0, v = game.view, r = h.r || 4.5, face = Math.atan2(-ny, -nx), K = MOV_LIP;
+  const o = h.rig instanceof E.Humanoid ? h.rig.o : null, chin = nx * v.fx + ny * v.fy < -.2, hx = E0.x + nx * r * .8, hy = E0.y + ny * r * .8, x0 = h.x, y0 = h.y, z0 = Math.max(0, h.z), over = Math.max(K.over, Math.hypot(hx - x0, hy - y0) / K.reach);
+  const depth = Math.max((h.head || 26) * (chin ? K.chin : K.full), o ? (o.hipZ + o.torso + 1) * o.size : 0);   // (a Humanoid's hands never go lower than its shoulders: they stay on the lip)
+  MOV.applied = true; h.inv = Math.max(h.inv, .15); let part = 'over', t = 0, climb = null, away = 0, fresh = false;
+  startAction(h, { name: 'MOV_hang' /* not words */, cancel: false, interrupt: false, noDown: true, noShadow: true, quiet: true, collide: false, moveK: 0, face, z: z0, to, lip: E0, depth, done: false, letgo: false, alpha: undefined,
+    rig: { air: true, hang: false, hangZ: 0 },
+    update(dt) {
+      this.t += dt; t += dt; MOV_hold(h); this.part = part;
+      if (part === 'over') {
+        const u = Math.min(1, t / over); h.x = lerp(x0, hx, E.ease.outQuad(u)); h.y = lerp(y0, hy, E.ease.outQuad(u)); this.z = lerp(z0, -depth, Math.pow(u, 1.6));
+        this.rig = { hang: u > .3, hangZ: Math.max(0, -this.z), air: u <= .3, expr: 'shout' };
+        if (u >= 1) { part = 'hang'; t = 0; MOV_sheathe(h, this, true); P.dust(E0.x, E0.y, 0, 5, { speed: 22 }); h.rig.kick(-3); sfx('thud', { vol: .35, pitch: 1.4 }); }
+        return true;
+      }
+      if (part === 'hang') {
+        h.x = hx; h.y = hy; this.z = -depth; this.rig = { hang: true, hangZ: depth, expr: 'wince' };
+        const s = MOV_stick(h), out = s[0] * nx + s[1] * ny;
+        if (out < K.push * .5) fresh = true;   // (let go of, or turned, since he caught the lip: a push away from here on is meant)
+        away = this.letgo || (fresh && !h.bot && out > K.push) ? away + dt : 0;
+        if (away > K.away) { part = 'fall'; t = 0; sfx('whoosh', { vol: .6, pitch: .6 }); return true; }
+        const roll = h.dodgeQ > 0 || (h.bot && !h.bot.linger); if (roll) h.dodgeQ = 0;   // (the autopilot comes up as a player in a hurry does)
+        if (!away && (roll || out < -K.push || h.slotQ || t >= TUNE.ledgeWait)) {
+          part = 'climb'; const speed = roll ? 1.6 : 1;
+          climb = new E.Action('climbUp', { body: h, from: { x: hx, y: hy, z: -depth }, to: { x: to.x, y: to.y, z: 0, facing: face, edge: [E0.x, E0.y] }, reach: depth + 1, speed }); climb.update(.28 / speed);   // (its hang beat is behind him)
+        }
+        return true;
+      }
+      if (part === 'climb') {
+        const going = climb.update(dt); this.rig = climb.rigState(); this.z = h.z; if (climb.beat === 'stand') MOV_sheathe(h, this, false); if (going) return true;
+        this.done = true; h.x = to.x; h.y = to.y; this.z = 0; MOV_mercy(h); return false;
+      }
+      const u = Math.min(1, t / K.fall); this.z = -depth - (K.deep - depth) * u * u; this.alpha = 1 - u; this.rig = { air: true, flail: 1, expr: 'shout' };   // (the fall)
+      if (u < 1) return true;
+      this.done = true; this.alpha = undefined; h.x = to.x; h.y = to.y; this.z = 0;
+      if (!DEV.god && TUNE.fallCost > 0) { const amt = Math.min(h.hp - 1, h.maxHp * TUNE.fallCost); if (amt > 0) { h.hp -= amt; h.flash = .06; damageNumber(h, amt, false, 'phys'); } }
+      P.dust(h.x, h.y, 0, 8, { speed: 34 }); sfx('hurt', { vol: .5 }); sfx('thud', { vol: .5 }); MOV_mercy(h); return false;
+    },
+    end() { if (!this.done) { this.done = true; h.x = to.x; h.y = to.y; h.z = this.z = 0; } h.drawExtra = undefined; MOV_sheathe(h, this, false); }
+  });
+  h.drawExtra = (g, ox, oy, view) => { if (h.z < 0 && h.act && h.act.name === 'MOV_hang') MOV_hideUnder(g, ox, oy, view, h.x, h.y, MOV_drawZ(h, view), nx, ny); };
+  if (!h.bot) MOV_tip('ledge', TX('tip.ledge.hang'));
+  return true;
+}
+/** how much taller a view draws a body than a height on its ground: 1, but in a steep view (Top-down: it draws bodies from a
+ *  lower angle, E.charView) 3.5, where its hands would miss the lip it hangs from, the rope and the line: what hangs is
+ *  drawn at its height times this. MOV_drawZ: the height h is drawn at (20-hero.js drawHero): his z, but that over the void */
+const MOV_tall = view => (view.bz ? E.charView(view).bz / view.bz : 1);
+const MOV_drawZ = (h, view) => (h.z < 0 || (h.act && h.act.collide === false) ? h.z * MOV_tall(view) : h.z);
+/** a body under the floor's level (hanging at a lip, falling), just drawn at (ox, oy) in its own canvas g: what the floor
+ *  before it hides is rubbed out, pixel by pixel (the ground point each looks through is floor, or the rock hanging under
+ *  floor between it and him: 51-themes.js WLD_cliff's ray), from the row its place has on the floor downward; nx, ny the
+ *  way out over the drop (the hands on the lip stay: 2 of the floor by the edge hide nothing). The void is the theme's own
+ *  painting, under the floor, so nothing else would hide him: in any view, however the lip runs */
+function MOV_hideUnder(g, ox, oy, view, x, y, z, nx, ny) {
+  const L0 = ED.L; if (!L0 || !L0.map || !view.inv) return;
+  const y0 = oy - view.bz * z, w = Math.ceil(32 * view.scale), hi = Math.ceil(oy + 22 * view.scale), i = view.inv, bx = x + nx * 2, by = y + ny * 2;
+  const step = Math.hypot(i[1], i[3]), ux = -i[1] / step, uy = -i[3] / step, gl = -step * view.bz, D = WLD_mass(L0), W = L0.map.w, T = L0.map.T || 16;   // (the way from the camera on the ground, and how far a ray goes along it for each unit it sinks)
+  const rock = (gx, gy) => {   // (rock across the void from his lip: his own he hangs before)
+    const far = (x - gx) * ux + (y - gy) * uy - 4;
+    for (let t = 2; t < far; t += 3) { const qx = gx + ux * t, qy = gy + uy * t; if ((qx - x) * nx + (qy - y) * ny > 4 && D[Math.floor(qy / T) * W + Math.floor(qx / T)] > t / gl) return true; }
+    return false;
+  };
+  for (let Y = Math.floor(y0); Y <= hi; Y++) {
+    let from = null;
+    for (let X = -w; X <= w + 1; X++) {
+      const dy = Y + .5 - y0, gx = bx + i[0] * X + i[1] * dy, gy = by + i[2] * X + i[3] * dy, on = X <= w && (!MOV_pit(L0, gx, gy) || rock(gx, gy));
+      if (on && from === null) from = X; else if (!on && from !== null) { g.clearRect(Math.round(ox) + from, Y, X - from, 1); from = null; }
+    }
+  }
+}
+
+/** a ghost over the void (98-hub.js hubGhostPaint: its own canvas, its feet at (ox, oy)), for its state s: the rope it
+ *  swings on, from its hands up (this copy's own rope hangs where it was: a ghost takes none), and hanging or falling
+ *  what the floor hides of it rubbed out */
+function MOV_paintVoid(g, rig, ox, oy, view, s) {
+  if (MOV.off || !s) return;
+  if (rig.z < 0) MOV_hideUnder(g, ox, oy, view, rig.x, rig.y, rig.z * MOV_tall(view), -Math.cos(rig.facing), -Math.sin(rig.facing));
+  if (s.swing === undefined || s.swingMove === false) return;
+  const L1 = rig.hand('L'), R1 = rig.hand('R'), c = Math.cos(rig.facing), n = Math.sin(rig.facing), sn = Math.sin(s.swing), cs = Math.cos(s.swing), zm = view.zoom || 1;
+  const at = k => { const v = view.p((L1[0] + R1[0]) / 2 - rig.x - c * sn * k, (L1[1] + R1[1]) / 2 - rig.y - n * sn * k, (L1[2] + R1[2]) / 2 - rig.z + cs * k); return [ox + v[0], oy + v[1]]; };
+  for (let k = 0; k < 48; k += 6) px.blend(g, clamp((52 - k) / 30, 0, 1), 'normal', () => px.line(g, ...at(k), ...at(k + 6), '#c8a878', Math.max(1, Math.round(1.3 * zm))));
+}
+
+/* ---------- G-4: ropes and zip lines ---------- */
+/** a rope: the gaps it crosses, how much further walking round is at the least, a lip spot's way from its edge, how near a press takes it, how near its
+ *  lips may stand to a rune and two ropes to each other, how many to a level, the height of its free end, and where it
+ *  fades into the dark above. A line: how far apart its rims are, how far its posts stand behind them (the far one past the landing), their heights,
+ *  the strap under it, how far past the far rim he lets go, how fast it gathers speed, and how near its ends may stand
+ *  to another's */
+const MOV_ROPE = { lo: 44, hi: 100, round: 1.6, spot: 6, near: 14, rune: 60, apart: 96, n: 2, end: 25, dark: 96, grip: 32.5 };
+const MOV_CABLE = { lo: 120, hi: 260, back: 16, run: 84, z0: 61, z1: 52, strap: 3, off: 10, drop: 22, acc: 220, apart: 96, n: 2, near: 14, rune: 60, pad: 24 };
+/** how high over its feet a body's hands hold a rope (rig state swing): its gripZ; a Humanoid's, from its build (engine section
+ *  17g: the crown of its head and half an arm); else 1.25 of its height (head) */
+function MOV_gripOf(rig, head = 26) {
+  const o = rig && rig.o; return (rig && rig.gripZ) || (rig instanceof E.Humanoid ? (o.hipZ + o.torso + o.neck + o.headR * 2 + (o.armUpper + o.armLower) * .55) * o.size : 1.25 * head);
+}
+const MOV_grip = h => MOV_gripOf(h.rig, h.head);
+/** a level's floor read once for the placing (thousands of points and some hundred walks are looked at): { pit(x, y), floor(x,
+ *  y) (as MOV_pit, botWalkable), steps(cell) -> the walk from a cell to every other (-1: none; the array is reused) }, kept
+ *  till the map changes */
+function MOV_read(L0) {
+  const m = L0.map, C = L0.MOV_rd; if (C && C.src === m && C.v === m.version) return C;
+  const W = m.w, n = W * m.h, T = m.T || 16, P = new Uint8Array(n), F = new Uint8Array(n), D = new Int32Array(n), q = new Int32Array(n), near = [1, -1, W, -W];
+  for (let i = 0; i < n; i++) { const t = m.floorTags ? m.floorTags[i] : null; if (m.cells[i] === 0) { if (t === 'pit') P[i] = 1; if (!m.blocked[i]) F[i] = BOT_BAD_FLOOR[t] ? 1 : 2; } }   // (F: 1 open floor a body can cross, 2 floor fit to stand on)
+  const X1 = W * T, Y1 = m.h * T, at = (x, y) => (x < 0 || y < 0 || x >= X1 || y >= Y1 ? -1 : ((y / T) | 0) * W + ((x / T) | 0));
+  return (L0.MOV_rd = { src: m, v: m.version, at, pit: (x, y) => { const i = at(x, y); return i >= 0 && P[i] === 1; }, floor: (x, y) => { const i = at(x, y); return i >= 0 && F[i] === 2; },
+    steps(s) { D.fill(-1); D[s] = 0; q[0] = s; for (let a = 0, b = 1; a < b; a++) { const c = q[a], x = c % W; for (let k = 0; k < 4; k++) { const j = c + near[k]; if (j < 0 || j >= n || D[j] >= 0 || !F[j] || (k === 0 && x === W - 1) || (k === 1 && x === 0)) continue; D[j] = D[c] + 1; q[b++] = j; } } return D; } });
+}
+/** may a rope's lip or a line's end be at this cell: open floor, no bridge, rail or lava, clear of the braziers, the props
+ *  and the things about (46-mechanics-a.js's own test, MKA_free, which its block keeps to itself), R0 from every rune */
+function MOV_clear(L0, cx, cy, R0) {
+  const m = L0.map, T = m.T || 16; if (!m.walkable(cx, cy)) return false;
+  const tag = m.floorTags ? m.floorTags[cy * m.w + cx] : null; if (tag === 'rail' || tag === 'bridge' || tag === 'lava') return false;
+  const x = (cx + .5) * T, y = (cy + .5) * T, near = (p, d) => Math.abs(p.x - x) < d && Math.abs(p.y - y) < d;
+  return !(L0.torches || []).some(b => near(b, 20)) && !L0.things.some(t => !t.dead && !t.mark && near(t, (t.kind === 'ward' ? 6 : t.r || 5) + 12)) && !(L0.props || []).some(p => near(p, 10))
+    && !(L0.runes || []).some(q => Math.hypot(q.x - x, q.y - y) < Math.max(R0, q.r + 6));
+}
+/** the level's ropes and lines (L0.MOV = { ropes, cables }), placed once, on its first step (by then every mechanic, a test
+ *  mix's too, and the scenes' props are in it), from a stream of the level's own seed, so a level is otherwise what it was and every copy
+ *  of a round has the same. A rope where a chasm runs, a line where launch pads are */
+function MOV_place(L0) {
+  if (L0.MOV) return L0.MOV;
+  const V = L0.MOV = { ropes: [], cables: [] }; if (MOV.off || MOV.noPlace || !L0.map || !L0.map.floorTags || !L0.start || !L0.exit) return V;
+  const R = RNG('emberdeep:moves:' + ((L0.rec && L0.rec.seed) || 1)), M = L0.mechs || [];
+  if (M.includes('chasm')) MOV_ropes(L0, R, V.ropes);
+  if (M.includes('launch')) MOV_cables(L0, R, V.cables);
+  return V;
+}
+/** the cells at the edge of the void that can be walked to (dS: the steps there from the start): [[x, y, its index]], never a bridge's */
+function MOV_rims(L0, dS) {
+  const m = L0.map, W = m.w, T = m.T || 16, out = [], M = MOV_read(L0), pit = (x, y) => M.pit((x + .5) * T, (y + .5) * T);
+  for (let y = 1; y < m.h - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (dS[i] >= 0 && m.floorTags[i] !== 'bridge' && (pit(x + 1, y) || pit(x - 1, y) || pit(x, y + 1) || pit(x, y - 1))) out.push([x, y, i]); }
+  return out;
+}
+/** ropes over the gaps a roll cannot cross: 44 to 100 units of void (3 to 6 cells) straight from rim to rim, at any angle
+ *  (a chasm's leaps are the gaps of 1 and 2), both lips in reach of the start, walking round at least MOV_ROPE.round times
+ *  as far, step for step; never in a boss's arena. Those by the way from the start to the waystone first, and those that
+ *  save the most walking */
+function MOV_ropes(L0, R, out) {
+  const m = L0.map, W = m.w, T = m.T || 16, K = MOV_ROPE, dS = MKB_bfs(L0, L0.start.x, L0.start.y), dE = MKB_bfs(L0, L0.exit.x, L0.exit.y), all = dS[Math.floor(L0.exit.y / T) * W + Math.floor(L0.exit.x / T)], list = [];
+  const arena = (x, y) => L0.rooms.some(r => r.kind === 'arena' && x >= r.x - 1 && x <= r.x + r.w && y >= r.y - 1 && y <= r.y + r.h), rims = MOV_rims(L0, dS).filter(([x, y]) => !arena(x, y) && MOV_clear(L0, x, y, K.rune));
+  for (let i = 0; i < rims.length; i++) {
+    let D = null; const [ax, ay, a] = rims[i];
+    for (let j = i + 1; j < rims.length; j++) {
+      const [bx, by, b] = rims[j], l = Math.hypot(bx - ax, by - ay) * T; if (l < K.lo || l > K.hi + 34) continue;
+      const g = MOV_gap(L0, (ax + .5) * T, (ay + .5) * T, (bx + .5) * T, (by + .5) * T); if (!g || g.d < K.lo || g.d > K.hi) continue;
+      D = D || MOV_read(L0).steps(a); const st = Math.abs(bx - ax) + Math.abs(by - ay), round = D[b]; if (round < K.round * st) continue;
+      const way = Math.min(dS[a] + dE[a], dS[b] + dE[b]) - all;   // (how far off the way to the waystone it hangs)
+      list.push({ g, k: way - .6 * Math.min(round - st, 40) + R() * 5 });
+    }
+  }
+  list.sort((p, q) => p.k - q.k);
+  for (const { g } of list) {
+    if (out.length >= K.n) break;
+    const mx = (g.a[0] + g.b[0]) / 2, my = (g.a[1] + g.b[1]) / 2; if (out.some(p => Math.hypot(p.mx - mx, p.my - my) < K.apart)) continue;
+    const A = MOV_stand(L0, g.a, -g.ux, -g.uy), B = MOV_stand(L0, g.b, g.ux, g.uy); if (!A || !B) continue;
+    const D = Math.hypot(B[0] - A[0], B[1] - A[1]), L1 = (D * D / 4 + 64) / 16;   // (so his feet go from 10 up to 2 and up to 10 again)
+    out.push({ a: A, b: B, ang: Math.atan2(g.uy, g.ux), dx: g.ux, dy: g.uy, D, mx: (A[0] + B[0]) / 2, my: (A[1] + B[1]) / 2, gap: g.d, H: 2 + K.grip + L1, grip: 0, th: 0, w: 0, ph: R() * TAU, rest: 0, busy: false, by: null });
+    for (const p of [A, B]) addThing(L0, { kind: 'MOV_rope' /* not words */, mark: true, hidden: true, x: p[0], y: p[1], r: 2, solid: false, hittable: false, mapColor: '#d8c8a0' });   // (its lips on the minimap)
+  }
+}
+/** the void straight between two points on floor: { a, b (its edges on the line), d (how wide), ux, uy }, or null where
+ *  there is none or there is floor in it */
+function MOV_gap(L0, ax, ay, bx, by) {
+  const l = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / l, uy = (by - ay) / l, M = MOV_read(L0), pit = d => M.pit(ax + ux * d, ay + uy * d); let s = 0, e = l;
+  while (s < l && !pit(s)) s += .5; while (e > s && !pit(e)) e -= .5; if (e <= s) return null;
+  for (let d = s; d <= e; d += 2) if (!pit(d)) return null;
+  return { a: [ax + ux * s, ay + uy * s], b: [ax + ux * e, ay + uy * e], d: e - s, ux, uy };
+}
+/** where he stands by the edge point e to take a rope: 6 to 16 back from it along (ux, uy), where nothing pushes him; null: nowhere */
+function MOV_stand(L0, e, ux, uy) { for (let d = MOV_ROPE.spot; d <= 16; d += 2) { const p = [e[0] + ux * d, e[1] + uy * d]; if (botWalkable(L0, p[0], p[1]) && !MOV_held(L0, p)) return p; } return null; }
+/** would a body standing at p be pushed (a wall, a lip, a solid thing)? */
+const MOV_held = (L0, p) => { const q = { x: p[0], y: p[1], r: 5, z: 0 }; L0.map.collide(q); return Math.hypot(q.x - p[0], q.y - p[1]) > .1 || MOV_solidAt(L0, p[0], p[1], 6); };
+/** zip lines from rim to rim of two islands (open floor that only a bridge joins to the rest), 120 to 260 apart, walking
+ *  round at least twice as far: from a post behind the rim nearer the start by path down to one past the landing on the
+ *  other, nothing but floor and void under it, no brazier near it, the run-out open. Not where a pair of launch pads
+ *  already goes. Those that lead toward the waystone first, by the way there */
+function MOV_cables(L0, R, out) {
+  const m = L0.map, W = m.w, H = m.h, T = m.T || 16, K = MOV_CABLE, dS = MKB_bfs(L0, L0.start.x, L0.start.y), dE = MKB_bfs(L0, L0.exit.x, L0.exit.y), isle = new Int32Array(W * H), rims = MOV_rims(L0, dS), list = [];
+  const land = i => dS[i] >= 0 && m.floorTags[i] !== 'bridge', all = dS[Math.floor(L0.exit.y / T) * W + Math.floor(L0.exit.x / T)]; let n = 0;
+  for (let s = 0; s < W * H; s++) { if (isle[s] || !land(s)) continue; const q = [s]; isle[s] = ++n; for (let k = 0; k < q.length; k++) for (const j of [q[k] - 1, q[k] + 1, q[k] - W, q[k] + W]) if (j >= 0 && j < W * H && !isle[j] && land(j)) { isle[j] = n; q.push(j); } }
+  for (const a of rims) for (const b of rims) {
+    if (isle[a[2]] === isle[b[2]] || dS[a[2]] >= dS[b[2]]) continue;   // (a: the rim nearer the start: the line carries him on)
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1]) * T; if (d < K.lo || d > K.hi) continue;
+    list.push({ a, b, d, k: dS[a[2]] + dE[a[2]] - all - .7 * (dE[a[2]] - dE[b[2]]) + R() * 8 });
+  }
+  list.sort((p, q) => p.k - q.k);
+  for (const { a, b } of list) {
+    if (out.length >= K.n) break;
+    const C = MOV_line(L0, (a[0] + .5) * T, (a[1] + .5) * T, (b[0] + .5) * T, (b[1] + .5) * T); if (!C || C.over < K.lo - 16 || C.over > K.hi || out.some(o => [o.a, o.b].some(p => [C.a, C.b].some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < K.apart)))) continue;
+    if (!MOV_clear(L0, Math.floor(C.a[0] / T), Math.floor(C.a[1] / T), K.rune) || !MOV_clear(L0, Math.floor(C.b[0] / T), Math.floor(C.b[1] / T), K.rune)) continue;
+    if (L0.things.some(t => t.kind === 'MKB_pad' /* not words */ && (Math.hypot(t.x - C.a[0], t.y - C.a[1]) < K.pad + t.r || Math.hypot(t.x - C.b[0], t.y - C.b[1]) < K.pad + t.r || (t.to && Math.hypot(t.x - C.a[0], t.y - C.a[1]) < 48 && Math.hypot(t.to.x - C.b[0], t.to.y - C.b[1]) < 48)))) continue;
+    if (MOV_read(L0).steps(a[2])[b[2]] * T < 2 * C.over) continue;
+    MOV_rig(L0, C, out);
+  }
+}
+/** line C joins a level's lines (out), its two posts solid things */
+function MOV_rig(L0, C, out) {
+  out.push(C); for (const [p, z] of [[C.a, MOV_CABLE.z0], [C.b, MOV_CABLE.z1]]) addThing(L0, { kind: 'MOV_post' /* not words */, x: p[0], y: p[1], r: 3, solid: true, hittable: false, mapColor: '#d8c8a0', top: z + 2, ang: C.ang, draw(r) { MOV_drawPost(this, r); } });
+}
+/** a line from island point (ax, ay) toward (bx, by) on another: { a, b (its posts: [x, y]), ang, ux, uy, len, rim (from a
+ *  to the near rim), far (to the far rim), over (rim to rim), off (where he lets go), at 0, busy false }, or null where
+ *  it does not go: a wall or a brazier under it, or no room to land and roll */
+function MOV_line(L0, ax, ay, bx, by) {
+  const K = MOV_CABLE, m = L0.map, l0 = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / l0, uy = (by - ay) / l0, { floor, pit } = MOV_read(L0);
+  let s = 0; while (s < l0 && !pit(ax + ux * s, ay + uy * s)) s += 1;
+  let e = l0; while (e > s && !pit(bx - ux * (l0 - e), by - uy * (l0 - e))) e -= 1; if (e <= s) return null;
+  const A = [ax + ux * (s - K.back), ay + uy * (s - K.back)], far = e - s + K.back, len = far + K.run, at = d => [A[0] + ux * d, A[1] + uy * d], B = at(len);
+  const open = (d, k) => floor(A[0] + ux * d - uy * k, A[1] + uy * d + ux * k);
+  for (let d = len + 4; d >= far + 6; d -= 6) if (!open(d, 0) || !open(d, -5) || !open(d, 5)) return null;   // (room to land, roll and stand)
+  for (let d = -5; d < K.back - 1; d += 4) if (!open(d, 0) || !open(d, -5) || !open(d, 5)) return null;   // (and by the high post, up to the rim)
+  for (let d = 0; d <= len; d += 4) if (m.cell(Math.floor((A[0] + ux * d) / 16), Math.floor((A[1] + uy * d) / 16)) !== 0) return null;
+  const seg = (o, d0, d1) => { const t = clamp((o.x - A[0]) * ux + (o.y - A[1]) * uy, d0, d1); return Math.hypot(o.x - A[0] - ux * t, o.y - A[1] - uy * t); };
+  if (seg(L0.exit, far, len) < 34 || L0.things.some(t => t.kind === 'MKB_pad' /* not words */ && !t.dead && seg(t, far, len) < t.r + 8)) return null;   // (never onto the waystone, nor onto a pad that would throw him on)
+  if ((L0.torches || []).some(b => seg(b, 0, len) < 14) || L0.things.some(t => t.solid && !t.dead && (seg(t, far, len) < (t.r || 5) + 8 || seg(t, 0, K.back) < (t.r || 5) + 10)) || [...(L0.props || []), ...L0.things.filter(t => t.kind === 'deco' && !t.dead)].some(p => !(p.z > 0) && (seg(p, far, len) < 11 || seg(p, 0, K.back) < 9))) return null;   // (nor does he land on a table, or its post stand in one)
+  return { a: A, b: B, ang: Math.atan2(uy, ux), ux, uy, len, rim: K.back, far, over: far - K.back, off: far + K.off, at: 0, v: 0, busy: false, by: null };
+}
+/** both his hands are on a lip, a rope or a line: the Wanderer's blade is put away (in his fist overhead it hung across his
+ *  face) until he lets go (on false) */
+function MOV_sheathe(h, act, on) {
+  if (on && !act.sheath && h.rig instanceof E.Humanoid && h.rig.o.weapon) { act.sheath = { o: h.rig.o, weapon: h.rig.o.weapon }; h.rig.o.weapon = null; }
+  else if (!on && act.sheath) { act.sheath.o.weapon = act.sheath.weapon; act.sheath = null; }
+}
+/** he swings across rope R0 from the lip he stands by to the other (MOV_swing(h, R0) -> true once begun): the action
+ *  MOV_rope. The rope comes to his raised hand and he steps off (.25 s), the swing (.5 s and the gap / 180, eased as a
+ *  pendulum's), and he lands (.15 s). His way is worked out, never simulated: it always ends on the far lip. Nothing
+ *  reaches him on it; then the rope rests TUNE.ropeRest before anyone takes it again. Cut short, he is on the lip nearer him */
+function MOV_swing(h, R0) {
+  if (MOV.off || !R0 || R0.busy || R0.rest > 0 || !h || !h.alive || h.dead) return false;
+  const back = Math.hypot(h.x - R0.b[0], h.y - R0.b[1]) < Math.hypot(h.x - R0.a[0], h.y - R0.a[1]), A = back ? R0.b : R0.a, B = back ? R0.a : R0.b, sg = back ? -1 : 1, ang = R0.ang + (back ? Math.PI : 0), ca = Math.cos(ang), sa = Math.sin(ang);
+  const G = MOV_grip(h), L1 = R0.H - 2 - G, top = Math.asin(clamp(R0.D / 2 / L1, 0, .95)), z1 = 2 + L1 * (1 - Math.cos(top)), T = .5 + R0.D / 180, x0 = h.x, y0 = h.y, th0 = R0.th; let part = 'reach', t = 0, half = false;
+  MOV.applied = true; R0.busy = true; R0.by = h; R0.w = 0; h.vx = h.vy = 0;
+  startAction(h, { name: 'MOV_rope' /* not words */, rope: R0, grip: G, cancel: false, interrupt: false, noDown: true, noShadow: false, quiet: true, collide: false, moveK: 0, face: ang, z: 0, th: -top, done: false, rig: { reach: true, air: true },
+    update(dt) {
+      this.t += dt; t += dt; MOV_hold(h); this.part = part;
+      if (part === 'reach') {
+        const u = Math.min(1, t / .25), e = E.ease.inOut(u); h.x = lerp(x0, A[0], e); h.y = lerp(y0, A[1], e); this.z = z1 * E.ease.inQuad(u); R0.th = lerp(th0, -top * sg, E.ease.outQuad(u));
+        this.rig = u < .45 ? { reach: true } : { swing: -top * clamp((u - .45) / .55, 0, 1) };
+        if (u > .45) { MOV_sheathe(h, this, true); R0.grip = L1 + 2; }
+        if (u >= 1) { part = 'swing'; t = 0; sfx('whoosh', { vol: .55, pitch: .8 }); P.dust(A[0], A[1], 0, 5, { speed: 26 }); }
+      } else if (part === 'swing') {
+        const u = Math.min(1, t / T), th = this.th = -top * Math.cos(Math.PI * u), s = L1 * Math.sin(th); h.x = R0.mx + ca * s; h.y = R0.my + sa * s; this.z = R0.H - L1 * Math.cos(th) - G; R0.th = th * sg;
+        this.rig = { swing: th, expr: u > .2 && u < .8 ? 'shout' : null }; this.noShadow = MOV_pit(ED.L, h.x, h.y);
+        if (!half && u > .5) { half = true; sfx('whoosh', { vol: .4, pitch: 1.1 }); }
+        if (u >= 1) { part = 'land'; t = 0; this.noShadow = false; R0.w = 0; }
+      } else {
+        const u = Math.min(1, t / .15), w = u / .6; h.x = B[0]; h.y = B[1]; this.z = z1 * (1 - u * u); this.rig = w < 1 ? { swing: top * (1 - w) } : { air: true }; if (w >= 1) { R0.grip = 0; MOV_sheathe(h, this, false); }   // (the body comes in under his hands as he lets go: its angle dropped at once, his feet jumped)
+        if (u >= 1) { this.done = true; this.z = 0; if (h.rig.land) h.rig.land(.5); else h.rig.kick(-4); P.dust(B[0], B[1], 0, 8, { speed: 40 }); sfx('thud', { vol: .4, pitch: 1.2 }); return false; }
+      }
+      return true;
+    },
+    end() {
+      if (!this.done) { const q = Math.hypot(h.x - B[0], h.y - B[1]) < Math.hypot(h.x - A[0], h.y - A[1]) ? B : A; h.x = q[0]; h.y = q[1]; h.z = this.z = 0; }
+      this.done = true; MOV_sheathe(h, this, false); R0.busy = false; R0.by = null; R0.grip = 0; R0.rest = TUNE.ropeRest;
+    }
+  });
+  return true;
+}
+/** the height of line C s from its high post (it sags a little), and the world point there */
+const MOV_lineZ = (C, s) => { const u = clamp(s / C.len, 0, 1); return lerp(MOV_CABLE.z0, MOV_CABLE.z1, u) - 12 * u * (1 - u); };
+const MOV_lineAt = (C, s) => [C.a[0] + C.ux * s, C.a[1] + C.uy * s, MOV_lineZ(C, s)];
+/** he rides line C from its high post (MOV_ride(h, C) -> true once begun): the action MOV_cable. A hop to the handle
+ *  (.2 s), down it, faster and faster to TUNE.zipTop, his body trailing from his hands; 10 past the far rim he lets go,
+ *  drops and rolls out of it (MOV_roll). Worked out, as a rope's swing is: it always ends on the far side, past the rim.
+ *  Nothing reaches him on it, and it goes one way: the handle runs back up by itself. Cut short he is by its high post, or past
+ *  its first half where he would have landed */
+function MOV_ride(h, C) {
+  if (MOV.off || !C || C.busy || C.at > 0 || !h || !h.alive || h.dead) return false;
+  const K = MOV_CABLE, G = MOV_grip(h), s0 = 7, feet = s => MOV_lineZ(C, s) - K.strap - G, x0 = h.x, y0 = h.y, off = C.off, zo = feet(off), Td = Math.sqrt(2 * Math.max(4, zo) / 520), land = off + K.drop; let part = 'hop', t = 0, s = s0, v = 40, spark = 0, lean = 0;
+  MOV.applied = true; C.busy = true; C.by = h; h.vx = h.vy = 0;
+  const at = d => { h.x = C.a[0] + C.ux * d; h.y = C.a[1] + C.uy * d; };
+  startAction(h, { name: 'MOV_cable' /* not words */, line: C, grip: G, cancel: false, interrupt: false, noDown: true, noShadow: false, quiet: true, collide: false, moveK: 0, face: C.ang, z: 0, done: false, rig: { reach: true, air: true },
+    update(dt) {
+      this.t += dt; t += dt; MOV_hold(h); this.part = part;
+      if (part === 'hop') {
+        const u = Math.min(1, t / .2), e = E.ease.inOut(u); h.x = lerp(x0, C.a[0] + C.ux * s0, e); h.y = lerp(y0, C.a[1] + C.uy * s0, e); this.z = feet(s0) * E.ease.outQuad(u); this.rig = u < .5 ? { reach: true, air: true } : { swing: 0, swingMove: false };
+        C.at = s0; if (u > .5) MOV_sheathe(h, this, true); if (u >= 1) { part = 'slide'; t = 0; sfx('whoosh', { vol: .6, pitch: .7 }); P.dust(C.a[0], C.a[1], 0, 5, { speed: 26 }); }
+      } else if (part === 'slide') {
+        v = Math.min(Math.max(40, TUNE.zipTop), v + K.acc * dt); s = Math.min(off, s + v * dt); at(s); C.at = s; this.z = feet(s); this.rig = { swing: -.3 * Math.min(1, v / TUNE.zipTop), swingMove: false, expr: 'shout' }; this.noShadow = MOV_pit(ED.L, h.x, h.y);
+        if ((spark -= dt) <= 0 && dt > 0) { spark = .05; const p = MOV_lineAt(C, s); P.sparks(p[0], p[1], p[2], 1, C.ang + Math.PI, { color: '#ffd36a', hot: '#fff6d0' }); }
+        if (s >= off) { part = 'drop'; t = 0; this.noShadow = false; C.busy = false; C.by = null; lean = this.rig.swing; }
+      } else {
+        const u = Math.min(1, t / Td), w = u / .6; at(lerp(off, land, u)); this.z = zo * (1 - u * u); this.rig = w < 1 ? { swing: lean * (1 - w), swingMove: false } : { air: true }; if (w >= 1) MOV_sheathe(h, this, false);
+        if (u >= 1) {
+          this.done = true; this.z = h.z = 0; P.dust(h.x, h.y, 0, 10, { speed: 60 }); sfx('thud', { vol: .5, pitch: 1.1 }); shake(1.5);
+          if (MOV_rollOk(ED.L, h.x, h.y, C.ang)) { MOV_roll(h, C.ang); return true; }
+          h.rig.kick(-5); return false;
+        }
+      }
+      return true;
+    },
+    end() { if (!this.done) { at(s > C.len * .45 ? land : -8); h.z = this.z = 0; } this.done = true; MOV_sheathe(h, this, false); if (C.by === h) { C.busy = false; C.by = null; } }
+  });
+  return true;
+}
+
+/* ---------- G-4: the landing roll ---------- */
+const MOV_LONG = 1.1;   // (a launch in the air this long or more, 240 units at the least, ends in a roll: 47-mechanics-b.js MKB_launchHero)
+/** is there room to roll 34 that way from (x, y): open floor (12, 24 and 34 ahead), no solid thing, no brazier, no bench, no table and no launch pad on the way, nor
+ *  the waystone at its end (a roll no one pressed takes no one down)? */
+function MOV_rollOk(L0, x, y, dir) {
+  const c = Math.cos(dir), s = Math.sin(dir), on = (t, r) => { const a = (t.x - x) * c + (t.y - y) * s; return a > 0 && a < 34 + r && Math.abs((t.y - y) * c - (t.x - x) * s) < r + 5; }; if (!L0 || !L0.map) return false;
+  if (L0.exit && Math.hypot(L0.exit.x - x - c * 34, L0.exit.y - y - s * 34) < 18) return false;
+  return [12, 24, 34].every(d => botWalkable(L0, x + c * d, y + s * d)) && !(L0.things || []).some(t => !t.dead && (t.solid || t.kind === 'deco' || t.kind === 'MKB_pad' /* not words */) && on(t, t.r || 5)) && !(L0.torches || []).some(b => on(b, b.r || 4.5)) && !(L0.props || []).some(p => !(p.z > 0) && on(p, 4));
+}
+/** he rolls out of a long landing, 34 on toward dir (the action MOV_roll, .43 s: the engine's roll, stopped by walls and lips;
+ *  hits miss in its middle, a roll of his own may follow from its rise) */
+function MOV_roll(h, dir) {
+  if (MOV.off || !h || !h.alive || h.dead || !ED.L) return false;
+  MOV.applied = true; h.z = 0; const A = new E.Action('roll', { body: h, dir, dist: 34, map: ED.L.map, speed: 1.4 });
+  startAction(h, { name: 'MOV_roll' /* not words */, cancel: false, interrupt: false, quiet: true, moveK: 0, face: dir, z: 0, rig: A.rigState({ dash: true }),
+    update(dt) { this.t += dt; const going = A.update(dt); this.cancel = A.canCancel; this.rig = A.rigState({ dash: !A.canCancel }); if (A.invulnerable) h.inv = Math.max(h.inv, .05); return going; } });
+  P.dust(h.x, h.y, 0, 8, { speed: 50 }); sfx('whoosh', { vol: .5, pitch: 1.2 });
+  return true;
+}
+
+/* ---------- G-4: each step, the prompts, the drawing ---------- */
+/** the ropes and the lines of a level, each step: placed on its first; a rope let go swings and settles, one at rest
+ *  sways, and a line's handle runs back up once its rider is off */
+function MOV_voidStep(L0, dt) {
+  if (!L0 || !L0.map) return; if (L0.MOV === undefined) { if (ED.mode === 'level') MOV_place(L0); else return; }
+  for (const R0 of L0.MOV.ropes) {
+    if (R0.busy) continue;
+    R0.rest = Math.max(0, R0.rest - dt); R0.w += (-520 / (R0.H - MOV_ROPE.end) * R0.th - 1.4 * R0.w) * dt; R0.th += R0.w * dt;
+    if (Math.abs(R0.th) < .004 && Math.abs(R0.w) < .02) R0.th = R0.w = 0;
+  }
+  for (const C of L0.MOV.cables) if (!C.busy && C.at > 0) C.at = Math.max(0, C.at - 170 * dt);
+}
+/** the rope's angle as it shows: where it swings, and its sway while it hangs free (3 either way at its end, on the game's clock) */
+const MOV_ropeTh = R0 => R0.th + (R0.busy ? 0 : 3 / (R0.H - MOV_ROPE.end) * Math.sin(game.time * 1.1 + R0.ph));
+/** the rope or the line he could take from where he stands: { rope } | { line } | null */
+function MOV_near(h) {
+  const V = ED.L && ED.L.MOV; if (!V || MOV.off) return null;
+  const d = p => Math.hypot(p[0] - h.x, p[1] - h.y);
+  for (const R0 of V.ropes) if (!R0.busy && !(R0.rest > 0) && Math.min(d(R0.a), d(R0.b)) < MOV_ROPE.near) return { rope: R0 };
+  for (const C of V.cables) if (!C.busy && !(C.at > 0) && d(C.a) < MOV_CABLE.near) return { line: C };
+  return null;
+}
+/** a one-time tip of the moves, asked for once a level until the save has it (a tip that waits out a card is one call, not
+ *  one a step) */
+const MOV_told = new Set();
+function MOV_tip(id, text, color = '#bff6ff') { if (MOV_told.has(id)) return; MOV_told.add(id); tip(id, CAPS(text), color); }
+/** a rope: up from its end (its rider's hands: R0.grip) into the dark (faded out above MOV_ROPE.dark), a knot at its end, its strands turning; and the
+ *  pale rings at its lips, bright while he is near one */
+function MOV_drawRope(R0, r, h) {
+  const K = MOV_ROPE, tl = MOV_tall(r.view), th = MOV_ropeTh(R0), L1 = R0.grip || R0.H - K.end, sn = Math.sin(th), cs = Math.cos(th), at = s => [R0.mx + R0.dx * sn * s, R0.my + R0.dy * sn * s, R0.H - cs * s];
+  const near = h && !R0.busy && !(R0.rest > 0) ? clamp((110 - Math.min(Math.hypot(h.x - R0.a[0], h.y - R0.a[1]), Math.hypot(h.x - R0.b[0], h.y - R0.b[1]))) / 60, 0, 1) : 0;
+  for (const p of [R0.a, R0.b]) if (r.visible(p[0], p[1], 0)) r.decal(() => { r.groundRing(p[0], p[1], 5.5, '#2a2430', .6); r.groundRing(p[0], p[1], 5, '#d8c8a0', .35 + .5 * near); r.groundRing(p[0], p[1], 2.2, '#f4e8c8', .2 + .5 * near); }, { emissive: .25 + .45 * near });
+  const e0 = at(L1); if (!r.visible(e0[0], e0[1], e0[2], 60, 120, 60)) return;
+  r.queue(e0[0], e0[1], Math.max(0, e0[2] - 22), g => {
+    const zm = r.view.zoom || 1, w = Math.max(1, Math.round(1.3 * zm)), P0 = p => r.w(p[0], p[1], p[2] * tl); let a = e0, pa = P0(a), k = 0;
+    for (let s = L1 - 4; s > 0; s -= 4, k++) {
+      const b = at(s), pb = P0(b), al = clamp((K.dark - b[2]) / 40, 0, 1); if (al <= 0) break;
+      px.blend(g, al, 'normal', () => { px.line(g, pa[0] + w, pa[1], pb[0] + w, pb[1], '#3a2c20'); px.line(g, pa[0], pa[1], pb[0], pb[1], k & 1 ? '#c8a878' : '#a88858', w); });
+      a = b; pa = pb;
+    }
+    const [x, y] = P0(e0); px.disc(g, x, y, 1.9 * zm, '#3a2c20'); px.disc(g, x, y, 1.3 * zm, '#c8a878');
+  }, { bias: .25 });
+}
+/** a line: its cable from post to post (drawn in pieces, each in its own place in depth), the handle on it, and the pale
+ *  ring by its high post with a glint running down the cable while he is near */
+function MOV_drawCable(C, r, h) {
+  const n = Math.ceil(C.len / 22), tl = MOV_tall(r.view), zm = r.view.zoom || 1, near = h && !C.busy && !(C.at > 0) ? clamp((110 - Math.hypot(h.x - C.a[0], h.y - C.a[1])) / 60, 0, 1) : 0;
+  if (r.visible(C.a[0], C.a[1], 0)) r.decal(() => { r.groundRing(C.a[0], C.a[1], 8.5, '#2a2430', .6); r.groundRing(C.a[0], C.a[1], 8, '#d8c8a0', .35 + .5 * near); }, { emissive: .25 + .45 * near });
+  for (let i = 0; i < n; i++) {
+    const a = MOV_lineAt(C, C.len * i / n), b = MOV_lineAt(C, C.len * (i + 1) / n), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; if (!r.visible(mx, my, a[2], 60, 60, 60)) continue;
+    r.queue(mx, my, a[2], g => { const p = r.w(a[0], a[1], a[2] * tl), q = r.w(b[0], b[1], b[2] * tl); px.line(g, p[0], p[1] + 1, q[0], q[1] + 1, '#1c1624', Math.max(1, Math.round(zm))); px.line(g, p[0], p[1], q[0], q[1], '#c8b890', Math.max(1, Math.round(.8 * zm))); }, { bias: .2 });
+  }
+  const s = C.at > 0 ? C.at : 7, p = MOV_lineAt(C, s), cx = -C.uy * 2.6, cy = C.ux * 2.6, zb = p[2] - MOV_CABLE.strap;
+  if (r.visible(p[0], p[1], p[2])) r.queue(p[0], p[1], zb, g => {   // (the handle: a wheel on the cable, two straps, a bar)
+    const W = (x, y, z) => r.w(x, y, z * tl), a = W(p[0], p[1], p[2]), l = W(p[0] + cx, p[1] + cy, zb), q = W(p[0] - cx, p[1] - cy, zb);
+    px.line(g, a[0], a[1], l[0], l[1], '#6a5030'); px.line(g, a[0], a[1], q[0], q[1], '#6a5030'); px.line(g, l[0], l[1] + 1, q[0], q[1] + 1, '#2a2018', Math.max(1, Math.round(zm))); px.line(g, l[0], l[1], q[0], q[1], '#d8a860', Math.max(1, Math.round(zm)));
+    px.disc(g, a[0], a[1], 1.9 * zm, '#2a2430'); px.disc(g, a[0], a[1], 1.2 * zm, '#b8c0c8');
+  }, { bias: .3 });
+  if (near > 0) r.queue(C.a[0], C.a[1], 60, g => px.blend(g, .8 * near, 'add', () => { for (let i = 0; i < 4; i++) { const u = (game.time * .55 + i / 4) % 1, d = MOV_lineAt(C, Math.min(C.far, 170) * u), [x, y] = r.w(d[0], d[1], d[2] * tl); px.rect(g, x - 1, y - 1, 2, 2, '#fff0c0'); } }), { emissive: true, bias: 4 });
+}
+/** a line's post (its thing's draw): a mast of old timber in a collar of stones, an iron ring at its head; a lantern on the
+ *  high one */
+function MOV_drawPost(t, r) {
+  if (!r.visible(t.x, t.y, 0, 40, 110, 40)) return;
+  const high = t.top > MOV_CABLE.z1 + 4, c = Math.cos(t.ang || 0), s = Math.sin(t.ang || 0);
+  r.shadow(t.x, t.y, 5, .5);
+  r.queue(t.x, t.y, 0, g => {
+    const zm = r.view.zoom || 1, tl = MOV_tall(r.view), W = (x, y, z) => r.w(x, y, z * tl), b = W(t.x, t.y, 0), h = W(t.x, t.y, t.top), w = 1.7 * zm;
+    for (const [a, q] of [[0, '#4a4454'], [1.3, '#6a6274'], [2.6, '#5a5264'], [3.9, '#746c80'], [5.2, '#3e3848']]) { const p = W(t.x + Math.cos(a) * 3.6, t.y + Math.sin(a) * 3.6, 0); px.disc(g, p[0], p[1], 2 * zm, '#221e2a'); px.disc(g, p[0], p[1] - zm * .5, 1.6 * zm, q); }
+    px.poly(g, [[b[0] - w * 1.25 - 1, b[1]], [b[0] + w * 1.25 + 1, b[1]], [h[0] + w + 1, h[1]], [h[0] - w - 1, h[1]]], '#1e1620');
+    px.poly(g, [[b[0] - w * 1.25, b[1]], [b[0] + w * 1.25, b[1]], [h[0] + w, h[1]], [h[0] - w, h[1]]], '#6a4c30');
+    px.poly(g, [[b[0] - w * 1.25, b[1]], [b[0] - w * .3, b[1]], [h[0] - w * .2, h[1]], [h[0] - w, h[1]]], '#8a6844');
+    for (const z of [t.top * .3, t.top * .62]) { const p = W(t.x, t.y, z); px.rect(g, p[0] - w * 1.2 - 1, p[1], w * 2.4 + 2, Math.max(1, Math.round(1.4 * zm)), '#3a3440'); }   // (iron bands)
+    const p = W(t.x - c * 9, t.y - s * 9, 0); if (!high) px.line(g, h[0], h[1] + 4 * zm, p[0], p[1], '#4a3828', Math.max(1, Math.round(1.4 * zm)));   // (the far one is stayed against the pull)
+    px.disc(g, h[0], h[1], 2.4 * zm, '#2a2430'); px.disc(g, h[0], h[1], 1.5 * zm, '#8a8494');
+    if (high) { const l = W(t.x - c * 4, t.y - s * 4, t.top - 13), k = W(t.x - c * 4, t.y - s * 4, t.top - 6), m = W(t.x, t.y, t.top - 6); px.line(g, m[0], m[1], k[0], k[1], '#3a3440', Math.max(1, Math.round(zm))); px.line(g, k[0], k[1], l[0], l[1], '#3a3440'); px.rect(g, l[0] - 1.6 * zm, l[1], 3.2 * zm, 3.6 * zm, '#3a2c20'); px.rect(g, l[0] - .9 * zm, l[1] + .8 * zm, 1.8 * zm, 2 * zm, '#ffe0a0'); }
+  }, { solid: true });
+  if (high) L.add(t.x - c * 4, t.y - s * 4, t.top - 14, 46, .65 + .06 * Math.sin(game.time * 5 + t.x), { color: '#ffc070' });
+}
+
 // the thrown kegs' flight, his way into deep water, and the prompts: lift a keg in reach, throw the one he holds (never for a bot; an execution's
 // prompt, set in its own earlier 'step', comes first, and so does an item to pick up: 90-scenes.js pickupPrompt, an item
 // only interact picks up). The tip: asked for once a level until he has had it (it waits out a card: one call, not one
 // a step)
-let MOV_told = false;
 BUS.on('step', e => {
   if (MOV.off) return;
-  MOV_flights(e.dt);
-  const h = ED.hero; if (h && h.alive && !h.dead) MOV_waters(h);
+  MOV_flights(e.dt); MOV_voidStep(ED.L, e.dt);
+  const h = ED.hero; if (h && h.alive && !h.dead) { MOV_rolledOff(h); MOV_waters(h); }
   if (!h || !h.alive || h.dead || ED.mode !== 'level' || UI.prompt || UI.modal) return;
-  if (h.bot) { botKeg(h); return; }   // (the autopilot's show: 93-autopilot.js)
+  if (h.bot) { botKeg(h); botRope(h); return; }   // (the autopilot's show: 93-autopilot.js)
   const a = h.act;
   if (a && a.name === 'MOV_carry') {
     if (a.toss < 0 && a.t >= MOV_KEG.lift && !a.throwAt) { UI.prompt = '{key:interact} ' + TX('move.prompt.throw'); UI.promptVerb = TX('move.verb.throw'); UI.promptFn = () => { a.throwAt = MOV_aim(h); }; }
     return;
   }
   if (!heroFree(h)) return;
-  const k = MOV_kegNear(h); if (!k) return;
-  pickupPrompt(h); if (UI.prompt) return;   // (an item by the keg: its prompt, and interact picks it up first)
-  if (!MOV_told) { MOV_told = true; tip('keg', CAPS(TX('tip.keg.carry')), '#ffd36a'); }   // (once: the save keeps it)
+  const k = MOV_kegNear(h), n = k ? null : MOV_near(h); if (!k && !n) return;
+  pickupPrompt(h); if (UI.prompt) return;   // (an item by it: its prompt, and interact picks it up first)
+  if (n) {
+    if (n.rope) { MOV_tip('rope', TX('tip.rope.swing')); UI.prompt = '{key:interact} ' + TX('move.prompt.swing'); UI.promptVerb = TX('move.verb.swing'); UI.promptFn = () => MOV_swing(h, n.rope); }
+    else { MOV_tip('cable', TX('tip.cable.ride')); UI.prompt = '{key:interact} ' + TX('move.prompt.ride'); UI.promptVerb = TX('move.verb.ride'); UI.promptFn = () => MOV_ride(h, n.line); }
+    return;
+  }
+  MOV_tip('keg', TX('tip.keg.carry'), '#ffd36a');   // (once: the save keeps it)
   UI.prompt = '{key:interact} ' + TX('move.prompt.lift'); UI.promptVerb = TX('move.verb.lift'); UI.promptFn = () => MOV_lift(h, k);
 }, 'global');
 // the gallery's keg in his hands, the kegs in flight, and where the keg he holds up would land (a ring on the floor, for
@@ -691,6 +1208,7 @@ BUS.on('draw', e => {
     MOV_drawKeg(r, lerp(h.x + Math.cos(f) * s.hold[0], p[0], g), lerp(h.y + Math.sin(f) * s.hold[0], p[1], g), Math.max(0, p[2] * g), 2);
   }
   for (const f of MOV.flying) if (!f.k.dead) MOV_drawKeg(r, f.x, f.y, Math.max(0, f.z), f.k.v);
+  const V = ED.L && ED.L.MOV; if (V) { for (const R0 of V.ropes) MOV_drawRope(R0, r, h); for (const C of V.cables) MOV_drawCable(C, r, h); }
 }, 'global');
 // a hit that made him set a keg down lights it (any hit lights a keg), on a fuse longer than his mercy after that hit
 // (TUNE.hurtInv and a quarter second: MOV_DROP_FUSE): its blast takes those about him, and him only if he stays by it;
@@ -698,12 +1216,12 @@ BUS.on('draw', e => {
 const MOV_DROP_FUSE = .25;
 BUS.on('hurt', e => { const d = MOV.dropped; if (d && e.tgt === ED.hero && d.t === game.time && !d.k.dead && d.k.fuse < 0) { d.k.fuse = Math.max(0, TUNE.hurtInv) + MOV_DROP_FUSE; d.k.src = e.tgt; } MOV.dropped = null; }, 'global');
 BUS.on('kill', e => { if (MOV.tossing && e.tgt && e.tgt.team === 'foe') MOV.tossKills++; }, 'global');
-BUS.on('levelStart', () => { MOV.flying.length = 0; MOV.dropped = null; MOV_told = false; }, 'global');
+BUS.on('levelStart', () => { MOV.flying.length = 0; MOV.dropped = null; MOV_told.clear(); }, 'global');
 // leaving a level (the town portal, the waystone, a descent) with a keg in his hands or in the air: it is set down where
 // he stands, or where it flew, unlit, in the level that is kept (90-scenes.js levelScene's exit; the town scene drops his
 // action without its end)
 BUS.on('levelEnd', () => {
-  const h = ED.hero; if (h && h.act && h.act.name === 'MOV_carry') endAction(h);
+  const h = ED.hero; if (h && h.act && (h.act.name === 'MOV_carry' || h.act.collide === false)) endAction(h);   // (on a rope, a line, at a lip: he is put on firm floor, the rope let go)
   const L0 = ED.L; for (const f of MOV.flying) { const k = f.k; if (!k || k.dead) continue; k.MOV_fly = k.MOV_thrown = false; k.hidden = false; k.solid = k.hittable = true; if (!L0 || !L0.map || !botWalkable(L0, k.x, k.y)) k.dead = true; }   // (over a pit, water or a wall: gone)
   MOV.flying.length = 0; MOV.dropped = null;
 }, 'global');

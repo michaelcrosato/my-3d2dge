@@ -229,6 +229,14 @@ function botKeg(h) {
   if (!heroFree(h) || ED.foes.some(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 30) || !MOV_crowd(h, 3)) return;
   const k = MOV_kegNear(h, 18 - h.r); if (k) MOV_lift(h, k);
 }
+/** a show's rope (B.show; 24-moves.js calls it as botKeg): stood by a rope's lip with no foe within 30, he takes it when the
+ *  other side is nearer where he is going, by 4 cells at least */
+function botRope(h) {
+  const B = h.bot; if (!B || !B.show || B.manual || !B.flow || !B.flow.d || !heroFree(h) || ED.foes.some(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 30)) return;
+  const n = MOV_near(h), R0 = n && n.rope; if (!R0) return;
+  const at = p => B.flow.d[Math.floor(p[1] / T16) * ED.L.map.w + Math.floor(p[0] / T16)], back = Math.hypot(h.x - R0.b[0], h.y - R0.b[1]) < Math.hypot(h.x - R0.a[0], h.y - R0.a[1]);
+  if (at(back ? R0.a : R0.b) + 4 < at(back ? R0.b : R0.a)) MOV_swing(h, R0);
+}
 /** a show's casts (B.show): when each slotted skill last went off, by the autopilot's clock */
 BUS.on('skill', e => { const B = e.h && e.h.bot; if (B && B.show) (B.cast || (B.cast = {}))[e.id] = B.t; });
 BUS.on('hit', e => { const h = ED.hero; if (h && h.bot && e.src === h) h.bot.lastHit = h.bot.t; });   // the target is still worth chasing

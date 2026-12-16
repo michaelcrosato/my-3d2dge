@@ -140,7 +140,7 @@ function SCN_hero(H, c) {
   (H.skills || []).forEach((id, i) => { if (!REG.skills[id] || i > 5) return; h.skills[id] = { rank: H.rank || 5 }; h.slots[i] = id; });
   if (H.skills) for (let i = H.skills.length; i < 6; i++) h.slots[i] = null;
   h.maxDepth = H.depth || S.depth || 1;   // (the Proving Grounds take their depth from it)
-  h.visits = S.depth ? { [S.depth]: (S.visit || 1) - 1 } : {};   // (the depth's canonical visit: a fresh hero's first)
+  h.visits = S.depth ? { [S.depth]: ((!c.moment && S.clip && S.clip.visit) || S.visit || 1) - 1 } : {};   // (the depth's canonical visit: a fresh hero's first; a clip may have its own, its moment another)
   refreshPowers(h); botManage(h); dressHero(h);
   computeStats(h); h.hp = h.maxHp; h.ember = h.maxEmber; h.potions = Math.min(H.potions || h.maxPotions, h.maxPotions);
   return h;

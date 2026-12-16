@@ -11,7 +11,7 @@
  *     botStep: (c, h, I, dt) => {} each step after the autopilot's thinking: a plan's own presses on its input I,
  *     seed (default hashStr('scene:' + id)), shot: seconds into the clip for a picture of it,
  *     clip: { secs (15 to 32), plan: 'fight' | 'exit' | 'path', path: L => [[x, y, pause, faceX, faceY]],
- *             pace: [[t0, 1], [t1, 0]] (a boss's life over the clip) },
+ *             pace: [[t0, 1], [t1, 0]] (a boss's life over the clip), visit (the clip's own, its moment at the scene's) },
  *     moment: { verb, secs, win, hero, stand, prep, botStep, card } (Part F: a 52in1 moment, below) })
  * The heroes' numbers are TUNING.md's ("Clips"). Part G appends its clips at the end, so the takes' numbers stay.
  * A MOMENT (52in1's round of moments; 98-hub.js plays it): verb (the protocol's: reach, defeat, destroy, survive, throw),
@@ -25,7 +25,7 @@
  * apart, none in a foe's sight at GO and the waystone shown; by a boss, inside its wake range; by the kegs, the three
  * densest clusters, quiet at the start), and the place is the same whichever he stands on, so every round of one moment
  * is as fair as the next: tune its hero (TUNING.md, "Moments"), never the game. Its botStep is the plan a player follows
- * there, for the autopilot to measure it by (REEL_run, REEL_hunt, REEL_lure, REEL_toss, REEL_swim: D171).
+ * there, for the autopilot to measure it by (REEL_run, REEL_hunt, REEL_lure, REEL_toss, REEL_swim, REEL_lines: D171).
  * ============================================================================= */
 /** cells whose path distance from (x, y) is lo to hi cells, on ground the autopilot walks, at most maxR away as the crow
  *  flies and clear of solid things: k of them spread across the list, nearest first, each facing (x, y) */
@@ -309,10 +309,33 @@ def('scene', 'lantern-quarter', { at: 'town', data: { arrive: 'quarter' }, hero:
     for (const u of doors) out.push([u.x, u.y + 10, 1.5, u.x, u.y - 30]);
     return out;
   } } });
-// 3. THE SUNDERED BRIDGES (depth 3): across the islands to the waystone
-def('scene', 'sundered-bridges', { at: 'level', depth: 3, hero: REEL_W(10, 5), shot: 12,
-  stand: L0 => L0.exit ? REEL_band(L0, L0.exit.x, L0.exit.y, 40, 50) : [],
-  clip: { secs: 28, plan: 'exit' },
+// 3. THE SUNDERED BRIDGES (depth 3): across the islands to the waystone, the first gap on a rope, a roll that falls short of
+//    the next caught at the lip (Part G, 24-moves.js)
+/** the rope the clip swings on: { R (the rope), a, b (its lips, the nearer the start first) }, or null */
+function REEL_rope(L0) { const R = MOV_place(L0).ropes[0]; if (!R) return null; const d = MKB_bfs(L0, L0.exit.x, L0.exit.y), at = p => d[Math.floor(p[1] / T16) * L0.map.w + Math.floor(p[0] / T16)], back = at(R.b) > at(R.a); return { R, a: back ? R.b : R.a, b: back ? R.a : R.b }; }
+/** the clip's two moves over the void (its botStep): straight to the rope and across; then, from its 8th second to its 20th,
+ *  the first time he is free by a lip with no foe at hand and four cells of void beyond it, a roll over it, and he
+ *  hangs a moment and climbs back (linger, MOV_hang; the autopilot climbs at once). The way on is the autopilot's */
+function REEL_clipBridges(c, h, I) {
+  if (MOV.off) return;
+  const L0 = ED.L, a = h.act && h.act.name;
+  if (!c.swung) {
+    const P = c.rp || (c.rp = REEL_rope(L0)); if (!P || c.t > 9) { c.swung = c.t; return; }
+    if (a === 'MOV_rope' /* not words */) { c.onRope = true; return; } if (c.onRope) { c.swung = c.t; return; }
+    c.watch.t = 0; if (REEL_go(c, h, I, P.a[0], P.a[1], true) < 5 && heroFree(h)) MOV_swing(h, P.R);
+    return;
+  }
+  if (c.hung && h.bot.linger && c.t > c.hung + 1.6) h.bot.linger = false;
+  if (c.hung || c.t < 8 || c.t > 20 || a || h.dodges < 1 || h.dodgeT > 0 || ED.foes.some(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 45)) return;
+  for (let i = 0; i < 8; i++) {
+    const an = i * Math.PI / 4, cs = Math.cos(an), sn = Math.sin(an); if (cs * game.view.fx + sn * game.view.fy < -.1 || !MOV_pit(L0, h.x + cs * 14, h.y + sn * 14) || ![30, 46, 62, 78].every(d => MOV_pit(L0, h.x + cs * d, h.y + sn * d))) continue;   // (a lip he hangs from in front of the cliff, seen whole)
+    for (const b of SLOT_ACTS) { I._p[b] = false; I._d[b] = false; } I.worldMove = [cs, sn]; I.aimAt = [h.x + cs * 30, h.y + sn * 30]; I.press('dodge'); c.hung = c.t; h.bot.linger = true; return;
+  }
+}
+def('scene', 'sundered-bridges', { at: 'level', depth: 3, hero: REEL_W(10, 5), shot: 1.5,
+  stand: L0 => { const P = REEL_rope(L0); return P ? REEL_band(L0, P.a[0], P.a[1], 3, 6) : L0.exit ? REEL_band(L0, L0.exit.x, L0.exit.y, 40, 50) : []; },
+  botStep: REEL_clipBridges,
+  clip: { secs: 28, plan: 'exit', visit: 8 },   // (a lit island with a pack by its rope; the moment keeps the first visit)
   moment: { verb: 'reach', secs: 30, win: 'waystone', hero: REEL_W(7, 4), prep: REEL_way, botStep: REEL_run,
     stand: L0 => REEL_ways(L0, 52, 64) } });   // (no cell of the depth is further than 63 steps from it)
 // 4. THE MOLTEN THRONE (depth 5): the Cinder King
@@ -579,3 +602,122 @@ def('scene', 'drowned-aqueduct', { at: 'level', depth: 14, visit: 11, shot: 13,
   moment: { verb: 'reach', secs: 40, win: 'waystone', hero: REEL_W(18, 9), botStep: REEL_swim,
     stand: L0 => REEL_banks(L0, 46, 60),
     prep(L0, h, c) { if (!MOV.off) REEL_dig(L0, REEL_flood(L0)); REEL_way(L0, h, c); } } });   // (?moves=off: no swimming, so the halls stay dry)
+
+// 15. THE LEAPING SPIRES (depth 13; Part G, 24-moves.js): a launch pad's long arc and the roll out of its landing, a fight
+//     where it lands, then down a zip line and into the next (the clip); and from island to island by the lines alone,
+//     every bridge to them gone (the moment)
+/** the clip's way over the spires: { p (a pad whose long launch ends in a roll), C (a line whose high post is a short walk
+ *  from that landing) }, the most foes about the landing and about the line's far end, the shortest walk; or null */
+function REEL_flight(L0) {
+  const T = T16, W = L0.map.w, near = (x, y) => ED.foes.filter(m => m.alive && Math.hypot(m.x - x, m.y - y) < 130).length; let best = null, bs = -1e9;
+  for (const p of L0.MKB_pads || []) {
+    const q = p.to, a = Math.atan2(q.y - p.y, q.x - p.x); if (MKB_arc(p, q).T < MOV_LONG || !MOV_rollOk(L0, q.x, q.y, a)) continue;
+    const d = MKB_bfs(L0, q.x, q.y); for (const C of MOV_place(L0).cables) {
+      const n = d[Math.floor(C.a[1] / T) * W + Math.floor(C.a[0] / T)]; if (n < 0 || n > 26) continue;
+      const s = Math.min(near(q.x, q.y), 12) + Math.min(near(C.b[0], C.b[1]), 12) - .6 * n; if (s > bs) { bs = s; best = { p, C }; }
+    }
+  }
+  return best;
+}
+/** steer to (x, y), nothing pressed on the way but a blow at a foe at arm's length (hit), on a field of its own from afar;
+ *  -> how far it is */
+function REEL_go(c, h, I, x, y, hit) {
+  const L0 = ED.L, d = Math.hypot(x - h.x, y - h.y), close = hit && ED.foes.find(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < (m.r || 5) + 12);
+  for (const a of SLOT_ACTS) if (a !== 's0' || !close) { I._p[a] = false; I._d[a] = false; } I._p.dodge = false;
+  if (h.act && !(h.act.free || h.act.cancel === 'skill')) { I.worldMove = [0, 0]; return d; }   // (the blow he is in ends first)
+  let mv = d > .1 ? [(x - h.x) / d, (y - h.y) / d] : [0, 0];
+  if (d > 22) { if (!c.gf || c.gf.map !== L0.map) c.gf = new E.FlowField(L0.map); const key = Math.floor(x / T16) + ',' + Math.floor(y / T16); if (c.gfk !== key) { c.gfk = key; c.gf.update(x, y); } mv = c.gf.dir(h.x, h.y, x, y); }
+  const k = d < 10 ? Math.max(.3, d / 10) : 1; I.worldMove = [mv[0] * k, mv[1] * k]; I.aimAt = close ? [close.x, close.y] : [h.x + mv[0] * 30 + .01, h.y + mv[1] * 30];
+  return d;
+}
+/** the clip's flight (its botStep): onto the pad, thrown, the roll; a fight where it lands until the 12th second (or it is
+ *  quiet there); then to the line's post and down it, and the fight goes on where it ends */
+function REEL_clipSpires(c, h, I) {
+  if (MOV.off || c.flown) return; if (!c.fl) { c.fl = REEL_flight(ED.L); c.fk = 0; if (!c.fl) { c.flown = true; return; } }
+  const { p, C } = c.fl, a = h.act && h.act.name; c.watch.t = 0;   // (no hop toward the autopilot's own goal meanwhile: 91-attract.js SCN_cheats)
+  if (c.fk === 0) { if (a === 'MKB_launch' /* not words */) { c.fk = 1; return; } if (c.t > 6) { c.fk = 2; return; } p.hold = false; REEL_go(c, h, I, p.x, p.y); return; }
+  if (c.fk === 1) { if (a === 'MKB_launch' /* not words */ || a === 'MOV_roll' /* not words */) return; c.landed = c.landed || c.t; for (const q of ED.L.MKB_pads || []) q.hold = true; if (c.t < 12 && (c.t < c.landed + 3 || ED.foes.some(m => m.alive && Math.hypot(m.x - h.x, m.y - h.y) < 110))) return; c.fk = 2; }
+  if (c.fk === 2) { if (a === 'MOV_cable' /* not words */) { c.fk = 3; return; } if (c.t > 20) { c.flown = true; return; } for (const q of ED.L.MKB_pads || []) q.hold = true; if (REEL_go(c, h, I, C.a[0] - C.ux * 8, C.a[1] - C.uy * 8, true) < 6 && heroFree(h)) MOV_ride(h, C); return; }
+  if (a !== 'MOV_cable' /* not words */) { c.flown = true; REEL_aware(ED.L, h.x, h.y, 1); }
+}
+/** the islands of the void: for each cell its island's number (1 on; 0: the void, a bridge, out of the start's reach) and
+ *  how many there are */
+function REEL_isles(L0) {
+  const m = L0.map, W = m.w, n0 = W * m.h, dS = MKB_bfs(L0, L0.start.x, L0.start.y), of = new Int32Array(n0), land = i => dS[i] >= 0 && m.floorTags[i] !== 'bridge'; let n = 0;
+  for (let s = 0; s < n0; s++) { if (of[s] || !land(s)) continue; const q = [s]; of[s] = ++n; for (let k = 0; k < q.length; k++) for (const j of [q[k] - 1, q[k] + 1, q[k] - W, q[k] + W]) if (j >= 0 && j < n0 && !of[j] && land(j)) { of[j] = n; q.push(j); } }
+  return { of, n, dS };
+}
+/** the moment's way: two lines in a row, from one island to a second and on to the waystone's: { A, B, E (the islands), of
+ *  (REEL_isles), L: [line, line] }, the second island big enough to keep a fight, the first to stand six ways; every other
+ *  way there is what the prep takes away. Read before the prep, kept on the level */
+function REEL_chain(L0) {
+  if (L0.REEL_ch !== undefined) return L0.REEL_ch;
+  const m = L0.map, W = m.w, T = T16, e = L0.exit, I0 = REEL_isles(L0), of = I0.of, E1 = of[Math.floor(e.y / T) * W + Math.floor(e.x / T)], rims = MOV_rims(L0, I0.dS), by = new Map(), size = new Int32Array(I0.n + 1), mid = i => (i + .5) * T;
+  for (const i of of) if (i) size[i]++;
+  for (const r of rims) if (of[r[2]]) { if (!by.has(of[r[2]])) by.set(of[r[2]], []); by.get(of[r[2]]).push(r); }
+  const foes = k => ED.foes.filter(f => f.alive && of[Math.floor(f.y / T) * W + Math.floor(f.x / T)] === k).length, dE = MKB_bfs(L0, e.x, e.y), clear = p => MOV_clear(L0, Math.floor(p[0] / T), Math.floor(p[1] / T), MOV_CABLE.rune);
+  // the lines from island a to island b, the steps from where he lands to (x, y) added up as their worth: the eight best
+  const best = (a, b, worth) => { const out = []; for (const p of by.get(a) || []) for (const q of by.get(b) || []) { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) * T; if (l < 100 || l > 260) continue; const C = MOV_line(L0, mid(p[0]), mid(p[1]), mid(q[0]), mid(q[1])); if (C && C.over >= 100 && clear(C.a) && clear(C.b)) out.push([worth(C), C]); } return out.sort((x, y) => y[0] - x[0]).slice(0, 8).map(x => x[1]); };
+  const cell = p => Math.floor(p[1] / T) * W + Math.floor(p[0] / T), off = (p, C) => { const t = clamp((p[0] - C.a[0]) * C.ux + (p[1] - C.a[1]) * C.uy, C.far, C.len); return Math.hypot(p[0] - C.a[0] - C.ux * t, p[1] - C.a[1] - C.uy * t); };
+  let pick = null, bs = -1e9;
+  for (let b = 1; b <= I0.n; b++) {
+    if (b === E1 || size[b] < 60) continue; const L2 = best(b, E1, C => dE[cell(C.b)]); if (!L2.length) continue;
+    for (let a = 1; a <= I0.n; a++) {
+      if (a === b || a === E1 || size[a] < 55) continue; const L1 = best(a, b, C => C.over); if (!L1.length) continue;
+      for (const C2 of L2) { const d = MKB_bfs(L0, C2.a[0], C2.a[1]); for (const C1 of L1) {
+        const n = d[cell(C1.b)]; if (n < 4 || off(C2.a, C1) < 22 || Math.hypot(C1.b[0] - C2.a[0], C1.b[1] - C2.a[1]) < 30) continue;
+        const s = Math.min(n, 12) + Math.min(dE[cell(C2.b)], 12) + Math.min(foes(b), 8) + Math.min(foes(E1), 8) + Math.min(size[a], 100) / 12; if (s > bs) { bs = s; pick = { A: a, B: b, E: E1, of, L: [C1, C2] }; }
+      } }
+    }
+  }
+  return (L0.REEL_ch = pick);
+}
+/** the moment's stands: cells of its first island at least four steps from the line's post, clear of solid things and
+ *  REEL_QUIET at least from every foe of the other two (they keep them): k of them, the furthest apart, each facing the post */
+function REEL_isle(L0, k = 6) {
+  const Ch = REEL_chain(L0); if (!Ch) return [];
+  const m = L0.map, W = m.w, C = Ch.L[0], d = MKB_bfs(L0, C.a[0], C.a[1]), far = ED.foes.filter(f => f.alive && [Ch.B, Ch.E].includes(Ch.of[Math.floor(f.y / T16) * W + Math.floor(f.x / T16)])), out = [], pick = [];
+  for (let i = 0; i < W * m.h; i++) {
+    const x = (i % W + .5) * T16, y = ((i / W | 0) + .5) * T16; if (Ch.of[i] !== Ch.A || d[i] < 4 || !botWalkable(L0, x, y)) continue;
+    if (L0.things.some(t => t.solid && !t.dead && Math.hypot(t.x - x, t.y - y) < (t.r || 5) + 7)) continue;
+    out.push({ x, y, d: d[i], q: Math.min(...far.map(f => Math.hypot(f.x - x, f.y - y)), 999) });
+  }
+  const quiet = out.filter(q => q.q >= REEL_QUIET + 4), from = quiet.length >= k * 2 ? quiet : out.sort((p, q) => q.q - p.q).slice(0, Math.max(k * 2, quiet.length));
+  if (from.length) pick.push(from.reduce((a, q) => q.d > a.d ? q : a));
+  while (pick.length < Math.min(k, from.length)) { let b = null, bd = -1; for (const q of from) { if (pick.includes(q)) continue; const e = Math.min(...pick.map(p => Math.hypot(p.x - q.x, p.y - q.y))); if (e > bd) { bd = e; b = q; } } pick.push(b); }
+  return pick.map(q => ({ x: q.x, y: q.y, facing: Math.atan2(C.a[1] - q.y, C.a[0] - q.x) }));
+}
+/** the moment's place (its prep): the chain's two lines in place of the level's own, every bridge that touches its first
+ *  two islands fallen, and no launch pads: the lines are the only way on */
+function REEL_spires(L0) {
+  const Ch = REEL_chain(L0); if (!Ch) return;
+  const m = L0.map, W = m.w, of = Ch.of, gone = new Set(), q = [], bridge = i => m.floorTags[i] === 'bridge' && !gone.has(i), on = o => gone.has(Math.floor(o.y / T16) * W + Math.floor(o.x / T16));
+  for (let i = 0; i < W * m.h; i++) if (of[i] === Ch.A || of[i] === Ch.B) for (const j of [i - 1, i + 1, i - W, i + W]) if (bridge(j)) { gone.add(j); q.push(j); }
+  for (let k = 0; k < q.length; k++) for (const j of [q[k] - 1, q[k] + 1, q[k] - W, q[k] + W]) if (j >= 0 && j < W * m.h && bridge(j)) { gone.add(j); q.push(j); }
+  for (const i of gone) m.setFloor(i % W, i / W | 0, 'pit', true);
+  m.floors = {}; L0._wbd = null;   // (the themes' own pictures of the void and of the bridges: 51-themes.js)
+  L0.props = L0.props.filter(p => !on(p)); L0.torches = L0.torches.filter(p => !on(p));
+  for (const t of L0.things) if (on(t) || ['MKB_pad', 'MOV_post', 'MOV_rope'].includes(t.kind)) t.dead = true;   // (not words: the kinds of things)
+  L0.things = L0.things.filter(t => !t.dead); L0.MKB_pads = [];
+  for (let i = ED.foes.length - 1; i >= 0; i--) if (on(ED.foes[i]) || of[Math.floor(ED.foes[i].y / T16) * W + Math.floor(ED.foes[i].x / T16)] === Ch.A) ED.foes.splice(i, 1);   // (his own island is quiet)
+  L0.MOV = { ropes: [], cables: [] }; for (const C of Ch.L) MOV_rig(L0, C, L0.MOV.cables);
+  if (UI.card) UI.card.mech = null;   // (the depth's card says only its name: its tip is the launch pads')
+}
+/** the moment as a player rides it (its botStep): to the post of the line from the island he is on and down it, round or
+ *  through what stands in the way; off the last, REEL_run */
+function REEL_lines(c, h, I, dt) {
+  const L0 = ED.L, Ch = L0.REEL_ch, k = c.rode || 0; if (h.act && h.act.name === 'MOV_cable' /* not words */) { if (!c.on) { c.on = true; c.rode = k + 1; } return; } c.on = false;
+  if (MOV.off || !Ch || k >= Ch.L.length) return REEL_run(c, h, I, dt);
+  const C = Ch.L[k], d = Math.hypot(C.a[0] - h.x, C.a[1] - h.y); if (I._p.dodge && d > 40) return;   // (the autopilot's rolls kept, but not by the post)
+  if (REEL_go(c, h, I, C.a[0] - C.ux * 9, C.a[1] - C.uy * 9, true) < 60 && d < MOV_CABLE.near - 1 && heroFree(h)) MOV_ride(h, C);
+}
+def('scene', 'leaping-spires', { at: 'level', depth: 13, shot: 1.3,
+  hero: REEL_W(18, 9, [1, 2]),
+  stand: L0 => { const F = REEL_flight(L0); return F ? REEL_band(L0, F.p.x, F.p.y, 1, 3) : []; },
+  prep(L0, h) { const F = REEL_flight(L0); if (F) REEL_aware(L0, F.p.to.x, F.p.to.y, 2); },
+  botStep: REEL_clipSpires,
+  clip: { secs: 28, plan: 'fight' } });
+def('scene', 'spire-lines', { at: 'level', depth: 13, visit: 19,
+  moment: { verb: 'reach', secs: 35, win: 'waystone', hero: REEL_W(17, 9), botStep: REEL_lines,
+    stand: L0 => REEL_isle(L0),
+    prep(L0, h, c) { if (!MOV.off) REEL_spires(L0); REEL_way(L0, h, c); } } });   // (?moves=off: no line, the bridges stand)
