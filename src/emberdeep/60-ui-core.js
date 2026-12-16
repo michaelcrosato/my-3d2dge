@@ -80,6 +80,9 @@ function UI_ty(y, h, o) { return y + Math.round((h - (E.lang.big ? E.font.height
 /** a row the game wrapped itself (E.font.wrap), in a box from x, w wide: [x, options] to draw it from the box's left
  *  edge, or in a right-to-left language from its right edge (E.font.text's own wrap does the same) */
 function UI_rtl(x, w, o) { return E.lang.dir === 'rtl' && (!o || !o.align || o.align === 'left') ? [x + w, Object.assign({}, o, { align: 'right' })] : [x, o || {}]; }
+/** the column the k-th of n things laid side by side stands in, counted from the left: k, or in a right-to-left language
+ *  from the right, where a reader starts */
+const UI_col = (k, n) => E.lang.dir === 'rtl' ? n - 1 - k : k;
 /** hints in a line ('Click: equip', 'Drag: move' ...), joined by '  \u2022  ' into rows no wider than w (a hint too wide alone
  *  wrapped): one row where they fit, as English has them */
 function UI_hintRows(parts, w, o, sep = '  •  ') {
