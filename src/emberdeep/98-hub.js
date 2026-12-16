@@ -26,7 +26,8 @@
  * Test flags (D158, D160, D169): ?hubtest=round&seed=S plays a round offline (E.Hub's local round), bot turns the
  * autopilot on at GO, echo (outside a session) draws the hero's own frames a second behind as a ghost; ?hubgoal=N ends the
  * Descent at depth N (a depth with no boss finishes at its waystone); ?moment=ID[&seed=S][&limit=L] plays one moment
- * offline (its seconds from &limit, else its hub:moment tag, else 30; seed 1 unless named).
+ * offline (its seconds from &limit, else its hub:moment tag, else 30; seed 1 unless named); ?hubplayers=N gives either
+ * N seats, and card (?hubtest=round,card; ?moment=ID&hubtest=card) the game's own card before it (98-hub-card.js).
  * ============================================================================= */
 const ROUND_TO = 5, ROUND_RISE = 3, ROUND_HERO = { character: 'wanderer', level: 1 };   // (measured: TUNING.md, The round)
 const ROUND_DONE_ACTS = SLOT_ACTS.concat(['dodge', 'potion', 'interact']);   // the presses dropped once this copy is done (those that act in the world)
@@ -34,19 +35,21 @@ const HUB_TEST = new Set((qs.get('hubtest') || '').split(',').filter(Boolean)), 
 const HUB_WAIT = HUB.active;   // the page opened in a session: it waits in the hub scene for the welcome
 /** ?hubtest=round&seed=S: a round played offline (E.Hub's local round: the welcome at once, the start .5 s after ready,
  *  the limit the hub would give, 1.5 x hub:session-minutes); ?moment=ID[&seed=S][&limit=L]: one moment offline, in
- *  moments mode (its seconds &limit, else its hub:moment tag's, else 30; seed 1 unless named); else null. 00-core.js's
+ *  moments mode (its seconds &limit, else its hub:moment tag's, else 30; seed 1 unless named); else null. With card in
+ *  ?hubtest each opens with the game's own card (30 s on E.Hub's clock: 98-hub-card.js), and ?hubplayers=N gives it N
+ *  seats (1 to 4; 1, a shared world 2, unless named: the stand-ins ready on the card at 3, 5 and 7 s). 00-core.js's
  *  join calls it before this file's consts are set (REG is not there yet either): it reads only qs and the head */
 function hubLocal() {
-  const mo = qs.get('moment');
+  const mo = qs.get('moment'), T = (qs.get('hubtest') || '').split(','), card = T.includes('card') ? 30 : 0, seats = n => clamp(+qs.get('hubplayers') | 0 || n, 1, 4);
   if (mo) {
     let lim = +qs.get('limit');
     if (!(lim > 0) && typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') for (const el of document.querySelectorAll('meta[name="hub:moment"]')) { const w = String(el.getAttribute('content') || '').trim().split(/\s+/); if (w[0] === mo) lim = +w[2]; }
-    return { seed: (+qs.get('seed') || 1) >>> 0, mode: 'moments', moment: mo, limit: lim > 0 ? lim : 30 };
+    return { seed: (+qs.get('seed') || 1) >>> 0, mode: 'moments', moment: mo, limit: lim > 0 ? lim : 30, card, players: seats(1) };
   }
-  const T = (qs.get('hubtest') || '').split(','); if (!T.includes('round')) return null;
+  if (!T.includes('round')) return null;
   const el = typeof document !== 'undefined' && document.querySelector ? document.querySelector('meta[name="hub:session-minutes"]') : null, mins = el ? +el.getAttribute('content') : 0;
-  if (T.includes('world')) return { seed: (+qs.get('seed') || 0) >>> 0, mode: 'shared-world', play: qs.get('hubplay') === 'versus' ? 'versus' : 'co-op', players: Math.max(1, Math.min(4, +qs.get('hubplayers') || 2)), limit: 900 };   // (a shared world's host with stand-in seats: 98-net.js)
-  return { seed: (+qs.get('seed') || 0) >>> 0, mode: 'parallel', limit: mins > 0 ? Math.min(900, mins * 90) : 300 };
+  if (T.includes('world')) return { seed: (+qs.get('seed') || 0) >>> 0, mode: 'shared-world', play: qs.get('hubplay') === 'versus' ? 'versus' : 'co-op', players: seats(2), limit: 900, card };   // (a shared world's host with stand-in seats: 98-net.js)
+  return { seed: (+qs.get('seed') || 0) >>> 0, mode: 'parallel', limit: mins > 0 ? Math.min(900, mins * 90) : 300, card, players: seats(1) };
 }
 /** fn() with the round's own numbers: Math.random is HUB.rng('build:' + label) and the combat rolls (rnd) start again
  *  from HUB.seedOf('rnd:' + label) while it runs (Math.random put back after), so every copy builds the same start
@@ -108,7 +111,7 @@ function hubLevel(S0, name = null) {
       if (ED.round.moment) S0.enter(o);   // (a moment's depth is built from its own seed: 91-attract.js SCN_seeded)
       else hubSeeded(name || 'depth:' + (o.depth || 1), () => S0.enter(o));
       if (!ED.round.moment && !ED.net) hubLook(ED.hero);   // (a moment looks at its stand, 91-attract.js; a shared world's copy at its own hero, 98-net.js netEnter)
-      if (o.round && (HUB.phase === 'card' || HUB.phase === 'joining')) A.stopMusic(0);   // (the hub's card is quiet: the song comes with the 3-2-1)
+      if (o.round && (HUB.phase === 'card' || HUB.phase === 'joining')) A.stopMusic(0);   // (the card's song is the title's, 98-hub-card.js, and a moment's cue is quiet: the depth's song comes with the 3-2-1)
     },
     update(dt) {
       if (!ED.round) return S0.update(dt);

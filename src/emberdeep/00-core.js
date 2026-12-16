@@ -58,8 +58,9 @@ const game = new E.Game(Object.assign({ canvas, menu: false, corner: false, full
 /* the 52in1 round (98-hub.js; engine/modules/hub.js, E.Hub): joined at load, before the boot, so the hello leaves at once and
    the hub's input lock (before GO, after the end) runs ahead of every 'input' hook below; after this copy's result 98-hub.js
    drops only the presses that act in the world (no lockAfterResult: the sound, the camera and a panel's Esc stay); outside a
-   session HUB does nothing (HUB.active false) */
-const HUB = E.Hub.join({ game, score: () => hubScore(), final: why => hubFinal(why), state: b => ED.net ? netState(b) : hubFrame(b), world: b => NET.world(b), local: hubLocal() });   // (world, netState: a shared world's, 98-net.js)
+   session HUB does nothing (HUB.active false). card: the game's own card (98-hub-card.js: E.Hub answers Enter, Cross, T
+   and Triangle; the hello says so, and the hub's card steps aside at ready()) */
+const HUB = E.Hub.join({ game, card: true, moreKeys: ['KeyT'], score: () => hubScore(), final: why => hubFinal(why), state: b => ED.net ? netState(b) : hubFrame(b), world: b => NET.world(b), local: hubLocal() });   // (world, netState: a shared world's, 98-net.js)
 const P = game.particles, L = game.lights, A = game.audio;
 P.textUnder = true;   // (a damage number, LEVEL 7 over the hero: under the HUD and the windows, never over an open one)
 L.enabled = true; L.ambient = .14;

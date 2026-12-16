@@ -4792,3 +4792,65 @@ An entry:
 - **Why:** one line in `answer()` covers the keys and every game's taps alike.
 - **Answered:** the Part K design (section 2.2, graft 6); reversible
 - **Landed in:** v0.164.0 (K-1)
+
+## D237 · 2026-12-16 · Emberdeep's own card: over the gated place, from the first card event until start
+
+- **Principle:** the protocol ("the game's screen is the card until `start`"; "the card is on screen from its first `card`
+  event"); principle 2 (one way to do a thing: the hub's card steps aside for the game's)
+- **Call:** Emberdeep joins with `card: true` (the hello says so, and 52in1's harness then checks "its own card: Enter
+  answers Ready"). From its first card event until `start` (or the round's end) `98-hub-card.js` draws the card over the
+  place the round begins in (depth 1, a moment's), held and dimmed: EMBERDEEP and the round's kind, the seats lined up as
+  their heroes (each outlined in its seat's colour on a rune circle of it, the hub's name over it, ▼ YOU over this
+  player's, READY or … under it, a seat gone kneeling in grey), how to win, this player's controls for the device in use,
+  the time left over a draining bar (paused, starting, who asked), READY and MORE TIME. In a shared world each seat's hero
+  is the one its player will play (98-net.js builds every player's on every copy), at one scale, and the goal and what the
+  use key does are its play's lines (`net.goal.<play>`, `net.howto.<play>`); in a round of moments the first moment's goal
+  stands under the round's. The HUD, the level card, the notices and the touch buttons hide with `UI.hideHud` from the
+  ready (so no HUD flashes in the quarter second before the first card event), for a second at most when no card event
+  comes, counted from the first frame drawn, since a moment is set up after its depth is built (`HUB_K_HOLD`: a moment
+  after the first, which has the hub's cue and no card; an older hub that sends none and keeps its own card over the game;
+  a local round without a card holds none), so such a round plays as before once it is past; they are put back at start or
+  at the end. Its numbers come from `HUB.rng('card')` and `HUB.rng('card:body:' + id)`, never `Math.random`, and it adds
+  no particle; its bodies are in no list of `ED`'s and nothing is saved. Only a round's first moment has a card: the hub
+  sends no card event after it, so the card never comes up there. A server's copy shows none.
+- **Why:** the protocol asks the game to introduce itself; the place held behind the card is the round about to start.
+- **Answered:** the Part K design (sections 3.2 to 3.6, risk 7); reversible
+- **Landed in:** v0.165.0 (K-2)
+
+## D238 · 2026-12-16 · More time is T; keys and pads are E.Hub's, taps are the game's
+
+- **Principle:** the protocol (Ready: Enter, Cross or a tap; More time: Triangle, a key the card names, or a tap; a second
+  More takes it back), and one path a press
+- **Call:** the card names T for More time (`moreKeys: ['KeyT']`, as 52in1's own example card does; in a round T opens no
+  portal, and E.Hub's lock takes it); E.Hub answers Enter, NumpadEnter, Cross, T and Triangle as edges of the held keys.
+  A tap or a left click on READY or MORE TIME is Emberdeep's (`HUB.answer`), heard on the canvas itself (E.Hub's lock
+  takes the engine's click): it counts when its press came while the card was up, lifted on the same button, never
+  12 CSS px from where it landed (a press whose lift never comes, the page's focus gone, is let go, and the same
+  pointer down again starts afresh). READY when ready does nothing; MORE TIME after it asks, which takes ready back;
+  neither once the card says it is starting (both drawn off: the hub takes no answer then).
+- **Why:** a key or a pad has one path and a tap the other, so no press answers twice (two `more` would cancel out).
+- **Answered:** the Part K design (sections 3.4 and 3.5); reversible
+- **Landed in:** v0.165.0 (K-2)
+
+## D239 · 2026-12-16 · The wheel and the pinch are held while the card is up
+
+- **Principle:** the protocol ("nothing done on the card changes the round")
+- **Call:** `90-scenes.js`'s wheel listener and its pinch hook return while `hubCardHeld()` (the card up, or its hold
+  from the ready until the first card event). Both bypass E.Hub's lock (the wheel is a DOM listener; `consumeAll` leaves
+  the pinch), and both step the zoom and save `OPT.zoom`.
+- **Why:** a player scrolling or pinching on the card would start the round at another zoom, and change the page's
+  settings.
+- **Answered:** the Part K design (section 3.6); reversible
+- **Landed in:** v0.165.0 (K-2)
+
+## D240 · 2026-12-16 · Test flags: card in ?hubtest=, and ?hubplayers=N for every local round
+
+- **Principle:** process (extends D158's and D169's test flags in the shipped page)
+- **Call:** `card` in `?hubtest=` opens a local round with a 30 s card (D235: the stand-ins ready at 3, 5 and 7 s):
+  `?hubtest=round,card` the race, `?moment=ID&hubtest=card` a moment, `?hubtest=round,world,card` a shared world;
+  `?hubplayers=N` (1 to 4) gives any of them N seats, as it gave a shared world's host. All are read from the address in
+  `hubLocal()`, which runs at the join.
+- **Why:** the card can be looked at, filmed (`filmstrip --seed`) and read in the three test languages offline, in every
+  kind of round.
+- **Answered:** the Part K design (sections 3.1 and 3.7); reversible
+- **Landed in:** v0.165.0 (K-2)

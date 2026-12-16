@@ -198,17 +198,22 @@ function titleMenu(n) {
 /** the title's two lines of controls, for the device in use: the thumbs on touch, the stick and the buttons on a
  *  controller (glyphs), the keys and the mouse on a keyboard (every key from the engine's labels, as bound now). Each
  *  group a line (title.legend.*) in capitals, its {key:action} tags then filled with the labels as the legend shows them
- *  (the short form for a long name), {keys} with the skill slots' */
-function legendLines() {
-  const dev = ctlDevice(), K = a => { const l = keyLabel(a, false, dev); return l.length > 6 ? keyLabel(a, true, dev) : l; }, alt = CONTROL.handed === 'left';   // (Space, but LMB and ↑ for the long names)
+ *  (the short form for a long name), {keys} with the skill slots'. o: { round: a 52in1 round's (no portal and no menu,
+ *  as its touch bar has none: 61-controls.js), touch: whether the touch buttons are on (in place of TOUCH.el: the card
+ *  hides them, 98-hub-card.js), use: a line for what the use key does there, in the place of its plain name (on touch
+ *  after the buttons) }; with none, the title's */
+function legendLines(o = {}) {
+  const dev = ctlDevice(), thumbs = dev === 'touch' || ((o.touch === undefined ? !!TOUCH.el : !!o.touch) && dev !== 'gamepad' && UI.keyT < 0);   // touch buttons showing (and no key pressed yet): the thumbs, not the keys
+  const K = a => { if (thumbs) return touchName(a); const l = keyLabel(a, false, dev); return l.length > 6 ? keyLabel(a, true, dev) : l; }, alt = CONTROL.handed === 'left';   // (Space, but LMB and ↑ for the long names)
   const slots = SLOT_ACTS.map(a => K(a)).join(' '), G = (id, v) => ISO_RUN(CAPS(TX(id, v)).replace(/\{key:(\w+)\}/g, (t, a) => ISO(K(a))).replace(/\{keys\}/g, () => ISO(slots)));   // (each label isolated in a right-to-left language: ISO)
-  return dev === 'touch' || (TOUCH.el && dev !== 'gamepad' && UI.keyT < 0) ? [   // touch buttons showing (and no key pressed yet): the thumbs, not the keys
+  const keep = id => !o.round || (id !== 'title.legend.portal' && id !== 'title.legend.menu'), use = o.use || 'title.legend.use';
+  return thumbs ? [
     G(alt ? 'title.legend.drag_right' : 'title.legend.drag_left') + '  •  ' + G(alt ? 'title.legend.buttons_left' : 'title.legend.buttons_right'),
-    G('title.legend.buttons_top', { buttons: ['pause', 'bag', 'map', 'portal'].map(touchName).join('  ') })]   // (the touch buttons' own names)
+    G('title.legend.buttons_top', { buttons: ['pause', 'bag', 'map', 'portal'].filter(a => !o.round || (a !== 'pause' && a !== 'portal')).map(touchName).join('  ') }) + (o.use ? '  •  ' + G(o.use) : '')]   // (the touch buttons' own names)
     : dev === 'gamepad' ? [['title.legend.left_stick', 'title.legend.right_stick', 'title.legend.slots', 'title.legend.dodge', 'title.legend.potion'].map(id => G(id)).join('  •  '),
-      ['title.legend.use', 'title.legend.portal', 'title.legend.bag', 'title.legend.map', 'title.legend.loot', 'title.legend.menu'].map(id => G(id)).join('  •  ')]
+      [use, 'title.legend.portal', 'title.legend.bag', 'title.legend.map', 'title.legend.loot', 'title.legend.menu'].filter(keep).map(id => G(id)).join('  •  ')]
     : [['title.legend.move', 'title.legend.mouse_aims', 'title.legend.slots', 'title.legend.dodge', 'title.legend.potion'].map(id => G(id)).join('  '),
-      ['title.legend.use', 'title.legend.portal', 'title.legend.bag', 'title.legend.skills', 'title.legend.passives', 'title.legend.view', 'title.legend.menu'].map(id => G(id)).join('  ')];
+      [use, 'title.legend.portal', 'title.legend.bag', 'title.legend.skills', 'title.legend.passives', 'title.legend.view', 'title.legend.menu'].filter(keep).map(id => G(id)).join('  ')];
 }
 /** the legend as drawn: [its rows, their step, the band's height]. The two lines in the tiny font (on a TV the normal
  *  one), each wrapped to the screen where it is too wide (a pad's first line is wider than a 4K TV's 405 game pixels; a
@@ -571,7 +576,7 @@ game.input.pinches = true;   // two fingers pinch Emberdeep's own zoom steps (an
 const PINCH = { k: 1 };
 game.hook('input', () => {
   const inp = game.input, z = inp.zoom();
-  if (UI.modal) { PINCH.k = 1; return; }
+  if (UI.modal || hubCardHeld()) { PINCH.k = 1; return; }   // (a 52in1 round's own card, and its hold before it, holds the camera's keys and the pinch: 98-hub-card.js)
   if (inp.pressed('camView')) { chooseView(VIEW_IDS[(VIEW_IDS.indexOf(game.baseView.id) + 1) % VIEW_IDS.length]); game.note(CAPS(TX('scene.cam.view', { view: game.view.label }))); }
   else if (inp.pressed('camOut')) zoomStep(-1);
   else if (inp.pressed('camIn')) zoomStep(1);
@@ -583,6 +588,6 @@ game.hook('input', () => {
   if (z !== 1 && ['town', 'level', 'proving'].includes(ED.mode)) { PINCH.k *= z; if (PINCH.k > 1.15 || PINCH.k < .87) { zoomStep(PINCH.k > 1 ? 1 : -1); PINCH.k = 1; } }
 });
 let wheelT = 0;
-canvas.addEventListener('wheel', e => { if (UI.modal || ED.mode === 'gallery') return;   // (the Gallery's wheel steps its reel)
+canvas.addEventListener('wheel', e => { if (UI.modal || ED.mode === 'gallery' || hubCardHeld()) return;   // (the Gallery's wheel steps its reel; a round's own card, and its hold, hold it)
   const t = performance.now(); if (t - wheelT > 120) { wheelT = t; zoomStep(e.deltaY < 0 ? 1 : -1); } }, { passive: true });
 BUS.on('heroDie', () => {});

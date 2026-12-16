@@ -5,6 +5,21 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.165.0 (2026-12-16)
+
+- **Emberdeep**: its own card before a 52in1 round: the players lined up as their heroes, each in his seat's colour on a rune circle, his
+  name over him, READY under him once he is, over the place the round begins in, dimmed, embers rising. It says how to win, this
+  player's controls for the device in use and the seconds left; READY is Enter, Cross or a tap, MORE TIME is T, Triangle or a tap. The
+  heroes look round and tap a foot, cheer as they ready, and sit while you ask for more time. Online co-op lines up the Wanderer,
+  Codex and Dan as their players will play them, versus four Wanderers; a round of moments says what the first one asks. Nothing on it changes the
+  round (`src/emberdeep/98-hub-card.js`; DESIGN.md, Sessions (52in1); D237 to D239).
+- **Tools**: `tools/ed-hub-test.mjs` 11, the card (`--card` alone): keys, pads and taps answer once each, nothing pressed on it moves the round,
+  no `Math.random` and no particle, one card a round of moments, every seat its player's hero in co-op, none on a server;
+  `--card-shots` writes it at 1 to 4 seats on a laptop, a TV and three phones, in the race, a moment, co-op and versus, in en-XA, zh-XC and ar-XB.
+  `tools/hub-test.mjs` checks every player's copy drew its card; `tools/ed-lang-test.mjs` reads the race's and co-op's in the three test
+  languages, at 667 x 375 too. Test flags: `card` in `?hubtest=`, with `?moment=ID` and `world` too, and `?hubplayers=N` for each (D240).
+- **Docs**: DESIGN.md (Sessions: the card, its guards, the test flags; Words: `98-hub-card` lineup); D237 to D240; the plan's Part K.
+
 ## 0.164.0 (2026-12-16)
 
 - **Engine**: `E.Hub`: a local round can open with a card, `join({ card: true, local: { card: seconds } })`, played as 52in1's harness plays

@@ -5,7 +5,10 @@
 // but the developer's Tools and Tuning; Controls' three), the character menu, Emberhold (arriving, its notices, a word with
 // Pip, Cobb's, Harrow's and Seren's shops, the stash, the waystone), depths 1, 3 and 5 (each level card; the Cinder King
 // woken), the HUD with a level-up's notices, the bag and its legendary's tooltip (a finger's tap on a phone), the skills
-// (and its page scrolled to its end), the passive tree, the pause menu, the death panel and the gallery (its skills, bosses and objects reels). Each screen is saved
+// (and its page scrolled to its end), the passive tree, the pause menu, the death panel, the gallery (its skills, bosses and objects reels), and last the
+// card before a 52in1 round (a local round of four, ?hubtest=round,card&hubplayers=4: the seats' names are the hub's, no lines;
+// nothing of it run under its buttons) and a shared world's (its own goal and controls), the two alone again on a small phone
+// on its side (667 x 375 at 3x, touch). Each screen is saved
 // as check-output/ed-lang/<lang>/<size>-<screen>.png, and what it found in check-output/ed-lang/report.json.
 // It reads what each screen shows: every text the game draws in a frame (E.font.text and E.font.title: where it lands,
 // the panel it is drawn in, the E.ui.box under it, the overlay pass or the world's; the rows E.font.wrap gives the game;
@@ -36,7 +39,7 @@
 //          then draws from the left do not); every open HTML window rtl and every text in the HTML running right to left;
 //          no number or key turned round (a sign before its number, a count over a count, isolated keys side by side)
 // At the end the distinct problems: one a text and a check, with the screens it showed on (the HUD's show on most).
-// Usage: node tools/ed-lang-test.mjs [page.html] [--lang en-XA,zh-XC] [--size desktop,upright,side] [--screens title,bag]
+// Usage: node tools/ed-lang-test.mjs [page.html] [--lang en-XA,zh-XC] [--size desktop,upright,side,side-small] [--screens title,bag]
 //        [--out check-output/ed-lang] [--dump]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). --screens
 //        reads those (the screens they stand on are walked); --dump writes what each screen drew beside its screenshot
 //        (<screen>.json: the texts, boxes, rows, runs and HTML read). About four minutes for the nine.
@@ -56,8 +59,10 @@ const LANGS = opt('lang', 'en-XA,zh-XC,ar-XB').split(','), OUT = resolve(opt('ou
 const SIZES = {
   desktop: { viewport: { width: 1280, height: 720 } },
   upright: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
-  side: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
+  side: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+  'side-small': { viewport: { width: 667, height: 375 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
 };
+const SIZE_ONLY = { 'side-small': ['card', 'card-coop'] };   // (a size for those screens alone: the card's tightest fit)
 const SIZE_IDS = opt('size', Object.keys(SIZES).join(',')).split(','), DUMP = args.includes('--dump');
 if (!existsSync(resolve(file))) { console.error(`no ${file}: run node tools/build.mjs first`); process.exit(2); }
 
@@ -212,10 +217,10 @@ function instrument() {
     // the touch buttons over the canvas, in the canvas's pixels (the game's screen: clientToScreen, less its inset)
     const sc = E.current && E.current.screen, toG = (cx, cy) => { const p = sc.clientToScreen(cx, cy); return [p[0] - sc.ix, p[1] - sc.iy]; };
     const touch = sc ? [...document.querySelectorAll('.ed-touch button')].filter(vis).map(el => { const r = el.getBoundingClientRect(), [x0, y0] = toG(r.left, r.top), [x1, y1] = toG(r.right, r.bottom); return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, s: el.textContent.trim() }; }).filter(r => r.w > 0 && r.h > 0) : [];
-    const G = E.current, UI = window.__ed && window.__ed.UI, cd = UI && UI.card && UI.cardT > 0 && !UI.modal && UI.card.mech ? { title: UI.card.title, rows: (UI.card._rows || []).length } : null;   // (a level card up with a rule to show)
+    const G = E.current, UI = window.__ed && window.__ed.UI, cd = UI && UI.card && UI.cardT > 0 && !UI.modal && !UI.hideHud && UI.card.mech ? { title: UI.card.title, rows: (UI.card._rows || []).length } : null;   // (a level card up with a rule to show: it hides with the HUD, under a 52in1 round's own card too)
     // (what takes a press in the last frame drawn: a button, a cell, a finger's pop-up)
     const ctl = UI && UI.hot ? UI.hot.filter(r => r.click || r.drag || r.rclick).map(r => ({ x: r.x, y: r.y, w: r.w, h: r.h })) : [];
-    return Object.assign(rec, { dom, dialogs, missing, card: cd, touch, ctl, frames: L.frame, W: G.W, H: G.H, lang: E.lang.code, dir: E.lang.dir, htmlLang: document.documentElement.lang, scene: G.sceneName, errors: G.errors.map(e => (e.where || '') + ': ' + e.message), shapes: Object.keys(E.SHAPES) });
+    return Object.assign(rec, { dom, dialogs, missing, card: cd, touch, ctl, frames: L.frame, W: G.W, H: G.H, lang: E.lang.code, dir: E.lang.dir, htmlLang: document.documentElement.lang, scene: G.sceneName, errors: G.errors.map(e => (e.where || '') + ': ' + e.message), shapes: Object.keys(E.SHAPES), seats: window.__ed && window.__ed.hub && window.__ed.hub.card ? window.__ed.hub.card().seats.map(q => String(q.name)) : [], cardFit: window.__ed && window.__ed.hub && window.__ed.hub.card && window.__ed.hub.card().up ? window.__ed.hub.card().layout : null });
   };
 }
 
@@ -267,6 +272,7 @@ function problems(rec, lang, screen) {
   // covered, its texts not read (a canvas of the window's own, the character's preview, is)
   const drawn = rec.texts.filter(T => T.s.trim() && !(rec.dialogs.length && T.main)), texts = drawn.filter(T => !T.hidden);   // (hidden: scrolled out of its window)
   const objects = screen === 'gallery-objects' ? new Set(rec.shapes.map(s => s.toLowerCase())) : null;
+  const exempt = screen.startsWith('card') ? new Set((rec.seats || []).map(s => s.toLowerCase())) : objects;   // (the card's seats: the hub's names, drawn as text, no lines)
   add('page or game errors', rec.errors.concat(rec.pageErrors || []));
   if (rec.lang !== lang) add('the wrong language', [`the page is in ${rec.lang}, not ${lang}`]);
   // every language: blanks and tags filled, no id in a line's place
@@ -346,10 +352,11 @@ function problems(rec, lang, screen) {
   }).filter(Boolean));
   // a level card up with its rule but no row of it (the dark band empty)
   if (rec.card && !rec.card.rows) add('a level card without its rule (an empty band)', [short(String(rec.card.title || ''))]);
+  if (screen.startsWith('card') && (!rec.cardFit || rec.cardFit.over > 0)) add('the round\'s card run under its buttons (or not laid out)', [JSON.stringify(rec.cardFit)]);
   add('cut off at the side of its HTML box' + room, rec.dom.filter(d => d.cut).map(d => `${short(d.s)} in ${d.where}`));
   if (lang === 'en-XA') {
     // (the Objects reel's description is the asset store's own, in English: dev.gallery.object, developer text)
-    add('drawn, not a line (no brackets)', texts.filter(T => !(objects && T.s.includes('r.shape(')) && plainWords(T.s, objects).length).map(T => `${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''}`));
+    add('drawn, not a line (no brackets)', texts.filter(T => !(objects && T.s.includes('r.shape(')) && plainWords(T.s, exempt).length).map(T => `${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''}`));
     add('in the HTML, not a line (no brackets)', rec.dom.filter(d => !d.own && !(d.sys && DIAG.test(d.s)) && plainWords(d.s).length).map(d => `${short(d.s)} in ${d.where}`));
     const BR = brackets(drawn);
     add('a \'[\' whose \']\' is never drawn (a line cut short, or a box\'s rows dropped)', BR.open.map(short));
@@ -434,6 +441,12 @@ const BAG = () => {
   Object.assign(window.__edLoot.ui, { tab: 'bag', gear: false, statPage: 0, pick: null, pickAt: null });
 };
 const SETTINGS = ['graphics', 'sound', 'interface', 'controls', 'difficulty', 'help'];
+async function cardUp(page, test) {
+  const lang = new URL(page.url()).searchParams.get('lang') || 'en';
+  await page.goto(URL0 + '?lang=' + lang + '&hubtest=' + test + '&hubplayers=4&seed=1');
+  await page.waitForFunction(() => { const b = document.getElementById('e3-boot'); return window.__LT && window.__ed && window.__ed.hub && (!b || b.hidden || getComputedStyle(b).display === 'none' || b.classList.contains('out')) && window.__ed.hub.card().up; }, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__ed.hub.card().ready.includes(1), null, { timeout: 10000 }); await page.waitForTimeout(1300);
+}
 const SCREENS = [
   ['title', async page => { await scene(page, 'title'); await advance(page, .3); }],
   ['language', open('languages')],
@@ -479,7 +492,11 @@ const SCREENS = [
   ['death', async page => { await ev(page, () => { const e = window.__ed, h = e.ED.hero; h.inv = 0; h.ghost = false; e.dealDamage(h, { amount: 1e9, var: 0, el: 'fire', src: e.ED.boss || null }); for (let k = 0; k < 60 && !e.UI.isOpen('death'); k++) e.game.advance(.25); }); await advance(page, .5); await page.waitForTimeout(100); }],   // (the fall plays in slow motion: the panel waits for it)
   ['gallery', async page => { await closeAll(page); await ev(page, () => window.__ed.game.go('gallery')); await scene(page, 'gallery'); await advance(page, .6); }],
   ['gallery-bosses', async page => { await ev(page, () => { window.__ed.galOpen('bosses'); window.__ed.galReset(); }); await advance(page, .4); }],
-  ['gallery-objects', async page => { await ev(page, () => { window.__ed.galOpen('objects'); window.__ed.galReset(); }); await advance(page, .4); }]
+  ['gallery-objects', async page => { await ev(page, () => { window.__ed.galOpen('objects'); window.__ed.galReset(); }); await advance(page, .4); }],
+  // a 52in1 round's own card (98-hub-card.js), last: the page again as a local round of four with its card (the init script
+  // puts __LT back), its card up, seat 1 ready and done cheering; then a shared world's, co-op
+  ['card', page => cardUp(page, 'round,card')],
+  ['card-coop', page => cardUp(page, 'round,world,card')]
 ];
 
 // (what a screen stands on besides the scenes: the bag's items and the hero's level, the skills panel open, Pip's box
@@ -500,7 +517,9 @@ for (const lang of LANGS) {
     await page.goto(URL0 + '?lang=' + lang);
     await page.waitForFunction(() => window.__ed && window.__ed.game && window.__LT, null, { timeout: 60000 });
     // the boot screen (the engine's, section 10c: Emberdeep's lines, the system's checks) as it shows, then gone
-    if (!ONLY || ONLY.includes('boot')) {
+    const only = SIZE_ONLY[sid] ? (ONLY || SCREENS.map(q => q[0])).filter(q => SIZE_ONLY[sid].includes(q)) : ONLY;
+    if (SIZE_ONLY[sid] && !only.length) { await ctx.close(); continue; }
+    if (!SIZE_ONLY[sid] && (!ONLY || ONLY.includes('boot'))) {
       const shot = join(OUT, lang, `${sid}-boot.png`), rel = relative(root, shot);
       const rec = await ev(page, () => { window.__LT.begin(); return window.__LT.end({ boot: true }); }); rec.pageErrors = pageErrors.splice(0);
       await page.screenshot({ path: shot });
@@ -510,6 +529,7 @@ for (const lang of LANGS) {
     await page.evaluate(() => Promise.race([window.__ed.game.booted, new Promise(r => setTimeout(r, 30000))]));
     await page.waitForFunction(() => { const b = document.getElementById('e3-boot'); return !b || b.hidden || getComputedStyle(b).display === 'none' || b.classList.contains('out'); }, null, { timeout: 30000 }).catch(() => {});
     for (const [name, go, o = {}] of SCREENS) {
+      if (SIZE_ONLY[sid] && !only.includes(name)) continue;   // (the card goes to its own page: it stands on no other screen)
       if (ONLY && !ONLY.includes(name) && !['title', 'town-arrival', 'depth-1', 'depth-5', 'gallery'].includes(name) && !ONLY.some(q => (DEPS[q] || []).includes(name))) continue;   // (the screens a chosen one stands on are walked through)
       const shot = join(OUT, lang, `${sid}-${name}.png`), rel = relative(root, shot);
       try {
@@ -520,7 +540,7 @@ for (const lang of LANGS) {
         const rec = await ev(page, () => window.__LT.end());
         rec.pageErrors = pageErrors.splice(0);
         await page.screenshot({ path: shot });
-        if (ONLY && !ONLY.includes(name)) continue;
+        if (only && !only.includes(name)) continue;
         const P = problems(rec, lang, name);
         results.push({ lang, size: sid, screen: name, shot: rel, problems: P, texts: rec.texts.length, dom: rec.dom.length });
         if (DUMP) writeFileSync(shot.replace(/\.png$/, '.json'), JSON.stringify({ texts: rec.texts, boxes: rec.boxes, rects: rec.rects, touch: rec.touch, wraps: rec.wraps, fills: rec.fills.slice(0, 400), dom: rec.dom, dialogs: rec.dialogs, missing: rec.missing }, null, 1));

@@ -653,6 +653,7 @@ const TOUCH = { el: null, key: "" };
 function syncTouchControls(force = false) {
 	const show =
 		!UI_bare() &&   // (?noui in a scene: only the picture)
+		!hubCardHeld() &&   // (a 52in1 round's own card, and its hold before it: its buttons are on the canvas, 98-hub-card.js)
 		!UI.top()?.dom &&
 		(CONTROL.touch === "on" ||
 			(CONTROL.touch === "auto" &&
