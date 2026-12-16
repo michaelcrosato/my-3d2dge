@@ -510,6 +510,18 @@ const PROVE = { wave: 0, next: 0 };
 const PROVE_CORE = ['husk', 'skeleton', 'knight', 'slime', 'wisp'];
 /** every other monster that can come in a pack, easiest first (their minDepth), for the Proving Grounds' widening waves */
 function proveExtras() { return Object.keys(REG.archetypes).filter(id => { const A0 = REG.archetypes[id], t = A0.tags || []; return !PROVE_CORE.includes(id) && !A0.bossBody && !A0.noPack && !t.includes('boss') && !t.includes('object') && (A0.minDepth || 1) < 900; }).sort((a, b) => (REG.archetypes[a].minDepth || 1) - (REG.archetypes[b].minDepth || 1)); }
+/** wave w of them (1 the first): n monsters, of which kinds, the newcomer among them, and whether a composed boss comes too: the horde grows and
+ *  widens, the stress test's five, then one more kind of monster each wave (the whole bestiary by wave ~17), a boss every tenth */
+function proveWave(w) {
+  const extras = proveExtras();
+  return { n: Math.round((12 + w * 10) * DIFF.density * (PTY.vs ? TUNE.vsWaves : 1)), boss: w % 10 === 0, kinds: PROVE_CORE.concat(extras.slice(0, Math.max(0, w - 2))), fresh: w > 2 && w - 2 <= extras.length ? extras[w - 3] : null };
+}
+/** what is said as wave w comes */
+function proveSays(w, W = proveWave(w)) {
+  notify(CAPS(TX('scene.wave', { wave: NUM(w) }) + ' • ' + TX('scene.wave.monsters', { count: W.n }) + (W.boss ? ' • ' + TX('scene.wave.boss') : W.fresh ? ' • ' + TX('scene.wave.new', { name: REG.archetypes[W.fresh].name || W.fresh }) : '')), '#ff9a3a', 2.5);
+}
+/** the boss of wave w, composed and filed (once): its id, the same on every copy of a shared world */
+const proveBoss = w => composeBoss(100 + w, RNG(w * 97));
 const provingScene = {
   enter() {
     ED.mode = 'proving'; ED.depth = Math.max(1, Math.min(ED.hero.maxDepth, 20)); UI.closeAll(); BUS.clear('level');
@@ -534,18 +546,15 @@ const provingScene = {
     worldStep(dt); for (const q of ED.heroes) promptUse(q);
     const fell = PTY_down(); if (fell) { if (deathPanelDue(fell) && !UI.isOpen('death')) UI.open('death'); return; }   // (nobody stands: the last to fall)
     if (!ED.foes.length && (PROVE.next -= dt) <= 0) {
-      PROVE.wave++; PROVE.next = PTY.vs ? TUNE.vsGap : 2.5; const w = PROVE.wave, n = Math.round((12 + w * 10) * DIFF.density * (PTY.vs ? TUNE.vsWaves : 1)), boss = w % 10 === 0;
-      // the horde grows and widens: the stress test's five, then one more kind of monster each wave (the whole bestiary by
-      // wave ~17), a composed boss every tenth wave. Packs never land on top of the hero (a spot too close is re-rolled)
-      const extras = proveExtras(), kinds = PROVE_CORE.concat(extras.slice(0, Math.max(0, w - 2))), fresh = w > 2 && w - 2 <= extras.length ? extras[w - 3] : null;
-      notify(CAPS(TX('scene.wave', { wave: NUM(w) }) + ' • ' + TX('scene.wave.monsters', { count: n }) + (boss ? ' • ' + TX('scene.wave.boss') : fresh ? ' • ' + TX('scene.wave.new', { name: REG.archetypes[fresh].name || fresh }) : '')), '#ff9a3a', 2.5);
+      PROVE.wave++; PROVE.next = PTY.vs ? TUNE.vsGap : 2.5; const w = PROVE.wave, W = proveWave(w), { n, boss, kinds, fresh } = W; proveSays(w, W);
+      // (packs never land on top of the hero: a spot too close is re-rolled)
       const R = RNG(w * 31); let packs = 0, tries = 0;
       while (packs < Math.ceil(n / 8) && tries++ < 80) {
         const [x, y] = randomFloor(ED.L, R, {}); if (ED.heroes.some(q => Math.hypot(x - q.x, y - q.y) < 80)) continue;   // (from every hero)
         const newest = fresh && packs === 0 ? fresh : R.pick(kinds);   // the newcomer always gets a pack
         const pk = spawnPack(x, y, { pool: kinds, kind: newest, n: 8, elite: packs === 0 && w % 3 === 0 ? 2 : packs % 4 === 1 ? 1 : 0, rng: R }); for (const m of pk) m.ai.aware = true; packs++;
       }
-      if (boss) for (let k = 0; k < 40; k++) { const [x, y] = randomFloor(ED.L, R, {}); if (ED.heroes.some(q => Math.hypot(x - q.x, y - q.y) < 140)) continue; const m = spawnBoss(composeBoss(100 + w, RNG(w * 97)), x, y, { level: ED.depth }); if (m) { ED.boss = m; wakeBoss(m); } break; }
+      if (boss) for (let k = 0; k < 40; k++) { const [x, y] = randomFloor(ED.L, R, {}); if (ED.heroes.some(q => Math.hypot(x - q.x, y - q.y) < 140)) continue; const m = spawnBoss(proveBoss(w), x, y, { level: ED.depth }); if (m) { ED.boss = m; wakeBoss(m); } break; }
       playSong('deep2');   // (a fallen boss played its victory tune)
     }
     if (!PTY.vs && ED.heroes.some(q => { const K = heroKeys(q); return K && K.pressed('portal'); })) goTown();   // (any player's portal key: home; in versus nobody walks out on the others)
@@ -553,7 +562,7 @@ const provingScene = {
   draw(r) { worldDraw(r); if (!r.viewport) PROVE_line(r); }   // (a split draws it once, over every view: SPL_hud)
 };
 /** the wave, and how many of it are left, at the top (y). H hides it with the HUD, and so does ?noui; versus' panels stand over it */
-function PROVE_line(r, y = 4) { if (UI.hideHud || (PTY.vs && UI.modal)) return; r.overlay(g => E.font.text(g, CAPS(TX('scene.wave', { wave: NUM(PROVE.wave) }) + ' • ' + TX('scene.wave.left', { count: ED.foes.length })), r.W / 2, y, '#ff9a3a', { align: 'center', shadow: '#05040a', outline: false })); }
+function PROVE_line(r, y = 4) { if (UI.hideHud || (PTY.vs && (UI.modal || (y === 4 && VS_boss())))) return; r.overlay(g => E.font.text(g, CAPS(TX('scene.wave', { wave: NUM(PROVE.wave) }) + ' • ' + TX('scene.wave.left', { count: ED.foes.length })), r.W / 2, y, '#ff9a3a', { align: 'center', shadow: '#05040a', outline: false })); }
 
 /* ---------- the camera, the view, mute, hide HUD: fixed keys (INPUT camView, camIn...), a pinch, the wheel ---------- */
 const ZOOMS = [.75, 1, 1.25, 1.5, 2, 2.5];

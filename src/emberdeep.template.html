@@ -28,7 +28,10 @@
 <meta name="hub:session-goal-co-op" content="Descend together and slay the Cinder King">
 <meta name="hub:session-howto-co-op" content="WASD to move; mouse to aim; click or 1–4 for skills; E to raise a friend">
 <meta name="hub:session-minutes-co-op" content="7">
-<meta name="hub:multiplayer" content="parallel 1-4, ghost 2-4, moments 1-4, shared-world co-op 2-4, same-screen co-op 2-4, same-screen versus 2-4, split-screen co-op 2, split-screen versus 2">
+<meta name="hub:session-goal-versus" content="Knock out your rivals in the Proving Grounds">
+<meta name="hub:session-howto-versus" content="WASD to move; mouse to aim; click or 1–4 for skills; Space to dodge">
+<meta name="hub:session-minutes-versus" content="3">
+<meta name="hub:multiplayer" content="parallel 1-4, ghost 2-4, moments 1-4, shared-world co-op 2-4, shared-world versus 2-4, same-screen co-op 2-4, same-screen versus 2-4, split-screen co-op 2, split-screen versus 2">
 <meta name="hub:moment" content="powder-vaults destroy 30 Blow up 6 foes with the powder kegs">
 <meta name="hub:moment" content="sundered-bridges reach 30 Cross the broken bridges to the waystone">
 <meta name="hub:moment" content="molten-throne defeat 60 Defeat the Cinder King">
@@ -54,7 +57,8 @@
      short scenes a round, one hub:moment each (ID VERB SECONDS GOAL) in the order 91-reel.js defines them, each GOAL its
      line moment.<id>.goal word for word (src/emberdeep/91-reel.js; their card's goal and length their own: TUNING.md,
      Moments; D169), or as one world by 2 to 4, run by the host's copy (shared-world co-op: src/emberdeep/98-net.js; its card's
-     goal, controls and measured length its own: TUNING.md, A shared world; D222); same-screen co-op 2-4 is PLAY TOGETHER on
+     goal, controls and measured length its own: TUNING.md, A shared world; D222), or against each other there, in the Proving Grounds
+     (shared-world versus: every player's hero the same trial Wanderer, 87-versus.js; its card's lines its own too: D228); same-screen co-op 2-4 is PLAY TOGETHER on
      the title, outside a session (src/emberdeep/85-join.js, 86-party.js), and same-screen versus 2-4 its MODE row turned to
      versus, in the Proving Grounds (87-versus.js); split-screen co-op 2 and split-screen versus 2 are its VIEW row
      (88-split.js: three and four play split too, but a phone's frames are too dear past two views, TUNING.md, Together);

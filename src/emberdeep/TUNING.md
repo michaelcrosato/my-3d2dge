@@ -203,7 +203,7 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **Attackers per friend** (Together) | Advanced | 0.5× (0× to 3×) | How much the limit on monsters attacking at the same moment grows for each hero past the first (0.5 = half as many again with two heroes). |
 | **Shared experience** (Together) | Advanced | 1× (0× to 3×) | The share of a kill’s experience that each hero of a party gets, whoever made it (1 = all of it, for everyone). |
 | **Raising a friend** (Together) | Advanced | 1.5 s (0.2 s to 10 s) | Seconds you hold the use key beside a fallen friend to raise him. Letting go, or a hit on you, starts it over. |
-| **Dodge grace online** (Together) | Advanced | 0.12 s (0 s to 0.4 s) | In an online co-op round: how long a blow on another player’s hero waits for a roll he had already pressed (his press takes a moment to reach the host’s copy). |
+| **Dodge grace online** (Together) | Advanced | 0.12 s (0 s to 0.4 s) | In an online round, co-op or versus: how long a monster’s blow on another player’s hero waits for a roll he had already pressed (his press takes a moment to reach the host’s copy). A rival’s blow waits until that press has been heard; 0 turns both off. |
 | **Life when raised** (Together) | Advanced | 0.5× (0.05× to 1×) | Share of his maximum life a fallen friend gets up with. |
 | **Friend’s level behind** (Together) | Advanced | 2 (0 to 30) | A friend whose hero is more levels under yours than this as he joins is raised to that many under you, with gear to match (2 = level 18 beside your 20). 0 brings him level with you. |
 | **Hero level** (Versus) | Advanced | 20 (1 to 60) | Play together, Versus: the level of every player’s hero. Each is built for the match, the same every time; nobody’s own hero is used. |
@@ -360,9 +360,9 @@ unreliable messages lost), 60 frames a second.
 
 | Players | To the King's fall (the hub's clock) | The host sends | Frames (median, p99) | A client's monsters off the host's (p95, p99) | Its own hero (p99), but for the second after a blow |
 |---|---|---|---|---|---|
-| 2 | 5:27 (the median of seeds 1, 2, 3, 4, 7: 4:45 to 5:46) | 18 to 30 KB/s, 42 messages a second at most | 506 to 988, 1,195 characters | .5 px, 1.7 px | 15 px |
-| 3 | 4:48 (seed 7) | 25 to 33 KB/s, 43 | 746 to 1,030, 1,522 | 1.1 px, 3.2 px | 13 and 24 px |
-| 4 | 4:44 (seed 7) | 28 to 37 KB/s, 44 | 946 to 1,155, 1,557 | 1.7 px, 4.9 px | 13 to 44 px |
+| 2 | 5:36 (the median of seeds 1, 2, 3, 4, 7: 4:10 to 6:44) | 17 to 29 KB/s, 41 messages a second at most | 533 to 989, 1,199 characters | .5 px, 1.5 px | 20 px |
+| 3 | 4:25 (seed 7) | 25 to 31 KB/s, 43 | 843 to 1,027, 1,487 | 1.1 px, 3.1 px | 12 and 26 px |
+| 4 | 4:59 (seed 7) | 28 to 33 KB/s, 44 | 1,020 to 1,107, 1,688 | 1.4 px, 4.2 px | 11 to 18 px |
 
 A client sends 4.4 KB a second in 30 messages. The hub allows 320 KB and 60 messages a second. The head's
 `hub:session-minutes-co-op` is 7, the median at two players x 1.2 (people are slower than the autopilot), so the hub
@@ -372,6 +372,33 @@ stops a round at 10:30.
 had pressed before it fell comes first. Each press takes .2 s to reach the host on that network and the swing he saw is .3 s
 old, so the grace covers a press made as the blow showed, not one made after. At 0 the host's clock alone decides; past .2 s blows
 visibly land late.
+
+**Versus online** (`87-versus.js`' round and knobs, every hero the trial Wanderer; DESIGN.md, A shared world, Versus; D228 to D234).
+Measured the same way (`--play versus --measure --rounds 5 --seed 1`: seeds 1 to 5 at each number of players):
+
+| Players | A round (median; all five) | To the last life, on time | The host sends | Frames (median, p99) | Monsters off the host's (p95, p99) | Rivals off the host's (p95, p99) | Its own hero (p99): but for the second after a blow, with it |
+|---|---|---|---|---|---|---|---|
+| 2 | 2:20 (1:18 to 3:02) | 4, 1 | 20 to 22 KB/s, 39 messages a second (47 in the fullest) | 682 to 765, 1,081 characters | .3 to 1.1 px, .6 to 3.8 px | .8 px, 2 px | 11 to 16 px, 25 to 48 |
+| 3 | 2:53 (1:49 to 3:02) | 3, 2 | 26 to 27 KB/s, 42 (47) | 913 to 1,002, 1,116 | .5 to 1.4 px, 1.5 to 4.5 px | .8 px, 2.3 px | 13 to 35 px, 25 to 43 |
+| 4 | 2:23 (1:40 to 3:02) | 3, 2 | 30 to 31 KB/s, 44 (47) | 1,055 to 1,066, 1,154 | .9 to 2.5 px, 2.8 to 6.7 px | .8 px, 2.2 px | 11 to 41 px, 30 to 50 |
+
+The head's `hub:session-minutes-versus` is 3: the median at two x 1.2, which is versus' own clock (`vsTime`, three minutes of the
+world's time); so the hub stops a round at 4:30, long after that clock has.
+
+How even it is (`--play versus --fair 8`: two heroes alike, 150 ± 50 ms between them, 5% lost; the autopilot rolls from a rival's wind-up a quarter
+second after it began, `--react .25`, as soon as a person could): in five sets of 24 rounds the host's own player won 12, 14, 9, 13 and 11, 59 of 120, and
+made 260 knock-outs to the other's 281 (the first four sets with .15 of the wait in `NET_MERCY`'s place, which is the same there). On a near connection (`--net 40,15,.01`) he has an edge: 32 of 48, knock-outs 120 to 93. An autopilot that rolls from a wind-up the
+moment it begins (`--react 0`) wins 9 of 12 as the host: he alone sees it in time. What the balance rests on:
+
+- `NET_MERCY` (98-net.js, .035 s). A blow on a player of another device waits until the host has heard him up to the moment it fell (about .2 s there, .05 s
+  near), and his mercy (`hurtInv`) runs from its landing. Were no blow let in before that mercy is over, he would be struck a third less
+  often than the host's hero: the host's player won 5 of 24. With a blow let in whenever the mercy would be over as it lands (0) he won 26 of 40, with .07 6 of 24.
+  Near, where the wait is short, .05 gave what .035 gives.
+- `NET_LEND` (98-net.js): what his copy may be ahead by as it says he began something: .05 s of a cooldown, .15 s of a roll's return, 14 ember, each owed
+  after. In the fifteen rounds above no cooldown was ever short, one roll in 250 was, by .14 s at most, and one skill in five was short of ember, by up to the
+  14: a swing through three monsters feeds 18 on his copy before the host says how many it struck there. One in 130 is still refused (his hero there
+  is held, or not through with the last).
+- How near his own hero is to the host's: what is left is how a roll or a lunge that a blow cut short ended on each copy. A shove is no part of it (D234).
 
 ## Clips
 

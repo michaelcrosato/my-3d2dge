@@ -66,7 +66,9 @@ function botDanger(h) {
     if (A0._bot === 'perfect' ? A0.u > .8 : A0._bot === 'early' ? A0.u > .45 : false) return { from: [m.x, m.y], kind: 'swing', perfect: A0._bot === 'perfect' };
   }
   for (const q of rivalsOf(h)) {   // (versus: a rival winding up in reach, decided once an action: rolled away from, or traded with)
-    const a = q.act, st = a && a.rig && a.rig.attack; if (!st || st.phase !== 'wind' || Math.hypot(q.x - h.x, q.y - h.y) > 34 + q.r) continue;
+    const a = q.act, st = a && a.rig && a.rig.attack; if (!st || st.phase !== 'wind') continue;
+    if (h.bot && h.bot.react) { if (a.botSaw === undefined) a.botSaw = game.time; if (game.time - a.botSaw < h.bot.react) continue; }   // (a person's eye: a test may give it so many seconds, tools/hub-sim.mjs --fair)
+    if (Math.hypot(q.x - h.x, q.y - h.y) > 34 + q.r) continue;
     if (a._bot === undefined) a._bot = Math.random() < (h.hp < h.maxHp * .5 ? .5 : .25); if (a._bot && st.u > .45) return { from: [q.x, q.y], kind: 'swing' };
   }
   if (ED.L && ED.L.map && ED.L.map.floorAt(h.x, h.y) === 'lava') return { from: [h.x, h.y], kind: 'ground', lava: true };

@@ -4675,3 +4675,94 @@ An entry:
   the town, the Proving Grounds, every clip and moment: the world and the random numbers hashed after each step).
 - **Answered:** a reversible call (a revert undoes it)
 - **Landed in:** v0.162.1
+
+## D228 · 2026-12-16 · J-3: versus online is the one-screen rules run by the host's copy, the others told
+
+- **Principle:** 7 (common ground); the Part J design (`docs/HANDOFF-52IN1-J.md`, section 3.11)
+- **Call:** as designed: every player's hero is the trial Wanderer, in the Proving Grounds, `87-versus.js`' rules on the host's copy
+  alone, and what a client draws (the clock, lives, knock-outs, who is back when, the table) written from the host's records and three
+  events (`ko`, `back`, `over`), so one code draws both games. The hub's 3-2-1 stands for versus' own. Settled here: a tenth
+  wave still brings its boss, since it is composed from the wave's number alone and a birth that carries the number is
+  enough; a hero on a client answers for a rival as a monster does (his blades and bolts find him, flash him and stop on him), and
+  deals him nothing.
+- **Why:** one line in a birth against a rule of its own for online waves.
+- **Answered:** the design; the rest this part's; reversible
+- **Landed in:** v0.163.0 (J-3)
+
+## D229 · 2026-12-16 · A rival's blow on a player of another device waits until the host has heard what he did before it fell
+
+- **Principle:** 7; the Part J design (3.8: a fixed grace of .12 s, for a monster's blow and a rival's alike), D225
+- **Call:** a monster's blow waits `TUNE.netGrace` as before. A rival's waits until the host has taken up a frame the player sent
+  after it fell (`NET_HEARD`, .3 s at most): about .05 s on a near connection and .2 s on the harness's poor one. A roll he had
+  pressed by then saves him, whatever his connection; else the blow lands, and his copy shows it as it is told. His mercy
+  after a blow begins at that landing, so the next blow may be struck while it still runs, if it will be over, but for .035 s (`NET_MERCY`), as
+  that blow lands.
+- **Why:** measured with `tools/hub-sim.mjs --fair`: two heroes alike, each the autopilot's, on the poor network (150 ± 50 ms, 5%
+  lost). With the wait alone the host's player won 5 rounds of 24: a blow in three on his rival came to nothing, since the
+  wait made every mercy longer by itself. With the next blow let in whenever the mercy would be over as it lands he won 26 of 40, .07 s
+  later than that 6 of 24, .035 s later 59 of 120 (knock-outs 260 to 281). On a near connection (40 ± 15 ms, 1% lost) he keeps an edge whatever
+  that number: 32 of 48, knock-outs 120 to 93. The autopilot rolled from a rival's wind-up only a quarter second after it began, as a person would; one that rolls at once
+  wins more as the host, the only one who sees it in time.
+- **Answered:** without an answer, flagged in the pull request; reversible
+- **Landed in:** v0.163.0 (J-3)
+
+## D230 · 2026-12-16 · What a player's copy is ahead by is lent him, not given (D223's margins)
+
+- **Principle:** 7; D223 ("versus should look at the margins again")
+- **Call:** when a copy says its hero began something the host's count has not quite allowed, the host lets him within .05 s of a cooldown (it
+  was .25), .15 s of a roll's return (.5) and 14 ember (6), and what was missing is owed: added to that cooldown, to the next roll's
+  return, taken from the ember as it comes. Nothing may have begun longer ago than the frame before the one that says so, and .05 s (it
+  was .2 s for any). In co-op too.
+- **Why:** measured over 24 rounds at versus: no cooldown was ever short, a roll by .14 s at most, and ember by up to 14 (a swing
+  through three monsters feeds 18 on his copy the moment it lands, and on the host's some had moved): with 6 one cast in thirty was refused,
+  so it played on his copy and nowhere else. As it was, the roll's margin was a gift: one who rolled half a second early each
+  time had twice the rolls. What is owed cannot add up to anything, so the ember's may be as wide as honest play needs.
+- **Answered:** without an answer, flagged in the pull request; reversible
+- **Landed in:** v0.163.0 (J-3)
+
+## D231 · 2026-12-16 · A player of another device strikes at his rivals where they are, not where he saw them
+
+- **Principle:** 7; the Part J design (its risk 4; "what J leaves for later": compensation beyond the grace)
+- **Call:** no lag compensation: the host weighs each blow with everyone where its world has them.
+- **Why:** built and measured (a client's blows weighed against his rivals as he saw them, half a second back, or half of
+  that): the autopilot's rounds came out the same, 16 and 17 of 24 for the host's player against 16 without it, and of the blows a client
+  showed to land 71 in a hundred reached his rival on the host's copy with it, 68 without. It would have struck the host's
+  player up to 70 px from where he stood. People move more than the autopilot in a brawl: if they find that a rival who
+  runs cannot be caught, this is the place to look again.
+- **Answered:** without an answer, flagged in the pull request; reversible
+- **Landed in:** v0.163.0 (J-3)
+
+## D232 · 2026-12-16 · In versus a player's kit is checked
+
+- **Principle:** 7; D225 (the host uses a player's kit without asking how he came by it)
+- **Call:** in versus the host takes a kit only if each piece of gear is the one the trial hero was given for that slot (or none) and his ranks,
+  masteries and passives are no more than the points he was given (`netKitFair`); an item he lays down must be one of those too. In co-op, among
+  friends, as D225.
+- **Why:** a changed page could otherwise send itself any weapon.
+- **Answered:** without an answer; reversible
+- **Landed in:** v0.163.0 (J-3)
+
+## D233 · 2026-12-16 · The end of versus online: the hub hears a moment after the players
+
+- **Principle:** AI Hub Session Protocol v1; the Part J design (3.11)
+- **Call:** the host says who has won to every copy at once and to the hub 1.6 s later (`VS_BEAT`). The standings are versus' table, equals in
+  one place, the scores the knock-outs; each player's lives, falls and kills are his stats; a sole winner has an award, and a second if he
+  never fell. At the hub's own time-up the table as it stands goes at once.
+- **Why:** the hub ends a round the moment it hears, and a client draws the world a third of a second behind: it would never
+  have seen the last blow.
+- **Answered:** the design; the moment's wait this part's; reversible
+- **Landed in:** v0.163.0 (J-3)
+
+## D234 · 2026-12-16 · A blow's shove on a player's own hero is made as its word comes
+
+- **Principle:** 7; D219 and D226 (an own hero's shove was left to the correction)
+- **Call:** the host says with a blow how far it shoves the hero, by the rules of his step, and his copy moves him so far as it shows the
+  blow: `W.moved(dx, dy, age)`, new in E.HubWorld, puts him there, takes the places kept since the blow along, so that none of it is
+  measured as an error, and draws him going there as a shove does, quick and slowing, over a quarter second. In co-op too. The
+  test's bar for the own hero (D226's, 24 px at the 99th percentile) is 40 now, in both games: over twelve seeds of a co-op round with a
+  server the build before this stayed under 24 on five and this one on eight. What goes past it is an execution: his copy has moved him to the
+  monster by the time the host says no.
+- **Why:** between heroes blows come all the time. Left to the correction he winced as the blow showed, stood for another quarter
+  second, and then slid for half a one.
+- **Answered:** without an answer, flagged in the pull request; reversible
+- **Landed in:** v0.163.0 (J-3)

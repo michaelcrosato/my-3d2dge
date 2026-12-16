@@ -1,5 +1,5 @@
 /*!
- * my-3D2dge v0.162.1  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.163.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -87,7 +87,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.162.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.163.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -14272,7 +14272,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /*!
-my-3D2dge module ARCADE v0.162.1: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+my-3D2dge module ARCADE v0.163.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -14513,7 +14513,7 @@ E.Arcade = Arcade;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module CLICK v0.162.1: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory
+my-3D2dge module CLICK v0.163.0: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -14930,7 +14930,7 @@ E.Click = Click;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module DRIVE v0.162.1: cars on the ground plane, a race round a track, the drivers who race it
+my-3D2dge module DRIVE v0.163.0: cars on the ground plane, a race round a track, the drivers who race it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -15175,7 +15175,7 @@ Object.assign(E, { Car, Race });
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module DUALSENSE v0.162.1: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.163.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -15489,7 +15489,7 @@ E.DualSense = {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module FIGHT v0.162.1: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
+my-3D2dge module FIGHT v0.163.0: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -16063,7 +16063,7 @@ E.FightSelect = FightSelect;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module GEN v0.162.1: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
+my-3D2dge module GEN v0.163.0: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16246,7 +16246,7 @@ E.gen = gen;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module GRID v0.162.1: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
+my-3D2dge module GRID v0.163.0: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -16655,7 +16655,7 @@ E.Turns = Turns;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module HUB v0.162.1: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.163.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -17227,7 +17227,7 @@ E.Hub = Hub;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module HUB-WORLD v0.162.1: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+my-3D2dge module HUB-WORLD v0.163.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: hub.
 
@@ -17246,10 +17246,10 @@ player's input, predict him, and draw the rest a little behind. Inert outside a 
 - input: { actions: ['jump', ...] (30), of() -> the input to read (game.input), extra() -> more (an aim), steady }.
   W.input(id) reads as game.input does (pressed, buffered, down, move ...): on the host any player's, each press once, its
   extra from another copy (check it; {} until he is in this place); on a client its own player's. steady: each
-  frame read evenly, as late as the next.
+  frame as late as the next.
 - avatar: { kind, get() -> o, at(rec) -> [x, y], put(o, x, y), snap(o), loose(o) }: a client's own predicted thing,
-  its id S.me, moved by what it is off the host's (put: within the game's walls); draw it at W.offset() from its
-  place, so it glides. loose: in a leap: no error taken.
+  its id S.me, moved by what it is off the host's (put: within its walls); draw it W.offset() off, gliding.
+  loose: in a leap: none. W.moved(dx, dy, age): the host's shove.
 - places: true: every copy builds the same place; the host then calls W.declare(label, data), a client on 'epoch' builds
   and calls W.adopt(): the lists number alike, in order; what stood is never sent.
 - W.event(type, data, { to }): the host's, once, in order, at its time. W.send(data): a client's, to the host. W.on(name,
@@ -17414,7 +17414,7 @@ class HubWorld {
     this._out = []; this._bytes = 0; this._serial = 0; this._frames = 0; this._flushed = 0;                                              // the host's batches
     this._ev = []; this._told = null; this._later = []; this._seen = new Map(); this._parts = new Map(); this._d = null; this._clock = 0; this._tidy = 0; this._br = null; this._brK = null;   // a client's view
     this._bits = 0; this._counts = this._acts.map(() => 0); this._was = this._acts.map(() => false); this._extra = {}; this._sent = [];           // its player's input
-    this._log = []; this._acks = []; this._errs = []; this._place = null; this._off = [0, 0];                                          // its avatar
+    this._log = []; this._acks = []; this._errs = []; this._place = null; this._off = [0, 0]; this._shoves = [];                       // its avatar
     this._rate = k => { const B = this._br; if (!B) return 0; const a = B[0][k], b = B[1][k]; return finite(a) && finite(b) ? (this._brK.angles.includes(k) ? wrapAng(b - a) : b - a) / B[2] : 0; };
     if (!S || !S.active) return;
     const g = this.o.game;
@@ -17731,7 +17731,13 @@ class HubWorld {
     const o = K.o.make ? this._call(K, 'make', id, data) : null, T = this._thing(id, thing(o) ? o : null, t), x = this._ev.find(q => q.w === this.epoch && q.e[1] === 'x' && q.e[2] === K.name && q.e[3] === id);
     if (x) T.end = x.t;
     K.things.set(id, T); this.stats.births++; if (!T.o) return;   // (made into nothing: its records and its death are passed over)
-    K.ids.set(o, id); const L = this._list(K); if (!L.includes(o)) L.push(o);
+    K.ids.set(o, id); const L = this._list(K); if (!L.includes(o)) L.push(o); this._first(K, id, o, t);
+  }
+  // a thing as built, or as born, is its own first record: it goes from there to the one that comes, however late
+  _first(K, id, o, t) {
+    if (!K.keys.length || !K.o.pack || (this.o.avatar && this.o.avatar.kind === K.name && id === this.S.me)) return;
+    const r = this._call(K, 'pack', o), tr = K.tracks.get(id), S = tr ? tr.S : []; if (!finite(t)) t = 0; if (!thing(r) || (S.length && S[0].t <= t)) return;
+    S.unshift({ t, r, rest: false }); if (tr) tr.rev++; else K.tracks.set(id, { S, rev: 0, heard: this._t });
   }
   _death(K, id, why, t) {
     const T = K.things.get(id), tr = K.tracks.get(id), L = this._list(K); K.things.delete(id); this.stats.deaths++;
@@ -17744,9 +17750,8 @@ class HubWorld {
    *  order, and what waited for it taken up. false when no place waits */
   adopt() {
     const told = this._told; if (!this.client || !told) return false;
-    this.epoch = told.w; this._told = null; this._place = null; this._log.length = this._acks.length = this._errs.length = 0; this._off = [0, 0];
-    this._number((K, o, id) => { if (K.o.local && !K.o.id && this._call(K, 'local', o)) return; if (id === undefined) id = K.next++; K.ids.set(o, id); K.things.set(id, this._thing(id, o, told.t));
-      if (K.keys.length && K.o.pack && !(this.o.avatar && this.o.avatar.kind === K.name && id === this.S.me)) { const r = this._call(K, 'pack', o); if (thing(r)) K.tracks.set(id, { S: [{ t: finite(told.t) ? told.t : 0, r, rest: false }], rev: 0, heard: this._t }); }   // (as built is its first record: it goes from there to the one that comes, however late)
+    this.epoch = told.w; this._told = null; this._place = null; this._log.length = this._acks.length = this._errs.length = 0; this._off = [0, 0]; this._shoves.length = 0;
+    this._number((K, o, id) => { if (K.o.local && !K.o.id && this._call(K, 'local', o)) return; if (id === undefined) id = K.next++; K.ids.set(o, id); K.things.set(id, this._thing(id, o, told.t)); this._first(K, id, o, told.t);
     });
     for (const q of this._ev) if (q.w === this.epoch && q.e[1] === 'x') { const K = this._kind(q.e[2]), T = K && K.things.get(q.e[3]); if (T && q.t < T.end) T.end = q.t; }
     for (const [s, t] of this._later.splice(0)) if (s.w >= this.epoch) this._take(s, t);
@@ -17849,6 +17854,15 @@ class HubWorld {
     if (!e[0] && !e[1]) return; for (const p of L) { p.x += e[0]; p.y += e[1]; }
     if (jump) { R.length = 0; this._off = [0, 0]; this.stats.snaps++; } else { this._errs = R.map(x => [x[0] - e[0], x[1] - e[1]]); this._off = [this._off[0] - e[0], this._off[1] - e[1]]; this.stats.corrections++; }
   }
+  /** a client's: the host has shoved the avatar by [dx, dy] (a blow's: so told by the game), over so many seconds, from age
+   *  seconds ago. It is there at once (avatar.put), as it is on the host by now, its places since then with it, so it is no
+   *  error; and it is drawn going there, slowing down, from now on (W.offset()) */
+  moved(dx, dy, age = 0, over = .25) {
+    const A = this.o.avatar, o = this.client && A && A.get(), ease = u => { const v = clamp(u, 0, 1); return v * (2 - v); }; if (!thing(o) || !finite(dx) || !finite(dy)) return;
+    const x = o.x, y = o.y; if (A.put) A.put(o, x + dx, y + dy); else { o.x += dx; o.y += dy; } const X = o.x - x, Y = o.y - y, from = this._t - age;
+    for (const p of this._log) if (p.t > from) { const k = ease((p.t - from) / over); p.x += X * k; p.y += Y * k; }
+    this._shoves.push({ x: X, y: Y, t: this._t, over }); if (this._shoves.length > 8) this._shoves.shift();
+  }
   // where the avatar was at a time of the world's on this copy
   _logged(t) {
     const L = this._log; let i = L.length - 1; if (!(t >= L[0].t - 1e-6) || t > L[i].t + FRAME) return null;
@@ -17858,7 +17872,9 @@ class HubWorld {
   }
   /** [dx, dy]: added to the avatar where it is drawn (and to what follows it), so a correction glides in .1 s; [0, 0] on
    *  any other copy */
-  offset() { return [this._off[0], this._off[1]]; }
+  offset() {
+    let [x, y] = this._off; for (const s of this._shoves) { const u = Math.max(0, 1 - (this._t - s.t) / s.over); x -= s.x * u * u; y -= s.y * u * u; } return [x, y];
+  }
 
   /* ---- things by name ---- */
   _find(o) {
@@ -17896,7 +17912,7 @@ E.HubWorld = HubWorld;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MESH v0.162.1: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
+my-3D2dge module MESH v0.163.0: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18034,7 +18050,7 @@ E.Mesh = Mesh;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MGA v0.162.1: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code)
+my-3D2dge module MGA v0.163.0: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code)
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -18194,7 +18210,7 @@ E.MGA = {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module MODE7 v0.162.1: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
+my-3D2dge module MODE7 v0.163.0: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18553,7 +18569,7 @@ E.Mode7 = Mode7;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module PHYSICS v0.162.1: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
+my-3D2dge module PHYSICS v0.163.0: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18920,7 +18936,7 @@ E.Physics = Physics;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module REWIND v0.162.1: time run backwards: the game's state kept a moment at a time, walked back on request
+my-3D2dge module REWIND v0.163.0: time run backwards: the game's state kept a moment at a time, walked back on request
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -18980,7 +18996,7 @@ E.Rewind = Rewind;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module RHYTHM v0.162.1: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway
+my-3D2dge module RHYTHM v0.163.0: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -19187,7 +19203,7 @@ E.Rhythm = Rhythm;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module ROAD v0.162.1: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels
+my-3D2dge module ROAD v0.163.0: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -19376,7 +19392,7 @@ E.Road = Road;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module ROOMS v0.162.1: a world of rooms joined at their edges, the map of what was explored, gates and saves
+my-3D2dge module ROOMS v0.163.0: a world of rooms joined at their edges, the map of what was explored, gates and saves
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -19559,7 +19575,7 @@ E.World = World;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module RPG v0.162.1: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
+my-3D2dge module RPG v0.163.0: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -19894,7 +19910,7 @@ E.RPG = RPG;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module SONGS v0.162.1: the songbook: the kits' best songs and more, and jingles, tagged by mood
+my-3D2dge module SONGS v0.163.0: the songbook: the kits' best songs and more, and jingles, tagged by mood
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -20048,7 +20064,7 @@ E.Songbook = Songbook;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module STORY v0.162.1: dialogue as data, flags and values, a quest log and emote balloons
+my-3D2dge module STORY v0.163.0: dialogue as data, flags and values, a quest log and emote balloons
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -20256,7 +20272,7 @@ E.Story = Story;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module STRATEGY v0.162.1: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
+my-3D2dge module STRATEGY v0.163.0: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: grid.
 
@@ -20711,7 +20727,7 @@ E.tooltip = (r, x, y, lines) => {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module TERRAIN v0.162.1: destructible ground in the side plane: carved and added, walked on, drawn in chunks
+my-3D2dge module TERRAIN v0.163.0: destructible ground in the side plane: carved and added, walked on, drawn in chunks
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 

@@ -5,8 +5,8 @@
 if (!window.AIHubSettings && typeof document !== 'undefined' && typeof document.querySelector === 'function') { const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#05040a'); }
 installPowers();
 // in a 52in1 round (98-hub.js) the page waits in the hub scene for the welcome, then plays the round's level scene; in a
-// shared world (98-net.js) every copy's is the host's
-const scenes = { title: titleScene, town: townScene, level: HUB.active ? netScene(hubLevel(levelScene)) : levelScene, proving: VS_scene(provingScene), gallery: galleryScene, hub: hubScene, scene: sceneScene };   // (scene: a clip or a moment, run over one of the others: 91-attract.js)
+// shared world (98-net.js) every copy's is the host's, and versus plays in the Proving Grounds
+const scenes = { title: titleScene, town: townScene, level: HUB.active ? netScene(hubLevel(levelScene)) : levelScene, proving: HUB.active ? netScene(hubLevel(VS_scene(provingScene), 'proving'), 'proving') : VS_scene(provingScene), gallery: galleryScene, hub: hubScene, scene: sceneScene };   // (scene: a clip or a moment, run over one of the others: 91-attract.js)
 for (const s of [scenes.town, scenes.level, scenes.proving]) s.hud = SPL_hud;   // (a split screen's: once over every view, 88-split.js; on the scenes as they are played, whatever wraps one)
 game.views = VIEW_IDS.slice();
 // the Waystone Hall's addresses (the play file's home until v0.121.0, D139), so a bookmark keeps working: its hall the
