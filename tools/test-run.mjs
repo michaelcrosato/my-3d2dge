@@ -93,12 +93,12 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
   // 52in1's checker on Emberdeep's page and the play file, offline: every source either page carries (the play file every
   // page, the kits' modules, the 3D engine and its libraries, the card the kits inline; the core is EVERYTHING's)
   ['catalogue', 'node tools/catalogue-test.mjs', ['src/', 'engine/modules/', 'engine/my-3d2dge-3d.js', 'API.md', 'vendor/', 'tools/play.mjs', 'tools/lines.mjs', 'tools/catalogue-test.mjs', 'tools/vendor-hub.mjs']],   // (no browser: seconds)
-  // 52in1 sessions (E.Hub, engine/modules/hub.js): 52in1's own round, bridges and client with the module and its fixture,
-  // headless; then 52in1's harness in Chromium on the fixture, both editions, and on Emberdeep's round (the quick tier;
-  // the whole of hub-check's plan and Emberdeep's finish when the hub's files change, and in npm test); Emberdeep's round
-  // driven step by step in the scripted hub (ed-hub)
-  ['hub-sim', 'node tools/hub-sim.mjs', ['engine/modules/hub.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/fixtures/hub.html']],   // (no browser: seconds)
-  ['hub', 'node tools/hub-test.mjs --quick', ['engine/modules/hub.js', 'src/emberdeep/', 'src/emberdeep.template.html', 'tools/hub-test.mjs', 'tools/fixtures/hub.html', 'tools/fixtures/hub-host.html', 'tools/play.mjs']],
+  // 52in1 sessions (E.Hub and E.HubWorld, engine/modules/hub.js and hub-world.js): 52in1's own round, bridges and
+  // client with the modules and their fixture, headless; then 52in1's harness in Chromium on the fixture, both
+  // editions, and on Emberdeep's round (the quick tier; the whole of hub-check's plan and Emberdeep's finish when the
+  // hub's files change, and in npm test); Emberdeep's round driven step by step in the scripted hub (ed-hub)
+  ['hub-sim', 'node tools/hub-sim.mjs', ['engine/modules/hub.js', 'engine/modules/hub-world.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/fixtures/hub.html']],   // (no browser: seconds)
+  ['hub', 'node tools/hub-test.mjs --quick', ['engine/modules/hub.js', 'engine/modules/hub-world.js', 'src/emberdeep/', 'src/emberdeep.template.html', 'tools/hub-test.mjs', 'tools/fixtures/hub.html', 'tools/fixtures/hub-host.html', 'tools/play.mjs']],
   ['ed-hub', 'node tools/ed-hub-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub.js', 'tools/ed-hub-test.mjs', 'tools/fixtures/hub-host.html', 'tools/play.mjs']],
   ['hub-full', 'node tools/hub-test.mjs', ['vendor/hub/']],   // (every mode at every count: about ten minutes)
   ['kit3d', 'node tools/kit3d-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter3d', 'vendor/three-', 'vendor/rapier', 'tools/routes.json', 'API.md', 'tools/kit3d-test.mjs', 'tools/vendor-3d.mjs', 'tools/diet.mjs', 'src/handoff/', 'tools/check.mjs']]
@@ -109,7 +109,7 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
 // not a module (only the reference editions and the kits that name it carry it: MODULE below)
 const EVERYTHING = ['engine/', 'tools/build.mjs', 'tools/engine-lib.mjs', 'package.json', 'package-lock.json'], NOT_EVERYTHING = ['engine/my-3d2dge-3d.js', 'engine/modules/'];
 // a module's file (engine/modules/<name>.js) and the kits that carry it: the slices that name it, or a module that needs it
-const MODULE = /^engine\/modules\/([a-z0-9]+)\.js$/;
+const MODULE = /^engine\/modules\/([a-z0-9-]+)\.js$/;
 function carriers(names) {
   const all = allModules(), out = { '2d': [], '3d': [] };
   for (const [dir, kind] of [['src/starter', '2d'], ['src/starter3d', '3d']]) for (const f of readdirSync(dir).filter(f => /^[1-8]\d-.+\.js$/.test(f))) {

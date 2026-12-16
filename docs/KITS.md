@@ -57,6 +57,7 @@ in the core.
 | a music clock, layers; a songbook; charts and judgments; scored songs (my-game-audio) | core audio, modules `songs`, `rhythm`, `mga` | rhythm, stealth and chases, every genre's music |
 | the controls standard: prompts by device, swipes, touch layouts and assists, the pad's cursor; a DualSense's light bar, adaptive triggers, gyro, touchpad, speaker and mic | core input and Shell, module `dualsense` | every genre (`docs/CONTROLS.md`) |
 | play together online on 52in1: parallel, ghost, moments, a shared world | module `hub` | any game with a score, a time or a finish |
+| one world for every player of a 52in1 session, co-op or versus | module `hub-world` (needs `hub`) | a game whose players share a world |
 | lock-on, camera zones, tank controls; vehicles, tracks, flight | the 3D engine | 3D action, horror, racing, flight, rails, first-person dungeons |
 
 ## Modules

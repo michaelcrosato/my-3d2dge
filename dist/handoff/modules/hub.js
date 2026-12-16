@@ -1,5 +1,5 @@
 /*!
-my-3D2dge module HUB v0.160.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.161.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -15,8 +15,8 @@ protocol's are milliseconds).
   0 and a warning); final(why) -> the outcome at time-up when none was sent (default: the last score; moments
   { won: false }; a host: every player tied); state(b) -> this copy's frame (ghost: its player; shared world: its
   input, to the host), world(b) the host's; rate (30, the hub's floor: less is raised); track (how others' frames are
-  drawn); lockAfterResult; stopOnEnd (true; false: the loop runs on, input still dead); local ({ seed, mode, moment }:
-  a round offline).
+  drawn); lockAfterResult; stopOnEnd (true; false: the loop runs on, input still dead); local ({ seed, mode, play, players,
+  moment, limit }: a round offline).
 - The welcome: S.mode, play, moment, attempt, me, players [{ id, name, color, left }], host, isHost, server, seed, limit.
   S.phase: joining, card, countdown, play, grace, over ('off' outside). S.now: seconds of play (< 0 in the 3-2-1,
   -Infinity before start); S.playing.
@@ -192,7 +192,7 @@ class Track {
 function localClient(L, ms, later) {
   const H = { active: true, local: true }, on = {}, n = Math.max(1, Math.min(4, (L.players | 0) || 1)), mode = modeOf(L.mode) || 'parallel';
   const emit = (t, a) => { for (const f of (on[t] || []).slice()) f(...a); };
-  const info = { me: 0, host: 0, isHost: true, mode, play: null, moment: L.moment || null, seed: (L.seed >>> 0) || 0, round: 1, limitMs: (finite(L.limit) ? L.limit : 300) * 1000, splash: true, local: true,
+  const info = { me: 0, host: 0, isHost: true, mode, play: L.play || null, moment: L.moment || null, seed: (L.seed >>> 0) || 0, round: 1, limitMs: (finite(L.limit) ? L.limit : 300) * 1000, splash: true, local: true,
     players: Array.from({ length: n }, (_, i) => ({ id: i, name: 'P' + (i + 1), color: COLORS[i] })), limits: { maxBytes: 16384, ratePerS: mode === 'ghost' ? 30 : 60, burst: mode === 'ghost' ? 60 : 120, bytesPerS: 327680, byteBurst: 655360 } };
   let goAt = null, readied = false, over = false;
   const grace = mode === 'moments' ? 2000 : 5000, cd = (finite(L.countdown) ? L.countdown : 3) * 1000;

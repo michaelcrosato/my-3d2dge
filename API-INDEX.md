@@ -1,4 +1,4 @@
-# my-3D2dge API index (v0.160.0)
+# my-3D2dge API index (v0.161.0)
 
 Every public name in `engine/my-3d2dge.js` and its modules (`engine/modules/`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: `new E.Game({ expand })`). Written by `node tools/api-index.mjs` from the engine itself; `doctrine-check` fails when a public name has no description here. Search it for a name; `API.md` and the agent edition's header are the overviews. † marks a name the agent edition (`my-3d2dge-agent.js`) doesn't have.
 
@@ -50,68 +50,69 @@ if (!up || up.z !== 40) throw new Error('a ledge to climb onto the roof');
 
 The line each section starts on, and the name its classes' instances go by: `E.Attack: slash` lists its members as `slash.start`.
 
-- 116 The engine object (E = My3D2dge)
-- 127 Math
-- 203 Pixel primitives
-- 222 Sprite frames, turns and swaps
-- 228 Views (projections); E.View: view
-- 255 Screen; game.screen
-- 277 Input; E.Input: input
-- 383 Pixel fonts
-- 395 Languages
-- 429 Lighting; game.lights
-- 448 Particles; E.Particles: game.particles
-- 469 Renderer; r
-- 519 Game; E.Game: game
-- 635 Standard features; settings, fullscreen
-- 652 10c. Boot
-- 657 10d. Tweens and scripts; E.Script: script, E.Tween: tween
-- 674 10e. Paths; E.Path: path
-- 684 10g. Weather
-- 688 10k. Save slots; E.Saves: saves
-- 711 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 792 Blob rig; E.Blob: blob
-- 812 Tile map; E.TileMap: map
-- 878 Materials
-- 899 Flow field; E.FlowField: flow
-- 917 Texture helpers for floortex functions
-- 928 Platform map; E.PlatformMap: level
-- 962 Platformer; E.Platformer: hero
-- 1018 Body; E.Body: body
-- 1041 Actions; E.Action: action
-- 1063 17c. Mover; E.Mover: mover
-- 1149 17d. Perception; E.Suspicion: suspicion
-- 1166 Bullets; E.Bullets: shots
-- 1186 Spatial hash; E.SpatialHash: grid
-- 1196 Audio; game.audio
-- 1230 Backdrops; E.Backdrop: backdrop
-- 1238 21c. Props
-- 1243 21e. Shapes
-- 1255 Ui; E.Dialog: talk, E.Menu: menu
-- 1317 21d. Shell; E.Shell: shell
-- 1346 Gpu lighting (webgpu); game.gpu
-- 1367 Sessions
-- 1377 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1412 Module click: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory (engine/modules/click.js); E.Click: click, E.Walkbox: walkbox
-- 1457 Module drive: cars on the ground plane, a race round a track, the drivers who race it (engine/modules/drive.js); E.Car: car, E.Race: race
-- 1496 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1502 Module fight: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training (engine/modules/fight.js); E.FightAI: fightai, E.FightSelect: fightselect, E.FightStage: fightstage, E.Fighter: fighter, E.Match: match
-- 1583 Module gen: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed (engine/modules/gen.js)
-- 1594 Module grid: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns (engine/modules/grid.js); E.Fog: fog, E.Grid: grid, E.GridMover: gridmover, E.Turns: turns
-- 1653 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1662 Module mesh: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection (engine/modules/mesh.js); E.Mesh: mesh
-- 1672 Module mga: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code) (engine/modules/mga.js)
-- 1679 Module mode7: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance (engine/modules/mode7.js); E.Mode7: mode7
-- 1705 Module physics: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through (engine/modules/physics.js); E.Physics: physics
-- 1734 Module rewind: time run backwards: the game's state kept a moment at a time, walked back on request (engine/modules/rewind.js); E.Rewind: rewind
-- 1744 Module rhythm: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway (engine/modules/rhythm.js); E.Rhythm: rhythm
-- 1776 Module road: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels (engine/modules/road.js); E.Road: road
-- 1795 Module rooms: a world of rooms joined at their edges, the map of what was explored, gates and saves (engine/modules/rooms.js); E.World: world
-- 1824 Module rpg: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters (engine/modules/rpg.js); E.RPG: rpg
-- 1843 Module songs: the songbook: the kits' best songs and more, and jingles, tagged by mood (engine/modules/songs.js)
-- 1851 Module story: dialogue as data, flags and values, a quest log and emote balloons (engine/modules/story.js); E.Story: story
-- 1880 Module strategy: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays (engine/modules/strategy.js); E.Clock: clock, E.Strategy: strategy
-- 1927 Module terrain: destructible ground in the side plane: carved and added, walked on, drawn in chunks (engine/modules/terrain.js); E.Terrain: terrain
+- 117 The engine object (E = My3D2dge)
+- 128 Math
+- 204 Pixel primitives
+- 223 Sprite frames, turns and swaps
+- 229 Views (projections); E.View: view
+- 256 Screen; game.screen
+- 278 Input; E.Input: input
+- 384 Pixel fonts
+- 396 Languages
+- 430 Lighting; game.lights
+- 449 Particles; E.Particles: game.particles
+- 470 Renderer; r
+- 520 Game; E.Game: game
+- 636 Standard features; settings, fullscreen
+- 653 10c. Boot
+- 658 10d. Tweens and scripts; E.Script: script, E.Tween: tween
+- 675 10e. Paths; E.Path: path
+- 685 10g. Weather
+- 689 10k. Save slots; E.Saves: saves
+- 712 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 793 Blob rig; E.Blob: blob
+- 813 Tile map; E.TileMap: map
+- 879 Materials
+- 900 Flow field; E.FlowField: flow
+- 918 Texture helpers for floortex functions
+- 929 Platform map; E.PlatformMap: level
+- 963 Platformer; E.Platformer: hero
+- 1019 Body; E.Body: body
+- 1042 Actions; E.Action: action
+- 1064 17c. Mover; E.Mover: mover
+- 1150 17d. Perception; E.Suspicion: suspicion
+- 1167 Bullets; E.Bullets: shots
+- 1187 Spatial hash; E.SpatialHash: grid
+- 1197 Audio; game.audio
+- 1231 Backdrops; E.Backdrop: backdrop
+- 1239 21c. Props
+- 1244 21e. Shapes
+- 1256 Ui; E.Dialog: talk, E.Menu: menu
+- 1318 21d. Shell; E.Shell: shell
+- 1347 Gpu lighting (webgpu); game.gpu
+- 1368 Sessions
+- 1378 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1413 Module click: point-and-click adventures: walk areas with holes, depth, hotspots, verbs, an inventory (engine/modules/click.js); E.Click: click, E.Walkbox: walkbox
+- 1458 Module drive: cars on the ground plane, a race round a track, the drivers who race it (engine/modules/drive.js); E.Car: car, E.Race: race
+- 1497 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1503 Module fight: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training (engine/modules/fight.js); E.FightAI: fightai, E.FightSelect: fightselect, E.FightStage: fightstage, E.Fighter: fighter, E.Match: match
+- 1584 Module gen: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed (engine/modules/gen.js)
+- 1595 Module grid: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns (engine/modules/grid.js); E.Fog: fog, E.Grid: grid, E.GridMover: gridmover, E.Turns: turns
+- 1654 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1663 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1696 Module mesh: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection (engine/modules/mesh.js); E.Mesh: mesh
+- 1706 Module mga: game.audio plays my-game-audio songs (orchestral, synthwave, chiptune scores as code) (engine/modules/mga.js)
+- 1713 Module mode7: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance (engine/modules/mode7.js); E.Mode7: mode7
+- 1739 Module physics: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through (engine/modules/physics.js); E.Physics: physics
+- 1768 Module rewind: time run backwards: the game's state kept a moment at a time, walked back on request (engine/modules/rewind.js); E.Rewind: rewind
+- 1778 Module rhythm: charts on a song's steps, judged on the music clock: combos, grades, holds, a highway (engine/modules/rhythm.js); E.Rhythm: rhythm
+- 1810 Module road: the pseudo-3D road: segments with curves and hills, lanes, rumble strips, roadside scenery, tunnels (engine/modules/road.js); E.Road: road
+- 1829 Module rooms: a world of rooms joined at their edges, the map of what was explored, gates and saves (engine/modules/rooms.js); E.World: world
+- 1858 Module rpg: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters (engine/modules/rpg.js); E.RPG: rpg
+- 1877 Module songs: the songbook: the kits' best songs and more, and jingles, tagged by mood (engine/modules/songs.js)
+- 1885 Module story: dialogue as data, flags and values, a quest log and emote balloons (engine/modules/story.js); E.Story: story
+- 1914 Module strategy: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays (engine/modules/strategy.js); E.Clock: clock, E.Strategy: strategy
+- 1961 Module terrain: destructible ground in the side plane: carved and added, walked on, drawn in chunks (engine/modules/terrain.js); E.Terrain: terrain
 
 ## The engine object (E = My3D2dge)
 
@@ -120,7 +121,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.build: "dev-build"`: the commit this copy was built from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07')
 - `E.current: null`: the latest game made (My3D2dge.current, for tools and tests)
 - `E.name: "my-3D2dge"`: the engine's name, 'my-3D2dge'
-- `E.version: "0.160.0"`: the release (package.json, written everywhere by node tools/version.mjs)
+- `E.version: "0.161.0"`: the release (package.json, written everywhere by node tools/version.mjs)
 - `E.versionLabel()`: 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports
 - `E.warn(key, msg)`: one console warning per distinct problem, prefixed so tools (and people) can spot engine advice: warn(key, message)
 
@@ -1658,6 +1659,39 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.Hub.join(o = {})`: the page's Session, at once (one a page: a second call returns the first and warns); outside a session (no client, or an inactive one) and with no o.local it is inert. Call it at load, before the game's boot
 - `E.Hub.rng(label, seed = 0)`: AIHub.rng(label)'s numbers for that seed, in or out of a session: E.rng(E.Hub.seedOf(label, seed))
 - `E.Hub.seedOf(label, seed = 0)`: (seed ^ fnv1a(label)) >>> 0: the seed of rng(label, seed), for a game's own stream
+
+## Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js)
+
+- `new E.HubWorld(S, o = {}) → W`: (E.HubWorld.join(S, o) makes one)
+- `E.HubWorld.join(S, o)`: the page's world on S, an E.Hub session: E.HubWorld.join(S, { game, kinds, input, avatar, places, frame, most, tail, stale, delay }); frame (1,150): the characters a world frame fills, most (2,300) what it may reach for records that waited longer than stale (.25 s); tail (2): how many more frames carry a record after its last change; delay (.1 s): how far a client draws behind the host's lag
+- `E.HubWorld.plain(v, ref = null)`: v's JSON part, for a birth's or an event's data: numbers to a thousandth, functions and what is not finite left out (null in an array), depth 4, the first 64 of an array, 512 objects in all; ref(o) -> what stands for a thing (W.ref), or null
+- `W.active`: true in a shared-world round: from the welcome to the end
+- `W.adopt()`: a client, once the place 'epoch' named is built as the host built it: its lists numbered as the host's were, in their order, and what waited for it taken up. false when no place waits
+- `W.apply(dt)`: a client's step, after its own hero's: what is due at W.now (births, deaths, events), then every thing's record as it was then, given to its kind's apply
+- `W.client`: this copy shows the host's world
+- `W.correct(dt)`: a client, last in its step: the host's place for the avatar against where this copy had it at the same moment of its input. The median of the last few errors (the way's jitter is no error) over 3 px goes on its x, y at once and on every place kept, so it is never measured twice; past 64 px, or while avatar.snap(o), the newest one as it is
+- `W.declare(label, data = null)`: the host is in a new place, as every copy will build it: the ids start again, each list numbered in its order as it stands now (nothing of it is sent), and the clients get 'epoch' ({ label, data, epoch }) at its time. false on any other copy and before the welcome
+- `W.deref(v)`: v with every ref in it turned back into this copy's thing (null when it is gone)
+- `W.event(type, data = null, { to = null } = {})`: the host's word to every client, or to one player: W.event(type, data, { to }): each gets 'event' (type, data) once, in order, when its view reaches the time it was said. false on any other copy, or when data is not JSON
+- `W.get(kind, id)`: the thing of a kind with that id, or null
+- `W.host`: this copy runs the world (a server too)
+- `W.idOf(o)`: a thing's id in the world (in the first kind whose list has it), or null when the world does not know it
+- `W.input(id)`: a player's input, shaped as game.input: pressed, buffered(a, win), consume, down, released, repeat, move() (from left, right, up and down when the actions name them), suppress, consumeAll, press, clear; label() '', rumble() nothing; n (its newest frame's number, null before one) and extra (what its copy's extra() gave: check it). On the host every player's; on a client its own player's, else null
+- `W.known(o)`: whether the world knows it: on a client, false for what its own step just made
+- `W.offset()`: [dx, dy]: added to the avatar where it is drawn (and to what follows it), so a correction glides in .1 s; [0, 0] on any other copy
+- `W.on(name, fn)`: W.on(name, fn) -> off: epoch ({ label, data, epoch }: a client's, a new place to build and adopt), event (type, data), message (data, from: the host's, a client's W.send), leave ({ id, reason }), fault (where, error)
+- `W.ref(o)`: what stands for a thing in an event's or a birth's data: { '@': [kind, id] }, the same thing on every copy through deref; null for what the world does not know (made to be handed on: E.HubWorld.plain(v, W.ref))
+- `W.send(data)`: a client's word to the host, reliable and in order: the host gets 'message' (data, from). false on a host, with no session, over 16 KB or with no room (64 waiting)
+- `W.server`: this copy runs the world with no player of its own
+- `W.state(b = {})`: a client's input frame (E.Hub.join's state): { w, i, p, ...extra }; null on a host and outside a shared world
+- `W.sweep()`: a client, after apply: what its own step added to the lists and the world knows nothing of is taken out again, its kind's gone(o, 'swept') told; scenery (skip) and what local(o) keeps stay. How many went
+- `W.tick(dt)`: one step's bookkeeping: the inputs applied, what is due sent, a client's view clock. game.hook runs it; a game without one (the agent edition) calls it each update, right after S.tick()
+- `W.world(b = {})`: the host's world frame (E.Hub.join's world): { w, k, r }, the records that changed, by priority within the bytes b leaves; null on any other copy
+- `W.S`: the E.Hub session it plays on
+- `W.epoch = 0`: the place the world is in: 0 until the first declare (the host's) or adopt (a client's), then one more each
+- `W.now`: the hub's time a client's view is at: behind S.now by the host's lag and delay, never running back (-Infinity before the host's first frame)
+- `W.o`: join's options
+- `W.stats`: what it counted: frames (world frames, made or taken), records (sent or taken), births, deaths, events, messages; acks, error (the avatar's last one measured, px), corrections and snaps; wait (the longest a record waited for room, s); bad (what came that was no such message) and faults (the game's callbacks that threw)
 
 ## Module mesh: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection (engine/modules/mesh.js)
 

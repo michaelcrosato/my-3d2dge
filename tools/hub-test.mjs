@@ -1,25 +1,27 @@
-// 52in1's session harness as a suite (Chromium): vendor/hub/harness.html?auto=1 plays a page in every online mode its head
-// names, as 52in1's hub-check runs it on a game joining the wall (scripts/hub-check.mjs, copied here where it matters):
-// served from the repository's root by a static server (the harness and the page share an origin), at hub-check's
-// counts (parallel and moments at 1 and 2 players, ghost and a shared world at 2, 3 and 4; once more with the host
-// leaving, at 2 or 3; a shared world once more at 2 hosted by a copy with no player, &scenario=server), each on its poor
-// network (&latency=150&jitter=50&loss=5&play=8000; &momentMinimum=5 and &sendMinimum=30, a new page's). A run fails on
-// any of the harness's checks (window.__hubCheck), on a console line starting [AIHub] (the client's warnings) and on an
-// error in the harness's page; and here also on a copy whose E.Hub refused a send (S.stats.refused), and at 4 players on
-// a copy not ready within 12 s of the round (in a round of moments, of each moment: the harness allows 20), and in a
-// ghost race on a copy of a page that counts its ghosts (Emberdeep's __ed.hub.ghostStats) that never drew the n - 1
-// others at once. Per page: its client is exactly one copy, 52in1's 1.4.0 byte for byte (pasted, or loaded from
-// vendor/hub/session.js); and the page on its own, as hub-check opens it
-// (Enter and Space pressed: no error, AIHub there and inactive, Math.random not seeded, something drawn). With the fixture,
-// one round more in the scripted hub (tools/fixtures/hub-host.html): ghost at 2, driven step by step. A page's own moments
+// 52in1's session harness as a suite (Chromium): vendor/hub/harness.html?auto=1 plays a page in every online mode its
+// head names, as 52in1's hub-check runs it on a game joining the wall (scripts/hub-check.mjs, copied here where it
+// matters): served from the repository's root by a static server (the harness and the page share an origin), at
+// hub-check's counts (parallel and moments at 1 and 2 players, ghost and a shared world at 2, 3 and 4; once more with
+// the host leaving, at 2 or 3; a shared world, for each way it is played, once more at 2 hosted by a copy with no
+// player, &scenario=server), each on its poor network (&latency=150&jitter=50&loss=5&play=8000; &momentMinimum=5 and
+// &sendMinimum=30, a new page's). A run fails on any of the harness's checks (window.__hubCheck), on a console line
+// starting [AIHub] (the client's warnings) and on an error in the harness's page; and here also on a copy whose E.Hub
+// refused a send (S.stats.refused), and at 4 players on a copy not ready within 12 s of the round (in a round of
+// moments, of each moment: the harness allows 20), and in a ghost race on a copy of a page that counts its ghosts
+// (Emberdeep's __ed.hub.ghostStats) that never drew the n - 1 others at once, and in a shared world run by E.HubWorld
+// (the fixture's, or a page's __ed.net) on a client that took no record or no birth of the host's world, or any copy
+// that counted a fault or a malformed message. Per page: its client is exactly one copy, 52in1's 1.4.0 byte for byte
+// (pasted, or loaded from vendor/hub/session.js); and the page on its own, as hub-check opens it (Enter and Space
+// pressed: no error, AIHub there and inactive, Math.random not seeded, something drawn). With the fixture, one round
+// more in the scripted hub (tools/fixtures/hub-host.html): ghost at 2, driven step by step. A page's own moments
 // (hub:moment) are each played at least once besides the harness's draws: three a round at 1 player in the head's order
 // (&moment=a,b,c; the last round wraps to the first).
 //   node tools/hub-test.mjs [page ...] [--quick] [--players 2,3] [--mode ghost] [--no-fixture] [--finish] [--long] [-v]
 // First the fixture (tools/fixtures/hub.html, a dot in every mode) on the full engine and on the agent edition, then the
 // pages named (a path from the repository's root, its query kept), Emberdeep (examples/emberdeep.html) when none is.
-// --quick: the fixture's parallel at 1 and ghost at 2 (the agent edition's ghost at 2), another page's parallel at 1 and
-// 2, ghost at 2 and moments at 1 (the harness's draw): about four minutes with Emberdeep; with no flag the whole plan, and
-// Emberdeep's finish: about twenty minutes. CHROMIUM_PATH picks a browser.
+// --quick: the fixture's parallel at 1, ghost at 2 and co-op at 2 (the agent edition's ghost and versus at 2), another
+// page's parallel at 1 and 2, ghost at 2 and moments at 1 (the harness's draw): about four minutes with Emberdeep; with
+// no flag the whole plan, and Emberdeep's finish: about twenty minutes. CHROMIUM_PATH picks a browser.
 // Emberdeep's finish (--finish, or the whole plan): a round of 2 on the poor network with the autopilot on at GO and the
 // Descent ending at depth 1 (?hubtest=bot&hubgoal=1), long enough for the bot however busy the machine (&play=960000&
 // limit=600: with auto=1 the harness calls time-up after 1.5 s + play/2, whatever the limit; the round ends once both
@@ -74,22 +76,22 @@ function headOf(page) {
   return { session: one('hub:session'), sessionMode: one('hub:session-mode'), sessionPlayers: one('hub:session-players'), multiplayer: one('hub:multiplayer'), players: one('hub:players'), minutes: one('hub:session-minutes'),
     tags: (one('hub:tags') || '').split(',').map(t => t.trim()).filter(Boolean), moments: metas.filter(([n]) => n === 'hub:moment').map(([, c]) => c) };
 }
-/** hub-check's plan for a page: each online mode at its counts, the host leaving, a server once */
+/** hub-check's plan for a page: each online mode at its counts, the host leaving, a server once for each shared world's play */
 function planOf(page) {
-  const modes = modesOf(headOf(page)).filter(isOnline), plan = []; let served = false;
+  const modes = modesOf(headOf(page)).filter(isOnline), plan = [];
   for (const m of modes) {
     if (ONLY && m.where !== ONLY) continue;
     const counts = (ASKED || (m.where === 'parallel' || m.where === 'moments' ? '1,2' : '2,3,4')).split(',').map(Number).filter(n => n >= 1 && n <= 4 && (ASKED || (n >= m.seats[0] && n <= m.seats[1])));
     for (const n of counts) plan.push({ mode: m, n, scenario: 'standard' });
     const leaving = Math.max(2, Math.min(3, Math.max(...counts, 0)));
     if (ASKED || leaving <= m.seats[1]) plan.push({ mode: m, n: leaving, scenario: 'host-leave' });
-    if (!served && !SELF_REPORTED.includes(m.where) && (ASKED || (m.seats[0] <= 2 && m.seats[1] >= 2))) { plan.push({ mode: m, n: 2, scenario: 'server' }); served = true; }
+    if (!SELF_REPORTED.includes(m.where) && (ASKED || (m.seats[0] <= 2 && m.seats[1] >= 2))) plan.push({ mode: m, n: 2, scenario: 'server' });
     // a page's own moments (not the fixture's): every one played at least once, three a round in the head's order at 1
     // player (the round wraps to the first), on top of the harness's own draws
     const ids = m.where === 'moments' && !page.startsWith(FIXTURE) ? parseMoments(headOf(page).moments).moments.map(x => x.id) : [];
     for (let i = 0; i < ids.length && !ASKED; i += 3) plan.push({ mode: m, n: 1, scenario: 'standard', moment: [0, 1, 2].map(k => ids[(i + k) % ids.length]).join(',') });
   }
-  const quick = r => r.scenario === 'standard' && (page.startsWith(FIXTURE) ? (r.mode.where === 'parallel' && r.n === 1 && !/edition=agent/.test(page)) || (r.mode.where === 'ghost' && r.n === 2)
+  const quick = r => r.scenario === 'standard' && (page.startsWith(FIXTURE) ? (r.mode.where === 'parallel' && r.n === 1 && !/edition=agent/.test(page)) || (r.mode.where === 'ghost' && r.n === 2) || (r.mode.where === 'shared-world' && r.n === 2 && r.mode.play === (/edition=agent/.test(page) ? 'versus' : 'co-op'))
     : (r.mode.where === 'parallel' && r.n <= 2) || (r.mode.where === 'ghost' && r.n === 2) || (r.mode.where === 'moments' && r.n === 1 && !r.moment));
   return QUICK ? plan.filter(quick) : plan;
 }
@@ -139,7 +141,7 @@ async function harness(page, { mode, n, scenario, moment }, o = {}) {
   const report = (await tab.evaluate(() => window.__hubCheck).catch(() => null)) || { pass: false, checks: [], log: [] };
   if (!finished) report.checks.push({ name: `the harness finished within ${waitMs / 1000} s`, pass: false, detail: 'stopped after: ' + ((report.checks.at(-1) || {}).name || 'nothing') });
   // every frame still there: what its E.Hub refused, and how it saw the round
-  const frames = await Promise.all(tab.frames().filter(f => f !== tab.mainFrame()).map(f => f.evaluate(() => { const H = window.My3D2dge && My3D2dge.Hub, S = H && H.session, G = window.__ed && __ed.hub && __ed.hub.ghostStats; return S ? { mode: S.mode, me: S.me, phase: S.phase, ended: S.ended, stats: S.stats, outcome: S.outcome, ghosts: G ? G() : null, real: window.__ed ? __ed.game.real : null } : null; }).catch(() => null)));
+  const frames = await Promise.all(tab.frames().filter(f => f !== tab.mainFrame()).map(f => f.evaluate(() => { const H = window.My3D2dge && My3D2dge.Hub, S = H && H.session, G = window.__ed && __ed.hub && __ed.hub.ghostStats, W = (window.__ed && __ed.net) || (window.__hubFixture && __hubFixture.W); return S ? { mode: S.mode, me: S.me, phase: S.phase, ended: S.ended, stats: S.stats, outcome: S.outcome, ghosts: G ? G() : null, world: S.mode === 'shared-world' && W ? { host: S.isHost, epoch: W.epoch, ...W.stats } : null, real: window.__ed ? __ed.game.real : null } : null; }).catch(() => null)));
   const seen = frames.filter(Boolean), refused = seen.filter(s => s.stats.refused);
   const extra = [
     { name: 'no client warnings (oversized or too many sends, misuse)', pass: !warnings.length, detail: [...new Set(warnings)].slice(0, 4).join('; ') },
@@ -149,6 +151,9 @@ async function harness(page, { mode, n, scenario, moment }, o = {}) {
   const drew = seen.filter(s => s.ghosts);   // (a page that draws its ghosts and says so: Emberdeep's __ed.hub.ghostStats)
   if (mode.where === 'ghost' && drew.length) extra.push({ name: 'every copy drew the others as ghosts on its depth, all at once', pass: drew.length === seen.length && drew.every(s => s.ghosts.most >= n - 1 && s.ghosts.draws > 0),
     detail: drew.map(s => `p${s.me}: ${s.ghosts.most} at once, ${s.ghosts.draws} frames drawn with ghosts`).join('; ') });
+  const worlds = seen.filter(s => s.world);
+  if (worlds.length) extra.push({ name: 'every copy is in the host\'s world: each client took its records and births, no fault, nothing malformed', pass: worlds.length === seen.length && worlds.every(({ world: w }) => !w.faults && !w.bad && (w.host || (w.frames > 60 && w.records > 100 && w.births > 0))),
+    detail: worlds.map(({ me, world: w }) => `p${me}${w.host ? ' (host)' : ''}: place ${w.epoch}, ${w.frames} frames, ${w.records} records, ${w.births} births, ${w.deaths} deaths${w.host ? '' : `, ${w.corrections} corrections, ${w.snaps} snaps`}, ${w.faults} faults, ${w.bad} bad`).join('; ') });
   if (n === 4) {   // ready within 12 s of the round at 4 players, from the harness's log; in a round of moments, of each moment's start (the page loads afresh for each: the harness logs "moment 2 of 3" as the next begins)
     const at = l => Number((/^\s*([\d.]+)\s/.exec(l) || [])[1]), log = report.log || [], round = log.find(l => / round \d+: /.test(l)), ready = log.filter(l => /→ hub: ready$/.test(l));
     let late = round && ready.length ? Math.max(...ready.map(at)) - at(round) : Infinity;

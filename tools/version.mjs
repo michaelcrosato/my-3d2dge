@@ -26,7 +26,7 @@ const PLACES = [
   ['AI_GUIDE.md', /(`engine\/my-3d2dge\.js` v)(\d+\.\d+\.\d+)()/],
   ['README.md', /(`My3D2dge\.version`, now \*\*)(\d+\.\d+\.\d+)(\*\*)/],
   // every module's manual (engine/modules/), and the modules suite's fixture
-  ...['engine/modules', 'tools/fixtures/modules'].flatMap(d => existsSync(join(root, d)) ? readdirSync(join(root, d)).filter(f => f.endsWith('.js')).sort().map(f => [d + '/' + f, /(my-3D2dge module \w+ v)(\d+\.\d+\.\d+)()/]) : [])
+  ...['engine/modules', 'tools/fixtures/modules'].flatMap(d => existsSync(join(root, d)) ? readdirSync(join(root, d)).filter(f => f.endsWith('.js')).sort().map(f => [d + '/' + f, /(my-3D2dge module [\w-]+ v)(\d+\.\d+\.\d+)()/]) : [])
 ];
 // copies tools/build.mjs makes: they must carry the same number (a bump without a rebuild leaves them behind)
 const BUILT = [
