@@ -822,10 +822,10 @@ function BOS_chestDrop(x, y, o = {}) {
     draw(r) { BOS_drawChest(r, this); } });
 }
 /** the lid flies open: light, a chime and a spray of loot toward the hero (one rare or better guaranteed) */
-function BOS_chestOpen(C, by) {   // (by: what struck it open: its hero's magic find, its loot toward him; else the nearest hero's)
+function BOS_chestOpen(C, by) {   // (by: what struck it open: its hero's magic find, its loot toward him and his; else the nearest hero's)
   const h = heroOf(by) || nearestHero(C.x, C.y), depth = C.depth, mf = (h && h.stats.magicFind) || 0, n = (C.big ? 3 : 2) + (rnd.chance(.4) ? 1 : 0), toward = h ? angTo(C, h) : Math.PI / 2;
   sfx('bos_chest'); sfx('secret', { vol: .5 }); shake(3); game.freeze(.05); P.glints(C.x, C.y, 12, 16, '#ffe070', 16); P.ring(C.x, C.y, 4, 34, '#ffe070', .45); game.flash('#ffe8a0', .08, .25);
-  const toss = (kind, o, i) => game.after(.12 + i * .1, () => { const a = toward + (rnd() - .5) * 2, sp = 25 + rnd() * 45; dropLoot(kind, C.x, C.y, Object.assign({ z: 12, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 150 + rnd() * 70 }, o)); if (kind === 'gold') sfx('coin', { vol: .3, pitch: 1 + rnd() * .5 }); });
+  const toss = (kind, o, i) => game.after(.12 + i * .1, () => { const a = toward + (rnd() - .5) * 2, sp = 25 + rnd() * 45; dropLoot(kind, C.x, C.y, Object.assign({ z: 12, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 150 + rnd() * 70 }, o), h); if (kind === 'gold') sfx('coin', { vol: .3, pitch: 1 + rnd() * .5 }); });
   for (let i = 0; i < n; i++) toss('item', { item: makeItem({ ilvl: depth + 1, rarity: i === 0 ? 2 : rollRarity(depth, rnd, mf, .5) }) }, i);
   const g0 = Math.max(1, Math.round((6 + rnd() * 8) * SCALE.gold(depth) * (C.big ? 2 : 1)));
   for (let i = 0; i < 5; i++) toss('gold', { n: g0 }, n + i);
@@ -1178,7 +1178,7 @@ function BOS_kingDeath(b) {
     const nItems = 5 + rnd.int(0, 3); for (let i = 0; i < nItems; i++) L1.push(['item', { item: makeItem({ ilvl: depth + 1, rarity: i === 0 ? 3 : rollRarity(depth, rnd, mf, .6) }) }]);
     const gold = Math.max(1, Math.round((3 + rnd() * 7) * SCALE.gold(depth) * (1 + gf / 100) * 24)); for (let i = 0; i < 6; i++) L1.splice(1 + i * 2, 0, ['gold', { n: Math.ceil(gold / 6) }]);
     if (h && h.potions < h.maxPotions) L1.push(['potion', {}]);
-    for (const q of L1) loot.push(q);
+    for (const q of L1) loot.push([q[0], q[1], h]);
   }
   if (bare) loot.length = 0;
   let rt = 0, knees = false, col = false, gone = false, chest = false, spray = 0, nt = 0;
@@ -1193,7 +1193,7 @@ function BOS_kingDeath(b) {
       if (Math.random() < real * 30) { const q = rnd() * TAU; P.add({ kind: rnd() < .5 ? 'fire' : 'ember', x: x + Math.cos(q) * b.r * .6, y: y + Math.sin(q) * b.r * .6, z: 10 + rnd() * (b.head || 60) * .7, vz: 30 + rnd() * 30, g: -10, drag: 2, max: .5, size: 2, color: '#ff8a3a' }); }
     }
     if (rt > 2.0 && !col) { col = true; BOS_column(x, y, { h: 170, w: 17, dur: 2.8, sparks: 90, bias: .2 }); BOS_burstRings(x, y, 'fire', 3, { r0: 26, step: 20 }); game.flash('#ffb050', .25, .7); shake(8); sfx('boom'); if (T) T.flare = 1.5; }
-    if (col && spray < loot.length && rt > 2.35) { nt -= real; if (nt <= 0) { nt = .11; const [kind, o] = loot[spray++], a = spray * 2.4 + rnd() * .6, sp = 40 + rnd() * 45; dropLoot(kind, x, y, Object.assign({ z: 50 + rnd() * 20, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 170 + rnd() * 70 }, o)); if (kind === 'gold') sfx('coin', { vol: .3 }); } }
+    if (col && spray < loot.length && rt > 2.35) { nt -= real; if (nt <= 0) { nt = .11; const [kind, o, own] = loot[spray++], a = spray * 2.4 + rnd() * .6, sp = 40 + rnd() * 45; dropLoot(kind, x, y, Object.assign({ z: 50 + rnd() * 20, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 170 + rnd() * 70 }, o), own); if (kind === 'gold') sfx('coin', { vol: .3 }); } }
     if (rt > 3.3 && !gone) { gone = true; b.gone = true; P.smoke(x, y, 20, 10, { size: 6, color: '#4a4048', dark: '#1a1418', light: '#6a6068' }); for (let i = 0; i < 24; i++) P.add({ kind: 'dust', x: x + (rnd() - .5) * 20, y: y + (rnd() - .5) * 20, z: rnd() * 50, vx: (rnd() - .5) * 30, vy: (rnd() - .5) * 30, vz: 20 + rnd() * 30, g: -4, drag: 1, max: 1.5 + rnd(), size: 1.4, color: rnd() < .5 ? '#5a5058' : '#8a7a78' }); }
     if (rt > 3.9 && !chest) { chest = true; if (bare) return rt < 4.3; const cx = T ? T.x : x, cy = T ? T.y + 40 : y; BOS_chestDrop(cx, cy, { depth, big: true }); }
     return rt < 4.3;

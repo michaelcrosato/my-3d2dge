@@ -333,27 +333,48 @@ function drawTimedIcon(g, x, y, c, bg, o, stacks, paint) {
   if (T < 999 && o._uiMax > 0) { const k = Math.round((S - 2) * (1 - clamp(T / o._uiMax, 0, 1))); if (k > 0) px.blend(g, .62, 'normal', () => px.rect(g, x + 1, y + 1, S - 2, k, '#05040a')); }
   if (stacks > 1) { const f = UI_tfit(NUM(stacks), S - 2, { align: 'right', outline: '#0c0818' }); E.font.text(g, NUM(stacks), x + S, y + S - (f.font ? 5 : 7), '#ffffff', f); }   // (the normal font on a TV)
 }
+/** the HUD, in sections that share what they work out (HUD_of): a hero's own (his orbs, skills and points; his buffs; his
+ *  prompt) and the world's, once (where they are; the pick-ups, the minimap, the way out, the boss; the depth's card).
+ *  Alone every section is his, on the whole screen, in the order it always had. Two heroes on a screen wide enough have
+ *  half of it each (HUD_heroes); a hero without a HUD of his own has a plate (PTY_plates, 86-party.js) */
 function drawHUD(r) {
-  for (const h of HUD_heroes(r)) if (h) r.overlay(g => { UI.hudPass = true; const f = HUD_in(g, r, h); try { drawHudInner(g, f, h); } finally { HUD_out(g); UI.hudPass = false; } });
+  const H = HUD_heroes(r), pass = (h, fn) => r.overlay(g => { UI.hudPass = true; const f = HUD_in(g, r, h); try { fn(g, f); } finally { HUD_out(g); UI.hudPass = false; } });
+  if (H.length < 2) { const h = H[0]; if (h) pass(null, (g, f) => { const c = HUD_of(f, h); HUD_vitals(g, f, h, c); HUD_place(g, f, h, c); HUD_buffs(g, f, h, c); HUD_world(g, f, h, c); HUD_prompt(g, f, h, c); HUD_card(g, f, h, c); }); }
+  else {
+    let c0 = null; UI.promptShown = false;
+    H.forEach((h, k) => pass(h, (g, f) => { const c = HUD_of(f, h, true); HUD_vitals(g, f, h, c); if (!k) { HUD_place(g, f, h, c); c0 = c; } HUD_buffs(g, f, h, c); HUD_prompt(g, f, h, c); UI.overBar = Math.min(UI.overBar, c0.over); UI.barTop = Math.min(UI.barTop, c0.by); }));   // (what stands over the bars keeps over the higher of the two)
+    pass(null, (g, f) => { const c = Object.assign({}, c0, { W: f.W, H: f.H, cx: Math.round(f.W / 2) }); HUD_world(g, f, H[0], c); HUD_card(g, f, H[0], c); });
+  }
+  if (ED.heroes.length > 1) PTY_plates(r);
 }
-/** the heroes whose HUD a view draws: player 1's (H-1b gives the others plates, Part I each view its own hero) */
+/** the heroes whose whole HUD a view draws: player 1's; two on one screen each a half of it, where a half holds a HUD (240
+ *  game pixels) and no touch buttons share it; every other hero of a party has a plate */
 const HUD_ONE = [null];
-function HUD_heroes(r) { HUD_ONE[0] = ED.hero; return HUD_ONE; }
+function HUD_heroes(r) {
+  HUD_ONE[0] = ED.hero; if (ED.heroes.length < 2) return HUD_ONE;
+  PTY.stats.branches++; return ED.heroes.length === 2 && !TOUCH.el && HUD_halfW(r) >= 240 ? ED.heroes : HUD_ONE;
+}
+const HUD_halfW = r => Math.floor((r.W - UI.frame.l - UI.frame.r) / 2);
 /** draw inside the HUD's frame (UI.frame): the canvas moves to its corner and the renderer it gets back is the frame's
  *  size, so everything placed against an edge (the orbs, the skill bar, the place names, the minimap) lands inside it.
- *  h: the hero whose HUD it is (every hero's frame is the screen's until H-1b's halves) */
+ *  h: the hero whose HUD it is: his half of the frame where two share the screen (player 1's the left one) */
 function HUD_in(g, r, h) {
-  const F = UI.frame; if (!F.l && !F.t && !F.r && !F.b) return r;
-  g.save(); g.translate(F.l, F.t); UI.hotO = [F.l, F.t];
+  const F = UI.frame, two = !!h && HUD_heroes(r).length > 1; if (!two && !F.l && !F.t && !F.r && !F.b) return r;
+  const w = two ? HUD_halfW(r) : r.W - F.l - F.r, x0 = F.l + (two && heroSeat(h) ? w : 0);
+  g.save(); g.translate(x0, F.t); UI.hotO = [x0, F.t];
   const f = Object.create(r);
-  Object.defineProperties(f, { W: { value: r.W - F.l - F.r }, H: { value: r.H - F.t - F.b }, w: { value: (x, y, z) => { const q = r.w(x, y, z); return [q[0] - F.l, q[1] - F.t]; } } });
+  Object.defineProperties(f, { W: { value: w }, H: { value: r.H - F.t - F.b }, w: { value: (x, y, z) => { const q = r.w(x, y, z); return [q[0] - x0, q[1] - F.t]; } } });
   return f;
 }
 function HUD_out(g) { if (UI.hotO) { g.restore(); UI.hotO = null; } }
 /** how far the touch buttons at the top reach into the frame: the minimap, the boss bar and the notices start below */
 function HUD_under() { const F = UI.frame; return F.barB > 0 ? Math.max(0, Math.ceil(F.barB - F.t) + 1) : 0; }
-function drawHudInner(g, r, h) {
-  {
+/** what a hero's HUD sections share, in his frame r: its size (W, H, cx its middle), tv and ty (below), his keys (I: none
+ *  for a bot's seat), whether they are a finger's (touch), the slots' keys and how they stand, the skill bar's top (by),
+ *  the line over it and its points (over), how far the place names reach (leftW), and the ends of the elements' and the
+ *  buffs' rows (mx, bxx, their y byy). half: he has half the screen: the bar moves right where it would sit on his potions
+ *  (mid: its middle), his level goes under them and his gold over his life orb */
+function HUD_of(r, h, half = false) {
     // on a TV the labels a player reads (the orbs' numbers, the potion key, LV, the gold, the points, the timer, the
     // exit's distance, a cooldown, the slots' keys) are in the normal font (UI_tf); ty lifts each by a pixel so it keeps
     // its middle (the normal font is 7 rows to the tiny one's 5). Elsewhere they stay tiny, where they were. The slots'
@@ -362,12 +383,17 @@ function drawHudInner(g, r, h) {
     // the slots' corners, as it had them. A key too wide for a corner (a language's longer name for a mouse button), or
     // any in a language whose taller letters would cover the icon (E.lang.big), goes under the slots too, in the tiny font
     // off a TV; one that would touch the key before it takes a second row, and the bar rises over every row
-    const W = r.W, H = r.H, cx = Math.round(W / 2), tv = UI_tv(), ty = tv ? 1 : 0, touch = ctlDevice() === 'touch', keys = touch ? [] : SLOT_ACTS.map((a, i) => slotKey(i));
+    const W = r.W, H = r.H, cx = Math.round(W / 2), tv = UI_tv(), ty = tv ? 1 : 0, I = heroKeys(h), touch = !!I && ctlDevice(I) === 'touch', keys = touch || !I ? [] : SLOT_ACTS.map((a, i) => slotKey(i, true, I));
     const SW = 18, cbf = tv && keys.every(k => E.font.width(k) + 3 <= SW - 4) ? {} : { font: 'tiny' }, corner = !E.lang.big && keys.every(k => E.font.width(k, cbf) + 3 <= SW - 4);
-    const kb = keys.length > 0 && ((tv && W >= 356) || !corner), gap = kb ? 4 : 2, n = 6, bw = n * SW + (n - 1) * gap + 4, bx = cx - Math.round(bw / 2);   // (a TV's keys under the slots: 2 px more between them)
+    const kb = keys.length > 0 && ((tv && W >= 356) || !corner), gap = kb ? 4 : 2, n = 6, bw = n * SW + (n - 1) * gap + 4, bx = half ? clamp(cx - Math.round(bw / 2), 76, W - 43 - bw) : cx - Math.round(bw / 2), mid = half ? bx + Math.round(bw / 2) : cx;   // (a TV's keys under the slots: 2 px more between them)
     const km = i => bx + i * (SW + gap) + (i >= 2 ? 4 : 0) + SW / 2, kf = !kb ? [] : tv ? UI_keyFonts(keys, km, bx - 3, bx + bw + 3) : keys.map(() => ({ font: 'tiny' })), krow = [], ends = [];
     if (kb) keys.forEach((k, i) => { const w = E.font.width(k, kf[i]), l = km(i) - w / 2; let q = 0; while (ends[q] !== undefined && l < ends[q] + 2) q++; ends[q] = l + w; krow[i] = q; });
     const kbH = kb ? Math.max(1, ends.length) * UI_lh(9) : 0, by = H - 24 - kbH; UI.barTop = by;   // (UI.barTop: the skill bar's top, which a moment's goal keeps above: 98-hub.js)
+    return { W, H, cx, tv, ty, I, touch, half, keys, SW, cbf, kb, gap, n, bw, bx, mid, km, kf, krow, kbH, by, over: by - 26, leftW: 0, mx: 5, bxx: 5, byy: 26 };
+}
+/** a hero's own: the orbs, the potions, the skill bar, his level and experience, his points to spend, his gold */
+function HUD_vitals(g, r, h, c) {
+    const { W, H, tv, ty, I, touch, half, keys, SW, cbf, kb, gap, n, bw, bx, km, kf, krow, by } = c, cx = c.mid;
     // orbs
     const OR = 17;
     orb(g, 22, H - 22, OR, h.hp / h.maxHp, h.st.poison ? '#6ac03a' : '#d8303a', '#2a0c14');
@@ -377,8 +403,9 @@ function drawHudInner(g, r, h) {
     E.font.text(g, fmt(Math.ceil(h.hp)), 22, H - 25 - ty - UI_mid(UI_tf()), '#ffffff', UI_tf({ align: 'center', outline: '#0c0818' }));
     E.font.text(g, NUM(Math.floor(h.ember)), W - 22, H - 25 - ty - UI_mid(UI_tf()), '#ffffff', UI_tf({ align: 'center', outline: '#0c0818' }));
     // potions beside the life orb, with their key or button (none on touch: the Potion button says it)
-    for (let i = 0; i < h.maxPotions; i++) { const x = 44 + i * 7, y = H - 12, full = i < h.potions; px.rect(g, x + 1, y - 7, 2, 2, full ? '#c8b890' : '#4a4050'); px.disc(g, x + 2, y - 2, 2.6, full ? '#e03a4a' : '#2a2030'); if (full) px.dot(g, x + 1, y - 3, '#ffc0c8'); }
-    if (!touch) E.font.text(g, keyLabel('potion', true), 44 + h.maxPotions * 7 + 2, H - 13 - ty - UI_mid(UI_tf()), '#9a90b0', UI_tf({ outline: '#0c0818' }));
+    const ps = half ? Math.min(7, (bx - 53) / h.maxPotions) : 7;   // (a half's potions stand closer where he carries many)
+    for (let i = 0; i < h.maxPotions; i++) { const x = 44 + Math.round(i * ps), y = H - 12, full = i < h.potions; px.rect(g, x + 1, y - 7, 2, 2, full ? '#c8b890' : '#4a4050'); px.disc(g, x + 2, y - 2, 2.6, full ? '#e03a4a' : '#2a2030'); if (full) px.dot(g, x + 1, y - 3, '#ffc0c8'); }
+    if (!touch && I) { const s = keyLabel('potion', true, undefined, I), x = 44 + Math.round(h.maxPotions * ps) + 2, f = half ? UI_tfit(s, bx - 3 - x, { outline: '#0c0818' }) : UI_tf({ outline: '#0c0818' }); E.font.text(g, s, x, H - 13 - (f.font ? 0 : ty) - UI_mid(UI_tf()), '#9a90b0', f); }
     // skill bar (SW, gap, bw, bx above)
     // the slots' keys: a badge in a slot's corner, tiny (on a TV too narrow for kb the normal font when every badge fits a
     // corner: a pad's □ R1 R2); on a TV (kb) a line under the slots, each key centred under its slot in the normal font
@@ -394,8 +421,8 @@ function drawHudInner(g, r, h) {
         else if (h.ember < skillCost(h, S)) px.blend(g, .5, 'normal', () => px.rect(g, x + 1, y + 1, 16, 16, '#101848'));
       }
       if (kb) E.font.text(g, keys[i], km(i), y + SW + 2 + (kf[i].font ? 1 : 0) + krow[i] * UI_lh(9), '#c8c0d8', Object.assign({ align: 'center', outline: '#0c0818' }, kf[i]));
-      else if (!touch) { const slotLabel = keys[i], kw = E.font.width(slotLabel, bf) + 3; px.rect(g, x + SW - kw, y + SW - bh + 1, kw + 1, bh, '#0c0818'); E.font.text(g, slotLabel, x + SW - kw + 2, y + SW - bh + 2, '#c8c0d8', Object.assign({ outline: false }, bf)); }   // (a touch button names its skill)
-      hot(x, y, SW, SW, { tip: S ? () => skillTip(h, id) : () => [{ t: TX('hud.slot.empty'), c: '#9a90b0' }, { t: TX('hud.slot.assign'), c: '#c8c0d8' }], click: touch ? null : () => { if (UI.panels.skills) UI.open('skills', { slot: i }); } });
+      else if (!touch && I) { const slotLabel = keys[i], kw = E.font.width(slotLabel, bf) + 3; px.rect(g, x + SW - kw, y + SW - bh + 1, kw + 1, bh, '#0c0818'); E.font.text(g, slotLabel, x + SW - kw + 2, y + SW - bh + 2, '#c8c0d8', Object.assign({ outline: false }, bf)); }   // (a touch button names its skill)
+      hot(x, y, SW, SW, { tip: S ? () => skillTip(h, id) : () => [{ t: TX('hud.slot.empty'), c: '#9a90b0' }, { t: TX('hud.slot.assign'), c: '#c8c0d8' }], click: touch ? null : () => { if (UI.panels.skills) UI_openFor(h, 'skills', { slot: i }); } });
     }
     // on touch the bar is ONE target a finger's height (44 CSS px), not six 18 px squares: a tap opens the Skills panel for
     // the slot nearest it (a near miss arms the next slot, which the panel changes in a tap). Its top (t0) is where the
@@ -413,16 +440,16 @@ function drawHudInner(g, r, h) {
     if (xf > 0) { px.rect(g, bx + 1, H - 3, xf, 2, '#8a5ae0'); px.rect(g, bx + 1, H - 3, xf, 1, '#c8a8ff'); px.dot(g, bx + xf, H - 3, '#ffffff'); }
     for (let q = 1; q < 4; q++) px.dot(g, bx + 1 + Math.round((xw - 2) * q / 4), H - 2, '#0c0818');
     if (!touch) hot(bx, H - 5, xw, 5, { tip: () => [{ t: TX('hud.level', { level: NUM(h.level) }), c: GOLD }, { t: TX('hud.xp', { now: fmt(h.xp), need: fmt(need) }), c: '#c8b0ff' }] });
-    E.font.text(g, CAPS(TX('hud.lv', { level: NUM(h.level) })), bx - 4, H - 8 - ty - UI_up(UI_tf()), '#c8b0ff', UI_tf({ align: 'right', outline: '#0c0818' }));
+    const lv = CAPS(TX('hud.lv', { level: NUM(h.level) })), lf = half ? UI_tfit(lv, bx - 56, { outline: '#0c0818' }) : UI_tf({ align: 'right', outline: '#0c0818' });
+    E.font.text(g, lv, half ? 44 : bx - 4, H - 8 - (lf.font ? 0 : ty) - UI_up(UI_tf()), '#c8b0ff', lf);   // (a half's under the potions)
     // the reminder only names a pool that can still buy something (every skill at max rank, or the whole tree taken,
     // and the points just wait): PRG_canSpend (28-progression) answers, asked again when the points or the level change
-    const ck = h.pts.skill + ':' + h.pts.passive + ':' + h.level, cs = typeof PRG_canSpend !== 'function' ? null : UI.csKey === ck && game.real - UI.csT < 2 ? UI.cs : (UI.csKey = ck, UI.csT = game.real, UI.cs = PRG_canSpend(h));
-    const skN = cs && !cs.skill ? 0 : h.pts.skill, paN = cs && !cs.passive ? 0 : h.pts.passive;
+    const [skN, paN] = HUD_points(h);
     UI.chipLift = 0; let chipTop = null;   // (how far the chip rose over the bar's target on touch, and the top of its own: the prompt and the quick lines stand over both)
     if (skN + paN > 0) {   // '2 SKILL POINTS (K)', '1 PASSIVE POINT (P)', '2 SKILL POINTS + 1 PASSIVE POINT (K / P)'; a controller has no key for
       // them: the menu's button; on touch the line is a chip a tap opens the panel from
-      const blink = Math.floor(game.real * 2) % 2, sk = skN, pa = paN, dev = ctlDevice(), K = keyLabel('skills', true), Pk = keyLabel('tree', true);
-      const keys = touch ? '' : K || Pk ? (sk && pa ? ' (' + [K, Pk].filter(Boolean).join(' / ') + ')' : sk && K ? ' (' + K + ')' : pa && Pk ? ' (' + Pk + ')' : '') : dev === 'gamepad' ? ' (' + keyLabel('pause', true) + ')' : '';
+      const blink = Math.floor(game.real * 2) % 2, sk = skN, pa = paN, dev = I ? ctlDevice(I) : '', K = I ? keyLabel('skills', true, undefined, I) : '', Pk = I ? keyLabel('tree', true, undefined, I) : '';
+      const keys = touch ? '' : K || Pk ? (sk && pa ? ' (' + [K, Pk].filter(Boolean).join(' / ') + ')' : sk && K ? ' (' + K + ')' : pa && Pk ? ' (' + Pk + ')' : '') : dev === 'gamepad' ? ' (' + keyLabel('pause', true, undefined, I) + ')' : '';
       const pts = [sk && TX('hud.points.skill', { count: sk }), pa && TX('hud.points.passive', { count: pa })].filter(Boolean).join(' + ');   // (two counted things, two lines)
       const s = CAPS(pts) + keys, sw0 = E.font.width(s, UI_tf());   // (the keys after it are the engine's labels, as they are)
       // on touch the chip and its target sit wholly over the bar's finger-tall target (t0), which reaches higher than the
@@ -436,8 +463,21 @@ function drawHudInner(g, r, h) {
     }
     UI.overBar = by - 26 - UI.chipLift - UI_up(UI_tf()) - UI_up();   // the line over all that: the interaction prompt, then the quick notices over it (each row's growth where the letters are taller)
     if (chipTop !== null) UI.overBar = Math.min(UI.overBar, chipTop - 10);   // (on touch, over the chip's finger-tall target too; a flick that sweeps a notice away from its edge never opens Skills: the chip acts on a tap, UI.tap)
-    E.font.text(g, TXCAPS('hud.gold', null, { gold: fmt(h.gold) }), W - 44, H - 9 - ty - UI_up(UI_tf()), GOLD, UI_tf({ align: 'right', outline: '#0c0818' }));
-    // top left: where we are, the level's elements, buffs
+    c.over = UI.overBar;
+    if (half) { px.ell(g, 8, H - 46, 2.5, 2.5, '#b88a1a'); px.ell(g, 8, H - 46, 1.6, 1.8, '#ffd23a'); E.font.text(g, fmt(h.gold), 13, H - 48 - ty - UI_up(UI_tf()), GOLD, UI_tf({ outline: '#0c0818' })); }   // (a coin and the count, over his life orb: no room for the word)
+    else E.font.text(g, TXCAPS('hud.gold', null, { gold: fmt(h.gold) }), W - 44, H - 9 - ty - UI_up(UI_tf()), GOLD, UI_tf({ align: 'right', outline: '#0c0818' }));
+}
+/** the skill and passive points h can still put somewhere: [skill, passive] (PRG_canSpend, 28-progression, asked again
+ *  when his points or his level change, and every two seconds) */
+const HUD_cs = new WeakMap();
+function HUD_points(h) {
+  if (typeof PRG_canSpend !== 'function') return [h.pts.skill, h.pts.passive];
+  const ck = h.pts.skill + ':' + h.pts.passive + ':' + h.level; let q = HUD_cs.get(h);
+  if (!q || q.ck !== ck || game.real - q.t >= 2) HUD_cs.set(h, q = { ck, t: game.real, cs: PRG_canSpend(h) });
+  return [q.cs && !q.cs.skill ? 0 : h.pts.skill, q.cs && !q.cs.passive ? 0 : h.pts.passive];
+}
+/** top left: where they are, the depth's clock and best time (player 1's), the level's elements */
+function HUD_place(g, r, h, c) {
     const L0 = ED.L; let leftW = 0;   // how far the place names reach (the boss bar keeps clear of them)
     if (L0) {
       const dl = CAPS(L0.kind === 'town' ? TX('hud.town') : TX('hud.depth', { depth: NUM(L0.depth) })), nm = (L0.kind === 'town' ? L0.where : L0.name) || '';   // (where: the town's own words, or a house of the quarter's)
@@ -451,14 +491,27 @@ function drawHudInner(g, r, h) {
       }
       let mx = 5; const iy = 24 + UI_up();   // (the icons' row, under the two names)
       for (const id of L0.mechs || []) { const M = REG.mechanics[id]; if (!M) continue; E.ui.box(g, mx, iy, 14, 14, { bg: '#1a1428', border: M.color || '#8a7aa8', shadow: false, gradient: false }); if (M.icon) M.icon(g, mx + 1, iy + 1, .75); hot(mx, iy, 14, 14, { tip: [{ t: M.name, c: M.color || GOLD }, { t: M.tip || '', c: '#c8c0d8' }] }); mx += 16; }
-      // buffs, then what afflicts him: painted icons with the skill bar's dark sweep for the time that has run out
-      let bxx = 5; const byy = (L0.mechs && L0.mechs.length ? 42 : 26) + UI_up();
+      c.mx = mx;
+    }
+    c.leftW = leftW;
+}
+/** under it, his buffs, then what afflicts him: painted icons with the skill bar's dark sweep for the time that has run out
+ *  (the second of two heroes on one screen: over his life orb, the top of his half being the boss's and the notices') */
+function HUD_buffs(g, r, h, c) {
+    const L0 = ED.L; if (!L0) return;
+    const under = c.half && heroSeat(h) > 0; let bxx = 5; const byy = c.byy = under ? r.H - 65 : (L0.mechs && L0.mechs.length ? 42 : 26) + UI_up();
       for (const b of h.buffs) { drawTimedIcon(g, bxx, byy, b.color || '#8affc8', '#141020', b, b.n, () => buffPaint(g, b, bxx, byy)); hot(bxx, byy, 14, 14, { tip: () => [{ t: b.name, c: b.color }, { t: b.t > 999 ? TX('hud.buff.lasting') : TX('hud.secs', { secs: NUM(Math.ceil(b.t)) }), c: '#c8c0d8' }].concat(Object.keys(b.stats || {}).map(k => ({ t: statText(k, b.stats[k]), c: '#8ab4ff' }))) }); bxx += 16; }
       for (const id in h.st) { const S = REG.statuses[id], s = h.st[id]; if (!S) continue; drawTimedIcon(g, bxx, byy, S.color, '#1a0c14', s, s.n, () => UI_glyph(g, UI_STATUS_GLYPH[id] || 'skull', bxx + 3, byy + 3, S.color)); hot(bxx, byy, 14, 14, { tip: () => [{ t: S.name, c: S.color }, { t: (s.t > 0 ? TX('hud.secs', { secs: UI_dec(s.t) }) : '') + (s.n > 1 ? '  •  ' + TX('hud.stacks', { count: s.n }) : ''), c: '#c8c0d8' }].concat(UI_STATUS_TIP[id] ? [{ t: UI_STATUS_TIP[id], c: '#ff9a9a' }] : []) }); bxx += 16; }
-      // the pickup log under that row; the notice column keeps clear of all of it (and of the minimap)
-      const pw = NT_drawPicks(g, 6, byy + (bxx > 5 ? 19 : 2), tv ? 150 : 110);   // (a TV's normal-font names take a wider column)
+    c.bxx = bxx;
+}
+/** the world's: the pick-ups, the minimap, the way out once seen, the boss's bar */
+function HUD_world(g, r, h, c) {
+    const L0 = ED.L, { W, H, cx, tv, ty, kbH, leftW, mx, bxx, byy } = c;
+    if (L0) {
+      // the pickup log under the buffs' row; the notice column keeps clear of all of it (and of the minimap)
+      const py = byy + (bxx > 5 ? 19 : 2), pw = NT_drawPicks(g, 6, py, tv ? 150 : 110, ED.heroes.length > 2 ? Math.floor((PTY_platesTop(r) - py) / UI_lh(9)) : 5);   // (a TV's normal-font names take a wider column; three plates or two leave the log what is over them)
       UI.feedL = Math.max(mx, bxx, pw ? pw + 10 : 0, 118);
-      drawMinimap(g, r, L0, h);
+      drawMinimap(g, r, L0, h, h.dead && ED.heroes.length > 1 ? standing()[0] || h : h);   // (a fallen player 1's shows where his friends are)
     }
     // an arrow at the screen edge toward the exit once it has been seen (and is off screen)
     if (L0 && L0.exit && L0.kind === 'level' && L0.seen[Math.floor(L0.exit.y / T16) * L0.w + Math.floor(L0.exit.x / T16)]) {
@@ -468,7 +521,7 @@ function drawHudInner(g, r, h) {
         // orbs, below the place names and the minimap)
         const mb = tv ? 44 + kbH : m, mt = tv ? 62 + HUD_under() : m, dx = ex - cx, dy = ey - H / 2, k = Math.min((W / 2 - m) / Math.abs(dx || 1e-3), (H / 2 - (dy > 0 ? mb : mt)) / Math.abs(dy || 1e-3)), ax = cx + dx * k, ay = H / 2 + dy * k, a = Math.atan2(dy, dx), c = L0.exit.open ? '#6fd6cc' : '#8a7a9a';
         px.poly(g, [[ax + Math.cos(a) * 6, ay + Math.sin(a) * 6], [ax + Math.cos(a + 2.4) * 5, ay + Math.sin(a + 2.4) * 5], [ax + Math.cos(a - 2.4) * 5, ay + Math.sin(a - 2.4) * 5]], c);
-        const dd = Math.round(Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) / T16), ad = tv ? 13 : 9;   // (the wider normal-font label sits further back from the arrow)
+        const near = nearestHero(L0.exit.x, L0.exit.y) || h, dd = Math.round(Math.hypot(L0.exit.x - near.x, L0.exit.y - near.y) / T16), ad = tv ? 13 : 9;   // (the wider normal-font label sits further back from the arrow)
         E.font.text(g, TX('hud.exit', { dist: NUM(dd) }), ax - Math.cos(a) * ad, ay - Math.sin(a) * ad - 2 - ty - UI_mid(UI_tf()), c, UI_tf({ align: 'center', outline: '#0c0818' }));
       }
     }
@@ -486,13 +539,17 @@ function drawHudInner(g, r, h) {
     }
     // the notices are drawn after the panels (drawNoticeFeed); the HUD tells it where the left column ends
     UI.hudDrawn = true;
-    // interaction prompt (not under a panel or a conversation: '[E] Talk to ILSA' while Ilsa is talking reads as a bug)
-    UI.promptShown = !!UI.prompt && !UI.modal && !(typeof talk !== 'undefined' && talk.open);
-    if (UI.promptShown) E.font.text(g, promptText(UI.prompt), cx, UI.overBar, '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' });   // ('[E] Talk to Bram', '[L3] ...'; on touch the Use button says it)
-    // the level card: name, depth, the new element (not under a panel: over one the notices' band shows everything)
-    if (UI.card && UI.cardT > 0 && !UI.modal) drawLevelCard(g, W, H, cx, UI.card);
-  }
 }
+/** his interaction prompt, over his skill bar (not under a panel or a conversation: '[E] Talk to ILSA' while Ilsa is
+ *  talking reads as a bug), named with his own keys; a fallen hero's says a friend can raise him */
+function HUD_prompt(g, r, h, c) {
+    const down = h.dead && ED.heroes.length > 1 && !PTY_down(), line = down ? TX('party.wait') : promptOf(h), show = !!line && !!c.I && !UI.modal && !(typeof talk !== 'undefined' && talk.open);
+    UI.promptShown = show || (heroSeat(h) > 0 && UI.promptShown);   // (the quick notices keep over it: either half's)
+    const s = show ? promptText(line, c.I) : '', w = E.font.width(s);
+    if (show) E.font.text(g, s, PTY_clearOf(c, w), c.over, down ? '#ff9a8a' : '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' });   // ('[E] Talk to Bram', '[L3] ...'; on touch the Use button says it)
+}
+/** the level card: name, depth, the new element (not under a panel: over one the notices' band shows everything) */
+function HUD_card(g, r, h, c) { if (UI.card && UI.cardT > 0 && !UI.modal) drawLevelCard(g, c.W, c.H, c.cx, UI.card); }
 
 /** the level card: the depth, the name, the new element and its rule. A composed depth's mech may carry lines (one
  *  rule per element and how they combine: levelCardInfo in 50-levels-core writes them), strings or { t, name, c }.
@@ -581,9 +638,9 @@ function drawLevelCard(g, W, H, cx, c) {
  * Long lines wrap to the column; the column ghosts while the mouse is over it (a loot label under it stays readable). */
 const NT = { top: [], quick: [], picks: [], named: [], holdT: 0, drawAt: 0 };
 const NT_TOP = 4;
-BUS.on('pickup', e => { if (e && e.item) NT.named.push({ name: e.item.name, it: e.item, t: game.real }); });
+BUS.on('pickup', e => { if (e && e.item && !heroSeat(e.h)) NT.named.push({ name: e.item.name, it: e.item, t: game.real }); });
 BUS.on('bossWake', () => { NT.holdT = game.real + 3.9; });   // the boss's name card (36-bosses draws it for 3.8 s)
-BUS.on('heroDie', e => { if (heroSeat(e && e.h)) return; NT.top.length = 0; NT.quick.length = 0; });   // nothing stale greets him in town (player 1's fall: a seat's is H-1b's)
+BUS.on('heroDie', e => { if (!PTY_lastDown(e && e.h)) return; NT.top.length = 0; NT.quick.length = 0; });   // nothing stale greets him in town (a party's last fall: while a friend stands the notices go on)
 /** sort one new line into the feed. notify() pushes onto the core's `notes`, which keeps only six: the feed takes each
  *  line the moment it is pushed instead (a boss kill's burst of level-ups, drops and pickups loses nothing) */
 notes.push = function (...a) { for (const n of a) NT_route(n); return this.length; };
@@ -686,10 +743,10 @@ function NT_swipe(sw) {
 }
 /** the pickup log: the items he just picked up, under the buff row. They slide in from the left in their rarity's
  *  color and fade out; names are cut to the column (tiny, but the normal font on a TV: UI_tf) */
-function NT_drawPicks(g, x, y, maxW) {
+function NT_drawPicks(g, x, y, maxW, rows = 5) {
   const f = UI_tf(), gy = (f.font ? 0 : 1) + UI_mid(f), step = UI_lh(f.font ? 8 : 9, f);   // (the gem keeps to the middle of the taller line)
   let yy = y, w = 0;
-  for (const q of NT.picks.slice(-5)) {
+  if (rows > 0) for (const q of NT.picks.slice(-Math.min(5, rows))) {
     const a = NT_alpha(q); if (a <= 0) continue;
     const sx = x - Math.round((1 - E.ease.outCubic(Math.min(1, q.t / .22))) * 12), c = q.color || '#e8e0f8', dk = E.shade(c, -.55);
     const tail = q.n > 1 ? ' x' + NUM(q.n) : '', s = UI_fit(CAPS(q.text), maxW - 8, f, tail);
@@ -717,8 +774,8 @@ function skillTip(h, id) {
 }
 /** the minimap: explored floor, walls, the exit, monsters nearby, the hero. It is drawn through the camera's own
  *  projection (flattened to the ground), so it turns and tilts with the view like Diablo's automap */
-function drawMinimap(g, r, L0, h) {
-  const big = (heroKeys(h) || PTY_NONE).down('map') && !UI.modal, W0 = big ? r.W - 60 : 74, H0 = big ? r.H - 50 - HUD_under() : 54;   // (d-pad ↑ walks a panel's list: not the map then)
+function drawMinimap(g, r, L0, who, h = who) {   // (who: whose map key; h: who stands in its middle)
+  const big = (heroKeys(who) || PTY_NONE).down('map') && !UI.modal, W0 = big ? r.W - 60 : 74, H0 = big ? r.H - 50 - HUD_under() : 54;   // (d-pad ↑ walks a panel's list: not the map then)
   const x0 = big ? 30 : r.W - W0 - 4, y0 = (big ? 25 : 4) + HUD_under(), v = r.view, k = (big ? 3.2 : 1.3) / (T16 * v.scale / (v.zoom || 1)) * T16 / T16;
   const hp0 = v.p(h.x, h.y, 0), cxm = x0 + W0 / 2, cym = y0 + H0 / 2;
   const M = (wx, wy) => { const q = v.p(wx, wy, 0); return [cxm + (q[0] - hp0[0]) * k, cym + (q[1] - hp0[1]) * k]; };
@@ -756,8 +813,8 @@ function drawMinimap(g, r, L0, h) {
   for (const t of L0.things) if (t.mapColor && !t.dead && seenAt(t.x, t.y)) { const q = M(t.x, t.y); if (inside(q)) px.dot(g, q[0], q[1], t.mapColor); }
   for (const m of ED.foes) { if (!m.alive || Math.hypot(m.x - h.x, m.y - h.y) > 200) continue; const q = M(m.x, m.y); if (inside(q)) px.dot(g, q[0], q[1], m.boss ? '#ff5a3a' : m.elite ? '#ffd36a' : '#d8303a'); }
   if (L0.npcs) for (const n of L0.npcs) { const q = M(n.x, n.y); if (inside(q)) px.dot(g, q[0], q[1], '#ffd36a'); }
-  BUS.emit('minimap', { g, at: M, inside, big });   // (dots of its own: a 52in1 ghost race's other players, 98-hub.js)
-  px.rect(g, cxm - 1, cym - 1, 3, 3, '#ffffff'); px.dot(g, cxm, cym, '#2f8f86');
+  BUS.emit('minimap', { g, at: M, inside, big, mid: h });   // (dots of its own: a 52in1 ghost race's other players, 98-hub.js)
+  px.rect(g, cxm - 1, cym - 1, 3, 3, '#ffffff'); px.dot(g, cxm, cym, ED.heroes.length > 1 ? seatColor(h) : '#2f8f86');   // (in a party each hero in his seat's colour: the others' in 86-party.js)
   px.rect(g, x0, y0, W0, 1, '#5a4a70'); px.rect(g, x0, y0 + H0 - 1, W0, 1, '#5a4a70'); px.rect(g, x0, y0, 1, H0, '#5a4a70'); px.rect(g, x0 + W0 - 1, y0, 1, H0, '#5a4a70');
   if (!big) hot(x0, y0, W0, H0, { tip: () => [{ t: TX('hud.map'), c: GOLD }, { t: TX('hud.map.hold'), c: '#c8c0d8' }] });
 }
@@ -867,15 +924,16 @@ function RUN_who(hit) {
 }
 BUS.on('levelStart', () => { if (ED.demo) return; if (RUN.stale || RUN.mode !== 'level') RUN_reset('level'); RUN.depths++; });
 BUS.on('kill', e => { if (!ED.demo && e.tgt && e.tgt.team === 'foe') RUN.kills++; });
-// the run's report is player 1's (his death panel, D186): a seat's finds, levels, blows and fall are his own (heroSeat)
+// the run's finds, gold and levels are player 1's (his death panel): a seat's are his own (heroSeat); the blows and the
+// fall are those of the hero who fell last
 BUS.on('pickup', e => { if (!ED.demo && e && e.item && !heroSeat(e.h)) { RUN.items++; if (e.item.rarity >= 3) RUN.legends++; } });
 BUS.on('gold', e => { if (!ED.demo && e && e.n > 0 && !heroSeat(e.h)) RUN.gold += e.n; });
 BUS.on('heroLevel', e => { if (!ED.demo && !heroSeat(e && e.h)) RUN.levels++; });
-BUS.on('hurt', e => { if (ED.demo || !e.hit || heroSeat(e.tgt)) return; RUN.hits.push({ name: RUN_who(e.hit), el: e.hit.el || 'phys', dmg: e.dmg || e.hit.dmg || e.hit.amount || 0, hit: e.hit }); if (RUN.hits.length > 5) RUN.hits.shift(); });
+BUS.on('hurt', e => { if (ED.demo || !e.hit) return; RUN.hits.push({ name: RUN_who(e.hit), el: e.hit.el || 'phys', dmg: e.dmg || e.hit.dmg || e.hit.amount || 0, hit: e.hit, h: e.tgt }); const own = RUN.hits.filter(q => q.h === e.tgt); if (own.length > 5) RUN.hits.splice(RUN.hits.indexOf(own[0]), 1); });   // (the last five each hero took: the report shows those of the one who fell last)
 BUS.on('heroDie', e => {
-  if (ED.demo || heroSeat(e && e.h)) return; const hit = (e && e.hit) || {}, s = hit.src;
-  RUN.killer = { name: RUN_who(hit), el: hit.el || 'phys', dmg: hit.dmg || hit.amount || 0, m: s && s.team === 'foe' ? s : null, dot: !!(hit.tags && hit.tags.includes('dot')) };
-  RUN.hits = RUN.hits.filter(q => q.hit !== e.hit);   // the killing blow may have been felt first: it is not 'before'
+  if (ED.demo || !PTY_lastDown(e && e.h)) return; const hit = (e && e.hit) || {}, s = hit.src;   // (a party's report tells its last fall)
+  RUN.killer = { h: e && e.h, name: RUN_who(hit), el: hit.el || 'phys', dmg: hit.dmg || hit.amount || 0, m: s && s.team === 'foe' ? s : null, dot: !!(hit.tags && hit.tags.includes('dot')) };
+  RUN.hits = RUN.hits.filter(q => q.hit !== e.hit && q.h === e.h);   // the killing blow may have been felt first: it is not 'before'
   RUN.anim = 0;
 });
 /** the killer's likeness: its own rig (or blob, or body) drawn into a small canvas with the in-game outline, in the
@@ -938,7 +996,7 @@ UI.def('death', { title: CAPS(TX('death.title')), w: W => Math.min(W - 8, UI_tal
     if (tall) ly += 1;
     const aff = m && (m.affixes || []).map(id => REG.affixes[id] && REG.affixes[id].name).filter(Boolean);
     if (aff && aff.length) { const s = CAPS(aff.join('  •  ')); R(s, tx, ly, '#c8a8d8', fit(s, tw)); ly += UI_lh(step, f); }
-    const share = h && h.maxHp ? Math.round(K.dmg / h.maxHp * 100) : 0;
+    const fell = K.h || h, share = fell && fell.maxHp ? Math.round(K.dmg / fell.maxHp * 100) : 0;
     const bp = K.dot ? [CAPS(TX('death.worn', { name: String(K.name) }))] : [TXCAPS('death.blow', { element: e.name }, { amount: fmt(Math.round(K.dmg)) })]
       .concat(share >= 100 ? [CAPS(TX('death.blow.all'))] : share >= 40 ? [CAPS(TX('death.blow.share', { share: pct(share) }))] : []), blow = bp.join('  ');
     // the blow: one line where it fits (a laptop's, as before); else the share of his life on a line of its own, and a

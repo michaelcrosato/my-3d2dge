@@ -42,9 +42,10 @@ function QTR_mix(inside) {
   };
 }
 /** back out through the door: its creak, then Emberhold with him on that door's step, facing out (once: the fade freezes
- *  the room); a room that opens off another (the museum's annex) leads back into that one (B.out) */
-function QTR_leave(id) {
-  const L0 = ED.L, h = ED.hero, K = TOWN.kit, B = INSIDE[id]; if (!L0 || L0.leaving) return;
+ *  the room); a room that opens off another (the museum's annex) leads back into that one (B.out). h: who walks out (the
+ *  party goes with him) */
+function QTR_leave(id, h) {
+  const L0 = ED.L, K = TOWN.kit, B = INSIDE[id]; if (!L0 || L0.leaving) return;
   L0.leaving = true; if (h) K.tsfx(K.snd.creak, h.x, h.y); goTown(B && B.out ? B.out() : { arrive: 'door', from: id });
 }
 
@@ -124,10 +125,12 @@ function QTR_doorway(id, L0, dx, yW) {
   const K = TOWN.kit;
   return { kind: 'doorway', x: dx, y: yW, r: 0, keep: true,
     update() {
-      const h = ED.hero; if (!h || !h.alive || L0.leaving || ED.L !== L0) return;   // (player 1 walks out, as he takes the stairs, until Part H-1b: D186)
-      if (Math.abs(h.x - dx) > 13 || h.y < yW - 8) return;   // (not at the door)
-      const inp = heroInput(h), mv = inp.move(), md = inp.worldMove || game.view.screenDirToGround(mv[0], mv[1]), ml = Math.hypot(md[0], md[1]);
-      if (h.y > yW + 1 || (ml > .3 && md[1] / ml > .35)) QTR_leave(id);
+      for (const h of ED.heroes) {   // (any hero walking out takes the party)
+        if (L0.leaving || ED.L !== L0) return;
+        if (!h.alive || Math.abs(h.x - dx) > 13 || h.y < yW - 8) continue;   // (not at the door)
+        const inp = heroInput(h), mv = inp.move(), md = inp.worldMove || game.view.screenDirToGround(mv[0], mv[1]), ml = Math.hypot(md[0], md[1]);
+        if (h.y > yW + 1 || (ml > .3 && md[1] / ml > .35)) QTR_leave(id, h);
+      }
     },
     draw(r) {
       if (!r.visible(dx, yW, 0, 60, 60, 60)) return;
@@ -252,7 +255,7 @@ function QTR_room(id, B, o = {}) {
     runes: [], rooms: [{ x: 1, y: 1, w: w - 2, h: h - 2, cx: w / 2, cy: h / 2 }], seen: new Uint8Array(w * h).fill(1), ambient: B.ambient, music: 'town', sky: null };
   const dx = (B.door + .5) * U, yW = (h - 1) * U;   // the doorway's middle, and the line of the front wall's inner face
   L0.start = { x: dx, y: yW - 14, facing: -Math.PI / 2 };   // just inside the door, facing in
-  L0.uses = [{ x: dx, y: yW + 2, r: 13, label: '{key:interact} ' + B.leave, verb: QW('verb.leave', null, 'Leave'), house: id, use: () => QTR_leave(id) }];
+  L0.uses = [{ x: dx, y: yW + 2, r: 13, label: '{key:interact} ' + B.leave, verb: QW('verb.leave', null, 'Leave'), house: id, use: h => QTR_leave(id, h) }];
   L0.randomFloor = (R, o2) => randomFloor(L0, R, o2);
   const add = t => addThing(L0, t);
   add(QTR_doorway(id, L0, dx, yW));
@@ -953,12 +956,15 @@ TOWN.kit.npc('wren', {
 function QTR_arch(L0, add, A, o) {
   const K = TOWN.kit, U = K.U, x = A.x, y0 = U;   // (the opening: cell (1, 0); its mouth on the room's side at y 16)
   if (o && o.arrive === 'arch') L0.start = { x, y: y0 + 10, facing: Math.PI / 2 };
-  L0.uses.push({ x, y: y0 + 2, r: 12, label: '{key:interact} ' + QW('use.enter_annex', null, 'Enter the annex'), verb: QW('verb.enter', null, 'Enter'), use: () => QTR_through(L0) });
+  L0.uses.push({ x, y: y0 + 2, r: 12, label: '{key:interact} ' + QW('use.enter_annex', null, 'Enter the annex'), verb: QW('verb.enter', null, 'Enter'), use: h => QTR_through(L0, h) });
   add({ kind: 'arch', x, y: y0 - 1, r: 0, keep: true,
     update() {
-      const h = ED.hero; if (!h || !h.alive || L0.leaving || ED.L !== L0 || Math.abs(h.x - x) > 7 || h.y > y0 + 8) return;   // (player 1's, until Part H-1b)
-      const inp = heroInput(h), mv = inp.move(), md = inp.worldMove || game.view.screenDirToGround(mv[0], mv[1]), ml = Math.hypot(md[0], md[1]);
-      if (h.y < y0 - 2 || (ml > .3 && md[1] / ml < -.35)) QTR_through(L0);
+      for (const h of ED.heroes) {   // (any hero walking through takes the party)
+        if (L0.leaving || ED.L !== L0) return;
+        if (!h.alive || Math.abs(h.x - x) > 7 || h.y > y0 + 8) continue;
+        const inp = heroInput(h), mv = inp.move(), md = inp.worldMove || game.view.screenDirToGround(mv[0], mv[1]), ml = Math.hypot(md[0], md[1]);
+        if (h.y < y0 - 2 || (ml > .3 && md[1] / ml < -.35)) QTR_through(L0, h);
+      }
     },
     draw(r) {
       if (!r.visible(x, y0, 0, 60, 120, 60)) return;
@@ -975,7 +981,7 @@ function QTR_arch(L0, add, A, o) {
     } });
 }
 /** into the annex (once: the fade freezes the room) */
-function QTR_through(L0) { const h = ED.hero, K = TOWN.kit; if (!L0 || L0.leaving) return; L0.leaving = true; if (h) K.tsfx(K.snd.creak, h.x, h.y); goTown({ inside: 'annex' }); }
+function QTR_through(L0, h) { const K = TOWN.kit; if (!L0 || L0.leaving) return; L0.leaving = true; if (h) K.tsfx(K.snd.creak, h.x, h.y); goTown({ inside: 'annex' }); }
 {
   const h = 7, BOARDS = { c: ['#4a2e1e', '#553424', '#3f2718'].map(E.hex), line: E.hex('#22130c'), nail: E.hex('#a89078'), grain: E.hex('#5e3c28') };
   INSIDE.annex = { name: QTR_house('museum'), where: QW('where.museum', null, 'the Hall of the Road'), hidden: true, w: 8, h, door: 1, ambient: .16, leave: QW('use.leave_annex', null, 'Leave the annex'),

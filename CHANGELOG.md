@@ -5,6 +5,36 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.157.0 (2026-12-16)
+
+- **Emberdeep**: a party of heroes (`docs/HANDOFF-52IN1.md`, Part H-1b; `src/emberdeep/86-party.js`; DESIGN.md, Several heroes; D188 to
+  D195): the rules of two to four heroes on one screen, played by bots until players can join (Settings, Tools, Add a bot
+  companion). Monsters have more life and attack in greater numbers for each hero past the first, and every blow of theirs
+  lands on every hero in its reach; loot is rolled for each hero and is his alone (a ring in his colour under it), a boss's
+  chest its opener's, the experience everyone's. A hero who falls lies there and the fight goes on: a friend beside him
+  holds the use key to raise him with half his life, and the next depth, the town and the portal raise everyone; only the
+  last one's fall ends the run. The waystone waits for every hero who stands and says for whom; any hero may open and take the
+  portal, walk out of a house, wake a boss, use a shop. The camera holds everyone, out to 0.75x, then the screen's edge holds
+  them; a hero a launch pad threw off it is brought back to player 1. Two heroes have half the HUD each where there is room;
+  else each other hero has a plate (life, ember, skills, potions, level, buffs), and every hero a ring in his colour, his
+  prompts over his head. A perfect dodge, a finisher or an execution slows nobody else. One player alone plays exactly as
+  before (step by step, random numbers included; filmstrips pixel for pixel; the balance runs to the byte).
+- **Emberdeep**: the autopilot raises a fallen friend, and goes to one the screen's edge holds back.
+- **Tools**: `tools/ed-party-sim.mjs`: a new group, rules (the party's rules by hand: the factors, owned loot and the chest, each kind of
+  blow on two heroes, whose slow motion, falls and raising and all that breaks them, the wipe, the waystone, the portal,
+  the doors, a boss's waking, a guest's use in town, the leash, the slide, the gathering); bot parties also held to the
+  screen at every step, every drop's owner in the world, each depth left by everyone, a seat slain raised by a bot
+  within 20 s, everyone's fall opening the death panel once.
+- **Tools**: `tools/ed-party-test.mjs` (new, Chromium, a minute; `ed-party` in the suites): one player alone takes no party branch; a
+  raise with the real E key, the waystone's wait, the companion's button; two to four heroes at six screen sizes, whose
+  HUD is whole, its life orbs and the plates' stripes painted in place, every hero on the screen, the town and a boss.
+  Pictures in `check-output/ed-party/`.
+- **Tools**: `tools/ed-hub-test.mjs`: the ghost's walk is held to what an eye would see (4 px a frame, one frame in fifty
+  still): on a busy machine a frame drawn twice failed it.
+- **Docs**: `src/emberdeep/DESIGN.md`, Several heroes: a party's rules and the rule for a new blow, drop, slow motion, hero action and
+  notice. `src/emberdeep/TUNING.md`, Together: five knobs and how they were measured. The plan's Part H (H1's line on monsters
+  and allies corrected, H-1b as it landed), Progress and Handoff; D188 to D195; a row in `AGENTS.md`.
+
 ## 0.156.1 (2026-12-16)
 
 - **Tools**: the play file carries Emberdeep's own script without its comments and indentation (`slim` in `tools/play.mjs`, by

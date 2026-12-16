@@ -980,11 +980,11 @@ function MKA_nestBurst(n) {
   // a spray of loot and a chunk of experience
   for (const h of lootHeroes()) {   // (for each hero)
   const gf = (h && h.stats.goldFind) || 0, mf = (h && h.stats.magicFind) || 0;
-  for (let i = 0; i < 4; i++) dropLoot('gold', x, y, { n: Math.max(1, Math.round((4 + rnd() * 6) * SCALE.gold(d) * (1 + gf / 100) * DIFF.loot)) });
-  dropLoot('item', x, y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d + 1, rnd, mf, .3) }) });
-  if (rnd.chance(.45 * DIFF.loot)) dropLoot('item', x, y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d + 1, rnd, mf, .15) }) });
-  if (h && rnd.chance(.35) && h.potions < h.maxPotions) dropLoot('potion', x, y);
-  if (h && h.alive) { const xp = Math.round(50 * SCALE.foeXp(d)); gainXp(h, xp); P.text(x, y, 34, TX('mech.brood.xp', { xp: '+' + fmt(xp * (1 + (h.stats.xpGain || 0) / 100) * DIFF.xp) }), '#c8a0ff'); }
+  for (let i = 0; i < 4; i++) dropLoot('gold', x, y, { n: Math.max(1, Math.round((4 + rnd() * 6) * SCALE.gold(d) * (1 + gf / 100) * DIFF.loot)) }, h);
+  dropLoot('item', x, y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d + 1, rnd, mf, .3) }) }, h);
+  if (rnd.chance(.45 * DIFF.loot)) dropLoot('item', x, y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d + 1, rnd, mf, .15) }) }, h);
+  if (h && rnd.chance(.35) && h.potions < h.maxPotions) dropLoot('potion', x, y, {}, h);
+  if (h && h.alive) { const xp = Math.round(50 * SCALE.foeXp(d) * (ED.heroes.length > 1 ? TUNE.coopXp : 1)); gainXp(h, xp); P.text(x, y, 34, TX('mech.brood.xp', { xp: '+' + fmt(xp * (1 + (h.stats.xpGain || 0) / 100) * DIFF.xp) }), '#c8a0ff'); }
   }
   for (const k of n.kids) if (k.alive) k.stunT = Math.max(k.stunT || 0, .9);   // its brood reels
   notify(CAPS(TX('mech.brood.burst')), '#ff8a9a', 1.6);

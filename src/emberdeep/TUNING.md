@@ -5,6 +5,7 @@ Open **Settings** from the title or the pause menu (Esc). It is one window for e
 - **Game**: Graphics (the view, the camera's zoom and turn, pixel size, frame rate, full screen, lighting, outlines, particles, screen shake, the automatic quality, the overlays), Sound, Interface (damage numbers, health bars, loot labels, the HUD, the tips), Controls.
 - **Playtest**: Difficulty (the quick 0.25× to 4× multipliers) and **Tools**. Tools act on the hero you play, and he saves as usual: the whole game is a test bench. You can:
   - spawn any monster or boss
+  - add a bot companion (up to three), to see the game as a party plays it, and send them away
   - jump to any depth, the town, the Proving Grounds or the Gallery
   - grant points and gold, unlock every skill, make items
   - turn on invulnerability, unlimited resources, no cooldowns, frozen AI, pause and step frame by frame, slow or fast time (the switches last until you reload, and the screen names the ones in force)
@@ -60,6 +61,7 @@ Changes take effect at once and are saved in this browser (`ed:tune` for the set
 | How fast you level | Progression | `00-core.js` (`SCALE.xpNeed`), `20-hero.js` (`gainXp`) |
 | How hits feel (freeze, shake, knockback) | Physics & world → Feel, Combat → Knockback | `10-combat.js` |
 | Light, darkness and the camera | Physics & world → Light & camera | `90-scenes.js` |
+| How hard the game is for two to four heroes, how a fallen friend is raised | Physics & world → Together | `30-monsters-core.js`, `86-party.js` |
 | A level's layout, theme or mechanic | *Code:* ask Claude | `50-levels-core.js`, `51-themes.js`, `52-layouts.js`, `45`–`47-mechanics-*.js` |
 
 Some things are behavior rather than numbers, such as a new attack, a different way to move, or a new item power. For those, describe what you want and name the part. The table shows the file where each part lives.
@@ -196,6 +198,11 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **Camera smoothing** (Light & camera) | Advanced | 0.18 s (0 s to 1 s) | How long the camera takes to catch up with you. 0 locks it on you. |
 | **Map reveal radius** (Light & camera) | Advanced | 1× (0.3× to 5×) | How much of the map around you is uncovered as you explore (9 tiles). |
 | **Camera look-ahead** (Light & camera) | Advanced | 1× (0× to 4×) | How far the camera leans toward where you aim. |
+| **Monster life per friend** (Together) | Advanced | 0.75× (0× to 3×) | How much more life monsters and bosses have for each hero past the first in the world when they appear (0.75 = +75% with two heroes, +150% with three). Alone it changes nothing. |
+| **Attackers per friend** (Together) | Advanced | 0.5× (0× to 3×) | How much the limit on monsters attacking at the same moment grows for each hero past the first (0.5 = half as many again with two heroes). |
+| **Shared experience** (Together) | Advanced | 1× (0× to 3×) | The share of a kill’s experience that each hero of a party gets, whoever made it (1 = all of it, for everyone). |
+| **Raising a friend** (Together) | Advanced | 1.5 s (0.2 s to 10 s) | Seconds you hold the use key beside a fallen friend to raise him. Letting go, or a hit on you, starts it over. |
+| **Life when raised** (Together) | Advanced | 0.5× (0.05× to 1×) | Share of his maximum life a fallen friend gets up with. |
 
 ### Skills
 
@@ -240,6 +247,25 @@ How the fall's rule was chosen (C-2's review): the first rule refilled his potio
 So a level-1 hero and the five depths stay, and `hub:session-minutes` is 10. The design's own rule says otherwise in two places, and both were passed knowingly: a median past about eight minutes (9:04) was to start the hero stronger, which would shorten the race by blunting its choice (the levels a farmer earns are what a rusher gives up); and the median x 1.2 (10.9) was to set the minutes, which the hub's cap holds to 10 (its limit 15 minutes: a third over the farmer's slowest run, a quarter over the rusher's). Neither strategy measures a human's time in the bag, skills and passives (modal: the round's clock runs on under them; the autopilot spends its points with no panel): the limit's headroom is theirs. C-2's first measurement, under the first rule, had a median of 8:29 and set 9.
 
 The same step measured four copies in 52in1's harness (risk 1 of the plan's design): each says hello within 0.74 s of the round and all are ready within 2.85 s (the harness allows 11 and 20), still passing with the processor slowed eight times. Four copies share one page's thread: each draws about 17 frames a second, and the automatic quality (95-perf.js) turns every copy to low from two copies up.
+
+## Together
+
+What two to four heroes in one world meet (Physics & world, Together; DESIGN.md, Several heroes). The bar: two heroes
+clear a depth in about the time one takes alone, so a friend makes it neither a walk nor a wall.
+
+Measured with the autopilot (both heroes its own), depths 1 to 5 from new heroes, each depth's time over every try, four
+seeds; alone, the Wanderer, Codex and Dan; in pairs, each two of them. One bot took 354 s in the mean (the Wanderer 410,
+Codex 312, Dan 340; three of its eleven finished runs lost a try or two to a boss: 316 s without those), and one run of
+Codex alone never ended (seed 4, depth 5: the same in the game before this).
+
+| `coopLife` | Two bots, depths 1 to 5 | Against one bot | Without one bot's lost tries | Falls, wipes |
+|---|---|---|---|---|
+| **0.75** (shipped) | 306 s (the Wanderer and Codex 341, the Wanderer and Dan 303, Codex and Dan 273) | 0.86 | 0.97 | 2 falls, both raised; no wipe |
+| 0.9 | 302 s (326, 316, 266) | 0.85 | 0.96 | 2; none |
+| 1.1 | 345 s (393, 346, 297) | 0.97 | 1.09 | 6; 1 |
+
+So 0.75 holds the bar (within 15%), and the pair's edge is the tries it does not lose: where one hero falls his friend
+raises him. Above 0.9 the pairs begin to fall. With one hero every factor is exactly 1.
 
 ## Clips
 

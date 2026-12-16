@@ -40,6 +40,7 @@ The **core** files, which you must NOT edit, are:
 60-ui-core.js       UI kit (UI.def/open/close, hot(), button, slider, tipBox, panelBox, menuKeys), HUD, minimap, the pause,
                     death and waystone panels (Settings, the HTML window for everything, is 64-menu.js)
 70-audio.js         extra sfx (zap freeze portal clang thud crack bloop roar chime slash slash2), songs: town deep deep2 title
+86-party.js         two to four heroes on one screen: falls and raising, the waystone's wait, the camera's frame and the leash, plates and rings (Several heroes)
 90-scenes.js        scenes: title, town, level, proving; worldStep/worldDraw; save/load; portals; camera keys
 98-hub.js           the 52in1 round (HUB, 00-core.js's E.Hub session): its rules, hubSeeded, hubLevel, its HUD, the ghosts, the moments' rules and HUD (Sessions (52in1))
 99-start.js         starts the game; window.__ed debug handle
@@ -58,7 +59,7 @@ Every word a player reads is a line of the page's `game-lines` block, so 52in1 c
 - **Where lines live.** A part's lines are in `src/emberdeep/<part>.lines.json` beside it (`94-tips.lines.json`): `{ "lines", "notes", "max", "names", "brief" }`. The build puts every part's file in the page's block by itself, and so do `tools/ed-build.mjs` and `new-character.mjs --test` in their test pages; the play file's head carries only the parts its `<!-- @play-lines -->` names (the quarter's). Edit only your own parts' lines files. A line lives in one file: what another part owns (a skill's name, a monster's), read from its data (`S.name`), not by its id.
 - **Ids** say where a line shows: lower case letters, digits and `_`, in parts joined by dots (`^[a-z0-9_]+(\.[a-z0-9_]+)*$`). Write them out whole in the code wherever you can (`TX('tip.roll.dodge')`), so the check sees them; an id built as it runs (`'skill.' + id + '.name'`) is checked as a pattern only. A key in camelCase takes its snake form in an id (STATS' `lifePct` is `stat.life_pct.name`).
   - A registered thing's words: `<kind>.<id>.<field>`, in the lines file of the part that `def()`s it. Registry ids are unique, so two parts never make the same line: `skill.cleave.name`, `skill.cleave.desc`, `skill.blade.rune.rend.name`; `passive.<id>.name`; `monster.husk.name`; `affix.hasted.name` (an elite's); `boss.cinderking.name`, `pattern.slam.name`; `item.base.longsword.name`, `item.affix.<id>.name_1` (its tiers' names), `item.power.thunderstruck.name`, `item.unique.<id>.name`; `mech.gale.title` (a planned depth's name is its mechanic's title), `mech.gale.adj`; `theme.forge.noun_1`, `layout.islands.name`; `character.codex.name`; `town.harrow.title`, `town.harrow.line_1` (its talk), `town.harrow.hi_1`, `town.harrow.bye_1`; `element.fire.name`, `status.burn.name`, `stat.life.name`, `song.town.name`.
-  - Everything else takes the area of the part that shows it, and no other part uses that area: `00-core` core; `05-elements` element, status; `10-combat` combat; `15-stats` stat, stats; `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee; `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `35-bosses-core` bosses; `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `50-levels-core` depth; `53-scenes` room; `55-town-core` npc; `56-town` town; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card; `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress: `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `95-perf` perf; `96-hero-clips` clips; `97-rumble` rumble; `98-hub` round; `99-start` start.
+  - Everything else takes the area of the part that shows it, and no other part uses that area: `00-core` core; `05-elements` element, status; `10-combat` combat; `15-stats` stat, stats; `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee; `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `35-bosses-core` bosses; `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `50-levels-core` depth; `53-scenes` room; `55-town-core` npc; `56-town` town; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card; `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu; `86-party` party; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress: `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `95-perf` perf; `96-hero-clips` clips; `97-rumble` rumble; `98-hub` round; `99-start` start.
   - A tip, wherever it is: `tip.<its id>.<what it says>` (its own id is a save key: `'lot:bag'` is `tip.lot_bag.*`).
   - A list's items: `<field>_<n>`, from 1 (`town.pip.line_3`, as the quarter's `quarter.wren.hi_1`). A sentence for one device ends `.mouse`, `.pad` or `.touch` (`tip.points.touch`).
   - **Stable**: an id once merged keeps its meaning. New words that mean something else take a new id; a line no longer shown goes.
@@ -270,8 +271,8 @@ Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for
 
 The world holds every hero, in seat order, in `ED.heroes` (00-core.js); `ED.hero` is an accessor for `heroes[0]`,
 player 1's hero, and means only him: his save, the title, the developer, the gallery, the round, a scene's borrowed hero.
-Part H of `docs/HANDOFF-52IN1.md` builds on it (H-1a: the list, the helpers and every line filed; H-1b the party's rules;
-H-2 players joining; H-3 versus; I split screen). With one hero every helper gives that hero and every loop runs once in
+Part H of `docs/HANDOFF-52IN1.md` builds on it (H-1a: the list, the helpers and every line filed; H-1b: the party's rules,
+below; H-2 players joining; H-3 versus; I split screen). With one hero every helper gives that hero and every loop runs once in
 the order it always did, so one player alone plays exactly as before (the balance runs and the filmstrips, to the byte).
 
 - **The helpers** (19-heroes.js, 30-monsters-core.js, 60-ui-core.js). A line that read player 1's hero asks the one that
@@ -294,7 +295,7 @@ the order it always did, so one player alone plays exactly as before (the balanc
   line (its `CENSUS`, a row a file saying whose they are; a file that is player 1's whole, its count). A new use fails
   it, named by its line: file it on purpose, with a helper, or as player 1's, a pin in that row (and say why there;
   `--pins` prints the rows as the files stand). A BUS listener of an event about a hero (`hurt`, `heroDie`,
-  `heroLevel`, `dodge`, `perfectDodge`, `potion`, `gold`, `pickup`) reads the event's hero (`e.h`, `e.tgt`) or asks
+  `heroFall`, `heroRaise`, `heroLevel`, `dodge`, `perfectDodge`, `potion`, `gold`, `pickup`) reads the event's hero (`e.h`, `e.tgt`) or asks
   a helper: one that is player 1's (his tips, his run's report, his light bar) passes a seat's by (`if
   (heroSeat(e.h)) return`); one about no hero in particular is pinned in the test's `LISTEN`, saying why.
 - **A new hazard** hurts each standing hero in its reach (`for (const h of ED.heroes) if (h.alive && ...)`), a new loot
@@ -312,15 +313,49 @@ the order it always did, so one player alone plays exactly as before (the balanc
   record names him (`MOV.dropped`'s and a flight's `h`); a tip is player 1's (`!heroSeat(h)`). An action that holds a
   thing lets it go in its `end()`: a seat that leaves, or is moved as another joins, has his action ended (19-heroes.js),
   and the file's `'levelEnd'` listener ends, for each hero, the ones that must not outlast the level (the carry).
-- **A monster's blow lands on its mark alone** in H-1a: a swing, a pounce, a bite, a charge test `AI.target(m)` only, so
-  a second hero inside the arc or the lane is not struck (hazards and delayed blows, above, reach every hero). H-1b
-  makes each strike test every standing hero in reach (`A.hits(standing(), ...)`, as `MON_burst` does).
-- **Seats** (19-heroes.js, prefix `PTY_`): `PTY_seat(h)`, `PTY_unseat(h)`, `PTY_place(lead)` (each enter stands the seats
-  round player 1), `PTY_flow(L0)` (the paths lead to every standing hero), `PTY` (the party's state; `PTY.stats.branches`
+- **A monster's blow lands on every hero in its reach**, its mark or not: it aims at `AI.target(m)`, and where it strikes
+  it tests each who stands, `A.hits(standing(), test, fn)` for an `E.Attack`'s swing, `AI.strike(test, fn, done)` for
+  any other (a pounce, a bite, a dive, a charge; `done` a Set, so a lane or a sweep strikes each once). A new strike
+  never tests its mark alone.
+- **Seats** (19-heroes.js, prefix `PTY_`): `PTY_seat(h, { drop })` (beside the first who stands, nobody else moved),
+  `PTY_unseat(h)`, `PTY_place(lead, from)` (each enter stands the seats round player 1, each with his drop-in from that
+  height), `PTY_flow(L0)` (the paths lead to every standing hero), `PTY` (the party's state; `PTY.stats.branches`
   counts every helper call that took a party branch: 0 alone). A party sits only where the world plays (a depth, the
   town, the Proving Grounds), never in a 52in1 session or a staged scene (`PTY_can()`, which every seat passes: `PTY_seat`
-  asks it); the title, the gallery and a scene end one. The tests seat bots: `__ed.party.add({ character })`,
-  `remove(k)`, `kill(k)`, `go(depth)`, `list()`, `end()`.
+  asks it); the title, the gallery and a scene end one. Bots take the seats: Settings, Tools, Add a bot companion; the
+  tests, `__ed.party.add({ character })`, `remove(k)`, `kill(k)`, `raise(k)`, `go(depth)`, `list()`, `end()`.
+
+A party's rules (H-1b; 86-party.js and a line each where the thing is; D188 to D195). Each does nothing with one hero:
+
+- **How hard** (01-tune.js, Together): a monster has `1 + coopLife * (n - 1)` of its life for the `n` heroes in the world
+  when it spawns, the attackers at once grow by `coopTokens` each (`partyK(per)`); every hero gets `coopXp` of a kill's XP.
+- **Loot is personal:** a roll is made for each of `lootHeroes()` and passed on, `dropLoot(kind, x, y, o, h)`, which makes
+  the drop that hero's (`d.owner`): only he takes it (`dropFor(d, h)`), a ring in his colour under it. One who left leaves
+  his to anyone; what a hero lays down, and what no hero's roll made (a cocoon's gold), has no owner. A boss's chest is
+  the one's who opened it.
+- **Falls:** a hero who falls while a friend stands lies there (BUS `heroFall`; `heroDie` fires at every fall); a friend
+  within `PTY_REACH` holds interact for `coopRaise` seconds (`PTY_raiseStart`, an action of his: a hit, a roll or a skill ends
+  it) and he is up with `coopRaiseLife` of his life and the potions he had (`PTY_raise`, BUS `heroRaise`). The next depth,
+  the town and the portal raise everyone. The last one's fall is the wipe: `PTY_lastDown(h)` in a `heroDie` listener
+  that is about the party's defeat (the drama, the report, the boss's scars, the notices cleared), `PTY_down()` where
+  `h.dead` used to ask for the death panel.
+- **Time:** `slowMo(k, dur, id)` is the world's. A slow motion that is one hero's (`perfect`, `finisher`, `execute`) is
+  quiet in a party (`PTY_quiet(id)`: a new one like them goes in its list), and so is a flash that is his alone.
+- **The way:** the waystone down, once open, waits for every hero who stands (`PTY_waiting` says for whom); any hero's
+  step into the portal or out of a house's door takes the party, and any hero's coming wakes a boss (`nearHero`). In town
+  another player's use offers the shops, the waystone and `L.uses` (`u.use(h)`, his panel: `UI_openFor`), never a chat.
+- **The screen:** `game.cam.frame` holds every standing hero (`PTY.frame`, written over each step by `PTY_look`; `PTY.zoom`
+  from .75 to the player's own), a fallen one while he fits, clear of a phone's buttons. Past that the **leash**:
+  `PTY_mark()` before the heroes step and `PTY_leash(dt)` after the step's last mover (both in `worldStep`) let a step go as
+  far as the screen holds. An action that carries a hero by itself is left alone (`collide: false`, or its name in
+  `PTY_RIDES`: a launch pad, a drop-in): one it lands off the screen is gathered to player 1 after `PTY_STRAY` seconds.
+- **The HUD** is in sections (60-ui-core.js): a hero's own (`HUD_vitals`, `HUD_buffs`, `HUD_prompt`) and the world's
+  (`HUD_place`, `HUD_world`, `HUD_card`), sharing `HUD_of(r, h, half)`. `HUD_heroes(r)` says whose are drawn whole: two
+  heroes have half the screen each where a half is 240 pixels wide and no touch buttons show; every other has a **plate**
+  (`PTY_plates`). `HUD_in(g, r, h)` is his frame; a part that draws on the HUD for a hero loops over `HUD_heroes(r)`.
+- **What one player must know** goes to him: `heroNote(h, text, color, dur)` is player 1's notice, or rises over a seat's own
+  head; `notify` is everyone's. His prompt is in his half or over his head, named with his own keys (`promptText(s,
+  heroKeys(h))`).
 
 ## Sessions (52in1)
 

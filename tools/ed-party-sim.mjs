@@ -1,31 +1,40 @@
 // Several heroes in one world (docs/HANDOFF-52IN1.md, Part H; src/emberdeep/DESIGN.md, Several heroes; 19-heroes.js),
 // with no browser: Emberdeep's built page in a stand-in page (tools/page.mjs), Math.random seeded (mulberry32, as
-// tools/filmstrip.mjs seeds it), the game stepped by hand (game.advance(1 / 120) and the page's clock). Part H-1a's:
+// tools/filmstrip.mjs seeds it), the game stepped by hand (game.advance(1 / 120) and the page's clock). Parts H-1a and H-1b:
 //   1. census   (text only, a second) each literal `ED.hero` (player 1's hero) and `game.input` (player 1's input) left
 //               in src/emberdeep/*.js is one CENSUS below pins by its line (a piece of it), each row saying whose they
 //               are; a new one fails, named by its file, line and text, with where to file it (a helper of DESIGN.md's
 //               Several heroes, or player 1's own pinned in its row, saying why), and a pin no line holds fails too
 //               (converted, or its line edited). Every BUS listener of a hero's event (hurt, heroDie, heroLevel,
-//               dodge, perfectDodge, potion, gold, pickup) names its hero, or LISTEN pins it. After a rebase its
+//               heroFall, heroRaise, dodge, perfectDodge, potion, gold, pickup) names its hero, or LISTEN pins it. After a rebase its
 //               failures are the lines to redo; --pins prints every row as the files stand
 //   2. alone    depths 1 to 3 with the autopilot: one hero in ED.heroes, no foe ever given a mark (m.tgt: the party's
-//               choice), PTY.actor null, UI.prompt a data property of UI, no split, one player, no helper taking its
-//               party branch (PTY.stats.branches 0), one world step a frame
+//               choice), PTY.actor null, UI.prompt a data property of UI, no camera frame, no split, one player, no helper
+//               taking its party branch (PTY.stats.branches 0), one world step a frame
 //   3. parties  bot parties of 2, 3 and 4 heroes (the Wanderer, Codex, Dan, the Wanderer: __ed.party.add) through depths
-//               1 to 3, at every step: every foe's mark is a hero of the world, no NaN in any hero or foe, one world step
-//               a frame whatever the count; each depth the kills credited to heroes add up to its kills; every hero
-//               kills, picks up (gold or an item) and goes down with the party, and a seat takes monsters' blows; then
+//               1 to 3, at every step: every foe's mark is a hero of the world, no NaN in any hero or foe, the standing
+//               heroes inside what the screen holds at the farthest zoom (PTY_box, PTY_room: the leash), every drop's owner
+//               a hero of the world or nobody, one world step a frame whatever the count; each depth left through its
+//               waystone by everyone who stands; the kills credited to heroes add up to its kills; every hero kills, picks up
+//               (gold or an item) and goes down with the party, and a seat takes monsters' blows; then a fall (a seat slain)
+//               is raised by a bot within 20 s, everyone's opens the death panel once, for the last to fall,
 //               a blast beside each seat hurts that seat alone, and a kill counts for the hero who made it alone
-//   4. twins    one character twice: two Wanderers' Blade Dance chains each their own (h.combos), two Codexes' pages,
+//   4. rules    the party's rules by hand, two or three heroes whose inputs the test holds: a monster's life, the attackers
+//               at once and the XP for n heroes; loot rolled for each, his alone to take, anyone's once he has left; the boss's
+//               chest its opener's; every kind of blow (a swing, a pounce, a charge, a dive, a bite, a burst, a sweep) on each
+//               hero in its reach; whose slow motion slows the world; a fall, the raise and all that breaks it; the wipe; the
+//               waystone, the portal, the doors and the boss's waking for any seat; a guest's use in town; the leash, its
+//               slide and the gathering after a launch pad; where each enter stands the seats
+//   5. twins    one character twice: two Wanderers' Blade Dance chains each their own (h.combos), two Codexes' pages,
 //               two Dans' brood, two heroes each seeing their own execution target (h.exeCur), and a power two heroes
 //               wear each his own (Thunderstruck's every fourth hit, Ninepins' bowled foes), and a powder keg each
 //               (24-moves.js: each his own prompt, lift and throw; a blow on one lights the keg he drops, never the one
-//               the other set down the same step; a seat who leaves, or is moved by another's joining, sets his down)
-//   5. mechs    each mechanic in turn (DEV.mechs) at depth 2 with player 1's bot, a seat's bot taken mid-depth and 12 s
+//               the other set down the same step; a seat who leaves sets his down, another's joining moves nobody)
+//   6. mechs    each mechanic in turn (DEV.mechs) at depth 2 with player 1's bot, a seat's bot taken mid-depth and 12 s
 //               together: every hero updated once a world step (updateHero), no NaN, no error; back in town the seat
 //               keeps nothing of it that player 1 does not (his glow, a ward, the mechanics' buffs)
-// The party's own rules (the stairs for everyone, falls and raising, the camera, owned loot) are H-1b's: then 3 grows.
-// Usage: node tools/ed-party-sim.mjs [--only census|alone|parties|twins|mechs] [--mechs dark,launch] [--pins]
+// What needs pixels (the HUD, the plates, the frame on a real screen) is tools/ed-party-test.mjs.
+// Usage: node tools/ed-party-sim.mjs [--only census|alone|parties|rules|twins|mechs] [--mechs dark,launch] [--pins]
 //          [--file examples/emberdeep.html] [-v]
 //   (exit code 1 on a failure)
 import { readFileSync, readdirSync } from 'node:fs';
@@ -55,26 +64,26 @@ const ok = (c, msg) => { if (c) { if (VERBOSE) console.log('  ok   ' + msg); } e
    the lines to redo. */
 const CENSUS = {
   '10-combat.js': { why: 'R: the developer\'s god mode spares player 1 (dealDamage)', hero: ['if (DEV.god && tgt === ED.hero) return 0;'] },
-  '19-heroes.js': { why: 'the helpers: seat 0 is player 1\'s (heroKeys, playerKeys alone), a bot\'s seat sits beside him (PTY_botSeat, PTY_seat)', hero: ['const lead = ED.hero; if (!lead ||', 'if (!ED.hero || !h ||', 'PTY_place(ED.hero); BUS.emit(\'partyJoin\','], input: ['? h.input || null : game.input; }', '> 1 ? game.players : [game.input]; }'] },
+  '19-heroes.js': { why: 'the helpers: seat 0 is player 1\'s (heroKeys, playerKeys alone), a bot\'s seat is raised to his level (PTY_botSeat) and one sits beside the first who stands, else him (PTY_seat)', hero: ['const lead = ED.hero; if (!lead ||', 'if (!ED.hero || !h ||', 'const at = standing()[0] || ED.hero;'], input: ['? h.input || null : game.input; }', '> 1 ? game.players : [game.input]; }'] },
   '24-moves.js': { why: 'R: MOV.stage and the edge it finds stand player 1\'s hero (filmstrips, clips). What a hero does here takes him as h: MOV_heroStep and MOV_heroDraw, called for each hero, his prompt heroPrompt(h, ...), his input heroInput(h) or heroKeys(h)', hero: ['const h = ED.hero, L0 = ED.L; if (!h ||', 'T = m.T || 16, h = ED.hero, r = (h && h.r) || 4.5;'] },
   '25-skills-core.js': { why: 'R: the developer\'s free skills and no cooldowns are player 1\'s (skillCost, skillCd)', hero: ['DEV.resources && h === ED.hero ? 0 :', 'DEV.cooldowns && h === ED.hero ? 0 : (S.cd || 0) * (1'] },
   '28-progression.js': { why: 'R: a respec naming no hero is player 1\'s (PRG_respec); a pinch on the tree is his touch screen\'s', hero: ['h = h || ED.hero; if (!h) return null;'], input: ['if (game.input.pinching ||'] },
   '30-monsters-core.js': { why: 'R: a kill no hero made counts as player 1\'s (foeDie\'s kills, a fall into a pit)', hero: ['&& hit.src) || ED.hero; if (kh) kh.kills =', '=== \'hero\' ? m.hitBy : ED.hero, amount: m.hp, el:'] },
   '36-bosses.js': { why: 'R: a vent no hero primed is credited to player 1 (BOS_vent, BOS_ventStep, BOS_erupt, BOS_ventBurn)', hero: ['= 0; this.src = src || ED.hero;', '=== \'hero\' ? hit.src : ED.hero); },', 'v.cool <= 0) v.prime(ED.hero);', '!== false ? v.src : ED.hero, amt =', 'const src = v.src || ED.hero, amt = heroHitAmount(3)'] },
   '40-loot-core.js': { why: 'K: labelShown\'s labels key is player 1\'s by default (the screen\'s labels; a hero\'s own: labelShown(d, heroKeys(h)))', input: ['labelShown = (d, I = game.input) => d.kind !== \'item\''] },
-  '41-loot.js': { why: 'R: a label\'s click picks up into player 1\'s bag (LOT_pickup\'s default), the ground\'s labels and their tooltip follow his mouse; the advanced readout is his keyboard\'s (Alt, Shift), the stick his touch screen\'s', hero: ['LOT_pickup(d, h = ED.hero) {   // (h: who takes', '(UI.stack.length || !ED.hero || UI_bare()) return;', 'near = Math.hypot(ED.hero.x - d.x, ED.hero.y -', '- d.x, ED.hero.y - d.y) <= LOT_PICK_R;'], input: ['=> LOT_KEYS.alt || !!(game.input.held &&', '!!(game.input.held && (game.input.held.has(\'ShiftLeft\')', '|| game.input.held.has(\'ShiftRight\'))', '{ alt: game.input.codeLabel(\'AltLeft\')', '&& d.item && !(fing && game.input.stickOn)) r.overlay(g'] },
+  '41-loot.js': { why: 'R: a label\'s click picks up into player 1\'s bag (LOT_pickup\'s default; only what he may take), the ground\'s labels and their tooltip follow his mouse; the advanced readout is his keyboard\'s (Alt, Shift), the stick his touch screen\'s', hero: ['LOT_pickup(d, h = ED.hero) {   // (h: who takes', '(UI.stack.length || !ED.hero || UI_bare()) return;', '&& dropFor(d, ED.hero)) { const', 'hint: !dropFor(d, ED.hero) ? [] :', 'near = Math.hypot(ED.hero.x - d.x, ED.hero.y -', '- d.x, ED.hero.y - d.y) <= LOT_PICK_R;'], input: ['=> LOT_KEYS.alt || !!(game.input.held &&', '!!(game.input.held && (game.input.held.has(\'ShiftLeft\')', '|| game.input.held.has(\'ShiftRight\'))', '{ alt: game.input.codeLabel(\'AltLeft\')', '&& d.item && !(fing && game.input.stickOn)) r.overlay(g'] },
   '42-inventory.js': { why: 'R: window.__edLoot\'s test handles are player 1\'s; a flick on a loot panel is his touch screen\'s', hero: ['stash: () => LOT_stash(ED.hero), toStash: (it, t, i)', 't, i) => LOT_toStash(ED.hero, it, t, i), fromStash:', 'i, j) => LOT_fromStash(ED.hero, t, i, j), salvage: it', 'it => LOT_salvage(ED.hero, it), yield: LOT_yield,', 'id) => LOT_imprint(ED.hero, it, id),', 'wear(id) { const h = ED.hero, d = Math.max(1,'], input: ['{ const inp = game.input, sw = inp.swipe(); if'] },
   '45-mechanics-core.js': { why: 'R: a keg no hero lit is credited to player 1; mechanics\' damage is scaled by his weapon (heroHitAmount)', hero: ['=== \'hero\' ? hit.src : ED.hero; sfx(\'charge\', { vol:', '{ const h = ED.hero; return h ? heroHit(h,'] },
   '46-mechanics-a.js': { why: 'R: a mechanic\'s blow with no hero behind it is credited to player 1 (MKA_hit\'s default, a fall into the dark, a rime crystal no hero broke, the pylon\'s chain)', hero: ['Object.assign({ src: ED.hero, amount, el, kb: 0,', 'f = m.falling, h = ED.hero, [ex, ey] =', 'h = heroOf(by) || ED.hero, x = c.x, y = c.y;', 'team: \'hero\', src: ED.hero, from: { x: p.x, y:'] },
   '47-mechanics-b.js': { why: 'R: mechanics\' damage is scaled by player 1\'s weapon (MKB_hit); a thrown monster\'s crash and the steam are credited to him', hero: ['el = \'phys\') => ED.hero ? heroHit(ED.hero,', '=> ED.hero ? heroHit(ED.hero, scale, { el, tags:', 'const h = ED.hero;', 'S = L0.MKB_fl, h = ED.hero, map = L0.map, t ='] },
   '56-town.js': { why: 'R: a townsperson\'s talk is player 1\'s (S.extra); a chicken struck by nothing runs from him', hero: ['= S.extra ? S.extra(n, ED.hero) : null;', '{ this.flee(hit.src || ED.hero, 1.4); this.vz = 70;'] },
-  '57-quarter.js': { why: 'R: the Lantern Quarter\'s door and the annex\'s arch take player 1 out, as the stairs do, until H-1b (D186), and sound for him; an exhibit\'s visit saves his game', hero: ['const L0 = ED.L, h = ED.hero, K = TOWN.kit, B =', 'const h = ED.hero; if (!h || !h.alive ||', 'if (ED.hero && !ED.demo)', 'const h = ED.hero; if (!h || !h.alive ||', '{ const h = ED.hero, K = TOWN.kit; if (!L0'] },
-  '60-ui-core.js': { why: 'U, V: UI_hero (the owner of the open panel, else player 1), UI_in, HUD_heroes (player 1\'s HUD until H-1b\'s plates); R: the pointer and touch (pointerdown, the lift, updateUI\'s clicks), the death panel and where a retry goes, the waystone\'s depths', hero: ['{ return UI.who || ED.hero; }', '{ HUD_ONE[0] = ED.hero; return HUD_ONE; }', 'const h = ED.hero; UI.closeAll(); for', 'const h = ED.hero, K = RUN.killer || {', 'const n = ED.hero ?', '? waystoneDepths(ED.hero).length : 1; WAY.top =', '4 : 0) + Math.min(10, ED.hero ?', '? waystoneDepths(ED.hero).length : 4) *', 'const hero = ED.hero, list =', 'list = waystoneDepths(ED.hero);', 'n = waystoneDepths(ED.hero).length; UI.focus ='], input: ['heroKeys(UI_hero()) || game.input; }', '!== \'mouse\' && game.input.stickOn && e.pointerId', '&& e.pointerId === game.input.stickId;   // (the', 'e.pointerId !== M.id) game.input.release(\'Act:click\');', '{ M.lift = true; game.input.release(\'Act:click\'); }', 'const inp = game.input, K = UI_in(), m =', 'const inp = game.input, K = RUN.killer, m = K'] },
+  '57-quarter.js': { why: 'R: an exhibit\'s visit saves player 1\'s game', hero: ['if (ED.hero && !ED.demo)'] },
+  '60-ui-core.js': { why: 'U, V: UI_hero (the owner of the open panel, else player 1), UI_in, HUD_heroes (player 1\'s HUD is the screen\'s; another\'s his half or a plate); R: the pointer and touch (pointerdown, the lift, updateUI\'s clicks), the death panel and where a retry goes, the waystone\'s depths', hero: ['{ return UI.who || ED.hero; }', 'HUD_ONE[0] = ED.hero; if (ED.heroes.length', 'const h = ED.hero; UI.closeAll(); for', 'const h = ED.hero, K = RUN.killer || {', 'const n = ED.hero ?', '? waystoneDepths(ED.hero).length : 1; WAY.top =', '4 : 0) + Math.min(10, ED.hero ?', '? waystoneDepths(ED.hero).length : 4) *', 'const hero = ED.hero, list =', 'list = waystoneDepths(ED.hero);', 'n = waystoneDepths(ED.hero).length; UI.focus ='], input: ['heroKeys(UI_hero()) || game.input; }', '!== \'mouse\' && game.input.stickOn && e.pointerId', '&& e.pointerId === game.input.stickId;   // (the', 'e.pointerId !== M.id) game.input.release(\'Act:click\');', '{ M.lift = true; game.input.release(\'Act:click\'); }', 'const inp = game.input, K = UI_in(), m =', 'const inp = game.input, K = RUN.killer, m = K'] },
   '61-controls.js': { why: 'K: ctlDevice and keyLabel name player 1\'s keys by default (pass heroKeys(h) for a hero\'s own); R: the touch bar (his skills), applyControls, the Controls page and its capture, the touch buttons and stick', hero: ['const id = ED.hero && ED.hero.slots[i],', 'const id = ED.hero && ED.hero.slots[i],', 'h = ED.hero,'], input: ['const ctlDevice = (I = game.input) => {', '= false, dev, I = game.input) {', 'codeLabel = (code) => game.input.codeLabel(code);', 'game.input.use(map);', 'game.input.deadzone =', 'game.input.invertAimY =', 'game.input.stickSide =', 'game.input.stickRadius =', 'game.input.swipeOn(el, (dir) => {', 'game.input.clear();', 'game.input.clear();', '= { a, kind, prev: game.input.padPrev.slice() };', '= () => E.lang.list([game.input.codeLabel("Escape"),', 'const inp = game.input,', 'const I = game.input;', 'game.input.touchFilter = (e) => {', '(game.input.stickId === e.pointerId', '=== e.pointerId && game.input.stickOn)', 'game.input.press("Act:click");', 'game.input.release("Act:" +', 'game.input.touchEnabled = show &&', 'game.input.bindButtons(root);', 'game.input.release("Act:" + a);'] },
   '62-developer.js': { why: 'R: the developer\'s panel is player 1\'s', all: { hero: 38, input: 0 } },
   '63-character-menu.js': { why: 'R: choosing a character (the title\'s) is player 1\'s', all: { hero: 1, input: 1 } },
   '64-menu.js': { why: 'R: Settings is player 1\'s', all: { hero: 2, input: 2 } },
-  '90-scenes.js': { why: 'R: saveGame (a seat\'s save is H-2\'s), the camera follows player 1 (worldStep\'s h), the title and its menu, the town\'s chat click, hold and portal home, the talk, each enter places him (the seats round him: PTY_place), a depth\'s stairs, boss waking, portal and death panel (H-1b), the Proving Grounds\' depth, the pinch and the camera keys', hero: ['saveGame() { const h = ED.hero; if (!h || ED.demo ||', 'const h = ED.hero, L0 = ED.L, H =', 'left })), () => { ED.hero = loadHeroOrNew();', '() => { if (!ED.hero) ED.hero =', '() => { if (!ED.hero) ED.hero = loadHeroOrNew();', '() => { if (!ED.hero) ED.hero =', '() => { if (!ED.hero) ED.hero = loadHeroOrNew();', 'ED.hero = newHero();', 'ED.hero = newHero(); ED.hero.visits = {};', '{}; saveGame(); } else ED.hero = loadHeroOrNew();', 'const h = ED.hero || loadHeroOrNew();', 'const h = ED.hero;', 'const L0 = ED.L, h = ED.hero, inp = game.input;', '? S.lines(n, ED.hero) : [\'...\'];', 'const h = ED.hero;', 'const L0 = ED.L, h = ED.hero;   // (player 1\'s: the', '= Math.max(1, Math.min(ED.hero.maxDepth, 20));', 'const h = ED.hero;', 'const h = ED.hero;   // (player 1\'s: the'], input: ['const inp = game.input;', 'if (talk.open && game.input.pressed(\'pause\') &&', 'h = ED.hero, inp = game.input;', 'const inp = game.input;', 'game.input.pinches = true;   //', 'const inp = game.input, z = inp.zoom();'] },
+  '90-scenes.js': { why: 'R: saveGame (a seat\'s save is H-2\'s), the camera follows player 1 (worldStep\'s h), the title and its menu, the town\'s chat click, hold and portal home, the talk, each enter places him (the seats round him: PTY_place), the Proving Grounds\' depth, the pinch and the camera keys', hero: ['saveGame() { const h = ED.hero; if (!h || ED.demo ||', 'const h = ED.hero, L0 = ED.L, H =', 'left })), () => { ED.hero = loadHeroOrNew();', '() => { if (!ED.hero) ED.hero =', '() => { if (!ED.hero) ED.hero = loadHeroOrNew();', '() => { if (!ED.hero) ED.hero =', '() => { if (!ED.hero) ED.hero = loadHeroOrNew();', 'ED.hero = newHero();', 'ED.hero = newHero(); ED.hero.visits = {};', '{}; saveGame(); } else ED.hero = loadHeroOrNew();', 'const h = ED.hero || loadHeroOrNew();', 'const h = ED.hero;', 'const L0 = ED.L, h = ED.hero, inp = game.input;', '? S.lines(n, ED.hero) : [\'...\'];', 'const h = ED.hero;', '= Math.max(1, Math.min(ED.hero.maxDepth, 20));', 'const h = ED.hero;'], input: ['const inp = game.input;', 'if (talk.open && game.input.pressed(\'pause\') &&', 'h = ED.hero, inp = game.input;', 'const inp = game.input;', 'game.input.pinches = true;   //', 'const inp = game.input, z = inp.zoom();'] },
   '91-attract.js': { why: 'R: a scene borrows player 1\'s hero and plays him alone (no party in a staged scene)', all: { hero: 8, input: 3 } },
   '92-gallery.js': { why: 'R: the gallery is player 1\'s', all: { hero: 13, input: 1 } },
   '93-autopilot.js': { why: 'R: a balance run (botRun, BOT_RUN) plays player 1\'s hero', hero: ['if (!ED.hero) ED.hero = newHero();', 'if (!ED.hero) ED.hero = newHero();', 'botOn(ED.hero, true);', 'e => { const h = ED.hero; if (BOT_RUN.on && h) {', 'const h = ED.hero; if (!BOT_RUN.on || !h', 'reviveHero(ED.hero); descend(ED.depth ||'] },
@@ -107,11 +116,10 @@ function match(O, P) {
 /* listeners of the BUS events about a hero: each names its hero (the event's e.h or e.tgt, a { h } it takes apart,
    heroOf, heroSeat, heroKeys, isHero, eventHeroes), or is pinned here, saying why it is about no hero in particular. A
    listener that read none treated a seat's event as player 1's (his tips, his run's report, his light bar) */
-const HERO_EVENTS = ['hurt', 'heroDie', 'heroLevel', 'dodge', 'perfectDodge', 'potion', 'gold', 'pickup'];
+const HERO_EVENTS = ['hurt', 'heroDie', 'heroFall', 'heroRaise', 'heroLevel', 'dodge', 'perfectDodge', 'potion', 'gold', 'pickup'];
 const NAMES_HERO = /\b(e|ev)\.(h|tgt)\b|\(\s*\{[^}]*\bh\b[^}]*\}\s*\)\s*=>|\b(heroOf|heroSeat|heroKeys|isHero|eventHeroes)\(/;
 const LISTEN = {
   '47-mechanics-b.js': [['heroDie', 'MKB_rushEnd(L0)', 'a blood rush is the level\'s: any hero\'s fall ends it for all (D186)']],
-  '60-ui-core.js': [['pickup', 'NT.named.push', 'the screen\'s notices name what any hero picked up (his pick-up\'s notice is everyone\'s)']],
   '90-scenes.js': [['heroDie', "BUS.on('heroDie', () => {})", 'an empty listener']]
 };
 /** each BUS.on(<a hero event>, ...) call's text in s, from its name to its closing bracket (strings and comments skipped) */
@@ -223,7 +231,7 @@ async function alone() {
   ok(bad === 0, `one hero in ED.heroes and no foe given a mark, at every step (${bad} misses)`);
   ok(Y.PTY.actor === null && Y.PTY.mode === null, 'no party: PTY.mode and PTY.actor null');
   ok(Object.getOwnPropertyDescriptor(X.UI, 'prompt') && 'value' in Object.getOwnPropertyDescriptor(X.UI, 'prompt'), 'UI.prompt is a data property of UI (player 1\'s prompt as it always was)');
-  ok(X.game.viewports.length === 0 && X.game.players.length === 1, 'no split, one player');
+  ok(X.game.viewports.length === 0 && X.game.players.length === 1 && Y.PTY.frame.length === 0, 'no split, no camera frame, one player');
   ok(Y.stats.branches === 0, `no helper took its party branch (PTY.stats.branches ${Y.stats.branches})`);
   ok(P.steps - steps0 <= adv && P.steps - steps0 > adv * .8, `one world step a frame (${P.steps - steps0} steps in ${adv} frames)`);
   const E0 = P.errs(); ok(!E0.length, 'no errors' + (E0.length ? ': ' + E0.slice(0, 3).join(' | ') : ''));
@@ -239,7 +247,9 @@ async function party(n) {
   const H = ED.heroes.slice(), hurt = new Map(), took = new Set(), down = new Map();
   X.BUS.on('hurt', e => { if (e.dmg > 0 && e.hit && e.hit.src && e.hit.src.team === 'foe') hurt.set(e.tgt, (hurt.get(e.tgt) || 0) + 1); }, 'global');   // (a monster's blow)
   X.BUS.on('pickup', e => took.add(e.h), 'global'); X.BUS.on('gold', e => took.add(e.h), 'global');
-  let badMark = 0, nan = 0, multi = 0, adv = 0, steps0 = P.steps;
+  let badMark = 0, nan = 0, multi = 0, adv = 0, out = 0, badOwner = 0, owned = 0, alone = 0, steps0 = P.steps;
+  X.BUS.on('levelClear', e => { if (Y.standing().some(h => Math.hypot(h.x - e.L.exit.x, h.y - e.L.exit.y) >= 12)) alone++; }, 'global');   // (a depth left by some who stand, not all)
+  X.descend(1); await P.step(2);   // (built again with everyone in it: the life of its monsters)
   for (let d = 1; d <= 3; d++) {
     if (ED.depth !== d) { X.descend(d); await P.step(2); }
     const kills0 = H.map(h => h.kills || 0), seen = { credited: 0, kills: 0 };
@@ -248,7 +258,9 @@ async function party(n) {
       adv++; if (P.steps - s0 > 1) multi++; s0 = P.steps;
       for (const m of ED.foes) { const t = Y.mark(m); if (!ED.heroes.includes(t) || (m.tgt && !ED.heroes.includes(m.tgt))) badMark++; if (!finite(m)) nan++; }
       for (const h of ED.heroes) if (!finite(h)) nan++;
-      if (X.UI.isOpen('death')) { X.UI.closeAll(); X.reviveHero(ED.hero); }   // (a wipe's panel is H-1b's: player 1 gets up)
+      const box = Y.box(), room = Y.room(); if (Y.standing().length > 1 && (box[0] > room[0] + .01 || box[1] > room[1] + .01)) out++;
+      for (const q of ED.drops) if (q.owner) { owned++; if (!ED.heroes.includes(q.owner)) badOwner++; }
+      if (X.UI.isOpen('death')) { X.UI.closeAll(); ED.heroes.forEach(X.reviveHero); }   // (a wipe: they all get up and go on)
       if (ED.mode === 'level' && ED.depth !== d) { left = true; return false; }
       seen.credited = H.reduce((a, h, k) => a + (h.kills || 0) - kills0[k], 0); seen.kills = ED.stats.kills;   // (read together, while the depth runs)
     });
@@ -258,6 +270,9 @@ async function party(n) {
   }
   ok(badMark === 0, `every foe's mark a hero of the world, at every step (${badMark} misses)`);
   ok(nan === 0, `no NaN in any hero or foe (${nan})`);
+  ok(out === 0, `every standing hero within what one screen holds, at every step (${out} misses)`);
+  ok(badOwner === 0 && owned > 0, `every drop's owner a hero of the world (${badOwner} misses)`);
+  ok(alone === 0, `each depth left through its waystone by every hero who stood (${alone} left by some alone)`);
   ok(multi === 0 && P.steps - steps0 > adv * .8, `one world step a frame whatever the count (${P.steps - steps0} steps in ${adv} frames, ${multi} frames with more)`);
   ok(H.slice(1).some(h => hurt.has(h)), `monsters struck a seat, not only player 1 (${H.map(h => hurt.get(h) || 0).join(', ')} blows taken, seat by seat)`);
   H.forEach((h, k) => {
@@ -283,12 +298,163 @@ async function party(n) {
     const d = H.map((q, j) => (q.kills || 0) - k0[j]);
     ok(!m.alive && d[k] >= 1 && d.every((x, j) => j === k || x === 0), `a kill by seat ${k} counts for him alone (${d.join(', ')} more kills, seat by seat)`);
   }
+  // a seat slain with no foe about: a bot raises him within 20 s, with half his life and his potions; then everyone falls:
+  // one panel, for the last
+  for (const m of ED.foes) m.alive = false; ED.foes.length = 0; await P.step(2);
+  for (const h of H) { if (!h.alive) X.reviveHero(h); h.act = null; }
+  H.forEach((h, k) => { h.x = h.PTY_x = ED.L.start.x + 10 * k; h.y = h.PTY_y = ED.L.start.y; h.vx = h.vy = 0; }); H[1].potions = 1;   // (the blasts above moved them anywhere)
+  let up = 0, raised = null;
+  const onUp = e => { raised = e; }; X.BUS.on('heroRaise', onUp, 'global'); Y.kill(1);
+  await P.step(120 * 20, i => { for (const m of ED.foes) m.alive = false; if (raised) { up = i / 120; return false; } }); X.BUS.off('heroRaise', onUp);
+  ok(!!raised && raised.h === H[1] && raised.by !== H[1] && H[1].alive && Math.abs(H[1].hp / H[1].maxHp - X.TUNE.coopRaiseLife) < .05 && H[1].potions === 1, `a bot raised the fallen seat after ${up.toFixed(1)} s (${raised ? raised.by.character : 'nobody'}; ${Math.round(H[1].hp)} of ${Math.round(H[1].maxHp)} life, ${H[1].potions} potion)`);
+  let panels = 0, deaths = 0; const open0 = X.UI.open; X.UI.open = function (id, ...a) { if (id === 'death') panels++; return open0.call(this, id, ...a); };
+  for (const h of H) h.inv = 0; for (let k = H.length - 1; k >= 0; k--) { await P.step(30); if (H[k].alive) { Y.kill(k); deaths++; } }
+  await P.step(120 * 6, () => X.UI.isOpen('death') ? false : undefined); await P.step(60);
+  ok(panels === 1 && deaths === H.length && Y.down() === H[0] && X.UI.isOpen('death'), `everyone fallen, the death panel opens once (${panels}; ${deaths} falls, the last player 1's)`);
+  X.UI.open = open0; X.UI.closeAll(); H.forEach(X.reviveHero);
   const counts = H.map(h => `${h.character} L${h.level} ${h.kills || 0} kills ${hurt.get(h) || 0} blows taken`).join(', ');
   const E0 = P.errs(); ok(!E0.length, 'no errors' + (E0.length ? ': ' + E0.slice(0, 3).join(' | ') : ''));
   console.log(`  party of ${n}: ${counts}; ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }
 
-/* ---------- 4. one character twice ---------- */
+/* ---------- 4. the party's rules, by hand ---------- */
+async function rules() {
+  console.log('rules: the party\'s rules, each by hand');
+  const P = await page({ hash: '#depth-2', seed: 11 }), X = P.X, ED = X.ED, Y = X.party, T = X.TUNE, t0 = Date.now();
+  const clear = () => { for (const m of ED.foes) m.alive = false; ED.foes.length = 0; ED.boss = null; }, A = ED.hero;
+  // a seat whose player is the test: an input it holds (the autopilot's own shape), so he has prompts and keys of his own
+  const hands = h => { h.bot = null; h.input = Object.assign(Y.makeInput(), { lastDevice: 'gamepad', name: 'P' + (ED.heroes.indexOf(h) + 1), map: X.game.input.map, bound: () => true, label: a => a, held: new Set(), suppressCode() {}, consumeAll() {}, rumble() {} }); return h; };
+  const open = (R = 5) => {   // the middle of the widest open floor, R cells round it
+    const L = ED.L, S = 16; let best = null, bn = -1;
+    for (let cy = 2; cy < L.h - 2; cy++) for (let cx = 2; cx < L.w - 2; cx++) { let n = 0; for (let r = 0; r <= R; r++) { let good = true; for (let a = 0; a < 16 && good; a++) good = X.botWalkable(L, (cx + .5) * S + Math.cos(a * Math.PI / 8) * r * S, (cy + .5) * S + Math.sin(a * Math.PI / 8) * r * S); if (!good) break; n++; } if (n > bn) { bn = n; best = [(cx + .5) * S, (cy + .5) * S]; } }
+    return best;
+  };
+  const put = (h, x, y) => { h.x = h.PTY_x = x; h.y = h.PTY_y = y; h.vx = h.vy = 0; h.z = 0; h.act = null; h.dodgeT = 0; h.drift = null; };
+  const calm = () => { clear(); ED.drops.length = 0; ED.fx.length = 0; for (const h of ED.heroes) { if (!h.alive) X.reviveHero(h); h.hp = h.maxHp; h.inv = 0; h.st = {}; h.act = null; if (h.input) { h.input._p = {}; h.input._d = {}; h.input.worldMove = [0, 0]; } if (h.bot && h.bot.manual) h.bot = null; } X.game.hitstop = 0; };
+
+  // what a party makes of a monster, of the attackers at once and of a kill's experience
+  clear(); const alone1 = X.spawnMonster('husk', A.x, A.y, { instant: true }).maxHp, at1 = Y.AI.maxAttackers();
+  const B = hands(Y.add({ character: 'codex' })), C = hands(Y.add({ character: 'dan' }));
+  const three = X.spawnMonster('husk', A.x, A.y, { instant: true }).maxHp, at3 = Y.AI.maxAttackers(); Y.remove(2); const two = X.spawnMonster('husk', A.x, A.y, { instant: true }).maxHp;
+  ok(Math.abs(two / alone1 - (1 + T.coopLife)) < .06 && Math.abs(three / alone1 - (1 + 2 * T.coopLife)) < .06, `a monster's life for one, two and three heroes: ${alone1}, ${two}, ${three} (coopLife ${T.coopLife})`);
+  ok(at3 === Math.round(at1 * (1 + 2 * T.coopTokens)), `the attackers at once for one and for three: ${at1} and ${at3}`);
+  calm(); A.xp = B.xp = 0; const x0 = X.spawnMonster('husk', B.x + 20, B.y, { instant: true }); x0.spawnT = 0; X.dealDamage(x0, { src: B, amount: x0.hp * 50, el: 'phys', var: 0 });
+  const plain = h => h.xp / (1 + (h.stats.xpGain || 0) / 100); ok(A.xp > 0 && Math.abs(plain(A) - plain(B)) < 1e-6, `a kill's experience is each hero's whole, his own gains on it (${A.xp.toFixed(1)} and ${B.xp.toFixed(1)})`);
+
+  // loot: a roll for each who stands, his alone to take; a drop laid down is anyone's; one whose hero has left, anyone's
+  calm(); let [ox, oy] = open(); put(A, ox, oy); put(B, ox + 60, oy);
+  for (let i = 0; i < 6; i++) { const m = X.spawnMonster('husk', ox + 30, oy, { instant: true, elite: 2 }); m.spawnT = 0; X.dealDamage(m, { src: A, amount: m.hp * 50, el: 'phys', var: 0 }); }
+  const items = h => ED.drops.filter(d => d.kind === 'item' && d.owner === h), nA = items(A).length, nB = items(B).length;
+  ok(nA >= 6 && nB >= 6 && ED.drops.every(d => ED.heroes.includes(d.owner)), `six rares roll loot for each hero, every drop with its owner (${nA} and ${nB} items)`);
+  clear(); await P.step(240); const dB = items(B)[0], bag0 = [A.bag.length, B.bag.length]; ED.drops = [dB]; dB.x = A.x; dB.y = A.y; dB.item.rarity = 3; await P.step(30);
+  const kept = ED.drops.includes(dB); put(B, A.x + 4, A.y); await P.step(30);
+  ok(kept && !ED.drops.includes(dB) && A.bag.length === bag0[0] && B.bag.length === bag0[1] + 1, 'a seat\'s item under player 1\'s feet stays there, and is the seat\'s once he comes');
+  ED.drops.length = 0; const mk = o => Object.assign({ kind: 'gold', n: 5, x: A.x, y: A.y, z: 0, vx: 0, vy: 0, vz: 0, t: 1, rest: true, bounces: 0 }, o), g0 = [A.gold, B.gold]; put(B, A.x + 90, A.y); ED.drops.push(mk({ owner: B })); await P.step(60);
+  const held = ED.drops.length === 1 && A.gold === g0[0]; const bag = hands(Y.add({ character: 'dan' })), dC = mk({ owner: bag }); put(bag, A.x + 60, A.y); ED.drops.push(dC); await P.step(30); const held2 = ED.drops.includes(dC); Y.remove(2); await P.step(60);
+  ok(held && held2 && !ED.drops.includes(dC) && A.gold > g0[0], 'a seat\'s gold waits for him; one who left leaves his to anyone');
+  // the chest of a boss is its opener's
+  calm(); put(A, ox, oy); put(B, ox + 20, oy + 10); const chest = X.party.chest(ox + 24, oy - 14); await P.step(300); chest.onHit({ src: B }); await P.step(240);
+  ok(chest.opened && ED.drops.concat([]).every(d => d.owner === B || d.kind === 'potion' && d.owner === B), `the boss's chest a seat struck open spills loot that is his (${ED.drops.length} drops left)`);
+
+  // each kind of blow strikes every hero it reaches, its mark or not
+  calm(); for (const h of [A, B]) h.maxHp = h.hp = 1e6;
+  const pin = (pts) => { [A, B].forEach((h, i) => { h.x = pts[i][0]; h.y = pts[i][1]; h.vx = h.vy = 0; h.z = 0; h.act = null; h.hp = 1e6; h.alive = true; h.dead = false; h.inv = 0; h.hurtT = 0; }); };
+  /** monster m beside two heroes pinned at pts: did one blow of its own strike both (within .4 s: a body runs through a lane) */
+  const strikesBoth = async (m, pts, secs = 25, each) => {
+    const last = new Map(); let both = false; const f = e => { if (!e.hit || e.hit.src !== m || (e.hit.tags || []).length) return; last.set(e.tgt, X.game.time); const a = last.get(A), b = last.get(B); if (a !== undefined && b !== undefined && Math.abs(a - b) < .4) both = true; };
+    X.BUS.on('hurt', f, 'global'); m.maxHp = m.hp = 1e9; if (m.ai) m.ai.aware = true;
+    await P.step(120 * secs, () => { X.game.hitstop = 0; pin(pts); if (each) each(m); return both ? false : undefined; }); X.BUS.off('hurt', f); m.alive = false; clear(); return both;
+  };
+  const near2 = [[ox - 4, oy], [ox + 4, oy]], close = [[ox - 2, oy], [ox + 2, oy]], lane = [[ox, oy - 4], [ox, oy + 4]];   // (a claw reaches little past its mark; a slime, which every body it meets holds a unit off, strikes who steps into its pounce; a lane's two stand abreast, for a pinned hero stops a body)
+  for (const [id, pts, dx, each] of [['husk', close, 20], ['skeleton', near2, 20], ['knight', near2, 24], ['slime', [[ox - .1, oy], [ox + .1, oy]], 34, (m, pts) => { for (const p of pts) p[1] = oy + (m.ai.state === 'pounce' && m.y - oy < 16 ? 5 : 0); }], ['monk', near2, 20], ['duelist', near2, 24], ['brute', near2, 26], ['bat', near2, 40], ['crawler', close, 24], ['broodling', near2, 16], ['burrower', near2, 24]]) {
+    const m = X.spawnMonster(id, ox, oy + dx, { instant: true, roost: false }); m.spawnT = 0;
+    ok(await strikesBoth(m, pts, 25, each && (m => each(m, pts))), `a ${id}'s blow strikes both heroes in its reach`);
+  }
+  const charge = X.spawnMonster('brute', ox - 74, oy, { instant: true }); charge.spawnT = 0;
+  ok(await strikesBoth(charge, lane, 25, m => { if (m.sp && m.sp.kind === 'slam') m.sp = null; if (!m.sp) { m.x = ox - 74; m.y = oy; m.ai.slamCd = 9; m.ai.chargeCd = Math.min(m.ai.chargeCd || 0, .2); m.atk = null; } }), 'a brute\'s charge bowls over every hero in its lane');
+  for (const [pat, boss] of [['charge', 'b5'], ['scuttle', 'brood'], ['wyrmdive', 'wyrm'], ['tailsweep', 'wyrm']]) {
+    const id = boss === 'wyrm' ? Object.keys(X.REG.bosses).find(k => X.REG.bosses[k].arch === 'wyrm') : boss === 'brood' ? Object.keys(X.REG.bosses).find(k => X.REG.bosses[k].arch === 'broodmother') : 'cinderking';
+    let won = false; for (const pts of [lane, [[ox - 8, oy], [ox + 8, oy]]]) {   // (abreast in its lane, or one behind the other: a sweep's way round them is its own)
+      if (won) break; const b = X.spawnBoss(id, ox - 64, oy, {}); b.introT = 0; b.dormant = false;
+      won = await strikesBoth(b, pts, 12, m => { m.introT = 0; m.phase = 0; if (!m.pat || m.lastPat !== pat) { if (pat !== 'tailsweep') { m.x = ox - 64; m.y = oy; } m.pat = X.REG.patterns[pat].start(m, {}); m.lastPat = pat; } });
+    }
+    ok(won, `a boss's ${pat} strikes every hero in its way`);
+  }
+  calm(); for (const h of [A, B]) X.computeStats(h); calm();
+
+  // time: one hero's slow motion slows nobody; the world's does
+  put(A, ox, oy); put(B, ox + 30, oy); await P.step(60); const scale = X.SLOW.base, said = {};
+  for (const id of ['perfect', 'finisher', 'execute', 'bossdown']) { X.SLOW.list.length = 0; X.slowMo(.3, .2, id); said[id] = X.game.timeScale < scale; X.SLOW.list.length = 0; X.SLOW.live = true; await P.step(1); }
+  ok(!said.perfect && !said.finisher && !said.execute && said.bossdown, 'a perfect dodge, a finisher and an execution slow nobody in a party; a boss\'s fall slows the world');
+
+  // a fall: no drama while a friend stands; the raise, and what breaks it
+  const ev = []; for (const k of ['heroFall', 'heroDie', 'heroRaise']) X.BUS.on(k, e => ev.push([k, e.h, e.by]), 'global');
+  const E0 = h => h.input._d, reach = () => { put(A, ox, oy); B.x = ox + 10; B.y = oy; };
+  reach(); Y.kill(0); await P.step(3);
+  ok(A.dead && !A.deathZ && X.game.timeScale === scale && ev.filter(e => e[0] === 'heroFall').length === 1 && !X.UI.isOpen('death') && Y.down() === null, 'player 1 falls: no slow motion, no push-in, no panel while a friend stands');
+  ok(/Raise P1/.test(Y.promptOf(B) || ''), `his friend beside him reads "${Y.promptOf(B)}"`);
+  A.potions = 2; E0(B).interact = true; await P.step(Math.round(120 * T.coopRaise * .6)); const mid = B.act && B.act.name === 'PTY_raise' && A.dead; E0(B).interact = false; await P.step(4); const off = !B.act; E0(B).interact = true; await P.step(Math.round(120 * T.coopRaise * .6)); const over = A.dead;
+  ok(mid && off && over, 'let go, the raise starts over');
+  B.inv = 0; B.hp = B.maxHp; for (let i = 0; i < 8 && B.hp === B.maxHp; i++) { B.inv = 0; X.dealDamage(B, { src: { x: B.x + 10, y: B.y, team: 'foe' }, amount: 1, var: 0, crit: false, el: 'phys', kb: 1 }); } const broke = !B.act || B.act.name !== 'PTY_raise'; B.x = ox + 10; B.y = oy; B.vx = B.vy = 0; await P.step(Math.round(120 * T.coopRaise * .7)); const late = A.dead;
+  ok(broke && late, 'a hit on him who raises breaks it, and it starts over');
+  B.x = ox + 10; await P.step(Math.round(120 * T.coopRaise) + 60, () => A.alive ? false : undefined);
+  ok(A.alive && !A.dead && Math.abs(A.hp / A.maxHp - T.coopRaiseLife) < .05 && A.potions === 2 && A.inv > 1 && ev.some(e => e[0] === 'heroRaise' && e[1] === A && e[2] === B), `held whole, player 1 is up with ${Math.round(A.hp / A.maxHp * 100)}% of his life and the potions he had`);
+  // the one who raises falls, or leaves: the raise ends, and the last one's fall is the wipe (once, with the world's slow motion)
+  calm(); E0(B).interact = false; reach(); await P.step(90); A.act = null; Y.kill(0); await P.step(3); E0(B).interact = true; await P.step(30); const was = B.act && B.act.name; Y.kill(1);
+  ok(was === 'PTY_raise' && !B.act && X.game.timeScale < scale && !B.deathZ && Y.down() === B, 'the last to stand falls as he raises his friend: the raise ends, the world slows, the camera holds still');
+  const gold = [A.gold = 100, B.gold = 50]; let opened = 0; await P.step(120 * 6, () => X.UI.isOpen('death') ? (opened++, false) : undefined);
+  ok(opened === 1 && X.UI.isOpen('death'), 'the death panel opens once for the party'); X.UI.panels.death.update(1 / 60); X.game.input.clear(); X.party.leave(false); await P.step(120, () => ED.mode === 'town' ? false : undefined); await P.step(60);
+  ok(ED.mode === 'town' && A.alive && B.alive && A.gold === Math.floor(gold[0] * .9) && B.gold === Math.floor(gold[1] * .9), `back to town, both up, each a tenth of his gold poorer (${A.gold} and ${B.gold})`);
+  X.descend(2); await P.step(240); calm(); [ox, oy] = open(); reach(); Y.kill(0); await P.step(3); E0(B).interact = true; await P.step(30); const r0 = B.act && B.act.name; Y.remove(1); await P.step(10);
+  ok(r0 === 'PTY_raise' && ED.heroes.length === 1 && A.dead && Y.down() === A && Y.PTY.frame.length === 0, 'a seat who leaves as he raises: the fallen one is alone, the camera his again');
+  X.SLOW.list.length = 0; X.reviveHero(A);
+  // a fall in the middle of something ends it
+  const D = hands(Y.add({ character: 'wanderer' })), E2 = hands(Y.add({ character: 'wanderer' })); calm(); put(A, ox, oy); put(D, ox + 20, oy); put(E2, ox - 20, oy); X.useSlot(D, 0); const doing = !!D.act; Y.kill(1); Y.kill(2); await P.step(2);
+  ok(doing && D.dead && !D.act && E2.dead && Y.down() === null && !X.UI.isOpen('death'), 'two fall in one step, one in the middle of a swing: player 1 plays on');
+  // the fallen one leaves as player 1 raises him: nothing left to raise (and the raise itself is the autopilot's keys too)
+  calm(); put(A, ox, oy); put(D, ox + 60, oy); put(E2, ox + 10, oy); A.bot = { input: Y.makeInput(), manual: true }; Y.kill(2); await P.step(2); A.bot.input._d.interact = true; await P.step(40); const on3 = A.act && A.act.name; Y.remove(2); await P.step(4); A.bot = null;
+  ok(on3 === 'PTY_raise' && !A.act && ED.heroes.length === 2, 'the fallen one leaves as he is raised: the raise ends'); const E3 = hands(Y.add({ character: 'wanderer' }));
+  // the waystone takes them down together: the fallen come along
+  X.reviveHero(D); calm(); Y.kill(2); clear(); const ex = ED.L.exit; ex.open = true; put(A, ex.x, ex.y); put(D, ex.x + 60, ex.y); await P.step(120);
+  ok(ED.depth === 2 && !ED.L.leaving && /Waiting for P2/.test(Y.promptOf(A) || ''), `one on the waystone waits ("${Y.promptOf(A)}")`);
+  put(D, ex.x + 6, ex.y); await P.step(120 * 4, () => ED.depth === 3 ? false : undefined); await P.step(3);
+  const spread = ED.heroes.every(h => Math.hypot(h.x - A.x, h.y - A.y) < 50 && X.botWalkable(ED.L, h.x, h.y)), apart = ED.heroes.every((h, i) => ED.heroes.every((q, j) => i === j || Math.hypot(h.x - q.x, h.y - q.y) > 8));
+  ok(ED.depth === 3 && ED.heroes.every(h => h.alive && h.act && h.act.name === 'dropin' || h.character !== 'wanderer') && spread && apart, 'both on it, the party goes down, the fallen one up again, each dropping in on a spot of his own');
+  // the portal: a seat's portal key, a seat walking in, and back
+  await P.step(240); calm(); D.input._p.portal = true; await P.step(1); D.input._p = {}; await P.step(150); const po = ED.L.portal, L3 = ED.L; ok(!!po, 'a seat\'s portal key opens the way home');
+  put(A, po.x + 60, po.y); put(D, po.x, po.y); await P.step(120 * 3, () => ED.mode === 'town' ? false : undefined); await P.step(30); const there = ED.mode === 'town' && ED.heroes.length === 3, off2 = ED.heroes.every(h => Math.hypot(h.x - ED.L.portal.x, h.y - ED.L.portal.y) > 12); await P.step(90);
+  ok(there && off2 && ED.mode === 'town', 'a seat walking into it takes the party home, nobody stood on the portal'); put(E3, ED.L.portal.x, ED.L.portal.y); await P.step(120 * 3, () => ED.mode === 'level' ? false : undefined); await P.step(3);
+  ok(ED.mode === 'level' && ED.L === L3 && ED.heroes.length === 3, 'and back into the same depth together');
+  // a boss sleeps until any hero comes
+  X.descend(5); await P.step(240); const boss = ED.boss; for (const m of ED.foes) if (m !== boss) m.alive = false; const asleep = boss && boss.dormant; put(A, ED.L.start.x, ED.L.start.y); put(E3, A.x, A.y); if (boss) { D.x = D.PTY_x = boss.x - 60; D.y = D.PTY_y = boss.y + 60; } await P.step(2);
+  ok(asleep && !boss.dormant, 'a seat near the sleeping boss wakes it');
+  // town: a guest's use (a shop, its panel his; never a chat), a house's door
+  D.potions = 0; D.hp = 5; X.goTown(); await P.step(120 * 3, () => ED.mode === 'town' ? false : undefined); await P.step(60); ok(D.potions === D.maxPotions && D.hp === D.maxHp, 'the town fills every hero\'s life and potions'); const n = ED.L.npcs.find(q => q.S.service === 'smith'), chat = ED.L.npcs.find(q => !q.S.service);
+  for (const h of ED.heroes) h.act = null; D.x = D.PTY_x = chat.x + 4; D.y = D.PTY_y = chat.y + 12; await P.step(2); const none = Y.promptOf(D); D.x = D.PTY_x = n.x + 4; D.y = D.PTY_y = n.y + 14; D.gold = 777; await P.step(2); const offer = Y.promptOf(D); D.input._p.interact = true; await P.step(1); D.input._p = {}; const who = Y.UI_hero(), shop = X.UI.isOpen('smith');
+  ok(!/Talk/.test(none || '') && /Craft/.test(offer || '') && shop && who === D, `a guest is offered the shop, never a chat ("${offer}"), and its panel is his`); X.UI.closeAll(); ok(Y.UI_hero() === A, 'the panel closed, the next is player 1\'s');
+  X.goTown({ inside: 'museum' }); await P.step(120 * 3, () => ED.L.inside === 'museum' ? false : undefined); await P.step(90); const door = ED.L.things.find(t => t.kind === 'doorway'); D.x = D.PTY_x = door.x; D.y = D.PTY_y = door.y - 2; D.input.worldMove = [0, 1]; await P.step(120 * 3, () => ED.L.inside ? undefined : false); await P.step(30); D.input.worldMove = [0, 0];
+  ok(ED.mode === 'town' && !ED.L.inside && ED.heroes.length === 3, 'a seat walking out of a house takes the party');
+  // the leash: two walk apart for ten seconds, in every view; pressed against the edge one slides along it; a launch pad's
+  // passenger is gathered
+  X.descend(2); await P.step(240); Y.remove(2); calm();
+  for (const view of ['iso', 'threequarter', 'topdown', 'brawler']) {
+    X.game.setView(view); calm(); [ox, oy] = open(7); put(A, ox - 10, oy); put(D, ox + 10, oy); hands(D); A.bot = { input: Y.makeInput(), manual: true }; const g = X.game.view.screenDirToGround(1, 0); A.bot.input.worldMove = [-g[0], -g[1]]; D.input.worldMove = g; let miss = 0, top = 0;
+    await P.step(120 * 5, () => { clear(); const b = Y.box(), R = Y.room(); if (b[0] > R[0] + .01 || b[1] > R[1] + .01) miss++; top = Math.max(top, b[0]); for (const h of ED.heroes) if (ED.L.map.solidAt(h.x, h.y)) miss++; });
+    ok(miss === 0 && top > 60, `${view}: two who walk apart stay on the screen, never in a wall (${top.toFixed(0)} of ${Y.room()[0].toFixed(0)} px)`);
+  }
+  X.game.setView('iso'); calm(); [ox, oy] = open(7); const keep = Y.PTY.zoom[0]; Y.PTY.zoom[0] = 2.4;   // (a closer limit: the widest room is smaller than the screen holds)
+  const R2 = Y.room(), side = X.game.view.toGround(R2[0] / 2 * X.game.zoom / 2.4 - 1, 0); put(A, ox - side[0], oy - side[1]); put(D, ox + side[0], oy + side[1]); await P.step(1); const d1 = X.game.view.p(D.x, D.y, 0), dir = X.game.view.screenDirToGround(1, 1); D.input.worldMove = dir; await P.step(40); const d2 = X.game.view.p(D.x, D.y, 0); D.input.worldMove = [0, 0];
+  ok(Y.box()[0] <= R2[0] + .01 && d2[1] - d1[1] > 4 && d2[0] - d1[0] < (d2[1] - d1[1]) / 3, `pressed against the screen's edge he slides along it (${(d2[0] - d1[0]).toFixed(1)} across, ${(d2[1] - d1[1]).toFixed(1)} down)`);
+  put(D, ox + side[0] * 2.2, oy + side[1] * 2.2); const away = Math.hypot(D.x - A.x, D.y - A.y); D.act = { name: 'dropin', update: () => false }; await P.step(1); await P.step(120); const still = Math.hypot(D.x - A.x, D.y - A.y); await P.step(120 * 3);
+  ok(still > away - 8 && Math.hypot(D.x - A.x, D.y - A.y) < 60, `one thrown off the screen is gathered to player 1 after a moment (${away.toFixed(0)} away, then ${Math.hypot(D.x - A.x, D.y - A.y).toFixed(0)})`); Y.PTY.zoom[0] = keep;
+  // the title ends the party, player 1's hero stays
+  X.game.go('title'); await P.step(120, () => ED.mode === 'title' ? false : undefined); await P.step(5);
+  ok(ED.mode === 'title' && ED.heroes.length === 1 && ED.hero === A && Y.PTY.mode === null && Y.PTY.frame.length === 0, 'the title ends the party');
+  const E1 = P.errs(); ok(!E1.length, 'no errors' + (E1.length ? ': ' + E1.slice(0, 3).join(' | ') : ''));
+  console.log(`  rules: ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+}
+
+/* ---------- 5. one character twice ---------- */
 async function twins() {
   console.log('twins: one character twice keeps two of everything');
   const P = await page({ hash: '#depth-1', seed: 7 }), X = P.X, ED = X.ED, Y = X.party;
@@ -372,16 +538,16 @@ async function twins() {
     const f3 = X.spawnMonster('husk', K2.x, K2.y - 70, { instant: true }); f3.spawnT = 0; f3.ai.aware = false; f3.speed = 0; f3.hp = 1; let by3 = null; const on3 = e => { if (e.tgt === f3) by3 = e.src; }; X.BUS.on('kill', on3, 'global');
     if (K2.act) K2.act.throwAt = [f3.x, f3.y]; await P.step(150); X.BUS.off('kill', on3);
     ok(k3.dead && by3 === K2, `a keg the seat throws slays in his name (${by3 === K2 ? 'his' : by3 ? 'another' : 'no kill'})`);
-    // a seat who leaves with one in his hands, or is moved as another joins, sets it down
-    still(); by(K2, k4); await P.step(2); lift(K2); await P.step(60); const held = k4.heldBy === K2, K3 = Y.add({ character: 'codex' }); K3.bot = null;
-    ok(held && !k4.heldBy && !k4.hidden && k4.solid && !k4.dead, 'another seat taken, the keg in this one\'s hands is set down');
-    still(); by(K2, k4); await P.step(2); lift(K2); await P.step(60); const held2 = k4.heldBy === K2; Y.remove(1);
+    // another who joins moves nobody: the keg stays in this one's hands; a seat who leaves with one sets it down
+    still(); by(K2, k4); await P.step(2); lift(K2); await P.step(60); const held = k4.heldBy === K2, at = [K2.x, K2.y], K3 = Y.add({ character: 'codex' }); K3.bot = null;
+    ok(held && k4.heldBy === K2 && K2.act && K2.x === at[0] && K2.y === at[1], 'another seat taken, this one stays where he is, his keg in his hands');
+    if (K2.act) { K2.act.end(false); K2.act = null; } still(); by(K2, k4); await P.step(2); lift(K2); await P.step(60); const held2 = k4.heldBy === K2; Y.remove(1);
     ok(held2 && !k4.heldBy && !k4.hidden && k4.solid && !k4.dead && !ED.heroes.includes(K2), 'a seat who leaves sets his keg down');
   }
   const E0 = P.errs(); ok(!E0.length, 'no errors' + (E0.length ? ': ' + E0.slice(0, 3).join(' | ') : ''));
 }
 
-/* ---------- 5. each mechanic with a seat taken mid-depth ---------- */
+/* ---------- 6. each mechanic with a seat taken mid-depth ---------- */
 /** count each hero's updates: updateHero sets h.rigState once a call (an accessor on the hero counts them); at each
  *  world step's BUS step every hero of the world has had exactly one */
 function updates(X) {
@@ -401,7 +567,7 @@ async function mechs() {
     X.DEV.mechs = [id]; X.descend(2); await P.step(2);
     const t1 = Date.now(), run = k => P.step(k, () => {
       for (const h of ED.heroes) if (!Number.isFinite(h.x) || !Number.isFinite(h.y) || !Number.isFinite(h.hp)) nan++;
-      if (X.UI.isOpen('death')) { X.UI.closeAll(); X.reviveHero(A); }
+      if (X.UI.isOpen('death')) { X.UI.closeAll(); ED.heroes.forEach(X.reviveHero); }
     });
     await run(120);   // (player 1 alone a moment: the mechanic has started for him)
     const S = Y.add({ character: 'codex' }); if (!ok(!!S, `${id}: a seat taken mid-depth`)) continue;
@@ -425,6 +591,7 @@ if (args.includes('--pins')) { pins(); process.exit(0); }
 if (!ONLY || ONLY === 'census') census();
 if (!ONLY || ONLY === 'alone') await alone();
 if (!ONLY || ONLY === 'parties') for (const n of [2, 3, 4]) await party(n);
+if (!ONLY || ONLY === 'rules') await rules();
 if (!ONLY || ONLY === 'twins') await twins();
 if (!ONLY || ONLY === 'mechs') await mechs();
 console.log(fails ? `ed-party-sim: ${fails} failed (${((Date.now() - t0) / 1000).toFixed(0)} s)` : `ed-party-sim: ok (${((Date.now() - t0) / 1000).toFixed(0)} s)`);

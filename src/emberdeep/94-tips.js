@@ -21,7 +21,7 @@ BUS.on('bossWake', () => { TIP_hold = game.real + 4.2; });
 BUS.on('bossDown', () => { TIP_hold = Math.max(TIP_hold, game.real + 3); });   // the kill, the column and the chest read first
 BUS.on('kill', e => { if (e.tgt && e.tgt.boss && !e.tgt._tipFellAt) e.tgt._tipFellAt = game.real; });   // (the hold above counts from the fall itself)
 BUS.on('levelStart', e => {
-  if (e.L.depth === 1) game.after(6.5, () => tip('roll', CAPS(TXS('tip.roll.dodge', 'tip.roll.time'))));
+  if (e.L.depth === 1) game.after(6.5, () => tip('roll', CAPS(TXS(...['tip.roll.dodge', 'tip.roll.time'].slice(0, ED.heroes.length > 1 ? 1 : 2)))));   // (in a party a perfect dodge slows nobody: PTY_quiet)
   if (e.L.depth === 1) game.after(14, () => tip('exit', CAPS(TXS('tip.exit.waystone', 'tip.exit.portal'))));
   if (e.L.depth === 2 && OPT.labels > 0) game.after(20, () => tip('filter', CAPS(TXS('tip.filter.hidden', 'tip.filter.hold', 'tip.filter.touch', 'tip.filter.settings')), '#d8d0c0'));
 });
@@ -29,4 +29,4 @@ BUS.on('hurt', e => { const h = ED.hero; if (heroSeat(e.tgt)) return; if (h && h
 BUS.on('heroLevel', e => { if (!heroSeat(e && e.h)) tip('points', CAPS(TXS('tip.points.spend', 'tip.points.pad', 'tip.points.touch')), '#ffe070', 6); });   // (tips are player 1's: a seat's level, dodge or blow teaches him nothing)
 // the loot tips (the bag, a first legendary) live with the loot, in 41-loot.js
 BUS.on('spawn', e => { if (e.m.elite === 2 && ED.mode === 'level') game.after(1, () => tip('elite', CAPS(TX('tip.elite')), '#ffd36a')); });
-BUS.on('perfectDodge', e => { if (!heroSeat(e && e.h)) tip('perfect', CAPS(TX('tip.perfect')), '#8fe3ff'); });
+BUS.on('perfectDodge', e => { if (!heroSeat(e && e.h) && ED.heroes.length < 2) tip('perfect', CAPS(TX('tip.perfect')), '#8fe3ff'); });

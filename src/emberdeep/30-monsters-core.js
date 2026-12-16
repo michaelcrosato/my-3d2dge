@@ -61,7 +61,7 @@ function spawnMonster(id, x, y, o = {}) {
   measureAttacks(arch);
   const depth = o.level || ED.depth || 1, R = o.rng || rnd, elite = o.elite || 0, el = o.el || arch.el || 'phys';
   const eK = (b, k) => 1 + (b - 1) * k;   // (Tuning scales an elite's extra life and damage)
-  const hpK = SCALE.foeHp(depth) * DIFF.foeHp * eK([1, 2.6, 4.2, 1][elite], TUNE.eliteHp) * (o.hpMul || 1), dmgK = SCALE.foeDmg(depth) * eK([1, 1.25, 1.45, 1][elite], TUNE.eliteDmg) * (o.dmgMul || 1);
+  const hpK = SCALE.foeHp(depth) * DIFF.foeHp * eK([1, 2.6, 4.2, 1][elite], TUNE.eliteHp) * (o.hpMul || 1) * partyK(TUNE.coopLife), dmgK = SCALE.foeDmg(depth) * eK([1, 1.25, 1.45, 1][elite], TUNE.eliteDmg) * (o.dmgMul || 1);
   const m = {
     team: 'foe', arch, kind: id, name: arch.name, x, y, z: 0, vx: 0, vy: 0, vz: 0, r: arch.r || 5, alive: true, spawnT: o.instant ? 0 : .6, facing: R() * TAU,
     st: {}, res: Object.assign({}, arch.res || {}), armor: (arch.armor || 0) * (1 + depth * TUNE.foeArmorGrowth), head: arch.head || 28, mass: arch.mass || 1,
@@ -142,7 +142,7 @@ function foeDie(hit) {
   for (const id of m.affixes) { const a = REG.affixes[id]; if (a && a.onDie) a.onDie(m, hit); }
   if (m.arch.onDie) m.arch.onDie(m, hit);
   ED.stats.kills++;
-  for (const q of ED.heroes) gainXp(q, m.xp);   // (every hero shares a kill's XP; gainXp passes the fallen by)
+  for (const q of ED.heroes) gainXp(q, ED.heroes.length > 1 ? m.xp * TUNE.coopXp : m.xp);   // (every hero shares a kill's XP; gainXp passes the fallen by)
   const kh = heroOf(hit && hit.src) || ED.hero; if (kh) kh.kills = (kh.kills || 0) + 1;   // (the kill counts for the hero who made it; with no hero behind the blow, player 1's)
   if (m.elite) { sfx('explode', { vol: .4 }); P.glints(m.x, m.y, 16, 10, m.elite === 2 ? '#ffd36a' : '#6a9aff'); }
 }
@@ -166,7 +166,11 @@ const AI = {
   },
   /** the hero AI.target last chose for m, read without choosing (a draw reads this: a choice is the step's) */
   mark(m) { const H = ED.heroes; return H.length < 2 || !m.tgt || !H.includes(m.tgt) ? H[0] || null : m.tgt; },
-  maxAttackers: () => Math.round(Math.min(8, 3 + Math.floor((ED.depth || 1) / 4)) * TUNE.maxAttackers),
+  maxAttackers: () => Math.round(Math.min(8, 3 + Math.floor((ED.depth || 1) / 4)) * TUNE.maxAttackers * partyK(TUNE.coopTokens)),
+  /** a monster's own blow lands on every standing hero it reaches, its mark or not: fn(h) for each one test(h) takes;
+   *  returns how many. done: a Set of the heroes this blow has struck, each once (a charge, a dive). With one hero, him
+   *  while he stands, as every blow tested its mark */
+  strike(test, fn, done) { let n = 0; for (const h of standing()) { if ((done && done.has(h)) || !test(h)) continue; if (done) done.add(h); n++; fn(h); } return n; },
   /** attack turns: a few monsters attack at once, each new wind-up a moment after the last, so every hit has a readable author */
   takeTurn(m) { if (AI.tokens >= AI.maxAttackers() || game.time < AI.nextTurn || !ED.heroes.some(h => h.alive)) return false; AI.tokens++; AI.nextTurn = game.time + .22 * TUNE.turnGap * (.7 + Math.random() * .6) / DIFF.foeSpeed; return true; },
   /** walk direction toward a point around walls (the level's flow field toward the hero; straight when close and in the
@@ -211,7 +215,7 @@ def('ai', 'melee', { update(m, dt) {
     if (A) {
       if (A.phase === 'wind') { AI.face(m, toH, dt, 2.5); if (Math.abs(d - stand) > 1) { const s = Math.sign(d - stand); mv = [dx / d * s, dy / d * s]; } }
       if (A.update(dt * statusSpeed(m)) === 'active' && d > stand) { const v = Math.min(70, Math.sqrt(1000 * (d - stand))); m.vx += Math.cos(m.facing) * v; m.vy += Math.sin(m.facing) * v; }
-      A.hits([h], t => E.inArc(m, m.facing, t, stand - h.r + 1 + (at.extraReach || 0), at.half || 1.1), () => { if (dealDamage(h, { src: m, amount: m.dmg * (at.dmg || 1), el: at.el || m.el, kb: at.kb || 80, ang: toH, knockdown: at.knockdown })) { P.impact(...strikePt(m.rig || { tip: () => [m.x, m.y, 10], hand: () => [m.x, m.y, 10], o: {} }, A.spec), 6, '#ffb08a'); onFoeHit(m, h); } });
+      A.hits(standing(), t => E.inArc(m, m.facing, t, stand - h.r + 1 + (at.extraReach || 0), at.half || 1.1), t => { if (dealDamage(t, { src: m, amount: m.dmg * (at.dmg || 1), el: at.el || m.el, kb: at.kb || 80, ang: t === h ? toH : angTo(m, t), knockdown: at.knockdown })) { P.impact(...strikePt(m.rig || { tip: () => [m.x, m.y, 10], hand: () => [m.x, m.y, 10], o: {} }, A.spec), 6, '#ffb08a'); onFoeHit(m, t); } });   // (every hero in its arc)
       if (at.onActive && A.phase === 'active' && !A._fired) { A._fired = true; at.onActive(m, A); }
       if (!A.busy) { m.atk = null; m.cool = (at.cool || .8) + Math.random(); m.next = (Math.random() * arch.attacks.length) | 0; }
     } else if (!h.dead) {
@@ -252,7 +256,7 @@ def('ai', 'pouncer', { update(m, dt) {
   }
   if (m.z > 0 || m.vz > 0) { m.vz -= SLIME_G * TUNE.gravity * dt; m.z += m.vz * dt; if (m.z <= 0) { m.z = 0; m.vz = 0; const rest = a.state === 'pounce' ? 1.1 : .45; a.state = 'idle'; a.t = rest + Math.random() * .6; m.blob.kick(-5); m.tok = false; } }
   dx = h.x - m.x; dy = h.y - m.y; d = Math.hypot(dx, dy) || 1;
-  if (h.alive && m.z < 6 && d < m.r + h.r + 1 && a.state === 'pounce') { if (dealDamage(h, { src: m, amount: m.dmg, el: m.el, kb: 90, ang: Math.atan2(dy, dx) })) onFoeHit(m, h); a.state = 'air'; m.vx *= -.7; m.vy *= -.7; m.vz = Math.max(m.vz, 90); }
+  if (m.z < 6 && a.state === 'pounce' && AI.strike(q => Math.hypot(q.x - m.x, q.y - m.y) < m.r + q.r + 1, q => { if (dealDamage(q, { src: m, amount: m.dmg, el: m.el, kb: 90, ang: angTo(m, q) })) onFoeHit(m, q); })) { a.state = 'air'; m.vx *= -.7; m.vy *= -.7; m.vz = Math.max(m.vz, 90); }
   a.flap = approach(a.flap || 0, m.z > 0 ? 1 : 0, dt * 5);
   const low = a.state === 'crouch' || a.state === 'wind';
   m.blobState = { squash: a.state === 'wind' ? -.42 : low ? -.32 : m.z > 0 ? clamp(m.vz / 600, -.2, .28) : 0, look: [dx, dy], squint: low, flap: a.flap };

@@ -3426,6 +3426,13 @@
     "dev.guide.pages.line_6": "Copy tuning puts all your changes on the clipboard, so you can keep them, share them, or hand them to Claude to make them the game's new defaults.",
     "dev.guide.more.title": "Not here?",
     "dev.guide.more.about": "Some things are code, not numbers: a brand-new attack, a different way for one monster to move, a new item power. Ask Claude, and name the part (for example “make skeletons circle around me before attacking”).",
+    "party.fallen": "{name} has fallen",
+    "party.raise": "Raise {name}",
+    "party.verb.raise": "Raise",
+    "party.raised": "{name} is up again",
+    "party.down": "Down",
+    "party.wait": "You are down: a friend can raise you",
+    "party.stairs.waiting": "Waiting for {names}",
     "title.menu.continue": "Continue",
     "title.menu.new_game": "New game",
     "title.menu.every_page": "Every page",
@@ -6256,6 +6263,13 @@
     "dev.guide.pages.line_6": "Developer text (not translated: dev.*): the Help page's guide to the developer's Tuning pages, which stay English (DESIGN.md, Words).",
     "dev.guide.more.title": "Developer text (not translated: dev.*): the Help page's guide to the developer's Tuning pages, which stay English (DESIGN.md, Words).",
     "dev.guide.more.about": "Developer text (not translated: dev.*): the Help page's guide to the developer's Tuning pages, which stay English (DESIGN.md, Words).",
+    "party.fallen": "A notice, in capitals in that player's colour, when one hero of a party of two to four loses all his life while others still fight: he lies on the floor until a friend helps him up. {name} is his short name on the screen (P2: player 2).",
+    "party.raise": "A prompt over the hero's head or the screen's bottom, after the key or button that does it ([E] Raise P2): hold it beside a fallen friend to help him back on his feet. {name} is his short name (P2: player 2). An order.",
+    "party.verb.raise": "The touch screen's Use button beside a fallen friend (party.raise): hold it to help him back on his feet. A short order, on a small round button.",
+    "party.raised": "A notice, in capitals, when a fallen hero has been helped back on his feet. {name} is his short name on the screen (P2: player 2).",
+    "party.down": "One word beside a small skull, in capitals on the small plate that shows another player's hero, while he lies fallen (he has no life left and waits for help). Not the direction.",
+    "party.wait": "Over the skill bar of a player whose own hero lies fallen while his friends still fight: he can do nothing until one of them helps him up.",
+    "party.stairs.waiting": "Shown to a hero who stands on the waystone that leads to the next depth, while others of his party are still on their way: it takes everyone down together. {names} are the short names of those it waits for (P2, or P2 and P3).",
     "title.menu.continue": "A button of the title screen's menu, shown in capitals: carry on with the saved hero.",
     "title.menu.new_game": "A button of the title screen's menu, shown in capitals: start the chosen character over from the beginning (its save is replaced).",
     "title.menu.every_page": "A button of the title screen's menu, shown in capitals, in the my-3D2dge play file only: opens the list of every page (game, demo and lab) the file carries.",
@@ -6762,6 +6776,8 @@
     "chooser.pose.cast": 16,
     "menu.pad.pages": 30,
     "menu.pad.back": 18,
+    "party.verb.raise": 10,
+    "party.down": 10,
     "title.menu.continue": 20,
     "title.menu.new_game": 20,
     "title.menu.every_page": 20,
@@ -6876,7 +6892,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.156.1</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.157.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -6968,7 +6984,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.156.1  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.157.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -7056,7 +7072,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.156.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.157.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -21239,7 +21255,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.156.1: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.157.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -21556,7 +21572,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.156.1: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.157.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -24104,7 +24120,7 @@ sprites: {
 
 </script>
 <script>
-/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 24-moves.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 29-codex-skills.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 53-scenes.js, 55-town-core.js, 56-town.js, 57-quarter.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 94-tips.js, 95-perf.js, 96-hero-clips.js, 97-rumble.js, 98-hub.js, 99-start.js) ---- */
+/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 24-moves.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 29-codex-skills.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 53-scenes.js, 55-town-core.js, 56-town.js, 57-quarter.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 86-party.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 94-tips.js, 95-perf.js, 96-hero-clips.js, 97-rumble.js, 98-hub.js, 99-start.js) ---- */
 /* =============================================================================
  * EMBERDEEP  the signature game of my-3D2dge
  * A hack-and-slash that goes down forever. The hero from the stress test (teal tunic, red cape) climbs out of
@@ -24226,7 +24242,8 @@ const reg = (kind, id) => REG[kind][id] || null;
 // Events: hit {src, tgt, hit, dmg}, kill {src, tgt, hit}, hurt {tgt: hero, hit, dmg}, skill {id, slot, h}, dodge {h},
 // perfectDodge {h}, pickup {item, h}, gold {n, h}, levelStart {L}, levelEnd {L}, levelClear {L, h, t} (its waystone taken), bossDown {m},
 // heroLevel {lvl, h}, spawn {m}, thingHit {thing, hit}, step {dt} (every update while a level runs), draw {r}, partyJoin {h},
-// partyLeave {h} (a seat taken or left: 19-heroes.js). An event about a hero names him (h, tgt, src): never take player 1's hero for it
+// partyLeave {h} (a seat taken or left: 19-heroes.js), heroFall {h, hit} (a hero down while a friend still stands; heroDie {h, hit} fires at
+// every fall), heroRaise {h, by} (raised by a friend: 86-party.js). An event about a hero names him (h, tgt, src): never take player 1's hero for it
 const BUS = {
   L: {},
   on(ev, fn, scope = 'global') { (this.L[ev] || (this.L[ev] = [])).push({ fn, scope }); return fn; },
@@ -24317,6 +24334,7 @@ const shake = n => { if (OPT.shake) game.shake(n); };
 const SLOW = { base: 1, list: [], live: false };
 const wallClock = () => performance.now() / 1000;
 function slowMo(k, dur, id) {
+  if (PTY_quiet(id)) return;   // (with several heroes one's perfect dodge, finisher or execution slows nobody: 19-heroes.js)
   const o = id && SLOW.list.find(q => q.id === id), now = wallClock();
   if (o) { o.k = k; o.until = now + dur; } else SLOW.list.push({ k, until: now + dur, id });
   slowMoStep();
@@ -24474,6 +24492,12 @@ knob('world', 'Light & camera', 1, 'ambient', 'Darkness', 1, 0, 6, .05, 'x', 'Sc
 knob('world', 'Light & camera', 2, 'camSmooth', 'Camera smoothing', .18, 0, 1, .01, 's', 'How long the camera takes to catch up with you. 0 locks it on you.', 'engine game.cam.smooth');
 knob('world', 'Light & camera', 2, 'reveal', 'Map reveal radius', 1, .3, 5, .05, 'x', 'How much of the map around you is uncovered as you explore (9 tiles).', '60-ui-core.js (reveal)');
 knob('world', 'Light & camera', 2, 'camLead', 'Camera look-ahead', 1, 0, 4, .05, 'x', 'How far the camera leans toward where you aim.', '90-scenes.js (worldStep)');
+
+knob('world', 'Together', 2, 'coopLife', 'Monster life per friend', .75, 0, 3, .05, 'x', 'How much more life monsters and bosses have for each hero past the first in the world when they appear (0.75 = +75% with two heroes, +150% with three). Alone it changes nothing.', '30-monsters-core.js (spawnMonster)');
+knob('world', 'Together', 2, 'coopTokens', 'Attackers per friend', .5, 0, 3, .05, 'x', 'How much the limit on monsters attacking at the same moment grows for each hero past the first (0.5 = half as many again with two heroes).', '30-monsters-core.js (AI.maxAttackers)');
+knob('world', 'Together', 2, 'coopXp', 'Shared experience', 1, 0, 3, .05, 'x', 'The share of a kill’s experience that each hero of a party gets, whoever made it (1 = all of it, for everyone).', '30-monsters-core.js (foeDie)');
+knob('world', 'Together', 2, 'coopRaise', 'Raising a friend', 1.5, .2, 10, .1, 's', 'Seconds you hold the use key beside a fallen friend to raise him. Letting go, or a hit on you, starts it over.', '86-party.js (PTY_raiseStart)');
+knob('world', 'Together', 2, 'coopRaiseLife', 'Life when raised', .5, .05, 1, .05, 'x', 'Share of his maximum life a fallen friend gets up with.', '86-party.js (PTY_raise)');
 
 /* ---------- the values: shipped defaults, plus what this browser saved ---------- */
 const TUNE = Object.assign({}, TUNE_DEFAULT);
@@ -25454,14 +25478,17 @@ function checkRig(make, o = {}) {
  * draws on Math.random or rnd: one player alone plays exactly as before. tools/ed-party-sim.mjs pins how many literal
  * uses of player 1's accessor and of player 1's input each file keeps (its CENSUS): a new one fails there until it is
  * filed on purpose, under a helper or a row of the table.
- * A seat after the first is a bot's for now (__ed.party, 99-start.js: the tests' parties); players join in Part H-2,
- * the party's own rules (its camera, plates, falls and raising, personal loot) come with H-1b. No words.
+ * A seat after the first is a bot's for now (__ed.party, 99-start.js: the tests' parties; Settings, Tools, Add a bot
+ * companion); players join in Part H-2. The party's own rules (falls and raising, the camera that holds everyone, the
+ * plates, the rings) are 86-party.js's; what a core file asks of them is here. No words.
  * Function declarations (a later file may call them at its load); the load-time code uses only 00-18.
  * ============================================================================= */
-/** the party's state. mode: null alone, 'coop' with a seat taken. actor: the hero a versus blow is credited to (Part H-3;
- *  always null until then). step: the world steps run (ambientHero's turn). stats.branches: every helper call that took
- *  its party branch (two heroes or more): 0 for as long as one player plays alone */
-const PTY = { mode: null, actor: null, vs: null, step: 0, stats: { branches: 0 } };
+/** the party's state. mode: null alone, 'coop' with a seat taken. view: 'same', one screen for all ('split': Part I).
+ *  frame, zoom: what the camera keeps in view and how far out and in it may go (86-party.js; the engine reads both as they
+ *  stand). apart: seconds a hero has been off the screen. plates: where the last frame drew them ({ h, x, y, hh, over }). actor: the hero a versus blow is credited to (Part H-3; always
+ *  null until then). step: the world steps run (ambientHero's turn). stats.branches: every helper call that took its party
+ *  branch (two heroes or more): 0 for as long as one player plays alone */
+const PTY = { mode: null, view: 'same', frame: [], zoom: [.75, 1.25], apart: 0, plates: [], actor: null, vs: null, step: 0, stats: { branches: 0 } };
 /** an input that presses nothing: what drives a seat with no player and no autopilot */
 const PTY_NONE = Object.freeze({ aimSource: null, aimAt: null, worldMove: Object.freeze([0, 0]), padAim: null, lastDevice: null, assist: false,
   move: () => [0, 0], buffered: () => false, consume() {}, consumeAll() {}, pressed: () => false, released: () => false, down: () => false, repeat: () => false, press() {}, clear() {}, rumble() {} });
@@ -25530,6 +25557,27 @@ function lootHeroes() {
   const H = ED.heroes; if (H.length < 2) return [H[0] || null];
   PTY.stats.branches++; return standing();
 }
+/** what a party makes of a number (a monster's life, the limit on attackers): 1, and per more for each hero past the
+ *  first. Alone, 1 */
+function partyK(per) { const n = ED.heroes.length; if (n < 2) return 1; PTY.stats.branches++; return 1 + per * (n - 1); }
+/** may h take drop d: one rolled for a hero of the party is his alone; nobody's (a drop laid down, a cocoon's), or one whose
+ *  hero has left, is anyone's. Alone, always */
+function dropFor(d, h) { return !d.owner || d.owner === h || !ED.heroes.includes(d.owner); }
+/** a slow motion that is one hero's (a perfect dodge, a finisher, an execution) slows nobody while several play; a boss's
+ *  fall and the last hero's still slow the world. Alone, never quiet */
+function PTY_quiet(id) { if (ED.heroes.length < 2 || (id !== 'perfect' && id !== 'finisher' && id !== 'execute')) return false; PTY.stats.branches++; return true; }
+/** is h the last to fall: no other hero stands. Alone, true */
+function PTY_lastDown(h) { for (const q of ED.heroes) if (q !== h && q.alive && !q.dead) return false; return true; }
+/** nobody stands: the hero who fell last (the death panel waits for him), else null. Alone, him once he has fallen */
+function PTY_down() {
+  const H = ED.heroes; if (H.length < 2) return H[0] && H[0].dead ? H[0] : null;
+  PTY.stats.branches++; let last = null;
+  for (const h of H) { if (h.alive && !h.dead) return null; if (!last || (h.deadAt || 0) > (last.deadAt || 0)) last = h; }
+  return last;
+}
+/** a seat's colour (the engine's players': blue, red, green, yellow) and its name on the screen ('P2': the engine's own) */
+function seatColor(h) { return E.PLAYER_COLORS[heroSeat(h) % 4]; }
+function seatName(h) { const K = heroKeys(h); return (K && K.name) || 'P' + (heroSeat(h) + 1); }
 /** set h's interact prompt: player 1's is UI's (the HUD's bar, the touch Use button: UI.prompt, promptVerb, promptFn),
  *  a seat's his own (h.prompt) */
 function heroPrompt(h, text, verb, fn) {
@@ -25539,6 +25587,9 @@ function heroPrompt(h, text, verb, fn) {
 /** every player's own input, for what each of them feels (a shake, a boss's fall, an alarm: a rumble). Alone, player
  *  1's (the engine's game.players is read only with a party seated) */
 function playerKeys() { return ED.heroes.length > 1 ? game.players : [game.input]; }
+/** a short notice about one hero alone (no ember, no potions, his bag is full, what he picked up): player 1's in the feed;
+ *  a seat's over his own head, where his player looks */
+function heroNote(h, text, color, dur) { if (heroSeat(h)) P.text(h.x, h.y, (h.z || 0) + (h.head || 26) + 12, text, color); else notify(text, color, dur); }
 /** the line of h's prompt now (empty: none) */
 function promptOf(h) { return heroSeat(h) ? (h.prompt && h.prompt.text) || null : UI.prompt; }
 /** what interact does for h now (null: nothing, or the source handles its own press) */
@@ -25578,43 +25629,58 @@ function PTY_can() { const md = ED.mode; return !HUB.active && !ED.staged && !ED
 /** the party is over (the title, the gallery, a scene): the seats leave, player 1 stays */
 function PTY_end() { while (ED.heroes.length > 1) PTY_unseat(ED.heroes[ED.heroes.length - 1]); }
 game.hook('enter', name => { if (ED.heroes.length > 1 && (name === 'title' || name === 'gallery' || name === 'scene' || HUB.active || ED.staged)) PTY_end(); });   // (before a scene borrows player 1's hero: 91-attract.js)
-/** a bot's seat (the tests: __ed.party.add({ character })): a new hero of that character, raised to player 1's level
- *  with a kit of his deepest depth's items, the autopilot driving him; built the same every time (PTY_seeded) */
+/** a bot's seat (the tests: __ed.party.add({ character }); Settings, Tools, Add a bot companion): a new hero of that
+ *  character, raised to player 1's level with a kit of his deepest depth's items, the autopilot driving him; built the same
+ *  every time (PTY_seeded) */
 function PTY_botSeat(o = {}) {
   const lead = ED.hero; if (!lead || !PTY_can() || ED.heroes.length >= 4) return null;
   const seat = ED.heroes.length, ch = characterId(o.character || 'wanderer');
   const h = PTY_seeded('seat:' + seat, () => PTY_kit(newHero(ch), { level: o.level || lead.level, ilvl: o.ilvl || lead.maxDepth || 1, rarity: [1, 2], R: RNG('seat:' + ch) }));
-  botOn(h, true); return PTY_seat(h);
+  botOn(h, true); return PTY_seat(h, { drop: o.drop });
 }
-/** seat h as the next hero of the world (it takes the next seat number), standing beside player 1; every seat, a bot's
- *  or a player's, only where a party may sit (PTY_can) */
-function PTY_seat(h) {
+/** seat h as the next hero of the world (it takes the next seat number), beside the first hero who stands; every seat, a
+ *  bot's or a player's, only where a party may sit (PTY_can). o.drop: he drops in from above (a companion, a friend who
+ *  joins mid-play); else he just stands there */
+function PTY_seat(h, o = {}) {
   if (!ED.hero || !h || ED.heroes.includes(h) || !PTY_can()) return null;
-  for (let k = 1; k < ED.heroes.length; k++) if (ED.heroes[k].act) endAction(ED.heroes[k]);   // (the ring moves the seats already here: what each was doing ends as it should, the keg in his hands set down)
+  const at = standing()[0] || ED.hero;
   ED.heroes.push(h); PTY.mode = 'coop'; h.prompt = null;
-  PTY_place(ED.hero); BUS.emit('partyJoin', { h });
+  PTY_stand(h, at, ED.heroes.length - 1); if (o.drop) dropIn(h, 120);
+  PTY_camera(true); BUS.emit('partyJoin', { h });
   return h;
 }
-/** a seat leaves: what he was doing ends (a keg in his hands is set down, a victim let go), the seats after it move up
- *  one; with player 1 alone again the party is over */
+/** a seat leaves: what he was doing ends (a keg in his hands is set down, a victim let go, a friend he was raising lies
+ *  back) and his open panel closes; the seats after it move up one; with player 1 alone again the party is over */
 function PTY_unseat(h) {
   const i = ED.heroes.indexOf(h); if (i < 1) return false;
+  if (UI.who === h) UI.closeAll();
   if (h.act) endAction(h);
   ED.heroes.splice(i, 1); for (const m of ED.foes) if (m.tgt === h) m.tgt = null;
   if (ED.heroes.length < 2) PTY.mode = null;
-  BUS.emit('partyLeave', { h }); return true;
+  PTY_camera(true); BUS.emit('partyLeave', { h }); return true;
 }
-/** the seats stand round player 1's hero where he stands (each enter calls it after placing him): seat k on the first
- *  open floor of a ring of 24 round him (angles k * 2pi / n, then outward), the same every time; alone, nothing.
- *  (H-1a's plain placement, for the tests' parties; H-1b gives each his drop-in) */
-function PTY_place(lead) {
-  const H = ED.heroes, L0 = ED.L; if (H.length < 2 || !lead || !L0 || !L0.map) return;
+/** each place that stands player 1 somewhere (an enter, the portal's return) stands the seats round him there; from: how
+ *  high each drops in from, where he does (the same drop as his, one after another). Alone, nothing */
+function PTY_place(lead, from = 0) {
+  const H = ED.heroes; if (H.length < 2 || !lead || !ED.L || !ED.L.map) return;
   PTY.stats.branches++;
-  for (let k = 1; k < H.length; k++) {
-    const h = H[k], a = k * TAU / H.length; let x = lead.x, y = lead.y;
-    for (let d = 24; d <= 24 + 12 * 8; d += 12) { const px2 = lead.x + Math.cos(a) * d, py2 = lead.y + Math.sin(a) * d; if (PTY_open(L0, px2, py2)) { x = px2; y = py2; break; } }
-    h.x = x; h.y = y; h.z = 0; h.vx = h.vy = h.vz = 0; h.act = null; h.facing = h.aim = lead.facing;
+  for (let k = 1; k < H.length; k++) PTY_stand(H[k], lead, k);
+  if (from) for (let k = 1; k < H.length; k++) dropIn(H[k], from + 14 * k);
+  PTY_look();
+}
+/** seat k's hero on the first open floor round `at`, facing as he does: 24 away at the seat's angle (k * 2pi / n), then
+ *  the angles beside it, then nearer and farther, the same every time. Never through a wall from him, on a solid thing,
+ *  on a hero already stood there, nor on a portal or the waystone down; with nowhere open, where he stands himself */
+function PTY_stand(h, at, k) {
+  const L0 = ED.L, n = ED.heroes.length, off = [L0.portal, L0.portalSpot, L0.exit].filter(Boolean); let x = at.x, y = at.y;
+  find: for (const d of [24, 18, 32, 40, 12]) for (const da of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) {
+    const a = k * TAU / n + da, qx = at.x + Math.cos(a) * d, qy = at.y + Math.sin(a) * d;
+    if (!PTY_open(L0, qx, qy) || (L0.map.los && !L0.map.los(at.x, at.y, qx, qy)) || MOV_solidAt(L0, qx, qy, h.r || 5)) continue;
+    if (off.some(q => Math.hypot(q.x - qx, q.y - qy) < 16) || ED.heroes.some((q, j) => j < k && q !== h && Math.hypot(q.x - qx, q.y - qy) < 10)) continue;
+    x = qx; y = qy; break find;
   }
+  h.act = null;   // (dropped, as each enter drops player 1's: its end() was the last place's; a hero moved inside a level has it ended first)
+  h.x = h.PTY_x = x; h.y = h.PTY_y = y; h.z = 0; h.vx = h.vy = h.vz = 0; h.dodgeT = 0; h.facing = h.aim = at.facing;
 }
 /** open floor at (x, y): inside the map, no wall, no pit, lava or deep water */
 function PTY_open(L0, x, y) {
@@ -25706,7 +25772,7 @@ function gainXp(h, n) {
  * The column is three faint additive shafts (never a solid bar: he must stay visible inside it), sized by the zoom.
  */
 function levelUpFx(h, up = 1) {
-  sfx('powerup'); notify(levelUpText(h.level, up, up), '#ffe070', 3, { lv: { lvl: h.level, sk: up, pa: up } });   // (lv: the feed folds level-ups from it)
+  sfx('powerup'); if (!heroSeat(h)) notify(levelUpText(h.level, up, up), '#ffe070', 3, { lv: { lvl: h.level, sk: up, pa: up } });   // (lv: the feed folds level-ups from it; a seat's level pops beside him and his plate marks his points)
   h.cheerT = .75; P.glints(h.x, h.y, 16, 10, '#ffe070', 18); P.ring(h.x, h.y, 4, 34, '#ffe070', .4);
   const sd = game.view.screenDirToGround(1, 0), sl = Math.hypot(sd[0], sd[1]) || 1;   // the ground direction that reads as screen-right
   P.text(h.x + sd[0] / sl * 20, h.y + sd[1] / sl * 20, (h.head || 26) * .7, CAPS(TX('hero.level', { level: NUM(h.level) })), '#ffe070', { bounce: true });
@@ -25770,18 +25836,22 @@ function knockDown(h, t = .45) {
 }
 /** the killing blow has weight: a long hard stop, a red flash, a heavy shake, then the world crawls (slow motion for a
  *  second) while the camera pushes in on him as he staggers, his knees give and he topples. The body stays in view
- *  (drawHero no longer fades it) under the YOU DIED panel */
+ *  (drawHero no longer fades it) under the YOU DIED panel. In a party only the last hero's fall stops the world (and the
+ *  camera, which holds everyone, never pushes in): DESIGN.md, Several heroes */
 function heroDie(hit) {
   const h = this;
   if (h.act) endAction(h); h.dead = true; h.deadT = 0; h.deadAt = wallClock(); h.act = null; h.vz = Math.min(0, h.vz || 0); h.dodgeT = 0; h.slotQ = null;   // killed in the air (a leap, a roll): he falls from there
   P.bits(h.x, h.y, 8, 20, [h.look.colors.cloth, h.look.colors.cape, h.look.colors.skin]);
   P.sparks(h.x, h.y, 14, 18, h.hitA !== undefined ? h.hitA + Math.PI : null, { color: '#ff6a5a', hot: '#fff0d0' }); P.ring(h.x, h.y, 3, 30, '#ff6a5a', .45);
-  sfx('die'); sfx('thud', { vol: .7, pitch: .6 }); A.music(null);
+  sfx('die'); sfx('thud', { vol: .7, pitch: .6 });
   h.deathZ = 0;
-  if (!ED.demo) {
+  const last = PTY_lastDown(h), party = ED.heroes.length > 1;   // (with friends still standing the music and the world go on: he can be raised, 86-party.js)
+  if (last) A.music(null);
+  if (!ED.demo && last) {
     HITSTOP.hard(.07); shake(7); game.flash('#ff3a2a', .22, .55); slowMo(.3, 1.4, 'death');   // (the stop is game time: under the slow motion it holds ~0.25 s)
-    h.deathZ = game.zoom;   // the push-in starts from wherever the player had the camera
+    if (!party) h.deathZ = game.zoom;   // the push-in starts from wherever the player had the camera (a party's frame keeps the zoom)
   }
+  if (!last) BUS.emit('heroFall', { h, hit });
   BUS.emit('heroDie', { h, hit });
 }
 /** evasion: a chance to sidestep a hit entirely */
@@ -25793,8 +25863,8 @@ function heroBeforeHit(hit, amt) {
 function heroDodgedHit(hit) {
   const h = this;
   if (h.dodgeT > 0 && h.dodgeT > .1 && !h.perfectT && hit.src && hit.src.team === 'foe') {   // dodged right through a strike: time slows for everyone else
-    h.perfectT = 1.1 * TUNE.perfectSlow; if (TUNE.perfectSlow > 0) slowMo(.35, 1.1 * TUNE.perfectSlow, 'perfect'); sfx('warp', { vol: .6 }); notify(CAPS(TX('hero.perfect_dodge')), '#8fe3ff', 1.5);
-    P.ring(h.x, h.y, 4, 40, '#8fe3ff', .4); game.flash('#8fe3ff', .15, .5);
+    h.perfectT = 1.1 * TUNE.perfectSlow; if (TUNE.perfectSlow > 0) slowMo(.35, 1.1 * TUNE.perfectSlow, 'perfect'); sfx('warp', { vol: .6 }); heroNote(h, CAPS(TX('hero.perfect_dodge')), '#8fe3ff', 1.5);
+    P.ring(h.x, h.y, 4, 40, '#8fe3ff', .4); if (!PTY_quiet('perfect')) game.flash('#8fe3ff', .15, .5);   // (a flash is the whole screen's: a party sees his ring)
     BUS.emit('perfectDodge', { h, hit });
   }
 }
@@ -26028,7 +26098,7 @@ function drawFlask(h, g, ox, oy, view) {
   px.rect(g, x - 1 * z, y - (4 + tilt) * z, 2 * z, 2 * z, '#c8b890'); px.disc(g, x, y - 1 * z, 2.4 * z, '#6a1a2a'); px.disc(g, x, y - 1 * z, 1.8 * z, '#e03a4a'); px.dot(g, x - 1, y - 2 * z, '#ffc0c8');
 }
 function drinkPotion(h) {
-  if (h.potions <= 0 || h.potionT > 0 || h.dead) { if (h.potions <= 0) notify(CAPS(TX('hero.no_potions')), '#ff8a7a', 1.2); return; }
+  if (h.potions <= 0 || h.potionT > 0 || h.dead) { if (h.potions <= 0) heroNote(h, CAPS(TX('hero.no_potions')), '#ff8a7a', 1.2); return; }
   h.potions--; h.potionT = .8;
   const heal = h.maxHp * TUNE.potionHeal * (1 + (h.stats.potionHeal || 0) / 100);
   h.hp = Math.min(h.maxHp, h.hp + heal * .35); h.healT = 1.5; h.healRate = heal * .65 / 1.5;
@@ -27976,7 +28046,7 @@ def('skills', 'dan_hatch', {
   icon: (g, x, y, s) => { DAN_ICON.eggs(g, x, y, s, 3); px.line(g, x + 6 * s, y + 4 * s, x + 9 * s, y + 8 * s, '#ffffff'); },
   cast(h, ctx) {
     const n = (h.brood || 0) + (ctx.rune === 'swarm' ? 2 : 0);
-    if (!(h.brood > 0)) { notify(CAPS(TX('dan.no_brood')), DAN_COL.glow, 1.2); return null; }
+    if (!(h.brood > 0)) { heroNote(h, CAPS(TX('dan.no_brood')), DAN_COL.glow, 1.2); return null; }
     h.facing = h.aim; let done = false;
     return SKM_act(h, { name: 'dan_hatch', moveK: .3, cancel: true, rig: { dan: 'hatch' }, dur: .45,
       update(dt) {
@@ -28024,7 +28094,7 @@ def('skills', 'dan_burst', {
   icon: (g, x, y, s) => { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; px.line(g, x + 8 * s, y + 8 * s, x + (8 + Math.cos(a) * 6.5) * s, y + (8 + Math.sin(a) * 6.5) * s, i % 2 ? DAN_COL.glow : DAN_COL.ripe, Math.max(1, s)); } px.disc(g, x + 8 * s, y + 8 * s, 2.5 * s, '#ffffff'); },
   cast(h, ctx) {
     const n = h.brood || 0;
-    if (n <= 0) { notify(CAPS(TX('dan.no_brood')), DAN_COL.glow, 1.2); return null; }
+    if (n <= 0) { heroNote(h, CAPS(TX('dan.no_brood')), DAN_COL.glow, 1.2); return null; }
     let done = false;
     return SKM_act(h, { name: 'dan_burst', moveK: .1, cancel: false, rig: { dan: 'burst' }, dur: .6,
       update(dt) {
@@ -28855,7 +28925,7 @@ function MOV_swim(h) {
       this.t += dt;
       if (h.slotQ || h.dodgeQ > 0) {
         h.slotQ = null; h.dodgeQ = 0;
-        if (!h.bot && game.time - MOV_noT >= 1) { MOV_noT = game.time; MOV.refused++; notify(CAPS(TX('move.swim.refused')), '#8fe3ff', 1.4); }
+        if (!h.bot && game.time - MOV_noT >= 1) { MOV_noT = game.time; MOV.refused++; heroNote(h, CAPS(TX('move.swim.refused')), '#8fe3ff', 1.4); }
       }
       if (MOV.off || !MOV_deep(ED.L, h.x, h.y)) return false;
       h.speedK = (h.speedK === undefined ? 1 : h.speedK) * TUNE.swimSpeed; h.traction = Math.min(h.traction === undefined ? 1 : h.traction, .35);   // (updateHero clears both every step)
@@ -29496,7 +29566,7 @@ function useSlot(h, i, held) {
   if (h.act && !(h.act.free || h.act.cancel === 'skill')) return false;
   if (h.cds[id] > 0) return h.act || held ? false : (h.cdWarn = { slot: i, t: .3 }, true);
   const cost = skillCost(h, S);
-  if (h.ember < cost) { if (!h.act && !held) { notify(CAPS(TX('slot.no_ember')), '#ff9a7a', 1); sfx('cancel', { vol: .5 }); } return !h.act && !held; }
+  if (h.ember < cost) { if (!h.act && !held) { heroNote(h, CAPS(TX('slot.no_ember')), '#ff9a7a', 1); sfx('cancel', { vol: .5 }); } return !h.act && !held; }
   const act = S.cast(h, ctx);
   if (!act) return false;
   h.ember -= cost; if (S.cd) h.cds[id] = skillCd(h, S);
@@ -33567,7 +33637,7 @@ function spawnMonster(id, x, y, o = {}) {
   measureAttacks(arch);
   const depth = o.level || ED.depth || 1, R = o.rng || rnd, elite = o.elite || 0, el = o.el || arch.el || 'phys';
   const eK = (b, k) => 1 + (b - 1) * k;   // (Tuning scales an elite's extra life and damage)
-  const hpK = SCALE.foeHp(depth) * DIFF.foeHp * eK([1, 2.6, 4.2, 1][elite], TUNE.eliteHp) * (o.hpMul || 1), dmgK = SCALE.foeDmg(depth) * eK([1, 1.25, 1.45, 1][elite], TUNE.eliteDmg) * (o.dmgMul || 1);
+  const hpK = SCALE.foeHp(depth) * DIFF.foeHp * eK([1, 2.6, 4.2, 1][elite], TUNE.eliteHp) * (o.hpMul || 1) * partyK(TUNE.coopLife), dmgK = SCALE.foeDmg(depth) * eK([1, 1.25, 1.45, 1][elite], TUNE.eliteDmg) * (o.dmgMul || 1);
   const m = {
     team: 'foe', arch, kind: id, name: arch.name, x, y, z: 0, vx: 0, vy: 0, vz: 0, r: arch.r || 5, alive: true, spawnT: o.instant ? 0 : .6, facing: R() * TAU,
     st: {}, res: Object.assign({}, arch.res || {}), armor: (arch.armor || 0) * (1 + depth * TUNE.foeArmorGrowth), head: arch.head || 28, mass: arch.mass || 1,
@@ -33648,7 +33718,7 @@ function foeDie(hit) {
   for (const id of m.affixes) { const a = REG.affixes[id]; if (a && a.onDie) a.onDie(m, hit); }
   if (m.arch.onDie) m.arch.onDie(m, hit);
   ED.stats.kills++;
-  for (const q of ED.heroes) gainXp(q, m.xp);   // (every hero shares a kill's XP; gainXp passes the fallen by)
+  for (const q of ED.heroes) gainXp(q, ED.heroes.length > 1 ? m.xp * TUNE.coopXp : m.xp);   // (every hero shares a kill's XP; gainXp passes the fallen by)
   const kh = heroOf(hit && hit.src) || ED.hero; if (kh) kh.kills = (kh.kills || 0) + 1;   // (the kill counts for the hero who made it; with no hero behind the blow, player 1's)
   if (m.elite) { sfx('explode', { vol: .4 }); P.glints(m.x, m.y, 16, 10, m.elite === 2 ? '#ffd36a' : '#6a9aff'); }
 }
@@ -33672,7 +33742,11 @@ const AI = {
   },
   /** the hero AI.target last chose for m, read without choosing (a draw reads this: a choice is the step's) */
   mark(m) { const H = ED.heroes; return H.length < 2 || !m.tgt || !H.includes(m.tgt) ? H[0] || null : m.tgt; },
-  maxAttackers: () => Math.round(Math.min(8, 3 + Math.floor((ED.depth || 1) / 4)) * TUNE.maxAttackers),
+  maxAttackers: () => Math.round(Math.min(8, 3 + Math.floor((ED.depth || 1) / 4)) * TUNE.maxAttackers * partyK(TUNE.coopTokens)),
+  /** a monster's own blow lands on every standing hero it reaches, its mark or not: fn(h) for each one test(h) takes;
+   *  returns how many. done: a Set of the heroes this blow has struck, each once (a charge, a dive). With one hero, him
+   *  while he stands, as every blow tested its mark */
+  strike(test, fn, done) { let n = 0; for (const h of standing()) { if ((done && done.has(h)) || !test(h)) continue; if (done) done.add(h); n++; fn(h); } return n; },
   /** attack turns: a few monsters attack at once, each new wind-up a moment after the last, so every hit has a readable author */
   takeTurn(m) { if (AI.tokens >= AI.maxAttackers() || game.time < AI.nextTurn || !ED.heroes.some(h => h.alive)) return false; AI.tokens++; AI.nextTurn = game.time + .22 * TUNE.turnGap * (.7 + Math.random() * .6) / DIFF.foeSpeed; return true; },
   /** walk direction toward a point around walls (the level's flow field toward the hero; straight when close and in the
@@ -33717,7 +33791,7 @@ def('ai', 'melee', { update(m, dt) {
     if (A) {
       if (A.phase === 'wind') { AI.face(m, toH, dt, 2.5); if (Math.abs(d - stand) > 1) { const s = Math.sign(d - stand); mv = [dx / d * s, dy / d * s]; } }
       if (A.update(dt * statusSpeed(m)) === 'active' && d > stand) { const v = Math.min(70, Math.sqrt(1000 * (d - stand))); m.vx += Math.cos(m.facing) * v; m.vy += Math.sin(m.facing) * v; }
-      A.hits([h], t => E.inArc(m, m.facing, t, stand - h.r + 1 + (at.extraReach || 0), at.half || 1.1), () => { if (dealDamage(h, { src: m, amount: m.dmg * (at.dmg || 1), el: at.el || m.el, kb: at.kb || 80, ang: toH, knockdown: at.knockdown })) { P.impact(...strikePt(m.rig || { tip: () => [m.x, m.y, 10], hand: () => [m.x, m.y, 10], o: {} }, A.spec), 6, '#ffb08a'); onFoeHit(m, h); } });
+      A.hits(standing(), t => E.inArc(m, m.facing, t, stand - h.r + 1 + (at.extraReach || 0), at.half || 1.1), t => { if (dealDamage(t, { src: m, amount: m.dmg * (at.dmg || 1), el: at.el || m.el, kb: at.kb || 80, ang: t === h ? toH : angTo(m, t), knockdown: at.knockdown })) { P.impact(...strikePt(m.rig || { tip: () => [m.x, m.y, 10], hand: () => [m.x, m.y, 10], o: {} }, A.spec), 6, '#ffb08a'); onFoeHit(m, t); } });   // (every hero in its arc)
       if (at.onActive && A.phase === 'active' && !A._fired) { A._fired = true; at.onActive(m, A); }
       if (!A.busy) { m.atk = null; m.cool = (at.cool || .8) + Math.random(); m.next = (Math.random() * arch.attacks.length) | 0; }
     } else if (!h.dead) {
@@ -33758,7 +33832,7 @@ def('ai', 'pouncer', { update(m, dt) {
   }
   if (m.z > 0 || m.vz > 0) { m.vz -= SLIME_G * TUNE.gravity * dt; m.z += m.vz * dt; if (m.z <= 0) { m.z = 0; m.vz = 0; const rest = a.state === 'pounce' ? 1.1 : .45; a.state = 'idle'; a.t = rest + Math.random() * .6; m.blob.kick(-5); m.tok = false; } }
   dx = h.x - m.x; dy = h.y - m.y; d = Math.hypot(dx, dy) || 1;
-  if (h.alive && m.z < 6 && d < m.r + h.r + 1 && a.state === 'pounce') { if (dealDamage(h, { src: m, amount: m.dmg, el: m.el, kb: 90, ang: Math.atan2(dy, dx) })) onFoeHit(m, h); a.state = 'air'; m.vx *= -.7; m.vy *= -.7; m.vz = Math.max(m.vz, 90); }
+  if (m.z < 6 && a.state === 'pounce' && AI.strike(q => Math.hypot(q.x - m.x, q.y - m.y) < m.r + q.r + 1, q => { if (dealDamage(q, { src: m, amount: m.dmg, el: m.el, kb: 90, ang: angTo(m, q) })) onFoeHit(m, q); })) { a.state = 'air'; m.vx *= -.7; m.vy *= -.7; m.vz = Math.max(m.vz, 90); }
   a.flap = approach(a.flap || 0, m.z > 0 ? 1 : 0, dt * 5);
   const low = a.state === 'crouch' || a.state === 'wind';
   m.blobState = { squash: a.state === 'wind' ? -.42 : low ? -.32 : m.z > 0 ? clamp(m.vz / 600, -.2, .28) : 0, look: [dx, dy], squint: low, flap: a.flap };
@@ -34133,7 +34207,7 @@ function MON_fight(m, dt, o = {}) {
       }
       if (began === 'recover' && at.leap) { m.vx *= .25; m.vy *= .25; }
       const reach = Math.max(at.leap ? m.r + h.r + 9 : 0, stand - h.r + 1 + (at.extraReach || 0));
-      A.hits([h], t => E.inArc(m, m.facing, t, reach, at.half || 1.1), () => MON_land(m, h, at, A, toH));
+      A.hits(standing(), t => E.inArc(m, m.facing, t, reach, at.half || 1.1), t => MON_land(m, t, at, A, t === h ? toH : angTo(m, t)));   // (every hero in its arc)
       if (m.plan && m.plan.length && !h.dead && A.phase === 'recover' && A.u >= (at.flow === undefined ? .3 : at.flow)) MON_startAtk(m, m.plan.shift(), true);
       else if (!A.busy) { m.atk = null; m.plan = null; m.cool = (at.cool || .8) + Math.random(); }
     } else if (!h.dead) {
@@ -34455,7 +34529,7 @@ function MON_charge(m, h) {
   const ang = angTo(m, h), len = Math.min(210, Math.hypot(h.x - m.x, h.y - m.y) + 50), AIM = .8, SPD = 240 * clamp(m.speed / 24, .9, 1.3);
   FX.telegraph({ shape: 'line', x: m.x, y: m.y, ang, len, w: 18 * m.scale, dur: AIM, owner: m });
   sfx('monSnort', { vol: .6, pitch: .8 });
-  let t = 0, t0 = 0, st = 'aim', hit = false, dist = 0, daze = 0; const bowled = new Set();
+  let t = 0, t0 = 0, st = 'aim', dist = 0, daze = 0; const bowled = new Set(), hit = new Set();
   return { kind: 'charge', update(dt) {
     t += dt; m.facing = ang;
     if (st === 'aim') {   // head down, pawing the floor
@@ -34470,10 +34544,9 @@ function MON_charge(m, h) {
       // monsters in the lane are bowled aside; kegs and other things take the hit
       eachEnemy('hero', m.x, m.y, m.r + 6, u => { if (u === m || bowled.has(u) || u.boss) return; bowled.add(u); const side = E.angDiff(ang, angTo(m, u)) > 0 ? 1 : -1; knock(u, ang + side * 1.1, 190, 80); u.kbT = .3; u.stunT = Math.max(u.stunT || 0, .45); P.impact(u.x, u.y, 12, 6, '#fff2c4'); sfx('punch', { vol: .4 }); });
       eachThing(m.x, m.y, m.r + 4, th => { if (!bowled.has(th)) { bowled.add(th); hitThing(th, { src: m, amount: m.dmg, el: 'phys', kb: 200, ang, tags: ['blast'] }); } });
-      if (!hit && h.alive && Math.hypot(h.x - m.x, h.y - m.y) < m.r + h.r + 5) {
-        hit = true;
-        if (dealDamage(h, { src: m, amount: m.dmg * 1.6, el: m.el, kb: 280, ang, knockdown: true })) { onFoeHit(m, h); P.impact(h.x, h.y, 14, 10, '#fff2c4'); shake(5); game.freeze(.06); sfx('kick'); }
-      }
+      AI.strike(q => Math.hypot(q.x - m.x, q.y - m.y) < m.r + q.r + 5, q => {   // (each hero in the lane once)
+        if (dealDamage(q, { src: m, amount: m.dmg * 1.6, el: m.el, kb: 280, ang, knockdown: true })) { onFoeHit(m, q); P.impact(q.x, q.y, 14, 10, '#fff2c4'); shake(5); game.freeze(.06); sfx('kick'); }
+      }, hit);
       const fx = m.x + Math.cos(ang) * (m.r + 5), fy = m.y + Math.sin(ang) * (m.r + 5);
       if (ED.L && ED.L.map && ED.L.map.solidAt(fx, fy)) {   // into a wall: a crash and a daze
         st = 'daze'; daze = 1.4; m.vx = -Math.cos(ang) * 60; m.vy = -Math.sin(ang) * 60;
@@ -34776,7 +34849,7 @@ def('ai', 'bat', { update(m, dt) {
     a.st += dt * k; m.vx *= .9; m.vy *= .9; m.z = approach(m.z, 27, 45 * dt); m.blobState = { flap: 1, squash: -.28, look: [dx, dy] };
     if (a.st > .42) {
       const an = Math.atan2(a.ty - m.y, a.tx - m.x), dd = Math.hypot(a.tx - m.x, a.ty - m.y);
-      Object.assign(a, { s: 'dive', st: 0, sx: m.x, sy: m.y, sz: m.z, ex: a.tx + Math.cos(an) * 34, ey: a.ty + Math.sin(an) * 34, T: clamp((dd + 34) / 190, .45, .9), hit: false }); sfx('whoosh', { vol: .4, pitch: 1.8 });
+      Object.assign(a, { s: 'dive', st: 0, sx: m.x, sy: m.y, sz: m.z, ex: a.tx + Math.cos(an) * 34, ey: a.ty + Math.sin(an) * 34, T: clamp((dd + 34) / 190, .45, .9), hit: new Set() }); sfx('whoosh', { vol: .4, pitch: 1.8 });
     }
     return;
   }
@@ -34786,10 +34859,9 @@ def('ai', 'bat', { update(m, dt) {
     m.vx = (nx - m.x) / Math.max(dt, 1e-3); m.vy = (ny - m.y) / Math.max(dt, 1e-3); m.facing = Math.atan2(m.vy, m.vx);
     m.z = a.sz - (a.sz - 6) * Math.sin(u * Math.PI);
     m.blobState = { flap: .25, squash: .24, look: [m.vx, m.vy] };   // wings tucked, stretched long
-    if (!a.hit && h.alive && m.z < 13 && Math.hypot(h.x - m.x, h.y - m.y) < m.r + h.r + 3) {
-      a.hit = true;
-      if (dealDamage(h, { src: m, amount: m.dmg, el: m.el, kb: 70, ang: m.facing, status: 'bleed', statusChance: .3 })) { onFoeHit(m, h); P.impact(h.x, h.y, 13, 6, '#ffb08a'); sfx('hit', { vol: .4, pitch: 1.5 }); }
-    }
+    if (m.z < 13) AI.strike(q => Math.hypot(q.x - m.x, q.y - m.y) < m.r + q.r + 3, q => {   // (each hero it flies through once)
+      if (dealDamage(q, { src: m, amount: m.dmg, el: m.el, kb: 70, ang: m.facing, status: 'bleed', statusChance: .3 })) { onFoeHit(m, q); P.impact(q.x, q.y, 13, 6, '#ffb08a'); sfx('hit', { vol: .4, pitch: 1.5 }); }
+    }, a.hit);
     if (u >= 1) { a.s = 'fly'; a.cd = 1.5 + Math.random() * 1.8; m.tok = false; m.vx *= .3; m.vy *= .3; }
   }
 } });
@@ -35248,8 +35320,8 @@ def('archetypes', 'warden', { name: TX('monster.warden.name'), tags: ['undead', 
     const W = m.ai.wd; if (m.noLoot || (W && W.rung)) return;
     const d = m.level || ED.depth || 1;
     for (const h of lootHeroes()) {   // (a roll for each hero)
-      dropLoot('item', m.x, m.y, { item: makeItem({ ilvl: d + 1, rarity: Math.max(1, rollRarity(d, rnd, ((h && h.stats.magicFind) || 0) + TUNE.rarityBoost, .25)) }) });
-      for (let i = 0; i < 2; i++) dropLoot('gold', m.x, m.y, { n: Math.max(1, Math.round((5 + rnd() * 8) * TUNE.goldDrop * SCALE.gold(d))) });
+      dropLoot('item', m.x, m.y, { item: makeItem({ ilvl: d + 1, rarity: Math.max(1, rollRarity(d, rnd, ((h && h.stats.magicFind) || 0) + TUNE.rarityBoost, .25)) }) }, h);
+      for (let i = 0; i < 2; i++) dropLoot('gold', m.x, m.y, { n: Math.max(1, Math.round((5 + rnd() * 8) * TUNE.goldDrop * SCALE.gold(d))) }, h);
     }
     notify(CAPS(TX('warden.tithe')), '#ffd36a', 2);
   } });
@@ -35676,10 +35748,11 @@ BUS.on('step', () => {
   for (const m of ED.foes) {
     if (!m.bstPounce || !m.alive) continue;
     if (m.z <= 0 && !m.air) { m.bstPounce = false; continue; }
-    for (const h of ED.heroes) if (!m.bstHit && h.alive && m.z < 16 && Math.hypot(h.x - m.x, h.y - m.y) < m.r + h.r + 3) {   // (the first hero it lands on)
-      m.bstHit = true; const ang = Math.atan2(h.y - m.y, h.x - m.x);
-      if (dealDamage(h, { src: m, amount: m.dmg * (m.arch.pounceDmg || 1.4), el: m.el, kb: 120, ang })) { onFoeHit(m, h); P.impact(lerp(m.x, h.x, .5), lerp(m.y, h.y, .5), 10, 7, '#ffb08a'); sfx('bst_bite', { vol: .7 }); m.vx *= -.35; m.vy *= -.35; }
-    }
+    if (m.bstHit || m.z >= 16) continue;
+    let bit = false; if (AI.strike(h => Math.hypot(h.x - m.x, h.y - m.y) < m.r + h.r + 3, h => {   // (every hero it lands on)
+      if (dealDamage(h, { src: m, amount: m.dmg * (m.arch.pounceDmg || 1.4), el: m.el, kb: 120, ang: angTo(m, h) })) { bit = true; onFoeHit(m, h); P.impact(lerp(m.x, h.x, .5), lerp(m.y, h.y, .5), 10, 7, '#ffb08a'); sfx('bst_bite', { vol: .7 }); }
+    })) m.bstHit = true;
+    if (bit) { m.vx *= -.35; m.vy *= -.35; }
   }
 });
 
@@ -35712,7 +35785,7 @@ function BST_crawlerAI(m, dt) {
   } else if (a.state === 'pounce') { a.state = 'recover'; a.t = .5; m.tok = false; m.cool = 1.3 + Math.random() * 1.2; AI.move(m, [0, 0], dt); }
   else if (a.state === 'bite') {   // fangs spread, then a lunging snap
     AI.face(m, toH, dt, 12); AI.move(m, [0, 0], dt); p.fang = a.t > .12 ? 1 : .1; p.lunge = a.t <= .14 && a.t > -.05 ? 1 : 0;
-    if (a.t <= .14 && !a.bit) { a.bit = true; sfx('bst_bite', { vol: .5 }); if (d < m.r + h.r + 9 && Math.abs(E.angDiff(m.facing, toH)) < 1) { if (dealDamage(h, { src: m, amount: m.dmg, el: m.el, kb: 70, ang: toH })) { onFoeHit(m, h); P.impact(lerp(m.x, h.x, .6), lerp(m.y, h.y, .6), 8, 5, '#ffb08a'); } } }
+    if (a.t <= .14 && !a.bit) { a.bit = true; sfx('bst_bite', { vol: .5 }); AI.strike(q => Math.hypot(q.x - m.x, q.y - m.y) < m.r + q.r + 9 && Math.abs(E.angDiff(m.facing, angTo(m, q))) < 1, q => { if (dealDamage(q, { src: m, amount: m.dmg, el: m.el, kb: 70, ang: angTo(m, q) })) { onFoeHit(m, q); P.impact(lerp(m.x, q.x, .6), lerp(m.y, q.y, .6), 8, 5, '#ffb08a'); } }); }
     if (a.t <= -.12) { a.state = 'recover'; a.t = .35; m.tok = false; m.cool = .9 + Math.random(); }
   } else {   // recover: back off a step, then flank again
     AI.move(m, [-dx / d, -dy / d], dt, .55); AI.face(m, toH, dt, 8);
@@ -35917,7 +35990,7 @@ function BST_spinnerAI(m, dt) {
   if (a.state === 'bite') {   // cornered: a quick snap, then away
     p.fang = 1; p.lunge = 1; AI.face(m, toH, dt, 12);
     if (!a.bit) { a.bit = true; a.bt = .25; }
-    if ((a.bt -= dt) <= 0) { a.state = null; a.bit = false; m.tok = false; m.cool = 1.4; if (d < m.r + h.r + 9 && dealDamage(h, { src: m, amount: m.dmg * .8, el: m.el, kb: 60, ang: toH })) { onFoeHit(m, h); sfx('bst_bite', { vol: .5 }); } }
+    if ((a.bt -= dt) <= 0) { a.state = null; a.bit = false; m.tok = false; m.cool = 1.4; AI.strike(q => Math.hypot(q.x - m.x, q.y - m.y) < m.r + q.r + 9, q => { if (dealDamage(q, { src: m, amount: m.dmg * .8, el: m.el, kb: 60, ang: angTo(m, q) })) { onFoeHit(m, q); sfx('bst_bite', { vol: .5 }); } }); }
     AI.move(m, [0, 0], dt); return;
   }
   // keep the range, circle, move in dashes
@@ -35947,7 +36020,7 @@ function BST_broodAI(m, dt) {
   a.burst = (a.burst || 0) - dt; if (a.burst <= 0) { a.go = !a.go; a.burst = a.go ? BST_rnd(.25, .5) : BST_rnd(.04, .15); a.wob = (Math.random() - .5) * 1.4; }
   const ang = toH + (d > 20 ? a.wob : 0); AI.move(m, a.go || d < 20 ? (d > m.r + h.r + 2 ? [Math.cos(ang), Math.sin(ang)] : [0, 0]) : [0, 0], dt, 1.1);
   AI.face(m, ang, dt, 14); p.fang = d < 24 ? .5 + .5 * Math.sin(game.time * 20 + m.ph) : 0;
-  if (d < m.r + h.r + 5 && m.cool <= 0) { m.cool = 1 + Math.random() * .6; p.lunge = 1; if (dealDamage(h, { src: m, amount: m.dmg, el: m.el, kb: 20, ang: toH })) { onFoeHit(m, h); sfx('bst_bite', { vol: .25, pitch: 1.6 }); } }
+  if (d < m.r + h.r + 5 && m.cool <= 0) { m.cool = 1 + Math.random() * .6; p.lunge = 1; AI.strike(q => Math.hypot(q.x - m.x, q.y - m.y) < m.r + q.r + 5, q => { if (dealDamage(q, { src: m, amount: m.dmg, el: m.el, kb: 20, ang: angTo(m, q) })) { onFoeHit(m, q); sfx('bst_bite', { vol: .25, pitch: 1.6 }); } }); }
 }
 def('archetypes', 'broodling', { name: TX('monster.broodling.name'), tags: ['beast', 'spider', 'swarm'], minDepth: 1, weight: 0, noPack: true,
   hp: 5, dmg: 3, speed: 66, r: 2.6, xp: 2, head: 8, mass: .35, el: 'venom', corpseT: 1.4,
@@ -36198,13 +36271,13 @@ function BST_burrowAI(m, dt) {
     case 'burst': {   // straight up out of the ground, jaws wide: everything in the circle is bitten and thrown
       a.u = Math.min(1, a.u + dt / .3); m.hz = lerp(-D, Hup, E.ease.outCubic(a.u)); m.bstJaw = 1; m.bstSway = sway(0, a.u); AI.move(m, [0, 0], dt); AI.face(m, toH, dt, 6);
       if (!a.hit && m.hz > 0) { a.hit = true; shake(3); P.bits(m.x, m.y, 2, 14, ['#6a5a4a', '#8a7a64', '#4a3a2a']); P.dust(m.x, m.y, 0, 10, { speed: 60, color: '#8a7a64' });
-        if (h.alive && Math.hypot(h.x - a.bx, h.y - a.by) < 14 * (m.scale || 1) + h.r) { if (dealDamage(h, { src: m, amount: m.dmg * 1.5, el: m.el, kb: 150, ang: toH })) { onFoeHit(m, h); P.impact(h.x, h.y, 14, 8, '#ffb08a'); sfx('bst_bite'); } } }
+        AI.strike(q => Math.hypot(q.x - a.bx, q.y - a.by) < 14 * (m.scale || 1) + q.r, q => { if (dealDamage(q, { src: m, amount: m.dmg * 1.5, el: m.el, kb: 150, ang: angTo(m, q) })) { onFoeHit(m, q); P.impact(q.x, q.y, 14, 8, '#ffb08a'); sfx('bst_bite'); } }); }
       if (a.u >= 1) { a.state = 'up'; a.t = 1.4 + Math.random() * .5; m.tok = false; m.cool = 1.8 + Math.random(); a.snap = 0; }
       break; }
     case 'up': {   // out of the ground: sways, hisses, snaps at a hero in reach (the moment to hit it)
       AI.move(m, [0, 0], dt); AI.face(m, toH, dt, 4); m.hz = approach(m.hz, Hup, dt * 40); m.bstSway = sway(.7); m.bstJaw = .3 + .2 * Math.sin(T0 * 4);
       if (a.snap > 0) { a.snap -= dt; const u = 1 - a.snap / .45; m.bstJaw = u < .6 ? 1 : .2; const lg = Math.sin(Math.min(1, u) * Math.PI) * (u < .35 ? -.5 : 1), c0 = sway(0); m.bstSway = [c0[0] + Math.cos(toH) * R0 * 2.8 * lg, c0[1] + Math.sin(toH) * R0 * 2.8 * lg, c0[2] - R0 * 1.4 * Math.max(0, lg)];
-        if (u > .55 && !a.snapped) { a.snapped = true; sfx('bst_bite', { vol: .5 }); if (d < 26 && dealDamage(h, { src: m, amount: m.dmg, el: m.el, kb: 90, ang: toH })) onFoeHit(m, h); } }
+        if (u > .55 && !a.snapped) { a.snapped = true; sfx('bst_bite', { vol: .5 }); AI.strike(q => Math.hypot(q.x - m.x, q.y - m.y) < 26 && (q === h || Math.abs(E.angDiff(toH, angTo(m, q))) < .8), q => { if (dealDamage(q, { src: m, amount: m.dmg, el: m.el, kb: 90, ang: angTo(m, q) })) onFoeHit(m, q); }); } }
       else if (d < 24 && m.cool < 1 && Math.random() < dt * 3) { a.snap = .45; a.snapped = false; FX.telegraph({ shape: 'arc', x: m.x, y: m.y, r: 26, ang: toH, half: .5, dur: .25, owner: m }); }
       if (a.t <= 0 && !(a.snap > 0)) { a.state = 'dive'; a.dir = toH + (Math.random() < .5 ? 1 : -1) * (1 + Math.random()); sfx('bst_hiss', { vol: .3, pitch: .8 }); }
       break; }
@@ -36489,13 +36562,13 @@ def('patterns', 'webspray', { name: TX('pattern.webspray.name'), role: 'zone', r
 def('patterns', 'scuttle', { name: TX('pattern.scuttle.name'), role: 'close', range: [28, 280], start(b) {   // (from close in too: bosses stalk to 40, so a far-only charge was almost never picked)
   const h = AI.target(b), ang = angTo(b, h), len = BST_ray(b.x, b.y, ang, Math.min(250, Math.hypot(h.x - b.x, h.y - b.y) + 80)), sp = 320;
   FX.telegraph({ shape: 'line', x: b.x, y: b.y, ang, len, w: 12 + 10 * Math.sqrt(b.scale || 1), dur: .75, owner: b }); sfx('bst_hiss', { vol: .5 });
-  return { t: 0, rig: {}, update(dt) {
+  return { t: 0, hit: new Set(), rig: {}, update(dt) {
     this.t += dt; b.facing = ang; const T0 = len / sp;
     if (this.t < .75) { this.rig = { pose: 'crouch', expr: 'angry', bst: { crouch: .8, fang: .7 } }; b.vx = b.vy = 0; if (b.body) b.body.kick((Math.random() - .5) * 1.5); if (Math.random() < dt * 20) P.dust(b.x, b.y, 0, 1); return true; }
     if (this.t < .75 + T0 && !this.crash) {
       const a = ang + Math.sin((this.t - .75) * 16) * .3; b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; this.rig = { dash: true, expr: 'shout', bst: { fang: 1 } };
       if (Math.random() < dt * 30) P.dust(b.x, b.y, 0, 1, { speed: 40 }); if (Math.random() < dt * 12) sfx('bst_skitter', { vol: .6, pitch: .6 });
-      if (!this.hit && Math.hypot(h.x - b.x, h.y - b.y) < b.r + h.r + 6) { this.hit = true; if (dealDamage(h, { src: b, amount: b.dmg * 1.4, el: b.el, kb: 260, ang, knockdown: true })) { shake(5); sfx('bst_bite'); P.impact(h.x, h.y, 14, 10); } }
+      AI.strike(q => Math.hypot(q.x - b.x, q.y - b.y) < b.r + q.r + 6, q => { if (dealDamage(q, { src: b, amount: b.dmg * 1.4, el: b.el, kb: 260, ang, knockdown: true })) { shake(5); sfx('bst_bite'); P.impact(q.x, q.y, 14, 10); } }, this.hit);   // (each hero in her lane once)
       if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 6), b.y + Math.sin(ang) * (b.r + 6))) { this.crash = this.t; b.vx = b.vy = 0; shake(7); sfx('boom'); P.dust(b.x + Math.cos(ang) * b.r, b.y + Math.sin(ang) * b.r, 10, 14, { speed: 70 }); P.text(b.x, b.y, 40, CAPS(TX('beast.dazed')), '#fff2c4'); }
       return true;
     }
@@ -36590,7 +36663,7 @@ def('patterns', 'wyrmdive', { name: TX('pattern.wyrmdive.name'), unique: true, r
   const h = AI.target(b), R0 = BST_R0(b), D = R0 * 1.9, A0 = R0 * 4.2, lam = 118, sp = 255;
   const line = (fx, fy) => { const a0 = Math.random() * TAU; for (let k = 0; k < 12; k++) { const a = a0 + k * .53, x = h.x + Math.cos(a) * 95, y = h.y + Math.sin(a) * 95; if (ED.L.map.walkable(Math.floor(x / BST_T), Math.floor(y / BST_T)) && ED.L.map.los(x, y, h.x, h.y)) return [x, y]; } return [fx, fy]; };
   const S0 = line(b.x, b.y);
-  return { t: 0, hz: b.hz, jaw: 0, stage: 'go', S: S0, runs: b.phase >= 2 ? 2 : 1, update(dt) {
+  return { t: 0, hit: new Set(), hz: b.hz, jaw: 0, stage: 'go', S: S0, runs: b.phase >= 2 ? 2 : 1, update(dt) {
     this.t += dt; const [sx, sy] = this.S;
     if (this.stage === 'go') {   // underground, fast, to the start of the lane
       this.hz = approach(this.hz, -D, dt * 90); const dx = sx - b.x, dy = sy - b.y, d = Math.hypot(dx, dy);
@@ -36600,13 +36673,15 @@ def('patterns', 'wyrmdive', { name: TX('pattern.wyrmdive.name'), unique: true, r
       FX.telegraph({ shape: 'line', x: sx, y: sy, ang: this.ang, len: this.len, w: 30, dur: this.runs > 1 && this.done ? .6 : .95, owner: b }); sfx('bst_rumble', { vol: .6, pitch: 1.3 });
       this.stage = 'tele'; this.tt = 0; this.dur = this.runs > 1 && this.done ? .6 : .95; return true;
     }
-    if (this.stage === 'tele') { this.tt += dt; b.vx = b.vy = 0; if (Math.random() < dt * 25) P.dust(sx + (Math.random() - .5) * 16, sy + (Math.random() - .5) * 16, 0, 1, { speed: 25, color: '#8a7a64' }); if (this.tt >= this.dur) { this.stage = 'run'; this.s = 0; this.hit = false; sfx('bst_burst', { vol: .7 }); } return true; }
+    if (this.stage === 'tele') { this.tt += dt; b.vx = b.vy = 0; if (Math.random() < dt * 25) P.dust(sx + (Math.random() - .5) * 16, sy + (Math.random() - .5) * 16, 0, 1, { speed: 25, color: '#8a7a64' }); if (this.tt >= this.dur) { this.stage = 'run'; this.s = 0; this.hit.clear(); sfx('bst_burst', { vol: .7 }); } return true; }
     if (this.stage === 'run') {   // the breaching run: the head porpoises in and out of the floor along the lane
       this.s += sp * dt; const s = this.s, wasUp = this.hz > 0;
       b.vx = Math.cos(this.ang) * sp; b.vy = Math.sin(this.ang) * sp; b.facing = this.ang;
       this.hz = -D + (A0 + D) * (1 - Math.cos(s / lam * TAU)) / 2; this.jaw = this.hz > 0 ? 1 : .2;
       if ((this.hz > 0) !== wasUp) { shake(3); FX.nova({ team: 'foe', src: b, x: b.x, y: b.y, r0: 4, r1: R0 * 2, dur: .2, el: 'phys', hit: { amount: b.dmg * .8, kb: 160 } }); P.bits(b.x, b.y, 2, 12, ['#6a5a4a', '#8a7a64', '#4a3a2a']); }
-      if (!this.hit && h.alive) { const rig = b.body && b.body.rig; if (rig && rig.seg) for (const q of rig.seg) if (!q.gone && q.z > -q.r * .5 && q.z < q.r + 20 && Math.hypot(q.x - h.x, q.y - h.y) < q.r + h.r + 2) { this.hit = true; const side = Math.sign(-(h.x - b.x) * Math.sin(this.ang) + (h.y - b.y) * Math.cos(this.ang)) || 1; if (dealDamage(h, { src: b, amount: b.dmg * 1.5, el: b.el, kb: 230, ang: this.ang + side * 1.2, knockdown: true })) { shake(5); P.impact(h.x, h.y, 14, 10); } break; } }
+      const rig = b.body && b.body.rig; if (rig && rig.seg) AI.strike(u => rig.seg.some(q => !q.gone && q.z > -q.r * .5 && q.z < q.r + 20 && Math.hypot(q.x - u.x, q.y - u.y) < q.r + u.r + 2), u => {   // (each hero its body runs through, once a run)
+        const side = Math.sign(-(u.x - b.x) * Math.sin(this.ang) + (u.y - b.y) * Math.cos(this.ang)) || 1; if (dealDamage(u, { src: b, amount: b.dmg * 1.5, el: b.el, kb: 230, ang: this.ang + side * 1.2, knockdown: true })) { shake(5); P.impact(u.x, u.y, 14, 10); }
+      }, this.hit);
       if (s >= this.len) { b.vx = b.vy = 0; this.runs--; this.done = true; if (this.runs > 0) { this.S = [b.x, b.y]; this.stage = 'go'; this.t = 1.3; } else { this.stage = 'end'; this.te = 0; } }
       return true;
     }
@@ -36643,7 +36718,7 @@ def('patterns', 'wyrmburst', { name: TX('pattern.wyrmburst.name'), unique: true,
 // tail sweep: it surfaces beside the hero, rears, and swings its whole body round like a scythe (standing by the head is safest)
 def('patterns', 'tailsweep', { name: TX('pattern.tailsweep.name'), unique: true, range: [0, 170], start(b) {
   const h = AI.target(b), R0 = BST_R0(b), rig = BST_isWorm(b) ? b.body.rig : null, dir0 = Math.random() < .5 ? 1 : -1;   // (a body with no coils only rears and lingers)
-  return { t: 0, hz: b.hz, jaw: .3, stage: 'rise', update(dt) {
+  return { t: 0, hit: new Set(), hz: b.hz, jaw: .3, stage: 'rise', update(dt) {
     this.t += dt; const t = this.t;
     if (this.stage === 'rise') {   // out of the ground, slithering round the hero along the surface
       const dx = b.x - h.x, dy = b.y - h.y, d = Math.hypot(dx, dy) || 1, tang = [-dy / d * dir0, dx / d * dir0], rad = (48 - d) * 3;
@@ -36660,7 +36735,7 @@ def('patterns', 'tailsweep', { name: TX('pattern.tailsweep.name'), unique: true,
         this.tel = FX.telegraph({ shape: 'arc', x: b.x, y: b.y, r: rig.len * .85, ang: bodyA + this.total / 2, half: Math.abs(this.total) / 2 + .25, dur: .75, owner: b }); sfx('bst_roar', { vol: .6, pitch: 1.2 });
       }
       if (!rig && this.tt > .6) { this.stage = 'hold'; this.tt = .6; return true; }
-      if (this.tel && this.tt > 1.05) { this.stage = 'sweep'; this.tt = 0; this.done = 0; this.hit = false; sfx('whoosh', { vol: .9, pitch: .5 }); }
+      if (this.tel && this.tt > 1.05) { this.stage = 'sweep'; this.tt = 0; this.done = 0; this.hit.clear(); sfx('whoosh', { vol: .9, pitch: .5 }); }
       else if (this.tel && rig) { const k = -this.dir * .05 * dt / .75; rig.rotatePath(b.x, b.y, k); }   // anticipation: it coils back a little
       return true;
     }
@@ -36668,7 +36743,9 @@ def('patterns', 'tailsweep', { name: TX('pattern.tailsweep.name'), unique: true,
       this.tt += dt; const u = Math.min(1, this.tt / .55), e = E.ease.inOut(u), da = (e - this.done) * this.total; this.done = e;
       if (rig) { rig.rotatePath(b.x, b.y, da); this.writhe = 0; }
       if (Math.random() < dt * 40 && rig) { const q = rig.seg[Math.floor(Math.random() * rig.o.n)]; P.dust(q.x, q.y, 0, 1, { speed: 60, color: '#8a7a64' }); }
-      if (!this.hit && h.alive && rig) for (let k = 2; k < rig.o.n; k++) { const q = rig.seg[k]; if (q.z < q.r * 3 && Math.hypot(q.x - h.x, q.y - h.y) < q.r + h.r + 2) { this.hit = true; if (dealDamage(h, { src: b, amount: b.dmg * 1.7, el: 'phys', kb: 290, ang: angTo(b, h) + this.dir * 1.3, knockdown: true })) { shake(7); game.freeze(.06); P.impact(h.x, h.y, 14, 12); sfx('kick'); } break; } }
+      if (rig) AI.strike(u => { for (let k = 2; k < rig.o.n; k++) { const q = rig.seg[k]; if (q.z < q.r * 3 && Math.hypot(q.x - u.x, q.y - u.y) < q.r + u.r + 2) return true; } return false; }, u => {   // (each hero it sweeps through, once)
+        if (dealDamage(u, { src: b, amount: b.dmg * 1.7, el: 'phys', kb: 290, ang: angTo(b, u) + this.dir * 1.3, knockdown: true })) { shake(7); game.freeze(.06); P.impact(u.x, u.y, 14, 12); sfx('kick'); }
+      }, this.hit);
       if (u >= 1) { this.stage = 'hold'; this.tt = 0; }
       return true;
     }
@@ -36875,9 +36952,10 @@ def('ai', 'boss', { update(m, dt) {
     m.pat = REG.patterns[id].start(m, ph) || null; m.lastPat = id;
   }
 } });
-/** defeats per depth at the hands of its (awake) boss this session: see spawnBoss; a win there clears them */
+/** defeats per depth at the hands of its (awake) boss this session: see spawnBoss; a win there clears them (a party is
+ *  beaten when its last hero falls) */
 const BOSS_SCARS = {};
-BUS.on('heroDie', e => { if (heroSeat(e && e.h)) return; const b = ED.boss; if (b && b.alive && b.woke && !b.dormant && ED.mode === 'level') BOSS_SCARS[b.level] = (BOSS_SCARS[b.level] || 0) + 1; }, 'global');
+BUS.on('heroDie', e => { if (!PTY_lastDown(e && e.h)) return; const b = ED.boss; if (b && b.alive && b.woke && !b.dormant && ED.mode === 'level') BOSS_SCARS[b.level] = (BOSS_SCARS[b.level] || 0) + 1; }, 'global');
 BUS.on('kill', e => {
   const m = e.tgt; if (!m.boss) return;
   if (m.level) delete BOSS_SCARS[m.level];
@@ -36907,11 +36985,11 @@ def('patterns', 'slam', { name: TX('pattern.slam.name'), role: 'close', range: [
 def('patterns', 'charge', { name: TX('pattern.charge.name'), role: 'close', range: [50, 260], start(b) {
   const h = AI.target(b), ang = angTo(b, h), len = Math.min(220, Math.hypot(h.x - b.x, h.y - b.y) + 60);
   FX.telegraph({ shape: 'line', x: b.x, y: b.y, ang, len, w: 20 * (b.scale || 1), dur: .8, owner: b });
-  return { t: 0, hitDone: false, rig: {}, update(dt) {
+  return { t: 0, hit: new Set(), rig: {}, update(dt) {
     this.t += dt; b.facing = ang;
     if (this.t < .8) { this.rig = { pose: 'crouch', expr: 'angry' }; b.vx = b.vy = 0; return true; }
     if (this.t < .8 + len / 320) { b.vx = Math.cos(ang) * 320; b.vy = Math.sin(ang) * 320; this.rig = { dash: true, expr: 'shout' }; if (Math.random() < .5) P.dust(b.x, b.y, 0, 2);
-      if (!this.hitDone && Math.hypot(h.x - b.x, h.y - b.y) < b.r + h.r + 6) { this.hitDone = true; dealDamage(h, { src: b, amount: b.dmg * 1.4, el: b.el, kb: 260, ang, knockdown: true }); }
+      AI.strike(q => Math.hypot(q.x - b.x, q.y - b.y) < b.r + q.r + 6, q => dealDamage(q, { src: b, amount: b.dmg * 1.4, el: b.el, kb: 260, ang, knockdown: true }), this.hit);   // (each hero in the lane once)
       if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 4), b.y + Math.sin(ang) * (b.r + 4))) { shake(5); sfx('boom'); b.stunT = 1; P.dust(b.x, b.y, 10, 10); return false; }
       return true; }
     b.vx *= .8; b.vy *= .8; this.rig = {}; return this.t < 1.3 + len / 320;
@@ -37825,10 +37903,10 @@ function BOS_chestDrop(x, y, o = {}) {
     draw(r) { BOS_drawChest(r, this); } });
 }
 /** the lid flies open: light, a chime and a spray of loot toward the hero (one rare or better guaranteed) */
-function BOS_chestOpen(C, by) {   // (by: what struck it open: its hero's magic find, its loot toward him; else the nearest hero's)
+function BOS_chestOpen(C, by) {   // (by: what struck it open: its hero's magic find, its loot toward him and his; else the nearest hero's)
   const h = heroOf(by) || nearestHero(C.x, C.y), depth = C.depth, mf = (h && h.stats.magicFind) || 0, n = (C.big ? 3 : 2) + (rnd.chance(.4) ? 1 : 0), toward = h ? angTo(C, h) : Math.PI / 2;
   sfx('bos_chest'); sfx('secret', { vol: .5 }); shake(3); game.freeze(.05); P.glints(C.x, C.y, 12, 16, '#ffe070', 16); P.ring(C.x, C.y, 4, 34, '#ffe070', .45); game.flash('#ffe8a0', .08, .25);
-  const toss = (kind, o, i) => game.after(.12 + i * .1, () => { const a = toward + (rnd() - .5) * 2, sp = 25 + rnd() * 45; dropLoot(kind, C.x, C.y, Object.assign({ z: 12, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 150 + rnd() * 70 }, o)); if (kind === 'gold') sfx('coin', { vol: .3, pitch: 1 + rnd() * .5 }); });
+  const toss = (kind, o, i) => game.after(.12 + i * .1, () => { const a = toward + (rnd() - .5) * 2, sp = 25 + rnd() * 45; dropLoot(kind, C.x, C.y, Object.assign({ z: 12, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 150 + rnd() * 70 }, o), h); if (kind === 'gold') sfx('coin', { vol: .3, pitch: 1 + rnd() * .5 }); });
   for (let i = 0; i < n; i++) toss('item', { item: makeItem({ ilvl: depth + 1, rarity: i === 0 ? 2 : rollRarity(depth, rnd, mf, .5) }) }, i);
   const g0 = Math.max(1, Math.round((6 + rnd() * 8) * SCALE.gold(depth) * (C.big ? 2 : 1)));
   for (let i = 0; i < 5; i++) toss('gold', { n: g0 }, n + i);
@@ -38181,7 +38259,7 @@ function BOS_kingDeath(b) {
     const nItems = 5 + rnd.int(0, 3); for (let i = 0; i < nItems; i++) L1.push(['item', { item: makeItem({ ilvl: depth + 1, rarity: i === 0 ? 3 : rollRarity(depth, rnd, mf, .6) }) }]);
     const gold = Math.max(1, Math.round((3 + rnd() * 7) * SCALE.gold(depth) * (1 + gf / 100) * 24)); for (let i = 0; i < 6; i++) L1.splice(1 + i * 2, 0, ['gold', { n: Math.ceil(gold / 6) }]);
     if (h && h.potions < h.maxPotions) L1.push(['potion', {}]);
-    for (const q of L1) loot.push(q);
+    for (const q of L1) loot.push([q[0], q[1], h]);
   }
   if (bare) loot.length = 0;
   let rt = 0, knees = false, col = false, gone = false, chest = false, spray = 0, nt = 0;
@@ -38196,7 +38274,7 @@ function BOS_kingDeath(b) {
       if (Math.random() < real * 30) { const q = rnd() * TAU; P.add({ kind: rnd() < .5 ? 'fire' : 'ember', x: x + Math.cos(q) * b.r * .6, y: y + Math.sin(q) * b.r * .6, z: 10 + rnd() * (b.head || 60) * .7, vz: 30 + rnd() * 30, g: -10, drag: 2, max: .5, size: 2, color: '#ff8a3a' }); }
     }
     if (rt > 2.0 && !col) { col = true; BOS_column(x, y, { h: 170, w: 17, dur: 2.8, sparks: 90, bias: .2 }); BOS_burstRings(x, y, 'fire', 3, { r0: 26, step: 20 }); game.flash('#ffb050', .25, .7); shake(8); sfx('boom'); if (T) T.flare = 1.5; }
-    if (col && spray < loot.length && rt > 2.35) { nt -= real; if (nt <= 0) { nt = .11; const [kind, o] = loot[spray++], a = spray * 2.4 + rnd() * .6, sp = 40 + rnd() * 45; dropLoot(kind, x, y, Object.assign({ z: 50 + rnd() * 20, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 170 + rnd() * 70 }, o)); if (kind === 'gold') sfx('coin', { vol: .3 }); } }
+    if (col && spray < loot.length && rt > 2.35) { nt -= real; if (nt <= 0) { nt = .11; const [kind, o, own] = loot[spray++], a = spray * 2.4 + rnd() * .6, sp = 40 + rnd() * 45; dropLoot(kind, x, y, Object.assign({ z: 50 + rnd() * 20, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 170 + rnd() * 70 }, o), own); if (kind === 'gold') sfx('coin', { vol: .3 }); } }
     if (rt > 3.3 && !gone) { gone = true; b.gone = true; P.smoke(x, y, 20, 10, { size: 6, color: '#4a4048', dark: '#1a1418', light: '#6a6068' }); for (let i = 0; i < 24; i++) P.add({ kind: 'dust', x: x + (rnd() - .5) * 20, y: y + (rnd() - .5) * 20, z: rnd() * 50, vx: (rnd() - .5) * 30, vy: (rnd() - .5) * 30, vz: 20 + rnd() * 30, g: -4, drag: 1, max: 1.5 + rnd(), size: 1.4, color: rnd() < .5 ? '#5a5058' : '#8a7a78' }); }
     if (rt > 3.9 && !chest) { chest = true; if (bare) return rt < 4.3; const cx = T ? T.x : x, cy = T ? T.y + 40 : y; BOS_chestDrop(cx, cy, { depth, big: true }); }
     return rt < 4.3;
@@ -38973,12 +39051,15 @@ const BAG_MAX = 40;
 
 
 /* ---------- drops on the ground ---------- */
-// ED.drops: { kind: 'item' | 'gold' | 'potion', item, n, x, y, z, vx, vy, vz, t, rest }
-function dropLoot(kind, x, y, o = {}) {
+// ED.drops: { kind: 'item' | 'gold' | 'potion', item, n, x, y, z, vx, vy, vz, t, rest, owner }
+/** a drop thrown out at (x, y). own: the hero it was rolled for: with several in the world it is his alone (owner: dropFor,
+ *  19-heroes.js); alone, or left out, it is whoever's takes it */
+function dropLoot(kind, x, y, o = {}, own = null) {
   const a = Math.random() * TAU, sp = 20 + Math.random() * 40;
   const d = Object.assign({ kind, x, y, z: 8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 110 + Math.random() * 50, t: 0, rest: false, bounces: 0 }, o);
+  if (own && ED.heroes.length > 1) d.owner = own;
   ED.drops.push(d);
-  if (kind === 'item' && d.item.rarity >= 3) { sfx(d.item.rarity === 4 ? 'secret' : 'powerup', { vol: .7 }); notify(TXCAPS('loot.dropped', { rarity: RARITY[d.item.rarity].name }, { name: d.item.name }), RARITY[d.item.rarity].color, 3); }
+  if (kind === 'item' && d.item.rarity >= 3) { sfx(d.item.rarity === 4 ? 'secret' : 'powerup', { vol: .7 }); if (d.owner && heroSeat(d.owner)) P.text(x, y, 26, d.item.name, RARITY[d.item.rarity].color); else notify(TXCAPS('loot.dropped', { rarity: RARITY[d.item.rarity].name }, { name: d.item.name }), RARITY[d.item.rarity].color, 3); }   // (a seat's: its name where it fell, over his ring)
   else if (kind === 'item' && d.item.rarity === 2) sfx('key', { vol: .4 });
   return d;
 }
@@ -38990,9 +39071,9 @@ BUS.on('kill', e => {
 function LOOT_roll(m, h) {
   const mf = ((h && h.stats.magicFind) || 0) + TUNE.rarityBoost, gf = (h && h.stats.goldFind) || 0, depth = m.level || ED.depth || 1, lk = DIFF.loot * TUNE.dropChance;   // (TUNE: Tuning's Loot)
   const nItems = m.elite ? Math.round((m.boss ? 5 + rnd.int(0, 3) : m.elite === 2 ? 2 + rnd.int(0, 1) : rnd.chance(.6) ? 1 : 0) * TUNE.eliteLoot) : rnd.chance(.1 * lk) ? 1 : 0;
-  for (let i = 0; i < nItems; i++) dropLoot('item', m.x, m.y, { item: makeItem({ ilvl: depth + (m.elite ? 1 : 0), el: m.el, rarity: m.boss && i === 0 ? 3 : rollRarity(depth, rnd, mf, m.boss ? .6 : m.elite === 2 ? .35 : m.elite ? .15 : 0) }) });   // (el: deep loot leans to its killer's element)
-  if (rnd.chance(m.elite ? .9 : .32 * lk)) { const n = Math.max(1, Math.round((3 + rnd() * 7) * TUNE.goldDrop * SCALE.gold(depth) * (1 + gf / 100) * (m.elite ? 3 : 1) * (m.boss ? 8 : 1))); const piles = m.boss ? 6 : m.elite ? 3 : 1; for (let i = 0; i < piles; i++) dropLoot('gold', m.x, m.y, { n: Math.ceil(n / piles) }); }
-  if (h && rnd.chance((m.elite ? .35 : .035) * TUNE.potionDrop) && h.potions + ED.drops.filter(d => d.kind === 'potion').length < h.maxPotions) dropLoot('potion', m.x, m.y);
+  for (let i = 0; i < nItems; i++) dropLoot('item', m.x, m.y, { item: makeItem({ ilvl: depth + (m.elite ? 1 : 0), el: m.el, rarity: m.boss && i === 0 ? 3 : rollRarity(depth, rnd, mf, m.boss ? .6 : m.elite === 2 ? .35 : m.elite ? .15 : 0) }) }, h);   // (el: deep loot leans to its killer's element)
+  if (rnd.chance(m.elite ? .9 : .32 * lk)) { const n = Math.max(1, Math.round((3 + rnd() * 7) * TUNE.goldDrop * SCALE.gold(depth) * (1 + gf / 100) * (m.elite ? 3 : 1) * (m.boss ? 8 : 1))); const piles = m.boss ? 6 : m.elite ? 3 : 1; for (let i = 0; i < piles; i++) dropLoot('gold', m.x, m.y, { n: Math.ceil(n / piles) }, h); }
+  if (h && rnd.chance((m.elite ? .35 : .035) * TUNE.potionDrop) && h.potions + ED.drops.filter(d => d.kind === 'potion' && dropFor(d, h)).length < h.maxPotions) dropLoot('potion', m.x, m.y, {}, h);
 }
 const pickupR = h => 12 * TUNE.pickupRadius * (1 + ((h && h.stats.pickup) || 0) / 100);
 function updateDrops(dt) {
@@ -39004,7 +39085,7 @@ function updateDrops(dt) {
       if (map && map.solidAt(nx, ny)) { d.vx *= -.5; d.vy *= -.5; } else { d.x = nx; d.y = ny; }
       if (d.z <= 0) { d.z = 0; if (d.bounces++ < 2 && d.vz < -40) { d.vz = -d.vz * .35; d.vx *= .5; d.vy *= .5; if (d.kind === 'gold') sfx('coin', { vol: .15, pitch: 1.5 }); } else { d.rest = true; d.vx = d.vy = d.vz = 0; if (map) lootToGround(d, map); } }
     }
-    const h = nearestHero(d.x, d.y); if (!h || !h.alive) continue;   // (the hero nearest it takes it)
+    const h = d.owner && ED.heroes.includes(d.owner) ? d.owner : nearestHero(d.x, d.y); if (!h || !h.alive) continue;   // (its own hero takes it, once he is up; nobody's, the hero nearest it)
     const dd = Math.hypot(h.x - d.x, h.y - d.y);
     if (d.kind === 'gold' || d.kind === 'potion') {
       if (d.t > .4 && dd < pickupR(h) * 3) { const k = Math.min(1, dt * 10); d.x = lerp(d.x, h.x, k); d.y = lerp(d.y, h.y, k); }   // gold and potions fly to him
@@ -39014,9 +39095,9 @@ function updateDrops(dt) {
         ED.drops.splice(i, 1);
       }
     } else if (d.rest && dd < pickupR(h) && labelShown(d, heroKeys(h)) && !d.noAuto) {
-      if (h.bag.length >= BAG_MAX) { if (!d.fullWarn) { d.fullWarn = true; notify(CAPS(TX('loot.bag_full')), '#ff8a7a', 1.5); } continue; }
+      if (h.bag.length >= BAG_MAX) { if (!d.fullWarn) { d.fullWarn = true; heroNote(h, CAPS(TX('loot.bag_full')), '#ff8a7a', 1.5); } continue; }
       h.bag.push(d.item); ED.drops.splice(i, 1); padSfx('pickup', { vol: .6 }); BUS.emit('pickup', { item: d.item, h });   // (from a DualSense's speaker where it is on)
-      if (d.item.rarity >= 1) notify(d.item.name, RARITY[d.item.rarity].color, 2.2);
+      if (d.item.rarity >= 1) heroNote(h, d.item.name, RARITY[d.item.rarity].color, 2.2);
     }
   }
 }
@@ -39599,8 +39680,8 @@ def('powers', 'frenzy', { name: TX('item.power.frenzy.name'), slots: ['helm', 'a
 def('powers', 'hoarder', { name: TX('item.power.hoarder.name'), slots: ['helm', 'ring', 'amulet'], stats: { magicFind: 15 }, desc: TX('item.power.hoarder.desc'),
   install() { LOT_on('hoarder', 'kill', (e, h) => {
     const m = e.tgt; if (m.team !== 'foe' || !m.elite || m.noLoot) return; const d = m.level || ED.depth || 1;
-    dropLoot('item', m.x, m.y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d, rnd, (h.stats.magicFind || 0) + 150, .6) }) });
-    const n = Math.max(1, Math.round(6 * SCALE.gold(d) * (1 + (h.stats.goldFind || 0) / 100))); for (let i = 0; i < 5; i++) dropLoot('gold', m.x, m.y, { n: Math.ceil(n / 2) });
+    dropLoot('item', m.x, m.y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d, rnd, (h.stats.magicFind || 0) + 150, .6) }) }, h);
+    const n = Math.max(1, Math.round(6 * SCALE.gold(d) * (1 + (h.stats.goldFind || 0) / 100))); for (let i = 0; i < 5; i++) dropLoot('gold', m.x, m.y, { n: Math.ceil(n / 2) }, h);
     P.glints(m.x, m.y, 16, 14, '#ffd23a', 26); sfx('coin', { vol: .6, pitch: .8 });
   }); } });
 def('powers', 'rimeguard', { name: TX('item.power.rimeguard.name'), slots: ['chest', 'amulet', 'cloak'], desc: TX('item.power.rimeguard.desc'),
@@ -39617,7 +39698,7 @@ def('powers', 'rimeguard', { name: TX('item.power.rimeguard.name'), slots: ['che
       }, { emissive: true, bias: .8 });
       L.add(h.x, h.y, 16, 60, .7 * a, { color: '#9fe8ff' });
     });
-    notify(CAPS(TX('item.power.rimeguard.name')), '#9fe8ff', 1.5);
+    heroNote(h, CAPS(TX('item.power.rimeguard.name')), '#9fe8ff', 1.5);
   }); } });
 def('powers', 'soulfire', { name: TX('item.power.soulfire.name'), slots: ['helm', 'weapon', 'amulet'], desc: TX('item.power.soulfire.desc'),
   install() { LOT_on('soulfire', 'kill', (e, h) => {
@@ -40310,11 +40391,11 @@ function LOT_tipRoll(key, over) {
  * ============================================================================= */
 const LOT_PICK_R = 44;
 function LOT_pickup(d, h = ED.hero) {   // (h: who takes it: a label's click is player 1's, a prompt its hero's)
-  if (!h || !h.alive || !ED.drops.includes(d) || d.kind !== 'item') return;
-  if (Math.hypot(h.x - d.x, h.y - d.y) > LOT_PICK_R) { notify(CAPS(TX('pickup.too_far')), '#9a90b0', 1); sfx('cancel', { vol: .3 }); return; }
-  if (h.bag.length >= BAG_MAX) { notify(CAPS(TX('pickup.bag_full')), '#ff8a7a', 1.5); sfx('cancel', { vol: .4 }); return; }
+  if (!h || !h.alive || !ED.drops.includes(d) || d.kind !== 'item' || !dropFor(d, h)) return;
+  if (Math.hypot(h.x - d.x, h.y - d.y) > LOT_PICK_R) { heroNote(h, CAPS(TX('pickup.too_far')), '#9a90b0', 1); sfx('cancel', { vol: .3 }); return; }
+  if (h.bag.length >= BAG_MAX) { heroNote(h, CAPS(TX('pickup.bag_full')), '#ff8a7a', 1.5); sfx('cancel', { vol: .4 }); return; }
   ED.drops.splice(ED.drops.indexOf(d), 1); h.bag.push(d.item); d.item._new = true;
-  padSfx('pickup', { vol: .6 }); BUS.emit('pickup', { item: d.item, h }); if (d.item.rarity >= 1) notify(d.item.name, RARITY[d.item.rarity].color, 2.2);
+  padSfx('pickup', { vol: .6 }); BUS.emit('pickup', { item: d.item, h }); if (d.item.rarity >= 1) heroNote(h, d.item.name, RARITY[d.item.rarity].color, 2.2);
   const it = d.item, sx = d.x, sy = d.y, sz = d.z;   // it flies into his hands
   FX.visual(.28, (r, u) => { const k = E.ease.inQuad(u), x = lerp(sx, h.x, k), y = lerp(sy, h.y, k), z = lerp(sz, h.z + 14, k) + Math.sin(u * Math.PI) * 16; r.queue(x, y, z, g => { const [X, Y] = r.w(x, y, z); drawItemIconEx(g, it, X - 8, Y - 8, 1, { anim: false }); }, { bias: .5 }); });
   P.glints(sx, sy, 6, 4, RARITY[it.rarity].color, 8);
@@ -40337,10 +40418,10 @@ BUS.on('draw', e => {
     // where the stick began), its hint how a finger takes it: walking over it, or the touch bar's Pick up (USE) for one
     // he dropped (pickupPrompt)
     const fing = ctlDevice() === 'touch';
-    if (!fing) for (const d of ED.drops) if (d.kind === 'item' && d.lab) { const [x, y, w, hh] = d.lab; hot(x, y, w, hh, { click: () => LOT_pickup(d) }); }
+    if (!fing) for (const d of ED.drops) if (d.kind === 'item' && d.lab && dropFor(d, ED.hero)) { const [x, y, w, hh] = d.lab; hot(x, y, w, hh, { click: () => LOT_pickup(d) }); }
     const d = UI.hotItem;
     if (d && d.item && !(fing && game.input.stickOn)) r.overlay(g => { const near = Math.hypot(ED.hero.x - d.x, ED.hero.y - d.y) <= LOT_PICK_R;
-      LOT_drawTip(g, d.item, UI.mouse.x, UI.mouse.y, { anchor: d.lab, hint: [{ t: CAPS(TX(fing ? (d.noAuto ? 'pickup.ground.tap' : 'pickup.ground.walk') : near ? 'pickup.ground.click' : 'pickup.ground.closer')), c: '#c8c0d8' }] }); });
+      LOT_drawTip(g, d.item, UI.mouse.x, UI.mouse.y, { anchor: d.lab, hint: !dropFor(d, ED.hero) ? [] : [{ t: CAPS(TX(fing ? (d.noAuto ? 'pickup.ground.tap' : 'pickup.ground.walk') : near ? 'pickup.ground.click' : 'pickup.ground.closer')), c: '#c8c0d8' }] }); });
   });
 });
 
@@ -43199,11 +43280,11 @@ function MKA_nestBurst(n) {
   // a spray of loot and a chunk of experience
   for (const h of lootHeroes()) {   // (for each hero)
   const gf = (h && h.stats.goldFind) || 0, mf = (h && h.stats.magicFind) || 0;
-  for (let i = 0; i < 4; i++) dropLoot('gold', x, y, { n: Math.max(1, Math.round((4 + rnd() * 6) * SCALE.gold(d) * (1 + gf / 100) * DIFF.loot)) });
-  dropLoot('item', x, y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d + 1, rnd, mf, .3) }) });
-  if (rnd.chance(.45 * DIFF.loot)) dropLoot('item', x, y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d + 1, rnd, mf, .15) }) });
-  if (h && rnd.chance(.35) && h.potions < h.maxPotions) dropLoot('potion', x, y);
-  if (h && h.alive) { const xp = Math.round(50 * SCALE.foeXp(d)); gainXp(h, xp); P.text(x, y, 34, TX('mech.brood.xp', { xp: '+' + fmt(xp * (1 + (h.stats.xpGain || 0) / 100) * DIFF.xp) }), '#c8a0ff'); }
+  for (let i = 0; i < 4; i++) dropLoot('gold', x, y, { n: Math.max(1, Math.round((4 + rnd() * 6) * SCALE.gold(d) * (1 + gf / 100) * DIFF.loot)) }, h);
+  dropLoot('item', x, y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d + 1, rnd, mf, .3) }) }, h);
+  if (rnd.chance(.45 * DIFF.loot)) dropLoot('item', x, y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d + 1, rnd, mf, .15) }) }, h);
+  if (h && rnd.chance(.35) && h.potions < h.maxPotions) dropLoot('potion', x, y, {}, h);
+  if (h && h.alive) { const xp = Math.round(50 * SCALE.foeXp(d) * (ED.heroes.length > 1 ? TUNE.coopXp : 1)); gainXp(h, xp); P.text(x, y, 34, TX('mech.brood.xp', { xp: '+' + fmt(xp * (1 + (h.stats.xpGain || 0) / 100) * DIFF.xp) }), '#c8a0ff'); }
   }
   for (const k of n.kids) if (k.alive) k.stunT = Math.max(k.stunT || 0, .9);   // its brood reels
   notify(CAPS(TX('mech.brood.burst')), '#ff8a9a', 1.6);
@@ -48995,9 +49076,10 @@ function QTR_mix(inside) {
   };
 }
 /** back out through the door: its creak, then Emberhold with him on that door's step, facing out (once: the fade freezes
- *  the room); a room that opens off another (the museum's annex) leads back into that one (B.out) */
-function QTR_leave(id) {
-  const L0 = ED.L, h = ED.hero, K = TOWN.kit, B = INSIDE[id]; if (!L0 || L0.leaving) return;
+ *  the room); a room that opens off another (the museum's annex) leads back into that one (B.out). h: who walks out (the
+ *  party goes with him) */
+function QTR_leave(id, h) {
+  const L0 = ED.L, K = TOWN.kit, B = INSIDE[id]; if (!L0 || L0.leaving) return;
   L0.leaving = true; if (h) K.tsfx(K.snd.creak, h.x, h.y); goTown(B && B.out ? B.out() : { arrive: 'door', from: id });
 }
 
@@ -49077,10 +49159,12 @@ function QTR_doorway(id, L0, dx, yW) {
   const K = TOWN.kit;
   return { kind: 'doorway', x: dx, y: yW, r: 0, keep: true,
     update() {
-      const h = ED.hero; if (!h || !h.alive || L0.leaving || ED.L !== L0) return;   // (player 1 walks out, as he takes the stairs, until Part H-1b: D186)
-      if (Math.abs(h.x - dx) > 13 || h.y < yW - 8) return;   // (not at the door)
-      const inp = heroInput(h), mv = inp.move(), md = inp.worldMove || game.view.screenDirToGround(mv[0], mv[1]), ml = Math.hypot(md[0], md[1]);
-      if (h.y > yW + 1 || (ml > .3 && md[1] / ml > .35)) QTR_leave(id);
+      for (const h of ED.heroes) {   // (any hero walking out takes the party)
+        if (L0.leaving || ED.L !== L0) return;
+        if (!h.alive || Math.abs(h.x - dx) > 13 || h.y < yW - 8) continue;   // (not at the door)
+        const inp = heroInput(h), mv = inp.move(), md = inp.worldMove || game.view.screenDirToGround(mv[0], mv[1]), ml = Math.hypot(md[0], md[1]);
+        if (h.y > yW + 1 || (ml > .3 && md[1] / ml > .35)) QTR_leave(id, h);
+      }
     },
     draw(r) {
       if (!r.visible(dx, yW, 0, 60, 60, 60)) return;
@@ -49205,7 +49289,7 @@ function QTR_room(id, B, o = {}) {
     runes: [], rooms: [{ x: 1, y: 1, w: w - 2, h: h - 2, cx: w / 2, cy: h / 2 }], seen: new Uint8Array(w * h).fill(1), ambient: B.ambient, music: 'town', sky: null };
   const dx = (B.door + .5) * U, yW = (h - 1) * U;   // the doorway's middle, and the line of the front wall's inner face
   L0.start = { x: dx, y: yW - 14, facing: -Math.PI / 2 };   // just inside the door, facing in
-  L0.uses = [{ x: dx, y: yW + 2, r: 13, label: '{key:interact} ' + B.leave, verb: QW('verb.leave', null, 'Leave'), house: id, use: () => QTR_leave(id) }];
+  L0.uses = [{ x: dx, y: yW + 2, r: 13, label: '{key:interact} ' + B.leave, verb: QW('verb.leave', null, 'Leave'), house: id, use: h => QTR_leave(id, h) }];
   L0.randomFloor = (R, o2) => randomFloor(L0, R, o2);
   const add = t => addThing(L0, t);
   add(QTR_doorway(id, L0, dx, yW));
@@ -49906,12 +49990,15 @@ TOWN.kit.npc('wren', {
 function QTR_arch(L0, add, A, o) {
   const K = TOWN.kit, U = K.U, x = A.x, y0 = U;   // (the opening: cell (1, 0); its mouth on the room's side at y 16)
   if (o && o.arrive === 'arch') L0.start = { x, y: y0 + 10, facing: Math.PI / 2 };
-  L0.uses.push({ x, y: y0 + 2, r: 12, label: '{key:interact} ' + QW('use.enter_annex', null, 'Enter the annex'), verb: QW('verb.enter', null, 'Enter'), use: () => QTR_through(L0) });
+  L0.uses.push({ x, y: y0 + 2, r: 12, label: '{key:interact} ' + QW('use.enter_annex', null, 'Enter the annex'), verb: QW('verb.enter', null, 'Enter'), use: h => QTR_through(L0, h) });
   add({ kind: 'arch', x, y: y0 - 1, r: 0, keep: true,
     update() {
-      const h = ED.hero; if (!h || !h.alive || L0.leaving || ED.L !== L0 || Math.abs(h.x - x) > 7 || h.y > y0 + 8) return;   // (player 1's, until Part H-1b)
-      const inp = heroInput(h), mv = inp.move(), md = inp.worldMove || game.view.screenDirToGround(mv[0], mv[1]), ml = Math.hypot(md[0], md[1]);
-      if (h.y < y0 - 2 || (ml > .3 && md[1] / ml < -.35)) QTR_through(L0);
+      for (const h of ED.heroes) {   // (any hero walking through takes the party)
+        if (L0.leaving || ED.L !== L0) return;
+        if (!h.alive || Math.abs(h.x - x) > 7 || h.y > y0 + 8) continue;
+        const inp = heroInput(h), mv = inp.move(), md = inp.worldMove || game.view.screenDirToGround(mv[0], mv[1]), ml = Math.hypot(md[0], md[1]);
+        if (h.y < y0 - 2 || (ml > .3 && md[1] / ml < -.35)) QTR_through(L0, h);
+      }
     },
     draw(r) {
       if (!r.visible(x, y0, 0, 60, 120, 60)) return;
@@ -49928,7 +50015,7 @@ function QTR_arch(L0, add, A, o) {
     } });
 }
 /** into the annex (once: the fade freezes the room) */
-function QTR_through(L0) { const h = ED.hero, K = TOWN.kit; if (!L0 || L0.leaving) return; L0.leaving = true; if (h) K.tsfx(K.snd.creak, h.x, h.y); goTown({ inside: 'annex' }); }
+function QTR_through(L0, h) { const K = TOWN.kit; if (!L0 || L0.leaving) return; L0.leaving = true; if (h) K.tsfx(K.snd.creak, h.x, h.y); goTown({ inside: 'annex' }); }
 {
   const h = 7, BOARDS = { c: ['#4a2e1e', '#553424', '#3f2718'].map(E.hex), line: E.hex('#22130c'), nail: E.hex('#a89078'), grain: E.hex('#5e3c28') };
   INSIDE.annex = { name: QTR_house('museum'), where: QW('where.museum', null, 'the Hall of the Road'), hidden: true, w: 8, h, door: 1, ambient: .16, leave: QW('use.leave_annex', null, 'Leave the annex'),
@@ -50424,27 +50511,48 @@ function drawTimedIcon(g, x, y, c, bg, o, stacks, paint) {
   if (T < 999 && o._uiMax > 0) { const k = Math.round((S - 2) * (1 - clamp(T / o._uiMax, 0, 1))); if (k > 0) px.blend(g, .62, 'normal', () => px.rect(g, x + 1, y + 1, S - 2, k, '#05040a')); }
   if (stacks > 1) { const f = UI_tfit(NUM(stacks), S - 2, { align: 'right', outline: '#0c0818' }); E.font.text(g, NUM(stacks), x + S, y + S - (f.font ? 5 : 7), '#ffffff', f); }   // (the normal font on a TV)
 }
+/** the HUD, in sections that share what they work out (HUD_of): a hero's own (his orbs, skills and points; his buffs; his
+ *  prompt) and the world's, once (where they are; the pick-ups, the minimap, the way out, the boss; the depth's card).
+ *  Alone every section is his, on the whole screen, in the order it always had. Two heroes on a screen wide enough have
+ *  half of it each (HUD_heroes); a hero without a HUD of his own has a plate (PTY_plates, 86-party.js) */
 function drawHUD(r) {
-  for (const h of HUD_heroes(r)) if (h) r.overlay(g => { UI.hudPass = true; const f = HUD_in(g, r, h); try { drawHudInner(g, f, h); } finally { HUD_out(g); UI.hudPass = false; } });
+  const H = HUD_heroes(r), pass = (h, fn) => r.overlay(g => { UI.hudPass = true; const f = HUD_in(g, r, h); try { fn(g, f); } finally { HUD_out(g); UI.hudPass = false; } });
+  if (H.length < 2) { const h = H[0]; if (h) pass(null, (g, f) => { const c = HUD_of(f, h); HUD_vitals(g, f, h, c); HUD_place(g, f, h, c); HUD_buffs(g, f, h, c); HUD_world(g, f, h, c); HUD_prompt(g, f, h, c); HUD_card(g, f, h, c); }); }
+  else {
+    let c0 = null; UI.promptShown = false;
+    H.forEach((h, k) => pass(h, (g, f) => { const c = HUD_of(f, h, true); HUD_vitals(g, f, h, c); if (!k) { HUD_place(g, f, h, c); c0 = c; } HUD_buffs(g, f, h, c); HUD_prompt(g, f, h, c); UI.overBar = Math.min(UI.overBar, c0.over); UI.barTop = Math.min(UI.barTop, c0.by); }));   // (what stands over the bars keeps over the higher of the two)
+    pass(null, (g, f) => { const c = Object.assign({}, c0, { W: f.W, H: f.H, cx: Math.round(f.W / 2) }); HUD_world(g, f, H[0], c); HUD_card(g, f, H[0], c); });
+  }
+  if (ED.heroes.length > 1) PTY_plates(r);
 }
-/** the heroes whose HUD a view draws: player 1's (H-1b gives the others plates, Part I each view its own hero) */
+/** the heroes whose whole HUD a view draws: player 1's; two on one screen each a half of it, where a half holds a HUD (240
+ *  game pixels) and no touch buttons share it; every other hero of a party has a plate */
 const HUD_ONE = [null];
-function HUD_heroes(r) { HUD_ONE[0] = ED.hero; return HUD_ONE; }
+function HUD_heroes(r) {
+  HUD_ONE[0] = ED.hero; if (ED.heroes.length < 2) return HUD_ONE;
+  PTY.stats.branches++; return ED.heroes.length === 2 && !TOUCH.el && HUD_halfW(r) >= 240 ? ED.heroes : HUD_ONE;
+}
+const HUD_halfW = r => Math.floor((r.W - UI.frame.l - UI.frame.r) / 2);
 /** draw inside the HUD's frame (UI.frame): the canvas moves to its corner and the renderer it gets back is the frame's
  *  size, so everything placed against an edge (the orbs, the skill bar, the place names, the minimap) lands inside it.
- *  h: the hero whose HUD it is (every hero's frame is the screen's until H-1b's halves) */
+ *  h: the hero whose HUD it is: his half of the frame where two share the screen (player 1's the left one) */
 function HUD_in(g, r, h) {
-  const F = UI.frame; if (!F.l && !F.t && !F.r && !F.b) return r;
-  g.save(); g.translate(F.l, F.t); UI.hotO = [F.l, F.t];
+  const F = UI.frame, two = !!h && HUD_heroes(r).length > 1; if (!two && !F.l && !F.t && !F.r && !F.b) return r;
+  const w = two ? HUD_halfW(r) : r.W - F.l - F.r, x0 = F.l + (two && heroSeat(h) ? w : 0);
+  g.save(); g.translate(x0, F.t); UI.hotO = [x0, F.t];
   const f = Object.create(r);
-  Object.defineProperties(f, { W: { value: r.W - F.l - F.r }, H: { value: r.H - F.t - F.b }, w: { value: (x, y, z) => { const q = r.w(x, y, z); return [q[0] - F.l, q[1] - F.t]; } } });
+  Object.defineProperties(f, { W: { value: w }, H: { value: r.H - F.t - F.b }, w: { value: (x, y, z) => { const q = r.w(x, y, z); return [q[0] - x0, q[1] - F.t]; } } });
   return f;
 }
 function HUD_out(g) { if (UI.hotO) { g.restore(); UI.hotO = null; } }
 /** how far the touch buttons at the top reach into the frame: the minimap, the boss bar and the notices start below */
 function HUD_under() { const F = UI.frame; return F.barB > 0 ? Math.max(0, Math.ceil(F.barB - F.t) + 1) : 0; }
-function drawHudInner(g, r, h) {
-  {
+/** what a hero's HUD sections share, in his frame r: its size (W, H, cx its middle), tv and ty (below), his keys (I: none
+ *  for a bot's seat), whether they are a finger's (touch), the slots' keys and how they stand, the skill bar's top (by),
+ *  the line over it and its points (over), how far the place names reach (leftW), and the ends of the elements' and the
+ *  buffs' rows (mx, bxx, their y byy). half: he has half the screen: the bar moves right where it would sit on his potions
+ *  (mid: its middle), his level goes under them and his gold over his life orb */
+function HUD_of(r, h, half = false) {
     // on a TV the labels a player reads (the orbs' numbers, the potion key, LV, the gold, the points, the timer, the
     // exit's distance, a cooldown, the slots' keys) are in the normal font (UI_tf); ty lifts each by a pixel so it keeps
     // its middle (the normal font is 7 rows to the tiny one's 5). Elsewhere they stay tiny, where they were. The slots'
@@ -50453,12 +50561,17 @@ function drawHudInner(g, r, h) {
     // the slots' corners, as it had them. A key too wide for a corner (a language's longer name for a mouse button), or
     // any in a language whose taller letters would cover the icon (E.lang.big), goes under the slots too, in the tiny font
     // off a TV; one that would touch the key before it takes a second row, and the bar rises over every row
-    const W = r.W, H = r.H, cx = Math.round(W / 2), tv = UI_tv(), ty = tv ? 1 : 0, touch = ctlDevice() === 'touch', keys = touch ? [] : SLOT_ACTS.map((a, i) => slotKey(i));
+    const W = r.W, H = r.H, cx = Math.round(W / 2), tv = UI_tv(), ty = tv ? 1 : 0, I = heroKeys(h), touch = !!I && ctlDevice(I) === 'touch', keys = touch || !I ? [] : SLOT_ACTS.map((a, i) => slotKey(i, true, I));
     const SW = 18, cbf = tv && keys.every(k => E.font.width(k) + 3 <= SW - 4) ? {} : { font: 'tiny' }, corner = !E.lang.big && keys.every(k => E.font.width(k, cbf) + 3 <= SW - 4);
-    const kb = keys.length > 0 && ((tv && W >= 356) || !corner), gap = kb ? 4 : 2, n = 6, bw = n * SW + (n - 1) * gap + 4, bx = cx - Math.round(bw / 2);   // (a TV's keys under the slots: 2 px more between them)
+    const kb = keys.length > 0 && ((tv && W >= 356) || !corner), gap = kb ? 4 : 2, n = 6, bw = n * SW + (n - 1) * gap + 4, bx = half ? clamp(cx - Math.round(bw / 2), 76, W - 43 - bw) : cx - Math.round(bw / 2), mid = half ? bx + Math.round(bw / 2) : cx;   // (a TV's keys under the slots: 2 px more between them)
     const km = i => bx + i * (SW + gap) + (i >= 2 ? 4 : 0) + SW / 2, kf = !kb ? [] : tv ? UI_keyFonts(keys, km, bx - 3, bx + bw + 3) : keys.map(() => ({ font: 'tiny' })), krow = [], ends = [];
     if (kb) keys.forEach((k, i) => { const w = E.font.width(k, kf[i]), l = km(i) - w / 2; let q = 0; while (ends[q] !== undefined && l < ends[q] + 2) q++; ends[q] = l + w; krow[i] = q; });
     const kbH = kb ? Math.max(1, ends.length) * UI_lh(9) : 0, by = H - 24 - kbH; UI.barTop = by;   // (UI.barTop: the skill bar's top, which a moment's goal keeps above: 98-hub.js)
+    return { W, H, cx, tv, ty, I, touch, half, keys, SW, cbf, kb, gap, n, bw, bx, mid, km, kf, krow, kbH, by, over: by - 26, leftW: 0, mx: 5, bxx: 5, byy: 26 };
+}
+/** a hero's own: the orbs, the potions, the skill bar, his level and experience, his points to spend, his gold */
+function HUD_vitals(g, r, h, c) {
+    const { W, H, tv, ty, I, touch, half, keys, SW, cbf, kb, gap, n, bw, bx, km, kf, krow, by } = c, cx = c.mid;
     // orbs
     const OR = 17;
     orb(g, 22, H - 22, OR, h.hp / h.maxHp, h.st.poison ? '#6ac03a' : '#d8303a', '#2a0c14');
@@ -50468,8 +50581,9 @@ function drawHudInner(g, r, h) {
     E.font.text(g, fmt(Math.ceil(h.hp)), 22, H - 25 - ty - UI_mid(UI_tf()), '#ffffff', UI_tf({ align: 'center', outline: '#0c0818' }));
     E.font.text(g, NUM(Math.floor(h.ember)), W - 22, H - 25 - ty - UI_mid(UI_tf()), '#ffffff', UI_tf({ align: 'center', outline: '#0c0818' }));
     // potions beside the life orb, with their key or button (none on touch: the Potion button says it)
-    for (let i = 0; i < h.maxPotions; i++) { const x = 44 + i * 7, y = H - 12, full = i < h.potions; px.rect(g, x + 1, y - 7, 2, 2, full ? '#c8b890' : '#4a4050'); px.disc(g, x + 2, y - 2, 2.6, full ? '#e03a4a' : '#2a2030'); if (full) px.dot(g, x + 1, y - 3, '#ffc0c8'); }
-    if (!touch) E.font.text(g, keyLabel('potion', true), 44 + h.maxPotions * 7 + 2, H - 13 - ty - UI_mid(UI_tf()), '#9a90b0', UI_tf({ outline: '#0c0818' }));
+    const ps = half ? Math.min(7, (bx - 53) / h.maxPotions) : 7;   // (a half's potions stand closer where he carries many)
+    for (let i = 0; i < h.maxPotions; i++) { const x = 44 + Math.round(i * ps), y = H - 12, full = i < h.potions; px.rect(g, x + 1, y - 7, 2, 2, full ? '#c8b890' : '#4a4050'); px.disc(g, x + 2, y - 2, 2.6, full ? '#e03a4a' : '#2a2030'); if (full) px.dot(g, x + 1, y - 3, '#ffc0c8'); }
+    if (!touch && I) { const s = keyLabel('potion', true, undefined, I), x = 44 + Math.round(h.maxPotions * ps) + 2, f = half ? UI_tfit(s, bx - 3 - x, { outline: '#0c0818' }) : UI_tf({ outline: '#0c0818' }); E.font.text(g, s, x, H - 13 - (f.font ? 0 : ty) - UI_mid(UI_tf()), '#9a90b0', f); }
     // skill bar (SW, gap, bw, bx above)
     // the slots' keys: a badge in a slot's corner, tiny (on a TV too narrow for kb the normal font when every badge fits a
     // corner: a pad's □ R1 R2); on a TV (kb) a line under the slots, each key centred under its slot in the normal font
@@ -50485,8 +50599,8 @@ function drawHudInner(g, r, h) {
         else if (h.ember < skillCost(h, S)) px.blend(g, .5, 'normal', () => px.rect(g, x + 1, y + 1, 16, 16, '#101848'));
       }
       if (kb) E.font.text(g, keys[i], km(i), y + SW + 2 + (kf[i].font ? 1 : 0) + krow[i] * UI_lh(9), '#c8c0d8', Object.assign({ align: 'center', outline: '#0c0818' }, kf[i]));
-      else if (!touch) { const slotLabel = keys[i], kw = E.font.width(slotLabel, bf) + 3; px.rect(g, x + SW - kw, y + SW - bh + 1, kw + 1, bh, '#0c0818'); E.font.text(g, slotLabel, x + SW - kw + 2, y + SW - bh + 2, '#c8c0d8', Object.assign({ outline: false }, bf)); }   // (a touch button names its skill)
-      hot(x, y, SW, SW, { tip: S ? () => skillTip(h, id) : () => [{ t: TX('hud.slot.empty'), c: '#9a90b0' }, { t: TX('hud.slot.assign'), c: '#c8c0d8' }], click: touch ? null : () => { if (UI.panels.skills) UI.open('skills', { slot: i }); } });
+      else if (!touch && I) { const slotLabel = keys[i], kw = E.font.width(slotLabel, bf) + 3; px.rect(g, x + SW - kw, y + SW - bh + 1, kw + 1, bh, '#0c0818'); E.font.text(g, slotLabel, x + SW - kw + 2, y + SW - bh + 2, '#c8c0d8', Object.assign({ outline: false }, bf)); }   // (a touch button names its skill)
+      hot(x, y, SW, SW, { tip: S ? () => skillTip(h, id) : () => [{ t: TX('hud.slot.empty'), c: '#9a90b0' }, { t: TX('hud.slot.assign'), c: '#c8c0d8' }], click: touch ? null : () => { if (UI.panels.skills) UI_openFor(h, 'skills', { slot: i }); } });
     }
     // on touch the bar is ONE target a finger's height (44 CSS px), not six 18 px squares: a tap opens the Skills panel for
     // the slot nearest it (a near miss arms the next slot, which the panel changes in a tap). Its top (t0) is where the
@@ -50504,16 +50618,16 @@ function drawHudInner(g, r, h) {
     if (xf > 0) { px.rect(g, bx + 1, H - 3, xf, 2, '#8a5ae0'); px.rect(g, bx + 1, H - 3, xf, 1, '#c8a8ff'); px.dot(g, bx + xf, H - 3, '#ffffff'); }
     for (let q = 1; q < 4; q++) px.dot(g, bx + 1 + Math.round((xw - 2) * q / 4), H - 2, '#0c0818');
     if (!touch) hot(bx, H - 5, xw, 5, { tip: () => [{ t: TX('hud.level', { level: NUM(h.level) }), c: GOLD }, { t: TX('hud.xp', { now: fmt(h.xp), need: fmt(need) }), c: '#c8b0ff' }] });
-    E.font.text(g, CAPS(TX('hud.lv', { level: NUM(h.level) })), bx - 4, H - 8 - ty - UI_up(UI_tf()), '#c8b0ff', UI_tf({ align: 'right', outline: '#0c0818' }));
+    const lv = CAPS(TX('hud.lv', { level: NUM(h.level) })), lf = half ? UI_tfit(lv, bx - 56, { outline: '#0c0818' }) : UI_tf({ align: 'right', outline: '#0c0818' });
+    E.font.text(g, lv, half ? 44 : bx - 4, H - 8 - (lf.font ? 0 : ty) - UI_up(UI_tf()), '#c8b0ff', lf);   // (a half's under the potions)
     // the reminder only names a pool that can still buy something (every skill at max rank, or the whole tree taken,
     // and the points just wait): PRG_canSpend (28-progression) answers, asked again when the points or the level change
-    const ck = h.pts.skill + ':' + h.pts.passive + ':' + h.level, cs = typeof PRG_canSpend !== 'function' ? null : UI.csKey === ck && game.real - UI.csT < 2 ? UI.cs : (UI.csKey = ck, UI.csT = game.real, UI.cs = PRG_canSpend(h));
-    const skN = cs && !cs.skill ? 0 : h.pts.skill, paN = cs && !cs.passive ? 0 : h.pts.passive;
+    const [skN, paN] = HUD_points(h);
     UI.chipLift = 0; let chipTop = null;   // (how far the chip rose over the bar's target on touch, and the top of its own: the prompt and the quick lines stand over both)
     if (skN + paN > 0) {   // '2 SKILL POINTS (K)', '1 PASSIVE POINT (P)', '2 SKILL POINTS + 1 PASSIVE POINT (K / P)'; a controller has no key for
       // them: the menu's button; on touch the line is a chip a tap opens the panel from
-      const blink = Math.floor(game.real * 2) % 2, sk = skN, pa = paN, dev = ctlDevice(), K = keyLabel('skills', true), Pk = keyLabel('tree', true);
-      const keys = touch ? '' : K || Pk ? (sk && pa ? ' (' + [K, Pk].filter(Boolean).join(' / ') + ')' : sk && K ? ' (' + K + ')' : pa && Pk ? ' (' + Pk + ')' : '') : dev === 'gamepad' ? ' (' + keyLabel('pause', true) + ')' : '';
+      const blink = Math.floor(game.real * 2) % 2, sk = skN, pa = paN, dev = I ? ctlDevice(I) : '', K = I ? keyLabel('skills', true, undefined, I) : '', Pk = I ? keyLabel('tree', true, undefined, I) : '';
+      const keys = touch ? '' : K || Pk ? (sk && pa ? ' (' + [K, Pk].filter(Boolean).join(' / ') + ')' : sk && K ? ' (' + K + ')' : pa && Pk ? ' (' + Pk + ')' : '') : dev === 'gamepad' ? ' (' + keyLabel('pause', true, undefined, I) + ')' : '';
       const pts = [sk && TX('hud.points.skill', { count: sk }), pa && TX('hud.points.passive', { count: pa })].filter(Boolean).join(' + ');   // (two counted things, two lines)
       const s = CAPS(pts) + keys, sw0 = E.font.width(s, UI_tf());   // (the keys after it are the engine's labels, as they are)
       // on touch the chip and its target sit wholly over the bar's finger-tall target (t0), which reaches higher than the
@@ -50527,8 +50641,21 @@ function drawHudInner(g, r, h) {
     }
     UI.overBar = by - 26 - UI.chipLift - UI_up(UI_tf()) - UI_up();   // the line over all that: the interaction prompt, then the quick notices over it (each row's growth where the letters are taller)
     if (chipTop !== null) UI.overBar = Math.min(UI.overBar, chipTop - 10);   // (on touch, over the chip's finger-tall target too; a flick that sweeps a notice away from its edge never opens Skills: the chip acts on a tap, UI.tap)
-    E.font.text(g, TXCAPS('hud.gold', null, { gold: fmt(h.gold) }), W - 44, H - 9 - ty - UI_up(UI_tf()), GOLD, UI_tf({ align: 'right', outline: '#0c0818' }));
-    // top left: where we are, the level's elements, buffs
+    c.over = UI.overBar;
+    if (half) { px.ell(g, 8, H - 46, 2.5, 2.5, '#b88a1a'); px.ell(g, 8, H - 46, 1.6, 1.8, '#ffd23a'); E.font.text(g, fmt(h.gold), 13, H - 48 - ty - UI_up(UI_tf()), GOLD, UI_tf({ outline: '#0c0818' })); }   // (a coin and the count, over his life orb: no room for the word)
+    else E.font.text(g, TXCAPS('hud.gold', null, { gold: fmt(h.gold) }), W - 44, H - 9 - ty - UI_up(UI_tf()), GOLD, UI_tf({ align: 'right', outline: '#0c0818' }));
+}
+/** the skill and passive points h can still put somewhere: [skill, passive] (PRG_canSpend, 28-progression, asked again
+ *  when his points or his level change, and every two seconds) */
+const HUD_cs = new WeakMap();
+function HUD_points(h) {
+  if (typeof PRG_canSpend !== 'function') return [h.pts.skill, h.pts.passive];
+  const ck = h.pts.skill + ':' + h.pts.passive + ':' + h.level; let q = HUD_cs.get(h);
+  if (!q || q.ck !== ck || game.real - q.t >= 2) HUD_cs.set(h, q = { ck, t: game.real, cs: PRG_canSpend(h) });
+  return [q.cs && !q.cs.skill ? 0 : h.pts.skill, q.cs && !q.cs.passive ? 0 : h.pts.passive];
+}
+/** top left: where they are, the depth's clock and best time (player 1's), the level's elements */
+function HUD_place(g, r, h, c) {
     const L0 = ED.L; let leftW = 0;   // how far the place names reach (the boss bar keeps clear of them)
     if (L0) {
       const dl = CAPS(L0.kind === 'town' ? TX('hud.town') : TX('hud.depth', { depth: NUM(L0.depth) })), nm = (L0.kind === 'town' ? L0.where : L0.name) || '';   // (where: the town's own words, or a house of the quarter's)
@@ -50542,14 +50669,27 @@ function drawHudInner(g, r, h) {
       }
       let mx = 5; const iy = 24 + UI_up();   // (the icons' row, under the two names)
       for (const id of L0.mechs || []) { const M = REG.mechanics[id]; if (!M) continue; E.ui.box(g, mx, iy, 14, 14, { bg: '#1a1428', border: M.color || '#8a7aa8', shadow: false, gradient: false }); if (M.icon) M.icon(g, mx + 1, iy + 1, .75); hot(mx, iy, 14, 14, { tip: [{ t: M.name, c: M.color || GOLD }, { t: M.tip || '', c: '#c8c0d8' }] }); mx += 16; }
-      // buffs, then what afflicts him: painted icons with the skill bar's dark sweep for the time that has run out
-      let bxx = 5; const byy = (L0.mechs && L0.mechs.length ? 42 : 26) + UI_up();
+      c.mx = mx;
+    }
+    c.leftW = leftW;
+}
+/** under it, his buffs, then what afflicts him: painted icons with the skill bar's dark sweep for the time that has run out
+ *  (the second of two heroes on one screen: over his life orb, the top of his half being the boss's and the notices') */
+function HUD_buffs(g, r, h, c) {
+    const L0 = ED.L; if (!L0) return;
+    const under = c.half && heroSeat(h) > 0; let bxx = 5; const byy = c.byy = under ? r.H - 65 : (L0.mechs && L0.mechs.length ? 42 : 26) + UI_up();
       for (const b of h.buffs) { drawTimedIcon(g, bxx, byy, b.color || '#8affc8', '#141020', b, b.n, () => buffPaint(g, b, bxx, byy)); hot(bxx, byy, 14, 14, { tip: () => [{ t: b.name, c: b.color }, { t: b.t > 999 ? TX('hud.buff.lasting') : TX('hud.secs', { secs: NUM(Math.ceil(b.t)) }), c: '#c8c0d8' }].concat(Object.keys(b.stats || {}).map(k => ({ t: statText(k, b.stats[k]), c: '#8ab4ff' }))) }); bxx += 16; }
       for (const id in h.st) { const S = REG.statuses[id], s = h.st[id]; if (!S) continue; drawTimedIcon(g, bxx, byy, S.color, '#1a0c14', s, s.n, () => UI_glyph(g, UI_STATUS_GLYPH[id] || 'skull', bxx + 3, byy + 3, S.color)); hot(bxx, byy, 14, 14, { tip: () => [{ t: S.name, c: S.color }, { t: (s.t > 0 ? TX('hud.secs', { secs: UI_dec(s.t) }) : '') + (s.n > 1 ? '  •  ' + TX('hud.stacks', { count: s.n }) : ''), c: '#c8c0d8' }].concat(UI_STATUS_TIP[id] ? [{ t: UI_STATUS_TIP[id], c: '#ff9a9a' }] : []) }); bxx += 16; }
-      // the pickup log under that row; the notice column keeps clear of all of it (and of the minimap)
-      const pw = NT_drawPicks(g, 6, byy + (bxx > 5 ? 19 : 2), tv ? 150 : 110);   // (a TV's normal-font names take a wider column)
+    c.bxx = bxx;
+}
+/** the world's: the pick-ups, the minimap, the way out once seen, the boss's bar */
+function HUD_world(g, r, h, c) {
+    const L0 = ED.L, { W, H, cx, tv, ty, kbH, leftW, mx, bxx, byy } = c;
+    if (L0) {
+      // the pickup log under the buffs' row; the notice column keeps clear of all of it (and of the minimap)
+      const py = byy + (bxx > 5 ? 19 : 2), pw = NT_drawPicks(g, 6, py, tv ? 150 : 110, ED.heroes.length > 2 ? Math.floor((PTY_platesTop(r) - py) / UI_lh(9)) : 5);   // (a TV's normal-font names take a wider column; three plates or two leave the log what is over them)
       UI.feedL = Math.max(mx, bxx, pw ? pw + 10 : 0, 118);
-      drawMinimap(g, r, L0, h);
+      drawMinimap(g, r, L0, h, h.dead && ED.heroes.length > 1 ? standing()[0] || h : h);   // (a fallen player 1's shows where his friends are)
     }
     // an arrow at the screen edge toward the exit once it has been seen (and is off screen)
     if (L0 && L0.exit && L0.kind === 'level' && L0.seen[Math.floor(L0.exit.y / T16) * L0.w + Math.floor(L0.exit.x / T16)]) {
@@ -50559,7 +50699,7 @@ function drawHudInner(g, r, h) {
         // orbs, below the place names and the minimap)
         const mb = tv ? 44 + kbH : m, mt = tv ? 62 + HUD_under() : m, dx = ex - cx, dy = ey - H / 2, k = Math.min((W / 2 - m) / Math.abs(dx || 1e-3), (H / 2 - (dy > 0 ? mb : mt)) / Math.abs(dy || 1e-3)), ax = cx + dx * k, ay = H / 2 + dy * k, a = Math.atan2(dy, dx), c = L0.exit.open ? '#6fd6cc' : '#8a7a9a';
         px.poly(g, [[ax + Math.cos(a) * 6, ay + Math.sin(a) * 6], [ax + Math.cos(a + 2.4) * 5, ay + Math.sin(a + 2.4) * 5], [ax + Math.cos(a - 2.4) * 5, ay + Math.sin(a - 2.4) * 5]], c);
-        const dd = Math.round(Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) / T16), ad = tv ? 13 : 9;   // (the wider normal-font label sits further back from the arrow)
+        const near = nearestHero(L0.exit.x, L0.exit.y) || h, dd = Math.round(Math.hypot(L0.exit.x - near.x, L0.exit.y - near.y) / T16), ad = tv ? 13 : 9;   // (the wider normal-font label sits further back from the arrow)
         E.font.text(g, TX('hud.exit', { dist: NUM(dd) }), ax - Math.cos(a) * ad, ay - Math.sin(a) * ad - 2 - ty - UI_mid(UI_tf()), c, UI_tf({ align: 'center', outline: '#0c0818' }));
       }
     }
@@ -50577,13 +50717,17 @@ function drawHudInner(g, r, h) {
     }
     // the notices are drawn after the panels (drawNoticeFeed); the HUD tells it where the left column ends
     UI.hudDrawn = true;
-    // interaction prompt (not under a panel or a conversation: '[E] Talk to ILSA' while Ilsa is talking reads as a bug)
-    UI.promptShown = !!UI.prompt && !UI.modal && !(typeof talk !== 'undefined' && talk.open);
-    if (UI.promptShown) E.font.text(g, promptText(UI.prompt), cx, UI.overBar, '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' });   // ('[E] Talk to Bram', '[L3] ...'; on touch the Use button says it)
-    // the level card: name, depth, the new element (not under a panel: over one the notices' band shows everything)
-    if (UI.card && UI.cardT > 0 && !UI.modal) drawLevelCard(g, W, H, cx, UI.card);
-  }
 }
+/** his interaction prompt, over his skill bar (not under a panel or a conversation: '[E] Talk to ILSA' while Ilsa is
+ *  talking reads as a bug), named with his own keys; a fallen hero's says a friend can raise him */
+function HUD_prompt(g, r, h, c) {
+    const down = h.dead && ED.heroes.length > 1 && !PTY_down(), line = down ? TX('party.wait') : promptOf(h), show = !!line && !!c.I && !UI.modal && !(typeof talk !== 'undefined' && talk.open);
+    UI.promptShown = show || (heroSeat(h) > 0 && UI.promptShown);   // (the quick notices keep over it: either half's)
+    const s = show ? promptText(line, c.I) : '', w = E.font.width(s);
+    if (show) E.font.text(g, s, PTY_clearOf(c, w), c.over, down ? '#ff9a8a' : '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' });   // ('[E] Talk to Bram', '[L3] ...'; on touch the Use button says it)
+}
+/** the level card: name, depth, the new element (not under a panel: over one the notices' band shows everything) */
+function HUD_card(g, r, h, c) { if (UI.card && UI.cardT > 0 && !UI.modal) drawLevelCard(g, c.W, c.H, c.cx, UI.card); }
 
 /** the level card: the depth, the name, the new element and its rule. A composed depth's mech may carry lines (one
  *  rule per element and how they combine: levelCardInfo in 50-levels-core writes them), strings or { t, name, c }.
@@ -50672,9 +50816,9 @@ function drawLevelCard(g, W, H, cx, c) {
  * Long lines wrap to the column; the column ghosts while the mouse is over it (a loot label under it stays readable). */
 const NT = { top: [], quick: [], picks: [], named: [], holdT: 0, drawAt: 0 };
 const NT_TOP = 4;
-BUS.on('pickup', e => { if (e && e.item) NT.named.push({ name: e.item.name, it: e.item, t: game.real }); });
+BUS.on('pickup', e => { if (e && e.item && !heroSeat(e.h)) NT.named.push({ name: e.item.name, it: e.item, t: game.real }); });
 BUS.on('bossWake', () => { NT.holdT = game.real + 3.9; });   // the boss's name card (36-bosses draws it for 3.8 s)
-BUS.on('heroDie', e => { if (heroSeat(e && e.h)) return; NT.top.length = 0; NT.quick.length = 0; });   // nothing stale greets him in town (player 1's fall: a seat's is H-1b's)
+BUS.on('heroDie', e => { if (!PTY_lastDown(e && e.h)) return; NT.top.length = 0; NT.quick.length = 0; });   // nothing stale greets him in town (a party's last fall: while a friend stands the notices go on)
 /** sort one new line into the feed. notify() pushes onto the core's `notes`, which keeps only six: the feed takes each
  *  line the moment it is pushed instead (a boss kill's burst of level-ups, drops and pickups loses nothing) */
 notes.push = function (...a) { for (const n of a) NT_route(n); return this.length; };
@@ -50777,10 +50921,10 @@ function NT_swipe(sw) {
 }
 /** the pickup log: the items he just picked up, under the buff row. They slide in from the left in their rarity's
  *  color and fade out; names are cut to the column (tiny, but the normal font on a TV: UI_tf) */
-function NT_drawPicks(g, x, y, maxW) {
+function NT_drawPicks(g, x, y, maxW, rows = 5) {
   const f = UI_tf(), gy = (f.font ? 0 : 1) + UI_mid(f), step = UI_lh(f.font ? 8 : 9, f);   // (the gem keeps to the middle of the taller line)
   let yy = y, w = 0;
-  for (const q of NT.picks.slice(-5)) {
+  if (rows > 0) for (const q of NT.picks.slice(-Math.min(5, rows))) {
     const a = NT_alpha(q); if (a <= 0) continue;
     const sx = x - Math.round((1 - E.ease.outCubic(Math.min(1, q.t / .22))) * 12), c = q.color || '#e8e0f8', dk = E.shade(c, -.55);
     const tail = q.n > 1 ? ' x' + NUM(q.n) : '', s = UI_fit(CAPS(q.text), maxW - 8, f, tail);
@@ -50808,8 +50952,8 @@ function skillTip(h, id) {
 }
 /** the minimap: explored floor, walls, the exit, monsters nearby, the hero. It is drawn through the camera's own
  *  projection (flattened to the ground), so it turns and tilts with the view like Diablo's automap */
-function drawMinimap(g, r, L0, h) {
-  const big = (heroKeys(h) || PTY_NONE).down('map') && !UI.modal, W0 = big ? r.W - 60 : 74, H0 = big ? r.H - 50 - HUD_under() : 54;   // (d-pad ↑ walks a panel's list: not the map then)
+function drawMinimap(g, r, L0, who, h = who) {   // (who: whose map key; h: who stands in its middle)
+  const big = (heroKeys(who) || PTY_NONE).down('map') && !UI.modal, W0 = big ? r.W - 60 : 74, H0 = big ? r.H - 50 - HUD_under() : 54;   // (d-pad ↑ walks a panel's list: not the map then)
   const x0 = big ? 30 : r.W - W0 - 4, y0 = (big ? 25 : 4) + HUD_under(), v = r.view, k = (big ? 3.2 : 1.3) / (T16 * v.scale / (v.zoom || 1)) * T16 / T16;
   const hp0 = v.p(h.x, h.y, 0), cxm = x0 + W0 / 2, cym = y0 + H0 / 2;
   const M = (wx, wy) => { const q = v.p(wx, wy, 0); return [cxm + (q[0] - hp0[0]) * k, cym + (q[1] - hp0[1]) * k]; };
@@ -50847,8 +50991,8 @@ function drawMinimap(g, r, L0, h) {
   for (const t of L0.things) if (t.mapColor && !t.dead && seenAt(t.x, t.y)) { const q = M(t.x, t.y); if (inside(q)) px.dot(g, q[0], q[1], t.mapColor); }
   for (const m of ED.foes) { if (!m.alive || Math.hypot(m.x - h.x, m.y - h.y) > 200) continue; const q = M(m.x, m.y); if (inside(q)) px.dot(g, q[0], q[1], m.boss ? '#ff5a3a' : m.elite ? '#ffd36a' : '#d8303a'); }
   if (L0.npcs) for (const n of L0.npcs) { const q = M(n.x, n.y); if (inside(q)) px.dot(g, q[0], q[1], '#ffd36a'); }
-  BUS.emit('minimap', { g, at: M, inside, big });   // (dots of its own: a 52in1 ghost race's other players, 98-hub.js)
-  px.rect(g, cxm - 1, cym - 1, 3, 3, '#ffffff'); px.dot(g, cxm, cym, '#2f8f86');
+  BUS.emit('minimap', { g, at: M, inside, big, mid: h });   // (dots of its own: a 52in1 ghost race's other players, 98-hub.js)
+  px.rect(g, cxm - 1, cym - 1, 3, 3, '#ffffff'); px.dot(g, cxm, cym, ED.heroes.length > 1 ? seatColor(h) : '#2f8f86');   // (in a party each hero in his seat's colour: the others' in 86-party.js)
   px.rect(g, x0, y0, W0, 1, '#5a4a70'); px.rect(g, x0, y0 + H0 - 1, W0, 1, '#5a4a70'); px.rect(g, x0, y0, 1, H0, '#5a4a70'); px.rect(g, x0 + W0 - 1, y0, 1, H0, '#5a4a70');
   if (!big) hot(x0, y0, W0, H0, { tip: () => [{ t: TX('hud.map'), c: GOLD }, { t: TX('hud.map.hold'), c: '#c8c0d8' }] });
 }
@@ -50958,15 +51102,16 @@ function RUN_who(hit) {
 }
 BUS.on('levelStart', () => { if (ED.demo) return; if (RUN.stale || RUN.mode !== 'level') RUN_reset('level'); RUN.depths++; });
 BUS.on('kill', e => { if (!ED.demo && e.tgt && e.tgt.team === 'foe') RUN.kills++; });
-// the run's report is player 1's (his death panel, D186): a seat's finds, levels, blows and fall are his own (heroSeat)
+// the run's finds, gold and levels are player 1's (his death panel): a seat's are his own (heroSeat); the blows and the
+// fall are those of the hero who fell last
 BUS.on('pickup', e => { if (!ED.demo && e && e.item && !heroSeat(e.h)) { RUN.items++; if (e.item.rarity >= 3) RUN.legends++; } });
 BUS.on('gold', e => { if (!ED.demo && e && e.n > 0 && !heroSeat(e.h)) RUN.gold += e.n; });
 BUS.on('heroLevel', e => { if (!ED.demo && !heroSeat(e && e.h)) RUN.levels++; });
-BUS.on('hurt', e => { if (ED.demo || !e.hit || heroSeat(e.tgt)) return; RUN.hits.push({ name: RUN_who(e.hit), el: e.hit.el || 'phys', dmg: e.dmg || e.hit.dmg || e.hit.amount || 0, hit: e.hit }); if (RUN.hits.length > 5) RUN.hits.shift(); });
+BUS.on('hurt', e => { if (ED.demo || !e.hit) return; RUN.hits.push({ name: RUN_who(e.hit), el: e.hit.el || 'phys', dmg: e.dmg || e.hit.dmg || e.hit.amount || 0, hit: e.hit, h: e.tgt }); const own = RUN.hits.filter(q => q.h === e.tgt); if (own.length > 5) RUN.hits.splice(RUN.hits.indexOf(own[0]), 1); });   // (the last five each hero took: the report shows those of the one who fell last)
 BUS.on('heroDie', e => {
-  if (ED.demo || heroSeat(e && e.h)) return; const hit = (e && e.hit) || {}, s = hit.src;
-  RUN.killer = { name: RUN_who(hit), el: hit.el || 'phys', dmg: hit.dmg || hit.amount || 0, m: s && s.team === 'foe' ? s : null, dot: !!(hit.tags && hit.tags.includes('dot')) };
-  RUN.hits = RUN.hits.filter(q => q.hit !== e.hit);   // the killing blow may have been felt first: it is not 'before'
+  if (ED.demo || !PTY_lastDown(e && e.h)) return; const hit = (e && e.hit) || {}, s = hit.src;   // (a party's report tells its last fall)
+  RUN.killer = { h: e && e.h, name: RUN_who(hit), el: hit.el || 'phys', dmg: hit.dmg || hit.amount || 0, m: s && s.team === 'foe' ? s : null, dot: !!(hit.tags && hit.tags.includes('dot')) };
+  RUN.hits = RUN.hits.filter(q => q.hit !== e.hit && q.h === e.h);   // the killing blow may have been felt first: it is not 'before'
   RUN.anim = 0;
 });
 /** the killer's likeness: its own rig (or blob, or body) drawn into a small canvas with the in-game outline, in the
@@ -51029,7 +51174,7 @@ UI.def('death', { title: CAPS(TX('death.title')), w: W => Math.min(W - 8, UI_tal
     if (tall) ly += 1;
     const aff = m && (m.affixes || []).map(id => REG.affixes[id] && REG.affixes[id].name).filter(Boolean);
     if (aff && aff.length) { const s = CAPS(aff.join('  •  ')); R(s, tx, ly, '#c8a8d8', fit(s, tw)); ly += UI_lh(step, f); }
-    const share = h && h.maxHp ? Math.round(K.dmg / h.maxHp * 100) : 0;
+    const fell = K.h || h, share = fell && fell.maxHp ? Math.round(K.dmg / fell.maxHp * 100) : 0;
     const bp = K.dot ? [CAPS(TX('death.worn', { name: String(K.name) }))] : [TXCAPS('death.blow', { element: e.name }, { amount: fmt(Math.round(K.dmg)) })]
       .concat(share >= 100 ? [CAPS(TX('death.blow.all'))] : share >= 40 ? [CAPS(TX('death.blow.share', { share: pct(share) }))] : []), blow = bp.join('  ');
     // the blow: one line where it fits (a laptop's, as before); else the share of his life on a line of its own, and a
@@ -51224,7 +51369,7 @@ function keyLabel(a, short = false, dev, I = game.input) {
 	return I.label(a, pad ? "gamepad" : "mouse", short ? { short: true } : undefined);
 }
 /** a skill slot's badge: its key or button (LMB, □, 1), or its number where there is none */
-const slotKey = (i, short = true) => (ctlDevice() !== "touch" && keyLabel(SLOT_ACTS[i], short)) || String(i + 1);   // (on touch its number: the buttons name the skills)
+const slotKey = (i, short = true, I) => (ctlDevice(I) !== "touch" && keyLabel(SLOT_ACTS[i], short, undefined, I)) || String(i + 1);   // (on touch its number: the buttons name the skills. I: whose keys, as keyLabel's)
 function keyText(s, I) {
 	s = String(s);
 	if (s.indexOf("{") < 0) return s;
@@ -52015,6 +52160,13 @@ function devSpawn(boss = false) {
 		"Spawned " + (boss ? "boss" : count + " enemies") + ". Back to resume.",
 	);
 }
+/** a bot's seat in the world (19-heroes.js): a character nobody plays yet, else the first; he drops in beside you */
+function devCompanion() {
+	if (!devInWorld() || !PTY_can()) return formStatus("No companions here: a round and a scene are played alone.");
+	const ids = Object.keys(REG.characters), taken = ED.heroes.map((h) => h.character);
+	const h = PTY_botSeat({ character: ids.find((id) => !taken.includes(id)) || ids[0], drop: true });
+	formStatus(h ? seatName(h) + ", " + characterOf(h).name + ", joins you. Back to resume." : "The party is full: four heroes at most.");
+}
 /* =============================================================================
  * THE TUNING PAGES: the game's rule numbers (01-tune.js), section by section, in Settings (64-menu.js)
  * Simple shows the few settings that change the game the most; Advanced shows every one. Each setting says what it
@@ -52657,6 +52809,16 @@ function devToolsPage(el) {
 			formStatus("Map revealed.");
 		}),
 	);
+	formElement("h4", "Party", el);
+	formElement("p", "Heroes the autopilot plays beside you, at your level, with gear for your deepest depth: the game as two to four play it on one screen. They leave when you go back to the title.", el, { class: "ed-about" });
+	const party = formElement("div", "", el, { class: "ed-row" });
+	world(formButton(party, "Add a bot companion", () => devCompanion()));
+	world(
+		formButton(party, "Send the companions away", () => {
+			PTY_end();
+			formStatus("You are alone again.");
+		}),
+	);
 	formElement("h4", "Build experiments", el);
 	const build = formElement("div", "", el, { class: "ed-row" });
 	world(
@@ -53241,6 +53403,234 @@ def('songs', 'title', { bpm: 70, steps: 4, tracks: [
 function playSong(id) { const s = REG.songs[id]; A.music(s || (E.songs[id] ? id : 'dungeon')); }
 
 /* =============================================================================
+ * THE PARTY: two to four heroes playing one world on one screen (DESIGN.md, Several heroes; docs/HANDOFF-52IN1.md, Part H)
+ * 19-heroes.js has the list and the helpers; here are the rules only a party has, each doing nothing with one hero:
+ *   falls     a fallen hero lies where he fell; a friend beside him holds interact (TUNE.coopRaise) and he gets up with
+ *             TUNE.coopRaiseLife of his life. The next depth, the town and the portal raise everyone (90-scenes.js); the
+ *             last one's fall is the wipe (PTY_down)
+ *   the way   the waystone down waits for every hero who stands, and says whom it waits for
+ *   the view  the camera frames everyone (game.cam.frame: PTY.frame, PTY.zoom), out to .75; past that the leash: a step
+ *             that would take a hero off the screen goes as far as the screen holds, or along its edge, or not at all.
+ *             Whom a launch pad threw out of it is gathered to player 1 after a moment
+ *   the HUD   a plate for each hero without a HUD of his own (60-ui-core.js HUD_heroes), a ring under each in his seat's
+ *             colour and under the loot that is his, his name over him where two look alike, a guest's prompt over his head
+ * Private names start with PTY_. Its words are lines (86-party.lines.json: party.*).
+ * ============================================================================= */
+/** how near a friend must stand to raise him; the screen's margin round the party (game pixels); how long a hero may be off
+ *  the screen before he is gathered (seconds) */
+const PTY_REACH = 18, PTY_MARGIN = 40, PTY_STRAY = 2.5;
+
+/* ---------- falls: raising a friend ---------- */
+BUS.on('heroFall', ({ h }) => { notify(CAPS(TX('party.fallen', { name: seatName(h) })), seatColor(h), 3); }, 'global');
+/** the nearest fallen hero of the party within d of h, else null */
+function PTY_fallen(h, d = PTY_REACH) {
+  let best = null; for (const f of ED.heroes) { if (f === h || !f.dead) continue; const q = Math.hypot(f.x - h.x, f.y - h.y); if (q < d) { d = q; best = f; } }
+  return best;
+}
+/** h kneels by fallen f and holds interact: f is up when the time is out. Letting go, a hit (below), a roll, a skill, f
+ *  raised by another or gone, ends it, and it starts over */
+function PTY_raiseStart(h, f) {
+  return startAction(h, { name: 'PTY_raise' /* not words */, f, moveK: 0, cancel: true, face: angTo(h, f), rig: { pose: 'kneel', expr: null }, update(dt) {
+    if (!f.dead || !ED.heroes.includes(f) || Math.hypot(f.x - h.x, f.y - h.y) > PTY_REACH + 6 || !heroInput(h).down('interact')) return false;
+    this.t += dt; if (Math.random() < dt * 14) P.glints(f.x, f.y, 4 + Math.random() * 8, 1, seatColor(f), 10);
+    if (this.t < TUNE.coopRaise) return true;
+    PTY_raise(f, h); return false;
+  } });
+}
+/** f gets up, by's doing: TUNE.coopRaiseLife of his life, the potions he had, untouchable for two seconds; on open floor
+ *  (where he fell in a pit or deep water: beside whoever raised him) */
+function PTY_raise(f, by) {
+  if (!f || !f.dead) return false;
+  const potions = f.potions; reviveHero(f); f.potions = potions; f.hp = Math.max(1, f.maxHp * TUNE.coopRaiseLife);
+  if (by && !PTY_open(ED.L, f.x, f.y)) PTY_stand(f, by, heroSeat(f));
+  f.z = f.vx = f.vy = f.vz = 0; f.inv = 2; f.blinkUntil = game.time + 2;
+  const up = new E.Action('getUp', { body: f, speed: 1.6 });   // (as a knockdown ends: he sits up, comes to a knee and stands)
+  startAction(f, { name: 'PTY_up' /* not words */, cancel: true, moveK: 0, rig: { down: 1 }, update(dt) { const on = up.update(dt); this.rig = up.rigState(); return on; } });
+  P.ring(f.x, f.y, 3, 34, seatColor(f), .45); P.glints(f.x, f.y, 14, 14, '#fff6d0', 16); sfx('powerup', { vol: .6 }); sfx('chime', { vol: .4 });
+  notify(CAPS(TX('party.raised', { name: seatName(f) })), seatColor(f), 2.5);
+  BUS.emit('heroRaise', { h: f, by }); return true;
+}
+BUS.on('hurt', e => { const a = e.tgt && e.tgt.act; if (a && a.name === 'PTY_raise') endAction(e.tgt); }, 'global');   // (any hit on who raises breaks it)
+BUS.on('step', () => {
+  if (ED.heroes.length < 2 || UI.modal) return;
+  for (const h of standing()) {
+    const on = h.act && h.act.name === 'PTY_raise', f = on ? h.act.f : heroFree(h) && !h.exeCur ? PTY_fallen(h) : null; if (!f) continue;   // (an execution in reach comes first, as it comes before every other use)
+    heroPrompt(h, '{key:interact} ' + TX('party.raise', { name: seatName(f) }), TX('party.verb.raise'), null);   // (no fn: it is held, not pressed)
+    if (!on && heroInput(h).down('interact')) PTY_raiseStart(h, f);
+  }
+}, 'global');
+/** on the waystone, waiting: each who stands there reads whom it waits for (S: the standing heroes) */
+function PTY_waiting(on, S) {
+  const line = TX('party.stairs.waiting', { names: E.lang.list(S.filter(q => !on.includes(q)).map(seatName)) });
+  for (const h of on) if (heroKeys(h)) heroPrompt(h, line, null, null);
+}
+
+/* ---------- the view: the frame and the leash ---------- */
+/** the touch buttons' and the phone's share of the screen, as the camera alone keeps the hero clear of them (HUD_layout,
+ *  61-controls.js): [left, top, right, bottom], game pixels */
+function PTY_inset() { const F = UI.frame; return [F.l, Math.max(F.t, TOUCH.el && game.H > game.W ? F.barB : 0), F.r, F.b]; }
+/** points ([x, y] on the ground) as the farthest zoom out would show them: the screen box they fill [width, height] */
+function PTY_box(list) {
+  const s = PTY.zoom[0] / (game.zoom || 1), v = game.view; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y] of list) { const q = v.p(x, y, 0); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+  return [(x1 - x0) * s, (y1 - y0) * s];
+}
+/** the widest that box may be: the screen less its margins and insets (and a hero's height at the top, as the engine's frame
+ *  leaves it) */
+function PTY_room() { const [l, t, r, b] = PTY_inset(); return [Math.max(60, game.W - 2 * PTY_MARGIN - l - r), Math.max(60, game.H - 2 * PTY_MARGIN - 16 - t - b)]; }
+/** the camera's frame put on (a place entered, a seat taken or left) or, alone again, taken off. glide: the camera slides
+ *  there from where it is */
+function PTY_camera(glide) {
+  const snap = game.cam.snap;
+  if (ED.heroes.length > 1 && PTY.view === 'same') { PTY_look(); game.cam.frame(PTY.frame, { margin: PTY_MARGIN, zoom: PTY.zoom }); }
+  else { PTY.frame.length = 0; game.cam.frame(null); game.setZoom(OPT.zoom || 1.25); }
+  if (glide) game.cam.snap = snap;   // (frame() snaps; a scene being entered snaps all the same)
+}
+/** whom the camera holds now, the list written over in place (the engine reads it every step): each standing hero, a
+ *  fallen one while his body still fits; with nobody standing, everyone. Points of their own, so a hero in the air lifts
+ *  the view as he does alone and one in a pit never sinks it, and two more where part of the screen is not theirs */
+function PTY_look() {
+  const F = PTY.frame, v = game.view, S = standing(), at = []; PTY.zoom[1] = Math.max(PTY.zoom[0], OPT.zoom || 1.25);
+  if (S.length) { at.push(...S); const R = PTY_room(); for (const f of ED.heroes) if (f.dead) { const b = PTY_box(at.concat(f).map(q => [q.x, q.y])); if (b[0] <= R[0] && b[1] <= R[1]) at.push(f); } } else at.push(...ED.heroes);
+  let n = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const put = (x, y, z) => { const q = F[n] || (F[n] = { x: 0, y: 0, z: 0 }); q.x = x; q.y = y; q.z = z; n++; };
+  for (const h of at) { const z = Math.max(0, h.z || 0) * .7, q = v.p(h.x, h.y, z); put(h.x, h.y, z); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+  const [l, t, r, b] = PTY_inset(); if ((l || t || r || b) && v.inv) for (const q of [[x0 - l, y0 - t], [x1 + r, y1 + b]]) { const g = v.toGround(q[0], q[1]); put(g[0], g[1], 0); }
+  F.length = n;
+}
+/** the camera looks at one point (a talk: the two of them above its box), as game.focus does alone */
+function PTY_lookAt(x, y, z) { const F = PTY.frame; if (ED.heroes.length < 2 || !F.length) return; F.length = 1; F[0].x = x; F[0].y = y; F[0].z = z; }
+/** each hero's place before the step moves him (worldStep) */
+function PTY_mark() { if (ED.heroes.length > 1) for (const h of ED.heroes) { h.PTY_x = h.x; h.PTY_y = h.y; } }
+const PTY_WAYS = [[.75, .75], [.5, .5], [.25, .25], [0, 1], [1, 0]];   // (the shares of a step, across and down the screen, the leash tries when the whole doesn't fit)
+const PTY_RIDES = new Set(['MKB_launch' /* not words */, 'dropin']);
+/** on a way of his own, which the leash leaves alone: thrown by a launch pad, dropping in, held by an action that owns his
+ *  place (collide: false) */
+const PTY_rides = h => !!h.act && (h.act.collide === false || PTY_RIDES.has(h.act.name));
+/** after the step's last mover (worldStep): the party stays on one screen. Where everyone's step together would spread them
+ *  past what the farthest zoom holds (or farther than they already are, once a pad has thrown one out), each goes back
+ *  to his mark and then as far as fits: his whole step, a part of a long one, what of it runs along the screen's edge, or
+ *  nothing. His mark is a place he could stand, and any other is asked about; where it is not (he is put back on the edge of
+ *  a pit he fell in, he blinks through a wall) he is let go. h.PTY_held: seconds he has been held, running down once he is
+ *  not (an autopilot beside him comes to him: 93-autopilot.js). Then the frame, and the gathering */
+function PTY_leash(dt) {
+  if (ED.heroes.length < 2 || PTY.view !== 'same' || !ED.L || !ED.L.map) return;
+  const M = ED.L.map, S = standing().filter(h => !PTY_rides(h) && M.floorAt(h.PTY_x, h.PTY_y) !== 'pit' && !M.solidAt(h.PTY_x, h.PTY_y)), R = PTY_room(), v = game.view;
+  if (S.length > 1) {
+    const at = S.map(h => [h.PTY_x, h.PTY_y]), to = S.map(h => [h.x, h.y]), was = PTY_box(at), max = [Math.max(R[0], was[0]) + 1e-6, Math.max(R[1], was[1]) + 1e-6], fits = l => { const b = PTY_box(l); return b[0] <= max[0] && b[1] <= max[1]; };
+    if (!fits(to)) {
+      const cur = at.slice(), left = new Set(S.keys());
+      for (let moved = true; moved && left.size;) { moved = false; for (const i of left) { cur[i] = to[i]; if (fits(cur)) { left.delete(i); moved = true; } else cur[i] = at[i]; } }   // (who follows goes first, whoever leads after him)
+      for (const i of left) {
+        const h = S[i]; h.PTY_held = Math.min(3, (h.PTY_held || 0) + 2 * dt); const [ax, ay] = at[i], d = v.p(to[i][0] - ax, to[i][1] - ay, 0), L0 = ED.L, long = Math.hypot(d[0], d[1]) > 8; let way = null;
+        for (const [kx, ky] of long ? PTY_WAYS : PTY_WAYS.slice(3)) {   // (a blink goes part of its way; a walk along the edge, up and down the screen or across it)
+          const g = v.toGround(d[0] * kx, d[1] * ky); if (!g) break;
+          const x = ax + g[0], y = ay + g[1]; cur[i] = [x, y];
+          if (fits(cur) && (!long || PTY_open(L0, x, y)) && !M.solidAt(x + Math.sign(g[0]) * h.r, y) && !M.solidAt(x, y + Math.sign(g[1]) * h.r) && !MOV_solidAt(L0, x, y, h.r)) { way = [kx, ky]; break; }
+          cur[i] = at[i];
+        }
+        [h.x, h.y] = cur[i];
+        const s = way && way[0] !== way[1] ? v.p(h.vx, h.vy, 0) : null, g = s ? v.toGround(s[0] * way[0], s[1] * way[1]) : [0, 0]; h.vx = g[0]; h.vy = g[1];   // (the speed that pushed outward goes)
+      }
+    }
+  }
+  // one a launch pad threw off the screen (or who landed out of it any other way) is gathered after a moment: to player 1's
+  // side, or while he lies fallen to the first who stands
+  const b = PTY_box(S.map(h => [h.x, h.y])), far = S.length > 1 && (b[0] > R[0] + 8 || b[1] > R[1] + 8);
+  PTY.apart = far ? PTY.apart + dt : 0;
+  if (PTY.apart > PTY_STRAY && !ED.L.leaving) {
+    PTY.apart = 0; const lead = S[0];
+    for (const h of S.slice(1)) {
+      const q = PTY_box([[lead.x, lead.y], [h.x, h.y]]); if (q[0] <= R[0] + 8 && q[1] <= R[1] + 8) continue;
+      P.ring(h.x, h.y, 3, 22, seatColor(h), .4); P.glints(h.x, h.y, 12, 8, '#bff6ff', 14); if (h.act) endAction(h);
+      PTY_stand(h, lead, heroSeat(h)); h.inv = Math.max(h.inv, 1); dropIn(h, 60); sfx('warp', { vol: .5 });
+    }
+  }
+  for (const h of ED.heroes) if (h.PTY_held > 0) h.PTY_held -= dt;
+  PTY_look();
+}
+game.hook('enter', name => { PTY.apart = 0; if (ED.heroes.length > 1 && (name === 'town' || name === 'level' || name === 'proving')) PTY_camera(); });   // (the engine drops the frame as a scene begins, before this; 19-heroes.js has ended a party elsewhere)
+
+/* ---------- on the floor and over their heads ---------- */
+BUS.on('draw', ({ r }) => {
+  const H = ED.heroes; if (H.length < 2 || UI_bare()) return;
+  for (const h of H) {
+    const c = seatColor(h); if (!r.visible(h.x, h.y, 0, 30, 30, 40)) { if (!UI.hideHud) r.marker(h.x, h.y, 14, { color: h.dead ? '#ff6a5a' : c, label: seatName(h), font: UI_tv() ? 'normal' : 'tiny' }); continue; }   // (off the screen: an arrow at its edge)
+    r.decal(() => { r.groundRing(h.x, h.y, 7.5, c, h.dead ? .5 : .95); r.groundRing(h.x, h.y, 6.7, c, h.dead ? .25 : .5); }, { emissive: .45 });
+    if (h.act && h.act.name === 'PTY_raise') { const f = h.act.f, u = clamp(h.act.t / TUNE.coopRaise, 0, 1); r.decal(() => { r.groundArc(f.x, f.y, 11, 14.5, -Math.PI / 2, -Math.PI / 2 + TAU * u, '#fff2c4', .95); r.groundRing(f.x, f.y, 15, seatColor(f), .8); }, { emissive: .7 }); }   // (how far it has come)
+  }
+  for (const d of ED.drops) if (d.rest && d.owner && H.includes(d.owner) && (d.kind !== 'item' || labelShown(d)) && r.visible(d.x, d.y, 0, 12, 12, 12)) r.decal(() => r.groundRing(d.x, d.y, 5, seatColor(d.owner), .85), { emissive: .4 });   // (whose it is)
+  if (UI.hideHud) return;
+  const twin = h => H.some(q => q !== h && q.character === h.character), own = HUD_heroes(r), quiet = UI.modal || talk.open;
+  r.overlay(g => {
+    for (const h of H) {
+      if (!r.visible(h.x, h.y, h.z || 0, 20, 20, 40)) continue;
+      const [x, y] = r.w(h.x, h.y, (h.z || 0) + (h.dead ? 10 : (h.head || 26) + 5)), f = UI_tf({ align: 'center', outline: '#0c0818' }); let top = Math.round(y) - (f.font ? 6 : 8) - UI_up(f);
+      if (h.dead) { UI_glyph(g, 'skull', Math.round(x) - 4, top - 2 - (game.reduceMotion ? 0 : Math.round(Math.sin(game.real * 3))), seatColor(h));
+        const by = H.find(q => q.act && q.act.name === 'PTY_raise' && q.act.f === h); if (by) { px.rect(g, Math.round(x) - 9, top + 8, 18, 4, '#0c0818'); px.rect(g, Math.round(x) - 8, top + 9, Math.round(16 * clamp(by.act.t / TUNE.coopRaise, 0, 1)), 2, '#fff2c4'); }   // (and over him, where a body or a pillar hides the ring)
+        top -= 4; }
+      else if (twin(h)) { E.font.text(g, seatName(h), x, top, seatColor(h), f); top -= f.font ? 2 : 1; }
+      const line = !quiet && !own.includes(h) && heroKeys(h) && promptOf(h); if (!line) continue;   // (a guest without a HUD of his own)
+      const s = promptText(line, heroKeys(h)), w = E.font.width(s); E.font.text(g, s, clamp(Math.round(x), w / 2 + 3, r.W - w / 2 - 3), Math.max(x - w / 2 < (UI.hudLeftW || 0) + 8 ? 23 + UI_up() * 2 : 3, top - UI_lh(10)), '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' });
+    }
+  });
+}, 'global');
+// the others on the minimap, each in his colour (mid: the hero in its middle, drawMinimap)
+BUS.on('minimap', ({ g, at, inside, mid }) => {
+  if (ED.heroes.length > 1) for (const h of ED.heroes) { const q = at(h.x, h.y); if (h !== mid && inside(q)) { px.rect(g, q[0] - 1, q[1] - 1, 3, 3, h.dead ? '#3a2030' : '#ffffff'); px.dot(g, q[0], q[1], seatColor(h)); } }
+}, 'global');
+
+/* ---------- the plates: every hero without a HUD of his own ---------- */
+/** the plates, one over another up the left edge from over player 1's life orb, in the HUD's frame (past a left hand's grid
+ *  of touch buttons) */
+function PTY_plates(r) {
+  const own = HUD_heroes(r), list = ED.heroes.filter(h => !own.includes(h)); PTY.plates.length = 0; if (!list.length) return;
+  r.overlay(g => {
+    UI.hudPass = true; const f = HUD_in(g, r);
+    try {
+      const F = UI.frame, x = TOUCH.el && F.actT > 0 && F.actL - F.l <= f.W / 2 ? F.actR - F.l + 4 : 4, hh = PTY_plateH(); let y = f.H - 48 - hh - 4;
+      for (const h of list) {   // (a hero standing behind one shows through it)
+        const over = ED.heroes.some(q => { const [a, b] = f.w(q.x, q.y, (q.z || 0) + 14); return a > x - 8 && a < x + PTY_plateW + 8 && b > y - 14 && b < y + hh + 16; });
+        px.blend(g, over ? .4 : 1, 'normal', () => PTY_plate(g, x, y, hh, h)); PTY.plates.push({ h, x: x + F.l, y: y + F.t, hh, over }); y -= hh + 4;
+      }
+    } finally { HUD_out(g); UI.hudPass = false; }
+  });
+}
+/** a plate's width and height (game pixels): its rows are the normal font's on a TV */
+const PTY_plateW = 106;
+const PTY_plateH = () => (UI_tv() ? 29 : 26) + UI_up(UI_tf());
+/** where the highest plate begins in the HUD's frame f (its foot, with none): what stands at the left over them keeps clear */
+function PTY_platesTop(f) { const n = ED.heroes.length - 1; return n > 0 ? f.H - 48 - n * (PTY_plateH() + 4) : f.H; }
+/** where a line w wide over the skill bar is centred: the bar's middle, or right of the plates where it would run into them
+ *  (c: HUD_of's). Alone, or in a half, the bar's middle */
+function PTY_clearOf(c, w) {
+  if (c.half || ED.heroes.length < 2 || c.over > c.H - 52) return c.mid;   // (in the pixel font's HUD it stands under them)
+  return Math.max(c.mid, Math.min(PTY_plateW + 8 + w / 2, c.W - 3 - w / 2));
+}
+/** h's plate at (x, y), hh tall: his stripe, name and level, his six skills with their cooldowns (fallen: a skull and the
+ *  word), life and ember, his potions, a mark while points wait, his pages or his brood, and his buffs beside it */
+function PTY_plate(g, x, y, hh, h) {
+  const c = seatColor(h), f = UI_tf({ outline: false }), up = UI_up(f), name = seatName(h), lv = CAPS(TX('hud.lv', { level: NUM(h.level) })), tv = !f.font;
+  const col = Math.max(E.font.width(name) + 5, E.font.width(lv, f)) + 5, w = Math.max(PTY_plateW, col + 78), ix = x + col + 4, by = y + hh - 9, down = h.dead || !h.alive;
+  px.blend(g, .82, 'normal', () => px.rect(g, x, y, w, hh, '#0c0818')); px.rect(g, x, y, 2, hh, c); px.rect(g, x + 2, y, w - 2, 1, '#3a3050');
+  E.font.text(g, name, x + 5, y + (tv ? 2 : 3), c, { outline: false });
+  const [sk, pa] = HUD_points(h); if (sk + pa > 0) E.font.text(g, '+', x + 5 + E.font.width(name) + 2, y + (tv ? 2 : 3), Math.floor(game.real * 2) % 2 ? GOLD : '#e0a040', { outline: false });   // (points wait)
+  E.font.text(g, lv, x + 5, y + 11, '#c8b0ff', f);
+  if (down) { UI_glyph(g, 'skull', ix, y + 4, '#ff8a7a'); E.font.text(g, CAPS(TX('party.down')), ix + 12, y + (tv ? 4 : 5), '#ff8a7a', f); }
+  else for (let i = 0; i < 6; i++) {
+    const id = h.slots[i], S = id && REG.skills[id], sx = ix + i * 12, sy = y + 3; px.rect(g, sx, sy, 11, 11, '#1c1830'); if (!S) continue;
+    drawSkillIcon(g, id, sx, sy, .67); const cd = h.cds[id], full = S.cd ? skillCd(h, S) : 0;
+    if (cd > 0 && full) px.blend(g, .7, 'normal', () => px.rect(g, sx, sy, 11, Math.max(1, Math.round(11 * Math.min(1, cd / full))), '#05040a')); else if (h.ember < skillCost(h, S)) px.blend(g, .5, 'normal', () => px.rect(g, sx, sy, 11, 11, '#101848'));
+  }
+  const bar = (yy, t, u, a, b) => { px.rect(g, x + 5, yy, w - 44, t, '#2a1420'); const q = Math.round((w - 44) * clamp(u, 0, 1)); if (q > 0) { px.rect(g, x + 5, yy, q, t, a); px.rect(g, x + 5, yy, q, 1, b); } };
+  bar(by, 4, down ? 0 : h.hp / h.maxHp, h.st.poison ? '#6ac03a' : '#d8303a', h.st.poison ? '#a8e070' : '#ff8a8a'); bar(by + 5, 2, down ? 0 : h.ember / h.maxEmber, '#e07a2a', '#ffb070');
+  for (let i = 0; i < Math.min(6, h.maxPotions); i++) px.rect(g, x + w - 36 + i * 4, by + 1, 3, 3, i < h.potions ? '#e03a4a' : '#3a2838');
+  const own = h.character === 'codex' ? [h.manuscript || 0, CX.gold] : h.character === 'dan' ? [h.brood || 0, DAN_COL.glow] : null;   // (the Codex's pages, Dan's brood: a count)
+  if (own) E.font.text(g, NUM(own[0]), x + w - 3, by - (tv ? 1 : 0) - up, own[0] ? own[1] : '#5a5068', Object.assign({ align: 'right' }, f));
+  hot(x, y, w, hh, { tip: () => [{ t: name + '  •  ' + characterOf(h).name, c }, { t: TX('hud.level', { level: NUM(h.level) }), c: '#c8b0ff' }, { t: TX('hud.life', { now: fmt(Math.ceil(h.hp)), max: fmt(h.maxHp) }), c: '#ff8a8a' }, { t: TX('hud.ember', { now: NUM(Math.floor(h.ember)), max: NUM(h.maxEmber) }), c: '#ffb070' }] });
+  let bx = x + w + 2; for (const b of h.buffs.slice(0, 4)) { drawTimedIcon(g, bx, y, b.color || '#8affc8', '#141020', b, b.n, () => buffPaint(g, b, bx, y)); bx += 16; }
+}
+
+/* =============================================================================
  * SCENES: title, Emberhold (town), a depth (level), the Proving Grounds (the stress test's endless horde)
  * The world step and the world draw are shared: every scene with a hero runs worldStep / worldDraw.
  * Its words are lines (90-scenes.lines.json: title.* on the title, scene.* in play; DESIGN.md, Words).
@@ -53294,13 +53684,13 @@ function drawPortal(pt, r, home) {
 
 /* ---------- the shared world step ---------- */
 function worldStep(dt, o = {}) {
-  const h = ED.hero, L0 = ED.L, H = ED.heroes;   // (h: player 1's, whom the camera follows; H: every hero, each in turn, in seat order)
+  const h = ED.hero, L0 = ED.L, H = ED.heroes;   // (h: player 1's, whom the camera follows alone; H: every hero, each in turn, in seat order)
   tuneStep(); devBeforeWorld();
   ED.t += dt; L0.t = (L0.t || 0) + dt; slowMoStep(); PTY.step++;
   UI.prompt = null; UI.promptVerb = null; UI.promptFn = null;   // (each source sets all three: the line, the touch Use button's word, what interact does)
   for (let k = 1; k < H.length; k++) H[k].prompt = null;   // (a seat's own prompt: heroPrompt)
   for (const q of H) floorEffects(q, dt); for (const m of ED.foes) if (m.alive && m.spawnT <= 0) floorEffects(m, dt);
-  for (const q of H) updateHero(q, dt, o);
+  PTY_mark(); for (const q of H) updateHero(q, dt, o);   // (PTY_mark, PTY_leash below: a party keeps to one screen, 86-party.js; alone both do nothing)
   if (!DEV.freezeFoes) updateFoes(dt); else GRID.build(ED.foes);
   updateCorpses(dt); updateFx(dt); updateThings(L0, dt); updateDrops(dt);
   for (let i = ED.allies.length - 1; i >= 0; i--) { const a = ED.allies[i]; if (a.update && a.update(dt) === false) ED.allies.splice(i, 1); }
@@ -53308,6 +53698,7 @@ function worldStep(dt, o = {}) {
   for (const b of L0.torches) b.t += dt;
   if (L0.theme && L0.theme.ambience) L0.theme.ambience(L0, dt);
   BUS.emit('step', { dt, L: L0 });
+  PTY_leash(dt);
   for (const q of H) if (!promptOf(q) && !o.gallery) pickupPrompt(q);   // (an execution's prompt, set in 'step', comes first)
   for (const q of H) reveal(L0, q, Math.round(9 * TUNE.reveal));
   PTY_flow(L0);   // the level's paths lead to the heroes (cached per cell: 19-heroes.js)
@@ -53327,7 +53718,7 @@ function pickName(s) {
 function pickupPrompt(h) {
   if (!h || !h.alive || h.dead || h.bot) return;
   let best = null, bd = Math.max(22, pickupR(h) * 2);
-  for (const d of ED.drops) { if (d.kind !== 'item' || !d.rest || (labelShown(d, heroKeys(h)) && !d.noAuto)) continue; const dd = Math.hypot(d.x - h.x, d.y - h.y); if (dd < bd) { bd = dd; best = d; } }
+  for (const d of ED.drops) { if (d.kind !== 'item' || !d.rest || !dropFor(d, h) || (labelShown(d, heroKeys(h)) && !d.noAuto)) continue; const dd = Math.hypot(d.x - h.x, d.y - h.y); if (dd < bd) { bd = dd; best = d; } }
   if (!best) return;
   heroPrompt(h, '{key:interact} ' + TX('scene.use.pick_up', { item: pickName(best.item.name) }), TX('scene.verb.pick_up'), () => LOT_pickup(best, h));
 }
@@ -53544,11 +53935,11 @@ const townScene = {
     L0.mechs = []; enterWorld(L0);
     const h = ED.hero; ED.heroes.forEach(reviveIfDead);   // (every hero up again; player 1 is placed, the seats round him)
     const at = o.arrive === 'portal' && L0.portalSpot ? { x: L0.portalSpot.x, y: L0.portalSpot.y + 22 } : L0.start;   // step off the portal, not onto it
-    h.x = at.x; h.y = at.y; h.vx = h.vy = 0; h.act = null; h.potions = h.maxPotions; h.hp = h.maxHp;
+    h.x = at.x; h.y = at.y; h.vx = h.vy = 0; h.act = null; for (const q of ED.heroes) { q.potions = q.maxPotions; q.hp = q.maxHp; }
     if (at.facing !== undefined) h.facing = h.aim = at.facing;   // (a house's door: facing in, and out again)
-    PTY_place(h);
+    const from = o.arrive === 'intro' ? 180 : o.arrive === 'waystone' ? 90 : 0; PTY_place(h, from);   // (from: the height he drops in from, and the seats after him)
     if (ED.savedLevel && L0.waystone) L0.portal = Object.assign({}, L0.portalSpot || { x: L0.waystone.x + 30, y: L0.waystone.y + 10 }, { t: 0 });   // (the portal home waits in Emberhold, not in a house)
-    if (o.arrive === 'intro' || o.arrive === 'waystone') dropIn(h, o.arrive === 'intro' ? 180 : 90);
+    if (from) dropIn(h, from);
     if (o.arrive === 'portal') { h.facing = h.aim = Math.PI / 2; h.inv = 1; P.ring(at.x, at.y - 22, 3, 22, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); P.glints(h.x, h.y, 12, 10, '#bff6ff', 16); }   // he steps out of the portal
     game.cam.snap = true; playSong(L0.music || 'town'); if (L0.mix) L0.mix(); saveGame();   // (mix: the town's song as heard here, muffled in a house)
     if (o.arrive === 'intro') { showCard(TX('scene.intro.title'), CAPS(TX('scene.intro.sub')), null, 4); game.after(4.5, () => { notify(CAPS(TX('scene.intro.waystone')), '#bff6ff', 5); notify(CAPS(TX('scene.intro.quarter')), '#ffd27a', 5); }); }
@@ -53577,7 +53968,10 @@ const townScene = {
     else if (T.use && (T.t += dt) > .35) { T.use.hold(); T.use = null; }
     else if (use && use.hold && inp.lastDevice === 'gamepad' && inp.pressed('interact')) { inp.consume('interact'); T.use = use; T.t = 0; }
     else if (!T.use) promptUse(h);
-    if (L0.portal && ED.savedLevel && Math.hypot(L0.portal.x - h.x, L0.portal.y - h.y) < 10) returnThroughPortal();
+    for (let k = 1; k < ED.heroes.length && !UI.modal; k++) {   // (another player's use: the shops, the waystone and the place's own things; the chats are player 1's)
+      const q = ED.heroes[k], u = heroKeys(q) && townUse(L0, q); if (u) { heroPrompt(q, u.label, u.verb, u.fn); promptUse(q); }
+    }
+    if (L0.portal && ED.savedLevel && nearHero(L0.portal.x, L0.portal.y, 10)) returnThroughPortal();   // (any hero walking in takes the party)
   },
   draw(r) { worldDraw(r); }   // (worldDraw draws the talk: under a modal panel, else over the panels)
 };
@@ -53590,12 +53984,12 @@ const TOWN_HOLD = { use: null, t: 0 };
  *  any other service is a visit */
 const TOWN_VERB = { vendor: 'scene.use.trade', smith: 'scene.use.craft', mystic: 'scene.use.consult', waystone: 'scene.use.travel' }, TOWN_WORD = { vendor: 'scene.verb.trade', smith: 'scene.verb.craft', mystic: 'scene.verb.consult', waystone: 'scene.verb.travel' };
 function townUse(L0, h) {
-  if (L0.waystone && Math.hypot(L0.waystone.x - h.x, L0.waystone.y - h.y) < 22) return { label: '{key:interact} ' + TX('scene.use.waystone'), verb: TX('scene.verb.travel'), fn: () => { UI.open('waystone'); UI.keyNav = true; } };   // opened by key: Enter picks the highlighted depth
-  let best = null, bd = 1e9;
+  if (L0.waystone && Math.hypot(L0.waystone.x - h.x, L0.waystone.y - h.y) < 22) return { label: '{key:interact} ' + TX('scene.use.waystone'), verb: TX('scene.verb.travel'), fn: () => { UI_openFor(h, 'waystone'); UI.keyNav = true; } };   // opened by key: Enter picks the highlighted depth
+  let best = null, bd = 1e9; const guest = heroSeat(h) > 0;   // (a talk is player 1's: another player's use passes the townsfolk who only talk)
   for (const n of L0.npcs) {
-    const d = Math.hypot(n.x - h.x, n.y - h.y), svc = n.S.service && UI.panels[n.S.service] ? n.S.service : null; if (d >= (n.S.talkR || 26) || d >= bd) continue;
+    const d = Math.hypot(n.x - h.x, n.y - h.y), svc = n.S.service && UI.panels[n.S.service] ? n.S.service : null; if (d >= (n.S.talkR || 26) || d >= bd || (guest && !svc)) continue;
     // a shopkeeper's E opens the shop; a chat is a click on them (the mouse), or a hold of the button (a controller)
-    bd = d; best = svc ? { label: '{key:interact} ' + TXS([TOWN_VERB[svc] || 'scene.use.visit', { name: n.S.name }], 'scene.use.chat.mouse', 'scene.use.chat.pad'), verb: TX(TOWN_WORD[svc] || 'scene.verb.visit'), fn: () => serveNPC(n, h), hold: () => talkTo(n) } : { label: '{key:interact} ' + TX('scene.use.talk_to', { name: n.S.name }), verb: TX('scene.verb.talk'), fn: () => talkTo(n) };
+    bd = d; best = svc ? { label: '{key:interact} ' + TXS(...[[TOWN_VERB[svc] || 'scene.use.visit', { name: n.S.name }]].concat(guest ? [] : ['scene.use.chat.mouse', 'scene.use.chat.pad'])), verb: TX(TOWN_WORD[svc] || 'scene.verb.visit'), fn: () => serveNPC(n, h), hold: () => talkTo(n) } : { label: '{key:interact} ' + TX('scene.use.talk_to', { name: n.S.name }), verb: TX('scene.verb.talk'), fn: () => talkTo(n) };
   }
   for (const u of L0.uses || []) { const d = Math.hypot(u.x - h.x, u.y - h.y); if (d < u.r && d < bd) { bd = d; best = { label: u.label, verb: u.verb || TX('scene.verb.use'), fn: () => u.use(h) }; } }
   return best;
@@ -53642,10 +54036,11 @@ function townLife(dt) {
   const n = talk.open && L0.npcs.find(q => q.talking);
   if (n) h.facing = E.approachAng(h.facing, angTo(h, n), dt * 8);   // the hero turns to whoever he talks to
   h.rig.update(dt, { x: h.x, y: h.y, facing: h.facing, pose: UI.modal ? null : 'hips' });
+  for (const q of ED.heroes) if (q !== h) q.rig.update(dt, { x: q.x, y: q.y, facing: q.facing });   // (his friends stand by)
   if (n) {   // frame the two of them above the dialog box: look at their midpoint, slid toward the camera by ~34 px
     const v = game.view, fl = Math.hypot(v.fx || 0, v.fy === undefined ? 1 : v.fy) || 1, fx = (v.fx || 0) / fl, fy = (v.fy === undefined ? 1 : v.fy) / fl, mx = (h.x + n.x) / 2, my = (h.y + n.y) / 2;
     const a = v.p(mx, my, 0), b = v.p(mx + fx * 10, my + fy * 10, 0), s = (b[1] - a[1]) / 10, k = Math.abs(s) > .05 ? clamp(34 / s, -80, 80) : 0;
-    game.focus(mx + fx * k, my + fy * k, 8);
+    game.focus(mx + fx * k, my + fy * k, 8); PTY_lookAt(mx + fx * k, my + fy * k, 8);
   }
 }
 function reviveIfDead(h) { if (h.dead || !h.alive) reviveHero(h); }
@@ -53671,7 +54066,7 @@ const levelScene = {
     if (o.resume) {   // back through the portal: the level exactly as it was
       const S = o.resume; ED.savedLevel = null;
       enterWorld(S.L); ED.depth = S.L.depth; ED.foes.push(...S.foes); ED.drops.push(...S.drops); ED.boss = S.boss;
-      h.x = S.L.portal.x; h.y = S.L.portal.y + 8; h.inv = 1; P.ring(S.L.portal.x, S.L.portal.y, 3, 20, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); S.L.portal = null; PTY_place(h);
+      h.x = S.L.portal.x; h.y = S.L.portal.y + 8; h.inv = 1; P.ring(S.L.portal.x, S.L.portal.y, 3, 20, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); S.L.portal = null; PTY_place(h); for (const q of ED.heroes) if (q !== h) q.inv = 1;
       for (const id of S.L.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(S.L); }
       playSong(S.L.theme.music || 'deep'); game.cam.snap = true; return;
     }
@@ -53680,13 +54075,13 @@ const levelScene = {
     const rec = recipe(depth, visit), L0 = buildLevel(rec);
     enterWorld(L0); populate(L0);
     for (const id of L0.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(L0); }
-    h.x = L0.start.x; h.y = L0.start.y; h.vx = h.vy = 0; h.act = null; h.facing = h.aim = Math.PI / 4; PTY_place(h);
+    h.x = L0.start.x; h.y = L0.start.y; h.vx = h.vy = 0; h.act = null; h.facing = h.aim = Math.PI / 4; PTY_place(h, o.round ? 0 : 150);
     if (!o.round) dropIn(h);   // (a 52in1 round's first depth: he stands on the rune circle for the 3-2-1)
     const M = rec.newMech && REG.mechanics[rec.newMech];
     const first = M && !(h.seenMech || []).includes(M.id + (depth > PLANNED ? ':' + rec.mechs.join('+') : ''));
     const C = levelCardInfo(L0); showCard(C.title, C.sub, C.mech, first ? 6 : 4);   // (a combination card lists each element's rule and how they combine)
     if (M) { h.seenMech = h.seenMech || []; h.seenMech.push(M.id + (depth > PLANNED ? ':' + rec.mechs.join('+') : '')); }
-    if (depth > h.maxDepth) h.maxDepth = depth;
+    for (const q of ED.heroes) if (depth > q.maxDepth) q.maxDepth = depth;
     playSong(L0.theme.music || 'deep'); game.cam.snap = true; saveGame();
     BUS.emit('levelStart', { L: L0 });
   },
@@ -53694,22 +54089,29 @@ const levelScene = {
   update(dt) {
     if (talkStep(dt)) return;
     if (updateUI(dt)) return;
-    const L0 = ED.L, h = ED.hero;   // (player 1's: the stairs, the portal home, the boss's waking and the death panel until Part H-1b)
+    const L0 = ED.L;
     worldStep(dt); for (const q of ED.heroes) promptUse(q);
-    if (h.dead) { if (deathPanelDue(h) && !UI.isOpen('death')) UI.open('death'); return; }
+    const fell = PTY_down(); if (fell) { if (deathPanelDue(fell) && !UI.isOpen('death')) UI.open('death'); return; }   // (nobody stands: the last to fall)
     for (const q of ED.heroes) { const K = heroKeys(q); if (K && K.pressed('portal')) openTownPortal(q); }   // (each player's own portal key)
     if ((L0.saveT = (L0.saveT || 0) + dt) > 30) { L0.saveT = 0; saveGame(); }   // autosave: a closed tab loses half a minute at most
     // wake the boss when the hero reaches its arena; open the exit when it falls
     const B = ED.boss;
-    if (B && B.dormant && Math.hypot(B.x - h.x, B.y - h.y) < 130) wakeBoss(B);
+    if (B && B.dormant && nearHero(B.x, B.y, 130)) wakeBoss(B);
     if (L0.exit && !L0.exit.open && (!B || !B.alive)) { L0.exit.open = true; notify(CAPS(TX('scene.waystone_wakes')), '#6fd6cc', 3); sfx('chime'); }
-    // the exit: stand on it for a moment and it takes you down
-    if (L0.exit && L0.exit.open && Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) < 12 && h.alive) {
-      L0.exitT = (L0.exitT || 0) + dt; UI.prompt = CAPS(TX('scene.descending')); UI.promptVerb = UI.promptFn = null;
-      if (L0.exitT > .7 && !L0.leaving) { L0.leaving = true; sfx('portal'); levelCleared(h, L0); startAction(h, { name: 'ascend', cancel: false, moveK: 0, rig: { pose: 'cheer' }, update(dt2) { this.t += dt2; P.glints(h.x, h.y, 10 + this.t * 30, 1, '#bff6ff', 14); return this.t < .8; } }); game.after(.7, () => descend(ED.depth + 1)); }
-    } else if (L0.exit) L0.exitT = 0;
-    // the town portal: walk in to go home (the level is kept until you come back or go down elsewhere)
-    if (L0.portal && L0.portal.t > .6 && Math.hypot(L0.portal.x - h.x, L0.portal.y - h.y) < 9) {
+    // the exit: stand on it for a moment and it takes you down. With several heroes it waits for every one who stands (a
+    // fallen one comes along), and says whom it waits for
+    const S = standing(), on = L0.exit && L0.exit.open ? S.filter(q => Math.hypot(L0.exit.x - q.x, L0.exit.y - q.y) < 12) : [];
+    if (on.length && on.length === S.length) {
+      L0.exitT = (L0.exitT || 0) + dt; for (const q of on) heroPrompt(q, CAPS(TX('scene.descending')), null, null);
+      if (L0.exitT > .7 && !L0.leaving) {
+        L0.leaving = true; sfx('portal'); levelCleared(on[0], L0);
+        for (const h of on) startAction(h, { name: 'ascend', cancel: false, moveK: 0, rig: { pose: 'cheer' }, update(dt2) { this.t += dt2; P.glints(h.x, h.y, 10 + this.t * 30, 1, '#bff6ff', 14); return this.t < .8; } });
+        game.after(.7, () => descend(ED.depth + 1));
+      }
+    } else if (L0.exit) { L0.exitT = 0; if (on.length && !L0.leaving) PTY_waiting(on, S); }
+    // the town portal: walk in to go home (the level is kept until you come back or go down elsewhere); any hero walking in
+    // takes the party
+    if (L0.portal && L0.portal.t > .6 && nearHero(L0.portal.x, L0.portal.y, 9)) {
       ED.savedLevel = { L: L0, foes: ED.foes.slice(), drops: ED.drops.slice(), boss: ED.boss };
       sfx('portal'); goTown({ arrive: 'portal' });
     }
@@ -53721,7 +54123,7 @@ const levelScene = {
 const clockTime = v => NUM(Math.floor(v / 60)) + ':' + E.lang.num(Math.floor(v % 60), { minimumIntegerDigits: 2, useGrouping: false });
 /** a depth is done: record the time (best times per depth for speedrunners) and say how it went */
 function levelCleared(h, L0) {
-  const tm = L0.t || 0; h.best = h.best || {}; const pb = !ED.round && (!h.best[L0.depth] || tm < h.best[L0.depth]);   // (a 52in1 round's hero is new: its depths' bests would say nothing)
+  const tm = L0.t || 0; h.best = h.best || {}; const pb = !ED.round && ED.heroes.length < 2 && (!h.best[L0.depth] || tm < h.best[L0.depth]);   // (a 52in1 round's hero is new: its depths' bests would say nothing; a party's time is no one hero's)
   if (pb && !ED.demo) h.best[L0.depth] = +tm.toFixed(2);
   notify(CAPS(TX('scene.cleared', { depth: NUM(L0.depth), time: clockTime(tm) }) + (pb ? '  ' + TX('scene.cleared.best') : '') + '  •  ' + TX('scene.cleared.kills', { count: ED.stats.kills })), pb ? '#8fe3ff' : '#c8c0d8', 4);
   BUS.emit('levelClear', { L: L0, h, t: tm });
@@ -53747,15 +54149,14 @@ const provingScene = {
     for (let ty = 4; ty < hh - 3; ty += 6) for (let tx = 4; tx < w - 3; tx += 7) { if (Math.hypot(tx - w / 2, ty - hh / 2) < 5 || R() < .5 || cells[ty * w + tx]) continue; L0.torches.push({ x: (tx + .5) * T16, y: (ty + .5) * T16, t: R() * 9, kind: 'brazier', color: '#ff9a4a', r: 4.5, solid: true }); }
     L0.start = { x: w * 8, y: hh * 8 + 40 };
     enterWorld(L0);
-    const h = ED.hero; ED.heroes.forEach(reviveIfDead); h.x = L0.start.x; h.y = L0.start.y; h.act = null; PTY_place(h); dropIn(h, 100);
+    const h = ED.hero; ED.heroes.forEach(reviveIfDead); h.x = L0.start.x; h.y = L0.start.y; h.act = null; PTY_place(h, 100); dropIn(h, 100);
     PROVE.wave = 0; PROVE.next = 2; playSong('deep2');
     showCard(rec.name, CAPS(TX('scene.proving.sub')), { name: TX('scene.proving.card'), tip: TX('scene.proving.tip'), color: '#ff9a3a' }, 5);
   },
   update(dt) {
     if (updateUI(dt)) return;
-    const h = ED.hero;   // (player 1's: the death panel until Part H-1b)
     worldStep(dt); for (const q of ED.heroes) promptUse(q);
-    if (h.dead) { if (deathPanelDue(h) && !UI.isOpen('death')) UI.open('death'); return; }
+    const fell = PTY_down(); if (fell) { if (deathPanelDue(fell) && !UI.isOpen('death')) UI.open('death'); return; }   // (nobody stands: the last to fall)
     if (!ED.foes.length && (PROVE.next -= dt) <= 0) {
       PROVE.wave++; PROVE.next = 2.5; const w = PROVE.wave, n = Math.round((12 + w * 10) * DIFF.density), boss = w % 10 === 0;
       // the horde grows and widens: the stress test's five, then one more kind of monster each wave (the whole bestiary by
@@ -55396,11 +55797,11 @@ function botThink(h, dt) {
     I.worldMove = [Math.cos(a), Math.sin(a)]; I.press('dodge'); I.aimAt = [h.x + Math.cos(a) * 30, h.y + Math.sin(a) * 30]; dodge = true;
   }
   if (dodge) return;
-  // the target: the nearest foe by PATH (the level's flow field leads to player 1's hero, so its distances are his; a seat's
-  // bot keeps a field of its own toward itself, B.me: the level's leads to whichever hero is nearest); a foe across a
+  // the target: the nearest foe by PATH (alone the level's flow field leads to him, so its distances are his; in a party it
+  // leads to whichever hero is nearest, so each bot keeps a field of its own toward itself, B.me); a foe across a
   // chasm or inside a wall only counts within a sword's reach; foes we could not hurt for a while are ignored for a bit
   let F = L0.flow; const MW = L0.map.w, MH = L0.map.h;
-  if (F && heroSeat(h)) { if (!B.me || B.me.map !== L0.map) B.me = new E.FlowField(L0.map); B.me.update(h.x, h.y); F = B.me; }
+  if (F && ED.heroes.length > 1) { if (!B.me || B.me.map !== L0.map) B.me = new E.FlowField(L0.map); B.me.update(h.x, h.y); F = B.me; }
   const pathD = m => { if (!F || !F.d) return null; const cx = Math.floor(m.x / T16), cy = Math.floor(m.y / T16); return cx < 0 || cy < 0 || cx >= MW || cy >= MH ? 1e9 : F.d[cy * MW + cx]; };
   let foe = null, fp = 1e9, alive = 0;
   for (const m of ED.foes) {
@@ -55413,13 +55814,23 @@ function botThink(h, dt) {
   if (foe !== B.tgt) { B.tgt = foe; B.tgtT = 0; B.stuckSum = 0; } else B.tgtT += dt;
   if (foe && B.tgtT > 9 && B.t - B.lastHit > 7) { B.ignore.set(foe, B.t + 25); B.tgt = null; }   // chased it for 9 s without landing a blow: something is in the way
   const fd = foe ? Math.hypot(foe.x - h.x, foe.y - h.y) : 1e9;
+  // a fallen friend, and no foe within 70 to walk to: to his side, and hold interact until he is up (86-party.js)
+  const down = fp > 70 ? PTY_fallen(h, 1e9) : null, friend = down && !((B.ignore.get(down) || 0) > B.t) ? down : null;
   // done here? once most of the depth is down (or it has taken long enough), the waystone; only what blocks the way is fought
   const exitOpen = L0.exit && L0.exit.open, leave = exitOpen && (B.leave || alive <= B.total * .4 || (L0.t || 0) > 150 || !foe);   // (B.leave: a scene sends him straight there, 91-attract.js)
-  const near = foe && fp < (leave ? 50 : 170);
+  // in a party held to one screen (86-party.js): a friend held at its edge a second has a way to go that leads off from
+  // here, so to his side, then on together; where both are held the later seat gives way
+  if (ED.heroes.length > 1) { const q = ED.heroes.find(q => q !== h && q.alive && !q.dead && q.PTY_held > 1 && !(h.PTY_held > 1 && heroSeat(h) < heroSeat(q))); if (q) { B.come = q; B.comeT = 6; } }
+  if (B.come && ((B.comeT -= dt) <= 0 || B.come.dead || !ED.heroes.includes(B.come) || Math.hypot(B.come.x - h.x, B.come.y - h.y) < 40)) B.come = null;
+  const near = !friend && foe && fp < (leave || B.come ? 50 : 170);
   let goal = null, obj = null;
-  if (near) { goal = [foe.x, foe.y]; obj = foe; }
+  if (friend) {
+    goal = [friend.x, friend.y]; obj = friend;
+    if (Math.hypot(friend.x - h.x, friend.y - h.y) < PTY_REACH - 4) { I._d.interact = true; I.aimAt = goal; B.gT = 0; B.stuck = 0; B.lx = h.x; B.ly = h.y; return; }
+  } else if (near) { goal = [foe.x, foe.y]; obj = foe; }
+  else if (B.come) { goal = [B.come.x, B.come.y]; obj = B.come; }
   else if (!leave) {   // loot on safe ground nearby (an item on lava or in a wall is not worth a life, or an afternoon)
-    const d0 = ED.drops.filter(d => d.kind === 'item' && d.rest && labelShown(d, heroKeys(h)) && !((B.ignore.get(d) || 0) > B.t) && botWalkable(L0, d.x, d.y)).sort((a, b) => dist2(a, h) - dist2(b, h))[0];
+    const d0 = ED.drops.filter(d => d.kind === 'item' && d.rest && dropFor(d, h) && labelShown(d, heroKeys(h)) && !((B.ignore.get(d) || 0) > B.t) && botWalkable(L0, d.x, d.y)).sort((a, b) => dist2(a, h) - dist2(b, h))[0];
     if (d0 && Math.hypot(d0.x - h.x, d0.y - h.y) < 120 && h.bag.length < BAG_MAX) { goal = [d0.x, d0.y]; obj = d0; }
   }
   if (!goal) { goal = leave ? [L0.exit.x, L0.exit.y] : foe ? [foe.x, foe.y] : L0.exit ? [L0.exit.x, L0.exit.y] : [L0.start.x, L0.start.y]; obj = leave || !foe ? 'exit' : foe; }
@@ -55568,7 +55979,7 @@ BUS.on('bossWake', () => { TIP_hold = game.real + 4.2; });
 BUS.on('bossDown', () => { TIP_hold = Math.max(TIP_hold, game.real + 3); });   // the kill, the column and the chest read first
 BUS.on('kill', e => { if (e.tgt && e.tgt.boss && !e.tgt._tipFellAt) e.tgt._tipFellAt = game.real; });   // (the hold above counts from the fall itself)
 BUS.on('levelStart', e => {
-  if (e.L.depth === 1) game.after(6.5, () => tip('roll', CAPS(TXS('tip.roll.dodge', 'tip.roll.time'))));
+  if (e.L.depth === 1) game.after(6.5, () => tip('roll', CAPS(TXS(...['tip.roll.dodge', 'tip.roll.time'].slice(0, ED.heroes.length > 1 ? 1 : 2)))));   // (in a party a perfect dodge slows nobody: PTY_quiet)
   if (e.L.depth === 1) game.after(14, () => tip('exit', CAPS(TXS('tip.exit.waystone', 'tip.exit.portal'))));
   if (e.L.depth === 2 && OPT.labels > 0) game.after(20, () => tip('filter', CAPS(TXS('tip.filter.hidden', 'tip.filter.hold', 'tip.filter.touch', 'tip.filter.settings')), '#d8d0c0'));
 });
@@ -55576,7 +55987,7 @@ BUS.on('hurt', e => { const h = ED.hero; if (heroSeat(e.tgt)) return; if (h && h
 BUS.on('heroLevel', e => { if (!heroSeat(e && e.h)) tip('points', CAPS(TXS('tip.points.spend', 'tip.points.pad', 'tip.points.touch')), '#ffe070', 6); });   // (tips are player 1's: a seat's level, dodge or blow teaches him nothing)
 // the loot tips (the bag, a first legendary) live with the loot, in 41-loot.js
 BUS.on('spawn', e => { if (e.m.elite === 2 && ED.mode === 'level') game.after(1, () => tip('elite', CAPS(TX('tip.elite')), '#ffd36a')); });
-BUS.on('perfectDodge', e => { if (!heroSeat(e && e.h)) tip('perfect', CAPS(TX('tip.perfect')), '#8fe3ff'); });
+BUS.on('perfectDodge', e => { if (!heroSeat(e && e.h) && ED.heroes.length < 2) tip('perfect', CAPS(TX('tip.perfect')), '#8fe3ff'); });
 
 /* =============================================================================
  * PERFORMANCE GOVERNOR: keeps the game fluid on slower machines. When the frame rate stays low it drops the
@@ -56542,7 +56953,10 @@ window.__ed = { TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR, CH
   // several heroes in one world (19-heroes.js; tools/ed-party-sim.mjs): bot seats for the tests, the helpers they check
   party: { PTY, AI, blast, add: o => PTY_botSeat(o), remove: k => PTY_unseat(ED.heroes[k]), kill: k => { const h = ED.heroes[k]; if (h && h.alive) killUnit(h, { src: null, amount: h.hp, el: 'phys', tags: ['test'] }); return !!h; },
     go: depth => descend(depth), end: () => PTY_end(), list: () => ED.heroes.map((h, k) => ({ seat: k, character: h.character, bot: !!h.bot, alive: !!h.alive, dead: !!h.dead, hp: Math.round(h.hp), maxHp: Math.round(h.maxHp), level: h.level, x: Math.round(h.x), y: Math.round(h.y), kills: h.kills || 0, gold: h.gold, bag: h.bag.length })),
-    target: m => AI.target(m), mark: m => AI.mark(m), standing, nearestHero, heroInput, heroKeys, isHero, heroOf, promptOf, UI_hero, UI_in, stats: PTY.stats } };
+    target: m => AI.target(m), mark: m => AI.mark(m), standing, nearestHero, heroInput, heroKeys, isHero, heroOf, promptOf, UI_hero, UI_in, stats: PTY.stats,
+    // the party's rules (86-party.js): raise seat k (by the first who stands), what its HUD and camera work out
+    raise: k => PTY_raise(ED.heroes[k], standing()[0]), down: PTY_down, box: () => PTY_box(standing().map(h => [h.x, h.y])), room: PTY_room, huds: () => HUD_heroes(game.r).length, plates: () => PTY.plates.map(p => ({ x: p.x, y: p.y, color: seatColor(p.h), faded: p.over })), seatName, seatColor, makeInput: makeBotInput, dropFor,
+    chest: (x, y) => BOS_chestDrop(x, y, {}), leave: retry => RUN_leave(retry) } };
 /* the attract mode's clips (attr-10s-v3: a filming tool calls them one at a time): every scene with a clip, in the
    registry's order (91-reel.js), and play(name), which starts one from its first frame whatever is on screen and resolves
    when it ends (91-attract.js attractPlay). The page's source names window.attract, as the tool looks for */
