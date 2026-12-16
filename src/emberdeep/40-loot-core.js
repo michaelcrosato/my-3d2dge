@@ -589,7 +589,7 @@ function dropLoot(kind, x, y, o = {}, own = null) {
 /** what a dead monster leaves: gold, potions, items (champions, rares and bosses much more) */
 BUS.on('kill', e => {
   const m = e.tgt; if (m.team !== 'foe' || m.noLoot) return;
-  for (const h of lootHeroes()) LOOT_roll(m, h);   // (a roll for each hero, with his own magic and gold find)
+  if (PTY.vs) VS_loot(m); else for (const h of lootHeroes()) LOOT_roll(m, h);   // (a roll for each hero, with his own magic and gold find)
 });
 function LOOT_roll(m, h) {
   const mf = ((h && h.stats.magicFind) || 0) + TUNE.rarityBoost, gf = (h && h.stats.goldFind) || 0, depth = m.level || ED.depth || 1, lk = DIFF.loot * TUNE.dropChance;   // (TUNE: Tuning's Loot)
@@ -760,7 +760,7 @@ function cxRoll(slot, il, R, el) {
   const X = R.weighted(Object.values(CX_E), x => x.w || 1), e = el && R() < .5 ? el : R.pick(ELEMENT_IDS);
   return ['cx', T.id, X.id, e, cxRankFor(il)].join('.');
 }
-function cxRun(ev, e) { for (const h of eventHeroes(ev, e)) cxRunFor(ev, e, h); }   // (the heroes the event is about: 19-heroes.js)
+function cxRun(ev, e) { for (const h of eventHeroes(ev, e)) asHero(h, () => cxRunFor(ev, e, h)); }   // (the heroes the event is about: 19-heroes.js)
 function cxRunFor(ev, e, h) {
   if (!h || !h.alive || !h._cx || !h._cx.length || (ED.L && ED.L.kind === 'town')) return;
   for (const c of h._cx) {

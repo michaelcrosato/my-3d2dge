@@ -137,4 +137,5 @@ A skill is `def('skills', id, spec)`; the spec is documented at the top of `25-s
 - [ ] `npm run character:check -- <id>` passes and the sheet has nothing left to look at that you did not choose.
 - [ ] It looks right in all four views and plays well in the gallery and a depth.
 - [ ] The balance run is within reach of the Wanderer's.
+- [ ] Versus is a fair match: `node tools/ed-party-sim.mjs --fair 20 --pair <id>,wanderer` (and against the others), then a knob `vs<Id>` beside `vsCodex` (01-tune.js, Versus) where one wins two rounds of three; without one his blows on rivals count 1.
 - [ ] `npm test` passes; the version is bumped and `CHANGELOG.md` says what was added.

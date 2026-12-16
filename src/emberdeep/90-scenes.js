@@ -10,7 +10,7 @@ function setupGPU(map) {
 }
 /* ---------- save / load ---------- */
 const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips'];
-function saveGame() { const h = ED.hero; if (!h || ED.demo || ED.mode === 'gallery' || HUB.active) return;   // (a 52in1 round saves nothing: its storage is the hub's, empty)
+function saveGame() { const h = ED.hero; if (!h || ED.demo || ED.mode === 'gallery' || HUB.active || PTY.vs) return;   // (a 52in1 round saves nothing: its storage is the hub's, empty; nor do versus' trial heroes)
   saveHero(h); for (const q of ED.heroes) if (q !== h && q.saveKey) saveHero(q, q.saveKey); }   // (each player's hero under his own key, kept from his joining: 85-join.js; a bot's has none)
 function saveHero(h, key = characterSaveKey(h.character)) { const o = {}; for (const k of SAVE_KEYS) if (h[k] !== undefined) o[k] = h[k]; o.v = 1; E.store.set(key, o); }
 function loadSave(identity = CHAR.selected, seat = 0) { const s = characterSave(identity, seat); if (!s || !s.v) return null; let mx = 0; const scan = it => { if (it && it.uid > mx) mx = it.uid; }; Object.values(s.gear || {}).forEach(scan); (s.bag || []).forEach(scan); const st = s.stash; (st && Array.isArray(st.tabs) ? st.tabs.flat() : Array.isArray(st) ? st : []).forEach(scan); itemUid = Math.max(itemUid, mx + 1); return s; }
@@ -59,10 +59,10 @@ function worldStep(dt, o = {}) {
   UI.prompt = null; UI.promptVerb = null; UI.promptFn = null;   // (each source sets all three: the line, the touch Use button's word, what interact does)
   for (let k = 1; k < H.length; k++) H[k].prompt = null;   // (a seat's own prompt: heroPrompt)
   for (const q of H) floorEffects(q, dt); for (const m of ED.foes) if (m.alive && m.spawnT <= 0) floorEffects(m, dt);
-  PTY_mark(); for (const q of H) updateHero(q, dt, o);   // (PTY_mark, PTY_leash below: a party keeps to one screen, 86-party.js; alone both do nothing)
+  PTY_mark(); for (const q of H) if (PTY.vs) asHero(q, () => updateHero(q, dt, o)); else updateHero(q, dt, o);   // (PTY_mark, PTY_leash below: a party keeps to one screen, 86-party.js; alone both do nothing)
   if (!DEV.freezeFoes) updateFoes(dt); else GRID.build(ED.foes);
   updateCorpses(dt); updateFx(dt); updateThings(L0, dt); updateDrops(dt);
-  for (let i = ED.allies.length - 1; i >= 0; i--) { const a = ED.allies[i]; if (a.update && a.update(dt) === false) ED.allies.splice(i, 1); }
+  for (let i = ED.allies.length - 1; i >= 0; i--) { const a = ED.allies[i]; if (a.update && (PTY.vs ? asHero(heroBehind(a), () => a.update(dt)) : a.update(dt)) === false) ED.allies.splice(i, 1); }
   for (const id of L0.mechs || []) { const M = REG.mechanics[id]; if (M && M.update) M.update(L0, dt); }
   for (const b of L0.torches) b.t += dt;
   if (L0.theme && L0.theme.ambience) L0.theme.ambience(L0, dt);
@@ -527,7 +527,7 @@ const provingScene = {
     worldStep(dt); for (const q of ED.heroes) promptUse(q);
     const fell = PTY_down(); if (fell) { if (deathPanelDue(fell) && !UI.isOpen('death')) UI.open('death'); return; }   // (nobody stands: the last to fall)
     if (!ED.foes.length && (PROVE.next -= dt) <= 0) {
-      PROVE.wave++; PROVE.next = 2.5; const w = PROVE.wave, n = Math.round((12 + w * 10) * DIFF.density), boss = w % 10 === 0;
+      PROVE.wave++; PROVE.next = PTY.vs ? TUNE.vsGap : 2.5; const w = PROVE.wave, n = Math.round((12 + w * 10) * DIFF.density * (PTY.vs ? TUNE.vsWaves : 1)), boss = w % 10 === 0;
       // the horde grows and widens: the stress test's five, then one more kind of monster each wave (the whole bestiary by
       // wave ~17), a composed boss every tenth wave. Packs never land on top of the hero (a spot too close is re-rolled)
       const extras = proveExtras(), kinds = PROVE_CORE.concat(extras.slice(0, Math.max(0, w - 2))), fresh = w > 2 && w - 2 <= extras.length ? extras[w - 3] : null;
@@ -541,9 +541,9 @@ const provingScene = {
       if (boss) for (let k = 0; k < 40; k++) { const [x, y] = randomFloor(ED.L, R, {}); if (ED.heroes.some(q => Math.hypot(x - q.x, y - q.y) < 140)) continue; const m = spawnBoss(composeBoss(100 + w, RNG(w * 97)), x, y, { level: ED.depth }); if (m) { ED.boss = m; wakeBoss(m); } break; }
       playSong('deep2');   // (a fallen boss played its victory tune)
     }
-    if (ED.heroes.some(q => { const K = heroKeys(q); return K && K.pressed('portal'); })) goTown();   // (any player's portal key: home)
+    if (!PTY.vs && ED.heroes.some(q => { const K = heroKeys(q); return K && K.pressed('portal'); })) goTown();   // (any player's portal key: home; in versus nobody walks out on the others)
   },
-  draw(r) { worldDraw(r); if (!UI.hideHud) r.overlay(g => E.font.text(g, CAPS(TX('scene.wave', { wave: NUM(PROVE.wave) }) + ' • ' + TX('scene.wave.left', { count: ED.foes.length })), r.W / 2, 4, '#ff9a3a', { align: 'center', shadow: '#05040a', outline: false })); }   // (H hides the wave line with the HUD, and so does ?noui)
+  draw(r) { worldDraw(r); if (!UI.hideHud && !(PTY.vs && UI.modal)) r.overlay(g => E.font.text(g, CAPS(TX('scene.wave', { wave: NUM(PROVE.wave) }) + ' • ' + TX('scene.wave.left', { count: ED.foes.length })), r.W / 2, 4, '#ff9a3a', { align: 'center', shadow: '#05040a', outline: false })); }   // (H hides the wave line with the HUD, and so does ?noui)
 };
 
 /* ---------- the camera, the view, mute, hide HUD: fixed keys (INPUT camView, camIn...), a pinch, the wheel ---------- */

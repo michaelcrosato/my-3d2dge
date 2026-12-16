@@ -130,6 +130,9 @@ The left half is player 1's own keys (Settings, Controls) less the right's, with
 that loses its last; while two share the keyboard he can read it there, not change it. The others' keys and buttons are on
 Controls' Player 2 to 4 pages. Many keyboards drop some keys pressed together: controllers are the better way to play.
 
+Versus (the lobby's MODE row) plays on the same keys and buttons, but for the portal's, which does nothing there: nobody walks
+out of a round, and nobody new joins one. Options on another controller takes over from a player whose own is gone.
+
 ## Checks
 
 - `tools/contract-test.mjs` and `tools/standard-test.mjs`: the glyphs, `label()` on each device, the Shell's tabs, hover

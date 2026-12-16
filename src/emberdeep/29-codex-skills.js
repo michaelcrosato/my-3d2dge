@@ -658,7 +658,7 @@ BUS.on("hit", (e) => {
 		h.character !== "codex" ||
 		e.hit.skill !== "cx_quill" ||
 		e.hit.proc ||
-		e.tgt.team !== "foe"
+		(e.tgt.team !== "foe" && !PTY.vs) // (in versus a rival fills a page as a monster does)
 	)
 		return;
 	const was = h.manuscript || 0;

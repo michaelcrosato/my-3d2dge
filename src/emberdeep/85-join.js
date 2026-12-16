@@ -15,12 +15,12 @@
  * Never in a 52in1 session nor while a scene plays. Private names start with JOIN_; its words are lines (85-join.lines.json:
  * join.*), but the engine's own for how to join (game.joinPrompt) and a lost pad. Alone, nothing here runs.
  * ============================================================================= */
-/** at: who may join, 'lobby', 'play' or null (shut). picks: each player in the lobby, his input -> { id: his character,
+/** at: who may join, 'lobby', 'play' or null (shut); max: how many may play (JOIN_max). picks: each player in the lobby, his input -> { id: his character,
  *  ready }. queue: those who joined in play and have no hero yet, the first of them asked (asked; level: where, ED.L).
  *  lost: players whose pad went and whose pause is due. own: the pad player 1 opened the lobby with, null when it was the
  *  keyboard, the mouse or a finger. swap: a pad just taken up by a player whose own is gone ([the engine's new player, him]).
- *  hush: a card says who joined, the engine's note need not. tell: heroes just in, whose keys are told once they stand in play. chosen: the rows' choices. looks: the cards' heroes */
-const JOIN = { at: null, picks: new Map(), queue: [], asked: null, level: null, lost: [], own: null, swap: null, hush: false, tell: [], chosen: { mode: 'coop', view: 'same' }, looks: new Map(), going: false };
+ *  hush: a card says who joined, the engine's note need not. tell: heroes just in, whose keys are told once they stand in play (told: the sets of buttons versus has told this visit). chosen: the rows' choices. looks: the cards' heroes */
+const JOIN = { at: null, max: 4, picks: new Map(), queue: [], asked: null, level: null, lost: [], own: null, swap: null, hush: false, tell: [], told: new Set(), chosen: { mode: 'coop', view: 'same' }, looks: new Map(), going: false };
 /** the lobby's rows of choices, each shown once it has two options (versus: Part H-3, the split screen: Part I, push
  *  theirs): what is chosen is JOIN.chosen[id], which START puts in PTY (mode, view) */
 const JOIN_CHOICES = [{ id: 'mode', line: 'join.mode', options: [['coop', TX('join.mode.coop')]] }, { id: 'view', line: 'join.view', options: [['same', TX('join.view.same')]] }];
@@ -35,7 +35,10 @@ const JOIN_hand = K => game.players.find(q => q !== K && !JOIN_lost(q)) || K;
 /** open it: 'lobby' or 'play'. keys: may another player take half the keyboard: not twice, and never on a phone or a tablet (a
  *  touch screen with a mouse is a laptop's) */
 const JOIN_keys = () => !PTY.half && (!TOUCH.el || matchMedia('(any-pointer: fine)').matches);
-function JOIN_door(at) { JOIN.at = at; game.allowJoin({ max: 4, keys: at === 'lobby' && JOIN_keys(), onJoin: JOIN_in }); JOIN_spare(); }
+/** how many may play: four; in a versus round those who began it, and one more pad only for a player whose own is gone
+ *  (JOIN.swap gives it to him) */
+const JOIN_max = () => PTY.vs ? game.players.length + (game.players.slice(1).some(JOIN_lost) ? 1 : 0) : 4;
+function JOIN_door(at) { JOIN.at = at; JOIN.max = JOIN_max(); game.allowJoin({ max: JOIN.max, keys: at === 'lobby' && JOIN_keys(), onJoin: JOIN_in }); JOIN_spare(); }
 /** shut it: every player but the first goes (their heroes have gone before: PTY_end) */
 function JOIN_shut() {
   if (!JOIN.at) return; JOIN.at = null; JOIN.asked = null;
@@ -76,14 +79,15 @@ game.hook('input', () => {
   }
   for (const q of P.slice(1)) if (q.padLost) { if (ED.heroes.some(h => h.input === q)) JOIN.lost.push(q); else { JOIN_out(q); sfx('cancel', { vol: .5 }); } }
   if (JOIN.at !== 'play') return;
+  if (JOIN.max !== JOIN_max()) JOIN_door('play');
   if (I.padLost && ED.heroes.length > 1) JOIN.lost.push(I);
   if (JOIN.asked) JOIN.asked.suppress('pause');   // (the Options that joined, pressed again, is no way out)
   if (JOIN.swap) { const [q, gone] = JOIN.swap, pad = q.pad; JOIN.swap = null; JOIN_out(q); gone.pad = pad; JOIN_door('play'); game.note(CAPS(TX('join.back', { name: gone.name })), 2); }   // (Options on a pad nobody held while one player's was gone: he has picked up another)
   if (JOIN.asked && !UI.isOpen('join-pick')) { const q = JOIN.asked; JOIN.asked = null; if (ED.L === JOIN.level) JOIN_out(q); }   // (player 1 closed it: he is sent away; a change of place closed it: he is asked again there)
   if (UI.stack.length || talk.open || !PTY_can()) return;
-  if (JOIN.tell.length && !(UI.cardT > 0)) { const h = JOIN.tell.shift(); if (ED.heroes.includes(h)) JOIN_keysTip(h); }
+  if (JOIN.tell.length && !(UI.cardT > 0)) { const h = JOIN.tell.shift(); if (PTY.vs) { JOIN.tell.length = 0; JOIN_tellRound(); } else if (ED.heroes.includes(h)) JOIN_keysTip(h); }
   while (JOIN.lost.length) { const q = JOIN.lost.shift(), h = ED.heroes.find(h => heroKeys(h) === q); if (h && JOIN_lost(q)) { UI_openFor(h, 'pause'); game.shownNote = null; return; } }   // (the panel says it: JOIN_padNote)
-  if (JOIN.queue.length) JOIN_ask(JOIN.queue[0]);
+  if (JOIN.queue.length) { if (PTY.vs) JOIN_out(JOIN.queue[0]); else JOIN_ask(JOIN.queue[0]); }   // (a versus round seats nobody new)
 });
 
 /* ---------- a player's hero ---------- */
@@ -118,8 +122,16 @@ function JOIN_sit(q, id) {
 /** what a newcomer's keys or buttons do, in his colour: his plate has no room for them. Once for a hero and a device (h.tips,
  *  saved with him), as a tip is told once */
 function JOIN_keysTip(h) {
-  const q = h.input, id = 'join:keys:' + q.device, k = (a, short) => q.label(a, q.device, { short: !!short }); h.tips = h.tips || []; if (h.tips.includes(id)) return;
-  h.tips.push(id); notify(TXCAPS('join.keys', { name: q.name }, { skills: SLOT_ACTS.map(a => k(a, true)).join(' '), dodge: k('dodge'), potion: k('potion'), use: k('interact'), menu: k('pause') }), seatColor(h), 9);
+  const q = h.input, id = 'join:keys:' + q.device; h.tips = h.tips || []; if (h.tips.includes(id)) return;
+  h.tips.push(id); JOIN_tellKeys(q.name, JOIN_keysOf(q), seatColor(h));
+}
+const JOIN_keysOf = q => { const k = (a, short) => q.label(a, q.device, { short: !!short }); return { skills: SLOT_ACTS.map(a => k(a, true)).join(' '), dodge: k('dodge'), potion: k('potion'), use: k('interact'), menu: k('pause') }; };
+const JOIN_tellKeys = (name, keys, color) => notify(TXCAPS('join.keys', { name }, keys), color, 9);
+/** versus' heroes are new every round and their players in a fight: each set of buttons is told once a visit, for all who
+ *  have it ('P2 and P3: ...'), the first of them in his colour */
+function JOIN_tellRound() {
+  const by = new Map(); for (const h of ED.heroes.slice(1)) if (JOIN_player(h)) { const K = JOIN_keysOf(h.input), id = JSON.stringify(K); if (!by.has(id)) by.set(id, { K, names: [], c: seatColor(h) }); by.get(id).names.push(h.input.name); }
+  for (const [id, o] of by) if (!JOIN.told.has(id)) { JOIN.told.add(id); JOIN_tellKeys(E.lang.list(o.names), o.K, o.c); }
 }
 /** h's player leaves: his hero is saved and gone. quiet: the party ends (PTY_end), nobody is left to tell */
 function JOIN_leave(h, quiet) {
@@ -148,8 +160,9 @@ function JOIN_tag(g, x, y) {
 function JOIN_padNote(g, cx, y) { const K = UI.who && heroKeys(UI.who); if (K && JOIN_lost(K)) E.font.text(g, E.t('engine.note.pad_lost'), cx, y - 11 - UI_up(), '#ff9a7a', { align: 'center', outline: false, shadow: '#05040a' }); }
 
 /* ---------- a card: a player, his hero, what his keys do ---------- */
-/** the hero a card shows: that character as he is in that seat's save (cached while the lobby or a choice is open) */
-function JOIN_look(id, seat) { const k = id + ':' + seat; let h = JOIN.looks.get(k); if (!h) JOIN.looks.set(k, h = loadHeroOrNew(id, seat)); return h; }
+/** the hero a card shows: that character as he is in that seat's save, or the trial hero versus has for him (cached while the
+ *  lobby or a choice is open) */
+function JOIN_look(id, seat) { const vs = JOIN.at === 'lobby' && JOIN.chosen.mode === 'versus', k = id + ':' + seat + (vs ? ':vs' : ''); let h = JOIN.looks.get(k); if (!h) JOIN.looks.set(k, h = vs ? VS_hero(id) : loadHeroOrNew(id, seat)); return h; }
 const JOIN_VIEW = new E.View('join', 'Join' /* not words: a view's name, never shown */, 0, 18, 1);
 /** what he plays on, 11 x 7: a controller, a keyboard, a finger's screen */
 const JOIN_ICONS = { gamepad: ['..##...##..', '.#########.', '##.#####o##', '#...###o#o#', '##.#####o##', '###.....###', '.#.......#.'], keyboard: ['###########', '#.#.#.#.#.#', '###########', '#.#.#.#.#.#', '###########', '#.#.....#.#', '###########'], touch: ['..#######..', '..#.....#..', '..#.....#..', '..#.....#..', '..#.....#..', '..#######..', '..###.###..'] };
@@ -174,7 +187,7 @@ function JOIN_card(g, x, y, w, h, k, S, q, step) {
   JOIN_VIEW.set(0, 18, sc); hero.rig.draw(g, cx, foot, JOIN_VIEW); named();   // (over a raised sword)
   rows.forEach((s, i) => { if (s) E.font.text(g, s, cx, fy + i * lh, '#c8c0d8', { align: 'center', outline: false, font: E.font.width(s) > w - 6 ? 'tiny' : undefined }); });
   if (S.ready && k) E.font.text(g, CAPS(TX('join.ready')), cx, fy - 1, '#8affc8', { align: 'center', outline: '#0c0818' });
-  const sv = CAPS(save ? TX('join.level', { level: NUM(save.level) }) : TX('join.new')); E.font.text(g, sv, cx, fy - lh - 2, save ? '#c8b0ff' : '#8fe3ff', Object.assign({ align: 'center' }, f));
+  const lv = hero.level, kept = save || (JOIN.at === 'lobby' && JOIN.chosen.mode === 'versus'), sv = CAPS(kept ? TX('join.level', { level: NUM(lv) }) : TX('join.new')); E.font.text(g, sv, cx, fy - lh - 2, kept ? '#c8b0ff' : '#8fe3ff', Object.assign({ align: 'center' }, f));
   const name = CAPS(C.name), nf = E.font.width(name) <= w - 24 ? {} : { font: 'tiny' }; E.font.text(g, name, cx, yn + (nf.font ? 1 : 0), C.color, Object.assign({ align: 'center', outline: '#0c0818' }, nf));
   if (!S.ready || !k) { const lit = S.turned > 0 ? S.dir : 0; JOIN_arrow(g, x + 8, yn + 4, -1, lit < 0 ? '#fff6d8' : GOLD); JOIN_arrow(g, x + w - 8, yn + 4, 1, lit > 0 ? '#fff6d8' : GOLD); }
   if (step) for (const d of [-1, 1]) hot(d < 0 ? x : cx, y, Math.ceil(w / 2), h, { label: d < 0 ? 'HERO BEFORE' /* not words */ : 'HERO AFTER' /* not words: the tests' handles, never shown */, click: () => step(d) });
@@ -205,17 +218,19 @@ function JOIN_lines(w) {
   if (wait.length) out.push([TX('join.waiting', { names: E.lang.list(wait.map(q => q.name)) }), '#c8c0d8']); else if (n < 2 && !JOIN_keys()) out.push([TX('join.touch'), '#c8c0d8']);
   return out.flatMap(([s, c]) => E.font.wrap(s, w).map(t => [t, c]));
 }
-/** its measures: rows a finger's height by touch, in two columns on a phone held on its side; the cards take what is left */
+/** its measures: rows a finger's height by touch, side by side on a phone held on its side; the cards take what is left */
 function JOIN_lay(W, H) {
-  const n = JOIN_rows().length, side = !!TOUCH.el && !UI_tall(), rh = side ? UI_bh(clamp(UI_finger(), 16, 60)) : UI_rowH(), cols = side ? 2 : 1, w = Math.min(W - 8, UI_tall() ? 400 : 460), foot = Math.ceil(n / cols) * (rh + 2), lines = 2 * UI_lh(10) + (w < 330 ? UI_lh(10) : 0), room = H - 8 - (TOUCH.el ? UI.frame.barB : 0);
+  const n = JOIN_rows().length, side = !!TOUCH.el && !UI_tall(), rh = side ? UI_bh(clamp(UI_finger(), 16, 60)) : UI_rowH(), cols = side ? n : 1, w = Math.min(W - 8, UI_tall() ? 400 : 460), foot = Math.ceil(n / cols) * (rh + 2), lines = 2 * UI_lh(10) + (w < 330 ? UI_lh(10) : 0), room = H - 8 - (TOUCH.el ? UI.frame.barB : 0);
   const card = clamp(room - 21 - 6 - lines - foot - 8, 80, 176); return { w, rh, cols, n, card, lines, h: Math.min(H - 8, 21 + card + 6 + lines + foot + 8) };
 }
-/** START: player 1's hero as CONTINUE or NEW GAME has him, the others' beside him, and into Emberhold */
+/** START: player 1's hero as CONTINUE or NEW GAME has him, the others' beside him, and into Emberhold; versus goes its own way */
 function JOIN_start() {
   if (!UI.isOpen('join') || !JOIN_set()) { sfx('cancel', { vol: .4 }); return; }
   const Q = game.players.slice(1), I = game.input; if (I.lastDevice === 'gamepad') JOIN.own = I.padIndex;
-  sfx('confirm'); startGame(!characterSave());
-  for (const q of Q) { const id = JOIN.picks.get(q).id, h = JOIN_hero(id, q); ED.heroes.push(h); JOIN_remember(q, id); JOIN.tell.push(h); BUS.emit('partyJoin', { h }); }
+  const ids = Q.map(q => JOIN.picks.get(q).id); sfx('confirm'); Q.forEach((q, k) => JOIN_remember(q, ids[k]));
+  if (JOIN.chosen.mode === 'versus') VS_start([{ id: CHAR.selected }].concat(Q.map((q, k) => ({ id: ids[k], input: q }))));   // (trial heroes, in the Proving Grounds: 87-versus.js)
+  else { startGame(!characterSave()); Q.forEach((q, k) => { const h = JOIN_hero(ids[k], q); ED.heroes.push(h); BUS.emit('partyJoin', { h }); }); }
+  JOIN.tell.push(...ED.heroes.slice(1));
   PTY.mode = JOIN.chosen.mode; PTY.view = JOIN.chosen.view; JOIN.going = true; JOIN_door('play'); UI.closeAll();
 }
 UI.def('join', { title: CAPS(TX('join.title')), w: (W, H) => JOIN_lay(W, H).w, h: (W, H) => JOIN_lay(W, H).h,
@@ -240,8 +255,8 @@ UI.def('join', { title: CAPS(TX('join.title')), w: (W, H) => JOIN_lay(W, H).w, h
     const L = JOIN_lay(game.W, game.H), gap = 5, cw = Math.floor((w - 12 - 3 * gap) / 4), x0 = x + Math.floor((w - 4 * cw - 3 * gap) / 2), P0 = game.players, rows = JOIN_rows();
     for (let k = 0; k < 4; k++) JOIN_card(g, x0 + k * (cw + gap), y + 20, cw, L.card, k, k ? JOIN.picks.get(P0[k]) || null : JOIN_one, P0[k], k ? null : d => JOIN_turn(JOIN_one, d));
     let ty = y + 20 + L.card + 6; for (const [s, c] of JOIN_lines(w - 16)) { E.font.text(g, s, x + w / 2, ty, c, { align: 'center', outline: false, shadow: '#05040a' }); ty += UI_lh(10); }
-    const bw = L.cols > 1 ? Math.floor((w - 30) / 2) : Math.min(w - 24, 200), by = y + h - 6 - Math.ceil(L.n / L.cols) * (L.rh + 2);
-    rows.forEach(([label, fn, can], i) => { const bx = L.cols > 1 ? x + 12 + (i % 2) * (bw + 6) : x + Math.round((w - bw) / 2); if (button(g, bx, by + Math.floor(i / L.cols) * (L.rh + 2), bw, L.rh, label, fn, { focus: UI.focus === i, disabled: !can }) && !UI.keyNav) UI.focus = i; });
+    const bw = L.cols > 1 ? Math.floor((w - 24 - 6 * (L.cols - 1)) / L.cols) : Math.min(w - 24, 200), by = y + h - 6 - Math.ceil(L.n / L.cols) * (L.rh + 2);
+    rows.forEach(([label, fn, can], i) => { const bx = L.cols > 1 ? x + 12 + (i % L.cols) * (bw + 6) : x + Math.round((w - bw) / 2); if (button(g, bx, by + Math.floor(i / L.cols) * (L.rh + 2), bw, L.rh, label, fn, { focus: UI.focus === i, disabled: !can }) && !UI.keyNav) UI.focus = i; });
   }
 });
 

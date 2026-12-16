@@ -42,6 +42,7 @@ The **core** files, which you must NOT edit, are:
 70-audio.js         extra sfx (zap freeze portal clang thud crack bloop roar chime slash slash2), songs: town deep deep2 title
 85-join.js          players joining on one device: PLAY TOGETHER's lobby, drop-ins, a save each, a guest's pause, a lost pad, Controls' Player tabs (Several heroes)
 86-party.js         two to four heroes on one screen: falls and raising, the waystone's wait, the camera's frame and the leash, plates and rings (Several heroes)
+87-versus.js        versus in the Proving Grounds: trial heroes, the blows between them, lives and knock-outs, the clock, the result (Several heroes)
 90-scenes.js        scenes: title, town, level, proving; worldStep/worldDraw; save/load; portals; camera keys
 98-hub.js           the 52in1 round (HUB, 00-core.js's E.Hub session): its rules, hubSeeded, hubLevel, its HUD, the ghosts, the moments' rules and HUD (Sessions (52in1))
 99-start.js         starts the game; window.__ed debug handle
@@ -60,7 +61,7 @@ Every word a player reads is a line of the page's `game-lines` block, so 52in1 c
 - **Where lines live.** A part's lines are in `src/emberdeep/<part>.lines.json` beside it (`94-tips.lines.json`): `{ "lines", "notes", "max", "names", "brief" }`. The build puts every part's file in the page's block by itself, and so do `tools/ed-build.mjs` and `new-character.mjs --test` in their test pages; the play file's head carries only the parts its `<!-- @play-lines -->` names (the quarter's). Edit only your own parts' lines files. A line lives in one file: what another part owns (a skill's name, a monster's), read from its data (`S.name`), not by its id.
 - **Ids** say where a line shows: lower case letters, digits and `_`, in parts joined by dots (`^[a-z0-9_]+(\.[a-z0-9_]+)*$`). Write them out whole in the code wherever you can (`TX('tip.roll.dodge')`), so the check sees them; an id built as it runs (`'skill.' + id + '.name'`) is checked as a pattern only. A key in camelCase takes its snake form in an id (STATS' `lifePct` is `stat.life_pct.name`).
   - A registered thing's words: `<kind>.<id>.<field>`, in the lines file of the part that `def()`s it. Registry ids are unique, so two parts never make the same line: `skill.cleave.name`, `skill.cleave.desc`, `skill.blade.rune.rend.name`; `passive.<id>.name`; `monster.husk.name`; `affix.hasted.name` (an elite's); `boss.cinderking.name`, `pattern.slam.name`; `item.base.longsword.name`, `item.affix.<id>.name_1` (its tiers' names), `item.power.thunderstruck.name`, `item.unique.<id>.name`; `mech.gale.title` (a planned depth's name is its mechanic's title), `mech.gale.adj`; `theme.forge.noun_1`, `layout.islands.name`; `character.codex.name`; `town.harrow.title`, `town.harrow.line_1` (its talk), `town.harrow.hi_1`, `town.harrow.bye_1`; `element.fire.name`, `status.burn.name`, `stat.life.name`, `song.town.name`.
-  - Everything else takes the area of the part that shows it, and no other part uses that area: `00-core` core; `05-elements` element, status; `10-combat` combat; `15-stats` stat, stats; `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee; `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `35-bosses-core` bosses; `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `50-levels-core` depth; `53-scenes` room; `55-town-core` npc; `56-town` town; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card; `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu; `85-join` join (the lobby, a player's card, his pause's way out, his Controls page); `86-party` party; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress: `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `95-perf` perf; `96-hero-clips` clips; `97-rumble` rumble; `98-hub` round; `99-start` start.
+  - Everything else takes the area of the part that shows it, and no other part uses that area: `00-core` core; `05-elements` element, status; `10-combat` combat; `15-stats` stat, stats; `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee; `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `35-bosses-core` bosses; `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `50-levels-core` depth; `53-scenes` room; `55-town-core` npc; `56-town` town; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card; `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu; `85-join` join (the lobby, a player's card, his pause's way out, his Controls page); `86-party` party; `87-versus` versus; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress: `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `95-perf` perf; `96-hero-clips` clips; `97-rumble` rumble; `98-hub` round; `99-start` start.
   - A tip, wherever it is: `tip.<its id>.<what it says>` (its own id is a save key: `'lot:bag'` is `tip.lot_bag.*`).
   - A list's items: `<field>_<n>`, from 1 (`town.pip.line_3`, as the quarter's `quarter.wren.hi_1`). A sentence for one device ends `.mouse`, `.pad` or `.touch` (`tip.points.touch`).
   - **Stable**: an id once merged keeps its meaning. New words that mean something else take a new id; a line no longer shown goes.
@@ -273,7 +274,7 @@ Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for
 The world holds every hero, in seat order, in `ED.heroes` (00-core.js); `ED.hero` is an accessor for `heroes[0]`,
 player 1's hero, and means only him: his save, the title, the developer, the gallery, the round, a scene's borrowed hero.
 Part H of `docs/HANDOFF-52IN1.md` builds on it (H-1a: the list, the helpers and every line filed; H-1b: the party's rules,
-and H-2: players joining, both below; H-3 versus; I split screen). With one hero every helper gives that hero and every loop runs once in
+H-2: players joining, and H-3: versus, all below; I split screen). With one hero every helper gives that hero and every loop runs once in
 the order it always did, so one player alone plays exactly as before (the balance runs and the filmstrips, to the byte).
 
 - **The helpers** (19-heroes.js, 30-monsters-core.js, 60-ui-core.js). A line that read player 1's hero asks the one that
@@ -365,7 +366,8 @@ one hook tests a flag, and its one line is the title's item:
   takes a card; each player's own left and right turn his hero, his confirm readies him, his cancel takes that back, then
   leaves; player 1's card is the title's own character, and START is his once two sit and everyone is ready. A choice of
   how to play or to see it is an entry of **`JOIN_CHOICES`** (`{ id, line, options: [[value, name]] }`): its row shows once it
-  has two options, and START puts what is chosen in `PTY` (`mode`, `view`). H-3 pushes versus, Part I the split screen.
+  has two options, and START puts what is chosen in `PTY` (`mode`, `view`). Versus is the second of MODE's
+  (87-versus.js), Part I pushes the split screen on VIEW's.
 - **The door** (`JOIN.at`: `'lobby'`, `'play'`, null): open from the lobby to the title. In play a pad joins at any time: the
   engine seats the player at once, `join-pick` asks him for his hero when no panel is open (a panel of a player with no hero
   yet: `UI.by` is his input), and he drops in; a companion (a bot) gives its place to him. The keyboard joins in the lobby
@@ -388,6 +390,32 @@ one hook tests a flag, and its one line is the title's item:
   Options on a pad nobody holds gives it to him, in place of seating a new player.
 - **Leaving** is `JOIN_leave(h)` (his hero saved, his seat, his input, his half of the keyboard given back); the title, the
   gallery and a scene send everyone (`PTY_end`).
+
+Versus (H-3; `87-versus.js`, prefix `VS_`, its numbers the knobs of 01-tune.js, Versus; D203 to D209): the heroes turned on each other in
+the Proving Grounds. `PTY.vs` is the round (`VS_round`), null in every other game, where each line below does nothing:
+
+- **Whose doing.** The hero side's blows find their targets with `eachEnemy('hero', ...)` and what is built on it (`nearestEnemy`,
+  `hitCircle`, `hitCone`, the FX verbs), which names no striker. In versus the world step says whose doing each part of it
+  is, **`asHero(h, fn)`** (19-heroes.js; `PTY.actor`): each hero's own step, each effect (`heroBehind(f)`: its `src` or `owner`,
+  else `doer`, whose doing it was when `addFx` took it, else the `h` it goes round), each summons, a power's listeners
+  (`LOT_on`, `cxRun`), and the timers set meanwhile (`game.after`, `game.every` are wrapped); `eachEnemy` then adds his
+  `rivalsOf(h)` to the monsters. So **a new skill, power or summons that finds its targets with `eachEnemy` strikes rivals by
+  itself**, and one that walks `ED.foes` strikes monsters alone: where a rival should count, add `rivalsOf(h)`. A new per-hero
+  listener that strikes runs in `asHero(h, ...)`, or a blow on him strikes him with his rival's hands.
+- **A hazard is nobody's doing**: `blast`, and what a monster's death does (`killUnit`), run in `asHero(null, ...)`, so their
+  pass over the monsters strikes no hero and each hero is hurt once, by the hazard's own line; that line's hit says who
+  lit it, `by` (a fall's credit), never `src`.
+- **The blow** (`dealDamage`, `VS_rival`, `VS_blow`): `vsPvp` of it, `vsCap` of his life at most, whatever a listener adds; the shove
+  `vsKb` at most, nobody knocked flat or thrown up; stuns and ice `vsHold` at a stretch and none for `vsFree` after
+  (`VS_holds`). What was made for monsters asks for one: thorns, executions, a juggle, the bowling of a kick, a war cry's fear
+  (a rival is only slowed) leave a rival alone; a pull leaves one on a way of his own (`VS_still`).
+- **The heroes** are trial heroes (`VS_hero(character)`), the same every time; player 1's own waits in `PTY.saved`. Nothing is saved
+  (`saveGame` asks `PTY.vs`), nothing is learned or found: potions alone (`VS_loot`; `lootHeroes()` is empty).
+- **The count** is each hero's `h.vs` (`VS_tally`: lives, ko, falls) and `VS_step`'s, on the world's clock, so a pause holds it; the falls come from
+  the BUS; `VS_finish(why)` is the one end, `VS_rank(why)` the table. None of it draws or reads a key: a shared world's host runs
+  it as it is (Part J). `PTY_down()` and `PTY_lastDown(h)` are no one's in versus, so no fall stops the world.
+- **In a round** nobody new joins (`JOIN_max`), a pad that goes opens its player's pause as ever, one who leaves takes his seat, his
+  summons and his fires with him, and anywhere but the Proving Grounds ends it and gives player 1 his own hero back.
 
 ## Sessions (52in1)
 

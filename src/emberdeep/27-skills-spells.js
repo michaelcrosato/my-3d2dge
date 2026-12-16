@@ -133,6 +133,7 @@ function SKS_ice(m) {
 /* ---------- afraid: the monster turns and runs, and a little skull shivers over its head ---------- */
 // (the core flee step points away from the hero but AI.move flips feared speed again, so the velocity is set here too)
 function SKS_fear(m, t, src) {   // (src: the hero who frightened it, whom it runs from)
+  if (isHero(m)) { applyStatus(m, 'slow', 0, src); return; }   // (versus: a rival never runs for anyone, the cry only slows him)
   if (!m || !m.alive || m.boss || !m.st || (m.arch && (m.arch.tags || []).includes('object'))) return;   // things (training dummies) know no fear
   applyStatus(m, 'fear', 0, src); if (!m.st.fear) return;
   m.st.fear.t = Math.max(m.st.fear.t, t); m.atk = null; m.tok = false; if (m.ai && m.ai.state === 'wind') { m.ai.state = 'idle'; m.ai.t = .3; }

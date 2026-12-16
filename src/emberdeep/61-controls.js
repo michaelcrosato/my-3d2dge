@@ -750,7 +750,7 @@ function touchLook() {
 		} else if (a === "potion") {
 			text = TX("controls.button.potions", { n: NUM(h.potions) });
 			dim = h.potions <= 0;
-		} else if (a === "portal" && b.parentElement.classList.contains("ed-touch-bar")) gone = ED.mode !== "level" && ED.mode !== "proving";
+		} else if (a === "portal" && b.parentElement.classList.contains("ed-touch-bar")) gone = (ED.mode !== "level" && ED.mode !== "proving") || !!PTY.vs; // (versus: no way home)
 		const k = [text, hide, gone, dim].join("|");
 		if (was[a] === k) continue;
 		was[a] = k;

@@ -46,23 +46,28 @@ function botLavaOut(h, goalA) {
 function botFissure(h, a) { const L0 = ED.L, c = Math.cos(a), s = Math.sin(a); if (L0.map.floorAt(h.x + c * 9, h.y + s * 9) !== 'lava') return false; for (let d = 14; d <= 34; d += 4) if (botWalkable(L0, h.x + c * d, h.y + s * d)) return true; return false; }
 /** is something about to land on the hero? { from: [x, y], kind: 'tele' | 'swing' | 'shot' | 'ground', perfect } or null */
 function botDanger(h) {
+  const ill = f => f.team === 'foe' || (!!PTY.vs && f.team === 'hero' && heroBehind(f) !== h);   // (in versus a rival's shots and ground as a monster's)
   for (const f of ED.fx) {
     if (f.kind === 'tele' && !f.cancelled && f.t > f.dur * .25) {
       if (f.shape === 'circle' && Math.hypot(h.x - f.x, h.y - f.y) < f.r + h.r + 2) return { from: [f.x, f.y], kind: 'tele' };
       if (f.shape === 'arc' && E.inArc(f, f.ang, h, f.r, f.half)) return { from: [f.x, f.y], kind: 'tele' };
       if (f.shape === 'line') { const ca = Math.cos(f.ang), sa = Math.sin(f.ang), dx = h.x - f.x, dy = h.y - f.y, al = dx * ca + dy * sa, sd = -dx * sa + dy * ca; if (al > 0 && al < f.len && Math.abs(sd) < f.w / 2 + h.r + 2) return { from: [h.x - sa * Math.sign(sd || 1) * 10, h.y + ca * Math.sign(sd || 1) * 10], kind: 'tele' }; }
-    } else if (f.kind === 'bolt' && f.team === 'foe') {   // a shot on course: along its path, closing, near its line
+    } else if (f.kind === 'bolt' && ill(f)) {   // a shot on course: along its path, closing, near its line
       const ca = Math.cos(f.ang), sa = Math.sin(f.ang), dx = h.x - f.x, dy = h.y - f.y, al = dx * ca + dy * sa, sd = Math.abs(-dx * sa + dy * ca);
       if (al > 0 && al < 46 && sd < h.r + (f.r || 3) + 3) {   // decided once per shot: most are tanked (a player swings through chip damage), more when hurt
         if (f._bot === undefined) f._bot = Math.random() < (h.hp < h.maxHp * .5 ? .75 : .3);
         if (f._bot) return { from: [f.x, f.y], kind: 'shot', perfect: al < 18 };
       }
-    } else if (f.kind === 'area' && f.team === 'foe' && Math.hypot(h.x - f.x, h.y - f.y) < (f.r || 20) + h.r) return { from: [f.x, f.y], kind: 'ground' };
+    } else if (f.kind === 'area' && ill(f) && Math.hypot(h.x - f.x, h.y - f.y) < (f.r || 20) + h.r) return { from: [f.x, f.y], kind: 'ground' };
   }
   for (const m of ED.foes) if (m.alive && m.atk && m.atk.phase === 'wind' && Math.hypot(m.x - h.x, m.y - h.y) < 30 + (m.r || 5)) {
     const A0 = m.atk, r = Math.random();   // decided once per swing: roll late THROUGH it (a perfect dodge), early out of it, or trade blows (trash, healthy)
     if (A0._bot === undefined) A0._bot = r < .3 ? 'perfect' : r < .75 || m.elite || m.boss || h.hp < h.maxHp * .5 ? 'early' : 'tank';
     if (A0._bot === 'perfect' ? A0.u > .8 : A0._bot === 'early' ? A0.u > .45 : false) return { from: [m.x, m.y], kind: 'swing', perfect: A0._bot === 'perfect' };
+  }
+  for (const q of rivalsOf(h)) {   // (versus: a rival winding up in reach, decided once an action: rolled away from, or traded with)
+    const a = q.act, st = a && a.rig && a.rig.attack; if (!st || st.phase !== 'wind' || Math.hypot(q.x - h.x, q.y - h.y) > 34 + q.r) continue;
+    if (a._bot === undefined) a._bot = Math.random() < (h.hp < h.maxHp * .5 ? .5 : .25); if (a._bot && st.u > .45) return { from: [q.x, q.y], kind: 'swing' };
   }
   if (ED.L && ED.L.map && ED.L.map.floorAt(h.x, h.y) === 'lava') return { from: [h.x, h.y], kind: 'ground', lava: true };
   return null;
@@ -86,8 +91,9 @@ function botManage(h) {
   if (h.pts.passive > 0 && typeof autoAllocatePassives === 'function') autoAllocatePassives(h);
   computeStats(h);
 }
-/** foes within r of a point, and their centre (AoE skills aim at the thick of a pack, not at its edge) */
-function botCrowd(x, y, r) { let n = 0, sx = 0, sy = 0; for (const m of ED.foes) if (m.alive && !m.untargetable && Math.hypot(m.x - x, m.y - y) < r) { n++; sx += m.x; sy += m.y; } return { n, x: n ? sx / n : x, y: n ? sy / n : y }; }
+/** foes within r of a point, and their centre (AoE skills aim at the thick of a pack, not at its edge). h: in versus his
+ *  rivals count too */
+function botCrowd(x, y, r, h) { let n = 0, sx = 0, sy = 0; for (const m of ED.foes) if (m.alive && !m.untargetable && Math.hypot(m.x - x, m.y - y) < r) { n++; sx += m.x; sy += m.y; } for (const m of rivalsOf(h)) if (Math.hypot(m.x - x, m.y - y) < r) { n++; sx += m.x; sy += m.y; } return { n, x: n ? sx / n : x, y: n ? sy / n : y }; }
 /** one bot decision per step: returns nothing, fills h.bot.input */
 function botThink(h, dt) {
   const B = h.bot, I = B.input, L0 = ED.L; I.clear(); I._d = {};
@@ -122,11 +128,11 @@ function botThink(h, dt) {
   if (F && ED.heroes.length > 1) { if (!B.me || B.me.map !== L0.map) B.me = new E.FlowField(L0.map); B.me.update(h.x, h.y); F = B.me; }
   const pathD = m => { if (!F || !F.d) return null; const cx = Math.floor(m.x / T16), cy = Math.floor(m.y / T16); return cx < 0 || cy < 0 || cx >= MW || cy >= MH ? 1e9 : F.d[cy * MW + cx]; };
   let foe = null, fp = 1e9, alive = 0;
-  for (const m of ED.foes) {
+  for (const m of PTY.vs ? ED.foes.concat(rivalsOf(h)) : ED.foes) {   // (versus: his rivals among them, and sooner than a monster as near)
     if (!m.alive) continue; alive++;
     const e = Math.hypot(m.x - h.x, m.y - h.y);
     if (m.spawnT > 0 || m.untargetable || (m.fade !== undefined && m.fade < .2 && !m.boss && e > 30) || (B.ignore.get(m) || 0) > B.t) continue;   // unseen in the dark, unless it is at arm's length
-    const p = pathD(m), d = p === null ? e : p < 1e9 ? Math.max(e, p * T16 * .85) : e < 32 + (m.r || 5) ? e : m.boss ? e * 1.5 + 200 : 1e9;
+    const p = pathD(m), d = (p === null ? e : p < 1e9 ? Math.max(e, p * T16 * .85) : e < 32 + (m.r || 5) ? e : m.boss ? e * 1.5 + 200 : 1e9) * (m.team === 'hero' ? .6 : 1);
     if (d < fp) { fp = d; foe = m; }
   }
   if (foe !== B.tgt) { B.tgt = foe; B.tgtT = 0; B.stuckSum = 0; } else B.tgtT += dt;
@@ -203,12 +209,12 @@ function botThink(h, dt) {
   if (B.stuckSum > 5 && B.tgt) { B.ignore.set(B.tgt, B.t + 20); B.tgt = null; B.stuckSum = 0; }
   I.worldMove = mv; I.aimAt = near ? [foe.x, foe.y] : [h.x + mv[0] * 30 + .01, h.y + mv[1] * 30];
   // a held channel (Whirlwind) keeps spinning while there is something to cut
-  if (h.act && h.act.hold && h.act.slot !== undefined) { B.holdT -= dt; if (B.holdT > 0 && botCrowd(h.x, h.y, 44).n >= 1) I._d[SLOT_ACTS[h.act.slot]] = true; }
+  if (h.act && h.act.hold && h.act.slot !== undefined) { B.holdT -= dt; if (B.holdT > 0 && botCrowd(h.x, h.y, 44, h).n >= 1) I._d[SLOT_ACTS[h.act.slot]] = true; }
   if (!near) return;
   // fight: AoE on crowds, mobility to close gaps, ultimates on elites and big packs, spenders otherwise; the basic attack in reach
   // (B.show, a clip of the attract mode: 91-attract.js) a show of all he has: smaller crowds call the AoE and the ultimate,
   // and of the slots wanted now, the basic attack in reach among them, the one cast longest ago goes alone (B.cast)
-  const big = foe.elite || foe.boss, here = botCrowd(h.x, h.y, 50), show = !!B.show;
+  const big = foe.elite || foe.boss || foe.team === 'hero', here = botCrowd(h.x, h.y, 50, h), show = !!B.show;
   let pick = null;
   for (let i = 5; i >= 1; i--) {
     const id = h.slots[i]; if (!id) continue; const S = REG.skills[id]; if (!skillAvailable(h, S) || h.cds[id] > 0 || h.ember < skillCost(h, S)) continue;
@@ -217,8 +223,8 @@ function botThink(h, dt) {
     const tags = S.tags || [], melee = tags.includes('melee'), mob = S.kind === 'mobility' || tags.includes('movement'), ult = S.kind === 'ultimate', aoe = tags.includes('aoe') || tags.includes('channel'), range = S.range || (melee ? 40 : 150);
     let want, at = [foe.x, foe.y];
     if (mob) want = fd > 55 && fd < 150 && (pathD(foe) === null || pathD(foe) < 1e9);                 // close the gap (never leap at what cannot be reached)
-    else if (ult) { const c = botCrowd(foe.x, foe.y, 45); want = big || c.n >= (show ? 3 : 5) || here.n >= (show ? 4 : 6); at = [c.x, c.y]; }
-    else if (aoe) { const c = S.range ? botCrowd(h.x, h.y, S.range) : botCrowd(foe.x, foe.y, 40); want = c.n >= (show ? 2 : 3) || (big && fd < range); if (!S.range) at = [c.x, c.y]; }
+    else if (ult) { const c = botCrowd(foe.x, foe.y, 45, h); want = big || c.n >= (show ? 3 : 5) || here.n >= (show ? 4 : 6); at = [c.x, c.y]; }
+    else if (aoe) { const c = S.range ? botCrowd(h.x, h.y, S.range, h) : botCrowd(foe.x, foe.y, 40, h); want = c.n >= (show ? 2 : 3) || (big && fd < range); if (!S.range) at = [c.x, c.y]; }
     else want = big || here.n <= 2 || h.ember > h.maxEmber * .6;                                           // single-target spenders: bosses, stragglers, spare ember
     if (B.retreat > 0 && (melee || mob)) want = false;
     if (!want || !(mob || fd < range)) continue;

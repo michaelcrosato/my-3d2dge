@@ -535,7 +535,7 @@ function MOV_flights(dt) {
     f.lx = f.x; f.ly = f.y; f.x = lerp(f.x0, f.x1, u); f.y = lerp(f.y0, f.y1, u); f.z = lerp(f.z0, 0, u) + 48 * u * (1 - u); k.x = f.x; k.y = f.y;
     let at = null; const far = !f.h || Math.hypot(f.x - f.h.x, f.y - f.h.y) >= MOV_KEG.near + (f.h.r || 4.5);   // (inside its own blast's reach on him it flies over a foe: a throw in melee lands past it, MOV_landAt)
     if (L0.map.heightAt(f.x, f.y) > f.z) at = [f.lx, f.ly];   // (a wall: where it last flew free)
-    else if (far) for (const m of ED.foes) if (m.alive && !m.untargetable && !(m.spawnT > 0) && Math.hypot(m.x - f.x, m.y - f.y) < (m.r || 5) + 5 && f.z < (m.z || 0) + (m.head || 20) * (m.scale || 1)) { at = [f.x, f.y]; break; }
+    else if (far) { const met = m => m.alive && !m.untargetable && !(m.spawnT > 0) && Math.hypot(m.x - f.x, m.y - f.y) < (m.r || 5) + 5 && f.z < (m.z || 0) + (m.head || 20) * (m.scale || 1); if (ED.foes.some(met) || rivalsOf(f.h).some(met)) at = [f.x, f.y]; }   // (in versus a rival too: its blast is the keg's own, once, his knock-out its thrower's)
     if (!at && u >= 1) {
       if (MOV_pit(L0, f.x, f.y)) { k.dead = true; F.splice(i, 1); P.dust(f.x, f.y, 0, 4, { speed: 20 }); continue; }   // (over the void: it falls)
       if (MOV_deep(L0, f.x, f.y)) { k.dead = true; F.splice(i, 1); P.ring(f.x, f.y, 2, 14, '#8fd8ff', .4); sfx('bloop'); continue; }   // (in deep water: put out)

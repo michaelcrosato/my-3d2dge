@@ -4314,3 +4314,97 @@ An entry:
   and a pause stops everyone's), so Emberdeep's stand-in screen is gone; his bindings stay where its Controls page keeps them.
 - **Answered:** no: made without a response, to review
 - **Landed in:** v0.158.0
+
+## D203 · 2026-12-15 · H-3: where versus lives, and the core files it touches
+
+- **Principle:** 9 (the core files are closed: DESIGN.md), the Part H design's own exception for them (its decision 2)
+- **Call:** versus is a file of its own, `87-versus.js` (prefix `VS_`, words `versus.*`), over the Proving Grounds' scene
+  (`VS_scene`, 99-start.js). The rest is a line or two where each thing is, inert while `PTY.vs` is null: 19-heroes.js (`asHero`,
+  `rivalsOf`, `heroBehind`, the wrapped timers, `heroInput` before GO, `lootHeroes`, `partyK`, `PTY_lastDown`, `PTY_down`,
+  `PTY_seat`), 01-tune.js (the knobs), 05-elements.js (a rival's burn knows no difficulty), 10-combat.js (`eachEnemy`, `dealDamage`, `killUnit`, `addFx`, `updateFx`, a pull),
+  20-hero.js (the touch assists), 22, 25, 26, 27, 29 (a step-in, two pulls, a spike, a cry, a page: D206), 23-executions.js
+  and 94-tips.js (no tips), 24-moves.js (a thrown keg), 30, 36, 40, 41 (no experience, no chest, potions, powers' listeners),
+  31 and 45 (who lit a burst or a blast), 60-ui-core.js (lives for the level, a fallen hero's line, no place's name, a card's
+  plain heading), 61-controls.js (no Portal button), 85-join.js (START, the cards, a closed door), 86-party.js (no raising, the
+  plate), 90-scenes.js (no save, `asHero` in the world step, the waves), 93-autopilot.js (rivals are targets).
+- **Why:** the design's plan; every line reads `PTY.vs` first. One player alone and a co-op party play exactly as before: the
+  world and the random stream hashed after every step, the same before and after.
+- **Answered:** the Part H design; reversible
+- **Landed in:** v0.159.0
+
+## D204 · 2026-12-15 · In versus the world says whose doing each thing is, and a hazard is nobody's
+
+- **Principle:** the Part H design, sections 2.2 and 4.2 (its decision 13)
+- **Call:** as designed, a hero's blows find his rivals because `asHero(h, fn)` names the doer round each hero's step, each
+  effect's, each summons' and each timer. Beyond it: an effect made with no `src` (a thrown sword, a halo, a delayed
+  shower) keeps whose doing it was when it began (`addFx`: `doer`), and a power's listeners run as their wearer's, or a blow
+  on him would set off his own power against himself. A hazard (a keg's blast, all that a monster's death does) runs as
+  nobody's, `asHero(null, ...)`, in place of the design's test of every unit for a hero: its own line hurts each hero, once.
+- **Why:** checked whole: every skill of the three characters with every rune hurts a rival where it hurts a monster, never
+  the one who cast it, and no friend in co-op (90 of them, 81 of which hurt the monster there; `tools/ed-party-sim.mjs`, versus).
+- **Answered:** the Part H design; the rest this part's; reversible
+- **Landed in:** v0.159.0
+
+## D205 · 2026-12-15 · Trial heroes, and nobody's save
+
+- **Principle:** the Part H design, section 4.2
+- **Call:** as designed: each plays `VS_hero(character)`, level 20 with rare gear of item level 10, built from his character alone, so a
+  Codex is the same Codex for everyone every time; player 1's own hero waits in `PTY.saved` and is back at the title. While a
+  round is on `saveGame` writes nothing. The lobby's cards show the trial heroes and their level while its MODE says
+  versus. Their panels open as in co-op (a bag, skills and passives with nothing to spend): what one rearranges is gone
+  with the round.
+- **Answered:** the Part H design; reversible
+- **Landed in:** v0.159.0
+
+## D206 · 2026-12-15 · What a hero's blow does to a rival
+
+- **Principle:** the Part H design, section 4.2 (a share of it, a quarter of a life at most, the shove at most 140, no knockdown)
+- **Call:** the cap holds whatever a listener adds to the blow. Beyond the design, each found by playing it: a stun or ice holds a rival
+  half a second at most and none takes him for two seconds after (`vsHold`, `vsFree`: a fighter's blows come several a second,
+  each with a stun of a second); a burn, poison or wound named by its own power has the blow's share; the difficulty
+  settings, which are between heroes and monsters, stay out of it. Made for monsters and left to them: thorns (they would
+  give the attacker a moment's mercy each time he strikes), executions, the juggle, a kicked body that bowls others, the
+  lunge that carries its victim; a war cry slows a rival and never turns him; a pull drags him but not while he drops in or
+  holds a rope. A Quillshot that hits a rival fills a page, as on a monster; a melee swing steps in on a rival; a thrown keg
+  bursts on one. A roll through a rival's blow is a dodge, not a perfect one.
+- **Answered:** the Part H design; the rest this part's; reversible
+- **Landed in:** v0.159.0
+
+## D207 · 2026-12-15 · Lives, knock-outs, and who has won
+
+- **Principle:** the Part H design, section 4.2; the plan's H3 ("the last standing or the most knockouts when time runs out")
+- **Call:** three lives, three minutes, a fall credited to the last rival who struck him within five seconds, back after three, at
+  his corner or the first floor 120 from every rival: as designed. Settled here: the last hero with lives has won, whatever
+  the knock-outs, and the design's ranking (knock-outs, then falls, then the share of life) orders the rest and a round that
+  ran out of time; equals share a place, and a shared first is a draw (two who fall for the last time in one step); the round
+  runs on the world's clock, the waits for a fallen hero too, where the design had the wall's, so a pause stops it and a
+  host's copy gives the same every time; where he comes back is also held by the screen, or the party's leash would fetch
+  him to player 1's side; a 3-2-1 first, so the drop-ins are no head start; a moment between the last blow and the result.
+  A player who leaves takes his seat, his summons and what he left burning; with one left he has won, and there is no rematch.
+- **Why:** with two players the design's order alone could rank the one who lost his last life over the one who took it.
+- **Answered:** the plan and the Part H design; the rest this part's; reversible
+- **Landed in:** v0.159.0
+
+## D208 · 2026-12-15 · The waves in versus are a quarter of the Proving Grounds', and the three characters a fair match
+
+- **Principle:** the Part H design, section 4.2 ("the waves as the scene's own") and its section 10 (win rates)
+- **Call:** a wave brings `vsWaves` (a quarter) of the Proving Grounds' monsters, the next comes `vsGap` (8 s) after the last of them,
+  and neither grows with the number of heroes. A hero's blow on a rival is `vsPvp` (.7, where the design had .3), and each
+  character has a knob of his own (`vsWanderer`, `vsCodex`, `vsDan`) for what his blows do to rivals. They are measured:
+  `src/emberdeep/TUNING.md`, Versus, from `node tools/ed-party-sim.mjs --fair 50`.
+- **Why:** with the scene's own waves two bots fought some seventy monsters at a time by the ninth wave and hardly met, healing on them faster than
+  they hurt each other: no knock-out in three minutes. At .3 the same with fewer. Codex, who strikes from afar, won thirteen
+  rounds of sixteen against Dan before the characters' knobs; with them no pair is worse than 27 to 23 in fifty.
+- **Answered:** this part's; reversible
+- **Landed in:** v0.159.0
+
+## D209 · 2026-12-15 · Versus on the screen, its closed door, and the head
+
+- **Principle:** the Part H design, sections 4.2 and 4.3; AI Hub Catalogue v1
+- **Call:** the clock stands between a chip for each hero (his name, his lives, his knock-outs), where the place's name would be
+  in the way; a hero's HUD and plate show his lives in place of his level; over a fallen hero the seconds until he is back. The
+  result is player 1's panel: the table, REMATCH, BACK TO THE TITLE. Nobody joins a round that is on: Options on a new
+  controller seats nobody, but one whose player's own is gone gives it to him. The portal key, and its touch button, do
+  nothing. `hub:multiplayer` gains `same-screen versus 2-4`.
+- **Answered:** the Part H design; reversible
+- **Landed in:** v0.159.0

@@ -219,7 +219,7 @@ function heroAim(h, dt = 1 / 60) {
   if (!h.bot && !heroSeat(h) && !(inp.aimSource === 'pad' && inp.padAim)) DS_aim(0, null);   // (the gyro's fine-tune starts over with the next push of the stick; it is player 1's alone)
   if (aimA === null && mlen > .1) {
     let dx = md[0], dy = md[1];
-    if (touch && inp.assist) [dx, dy] = E.assist.aim(h.x, h.y, dx, dy, ED.foes.filter(m => m.alive && !m.untargetable && !(m.spawnT > 0)), { cone: .6, range: 160 });   // (touch assist: running at a foe aims at it)
+    if (touch && inp.assist) [dx, dy] = E.assist.aim(h.x, h.y, dx, dy, ED.foes.filter(m => m.alive && !m.untargetable && !(m.spawnT > 0)).concat(rivalsOf(h)), { cone: .6, range: 160 });   // (touch assist: running at a foe aims at it)
     aimA = Math.atan2(dy, dx);
   }
   if (aimA !== null) h.aim = aimA;
@@ -237,10 +237,10 @@ function heroAim(h, dt = 1 / 60) {
 function heroAutoBasic(h, md, mlen) {
   const i = h.slots.findIndex(id => id && REG.skills[id] && REG.skills[id].kind === 'basic' && !REG.skills[id].cost); if (i < 0) return;
   const id = h.slots[i], S = REG.skills[id], reach = (S.tags || []).includes('proj') ? (S.range || 140) : 22;
-  const m = nearestEnemy('hero', h.x, h.y, reach + 30); if (!m || m.team !== 'foe' || Math.hypot(m.x - h.x, m.y - h.y) - (m.r || 0) > reach) return;
+  const m = nearestEnemy('hero', h.x, h.y, reach + 30); if (!m || (m.team !== 'foe' && !PTY.vs) || Math.hypot(m.x - h.x, m.y - h.y) - (m.r || 0) > reach) return;
   if (mlen > .1 && md[0] * (m.x - h.x) + md[1] * (m.y - h.y) <= 0) return;
   if (h.act && !h.act.free && h.act.skill !== id) return;
-  const k = exeKind(h, m); if ((m.arch && m.arch.takedown && !m.alarmed) || (k && Math.hypot(m.x - h.x, m.y - h.y) <= EXE.range[k] + (m.r || 0))) return;   // (one unaware of him, or reeling within USE's reach: a takedown or an execution is the player's)
+  const k = m.arch ? exeKind(h, m) : null; if ((m.arch && m.arch.takedown && !m.alarmed) || (k && Math.hypot(m.x - h.x, m.y - h.y) <= EXE.range[k] + (m.r || 0))) return;   // (one unaware of him, or reeling within USE's reach: a takedown or an execution is the player's)
   h.aim = angTo(h, m); useSlot(h, i, true);
 }
 function updateHero(h, dt, o = {}) {

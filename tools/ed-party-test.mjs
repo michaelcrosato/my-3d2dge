@@ -23,14 +23,18 @@
 //               depth's end asks again; a save of his own under :p2, player 1's untouched, his level raised; a pad lost (his
 //               pause, which player 1 may work), back, or another picked up in its place; player 1's own lost; leaving with a
 //               panel open and while he is raised; a guest's shop; the title, a reload and a browser that keeps nothing
+//   5. versus   the lobby's MODE turned to versus by two pads, and again by the keyboard's two halves: the 3-2-1, a round to
+//               its end, its result, a rematch to its end, home, with player 1's own hero back and no save touched; a pause,
+//               a pad lost, a newcomer, who leaves, the way home that isn't; pictures of it for two and four on a laptop, a
+//               TV and a phone either way up (its rules are ed-party-sim's)
 //   7. touch    a phone: the lobby asks for controllers, 2 on a keyboard seats nobody, a pad does; a finger turns player 1's
 //               hero and starts
 //   8. session  under ?hubtest=round Options on a pad seats nobody; a clip started in the middle of a party ends it
-// The numbers are the design's (docs/HANDOFF-52IN1-HI.md, 9.2); versus (5) comes with Part H-3, split screen (6) with I.
+// The numbers are the design's (docs/HANDOFF-52IN1-HI.md, 9.2); split screen (6) comes with Part I.
 // Pads are stand-ins (window.testPads, as tools/players-test.mjs's), keys Playwright's. Who plays a depth by them is the
 // autopilot's mind (__ed.party.think: what it would do), turned into sticks, buttons and keys. Pictures: check-output/ed-party/.
 // Page errors and engine warnings (my-3D2dge: / EMBERDEEP:) fail it.
-// Usage: node tools/ed-party-test.mjs [--page examples/emberdeep.html] [--only alone|pads|lobby|halves|rules|screen|coming|touch|session]   (node tools/build.mjs first)
+// Usage: node tools/ed-party-test.mjs [--page examples/emberdeep.html] [--only alone|pads|lobby|halves|rules|screen|coming|versus|touch|session]   (node tools/build.mjs first)
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -283,8 +287,8 @@ async function coming() {
   await P.page.close(); P = await open('', { ctx }); await P.lobby(); const re = await P.run(() => { T.pad(0); __step(2); T.tap(0, 9); __step(6); const w = T.who(); T.pad(0, null); __step(4); return [w, [T.X.loadHeroOrNew('wanderer').level], T.who()]; });
   check('reloaded, the lobby seats him again; his pad gone, so is he', /P2:gamepad0/.test(re[0].players) && re[1][0] === 20 && re[2].players === 'P1:own' && re[2].open === 'join', JSON.stringify(re));
   // the rows Parts H-3 and I add to: a choice with a second option shows, player 1's keys turn it
-  const row = await P.run(() => { const C = T.Y.choices[0], n = () => T.X.UI.hot.map(h => h.label).filter(Boolean).slice(-4).join(' | '); __step(2); const a = n(); C.options.push(['versus', 'Versus']); __step(2); return [a, n()]; }); await P.key('ArrowUp', 'ArrowDown', 'Enter'); await P.shot('lobby-choice'); const turned = await P.run(() => { const v = T.Y.JOIN.chosen.mode, l = T.X.UI.hot.map(h => h.label).filter(Boolean).join(' | '); T.Y.choices[0].options.pop(); T.Y.JOIN.chosen.mode = 'coop'; __step(2); return [v, l]; });
-  check('a row of choices shows once it has two, and Enter turns it', !/MODE/.test(row[0]) && /MODE: CO-OP \| START \| BACK/.test(row[1]) && turned[0] === 'versus' && /MODE: VERSUS/.test(turned[1]), JSON.stringify([row, turned]));
+  const row = await P.run(() => { const C = T.Y.choices[1], n = () => T.X.UI.hot.map(h => h.label).filter(l => l && l !== 'x').slice(-4).join(' | '); __step(2); const a = n(); C.options.push(['split', 'Split']); __step(2); return [a, n()]; }); await P.key('ArrowUp', 'ArrowDown', 'Enter'); await P.shot('lobby-choice'); const turned = await P.run(() => { const v = T.Y.JOIN.chosen.view, l = T.X.UI.hot.map(h => h.label).filter(Boolean).join(' | '); T.Y.choices[1].options.pop(); T.Y.JOIN.chosen.view = 'same'; __step(2); return [v, l]; });
+  check('a row of choices shows once it has two, and Enter turns it', /HERO AFTER \| MODE: CO-OP \| START \| BACK/.test(row[0]) && /MODE: CO-OP \| VIEW: ONE SCREEN \| START \| BACK/.test(row[1]) && turned[0] === 'split' && /VIEW: SPLIT/.test(turned[1]), JSON.stringify([row, turned]));
   await P.key('Escape'); const es = await P.who(); check('Esc leaves the lobby, the door shut', es.open === '' && es.door === null && es.mode === 'title', JSON.stringify(es)); clean(P, 'a reload'); await P.close();
 
   // player 1 on a pad beside another: his pad lost, the other may close his pause
@@ -299,6 +303,65 @@ async function coming() {
   check('storage refused: he leaves and comes back as he was', no[0].heroes === 'wanderer' && no[1].heroes === 'wanderer codex' && no[2] === 99, JSON.stringify(no));
   const bot = await P.run(() => { T.Y.add({ character: 'wanderer' }); const a = T.who().heroes; T.pad(1); __step(2); T.tap(1, 9); __step(6); T.tap(1, 0); __step(6); return [a, T.who(), T.ED.heroes.filter(h => h.bot).length]; });
   check('a companion gives his place to a player', bot[0] === 'wanderer codex wanderer' && bot[1].heroes === 'wanderer codex dan' && /P3:gamepad1/.test(bot[1].players) && bot[2] === 0, JSON.stringify(bot)); clean(P, 'no storage'); await P.close();
+}
+
+/* ---------- 5. versus ---------- */
+const VS_SECS = 260;   // (game seconds a round may take: its clock's 180, its 3-2-1 and the waits of two pauses)
+/** a round as it stands: who plays, the tallies, whether it is over and who won */
+const round = P => P.run(() => { const R = T.Y.PTY.vs, H = T.ED.heroes; return R && { mode: T.ED.mode, ready: R.ready, t: +R.t.toFixed(1), tally: H.map(h => [h.character, h.vs.lives, h.vs.ko, h.vs.falls]), over: R.over && R.over.why, won: R.over && R.over.won && H.indexOf(R.over.won), bots: H.filter(h => h.bot).length, level: H.map(h => h.level), open: T.X.UI.stack.map(s => s.id).join(' ') }; });
+const saves = P => P.run(() => JSON.stringify(Object.keys(localStorage).filter(k => /ed:save/.test(k)).sort().map(k => [k, localStorage[k]])));
+/** does the round r stand as one that was played to its end should */
+const played = r => r && !!r.over && r.bots === 0 && r.tally.reduce((a, q) => a + q[2], 0) > 0 && r.tally.every(q => q[1] + q[3] === 3 && q[1] >= 0) && (r.over === 'time' || r.tally.filter(q => q[1] > 0).length < 2);
+async function versus() {
+  console.log('versus: two pads, from the title through a round to its end, and again');
+  let P = await open('', { seed: 9 }); await P.run(() => { const a = T.X.newHero('wanderer'); a.level = 9; a.gold = 321; T.Y.saveHero(a, 'ed:save'); T.pad(0); __step(4); }); const kept = await saves(P);
+  const lob = await P.lobby(true); await P.run(() => { T.pad(1); __step(2); T.tap(1, 9, 0); T.tap(0, 12, 0); }); const m = await P.run(() => [T.Y.JOIN.chosen.mode, T.X.UI.hot.map(h => h.label).filter(l => l && l !== 'x').slice(-3).join(' | ')]); await P.shot('versus-lobby');
+  check('player 1\'s d-pad and ✕ turn the lobby\'s MODE to versus', lob && m[0] === 'versus' && m[1] === 'MODE: VERSUS | START | BACK', JSON.stringify([lob, m]));
+  await P.run(() => { T.tap(0, 13, 0); __step(90, () => T.ED.mode === 'proving' ? false : undefined); __step(80); }); const z = await P.who(), r0 = await round(P);
+  check('START: the Proving Grounds, two trial heroes of one level, three lives each', z.mode === 'proving' && z.heroes === 'wanderer codex' && z.players === 'P1:own P2:gamepad1' && r0.level.join() === '20,20' && r0.ready > 0 && r0.tally.every(q => q[1] === 3), JSON.stringify([z, r0]));
+  const still = await P.run(() => { const p = T.at(); T.pad(0, [2], [1, 0]); T.pad(1, [2], [-1, 0]); __step(40); const a = T.moved(p, T.at()), n = T.ED.heroes.map(h => h.act && h.act.name); __step(300, () => T.Y.PTY.vs.ready > 0 ? undefined : false); __step(20); const b = T.moved(p, T.at()); T.pad(0); T.pad(1); return [a, n, b]; });
+  check('nobody stirs before GO, both do after it', !still[0][0] && !still[0][1] && still[1].every(n => n === 'VS_ready') && still[2][0] && still[2][1], JSON.stringify(still));
+  const blow = await P.run(() => { const c = T.ED.L.runes[0], [A, B] = T.ED.heroes; T.calm(); T.X.PROVE.next = 8; T.put(0, c.x - 12, c.y); T.put(1, c.x + 12, c.y); B.inv = 0; B.st = {}; B.stats.dodge = 0; __step(2); const v = T.X.game.view.p(1, 0, 0), l = Math.hypot(v[0], v[1]), hp = B.hp; let n = 0, most = 0, own = 0; const f = e => { if (e.tgt === B) { n++; most = Math.max(most, e.dmg / B.maxHp); } else if (e.tgt === A) own++; }; T.X.BUS.on('hurt', f); T.pad(0, [2], [0, 0, v[0] / l, v[1] / l]); __step(24); T.pad(0); __step(10); T.X.BUS.off('hurt', f); return [n, most, (hp - B.hp) / B.maxHp, own]; });
+  check('□ is a blow on the rival, a quarter of his life at most', blow[0] > 0 && blow[1] > 0 && blow[1] <= .25 && blow[3] === 0, JSON.stringify(blow));
+  const play = () => P.run(secs => Math.round(T.play({ 0: 0, 1: 1 }, secs * 60, () => !!T.Y.PTY.vs.over) / 60), VS_SECS);
+  const s1 = await play(), r1 = await round(P); check(`two pads play a round to its end (${s1} s, ${r1.over}; knock-outs ${r1.tally.map(q => q[2]).join(' and ')}, falls ${r1.tally.map(q => q[3]).join(' and ')})`, played(r1), JSON.stringify(r1));
+  await P.run(() => { T.pad(0); T.pad(1); __step(180); }); const r2 = await round(P); await P.shot('versus-pads-result'); check('the result opens over the world, which waits', r2.open === 'versus' && r2.t === r1.t, JSON.stringify(r2));
+  await P.run(() => { T.tap(1, 0); __step(60); T.H = T.ED.heroes.slice(); T.tap(0, 0); __step(90, () => T.ED.heroes[0] !== T.H[0] ? false : undefined); __step(60); }); const r3 = await round(P); check('player 1\'s ✕ is the rematch: new heroes, three lives, the clock anew', r3.open === '' && r3.ready > 0 && !r3.over && r3.tally.every(q => q[1] === 3 && !q[2]) && r3.level.join() === '20,20', JSON.stringify(r3));
+  await P.run(() => { __step(300, () => T.Y.PTY.vs.ready > 0 ? undefined : false); T.minds.clear(); }); const s4 = await play(), r4 = await round(P); check(`and again to its end (${s4} s, ${r4.over}; knock-outs ${r4.tally.map(q => q[2]).join(' and ')}, falls ${r4.tally.map(q => q[3]).join(' and ')})`, played(r4), JSON.stringify(r4));
+  await P.run(() => { T.pad(0); T.pad(1); __step(180); T.tap(0, 15, 0); __step(120); }); const home = await P.run(() => [T.who(), T.ED.titleHero.level, T.ED.titleHero.gold, T.Y.PTY.vs, T.Y.PTY.mode]); check('BACK TO THE TITLE: one player, his own hero, no save touched', home[0].mode === 'title' && home[0].players === 'P1:own' && home[0].heroes === '' && home[0].door === null && home[1] === 9 && home[2] === 321 && home[3] === null && home[4] === null && await saves(P) === kept, JSON.stringify(home));
+  const co = await P.run(() => { T.tap(0, 0); __step(4); return T.X.UI.isOpen('join') && T.Y.JOIN.chosen.mode === 'versus'; }); await P.run(() => { T.pad(1); __step(2); T.tap(1, 9, 0); T.tap(0, 12, 0, 13, 0); __step(120); }); const t = await P.run(() => [T.who(), T.Y.PTY.mode, T.ED.hero.level]); check('PLAY TOGETHER again: the lobby remembers versus, and back in co-op the party is in Emberhold with its own heroes', co && t[0].mode === 'town' && t[0].heroes === 'wanderer codex' && t[1] === 'coop' && t[2] === 9, JSON.stringify([co, t])); clean(P, 'two pads'); await P.close();
+
+  console.log('versus: the keyboard\'s two halves, through a round and again');
+  P = await open('', { seed: 12 }); await P.lobby(); await P.key('Digit2', 'Enter', 'KeyW', 'KeyF'); const hm = await P.run(() => T.Y.JOIN.chosen.mode); await P.key('KeyS', 'Space'); await P.run(() => { __step(120, () => T.ED.mode === 'proving' ? false : undefined); __step(300, () => T.Y.PTY.vs.ready > 0 ? undefined : false); }); const h0 = await P.who(); check('the lobby\'s MODE and START by the left half\'s W, F, S and Space', hm === 'versus' && h0.mode === 'proving' && h0.players === 'P1:own P2:keyboard' && h0.heroes === 'wanderer codex', JSON.stringify([hm, h0]));
+  for (const again of [false, true]) {
+    const n = await playKeys(P, VS_SECS * 60, '!!T.Y.PTY.vs.over'), e = await round(P); check(`two halves play ${again ? 'it again' : 'a round'} to its end (${Math.round(n / 60)} s, ${e.over}; knock-outs ${e.tally.map(q => q[2]).join(' and ')}, falls ${e.tally.map(q => q[3]).join(' and ')})`, played(e), JSON.stringify(e)); await P.step(180); if (!again) await P.shot('versus-halves-result');
+    if (!again) { await P.key('Space'); await P.run(() => { __step(120, () => !T.Y.PTY.vs.over ? false : undefined); __step(400, () => T.Y.PTY.vs.ready > 0 ? undefined : false); T.minds.clear(); }); } else { await P.key('KeyD', 'Space'); await P.step(120); }
+  }
+  const hz = await P.who(); check('D and Space: home', hz.mode === 'title' && hz.players === 'P1:own' && hz.heroes === '', JSON.stringify(hz)); clean(P, 'two halves'); await P.close();
+
+  console.log('versus: who comes, goes and waits');
+  P = await open('', { width: 1600, height: 900, seed: 3 }); await P.lobby(); await P.run(() => { T.pad(0); __step(2); T.tap(0, 9, 0); T.pad(1); __step(2); T.tap(1, 9, 0); }); await P.key('ArrowUp', 'Enter', 'ArrowDown', 'Enter'); await P.run(() => { __step(120, () => T.ED.mode === 'proving' ? false : undefined); __step(400, () => T.Y.PTY.vs.ready > 0 ? undefined : false); }); const w0 = await P.who(); check('the keyboard and two pads', w0.mode === 'proving' && w0.heroes === 'wanderer codex dan', JSON.stringify(w0));
+  const tk = await P.run(() => { T.X.PROVE.next = 1e9; __step(220, () => T.Y.JOIN.told.size ? false : undefined); __step(30); return [T.Y.JOIN.told.size, T.Y.JOIN.tell.length]; }); await P.shot('versus-keys-told'); check('two with the same buttons are told them once, together', tk[0] === 1 && tk[1] === 0, JSON.stringify(tk));
+  const px = await P.run(() => { T.X.PROVE.next = 1e9; T.calm(); const t0 = T.Y.PTY.vs.t; T.tap(1, 9); const a = T.who(); __step(60); const b = T.Y.PTY.vs.t; T.tap(1, 1); __step(20); return [a, b - t0, T.Y.PTY.vs.t - b, T.who().open]; }); check('a player\'s pause is his, and the round waits', px[0].open === 'pause' && px[0].owner === 'P3' && px[1] < .2 && px[2] > .2 && px[3] === '', JSON.stringify(px));
+  await P.page.keyboard.down('KeyT'); await P.step(10); await P.page.keyboard.up('KeyT'); await P.step(90); const pt = await P.who(); check('T, the way home, goes nowhere', pt.mode === 'proving', JSON.stringify(pt));
+  const nw = await P.run(() => { T.pad(2); __step(2); T.tap(2, 9); __step(10); return T.who(); }); check('Options on a new pad seats nobody in a round', nw.players === 'P1:own P2:gamepad0 P3:gamepad1' && nw.open === '', JSON.stringify(nw));
+  const lo = await P.run(() => { T.pad(0, null); __step(6); const a = T.who(); T.tap(2, 9); __step(8); const b = T.who(), p = T.at(); T.X.UI.closeAll(); T.calm(); __step(4); T.pad(2, [], [1, 0]); __step(20); T.pad(2); return [a, b, T.moved(p, T.at())[1]]; }); check('a pad lost opens its player\'s pause; Options on another is his', lo[0].open === 'pause' && lo[0].owner === 'P2' && /P2:gamepad2/.test(lo[1].players) && lo[1].players.split(' ').length === 3 && lo[2], JSON.stringify(lo));
+  const lv = await P.run(() => { const go = i => { T.tap(i, 9); const n = T.X.UI.hot.map(h => h.label).filter(Boolean).filter(l => l !== 'x').findIndex(l => /LEAVE/.test(l)); for (let k = 0; k < n; k++) T.tap(i, 13); T.tap(i, 0); __step(8); }; go(2); const a = [T.who(), !!T.Y.PTY.vs.over, T.Y.PTY.vs.seats.length]; go(1); return [...a, T.who(), T.Y.PTY.vs.over && T.Y.PTY.vs.over.won === T.ED.hero]; }); await P.step(180); await P.shot('versus-left'); const la = await P.run(() => [T.who().open, T.X.UI.hot.map(h => h.label).filter(l => l && l !== 'x').slice(-2)]);
+  check('one leaves and the round goes on; the last who stays has won', lv[0].heroes === 'wanderer dan' && !lv[1] && lv[2] === 2 && lv[3].heroes === 'wanderer' && lv[4] && la[0] === 'versus', JSON.stringify([lv, la])); await P.key('Enter'); await P.step(60); const nr = await P.who(); await P.key('ArrowRight', 'Enter'); await P.step(120); const nt = await P.who(); check('alone there is no rematch, only home', nr.open === 'versus' && nt.mode === 'title' && nt.heroes === '', JSON.stringify([nr, nt])); clean(P, 'who comes and goes'); await P.close();
+
+  // what it looks like: the lobby, the 3-2-1, GO, a fight, a knock-out, the result, for two and for four
+  for (const [name, o] of [['laptop', { width: 1280, height: 720 }], ['tv', { width: 1920, height: 1080 }], ['phone-upright', { width: 390, height: 844, phone: true }], ['phone-side', { width: 844, height: 390, phone: true }]]) {
+    P = await open('', Object.assign({ seed: 5 }, o)); await P.run(() => { T.X.UI.open('join'); __step(4); for (const i of [0, 1, 2]) { T.pad(i); __step(2); T.tap(i, 9, 0); } T.Y.JOIN.chosen.mode = 'versus'; __step(6); }); await P.shot(`versus-${name}-lobby`); const fits = [];
+    for (const n of [2, 4]) {
+      await P.run(n => { T.X.UI.closeAll(); __step(2); T.Y.versus.start(['wanderer', 'codex', 'dan', 'codex'].slice(0, n).map(id => ({ id }))); __step(120, () => T.ED.mode === 'proving' && T.Y.PTY.vs.ready < 3 ? false : undefined); for (let k = 1; k < n; k++) T.hand(k); __step(70); }, n); await P.shot(`versus-${name}-${n}-ready`);
+      await P.run(() => { __step(400, () => T.Y.PTY.vs.ready <= 0 ? false : undefined); __step(12); }); await P.shot(`versus-${name}-${n}-go`);
+      await P.run(() => { for (const h of T.ED.heroes) { h.bot = T.Y.mind(h); h.bot.think = 1e9; } __step(60 * 7); }); await P.shot(`versus-${name}-${n}-fight`);
+      const ko = await P.run(() => { let d = null; const f = e => { d = e.h; }; T.X.BUS.on('heroDie', f, 'global'); for (const h of T.ED.heroes) h.hp = Math.min(h.hp, h.maxHp * .25); __step(60 * 40, () => d ? false : undefined); T.X.BUS.off('heroDie', f); __step(14); return d && d.vs.falls; }); await P.shot(`versus-${name}-${n}-ko`);
+      const end = await P.run(() => { const R = T.Y.PTY.vs, g = T.X.game; for (const h of T.ED.heroes) h.vs.lives = Math.min(h.vs.lives, 1); __step(60 * 200, i => { if (R.over) return false; if (i % 60 === 0) for (const h of T.ED.heroes) if (h.alive) h.hp = Math.min(h.hp, h.maxHp * .5); }); __step(180); const D = T.X.UI.panels.versus, w = D.w(g.W, g.H), h = D.h(g.W, g.H), L = T.X.UI.hot.filter(q => ['REMATCH', 'BACK TO THE TITLE'].includes(q.label)), y0 = (g.H - h) / 2; return { open: T.who().open, W: g.W, H: g.H, w, h, L: L.length, in: L.every(q => q.x >= 0 && q.y >= y0 - 80 && q.x + q.w <= g.W && q.y + q.h <= g.H), finger: Math.min(...L.map(q => q.h)) * g.screen.S / g.screen.dpr, table: R.over && R.over.rank.length }; }); await P.shot(`versus-${name}-${n}-result`);
+      fits.push(ko === 1 && end.open === 'versus' && end.table === n && end.L === 2 && end.in && end.w <= end.W && end.h <= end.H - 8 + 8 && (!o.phone || end.finger >= 43.9) ? '' : JSON.stringify([ko, end]));
+    }
+    check(`${name}: two and four fight, one falls, and the result fits${o.phone ? ', its choices a finger tall' : ''}`, fits.every(f => !f), fits.join(' ')); clean(P, name + ', versus'); await P.close();
+  }
 }
 
 /* ---------- 7. touch ---------- */
@@ -386,6 +449,7 @@ if (!only || only === 'halves') await halves();
 if (!only || only === 'rules') await rules();
 if (!only || only === 'screen') await screen();
 if (!only || only === 'coming') await coming();
+if (!only || only === 'versus') await versus();
 if (!only || only === 'touch') await touch();
 if (!only || only === 'session') await session();
 await browser.close();

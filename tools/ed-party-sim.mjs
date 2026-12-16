@@ -1,6 +1,6 @@
 // Several heroes in one world (docs/HANDOFF-52IN1.md, Part H; src/emberdeep/DESIGN.md, Several heroes; 19-heroes.js),
 // with no browser: Emberdeep's built page in a stand-in page (tools/page.mjs), Math.random seeded (mulberry32, as
-// tools/filmstrip.mjs seeds it), the game stepped by hand (game.advance(1 / 120) and the page's clock). Parts H-1a, H-1b and H-2:
+// tools/filmstrip.mjs seeds it), the game stepped by hand (game.advance(1 / 120) and the page's clock). Parts H-1a, H-1b, H-2 and H-3:
 //   1. census   (text only, a second) each literal `ED.hero` (player 1's hero) and `game.input` (player 1's input) left
 //               in src/emberdeep/*.js is one CENSUS below pins by its line (a piece of it), each row saying whose they
 //               are; a new one fails, named by its file, line and text, with where to file it (a helper of DESIGN.md's
@@ -37,9 +37,16 @@
 //               named in both halves, no key in both, no two things done in play on one key of a half, every one of them
 //               keyed, P2's interact Enter; keys player 1 or his friend chose elsewhere; a friend's hero caught up (the same
 //               twice, his own kept) and his save beside player 1's, a companion's nowhere
+//   8. versus   a match between trial heroes (87-versus.js), the rules by hand: the heroes the same twice and nobody's save touched, held
+//               until GO; a blow's share, its cap, its shove, how long a stun holds; every skill with every rune hurts a rival
+//               where it hurts a monster, never him who cast it, nor a friend in co-op; a keg, a thrown keg and a bloater's
+//               burst once each; whose knock-out a fall is; the drop-in again; a pause; potions alone; who leaves; the table,
+//               a draw, the result, a rematch, home. Then two and four bots play a round, watched at every step
+// --fair <n> plays n rounds between bots for each pair of characters and prints who won (TUNING.md, Versus): no check
 // What needs pixels (the HUD, the plates, the frame on a real screen) or real keys and pads (who joins, plays and leaves) is
 // tools/ed-party-test.mjs.
-// Usage: node tools/ed-party-sim.mjs [--only census|alone|parties|rules|twins|mechs|halves] [--mechs dark,launch] [--pins]
+// Usage: node tools/ed-party-sim.mjs [--only census|alone|parties|rules|twins|mechs|halves|versus] [--mechs dark,launch] [--pins]
+//        node tools/ed-party-sim.mjs --fair 50 [--pair codex,dan] [--tune vsPvp=.8,vsDan=1.2]
 //          [--file examples/emberdeep.html] [-v]
 //   (exit code 1 on a failure)
 import { readFileSync, readdirSync } from 'node:fs';
@@ -87,6 +94,7 @@ const CENSUS = {
   '63-character-menu.js': { why: 'R: choosing a character (the title\'s) is player 1\'s', all: { hero: 1, input: 1 } },
   '64-menu.js': { why: 'R: Settings is player 1\'s', all: { hero: 2, input: 2 } },
   '85-join.js': { why: 'R: player 1 opens the lobby, steers its rows and keeps the pad he came on (JOIN_spare, the open, START); a friend catches up with his level; the hero he turns to stands on the title; the keys his half of the keyboard has are not a guest\'s to take', hero: ['const lead = ED.hero, level = lead.level -', 'const h = ED.hero, t = ED.titleHero; if'], input: ['function JOIN_spare() { game.input.pad = JOIN.at &&', 'return; const I = game.input, P = game.players;', 'I = game.input; if (I.lastDevice ===', 'open() { const I = game.input; JOIN.looks.clear();', 'const I = game.input, rows = JOIN_rows();', '(!pad && Object.values(game.input.map).some(l =>'] },
+  '87-versus.js': { why: 'R: versus sets player 1\'s own hero aside and gives him back', hero: ['PTY.saved = ED.hero;', '= null; ED.hero = own || (name'] },
   '90-scenes.js': { why: 'R: saveGame (his own save first; a seat\'s is under its own key), the camera follows player 1 (worldStep\'s h), the title and its menu, the town\'s chat click, hold and portal home, the talk, each enter places him (the seats round him: PTY_place), the Proving Grounds\' depth, the pinch and the camera keys', hero: ['saveGame() { const h = ED.hero; if (!h || ED.demo ||', 'const h = ED.hero, L0 = ED.L, H =', 'left })), () => { ED.hero = loadHeroOrNew();', '() => { if (!ED.hero) ED.hero =', '() => { if (!ED.hero) ED.hero = loadHeroOrNew();', '() => { if (!ED.hero) ED.hero =', '() => { if (!ED.hero) ED.hero = loadHeroOrNew();', 'ED.hero = newHero();', 'ED.hero = newHero(); ED.hero.visits = {};', '{}; saveGame(); } else ED.hero = loadHeroOrNew();', 'const h = ED.hero || loadHeroOrNew();', 'const h = ED.hero;', 'const L0 = ED.L, h = ED.hero, inp = game.input;', '? S.lines(n, ED.hero) : [\'...\'];', 'const h = ED.hero;', '= Math.max(1, Math.min(ED.hero.maxDepth, 20));', 'const h = ED.hero;'], input: ['const inp = game.input;', 'if (talk.open && game.input.pressed(\'pause\') &&', 'h = ED.hero, inp = game.input;', 'const inp = game.input;', 'game.input.pinches = true;   //', 'const inp = game.input, z = inp.zoom();'] },
   '91-attract.js': { why: 'R: a scene borrows player 1\'s hero and plays him alone (no party in a staged scene)', all: { hero: 8, input: 3 } },
   '92-gallery.js': { why: 'R: the gallery is player 1\'s', all: { hero: 13, input: 1 } },
@@ -201,12 +209,12 @@ async function page(o = {}) {
   if (!X) throw new Error('no window.__ed: ' + p.errors.slice(0, 3).join(' | '));
   for (let i = 0; i < 200 && !(X.game.sceneName && X.ED.mode); i++) { p.tick(); await null; }
   await settle();
-  const P = Object.assign(p, { W, X, game: X.game, n: 0, steps: 0 });
+  const P = Object.assign(p, { W, X, game: X.game, n: 0, steps: 0, every: 8 });
   X.BUS.on('step', () => { P.steps++; }, 'global');
-  /** k game steps; each(i) after every one (false stops); a frame is drawn every 8th (the draw runs for every hero) */
+  /** k game steps; each(i) after every one (false stops); a frame is drawn every 8th, or P.every-th (the draw runs for every hero) */
   P.step = async (k = 1, each) => {
     for (let i = 0; i < k; i++) {
-      X.game.advance(STEP, ++P.n % 8 === 0 ? { draw: true } : undefined); p.clock(1000 * STEP);
+      X.game.advance(STEP, ++P.n % P.every === 0 ? { draw: true } : undefined); p.clock(1000 * STEP);
       if (each && each(i) === false) break;
       if (i % 30 === 29) await null;
     }
@@ -622,8 +630,130 @@ async function halves() {
   const E0 = P.errs(); ok(!E0.length, 'no errors' + (E0.length ? ': ' + E0.slice(0, 3).join(' | ') : ''));
 }
 
+/* ---------- 8. versus ---------- */
+/** a round of versus about to play: the page, its seats in their corners, the waves held off (unless waves), the 3-2-1 over */
+async function duel(ids, o = {}) {
+  const P = o.P || await page({ seed: o.seed || 3 }), X = P.X, Y = X.party;
+  for (const k in o.tune || {}) X.tuneSet(k, o.tune[k]);
+  Y.versus.start(ids.map(id => ({ id, bot: true }))); await P.step(240, () => X.ED.mode === 'proving' && Y.PTY.vs.ready < 3 ? false : undefined);
+  if (!o.waves) X.PROVE.next = 1e9;
+  if (!o.held) await P.step(120 * 5, () => Y.PTY.vs.ready <= 0 ? false : undefined);
+  return P;
+}
+const kitOf = h => JSON.stringify([h.character, h.level, h.pts, h.slots, h.skills, h.tree, Math.round(h.maxHp), Object.entries(h.gear).map(([s, i]) => [s, i.base, i.ilvl, i.rarity, i.affixes, i.power])]);
+async function versus() {
+  console.log('versus: the rules, each by hand');
+  const t0 = Date.now(); let P = await page({ seed: 21 }), X = P.X, ED = X.ED, Y = X.party, V = Y.versus, T = X.TUNE;
+  // trial heroes: the same every time, whatever came before, and nobody's own
+  for (const id of Object.keys(X.CHARACTERS)) { const a = kitOf(V.hero(id)); vm.runInContext('for (let i = 0; i < 37; i++) Math.random()', P.W); const h = V.hero(id); ok(a === kitOf(h) && h.level === T.vsLevel && !h.pts.skill && !h.pts.passive && Object.values(h.gear).every(i => i.rarity <= 2) && h.slots.filter(Boolean).length >= 5 && !h.saveKey, `${id}'s trial hero is the same twice (level ${h.level}, ${h.slots.filter(Boolean).length} skills, every point spent)`); }
+  X.startGame(true); await P.step(240, () => ED.mode === 'town' ? false : undefined); const own = ED.hero; own.gold = 345; own.level = 7; X.saveGame(); X.game.go('title'); await P.step(240, () => ED.mode === 'title' ? false : undefined);
+  const store = () => JSON.stringify(Object.keys(X.CHARACTERS).flatMap(id => [0, 1, 2, 3].map(k => P.W.localStorage.getItem('my3d2dge:' + X.characterSaveKey(id, k))))), kept = store();
+  await duel(['wanderer', 'codex'], { P, held: true }); let [A, B] = ED.heroes; const R = () => Y.PTY.vs;
+  ok(Y.PTY.mode === 'versus' && Y.PTY.saved === own && A !== own && ED.heroes.length === 2 && ED.depth === T.vsDepth, `versus in the Proving Grounds at depth ${ED.depth}, player 1's own hero set aside`);
+  const at = [A, B].map(h => [h.x, h.y]), hp = [A, B].map(h => h.hp), c = ED.L.runes[0]; A.bot.input._p = { s0: true }; await P.step(120 * 2);
+  ok(R().ready > 0 && [A, B].every((h, k) => Math.hypot(h.x - at[k][0], h.y - at[k][1]) < .5 && h.hp === hp[k] && h.act && h.act.name === 'VS_ready') && Math.abs(Math.hypot(A.x - c.x, A.y - c.y) - c.r) < 1 && Math.hypot(A.x - B.x, A.y - B.y) > 2 * c.r - 1, 'each in his corner of the rune circle, held until GO'); await P.step(240, () => R().ready <= 0 ? false : undefined);
+  // two heroes whose inputs the test holds, on open floor
+  const hold = h => { h.bot.manual = true; h.bot.input.clear(); h.bot.input._d = {}; h.bot.input.worldMove = [0, 0]; h.bot.input.aimAt = null; return h; };
+  const calm = () => { for (const m of ED.foes) m.alive = false; ED.foes.length = ED.fx.length = ED.allies.length = ED.drops.length = 0; X.PROVE.next = 1e9; for (const h of ED.heroes) { if (!h.alive) X.reviveHero(h); hold(h); h.act = null; h.cds = {}; h.st = {}; h.buffs = []; h.slotQ = null; h.hp = h.maxHp; h.ember = h.maxEmber; h.inv = h.dodgeT = h.hurtT = h.healT = 0; h.vx = h.vy = h.z = 0; h.potions = h.maxPotions; h.stats.dodge = 0; Object.assign(h.vs, { rise: 0, by: null, held: 0, free: 0 }); } };
+  const stand = (h, x, y) => { h.x = h.PTY_x = x; h.y = h.PTY_y = y; h.vx = h.vy = 0; }, face = (gap = 24) => { stand(A, c.x - gap / 2, c.y); stand(B, c.x + gap / 2, c.y); A.facing = A.aim = 0; B.facing = B.aim = Math.PI; A.bot.input.aimAt = [B.x, B.y]; };
+  const hurts = async (k, act) => { const n = new Map(), on = e => { if (Y.isHero(e.tgt)) n.set(e.tgt, (n.get(e.tgt) || 0) + 1); }; X.BUS.on('hurt', on, 'global'); const r = act && act(); await P.step(k); X.BUS.off('hurt', on); return Object.assign(n, { r }); };
+  const strike = (to, o) => X.dealDamage(to, Object.assign({ amount: 1e5, var: 0, crit: false, el: 'phys', kb: 60 }, o));
+  // one blow: a share of it, a quarter of his life at most, the shove held, nobody flat, the hold short
+  calm(); face(); B.armor = 0; strike(B, { src: A, amount: 100 }); const share = B.maxHp - B.hp, might = T.vsPvp * T.vsWanderer; calm(); face(); const d = strike(B, { src: A, kb: 900, knockdown: 'long', stun: 3 });
+  ok(Math.abs(share - 100 * might) < .01 && Math.abs(d - B.maxHp * T.vsCap) < .01 && Math.abs(B.hp - B.maxHp * (1 - T.vsCap)) < .01, `a hero's blow on a rival: ${might} of it, at most ${T.vsCap} of his life`);
+  ok(!(B.act && B.act.name === 'down') && Math.hypot(B.vx, B.vy) <= (T.vsKb + 60) * X.TUNE.knockback / B.mass + .01, `it shoves him no harder than ${T.vsKb} and never knocks him flat (${Math.round(Math.hypot(B.vx, B.vy))})`);
+  let held = 0; await P.step(240, () => { if (B.st.stun || B.st.freeze) held++; if (held && !(B.st.stun)) return false; }); B.inv = 0; strike(B, { src: A, amount: 10, stun: 1 }); await P.step(20); const again = !!B.st.stun;
+  ok(Math.abs(held / 120 - T.vsHold) < .1 && !again, `a stun holds him ${(held / 120).toFixed(2)} s, and none takes him again at once`);
+  calm(); face(); strike(B, { src: { x: B.x + 10, y: B.y, team: 'foe', name: 'x' }, amount: 30, kb: 250, knockdown: true }); ok(B.act && B.act.name === 'down', 'a monster\'s crushing blow still knocks a hero flat'); B.armor = X.computeStats(B) || B.armor;
+  // every skill with every rune: what hurts a monster there hurts a rival there, never him who cast it, and no friend in co-op
+  const bad = [], own2 = [], friend = []; let cast = 0, struck = 0; P.every = 120;
+  for (const id of Object.keys(X.CHARACTERS)) {
+    await duel([id, 'wanderer'], { P }); [A, B] = ED.heroes; const S = Object.values(X.REG.skills).filter(q => (q.character ? q.character === id : id === 'wanderer' || !q.character) && !q.hidden && X.CHARACTERS[id] && (id === 'wanderer' ? !q.character : q.character === id));
+    for (const q of S) for (const rune of [null, ...(q.runes || []).map(r => r.id)]) {
+      const run = async (what, vs) => {
+        calm(); face(q.tags.includes('melee') || q.tags.includes('aoe') ? 24 : 60); const was = Y.PTY.vs; let hit = false, self = false, m = null; const bx = B.x, by = B.y;
+        if (what === 'foe') { stand(B, c.x, c.y + 220); m = X.spawnMonster('husk', bx, by, { instant: true }); m.spawnT = 0; m.maxHp = m.hp = 1e7; m.speed = 0; m.dmg = 0; m.mass = 2; m.ai.aware = false; m.boss = false; }
+        A.skills[q.id] = { rank: 3, rune }; A.slots[1] = q.id; if (X.CHARACTERS[id].prime) X.CHARACTERS[id].prime(A); const I = A.bot.input;
+        const on = e => { if (e.tgt === (m || B) && e.src === A && e.dmg > 0) hit = true; if (e.tgt === A) self = true; }; X.BUS.on('hit', on, 'global'); if (!vs) Y.PTY.vs = null;
+        await P.step(120 * 3, i => { I.aimAt = m ? [m.x, m.y] : [B.x, B.y]; if (i < 4) I._p.s1 = true; I._d = i < 90 ? { s1: true } : {}; if (m) { m.air = false; m.z = 0; m.vx = m.vy = 0; m.x = bx; m.y = by; } else { if (i > 2) B.hp = B.maxHp; } if (hit && i > 30) return false; });
+        X.BUS.off('hit', on); Y.PTY.vs = was; return [hit, self];
+      };
+      const [foe, s1] = await run('foe', true), [rival, s2] = await run('rival', true); cast++; if (foe) struck++;
+      const name = q.id + (rune ? ':' + rune : ''); if (foe !== rival) bad.push(`${name} (monster ${foe}, rival ${rival})`); if (s1 || s2) own2.push(name); if ((await run('rival', false))[0]) friend.push(name);
+    }
+  }
+  ok(!bad.length && struck > cast / 2, `${cast} skills and runes, ${struck} of which hurt a monster there: each hurts a rival where it does${bad.length ? ': ' + bad.join(', ') : ''}`); ok(!own2.length, 'none hurts the hero who cast it' + (own2.length ? ': ' + own2.join(', ') : '')); ok(!friend.length, 'and in co-op none hurts a friend' + (friend.length ? ': ' + friend.join(', ') : ''));
+  P.every = 8;
+  // the cry slows a rival and never drives him; a pull leaves one who is dropping in
+  await duel(['wanderer', 'dan', 'codex'], { P }); let C; [A, B, C] = ED.heroes; calm(); face(30); stand(C, c.x, c.y + 150); A.skills.warcry = { rank: 1 }; A.slots[1] = 'warcry'; A.bot.input._p.s1 = true; await P.step(60); ok(!!B.st.slow && !B.st.fear && Number.isFinite(B.x) && Math.abs(B.x - (c.x + 15)) < 1, 'a war cry slows a rival, who runs from nobody');
+  calm(); face(30); B.act = { name: 'dropin', cancel: false, moveK: 0, t: 0, update: () => true }; const bx0 = B.x; V.as(A, () => X.FX.pull({ team: 'hero', src: A, x: B.x - 40, y: B.y, r: 60, force: 290, dur: .5 })); await P.step(40); const still = B.x === bx0; B.act = null; stand(B, c.x + 15, c.y); V.as(A, () => X.FX.pull({ team: 'hero', src: A, x: B.x - 40, y: B.y, r: 60, force: 290, dur: .5 })); await P.step(40); ok(still && B.x < bx0 - 5, 'a pull drags a rival, but none who is dropping in');
+  // hazards: each hero once, its lighter's knock-out
+  calm(); face(20); const keg = V.makeKeg(c.x, c.y + 12); ED.L.things.push(keg); keg.onHit({ src: A, amount: 1 }); const k1 = await hurts(60); ok(keg.dead && k1.get(A) === 1 && k1.get(B) === 1 && B.vs.by && B.vs.by.h === A && !A.vs.by, 'a keg A lit hurts each hero in reach once, and the next fall of B is A\'s doing');
+  calm(); face(80); X.MOV.lift(A, (() => { const k = V.makeKeg(A.x + A.r + 8, A.y); ED.L.things.push(k); return k; })()); await P.step(60); const hk = A.act && A.act.keg; if (A.act) A.act.throwAt = [B.x + 30, B.y]; const k2 = await hurts(120); ok(hk && hk.dead && k2.get(B) === 1 && B.vs.by && B.vs.by.h === A, 'a keg A throws bursts on the rival it meets');
+  calm(); face(20); stand(C, c.x, c.y + 150); const bl = X.spawnMonster('bloater', c.x, c.y + 8, { instant: true }); bl.spawnT = 0; const k3 = await hurts(140, () => V.as(A, () => X.dealDamage(bl, { src: A, amount: 1e6, el: 'phys' }))); ok(k3.get(A) >= 1 && k3.get(B) >= 1 && k3.get(A) <= 2 && B.vs.by && B.vs.by.h === A, `a bloater A burst hurts both, by its own blow (${k3.get(A)} and ${k3.get(B)}, its pool after it)`);
+  // thorns, a heal for a blow, an echo and a brood
+  calm(); face(); B.stats.thorns = 50; A.stats.leech = 10; A.hp = 100; strike(B, { src: A, amount: 200 }); ok(Math.abs(A.hp - 100 - (B.maxHp - B.hp) * .1) < .5, 'no thorns between rivals, and a leech drinks only what the blow took'); X.computeStats(A); X.computeStats(B);
+  // powers that strike by themselves, and one that answers a blow: rivals, never their wearer (trial gear has none; a rule all the same)
+  calm(); face(20); const pw0 = A.powers; A.powers = ['emberwheel', 'emberheart', 'bramble']; const p1 = await hurts(120 * 5); calm(); face(20); const p2 = await hurts(60, () => V.as(B, () => strike(A, { src: B, amount: 5 }))); A.powers = pw0; ok(p1.get(B) > 0 && !p1.get(A) && p2.get(A) === 1 && p2.get(B) > 0, `a hero's powers strike his rival and not him (${p1.get(B)} blows in 5 s; a blow on him answered)`);
+  // who is credited, and when no longer
+  const fell = () => { B.inv = 0; B.hp = 1; strike(B, { src: { x: B.x, y: B.y + 5, team: 'foe', name: 'x' } }); }; calm(); face(); B.vs.lives = 3; A.vs.ko = B.vs.falls = 0; strike(B, { src: A, amount: 20 }); await P.step(120 * 2); fell(); const c1 = [A.vs.ko, B.vs.falls, B.vs.lives];
+  await P.step(120 * (T.vsRespawn - .2)); const down = B.dead; await P.step(60); const back = !B.dead && B.hp === B.maxHp && B.inv > 1 && Math.min(Math.hypot(B.x - A.x, B.y - A.y), Math.hypot(B.x - C.x, B.y - C.y)); ok(down && back >= T.vsSafe - 1, `a fallen hero drops in again after ${T.vsRespawn} s, whole, ${Math.round(back)} from the nearest rival`);
+  calm(); face(); B.vs.lives = 3; strike(B, { src: A, amount: 20 }); await P.step(120 * (T.vsCredit + .2)); fell(); const c2 = [A.vs.ko, B.vs.falls]; ok(c1.join() === '1,1,2' && c2.join() === '1,2', `a fall to a monster within ${T.vsCredit} s of A's blow is A's knock-out, later nobody's (${c1.join(' ')} and ${c2.join(' ')})`);
+  ok(!X.UI.isOpen('death') && ED.mode === 'proving', 'no fall opens the death panel');
+  // the world stands still behind a pause
+  calm(); await P.step(2); const t1 = R().t; X.UI.open('pause'); await P.step(60); const t2 = R().t; X.UI.closeAll(); await P.step(12); ok(t1 === t2 && R().t > t2, 'a pause stops the round\'s clock');
+  // no experience, no gold, no gear: potions alone
+  calm(); const xp = ED.heroes.map(h => h.xp); let left = new Set(); for (const h of ED.heroes) h.potions = 0; for (let i = 0; i < 80; i++) { const m = X.spawnMonster('husk', c.x, c.y - 60, { instant: true, elite: i % 2 ? 2 : 0 }); m.spawnT = 0; X.dealDamage(m, { src: A, amount: 1e7, el: 'phys', var: 0 }); for (const q of ED.drops) left.add(q.kind + (q.owner ? ' owned' : '')); ED.drops.length = 0; }
+  ok(ED.heroes.every((h, k) => h.xp === xp[k] && h.level === T.vsLevel && !h.gold) && [...left].join() === 'potion', `monsters leave potions for anyone and nothing else, and teach nothing (${[...left].join(', ')})`);
+  // one leaves: his seat, his summons and his fire go, the round goes on; with one left it is over
+  calm(); face(); B.brood = 6; V.as(B, () => X.FX.area({ team: 'hero', src: B, x: c.x, y: c.y, r: 20, dur: 9 })); const fx0 = ED.fx.length; Y.remove(1); await P.step(4); const on1 = !R().over && ED.heroes.length === 2 && R().seats.length === 2 && ED.fx.length < fx0; Y.remove(1); await P.step(4); ok(on1 && R().over && R().over.won === A && R().seats.length === 1, 'a player who leaves takes his fire with him; with one left he has won');
+  // the table: equals share a place; two who fall for the last time in one step; the last who stands; time out
+  await duel(['wanderer', 'codex', 'dan'], { P }); [A, B, C] = ED.heroes; const set = (h, ko, falls, lives) => Object.assign(h.vs, { ko, falls, lives }), row = L => L.map(q => ED.heroes.indexOf(q.h) + ':' + q.place).join(' ');
+  calm(); set(A, 2, 1, 2); set(B, 2, 1, 2); set(C, 0, 2, 1); const even = row(V.rank('time')); B.hp *= .5; const life = row(V.rank('time')); set(C, 3, 2, 1); const kos = row(V.rank('time')); set(A, 0, 2, 1); set(B, 5, 3, 0); set(C, 4, 3, 0); const last = row(V.rank('last')); ok(even === '0:1 1:1 2:3' && life === '0:1 1:2 2:3' && kos === '2:1 0:2 1:3' && last === '0:1 1:2 2:3', `the table: equals share a place, then life, knock-outs first, but the last who stands has won (${even}; ${life}; ${kos}; ${last})`);
+  calm(); set(A, 0, 2, 1); set(B, 0, 2, 1); set(C, 0, 3, 0); C.dead = true; C.alive = false; A.hp = B.hp = 1; for (const h of [A, B]) strike(h, { src: { x: h.x, y: h.y + 5, team: 'foe', name: 'x' } }); await P.step(60, () => R().over ? false : undefined); const o2 = R().over; ok(o2 && o2.why === 'last' && !o2.won && o2.rank[0].place === 1 && o2.rank[1].place === 1 && o2.rank[2].place === 1 && A.vs.lives === 0 && B.vs.lives === 0, 'the last two falling in one step: a draw');
+  await P.step(120 * 3); const open = X.UI.isOpen('versus'); X.UI.close(); await P.step(4); ok(open && X.UI.isOpen('versus'), 'the result opens, and asks for a choice');
+  // again, then home: new heroes, then player 1's own, his save untouched
+  const heroes = ED.heroes.slice(); X.UI.closeAll(); V.start(R().seats); await P.step(240, () => ED.hero !== heroes[0] && R().ready < 3 ? false : undefined); ok(ED.heroes.length === 3 && ED.heroes.every((h, k) => h !== heroes[k] && kitOf(h) === kitOf(heroes[k]) && h.vs.lives === T.vsStocks && !h.vs.ko) && !R().over, 'a rematch: the same trial heroes, new'); X.saveGame();
+  X.game.go('title'); await P.step(240, () => ED.mode === 'title' ? false : undefined); ok(ED.hero === own && ED.heroes.length === 1 && !Y.PTY.vs && !Y.PTY.saved && Y.PTY.mode === null && Y.PTY.actor === null && own.gold === 345 && own.level === 7 && store() === kept, 'home: player 1 has his own hero back, and no save was touched');
+  const E0 = P.errs(); ok(!E0.length, 'no errors' + (E0.length ? ': ' + E0.slice(0, 3).join(' | ') : '')); console.log(`  rules: ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  for (const ids of [['wanderer', 'codex'], ['wanderer', 'codex', 'dan', 'wanderer']]) await bots(ids);
+}
+/** a round played by bots, watched at every step */
+async function bots(ids) {
+  const P = await duel(ids, { seed: 40 + ids.length, waves: true }), X = P.X, ED = X.ED, Y = X.party, T = X.TUNE, t0 = Date.now(), H = ED.heroes.slice(), r0 = Y.PTY.vs; let nan = 0, out = 0, bad = 0, close = 1e9, packs = 0, by = 0, strange = 0; const before = new Set(); P.every = 60;
+  X.BUS.on('heroDie', e => { const s = Y.heroOf(e.hit && e.hit.src); if (s && s !== e.h) by++; }, 'global');
+  await P.step(120 * 240, () => {
+    for (const h of H) { if (!finite(h)) nan++; if (h.vs.lives + h.vs.falls !== T.vsStocks || h.vs.lives < 0) bad++; } for (const m of ED.foes) if (!finite(m)) nan++;
+    const fresh = new Map(); for (const m of ED.foes) if (m.pack && !before.has(m.pack)) { if (!fresh.has(m.pack)) fresh.set(m.pack, []); fresh.get(m.pack).push(m); } for (const [k, l] of fresh) { before.add(k); packs++; const x = l.reduce((a, m) => a + m.x, 0) / l.length, y = l.reduce((a, m) => a + m.y, 0) / l.length; for (const h of H) close = Math.min(close, Math.hypot(h.x - x, h.y - y)); }
+    const box = Y.box(), room = Y.room(); if (Y.standing().length > 1 && !H.some(h => h.act && h.act.name === 'dropin') && (box[0] > room[0] + .01 || box[1] > room[1] + .01)) out++;
+    if (ED.drops.some(q => q.kind !== 'potion' || q.owner)) strange++; return r0.over ? false : undefined;
+  });
+  const o = r0.over, ko = H.reduce((a, h) => a + h.vs.ko, 0), falls = H.reduce((a, h) => a + h.vs.falls, 0);
+  ok(!!o && o.rank.length === H.length && o.rank[0].place === 1 && o.rank.every((q, i) => !i || q.place >= o.rank[i - 1].place), `${ids.length} bots play a round to its end (${o ? o.why : 'not over'}, ${r0.t.toFixed(0)} s: ${o ? o.rank.map(q => q.h.character + ' ' + q.ko + '/' + q.falls).join(', ') : ''})`);
+  ok(nan === 0 && bad === 0 && strange === 0, `no NaN, lives and falls add up, potions alone on the floor, at every step (${nan}, ${bad}, ${strange})`); ok(ko > 0 && ko <= falls && ko >= by, `${ko} knock-outs of ${falls} falls, every one by a rival's own hand among them (${by})`);
+  ok(packs > 0 && close >= 70, `${packs} packs, each at least 80 from every hero as it came (a pack's middle: ${Math.round(close)})`); ok(out < 60, `the heroes kept to one screen (${out} steps past it)`);
+  const E0 = P.errs(); ok(!E0.length, 'no errors' + (E0.length ? ': ' + E0.slice(0, 3).join(' | ') : '')); console.log(`  ${ids.length} bots: ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+}
+/** --fair <n>: n rounds between bots for each pair of characters (--pair a,b: that pair alone; --tune k=v,k=v: with those knobs), the seats
+ *  changed round every other one; win rates for TUNING.md. No check */
+async function fair(n) {
+  const ids = opt('pair') ? null : ['wanderer', 'codex', 'dan'], pairs = ids ? ids.flatMap((a, i) => ids.slice(i + 1).map(b => [a, b])) : [opt('pair').split(',')], tune = Object.fromEntries((opt('tune') || '').split(',').filter(Boolean).map(q => { const [k, v] = q.split('='); return [k, +v]; }));
+  for (const [a, b] of pairs) {
+    const P = await page({ seed: 100 + a.length * 7 + b.length }), X = P.X, Y = X.party, won = { [a]: 0, [b]: 0, draw: 0 }, secs = [], why = {}; let foes = 0, kos = 0, falls = 0;
+    const on = e => { if (Y.isHero(e.tgt) && !Y.heroOf(e.src)) foes += e.dmg / e.tgt.maxHp; }; X.BUS.on('hit', on, 'global'); P.every = 1e9;   // (no picture: five times as fast)
+    for (let k = 0; k < n; k++) {
+      await duel(k % 2 ? [b, a] : [a, b], { P, waves: true, tune }); const R = Y.PTY.vs, H = X.ED.heroes.slice(); await P.step(120 * 600, () => R.over ? false : undefined);
+      const o = R.over; won[o && o.won ? o.won.character : 'draw'] += 1; secs.push(R.t); why[o ? o.why : '?'] = (why[o ? o.why : '?'] || 0) + 1; for (const h of H) { kos += h.vs.ko; falls += h.vs.falls; }
+      if (VERBOSE) console.log(`    ${k + 1}: ${o && o.won ? o.won.character : 'a draw'} in ${R.t.toFixed(0)} s (${o ? o.why : '?'}), wave ${X.PROVE.wave}`);
+    }
+    secs.sort((p, q) => p - q); console.log(`  ${a} ${won[a]} : ${won[b]} ${b}${won.draw ? ` (${won.draw} drawn)` : ''}; ${why.last || 0} to the last life, ${why.time || 0} on time; median ${secs[secs.length >> 1].toFixed(0)} s; ${(kos / n).toFixed(1)} knock-outs and ${(falls / n).toFixed(1)} falls a round, ${(foes / n).toFixed(2)} lives a round to monsters`);
+    const E0 = P.errs(); ok(!E0.length, 'no errors' + (E0.length ? ': ' + E0.slice(0, 3).join(' | ') : ''));
+  }
+}
+
 const t0 = Date.now();
 if (args.includes('--pins')) { pins(); process.exit(0); }
+if (opt('fair')) { console.log(`fair: ${opt('fair')} rounds a pair of characters${opt('tune') ? ' (' + opt('tune') + ')' : ''}`); await fair(+opt('fair')); process.exit(fails ? 1 : 0); }
 if (!ONLY || ONLY === 'census') census();
 if (!ONLY || ONLY === 'alone') await alone();
 if (!ONLY || ONLY === 'parties') for (const n of [2, 3, 4]) await party(n);
@@ -631,5 +761,6 @@ if (!ONLY || ONLY === 'rules') await rules();
 if (!ONLY || ONLY === 'twins') await twins();
 if (!ONLY || ONLY === 'mechs') await mechs();
 if (!ONLY || ONLY === 'halves') await halves();
+if (!ONLY || ONLY === 'versus') await versus();
 console.log(fails ? `ed-party-sim: ${fails} failed (${((Date.now() - t0) / 1000).toFixed(0)} s)` : `ed-party-sim: ok (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 process.exit(fails ? 1 : 0);

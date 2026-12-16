@@ -52,7 +52,7 @@ def('statuses', 'vuln', { name: TX('status.vuln.name'), color: '#ff6a8a', dur: 4
 function dot(u, amount, el, s) {
   if (!u.alive || amount <= 0) return;
   const res = u.team === 'foe' ? 0 : (u.res && u.res[el] || 0);
-  const k = u.team === 'foe' ? DIFF.heroDmg : DIFF.foeDmg;
+  const k = u.team === 'foe' ? DIFF.heroDmg : PTY.vs && heroOf(s.src) ? 1 : DIFF.foeDmg;   // (a rival's, in versus: no monster's)
   u.hp -= amount * (1 - res) * k;
   s.acc = (s.acc || 0) + amount; s.nt = (s.nt || 0) - 1 / 120;
   if (s.nt <= 0 && OPT.numbers && u.team === 'foe' && s.acc >= 1) { s.nt = .5; P.text(u.x + (Math.random() - .5) * 8, u.y, (u.z || 0) + (u.head || 20), fmt(s.acc), EL(el).color); s.acc = 0; }

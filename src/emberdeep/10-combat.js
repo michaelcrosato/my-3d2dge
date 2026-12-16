@@ -24,10 +24,12 @@ const GRID = {
   },
   near(x, y, rad) { const out = []; this.each(x, y, rad, u => out.push(u)); return out; }
 };
-/** every enemy of `team` within rad of (x, y): fn(u). Monsters come from the grid, the hero side from its short list */
+/** every enemy of `team` within rad of (x, y): fn(u). Monsters come from the grid, the hero side from its short list; in
+ *  versus the rivals of the hero whose doing this is come after the monsters (PTY.actor: asHero, 19-heroes.js) */
 function eachEnemy(team, x, y, rad, fn) {
-  if (team === 'hero') return GRID.each(x, y, rad, u => { if (u.spawnT > 0 || u.untargetable) return; fn(u); });
-  let n = 0; for (const u of heroSide()) { const R = rad + u.r; if (d2(u.x, u.y, x, y) <= R * R) { n++; fn(u); } } return n;
+  let n = 0;
+  if (team === 'hero') { n = GRID.each(x, y, rad, u => { if (u.spawnT > 0 || u.untargetable) return; fn(u); }); if (PTY.actor) for (const u of rivalsOf(PTY.actor)) { const R = rad + u.r; if (u.alive && d2(u.x, u.y, x, y) <= R * R) { n++; fn(u); } } return n; }
+  for (const u of heroSide()) { const R = rad + u.r; if (d2(u.x, u.y, x, y) <= R * R) { n++; fn(u); } } return n;
 }
 /** nearest enemy of team to (x, y) within rad, skipping a set */
 function nearestEnemy(team, x, y, rad, skip) {
@@ -105,6 +107,7 @@ function dealDamage(tgt, hit) {
   if (!tgt || !tgt.alive || tgt.spawnT > 0) return 0;
   if (DEV.god && tgt === ED.hero) return 0;
   if (tgt.team === 'hero' && (tgt.inv > 0 || tgt.ghost)) { if (tgt.onDodgedHit) tgt.onDodgedHit(hit); return 0; }
+  const rival = PTY.vs ? VS_rival(tgt, hit) : null, hp0 = tgt.hp; if (rival) hit = VS_blow(hit);   // (versus: a hero's blow on another, 87-versus.js)
   const src = hit.src || null, el = hit.el || 'phys';
   let amt = hit.amount * (hit.var === 0 ? 1 : 1 + (Math.random() * 2 - 1) * (hit.var || TUNE.dmgVariance));
   let crit = hit.crit;
@@ -116,7 +119,8 @@ function dealDamage(tgt, hit) {
   if (tgt.st.shock) amt *= 1.15; if (tgt.st.vuln) amt *= 1.25; if (tgt.st.freeze && el === 'phys') amt *= 1.3;
   if (src && src.st && src.st.curse) amt *= .8;
   if (tgt.dmgTaken) amt *= tgt.dmgTaken;
-  amt *= tgt.team === 'foe' ? DIFF.heroDmg : DIFF.foeDmg;
+  amt *= tgt.team === 'foe' ? DIFF.heroDmg : rival ? TUNE.vsPvp * VS_might(rival) : DIFF.foeDmg;   // (the difficulty is between heroes and monsters)
+  if (rival) amt = Math.min(amt, tgt.maxHp * TUNE.vsCap);
   if (tgt.onBeforeHit) { amt = tgt.onBeforeHit(hit, amt); if (amt <= 0) return 0; }
   amt = Math.max(1, amt);
   tgt.hp -= amt; hit.dmg = amt; hit.crit = crit; tgt.lastHit = game.time; tgt.hitBy = src;
@@ -128,13 +132,14 @@ function dealDamage(tgt, hit) {
   if (!hit.noNumber) damageNumber(tgt, amt, crit, el);
   if (crit && tgt.team === 'foe') P.impact(tgt.x, tgt.y, (tgt.z || 0) + (tgt.head || 20) * .55, 9, '#ffd23a');
   BUS.emit('hit', { src, tgt, hit, dmg: amt });
+  if (rival) tgt.hp = Math.max(tgt.hp, hp0 - tgt.maxHp * TUNE.vsCap);   // (what a listener adds to the blow, a mastery's share, is in the cap too)
   if (tgt.hp <= 0 && tgt.alive) killUnit(tgt, hit);
   return amt;
 }
 function killUnit(u, hit) {
   if (!u.alive) return;
   const st = u.st; u.alive = false; u.hp = 0; u.deadT = 0; u.st = {};
-  if (u.onDie) u.onDie(hit || {});
+  if (u.onDie) asHero(null, () => u.onDie(hit || {}));   // (what its death does is nobody's doing: in versus it strikes each hero once, by its own line: 19-heroes.js)
   BUS.emit('kill', { src: hit && hit.src, tgt: u, hit: hit || {}, st });   // st: what it was afflicted with when it died
   // the last of a pack falls: a heartbeat of slow motion (a finisher)
   if (u.pack && u.team === 'foe' && !SLOW.live && !ED.demo && ED.mode === 'level' && !ED.foes.some(o => o.alive && o.pack === u.pack)) {
@@ -184,7 +189,7 @@ function elBurst(x, y, z, el, n = 8, ang = null) {
  * Every FX takes team ('hero' | 'foe'), src (the unit), el (element) and hit (a template: amount, kb, status...).
  * ============================================================================= */
 const FX = {};
-function addFx(f) { ED.fx.push(f); return f; }
+function addFx(f) { if (PTY.actor && f.team !== 'foe') f.doer = PTY.actor; ED.fx.push(f); return f; }   // (doer: in versus, the hero whose doing it is: heroBehind, 19-heroes.js)
 function mkHit(o, extra) { return Object.assign({ src: o.src || null, amount: 1, el: o.el || 'phys' }, o.hit || {}, extra || {}); }
 /** a jagged lightning polyline between two screen points (for chains, strikes, pylons) */
 function zig(g, x0, y0, x1, y1, color, w = 1, jag = 4, seed = 0) {
@@ -473,7 +478,7 @@ FX.pull = o => {
   const f = addFx(Object.assign({ kind: 'pull', team: 'hero', x: 0, y: 0, r: 60, force: 220, dur: 1.2, t: 0, el: 'void' }, o));
   f.update = dt => {
     f.t += dt;
-    eachEnemy(f.team, f.x, f.y, f.r, u => { if (u.boss) return; const a = Math.atan2(f.y - u.y, f.x - u.x), d = Math.hypot(f.x - u.x, f.y - u.y); if (d > 4) { const k = f.force * dt * Math.min(1, d / 20) / (u.mass || 1); u.x += Math.cos(a) * k * .35; u.y += Math.sin(a) * k * .35; u.vx *= .9; u.vy *= .9; } });
+    eachEnemy(f.team, f.x, f.y, f.r, u => { if (u.boss || VS_still(u)) return; const a = Math.atan2(f.y - u.y, f.x - u.x), d = Math.hypot(f.x - u.x, f.y - u.y); if (d > 4) { const k = f.force * dt * Math.min(1, d / 20) / (u.mass || 1); u.x += Math.cos(a) * k * .35; u.y += Math.sin(a) * k * .35; u.vx *= .9; u.vy *= .9; } });
     if (Math.random() < .6) { const a = Math.random() * TAU, d = f.r * (.6 + Math.random() * .4); P.add({ kind: 'ember', x: f.x + Math.cos(a) * d, y: f.y + Math.sin(a) * d, z: 2 + Math.random() * 10, vx: -Math.cos(a) * d * 1.6 + Math.cos(a + 1.5) * 40, vy: -Math.sin(a) * d * 1.6 + Math.sin(a + 1.5) * 40, drag: 1, max: .5, color: EL(f.el).color }); }
     if (f.onTick) f.onTick(f, dt);
     return f.t < f.dur;
@@ -495,5 +500,5 @@ FX.scorch = (x, y, r0, color = '#1a1016', dur = 4) => {
 /* ---- simple timed visual: FX.visual(dur, draw(r, u)) for one-off flourishes ---- */
 FX.visual = (dur, drawFn, upd) => { const f = addFx({ kind: 'visual', t: 0, update: dt => { f.t += dt; if (upd) upd(f, dt); return f.t < dur; }, draw: r => drawFn(r, f.t / dur, f) }); return f; };
 
-function updateFx(dt) { const L0 = ED.fx; for (let i = L0.length - 1; i >= 0; i--) { let keep = false; try { keep = L0[i].update(dt); } catch (e) { game.fail('fx ' + L0[i].kind, e); } if (!keep) L0.splice(i, 1); } }
+function updateFx(dt) { const L0 = ED.fx; for (let i = L0.length - 1; i >= 0; i--) { const f = L0[i]; let keep = false; try { keep = PTY.vs ? asHero(heroBehind(f), () => f.update(dt)) : f.update(dt); } catch (e) { game.fail('fx ' + f.kind, e); } if (!keep) L0.splice(i, 1); } }
 function drawFx(r) { for (const f of ED.fx) if (f.draw) f.draw(r); }
