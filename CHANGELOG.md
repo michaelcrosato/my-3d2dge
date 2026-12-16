@@ -5,6 +5,20 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.164.0 (2026-12-16)
+
+- **Engine**: `E.Hub`: a local round can open with a card, `join({ card: true, local: { card: seconds } })`, played as 52in1's harness plays
+  one: the first card event at `ready()`, the stand-ins ready one after another (`readyAt`, else 1 + 2i s), `more` ten seconds more and
+  taken back by a second, paused while more than half ask, the start half a second after it says starting. The card, the start,
+  time-up and the end are stepped on E.Hub's own clock, never a timer, so a virtual clock reaches each on the same frame every run
+  (D235). A server's copy answers nothing on a card: `S.answer()` is false there (D236). The manual names `moreKeys` and
+  `local`'s `card`.
+- **Tools**: `tools/fixtures/hub.html?card=1` takes its own card, so 52in1's harness proves E.Hub's answer keys: `tools/hub-test.mjs`
+  plays it in parallel at 2, ghost at 4, moments at 2 and co-op hosted by a server. `tools/fixtures/hub-host.html` sends a card event
+  (`host.card(i, state)`, `host.cardAll(state)`) and keeps what the hub took (`cells[i].answers`). `tools/contract-test.mjs` 22, on both
+  editions: the local card's course, a pause and its release, the pads, a round without a card, a server's copy.
+- **Docs**: D235, D236; the plan's Part K (K-1).
+
 ## 0.163.0 (2026-12-16)
 
 - **Emberdeep**: fight each other online: in 52in1's shared world (versus) two to four players, each on their own device, meet in the

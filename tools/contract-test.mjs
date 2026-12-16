@@ -2122,6 +2122,62 @@ async function hubs(ed) {
       JSON.stringify({ progress: prog.length, scores: [...new Set(prog.map(p => p.score))], perS, warns }));
     done(P);
   }
+  // 22. a local round's card (join's card and local.card), all on E.Hub's own clock: none before ready(); the first at
+  // it (6 s left, no one ready); T at 1 s asks for more (10 s more), again at 1.5 s takes it back (two answers, one each);
+  // Enter at 2 s readies this seat, the stand-ins at 3 s and 5 s; then the starting card (left null), the start .5 s
+  // later, play 3 s after it, and no answer after the start. A round of one: T pauses it (left null, nothing drained in
+  // 2 s), again and it runs on; Triangle asks and Cross readies. Without join's card: no card, the start .5 s after
+  // ready(). A server's copy answers nothing (Enter posts none). Nothing posted by a local round
+  {
+    const at = (P, t0) => +((P.T - t0) / 1000).toFixed(2), tap = async (P, game, code) => { game.input.press(code); await P.play(game, 60, .1); game.input.release(code); await P.play(game, 60, .05); };
+    const P = hubPage(ed, { search: '' }), game = hubGame(P, { tick: ed === 'agent' }), S = game.S = P.E.Hub.join({ game, card: true, moreKeys: ['KeyT'], score: () => 1, local: { seed: 7, players: 3, card: 6 } });
+    const cards = [], ev = [], said = { ready: 0, more: 0 }; let t0 = 0;
+    S.on('card', e => cards.push(Object.assign({ at: at(P, t0) }, JSON.parse(JSON.stringify(e)))));
+    for (const e of ['start', 'play']) S.on(e, () => ev.push(e + '@' + at(P, t0)));
+    const a0 = S._c.answer; S._c.answer = w => { said[w]++; return a0(w); };   // (what reached the local round)
+    await P.play(game, 60, .2); const before = cards.length;
+    t0 = P.T; S.ready();
+    const until = s => P.play(game, 60, s - (P.T - t0) / 1000);
+    await until(1); await tap(P, game, 'KeyT'); const asked = cards.at(-1);
+    await until(1.5); await tap(P, game, 'KeyT'); const back = cards.at(-1);
+    await until(2); await tap(P, game, 'Enter'); const mine = cards.at(-1);
+    await until(9); const late = S.answer('more');
+    const firstAt = (f) => (cards.find(f) || {}).at, rd = c => c.ready.join();
+    const got = { before, first: cards[0], asked: asked && [asked.asked, asked.left], back: back && [back.asked, back.left], mine: mine && rd(mine), one: firstAt(c => rd(c) === '0,1'), two: firstAt(c => rd(c) === '0,1,2'), starting: cards.filter(c => c.starting).map(c => [c.at, c.left]), ev, said, late, phase: S.phase };
+    check(name('a local round\'s card on E.Hub\'s clock: the first at ready(); T asks (10 s more) and takes it back, one answer each; Enter readies; the stand-ins at 3 s and 5 s; the starting card, the start .5 s later, play 3 s after; none after start'),
+      before === 0 && cards[0].at === 0 && cards[0].left === 6000 && !cards[0].ready.length && !cards[0].asked && !cards[0].paused && got.asked[0] === true && got.asked[1] > 14800 && got.asked[1] <= 15000 && got.back[0] === false && Math.abs(got.back[1] - got.asked[1] + 500) < 60
+      && got.mine === '0' && Math.abs(got.one - 3) <= .03 && Math.abs(got.two - 5) <= .03 && got.starting.length === 1 && got.starting[0][0] === got.two && got.starting[0][1] === null
+      && ev.length === 2 && Math.abs(parseFloat(ev[0].split('@')[1]) - 5.5) <= .05 && Math.abs(parseFloat(ev[1].split('@')[1]) - 8.5) <= .05 && said.more === 2 && said.ready === 1 && late === false && !P.posts.length,
+      JSON.stringify(got));
+    done(P);
+    // a round of one: T pauses it, again and it runs on; Triangle asks, Cross readies (and so it starts)
+    const O = hubPage(ed, { search: '' }), og = hubGame(O, { tick: ed === 'agent' }), SO = og.S = O.E.Hub.join({ game: og, card: true, moreKeys: ['KeyT'], local: { seed: 3, card: 6 } }), oc = [];
+    SO.on('card', e => oc.push(JSON.parse(JSON.stringify(e))));
+    await O.play(og, 60, .2); const o0 = O.T; SO.ready();
+    await O.play(og, 60, .5); await tap(O, og, 'KeyT'); const held = oc.at(-1);
+    await O.play(og, 60, 2); const still = oc.at(-1), quiet = oc.length;
+    await tap(O, og, 'KeyT'); const runs = oc.at(-1);
+    await tap(O, og, 'Pad3'); const pad3 = oc.at(-1);
+    await tap(O, og, 'Pad0'); await O.play(og, 60, .1); const pad0 = oc.find(c => c.ready.join() === '0'), go = oc.at(-1);
+    const so = { held, still: still === held, quiet, runs, pad3, pad0, go, secs: +((O.T - o0) / 1000).toFixed(2) };
+    check(name('a local round of one: T pauses its card (left null, nothing drained in 2 s), T again runs it on from where it was; Triangle asks, Cross readies and it starts'),
+      held.paused && held.left === null && held.asked && still === held && runs && !runs.paused && !runs.asked && Math.abs(runs.left - (6000 - 517 + 10000)) < 60 && pad3 && pad3.asked && pad3.paused && pad0 && !pad0.asked && go.starting && go.left === null && !O.posts.length,
+      JSON.stringify(so));
+    done(O);
+    // without join's card: the same local round has no card, and starts .5 s after ready()
+    const N = hubPage(ed, { search: '' }), ng = hubGame(N, { tick: ed === 'agent' }), SN = ng.S = N.E.Hub.join({ game: ng, score: () => 1, local: { seed: 7, players: 3, card: 6 } }), nc = [], ns = [];
+    SN.on('card', e => nc.push(e)); SN.on('start', () => ns.push(+((N.T - n0) / 1000).toFixed(2)));
+    await N.play(ng, 60, .2); const n0 = N.T; SN.ready(); await N.play(ng, 60, 1);
+    check(name('a local round without join\'s card: no card event, the start .5 s after ready()'), !nc.length && ns.length === 1 && Math.abs(ns[0] - .5) <= .04 && !SN.answer('ready') && !N.posts.length, JSON.stringify({ cards: nc.length, start: ns }));
+    done(N);
+    // a server's copy (a shared world hosted by one more copy, no player): a card event comes, and it answers nothing
+    const V = hubPage(ed), vg = hubGame(V, { tick: ed === 'agent' }), SV = vg.S = V.E.Hub.join({ game: vg, card: true, moreKeys: ['KeyT'] });
+    V.welcome({ mode: 'shared-world', server: true, n: 2 }); await V.play(vg, 60, .1); SV.ready(); await V.play(vg, 60, .2);
+    V.hub('card', { left: 9000, paused: false, starting: false, ready: [], asking: 0, asked: false }); await V.play(vg, 60, .1);
+    await tap(V, vg, 'Enter'); await tap(V, vg, 'KeyT'); const sv = SV.answer('ready');
+    check(name('a server\'s copy answers nothing on its card: Enter and T post no answer, answer() is false'), SV.server && SV.card && SV.card.left === 9000 && !sv && !V.sent('answer').length && !V.warned().length, JSON.stringify({ server: SV.server, card: !!SV.card, sv, answers: V.sent('answer') }));
+    done(V);
+  }
   check(name('no line from the client ([AIHub]: an oversized or too fast send, a result with nothing finite, a finish not the host\'s) in any of these'), !AIH.length, AIH.slice(0, 4).join(' | '));
 }
 // ---- a shared world: E.HubWorld (engine/modules/hub-world.js), its copies on stand-in sessions linked by a wire of our
