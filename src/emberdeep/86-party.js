@@ -48,13 +48,15 @@ function PTY_raise(f, by) {
 }
 BUS.on('hurt', e => { const a = e.tgt && e.tgt.act; if (a && a.name === 'PTY_raise') endAction(e.tgt); }, 'global');   // (any hit on who raises breaks it)
 BUS.on('step', () => {
-  if (ED.heroes.length < 2 || UI.modal) return;
-  for (const h of standing()) {
-    const on = h.act && h.act.name === 'PTY_raise', f = on ? h.act.f : heroFree(h) && !h.exeCur ? PTY_fallen(h) : null; if (!f) continue;   // (an execution in reach comes first, as it comes before every other use)
-    heroPrompt(h, '{key:interact} ' + TX('party.raise', { name: seatName(f) }), TX('party.verb.raise'), null);   // (no fn: it is held, not pressed)
-    if (!on && heroInput(h).down('interact')) PTY_raiseStart(h, f);
-  }
+  if (ED.heroes.length < 2 || (UI.modal && !ED.net)) return;
+  for (const h of standing()) if (!uiBusy(h)) PTY_offer(h);
 }, 'global');
+/** what a friend's fall offers h beside him: the prompt, and the raise while he holds interact */
+function PTY_offer(h) {
+  const on = h.act && h.act.name === 'PTY_raise', f = on ? h.act.f : heroFree(h) && !h.exeCur ? PTY_fallen(h) : null; if (!f) return;   // (an execution in reach comes first, as it comes before every other use)
+  heroPrompt(h, '{key:interact} ' + TX('party.raise', { name: seatName(f) }), TX('party.verb.raise'), null);   // (no fn: it is held, not pressed)
+  if (!on && heroInput(h).down('interact')) PTY_raiseStart(h, f);
+}
 /** on the waystone, waiting: each who stands there reads whom it waits for (S: the standing heroes) */
 function PTY_waiting(on, S) {
   const line = TX('party.stairs.waiting', { names: E.lang.list(S.filter(q => !on.includes(q)).map(seatName)) });
@@ -165,8 +167,8 @@ BUS.on('draw', ({ r }) => {
       if (h.dead) { UI_glyph(g, 'skull', Math.round(x) - 4, top - 2 - (game.reduceMotion ? 0 : Math.round(Math.sin(game.real * 3))), seatColor(h));
         const by = H.find(q => q.act && q.act.name === 'PTY_raise' && q.act.f === h); if (by) { px.rect(g, Math.round(x) - 9, top + 8, 18, 4, '#0c0818'); px.rect(g, Math.round(x) - 8, top + 9, Math.round(16 * clamp(by.act.t / TUNE.coopRaise, 0, 1)), 2, '#fff2c4'); }   // (and over him, where a body or a pillar hides the ring)
         top -= 4; }
-      else if (twin(h)) { E.font.text(g, seatName(h), x, top, seatColor(h), f); top -= f.font ? 2 : 1; }
-      const line = !quiet && !own.includes(h) && heroKeys(h) && (!r.viewport || h === SPL_heroAt(r.viewport.i)) && promptOf(h); if (!line) continue;   // (a guest without a HUD of his own; in a split only the view's own hero)
+      else if (twin(h) || (ED.net && h !== H[0])) { E.font.text(g, seatName(h), x, top, seatColor(h), f); top -= f.font ? 2 : 1; }
+      const line = !quiet && !own.includes(h) && !h.net && heroKeys(h) && (!r.viewport || h === SPL_heroAt(r.viewport.i)) && promptOf(h); if (!line) continue;   // (a guest without a HUD of his own; in a split only the view's own hero)
       const s = promptText(line, heroKeys(h)), w = E.font.width(s), [vx, vy, vw] = viewBox(r); E.font.text(g, s, clamp(Math.round(x), vx + w / 2 + 3, vx + vw - w / 2 - 3), Math.max(vy + (x - vx - w / 2 < (UI.hudLeftW || 0) + 8 ? 23 + UI_up() * 2 : 3), top - UI_lh(10)), '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' });
     }
   });

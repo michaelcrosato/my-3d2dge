@@ -364,20 +364,32 @@ def('powers', 'hoarder', { name: TX('item.power.hoarder.name'), slots: ['helm', 
     const n = Math.max(1, Math.round(6 * SCALE.gold(d) * (1 + (h.stats.goldFind || 0) / 100))); for (let i = 0; i < 5; i++) dropLoot('gold', m.x, m.y, { n: Math.ceil(n / 2) }, h);
     P.glints(m.x, m.y, 16, 14, '#ffd23a', 26); sfx('coin', { vol: .6, pitch: .8 });
   }); } });
+/** the pictures three powers add: each a function of its own, so a shared world's other copies make it too (98-net.js, NET_MAKERS). The shell of ice about hero h; the cross over a
+ *  monster put down; the arc from the cloud at c to monster m */
+function LOT_shell(h) {
+  FX.visual(2, (r, u) => {
+    const a = u < .08 ? u / .08 : u > .85 ? (1 - u) / .15 : 1;
+    r.queue(h.x, h.y, h.z, g => {
+      const [x, y] = r.w(h.x, h.y, h.z), zm = r.view.zoom || 1, W0 = 10 * zm, H0 = 34 * zm;
+      const pts = [[x - W0, y + 1], [x - W0 * .8, y - H0 * .8], [x - W0 * .2, y - H0], [x + W0 * .5, y - H0 * .92], [x + W0, y - H0 * .6], [x + W0 * .9, y + 1], [x, y + 4 * zm]];
+      px.glow(g, 1); px.blend(g, .38 * a, 'normal', () => px.poly(g, pts, '#9fe8ff'));
+      px.blend(g, .7 * a, 'add', () => { for (let i = 0; i < pts.length - 1; i++) px.line(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], '#dff8ff'); px.line(g, x - W0 * .5, y - H0 * .7, x - W0 * .2, y - H0 * .1, '#ffffff'); px.line(g, pts[2][0], pts[2][1], x, y - H0 * .3, '#bfefff'); });
+    }, { emissive: true, bias: .8 });
+    L.add(h.x, h.y, 16, 60, .7 * a, { color: '#9fe8ff' });
+  });
+}
+function LOT_cross(m) {
+  FX.visual(.3, (r, u) => r.queue(m.x, m.y, 12, g => {
+    const [x, y] = r.w(m.x, m.y, 12), L0 = 10 * (r.view.zoom || 1) * Math.min(1, u * 5), a = 1 - u;
+    px.glow(g, 1); px.blend(g, a, 'normal', () => { px.line(g, x - L0, y - L0 * .7, x + L0, y + L0 * .7, '#ff3a3a', 2); px.line(g, x + L0, y - L0 * .7, x - L0, y + L0 * .7, '#ff3a3a', 2); px.line(g, x - L0, y - L0 * .7, x + L0, y + L0 * .7, '#ffd0d0'); });
+  }, { emissive: true, bias: .5 }));
+}
+function LOT_arc(c, m, tz, seed) { FX.visual(.16, (r, u) => r.queue(m.x, m.y, tz, g => { const [x0, y0] = r.w(c[0], c[1], c[2]), [x1, y1] = r.w(m.x, m.y, tz); px.glow(g, 1); if (u < .6) zig(g, x0, y0, x1, y1, '#ffe45a', 2, 5, seed); zig(g, x0, y0, x1, y1, '#ffffff', 1, 5, seed); }, { emissive: true, bias: 1 })); }
 def('powers', 'rimeguard', { name: TX('item.power.rimeguard.name'), slots: ['chest', 'amulet', 'cloak'], desc: TX('item.power.rimeguard.desc'),
   install() { LOT_on('rimeguard', 'hurt', (e, h) => {
     if (e.tgt !== h || h.hp > h.maxHp * .35 || h.hp <= 0 || !LOT_ready(h, 'rime', 30)) return;
     h.inv = Math.max(h.inv, 2); h.hp = Math.min(h.maxHp, h.hp + h.maxHp * .2); LOT_timeStop(h.x, h.y, 70, 2.5); LOT_iceBurst(h.x, h.y, 14, 18);
-    FX.visual(2, (r, u) => {
-      const a = u < .08 ? u / .08 : u > .85 ? (1 - u) / .15 : 1;
-      r.queue(h.x, h.y, h.z, g => {
-        const [x, y] = r.w(h.x, h.y, h.z), zm = r.view.zoom || 1, W0 = 10 * zm, H0 = 34 * zm;
-        const pts = [[x - W0, y + 1], [x - W0 * .8, y - H0 * .8], [x - W0 * .2, y - H0], [x + W0 * .5, y - H0 * .92], [x + W0, y - H0 * .6], [x + W0 * .9, y + 1], [x, y + 4 * zm]];
-        px.glow(g, 1); px.blend(g, .38 * a, 'normal', () => px.poly(g, pts, '#9fe8ff'));
-        px.blend(g, .7 * a, 'add', () => { for (let i = 0; i < pts.length - 1; i++) px.line(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], '#dff8ff'); px.line(g, x - W0 * .5, y - H0 * .7, x - W0 * .2, y - H0 * .1, '#ffffff'); px.line(g, pts[2][0], pts[2][1], x, y - H0 * .3, '#bfefff'); });
-      }, { emissive: true, bias: .8 });
-      L.add(h.x, h.y, 16, 60, .7 * a, { color: '#9fe8ff' });
-    });
+    LOT_shell(h);
     heroNote(h, CAPS(TX('item.power.rimeguard.name')), '#9fe8ff', 1.5);
   }); } });
 def('powers', 'soulfire', { name: TX('item.power.soulfire.name'), slots: ['helm', 'weapon', 'amulet'], desc: TX('item.power.soulfire.desc'),
@@ -403,10 +415,7 @@ def('powers', 'executioner', { name: TX('item.power.executioner.name'), slots: [
     const m = e.tgt; if (e.src !== h || m.team !== 'foe' || m.boss || !m.alive || m.hp <= 0 || m.hp > m.maxHp * .15 || LOT_isProc(e.hit)) return;
     killUnit(m, { src: h, amount: m.hp, el: 'phys', tags: ['execute'], ang: angTo(h, m) });
     P.bits(m.x, m.y, 14, 14, ['#c82a2a', '#8a1a1a', '#ff5a5a']); P.impact(m.x, m.y, 14, 9, '#ff5a5a'); P.text(m.x, m.y, (m.head || 24) + 8, CAPS(TX('item.power.executioner.executed')), '#ff5a5a');
-    FX.visual(.3, (r, u) => r.queue(m.x, m.y, 12, g => {
-      const [x, y] = r.w(m.x, m.y, 12), L0 = 10 * (r.view.zoom || 1) * Math.min(1, u * 5), a = 1 - u;
-      px.glow(g, 1); px.blend(g, a, 'normal', () => { px.line(g, x - L0, y - L0 * .7, x + L0, y + L0 * .7, '#ff3a3a', 2); px.line(g, x + L0, y - L0 * .7, x - L0, y + L0 * .7, '#ff3a3a', 2); px.line(g, x - L0, y - L0 * .7, x + L0, y + L0 * .7, '#ffd0d0'); });
-    }, { emissive: true, bias: .5 }));
+    LOT_cross(m);
     game.freeze(.05); shake(3); sfx('slash2', { vol: .6 });
   }); } });
 def('powers', 'emberwheel', { name: TX('item.power.emberwheel.name'), slots: ['cloak', 'amulet', 'chest'], desc: TX('item.power.emberwheel.desc'),
@@ -477,7 +486,7 @@ def('powers', 'tempest', { name: TX('item.power.tempest.name'), slots: ['helm', 
       const near = []; eachEnemy('hero', h.x, h.y, 100, m => { if (!m.dormant) near.push(m); }); if (!near.length) return;
       h._lotStorm = .8; const m = near[(Math.random() * near.length) | 0], c = cloud(h), tz = (m.z || 0) + (m.head || 20) * .5, seed = (Math.random() * 99) | 0; h._lotZap = game.time + .15;
       dealDamage(m, LOT_hit(h, 1.2, { el: 'storm', tags: ['spell', 'aoe'], kb: 30, extra: { ang: angTo(h, m), statusChance: .4 } }));
-      FX.visual(.16, (r, u) => r.queue(m.x, m.y, tz, g => { const [x0, y0] = r.w(c[0], c[1], c[2]), [x1, y1] = r.w(m.x, m.y, tz); px.glow(g, 1); if (u < .6) zig(g, x0, y0, x1, y1, '#ffe45a', 2, 5, seed); zig(g, x0, y0, x1, y1, '#ffffff', 1, 5, seed); }, { emissive: true, bias: 1 }));
+      LOT_arc(c, m, tz, seed);
       L.add(m.x, m.y, tz, 60, 1, { color: '#fff0a0' }); P.sparks(m.x, m.y, tz, 6, null, { color: '#ffe45a', hot: '#ffffff' }); sfx('zap', { vol: .35, pitch: 1.2 });
     });
     LOT_drawFx('tempest', (h, r) => {

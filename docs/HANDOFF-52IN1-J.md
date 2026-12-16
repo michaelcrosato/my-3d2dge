@@ -1,6 +1,30 @@
 # Handoff: Emberdeep on 52in1, the design of Part J, the shared world (co-op and versus online)
 
-> **Status (2026-12-15):** J-1, the module with its fixture game, is built (v0.161.0, D217 to D221); J-2 (Emberdeep co-op) and J-3 (versus) are not started: they build on H's world of several heroes, so start J-2 once H-1b is on main. Where `E.HubWorld` as built differs from section 2: "The module as built", below. This is the frozen design the implementing agents were briefed with, part of [HANDOFF-52IN1.md](HANDOFF-52IN1.md) (the plan, its status and its rules); where the code as built differs, the code wins, and the parts landed since it was written moved line numbers (re-find a line by its quoted text). Paths under `scratch/` were a working session's scratch files and are gone. This file goes when its parts have landed.
+> **Status (2026-12-15):** J-1, the module with its fixture game, is built (v0.162.0, D217 to D221), and J-2, Emberdeep's co-op (v0.162.0, D222 to D226): where it differs from sections 3 to 7, "Co-op as built", below; J-3 (versus) is not started: start it there. Where `E.HubWorld` as built differs from section 2: "The module as built", below. This is the frozen design the implementing agents were briefed with, part of [HANDOFF-52IN1.md](HANDOFF-52IN1.md) (the plan, its status and its rules); where the code as built differs, the code wins, and the parts landed since it was written moved line numbers (re-find a line by its quoted text). Paths under `scratch/` were a working session's scratch files and are gone. This file goes when its parts have landed.
+
+**Co-op as built** (J-2; `src/emberdeep/98-net.js`, whose header and comments are the manual, DESIGN.md, "A shared world
+(52in1)", and D222 to D226). What J-3 and K should know that the sections below do not say:
+- **Effects** (3.1, 3.7): a hero's own action is made by every copy from his cast (`netSayCast`, `netCast`, events `cast`,
+  `again`, `act`, `dodge`, `drink`), never sent; `NET_by` is whose action runs. Makers (`netMaker`, `NET_MAKERS`) carry only
+  the host's own. An effect's death at its own time is not told.
+- **The own hero** (3.6): not his presses but what he began is played on the host (`netDid`, `netDone`, `netCatch`; kinds 0 to 5 a
+  slot, 6 a roll, 7 an execution, 8 a swing's step-in), from where he stood then. The module gained `input.steady`, `avatar.loose`,
+  a built thing's first record and a slower guess past the newest. No lease until acknowledged: a ledger of what the host has not heard him spend
+  (`NET_X.spent`). Shoves are not predicted; a knockdown starts as soon as it is heard, as far into it as it is old (`netDown`).
+- **A client's whole step** runs with `ED.heroes` his own hero alone, and the mechanics with no monster in sight but those in
+  `NET_MECH` that `sees`.
+- **All wraps are made as such a round begins** (`netWrap`): the core files carry a check of `ED.net` each, and nothing else runs
+  outside one.
+- **The vitals** (`netVitPack`) carry his last hurt, ember, rolls, cooldowns and buffs' ends; the kit's message the bag's count, not
+  the bag.
+- **Section 5's edits** differ: `swingStep` is a function of 25-skills-core.js (so his step-in can be his copy's), three
+  powers' pictures functions of 41-loot.js (`LOT_shell`, `LOT_cross`, `LOT_arc`), `PTY_offer(h)` one of 86-party.js, `hubPose` and `hubHero(c)` of 98-hub.js; 61-controls.js, the title and the saves are untouched (H-2's).
+- **Seams for J-3:** `netJoined` and `netSeat` already read `HUB.play === 'versus'` (everyone the Wanderer, `PTY.mode`); `netScene`
+  wraps the level scene alone (99-start.js: the `proving` scene is J-3's), `netLevelPack` sends the wave (`w`), `netFinish` and `netOutcome` are
+  co-op's (a tie). Not written: `netProving`, `netVersusEnd`, the lives, the clock, a composed boss's recipe in a birth.
+  Look again at the margins of D223 there.
+- **For K:** `netHero(pid)` is the hero of a player (the design's `netHeroOf`), his `label` and `color` the hub's. The goal as a line
+  (`net.goal.co_op`, 3.15) is K's to add with the code that shows it: `ed-words --ids` fails a line nobody shows.
 
 **The module as built** (J-1; its header and doc comments are the manual, `rg -n '^- .W\.' API-INDEX.md` its names).
 What J-2 should know that section 2 does not say:

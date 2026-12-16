@@ -42,7 +42,7 @@ function eachThing(x, y, rad, fn) {
   const L0 = ED.L; if (!L0 || !L0.things) return;
   for (const t of L0.things) if (t.hittable && !t.dead) { const R = rad + (t.r || 6); if (d2(t.x, t.y, x, y) <= R * R) fn(t); }
 }
-function hitThing(t, hit) { if (t.dead || !t.onHit) return; t.onHit(hit); BUS.emit('thingHit', { thing: t, hit }); }
+function hitThing(t, hit) { if (ED.net === 'client' || t.dead || !t.onHit) return; t.onHit(hit); BUS.emit('thingHit', { thing: t, hit }); }   // (a shared world's client decides nothing: 98-net.js)
 
 /* ---------- the hit-stop and impact governors ----------
  * Every game.freeze() (from any file, and the engine's own explosions) goes through a leaky budget: the first blow
@@ -104,6 +104,7 @@ function damageNumber(u, amt, crit, el) {
 }
 /** run a hit on a unit. Returns the damage dealt (0 if it missed or was ignored) */
 function dealDamage(tgt, hit) {
+  if (ED.net === 'client') return netEcho(tgt, hit);   // (the host's copy decides every hit; a client's own only flashes what it struck: 98-net.js)
   if (!tgt || !tgt.alive || tgt.spawnT > 0) return 0;
   if (DEV.god && tgt === ED.hero) return 0;
   if (tgt.team === 'hero' && (tgt.inv > 0 || tgt.ghost)) { if (tgt.onDodgedHit) tgt.onDodgedHit(hit); return 0; }
@@ -137,7 +138,7 @@ function dealDamage(tgt, hit) {
   return amt;
 }
 function killUnit(u, hit) {
-  if (!u.alive) return;
+  if (!u.alive || ED.net === 'client') return;   // (the host's to say: 98-net.js)
   const st = u.st; u.alive = false; u.hp = 0; u.deadT = 0; u.st = {};
   if (u.onDie) asHero(null, () => u.onDie(hit || {}));   // (what its death does is nobody's doing: in versus it strikes each hero once, by its own line: 19-heroes.js)
   BUS.emit('kill', { src: hit && hit.src, tgt: u, hit: hit || {}, st });   // st: what it was afflicted with when it died

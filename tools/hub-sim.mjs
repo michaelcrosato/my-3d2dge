@@ -27,6 +27,19 @@
 // 1, 2 and the host leaving at 2; a shared world co-op and versus, each at 2, 3, 4, the host leaving at 3 and hosted by
 // a server at 2), each at 20, 60 and 144 Hz, on the full engine and the agent edition.
 //   node tools/hub-sim.mjs [--edition full|agent] [--hz 60] [--mode ghost] [--players 3] [--seed 7] [-v]
+// With --page, a built page of ours in the same round instead: Emberdeep, each copy the whole game played by its autopilot
+// (tools/hub-page.mjs, which holds these checks; the page must be built: node tools/build.mjs):
+//   --page examples/emberdeep.html [--quick] [--seed 7]   its shared world (co-op to depth 2): every copy builds each place
+//                     alike and goes there; a client's monsters within 6 px of the host's (p95) at the same time of the
+//                     hub's clock, none moved further in a frame than it had; its own hero within 24 px (p99) of the
+//                     host's but for the second after a blow; no error, no fault, nothing refused, the finish everyone's.
+//                     At 2 (--quick: that alone, half a minute), 3, a server at 2, 30 and 144 Hz, the host leaving at 3, twice
+//                     the same
+//   --page ... --census [--secs 10]   every effect, kind of thing and mechanic the world makes at depths 1 to 15 and from each monster
+//                     is filed for the other copies (98-net.js: NET_MAKERS, NET_THING, NET_MECH), or said to show on the host's alone
+//   --page ... --purity    what a client's own step changes of the host's world that the host's word never writes
+//   --page ... --replay [--players 2] [--goal 2]   a round as its host kept it (?hubtest=netlog) plays again to the same world
+//   --page ... --measure [--players 4] [--goal 5]   whole rounds at 2, 3 and 4: how long, what is sent, how near
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -35,6 +48,7 @@ import { createRound, createMoments, parseMoments, pickMoments, momentSeed, SELF
 import { engineSource, root } from './engine-lib.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
+if (args.includes('--page')) process.exit(await (await import('./hub-page.mjs')).main(args));
 const VERBOSE = args.includes('-v'), SEED = Number(opt('seed', 7)) >>> 0, PLAY_MS = 8000;   // (hub-check plays play=8000)
 const EDITIONS = opt('edition') ? [opt('edition')] : ['full', 'agent'], HZ = (opt('hz') || '20,60,144').split(',').map(Number);
 const NAMES = ['Red Fox', 'Blue Otter', 'Green Heron', 'Gold Lynx'], ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];

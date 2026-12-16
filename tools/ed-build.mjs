@@ -23,8 +23,8 @@ let html = readFileSync(join(root, 'src/emberdeep.template.html'), 'utf8');
 // writes it, so TX('tip.roll.dodge') shows its English here too (DESIGN.md, Words)
 html = html.replace('<!-- @lines -->', () => blockHTML(gameLines(files.map(f => 'src/emberdeep/' + f), { modules: ['dualsense'] })));
 html = html.replace(/<!-- @inline-parts (\S+) -->/g, () => `<script>\n${files.map(f => '/* ---- ' + f + ' ---- */\n' + esc(readFileSync(join(dir, f), 'utf8'))).join('\n')}\n</script>`);
-// (the engine, then the module the game joins 52in1's rounds with: HUB in 00-core.js; outside a round it does nothing)
-html = html.replace(/<!-- @inline (\S+) -->/g, (_, f) => `<script>\n${esc(readFileSync(join(root, f), 'utf8'))}\n</script>` + (f === 'engine/my-3d2dge.js' ? `\n<script>\n${esc(readFileSync(join(root, 'engine/modules/hub.js'), 'utf8'))}\n</script>` : ''));
+// (the engine, then the modules the game joins 52in1's rounds and its shared worlds with: HUB in 00-core.js, NET in 98-net.js; outside a round they do nothing)
+html = html.replace(/<!-- @inline (\S+) -->/g, (_, f) => `<script>\n${esc(readFileSync(join(root, f), 'utf8'))}\n</script>` + (f === 'engine/my-3d2dge.js' ? ['hub', 'hub-world'].map(m => `\n<script>\n${esc(readFileSync(join(root, `engine/modules/${m}.js`), 'utf8'))}\n</script>`).join('') : ''));
 mkdirSync(dirname(resolve(out)), { recursive: true });
 writeFileSync(resolve(out), html);
 console.log('built', out, 'with', files.length, 'files:', files.filter(f => !CORE.includes(f)).join(', ') || '(core only)');

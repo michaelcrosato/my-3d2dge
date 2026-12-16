@@ -2238,6 +2238,15 @@ function hubWorlds(E, ed) {
     const s = log.slice(1).map((p, i) => p.x - log[i].x), t = C.W.now, at = a.x - (N.t - t) * 60;
     check(name('0.43 s with no frame: carried on, then drawn back to where it is with no step back and none over three frames\' travel'), Math.min(...s) > -.2 && Math.max(...s) <= 3 && near(C.list[0].x, at, 1.5), J({ min: Math.min(...s), max: Math.max(...s), x: C.list[0].x, at }));
   }
+  // 6b. a place as built is each thing's first record: one whose next comes late goes there from where it stood, never at a jump; records that come
+  // seldom: past the newest it goes on at the pace of the whole gap, not of a frame; a field left out, null and 0 are one area
+  {
+    const walk = [], N = worldOf(E, { all: c => ({ places: true, kinds: { a: things(c, 'list', { pack: o => c.late ? undefined : o.g ? [o.x, 0, 0, o.g] : [o.x], area: 3, apply: (o, r) => { o.x = r[0]; } }) } }) }), H = N.host, C = N.clients[0]; C.W.on('epoch', () => { C.list.push({ x: 100 }); C.W.adopt(); });
+    H.list.push({ x: 100 }); H.late = true; H.W.declare('one'); N.step(30); N.step(40, c => { if (c === H) H.list[0].x += 1; }); H.late = false; N.step(60, c => { if (c === C && C.list[0]) walk.push(C.list[0].x); });
+    const d = walk.slice(1).map((x, i) => x - walk[i]); check(name('a thing of a place built on both is drawn from where it was built to where its first record has it'), walk[0] >= 100 && walk[0] < 140 && near(walk[walk.length - 1], 140, .1) && walk.filter(x => x > 101 && x < 139).length >= 5, J({ from: walk[0], to: walk[walk.length - 1], most: Math.max(...d), on: walk.filter(x => x > 101 && x < 139).length }));
+    N.step(40); walk.length = 0; H.mute = true; N.step(18, c => { if (c === H) H.list[0].x += 1; }); H.mute = false; N.step(2); H.mute = true; N.step(34, c => { if (c === C) walk.push(C.list[0].x); }); check(name('records that come seldom: past the newest it goes on at the pace of the gap between them'), Math.max(...walk) < 140 + 18 * 2 + 2 && Math.max(...walk) >= 157, J({ most: Math.max(...walk) })); H.mute = false;
+    N.step(60); walk.length = 0; H.list[0].g = null; N.step(10, c => { if (c === H) H.list[0].x += 2; }); H.list[0].g = 0; N.step(50, c => { if (c === C) walk.push(C.list[0].x); if (c === H && N.k % 2) H.list[0].x += 2; }); const e = walk.slice(1).map((x, i) => x - walk[i]); check(name('an area left out, null or 0 is one area: it slides on'), Math.max(...e) < 8 && C.W.stats.faults === 0, J({ most: Math.max(...e) }));
+  }
   // 7. a client's own hand: held, its records wait a second at most, then go on from the newest; what its step spawned is
   // swept, but what local keeps and scenery; what the host made is not
   {
@@ -2263,6 +2272,12 @@ function hubWorlds(E, ed) {
     check(name('a world frame says each client\'s last input and how long ago it was applied; a client reads its own player alone, a host all'), Array.isArray(k) && k[0] === I.n && k[1] >= 0 && k[1] < 100 && C.W.input(1) !== null && C.W.input(2) === null && H.W.input(0) !== null && H.W.input(2) !== null && I.label('jump') === '' && I.rumble() === undefined, J(pack.k));
     H.S.players[1].left = C.S.players[1].left = 'left'; H.S.emit('leave', { id: 1 }); C.mute = true; N.step(10); check(name('a player gone is heard no more'), !(1 in H.W.world({ bytes: 9e3, n: 1, t: N.t }).k), J(H.W.world({ bytes: 9e3, n: 1, t: N.t + 1 }).k));
   }
+  // 8b. input.steady: whatever each frame took on its way, they are read as they were sent, one at a time; a frame is never read twice nor a press lost
+  {
+    const run = steady => { const N = worldOf(E, { jitter: .05, seed: 11, all: c => ({ kinds: {}, input: { actions: ['jump'], steady, of: () => c.input } }) }), H = N.host, C = N.clients[0], r = { two: 0, gap: 0, most: 0, got: 0, want: 0 }; H.S.track = id => id === 1 ? H.S.in : null; H.S.in = new E.Hub.Track(); const f0 = H.S.emit; H.S.emit = (ev, ...a) => { if (ev === 'frame') H.S.in.push(a[2], a[0], N.t, a[3]); f0(ev, ...a); };
+      N.step(120); let was = H.W.input(1).n, n = 0; N.step(600, c => { if (c === C && N.k < 700 && N.k % 37 === 0) { c.press('jump'); r.want++; } if (c !== H) return; const I = H.W.input(1); if (I.pressed('jump')) r.got++; n++; if (I.n !== was) { if (I.n - was > 2) r.two++; r.most = Math.max(r.most, n); n = 0; was = I.n; } }); return r; };
+    const as = run(false), even = run(true); check(name('input.steady: a player\'s frames are read one at a time, evenly, whatever each took on its way; each press once'), as.two > 20 && even.two < as.two / 5 && even.most <= 6 && even.got === even.want && as.got === as.want, J({ as, even }));
+  }
   // 9. the avatar: an error under 3 px is left; over it goes on him at once, once, and glides; past 64 and while snap() none
   {
     let snap = false; const N = worldOf(E, { all: c => ({ kinds: { hero: { list: () => c.heroes, id: h => h.id, pack: h => [h.x, h.y], lerp: [0, 1], apply: (h, r) => { h.x = r[0]; h.y = r[1]; } } }, input: { actions: ['right'], of: () => c.input }, avatar: { kind: 'hero', get: () => c.heroes[1], snap: () => snap } }) }), H = N.host, C = N.clients[0];
@@ -2277,6 +2292,8 @@ function hubWorlds(E, ed) {
     check(name('put: moved no further than the game\'s walls let it, and drawn gliding as far'), Math.max(...jumps) < 2 && near(h1[h1.length - 1], 160, .1) && near(C.heroes[1].y, 182, .01), J({ most: Math.max(...jumps), end: h1[h1.length - 1], y: C.heroes[1].y }));
     H.heroes[1].x += 500; let glide = 0; N.step(60, (c, dt) => { if (c === C) glide = Math.max(glide, Math.abs(C.W.offset()[0])); }); const far = drawn(); snap = true; H.heroes[1].x += 20; N.step(40, c => { if (c === C) glide = Math.max(glide, Math.abs(C.W.offset()[0])); });
     check(name('past 64 px, and while snap(), it goes there with no glide'), near(far, H.heroes[1].x - 20, 3) && near(C.heroes[1].x, H.heroes[1].x, .01) && glide === 0 && C.W.stats.snaps === 2, J({ far, glide, snaps: C.W.stats.snaps }));
+    snap = false; let held = true; A.loose = () => held; go(30); const c1 = C.W.stats.corrections, y1 = C.heroes[1].y; H.heroes[1].y += 20; go(60); const during = [C.heroes[1].y - y1, C.W.stats.corrections - c1]; held = false; go(60);
+    check(name('loose: while an action has him no error is taken; what is left is mended after'), during[0] === 0 && during[1] === 0 && near(C.heroes[1].y, H.heroes[1].y, 3) && C.W.stats.corrections > c1, J({ during, c: C.heroes[1], h: H.heroes[1] }));
   }
   // 10. what is no message, and callbacks that throw: nothing reaches the game's loop, the world goes on
   {

@@ -4,8 +4,9 @@
 // the file: D150); outside 52in1 the page's own bar stays the game's black, as before (a phone's browser, its home-screen app)
 if (!window.AIHubSettings && typeof document !== 'undefined' && typeof document.querySelector === 'function') { const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#05040a'); }
 installPowers();
-// in a 52in1 round (98-hub.js) the page waits in the hub scene for the welcome, then plays the round's level scene
-const scenes = { title: titleScene, town: townScene, level: HUB.active ? hubLevel(levelScene) : levelScene, proving: VS_scene(provingScene), gallery: galleryScene, hub: hubScene, scene: sceneScene };   // (scene: a clip or a moment, run over one of the others: 91-attract.js)
+// in a 52in1 round (98-hub.js) the page waits in the hub scene for the welcome, then plays the round's level scene; in a
+// shared world (98-net.js) every copy's is the host's
+const scenes = { title: titleScene, town: townScene, level: HUB.active ? netScene(hubLevel(levelScene)) : levelScene, proving: VS_scene(provingScene), gallery: galleryScene, hub: hubScene, scene: sceneScene };   // (scene: a clip or a moment, run over one of the others: 91-attract.js)
 for (const s of [scenes.town, scenes.level, scenes.proving]) s.hud = SPL_hud;   // (a split screen's: once over every view, 88-split.js; on the scenes as they are played, whatever wraps one)
 game.views = VIEW_IDS.slice();
 // the Waystone Hall's addresses (the play file's home until v0.121.0, D139), so a bookmark keeps working: its hall the
@@ -46,6 +47,7 @@ game.debug = {
 /* a handle for tools, tests and the curious: window.__ed */
 window.__ed = { TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR, CHARACTERS, CodexRig, charRig, checkRig, CHAR_STATES, CHAR_VIEWS, LOT_dollRig, characterSaveKey, characterOf, selectCharacter, useSlot, skillCtx, skillRank, startGame, loadHeroOrNew, dressHero, reviveHero, game, ED, REG, UI, DIFF, OPT, CONTROL, DEV, actionLabel, applyControls, devTravel, devStep, devSpawn, menuGo, chooseView, resetCamera, applyPixels, BUS, FX, SLOW, slowMo, levelCardInfo, comboAt, spawnMonster, spawnPack, spawnBoss, makeItem, equip, recipe, buildLevel, descend, goTown, TOWN, saveGame, newHero, computeStats, gainXp, dealDamage, heroHit, RNG, GAL, galItems, galOpen, galReset, talk, bot: on => botOn(ED.hero, on !== false), botRun, BOT_RUN,
   HUB, hub: { fingerprint: hubFingerprint, frame: hubFrame, score: hubScore, stats: hubStats, seeded: hubSeeded, ghosts: hubGhostList, ghostStats: hubGhostStats, marks: hubMarks, momentGoal },
+  net: netTools,   // a shared world (98-net.js): its state, its counts, what tests compare
   SCN, ATT, sceneStart, attractNext, SCN_fingerprint, ovrSlot, BOSS_SCARS, SAVE_KEYS, PROVE, botWalkable, MOV,
   // several heroes in one world (19-heroes.js; tools/ed-party-sim.mjs): bot seats for the tests, the helpers they check
   party: { PTY, AI, blast, add: o => PTY_botSeat(o), remove: k => PTY_unseat(ED.heroes[k]), kill: k => { const h = ED.heroes[k]; if (h && h.alive) killUnit(h, { src: null, amount: h.hp, el: 'phys', tags: ['test'] }); return !!h; },

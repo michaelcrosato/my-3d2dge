@@ -203,6 +203,7 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **Attackers per friend** (Together) | Advanced | 0.5× (0× to 3×) | How much the limit on monsters attacking at the same moment grows for each hero past the first (0.5 = half as many again with two heroes). |
 | **Shared experience** (Together) | Advanced | 1× (0× to 3×) | The share of a kill’s experience that each hero of a party gets, whoever made it (1 = all of it, for everyone). |
 | **Raising a friend** (Together) | Advanced | 1.5 s (0.2 s to 10 s) | Seconds you hold the use key beside a fallen friend to raise him. Letting go, or a hit on you, starts it over. |
+| **Dodge grace online** (Together) | Advanced | 0.12 s (0 s to 0.4 s) | In an online co-op round: how long a blow on another player’s hero waits for a roll he had already pressed (his press takes a moment to reach the host’s copy). |
 | **Life when raised** (Together) | Advanced | 0.5× (0.05× to 1×) | Share of his maximum life a fallen friend gets up with. |
 | **Friend’s level behind** (Together) | Advanced | 2 (0 to 30) | A friend whose hero is more levels under yours than this as he joins is raised to that many under you, with gear to match (2 = level 18 beside your 20). 0 brings him level with you. |
 | **Hero level** (Versus) | Advanced | 20 (1 to 60) | Play together, Versus: the level of every player’s hero. Each is built for the match, the same every time; nobody’s own hero is used. |
@@ -348,6 +349,29 @@ So no pair is worse than 54 to 46 (fifty rounds tell within seven in a hundred).
 - A person rolls more than the autopilot, so his rounds run longer: by two controllers in `tools/ed-party-test.mjs` (ten decisions a second) a
   round is often decided on time.
 - A new character's blows count 1 until he has a knob of his own (`vs` and his name): `docs/CHARACTERS.md`, Done.
+
+## A shared world
+
+The same rules for two to four players on their own devices (Physics & world, Together; DESIGN.md, A shared world
+(52in1)): monsters' life, attackers and experience are a party's, loot is each player's own, and only
+`netGrace` is online's alone. Measured by `node tools/hub-sim.mjs --page examples/emberdeep.html --measure`: whole
+rounds of the built page, every hero the autopilot's, in 52in1's round on a poor network (150 ± 50 ms, 5% of the
+unreliable messages lost), 60 frames a second.
+
+| Players | To the King's fall (the hub's clock) | The host sends | Frames (median, p99) | A client's monsters off the host's (p95, p99) | Its own hero (p99), but for the second after a blow |
+|---|---|---|---|---|---|
+| 2 | 5:27 (the median of seeds 1, 2, 3, 4, 7: 4:45 to 5:46) | 18 to 30 KB/s, 42 messages a second at most | 506 to 988, 1,195 characters | .5 px, 1.7 px | 15 px |
+| 3 | 4:48 (seed 7) | 25 to 33 KB/s, 43 | 746 to 1,030, 1,522 | 1.1 px, 3.2 px | 13 and 24 px |
+| 4 | 4:44 (seed 7) | 28 to 37 KB/s, 44 | 946 to 1,155, 1,557 | 1.7 px, 4.9 px | 13 to 44 px |
+
+A client sends 4.4 KB a second in 30 messages. The hub allows 320 KB and 60 messages a second. The head's
+`hub:session-minutes-co-op` is 7, the median at two players x 1.2 (people are slower than the autopilot), so the hub
+stops a round at 10:30.
+
+`netGrace` (.12 s): a blow on a player of another device is weighed at once and lands that much later, unless a roll he
+had pressed before it fell comes first. Each press takes .2 s to reach the host on that network and the swing he saw is .3 s
+old, so the grace covers a press made as the blow showed, not one made after. At 0 the host's clock alone decides; past .2 s blows
+visibly land late.
 
 ## Clips
 

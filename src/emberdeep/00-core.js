@@ -59,7 +59,7 @@ const game = new E.Game(Object.assign({ canvas, menu: false, corner: false, full
    the hub's input lock (before GO, after the end) runs ahead of every 'input' hook below; after this copy's result 98-hub.js
    drops only the presses that act in the world (no lockAfterResult: the sound, the camera and a panel's Esc stay); outside a
    session HUB does nothing (HUB.active false) */
-const HUB = E.Hub.join({ game, score: () => hubScore(), final: why => hubFinal(why), state: b => hubFrame(b), local: hubLocal() });
+const HUB = E.Hub.join({ game, score: () => hubScore(), final: why => hubFinal(why), state: b => ED.net ? netState(b) : hubFrame(b), world: b => NET.world(b), local: hubLocal() });   // (world, netState: a shared world's, 98-net.js)
 const P = game.particles, L = game.lights, A = game.audio;
 P.textUnder = true;   // (a damage number, LEVEL 7 over the hero: under the HUD and the windows, never over an open one)
 L.enabled = true; L.ambient = .14;
@@ -84,6 +84,7 @@ const ED = {
   stats: { kills: 0 }, // per-run counters
   paused: false,       // true while a modal panel is open (the world waits)
   round: null,         // the 52in1 round being played (98-hub.js), else null
+  net: null,           // in a 52in1 shared world (98-net.js): 'host' where this copy runs the world (a server too), 'client' where it shows the host's; else null
   seedTag: '',         // mixed into every depth's seed: the round's (the same depths on every copy), '' outside one
   staged: null         // the scene being played (an attract clip, a moment: 91-attract.js), else null
 };

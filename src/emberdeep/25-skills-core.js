@@ -69,6 +69,8 @@ BUS.on('kill', e => { const h = heroOf(e.src); if (h && e.src === h && h.stats.l
  * (from the move's hitAt on), a push carries the body into the strike, and the swing sound plays on the strike.
  * o: { name, range, half, hit(u) -> hit, push, moveK, onStrike(act), onHit(u, act), sound }
  */
+/** a swing's step-in: hero h pushed at speed v along (fx, fy) */
+function swingStep(h, fx, fy, v) { h.vx += fx * v; h.vy += fy * v; }
 function swingAction(h, atk, o) {
   const act = { name: o.name || 'swing', atk, moveK: o.moveK === undefined ? .28 : o.moveK, face: h.aim, cancel: true, speed: h.atkMul, rig: { attack: null }, set: new Set(), free: false,
     update(dt) {
@@ -81,7 +83,7 @@ function swingAction(h, atk, o) {
         const range = typeof o.range === 'function' ? o.range(st.spec) : o.range, fx = Math.cos(h.facing), fy = Math.sin(h.facing), tg = nearestEnemy('hero', h.x + fx * range * .7, h.y + fy * range * .7, range * .7 + 24);
         if (tg && (tg.team === 'foe' || PTY.vs) && !tg.boss && !(tg.arch && (tg.arch.tags || []).includes('object'))) {
           const dx = tg.x - h.x, dy = tg.y - h.y, gap = Math.hypot(dx, dy) - tg.r - range * .55;
-          if (gap > 0 && (dx * fx + dy * fy) > 0) { const v = Math.min(220, Math.sqrt(2000 * Math.min(gap, 24))); h.vx += fx * v; h.vy += fy * v; }
+          if (gap > 0 && (dx * fx + dy * fy) > 0) { swingStep(h, fx, fy, Math.min(220, Math.sqrt(2000 * Math.min(gap, 24)))); }
         }
       }
       if (began === 'active') {

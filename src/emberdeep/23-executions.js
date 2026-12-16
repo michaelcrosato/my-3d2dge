@@ -95,9 +95,9 @@ function EXE_fell(h, m, kind) {
 /* ---------- each step: the prompt, the key, the autopilot, the flicker ---------- */
 BUS.on('step', () => {
   const H = ED.heroes; for (const h of H) h.exeCur = null;
-  if (!H.length || ED.mode === 'title' || ED.mode === 'gallery' || UI.modal) return;
+  if (!H.length || ED.mode === 'title' || ED.mode === 'gallery' || (UI.modal && !ED.net)) return;
   for (const m of ED.foes) if (m.reelT > game.time && m.alive && !m.exeBy && Math.floor(game.time * 8) % 2) m.rimT = Math.max(m.rimT || 0, 1 / 60);   // the outline flickers (a glory-kill flash)
-  for (const h of H) EXE_step(h);
+  for (const h of H) if (!uiBusy(h)) EXE_step(h);
 });
 /** each hero's own: the one E would take, its prompt, his key (or his autopilot) */
 function EXE_step(h) {

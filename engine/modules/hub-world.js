@@ -1,5 +1,5 @@
 /*!
-my-3D2dge module HUB-WORLD v0.161.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+my-3D2dge module HUB-WORLD v0.162.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: hub.
 
@@ -14,14 +14,16 @@ player's input, predict him, and draw the rest a little behind. Inert outside a 
   is full; first: true: before all others.
   A client's: make(id, data) -> o; apply(o, rec, dt, rate): the record as it was at W.now (lerp, angles: its fields that
   move; area: one never slid across; rate(k): k's change a second); gone(o, why); held(o): in the player's own hand, its
-  records wait (1 s at most); local(o): keep it, though the world has none (a predicted effect).
-- input: { actions: ['jump', ...] (30), of() -> the input to read (game.input), extra() -> more (a stick, an aim) }.
+  records wait (1 s at most); local(o): keep it, though the world has none.
+- input: { actions: ['jump', ...] (30), of() -> the input to read (game.input), extra() -> more (an aim), steady }.
   W.input(id) reads as game.input does (pressed, buffered, down, move ...): on the host any player's, each press once, its
-  extra from another copy (check it; {} until he is in this place); on a client its own player's.
-- avatar: { kind, get() -> o, at(rec) -> [x, y], put(o, x, y), snap(o) }: a client's own predicted thing, its id S.me,
-  moved by what it is off the host's (put: within the game's walls); draw it at W.offset() from its place, so it glides.
+  extra from another copy (check it; {} until he is in this place); on a client its own player's. steady: each
+  frame read evenly, as late as the next.
+- avatar: { kind, get() -> o, at(rec) -> [x, y], put(o, x, y), snap(o), loose(o) }: a client's own predicted thing,
+  its id S.me, moved by what it is off the host's (put: within the game's walls); draw it at W.offset() from its
+  place, so it glides. loose: in a leap: no error taken.
 - places: true: every copy builds the same place; the host then calls W.declare(label, data), a client on 'epoch' builds
-  and calls W.adopt(): the lists number alike, in order, and what stood is never sent. Nothing moves while W.epoch is 0.
+  and calls W.adopt(): the lists number alike, in order; what stood is never sent.
 - W.event(type, data, { to }): the host's, once, in order, at its time. W.send(data): a client's, to the host. W.on(name,
   fn): epoch ({ label, data }), event (type, data), message (data, from), leave ({ id }), fault (where, error).
 - W.active, host, server, client, now (the time a client draws), stats; W.get(kind, id), idOf(o), known(o), ref(o),
@@ -141,7 +143,10 @@ class HubWorld {
   /** the page's world on S, an E.Hub session: E.HubWorld.join(S, { game, kinds, input, avatar, places, frame, most, tail,
    *  stale, delay }); frame (1,150): the characters a world frame fills, most (2,300) what it may reach for records that
    *  waited longer than stale (.25 s); tail (2): how many more frames carry a record after its last change; delay (.1 s):
-   *  how far a client draws behind the host's lag */
+   *  how far a client draws behind the host's lag. input.steady: true: each frame of
+   *  a player's is read as long after it was sent as nearly every one of his takes to come, so he moves there as he did
+   *  on his own copy; avatar.loose(o): true while an action (a leap, a roll) has him: where he is then says when it
+   *  began, no error of place, and what is left is mended after it */
   static join(S, o) { return new HubWorld(S, o); }
   /** v's JSON part, for a birth's or an event's data: numbers to a thousandth, functions and what is not finite left out
    *  (null in an array), depth 4, the first 64 of an array, 512 objects in all; ref(o) -> what stands for a thing (W.ref), or null */
@@ -235,15 +240,22 @@ class HubWorld {
     }
     this._t += dt;   // (the world's time: what this step will have moved it by, when next it is read)
   }
-  _input(id) { let I = this._inputs.get(id); if (!I) this._inputs.set(id, I = new NetInput(this._acts)); return I; }
+  _input(id) { let I = this._inputs.get(id); if (!I) { this._inputs.set(id, I = new NetInput(this._acts)); I.id = id; I.wait = null; } return I; }
   // a player's frames, each applied once in order of its number: one overtaken on the way is dropped (the next one's counts
   // had its presses); his keys let go once he is silent, by the hub's clock and the world's (a stall here is no silence of his)
   _listen(I, now, dt) {
-    const q = I.frames.splice(0).sort((a, b) => a.n - b.n);
+    const q = this._ripe(I, now, dt).sort((a, b) => a.n - b.n);
     if (q.length) { I.heard = now; I.heardAt = this._t; }
     for (const f of q) if (I.n === null || f.n > I.n) I.feed(f.n, f.s, this._t, this.epoch);
     if (I.bits && now - I.heard > SILENT && this._t - I.heardAt > SILENT) I.bits = 0;
     I.step(dt);
+  }
+  // a player's frames that are due: all of them, or with input.steady those sent as long ago as nearly every one of his takes to
+  // come, so the world moves him as his own copy did, a steady while later, whatever each took on its way
+  _ripe(I, now, dt) {
+    if (!this.o.input || !this.o.input.steady || this._hidden) return I.frames.splice(0);
+    const tr = this.S.track(I.id), want = tr ? Math.max(0, tr.lag) : 0; I.wait = I.wait === null ? want : clamp(want, I.wait - dt * .1, I.wait + dt * .1);
+    const q = I.frames.filter(f => !(f.t + I.wait > now)); I.frames = I.frames.filter(f => f.t + I.wait > now); return q;
   }
   // a host no step has run on for a while is in a hidden tab: its world goes on from this timer and, so that it moves as
   // often as they come, from the others' frames
@@ -260,7 +272,7 @@ class HubWorld {
     if (!thing(s) || Array.isArray(s)) { this.stats.bad++; return; }
     if (!this.S.isHost) { if (from === this.S.host) this._take(s, t); return; }
     if (from === this.S.me || !Number.isInteger(n) || !this.S.players.some(p => p.id === from && !p.left)) return;
-    const q = this._input(from).frames; q.push({ n, s }); if (q.length > MOST_WAIT) q.shift();
+    const q = this._input(from).frames; q.push({ n, s, t }); if (q.length > MOST_WAIT) q.shift();
     if (this._hidden) this._wake();
   }
   // a one-off: the host's batches to a client, a client's message to the host; one heard twice is dropped by its serial
@@ -505,7 +517,9 @@ class HubWorld {
   adopt() {
     const told = this._told; if (!this.client || !told) return false;
     this.epoch = told.w; this._told = null; this._place = null; this._log.length = this._acks.length = this._errs.length = 0; this._off = [0, 0];
-    this._number((K, o, id) => { if (K.o.local && !K.o.id && this._call(K, 'local', o)) return; if (id === undefined) id = K.next++; K.ids.set(o, id); K.things.set(id, this._thing(id, o, told.t)); });
+    this._number((K, o, id) => { if (K.o.local && !K.o.id && this._call(K, 'local', o)) return; if (id === undefined) id = K.next++; K.ids.set(o, id); K.things.set(id, this._thing(id, o, told.t));
+      if (K.keys.length && K.o.pack && !(this.o.avatar && this.o.avatar.kind === K.name && id === this.S.me)) { const r = this._call(K, 'pack', o); if (thing(r)) K.tracks.set(id, { S: [{ t: finite(told.t) ? told.t : 0, r, rest: false }], rev: 0, heard: this._t }); }   // (as built is its first record: it goes from there to the one that comes, however late)
+    });
     for (const q of this._ev) if (q.w === this.epoch && q.e[1] === 'x') { const K = this._kind(q.e[2]), T = K && K.things.get(q.e[3]); if (T && q.t < T.end) T.end = q.t; }
     for (const [s, t] of this._later.splice(0)) if (s.w >= this.epoch) this._take(s, t);
     return true;
@@ -538,7 +552,7 @@ class HubWorld {
       // they change is drawn away over EASE, field by field, but for a jump
       const was = T.raw && tr.rev !== T.rev ? this._at(K, L, T, T.at) : null, raw = this._at(K, L, T, now), area = K.o.area; if (!raw) return;
       const keep = Math.max(0, 1 - (now - T.at) / EASE);
-      if (area !== undefined && T.raw && raw[area] !== T.raw[area]) T.off = null;
+      if (area !== undefined && T.raw && (raw[area] || 0) !== (T.raw[area] || 0)) T.off = null;
       else if (was) K.keys.forEach((k, i) => { const a = K.angles.includes(k), d = finite(T.raw[k]) && finite(was[k]) ? (a ? wrapAng(T.raw[k] - was[k]) : T.raw[k] - was[k]) : 0; if (Math.abs(d) > 1e-6 && (a || Math.abs(d) <= SNAP)) (T.off || (T.off = K.keys.map(() => 0)))[i] += d; });
       T.raw = raw; T.out = raw;
       if (T.off) {
@@ -557,11 +571,11 @@ class HubWorld {
     this._br = null; let i = L.length; while (i > 0 && (L[i - 1].t > now || L[i - 1].t >= T.end)) i--;
     const a = L[i - 1]; if (!a || a.t < T.from) return null;
     const out = Array.isArray(a.r) ? a.r.slice() : Object.assign({}, a.r), G = K.o.area, b = L[i] && L[i].t < T.end ? L[i] : null, z = i > 1 && L[i - 2].t >= T.from ? L[i - 2] : null;
-    const p = b ? a : z, q = b || a; if (!p || (G !== undefined && p.r[G] !== q.r[G]) || (!b && a.rest)) return out;
+    const p = b ? a : z, q = b || a; if (!p || (G !== undefined && (p.r[G] || 0) !== (q.r[G] || 0)) || (!b && a.rest)) return out;
     const gap = q.t - p.t; let span = gap;
-    if (p.rest && gap > 1.5 * FRAME) {   // (how long before that record it set off: as long as its next stretch says that took, a frame when there is none)
-      const c = b && L[i + 1] && L[i + 1].t < T.end && (G === undefined || L[i + 1].r[G] === b.r[G]) ? L[i + 1] : null, far = (m, n) => Math.hypot(...K.lerp.map(k => finite(m.r[k]) && finite(n.r[k]) ? n.r[k] - m.r[k] : 0)), next = c ? far(q, c) : 0;
-      span = next > 0 ? clamp(far(p, q) / next * (c.t - q.t), FRAME, gap) : FRAME;
+    if (p.rest && gap > 1.5 * FRAME) {   // (how long before that record it set off: as long as its next stretch says that took, a frame where it stood again at once or nothing says yet; past the newest, or where records come seldom, as long as one may have waited)
+      const c = b && L[i + 1] && L[i + 1].t < T.end && (G === undefined || (L[i + 1].r[G] || 0) === (b.r[G] || 0)) ? L[i + 1] : null, far = (m, n) => Math.hypot(...K.lerp.map(k => finite(m.r[k]) && finite(n.r[k]) ? n.r[k] - m.r[k] : 0)), next = c ? far(q, c) : 0;
+      span = next > 0 ? clamp(far(p, q) / next * (c.t - q.t), FRAME, gap) : b && !(c && c.t - q.t > 1.5 * FRAME) ? FRAME : Math.min(gap, this.o.stale);
     }
     const u = (Math.min(now, b ? b.t : a.t + AHEAD) - (q.t - span)) / span;
     if (u <= 0) return out;
@@ -590,11 +604,11 @@ class HubWorld {
   correct(dt) {
     const A = this.o.avatar; if (!this.client || !A) return;
     const keep = Math.max(0, 1 - dt / EASE), acks = this._acks.splice(0), L = this._log, R = this._errs; this._off = this._off.map(v => Math.abs(v * keep) < 1e-3 ? 0 : v * keep);
-    let o = null, snap = false, e = null; try { o = A.get(); snap = !!(o && A.snap && A.snap(o)); } catch (x) { this._fault('avatar', x); }
+    let o = null, snap = false, loose = false, e = null; try { o = A.get(); snap = !!(o && A.snap && A.snap(o)); loose = !!(o && A.loose && A.loose(o)); } catch (x) { this._fault('avatar', x); }
     if (!thing(o) || !finite(o.x) || !finite(o.y)) { L.length = R.length = 0; this._off = [0, 0]; return; }
-    L.push({ t: this._t, x: o.x, y: o.y }); while (L[0].t < this._t - LOG) L.shift();
+    L.push({ t: this._t, x: o.x, y: o.y, loose }); while (L[0].t < this._t - LOG) L.shift();
     for (const k of acks) {
-      const f = this._sent.find(x => x.n === k.n), p = f && this._logged(f.t + k.ms / 1000); if (!p) continue;
+      const f = this._sent.find(x => x.n === k.n), p = f && this._logged(f.t + k.ms / 1000); if (!p || p[2]) continue;   // (p[2]: an action carried it then, avatar.loose)
       e = [k.x - p[0], k.y - p[1]]; R.push(e); if (R.length > SETTLE) R.shift();
       this.stats.acks++; this.stats.error = Math.hypot(e[0], e[1]);
     }
@@ -604,15 +618,15 @@ class HubWorld {
     if (Math.hypot(e[0], e[1]) < DEAD) return;
     const x0 = o.x, y0 = o.y; try { if (A.put) A.put(o, x0 + e[0], y0 + e[1]); else { o.x += e[0]; o.y += e[1]; } } catch (x) { this._fault('avatar.put', x); }
     e = [o.x - x0, o.y - y0]; if (!finite(e[0]) || !finite(e[1])) { o.x = x0; o.y = y0; return; }   // (what the game's own walls let it go: that is what is mended, kept and drawn away)
-    for (const p of L) { p.x += e[0]; p.y += e[1]; }
+    if (!e[0] && !e[1]) return; for (const p of L) { p.x += e[0]; p.y += e[1]; }
     if (jump) { R.length = 0; this._off = [0, 0]; this.stats.snaps++; } else { this._errs = R.map(x => [x[0] - e[0], x[1] - e[1]]); this._off = [this._off[0] - e[0], this._off[1] - e[1]]; this.stats.corrections++; }
   }
   // where the avatar was at a time of the world's on this copy
   _logged(t) {
     const L = this._log; let i = L.length - 1; if (!(t >= L[0].t - 1e-6) || t > L[i].t + FRAME) return null;
     while (i > 0 && L[i].t > t) i--;
-    const a = L[i], b = L[i + 1]; if (!b) return [a.x, a.y];
-    const u = clamp((t - a.t) / (b.t - a.t), 0, 1); return [a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u];
+    const a = L[i], b = L[i + 1]; if (!b) return [a.x, a.y, a.loose];
+    const u = clamp((t - a.t) / (b.t - a.t), 0, 1); return [a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, a.loose || b.loose];
   }
   /** [dx, dy]: added to the avatar where it is drawn (and to what follows it), so a correction glides in .1 s; [0, 0] on
    *  any other copy */

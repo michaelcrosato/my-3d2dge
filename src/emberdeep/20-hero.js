@@ -156,7 +156,7 @@ function heroDie(hit) {
   h.deathZ = 0;
   const last = PTY_lastDown(h), party = ED.heroes.length > 1;   // (with friends still standing the music and the world go on: he can be raised, 86-party.js)
   if (last) A.music(null);
-  if (!ED.demo && last) {
+  if (!ED.demo && last && !ED.net) {   // (online the world waits for nobody's fall: 98-net.js)
     HITSTOP.hard(.07); shake(7); game.flash('#ff3a2a', .22, .55); slowMo(.3, 1.4, 'death');   // (the stop is game time: under the slow motion it holds ~0.25 s)
     if (!party) h.deathZ = game.zoom;   // the push-in starts from wherever the player had the camera (a party's frame keeps the zoom)
   }
@@ -216,7 +216,7 @@ function heroAim(h, dt = 1 / 60) {
   if (inp.aimSource === 'bot' && inp.aimAt) { tgt = inp.aimAt; aimA = Math.atan2(tgt[1] - h.y, tgt[0] - h.x); }
   else if (inp.aimSource === 'mouse') { const m = SPL.on ? SPL_mouseGround(h) : game.mouseGround(); if (m) { tgt = m; if (Math.hypot(m[0] - h.x, m[1] - h.y) > 3) aimA = Math.atan2(m[1] - h.y, m[0] - h.x); } }
   else if (inp.aimSource === 'pad' && inp.padAim) { const a = h.bot || heroSeat(h) ? inp.padAim : DS_aim(dt, inp.padAim), d = view.screenDirToGround(a[0], a[1]); aimA = Math.atan2(d[1], d[0]); }
-  if (!h.bot && !heroSeat(h) && !(inp.aimSource === 'pad' && inp.padAim)) DS_aim(0, null);   // (the gyro's fine-tune starts over with the next push of the stick; it is player 1's alone)
+  if (!h.bot && !heroSeat(h) && !h.net && !(inp.aimSource === 'pad' && inp.padAim)) DS_aim(0, null);   // (the gyro's fine-tune starts over with the next push of the stick; it is player 1's alone)
   if (aimA === null && mlen > .1) {
     let dx = md[0], dy = md[1];
     if (touch && inp.assist) [dx, dy] = E.assist.aim(h.x, h.y, dx, dy, ED.foes.filter(m => m.alive && !m.untargetable && !(m.spawnT > 0)).concat(rivalsOf(h)), { cone: .6, range: 160 });   // (touch assist: running at a foe aims at it)
