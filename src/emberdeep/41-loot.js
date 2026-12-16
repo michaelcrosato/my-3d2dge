@@ -1014,14 +1014,17 @@ function LOT_drawTip(g, it, ax, ay, o = {}, WT0) {
   if (HT + cmpH > SH - 4 && cmp.length) side = true; else HT += cmpH;
   if (side && WT * 2 + 4 > SW - 4 && !WT0) return LOT_drawTip(g, it, ax, ay, o, Math.floor((SW - 8) / 2));   // too narrow for two boxes: make both slimmer
   const totalW = side ? WT * 2 + 4 : WT, ch = cmp.length * lh + 10 + hd2 + hx;
+  // (a box whose top stands beside the touch bar, at the top right over the panel, ends left of it: Back would cover its
+  // words. barX: how far right a box w wide from y down may start)
+  const F = UI.frame, bar = !!TOUCH.el && F.barB > 0 && F.barL > WT + 4, barX = (y0, w) => bar && y0 < F.barB + 2 ? Math.min(SW, F.barL) - w - 2 : SW - w - 2;
   let bx, by, cbx = 0, cby = 0;
   if (o.anchor) { const [rx, ry, rw] = o.anchor, right = rx + rw / 2 < SW * .45; bx = right ? rx + rw + 4 : rx - totalW - 4; if (bx < 2) bx = rx + rw + 4; if (bx + totalW > SW - 2) bx = rx - totalW - 4; by = ry - 6; }
   else { bx = ax + 12; if (bx + totalW > SW - 2) bx = ax - totalW - 8; by = ay - 8; }
-  bx = clamp(Math.round(bx), 2, Math.max(2, SW - totalW - 2)); by = clamp(Math.round(by), 2, Math.max(2, SH - HT - 2)); cbx = bx + WT + 4; cby = by;
+  by = clamp(Math.round(by), 2, Math.max(2, SH - HT - 2)); bx = clamp(Math.round(bx), 2, Math.max(2, barX(by, totalW))); cbx = bx + WT + 4; cby = by;
   if (side) {   // two boxes: keep what is pointed at (the focused cell, the cursor) in sight. The item box goes beside it (or out
     // at that screen edge), the comparison beside the item box, or under or over the anchor: the first spot that covers neither
     const A = o.anchor || [ax - 3, ay - 3, 6, 6], hit = (p, q) => p[0] < q[0] + q[2] && q[0] < p[0] + p[2] && p[1] < q[1] + q[3] && q[1] < p[1] + p[3];
-    const fit = (x, y, h0) => [clamp(Math.round(x), 2, Math.max(2, SW - WT - 2)), clamp(Math.round(y), 2, Math.max(2, SH - h0 - 2)), WT, h0], right = A[0] + A[2] / 2 < SW * .45;
+    const fit = (x, y, h0) => { const yy = clamp(Math.round(y), 2, Math.max(2, SH - h0 - 2)); return [clamp(Math.round(x), 2, Math.max(2, barX(yy, WT))), yy, WT, h0]; }, right = A[0] + A[2] / 2 < SW * .45;
     let done = false;
     for (const ix of right ? [A[0] + A[2] + 4, SW - WT - 2] : [A[0] - WT - 4, 2]) {
       const ib = fit(ix, A[1] - 6, HT); if (hit(ib, A)) continue;

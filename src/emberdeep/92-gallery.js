@@ -349,7 +349,7 @@ const galleryScene = {
       const dl = E.font.wrap(sub, W - 60), dmax = fl.length > 1 ? 1 : 2, dh = UI_lh(9), lift = (kEn - kTop) + Math.max(0, dl.length - dmax) * dh + Math.min(dl.length, dmax) * (dh - 9);
       const dy = H - (ff.font ? 25 : 28) - lift, ty0 = Math.min(H - (tv ? 41 : 38) + 3, dy - E.font.height(1) + (E.lang.big ? -1 : 2)), fb = H - ty0 + 3;   // (the title over the description: in English its descenders' rows over the description's top)
       px.blend(g, .6, 'normal', () => px.rect(g, 0, H - fb, W, fb + UI.frame.b, '#05040a'));
-      if (icon) drawSkillIcon(g, GAL.cur, 8, H - 32, 1);
+      if (icon) drawSkillIcon(g, GAL.cur, 8, fl.some((l, i) => E.font.width(l, ff) > W - 52 && kTop + i * kl < H - 16) ? Math.min(H - 32, kTop - 18) : H - 32, 1);   // (over a keys row long enough to reach it)
       E.font.text(g, CAPS(title), cx, ty0, '#ffffff', { align: 'center', scale: 1, shadow: '#05040a', outline: '#0c0818' });   // (two clear rows over the description, which stands 3 px higher on a TV)
       dl.forEach((l, i) => E.font.text(g, l, cx, dy + i * dh, '#d8d0e8', { align: 'center', shadow: '#05040a', outline: false }));
       fl.forEach((l, i) => E.font.text(g, l, cx, kTop + i * kl, '#a89ec8', ff));   // (the normal font's descenders need two rows more: on a TV the keys and the description stand 2 and 3 px higher)
