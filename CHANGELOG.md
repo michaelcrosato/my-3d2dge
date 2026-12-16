@@ -5,6 +5,39 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.166.0 (2026-12-16)
+
+- **Tools**: `tools/package.mjs`: the package for 52in1 (the plan's Part L), after a build: `games/emberdeep-vX.Y.Z.html`
+  (Emberdeep stamped with the commit and the commit's date, and marked as standing alone, D148),
+  `games/my-3d2dge-vX.Y.Z.html` (the play file, stamped) and each game's three covers (`covers/<slug>/0.jpg` to
+  `2.jpg`, 1920 x 1440 at quality 90, on the repeatable clock: the same bytes every run): the title, then moments of play
+  chosen by reading their frames (the Cinder King's fight and the Frost Nova in the Proving Grounds; the play file's Hall
+  of the Road, its HUD hidden by the player's own key, and the Codex in flight at depth 9). A trial goes under
+  `check-output/` (by default `check-output/package`; `--test` is the suite `package`: the package offline and its
+  covers, 52in1's strip rules, not blank, no two alike); `--check` is the hand-in: on a clean tree (`--force`: stamped
+  `-dirty`) it runs every check, 52in1's live files against the pin, the checker against the wall, each game filling the
+  window at 1600, 2100 and 1200 x 900 and on a phone either way up, the play file in the three test languages (and its
+  title by the language test), Emberdeep's language, attract-mode and session-harness tests on its copy, and moves the
+  package to `examples/PACKAGE` (git-ignored, never cleaned by the build) only when all of them pass (D241 to D243, D245).
+- **Tools**: `tools/filmstrip.mjs` exports its repeatable clock (`repeatable`; pads from `window.__pads`), and runs its command
+  only when it is the script run: `tools/ed-attract-test.mjs` and the package's covers use the one copy (D242).
+- **Tools**: `tools/stamp.mjs` exports its stamp (`stampOf`, `stampText`); `npm run stamp` is unchanged.
+- **Tools**: `tools/catalogue-test.mjs --package <dir> [--online | --library <games.json>]`: 52in1's checker on a package, each
+  game held to its page with its covers counting, named, stamped and marked as the package's; the wall's two notes
+  written down with what they mean (the Emberdeep on the wall is an early build of this one; the play file's build there
+  is replaced, as 52in1's import never adds one), and "emberdeep is on the wall" a failure (D244).
+- **Tools**: `tools/ed-lang-test.mjs`: a control its own overlay draws after a text, partly over it, counts as covering it outside
+  a panel too (a title's button over its subtitle), where a window over the HUD still hides what it covers.
+- **Tools**: `tools/hub-test.mjs` plays Emberdeep's finish on any Emberdeep named (a package's copy too);
+  `tools/ed-attract-test.mjs --page <file>` plays another copy of the page.
+- **Tools**: The play file's list: its intro's Play Emberdeep → keeps the address's `?lang=`, as every other link of the list
+  does (the package's check found it dropping it).
+- **Docs**: `AGENTS.md`: a row for the package and its checks, and the package in "What is what"; the plan's Part L as built
+  (L1 to L3, the checker's notes online, the play file's title in zh-XC to fix before L-2, Progress) and Part M (the
+  play file replacing the build on the wall, the owner's question on the early Emberdeep there, what ingest leaves to the
+  session); D241 to D245.
+- **Tools**: a change to `tools/slim.mjs` runs every suite, as the rest of the build does.
+
 ## 0.165.0 (2026-12-16)
 
 - **Emberdeep**: its own card before a 52in1 round: the players lined up as their heroes, each in his seat's colour on a rune circle, his

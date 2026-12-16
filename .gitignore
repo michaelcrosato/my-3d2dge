@@ -1,6 +1,9 @@
 node_modules
 .DS_Store
 check-output/
+# the package for 52in1 (node tools/package.mjs, docs/HANDOFF-52IN1.md Part L): its covers are JPEGs, and the repository
+# keeps no binary files, so it is written, never committed (a trial goes under check-output/)
+examples/PACKAGE/
 *:Zone.Identifier
 .env*
 .cache/

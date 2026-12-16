@@ -32,7 +32,9 @@
 // limit=600: with auto=1 the harness calls time-up after 1.5 s + play/2, whatever the limit; the round ends once both
 // copies finish, in one to three minutes on a quiet machine, but the autopilot plays on its game's own clock, which a
 // busy one slows), played with a timed result from each copy (each copy's own seconds stepped in the detail). --long
-// (alone): the whole Descent at 1 player (&play=1300000&limit=900), its time printed beside hub:session-minutes.
+// (alone): the whole Descent at 1 player (&play=1300000&limit=900), its time printed beside hub:session-minutes. Both
+// play the Emberdeep named (examples/emberdeep.html, or a package's games/emberdeep-vX.Y.Z.html: tools/package.mjs
+// --check), else examples/emberdeep.html.
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
@@ -45,7 +47,9 @@ const args = process.argv.slice(2), opt = k => { const i = args.indexOf('--' + k
 const QUICK = args.includes('--quick'), VERBOSE = args.includes('-v'), ASKED = opt('players'), ONLY = opt('mode'), LONG = args.includes('--long');
 const FIXTURE = '/tools/fixtures/hub.html', EMBERDEEP = '/examples/emberdeep.html', NAMED = args.filter((a, i) => !a.startsWith('-') && !['--players', '--mode'].includes(args[i - 1])).map(p => p.startsWith('/') ? p : '/' + p);
 const PAGES = LONG ? [] : [...(args.includes('--no-fixture') ? [] : [FIXTURE, FIXTURE + '?edition=agent', FIXTURE + '?card=1']), ...(NAMED.length ? NAMED : [EMBERDEEP])];   // (the module's own proof first, then the pages named, else Emberdeep)
-const FINISH = !LONG && PAGES.includes(EMBERDEEP) && !ONLY && !ASKED && (args.includes('--finish') || !QUICK);
+// the Emberdeep the finish plays: the one named (the repository's page, or a package's copy), else the repository's
+const isEmberdeep = page => /^\/(?:examples\/emberdeep|.+\/games\/emberdeep-v[\d.]+)\.html$/.test(page.split(/[?#]/)[0]), ED_PAGE = NAMED.find(isEmberdeep) || EMBERDEEP;
+const FINISH = !LONG && PAGES.includes(ED_PAGE) && !ONLY && !ASKED && (args.includes('--finish') || !QUICK);
 const PAGE_MS = 300000, READY_AT_4 = 12;
 // 52in1's released clients, banner to last line with LF endings (52in1's scripts/lib/hub-client.mjs RELEASES; the one
 // pinned in vendor/hub/VERSION.json), and where a pasted copy starts and ends. Written in two parts, so this file never
@@ -238,11 +242,11 @@ try {
     const a = await alone(page); say(a.every(c => c.pass), `${page}  on its own`, a);
   }
   if (FINISH || LONG) {   // Emberdeep's Descent played to its end by the autopilot (D158: ?hubtest=bot, ?hubgoal=N)
-    const mode = planOf(EMBERDEEP).map(r => r.mode).find(m => m.where === 'parallel');
-    const run = LONG ? { page: EMBERDEEP + '?hubtest=bot', n: 1, play: 1300000, limit: 900, label: 'the whole Descent, 1 player' } : { page: EMBERDEEP + '?hubtest=bot&hubgoal=1', n: 2, play: 960000, limit: 600, label: 'the finish (depth 1), 2 players' };
+    const mode = planOf(ED_PAGE).map(r => r.mode).find(m => m.where === 'parallel'), q = ED_PAGE.includes('?') ? '&' : '?';
+    const run = LONG ? { page: ED_PAGE + q + 'hubtest=bot', n: 1, play: 1300000, limit: 900, label: 'the whole Descent, 1 player' } : { page: ED_PAGE + q + 'hubtest=bot&hubgoal=1', n: 2, play: 960000, limit: 600, label: 'the finish (depth 1), 2 players' };
     const r = await harness(run.page, { mode, n: run.n, scenario: 'standard' }, { play: run.play, limit: run.limit, timed: true });
     say(r.pass, `${run.page}  ${mode.key}  ${run.label}  (${r.secs.toFixed(0)} s)`, r.checks);
-    if (LONG) { const t = r.checks.find(c => /result is a time/.test(c.name)), mins = headOf(EMBERDEEP + '').minutes; console.log(`        the Descent: ${t ? t.detail : '?'}; hub:session-minutes ${mins}`); }
+    if (LONG) { const t = r.checks.find(c => /result is a time/.test(c.name)), mins = headOf(ED_PAGE).minutes; console.log(`        the Descent: ${t ? t.detail : '?'}; hub:session-minutes ${mins}`); }
   }
   if (PAGES.some(p => p.startsWith(FIXTURE)) && !ONLY) { const s = await scripted(); say(s.every(c => c.pass), `${FIXTURE}  in the scripted hub (tools/fixtures/hub-host.html): ghost, 2 players`, s); }
 } finally {

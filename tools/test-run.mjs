@@ -37,7 +37,7 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
   // the attract mode's clips (src/emberdeep/91-attract.js, 91-reel.js): each to its end and the same start whatever came
   // before, in Node; then window.attract, the idle, every input that ends it and ?noui in Chromium
   ['ed-reel', 'node tools/ed-reel-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-reel-test.mjs', 'tools/page.mjs', 'engine/modules/hub.js']],   // (no browser: Emberdeep in tools/page.mjs, a few minutes)
-  ['ed-attract', 'node tools/ed-attract-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-attract-test.mjs']],
+  ['ed-attract', 'node tools/ed-attract-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-attract-test.mjs', 'tools/filmstrip.mjs']],
   // several heroes in one world (src/emberdeep/19-heroes.js, 86-party.js, Part H): the census of player 1's literal ED.hero
   // and game.input, one hero alone as before, bot parties of 2 to 4 through depths 1 to 3, the party's rules by hand, one
   // character twice, each mechanic, a split screen's world; then what needs a screen (the HUD's halves and plates, the
@@ -106,13 +106,18 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
   ['ed-net-census', 'node tools/hub-sim.mjs --page examples/emberdeep.html --census', ['src/emberdeep/', 'tools/hub-page.mjs']],   // (no browser: three minutes)
   ['ed-net', 'node tools/ed-net-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub-world.js', 'tools/ed-net-test.mjs', 'tools/fixtures/hub-host.html']],
   ['hub-full', 'node tools/hub-test.mjs', ['vendor/hub/']],   // (every mode at every count: about ten minutes)
+  // the package for 52in1 (tools/package.mjs, Part L of docs/HANDOFF-52IN1.md): written under check-output/ (stamped
+  // -dirty before a commit), each game held to its page by 52in1's checker on the package (offline), and its six covers
+  // taken and checked (Chromium, about two minutes): what makes it (its clock is filmstrip's), and what its covers show
+  // (the title, the staged scenes, the deep link #scene/ and the play file passing it on, the Hall of the Road's route)
+  ['package', 'node tools/package.mjs --out check-output/package --test', ['tools/package.mjs', 'tools/stamp.mjs', 'tools/filmstrip.mjs', 'tools/catalogue-test.mjs', 'tools/vendor-hub.mjs', 'vendor/hub/', 'src/emberdeep/91-reel.js', 'src/emberdeep/91-attract.js', 'src/emberdeep/90-scenes.js', 'src/emberdeep/99-start.js', 'src/emberdeep/56-town.js', 'src/emberdeep/57-quarter.js', 'src/emberdeep.template.html', 'src/labs.template.html', 'tools/play.mjs']],
   ['kit3d', 'node tools/kit3d-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter3d', 'vendor/three-', 'vendor/rapier', 'tools/routes.json', 'API.md', 'tools/kit3d-test.mjs', 'tools/vendor-3d.mjs', 'tools/diet.mjs', 'src/handoff/', 'tools/check.mjs']]
 ];
 // changes that run everything: the engine (every page and suite uses it), the build, the engine's loader (every tool's),
 // the dependencies (package.json: installs keep no lockfile, and a bump that changes only its version counts as
 // unchanged; or a lockfile if one comes); not the 3D engine (only the 3D starter and kits load it: kit3d covers it) and
 // not a module (only the reference editions and the kits that name it carry it: MODULE below)
-const EVERYTHING = ['engine/', 'tools/build.mjs', 'tools/engine-lib.mjs', 'package.json', 'package-lock.json'], NOT_EVERYTHING = ['engine/my-3d2dge-3d.js', 'engine/modules/'];
+const EVERYTHING = ['engine/', 'tools/build.mjs', 'tools/slim.mjs', 'tools/engine-lib.mjs', 'package.json', 'package-lock.json'], NOT_EVERYTHING = ['engine/my-3d2dge-3d.js', 'engine/modules/'];
 // a module's file (engine/modules/<name>.js) and the kits that carry it: the slices that name it, or a module that needs it
 const MODULE = /^engine\/modules\/([a-z0-9-]+)\.js$/;
 function carriers(names) {

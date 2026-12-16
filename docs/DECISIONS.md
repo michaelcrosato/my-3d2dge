@@ -4854,3 +4854,118 @@ An entry:
   kind of round.
 - **Answered:** the Part K design (sections 3.1 and 3.7); reversible
 - **Landed in:** v0.165.0 (K-2)
+
+## D241 · 2026-12-14 · The package's six covers: the title, then moments of play chosen by reading their frames
+
+- **Principle:** the standard (52in1's AI Hub Catalogue v1, "The screenshots": 0.jpg the title or opening view, 1.jpg and
+  2.jpg the game being played; in its own language, outside a session, nothing over them that isn't the game's)
+- **Call:** `tools/package.mjs` takes each game's three covers at 960 x 720, device scale 2, JPEG quality 90 (1920 x
+  1440), `?lang=en` and locale en-US, a fresh context each, from the package itself (each page from `games/`, as 52in1
+  serves it): 0.jpg the title 3.6 s in (before the attract mode's 10 s); 1.jpg and 2.jpg moments of play. A staged
+  scene is opened by its deep link (`?noui=1#scene/<id>`, D168) and taken at the second `GAMES` names (`at`), chosen by
+  reading the clip's frames second by second around its own `shot` (`REG.scene[id].shot`, the default) for one where
+  the subject stands clear: Emberdeep's `molten-throne` at 20 s (the Cinder King whole, his flaming sweep at the hero,
+  the throne behind; at its shot, 14 s, the King is drawn see-through with the hero behind him, the hero in a hit's
+  flash) and `proving-grounds` at 15 s (the Frost Nova round the hero in the pack; at 16 s he stands idle between
+  waves). The play file, whose home is Emberdeep: its own title (EVERY PAGE and TO CHECK on it), the Hall of the Road by
+  its route (`#museum`, 2 s in, the HUD hidden by the player's own key, H: the museum of the games that led to
+  Emberdeep, its exhibits and Wren the curator, the place that is the engine's own, as the wall's cover shows today),
+  and `codex` at 5 s (the Codex in flight over a fight at depth 9; at 12 s the frame's lower half is an empty floor).
+  Each shot asserts it is where it should be (the clip staged, or the room with the HUD hidden). Each strip is held to
+  52in1's `stripProblems` (any problem fails, its "very little in it" under 54,000 B too) and to two checks of the
+  tool's own: each frame's 64 x 48 luminance spread over 12 (not blank), every two frames of a strip a mean of more
+  than 6 levels apart (no two alike). Read before the hand-in, and the seconds chosen again whenever a clip changes
+  (F to K change them before L-2).
+- **What the faces carry, accepted:** the two titles are one face, Emberdeep's (the logo, the hero on his rune circle,
+  its menu: the play file's opens on it), and so is the cover of `drive-emberdeep-foundry`, an early build of
+  Emberdeep already on the wall (D244), so the wall may show that face on three tiles; each title carries the game's
+  own faint version line (`v0.149.0 • <commit> <date>`) and the play file's TO CHECK · N LEFT (the owner's queue), as
+  the wall's cover does today; at 960 x 720 the menu stands over the hero's feet (the title's own layout). They stay
+  because the standard asks for the title as it opens; the play file's other two covers are its own (the Hall of the
+  Road) or not Emberdeep's strip's (the Codex). As 52in1's importer keeps a strip already on the wall, each later
+  build's covers come with it only as its replacement does (Part M), so the version and the count on a face are the
+  build's own.
+- **Why:** staged scenes and routes are the same picture every time from an address (on the repeatable clock, D242),
+  with only the picture (`?noui`, or H in a room); a clip's `shot` is the runner's, not chosen for a still at the
+  wall's 640 x 480, so the package names its own second. A clip renamed or dropped fails the shot by name (the page's
+  clips listed), so the next one is chosen, not guessed.
+- **Answered:** the Part L design (section 4.3, graft 11), the seconds and the Hall of the Road chosen in L-1's review;
+  reversible
+- **Landed in:** v0.166.0
+
+## D242 · 2026-12-14 · The covers on the repeatable clock, one copy of it (filmstrip's, exported), the stamp on the commit's date
+
+- **Principle:** 2 (determinism: the same steps give the same pixels)
+- **Call:** filmstrip's repeatable clock (a virtual clock moved only by `__film.tick(n)`, Math.random seeded, no sound,
+  no GPU lighting, pads from `window.__pads`) is exported by `tools/filmstrip.mjs` (`repeatable`), whose command now
+  runs only when it is the script run; `tools/ed-attract-test.mjs` and `tools/package.mjs` import it, and the attract
+  test's copy goes. The covers run on it at seed 1: the game is stepped until its boot has settled and the shot's moment
+  has come, counted in its own frames, and the boot screen's fade (the browser's own 0.4 s timer) is waited out without
+  a step, so two runs give the same six JPEGs byte for byte. The games' stamp is `<commit> <the commit's date>` (`git
+  show -s --format=%cs`), not today's, so one commit packaged on two days is the same bytes. `tools/stamp.mjs` exports
+  `stampOf` and `stampText` and runs its command only when it is the script run (`npm run stamp` unchanged).
+- **Why:** a package that changes with the day or the run cannot be compared with the last one; one clock cannot drift
+  from another. The design's own file for it (`tools/clock-lib.mjs`) would have had to travel into the handoff package
+  beside filmstrip, which the build hands every builder on its own: a change to `tools/build.mjs`, which makes `npm run
+  test:changed` run every suite. Filmstrip keeping it and exporting it leaves the build alone and filmstrip one file.
+  Filmstrip's own behaviour is unchanged (`__pads` stays empty; the determinism suite holds it).
+- **Answered:** the Part L design (sections 4.2, 4.3, graft 13), its separate file folded into filmstrip in L-1's
+  review; reversible
+- **Landed in:** v0.166.0
+
+## D243 · 2026-12-14 · Where the package is written, and when a dirty tree is refused
+
+- **Principle:** process
+- **Call:** `tools/package.mjs` writes a folder under `check-output/` (a trial: the default, `check-output/package`, and
+  the suite's, with `--test`) or `examples/PACKAGE` (the hand-in, git-ignored), and nothing else: it deletes the folder
+  first, so any other path is refused before anything goes. Only `--check` writes the hand-in: it deletes the old one,
+  builds the new one in `check-output/package-handin` and moves it to `examples/PACKAGE` once every check has passed,
+  so `examples/PACKAGE` holds nothing after a failed run and never a package no check has passed. Before it writes,
+  each built page's engine version must be `package.json`'s and still carry the `dev-build` placeholder. The hand-in
+  needs a clean tree (`git status` empty under engine/, src/, tools/, vendor/, package.json and the two built pages), so
+  it is the committed build of committed sources; `--force` packages anyway, stamped `<commit>-dirty`. A trial never
+  refuses: a dirty tree is stamped `<commit>-dirty`, so the suite runs before a commit. A run that finds another
+  build's package in `examples/PACKAGE` says so (a rebuild leaves it until the next hand-in). `--check` writes its
+  screenshots and logs to `check-output/package-check/`, never into the package (the checker warns on anything but
+  `games/` and `covers/`).
+- **Why:** an old build of the same version, a trial's `-dirty` copy or a package whose checks failed must never wait
+  where the owner's ingest looks; and a trial must not need a commit. One place for the hand-in, already out of git,
+  the doctrine check's search, the build's cleaning and searches.
+- **Answered:** the Part L design (section 4.2, grafts 3 and 4), the trial's rule made in L-1, the hand-in's staging in
+  L-1's review; reversible
+- **Landed in:** v0.166.0
+
+## D244 · 2026-12-14 · The checker's online notes accepted, "emberdeep is on the wall" made a failure, and what the wall's own games mean for the hand-in
+
+- **Principle:** the standard (the catalogue's Checks: every ! looked at)
+- **Call:** `tools/catalogue-test.mjs --package <dir>` runs 52in1's checker once on the package (offline, or against the
+  wall with `--online` or `--library <games.json>`) and holds each game to its page by slug, the covers counting (no
+  exemption), each copy named `<slug>-v<version>`, stamped, and Emberdeep's alone standing alone. `ACCEPTED` gains the
+  two notes the wall gives (read on 2026-12-14, 3,518 games), each with what it means: Emberdeep's namesake, "the wall
+  already shows a game called "Emberdeep" (drive-emberdeep-foundry): this one would show as "Emberdeep (Opus 5.5
+  xhigh)" ...", is an early build of this same game (its page "Emberdeep · my-3D2dge", engine v0.6.0, the depths
+  beneath Emberhold and the Cinder King), which the package's slug `emberdeep` would leave on the wall beside this one,
+  plays and ratings split; and the play file's "my-3d2dge is on the wall as my-3D2dge: this is its build X.Y.Z" (its
+  version the package's) means a replacement, since 52in1's importer never adds a build to a game on the wall: its
+  free-name rule (`freePath`, scripts/ingest.mjs) refuses a name whose game is there, so `my-3d2dge-v0.149.0.html` would
+  land as `my-3d2dge-v0.149.0-2.html`, a game of its own, and a strip already in `covers/my-3d2dge/` stays. So the plan's
+  Part M takes the old build and its covers out first, as 52in1's nightly does for a new build, and asks the owner
+  whether Emberdeep replaces `drive-emberdeep-foundry` (keeping its slug, plays and ratings) or both stay. A note
+  "emberdeep is on the wall as ..." is not accepted: it would make this a build of someone else's game, and goes to the
+  owner as a renaming call. The dialog note's pattern takes the package's `games/` before a name.
+- **Why:** the online notes are known and stay; a new one is looked at before the hand-in; and what the wall already
+  holds decides how the package goes in, which is the owner's (A7 and D146 named the namesake "another Emberdeep"; it
+  is this one, older).
+- **Answered:** the Part L design (section 4.6); the replacement and the owner's question in L-1's review (52in1's
+  scripts/ingest.mjs and docs/nightly-import.md read, nothing run there); reversible
+- **Landed in:** v0.166.0
+
+## D245 · 2026-12-14 · No npm script for the package
+
+- **Principle:** process
+- **Call:** the package has no script in `package.json`: the command is `node tools/build.mjs && node tools/package.mjs
+  --check` (on main, for the hand-in), and the suite `package` runs `--test`.
+- **Why:** `package.json` is in `EVERYTHING` (`tools/test-run.mjs`): a new script would make `npm run test:changed` run
+  every suite for it.
+- **Answered:** the Part L design (section 4.6); reversible
+- **Landed in:** v0.166.0

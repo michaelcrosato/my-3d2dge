@@ -14,8 +14,9 @@
 // up with whole pixels; --crop takes a region of that buffer (in game pixels) to zoom on one character.
 // --seed N makes the run repeatable: time is virtual (every display frame is exactly 1/60 s, and wait:600 runs
 // 36 frames at once instead of waiting) and Math.random is seeded, so the same command gives the same frames,
-// pixel for pixel, on any machine. Use it whenever two strips will be compared. --hz 144 makes the virtual display run at
-// another refresh rate (frames of exactly 1/144 s; it implies --seed): the clock's steps per frame show on the strip.
+// pixel for pixel, on any machine (repeatable, below: other tools import it from here). Use it whenever two strips will
+// be compared. --hz 144 makes the virtual display run at another refresh rate (frames of exactly 1/144 s; it implies
+// --seed): the clock's steps per frame show on the strip.
 // --compare b.html records the same steps from a second page (another build, or the game after your change) and
 // lays the strips out A above B, with a third row that marks every pixel that differs. It implies --seed (1 if
 // not given) and prints which frames changed, so a visual change can be checked to do only what it should.
@@ -25,22 +26,23 @@
 import { chromium } from 'playwright';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 
-const args = process.argv.slice(2);
-const file = args.find(a => !a.startsWith('--') && !args[args.indexOf(a) - 1]?.startsWith('--'));
-const opt = (name, def) => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : def; };
-if (!file) { console.error('Usage: node tools/filmstrip.mjs game.html[?query][#scene] --steps "wait:1000 rec:16:2 press:KeyJ" [--out strip.png] [--cols 8] [--scale 2] [--crop x,y,w,h] [--seed 1] [--compare other.html]'); process.exit(2); }
-const rawSteps = (opt('steps', 'wait:1000 rec:16:2') || '').trim(), steps = rawSteps.includes(' | ') ? rawSteps.split(' | ').map(x => x.trim()).filter(Boolean) : rawSteps.split(/\s+/);   // ' | ' separates steps whose eval: code has spaces
-const out = resolve(opt('out', 'filmstrip.png')), cols = +opt('cols', 8), scale = +opt('scale', 2), crop = opt('crop', null);
-const compare = opt('compare', null), hz = +opt('hz', 60), seed = opt('seed', compare || hz !== 60 ? '1' : null);
-if (!(hz >= 10 && hz <= 1000)) { console.error('--hz takes a refresh rate, 10 to 1000'); process.exit(2); }
-if (seed !== null && !/^\d+$/.test(seed)) { console.error('--seed takes a whole number'); process.exit(2); }
+// The repeatable clock (--seed), installed before the page's own scripts; tools/ed-attract-test.mjs and tools/package.mjs
+// (the package's covers) import it from here, so there is one copy, and this file travels alone into the handoff package.
+// Playwright sends the function to the page as its text: it uses nothing from outside itself. In the page:
+//   - time is virtual: performance.now() and Date.now() move only when __film.tick(n) runs n display frames of exactly
+//     1/hz s, each calling the requestAnimationFrame callbacks that are due (and __film.onFrame after them, a recorder's);
+//   - Math.random is seeded (mulberry32 from seed);
+//   - navigator.getGamepads() gives window.__pads, empty unless a test fills it (a controller plugged into this machine
+//     must not steer the run); navigator.gpu is gone (GPU lighting starts up on real time; the canvas path is the same
+//     everywhere); and so is sound (it runs on real time and draws its own random numbers, which would shift every
+//     random number the game draws after it).
+// Timers (setTimeout, setInterval) stay on real time: a game that runs on its frames is not moved by them.
+//   await page.addInitScript(repeatable, [seed, hz])   then   await page.evaluate(n => __film.tick(n), frames)
 
-// Installed before the page's own scripts when --seed is given: a virtual clock that only moves when the
-// tool calls __film.tick(), and a seeded Math.random (mulberry32). Sound is switched off: it runs on real
-// time and draws its own random numbers, which would shift every random number the game draws after it.
-const repeatable = ([seed, hz]) => {
+/** the clock and the seeded Math.random, for page.addInitScript(repeatable, [seed, hz]) */
+export const repeatable = ([seed, hz]) => {
   let rnd = seed >>> 0, now = 1000, id = 0;
   const due = new Map(), fixed = (obj, key, value) => Object.defineProperty(obj, key, { value, configurable: true, writable: true });
   Math.random = () => { rnd = (rnd + 0x6D2B79F5) >>> 0; let t = rnd; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -48,8 +50,9 @@ const repeatable = ([seed, hz]) => {
   Date.now = () => 1.7e12 + now;
   window.requestAnimationFrame = f => { due.set(++id, f); return id; };
   window.cancelAnimationFrame = i => { due.delete(i); };
-  fixed(navigator, 'getGamepads', () => []);   // a controller plugged into this machine must not steer the run
-  fixed(navigator, 'gpu', undefined);           // GPU lighting starts up on real time; the canvas path is the same everywhere
+  window.__pads = [];
+  fixed(navigator, 'getGamepads', () => window.__pads);
+  fixed(navigator, 'gpu', undefined);
   window.AudioContext = window.webkitAudioContext = undefined;
   window.__film = { onFrame: null, tick(n = 1) {
     for (let i = 0; i < n; i++) { now += 1000 / hz; const run = [...due.values()]; due.clear(); for (const f of run) f(now); if (this.onFrame) this.onFrame(); }
@@ -74,83 +77,96 @@ function recorder([n, every, crop, virtual]) {
   return new Promise(done => { const loop = () => grab() ? done(result()) : requestAnimationFrame(loop); requestAnimationFrame(loop); });
 }
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--autoplay-policy=no-user-gesture-required'] });
-const errors = [];
+// the command, when this file is the script run (imported, it only lends its clock)
+if (resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  const file = args.find(a => !a.startsWith('--') && !args[args.indexOf(a) - 1]?.startsWith('--'));
+  const opt = (name, def) => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : def; };
+  if (!file) { console.error('Usage: node tools/filmstrip.mjs game.html[?query][#scene] --steps "wait:1000 rec:16:2 press:KeyJ" [--out strip.png] [--cols 8] [--scale 2] [--crop x,y,w,h] [--seed 1] [--compare other.html]'); process.exit(2); }
+  const rawSteps = (opt('steps', 'wait:1000 rec:16:2') || '').trim(), steps = rawSteps.includes(' | ') ? rawSteps.split(' | ').map(x => x.trim()).filter(Boolean) : rawSteps.split(/\s+/);   // ' | ' separates steps whose eval: code has spaces
+  const out = resolve(opt('out', 'filmstrip.png')), cols = +opt('cols', 8), scale = +opt('scale', 2), crop = opt('crop', null);
+  const compare = opt('compare', null), hz = +opt('hz', 60), seed = opt('seed', compare || hz !== 60 ? '1' : null);
+  if (!(hz >= 10 && hz <= 1000)) { console.error('--hz takes a refresh rate, 10 to 1000'); process.exit(2); }
+  if (seed !== null && !/^\d+$/.test(seed)) { console.error('--seed takes a whole number'); process.exit(2); }
 
-// Plays the steps on one page and returns its recorded frames.
-async function film(target, label) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  page.on('pageerror', e => errors.push(label + String(e && e.message || e)));
-  if (seed !== null) await page.addInitScript(repeatable, [+seed, hz]);
-  const [page0, hash] = target.split('#'), [filePath, query] = page0.split('?'), virtual = seed !== null;
-  await page.goto(pathToFileURL(resolve(filePath)).href + (query ? '?' + query : '') + (hash ? '#' + hash : ''));
-  await page.waitForFunction(() => window.My3D2dge && My3D2dge.current, null, { timeout: 10000, polling: 50 });
-  const framesIn = ms => Math.max(1, Math.round(ms * (virtual ? hz : 60) / 1000));
-  const wait = ms => virtual ? page.evaluate(n => __film.tick(n), framesIn(ms)) : page.waitForTimeout(ms);
-  let recording = null;
-  for (const step of steps) {
-    const [kind, ...rest] = step.split(':'), arg = rest.join(':');
-    if (kind === 'wait') await wait(+arg);
-    else if (kind === 'press') { await page.keyboard.down(arg); await wait(60); await page.keyboard.up(arg); }
-    else if (kind === 'down') await page.keyboard.down(arg);
-    else if (kind === 'up') await page.keyboard.up(arg);
-    else if (kind === 'eval') await page.evaluate(arg);
-    else if (kind === 'rec') {
-      const [n, every] = arg.split(':').map(Number);
-      recording = page.evaluate(recorder, [n, every || 1, crop, virtual]);
-      if (virtual) await recording;
-    } else console.warn('unknown step', step);
-  }
-  if (!recording) { console.error('no rec:N:every step, nothing recorded'); await browser.close(); process.exit(2); }
-  // the virtual clock only moves when told to: run frames until the recording is full (a minute at most)
-  const frames = virtual ? await page.evaluate(() => { for (let i = 0; i < 3600 && !__film.rec.done(); i++) __film.tick(); return __film.rec.result(); }) : await recording;
-  return { page, frames };
-}
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--autoplay-policy=no-user-gesture-required'] });
+  const errors = [];
 
-const a = await film(file, compare ? 'A: ' : '');
-const b = compare ? await film(compare, 'B: ') : null;
-
-// lay the frames out on a sheet, whole-pixel scaled, with the frame number and game time under each.
-// With --compare every block of columns gets three rows: A, B, and A dimmed with the differing pixels in magenta.
-const sheet = await a.page.evaluate(async ([fa, fb, cols, scale]) => {
-  const load = async url => { const img = new Image(); img.src = url; await img.decode(); return img; };
-  const pixels = (img, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(img, 0, 0); return g.getImageData(0, 0, w, h); };
-  const w = fa[0].w * scale, h = fa[0].h * scale, pad = 4, lab = 12, rows = fb ? 3 : 1, blocks = Math.ceil(fa.length / cols);
-  const c = document.createElement('canvas'); c.width = cols * (w + pad) + pad; c.height = blocks * rows * (h + pad + lab) + pad;
-  const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#1b1b24'; g.fillRect(0, 0, c.width, c.height);
-  g.font = '10px monospace';
-  const diffs = [];
-  for (let i = 0; i < fa.length; i++) {
-    const x = pad + (i % cols) * (w + pad), y0 = pad + Math.floor(i / cols) * rows * (h + pad + lab), row = r => y0 + r * (h + pad + lab);
-    const A = await load(fa[i].url);
-    g.drawImage(A, x, row(0), w, h); g.fillStyle = '#c8c8e0'; g.fillText((fb ? 'A ' : '') + '#' + i + '  t ' + fa[i].t, x, row(0) + h + 10);
-    if (!fb) continue;
-    const B = fb[i] && await load(fb[i].url);
-    if (!B) { diffs.push(null); continue; }
-    g.drawImage(B, x, row(1), fb[i].w * scale, fb[i].h * scale); g.fillStyle = '#c8c8e0'; g.fillText('B #' + i + '  t ' + fb[i].t, x, row(1) + h + 10);
-    // the diff row: A in grey, every pixel that B changed in magenta
-    const fw = fa[i].w, fh = fa[i].h, pa = pixels(A, fw, fh), pb = pixels(B, fw, fh), d = new ImageData(fw, fh);
-    let n = 0;
-    for (let p = 0; p < pa.data.length; p += 4) {
-      const same = pa.data[p] === pb.data[p] && pa.data[p + 1] === pb.data[p + 1] && pa.data[p + 2] === pb.data[p + 2] && pa.data[p + 3] === pb.data[p + 3];
-      const grey = (pa.data[p] + pa.data[p + 1] + pa.data[p + 2]) / 9 + 20;
-      if (!same) n++;
-      d.data.set(same ? [grey, grey, grey, 255] : [255, 40, 220, 255], p);
+  // Plays the steps on one page and returns its recorded frames.
+  async function film(target, label) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    page.on('pageerror', e => errors.push(label + String(e && e.message || e)));
+    if (seed !== null) await page.addInitScript(repeatable, [+seed, hz]);
+    const [page0, hash] = target.split('#'), [filePath, query] = page0.split('?'), virtual = seed !== null;
+    await page.goto(pathToFileURL(resolve(filePath)).href + (query ? '?' + query : '') + (hash ? '#' + hash : ''));
+    await page.waitForFunction(() => window.My3D2dge && My3D2dge.current, null, { timeout: 10000, polling: 50 });
+    const framesIn = ms => Math.max(1, Math.round(ms * (virtual ? hz : 60) / 1000));
+    const wait = ms => virtual ? page.evaluate(n => __film.tick(n), framesIn(ms)) : page.waitForTimeout(ms);
+    let recording = null;
+    for (const step of steps) {
+      const [kind, ...rest] = step.split(':'), arg = rest.join(':');
+      if (kind === 'wait') await wait(+arg);
+      else if (kind === 'press') { await page.keyboard.down(arg); await wait(60); await page.keyboard.up(arg); }
+      else if (kind === 'down') await page.keyboard.down(arg);
+      else if (kind === 'up') await page.keyboard.up(arg);
+      else if (kind === 'eval') await page.evaluate(arg);
+      else if (kind === 'rec') {
+        const [n, every] = arg.split(':').map(Number);
+        recording = page.evaluate(recorder, [n, every || 1, crop, virtual]);
+        if (virtual) await recording;
+      } else console.warn('unknown step', step);
     }
-    const dc = document.createElement('canvas'); dc.width = fw; dc.height = fh; dc.getContext('2d').putImageData(d, 0, 0);
-    g.drawImage(dc, x, row(2), w, h); g.fillStyle = n ? '#ff7ae8' : '#7ad88a'; g.fillText(n ? n + ' px differ' : 'same', x, row(2) + h + 10);
-    diffs.push(fw === fb[i].w && fh === fb[i].h ? n : -1);
+    if (!recording) { console.error('no rec:N:every step, nothing recorded'); await browser.close(); process.exit(2); }
+    // the virtual clock only moves when told to: run frames until the recording is full (a minute at most)
+    const frames = virtual ? await page.evaluate(() => { for (let i = 0; i < 3600 && !__film.rec.done(); i++) __film.tick(); return __film.rec.result(); }) : await recording;
+    return { page, frames };
   }
-  return { url: c.toDataURL('image/png'), diffs };
-}, [a.frames, b && b.frames, cols, scale]);
-writeFileSync(out, Buffer.from(sheet.url.split(',')[1], 'base64'));
-console.log('wrote', out, a.frames.length, 'frames', seed !== null ? '(repeatable, seed ' + seed + ')' : '');
-if (b) {
-  const changed = sheet.diffs.map((n, i) => [i, n]).filter(([, n]) => n !== 0);
-  if (b.frames.length !== a.frames.length) console.log('B recorded', b.frames.length, 'frames, A', a.frames.length);
-  console.log(changed.length ? changed.length + ' of ' + a.frames.length + ' frames differ: ' + changed.map(([i, n]) => '#' + i + (n === null ? ' (missing in B)' : n < 0 ? ' (size differs)' : ' ' + n + ' px')).join(', ') : 'A and B are identical, pixel for pixel');
+
+  const a = await film(file, compare ? 'A: ' : '');
+  const b = compare ? await film(compare, 'B: ') : null;
+
+  // lay the frames out on a sheet, whole-pixel scaled, with the frame number and game time under each.
+  // With --compare every block of columns gets three rows: A, B, and A dimmed with the differing pixels in magenta.
+  const sheet = await a.page.evaluate(async ([fa, fb, cols, scale]) => {
+    const load = async url => { const img = new Image(); img.src = url; await img.decode(); return img; };
+    const pixels = (img, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(img, 0, 0); return g.getImageData(0, 0, w, h); };
+    const w = fa[0].w * scale, h = fa[0].h * scale, pad = 4, lab = 12, rows = fb ? 3 : 1, blocks = Math.ceil(fa.length / cols);
+    const c = document.createElement('canvas'); c.width = cols * (w + pad) + pad; c.height = blocks * rows * (h + pad + lab) + pad;
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#1b1b24'; g.fillRect(0, 0, c.width, c.height);
+    g.font = '10px monospace';
+    const diffs = [];
+    for (let i = 0; i < fa.length; i++) {
+      const x = pad + (i % cols) * (w + pad), y0 = pad + Math.floor(i / cols) * rows * (h + pad + lab), row = r => y0 + r * (h + pad + lab);
+      const A = await load(fa[i].url);
+      g.drawImage(A, x, row(0), w, h); g.fillStyle = '#c8c8e0'; g.fillText((fb ? 'A ' : '') + '#' + i + '  t ' + fa[i].t, x, row(0) + h + 10);
+      if (!fb) continue;
+      const B = fb[i] && await load(fb[i].url);
+      if (!B) { diffs.push(null); continue; }
+      g.drawImage(B, x, row(1), fb[i].w * scale, fb[i].h * scale); g.fillStyle = '#c8c8e0'; g.fillText('B #' + i + '  t ' + fb[i].t, x, row(1) + h + 10);
+      // the diff row: A in grey, every pixel that B changed in magenta
+      const fw = fa[i].w, fh = fa[i].h, pa = pixels(A, fw, fh), pb = pixels(B, fw, fh), d = new ImageData(fw, fh);
+      let n = 0;
+      for (let p = 0; p < pa.data.length; p += 4) {
+        const same = pa.data[p] === pb.data[p] && pa.data[p + 1] === pb.data[p + 1] && pa.data[p + 2] === pb.data[p + 2] && pa.data[p + 3] === pb.data[p + 3];
+        const grey = (pa.data[p] + pa.data[p + 1] + pa.data[p + 2]) / 9 + 20;
+        if (!same) n++;
+        d.data.set(same ? [grey, grey, grey, 255] : [255, 40, 220, 255], p);
+      }
+      const dc = document.createElement('canvas'); dc.width = fw; dc.height = fh; dc.getContext('2d').putImageData(d, 0, 0);
+      g.drawImage(dc, x, row(2), w, h); g.fillStyle = n ? '#ff7ae8' : '#7ad88a'; g.fillText(n ? n + ' px differ' : 'same', x, row(2) + h + 10);
+      diffs.push(fw === fb[i].w && fh === fb[i].h ? n : -1);
+    }
+    return { url: c.toDataURL('image/png'), diffs };
+  }, [a.frames, b && b.frames, cols, scale]);
+  writeFileSync(out, Buffer.from(sheet.url.split(',')[1], 'base64'));
+  console.log('wrote', out, a.frames.length, 'frames', seed !== null ? '(repeatable, seed ' + seed + ')' : '');
+  if (b) {
+    const changed = sheet.diffs.map((n, i) => [i, n]).filter(([, n]) => n !== 0);
+    if (b.frames.length !== a.frames.length) console.log('B recorded', b.frames.length, 'frames, A', a.frames.length);
+    console.log(changed.length ? changed.length + ' of ' + a.frames.length + ' frames differ: ' + changed.map(([i, n]) => '#' + i + (n === null ? ' (missing in B)' : n < 0 ? ' (size differs)' : ' ' + n + ' px')).join(', ') : 'A and B are identical, pixel for pixel');
+  }
+  if (errors.length) console.log('errors:\n' + errors.join('\n'));
+  await browser.close();
+  if (args.includes('--expect-same') && b && (b.frames.length !== a.frames.length || sheet.diffs.some(n => n !== 0))) process.exit(1);
+  process.exit(errors.length ? 1 : 0);
 }
-if (errors.length) console.log('errors:\n' + errors.join('\n'));
-await browser.close();
-if (args.includes('--expect-same') && b && (b.frames.length !== a.frames.length || sheet.diffs.some(n => n !== 0))) process.exit(1);
-process.exit(errors.length ? 1 : 0);

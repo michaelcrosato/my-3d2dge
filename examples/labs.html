@@ -673,6 +673,8 @@ const play = (page, add) => {   // (a file of dist/ is the entry's page, a kit's
 const LANG = (/[?&]lang=([^&#]*)/.exec(location.search) || [])[1] || '';
 const withLang = h => { if (!LANG || /[?&]lang=/.test(h)) return h; const i = h.indexOf('#') < 0 ? h.length : h.indexOf('#'), q = h.slice(0, i); return q + (q.includes('?') ? '&' : '?') + 'lang=' + LANG + h.slice(i); };
 const target = (page, add) => withLang(PLAY ? play(page, add) : add.startsWith('dist/') ? url(add) : url(page) + add);
+// and so does a route the build writes into the intro (the play file's Play Emberdeep: tools/build.mjs, INTRO)
+for (const a of document.querySelectorAll('.intro a[href^="?"]')) a.setAttribute('href', withLang(a.getAttribute('href')));
 // the Mocap Lab's CMU library (examples/cmu-lib, 68 MB, loaded as it is picked) isn't in the play file
 const carried = add => !PLAY || !/[?&]set=library\b/.test(add);
 const el = (tag, cls, text, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (parent) parent.appendChild(e); return e; };
@@ -719,7 +721,7 @@ foot.append('The list is src/labs.json; ');
 el('a', '', 'the game', foot).href = target('emberdeep', '');
 foot.append(' links here from its Settings (Keys & help, and Tools).');
 // the release and the commit it was built from (dev-build in the repository; tools/stamp.mjs fills in a commit for a copy)
-el('div', 'ver', 'my-3D2dge v0.165.0 · dev-build', foot);
+el('div', 'ver', 'my-3D2dge v0.166.0 · dev-build', foot);
 })();
 </script>
 
