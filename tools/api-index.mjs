@@ -32,7 +32,7 @@ const load = file => loadEngine(file === AGENT ? 'agent' : 'full', { console: { 
 const INST = { Game: 'game', Input: 'input', Screen: 'game.screen', Renderer: 'r', View: 'view', Lighting: 'game.lights', Particles: 'game.particles',
   TileMap: 'map', PlatformMap: 'level', Humanoid: 'rig', Blob: 'blob', Body: 'body', Platformer: 'hero', FlowField: 'flow', Bullets: 'shots',
   SpatialHash: 'grid', Attack: 'slash', Combo: 'combo', ChipAudio: 'game.audio', Dialog: 'talk', Menu: 'menu', Backdrop: 'backdrop', GPULighting: 'game.gpu',
-  FullScreen: 'fullscreen', Settings: 'settings' };
+  FullScreen: 'fullscreen', Settings: 'settings', HubWorld: 'W' };
 // objects inside a class whose own fields are part of the API: game.cam.offset, game.stats.frameMs
 const NESTED = { Game: ['cam', 'stats'] };
 

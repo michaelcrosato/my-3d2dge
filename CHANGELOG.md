@@ -5,6 +5,21 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.161.0 (2026-12-16)
+
+- **Engine**: new module `hub-world` (`E.HubWorld`, needs `hub`; both editions): one world for up to four players of a 52in1
+  shared-world round, co-op or versus. The host's copy (or a server with no player) runs it; the others send their player's
+  input, predict him and draw the rest as the host sends it, a little behind. Things by kind (`list`, `pack`, `born`, `make`,
+  `apply`, `gone`), places every copy builds alike (`W.declare`, `W.adopt`), events once each and in order (`W.event`),
+  `W.input(id)` read as `game.input`, corrections that glide (`W.offset()`), a hidden host's world kept going.
+- **Engine**: `E.Hub.join`'s `local` round takes `play` ('co-op', 'versus').
+- **Tools**: the 52in1 fixture (`tools/fixtures/hub.html`) plays its shared world on E.HubWorld, co-op and versus;
+  `tools/hub-sim.mjs` compares the copies' worlds in 52in1's own round (what each draws against the host's, presses, words,
+  the finish, the same seed twice); `tools/hub-test.mjs` runs a server for each way a shared world is played and fails on a
+  fault or a malformed message; `--quick` takes in a shared world.
+- **Tools**: a module's file name may have a hyphen (`engine-lib`, `version`, `test-run`).
+- **Docs**: the 52in1 plan's J-1 (D217 to D221), the modules' README, `docs/KITS.md`, `API.md`, `AI_GUIDE.md`, `AGENTS.md`.
+
 ## 0.160.0 (2026-12-16)
 
 - **Emberdeep**: split screen (`docs/HANDOFF-52IN1.md`, Part I; `src/emberdeep/88-split.js`; DESIGN.md, Several heroes; D210 to

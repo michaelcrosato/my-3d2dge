@@ -1758,7 +1758,8 @@ if (existsSync(join(root, 'dist/handoff/kits/README.md'))) {
 // window is its global; the hub is the test, posting to the page as 52in1's bridge does, on a virtual clock
 const HUB_CLIENT = readFileSync(join(root, 'vendor/hub/session.js'), 'utf8');
 const HUB_NAMES = ['Red Fox', 'Blue Otter', 'Green Heron', 'Gold Lynx'], HUB_COLORS = ['#e8443a', '#3b82f6', '#22c55e', '#f5b700'];
-/** a page: o.search (the address: in a session by default), o.metas (the head's), o.noClient (no client at all) */
+/** a page: o.search (the address: in a session by default), o.metas (the head's), o.noClient (no client at all), o.modules
+ *  (the engine's: hub alone by default) */
 function hubPage(ed, o = {}) {
   let T = 0, id = 0; const timers = [], posts = [], lines = [], listeners = [];
   const later = (fn, ms = 0) => { timers.push({ id: ++id, at: T + Math.max(0, +ms || 0), fn }); return id; };
@@ -1770,7 +1771,7 @@ function hubPage(ed, o = {}) {
   if (o.metas) sb.document = { querySelector: q => { const m = /name="([^"]+)"/.exec(q), v = m && o.metas[m[1]]; return v == null ? null : { getAttribute: () => v }; } };
   sb.window = sb; vm.createContext(sb);
   if (!o.noClient) vm.runInContext(HUB_CLIENT, sb, { filename: 'vendor/hub/session.js' });
-  vm.runInContext(engineSource(ed, ['hub']), sb, { filename: 'engine and hub' });
+  vm.runInContext(engineSource(ed, o.modules || ['hub']), sb, { filename: 'engine and hub' });
   const flush = () => new Promise(r => setImmediate(r));
   const P = {
     E: sb.My3D2dge, sb, posts, lines, listeners, timers,
@@ -2123,7 +2124,245 @@ async function hubs(ed) {
   }
   check(name('no line from the client ([AIHub]: an oversized or too fast send, a result with nothing finite, a finish not the host\'s) in any of these'), !AIH.length, AIH.slice(0, 4).join(' | '));
 }
-for (const [ed] of EDITIONS) await hubs(ed);
+// ---- a shared world: E.HubWorld (engine/modules/hub-world.js), its copies on stand-in sessions linked by a wire of our
+// own (late, lossy, twice, out of turn), all on one clock: 60 steps a second, a frame each way every second one, as
+// E.Hub's stream goes
+/** o: n players, server (the host has none), mode, lag and jitter (s), loss and dup (0..1, unreliable), all(copy) -> join's
+ *  options, before any step. -> { copies: [{ S, W, keys, press }], host, clients, step(n), t } */
+function worldOf(E, o = {}) {
+  const n = o.n || 2, rnd = E.rng(o.seed || 5), N = { t: 0, k: 0, wire: [], copies: [], lag: o.lag === undefined ? .1 : o.lag, loss: o.loss || 0, dup: o.dup || 0, sent: [] }, host = o.server ? n : 0, turn = new Map();
+  N.post = (from, to, kind, d, x, reliable) => {
+    const s = JSON.stringify(d); N.sent.push({ from, to, kind, size: s.length, reliable, at: N.t, d: JSON.parse(s) });
+    for (const c of N.copies) if (c.S.me !== from && (to === null || to === c.S.me)) for (let k = 0; k < (rnd() < N.dup ? 2 : 1); k++) {
+      if (!reliable && rnd() < N.loss) continue;
+      let at = N.t + N.lag + (rnd() - .5) * 2 * (o.jitter || 0); const pair = from + '>' + c.S.me; if (reliable) { at = Math.max(at, turn.get(pair) || 0); turn.set(pair, at); }
+      N.wire.push({ at, i: N.wire.length, c, kind, from, d: JSON.parse(s), ...x });
+    }
+  };
+  for (const me of [...Array(n).keys(), ...(o.server ? [n] : [])]) {
+    const h = {}, tr = new E.Hub.Track(), c = { keys: new Set(), taps: new Set(), got: [], full: false };
+    const S = c.S = { active: o.active !== false, info: {}, ended: null, mode: o.mode || 'shared-world', me, host, isHost: me === host, server: me === host && !!o.server, playing: true, players: [...Array(n).keys()].map(id => ({ id, name: 'P' + id, left: null })),
+      get now() { return N.t; }, on: (ev, fn) => { (h[ev] || (h[ev] = [])).push(fn); return () => {}; }, emit: (ev, ...a) => { for (const f of h[ev] || []) f(...a); }, track: id => id === host && me !== host ? tr : null, tr,
+      send: (d, x = {}) => { if (c.full || JSON.stringify(d).length > 16320) return false; N.post(me, x.to === undefined ? null : x.to, 'message', d, {}, true); return true; } };
+    c.input = { down: a => c.keys.has(a), pressed: a => c.taps.has(a) }; c.press = a => c.taps.add(a);
+    c.update = dt => { const W = c.W; W.apply(dt); W.sweep(); W.correct(dt); };
+    N.copies.push(c);
+    c.W = E.HubWorld.join(S, o.all ? o.all(c, N) : {});
+  }
+  N.host = N.copies.find(c => c.S.isHost); N.clients = N.copies.filter(c => c !== N.host);
+  N.stream = c => { const b = { bytes: 16320, n: N.k, t: N.t }, d = c.S.isHost ? c.W.world(b) : c.W.state(b); if (d) N.post(c.S.me, c.S.isHost ? null : host, 'frame', d, { t: Math.round(N.t * 1000) / 1000, n: N.k }, false); return d; };
+  N.deliver = () => { const due = N.wire.filter(m => m.at <= N.t).sort((a, b) => a.at - b.at || a.i - b.i); N.wire = N.wire.filter(m => m.at > N.t); for (const m of due) if (m.kind === 'frame') { if (m.from === host) m.c.S.tr.push(m.t, m.d, N.t, m.n); m.c.S.emit('frame', m.d, m.from, m.t, m.n); } else m.c.S.emit('message', m.d, m.from); };
+  N.step = (times = 1, each) => { for (let i = 0; i < times; i++) { N.k++; N.t = N.k / 60; N.deliver(); for (const c of N.copies) { if (N.k % 2 && !c.mute) N.stream(c); c.W.tick(1 / 60); c.taps.clear(); if (each) each(c, 1 / 60); c.update(1 / 60); } } return N; };
+  return N;
+}
+function hubWorlds(E, ed) {
+  const name = s => `${ed}: E.HubWorld: ${s}`, J = JSON.stringify, near = (a, b, e = 1e-6) => Math.abs(a - b) <= e, frames = (N, f) => N.sent.filter(m => m.kind === 'frame' && m.from === N.host.S.me).map(m => m.d).filter(f || (() => true)), items = N => N.sent.filter(m => m.kind === 'message' && m.from === N.host.S.me && m.d.e).flatMap(m => m.d.e);
+  /** a kind of things on a copy: { list, born, make, pack, apply, gone } over c[key], a thing { x, y }; what went is in c.went */
+  const things = (c, key = 'list', more = {}) => { c[key] = []; c.went = c.went || []; return Object.assign({ list: () => c[key], born: o => ({ x: o.x }), make: (id, d) => ({ id, x: d.x, y: 0, made: true }), pack: o => [o.x, o.y || 0], lerp: [0, 1], apply: (o, r) => { o.x = r[0]; o.y = r[1]; }, why: o => o.why, gone: (o, why) => c.went.push([o.id, why]) }, more); };
+  // 1. outside a shared world: every call is safe and does nothing
+  {
+    const out = [];
+    for (const o of [{ active: false }, { mode: 'ghost' }]) {
+      const N = worldOf(E, { ...o, all: c => ({ kinds: { a: things(c) }, input: { actions: ['jump'], of: () => c.input } }) }), c = N.copies[0], W = c.W, a = { x: 1 }; c.list.push(a); N.step(5);
+      out.push(!W.active && !W.host && !W.client && !W.server && W.world({}) === null && W.state({}) === null && W.input(0) === null && !W.declare('x') && !W.adopt() && !W.event('x') && !W.send(1) && W.sweep() === 0 && c.list.length === 1 && W.offset().join() === '0,0' && !N.sent.length && W.stats.faults === 0);
+    }
+    const W = E.HubWorld.join(null, {}); W.tick(.01); W.apply(.01);
+    check(name('inert outside a shared world, with no session and with none at all'), out.every(Boolean) && !W.active && W.world() === null, J(out));
+  }
+  // 2. births, records, deaths: a birth once, its record when it changed and in two frames more, then each second; a death
+  // with its why; ids never given again; refs across
+  {
+    const N = worldOf(E, { all: c => ({ kinds: { a: things(c) } }) }), H = N.host, C = N.clients[0]; N.step(20);
+    const a = { x: 10 }, b = { x: 50 }; H.list.push(a, b); N.step(75);
+    const births = items(N).filter(e => e[1] === 'b'), of = id => frames(N, d => (d.r.a || []).some(r => r[0] === id)).length, still = of(1), made = C.list.map(o => o.x);
+    a.x = 20; N.step(2); a.x = 30; N.step(40); const moved = of(1) - still, refA = H.W.ref(a), far = C.W.deref({ who: refA, n: [1, refA] });
+    H.list.shift(); a.why = { by: 7 }; N.step(40); const left = C.list.length, went = C.went.slice(), d = { x: 5 }; H.list.push(d); N.step(40);
+    check(name('a thing is born once, its record sent when it changes and in two frames more, then once a second; its death tells why; an id is never given again'),
+      births.length === 2 && made.join() === '10,50' && still === 4 && moved >= 4 && moved <= 5 && left === 1 && J(went) === '[[1,{"by":7}]]' && H.W.idOf(d) === 3 && C.list.length === 2 && C.list[1].id === 3 && C.W.stats.faults === 0,
+      J({ births, made, still, moved, left, went, id: H.W.idOf(d), list: C.list }));
+    check(name('ref, deref, get, idOf and known: the same thing on every copy; a thing gone is null'), J(refA) === '{"@":["a",1]}' && far.who.id === 1 && far.n[1] === far.who && C.W.deref({ who: refA }).who === null && C.W.get('a', 2) === C.list[0] && C.W.idOf(C.list[0]) === 2 && C.W.known(C.list[0]) && !C.W.known({}) && C.W.get('nope', 1) === null, J({ refA }));
+    const P = E.HubWorld.plain, loop = { a: 1 }; loop.me = loop; const p = P([1 / 3, () => 1, undefined, Infinity, 'x', true, null, { f() {}, n: 2, d: Infinity }, a, Array(100).fill(1), new Float32Array(3)], o => o === a ? { '@': ['a', 1] } : null), q = P(loop);
+    check(name('plain: JSON alone, things as refs, functions and what is not finite left out, 64 of an array, a circle cut'), J(p.slice(0, 9)) === '[0.333,null,null,null,"x",true,null,{"n":2},{"@":["a",1]}]' && p[9].length === 64 && p[10].length === 3 && J(q).length < 80, J(p.slice(0, 9)) + J(q));
+  }
+  // 3. what a frame holds: first kinds whole, the rest by their weight within frame's bytes, a record that waited past
+  // stale beyond it up to most, one bigger than that alone
+  {
+    const N = worldOf(E, { all: c => ({ kinds: { far: things(c, 'far', { prio: o => o.w }), hero: things(c, 'hero', { first: true }) }, frame: 400, most: 700 }) }), H = N.host; N.step(10);
+    for (let i = 0; i < 60; i++) H.far.push({ x: i, w: i < 6 ? 9 : 1 }); for (let i = 0; i < 4; i++) H.hero.push({ x: 1000 + i });
+    const at = N.sent.length; N.step(240, c => { if (c === H) for (const o of H.far.concat(H.hero)) o.x += .25; });
+    const F = frames(N).slice(-100), sizes = F.map(f => J(f).length), count = id => F.filter(f => (f.r.far || []).some(r => r[0] === id)).length, heroes = F.every(f => f.r.hero && f.r.hero.length === 4), nearBy = [1, 2, 3, 4, 5, 6].map(count), away = Array.from({ length: 54 }, (_, i) => count(i + 7));
+    check(name('a world frame: first kinds in every one, the rest by their weight, none waiting much past stale, never over most'), heroes && Math.max(...sizes) <= 700 && Math.min(...nearBy) > 1.5 * Math.max(...away) && Math.min(...away) >= 8 && H.W.stats.wait < .5, J({ most: Math.max(...sizes), nearBy, away: [Math.min(...away), Math.max(...away)], wait: H.W.stats.wait, at }));
+    const M = worldOf(E, { all: c => ({ kinds: { a: things(c, 'list', { pack: o => [o.x, 0, o.pad || ''] }) }, frame: 400, most: 700 }) }); M.step(10); M.host.list.push({ x: 1, pad: 'p'.repeat(3000) }, { x: 2 }, { x: 3 }); M.step(60);
+    check(name('a record over most goes all the same, once it has waited'), M.clients[0].W.stats.records >= 9 && frames(M, f => J(f).length > 3000).length >= 1, J(M.clients[0].W.stats));
+  }
+  // 4. events: each once, in order, at its time on the client's view; to one player alone; batches under 15,000 characters,
+  // 15 a second at most; one of 40 KB in parts; kept when E.Hub has no room
+  {
+    const N = worldOf(E, { n: 3, dup: .3, jitter: .04, all: c => ({ kinds: {} }) }), H = N.host, said = []; for (const c of N.clients) c.W.on('event', (type, d) => c.got.push([type, d.k, +(c.W.now - said[d.k]).toFixed(3), (d.pad || '').length]));
+    N.step(20); let k = 0; const say = (x, o) => { said[k] = N.t; return H.W.event('e', { k: k++, ...x }, o); };
+    N.step(60, (c) => { if (c === H) say({ pad: 'z'.repeat(300) }); }); say({ pad: '"\\é'.repeat(13000) }); say({}, { to: 2 }); H.full = true; N.step(6); for (let i = 0; i < 40; i++) say({ pad: 'y'.repeat(2000) }); N.step(6); H.full = false; N.step(60);
+    const [A, B] = N.clients, seq = c => c.got.map(g => g[1]), all = [...Array(k).keys()], big = B.got.find(g => g[3] === 39000), msgs = N.sent.filter(m => m.kind === 'message');
+    check(name('events come once each and in order, at their own time on the view\'s clock, whatever comes twice'), seq(A).join() === all.filter(i => i !== 61).join() && seq(B).join() === all.join() && B.got.filter(g => g[1] < 54).every(g => g[2] >= -.0051 && g[2] < .04), J({ a: seq(A).length, b: seq(B).length, k, late: B.got.slice(0, 60).map(g => g[2]).join(' ') }));
+    check(name('batches stay within a message, one of 39,000 characters goes in parts and comes whole, what E.Hub had no room for goes later'), !!big && msgs.every(m => m.size <= 16320) && H.W.event('e', 1, { to: 9 }) === false && A.W.event('e') === false, J({ big, most: Math.max(...msgs.map(m => m.size)) }));
+    const M = worldOf(E, {}); M.step(10); const m0 = M.sent.length; M.step(120, c => { if (c.S.isHost) c.W.event('e', 1); }); const per = M.sent.slice(m0).filter(m => m.kind === 'message').length / 2;
+    check(name('a word each step goes in fifteen batches a second'), per >= 13 && per <= 16, String(per));
+    const loop = {}; loop.me = loop; check(name('an event that is not JSON is refused and counted, never thrown'), M.host.W.event('e', loop) === false && M.host.W.stats.faults === 1);
+  }
+  // 5. places: every copy numbers the same lists; nothing that stood is sent; what comes of the new place waits for adopt;
+  // two places one after the other come in turn; scenery is never counted
+  {
+    const N = worldOf(E, { all: c => ({ places: true, kinds: { a: things(c, 'list', { skip: o => o.tree }) } }) }), H = N.host, C = N.clients[0], told = [], place = p => [{ x: p, tree: true }, { x: p + 1 }, { x: p + 2 }];
+    for (const c of N.copies) c.list.push(...place(10)); C.W.on('epoch', e => told.push(e)); N.step(30);
+    const before = C.list.length === 3 && H.W.epoch === 0 && !items(N).length && frames(N).every(f => !Object.keys(f.r).length);
+    H.W.declare('one', { n: 1 }); H.list[1].x = 44; N.step(30); const waiting = told.length === 1 && told[0].label === 'one' && told[0].data.n === 1 && told[0].epoch === 1 && C.W.epoch === 0 && C.list[1].x === 11;
+    H.list.push({ x: 70 }); const ok = C.W.adopt() && !C.W.adopt(); N.step(40); const one = C.list.map(o => o.x), births = items(N).filter(e => e[1] === 'b').length;
+    H.list.length = 0; H.list.push(...place(100)); H.W.declare('two'); H.list[2].x = 5; N.step(2); H.list.length = 0; H.list.push(...place(200)); H.W.declare('three'); H.list[2].x = 6; N.step(40); const two = told.map(e => e.label).join();
+    C.list.length = 0; C.list.push(...place(100)); C.W.adopt(); N.step(3); const three = told.map(e => e.label).join(); C.list.length = 0; C.list.push(...place(200)); C.W.adopt(); N.step(90);
+    check(name('places: held until one is declared; built alike, numbered alike, scenery left out, only what came later born; its word waits for adopt'), before && waiting && ok && one.join() === '10,44,12,70' && births === 1 && C.W.epoch === 3, J({ before, waiting, ok, one, births }));
+    check(name('places one after the other are told in turn, each when the last is adopted'), two === 'one,two' && three === 'one,two,three' && C.list.map(o => o.x).join() === '200,201,6' && C.W.stats.faults + C.W.stats.bad === 0, J({ two, three, list: C.list }));
+  }
+  // 6. what a client draws between records: lerped, angles the short way, held across an area; a thing that stood does not
+  // slide to where it next is; past the newest it goes on .2 s, and what that got wrong is drawn away, never a jump back
+  {
+    const N = worldOf(E, { all: c => ({ kinds: { a: things(c, 'list', { pack: o => [o.x, o.f || 0, o.g || 0], lerp: [0], angles: [1], area: 2, apply: (o, r, dt, rate) => { o.x = r[0]; o.f = r[1]; o.g = r[2]; o.v = rate(0); } }) } }) }), H = N.host, C = N.clients[0], a = { x: 0, f: 3 }, log = [];
+    N.step(20); H.list.push(a); const go = (n, f) => N.step(n, c => { if (c === H) f(); else if (C.list[0]) log.push({ t: C.W.now, x: C.list[0].x, f: C.list[0].f, v: C.list[0].v, g: C.list[0].g }); });
+    go(90, () => { a.x += 1; a.f += .05; if (a.f > Math.PI) a.f -= 2 * Math.PI; });   // 60 px a second
+    const steady = log.slice(-40), d = steady.slice(1).map((s, i) => s.x - steady[i].x), turn = steady.slice(1).map((s, i) => Math.abs(Math.atan2(Math.sin(s.f - steady[i].f), Math.cos(s.f - steady[i].f))));
+    check(name('drawn between records: a steady thing moves the same each step, its angle the short way round, rate() its speed'), d.every(x => near(x, 1, .12)) && turn.every(x => near(x, .05, .02)) && near(log[log.length - 1].v, 60, 2), J({ d: [Math.min(...d), Math.max(...d)], turn: [Math.min(...turn), Math.max(...turn)], v: log[log.length - 1].v }));
+    go(45, () => {}); log.length = 0; const x0 = a.x; go(20, () => {}); a.x = x0 + 4; go(60, () => {}); const between = log.filter(s => s.x > x0 + 1e-6 && s.x < x0 + 4 - 1e-6).length;
+    check(name('a thing that stood moves in the frame it moved in, never slid there over the time it stood'), log[0].x === x0 && log[log.length - 1].x === x0 + 4 && between <= 3, J({ between, x0, last: log[log.length - 1] }));
+    go(60, () => {}); log.length = 0; H.mute = true; go(4, () => { a.x += 1; }); H.mute = false; go(60, () => { a.x += 1; }); const off = log.slice(1).map((s, i) => s.x - log[i].x);
+    check(name('a thing that sets off in two frames that are lost is drawn setting off when it did, not darting after'), Math.max(...off) < 1.6 && Math.min(...off) >= -1e-9 && near(C.list[0].x, a.x - (N.t - C.W.now) * 60, 1.5), J({ most: Math.max(...off), min: Math.min(...off) })); go(60, () => {});
+    log.length = 0; a.g = 1; a.x = 900; go(60, () => {}); const jump = log.filter(s => s.x > log[0].x + 1e-6 && s.x < 899).length; check(name('never slid across an area'), jump === 0 && log[log.length - 1].x === 900 && log[log.length - 1].g === 1, String(jump));
+    go(60, () => { a.x += 1; }); log.length = 0; H.mute = true; go(26, () => { a.x += 1; }); H.mute = false; go(60, () => { a.x += 1; });
+    const s = log.slice(1).map((p, i) => p.x - log[i].x), t = C.W.now, at = a.x - (N.t - t) * 60;
+    check(name('0.43 s with no frame: carried on, then drawn back to where it is with no step back and none over three frames\' travel'), Math.min(...s) > -.2 && Math.max(...s) <= 3 && near(C.list[0].x, at, 1.5), J({ min: Math.min(...s), max: Math.max(...s), x: C.list[0].x, at }));
+  }
+  // 7. a client's own hand: held, its records wait a second at most, then go on from the newest; what its step spawned is
+  // swept, but what local keeps and scenery; what the host made is not
+  {
+    let held = false; const N = worldOf(E, { all: c => ({ kinds: { a: things(c, 'list', { held: () => held, local: o => o.mine, skip: o => o.tree }) } }) }), H = N.host, C = N.clients[0], a = { x: 0 };
+    N.step(20); H.list.push(a); const go = n => N.step(n, c => { if (c === H) a.x += 1; }); go(60); const o = C.list[0]; held = true; N.step(1); o.x = -50; go(30); const kept = o.x; held = false; N.step(1); const back = o.x, newest = a.x - .1 * 60;
+    held = true; N.step(1); o.x = -50; go(45); const half = o.x; go(30); const after = o.x;
+    check(name('held: its records wait, and go on from the newest, not from the view\'s time; past a second they go on all the same'), kept === -50 && back > newest - 5 && back <= a.x && half === -50 && after > 0, J({ kept, back, newest, half, after }));
+    const mine = { mine: true }, tree = { tree: true }, stray = { id: 'stray' }; C.list.push(mine, tree, stray); C.went.length = 0; N.step(1);
+    check(name('the sweep takes what its own step spawned, not what local keeps, scenery or the host\'s'), C.list.length === 3 && C.list.includes(mine) && C.list.includes(tree) && C.list.includes(o) && J(C.went) === '[["stray","swept"]]', J(C.went));
+  }
+  // 8. a player's input on the host: each press once whatever is lost, comes twice or out of turn; buffered and consumed; a
+  // tap between two frames is down for a step; a silent player's keys let go
+  {
+    const N = worldOf(E, { n: 3, loss: .25, dup: .2, jitter: .05, all: c => ({ kinds: {}, input: { actions: ['left', 'right', 'up', 'down', 'jump', 'fire'], of: () => c.input, extra: () => ({ g: [1, 2], i: 99, p: 'x' }) } }) }), H = N.host, C = N.clients[0], rnd = E.rng(3), want = { jump: 0, fire: 0 }, got = { jump: 0, fire: 0, buffered: 0, up: 0 }, taken = []; let pack = null;
+    N.step(400, c => {
+      if (c === C && N.k < 380) for (const [i, a] of ['jump', 'fire'].entries()) if (N.k % 2 === i && rnd() < .12) { c.press(a); want[a]++; }
+      if (c === H) { const I = H.W.input(1); for (const a of ['jump', 'fire']) if (I.pressed(a)) { got[a]++; if (!I.down(a)) got.up = -1e9; } if (I.released('jump')) got.up++; if (I.buffered('jump')) { I.consume('jump'); got.buffered++; } taken.push(I.n); }
+    }); N.loss = 0; N.step(60, c => { if (c === H) { const I = H.W.input(1); for (const a of ['jump', 'fire']) if (I.pressed(a)) got[a]++; if (I.buffered('jump')) { I.consume('jump'); got.buffered++; } } });
+    check(name('every press reaches the host once, with a quarter of the frames lost, some twice and out of turn; the frames in order'), want.jump > 10 && got.jump === want.jump && got.fire === want.fire && got.buffered === want.jump && got.up > 0 && taken.every((n, i) => !i || n === null || n >= taken[i - 1]), J({ want, got }));
+    C.keys.add('right').add('up'); N.step(30); const I = H.W.input(1), m = I.move(), on = I.down('right') && !I.down('left'), x = J(I.extra); C.mute = true; N.step(20); const still = I.down('right'); N.step(30); const quiet = I.down('right'); C.mute = false; N.step(20); const again = I.down('right'); C.keys.clear(); N.step(20);
+    check(name('held keys held, move() from them, extra as sent (never i or p), let go after half a second of silence and held again when he is heard'), on && near(m[0], Math.SQRT1_2) && near(m[1], -Math.SQRT1_2) && x === '{"g":[1,2]}' && still && !quiet && again && !I.down('right'), J({ m, on, x, still, quiet, again }));
+    pack = H.W.world({ bytes: 16320, n: 1e6, t: N.t }); const k = pack.k[1];
+    check(name('a world frame says each client\'s last input and how long ago it was applied; a client reads its own player alone, a host all'), Array.isArray(k) && k[0] === I.n && k[1] >= 0 && k[1] < 100 && C.W.input(1) !== null && C.W.input(2) === null && H.W.input(0) !== null && H.W.input(2) !== null && I.label('jump') === '' && I.rumble() === undefined, J(pack.k));
+    H.S.players[1].left = C.S.players[1].left = 'left'; H.S.emit('leave', { id: 1 }); C.mute = true; N.step(10); check(name('a player gone is heard no more'), !(1 in H.W.world({ bytes: 9e3, n: 1, t: N.t }).k), J(H.W.world({ bytes: 9e3, n: 1, t: N.t + 1 }).k));
+  }
+  // 9. the avatar: an error under 3 px is left; over it goes on him at once, once, and glides; past 64 and while snap() none
+  {
+    let snap = false; const N = worldOf(E, { all: c => ({ kinds: { hero: { list: () => c.heroes, id: h => h.id, pack: h => [h.x, h.y], lerp: [0, 1], apply: (h, r) => { h.x = r[0]; h.y = r[1]; } } }, input: { actions: ['right'], of: () => c.input }, avatar: { kind: 'hero', get: () => c.heroes[1], snap: () => snap } }) }), H = N.host, C = N.clients[0];
+    for (const c of N.copies) c.heroes = [{ id: 0, x: 0, y: 0 }, { id: 1, x: 100, y: 100 }];
+    const h1 = [], walk = (c, dt) => { const I = c.W.input(1); if (I && I.down('right')) c.heroes[1].x += 100 * dt; }, go = n => N.step(n, walk), drawn = () => C.heroes[1].x + C.W.offset()[0];
+    go(30); C.keys.add('right'); N.step(1, walk); const atOnce = C.heroes[1].x > 101, hostThen = H.heroes[1].x; go(60); C.keys.clear(); go(60); const end = [C.heroes[1].x, H.heroes[1].x, C.W.stats.corrections, C.W.stats.snaps];
+    check(name('the avatar answers at once, and with no error to mend nothing is mended'), atOnce && hostThen === 100 && near(end[0], end[1], 3) && end[3] === 0 && C.W.stats.acks > 30, J({ atOnce, hostThen, end }));
+    H.heroes[1].y += 2; go(60); const small = C.heroes[1].y; H.heroes[1].y += 20; const c0 = C.W.stats.corrections, draws = []; N.step(60, (c, dt) => { walk(c, dt); if (c === C) draws.push(C.heroes[1].y + C.W.offset()[1]); }); const steps = draws.slice(1).map((y, i) => y - draws[i]);
+    check(name('an error under 3 px is left; one over it goes on once and is drawn gliding'), small === 100 && near(C.heroes[1].y, 122, .01) && C.W.stats.corrections === c0 + 1 && Math.max(...steps) < 5 && Math.min(...steps) >= -1e-9 && near(draws[draws.length - 1], 122, .1), J({ small, y: C.heroes[1].y, n: C.W.stats.corrections - c0, most: Math.max(...steps) }));
+    C.keys.add('right'); go(30); H.heroes[1].y += 30; go(60); C.keys.clear(); go(60); check(name('a knock on a walking avatar: mended once, the same after a round trip more'), near(C.heroes[1].y, 152, .01) && near(C.heroes[1].x, H.heroes[1].x, 3) && C.W.stats.corrections <= c0 + 3, J({ c: C.heroes[1], h: H.heroes[1], n: C.W.stats.corrections - c0 }));
+    const A = C.W.o.avatar; A.put = (h, x, y) => { h.x = x; h.y = Math.min(y, 160); }; H.heroes[1].y += 30; N.step(60, (c, dt) => { if (c === C) { h1.push(C.heroes[1].y + C.W.offset()[1]); } }); const jumps = h1.slice(1).map((y, i) => Math.abs(y - h1[i])); A.put = undefined; go(30);
+    check(name('put: moved no further than the game\'s walls let it, and drawn gliding as far'), Math.max(...jumps) < 2 && near(h1[h1.length - 1], 160, .1) && near(C.heroes[1].y, 182, .01), J({ most: Math.max(...jumps), end: h1[h1.length - 1], y: C.heroes[1].y }));
+    H.heroes[1].x += 500; let glide = 0; N.step(60, (c, dt) => { if (c === C) glide = Math.max(glide, Math.abs(C.W.offset()[0])); }); const far = drawn(); snap = true; H.heroes[1].x += 20; N.step(40, c => { if (c === C) glide = Math.max(glide, Math.abs(C.W.offset()[0])); });
+    check(name('past 64 px, and while snap(), it goes there with no glide'), near(far, H.heroes[1].x - 20, 3) && near(C.heroes[1].x, H.heroes[1].x, .01) && glide === 0 && C.W.stats.snaps === 2, J({ far, glide, snaps: C.W.stats.snaps }));
+  }
+  // 10. what is no message, and callbacks that throw: nothing reaches the game's loop, the world goes on
+  {
+    const N = worldOf(E, { n: 3, all: c => ({ kinds: { a: things(c, 'list', { apply: (o, r) => { if (o.x === 666 || r[0] === 13) throw new Error('apply'); o.x = r[0]; } }) }, input: { actions: ['jump'], of: () => c.input }, avatar: { kind: 'a', get: () => null } }) }), H = N.host, C = N.clients[0], rnd = E.rng(11), errs = []; C.W.on('fault', (w, e) => errs.push(w + ' ' + e.message)); C.W.on('event', () => { throw new Error('listener'); });
+    N.step(20); H.list.push({ x: 1 }, { x: 13 }, { x: 3 }); N.step(40);
+    const junk = () => { const r = rnd(), one = () => [null, 0, -1, 1e9, 'x', '__proto__', 'constructor', [], {}, [[]], { i: null }, NaN, true, 'a'][Math.floor(rnd() * 14)]; return r < .2 ? one() : r < .6 ? { w: rnd() < .7 ? C.W.epoch : one(), k: rnd() < .5 ? { 1: [one(), one()] } : one(), r: rnd() < .5 ? { a: [[one(), one(), one()], one(), { i: one(), 0: one() }], [String(one())]: one() } : one(), i: one(), p: rnd() < .5 ? [one()] : one() } : { w: rnd() < .7 ? C.W.epoch : one(), s: rnd() < .8 ? 1e6 + Math.floor(rnd() * 1e6) : one(), [rnd() < .6 ? 'e' : 'c']: rnd() < .8 ? [[one(), ['b', 'x', 'g', 'w', one()][Math.floor(rnd() * 5)], rnd() < .5 ? 'a' : one(), one(), one()], one()] : [one(), one()], x: one(), m: one() }; };
+    let threw = null; try { for (let i = 0; i < 1500; i++) { const c = N.copies[i % 3], from = [0, 1, 2, 7][Math.floor(rnd() * 4)]; if (from !== c.S.me) c.S.emit(rnd() < .5 ? 'frame' : 'message', junk(), from, rnd() < .8 ? N.t : NaN, rnd() < .8 ? N.k : 'n'); if (i % 10 === 0) N.step(1); } N.step(120); } catch (e) { threw = e; }
+    H.W.event('e', 1); H.list.push({ x: 77 }); N.step(120); const X = C.list.map(o => o.x);
+    check(name('1,500 messages that are none, from anybody, and callbacks that throw: nothing thrown, each counted, the world going on'), !threw && C.W.stats.bad > 20 && errs.some(e => e === 'a.apply apply') && errs.some(e => /event.* listener/.test(e)) && X.includes(77) && X.includes(1) && X.includes(3), J({ threw: threw && (threw.stack || '').split('\n').slice(0, 3), bad: C.W.stats.bad, faults: C.W.stats.faults, errs: [...new Set(errs)].slice(0, 4), X: X.slice(0, 12) }));
+  }
+  // 11. an id of the game's own used again: the old thing's death, the new one's birth, no record of the one on the other
+  {
+    const N = worldOf(E, { jitter: .03, all: c => ({ kinds: { a: things(c, 'list', { id: o => o.key || o.id, make: (id, d) => ({ key: id, x: d.x, y: 0, made: d.x, seen: [] }), apply: (o, r) => { o.x = r[0]; o.seen.push(r[0]); }, gone: (o, why) => c.went.push([o.made, why]) }) } }) }), H = N.host, C = N.clients[0]; N.step(20);
+    const a = { key: 5, x: 10 }; H.list.push(a); N.step(40, c => { if (c === H) a.x += .5; }); const first = C.list[0]; a.why = 'over'; H.list[0] = { key: 5, x: 900 }; N.step(60, c => { if (c === H) H.list[0].x += .5; });
+    const second = C.list[0]; N.loss = .9; H.list.push({ key: 6, x: 1 }, { key: 6, x: 2 }); N.step(60); N.loss = 0; N.step(70);
+    check(name('an id used again: one gone, one born, neither with the other\'s records; the second of two with one id is left out'), first !== second && C.went.length === 1 && J(C.went[0]) === '[10,"over"]' && Math.max(...first.seen) < 60 && Math.min(...second.seen) >= 900 && C.list.length === 2 && C.list[1].x === 1, J({ went: C.went, first: Math.max(...first.seen), second: Math.min(...second.seen), list: C.list.map(o => [o.key, o.x]) }));
+  }
+  // 11b. named the step it is made: a birth's or a word's ref to a thing of the same step is the same thing on a client; and
+  // input sent from the place before is none in the new one, its presses never carried over
+  {
+    const N = worldOf(E, { all: c => ({ places: true, kinds: { fx: things(c, 'fx', { pack: null, born: o => ({ x: 1, of: c.W.ref(o.of) }), make: (id, d) => ({ id, of: c.W.deref(d.of) }) }), foe: things(c, 'foes') }, input: { actions: ['jump', 'right'], of: () => c.input, extra: () => ({ m: 1 }) } }) }), H = N.host, C = N.clients[0]; let word = null; C.W.on('event', (t, d) => { word = C.W.deref(d); }); C.W.on('epoch', () => { if (C.W.epoch < 1) C.W.adopt(); });
+    N.step(10); H.W.declare('one'); N.step(40); const foe = { x: 7 }, late = { x: 8 }; H.foes.push(foe); H.fx.push({ of: foe }); N.step(1); H.foes.push(late); H.W.event('hit', { who: H.W.ref(late) }); N.step(40);
+    check(name('a thing named in the step it is made: its birth first, the ref the same thing on a client'), C.fx.length === 1 && C.fx[0].of === C.foes[0] && word.who === C.foes[1] && word.who.x === 8 && H.W.stats.births === 3, J({ fx: C.fx, word, births: H.W.stats.births }));
+    let jumps = 0; const count = c => { if (c === H && H.W.input(1).pressed('jump')) jumps++; }; C.keys.add('right'); C.press('jump'); N.step(30, count); const before = [H.W.input(1).down('right'), J(H.W.input(1).extra), jumps];
+    H.W.declare('two'); N.step(1); C.press('jump'); N.step(40, count); const between = [H.W.input(1).down('right'), J(H.W.input(1).extra), jumps]; C.W.adopt(); C.press('jump'); N.step(30, count); const there = [H.W.input(1).down('right'), J(H.W.input(1).extra), jumps];
+    check(name('input sent from the place before is no input in the new one, and its presses are never carried over'), J([before, between, there]) === '[[true,"{\\"m\\":1}",1],[false,"{}",1],[true,"{\\"m\\":1}",2]]', J([before, between, there]));
+  }
+  // 12. all of it on a bad wire: things coming, moving and going for twenty seconds; then every copy has the same world, and
+  // the run is the same again from the same seed
+  {
+    const run = seed => {
+      const N = worldOf(E, { n: 4, seed, lag: .15, jitter: .05, loss: .1, dup: .1, server: true, all: c => ({ kinds: { a: things(c), b: things(c, 'bees', { prio: o => o.x % 3 }) }, input: { actions: ['jump'], of: () => c.input } }) }), H = N.host, rnd = E.rng(seed + 1);
+      N.step(1200, c => { if (c !== H) return; if (rnd() < .2) H[rnd() < .5 ? 'list' : 'bees'].push({ x: Math.floor(rnd() * 500), v: rnd() * 2 - 1 }); for (const L of [H.list, H.bees]) { for (const o of L) if (rnd() < .5) o.x = Math.round((o.x + o.v) * 10) / 10; if (L.length > 25) L.splice(Math.floor(rnd() * L.length), 1); } });
+      N.step(120); const state = c => J([c.list.map(o => o.x).sort(), c.bees.map(o => o.x).sort()]); return { N, H, same: N.clients.every(c => state(c) === state(H)), state: state(H), sizes: N.sent.filter(m => m.kind === 'frame' && m.from === H.S.me).map(m => m.size), faults: N.copies.reduce((n, c) => n + c.W.stats.faults + c.W.stats.bad, 0), w: N.clients.map(c => J(c.W.stats)).join() };
+    };
+    const a = run(21), b = run(21), per = a.N.sent.filter(m => m.from === a.H.S.me).length / (a.N.t);
+    check(name('twenty seconds on a wire 150 ± 50 ms long that loses a tenth and says a tenth twice, hosted by a server: every copy ends with the host\'s world; the same seed the same run'), a.same && !a.faults && a.state === b.state && a.w === b.w && per <= 46 && Math.max(...a.sizes) <= 2300, J({ same: a.same, faults: a.faults, again: a.w === b.w, per, most: Math.max(...a.sizes) }));
+  }
+}
+/** E.HubWorld on E.Hub over 52in1's own client, a copy a page (hubPage), the hub played by the test */
+async function hubWorldPages(ed) {
+  const name = s => `${ed}: E.HubWorld on E.Hub: ${s}`, J = JSON.stringify;
+  const page = (welcome, o = {}) => {
+    const P = hubPage(ed, { modules: ['hub-world'], ...o.page }), c = { P, list: [], states: 0, steps: 0 };
+    const game = c.game = hubGame(P, { tick: ed === 'agent', update: dt => { if (c.W && ed === 'agent') c.W.tick(dt); c.steps++; for (const t of c.list) if (c.W.host) t.x += 60 * dt; if (o.update) o.update(c); c.W.apply(dt); c.W.sweep(); } });
+    const S = c.S = game.S = P.E.Hub.join({ game, modes: 'shared-world', world: b => c.W.world(b), state: b => (c.states++, c.W.state(b)), local: o.local });
+    c.W = P.E.HubWorld.join(S, { game, kinds: { a: { list: () => c.list, born: t => t.x, make: (id, x) => ({ x }), pack: t => [Math.round(t.x * 10) / 10], lerp: [0], apply: (t, r) => { t.x = r[0]; } } }, input: { actions: ['jump', 'right'], of: () => game.input } });
+    if (welcome) { P.welcome({ mode: 'shared-world', play: 'versus', ...welcome }); S.ready(); P.hub('start', { in: 3000 }); }
+    return c;
+  };
+  const sends = (c, h) => c.P.sent('send').filter(m => !h || m.data.h === h), lines = [];
+  // a host whose tab is hidden: no frame runs a step; its world goes on from a timer, and from the others' frames as often
+  // as they come; its frames keep going out, and a tab shown again goes on as before
+  {
+    const c = page({ n: 2 }); await c.P.play(c.game, 60, 4); c.list.push({ x: 0 }); await c.P.play(c.game, 60, .5);
+    const x0 = c.list[0].x, s0 = sends(c, 's').length; await c.P.wait(3000); const alone = (c.list[0].x - x0) / 60, perS = (sends(c, 's').length - s0) / 3;
+    const x1 = c.list[0].x, n1 = c.steps; let moves = 0, was = c.list[0].x;
+    for (let i = 0; i < 90; i++) { await c.P.wait(1000 / 30); c.P.hub('message', { from: 1, data: { h: 's', t: Math.round(c.S.now * 1000), n: i + 1, d: { i: 2, p: [0, 0] } } }); if (c.list[0].x !== was) moves++; was = c.list[0].x; }
+    const led = (c.list[0].x - x1) / 60, right = c.W.input(1).down('right'), n2 = c.steps; await c.P.play(c.game, 60, 1); const shown = c.steps - n2;
+    check(name('a hidden host\'s world goes on from a timer, as often as the others\' frames when they come, its own frames still 30 a second; shown again, a step is a step'),
+      Math.abs(alone - 3) < .3 && Math.abs(perS - 30) <= 2 && Math.abs(led - 3) < .3 && moves > 75 && right && shown >= 118 && shown <= 122 && !c.S.stats.refused, J({ alone, perS, led, moves, right, shown, steps: n2 - n1, refused: c.S.stats.refused }));
+    lines.push(...c.P.warned());
+  }
+  // a busy host: births, deaths and words each step, within the hub's bucket, the world's frames unharmed
+  {
+    const c = page({ n: 4 }, { update: q => { if (!q.S.playing) return; q.list.push({ x: q.steps }); if (q.list.length > 20) q.list.shift(); q.W.event('w', { pad: 'z'.repeat(200) }); } }); await c.P.play(c.game, 60, 4); const a = sends(c).length, f = sends(c, 's').length; await c.P.play(c.game, 60, 4);
+    const all = (sends(c).length - a) / 4, perS = (sends(c, 's').length - f) / 4, big = Math.max(...sends(c).map(m => J(m.data).length));
+    check(name('a busy host stays within the hub\'s bucket: 30 frames a second, 60 messages at most, none over 16 KB, none refused'), Math.abs(perS - 30) <= 1 && all <= 60 && big <= 16384 && !c.S.stats.refused, J({ perS, all, big, refused: c.S.stats.refused }));
+    lines.push(...c.P.warned());
+  }
+  // a client: its frames to the host, its held keys let go when its tab is hidden; a server: its world to all, its state
+  // never asked, no player of its own; a round offline: a host with stand-in seats, its play the one asked for
+  {
+    const c = page({ n: 2, me: 1 }); await c.P.play(c.game, 60, 3.5); c.game.input.press('ArrowRight'); c.game.input.press('KeyZ'); await c.P.play(c.game, 60, .2); const held = sends(c, 's').at(-1); await c.P.wait(600); const hidden = sends(c, 's').at(-1);
+    check(name('a client\'s frames go to the host with its held keys and its presses; hidden, none is held'), held.to === 0 && held.data.d.i === 3 && held.data.d.p.join() === '1,1' && hidden.data.d.i === 0 && hidden.data.d.p.join() === '1,1' && c.W.client && !c.W.host, J({ held, hidden }));
+    const s = page({ n: 2, me: 2, host: 2, server: true }); await s.P.play(s.game, 60, 3.5); s.list.push({ x: 1 }); await s.P.play(s.game, 60, .5);
+    check(name('a server runs the world with no player: its frames go to all, its state is never asked'), s.W.host && s.W.server && s.states === 0 && s.W.input(2) === null && s.W.input(0) !== null && sends(s, 's').at(-1).to === undefined && J(sends(s, 's').at(-1).data.d.r).startsWith('{"a":[[1,'), J({ states: s.states, last: sends(s, 's').at(-1) }));
+    const l = page(null, { page: { search: '' }, local: { seed: 3, mode: 'shared-world', play: 'versus', players: 3, limit: 60 } }); await l.P.wait(10); l.S.ready(); await l.P.play(l.game, 60, 5);
+    check(name('a round offline is a host\'s, with stand-in seats and the play asked for; nothing posted'), l.W.host && l.S.play === 'versus' && l.S.players.length === 3 && l.S.playing && l.W.stats.frames > 100 && !l.P.posts.length, J({ host: l.W.host, play: l.S.play, frames: l.W.stats.frames }));
+    const e = page({ n: 2, me: 1 }); await e.P.play(e.game, 60, 4); e.P.hub('end', { reason: 'host-left', standings: null }); await e.P.wait(1000); e.W.tick(.01); e.W.apply(.01);
+    check(name('the host gone, the round over: inert, its timer stopped'), !e.W.active && !e.W.client && e.W.state({}) === null && !e.P.timers.length, J({ timers: e.P.timers.length }));
+    lines.push(...c.P.warned(), ...s.P.warned(), ...l.P.warned(), ...e.P.warned());
+  }
+  check(name('no line from the client ([AIHub]) in any of these'), !lines.length, lines.slice(0, 3).join(' | '));
+}
+for (const [ed, file] of EDITIONS) { await hubs(ed); console.log(`\n${ed} edition: E.HubWorld, its copies on one wire (Node)`); hubWorlds(load(file, { console: { log() {}, warn() {}, error() {}, info() {} } }), ed); await hubWorldPages(ed); }
 
 if (process.argv.includes('--node')) { console.log(failures.length ? `\nFAILED ${failures.length} of ${passed + failures.length}:\n  ${failures.join('\n  ')}` : `\nall ${passed} checks without a browser passed`); process.exit(failures.length ? 1 : 0); }
 // the lifecycle in a page: dispose() takes the engine's listeners away; loop: false runs only by advance()

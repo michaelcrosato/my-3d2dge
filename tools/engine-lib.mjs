@@ -33,12 +33,12 @@ export function modules() {
   const dirs = [MODULES, ...(process.env.MY3D2DGE_MODULES || '').split(',').map(s => s.trim()).filter(Boolean)], out = new Map();
   for (const d of dirs) {
     const abs = isAbsolute(d) ? d : join(root, d); if (!existsSync(abs)) continue;
-    for (const f of readdirSync(abs).filter(f => /^[a-z][a-z0-9]*\.js$/.test(f)).sort()) {
+    for (const f of readdirSync(abs).filter(f => /^[a-z][a-z0-9-]*\.js$/.test(f)).sort()) {
       const name = f.slice(0, -3), file = (isAbsolute(d) ? d : d.replace(/\/$/, '')) + '/' + f, src = read(file), manual = manualOf(src);
       if (out.has(name)) throw new Error(`${file}: a module named ${name} is already in ${out.get(name).file}`);
       const head = new RegExp('^\\/\\*!\\s*\\nmy-3D2dge module ' + name.toUpperCase() + ' v[\\d.]+: (.+)\\n').exec(manual);
       if (!head) throw new Error(`${file}: its manual starts "/*!" then "my-3D2dge module ${name.toUpperCase()} v<version>: what it is" (engine/modules/README.md)`);
-      const loads = /^Loads after: the full engine( or the agent edition| only)\./m.exec(manual), needs = /Needs: (no other module|[a-z0-9, ]+)\./.exec(manual);
+      const loads = /^Loads after: the full engine( or the agent edition| only)\./m.exec(manual), needs = /Needs: (no other module|[a-z0-9, -]+)\./.exec(manual);
       if (!loads || !needs) throw new Error(`${file}: its manual says "Loads after: the full engine or the agent edition." (or "... the full engine only.") and "Needs: no other module." (or the modules it needs)`);
       out.set(name, { name, file, src, manual, about: head[1], editions: loads[1] === ' only' ? ['full'] : ['full', 'agent'], needs: needs[1] === 'no other module' ? [] : needs[1].split(/,\s*/) });
     }
@@ -86,4 +86,4 @@ export function load(edition = 'full', o = {}) {
 }
 
 /** the modules a slice names in its header ("@modules grid gen"), from its source: [names] */
-export const sliceModules = src => { const m = /@modules ([a-z0-9 ]+)/.exec(src.slice(0, src.indexOf('*/') + 2)); return m ? m[1].trim().split(/\s+/) : []; };
+export const sliceModules = src => { const m = /@modules ([a-z0-9 -]+)/.exec(src.slice(0, src.indexOf('*/') + 2)); return m ? m[1].trim().split(/\s+/) : []; };

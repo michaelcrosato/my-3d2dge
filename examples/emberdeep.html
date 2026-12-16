@@ -7003,7 +7003,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.160.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.161.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -7095,7 +7095,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.160.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.161.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -7183,7 +7183,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.160.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.161.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -21371,7 +21371,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.160.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.161.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -21688,7 +21688,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.160.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.161.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -21704,8 +21704,8 @@ protocol's are milliseconds).
   0 and a warning); final(why) -> the outcome at time-up when none was sent (default: the last score; moments
   { won: false }; a host: every player tied); state(b) -> this copy's frame (ghost: its player; shared world: its
   input, to the host), world(b) the host's; rate (30, the hub's floor: less is raised); track (how others' frames are
-  drawn); lockAfterResult; stopOnEnd (true; false: the loop runs on, input still dead); local ({ seed, mode, moment }:
-  a round offline).
+  drawn); lockAfterResult; stopOnEnd (true; false: the loop runs on, input still dead); local ({ seed, mode, play, players,
+  moment, limit }: a round offline).
 - The welcome: S.mode, play, moment, attempt, me, players [{ id, name, color, left }], host, isHost, server, seed, limit.
   S.phase: joining, card, countdown, play, grace, over ('off' outside). S.now: seconds of play (< 0 in the 3-2-1,
   -Infinity before start); S.playing.
@@ -21881,7 +21881,7 @@ class Track {
 function localClient(L, ms, later) {
   const H = { active: true, local: true }, on = {}, n = Math.max(1, Math.min(4, (L.players | 0) || 1)), mode = modeOf(L.mode) || 'parallel';
   const emit = (t, a) => { for (const f of (on[t] || []).slice()) f(...a); };
-  const info = { me: 0, host: 0, isHost: true, mode, play: null, moment: L.moment || null, seed: (L.seed >>> 0) || 0, round: 1, limitMs: (finite(L.limit) ? L.limit : 300) * 1000, splash: true, local: true,
+  const info = { me: 0, host: 0, isHost: true, mode, play: L.play || null, moment: L.moment || null, seed: (L.seed >>> 0) || 0, round: 1, limitMs: (finite(L.limit) ? L.limit : 300) * 1000, splash: true, local: true,
     players: Array.from({ length: n }, (_, i) => ({ id: i, name: 'P' + (i + 1), color: COLORS[i] })), limits: { maxBytes: 16384, ratePerS: mode === 'ghost' ? 30 : 60, burst: mode === 'ghost' ? 60 : 120, bytesPerS: 327680, byteBurst: 655360 } };
   let goAt = null, readied = false, over = false;
   const grace = mode === 'moments' ? 2000 : 5000, cd = (finite(L.countdown) ? L.countdown : 3) * 1000;

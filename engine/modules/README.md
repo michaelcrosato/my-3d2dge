@@ -51,5 +51,8 @@ E.Grid = Grid;
 - **Where it goes:** `dist/my-3d2dge.js` and the reference editions carry every module; a kit carries the modules its
   slice names in its header (`@modules grid gen`) and those they need; `dist/handoff/modules/` has each on its own.
   `tools/engine-lib.mjs` loads them for every tool.
+- **Its name** is its file's, in lower case, words joined by a hyphen (`hub-world.js`, HUB-WORLD in its first line). One
+  built on another says so ("Needs: hub.") and is loaded after it.
 - **Its tests:** a change to a module runs `contract`, `agent`, `modules`, `kits` and the phone test of the kits that
-  carry it (`tools/test-run.mjs`). `tools/modules-test.mjs` proves the whole path with a fixture module.
+  carry it (`tools/test-run.mjs`); to 52in1's two (`hub`, `hub-world`) `hub-sim` and `hub` too, whose fixture plays them
+  in 52in1's own round and harness (`tools/fixtures/hub.html`). `tools/modules-test.mjs` proves the whole path with a fixture module.

@@ -4512,3 +4512,82 @@ An entry:
   arrows tell each player where his rivals are, as one screen does by showing them.
 - **Answered:** the plan's I2; the places this part's; reversible
 - **Landed in:** v0.160.0
+
+## D217 · 2026-12-15 · A shared world is an engine module, E.HubWorld: whole records, reliable births, nothing acknowledged
+
+- **Principle:** 7 (common ground), 8 (the API boundary); the plan's J1 and J2 (`docs/HANDOFF-52IN1.md`, Part J)
+- **Call:** `engine/modules/hub-world.js` runs one world for every player of a 52in1 shared-world round, on E.Hub alone
+  (S's public names): a game names its kinds of things (`list`, `pack`, `born`, `make`, `apply`, `gone`) and the module
+  does the rest. Each thing's record is its whole state, sent in the 30 unreliable frames a second when it changed, in two
+  frames more, then once a second; births, deaths, events and places go in reliable batches, 15 a second at most, stamped,
+  and a client applies each at its own time on a view clock behind the host's lag. A frame holds 1,150 characters (one
+  packet): kinds marked first, then the rest by a weight that grows while a record waits; one that has waited .25 s may
+  take the frame to 2,300. The plan's "only what changed" is read as "only records that changed": no deltas against
+  acknowledged snapshots, no keyframes. A thing that stood says so by its repeated record, so a client holds it until it set
+  off; what a client drew past the newest frame and got wrong is drawn away in .1 s.
+- **Exceptions:** a module's file may have a hyphen in its name now (`hub-world.js`; the loaders in `tools/engine-lib.mjs`,
+  `tools/version.mjs` and `tools/test-run.mjs` took letters and digits alone). The play file grows by 48 KB (the module is in
+  the all-modules editions), to 15,089 KB of 15,204 (D125): 115 KB are left for J-2, J-3 and the rest.
+- **Why:** a lost frame then only delays what it carried until the next that carries it, and nothing waits for a round
+  trip; measured in 52in1's own round on its poor network (150 ± 50 ms, 5% lost), at 20, 60 and 144 Hz: another player's
+  dot is drawn within .3 px (95th percentile) of where the host had it at the same time of the hub's clock, at 11 to 14
+  KB a second from the host and 2 KB from a client. What would change it: a world whose changed records do not fit two
+  packets at 30 a second.
+- **Answered:** the Part J design (its decisions 1, 5 and 6); reversible
+- **Landed in:** v0.161.0 (J-1)
+
+## D218 · 2026-12-15 · Every copy builds the same place, and what is pressed in the last place is none in the next
+
+- **Principle:** process (the Part J design, its decision 2)
+- **Call:** no map and no first population travels. A game that asks for `places` builds each place alike on every copy
+  (from `S.rng`), the host calls `W.declare(label, data)`, and a client, told by 'epoch', builds it and calls `W.adopt()`:
+  both number their lists in the order they stand, so the same thing has the same id. Places are told one at a time, the next
+  when the last is adopted; records and events of a place not adopted yet wait for it. Beyond the design: nothing is sent,
+  applied or swept before the first place (a client's `sweep` would have emptied the lists it had just built); a kind may
+  `skip` scenery on every copy (the design had left decorations out with no way to say so); and every input frame says
+  which place it was sent from, so a player's keys move nobody in a place his copy has not reached, and his presses are
+  counted from 0 there.
+- **Why:** a new depth reaches a client a few tenths of a second after the host: without the last point its player's hero
+  walked on from his old place's keys in the new one, and was pulled back when he arrived.
+- **Answered:** the design, and in J-1 for what goes beyond it, to review; reversible
+- **Landed in:** v0.161.0 (J-1)
+
+## D219 · 2026-12-15 · The player's own thing is predicted with no replay, and mended by the median of five errors
+
+- **Principle:** process (the Part J design, its decision 4)
+- **Call:** a client moves its own player's thing at once from its own input. Each world frame says the last input of his the
+  host applied and how long ago, so the host's place is compared with where this copy had him at that same moment of his
+  input. The design mends each error over 3 px as it comes; E.HubWorld takes the median of the last five (three at least)
+  and mends that when it is over 3 px: on his x, y at once, on every place kept (so nothing is measured twice), drawn away
+  in .1 s through `W.offset()`. Past 64 px, or while the game's `snap(o)` says so, the newest error goes on as it is. The
+  game may take the move itself (`avatar.put(o, x, y)`), and only what its walls let it go is drawn and kept.
+- **Why:** an input 50 ms early or late shows as an error of his speed times that, there and gone in a frame or two: mending
+  each one wobbled the player's own dot and the camera that follows it. Measured on the fixture at 4 players (three seeds,
+  60 and 144 Hz): 13 to 19 corrections in a round of twelve seconds where one at a time took 21 to 33, the error the same (95th
+  percentile 2.4 to 3.5 px against 1.5 to 3). A real one (a knock, a wall) is mended within a tenth of a second all the same.
+  Without `put`, a correction into a wall was undone by the game's next step while its glide went on: the dot jumped.
+- **Answered:** the design, and in J-1 for the median and `put`, to review; reversible
+- **Landed in:** v0.161.0 (J-1)
+
+## D220 · 2026-12-15 · A hidden host's world is stepped from a timer, and from the other players' frames
+
+- **Principle:** process (the Part J design, its decision 15); "Gameplay takes time only from `dt` and the game's clocks"
+- **Call:** when no step has run on a host for .2 s of the hub's clock, E.HubWorld runs `game.advance` for the time that
+  passed (a second at most), from a timer each quarter second and, from then until a step runs by itself, whenever another
+  player's frame arrives. The steps are the engine's own fixed ones; only when they run is read from the hub's clock.
+- **Why:** a browser stops a hidden tab's frames and slows its timers to one a second, but not the messages it gets: with
+  the others' 30 frames a second the world keeps moving about as often for them, until the hub ends the round (20 s).
+- **Answered:** the design for the timer, and in J-1 for the frames, to review; reversible
+- **Landed in:** v0.161.0 (J-1)
+
+## D221 · 2026-12-15 · 52in1's harness runs a server for each way a shared world is played
+
+- **Principle:** process (the Part J design, its decisions 16 and 17)
+- **Call:** `tools/hub-test.mjs` runs `&scenario=server` once for co-op and once for versus, where hub-check runs it once a
+  page; `--quick` takes in a shared world of the fixture's (co-op on the full engine, versus on the agent edition); a
+  shared world's run also fails when a client took none of the host's records or births, or any copy counted a fault or a
+  malformed message. `tools/hub-sim.mjs` plays the same matrix headless and compares the copies' worlds. E.Hub's round
+  offline (`local`) takes `play`.
+- **Why:** the owner's done-line for Part J: each shared world also with a host that has no player.
+- **Answered:** the owner (the plan's Part J), and the design; reversible
+- **Landed in:** v0.161.0 (J-1)

@@ -1,6 +1,28 @@
 # Handoff: Emberdeep on 52in1, the design of Part J, the shared world (co-op and versus online)
 
-> **Status (2026-12-14, at v0.151.2):** Not started. It builds on H's world of several heroes: start it once H-1b is on main (section order of work below: the module with a fixture game first, then Emberdeep co-op, then versus). This is the frozen design the implementing agents were briefed with, part of [HANDOFF-52IN1.md](HANDOFF-52IN1.md) (the plan, its status and its rules); where the code as built differs, the code wins, and the parts landed since it was written moved line numbers (re-find a line by its quoted text). Paths under `scratch/` were a working session's scratch files and are gone. This file goes when its parts have landed.
+> **Status (2026-12-15):** J-1, the module with its fixture game, is built (v0.161.0, D217 to D221); J-2 (Emberdeep co-op) and J-3 (versus) are not started: they build on H's world of several heroes, so start J-2 once H-1b is on main. Where `E.HubWorld` as built differs from section 2: "The module as built", below. This is the frozen design the implementing agents were briefed with, part of [HANDOFF-52IN1.md](HANDOFF-52IN1.md) (the plan, its status and its rules); where the code as built differs, the code wins, and the parts landed since it was written moved line numbers (re-find a line by its quoted text). Paths under `scratch/` were a working session's scratch files and are gone. This file goes when its parts have landed.
+
+**The module as built** (J-1; its header and doc comments are the manual, `rg -n '^- .W\.' API-INDEX.md` its names).
+What J-2 should know that section 2 does not say:
+- `places: true` in the join's options: Emberdeep's, since every copy builds its depths. Until the first `declare` or
+  `adopt` nothing is sent, applied or swept, and `W.epoch` is 0.
+- A kind also takes `skip: o => bool` (scenery, on every copy: never numbered, sent or swept: Emberdeep's decorations) and
+  `why: o => data` (the host's: a death's data, asked when the thing is found gone, so the game keeps it on the thing as it
+  dies). `born` giving null: the thing is this copy's alone. `apply` is given a fourth argument, `rate(k)`: field k's
+  change a second in the stretch drawn now (the walk's `vx`, `vy`).
+- `make` may push its thing on the list or leave that to the module; a thing it makes nothing of is passed over. `gone` is
+  not called for a thing the client's own step had ended already.
+- An input frame is `{ w, i, p, ...extra }`: extras may not be named `w`, `i` or `p`. One sent from another place than the
+  world's is as no input, its `extra` `{}`: read extras with that in mind (the aim `g`, the move `m`).
+- `W.input(S.me)` is this copy's own player's input in the same shape, on a host and a client alike, so one step can drive
+  every hero; `W.input(id)` of another player is null on a client.
+- `avatar` takes `at(rec)` (its place in a record: `[rec[0], rec[1]]` or `[rec.x, rec.y]` by default) and `put(o, x, y)`
+  (the move of a correction through the game's own walls: give it). Its kind always goes first in a frame. The errors are
+  mended by the median of the last five (D219).
+- `W.ref(o)` gives `{ '@': [kind, id] }`, and on a host names a thing made this very step (its birth goes first); `W.deref(v)`
+  goes through arrays and objects. `W.on('message')` is told in a step, never between.
+- `of().pressed(a)` is read once a step, in the input hook: a press that is made and consumed inside one step (the
+  autopilot's `press`, `?hubtest=bot`) is never seen. Give `of` an input whose presses last until the next step.
 
 ---
 
