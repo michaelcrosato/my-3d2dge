@@ -632,10 +632,10 @@ function lootToGround(d, map) {
   if (best) { d.x = (best[0] + .3 + Math.random() * .4) * T16; d.y = (best[1] + .3 + Math.random() * .4) * T16; }
 }
 /** the loot filter: 0 shows everything, 1 hides commons, 2 shows rares and better (labels held shows all: Z, Alt, d-pad ←).
- *  I: whose labels key (a hero's player's: heroKeys; null, a bot's seat); not named, the screen's labels: any player's key shows them to everyone */
+ *  I: whose labels key (a hero's player's: heroKeys; null, a bot's seat); not named, the screen's labels: any player's key shows them to everyone (a split's view: viewKeys) */
 const labelShown = (d, I) => d.kind !== 'item' || d.item.rarity >= OPT.labels || (I === undefined ? playerKeys().some(K => K.down('labels')) : !!I && I.down('labels'));
 function drawDrops(r) {
-  const labels = [];
+  const labels = [], I = viewKeys(r);
   for (const d of ED.drops) {
     if (!r.visible(d.x, d.y, d.z, 20, 20, 20)) continue;
     r.shadow(d.x, d.y, 3, .4);
@@ -643,7 +643,7 @@ function drawDrops(r) {
     else if (d.kind === 'potion') r.queue(d.x, d.y, d.z, g => { const [x, y] = r.w(d.x, d.y, d.z); px.rect(g, x - 1, y - 8, 2, 2, '#c8b890'); px.disc(g, x, y - 3.5, 3, '#6a1a2a'); px.disc(g, x, y - 3.5, 2.3, '#e03a4a'); px.dot(g, x - 1, y - 5, '#ffc0c8'); }, {});
     else {
       const it = d.item, rc = RARITY[it.rarity];
-      if (!labelShown(d)) continue;
+      if (!labelShown(d, I)) continue;
       r.queue(d.x, d.y, d.z, g => { const [x, y] = r.w(d.x, d.y, d.z); if (typeof drawItemIconEx === 'function') drawItemIconEx(g, it, x - 6, y - 11, .75); else drawItemIcon(g, it, x - 6, y - 11, .75); }, {});   // the loot file's shaded, outlined icon when it is there
       if (rc.beam && d.rest) {   // a loot beam: a column of light in the rarity's color
         const tall = it.rarity >= 3 ? 90 : 55, pulse = .7 + .3 * Math.sin(game.time * 4 + d.x);
@@ -657,13 +657,13 @@ function drawDrops(r) {
   // none under ?noui in a scene (the beams stay: they are the picture)
   if (!UI_bare()) r.overlay(g => {
     const placed = [], nf = UI_tf({ outline: false }), lh = nf.font ? 9 : 11, so = nf.font ? 0 : 1;   // (so: the star keeps to the taller line's middle)
-    const card = UI.card && UI.cardT > 0 && !UI.modal && !UI.hideHud ? UI.cardBox : null;   // (the depth's card, where the frame before drew it)
+    const card = UI.card && UI.cardT > 0 && !UI.modal && !UI.hideHud && !r.viewport ? UI.cardBox : null, over = viewOver(r);   // (the depth's card, where the frame before drew it)
     for (const d of labels) {
       let [x, y] = r.w(d.x, d.y, d.z + 16); const it = d.item, gs = !!(it.affixes && it.affixes.some(a => a.g)), w = E.font.width(it.name, nf) + 6 + (gs ? 6 : 0);   // a star marks greater lines (worth a look deep down)
       x = Math.round(x - w / 2); y = Math.round(y);
       for (let k = 0; k < 8; k++) { if (placed.some(p => x < p[0] + p[2] && x + w > p[0] && Math.abs(y - p[1]) < lh)) y -= lh; else break; }
       placed.push([x, y, w]); d.lab = [x, y, w, lh];
-      const hov = UI.mouse && UI.mouse.x >= x && UI.mouse.x < x + w && UI.mouse.y >= y && UI.mouse.y < y + lh;
+      const hov = over && UI.mouse.x >= x && UI.mouse.x < x + w && UI.mouse.y >= y && UI.mouse.y < y + lh;
       // under the depth's card a name is faint, so the card's words read (it can still be picked up, and shows whole under the mouse)
       const k = card && !hov && x < card.x1 && x + w > card.x0 && y < card.y1 && y + lh > card.y0 ? 1 - .85 * card.a : 1;
       px.blend(g, .8 * k, 'normal', () => px.rect(g, x, y, w, lh, hov ? '#2a2440' : '#0c0818'));

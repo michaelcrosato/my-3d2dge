@@ -39,7 +39,7 @@ function openTownPortal(h) {
 }
 function drawPortal(pt, r, home) {
   const t = game.time;
-  pt.t = (pt.t || 0) + 1 / 60;
+  if (!r.viewport) pt.t = (pt.t || 0) + 1 / 60;   // (a split draws it once a view: there the step counts, SPL_step)
   const grow = clamp(pt.t * 3, 0, 1), c = home ? '#6fd6cc' : '#8ab4ff';
   r.decal(() => r.groundRing(pt.x, pt.y, 10 * grow, c, .7), { emissive: .7 });
   r.queue(pt.x, pt.y, 0, g => {
@@ -59,10 +59,11 @@ function worldStep(dt, o = {}) {
   UI.prompt = null; UI.promptVerb = null; UI.promptFn = null;   // (each source sets all three: the line, the touch Use button's word, what interact does)
   for (let k = 1; k < H.length; k++) H[k].prompt = null;   // (a seat's own prompt: heroPrompt)
   for (const q of H) floorEffects(q, dt); for (const m of ED.foes) if (m.alive && m.spawnT <= 0) floorEffects(m, dt);
-  PTY_mark(); for (const q of H) if (PTY.vs) asHero(q, () => updateHero(q, dt, o)); else updateHero(q, dt, o);   // (PTY_mark, PTY_leash below: a party keeps to one screen, 86-party.js; alone both do nothing)
+  PTY_mark(); for (const q of H) if (PTY.vs) asHero(q, () => updateHero(q, dt, o)); else updateHero(q, dt, o);   // (PTY_mark, PTY_leash below: a party keeps to one screen, 86-party.js; alone and in a split both do nothing)
   if (!DEV.freezeFoes) updateFoes(dt); else GRID.build(ED.foes);
   updateCorpses(dt); updateFx(dt); updateThings(L0, dt); updateDrops(dt);
-  for (let i = ED.allies.length - 1; i >= 0; i--) { const a = ED.allies[i]; if (a.update && (PTY.vs ? asHero(heroBehind(a), () => a.update(dt)) : a.update(dt)) === false) ED.allies.splice(i, 1); }
+  for (let i = ED.allies.length - 1; i >= 0; i--) { const a = ED.allies[i]; SPL.at = a; if (a.update && (PTY.vs ? asHero(heroBehind(a), () => a.update(dt)) : a.update(dt)) === false) ED.allies.splice(i, 1); }
+  SPL.at = null;   // (whose step shakes the screen: 88-split.js. What follows is the level's, everyone's)
   for (const id of L0.mechs || []) { const M = REG.mechanics[id]; if (M && M.update) M.update(L0, dt); }
   for (const b of L0.torches) b.t += dt;
   if (L0.theme && L0.theme.ambience) L0.theme.ambience(L0, dt);
@@ -72,6 +73,7 @@ function worldStep(dt, o = {}) {
   for (const q of H) reveal(L0, q, Math.round(9 * TUNE.reveal));
   PTY_flow(L0);   // the level's paths lead to the heroes (cached per cell: 19-heroes.js)
   lookAfter(h);
+  SPL_step(dt);   // (a split's cameras, one a view, by the same rule)
 }
 /** the camera on hero h, a little ahead of him where he aims; it rises with his leaps and flights (and never sinks under the floor with him) */
 function lookAfter(h) { const a = h.aim; game.focus(h.x + Math.cos(a) * 16 * TUNE.camLead, h.y + Math.sin(a) * 16 * TUNE.camLead, 8 + Math.max(0, h.z || 0) * .7); }
@@ -97,7 +99,7 @@ function pickupPrompt(h) {
 function promptUse(h) { const fn = promptFnOf(h), inp = fn && heroKeys(h); if (fn && inp && inp.pressed('interact')) { inp.consume('interact'); fn(); } }
 function worldDraw(r) {
   L.enabled = !OPT.fullLight; if (gpu) gpu.enabled = OPT.gpu && L.enabled;
-  const L0 = ED.L;
+  const L0 = ED.L; if (r.viewport) SPL_begin(r);
   if (L0.sky) r.sky(L0.sky);
   if (L0.drawBack) L0.drawBack(r);   // behind the floor: backdrops, the abyss under chasms
   L0.map.drawFloor(r);
@@ -118,6 +120,10 @@ function worldDraw(r) {
   if (L0.drawOver) L0.drawOver(r);
   BUS.emit('draw', { r, L: L0 });
   if (!UI.hideHud) { drawFoeBars(r); drawHUD(r); }
+  if (r.viewport) { devDraw(r); SPL_end(r); } else worldOver(r);   // (a split: once over every view, SPL_hud)
+}
+/** over the world and its HUD, once a frame: the developer's lines, the talk, the panels, the notices and the tooltip */
+function worldOver(r) {
   devDraw(r);
   // a talk (Pip's, a shopkeeper's chat) draws over the HUD; while a modal panel is up (the pause menu opened mid-talk,
   // the talk frozen under it) it draws under the panels and their dim, so no row of the panel, which still takes taps,
@@ -379,10 +385,10 @@ function townServed(L0) {
 }
 /** the person under the mouse, if the hero stands close enough to chat (their body on screen, feet to head) */
 function townChatTarget(L0, h) {
-  const r = game.r, m = UI.mouse, s = r.view.scale || 1; let best = null, bd = 1e9;
+  const m = UI.mouse, v = game.view, s = v.scale || 1, o = SPL_camera(h); let best = null, bd = 1e9; if (!o) return null;   // (o: where his camera is; none where the mouse is over another player's view)
   for (const n of L0.npcs) {
     if (Math.hypot(n.x - h.x, n.y - h.y) > (n.S.talkR || 26) + 22) continue;
-    const sz = n.rig.o.size || 1, [fx, fy] = r.w(n.x, n.y, n.z || 0), [, hy] = r.w(n.x, n.y, (n.z || 0) + 34 * sz), hw = 7 * s * sz;
+    const sz = n.rig.o.size || 1, w = z => { const q = v.p(n.x, n.y, z); return [q[0] - o[0], q[1] - o[1]]; }, [fx, fy] = w(n.z || 0), [, hy] = w((n.z || 0) + 34 * sz), hw = 7 * s * sz;
     if (m.x < fx - hw || m.x > fx + hw || m.y < hy - 3 || m.y > fy + 3) continue;
     const d = Math.abs(m.x - fx); if (d < bd) { bd = d; best = n; }
   }
@@ -544,12 +550,14 @@ const provingScene = {
     }
     if (!PTY.vs && ED.heroes.some(q => { const K = heroKeys(q); return K && K.pressed('portal'); })) goTown();   // (any player's portal key: home; in versus nobody walks out on the others)
   },
-  draw(r) { worldDraw(r); if (!UI.hideHud && !(PTY.vs && UI.modal)) r.overlay(g => E.font.text(g, CAPS(TX('scene.wave', { wave: NUM(PROVE.wave) }) + ' • ' + TX('scene.wave.left', { count: ED.foes.length })), r.W / 2, 4, '#ff9a3a', { align: 'center', shadow: '#05040a', outline: false })); }   // (H hides the wave line with the HUD, and so does ?noui)
+  draw(r) { worldDraw(r); if (!r.viewport) PROVE_line(r); }   // (a split draws it once, over every view: SPL_hud)
 };
+/** the wave, and how many of it are left, at the top (y). H hides it with the HUD, and so does ?noui; versus' panels stand over it */
+function PROVE_line(r, y = 4) { if (UI.hideHud || (PTY.vs && UI.modal)) return; r.overlay(g => E.font.text(g, CAPS(TX('scene.wave', { wave: NUM(PROVE.wave) }) + ' • ' + TX('scene.wave.left', { count: ED.foes.length })), r.W / 2, y, '#ff9a3a', { align: 'center', shadow: '#05040a', outline: false })); }
 
 /* ---------- the camera, the view, mute, hide HUD: fixed keys (INPUT camView, camIn...), a pinch, the wheel ---------- */
 const ZOOMS = [.75, 1, 1.25, 1.5, 2, 2.5];
-function zoomStep(d) { const i = ZOOMS.findIndex(z => z >= game.zoom - 1e-6), z = ZOOMS[clamp((i < 0 ? 2 : i) + d, 0, ZOOMS.length - 1)]; game.setZoom(z); OPT.zoom = z; saveOpts(); game.note(TXCAPS('scene.cam.zoom', null, { zoom: E.lang.num(z) + 'x' })); }   // (the x after the zoom stays small: put in after the capitals)
+function zoomStep(d) { const i = ZOOMS.findIndex(z => z >= (SPL.on ? OPT.zoom : game.zoom) - 1e-6), z = ZOOMS[clamp((i < 0 ? 2 : i) + d, 0, ZOOMS.length - 1)]; game.setZoom(SPL_zoom(z)); OPT.zoom = z; saveOpts(); game.note(TXCAPS('scene.cam.zoom', null, { zoom: E.lang.num(z) + 'x' })); }   // (the x after the zoom stays small: put in after the capitals)
 game.input.pinches = true;   // two fingers pinch Emberdeep's own zoom steps (and the passive tree's): input.zoom() reads them
 const PINCH = { k: 1 };
 game.hook('input', () => {

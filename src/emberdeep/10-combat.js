@@ -500,5 +500,5 @@ FX.scorch = (x, y, r0, color = '#1a1016', dur = 4) => {
 /* ---- simple timed visual: FX.visual(dur, draw(r, u)) for one-off flourishes ---- */
 FX.visual = (dur, drawFn, upd) => { const f = addFx({ kind: 'visual', t: 0, update: dt => { f.t += dt; if (upd) upd(f, dt); return f.t < dur; }, draw: r => drawFn(r, f.t / dur, f) }); return f; };
 
-function updateFx(dt) { const L0 = ED.fx; for (let i = L0.length - 1; i >= 0; i--) { const f = L0[i]; let keep = false; try { keep = PTY.vs ? asHero(heroBehind(f), () => f.update(dt)) : f.update(dt); } catch (e) { game.fail('fx ' + f.kind, e); } if (!keep) L0.splice(i, 1); } }
+function updateFx(dt) { const L0 = ED.fx; for (let i = L0.length - 1; i >= 0; i--) { const f = L0[i]; let keep = false; SPL.at = f; try { keep = PTY.vs ? asHero(heroBehind(f), () => f.update(dt)) : f.update(dt); } catch (e) { game.fail('fx ' + f.kind, e); } if (!keep) L0.splice(i, 1); } }
 function drawFx(r) { for (const f of ED.fx) if (f.draw) f.draw(r); }

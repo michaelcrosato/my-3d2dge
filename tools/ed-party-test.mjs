@@ -30,18 +30,27 @@
 //   7. touch    a phone: the lobby asks for controllers, 2 on a keyboard seats nobody, a pad does; a finger turns player 1's
 //               hero and starts
 //   8. session  under ?hubtest=round Options on a pad seats nobody; a clip started in the middle of a party ends it
-// The numbers are the design's (docs/HANDOFF-52IN1-HI.md, 9.2); split screen (6) comes with Part I.
+//   6. split    the split screen (88-split.js): two, three and four views on a laptop, a square and an upright window, a very
+//               wide one, a TV and a phone either way up: how they share the screen, each hero in the middle of his own, each
+//               view's life orb or plate in its place and nothing on the line between two, the spare corner's map; the mouse's
+//               aim and targets, loot, a panel once, a map key, shakes; a window turned, seats come and go, the last alone; the
+//               portal, a house, the next depth, a fall and a raise. Then VIEW turned in the lobby, and depth 1 played to its
+//               end by two pads, and by the keyboard's halves; versus split, by two pads: a round to its end, its result once over
+//               both, a rematch, home; pictures of it for two, three and four on versus' sizes. Pictures: check-output/ed-split/
+// The numbers are the design's (docs/HANDOFF-52IN1-HI.md, 9.2).
 // Pads are stand-ins (window.testPads, as tools/players-test.mjs's), keys Playwright's. Who plays a depth by them is the
 // autopilot's mind (__ed.party.think: what it would do), turned into sticks, buttons and keys. Pictures: check-output/ed-party/.
 // Page errors and engine warnings (my-3D2dge: / EMBERDEEP:) fail it.
-// Usage: node tools/ed-party-test.mjs [--page examples/emberdeep.html] [--only alone|pads|lobby|halves|rules|screen|coming|versus|touch|session]   (node tools/build.mjs first)
+// Usage: node tools/ed-party-test.mjs [--page examples/emberdeep.html] [--only alone|pads|lobby|halves|rules|screen|split|coming|versus|touch|session]   (node tools/build.mjs first)
+//        node tools/ed-party-test.mjs --perf [--secs 20] [--at depth-5,proving,versus] [--rates 1,4,6]   what one to four views
+//        cost on a phone, in real time: numbers for TUNING.md (Together), no checks
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : d; };
-const url = pathToFileURL(resolve(opt('page', 'examples/emberdeep.html'))).href, only = opt('only', null), OUT = resolve('check-output/ed-party'); mkdirSync(OUT, { recursive: true });
+const url = pathToFileURL(resolve(opt('page', 'examples/emberdeep.html'))).href, only = opt('only', null), OUT = resolve('check-output/ed-party'); for (const d of [OUT, resolve('check-output/ed-split')]) mkdirSync(d, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 let failed = 0;
 const check = (name, ok, why = '') => { if (ok) console.log('  ok', name); else { failed++; console.log('  FAIL', name + (why ? ': ' + why : '')); } };
@@ -64,6 +73,7 @@ async function open(hash, { width = 1280, height = 720, phone = false, query = '
   await page.evaluate(() => Promise.resolve(__ed.game.booted).then(() => { const b = document.getElementById('e3-boot'); if (b) b.remove(); }));   // (the boot screen fades on the browser's own clock)
   await page.evaluate(() => {
     const X = __ed, Y = X.party, ED = X.ED; window.T = { X, Y, ED,
+      middle: () => Y.views().map((v, i) => { const h = ED.heroes[v.seat], [x, y] = Y.inView(i, h.x, h.y, 12); return x > v.w * .15 && x < v.w * .85 && y > v.h * .15 && y < v.h * .85; }),   // (a split: is each view's hero in its middle)
       seats: n => { for (let k = 1; k < n; k++) Y.add({ character: ['codex', 'dan', 'wanderer'][k - 1] }); return ED.heroes.length; },
       clear: () => { for (const m of ED.foes) m.alive = false; ED.foes.length = 0; },
       calm: () => { T.clear(); for (const h of ED.heroes) { if (!h.alive) X.reviveHero(h); h.bot = null; h.act = null; h.z = 0; } X.UI.cardT = 0; },
@@ -80,7 +90,7 @@ async function open(hash, { width = 1280, height = 720, phone = false, query = '
       tap: (i, ...b) => { for (const k of b) { T.pad(i, [k]); __step(2); T.pad(i); __step(2); } },
       at: () => ED.heroes.map(h => [h.x, h.y]), moved: (a, b) => a.map((p, i) => Math.hypot(b[i][0] - p[0], b[i][1] - p[1]) > 3),
       // who is who: the players, the heroes, what is open and whose
-      who: () => ({ mode: ED.mode, depth: ED.depth, players: X.game.players.map(q => q.name + ':' + (q.device || 'own') + (q.pad === null || q.pad === 'any' ? '' : q.pad)).join(' '), heroes: ED.heroes.map(h => h.character).join(' '), open: X.UI.stack.map(s => s.id).join(' '), owner: X.UI.who ? Y.seatName(X.UI.who) : null, door: Y.JOIN.at }),
+      who: () => ({ views: X.game.viewports.length, mode: ED.mode, depth: ED.depth, players: X.game.players.map(q => q.name + ':' + (q.device || 'own') + (q.pad === null || q.pad === 'any' ? '' : q.pad)).join(' '), heroes: ED.heroes.map(h => h.character).join(' '), open: X.UI.stack.map(s => s.id).join(' '), owner: X.UI.who ? Y.seatName(X.UI.who) : null, door: Y.JOIN.at }),
       // the autopilot's mind for seat k, turned to the screen: { move, aim: directions on it, hold, press: actions }
       minds: new Map(),
       think: (k, dt) => {
@@ -140,7 +150,7 @@ async function down(P, walk, use, choose) {
 const PARTY_SECS = 420;   // (game seconds a played depth may take)
 async function pads() {
   console.log('pads: players 2 and 3 on controllers, player 1 at the keyboard');
-  let P = await open('', { width: 1600, height: 900 }); check('PLAY TOGETHER opens the lobby', await P.lobby());
+  const P = await open('', { width: 1600, height: 900 }); check('PLAY TOGETHER opens the lobby', await P.lobby());
   const a = await P.run(() => { T.pad(0); __step(2); T.tap(0, 9); return T.who(); });
   check('Options on a pad seats P2, and the lobby stays', a.players === 'P1:own P2:gamepad0' && a.open === 'join', JSON.stringify(a));
   const pick = await P.run(() => { const S = () => [...T.Y.JOIN.picks.values()].map(p => p.id + (p.ready ? '!' : '')).join(' '), out = [S()]; T.pad(0, [], [1, 0]); __step(2); T.pad(0); __step(2); out.push(S()); T.tap(0, 14); out.push(S()); T.tap(0, 0); out.push(S()); T.tap(0, 15); out.push(S()); T.tap(0, 1); out.push(S()); return out; });
@@ -160,15 +170,25 @@ async function pads() {
   const w = await P.run(() => { T.X.OPT.shake = true; __step(60); T.calm(); const k = T.ED.L.things.find(t => t.kind === 'keg' && !t.dead), h = T.ED.heroes[1]; k.x = h.x + h.r + k.r + 3; k.y = h.y; __step(6); return [T.Y.says(h), T.Y.says(T.ED.heroes[0])]; });
   check('P2\'s prompt names his own button', /^\[L3\] Lift the keg/.test(w[0]), JSON.stringify(w)); await P.shot('pads-1600');
   await P.page.setViewportSize({ width: 960, height: 540 }); await P.step(2); await P.page.waitForTimeout(300); const small = await P.run(() => { __step(10); return [T.Y.huds(), T.Y.plates().length, T.X.game.W, T.X.game.H]; }); await P.shot('pads-960'); check(`a small window: player 1's HUD and two plates (${small[2]} x ${small[3]})`, small[0] === 1 && small[1] === 2, JSON.stringify(small)); clean(P, 'three players'); await P.close();
-
-  console.log('pads: two players, a pad each, from the title to the end of depth 1');
-  P = await open('', { seed: 3 }); await P.run(() => { T.pad(0); __step(4); }); const lob = await P.lobby(true);
-  await P.run(() => { T.pad(1); __step(2); T.tap(1, 9, 0); T.tap(0, 0); __step(90); }); const z = await P.who();
-  check('the title, the lobby and START by two pads', lob && z.players === 'P1:own P2:gamepad1' && z.heroes === 'wanderer codex' && z.mode === 'town', JSON.stringify([lob, z]));
+  await padsPlay(false);
+}
+/** two players, a pad each, from the title to the end of depth 1 by their pads alone (split: VIEW turned to the split screen) */
+async function padsPlay(split) {
+  const how = split ? ', split screen' : ''; console.log('pads: two players, a pad each, from the title to the end of depth 1' + how);
+  const P = await open('', { seed: 3 }); await P.run(() => { T.pad(0); __step(4); }); const lob = await P.lobby(true);
+  await P.run(split => { T.pad(1); __step(2); T.tap(1, 9, 0); if (split) T.tap(0, 12, 0, 13); T.tap(0, 0); __step(90); }, split); const z = await P.who();
+  check('the title, the lobby and START by two pads' + how, lob && z.players === 'P1:own P2:gamepad1' && z.heroes === 'wanderer codex' && z.mode === 'town' && z.views === (split ? 2 : 0), JSON.stringify([lob, z]));
   const way = await down(P, d => P.run(d => { T.pad(0, [], d); __step(8); T.pad(0); }, d), () => P.run(() => { T.tap(0, 10); }), () => P.run(() => { T.tap(0, 0); })); const d1 = await P.who(); check('the waystone by player 1\'s pad: depth 1', way && d1.mode === 'level' && d1.depth === 1, JSON.stringify([way, d1]));
-  const end = await P.run(secs => { const H = T.ED.heroes.slice(), p0 = T.at(), falls = []; T.X.BUS.on('heroDie', e => falls.push(T.ED.heroes.indexOf(e.h))); let panel = 0; const n = T.play({ 0: 0, 1: 1 }, secs * 60, () => { if (T.X.UI.isOpen('death')) panel++; return T.ED.depth !== 1 || panel; }); T.pad(0); T.pad(1); __step(60);
-    return { secs: Math.round(n / 60), depth: T.ED.depth, panel, falls: falls.length, kills: H.map(h => h.kills), bots: H.filter(h => h.bot).length, both: T.ED.heroes.length === 2 && T.ED.heroes.every((h, k) => h === H[k]), far: T.X.game.input.lastDevice }; }, PARTY_SECS);
-  check(`two pads play depth 1 to its end (${end.secs} s of play, ${end.kills.join(' and ')} kills, ${end.falls} falls)`, end.depth === 2 && !end.panel && end.both && end.bots === 0 && end.kills.every(k => k > 0), JSON.stringify(end)); await P.shot('pads-depth-2'); clean(P, 'two pads'); await P.close();
+  const end = await P.run(secs => { const H = T.ED.heroes.slice(), p0 = T.at(), falls = []; T.X.BUS.on('heroDie', e => falls.push(T.ED.heroes.indexOf(e.h))); let panel = 0; const views = new Set(), n = T.play({ 0: 0, 1: 1 }, secs * 60, () => { views.add(T.X.game.viewports.length); if (T.X.UI.isOpen('death')) panel++; return T.ED.depth !== 1 || panel; }); T.pad(0); T.pad(1); __step(60); views.add(T.X.game.viewports.length);
+    return { views: [...views].join(), secs: Math.round(n / 60), depth: T.ED.depth, panel, falls: falls.length, kills: H.map(h => h.kills), bots: H.filter(h => h.bot).length, both: T.ED.heroes.length === 2 && T.ED.heroes.every((h, k) => h === H[k]), far: T.X.game.input.lastDevice }; }, PARTY_SECS);
+  check(`two pads play depth 1 to its end${how} (${end.secs} s of play, ${end.kills.join(' and ')} kills, ${end.falls} falls)`, end.depth === 2 && !end.panel && end.both && end.bots === 0 && end.kills.every(k => k > 0) && end.views === (split ? '2' : '0'), JSON.stringify(end)); await P.shot((split ? '../ed-split/' : '') + 'pads-depth-2');
+  if (split) {   // a third comes as they play, and goes: a view more, a view less; a guest's pause and bag, once over all; the title
+    const three = await P.run(() => { __step(120); T.clear(); T.pad(2); __step(2); T.tap(2, 9); __step(6); const a = T.who(); T.tap(2, 0); __step(150); const b = T.who(), v = T.Y.views().map(q => q.seat).join(); T.tap(2, 9); const c = T.who(); for (let i = 0; i < 5; i++) T.tap(2, 13); T.tap(2, 0); __step(10); const d = T.who(); T.tap(1, 8); const e = T.who(); T.tap(1, 8); return [a, b, v, c, d, e]; });
+    check('a third joins in play: asked over both views, then a view of his own; he leaves, and it goes; P2\'s bag is his', three[0].open === 'join-pick' && three[0].views === 2 && three[1].views === 3 && three[2] === '0,1,2' && three[3].open === 'pause' && three[3].owner === 'P3' && three[4].views === 2 && three[4].heroes.split(' ').length === 2 && three[5].open === 'inventory' && three[5].owner === 'P2', JSON.stringify(three));
+    const home = await P.run(() => { T.X.UI.closeAll(); __step(2); T.X.game.go('title'); __step(90); const a = [T.who(), T.Y.PTY.view, T.X.game.W]; T.X.UI.open('join'); __step(4); return [a, T.X.UI.hot.map(h => h.label).filter(Boolean).filter(l => /VIEW/.test(l)).join()]; });
+    check('the title ends it; the lobby keeps the choice', home[0][0].mode === 'title' && home[0][0].views === 0 && home[0][0].heroes === 'wanderer' && home[0][1] === 'same' && home[0][2] === 427 && home[1] === 'VIEW: SPLIT SCREEN', JSON.stringify(home));
+  }
+  clean(P, 'two pads' + how); await P.close();
 }
 
 /* ---------- 2. the lobby, as it looks ---------- */
@@ -203,7 +223,7 @@ async function playKeys(P, n, stop) {
 }
 async function halves() {
   console.log('halves: two players at one keyboard');
-  let P = await open('', { width: 1600, height: 900 }); await P.lobby(); await P.key('Digit2'); const j = await P.run(() => [T.who(), T.X.game.players.map(q => [q.label('interact', 'keyboard'), q.label('s0', 'keyboard'), q.label('skills', 'keyboard'), q.moveLabel('keyboard')])]);
+  const P = await open('', { width: 1600, height: 900 }); await P.lobby(); await P.key('Digit2'); const j = await P.run(() => [T.who(), T.X.game.players.map(q => [q.label('interact', 'keyboard'), q.label('s0', 'keyboard'), q.label('skills', 'keyboard'), q.moveLabel('keyboard')])]);
   check('2 seats P2 on the right half, each prompt his own key', j[0].players === 'P1:own P2:keyboard' && JSON.stringify(j[1]) === '[["E","F","X","WASD"],["Enter",".","O","↑↓←→"]]', JSON.stringify(j));
   const S = () => P.run(() => [T.X.CHAR.selected, [...T.Y.JOIN.picks.values()].map(p => p.id + (p.ready ? '!' : '')).join()]); const s0 = await S(); await P.key('ArrowRight'); const s1 = await S(); await P.key('KeyD'); const s2 = await S();
   await P.page.keyboard.down('KeyA'); await P.page.keyboard.down('ArrowLeft'); await P.step(2); await P.page.keyboard.up('KeyA'); await P.page.keyboard.up('ArrowLeft'); await P.step(2); const s3 = await S();
@@ -229,13 +249,16 @@ async function halves() {
   await P.key('Backspace'); for (let i = 0; i < 5; i++) await P.key('ArrowDown'); await P.key('Enter'); await P.step(10); const gone = await P.run(() => [T.who(), !!T.Y.PTY.half, T.X.game.input.map.skills.join()]);
   check('LEAVE THE PARTY: one player, one hero, the whole keyboard his', gone[0].players === 'P1:own' && gone[0].heroes === 'wanderer' && !gone[1] && /KeyK/.test(gone[2]) && gone[0].open === '', JSON.stringify(gone)); await P.shot('guest-left');
   const back = await hold('ArrowLeft'); check('the arrows move player 1 again', back === '1', back); clean(P, 'the halves'); await P.close();
-
-  console.log('halves: two players at one keyboard, from the title to the end of depth 1');
-  P = await open('', { seed: 5 }); const lob = await P.lobby(); await P.key('Digit2', 'Enter', 'Space'); await P.step(90); const z = await P.who(); check('the title, the lobby and START by the keys', lob && z.players === 'P1:own P2:keyboard' && z.mode === 'town', JSON.stringify([lob, z]));
+  await halvesPlay(false);
+}
+/** two players at one keyboard, from the title to the end of depth 1 by its halves' keys alone (split: as padsPlay's) */
+async function halvesPlay(split) {
+  const how = split ? ', split screen' : ''; console.log('halves: two players at one keyboard, from the title to the end of depth 1' + how);
+  const P = await open('', { seed: 5 }), lob = await P.lobby(); await P.key('Digit2', 'Enter', ...(split ? ['KeyW', 'Space', 'KeyS'] : []), 'Space'); await P.step(90); const z = await P.who(); check('the title, the lobby and START by the keys' + how, lob && z.players === 'P1:own P2:keyboard' && z.mode === 'town' && z.views === (split ? 2 : 0), JSON.stringify([lob, z]));
   const way = await down(P, async ([x, y]) => { const K = [x > .38 && 'KeyD', x < -.38 && 'KeyA', y > .38 && 'KeyS', y < -.38 && 'KeyW'].filter(Boolean); for (const k of K) await P.page.keyboard.down(k); await P.step(8); for (const k of K) await P.page.keyboard.up(k); }, () => P.key('KeyE'), () => P.key('KeyF')); const at = await P.who(); check('the waystone by player 1\'s E and F: depth 1', way && at.mode === 'level' && at.depth === 1, JSON.stringify([way, at]));
   await P.run(() => { T.falls = 0; T.X.BUS.on('heroDie', () => { T.falls++; }); T.H = T.ED.heroes.slice(); }); const n = await playKeys(P, PARTY_SECS * 60, 'T.ED.depth !== 1 || T.X.UI.isOpen("death")'); await P.step(60);
-  const end = await P.run(() => ({ depth: T.ED.depth, panel: T.X.UI.isOpen('death'), falls: T.falls, kills: T.H.map(h => h.kills), bots: T.H.filter(h => h.bot).length, both: T.ED.heroes.length === 2 }));
-  check(`two halves play depth 1 to its end (${Math.round(n / 60)} s of play, ${end.kills.join(' and ')} kills, ${end.falls} falls)`, end.depth === 2 && !end.panel && end.both && end.bots === 0 && end.kills.every(k => k > 0), JSON.stringify(end)); await P.shot('halves-depth-2'); clean(P, 'two halves'); await P.close();
+  const end = await P.run(() => ({ depth: T.ED.depth, panel: T.X.UI.isOpen('death'), falls: T.falls, kills: T.H.map(h => h.kills), bots: T.H.filter(h => h.bot).length, both: T.ED.heroes.length === 2, views: T.X.game.viewports.length }));
+  check(`two halves play depth 1 to its end${how} (${Math.round(n / 60)} s of play, ${end.kills.join(' and ')} kills, ${end.falls} falls)`, end.depth === 2 && !end.panel && end.both && end.bots === 0 && end.kills.every(k => k > 0) && end.views === (split ? 2 : 0), JSON.stringify(end)); await P.shot((split ? '../ed-split/' : '') + 'halves-depth-2'); clean(P, 'two halves' + how); await P.close();
 }
 
 /* ---------- 4. who comes and goes ---------- */
@@ -286,9 +309,9 @@ async function coming() {
   // a reload: the title, and the lobby knows them
   await P.page.close(); P = await open('', { ctx }); await P.lobby(); const re = await P.run(() => { T.pad(0); __step(2); T.tap(0, 9); __step(6); const w = T.who(); T.pad(0, null); __step(4); return [w, [T.X.loadHeroOrNew('wanderer').level], T.who()]; });
   check('reloaded, the lobby seats him again; his pad gone, so is he', /P2:gamepad0/.test(re[0].players) && re[1][0] === 20 && re[2].players === 'P1:own' && re[2].open === 'join', JSON.stringify(re));
-  // the rows Parts H-3 and I add to: a choice with a second option shows, player 1's keys turn it
-  const row = await P.run(() => { const C = T.Y.choices[1], n = () => T.X.UI.hot.map(h => h.label).filter(l => l && l !== 'x').slice(-4).join(' | '); __step(2); const a = n(); C.options.push(['split', 'Split']); __step(2); return [a, n()]; }); await P.key('ArrowUp', 'ArrowDown', 'Enter'); await P.shot('lobby-choice'); const turned = await P.run(() => { const v = T.Y.JOIN.chosen.view, l = T.X.UI.hot.map(h => h.label).filter(Boolean).join(' | '); T.Y.choices[1].options.pop(); T.Y.JOIN.chosen.view = 'same'; __step(2); return [v, l]; });
-  check('a row of choices shows once it has two, and Enter turns it', /HERO AFTER \| MODE: CO-OP \| START \| BACK/.test(row[0]) && /MODE: CO-OP \| VIEW: ONE SCREEN \| START \| BACK/.test(row[1]) && turned[0] === 'split' && /VIEW: SPLIT/.test(turned[1]), JSON.stringify([row, turned]));
+  // the rows of choices: MODE and VIEW, turned by player 1's keys
+  const rows = () => P.run(() => T.X.UI.hot.map(h => h.label).filter(l => l && l !== 'x').slice(-4).join(' | ')), r0 = await rows(); await P.key('ArrowUp', 'Enter'); const r1 = await rows(); await P.key('ArrowUp', 'Enter'); const r2 = await rows(); await P.shot('lobby-choice'); const ch = await P.run(() => { const C = T.Y.JOIN.chosen, c = C.mode + ' ' + C.view; C.mode = 'coop'; C.view = 'same'; __step(2); return c; });
+  check('MODE and VIEW are rows, and Enter turns each', r0 === 'MODE: CO-OP | VIEW: ONE SCREEN | START | BACK' && r1 === 'MODE: CO-OP | VIEW: SPLIT SCREEN | START | BACK' && r2 === 'MODE: VERSUS | VIEW: SPLIT SCREEN | START | BACK' && ch === 'versus split', JSON.stringify([r0, r1, r2, ch]));
   await P.key('Escape'); const es = await P.who(); check('Esc leaves the lobby, the door shut', es.open === '' && es.door === null && es.mode === 'title', JSON.stringify(es)); clean(P, 'a reload'); await P.close();
 
   // player 1 on a pad beside another: his pad lost, the other may close his pause
@@ -315,9 +338,9 @@ const played = r => r && !!r.over && r.bots === 0 && r.tally.reduce((a, q) => a 
 async function versus() {
   console.log('versus: two pads, from the title through a round to its end, and again');
   let P = await open('', { seed: 9 }); await P.run(() => { const a = T.X.newHero('wanderer'); a.level = 9; a.gold = 321; T.Y.saveHero(a, 'ed:save'); T.pad(0); __step(4); }); const kept = await saves(P);
-  const lob = await P.lobby(true); await P.run(() => { T.pad(1); __step(2); T.tap(1, 9, 0); T.tap(0, 12, 0); }); const m = await P.run(() => [T.Y.JOIN.chosen.mode, T.X.UI.hot.map(h => h.label).filter(l => l && l !== 'x').slice(-3).join(' | ')]); await P.shot('versus-lobby');
-  check('player 1\'s d-pad and ✕ turn the lobby\'s MODE to versus', lob && m[0] === 'versus' && m[1] === 'MODE: VERSUS | START | BACK', JSON.stringify([lob, m]));
-  await P.run(() => { T.tap(0, 13, 0); __step(90, () => T.ED.mode === 'proving' ? false : undefined); __step(80); }); const z = await P.who(), r0 = await round(P);
+  const lob = await P.lobby(true); await P.run(() => { T.pad(1); __step(2); T.tap(1, 9, 0); T.tap(0, 12, 12, 0); }); const m = await P.run(() => [T.Y.JOIN.chosen.mode, T.X.UI.hot.map(h => h.label).filter(l => l && l !== 'x').slice(-4).join(' | ')]); await P.shot('versus-lobby');
+  check('player 1\'s d-pad and ✕ turn the lobby\'s MODE to versus', lob && m[0] === 'versus' && m[1] === 'MODE: VERSUS | VIEW: ONE SCREEN | START | BACK', JSON.stringify([lob, m]));
+  await P.run(() => { T.tap(0, 13, 13, 0); __step(90, () => T.ED.mode === 'proving' ? false : undefined); __step(80); }); const z = await P.who(), r0 = await round(P);
   check('START: the Proving Grounds, two trial heroes of one level, three lives each', z.mode === 'proving' && z.heroes === 'wanderer codex' && z.players === 'P1:own P2:gamepad1' && r0.level.join() === '20,20' && r0.ready > 0 && r0.tally.every(q => q[1] === 3), JSON.stringify([z, r0]));
   const still = await P.run(() => { const p = T.at(); T.pad(0, [2], [1, 0]); T.pad(1, [2], [-1, 0]); __step(40); const a = T.moved(p, T.at()), n = T.ED.heroes.map(h => h.act && h.act.name); __step(300, () => T.Y.PTY.vs.ready > 0 ? undefined : false); __step(20); const b = T.moved(p, T.at()); T.pad(0); T.pad(1); return [a, n, b]; });
   check('nobody stirs before GO, both do after it', !still[0][0] && !still[0][1] && still[1].every(n => n === 'VS_ready') && still[2][0] && still[2][1], JSON.stringify(still));
@@ -329,10 +352,10 @@ async function versus() {
   await P.run(() => { T.tap(1, 0); __step(60); T.H = T.ED.heroes.slice(); T.tap(0, 0); __step(90, () => T.ED.heroes[0] !== T.H[0] ? false : undefined); __step(60); }); const r3 = await round(P); check('player 1\'s ✕ is the rematch: new heroes, three lives, the clock anew', r3.open === '' && r3.ready > 0 && !r3.over && r3.tally.every(q => q[1] === 3 && !q[2]) && r3.level.join() === '20,20', JSON.stringify(r3));
   await P.run(() => { __step(300, () => T.Y.PTY.vs.ready > 0 ? undefined : false); T.minds.clear(); }); const s4 = await play(), r4 = await round(P); check(`and again to its end (${s4} s, ${r4.over}; knock-outs ${r4.tally.map(q => q[2]).join(' and ')}, falls ${r4.tally.map(q => q[3]).join(' and ')})`, played(r4), JSON.stringify(r4));
   await P.run(() => { T.pad(0); T.pad(1); __step(180); T.tap(0, 15, 0); __step(120); }); const home = await P.run(() => [T.who(), T.ED.titleHero.level, T.ED.titleHero.gold, T.Y.PTY.vs, T.Y.PTY.mode]); check('BACK TO THE TITLE: one player, his own hero, no save touched', home[0].mode === 'title' && home[0].players === 'P1:own' && home[0].heroes === '' && home[0].door === null && home[1] === 9 && home[2] === 321 && home[3] === null && home[4] === null && await saves(P) === kept, JSON.stringify(home));
-  const co = await P.run(() => { T.tap(0, 0); __step(4); return T.X.UI.isOpen('join') && T.Y.JOIN.chosen.mode === 'versus'; }); await P.run(() => { T.pad(1); __step(2); T.tap(1, 9, 0); T.tap(0, 12, 0, 13, 0); __step(120); }); const t = await P.run(() => [T.who(), T.Y.PTY.mode, T.ED.hero.level]); check('PLAY TOGETHER again: the lobby remembers versus, and back in co-op the party is in Emberhold with its own heroes', co && t[0].mode === 'town' && t[0].heroes === 'wanderer codex' && t[1] === 'coop' && t[2] === 9, JSON.stringify([co, t])); clean(P, 'two pads'); await P.close();
+  const co = await P.run(() => { T.tap(0, 0); __step(4); return T.X.UI.isOpen('join') && T.Y.JOIN.chosen.mode === 'versus'; }); await P.run(() => { T.pad(1); __step(2); T.tap(1, 9, 0); T.tap(0, 12, 12, 0, 13, 13, 0); __step(120); }); const t = await P.run(() => [T.who(), T.Y.PTY.mode, T.ED.hero.level]); check('PLAY TOGETHER again: the lobby remembers versus, and back in co-op the party is in Emberhold with its own heroes', co && t[0].mode === 'town' && t[0].heroes === 'wanderer codex' && t[1] === 'coop' && t[2] === 9, JSON.stringify([co, t])); clean(P, 'two pads'); await P.close();
 
   console.log('versus: the keyboard\'s two halves, through a round and again');
-  P = await open('', { seed: 12 }); await P.lobby(); await P.key('Digit2', 'Enter', 'KeyW', 'KeyF'); const hm = await P.run(() => T.Y.JOIN.chosen.mode); await P.key('KeyS', 'Space'); await P.run(() => { __step(120, () => T.ED.mode === 'proving' ? false : undefined); __step(300, () => T.Y.PTY.vs.ready > 0 ? undefined : false); }); const h0 = await P.who(); check('the lobby\'s MODE and START by the left half\'s W, F, S and Space', hm === 'versus' && h0.mode === 'proving' && h0.players === 'P1:own P2:keyboard' && h0.heroes === 'wanderer codex', JSON.stringify([hm, h0]));
+  P = await open('', { seed: 12 }); await P.lobby(); await P.key('Digit2', 'Enter', 'KeyW', 'KeyW', 'KeyF'); const hm = await P.run(() => T.Y.JOIN.chosen.mode); await P.key('KeyS', 'KeyS', 'Space'); await P.run(() => { __step(120, () => T.ED.mode === 'proving' ? false : undefined); __step(300, () => T.Y.PTY.vs.ready > 0 ? undefined : false); }); const h0 = await P.who(); check('the lobby\'s MODE and START by the left half\'s W, F, S and Space', hm === 'versus' && h0.mode === 'proving' && h0.players === 'P1:own P2:keyboard' && h0.heroes === 'wanderer codex', JSON.stringify([hm, h0]));
   for (const again of [false, true]) {
     const n = await playKeys(P, VS_SECS * 60, '!!T.Y.PTY.vs.over'), e = await round(P); check(`two halves play ${again ? 'it again' : 'a round'} to its end (${Math.round(n / 60)} s, ${e.over}; knock-outs ${e.tally.map(q => q[2]).join(' and ')}, falls ${e.tally.map(q => q[3]).join(' and ')})`, played(e), JSON.stringify(e)); await P.step(180); if (!again) await P.shot('versus-halves-result');
     if (!again) { await P.key('Space'); await P.run(() => { __step(120, () => !T.Y.PTY.vs.over ? false : undefined); __step(400, () => T.Y.PTY.vs.ready > 0 ? undefined : false); T.minds.clear(); }); } else { await P.key('KeyD', 'Space'); await P.step(120); }
@@ -340,7 +363,7 @@ async function versus() {
   const hz = await P.who(); check('D and Space: home', hz.mode === 'title' && hz.players === 'P1:own' && hz.heroes === '', JSON.stringify(hz)); clean(P, 'two halves'); await P.close();
 
   console.log('versus: who comes, goes and waits');
-  P = await open('', { width: 1600, height: 900, seed: 3 }); await P.lobby(); await P.run(() => { T.pad(0); __step(2); T.tap(0, 9, 0); T.pad(1); __step(2); T.tap(1, 9, 0); }); await P.key('ArrowUp', 'Enter', 'ArrowDown', 'Enter'); await P.run(() => { __step(120, () => T.ED.mode === 'proving' ? false : undefined); __step(400, () => T.Y.PTY.vs.ready > 0 ? undefined : false); }); const w0 = await P.who(); check('the keyboard and two pads', w0.mode === 'proving' && w0.heroes === 'wanderer codex dan', JSON.stringify(w0));
+  P = await open('', { width: 1600, height: 900, seed: 3 }); await P.lobby(); await P.run(() => { T.pad(0); __step(2); T.tap(0, 9, 0); T.pad(1); __step(2); T.tap(1, 9, 0); }); await P.key('ArrowUp', 'ArrowUp', 'Enter', 'ArrowDown', 'ArrowDown', 'Enter'); await P.run(() => { __step(120, () => T.ED.mode === 'proving' ? false : undefined); __step(400, () => T.Y.PTY.vs.ready > 0 ? undefined : false); }); const w0 = await P.who(); check('the keyboard and two pads', w0.mode === 'proving' && w0.heroes === 'wanderer codex dan', JSON.stringify(w0));
   const tk = await P.run(() => { T.X.PROVE.next = 1e9; __step(220, () => T.Y.JOIN.told.size ? false : undefined); __step(30); return [T.Y.JOIN.told.size, T.Y.JOIN.tell.length]; }); await P.shot('versus-keys-told'); check('two with the same buttons are told them once, together', tk[0] === 1 && tk[1] === 0, JSON.stringify(tk));
   const px = await P.run(() => { T.X.PROVE.next = 1e9; T.calm(); const t0 = T.Y.PTY.vs.t; T.tap(1, 9); const a = T.who(); __step(60); const b = T.Y.PTY.vs.t; T.tap(1, 1); __step(20); return [a, b - t0, T.Y.PTY.vs.t - b, T.who().open]; }); check('a player\'s pause is his, and the round waits', px[0].open === 'pause' && px[0].owner === 'P3' && px[1] < .2 && px[2] > .2 && px[3] === '', JSON.stringify(px));
   await P.page.keyboard.down('KeyT'); await P.step(10); await P.page.keyboard.up('KeyT'); await P.step(90); const pt = await P.who(); check('T, the way home, goes nowhere', pt.mode === 'proving', JSON.stringify(pt));
@@ -349,18 +372,39 @@ async function versus() {
   const lv = await P.run(() => { const go = i => { T.tap(i, 9); const n = T.X.UI.hot.map(h => h.label).filter(Boolean).filter(l => l !== 'x').findIndex(l => /LEAVE/.test(l)); for (let k = 0; k < n; k++) T.tap(i, 13); T.tap(i, 0); __step(8); }; go(2); const a = [T.who(), !!T.Y.PTY.vs.over, T.Y.PTY.vs.seats.length]; go(1); return [...a, T.who(), T.Y.PTY.vs.over && T.Y.PTY.vs.over.won === T.ED.hero]; }); await P.step(180); await P.shot('versus-left'); const la = await P.run(() => [T.who().open, T.X.UI.hot.map(h => h.label).filter(l => l && l !== 'x').slice(-2)]);
   check('one leaves and the round goes on; the last who stays has won', lv[0].heroes === 'wanderer dan' && !lv[1] && lv[2] === 2 && lv[3].heroes === 'wanderer' && lv[4] && la[0] === 'versus', JSON.stringify([lv, la])); await P.key('Enter'); await P.step(60); const nr = await P.who(); await P.key('ArrowRight', 'Enter'); await P.step(120); const nt = await P.who(); check('alone there is no rematch, only home', nr.open === 'versus' && nt.mode === 'title' && nt.heroes === '', JSON.stringify([nr, nt])); clean(P, 'who comes and goes'); await P.close();
 
-  // what it looks like: the lobby, the 3-2-1, GO, a fight, a knock-out, the result, for two and for four
+  await vsLooks(false);
+}
+/** versus split, by two pads: MODE and VIEW turned in the lobby, a round to its end, its result once over both views, a rematch split
+ *  as it was, home on one screen */
+async function versusSplit() {
+  console.log('versus: two pads, split screen, from the title through a round to its end');
+  const P = await open('', { width: 1600, height: 900, seed: 9 }); await P.run(() => { T.pad(0); __step(4); }); const lob = await P.lobby(true);
+  await P.run(() => { T.pad(1); __step(2); T.tap(1, 9, 0); T.tap(0, 12, 0, 12, 0); }); const m = await P.run(() => T.X.UI.hot.map(h => h.label).filter(l => l && l !== 'x').slice(-4).join(' | '));
+  await P.run(() => { T.tap(0, 13, 13, 0); __step(90, () => T.ED.mode === 'proving' ? false : undefined); __step(60); }); const z = await P.who(), r0 = await round(P), m0 = await P.run(() => T.middle());
+  check('MODE: VERSUS and VIEW: SPLIT SCREEN by player 1\'s pad: the Proving Grounds, a view each, his hero in its middle before GO', lob && m === 'MODE: VERSUS | VIEW: SPLIT SCREEN | START | BACK' && z.mode === 'proving' && z.views === 2 && z.players === 'P1:own P2:gamepad1' && r0.ready > 0 && m0.length === 2 && m0.every(Boolean), JSON.stringify([lob, m, z, r0, m0]));
+  const far = await P.run(() => { __step(300, () => T.Y.PTY.vs.ready > 0 ? undefined : false); T.calm(); T.X.PROVE.next = 1e9; const L = T.ED.L, p = T.ED.heroes.map(h => [h.x, h.y]); T.put(0, 5 * 16, L.h * 8); T.put(1, (L.w - 5) * 16, L.h * 8); __step(200); const a = T.middle(), d = Math.hypot(T.ED.heroes[0].x - T.ED.heroes[1].x, T.ED.heroes[0].y - T.ED.heroes[1].y); p.forEach((q, k) => T.put(k, ...q)); T.X.PROVE.next = 2; __step(60); return [a, d]; });
+  check('the rivals go their own ways: no leash, each still in his view', far[0].length === 2 && far[0].every(Boolean) && far[1] > 300, JSON.stringify(far));
+  const s1 = await P.run(secs => Math.round(T.play({ 0: 0, 1: 1 }, secs * 60, () => !!T.Y.PTY.vs.over) / 60), VS_SECS), r1 = await round(P), v1 = (await P.who()).views; check(`two pads play a round to its end, split screen (${s1} s, ${r1.over}; knock-outs ${r1.tally.map(q => q[2]).join(' and ')}, falls ${r1.tally.map(q => q[3]).join(' and ')})`, played(r1) && v1 === 2, JSON.stringify([r1, v1]));
+  await P.run(() => { T.pad(0); T.pad(1); __step(180); }); const r2 = await round(P), once = await P.run(() => T.X.UI.hot.filter(h => h.label === 'REMATCH').length); await P.shot('../ed-split/versus-pads-result'); check('the result opens once, over both views', r2.open === 'versus' && once === 1, JSON.stringify([r2, once]));
+  await P.run(() => { T.H = T.ED.heroes.slice(); T.tap(0, 0); __step(90, () => T.ED.heroes[0] !== T.H[0] ? false : undefined); __step(60); }); const r3 = await round(P), m3 = await P.run(() => T.middle()); check('the rematch: new heroes, split as before, each in the middle of his view at once', r3.open === '' && r3.ready > 0 && !r3.over && r3.tally.every(q => q[1] === 3) && m3.length === 2 && m3.every(Boolean), JSON.stringify([r3, m3]));
+  const one = await P.run(() => { __step(300, () => T.Y.PTY.vs.ready > 0 ? undefined : false); T.tap(1, 9); const n = T.X.UI.hot.map(h => h.label).filter(Boolean).filter(l => l !== 'x').findIndex(l => /LEAVE/.test(l)); for (let k = 0; k < n; k++) T.tap(1, 13); T.tap(1, 0); __step(30); return [T.who(), !!T.Y.PTY.vs.over]; }); check('P2 leaves: he who stays has won, on the whole screen', one[0].views === 0 && one[0].heroes === 'wanderer' && one[1], JSON.stringify(one));
+  const home = await P.run(() => { __step(180); T.tap(0, 15, 0); __step(120); return [T.who(), T.Y.PTY.view, T.Y.PTY.vs]; }); check('home: the title, one screen', home[0].mode === 'title' && home[0].views === 0 && home[1] === 'same' && home[2] === null, JSON.stringify(home)); clean(P, 'versus, split screen'); await P.close();
+}
+/** what versus looks like: the lobby, the 3-2-1, GO, a fight, a knock-out, the result, for two and for four; split, for two,
+ *  three and four views */
+async function vsLooks(split) {
+  const ns = split ? [2, 3, 4] : [2, 4], pic = (P, n) => P.shot((split ? '../ed-split/' : '') + n); let P;
   for (const [name, o] of [['laptop', { width: 1280, height: 720 }], ['tv', { width: 1920, height: 1080 }], ['phone-upright', { width: 390, height: 844, phone: true }], ['phone-side', { width: 844, height: 390, phone: true }]]) {
-    P = await open('', Object.assign({ seed: 5 }, o)); await P.run(() => { T.X.UI.open('join'); __step(4); for (const i of [0, 1, 2]) { T.pad(i); __step(2); T.tap(i, 9, 0); } T.Y.JOIN.chosen.mode = 'versus'; __step(6); }); await P.shot(`versus-${name}-lobby`); const fits = [];
-    for (const n of [2, 4]) {
-      await P.run(n => { T.X.UI.closeAll(); __step(2); T.Y.versus.start(['wanderer', 'codex', 'dan', 'codex'].slice(0, n).map(id => ({ id }))); __step(120, () => T.ED.mode === 'proving' && T.Y.PTY.vs.ready < 3 ? false : undefined); for (let k = 1; k < n; k++) T.hand(k); __step(70); }, n); await P.shot(`versus-${name}-${n}-ready`);
-      await P.run(() => { __step(400, () => T.Y.PTY.vs.ready <= 0 ? false : undefined); __step(12); }); await P.shot(`versus-${name}-${n}-go`);
-      await P.run(() => { for (const h of T.ED.heroes) { h.bot = T.Y.mind(h); h.bot.think = 1e9; } __step(60 * 7); }); await P.shot(`versus-${name}-${n}-fight`);
-      const ko = await P.run(() => { let d = null; const f = e => { d = e.h; }; T.X.BUS.on('heroDie', f, 'global'); for (const h of T.ED.heroes) h.hp = Math.min(h.hp, h.maxHp * .25); __step(60 * 40, () => d ? false : undefined); T.X.BUS.off('heroDie', f); __step(14); return d && d.vs.falls; }); await P.shot(`versus-${name}-${n}-ko`);
-      const end = await P.run(() => { const R = T.Y.PTY.vs, g = T.X.game; for (const h of T.ED.heroes) h.vs.lives = Math.min(h.vs.lives, 1); __step(60 * 200, i => { if (R.over) return false; if (i % 60 === 0) for (const h of T.ED.heroes) if (h.alive) h.hp = Math.min(h.hp, h.maxHp * .5); }); __step(180); const D = T.X.UI.panels.versus, w = D.w(g.W, g.H), h = D.h(g.W, g.H), L = T.X.UI.hot.filter(q => ['REMATCH', 'BACK TO THE TITLE'].includes(q.label)), y0 = (g.H - h) / 2; return { open: T.who().open, W: g.W, H: g.H, w, h, L: L.length, in: L.every(q => q.x >= 0 && q.y >= y0 - 80 && q.x + q.w <= g.W && q.y + q.h <= g.H), finger: Math.min(...L.map(q => q.h)) * g.screen.S / g.screen.dpr, table: R.over && R.over.rank.length }; }); await P.shot(`versus-${name}-${n}-result`);
-      fits.push(ko === 1 && end.open === 'versus' && end.table === n && end.L === 2 && end.in && end.w <= end.W && end.h <= end.H - 8 + 8 && (!o.phone || end.finger >= 43.9) ? '' : JSON.stringify([ko, end]));
+    P = await open('', Object.assign({ seed: 5 }, o)); await P.run(split => { T.X.UI.open('join'); __step(4); for (const i of [0, 1, 2]) { T.pad(i); __step(2); T.tap(i, 9, 0); } T.Y.JOIN.chosen.mode = 'versus'; T.Y.JOIN.chosen.view = split ? 'split' : 'same'; __step(6); }, split); await pic(P, `versus-${name}-lobby`); const fits = [];
+    for (const n of ns) {
+      const at = await P.run(([n, split]) => { T.X.UI.closeAll(); __step(2); T.Y.PTY.view = split ? 'split' : 'same'; T.Y.versus.start(['wanderer', 'codex', 'dan', 'codex'].slice(0, n).map(id => ({ id }))); __step(120, () => T.ED.mode === 'proving' && T.Y.PTY.vs.ready < 3 ? false : undefined); for (let k = 1; k < n; k++) T.hand(k); __step(70); return T.middle(); }, [n, split]); await pic(P, `versus-${name}-${n}-ready`);
+      await P.run(() => { __step(400, () => T.Y.PTY.vs.ready <= 0 ? false : undefined); __step(12); }); await pic(P, `versus-${name}-${n}-go`);
+      await P.run(() => { for (const h of T.ED.heroes) { h.bot = T.Y.mind(h); h.bot.think = 1e9; } __step(60 * 7); }); await pic(P, `versus-${name}-${n}-fight`);
+      const ko = await P.run(() => { let d = null; const f = e => { d = e.h; }; T.X.BUS.on('heroDie', f, 'global'); for (const h of T.ED.heroes) h.hp = Math.min(h.hp, h.maxHp * .25); __step(60 * 40, () => d ? false : undefined); T.X.BUS.off('heroDie', f); __step(14); return d && d.vs.falls; }); await pic(P, `versus-${name}-${n}-ko`);
+      const end = await P.run(() => { const R = T.Y.PTY.vs, g = T.X.game; for (const h of T.ED.heroes) h.vs.lives = Math.min(h.vs.lives, 1); __step(60 * 200, i => { if (R.over) return false; if (i % 60 === 0) for (const h of T.ED.heroes) if (h.alive) h.hp = Math.min(h.hp, h.maxHp * .5); }); __step(180); const D = T.X.UI.panels.versus, w = D.w(g.W, g.H), h = D.h(g.W, g.H), L = T.X.UI.hot.filter(q => ['REMATCH', 'BACK TO THE TITLE'].includes(q.label)), y0 = (g.H - h) / 2; return { open: T.who().open, W: g.W, H: g.H, w, h, L: L.length, in: L.every(q => q.x >= 0 && q.y >= y0 - 80 && q.x + q.w <= g.W && q.y + q.h <= g.H), finger: Math.min(...L.map(q => q.h)) * g.screen.S / g.screen.dpr, table: R.over && R.over.rank.length }; }); await pic(P, `versus-${name}-${n}-result`);
+      fits.push((split ? at.length === n && at.every(Boolean) : !at.length) && ko === 1 && end.open === 'versus' && end.table === n && end.L === 2 && end.in && end.w <= end.W && end.h <= end.H - 8 + 8 && (!o.phone || end.finger >= 43.9) ? '' : JSON.stringify([at, ko, end]));
     }
-    check(`${name}: two and four fight, one falls, and the result fits${o.phone ? ', its choices a finger tall' : ''}`, fits.every(f => !f), fits.join(' ')); clean(P, name + ', versus'); await P.close();
+    check(`${name}: ${split ? 'two, three and four, a view each with his hero in its middle,' : 'two and four'} fight, one falls, and the result fits${o.phone ? ', its choices a finger tall' : ''}`, fits.every(f => !f), fits.join(' ')); clean(P, name + ', versus'); await P.close();
   }
 }
 
@@ -442,12 +486,106 @@ async function screen() {
   await P.shot('boss-3'); check('a boss with three', b[0] > 0 && b[2] > 0, JSON.stringify(b)); clean(P, 'the boss'); await P.close();
 }
 
+/* ---------- 6. the split screen ---------- */
+/** the canvas's own pixels at points of the game's picture: [r, g, b] each */
+const pixels = (P, pts) => P.page.evaluate(pts => { const c = document.getElementById('screen'), sc = __ed.game.screen, g = document.createElement('canvas'); g.width = c.width; g.height = c.height; const q = g.getContext('2d', { willReadFrequently: true }); q.drawImage(c, 0, 0); return pts.map(([x, y]) => { const d = q.getImageData(Math.round(sc.OX + (x + .5) * sc.S), Math.round(sc.OY + (y + .5) * sc.S), 1, 1).data; return [d[0], d[1], d[2]]; }); }, pts);
+const SPLIT = [['1600x900', { width: 1600, height: 900 }, ['columns', 'grid', 'grid']], ['1280x720', { width: 1280, height: 720 }, ['columns', 'grid', 'grid']], ['1000x1000', { width: 1000, height: 1000 }, ['columns', 'grid', 'grid']], ['700x1100', { width: 700, height: 1100 }, ['rows', 'grid', 'grid']],
+  ['2560x900', { width: 2560, height: 900 }, ['columns', 'columns', 'columns']], ['tv', { width: 1920, height: 1080 }, ['columns', 'grid', 'grid']], ['phone-side', { width: 844, height: 390, phone: true }, ['columns', 'grid', 'grid']], ['phone-upright', { width: 390, height: 844, phone: true }, ['rows', 'grid', 'grid']]];
+async function split() {
+  console.log('split: two, three and four views, what each draws');
+  const red = c => c[0] > 90 && c[0] > c[1] * 2 && c[0] > c[2] * 2, hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), like = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 90;
+  for (const [name, o, want] of SPLIT) for (const n of [2, 3, 4]) {
+    const P = await open('depth-2', o);
+    const r = await P.run(n => {
+      T.seats(n); T.Y.split(true); T.X.descend(2); __step(240); T.calm(); const [x, y] = T.open(), g = T.X.game; for (let k = 0; k < n; k++) T.put(k, x + [0, -90, 90, 0][k], y + [0, 40, -40, 110][k]); for (let i = 0; i < 12; i++) __step(8);
+      const F = T.X.UI.frame, V = T.Y.views(); return { W: g.W, H: g.H, css: g.screen.S / g.screen.dpr, n: g.viewports.length, lay: T.Y.SPL.layout, V, F: { l: F.l, r: F.r, t: F.t, b: F.b }, at: V.map((v, i) => { const h = T.ED.heroes[v.seat], q = T.Y.inView(i, h.x, h.y, 12); return [Math.round(q[0]), Math.round(q[1])]; }), plates: T.Y.plates(), gpu: g.r.gpu, rand: T.Y.SPL.rand, touch: !!document.querySelector('.ed-touch') };
+    }, n);
+    await P.shot(`../ed-split/views-${name}-${n}`);
+    const seats = r.V.map(v => v.seat), order = [...seats].sort().join() === [...Array(n).keys()].join() && (r.touch ? seats[n - 1] === 0 : seats[0] === 0);
+    check(`${name}, ${n} views: ${r.lay}, a hero each (${r.V.map(v => v.w + 'x' + v.h).join(' ')} game pixels, ${r.css} CSS pixels each)`, r.n === n && r.lay === want[n - 2] && order && !r.gpu && r.rand === null && r.css >= Math.min(2, o.phone ? 1 : 2), JSON.stringify([r.n, r.lay, seats, r.gpu, r.rand, r.css]));
+    const inset = v => [v.x ? 0 : r.F.l, v.y ? 0 : r.F.t, v.x + v.w >= r.W ? r.F.r : 0, v.y + v.h >= r.H ? r.F.b : 0];
+    check(`${name}, ${n} views: each hero in the middle of what his shows clear`, r.V.every((v, i) => { const [l, t, R, b] = inset(v), [x, y] = r.at[i]; return x > l + (v.w - l - R) * .2 && x < v.w - R - (v.w - l - R) * .2 && y > t + (v.h - t - b) * .2 && y < v.h - b - (v.h - t - b) * .2; }), JSON.stringify([r.at, r.V]));
+    // a whole HUD's life orb, or a small view's plate, each at the foot of its own view; nothing of any view on the line between
+    // two (a notice, which is everyone's, may cross it)
+    const foot = r.V.map(v => { const [l, , , b] = inset(v); return v.hud ? [v.x + l + 22, v.y + v.h - b - 8] : null; }).filter(Boolean), line = [];
+    for (const v of r.V) { if (v.x) for (let y = 0; y < v.h; y += 5) line.push([v.x - 1, v.y + y]); if (v.y) for (let x = 0; x < v.w; x += 5) line.push([v.x + x, v.y - 1]); }
+    const spare = n === 3 && r.lay === 'grid', px = await pixels(P, [...foot, ...r.plates.map(p => [p.x, p.y + 4]), ...line]), orbs = px.slice(0, foot.length), stripes = px.slice(foot.length, foot.length + r.plates.length), gap = px.slice(foot.length + r.plates.length);
+    check(`${name}, ${n} views: ${foot.length} whole HUD${foot.length === 1 ? '' : 's'} and ${r.plates.length} plates in place, no view over the line between two`, orbs.every(red) && r.plates.length === n - foot.length + (spare ? 3 : 0) && stripes.every((c, i) => like(c, hex(r.plates[i].color))) && gap.length > 0 && gap.filter(c => c[0] + c[1] + c[2] >= 60).length < gap.length * .04, JSON.stringify([orbs, stripes, r.plates, gap.filter(c => c[0] + c[1] + c[2] >= 60).length + ' of ' + gap.length]));
+    if (n === 2 && !o.phone) check(`${name}: both have a whole HUD`, r.V.every(v => v.hud), JSON.stringify(r.V));
+    if (spare) { const a = r.V[1], b = r.V[2], pts = []; for (let y = 4; y < b.h; y += 6) for (let x = Math.min(116, a.w >> 1); x < a.w - 2; x += 6) pts.push([a.x + x, b.y + y]); const m = (await pixels(P, pts)).filter(c => like(c, hex('#3e3458'))).length; check(`${name}: the spare corner has the map (${m} points of floor)`, m > 8); }
+    clean(P, `${name}, ${n} views`); await P.close();
+  }
+
+  console.log('split: by hand, at 1600 x 900');
+  let P = await open('depth-2', { width: 1600, height: 900 }); const at = (x, y) => P.run(([x, y]) => { const sc = T.X.game.screen, rc = sc.canvas.getBoundingClientRect(); return [rc.left + (x * sc.S + sc.OX) / sc.dpr, rc.top + (y * sc.S + sc.OY) / sc.dpr]; }, [x, y]);
+  await P.run(() => { T.X.OPT.pixels = 0; T.seats(2); T.Y.split(true); T.X.descend(2); __step(240); T.calm(); const [x, y] = T.open(); T.put(0, x, y); T.put(1, x + 300, y + 200); T.hand(1); __step(60); });
+  // the mouse is player 1's: it aims through his own view's camera, over another's too, and presses nothing there
+  const aim = async (x, y) => { await P.page.mouse.move(...await at(x, y)); return P.run(() => { __step(6); const h = T.ED.hero, v = T.X.game.viewports[0], m = T.Y.mouse(), q = T.X.game.view.p(m[0], m[1], 0); return { over: [Math.round(q[0] - v.cam.x + v.x), Math.round(q[1] - v.cam.y + v.y)], aim: Math.abs(Math.atan2(Math.sin(h.aim - Math.atan2(m[1] - h.y, m[0] - h.x)), Math.cos(h.aim - Math.atan2(m[1] - h.y, m[0] - h.x)))) }; }); };
+  const own = await aim(60, 90), far = await aim(430, 200); check('player 1 aims at what his mouse points to in his view, and on past its edge over P2\'s', Math.abs(own.over[0] - 60) < 4 && Math.abs(own.over[1] - 90) < 4 && own.aim < .05 && Math.abs(far.over[0] - 430) < 4 && Math.abs(far.over[1] - 200) < 4 && far.aim < .05, JSON.stringify([own, far]));
+  const tips = await P.run(() => { const V = T.Y.views()[1], H = T.X.UI.hot.filter(q => q.x >= V.x); return [H.length, H.filter(q => q.click || q.drag || q.rclick).length, T.X.UI.hot.filter(q => q.x + q.w <= V.x && q.click).length, T.X.UI.hot.every(q => q.x + q.w <= V.x || q.x >= V.x)]; });
+  check('over P2\'s view his mouse reads (tooltips) and presses nothing; every target ends at its own view\'s edge', tips[0] > 6 && tips[1] === 0 && tips[2] >= 6 && tips[3], JSON.stringify(tips));
+  const lab = await P.run(() => { const h = T.ED.hero, g = T.ED.heroes[1], d = (x, y, n) => ({ kind: 'item', item: Object.assign(T.X.makeItem({ slot: 'helm', ilvl: 3, rarity: 2, R: T.X.RNG(n) })), x, y, z: 0, vx: 0, vy: 0, vz: 0, t: 1, rest: true, bounces: 0, noAuto: true }); T.ED.drops.push(d(h.x + 26, h.y, 'a'), d(g.x + 26, g.y, 'b')); __step(4); const D = T.ED.drops.slice(-2).map(q => q.lab); T.lab = T.X.UI.hot.filter(q => D.some(l => l && Math.abs(q.x - l[0]) < 3 && Math.abs(q.y - l[1]) < 3)).map(q => [q.x, q.y, q.w, !!q.click]); return [D, T.lab, T.X.UI.hot.filter(q => q.click && q.x < 260 && q.h < 13 && q.y > 60 && q.y < 250).map(q => [q.x, q.y, q.w, q.h])]; });
+  const mine = lab[2][0]; if (mine) await P.page.mouse.move(...await at(mine[0] + mine[2] / 2, mine[1] + 4)); const hover = await P.run(() => { __step(3); return [!!T.X.UI.hotItem || T.X.UI.hot.length > 0, T.ED.hero.bag.length]; }); await P.shot('../ed-split/loot-tip'); if (mine) { await P.page.mouse.down(); await P.step(3); await P.page.mouse.up(); await P.step(3); } const got = await P.run(() => T.ED.hero.bag.length);
+  check('a click on loot in his own view picks it up', !!mine && got === hover[1] + 1, JSON.stringify([lab, hover, got]));
+  // shakes and flashes are the view's they happen near
+  const quake = await P.run(() => { T.calm(); __step(120); const g = T.X.game, S = T.Y.SPL, h = T.ED.heroes; S.at = h[1]; g.shake(6); g.flash('#ffffff', .2, 1); const a = [S.quake[0], S.quake[1], !!S.flash[0], !!S.flash[1]]; S.at = null; __step(60); S.at = null; g.shake(6); const b = [S.quake[0], S.quake[1]]; __step(90); return [a, b, g.shaking]; });
+  check('what happens by P2 shakes and lights his view alone, what is the level\'s both', quake[0][0] < .05 && quake[0][1] > 3 && !quake[0][2] && quake[0][3] && quake[1][0] > 3 && quake[1][1] > 3 && quake[2] < .05, JSON.stringify(quake));
+  // once over both: a panel, its pause; the talk; each view's own map key
+  const bag = await P.run(() => { T.X.UI.open('inventory'); __step(4); return T.X.UI.hot.filter(q => q.label === 'x').length; }); await P.shot('../ed-split/bag'); check('a panel is drawn once, over both views', bag === 1, String(bag)); await P.run(() => { T.X.UI.closeAll(); __step(2); });
+  await P.run(() => { const I = T.ED.heroes[1].input; I._d.map = true; __step(4); }); await P.shot('../ed-split/map-held'); const held = await pixels(P, [[40, 60], [320, 60]]); await P.run(() => { T.ED.heroes[1].input._d.map = false; __step(2); }); check('P2\'s map key opens his own large map', held[1][0] + held[1][1] + held[1][2] < held[0][0] + held[0][1] + held[0][2] || held[1][2] < 70, JSON.stringify(held));
+  // the window resized and turned; a seat more, a seat less; the last one alone; split again
+  await P.page.setViewportSize({ width: 720, height: 1100 }); await P.page.waitForTimeout(300); const turned = await P.run(() => { __step(10); return [T.Y.SPL.layout, T.X.game.W, T.X.game.H, T.Y.views().map(v => [v.x, v.y, v.w, v.h])]; }); await P.shot('../ed-split/turned'); await P.page.setViewportSize({ width: 1600, height: 900 }); await P.page.waitForTimeout(300);
+  const again = await P.run(() => { __step(10); const a = [T.Y.SPL.layout, T.X.game.W, T.X.game.H]; T.Y.add({ character: 'dan' }); __step(10); const b = [T.Y.SPL.layout, T.X.game.viewports.length, T.X.game.zoom]; T.Y.remove(2); T.Y.remove(1); __step(10); const c = [T.X.game.viewports.length, T.X.game.W, T.X.game.H, T.X.game.zoom, T.Y.huds(), T.Y.stats.branches]; __step(60); return [a, b, c, T.Y.stats.branches]; }); await P.shot('../ed-split/last-alone');
+  check('a window turned upright stacks the views and back; a third comes, they go, and the last has the whole screen as it was', turned[0] === 'rows' && turned[3][1][1] > 0 && again[0][0] === 'columns' && again[1].join() === 'grid,3,1' && again[2][0] === 0 && again[2][1] === 400 && again[2][2] === 225 && again[2][3] === 1.25 && again[2][4] === 1 && again[2][5] === again[3], JSON.stringify([turned, again]));
+  clean(P, 'by hand'); await P.close();
+
+  // the portal home and back, a house of the Lantern Quarter, the waystone, a fall and a raise seen from both views
+  P = await open('depth-2', { width: 1600, height: 900 }); const trip = await P.run(() => {
+    const g = T.X.game, out = [], see = t => out.push([t, T.ED.mode, g.viewports.length, T.Y.views().every((v, i) => { const h = T.ED.heroes[v.seat], q = T.Y.inView(i, h.x, h.y, 12); return q[0] > 10 && q[0] < v.w - 10 && q[1] > 10 && q[1] < v.h - 5; })]), go = (m, n = 240) => { __step(n, () => T.ED.mode === m && g.sceneName === m ? false : undefined); __step(130); };
+    T.seats(2); T.Y.split(true); T.X.descend(2); __step(240); T.calm(); T.hand(1); const [x, y] = T.open(); T.put(0, x, y); T.put(1, x + 10, y); __step(2); const I = T.ED.heroes[1].input; I.press('portal'); __step(1); I.clear(); __step(90); const p = T.ED.L.portal, t0 = p && p.t; __step(30); out.push(['portal opens', t0 > 0, +(p.t - t0).toFixed(2)]); see('depth'); T.put(1, p.x, p.y); go('town'); see('home');
+    T.X.goTown({ inside: 'museum' }); __step(60); go('town'); T.house = T.ED.L.inside || T.ED.L.where; see('a house'); return out; }); await P.shot('../ed-split/house');
+  const trip2 = await P.run(() => { const g = T.X.game, L = T.ED.L; T.X.goTown({ arrive: 'waystone' }); __step(60); __step(200); const q = T.ED.L.portal, at = q && [q.x, q.y]; if (at) { T.put(1, at[0], at[1]); __step(200, () => T.ED.mode === 'level' ? false : undefined); __step(60); } const a = [T.house, !!L, T.ED.mode, T.ED.depth, g.viewports.length]; const e = T.ED.L.exit; e.open = true; T.clear(); T.ED.boss = null; T.put(0, e.x, e.y); T.put(1, e.x + 4, e.y); __step(300, () => T.ED.depth === 3 ? false : undefined); __step(60); return [a, T.ED.depth, g.viewports.length]; });
+  check('split through a portal either way, a house and the next depth, each hero in his view at once', trip[0][1] && Math.abs(trip[0][2] - .5) < .05 && trip.slice(1).every(t => t[2] === 2 && t[3]) && trip2[0][2] === 'level' && trip2[0][3] === 2 && trip2[0][4] === 2 && trip2[1] === 3 && trip2[2] === 2, JSON.stringify([trip, trip2]));
+  const fall = await P.run(() => { __step(200); T.calm(); const [x, y] = T.open(); T.put(0, x, y); T.put(1, x + 12, y); T.Y.kill(1); __step(90); const v = T.Y.views()[1], h = T.ED.heroes[1], q = T.Y.inView(1, h.x, h.y); return [T.X.UI.prompt, h.dead, q[0] > v.w * .2 && q[0] < v.w * .8]; }); await P.shot('../ed-split/fallen'); await P.page.keyboard.down('KeyE'); await P.step(45); await P.shot('../ed-split/raising'); const up = await P.run(() => { __step(80, () => T.ED.heroes[1].dead ? undefined : false); return T.ED.heroes[1].alive; }); await P.page.keyboard.up('KeyE'); await P.step(12); await P.shot('../ed-split/raised');
+  check('a fallen hero\'s view stays on him; player 1 raises him', /Raise P2/.test(fall[0] || '') && fall[1] && fall[2] && up, JSON.stringify([fall, up])); clean(P, 'there and back'); await P.close();
+  await padsPlay(true); await halvesPlay(true); await versusSplit(); await vsLooks(true);
+}
+
+/* ---------- the cost on a phone (--perf): real time, no checks ---------- */
+async function perf() {
+  // a phone on its side, drawn by this machine's graphics card where it has one (a canvas drawn in software says nothing of
+  // a phone), its processor slowed 4 and 6 times; n heroes the autopilot plays for --secs seconds (20) at the boss of depth 5
+  // and in the Proving Grounds' eighth wave, and fight each other in versus, in one picture and split, the automatic quality on.
+  // --at names some of them (depth-5,proving,versus), --rates some of 1,4,6
+  const secs = +opt('secs', 20), B = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chromium', args: ['--ignore-gpu-blocklist', '--use-angle=gl-egl', '--enable-gpu-rasterization'] });
+  for (const rate of opt('rates', '1,4,6').split(',').map(Number)) for (const where of opt('at', 'depth-5,proving,versus').split(',')) { const vs = where === 'versus'; let one = 0; for (const [n, split] of [[vs ? 2 : 1, false], [2, true], [3, true], [4, true], [4, false]]) {
+    const ctx = await B.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }), p = await ctx.newPage();
+    await p.addInitScript(() => { window.AudioContext = window.webkitAudioContext = undefined; let r = 5; Math.random = () => { r = (r + 0x6D2B79F5) >>> 0; let t = r; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; });
+    await p.goto(url + '?test=perf' + (vs ? '' : '#' + where)); await p.waitForFunction(vs => window.__ed && (vs || __ed.ED.L), vs); await p.evaluate(() => __ed.game.booted);
+    await p.evaluate(async ([n, split, where]) => {
+      const X = __ed, Y = X.party, w = ms => new Promise(r => setTimeout(r, ms)); await w(800);
+      if (where === 'versus') { Y.PTY.view = split ? 'split' : 'same'; Y.versus.start(['wanderer', 'codex', 'dan', 'wanderer'].slice(0, n).map(id => ({ id, bot: true }))); await w(6500); for (const h of X.ED.heroes) { h.maxHp *= 50; h.hp = h.maxHp; } return; }
+      for (let k = 1; k < n; k++) Y.add({ character: ['codex', 'dan', 'wanderer'][k - 1] }); if (split) Y.split(true); else if (n > 1) X.OPT.zoom = .75;   // (one picture of four at its furthest out)
+      for (const h of X.ED.heroes) { h.maxHp *= 50; h.hp = h.maxHp; } const b = X.ED.boss; if (where === 'proving') { X.PROVE.wave = 7; X.PROVE.next = .1; } else X.ED.heroes.forEach((h, k) => { h.x = b.x - 60 + 20 * k; h.y = b.y + 40; }); X.bot(true); await w(2500);
+    }, [n, split, where]);
+    const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+    const m = await p.evaluate(async secs => {
+      const X = __ed, st = X.game.stats, F = [], C = []; await new Promise(res => { const t0 = performance.now(); let last = t0; const f = () => { const now = performance.now(); F.push(now - last); last = now; C.push(st.updateMs + st.renderMs); for (const h of X.ED.heroes) h.hp = h.maxHp; if (now - t0 < secs * 1000) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+      F.shift(); F.sort((a, b) => a - b); C.sort((a, b) => a - b); const q = (a, u) => a[Math.min(a.length - 1, Math.floor(a.length * u))]; return { frames: F.length, fps: 1000 / q(F, .5), ms: q(C, .5), p95: q(C, .95), foes: X.ED.foes.length, low: X.ED.perf.low, views: X.game.viewports.length };
+    }, secs);
+    if (!one) one = m.ms; console.log(`  x${rate} ${where.padEnd(7)} ${(split ? n + ' views' : n === 1 ? 'one hero' : n + ' on one screen').padEnd(15)} ${m.fps.toFixed(0).padStart(3)} fps in median, ${String(m.frames).padStart(4)} frames, update and draw ${m.ms.toFixed(1)} ms (95%: ${m.p95.toFixed(1)}), ${(m.ms / one).toFixed(2)} of ${vs ? 'two\'s on one screen' : 'one hero\'s'}${m.low ? ', low quality' : ''}; ${m.foes} foes`); await ctx.close();
+  } }
+  await B.close();
+}
+
+if (args.includes('--perf')) { await perf(); await browser.close(); process.exit(0); }
 if (!only || only === 'alone') await alone();
 if (!only || only === 'pads') await pads();
 if (!only || only === 'lobby') await lobby();
 if (!only || only === 'halves') await halves();
 if (!only || only === 'rules') await rules();
 if (!only || only === 'screen') await screen();
+if (!only || only === 'split') await split();
 if (!only || only === 'coming') await coming();
 if (!only || only === 'versus') await versus();
 if (!only || only === 'touch') await touch();

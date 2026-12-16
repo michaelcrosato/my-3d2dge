@@ -769,10 +769,11 @@ function BOS_drawCard(r) {
   const t = game.real - C.t0, dur = 3.8; if (t > dur || t < 0) { BOS_card = null; return; }
   const a = clamp(Math.min(t / .35, (dur - t) / .6), 0, 1), bars = E.ease.outQuad(clamp(Math.min(t / .4, (dur - t) / .5), 0, 1)), e = EL(C.el), c = BOS_tones(C.el);
   r.overlay(g => {
+    // (over a split's views it stands where the upper ones meet the lower, or low on those side by side: SPL_hud)
     // (where the letters are taller the name's row and the title's grow, gr, and a card low on the screen stays over the
     // HUD's lines, which stand higher there: UI.overBar)
     const W = r.W, H = r.H, cx = Math.round(W / 2), bh = Math.round(20 * bars), sc = E.font.width(C.name, { scale: 3 }) <= W - 30 ? 3 : E.font.width(C.name, { scale: 2 }) <= W - 30 ? 2 : 1, gr = UI_up(sc) + UI_up();
-    const yl = Math.round(H * .62), y = (C.low ? (E.lang.big ? Math.min(yl, (UI.overBar || H) - 40 - gr) : yl) : Math.round(H * .22)) + Math.round(6 * (1 - a));
+    const yl = SPL.on && SPL.layout !== 'columns' ? Math.round(H / 2) - 13 : Math.round(H * .62), y = (C.low || SPL.on ? (E.lang.big ? Math.min(yl, (UI.overBar || H) - 40 - gr) : yl) : Math.round(H * .22)) + Math.round(6 * (1 - a));
     C.top = y - 12;   // (its band's top: what else is drawn low keeps above it, a 52in1 moment's CLEARED or FAILED, 98-hub.js)
     px.blend(g, .92, 'normal', () => { px.rect(g, 0, 0, W, bh, '#05030a'); px.rect(g, 0, H - Math.round(bh * .5), W, Math.round(bh * .5), '#05030a'); });
     px.blend(g, a, 'normal', () => {
@@ -889,7 +890,7 @@ BUS.on('draw', ({ r }) => {
     // bosses swing through their patterns' rig fields, not the monster attack the core smears: smear them here
     if (m.boss && m.rig && m.rigState && m.rigState.attack && !m.dormant) { const T = m.rig.trail; if (T.length > 1 && Math.hypot(T[0].t[0] - T[T.length - 1].t[0], T[0].t[1] - T[T.length - 1].t[1]) > 4) m.rig.drawSmear(r, EL(m.el).smear); }
   }
-  if (!UI.hideHud) BOS_drawCard(r);   // (H hides a boss's name card with the HUD, and so does ?noui; it runs out by itself)
+  if (!UI.hideHud && !r.viewport) BOS_drawCard(r);   // (a split: once over every view, SPL_hud. H hides a boss's name card with the HUD, and so does ?noui; it runs out by itself)
 });
 // a boss struck while it slumbers wakes (no sniping it in its sleep)
 BUS.on('hit', e => { const m = e.tgt; if (m && m.boss && m.dormant && m.alive) wakeBoss(m); });
@@ -1374,9 +1375,9 @@ function BOS_magmaAmbience(L0, dt) {
   }
 }
 /** the cracks light their surroundings (the nearest ones, capped) */
-function BOS_magmaLights(L0) {
+function BOS_magmaLights(L0, r) {
   const pts = L0.bosLavaPts; if (!pts) return;
-  for (const h of viewHeroes()) { if (!h) continue;   // (near each hero the view shows)
+  for (const h of viewHeroes(r)) { if (!h) continue;   // (near each hero the view shows)
     let n = 0; const t = game.time;
     for (const [x, y] of pts) { if (Math.abs(x - h.x) > 190 || Math.abs(y - h.y) > 150) continue; L.add(x, y, 2, 38, .5 + .12 * Math.sin(t * 3 + x * .1), { color: '#ff6a2a' }); if (++n >= 6) break; }
   }
@@ -1391,5 +1392,5 @@ def('mechanics', 'magma', { name: TX('mech.magma.name'), title: TX('mech.magma.t
   },
   place(L0, R) { BOS_placeMagma(L0, R); },
   update(L0, dt) { BOS_magmaAmbience(L0, dt); },
-  draw(L0) { BOS_magmaLights(L0); }
+  draw(L0, r) { BOS_magmaLights(L0, r); }
 });

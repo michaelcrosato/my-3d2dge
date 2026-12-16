@@ -78,7 +78,7 @@ function applyPixels() {
   const sc = game.screen, dpr = sc.dpr, rc = canvas.getBoundingClientRect(), pw = Math.round(rc.width * dpr), ph = Math.round(rc.height * dpr);
   if (!pw || !ph) return;
   const base = Math.max(1, Math.min(Math.floor(ph / BASE.minH), Math.floor(pw / BASE.minW))), k = (PIXELS[OPT.pixels] || PIXELS[0])[1];
-  const S = Math.min(base, Math.max(Math.ceil(2 * dpr), Math.round(base * k)));
+  const least = Math.ceil(2 * dpr), S = SPL_pixels(Math.min(base, Math.max(least, Math.round(base * k))), pw, ph, least);
   const o = S >= base ? { minH: BASE.minH, minW: BASE.minW, maxW: BASE.maxW, maxH: BASE.maxH, portrait: null }
     : { minH: Math.floor(ph / S), minW: Math.floor(pw / S), maxW: Math.ceil(pw / S), maxH: Math.ceil(ph / S), portrait: { maxH: Math.ceil(ph / S) } };
   const key = JSON.stringify(o); if (key === PIX.key) return;

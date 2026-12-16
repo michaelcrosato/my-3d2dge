@@ -77,9 +77,9 @@ function PTY_room() { const [l, t, r, b] = PTY_inset(); return [Math.max(60, gam
 /** the camera's frame put on (a place entered, a seat taken or left) or, alone again, taken off. glide: the camera slides
  *  there from where it is */
 function PTY_camera(glide) {
-  const snap = game.cam.snap;
+  const snap = game.cam.snap; SPL_fit();   // (a split's views put on, or taken off: 88-split.js)
   if (ED.heroes.length > 1 && PTY.view === 'same') { PTY_look(); game.cam.frame(PTY.frame, { margin: PTY_MARGIN, zoom: PTY.zoom }); }
-  else { PTY.frame.length = 0; game.cam.frame(null); game.setZoom(OPT.zoom || 1.25); }
+  else { PTY.frame.length = 0; game.cam.frame(null); game.setZoom(SPL_zoom(OPT.zoom || 1.25)); }
   if (glide) game.cam.snap = snap;   // (frame() snaps; a scene being entered snaps all the same)
 }
 /** whom the camera holds now, the list written over in place (the engine reads it every step): each standing hero, a
@@ -93,8 +93,9 @@ function PTY_look() {
   const [l, t, r, b] = PTY_inset(); if ((l || t || r || b) && v.inv) for (const q of [[x0 - l, y0 - t], [x1 + r, y1 + b]]) { const g = v.toGround(q[0], q[1]); put(g[0], g[1], 0); }
   F.length = n;
 }
-/** the camera looks at one point (a talk: the two of them above its box), as game.focus does alone */
-function PTY_lookAt(x, y, z) { const F = PTY.frame; if (ED.heroes.length < 2 || !F.length) return; F.length = 1; F[0].x = x; F[0].y = y; F[0].z = z; }
+/** the camera looks at one point (a talk: the two of them above its box), as game.focus does alone; in a split player 1's
+ *  view does */
+function PTY_lookAt(x, y, z) { if (SPL.on) { game.viewports[SPL_viewOf(ED.heroes[0])].focus(x, y, z); return; } const F = PTY.frame; if (ED.heroes.length < 2 || !F.length) return; F.length = 1; F[0].x = x; F[0].y = y; F[0].z = z; }
 /** each hero's place before the step moves him (worldStep) */
 function PTY_mark() { if (ED.heroes.length > 1) for (const h of ED.heroes) { h.PTY_x = h.x; h.PTY_y = h.y; } }
 const PTY_WAYS = [[.75, .75], [.5, .5], [.25, .25], [0, 1], [1, 0]];   // (the shares of a step, across and down the screen, the leash tries when the whole doesn't fit)
@@ -150,11 +151,11 @@ game.hook('enter', name => { PTY.apart = 0; if (ED.heroes.length > 1 && (name ==
 BUS.on('draw', ({ r }) => {
   const H = ED.heroes; if (H.length < 2 || UI_bare()) return;
   for (const h of H) {
-    const c = seatColor(h); if (!r.visible(h.x, h.y, 0, 30, 30, 40)) { if (!UI.hideHud) r.marker(h.x, h.y, 14, { color: h.dead ? '#ff6a5a' : c, label: seatName(h), font: UI_tv() ? 'normal' : 'tiny' }); continue; }   // (off the screen: an arrow at its edge)
+    const c = seatColor(h); if (!r.visible(h.x, h.y, 0, 30, 30, 40)) { if (!UI.hideHud && !r.viewport) r.marker(h.x, h.y, 14, { color: h.dead ? '#ff6a5a' : c, label: seatName(h), font: UI_tv() ? 'normal' : 'tiny' }); continue; }   // (off the screen: an arrow at its edge; a split view's: SPL_friends)
     r.decal(() => { r.groundRing(h.x, h.y, 7.5, c, h.dead ? .5 : .95); r.groundRing(h.x, h.y, 6.7, c, h.dead ? .25 : .5); }, { emissive: .45 });
     if (h.act && h.act.name === 'PTY_raise') { const f = h.act.f, u = clamp(h.act.t / TUNE.coopRaise, 0, 1); r.decal(() => { r.groundArc(f.x, f.y, 11, 14.5, -Math.PI / 2, -Math.PI / 2 + TAU * u, '#fff2c4', .95); r.groundRing(f.x, f.y, 15, seatColor(f), .8); }, { emissive: .7 }); }   // (how far it has come)
   }
-  for (const d of ED.drops) if (d.rest && d.owner && H.includes(d.owner) && (d.kind !== 'item' || labelShown(d)) && r.visible(d.x, d.y, 0, 12, 12, 12)) r.decal(() => r.groundRing(d.x, d.y, 5, seatColor(d.owner), .85), { emissive: .4 });   // (whose it is)
+  for (const d of ED.drops) if (d.rest && d.owner && H.includes(d.owner) && (d.kind !== 'item' || labelShown(d, viewKeys(r))) && r.visible(d.x, d.y, 0, 12, 12, 12)) r.decal(() => r.groundRing(d.x, d.y, 5, seatColor(d.owner), .85), { emissive: .4 });   // (whose it is)
   if (UI.hideHud) return;
   const twin = h => H.some(q => q !== h && q.character === h.character), own = HUD_heroes(r), quiet = UI.modal || talk.open;
   r.overlay(g => {
@@ -165,8 +166,8 @@ BUS.on('draw', ({ r }) => {
         const by = H.find(q => q.act && q.act.name === 'PTY_raise' && q.act.f === h); if (by) { px.rect(g, Math.round(x) - 9, top + 8, 18, 4, '#0c0818'); px.rect(g, Math.round(x) - 8, top + 9, Math.round(16 * clamp(by.act.t / TUNE.coopRaise, 0, 1)), 2, '#fff2c4'); }   // (and over him, where a body or a pillar hides the ring)
         top -= 4; }
       else if (twin(h)) { E.font.text(g, seatName(h), x, top, seatColor(h), f); top -= f.font ? 2 : 1; }
-      const line = !quiet && !own.includes(h) && heroKeys(h) && promptOf(h); if (!line) continue;   // (a guest without a HUD of his own)
-      const s = promptText(line, heroKeys(h)), w = E.font.width(s); E.font.text(g, s, clamp(Math.round(x), w / 2 + 3, r.W - w / 2 - 3), Math.max(x - w / 2 < (UI.hudLeftW || 0) + 8 ? 23 + UI_up() * 2 : 3, top - UI_lh(10)), '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' });
+      const line = !quiet && !own.includes(h) && heroKeys(h) && (!r.viewport || h === SPL_heroAt(r.viewport.i)) && promptOf(h); if (!line) continue;   // (a guest without a HUD of his own; in a split only the view's own hero)
+      const s = promptText(line, heroKeys(h)), w = E.font.width(s), [vx, vy, vw] = viewBox(r); E.font.text(g, s, clamp(Math.round(x), vx + w / 2 + 3, vx + vw - w / 2 - 3), Math.max(vy + (x - vx - w / 2 < (UI.hudLeftW || 0) + 8 ? 23 + UI_up() * 2 : 3), top - UI_lh(10)), '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' });
     }
   });
 }, 'global');
@@ -197,9 +198,9 @@ const PTY_plateH = () => (UI_tv() ? 29 : 26) + UI_up(UI_tf());
 /** where the highest plate begins in the HUD's frame f (its foot, with none): what stands at the left over them keeps clear */
 function PTY_platesTop(f) { const n = ED.heroes.length - 1; return n > 0 ? f.H - 48 - n * (PTY_plateH() + 4) : f.H; }
 /** where a line w wide over the skill bar is centred: the bar's middle, or right of the plates where it would run into them
- *  (c: HUD_of's). Alone, or in a half, the bar's middle */
+ *  (c: HUD_of's). Alone, in a half, or in a split's view, the bar's middle */
 function PTY_clearOf(c, w) {
-  if (c.half || ED.heroes.length < 2 || c.over > c.H - 52) return c.mid;   // (in the pixel font's HUD it stands under them)
+  if (c.half || c.view || ED.heroes.length < 2 || c.over > c.H - 52) return c.mid;   // (in the pixel font's HUD it stands under them)
   return Math.max(c.mid, Math.min(PTY_plateW + 8 + w / 2, c.W - 3 - w / 2));
 }
 /** h's plate at (x, y), hh tall: his stripe, name and level, his six skills with their cooldowns (fallen: a skull and the

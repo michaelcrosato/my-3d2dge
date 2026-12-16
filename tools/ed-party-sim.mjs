@@ -1,6 +1,6 @@
 // Several heroes in one world (docs/HANDOFF-52IN1.md, Part H; src/emberdeep/DESIGN.md, Several heroes; 19-heroes.js),
 // with no browser: Emberdeep's built page in a stand-in page (tools/page.mjs), Math.random seeded (mulberry32, as
-// tools/filmstrip.mjs seeds it), the game stepped by hand (game.advance(1 / 120) and the page's clock). Parts H-1a, H-1b, H-2 and H-3:
+// tools/filmstrip.mjs seeds it), the game stepped by hand (game.advance(1 / 120) and the page's clock). Parts H-1a, H-1b, H-2, H-3 and I:
 //   1. census   (text only, a second) each literal `ED.hero` (player 1's hero) and `game.input` (player 1's input) left
 //               in src/emberdeep/*.js is one CENSUS below pins by its line (a piece of it), each row saying whose they
 //               are; a new one fails, named by its file, line and text, with where to file it (a helper of DESIGN.md's
@@ -42,10 +42,13 @@
 //               where it hurts a monster, never him who cast it, nor a friend in co-op; a keg, a thrown keg and a bloater's
 //               burst once each; whose knock-out a fall is; the drop-in again; a pause; potions alone; who leaves; the table,
 //               a draw, the result, a rematch, home. Then two and four bots play a round, watched at every step
+//   9. split    the split screen (88-split.js): the same seeds in two, three and four views and in one picture play the
+//               same world, its random numbers too (a draw moves nothing), in versus too; then by hand whose view is whose, the cameras, a
+//               hero gone far from the rest, the zoom, seats that come and go, the last one left, the town, the title
 // --fair <n> plays n rounds between bots for each pair of characters and prints who won (TUNING.md, Versus): no check
 // What needs pixels (the HUD, the plates, the frame on a real screen) or real keys and pads (who joins, plays and leaves) is
 // tools/ed-party-test.mjs.
-// Usage: node tools/ed-party-sim.mjs [--only census|alone|parties|rules|twins|mechs|halves|versus] [--mechs dark,launch] [--pins]
+// Usage: node tools/ed-party-sim.mjs [--only census|alone|parties|rules|twins|mechs|halves|versus|split] [--mechs dark,launch] [--pins]
 //        node tools/ed-party-sim.mjs --fair 50 [--pair codex,dan] [--tune vsPvp=.8,vsDan=1.2]
 //          [--file examples/emberdeep.html] [-v]
 //   (exit code 1 on a failure)
@@ -81,7 +84,7 @@ const CENSUS = {
   '28-progression.js': { why: 'R: a respec naming no hero is player 1\'s (PRG_respec); a pinch on the tree is his touch screen\'s', hero: ['h = h || ED.hero; if (!h) return null;'], input: ['if (game.input.pinching ||'] },
   '30-monsters-core.js': { why: 'R: a kill no hero made counts as player 1\'s (foeDie\'s kills, a fall into a pit)', hero: ['&& hit.src) || ED.hero; if (kh) kh.kills =', '=== \'hero\' ? m.hitBy : ED.hero, amount: m.hp, el:'] },
   '36-bosses.js': { why: 'R: a vent no hero primed is credited to player 1 (BOS_vent, BOS_ventStep, BOS_erupt, BOS_ventBurn)', hero: ['= 0; this.src = src || ED.hero;', '=== \'hero\' ? hit.src : ED.hero); },', 'v.cool <= 0) v.prime(ED.hero);', '!== false ? v.src : ED.hero, amt =', 'const src = v.src || ED.hero, amt = heroHitAmount(3)'] },
-  '41-loot.js': { why: 'R: a label\'s click picks up into player 1\'s bag (LOT_pickup\'s default; only what he may take), the ground\'s labels and their tooltip follow his mouse; the advanced readout is his keyboard\'s (Alt, Shift), the stick his touch screen\'s', hero: ['LOT_pickup(d, h = ED.hero) {   // (h: who takes', '(UI.stack.length || !ED.hero || UI_bare()) return;', '&& dropFor(d, ED.hero)) { const', 'hint: !dropFor(d, ED.hero) ? [] :', 'near = Math.hypot(ED.hero.x - d.x, ED.hero.y -', '- d.x, ED.hero.y - d.y) <= LOT_PICK_R;'], input: ['=> LOT_KEYS.alt || !!(game.input.held &&', '!!(game.input.held && (game.input.held.has(\'ShiftLeft\')', '|| game.input.held.has(\'ShiftRight\'))', '{ alt: game.input.codeLabel(\'AltLeft\')', '&& d.item && !(fing && game.input.stickOn)) r.overlay(g'] },
+  '41-loot.js': { why: 'R: a label\'s click picks up into player 1\'s bag (LOT_pickup\'s default; only what he may take), the ground\'s labels and their tooltip follow his mouse; the advanced readout is his keyboard\'s (Alt, Shift), the stick his touch screen\'s', hero: ['LOT_pickup(d, h = ED.hero) {   // (h: who takes', '(UI.stack.length || !ED.hero || UI_bare()) return;', '&& dropFor(d, ED.hero)) { const', 'hint: !dropFor(d, ED.hero) ? [] :', 'near = Math.hypot(ED.hero.x - d.x, ED.hero.y -', '- d.x, ED.hero.y - d.y) <= LOT_PICK_R;'], input: ['=> LOT_KEYS.alt || !!(game.input.held &&', '!!(game.input.held && (game.input.held.has(\'ShiftLeft\')', '|| game.input.held.has(\'ShiftRight\'))', '{ alt: game.input.codeLabel(\'AltLeft\')', '&& d.item && !(fing && game.input.stickOn)) SPL_late(r'] },
   '42-inventory.js': { why: 'R: window.__edLoot\'s test handles are player 1\'s; a flick on a loot panel is his touch screen\'s', hero: ['stash: () => LOT_stash(ED.hero), toStash: (it, t, i)', 't, i) => LOT_toStash(ED.hero, it, t, i), fromStash:', 'i, j) => LOT_fromStash(ED.hero, t, i, j), salvage: it', 'it => LOT_salvage(ED.hero, it), yield: LOT_yield,', 'id) => LOT_imprint(ED.hero, it, id),', 'wear(id) { const h = ED.hero, d = Math.max(1,'], input: ['{ const inp = game.input, sw = inp.swipe(); if'] },
   '45-mechanics-core.js': { why: 'R: a keg no hero lit is credited to player 1; mechanics\' damage is scaled by his weapon (heroHitAmount)', hero: ['=== \'hero\' ? hit.src : ED.hero; sfx(\'charge\', { vol:', '{ const h = ED.hero; return h ? heroHit(h,'] },
   '46-mechanics-a.js': { why: 'R: a mechanic\'s blow with no hero behind it is credited to player 1 (MKA_hit\'s default, a fall into the dark, a rime crystal no hero broke, the pylon\'s chain)', hero: ['Object.assign({ src: ED.hero, amount, el, kb: 0,', 'f = m.falling, h = ED.hero, [ex, ey] =', 'h = heroOf(by) || ED.hero, x = c.x, y = c.y;', 'team: \'hero\', src: ED.hero, from: { x: p.x, y:'] },
@@ -204,7 +207,7 @@ function pins() {
 const settle = () => new Promise(r => setImmediate(r));
 async function page(o = {}) {
   const seed = o.seed || 1;
-  const p = open(FILE, { hash: o.hash || '', search: o.search || '', before: w => vm.runInContext(`{ let s = ${seed} >>> 0; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }`, w) });
+  const p = open(FILE, { hash: o.hash || '', search: o.search || '', before: w => vm.runInContext(`{ let s = ${seed} >>> 0; window.__rand = () => s; window.__Math = Math; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }`, w) });
   const W = p.window, X = W.__ed;
   if (!X) throw new Error('no window.__ed: ' + p.errors.slice(0, 3).join(' | '));
   for (let i = 0; i < 200 && !(X.game.sceneName && X.ED.mode); i++) { p.tick(); await null; }
@@ -751,6 +754,64 @@ async function fair(n) {
   }
 }
 
+/* ---------- 9. a split screen ---------- */
+/** the world as a step reads it, and where its random stream stands: one number */
+function worldHash(P) {
+  const { ED, game, UI } = P.X, f = new Float64Array(1), b = new Uint32Array(f.buffer); let h = 0x811c9dc5;
+  const num = v => { f[0] = typeof v === 'number' ? v : v === undefined ? -1.5 : v === null ? -2.5 : v ? 1 : 0; h = Math.imul(h ^ b[0], 0x01000193) >>> 0; h = Math.imul(h ^ b[1], 0x01000193) >>> 0; }, unit = u => { for (const k of ['x', 'y', 'z', 'vx', 'vy', 'hp', 'facing']) num(u[k]); };
+  num(P.W.__rand()); num(game.time); num(game.timeScale); num(ED.depth); num(ED.stats.kills); num(UI.stack.length);
+  for (const q of ED.heroes) { unit(q); for (const k of ['ember', 'dodges', 'dodgeT', 'inv', 'potions', 'gold', 'xp', 'level', 'kills', 'aim', 'tx', 'ty', 'hurtT', 'manuscript', 'brood']) num(q[k]); num(q.act ? q.act.t : -1); num(q.bag.length); num(q.buffs.length); for (const id of q.slots) num(q.cds[id]); }
+  for (const m of ED.foes) { unit(m); num(m.st && m.st.stun ? m.st.stun.t : 0); num(m.ai && m.ai.aware); } for (const a of ED.allies) unit(a); for (const d of ED.drops) { num(d.x); num(d.y); num(d.z); }
+  for (const t of ED.L.things) { num(t.x); num(t.y); num(t.fuse); num(t.dead); } for (const l of [ED.foes, ED.allies, ED.drops, ED.fx, ED.corpses, ED.L.things]) num(l.length); if (ED.L.portal) num(ED.L.portal.t);
+  const V = P.X.party.PTY.vs; if (V) { num(V.t); num(V.ready); num(V.n); for (const q of ED.heroes) for (const k of ['lives', 'ko', 'falls', 'rise', 'held', 'free']) num(q.vs[k]); }
+  return h >>> 0;
+}
+async function split() {
+  console.log('split: the same world however many views draw it, and the views');
+  const t0 = Date.now(), SECS = 6; let kills = 0;
+  // how: 'split', a frame drawn every eighth step; 'one', one picture (no leash, which is the one screen's own rule) whose
+  // draws take no number of the world's. (A world never drawn is another: a body's lean is worked out as it is drawn.)
+  const play = async (n, how, depth) => {
+    const vs = depth === 'versus', P = await page({ hash: vs ? '' : '#depth-' + depth, seed: 30 + n + (vs ? 0 : depth) }), X = P.X, ED = X.ED, Y = X.party, M = P.W.__Math, out = []; let l = 9, views = 0; X.OPT.autoQuality = false;
+    if (vs) {   // (from its first step to past its first knock-outs: everyone begins with a third of his life)
+      Y.versus.start(['wanderer', ...CAST].slice(0, n).map(id => ({ id, bot: true }))); Y.PTY.view = how; for (let i = 0; i < 240 && ED.mode !== 'proving'; i++) { X.game.advance(STEP); P.clock(1000 * STEP); } for (const h of ED.heroes) h.hp *= .3;
+    } else { for (let k = 1; k < n; k++) Y.add({ character: CAST[k - 1] }); if (how === 'one') { Y.PTY.view = 'one'; X.game.cam.frame(null); } else Y.split(true); X.bot(true); X.descend(depth); for (let i = 0; i < 4; i++) { X.game.advance(STEP); P.clock(1000 * STEP); } }
+    for (let i = 1; i <= 120 * (vs ? SECS * 3 : SECS); i++) {
+      X.game.advance(STEP); P.clock(1000 * STEP); if (X.UI.isOpen('death')) { X.UI.closeAll(); ED.heroes.forEach(X.reviveHero); }
+      if (i % 8 === 0) { const own = M.random; if (how === 'one') M.random = () => (l = (l * 16807) % 2147483647) / 2147483647; X.game.advance(0, { draw: true }); M.random = own; views = Math.max(views, X.game.viewports.length); }
+      if (i % 60 === 0) out.push(worldHash(P)); if (i % 30 === 29) await null;
+    }
+    return { out, views, kills: ED.heroes.reduce((a, h) => a + (h.kills || 0), 0), falls: vs ? ED.heroes.reduce((a, h) => a + h.vs.falls, 0) : 0, errs: P.errs() };
+  };
+  for (const [n, depth] of [[2, 1], [4, 4], [3, 5], [4, 13]]) {
+    const A = await play(n, 'split', depth), C = await play(n, 'one', depth), at = A.out.findIndex((h, i) => h !== C.out[i]);
+    kills += A.kills; ok(A.views === n && C.views === 0 && at < 0, `depth ${depth}, ${n} heroes, ${SECS} s: ${A.views} views or one picture, the same world from the same seed, its random numbers too${at < 0 ? '' : ' (apart after ' + at / 2 + ' s)'}`);
+    const E0 = [...A.errs, ...C.errs]; ok(!E0.length, 'no errors' + (E0.length ? ': ' + E0.slice(0, 3).join(' | ') : ''));
+  }
+  ok(kills > 0, `they fought (${kills} kills)`);
+  let falls = 0; for (const n of [2, 3, 4]) {
+    const A = await play(n, 'split', 'versus'), C = await play(n, 'one', 'versus'), at = A.out.findIndex((h, i) => h !== C.out[i]); falls += A.falls;
+    ok(A.views === n && C.views === 0 && at < 0 && A.out.length === SECS * 6, `versus, ${n} heroes, ${SECS * 3} s from its first step: ${A.views} views or one picture, the same world and the same count (${A.falls} falls)${at < 0 ? '' : ' (apart after ' + at / 2 + ' s)'}`);
+    const E0 = [...A.errs, ...C.errs]; ok(!E0.length, 'no errors' + (E0.length ? ': ' + E0.slice(0, 3).join(' | ') : ''));
+  }
+  ok(falls > 0, `rivals fell and dropped in again (${falls})`);
+  // the views by hand: whose, where their cameras are, who comes and goes, how a screen is shared
+  const P = await page({ hash: '#depth-2', seed: 4 }), X = P.X, ED = X.ED, Y = X.party, g = X.game, V = () => Y.views();
+  ok(Y.split(true) === 0 && !g.viewports.length, 'one hero: a split asked for has no views'); Y.add({ character: 'codex' }); await P.step(360);
+  const mid = () => V().every((v, i) => { const h = ED.heroes[v.seat], [x, y] = Y.inView(i, h.x, h.y, 12 + (h.z || 0) * .7); return x > v.w * .2 && x < v.w * .8 && y > v.h * .2 && y < v.h * .8; });
+  ok(V().map(v => v.seat).join() === '0,1' && mid() && !Y.PTY.frame.length, 'a seat taken: two views, each on its own hero, no frame');
+  const still = () => { for (const m of ED.foes) m.alive = false; ED.foes.length = 0; for (const h of ED.heroes) h.bot = null; }; still(); const B = ED.heroes[1], R = ED.L.rooms[ED.L.rooms.length - 1]; B.x = B.PTY_x = R.cx * 16; B.y = B.PTY_y = R.cy * 16; await P.step(240); ok(mid() && Math.hypot(B.x - R.cx * 16, B.y - R.cy * 16) < 60, 'a hero far from the others stays where he went (no leash), his view with him');
+  const z = [X.OPT.zoom, g.zoom]; Y.add({ character: 'dan' }); still(); await P.step(4); const z3 = g.zoom; X.OPT.zoom = 2; await P.step(2); const z2 = g.zoom; X.OPT.zoom = 1.25; await P.step(2);
+  ok(z[0] === 1.25 && z[1] === 1.25 && z3 === 1 && z2 === 1.5 && V().length === 3 && mid(), `three views stand a step further out than the player's zoom (${z3} at 1.25, ${z2} at 2)`);
+  const D = ED.heroes[2]; Y.remove(1); await P.step(2); ok(V().length === 2 && ED.heroes[V()[1].seat] === D && mid() && g.zoom === 1.25, 'P2 gone: two views, P3\'s hero in the second at once');
+  Y.remove(1); await P.step(2); ok(!g.viewports.length && !Y.SPL.on && g.zoom === 1.25, 'the last one left has the whole screen'); Y.add({ character: 'dan' }); await P.step(2); ok(g.viewports.length === 2, 'and the next to come splits it again');
+  X.goTown({ arrive: 'waystone' }); await P.step(120, () => ED.mode === 'town' ? false : undefined); await P.step(2); ok(ED.mode === 'town' && g.viewports.length === 2 && mid(), 'the town: split too, the cameras there at once');
+  const lay = [[2, 1600, 900], [2, 900, 1600], [2, 1000, 1000], [3, 1600, 900], [4, 1600, 900], [3, 2560, 900], [4, 390, 1000], [4, 390, 844]].map(([n, w, h]) => Y.layout(n, w, h)).join(' ');
+  ok(lay === 'columns rows columns grid grid columns rows grid', 'how a screen is shared: ' + lay);
+  g.go('title'); await P.step(120, () => ED.mode === 'title' ? false : undefined); await P.step(2); ok(!g.viewports.length && Y.PTY.view === 'same' && ED.heroes.length === 1, 'the title ends it');
+  const E0 = P.errs(); ok(!E0.length, 'no errors' + (E0.length ? ': ' + E0.slice(0, 3).join(' | ') : '')); console.log(`  ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+}
+
 const t0 = Date.now();
 if (args.includes('--pins')) { pins(); process.exit(0); }
 if (opt('fair')) { console.log(`fair: ${opt('fair')} rounds a pair of characters${opt('tune') ? ' (' + opt('tune') + ')' : ''}`); await fair(+opt('fair')); process.exit(fails ? 1 : 0); }
@@ -762,5 +823,6 @@ if (!ONLY || ONLY === 'twins') await twins();
 if (!ONLY || ONLY === 'mechs') await mechs();
 if (!ONLY || ONLY === 'halves') await halves();
 if (!ONLY || ONLY === 'versus') await versus();
+if (!ONLY || ONLY === 'split') await split();
 console.log(fails ? `ed-party-sim: ${fails} failed (${((Date.now() - t0) / 1000).toFixed(0)} s)` : `ed-party-sim: ok (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 process.exit(fails ? 1 : 0);

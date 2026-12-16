@@ -132,7 +132,7 @@ BUS.on('draw', e => {
   }
   if (!UI_bare()) for (const m of ED.foes) {   // the one ringing (or that just rang), on screen or at its edge: go and silence it (no marker under ?noui in a scene)
     const W = m.ai && m.ai.wd; if (!W || !m.alive || !(W.ring > 0 || (W.rung && game.time - W.rungAt < 4))) continue;
-    r.marker(m.x, m.y, (m.z || 0) + (m.head || 31) * (m.scale || 1) + 6, { label: CAPS(TX(W.rung ? 'warden.alarm' : 'warden.ringing')), color: '#ff7a3a', font: UI_tv() ? 'normal' : 'tiny' });   // (the normal font on a TV)
+    viewR(r).marker(m.x, m.y, (m.z || 0) + (m.head || 31) * (m.scale || 1) + 6, { label: CAPS(TX(W.rung ? 'warden.alarm' : 'warden.ringing')), color: '#ff7a3a', font: UI_tv() ? 'normal' : 'tiny' });   // (the normal font on a TV)
   }
 });
 

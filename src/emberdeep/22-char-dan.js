@@ -392,7 +392,7 @@ class DanRig {
     const s = this.state, st = s.attack, active = st && st.phase === 'active';
     if (!active && !(s.dan === 'pounce' || s.dan === 'impale')) { this.trail.length = 0; return; }
     const spec = st && st.spec, both = !spec || spec.hand === 'both' || spec.danBoth || spec.spin, sides = both ? ['L', 'R'] : [spec.hand === 'L' ? 'L' : 'R'];
-    this.trail.unshift({ x: this.x, y: this.y, tips: sides.map(sd => this.tip(sd)) }); this.trail.length = Math.min(6, this.trail.length);
+    if (viewOnce(r, this)) { this.trail.unshift({ x: this.x, y: this.y, tips: sides.map(sd => this.tip(sd)) }); this.trail.length = Math.min(6, this.trail.length); }   // (a point a frame, not one a split's view)
     const cols = Array.isArray(colors) ? colors : ['#ffffff', '#f0e4ff', '#c890ff', '#7a3aa8'];
     for (let i = 1; i < this.trail.length; i++) for (let j = 0; j < sides.length; j++) {
       const A = this.trail[i - 1], B = this.trail[i], a = A.tips[j], b = B.tips[j]; if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) > 60) continue;
@@ -426,7 +426,7 @@ function DAN_broodHud(h, r) {
   r.overlay(g => {
     const f = HUD_in(g, r, h);
     try {
-      const half = HUD_heroes(r).length > 1, x = f.W - (half ? 40 : 92), y = f.H - (half ? 54 : 45);   // (half a screen: over the ember orb, where the points' line doesn't reach)
+      const half = HUD_tight(r), x = f.W - (half ? 40 : 92), y = f.H - (half ? 54 : 45);   // (half a screen: over the ember orb, where the points' line doesn't reach)
       for (let i = 0; i < DAN_SACS; i++) { const lit = i < h.brood, cx = x + i * 7; px.ell(g, cx, y, 2.5, 3.2, lit ? DAN_COL.ripe : '#3a2c46'); px.dot(g, cx - 1, y - 1, lit ? DAN_COL.glow : '#5a4a66'); }
       const bf = UI_tf({ align: 'center' }); E.font.text(g, CAPS(TX('dan.hud.brood')), x + 17, y + (bf.font ? 6 : 5), DAN_COL.glow, bf);   // (the normal font on a TV)
     } finally { HUD_out(g); }

@@ -8,7 +8,7 @@
  * They work in any theme, layout and depth, alone or mixed with anything. ?mechs=dark,flood adds any of these five to
  * any level (a global levelStart listener at the bottom). Private names start with MKB_.
  * ============================================================================= */
-const MKB = { ids: ['timewell', 'dark', 'bloodrush', 'launch', 'flood'], frame: 0, hissT: 0, tickT: 0, rushT: 0 };
+const MKB = { ids: ['timewell', 'dark', 'bloodrush', 'launch', 'flood'], frame: 0, hissT: 0, tickT: 0, rushT: 0, lit: [], litN: new Map() };
 const MKB_SND = {
   tick: { wave: 'square', freq: 1900, to: 1500, dur: .02, vol: .06 }, tock: { wave: 'square', freq: 1250, to: 950, dur: .025, vol: .05 },
   hiss: { wave: 'noise', freq: 5200, to: 1500, dur: .55, vol: .13, filter: 'highpass' }, ignite: { wave: 'noise', freq: 420, to: 2600, dur: .3, vol: .22 },
@@ -271,7 +271,7 @@ def('mechanics', 'dark', { name: TX('mech.dark.name'), title: TX('mech.dark.titl
     }
   },
   draw(L0, r) {
-    MKB.frame++;
+    if (viewFirst(r)) MKB.frame++; if (r.viewport) r.overlay(() => MKB_gather(viewFirst(r)));   // (a split's frame has a list of lights a view: measured together)
     // find each hero's own glow (drawHero added it this frame at h.lightR): it shows him, it exposes nothing
     for (const h of ED.heroes) for (const q of L.list) if (q.x === h.x && q.y === h.y && q.r === MKB_DK.heroR) { q.MKB_hero = 1; break; }
     MKB_eyes(r);
@@ -281,10 +281,16 @@ def('mechanics', 'dark', { name: TX('mech.dark.name'), title: TX('mech.dark.titl
     for (const m of ED.foes) if (m.alive && m.st.vuln && m.MKB_lx >= MKB_DK.lit && r.visible(m.x, m.y, 0, 30, 30, 30)) { const a = -game.time * 2 + m.ph, rr = (m.r || 5) * (m.scale || 1) + 3; r.decal(() => { for (let i = 0; i < 3; i++) r.groundArc(m.x, m.y, rr, rr + 1.2, a + i * 2.1, a + i * 2.1 + 1.2, '#ffd36a', .75); }, { emissive: .6 }); }
   }
 });
+/** a split: the lights every view of the frame was lit by, each once (MKB.lit), as one screen's list has them. first: the
+ *  frame's first view, which starts it over */
+function MKB_gather(first) {
+  const n = new Map(), key = q => q.x + ' ' + q.y + ' ' + q.z + ' ' + q.r + ' ' + q.color; if (first) { MKB.lit.length = 0; MKB.litN.clear(); }
+  for (const q of L.list) { const k = key(q), i = (n.get(k) || 0) + 1; n.set(k, i); if (i > (MKB.litN.get(k) || 0)) { MKB.litN.set(k, i); MKB.lit.push(q); } }
+}
 /** light at a ground point from the last frame's lights: [everything, everything but the hero's own glow] */
 function MKB_lightAt(x, y) {
   let a = L.ambient, b = 0;
-  for (const q of L.list) { const dx = q.x - x, dy = q.y - y, d2 = dx * dx + dy * dy, R2 = q.r * q.r; if (d2 >= R2) continue; const f = (1 - d2 / R2) * q.i; a += f; if (!q.MKB_hero) b += f; }
+  for (const q of SPL.on ? MKB.lit : L.list) { const dx = q.x - x, dy = q.y - y, d2 = dx * dx + dy * dy, R2 = q.r * q.r; if (d2 >= R2) continue; const f = (1 - d2 / R2) * q.i; a += f; if (!q.MKB_hero) b += f; }
   return [a, b];
 }
 /** eyes in the dark: two glints where a hidden monster's head is, facing the camera side; they flare white-hot in a wind-up */

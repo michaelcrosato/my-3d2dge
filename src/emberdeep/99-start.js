@@ -6,6 +6,7 @@ if (!window.AIHubSettings && typeof document !== 'undefined' && typeof document.
 installPowers();
 // in a 52in1 round (98-hub.js) the page waits in the hub scene for the welcome, then plays the round's level scene
 const scenes = { title: titleScene, town: townScene, level: HUB.active ? hubLevel(levelScene) : levelScene, proving: VS_scene(provingScene), gallery: galleryScene, hub: hubScene, scene: sceneScene };   // (scene: a clip or a moment, run over one of the others: 91-attract.js)
+for (const s of [scenes.town, scenes.level, scenes.proving]) s.hud = SPL_hud;   // (a split screen's: once over every view, 88-split.js; on the scenes as they are played, whatever wraps one)
 game.views = VIEW_IDS.slice();
 // the Waystone Hall's addresses (the play file's home until v0.121.0, D139), so a bookmark keeps working: its hall the
 // town, its Gate Emberdeep's exhibit, its Board and a note on it the Notice Board's inbox and that note, its wings the house
@@ -53,6 +54,9 @@ window.__ed = { TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR, CH
     // the party's rules (86-party.js): raise seat k (by the first who stands), what its HUD and camera work out
     raise: k => PTY_raise(ED.heroes[k], standing()[0]), down: PTY_down, box: () => PTY_box(standing().map(h => [h.x, h.y])), room: PTY_room, huds: () => HUD_heroes(game.r).length, plates: () => PTY.plates.map(p => ({ x: p.x, y: p.y, color: seatColor(p.h), faded: p.over })), seatName, seatColor, makeInput: makeBotInput, dropFor,
     chest: (x, y) => BOS_chestDrop(x, y, {}), leave: retry => RUN_leave(retry),
+    // a split screen (88-split.js): on or off now, its views (whose, where, what each has room for, its camera), and where a world point is in one
+    split: on => { PTY.view = on === false ? 'same' : 'split'; PTY_camera(); SPL_cams(true); return SPL.n; }, SPL, views: () => game.viewports.map(v => { const S = SPL_size(v), h = SPL_heroAt(v.i); return { seat: ED.heroes.indexOf(h), x: v.x, y: v.y, w: v.w, h: v.h, hud: S.hud, map: S.map, cam: [v.cam.x, v.cam.y] }; }),
+    inView: (i, x, y, z = 0) => { const v = game.viewports[i], q = game.view.p(x, y, z); return [q[0] - v.cam.x, q[1] - v.cam.y]; }, layout: SPL_layout, mouse: () => SPL_mouseGround(ED.heroes[0]), chat: () => townChatTarget(ED.L, ED.heroes[0]),
     // players joining (85-join.js; tools/ed-party-test.mjs): the door and the lobby, the keyboard's halves
     JOIN, choices: JOIN_CHOICES, halves: PTY_halves, right: PTY_RIGHT, hero: (id, q) => JOIN_hero(id, q), seat: (id, q) => JOIN_seat(id, q), catchUp: (h, seat) => JOIN_catchUp(h, seat), saveHero, lines: () => JOIN_lines(400).map(l => l[0]), says: h => { const s = promptOf(h), K = heroKeys(h); return s && K ? promptText(s, K) : ''; },
     // versus (87-versus.js; tools/ed-party-sim.mjs): a round for these seats ([{ id, input, bot }]), the trial heroes, the rules' own questions
