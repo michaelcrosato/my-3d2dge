@@ -37,7 +37,7 @@
 //               portal, a house, the next depth, a fall and a raise. Then VIEW turned in the lobby, and depth 1 played to its
 //               end by two pads, and by the keyboard's halves; versus split, by two pads: a round to its end, its result once over
 //               both, a rematch, home; pictures of it for two, three and four on versus' sizes. Pictures: check-output/ed-split/
-// The numbers are the design's (docs/HANDOFF-52IN1-HI.md, 9.2).
+// The numbers are the design's (docs/HANDOFF-52IN1.md, Part H).
 // Pads are stand-ins (window.testPads, as tools/players-test.mjs's), keys Playwright's. Who plays a depth by them is the
 // autopilot's mind (__ed.party.think: what it would do), turned into sticks, buttons and keys. Pictures: check-output/ed-party/.
 // Page errors and engine warnings (my-3D2dge: / EMBERDEEP:) fail it.
