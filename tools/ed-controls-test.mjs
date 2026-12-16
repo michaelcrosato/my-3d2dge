@@ -1072,6 +1072,65 @@ try {
 			await hubCtx.close();
 		},
 	);
+	await check(
+		"Two at one keyboard: player 1's keys to read, a page for player 2, his binding refused, kept and reset",
+		async () => {
+			const p = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+			track(p);
+			await p.goto(url);
+			await p.waitForFunction(() => window.__ed?.ED.mode === "title");
+			await p.waitForTimeout(400);
+			await p.evaluate(() => __ed.UI.open("join"));
+			for (const c of ["Digit2", "Enter", "Space"]) await key(p, c);
+			await p.waitForFunction(() => __ed.ED.mode === "town" && __ed.ED.heroes.length === 2);
+			await p.waitForTimeout(900);
+			await key(p, "Escape");
+			await settingsPage(p, "Controls");
+			// player 1's page: his half as it is, nothing to press
+			const right = p.getByRole("button", { name: "Skills keyboard / mouse", exact: true });
+			assert.equal(await right.textContent(), "X");
+			assert.equal(await right.isDisabled(), true);
+			assert.match(await p.locator(".ed-dev-intro").textContent(), /share this keyboard/);
+			await p.screenshot({ path: out + "/halves-player-1.png" });
+			// player 2's
+			await p.getByRole("tab", { name: "Player 2", exact: true }).click();
+			const potion = p.getByRole("button", { name: "Potion keyboard / mouse", exact: true });
+			const status = () => p.locator("[data-status]").textContent();
+			assert.equal(await potion.textContent(), "K / Num 7");
+			await p.screenshot({ path: out + "/halves-player-2.png" });
+			await potion.click();
+			await key(p, "KeyE");
+			assert.match(await status(), /on player 1's half/);
+			await key(p, "Comma");
+			assert.match(await status(), /used by Skill 3/);
+			await key(p, "Enter");
+			assert.match(await status(), /reserved/);
+			await key(p, "KeyN");
+			assert.match(await status(), /Saved N/);
+			assert.equal(await potion.textContent(), "N");
+			assert.deepEqual(await p.evaluate(() => [__ed.game.players[1].map.potion.includes("KeyN"), __ed.game.players[1].map.potion.includes("KeyK"), __ed.game.input.map.potion.includes("KeyQ")]), [true, false, true]);
+			// kept for the next time, in this seat and in a new depth
+			await p.evaluate(() => { __ed.UI.closeAll(); __ed.descend(1); });
+			await p.waitForFunction(() => __ed.ED.mode === "level");
+			await p.waitForTimeout(500);
+			assert.equal(await p.evaluate(() => __ed.game.players[1].map.potion.includes("KeyN")), true);
+			await p.reload();
+			await p.waitForFunction(() => window.__ed?.ED.mode === "title");
+			await p.waitForTimeout(400);
+			await p.evaluate(() => __ed.UI.open("join"));
+			await key(p, "Digit2");
+			assert.equal(await p.evaluate(() => __ed.game.players[1].map.potion.includes("KeyN")), true);
+			for (const c of ["Enter", "Space"]) await key(p, c);
+			await p.waitForFunction(() => __ed.ED.mode === "town" && __ed.ED.heroes.length === 2);
+			await p.waitForTimeout(900);
+			await key(p, "Escape");
+			await settingsPage(p, "Controls");
+			await p.getByRole("tab", { name: "Player 2", exact: true }).click();
+			await p.getByRole("button", { name: "Reset this player's controls", exact: true }).click();
+			assert.equal(await potion.textContent(), "K / Num 7");
+			await p.context().close();
+		},
+	);
 	assert.deepEqual(await page.evaluate(() => __ed.game.errors), []);
 	assert.deepEqual(errors, []);
 	writeFileSync(

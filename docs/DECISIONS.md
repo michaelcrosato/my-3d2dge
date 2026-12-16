@@ -4211,3 +4211,104 @@ An entry:
   for P2" tells the other.
 - **Answered:** the Part H design; the bot's second rule this part's; reversible
 - **Landed in:** v0.157.0
+
+## D196 · 2026-12-15 · H-2: where joining lives, and the core files it touches
+
+- **Principle:** the Part H design (sections 3 and 11); `src/emberdeep/DESIGN.md`, Files and load order ("The core files,
+  which you must NOT edit"); D183, D188
+- **Call:** how players join, choose, save, pause and leave is one new file, `85-join.js`, with its words beside it
+  (area `join`; the design had put both in `86-party.js`, `party.*`): the party's rules stay apart from how one is
+  made, and two parts written at the same time meet in fewer places. The keyboard's halves are in `19-heroes.js`,
+  since `61-controls.js` asks for them at its load. Core files edited, a line or a few each, inert with one hero:
+  `01-tune.js` (`coopBehind`), `18-characters.js` (a save key's seat), `19-heroes.js` (the halves, `PTY_end` sends
+  players home), `20-hero.js` (the DualSense's gyro is player 1's alone: another hero's step cleared it),
+  `40-loot-core.js` (any player's labels key shows the labels), `41-loot.js` (an item's cached picture by its base
+  too: two saves may hold the same uids), `60-ui-core.js` (`UI.by`, the panels' owner, a guest's pause and name, any
+  player's map key, the prompt clear of a half's gold), `90-scenes.js` (`saveHero`, the title's item), `99-start.js`
+  (the tests' handle).
+- **Why:** no registry or event reaches these lines; each does nothing until a second player sits.
+- **Answered:** the Part H design; the file of its own this part's; reversible
+- **Landed in:** v0.158.0
+
+## D197 · 2026-12-15 · The keyboard's halves
+
+- **Principle:** the Part H design, section 3.1 (its decision 10)
+- **Call:** both halves name all 46 actions of `INPUT`, `[]` where a half has none, because the engine's `Input.halfKeys` hands an
+  unnamed one the half's next spare key. The right is fixed, its player's to change on Controls; the left is player 1's own
+  keys less the right's, an action that loses its last getting the key under his left hand, the game's own key for it, or a
+  spare one (X the skills, Y the passives, F and G the first two skills for two with no mouse). Keys his friend chose are
+  kept off the left too. While shared, player 1's keys are read-only. The keyboard joins in the lobby alone: 2 is player 1's
+  third skill in play.
+- **Why:** probed by the designers and held by `tools/ed-party-sim.mjs` (halves) on player 1's own map, a changed one and a
+  friend's choices.
+- **Answered:** the Part H design; the order a lost key is replaced in, this part's; reversible
+- **Landed in:** v0.158.0
+
+## D198 · 2026-12-15 · The lobby and the door: who joins, when, on what
+
+- **Principle:** the Part H design, section 3.2
+- **Call:** as designed: a card each, ready, START by player 1; Options on a pad joins in play too, the newcomer choosing his hero
+  in a modal panel and dropping in; the door stays open when the guests have gone, until the title. This part's own calls:
+  player 1 turns his hero on his own card as everyone does (the title's CHARACTER window cannot choose one without starting
+  a game); a player 1 at the keyboard reads no pad while the door is open, because a controller a friend picks up is
+  player 1's to the engine until its Options is pressed first, and one nudge of its stick turned player 1's hero in the lobby
+  and made its Options open his menu; on a pad of his own, his Options in the lobby is START, never the way out; a bot
+  companion gives its place to a player, so the seats and the engine's players keep one order; each seat starts on the hero
+  it had last time; a pick closed by a change of place is asked again there, one player 1 closes by its x sends the
+  newcomer away; a notice tells a newcomer his keys or buttons, once for a hero and a device, because a plate has no room for
+  them and no other screen he sees names them.
+- **Why:** each found by playing it through pads in the test; the rows of choices show once they have two options, so nothing
+  is offered that is not there yet (versus, split screen).
+- **Answered:** the Part H design; the rest no: made without a response, to review; reversible
+- **Landed in:** v0.158.0
+
+## D199 · 2026-12-15 · A friend's hero is saved, and caught up
+
+- **Principle:** the Part H design, section 3.4 (its decision 9)
+- **Call:** seats 2 to 4 have a save each and a character (`ed:save:p2`, `ed:save:codex:p3`), written wherever player 1's is, at a
+  leave and at the party's end; a hero keeps the key he joined with when the seats are numbered again, and who joins next
+  takes a free one. A friend more than `TUNE.coopBehind` (2) levels under player 1 is raised to that many under with items
+  for player 1's deepest depth less 2, the same every time. Beyond the design: only the raised levels' points are spent for
+  him (his own stay his), what he wore goes to his bag, or stays on where there is no room, and nothing in his bag is sold
+  or put on him, as the autopilot's `botManage` would have done.
+- **Why:** a friend's hero is his: a rule that helps him keep up must not spend, sell or lose what he made.
+- **Answered:** the Part H design; what it keeps of his, this part's; reversible
+- **Landed in:** v0.158.0
+
+## D200 · 2026-12-15 · Panels have one owner, and what a lost pad does
+
+- **Principle:** the Part H design, section 3.5 (its decisions 11 and 12)
+- **Call:** as designed: modal for everyone, the owner's keys, player 1's mouse on any; a guest's pause with LEAVE THE PARTY and
+  without Settings or QUIT; a lost pad opens its player's pause. Beyond it: the owner's name in the panel's corner; every key
+  a panel names is its owner's without the panel saying so (the labels' default is `UI_in()`, where it was player 1's
+  input); an owner whose controller is gone lends his panel to another player, since two on pads alone could otherwise
+  never close it; and Options on a pad nobody holds, while a player's is gone, gives it to him. Player 1's own lost pad
+  opens his pause in a party; alone nothing changes.
+- **Why:** a couch with two controllers and no keyboard in reach is the game's first setting (`docs/CONTROLS.md`).
+- **Answered:** the Part H design; the rest this part's; reversible
+- **Landed in:** v0.158.0
+
+## D201 · 2026-12-15 · The head says same-screen co-op 2-4, and names the second player's keys
+
+- **Principle:** the Part H design, section 3.7 (its decision 16); AI Hub Catalogue v1
+- **Call:** `hub:multiplayer` gains `same-screen co-op 2-4`; `hub:controls` (155 of its 160 characters) ends with "arrows and Numpad
+  1–6 for player 2", for which the right click and the potion leave the line; `hub:players` stays `1-4`, `hub:tags` its five.
+- **Why:** the Couch asks for the keys a second player uses; the rest of both halves is in `docs/CONTROLS.md` and in play.
+- **Answered:** the Part H design; reversible
+- **Landed in:** v0.158.0
+
+## D202 · 2026-12-15 · Two faults in the engine's players, worked round in the game for now
+
+- **Principle:** process (an engine change runs every suite, and another part was being written beside this one)
+- **Call:** the engine (section 10j, `addPlayer`) has two faults this part met. A joined player's input has a stand-in screen with
+  no canvas, which `input.rumble` reads as "no pads here": his controller never shakes. And his bindings never hold:
+  `playerBindings` is a setting of type `'bindings'`, whose check reads the list of players as a list of actions and drops
+  every key, so `q.rebind()` answers null ("done") and changes nothing. Emberdeep gives each joined input the game's own
+  screen (`q.screen = game.screen`) and keeps the bindings itself (`ed:controls:p2`, set through `input.bindings`), both
+  through public properties; the engine is unchanged. The fix belongs in the engine: a setting type of its own for
+  `playerBindings`, and `rumble` asking for the Gamepad API and not a canvas, with a check each in `tools/players-test.mjs`.
+- **Why:** nothing here waits for it, and both workrounds stay right once the engine is fixed. The kits that seat two (kart,
+  fighting, special) have both faults still: a second player's pad does not shake, and what he rebinds on the engine's
+  Controls screen does nothing.
+- **Answered:** no: made without a response, to review
+- **Landed in:** v0.158.0

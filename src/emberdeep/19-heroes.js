@@ -14,17 +14,19 @@
  * draws on Math.random or rnd: one player alone plays exactly as before. tools/ed-party-sim.mjs pins how many literal
  * uses of player 1's accessor and of player 1's input each file keeps (its CENSUS): a new one fails there until it is
  * filed on purpose, under a helper or a row of the table.
- * A seat after the first is a bot's for now (__ed.party, 99-start.js: the tests' parties; Settings, Tools, Add a bot
- * companion); players join in Part H-2. The party's own rules (falls and raising, the camera that holds everyone, the
- * plates, the rings) are 86-party.js's; what a core file asks of them is here. No words.
+ * A seat after the first is another player's (85-join.js: PLAY TOGETHER, a pad's Options in play) or a bot's (__ed.party,
+ * 99-start.js: the tests' parties; Settings, Tools, Add a bot companion). The party's own rules (falls and raising, the
+ * camera that holds everyone, the plates, the rings) are 86-party.js's; what a core file asks of them is here, and so are
+ * the keyboard's halves, which 61-controls.js asks for at its load. No words.
  * Function declarations (a later file may call them at its load); the load-time code uses only 00-18.
  * ============================================================================= */
 /** the party's state. mode: null alone, 'coop' with a seat taken. view: 'same', one screen for all ('split': Part I).
  *  frame, zoom: what the camera keeps in view and how far out and in it may go (86-party.js; the engine reads both as they
  *  stand). apart: seconds a hero has been off the screen. plates: where the last frame drew them ({ h, x, y, hh, over }). actor: the hero a versus blow is credited to (Part H-3; always
- *  null until then). step: the world steps run (ambientHero's turn). stats.branches: every helper call that took its party
+ *  null until then). half: the player on the keyboard's right half (his input), null while player 1 has the whole of it.
+ *  step: the world steps run (ambientHero's turn). stats.branches: every helper call that took its party
  *  branch (two heroes or more): 0 for as long as one player plays alone */
-const PTY = { mode: null, view: 'same', frame: [], zoom: [.75, 1.25], apart: 0, plates: [], actor: null, vs: null, step: 0, stats: { branches: 0 } };
+const PTY = { mode: null, view: 'same', frame: [], zoom: [.75, 1.25], apart: 0, plates: [], actor: null, vs: null, half: null, step: 0, stats: { branches: 0 } };
 /** an input that presses nothing: what drives a seat with no player and no autopilot */
 const PTY_NONE = Object.freeze({ aimSource: null, aimAt: null, worldMove: Object.freeze([0, 0]), padAim: null, lastDevice: null, assist: false,
   move: () => [0, 0], buffered: () => false, consume() {}, consumeAll() {}, pressed: () => false, released: () => false, down: () => false, repeat: () => false, press() {}, clear() {}, rumble() {} });
@@ -139,7 +141,41 @@ function PTY_flow(L0) {
   if (H.length < 2) { const h = H[0]; if (h && h.alive) { const g = MOV_ground(h); L0.flow.update(g[0], g[1]); } return; }
   PTY.stats.branches++; const S = standing(); if (S.length) L0.flow.update(S.map(MOV_ground));
 }
-/* ---------- seats (the tests' parties: __ed.party in 99-start.js; players join in Part H-2) ---------- */
+/* ---------- two players on one keyboard (the engine's Input.halfKeys: E.Input, section 10j) ----------
+ * Player 1 takes the left half, the other the right. Every action of INPUT is named in both, or halfKeys would hand it the
+ * half's next spare key; [] is none (the camera's, the sound's and the HUD's keys stay player 1's). The right half is fixed
+ * (its player changes it on the Controls screen: 85-join.js); the left is player 1's own keys (Settings, Controls) less
+ * every code of the right's, with a key under his left hand for each action that loses its last: X the skills, Y the
+ * passives. No code is in both, and no two things done in play share a key in either. Digit 2, which joins, stays his
+ * third skill. Both keep player 1's pad buttons (halfKeys adds them) */
+const PTY_RIGHT = {
+  up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], menuUp: ['ArrowUp'], menuDown: ['ArrowDown'], menuLeft: ['ArrowLeft'], menuRight: ['ArrowRight'],
+  s0: ['Period', 'Numpad1'], s1: ['Slash', 'Numpad2'], s2: ['Comma', 'Numpad3'], s3: ['KeyL', 'Numpad4'], s4: ['Semicolon', 'Numpad5'], s5: ['Quote', 'Numpad6'],
+  dodge: ['ShiftRight', 'Numpad0'], potion: ['KeyK', 'Numpad7'], interact: ['Enter', 'NumpadEnter'], portal: ['KeyJ', 'Numpad8'],
+  bag: ['KeyP', 'Numpad9'], skills: ['KeyO'], tree: ['KeyI'], map: ['KeyU', 'NumpadDecimal'], labels: ['KeyM'],
+  start: ['Enter', 'NumpadEnter'], pause: ['Backspace'], confirm: ['Enter', 'NumpadEnter', 'Period'], cancel: ['Backspace', 'Slash'],
+  alt: ['Delete', 'Comma'], pagePrev: ['BracketLeft'], pageNext: ['BracketRight'], panelPrev: [], panelNext: [], totals: ['KeyU'],
+  centre: ['KeyJ', 'Home'], zoomIn: ['Equal', 'NumpadAdd', 'PageUp'], zoomOut: ['Minus', 'NumpadSubtract', 'PageDown'],
+  click: [], rclick: [], camView: [], camIn: [], camOut: [], camLeft: [], camRight: [], camReset: [], mute: [], hud: []
+};
+/** the left half's keys beside player 1's own: an action's when he has no key left for it (a mouse button is none: two at
+ *  one keyboard may have no mouse), and the menus' F and G in any case; where that one is taken, the game's own key for the
+ *  action, then the spare keys in turn */
+const PTY_LEFT = { s0: 'KeyF', s1: 'KeyG', skills: 'KeyX', tree: 'KeyY', alt: 'KeyV', start: 'Space', confirm: 'KeyF', cancel: 'KeyG' }, PTY_SPARE = ['KeyF', 'KeyG', 'KeyX', 'KeyY', 'KeyN', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9'];
+/** the halves of player 1's map: map.halves (applyControls, 61-controls.js) */
+function PTY_halves(map) {
+  const right = new Set(Object.values(PTY_RIGHT).flat()), left = {}, play = CONTROL_ACTIONS.map(a => a[0]);
+  if (PTY.half) for (const a in PTY.half.map) for (const c of PTY.half.map[a]) right.add(c);   // (the keys its player chose: Controls, Player 2)
+  for (const a in map) if (Array.isArray(map[a])) left[a] = map[a].filter(c => !c.startsWith('Pad') && !right.has(c));
+  const free = c => c && !right.has(c) && !play.some(a => left[a] && left[a].includes(c));
+  for (const a in left) {
+    const acts = play.includes(a), own = PTY_LEFT[a], menu = a === 'confirm' || a === 'cancel';
+    if ((left[a].some(c => !c.startsWith('Mouse')) && !menu) || (!acts && !own)) continue;
+    const c = !acts ? (right.has(own) ? null : own) : [own].concat((INPUT[a] || []).filter(c => /^(Key|Digit|Space|Tab)/.test(c)), PTY_SPARE).find(free); if (c && !left[a].includes(c)) left[a].push(c);
+  }
+  return { left, right: PTY_RIGHT };
+}
+/* ---------- seats (a player's: 85-join.js; a bot's: __ed.party in 99-start.js) ---------- */
 /** fn() with a seat's own numbers: Math.random a stream of the label and the combat rolls (rnd) started from it, so a
  *  seat is built the same whatever came before (Math.random put back after), as 91-attract.js's SCN_seeded */
 function PTY_seeded(label, fn) {
@@ -162,9 +198,10 @@ function PTY_kit(h, o = {}) {
 /** a party may sit here: only where the world plays (a depth, the town, the Proving Grounds), never on the title or in
  *  the gallery, never in a 52in1 session (a round is one hero a copy) nor while a scene plays (a clip, a moment) */
 function PTY_can() { const md = ED.mode; return !HUB.active && !ED.staged && !ED.demo && (md === 'level' || md === 'town' || md === 'proving'); }
-/** the party is over (the title, the gallery, a scene): the seats leave, player 1 stays */
-function PTY_end() { while (ED.heroes.length > 1) PTY_unseat(ED.heroes[ED.heroes.length - 1]); }
-game.hook('enter', name => { if (ED.heroes.length > 1 && (name === 'title' || name === 'gallery' || name === 'scene' || HUB.active || ED.staged)) PTY_end(); });   // (before a scene borrows player 1's hero: 91-attract.js)
+/** the party is over (the title, the gallery, a scene): the seats leave, each player's hero saved (85-join.js), the door shut
+ *  behind them; player 1 stays */
+function PTY_end() { while (ED.heroes.length > 1) { const h = ED.heroes[ED.heroes.length - 1]; if (JOIN_player(h)) JOIN_leave(h, true); else PTY_unseat(h); } JOIN_shut(); }
+game.hook('enter', name => { if ((ED.heroes.length > 1 || JOIN.at) && (name === 'title' || name === 'gallery' || name === 'scene' || HUB.active || ED.staged)) PTY_end(); });   // (before a scene borrows player 1's hero: 91-attract.js)
 /** a bot's seat (the tests: __ed.party.add({ character }); Settings, Tools, Add a bot companion): a new hero of that
  *  character, raised to player 1's level with a kit of his deepest depth's items, the autopilot driving him; built the same
  *  every time (PTY_seeded) */

@@ -52,7 +52,11 @@ window.__ed = { TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR, CH
     target: m => AI.target(m), mark: m => AI.mark(m), standing, nearestHero, heroInput, heroKeys, isHero, heroOf, promptOf, UI_hero, UI_in, stats: PTY.stats,
     // the party's rules (86-party.js): raise seat k (by the first who stands), what its HUD and camera work out
     raise: k => PTY_raise(ED.heroes[k], standing()[0]), down: PTY_down, box: () => PTY_box(standing().map(h => [h.x, h.y])), room: PTY_room, huds: () => HUD_heroes(game.r).length, plates: () => PTY.plates.map(p => ({ x: p.x, y: p.y, color: seatColor(p.h), faded: p.over })), seatName, seatColor, makeInput: makeBotInput, dropFor,
-    chest: (x, y) => BOS_chestDrop(x, y, {}), leave: retry => RUN_leave(retry) } };
+    chest: (x, y) => BOS_chestDrop(x, y, {}), leave: retry => RUN_leave(retry),
+    // players joining (85-join.js; tools/ed-party-test.mjs): the door and the lobby, the keyboard's halves
+    JOIN, choices: JOIN_CHOICES, halves: PTY_halves, right: PTY_RIGHT, hero: (id, q) => JOIN_hero(id, q), seat: (id, q) => JOIN_seat(id, q), catchUp: (h, seat) => JOIN_catchUp(h, seat), saveHero, lines: () => JOIN_lines(400).map(l => l[0]), says: h => { const s = promptOf(h), K = heroKeys(h); return s && K ? promptText(s, K) : ''; },
+    // the autopilot's mind without its hands: what it would do for h now (an input of its shape), which a test does with a real pad or real keys
+    mind: h => { botOn(h, true); const B = h.bot; h.bot = null; B.think = Infinity; return B; }, think(h, B, dt) { h.bot = B; try { botThink(h, dt); } finally { h.bot = null; } return B.input; } } };
 /* the attract mode's clips (attr-10s-v3: a filming tool calls them one at a time): every scene with a clip, in the
    registry's order (91-reel.js), and play(name), which starts one from its first frame whatever is on screen and resolves
    when it ends (91-attract.js attractPlay). The page's source names window.attract, as the tool looks for */

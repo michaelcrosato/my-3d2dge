@@ -5,6 +5,32 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.158.0 (2026-12-16)
+
+- **Emberdeep**: play together on one screen (`docs/HANDOFF-52IN1.md`, Part H-2; `src/emberdeep/85-join.js`; DESIGN.md, Several
+  heroes; D196 to D202). PLAY TOGETHER on the title opens a lobby for two to four: Options on a controller takes a card, or 2
+  on the keyboard its right half, player 1 then playing on the left (both halves in `docs/CONTROLS.md`); each turns his
+  heroes with left and right and says he is ready, and player 1 starts, in Emberhold. In play a controller joins at any
+  time: its player chooses his hero and drops in beside the others. A friend's hero has a save of his own (one a seat and
+  a character) and, where he is more than two levels under player 1, is raised to two under with gear to match, what he wore
+  in his bag and his own points unspent. Each player has his own keys, prompts and key names, vibration, pause menu, bag,
+  skills, passives and shops, one panel at a time, his name on it; his pause has LEAVE THE PARTY. A controller that goes
+  opens its player's pause, which the others can work, until it is back or he presses Options on another. Never in a 52in1
+  session or a scene. One player alone plays exactly as before; the title has one item more.
+- **Emberdeep**: in a half of the screen the line over the skill bar keeps clear of the gold, and the Codex's pages and Dan's
+  brood of the points; any player's map and labels keys show the map and the labels; another hero no longer clears player
+  1's gyro aim.
+- **Emberdeep**: Settings, Controls has a page for each other player (Player 2 to 4: his keys or buttons, changed and kept);
+  while two share the keyboard player 1's page shows his half, to read.
+- **Emberdeep**: the page's head says `same-screen co-op 2-4`, and `hub:controls` names the second keyboard player's keys.
+- **Tools**: `tools/ed-party-test.mjs` joins, plays and leaves by stand-in controllers and real keys: the lobby (on a laptop, a TV
+  and a phone either way up), drop-ins, saves, lost pads, a guest's panels, touch, a session; two players play depth 1 from
+  the title to its end by two pads, and again by the keyboard's two halves. `tools/ed-party-sim.mjs`: a new group, halves
+  (no key in both halves, none twice in play, every action of `INPUT` named in both; a friend's hero caught up and saved).
+  `tools/ed-controls-test.mjs`: the read-only half and Player 2's page.
+- **Docs**: `src/emberdeep/DESIGN.md` (how players join, play and leave), `docs/CONTROLS.md` (two to four on one machine, the
+  table of both halves), `src/emberdeep/TUNING.md` (`coopBehind`), the plan's Part H; D196 to D202.
+
 ## 0.157.0 (2026-12-16)
 
 - **Emberdeep**: a party of heroes (`docs/HANDOFF-52IN1.md`, Part H-1b; `src/emberdeep/86-party.js`; DESIGN.md, Several heroes; D188 to

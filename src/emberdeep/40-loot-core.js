@@ -632,8 +632,8 @@ function lootToGround(d, map) {
   if (best) { d.x = (best[0] + .3 + Math.random() * .4) * T16; d.y = (best[1] + .3 + Math.random() * .4) * T16; }
 }
 /** the loot filter: 0 shows everything, 1 hides commons, 2 shows rares and better (labels held shows all: Z, Alt, d-pad ←).
- *  I: whose labels key (a hero's player's: heroKeys; none, a bot's seat); the screen's labels are player 1's */
-const labelShown = (d, I = game.input) => d.kind !== 'item' || d.item.rarity >= OPT.labels || !!(I && I.down('labels'));
+ *  I: whose labels key (a hero's player's: heroKeys; null, a bot's seat); not named, the screen's labels: any player's key shows them to everyone */
+const labelShown = (d, I) => d.kind !== 'item' || d.item.rarity >= OPT.labels || (I === undefined ? playerKeys().some(K => K.down('labels')) : !!I && I.down('labels'));
 function drawDrops(r) {
   const labels = [];
   for (const d of ED.drops) {
