@@ -4071,3 +4071,21 @@ An entry:
   waits for the part that owns it.
 - **Answered:** H-1a's build; reversible
 - **Landed in:** v0.156.0
+
+## D187 · 2026-12-15 · The play file carries Emberdeep's script without its comments
+
+- **Principle:** 4 (a page is a text anyone can read) against D125's budget (the play file at most 14.5 MiB: "past one, trim
+  first")
+- **Call:** `tools/play.mjs` (`slim`, in `prepare`) writes Emberdeep's own script into the play file through terser with
+  nothing renamed, folded or reordered: only its comments and its spacing go, a statement to a line. The file falls from
+  15,203,075 to 14,091,434 bytes. The standalone page (`examples/emberdeep.html`), the sources and every other page the play file
+  carries are as they were. Without terser installed the script stays whole.
+- **Why:** the file stood 1,277 bytes under its limit, and the parts of `docs/HANDOFF-52IN1.md` still to come (a party of heroes,
+  joining, versus, split screen, the shared world, the card) need some 300 to 500 KB. Comments were 1.1 MB of it, the one
+  thing in it no player needs, and a reader has them in the page beside it. Raising the limit would have used up what
+  52in1 takes (15 MiB), and leaving a page out would have cost a player something.
+- **Proof:** the slimmed page and the page play the same step by step (the autopilot through depths 1 to 15, the town, every
+  clip: the world and the random numbers hashed after each step); `tools/labs-test.mjs` holds every page in the play file to
+  its own file as `prepare` writes it.
+- **Answered:** a reversible call (a revert undoes it)
+- **Landed in:** v0.156.1
