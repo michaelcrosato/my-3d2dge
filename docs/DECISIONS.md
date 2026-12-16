@@ -4659,3 +4659,19 @@ An entry:
   test (`tools/ed-net-test.mjs`) keeps to what a player sees.
 - **Answered:** the design, and in J-2 for the bar, to review; reversible
 - **Landed in:** v0.162.0 (J-2)
+
+## D227 · 2026-12-16 · Emberdeep's page carries its script without its comments
+
+- **Principle:** 1 (a page an agent can read) against D154's budget (the page, with a translation in each of 52in1's 79 other
+  languages, within the catalogue's 25 MiB for a game in one file)
+- **Call:** the build writes Emberdeep's own script into `examples/emberdeep.html` through `tools/slim.mjs`: terser, with nothing
+  renamed, folded or reordered, a statement to a line; only its comments and its spacing go. The page falls from 5.4 to 4.1 MB and
+  its size with every translation from 24.9 to 23.7 MiB. The play file, which carries the page, no longer does it itself (D187).
+  The engine, its modules and the stores stay in the page with their manuals, every other page as it was.
+- **Why:** .1 MiB was left, and versus online and the round's card were still to come: a line of English is 80 lines there.
+  Comments were the one thing in the page no player needs. The page 52in1 is handed stays the page the tests play, which stripping it
+  in the package alone would not have kept. Whoever wants to read the script reads `src/emberdeep/`.
+- **Proof:** the page with its comments and without play the same step by step (the autopilot through depths 1 to 15 with each hero,
+  the town, the Proving Grounds, every clip and moment: the world and the random numbers hashed after each step).
+- **Answered:** a reversible call (a revert undoes it)
+- **Landed in:** v0.162.1

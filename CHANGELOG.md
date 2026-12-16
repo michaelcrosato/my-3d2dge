@@ -5,6 +5,13 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.162.1 (2026-12-16)
+
+- **Tools**: Emberdeep's page carries its own script without its comments and spacing (`tools/slim.mjs`, used by the build; it was the
+  play file's alone, D187): nothing renamed, a statement to a line, the sources and the engine in the page as they were. The page is 4.1 MB
+  in place of 5.4, and with a translation in each of 52in1's 79 languages 23.7 MiB of the 25 a game may take (it was at 24.9). D227.
+  `tools/ed-attract-test.mjs` finds the clips in the script with or without them.
+
 ## 0.162.0 (2026-12-16)
 
 - **Emberdeep**: play it together online: in 52in1's shared world (co-op) two to four players, each on their own device, go down the five depths in one descent and slay the Cinder King as one; the waystone waits for everyone, a friend beside you raises you, and each has his own loot, bag and skills

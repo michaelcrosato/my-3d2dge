@@ -44,6 +44,7 @@ import vm from 'node:vm';
 import { modules as allModules, resolve as resolveModules, sliceModules } from './engine-lib.mjs';
 import { gameLines, partLines, blockHTML, labsLines, LABS_BRIEF, slug } from './lines.mjs';
 import { pack, LIMITS, HEAD_ADVICE } from './play.mjs';
+import { slim } from './slim.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ENGINE = 'engine/my-3d2dge.js';
@@ -438,7 +439,8 @@ for (const b of builds) {
   // a folder of script parts joined in name order into one <script> (the starter game: shell + one file per slice)
   html = html.replace(/<!-- @inline-parts (\S+) -->/g, (_, dir) => {
     const parts = readdirSync(join(root, dir)).filter(f => f.endsWith('.js') && (!b.parts || b.parts(f))).sort();
-    return `<script>\n/* ---- inlined from ${dir} (${parts.join(', ')}) ---- */\n${parts.map(f => read(join(dir, f))).join('\n')}\n</script>`;
+    const js = `/* ---- inlined from ${dir} (${parts.join(', ')}) ---- */\n${parts.map(f => read(join(dir, f))).join('\n')}`;
+    return `<script>\n${dir === 'src/emberdeep' ? slim(js) : js}\n</script>`;   // (Emberdeep's without its comments: its page has 25 MiB to keep, every translation in it: D154, D227)
   });
   // one ES module file as a <script type="module"> (the 3D engine; minified, its manual kept, in a compact build)
   const min3d = b.compact ? (ke3 && ke3.min ? ke3.min : await engine3dMin()) : null;

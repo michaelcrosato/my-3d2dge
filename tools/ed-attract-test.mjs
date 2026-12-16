@@ -94,8 +94,9 @@ const digest = page => page.evaluate(() => { const X = window.__ed, s = {}; for 
   return JSON.stringify({ dev: X.DEV, diff: X.DIFF, tune: X.TUNE, opt: X.OPT, scars: X.BOSS_SCARS, store: Object.keys(s).sort().map(k => [k, s[k]]), hero: X.ED.hero === window.__hero0 }); });
 
 const html = readFileSync(FILE, 'utf8');
-// (the scenes with a clip, in the registry's order: a scene may be a moment alone, Part G's keg toss, and is no clip)
-const CLIPS = (() => { const out = []; for (const x of html.matchAll(/def\('scene', '([a-z0-9-]+)'/g)) { const rest = html.slice(x.index + 1), end = rest.search(/\n(def\(|\/\/ |\/\*|function |const )/), body = end < 0 ? rest : rest.slice(0, end); if (/\bclip: \{/.test(body)) out.push(x[1]); } return out; })();
+// (the scenes with a clip, in the registry's order, read from the page's own script up to the next def: a scene may be a
+// moment alone, Part G's keg toss, and is no clip)
+const CLIPS = (() => { const out = []; for (const x of html.matchAll(/def\(['"]scene['"], ?['"]([a-z0-9-]+)['"]/g)) { const rest = html.slice(x.index + 1), end = rest.search(/\bdef\(['"]/), body = end < 0 ? rest : rest.slice(0, end); if (/\bclip: ?\{/.test(body)) out.push(x[1]); } return out; })();
 // ---------- 1. window.attract ----------
 {
   const page = await openPage();

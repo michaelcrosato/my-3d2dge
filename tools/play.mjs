@@ -13,8 +13,6 @@
 //     is in; its <link>s to the web stay out (Scarfrunner's web font: its own fallback, Trebuchet MS, shows instead)
 //   a script body two pages share (the engine, in every lab) is kept once; every page, part and library sits in a
 //     <script type="text/plain">, with each '<' that could end it or open a comment there written as U+E000
-//   Emberdeep's own script goes in without its comments and indentation (slim, below): they were 1.1 MB of the file, which
-//     has a limit to keep (LIMITS); its names, its strings and what it does stay as they are, a statement to a line
 //   a 3D page's libraries (vendor/: three.js, Rapier) become modules made on the device (blob: addresses), named in its
 //     import map, each library's imports of the others pointed at theirs: nothing is loaded from anywhere
 // Used by tools/build.mjs (pack, LIMITS), tools/labs-test.mjs (prepare; and window.__play.page(id) at ?list, a page as
@@ -22,7 +20,6 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { createRequire } from 'node:module';
 
 const ESC = '\uE000', MARK = '\uE001', SHARE = 20000;   // the escape for '<'; a shared part's mark; a part's least size
 /** the play file's budgets, in bytes (the build fails past each; quarter-test checks them): its head (what comes before
@@ -59,24 +56,9 @@ export const pageFile = (root, id) => (pages(root).find(p => p[0] === id) || [])
 // 52in1's session client, pasted as a session page's first script (Emberdeep's: tools/build.mjs @hub-client): its banner,
 // written in two parts so this file never holds it whole (52in1's tools find a client by it)
 const CLIENT = new RegExp('^\\s*/\\*! aihub' + '-session ');
-// Emberdeep's script in its page, by the banner the build opens it with (tools/build.mjs @inline-dir)
-const EMBERDEEP = /^\s*\/\* ---- inlined from src\/emberdeep \(/, slimmed = new Map();
-/** Emberdeep's script as the play file carries it: read and written again by terser with nothing renamed, reordered or
- *  folded, only its comments and spacing gone, each statement on a line of its own (so an error still says where). The
- *  source is its page's, beside this file (examples/emberdeep.html) and in src/emberdeep/. Without terser (npm install) it
- *  stays whole. The same script gives the same text, once a run */
-function slim(js) {
-  const k = hash(js); if (slimmed.has(k)) return slimmed.get(k);
-  let out = js; let T = null; try { T = createRequire(import.meta.url)('terser'); } catch (e) { console.warn('terser is not installed (npm install): the play file carries Emberdeep with its comments'); }
-  if (T) {
-    out = '\n' + js.slice(0, js.indexOf('*/') + 2).trim() + '\n' + T.minify_sync(js, { compress: false, mangle: false, format: { comments: false, semicolons: false } }).code + '\n';   // (the banner stays: it names the files)
-    for (const c of [ESC, MARK, '\r']) if (out.includes(c)) throw new Error('Emberdeep\'s script, slimmed, holds U+' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0') + ", which the play file can't carry as it is");
-  }
-  slimmed.set(k, out); return out;
-}
 /** a page as the play file carries it: its links to the others are routes, its way home '?#<self>' (self, the page's own
  *  id: its place in the home; '?' with none), its modules inert, its import map's libraries play:/vendor/... (the
- *  bootstrap swaps each for the module it makes), its <link>s to the web gone, Emberdeep's script slim, and a session client left out (the play
+ *  bootstrap swaps each for the module it makes), its <link>s to the web gone, and a session client left out (the play
  *  file plays no sessions, hub:session 0, and 52in1's tools would find and rewrite a copy inside it: D159) */
 export function prepare(html, ids, self = '') {
   html = outside(html, t => t.replace(/<link\b[^>]*\bhref=["']https?:\/\/[^>]*>\n?/gi, ''));
@@ -92,7 +74,7 @@ export function prepare(html, ids, self = '') {
   });
   return scripts(link, (a, b, c) => a === '<script type="module">' ? '<script type="text/x-play-module">' + b + c
     : a === '<script type="importmap">' ? a + b.replace(/"(\/vendor\/[^"]+)"/g, '"play:$1"') + c
-    : a === '<script>' && CLIENT.test(b) ? '' : a + (a === '<script>' && EMBERDEEP.test(b) ? slim(b) : b) + c);
+    : a === '<script>' && CLIENT.test(b) ? '' : a + b + c);
 }
 
 /** the bootstrap, in the play file's head. On ?play=<id>, that page over the root. At the root, the home @play-boot
