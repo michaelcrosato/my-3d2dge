@@ -45,7 +45,7 @@ wall-clock checks hold on a busy machine).
 
 | Part | Where it is | Its brief |
 | --- | --- | --- |
-| The language fixes (last, below) | the title's room is done (v0.166.3); the HUD and the panels, then playing together and 52in1's rounds, are left | the list below |
+| The language fixes (last, below) | the title's room (v0.166.1), the HUD and the panels (v0.166.2) are done; playing together and 52in1's rounds are left | the list below |
 | L-2, the package on main and every check; then the Part M ask | not started | [HANDOFF-52IN1-KL.md](HANDOFF-52IN1-KL.md), section 5 |
 
 **Rules learned on the way:**
@@ -67,17 +67,13 @@ wall-clock checks hold on a busy machine).
 **Fixes found along the way, still to do** (each a version of its own):
 
 - Language (last): the round's HUD (`98-hub.js`, its clock, chips, rising line and finish banner) uses none of B5's room
-  helpers (`UI_up`, `UI_lh`, `UI_bh`, `UI_ty`, `UI_rtl`), so a round in zh-XC or ar-XB may overlap or run left to right
-  (add the round's screens to `ed-lang-test`); the CHARACTER sheet's rows overlap in zh-XC and ar-XB at every size, its
-  arrows run past their boxes, and in ar-XB its hint starts at the left; modal panels cut HUD words (the death panel: LV,
-  gold, the place and the clock; the pause panel: the points line; the shops: the place in en-XA, LV in ar-XB; the bag: LV
-  in ar-XB); held upright in zh-XC and ar-XB the bag's powers list has no room; `ed-lang-test`'s `ID_SHOWN` takes the
-  sheet's "x1.71" for an id; a 640 x 360 phone on its side puts the tooltip's top row under Back; and ar-XB on a TV puts LV
-  past the screen.
+  helpers (`UI_up`, `UI_lh`, `UI_bh`, `UI_ty`, `UI_rtl`), so a round in zh-XC or ar-XB may overlap or run left to right;
+  nor were a party's screens and versus ever fitted (add them all to `ed-lang-test`).
 - Done: the engine's boot screen keeps a failure's message (v0.153.1); an execution's cut is heard (v0.153.2); loot
   names dim under a depth's card (v0.153.3); a ghost's name keeps off the hero (v0.153.4); the autopilot stops on an icy
   waystone, where Codex's balance runs stalled at depth 6 (v0.153.5); the title's menu keeps clear of its head in the
-  languages of taller letters, the play file's too (v0.166.1).
+  languages of taller letters, the play file's too (v0.166.1); the CHARACTER sheet, the readout, the shops with an item on their counters, the bag held
+  upright, the tooltips and the HUD under a panel hold their words in the three test languages (v0.166.2).
 
 - Found with H-1b, older than it, left as they are: a slime's pounce never lands on a hero who stands still (the push-out
   holds it a unit outside the contact it tests), which changes the game, so it is the owner's.

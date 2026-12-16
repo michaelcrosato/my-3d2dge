@@ -7097,7 +7097,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.166.1</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.166.2</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -7189,7 +7189,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.166.1  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.166.2  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -7277,7 +7277,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.166.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.166.2', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -21465,7 +21465,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.166.1: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.166.2: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -21782,7 +21782,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.166.1: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.166.2: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -22399,7 +22399,7 @@ E.Hub = Hub;
 <script>
 /* ---- inlined from engine/modules/hub-world.js ---- */
 /*!
-my-3D2dge module HUB-WORLD v0.166.1: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+my-3D2dge module HUB-WORLD v0.166.2: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: hub.
 
@@ -30729,8 +30729,8 @@ if(d<rr*rr&&d<bd){bd=d
 best=n}}return best?best.id:null}const PRG_inR=(m,r0)=>m.x>=r0[0]&&m.y>=r0[1]&&m.x<r0[0]+r0[2]&&m.y<r0[1]+r0[3]
 function PRG_treeFoot(W){const dev=ctlDevice(),hints=dev==="gamepad"?[PRG_hint("tree.hint.pad"),PRG_hint("tree.hint.short.pad")]:dev==="touch"?[PRG_hint("tree.hint.touch")]:(W>470?[PRG_hint("tree.hint.mouse")]:[]).concat([PRG_hint("tree.hint.short.mouse")])
 const[hint,hf]=PRG_fit(hints.concat(UI_tv()?[PRG_hint(dev==="gamepad"?"tree.hint.tv.pad":"tree.hint.tv.mouse")]:[]),W-8)
-const sep=hint.includes("  •  ")?"  •  ":" • ",rows=UI_hintRows(hint.split(sep),W-8,hf,sep)
-return{rows:rows,hf:hf,bh:11+UI_up(hf)+(rows.length-1)*UI_lh(hf.font?7:9,hf)}}function PRG_treeDraw(g,x0,y0,W,H){const h=UI_hero()
+const sep=hint.includes("  •  ")?"  •  ":" • ",rows=UI_hintRows(hint.split(sep),W-8,hf,sep),up=UI_up(hf)+(E.lang.big&&!hf.font?2:0)
+return{rows:rows,hf:hf,up:up,bh:11+up+(rows.length-1)*UI_lh(hf.font?7:9,hf)}}function PRG_treeDraw(g,x0,y0,W,H){const h=UI_hero()
 if(!h)return
 PRG_sanitize(h)
 const V=PRG_V,T=PRG_T,t=game.real,set=PRG_set(h),op=PRG_open(h),pts=h.pts.passive||0,m=UI.mouse,open=E.ease.outQuad(clamp(V.openT/.35,0,1))
@@ -30936,7 +30936,7 @@ else PRG_txt(g,cnt,mbx-4,E.lang.big?UI_ty(y0,BH,cf):y0+(BH-(cf.font?5:7)>>1),cc,
 const TF=PRG_V.foot||PRG_treeFoot(W)
 px.blend(g,.85,"normal",()=>px.rect(g,x0,y0+H-TF.bh,W,TF.bh,"#06040c"))
 px.rect(g,x0,y0+H-TF.bh-1,W,1,"#3a3050")
-const hf=TF.hf,hl=UI_lh(hf.font?7:9,hf),hy=y0+H-(hf.font?8:9)-UI_up(hf)
+const hf=TF.hf,hl=UI_lh(hf.font?7:9,hf),hy=y0+H-(hf.font?8:9)-TF.up
 TF.rows.forEach((l,i)=>PRG_txt(g,l,x0+W/2,hy-(TF.rows.length-1-i)*hl,"#8a80a8",Object.assign({align:"center"},hf)))
 button(g,mbx,by,zw,bb,"-",()=>PRG_zoomBy(.8,V.ox,V.oy),{tip:[{t:TX("tree.zoom_out"),c:GOLD}]})
 button(g,pbx,by,zw,bb,"+",()=>PRG_zoomBy(1.25,V.ox,V.oy),{tip:[{t:TX("tree.zoom_in"),c:GOLD}]})
@@ -37541,6 +37541,7 @@ if(HT+cmpH>SH-4&&cmp.length)side=true
 else HT+=cmpH
 if(side&&WT*2+4>SW-4&&!WT0)return LOT_drawTip(g,it,ax,ay,o,Math.floor((SW-8)/2))
 const totalW=side?WT*2+4:WT,ch=cmp.length*lh+10+hd2+hx
+const F=UI.frame,bar=!!TOUCH.el&&F.barB>0&&F.barL>WT+4,barX=(y0,w)=>bar&&y0<F.barB+2?Math.min(SW,F.barL)-w-2:SW-w-2
 let bx,by,cbx=0,cby=0
 if(o.anchor){const[rx,ry,rw]=o.anchor,right=rx+rw/2<SW*.45
 bx=right?rx+rw+4:rx-totalW-4
@@ -37548,12 +37549,13 @@ if(bx<2)bx=rx+rw+4
 if(bx+totalW>SW-2)bx=rx-totalW-4
 by=ry-6}else{bx=ax+12
 if(bx+totalW>SW-2)bx=ax-totalW-8
-by=ay-8}bx=clamp(Math.round(bx),2,Math.max(2,SW-totalW-2))
-by=clamp(Math.round(by),2,Math.max(2,SH-HT-2))
+by=ay-8}by=clamp(Math.round(by),2,Math.max(2,SH-HT-2))
+bx=clamp(Math.round(bx),2,Math.max(2,barX(by,totalW)))
 cbx=bx+WT+4
 cby=by
 if(side){const A=o.anchor||[ax-3,ay-3,6,6],hit=(p,q)=>p[0]<q[0]+q[2]&&q[0]<p[0]+p[2]&&p[1]<q[1]+q[3]&&q[1]<p[1]+p[3]
-const fit=(x,y,h0)=>[clamp(Math.round(x),2,Math.max(2,SW-WT-2)),clamp(Math.round(y),2,Math.max(2,SH-h0-2)),WT,h0],right=A[0]+A[2]/2<SW*.45
+const fit=(x,y,h0)=>{const yy=clamp(Math.round(y),2,Math.max(2,SH-h0-2))
+return[clamp(Math.round(x),2,Math.max(2,barX(yy,WT))),yy,WT,h0]},right=A[0]+A[2]/2<SW*.45
 let done=false
 for(const ix of right?[A[0]+A[2]+4,SW-WT-2]:[A[0]-WT-4,2]){const ib=fit(ix,A[1]-6,HT)
 if(hit(ib,A))continue
@@ -37637,7 +37639,7 @@ hot(x,y,w,hh,{click:()=>LOT_pickup(d)})}const d=UI.hotItem,lab=d&&d.lab
 if(d&&d.item&&!(fing&&game.input.stickOn))SPL_late(r,g=>{const near=Math.hypot(ED.hero.x-d.x,ED.hero.y-d.y)<=LOT_PICK_R
 LOT_drawTip(g,d.item,UI.mouse.x,UI.mouse.y,{anchor:lab,hint:!dropFor(d,ED.hero)?[]:[{t:CAPS(TX(fing?d.noAuto?"pickup.ground.tap":"pickup.ground.walk":near?"pickup.ground.click":"pickup.ground.closer")),c:"#c8c0d8"}]})})})})
 window.__edLoot={drawItemIconEx:drawItemIconEx,LOT_drawTip:(g,it,x,y,o)=>LOT_drawTip(g,it,x,y,o),LOT_compare:LOT_compare,LOT_pickup:LOT_pickup,makeItem:makeItem,affixInfo:affixInfo,powerSpec:powerSpec,rescaleItem:rescaleItem,tierTop:tierTop,gradeInfo:gradeInfo,keys:LOT_KEYS,cx:{T:CX_T,E:CX_E}}
-const LOT_UI={active:false,press:null,targets:[],nav:[],navLast:[],focus:null,tip:null,panelRect:[0,0,0,0],tab:"bag",statPage:0,statN:0,statCap:7,doll:null,dollView:null,fx:[],last:0,rdt:0,goldAt:null,slotAt:{},confirm:null,confirmT:0,cv:{},pick:null,pickAt:null,pickSeen:false,gear:false,sc:{},grids:[],gridsLast:[],pg:false}
+const LOT_UI={active:false,press:null,targets:[],nav:[],navLast:[],focus:null,tip:null,panelRect:[0,0,0,0],tab:"bag",statPage:0,statN:0,doll:null,dollView:null,fx:[],last:0,rdt:0,goldAt:null,slotAt:{},confirm:null,confirmT:0,cv:{},pick:null,pickAt:null,pickSeen:false,gear:false,sc:{},grids:[],gridsLast:[],pg:false}
 const LOT_PANELS={}
 queueMicrotask(()=>{for(const id in LOT_PANELS)UI.def(id,LOT_PANELS[id])})
 const LOT_hot=(x,y,w,h,o)=>LOT_UI.active?hot(x,y,w,h,o):false
@@ -37694,7 +37696,7 @@ return Math.floor((ah-6)/(CS+8))>=3?Math.min(th,CS-1,Math.floor((lw-10)/5)-2,Mat
 return Math.min(th,Math.floor((lw-54)/4),clamp(Math.min(Math.floor(lw/8),Math.floor((hh-56-th)/5)),14,Math.max(26,F+2)),LOT_wideBag(F,w-22-lw,hh-43))}]}
 function LOT_wide(id,W=game.W,H=game.H){if(!TOUCH.el||UI_tall())return 0
 const T=UI_finger(),[wm,hm,least]=LOT_WIDE[id]
-return least(Math.min(T,30),Math.min(W-8,wm),Math.min(H-8,hm)-LOT_wideG(id))<T?T:0}const LOT_wideG=id=>!E.lang.big?0:LOT_fu()+2*UI_up()+(id==="inventory"?LOT_readG():id==="stash"?2*UI_up():LOT_hdH(id,220)-42)
+return least(Math.min(T,30),Math.min(W-8,wm),Math.min(H-8,hm)-LOT_wideG(id))<T?T:0}const LOT_wideG=id=>!E.lang.big?0:LOT_fu()+2*UI_up()+(id==="inventory"?LOT_readG(52+clamp(Math.round(Math.min(game.W-8,500)*.19),64,96)):id==="stash"?2*UI_up():LOT_hdH(id,220)-42)
 const LOT_wideW=W=>Math.min(W-8,560),LOT_railW=T=>Math.max(T,44,LOT_railWords())
 function LOT_railWords(){if(LOT_railWords.w===undefined)LOT_railWords.w=Math.max(...["bag.tab.gear","bag.tab.bag","bag.tab.character","vendor.tab.buy","vendor.tab.buyback","vendor.tab.gamble","smith.tab.anvil","mystic.tab.altar","mystic.tab.imprint","mystic.tab.enchant"].map(id=>E.font.width(CAPS(TX(id)),{font:"tiny"})+8))
 return LOT_railWords.w}function LOT_railAt(x,y,w,hh,T,n,ex=0){const RW=LOT_railW(T),F=UI.frame,foot=y+hh-12-LOT_fu(),top=y+19,under=!!TOUCH.el&&F.barB+2>top&&F.barL<x+w,end=(y0,k)=>y0+k*(T+2)-2
@@ -38031,7 +38033,12 @@ if(!UI.mouse.down)D.dragX=undefined
 const lv=CAPS(TX("bag.level",{level:NUM(hero.level)}))
 E.font.text(g,lv,cx,y+4,over?"#fff6d8":GOLD,UI_tfit(lv,w-4,{align:"center",outline:"#0c0818"}))}const LOT_n1=v=>E.lang.num(+v.toFixed(1),{minimumFractionDigits:1,maximumFractionDigits:1,useGrouping:false})
 const LOT_sgn=v=>E.lang.num((Math.round(v)||0)/100,{style:"percent",maximumFractionDigits:0,useGrouping:false,signDisplay:v>=0?"always":"auto"})
-const LOT_readG=()=>E.lang.big?2*(UI_lh(9,{font:"tiny"})-9)+(UI_lh(10)-10)+UI_up({font:"tiny"}):0
+function LOT_readAt(w){const K=w+":"+UI_tv()
+if(LOT_readAt.k===K)return LOT_readAt.v
+const tv=UI_tv(),tiny={font:"tiny"},xf=tv?{}:tiny,num=E.font.covers(NUM(1234567890))?n=>n:n=>UI_lh(n),W3=[pct(99),LOT_sgn(99),LOT_sgn(99)].map((p,i)=>CAPS(TX(["bag.readout.crit","bag.readout.atk","bag.readout.run"][i],{pct:p})))
+const y2=UI_lh(tv?10:9,xf),yA=tv?y2+num(10):y2,y3=yA+(tv?UI_lh(10):num(10)),y4=y3+num(tv?10:9),two=!tv&&W3.some(q=>E.font.width(q,tiny)+2>Math.floor(w/3)),y5=two?y4+UI_lh(9,tiny):y4
+LOT_readAt.k=K
+return LOT_readAt.v={y2:y2,yA:yA,y3:y3,y4:y4,y5:y5,two:two,h:y5+E.font.height(1,xf)}}const LOT_readG=w=>LOT_readAt(w).h-(UI_tv()?49:33)
 function LOT_readout(g,x,y,w,h){const need=SCALE.xpNeed(h.level),tv=UI_tv(),tiny={font:"tiny",outline:false},pw=LOT_power(h),io=tv?1:0
 const tf=(s,room)=>UI_tfit(s,room,{outline:false}),ty=f=>tv&&f.font?1:0
 const xp=CAPS(TX("bag.readout.xp")),xf=tv?{outline:false}:tiny
@@ -38041,7 +38048,7 @@ px.rect(g,bx,by,bw,5,"#0c0818")
 px.rect(g,bx+1,by+1,Math.round((bw-2)*clamp(h.xp/need,0,1)),3,"#b88aff")
 px.rect(g,bx+1,by+1,Math.round((bw-2)*clamp(h.xp/need,0,1)),1,"#e0c8ff")
 LOT_hot(bx,by-1,bw,7,{tip:[{t:TX("bag.level",{level:NUM(h.level)}),c:GOLD},{t:TX("bag.readout.experience",{xp:fmt(h.xp),need:fmt(need)}),c:"#c8b0ff"}]})
-const third=Math.floor(w/3),half=Math.floor(w/2),cw2=tv?half:third,y2=y+UI_lh(tv?10:9,xf),yA=tv?y2+UI_lh(10):y2,lh=UI_lh(tv?9:8)
+const at=LOT_readAt(w),third=Math.floor(w/3),half=Math.floor(w/2),cw2=tv?half:third,y2=y+at.y2,yA=y+at.yA,lh=at.y3-at.yA-(tv?1:2)
 const sx=x+cw2,ax=tv?x:x+third*2,iy=y2+io,ia=yA+io,num=(s,nx,ny,c)=>{const f=tf(s,(nx<x+cw2?x+cw2-2:x+w)-nx)
 E.font.text(g,s,nx,ny+ty(f)-UI_nm(s,f),c,f)}
 E.font.text(g,"♥",x,y2-1+io,"#ff5a6a",{outline:false})
@@ -38055,17 +38062,17 @@ num(fmt(h.armor),ax+8,yA,"#c8d0e0")
 LOT_hot(x,y2-1,cw2-2,lh,{tip:[{t:TX("bag.readout.life",{life:fmt(Math.ceil(h.hp)),max:fmt(h.maxHp)}),c:"#ff8a8a"},{t:TX("bag.readout.regen",{amount:LOT_n1(h.stats.lifeRegen||0)}),c:"#c8c0d8"}]})
 LOT_hot(sx,y2-1,cw2-2,lh,{tip:[{t:TX("bag.readout.damage",{amount:LOT_n1(pw)}),c:"#fff2c4"},{t:TX("bag.sheet.rating.desc"),c:"#c8c0d8"}]})
 LOT_hot(ax,yA-1,cw2-2,lh,{tip:[{t:TX("bag.readout.armor",{amount:NUM(Math.round(h.armor))}),c:"#c8d0e0"},{t:TX("bag.readout.armor_desc"),c:"#c8c0d8"}]})
-const y3=yA+UI_lh(10),cw=Math.floor(w/5);["fire","frost","storm","void","venom"].forEach((el,i)=>{const e=EL(el),v=Math.round(h.res[el]*100),cx0=x+i*cw,cy=y3+io,f=tv?tf(String(v),cw-8):tiny
+const y3=y+at.y3,cw=Math.floor(w/5);["fire","frost","storm","void","venom"].forEach((el,i)=>{const e=EL(el),v=Math.round(h.res[el]*100),cx0=x+i*cw,cy=y3+io,f=tv?tf(String(v),cw-8):tiny
 px.rect(g,cx0,cy,5,5,e.dark)
 px.rect(g,cx0,cy,5,1,e.light)
 px.rect(g,cx0+1,cy+1,3,3,e.color)
 E.font.text(g,String(v),cx0+7,y3+ty(f)-UI_nm(String(v),f),v>=75?"#ffffff":v>0?e.light:"#6a6488",f)
-LOT_hot(cx0,y3-1,cw-1,UI_lh(tv?9:7,f),{tip:[{t:TX("bag.readout.resist",{element:e.name,pct:pct(v)}),c:e.light},{t:TX("bag.readout.resist_cap"),c:"#c8c0d8"}]})})
-const y4=y3+UI_lh(tv?10:9,tiny),cs=CAPS(TX("bag.readout.crit",{pct:pct(h.critChance*100)}))
+LOT_hot(cx0,y3-1,cw-1,at.y4-at.y3-(tv?1:2),{tip:[{t:TX("bag.readout.resist",{element:e.name,pct:pct(v)}),c:e.light},{t:TX("bag.readout.resist_cap"),c:"#c8c0d8"}]})})
+const y4=y+at.y4,two=tv||at.two,cs=CAPS(TX("bag.readout.crit",{pct:pct(h.critChance*100)}))
 if(tv)num(cs,x+half,yA,"#ffd23a")
 else E.font.text(g,cs,x,y4,"#ffd23a",tiny)
-num(CAPS(TX("bag.readout.atk",{pct:LOT_sgn((h.atkMul/DIFF.heroSpeed-1)*100)})),tv?x:x+third,y4,"#e8e0f8")
-num(CAPS(TX("bag.readout.run",{pct:LOT_sgn((h.speedMul/DIFF.heroSpeed-1)*100)})),tv?x+half:x+third*2,y4,"#8fe3ff")}function LOT_statPages(h){const s=h.stats,pages=[],page=id=>{const rows=[]
+num(CAPS(TX("bag.readout.atk",{pct:LOT_sgn((h.atkMul/DIFF.heroSpeed-1)*100)})),tv?x:x+(two?half:third),y4,"#e8e0f8")
+num(CAPS(TX("bag.readout.run",{pct:LOT_sgn((h.speedMul/DIFF.heroSpeed-1)*100)})),tv?x+half:two?x:x+third*2,y+at.y5,"#8fe3ff")}function LOT_statPages(h){const s=h.stats,pages=[],page=id=>{const rows=[]
 pages.push({name:TX("bag.sheet.page."+id),rows:rows})
 return(t,v,d,vc="#ffffff")=>rows.push({t:t,v:String(v),d:d,vc:vc})}
 const w=h.gear.weapon,el=w&&w.el||"phys",staff=!!(w&&w.look&&w.look.weapon==="staff"),hit=heroHit(h,1,{el:el,tags:staff?["spell"]:["melee","attack"]}).amount
@@ -38111,10 +38118,10 @@ return[cap(S?S.name:k.slice(5)),ISO((v<0?"":"+")+NUM(v))]}const d=STATS[k]
 if(!d)return[statText(k,v),""]
 const dec=Math.abs(v)<10&&v%1?1:0,n=Math.abs(v)>=1e4?null:dec?+v.toFixed(1):Math.round(v)
 const val=d.f==="pct"||d.f==="pctd"?E.lang.num((n===null?v:n)/100,{style:"percent",minimumFractionDigits:dec,maximumFractionDigits:dec,useGrouping:false,signDisplay:v<0?"auto":"always"}):(v<0?"":"+")+(n===null?fmt(v):E.lang.num(n,{minimumFractionDigits:dec,maximumFractionDigits:dec,useGrouping:false}))
-return[k==="allSkills"?TX("bag.sheet.all_skills.name"):cap(d.name),ISO(val)]}function LOT_statSplit(pages,n){const out=[]
-for(const P of pages){const k=Math.ceil(P.rows.length/n)
-for(let i=0;i<k;i++)out.push({name:CAPS(k>1?TX("bag.sheet.page_of",{page:P.name,n:NUM(i+1),pages:NUM(k)}):P.name),rows:P.rows.slice(i*n,i*n+n)})}return out}function LOT_statTurn(d,ring,gear){if(!UI_hero())return
-const n=LOT_UI.statN||LOT_statSplit(LOT_statPages(UI_hero()),LOT_UI.statCap).length,i=LOT_UI.tab==="bag"?d>0?0:n-1:LOT_UI.statPage+d
+return[k==="allSkills"?TX("bag.sheet.all_skills.name"):cap(d.name),ISO(val)]}function LOT_statSplit(pages,capOf){const out=[]
+for(const P of pages){const n=capOf(P),k=Math.ceil(P.rows.length/n)
+for(let i=0;i<k;i++)out.push({name:CAPS(k>1?TX("bag.sheet.page_of",{page:P.name,n:NUM(i+1),pages:NUM(k)}):P.name),n:n,rows:P.rows.slice(i*n,i*n+n)})}return out}function LOT_statTurn(d,ring,gear){if(!UI_hero())return
+const n=LOT_UI.statN||LOT_statSplit(LOT_statPages(UI_hero()),()=>7).length,i=LOT_UI.tab==="bag"?d>0?0:n-1:LOT_UI.statPage+d
 if(gear&&LOT_UI.gear){LOT_UI.gear=false
 if(d>0)LOT_UI.tab="bag"
 else{LOT_UI.tab="stats"
@@ -38123,37 +38130,45 @@ else if(ring&&(i<0||i>=n))LOT_UI.tab="bag"
 else{LOT_UI.tab="stats"
 LOT_UI.statPage=(i+n)%n
 if(!/^(stat:|btn:stat)/.test(LOT_UI.focus||""))LOT_UI.focus="stat:0"}sfx("select",{vol:.4})}const LOT_sc=(big,w,...ss)=>big&&ss.reduce((a,s)=>a+E.font.width(s,{scale:2}),0)<=w?2:1
-function LOT_drawStats(g,x,y,w,h,hero,T=0,fT=false,bot=1e9){const big=UI_tall(),AH=Math.max(14,T),detMin=big?40:22,rh0=big?22:T?15:16,rh=fT?T:T?clamp(Math.floor((h-AH-6-detMin)/7),rh0,T):rh0
-const cap=LOT_UI.statCap=clamp(Math.floor((h-AH-6-detMin)/rh),3,7)
-const pages=LOT_statSplit(LOT_statPages(hero),cap),n=LOT_UI.statN=pages.length,pi=LOT_UI.statPage=clamp(LOT_UI.statPage,0,n-1),P=pages[pi]
+function LOT_drawStats(g,x,y,w,h,hero,T=0,fT=false,bot=1e9){const big=UI_tall(),rtl=E.lang.dir==="rtl",AH=Math.max(UI_bh(14),T),all=LOT_statPages(hero),hint=LOT_foot(CAPS(TX("bag.sheet.hint.mouse")),CAPS(TX("bag.sheet.hint.pad")),CAPS(TX("bag.sheet.hint.touch")))
+const det0=big?40:22,detOf=P0=>Math.max(det0,LOT_detRows(P0,hint,w-16)*UI_lh(9)+(E.lang.big?6:4)),rh0=big?UI_bh(22,2)+(E.lang.big?4:0):UI_bh(T?15:16),rh=fT?T:T?clamp(Math.floor((h-AH-6-det0)/7),rh0,Math.max(T,rh0)):rh0
+const capOf=P0=>clamp(Math.floor((h-AH-6-detOf(P0))/rh),3,7),pages=LOT_statSplit(all,capOf)
+const n=LOT_UI.statN=pages.length,pi=LOT_UI.statPage=clamp(LOT_UI.statPage,0,n-1),P=pages[pi],cap=P.n
 E.ui.box(g,x,y,w,h,{bg:["#120e20","#0a0812"],border:"#3a3050",shadow:false})
 LOT_hot(x,y,w,h,{})
-const AW=Math.max(16,T),sh={outline:false,shadow:"#05040a"}
+const AW=Math.max(16,T),sh={outline:false,shadow:"#05040a"},at=sc=>Object.assign({scale:sc},sh)
 for(const[d,ax,s]of[[-1,x+2,"◂"],[1,x+w-2-AW,"▸"]]){LOT_btn(g,ax,y+2,AW,AH,"",()=>LOT_statTurn(d),{key:d<0?"statPrev":"statNext",color:"#241c3a"})
-const k=big?2:1
-E.font.text(g,s,ax+AW/2,y+2+Math.round((AH-7*k)/2),GOLD,Object.assign({align:"center",scale:k},sh))}const num=pi+1+"/"+n,ns=LOT_sc(big,w-2*AW-20,P.name),nw=E.font.width(P.name,{scale:ns}),nf=UI_tf({outline:false}),cw=E.font.width(num,nf),nx=x+Math.round((w-nw-cw-6)/2),ny=y+2+Math.round((AH-7*ns)/2)
-E.font.text(g,P.name,nx,ny,GOLD,Object.assign({scale:ns},sh))
-E.font.text(g,num,nx+nw+6,ny+7*ns-(nf.font?5:7),"#6a6488",nf)
+const o=at(big?2:1)
+E.font.text(g,s,ax+AW/2,UI_ty(y+2,AH,o),GOLD,Object.assign({align:"center"},o))}const num=pi+1+"/"+n,ns=LOT_sc(big,w-2*AW-20,P.name),nw=E.font.width(P.name,{scale:ns}),nf=UI_tf({outline:false}),cw=E.font.width(num,nf),nx=x+Math.round((w-nw-cw-6)/2),ny=UI_ty(y+2,AH,at(ns))
+const nb=E.lang.big?E.font.height(1,at(ns))-E.font.height(1,nf)-(ns>1?3:0):7*ns-(nf.font?5:7)
+E.font.text(g,P.name,rtl?nx+cw+6:nx,ny,GOLD,at(ns))
+E.font.text(g,num,rtl?nx:nx+nw+6,ny+nb,"#6a6488",nf)
 const ry0=y+AH+6
 let det=null
 if((LOT_UI.focus||"").startsWith("stat:")&&+LOT_UI.focus.slice(5)>=P.rows.length)LOT_UI.focus="stat:"+(P.rows.length-1)
 P.rows.forEach((r,i)=>{const ry=ry0+i*rh,key="stat:"+i,kf=LOT_nav(key,x+2,ry,w-4,rh),on=LOT_UI.focus===key
 if(i%2)px.rect(g,x+2,ry,w-4,rh,"#100c1c")
 if(on){px.rect(g,x+2,ry,w-4,rh,kf?"#2a2246":"#1e1834")
-px.rect(g,x+2,ry,2,rh,GOLD)
-det=r}const sc=LOT_sc(big,w-24,r.t,r.v),ty=ry+Math.round((rh-7*sc)/2)
-E.font.text(g,r.t,x+8,ty,on?"#fff6d8":r.v?"#c8c0d8":r.vc,Object.assign({scale:sc},sh))
-if(r.v)E.font.text(g,r.v,x+w-8,ty,r.vc,Object.assign({align:"right",scale:sc},sh))})
+px.rect(g,rtl?x+w-4:x+2,ry,2,rh,GOLD)
+det=r}const o=at(LOT_sc(big,w-24,r.t,r.v)),ty=UI_ty(ry,rh,o),end=Object.assign({align:"right"},o),[nx0,no]=UI_rtl(x+8,w-16,o)
+E.font.text(g,r.t,nx0,ty,on?"#fff6d8":r.v?"#c8c0d8":r.vc,no)
+if(r.v)E.font.text(g,r.v,rtl?x+8:x+w-8,ty,r.vc,rtl?o:end)})
 const dy=ry0+cap*rh+3,dh=y+h-dy-3
 px.rect(g,x+6,dy-2,w-12,1,"#3a3050")
-const hint=LOT_foot(CAPS(TX("bag.sheet.hint.mouse")),CAPS(TX("bag.sheet.hint.pad")),CAPS(TX("bag.sheet.hint.touch")))
 const text=det?det.d:hint,c=det?"#c8c0d8":"#6a6488"
 if(!text)return
-let k=big?2:1,lines=E.font.wrap(text,w-16,{scale:k})
-if(k>1&&lines.length*9*k>dh){k=1
-lines=E.font.wrap(text,w-16)}if(bot-2<y+h&&dy+2+(lines.length-1)*9*k+E.font.height(1,{scale:k})>bot-2)return
-lines.slice(0,Math.max(1,Math.floor(dh/(9*k)))).forEach((l,i)=>E.font.text(g,l,x+8,dy+2+i*9*k,c,Object.assign({scale:k},sh)))}const LOT_LEFT=["helm","chest","gloves","legs","boots"],LOT_RIGHT=["amulet","cloak","weapon","ring","ring2"]
-const LOT_invNeed=T=>133+12*T+LOT_readG()
+let k=big?2:1,st=UI_lh(9*k,k),lines=E.font.wrap(text,w-16,{scale:k})
+if(k>1&&lines.length*st>dh){k=1
+st=UI_lh(9)
+lines=E.font.wrap(text,w-16)}const th=(lines.length-1)*st+E.font.height(1,{scale:k}),ty=Math.min(dy+2,y+h-2-th)
+if(bot-2<y+h&&ty+th>bot-2)return
+const[lx,lo]=UI_rtl(x+8,w-16,at(k))
+lines.forEach((l,i)=>E.font.text(g,l,lx,ty+i*st,c,lo))}const LOT_DET=new Map
+function LOT_detRows(P,hint,w){const D=P.rows.map(r=>r.d).concat(hint).filter(Boolean),K=w+":"+D.join("|")
+let n=LOT_DET.get(K)
+if(n===undefined){if(LOT_DET.size>60)LOT_DET.clear()
+LOT_DET.set(K,n=Math.max(1,...[...new Set(D)].map(d=>E.font.wrap(d,w).length)))}return n}const LOT_LEFT=["helm","chest","gloves","legs","boots"],LOT_RIGHT=["amulet","cloak","weapon","ring","ring2"]
+const LOT_invNeed=(T,w)=>133+12*T+LOT_readG(w)+(E.lang.big?LOT_fu()+UI_lh(8,{font:"tiny"})-8+UI_lh(10)-10:0)
 const LOT_invPg=()=>{const f=LOT_tallOf(LOT_invNeed)
 return f?f.paged:!!LOT_wide("inventory")}
 const LOT_invPage=()=>LOT_UI.gear?0:LOT_UI.tab==="bag"?1:2
@@ -38182,7 +38197,7 @@ LOT_dollDraw(g,dx,top,dw,colH,h)
 LOT_LEFT.forEach((s,i)=>LOT_slotCell(g,lx,top+i*(SS+gap),SS,s,h))
 LOT_RIGHT.forEach((s,i)=>LOT_slotCell(g,rx0,top+i*(SS+gap),SS,s,h))
 LOT_readout(g,lx,top+colH+5,rx0+SS-lx,h)
-const cx0=tall?lx:rx0+SS+9,cw=tall?w-2*pad:x+w-pad-cx0,ty=tall?top+colH+46+LOT_readG():top,tw=tall?2:1
+const cx0=tall?lx:rx0+SS+9,cw=tall?w-2*pad:x+w-pad-cx0,ty=tall?top+colH+46+LOT_readG(cw):top,tw=tall?2:1
 const th=UI_bh(tall?T:Math.max(12,F))
 const tb0=CAPS(TX("bag.tab.bag")),tb1=CAPS(TX("bag.tab.character")),tw0=LOT_tabW(tb0,38*tw),tw1=LOT_tabW(tb1,62*tw),tkx=cx0+tw0+tw1+4*tw+2
 LOT_tabBtn(g,cx0,ty,tw0,tb0,LOT_UI.tab==="bag",()=>{LOT_UI.tab="bag"},"bag",th)
@@ -38201,7 +38216,9 @@ const row=tall&&LOT_popRow()
 LOT_powers(g,gx,by+sh+5,cols*CS,row?y+hh-3:pf,h,row||null)}else{const row=tall&&LOT_popRow()
 LOT_drawStats(g,cx0,gy,cw,pf-gy-2,h,tall?T:F,!tall&&F>0,row?row.y:1e9)}LOT_invFoot(g,x,w,foot,false)
 LOT_end(g)}}
-function LOT_powers(g,gx,py,pw,foot,h,pop){const edge=(y0,y1,e)=>pop&&y0<pop.y+pop.h&&y1>pop.y?Math.min(e,pop.x-2):e
+function LOT_powers(g,gx,py,pw,foot,h,pop){const rtl=E.lang.dir==="rtl",from=(x,w)=>rtl?2*gx+pw-x-w:x,say=(s,x,y,c,o)=>E.font.text(g,s,rtl&&!o.wrap?2*gx+pw-x:from(x,o.wrap||0),y,c,rtl&&!o.wrap?Object.assign({align:"right"},o):o)
+if(pop&&rtl)pop=Object.assign({},pop,{x:2*gx+pw-pop.x-pop.w})
+const edge=(y0,y1,e)=>pop&&y0<pop.y+pop.h&&y1>pop.y?Math.min(e,pop.x-2):e
 const to=E.lang.big?0:1,ink=o=>E.font.height(1,o)+(o.font?to:0)
 const lay=(s,o,x,y,e)=>{const lh=E.font.lineHeight(o),at=w=>E.font.width(s,o)<=w?[s]:E.font.wrap(s,w,o)
 let w=edge(y,y+ink(o),e)-x,R=at(w)
@@ -38209,9 +38226,9 @@ const w2=edge(y,y+(R.length-1)*lh+ink(o),e)-x
 if(w2<w){w=w2
 R=at(w)}return{R:R,w:w,lh:lh,bot:y+(R.length-1)*lh+ink(o),whole:s.split(" ").every(t=>E.font.width(t,o)<=w)}}
 if(!h.powers.length&&py<foot-UI_lh(8)){const s=TX("bag.powers.what"),t=CAPS(TX("bag.powers.none")),tf=UI_tfit(t,edge(py,py+UI_lh(9),gx+pw)-gx,{outline:false}),H=lay(t,tf,gx,py,gx+pw)
-if(H.R.length<2||H.bot<=foot){E.font.text(g,t,gx,py,"#6a6488",H.R.length>1?Object.assign({wrap:H.w},tf):tf)
+if(H.R.length<2||H.bot<=foot){say(t,gx,py,"#6a6488",H.R.length>1?Object.assign({wrap:H.w},tf):tf)
 const sy=H.bot-ink(tf)+UI_lh(9),L=lay(s,{outline:false},gx,sy,gx+pw)
-if(sy+UI_lh(7)-UI_lh(9)+UI_lh(9)*L.R.length<=foot)E.font.text(g,s,gx,sy,"#4a4468",{outline:false,wrap:L.w})}}if(!h.powers.length||py>=foot-UI_lh(8))return
+if(sy+UI_lh(7)-UI_lh(9)+UI_lh(9)*L.R.length<=foot)say(s,gx,sy,"#4a4468",{outline:false,wrap:L.w})}}if(!h.powers.length||py>=foot-UI_lh(8))return
 const so={outline:false,shadow:"#05040a"},tiny=Object.assign({font:"tiny"},so),eN=gx+pw-4
 const lp=CAPS(TX("bag.powers.title")),lf=UI_tfit(lp,edge(py,py+UI_lh(9),gx+pw)-gx,{outline:false}),H=lay(lp,lf,gx,py,gx+pw)
 const place=(p,x,y)=>{const wN=E.font.width(p.name,so)
@@ -38229,11 +38246,11 @@ continue}at.push([p,q])
 if(q.L){x=gx
 y=q.L.bot-ink(q.o)+UI_lh(10)}else{x=q.x+q.tw+4
 y=q.y}}if(!at.length||H.R.length>1&&H.bot>foot)return
-E.font.text(g,lp,gx,py,"#9a90b0",H.R.length>1?Object.assign({wrap:H.w},lf):lf)
-for(const[p,{x:x,y:y,o:o,L:L,tw:tw}]of at){const hh=L?L.bot-y+1:UI_lh(10),over=LOT_hot(x,y-1,Math.min(tw,edge(y-1,y-1+hh,1e9)+2-x),hh,{tip:[{t:p.name,c:"#ffb070"},{t:p.desc,c:"#ff9a4a"}]})
-px.rect(g,x,y+2+UI_mid(),3,3,"#ff8a2a")
-px.dot(g,x+1,y+2+UI_mid(),"#fff0a0")
-E.font.text(g,p.name,x+6,y+(o.font?to:0),over?"#fff0c8":"#ffb070",L?Object.assign({wrap:L.w},o):o)}}function LOT_invFoot(g,x,w,foot,pg){const shop=LOT_shopOpen()
+say(lp,gx,py,"#9a90b0",H.R.length>1?Object.assign({wrap:H.w},lf):lf)
+for(const[p,{x:x,y:y,o:o,L:L,tw:tw}]of at){const hh=L?L.bot-y+1:UI_lh(10),hw=Math.min(tw,edge(y-1,y-1+hh,1e9)+2-x),dx=from(x,3),over=LOT_hot(from(x,hw),y-1,hw,hh,{tip:[{t:p.name,c:"#ffb070"},{t:p.desc,c:"#ff9a4a"}]})
+px.rect(g,dx,y+2+UI_mid(),3,3,"#ff8a2a")
+px.dot(g,dx+1,y+2+UI_mid(),"#fff0a0")
+say(p.name,x+6,y+(o.font?to:0),over?"#fff0c8":"#ffb070",L?Object.assign({wrap:L.w},o):o)}}function LOT_invFoot(g,x,w,foot,pg){const shop=LOT_shopOpen()
 const name=shop&&LOT_npcName(shop),F=(...a)=>CAPS(TXS(...a))
 const fs=LOT_footTV(shop?LOT_foot(F(["bag.foot.sell_to.mouse",{name:name}]),F(["bag.foot.sell_to.pad",{name:name}],"bag.foot.back"),pg?F("bag.foot.tap_sell","bag.foot.swipe"):F("bag.foot.tap_sell",["bag.foot.drag_sell.touch",{name:name}])):LOT_foot(F("bag.foot.equip.mouse","bag.foot.move.mouse","bag.foot.drop.mouse","bag.foot.close.mouse"),F("bag.foot.equip.pad","bag.foot.drop.pad","bag.foot.tabs","bag.foot.skills.pad","bag.foot.back"),pg?F("bag.foot.tap_item","bag.foot.swipe"):F("bag.foot.tap_item","bag.foot.move.touch")),w-14),ff=UI_tfit(fs,w-14,{align:"center",outline:false})
 LOT_footRows(g,x,w,foot,fs,ff,ff.font?2:1)}function LOT_invPaged(g,x,y,w,hh,h,T,wide=false){LOT_UI.pg=true
@@ -38243,13 +38260,13 @@ if(i)LOT_UI.tab=i===1?"bag":"stats"},["gear","bag","stats"])
 if(pi===0&&wide){const gw=5*T+12
 LOT_LEFT.concat(LOT_RIGHT).forEach((s,i)=>LOT_slotCell(g,cx0+i%5*(T+3),y0+Math.floor(i/5)*(T+3),T,s,h))
 LOT_readout(g,cx0,y0+2*T+8,gw,h)
-LOT_powers(g,cx0,y0+2*T+46+LOT_readG(),gw,bot,h)
-LOT_dollDraw(g,cx0+gw+8,y0,cw-gw-8,bot-y0,h)}else if(pi===0){const gap=clamp(Math.floor((bot-y0-5*T-38-LOT_readG())/4),1,12),colH=5*T+4*gap,dx=cx0+T+4,dw=cw-2*T-8,rx0=dx+dw+4
+LOT_powers(g,cx0,y0+2*T+46+LOT_readG(gw),gw,bot,h)
+LOT_dollDraw(g,cx0+gw+8,y0,cw-gw-8,bot-y0,h)}else if(pi===0){const gap=clamp(Math.floor((bot-y0-5*T-38-LOT_readG(cw))/4),1,12),colH=5*T+4*gap,dx=cx0+T+4,dw=cw-2*T-8,rx0=dx+dw+4
 LOT_dollDraw(g,dx,y0,dw,colH,h)
 LOT_LEFT.forEach((s,i)=>LOT_slotCell(g,cx0,y0+i*(T+gap),T,s,h))
 LOT_RIGHT.forEach((s,i)=>LOT_slotCell(g,rx0,y0+i*(T+gap),T,s,h))
 LOT_readout(g,cx0,y0+colH+5,cw,h)
-LOT_powers(g,cx0,y0+colH+43+LOT_readG(),cw,bot,h)}else if(pi===1){const side=wide&&RL.ex,G=LOT_grid("bag:inv","bag:",BAG_MAX,cw,T,y0,side?bot:bot-T-4,wide?10:8),gx=cx0+G.x0,gw=G.cols*G.S,by=y0+G.vis*G.S+4,sw=LOT_btnW(CAPS(TX("bag.sort")),76),nc=h.bag.length>=BAG_MAX?"#ff8a7a":"#9a90b0"
+LOT_powers(g,cx0,y0+colH+43+LOT_readG(cw),cw,bot,h)}else if(pi===1){const side=wide&&RL.ex,G=LOT_grid("bag:inv","bag:",BAG_MAX,cw,T,y0,side?bot:bot-T-4,wide?10:8),gx=cx0+G.x0,gw=G.cols*G.S,by=y0+G.vis*G.S+4,sw=LOT_btnW(CAPS(TX("bag.sort")),76),nc=h.bag.length>=BAG_MAX?"#ff8a7a":"#9a90b0"
 LOT_bagGrid(g,gx,y0,G.cols,G.vis,G.S,h,{kind:"inv"},G)
 if(G.max)LOT_gridBar(g,G,gx+gw)
 if(side){const[rx,ry]=R[2],sy=ry+T+6,cy=sy+UI_lh(10)
@@ -38500,7 +38517,7 @@ LOT_tabBtn(g,x+pad,ty,w0,l0,T0==="buy",()=>{LOT_SHOP.tab="buy"},"buy",th)
 LOT_tabBtn(g,x+pad+w0+2,ty,w1,l1,T0==="buyback",()=>{LOT_SHOP.tab="buyback"},"buyback",th)
 LOT_tabBtn(g,x+pad+w0+w1+4,ty,w2,l2,T0==="gamble",()=>{LOT_SHOP.tab="gamble"
 LOT_say("vendor","gamble")},"gamble",th)
-const ay=ty+th+4,ah=tall?LOT_vendA(T,lw):foot-ay-2
+const ay=ty+th+4,ah=tall?LOT_vendA(T,lw):foot-ay-2-LOT_footX()
 if(LOT_UI.active)LOT_UI.targets.push({x:x+pad,y:ay,w:lw,h:ah,kind:"sell"})
 E.ui.box(g,x+pad,ay,lw,ah,{bg:["#16122a","#0a0812"],border:"#3a3050",shadow:false})
 if(T0==="gamble")LOT_gambleArea(g,x+pad,ay,lw,ah,h,T)
@@ -38509,7 +38526,7 @@ LOT_shopBag(g,rx,tall?ay+ah+6:top,rw,tall?y+hh-LOT_footR():Math.min(foot-4-LOT_f
 LOT_vendFoot(g,x,w,foot)
 LOT_end(g)}}
 function LOT_vendFoot(g,x,w,foot){const F=(...a)=>CAPS(TXS(...a)),fs=LOT_footTV(LOT_foot(F("vendor.foot.buy.mouse",["vendor.foot.sell.mouse",{name:LOT_npcName("vendor")}],"vendor.foot.tabs.mouse"),F("vendor.foot.buy.pad","vendor.foot.sell.pad","bag.foot.tabs","bag.foot.back"),F("vendor.foot.buy.touch","vendor.foot.sell.touch")),w-14)
-LOT_footRows(g,x,w,foot,fs,LOT_rf(fs,w-14,{align:"center"}))}function LOT_stock(g,bx,ay,lw,ah,h,T,big,cols=6){const T0=LOT_SHOP.tab,list=T0==="buy"?LOT_SHOP.stock:LOT_SHOP.buyback,PW=Math.floor((lw-8)/cols),CS=clamp(PW,16,T?Math.max(26,Math.min(T+2,Math.floor((ah-6)/Math.ceil(18/cols))-(big?12:8))):26),pitch=big?PW:CS
+LOT_footRows(g,x,w,foot,fs,LOT_rf(fs,w-14,{align:"center"}))}function LOT_stock(g,bx,ay,lw,ah,h,T,big,cols=6){const T0=LOT_SHOP.tab,list=T0==="buy"?LOT_SHOP.stock:LOT_SHOP.buyback,PW=Math.floor((lw-8)/cols),CS=clamp(PW,16,T?Math.max(26,Math.min(T+2,Math.floor((ah-6)/Math.ceil(18/cols))-(big?12:8))):E.lang.big||LOT_footX()?clamp(Math.floor((ah-6)/Math.ceil(18/cols))-(big?12:8),16,26):26),pitch=big?PW:CS
 const rh=CS+(big?12:8),rows=Math.max(1,Math.floor((ah-6)/rh)),gx=bx+Math.floor((lw-pitch*cols+pitch-CS)/2)
 if(!list.length){const s=CAPS(TX(T0==="buy"?"vendor.sold_out":"vendor.none_sold"))
 E.font.text(g,s,bx+lw/2,ay+ah/2-3,"#6a6488",LOT_rf(s,lw-8,{align:"center"}))}for(let i=0;i<Math.min(list.length,cols*rows);i++){const it=list[i],cx=gx+i%cols*pitch,cy=ay+4+Math.floor(i/cols)*rh,price=T0==="buy"?LOT_COST.buy(it):it.value,can=h.gold>=price
@@ -38535,10 +38552,10 @@ const focus=LOT_nav("gam:"+s,bx,by,bw-2,bh,{act:()=>LOT_gamble(hero,s,[bx+bw/2,b
 E.ui.box(g,bx,by,bw-2,bh,{bg:lit?["#3a2e20","#1e160e"]:["#2a2018","#140e0a"],border:lit?GOLD:"#6a5030",shadow:false})
 const pxx=bx+Math.floor((bw-2)/2)-8,pyy=by+3
 drawItemIconEx(g,LOT_ghost(s),pxx,pyy,1,{alpha:.6,anim:false})
-E.font.text(g,"?",pxx+13,pyy-1,lit?"#fff6d8":"#c8a060",{font:"tiny",outline:"#0c0818"})
+E.font.text(g,"?",pxx+13,pyy-1-UI_nm("?",{font:"tiny"}),lit?"#fff6d8":"#c8a060",{font:"tiny",outline:"#0c0818"})
 const cs=LOT_tvGold(cost,bw-16),cf=LOT_rf(cs,bw-16)
 LOT_coin(g,bx+3,by+bh-8)
-E.font.text(g,cs,bx+11,by+bh-(cf.font?8:9),can?GOLD:"#a04a4a",cf)})
+E.font.text(g,cs,bx+11,by+bh-(cf.font?8:9)-UI_nm(cs,cf),can?GOLD:"#a04a4a",cf)})
 if(R&&R.t<2.2){const cx=x+w/2,cy=y+5+2*(bh+3)+Math.max(18,(h-2*(bh+3)-8)/2),u=clamp(R.t/.45,0,1),it=R.it,rc=RARITY[it.rarity].color,a=R.t>1.8?(2.2-R.t)/.4:1
 px.blend(g,.3*a*u,"add",()=>{for(let i=0;i<12;i++){const an=i/12*TAU+R.t*.7,L0=26+6*Math.sin(R.t*4+i)
 px.poly(g,[[cx,cy],[cx+Math.cos(an-.11)*L0,cy+Math.sin(an-.11)*L0*.8],[cx+Math.cos(an+.11)*L0,cy+Math.sin(an+.11)*L0*.8]],i%2||it.rarity<2?rc:"#ffffff")}})
@@ -38628,10 +38645,13 @@ drawItemIconEx(g,it,ix,iy,2)
 if(LOT_SMITH.flash>0)px.blend(g,LOT_SMITH.flash/.15,"add",()=>px.ell(g,icx,iy+16,16,16,"#fff0c0"))
 const over=LOT_hot(ix,iy,32,32,{})
 if(over&&!UI.keyNav)LOT_UI.tip={it:it,anchor:[ix,iy,32,32],o:{equipped:!!LOT_worn(h,it),compare:false}}}else{const s=CAPS(TX("smith.pick")),f=LOT_rf(s,lw-8,{align:"center",outline:"#0c0806"}),L=E.font.width(s,f)<=lw-8?[s]:E.font.wrap(s,lw-8,f)
+const hy=E.lang.big&&L.length<2&&ah<50&&!sv?ay+ah+3:ay+8
 L.forEach((l,i)=>{const hw=E.font.width(l,f)/2
-E.font.text(g,l,clamp(icx,bx+4+hw,bx+lw-4-hw),ay+8+i*UI_lh(7,f),"#c89a6a",f)})}const[sx,sy,sw]=sv||[bx,ay+ah+3,lw],scx=sv?sx+Math.round(sw/2):cx
+E.font.text(g,l,clamp(icx,bx+4+hw,bx+lw-4-hw),hy+i*UI_lh(7,f),"#c89a6a",f)})}const[sx,sy,sw]=sv||[bx,ay+ah+3,lw],scx=sv?sx+Math.round(sw/2):cx
 let by=sy
-if(it){const lv=CAPS(TX("smith.level",{level:NUM(it.ilvl)})+(LOT_worn(h,it)?"  •  "+TX("bag.worn"):""))
+if(it&&E.lang.big){const lv=CAPS(TX("smith.level",{level:NUM(it.ilvl)})+(LOT_worn(h,it)?"  •  "+TX("bag.worn"):"")),lf=LOT_rf(lv,sw),lw1=E.font.width(lv,lf),nm=LOT_fit(it.name,sw-lw1-12),nw=E.font.width(nm),x0=Math.round(scx-(nw+8+lw1)/2),far=E.lang.dir==="rtl"
+E.font.text(g,nm,far?x0+lw1+8:x0,by,RARITY[it.rarity].color,{outline:false,shadow:"#05040a"})
+E.font.text(g,lv,far?x0:x0+nw+8,by,"#8a80a8",lf)}else if(it){const lv=CAPS(TX("smith.level",{level:NUM(it.ilvl)})+(LOT_worn(h,it)?"  •  "+TX("bag.worn"):""))
 E.font.text(g,LOT_fit(it.name,Math.min(sw,nc*6)),scx,by,RARITY[it.rarity].color,{align:"center",outline:false,shadow:"#05040a"})
 E.font.text(g,lv,scx,by+9,"#8a80a8",LOT_rf(lv,sw,{align:"center"}))}by+=18
 const bw=sw,d=Math.max(1,h.maxDepth||1),uniq=it&&it.rarity===4,BH=UI_bh(Math.max(13,T))
@@ -38767,10 +38787,11 @@ const tall=!!fit,T=fit?fit.T:LOT_F(),pad=7,top=y+19,foot=y+hh-10-LOT_fu(),it=LOT
 const lw=tall?w-pad*2:Math.floor((w-pad*2-8)*.5),rx=tall?x+pad:x+pad+lw+8,rw=x+w-pad-rx
 LOT_npcHeader(g,x+pad,top,lw,"mystic")
 const ay=top+LOT_hdH("mystic",lw),ah=(tall?44:hh>=226?40:34)+2*UI_up(),ax=x+pad,BH=UI_bh(Math.max(13,T)),by=T?ay+ah+4:foot-3*(BH+3)
-const[ox,oy]=LOT_altar(g,ax,ay,lw,ah,h,T,by)
+const L=T||(E.lang.big&&foot-3*(BH+3)-ay-ah-4<6*UI_lh(12)+UI_lh(8)?UI_bh(13):0)
+const[ox,oy]=LOT_altar(g,ax,ay,lw,ah,h,T,by,undefined,undefined,undefined,L)
 const mode={kind:"mystic",sel:it,select:LOT_MYST.select}
-if(!T){if(it)LOT_altarLines(g,ax,ay+ah+3,lw,foot-3*(BH+3)-1,it,h,ox,oy,0)
-LOT_shopBag(g,rx,top,rw,foot-4,h,mode,true,true)}else{const ry=tall?by+3*(BH+3)+1:top,rb=tall?y+hh-LOT_footR():Math.min(foot-2-LOT_footX(),LOT_popTop(y,hh,T))
+if(!T&&L&&it){LOT_altarLines(g,rx,top,rw,foot-4-LOT_footX(),it,h,ox,oy,L)}else if(!T){if(it)LOT_altarLines(g,ax,ay+ah+3,lw,foot-3*(BH+3)-1,it,h,ox,oy,0)
+LOT_shopBag(g,rx,top,rw,foot-4-LOT_footX(),h,mode,true,true)}else{const ry=tall?by+3*(BH+3)+1:top,rb=tall?y+hh-LOT_footR():Math.min(foot-2-LOT_footX(),LOT_popTop(y,hh,T))
 if(it)LOT_altarLines(g,rx,ry,rw,rb,it,h,ox,oy,T)
 else LOT_shopBag(g,rx,ry,rw,rb,h,mode,true,true,T)}LOT_mystFoot(g,x,w,foot,it,T)
 LOT_end(g)}}
@@ -38788,7 +38809,7 @@ if(!it)LOT_hot(x0,ay,aw,44,LOT_act("altar",()=>{LOT_MYST.page=1
 sfx("select",{vol:.4})}))
 LOT_altar(g,x0,ay,aw,44,h,T,wide?ay:ay+48,()=>{if(LOT_MYST.imp)LOT_MYST.page=1},wide?x0+aw+8:x0,wide?lw-aw-8:lw)
 if(wide)LOT_wallet(g,x0,ay+50,h)}LOT_mystFoot(g,x,w,foot,it,T)
-LOT_end(g)}function LOT_altar(g,ax,ay,lw,ah,h,T,by,onImp,bx=ax,bw=lw){const it=LOT_MYST.sel,t=performance.now()/1e3,BH=UI_bh(Math.max(13,T))
+LOT_end(g)}function LOT_altar(g,ax,ay,lw,ah,h,T,by,onImp,bx=ax,bw=lw,beside=T){const it=LOT_MYST.sel,t=performance.now()/1e3,BH=UI_bh(Math.max(13,T))
 if(LOT_UI.active)LOT_UI.targets.push({x:ax,y:ay,w:lw,h:ah,kind:"anvil"})
 E.ui.box(g,ax,ay,lw,ah,{bg:["#1a1030","#08060e"],border:"#4a2a6a",shadow:false})
 const ox=ax+22,oy=ay+ah/2,pul=.5+.5*Math.sin(t*2)
@@ -38817,7 +38838,7 @@ LOT_burst(ox,oy,RARITY[it.rarity].color,18)
 sfx("powerup",{vol:.5})
 LOT_say("mystic","transmute")},{key:"transmute",disabled:!it||it.rarity>=2||!!LOT_MYST.ench,color:"#3a2458",tip:[{t:TX("mystic.transmute"),c:"#c890ff"},{t:TX("mystic.transmute.desc"),c:"#c8c0d8"}]})
 const canImp=it&&it.rarity>=2&&it.rarity<4&&!LOT_MYST.ench,nEss=it?LOT_essFor(h,it).length:0
-LOT_btn(g,bx,by+BH+3,bw,BH,CAPS(it&&it.rarity===4?TX("mystic.imprint.unique"):it&&it.rarity<2?TX("mystic.imprint.rare"):LOT_MYST.imp?TX(T?"mystic.imprint.choose":"mystic.imprint.choose_above"):it?TX("mystic.imprint.fits",{count:nEss}):TX("mystic.imprint")),()=>{if(!it)return LOT_say("mystic","pick")
+LOT_btn(g,bx,by+BH+3,bw,BH,CAPS(it&&it.rarity===4?TX("mystic.imprint.unique"):it&&it.rarity<2?TX("mystic.imprint.rare"):LOT_MYST.imp?TX(beside?"mystic.imprint.choose":"mystic.imprint.choose_above"):it?TX("mystic.imprint.fits",{count:nEss}):TX("mystic.imprint")),()=>{if(!it)return LOT_say("mystic","pick")
 if(it.rarity===4)return LOT_say("mystic","unique")
 if(it.rarity<2)return LOT_say("mystic","rare")
 if(LOT_MYST.ench)return
@@ -38836,14 +38857,17 @@ LOT_burst(ox,oy,"#ecd8ff",20)
 sfx("warp",{vol:.6})
 LOT_say("mystic","respec")},{key:"respec",disabled:pts<=0,color:LOT_MYST.respecT>0?"#5a2a3a":"#2a2040",tip:[{t:TX("mystic.respec"),c:"#c890ff"},{t:TX("mystic.respec.desc"),c:"#c8c0d8"}]})
 return[ox,oy]}function LOT_altarLines(g,ax,ly,lw,bottom,it,h,ox,oy,T=0,wide=false){const lastY=T?bottom-T-4:bottom,tf=(s,o)=>LOT_rf(s,lw-4,o)
+const head=(s,c,dy=0,w=lw-4)=>{const o=tf(s),R=E.font.width(s,o)<=w||!E.lang.big?[s]:E.font.wrap(s,w,o),st=UI_lh(9,o),[lx,lo]=UI_rtl(ax+2,lw-4,o)
+R.forEach((l,i)=>E.font.text(g,l,lx,ly+dy+i*st,c,lo))
+return UI_up(o)+(R.length-1)*st}
 const rows=(n,y,rh)=>{const gap=T?2:1,two=wide&&n*(rh+gap)-gap>lastY-y,cw=two?Math.floor((lw-4)/2):lw,per=two?Math.ceil(n/2):n
 return{cw:cw,mc:T?Math.floor((cw-16)/6):0,at:i=>[ax+(i>=per?cw+4:0),y+i%per*(rh+gap)]}}
-if(LOT_MYST.imp){const list=LOT_essFor(h,it),ic=LOT_COST.imprint(it),im=LOT_MATCOST.imprint(it),rh=T||12,ip=CAPS(TX("mystic.imprint"))
-E.font.text(g,ip,ax+2,ly,"#ffb070",tf(ip))
+if(LOT_MYST.imp){const list=LOT_essFor(h,it),ic=LOT_COST.imprint(it),im=LOT_MATCOST.imprint(it),rh=T||UI_bh(12),up=head(CAPS(TX("mystic.imprint")),"#ffb070")
 if(!T){const cn=CAPS(TX("mystic.cancel")),cw=LOT_btnW(cn,44)
-LOT_btn(g,ax+lw-cw,ly-2,cw,10,cn,()=>{LOT_MYST.imp=false},{key:"impx",color:"#2a2040"})}ly+=T?12:9
+LOT_btn(g,ax+lw-cw,ly-2,cw,UI_bh(10),cn,()=>{LOT_MYST.imp=false},{key:"impx",color:"#2a2040"})}ly+=(T?12:9)+up
 if(!list.length){const s=CAPS(TX("mystic.no_essence",{slot:SLOT_NAMES[it.slot]})),o=tf("",{})
-E.font.wrap(s,lw-4,o).slice(0,3).forEach((l,i)=>E.font.text(g,l,ax+2,ly+2+i*(o.font?8:9),"#8a80a8",o))}const L=rows(list.length,ly,rh)
+const[lx,lo]=UI_rtl(ax+2,lw-4,o)
+E.font.wrap(s,lw-4,o).forEach((l,i)=>E.font.text(g,l,lx,ly+2+i*UI_lh(o.font?8:9,o),"#8a80a8",lo))}const L=rows(list.length,ly,rh)
 list.forEach(([id,n],i)=>{const p=powerSpec(id),[bx,by]=L.at(i)
 if(by+rh>lastY)return
 LOT_costBtn(g,bx,by,L.cw,rh,p.name,ic,im,h,()=>{if(!LOT_payAll(h,ic,im,"mystic"))return
@@ -38852,9 +38876,8 @@ LOT_MYST.imp=false
 LOT_burst(ox,oy,"#ff9a3a",20)
 LOT_burst(ox,oy,"#fff0a0",10)
 sfx("powerup",{vol:.55})
-LOT_say("mystic","imprint")},{key:"ess"+i,color:"#3a2430",tail:n>1?" x"+NUM(n):"",tip:[{t:p.name,c:"#ffb070"},{t:p.desc,c:"#ff9a4a"},{t:TX("mystic.imprint.this"),c:"#c8c0d8"}]})})}else if(LOT_MYST.ench){const E0=LOT_MYST.ench,rh=T||11,opts=[E0.cur].concat(E0.opts),co=CAPS(TX("mystic.choose"))
-E.font.text(g,co,ax+2,ly,"#c890ff",tf(co))
-ly+=T?12:8
+LOT_say("mystic","imprint")},{key:"ess"+i,color:"#3a2430",tail:n>1?" x"+NUM(n):"",tip:[{t:p.name,c:"#ffb070"},{t:p.desc,c:"#ff9a4a"},{t:TX("mystic.imprint.this"),c:"#c8c0d8"}]})})}else if(LOT_MYST.ench){const E0=LOT_MYST.ench,rh=T||UI_bh(11),opts=[E0.cur].concat(E0.opts)
+ly+=(T?12:8)+head(CAPS(TX("mystic.choose")),"#c890ff")
 const L=rows(opts.length,ly,rh)
 opts.forEach((a,i)=>{const rt=LOT_rangeText(it,a),keep=n=>i?n:TXCAPS("mystic.keep",{},{line:n}),tail=rt?"  "+rt:"",room=L.cw-10-E.font.width(tail)
 let base=keep(affixText(a))
@@ -38869,22 +38892,21 @@ LOT_MYST.ench=null
 LOT_refit(h,it)
 LOT_burst(ox,oy,"#c890ff",14)
 sfx("chime",{vol:.5})
-LOT_say("mystic","chosen")},{key:"opt"+i,color:i?"#3a2458":"#2a2438"})})}else if(it.rarity===4){const s=CAPS(TX("mystic.enchant.unique"))
-E.font.text(g,s,ax+2,ly+2,"#8a80a8",tf(s))}else if(!it.affixes.length){const s=CAPS(TX("mystic.enchant.none"))
-E.font.text(g,s,ax+2,ly+2,"#8a80a8",tf(s))}else{const cost=LOT_COST.enchant(it),em=LOT_MATCOST.enchant(it),S=LOT_stash(h),s0=CAPS(TX("mystic.enchant.cost",{gold:fmt(cost),count:em.dust,dust:"+"+E.lang.num(em.dust)})),rh=T||11
+LOT_say("mystic","chosen")},{key:"opt"+i,color:i?"#3a2458":"#2a2438"})})}else if(it.rarity===4)head(CAPS(TX("mystic.enchant.unique")),"#8a80a8",2)
+else if(!it.affixes.length)head(CAPS(TX("mystic.enchant.none")),"#8a80a8",2)
+else{const cost=LOT_COST.enchant(it),em=LOT_MATCOST.enchant(it),S=LOT_stash(h),s0=CAPS(TX("mystic.enchant.cost",{gold:fmt(cost),count:em.dust,dust:"+"+E.lang.num(em.dust)})),rh=T||UI_bh(11)
 const s=UI_tv()&&E.font.width(s0)>lw-4?CAPS(TX("mystic.enchant.cost_short",{gold:fmt(cost),count:em.dust,dust:"+"+E.lang.num(em.dust)})):s0
-E.font.text(g,s,ax+2,ly,h.gold>=cost&&(S.mats.dust||0)>=em.dust?"#c890ff":"#c87a8a",tf(s))
-ly+=T?12:8
+ly+=(T?12:8)+head(s,h.gold>=cost&&(S.mats.dust||0)>=em.dust?"#c890ff":"#c87a8a")
 const L=rows(it.affixes.length,ly,rh)
 it.affixes.forEach((a,i)=>{const[bx,by]=L.at(i)
 if(by+rh>lastY)return
-const locked=it.enchIdx!==undefined&&it.enchIdx!==i,mk=locked?"":"▸ ",label=statText(a.stat,a.v)
+const locked=it.enchIdx!==undefined&&it.enchIdx!==i,mk=locked?"":UI_ON,label=statText(a.stat,a.v)
 LOT_btn(g,bx,by,L.cw,rh,mk+LOT_fit(label,L.cw-10-E.font.width(mk)),()=>{if(locked)return
 if(!LOT_payAll(h,cost,em,"mystic"))return
 LOT_MYST.ench={idx:i,cur:a,opts:LOT_enchantOptions(it,i)}
 LOT_burst(ox,oy,"#b070ff",10)
 sfx("warp",{vol:.4})
-LOT_say("mystic","enchant")},{key:"aff"+i,disabled:locked,color:"#2a2040",tip:locked?[{t:TX("mystic.enchant.locked"),c:"#9a90b0"},{t:TX("mystic.enchant.locked_desc"),c:"#c8c0d8"}]:[{t:TX("mystic.enchant.tip",{gold:fmt(cost),count:em.dust}),c:"#c890ff"},{t:TX("mystic.enchant.desc"),c:"#c8c0d8"}]})})}if(T&&!LOT_MYST.ench)LOT_btn(g,ax,bottom-T,lw,T,"◂ "+CAPS(TX(LOT_MYST.imp?"mystic.cancel":"bag.your_bag")),()=>{if(LOT_MYST.imp)LOT_MYST.imp=false
+LOT_say("mystic","enchant")},{key:"aff"+i,disabled:locked,color:"#2a2040",tip:locked?[{t:TX("mystic.enchant.locked"),c:"#9a90b0"},{t:TX("mystic.enchant.locked_desc"),c:"#c8c0d8"}]:[{t:TX("mystic.enchant.tip",{gold:fmt(cost),count:em.dust}),c:"#c890ff"},{t:TX("mystic.enchant.desc"),c:"#c8c0d8"}]})})}if(T&&!LOT_MYST.ench)LOT_btn(g,ax,bottom-T,lw,T,UI_BACK+CAPS(TX(LOT_MYST.imp?"mystic.cancel":"bag.your_bag")),()=>{if(LOT_MYST.imp)LOT_MYST.imp=false
 else LOT_MYST.sel=null},{key:LOT_MYST.imp?"impx":"mbag",color:"#2a2040"})}const LOT_STASH_TABS=4,LOT_STASH_N=40,LOT_ST={tab:0,openT:0,bump:0,motes:[]},LOT_STASH_OK=new WeakSet
 function LOT_stash(h){let S=h.stash
 if(S&&LOT_STASH_OK.has(S))return S
@@ -44845,8 +44867,21 @@ const sc=Math.max(1,Math.round(o.scale||1))
 return E.font.height(1,o)-((o.font||E.font.default)==="tiny"?5:9)*sc}function UI_lh(n,o){o=typeof o==="number"?{scale:o}:o||{}
 if(!E.lang.big)return n
 const rows=E.font.height(1,o),sc=Math.max(1,Math.round(o.scale||1)),r0=((o.font||E.font.default)==="tiny"?5:9)*sc
-return Math.max(n,rows+Math.min(sc,n-r0))}function UI_mid(o){return Math.floor(UI_up(o)/2)}function UI_bh(n,o){return E.lang.big?Math.max(n,E.font.height(1,o)+2):n}function UI_px(o){return E.lang.big?UI_mid(o)+1:0}function UI_nm(s,o){return E.lang.big&&E.font.covers(String(s),o)?UI_px(o):0}function UI_ty(y,h,o){return y+Math.round((h-(E.lang.big?E.font.height(1,o):(o&&o.font)==="tiny"?5:7))/2)}function UI_rtl(x,w,o){return E.lang.dir==="rtl"&&(!o||!o.align||o.align==="left")?[x+w,Object.assign({},o,{align:"right"})]:[x,o||{}]}const UI_col=(k,n)=>E.lang.dir==="rtl"?n-1-k:k
-function UI_hintRows(parts,w,o,sep="  •  "){const rows=[]
+return Math.max(n,rows+Math.min(sc,n-r0))}const UI_rise=(y,H)=>E.lang.big?Math.min(y-UI_up(UI_tf()),H-2-E.font.height(1,UI_tf())):y
+function UI_mid(o){return Math.floor(UI_up(o)/2)}function UI_bh(n,o){return E.lang.big?Math.max(n,E.font.height(1,o)+2):n}function UI_px(o){return E.lang.big?UI_mid(o)+1:0}function UI_nm(s,o){return E.lang.big&&E.font.covers(String(s),o)?UI_px(o):0}function UI_ty(y,h,o){return y+Math.round((h-(E.lang.big?E.font.height(1,o):((o&&o.font)==="tiny"?5:7)*(o&&o.scale||1)))/2)}function UI_rtl(x,w,o){return E.lang.dir==="rtl"&&(!o||!o.align||o.align==="left")?[x+w,Object.assign({},o,{align:"right"})]:[x,o||{}]}const UI_col=(k,n)=>E.lang.dir==="rtl"?n-1-k:k
+const UI_ON=E.lang.dir==="rtl"?"◂ ":"▸ ",UI_BACK=E.lang.dir==="rtl"?"▸ ":"◂ "
+function UI_panelAt(P0,W,H){const w=typeof P0.w==="function"?P0.w(W,H):Math.min(P0.w||240,W-8),h=typeof P0.h==="function"?P0.h(W,H):Math.min(P0.h||180,H-8)
+const x=P0.x!==undefined?typeof P0.x==="function"?P0.x(W,w):P0.x:Math.round((W-w)/2),bb=TOUCH.el?UI.frame.barB+2:0
+let y=P0.y!==undefined?P0.y:Math.round((H-h)/2)
+if(P0.y===undefined&&y<bb&&bb+h<=H)y=bb
+return[x,y,w,h]}const UI_OVER={at:-1,n:0,W:0,H:0,list:[]}
+function UI_over(){const O=UI_OVER,W=game.W,H=game.H,n=UI.stack.length
+if(O.at===game.real&&O.n===n&&O.W===W&&O.H===H)return O.list
+Object.assign(O,{at:game.real,n:n,W:W,H:H})
+return O.list=UI.stack.map(q=>UI.panels[q.id]).filter(P0=>P0&&!P0.dom&&P0.modal!==false).map(P0=>UI_panelAt(P0,W,H))}function UI_cut(x,y,w,h){if(!UI.stack.length)return false
+const o=UI.hotO||[0,0],x0=x+o[0],y0=y+o[1]
+return UI_over().some(([X,Y,W,H])=>x0<X+W&&x0+w>X&&y0<Y+H&&y0+h>Y&&!(x0>=X&&y0>=Y&&x0+w<=X+W&&y0+h<=Y+H))}function UI_say(g,s,x,y,c,o={}){if(UI.stack.length){const t=String(s),w=E.font.width(t,o),fl=o.font==="tiny"?5:7,own=!E.lang.big||E.font.covers(t,o),x0=o.align==="center"?x-w/2:o.align==="right"?x-w:x
+if(own?UI_cut(x0,y+UI_px(o),w,fl+(/[gjpqy,;()[\]]/.test(t)?2:0)):UI_cut(x0-1,y-1,w+2,E.font.height(1,o)+2))return null}return E.font.text(g,s,x,y,c,o)}function UI_hintRows(parts,w,o,sep="  •  "){const rows=[]
 let cur=""
 for(const p of parts.filter(Boolean)){const t=cur?cur+sep+p:p
 if(!cur||E.font.width(t,o)<=w){cur=t
@@ -45034,7 +45069,7 @@ E.ui.box(g,x,y,S,S,{bg:bg,border:blink?"#ffffff":c,shadow:false,gradient:false})
 paint()
 if(T<999&&o._uiMax>0){const k=Math.round((S-2)*(1-clamp(T/o._uiMax,0,1)))
 if(k>0)px.blend(g,.62,"normal",()=>px.rect(g,x+1,y+1,S-2,k,"#05040a"))}if(stacks>1){const f=UI_tfit(NUM(stacks),S-2,{align:"right",outline:"#0c0818"})
-E.font.text(g,NUM(stacks),x+S,y+S-(f.font?5:7),"#ffffff",f)}}function drawHUD(r){if(r.viewport)return SPL_drawHUD(r)
+UI_say(g,NUM(stacks),x+S,y+S-(f.font?5:7),"#ffffff",f)}}function drawHUD(r){if(r.viewport)return SPL_drawHUD(r)
 const H=HUD_heroes(r),pass=(h,fn)=>r.overlay(g=>{UI.hudPass=true
 const f=HUD_in(g,r,h)
 try{fn(g,f)}finally{HUD_out(g)
@@ -45095,24 +45130,24 @@ return{W:W,H:H,cx:cx,tv:tv,ty:ty,I:I,touch:touch,half:half,keys:keys,SW:SW,cbf:c
 const OR=17
 orb(g,22,H-22,OR,h.hp/h.maxHp,h.st.poison?"#6ac03a":"#d8303a","#2a0c14")
 orb(g,W-22,H-22,OR,h.ember/h.maxEmber,"#ff8a2a","#2a1408")
-if(hot(22-OR,H-22-OR,OR*2,OR*2,{tip:()=>[{t:TX("hud.life",{now:fmt(Math.ceil(h.hp)),max:fmt(h.maxHp)}),c:"#ff8a8a"},{t:TX("hud.life.regen",{amount:UI_dec(h.stats.lifeRegen||0)}),c:"#c8c0d8"}]})){}if(hot(W-22-OR,H-22-OR,OR*2,OR*2,{tip:()=>[{t:TX("hud.ember",{now:NUM(Math.floor(h.ember)),max:NUM(h.maxEmber)}),c:"#ffb070"},{t:TX("hud.ember.about",{skill:REG.skills.blade?REG.skills.blade.name:""}),c:"#c8c0d8"}]})){}E.font.text(g,fmt(Math.ceil(h.hp)),22,H-25-ty-UI_mid(UI_tf()),"#ffffff",UI_tf({align:"center",outline:"#0c0818"}))
-E.font.text(g,NUM(Math.floor(h.ember)),W-22,H-25-ty-UI_mid(UI_tf()),"#ffffff",UI_tf({align:"center",outline:"#0c0818"}))
+if(hot(22-OR,H-22-OR,OR*2,OR*2,{tip:()=>[{t:TX("hud.life",{now:fmt(Math.ceil(h.hp)),max:fmt(h.maxHp)}),c:"#ff8a8a"},{t:TX("hud.life.regen",{amount:UI_dec(h.stats.lifeRegen||0)}),c:"#c8c0d8"}]})){}if(hot(W-22-OR,H-22-OR,OR*2,OR*2,{tip:()=>[{t:TX("hud.ember",{now:NUM(Math.floor(h.ember)),max:NUM(h.maxEmber)}),c:"#ffb070"},{t:TX("hud.ember.about",{skill:REG.skills.blade?REG.skills.blade.name:""}),c:"#c8c0d8"}]})){}UI_say(g,fmt(Math.ceil(h.hp)),22,H-25-ty-UI_mid(UI_tf()),"#ffffff",UI_tf({align:"center",outline:"#0c0818"}))
+UI_say(g,NUM(Math.floor(h.ember)),W-22,H-25-ty-UI_mid(UI_tf()),"#ffffff",UI_tf({align:"center",outline:"#0c0818"}))
 const ps=half?Math.min(7,(bx-53)/h.maxPotions):7
 for(let i=0;i<h.maxPotions;i++){const x=44+Math.round(i*ps),y=H-12,full=i<h.potions
 px.rect(g,x+1,y-7,2,2,full?"#c8b890":"#4a4050")
 px.disc(g,x+2,y-2,2.6,full?"#e03a4a":"#2a2030")
 if(full)px.dot(g,x+1,y-3,"#ffc0c8")}if(!touch&&I){const s=keyLabel("potion",true,undefined,I),x=44+Math.round(h.maxPotions*ps)+2,f=half?UI_tfit(s,bx-3-x,{outline:"#0c0818"}):UI_tf({outline:"#0c0818"})
-E.font.text(g,s,x,H-13-(f.font?0:ty)-UI_mid(UI_tf()),"#9a90b0",f)}const bf=cbf,bh=bf.font?7:9
+UI_say(g,s,x,H-13-(f.font?0:ty)-UI_mid(UI_tf()),"#9a90b0",f)}const bf=cbf,bh=bf.font?7:9
 for(let i=0;i<n;i++){const x=bx+i*(SW+gap)+(i>=2?4:0),y=by,id=h.slots[i],S=id&&REG.skills[id]
 E.ui.box(g,x-1,y-1,SW+2,SW+2,{bg:"#141020",border:h.cdWarn&&h.cdWarn.slot===i&&h.cdWarn.t>0?"#ff5a5a":h.act&&h.act.slot===i?GOLD:"#5a4a70",shadow:false,gradient:false})
 if(S){drawSkillIcon(g,id,x+1,y+1,1)
 const cd=h.cds[id],full=S.cd?skillCd(h,S):0
 if(cd>0&&full){const k=Math.round(16*cd/full),s=cd>=1?NUM(Math.ceil(cd)):UI_dec(cd),cf=tv&&E.font.width(s)<=16?{}:{font:"tiny"}
 px.blend(g,.7,"normal",()=>px.rect(g,x+1,y+1,16,k,"#05040a"))
-E.font.text(g,s,x+9,y+(cf.font?6:2)-UI_mid(cf),"#ffffff",Object.assign({align:"center",outline:"#0c0818"},cf))}else if(h.ember<skillCost(h,S))px.blend(g,.5,"normal",()=>px.rect(g,x+1,y+1,16,16,"#101848"))}if(kb)E.font.text(g,keys[i],km(i),y+SW+2+(kf[i].font?1:0)+krow[i]*UI_lh(9),"#c8c0d8",Object.assign({align:"center",outline:"#0c0818"},kf[i]))
+UI_say(g,s,x+9,y+(cf.font?6:2)-UI_mid(cf),"#ffffff",Object.assign({align:"center",outline:"#0c0818"},cf))}else if(h.ember<skillCost(h,S))px.blend(g,.5,"normal",()=>px.rect(g,x+1,y+1,16,16,"#101848"))}if(kb)UI_say(g,keys[i],km(i),y+SW+2+(kf[i].font?1:0)+krow[i]*UI_lh(9),"#c8c0d8",Object.assign({align:"center",outline:"#0c0818"},kf[i]))
 else if(!touch&&I){const slotLabel=keys[i],kw=E.font.width(slotLabel,bf)+3
 px.rect(g,x+SW-kw,y+SW-bh+1,kw+1,bh,"#0c0818")
-E.font.text(g,slotLabel,x+SW-kw+2,y+SW-bh+2,"#c8c0d8",Object.assign({outline:false},bf))}hot(x,y,SW,SW,{tip:S?()=>skillTip(h,id):()=>[{t:TX("hud.slot.empty"),c:"#9a90b0"},{t:TX("hud.slot.assign"),c:"#c8c0d8"}],click:touch?null:()=>{if(UI.panels.skills)UI_openFor(h,"skills",{slot:i})}})}const t0=touch?Math.min(by-1,H-Math.max(UI_finger(),SW+2)):by-1
+UI_say(g,slotLabel,x+SW-kw+2,y+SW-bh+2,"#c8c0d8",Object.assign({outline:false},bf))}hot(x,y,SW,SW,{tip:S?()=>skillTip(h,id):()=>[{t:TX("hud.slot.empty"),c:"#9a90b0"},{t:TX("hud.slot.assign"),c:"#c8c0d8"}],click:touch?null:()=>{if(UI.panels.skills)UI_openFor(h,"skills",{slot:i})}})}const t0=touch?Math.min(by-1,H-Math.max(UI_finger(),SW+2)):by-1
 if(touch){const ox=UI.hotO?UI.hotO[0]:0,mid=i=>bx+i*(SW+gap)+(i>=2?4:0)+SW/2
 hot(bx-2,t0,bw+4,H-t0,{label:"SKILL BAR",click:()=>{if(!UI.panels.skills)return
 const mx=UI.mouse.x-ox
@@ -45130,7 +45165,7 @@ px.dot(g,bx+xf,H-3,"#ffffff")}for(let q=1;q<4;q++)px.dot(g,bx+1+Math.round((xw-2
 if(!touch)hot(bx,H-5,xw,5,{tip:()=>[{t:TX("hud.level",{level:NUM(h.level)}),c:GOLD},{t:TX("hud.xp",{now:fmt(h.xp),need:fmt(need)}),c:"#c8b0ff"}]})
 const lv=CAPS(TX("hud.lv",{level:NUM(h.level)})),lf=half?UI_tfit(lv,bx-56,{outline:"#0c0818"}):UI_tf({align:"right",outline:"#0c0818"})
 if(PTY.vs)VS_pips(g,half?44:bx-4-VS_pipsW(h),H-8,h)
-else E.font.text(g,lv,half?44:bx-4,H-8-(lf.font?0:ty)-UI_up(UI_tf()),"#c8b0ff",lf)
+else UI_say(g,lv,half?44:bx-4,UI_rise(H-8-(lf.font?0:ty),H),"#c8b0ff",lf)
 const[skN,paN]=HUD_points(h)
 UI.chipLift=0
 let chipTop=null
@@ -45139,8 +45174,9 @@ const keys=touch?"":K||Pk?sk&&pa?" ("+[K,Pk].filter(Boolean).join(" / ")+")":sk&
 const pts=[sk&&TX("hud.points.skill",{count:sk}),pa&&TX("hud.points.passive",{count:pa})].filter(Boolean).join(" + ")
 const s=CAPS(pts)+keys,pf=c.view?UI_tfit(s,W-92):UI_tf(),sw0=E.font.width(s,pf)
 const lift=UI.chipLift=touch?Math.max(0,by-3-t0):0,cy0=by-lift,up=UI_up(UI_tf())
-if(touch)E.ui.box(g,cx-sw0/2-4,cy0-18-ty*2-up,sw0+8,10+ty*2+up,{bg:"#1c1430",border:blink?GOLD:"#8a6a30",shadow:false,gradient:false})
-E.font.text(g,s,cx,cy0-15-ty*2-up,blink?GOLD:"#e0a040",Object.assign({align:"center",outline:"#0c0818"},pf))
+const chip=[cx-sw0/2-4,cy0-18-ty*2-up,sw0+8,10+ty*2+up],cut=touch&&UI_cut(...chip)
+if(touch&&!cut)E.ui.box(g,...chip,{bg:"#1c1430",border:blink?GOLD:"#8a6a30",shadow:false,gradient:false})
+if(!cut)UI_say(g,s,cx,cy0-15-ty*2-up,blink?GOLD:"#e0a040",Object.assign({align:"center",outline:"#0c0818"},pf))
 if(touch){const F=Math.max(UI_finger(),16),fw=Math.max(sw0+8,F)
 chipTop=cy0-3-F
 hot(Math.round(cx-fw/2),cy0-3-F,fw,F,{label:"POINTS",click:()=>{if(UI.panels.skills)UI.open(sk?"skills":"tree")}})}}UI.overBar=by-26-UI.chipLift-UI_up(UI_tf())-UI_up()
@@ -45150,7 +45186,7 @@ if(half){const y=c.goldY=H-48-ty-UI_up(UI_tf())
 c.goldR=13+E.font.width(fmt(h.gold),UI_tf())
 px.ell(g,8,H-46,2.5,2.5,"#b88a1a")
 px.ell(g,8,H-46,1.6,1.8,"#ffd23a")
-E.font.text(g,fmt(h.gold),13,y,GOLD,UI_tf({outline:"#0c0818"}))}else E.font.text(g,TXCAPS("hud.gold",null,{gold:fmt(h.gold)}),W-44,H-9-ty-UI_up(UI_tf()),GOLD,UI_tf({align:"right",outline:"#0c0818"}))}const HUD_cs=new WeakMap
+UI_say(g,fmt(h.gold),13,y,GOLD,UI_tf({outline:"#0c0818"}))}else UI_say(g,TXCAPS("hud.gold",null,{gold:fmt(h.gold)}),W-44,UI_rise(H-9-ty,H),GOLD,UI_tf({align:"right",outline:"#0c0818"}))}const HUD_cs=new WeakMap
 function HUD_points(h){if(typeof PRG_canSpend!=="function")return[h.pts.skill,h.pts.passive]
 const ck=h.pts.skill+":"+h.pts.passive+":"+h.level
 let q=HUD_cs.get(h)
@@ -45158,13 +45194,13 @@ if(!q||q.ck!==ck||game.real-q.t>=2)HUD_cs.set(h,q={ck:ck,t:game.real,cs:PRG_canS
 return[q.cs&&!q.cs.skill?0:h.pts.skill,q.cs&&!q.cs.passive?0:h.pts.passive]}function HUD_place(g,r,h,c){const L0=ED.L
 let leftW=0
 const x0=c.view?10+E.font.width(seatName(h)):5
-if(c.view)E.font.text(g,seatName(h),5,4,seatColor(h),{shadow:"#05040a",outline:false})
+if(c.view)UI_say(g,seatName(h),5,4,seatColor(h),{shadow:"#05040a",outline:false})
 if(L0&&!PTY.vs){const dl=CAPS(L0.kind==="town"?TX("hud.town"):TX("hud.depth",{depth:NUM(L0.depth)})),nm=(L0.kind==="town"?L0.where:L0.name)||""
-E.font.text(g,dl,x0,4,GOLD,{shadow:"#05040a",outline:false})
-E.font.text(g,nm,5,13+UI_up(),"#c8c0d8",{shadow:"#05040a",outline:false})
+UI_say(g,dl,x0,4,GOLD,{shadow:"#05040a",outline:false})
+UI_say(g,nm,5,13+UI_up(),"#c8c0d8",{shadow:"#05040a",outline:false})
 leftW=Math.max(x0-5+E.font.width(dl),E.font.width(nm))
 if(L0.kind==="level"&&!ED.round){const tm=L0.t||0,best=h.best&&h.best[L0.depth],cs=UI_time(tm)+(best?"  "+TX("hud.best",{time:UI_time(best)}):"")
-E.font.text(g,cs,x0+E.font.width(dl)+5,4,best&&tm>best?"#9a90b0":"#8fe3ff",UI_tf({shadow:"#05040a",outline:false}))
+UI_say(g,cs,x0+E.font.width(dl)+5,4,best&&tm>best?"#9a90b0":"#8fe3ff",UI_tf({shadow:"#05040a",outline:false}))
 leftW=Math.max(leftW,x0+E.font.width(dl)+E.font.width(cs,UI_tf()))}let mx=5
 const iy=24+UI_up()
 for(const id of L0.mechs||[]){const M=REG.mechanics[id]
@@ -45190,13 +45226,13 @@ if(map||!UI.modal&&(heroKeys(h)||PTY_NONE).down("map"))drawMinimap(g,r,L0,h,h.de
 if(ex<m||ex>W-m||ey<m||ey>H-m){const mb=tv?44+kbH:m,mt=tv?62+HUD_under():m,dx=ex-cx,dy=ey-H/2,k=Math.min((W/2-m)/Math.abs(dx||.001),(H/2-(dy>0?mb:mt))/Math.abs(dy||.001)),ax=cx+dx*k,ay=H/2+dy*k,a=Math.atan2(dy,dx),c=L0.exit.open?"#6fd6cc":"#8a7a9a"
 px.poly(g,[[ax+Math.cos(a)*6,ay+Math.sin(a)*6],[ax+Math.cos(a+2.4)*5,ay+Math.sin(a+2.4)*5],[ax+Math.cos(a-2.4)*5,ay+Math.sin(a-2.4)*5]],c)
 const near=!c.view&&nearestHero(L0.exit.x,L0.exit.y)||h,dd=Math.round(Math.hypot(L0.exit.x-near.x,L0.exit.y-near.y)/T16),ad=tv?13:9
-E.font.text(g,TX("hud.exit",{dist:NUM(dd)}),ax-Math.cos(a)*ad,ay-Math.sin(a)*ad-2-ty-UI_mid(UI_tf()),c,UI_tf({align:"center",outline:"#0c0818"}))}}UI.hudLeftW=leftW
+UI_say(g,TX("hud.exit",{dist:NUM(dd)}),ax-Math.cos(a)*ad,ay-Math.sin(a)*ad-2-ty-UI_mid(UI_tf()),c,UI_tf({align:"center",outline:"#0c0818"}))}}UI.hudLeftW=leftW
 const B=ED.boss
 if(B&&B.alive&&!B.dormant){const lx=L0?5+leftW+6:4,rx=L0&&map?W-84:W-4,w=Math.max(60,Math.min(220,rx-lx)),x=Math.round(clamp(cx-w/2,lx,Math.max(lx,rx-w))),y=8+HUD_under(),mid=x+w/2
 let nm=CAPS(B.title?TX("hud.boss",{name:B.name,title:B.title}):B.name),tiny=false
 if(E.font.width(nm)>w+20)nm=CAPS(B.name)
 if(E.font.width(nm)>w+20)tiny=true
-E.font.text(g,nm,mid,tiny?y+2:y,"#ff9a6a",{align:"center",shadow:"#05040a",outline:false,font:tiny?"tiny":undefined})
+UI_say(g,nm,mid,tiny?y+2:y,"#ff9a6a",{align:"center",shadow:"#05040a",outline:false,font:tiny?"tiny":undefined})
 const yb=E.lang.big?(tiny?y+2:y)+E.font.height(1,{font:tiny?"tiny":undefined})+1:y+10
 E.ui.bar(g,x,yb,w,6,B.hp/B.maxHp,"#d8303a")
 const ph=(B.bossDef.phases||[]).slice(1)
@@ -45208,7 +45244,7 @@ if(show&&c.half){const L0=c.goldR+4+w/2,R0=c.W-3-w/2
 if(L0<=R0)x=Math.max(x,L0)
 else{x=clamp(x,w/2+3,Math.max(w/2+3,R0))
 UI.overBar=c.over=Math.min(c.over,c.goldY-UI_lh(10))}}if(show&&c.view&&HUD_tight(r)&&(h.character==="codex"||h.character==="dan")&&x+w/2>c.W-46)UI.overBar=c.over=Math.min(c.over,c.H-62-UI_lh(10))
-if(show)E.font.text(g,s,x,c.over,down?"#ff9a8a":"#ffffff",{align:"center",shadow:"#05040a",outline:"#0c0818"})}function HUD_card(g,r,h,c){if(UI.card&&UI.cardT>0&&!UI.modal&&!(c.view&&PTY.vs))drawLevelCard(g,c.W,c.H,c.cx,c.view?SPL_card(UI.card,c.view,c.I):UI.card)}function drawLevelCard(g,W,H,cx,c){const a=clamp(Math.min(UI.cardT,(c.dur-UI.cardT)*3),0,1)
+if(show)UI_say(g,s,x,c.over,down?"#ff9a8a":"#ffffff",{align:"center",shadow:"#05040a",outline:"#0c0818"})}function HUD_card(g,r,h,c){if(UI.card&&UI.cardT>0&&!UI.modal&&!(c.view&&PTY.vs))drawLevelCard(g,c.W,c.H,c.cx,c.view?SPL_card(UI.card,c.view,c.I):UI.card)}function drawLevelCard(g,W,H,cx,c){const a=clamp(Math.min(UI.cardT,(c.dur-UI.cardT)*3),0,1)
 px.blend(g,a,"normal",()=>{const T0=CAPS(c.title||""),rh=UI_lh(9),M=c.mech
 const at=(y,wm)=>{const sc=!c.low&&E.font.width(T0,{scale:2})<=Math.min(W,wm)-16?2:1,d1=UI_up({scale:sc})-(c.low?8:0),d2=d1+UI_up(),r0y=y+32+d2,nRoom=UI.overBar===undefined?7:Math.floor((UI.overBar-4-r0y)/rh)
 return{y:y,wm:Math.min(W,wm),sc:sc,d1:d1,d2:d2,nRoom:nRoom,nMax:Math.max(1,Math.min(Math.floor((63-d2)/rh),nRoom))}}
@@ -45366,7 +45402,7 @@ px.rect(g,sx,gt+1,5,3,"#0c0818")
 px.rect(g,sx+2,gt+1,1,3,c)
 px.rect(g,sx+1,gt+2,3,1,c)
 px.dot(g,sx+2,gt+2,q.it&&q.it.rarity>=3?"#ffffff":dk)
-E.font.text(g,s+tail,sx+7,yy,c,Object.assign({outline:"#0c0818"},f))})
+UI_say(g,s+tail,sx+7,yy,c,Object.assign({outline:"#0c0818"},f))})
 w=Math.max(w,7+E.font.width(s+tail,f))
 yy+=step}return w}const UI_tag=t=>typeof skillTagName==="function"?skillTagName(t):t
 function skillTip(h,id){const S=REG.skills[id],k=h.skills[id]||{},rank=skillRank(h,id),rune=k.rune&&S.runes&&S.runes.find(q=>q.id===k.rune)
@@ -45440,10 +45476,7 @@ for(const s of UI.stack){const P0=UI.panels[s.id]
 if(!P0||P0.dom)continue
 const top=s===UI.stack[UI.stack.length-1]
 if(P0.modal!==false&&top&&P0.dim!==false)px.blend(g,.45,"normal",()=>px.rect(g,0,0,r.W,r.H,"#05030c"))
-const w=typeof P0.w==="function"?P0.w(r.W,r.H):Math.min(P0.w||240,r.W-8),h=typeof P0.h==="function"?P0.h(r.W,r.H):Math.min(P0.h||180,r.H-8)
-const x=P0.x!==undefined?typeof P0.x==="function"?P0.x(r.W,w):P0.x:Math.round((r.W-w)/2),bb=TOUCH.el?UI.frame.barB+2:0
-let y=P0.y!==undefined?P0.y:Math.round((r.H-h)/2)
-if(P0.y===undefined&&y<bb&&bb+h<=r.H)y=bb
+const[x,y,w,h]=UI_panelAt(P0,r.W,r.H)
 UI.underPass=!top
 if(P0.modal!==false)rect=[x,y,w,h]
 try{if(P0.box!==false)panelBox(g,x,y,w,h,P0.title)
@@ -45469,7 +45502,7 @@ return[rh,side&&36+n*(rh+PAUSE_gap())>H-8?Math.ceil(n/2):n]}
 UI.def("pause",{title:CAPS(TX("pause.title")),w:(W,H)=>UI_tall()?Math.min(W-8,260):PAUSE_rows(pauseItems().length,H)[1]<pauseItems().length?Math.min(W-8,300):180,h:(W,H)=>{const[rh,k]=PAUSE_rows(pauseItems().length,H)
 return Math.min(H-8,36+k*(rh+PAUSE_gap()))},draw(g,x,y,w){const items=pauseItems(),[rh,k]=PAUSE_rows(items.length),cw=k<items.length?Math.floor((w-30)/2):w-24
 if(ED.heroes.length>1)JOIN_padNote(g,x+w/2,y+34+k*(rh+PAUSE_gap()))
-items.forEach(([label,fn],i)=>{if(button(g,x+12+(i>=k?cw+6:0),y+20+i%k*(rh+PAUSE_gap()),cw,rh,label,fn,{focus:UI.keyNav&&UI.focus===i})&&!UI.keyNav)UI.focus=i})},update(){const items=pauseItems(),n=items.length,k=PAUSE_rows(n)[1],inp=UI_in()
+items.forEach(([label,fn],i)=>{if(button(g,x+12+(k<items.length&&UI_col(i<k?0:1,2)?cw+6:0),y+20+i%k*(rh+PAUSE_gap()),cw,rh,label,fn,{focus:UI.keyNav&&UI.focus===i})&&!UI.keyNav)UI.focus=i})},update(){const items=pauseItems(),n=items.length,k=PAUSE_rows(n)[1],inp=UI_in()
 if(k<n&&(inp.repeat("menuLeft")||inp.repeat("menuRight"))){UI.focus=UI.focus>=k?UI.focus-k:Math.min(n-1,UI.focus+k)
 UI.keyNav=true
 sfx("select",{vol:.4})}menuKeys(n,i=>items[i][1]())}})
@@ -45591,14 +45624,15 @@ hx+=sw+(big?9:7)}ly+=UI_lh(step,f)}const sy=tall?Math.max(py0+PS,ly)+9:Math.max(
 px.rect(g,x+8,sy-3,w-16,1,"#4a3a60")
 const cw=Math.floor((w-16)/3)
 const cells=[[TX("death.depth"),ED.mode==="proving"?CAPS(TX("death.proving")):NUM(ED.depth),h&&h.maxDepth>ED.depth?TX("death.deepest",{depth:NUM(h.maxDepth)}):TX("death.your_deepest")],[TX("death.time"),UI_time(RUN.t),RUN.depths>1?TX("death.depths",{count:RUN.depths}):""],[TX("death.kills"),fmt(RUN.kills),""],[TX("death.loot"),fmt(RUN.items),RUN.legends?TX("death.legendary",{count:RUN.legends}):""],[TX("death.gold"),ISO("+"+fmt(RUN.gold)),""],[TX("death.levels"),ISO("+"+NUM(RUN.levels)),h?TX("death.now",{level:NUM(h.level)}):""]]
-cells.forEach(([k,v,sub],i)=>{const up=UI_up(f)+(tall?UI_up(2)+UI_up():UI_up()),cy0=sy+2+Math.floor(i/3)*((tall?40:big?22:21)+up),vy=cy0+(big?9:7)+UI_up(f),cx0=x+10+i%3*cw
-E.font.text(g,CAPS(k),cx0,cy0,"#8a80a8",f)
+cells.forEach(([k,v,sub],i)=>{const up=UI_up(f)+(tall?UI_up(2)+UI_up():UI_up()),cy0=sy+2+Math.floor(i/3)*((tall?40:big?22:21)+up),vy=cy0+(big?9:7)+UI_up(f),cx0=x+10+UI_col(i%3,3)*cw
+const C=(s,dx,yy,c,o)=>rtl?E.font.text(g,s,cx0+cw-4-dx,yy,c,Object.assign({},o,{align:"right"})):E.font.text(g,s,cx0+dx,yy,c,o)
+C(CAPS(k),0,cy0,"#8a80a8",f)
 if(tall){const vs=E.font.width(v,{scale:2})<=cw-6?2:1
-E.font.text(g,v,cx0,vy,"#fff6d8",{shadow:"#05040a",outline:false,scale:vs})
-if(sub)E.font.text(g,CAPS(sub),cx0,vy+17+UI_up(vs),"#6a6488",fit(CAPS(sub),cw-6))
-return}E.font.text(g,v,cx0,vy,"#fff6d8",{shadow:"#05040a",outline:false})
-if(sub){const S=CAPS(sub),sx=cx0+E.font.width(v)+4,sf=big?fit(S,cx0+cw-4-sx):tiny
-E.font.text(g,S,sx,vy+(sf.font&&!E.lang.big?2:0),"#6a6488",sf)}})
+C(v,0,vy,"#fff6d8",{shadow:"#05040a",outline:false,scale:vs})
+if(sub)C(CAPS(sub),0,vy+17+UI_up(vs),"#6a6488",fit(CAPS(sub),cw-6))
+return}C(v,0,vy,"#fff6d8",{shadow:"#05040a",outline:false})
+if(sub){const S=CAPS(sub),sx=E.font.width(v)+4,sf=big?fit(S,cw-4-sx):tiny
+C(S,sx,vy+(sf.font&&!E.lang.big?2:0),"#6a6488",sf)}})
 const rh=DTH_rh(),by=y+hh-7-(tall?rh*2+6:rh),drop=TXCAPS("death.drop",null,{gold:fmt(Math.floor((h?h.gold:0)*.1))})
 let price=CAPS(TX("death.carried"))+" "+drop
 if(!big)UI_hintRows([CAPS(TX("death.carried")),drop],w-20,tiny," ").forEach((l,i,a)=>E.font.text(g,l,x+w/2,by-10-UI_up(tiny)-(a.length-1-i)*UI_lh(7,tiny),"#9a90b0",{align:"center",font:"tiny",outline:false}))
@@ -49100,7 +49134,7 @@ const kl=UI_lh(9,ff),ky=H-(ff.font?6:10)-UI_up(ff),kTop=ky-(fl.length-1)*kl,kEn=
 const dl=E.font.wrap(sub,W-60),dmax=fl.length>1?1:2,dh=UI_lh(9),lift=kEn-kTop+Math.max(0,dl.length-dmax)*dh+Math.min(dl.length,dmax)*(dh-9)
 const dy=H-(ff.font?25:28)-lift,ty0=Math.min(H-(tv?41:38)+3,dy-E.font.height(1)+(E.lang.big?-1:2)),fb=H-ty0+3
 px.blend(g,.6,"normal",()=>px.rect(g,0,H-fb,W,fb+UI.frame.b,"#05040a"))
-if(icon)drawSkillIcon(g,GAL.cur,8,H-32,1)
+if(icon)drawSkillIcon(g,GAL.cur,8,fl.some((l,i)=>E.font.width(l,ff)>W-52&&kTop+i*kl<H-16)?Math.min(H-32,kTop-18):H-32,1)
 E.font.text(g,CAPS(title),cx,ty0,"#ffffff",{align:"center",scale:1,shadow:"#05040a",outline:"#0c0818"})
 dl.forEach((l,i)=>E.font.text(g,l,cx,dy+i*dh,"#d8d0e8",{align:"center",shadow:"#05040a",outline:false}))
 fl.forEach((l,i)=>E.font.text(g,l,cx,kTop+i*kl,"#a89ec8",ff))}finally{HUD_out(g)}})

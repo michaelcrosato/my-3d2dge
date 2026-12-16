@@ -4969,3 +4969,16 @@ An entry:
   every suite for it.
 - **Answered:** the Part L design (section 4.6); reversible
 - **Landed in:** v0.166.0
+
+## D246 · 2026-12-16 · A word of the HUD half under a panel is left out whole, in every language
+
+- **Principle:** the standard (AI Hub Languages: every screen holds its words)
+- **Call:** where an open modal panel would cover part of a HUD word, the word is not drawn while the panel is open
+  (`UI_say`, `UI_cut`, 60-ui-core.js); it is never moved, and pictures (the orbs, the slots, the minimap) may stand half
+  under. In English too: there it takes away what was already a sliver or half a word (LV's foot under the bag on a TV,
+  the points' line under the pause menu, the place's first letters beside a shop on a phone on its side).
+- **Why:** moving them would give every panel and every size its own places for the HUD, and the HUD under a panel is
+  dimmed and not in use; half a word reads as a fault in any language. One rule in one function holds for every panel,
+  present and to come, and `tools/ed-lang-test.mjs` holds each screen to it.
+- **Answered:** made while fitting the test languages; reversible
+- **Landed in:** v0.166.2

@@ -1,17 +1,21 @@
 // Emberdeep in the three test languages (B5 of docs/HANDOFF-52IN1.md; AI Hub Languages v1, "Testing with three test
 // languages"; the engine makes them from the page's own lines: section 6b, docs/LANGUAGES.md). For each of ?lang=en-XA,
 // zh-XC and ar-XB, at a laptop's size (1280 x 720), a phone held upright (390 x 844 at 3x, touch) and on its side (844 x
-// 390), it walks Emberdeep's screens on one page: the boot screen, the title and its Language window, Settings (each page
-// but the developer's Tools and Tuning; Controls' three), the character menu, Emberhold (arriving, its notices, a word with
-// Pip, Cobb's, Harrow's and Seren's shops, the stash, the waystone), depths 1, 3 and 5 (each level card; the Cinder King
-// woken), the HUD with a level-up's notices, the bag and its legendary's tooltip (a finger's tap on a phone), the skills
-// (and its page scrolled to its end), the passive tree, the pause menu, the death panel, the gallery (its skills, bosses and objects reels), and last the
-// card before a 52in1 round (a local round of four, ?hubtest=round,card&hubplayers=4: the seats' names are the hub's, no lines;
-// nothing of it run under its buttons) and a shared world's (its own goal and controls); then, on a page of its own, the play file's title (play-title: index.html, whose
-// home is Emberdeep's title with its longer menu: Every page, To check; with a save, its longest), where the page walked is
-// examples/emberdeep.html and the play file is built (asked for anywhere else, --screens play-title fails). The
-// titles and the cards again on a small phone on its side (667 x 375 at 3x, touch). Each screen is
-// saved as check-output/ed-lang/<lang>/<size>-<screen>.png, and what it found in check-output/ed-lang/report.json.
+// 390) and a TV's (1920 x 1080: its small words are in the normal font), it walks Emberdeep's screens on one page: the boot
+// screen, the title and its Language window, Settings (each page but the developer's Tools and Tuning; Controls' three), the
+// character menu, Emberhold (arriving, its notices, a word with Pip, Cobb's, Harrow's and Seren's shops, each also with its
+// counter in use: the gamble, an item on the anvil and on the altar, the powers to imprint; the stash, the waystone),
+// depths 1, 3 and 5 (each level card; the Cinder King woken), the HUD with a level-up's notices, the bag and its
+// legendary's tooltip (a finger's tap on a phone), in four places of its row, every page of the character sheet, the skills
+// (and its page scrolled to its end), the passive tree, the pause menu, the death panel, the gallery (its skills, bosses and
+// objects reels), and last the card before a 52in1 round (a local round of four, ?hubtest=round,card&hubplayers=4: the
+// seats' names are the hub's, no lines; nothing of it run under its buttons) and a shared world's (its own goal and
+// controls). Then, on a page of its own, the play file's title (play-title: index.html, whose home is Emberdeep's title
+// with its longer menu: Every page, To check; with a save, its longest), where the page walked is examples/emberdeep.html
+// and the play file is built (asked for anywhere else, --screens play-title fails). Two small phones on their side, for
+// their tightest screens alone (SIZE_ONLY): 667 x 375 the titles and the cards, 640 x 360 the bag, its tooltip and the sheet.
+// Each screen is saved as check-output/ed-lang/<lang>/<size>-<screen>.png, and what it found in
+// check-output/ed-lang/report.json.
 // It reads what each screen shows: every text the game draws in a frame (E.font.text and E.font.title: where it lands,
 // the panel it is drawn in, the E.ui.box under it, the overlay pass or the world's; the rows E.font.wrap gives the game;
 // each run of the device's font, its ink measured as fillText draws it) and every text of the page's HTML (Settings, the
@@ -25,9 +29,12 @@
 //                   overlay's solid px.rect: a bag's cells), or under a touch button; no line cut
 //                   short with '..', no wrap with some rows drawn and not all, no level card without its rule: what
 //                   en-XA's longer lines and zh-XC's taller ones find first. A window that scrolls (rect, clip) hides
-//                   what is outside it. On the title (both pages'): the logo's letters and their depth clear of the
-//                   line under it, and on a touch screen every button at least 44 CSS px each way (docs/CONTROLS-TOUCH.md
-//                   rule 9)
+//                   what is outside it. No two texts of the overlay (the HUD, the notices, a panel) over each other: rows
+//                   a counted number of pixels apart, where the device's font needs lineHeight(), or two in one place (a
+//                   text a filled box drawn after it hides, the HUD under a panel, is not seen and overlaps nothing). No
+//                   word of the HUD half under an open panel (UI_say leaves it out whole). On the title (both pages'): the
+//                   logo's letters and their depth clear of the line under it, and on a touch screen every button at least
+//                   44 CSS px each way (docs/CONTROLS-TOUCH.md rule 9)
 //   en-XA  every word a line: bracketed, or a row of one (accented), but for B5's exemptions (the logo EMBERDEEP and the
 //          version line, a language's own name in the Language window, Cobb's signpost and the EMBERHOLD painted by the
 //          road (scenery, 56-town.js), the Tuning and Tools pages (not visited), the Gallery's Objects reel's shape ids and
@@ -36,20 +43,18 @@
 //          and no ']' cut off: every '[' drawn finds its ']' later in the screen's frames (a line cut short, or a box's
 //          rows dropped, loses it), and every ']' its '[' (rows dropped from a line's start)
 //   zh-XC  no '?' or U+FFFD where a line's letters are, no letter the device's fonts lack (an empty box: each letter drawn
-//          is checked against the browser's missing-glyph box), and no two texts of the overlay (the HUD, the notices, a
-//          panel) over each other: rows a counted number of pixels apart, where the device's font needs lineHeight() (a
-//          text a filled box drawn after it hides, the HUD under a panel, is not seen and overlaps nothing)
+//          is checked against the browser's missing-glyph box)
 //   ar-XB  the page right to left (E.lang.dir, <html lang>); every run of the device's font drawn right to left; a box's
 //          rows starting at its right edge (E.font.text's wrap and E.Dialog do; rows the game wraps with E.font.wrap and
 //          then draws from the left do not); every open HTML window rtl and every text in the HTML running right to left;
 //          no number or key turned round (a sign before its number, a count over a count, isolated keys side by side)
 // At the end the distinct problems: one a text and a check, with the screens it showed on (the HUD's show on most).
-// Usage: node tools/ed-lang-test.mjs [page.html] [--lang en-XA,zh-XC] [--size desktop,upright,side,side-small] [--screens title,bag]
+// Usage: node tools/ed-lang-test.mjs [page.html] [--lang en-XA,zh-XC] [--size desktop,tv,upright,side] [--screens title,bag]
 //        [--out check-output/ed-lang] [--dump]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). --screens
 //        reads those (the screens they stand on are walked; --screens play-title the play file's title alone); --dump
 //        writes what each screen drew beside its screenshot (<screen>.json: the texts, boxes, rows, runs and HTML read);
 //        --size takes any other size too, in CSS pixels (1920x1080; 640x360@3t: 3 device pixels each, touch).
-//        About four minutes for the nine.
+//        About seven minutes for all.
 // The page is served from the repository on a local port, a fresh browser context for each language and size (its own
 // storage: a new hero). Exit code 1 on a failure; each FAIL line names its screenshot.
 import { chromium } from 'playwright';
@@ -67,9 +72,11 @@ const SIZES = {
   desktop: { viewport: { width: 1280, height: 720 } },
   upright: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
   side: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
-  'side-small': { viewport: { width: 667, height: 375 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
+  tv: { viewport: { width: 1920, height: 1080 } },
+  'side-small': { viewport: { width: 667, height: 375 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+  'side-low': { viewport: { width: 640, height: 360 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
 };
-const SIZE_ONLY = { 'side-small': ['title', 'play-title', 'card', 'card-coop'] };   // (a size for those screens alone: the title's and the card's tightest fit)
+const SIZE_ONLY = { 'side-small': ['title', 'play-title', 'card', 'card-coop'], 'side-low': ['bag', 'bag-tooltip', 'sheet'] };   // (a size for those screens alone: the title's, the card's and the bag's tightest fit)
 const SIZE_IDS = opt('size', Object.keys(SIZES).join(',')).split(',');
 for (const id of SIZE_IDS) { const m = /^(\d+)x(\d+)(?:@([\d.]+)(t?))?$/.exec(id); if (m) SIZES[id] = Object.assign({ viewport: { width: +m[1], height: +m[2] } }, m[3] ? { deviceScaleFactor: +m[3], isMobile: !!m[4], hasTouch: !!m[4] } : {}); }   // (a size asked for by its pixels)
 const DUMP = args.includes('--dump');
@@ -181,7 +188,7 @@ function instrument() {
     const UI = window.__ed && window.__ed.UI; if (!UI) return;
     for (const id in UI.panels) {
       const P = UI.panels[id]; if (typeof P.draw !== 'function' || P.draw.__lt) continue;
-      const d0 = P.draw, w = function (g, x, y, ww, hh) { const prev = L.panel; if (L.on) { const [X, Y, W, H] = rect(g, x, y, ww, hh); L.panel = { id, x: X, y: Y, w: W, h: H }; } try { return d0.apply(this, arguments); } finally { L.panel = prev; } };
+      const d0 = P.draw, w = function (g, x, y, ww, hh) { const prev = L.panel; if (L.on) { const [X, Y, W, H] = rect(g, x, y, ww, hh); L.panel = { id, x: X, y: Y, w: W, h: H }; L.rec.panels.push(Object.assign({ q: ++L.seq, frame: L.frame, modal: P.modal !== false }, L.panel)); } try { return d0.apply(this, arguments); } finally { L.panel = prev; } };
       w.__lt = true; P.draw = w;
     }
   };
@@ -193,7 +200,7 @@ function instrument() {
     const o0 = R.overlay; R.overlay = function (fn) { const id = ++L.ogN; return o0.call(this, function () { const p = L.og; L.ov++; L.og = id; try { return fn.apply(this, arguments); } finally { L.ov--; L.og = p; } }); };
   };
   // (a level card works its rows out once: worked out again in the frames read, so its wraps are read)
-  L.begin = () => { L.wrapPanels(); L.wrapOverlay(); L.rec = { texts: [], boxes: [], rects: [], wraps: [], fills: [] }; L.frame = 0; const UI = window.__ed && window.__ed.UI; if (UI && UI.card) UI.card._rows = null; };
+  L.begin = () => { L.wrapPanels(); L.wrapOverlay(); L.rec = { texts: [], boxes: [], rects: [], wraps: [], fills: [], panels: [] }; L.frame = 0; const UI = window.__ed && window.__ed.UI; if (UI && UI.card) UI.card._rows = null; };
   /** one frame drawn and read (the game's own step and draw, as quarter-test's) */
   L.step = () => { L.wrapPanels(); L.on = true; L.frame++; try { window.__ed.game.advance(1 / 60, { draw: true }); } finally { L.on = false; } };
   /** a letter the device's fonts lack draws as the browser's missing-glyph box: compare it with letters no font has */
@@ -267,7 +274,7 @@ const framed = (T, B) => T.x >= B.x + 1 - .01 && T.x + T.w <= B.x + B.w - 1 + .0
 /** two rectangles share more than a pixel each way */
 const meet = (A, B) => Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x) > 1 && Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y) > 1;
 const short = s => JSON.stringify(s.length > 70 ? s.slice(0, 67) + '...' : s);
-const ID_SHOWN = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/;
+const ID_SHOWN = /^(?!x\d+\.\d+$)[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/;   // (not the sheet's critical damage, x1.71)
 
 /** every check of one screen: its problems, each { check, items: [{ k, d }] } (k: the text, to group a problem the screens
  *  share; d: the text and where it was) */
@@ -344,6 +351,8 @@ function problems(rec, lang, screen) {
     if (A) across.push([`${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''}`, `${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''} (${at(T)} across ${at(A)})`]);
   }
   add('partly under a box drawn after it' + room, under);
+  // a word of the HUD half under an open panel: hidden whole there, or clear of it (UI_say, 60-ui-core.js)
+  add('a word of the HUD half under a panel', wordy.filter(T => !T.panel && !world(T)).flatMap(T => { const P = rec.panels.find(q => q.modal && q.frame === T.frame && q.q > T.q && meet(T, q) && !inside(T, q, 0)); return P ? [[`${short(T.s)} under ${P.id}`, `${short(T.s)} under ${P.id} (${at(T)}; the panel ${at(P)})`]] : []; }));
   // a word of the overlay (the HUD, a panel, a notice) under a touch button (the HTML over the canvas): hidden there
   add('under a touch button' + room, texts.filter(T => T.ov && T.main && T.w > 0 && /[\p{L}\d]/u.test(T.s) && !world(T)).flatMap(T => { const B = (rec.touch || []).find(R => meet(T, R)); return B ? [[`${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''}`, `${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''} (${at(T)} under the button ${short(B.s)} ${at(B)})`]] : []; }));
   add('drawn across the edge of a box not its own' + room, across);
@@ -375,6 +384,21 @@ function problems(rec, lang, screen) {
     if (sub && sub.frame === logo.frame && sx > 0 && sy > 0) add('the logo over the line under it' + room, [[short(sub.s), `${short(sub.s)} (${at(sub)} under the logo's letters, ${at(ink)})`]]);
     if (rec.touchy) add('a button under a finger smaller than 44 CSS px', rec.ctl.filter(R => Math.min(R.w, R.h) * rec.css < 44 - .01).map(R => [`a button ${(Math.min(R.w, R.h) * rec.css).toFixed(1)} CSS px`, `${at(R)}: ${(Math.min(R.w, R.h) * rec.css).toFixed(1)} CSS px (a game pixel ${rec.css.toFixed(2)})`]));
   }
+  // two texts over each other (the HUD, the panels, the notices, the cards: the overlay's): rows laid a counted number
+  // of pixels apart, where lineHeight() is taller
+  // (a label over someone in the world, a name over his head, his bubble or a word floating up from him, moves with him:
+  // it may pass under the HUD or a notice, as it does in any language; its own rows are held to each other)
+  // (where they meet hidden under a filled box drawn between the two, a tooltip over a notice, the later one shows alone)
+  const over = [], P = texts.filter(T => T.ov && T.main && T.w > 0 && T.h > 0 && !T.title && !covered(T));
+  for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
+    const A = P[a], B = P[b]; if (A.frame !== B.frame || A.s === B.s || (A.panel && A.panel.id) !== (B.panel && B.panel.id) || (A.og !== B.og && (world(A) || world(B)))) continue;
+    const x0 = Math.max(A.x, B.x), y0 = Math.max(A.y, B.y), ox = Math.min(A.x + A.w, B.x + B.w) - x0, oy = Math.min(A.y + A.h, B.y + B.h) - y0;
+    if (!(ox > 2 && oy > 2)) continue;
+    const I = { x: x0, y: y0, w: ox, h: oy }, [E0, L0] = A.q < B.q ? [A, B] : [B, A];
+    if (solid.some(S => S.frame === A.frame && S.main && S.q > E0.q && S.q < L0.q && inside(I, S, 1))) continue;
+    over.push(`${short(A.s)} and ${short(B.s)}${A.panel ? ' in ' + A.panel.id : ''}`);
+  }
+  add('two texts over each other', over);
   if (lang === 'en-XA') {
     // (the Objects reel's description is the asset store's own, in English: dev.gallery.object, developer text)
     add('drawn, not a line (no brackets)', texts.filter(T => !(objects && T.s.includes('r.shape(')) && plainWords(T.s, exempt).length).map(T => `${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''}`));
@@ -386,25 +410,11 @@ function problems(rec, lang, screen) {
   }
   if (lang === 'zh-XC') {
     // (a '?' in English words is a word that is no line: en-XA's to find; here a line's letters drawn as '?')
+    // (nor the gamble's mark, a lone '?' over each parcel)
     const glyphQ = s => /[?�]/.test(s) && !/[A-Za-z]{3}/.test(s);
-    add('a \'?\' or U+FFFD drawn', texts.map(T => T.s).concat(rec.fills.map(f => f.s)).filter(glyphQ).map(short));
+    add('a \'?\' or U+FFFD drawn', texts.map(T => T.s).filter(s => s !== '?').concat(rec.fills.map(f => f.s)).filter(glyphQ).map(short));
     add('in the HTML, a \'?\' or U+FFFD', rec.dom.filter(d => glyphQ(d.s)).map(d => `${short(d.s)} in ${d.where}`));
     add('letters no font on this device has (empty boxes)', rec.missing.map(ch => `${ch} U+${ch.codePointAt(0).toString(16).toUpperCase()}`));
-    // two texts over each other (the HUD, the panels, the notices, the cards: the overlay's): rows laid a counted number
-    // of pixels apart, where lineHeight() is taller
-    // (a label over someone in the world, a name over his head, his bubble or a word floating up from him, moves with him:
-    // it may pass under the HUD or a notice, as it does in any language; its own rows are held to each other)
-    // (where they meet hidden under a filled box drawn between the two, a tooltip over a notice, the later one shows alone)
-    const over = [], P = texts.filter(T => T.ov && T.main && T.w > 0 && T.h > 0 && !T.title && !covered(T));
-    for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
-      const A = P[a], B = P[b]; if (A.frame !== B.frame || A.s === B.s || (A.panel && A.panel.id) !== (B.panel && B.panel.id) || (A.og !== B.og && (world(A) || world(B)))) continue;
-      const x0 = Math.max(A.x, B.x), y0 = Math.max(A.y, B.y), ox = Math.min(A.x + A.w, B.x + B.w) - x0, oy = Math.min(A.y + A.h, B.y + B.h) - y0;
-      if (!(ox > 2 && oy > 2)) continue;
-      const I = { x: x0, y: y0, w: ox, h: oy }, [E0, L0] = A.q < B.q ? [A, B] : [B, A];
-      if (solid.some(S => S.frame === A.frame && S.main && S.q > E0.q && S.q < L0.q && inside(I, S, 1))) continue;
-      over.push(`${short(A.s)} and ${short(B.s)}${A.panel ? ' in ' + A.panel.id : ''}`);
-    }
-    add('two texts over each other', over);
   }
   if (lang === 'ar-XB') {
     if (rec.dir !== 'rtl' || rec.htmlLang !== 'ar-XB') add('the page not right to left', [`E.lang.dir ${rec.dir}, <html lang> ${rec.htmlLang}`]);
@@ -461,6 +471,24 @@ const BAG = () => {
   h.gold = 48250; e.computeStats(h); h.hp = h.maxHp; h.ember = h.maxEmber; h.potions = h.maxPotions;
   Object.assign(window.__edLoot.ui, { tab: 'bag', gear: false, statPage: 0, pick: null, pickAt: null });
 };
+/** the bag's third item (a rare: BAG) on the anvil or the altar, its keeper's words said */
+const shopItem = id => async page => {
+  await ev(page, BAG); await open(id)(page); await page.waitForTimeout(2500);
+  await ev(page, id => { const e = window.__ed, L = window.__edLoot, S = L.stash(); Object.assign(S.mats, { scrap: 99, dust: 40 }); L[id].select(e.ED.hero.bag[2]); L[id].page = id === 'mystic' ? 1 : 0; }, id); await page.waitForTimeout(100);
+};
+/** the bag's Frenzy moved to cell k (plain items before it), and its tooltip up: the mouse over it, or a finger's tap */
+async function tipAt(page, k) {
+  const at = await ev(page, k => {
+    const e = window.__ed, b = e.ED.hero.bag, L = window.__edLoot, i = b.findIndex(it => it && it.power === 'frenzy'); if (i < 0) return null;
+    const it = b.splice(i, 1)[0]; while (b.length < k) b.push(e.makeItem({ ilvl: 12, rarity: 0, R: e.RNG('ed-lang-tip' + b.length) })); b.splice(k, 0, it); L.ui.pick = null; e.game.advance(2 / 60, { draw: true });
+    const c = (L.ui.targets || []).find(q => q.kind === 'bag' && q.i === k); if (!c) return null;
+    const sc = e.game.screen, a = sc.clientToScreen(0, 0), z = sc.clientToScreen(100, 100), kx = (z[0] - a[0]) / 100, ky = (z[1] - a[1]) / 100; return [(c.x + c.w / 2 + sc.ix - a[0]) / kx, (c.y + c.h / 2 + sc.iy - a[1]) / ky];
+  }, k);
+  if (!at) throw new Error('no Frenzy in the bag');
+  if (page.touchy) { await page.touchscreen.tap(at[0], at[1]); await page.waitForTimeout(250); }
+  else { await page.mouse.move(at[0], at[1]); await page.waitForTimeout(150); }
+  if (!(await ev(page, touch => { const U = window.__edLoot.ui; return U.tip && U.tip.it && U.tip.it.power === 'frenzy' && (!touch || !!(U.pick && U.pickAt)); }, page.touchy))) throw new Error('Frenzy\'s tooltip (and on a touch screen its buttons) not showing');
+}
 const SETTINGS = ['graphics', 'sound', 'interface', 'controls', 'difficulty', 'help'];
 async function cardUp(page, test) {
   const lang = new URL(page.url()).searchParams.get('lang') || 'en';
@@ -481,7 +509,12 @@ const SCREENS = [
   ['talk', async page => { await visit('pip')(page); await ev(page, TALK, false); }, { frames: 8, between: page => ev(page, TALK, true) }],
   // the shops (Pip's box closed first, its pages tapped through), the stash and the waystone
   ['vendor', async page => { await ev(page, () => { const e = window.__ed, n = e.ED.L.npcs.find(q => q.talking); for (let k = 0; k < 20 && n && n.talking; k++) { e.game.input.tap('interact'); e.game.advance(2 / 60); } }); await visit('cobb')(page); }],
-  ['smith', visit('harrow')], ['mystic', visit('seren')], ['stash', open('stash')], ['waystone', open('waystone')],
+  ['vendor-gamble', async page => { await ev(page, BAG); await open('vendor')(page); await ev(page, () => { const L = window.__edLoot; L.shop.tab = 'gamble'; L.shop.page = 0; }); await page.waitForTimeout(2500); }],
+  ['smith', visit('harrow')], ['mystic', visit('seren')],
+  // an item on the anvil, and on the altar (its lines to enchant, then the powers to imprint): the bag's rare hood
+  ['smith-item', shopItem('smith')], ['mystic-item', shopItem('mystic')],
+  ['mystic-powers', async page => { await shopItem('mystic')(page); await ev(page, () => { const e = window.__ed, L = window.__edLoot, S = L.stash(); for (const id of Object.keys(e.REG.powers)) S.ess[id] = 2; S.mats.core = 3; L.mystic.imp = true; }); await page.waitForTimeout(100); }],
+  ['stash', open('stash')], ['waystone', open('waystone')],
   ['depth-1', async page => { await closeAll(page); await ev(page, () => window.__ed.descend(1)); await scene(page, 'level'); await advance(page, 1.2); }],
   // (the level card gone first: while it shows the notices wait, so the level-up's would not be in the HUD's column)
   ['notices', async page => { await ev(page, () => { const e = window.__ed, h = e.ED.hero; e.ED.foes.length = 0; h.inv = 99; for (let k = 0; k < 40 && e.UI.cardT > 0; k++) e.game.advance(.25); h.inv = 0; e.gainXp(h, 5000); }); await advance(page, .3); }],
@@ -490,18 +523,12 @@ const SCREENS = [
   // an item's tooltip: the mouse over the bag's Frenzy (its power, its affixes and what it would replace: the longest
   // tooltip), on a touch screen a finger's tap on it (its actions' buttons at the panel's foot and its tooltip, the device
   // in use staying touch). Neither showing is a screen not reached
-  ['bag-tooltip', async page => {
-    if (!(await ev(page, () => window.__ed.UI.isOpen('inventory')))) { await open('inventory')(page); await page.waitForTimeout(100); }
-    const at = await ev(page, () => {
-      const e = window.__ed, h = e.ED.hero, best = h.bag.findIndex(it => it && it.power === 'frenzy');
-      const c = (window.__edLoot.ui.targets || []).find(q => q.kind === 'bag' && q.i === best); if (!c) return null;
-      const sc = e.game.screen, a = sc.clientToScreen(0, 0), b = sc.clientToScreen(100, 100), kx = (b[0] - a[0]) / 100, ky = (b[1] - a[1]) / 100; return [(c.x + c.w / 2 + sc.ix - a[0]) / kx, (c.y + c.h / 2 + sc.iy - a[1]) / ky];
-    });
-    if (!at) throw new Error('no Frenzy in the bag');
-    if (page.touchy) { await page.touchscreen.tap(at[0], at[1]); await page.waitForTimeout(250); }
-    else { await page.mouse.move(at[0], at[1]); await page.waitForTimeout(150); }
-    if (!(await ev(page, touch => { const U = window.__edLoot.ui; return U.tip && U.tip.it && U.tip.it.power === 'frenzy' && (!touch || !!(U.pick && U.pickAt)); }, page.touchy))) throw new Error('Frenzy\'s tooltip (and on a touch screen its buttons) not showing');
-  }],
+  ['bag-tooltip', async page => { if (!(await ev(page, () => window.__ed.UI.isOpen('inventory')))) { await open('inventory')(page); await page.waitForTimeout(100); } await tipAt(page, 0); },
+    { frames: 4, between: async (page, f) => { await tipAt(page, 3 * f); return true; } }],   // (then with it in the row's fourth, seventh and tenth cell: the tooltip elsewhere on the screen, clear of a touch bar's Back)
+  // the character sheet: every page of it in turn (a line in focus, so what it means shows under them), then its first with
+  // none in focus (the hint in its place)
+  ['sheet', async page => { await ev(page, BAG); await open('inventory')(page); await ev(page, () => { const U = window.__edLoot.ui; U.tab = 'stats'; U.statPage = 0; U.focus = 'stat:0'; }); await advance(page, 8); },
+    { frames: 24, between: page => ev(page, () => { const U = window.__edLoot.ui; if (U.focus === null) return false; if (U.statPage < U.statN - 1) { U.statPage++; U.focus = 'stat:0'; } else { U.statPage = 0; U.focus = null; } return true; }) }],
   ['skills', open('skills')],
   // the skill's page scrolled to its end, where it holds more than it shows (a language of taller letters on a short screen)
   ['skills-end', async page => { await ev(page, () => { const K = window.__ed.UI.panels.skills.api.K; K.pageS = 1e9; }); await advance(page, .1); }],
@@ -520,16 +547,20 @@ const SCREENS = [
   ['card-coop', page => cardUp(page, 'round,world,card')]
 ];
 
-// (what a screen stands on besides the scenes: the bag's items and the hero's level, the skills panel open, Pip's box
-// closed before a shop)
-const DEPS = { bag: ['notices'], 'bag-tooltip': ['bag', 'notices'], 'skills-end': ['skills'], notices: ['depth-1'] };
+// what a screen stands on: the screens walked through before it (a place, the bag's items and the hero's level, the skills
+// panel open, Pip's box closed before a shop)
+const TOWN = ['talk', 'vendor', 'vendor-gamble', 'smith', 'mystic', 'smith-item', 'mystic-item', 'mystic-powers', 'stash', 'waystone', 'town'], ON = { 'town-arrival': ['title'], 'depth-1': ['town-arrival'], notices: ['depth-1'], bag: ['notices'], 'bag-tooltip': ['bag'], sheet: ['notices'], skills: ['notices'], 'skills-end': ['skills'], tree: ['notices'], pause: ['notices'],
+  'depth-3': ['notices'], 'depth-5': ['notices'], boss: ['depth-5'], death: ['boss'], gallery: ['town-arrival'], 'gallery-bosses': ['gallery'], 'gallery-objects': ['gallery'] };
+for (const q of TOWN) ON[q] = ['town-arrival'];
+/** every screen of list, and those they stand on */
+const walked = list => { const out = new Set(), add = q => { if (!out.has(q)) { out.add(q); (ON[q] || []).forEach(add); } }; list.forEach(add); return out; };
 
 /* ---------- each language at each size: the screens in order, on one page ---------- */
 // (and the play file's title, play-title: index.html, whose home is Emberdeep's title with the play file's longer menu,
 // D139, read with a save, its longest: CONTINUE too; read where the page walked is Emberdeep's own and the play file is
 // built, on a page of its own)
 const PLAY = relative(root, resolve(file)).split('\\').join('/') === 'examples/emberdeep.html' && existsSync(join(root, 'index.html')) ? `http://127.0.0.1:${server.address().port}/index.html` : null;
-const MAIN = !ONLY || ONLY.some(q => q !== 'play-title'), results = [];
+const results = [];
 if (ONLY && ONLY.includes('play-title') && !PLAY) fail(`play-title: the play file's title is read where the page walked is examples/emberdeep.html and index.html is built (here ${file}${existsSync(join(root, 'index.html')) ? '' : ', no index.html'})`);
 const playTitle = async page => {
   await SCREENS[0][1](page);
@@ -557,18 +588,18 @@ async function load(S, url, lang, sid, boot) {
   await page.waitForFunction(() => { const b = document.getElementById('e3-boot'); return !b || b.hidden || getComputedStyle(b).display === 'none' || b.classList.contains('out'); }, null, { timeout: 30000 }).catch(() => {});
   return { ctx, page, pageErrors };
 }
-/** a screen: go, its frames read and its screenshot taken, then what it shows held to its language (where it was asked for) */
-async function read(page, S, lang, sid, name, go, o, pageErrors) {
+/** a screen: go, its frames read and its screenshot taken, then what it shows held to its language (want: where it was asked for) */
+async function read(page, S, lang, sid, name, go, o, pageErrors, want = true) {
   const shot = join(OUT, lang, `${sid}-${name}.png`), rel = relative(root, shot);
   try {
     if (!page.touchy && name !== 'bag-tooltip') { await page.mouse.move(S.viewport.width - 2, S.viewport.height / 2); await ev(page, () => { const m = window.__ed.UI.mouse; m.x = m.y = -1e4; }); }   // (a resting mouse's tooltip would cover the next screen)
     await go(page);
     await ev(page, () => window.__LT.begin());
-    for (let f = 0; f < (o.frames || 1); f++) { if (f && o.between && !(await o.between(page))) break; await ev(page, () => window.__LT.step()); }
+    for (let f = 0; f < (o.frames || 1); f++) { if (f && o.between && !(await o.between(page, f))) break; await ev(page, () => window.__LT.step()); }
     const rec = await ev(page, () => window.__LT.end());
     rec.pageErrors = pageErrors.splice(0); rec.touchy = page.touchy;
     await page.screenshot({ path: shot });
-    if (ONLY && !ONLY.includes(name)) return;
+    if (!want) return;
     const P = problems(rec, lang, name);
     results.push({ lang, size: sid, screen: name, shot: rel, problems: P, texts: rec.texts.length, dom: rec.dom.length });
     if (DUMP) writeFileSync(shot.replace(/\.png$/, '.json'), JSON.stringify({ texts: rec.texts, boxes: rec.boxes, rects: rec.rects, touch: rec.touch, wraps: rec.wraps, fills: rec.fills.slice(0, 400), dom: rec.dom, dialogs: rec.dialogs, missing: rec.missing }, null, 1));
@@ -584,19 +615,17 @@ for (const lang of LANGS) {
   for (const sid of SIZE_IDS) {
     const S = SIZES[sid]; if (!S) { console.error('no size ' + sid); continue; }
     console.log(`\n${lang}, ${sid} (${S.viewport.width} x ${S.viewport.height}${S.deviceScaleFactor ? ' at ' + S.deviceScaleFactor + 'x, touch' : ''})`);
-    const only = SIZE_ONLY[sid] ? (ONLY || SCREENS.map(q => q[0])).filter(q => SIZE_ONLY[sid].includes(q)) : ONLY;
-    if (MAIN && !(SIZE_ONLY[sid] && !only.some(q => q !== 'play-title'))) {
-      let left = only && only.filter(q => q !== 'play-title' && q !== 'boot').length;   // (the walk ends with the last screen asked for)
-      const { ctx, page, pageErrors } = await load(S, URL0, lang, sid, !SIZE_ONLY[sid] && (!ONLY || ONLY.includes('boot')));
+    const only = SIZE_ONLY[sid] ? (ONLY || SCREENS.map(q => q[0]).concat('play-title')).filter(q => SIZE_ONLY[sid].includes(q)) : ONLY, mine = only ? only.filter(q => q !== 'play-title') : null;
+    if (!mine || mine.length) {
+      const { ctx, page, pageErrors } = await load(S, URL0, lang, sid, !only || only.includes('boot')), way = mine && walked(mine); let left = mine ? mine.filter(q => q !== 'boot').length : -1;
       for (const [name, go, o = {}] of SCREENS) {
-        if (left === 0) break;
-        if (SIZE_ONLY[sid] && !only.includes(name)) continue;   // (the card goes to its own page: it stands on no other screen)
-        if (ONLY && !ONLY.includes(name) && !['title', 'town-arrival', 'depth-1', 'depth-5', 'gallery'].includes(name) && !ONLY.some(q => (DEPS[q] || []).includes(name))) continue;   // (the screens a chosen one stands on are walked through)
-        await read(page, S, lang, sid, name, go, o, pageErrors); if (only && only.includes(name)) left--;
+        if (left === 0) break;   // (the walk ends with the last screen asked for)
+        if (way && !way.has(name)) continue;
+        await read(page, S, lang, sid, name, go, o, pageErrors, !mine || mine.includes(name)); if (mine && mine.includes(name)) left--;
       }
       await ctx.close();
     }
-    if (PLAY && (!ONLY || ONLY.includes('play-title'))) {
+    if (PLAY && (!only || only.includes('play-title'))) {
       let P0 = null;
       try { P0 = await load(S, PLAY, lang, sid, false); await read(P0.page, S, lang, sid, 'play-title', playTitle, {}, P0.pageErrors); }
       catch (e) { fail(`${lang} ${sid} play-title: could not be reached (${String(e && e.message || e).split('\n')[0]})`); }

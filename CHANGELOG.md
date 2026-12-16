@@ -5,6 +5,21 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.166.2 (2026-12-16)
+
+- **Emberdeep**: every panel holds its words in the three test languages. The CHARACTER sheet's rows are as tall as their words, what a
+  line means is never cut (a long one takes a second row: English too, on a phone on its side), names stand at the right and values
+  at the left in a right-to-left language, and its arrows fit their boxes. The bag held upright gives its powers list room; the readout
+  under the doll takes a second row of words where three don't fit; Cobb's counter keeps clear of a footer of two rows; the anvil's and the
+  altar's lines keep clear of their boxes; a tooltip keeps clear of a phone's Back.
+- **Emberdeep**: a word of the HUD that an open panel would cover in part is left out whole, in every language (`UI_say`; D246): no half words, or
+  slivers of them, beside the bag, the shops, the pause menu and the death panel. English shows the difference where it had them too:
+  LV's foot under the bag and the shops on a TV, the points' line under the pause menu, the place's first letters beside a shop on a
+  phone on its side.
+- **Tools**: `tools/ed-lang-test.mjs` walks a TV (1920 x 1080) and a 640 x 360 phone too, reads the sheet's pages, the shops with an item on their counters and the
+  tooltip in four places of the bag's row, and holds every screen to the rule above.
+- **Docs**: DESIGN.md, "What a screen owes the three test languages"; D246.
+
 ## 0.166.1 (2026-12-16)
 
 - **Emberdeep**: the title's menu keeps clear of its head in every language, the play file's longer one too (up to nine items with a save): where the

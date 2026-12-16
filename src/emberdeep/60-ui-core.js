@@ -64,6 +64,9 @@ function UI_up(o) { o = typeof o === 'number' ? { scale: o } : o || {}; if (!E.l
 /** a step of n pixels from one row to the next (counted in the pixel font), here at least the taller row and a pixel of
  *  the English gap (the device's letters keep their own room above and below) */
 function UI_lh(n, o) { o = typeof o === 'number' ? { scale: o } : o || {}; if (!E.lang.big) return n; const rows = E.font.height(1, o), sc = Math.max(1, Math.round(o.scale || 1)), r0 = ((o.font || E.font.default) === 'tiny' ? 5 : 9) * sc; return Math.max(n, rows + Math.min(sc, n - r0)); }
+/** where a row of the HUD's small labels that ends at the screen's foot H is drawn: at y, higher by its growth where the
+ *  letters are taller and two pixels clear of the edge (a TV's normal font: Arabic's hang under their row) */
+const UI_rise = (y, H) => E.lang.big ? Math.min(y - UI_up(UI_tf()), H - 2 - E.font.height(1, UI_tf())) : y;
 /** half a row's growth: a text drawn that much higher keeps its row's middle where the English row had it */
 function UI_mid(o) { return Math.floor(UI_up(o) / 2); }
 /** a box n pixels tall round one row of text, grown in this language to hold it (and a pixel over and under) */
@@ -76,13 +79,44 @@ function UI_px(o) { return E.lang.big ? UI_mid(o) + 1 : 0; }
 function UI_nm(s, o) { return E.lang.big && E.font.covers(String(s), o) ? UI_px(o) : 0; }
 /** where a row of text sits in a box at y, h tall: the pixel font's capitals in its middle, as English has it, or the
  *  whole taller row in its middle */
-function UI_ty(y, h, o) { return y + Math.round((h - (E.lang.big ? E.font.height(1, o) : (o && o.font) === 'tiny' ? 5 : 7)) / 2); }
+function UI_ty(y, h, o) { return y + Math.round((h - (E.lang.big ? E.font.height(1, o) : ((o && o.font) === 'tiny' ? 5 : 7) * ((o && o.scale) || 1))) / 2); }
 /** a row the game wrapped itself (E.font.wrap), in a box from x, w wide: [x, options] to draw it from the box's left
  *  edge, or in a right-to-left language from its right edge (E.font.text's own wrap does the same) */
 function UI_rtl(x, w, o) { return E.lang.dir === 'rtl' && (!o || !o.align || o.align === 'left') ? [x + w, Object.assign({}, o, { align: 'right' })] : [x, o || {}]; }
 /** the column the k-th of n things laid side by side stands in, counted from the left: k, or in a right-to-left language
  *  from the right, where a reader starts */
 const UI_col = (k, n) => E.lang.dir === 'rtl' ? n - 1 - k : k;
+/** the arrow before a line that leads on, and before one that leads back: the way the language reads */
+const UI_ON = E.lang.dir === 'rtl' ? '◂ ' : '▸ ', UI_BACK = E.lang.dir === 'rtl' ? '▸ ' : '◂ ';
+/** open panel P0's rectangle on a screen W x H, [x, y, w, h]: in its middle, or where it says, clear of the touch bar's Back
+ *  where it fits (drawPanels) */
+function UI_panelAt(P0, W, H) {
+  const w = typeof P0.w === 'function' ? P0.w(W, H) : Math.min(P0.w || 240, W - 8), h = typeof P0.h === 'function' ? P0.h(W, H) : Math.min(P0.h || 180, H - 8);
+  const x = P0.x !== undefined ? (typeof P0.x === 'function' ? P0.x(W, w) : P0.x) : Math.round((W - w) / 2), bb = TOUCH.el ? UI.frame.barB + 2 : 0;
+  let y = P0.y !== undefined ? P0.y : Math.round((H - h) / 2); if (P0.y === undefined && y < bb && bb + h <= H) y = bb;
+  return [x, y, w, h];
+}
+/** the open panels' rectangles (the modal ones drawn on the canvas), worked out once a step: what drawPanels draws over the HUD */
+const UI_OVER = { at: -1, n: 0, W: 0, H: 0, list: [] };
+function UI_over() {
+  const O = UI_OVER, W = game.W, H = game.H, n = UI.stack.length; if (O.at === game.real && O.n === n && O.W === W && O.H === H) return O.list;
+  Object.assign(O, { at: game.real, n, W, H }); return O.list = UI.stack.map(q => UI.panels[q.id]).filter(P0 => P0 && !P0.dom && P0.modal !== false).map(P0 => UI_panelAt(P0, W, H));
+}
+/** would an open panel cover part of the rectangle x, y (w x h, in the HUD's frame) and not all of it */
+function UI_cut(x, y, w, h) {
+  if (!UI.stack.length) return false;
+  const o = UI.hotO || [0, 0], x0 = x + o[0], y0 = y + o[1];
+  return UI_over().some(([X, Y, W, H]) => x0 < X + W && x0 + w > X && y0 < Y + H && y0 + h > Y && !(x0 >= X && y0 >= Y && x0 + w <= X + W && y0 + h <= Y + H));
+}
+/** a word of the HUD: E.font.text, but left out whole while an open panel would cover part of it, so none shows half under
+ *  one or a sliver past its edge. Every word of the HUD (the plates', the scores', a 52in1 round's) is drawn with it */
+function UI_say(g, s, x, y, c, o = {}) {
+  if (UI.stack.length) {
+    const t = String(s), w = E.font.width(t, o), fl = o.font === 'tiny' ? 5 : 7, own = !E.lang.big || E.font.covers(t, o), x0 = o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w : x;
+    if (own ? UI_cut(x0, y + UI_px(o), w, fl + (/[gjpqy,;()[\]]/.test(t) ? 2 : 0)) : UI_cut(x0 - 1, y - 1, w + 2, E.font.height(1, o) + 2)) return null;   // (its letters, where the pixel font draws them; else its row and a pixel round it)
+  }
+  return E.font.text(g, s, x, y, c, o);
+}
 /** hints in a line ('Click: equip', 'Drag: move' ...), joined by '  \u2022  ' into rows no wider than w (a hint too wide alone
  *  wrapped): one row where they fit, as English has them */
 function UI_hintRows(parts, w, o, sep = '  •  ') {
@@ -338,7 +372,7 @@ function drawTimedIcon(g, x, y, c, bg, o, stacks, paint) {
   E.ui.box(g, x, y, S, S, { bg, border: blink ? '#ffffff' : c, shadow: false, gradient: false });
   paint();
   if (T < 999 && o._uiMax > 0) { const k = Math.round((S - 2) * (1 - clamp(T / o._uiMax, 0, 1))); if (k > 0) px.blend(g, .62, 'normal', () => px.rect(g, x + 1, y + 1, S - 2, k, '#05040a')); }
-  if (stacks > 1) { const f = UI_tfit(NUM(stacks), S - 2, { align: 'right', outline: '#0c0818' }); E.font.text(g, NUM(stacks), x + S, y + S - (f.font ? 5 : 7), '#ffffff', f); }   // (the normal font on a TV)
+  if (stacks > 1) { const f = UI_tfit(NUM(stacks), S - 2, { align: 'right', outline: '#0c0818' }); UI_say(g, NUM(stacks), x + S, y + S - (f.font ? 5 : 7), '#ffffff', f); }   // (the normal font on a TV)
 }
 /** the HUD, in sections that share what they work out (HUD_of): a hero's own (his orbs, skills and points; his buffs; his
  *  prompt) and the world's, once (where they are; the pick-ups, the minimap, the way out, the boss; the depth's card).
@@ -426,12 +460,12 @@ function HUD_vitals(g, r, h, c) {
     orb(g, W - 22, H - 22, OR, h.ember / h.maxEmber, '#ff8a2a', '#2a1408');
     if (hot(22 - OR, H - 22 - OR, OR * 2, OR * 2, { tip: () => [{ t: TX('hud.life', { now: fmt(Math.ceil(h.hp)), max: fmt(h.maxHp) }), c: '#ff8a8a' }, { t: TX('hud.life.regen', { amount: UI_dec(h.stats.lifeRegen || 0) }), c: '#c8c0d8' }] })) {}
     if (hot(W - 22 - OR, H - 22 - OR, OR * 2, OR * 2, { tip: () => [{ t: TX('hud.ember', { now: NUM(Math.floor(h.ember)), max: NUM(h.maxEmber) }), c: '#ffb070' }, { t: TX('hud.ember.about', { skill: REG.skills.blade ? REG.skills.blade.name : '' }), c: '#c8c0d8' }] })) {}
-    E.font.text(g, fmt(Math.ceil(h.hp)), 22, H - 25 - ty - UI_mid(UI_tf()), '#ffffff', UI_tf({ align: 'center', outline: '#0c0818' }));
-    E.font.text(g, NUM(Math.floor(h.ember)), W - 22, H - 25 - ty - UI_mid(UI_tf()), '#ffffff', UI_tf({ align: 'center', outline: '#0c0818' }));
+    UI_say(g, fmt(Math.ceil(h.hp)), 22, H - 25 - ty - UI_mid(UI_tf()), '#ffffff', UI_tf({ align: 'center', outline: '#0c0818' }));
+    UI_say(g, NUM(Math.floor(h.ember)), W - 22, H - 25 - ty - UI_mid(UI_tf()), '#ffffff', UI_tf({ align: 'center', outline: '#0c0818' }));
     // potions beside the life orb, with their key or button (none on touch: the Potion button says it)
     const ps = half ? Math.min(7, (bx - 53) / h.maxPotions) : 7;   // (a half's potions stand closer where he carries many)
     for (let i = 0; i < h.maxPotions; i++) { const x = 44 + Math.round(i * ps), y = H - 12, full = i < h.potions; px.rect(g, x + 1, y - 7, 2, 2, full ? '#c8b890' : '#4a4050'); px.disc(g, x + 2, y - 2, 2.6, full ? '#e03a4a' : '#2a2030'); if (full) px.dot(g, x + 1, y - 3, '#ffc0c8'); }
-    if (!touch && I) { const s = keyLabel('potion', true, undefined, I), x = 44 + Math.round(h.maxPotions * ps) + 2, f = half ? UI_tfit(s, bx - 3 - x, { outline: '#0c0818' }) : UI_tf({ outline: '#0c0818' }); E.font.text(g, s, x, H - 13 - (f.font ? 0 : ty) - UI_mid(UI_tf()), '#9a90b0', f); }
+    if (!touch && I) { const s = keyLabel('potion', true, undefined, I), x = 44 + Math.round(h.maxPotions * ps) + 2, f = half ? UI_tfit(s, bx - 3 - x, { outline: '#0c0818' }) : UI_tf({ outline: '#0c0818' }); UI_say(g, s, x, H - 13 - (f.font ? 0 : ty) - UI_mid(UI_tf()), '#9a90b0', f); }
     // skill bar (SW, gap, bw, bx above)
     // the slots' keys: a badge in a slot's corner, tiny (on a TV too narrow for kb the normal font when every badge fits a
     // corner: a pad's □ R1 R2); on a TV (kb) a line under the slots, each key centred under its slot in the normal font
@@ -443,11 +477,11 @@ function HUD_vitals(g, r, h, c) {
       if (S) {
         drawSkillIcon(g, id, x + 1, y + 1, 1);
         const cd = h.cds[id], full = S.cd ? skillCd(h, S) : 0;
-        if (cd > 0 && full) { const k = Math.round(16 * cd / full), s = cd >= 1 ? NUM(Math.ceil(cd)) : UI_dec(cd), cf = tv && E.font.width(s) <= 16 ? {} : { font: 'tiny' }; px.blend(g, .7, 'normal', () => px.rect(g, x + 1, y + 1, 16, k, '#05040a')); E.font.text(g, s, x + 9, y + (cf.font ? 6 : 2) - UI_mid(cf), '#ffffff', Object.assign({ align: 'center', outline: '#0c0818' }, cf)); }
+        if (cd > 0 && full) { const k = Math.round(16 * cd / full), s = cd >= 1 ? NUM(Math.ceil(cd)) : UI_dec(cd), cf = tv && E.font.width(s) <= 16 ? {} : { font: 'tiny' }; px.blend(g, .7, 'normal', () => px.rect(g, x + 1, y + 1, 16, k, '#05040a')); UI_say(g, s, x + 9, y + (cf.font ? 6 : 2) - UI_mid(cf), '#ffffff', Object.assign({ align: 'center', outline: '#0c0818' }, cf)); }
         else if (h.ember < skillCost(h, S)) px.blend(g, .5, 'normal', () => px.rect(g, x + 1, y + 1, 16, 16, '#101848'));
       }
-      if (kb) E.font.text(g, keys[i], km(i), y + SW + 2 + (kf[i].font ? 1 : 0) + krow[i] * UI_lh(9), '#c8c0d8', Object.assign({ align: 'center', outline: '#0c0818' }, kf[i]));
-      else if (!touch && I) { const slotLabel = keys[i], kw = E.font.width(slotLabel, bf) + 3; px.rect(g, x + SW - kw, y + SW - bh + 1, kw + 1, bh, '#0c0818'); E.font.text(g, slotLabel, x + SW - kw + 2, y + SW - bh + 2, '#c8c0d8', Object.assign({ outline: false }, bf)); }   // (a touch button names its skill)
+      if (kb) UI_say(g, keys[i], km(i), y + SW + 2 + (kf[i].font ? 1 : 0) + krow[i] * UI_lh(9), '#c8c0d8', Object.assign({ align: 'center', outline: '#0c0818' }, kf[i]));
+      else if (!touch && I) { const slotLabel = keys[i], kw = E.font.width(slotLabel, bf) + 3; px.rect(g, x + SW - kw, y + SW - bh + 1, kw + 1, bh, '#0c0818'); UI_say(g, slotLabel, x + SW - kw + 2, y + SW - bh + 2, '#c8c0d8', Object.assign({ outline: false }, bf)); }   // (a touch button names its skill)
       hot(x, y, SW, SW, { tip: S ? () => skillTip(h, id) : () => [{ t: TX('hud.slot.empty'), c: '#9a90b0' }, { t: TX('hud.slot.assign'), c: '#c8c0d8' }], click: touch ? null : () => { if (UI.panels.skills) UI_openFor(h, 'skills', { slot: i }); } });
     }
     // on touch the bar is ONE target a finger's height (44 CSS px), not six 18 px squares: a tap opens the Skills panel for
@@ -468,7 +502,7 @@ function HUD_vitals(g, r, h, c) {
     if (!touch) hot(bx, H - 5, xw, 5, { tip: () => [{ t: TX('hud.level', { level: NUM(h.level) }), c: GOLD }, { t: TX('hud.xp', { now: fmt(h.xp), need: fmt(need) }), c: '#c8b0ff' }] });
     const lv = CAPS(TX('hud.lv', { level: NUM(h.level) })), lf = half ? UI_tfit(lv, bx - 56, { outline: '#0c0818' }) : UI_tf({ align: 'right', outline: '#0c0818' });
     if (PTY.vs) VS_pips(g, half ? 44 : bx - 4 - VS_pipsW(h), H - 8, h);   // (in versus his lives, in his level's place: everyone's is the same)
-    else E.font.text(g, lv, half ? 44 : bx - 4, H - 8 - (lf.font ? 0 : ty) - UI_up(UI_tf()), '#c8b0ff', lf);   // (a half's under the potions)
+    else UI_say(g, lv, half ? 44 : bx - 4, UI_rise(H - 8 - (lf.font ? 0 : ty), H), '#c8b0ff', lf);   // (a half's under the potions)
     // the reminder only names a pool that can still buy something (every skill at max rank, or the whole tree taken,
     // and the points just wait): PRG_canSpend (28-progression) answers, asked again when the points or the level change
     const [skN, paN] = HUD_points(h);
@@ -482,8 +516,9 @@ function HUD_vitals(g, r, h, c) {
       // on touch the chip and its target sit wholly over the bar's finger-tall target (t0), which reaches higher than the
       // bar's drawing where a finger is more than 27 game pixels (a phone held upright): the chip rises by that much
       const lift = UI.chipLift = touch ? Math.max(0, by - 3 - t0) : 0, cy0 = by - lift, up = UI_up(UI_tf());   // (up: the row's growth in a language of taller letters, the chip's box growing upward with it)
-      if (touch) E.ui.box(g, cx - sw0 / 2 - 4, cy0 - 18 - ty * 2 - up, sw0 + 8, 10 + ty * 2 + up, { bg: '#1c1430', border: blink ? GOLD : '#8a6a30', shadow: false, gradient: false });
-      E.font.text(g, s, cx, cy0 - 15 - ty * 2 - up, blink ? GOLD : '#e0a040', Object.assign({ align: 'center', outline: '#0c0818' }, pf));
+      const chip = [cx - sw0 / 2 - 4, cy0 - 18 - ty * 2 - up, sw0 + 8, 10 + ty * 2 + up], cut = touch && UI_cut(...chip);   // (its box goes with its words: UI_say)
+      if (touch && !cut) E.ui.box(g, ...chip, { bg: '#1c1430', border: blink ? GOLD : '#8a6a30', shadow: false, gradient: false });
+      if (!cut) UI_say(g, s, cx, cy0 - 15 - ty * 2 - up, blink ? GOLD : '#e0a040', Object.assign({ align: 'center', outline: '#0c0818' }, pf));
       // a tap opens where the points go (a mouse's click there swings, as before). The chip is a short line, so its
       // target is a finger's (44 CSS px) square or more, reaching up from the top of the bar's: never over the bar
       if (touch) { const F = Math.max(UI_finger(), 16), fw = Math.max(sw0 + 8, F); chipTop = cy0 - 3 - F; hot(Math.round(cx - fw / 2), cy0 - 3 - F, fw, F, { label: 'POINTS' /* not words: the tests' handle on it, never shown */, click: () => { if (UI.panels.skills) UI.open(sk ? 'skills' : 'tree'); } }); }
@@ -491,8 +526,8 @@ function HUD_vitals(g, r, h, c) {
     UI.overBar = by - 26 - UI.chipLift - UI_up(UI_tf()) - UI_up();   // the line over all that: the interaction prompt, then the quick notices over it (each row's growth where the letters are taller)
     if (chipTop !== null) UI.overBar = Math.min(UI.overBar, chipTop - 10);   // (on touch, over the chip's finger-tall target too; a flick that sweeps a notice away from its edge never opens Skills: the chip acts on a tap, UI.tap)
     c.over = UI.overBar;
-    if (half) { const y = c.goldY = H - 48 - ty - UI_up(UI_tf()); c.goldR = 13 + E.font.width(fmt(h.gold), UI_tf()); px.ell(g, 8, H - 46, 2.5, 2.5, '#b88a1a'); px.ell(g, 8, H - 46, 1.6, 1.8, '#ffd23a'); E.font.text(g, fmt(h.gold), 13, y, GOLD, UI_tf({ outline: '#0c0818' })); }   // (a coin and the count, over his life orb: no room for the word)
-    else E.font.text(g, TXCAPS('hud.gold', null, { gold: fmt(h.gold) }), W - 44, H - 9 - ty - UI_up(UI_tf()), GOLD, UI_tf({ align: 'right', outline: '#0c0818' }));
+    if (half) { const y = c.goldY = H - 48 - ty - UI_up(UI_tf()); c.goldR = 13 + E.font.width(fmt(h.gold), UI_tf()); px.ell(g, 8, H - 46, 2.5, 2.5, '#b88a1a'); px.ell(g, 8, H - 46, 1.6, 1.8, '#ffd23a'); UI_say(g, fmt(h.gold), 13, y, GOLD, UI_tf({ outline: '#0c0818' })); }   // (a coin and the count, over his life orb: no room for the word)
+    else UI_say(g, TXCAPS('hud.gold', null, { gold: fmt(h.gold) }), W - 44, UI_rise(H - 9 - ty, H), GOLD, UI_tf({ align: 'right', outline: '#0c0818' }));
 }
 /** the skill and passive points h can still put somewhere: [skill, passive] (PRG_canSpend, 28-progression, asked again
  *  when his points or his level change, and every two seconds) */
@@ -506,15 +541,15 @@ function HUD_points(h) {
 /** top left: where they are, the depth's clock and best time (player 1's), the level's elements */
 function HUD_place(g, r, h, c) {
     const L0 = ED.L; let leftW = 0;   // how far the place names reach (the boss bar keeps clear of them)
-    const x0 = c.view ? 10 + E.font.width(seatName(h)) : 5; if (c.view) E.font.text(g, seatName(h), 5, 4, seatColor(h), { shadow: '#05040a', outline: false });   // (a split's view: whose it is)
+    const x0 = c.view ? 10 + E.font.width(seatName(h)) : 5; if (c.view) UI_say(g, seatName(h), 5, 4, seatColor(h), { shadow: '#05040a', outline: false });   // (a split's view: whose it is)
     if (L0 && !PTY.vs) {   // (versus has its scores there: 87-versus.js)
       const dl = CAPS(L0.kind === 'town' ? TX('hud.town') : TX('hud.depth', { depth: NUM(L0.depth) })), nm = (L0.kind === 'town' ? L0.where : L0.name) || '';   // (where: the town's own words, or a house of the quarter's)
-      E.font.text(g, dl, x0, 4, GOLD, { shadow: '#05040a', outline: false });
-      E.font.text(g, nm, 5, 13 + UI_up(), '#c8c0d8', { shadow: '#05040a', outline: false });
+      UI_say(g, dl, x0, 4, GOLD, { shadow: '#05040a', outline: false });
+      UI_say(g, nm, 5, 13 + UI_up(), '#c8c0d8', { shadow: '#05040a', outline: false });
       leftW = Math.max(x0 - 5 + E.font.width(dl), E.font.width(nm));
       if (L0.kind === 'level' && !ED.round) {   // the speedrunner's clock: this depth's time, and the best (a 52in1 round's clock is its own: 98-hub.js)
         const tm = L0.t || 0, best = h.best && h.best[L0.depth], cs = UI_time(tm) + (best ? '  ' + TX('hud.best', { time: UI_time(best) }) : '');
-        E.font.text(g, cs, x0 + E.font.width(dl) + 5, 4, best && tm > best ? '#9a90b0' : '#8fe3ff', UI_tf({ shadow: '#05040a', outline: false }));
+        UI_say(g, cs, x0 + E.font.width(dl) + 5, 4, best && tm > best ? '#9a90b0' : '#8fe3ff', UI_tf({ shadow: '#05040a', outline: false }));
         leftW = Math.max(leftW, x0 + E.font.width(dl) + E.font.width(cs, UI_tf()));
       }
       let mx = 5; const iy = 24 + UI_up();   // (the icons' row, under the two names)
@@ -550,7 +585,7 @@ function HUD_world(g, r, h, c) {
         const mb = tv ? 44 + kbH : m, mt = tv ? 62 + HUD_under() : m, dx = ex - cx, dy = ey - H / 2, k = Math.min((W / 2 - m) / Math.abs(dx || 1e-3), (H / 2 - (dy > 0 ? mb : mt)) / Math.abs(dy || 1e-3)), ax = cx + dx * k, ay = H / 2 + dy * k, a = Math.atan2(dy, dx), c = L0.exit.open ? '#6fd6cc' : '#8a7a9a';
         px.poly(g, [[ax + Math.cos(a) * 6, ay + Math.sin(a) * 6], [ax + Math.cos(a + 2.4) * 5, ay + Math.sin(a + 2.4) * 5], [ax + Math.cos(a - 2.4) * 5, ay + Math.sin(a - 2.4) * 5]], c);
         const near = (!c.view && nearestHero(L0.exit.x, L0.exit.y)) || h, dd = Math.round(Math.hypot(L0.exit.x - near.x, L0.exit.y - near.y) / T16), ad = tv ? 13 : 9;   // (the wider normal-font label sits further back from the arrow)
-        E.font.text(g, TX('hud.exit', { dist: NUM(dd) }), ax - Math.cos(a) * ad, ay - Math.sin(a) * ad - 2 - ty - UI_mid(UI_tf()), c, UI_tf({ align: 'center', outline: '#0c0818' }));
+        UI_say(g, TX('hud.exit', { dist: NUM(dd) }), ax - Math.cos(a) * ad, ay - Math.sin(a) * ad - 2 - ty - UI_mid(UI_tf()), c, UI_tf({ align: 'center', outline: '#0c0818' }));
       }
     }
     UI.hudLeftW = leftW;   // (what else sits in that gap keeps clear of them too: a 52in1 round's chips, 98-hub.js)
@@ -560,7 +595,7 @@ function HUD_world(g, r, h, c) {
       const lx = L0 ? 5 + leftW + 6 : 4, rx = L0 && map ? W - 84 : W - 4, w = Math.max(60, Math.min(220, rx - lx)), x = Math.round(clamp(cx - w / 2, lx, Math.max(lx, rx - w))), y = 8 + HUD_under(), mid = x + w / 2;
       let nm = CAPS(B.title ? TX('hud.boss', { name: B.name, title: B.title }) : B.name), tiny = false;
       if (E.font.width(nm) > w + 20) nm = CAPS(B.name); if (E.font.width(nm) > w + 20) tiny = true;
-      E.font.text(g, nm, mid, tiny ? y + 2 : y, '#ff9a6a', { align: 'center', shadow: '#05040a', outline: false, font: tiny ? 'tiny' : undefined });
+      UI_say(g, nm, mid, tiny ? y + 2 : y, '#ff9a6a', { align: 'center', shadow: '#05040a', outline: false, font: tiny ? 'tiny' : undefined });
       const yb = E.lang.big ? (tiny ? y + 2 : y) + E.font.height(1, { font: tiny ? 'tiny' : undefined }) + 1 : y + 10;   // (the bar under the name's row: lower where the letters are taller)
       E.ui.bar(g, x, yb, w, 6, B.hp / B.maxHp, '#d8303a');
       const ph = (B.bossDef.phases || []).slice(1); for (const p of ph) px.rect(g, x + Math.round(w * p.at), yb, 1, 6, '#ffd36a');
@@ -576,7 +611,7 @@ function HUD_prompt(g, r, h, c) {
     const s = show ? promptText(line, c.I) : '', w = E.font.width(s); let x = PTY_clearOf(c, w);
     if (show && c.half) { const L0 = c.goldR + 4 + w / 2, R0 = c.W - 3 - w / 2; if (L0 <= R0) x = Math.max(x, L0); else { x = clamp(x, w / 2 + 3, Math.max(w / 2 + 3, R0)); UI.overBar = c.over = Math.min(c.over, c.goldY - UI_lh(10)); } }   // (a half's gold stands at the line's left: beside it, or over it where the half is too narrow for both)
     if (show && c.view && HUD_tight(r) && (h.character === 'codex' || h.character === 'dan') && x + w / 2 > c.W - 46) UI.overBar = c.over = Math.min(c.over, c.H - 62 - UI_lh(10));   // (his pages or his brood stand at its right)
-    if (show) E.font.text(g, s, x, c.over, down ? '#ff9a8a' : '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' });   // ('[E] Talk to Bram', '[L3] ...'; on touch the Use button says it)
+    if (show) UI_say(g, s, x, c.over, down ? '#ff9a8a' : '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' });   // ('[E] Talk to Bram', '[L3] ...'; on touch the Use button says it)
 }
 /** the level card: name, depth, the new element (not under a panel: over one the notices' band shows everything) */
 function HUD_card(g, r, h, c) { if (UI.card && UI.cardT > 0 && !UI.modal && !(c.view && PTY.vs)) drawLevelCard(g, c.W, c.H, c.cx, c.view ? SPL_card(UI.card, c.view, c.I) : UI.card); }
@@ -792,7 +827,7 @@ function NT_drawPicks(g, x, y, maxW, rows = 5) {
     px.blend(g, a, 'normal', () => {
       const gt = yy + gy;
       px.rect(g, sx + 1, gt, 3, 5, '#0c0818'); px.rect(g, sx, gt + 1, 5, 3, '#0c0818'); px.rect(g, sx + 2, gt + 1, 1, 3, c); px.rect(g, sx + 1, gt + 2, 3, 1, c); px.dot(g, sx + 2, gt + 2, q.it && q.it.rarity >= 3 ? '#ffffff' : dk);   // a rarity gem
-      E.font.text(g, s + tail, sx + 7, yy, c, Object.assign({ outline: '#0c0818' }, f));
+      UI_say(g, s + tail, sx + 7, yy, c, Object.assign({ outline: '#0c0818' }, f));
     });
     w = Math.max(w, 7 + E.font.width(s + tail, f)); yy += step;
   }
@@ -874,9 +909,7 @@ function drawPanels(r) {
       const P0 = UI.panels[s.id]; if (!P0 || P0.dom) continue;
       const top = s === UI.stack[UI.stack.length - 1];
       if (P0.modal !== false && top && P0.dim !== false) px.blend(g, .45, 'normal', () => px.rect(g, 0, 0, r.W, r.H, '#05030c'));
-      const w = typeof P0.w === 'function' ? P0.w(r.W, r.H) : Math.min(P0.w || 240, r.W - 8), h = typeof P0.h === 'function' ? P0.h(r.W, r.H) : Math.min(P0.h || 180, r.H - 8);
-      const x = P0.x !== undefined ? (typeof P0.x === 'function' ? P0.x(r.W, w) : P0.x) : Math.round((r.W - w) / 2), bb = TOUCH.el ? UI.frame.barB + 2 : 0;
-      let y = P0.y !== undefined ? P0.y : Math.round((r.H - h) / 2); if (P0.y === undefined && y < bb && bb + h <= r.H) y = bb;   // (clear of the touch bar's Back, where it fits)
+      const [x, y, w, h] = UI_panelAt(P0, r.W, r.H);
       UI.underPass = !top;   // a panel under the top one takes no clicks (a click in a gap of the top panel must not reach the one below)
       if (P0.modal !== false) rect = [x, y, w, h];
       try {
@@ -917,7 +950,7 @@ const PAUSE_rows = (n, H = game.H) => { const side = !!TOUCH.el && !UI_tall(), r
 UI.def('pause', { title: CAPS(TX('pause.title')), w: (W, H) => UI_tall() ? Math.min(W - 8, 260) : PAUSE_rows(pauseItems().length, H)[1] < pauseItems().length ? Math.min(W - 8, 300) : 180, h: (W, H) => { const [rh, k] = PAUSE_rows(pauseItems().length, H); return Math.min(H - 8, 36 + k * (rh + PAUSE_gap())); }, draw(g, x, y, w) {
   const items = pauseItems(), [rh, k] = PAUSE_rows(items.length), cw = k < items.length ? Math.floor((w - 30) / 2) : w - 24;   // (two columns: 6 px between them)
   if (ED.heroes.length > 1) JOIN_padNote(g, x + w / 2, y + 34 + k * (rh + PAUSE_gap()));
-  items.forEach(([label, fn], i) => { if (button(g, x + 12 + (i >= k ? cw + 6 : 0), y + 20 + (i % k) * (rh + PAUSE_gap()), cw, rh, label, fn, { focus: UI.keyNav && UI.focus === i }) && !UI.keyNav) UI.focus = i; });   // (the mouse moves the focus: the keys and a pad go on from the row it rests on)
+  items.forEach(([label, fn], i) => { if (button(g, x + 12 + (k < items.length && UI_col(i < k ? 0 : 1, 2) ? cw + 6 : 0), y + 20 + (i % k) * (rh + PAUSE_gap()), cw, rh, label, fn, { focus: UI.keyNav && UI.focus === i }) && !UI.keyNav) UI.focus = i; });   // (the mouse moves the focus: the keys and a pad go on from the row it rests on)
 }, update() {
   const items = pauseItems(), n = items.length, k = PAUSE_rows(n)[1], inp = UI_in();
   if (k < n && (inp.repeat('menuLeft') || inp.repeat('menuRight'))) { UI.focus = UI.focus >= k ? UI.focus - k : Math.min(n - 1, UI.focus + k); UI.keyNav = true; sfx('select', { vol: .4 }); }   // (two columns: left and right cross between them)
@@ -1059,11 +1092,12 @@ UI.def('death', { title: CAPS(TX('death.title')), w: W => Math.min(W - 8, UI_tal
       [TX('death.time'), UI_time(RUN.t), RUN.depths > 1 ? TX('death.depths', { count: RUN.depths }) : ''], [TX('death.kills'), fmt(RUN.kills), ''],
       [TX('death.loot'), fmt(RUN.items), RUN.legends ? TX('death.legendary', { count: RUN.legends }) : ''], [TX('death.gold'), ISO('+' + fmt(RUN.gold)), ''], [TX('death.levels'), ISO('+' + NUM(RUN.levels)), h ? TX('death.now', { level: NUM(h.level) }) : '']];
     cells.forEach(([k, v, sub], i) => {
-      const up = UI_up(f) + (tall ? UI_up(2) + UI_up() : UI_up()), cy0 = sy + 2 + Math.floor(i / 3) * ((tall ? 40 : big ? 22 : 21) + up), vy = cy0 + (big ? 9 : 7) + UI_up(f), cx0 = x + 10 + (i % 3) * cw;   // (up: a cell's rows' growth)
-      E.font.text(g, CAPS(k), cx0, cy0, '#8a80a8', f);
-      if (tall) { const vs = E.font.width(v, { scale: 2 }) <= cw - 6 ? 2 : 1; E.font.text(g, v, cx0, vy, '#fff6d8', { shadow: '#05040a', outline: false, scale: vs }); if (sub) E.font.text(g, CAPS(sub), cx0, vy + 17 + UI_up(vs), '#6a6488', fit(CAPS(sub), cw - 6)); return; }
-      E.font.text(g, v, cx0, vy, '#fff6d8', { shadow: '#05040a', outline: false });
-      if (sub) { const S = CAPS(sub), sx = cx0 + E.font.width(v) + 4, sf = big ? fit(S, cx0 + cw - 4 - sx) : tiny; E.font.text(g, S, sx, vy + (sf.font && !E.lang.big ? 2 : 0), '#6a6488', sf); }   // (tiny where it cannot fit: bottoms aligned)
+      const up = UI_up(f) + (tall ? UI_up(2) + UI_up() : UI_up()), cy0 = sy + 2 + Math.floor(i / 3) * ((tall ? 40 : big ? 22 : 21) + up), vy = cy0 + (big ? 9 : 7) + UI_up(f), cx0 = x + 10 + UI_col(i % 3, 3) * cw;   // (up: a cell's rows' growth)
+      const C = (s, dx, yy, c, o) => rtl ? E.font.text(g, s, cx0 + cw - 4 - dx, yy, c, Object.assign({}, o, { align: 'right' })) : E.font.text(g, s, cx0 + dx, yy, c, o);   // (dx: from the cell's left, or right to left from its right edge)
+      C(CAPS(k), 0, cy0, '#8a80a8', f);
+      if (tall) { const vs = E.font.width(v, { scale: 2 }) <= cw - 6 ? 2 : 1; C(v, 0, vy, '#fff6d8', { shadow: '#05040a', outline: false, scale: vs }); if (sub) C(CAPS(sub), 0, vy + 17 + UI_up(vs), '#6a6488', fit(CAPS(sub), cw - 6)); return; }
+      C(v, 0, vy, '#fff6d8', { shadow: '#05040a', outline: false });
+      if (sub) { const S = CAPS(sub), sx = E.font.width(v) + 4, sf = big ? fit(S, cw - 4 - sx) : tiny; C(S, sx, vy + (sf.font && !E.lang.big ? 2 : 0), '#6a6488', sf); }   // (tiny where it cannot fit: bottoms aligned)
     });
     // the price, and the way back (upright: the two choices one under the other, across the panel)
     const rh = DTH_rh(), by = y + hh - 7 - (tall ? rh * 2 + 6 : rh), drop = TXCAPS('death.drop', null, { gold: fmt(Math.floor((h ? h.gold : 0) * .1)) });

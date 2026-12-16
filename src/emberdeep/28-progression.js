@@ -657,8 +657,8 @@ function PRG_treeFoot(W) {
     : dev === 'touch' ? [PRG_hint('tree.hint.touch')]
     : (W > 470 ? [PRG_hint('tree.hint.mouse')] : []).concat([PRG_hint('tree.hint.short.mouse')]);   // (the keys of the device in use)
   const [hint, hf] = PRG_fit(hints.concat(UI_tv() ? [PRG_hint(dev === 'gamepad' ? 'tree.hint.tv.pad' : 'tree.hint.tv.mouse')] : []), W - 8);   // (a TV's shortest wording, in the normal font)
-  const sep = hint.includes('  •  ') ? '  •  ' : ' • ', rows = UI_hintRows(hint.split(sep), W - 8, hf, sep);
-  return { rows, hf, bh: 11 + UI_up(hf) + (rows.length - 1) * UI_lh(hf.font ? 7 : 9, hf) };
+  const sep = hint.includes('  •  ') ? '  •  ' : ' • ', rows = UI_hintRows(hint.split(sep), W - 8, hf, sep), up = UI_up(hf) + (E.lang.big && !hf.font ? 2 : 0);   // (up: the row's growth, two more on a TV, whose foot has no room for what hangs under a taller row)
+  return { rows, hf, up, bh: 11 + up + (rows.length - 1) * UI_lh(hf.font ? 7 : 9, hf) };
 }
 function PRG_treeDraw(g, x0, y0, W, H) {
   const h = UI_hero(); if (!h) return;
@@ -892,7 +892,7 @@ function PRG_treeChrome(g, x0, y0, W, H, h, set, pts, miniR, sumR, t, op) {
   if (stack) PRG_txt(g, cnt, x0 + 6, y0 + sy + 26, cc, cf); else PRG_txt(g, cnt, mbx - 4, E.lang.big ? UI_ty(y0, BH, cf) : y0 + ((BH - (cf.font ? 5 : 7)) >> 1), cc, Object.assign({ align: 'right' }, cf));
   // the bottom bar: the controls (the normal font on a TV where they fit; on more rows where even the shortest won't fit)
   const TF = PRG_V.foot || PRG_treeFoot(W); px.blend(g, .85, 'normal', () => px.rect(g, x0, y0 + H - TF.bh, W, TF.bh, '#06040c')); px.rect(g, x0, y0 + H - TF.bh - 1, W, 1, '#3a3050');
-  const hf = TF.hf, hl = UI_lh(hf.font ? 7 : 9, hf), hy = y0 + H - (hf.font ? 8 : 9) - UI_up(hf);
+  const hf = TF.hf, hl = UI_lh(hf.font ? 7 : 9, hf), hy = y0 + H - (hf.font ? 8 : 9) - TF.up;
   TF.rows.forEach((l, i) => PRG_txt(g, l, x0 + W / 2, hy - (TF.rows.length - 1 - i) * hl, '#8a80a8', Object.assign({ align: 'center' }, hf)));
   // zoom buttons left of TOTALS: the tree zooms without a wheel, keys or a pinch (a finger, a mouse alone)
   button(g, mbx, by, zw, bb, '-', () => PRG_zoomBy(.8, V.ox, V.oy), { tip: [{ t: TX('tree.zoom_out'), c: GOLD }] });
