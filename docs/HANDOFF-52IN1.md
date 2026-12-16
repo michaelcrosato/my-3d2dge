@@ -1,9 +1,10 @@
 # Handoff: Emberdeep on 52in1
 
-> **Status (2026-12-15, at v0.154.0):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1), C (the module
+> **Status (2026-12-15, at v0.155.0):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1), C (the module
 > C-1, v0.145.0; Emberdeep's parallel round C-2, v0.147.0), D (the ghost race, v0.148.0), E (scenes, the attract mode
-> as clips, ?noui: v0.149.0) and F (moments: v0.150.0) are done; G is under way (G-1, the hero's idle poses: v0.151.0;
-> G-2, knocks and kegs: v0.152.0; G-3, swimming: v0.154.0), then H to L in order, the language fixes last. **Handed
+> as clips, ?noui: v0.149.0), F (moments: v0.150.0) and G (the hero's moves: G-1, his idle poses, v0.151.0; G-2, knocks
+> and kegs, v0.152.0; G-3, swimming, v0.154.0; G-4, the void, v0.155.0) are done; H to L follow in order, the language
+> fixes last. **Handed
 > off:** [Handoff](#handoff-2026-12-14-at-v01512) says where every part stands, on main or on a branch, and the designs
 > and notes of the parts left are `docs/HANDOFF-52IN1-G.md`, `-HI.md`, `-J.md`, `-KL.md` and `-NOTES.md`. Written at
 > v0.143.0 (`79b7e33c`) from 52in1's three standards as published that day (AI Hub Session Protocol v1, client 1.4.0;
@@ -35,7 +36,7 @@ and each part built but not landed is a branch of its own on origin, one WIP com
 (D176). Run the full `npm test` on main first; fix forward in a version of its own whatever it finds (or revert G-2
 where the fix is not quick).
 
-**On main:** Parts A to F, G-1, G-2 and G-3 (the rows of [Progress](#progress)); and three fixes found along the way: v0.148.1
+**On main:** Parts A to G (the rows of [Progress](#progress)); and three fixes found along the way: v0.148.1
 (a signed number reads the right way round right to left; `ed-words --ids` holds every line to it), v0.148.2 (the bag's
 powers list keeps clear of its buttons; the language suite's bag the same every run) and v0.151.1 (the suites'
 wall-clock checks hold on a busy machine).
@@ -44,7 +45,7 @@ wall-clock checks hold on a busy machine).
 
 | Part | Where it is | Its brief |
 | --- | --- | --- |
-| G-4, the void (ledges, ropes, zip lines, landing rolls) | not started (G-3, swimming, landed as v0.154.0: the seam it leaves ready is D178's) | [HANDOFF-52IN1-G.md](HANDOFF-52IN1-G.md), sections 4.5 to 4.8 and 8 |
+| G-4, the void (ledges, ropes, zip lines, landing rolls) | landed as v0.155.0: Part G is done | [HANDOFF-52IN1-G.md](HANDOFF-52IN1-G.md); what it changed of the design: D179 to D181 |
 | H-1a, several heroes in one world, under the hood | branch `claude/52in1-part-h1a` (`e5ed26f0`): built, reviewed (19 findings, 18 fixed; the 19th is H-1b's) | [HANDOFF-52IN1-HI.md](HANDOFF-52IN1-HI.md); its notes, with the census and a rebase guide: [HANDOFF-52IN1-NOTES.md](HANDOFF-52IN1-NOTES.md) |
 | H-1b, the party's rules; H-2, joining; H-3, versus; I, split screen | not started | [HANDOFF-52IN1-HI.md](HANDOFF-52IN1-HI.md), section 10 |
 | J, the shared world (a module, co-op, versus) | not started | [HANDOFF-52IN1-J.md](HANDOFF-52IN1-J.md) |
@@ -429,8 +430,8 @@ more 3 s later.
   *As built (D161):* twelve, in the loop's order: `powder-vaults`, `lantern-quarter`, `sundered-bridges`,
   `molten-throne`, `proving-grounds`, `brood-warrens`, `codex`, `rime-deep`, `webbed-lair`, `howling-galleries`, `dan`,
   `shuddering-descent` (24 to 32 s each, 336 s a loop at most; the two fungal depths three apart; their heroes in
-  `src/emberdeep/TUNING.md`, "Clips"). Part G appends `drowned-aqueduct` (the thirteenth, G-3) and `leaping-spires`
-  (G-4).
+  `src/emberdeep/TUNING.md`, "Clips"). Part G appended `drowned-aqueduct` (the thirteenth, G-3) and `leaping-spires`
+  (the fourteenth, G-4), and `sundered-bridges` opens on a rope swing.
 - **E4. The API.** `window.attract = { clips, play(name) }`, written so the page's HTML names `window.attract`. `play`
   starts the clip from its beginning from any state (another clip's `play` ends the first), returns a promise that
   resolves when the clip ends (by its own end, or input ending the attract mode), rejects for an unknown name, and
@@ -459,11 +460,12 @@ example:
 | `shuddering-descent` | survive | 30 | Survive the Deep Wyrm for 30 seconds |
 | `keg-toss` | throw | 25 | Blow up 6 foes with thrown kegs (Part G-2) |
 | `drowned-aqueduct` | reach | 40 | Swim the flooded aqueduct to the waystone (Part G-3) |
+| `spire-lines` | reach | 35 | Ride the lines across the spires to the waystone (Part G-4) |
 
 *Changed at Part F (D169):* the table above is as landed (the first eight, in the head's order, which is the
 registry's), the goals saying "waystone" (the game's word, not "stairs") and the bosses' own names (the Brood Mother,
 the Deep Wyrm), and `powder-vaults` added (destroy: the powder kegs, the first depth's own rule). Part G appended
-`keg-toss` (G-2) and `drowned-aqueduct` (G-3: the tenth), and `spire-lines` comes with G-4.
+`keg-toss` (G-2), `drowned-aqueduct` (G-3) and `spire-lines` (G-4: the eleventh).
 
 - **F1.** A moment opens straight into its set-up (no title, menu, story or travel), set up from
   `AIHub.rng(info.moment)` so every copy has the same, and waits for play to begin. It reports `result({ won, time })`
@@ -572,6 +574,20 @@ swimming, G-4 the void (ledges, ropes, zip lines, landing rolls).
   way to the waystone is to swim twice (TUNING.md, Moments). Each depth played from one same start before and after (112
   pairs of runs) is the same to the last step in 85, every depth's time within 4% over the heroes, no new death; the
   whole runs fork from the first roll over a gap, as D175's did at a knockdown (D178).
+- **G-4 (v0.155.0).** The void (an action over it owns his place, `collide: false`: his way is worked out, never simulated,
+  so nothing can strand him). **Ledges:** come down on a drop (a roll that ends over it, a blow that throws him, a leap) he
+  catches the lip and hangs, climbs back after `TUNE.ledgeWait` or at once on a push, a skill or a roll, and lets go on a
+  fresh push away: he falls into the dark and stands on the lip again a tenth of his life the poorer, never slain by it
+  (D181: the void has no floor). **Ropes** over the gaps a roll cannot cross, where a chasm runs (two to a level at most,
+  26 of depth 3's first 30 visits), "Swing across" by either lip; **zip lines** from island to island, where launch pads
+  are (30 of depth 13's 30), "Ride the line" by the high post, one way; **a landing roll** out of a launch pad's long
+  flight and off a line. Placed from a stream of the level's own seed on its first step, so a level is otherwise what it
+  was. The Wanderer hangs, climbs, swings and rolls as the engine's Humanoid does, his blade put away; Codex hangs by its
+  gauntlets, Dan by its scythes; three more rows of the moves' states (hang, rope swing, zip line) hold every body's hands
+  to what it grips; the gallery shows them; a ghost hangs and swings (`g` codes 2 and 3). The fourteenth clip,
+  `leaping-spires`: a pad's long arc, the roll out of it, a fight, a line ridden into the next; `sundered-bridges` swings
+  its first gap and catches a lip. The eleventh moment, `spire-lines` (reach 35): every bridge to his island and the next
+  fallen, the two lines the only way to the waystone (TUNING.md, Moments). Measured: D180.
 
 ## Part H. Heroes together on one device: same-screen co-op and versus
 
@@ -670,7 +686,7 @@ their lines and pushes. Until then the package waits with its checks passed, and
 | D. Ghost | v0.148.0 (`d7e9b588`) | ghost 2-4 and `hub:players` 1-4 in the head (D160: not the plan's 1-4); each copy sends its hero 30 times a second (`hubFrame`: about 75 B walking, 110 to 160 B on average fighting, at most about 270 B) and draws the others on its depth as their own bodies, see-through, in their seats' colours, named, a dot on the minimap, never part of the world (`r.queue`, not an x-ray occluder; seen in the dark, lighting nothing); a rise or a descent snaps a ghost; the chips say each seat's depth, ✓ once done; a frame a ghost cannot take hides it, never stops the copy; `?hubtest=echo`. 52in1's harness passes ghost at 2, 3 and 4 and the host leaving at 3 on the poor network, every copy sending 30 a second and drawing the n - 1 others; `tools/ed-hub-test.mjs` 9 holds the rest |
 | E. Scenes, attract clips, ?noui | v0.149.0 (`f9af7458`) | E-1 and E-2 as one version: `def('scene')` and its runner (`91-attract.js`), twelve clips (`91-reel.js`), the attract mode after 10 s idle, `window.attract`, `?noui`, `#scene/<id>`; `tools/ed-reel-test.mjs`, `tools/ed-attract-test.mjs`; D161 to D168 |
 | F. Moments | v0.150.0 (`36815fd2`) | eight moments (`91-reel.js`; DESIGN.md, Sessions (52in1)), each the same every round but for the hero's stand (one of six vetted, by the round's seed), its hero measured (TUNING.md, Moments: the autopilot as a player clears each in 11 or 12 seeds of 12, a hero left alone fails every one but those to survive); the head's eight `hub:moment` tags, `moments 1-4`; `?moment=ID`; 52in1's harness passes moments at 1 and 2 and the host leaving, every moment played; D169 to D171 |
-| G. The hero's new moves | G-1 v0.151.0 (`e2b86def`), G-2 v0.152.0 (`bd714010`), G-3 v0.154.0 | G-1, lively, poses (`src/emberdeep/24-moves.js`): teeter, balance, pant, the head's look, the idling and sitting in town, for the Wanderer, Codex and Dan, the body's poses only when calm; `checkRig` holds every body to the moves; a ghost wears them; `?moves=off`; `tools/ed-moves-test.mjs`; the balance runs the same to the last byte, a cast from a pose in a fight the same; the Wanderer's cast the moment after a calm pose is D174 (the owner's call); D172 to D174. G-2, knocked off his feet and kegs in hand: the hop and the mercy, a keg lifted, carried and thrown, the Powder Vaults' clip's throw, the `keg-toss` moment; D175. G-3, swimming: deep water open to him alone, no skills or rolls afloat, the foes at the bank he left, the three bodies afloat, the `drowned-aqueduct` clip and moment; D178. G-4 to come |
+| G. The hero's new moves | G-1 v0.151.0 (`e2b86def`), G-2 v0.152.0 (`bd714010`), G-3 v0.154.0 (`2e209281`), G-4 v0.155.0 | G-1, lively, poses (`src/emberdeep/24-moves.js`): teeter, balance, pant, the head's look, the idling and sitting in town, for the Wanderer, Codex and Dan, the body's poses only when calm; `checkRig` holds every body to the moves; a ghost wears them; `?moves=off`; `tools/ed-moves-test.mjs`; the balance runs the same to the last byte, a cast from a pose in a fight the same; the Wanderer's cast the moment after a calm pose is D174 (the owner's call); D172 to D174. G-2, knocked off his feet and kegs in hand: the hop and the mercy, a keg lifted, carried and thrown, the Powder Vaults' clip's throw, the `keg-toss` moment; D175. G-3, swimming: deep water open to him alone, no skills or rolls afloat, the foes at the bank he left, the three bodies afloat, the `drowned-aqueduct` clip and moment; D178. G-4, the void: a lip caught, hung from and climbed, ropes over the gaps, zip lines between the spires, the roll out of a long landing, the `leaping-spires` clip and the `spire-lines` moment; D179 to D181 |
 | H. Same screen | | |
 | I. Split screen | | |
 | J. Shared world | | |

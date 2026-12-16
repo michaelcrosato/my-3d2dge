@@ -51,6 +51,7 @@ class CodexRig {
 		this.stroke = this.dt = 0;
 		this.haloA = this.leafA = 0; // how far the halo and the leaves have turned
 		this.side = 1; // which way the next quill stroke goes (every other one comes from below)
+		this.gripZ = 34; // how high over its feet its gauntlets hold a rope (24-moves.js; the BODY CONTRACT)
 		this.reel = 1; // which way the next blow tips the mask
 		this.pageT = 2; // the idle page turn's clock; flip: how far through a turn it is (-1: none)
 		this.flip = -1;
@@ -105,7 +106,7 @@ class CodexRig {
 	_book(p) {
 		const B = this.B,
 			a = codexTurn(p, B.yaw, B.pitch, B.roll);
-		return [a[0], a[1], a[2] + B.z];
+		return [a[0] + (B.f || 0), a[1], a[2] + B.z];
 	}
 	/* the foldstep packs every part into a small bundle; nothing goes under the floor */
 	_place(p) {
@@ -181,7 +182,7 @@ class CodexRig {
 		// an action, a roll or a blow empties them at once (a skill leaves from the hands: D174)
 		const lv =
 				this.lv ||
-				(this.lv = { stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0, swim: 0 }),
+				(this.lv = { stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0, swim: 0, hang: 0, swing: 0, reach: 0 }),
 			busy = !!(st || s.codexPose || s.codexStroke || s.dash || s.hurt || s.down || s.pose === "cast");
 		for (const [k, on, rate] of [
 			["stretch", clamp(+s.stretch || 0, 0, 1), 6],
@@ -192,6 +193,9 @@ class CodexRig {
 			["balance", s.balance ? 1 : 0, 6],
 			["pant", s.pant ? 1 : 0, 4],
 			["swim", s.swim ? 1 : 0, 5],
+			["hang", s.hang ? 1 : 0, 12],
+			["swing", s.swing !== undefined && s.swing !== null ? 1 : 0, 14],
+			["reach", s.reach ? 1 : 0, 12],
 		])
 			lv[k] = approach(lv[k], on, dt * (busy && on < lv[k] ? 30 : rate));
 		// the drop it teeters at (1 ahead, -1 behind) turns over smoothly, and its wheeling with it
@@ -618,6 +622,29 @@ class CodexRig {
 			keg.tw = w;
 			P.pitch += 0.38 * Math.sin(Math.min(1, e * 1.15) * Math.PI * 0.5) * w;
 		}
+		// over the void (24-moves.js: hang, swing, reach): the gauntlets hold the lip, or the rope over its halo, and the folio
+		// hangs from them (by a rope, swung under them by its angle), half shut, the mask tipped up to them; laid over the
+		// springs as a keg's grip is
+		const over = Math.max(lv.hang, lv.swing),
+			ropeA = (this.ropeA = s.swing !== undefined && s.swing !== null ? +s.swing : this.ropeA || 0),
+			lipZ = (this.lipZ = s.hang ? +s.hangZ || 0 : this.lipZ || 26),
+			grab = { L: null, R: null, w: Math.max(over, lv.reach) * (1 - fallen) };
+		if (grab.w > 0) {
+			const k = over > 0 ? lv.hang / (lv.hang + lv.swing) : 0,
+				wide = lerp(3.4, 1.7, Math.min(1, lv.swing)),
+				at = (sd) => codexMix([0.4, sd * wide, this.gripZ], [4.4, sd * 6.2, Math.max(12, lipZ + 0.8)], k);
+			grab.L = at(-1);
+			grab.R = at(1);
+			mv.q = E.V3.sub(codexMix(E.V3.add(P.q, mv.q), k > 0.5 ? [0.9, 0.3, 0.3] : [0.15, 0.5, 0.85], grab.w), P.q);
+			P.palm = codexMix(P.palm, [0.5, 0, 0.8], grab.w);
+			P.gripL = lerp(P.gripL, 0.9, grab.w);
+			P.shut = lerp(P.shut, 0.3 + 0.05 * Math.sin(t * 5), over);
+			P.flare = lerp(P.flare, 0, over);
+			P.nod -= (0.35 + 0.15 * k) * over;
+			P.pitch = lerp(P.pitch, lerp(-ropeA, -0.12 + 0.05 * Math.sin(t * 2.1), k), over);
+			P.leaf -= 3 * over;
+			P.leafZ -= 4 * over;
+		}
 		if (fallen > 0) {
 			// unbound: the folio drops open on its back, the hands and the quill fall beside it, its light stops turning
 			P.pitch = lerp(P.pitch, -1.5, fallen);
@@ -648,13 +675,14 @@ class CodexRig {
 			roll: this.spring("roll", P.roll, 11, 0.6),
 			yaw: this.spring("yaw", P.yaw, 13, 0.6),
 			shut: this.spring("shut", P.shut, 24, 0.5),
+			f: this.spring("bf", (18 * Math.sin(ropeA) * lv.swing + 0.6 * lv.hang) * (1 - fallen), 20, 0.8), // (swung under its hands)
 			z: 0,
 		});
 		this.flare = Math.max(-0.2, this.spring("flare", P.flare, 16, 0.6));
 		const ground = 4.2; // the folio's centre when it lies on its back
 		B.z = this.spring(
 			"z",
-			lerp(lerp(lerp(16 + this.hover + (P.lift + mv.lift), 8.6, lv.sit), 9.6 + 0.6 * Math.sin(t * 2.2), lv.swim), ground, fallen),
+			lerp(lerp(lerp(lerp(lerp(16 + this.hover + (P.lift + mv.lift), 8.6, lv.sit), 9.6 + 0.6 * Math.sin(t * 2.2), lv.swim), 14 + 0.4 * Math.sin(t * 2.1), lv.hang), this.gripZ - 18 * Math.cos(ropeA), lv.swing), ground, fallen),
 			14,
 			down ? 0.4 : 0.75,
 		);
@@ -667,6 +695,7 @@ class CodexRig {
 			handR = E.V3.add(this.spring3("R", codexTurn(P.R, -trail, 0, 0), down ? 10 : P.quick, snap), codexTurn(mv.R, -trail, 0, 0));
 		if (keg.w > 0) { handL = codexMix(handL, codexTurn(keg.L, -trail, 0, 0), keg.w); handR = codexMix(handR, codexTurn(keg.R, -trail, 0, 0), keg.w); }   // (a keg's grip, then its heave: over the springs)
 		if (keg.tw > 0) { handL = codexMix(handL, codexTurn(keg.tL, -trail, 0, 0), keg.tw); handR = codexMix(handR, codexTurn(keg.tR, -trail, 0, 0), keg.tw); }
+		if (grab.w > 0) { handL = codexMix(handL, codexTurn(grab.L, -trail, 0, 0), grab.w); handR = codexMix(handR, codexTurn(grab.R, -trail, 0, 0), grab.w); }   // (the lip, or the rope)
 		this.palm = E.V3.norm(this.spring3("palm", P.palm, 14, 0.8));
 		this.gripL = this.spring("gripL", P.gripL, 18, 0.8);
 		this.gripR = this.spring("gripR", P.gripR, 18, 0.8);

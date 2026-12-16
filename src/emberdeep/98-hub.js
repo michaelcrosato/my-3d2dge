@@ -392,14 +392,14 @@ function hubDrawGhosts(r) {
   for (const G of on) {
     const rig = G.rig, gh = G.gh, x = rig.x, y = rig.y, z = rig.z || 0, k = G.fade * G.fd;
     G.drawn = { x, y, z, n: HUB_G.draws, at: typeof performance !== 'undefined' ? performance.now() : 0 };
-    if (!(G.rs && G.rs.swim)) r.shadow(x, y, 5.5, .3 * k, undefined, ED.L && ED.L.map ? ED.L.map.groundAt(x, y, 4.5, z) : 0);
+    if (!(G.rs && (G.rs.swim || ((G.rs.hang || G.rs.swing !== undefined) && MOV_pit(ED.L, x, y))))) r.shadow(x, y, 5.5, .3 * k, undefined, ED.L && ED.L.map ? ED.L.map.groundAt(x, y, 4.5, z) : 0);
     if (!r.visible(x, y, z, 60)) continue;
     let pass = 0;
     r.queue(x, y, z, g => {
       const main = g === r.ctx; if ((!main && r.gpu) || G.rig !== rig) return;   // (GPU lighting's info pass: nothing of the ghost goes into it; a body that threw this frame: hidden)
       const a = g.globalAlpha;
       try {
-        const cv = hubGhostPaint(G, rig, gh, r, fr), [sx, sy] = r.w(x, y, z);
+        const cv = hubGhostPaint(G, rig, gh, r, fr), [sx, sy] = r.w(x, y, z < 0 || (G.rs && G.rs.swing !== undefined) ? z * MOV_tall(r.view) : z);   // (over the void as the hero: MOV_drawZ, 24-moves.js)
         g.globalAlpha = a * k * (!main ? 1 : !glow ? .5 : pass++ ? HUB_GLOW : lit);   // (not the frame: the canvas lighting's glow mask, the ghost's whole shape)
         g.drawImage(cv, Math.round(sx) - HUB_CV.ax, Math.round(sy) - HUB_CV.ay);
       } catch (e) { hubGhostFault(G, e, G.now); } finally { g.globalAlpha = a; }
@@ -414,7 +414,7 @@ function hubGhostPaint(G, rig, gh, r, fr) {
   const cv = G.cv || (G.cv = E.mkCanvas(V.w, V.h)), c = G.cg || (G.cg = E.ctx2d(cv));
   G.cvAt = -1; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, V.w, V.h); c._c = null;
   try {
-    rig.draw(c, V.ax, V.ay, r.view); drawFlask(gh, c, V.ax, V.ay, r.view); G.keg = MOV_paintHeld(c, rig, V.ax, V.ay, r.view, G.rs, G.C.head);   // (a keg in its hands: 24-moves.js)
+    rig.draw(c, V.ax, V.ay, r.view); drawFlask(gh, c, V.ax, V.ay, r.view); G.keg = MOV_paintHeld(c, rig, V.ax, V.ay, r.view, G.rs, G.C.head); MOV_paintVoid(c, rig, V.ax, V.ay, r.view, G.rs);   // (a keg in its hands, the rope it swings on; under a lip, what the floor hides: 24-moves.js)
     c.globalCompositeOperation = 'source-atop'; c.globalAlpha = .45; c.fillStyle = G.color; c.fillRect(0, 0, V.w, V.h);
   } finally { c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c._c = null; }
   G.cvAt = fr; return cv;

@@ -57,6 +57,11 @@
  *                          G-3: swim with afloat (in deep water, its surface at z 0: the body down in it or low over
  *                          it, going by its strokes; stroke: 0..1, how hard; room: [ahead, behind], how near a bank
  *                          is to its middle each way, undefined past 26)
+ *                          G-4: hang with hangZ (hanging by its hands from a lip that high over its feet: both hands on
+ *                          it, the body under them, facing the lip), swing (on a rope or a line: both hands held over
+ *                          it at its place, gripZ up, the body hanging from them turned by that angle, radians, + its
+ *                          feet toward its front; swingMove false: the hands hold still), reach (arms thrown up for
+ *                          one); and flail with air (0..1: falling into the dark)
  *   draw(g, ox, oy, view)  draw it with its feet at screen (ox, oy) (E.charView(view) keeps faces readable in steep views)
  *   drawSmear(r, smear)    its weapon trail this step (it may draw nothing); drawPortrait(g, x, y, size) a bust for menus
  *   kick(v)                a jolt (squash, recoil): blows, landings, swings
@@ -67,6 +72,8 @@
  *   C                      its colors (skills borrow C.metal and C.hilt); x, y, z, facing, t, phase (the gait clock)
  *   headYaw                where its head is turned now, radians from its facing (+ toward its right hand): the turn
  *                          a lookAt asks for, eased (the Humanoid's, section 11b)
+ *   gripZ (optional)       how high over its feet its hands hold a rope (swing): 1.25 of the hero's head without it (a
+ *                          Humanoid's comes from its build: MOV_gripOf, 24-moves.js); the game keeps that point on the rope
  *   bones (optional)       pairs of joint names that keep their length ([['hipL', 'kneeL'], ...]): the character sheet
  *                          measures them for stretching (a Humanoid's limbs are measured without it)
  * ============================================================================= */
@@ -105,7 +112,9 @@ def('characters', 'wanderer', {
  *  o, the hero's moves' rows (24-moves.js): move (the body must answer it: one of hipC, shC, head, handL, handR, and the
  *  feet where it has them, more than a unit from where it stands at idle, or in o.vs, the same state without the move),
  *  look (the head must turn, headYaw, and no hand and no tip() move with it), below (its joints may go under the floor:
- *  it lies in water). A row whose state has swim asks for its hips at least 3 under idle's too */
+ *  it lies in water). A row whose state has swim asks for its hips at least 3 under idle's too; one with hang for both
+ *  hands at the lip (hangZ, within 3) and the hips 8 under them; one with swing for both hands on the rope (within 3 of
+ *  gripZ over its place) */
 const CHAR_STATES = [
   ['idle', {}, .6], ['run', { vx: 84, run: 1 }, .6], ['dodge', { dash: true, vx: 220 }, .15], ['jump', { air: true, z: 10 }, .3],
   ['wind-up', { attack: E.move('slash', .8, 'wind') }, .2], ['strike', { attack: E.move('slash', .5, 'active') }, .2],
@@ -120,7 +129,10 @@ const CHAR_STATES = [
   ['thrown', { down: 1, hurt: true, z: 8 }, .3, { move: true }], ['carry', { hold: [.5, 30, 5, 12] }, .6, { move: true }],   // (not words: the states' labels)
   ['throw', { hold: [.5, 30, 5, 12], toss: .6 }, .3, { move: true, vs: { hold: [.5, 30, 5, 12] } }],   // (not words: the states' labels)
   // G-3: swimming, going ahead at its stroke
-  ['swim', { swim: true, afloat: true, stroke: .6, vx: 40 }, .6, { move: true, below: true }]   // (not words: the states' labels)
+  ['swim', { swim: true, afloat: true, stroke: .6, vx: 40 }, .6, { move: true, below: true }],   // (not words: the states' labels)
+  // G-4: the void: hanging at a lip, on a rope, down a line (not words: the states' labels)
+  ['hang', { hang: true, hangZ: 26 }, .5, { move: true }], ['rope swing', { swing: .8 }, .5, { move: true }],   // (not words: the states' labels)
+  ['zip line', { swing: -.3, swingMove: false, vx: 120 }, .5, { move: true, vs: { vx: 120 } }]   // (not words: the states' labels)
 ];
 const CHAR_MOVED = ['hipC', 'shC', 'head', 'handL', 'handR'], CHAR_FEET = ['footL', 'footR'];   // (the joints a move must stir: CHAR_STATES' move rows; the feet where a body has them)
 const CHAR_VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side'];
@@ -131,8 +143,8 @@ const CHAR_JOINTS = ['hipC', 'shC', 'head', 'handL', 'handR', 'bladeDir'];
  * states, views, pixels: { view: pixels drawn at idle } }. In the console or a test: __ed.checkRig('codex').
  */
 function checkRig(make, o = {}) {
-  const problems = [], seen = new Set(), say = (key, text) => { if (!seen.has(key)) { seen.add(key); problems.push(text); } };
-  if (typeof make === 'string') { const id = make; if (!CHARACTERS[id]) return { ok: false, problems: ['no character "' + id + '" (registered: ' + Object.keys(CHARACTERS).join(', ') + ')'] }; const h = newHero(id); make = () => charRig(h); }   // (not words: checkRig's report, for a character's maker)
+  let head = o.head || 26; const problems = [], seen = new Set(), say = (key, text) => { if (!seen.has(key)) { seen.add(key); problems.push(text); } };
+  if (typeof make === 'string') { const id = make; if (!CHARACTERS[id]) return { ok: false, problems: ['no character "' + id + '" (registered: ' + Object.keys(CHARACTERS).join(', ') + ')'] }; const h = newHero(id); head = h.head; make = () => charRig(h); }   // (not words: checkRig's report, for a character's maker)
   const fin = p => Array.isArray(p) && p.length >= 3 && p.every(Number.isFinite);
   const tryIt = (what, fn) => { try { return fn(); } catch (e) { say(what, what + ' threw: ' + (e && e.message || e)); return undefined; } };   // (not words: checkRig's report, for a character's maker)
   let rig = tryIt('building the body', make); if (!rig) return { ok: false, problems };   // (not words: checkRig's report, for a character's maker)
@@ -157,6 +169,14 @@ function checkRig(make, o = {}) {
     if (mv && mv.move && st.swim && ref && fin(rig.J && rig.J.hipC) && fin(ref.J && ref.J.hipC)) {   // (afloat it is down in the water, not walking on it)
       const z1 = rig.worldOffset(rig.J.hipC)[2], z0 = ref.worldOffset(ref.J.hipC)[2];
       if (z1 > z0 - 3) say('sunk:' + label, label + ': its hips are at ' + z1.toFixed(1) + ', standing at ' + z0.toFixed(1) + ': in deep water they sink 3 at least (swim, afloat: see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
+    }
+    if (mv && (st.hang || st.swing !== undefined)) {   // (its hands hold the lip, or the rope, wherever its body is)
+      const lip = st.hang ? st.hangZ : MOV_gripOf(rig, head), L = tryIt('hand(\'L\')', () => rig.hand('L')), R = tryIt('hand(\'R\')', () => rig.hand('R')), hz = fin(rig.J && rig.J.hipC) ? rig.worldOffset(rig.J.hipC)[2] : 0;   // (not words: the rig's methods, named in checkRig's report)
+      if (fin(L) && fin(R)) {
+        const off = Math.max(Math.abs(L[2] - lip), Math.abs(R[2] - lip)), out = st.hang ? 0 : Math.max(Math.hypot(L[0], L[1]), Math.hypot(R[0], R[1]));
+        if (off > 3 || out > 4) say('grip:' + label, label + ': its hands are ' + Math.max(off, out).toFixed(1) + ' off the ' + (st.hang ? 'lip it hangs from (hangZ ' + lip + ')' : 'rope (over its place, ' + lip + ' up: gripZ)') + ': see the BODY CONTRACT in 18-characters.js');   // (not words: checkRig's report, for a character's maker)
+        if (Math.min(L[2], R[2]) - hz < 8) say('under:' + label, label + ': its hips are at ' + hz.toFixed(1) + ', its hands at ' + Math.min(L[2], R[2]).toFixed(1) + ': it hangs under them, 8 at least (see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
+      }
     }
     if (mv && mv.look && !(Math.abs(rig.headYaw || 0) >= .3)) say('look:' + label, label + ': the head does not turn (headYaw ' + (+(rig.headYaw || 0)).toFixed(2) + ' for a lookAt of ' + JSON.stringify(st.lookAt) + ': see the BODY CONTRACT in 18-characters.js)');   // (not words: checkRig's report, for a character's maker)
     if (mv && mv.look && ref && ref.J && rig.J) for (const [name, fn] of [['hand(\'L\')', b => b.hand('L')], ['hand(\'R\')', b => b.hand('R')], ['tip()', b => b.tip()]]) {   // (not words: the rig's methods, named in checkRig's report)

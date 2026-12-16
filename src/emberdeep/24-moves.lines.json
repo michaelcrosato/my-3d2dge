@@ -2,23 +2,39 @@
   "lines": {
     "move.prompt.lift": "Lift the keg",
     "move.prompt.throw": "Throw the keg",
+    "move.prompt.swing": "Swing across",
+    "move.prompt.ride": "Ride the line",
     "move.verb.lift": "Lift",
     "move.verb.throw": "Throw",
+    "move.verb.swing": "Swing",
+    "move.verb.ride": "Ride",
     "move.swim.refused": "No skills or rolls while swimming",
     "tip.keg.carry": "Lift a powder keg ({key:interact}), then throw it ({key:interact} or any skill): it bursts where it lands",
-    "tip.swim.water": "Deep water: you swim, slowly, and can't fight or roll until you climb out"
+    "tip.swim.water": "Deep water: you swim, slowly, and can't fight or roll until you climb out",
+    "tip.ledge.hang": "Over the edge you hang on: push toward it or roll to climb back",
+    "tip.rope.swing": "A rope over the gap: swing across ({key:interact})",
+    "tip.cable.ride": "A line between the spires: ride it down ({key:interact})"
   },
   "notes": {
     "move.prompt.lift": "A prompt over the screen's bottom, after the key or button that does it ([E] Lift the keg): the hero stands by a keg of black powder (a barrel that blows up when lit) and can pick it up and hold it over his head.",
     "move.prompt.throw": "A prompt over the screen's bottom, after the key or button that does it ([E] Throw the keg): the hero holds a keg of black powder over his head and can hurl it where he aims; it bursts where it lands.",
+    "move.prompt.swing": "A prompt over the screen's bottom, after the key or button that does it ([E] Swing across): the hero stands at the edge of a chasm by a rope hanging over it, and can swing on it to the other side.",
+    "move.prompt.ride": "A prompt over the screen's bottom, after the key or button that does it ([E] Ride the line): the hero stands by a tall post from which a cable (a zip line) runs down over the void to another island, and can slide down it hanging by his hands.",
     "move.verb.lift": "The touch screen's Use button while the hero can pick up a powder keg (move.prompt.lift): a short order, on a small round button.",
     "move.verb.throw": "The touch screen's Use button while the hero holds a powder keg over his head (move.prompt.throw): a short order, on a small round button.",
+    "move.verb.swing": "The touch screen's Use button while the hero can take a rope over a chasm (move.prompt.swing): a short order, on a small round button.",
+    "move.verb.ride": "The touch screen's Use button while the hero can slide down a zip line (move.prompt.ride): a short order, on a small round button.",
     "move.swim.refused": "A notice, in capitals, when the player presses a skill or the dodge roll while the hero swims in deep water: neither works until he climbs out. Short: it shows over the skill bar in the middle of a fight.",
     "tip.keg.carry": "A one-time tip, in capitals in the notice feed, the first time the hero stands by a powder keg (a barrel of black powder that blows up when lit) he can lift. An order: pick it up, then throw it; it bursts where it lands. {key:interact} is the key or button that does it (left out with its brackets on a touch screen); \"any skill\": pressing any of the hero's attack or skill keys throws it too.",
-    "tip.swim.water": "A one-time tip, in capitals in the notice feed, the first time the hero goes into deep water (a canal) and swims: he moves at half his speed and can use no skill and no dodge roll until he climbs out on a bank. \"You\" is the player."
+    "tip.swim.water": "A one-time tip, in capitals in the notice feed, the first time the hero goes into deep water (a canal) and swims: he moves at half his speed and can use no skill and no dodge roll until he climbs out on a bank. \"You\" is the player.",
+    "tip.ledge.hang": "A one-time tip, in capitals in the notice feed, the first time the hero comes down over a chasm and catches its edge with his hands: he hangs there and climbs back by himself after a moment, or at once when the player pushes the stick or the direction keys toward the edge, or presses the dodge roll. \"You\" is the player.",
+    "tip.rope.swing": "A one-time tip, in capitals in the notice feed, the first time the hero stands at a chasm's edge by a rope that hangs over it. {key:interact} is the key or button that takes it (left out with its brackets on a touch screen).",
+    "tip.cable.ride": "A one-time tip, in capitals in the notice feed, the first time the hero stands by the post of a zip line: a cable that runs down over the void from one floating island (a spire) to another. {key:interact} is the key or button that takes it (left out with its brackets on a touch screen)."
   },
   "max": {
     "move.verb.lift": 10,
-    "move.verb.throw": 10
+    "move.verb.throw": 10,
+    "move.verb.swing": 10,
+    "move.verb.ride": 10
   }
 }

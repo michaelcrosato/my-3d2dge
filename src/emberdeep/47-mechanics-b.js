@@ -630,7 +630,7 @@ function MKB_launchHero(h, p) {
         else this.rig = { air: u < .93, expr: 'shout', attack: E.move('plunge', (u - .76) / .24, 'active') };
         return true;
       }
-      if (!this.landed) { this.landed = true; this.ghost = null; MKB_padLand(q, h); }
+      if (!this.landed) { this.landed = true; this.ghost = null; MKB_padLand(q, h); if (T >= MOV_LONG && MOV_rollOk(ED.L, q.x, q.y, ang) && MOV_roll(h, ang)) return true; }   // (a long flight ends in a roll, where there is room: 24-moves.js)
       h.vx = h.vy = 0; h.traction = 1; this.z = 0;
       const k = (t - C - T) / REC; this.rig = { pose: 'crouch', expr: 'angry', attack: E.move('plunge', clamp(k, 0, 1), 'recover') };
       return k < 1;

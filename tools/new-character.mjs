@@ -98,7 +98,7 @@ class ${Rig} {
     this.C = { robe: '#3a4a7a', trim: '#e0c070', face: '#1a1426', eye: '#bff6ff', glow: '#8fe0ff', metal: '#dce8f1', hilt: '#e0c070' };
     this.t = Math.random() * 10; this.phase = 0; this.facing = 0; this.x = this.y = this.z = 0;
     this.run = this.fold = this.fall = this.lift = this.wave = this.guard = this.hurt = this.swing = this.recoil = 0;
-    this.lv = { stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0, hold: 0, toss: 0, swim: 0 }; this.drop = 1; this.headYaw = 0; this.kh = [8, 0, 5, 12]; this.tossP = 0;   // the hero's moves (24-moves.js)
+    this.lv = { stretch: 0, tap: 0, sit: 0, doze: 0, teeter: 0, balance: 0, pant: 0, hold: 0, toss: 0, swim: 0, hang: 0, swing: 0, reach: 0 }; this.gripZ = 32; this.lip = 26; this.ropeA = 0; this.drop = 1; this.headYaw = 0; this.kh = [8, 0, 5, 12]; this.tossP = 0;   // the hero's moves (24-moves.js)
     this.J = {}; this.state = {}; this.trail = [];
     this.update(0, {});
   }
@@ -127,7 +127,8 @@ class ${Rig} {
     const lv = this.lv, busy = !!(st || s.dash || s.hurt || s.down || s.pose === 'cast');
     if (s.teeter) this.drop = approach(this.drop, s.teeter < 0 ? -1 : 1, dt * 6);
     if (s.hold && s.hold.length) this.kh = s.hold; if (s.toss > 0) this.tossP = +s.toss;   // (a keg: the last hold given, and how far through the throw)
-    for (const k in lv) { const to = k === 'stretch' ? clamp(+s.stretch || 0, 0, 1) : k === 'doze' ? (s.sit && s.doze ? 1 : 0) : s[k] ? 1 : 0; lv[k] = approach(lv[k], to, dt * (busy && to < lv[k] ? 30 : 5)); }
+    for (const k in lv) { const to = k === 'stretch' ? clamp(+s.stretch || 0, 0, 1) : k === 'doze' ? (s.sit && s.doze ? 1 : 0) : k === 'swing' ? (s.swing !== undefined && s.swing !== null ? 1 : 0) : s[k] ? 1 : 0; lv[k] = approach(lv[k], to, dt * (busy && to < lv[k] ? 30 : k === 'hang' || k === 'swing' || k === 'reach' ? 13 : 5)); }
+    if (s.hang) this.lip = +s.hangZ || 0; if (lv.swing > 0 && s.swing !== undefined && s.swing !== null) this.ropeA = +s.swing;   // (the lip it hangs from, how high over its feet; the angle it hangs at from a rope)
     this.headYaw = approach(this.headYaw, MOV_lookYaw(this, s), dt * 8);
     // the strike: the right hand draws back in the wind-up, sweeps across in the strike, returns in the recovery
     const sw = st ? (st.phase === 'wind' ? -E.ease.outQuad(st.u) : st.phase === 'active' ? -1 + 2 * E.ease.outCubic(st.u) : 1 - E.ease.inOut(st.u)) : 0;
@@ -156,6 +157,11 @@ class ${Rig} {
     // swimming (swim, afloat: deep water, its surface at z 0): sunk to its waist, bent forward, the hands paddling in turn on
     // the gait clock
     if (mv.swim > 0) { const a = this.phase; for (const k in J) if (k !== 'bladeDir') J[k][2] -= 8 * mv.swim; J.shC[0] += 3 * mv.swim; J.head[0] += 6 * mv.swim; for (const [k, p] of [['handL', 0], ['handR', Math.PI]]) { J[k][0] += (4 + 4 * Math.cos(a + p)) * mv.swim; J[k][2] += 3 * Math.sin(a + p) * mv.swim; } }
+    // over the void: the hands on the lip (hang, hangZ up) or on the rope (swing: gripZ up, over its place), the body hanging
+    // from them, turned about them by the rope's angle (+: its feet forward); reach: both thrown up for one
+    if (mv.reach > 0) for (const [k, sd] of [['handL', -1], ['handR', 1]]) J[k] = E.V3.lerp(J[k], [1, sd * 4, this.gripZ - 2], mv.reach);
+    if (mv.hang > 0) for (const [k, sd] of [['handL', -1], ['handR', 1]]) J[k] = E.V3.lerp(J[k], [4, sd * 4, this.lip], mv.hang);
+    if (mv.swing > 0) { const c = Math.cos(this.ropeA), sn = Math.sin(this.ropeA), G = this.gripZ; for (const k in J) if (k !== 'bladeDir') { const p = J[k], q = k === 'handL' || k === 'handR' ? [0, k === 'handL' ? -1.5 : 1.5, G] : [p[0] * c - (p[2] - 2 - G) * sn, p[1], p[0] * sn + (p[2] - 2 - G) * c + G]; J[k] = E.V3.lerp(p, q, mv.swing); } }
     if (mv.sit > 0) for (const k in J) if (k !== 'bladeDir') J[k][2] = Math.max(1, J[k][2] - 5 * mv.sit);
     if (f > 0) { const a = f * 1.45, c = Math.cos(a), sn = Math.sin(a); for (const k in J) if (k !== 'bladeDir') { const p = J[k]; J[k] = [p[0] * c - p[2] * sn, p[1], Math.max(1, p[0] * sn + p[2] * c)]; } }
     this.J = J;

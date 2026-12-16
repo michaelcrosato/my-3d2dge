@@ -25,7 +25,8 @@
 //      too; a frame his ghost cannot take hides it and never stops A's world; B's finish shows on A's chip of him (✓).
 //      ?hubtest=echo outside a session (the Wanderer, Codex and Dan): the hero's ghost a second behind, his own body,
 //      wearing his moves (out of breath: the frame's g, 24-moves.js), and a keg in his hands in its own (g [4, ...], the
-//      keg painted between its hands), and swimming where he swims (g [1, ...])
+//      keg painted between its hands), swimming where he swims (g [1, ...]), and at depth 3 hanging at a lip and on a
+//      rope where he was (g [2, ...], [3, ...])
 //  10. moments (Part F; mode moments, seed 5, 2 copies: the Cinder King, the brood, the Sundered Bridges): each copy opens
 //      straight into the moment's scene, the same set-up on both, its hero the spec's on a vetted stand, the King alone,
 //      readied with no key; keys on the card leave him where he was; the 3-2-1 with the moment's goal under it (a
@@ -481,6 +482,17 @@ async function ghosts() {
     }));
     check(`?hubtest=echo (${c}): he swims, and his ghost swims after him (the frame's g [1, ...], its state's swim, its hips down in the water)`, !!sw && sw.swim && Array.isArray(sw.g) && sw.g[0] === 1 && sw.afloat && sw.room && Math.abs(sw.ghost - sw.own) < 2 && sw.ghost < sw.stood - 2 && !perr.length, JSON.stringify(sw) + (perr.length ? ' ' + perr.slice(0, 2).join(' | ') : ''));
     await pg.screenshot({ path: join(root, `check-output/ed-hub-swim-${c}.png`) }).catch(() => {});
+    // over the void (G-4, depth 3): he catches a lip and swings a rope, and his ghost does a second after him: the frame's
+    // g [2, how high the lip is over his feet] and [3, the angle], its hands where his were, no shadow of its own rope's
+    await pg.evaluate(() => __ed.descend(3)); await until(() => pg.evaluate(() => __ed.ED.depth === 3 && __ed.ED.hero && !__ed.ED.hero.act && __ed.ED.hero.z === 0 && __ed.ED.L.MOV), 30000); await played(pg, 1.2);
+    const vo = await pg.evaluate(() => { __ed.ED.foes.splice(0); __ed.DEV.god = true; window.__v = { own: {}, ghost: {}, bad: 0 };
+      __ed.BUS.on('draw', () => { const V = window.__v, h = __ed.ED.hero, g = __ed.hub.ghosts()[0], f = __ed.hub.frame(), a = h.act && h.act.name, grip = r => r.hand('L')[2] - (r.z || 0);
+        if (a === 'MOV_hang' && h.act.part === 'hang' && h.act.t > .5) V.own.hang = [f.g, +grip(h.rig).toFixed(1)]; if (a === 'MOV_rope' && h.act.part === 'swing' && h.act.t > .5) V.own.swing = [f.g, +grip(h.rig).toFixed(1)];
+        if (g && g.rs) { if (g.rs.hang && g.z < -8 && g.z <= (V.ghost.hang || [0, 0, 0])[2]) V.ghost.hang = [+g.rs.hangZ.toFixed(1), +grip(g.gh.rig).toFixed(1), +g.z.toFixed(1)]; if (g.rs.swing !== undefined) V.ghost.swing = [Math.max((V.ghost.swing || [-9])[0], g.rs.swing), +grip(g.gh.rig).toFixed(1), !__ed.ED.L.MOV.ropes.some(r => r.by && r.by !== h)]; } });
+      return [__ed.MOV.stage('ledge')]; });
+    await played(pg, 1.9); vo.push(await pg.evaluate(() => __ed.MOV.stage('rope'))); await until(() => pg.evaluate(() => !!(window.__v.ghost.swing && window.__v.ghost.swing[0] > .1)), 8000); const V = await pg.evaluate(() => window.__v);
+    check(`?hubtest=echo (${c}): he hangs at a lip and swings a rope, his ghost after him (the frame's g [2, ...] and [3, ...], its hands at the lip and on the rope as his)`, vo.every(Boolean) && V.own.hang && V.own.hang[0][0] === 2 && V.own.swing && V.own.swing[0][0] === 3 && V.ghost.hang && Math.abs(V.ghost.hang[1] - V.own.hang[1]) < 2 && V.ghost.hang[2] < -15 && V.ghost.swing && V.ghost.swing[0] > .1 && Math.abs(V.ghost.swing[1] - V.own.swing[1]) < 3 && V.ghost.swing[2] && !perr.length, JSON.stringify([vo, V]) + (perr.length ? ' ' + perr.slice(0, 2).join(' | ') : ''));
+    await pg.screenshot({ path: join(root, `check-output/ed-hub-void-${c}.png`) }).catch(() => {});
     await ctx.close();
   }
 }
