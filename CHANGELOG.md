@@ -5,6 +5,39 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.156.0 (2026-12-16)
+
+- **Emberdeep**: several heroes in one world, under the hood (`docs/HANDOFF-52IN1.md`, Part H-1a; `src/emberdeep/19-heroes.js`;
+  DESIGN.md, Several heroes; D182 to D186): `ED.heroes` holds every hero in seat order and `ED.hero` is player 1's
+  alone; every line that read the hero or player 1's input was filed in a group and turned into its helper (the hero a
+  monster acts on, `AI.target`; each hero in turn; whose hit, kill or event; a hero near a place; the owner of the open
+  panel, `UI_hero`; the heroes a view shows), and per-hero state moved onto the hero (a skill's chain, the execution in
+  reach, the prompt, a launch pad's catch, a power's own count). Monsters choose the nearest standing hero and keep him
+  a while; hazards hurt each hero in reach; a kill's XP is every hero's and its credit the one who made it; a drop is
+  rolled for each standing hero; the paths lead to every hero. The hero's moves are each hero's: his own prompt to lift
+  a keg and to throw it, the ring where it will land, his aim; a blow lights only the keg its own victim drops. A seat
+  that leaves has his action ended (a keg in his hands set down, a victim let go). `heroLevel`, `gold` and `pickup` name
+  their hero. No party in a 52in1 session or a scene; the tests seat bots (`__ed.party`). Nothing shows: one player alone
+  plays exactly as before (the balance runs of the three heroes to depth 15 the same to the byte; the autopilot, the
+  clips, the moments and every keg move the same step by step, random numbers included; 33 filmstrips pixel for pixel).
+- **Tools**: `tools/ed-party-sim.mjs` (no browser, 21 to 25 minutes on a busy machine, ten of them the mechanics; `ed-party-sim` in the suites): the census (each literal `ED.hero` and
+  `game.input` left pinned by a piece of its line, a new use failing named by its line with where to file it, a pin no
+  line holds failing too; every listener of a hero's event naming its hero; `--pins` prints the rows), one hero alone at
+  depths 1 to 3 (no foe given a mark, no helper's party branch taken, one world step a frame), bot parties of 2, 3 and 4
+  through depths 1 to 3 (every foe's mark a hero, no NaN, the kills credited adding up and each kill its maker's alone,
+  every hero killing, picking up and going down, a blast beside each seat hurting him alone), one character twice (two
+  Blade Dance chains, two Codexes' pages, two Dans' brood, two execution targets, a power two heroes wear each his own, a
+  powder keg each) and each mechanic with a seat taken mid-depth (every hero updated once a step; in town the seat keeps
+  nothing player 1 does not).
+- **Tools**: `tools/ed-clips-test.mjs`: the staged pick-up names its hero, as the event does now.
+- **Tools**: `tools/ed-hub-test.mjs`: the time-up check reads the copy's score in the task the time-up came in: read later, a kill the
+  copy's bot made meanwhile failed it on a busy machine.
+- **Docs**: `src/emberdeep/DESIGN.md`, Several heroes: the list, the groups and their helpers, the census rule, a new hazard's, loot
+  roll's and hero move's rule, the seats; 19-heroes.js among the core files; the BUS events name their hero. The plan's
+  Part H (H-1a as it landed) and Progress row; D182 (one list), D183 (the core-file exception for Part H), D184 (monsters
+  choose among the heroes), D185 (no party in a session or a scene), D186 (what stays player 1's until H-1b and H-2, and
+  where H-1a differs from the design).
+
 ## 0.155.0 (2026-12-16)
 
 - **Emberdeep**: the hero's moves, G-4: the void (`docs/HANDOFF-52IN1.md`, Part G; `src/emberdeep/24-moves.js`; D179 to D181).

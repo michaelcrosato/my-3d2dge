@@ -14,7 +14,7 @@
  *   it: a heal only below that share of life; ready(h) false holds it back, e.g. until Dan has a brood; without it,
  *   the autopilot reads tags and kind)
  * })
- * ctx: { id, S, slot, rank, rune, aim, tx, ty (the cursor on the ground), hit(scale, o) (a hero hit with this
+ * ctx: { id, S, slot, h (the caster), rank, rune, aim, tx, ty (the cursor on the ground), hit(scale, o) (a hero hit with this
  *        skill's element and tags), area (radius multiplier), proj (extra projectiles), pierce, chains }
  * ============================================================================= */
 function skillCtx(h, id, slot) {
@@ -24,7 +24,7 @@ function skillCtx(h, id, slot) {
   // weapon's status comes at 12% a hit (not an element's usual 30%) and a frost blade chills two stacks at a time: at
   // five hits a second the full rate kept a whole pack frozen solid
   const w = h.gear && h.gear.weapon, wel = S.el === 'phys' && (S.tags || []).includes('attack') && w && w.el && w.el !== 'phys' ? w.el : null, el = wel || S.el;
-  return { id, S, slot, el, rank: skillRank(h, id), rune: k.rune || null, aim: h.aim, tx: h.tx, ty: h.ty,
+  return { id, S, slot, h, el, rank: skillRank(h, id), rune: k.rune || null, aim: h.aim, tx: h.tx, ty: h.ty,
     hit: (scale, o = {}) => { const x = heroHit(h, scale, Object.assign({ el, tags: S.tags, skill: id }, o)); if (wel && x.el === wel && x.statusChance === undefined && !x.status) { x.statusChance = .12; if (wel === 'frost') x.statusPower = 1; } return x; },
     area: 1 + (s.area || 0) / 100, proj: Math.round(s.projectiles || 0), pierce: Math.round(s.pierce || 0), chains: Math.round(s.chains || 0) };
 }
@@ -52,7 +52,7 @@ function useSlot(h, i, held) {
 }
 /* hits by the hero's skills feed ember (generators), life on hit and leech */
 BUS.on('hit', e => {
-  const h = ED.hero; if (!h || e.src !== h) return;
+  const h = heroOf(e.src); if (!h || e.src !== h) return;
   const s = h.stats, S = e.hit.skill && REG.skills[e.hit.skill], act = h.act;
   if (S && S.gen && S.genOnHit && !e.hit.proc) h.ember = Math.min(h.maxEmber, h.ember + S.gen);
   else if (S && S.gen && act && act.skill === S.id && act.gained < S.gen * 3) { h.ember = Math.min(h.maxEmber, h.ember + S.gen); act.gained += S.gen; }
@@ -62,7 +62,7 @@ BUS.on('hit', e => {
   if (e.tgt.elite && s.incElite) e.tgt.hp -= e.dmg * s.incElite / 100;
   if (e.tgt.boss && s.incBoss) e.tgt.hp -= e.dmg * s.incBoss / 100;
 });
-BUS.on('kill', e => { const h = ED.hero; if (h && e.src === h && h.stats.lifeOnKill) h.hp = Math.min(h.maxHp, h.hp + h.stats.lifeOnKill); });
+BUS.on('kill', e => { const h = heroOf(e.src); if (h && e.src === h && h.stats.lifeOnKill) h.hp = Math.min(h.maxHp, h.hp + h.stats.lifeOnKill); });
 
 /**
  * A melee swing action from an E.Attack or E.Combo: the rig plays the move; the hit cone lands during 'active'
@@ -102,13 +102,15 @@ function swingAction(h, atk, o) {
 /** a combo skill's chain outlives its action: moving out of a recovery (or a dodge, a knock) ends the action, and the next
  *  press picks the chain up where it stopped, inside the combo's own window, instead of starting over at the first hit.
  *  make() builds a fresh combo; key (the rune) keeps a chain from carrying over into a different set of moves.
- *  The action must call comboLeft(S) when it ends */
-function comboResume(S, key, make) {
-  const c = S.combo, t = S.comboEnd === undefined ? -9 : S.comboEnd;
-  if (c && c.key === key && c.step >= 0 && c.step + 1 < c.moves.length && game.time - t <= c.window + .05 && !(ED.hero && ED.hero.dodgeT > 0)) return c;
-  const n = make(); n.key = key; return (S.combo = n);
+ *  The action must call comboLeft(S, h) when it ends. The chain is the caster's own (h.combos[S.id]: two heroes of one
+ *  character each keep theirs) */
+const comboOf = (S, h) => { const k = h.combos || (h.combos = {}); return k[S.id] || (k[S.id] = { c: null, end: undefined }); };
+function comboResume(S, key, make, h) {
+  const o = comboOf(S, h), c = o.c, t = o.end === undefined ? -9 : o.end;
+  if (c && c.key === key && c.step >= 0 && c.step + 1 < c.moves.length && game.time - t <= c.window + .05 && !(h && h.dodgeT > 0)) return c;
+  const n = make(); n.key = key; return (o.c = n);
 }
-const comboLeft = S => { S.comboEnd = game.time; };
+const comboLeft = (S, h) => { comboOf(S, h).end = game.time; };
 
 /* ---------- small pictograms for skill icons (16x16 at size 1) ---------- */
 const ICON = {
@@ -153,12 +155,12 @@ def('skills', 'blade', {
       act.face = h.dodgeDir; act.ghost = '#8fe0f2'; return act;
     }
     h.facing = h.aim;
-    const combo = comboResume(self, ctx.rune || '', () => new E.Combo(['slash', new E.Attack('backslash', { a1: 2.2, z1: -3 }), new E.Attack('spin', { z0: -12, z1: -12 })], { window: .3 }));
+    const combo = comboResume(self, ctx.rune || '', () => new E.Combo(['slash', new E.Attack('backslash', { a1: 2.2, z1: -3 }), new E.Attack('spin', { z0: -12, z1: -12 })], { window: .3 }), h);
     combo.press();
     const act = swingAction(h, combo, { name: 'blade', range: spec => (BLADE_HIT[spec.name] || BLADE_HIT.slash).range * (spec.name === 'spin' ? ctx.area : 1), half: spec => (BLADE_HIT[spec.name] || BLADE_HIT.slash).half, push: 70, hit: hitFor, onHit,
       onStrike(a) { const n = combo.current.spec.name; a.set.clear(); if (BLADE_HIT[n]) { const p = BLADE_HIT[n].push - 70; h.vx += Math.cos(h.facing) * p; h.vy += Math.sin(h.facing) * p; }
         if (n === 'spin') { P.ring(h.x, h.y, 6, 30 * ctx.area, '#dff8ff', .3); if (ctx.rune === 'tempest') FX.nova({ team: 'hero', src: h, x: h.x, y: h.y, r0: 10, r1: 70 * ctx.area, dur: .4, el: 'phys', color: '#bff6ff', hit: ctx.hit(.6, { kb: 160 }) }); } } });
-    act.combo = combo; act.end = () => comboLeft(self);
+    act.combo = combo; act.end = () => comboLeft(self, h);
     return act;
   },
   again(h, act, ctx) {

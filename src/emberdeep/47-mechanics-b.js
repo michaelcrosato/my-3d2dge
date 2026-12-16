@@ -109,21 +109,21 @@ def('mechanics', 'timewell', { name: TX('mech.timewell.name'), title: TX('mech.t
       f.MKB_k = k;
     }
     // standing in a well, the hero hears the clockwork
-    const h = ED.hero; if (h && h.alive && slow(h.x, h.y, 0) < .999 && (MKB.tickT -= dt) <= 0) { MKB.tickT = .5; sfx((L0.MKB_tock = !L0.MKB_tock) ? MKB_SND.tick : MKB_SND.tock); }
+    if (ED.heroes.some(h => h.alive && slow(h.x, h.y, 0) < .999) && (MKB.tickT -= dt) <= 0) { MKB.tickT = .5; sfx((L0.MKB_tock = !L0.MKB_tock) ? MKB_SND.tick : MKB_SND.tock); }
   },
   draw(L0, r) {
     for (const w of L0.MKB_wells || []) if (r.visible(w.x, w.y, 0, w.rad * 2 + 30, w.rad + 70, w.rad + 50)) { MKB_wellFloor(w, r); MKB_dome(w, r); L.add(w.x, w.y, 12, w.rad + 26, .42, { color: '#6ab8f0' }); }
     // slowed monsters: a turning tick ring at the feet and grey afterimages that trail their slow motion
     // (an echo is a full tinted body draw, the costliest thing here: the few slowed monsters nearest the hero get
     // them, two for the nearest two, one for the next, five at most; a crowd in a dome stays cheap)
-    const echo = [], h = ED.hero;
+    const echo = [], V = viewHeroes(r), dv = m => { let d = Infinity; for (const h of V) if (h) d = Math.min(d, dist2(m, h)); return d; };   // (nearest the heroes the view shows)
     for (const m of ED.foes) {
       if (!m.MKB_tw || !m.alive || !r.visible(m.x, m.y, m.z, 40, 70, 40)) continue;
       const a = game.time * 1.3 + m.ph, rr = (m.r || 5) * (m.scale || 1);
       r.decal(() => { for (const o of [0, Math.PI]) r.groundArc(m.x, m.y, rr + 2, rr + 3.3, a + o, a + o + 1.1, '#9ad8ff', .65); }, { emissive: .5 });
       if (m.MKB_hist) echo.push(m);
     }
-    if (h && echo.length > 1) echo.sort((p, q) => dist2(p, h) - dist2(q, h));
+    if (V[0] && echo.length > 1) echo.sort((p, q) => dv(p) - dv(q));
     let budget = 5;
     echo.forEach((m, n) => {
       const H = m.MKB_hist;
@@ -243,14 +243,15 @@ def('mechanics', 'dark', { name: TX('mech.dark.name'), title: TX('mech.dark.titl
     MKB_hook(); L0.MKB_lanterns = L0.things.filter(t => t.kind === 'MKB_lantern');
     const gp = game.gpu; L0.MKB_dkWas = L.darkness; L.ambient = MKB_DK.amb; L.darkness = MKB_DK.dark;
     if (gp && gp.ambient && !L0.MKB_gpuWas) { L0.MKB_gpuWas = gp.ambient.slice(); gp.ambient = gp.ambient.map(v => v * .1); }
-    const h = ED.hero; if (h && !L0.MKB_hl) L0.MKB_hl = { h, r: h.lightR, i: h.lightI };   // his own glow shrinks while the dark runs (set every step)
+    if (ED.heroes.length && !L0.MKB_hl) L0.MKB_hl = ED.heroes.map(h => ({ h, r: h.lightR, i: h.lightI }));   // each hero's own glow shrinks while the dark runs (set every step)
     BUS.on('levelEnd', () => {
       L.darkness = L0.MKB_dkWas; if (gp && L0.MKB_gpuWas) { gp.ambient = L0.MKB_gpuWas; L0.MKB_gpuWas = null; }
-      const s = L0.MKB_hl; if (s) { s.h.lightR = s.r; s.h.lightI = s.i; L0.MKB_hl = null; }
+      const s = L0.MKB_hl; if (s) { for (const q of s) { q.h.lightR = q.r; q.h.lightI = q.i; } L0.MKB_hl = null; }
     }, 'level');
   },
   update(L0, dt) {
-    const h = ED.hero; if (h) { h.lightR = MKB_DK.heroR; h.lightI = MKB_DK.heroI; }
+    const was = L0.MKB_hl;   // (a hero seated mid-depth has his own glow kept too, the first step it shrinks, so the depth's end gives it back)
+    for (const h of ED.heroes) { if (was && !was.some(q => q.h === h)) was.push({ h, r: h.lightR, i: h.lightI }); h.lightR = MKB_DK.heroR; h.lightI = MKB_DK.heroI; }
     const Q = L0.MKB_wakeQ; if (Q && Q.length && game.time >= Q[0].at) MKB_flare(Q.shift().t, !Q.length);   // the arena's lanterns, one after another
     if (L0.MKB_dkF !== MKB.frame) {   // a new frame's lights are in: measure every monster once
       L0.MKB_dkF = MKB.frame;
@@ -271,8 +272,8 @@ def('mechanics', 'dark', { name: TX('mech.dark.name'), title: TX('mech.dark.titl
   },
   draw(L0, r) {
     MKB.frame++;
-    const h = ED.hero;   // find the hero's own glow (drawHero added it this frame at h.lightR): it shows him, it exposes nothing
-    if (h) for (const q of L.list) if (q.x === h.x && q.y === h.y && q.r === MKB_DK.heroR) { q.MKB_hero = 1; break; }
+    // find each hero's own glow (drawHero added it this frame at h.lightR): it shows him, it exposes nothing
+    for (const h of ED.heroes) for (const q of L.list) if (q.x === h.x && q.y === h.y && q.r === MKB_DK.heroR) { q.MKB_hero = 1; break; }
     MKB_eyes(r);
     // a waking boss is lit by its own fury (its element's colour) until the lanterns round it have caught
     const B = ED.boss; if (B && B.alive && !B.dormant && B.MKB_woke && B.introT > 0) L.add(B.x, B.y, 26, 150, 1.2 * clamp(B.introT / .6, 0, 1), { color: EL(B.el || 'fire').light || '#ffb060' });
@@ -319,7 +320,7 @@ function MKB_lantern(x, y, R, fuel) {
       if (this.fuel > 0) {
         this.fuel = Math.max(0, this.fuel - dt / MKB_DK.burn);
         if (this.fuel < .12 && Math.random() < dt * 3) P.add({ kind: 'ember', x: this.x + Math.cos(this.arm) * 6, y: this.y + Math.sin(this.arm) * 6, z: 24, vz: 14, max: .7, color: '#ff8a3a' });
-        if (!this.fuel) { const hx = this.x + Math.cos(this.arm) * 6, hy = this.y + Math.sin(this.arm) * 6; P.smoke(hx, hy, 24, 3, { size: 2.5, color: '#4a4448', dark: '#2a2428', light: '#6a6468' }); if (ED.hero && Math.hypot(ED.hero.x - this.x, ED.hero.y - this.y) < 220) sfx(MKB_SND.gutter); }
+        if (!this.fuel) { const hx = this.x + Math.cos(this.arm) * 6, hy = this.y + Math.sin(this.arm) * 6; P.smoke(hx, hy, 24, 3, { size: 2.5, color: '#4a4448', dark: '#2a2428', light: '#6a6468' }); const nh = nearestHero(this.x, this.y); if (nh && Math.hypot(nh.x - this.x, nh.y - this.y) < 220) sfx(MKB_SND.gutter); }
       }
       this.mapColor = this.fuel > 0 ? '#ffc060' : '#5a4a40';
     },
@@ -415,29 +416,29 @@ def('mechanics', 'bloodrush', { name: TX('mech.bloodrush.name'), title: TX('mech
     L0.MKB_altars = L0.things.filter(t => t.kind === 'MKB_altar');
     BUS.on('kill', e => MKB_rushKill(L0, e), 'level');
     BUS.on('draw', e => { if (e.L === L0) MKB_rushHud(e.r, L0); }, 'level');
-    BUS.on('heroDie', () => { if (L0.MKB_rush.n) MKB_rushEnd(L0, ED.hero); }, 'level');
+    BUS.on('heroDie', () => { if (L0.MKB_rush.n) MKB_rushEnd(L0); }, 'level');   // (a fall ends the streak: each hero's buff goes)
   },
   update(L0, dt) {
-    const S = L0.MKB_rush, h = ED.hero; if (!S) return;
+    const S = L0.MKB_rush; if (!S) return;
     S.shake = Math.max(0, S.shake - dt * 3.5); S.pop = Math.max(0, S.pop - dt); S.endT = Math.max(0, S.endT - dt);
     if (S.t > 0) {
       S.t -= dt;
-      const b = h && h.buffs.find(q => q.id === 'MKB_rush'); if (b) b.t = Math.max(.05, S.t);
-      if (S.t <= 0) { S.t = 0; MKB_rushEnd(L0, h); }
+      for (const h of ED.heroes) { const b = h.buffs.find(q => q.id === 'MKB_rush'); if (b) b.t = Math.max(.05, S.t); }
+      if (S.t <= 0) { S.t = 0; MKB_rushEnd(L0); }
     }
-    if (h && h.alive && S.t > 0) for (const a of L0.MKB_altars) if (a.charge >= 1 && Math.hypot(h.x - a.x, h.y - a.y) < MKB_BR.touch) MKB_altarFire(a, L0);
+    if (S.t > 0) for (const h of ED.heroes) if (h.alive) for (const a of L0.MKB_altars) if (a.charge >= 1 && Math.hypot(h.x - a.x, h.y - a.y) < MKB_BR.touch) MKB_altarFire(a, L0, h);
   }
 });
 function MKB_rushKill(L0, e) {
-  const m = e.tgt, h = ED.hero, S = L0.MKB_rush; if (!m || m.team !== 'foe' || !h || !h.alive || ED.L !== L0) return;
+  const m = e.tgt, H = ED.heroes.filter(h => h.alive), S = L0.MKB_rush; if (!m || m.team !== 'foe' || !H.length || ED.L !== L0) return;   // (the streak is the level's: every standing hero rides it)
   S.n++; S.t = MKB_BR.win; S.shake = 1; S.pop = .09; S.best = Math.max(S.best, S.n);
   S.mul = Math.min(MKB_BR.cap, 1 + (S.n - 1) * MKB_BR.per);
-  const extra = (m.xp || 0) * (S.mul - 1); if (extra > 0) { gainXp(h, extra); S.xp += extra * (1 + (h.stats.xpGain || 0) / 100) * DIFF.xp; }
-  MKB_rushBuff(h, S);
+  const extra = (m.xp || 0) * (S.mul - 1);
+  for (const h of H) { if (extra > 0) { gainXp(h, extra); S.xp += extra * (1 + (h.stats.xpGain || 0) / 100) * DIFF.xp; } MKB_rushBuff(h, S); }
   FX.scorch(m.x + (Math.random() - .5) * 4, m.y + (Math.random() - .5) * 4, 4 + Math.random() * 4, '#4a0610', 6);   // blood on the floor
   P.bits(m.x, m.y, 8, 4, ['#a8141e', '#e0303a', '#5a0610']);
   if (game.time - MKB.rushT > .05) { MKB.rushT = game.time; const k = Math.pow(2, Math.min(24, S.n) / 12); sfx(Object.assign({}, MKB_SND.rush, { freq: 330 * k, to: 500 * k })); }
-  if ([10, 25, 50, 100, 200, 500].includes(S.n)) { notify(TXCAPS('mech.bloodrush.streak', null, { streak: 'x' + NUM(S.n) }) + (S.n >= 51 ? '  •  ' + CAPS(TX('mech.bloodrush.triple')) : ''), '#ff5a6a', 2.5); sfx('powerup', { vol: .4, pitch: 1.2 }); game.flash('#ff2a3a', .1, .25); P.ring(h.x, h.y, 4, 44, '#ff3a4a', .45); }
+  if ([10, 25, 50, 100, 200, 500].includes(S.n)) { notify(TXCAPS('mech.bloodrush.streak', null, { streak: 'x' + NUM(S.n) }) + (S.n >= 51 ? '  •  ' + CAPS(TX('mech.bloodrush.triple')) : ''), '#ff5a6a', 2.5); sfx('powerup', { vol: .4, pitch: 1.2 }); game.flash('#ff2a3a', .1, .25); for (const h of H) P.ring(h.x, h.y, 4, 44, '#ff3a4a', .45); }
   for (const a of L0.MKB_altars || []) if (a.charge < 1 && Math.hypot(a.x - m.x, a.y - m.y) < MKB_BR.feed) { a.charge = Math.min(1, a.charge + .12); MKB_mote(m, a); }   // kills feed the altars
 }
 /** the streak's buff: one entry in h.buffs, its stacks re-summed only when they change */
@@ -448,11 +449,11 @@ function MKB_rushBuff(h, S) {
   b.t = Math.max(.05, S.t);
   if (b.stats.moveSpeed !== mv || b.stats.atkSpeed !== as) { b.stats = { moveSpeed: mv, atkSpeed: as }; computeStats(h); }
 }
-function MKB_rushEnd(L0, h) {
+function MKB_rushEnd(L0) {
   const S = L0.MKB_rush; if (!S) return;
   if (S.n >= 3) { S.endT = 2.6; S.last = S.n; S.lastXp = S.xp; if (S.n >= 10) sfx('cancel', { vol: .35, pitch: .6 }); }
   S.n = 0; S.xp = 0; S.mul = 1; S.t = 0;
-  if (h) { const i = h.buffs.findIndex(q => q.id === 'MKB_rush'); if (i >= 0) { h.buffs.splice(i, 1); computeStats(h); } }
+  for (const h of ED.heroes) { const i = h.buffs.findIndex(q => q.id === 'MKB_rush'); if (i >= 0) { h.buffs.splice(i, 1); computeStats(h); } }   // (each hero's)
 }
 /** a blood mote lobbed from a kill into an altar */
 function MKB_mote(m, a) {
@@ -461,7 +462,7 @@ function MKB_mote(m, a) {
 function MKB_altar(x, y, R) {
   const pool = []; for (let i = 0; i < 7; i++) { const a = R() * TAU, d = 6 + R() * 12; pool.push([Math.cos(a) * d, Math.sin(a) * d, 2.5 + R() * 5]); }   // blood splashed around it
   return { kind: 'MKB_altar' /* not words */, x, y, r: 7, solid: true, pool, hittable: true, charge: 1, pulse: 0, ph: R() * 9, mapColor: '#ff3a4a', hitT: 0,
-    onHit(hit) { if (game.time - this.hitT < .2) return; this.hitT = game.time; if (this.charge >= 1 && ED.L) MKB_altarFire(this, ED.L); else { P.sparks(this.x, this.y, 8, 4, hit.ang, { color: '#ff6a6a' }); sfx('clang', { vol: .22, pitch: .7 }); } },
+    onHit(hit) { if (game.time - this.hitT < .2) return; this.hitT = game.time; if (this.charge >= 1 && ED.L) MKB_altarFire(this, ED.L, hit.src); else { P.sparks(this.x, this.y, 8, 4, hit.ang, { color: '#ff6a6a' }); sfx('clang', { vol: .22, pitch: .7 }); } },
     update(dt) {
       this.pulse = Math.max(0, this.pulse - dt * 1.6);
       if (this.charge < 1) { this.charge = Math.min(1, this.charge + dt / MKB_BR.cd); if (this.charge >= 1) { P.glints(this.x, this.y, 10, 8, '#ff8a8a', 12); P.ring(this.x, this.y, 3, 18, '#ff3a4a', .35); sfx('chime', { vol: .18, pitch: .6 }); } }
@@ -470,9 +471,9 @@ function MKB_altar(x, y, R) {
     },
     draw(r) { MKB_drawAltar(this, r); } };
 }
-function MKB_altarFire(a, L0) {
-  const h = ED.hero, S = L0.MKB_rush; a.charge = 0; a.pulse = 1;
-  if (S) { S.t = MKB_BR.win; S.shake = 1.4; S.pop = .14; if (h && S.n > 0) MKB_rushBuff(h, S); }
+function MKB_altarFire(a, L0, by) {   // (by: what fired it: its hero's blast, else the nearest hero's)
+  const h = heroOf(by) || nearestHero(a.x, a.y), S = L0.MKB_rush; a.charge = 0; a.pulse = 1;
+  if (S) { S.t = MKB_BR.win; S.shake = 1.4; S.pop = .14; if (S.n > 0) for (const q of ED.heroes) MKB_rushBuff(q, S); }
   FX.nova({ team: 'hero', src: h, x: a.x, y: a.y, r0: 8, r1: 84, dur: .45, el: 'phys', color: '#ff2a3a', tags: ['aoe'], hit: { amount: MKB_hit(2.4), kb: 200, up: 80, status: 'bleed', statusChance: 1, statusPower: MKB_hit(.5) } });
   P.ring(a.x, a.y, 6, 64, '#ff6a7a', .5); FX.scorch(a.x, a.y, 30, '#3a0610', 7);
   for (let i = 0; i < 28; i++) { const an = Math.random() * TAU, sp = 20 + Math.random() * 70; P.add({ kind: 'bit', x: a.x, y: a.y, z: 9, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, vz: 120 + Math.random() * 140, g: 420, bounce: .2, max: .9 + Math.random() * .5, size: Math.random() < .4 ? 2 : 1, color: ['#e0202e', '#a8101c', '#ff6a6a'][i % 3] }); }
@@ -564,16 +565,18 @@ def('mechanics', 'launch', { name: TX('mech.launch.name'), title: TX('mech.launc
   },
   start(L0) { MKB_hook(); L0.MKB_pads = L0.things.filter(t => t.kind === 'MKB_pad'); L0.MKB_fly = L0.MKB_fly || []; },
   update(L0, dt) {
-    const h = ED.hero, pads = L0.MKB_pads; if (!pads || !h) return;
+    const pads = L0.MKB_pads; if (!pads || !ED.heroes.length) return;
     for (const p of pads) {
       p.flash = Math.max(0, p.flash - dt * 2.2);
-      const d = Math.hypot(h.x - p.x, h.y - p.y), flying = h.act && h.act.name === 'MKB_launch';
-      if (p.hold && d > p.r + 5 && !flying) p.hold = false;   // re-armed once he has stepped off (never mid-flight)
+      for (const h of ED.heroes) {   // (each hero's own catch: MKB_padOf)
+      const s = MKB_padOf(p, h), d = Math.hypot(h.x - p.x, h.y - p.y), flying = h.act && h.act.name === 'MKB_launch';
+      if (s.hold && d > p.r + 5 && !flying) s.hold = false;   // re-armed once he has stepped off (never mid-flight)
       // it catches him when he stands on it (a beat, or a stop): walking straight over a pad on the way somewhere
       // else never throws him back where he came from, so the pads can be ignored
-      const on = !p.hold && d < p.r - 2.5 && h.alive && !h.dead && (h.z || 0) < 1 && h.dodgeT <= 0 && !(h.act && h.act.cancel === false);
-      p.dwell = on ? (p.dwell || 0) + dt : 0;
-      if (on && (p.dwell >= .2 || (p.dwell >= .06 && Math.hypot(h.vx, h.vy) < 25))) { p.dwell = 0; MKB_launchHero(h, p); }
+      const on = !s.hold && d < p.r - 2.5 && h.alive && !h.dead && (h.z || 0) < 1 && h.dodgeT <= 0 && !(h.act && h.act.cancel === false);
+      s.dwell = on ? (s.dwell || 0) + dt : 0;
+      if (on && (s.dwell >= .2 || (s.dwell >= .06 && Math.hypot(h.vx, h.vy) < 25))) { s.dwell = 0; MKB_launchHero(h, p); }
+      }
       GRID.each(p.x, p.y, p.r - 4, m => { if (!m.boss && !m.canFly && !m.air && (m.z || 0) < 1 && !(m.spawnT > 0) && !((m.MKB_lt || 0) > game.time) && !m.fallT) MKB_launchFoe(m, p, L0); });
     }
     // thrown monsters: the crash when they come down
@@ -585,8 +588,8 @@ def('mechanics', 'launch', { name: TX('mech.launch.name'), title: TX('mech.launc
   },
   draw(L0, r) {
     for (const p of L0.MKB_pads || []) MKB_drawPad(p, r);
-    const h = ED.hero; if (!h || !h.alive || (h.act && h.act.name === 'MKB_launch')) return;
-    for (const p of L0.MKB_pads || []) { const d = Math.hypot(h.x - p.x, h.y - p.y); if (d < 90 && !p.hold) MKB_arcPreview(p, r, clamp((90 - d) / 40, 0, 1)); }
+    for (const h of viewHeroes(r)) { if (!h || !h.alive || (h.act && h.act.name === 'MKB_launch')) continue;   // (near each hero the view shows)
+      for (const p of L0.MKB_pads || []) { const d = Math.hypot(h.x - p.x, h.y - p.y); if (d < 90 && !MKB_padOf(p, h).hold) MKB_arcPreview(p, r, clamp((90 - d) / 40, 0, 1)); } }
   }
 });
 /** pairs of pad spots: a chain start room -> middle of the level -> the exit's room, then a couple of long loops */
@@ -610,9 +613,12 @@ function MKB_padPairs(L0, R) {
   return pairs;
 }
 function MKB_pad(p, col, R) { return { kind: 'MKB_pad' /* not words */, x: p[0], y: p[1], r: MKB_LP.r, col, T: E.tones(col), ph: R() * 9, spin: R.chance(.5) ? 1 : -1, flash: 0, hold: false, solid: false, hittable: false, mapColor: col, to: null }; }
+/** a pad's catch for hero h ({ hold, dwell }): player 1's is the pad's own (its draw shows his dwell), a seat's kept on
+ *  the pad by hero (p.MKB_by) */
+function MKB_padOf(p, h) { if (!heroSeat(h)) return p; const M = p.MKB_by || (p.MKB_by = new Map()); let s = M.get(h); if (!s) M.set(h, s = { hold: false, dwell: 0 }); return s; }
 function MKB_launchHero(h, p) {
   const q = p.to, { T, H } = MKB_arc(p, q), ang = Math.atan2(q.y - p.y, q.x - p.x), C = .16, REC = .32;
-  p.hold = q.hold = true; p.flash = .6; sfx('charge', { vol: .3, pitch: 2.2 });
+  MKB_padOf(p, h).hold = MKB_padOf(q, h).hold = true; p.flash = .6; sfx('charge', { vol: .3, pitch: 2.2 });
   startAction(h, { name: 'MKB_launch' /* not words */, cancel: false, interrupt: false, moveK: 0, face: ang, z: 0, rig: { pose: 'crouch' },
     update(dt) {
       this.t += dt; h.traction = 0; h.inv = Math.max(h.inv, .15);
@@ -660,7 +666,7 @@ function MKB_crash(m, f) {
   const h = ED.hero;
   dealDamage(m, { src: h, amount: MKB_hit(1.4) + m.maxHp * .12, el: 'phys', kb: 0, stun: .6, tags: ['MKB_crash' /* not words */] });
   hitCircle('hero', m.x, m.y, 20, u => u === m ? null : { src: h, amount: MKB_hit(.8), el: 'phys', kb: 150, up: 60, ang: Math.atan2(u.y - m.y, u.x - m.x), tags: ['aoe', 'MKB_crash' /* not words */] });
-  if (h && h.alive && Math.hypot(h.x - m.x, h.y - m.y) < 11) dealDamage(h, { src: m, amount: m.dmg * .8, el: 'phys', kb: 150, ang: Math.atan2(h.y - m.y, h.x - m.x) });
+  for (const q of ED.heroes) if (q.alive && Math.hypot(q.x - m.x, q.y - m.y) < 11) dealDamage(q, { src: m, amount: m.dmg * .8, el: 'phys', kb: 150, ang: Math.atan2(q.y - m.y, q.x - m.x) });   // (each knocked away from it)
   P.dust(m.x, m.y, 0, 12, { speed: 70 }); P.ring(m.x, m.y, 3, 26, '#e8dcc8', .3); FX.scorch(m.x, m.y, 8); shake(2.5); game.freeze(.03); sfx('thud', { vol: .55 });
   m.vx *= .25; m.vy *= .25; void f;
 }
@@ -682,7 +688,7 @@ function MKB_drawPad(p, r) {
       px.blend(g, a, 'normal', () => { px.line(g, l[0], l[1], tip[0], tip[1], T0.hi); px.line(g, rr[0], rr[1], tip[0], tip[1], T0.hi); });
     }
   }, { emissive: .7 });
-  const h = ED.hero, near = h ? clamp((Math.hypot(h.x - p.x, h.y - p.y) - 6) / 10, 0, 1) : 1;   // the stone fades while the hero stands on the pad
+  const h = nearestHero(p.x, p.y), near = h ? clamp((Math.hypot(h.x - p.x, h.y - p.y) - 6) / 10, 0, 1) : 1;   // the stone fades while a hero stands on the pad
   r.queue(p.x, p.y, 12, g => {   // a rune stone floats over it; a pillar of light while it throws
     const zm = r.view.zoom || 1, bob = Math.sin(t * 2.2 + p.ph) * 1.5, [x, y] = r.w(p.x, p.y, 13 + bob), [bx, by] = r.w(p.x, p.y, 0);
     px.glow(g, 1);
@@ -892,7 +898,7 @@ function MKB_floodStep(L0, dt) {
   }
   // water puts out burning: the flames die in a burst of steam
   for (const m of ED.foes) if (m.alive && m.st.burn && wetAt(m)) { delete m.st.burn; MKB_steam(L0, m.x, m.y, .5); }
-  if (h && h.alive && h.st.burn && wetAt(h)) { delete h.st.burn; MKB_steam(L0, h.x, h.y, .5); }
+  for (const q of ED.heroes) if (q.alive && q.st.burn && wetAt(q)) { delete q.st.burn; MKB_steam(L0, q.x, q.y, .5); }
   // steam: swells, drifts, veils and scalds (monsters for a share of the hero's hit, the hero by depth)
   const dps = MKB_hit(.8, 'fire'), hdps = 3 + 5 * SCALE.foeDmg(ED.depth || 1);
   for (let k = S.clouds.length - 1; k >= 0; k--) {
@@ -900,9 +906,9 @@ function MKB_floodStep(L0, dt) {
     c.r = Math.min(c.rMax, c.r + dt * 6); c.x += c.vx * dt; c.y += c.vy * dt;
     const heat = 1 - c.t / c.life, R0 = c.r * .85;
     GRID.each(c.x, c.y, R0, m => { if ((m.z || 0) > 18 || m.spawnT > 0) return; MKB_fade(m, .45); dot(m, dps * heat * dt, 'fire', m.MKB_sc || (m.MKB_sc = { src: h })); });
-    if (h && h.alive && h.z < 18 && Math.hypot(h.x - c.x, h.y - c.y) < R0) {
-      dot(h, hdps * heat * dt, 'fire', h.MKB_sc || (h.MKB_sc = { src: null }));
-      if ((h.MKB_scT = (h.MKB_scT || 0) - dt) <= 0) { h.MKB_scT = .7; h.flash = .05; sfx('hurt', { vol: .22, pitch: 1.5 }); P.add({ kind: 'dust', x: h.x, y: h.y, z: 14, vz: 16, g: -6, drag: 2, max: .6, size: 2, color: '#ffb0a0' }); }
+    for (const q of ED.heroes) if (q.alive && q.z < 18 && Math.hypot(q.x - c.x, q.y - c.y) < R0) {   // (each hero in it)
+      dot(q, hdps * heat * dt, 'fire', q.MKB_sc || (q.MKB_sc = { src: null }));
+      if ((q.MKB_scT = (q.MKB_scT || 0) - dt) <= 0) { q.MKB_scT = .7; q.flash = .05; sfx('hurt', { vol: .22, pitch: 1.5 }); P.add({ kind: 'dust', x: q.x, y: q.y, z: 14, vz: 16, g: -6, drag: 2, max: .6, size: 2, color: '#ffb0a0' }); }
     }
   }
 }

@@ -115,9 +115,11 @@ function botThink(h, dt) {
     I.worldMove = [Math.cos(a), Math.sin(a)]; I.press('dodge'); I.aimAt = [h.x + Math.cos(a) * 30, h.y + Math.sin(a) * 30]; dodge = true;
   }
   if (dodge) return;
-  // the target: the nearest foe by PATH (the level's flow field leads to the hero, so its distances are ours); a foe across a
+  // the target: the nearest foe by PATH (the level's flow field leads to player 1's hero, so its distances are his; a seat's
+  // bot keeps a field of its own toward itself, B.me: the level's leads to whichever hero is nearest); a foe across a
   // chasm or inside a wall only counts within a sword's reach; foes we could not hurt for a while are ignored for a bit
-  const F = L0.flow, MW = L0.map.w, MH = L0.map.h;
+  let F = L0.flow; const MW = L0.map.w, MH = L0.map.h;
+  if (F && heroSeat(h)) { if (!B.me || B.me.map !== L0.map) B.me = new E.FlowField(L0.map); B.me.update(h.x, h.y); F = B.me; }
   const pathD = m => { if (!F || !F.d) return null; const cx = Math.floor(m.x / T16), cy = Math.floor(m.y / T16); return cx < 0 || cy < 0 || cx >= MW || cy >= MH ? 1e9 : F.d[cy * MW + cx]; };
   let foe = null, fp = 1e9, alive = 0;
   for (const m of ED.foes) {
@@ -136,7 +138,7 @@ function botThink(h, dt) {
   let goal = null, obj = null;
   if (near) { goal = [foe.x, foe.y]; obj = foe; }
   else if (!leave) {   // loot on safe ground nearby (an item on lava or in a wall is not worth a life, or an afternoon)
-    const d0 = ED.drops.filter(d => d.kind === 'item' && d.rest && labelShown(d) && !((B.ignore.get(d) || 0) > B.t) && botWalkable(L0, d.x, d.y)).sort((a, b) => dist2(a, h) - dist2(b, h))[0];
+    const d0 = ED.drops.filter(d => d.kind === 'item' && d.rest && labelShown(d, heroKeys(h)) && !((B.ignore.get(d) || 0) > B.t) && botWalkable(L0, d.x, d.y)).sort((a, b) => dist2(a, h) - dist2(b, h))[0];
     if (d0 && Math.hypot(d0.x - h.x, d0.y - h.y) < 120 && h.bag.length < BAG_MAX) { goal = [d0.x, d0.y]; obj = d0; }
   }
   if (!goal) { goal = leave ? [L0.exit.x, L0.exit.y] : foe ? [foe.x, foe.y] : L0.exit ? [L0.exit.x, L0.exit.y] : [L0.start.x, L0.start.y]; obj = leave || !foe ? 'exit' : foe; }
@@ -239,9 +241,9 @@ function botRope(h) {
 }
 /** a show's casts (B.show): when each slotted skill last went off, by the autopilot's clock */
 BUS.on('skill', e => { const B = e.h && e.h.bot; if (B && B.show) (B.cast || (B.cast = {}))[e.id] = B.t; });
-BUS.on('hit', e => { const h = ED.hero; if (h && h.bot && e.src === h) h.bot.lastHit = h.bot.t; });   // the target is still worth chasing
+BUS.on('hit', e => { const h = heroOf(e.src); if (h && h.bot && e.src === h) h.bot.lastHit = h.bot.t; });   // the target is still worth chasing
 BUS.on('step', e => {
-  const h = ED.hero; if (h && h.bot && !h.bot.manual) botThink(h, e.dt);   // manual: a scene drives the virtual input itself (the Gallery)
+  for (const h of ED.heroes) if (h.bot && !h.bot.manual) botThink(h, e.dt);   // each hero it drives (a seat's too); manual: a scene drives the virtual input itself (the Gallery)
   // balance runs keep their speed (as the base clock: a perfect dodge or a finisher slows it by its own factor)
   if (BOT_RUN.on && ED.mode === 'level' && SLOW.raw !== BOT_RUN.speed) slowMoReset(BOT_RUN.speed);
 });
@@ -260,4 +262,4 @@ BUS.on('levelEnd', e => {
   BOT_RUN.log.push({ depth: e.L.depth, name: e.L.name, time: +(ED.t).toFixed(1), level: h.level, hp: Math.round(h.hp / h.maxHp * 100), gold: h.gold, kills: ED.stats.kills, deaths: BOT_RUN.deaths || 0, cleared: !died });
   if ((e.L.depth >= BOT_RUN.to && !died) || (BOT_RUN.deaths || 0) >= BOT_RUN.maxDeaths) { BOT_RUN.on = false; slowMoReset(1); botOn(h, false); }
 });
-BUS.on('heroDie', () => { if (!BOT_RUN.on) return; BOT_RUN.deaths = (BOT_RUN.deaths || 0) + 1; game.after(2.5, () => { UI.closeAll(); reviveHero(ED.hero); descend(ED.depth || 1); }); });
+BUS.on('heroDie', e => { if (!BOT_RUN.on || heroSeat(e && e.h)) return; BOT_RUN.deaths = (BOT_RUN.deaths || 0) + 1; game.after(2.5, () => { UI.closeAll(); reviveHero(ED.hero); descend(ED.depth || 1); }); });

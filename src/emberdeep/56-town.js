@@ -45,7 +45,7 @@ const TWN_SFX = {
   creak: [{ wave: 'saw', freq: 150, to: 330, dur: .42, vol: .05, vib: [26, .25] }, { wave: 'square', freq: 90, to: 120, dur: .3, vol: .03 }]
 };
 /** a sound from somewhere in town: quieter with distance from the hero, silent far away */
-function tsfx(v, x, y, o = {}) { const h = ED.hero; if (!h) return; const k = clamp(1 - Math.hypot(h.x - x, h.y - y) / 260, 0, 1); if (k > .05) sfx(v, Object.assign({}, o, { vol: (o.vol === undefined ? 1 : o.vol) * k })); }
+function tsfx(v, x, y, o = {}) { const h = nearestHero(x, y); if (!h) return; const k = clamp(1 - Math.hypot(h.x - x, h.y - y) / 260, 0, 1); if (k > .05) sfx(v, Object.assign({}, o, { vol: (o.vol === undefined ? 1 : o.vol) * k })); }
 /* where things are (world units). The plaza's centre, the waystone on it, the forge, the stall, the tower... */
 const PC = { x: 392, y: 328, r: 131 };                            // the plaza: a disc of cobbles laid in rings
 const WS = { x: 392, y: 318 };                                    // the waystone (stands on its rune circle)
@@ -725,7 +725,7 @@ function stashThing() {
   const K = STASH, c = Math.cos(K.a), sn = Math.sin(K.a), Q = (u, v, z) => [K.x + u * c - v * sn, K.y + u * sn + v * c, z];
   return { kind: 'stash', x: K.x, y: K.y, r: 9, solid: true, hittable: true, keep: true, mapColor: '#e8c860', lid: 0, lv: 0, peek: 0, tr: 0, want: 0,
     onHit(hit) { this.lv += 3; tsfx('clang', this.x, this.y, { vol: .5, pitch: 1.4 }); P.sparks(this.x, this.y, 8, 5, hit.ang, { color: '#ffd070', hot: '#ffffff' }); },   // a knock makes the lid jump
-    use() { this.peek = UI.panels.stash ? 0 : 1; UI.open('stash', { chest: this }); UI.keyNav = true; },
+    use(h) { this.peek = UI.panels.stash ? 0 : 1; UI_openFor(h, 'stash', { chest: this }); UI.keyNav = true; },   // (h: who opened it, the panel's owner: his stash)
     step(dt) {   // a damped spring toward open (the panel is up) or shut; called from draw so it runs while the panel is modal
       const want = UI.isOpen('stash') || this.peek > 0 ? 1 : 0; this.peek -= dt;
       if (want && !this.want) { tsfx(TWN_SFX.creak, this.x, this.y); P.glints(this.x, this.y, K.z1 + 2, 8, '#ffe8a0', 10); }
@@ -938,7 +938,7 @@ function runSteps(n, dt, rs, steps) {
   if (walking && st.walkRig) Object.assign(rs, typeof st.walkRig === 'function' ? st.walkRig(n, dt) : st.walkRig);
   if (work) n.sT += dt;
   const u = clamp(n.sT / st.d, 0, 1);
-  if (!walking && st.face !== undefined) { const f = typeof st.face === 'function' ? st.face(n, u) : st.face === 'hero' ? angTo(n, ED.hero) : Array.isArray(st.face) ? ang(n, st.face) : st.face; n.facing = E.approachAng(n.facing, f, dt * (st.turn || 7)); }
+  if (!walking && st.face !== undefined) { const f = typeof st.face === 'function' ? st.face(n, u) : st.face === 'hero' ? angTo(n, nearestHero(n.x, n.y)) : Array.isArray(st.face) ? ang(n, st.face) : st.face; n.facing = E.approachAng(n.facing, f, dt * (st.turn || 7)); }
   const ik = work && st.ik ? st.ik(n, u) : null;
   setIK(n, ik, dt);
   if (work && st.rig) Object.assign(rs, typeof st.rig === 'function' ? st.rig(n, u, dt) : st.rig);
@@ -955,7 +955,7 @@ function setIK(n, ik, dt) {
 }
 /** the whole life of a town NPC: talking, greeting, then the work loop (S.steps). S.idle(n, dt, rs) runs every frame */
 function life(n, dt, rs) {
-  const S = n.S, h = ED.hero;
+  const S = n.S, h = n.talking ? UI_hero() : nearestHero(n.x, n.y);   // (whom he serves or talks to; else the hero nearest him, whom he greets)
   n.lt = (n.lt || 0) + dt; n.greetT = Math.max(0, (n.greetT || 0) - dt); n.bubbleCd = Math.max(0, (n.bubbleCd || 0) - dt);
   if (S.idle) S.idle(n, dt, rs);
   if (n.talking && h) {   // gestures while the dialog runs: a pose every beat, turned to the hero
@@ -1142,7 +1142,7 @@ townNPC('seren', {
         const q = n.runes; q.fly = .01; q.glow = 1; n.flash = 1; n.rig.kick(4);
         P.ring(n.x, n.y, 4, 46, '#c8a0ff', .6); P.ring(n.x, n.y, 2, 28, '#ffffff', .35); P.glints(n.x, n.y, n.z + 18, 22, '#e8d8ff', 30);
         for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; P.add({ kind: 'spark', x: n.x, y: n.y, z: n.z + 16, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, vz: 30 + Math.random() * 40, g: 120, drag: 3, max: .5, color: '#b890ff', hot: '#ffffff' }); }
-        tsfx(TWN_SFX.burst, n.x, n.y); const h = ED.hero; if (h && Math.hypot(h.x - n.x, h.y - n.y) < 120) game.flash('#c8a0ff', .08, .18);
+        tsfx(TWN_SFX.burst, n.x, n.y); const h = nearestHero(n.x, n.y); if (h && Math.hypot(h.x - n.x, h.y - n.y) < 120) game.flash('#c8a0ff', .08, .18);
       } } },
     { d: 1.9, face: Math.PI / 4, z: (n, u) => (n.hov = 13 - E.ease.inOut(u) * 6), rig: (n, u) => ({ pose: u > .35 ? 'kneel' : null }),   // settle, the book comes back
       tick: (n, u, dt) => { const b = n.book, q = n.runes; q.glow = approach(q.glow, 0, dt); if (u > .4) { b.alpha = approach(b.alpha, 1, dt * 1.5); b.open = approach(b.open, 1, dt * 1.2); } } }
@@ -1179,7 +1179,7 @@ const broomPick = () => { const b = ED.L.broomAt; return b ? [b[0] - 8, COBB_LAN
 const sweepIK = (n, sw) => { const B = [7.5, sw, .6], T = [-.5, 6.5, 19]; n.items[0].at = B; return { L: V3.lerp(B, T, .74).concat('root'), R: V3.lerp(B, T, .44).concat('root') }; };
 /** the hero is at the counter: in front of it (the counter row is y 128 to 144), within ~64 of its front and its ends */
 function cobbCustomer(n, dt) {
-  const h = ED.hero; if (!h || !h.alive) return null;
+  const h = nearestHero(n.x, n.y); if (!h || !h.alive) return null;
   const m = n.serving ? 14 : 0, at = h.y > COUNTER.y + 12 - m && h.y < COUNTER.y + 16 + 64 + m && h.x > COUNTER.x0 - 22 - m && h.x < COUNTER.x1 + 22 + m;
   n.custT = at ? 0 : (n.custT || 0) + dt;   // he lingers a second after the hero steps away
   return at || (n.serving && n.custT < 1) ? h : null;
@@ -1224,7 +1224,7 @@ townNPC('cobb', {
       ik: (n, u) => ({ L: [4.6, -2.4, -6.2, 'sh'], R: [4.6, 2.4, -6.4 + Math.max(0, Math.sin(n.sT / .55 * TAU)) * .8, 'sh'] }),
       rig: { expr: 'smile' },
       tick: (n, u) => { const k = Math.floor(n.sT / .55); n.items[0].flip = (n.sT % .55) / .45; if (cue(n, n.sT % .55, .45, 'coin' + k)) { tsfx(TWN_SFX.tink, n.x, n.y, { pitch: 1 + (k % 3) * .12 }); n.rig.kick(1.2); } } },
-    { d: 2.4, face: 'hero', skip: n => { const h = ED.hero; return !h || Math.hypot(h.x - n.x, h.y - n.y) > 210 || Math.hypot(h.x - n.x, h.y - n.y) < 40; },   // call out to the hero
+    { d: 2.4, face: 'hero', skip: n => { const h = nearestHero(n.x, n.y); return !h || Math.hypot(h.x - n.x, h.y - n.y) > 210 || Math.hypot(h.x - n.x, h.y - n.y) < 40; },   // call out to the hero
       enter: n => { n.items = []; },
       rig: (n, u) => ({ pose: 'hips', expr: u > .08 && u < .7 ? 'shout' : 'smile' }), ik: (n, u) => ({ R: [3.2, 1.4, 4.4, 'sh', u < .75 ? 1 : 0] }),
       tick: (n, u) => { if (cue(n, u, .08)) { say(n, COBB_CALLS[Math.floor(Math.random() * COBB_CALLS.length)], 2.2); for (let i = 0; i < 3; i++) game.after(i * .07, () => tsfx(TWN_SFX.blip, n.x, n.y, { pitch: 1.2 + Math.random() * .4 })); } } },
@@ -1321,7 +1321,7 @@ function chickenThing() {
     flee(from, k = 1) { const a = Math.atan2(this.y - from.y, this.x - from.x) + (Math.random() - .5) * 1.2; this.st = 'flee'; this.t = .9 + Math.random() * .5; this.vx = Math.cos(a) * 64 * k; this.vy = Math.sin(a) * 64 * k; this.flap = 1; if (this.z <= 0) this.vz = 30 + Math.random() * 20; },
     update(dt) {
       this.t -= dt; this.flap = Math.max(0, this.flap - dt * 1.4);
-      const h = ED.hero; if (h && this.st !== 'flee' && Math.hypot(h.x - this.x, h.y - this.y) < 18 && Math.hypot(h.vx, h.vy) > 30) { this.flee(h, .8); tsfx(TWN_SFX.squawk, this.x, this.y); }
+      const h = nearestHero(this.x, this.y); if (h && this.st !== 'flee' && Math.hypot(h.x - this.x, h.y - this.y) < 18 && Math.hypot(h.vx, h.vy) > 30) { this.flee(h, .8); tsfx(TWN_SFX.squawk, this.x, this.y); }
       if (this.st === 'flee') { if (Math.random() < dt * 3) P.add({ kind: 'bit', x: this.x, y: this.y, z: this.z + 5, vx: (Math.random() - .5) * 20, vy: (Math.random() - .5) * 20, vz: 20, g: 30, drag: 3, max: 1.2, size: 1, color: '#ffffff' }); if (this.t <= 0) { this.st = 'peck'; this.t = 1 + Math.random() * 2; } }
       else if (this.t <= 0) { if (this.st === 'peck') { this.st = 'walk'; this.t = 1 + Math.random() * 1.5; const a = Math.random() * TAU; this.vx = Math.cos(a) * 14; this.vy = Math.sin(a) * 14; } else { this.st = 'peck'; this.t = 1.2 + Math.random() * 2; this.vx = this.vy = 0; if (Math.random() < .5) tsfx(TWN_SFX.cluck, this.x, this.y, { vol: .6, pitch: .9 + Math.random() * .3 }); } }
       if (this.st === 'peck') { this.vx *= .8; this.vy *= .8; if (Math.random() < dt * 3) { b.kick(-3); this.peck = .18; } }
@@ -1456,7 +1456,7 @@ function spawnNote(n, big) {
   const q = n.notes || (n.notes = []), c = ['#fff0a0', '#ffd0e8', '#c8e8ff', '#ffe8c0'][Math.floor(Math.random() * 4)];
   const sd = n.facing + Math.PI / 2 * (Math.random() < .5 ? 1 : -1);
   q.push({ x: n.x + Math.cos(n.facing) * 5 + Math.cos(sd) * 7, y: n.y + Math.sin(n.facing) * 5 + Math.sin(sd) * 7, z: 18, vx: Math.cos(sd) * 6 + 3, vy: Math.sin(sd) * 6 - 3, t: 0, max: 2.2 + Math.random(), c, big });
-  const h = ED.hero; if (h && Math.hypot(h.x - n.x, h.y - n.y) < 150) tsfx(TWN_SFX.pluck, n.x, n.y, { vol: .6, pitch: [1, 1.125, 1.26, 1.5, 1.68, 2][Math.floor(Math.random() * 6)] });
+  const h = nearestHero(n.x, n.y); if (h && Math.hypot(h.x - n.x, h.y - n.y) < 150) tsfx(TWN_SFX.pluck, n.x, n.y, { vol: .6, pitch: [1, 1.125, 1.26, 1.5, 1.68, 2][Math.floor(Math.random() * 6)] });
 }
 townNPC('finch', {
   name: CAPS(TX('town.finch.name')), title: TX('town.finch.title'), at: FINCH_AT, facing: Math.PI / 4, talkR: 30, voice: 1.3, greetPose: null,
@@ -1508,7 +1508,7 @@ function catThing(x, y) {
   return { kind: 'cat', x, y, z: 0, vz: 0, r: 4, hittable: true, keep: true, rig: b, home: [x, y], awake: 0, zzz: 0, run: 0, face: Math.PI * .75,
     onHit() { if (this.run > 0) return; this.run = 1.2; this.vz = 90; const a = Math.random() * TAU; this.vx = Math.cos(a) * 70; this.vy = Math.sin(a) * 70; b.kick(-6); tsfx(TWN_SFX.catHiss, this.x, this.y); P.bits(this.x, this.y, 5, 4, ['#e8a050', '#ffd8a0']); this.bub = { t: 1.2, s: TX('town.cat.hiss') }; },
     update(dt) {
-      const h = ED.hero, d = h ? Math.hypot(h.x - this.x, h.y - this.y) : 999;
+      const h = nearestHero(this.x, this.y), d = h ? Math.hypot(h.x - this.x, h.y - this.y) : 999;
       if (this.bub && (this.bub.t -= dt) <= 0) this.bub = null;
       if (this.run > 0) { this.run -= dt; this.x += this.vx * dt; this.y += this.vy * dt; this.vx *= .96; this.vy *= .96; collideUnit(this); this.face = Math.atan2(this.vy, this.vx); if (this.run <= 0) { this.home = [this.x, this.y]; } }
       else { const wake = d < 30 ? 1 : 0; if (wake && this.awake < .5 && !this.bub) { this.bub = { t: 1.3, s: TX('town.cat.mrrp') }; tsfx(TWN_SFX.meow, this.x, this.y); } this.awake = approach(this.awake, wake, dt * (wake ? 3 : .4)); }
@@ -1521,7 +1521,7 @@ function catThing(x, y) {
     draw(r) {
       if (!r.visible(this.x, this.y, 0, 30, 40, 30)) return;
       r.shadow(this.x, this.y, 4.5, .45);
-      const curled = this.run <= 0 && this.z <= 0, aw = this.awake, h = ED.hero, f = this.face;
+      const curled = this.run <= 0 && this.z <= 0, aw = this.awake, h = nearestHero(this.x, this.y), f = this.face;
       r.actor(this.x, this.y, this.z, (g, ox, oy) => { if (curled) curledCat(g, ox, oy, r.view, f, aw, h ? Math.atan2(h.y - this.y, h.x - this.x) : f); else b.draw(g, ox, oy, r.view); }, { outline: true });
       const x = this.x, y = this.y;
       if (this.zs) for (const zz of this.zs) r.queue(x, y, 0, g => { const u = zz.t / 2, [sx, sy] = r.w(x + 3 + u * 7, y - u * 3, 13 + u * 14); px.blend(g, u < .15 ? u / .15 : 1 - u, 'normal', () => E.font.text(g, u > .5 ? 'Z' : 'z', Math.round(sx + Math.sin(u * 6) * 2), Math.round(sy), '#c8d0ff', { outline: '#1a1428' })); }, { bias: .05 });
@@ -1670,7 +1670,7 @@ function fireBowl(x, y) {
 function ambienceThing() {
   return { kind: 'ambience', x: 0, y: 0, r: 0, keep: true,
     update(dt) {
-      const h = ED.hero; if (!h) return;
+      const h = ambientHero(); if (!h) return;
       if (Math.random() < dt * 9) {   // fireflies drift low over grass and hedges near the hero, blinking yellow-green
         const x = h.x + (Math.random() - .5) * 360, y = h.y + (Math.random() - .5) * 300, cx = Math.floor(x / U), cy = Math.floor(y / U);
         if (cx > 0 && cy > 0 && cx < TW - 1 && cy < TH - 1 && !MAP.cells[cy * TW + cx] && MAP.kind[cy * TW + cx] === K.GRASS && Math.hypot(x - PC.x, y - PC.y) > PC.r + 10)
@@ -1883,7 +1883,7 @@ function planter(x, y, a, bloom) {
 function dressTown(Lv) {
   const T = Lv.things, add = t => { T.push(t); t.dead = false; return t; }, prop = (name, x, y, o = {}, z = 0) => Lv.props.push({ name, x, y, z, o });
   add(forgeThing()); add(Lv.bellows = bellowsThing()); add(anvilThing()); add(Lv.quench = quenchThing()); add(stallThing()); add(wellThing());
-  const chest = add(stashThing()); Lv.uses = [{ x: chest.x, y: chest.y, r: 21, label: '{key:interact} ' + TX('town.use.stash'), verb: TX('town.verb.stash'), use: () => chest.use() }];   // the stash by Cobb's stall
+  const chest = add(stashThing()); Lv.uses = [{ x: chest.x, y: chest.y, r: 21, label: '{key:interact} ' + TX('town.use.stash'), verb: TX('town.verb.stash'), use: h => chest.use(h) }];   // the stash by Cobb's stall
   // the forge yard: a coal heap, a woodpile, a weapon rack, the smithy's sign
   add(piece('coal', 122, 334, 6, (r, g, x, y) => { const [cx, cy] = r.w(x, y, 0), s = r.view.scale; for (let i = 0; i < 14; i++) { const a = hs(i, 3) * TAU, d = hs(i, 5) * 6; px.disc(g, cx + Math.cos(a) * d * s, cy + Math.sin(a) * d * s * .5 - (6 - d) * s * .6, 2.2 * s, i % 4 ? '#2a2428' : '#4a4048'); } px.dot(g, cx - s, cy - 4 * s, '#8a8290'); }));
   add(piece('logs', 232, 318, 8, (r, g, x, y) => { for (let row = 0; row < 3; row++) for (let i = 0; i < 4 - row; i++) { const lx = x - 7 + i * 4.6 + row * 2.3, [cx, cy] = r.w(lx, y + 4, 3 + row * 4), s = r.view.scale; obox(r, g, lx, y, row * 4, row * 4 + 4, 2, 7, 0, null, '#7a5232', { edge: false }); px.disc(g, cx, cy, 2 * s, '#b08a5a'); px.dot(g, cx, cy, '#7a5a3a'); } }));

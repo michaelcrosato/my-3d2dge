@@ -38,6 +38,9 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
   // before, in Node; then window.attract, the idle, every input that ends it and ?noui in Chromium
   ['ed-reel', 'node tools/ed-reel-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-reel-test.mjs', 'tools/page.mjs', 'engine/modules/hub.js']],   // (no browser: Emberdeep in tools/page.mjs, a few minutes)
   ['ed-attract', 'node tools/ed-attract-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-attract-test.mjs']],
+  // several heroes in one world (src/emberdeep/19-heroes.js, Part H): the census of player 1's literal ED.hero and
+  // game.input, one hero alone as before, bot parties of 2 to 4 through depths 1 to 3, one character twice, each mechanic
+  ['ed-party-sim', 'node tools/ed-party-sim.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-party-sim.mjs', 'tools/page.mjs']],   // (no browser: Emberdeep in tools/page.mjs; 21 to 25 minutes on a busy machine)
   ['bench', 'node tools/agent-bench.mjs --selftest', ['tools/agent-bench']],
   ['standard', 'node tools/standard-test.mjs', ['tools/standard-test.mjs', 'src/starter/', 'src/starter.template.html', 'src/handoff/']],
   ['phone', 'node tools/phone-test.mjs', ['src/starter/', 'tools/phone-test.mjs', 'tools/build.mjs', 'tools/diet.mjs', 'engine/modules/strategy.js', 'tools/fixtures/army.html', 'tools/fixtures/touchless.html']],

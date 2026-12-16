@@ -88,9 +88,9 @@ CONTROL.opacity = clamp(CONTROL.opacity, 0.3, 1);
  * shows), each label isolated in a right-to-left language (ISO). A tag in brackets, ({key:a}) or full-width （{key:a}）,
  * leaves with its brackets where there is nothing to show (on touch, or unbound); a segment of a notice ('  •  ' between
  * them) whose bare tag has nothing leaves whole; one that starts {mouse}, {pad} or {touch} shows on that device only (a
- * hover hint is the mouse's) */
-const ctlDevice = () => {
-	const d = game.input.lastDevice;
+ * hover hint is the mouse's). I: whose keys they name (a hero's player's input: heroKeys); player 1's by default */
+const ctlDevice = (I = game.input) => {
+	const d = I.lastDevice;
 	return d === "keyboard" ? "mouse" : d;
 };
 /** a touch button's name in capitals, as a line names it ({key:dodge} on a touch screen) */
@@ -103,8 +103,8 @@ function touchName(a) {
 		S = id && REG.skills[id];
 	return S ? CAPS(S.name) : "";
 }
-function keyLabel(a, short = false, dev = ctlDevice()) {
-	const I = game.input;
+function keyLabel(a, short = false, dev, I = game.input) {
+	if (dev === undefined) dev = ctlDevice(I);
 	if (!I.map || !I.map[a]) return "";
 	if (dev === "touch") return touchName(a);
 	const pad = dev === "gamepad";
@@ -113,10 +113,10 @@ function keyLabel(a, short = false, dev = ctlDevice()) {
 }
 /** a skill slot's badge: its key or button (LMB, □, 1), or its number where there is none */
 const slotKey = (i, short = true) => (ctlDevice() !== "touch" && keyLabel(SLOT_ACTS[i], short)) || String(i + 1);   // (on touch its number: the buttons name the skills)
-function keyText(s) {
+function keyText(s, I) {
 	s = String(s);
 	if (s.indexOf("{") < 0) return s;
-	const dev = ctlDevice(),
+	const dev = ctlDevice(I),
 		on = dev === "gamepad" ? "pad" : dev === "touch" ? "touch" : "mouse";
 	const out = [];
 	for (let q of s.split("  •  ")) {
@@ -128,11 +128,11 @@ function keyText(s) {
 		let gone = false;
 		q = q
 			.replace(/(\s*)([(（])\{key:(\w+)\}([)）])/g, (t, sp, o, a, c) => {   // (in brackets, ASCII or full-width as Chinese and Japanese write them: left out with them where the device has none)
-				const k = dev === "touch" ? "" : keyLabel(a, false, dev);
+				const k = dev === "touch" ? "" : keyLabel(a, false, dev, I);
 				return k ? sp + o + ISO(k) + c : "";
 			})
 			.replace(/\{key:(\w+)\}/g, (t, a) => {
-				const k = keyLabel(a, false, dev);
+				const k = keyLabel(a, false, dev, I);
 				if (!k) gone = true;
 				return k && ISO(k);
 			});
@@ -142,13 +142,14 @@ function keyText(s) {
 }
 /** an interaction prompt, as '{key:interact} Talk to Bram': the key in brackets ('[E] Talk to Bram', '[L3] ...'); on
  *  touch none (the Use button says the verb) */
-function promptText(s) {
-	const touch = ctlDevice() === "touch";
+function promptText(s, I) {
+	const touch = ctlDevice(I) === "touch";
 	return keyText(
 		String(s).replace(/^\{key:(\w+)\}\s*/, (t, a) => {
-			const k = touch ? "" : keyLabel(a);
+			const k = touch ? "" : keyLabel(a, false, undefined, I);
 			return k ? "[" + k + "] " : "";
 		}),
+		I,
 	);
 }
 function actionCodes(a) {

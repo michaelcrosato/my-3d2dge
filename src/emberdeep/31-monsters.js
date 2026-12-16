@@ -98,7 +98,7 @@ function MON_startAtk(m, name, chained) {
   return at;
 }
 function MON_fight(m, dt, o = {}) {
-  const h = ED.hero, arch = m.arch, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, toH = Math.atan2(dy, dx);
+  const h = AI.target(m), arch = m.arch, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, toH = Math.atan2(dy, dx);
   const at = arch.attacks[m.next] || arch.attacks[0], stand = Math.max(at.stand * m.scale, m.r + h.r + 5);
   let mv = [0, 0];
   m.cool -= dt;
@@ -171,7 +171,7 @@ function MON_raise(kind, x, y, owner) {
   const id = REG.archetypes[kind] ? kind : 'skeleton', s = spawnMonster(id, x, y, { instant: true, level: owner ? owner.level : undefined });
   if (!s) return null;
   s.ai.aware = true; s.MON_rise = { t: 0, dur: 1.6 }; s.MON_owner = owner || null; s.xp *= .5; s.noLoot = Math.random() < .75; s.cool = .6;
-  if (ED.hero) s.facing = angTo(s, ED.hero);
+  { const t = AI.target(s); if (t) s.facing = angTo(s, t); }
   if (s.rig) { s.rig.downW = 1; s.rig.update(0, { x: s.x, y: s.y, facing: s.facing, down: 1 }); }
   s.rigState = { down: 1, hurt: false, expr: null }; s.stunT = 1.6;
   P.dust(x, y, 0, 12, { speed: 50, color: '#5a4a3a' }); P.bits(x, y, 2, 10, ['#4a3a2a', '#6a5a44', '#2a2018', '#d8cfb4']); P.ring(x, y, 3, 18, '#ff8a3a', .4);
@@ -194,7 +194,7 @@ BUS.on('step', e => { for (const m of ED.foes) if (m.MON_rise && m.alive) MON_ri
 const MON_BONE = ['#efe8d4', '#d8cfb4', '#a89c80'];
 const MON_THROW = MON_spec('throw', { reach: 7.5, hold: .35, lean: .5 }, 3.2);
 def('ai', 'thrower', { update(m, dt) {
-  const h = ED.hero, a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, toH = Math.atan2(dy, dx);
+  const h = AI.target(m), a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, toH = Math.atan2(dy, dx);
   if (!AI.aware(m, 170)) { AI.idle(m, dt); return; }
   m.cool -= dt; let mv = [0, 0];
   if (!m.atk && a.tel) { a.tel.cancelled = true; a.tel = null; }   // a hit broke the wind-up: the warning goes too
@@ -279,7 +279,7 @@ def('archetypes', 'bonethrower', { name: TX('monster.bonethrower.name'), tags: [
 const MON_CAST = MON_spec('cast', { reach: 8, hold: .35 }, 2.5);
 const MON_minions = m => (m.MON_minions = (m.MON_minions || []).filter(s => s.alive)).length;
 def('ai', 'cultist', { update(m, dt) {
-  const h = ED.hero, a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, toH = Math.atan2(dy, dx);
+  const h = AI.target(m), a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, toH = Math.atan2(dy, dx);
   if (a.blinkCd === undefined) { a.blinkCd = 1.5; a.sumCd = 1.5 + Math.random() * 2.5; }
   a.blinkCd -= dt; a.sumCd -= dt; m.cool -= dt;
   if (MON_blinkStep(m, dt)) return;
@@ -327,7 +327,7 @@ function MON_riteStart(m, h) {
   m.ai.rite = { t: 0, spots, done: false }; m.vx = m.vy = 0; sfx('monChant', { vol: .5 });
 }
 function MON_rite(m, dt) {
-  const R0 = m.ai.rite; R0.t += dt * statusSpeed(m); AI.face(m, angTo(m, ED.hero), dt, 3); AI.move(m, [0, 0], dt);
+  const R0 = m.ai.rite; R0.t += dt * statusSpeed(m); AI.face(m, angTo(m, AI.target(m)), dt, 3); AI.move(m, [0, 0], dt);
   m.rigState = { pose: R0.t < 1.25 ? 'cheer' : null, expr: 'shout' };
   for (const [x, y] of R0.spots) if (Math.random() < .35) P.add({ kind: 'ember', x: x + (Math.random() - .5) * 16, y: y + (Math.random() - .5) * 16, z: 1, vz: 20 + Math.random() * 30, max: .6, color: '#ff8a3a' });
   if (Math.random() < .5) { const tp = m.rig.tip(); P.add({ kind: 'fire', x: tp[0], y: tp[1], z: tp[2], vz: 16, g: -8, drag: 3, max: .3, size: 2 }); }
@@ -345,8 +345,8 @@ def('archetypes', 'cultist', { name: TX('monster.cultist.name'), tags: ['human',
   onSpawn(m) { m.rig.o.eyeGlow = m.pal.eyeGlow || '#ffb040'; m.rig.o.hat = Object.assign({}, m.rig.o.hat, { color: m.pal.hair }); },
   react(m, hit) {
     const R0 = m.ai.rite; if (R0 && !R0.done && (hit.kb || 0) >= 100) { m.ai.rite = null; m.rigState = null; m.ai.sumCd = 3; MON_say(m, CAPS(TX('bestiary.interrupted')), '#ffd36a'); for (const [x, y] of R0.spots) P.ring(x, y, 12, 2, '#ff8a3a', .3); return; }
-    if (hit.src === ED.hero && m.hp > 0 && !m.MON_bl && m.ai.blinkCd <= 0 && Math.random() < .5) {   // struck up close: it may slip away
-      const s = MON_spot(m.x, m.y, 70, 105, angTo(ED.hero, m), 1.1) || MON_spot(m.x, m.y, 60, 100); if (s) { MON_blinkStart(m, s[0], s[1], { color: '#ff8a3a', out: .16 }); m.ai.blinkCd = 4.5 + Math.random() * 2; m.ai.rite = null; m.rigState = null; }
+    if (isHero(hit.src) && m.hp > 0 && !m.MON_bl && m.ai.blinkCd <= 0 && Math.random() < .5) {   // struck up close: it may slip away
+      const s = MON_spot(m.x, m.y, 70, 105, angTo(hit.src, m), 1.1) || MON_spot(m.x, m.y, 60, 100); if (s) { MON_blinkStart(m, s[0], s[1], { color: '#ff8a3a', out: .16 }); m.ai.blinkCd = 4.5 + Math.random() * 2; m.ai.rite = null; m.rigState = null; }
     }
   },
   onDie(m) { (m.MON_minions || []).forEach((s, i) => game.after(.25 + i * .18, () => { if (!s.alive) return; P.bits(s.x, s.y, 10, 10, MON_BONE); P.ring(s.x, s.y, 3, 16, '#ff8a3a', .3); killUnit(s, { src: null, el: 'phys', amount: s.hp, tags: ['collapse'] }); })); },
@@ -377,7 +377,7 @@ def('archetypes', 'cultist', { name: TX('monster.cultist.name'), tags: ['human',
  * ============================================================================= */
 const MON_SLAM = { rel: true, hand: 'both', plane: 'side', a0: 2.05, a1: -1.2, reach: 6.8, blade: 0, lunge: 1.5, lean: .7, crouch: .8, hold: .5, twist: 0, wind: .5, active: .12, recover: .6 };
 def('ai', 'brute', { update(m, dt) {
-  const h = ED.hero, a = m.ai;
+  const h = AI.target(m), a = m.ai;
   if (a.slamCd === undefined) { a.slamCd = 1.5 + Math.random() * 2; a.chargeCd = 2.5 + Math.random() * 3; }
   a.slamCd -= dt; a.chargeCd -= dt;
   if (m.sp) { if (!m.sp.update(dt * statusSpeed(m))) { m.sp = null; m.rigState = null; m.tok = false; m.canFly = false; } return; }
@@ -567,7 +567,7 @@ function MON_sidestep(m, h, ang) {
   } };
 }
 def('ai', 'duelist', { update(m, dt) {
-  const h = ED.hero, a = m.ai;
+  const h = AI.target(m), a = m.ai;
   a.dodgeCd = (a.dodgeCd === undefined ? .6 : a.dodgeCd) - dt; a.kickCd = (a.kickCd === undefined ? 1.5 : a.kickCd) - dt;
   if (m.sp) { if (!m.sp.update(dt * statusSpeed(m))) { m.sp = null; m.rigState = null; m.untargetable = false; } return; }
   if (AI.aware(m) && m.stunT <= 0 && !h.dead && ED.mode !== 'gallery') {
@@ -669,7 +669,7 @@ function MON_shieldBlock(hit, amt) {
   const proj = MON_tag(hit, 'proj'), spell = !proj && MON_tag(hit, 'aoe', 'spell', 'beam', 'chain');
   m.MON_shFlash = .12; m.MON_blockedAt = game.time; hit.kb = (hit.kb || 0) * .15; hit.up = 0;
   P.sparks(sx, sy, sz, 9, back, { color: '#fff0c0', hot: '#ffffff' }); P.impact(sx, sy, sz, 6, '#fff4d0'); sfx('clang', { vol: .5, pitch: .9 + Math.random() * .2 });
-  const h = ED.hero; if (hit.src === h && MON_tag(hit, 'melee')) { game.freeze(.04); shake(1.5); const a = angTo(m, h); h.vx += Math.cos(a) * 70; h.vy += Math.sin(a) * 70; }   // the blade bounces off
+  const h = heroOf(hit.src); if (h && hit.src === h && MON_tag(hit, 'melee')) { game.freeze(.04); shake(1.5); const a = angTo(m, h); h.vx += Math.cos(a) * 70; h.vy += Math.sin(a) * 70; }   // the blade bounces off
   MON_say(m, CAPS(TX('bestiary.block')), '#c8d8f0'); if (m.rig) m.rig.kick(-1);
   return amt * (spell ? .5 : .12);
 }
@@ -730,7 +730,7 @@ function MON_roost(m) {
 /** is a wall cell drawn cut down to a stub in this view (a wall in front of the floor)? A bat can't hang from one */
 const MON_cutWall = (map, c) => !!(map.cutaway && map.isFront && map.isFront(c[0], c[1], game.view));
 def('ai', 'bat', { update(m, dt) {
-  const h = ED.hero, a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, k = statusSpeed(m);
+  const h = AI.target(m), a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, k = statusSpeed(m);
   a.t = (a.t || Math.random() * 9) + dt;
   if (!a.s) a.s = m.MON_roost ? 'roost' : 'fly';
   if (a.s === 'roost') {   // asleep: wings folded, a slow breath; wakes to him, to its pack, or to a hit
@@ -799,7 +799,7 @@ def('archetypes', 'bat', { name: TX('monster.bat.name'), tags: ['beast', 'flying
  * and blinks out of reach in a puff when you get close
  * ============================================================================= */
 def('ai', 'imp', { update(m, dt) {
-  const h = ED.hero, a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, k = statusSpeed(m);
+  const h = AI.target(m), a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, k = statusSpeed(m);
   a.t = (a.t || 0) + dt; a.blinkCd = (a.blinkCd === undefined ? 1.5 : a.blinkCd) - dt; m.cool -= dt;
   if (MON_blinkStep(m, dt)) { m.blobState = { squash: .3, squint: true, look: [dx, dy] }; return; }
   if (m.z > 0 || m.vz > 0) {   // a hop's arc (canFly while airborne keeps the core's ballistics off it)
@@ -858,7 +858,7 @@ def('archetypes', 'imp', { name: TX('monster.imp.name'), tags: ['demon', 'ranged
 const MON_BURST_R = 42;
 const MON_PUS = [[-.62, .32, .18], [.6, .36, .16], [.08, .64, .13], [-.3, -.64, .12], [.38, -.62, .11], [-.8, -.1, .09], [.82, -.04, .1]];
 def('ai', 'bloater', { update(m, dt) {
-  const h = ED.hero, a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1;
+  const h = AI.target(m), a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1;
   a.t = (a.t || 0) + dt;
   if (a.swell !== undefined) {
     a.swell += dt; const u = a.swell / 1.05; m.vx *= .85; m.vy *= .85; m.MON_swell = u;
@@ -878,7 +878,7 @@ function MON_burst(m, src) {
   if (m.MON_popped) return; m.MON_popped = true; m.gone = true;
   const x = m.x, y = m.y, el = m.MON_bel || 'venom', R = MON_BURST_R * (m.scale || 1), e = EL(el), c = m.blob ? m.blob.C : { base: e.color, lt: e.light, dk: e.dark };
   hitCircle('hero', x, y, R, u => u === m ? null : ({ src, amount: m.dmg * 3, el, kb: 200, up: 90, ang: Math.atan2(u.y - y, u.x - x), statusChance: .8, tags: ['aoe', 'blast'] }));
-  const h = ED.hero; if (h && h.alive && Math.hypot(h.x - x, h.y - y) < R + h.r) dealDamage(h, { src: m, amount: m.dmg * 2, el, kb: 190, ang: Math.atan2(h.y - y, h.x - x), statusChance: .7 });
+  for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - x, h.y - y) < R + h.r) dealDamage(h, { src: m, amount: m.dmg * 2, el, kb: 190, ang: Math.atan2(h.y - y, h.x - x), statusChance: .7 });
   elBurst(x, y, 8, el, 24); P.bits(x, y, 6, 22, [c.base, c.lt, c.dk]); P.ring(x, y, 4, R + 6, e.light, .4);
   P.smoke(x, y, 4, 8, el === 'venom' ? { size: 6, color: '#6a8a3a', dark: '#2a3a1a', light: '#a8c878' } : { size: 6 });
   if (el === 'fire') P.explosion(x, y, 6, 1.3, { flash: false, sound: false });
@@ -1033,7 +1033,7 @@ def('affixes', 'teleporter', { name: TX('affix.teleporter.name'), color: '#c890f
   apply(m) { m.MON_tpT = 2 + Math.random() * 2; },
   update(m, dt) {
     if (m.MON_bl) { MON_blinkStep(m, dt); return; }
-    const h = ED.hero; m.MON_tpT -= dt;
+    const h = AI.target(m); m.MON_tpT -= dt;
     if (m.boss || m.MON_tpT > 0 || !m.ai.aware || !h || !h.alive || m.atk || m.stunT > 0) return;
     const d = Math.hypot(h.x - m.x, h.y - m.y), s = d > 50 && d < 230 ? MON_spot(h.x, h.y, 24, 34, h.facing + Math.PI, 1.3) : null;   // it likes to arrive behind him
     if (s) { MON_blinkStart(m, s[0], s[1], { color: '#c890ff' }); m.MON_tpT = (4.5 + Math.random() * 2.5) / MON_dose(m); } else m.MON_tpT = .6;
@@ -1124,7 +1124,7 @@ def('affixes', 'plagued', { name: TX('affix.plagued.name'), color: '#8ae04a', mi
   apply(m) { m.res.venom = Math.max(m.res.venom || 0, .5); m.MON_plT = 2 + Math.random() * 2; },
   update(m, dt) {
     if (Math.random() < dt * 4) P.add({ kind: 'dust', x: m.x + (Math.random() - .5) * 10, y: m.y + (Math.random() - .5) * 10, z: (m.head || 20) * (m.scale || 1) * Math.random(), vz: 8, g: -4, drag: 2, max: .8, size: 1.8, color: '#8ae04a' });
-    const h = ED.hero; if (!m.ai.aware || !h || !h.alive || (m.MON_plT -= dt) > 0) return;
+    const h = AI.target(m); if (!m.ai.aware || !h || !h.alive || (m.MON_plT -= dt) > 0) return;
     m.MON_plT = (3.2 + Math.random() * 1.5) / MON_dose(m);
     const at = m.elite && Math.random() < .55 && Math.hypot(h.x - m.x, h.y - m.y) < 140 ? [h.x, h.y] : [m.x, m.y], dmg = m.dmg;   // on him (warned), or around itself
     FX.telegraph({ shape: 'circle', x: at[0], y: at[1], r: 24, dur: .7, then() {
@@ -1161,7 +1161,7 @@ def('affixes', 'berserk', { name: TX('affix.berserk.name'), color: '#ff3a3a', mi
 def('affixes', 'vortex', { name: TX('affix.vortex.name'), color: '#b070ff', minDepth: 5,
   apply(m) { m.MON_vxT = 2 + Math.random() * 2; },
   update(m, dt) {
-    const h = ED.hero; if (!h || !h.alive) { m.MON_vx = null; return; }
+    const h = AI.target(m); if (!h || !h.alive) { m.MON_vx = null; return; }
     const v = m.MON_vx, d = Math.hypot(h.x - m.x, h.y - m.y);
     if (v) {   // a swirl warns around him, then it drags him in
       v.t += dt;
@@ -1176,7 +1176,7 @@ def('affixes', 'vortex', { name: TX('affix.vortex.name'), color: '#b070ff', minD
     if (m.MON_vxT <= 0 && m.ai.aware && m.stunT <= 0) { if (d > 44 && d < 150 && game.time > MON_VX.until && MON_los(m, h)) { m.MON_vx = { t: 0 }; MON_VX.until = game.time + 1.6; m.MON_vxT = (7 + Math.random() * 3) / MON_dose(m); sfx('monVortex', { vol: .5 }); } else m.MON_vxT = .5; }
   },
   draw(m, r) {
-    const s = m.scale || 1, t = game.time, v = m.MON_vx, h = ED.hero;
+    const s = m.scale || 1, t = game.time, v = m.MON_vx, h = AI.mark(m);
     r.decal(() => { for (let k = 0; k < 2; k++) r.groundArc(m.x, m.y, m.r * s + 3 + k * 4, m.r * s + 5 + k * 4, t * 4 + k * 3, t * 4 + k * 3 + 2, '#b070ff', .5); }, { emissive: .6 });
     if (!v || !h) return;
     if (v.t < .65) r.decal(() => { const u = v.t / .65; for (let k = 0; k < 3; k++) r.groundArc(h.x, h.y, 8 + k * 6, 10 + k * 6, -t * 6 + k * 2, -t * 6 + k * 2 + 2.2, '#b070ff', .3 + .5 * u); }, { emissive: .7 });

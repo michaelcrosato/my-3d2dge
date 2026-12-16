@@ -47,7 +47,7 @@ const BOS_FIRE = ['#c83a1a', '#ff8a3a', '#ffe070', '#fffbe0'];
  *  crowd of white ghosts around it) */
 const BOS_STONE = ['#3a3028', '#6a5c4c', '#a08c70', '#d4c4a4'];
 const BOS_tones = el => !el || el === 'fire' ? BOS_FIRE : el === 'phys' ? BOS_STONE : [EL(el).dark, EL(el).color, EL(el).light, '#ffffff'];
-const BOS_near = (x, y, d) => { const h = ED.hero; return !!h && Math.hypot(h.x - x, h.y - y) < d; };
+const BOS_near = (x, y, d) => { const h = nearestHero(x, y); return !!h && Math.hypot(h.x - x, h.y - y) < d; };   // (a hero near)
 /** a flame tongue standing at screen (x, y): three nested tongues that sway with the phase t */
 function BOS_flame(g, x, y, h, w, t, c = BOS_FIRE) {
   const sw = Math.sin(t) * w * .6;
@@ -149,12 +149,12 @@ function BOS_rockBurst(x, y, o = {}) {
 }
 /** rings of small element pillars bursting out of the floor around (x, y): a roar, a waking, a death */
 function BOS_burstRings(x, y, el, rings = 2, o = {}) {
-  const h = ED.hero;
+  const H = ED.heroes.slice();   // (each hero in the world now: every ring knocks each in reach)
   for (let k = 0; k < rings; k++) game.after(k * .15, () => {
     const n = 7 + k * 4, R = (o.r0 || 22) + k * (o.step || 19), off = k * .4;
     for (let i = 0; i < n; i++) { const a = off + i / n * TAU, px0 = x + Math.cos(a) * R, py0 = y + Math.sin(a) * R; if (BOS_open(px0, py0)) BOS_column(px0, py0, { h: 14 + 5 * k, w: 4.6, dur: .5 + k * .05, el, light: i % 4 === 0, sparks: 5 }); }
     P.ring(x, y, R - 6, R + 8, BOS_tones(el)[2], .35); shake(2 + k); sfx('explode', { vol: .25 });
-    if (h && h.alive && Math.hypot(h.x - x, h.y - y) < R + 10) knock(h, angTo({ x, y }, h), 160);
+    for (const h of H) if (h.alive && Math.hypot(h.x - x, h.y - y) < R + 10) knock(h, angTo({ x, y }, h), 160);
   });
 }
 
@@ -208,7 +208,7 @@ const BOS_DRIVE = BOS_mv('plunge', { name: 'drive', hand: 'both', a0: 2.3, a1: -
 
 // meteorrain: the boss calls the sky down. Warned circles, the first on the hero, then ahead of him and around him
 def('patterns', 'meteorrain', { name: TX('pattern.meteorrain.name'), role: 'zone', range: [0, 420], start(b) {
-  const h = ED.hero, n = 6 + 2 * Math.min(3, b.phase), el = b.el, z = BOS_sz(b);
+  const h = AI.target(b), n = 6 + 2 * Math.min(3, b.phase), el = b.el, z = BOS_sz(b);
   let k = 0; sfx('bos_rumble', { vol: .5 }); shake(2);
   return { t: 0, rig: { pose: 'cheer' }, update(dt) {
     this.t += dt; b.vx *= .85; b.vy *= .85;
@@ -250,7 +250,7 @@ def('patterns', 'firewave', { name: TX('pattern.firewave.name'), role: 'zone', r
 
 // sweepbeam: the whole sector it will sweep is warned first, then a beam pours from the boss's hands across it
 def('patterns', 'sweepbeam', { name: TX('pattern.sweepbeam.name'), role: 'zone', range: [40, 230], start(b) {
-  const h = ED.hero, el = b.el, dir = rnd.chance(.5) ? 1 : -1, arc = 1.8 + .25 * Math.min(2, b.phase), dur = 1.6 + .25 * Math.min(2, b.phase), warm = .85, len = 200;
+  const h = AI.target(b), el = b.el, dir = rnd.chance(.5) ? 1 : -1, arc = 1.8 + .25 * Math.min(2, b.phase), dur = 1.6 + .25 * Math.min(2, b.phase), warm = .85, len = 200;
   const a0 = angTo(b, h) - dir * arc * .5;
   FX.telegraph({ shape: 'arc', x: b.x, y: b.y, r: len * .8, ang: a0 + dir * arc * .5, half: arc * .5, dur: warm, owner: b });
   let beam = null;
@@ -273,7 +273,7 @@ function BOS_whirl(b, R, dur) {
 }
 // spinattack: a crouch inside a warned circle, a whirlwind that chases the hero (slower than he runs), then a dizzy moment to punish
 def('patterns', 'spinattack', { name: TX('pattern.spinattack.name'), role: 'close', range: [0, 140], start(b) {
-  const h = ED.hero, el = b.el, z = BOS_sz(b), R = b.r + 16 * z, spinT = 2.2 + .5 * Math.min(2, b.phase), sp = E.move('spin').spec, set = new Set();
+  const h = AI.target(b), el = b.el, z = BOS_sz(b), R = b.r + 16 * z, spinT = 2.2 + .5 * Math.min(2, b.phase), sp = E.move('spin').spec, set = new Set();
   FX.telegraph({ shape: 'circle', x: b.x, y: b.y, r: R, dur: .6, owner: b, follow: b });
   let hitT = 0, dir = angTo(b, h), fx = null;
   return { t: 0, rig: { pose: 'crouch' }, update(dt) {
@@ -298,7 +298,7 @@ def('patterns', 'spinattack', { name: TX('pattern.spinattack.name'), role: 'clos
 // leapchain: three leaps at the hero, each landing warned by a circle that fills as the boss comes down; the last lands
 // with a ring of waves
 def('patterns', 'leapchain', { name: TX('pattern.leapchain.name'), role: 'close', range: [40, 280], start(b) {
-  const h = ED.hero, el = b.el, z = BOS_sz(b), n = 3, air = .6, sp = BOS_mv('plunge');
+  const h = AI.target(b), el = b.el, z = BOS_sz(b), n = 3, air = .6, sp = BOS_mv('plunge');
   let i = 0, st = 'crouch', t = 0, sx = b.x, sy = b.y, tx = b.x, ty = b.y, H = 40;
   const crouchT = k => k ? .24 : .45, rad = k => (k === n - 1 ? 34 : 24) * z;
   const aim = () => { [tx, ty] = BOS_reach(b.x, b.y, h.x + h.vx * .3, h.y + h.vy * .3); sx = b.x; sy = b.y; H = 34 + 12 * z + Math.hypot(tx - sx, ty - sy) * .15; FX.telegraph({ shape: 'circle', x: tx, y: ty, r: rad(i), dur: crouchT(i) + air, owner: b }); };
@@ -364,7 +364,7 @@ function BOS_ringWave(b, gapA, gw, o = {}) {
 }
 // shockring: the boss pounds the floor again and again; each blow sends a ring wall out with one gap, shown on the floor first
 def('patterns', 'shockring', { name: TX('pattern.shockring.name'), role: 'zone', range: [0, 170], start(b) {
-  const h = ED.hero, n = 2 + (b.phase > 0 ? 1 : 0), warn = .85, every = 1.05, max = 165 * BOS_sz(b) / 1.05, gw = .42, sp = BOS_mv('overhead');
+  const h = AI.target(b), n = 2 + (b.phase > 0 ? 1 : 0), warn = .85, every = 1.05, max = 165 * BOS_sz(b) / 1.05, gw = .42, sp = BOS_mv('overhead');
   const plan = []; let g0 = angTo(b, h) + (rnd() - .5) * 2.6;
   for (let i = 0; i < n; i++) { plan.push(g0); g0 += (rnd.chance(.5) ? 1 : -1) * (1.3 + rnd() * 1.5); }
   BOS_gapWarn(b, plan[0], gw, max, warn);
@@ -425,8 +425,7 @@ def('patterns', 'groundspikes', { name: TX('pattern.groundspikes.name'), role: '
 } });
 
 /** a spot next to the hero, behind him if it is open, else to his sides, else in front */
-function BOS_besideHero(d) {
-  const h = ED.hero;
+function BOS_besideHero(d, h) {   // (h: the hero the boss is after, AI.target)
   for (const off of [Math.PI, Math.PI * .6, -Math.PI * .6, Math.PI / 2, -Math.PI / 2, 0]) { const a = h.facing + off, [x, y] = BOS_reach(h.x, h.y, h.x + Math.cos(a) * d, h.y + Math.sin(a) * d); if (Math.hypot(x - h.x, y - h.y) > d * .7) return [x, y]; }
   return [h.x, h.y];
 }
@@ -437,14 +436,14 @@ function BOS_motes(b, el, dir = 1) {
 }
 // teleportstrike: the boss dissolves, a circle opens behind the hero (in the element's color), it steps out and strikes
 def('patterns', 'teleportstrike', { name: TX('pattern.teleportstrike.name'), role: 'close', range: [50, 420], start(b) {
-  const h = ED.hero, el = b.el, z = BOS_sz(b), R = b.r + 22 * z;
+  const h = AI.target(b), el = b.el, z = BOS_sz(b), R = b.r + 22 * z;
   let st = 'out', t = 0, tx = 0, ty = 0, atk = null;
   sfx('bos_blink'); elBurst(b.x, b.y, (b.head || 28) * .5, el, 12); b.bosVanish = true;
   return { t: 0, rig: { pose: 'crouch' }, update(dt) {
     t += dt; b.vx = b.vy = 0;
     if (st === 'out') {
       b.fade = Math.max(0, 1 - t / .35); this.rig = { pose: 'crouch', expr: 'angry' }; if (Math.random() < .7) BOS_motes(b, el, 1);
-      if (t >= .35) { st = 'gone'; t = 0; b.fade = 0; b.untargetable = true; [tx, ty] = BOS_besideHero(b.r + h.r + 12 * z); FX.telegraph({ shape: 'circle', x: tx, y: ty, r: b.r + 6, dur: .55, owner: b, color: EL(el).color }); }
+      if (t >= .35) { st = 'gone'; t = 0; b.fade = 0; b.untargetable = true; [tx, ty] = BOS_besideHero(b.r + h.r + 12 * z, h); FX.telegraph({ shape: 'circle', x: tx, y: ty, r: b.r + 6, dur: .55, owner: b, color: EL(el).color }); }
       return true;
     }
     if (st === 'gone') {
@@ -472,7 +471,7 @@ def('patterns', 'teleportstrike', { name: TX('pattern.teleportstrike.name'), rol
 /* ---- mirror images: illusions of the boss (its own body, shimmering) that each cast at the hero ---- */
 /** the illusions' mind: face the hero, shimmer (the real boss never does), warn with a line, then shoot along it */
 function BOS_cloneAI(m, dt) {
-  const h = ED.hero; if (!h) return;
+  const h = AI.target(m); if (!h) return;
   m.vx *= .85; m.vy *= .85; AI.face(m, angTo(m, h), dt, 5);
   m.fade = .5 + .25 * Math.sin(game.time * 9 + m.ph);
   m.bosCloneT -= dt; m.shotT -= dt;
@@ -492,7 +491,7 @@ function BOS_cloneVanish(m) { if (!m.alive) return; m.alive = false; m.hp = 0; B
 function BOS_clone(b, x, y) {
   const m = spawnMonster(b.kind, x, y, { elite: 3, affixes: [], scale: b.scale, pal: b.pal, el: b.el, instant: true, name: b.name, level: b.level });
   if (!m) return null;
-  Object.assign(m, { hp: 1, maxHp: 1, xp: 0, noLoot: true, bosCloneOf: b, mass: 99, r: b.r, head: b.head, bosCloneT: 7 + rnd() * 2, shotT: 1.1 + rnd() * .9, facing: angTo({ x, y }, ED.hero) });
+  Object.assign(m, { hp: 1, maxHp: 1, xp: 0, noLoot: true, bosCloneOf: b, mass: 99, r: b.r, head: b.head, bosCloneT: 7 + rnd() * 2, shotT: 1.1 + rnd() * .9, facing: angTo({ x, y }, AI.target(b)) });
   m.ai.aware = true;
   // a serpent body's own step would take the illusion underground (unhittable while it shoots): it stays reared instead
   const worm = m.hz !== undefined && m.body && m.body.rig, up = worm ? m.body.rig.o.headR * m.body.rig.o.size * 3 : 0;
@@ -502,7 +501,7 @@ function BOS_clone(b, x, y) {
 }
 // mirror: the boss flickers out and the ring around the hero fills with it: illusions and the real one, all casting
 def('patterns', 'mirror', { name: TX('pattern.mirror.name'), role: 'aid', range: [0, 320], start(b) {
-  const h = ED.hero, el = b.el, live = ED.foes.filter(m => m.alive && m.bosCloneOf === b).length;
+  const h = AI.target(b), el = b.el, live = ED.foes.filter(m => m.alive && m.bosCloneOf === b).length;
   if (live >= 2 || !REG.archetypes[b.kind]) return { t: 0, rig: { pose: 'cheer' }, update(dt) { this.t += dt; this.rig = { pose: 'cheer', expr: 'shout' }; return this.t < .6; } };
   const n = Math.min(4, 2 + b.phase), R = 64 + 10 * BOS_sz(b), a0 = rnd() * TAU, spots = [];
   for (let i = 0; i <= n; i++) { const a = a0 + i / (n + 1) * TAU, [x, y] = BOS_reach(h.x, h.y, h.x + Math.cos(a) * R, h.y + Math.sin(a) * R); spots.push([x, y]); FX.telegraph({ shape: 'circle', x, y, r: b.r + 4, dur: .5, color: EL(el).color }); }
@@ -790,7 +789,7 @@ function BOS_drawCard(r) {
 
 /* ---- the air of an arena: embers rise around a fire boss, ash and motes drift down around the others ---- */
 function BOS_ambience(dt) {
-  const B = ED.boss, h = ED.hero; if (!B || !h || !B.alive) return;
+  const B = ED.boss, h = B && nearestHero(B.x, B.y); if (!B || !h || !B.alive) return;   // (round the hero nearest it)
   if (Math.hypot(B.x - h.x, B.y - h.y) > 300) return;
   const el = B.el || 'fire', c = BOS_tones(el), n = (B.dormant ? 8 : 20) * dt;
   for (let k = 0; k < 3; k++) {
@@ -809,7 +808,7 @@ function BOS_chestDrop(x, y, o = {}) {
   const ex = L0.exit; if (ex) { const d = Math.hypot(x - ex.x, y - ex.y); if (d < 30) { const a = d > .1 ? Math.atan2(y - ex.y, x - ex.x) : Math.PI / 2; x = ex.x + Math.cos(a) * 30; y = ex.y + Math.sin(a) * 30; } }   // (a chest is solid: never on the waystone)
   [x, y] = BOS_openNear(x, y, L0);
   return addThing(L0, { kind: 'bosschest', x, y, z: 170, vz: 0, r: o.big ? 9 : 7.5, solid: false, hittable: false, keep: true, mapColor: '#ffd36a', lid: 0, openT: 0, opened: false, landed: false, t: 0, depth: o.depth || ED.depth || 1, big: !!o.big,
-    onHit() { if (!this.landed || this.opened) return; this.opened = true; this.hittable = false; BOS_chestOpen(this); },
+    onHit(hit) { if (!this.landed || this.opened) return; this.opened = true; this.hittable = false; BOS_chestOpen(this, hit && hit.src); },
     update(dt) {
       this.t += dt;
       if (!this.landed) {
@@ -823,8 +822,8 @@ function BOS_chestDrop(x, y, o = {}) {
     draw(r) { BOS_drawChest(r, this); } });
 }
 /** the lid flies open: light, a chime and a spray of loot toward the hero (one rare or better guaranteed) */
-function BOS_chestOpen(C) {
-  const h = ED.hero, depth = C.depth, mf = (h && h.stats.magicFind) || 0, n = (C.big ? 3 : 2) + (rnd.chance(.4) ? 1 : 0), toward = h ? angTo(C, h) : Math.PI / 2;
+function BOS_chestOpen(C, by) {   // (by: what struck it open: its hero's magic find, its loot toward him; else the nearest hero's)
+  const h = heroOf(by) || nearestHero(C.x, C.y), depth = C.depth, mf = (h && h.stats.magicFind) || 0, n = (C.big ? 3 : 2) + (rnd.chance(.4) ? 1 : 0), toward = h ? angTo(C, h) : Math.PI / 2;
   sfx('bos_chest'); sfx('secret', { vol: .5 }); shake(3); game.freeze(.05); P.glints(C.x, C.y, 12, 16, '#ffe070', 16); P.ring(C.x, C.y, 4, 34, '#ffe070', .45); game.flash('#ffe8a0', .08, .25);
   const toss = (kind, o, i) => game.after(.12 + i * .1, () => { const a = toward + (rnd() - .5) * 2, sp = 25 + rnd() * 45; dropLoot(kind, C.x, C.y, Object.assign({ z: 12, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 150 + rnd() * 70 }, o)); if (kind === 'gold') sfx('coin', { vol: .3, pitch: 1 + rnd() * .5 }); });
   for (let i = 0; i < n; i++) toss('item', { item: makeItem({ ilvl: depth + 1, rarity: i === 0 ? 2 : rollRarity(depth, rnd, mf, .5) }) }, i);
@@ -901,7 +900,7 @@ BUS.on('bossDown', ({ m }) => {
   ED.foes.filter(c => c.alive && c.bosBurning).forEach((c, i) => game.after(.5 + i * .2, () => { if (c.alive) killUnit(c, { src: null, amount: c.hp, el: 'fire', tags: ['collapse'] }); }));
   if (m.bosOwnDeath || (m.bossDef && m.bossDef.arena === false)) return;
   BOS_column(m.x, m.y, { h: 110, w: 11, dur: 1.6, el: m.el, sparks: 50 }); BOS_burstRings(m.x, m.y, m.el, 2, { r0: m.r + 8 });
-  const h = ED.hero, a = h ? angTo(m, h) : 0, x = m.x + Math.cos(a) * 26, y = m.y + Math.sin(a) * 26, depth = m.level || ED.depth || 1;
+  const h = nearestHero(m.x, m.y), a = h ? angTo(m, h) : 0, x = m.x + Math.cos(a) * 26, y = m.y + Math.sin(a) * 26, depth = m.level || ED.depth || 1;
   if (!m.noLoot) game.after(1.2, () => BOS_chestDrop(x, y, { depth }));   // (a boss that drops nothing, like the Gallery's, gets no chest)
 });
 BUS.on('kill', e => { const m = e.tgt; if (m && m.bosBurning) { P.fire(m.x, m.y, 10, 6, { size: 3.5 }); P.smoke(m.x, m.y, 14, 3, { size: 3 }); } });
@@ -1083,7 +1082,7 @@ function BOS_drawThrone(r, T) {
 /* ---- his unique patterns ---- */
 // kingcombo: the greatsword string. A wide slash, a backslash, then an overhead that sends a wave of fire along the floor
 def('patterns', 'kingcombo', { name: TX('pattern.kingcombo.name'), unique: true, range: [0, 90], start(b) {
-  const h = ED.hero, R = b.r + (b.rig ? (b.rig.o.bladeLen * .85 + 5) * b.rig.o.size : 30);
+  const h = AI.target(b), R = b.r + (b.rig ? (b.rig.o.bladeLen * .85 + 5) * b.rig.o.size : 30);
   const seq = [['slash', { wind: .55, active: .12, recover: .2 }, 1.25, 1.1], ['backslash', { wind: .34, active: .12, recover: .2 }, 1.25, 1.1], ['overhead', { wind: .52, active: .1, recover: .6, z0: -7, z1: -7 }, .5, 1.6]];
   let i = -1, atk = null;
   const next = () => {
@@ -1113,7 +1112,7 @@ def('patterns', 'kingcombo', { name: TX('pattern.kingcombo.name'), unique: true,
 } });
 // kingsummon: he drives the greatsword into the floor and calls; burning husks claw up out of fire circles around him
 def('patterns', 'kingsummon', { name: TX('pattern.kingsummon.name'), unique: true, range: [0, 420], start(b) {
-  const h = ED.hero, alive = ED.foes.filter(m => m.alive && m.bosBurning).length, n = Math.max(0, Math.min(3 + b.phase, 7 - alive)), spots = [], sp = BOS_DRIVE;
+  const h = AI.target(b), alive = ED.foes.filter(m => m.alive && m.bosBurning).length, n = Math.max(0, Math.min(3 + b.phase, 7 - alive)), spots = [], sp = BOS_DRIVE;
   for (let k = 0; k < n * 4 && spots.length < n; k++) { const a = rnd() * TAU, d = 38 + rnd() * 55, x = b.x + Math.cos(a) * d, y = b.y + Math.sin(a) * d; if (BOS_open(x, y) && Math.hypot(x - h.x, y - h.y) > 26 && spots.every(s => Math.hypot(s[0] - x, s[1] - y) > 20) && ED.L.things.every(q => !q.solid || Math.hypot(q.x - x, q.y - y) > q.r + 10)) spots.push([x, y]); }
   for (const [x, y] of spots) FX.telegraph({ shape: 'circle', x, y, r: 12, dur: .95, color: '#ff8a3a' });
   return { t: 0, rig: {}, update(dt) {
@@ -1135,7 +1134,7 @@ def('patterns', 'kingsummon', { name: TX('pattern.kingsummon.name'), unique: tru
 } });
 // inferno: a crouch in a warned ring, a spin with the burning blade, a fire nova; a dash at the hero; again, bigger at the end
 def('patterns', 'inferno', { name: TX('pattern.inferno.name'), unique: true, range: [0, 220], start(b) {
-  const h = ED.hero, z = BOS_sz(b), spins = 3 + (b.phase >= 2 ? 1 : 0), R = b.r + 26 * z, sp = E.move('spin').spec, set = new Set();
+  const h = AI.target(b), z = BOS_sz(b), spins = 3 + (b.phase >= 2 ? 1 : 0), R = b.r + 26 * z, sp = E.move('spin').spec, set = new Set();
   let i = 0, st = 'coil', t = 0;
   const coil = () => FX.telegraph({ shape: 'circle', x: b.x, y: b.y, r: R * (i === spins - 1 ? 2.1 : 1.45), dur: .38, owner: b, follow: b });
   coil();
@@ -1172,11 +1171,15 @@ def('patterns', 'inferno', { name: TX('pattern.inferno.name'), unique: true, ran
 function BOS_kingDeath(b) {
   const bare = !!b.noLoot;   // spawned to drop nothing (the Gallery): the same death, no fountain and no chest
   b.noLoot = true; b.bosOwnDeath = true; b.arch = Object.assign(Object.create(b.arch), { corpseT: 99 });   // the corpse stays until the fire takes it (b.gone)
-  const x = b.x, y = b.y, depth = b.level || ED.depth || 5, h = ED.hero, mf = (h && h.stats.magicFind) || 0, gf = (h && h.stats.goldFind) || 0, T = ED.L && ED.L.things && ED.L.things.find(q => q.kind === 'throne');
-  const loot = [];   // the fountain: what the core would drop for a boss (a legendary first), plus a potion
-  const nItems = 5 + rnd.int(0, 3); for (let i = 0; i < nItems; i++) loot.push(['item', { item: makeItem({ ilvl: depth + 1, rarity: i === 0 ? 3 : rollRarity(depth, rnd, mf, .6) }) }]);
-  const gold = Math.max(1, Math.round((3 + rnd() * 7) * SCALE.gold(depth) * (1 + gf / 100) * 24)); for (let i = 0; i < 6; i++) loot.splice(1 + i * 2, 0, ['gold', { n: Math.ceil(gold / 6) }]);
-  if (h && h.potions < h.maxPotions) loot.push(['potion', {}]);
+  const x = b.x, y = b.y, depth = b.level || ED.depth || 5, T = ED.L && ED.L.things && ED.L.things.find(q => q.kind === 'throne');
+  const loot = [];   // the fountain: what the core would drop for a boss (a legendary first), plus a potion; one for each hero
+  for (const h of lootHeroes()) {
+    const mf = (h && h.stats.magicFind) || 0, gf = (h && h.stats.goldFind) || 0, L1 = [];
+    const nItems = 5 + rnd.int(0, 3); for (let i = 0; i < nItems; i++) L1.push(['item', { item: makeItem({ ilvl: depth + 1, rarity: i === 0 ? 3 : rollRarity(depth, rnd, mf, .6) }) }]);
+    const gold = Math.max(1, Math.round((3 + rnd() * 7) * SCALE.gold(depth) * (1 + gf / 100) * 24)); for (let i = 0; i < 6; i++) L1.splice(1 + i * 2, 0, ['gold', { n: Math.ceil(gold / 6) }]);
+    if (h && h.potions < h.maxPotions) L1.push(['potion', {}]);
+    for (const q of L1) loot.push(q);
+  }
   if (bare) loot.length = 0;
   let rt = 0, knees = false, col = false, gone = false, chest = false, spray = 0, nt = 0;
   sfx('bos_roar', { pitch: .75 }); if (T) T.flare = 1;
@@ -1286,7 +1289,7 @@ function BOS_scaldBoss(u, src) {
 function BOS_erupt(v) {
   const x = v.x, y = v.y, R = BOS_VENT_R, src = v.src && v.src.alive !== false ? v.src : ED.hero, amt = heroHitAmount(3), set = new Set([v]);
   hitCircle('hero', x, y, R, u => { if (u.boss && u.dormant) return null; if (u.boss) BOS_scaldBoss(u, src); return { src, amount: amt, el: 'fire', kb: 150, up: u.boss ? 0 : 150, ang: Math.atan2(u.y - y, u.x - x), statusChance: .8, tags: ['aoe', 'magma'] }; }, set);
-  const h = ED.hero; if (h && h.alive && Math.hypot(h.x - x, h.y - y) < R + h.r) dealDamage(h, { src: null, amount: h.maxHp * .14 + 3 * (ED.depth || 1), el: 'fire', kb: 200, ang: angTo(v, h), statusChance: .6 });
+  for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - x, h.y - y) < R + h.r) dealDamage(h, { src: null, amount: h.maxHp * .14 + 3 * (ED.depth || 1), el: 'fire', kb: 200, ang: angTo(v, h), statusChance: .6 });
   BOS_column(x, y, { h: 62, w: 8, dur: 1.15, sparks: 40 });
   P.fire(x, y, 4, 10, { size: 4, speed: 50 }); P.ring(x, y, 4, R + 8, '#ffe070', .4); FX.scorch(x, y, 14);
   if (BOS_near(x, y, 260)) { shake(4); sfx('bos_geyser'); }
@@ -1295,7 +1298,7 @@ function BOS_erupt(v) {
 function BOS_ventBurn(v, R, k) {
   const src = v.src || ED.hero, amt = heroHitAmount(3) * k * .5;
   eachEnemy('hero', v.x, v.y, R, u => { if (!u.boss) dealDamage(u, { src, amount: amt, el: 'fire', kb: 0, statusChance: .5, tags: ['magma', 'dot'] }); });
-  const h = ED.hero; if (h && h.alive && (h.z || 0) < 4 && Math.hypot(h.x - v.x, h.y - v.y) < R + h.r) dealDamage(h, { src: null, amount: h.maxHp * .05 * k * 2 + 1, el: 'fire', kb: 60, ang: angTo(v, h), statusChance: .3 });
+  for (const h of ED.heroes) if (h.alive && (h.z || 0) < 4 && Math.hypot(h.x - v.x, h.y - v.y) < R + h.r) dealDamage(h, { src: null, amount: h.maxHp * .05 * k * 2 + 1, el: 'fire', kb: 60, ang: angTo(v, h), statusChance: .3 });
 }
 function BOS_drawVent(r, v) {
   if (!r.visible(v.x, v.y, 0, 40, 60, 30)) return;
@@ -1362,7 +1365,7 @@ function BOS_placeMagma(L0, R) {
 }
 /** molten cracks bubble and spit embers near the hero */
 function BOS_magmaAmbience(L0, dt) {
-  const lava = L0.bosLava, h = ED.hero; if (!lava || !lava.length || !h) return;
+  const lava = L0.bosLava, h = ambientHero(); if (!lava || !lava.length || !h) return;
   for (let k = 0; k < 3; k++) {
     const i = lava[(Math.random() * lava.length) | 0], x = (i % L0.w + Math.random()) * 16, y = (Math.floor(i / L0.w) + Math.random()) * 16;
     if (Math.abs(x - h.x) > 200 || Math.abs(y - h.y) > 160 || Math.random() > dt * 40) continue;
@@ -1372,9 +1375,11 @@ function BOS_magmaAmbience(L0, dt) {
 }
 /** the cracks light their surroundings (the nearest ones, capped) */
 function BOS_magmaLights(L0) {
-  const pts = L0.bosLavaPts, h = ED.hero; if (!pts || !h) return;
-  let n = 0; const t = game.time;
-  for (const [x, y] of pts) { if (Math.abs(x - h.x) > 190 || Math.abs(y - h.y) > 150) continue; L.add(x, y, 2, 38, .5 + .12 * Math.sin(t * 3 + x * .1), { color: '#ff6a2a' }); if (++n >= 6) break; }
+  const pts = L0.bosLavaPts; if (!pts) return;
+  for (const h of viewHeroes()) { if (!h) continue;   // (near each hero the view shows)
+    let n = 0; const t = game.time;
+    for (const [x, y] of pts) { if (Math.abs(x - h.x) > 190 || Math.abs(y - h.y) > 150) continue; L.add(x, y, 2, 38, .5 + .12 * Math.sin(t * 3 + x * .1), { color: '#ff6a2a' }); if (++n >= 6) break; }
+  }
 }
 def('mechanics', 'magma', { name: TX('mech.magma.name'), title: TX('mech.magma.title'), adj: TX('mech.magma.adj'), noun: TX('mech.magma.noun'), color: '#ff6a2a', depth: 5, weight: 10, themes: ['forge'],
   tip: TX('mech.magma.tip'),

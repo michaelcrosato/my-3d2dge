@@ -3958,3 +3958,116 @@ An entry:
   autopilot some .7 s and no life (D179).
 - **Answered:** the Part G design (D-c); reversible (the knobs; `fallCost` 0 makes it free)
 - **Landed in:** v0.155.0 (G-4)
+
+## D182 · 2026-12-14 · One list of heroes: ED.heroes, and ED.hero as player 1's alone
+
+- **Principle:** the Part H design (section 2.1 and its decision 1): one explicit list, every line that read the one hero
+  filed on purpose
+- **Call:** `ED.heroes` (00-core.js) holds every hero in the world in seat order; `ED.hero` becomes an accessor for
+  `heroes[0]`, player 1's hero (setting it writes seat 0; setting null empties the list), and means only him. Every line
+  that read it, and every line that read `game.input`, was put in one group and turned into the group's helper
+  (`src/emberdeep/DESIGN.md`, Several heroes; 19-heroes.js, 30-monsters-core.js's `AI.target`, 60-ui-core.js's
+  `UI_hero`): T, the hero a monster acts on; E, each hero; I, whose hit, kill or event; N, a hero near a place; U, the
+  owner of the open panel; V, the heroes a view shows; and, for the input, the hero's own (`heroInput`, `heroKeys`), the
+  panel owner's (`UI_in`), every player's (`playerKeys`). Player 1's own (R) keep the literal. With one hero every helper
+  gives that hero and every loop runs once in the order it always did, so alone nothing changes: the balance runs of
+  the three heroes to depth 15 are the same to the byte, and filmstrips of the title, depths 1 and 5, the town, the
+  Proving Grounds, a clip under ?noui and a round are the same pixel for pixel. `tools/ed-party-sim.mjs` pins each
+  literal that remains by a piece of its line (its CENSUS, a row a file saying whose they are; a file that is player
+  1's whole by its count): a new use fails, named by its line, until someone files it, and a count cannot hide a use
+  converted in one place and added in another. It also holds every BUS listener of an event about a hero to name its
+  hero (or be pinned, saying why it is about none): a listener that read none took a seat's event for player 1's.
+- **Why:** a list read by name keeps the 334 lines that read `ED.hero` working while they are converted, and the count
+  keeps the parallel parts (G-2 to G-4, J) from adding a use nobody filed. The census counts occurrences, comments
+  included, so a file's count changes only when its code does.
+- **Answered:** the Part H design; reversible
+- **Landed in:** v0.156.0
+
+## D183 · 2026-12-14 · The core-file exception for Part H
+
+- **Principle:** `src/emberdeep/DESIGN.md`, Files and load order ("The core files, which you must NOT edit")
+- **Call:** H-1a edits these core files, each a line or a few, each inert with one hero, logged here once for the part:
+  `00-core.js` (`ED.heroes`, the accessor, the BUS comment's events), `01-tune.js` (`tuneApply` recomputes each hero),
+  `10-combat.js` (`heroSide` takes every living hero; a shot's near miss is the rolling hero's own; the glints' and the
+  numbers' nearest hero), `20-hero.js` (`heroInput` in `heroAim` and `updateHero`; `heroLevel`'s and `gold`'s `h`;
+  `heroNearMiss` for each hero, `heroNearMissOf` for one), `25-skills-core.js` (`skillCtx`'s `h`; a combo's chain on its
+  caster, `h.combos`; the hit and kill listeners' `heroOf`), `30-monsters-core.js` (`AI.target`, `AI.mark`, `AI.aware`
+  and `takeTurn` over the heroes, the push-out from each, a kill's XP for every hero and its credit to the one behind the
+  blow, the three AIs, the fear and a slime's look), `35-bosses-core.js` (the boss AI's and four patterns' target),
+  `40-loot-core.js` (a roll for each of `lootHeroes()`, the nearest hero takes a drop, `labelShown(d, I)`, the powers'
+  `heroOf`, `cxRun` for the heroes an event is about, `pickup`'s `h`), `45-mechanics-core.js` (`blast` hurts each hero in
+  reach), `55-town-core.js` (townsfolk greet the nearest hero), `60-ui-core.js` (`UI.who`, `UI_hero`, `UI_in`,
+  `UI_openFor`, `HUD_heroes`, `HUD_in`'s hero, `updateUI`'s keys and the pause's, the stash fitted for each hero,
+  `setDiff` and the run's clock over the heroes, a retry charging each), `90-scenes.js` (`worldStep` and `worldDraw`'s
+  loops, `pickupPrompt` and `promptUse` for a hero, each enter raising every hero and standing the seats round player 1,
+  the town's prompt, each player's portal key, `townLife`'s owner, `serveNPC`'s), `99-start.js` (`__ed.party`) and the
+  new `19-heroes.js`, a core file from now (DESIGN.md's list). `98-hub.js` is not edited.
+- **Why:** the hero is read in the core's own functions; no registry, hook or BUS event reaches the line that reads him.
+- **Answered:** the Part H design (section 1.4, decision 2); reversible
+- **Landed in:** v0.156.0
+
+## D184 · 2026-12-14 · Monsters choose among the heroes
+
+- **Principle:** the Part H design, section 2.5 (decision 3); docs/HANDOFF-52IN1.md's H1 ("as they choose among
+  ED.allies": they do not, they aim at the hero and an ally is struck in passing; H-1b corrects the plan's text)
+- **Call:** `AI.target(m)`: with one hero, him, fallen or not, as every AI read him. With several, the monster keeps its
+  mark (`m.tgt`) while he stands and is no more than 1.3 times as far as the nearest standing hero, or for half a second
+  of game time after it was chosen (`m.tgtT`); else the nearest standing hero, ties to the lower seat; none standing,
+  player 1's. No randomness. `AI.aware` looks for each standing hero and the first it sees becomes its mark. A draw reads
+  `AI.mark(m)`, which never chooses (a choice made in a draw would differ with the frame rate). The flow field leads to
+  every standing hero (`PTY_flow`, with one hero the line worldStep always had). Hazards and delayed blows hurt each
+  standing hero in reach (`blast`, the vents, a bloater's burst, the burst rings' knock, the quake's lines and rocks
+  round each hero, a thrown monster's crash, each knocked away from it, the steam). A monster's own blow (a swing, a
+  pounce, a bite, a charge, a boss's charge) still tests its mark alone: a second hero inside its arc or lane is not
+  struck. H-1b makes each strike test every standing hero in reach (`A.hits(standing(), ...)`, as `MON_burst` does;
+  alone `standing()` is `[h]` while he lives). The party's factors (life, attack turns, XP) are H-1b's knobs.
+- **Why:** the nearest is what a player expects of a monster, and the margin and the half second keep a monster between
+  two heroes from turning every step.
+- **Answered:** the Part H design; reversible
+- **Landed in:** v0.156.0
+
+## D185 · 2026-12-14 · No party in a 52in1 session or a staged scene
+
+- **Principle:** the Part H design, sections 2.12 and 6 (decision 15)
+- **Call:** `PTY_can()` is true only where the world plays (a depth, the town, the Proving Grounds: never the title or
+  the gallery), and false in a 52in1 session (`HUB.active`: a round is one hero a copy) and while a scene plays
+  (`ED.staged`, `ED.demo`: a clip, a moment); no seat is taken then, a bot's or a player's (`PTY_seat` asks it too). A game hook ends a party on entering the title, the gallery or
+  a scene (before Part E's scene borrows player 1's hero, so the borrow and its restore always see one hero).
+- **Why:** a session's rules and a scene's fingerprint are written for one hero; players join a party at home.
+- **Answered:** the Part H design; reversible
+- **Landed in:** v0.156.0
+
+## D186 · 2026-12-14 · H-1a's calls: what stays player 1's until H-1b and H-2, and where it differs from the design
+
+- **Principle:** the Part H design, sections 2.3, 2.6 and 10 (H-1a: the list, the census, bot seats; the party's rules
+  are H-1b's), and its decision 17
+- **Call:**
+  - Player 1's until H-1b: the stairs (one hero on the open waystone), the portal walked into and the boss's waking (his
+    position), the Lantern Quarter's door and the annex's arch (he walks out, as he takes the stairs; their sounds and
+    an exhibit's save his), the death panel (his fall) and what feeds it (the run's report: a seat's finds, gold, levels,
+    blows and fall are not his; the notices cleared and a boss's scars on his fall alone), his tips and his DualSense's
+    light bar (a seat's level, dodge or find is not his), and the HUD (`HUD_heroes(r)` is his alone: the plates come
+    with H-1b). Until H-2: `saveGame` (a seat's save), the town's
+    shopkeepers, chats and hold (his), Settings and the Controls page.
+  - Mechanics' damage stays scaled by player 1's weapon (`heroHitAmount`, `MKB_hit`) and a blow no hero is behind (a
+    keg nobody lit, a vent, a fall into a pit, the steam) is credited to him (decision 17); one a hero set off is his (a
+    keg, the blood rush's altar, a rime crystal he broke, the boss's chest).
+  - Brought forward from H-1b so a bot party can play depths 1 to 3: each enter raises every hero and stands the seats
+    round player 1 (`PTY_place`, a ring of 24, the same every time, no drop-in); a drop is rolled for each standing hero
+    and the nearest hero takes it, nobody's own yet (H-1b gives a drop its owner).
+  - Powers hear the heroes an event is about (`eventHeroes`): the event's own `h`, the hurt one, the one behind a hit or
+    a kill, and every hero for an event about none in particular (step, a kill no hero made); alone, him for every
+    event, as before. The design said the event's hero alone, which would have silenced a power on a kill by a keg.
+  - The label functions take the input whose keys they name, player 1's by default (`ctlDevice(I)`, `keyLabel(a, short,
+    dev, I)`, `keyText(s, I)`, `promptText(s, I)`, `labelShown(d, I)`); `pageStep` reads the panel owner's keys (the
+    design left it player 1's).
+  - A blood rush is the level's: every standing hero rides it (its buff and its extra XP), a fall ends it for all.
+  - The hero's moves (24-moves.js; G-2 landed first) are each hero's: the prompts to lift and to throw, the ring where
+    his keg will land, the aim (`MOV_heroStep`, `MOV_heroDraw`, `heroInput`); `MOV.dropped` names its hero, so a blow
+    lights only the keg its own victim drops; leaving the level sets down every hero's. The one-time tip and `MOV.stage`
+    are player 1's. A seat that leaves, or is moved as another joins, has his action ended, not dropped (`PTY_unseat`,
+    `PTY_seat`): a keg in his hands would stay held, unseen, for good.
+- **Why:** each is the smallest step that keeps one player alone the same and lets the tests' parties play; the rest
+  waits for the part that owns it.
+- **Answered:** H-1a's build; reversible
+- **Landed in:** v0.156.0

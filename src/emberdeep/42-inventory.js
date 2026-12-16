@@ -310,7 +310,7 @@ function LOT_end(g) {
 function LOT_wheelStep(d) { const g = LOT_UI.wheelGap; LOT_UI.wheelGap = 0; return g == null || g >= .25 ? (d > 0 ? 1 : -1) : 0; }
 function LOT_update(o = {}) {
   const now = performance.now(); LOT_UI.rdt = clamp((now - (LOT_UI.last || now)) / 1000, 0, .05); LOT_UI.last = now;
-  const dt = LOT_UI.rdt, h = ED.hero;
+  const dt = LOT_UI.rdt, h = UI_hero();
   LOT_UI.wheelGap = (LOT_UI.wheelGap == null ? 9 : LOT_UI.wheelGap) + dt;   // (LOT_wheelStep: the time since the wheel last moved)
   LOT_release(); LOT_navUpdate(o);
   for (let i = LOT_UI.fx.length - 1; i >= 0; i--) {
@@ -349,7 +349,7 @@ function LOT_release() {
 }
 /** arrows move the focus to the nearest thing that way; Enter uses it, Backspace does its second action */
 function LOT_navUpdate(o = {}) {
-  const inp = game.input, N = LOT_UI.navLast; if (!N.length) return;
+  const inp = UI_in(), N = LOT_UI.navLast; if (!N.length) return;
   let cur = N.find(n => n.key === LOT_UI.focus);
   for (const [a, dx, dy] of [['left', -1, 0], ['right', 1, 0], ['up', 0, -1], ['down', 0, 1]]) {
     if (!inp.repeat('menu' + capId(a)) || (o.noVertical && dy)) continue;
@@ -427,7 +427,7 @@ function LOT_itemCell(g, x, y, S, it, o = {}) {
   if (!it) return hov;
   if (it._new && (hov || focus)) it._new = false;
   if (it._new) { const k = Math.floor(performance.now() / 250) % 2; px.rect(g, x + S - 4, y + 2, 2, 2, k ? '#fff6c0' : GOLD); }
-  if (o.cmp && ED.hero && !dragging) { const up = LOT_compare(ED.hero, it).up; if (up > 0) { px.rect(g, x + 2, y + S - 4, 3, 1, '#4ae04a'); px.dot(g, x + 3, y + S - 5, '#8aff8a'); } else if (up < 0) { px.rect(g, x + 2, y + S - 5, 3, 1, '#e04a4a'); px.dot(g, x + 3, y + S - 4, '#ff7a6a'); } }
+  if (o.cmp && UI_hero() && !dragging) { const up = LOT_compare(UI_hero(), it).up; if (up > 0) { px.rect(g, x + 2, y + S - 4, 3, 1, '#4ae04a'); px.dot(g, x + 3, y + S - 5, '#8aff8a'); } else if (up < 0) { px.rect(g, x + 2, y + S - 5, 3, 1, '#e04a4a'); px.dot(g, x + 3, y + S - 4, '#ff7a6a'); } }
   if ((hov || focus || picked) && !(P && P.moved)) LOT_UI.tip = { it, anchor: [x, y, S, S], o: typeof o.tipO === 'function' ? o.tipO(it) : o.tipO || {} };
   return hov;
 }
@@ -692,8 +692,8 @@ function LOT_statSplit(pages, n) {
  *  and the wheel go round the sheet's pages alone. gear: in pages (LOT_invPaged) the ring holds the GEAR page too, before
  *  the bag */
 function LOT_statTurn(d, ring, gear) {
-  if (!ED.hero) return;
-  const n = LOT_UI.statN || LOT_statSplit(LOT_statPages(ED.hero), LOT_UI.statCap).length, i = LOT_UI.tab === 'bag' ? (d > 0 ? 0 : n - 1) : LOT_UI.statPage + d;
+  if (!UI_hero()) return;
+  const n = LOT_UI.statN || LOT_statSplit(LOT_statPages(UI_hero()), LOT_UI.statCap).length, i = LOT_UI.tab === 'bag' ? (d > 0 ? 0 : n - 1) : LOT_UI.statPage + d;
   if (gear && LOT_UI.gear) { LOT_UI.gear = false; if (d > 0) LOT_UI.tab = 'bag'; else { LOT_UI.tab = 'stats'; LOT_UI.statPage = n - 1; } }   // (GEAR's neighbours: the bag, and the sheet's last page)
   else if (gear && ((LOT_UI.tab === 'bag' && d < 0) || (LOT_UI.tab !== 'bag' && i >= n))) LOT_UI.gear = true;
   else if (ring && (i < 0 || i >= n)) LOT_UI.tab = 'bag'; else { LOT_UI.tab = 'stats'; LOT_UI.statPage = (i + n) % n; if (!/^(stat:|btn:stat)/.test(LOT_UI.focus || '')) LOT_UI.focus = 'stat:0'; }   // (the keys and a pad go on from its first line)
@@ -771,7 +771,7 @@ LOT_PANELS.inventory = { title: CAPS(TX('bag.title')), w: (W, H) => LOT_wide('in
   },
   wheel(d) { if (LOT_gridWheel(d) || LOT_UI.tab !== 'stats' || (LOT_UI.gear && LOT_invPg())) return; const s = LOT_wheelStep(d), i = LOT_UI.statPage + s; if (s && i >= 0 && i < (LOT_UI.statN || 1)) LOT_statTurn(s); },   // (the wheel stops at the first and last page)
   draw(g, x, y, w, hh) {
-    const h = ED.hero; if (!h) return;
+    const h = UI_hero(); if (!h) return;
     LOT_begin(this, x, y, w, hh);
     const fit = LOT_tallOf(LOT_invNeed), wT = !fit && LOT_wide('inventory');
     if (fit && fit.paged && hh >= fit.h - 2) return LOT_invPaged(g, x, y, w, hh, h, fit.T);
@@ -1161,7 +1161,7 @@ const LOT_vendPage = () => LOT_SHOP.page ? 3 : LOT_VTABS.indexOf(LOT_SHOP.tab);
 const LOT_vendGo = i => { LOT_SHOP.page = i === 3 ? 1 : 0; if (i < 3 && LOT_SHOP.tab !== LOT_VTABS[i]) { LOT_SHOP.tab = LOT_VTABS[i]; if (i === 2) LOT_say('vendor', 'gamble'); } };
 const LOT_vendTurn = (d, wrap, dry) => LOT_turn(4, LOT_vendPage(), d, wrap, LOT_vendGo, dry);
 LOT_PANELS.vendor = { get title() { return CAPS(TX('vendor.title', { name: LOT_npcName('vendor') })); }, hotkeyPanel: true, w: (W, H) => LOT_wide('vendor', W, H) ? LOT_wideW(W) : Math.min(W - 8, 480), h: (W, H) => { const f = LOT_tallOf(LOT_NEED.vendor, W, H); return f ? f.h : Math.min(H - 8, LOT_wide('vendor', W, H) ? H : 262); },
-  open() { LOT_SHOP.tab = 'buy'; LOT_SHOP.page = 0; LOT_SHOP.reveal = null; LOT_UI.focus = null; LOT_UI.press = null; LOT_UI.sc = {}; if (ED.hero) LOT_restock(ED.hero); LOT_say('vendor', 'greet'); },
+  open() { LOT_SHOP.tab = 'buy'; LOT_SHOP.page = 0; LOT_SHOP.reveal = null; LOT_UI.focus = null; LOT_UI.press = null; LOT_UI.sc = {}; if (UI_hero()) LOT_restock(UI_hero()); LOT_say('vendor', 'greet'); },
   close() { LOT_UI.press = null; const r = LOT_npcRig('vendor'); if (r) r._talk = false; },
   back: () => LOT_back(),
   flicks(dir) { return LOT_paged('vendor') && LOT_flicks(LOT_vendTurn, dir); },
@@ -1172,7 +1172,7 @@ LOT_PANELS.vendor = { get title() { return CAPS(TX('vendor.title', { name: LOT_n
   },
   wheel(d) { LOT_gridWheel(d); },
   draw(g, x, y, w, hh) {
-    const h = ED.hero; if (!h) return; LOT_begin(this, x, y, w, hh); LOT_restock(h);
+    const h = UI_hero(); if (!h) return; LOT_begin(this, x, y, w, hh); LOT_restock(h);
     // held upright the counter (tabs, stock) stands over the bag, full width; T: a finger's size (upright, or touch)
     const fit = LOT_tallOf(LOT_NEED.vendor), wT = !fit && LOT_wide('vendor'); if (fit && fit.paged) return LOT_vendorPaged(g, x, y, w, hh, h, fit.T);
     if (wT) return LOT_vendorPaged(g, x, y, w, hh, h, wT, true);   // (on its side, where the layout below would not hold a finger)
@@ -1288,7 +1288,7 @@ LOT_PANELS.smith = { get title() { return CAPS(TX('smith.title', { name: LOT_npc
   },
   wheel(d) { LOT_gridWheel(d); },
   draw(g, x, y, w, hh) {
-    const h = ED.hero; if (!h) return; LOT_begin(this, x, y, w, hh);
+    const h = UI_hero(); if (!h) return; LOT_begin(this, x, y, w, hh);
     if (LOT_SMITH.sel && !LOT_owned(h, LOT_SMITH.sel)) LOT_SMITH.sel = null;
     // held upright the anvil and its three services stand over the bag, full width; T: a finger's size (upright, or touch)
     const fit = LOT_tallOf(LOT_NEED.smith), wT = !fit && LOT_wide('smith'); if (fit && fit.paged) return LOT_smithPaged(g, x, y, w, hh, h, fit.T);
@@ -1458,7 +1458,7 @@ LOT_PANELS.mystic = { get title() { return CAPS(TX('mystic.title', { name: LOT_n
   },
   wheel(d) { LOT_gridWheel(d); },
   draw(g, x, y, w, hh) {
-    const h = ED.hero; if (!h) return; LOT_begin(this, x, y, w, hh);
+    const h = UI_hero(); if (!h) return; LOT_begin(this, x, y, w, hh);
     if (LOT_MYST.sel && !LOT_owned(h, LOT_MYST.sel)) { LOT_MYST.sel = null; LOT_MYST.ench = null; LOT_MYST.imp = false; }
     // T: a finger's size (held upright, or a touch screen on its side): the altar and its three services come first, and
     // while an item is on the altar its lines (or the essences) take the bag's place; '◂ YOUR BAG' (or ○) brings it back
@@ -1687,7 +1687,7 @@ function LOT_chestDraw(g, x, y, open) {
   for (const m of LOT_ST.motes) { const a = Math.min(1, m.t * 3, (m.max - m.t) * 2) * Math.min(1, o); if (a > 0) px.blend(g, a, 'add', () => px.dot(g, bx + W / 2 + m.x, hinge - m.y, m.c)); }
 }
 LOT_PANELS.stash = { title: CAPS(TX('stash.title')), hotkeyPanel: true, w: (W, H) => LOT_wide('stash', W, H) ? LOT_wideW(W) : Math.min(W - 8, 480), h: (W, H) => { const f = LOT_tallOf(LOT_NEED.stash, W, H); return f ? f.h : Math.min(H - 8, LOT_wide('stash', W, H) ? H : 262); },
-  open() { LOT_UI.focus = null; LOT_UI.press = null; LOT_UI.sc = {}; LOT_ST.page = 0; LOT_ST.openT = 0; LOT_ST.motes.length = 0; if (ED.hero) LOT_stash(ED.hero); sfx('door', { vol: .4 }); },
+  open() { LOT_UI.focus = null; LOT_UI.press = null; LOT_UI.sc = {}; LOT_ST.page = 0; LOT_ST.openT = 0; LOT_ST.motes.length = 0; if (UI_hero()) LOT_stash(UI_hero()); sfx('door', { vol: .4 }); },
   close() { LOT_UI.press = null; if (typeof saveGame === 'function') saveGame(); },   // what went in is kept, even if the tab closes now
   back: () => LOT_back(),
   flicks(dir) { return LOT_paged('stash') && LOT_flicks(LOT_stashTurn, dir); },
@@ -1700,7 +1700,7 @@ LOT_PANELS.stash = { title: CAPS(TX('stash.title')), hotkeyPanel: true, w: (W, H
   },
   wheel(d) { if (LOT_gridWheel(d)) return; const s = LOT_wheelStep(d); if (!s) return; if (LOT_paged('stash')) { LOT_stashTurn(s, true); return; } LOT_ST.tab = (LOT_ST.tab + s + LOT_STASH_TABS) % LOT_STASH_TABS; sfx('select', { vol: .3 }); },
   draw(g, x, y, w, hh) {
-    const h = ED.hero; if (!h) return; LOT_begin(this, x, y, w, hh);
+    const h = UI_hero(); if (!h) return; LOT_begin(this, x, y, w, hh);
     // held upright the chest and its tabs stand over the bag, full width; T: a finger's size (upright, or a touch screen,
     // where on its side the tabs go beside the chest so its grid keeps a finger's cells)
     const fit = LOT_tallOf(LOT_NEED.stash), wT = !fit && LOT_wide('stash'); if (fit && fit.paged) return LOT_stashPaged(g, x, y, w, hh, h, fit.T);
@@ -1746,7 +1746,7 @@ function LOT_chestHead(g, x, top, lw, h, side) {
  *  safe, in rows no wider than its room ([rows, font, step]). On a TV in the normal font, the safe words shorter or gone
  *  where they won't fit; elsewhere one row where it fits (as English has it), else two */
 function LOT_keptRows(lw) {
-  const S = ED.hero ? LOT_stash(ED.hero) : null, total = S ? S.tabs.reduce((a, q, t) => a + LOT_stashCount(S, t), 0) : 0, kept = NUM(total) + ' / ' + NUM(LOT_STASH_TABS * LOT_STASH_N), rw0 = lw - 48 + 6, K = CAPS(TX('stash.kept', { kept }));   // (its room: to the bag's column, less 2 px)
+  const S = UI_hero() ? LOT_stash(UI_hero()) : null, total = S ? S.tabs.reduce((a, q, t) => a + LOT_stashCount(S, t), 0) : 0, kept = NUM(total) + ' / ' + NUM(LOT_STASH_TABS * LOT_STASH_N), rw0 = lw - 48 + 6, K = CAPS(TX('stash.kept', { kept }));   // (its room: to the bag's column, less 2 px)
   if (UI_tv()) { const s = [K + '  •  ' + CAPS(TX('stash.safe')), K + '  •  ' + CAPS(TX('stash.safe_short')), K].find(q => E.font.width(q) <= rw0 - 6) || kept, f = LOT_rf(s, rw0 - 6); return [[s], f, UI_lh(9, f)]; }   // (on a TV as it was: the column's own width)
   const f = LOT_rf(K + '  •  ' + CAPS(TX('stash.safe')), rw0); return [UI_hintRows([K, CAPS(TX('stash.safe'))], rw0, f), f, UI_lh(f.font ? 7 : 9, f)];
 }

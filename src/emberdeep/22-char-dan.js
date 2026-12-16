@@ -409,26 +409,29 @@ class DanRig {
  * THE BROOD: six egg sacs on its hips. Every kill Dan makes ripens one (h.brood, 0..6); Hatch spends them as
  * broodlings, Brood Burst as a void blast. Kills by its broodlings do not ripen more (the brood feeds on its hunt).
  * ============================================================================= */
-const DAN_isMe = h => !!(h && h === ED.hero && h.character === 'dan');
+const DAN_isMe = h => !!(h && isHero(h) && h.character === 'dan');
 function DAN_ripen(h, n = 1) {
   const was = h.brood || 0; h.brood = Math.min(DAN_SACS, was + n); if (h.brood === was) return;
   sfx('bloop', { pitch: 1.3 + h.brood * .08, vol: .4 }); P.glints(h.x, h.y, 10, 4, DAN_COL.glow, 8);
   if (h.brood === DAN_SACS) { P.text(h.x, h.y, 40, CAPS(TX('dan.brood_ripe')), DAN_COL.glow); sfx('chime', { pitch: .8, vol: .3 }); }
 }
-BUS.on('kill', e => { const h = ED.hero; if (DAN_isMe(h) && e.src === h && !(e.hit && e.hit.brood)) DAN_ripen(h); });
+BUS.on('kill', e => { const h = heroOf(e.src); if (DAN_isMe(h) && e.src === h && !(e.hit && e.hit.brood)) DAN_ripen(h); });
 BUS.on('heroDie', ({ h }) => { if (h && h.character === 'dan') h.brood = 0; });
 // the brood on the HUD: six eggs over the skill bar's right end, lit as they ripen
 BUS.on('draw', ({ r }) => {
-  const h = ED.hero; if (!DAN_isMe(h) || UI.hideHud || ED.mode === 'gallery') return;
+  for (const h of HUD_heroes(r)) DAN_broodHud(h, r);
+});
+function DAN_broodHud(h, r) {
+  if (!DAN_isMe(h) || UI.hideHud || ED.mode === 'gallery') return;
   r.overlay(g => {
-    const f = HUD_in(g, r);
+    const f = HUD_in(g, r, h);
     try {
       const x = f.W - 92, y = f.H - 45;
       for (let i = 0; i < DAN_SACS; i++) { const lit = i < h.brood, cx = x + i * 7; px.ell(g, cx, y, 2.5, 3.2, lit ? DAN_COL.ripe : '#3a2c46'); px.dot(g, cx - 1, y - 1, lit ? DAN_COL.glow : '#5a4a66'); }
       const bf = UI_tf({ align: 'center' }); E.font.text(g, CAPS(TX('dan.hud.brood')), x + 17, y + (bf.font ? 6 : 5), DAN_COL.glow, bf);   // (the normal font on a TV)
     } finally { HUD_out(g); }
   });
-});
+}
 
 /* ---------- the broodlings: hatched from the sacs, they skitter to the nearest foe and bite, then burst ---------- */
 const DAN_BROOD = { speed: 118, life: 7, bite: .55, reach: 8 };
@@ -440,7 +443,7 @@ function DAN_broodling(h, ctx, x, y, a) {
 }
 function DAN_broodStep(b, dt) {
   const h = b.owner; b.t += dt; b.cool -= dt; b.ph += dt * 18;
-  if (!h || !h.alive || h !== ED.hero) b.life = Math.min(b.life, b.t);   // it dies with the one that hatched it
+  if (!h || !h.alive || !isHero(h)) b.life = Math.min(b.life, b.t);   // it dies with the one that hatched it (or once he is no hero of the world)
   if (b.t >= b.life) { DAN_broodPop(b); return false; }
   if (!b.tgt || !b.tgt.alive || (b.t * 3 | 0) !== b.tt) { b.tt = b.t * 3 | 0; b.tgt = nearestEnemy('hero', b.x, b.y, 150); }
   let want = [0, 0];
@@ -506,13 +509,13 @@ def('skills', 'dan_reap', {
   combo: null,
   cast(h, ctx) {
     const self = this; h.facing = h.aim;
-    const combo = comboResume(self, ctx.rune || '', () => new E.Combo(DAN_REAP.map(m => new E.Attack(m)), { window: .32 }));
+    const combo = comboResume(self, ctx.rune || '', () => new E.Combo(DAN_REAP.map(m => new E.Attack(m)), { window: .32 }), h);
     combo.press();
     const act = swingAction(h, combo, { name: 'dan_reap', range: spec => (DAN_HIT[spec.name] || DAN_HIT.dan_cut).range * (spec.name === 'dan_scissor' ? ctx.area : 1), half: spec => (DAN_HIT[spec.name] || DAN_HIT.dan_cut).half, push: 60,
       hit: (u, spec) => { const b = DAN_HIT[(spec || combo.current.spec).name] || DAN_HIT.dan_cut; return ctx.hit(b.dmg, { kb: b.kb, extra: { ang: angTo(h, u), status: ctx.rune === 'rend' ? 'bleed' : undefined, statusChance: ctx.rune === 'rend' ? 1 : undefined } }); },
       onHit: u => { const big = combo.current && combo.current.spec.name === 'dan_scissor'; DAN_cutFx(h, u, big); if (big && ctx.rune === 'gorge') h.hp = Math.min(h.maxHp, h.hp + h.maxHp * .02); },
       onStrike(a) { a.set.clear(); if (combo.current.spec.name === 'dan_scissor') { h.vx += Math.cos(h.facing) * 70; h.vy += Math.sin(h.facing) * 70; } } });
-    act.combo = combo; act.end = () => comboLeft(self);
+    act.combo = combo; act.end = () => comboLeft(self, h);
     return act;
   },
   again(h, act) { if (!act.combo) return false; if (act.combo.press()) { act.face = h.aim; h.facing = h.aim; act.gained = 0; return true; } return false; }

@@ -132,13 +132,13 @@ function SKS_ice(m) {
 
 /* ---------- afraid: the monster turns and runs, and a little skull shivers over its head ---------- */
 // (the core flee step points away from the hero but AI.move flips feared speed again, so the velocity is set here too)
-function SKS_fear(m, t) {
+function SKS_fear(m, t, src) {   // (src: the hero who frightened it, whom it runs from)
   if (!m || !m.alive || m.boss || !m.st || (m.arch && (m.arch.tags || []).includes('object'))) return;   // things (training dummies) know no fear
-  applyStatus(m, 'fear', 0, ED.hero); if (!m.st.fear) return;
+  applyStatus(m, 'fear', 0, src); if (!m.st.fear) return;
   m.st.fear.t = Math.max(m.st.fear.t, t); m.atk = null; m.tok = false; if (m.ai && m.ai.state === 'wind') { m.ai.state = 'idle'; m.ai.t = .3; }
   if (m.sksFear && ED.fx.includes(m.sksFear)) return;
   const f = m.sksFear = addFx({ kind: 'sksFear', t: 0, update(dt) {
-    f.t += dt; const h = ED.hero;
+    f.t += dt; const h = src;
     if (!m.alive || !m.st.fear || !h) { m.sksFear = null; return false; }
     if (!(m.st.freeze || m.st.stun || m.kbT > 0 || m.air || m.spawnT > 0)) {
       const a = Math.atan2(m.y - h.y, m.x - h.x) + Math.sin(f.t * 3 + m.x) * .35, sp = m.speed * 1.2 * statusSpeed(m);
@@ -718,7 +718,7 @@ function SKS_echoHit(e, spec, set) {
 }
 function SKS_echoStep(e, dt) {
   const h = e.owner; e.t += dt; e.cool -= dt; e.dash -= dt; e.poseT -= dt;
-  if (!h || !h.alive || h.dead || h !== ED.hero) e.life = Math.min(e.life, e.t + SKS_ECHO.fade);   // he fell (or left): it fades with him
+  if (!h || !h.alive || h.dead || !isHero(h)) e.life = Math.min(e.life, e.t + SKS_ECHO.fade);   // he fell (or left): it fades with him
   const left = e.life - e.t, fading = left < SKS_ECHO.fade;
   if (left <= 0) { SKS_echoGone(e); e.alive = false; return false; }
   e.alpha = Math.min(1, e.t / .45) * (fading ? Math.max(0, left / SKS_ECHO.fade) : 1);
@@ -775,7 +775,7 @@ function SKS_echoStep(e, dt) {
 function SKS_echoGone(e) {
   P.glints(e.x, e.y, 14, 12, '#bff8ff', 16); P.ring(e.x, e.y, 3, 24, '#8fe8ff', .45); sfx('sks_echofade');
   for (let i = 0; i < 16; i++) P.add({ kind: 'ember', x: e.x + (Math.random() - .5) * 8, y: e.y + (Math.random() - .5) * 6, z: 4 + Math.random() * 22, vx: (Math.random() - .5) * 30, vy: (Math.random() - .5) * 30, vz: 40 + Math.random() * 50, drag: 1.2, max: .9, color: '#8ff0ff' });
-  if (e.ctx.rune === 'requiem' && ED.hero) { FX.nova({ team: 'hero', src: e.owner, x: e.x, y: e.y, r0: 4, r1: 56 * e.ctx.area, dur: .3, el: 'phys', color: '#8fe8ff', hit: e.ctx.hit(1.5, { kb: 180, extra: { status: 'vuln', statusChance: 1 } }) }); shake(3); sfx('sks_frost', { pitch: .7 }); }
+  if (e.ctx.rune === 'requiem' && ED.heroes.length) { FX.nova({ team: 'hero', src: e.owner, x: e.x, y: e.y, r0: 4, r1: 56 * e.ctx.area, dur: .3, el: 'phys', color: '#8fe8ff', hit: e.ctx.hit(1.5, { kb: 180, extra: { status: 'vuln', statusChance: 1 } }) }); shake(3); sfx('sks_frost', { pitch: .7 }); }
 }
 function SKS_echoDraw(e, r) {
   const A = e.alpha; if (A <= .02 || !r.visible(e.x, e.y, e.z)) return;
@@ -857,7 +857,7 @@ def('skills', 'warcry', {
           sfx('sks_warcry'); shake(4); game.freeze(.04); game.flash(col, .1, .25);
           P.ring(h.x, h.y, 4, R, col, .45); SKS_later(.08, () => P.ring(h.x, h.y, 4, R * .7, '#fff0c0', .35));
           for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; P.add({ kind: 'dust', x: h.x + Math.cos(a) * 5, y: h.y + Math.sin(a) * 5, z: 1, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, vz: 10, drag: 4, max: .5, size: 2.2, color: '#c8b8a0' }); }
-          eachEnemy('hero', h.x, h.y, R, u => SKS_fear(u, thunder ? 1 : 2.4 + .15 * ctx.rank));
+          eachEnemy('hero', h.x, h.y, R, u => SKS_fear(u, thunder ? 1 : 2.4 + .15 * ctx.rank, h));
           if (thunder) {
             FX.nova({ team: 'hero', src: h, x: h.x, y: h.y, r0: 6, r1: R * .85, dur: .3, el: 'storm', hit: ctx.hit(1.1, { el: 'storm', kb: 220, extra: { status: 'shock', statusChance: 1 } }) });
             const near = []; eachEnemy('hero', h.x, h.y, R, u => near.push(u)); near.sort((a, b) => dist2(a, h) - dist2(b, h));
@@ -960,7 +960,8 @@ def('skills', 'blink', {
 });
 // a safety net: whatever ends the step (death, a level change), he is never left invisible
 BUS.on('step', () => {
-  const h = ED.hero; if (!h) return;
-  if (h.sksFaded && !(h.act && h.act.sksBlink)) { h.fade = undefined; h.sksFaded = false; }
-  if (!h.dead) for (const b of h.buffs) if (b.sksMake && !ED.fx.includes(b.sksFx)) b.sksFx = b.sksMake();   // a new level cleared the effects, not the buffs: the blades and the aura come back
+  for (const h of ED.heroes) {
+    if (h.sksFaded && !(h.act && h.act.sksBlink)) { h.fade = undefined; h.sksFaded = false; }
+    if (!h.dead) for (const b of h.buffs) if (b.sksMake && !ED.fx.includes(b.sksFx)) b.sksFx = b.sksMake();   // a new level cleared the effects, not the buffs: the blades and the aura come back
+  }
 });

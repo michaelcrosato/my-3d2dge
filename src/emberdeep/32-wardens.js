@@ -43,15 +43,17 @@ def('archetypes', 'warden', { name: TX('monster.warden.name'), tags: ['undead', 
   },
   onDie(m) {   // it never rang: its tithe
     const W = m.ai.wd; if (m.noLoot || (W && W.rung)) return;
-    const d = m.level || ED.depth || 1, h = ED.hero;
-    dropLoot('item', m.x, m.y, { item: makeItem({ ilvl: d + 1, rarity: Math.max(1, rollRarity(d, rnd, ((h && h.stats.magicFind) || 0) + TUNE.rarityBoost, .25)) }) });
-    for (let i = 0; i < 2; i++) dropLoot('gold', m.x, m.y, { n: Math.max(1, Math.round((5 + rnd() * 8) * TUNE.goldDrop * SCALE.gold(d))) });
+    const d = m.level || ED.depth || 1;
+    for (const h of lootHeroes()) {   // (a roll for each hero)
+      dropLoot('item', m.x, m.y, { item: makeItem({ ilvl: d + 1, rarity: Math.max(1, rollRarity(d, rnd, ((h && h.stats.magicFind) || 0) + TUNE.rarityBoost, .25)) }) });
+      for (let i = 0; i < 2; i++) dropLoot('gold', m.x, m.y, { n: Math.max(1, Math.round((5 + rnd() * 8) * TUNE.goldDrop * SCALE.gold(d))) });
+    }
     notify(CAPS(TX('warden.tithe')), '#ffd36a', 2);
   } });
 
 /* ---------- its mind ---------- */
 def('ai', 'warden', { update(m, dt) {
-  const W = WDN_state(m), h = ED.hero, L0 = ED.L;
+  const W = WDN_state(m), h = AI.target(m), L0 = ED.L;
   m.rigState = null;
   if (W.rung) { REG.ai.melee.update(m, dt); return; }   // the alarm is out: it fights with its staff
   if (m.ai.aware && W.mind.level < W.mind.alert) { W.mind.level = W.mind.alert; if (h) W.mind.last = { x: h.x, y: h.y, z: h.z }; }   // told outright (the bestiary's walk-on, a dev spawn)
@@ -102,7 +104,7 @@ function WDN_ring(m, W, dt) {
 function WDN_alarm(m, W) {
   W.rung = true; W.rungAt = game.time; W.ring = 0; m.ai.aware = true; m.alarmed = true; m.rigState = null;
   const n = makeNoise({ x: m.x, y: m.y, z: 30, loud: TUNE.wardenAlarm }, m);
-  sfx('wdnAlarm', { vol: .9 }); shake(3); game.input.rumble(.5, .3);
+  sfx('wdnAlarm', { vol: .9 }); shake(3); for (const K of playerKeys()) K.rumble(.5, .3);   // (every player feels it)
   P.ring(m.x, m.y, 4, 90, '#ff7a3a', .6); P.ring(m.x, m.y, 4, 170, '#ff9a4a', .9);
   notify(CAPS(n ? TXS('warden.rang', ['warden.heard', { count: n }]) : TX('warden.rang')), '#ff9a4a', 3);
   BUS.emit('alarm', { m, n });

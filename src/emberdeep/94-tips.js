@@ -25,8 +25,8 @@ BUS.on('levelStart', e => {
   if (e.L.depth === 1) game.after(14, () => tip('exit', CAPS(TXS('tip.exit.waystone', 'tip.exit.portal'))));
   if (e.L.depth === 2 && OPT.labels > 0) game.after(20, () => tip('filter', CAPS(TXS('tip.filter.hidden', 'tip.filter.hold', 'tip.filter.touch', 'tip.filter.settings')), '#d8d0c0'));
 });
-BUS.on('hurt', e => { const h = ED.hero; if (h && h.alive && !h.dead && h.hp > 0 && h.hp < h.maxHp * .45 && h.potions > 0) tip('potion', () => CAPS(TXS('tip.potion.drink', 'tip.potion.refill')), '#ff9aa8'); });   // (made when it shows: every hit is heard)
-BUS.on('heroLevel', () => tip('points', CAPS(TXS('tip.points.spend', 'tip.points.pad', 'tip.points.touch')), '#ffe070', 6));
+BUS.on('hurt', e => { const h = ED.hero; if (heroSeat(e.tgt)) return; if (h && h.alive && !h.dead && h.hp > 0 && h.hp < h.maxHp * .45 && h.potions > 0) tip('potion', () => CAPS(TXS('tip.potion.drink', 'tip.potion.refill')), '#ff9aa8'); });   // (made when it shows: every hit is heard)
+BUS.on('heroLevel', e => { if (!heroSeat(e && e.h)) tip('points', CAPS(TXS('tip.points.spend', 'tip.points.pad', 'tip.points.touch')), '#ffe070', 6); });   // (tips are player 1's: a seat's level, dodge or blow teaches him nothing)
 // the loot tips (the bag, a first legendary) live with the loot, in 41-loot.js
 BUS.on('spawn', e => { if (e.m.elite === 2 && ED.mode === 'level') game.after(1, () => tip('elite', CAPS(TX('tip.elite')), '#ffd36a')); });
-BUS.on('perfectDodge', () => tip('perfect', CAPS(TX('tip.perfect')), '#8fe3ff'));
+BUS.on('perfectDodge', e => { if (!heroSeat(e && e.h)) tip('perfect', CAPS(TX('tip.perfect')), '#8fe3ff'); });

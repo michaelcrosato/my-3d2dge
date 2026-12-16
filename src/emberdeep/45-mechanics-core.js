@@ -25,7 +25,7 @@ function drawThings(L0, r) { for (const t of L0.things) if (t.draw && !t.hidden)
 function blast(x, y, rad, amount, o = {}) {
   const src = o.src || null, el = o.el || 'fire';
   hitCircle('hero', x, y, rad, u => ({ src, amount, el, kb: o.kb || 200, up: o.up === undefined ? 110 : o.up, ang: Math.atan2(u.y - y, u.x - x), statusChance: .6, tags: ['aoe', 'blast'] }));
-  const h = ED.hero; if (h && h.alive && Math.hypot(h.x - x, h.y - y) < rad + h.r && o.hurtHero !== false) dealDamage(h, { src: null, amount: amount * (o.heroShare || .12) + 4 * (ED.depth || 1), el, kb: 180, ang: angTo({ x, y }, h) });
+  for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - x, h.y - y) < rad + h.r && o.hurtHero !== false) dealDamage(h, { src: null, amount: amount * (o.heroShare || .12) + 4 * (ED.depth || 1), el, kb: 180, ang: angTo({ x, y }, h) });
   if (el === 'fire') P.explosion(x, y, 6, rad / 30, { flash: rad > 40 }); else { elBurst(x, y, 6, el, 20); sfx('explode'); }
   P.ring(x, y, 4, rad + 6, EL(el).light, .4); FX.scorch(x, y, rad * .6);
 }

@@ -63,8 +63,8 @@ def('itemBases', 'agesband', { slot: 'ring', name: TX('item.base.agesband.name')
 /* ---------- helpers every power uses ---------- */
 /** a hit that came from a proc, a chain, thorns, a dot or a composed power: procs never trigger procs (no feedback loops) */
 const LOT_isProc = isProcHit;
-/** listen to a BUS event only while the hero wears power id: fn(e, h) */
-const LOT_on = (id, ev, fn) => BUS.on(ev, e => { const h = ED.hero; if (h && h.alive && hasPower(h, id)) fn(e, h); });
+/** listen to a BUS event only while the hero wears power id: fn(e, h), for each hero the event is about (eventHeroes) */
+const LOT_on = (id, ev, fn) => BUS.on(ev, e => { for (const h of eventHeroes(ev, e)) if (h && h.alive && hasPower(h, id)) fn(e, h); });
 /** a per-hero cooldown: true (and restarts it) when key is ready */
 const LOT_ready = (h, k, cd) => { const c = h._lotCd || (h._lotCd = {}); if (c[k] > game.time) return false; c[k] = game.time + cd; return true; };
 /** a hero hit marked as a proc */
@@ -96,16 +96,18 @@ const LOT_strike = (id, fn) => LOT_STRIKE.push({ id, fn });
 /** per-step and per-draw hooks for a power (fn(h, dt) / fn(h, r)) */
 const LOT_tick = (id, fn) => LOT_TICK.push({ id, fn }), LOT_drawFx = (id, fn) => LOT_DRAW.push({ id, fn });
 const LOT_isMelee = act => { const S = act && act.skill && REG.skills[act.skill]; return !!(S && S.tags && S.tags.includes('melee')); };
-BUS.on('step', e => {
-  const h = ED.hero; if (!h || !h.rig) return;
+BUS.on('step', e => { for (const h of ED.heroes) LOT_step(h, e); });
+function LOT_step(h, e) {
+  if (!h.rig) return;
   for (const s of LOT_TICK) if (hasPower(h, s.id)) s.fn(h, e.dt);
   // uniques recolor the swing ribbon (look.smear) and some burn at the feet
   const w = h.gear.weapon; if (w && w.look && w.look.smear && !h._mkaWard) h.smear = w.look.smear;   // (a ward's empowered trail wins while he stands in it)
   const bt = h.gear.boots; if (bt && bt.unique === 'ashwalker' && Math.hypot(h.vx, h.vy) > 25 && Math.random() < e.dt * 26) { const f = LOT_joint(h, Math.random() < .5 ? 'footL' : 'footR'); P.add({ kind: Math.random() < .4 ? 'fire' : 'ember', x: f[0], y: f[1], z: f[2] + 1, vz: 16, g: -8, drag: 3, max: .4, size: 1.6, color: '#ff8a3a' }); }
-});
+}
 BUS.on('strike', e => { for (const s of LOT_STRIKE) if (hasPower(e.h, s.id)) s.fn(e.h, e.act, e.spec || {}); });
-BUS.on('draw', e => {
-  const h = ED.hero, r = e.r; if (!h || !h.rig || !h.alive || h.dead) return;
+BUS.on('draw', e => { for (const h of ED.heroes) LOT_drawHero(h, e.r); });
+function LOT_drawHero(h, r) {
+  if (!h.rig || !h.alive || h.dead) return;
   for (const s of LOT_DRAW) if (hasPower(h, s.id)) s.fn(h, r);
   const w = h.gear.weapon, c = w && w.look && w.look.glow;
   if (c) {   // a unique weapon shines: a thin light along the edge, a soft halo at the point, a star that twinkles now and then
@@ -120,7 +122,7 @@ BUS.on('draw', e => {
     L.add(tip[0], tip[1], tip[2], staff ? 40 : 26, .35 + .2 * pul, { color: c });
     if (Math.random() < .05) P.glints(tip[0], tip[1], tip[2], 1, c, 3);
   }
-});
+}
 
 /* ---------- small effect pictures the powers share ---------- */
 /** a ring of spikes that burst out of the floor and sink back (thorns, fissures) */
@@ -254,6 +256,7 @@ def('powers', 'resonant', { name: TX('item.power.resonant.name'), slots: ['helm'
   install() {
     LOT_tick('resonant', (h, dt) => {
       for (const a of ED.allies) {
+        if (a.owner !== h) continue;   // (his own summons: another hero's are stretched and burn by his own power, or not at all)
         if (!a._lotRes) { a._lotRes = true; for (const k of ['life', 'dur', 'ttl', 'lifetime', 'max']) if (typeof a[k] === 'number' && a[k] > 0 && a[k] < 120) a[k] *= 1.6; }
         if (!a.alive && a.alive !== undefined) continue;
         a._lotBurn = (a._lotBurn || 0) - dt;
@@ -261,7 +264,7 @@ def('powers', 'resonant', { name: TX('item.power.resonant.name'), slots: ['helm'
         if (Math.random() < dt * 22 && a.x !== undefined) P.add({ kind: Math.random() < .3 ? 'fire' : 'ember', x: a.x + (Math.random() - .5) * 12, y: a.y + (Math.random() - .5) * 12, z: 2 + Math.random() * 14, vz: 22, g: -6, drag: 2, max: .6, size: 1.6, color: '#ff9a4a' });
       }
     });
-    LOT_drawFx('resonant', (h, r) => { for (const a of ED.allies) if (a.x !== undefined && a.alive !== false) { const p = .5 + .5 * Math.sin(game.time * 6 + a.x); r.decal(() => { r.groundDisc(a.x, a.y, 15, '#ff5a1a', .22); r.groundRing(a.x, a.y, 15, '#ffb050', .75 + .2 * p); r.groundRing(a.x, a.y, 11 + p * 2, '#ffe070', .5); }, { emissive: .8 }); L.add(a.x, a.y, 10, 44, .6, { color: '#ff9a4a' }); } });
+    LOT_drawFx('resonant', (h, r) => { for (const a of ED.allies) if (a.owner === h && a.x !== undefined && a.alive !== false) { const p = .5 + .5 * Math.sin(game.time * 6 + a.x); r.decal(() => { r.groundDisc(a.x, a.y, 15, '#ff5a1a', .22); r.groundRing(a.x, a.y, 15, '#ffb050', .75 + .2 * p); r.groundRing(a.x, a.y, 11 + p * 2, '#ffe070', .5); }, { emissive: .8 }); L.add(a.x, a.y, 10, 44, .6, { color: '#ff9a4a' }); } });
   } });
 def('powers', 'flicker', { name: TX('item.power.flicker.name'), slots: ['boots', 'cloak'], desc: TX('item.power.flicker.desc'),
   install() { LOT_on('flicker', 'kill', (e, h) => {
@@ -296,26 +299,28 @@ def('powers', 'rallying', { name: TX('item.power.rallying.name'), slots: ['helm'
   }); } });
 def('powers', 'ninepins', { name: TX('item.power.ninepins.name'), slots: ['gloves', 'boots', 'legs'], desc: TX('item.power.ninepins.desc'),
   install() {
-    const flying = new Set();
-    LOT_on('ninepins', 'hit', (e, h) => { const m = e.tgt; if (e.src !== h || m.team !== 'foe' || m.boss || (e.hit.kb || 0) < 110 || LOT_isProc(e.hit)) return; m._lotPin = { t: .5, set: new Set([m]), amt: LOT_hit(h, .7).amount }; flying.add(m); });
+    const pins = new WeakMap(), flyingOf = h => pins.get(h) || pins.set(h, new Set()).get(h);   // (each wearer's own pins: m._lotPin.h is whose)
+    LOT_on('ninepins', 'hit', (e, h) => { const m = e.tgt; if (e.src !== h || m.team !== 'foe' || m.boss || (e.hit.kb || 0) < 110 || LOT_isProc(e.hit)) return; m._lotPin = { h, t: .5, set: new Set([m]), amt: LOT_hit(h, .7).amount }; flyingOf(h).add(m); });
     LOT_tick('ninepins', (h, dt) => {
+      const flying = flyingOf(h);
       for (const m of flying) {
-        const p = m._lotPin; if (!p || !m.alive || (p.t -= dt) <= 0) { m._lotPin = null; flying.delete(m); continue; }
+        const p = m._lotPin; if (p && p.h !== h) { flying.delete(m); continue; }   // (another wearer bowled it since: it is his)
+        if (!p || !m.alive || (p.t -= dt) <= 0) { m._lotPin = null; flying.delete(m); continue; }
         const sp = Math.hypot(m.vx, m.vy); if (sp < 45) continue;
         eachEnemy('hero', m.x, m.y, m.r + 3, o => {
           if (p.set.has(o)) return; p.set.add(o); const a = Math.atan2(m.vy, m.vx);
           dealDamage(o, { src: h, amount: p.amt, el: 'phys', kb: Math.min(220, sp * .9), ang: a, tags: ['proc'], proc: true });
           P.impact((m.x + o.x) / 2, (m.y + o.y) / 2, 12, 7, '#ffe070'); P.dust(o.x, o.y, 0, 4); shake(1.5); sfx('punch', { vol: .45 });
-          if (o._lotPin === undefined || !o._lotPin) { o._lotPin = { t: .35, set: new Set(p.set), amt: p.amt * .7 }; flying.add(o); }
+          if (o._lotPin === undefined || !o._lotPin) { o._lotPin = { h, t: .35, set: new Set(p.set), amt: p.amt * .7 }; flying.add(o); }
         });
       }
     });
   } });
 def('powers', 'skyfall', { name: TX('item.power.skyfall.name'), slots: ['weapon', 'gloves', 'helm', 'legs'], desc: TX('item.power.skyfall.desc'),
   install() {
-    const up = new Set();
-    LOT_on('skyfall', 'hit', (e, h) => { const m = e.tgt; if (e.src !== h || m.team !== 'foe' || !m.alive) return; if (m.air || m.z > 3) { if (!LOT_isProc(e.hit)) { m.hp -= e.dmg * .5; P.impact(m.x, m.y, m.z + 12, 5, '#bff6ff'); } up.add(m); } });
-    LOT_tick('skyfall', h => { for (const m of up) { if (!m.alive) { up.delete(m); continue; } if (!m.air && m.z <= 0) { up.delete(m); FX.nova({ team: 'hero', src: h, x: m.x, y: m.y, r0: 4, r1: 30, dur: .22, el: 'phys', tags: ['aoe', 'proc'], hit: LOT_hit(h, .8, { kb: 130 }) }); LOT_spikes(m.x, m.y, 16, '#a89878', 8); P.dust(m.x, m.y, 0, 10, { speed: 70 }); shake(2.5); sfx('thud', { vol: .6 }); } } });
+    const ups = new WeakMap(), upOf = h => ups.get(h) || ups.set(h, new Set()).get(h);   // (each wearer's own: the ones he struck aloft land for him)
+    LOT_on('skyfall', 'hit', (e, h) => { const m = e.tgt; if (e.src !== h || m.team !== 'foe' || !m.alive) return; if (m.air || m.z > 3) { if (!LOT_isProc(e.hit)) { m.hp -= e.dmg * .5; P.impact(m.x, m.y, m.z + 12, 5, '#bff6ff'); } upOf(h).add(m); } });
+    LOT_tick('skyfall', h => { const up = upOf(h); for (const m of up) { if (!m.alive) { up.delete(m); continue; } if (!m.air && m.z <= 0) { up.delete(m); FX.nova({ team: 'hero', src: h, x: m.x, y: m.y, r0: 4, r1: 30, dur: .22, el: 'phys', tags: ['aoe', 'proc'], hit: LOT_hit(h, .8, { kb: 130 }) }); LOT_spikes(m.x, m.y, 16, '#a89878', 8); P.dust(m.x, m.y, 0, 10, { speed: 70 }); shake(2.5); sfx('thud', { vol: .6 }); } } });
   } });
 
 /* ---- general powers ---- */
@@ -406,9 +411,10 @@ def('powers', 'executioner', { name: TX('item.power.executioner.name'), slots: [
   }); } });
 def('powers', 'emberwheel', { name: TX('item.power.emberwheel.name'), slots: ['cloak', 'amulet', 'chest'], desc: TX('item.power.emberwheel.desc'),
   install() {
-    const next = new WeakMap(), R0 = 22, spot = (h, i) => { const a = (h._lotWheel || 0) + i * TAU / 3; return [h.x + Math.cos(a) * R0, h.y + Math.sin(a) * R0, h.z + 11 + Math.sin(game.time * 3 + i * 2) * 1.5, a]; };
+    const gates = new WeakMap(), R0 = 22, spot = (h, i) => { const a = (h._lotWheel || 0) + i * TAU / 3; return [h.x + Math.cos(a) * R0, h.y + Math.sin(a) * R0, h.z + 11 + Math.sin(game.time * 3 + i * 2) * 1.5, a]; };
     LOT_tick('emberwheel', (h, dt) => {
       h._lotWheel = ((h._lotWheel || 0) + dt * 4.4) % TAU;
+      const next = gates.get(h) || gates.set(h, new WeakMap()).get(h);   // (each wheel its own: a monster one wheel struck is not spared another's)
       for (let i = 0; i < 3; i++) {
         const [bx, by, bz] = spot(h, i);
         eachEnemy('hero', bx, by, 7, m => { if ((next.get(m) || 0) > game.time) return; next.set(m, game.time + .35); dealDamage(m, LOT_hit(h, .3, { el: 'fire', tags: ['melee', 'aoe'], kb: 40, extra: { ang: angTo(h, m), statusChance: .25 } })); P.sparks(bx, by, bz, 3, null, { color: '#ffb347', hot: '#fff3c4' }); });
@@ -641,7 +647,7 @@ def('uniques', 'spire', { name: TX('item.unique.spire.name'), base: 'greaves', p
  * ============================================================================= */
 if (!ED.thornsBy) ED.thornsBy = 'loot';
 BUS.on('hurt', e => {
-  const h = ED.hero, m = e.hit && e.hit.src; if (ED.thornsBy !== 'loot' || !h || e.tgt !== h || !m || m.team !== 'foe' || !m.alive) return;
+  const h = heroOf(e.tgt), m = e.hit && e.hit.src; if (ED.thornsBy !== 'loot' || !h || e.tgt !== h || !m || m.team !== 'foe' || !m.alive) return;
   const th = h.stats.thorns || 0; if (th <= 0 || Math.hypot(m.x - h.x, m.y - h.y) > 48) return;
   dealDamage(m, { src: h, amount: th, el: 'phys', kb: 50, ang: angTo(h, m), tags: ['thorns', 'proc'], proc: true, var: 0 });
   P.sparks(m.x, m.y, 12, 4, angTo(h, m), { color: '#c8b890', hot: '#fff8e0' });
@@ -949,7 +955,7 @@ function LOT_drawTip(g, it, ax, ay, o = {}, WT0) {
   // (every step grows where the letters are taller, UI_lh; a row the tooltip wrapped runs from the box's right edge in a
   // right-to-left language, row())
   const up = UI_tall(), tv = UI_tv() || up, ft = tv ? {} : { font: 'tiny' }, sm = UI_lh(tv ? 9 : 7, ft), fs = UI_lh(tv ? 9 : 8, ft), hs = UI_lh(tv ? 10 : 7, ft), h0 = tv ? 6 : 7, hd2 = tv ? 2 : 0;
-  const h = ED.hero, SW = game.W, SH = o.floor > 0 ? Math.min(game.H, o.floor) : game.H, WT = WT0 || (tv ? Math.min(250, up ? SW - 8 : Math.floor((SW - 8) / 2)) : Math.min(176, SW - 8)), rc = RARITY[it.rarity], base = REG.itemBases[it.base];
+  const h = UI_hero(), SW = game.W, SH = o.floor > 0 ? Math.min(game.H, o.floor) : game.H, WT = WT0 || (tv ? Math.min(250, up ? SW - 8 : Math.floor((SW - 8) / 2)) : Math.min(176, SW - 8)), rc = RARITY[it.rarity], base = REG.itemBases[it.base];
   const lh = UI_lh(9), body = [], wrapW = WT - 12, adv = LOT_adv(), G = gradeInfo(it.grade), row = (t, x, y, w, c, f) => { const [rx, ro] = UI_rtl(x, w, f); E.font.text(g, t, rx, y, c, ro); };
   const push = (t, c, x = 0, pip = null, q = {}) => { for (const l of E.font.wrap(q.tiny ? CAPS(t) : t, wrapW - x, q.tiny ? ft : undefined)) { body.push({ t: l, c, x, pip, star: q.star, tiny: q.tiny }); pip = null; } };
   if (it.dmg) push(dmgText(it), it.el && it.el !== 'phys' ? EL(it.el).light : '#ffffff');
@@ -1064,19 +1070,19 @@ function LOT_tipRoll(key, over) {
  * UI.hotItem is the hovered drop (drawDrops sets it while drawing its labels).
  * ============================================================================= */
 const LOT_PICK_R = 44;
-function LOT_pickup(d) {
-  const h = ED.hero; if (!h || !h.alive || !ED.drops.includes(d) || d.kind !== 'item') return;
+function LOT_pickup(d, h = ED.hero) {   // (h: who takes it: a label's click is player 1's, a prompt its hero's)
+  if (!h || !h.alive || !ED.drops.includes(d) || d.kind !== 'item') return;
   if (Math.hypot(h.x - d.x, h.y - d.y) > LOT_PICK_R) { notify(CAPS(TX('pickup.too_far')), '#9a90b0', 1); sfx('cancel', { vol: .3 }); return; }
   if (h.bag.length >= BAG_MAX) { notify(CAPS(TX('pickup.bag_full')), '#ff8a7a', 1.5); sfx('cancel', { vol: .4 }); return; }
   ED.drops.splice(ED.drops.indexOf(d), 1); h.bag.push(d.item); d.item._new = true;
-  padSfx('pickup', { vol: .6 }); BUS.emit('pickup', { item: d.item }); if (d.item.rarity >= 1) notify(d.item.name, RARITY[d.item.rarity].color, 2.2);
+  padSfx('pickup', { vol: .6 }); BUS.emit('pickup', { item: d.item, h }); if (d.item.rarity >= 1) notify(d.item.name, RARITY[d.item.rarity].color, 2.2);
   const it = d.item, sx = d.x, sy = d.y, sz = d.z;   // it flies into his hands
   FX.visual(.28, (r, u) => { const k = E.ease.inQuad(u), x = lerp(sx, h.x, k), y = lerp(sy, h.y, k), z = lerp(sz, h.z + 14, k) + Math.sin(u * Math.PI) * 16; r.queue(x, y, z, g => { const [X, Y] = r.w(x, y, z); drawItemIconEx(g, it, X - 8, Y - 8, 1, { anim: false }); }, { bias: .5 }); });
   P.glints(sx, sy, 6, 4, RARITY[it.rarity].color, 8);
 }
 BUS.on('pickup', e => {
   const it = e.item; if (!it) return; it._new = true;
-  if (typeof tip === 'function') {   // one-time hints (94-tips.js) the first time loot matters
+  if (typeof tip === 'function' && !heroSeat(e.h)) {   // (tips are player 1's: a seat's find teaches him nothing)   // one-time hints (94-tips.js) the first time loot matters
     if (it.rarity >= 3) tip('lot:legend', CAPS(TX(it.rarity === 4 ? 'tip.lot_legend.unique' : 'tip.lot_legend.legendary')), RARITY[it.rarity].color, 6);
     else if (it.rarity >= 1) tip('lot:bag', CAPS(TXS('tip.lot_bag.holds', 'tip.lot_bag.compare.mouse', 'tip.lot_bag.click.mouse', 'tip.lot_bag.walk.pad', 'tip.lot_bag.walk.touch')), '#bff6ff', 5);
   }

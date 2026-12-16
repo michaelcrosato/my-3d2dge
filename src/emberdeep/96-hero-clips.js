@@ -114,7 +114,7 @@ function HCL_cancel(h) {
 /** in town with a panel or a talk open (townLife poses him then, not updateHero): nod and listen, fold the arms, open the chest, work the stone */
 { const base = townLife;
   townLife = function (dt) {
-    const h = ED.hero;
+    const h = UI_hero();   // (whoever talks or has the panel open)
     if (HCL_fit(h) && !h.dead) {
       const L0 = ED.L, chest = UI.isOpen('stash') && (L0.things || []).find(t => t.kind === 'stash'), stone = UI.isOpen('waystone') && L0.waystone, at = chest || stone;
       if (at) h.facing = E.approachAng(h.facing, angTo(h, at), dt * 8);
@@ -138,14 +138,14 @@ function HCL_cancel(h) {
 // the YOU DIED panel stops the world: it waits until he is down, so it never freezes him mid-fall
 { const base = deathPanelDue; deathPanelDue = h => base(h) && !(h.HCL && HCL_DEATHS.has(h.HCL.id) && h.HCL.t < HCL_MOVES[h.HCL.id].landed); }
 BUS.on('heroDie', e => { if (e && e.h && HCL_fit(e.h)) e.h.HCL_cause = e.hit || null; });   // how he died picks the fall
-BUS.on('bossDown', () => { const h = ED.hero; if (HCL_fit(h) && h.alive && !h.dead) HCL_wishFor(h, 'victory', 2); });
-BUS.on('heroLevel', () => { const h = ED.hero; if (HCL_fit(h) && h.alive && !h.dead && ED.mode !== 'gallery') HCL_wishFor(h, 'levelUp', 1); });
-BUS.on('pickup', () => {
-  const h = ED.hero; if (!HCL_fit(h) || !h.alive || h.dead || h.act || h.dodgeT > 0 || (h.HCL && !h.HCL.out && !h.HCL.walk)) return;
+BUS.on('bossDown', () => { for (const h of ED.heroes) if (HCL_fit(h) && h.alive && !h.dead) HCL_wishFor(h, 'victory', 2); });   // (every hero on his feet)
+BUS.on('heroLevel', e => { const h = e.h; if (HCL_fit(h) && h.alive && !h.dead && ED.mode !== 'gallery') HCL_wishFor(h, 'levelUp', 1); });
+BUS.on('pickup', e => {
+  const h = e.h; if (!HCL_fit(h) || !h.alive || h.dead || h.act || h.dodgeT > 0 || (h.HCL && !h.HCL.out && !h.HCL.walk)) return;
   HCL_play(h, 'pickup');
 });
 BUS.on('hurt', e => {
-  const h = ED.hero, hit = (e && e.hit) || {}; if (!e || e.tgt !== h || !HCL_fit(h) || !h.alive || h.dead) return;
+  const h = heroOf(e && e.tgt), hit = (e && e.hit) || {}; if (!e || e.tgt !== h || !HCL_fit(h) || !h.alive || h.dead) return;
   if ((hit.kb || 0) >= 200 || hit.knockdown || h.act || h.dodgeT > 0 || !(e.dmg > h.maxHp * .12)) return;   // knocked down: the rig's own fall
   if (h.HCL && !h.HCL.out && !h.HCL.walk) return;
   HCL_play(h, (h.HCL_hits = (h.HCL_hits || 0) + 1) % 2 ? 'hitChest' : 'hitHead');

@@ -306,11 +306,11 @@ function BST_ichor(m, col = '#9ad84a', n = 10) {
 }
 /* the pounce: a crawler in the air bites what it lands on (checked every step; the core flies the jump) */
 BUS.on('step', () => {
-  const h = ED.hero; if (!h) return;
+  if (!ED.heroes.length) return;
   for (const m of ED.foes) {
     if (!m.bstPounce || !m.alive) continue;
     if (m.z <= 0 && !m.air) { m.bstPounce = false; continue; }
-    if (!m.bstHit && h.alive && m.z < 16 && Math.hypot(h.x - m.x, h.y - m.y) < m.r + h.r + 3) {
+    for (const h of ED.heroes) if (!m.bstHit && h.alive && m.z < 16 && Math.hypot(h.x - m.x, h.y - m.y) < m.r + h.r + 3) {   // (the first hero it lands on)
       m.bstHit = true; const ang = Math.atan2(h.y - m.y, h.x - m.x);
       if (dealDamage(h, { src: m, amount: m.dmg * (m.arch.pounceDmg || 1.4), el: m.el, kb: 120, ang })) { onFoeHit(m, h); P.impact(lerp(m.x, h.x, .5), lerp(m.y, h.y, .5), 10, 7, '#ffb08a'); sfx('bst_bite', { vol: .7 }); m.vx *= -.35; m.vy *= -.35; }
     }
@@ -319,7 +319,7 @@ BUS.on('step', () => {
 
 /* ---- crawler AI: flank the hero in dashes, take a turn, crouch (a red lane on the floor), pounce; bite up close ---- */
 function BST_crawlerAI(m, dt) {
-  const h = ED.hero, a = m.ai, p = m.bp || (m.bp = {}); BST_webWalk(m);
+  const h = AI.target(m), a = m.ai, p = m.bp || (m.bp = {}); BST_webWalk(m);
   a.t = (a.t || 0) - dt; m.cool -= dt;
   if (!a.state) { a.state = 'roam'; a.side = Math.random() < .5 ? 1 : -1; a.burst = Math.random() * .4; }
   p.crouch = 0; p.fang = 0; p.lunge = 0; p.rear = 0;
@@ -468,7 +468,7 @@ function BST_fireStep(dt) {
       else if (f.kind === 'wave') { const d = Math.min(f.len, f.t * f.speed); BST_ignite(f.x + Math.cos(f.ang) * d, f.y + Math.sin(f.ang) * d, f.src); }
       else if (f.kind === 'beam' && f.t > (f.warm || 0)) for (let s = 0; s < (f.reach || f.len); s += 8) BST_ignite(f.x + Math.cos(f.ang) * s, f.y + Math.sin(f.ang) * s, f.src);
     }
-    const h = ED.hero; if (h && h.st.burn) BST_ignite(h.x, h.y, h);
+    for (const h of ED.heroes) if (h.st.burn) BST_ignite(h.x, h.y, h);
     for (const m of ED.foes) if (m.st.burn && m.alive) BST_ignite(m.x, m.y, m.st.burn.src);
   }
   const C = BST_FIRE.cells; if (BST_FIRE.L !== L0) { C.length = 0; BST_FIRE.set.clear(); BST_FIRE.L = L0; return; }
@@ -505,8 +505,8 @@ function BST_egg(x, y, o = {}) {
       for (let i = 0; i < this.n; i++) { const a = Math.random() * TAU, b = spawnMonster('broodling', this.x + Math.cos(a) * 3, this.y + Math.sin(a) * 3, { instant: true }); if (b) { b.ai.aware = true; b.vx = Math.cos(a) * 60; b.vy = Math.sin(a) * 60; b.cool = .6 + Math.random() * .5; b.noLoot = Math.random() < .7; } } },
     update(dt) {
       if (this.z > 0 || this.vz > 0) { this.vz -= 400 * TUNE.gravity * dt; this.z += this.vz * dt; this.x += this.vx * dt; this.y += this.vy * dt; if (this.z <= 0) { this.z = 0; this.vz = 0; this.vx = this.vy = 0; P.dust(this.x, this.y, 0, 5, { color: '#c8c0a0' }); sfx('bst_egg', { vol: .35, pitch: .7 }); if (ED.L && ED.L.map && ED.L.map.solidAt(this.x, this.y)) this.pop(false); } return; }
-      this.t += dt; const h = ED.hero;
-      if (this.cue < 0 && (this.hatchT !== null ? this.t >= this.hatchT : h && h.alive && Math.hypot(h.x - this.x, h.y - this.y) < 44)) this.cue = 0;
+      this.t += dt;
+      if (this.cue < 0 && (this.hatchT !== null ? this.t >= this.hatchT : !!nearHero(this.x, this.y, 44))) this.cue = 0;
       if (this.cue >= 0 && (this.cue += dt) > .9) this.hatch();
     },
     draw(r) {
@@ -536,7 +536,7 @@ function BST_webGlob(m, tx, ty, o = {}) {
     onEnd(p) { if (p.z <= .5) { BST_webPatch(p.x, p.y, o.web || 9); sfx('bst_spit', { vol: .3, pitch: 1.4 }); } } });
 }
 function BST_spinnerAI(m, dt) {
-  const h = ED.hero, a = m.ai, p = m.bp || (m.bp = {}); BST_webWalk(m);
+  const h = AI.target(m), a = m.ai, p = m.bp || (m.bp = {}); BST_webWalk(m);
   a.t = (a.t || 0) - dt; m.cool -= dt; p.crouch = 0; p.fang = 0; p.lunge = 0; p.rear = 0;
   if (a.orbit === undefined) { a.orbit = Math.random() < .5 ? 1 : -1; a.fire = 1 + Math.random() * 2; a.burst = 0; }
   if (!AI.aware(m, 170)) { BST_skitterIdle(m, dt, .4); return; }
@@ -573,7 +573,7 @@ def('archetypes', 'webspinner', { name: TX('monster.webspinner.name'), tags: ['b
 
 /* ---- broodling: a hatchling, fast and weak, swarms and nips ---- */
 function BST_broodAI(m, dt) {
-  const h = ED.hero, a = m.ai, p = m.bp || (m.bp = {}); BST_webWalk(m);
+  const h = AI.target(m), a = m.ai, p = m.bp || (m.bp = {}); BST_webWalk(m);
   m.cool -= dt; p.fang = 0; p.lunge = 0; p.crouch = 0;
   if (!AI.aware(m, 130)) { BST_skitterIdle(m, dt, .6); return; }
   if (m.stunT > 0) { AI.move(m, [0, 0], dt); return; }
@@ -806,7 +806,7 @@ function BST_serpentBody(opts) {
 /* ---- burrower: a small wyrm. Lurks half out of a hole; hunts underground (a travelling mound), marks a circle under
  *      the hero, bursts up through it, bites, sways a moment (the window to hit it), then dives again ---- */
 function BST_burrowAI(m, dt) {
-  const h = ED.hero, a = m.ai, R0 = m.body.rig.o.headR * m.body.rig.o.size, D = R0 * 1.8, Hup = R0 * 3.6;
+  const h = AI.target(m), a = m.ai, R0 = m.body.rig.o.headR * m.body.rig.o.size, D = R0 * 1.8, Hup = R0 * 3.6;
   m.cool -= dt; a.t = (a.t || 0) - dt; m.bstSway = null; m.bstJaw = 0;
   if (!a.state) { a.state = 'lurk'; m.hz = Hup * .7; m.body.rig.reset(m.x, m.y, m.hz, m.facing, 'column'); }
   const dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, toH = Math.atan2(dy, dx), T0 = game.time + m.ph;
@@ -952,7 +952,7 @@ function BST_eyeBody(opts) {
 /* ---- watcher AI: hovers at a distance and circles; takes a turn to charge (the pupil narrows, light gathers), then
  *      a searing beam sweeps across the hero (a warm red line shows where it will pass first) ---- */
 function BST_eyeAI(m, dt) {
-  const h = ED.hero, a = m.ai; a.t = (a.t === undefined ? Math.random() * 9 : a.t) + dt;
+  const h = AI.target(m), a = m.ai; a.t = (a.t === undefined ? Math.random() * 9 : a.t) + dt;
   if (a.orbit === undefined) { a.orbit = Math.random() < .5 ? 1 : -1; a.fire = 1.2 + Math.random() * 1.5; }
   const hov = (m.arch.hover || 22) + Math.sin(a.t * 1.7) * 2.5; m.z = approach(m.z || 0, hov, dt * 30);
   const dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, toH = Math.atan2(dy, dx), k = statusSpeed(m) * m.speed / 30;
@@ -1097,7 +1097,7 @@ def('bosses', 'broodmother', { name: TX('boss.broodmother.name'), title: TX('bos
 /* ---------- her patterns (any boss may use the generic ones: web spray, venom pools, the scuttling charge) ---------- */
 // leap slam: a crouch, a leap in a high arc with the legs tucked, a landing that shakes the arena and webs the floor
 def('patterns', 'leapslam', { name: TX('pattern.leapslam.name'), role: 'close', range: [30, 200], start(b) {
-  const h = ED.hero, sx = b.x, sy = b.y, [tx, ty] = BST_walkPt(h.x, h.y, sx, sy), R = 24 + 6 * Math.sqrt(b.scale || 1);
+  const h = AI.target(b), sx = b.x, sy = b.y, [tx, ty] = BST_walkPt(h.x, h.y, sx, sy), R = 24 + 6 * Math.sqrt(b.scale || 1);
   FX.telegraph({ shape: 'circle', x: tx, y: ty, r: R, dur: 1.15, owner: b }); sfx('bst_hiss', { vol: .5, pitch: .6 });
   return { t: 0, rig: {}, update(dt) {
     this.t += dt; const t = this.t;
@@ -1111,7 +1111,7 @@ def('patterns', 'leapslam', { name: TX('pattern.leapslam.name'), role: 'close', 
 } });
 // web spray: rears up, a cone on the floor, then a fan of silk globs that slow and web the ground where they land
 def('patterns', 'webspray', { name: TX('pattern.webspray.name'), role: 'zone', range: [0, 170], start(b) {
-  const h = ED.hero, ang = angTo(b, h), n = 9 + b.phase * 3, waves = b.phase >= 2 ? 2 : 1;
+  const h = AI.target(b), ang = angTo(b, h), n = 9 + b.phase * 3, waves = b.phase >= 2 ? 2 : 1;
   FX.telegraph({ shape: 'arc', x: b.x, y: b.y, r: 125, ang, half: .6, dur: .75, owner: b }); sfx('bst_hiss', { vol: .6, pitch: .7 });
   return { t: 0, fired: 0, rig: {}, update(dt) {
     this.t += dt; AI.face(b, ang, dt, 6); b.vx = b.vy = 0; this.rig = { pose: 'cast', expr: 'shout', bst: { rear: 1, fang: 1 } };
@@ -1121,7 +1121,7 @@ def('patterns', 'webspray', { name: TX('pattern.webspray.name'), role: 'zone', r
 } });
 // the scuttling charge: legs drum in place behind a red lane, then a zig-zag rush that bowls the hero over (a wall stuns her)
 def('patterns', 'scuttle', { name: TX('pattern.scuttle.name'), role: 'close', range: [28, 280], start(b) {   // (from close in too: bosses stalk to 40, so a far-only charge was almost never picked)
-  const h = ED.hero, ang = angTo(b, h), len = BST_ray(b.x, b.y, ang, Math.min(250, Math.hypot(h.x - b.x, h.y - b.y) + 80)), sp = 320;
+  const h = AI.target(b), ang = angTo(b, h), len = BST_ray(b.x, b.y, ang, Math.min(250, Math.hypot(h.x - b.x, h.y - b.y) + 80)), sp = 320;
   FX.telegraph({ shape: 'line', x: b.x, y: b.y, ang, len, w: 12 + 10 * Math.sqrt(b.scale || 1), dur: .75, owner: b }); sfx('bst_hiss', { vol: .5 });
   return { t: 0, rig: {}, update(dt) {
     this.t += dt; b.facing = ang; const T0 = len / sp;
@@ -1154,7 +1154,7 @@ def('patterns', 'broodeggs', { name: TX('pattern.broodeggs.name'), unique: true,
 } });
 // venom pools: lobbed globs that splash into lingering pools of poison (each landing is marked first)
 def('patterns', 'venompools', { name: TX('pattern.venompools.name'), role: 'zone', range: [30, 240], start(b) {
-  const h = ED.hero, n = 3 + b.phase, el = b.el === 'phys' ? 'venom' : b.el, targets = [];
+  const h = AI.target(b), n = 3 + b.phase, el = b.el === 'phys' ? 'venom' : b.el, targets = [];
   for (let i = 0; i < n; i++) { const a = Math.random() * TAU, d = i ? 18 + Math.random() * 40 : 0; targets.push(BST_walkPt(h.x + Math.cos(a) * d + h.vx * .4, h.y + Math.sin(a) * d + h.vy * .4, h.x, h.y)); }
   return { t: 0, fired: 0, rig: {}, update(dt) {
     this.t += dt; b.vx = b.vy = 0; AI.face(b, angTo(b, h), dt, 5); this.rig = { pose: 'cast', expr: 'shout', bst: { rear: .6, fang: 1 } };
@@ -1175,7 +1175,7 @@ def('patterns', 'venompools', { name: TX('pattern.venompools.name'), role: 'zone
  * sweep, a ring of spit, a roar that brings the ceiling down. Any coil out of the ground can be struck.
  * ============================================================================= */
 function BST_wyrmTick(m, dt) {
-  const b = m.bst || (m.bst = { t: 0, intro: -1, rage: 0 }), R0 = BST_R0(m), D = R0 * 1.9, H = R0 * 6, h = ED.hero; b.t += dt;
+  const b = m.bst || (m.bst = { t: 0, intro: -1, rage: 0 }), R0 = BST_R0(m), D = R0 * 1.9, H = R0 * 6, h = AI.target(m); b.t += dt;
   const lift = Math.max(0, m.z); m.z = 0; m.canFly = true;
   if (m.hz === undefined) m.hz = -D;
   const pat = m.pat, toH = h ? angTo(m, h) : m.facing;
@@ -1215,13 +1215,13 @@ def('bosses', 'wyrm', { name: TX('boss.wyrm.name'), title: TX('boss.wyrm.title')
   intro(m) { m.bst = { t: 0, intro: -1, rage: 0 }; m.hz = -BST_R0(m) * 3; m.body.rig.reset(m.x, m.y, m.hz, m.facing, 'column'); },
   bosRoar(m) { P.bits(m.x, m.y, 4, 26, ['#6a5a4a', '#8a7a64', '#4a3a2a', '#ff7a2a']); P.ring(m.x, m.y, 10, 70, '#c8a070', .5); P.dust(m.x, m.y, 0, 14, { speed: 90, size: 2.4, color: '#8a7a64' }); },
   update(m) { if (m.dormant) m.patT = Math.max(m.patT, 1); },
-  onPhase(m, i) { if (i >= 2) for (let k = 0; k < 6; k++) { const h = ED.hero, a = Math.random() * TAU, d = 20 + Math.random() * 90; BST_rock({ team: 'foe', src: m, x: h.x + Math.cos(a) * d, y: h.y + Math.sin(a) * d, delay: 1 + k * .15, amount: m.dmg }); } },
+  onPhase(m, i) { if (i >= 2) for (let k = 0; k < 6; k++) { const h = AI.target(m), a = Math.random() * TAU, d = 20 + Math.random() * 90; BST_rock({ team: 'foe', src: m, x: h.x + Math.cos(a) * d, y: h.y + Math.sin(a) * d, delay: 1 + k * .15, amount: m.dmg }); } },
   onDie(m) { notify(CAPS(TX('beast.wyrm.falls')), '#ffb070', 3); } });
 
 /* ---------- the wyrm's patterns (the first three need a serpent; spit ring and cave-in work for any boss) ---------- */
 // dive: runs under the floor to the far side of the hero; a red lane; then it tears along the lane breaching in arcs
 def('patterns', 'wyrmdive', { name: TX('pattern.wyrmdive.name'), unique: true, range: [0, 999], start(b) {
-  const h = ED.hero, R0 = BST_R0(b), D = R0 * 1.9, A0 = R0 * 4.2, lam = 118, sp = 255;
+  const h = AI.target(b), R0 = BST_R0(b), D = R0 * 1.9, A0 = R0 * 4.2, lam = 118, sp = 255;
   const line = (fx, fy) => { const a0 = Math.random() * TAU; for (let k = 0; k < 12; k++) { const a = a0 + k * .53, x = h.x + Math.cos(a) * 95, y = h.y + Math.sin(a) * 95; if (ED.L.map.walkable(Math.floor(x / BST_T), Math.floor(y / BST_T)) && ED.L.map.los(x, y, h.x, h.y)) return [x, y]; } return [fx, fy]; };
   const S0 = line(b.x, b.y);
   return { t: 0, hz: b.hz, jaw: 0, stage: 'go', S: S0, runs: b.phase >= 2 ? 2 : 1, update(dt) {
@@ -1252,7 +1252,7 @@ def('patterns', 'wyrmdive', { name: TX('pattern.wyrmdive.name'), unique: true, r
 } });
 // burst: a circle chases the hero, locks; it erupts straight up through it, towers, then crashes down on him
 def('patterns', 'wyrmburst', { name: TX('pattern.wyrmburst.name'), unique: true, range: [0, 999], start(b) {
-  const h = ED.hero, R0 = BST_R0(b), D = R0 * 1.9, H = R0 * 5.5, tel = FX.telegraph({ shape: 'circle', x: h.x, y: h.y, r: 30, dur: 1.5, owner: b, follow: h });
+  const h = AI.target(b), R0 = BST_R0(b), D = R0 * 1.9, H = R0 * 5.5, tel = FX.telegraph({ shape: 'circle', x: h.x, y: h.y, r: 30, dur: 1.5, owner: b, follow: h });
   sfx('bst_rumble', { vol: .6 });
   return { t: 0, hz: b.hz, jaw: 0, sway: null, update(dt) {
     this.t += dt; const t = this.t;
@@ -1276,7 +1276,7 @@ def('patterns', 'wyrmburst', { name: TX('pattern.wyrmburst.name'), unique: true,
 } });
 // tail sweep: it surfaces beside the hero, rears, and swings its whole body round like a scythe (standing by the head is safest)
 def('patterns', 'tailsweep', { name: TX('pattern.tailsweep.name'), unique: true, range: [0, 170], start(b) {
-  const h = ED.hero, R0 = BST_R0(b), rig = BST_isWorm(b) ? b.body.rig : null, dir0 = Math.random() < .5 ? 1 : -1;   // (a body with no coils only rears and lingers)
+  const h = AI.target(b), R0 = BST_R0(b), rig = BST_isWorm(b) ? b.body.rig : null, dir0 = Math.random() < .5 ? 1 : -1;   // (a body with no coils only rears and lingers)
   return { t: 0, hz: b.hz, jaw: .3, stage: 'rise', update(dt) {
     this.t += dt; const t = this.t;
     if (this.stage === 'rise') {   // out of the ground, slithering round the hero along the surface
@@ -1327,7 +1327,7 @@ def('patterns', 'spitring', { name: TX('pattern.spitring.name'), role: 'zone', r
 } });
 // cave-in: a roar that shakes the arena; the ceiling comes down in boulders (marked on the floor), a few aimed at the hero
 def('patterns', 'cavein', { name: TX('pattern.cavein.name'), role: 'zone', range: [0, 999], start(b) {
-  const h = ED.hero, worm = BST_isWorm(b), R0 = BST_R0(b), n = 7 + 3 * b.phase;
+  const h = AI.target(b), worm = BST_isWorm(b), R0 = BST_R0(b), n = 7 + 3 * b.phase;
   return { t: 0, hz: worm ? b.hz : undefined, jaw: .5, rig: { pose: 'cheer', expr: 'shout' }, update(dt) {
     this.t += dt; b.vx = b.vy = 0; this.rig = { pose: 'cheer', expr: 'shout', bst: { rear: 1, fang: 1 } };
     if (worm) { this.hz = approach(this.hz, R0 * 5.6, dt * 220); this.jaw = this.t > .5 ? 1 : .5; this.sway = this.t > .5 ? [Math.cos(b.facing) * R0 * 1.6, Math.sin(b.facing) * R0 * 1.6, -R0 * .6 + Math.sin(this.t * 30) * R0 * .25] : null; }
@@ -1387,7 +1387,7 @@ def('mechanics', 'webs', { name: TX('mech.webs.name'), title: TX('mech.webs.titl
   draw(L0, r) {   // guy lines: each nest hangs from strands that climb into the dark
     for (const c of L0.bstWebC || []) { if (c.r < 14 || !r.visible(c.x, c.y, 0, 40, 200, 40)) continue;
       r.queue(c.x, c.y, 0, g => { px.blend(g, .5, 'normal', () => { for (let k = 0; k < 3; k++) { const a = c.a + k * 2.1, [x0, y0] = r.w(c.x + Math.cos(a) * c.r * .7, c.y + Math.sin(a) * c.r * .7, 0), [x1, y1] = r.w(c.x + Math.cos(a) * c.r * .3, c.y + Math.sin(a) * c.r * .3, 160); px.line(g, x0, y0, x1, y1, '#d8d4e4'); } }); }, { bias: -.2 }); }
-    if (Math.random() < .15 && ED.hero) { const h = ED.hero, x = h.x + (Math.random() - .5) * 160, y = h.y + (Math.random() - .5) * 120; if (L0.map.floorAt(x, y) === 'web') P.glints(x, y, 1, 1, '#ffffff', 2); }
+    if (Math.random() < .15 && ambientHero()) { const h = ambientHero(), x = h.x + (Math.random() - .5) * 160, y = h.y + (Math.random() - .5) * 120; if (L0.map.floorAt(x, y) === 'web') P.glints(x, y, 1, 1, '#ffffff', 2); }
   } });
 for (const id of ['crawler', 'webspinner', 'broodling', 'broodmother']) REG.archetypes[id].bstOwn = true;
 for (const id of ['burrower', 'eye', 'wyrm']) REG.archetypes[id].bstOwn = true;
@@ -1409,17 +1409,17 @@ function BST_fissure(x, y, ang, len, dmgHero, dmgFoe) {
   } });
 }
 function BST_tremor(L0) {
-  const h = ED.hero; if (!h || !h.alive) return;
+  const S = standing(); if (!S.length) return;
   const d = ED.depth || 1, dmgH = 7 * SCALE.foeDmg(d), dmgF = heroHitAmount(1.3), Q = L0.bstQuake;
   sfx('bst_rumble', { vol: .9 }); Q.rumble = 1;
-  const lines = [];   // one through the hero (never quite centred on him), others through the thickest crowds nearby
-  lines.push([h.x + (Math.random() - .5) * 8, h.y + (Math.random() - .5) * 8, Math.random() * TAU]);
-  const near = ED.foes.filter(m => m.alive && !m.boss && Math.hypot(m.x - h.x, m.y - h.y) < 150);
+  const lines = [];   // one through each hero (never quite centred on him), others through the thickest crowds nearby
+  for (const h of S) lines.push([h.x + (Math.random() - .5) * 8, h.y + (Math.random() - .5) * 8, Math.random() * TAU]);
+  const near = ED.foes.filter(m => m.alive && !m.boss && S.some(h => Math.hypot(m.x - h.x, m.y - h.y) < 150));
   for (let k = 0; k < 2 && near.length; k++) { const m = near[(Math.random() * near.length) | 0]; lines.push([m.x, m.y, Math.random() * TAU]); }
   for (const [cx, cy, a] of lines) { const back = BST_ray(cx, cy, a + Math.PI, 90), fwd = BST_ray(cx, cy, a, 90), sx = cx - Math.cos(a) * back, sy = cy - Math.sin(a) * back;
     game.after(.35 + Math.random() * .25, () => { if (ED.L === L0) { BST_fissure(sx, sy, a, back + fwd, dmgH, dmgF); Q.scars.push({ x: sx, y: sy, a, len: back + fwd, t: 0, seed: Math.random() * 9 }); } }); }
   const nr = 3 + Math.min(5, Math.floor(d / 6));
-  for (let i = 0; i < nr; i++) { const a = Math.random() * TAU, rr = i === 0 ? 4 + Math.random() * 10 : 30 + Math.random() * 90, [x, y] = BST_walkPt(h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr, h.x, h.y);
+  for (const h of S) for (let i = 0; i < nr; i++) { const a = Math.random() * TAU, rr = i === 0 ? 4 + Math.random() * 10 : 30 + Math.random() * 90, [x, y] = BST_walkPt(h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr, h.x, h.y);
     BST_rock({ team: 'foe', x, y, r: 15, delay: 1 + i * .15 + Math.random() * .4, amount: dmgH * 1.2, then() { hitCircle('hero', x, y, 15, u => ({ src: null, amount: dmgF, el: 'phys', kb: 140, ang: Math.atan2(u.y - y, u.x - x), stun: 1.6, tags: ['aoe', 'quake'] })); } }); }
 }
 def('mechanics', 'quake', { name: TX('mech.quake.name'), title: TX('mech.quake.title'), adj: TX('mech.quake.adj'), noun: TX('mech.quake.noun'), color: '#c8a070', weight: 8, themes: ['cavern', 'mine', 'ruins', 'forge', 'abyss'],
@@ -1436,7 +1436,7 @@ def('mechanics', 'quake', { name: TX('mech.quake.name'), title: TX('mech.quake.t
     const B = ED.boss, fast = B && B.alive && !B.dormant ? (B.phase >= 1 ? .6 : .8) : 1;
     if ((Q.t -= dt) <= 0) { Q.t = (7 + Math.random() * 3) * fast; BST_tremor(L0); }
     if (Q.t < 1.1 && Q.t > 0 && Math.random() < dt * 6) shake(1);   // the warning: the floor starts to shiver
-    if (Q.rumble > 0) { Q.rumble -= dt; const h = ED.hero; if (h && Math.random() < dt * 40) P.add({ kind: 'dust', x: h.x + (Math.random() - .5) * 200, y: h.y + (Math.random() - .5) * 160, z: 100 + Math.random() * 40, vz: -40, g: 90, max: 1.8, size: 1 + Math.random(), color: '#9a8a74' }); if (Math.random() < dt * 10) shake(1.5); }
+    if (Q.rumble > 0) { Q.rumble -= dt; const h = ambientHero(); if (h && Math.random() < dt * 40) P.add({ kind: 'dust', x: h.x + (Math.random() - .5) * 200, y: h.y + (Math.random() - .5) * 160, z: 100 + Math.random() * 40, vz: -40, g: 90, max: 1.8, size: 1 + Math.random(), color: '#9a8a74' }); if (Math.random() < dt * 10) shake(1.5); }
     for (let i = Q.scars.length - 1; i >= 0; i--) if ((Q.scars[i].t += dt) > 9) Q.scars.splice(i, 1);
   },
   draw(L0, r) {   // the fissures stay as scars on the floor for a while

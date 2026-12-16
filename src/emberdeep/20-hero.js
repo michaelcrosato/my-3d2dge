@@ -68,7 +68,7 @@ function gainXp(h, n) {
     if (up >= 50) { h.xp = SCALE.xpNeed(h.level) - 1; break; }   // (a safety net: no kill is worth more than 50 levels)
     h.xp -= SCALE.xpNeed(h.level); h.level++; h.pts.skill += TUNE.skillPts; h.pts.passive += TUNE.passivePts; up++;
     computeStats(h);
-    BUS.emit('heroLevel', { lvl: h.level });
+    BUS.emit('heroLevel', { lvl: h.level, h });
   }
   // a level-up is a second wind, not a free full heal (every boss gave two or three levels, so the depth after it began
   // at full life): a third of his life back and a full ember pool, once however many levels the kill gave
@@ -108,7 +108,7 @@ function levelUpFx(h, up = 1) {
  *  notice's lv ({ lvl, sk, pa }), never from its text. A count's sign is in its value ({points}: '+1', one run right to
  *  left), its plural form from count */
 const levelUpText = (lvl, sk, pa) => CAPS(TX('hero.level', { level: NUM(lvl) }) + (sk || pa ? '  •  ' + TX('hero.points.skill', { count: sk, points: '+' + E.lang.num(sk) }) + '  ' + TX('hero.points.passive', { count: pa, points: '+' + E.lang.num(pa) }) : ''));
-function gainGold(h, n) { h.gold += n; BUS.emit('gold', { n }); }
+function gainGold(h, n) { h.gold += n; BUS.emit('gold', { n, h }); }
 
 /* ---------- getting hurt ---------- */
 // every hit shows: a flash, a wince and a stagger; big hits (kb >= 200 or a slam) knock him down for a moment
@@ -181,12 +181,14 @@ function heroDodgedHit(hit) {
  * as it fires and hostile bolts that fly past (10-combat.js), and any module's BUS.emit('foeStrike', { src, x, y, r })
  * for attacks of its own.
  */
-function heroNearMiss(src, gap) {
-  const h = ED.hero; if (!h || !h.alive || !(h.dodgeT > .1) || h.perfectT) return;
+function heroNearMiss(src, gap) { for (const h of ED.heroes) heroNearMissOf(h, src, gap); }   // (each hero: a blow near two rolling heroes is a near miss for both)
+/** the near miss for one hero (a shot that flew past him: 10-combat.js) */
+function heroNearMissOf(h, src, gap) {
+  if (!h || !h.alive || !(h.dodgeT > .1) || h.perfectT) return;
   if (Math.min(gap(h.x, h.y), h.dodgeX === undefined ? 99 : gap(h.dodgeX, h.dodgeY)) - h.r > 16) return;
   heroDodgedHit.call(h, { src: src && src.team ? src : { team: 'foe' }, near: true });
 }
-BUS.on('foeStrike', e => { if (ED.hero && e) heroNearMiss(e.src, (x, y) => Math.hypot(e.x - x, e.y - y) - (e.r || 0)); }, 'global');
+BUS.on('foeStrike', e => { if (ED.heroes.length && e) heroNearMiss(e.src, (x, y) => Math.hypot(e.x - x, e.y - y) - (e.r || 0)); }, 'global');
 /** the melee AI's swings (m.atk, an E.Attack) that turn active near him while he rolls: a blow's reach is its body plus
  *  a dozen units, within its swing arc */
 function heroNearSwings(h) {
@@ -203,7 +205,7 @@ function heroNearSwings(h) {
 // input.assist): standing still he turns to the foe nearest ahead, and targeted skills take it. On touch the aim also
 // leans, while he runs, onto the foe nearest the way he runs (E.assist.aim). A mouse aims where it points
 function heroAim(h, dt = 1 / 60) {
-  const inp = h.bot ? h.bot.input : game.input, view = game.view;   // h.bot: the autopilot drives a virtual input (93-autopilot.js)
+  const inp = heroInput(h), view = game.view;   // h.bot: the autopilot drives a virtual input (93-autopilot.js); a seat his player's (19-heroes.js)
   const mv = inp.move(), md = inp.worldMove ? inp.worldMove.slice() : view.screenDirToGround(mv[0], mv[1]), mlen = Math.hypot(md[0], md[1]);
   const touch = !h.bot && inp.lastDevice === 'touch', assist = h.bot || (touch ? inp.assist : CONTROL.aimAssist);
   let aimA = null, tgt = null;
@@ -238,7 +240,7 @@ function heroAutoBasic(h, md, mlen) {
   h.aim = angTo(h, m); useSlot(h, i, true);
 }
 function updateHero(h, dt, o = {}) {
-  const inp = h.bot ? h.bot.input : game.input, town = !!o.town;
+  const inp = heroInput(h), town = !!o.town;
   const profile = characterOf(h), dodgeTime = profile.dodgeTime * TUNE.dodgeTime;
   if (h.perfectT > 0 && (h.perfectT -= dt / Math.max(.2, game.timeScale)) <= 0) h.perfectT = 0;
   // witch time: after a perfect dodge the world crawls but he keeps close to his own pace (his clock runs fast)

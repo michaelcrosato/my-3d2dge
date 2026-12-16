@@ -41,7 +41,7 @@ function SKM_open(x, y, r = 4.5) {
 /** the hit a melee skill lands on u: ctx.hit plus an angle, launch, stun and status. Airborne foes take the juggle bonus
  *  and are lifted again (o.lift: false for blows that should not: whirlwind ticks, bodies colliding, slams) */
 function SKM_hit(ctx, u, scale, o = {}) {
-  const h = ED.hero, x = { ang: o.ang !== undefined ? o.ang : Math.atan2(u.y - h.y, u.x - h.x) };
+  const h = ctx.h, x = { ang: o.ang !== undefined ? o.ang : Math.atan2(u.y - h.y, u.x - h.x) };   // (the caster: skillCtx)
   if (o.up) x.up = o.up; if (o.stun) x.stun = o.stun; if (o.status) x.status = o.status; if (o.statusChance !== undefined) x.statusChance = o.statusChance;
   const q = { kb: o.kb || 0, extra: x }; if (o.el && o.el !== ctx.S.el) q.el = o.el; if (o.tags) q.tags = o.tags;
   const air = SKM_air(u) && u.team === 'foe' && !o.nojug;
@@ -126,9 +126,9 @@ function SKM_act(h, o) {
   return act;
 }
 /* the guard: whatever cut an action short (a scene change sets h.act = null, death, a new level), the sword comes back */
-BUS.on('step', () => { const h = ED.hero; if (!h || !h.rig) return;   // (killed mid-leap, he falls: updateHero drops him)
-  if (h.act && h.act.skm) return; if (h.skmHidden) SKM_giveSword(h); if (h.skmSmear) SKM_unsmear(h); }, 'global');
-BUS.on('levelEnd', () => { const h = ED.hero; if (h && h.rig) { SKM_giveSword(h); SKM_unsmear(h); } }, 'global');
+BUS.on('step', () => { for (const h of ED.heroes) { if (!h.rig) continue;   // (killed mid-leap, he falls: updateHero drops him)
+  if (h.act && h.act.skm) continue; if (h.skmHidden) SKM_giveSword(h); if (h.skmSmear) SKM_unsmear(h); } }, 'global');
+BUS.on('levelEnd', () => { for (const h of ED.heroes) if (h.rig) { SKM_giveSword(h); SKM_unsmear(h); } }, 'global');
 
 /* ---------- pixel icons (16 x 16 at size s) ---------- */
 const SKM_P = (x, y, s) => (a, b) => [x + a * s, y + b * s];
@@ -617,8 +617,8 @@ def('skills', 'flurry', {
   cast(h, ctx) {
     const iron = ctx.rune === 'iron', thunder = ctx.rune === 'thunder', el = thunder ? 'storm' : ctx.el, set = new Set();
     const specs = SKM_FLURRY.slice(); if (iron) specs[3] = SKM_HAYMAKER; if (thunder) specs[3] = SKM_AXE;
-    const self = this, combo = comboResume(self, ctx.rune || '', () => new E.Combo(specs, { window: .32 })); combo.press(); h.facing = h.aim;   // (moving out of a blow keeps the string: the next press throws the next one)
-    const act = SKM_act(h, { name: 'flurry', moveK: .35, face: h.aim, speed: h.atkMul, combo, rig: { attack: null }, end() { comboLeft(self); },
+    const self = this, combo = comboResume(self, ctx.rune || '', () => new E.Combo(specs, { window: .32 }), h); combo.press(); h.facing = h.aim;   // (moving out of a blow keeps the string: the next press throws the next one)
+    const act = SKM_act(h, { name: 'flurry', moveK: .35, face: h.aim, speed: h.atkMul, combo, rig: { attack: null }, end() { comboLeft(self, h); },
       update(dt) {
         const began = combo.update(dt), st = combo.state, i = combo.step, fin = i === 3, axe = fin && thunder, H = axe ? SKM_AXE_HIT : SKM_FLURRY_HIT[i] || SKM_FLURRY_HIT[0]; this.rig.attack = st; this.t += dt;
         if (thunder) SKM_smear(h, 'storm');

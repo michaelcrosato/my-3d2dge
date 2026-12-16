@@ -142,16 +142,33 @@ function foeDie(hit) {
   for (const id of m.affixes) { const a = REG.affixes[id]; if (a && a.onDie) a.onDie(m, hit); }
   if (m.arch.onDie) m.arch.onDie(m, hit);
   ED.stats.kills++;
-  if (ED.hero) { gainXp(ED.hero, m.xp); ED.hero.kills = (ED.hero.kills || 0) + 1; }
+  for (const q of ED.heroes) gainXp(q, m.xp);   // (every hero shares a kill's XP; gainXp passes the fallen by)
+  const kh = heroOf(hit && hit.src) || ED.hero; if (kh) kh.kills = (kh.kills || 0) + 1;   // (the kill counts for the hero who made it; with no hero behind the blow, player 1's)
   if (m.elite) { sfx('explode', { vol: .4 }); P.glints(m.x, m.y, 16, 10, m.elite === 2 ? '#ffd36a' : '#6a9aff'); }
 }
 
 /* ---------- shared AI helpers ---------- */
 const AI = {
   tokens: 0, nextTurn: 0, shotNext: 0,
+  /** the hero this monster acts on (DESIGN.md, Several heroes). With one hero, him, fallen or not (as every AI read
+   *  player 1's). With several: its mark (m.tgt) while he stands and is no more than 1.3 times as far as the nearest
+   *  standing hero (or for half a second after it was chosen: m.tgtT), else the nearest standing hero, ties to the lower
+   *  seat; none standing, player 1's. No randomness */
+  target(m) {
+    const H = ED.heroes; if (H.length < 2) return H[0] || null;
+    PTY.stats.branches++;
+    let best = null, bd = Infinity; for (const h of H) { if (!h.alive || h.dead) continue; const d = d2(h.x, h.y, m.x, m.y); if (d < bd) { bd = d; best = h; } }
+    if (!best) return H[0];
+    const t = m.tgt;
+    if (t && t !== best && t.alive && !t.dead && H.includes(t) && (game.time < (m.tgtT || 0) || d2(t.x, t.y, m.x, m.y) <= bd * 1.69)) return t;
+    if (t !== best) { m.tgt = best; m.tgtT = game.time + .5; }
+    return best;
+  },
+  /** the hero AI.target last chose for m, read without choosing (a draw reads this: a choice is the step's) */
+  mark(m) { const H = ED.heroes; return H.length < 2 || !m.tgt || !H.includes(m.tgt) ? H[0] || null : m.tgt; },
   maxAttackers: () => Math.round(Math.min(8, 3 + Math.floor((ED.depth || 1) / 4)) * TUNE.maxAttackers),
   /** attack turns: a few monsters attack at once, each new wind-up a moment after the last, so every hit has a readable author */
-  takeTurn(m) { if (AI.tokens >= AI.maxAttackers() || game.time < AI.nextTurn || !ED.hero || !ED.hero.alive) return false; AI.tokens++; AI.nextTurn = game.time + .22 * TUNE.turnGap * (.7 + Math.random() * .6) / DIFF.foeSpeed; return true; },
+  takeTurn(m) { if (AI.tokens >= AI.maxAttackers() || game.time < AI.nextTurn || !ED.heroes.some(h => h.alive)) return false; AI.tokens++; AI.nextTurn = game.time + .22 * TUNE.turnGap * (.7 + Math.random() * .6) / DIFF.foeSpeed; return true; },
   /** walk direction toward a point around walls (the level's flow field toward the hero; straight when close and in the
    *  open, so a monster round a corner follows the field instead of pressing into the wall) */
   steer(m, tx, ty) { const dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy) || 1, fl = ED.L && ED.L.flow; if (!fl || d < 20 || (d < 64 && AI.clear(m, tx, ty))) return [dx / d, dy / d]; return fl.dir(m.x, m.y, tx, ty); },
@@ -159,11 +176,16 @@ const AI = {
   clear(m, tx, ty) { const a = m.ai || (m.ai = {}); if (game.time < (a.clrT || 0) && Math.abs(tx - a.clrX) + Math.abs(ty - a.clrY) < 12) return a.clr; a.clrT = game.time + .2 + Math.random() * .1; a.clrX = tx; a.clrY = ty; const map = ED.L && ED.L.map; return (a.clr = !map || map.los(m.x, m.y, tx, ty)); },
   /** is the hero close enough (and seen) for this monster to wake and chase? */
   aware(m, rad = 150) {
-    rad *= TUNE.sight; const h = ED.hero; if (!h || !h.alive) return false; if (m.ai.aware) return true;
-    const d = Math.hypot(h.x - m.x, h.y - m.y);
-    if (d < rad && (d < 60 || !ED.L || !ED.L.map || ED.L.map.los(m.x, m.y, h.x, h.y))) {   // it sees him: the whole pack wakes, and says so
-      m.ai.aware = true; for (const o of ED.foes) if (o.pack === m.pack && m.pack) o.ai.aware = true;
-      if (game.time - (AI.alertT || -9) > .6) { AI.alertT = game.time; P.text(m.x, m.y, (m.z || 0) + (m.head || 24) * (m.scale || 1) + 8, '!', m.elite ? '#ffd36a' : '#ff6a5a', { scale: 2 }); sfx('blip', { vol: .5, pitch: .7 }); }
+    rad *= TUNE.sight; const H = ED.heroes, one = H.length < 2;
+    if (one ? !H[0] || !H[0].alive : !H.some(q => q.alive && !q.dead)) return false; if (m.ai.aware) return true;
+    for (const h of H) {   // (each standing hero: the first it sees is its mark)
+      if (!one && (!h.alive || h.dead)) continue;
+      const d = Math.hypot(h.x - m.x, h.y - m.y);
+      if (d < rad && (d < 60 || !ED.L || !ED.L.map || ED.L.map.los(m.x, m.y, h.x, h.y))) {   // it sees him: the whole pack wakes, and says so
+        m.ai.aware = true; if (!one) { m.tgt = h; m.tgtT = game.time + .5; } for (const o of ED.foes) if (o.pack === m.pack && m.pack) o.ai.aware = true;
+        if (game.time - (AI.alertT || -9) > .6) { AI.alertT = game.time; P.text(m.x, m.y, (m.z || 0) + (m.head || 24) * (m.scale || 1) + 8, '!', m.elite ? '#ffd36a' : '#ff6a5a', { scale: 2 }); sfx('blip', { vol: .5, pitch: .7 }); }
+        break;
+      }
     }
     return m.ai.aware;
   },
@@ -180,7 +202,7 @@ const AI = {
 
 /* ---- melee (humanoids): wait in a ring around the hero, take turns, wind up with a red arc, lunge, strike ---- */
 def('ai', 'melee', { update(m, dt) {
-  const h = ED.hero, arch = m.arch, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, toH = Math.atan2(dy, dx), A = m.atk;
+  const h = AI.target(m), arch = m.arch, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, toH = Math.atan2(dy, dx), A = m.atk;
   const at = arch.attacks[m.next] || arch.attacks[0], stand = Math.max(at.stand * m.scale, m.r + h.r + 5);
   let mv = [0, 0];
   m.cool -= dt;
@@ -207,7 +229,7 @@ def('ai', 'melee', { update(m, dt) {
 /* ---- pouncer (slimes): hop to a ring around the hero; with a turn, squash and shiver, then pounce ---- */
 const SLIME_G = 480, HOP = { vz: 150, air: 2 * 150 / 480 }, POUNCE = { vz: 85, air: 2 * 85 / 480 }, SLIME_RING = 34;
 def('ai', 'pouncer', { update(m, dt) {
-  const h = ED.hero, a = m.ai; let dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1;
+  const h = AI.target(m), a = m.ai; let dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1;
   if (!a.state) { a.state = 'idle'; a.t = Math.random(); }
   const awake = AI.aware(m, 130);
   if (m.z <= 0 && m.vz <= 0) {
@@ -238,7 +260,7 @@ def('ai', 'pouncer', { update(m, dt) {
 
 /* ---- orb (wisps): hover at range, circle the hero, charge and shoot ---- */
 def('ai', 'orb', { update(m, dt) {
-  const h = ED.hero, a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, sh = m.arch.shot || {};
+  const h = AI.target(m), a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, sh = m.arch.shot || {};
   a.t = (a.t || Math.random() * 9) + dt; if (a.orbit === undefined) { a.orbit = Math.random() < .5 ? 1 : -1; a.fire = 1 + Math.random() * 2; }
   let ax = 0, ay = 0;
   const see = AI.clear(m, h.x, h.y);
@@ -286,7 +308,7 @@ function updateFoes(dt) {
     }
     const frozen = m.st.freeze || m.st.stun;
     if (!frozen) {
-      if (m.st.fear) { const h = ED.hero, a = Math.atan2(m.y - h.y, m.x - h.x); AI.move(m, [Math.cos(a), Math.sin(a)], dt, .8); AI.face(m, a, dt, 8); }
+      if (m.st.fear) { const h = AI.target(m), a = Math.atan2(m.y - h.y, m.x - h.x); AI.move(m, [Math.cos(a), Math.sin(a)], dt, .8); AI.face(m, a, dt, 8); }
       else { const ai = typeof m.arch.ai === 'function' ? { update: m.arch.ai } : REG.ai[m.arch.ai || 'melee']; if (ai) ai.update(m, dt); }
       if (m.arch.update) m.arch.update(m, dt);
       for (const id of m.affixes) { const a = REG.affixes[id]; if (a && a.update) a.update(m, dt); }
@@ -295,7 +317,7 @@ function updateFoes(dt) {
     if (m.drift) { m.x += m.drift[0] * dt; m.y += m.drift[1] * dt; }
     m.traction = undefined; m.speedK = undefined; m.drift = null;   // set by mechanics every step (ice, mud, wind)
     collideUnit(m);
-    if (ED.hero && ED.hero.alive) { const h = ED.hero, R = (m.atk && m.atk.phase !== 'wind' && m.atk.spec) ? Math.max(m.r + h.r - 1, 6) : m.r + h.r + 2; const dx = m.x - h.x, dy = m.y - h.y, dd = Math.hypot(dx, dy); if (dd < R && dd > .01 && !m.canFly) { m.x = h.x + dx / dd * R; m.y = h.y + dy / dd * R; } }
+    for (const h of ED.heroes) if (h.alive) { const R = (m.atk && m.atk.phase !== 'wind' && m.atk.spec) ? Math.max(m.r + h.r - 1, 6) : m.r + h.r + 2; const dx = m.x - h.x, dy = m.y - h.y, dd = Math.hypot(dx, dy); if (dd < R && dd > .01 && !m.canFly) { m.x = h.x + dx / dd * R; m.y = h.y + dy / dd * R; } }
     animFoe(m, dt);
   }
   separate(list, dt0);
@@ -312,7 +334,7 @@ function animFoe(m, dt) {
     const pommel = !!(m.atk && m.atk.spec.blade === 0 && m.rig.o.weapon);
     m.rig.update(dt * (m.st.chill ? .75 : 1), Object.assign({ x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, facing: m.facing, hurt: m.stunT > 0 || m.air, air: m.air, attack: m.atk && m.atk.state, stance: m.arch.stance, point: pommel, aim: 1.2,
       expr: m.stunT > 0 ? 'wince' : m.atk ? 'angry' : null }, m.rigState || {}));
-  } else if (m.blob) m.blob.update(dt, m.blobState || { squash: m.air ? .2 : 0, look: [ED.hero.x - m.x, ED.hero.y - m.y], flap: 1 });
+  } else if (m.blob) m.blob.update(dt, m.blobState || { squash: m.air ? .2 : 0, look: (h => [h.x - m.x, h.y - m.y])(AI.target(m)), flap: 1 });
   else if (m.body && m.body.update) m.body.update(dt, m);
 }
 const isVisible = m => { const s = game.view.p(m.x, m.y, 0), vx = s[0] - game.cam.x, vy = s[1] - game.cam.y; return vx > -80 && vx < game.screen.W + 80 && vy > -60 && vy < game.screen.H + 140; };
