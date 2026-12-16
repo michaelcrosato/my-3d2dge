@@ -7028,7 +7028,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.163.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.164.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -7120,7 +7120,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.163.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.164.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -7208,7 +7208,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.163.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.164.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -21396,7 +21396,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.163.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.164.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -21713,7 +21713,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.163.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.164.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -21724,17 +21724,18 @@ protocol's are milliseconds).
 - const S = E.Hub.join({ game, score, final, state, ... }) at load, before the boot: the hello leaves at once. S.joined:
   a promise of the welcome's info, or null (no session, or no hub within 10 s: play alone). One join a page. Options:
   modes, seats (the head's hub:multiplayer, hub:session-mode and hub:session-players by default); card (true: the
-  game's own; Enter, NumpadEnter or Cross answer ready, Triangle more); ready (true: ready() itself once welcomed);
-  score() -> n | { score, label }: progress each second of play until a result (parallel and ghost need it: without,
-  0 and a warning); final(why) -> the outcome at time-up when none was sent (default: the last score; moments
-  { won: false }; a host: every player tied); state(b) -> this copy's frame (ghost: its player; shared world: its
-  input, to the host), world(b) the host's; rate (30, the hub's floor: less is raised); track (how others' frames are
-  drawn); lockAfterResult; stopOnEnd (true; false: the loop runs on, input still dead); local ({ seed, mode, play, players,
-  moment, limit }: a round offline).
+  game's own; Enter, NumpadEnter or Cross answer ready, Triangle or moreKeys' codes more); ready (true: ready() itself
+  once welcomed); score() -> n | { score, label }: progress each second of play until a result (parallel and ghost need
+  it: without, 0 and a warning); final(why) -> the outcome at time-up when none was sent (default: the last score;
+  moments { won: false }; a host: every player tied); state(b) -> this copy's frame (ghost: its player; shared world:
+  its input, to the host), world(b) the host's; rate (30, the hub's floor: less is raised); track (how others' frames
+  are drawn); lockAfterResult; stopOnEnd (true; false: the loop runs on, input still dead); local ({ seed, mode, play,
+  players, moment, limit, card }: a round offline; card: seconds of a card, with join's card).
 - The welcome: S.mode, play, moment, attempt, me, players [{ id, name, color, left }], host, isHost, server, seed, limit.
   S.phase: joining, card, countdown, play, grace, over ('off' outside). S.now: seconds of play (< 0 in the 3-2-1,
   -Infinity before start); S.playing.
-- S.ready() once, no key (before the welcome it waits). S.answer('ready' | 'more') on the game's own card.
+- S.ready() once, no key (before the welcome it waits). S.answer('ready' | 'more') on the game's own card (never on a
+  server).
 - S.result({ time | score, won, stats, awards }) once (moments: time defaults to now; a time of 0 or less is no time);
   S.finish({ standings, scores, won, ... }) the host's, once play has begun (standings made whole). Both -> bool. On
   time-up the game's handlers run, then final() goes if nothing did.
@@ -21902,22 +21903,62 @@ class Track {
 }
 
 /** a stand-in round played offline (join's local): the welcome at once, start .5 s after ready(), time-up at the limit,
- *  the end after the grace; nothing is posted */
+ *  the end after the grace; nothing is posted. With L.card (seconds) and join's card, the round opens with a card
+ *  played as the harness plays one, all on E.Hub's own clock (step(now), from Session.tick: never a timer, so a virtual
+ *  clock reaches each change on the same frame every run): the first card at ready(); stand-in seat i (1 to n - 1)
+ *  ready L.readyAt[i] s after it (1 + 2i); this player's 'ready', and 'more' (10 s more, ready taken back; again, the
+ *  ask taken back); paused while more than half ask; starting once the time is up or every seat is ready, the start
+ *  .5 s later, then time-up and the end on the same clock. Each change, and each whole second of the countdown, is a
+ *  card event */
 function localClient(L, ms, later) {
   const H = { active: true, local: true }, on = {}, n = Math.max(1, Math.min(4, (L.players | 0) || 1)), mode = modeOf(L.mode) || 'parallel';
   const emit = (t, a) => { for (const f of (on[t] || []).slice()) f(...a); };
   const info = { me: 0, host: 0, isHost: true, mode, play: L.play || null, moment: L.moment || null, seed: (L.seed >>> 0) || 0, round: 1, limitMs: (finite(L.limit) ? L.limit : 300) * 1000, splash: true, local: true,
     players: Array.from({ length: n }, (_, i) => ({ id: i, name: 'P' + (i + 1), color: COLORS[i] })), limits: { maxBytes: 16384, ratePerS: mode === 'ghost' ? 30 : 60, burst: mode === 'ghost' ? 60 : 120, bytesPerS: 327680, byteBurst: 655360 } };
-  let goAt = null, readied = false, over = false;
+  let goAt = null, readied = false, over = false, cardOn = false, C = null;
   const grace = mode === 'moments' ? 2000 : 5000, cd = (finite(L.countdown) ? L.countdown : 3) * 1000;
   const end = () => { if (over) return; over = true; emit('end', [{ reason: 'finished', standings: [info.players.map(p => p.id)] }]); };
+  // the card (C: its state while it plays, the round's times after it, all on ms()): what it shows, sent when it changed
+  const readyAt = i => (L.readyAt && finite(L.readyAt[i]) ? L.readyAt[i] : 1 + 2 * i) * 1000;
+  const drain = now => { if (!C.paused && C.startAt === null) C.left = Math.max(0, C.left - (now - C.tick)); C.tick = now; };
+  const show = () => {
+    C.paused = C.startAt === null && C.asking.size > n / 2;
+    const e = { left: C.paused || C.startAt !== null ? null : C.left, paused: C.paused, starting: C.startAt !== null, ready: [...C.ready].sort((a, b) => a - b), asking: C.asking.size, asked: C.asking.has(0) };
+    const id = JSON.stringify(Object.assign({}, e, { left: e.left === null ? null : Math.ceil(e.left / 1000) }));   // (whole seconds of left, as the harness counts them)
+    if (id !== C.sent) { C.sent = id; emit('card', [e]); }
+  };
   Object.assign(H, {
-    connect: () => Promise.resolve(info),
-    ready() { if (readied) return; readied = true; later(() => { goAt = ms() + cd; emit('start', [{ in: cd }]); later(() => { if (!over) { emit('time-up', [{ graceMs: grace }]); later(end, grace); } }, cd + info.limitMs); }, 500); },
+    connect: o => { cardOn = !!(o && o.card) && finite(L.card) && L.card > 0; return Promise.resolve(info); },
+    ready() {
+      if (readied) return; readied = true;
+      if (cardOn) { const t = ms(); C = { at: t, tick: t, left: L.card * 1000, ready: new Set(), asking: new Set(), paused: false, startAt: null, upAt: null, endAt: null, sent: null }; show(); return; }
+      later(() => { goAt = ms() + cd; emit('start', [{ in: cd }]); later(() => { if (!over) { emit('time-up', [{ graceMs: grace }]); later(end, grace); } }, cd + info.limitMs); }, 500);
+    },
+    /** the card's clock (cardOn alone): its countdown, the stand-ins' ready, the start, time-up and the end at now (ms) */
+    step(now) {
+      if (!C || over) return;
+      if (C.startAt === null) {
+        drain(now);
+        for (let i = 1; i < n; i++) if (!C.ready.has(i) && now - C.at >= readyAt(i)) { C.ready.add(i); C.asking.delete(i); }
+        if (C.left <= 0 || C.ready.size >= n) C.startAt = now + 500;
+        show(); return;
+      }
+      if (goAt === null && now >= C.startAt) { goAt = now + cd; C.upAt = goAt + info.limitMs; emit('start', [{ in: cd }]); return; }
+      if (goAt !== null && C.endAt === null && now >= C.upAt) { C.endAt = now + grace; emit('time-up', [{ graceMs: grace }]); return; }
+      if (C.endAt !== null && now >= C.endAt) end();
+    },
     time: () => goAt === null ? -Infinity : ms() - goAt,
     rng: label => E.rng(seedOf(label, info.seed)),
     on(t, f) { const l = on[t] || (on[t] = []); l.push(f); return () => { const i = l.indexOf(f); if (i >= 0) l.splice(i, 1); }; },
-    send: () => !over, progress() {}, result() {}, finish() {}, answer() {}, fail() {}
+    send: () => !over, progress() {}, result() {}, finish() {}, fail() {},
+    answer(w) {
+      if (!C || C.startAt !== null || over) return;
+      drain(ms());
+      if (w === 'ready') { C.ready.add(0); C.asking.delete(0); }
+      else if (C.asking.has(0)) C.asking.delete(0);
+      else { C.asking.add(0); C.ready.delete(0); C.left += 10000; }   // (a new ask: 10 s more, as the harness gives)
+      show();
+    }
   });
   return H;
 }
@@ -22007,9 +22048,9 @@ class Session {
     return true;
   }
   /** on the game's own card (join's card: true), from its first card event until start: 'ready' or 'more' (asked again,
-   *  more takes it back); false otherwise */
+   *  more takes it back); false otherwise, and always on a server (it has no player to answer for) */
   answer(what) {
-    if (!this.active || !this.o.card || !this.card || this._phase !== 'card' || (what !== 'ready' && what !== 'more')) return false;
+    if (!this.active || this.server || !this.o.card || !this.card || this._phase !== 'card' || (what !== 'ready' && what !== 'more')) return false;
     this._c.answer(what); return true;
   }
   _card(e) { if (this.ended) return; this.card = e; this._emit('card', e); }
@@ -22082,6 +22123,7 @@ class Session {
     }
     if (this._phase === 'over' || this._phase === 'joining') return;
     if (this._readyNext) { this._readyNext = false; this.ready(); }
+    if (this.local && this._c.step) this._c.step(t);   // (a local round's card, start, time-up and end: on this clock)
     this._sync(); this._progress(t); this._stream(t); this._flush(t);
   }
   _progress(t) {
@@ -22288,7 +22330,7 @@ E.Hub = Hub;
 <script>
 /* ---- inlined from engine/modules/hub-world.js ---- */
 /*!
-my-3D2dge module HUB-WORLD v0.163.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+my-3D2dge module HUB-WORLD v0.164.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: hub.
 

@@ -15,10 +15,13 @@
 // pressed: no error, AIHub there and inactive, Math.random not seeded, something drawn). With the fixture, one round
 // more in the scripted hub (tools/fixtures/hub-host.html): ghost at 2, driven step by step. A page's own moments
 // (hub:moment) are each played at least once besides the harness's draws: three a round at 1 player in the head's order
-// (&moment=a,b,c; the last round wraps to the first).
+// (&moment=a,b,c; the last round wraps to the first). The fixture with its own card (hub.html?card=1: E.Hub answers
+// Enter, Cross, T and Triangle) plays parallel at 2, ghost at 4, moments at 2 and co-op hosted by a server, where the
+// harness checks "its own card: Enter answers Ready" (--quick: parallel at 2).
 //   node tools/hub-test.mjs [page ...] [--quick] [--players 2,3] [--mode ghost] [--no-fixture] [--finish] [--long] [-v]
-// First the fixture (tools/fixtures/hub.html, a dot in every mode) on the full engine and on the agent edition, then the
-// pages named (a path from the repository's root, its query kept), Emberdeep (examples/emberdeep.html) when none is.
+// First the fixture (tools/fixtures/hub.html, a dot in every mode) on the full engine and on the agent edition, and with
+// its own card, then the pages named (a path from the repository's root, its query kept), Emberdeep
+// (examples/emberdeep.html) when none is.
 // --quick: the fixture's parallel at 1, ghost at 2 and co-op at 2 (the agent edition's ghost and versus at 2), another
 // page's parallel at 1 and 2, ghost at 2 and moments at 1 (the harness's draw): about four minutes with Emberdeep; with
 // no flag the whole plan, and Emberdeep's finish: about twenty minutes. CHROMIUM_PATH picks a browser.
@@ -39,7 +42,7 @@ import { root } from './engine-lib.mjs';
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : null; };
 const QUICK = args.includes('--quick'), VERBOSE = args.includes('-v'), ASKED = opt('players'), ONLY = opt('mode'), LONG = args.includes('--long');
 const FIXTURE = '/tools/fixtures/hub.html', EMBERDEEP = '/examples/emberdeep.html', NAMED = args.filter((a, i) => !a.startsWith('-') && !['--players', '--mode'].includes(args[i - 1])).map(p => p.startsWith('/') ? p : '/' + p);
-const PAGES = LONG ? [] : [...(args.includes('--no-fixture') ? [] : [FIXTURE, FIXTURE + '?edition=agent']), ...(NAMED.length ? NAMED : [EMBERDEEP])];   // (the module's own proof first, then the pages named, else Emberdeep)
+const PAGES = LONG ? [] : [...(args.includes('--no-fixture') ? [] : [FIXTURE, FIXTURE + '?edition=agent', FIXTURE + '?card=1']), ...(NAMED.length ? NAMED : [EMBERDEEP])];   // (the module's own proof first, then the pages named, else Emberdeep)
 const FINISH = !LONG && PAGES.includes(EMBERDEEP) && !ONLY && !ASKED && (args.includes('--finish') || !QUICK);
 const PAGE_MS = 300000, READY_AT_4 = 12;
 // 52in1's released clients, banner to last line with LF endings (52in1's scripts/lib/hub-client.mjs RELEASES; the one
@@ -93,6 +96,9 @@ function planOf(page) {
   }
   const quick = r => r.scenario === 'standard' && (page.startsWith(FIXTURE) ? (r.mode.where === 'parallel' && r.n === 1 && !/edition=agent/.test(page)) || (r.mode.where === 'ghost' && r.n === 2) || (r.mode.where === 'shared-world' && r.n === 2 && r.mode.play === (/edition=agent/.test(page) ? 'versus' : 'co-op'))
     : (r.mode.where === 'parallel' && r.n <= 2) || (r.mode.where === 'ghost' && r.n === 2) || (r.mode.where === 'moments' && r.n === 1 && !r.moment));
+  // the fixture with its own card: the card in each kind of round (a shared world's server shows none), not every count again
+  const card = r => (r.scenario === 'standard' && ((r.mode.where === 'parallel' && r.n === 2) || (!QUICK && ((r.mode.where === 'ghost' && r.n === 4) || (r.mode.where === 'moments' && r.n === 2))))) || (!QUICK && r.scenario === 'server' && r.mode.play === 'co-op');
+  if (page.startsWith(FIXTURE) && /[?&]card=1\b/.test(page)) return plan.filter(card);
   return QUICK ? plan.filter(quick) : plan;
 }
 

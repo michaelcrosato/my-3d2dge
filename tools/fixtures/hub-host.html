@@ -7,14 +7,18 @@
 // A stripped copy of 52in1's session harness (vendor/hub/harness.html) for the browser tests that drive a round step by
 // step (tools/hub-test.mjs; Emberdeep's own tests from Part C-2): 52in1's own bridge and round (vendor/hub/), one frame
 // a player (and one for a server) of ?game= with aihub=1 and, in parallel, ghost and moments, aihub-seed. Nothing runs
-// by itself but the round's own clock: the test calls host.release() (the card is over), host.timeUp(), host.leave(i).
+// by itself but the round's own clock: the test calls host.release() (the card is over), host.timeUp(), host.leave(i),
+// and for a game with its own card host.card(i, state) and host.cardAll(state) (a card event, as the harness's ticker
+// sends one: only to a copy that shows its card, its bridge's showsCard: it took the card and readied).
 //   ?game=<path>  &players=N (1-4, 2)  &mode=parallel|ghost|moments|shared-world (parallel)  &how=co-op|versus|other
 //   &seed=S (7)  &limit=<seconds of play> (600)  &scenario=server (a shared world hosted by one more copy, no player)
 //   &moment=a,b,c (moments: their ids, else three picked by the seed)  &latency= &jitter= &loss=<%> (0)
 //   &release=auto (release once every copy is ready)
-// window.host: { round (the coordinator), cells [{ key, name, frame, bridge, posts, said, gone }], posts (every message
-// a game sent, with its key and the time), said (every one sent to a game), status, record, release(), timeUp(),
-// timeUpMoment(), leave(i), ready() (every copy ready), done }
+// window.host: { round (the coordinator), cells [{ key, name, frame, bridge, posts, said, answers, gone }], posts (every
+// message a game sent, with its key and the time), said (every one sent to a game), status, record, release(), timeUp(),
+// timeUpMoment(), leave(i), ready() (every copy ready), card(i, state) -> sent, cardAll(state) -> how many it went to,
+// done }. A cell's answers are what its bridge took from its game's own card ({ what: 'ready' | 'more', at }), its
+// posts of type 'answer' what the game sent
 import { createBridge, attachFrame, postTo, createLocalNetwork } from '/vendor/hub/bridge.js';
 import { createRound, createMoments, modeOf, parseMoments, pickMoments, momentSeed } from '/vendor/hub/round.js';
 
@@ -50,13 +54,13 @@ function mount(c) {
   c.frame = frame; const post = postTo(frame);
   c.bridge = createBridge({ key: c.key, round: 1, coordinator: 'hub', step, net: c.end,
     post: msg => { const m = { key: c.key, at: performance.now(), ...msg }; c.said.push(m); if (msg.type !== 'message') host.said.push(m); post(msg); },
-    onIssue: i => (c.issues = c.issues || []).push(i.problem),
+    onIssue: i => (c.issues = c.issues || []).push(i.problem), onAnswer: what => c.answers.push({ what, at: performance.now() }),
     onProgress: (id, p) => { if (id === c.bridge.me) host.round.progress(id, p.score); } });
   c.detach = attachFrame(frame, msg => { const m = { key: c.key, at: performance.now(), ...msg }; c.posts.push(m); host.posts.push(m); c.bridge.fromGame(msg); });
   frame.src = url(step === null ? seed : momentSeed(seed, step));
 }
 for (const p of [...players, ...(server ? [{ key: 'server', slot: null, name: 'Server' }] : [])]) {
-  const c = { key: p.key, name: p.name, end: net.endpoint(p.key), frame: null, bridge: null, posts: [], said: [], issues: [], gone: false };
+  const c = { key: p.key, name: p.name, end: net.endpoint(p.key), frame: null, bridge: null, posts: [], said: [], issues: [], answers: [], gone: false };
   c.end.onMessage((from, env) => c.bridge && c.bridge.fromNet(from, env));
   host.cells.push(c); mount(c);
 }
@@ -67,6 +71,9 @@ Object.assign(host, {
   timeUpMoment: () => host.round.timeUpMoment && host.round.timeUpMoment(),
   leave(i) { const c = host.cells[i]; if (!c || c.gone) return; c.gone = true; c.detach(); c.end.close(); c.frame.remove(); host.round.leave(c.key, 'left'); },
   ready: () => !!host.status && [...host.status.players, ...(host.status.server ? [host.status.server] : [])].every(p => p.ready || p.out),
+  // a card event to cell i, as the harness's tickCard sends one: never to a copy gone or one that shows no card
+  card(i, state) { const c = host.cells[i]; if (!c || c.gone || !c.bridge || !c.bridge.showsCard) return false; c.bridge.card(state); return true; },
+  cardAll: state => host.cells.reduce((k, c, i) => k + (host.card(i, state) ? 1 : 0), 0),
   issues: () => [...(host.status ? host.status.issues : []), ...host.cells.flatMap(c => (c.issues || []).map(problem => ({ key: c.key, problem })))]
 });
 if (Q.get('release') === 'auto') { const t = setInterval(() => { if (host.ready()) { clearInterval(t); host.release(); } }, 100); }

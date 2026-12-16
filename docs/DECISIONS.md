@@ -4766,3 +4766,29 @@ An entry:
   second, and then slid for half a one.
 - **Answered:** without an answer, flagged in the pull request; reversible
 - **Landed in:** v0.163.0 (J-3)
+
+## D235 · 2026-12-16 · A local round's card plays on E.Hub's own clock
+
+- **Principle:** process (a test plays the same every run); the protocol's card (AI Hub Session Protocol v1, "The card")
+- **Call:** `E.Hub.join({ card: true, local: { card: seconds } })` opens a local round with a card played as 52in1's
+  harness plays one: the first card event at `ready()`, a stand-in seat i ready `local.readyAt[i]` seconds after it
+  (1 + 2i), this player's `ready` and `more` (10 s more and ready taken back; again, the ask taken back), paused while
+  more than half ask, starting once the time is up or every seat is ready, the start .5 s later; an event on each change
+  and each whole second of the countdown. The card, the start, time-up and the end are all stepped from `Session.tick`
+  on E.Hub's clock (`o.now`, else `performance.now`), never a timer, so a virtual clock (`filmstrip --seed`, the contract
+  test's pages) reaches each on the same frame every run. Without `local.card`, or joined without `card`, the local round
+  is as it was (contract test 20 unchanged).
+- **Why:** Emberdeep's card needs a round offline to be looked at, filmed and tested in three languages without a hub; a
+  timer would land the start between frames differently each run.
+- **Answered:** the Part K design (section 2.1, graft 7); reversible
+- **Landed in:** v0.164.0 (K-1)
+
+## D236 · 2026-12-16 · A server's copy answers nothing on a card
+
+- **Principle:** the protocol (a shared world's server copy has no player: it shows no card and has no answer to give)
+- **Call:** `S.answer()` is false on a server copy (`this.server`), so neither E.Hub's own keys (Enter, Cross, T,
+  Triangle) nor a game's taps post an answer there. The harness drops a server's answer anyway; the client would still
+  have posted it.
+- **Why:** one line in `answer()` covers the keys and every game's taps alike.
+- **Answered:** the Part K design (section 2.2, graft 6); reversible
+- **Landed in:** v0.164.0 (K-1)

@@ -726,6 +726,14 @@ left. Ready: Enter, Cross or a tap (`AIHub.answer('ready')`); More time: Triangl
 (`AIHub.answer('more')`). It changes nothing in the round and draws nothing from Math.random (`AIHub.rng('card')`).
 Each moment after the first has the hub's cue instead.
 
+**As it landed: K-1, the module (v0.164.0, D235, D236).** E.Hub's local round plays a card on E.Hub's own clock
+(`join({ card: true, local: { card } })`: the first card at `ready()`, the stand-ins ready at 1 + 2i s, `more` adds 10 s,
+paused while more than half ask, the start .5 s after it starts, all stepped from `Session.tick`, never a timer), a
+server's copy answers nothing, `tools/fixtures/hub.html?card=1` takes the card (T for more) so 52in1's harness proves
+E.Hub's answer keys ("its own card: Enter answers Ready"), and `tools/fixtures/hub-host.html` sends a card
+(`host.card(i, state)`, `host.cardAll(state)`, only to a copy that shows one) and keeps what the hub took
+(`cells[i].answers`); contract test 22 on both editions.
+
 ## Part L. The package
 
 - **L1. `node tools/package.mjs`** (after the build) writes `examples/PACKAGE/`, git-ignored (and left out of the
@@ -779,6 +787,6 @@ their lines and pushes. Until then the package waits with its checks passed, and
 | | H-3 v0.159.0 (`5858e117`) | H-3, versus in the Proving Grounds: `87-versus.js` (D203 to D209): trial heroes, whose doing each blow is (`asHero`), lives, knock-outs, the clock, the result and the rematch, the lobby's MODE row; `same-screen versus 2-4` in the head; one player alone and a co-op party the same step by step; a round played to its end and again by two pads and by two keyboard halves; fifty bot rounds a pair of characters (TUNING.md, Versus) |
 | I. Split screen | v0.160.0 (`2e1e2116`) | split screen, co-op and versus: `88-split.js` (D210 to D216): VIEW in the lobby, a view, a camera, a HUD, a map and a level card each, at every window's shape, the notices and the panels once over them, the spare corner's map and plates, the mouse through player 1's view, shakes and flashes where they happen; versus' clock, scores, 3-2-1 and result once; the same world however many views draw it; one player alone, a party and a versus round on one screen as before; depth 1 played to its end split by two pads and by two keyboard halves, a versus round by two pads; the cost measured (TUNING.md), `split-screen co-op 2, split-screen versus 2` in the head |
 | J. Shared world | J-1 v0.161.0 (`6cd865ee`), J-2 v0.162.0 (`f0ffefeb`), J-3 v0.163.0 | J-1, the module `E.HubWorld` (`engine/modules/hub-world.js`) with the fixture's shared world, co-op and versus, on it: 52in1's harness passes both at 2, 3 and 4 players, with the host leaving and with a server, on the poor network and both editions; D217 to D221. J-2 v0.162.0, Emberdeep's co-op at 2 to 4 (`src/emberdeep/98-net.js`): 52in1's harness passes it at 2, 3 and 4, with the host leaving at 3 and hosted by a server at 2, on the poor network; D222 to D226. J-3 v0.163.0, versus at 2 to 4 in the Proving Grounds, the same harness runs on it; D228 to D234. Part J is done |
-| K. Its own card | | |
+| K. Its own card | K-1 v0.164.0 | K-1, the module: E.Hub's local round plays a card on its own clock, a server answers nothing, the fixtures' card (`hub.html?card=1` passes 52in1's "its own card: Enter answers Ready"), contract test 22 on both editions; D235, D236 |
 | L. The package | | |
 | M. The hand-in | | the owner's |

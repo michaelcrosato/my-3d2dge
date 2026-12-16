@@ -32,14 +32,17 @@ document.write(/[?&]edition=agent\b/.test(location.search) ? '<script src="../..
 // input, drifting motes and a spark born each second; every other copy predicts its own dot and draws the rest as the host
 // sends them. Every copy builds the same two places (the second at 4 s of play: declare, adopt) from S.rng, and the host
 // says a word each half second and one of 20 KB every four. A press of jump sparks, and in versus tags the dots within
-// reach: the standings; co-op finishes won, every player tied. Outside a session it plays alone.
+// reach: the standings; co-op finishes won, every player tied. Outside a session it plays alone. With &card=1 it takes the
+// card (join's card: true, T for more time) and draws a plain one from the first card event until start: the seconds left,
+// who is ready, the keys (E.Hub answers Enter, Cross, T and Triangle itself), so 52in1's harness proves the module's answers.
 // window.__hubFixture: { game, S, me, heard, W, world (what each copy has and counted: hub-sim compares them) }
 (() => {
 const E = My3D2dge, game = new E.Game({ canvas: 'screen', res: 'snes', menu: false, fullscreen: false, corner: false });
 const CX = 128, CY = 112, R = 60, SPIN = 1, PUSH = 60, me = { x: CX + R, y: CY, vx: 0, vy: 0, ox: 0, oy: 0, r: R };
 let fate = null, sentOff = 0;
 const heard = {};   // ghost: the others' one-offs by sender, as they came (hub-sim checks each is 0, 1, 2, ...)
-const S = E.Hub.join({ game, ready: true,
+const CARD = /[?&]card=1\b/.test(location.search);   // (its own card: tools/hub-test.mjs's runs of hub.html?card=1)
+const S = E.Hub.join({ game, ready: true, card: CARD, moreKeys: ['KeyT'],
   score: () => ({ score: Math.floor(tau() * 10), label: Math.floor(tau()) + ' s on the ring' }),
   final: () => S.mode === 'moments' ? { won: /^hold-on$/.test(S.moment) } : S.mode === 'shared-world' ? finish() : null,
   state: b => S.mode === 'ghost' ? { a: 1, x: +me.x.toFixed(1), y: +me.y.toFixed(1), vx: +me.vx.toFixed(1), vy: +me.vy.toFixed(1) } : W.state(b),
@@ -137,6 +140,13 @@ game.start({
     });
     const n = S.now, head = !S.active ? 'ALONE  ' + Math.floor(game.time) + ' S' : (S.mode || 'joining').toUpperCase() + '  ' + S.phase.toUpperCase() + (n > -Infinity ? '  ' + n.toFixed(1) : '');
     r.text(head, 6, 6, '#c8d0ff');
+    const C = S.card;   // its own card, from the first card event until start (never a server's: it has no player)
+    if (CARD && C && S.phase === 'card' && !S.server) {
+      const left = C.starting ? 'STARTING' : C.paused ? 'PAUSED' : Math.ceil((C.left || 0) / 1000) + ' S LEFT', who = S.players.map(p => p.name.slice(0, 10) + (C.ready.includes(p.id) ? ' READY' : ' ...'));
+      r.text(left + (C.asking ? '  (' + C.asking + ' ASK MORE' + (C.asked ? ', YOU' : '') + ')' : ''), 6, 22, '#ffe08a');
+      who.forEach((s, i) => r.text(s, 6, 36 + 10 * i, S.players[i].color));
+      r.text('ENTER: READY  /  T: MORE TIME', 6, 80, '#c8d0ff');
+    }
     if (S.active && n < 0) r.text(String(Math.ceil(-n)), CX, CY - 4, '#ffffff', { align: 'center', scale: 3 });
   }
 });
