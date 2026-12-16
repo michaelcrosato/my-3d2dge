@@ -6,6 +6,8 @@
 //   3. joining: with game.allowJoin, 2 on the keyboard brings in player 2 on its right half; Start on a pad no one holds
 //      brings in another on that pad, which then moves only its hero (player 1 reads no pad another holds)
 //   4. a pause says who paused (P2 PAUSED), and a lost controller pauses and names its player
+//   4b. another player's controller rumbles, his own alone, and stops at a pause; what he rebinds holds, is saved with the
+//      game's settings and is his again when he joins after a reload; nonsense in the saved setting is left out
 //   5. split screen: two viewports side by side, each its own camera on its hero (each hero in the middle of its own
 //      half), and a filmstrip of them; then rows and a grid of four
 // Usage: node tools/players-test.mjs   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on
@@ -71,6 +73,24 @@ console.log('3. joining');
   await page.evaluate(() => { window.testPads.length = 0; }); await wait(200);
   const lost = await page.evaluate(() => { const g = window.__fx.game; return { paused: g.paused, reason: g.pauseReason, note: g.shownNote && g.shownNote.text }; });
   check('a lost controller pauses and names its player', lost.paused && /P3/.test(lost.note || '') && !errors.length, JSON.stringify(lost));
+  await ctx.close();
+}
+
+console.log('4b. another player\'s rumble and keys');
+{
+  const { page, ctx, errors } = await open('?join=1');
+  const buzz = i => page.evaluate(i => { const P = window.testPads[i]; P.buzz = 0; P.still = 0; P.vibrationActuator = { playEffect: () => { P.buzz++; return Promise.resolve('complete'); }, reset: () => { P.still++; return Promise.resolve('complete'); } }; }, i);
+  const join = async () => { await pad(page, 0, [], [0, 0]); await wait(80); await pad(page, 0, [9]); await wait(150); await pad(page, 0, []); await wait(100); };
+  await join(); await pad(page, 1, []); await buzz(0); await buzz(1);
+  const r = await page.evaluate(() => { const g = window.__fx.game, q = g.players[1], P = window.testPads, got = [q.pad, q.rumble(.5, .2), P[0].buzz, P[1].buzz]; g.pause(); got.push(P[0].still); g.resume(); return got; });
+  check('player 2\'s controller rumbles, his alone, and stops at a pause', r[0] === 0 && r[1] === true && r[2] === 1 && r[3] === 0 && r[4] === 1, JSON.stringify(r));
+  const own = () => page.evaluate(() => { const g = window.__fx.game, q = g.players[1]; return { map: q.map.attack, label: q.label('attack'), one: g.input.map.attack, kept: g.settings.playerBindings }; });
+  const was = await own(), done = await page.evaluate(() => window.__fx.game.players[1].rebind('attack', 'pad', 'Pad4')), is = await own();
+  check('player 2 rebinds a button: it holds, player 1\'s is as it was, and it is kept in the settings', done === null && is.map.includes('Pad4') && !was.map.includes('Pad4') && is.label !== was.label && JSON.stringify(is.one) === JSON.stringify(was.one) && is.kept[2].attack.pad[0] === 'Pad4', JSON.stringify([was, is]));
+  await page.reload(); await page.waitForFunction(() => window.__fx && window.__fx.game.sceneName === 'arena'); await page.waitForTimeout(300); await join(); const back = await own();
+  check('after a reload it is his again as he joins', back.map.includes('Pad4') && back.kept[2].attack.pad[0] === 'Pad4', JSON.stringify(back));
+  const bad = await page.evaluate(() => { const S = window.__fx.game.settings; return [S.set('playerBindings', { 1: { attack: { pad: ['Pad5'] } }, 2: { attack: { pad: ['Pad5', 'nonsense', 7] } }, 3: 'x', 4: { jump: null }, five: {} }), S.set('playerBindings', [1])]; });
+  check('what is no binding, and no player 2 to 4, is left out', JSON.stringify(bad[0]) === '{"2":{"attack":{"pad":["Pad5"]}}}' && JSON.stringify(bad[1]) === JSON.stringify(bad[0]) && !errors.length, JSON.stringify(bad) + errors.join(' '));
   await ctx.close();
 }
 

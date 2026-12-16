@@ -1,5 +1,5 @@
 /*!
-my-3D2dge module HUB v0.158.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.158.1: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 

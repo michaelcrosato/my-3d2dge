@@ -6954,7 +6954,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.158.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.158.1</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -7046,7 +7046,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.158.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.158.1  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -7134,7 +7134,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.158.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.158.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -8060,7 +8060,7 @@ class Input {
   /** shake the gamepad: strength 0..1 for seconds (scaled by rumbleScale; nothing where the controller can't). Returns
    *  true when it rumbled */
   rumble(strength = .5, seconds = .15) {
-    const k = clamp(strength, 0, 1) * clamp(this.rumbleScale, 0, 1); if (!(k > 0) || this.padIndex === null || !this.screen.canvas) return false;
+    const k = clamp(strength, 0, 1) * clamp(this.rumbleScale, 0, 1); if (!(k > 0) || this.padIndex === null || !(this.screen.canvas || this.screen.pads)) return false;   // (pads: another player's, 10j, whose screen has no canvas of its own)
     let a = null; try { const p = navigator.getGamepads()[this.padIndex]; a = p && p.vibrationActuator; } catch (e) { /* gamepads blocked */ }
     if (!a || !a.playEffect) return false;
     try { const r = a.playEffect('dual-rumble', { duration: Math.round(seconds * 1000), strongMagnitude: k, weakMagnitude: Math.min(1, k * 1.25) }); if (r && r.catch) r.catch(() => {}); } catch (e) { return false; }
@@ -10227,13 +10227,13 @@ class Game {
   note(text, seconds = 1.2) { this.shownNote = { text: String(text), end: this.real + seconds }; }
   /** pause the game, saying why ('player' | 'focus' | 'controller' | 'menu': pauseReason); returns true if it paused.
    *  The player resumes (Escape, Start, Resume); resume() does it from code */
-  pause(reason = 'player') { this.input.stopRumble(); if (this.paused) return false; this.paused = true; this.pauseReason = reason; return true; }
+  pause(reason = 'player') { for (const I of this.players || [this.input]) I.stopRumble(); if (this.paused) return false; this.paused = true; this.pauseReason = reason; return true; }
   _ownRun(kind, ...a) { const L = this._own && this._own[kind]; if (L) for (const f of L.slice()) try { f(...a); } catch (e) { this.fail('hook ' + kind, e); } }
   /** take the game out of pause (and close the pause screen) */
   resume() { this.paused = false; this.pauseReason = null; this._goOn = false; }
   /** a pausable scene in play pauses when the page is hidden, the window loses focus or the controller is unplugged
    *  (new E.Game({ autoPause: false }) turns that off); coming back never resumes by itself */
-  _autoPause(reason) { this.input.stopRumble(); return this.o.autoPause !== false && !!this.scene && !!this.scene.pausable && this.pause(reason); }
+  _autoPause(reason) { for (const I of this.players || [this.input]) I.stopRumble(); return this.o.autoPause !== false && !!this.scene && !!this.scene.pausable && this.pause(reason); }
   /**
    * open the menu (the corner's menu button and the touch START do it): a pausable scene (or a game started without
    * scenes) pauses on its pause screen; any other scene, a title, waits under the settings. menu('settings') or
@@ -10806,6 +10806,11 @@ function settingValue(sp, v) {
   if (sp.type === 'fullscreen') return v === true || v === false || v === null ? v : undefined;
   if (sp.type === 'slider') return typeof v === 'number' && isFinite(v) ? clamp(v, sp.min === undefined ? 0 : sp.min, sp.max === undefined ? 1 : sp.max) : undefined;
   if (sp.type === 'select') return (sp.options || []).some(o => (Array.isArray(o) ? o[0] : o) === v) ? v : undefined;
+  if (sp.type === 'players') {   // (the other players' bindings, 10j: { 2: bindings, 3: ..., 4: ... })
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+    const out = {}; for (const n of [2, 3, 4]) { const b = settingValue({ type: 'bindings' }, v[n]); if (b && Object.keys(b).length) out[n] = b; }
+    return out;
+  }
   if (sp.type === 'bindings') {
     if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
     const out = {};
@@ -11477,7 +11482,7 @@ Input.halfKeys = (preset, side) => {
   for (const a in P) if (Array.isArray(P[a])) out[a] = (own[a] || H[a] || H.buttons[k++] || []).concat(P[a].filter(c => padCode(c)));
   return out;
 };
-const _pStub = game => Object.create(game.screen, { canvas: { value: null } });   // (another player's input: the screen's sizes, no listeners of its own)
+const _pStub = game => Object.create(game.screen, { canvas: { value: null }, pads: { value: !!game.screen.canvas } });   // (another player's input: the screen's sizes, no listeners of its own; a pad of his rumbles where there is a screen at all)
 const _pPreset = (game, q) => q.half ? Input.halfKeys(game.input._full || game.input.preset, q.half) : (game.input._full || game.input.preset);
 function _pClaim(game) {   // player 1 reads no pad another player holds; the keyboard's codes go to the players sharing it
   const P = game.players, I = P[0];
@@ -11510,7 +11515,7 @@ Game.prototype.addPlayer = function (o = {}) {
   q.lastDevice = q.device; if (q.pad !== null) { q.tick(0); q.consumeAll(); }   // (the buttons held as it joins, its Start among them, are no presses)
   const I = P[0]; if (q.half && !I.half) { I._full = I.preset; I.half = 'left'; I.use(Input.halfKeys(I._full, 'left')); }   // player 1 moves to the left half
   q.use(_pPreset(this, q));
-  if (!this.settings.spec('playerBindings')) this.settings.define({ key: 'playerBindings', group: 'Controls', type: 'bindings', value: () => ({}), apply: (g, v) => { for (const p of g.players.slice(1)) p.bindings = (v || {})[p.player] || {}; } });
+  if (!this.settings.spec('playerBindings')) this.settings.define({ key: 'playerBindings', group: 'Controls', type: 'players', value: () => ({}), apply: (g, v) => { for (const p of g.players.slice(1)) p.bindings = (v || {})[p.player] || {}; } });
   q.bindings = (this.settings.playerBindings || {})[n] || {};
   q._onBindings = b => this.settings.set('playerBindings', Object.assign({}, this.settings.playerBindings, { [n]: b }));
   P.push(q); _pClaim(this);
@@ -21317,7 +21322,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.158.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.158.1: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -21634,7 +21639,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.158.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.158.1: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -53576,7 +53581,6 @@ function JOIN_shut() {
 function JOIN_spare() { game.input.pad = JOIN.at && JOIN.own === null ? null : 'any'; }
 /** a player is in (q: his input, the engine's) */
 function JOIN_in(q) {
-  q.screen = game.screen;   // (the engine gives him a screen with no canvas, where input.rumble takes it that there are no pads)
   if (q.pad !== null && q.pad === JOIN.own) { JOIN.own = null; JOIN_spare(); }   // (player 1 went over to the keyboard, and this was his pad)
   q.bindings = JOIN_kept(q);
   if (q.device === 'keyboard') { PTY.half = q; applyControls(false); }
@@ -53800,8 +53804,8 @@ const JOIN_codes = (q, a) => (q.map[a] || []).filter(c => !/^(Act:|PadAxis)/.tes
 /** may this code be one of his ({ keys }: the right half's; { pad }: any button a binding takes) */
 const JOIN_can = { keys: c => JOIN_KEY.test(c), pad: c => bindingCode(c) && c.startsWith('Pad') && !RESERVED_KEYS.has(c) };
 /** his bindings ({ action: { keys, pad } }, the engine's input.bindings), kept under his number, and read again as he joins
- *  (a store's word is checked: only codes he could have chosen). Kept here, not by his input's own rebind: the engine's
- *  playerBindings setting drops them (its check reads a list of players as a list of actions) */
+ *  (a store's word is checked: only codes he could have chosen). Kept here, beside player 1's, not by his input's own
+ *  rebind (the engine's playerBindings setting): Emberdeep's Controls page has rules of its own, the halves' among them */
 const JOIN_store = q => 'ed:controls:p' + q.player;
 function JOIN_keep(q, b) { q.bindings = b; E.store.set(JOIN_store(q), b); if (PTY.half === q) applyControls(false); }
 function JOIN_kept(q) {

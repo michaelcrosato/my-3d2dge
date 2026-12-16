@@ -85,8 +85,8 @@ wall-clock checks hold on a busy machine).
 
 - Found with H-1b, older than it, left as they are: a slime's pounce never lands on a hero who stands still (the push-out
   holds it a unit outside the contact it tests), which changes the game, so it is the owner's.
-- Found with H-2, the engine's (section 10j, both editions; D202): a joined player's controller never rumbles, and the keys he
-  rebinds are dropped. Emberdeep works round both; the kits that seat two have them.
+- Found with H-2, the engine's (section 10j; D202), done in v0.158.1: a joined player's controller never rumbled, and the keys
+  he rebound were dropped.
 
 **The owner's calls, open:** D165 (a panel open on the title stops the attract mode's count: a deviation from
 attr-10s-v3's letter, one line undoes it); D174 (the Wanderer's Ember Bolt cast the instant after a calm pose leaves up to
