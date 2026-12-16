@@ -71,9 +71,10 @@ function worldStep(dt, o = {}) {
   for (const q of H) if (!promptOf(q) && !o.gallery) pickupPrompt(q);   // (an execution's prompt, set in 'step', comes first)
   for (const q of H) reveal(L0, q, Math.round(9 * TUNE.reveal));
   PTY_flow(L0);   // the level's paths lead to the heroes (cached per cell: 19-heroes.js)
-  const a = h.aim;
-  game.focus(h.x + Math.cos(a) * 16 * TUNE.camLead, h.y + Math.sin(a) * 16 * TUNE.camLead, 8 + Math.max(0, h.z || 0) * .7);   // the camera rises with leaps and flights (and never sinks under the floor with him)
+  lookAfter(h);
 }
+/** the camera on hero h, a little ahead of him where he aims; it rises with his leaps and flights (and never sinks under the floor with him) */
+function lookAfter(h) { const a = h.aim; game.focus(h.x + Math.cos(a) * 16 * TUNE.camLead, h.y + Math.sin(a) * 16 * TUNE.camLead, 8 + Math.max(0, h.z || 0) * .7); }
 /** an item's name for the pick-up prompt, cut to its room (the width of 26 of the font's widest letters, so a name the
  *  26-letter cut it replaces showed whole still does), a '.' where it is cut */
 const PICK_ROOM = 26 * 6 - 1;

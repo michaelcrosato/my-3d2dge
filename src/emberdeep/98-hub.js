@@ -130,6 +130,7 @@ function hubGate(dt) {
   if ((HUB.phase === 'card' || HUB.phase === 'joining') && UI.card) UI.cardT = Math.max(UI.cardT, UI.card.dur - .34);   // (shown whole: its fade-in is the first third of a second)
   else if (S && S.moment && !S.moment.card && HUB.phase === 'countdown' && UI.card) UI.cardT = Math.min(UI.cardT, -HUB.now);   // (fading out in the 3-2-1's last second)
   if (h && h.rig) h.rig.update(dt, h.rigState = { x: h.x, y: h.y, z: h.z, facing: h.facing });
+  if (h && HUB.now < 0) lookAfter(h);   // (the world's step, which aims the camera, has not run yet: without this the card and the 3-2-1 show the map's corner)
   if (HUB.phase === 'countdown' && n <= 3 && n !== R0.cd) { R0.cd = n; sfx('blip'); }
   return true;
 }

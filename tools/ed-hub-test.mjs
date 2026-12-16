@@ -237,6 +237,8 @@ async function controlled() {
   await pg.goto(`${BASE}${PAGE}?hubtest=round&seed=7`);
   const off = await until(() => pg.evaluate(() => window.__ed && __ed.ED.round && __ed.ED.round.fp), 30000);
   check('?hubtest=round&seed=7 offline builds seed 7\'s start', off === fp[0], `${off} against ${fp[0]}`);
+  const seen = await until(() => pg.evaluate(() => { const { HUB, ED, game } = __ed, h = ED.hero; if (!h || ED.mode !== 'level' || !(HUB.now < -.5)) return null; const p = game.view.p(h.x, h.y, 0), z = game.zoom || 1; return [Math.round(p[0] - game.cam.x), Math.round(p[1] - game.cam.y), Math.round(game.screen.W), Math.round(game.screen.H), z]; }), 8000);
+  check('through the 3-2-1 the camera is on the hero', !!seen && Math.abs(seen[0] - seen[2] / 2) < seen[2] / 6 && Math.abs(seen[1] - seen[3] / 2) < seen[3] / 4, JSON.stringify(seen));
   await pg.goto(`${BASE}${PAGE}`);
   const plain = await until(() => pg.evaluate(() => window.__ed && __ed.game.sceneName === 'title' && { tag: __ed.ED.seedTag, round: __ed.ED.round, hub: __ed.HUB.active, client: !!window.AIHub, active: window.AIHub && AIHub.active, same: __ed.recipe(1, 1).seed === __ed.RNG('emberdeep:1:1').int(1, 2e9) }), 30000);
   check('outside a session the depth\'s seed is as before (emberdeep:1:1), no round, the client there and inactive', !!plain && plain.tag === '' && !plain.round && !plain.hub && plain.client && !plain.active && plain.same, JSON.stringify(plain));
