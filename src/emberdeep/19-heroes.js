@@ -22,19 +22,19 @@
  * ============================================================================= */
 /** the party's state. mode: null alone, 'coop' with a seat taken, 'versus' (87-versus.js). view: 'same', one screen for all, or 'split', a view each (88-split.js), or 'net', a screen each, online (98-net.js).
  *  frame, zoom: what the camera keeps in view and how far out and in it may go (86-party.js; the engine reads both as they
- *  stand). apart: seconds a hero has been off the screen. plates: where the last frame drew them ({ h, x, y, hh, over }).
+ *  stand). apart: seconds a hero has been off the screen. plates: where the last frame drew them ({ h, x, y, hh, over }), wide: the widest of them.
  *  vs: the round of a versus game (87-versus.js), null in any other; saved: player 1's own hero, set aside for it. actor: in versus, the hero whose doing this is (asHero);
  *  null otherwise. all: online, every hero, while a client steps its own with ED.heroes him alone (98-net.js netClient): who is a hero, and whose rival, asks it; null otherwise.
  *  half: the player on the keyboard's right half (his input), null while player 1 has the whole of it.
  *  step: the world steps run (ambientHero's turn). stats.branches: every helper call that took its party
  *  branch (two heroes or more): 0 for as long as one player plays alone */
-const PTY = { mode: null, view: 'same', frame: [], zoom: [.75, 1.25], apart: 0, plates: [], actor: null, all: null, vs: null, saved: null, half: null, step: 0, stats: { branches: 0 } };
+const PTY = { mode: null, view: 'same', frame: [], zoom: [.75, 1.25], apart: 0, plates: [], wide: 0, actor: null, all: null, vs: null, saved: null, half: null, step: 0, stats: { branches: 0 } };
 /** the split screen's state (88-split.js; here, as 61-controls.js asks it at its load). on, n: is the screen split, in how many
  *  views; layout: how. at: whose step is running (a unit, an effect, a thing), null for the level's own: a shake is felt near
  *  it. quake, flash: each view's shake and flash now. who: whose camera each view was last step. late: what a view draws over
  *  every view (a tooltip). rand: the world's Math.random while a frame draws, else null; loose: the draws' own. frame: the
- *  frames drawn split */
-const SPL = { on: false, n: 0, layout: null, at: null, quake: [0, 0, 0, 0], flash: [null, null, null, null], who: [], late: [], rand: null, loose: E.rng(0x5917), frame: 0 };
+ *  frames drawn split. nameW: how far right a view's place names reach. inView: a view's HUD is being drawn */
+const SPL = { on: false, n: 0, layout: null, at: null, quake: [0, 0, 0, 0], flash: [null, null, null, null], who: [], late: [], rand: null, loose: E.rng(0x5917), frame: 0, nameW: 110, inView: false };
 /** an input that presses nothing: what drives a seat with no player and no autopilot */
 const PTY_NONE = Object.freeze({ aimSource: null, aimAt: null, worldMove: Object.freeze([0, 0]), padAim: null, lastDevice: null, assist: false,
   move: () => [0, 0], buffered: () => false, consume() {}, consumeAll() {}, pressed: () => false, released: () => false, down: () => false, repeat: () => false, press() {}, clear() {}, rumble() {} });

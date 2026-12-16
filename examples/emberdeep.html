@@ -7097,7 +7097,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.166.2</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.166.3</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -7189,7 +7189,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.166.2  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.166.3  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -7277,7 +7277,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.166.2', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.166.3', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -21465,7 +21465,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.166.2: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.166.3: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -21782,7 +21782,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.166.2: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.166.3: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -22399,7 +22399,7 @@ E.Hub = Hub;
 <script>
 /* ---- inlined from engine/modules/hub-world.js ---- */
 /*!
-my-3D2dge module HUB-WORLD v0.166.2: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+my-3D2dge module HUB-WORLD v0.166.3: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: hub.
 
@@ -25961,8 +25961,8 @@ return[100+p[0],150+p[1]]},queue:(x,y,z,fn)=>tryIt("drawSmear's queued drawing",
 tryIt("drawSmear",()=>rig.drawSmear(r,["#ffffff","#dff8ff","#8fe0f2","#4bb1d4"]))}g.clearRect(0,0,200,200)
 tryIt("drawPortrait",()=>rig.drawPortrait(g,10,10,40))
 if(!count())say("portrait","drawPortrait() put nothing on screen")
-return{ok:!problems.length,problems:problems,states:states.length,views:CHAR_VIEWS.length,pixels:pixels}}const PTY={mode:null,view:"same",frame:[],zoom:[.75,1.25],apart:0,plates:[],actor:null,all:null,vs:null,saved:null,half:null,step:0,stats:{branches:0}}
-const SPL={on:false,n:0,layout:null,at:null,quake:[0,0,0,0],flash:[null,null,null,null],who:[],late:[],rand:null,loose:E.rng(22807),frame:0}
+return{ok:!problems.length,problems:problems,states:states.length,views:CHAR_VIEWS.length,pixels:pixels}}const PTY={mode:null,view:"same",frame:[],zoom:[.75,1.25],apart:0,plates:[],wide:0,actor:null,all:null,vs:null,saved:null,half:null,step:0,stats:{branches:0}}
+const SPL={on:false,n:0,layout:null,at:null,quake:[0,0,0,0],flash:[null,null,null,null],who:[],late:[],rand:null,loose:E.rng(22807),frame:0,nameW:110,inView:false}
 const PTY_NONE=Object.freeze({aimSource:null,aimAt:null,worldMove:Object.freeze([0,0]),padAim:null,lastDevice:null,assist:false,move:()=>[0,0],buffered:()=>false,consume(){},consumeAll(){},pressed:()=>false,released:()=>false,down:()=>false,repeat:()=>false,press(){},clear(){},rumble(){}})
 function heroSeat(h){const H=ED.heroes
 if(H.length<2||h===H[0])return 0
@@ -27295,12 +27295,11 @@ if(DAN_isMe(h)&&e.src===h&&!(e.hit&&e.hit.brood))DAN_ripen(h)})
 BUS.on("heroDie",({h:h})=>{if(h&&h.character==="dan")h.brood=0})
 BUS.on("draw",({r:r})=>{for(const h of HUD_heroes(r))DAN_broodHud(h,r)})
 function DAN_broodHud(h,r){if(!DAN_isMe(h)||UI.hideHud||ED.mode==="gallery")return
-r.overlay(g=>{const f=HUD_in(g,r,h)
-try{const half=HUD_tight(r),x=f.W-(half?40:92),y=f.H-(half?54:45)
+HUD_pass(r,h,(g,f)=>{const half=HUD_tight(r),x=f.W-(half?40:92),y=f.H-(half?54:45)-UI_up(UI_tf())
 for(let i=0;i<DAN_SACS;i++){const lit=i<h.brood,cx=x+i*7
 px.ell(g,cx,y,2.5,3.2,lit?DAN_COL.ripe:"#3a2c46")
 px.dot(g,cx-1,y-1,lit?DAN_COL.glow:"#5a4a66")}const bf=UI_tf({align:"center"})
-E.font.text(g,CAPS(TX("dan.hud.brood")),x+17,y+(bf.font?6:5),DAN_COL.glow,bf)}finally{HUD_out(g)}})}const DAN_BROOD={speed:118,life:7,bite:.55,reach:8}
+UI_say(g,CAPS(TX("dan.hud.brood")),x+17,y+(bf.font?6:5),DAN_COL.glow,bf)})}const DAN_BROOD={speed:118,life:7,bite:.55,reach:8}
 function DAN_broodling(h,ctx,x,y,a){const vol=ctx.rune==="volatile",b={kind:"broodling",team:"hero",alive:true,targetable:false,x:x,y:y,z:0,vx:Math.cos(a)*140,vy:Math.sin(a)*140,r:2.5,facing:a,t:0,life:DAN_BROOD.life+Math.random(),cool:.3+Math.random()*.3,tgt:null,owner:h,ctx:ctx,ph:Math.random()*6,update(dt){return DAN_broodStep(this,dt)},draw(r){DAN_broodDraw(this,r)}}
 b.vol=vol
 ED.allies.push(b)
@@ -31550,11 +31549,10 @@ cxBurst(h.x,h.y,15,CX.purple,.4)}})
 BUS.on("heroDie",({h:h})=>{if(h.character==="codex")h.manuscript=0})
 BUS.on("draw",({r:r})=>{for(const h of HUD_heroes(r))cxPagesHud(h,r)})
 function cxPagesHud(h,r){if(!h||h.character!=="codex"||UI.hideHud||ED.mode==="gallery")return
-r.overlay(g=>{const f=HUD_in(g,r,h)
-try{const half=HUD_tight(r),x=f.W-(half?35:89),y=f.H-(half?54:45)
+HUD_pass(r,h,(g,f)=>{const half=HUD_tight(r),x=f.W-(half?35:89),y=f.H-(half?54:45)-UI_up(UI_tf())
 for(let i=0;i<3;i++){const c=i<h.manuscript?CX.gold:"#40384d"
 px.poly(g,[[x+i*9,y],[x+4+i*9,y-4],[x+8+i*9,y],[x+4+i*9,y+4]],c)}const sf=UI_tf({align:"center"})
-E.font.text(g,CAPS(TX("codex_skills.hud.script")),x+13,y+(sf.font?7:6),CX.paper,sf)}finally{HUD_out(g)}})}const MOVE_FIX={claw:{plane:"side",a0:1.5,a1:-1.2,reach:7,crouch:.5,lean:.45,hold:.45},slash:{a0:2.1,z0:1,twist:1.8,crouch:.4},hook:{a1:-1,reach:6.6,lunge:.8,lean:.1,twist:2.4,hold:.12},haymaker:{hold:.55},bash:{reach:6,hop:1.8,lean:.6,crouch:.5},overhead:{a0:2.4-TAU,a1:-1.25-TAU,twist:0}}
+UI_say(g,CAPS(TX("codex_skills.hud.script")),x+13,y+(sf.font?7:6),CX.paper,sf)})}const MOVE_FIX={claw:{plane:"side",a0:1.5,a1:-1.2,reach:7,crouch:.5,lean:.45,hold:.45},slash:{a0:2.1,z0:1,twist:1.8,crouch:.4},hook:{a1:-1,reach:6.6,lunge:.8,lean:.1,twist:2.4,hold:.12},haymaker:{hold:.55},bash:{reach:6,hop:1.8,lean:.6,crouch:.5},overhead:{a0:2.4-TAU,a1:-1.25-TAU,twist:0}}
 function foeSpec(a,arch){const sp=new E.Attack(a.move,Object.assign({},MOVE_FIX[a.move]||{},a.over||{})).spec
 return Object.assign(sp,{wind:TUNE.windUp*Math.max(arch&&(arch.mass||1)>=2?.42:.36,sp.wind*(a.wind||2.2)),recover:sp.recover+(a.recover===undefined?.14:a.recover)})}const strikePt=(rig,spec)=>rig.o.weapon&&spec.blade!==0&&spec.hand!=="L"?rig.tip():rig.hand(spec.hand==="L"?"L":"R")
 function measureAttacks(arch){if(arch._measured||!arch.attacks)return
@@ -44868,7 +44866,8 @@ return E.font.height(1,o)-((o.font||E.font.default)==="tiny"?5:9)*sc}function UI
 if(!E.lang.big)return n
 const rows=E.font.height(1,o),sc=Math.max(1,Math.round(o.scale||1)),r0=((o.font||E.font.default)==="tiny"?5:9)*sc
 return Math.max(n,rows+Math.min(sc,n-r0))}const UI_rise=(y,H)=>E.lang.big?Math.min(y-UI_up(UI_tf()),H-2-E.font.height(1,UI_tf())):y
-function UI_mid(o){return Math.floor(UI_up(o)/2)}function UI_bh(n,o){return E.lang.big?Math.max(n,E.font.height(1,o)+2):n}function UI_px(o){return E.lang.big?UI_mid(o)+1:0}function UI_nm(s,o){return E.lang.big&&E.font.covers(String(s),o)?UI_px(o):0}function UI_ty(y,h,o){return y+Math.round((h-(E.lang.big?E.font.height(1,o):((o&&o.font)==="tiny"?5:7)*(o&&o.scale||1)))/2)}function UI_rtl(x,w,o){return E.lang.dir==="rtl"&&(!o||!o.align||o.align==="left")?[x+w,Object.assign({},o,{align:"right"})]:[x,o||{}]}const UI_col=(k,n)=>E.lang.dir==="rtl"?n-1-k:k
+function UI_mid(o){return Math.floor(UI_up(o)/2)}function UI_bh(n,o){return E.lang.big?Math.max(n,E.font.height(1,o)+2):n}function UI_px(o){return E.lang.big?UI_mid(o)+1:0}function UI_nm(s,o){return E.lang.big&&E.font.covers(String(s),o)?UI_px(o):0}const HUD_numH=(s,k)=>(E.font.covers(s)?9*k:E.font.height(1,{scale:k}))+Math.ceil(k/2)+3
+function UI_ty(y,h,o){return y+Math.round((h-(E.lang.big?E.font.height(1,o):((o&&o.font)==="tiny"?5:7)*(o&&o.scale||1)))/2)}function UI_rtl(x,w,o){return E.lang.dir==="rtl"&&(!o||!o.align||o.align==="left")?[x+w,Object.assign({},o,{align:"right"})]:[x,o||{}]}const UI_col=(k,n)=>E.lang.dir==="rtl"?n-1-k:k
 const UI_ON=E.lang.dir==="rtl"?"◂ ":"▸ ",UI_BACK=E.lang.dir==="rtl"?"▸ ":"◂ "
 function UI_panelAt(P0,W,H){const w=typeof P0.w==="function"?P0.w(W,H):Math.min(P0.w||240,W-8),h=typeof P0.h==="function"?P0.h(W,H):Math.min(P0.h||180,H-8)
 const x=P0.x!==undefined?typeof P0.x==="function"?P0.x(W,w):P0.x:Math.round((W-w)/2),bb=TOUCH.el?UI.frame.barB+2:0
@@ -44880,8 +44879,10 @@ if(O.at===game.real&&O.n===n&&O.W===W&&O.H===H)return O.list
 Object.assign(O,{at:game.real,n:n,W:W,H:H})
 return O.list=UI.stack.map(q=>UI.panels[q.id]).filter(P0=>P0&&!P0.dom&&P0.modal!==false).map(P0=>UI_panelAt(P0,W,H))}function UI_cut(x,y,w,h){if(!UI.stack.length)return false
 const o=UI.hotO||[0,0],x0=x+o[0],y0=y+o[1]
-return UI_over().some(([X,Y,W,H])=>x0<X+W&&x0+w>X&&y0<Y+H&&y0+h>Y&&!(x0>=X&&y0>=Y&&x0+w<=X+W&&y0+h<=Y+H))}function UI_say(g,s,x,y,c,o={}){if(UI.stack.length){const t=String(s),w=E.font.width(t,o),fl=o.font==="tiny"?5:7,own=!E.lang.big||E.font.covers(t,o),x0=o.align==="center"?x-w/2:o.align==="right"?x-w:x
-if(own?UI_cut(x0,y+UI_px(o),w,fl+(/[gjpqy,;()[\]]/.test(t)?2:0)):UI_cut(x0-1,y-1,w+2,E.font.height(1,o)+2))return null}return E.font.text(g,s,x,y,c,o)}function UI_hintRows(parts,w,o,sep="  •  "){const rows=[]
+return UI_over().some(([X,Y,W,H])=>x0<X+W&&x0+w>X&&y0<Y+H&&y0+h>Y&&!(x0>=X&&y0>=Y&&x0+w<=X+W&&y0+h<=Y+H))}function UI_say(g,s,x,y,c,o={}){const once=SPL.inView&&SPL_once()
+if(UI.stack.length||once){const t=String(s),w=E.font.width(t,o),fl=o.font==="tiny"?5:7,own=!E.lang.big||E.font.covers(t,o),x0=o.align==="center"?x-w/2:o.align==="right"?x-w:x
+const B=own?[x0,y+UI_px(o),w,fl+(/[gjpqy,;()[\]]/.test(t)?2:0)]:[x0-1,y-1,w+2,E.font.height(1,o)+2],O=UI.hotO||[0,0]
+if(UI_cut(...B)||once&&B[0]+O[0]<once[2]&&B[0]+O[0]+B[2]>once[0]&&B[1]+O[1]<once[3]&&B[1]+O[1]+B[3]>once[1])return null}return E.font.text(g,s,x,y,c,o)}function UI_hintRows(parts,w,o,sep="  •  "){const rows=[]
 let cur=""
 for(const p of parts.filter(Boolean)){const t=cur?cur+sep+p:p
 if(!cur||E.font.width(t,o)<=w){cur=t
@@ -45070,10 +45071,7 @@ paint()
 if(T<999&&o._uiMax>0){const k=Math.round((S-2)*(1-clamp(T/o._uiMax,0,1)))
 if(k>0)px.blend(g,.62,"normal",()=>px.rect(g,x+1,y+1,S-2,k,"#05040a"))}if(stacks>1){const f=UI_tfit(NUM(stacks),S-2,{align:"right",outline:"#0c0818"})
 UI_say(g,NUM(stacks),x+S,y+S-(f.font?5:7),"#ffffff",f)}}function drawHUD(r){if(r.viewport)return SPL_drawHUD(r)
-const H=HUD_heroes(r),pass=(h,fn)=>r.overlay(g=>{UI.hudPass=true
-const f=HUD_in(g,r,h)
-try{fn(g,f)}finally{HUD_out(g)
-UI.hudPass=false}})
+const H=HUD_heroes(r),pass=(h,fn)=>HUD_pass(r,h,fn)
 if(H.length<2){const h=H[0]
 if(h)pass(null,(g,f)=>{const c=HUD_of(f,h)
 HUD_vitals(g,f,h,c)
@@ -45099,7 +45097,11 @@ if(ED.heroes.length<2)return HUD_ONE
 PTY.stats.branches++
 if(r.viewport){HUD_ONE[0]=SPL_heroAt(r.viewport.i)
 return SPL_size(r.viewport).hud?HUD_ONE:HUD_NONE}return ED.heroes.length===2&&!TOUCH.el&&HUD_halfW(r)>=240?ED.heroes:HUD_ONE}const HUD_halfW=r=>Math.floor((r.W-UI.frame.l-UI.frame.r)/2)
-const HUD_narrow=r=>r.viewport?SPL_size(r.viewport).w<316:HUD_heroes(r).length>1
+function HUD_words(){const f=UI_tf(),K=f.font||"normal"
+if(HUD_words.k===K)return HUD_words.n
+const lv=E.font.width(CAPS(TX("hud.lv",{level:NUM(8)})),f),gold=E.font.width(TXCAPS("hud.gold",null,{gold:"88.8K"}),f),[l0,g0]=f.font?[15,39]:[21,53]
+HUD_words.k=K
+return HUD_words.n=E.lang.big?Math.max(30,lv-17,gold-48):lv>l0||gold>g0?Math.max(0,lv-17,gold-48):0}const HUD_narrow=r=>r.viewport?SPL_size(r.viewport).w<316+2*HUD_words():HUD_heroes(r).length>1
 const HUD_tight=r=>r.viewport?SPL_size(r.viewport).w<400:HUD_heroes(r).length>1
 function HUD_in(g,r,h){if(r.viewport)return SPL_in(g,r)
 const F=UI.frame,two=!!h&&HUD_heroes(r).length>1
@@ -45111,7 +45113,11 @@ UI.hotO=[x0,F.t]
 const f=Object.create(r)
 Object.defineProperties(f,{W:{value:w},H:{value:r.H-F.t-F.b},w:{value:(x,y,z)=>{const q=r.w(x,y,z)
 return[q[0]-x0,q[1]-F.t]}}})
-return f}function HUD_out(g){if(UI.hotO){g.restore()
+return f}function HUD_pass(r,h,fn){r.overlay(g=>{UI.hudPass=true
+SPL.inView=!!r.viewport
+const f=HUD_in(g,r,h)
+try{fn(g,f)}finally{HUD_out(g)
+UI.hudPass=SPL.inView=false}})}function HUD_out(g){if(UI.hotO){g.restore()
 if(SPL.on)px.reset(g)
 UI.hotO=null}}function HUD_under(){const F=UI.frame,v=SPL.on&&game.r.viewport
 if(v&&(v.y>0||v.x+v.w<=F.barL))return 0
@@ -45132,12 +45138,12 @@ orb(g,22,H-22,OR,h.hp/h.maxHp,h.st.poison?"#6ac03a":"#d8303a","#2a0c14")
 orb(g,W-22,H-22,OR,h.ember/h.maxEmber,"#ff8a2a","#2a1408")
 if(hot(22-OR,H-22-OR,OR*2,OR*2,{tip:()=>[{t:TX("hud.life",{now:fmt(Math.ceil(h.hp)),max:fmt(h.maxHp)}),c:"#ff8a8a"},{t:TX("hud.life.regen",{amount:UI_dec(h.stats.lifeRegen||0)}),c:"#c8c0d8"}]})){}if(hot(W-22-OR,H-22-OR,OR*2,OR*2,{tip:()=>[{t:TX("hud.ember",{now:NUM(Math.floor(h.ember)),max:NUM(h.maxEmber)}),c:"#ffb070"},{t:TX("hud.ember.about",{skill:REG.skills.blade?REG.skills.blade.name:""}),c:"#c8c0d8"}]})){}UI_say(g,fmt(Math.ceil(h.hp)),22,H-25-ty-UI_mid(UI_tf()),"#ffffff",UI_tf({align:"center",outline:"#0c0818"}))
 UI_say(g,NUM(Math.floor(h.ember)),W-22,H-25-ty-UI_mid(UI_tf()),"#ffffff",UI_tf({align:"center",outline:"#0c0818"}))
-const ps=half?Math.min(7,(bx-53)/h.maxPotions):7
-for(let i=0;i<h.maxPotions;i++){const x=44+Math.round(i*ps),y=H-12,full=i<h.potions
+const ps=half?Math.min(7,(bx-53)/h.maxPotions):7,yp=H-12-(!half||PTY.vs?0:E.lang.big?10:HUD_words()?4:0)
+for(let i=0;i<h.maxPotions;i++){const x=44+Math.round(i*ps),y=yp,full=i<h.potions
 px.rect(g,x+1,y-7,2,2,full?"#c8b890":"#4a4050")
 px.disc(g,x+2,y-2,2.6,full?"#e03a4a":"#2a2030")
 if(full)px.dot(g,x+1,y-3,"#ffc0c8")}if(!touch&&I){const s=keyLabel("potion",true,undefined,I),x=44+Math.round(h.maxPotions*ps)+2,f=half?UI_tfit(s,bx-3-x,{outline:"#0c0818"}):UI_tf({outline:"#0c0818"})
-UI_say(g,s,x,H-13-(f.font?0:ty)-UI_mid(UI_tf()),"#9a90b0",f)}const bf=cbf,bh=bf.font?7:9
+UI_say(g,s,x,yp-1-(f.font?0:ty)-UI_mid(UI_tf()),"#9a90b0",f)}const bf=cbf,bh=bf.font?7:9
 for(let i=0;i<n;i++){const x=bx+i*(SW+gap)+(i>=2?4:0),y=by,id=h.slots[i],S=id&&REG.skills[id]
 E.ui.box(g,x-1,y-1,SW+2,SW+2,{bg:"#141020",border:h.cdWarn&&h.cdWarn.slot===i&&h.cdWarn.t>0?"#ff5a5a":h.act&&h.act.slot===i?GOLD:"#5a4a70",shadow:false,gradient:false})
 if(S){drawSkillIcon(g,id,x+1,y+1,1)
@@ -45168,19 +45174,22 @@ if(PTY.vs)VS_pips(g,half?44:bx-4-VS_pipsW(h),H-8,h)
 else UI_say(g,lv,half?44:bx-4,UI_rise(H-8-(lf.font?0:ty),H),"#c8b0ff",lf)
 const[skN,paN]=HUD_points(h)
 UI.chipLift=0
-let chipTop=null
+let chipTop=null,more=0
 if(skN+paN>0){const blink=Math.floor(game.real*2)%2,sk=skN,pa=paN,dev=I?ctlDevice(I):"",K=I?keyLabel("skills",true,undefined,I):"",Pk=I?keyLabel("tree",true,undefined,I):""
 const keys=touch?"":K||Pk?sk&&pa?" ("+[K,Pk].filter(Boolean).join(" / ")+")":sk&&K?" ("+K+")":pa&&Pk?" ("+Pk+")":"":dev==="gamepad"?" ("+keyLabel("pause",true,undefined,I)+")":""
 const pts=[sk&&TX("hud.points.skill",{count:sk}),pa&&TX("hud.points.passive",{count:pa})].filter(Boolean).join(" + ")
-const s=CAPS(pts)+keys,pf=c.view?UI_tfit(s,W-92):UI_tf(),sw0=E.font.width(s,pf)
-const lift=UI.chipLift=touch?Math.max(0,by-3-t0):0,cy0=by-lift,up=UI_up(UI_tf())
-const chip=[cx-sw0/2-4,cy0-18-ty*2-up,sw0+8,10+ty*2+up],cut=touch&&UI_cut(...chip)
+const s=CAPS(pts)+keys,pf=c.view?UI_tfit(s,W-92):half?UI_tfit(s,W-6):UI_tf(),sw0=E.font.width(s,pf)
+const lift=UI.chipLift=touch?Math.max(0,by-3-t0):0,cy0=by-lift,up=UI_up(UI_tf()),pad=touch?4:0,at0=PTY_beside(c,sw0+2*pad,cy0-15-ty*2-up-pad)
+const tight=half&&E.lang.big,own=h.character==="codex"||h.character==="dan",Q=E.lang.big&&c.clear||[0,W],l0=Q[0]+(tight?17+E.font.width(fmt(h.gold),UI_tf()):2)+pad,l1=Math.min(W-(!tight?2:own?58:3),Q[1])-pad,two=tight&&sk&&pa&&sw0>l1-l0
+const part=(n,id,k)=>CAPS(TX(id,{count:n}))+(k&&!touch?" ("+k+")":""),lines=two?[part(sk,"hud.points.skill",K),part(pa,"hud.points.passive",Pk)]:[s],wide=Math.max(...lines.map(l=>E.font.width(l,pf))),at=half?clamp(at0,Math.min(l0+wide/2,W/2),Math.max(l0+wide/2,l1-wide/2)):at0
+more=(lines.length-1)*UI_lh(9,pf)
+const chip=[at-wide/2-4,cy0-18-ty*2-up-more,wide+8,10+ty*2+up+more],cut=touch&&UI_cut(...chip)
 if(touch&&!cut)E.ui.box(g,...chip,{bg:"#1c1430",border:blink?GOLD:"#8a6a30",shadow:false,gradient:false})
-if(!cut)UI_say(g,s,cx,cy0-15-ty*2-up,blink?GOLD:"#e0a040",Object.assign({align:"center",outline:"#0c0818"},pf))
-if(touch){const F=Math.max(UI_finger(),16),fw=Math.max(sw0+8,F)
-chipTop=cy0-3-F
-hot(Math.round(cx-fw/2),cy0-3-F,fw,F,{label:"POINTS",click:()=>{if(UI.panels.skills)UI.open(sk?"skills":"tree")}})}}UI.overBar=by-26-UI.chipLift-UI_up(UI_tf())-UI_up()
-if(chipTop!==null)UI.overBar=Math.min(UI.overBar,chipTop-10)
+if(!cut)lines.forEach((l,i)=>UI_say(g,l,at,cy0-15-ty*2-up-(lines.length-1-i)*UI_lh(9,pf),blink?GOLD:"#e0a040",Object.assign({align:"center",outline:"#0c0818"},pf)))
+if(touch){const F=Math.max(UI_finger(),16),fw=Math.max(wide+8,F),fh=Math.max(F,chip[3]+5)
+chipTop=cy0-3-fh
+hot(Math.round(at-fw/2),chipTop,fw,fh,{label:"POINTS",click:()=>{if(UI.panels.skills)UI.open(sk?"skills":"tree")}})}}UI.overBar=by-26-UI.chipLift-UI_up(UI_tf())-UI_up()-more
+if(chipTop!==null)UI.overBar=Math.min(UI.overBar,chipTop-UI_lh(10))
 c.over=UI.overBar
 if(half){const y=c.goldY=H-48-ty-UI_up(UI_tf())
 c.goldR=13+E.font.width(fmt(h.gold),UI_tf())
@@ -45223,9 +45232,9 @@ bxx+=16}c.bxx=bxx}function HUD_world(g,r,h,c){const L0=ED.L,{W:W,H:H,cx:cx,tv:tv
 if(L0){const py=byy+(bxx>5?19:2),pw=own&&NT_drawPicks(g,6,py,tv?150:110,!c.view&&ED.heroes.length>2?Math.floor((PTY_platesTop(r)-py)/UI_lh(9)):5)
 UI.feedL=Math.max(mx,bxx,pw?pw+10:0,118)
 if(map||!UI.modal&&(heroKeys(h)||PTY_NONE).down("map"))drawMinimap(g,r,L0,h,h.dead&&ED.heroes.length>1&&!c.view?standing()[0]||h:h)}if(L0&&L0.exit&&L0.kind==="level"&&L0.seen[Math.floor(L0.exit.y/T16)*L0.w+Math.floor(L0.exit.x/T16)]){const[ex,ey]=r.w(L0.exit.x,L0.exit.y,10),m=14
-if(ex<m||ex>W-m||ey<m||ey>H-m){const mb=tv?44+kbH:m,mt=tv?62+HUD_under():m,dx=ex-cx,dy=ey-H/2,k=Math.min((W/2-m)/Math.abs(dx||.001),(H/2-(dy>0?mb:mt))/Math.abs(dy||.001)),ax=cx+dx*k,ay=H/2+dy*k,a=Math.atan2(dy,dx),c=L0.exit.open?"#6fd6cc":"#8a7a9a"
+if(ex<m||ex>W-m||ey<m||ey>H-m){const big=tv||E.lang.big,mb=big?44+kbH:m,mt=big?62+HUD_under():m,dx=ex-cx,dy=ey-H/2,k=Math.min((W/2-m)/Math.abs(dx||.001),(H/2-(dy>0?mb:mt))/Math.abs(dy||.001)),ax=cx+dx*k,ay=H/2+dy*k,a=Math.atan2(dy,dx),c=L0.exit.open?"#6fd6cc":"#8a7a9a"
 px.poly(g,[[ax+Math.cos(a)*6,ay+Math.sin(a)*6],[ax+Math.cos(a+2.4)*5,ay+Math.sin(a+2.4)*5],[ax+Math.cos(a-2.4)*5,ay+Math.sin(a-2.4)*5]],c)
-const near=!c.view&&nearestHero(L0.exit.x,L0.exit.y)||h,dd=Math.round(Math.hypot(L0.exit.x-near.x,L0.exit.y-near.y)/T16),ad=tv?13:9
+const near=!c.view&&nearestHero(L0.exit.x,L0.exit.y)||h,dd=Math.round(Math.hypot(L0.exit.x-near.x,L0.exit.y-near.y)/T16),ad=big?13:9
 UI_say(g,TX("hud.exit",{dist:NUM(dd)}),ax-Math.cos(a)*ad,ay-Math.sin(a)*ad-2-ty-UI_mid(UI_tf()),c,UI_tf({align:"center",outline:"#0c0818"}))}}UI.hudLeftW=leftW
 const B=ED.boss
 if(B&&B.alive&&!B.dormant){const lx=L0?5+leftW+6:4,rx=L0&&map?W-84:W-4,w=Math.max(60,Math.min(220,rx-lx)),x=Math.round(clamp(cx-w/2,lx,Math.max(lx,rx-w))),y=8+HUD_under(),mid=x+w/2
@@ -45238,17 +45247,26 @@ E.ui.bar(g,x,yb,w,6,B.hp/B.maxHp,"#d8303a")
 const ph=(B.bossDef.phases||[]).slice(1)
 for(const p of ph)px.rect(g,x+Math.round(w*p.at),yb,1,6,"#ffd36a")}UI.hudDrawn=true}function HUD_prompt(g,r,h,c){const down=h.dead&&ED.heroes.length>1&&!PTY_down(),line=down?PTY.vs?VS_says(h):TX("party.wait"):promptOf(h),show=!!line&&!!c.I&&!UI.modal&&!(typeof talk!=="undefined"&&talk.open)
 UI.promptShown=show||heroSeat(h)>0&&UI.promptShown
-const s=show?promptText(line,c.I):"",w=E.font.width(s)
-let x=PTY_clearOf(c,w)
-if(show&&c.half){const L0=c.goldR+4+w/2,R0=c.W-3-w/2
+if(!show)return
+const s=promptText(line,c.I),K=c.clear||[0,c.W],room=K[1]-K[0]-6,R=E.font.width(s)<=room?[s]:E.font.wrap(s,room),w=Math.max(...R.map(l=>E.font.width(l))),st=UI_lh(10)
+let x=c.clear?clamp(c.mid,K[0]+3+w/2,Math.max(K[0]+3+w/2,K[1]-3-w/2)):PTY_clearOf(c,w)
+if(c.half){const L0=c.goldR+4+w/2,R0=Math.min(c.W,K[1])-3-w/2
 if(L0<=R0)x=Math.max(x,L0)
 else{x=clamp(x,w/2+3,Math.max(w/2+3,R0))
-UI.overBar=c.over=Math.min(c.over,c.goldY-UI_lh(10))}}if(show&&c.view&&HUD_tight(r)&&(h.character==="codex"||h.character==="dan")&&x+w/2>c.W-46)UI.overBar=c.over=Math.min(c.over,c.H-62-UI_lh(10))
-if(show)UI_say(g,s,x,c.over,down?"#ff9a8a":"#ffffff",{align:"center",shadow:"#05040a",outline:"#0c0818"})}function HUD_card(g,r,h,c){if(UI.card&&UI.cardT>0&&!UI.modal&&!(c.view&&PTY.vs))drawLevelCard(g,c.W,c.H,c.cx,c.view?SPL_card(UI.card,c.view,c.I):UI.card)}function drawLevelCard(g,W,H,cx,c){const a=clamp(Math.min(UI.cardT,(c.dur-UI.cardT)*3),0,1)
+UI.overBar=c.over=Math.min(c.over,c.goldY-st)}}if((c.half||c.view&&HUD_tight(r))&&(h.character==="codex"||h.character==="dan")&&x+w/2>c.W-46)UI.overBar=c.over=Math.min(c.over,c.H-62-st)
+R.forEach((l,i)=>UI_say(g,l,x,c.over-(R.length-1-i)*st,down?"#ff9a8a":"#ffffff",{align:"center",shadow:"#05040a",outline:"#0c0818"}))
+if(R.length>1)UI.overBar=c.over=c.over-(R.length-1)*st}const HUD_tops=()=>!E.lang.big||SPL.on?0:PTY.vs?27+UI_up()+VS_under()+(UI.vsDown||0):ED.round?Math.max(0,HUB_G.band-UI.frame.t):0
+function HUD_card(g,r,h,c){if(!UI.card||!(UI.cardT>0)||UI.modal||c.view&&(PTY.vs||SPL_cardOver())||ED.round&&ED.round.done)return
+if(!c.view)UI.card.keep=ED.heroes.length>HUD_heroes(r).length?[PTY_right(),PTY_platesTop(r)]:null
+const K=c.clear
+drawLevelCard(g,K?K[1]-K[0]:c.W,c.H,K?Math.round((K[0]+K[1])/2):c.cx,c.view?SPL_card(UI.card,c):UI.card)}function drawLevelCard(g,W,H,cx,c){const a=clamp(Math.min(UI.cardT,(c.dur-UI.cardT)*3),0,1)
 px.blend(g,a,"normal",()=>{const T0=CAPS(c.title||""),rh=UI_lh(9),M=c.mech
-const at=(y,wm)=>{const sc=!c.low&&E.font.width(T0,{scale:2})<=Math.min(W,wm)-16?2:1,d1=UI_up({scale:sc})-(c.low?8:0),d2=d1+UI_up(),r0y=y+32+d2,nRoom=UI.overBar===undefined?7:Math.floor((UI.overBar-4-r0y)/rh)
-return{y:y,wm:Math.min(W,wm),sc:sc,d1:d1,d2:d2,nRoom:nRoom,nMax:Math.max(1,Math.min(Math.floor((63-d2)/rh),nRoom))}}
-const key=W+":"+H+":"+ctlDevice(c.I)+":"+(HUD_under()+VS_under())+":"+(c.top||0)+":"+Math.round(UI.overBar||0)
+let lo=!!c.low
+const floor=ED.round&&E.lang.big&&!c.low&&!c.top?Math.max(UI.overBar||0,(UI.barTop||0)-45):UI.overBar
+const at=(y,wm)=>{const sc=!lo&&E.font.width(T0,{scale:2})<=Math.min(W,wm)-("low"in c&&E.lang.big?44:16)?2:1,d1=UI_up({scale:sc})-(lo?8:0),d2=d1+UI_up(),r0y=y+32+d2,nRoom=UI.overBar===undefined?7:Math.floor((floor-4-r0y)/rh)
+return{y:y,lo:lo,wm:Math.min(W,wm),sc:sc,d1:d1,d2:d2,nRoom:nRoom,nMax:Math.max(1,Math.min(Math.floor((63-d2)/rh),nRoom))}}
+const low=c.low||c.top?0:HUD_tops()&&HUD_tops()+12+UI_up()
+const key=W+":"+H+":"+ctlDevice(c.I)+":"+(HUD_under()+VS_under())+":"+low+":"+(c.keep||"")+":"+(c.top||0)+":"+Math.round(UI.overBar||0)
 const balAt=ww=>s=>{const L=E.font.wrap(s,ww)
 if(L.length<2)return L
 let lo=ww*.4,hi=ww
@@ -45271,32 +45289,41 @@ let R=layout(P.nMax,w0)
 for(const[n,w]of[[P.nRoom,w0],[P.nRoom,P.wm-16]]){if(R.all)break
 const q=layout(Math.max(1,n),w)
 if(q.all||q.rows.length>R.rows.length)R=q}return R}
-let P=at(c.low?18+HUD_under():c.top||Math.round(Math.max(H*.16+VS_under(),HUD_under()?HUD_under()+72:0)),W),R=M?fit(P):{rows:[],ww:0,all:true}
-if(M&&!R.all&&!c.low&&!c.top&&HUD_under()>0){const P2=at(Math.round(H*.16),2*(W-82-cx)),R2=fit(P2)
+let P=at(c.low?18+HUD_under():c.top||Math.round(Math.max(H*.16+VS_under(),low,HUD_under()?HUD_under()+72:0)),W),R=M?fit(P):{rows:[],ww:0,all:true}
+if(M&&!R.all&&!c.low&&!c.top&&HUD_under()>0){const P2=at(Math.round(Math.max(H*.16,low)),2*(W-82-cx)),R2=fit(P2)
 if(R2.all||R2.rows.length>R.rows.length){P=P2
-R=R2}}c._rows=R.rows
+R=R2}}if(M&&!R.all&&!lo&&!c.top&&low){lo=true
+const P3=at(low-16-UI_up(),W),R3=fit(P3)
+if(R3.all||R3.rows.length>R.rows.length){P=P3
+R=R3}lo=false}c._rowsX=cx
+const K=c.keep
+if(K&&R.rows.length&&P.y+33+P.d2+R.rows.length*rh>K[1]&&cx-Math.max(...R.rows.map(l=>E.font.width(l.t)))/2<K[0]-5){const F=UI.frame,act=TOUCH.el&&F.actT>0&&F.actL-F.l>cx&&P.y+33+P.d2+R.rows.length*rh>F.actT-F.t,ends=act?F.actL-F.l:W,fits=w=>R.ww>w?layout(Math.max(1,P.nRoom),w):R
+let q=fits(ends-K[0]-20),x1=ends
+if(!q.all&&act){q=fits(W-K[0]-20)
+x1=W}if(q.all){R=q
+c._rowsX=Math.min(Math.round(K[0]+8+R.ww/2),x1-4-R.ww/2)}}c._rows=R.rows
 c._rowsW=R.ww
 c.rowsAt=P
-c._rowsK=key}const P=c.rowsAt,y=P.y,sc=P.sc,d1=P.d1,d2=P.d2,Wc=P.wm
+c._rowsK=key}const P=c.rowsAt,y=P.y,sc=P.sc,d1=P.d1,d2=P.d2,Wc=P.wm,rx=c._rowsX
 const hb=Math.max(E.font.width(T0,{scale:sc}),M?c._rowsW:0)/2+8
-UI.cardBox={a:a,x0:cx-hb,x1:cx+hb,y0:y-14-UI_up(),y1:M?y+33+d2+c._rows.length*rh:y+20+d1}
-if(!c.low)E.font.text(g,c.sub||"",cx,y-12-UI_up(),"#c8c0d8",{align:"center",shadow:"#05040a",outline:false})
+UI.cardBox={a:a,x0:cx-hb,x1:Math.max(cx,rx)+hb,y0:y-14-UI_up(),y1:M?y+33+d2+c._rows.length*rh:y+20+d1}
+if(!P.lo)E.font.text(g,c.sub||"",cx,y-12-UI_up(),"#c8c0d8",{align:"center",shadow:"#05040a",outline:false})
 E.font.title(g,T0,cx,y+(sc===1?5:0),{scale:sc,colors:["#fff6c8","#ffd36a","#e07a2a"],depth:sc,align:"center"})
 if(!M)return
 const rows=c._rows,ww=c._rowsW
-if(rows.length)px.blend(g,.5,"normal",()=>px.rect(g,cx-ww/2-8,y+30+d2,ww+16,rows.length*rh+3,"#05030c"))
+if(rows.length)px.blend(g,.5,"normal",()=>px.rect(g,rx-ww/2-8,y+30+d2,ww+16,rows.length*rh+3,"#05030c"))
 const mn=String(M.name||"")
 let hd=CAPS(M.plain?mn:M.combo?TX("card.new_combo",{name:mn}):TX("card.new",{name:mn}))
 if(E.font.width(hd)>Wc-40)hd=CAPS(mn)
-const ids=(M.ids||M.combo&&ED.L&&ED.L.mechs||[M.id]).filter(id=>REG.mechanics[id]&&REG.mechanics[id].icon),iw=ids.length?ids.length*14+2:0,hw=E.font.width(hd,E.font.width(hd)>Wc-40-iw?{font:"tiny"}:undefined),x0=Math.round(cx-(hw+iw)/2)
+const ids=(M.ids||M.combo&&ED.L&&ED.L.mechs||[M.id]).filter(id=>REG.mechanics[id]&&REG.mechanics[id].icon),iw=ids.length?ids.length*14+2:0,hw=E.font.width(hd,E.font.width(hd)>Wc-40-iw?{font:"tiny"}:undefined),x0=Math.round((rx>cx?Math.max(cx,Math.min(rx,c.keep[0]+(hw+iw)/2)):cx)-(hw+iw)/2)
 const iy=y+18+d1+UI_mid()
 ids.forEach((id,i)=>{const Q=REG.mechanics[id]
 E.ui.box(g,x0+i*14,iy,13,13,{bg:"#1a1428",border:Q.color||PANEL_BORDER,shadow:false,gradient:false})
 Q.icon(g,x0+i*14+1,iy+1,.7)})
 E.font.text(g,hd,x0+iw,y+22+d1,M.color||GOLD,{shadow:"#05040a",outline:"#0c0818",font:hw<E.font.width(hd)?"tiny":undefined})
 rows.forEach((l,i)=>{const yy=y+32+d2+i*rh
-if(!l.head)return E.font.text(g,l.t,cx,yy,l.c,{align:"center",shadow:"#05040a",outline:false})
-const tw=E.font.width(l.t),lx=Math.round(cx-tw/2),rest=l.t.slice(l.head.length),hw0=E.font.width(l.head)
+if(!l.head)return E.font.text(g,l.t,rx,yy,l.c,{align:"center",shadow:"#05040a",outline:false})
+const tw=E.font.width(l.t),lx=Math.round(rx-tw/2),rest=l.t.slice(l.head.length),hw0=E.font.width(l.head)
 if(E.lang.dir==="rtl"){E.font.text(g,l.head,lx+tw,yy,l.hc,{shadow:"#05040a",outline:false,align:"right"})
 E.font.text(g,rest,lx+tw-hw0-1,yy,l.c,{shadow:"#05040a",outline:false,align:"right"})
 return}E.font.text(g,l.head,lx,yy,l.hc,{shadow:"#05040a",outline:false})
@@ -45359,9 +45386,12 @@ if(room>=1)for(let i=list.length-1;i>=0;i--){const R=rowsOf(list[i],Math.min(W-1
 if(keep.length+R.length>room)break
 keep=R.concat(keep)}const above=keep.length>0
 if(!above)keep=rowsOf(list[list.length-1],sw-16)
-const y0=above?rect[1]-2-keep.length*st:ft?rect[1]+rect[3]-12-UI_up()-(keep.length-1)*st:rect[1]+4
-const bx=above||full?cx:Math.round(rect[0]+rect[2]/2)
-const bw=above?W:sw,bh=(keep.length-1)*st+Math.max(UI_lh(11),E.lang.big?E.font.height(1)+4:0)
+const wide=!above&&!ft&&keep.length>1?rowsOf(list[list.length-1],Math.min(W-16,320)):[],y2=rect[1]+rect[3]+4,below=wide.length>0&&y2+wide.length*st<=H,beside=wide.length>0&&!below&&rect[0]>=120
+if(below)keep=wide
+else if(beside)keep=rowsOf(list[list.length-1],rect[0]-20)
+const y0=below?y2:beside?Math.max(rect[1]+2,44+UI_up()):above?rect[1]-2-keep.length*st:ft?rect[1]+rect[3]-12-UI_up()-(keep.length-1)*st:rect[1]+4
+const bx=above||below||full?cx:beside?Math.round(rect[0]/2):Math.round(rect[0]+rect[2]/2)
+const bw=above||below?W:beside?rect[0]-4:sw,bh=(keep.length-1)*st+Math.max(UI_lh(11),E.lang.big?E.font.height(1)+4:0)
 px.blend(g,Math.max(...keep.map(r0=>NT_alpha(r0.n))),"normal",()=>px.rect(g,Math.round(bx-bw/2),y0-2,bw,bh,"#05030c"))
 keep.forEach((r0,i)=>line(r0.s,bx,y0+i*st,r0.n.color,NT_alpha(r0.n)))
 return}if(!hud){let y=Math.round(H*.3)
@@ -45496,12 +45526,13 @@ UI.closeAll()
 openTownPortal(h)}]:null,[CAPS(TX("pause.quit")),()=>{UI.closeAll()
 saveGame()
 game.go("title")}]].filter(Boolean)}const UI_rowH=()=>UI_bh(UI_tall()?clamp(UI_finger(),16,60):16)
+const PAUSE_lost=()=>E.lang.big&&ED.heroes.length>1&&JOIN_padGone()?5:0
 const PAUSE_gap=()=>E.lang.big?1:2
 const PAUSE_rows=(n,H=game.H)=>{const side=!!TOUCH.el&&!UI_tall(),rh=side?UI_bh(clamp(UI_finger(),16,60)):UI_rowH()
 return[rh,side&&36+n*(rh+PAUSE_gap())>H-8?Math.ceil(n/2):n]}
 UI.def("pause",{title:CAPS(TX("pause.title")),w:(W,H)=>UI_tall()?Math.min(W-8,260):PAUSE_rows(pauseItems().length,H)[1]<pauseItems().length?Math.min(W-8,300):180,h:(W,H)=>{const[rh,k]=PAUSE_rows(pauseItems().length,H)
-return Math.min(H-8,36+k*(rh+PAUSE_gap()))},draw(g,x,y,w){const items=pauseItems(),[rh,k]=PAUSE_rows(items.length),cw=k<items.length?Math.floor((w-30)/2):w-24
-if(ED.heroes.length>1)JOIN_padNote(g,x+w/2,y+34+k*(rh+PAUSE_gap()))
+return Math.min(H-8,36+k*(rh+PAUSE_gap())+PAUSE_lost())},draw(g,x,y,w){const items=pauseItems(),[rh,k]=PAUSE_rows(items.length),cw=k<items.length?Math.floor((w-30)/2):w-24
+if(ED.heroes.length>1)JOIN_padNote(g,x+w/2,y+34+k*(rh+PAUSE_gap())+PAUSE_lost())
 items.forEach(([label,fn],i)=>{if(button(g,x+12+(k<items.length&&UI_col(i<k?0:1,2)?cw+6:0),y+20+i%k*(rh+PAUSE_gap()),cw,rh,label,fn,{focus:UI.keyNav&&UI.focus===i})&&!UI.keyNav)UI.focus=i})},update(){const items=pauseItems(),n=items.length,k=PAUSE_rows(n)[1],inp=UI_in()
 if(k<n&&(inp.repeat("menuLeft")||inp.repeat("menuRight"))){UI.focus=UI.focus>=k?UI.focus-k:Math.min(n-1,UI.focus+k)
 UI.keyNav=true
@@ -45638,7 +45669,7 @@ let price=CAPS(TX("death.carried"))+" "+drop
 if(!big)UI_hintRows([CAPS(TX("death.carried")),drop],w-20,tiny," ").forEach((l,i,a)=>E.font.text(g,l,x+w/2,by-10-UI_up(tiny)-(a.length-1-i)*UI_lh(7,tiny),"#9a90b0",{align:"center",font:"tiny",outline:false}))
 else{const L=E.font.wrap(price,w-20)
 if(!tall&&L.length>1)price=drop;(tall?L:[price]).forEach((l,i,a)=>E.font.text(g,l,x+w/2,by-11-UI_up()-(a.length-1-i)*UI_lh(9),"#9a90b0",{align:"center",outline:false}))}const bw=tall?w-20:Math.floor((w-26)/2),rd=h?RUN_retryDepth(h):1
-const pv=ED.mode==="proving";[[CAPS(TX("death.return")),false],[CAPS(pv?TX("death.try_again"):TX("death.waystone",{depth:NUM(rd)})),true]].forEach(([label,retry],i)=>{const over=button(g,x+10+(tall?0:i*(bw+6)),by+(tall?i*(rh+6):0),bw,rh,label,()=>RUN_leave(retry),{focus:RUN.focus===i,color:i?"#3a2a4a":undefined,tip:i?()=>[{t:pv?TX("death.try_again"):TX("death.retry"),c:GOLD},{t:pv?TX("death.retry.proving"):TX("death.retry.about",{depth:NUM(rd)}),c:"#c8c0d8"}]:null})
+const pv=ED.mode==="proving";[[CAPS(TX("death.return")),false],[CAPS(pv?TX("death.try_again"):TX("death.waystone",{depth:NUM(rd)})),true]].forEach(([label,retry],i)=>{const over=button(g,x+10+(tall?0:UI_col(i,2)*(bw+6)),by+(tall?i*(rh+6):0),bw,rh,label,()=>RUN_leave(retry),{focus:RUN.focus===i,color:i?"#3a2a4a":undefined,tip:i?()=>[{t:pv?TX("death.try_again"):TX("death.retry"),c:GOLD},{t:pv?TX("death.retry.proving"):TX("death.retry.about",{depth:NUM(rd)}),c:"#c8c0d8"}]:null})
 if(over&&!UI.keyNav)RUN.focus=i})}})
 const WAY={top:0,rows:1,press:null}
 const WAY_rows=()=>{if(!TOUCH.el){const b=UI_bh(UI_rowH()-2)
@@ -46694,8 +46725,9 @@ if(K)for(const[act,id]of[["pause","pause"],["bag","inventory"],["skills","skills
 return}}}function JOIN_pauseItems(h){return[[CAPS(TX("pause.resume")),()=>UI.close("pause")],[CAPS(TX("pause.inventory")),()=>UI.open("inventory")],[CAPS(TX("pause.skills")),()=>UI.open("skills")],[CAPS(TX("pause.passives")),()=>UI.open("tree")],ED.mode==="level"?[CAPS(TX("pause.portal")),()=>{UI.closeAll()
 openTownPortal(h)}]:null,JOIN_player(h)?[CAPS(TX("join.leave")),()=>JOIN_leave(h)]:null].filter(Boolean)}function JOIN_tag(g,x,y){const name=seatName(UI.who),c=seatColor(UI.who),bh=UI_bh(11)
 E.ui.box(g,x+4,y+3,E.font.width(name)+7,bh,{bg:"#0c0818",border:c,shadow:false,gradient:false})
-E.font.text(g,name,x+8,UI_ty(y+3,bh),c,{outline:false})}function JOIN_padNote(g,cx,y){const K=UI.who&&heroKeys(UI.who)
-if(K&&JOIN_lost(K))E.font.text(g,E.t("engine.note.pad_lost"),cx,y-11-UI_up(),"#ff9a7a",{align:"center",outline:false,shadow:"#05040a"})}function JOIN_look(id,seat){const vs=JOIN.at==="lobby"&&JOIN.chosen.mode==="versus",k=id+":"+seat+(vs?":vs":"")
+E.font.text(g,name,x+8,UI_ty(y+3,bh),c,{outline:false})}const JOIN_padGone=()=>{const K=UI.who&&heroKeys(UI.who)
+return!!K&&JOIN_lost(K)}
+function JOIN_padNote(g,cx,y){if(JOIN_padGone())E.font.text(g,E.t("engine.note.pad_lost"),cx,y-11-UI_up(),"#ff9a7a",{align:"center",outline:false,shadow:"#05040a"})}function JOIN_look(id,seat){const vs=JOIN.at==="lobby"&&JOIN.chosen.mode==="versus",k=id+":"+seat+(vs?":vs":"")
 let h=JOIN.looks.get(k)
 if(!h)JOIN.looks.set(k,h=vs?VS_hero(id):loadHeroOrNew(id,seat))
 return h}const JOIN_VIEW=new E.View("join","Join",0,18,1)
@@ -46745,9 +46777,9 @@ sfx("select",{vol:.4})},true]).concat([[CAPS(TX("join.start")),JOIN_start,JOIN_s
 if(n<4)out.push([game.joinPrompt(),"#bff6ff"])
 if(wait.length)out.push([TX("join.waiting",{names:E.lang.list(wait.map(q=>q.name))}),"#c8c0d8"])
 else if(n<2&&!JOIN_keys())out.push([TX("join.touch"),"#c8c0d8"])
-return out.flatMap(([s,c])=>E.font.wrap(s,w).map(t=>[t,c]))}function JOIN_lay(W,H){const n=JOIN_rows().length,side=!!TOUCH.el&&!UI_tall(),rh=side?UI_bh(clamp(UI_finger(),16,60)):UI_rowH(),cols=side?n:1,w=Math.min(W-8,UI_tall()?400:460),foot=Math.ceil(n/cols)*(rh+2),lines=2*UI_lh(10)+(w<330?UI_lh(10):0),room=H-8-(TOUCH.el?UI.frame.barB:0)
+return out.flatMap(([s,c])=>E.font.wrap(s,w).map(t=>[t,c]))}function JOIN_lay(W,H){const n=JOIN_rows().length,side=!!TOUCH.el&&!UI_tall(),rh=side?UI_bh(clamp(UI_finger(),16,60)):UI_rowH(),w=Math.min(W-8,UI_tall()?400:460),need=JOIN_rows().map(q=>Math.max(30,E.font.width(q[0])+8)),left=w-24-6*(n-1)-need.reduce((a,b)=>a+b,0),even=Math.floor((w-24-6*(n-1))/n)>=Math.max(...need)-2,cols=side?even||left>=0?n:2:E.lang.big&&!UI_tall()?2:1,ws=side&&!even&&left>=0?need.map(q=>q+Math.floor(left/n)):null,foot=Math.ceil(n/cols)*(rh+2),lines=2*UI_lh(10)+(w<330?UI_lh(10):0),room=H-8-(TOUCH.el?UI.frame.barB:0)
 const card=clamp(room-21-6-lines-foot-8,80,176)
-return{w:w,rh:rh,cols:cols,n:n,card:card,lines:lines,h:Math.min(H-8,21+card+6+lines+foot+8)}}function JOIN_start(){if(!UI.isOpen("join")||!JOIN_set()){sfx("cancel",{vol:.4})
+return{w:w,rh:rh,cols:cols,ws:ws,n:n,card:card,lines:lines,h:Math.min(H-8,21+card+6+lines+foot+8)}}function JOIN_start(){if(!UI.isOpen("join")||!JOIN_set()){sfx("cancel",{vol:.4})
 return}const Q=game.players.slice(1),I=game.input
 if(I.lastDevice==="gamepad")JOIN.own=I.padIndex
 const ids=Q.map(q=>JOIN.picks.get(q).id)
@@ -46795,8 +46827,10 @@ for(let k=0;k<4;k++)JOIN_card(g,x0+k*(cw+gap),y+20,cw,L.card,k,k?JOIN.picks.get(
 let ty=y+20+L.card+6
 for(const[s,c]of JOIN_lines(w-16)){E.font.text(g,s,x+w/2,ty,c,{align:"center",outline:false,shadow:"#05040a"})
 ty+=UI_lh(10)}const bw=L.cols>1?Math.floor((w-24-6*(L.cols-1))/L.cols):Math.min(w-24,200),by=y+h-6-Math.ceil(L.n/L.cols)*(L.rh+2)
-rows.forEach(([label,fn,can],i)=>{const bx=L.cols>1?x+12+i%L.cols*(bw+6):x+Math.round((w-bw)/2)
-if(button(g,bx,by+Math.floor(i/L.cols)*(L.rh+2),bw,L.rh,label,fn,{focus:UI.focus===i,disabled:!can})&&!UI.keyNav)UI.focus=i})}})
+const at=i=>{const d=L.ws.slice(0,i).reduce((a,b)=>a+b+6,12)
+return E.lang.dir==="rtl"?x+w-d-L.ws[i]:x+d}
+rows.forEach(([label,fn,can],i)=>{const bx=L.ws?at(i):L.cols>1?x+12+UI_col(i%L.cols,L.cols)*(bw+6):x+Math.round((w-bw)/2)
+if(button(g,bx,by+Math.floor(i/L.cols)*(L.rh+2),L.ws?L.ws[i]:bw,L.rh,label,fn,{focus:UI.focus===i,disabled:!can})&&!UI.keyNav)UI.focus=i})}})
 function JOIN_ask(q){JOIN.asked=q
 JOIN.level=ED.L
 JOIN.looks.clear()
@@ -46998,31 +47032,30 @@ px.dot(g,q[0],q[1],seatColor(h))}}},"global")
 function PTY_plates(r){const own=HUD_heroes(r),list=ED.heroes.filter(h=>!own.includes(h))
 PTY.plates.length=0
 if(!list.length)return
-r.overlay(g=>{UI.hudPass=true
-const f=HUD_in(g,r)
-try{const F=UI.frame,x=TOUCH.el&&F.actT>0&&F.actL-F.l<=f.W/2?F.actR-F.l+4:4,hh=PTY_plateH()
-let y=f.H-48-hh-4
+HUD_pass(r,null,(g,f)=>{const F=UI.frame,x=TOUCH.el&&F.actT>0&&F.actL-F.l<=f.W/2?F.actR-F.l+4:4,hh=PTY_plateH()
+let y=f.H-48-hh-4,most=0
 for(const h of list){const over=ED.heroes.some(q=>{const[a,b]=f.w(q.x,q.y,(q.z||0)+14)
 return a>x-8&&a<x+PTY_plateW+8&&b>y-14&&b<y+hh+16})
-px.blend(g,over?.4:1,"normal",()=>PTY_plate(g,x,y,hh,h))
+px.blend(g,over?.4:1,"normal",()=>{most=Math.max(most,PTY_plate(g,x,y,hh,h))})
 PTY.plates.push({h:h,x:x+F.l,y:y+F.t,hh:hh,over:over})
-y-=hh+4}}finally{HUD_out(g)
-UI.hudPass=false}})}const PTY_plateW=106
+y-=hh+4}PTY.wide=most})}const PTY_plateW=106
 const PTY_plateH=()=>(UI_tv()?29:26)+UI_up(UI_tf())
+const PTY_right=()=>Math.max(PTY_plateW,PTY.wide)+8
 function PTY_platesTop(f){const n=ED.heroes.length-1
 return n>0?f.H-48-n*(PTY_plateH()+4):f.H}function PTY_clearOf(c,w){if(c.half||c.view||ED.heroes.length<2||c.over>c.H-52)return c.mid
-return Math.max(c.mid,Math.min(PTY_plateW+8+w/2,c.W-3-w/2))}function PTY_plate(g,x,y,hh,h){const c=seatColor(h),f=UI_tf({outline:false}),up=UI_up(f),name=seatName(h),lv=CAPS(TX("hud.lv",{level:NUM(h.level)})),tv=!f.font
+return Math.max(c.mid,Math.min(PTY_right()+w/2,c.W-3-w/2))}function PTY_beside(c,w,y){if(c.half||c.view||ED.heroes.length<2||y>=c.H-52||c.mid-w/2>=PTY_right())return c.mid
+return Math.max(c.mid,Math.min(PTY_right()+w/2,c.W-3-w/2))}function PTY_plate(g,x,y,hh,h){const c=seatColor(h),f=UI_tf({outline:false}),up=UI_up(f),name=seatName(h),lv=CAPS(TX("hud.lv",{level:NUM(h.level)})),tv=!f.font,ny=y+(tv?2:3)-UI_nm(name)
 const col=Math.max(E.font.width(name)+5,E.font.width(lv,f))+5,w=Math.max(PTY_plateW,col+78),ix=x+col+4,by=y+hh-9,down=h.dead||!h.alive
 px.blend(g,.82,"normal",()=>px.rect(g,x,y,w,hh,"#0c0818"))
 px.rect(g,x,y,2,hh,c)
 px.rect(g,x+2,y,w-2,1,"#3a3050")
-E.font.text(g,name,x+5,y+(tv?2:3),c,{outline:false})
+UI_say(g,name,x+5,ny,c,{outline:false})
 const[sk,pa]=HUD_points(h)
-if(sk+pa>0)E.font.text(g,"+",x+5+E.font.width(name)+2,y+(tv?2:3),Math.floor(game.real*2)%2?GOLD:"#e0a040",{outline:false})
+if(sk+pa>0)UI_say(g,"+",x+5+E.font.width(name)+2,y+(tv?2:3)-UI_nm("+"),Math.floor(game.real*2)%2?GOLD:"#e0a040",{outline:false})
 if(PTY.vs)VS_pips(g,x+5,y+11+(tv?1:0),h)
-else E.font.text(g,lv,x+5,y+11,"#c8b0ff",f)
+else UI_say(g,lv,x+5,y+11,"#c8b0ff",f)
 if(down){UI_glyph(g,"skull",ix,y+4,"#ff8a7a")
-E.font.text(g,PTY.vs?VS_says(h):CAPS(TX("party.down")),ix+12,y+(tv?4:5),"#ff8a7a",f)}else for(let i=0;i<6;i++){const id=h.slots[i],S=id&&REG.skills[id],sx=ix+i*12,sy=y+3
+UI_say(g,PTY.vs?VS_says(h):CAPS(TX("party.down")),ix+12,y+(tv?4:5),"#ff8a7a",f)}else for(let i=0;i<6;i++){const id=h.slots[i],S=id&&REG.skills[id],sx=ix+i*12,sy=y+3
 px.rect(g,sx,sy,11,11,"#1c1830")
 if(!S)continue
 drawSkillIcon(g,id,sx,sy,.67)
@@ -47036,11 +47069,11 @@ bar(by,4,down?0:h.hp/h.maxHp,h.st.poison?"#6ac03a":"#d8303a",h.st.poison?"#a8e07
 bar(by+5,2,down?0:h.ember/h.maxEmber,"#e07a2a","#ffb070")
 for(let i=0;i<Math.min(6,h.maxPotions);i++)px.rect(g,x+w-36+i*4,by+1,3,3,i<h.potions?"#e03a4a":"#3a2838")
 const own=h.character==="codex"?[h.manuscript||0,CX.gold]:h.character==="dan"?[h.brood||0,DAN_COL.glow]:null
-if(own)E.font.text(g,NUM(own[0]),x+w-3,by-(tv?1:0)-up,own[0]?own[1]:"#5a5068",Object.assign({align:"right"},f))
+if(own)UI_say(g,NUM(own[0]),x+w-3,by-(tv?1:0)-UI_nm(NUM(own[0]),f),own[0]?own[1]:"#5a5068",Object.assign({align:"right"},f))
 hot(x,y,w,hh,{tip:()=>[{t:name+"  •  "+characterOf(h).name,c:c},{t:TX("hud.level",{level:NUM(h.level)}),c:"#c8b0ff"},{t:TX("hud.life",{now:fmt(Math.ceil(h.hp)),max:fmt(h.maxHp)}),c:"#ff8a8a"},{t:TX("hud.ember",{now:NUM(Math.floor(h.ember)),max:NUM(h.maxEmber)}),c:"#ffb070"}]})
 let bx=x+w+2
 for(const b of h.buffs.slice(0,4)){drawTimedIcon(g,bx,y,b.color||"#8affc8","#141020",b,b.n,()=>buffPaint(g,b,bx,y))
-bx+=16}}const VS_READY=3,VS_BEAT=1.6
+bx+=16}return w}const VS_READY=3,VS_BEAT=1.6
 const VS_CORNERS=[.75,-.25,-.75,.25].map(k=>k*Math.PI)
 const VS_round=(seats=[])=>({seats:seats,ready:VS_READY,t:0,n:0,over:null})
 const VS_tally=seat=>({seat:seat,lives:TUNE.vsStocks,ko:0,falls:0,rise:0,by:null,held:0,free:0})
@@ -47175,27 +47208,28 @@ function VS_pips(g,x,y,h){if(!h.vs)return
 x=Math.round(x)
 const n=TUNE.vsStocks,on="#ff5a6a",off="#3a2838"
 if(n>4){VS_heart(g,x,y,h.vs.lives?on:off)
-E.font.text(g,NUM(h.vs.lives),x+7,y-(UI_tv()?1:0)-UI_mid(UI_tf()),"#ffffff",UI_tf({outline:"#0c0818"}))
+UI_say(g,NUM(h.vs.lives),x+7,y-(UI_tv()?1:0)-UI_nm(NUM(h.vs.lives),UI_tf()),"#ffffff",UI_tf({outline:"#0c0818"}))
 return}for(let i=0;i<n;i++)VS_heart(g,x+i*6,y,i<h.vs.lives?on:off)}BUS.on("draw",({r:r})=>{if(!VS_shows())return
 r.overlay(g=>{for(const h of ED.heroes)if(h.dead&&h.vs&&r.visible(h.x,h.y,0,20,20,40)){const[x,y]=r.w(h.x,h.y,10)
 E.font.text(g,VS_says(h),x,Math.round(y)-22-UI_up(UI_tf()),h.vs.lives>0?"#ffffff":"#c8c0d8",UI_tf({align:"center",outline:"#0c0818"}))}})
 if(!r.viewport)VS_over(r)},"global")
 const VS_shows=()=>!!PTY.vs&&ED.mode==="proving"&&!UI.hideHud&&!UI_bare()
 function VS_over(r){if(!VS_shows())return
-r.overlay(g=>{const R=PTY.vs,f=HUD_in(g,r),T=SPL.on?SPL_top(f.W):null
-try{VS_scores(g,f,R,T)
+HUD_pass(r,null,(g,f)=>{const R=PTY.vs,T=SPL.on?SPL_top(f.W):null
+VS_scores(g,f,R,T)
 if(SPL.on&&UI.card&&UI.cardT>0&&!UI.modal)SPL_cardOnce(g,f,T?SPL_feed(f.W).y+14:HUD_under()?0:44+2*UI_up()+(UI.vsDown||0),VS_countY(f))
-VS_count(g,f,R)}finally{HUD_out(g)}})}const VS_boss=()=>PTY.vs&&ED.boss&&ED.boss.alive&&!ED.boss.dormant?20:0,VS_under=()=>PTY.vs?VS_boss()+(ED.net?UI.vsRows||0:0):0
-function VS_scores(g,r,R,T){const f=UI_tf(),tf=UI_tf({shadow:"#05040a",outline:"#0c0818"}),up=UI_up(f),lh=Math.max(9,UI_lh(9)),under=HUD_under()-(HUD_under()?UI.vsDown||0:0),y0=T?T.y+11+UI_up():(under?under+3:15+UI_up())+VS_boss()
+VS_count(g,f,R)})}const VS_boss=()=>PTY.vs&&ED.boss&&ED.boss.alive&&!ED.boss.dormant?20:0,VS_under=()=>PTY.vs?VS_boss()+(ED.net?UI.vsRows||0:0):0
+function VS_scores(g,r,R,T){const f=UI_tf(),tf=UI_tf({shadow:"#05040a",outline:"#0c0818"}),lh=Math.max(9,UI_lh(9)),under=HUD_under()-(HUD_under()?UI.vsDown||0:0),y0=T?T.y+11+UI_up():(under?under+3:15+UI_up())+VS_boss()
 const left=Math.max(0,TUNE.vsTime-R.t),late=left<10&&!R.over,clock=UI_time(Math.ceil(left)),cw=E.font.width(clock)+10,gap=7
 const chips=ED.heroes.map(h=>{const n=seatName(h),k=NUM(h.vs.ko),nw=E.font.width(n,f),pw=VS_pipsW(h)
 return{h:h,n:n,k:k,nw:nw,pw:pw,w:nw+3+pw+3+9+E.font.width(k,f)}}),wide=l=>l.reduce((a,c)=>a+c.w+gap,-gap)
 const lx=T?T.x-T.w/2:5+(UI.hudLeftW||0)+5,rx=T?T.x+T.w/2:r.W-82,room=T?T.w:r.W-8,half=Math.ceil(chips.length/2),cx=Math.round(r.W/2),A0=chips.slice(0,half),B0=chips.slice(half),one=cx-cw/2-wide(A0)>=lx&&cx+cw/2+wide(B0)<=rx
-const draw=(c,x,y)=>{px.blend(g,c.h.vs.lives>0?1:.45,"normal",()=>{E.font.text(g,c.n,x,y+(f.font?1:0)-up,seatColor(c.h),tf)
+const ny=(s,y)=>y+(f.font?1:0)-(E.font.covers(s,f)?UI_px(f):UI_mid(f))
+const draw=(c,x,y)=>{px.blend(g,c.h.vs.lives>0?1:.45,"normal",()=>{UI_say(g,c.n,x,ny(c.n,y),seatColor(c.h),tf)
 VS_pips(g,x+c.nw+3,y+1,c.h)
 UI_glyph(g,"sword",x+c.nw+c.pw+6,y-1,"#d8dcf0")
-E.font.text(g,c.k,x+c.nw+c.pw+15,y+(f.font?1:0)-up,"#ffffff",tf)})}
-E.font.text(g,clock,cx,y0-UI_mid(),late&&Math.floor(game.real*4)%2?"#ffffff":late?"#ff7a5a":"#fff2c4",{align:"center",shadow:"#05040a",outline:"#0c0818"})
+UI_say(g,c.k,x+c.nw+c.pw+15,ny(c.k,y),"#ffffff",tf)})}
+UI_say(g,clock,cx,y0-UI_nm(clock),late&&Math.floor(game.real*4)%2?"#ffffff":late?"#ff7a5a":"#fff2c4",{align:"center",shadow:"#05040a",outline:"#0c0818"})
 UI.vsDown=one?0:11+UI_up()+(wide(chips)<=room?0:lh)
 UI.vsRows=0
 if(ED.net&&!one){const most=Math.max(...chips.map(c=>c.w)),side=Math.min(cx-cw/2-lx,rx-cx-cw/2),pair=most<=side,mid=clamp(cx,lx+most/2,Math.max(lx+most/2,rx-most/2))
@@ -47214,9 +47248,11 @@ if(!v)return Math.round(r.H*.56)
 return v.y-UI.frame.t+(SPL.layout==="grid"&&SPL_size(v).map?62:14)}function VS_count(g,r,R){const go=R.ready<=0&&R.t<.8,cx=Math.round(r.W/2)
 if(!(R.ready>0)&&!go||UI.modal||ED.round)return
 const s=go?CAPS(TX("versus.go")):NUM(Math.ceil(R.ready))
+const y=VS_countY(r)
 let k=6
 while(k>2&&E.font.width(s,{scale:k})>r.W-16)k--
-E.font.title(g,s,cx,VS_countY(r),{scale:k,colors:go?["#e8fff0","#8fe3a0","#2a9a5a"]:["#fff6c8","#ffd36a","#e07a2a"],outline:"#1a0c10",depth:Math.ceil(k/2),depthColor:go?"#14402a":"#6a2a1a",align:"center"})}const VS_RES={t:0,figs:[],focus:0},VS_FIG=56
+if(E.lang.big)while(k>2&&y+HUD_numH(s,k)>(SPL.on?r.H:UI.barTop||r.H)-3)k--
+E.font.title(g,s,cx,y-UI_nm(s,{scale:k}),{scale:k,colors:go?["#e8fff0","#8fe3a0","#2a9a5a"]:["#fff6c8","#ffd36a","#e07a2a"],outline:"#1a0c10",depth:Math.ceil(k/2),depthColor:go?"#14402a":"#6a2a1a",align:"center"})}const VS_RES={t:0,figs:[],focus:0},VS_FIG=56
 function VS_lay(){const n=PTY.vs&&PTY.vs.over?PTY.vs.over.rank.length:0,rh=DTH_rh(),k=UI_tall()?2:1,row=UI_lh(12),head=UI_lh(9,UI_tf())
 return{n:n,rh:rh,k:k,row:row,head:head,h:20+VS_FIG+head+2+n*row+8+k*(rh+4)+4}}UI.def("versus",{get title(){const o=PTY.vs&&PTY.vs.over
 return!o?"":CAPS(o.won?TX("versus.result.winner",{name:o.rank[0].name}):TX("versus.result.draw"))},w:W=>Math.min(W-8,UI_tall()?300:270),h:(W,H)=>Math.min(H-8,VS_lay().h),open(){VS_RES.t=0
@@ -47239,22 +47275,21 @@ px.ell(g,fx,foot,Math.round(9*sc),Math.round(2.6*sc),"#0c0818")
 px.ell(g,fx,foot,Math.round(8*sc),Math.round(2*sc),E.shade(c,top?-.25:-.55))
 JOIN_VIEW.set(0,18,sc)
 fig.rig.draw(g,fx,foot,JOIN_VIEW)})
-const ty=y+20+VS_FIG,cols=[x+w-106,x+w-61,x+w-12-VS_pipsW(o.rank[0].h)/2],hd=(s,hx)=>E.font.text(g,CAPS(s),hx,ty,"#8a80a8",Object.assign({align:"center"},f))
-hd(TX("versus.ko"),cols[0])
-hd(TX("versus.result.falls"),cols[1])
-hd(TX("versus.result.lives"),cols[2])
-o.rank.forEach((q,i)=>{const ry=ty+L0.head+2+i*L0.row,c=q.color,top=q.place===1,name=q.name,nw=E.font.width(name),who=CAPS(characterOf(q.h).name),O={outline:false,shadow:"#05040a"}
+const ty=y+20+VS_FIG,rtl=E.lang.dir==="rtl",X=d=>rtl?x+w-d:x+d,from=o=>rtl?Object.assign({},o,{align:"right"}):o,pw=VS_pipsW(o.rank[0].h)
+const heads=[TX("versus.ko"),TX("versus.result.falls"),TX("versus.result.lives")].map(CAPS),hw=heads.map(s=>E.font.width(s,f)),c2=w-Math.max(12+pw/2,7+hw[2]/2),c1=Math.min(w-61,c2-(hw[2]+hw[1])/2-7),cols=[Math.min(w-106,c1-(hw[1]+hw[0])/2-7),c1,c2]
+heads.forEach((s,i)=>E.font.text(g,s,X(cols[i]),ty,"#8a80a8",Object.assign({align:"center"},f)))
+o.rank.forEach((q,i)=>{const ry=ty+L0.head+2+i*L0.row,c=q.color,top=q.place===1,name=q.name,nw=E.font.width(name),who=CAPS(characterOf(q.h).name),O={outline:false,shadow:"#05040a"},mid=Object.assign({align:"center"},O)
 px.blend(g,top?.5:.3,"normal",()=>px.rect(g,x+6,ry-2,w-12,L0.row-1,top?"#4a3a60":"#2a2440"))
-px.rect(g,x+6,ry-2,2,L0.row-1,c)
-E.font.text(g,NUM(q.place),x+16,ry,top?GOLD:"#9a90b0",Object.assign({align:"center"},O))
-E.font.text(g,name,x+24,ry,c,O)
-const room=cols[0]-12-(x+28+nw),wf=E.font.width(who)<=room?O:Object.assign({font:"tiny"},O)
-E.font.text(g,UI_fit(who,room,wf),x+28+nw,ry+(wf.font?1:0),characterOf(q.h).color,wf)
-E.font.text(g,NUM(q.ko),cols[0],ry,"#fff6d8",Object.assign({align:"center"},O))
-E.font.text(g,NUM(q.falls),cols[1],ry,"#c8c0d8",Object.assign({align:"center"},O))
-VS_pips(g,x+w-12-VS_pipsW(q.h),ry+1+UI_mid(),q.h)})
+px.rect(g,rtl?x+w-8:x+6,ry-2,2,L0.row-1,c)
+E.font.text(g,NUM(q.place),X(16),ry,top?GOLD:"#9a90b0",mid)
+E.font.text(g,name,X(24),ry,c,from(O))
+const room=cols[0]-12-(28+nw),wf=E.font.width(who)<=room?O:Object.assign({font:"tiny"},O)
+E.font.text(g,UI_fit(who,room,wf),X(28+nw),ry+(wf.font&&!E.lang.big?1:0),characterOf(q.h).color,from(wf))
+E.font.text(g,NUM(q.ko),X(cols[0]),ry,"#fff6d8",mid)
+E.font.text(g,NUM(q.falls),X(cols[1]),ry,"#c8c0d8",mid)
+VS_pips(g,X(cols[2])-Math.ceil(pw/2),ry+1+UI_mid(),q.h)})
 const C=VS_choices(),by=ty+L0.head+2+L0.n*L0.row+6,bw=L0.k>1?w-20:Math.floor((w-26)/2)
-C.forEach(([label,fn,can],i)=>{if(button(g,x+10+(L0.k>1?0:i*(bw+6)),by+(L0.k>1?i*(L0.rh+4):0),bw,L0.rh,label,fn,{focus:VS_RES.focus===i,disabled:!can})&&!UI.keyNav)VS_RES.focus=i})}})
+C.forEach(([label,fn,can],i)=>{if(button(g,x+10+(L0.k>1?0:UI_col(i,2)*(bw+6)),by+(L0.k>1?i*(L0.rh+4):0),bw,L0.rh,label,fn,{focus:VS_RES.focus===i,disabled:!can})&&!UI.keyNav)VS_RES.focus=i})}})
 function VS_choices(){const R=PTY.vs,can=R.seats.length>1
 return[[CAPS(TX("versus.result.rematch")),()=>{if(!can){sfx("cancel",{vol:.4})
 return}UI.closeAll()
@@ -47279,7 +47314,9 @@ function SPL_heroAt(i){const H=ED.heroes
 return H[SPL_turned()?H.length-1-i:i]||H[0]}function SPL_viewOf(h){const k=heroSeat(h)
 return SPL_turned()?ED.heroes.length-1-k:k}function SPL_inset(v){const F=UI.frame
 return[v.x<=0?F.l:0,v.y<=0?F.t:0,v.x+v.w>=game.W?F.r:0,v.y+v.h>=game.H?F.b:0]}function SPL_size(v){const[l,t,r,b]=SPL_inset(v),w=v.w-l-r,h=v.h-t-b,holds=need=>w>=need[0]-2&&h>=need[1]-2
-return{i:v.i,x:v.x+l,y:v.y+t,w:w,h:h,hud:holds(SPL_WHOLE),map:holds(SPL_MAPPED)}}function SPL_cams(snap){if(!SPL.on)return
+return{i:v.i,x:v.x+l,y:v.y+t,w:w,h:h,hud:holds(SPL_WHOLE),map:holds(SPL_MAPPED)}}function SPL_clear(S){const F=UI.frame,l=F.actL-S.x,r=F.actR-S.x
+if(!TOUCH.el||!(F.actT>0)||S.y+S.h-F.actT<40||r<=0||l>=S.w)return null
+return l>S.w-r?[0,l-4]:[r+4,S.w]}function SPL_cams(snap){if(!SPL.on)return
 for(const v of game.viewports){const h=SPL_heroAt(v.i),[l,t,r,b]=SPL_inset(v),g=(l||t||r||b)&&game.view.inv?game.view.toGround((r-l)/2,(b-t)/2):[0,0],k=16*TUNE.camLead
 v.focus(h.x+Math.cos(h.aim)*k+g[0],h.y+Math.sin(h.aim)*k+g[1],8+Math.max(0,h.z||0)*.7)
 v.cam.smooth=game.cam.smooth
@@ -47345,42 +47382,47 @@ g.translate(x,y)
 UI.hotO=[x,y]
 return Object.create(r,{W:{value:w},H:{value:h},w:{value:(a,b,z)=>{const q=r.w(a,b,z)
 return[q[0]-x,q[1]-y]}}})}function SPL_drawHUD(r){const S=SPL_size(r.viewport),h=SPL_heroAt(S.i)
-r.overlay(g=>{UI.hudPass=true
+r.overlay(g=>{UI.hudPass=SPL.inView=true
 const f=HUD_in(g,r)
-try{const c=Object.assign(HUD_of(f,h,HUD_narrow(r)),{view:S,dy:SPL_down(S)})
-if(c.dy){g.save()
+try{const c=Object.assign(HUD_of(f,h,HUD_narrow(r)),{view:S,dy:SPL_down(S),clear:SPL_clear(S)})
+if(SPL_underCard(S.x+5,S.y+c.dy+4,SPL.nameW,22+2*UI_up()))c.leftW=SPL.nameW
+else{if(c.dy){g.save()
 g.translate(0,c.dy)
 UI.hotO[1]+=c.dy}HUD_place(g,f,h,c)
 if(c.dy){g.restore()
 px.reset(g)
-UI.hotO[1]-=c.dy}if(S.hud){HUD_vitals(g,f,h,c)
+UI.hotO[1]-=c.dy}SPL.nameW=c.leftW}if(S.hud){HUD_vitals(g,f,h,c)
 HUD_buffs(g,f,h,c)}else{const hh=PTY_plateH(),y=f.H-hh-4
-PTY_plate(g,4,y,hh,h)
-PTY.plates.push({h:h,x:S.x+4,y:S.y+y,hh:hh,over:false})
-UI.barTop=y
+if(!SPL_underCard(S.x+4,S.y+y,PTY_right()-4,hh)){PTY_plate(g,4,y,hh,h)
+PTY.plates.push({h:h,x:S.x+4,y:S.y+y,hh:hh,over:false})}UI.barTop=y
 UI.overBar=c.over=y-12
 UI.promptShown=false
 c.byy=26+UI_up()}HUD_world(g,f,h,c)
 SPL_friends(g,f,h,S)
 if(S.hud)HUD_prompt(g,f,h,c)
-if(!heroSeat(h)&&!UI.modal)NT_drawQuick(g,c.cx,f.H)
+if(!heroSeat(h)&&!UI.modal)NT_drawQuick(g,c.clear?Math.round((c.clear[0]+c.clear[1])/2):c.cx,f.H)
 HUD_card(g,f,h,c)}finally{HUD_out(g)
-UI.hudPass=false}})}function SPL_down(S){return UI.frame.barL<S.x+(PTY.vs?24:110)?HUD_under():0}function SPL_friends(g,f,h,S){const top=30,foot=S.hud?66:38
+UI.hudPass=SPL.inView=false}})}function SPL_down(S){return UI.frame.barL<S.x+(PTY.vs?24:110)?HUD_under():0}function SPL_friends(g,f,h,S){const top=30,foot=S.hud?66:38
 if((heroKeys(h)||PTY_NONE).down("map"))return
 const F=UI.frame,T=ED.mode==="proving"&&S.y<=F.t?SPL_feed(game.W-F.l-F.r):null,under=x=>Math.max(S.map&&x>f.W-90?66+HUD_under():0,T&&Math.abs(S.x-F.l+x-T.x)<T.w/2?T.y+6:0)
 const put=[]
 for(const q of ED.heroes){const[x,y]=f.w(q.x,q.y,(q.z||0)+12)
 if(q===h||x>0&&x<f.W&&y>0&&y<f.H)continue
-const cx=f.W/2,cy=(top+f.H-foot)/2,dx=x-cx,dy=y-cy,k=Math.min((cx-9)/Math.abs(dx||.001),(f.H-foot-top)/2/Math.abs(dy||.001)),ax=cx+dx*k,ay=put.reduce((y,p)=>Math.abs(ax-p[0])<24&&Math.abs(y-p[1])<9?p[1]+10:y,Math.max(cy+dy*k,under(ax))),a=Math.atan2(dy,dx),c=q.dead?"#ff6a5a":seatColor(q),o=UI_tf({align:"center",outline:"#0c0818"})
+const cx=f.W/2,cy=(top+f.H-foot)/2,dx=x-cx,dy=y-cy,k=Math.min((cx-9)/Math.abs(dx||.001),(f.H-foot-top)/2/Math.abs(dy||.001)),K=SPL_clear(S),ax=K&&cy+dy*k>UI.frame.actT-S.y-12?clamp(cx+dx*k,K[0]+9,K[1]-9):cx+dx*k,ay=put.reduce((y,p)=>Math.abs(ax-p[0])<24&&Math.abs(y-p[1])<9?p[1]+10:y,Math.max(cy+dy*k,under(ax))),a=Math.atan2(dy,dx),c=q.dead?"#ff6a5a":seatColor(q),o=UI_tf({align:"center",outline:"#0c0818"})
 put.push([ax,ay])
 const tri=(s,col)=>px.poly(g,[[ax+Math.cos(a)*6*s,ay+Math.sin(a)*6*s],[ax+Math.cos(a+2.4)*5*s,ay+Math.sin(a+2.4)*5*s],[ax+Math.cos(a-2.4)*5*s,ay+Math.sin(a-2.4)*5*s]],col)
 tri(1.35,"#0c0818")
 tri(1,c)
-E.font.text(g,seatName(q),clamp(ax-Math.cos(a)*12,8,f.W-8),ay-Math.sin(a)*12-3,c,o)}}function SPL_card(card,S,I){const V=card.views||(card.views=[]),c=V[S.i]||(V[S.i]=Object.assign({},card))
+UI_say(g,seatName(q),clamp(ax-Math.cos(a)*12,8,f.W-8),ay-Math.sin(a)*12-3-UI_nm(seatName(q),o),c,o)}}function SPL_card(card,o){const S=o.view,V=card.views||(card.views=[]),c=V[S.i]||(V[S.i]=Object.assign({},card)),under=S.map||!HUD_under()?0:HUD_under()+14+UI_up()
 c.low=S.h<200
-c.I=I||undefined
-c.top=S.map||!HUD_under()?0:HUD_under()+14+UI_up()
-return c}function SPL_cardOnce(g,f,top,foot){const over=UI.overBar,c=UI.card.once||(UI.card.once=Object.assign({},UI.card))
+c.I=o.I||undefined
+c.top=under&&o.dy&&5+o.leftW+4>o.cx-E.font.width(card.sub||"")/2?under+22+2*UI_up():under
+return c}const SPL_cardOver=()=>SPL.on&&(E.lang.big||!!TOUCH.el)&&game.viewports.some(v=>{const S=SPL_size(v)
+return S.h<200||E.lang.big&&(S.w<240||!!SPL_clear(S))})
+const SPL_cardUp=()=>SPL_cardOver()&&!!UI.card&&UI.cardT>0&&!UI.modal&&!UI.hideHud
+function SPL_once(){const b=UI.cardBox,F=UI.frame
+return b&&(PTY.vs?UI.card&&UI.cardT>0&&!UI.modal:SPL_cardUp())?[F.l+b.x0,F.t+b.y0,F.l+b.x1,F.t+b.y1]:null}function SPL_underCard(x,y,w,h){const b=!PTY.vs&&SPL_once()
+return!!b&&x<b[2]&&x+w>b[0]&&y<b[3]&&y+h>b[1]}function SPL_cardOnce(g,f,top,foot){const over=UI.overBar,c=UI.card.once||(UI.card.once=Object.assign({},UI.card))
 c.top=top
 UI.overBar=foot
 try{drawLevelCard(g,f.W,f.H,Math.round(f.W/2),c)}finally{UI.overBar=over}}function SPL_map(L0,key){const M=L0.SPL_maps||(L0.SPL_maps=new Map)
@@ -47389,13 +47431,16 @@ if(!c){if(M.size>5)M.delete(M.keys().next().value)
 M.set(key,c={})}return c}function SPL_top(W){if(SPL.layout==="rows")return null
 const beside=HUD_under()?2*(UI.frame.barL-4-W/2):Infinity,fits=beside>=200
 const B=ED.boss,y=SPL_size(game.viewports[0]).map?62:PTY.vs?15+UI_up()+(B&&B.alive&&!B.dormant?14:0):42
-return{x:Math.round(W/2),w:clamp(Math.min(W-80,fits?beside:360),110,360),y:y+(fits?0:HUD_under())}}function SPL_feed(W){const T=SPL_top(W)
+const under=!PTY.vs&&game.viewports.some(v=>v.y<=0&&SPL_down(SPL_size(v)))?HUD_under()+27+2*UI_up():0
+return{x:Math.round(W/2),w:clamp(Math.min(W-80,fits?beside:360),110,360),y:Math.max(under,y+(fits?0:HUD_under()))}}function SPL_feed(W){const T=SPL_top(W)
 if(T)T.y+=(ED.mode==="proving"?UI_lh(11):0)+(PTY.vs?11+UI_up()+(UI.vsDown||0):0)
 return T}function SPL_hud(r){SPL_spare(r)
 if(!UI.hideHud)BOS_drawCard(r)
 if(ED.mode==="proving"){const T=SPL_top(r.W)
 PROVE_line(r,T?T.y:4)
 VS_over(r)}for(const fn of SPL.late)r.overlay(fn)
+if(SPL_cardUp()&&!PTY.vs)HUD_pass(r,null,(g,f)=>{const T=SPL_top(f.W)
+SPL_cardOnce(g,f,T?SPL_feed(f.W).y+14+UI_up():44+2*UI_up(),f.H-40)})
 worldOver(r)
 r.overlay(SPL_calm)}function SPL_spare(r){if(SPL.n!==3||SPL.layout!=="grid")return
 const[,a,b]=game.viewports,L0=ED.L,S=standing(),at=S.length?S:ED.heroes,mid={x:at.reduce((s,h)=>s+h.x,0)/at.length,y:at.reduce((s,h)=>s+h.y,0)/at.length}
@@ -47404,10 +47449,10 @@ r.overlay(g=>{UI.hudPass=true
 g.save()
 g.translate(a.x,b.y)
 UI.hotO=[a.x,b.y]
-try{const hh=PTY_plateH(),side=W>=2*PTY_plateW,x=side&&!UI.hideHud?PTY_plateW+8:0,foot=side||UI.hideHud?0:SPL.n*(hh+4)
+try{const hh=PTY_plateH(),side=W>=2*PTY_plateW,bare=UI.hideHud||SPL_cardUp()&&!PTY.vs,x=side&&!bare?PTY_plateW+8:0,foot=side||bare?0:SPL.n*(hh+4)
 px.rect(g,0,0,a.w,b.h,"#08060e")
 drawMinimap(g,r,L0,null,mid,[x,0,W-x,H-foot])
-if(UI.hideHud)return
+if(bare)return
 ED.heroes.forEach((h,k)=>{const y=H-(SPL.n-k)*(hh+4)
 PTY_plate(g,4,y,hh,h)
 PTY.plates.push({h:h,x:a.x+4,y:b.y+y,hh:hh,over:false})})}finally{HUD_out(g)
@@ -47631,7 +47676,7 @@ const pack=l=>{const sep=l.includes("  •  ")?"  •  ":"  "
 return UI_hintRows(l.split(sep),room,f,sep)}
 const R=L.flatMap(pack),lh=UI_lh(f.font?7:9,f)
 return[R,lh,f.font?R.length*lh+7:R.length*lh+5]}function legend(g,cx,Hb){const[R,lh,bh]=legendRows(),f=UI_tf({align:"center",outline:false})
-R.forEach((l,i)=>E.font.text(g,l,cx,Hb-bh+4+i*lh,"#b8b0d0",f))}const KATA=["slash","backslash","spin","thrust"]
+R.forEach((l,i)=>UI_say(g,l,cx,Hb-bh+4+i*lh,"#b8b0d0",f))}const KATA=["slash","backslash","spin","thrust"]
 function titleKata(t){const k=t%12
 if(k>=3.2&&k<5.6){const j=Math.floor((k-3.2)/.6),S=E.move(KATA[j]).spec,tot=S.wind+S.active+S.recover,x=(k-3.2)%.6/.6*tot
 const st=x<S.wind?{spec:S,phase:"wind",u:x/S.wind}:x<S.wind+S.active?{spec:S,phase:"active",u:(x-S.wind)/S.active}:{spec:S,phase:"recover",u:(x-S.wind-S.active)/S.recover}
@@ -47702,16 +47747,16 @@ r.overlay(g=>{const W=r.W,H=r.H,cx=W/2,a=clamp(TITLE.t/1.2,0,1),F=UI.frame,top=F
 const items=titleItems(),M=titleMenu(items),bw=M.bw,hd=M.hd
 px.blend(g,.55*a,"normal",()=>{for(let y=0;y<Math.max(64+top,hd.foot+3);y++)px.rect(g,0,y,W,1,"#05040a")})
 E.font.title(g,hd.logo,cx,hd.ly,{scale:hd.sc,colors:["#fff6c8","#ffd36a","#ff8a3a","#b83a1a"],depth:3,align:"center"})
-E.font.text(g,hd.sub,cx,hd.sy,characterOf(h).color,hd.sf)
+UI_say(g,hd.sub,cx,hd.sy,characterOf(h).color,hd.sf)
 items.forEach(([label,fn],i)=>{if(button(g,cx+M.dx(i),M.top(i),bw,M.rowH,label,()=>{TITLE.menu=i
 FS.auto()
 fn()},{focus:TITLE.menu===i})&&!UI.keyNav)TITLE.menu=i})
 const h2=ED.titleHero
-if(characterSave())E.font.text(g,CAPS(TX("title.save.level",{level:NUM(h2.level)})+"  •  "+TX("title.save.deepest",{depth:NUM(h2.maxDepth)})),cx,M.base+1,"#c8c0d8",UI_tf({align:"center",outline:"#05040a"}))
+if(characterSave())UI_say(g,CAPS(TX("title.save.level",{level:NUM(h2.level)})+"  •  "+TX("title.save.deepest",{depth:NUM(h2.maxDepth)})),cx,M.base+1,"#c8c0d8",UI_tf({align:"center",outline:"#05040a"}))
 const lb=legendRows()[2]
 px.blend(g,.7,"normal",()=>px.rect(g,0,Hb-lb,W,lb+F.b,"#05040a"))
 legend(g,cx,Hb)
-E.font.text(g,("v"+E.version+" • "+E.build).toUpperCase(),W-F.r-4,Hb-lb-(UI_tv()?10:8)-UI_up(UI_tf()),"#6f6788",UI_tf({align:"right",outline:false}))})
+UI_say(g,("v"+E.version+" • "+E.build).toUpperCase(),W-F.r-4,Hb-lb-(UI_tv()?10:8)-UI_up(UI_tf()),"#6f6788",UI_tf({align:"right",outline:false}))})
 drawPanels(r)}}
 const talk=new E.Dialog(game,{bg:["#2a2040","#141024"],border:"#c8b8e8"})
 const townScene={exit(){talk.close()
@@ -47978,7 +48023,11 @@ wakeBoss(m)}break}playSong("deep2")}if(!PTY.vs&&ED.heroes.some(q=>{const K=heroK
 return K&&K.pressed("portal")}))goTown()},draw(r){worldDraw(r)
 if(!r.viewport)PROVE_line(r)}}
 function PROVE_line(r,y=4){if(UI.hideHud||PTY.vs&&(UI.modal||y===4&&VS_boss()))return
-r.overlay(g=>E.font.text(g,CAPS(TX("scene.wave",{wave:NUM(PROVE.wave)})+" • "+TX("scene.wave.left",{count:ED.foes.length})),r.W/2,y,"#ff9a3a",{align:"center",shadow:"#05040a",outline:false}))}const ZOOMS=[.75,1,1.25,1.5,2,2.5]
+const s=CAPS(TX("scene.wave",{wave:NUM(PROVE.wave)})+" • "+TX("scene.wave.left",{count:ED.foes.length})),w=E.font.width(s),F=UI.frame,bar=TOUCH.el&&y===4&&F.barB>y&&F.barL<r.W/2+w/2+2
+let x=r.W/2
+if(bar){const x1=F.barL-4-w/2
+if(x1-w/2>=F.l+(PTY.vs?3:11+(UI.hudLeftW||0)))x=x1
+else y=F.barB+3}r.overlay(g=>UI_say(g,s,x,y,"#ff9a3a",{align:"center",shadow:"#05040a",outline:false}))}const ZOOMS=[.75,1,1.25,1.5,2,2.5]
 function zoomStep(d){const i=ZOOMS.findIndex(z=>z>=(SPL.on?OPT.zoom:game.zoom)-1e-6),z=ZOOMS[clamp((i<0?2:i)+d,0,ZOOMS.length-1)]
 game.setZoom(SPL_zoom(z))
 OPT.zoom=z
@@ -49660,22 +49709,24 @@ const hubCardLegend=()=>legendLines({round:true,touch:hubCardTouch(),use:hubCard
 function hubCardKind(){const k=hubCardPlay()||HUB.mode
 return["parallel","ghost","moments","co_op","versus"].includes(k)?"lineup.mode."+k:""}const hubCardTouch=()=>CONTROL.touch==="on"||CONTROL.touch==="auto"&&typeof matchMedia==="function"&&matchMedia("(any-pointer: coarse)").matches
 function hubCardLeft(){const c=HUB_K.card
-return!c||c.paused||c.starting||typeof c.left!=="number"?null:Math.max(0,c.left-(wallClock()-HUB_K.at)*1e3)}function hubCardLayout(W,H,n,dollH,goal,legend){const lh=UI_lh(9),lf=UI_tf(),llh=UI_lh(lf.font?7:9,lf),tall=UI_tall(),grid=tall&&n>=3,cols=grid?2:n,rows=grid?2:1
+return!c||c.paused||c.starting||typeof c.left!=="number"?null:Math.max(0,c.left-(wallClock()-HUB_K.at)*1e3)}const HUB_K_ASK=14
+function hubCardLayout(W,H,n,dollH,goal,legend){const lh=UI_lh(9),lf=UI_tf(),llh=UI_lh(lf.font?7:9,lf),tall=UI_tall(),grid=tall&&n>=3,cols=grid?2:n,rows=grid?2:1
 const sw=Math.max(40,Math.min(tall?170:124,Math.floor((W-8)/cols)))
 const goalRows=goal.flatMap(s=>E.font.wrap(CAPS(s),W-16)),bh=UI_bh(clamp(UI_finger(),16,60))
 const legRows=legend.flatMap(l=>{const sep=l.includes("  •  ")?"  •  ":"  "
 return UI_hintRows(l.split(sep),W-12,lf,sep)})
 const s0=H>=300?4:H>=200?3:2,seatFix=3*lh+11
-const nl=legRows.length,at=step=>{const s=Math.max(2,s0-(step>=2?1:0)),kind=step<1,leg=legRows.slice(0,Math.max(0,nl-Math.max(0,step-2)))
-const titleH=7*s+(s-1)+3+(E.lang.big?UI_up()+3:0),fixed=4+titleH+(kind?lh+1:0)+rows*seatFix+goalRows.length*lh+(2*lh+7)+leg.length*llh+bh+4+6*3
-return{step:step,s:s,kind:kind,leg:leg,titleH:titleH,fixed:fixed,sc:Math.min(tall?4:3,(Math.floor((H-fixed)/rows)-4)/dollH)}}
+const asks=[TX("lineup.asking",{count:n}),TX("lineup.asked")].map(q=>E.font.width(CAPS(q))),both=E.lang.big&&E.font.width(CAPS(TX("lineup.starts_in",{count:88})))+HUB_K_ASK+Math.max(...asks)<=W-16
+const nl=legRows.length,at=step=>{const s=Math.max(2,s0-(step>=2?1:0)),kind=step<1,beside=both&&step>=2,g=E.lang.big&&step>=2?2:3,leg=legRows.slice(0,Math.max(0,nl-Math.max(0,step-2)))
+const titleH=7*s+(s-1)+3,fixed=4+titleH+(kind?lh+1:0)+rows*seatFix+goalRows.length*lh+((beside?1:2)*lh+7)+leg.length*llh+bh+4+6*g
+return{step:step,s:s,kind:kind,leg:leg,titleH:titleH,fixed:fixed,beside:beside,g:g,sc:Math.min(tall?4:3,(Math.floor((H-fixed)/rows)-4)/dollH)}}
 const steps=Array.from({length:3+nl},(_,k)=>at(k)),one=steps[Math.max(2,nl+1)],none=steps[nl+2]
 const C=steps.slice(0,3).find(c=>c.sc>=1.75)||steps.slice(2,Math.max(3,nl+2)).find(c=>c.sc>=1)||(one.sc>=.8?one:none)
 const L=Object.assign(C,{sc:Math.max(.6,C.sc),lh:lh,lf:lf,llh:llh,sw:sw,cols:cols,rows:rows,grid:grid,goalRows:goalRows,bh:bh,dollH:dollH,legAll:legRows.length})
 L.heroH=Math.ceil(L.sc*dollH)+4
 const used=L.fixed+L.rows*L.heroH,slack=Math.max(0,H-used)
-L.gap=3+Math.min(L.grid||tall?28:18,Math.floor(slack/7))
-L.top=4+Math.floor(Math.max(0,slack-(L.gap-3)*6)/2)
+L.gap=L.g+Math.min(L.grid||tall?28:18,Math.floor(slack/7))
+L.top=4+Math.floor(Math.max(0,slack-(L.gap-L.g)*6)/2)
 return L}function hubCardButtons(){const c=HUB_K.card||{},dev=ctlDevice(),pad=dev==="gamepad",go=!!c.starting,key=code=>dev==="touch"||go?"":codeLabel(code)
 const mine=(c.ready||[]).includes(HUB.me),asked=!!c.asked&&!go
 return[{answer:"ready",word:CAPS(TX(mine?"lineup.button.readied":"lineup.button.ready")),key:mine?"":key(pad?"Pad0":"Enter"),off:mine||go,done:mine,color:"#2f5a3c",id:mine?"lineup.button.readied":"lineup.button.ready"},{answer:"more",word:CAPS(TX(asked?"lineup.button.take_back":"lineup.button.more")),key:key(pad?"Pad3":"KeyT"),off:go,done:false,color:"#3a3058",id:asked?"lineup.button.take_back":"lineup.button.more"}]}function hubCardCanvas(w,h){const a=E.mkCanvas(w,h),b=E.mkCanvas(w,h)
@@ -49692,7 +49743,7 @@ const goal=hubCardGoal(),legend=hubCardLegend(),BT=hubCardButtons()
 const L=hubCardLayout(W,H,n,Math.max(31,...P.map(p=>characterOf(hubCardHero(p)).dollHeight||31)),goal,legend)
 if(K.motes)for(const m of K.motes){const y=((m.y-t*m.v)%1+1)%1,x=m.x+.02*Math.sin(t*m.w+m.ph),a=clamp(Math.min(y,1-y)*6,0,1)*.55
 px.blend(g,a,"add",()=>px.rect(g,Math.round(x*W),Math.round(y*H),m.big?2:1,m.big?2:1,m.c))}let y=L.top
-E.font.title(g,"EMBERDEEP",Math.round(W/2),y,{scale:L.s,colors:HUB_K_TITLE,depth:L.s-1,align:"center"})
+E.font.title(g,"EMBERDEEP",Math.round(W/2),y-UI_nm("E",{scale:L.s}),{scale:L.s,colors:HUB_K_TITLE,depth:L.s-1,align:"center"})
 y+=L.titleH
 const kind=L.kind?hubCardKind():""
 if(kind){E.font.text(g,CAPS(TX(kind)),Math.round(W/2),y,"#c8a8d8",{align:"center",outline:"#0c0818"})
@@ -49739,7 +49790,6 @@ says.howto=hubCardHowto()
 y+=L.gap
 const left=hubCardLeft(),secs=left===null?0:Math.ceil(left/1e3),bw=Math.min(W-40,220),bx=Math.round((W-bw)/2)
 const line=c.starting?["lineup.starting",CAPS(TX("lineup.starting")),"#8fe3a0"]:c.paused?["lineup.paused",CAPS(TX("lineup.paused")),"#ff9a6a"]:["lineup.starts_in",CAPS(TX("lineup.starts_in",{count:secs})),secs<=5?"#ffb347":"#ffd36a"]
-E.font.text(g,line[1],Math.round(W/2),y,line[2],{align:"center",outline:"#0c0818"})
 says.time=line[0]
 if(left!==null)K.lastU=K.max>0?clamp(left/K.max,0,1):0
 const by=y+lh+1,u=c.starting?1:left!==null?K.lastU:K.lastU!==null?K.lastU:1
@@ -49747,8 +49797,11 @@ px.rect(g,bx,by,bw,3,"#1a1428")
 px.rect(g,bx,by,Math.round(bw*u),3,c.starting?"#8fe3a0":c.paused?"#7a6a90":line[2])
 const asking=["lineup.asking",CAPS(TX("lineup.asking",{count:c.asking})),"#c8c0d8"]
 const ask=c.paused?c.asking>1?asking:null:c.asked?["lineup.asked",CAPS(TX("lineup.asked")),"#ff9a6a"]:c.asking>0?asking:null
-if(ask){E.font.text(g,ask[1],Math.round(W/2),by+5,ask[2],{align:"center",outline:"#0c0818"})
-says.ask=ask[0]}y+=2*lh+7+L.gap
+if(ask)says.ask=ask[0]
+if(ask&&L.beside){const w0=E.font.width(line[1]),w1=E.font.width(ask[1]),x0=Math.round((W-w0-HUB_K_ASK-w1)/2),O={outline:"#0c0818"}
+E.font.text(g,line[1],rtl?x0+w1+HUB_K_ASK:x0,y,line[2],O)
+E.font.text(g,ask[1],rtl?x0:x0+w0+HUB_K_ASK,y,ask[2],O)}else{E.font.text(g,line[1],Math.round(W/2),y,line[2],{align:"center",outline:"#0c0818"})
+if(ask)E.font.text(g,ask[1],Math.round(W/2),by+5,ask[2],{align:"center",outline:"#0c0818"})}y+=(L.beside?1:2)*lh+7+L.gap
 const by0=H-4-L.bh,over=Math.max(0,y+L.leg.length*L.llh-by0)
 let rowsDrawn=0
 for(const l of L.leg){if(y+L.llh>by0)break
@@ -50088,22 +50141,21 @@ return NUM(Math.floor(t/600))+":"+E.lang.num(t%600/10,{minimumIntegerDigits:2,mi
 function hubMarks(){const R0=ED.round,now=HUB.now
 return HUB.players.map(p=>{if(HUB.mode!=="ghost"||p.left||!R0)return""
 const tr=p.id===HUB.me?null:HUB.track(p.id),L=tr&&tr.last,heard=!!(L&&L.s&&now-tr.heard<=3),d=p.id===HUB.me?ED.depth:heard?hubDepth(L.s.a):0
-return(p.id===HUB.me?R0.done&&!R0.timeUp:heard&&L.s.ok===1)?"✓":d>0?"▼"+NUM(d):""})}function hubCount(g,r,room=Infinity){const now=HUB.now,W=r.W,cx=Math.round(W/2),y0=Math.round(r.H*.56)
+return(p.id===HUB.me?R0.done&&!R0.timeUp:heard&&L.s.ok===1)?"✓":d>0?"▼"+NUM(d):""})}function hubCount(g,r,room=Infinity){const now=HUB.now,W=r.W,cx=Math.round(W/2),y1=Math.round(r.H*.56),B=UI.card&&UI.cardT>0&&!UI.hideHud&&UI.cardBox,low=!!B&&(E.lang.big||B.y1>y1),y0=low?Math.max(y1,B.y1+3):y1
 const cd=HUB.phase==="countdown"&&now<0&&now>-3.5,go=!cd&&now>=0&&now<.8,s=go?CAPS(TX("round.go")):NUM(cd?Math.ceil(-now):3)
-const tall=k=>(E.font.covers(s)?9*k:E.font.height(1,{scale:k}))+Math.ceil(k/2)+3
+const tall=k=>HUD_numH(s,k)
 let k=6,y=y0
 while(k>2&&E.font.width(s,{scale:k})>W-16)k--
-if(y+tall(k)>room)y=Math.max(y0-16,Math.round(room-tall(k)))
+if(y+tall(k)>room)y=Math.max(y0-(low?0:16),Math.round(room-tall(k)))
 while(k>2&&y+tall(k)>room)k--
-if(cd||go)E.font.title(g,s,cx,y,{scale:k,colors:go?["#e8fff0","#8fe3a0","#2a9a5a"]:["#fff6c8","#ffd36a","#e07a2a"],outline:"#1a0c10",depth:Math.ceil(k/2),depthColor:go?"#14402a":"#6a2a1a",align:"center"})
-return y+tall(k)}function hubDraw(r){r.overlay(g=>{const f=HUD_in(g,r)
-try{hubHud(g,f)}finally{HUD_out(g)}})}function hubHud(g,r){const R0=ED.round,h=ED.hero,now=HUB.now,W=r.W,H=r.H,cx=Math.round(W/2),B=ED.boss,O={align:"center",shadow:"#05040a",outline:"#0c0818"}
+if(cd||go)E.font.title(g,s,cx,y-UI_nm(s,{scale:k}),{scale:k,colors:go?["#e8fff0","#8fe3a0","#2a9a5a"]:["#fff6c8","#ffd36a","#e07a2a"],outline:"#1a0c10",depth:Math.ceil(k/2),depthColor:go?"#14402a":"#6a2a1a",align:"center"})
+return y+tall(k)}function hubDraw(r){HUD_pass(r,null,hubHud)}function hubHud(g,r){const R0=ED.round,h=ED.hero,now=HUB.now,W=r.W,H=r.H,cx=Math.round(W/2),B=ED.boss,O={align:"center",shadow:"#05040a",outline:"#0c0818"}
 if(R0.moment)return momentHud(g,r)
 if(PTY.vs)return hubVersusHud(g,r)
 const top=8+HUD_under()+(B&&B.alive&&!B.dormant?20:0)
-hubCount(g,r)
+hubCount(g,r,E.lang.big&&UI.barTop?UI.barTop-3:undefined)
 if(now>=0){const left=HUB.limit-now,last=HUB.limit>0&&left<=60&&!R0.done
-E.font.text(g,last?CAPS(TX("round.left",{time:hubClock(left)})):hubClock(R0.done?R0.stop:now),cx,top,last?"#ffb347":"#fff2c4",O)}const P=HUB.players
+UI_say(g,last?CAPS(TX("round.left",{time:hubClock(left)})):hubClock(R0.done?R0.stop:now),cx,top,last?"#ffb347":"#fff2c4",O)}const P=HUB.players,up=UI_up()
 let band=top+(now>=0?E.font.lineHeight():0)
 if(P.length>1){const lx=5+(UI.hudLeftW||0)+6,rx=W-84,room=rx-lx,ghost=HUB.mode==="ghost"
 const deep=hubMarks()
@@ -50114,18 +50166,18 @@ let font={},chips=lay(font,12),two=false,cut=12
 if(!fits(chips)){font={font:"tiny"}
 for([cut,two]of ghost?[[12,false],[12,true],[8,true],[6,true]]:[[12,false],[8,false],[6,false],[6,true]])if(fits(chips=lay(font,cut),two))break}const rows=two?[chips.slice(0,half),chips.slice(half)]:[chips],tiny=!!font.font,lh=E.font.lineHeight(font)+1
 rows.forEach((row,i)=>{let x=Math.round(clamp(cx-wide(row)/2,lx,Math.max(lx,rx-wide(row))))
-const y=top+11+i*lh
+const y=top+11+up+i*lh
 for(const{p:p,s:s,d:d,nw:nw,w:w}of row){const gone=!!p.left,tf=Object.assign({shadow:"#05040a",outline:false},font)
-px.rect(g,x,y+(tiny?1:2),4,4,gone?"#4a4558":p.color||"#c8c0d8")
-E.font.text(g,s,x+6,y,gone?"#6a6478":p.id===HUB.me?"#ffffff":"#c8c0d8",tf)
-if(d)E.font.text(g,d,x+9+nw,y,d==="✓"?"#8fe3a0":"#ffd36a",tf)
+px.rect(g,x,y+(tiny?1:2)+(E.font.covers(s,tf)?0:UI_px(tf)),4,4,gone?"#4a4558":p.color||"#c8c0d8")
+UI_say(g,s,x+6,y-UI_nm(s,tf),gone?"#6a6478":p.id===HUB.me?"#ffffff":"#c8c0d8",tf)
+if(d)UI_say(g,d,x+9+nw,y-UI_nm(d,tf),d==="✓"?"#8fe3a0":"#ffd36a",tf)
 x+=w}})
-band=top+11+rows.length*lh}HUB_G.band=(UI.frame.t||0)+band+1
+band=top+11+up+rows.length*lh}HUB_G.band=(UI.frame.t||0)+band+1
 if(h&&h.dead&&!R0.done&&!h.net){const n=Math.ceil(ROUND_RISE-(wallClock()-(h.deadAt||0)))
-if(n>0)E.font.text(g,CAPS(TX("round.rising",{count:n})),cx,Math.round(H*.3),"#ffd36a",O)}if(R0.done){const parts=R0.timeUp?[CAPS(TX("round.time")),CAPS(TX("round.depth",{depth:NUM(ED.depth)}))]:[CAPS(R0.boss?TX("round.finished"):TX("round.finished_depth",{depth:NUM(ED.depth)})),hubClock(R0.at)].concat(P.filter(p=>!p.left).length>1&&!HUB.ended&&!ED.net?[CAPS(TX("round.waiting"))]:[])
-hubBanner(g,r,parts)}}function hubBanner(g,r,parts,color="#ffd36a"){const one=parts.join("  •  "),rows=E.font.width(one)<=r.W-12?[one]:parts,y=Math.round(r.H*.3),lh=E.font.lineHeight()
+if(n>0)UI_say(g,CAPS(TX("round.rising",{count:n})),cx,Math.max(Math.round(H*.3),E.lang.big?32+UI_up()+HUD_under()+2*UI_lh(10):0),"#ffd36a",O)}if(R0.done){const parts=R0.timeUp?[CAPS(TX("round.time")),CAPS(TX("round.depth",{depth:NUM(ED.depth)}))]:[CAPS(R0.boss?TX("round.finished"):TX("round.finished_depth",{depth:NUM(ED.depth)})),hubClock(R0.at)].concat(P.filter(p=>!p.left).length>1&&!HUB.ended&&!ED.net?[CAPS(TX("round.waiting"))]:[])
+hubBanner(g,r,parts)}}function hubBanner(g,r,parts,color="#ffd36a"){const y=Math.round(r.H*.3),one=parts.join("  •  "),rows=E.font.width(one)<=r.W-(y<HUD_under()+62?168:12)?[one]:parts,lh=E.font.lineHeight()
 px.blend(g,.7,"normal",()=>px.rect(g,0,y-4,r.W,rows.length*lh+7,"#05040a"))
-rows.forEach((s,i)=>E.font.text(g,s,Math.round(r.W/2),y+i*lh,color,{align:"center",shadow:"#05040a",outline:"#0c0818"}))}function hubVersusHud(g,r){hubCount(g,r)
+rows.forEach((s,i)=>UI_say(g,s,Math.round(r.W/2),y+i*lh,color,{align:"center",shadow:"#05040a",outline:"#0c0818"}))}function hubVersusHud(g,r){hubCount(g,r)
 const o=PTY.vs.over
 if(!ED.round.done||!o)return
 const who=CAPS(o.won?TX("versus.result.winner",{name:seatName(o.won)}):TX("versus.result.draw"))
@@ -50157,18 +50209,18 @@ const foot=hubCount(g,r,Math.min(UI.barTop!==undefined?UI.barTop:H-24,pr?UI.over
 if(show&&!low){const a=now<1.5?1:clamp((2-now)/.5,0,1)
 px.blend(g,a,"normal",()=>E.font.text(g,goal,cx,foot,"#fff2c4",Object.assign({wrap:W-24},O)))}let y=top
 if(now>=0||HUB.phase==="countdown"){const left=R0.done?Math.max(0,HUB.limit-R0.stop):momentLeft(),last=!R0.done&&now>=0&&left<=5
-E.font.text(g,hubClock(left),cx,y,last?"#ffb347":"#fff2c4",O)
+UI_say(g,hubClock(left),cx,y,last?"#ffb347":"#fff2c4",O)
 y+=lh}const win=String(M&&M.win||"")
 const tossed=win.startsWith("tosses:")
 if(M&&(win.startsWith("blasts:")||tossed)&&now>=0){const N=+win.slice(7),k=Math.min((tossed?MOV.tossKills:c.blasts)||0,N)
-E.font.text(g,CAPS(TX(tossed?"moment.keg_toss.progress":"moment.powder_vaults.progress",{count:k,goal:NUM(N)})),cx,y,k>=N?"#8fe3a0":"#ffd36a",O)
+UI_say(g,CAPS(TX(tossed?"moment.keg_toss.progress":"moment.powder_vaults.progress",{count:k,goal:NUM(N)})),cx,y,k>=N?"#8fe3a0":"#ffd36a",O)
 y+=lh}HUB_G.band=(UI.frame.t||0)+y+1
 if(R0.done){const parts=[CAPS(TX(R0.won?"round.cleared":"round.failed"))].concat(HUB.players.filter(p=>!p.left).length>1&&!HUB.ended?[CAPS(TX("round.waiting"))]:[])
 const one=parts.join("  •  "),rows=E.font.width(one)<=W-12?[one]:parts,bh=UI_bh(lh)
 let by=Math.round(Math.min(H*.64,(UI.overBar!==undefined?UI.overBar:H-50)-rows.length*bh-8))
 if(low)by=Math.min(by,C.top-4-rows.length*bh)
 px.blend(g,.7,"normal",()=>px.rect(g,0,by-4,W,rows.length*bh+7,"#05040a"))
-rows.forEach((s,i)=>E.font.text(g,s,cx,by+i*bh,R0.won?"#8fe3a0":"#ff8a6a",O))}}function hubBuilt(L0){const R0=ED.round
+rows.forEach((s,i)=>UI_say(g,s,cx,by+i*bh,R0.won?"#8fe3a0":"#ff8a6a",O))}}function hubBuilt(L0){const R0=ED.round
 if(!R0||R0.moment)return
 R0.foes0=Math.max(1,ED.foes.filter(m=>m.alive&&m.team==="foe").length)
 R0.fps[L0.depth]=hubFingerprint(false)

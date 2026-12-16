@@ -183,38 +183,44 @@ BUS.on('minimap', ({ g, at, inside, mid }) => {
  *  of touch buttons) */
 function PTY_plates(r) {
   const own = HUD_heroes(r), list = ED.heroes.filter(h => !own.includes(h)); PTY.plates.length = 0; if (!list.length) return;
-  r.overlay(g => {
-    UI.hudPass = true; const f = HUD_in(g, r);
-    try {
-      const F = UI.frame, x = TOUCH.el && F.actT > 0 && F.actL - F.l <= f.W / 2 ? F.actR - F.l + 4 : 4, hh = PTY_plateH(); let y = f.H - 48 - hh - 4;
-      for (const h of list) {   // (a hero standing behind one shows through it)
-        const over = ED.heroes.some(q => { const [a, b] = f.w(q.x, q.y, (q.z || 0) + 14); return a > x - 8 && a < x + PTY_plateW + 8 && b > y - 14 && b < y + hh + 16; });
-        px.blend(g, over ? .4 : 1, 'normal', () => PTY_plate(g, x, y, hh, h)); PTY.plates.push({ h, x: x + F.l, y: y + F.t, hh, over }); y -= hh + 4;
-      }
-    } finally { HUD_out(g); UI.hudPass = false; }
+  HUD_pass(r, null, (g, f) => {
+    const F = UI.frame, x = TOUCH.el && F.actT > 0 && F.actL - F.l <= f.W / 2 ? F.actR - F.l + 4 : 4, hh = PTY_plateH(); let y = f.H - 48 - hh - 4, most = 0;
+    for (const h of list) {   // (a hero standing behind one shows through it)
+      const over = ED.heroes.some(q => { const [a, b] = f.w(q.x, q.y, (q.z || 0) + 14); return a > x - 8 && a < x + PTY_plateW + 8 && b > y - 14 && b < y + hh + 16; });
+      px.blend(g, over ? .4 : 1, 'normal', () => { most = Math.max(most, PTY_plate(g, x, y, hh, h)); }); PTY.plates.push({ h, x: x + F.l, y: y + F.t, hh, over }); y -= hh + 4;
+    }
+    PTY.wide = most;
   });
 }
 /** a plate's width and height (game pixels): its rows are the normal font's on a TV */
 const PTY_plateW = 106;
 const PTY_plateH = () => (UI_tv() ? 29 : 26) + UI_up(UI_tf());
+/** how far right the plates reach, and a little clear of them: the widest as last drawn (a language's longer LV) */
+const PTY_right = () => Math.max(PTY_plateW, PTY.wide) + 8;
 /** where the highest plate begins in the HUD's frame f (its foot, with none): what stands at the left over them keeps clear */
 function PTY_platesTop(f) { const n = ED.heroes.length - 1; return n > 0 ? f.H - 48 - n * (PTY_plateH() + 4) : f.H; }
 /** where a line w wide over the skill bar is centred: the bar's middle, or right of the plates where it would run into them
  *  (c: HUD_of's). Alone, in a half, or in a split's view, the bar's middle */
 function PTY_clearOf(c, w) {
   if (c.half || c.view || ED.heroes.length < 2 || c.over > c.H - 52) return c.mid;   // (in the pixel font's HUD it stands under them)
-  return Math.max(c.mid, Math.min(PTY_plateW + 8 + w / 2, c.W - 3 - w / 2));
+  return Math.max(c.mid, Math.min(PTY_right() + w / 2, c.W - 3 - w / 2));
+}
+/** where a row of player 1's HUD w wide from y down is centred: the bar's middle, or right of the plates where it would run
+ *  under them (a language's longer words, or the bar standing higher under taller ones) */
+function PTY_beside(c, w, y) {
+  if (c.half || c.view || ED.heroes.length < 2 || y >= c.H - 52 || c.mid - w / 2 >= PTY_right()) return c.mid;
+  return Math.max(c.mid, Math.min(PTY_right() + w / 2, c.W - 3 - w / 2));
 }
 /** h's plate at (x, y), hh tall: his stripe, name and level, his six skills with their cooldowns (fallen: a skull and the
- *  word), life and ember, his potions, a mark while points wait, his pages or his brood, and his buffs beside it */
+ *  word), life and ember, his potions, a mark while points wait, his pages or his brood, and his buffs beside it. Returns its width */
 function PTY_plate(g, x, y, hh, h) {
-  const c = seatColor(h), f = UI_tf({ outline: false }), up = UI_up(f), name = seatName(h), lv = CAPS(TX('hud.lv', { level: NUM(h.level) })), tv = !f.font;
+  const c = seatColor(h), f = UI_tf({ outline: false }), up = UI_up(f), name = seatName(h), lv = CAPS(TX('hud.lv', { level: NUM(h.level) })), tv = !f.font, ny = y + (tv ? 2 : 3) - UI_nm(name);   // (ny: his name's row, over his level's)
   const col = Math.max(E.font.width(name) + 5, E.font.width(lv, f)) + 5, w = Math.max(PTY_plateW, col + 78), ix = x + col + 4, by = y + hh - 9, down = h.dead || !h.alive;
   px.blend(g, .82, 'normal', () => px.rect(g, x, y, w, hh, '#0c0818')); px.rect(g, x, y, 2, hh, c); px.rect(g, x + 2, y, w - 2, 1, '#3a3050');
-  E.font.text(g, name, x + 5, y + (tv ? 2 : 3), c, { outline: false });
-  const [sk, pa] = HUD_points(h); if (sk + pa > 0) E.font.text(g, '+', x + 5 + E.font.width(name) + 2, y + (tv ? 2 : 3), Math.floor(game.real * 2) % 2 ? GOLD : '#e0a040', { outline: false });   // (points wait)
-  if (PTY.vs) VS_pips(g, x + 5, y + 11 + (tv ? 1 : 0), h); else E.font.text(g, lv, x + 5, y + 11, '#c8b0ff', f);   // (versus: everyone's level is the same, his lives are not)
-  if (down) { UI_glyph(g, 'skull', ix, y + 4, '#ff8a7a'); E.font.text(g, PTY.vs ? VS_says(h) : CAPS(TX('party.down')), ix + 12, y + (tv ? 4 : 5), '#ff8a7a', f); }
+  UI_say(g, name, x + 5, ny, c, { outline: false });
+  const [sk, pa] = HUD_points(h); if (sk + pa > 0) UI_say(g, '+', x + 5 + E.font.width(name) + 2, y + (tv ? 2 : 3) - UI_nm('+'), Math.floor(game.real * 2) % 2 ? GOLD : '#e0a040', { outline: false });   // (points wait)
+  if (PTY.vs) VS_pips(g, x + 5, y + 11 + (tv ? 1 : 0), h); else UI_say(g, lv, x + 5, y + 11, '#c8b0ff', f);   // (versus: everyone's level is the same, his lives are not)
+  if (down) { UI_glyph(g, 'skull', ix, y + 4, '#ff8a7a'); UI_say(g, PTY.vs ? VS_says(h) : CAPS(TX('party.down')), ix + 12, y + (tv ? 4 : 5), '#ff8a7a', f); }
   else for (let i = 0; i < 6; i++) {
     const id = h.slots[i], S = id && REG.skills[id], sx = ix + i * 12, sy = y + 3; px.rect(g, sx, sy, 11, 11, '#1c1830'); if (!S) continue;
     drawSkillIcon(g, id, sx, sy, .67); const cd = h.cds[id], full = S.cd ? skillCd(h, S) : 0;
@@ -224,7 +230,8 @@ function PTY_plate(g, x, y, hh, h) {
   bar(by, 4, down ? 0 : h.hp / h.maxHp, h.st.poison ? '#6ac03a' : '#d8303a', h.st.poison ? '#a8e070' : '#ff8a8a'); bar(by + 5, 2, down ? 0 : h.ember / h.maxEmber, '#e07a2a', '#ffb070');
   for (let i = 0; i < Math.min(6, h.maxPotions); i++) px.rect(g, x + w - 36 + i * 4, by + 1, 3, 3, i < h.potions ? '#e03a4a' : '#3a2838');
   const own = h.character === 'codex' ? [h.manuscript || 0, CX.gold] : h.character === 'dan' ? [h.brood || 0, DAN_COL.glow] : null;   // (the Codex's pages, Dan's brood: a count)
-  if (own) E.font.text(g, NUM(own[0]), x + w - 3, by - (tv ? 1 : 0) - up, own[0] ? own[1] : '#5a5068', Object.assign({ align: 'right' }, f));
+  if (own) UI_say(g, NUM(own[0]), x + w - 3, by - (tv ? 1 : 0) - UI_nm(NUM(own[0]), f), own[0] ? own[1] : '#5a5068', Object.assign({ align: 'right' }, f));
   hot(x, y, w, hh, { tip: () => [{ t: name + '  •  ' + characterOf(h).name, c }, { t: TX('hud.level', { level: NUM(h.level) }), c: '#c8b0ff' }, { t: TX('hud.life', { now: fmt(Math.ceil(h.hp)), max: fmt(h.maxHp) }), c: '#ff8a8a' }, { t: TX('hud.ember', { now: NUM(Math.floor(h.ember)), max: NUM(h.maxEmber) }), c: '#ffb070' }] });
   let bx = x + w + 2; for (const b of h.buffs.slice(0, 4)) { drawTimedIcon(g, bx, y, b.color || '#8affc8', '#141020', b, b.n, () => buffPaint(g, b, bx, y)); bx += 16; }
+  return w;
 }

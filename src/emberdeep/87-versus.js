@@ -176,7 +176,7 @@ const VS_HEART = ['.#.#.', '#####', '#####', '.###.', '..#..'], VS_heart = (g, x
 const VS_pipsW = h => TUNE.vsStocks > 4 ? 7 + E.font.width(NUM(h.vs.lives), UI_tf()) : 6 * TUNE.vsStocks - 1;
 function VS_pips(g, x, y, h) {
   if (!h.vs) return; x = Math.round(x); const n = TUNE.vsStocks, on = '#ff5a6a', off = '#3a2838';
-  if (n > 4) { VS_heart(g, x, y, h.vs.lives ? on : off); E.font.text(g, NUM(h.vs.lives), x + 7, y - (UI_tv() ? 1 : 0) - UI_mid(UI_tf()), '#ffffff', UI_tf({ outline: '#0c0818' })); return; }
+  if (n > 4) { VS_heart(g, x, y, h.vs.lives ? on : off); UI_say(g, NUM(h.vs.lives), x + 7, y - (UI_tv() ? 1 : 0) - UI_nm(NUM(h.vs.lives), UI_tf()), '#ffffff', UI_tf({ outline: '#0c0818' })); return; }
   for (let i = 0; i < n; i++) VS_heart(g, x + i * 6, y, i < h.vs.lives ? on : off);
 }
 /* over each fallen hero when he is back (in every view of a split); then what is everyone's */
@@ -192,9 +192,9 @@ const VS_shows = () => !!PTY.vs && ED.mode === 'proving' && !UI.hideHud && !UI_b
  *  every view (SPL_hud), with the round's card, which says the same to each */
 function VS_over(r) {
   if (!VS_shows()) return;
-  r.overlay(g => {
-    const R = PTY.vs, f = HUD_in(g, r), T = SPL.on ? SPL_top(f.W) : null;
-    try { VS_scores(g, f, R, T); if (SPL.on && UI.card && UI.cardT > 0 && !UI.modal) SPL_cardOnce(g, f, T ? SPL_feed(f.W).y + 14 : HUD_under() ? 0 : 44 + 2 * UI_up() + (UI.vsDown || 0), VS_countY(f)); VS_count(g, f, R); } finally { HUD_out(g); }
+  HUD_pass(r, null, (g, f) => {
+    const R = PTY.vs, T = SPL.on ? SPL_top(f.W) : null;
+    VS_scores(g, f, R, T); if (SPL.on && UI.card && UI.cardT > 0 && !UI.modal) SPL_cardOnce(g, f, T ? SPL_feed(f.W).y + 14 : HUD_under() ? 0 : 44 + 2 * UI_up() + (UI.vsDown || 0), VS_countY(f)); VS_count(g, f, R);
   });
 }
 /** how far versus' scores stand lower while a wave's boss has its bar over them (VS_boss), and what stands under them, the notices and the card,
@@ -204,14 +204,15 @@ const VS_boss = () => PTY.vs && ED.boss && ED.boss.alive && !ED.boss.dormant ? 2
  *  place's name and the minimap leave them no room, in rows under it. Online, where a name may be twelve letters, two beside the clock and the next two under
  *  them, or one to a row on a screen held upright. T: the column side by side views leave them (SPL_top), else null */
 function VS_scores(g, r, R, T) {
-  const f = UI_tf(), tf = UI_tf({ shadow: '#05040a', outline: '#0c0818' }), up = UI_up(f), lh = Math.max(9, UI_lh(9)), under = HUD_under() - (HUD_under() ? UI.vsDown || 0 : 0), y0 = T ? T.y + 11 + UI_up() : (under ? under + 3 : 15 + UI_up()) + VS_boss();
+  const f = UI_tf(), tf = UI_tf({ shadow: '#05040a', outline: '#0c0818' }), lh = Math.max(9, UI_lh(9)), under = HUD_under() - (HUD_under() ? UI.vsDown || 0 : 0), y0 = T ? T.y + 11 + UI_up() : (under ? under + 3 : 15 + UI_up()) + VS_boss();
   const left = Math.max(0, TUNE.vsTime - R.t), late = left < 10 && !R.over, clock = UI_time(Math.ceil(left)), cw = E.font.width(clock) + 10, gap = 7;
   const chips = ED.heroes.map(h => { const n = seatName(h), k = NUM(h.vs.ko), nw = E.font.width(n, f), pw = VS_pipsW(h); return { h, n, k, nw, pw, w: nw + 3 + pw + 3 + 9 + E.font.width(k, f) }; }), wide = l => l.reduce((a, c) => a + c.w + gap, -gap);
   const lx = T ? T.x - T.w / 2 : 5 + (UI.hudLeftW || 0) + 5, rx = T ? T.x + T.w / 2 : r.W - 82, room = T ? T.w : r.W - 8, half = Math.ceil(chips.length / 2), cx = Math.round(r.W / 2), A0 = chips.slice(0, half), B0 = chips.slice(half), one = cx - cw / 2 - wide(A0) >= lx && cx + cw / 2 + wide(B0) <= rx;
+  const ny = (s, y) => y + (f.font ? 1 : 0) - (E.font.covers(s, f) ? UI_px(f) : UI_mid(f));   // (a name or a count beside its hearts: the pixel font's letters in their English place, a taller name's row round it)
   const draw = (c, x, y) => {
-    px.blend(g, c.h.vs.lives > 0 ? 1 : .45, 'normal', () => { E.font.text(g, c.n, x, y + (f.font ? 1 : 0) - up, seatColor(c.h), tf); VS_pips(g, x + c.nw + 3, y + 1, c.h); UI_glyph(g, 'sword', x + c.nw + c.pw + 6, y - 1, '#d8dcf0'); E.font.text(g, c.k, x + c.nw + c.pw + 15, y + (f.font ? 1 : 0) - up, '#ffffff', tf); });
+    px.blend(g, c.h.vs.lives > 0 ? 1 : .45, 'normal', () => { UI_say(g, c.n, x, ny(c.n, y), seatColor(c.h), tf); VS_pips(g, x + c.nw + 3, y + 1, c.h); UI_glyph(g, 'sword', x + c.nw + c.pw + 6, y - 1, '#d8dcf0'); UI_say(g, c.k, x + c.nw + c.pw + 15, ny(c.k, y), '#ffffff', tf); });
   };
-  E.font.text(g, clock, cx, y0 - UI_mid(), late && Math.floor(game.real * 4) % 2 ? '#ffffff' : late ? '#ff7a5a' : '#fff2c4', { align: 'center', shadow: '#05040a', outline: '#0c0818' });
+  UI_say(g, clock, cx, y0 - UI_nm(clock), late && Math.floor(game.real * 4) % 2 ? '#ffffff' : late ? '#ff7a5a' : '#fff2c4', { align: 'center', shadow: '#05040a', outline: '#0c0818' });
   UI.vsDown = one ? 0 : 11 + UI_up() + (wide(chips) <= room ? 0 : lh);   // (what stands below the touch buttons stands below these too: HUD_under)
   UI.vsRows = 0;
   if (ED.net && !one) {
@@ -230,8 +231,9 @@ function VS_countY(r) {
 }
 function VS_count(g, r, R) {
   const go = R.ready <= 0 && R.t < .8, cx = Math.round(r.W / 2); if (!(R.ready > 0) && !go || UI.modal || ED.round) return;   // (a 52in1 round's is the hub's clock: hubCount, 98-hub.js)
-  const s = go ? CAPS(TX('versus.go')) : NUM(Math.ceil(R.ready)); let k = 6; while (k > 2 && E.font.width(s, { scale: k }) > r.W - 16) k--;
-  E.font.title(g, s, cx, VS_countY(r), { scale: k, colors: go ? ['#e8fff0', '#8fe3a0', '#2a9a5a'] : ['#fff6c8', '#ffd36a', '#e07a2a'], outline: '#1a0c10', depth: Math.ceil(k / 2), depthColor: go ? '#14402a' : '#6a2a1a', align: 'center' });
+  const s = go ? CAPS(TX('versus.go')) : NUM(Math.ceil(R.ready)); const y = VS_countY(r); let k = 6; while (k > 2 && E.font.width(s, { scale: k }) > r.W - 16) k--;
+  if (E.lang.big) while (k > 2 && y + HUD_numH(s, k) > (SPL.on ? r.H : UI.barTop || r.H) - 3) k--;   // (clear of the skill bar, in a language whose GO is drawn taller)
+  E.font.title(g, s, cx, y - UI_nm(s, { scale: k }), { scale: k, colors: go ? ['#e8fff0', '#8fe3a0', '#2a9a5a'] : ['#fff6c8', '#ffd36a', '#e07a2a'], outline: '#1a0c10', depth: Math.ceil(k / 2), depthColor: go ? '#14402a' : '#6a2a1a', align: 'center' });
 }
 
 /* ---------- the result: who won, the table, again or the title (player 1's panel) ---------- */
@@ -256,17 +258,20 @@ UI.def('versus', { get title() { const o = PTY.vs && PTY.vs.over; return !o ? ''
       const fx = Math.round(cx + (i - (N - 1) / 2) * step), top = q.place === 1, sc = (top ? 46 : 36) / (characterOf(q.h).dollHeight || 31), c = q.color, fig = VS_RES.figs[i]; if (!fig) return;
       px.ell(g, fx, foot, Math.round(9 * sc), Math.round(2.6 * sc), '#0c0818'); px.ell(g, fx, foot, Math.round(8 * sc), Math.round(2 * sc), E.shade(c, top ? -.25 : -.55)); JOIN_VIEW.set(0, 18, sc); fig.rig.draw(g, fx, foot, JOIN_VIEW);
     });
-    const ty = y + 20 + VS_FIG, cols = [x + w - 106, x + w - 61, x + w - 12 - VS_pipsW(o.rank[0].h) / 2], hd = (s, hx) => E.font.text(g, CAPS(s), hx, ty, '#8a80a8', Object.assign({ align: 'center' }, f));
-    hd(TX('versus.ko'), cols[0]); hd(TX('versus.result.falls'), cols[1]); hd(TX('versus.result.lives'), cols[2]);
+    // the table: the place, the player and his hero, then the three counts, each under its word: as far apart as the words
+    // need (a longer language's: 7 pixels between two, and inside the rows' band); right to left the whole of it turned round (X: a place counted from the side it starts)
+    const ty = y + 20 + VS_FIG, rtl = E.lang.dir === 'rtl', X = d => rtl ? x + w - d : x + d, from = o => rtl ? Object.assign({}, o, { align: 'right' }) : o, pw = VS_pipsW(o.rank[0].h);
+    const heads = [TX('versus.ko'), TX('versus.result.falls'), TX('versus.result.lives')].map(CAPS), hw = heads.map(s => E.font.width(s, f)), c2 = w - Math.max(12 + pw / 2, 7 + hw[2] / 2), c1 = Math.min(w - 61, c2 - (hw[2] + hw[1]) / 2 - 7), cols = [Math.min(w - 106, c1 - (hw[1] + hw[0]) / 2 - 7), c1, c2];
+    heads.forEach((s, i) => E.font.text(g, s, X(cols[i]), ty, '#8a80a8', Object.assign({ align: 'center' }, f)));
     o.rank.forEach((q, i) => {
-      const ry = ty + L0.head + 2 + i * L0.row, c = q.color, top = q.place === 1, name = q.name, nw = E.font.width(name), who = CAPS(characterOf(q.h).name), O = { outline: false, shadow: '#05040a' };
-      px.blend(g, top ? .5 : .3, 'normal', () => px.rect(g, x + 6, ry - 2, w - 12, L0.row - 1, top ? '#4a3a60' : '#2a2440')); px.rect(g, x + 6, ry - 2, 2, L0.row - 1, c);
-      E.font.text(g, NUM(q.place), x + 16, ry, top ? GOLD : '#9a90b0', Object.assign({ align: 'center' }, O)); E.font.text(g, name, x + 24, ry, c, O); const room = cols[0] - 12 - (x + 28 + nw), wf = E.font.width(who) <= room ? O : Object.assign({ font: 'tiny' }, O);
-      E.font.text(g, UI_fit(who, room, wf), x + 28 + nw, ry + (wf.font ? 1 : 0), characterOf(q.h).color, wf);
-      E.font.text(g, NUM(q.ko), cols[0], ry, '#fff6d8', Object.assign({ align: 'center' }, O)); E.font.text(g, NUM(q.falls), cols[1], ry, '#c8c0d8', Object.assign({ align: 'center' }, O)); VS_pips(g, x + w - 12 - VS_pipsW(q.h), ry + 1 + UI_mid(), q.h);
+      const ry = ty + L0.head + 2 + i * L0.row, c = q.color, top = q.place === 1, name = q.name, nw = E.font.width(name), who = CAPS(characterOf(q.h).name), O = { outline: false, shadow: '#05040a' }, mid = Object.assign({ align: 'center' }, O);
+      px.blend(g, top ? .5 : .3, 'normal', () => px.rect(g, x + 6, ry - 2, w - 12, L0.row - 1, top ? '#4a3a60' : '#2a2440')); px.rect(g, rtl ? x + w - 8 : x + 6, ry - 2, 2, L0.row - 1, c);
+      E.font.text(g, NUM(q.place), X(16), ry, top ? GOLD : '#9a90b0', mid); E.font.text(g, name, X(24), ry, c, from(O)); const room = cols[0] - 12 - (28 + nw), wf = E.font.width(who) <= room ? O : Object.assign({ font: 'tiny' }, O);
+      E.font.text(g, UI_fit(who, room, wf), X(28 + nw), ry + (wf.font && !E.lang.big ? 1 : 0), characterOf(q.h).color, from(wf));
+      E.font.text(g, NUM(q.ko), X(cols[0]), ry, '#fff6d8', mid); E.font.text(g, NUM(q.falls), X(cols[1]), ry, '#c8c0d8', mid); VS_pips(g, X(cols[2]) - Math.ceil(pw / 2), ry + 1 + UI_mid(), q.h);
     });
     const C = VS_choices(), by = ty + L0.head + 2 + L0.n * L0.row + 6, bw = L0.k > 1 ? w - 20 : Math.floor((w - 26) / 2);
-    C.forEach(([label, fn, can], i) => { if (button(g, x + 10 + (L0.k > 1 ? 0 : i * (bw + 6)), by + (L0.k > 1 ? i * (L0.rh + 4) : 0), bw, L0.rh, label, fn, { focus: VS_RES.focus === i, disabled: !can }) && !UI.keyNav) VS_RES.focus = i; });
+    C.forEach(([label, fn, can], i) => { if (button(g, x + 10 + (L0.k > 1 ? 0 : UI_col(i, 2) * (bw + 6)), by + (L0.k > 1 ? i * (L0.rh + 4) : 0), bw, L0.rh, label, fn, { focus: VS_RES.focus === i, disabled: !can }) && !UI.keyNav) VS_RES.focus = i; });
   } });
 /** [label, what it does, can it]: the same heroes again (two players at least), or home */
 function VS_choices() {

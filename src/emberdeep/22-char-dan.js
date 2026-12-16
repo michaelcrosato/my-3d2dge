@@ -423,13 +423,10 @@ BUS.on('draw', ({ r }) => {
 });
 function DAN_broodHud(h, r) {
   if (!DAN_isMe(h) || UI.hideHud || ED.mode === 'gallery') return;
-  r.overlay(g => {
-    const f = HUD_in(g, r, h);
-    try {
-      const half = HUD_tight(r), x = f.W - (half ? 40 : 92), y = f.H - (half ? 54 : 45);   // (half a screen: over the ember orb, where the points' line doesn't reach)
-      for (let i = 0; i < DAN_SACS; i++) { const lit = i < h.brood, cx = x + i * 7; px.ell(g, cx, y, 2.5, 3.2, lit ? DAN_COL.ripe : '#3a2c46'); px.dot(g, cx - 1, y - 1, lit ? DAN_COL.glow : '#5a4a66'); }
-      const bf = UI_tf({ align: 'center' }); E.font.text(g, CAPS(TX('dan.hud.brood')), x + 17, y + (bf.font ? 6 : 5), DAN_COL.glow, bf);   // (the normal font on a TV)
-    } finally { HUD_out(g); }
+  HUD_pass(r, h, (g, f) => {
+    const half = HUD_tight(r), x = f.W - (half ? 40 : 92), y = f.H - (half ? 54 : 45) - UI_up(UI_tf());   // (half a screen: over the ember orb, where the points' line doesn't reach; higher by its word's taller row)
+    for (let i = 0; i < DAN_SACS; i++) { const lit = i < h.brood, cx = x + i * 7; px.ell(g, cx, y, 2.5, 3.2, lit ? DAN_COL.ripe : '#3a2c46'); px.dot(g, cx - 1, y - 1, lit ? DAN_COL.glow : '#5a4a66'); }
+    const bf = UI_tf({ align: 'center' }); UI_say(g, CAPS(TX('dan.hud.brood')), x + 17, y + (bf.font ? 6 : 5), DAN_COL.glow, bf);   // (the normal font on a TV)
   });
 }
 

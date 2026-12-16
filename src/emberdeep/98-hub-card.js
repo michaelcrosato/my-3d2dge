@@ -172,6 +172,8 @@ const hubCardTouch = () => CONTROL.touch === 'on' || (CONTROL.touch === 'auto' &
 /** milliseconds to the start as the card shows it now: the last event's, less the time since it came; null while paused
  *  or starting */
 function hubCardLeft() { const c = HUB_K.card; return !c || c.paused || c.starting || typeof c.left !== 'number' ? null : Math.max(0, c.left - (wallClock() - HUB_K.at) * 1000); }
+/** the room between the time and who asks, where the two share a row */
+const HUB_K_ASK = 14;
 /** the card laid out at W x H (the HUD's frame), n seats, the tallest of their heroes dollH tall: bands from the top (the
  *  title, the kind, the seats, the goal, the time, the controls, the buttons); upright, three or four seats in two rows.
  *  The heroes as large as they fit, up to three times their own size (four upright); where that is under 1.75, the kind
@@ -184,18 +186,21 @@ function hubCardLayout(W, H, n, dollH, goal, legend) {
   const goalRows = goal.flatMap(s => E.font.wrap(CAPS(s), W - 16)), bh = UI_bh(clamp(UI_finger(), 16, 60));
   const legRows = legend.flatMap(l => { const sep = l.includes('  •  ') ? '  •  ' : '  '; return UI_hintRows(l.split(sep), W - 12, lf, sep); });
   const s0 = H >= 300 ? 4 : H >= 200 ? 3 : 2, seatFix = 3 * lh + 11;
-  // a step gives way: 0 nothing; 1 the kind; 2 the title a size down; 3 on, a row of the controls more each, from the last
+  // a step gives way: 0 nothing; 1 the kind; 2 the title a size down, and where the letters are taller who asks stands
+  // beside the time, where the two fit a row (beside), and the bands closer (g); 3 on, a row of the controls more each,
+  // from the last
+  const asks = [TX('lineup.asking', { count: n }), TX('lineup.asked')].map(q => E.font.width(CAPS(q))), both = E.lang.big && E.font.width(CAPS(TX('lineup.starts_in', { count: 88 }))) + HUB_K_ASK + Math.max(...asks) <= W - 16;
   const nl = legRows.length, at = step => {
-    const s = Math.max(2, s0 - (step >= 2 ? 1 : 0)), kind = step < 1, leg = legRows.slice(0, Math.max(0, nl - Math.max(0, step - 2)));
-    const titleH = 7 * s + (s - 1) + 3 + (E.lang.big ? UI_up() + 3 : 0), fixed = 4 + titleH + (kind ? lh + 1 : 0) + rows * seatFix + goalRows.length * lh + (2 * lh + 7) + leg.length * llh + bh + 4 + 6 * 3;
-    return { step, s, kind, leg, titleH, fixed, sc: Math.min(tall ? 4 : 3, (Math.floor((H - fixed) / rows) - 4) / dollH) };
+    const s = Math.max(2, s0 - (step >= 2 ? 1 : 0)), kind = step < 1, beside = both && step >= 2, g = E.lang.big && step >= 2 ? 2 : 3, leg = legRows.slice(0, Math.max(0, nl - Math.max(0, step - 2)));
+    const titleH = 7 * s + (s - 1) + 3, fixed = 4 + titleH + (kind ? lh + 1 : 0) + rows * seatFix + goalRows.length * lh + ((beside ? 1 : 2) * lh + 7) + leg.length * llh + bh + 4 + 6 * g;
+    return { step, s, kind, leg, titleH, fixed, beside, g, sc: Math.min(tall ? 4 : 3, (Math.floor((H - fixed) / rows) - 4) / dollH) };
   };
   const steps = Array.from({ length: 3 + nl }, (_, k) => at(k)), one = steps[Math.max(2, nl + 1)], none = steps[nl + 2];   // (one: the controls' first row alone; none: no row)
   const C = steps.slice(0, 3).find(c => c.sc >= 1.75) || steps.slice(2, Math.max(3, nl + 2)).find(c => c.sc >= 1) || (one.sc >= .8 ? one : none);
   const L = Object.assign(C, { sc: Math.max(.6, C.sc), lh, lf, llh, sw, cols, rows, grid, goalRows, bh, dollH, legAll: legRows.length });
   L.heroH = Math.ceil(L.sc * dollH) + 4;
   const used = L.fixed + L.rows * L.heroH, slack = Math.max(0, H - used);
-  L.gap = 3 + Math.min(L.grid || tall ? 28 : 18, Math.floor(slack / 7)); L.top = 4 + Math.floor(Math.max(0, slack - (L.gap - 3) * 6) / 2);
+  L.gap = L.g + Math.min(L.grid || tall ? 28 : 18, Math.floor(slack / 7)); L.top = 4 + Math.floor(Math.max(0, slack - (L.gap - L.g) * 6) / 2);
   return L;
 }
 /** the card's button labels for the device in use (its key beside the word: Enter, T, Cross, Triangle; on touch the word
@@ -233,7 +238,7 @@ function hubCardFrame(g, W, H, o = {}) {
   if (K.motes) for (const m of K.motes) { const y = ((m.y - t * m.v) % 1 + 1) % 1, x = m.x + .02 * Math.sin(t * m.w + m.ph), a = clamp(Math.min(y, 1 - y) * 6, 0, 1) * .55; px.blend(g, a, 'add', () => px.rect(g, Math.round(x * W), Math.round(y * H), m.big ? 2 : 1, m.big ? 2 : 1, m.c)); }
   let y = L.top;
   // the title, and the round's kind
-  E.font.title(g, 'EMBERDEEP' /* not words: the game's name, shown alone */, Math.round(W / 2), y, { scale: L.s, colors: HUB_K_TITLE, depth: L.s - 1, align: 'center' });
+  E.font.title(g, 'EMBERDEEP' /* not words: the game's name, shown alone */, Math.round(W / 2), y - UI_nm('E', { scale: L.s }), { scale: L.s, colors: HUB_K_TITLE, depth: L.s - 1, align: 'center' });
   y += L.titleH;
   const kind = L.kind ? hubCardKind() : '';
   if (kind) { E.font.text(g, CAPS(TX(kind)), Math.round(W / 2), y, '#c8a8d8', { align: 'center', outline: '#0c0818' }); says.kind = kind; }
@@ -278,14 +283,21 @@ function hubCardFrame(g, W, H, o = {}) {
   // starting in its place; under it who asked (paused: how many, where more than this player alone)
   const left = hubCardLeft(), secs = left === null ? 0 : Math.ceil(left / 1000), bw = Math.min(W - 40, 220), bx = Math.round((W - bw) / 2);
   const line = c.starting ? ['lineup.starting', CAPS(TX('lineup.starting')), '#8fe3a0'] : c.paused ? ['lineup.paused', CAPS(TX('lineup.paused')), '#ff9a6a'] : ['lineup.starts_in', CAPS(TX('lineup.starts_in', { count: secs })), secs <= 5 ? '#ffb347' : '#ffd36a'];
-  E.font.text(g, line[1], Math.round(W / 2), y, line[2], { align: 'center', outline: '#0c0818' }); says.time = line[0];
+  says.time = line[0];
   if (left !== null) K.lastU = K.max > 0 ? clamp(left / K.max, 0, 1) : 0;
   const by = y + lh + 1, u = c.starting ? 1 : left !== null ? K.lastU : K.lastU !== null ? K.lastU : 1;
   px.rect(g, bx, by, bw, 3, '#1a1428'); px.rect(g, bx, by, Math.round(bw * u), 3, c.starting ? '#8fe3a0' : c.paused ? '#7a6a90' : line[2]);
   const asking = ['lineup.asking', CAPS(TX('lineup.asking', { count: c.asking })), '#c8c0d8'];
   const ask = c.paused ? (c.asking > 1 ? asking : null) : c.asked ? ['lineup.asked', CAPS(TX('lineup.asked')), '#ff9a6a'] : c.asking > 0 ? asking : null;
-  if (ask) { E.font.text(g, ask[1], Math.round(W / 2), by + 5, ask[2], { align: 'center', outline: '#0c0818' }); says.ask = ask[0]; }
-  y += 2 * lh + 7 + L.gap;
+  if (ask) says.ask = ask[0];
+  if (ask && L.beside) {   // (one row: the time, then who asks; right to left from the right)
+    const w0 = E.font.width(line[1]), w1 = E.font.width(ask[1]), x0 = Math.round((W - w0 - HUB_K_ASK - w1) / 2), O = { outline: '#0c0818' };
+    E.font.text(g, line[1], rtl ? x0 + w1 + HUB_K_ASK : x0, y, line[2], O); E.font.text(g, ask[1], rtl ? x0 : x0 + w0 + HUB_K_ASK, y, ask[2], O);
+  } else {
+    E.font.text(g, line[1], Math.round(W / 2), y, line[2], { align: 'center', outline: '#0c0818' });
+    if (ask) E.font.text(g, ask[1], Math.round(W / 2), by + 5, ask[2], { align: 'center', outline: '#0c0818' });
+  }
+  y += (L.beside ? 1 : 2) * lh + 7 + L.gap;
   // this player's controls, for the device in use: a row only where it ends clear of the buttons
   const by0 = H - 4 - L.bh, over = Math.max(0, y + L.leg.length * L.llh - by0);
   let rowsDrawn = 0;

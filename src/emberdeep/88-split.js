@@ -56,6 +56,12 @@ function SPL_size(v) {
   const [l, t, r, b] = SPL_inset(v), w = v.w - l - r, h = v.h - t - b, holds = need => w >= need[0] - 2 && h >= need[1] - 2;
   return { i: v.i, x: v.x + l, y: v.y + t, w, h, hud: holds(SPL_WHOLE), map: holds(SPL_MAPPED) };
 }
+/** the part of view S's width that the words in its middle have, [left, right], beside the grid of touch buttons where that
+ *  stands in it (player 1's own, on a phone on its side), else null: all of it */
+function SPL_clear(S) {
+  const F = UI.frame, l = F.actL - S.x, r = F.actR - S.x; if (!TOUCH.el || !(F.actT > 0) || S.y + S.h - F.actT < 40 || r <= 0 || l >= S.w) return null;
+  return l > S.w - r ? [0, l - 4] : [r + 4, S.w];
+}
 /** each view's camera on its hero, standing or fallen, by the rule the one screen's follows player 1 (worldStep), in the middle
  *  of what the view shows clear. snap: at once (a place entered); one that has another hero than before goes to him at once too */
 function SPL_cams(snap) {
@@ -174,15 +180,16 @@ function SPL_in(g, r) {
 function SPL_drawHUD(r) {
   const S = SPL_size(r.viewport), h = SPL_heroAt(S.i);
   r.overlay(g => {
-    UI.hudPass = true; const f = HUD_in(g, r);
+    UI.hudPass = SPL.inView = true; const f = HUD_in(g, r);
     try {
-      const c = Object.assign(HUD_of(f, h, HUD_narrow(r)), { view: S, dy: SPL_down(S) });
-      if (c.dy) { g.save(); g.translate(0, c.dy); UI.hotO[1] += c.dy; } HUD_place(g, f, h, c); if (c.dy) { g.restore(); px.reset(g); UI.hotO[1] -= c.dy; }
-      if (S.hud) { HUD_vitals(g, f, h, c); HUD_buffs(g, f, h, c); } else { const hh = PTY_plateH(), y = f.H - hh - 4; PTY_plate(g, 4, y, hh, h); PTY.plates.push({ h, x: S.x + 4, y: S.y + y, hh, over: false }); UI.barTop = y; UI.overBar = c.over = y - 12; UI.promptShown = false; c.byy = 26 + UI_up(); }
+      const c = Object.assign(HUD_of(f, h, HUD_narrow(r)), { view: S, dy: SPL_down(S), clear: SPL_clear(S) });
+      if (SPL_underCard(S.x + 5, S.y + c.dy + 4, SPL.nameW, 22 + 2 * UI_up())) c.leftW = SPL.nameW;   // (the card names the depth and the place itself)
+      else { if (c.dy) { g.save(); g.translate(0, c.dy); UI.hotO[1] += c.dy; } HUD_place(g, f, h, c); if (c.dy) { g.restore(); px.reset(g); UI.hotO[1] -= c.dy; } SPL.nameW = c.leftW; }
+      if (S.hud) { HUD_vitals(g, f, h, c); HUD_buffs(g, f, h, c); } else { const hh = PTY_plateH(), y = f.H - hh - 4; if (!SPL_underCard(S.x + 4, S.y + y, PTY_right() - 4, hh)) { PTY_plate(g, 4, y, hh, h); PTY.plates.push({ h, x: S.x + 4, y: S.y + y, hh, over: false }); } UI.barTop = y; UI.overBar = c.over = y - 12; UI.promptShown = false; c.byy = 26 + UI_up(); }
       HUD_world(g, f, h, c); SPL_friends(g, f, h, S); if (S.hud) HUD_prompt(g, f, h, c);
-      if (!heroSeat(h) && !UI.modal) NT_drawQuick(g, c.cx, f.H);
+      if (!heroSeat(h) && !UI.modal) NT_drawQuick(g, c.clear ? Math.round((c.clear[0] + c.clear[1]) / 2) : c.cx, f.H);
       HUD_card(g, f, h, c);
-    } finally { HUD_out(g); UI.hudPass = false; }
+    } finally { HUD_out(g); UI.hudPass = SPL.inView = false; }
   });
 }
 /** how far down view S's place names stand: under the touch buttons, where those reach over them (a phone upright, its grid's
@@ -195,15 +202,30 @@ function SPL_friends(g, f, h, S) {
   const F = UI.frame, T = ED.mode === 'proving' && S.y <= F.t ? SPL_feed(game.W - F.l - F.r) : null, under = x => Math.max(S.map && x > f.W - 90 ? 66 + HUD_under() : 0, T && Math.abs(S.x - F.l + x - T.x) < T.w / 2 ? T.y + 6 : 0); const put = [];   // (put: where the arrows before stand: one that would cover another goes under it)
   for (const q of ED.heroes) {
     const [x, y] = f.w(q.x, q.y, (q.z || 0) + 12); if (q === h || (x > 0 && x < f.W && y > 0 && y < f.H)) continue;
-    const cx = f.W / 2, cy = (top + f.H - foot) / 2, dx = x - cx, dy = y - cy, k = Math.min((cx - 9) / Math.abs(dx || 1e-3), (f.H - foot - top) / 2 / Math.abs(dy || 1e-3)), ax = cx + dx * k, ay = put.reduce((y, p) => Math.abs(ax - p[0]) < 24 && Math.abs(y - p[1]) < 9 ? p[1] + 10 : y, Math.max(cy + dy * k, under(ax))), a = Math.atan2(dy, dx), c = q.dead ? '#ff6a5a' : seatColor(q), o = UI_tf({ align: 'center', outline: '#0c0818' });
+    const cx = f.W / 2, cy = (top + f.H - foot) / 2, dx = x - cx, dy = y - cy, k = Math.min((cx - 9) / Math.abs(dx || 1e-3), (f.H - foot - top) / 2 / Math.abs(dy || 1e-3)), K = SPL_clear(S), ax = K && cy + dy * k > UI.frame.actT - S.y - 12 ? clamp(cx + dx * k, K[0] + 9, K[1] - 9) : cx + dx * k, ay = put.reduce((y, p) => Math.abs(ax - p[0]) < 24 && Math.abs(y - p[1]) < 9 ? p[1] + 10 : y, Math.max(cy + dy * k, under(ax))), a = Math.atan2(dy, dx), c = q.dead ? '#ff6a5a' : seatColor(q), o = UI_tf({ align: 'center', outline: '#0c0818' });
     put.push([ax, ay]); const tri = (s, col) => px.poly(g, [[ax + Math.cos(a) * 6 * s, ay + Math.sin(a) * 6 * s], [ax + Math.cos(a + 2.4) * 5 * s, ay + Math.sin(a + 2.4) * 5 * s], [ax + Math.cos(a - 2.4) * 5 * s, ay + Math.sin(a - 2.4) * 5 * s]], col);
-    tri(1.35, '#0c0818'); tri(1, c); E.font.text(g, seatName(q), clamp(ax - Math.cos(a) * 12, 8, f.W - 8), ay - Math.sin(a) * 12 - 3, c, o);
+    tri(1.35, '#0c0818'); tri(1, c); UI_say(g, seatName(q), clamp(ax - Math.cos(a) * 12, 8, f.W - 8), ay - Math.sin(a) * 12 - 3 - UI_nm(seatName(q), o), c, o);
   }
 }
-/** the level card for view S (SPL_size), its rules naming its player's keys (I: none a bot's): its rows are laid out for the
- *  view it stands in, and kept. low: the view is too low for the one screen's large name over its rows. top: right under the
- *  touch buttons where no minimap stands between, so it ends above those of the skills */
-function SPL_card(card, S, I) { const V = card.views || (card.views = []), c = V[S.i] || (V[S.i] = Object.assign({}, card)); c.low = S.h < 200; c.I = I || undefined; c.top = S.map || !HUD_under() ? 0 : HUD_under() + 14 + UI_up(); return c; }
+/** the level card for a view (o: its HUD_of, o.view SPL_size's), its rules naming its player's keys (o.I: none a bot's): its
+ *  rows are laid out for the view it stands in, and kept. low: the view is too low for the one screen's large name over its
+ *  rows. top: right under the touch buttons where no minimap stands between, so it ends above those of the skills (and under
+ *  the place's names, where they reach into its middle) */
+function SPL_card(card, o) {
+  const S = o.view, V = card.views || (card.views = []), c = V[S.i] || (V[S.i] = Object.assign({}, card)), under = S.map || !HUD_under() ? 0 : HUD_under() + 14 + UI_up(); c.low = S.h < 200; c.I = o.I || undefined;
+  c.top = under && o.dy && 5 + o.leftW + 4 > o.cx - E.font.width(card.sub || '') / 2 ? under + 22 + 2 * UI_up() : under; return c;
+}
+/** does the level card stand once over every view: where a view has not the rows its rules need, being low, or with taller
+ *  letters narrow or shared with the touch buttons (its {key:} tags then name player 1's keys) */
+const SPL_cardOver = () => SPL.on && (E.lang.big || !!TOUCH.el) && game.viewports.some(v => { const S = SPL_size(v); return S.h < 200 || (E.lang.big && (S.w < 240 || !!SPL_clear(S))); });
+/** is it up now (its spare corner's plates wait under it) */
+const SPL_cardUp = () => SPL_cardOver() && !!UI.card && UI.cardT > 0 && !UI.modal && !UI.hideHud;
+/** the box of the card that stands once over every view, this one or versus', on the screen [x0, y0, x1, y1] (last frame's),
+ *  or null: a view's words that it would stand over wait until it has gone (UI_say) */
+function SPL_once() { const b = UI.cardBox, F = UI.frame; return b && (PTY.vs ? UI.card && UI.cardT > 0 && !UI.modal : SPL_cardUp()) ? [F.l + b.x0, F.t + b.y0, F.l + b.x1, F.t + b.y1] : null; }
+/** would the level card once over them cover part of this box of the screen: a low view's plate, its place's names (the card
+ *  says them itself), which wait whole */
+function SPL_underCard(x, y, w, h) { const b = !PTY.vs && SPL_once(); return !!b && x < b[2] && x + w > b[0] && y < b[3] && y + h > b[1]; }
 /** versus' card once over every view (VS_over): no higher than top, its rows ending above foot */
 function SPL_cardOnce(g, f, top, foot) {
   const over = UI.overBar, c = UI.card.once || (UI.card.once = Object.assign({}, UI.card)); c.top = top; UI.overBar = foot;
@@ -222,7 +244,8 @@ function SPL_map(L0, key) {
 function SPL_top(W) {
   if (SPL.layout === 'rows') return null; const beside = HUD_under() ? 2 * (UI.frame.barL - 4 - W / 2) : Infinity, fits = beside >= 200;   // (beside: the width that keeps clear of the touch buttons at the top; too little, it goes under them)
   const B = ED.boss, y = SPL_size(game.viewports[0]).map ? 62 : PTY.vs ? 15 + UI_up() + (B && B.alive && !B.dormant ? 14 : 0) : 42;
-  return { x: Math.round(W / 2), w: clamp(Math.min(W - 80, fits ? beside : 360), 110, 360), y: y + (fits ? 0 : HUD_under()) };
+  const under = !PTY.vs && game.viewports.some(v => v.y <= 0 && SPL_down(SPL_size(v))) ? HUD_under() + 27 + 2 * UI_up() : 0;   // (a view's names pushed down by the touch buttons: what is everyone's starts under them)
+  return { x: Math.round(W / 2), w: clamp(Math.min(W - 80, fits ? beside : 360), 110, 360), y: Math.max(under, y + (fits ? 0 : HUD_under())) };
 }
 /** the notices' place in it: under the wave's line in the Proving Grounds, and versus' clock and scores */
 function SPL_feed(W) { const T = SPL_top(W); if (T) T.y += (ED.mode === 'proving' ? UI_lh(11) : 0) + (PTY.vs ? 11 + UI_up() + (UI.vsDown || 0) : 0); return T; }
@@ -231,6 +254,7 @@ function SPL_hud(r) {
   SPL_spare(r); if (!UI.hideHud) BOS_drawCard(r);
   if (ED.mode === 'proving') { const T = SPL_top(r.W); PROVE_line(r, T ? T.y : 4); VS_over(r); }
   for (const fn of SPL.late) r.overlay(fn);
+  if (SPL_cardUp() && !PTY.vs) HUD_pass(r, null, (g, f) => { const T = SPL_top(f.W); SPL_cardOnce(g, f, T ? SPL_feed(f.W).y + 14 + UI_up() : 44 + 2 * UI_up(), f.H - 40); });
   worldOver(r); r.overlay(SPL_calm);
 }
 /** three views in a grid leave a corner: the place's map, everyone on it, and a plate for each */
@@ -241,8 +265,8 @@ function SPL_spare(r) {
   r.overlay(g => {
     UI.hudPass = true; g.save(); g.translate(a.x, b.y); UI.hotO = [a.x, b.y];
     try {
-      const hh = PTY_plateH(), side = W >= 2 * PTY_plateW, x = side && !UI.hideHud ? PTY_plateW + 8 : 0, foot = side || UI.hideHud ? 0 : SPL.n * (hh + 4);   // (the map beside the plates, or over them)
-      px.rect(g, 0, 0, a.w, b.h, '#08060e'); drawMinimap(g, r, L0, null, mid, [x, 0, W - x, H - foot]); if (UI.hideHud) return;
+      const hh = PTY_plateH(), side = W >= 2 * PTY_plateW, bare = UI.hideHud || (SPL_cardUp() && !PTY.vs), x = side && !bare ? PTY_plateW + 8 : 0, foot = side || bare ? 0 : SPL.n * (hh + 4);   // (the map beside the plates, or over them)
+      px.rect(g, 0, 0, a.w, b.h, '#08060e'); drawMinimap(g, r, L0, null, mid, [x, 0, W - x, H - foot]); if (bare) return;
       ED.heroes.forEach((h, k) => { const y = H - (SPL.n - k) * (hh + 4); PTY_plate(g, 4, y, hh, h); PTY.plates.push({ h, x: a.x + 4, y: b.y + y, hh, over: false }); });
     } finally { HUD_out(g); UI.hudPass = false; }
   });

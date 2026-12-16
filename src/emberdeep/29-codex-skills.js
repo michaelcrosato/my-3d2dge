@@ -683,12 +683,10 @@ BUS.on("draw", ({ r }) => {
 function cxPagesHud(h, r) {
 	if (!h || h.character !== "codex" || UI.hideHud || ED.mode === "gallery")
 		return;
-	r.overlay((g) => {
-		const f = HUD_in(g, r, h);
-		try {
+	HUD_pass(r, h, (g, f) => {
 		const half = HUD_tight(r), // (half a screen: over the ember orb, where the points' line doesn't reach)
 			x = f.W - (half ? 35 : 89),
-			y = f.H - (half ? 54 : 45);
+			y = f.H - (half ? 54 : 45) - UI_up(UI_tf()); // (higher by its word's taller row)
 		for (let i = 0; i < 3; i++) {
 			const c = i < h.manuscript ? CX.gold : "#40384d";
 			px.poly(
@@ -703,9 +701,6 @@ function cxPagesHud(h, r) {
 			);
 		}
 		const sf = UI_tf({ align: "center" }); // (the normal font on a TV)
-		E.font.text(g, CAPS(TX("codex_skills.hud.script")), x + 13, y + (sf.font ? 7 : 6), CX.paper, sf);
-		} finally {
-			HUD_out(g);
-		}
+		UI_say(g, CAPS(TX("codex_skills.hud.script")), x + 13, y + (sf.font ? 7 : 6), CX.paper, sf);
 	});
 }
