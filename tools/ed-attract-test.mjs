@@ -1,7 +1,7 @@
 // Emberdeep's attract mode in Chromium (src/emberdeep/91-attract.js, 91-reel.js; docs/HANDOFF-52IN1.md, Part E, E6), as
 // my-game-matrix's attr-10s-v3 asks and a filming tool (my-ai-marketing tools/footage/capture.mjs) uses it. Each page
-// runs on a virtual clock with Math.random seeded (tools/filmstrip.mjs's repeatable, copied: it runs its own command when
-// imported), and navigator.getGamepads gives window.__pads, which a run fills:
+// runs on a virtual clock with Math.random seeded (tools/filmstrip.mjs's repeatable, its --seed, imported), and
+// navigator.getGamepads gives window.__pads, which a run fills:
 //   1. the page's source names window.attract; its clips are the registry's, in order
 //   2. each clip's play() from the title resolves by itself in 15 to 36 seconds, its first frames lit about as its
 //      third to fifth seconds are (no drop-in from the dark above the depth); two clips each from #depth-2 and #town;
@@ -21,37 +21,24 @@
 //      some drawn there without ?noui, and on the title with it); frame 240 of molten-throne with and without ?noui:
 //      the life orb, the skill bar and the minimap differ (screenshots with --shots <dir>, to be read)
 //   8. in a local 52in1 round (?hubtest=round&seed=1) play() rejects (once Emberdeep plays sessions: 98-hub.js)
-// Run after node tools/build.mjs. node tools/ed-attract-test.mjs [--only <clip>] [--shots <dir>] [--skip 2,6]
+// Run after node tools/build.mjs. node tools/ed-attract-test.mjs [--page <emberdeep.html>] [--only <clip>] [--shots <dir>]
+// [--skip 2,6]. --page plays another copy of the page (the package's, tools/package.mjs --check); examples/emberdeep.html
+// when none is named.
 import { chromium } from 'playwright';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { repeatable } from './filmstrip.mjs';
 
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : null; };
-const FILE = resolve('examples/emberdeep.html'), URL0 = pathToFileURL(FILE).href, ONLY = opt('only'), SHOTS = opt('shots') ? resolve(opt('shots')) : null, SKIP = new Set((opt('skip') || '').split(',').filter(Boolean));
+const FILE = resolve(opt('page') || 'examples/emberdeep.html'), URL0 = pathToFileURL(FILE).href, ONLY = opt('only'), SHOTS = opt('shots') ? resolve(opt('shots')) : null, SKIP = new Set((opt('skip') || '').split(',').filter(Boolean));
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const VIEW = { width: 1280, height: 720 };
 const t00 = Date.now(), fails = [];
 const check = (ok, what, more) => { console.log((ok ? 'ok   ' : 'FAIL ') + what + (ok || !more ? '' : ': ' + more)); if (!ok) fails.push(what); };
 
-// installed before the page's scripts: a clock that moves only when __film.tick() runs frames of 1/60 s, a seeded
-// Math.random, no sound, no GPU lighting, pads from window.__pads (tools/filmstrip.mjs's repeatable, but the pads)
-const repeatable = ([seed, hz]) => {
-  let rnd = seed >>> 0, now = 1000, id = 0;
-  const due = new Map(), fixed = (obj, key, value) => Object.defineProperty(obj, key, { value, configurable: true, writable: true });
-  Math.random = () => { rnd = (rnd + 0x6D2B79F5) >>> 0; let t = rnd; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  fixed(performance, 'now', () => now);
-  Date.now = () => 1.7e12 + now;
-  window.requestAnimationFrame = f => { due.set(++id, f); return id; };
-  window.cancelAnimationFrame = i => { due.delete(i); };
-  window.__pads = [];
-  fixed(navigator, 'getGamepads', () => window.__pads);
-  fixed(navigator, 'gpu', undefined);
-  window.AudioContext = window.webkitAudioContext = undefined;
-  window.__film = { onFrame: null, tick(n = 1) {
-    for (let i = 0; i < n; i++) { now += 1000 / hz; const run = [...due.values()]; due.clear(); for (const f of run) f(now); if (this.onFrame) this.onFrame(); }
-  } };
-};
+// installed before the page's scripts: tools/filmstrip.mjs's repeatable (a clock that moves only when __film.tick() runs
+// frames of 1/60 s, a seeded Math.random, no sound, no GPU lighting, pads from window.__pads)
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--autoplay-policy=no-user-gesture-required'] });
 /** a page of Emberdeep: virtual time (but o.real), seeded; o.touch a touch screen's context; booted unless o.noboot */

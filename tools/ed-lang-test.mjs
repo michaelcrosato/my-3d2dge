@@ -18,8 +18,9 @@
 //                   no words past the screen, past the panel they are drawn in or past the box drawn round them (the
 //                   last box drawn before it under where it starts, whose texts it is: every text between the two
 //                   starts in that box too; a pixel clear of its border), nor an HTML text cut off at its box's side;
-//                   no words partly under a box of their panel drawn after them, or across the edge of one not their
-//                   own (E.ui.box, and the overlay's solid px.rect: a bag's cells), or under a touch button; no line cut
+//                   no words partly under a box of their panel drawn after them or a control drawn after them (a
+//                   title's button over its subtitle), or across the edge of one not their own (E.ui.box, and the
+//                   overlay's solid px.rect: a bag's cells), or under a touch button; no line cut
 //                   short with '..', no wrap with some rows drawn and not all, no level card without its rule: what
 //                   en-XA's longer lines and zh-XC's taller ones find first. A window that scrolls (rect, clip) hides
 //                   what is outside it
@@ -326,8 +327,9 @@ function problems(rec, lang, screen) {
   const wordy = texts.filter(T => T.ov && T.main && T.w > 0 && T.h > 0 && /[\p{L}\d]/u.test(T.s) && !scenery(T)), under = [], across = [];
   for (const T of wordy) {
     const own = boxOf(T), mine = B => B.frame === T.frame && B.main && B.og === T.og && (B.panel || null) === pid(T) && meet(T, B) && !inside(T, B, 1);
-    const U = T.panel && solid.find(B => B.q > T.q && (mine(B) || (B.frame === T.frame && B.main && meet(T, B) && !inside(T, B, 1) && ctl(B))));   // (or a control of any overlay over it: a finger's pop-up over a hint)
-    if (U) { under.push([`${short(T.s)} in ${T.panel.id}`, `${short(T.s)} in ${T.panel.id} (${at(T)} under ${at(U)})`]); continue; }
+    const U = solid.find(B => B.q > T.q && (T.panel ? mine(B) || (B.frame === T.frame && B.main && meet(T, B) && !inside(T, B, 1) && ctl(B))   // (or a control of any overlay over it: a finger's pop-up over a hint)
+      : mine(B) && ctl(B)));   // (a text in no panel: a control its own overlay draws after it, a title's button over its subtitle; a window over the HUD hides what it covers)
+    if (U) { under.push([`${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''}`, `${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''} (${at(T)} under ${at(U)})`]); continue; }
     const onTop = B => solid.some(S => S.frame === T.frame && S.main && S.og === T.og && S.q > B.q && S.q < T.q && inside(T, S, 1));   // (a key's badge over an icon's corner: the text is on the badge)
     const A = solid.find(B => B !== own && B.i <= T.i && B.q < T.q && mine(B) && !inside(B, T, 0) && !(own && inside(own, B, 0)) && !onTop(B));   // (not its own box, nor one round its own: a panel's)
     if (A) across.push([`${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''}`, `${short(T.s)}${T.panel ? ' in ' + T.panel.id : ''} (${at(T)} across ${at(A)})`]);
