@@ -747,8 +747,8 @@ function devToolsPage(el) {
 	world(formButton(party, "Add a bot companion", () => devCompanion()));
 	world(
 		formButton(party, "Send the companions away", () => {
-			PTY_end();
-			formStatus("You are alone again.");
+			for (const h of ED.heroes.slice(1)) if (!JOIN_player(h)) PTY_unseat(h);   // (the players beside you stay)
+			formStatus(ED.heroes.length > 1 ? "Only players beside you now." : "You are alone again.");
 		}),
 	);
 	formElement("h4", "Build experiments", el);

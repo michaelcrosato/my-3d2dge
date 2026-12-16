@@ -88,8 +88,9 @@ CONTROL.opacity = clamp(CONTROL.opacity, 0.3, 1);
  * shows), each label isolated in a right-to-left language (ISO). A tag in brackets, ({key:a}) or full-width （{key:a}）,
  * leaves with its brackets where there is nothing to show (on touch, or unbound); a segment of a notice ('  •  ' between
  * them) whose bare tag has nothing leaves whole; one that starts {mouse}, {pad} or {touch} shows on that device only (a
- * hover hint is the mouse's). I: whose keys they name (a hero's player's input: heroKeys); player 1's by default */
-const ctlDevice = (I = game.input) => {
+ * hover hint is the mouse's). I: whose keys they name (a hero's player's input: heroKeys); by default the owner's of the
+ * open panel (UI_in, 60-ui-core.js), player 1's with none open or his own */
+const ctlDevice = (I = UI_in()) => {
 	const d = I.lastDevice;
 	return d === "keyboard" ? "mouse" : d;
 };
@@ -103,7 +104,7 @@ function touchName(a) {
 		S = id && REG.skills[id];
 	return S ? CAPS(S.name) : "";
 }
-function keyLabel(a, short = false, dev, I = game.input) {
+function keyLabel(a, short = false, dev, I = UI_in()) {
 	if (dev === undefined) dev = ctlDevice(I);
 	if (!I.map || !I.map[a]) return "";
 	if (dev === "touch") return touchName(a);
@@ -163,9 +164,12 @@ const codeLabel = (code) => game.input.codeLabel(code);
 function applyControls(save = true) {
 	const map = { ...INPUT };
 	for (const [a] of CONTROL_ACTIONS) map[a] = actionCodes(a);
-	game.input.use(map);
-	game.input.deadzone = CONTROL.deadzone;
-	game.input.invertAimY = CONTROL.invertAimY;
+	map.halves = PTY_halves(map);   // (what each of two players at one keyboard has of it: 19-heroes.js)
+	game.input.use(PTY.half ? E.Input.halfKeys(map, "left") : map);
+	for (const q of playerKeys()) {   // (the sticks' settings are everyone's; each took them as he joined)
+		q.deadzone = CONTROL.deadzone;
+		q.invertAimY = CONTROL.invertAimY;
+	}
 	game.input.stickSide = CONTROL.handed === "right" ? "left" : "right";
 	game.input.stickRadius = CONTROL.size * 0.82;
 	if (save) E.store.set("ed:controls", CONTROL);
@@ -287,8 +291,9 @@ function cancelBinding() {
 	formStatus(TX("controls.bind.cancelled"));
 	game.input.clear();
 }
-function beginBinding(a, kind) {
-	FORM.capture = { a, kind, prev: game.input.padPrev.slice() };
+/** wait for action a's new key or button. q: the player beside player 1 whose it is (JOIN_controls, 85-join.js) */
+function beginBinding(a, kind, q) {
+	FORM.capture = { a, kind, q, prev: (q || game.input).padPrev.slice() };
 	const action = CONTROL_ACTIONS.find((x) => x[0] === a)[1];
 	formStatus((kind === "pad" ? TX("controls.bind.press_pad", { action }) : TX("controls.bind.press_key", { action })) + " " + TX("controls.bind.cancel", { keys: cancelKeys() }));
 }
@@ -297,6 +302,7 @@ const cancelKeys = () => E.lang.list([game.input.codeLabel("Escape"), keyLabel("
 function setBinding(code) {
 	const c = FORM.capture;
 	if (!c) return;
+	if (c.q) return JOIN_bind(c, code);
 	if (!bindingCode(code) || RESERVED_KEYS.has(code)) {
 		formStatus(TX("controls.bind.reserved", { keys: cancelKeys() }));
 		return;
@@ -365,9 +371,9 @@ function updateForm() {
 			})
 			: TX("controls.pad.none");
 	if (FORM.capture) {
-		const c = FORM.capture;
-		const i = inp.padPrev.findIndex((v, i) => v && !c.prev[i] && i !== 16);   // (PS is the hub's)
-		c.prev = inp.padPrev.slice();
+		const c = FORM.capture, pad = (c.q || inp).padPrev;
+		const i = pad.findIndex((v, i) => v && !c.prev[i] && i !== 16);   // (PS is the hub's)
+		c.prev = pad.slice();
 		if (i === 9) cancelBinding();
 		else if (i >= 0 && c.kind === "pad") setBinding("Pad" + i);
 		return;
@@ -413,18 +419,20 @@ function updateForm() {
 /** Settings > Controls, a page for each way to play, the one in use first: Keyboard & mouse (each action's keys),
  *  Controller (each action's buttons, Button symbols, the sticks, vibration, the aim assist, the DualSense's extras) and
  *  Touch (the buttons, their side and size, Touch assists). A binding is changed by choosing it and pressing the new key
- *  or button; changes save at once */
+ *  or button; changes save at once. While others play beside player 1 each has a page of his own (JOIN_pages), and while one
+ *  of them has the keyboard's right half the first page shows player 1's left one, to read */
 const CTL_PAGES = [
 	["keys", TX("controls.page.keys")],
 	["pad", TX("controls.page.pad")],
 	["touch", TX("controls.page.touch")],
 ];
 function controlsPage(el) {
-	const I = game.input;
-	if (!CTL_PAGES.some((p) => p[0] === FORM.ctl))
+	const I = game.input,
+		pages = CTL_PAGES.concat(JOIN_pages());
+	if (!pages.some((p) => p[0] === FORM.ctl))
 		FORM.ctl = I.lastDevice === "gamepad" ? "pad" : I.lastDevice === "touch" ? "touch" : "keys";
 	const tabs = formElement("div", "", el, { class: "ed-seg ed-seg-wrap ed-ctl-tabs", role: "tablist", "aria-label": TX("controls.pages") });
-	for (const [id, name] of CTL_PAGES) {
+	for (const [id, name] of pages) {
 		const b = formButton(tabs, name, () => {
 			FORM.ctl = id;
 			menuRender();
@@ -434,8 +442,11 @@ function controlsPage(el) {
 		b.setAttribute("role", "tab");
 		b.setAttribute("aria-selected", String(FORM.ctl === id));
 	}
+	const other = pages.find((p) => p[0] === FORM.ctl)[2];
+	if (other) return JOIN_controls(el, other);
 	const page = FORM.ctl,
-		pad = page === "pad";
+		pad = page === "pad",
+		shared = page === "keys" && !!PTY.half;
 	const L = (a) => keyLabel(a, false, pad ? "gamepad" : "mouse") || "—";
 	if (page !== "touch") {
 		const keys = { confirm: L("confirm"), cancel: L("cancel"), alt: L("alt"), page_prev: L("pagePrev"), page_next: L("pageNext"), panel_prev: L("panelPrev"), panel_next: L("panelNext"), pause: L("pause"), shift: codeLabel("ShiftLeft") };   // (the keys of this page's device, whichever is in use)
@@ -443,7 +454,7 @@ function controlsPage(el) {
 			"p",
 			pad
 				? TX("controls.intro.pad", keys) + " " + TX("controls.intro.pad_menu", keys)
-				: TX("controls.intro.mouse") + " " + TX("controls.intro.keys", keys) + " " + TX("controls.intro.rebind"),
+				: TX("controls.intro.mouse") + " " + TX("controls.intro.keys", keys) + " " + (shared ? TX("join.controls.shared") : TX("controls.intro.rebind")),
 			el,
 			{ class: "ed-dev-intro" },
 		);
@@ -456,7 +467,7 @@ function controlsPage(el) {
 			const row = formElement("div", "", table, { class: "ed-binding" });
 			formElement("strong", label, row);
 			const group = formElement("div", "", row);
-			const codes = actionCodes(a).filter((c) => c.startsWith("Pad") === pad);
+			const codes = (shared ? I.map[a].filter((c) => !c.startsWith("Act:")) : actionCodes(a)).filter((c) => c.startsWith("Pad") === pad);
 			const b = formButton(group, codes.map(codeLabel).join(" / ") || TX("controls.unbound"), () => beginBinding(a, kind));
 			b.setAttribute("aria-label", pad ? TX("controls.bind.aria_pad", { action: label }) : TX("controls.bind.aria_keys", { action: label }));
 			b.dataset.bind = a + ":" + kind;
@@ -466,6 +477,8 @@ function controlsPage(el) {
 				menuRender();
 			});
 			clear.setAttribute("aria-label", pad ? TX("controls.clear.aria_pad", { action: label }) : TX("controls.clear.aria_key", { action: label }));
+			b.disabled = clear.disabled = shared;
+			if (shared) group.style.opacity = ".55";
 		}
 	}
 	if (pad) {

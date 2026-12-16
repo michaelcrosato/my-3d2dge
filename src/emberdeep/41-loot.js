@@ -658,7 +658,8 @@ BUS.on('hurt', e => {
  * o: { alpha, anim: false (no twinkle on legendaries and uniques) }. The core's drawItemIcon stays for the ground.
  * ============================================================================= */
 const LOT_ICONS = new Map();
-const LOT_iconKey = (it, s) => { const c = (it.look && it.look.colors) || {}; return it.uid + ':' + s + ':' + it.rarity + ':' + (it.el || '') + ':' + (it.gem || '') + ':' + (c.metal || '') + (c.cloth || '') + (c.orb || '') + (c.cape || '') + (c.glove || '') + (c.boot || '') + (c.pants || ''); };
+// (a cached picture is an item's by its uid and its base: two heroes' saves, made on different days, may hold the same uids)
+const LOT_iconKey = (it, s) => { const c = (it.look && it.look.colors) || {}; return it.uid + ':' + it.base + ':' + s + ':' + it.rarity + ':' + (it.el || '') + ':' + (it.gem || '') + ':' + (c.metal || '') + (c.cloth || '') + (c.orb || '') + (c.cape || '') + (c.glove || '') + (c.boot || '') + (c.pants || ''); };
 function drawItemIconEx(g, it, x, y, s = 1, o = {}) {
   if (!it) return;
   const key = LOT_iconKey(it, s); let cv = LOT_ICONS.get(key);
@@ -886,7 +887,7 @@ function LOT_slotFor(h, it) {
 const LOT_CMP = new Map();
 /** the comparison: { slot, other, up (+1 / 0 / -1), head: [{ t, c }], lines: [{ t, c }] } (cached per item and gear) */
 function LOT_compare(h, it) {
-  const key = it.uid + '#' + LOT_gearSig(h); let c = LOT_CMP.get(key); if (c) return c;
+  const key = it.uid + ':' + it.base + '#' + LOT_gearSig(h); let c = LOT_CMP.get(key); if (c) return c;
   if (LOT_CMP.size > 300) LOT_CMP.clear();
   const slot = LOT_slotFor(h, it), other = h.gear[slot] || null, f0 = LOT_sim(h, slot, other), f1 = LOT_sim(h, slot, it);
   const G = '#8aff8a', Rd = '#ff7a6a', head = [], lines = [], sg = v => (v > 0 ? '+' : ''), sgf = v => sg(v) + fmt(v), p0 = LOT_power(f0), p1 = LOT_power(f1);

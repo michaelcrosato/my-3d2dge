@@ -501,7 +501,7 @@
 <meta name="hub:type" content="Game">
 <meta name="hub:genre" content="RPG">
 <meta name="hub:tags" content="isometric, action-rpg, dungeon crawler, gamepad, touch">
-<meta name="hub:controls" content="WASD / left stick to move; mouse / right stick to aim; click / Square to attack; right click / 1–4 for skills; Space / Cross to dodge; Q / L2 for a potion">
+<meta name="hub:controls" content="WASD / left stick to move; mouse / right stick to aim; click / Square to attack; 1–4 for skills; Space / Cross to dodge; arrows and Numpad 1–6 for player 2">
 <meta name="hub:model" content="Claude Opus 5.5">
 <meta name="hub:effort" content="xhigh">
 <meta name="hub:harness" content="Claude Code">
@@ -514,7 +514,7 @@
 <meta name="hub:session-minutes" content="10">
 <meta name="hub:session-goal-moments" content="Three trials from the depths: clear each in time">
 <meta name="hub:session-minutes-moments" content="4">
-<meta name="hub:multiplayer" content="parallel 1-4, ghost 2-4, moments 1-4">
+<meta name="hub:multiplayer" content="parallel 1-4, ghost 2-4, moments 1-4, same-screen co-op 2-4">
 <meta name="hub:moment" content="powder-vaults destroy 30 Blow up 6 foes with the powder kegs">
 <meta name="hub:moment" content="sundered-bridges reach 30 Cross the broken bridges to the waystone">
 <meta name="hub:moment" content="molten-throne defeat 60 Defeat the Cinder King">
@@ -3426,6 +3426,33 @@
     "dev.guide.pages.line_6": "Copy tuning puts all your changes on the clipboard, so you can keep them, share them, or hand them to Claude to make them the game's new defaults.",
     "dev.guide.more.title": "Not here?",
     "dev.guide.more.about": "Some things are code, not numbers: a brand-new attack, a different way for one monster to move, a new item power. Ask Claude, and name the part (for example “make skeletons circle around me before attacking”).",
+    "join.menu": "Play together",
+    "join.title": "Play together",
+    "join.mode": "Mode: {value}",
+    "join.mode.coop": "Co-op",
+    "join.view": "View: {value}",
+    "join.view.same": "One screen",
+    "join.start": "Start",
+    "join.close": "Back",
+    "join.new": "New",
+    "join.level": "Level {level}",
+    "join.ready": "Ready",
+    "join.ready.do": "Ready",
+    "join.change": "Change",
+    "join.leave.do": "Leave",
+    "join.waiting": "Waiting for {names} to be ready",
+    "join.touch": "Each other player needs a controller",
+    "join.pick": "{name}: choose your hero",
+    "join.back": "{name} is back",
+    "join.left": "{name} left",
+    "join.keys": "{name}: {skills} skills  •  {dodge} dodge  •  {potion} potion  •  {use} use  •  {menu} menu",
+    "join.leave": "Leave the party",
+    "join.controls.player": "Player {n}",
+    "join.controls.keys": "This player has the right half of the keyboard.",
+    "join.controls.pad": "This player has a controller of their own.",
+    "join.controls.reset": "Reset this player's controls",
+    "join.controls.shared": "Two of you share this keyboard, so these keys are your half of it. You can change them once you have it to yourself.",
+    "join.controls.taken": "{input} is on player 1's half. Choose another.",
     "party.fallen": "{name} has fallen",
     "party.raise": "Raise {name}",
     "party.verb.raise": "Raise",
@@ -6263,6 +6290,33 @@
     "dev.guide.pages.line_6": "Developer text (not translated: dev.*): the Help page's guide to the developer's Tuning pages, which stay English (DESIGN.md, Words).",
     "dev.guide.more.title": "Developer text (not translated: dev.*): the Help page's guide to the developer's Tuning pages, which stay English (DESIGN.md, Words).",
     "dev.guide.more.about": "Developer text (not translated: dev.*): the Help page's guide to the developer's Tuning pages, which stay English (DESIGN.md, Words).",
+    "join.menu": "The title menu, in capitals: opens the screen where two to four players on one device (a controller each, or a half of the keyboard) join and choose their heroes. An invitation to play with friends.",
+    "join.title": "Title of that screen, in capitals.",
+    "join.mode": "That screen, a row player 1 changes, in capitals: which game they play together. {value} is the choice (Co-op).",
+    "join.mode.coop": "A choice on that row: the players fight side by side against the dungeon, not each other. Co-operative play.",
+    "join.view": "That screen, a row player 1 changes, in capitals: how the heroes share the screen. {value} is the choice (One screen).",
+    "join.view.same": "A choice on that row: one picture that shows every hero (the other choice gives each player a part of the screen).",
+    "join.start": "That screen, player 1's button, in capitals: begin playing together.",
+    "join.close": "That screen, player 1's button, in capitals: back to the title menu.",
+    "join.new": "On a player's card, under the hero's name, in capitals: he has no saved game with this hero, who starts as a new one.",
+    "join.level": "On a player's card, under the hero's name, in capitals: the level of the hero he has saved. {level} is a number.",
+    "join.ready": "On a player's card, in capitals: this player has chosen his hero and is ready to start.",
+    "join.ready.do": "On a player's card, after the key or button that does it ([✕] Ready): press it to say you are ready.",
+    "join.change": "On the card of a player who is ready, after the key or button that does it ([○] Change): choose another hero after all.",
+    "join.leave.do": "On a player's card, after the key or button that does it ([○] Leave): this player leaves the screen.",
+    "join.waiting": "Under the cards: why player 1 cannot start yet. {names} are the short names of the players who have yet to say they are ready (P2, or P2 and P3).",
+    "join.touch": "Under the cards on a phone or a tablet: player 1 plays by touch, every other player must connect a controller.",
+    "join.pick": "Title, in capitals, of the small window where a player who joins in the middle of the game chooses his hero. {name} is his short name (P2: player 2). An order.",
+    "join.back": "A notice, in capitals: a player whose controller was lost has picked up another and plays on. {name} is his short name (P2).",
+    "join.left": "A notice, in capitals, in that player's colour: he has left the game; the others play on. {name} is his short name (P2).",
+    "join.keys": "A notice, in capitals, as a player joins: what his keys or buttons do. {name} is his short name (P2), {skills} his six skill keys in a row (□ △ ○ L1 R1 R2, or . / , L ; '), each other blank one key or button: {dodge} rolls out of the way, {potion} drinks a potion, {use} talks, opens and picks up, {menu} opens his menu. Each part: the key, then what it does.",
+    "join.leave": "The pause menu of a player who is not player 1, in capitals: his hero is saved and leaves, the others play on. Party: the group of two to four heroes.",
+    "join.controls.player": "Settings, Controls: the tab with another player's keys or buttons. {n} is his number, 2 to 4.",
+    "join.controls.keys": "The first sentence on that tab when the player shares the keyboard with player 1.",
+    "join.controls.pad": "The first sentence on that tab when the player has a controller.",
+    "join.controls.reset": "A button on that tab: every key or button of this player back to the game's own.",
+    "join.controls.shared": "Settings, Controls, the keyboard page of player 1, while another player uses the right half of the keyboard: the keys listed are his own half's and can only be read. You: player 1.",
+    "join.controls.taken": "Settings, Controls: the key pressed for another player can't be used, player 1's half of the keyboard has it. {input} is the key's name.",
     "party.fallen": "A notice, in capitals in that player's colour, when one hero of a party of two to four loses all his life while others still fight: he lies on the floor until a friend helps him up. {name} is his short name on the screen (P2: player 2).",
     "party.raise": "A prompt over the hero's head or the screen's bottom, after the key or button that does it ([E] Raise P2): hold it beside a fallen friend to help him back on his feet. {name} is his short name (P2: player 2). An order.",
     "party.verb.raise": "The touch screen's Use button beside a fallen friend (party.raise): hold it to help him back on his feet. A short order, on a small round button.",
@@ -6776,6 +6830,11 @@
     "chooser.pose.cast": 16,
     "menu.pad.pages": 30,
     "menu.pad.back": 18,
+    "join.menu": 18,
+    "join.ready": 12,
+    "join.ready.do": 10,
+    "join.change": 10,
+    "join.leave.do": 10,
     "party.verb.raise": 10,
     "party.down": 10,
     "title.menu.continue": 20,
@@ -6845,8 +6904,11 @@
      its own; ghost from 2, since a ghost race of one is a parallel round: D160), or played as moments by 1 to 4: three
      short scenes a round, one hub:moment each (ID VERB SECONDS GOAL) in the order 91-reel.js defines them, each GOAL its
      line moment.<id>.goal word for word (src/emberdeep/91-reel.js; their card's goal and length their own: TUNING.md,
-     Moments; D169); hub:players 1-4, the most a ghost race seats (52in1's checker asks for it once ghost is named). Its
-     controls are the keys first, as the Couch draws them (INPUT in 00-core.js); hub:model, hub:effort and hub:harness the
+     Moments; D169); same-screen co-op 2-4 is PLAY TOGETHER on the title, outside a session (src/emberdeep/85-join.js,
+     86-party.js); hub:players 1-4, the most a ghost race or a couch seats (52in1's checker asks for it once ghost is
+     named). Its controls are the keys first, as the Couch draws them (INPUT in 00-core.js), within the 160 characters the
+     tag takes: player 2 is the one at the keyboard's right half (PTY_RIGHT, 19-heroes.js), and the right click (the second
+     skill), Q (the potion) and the rest of both halves are in docs/CONTROLS.md; hub:model, hub:effort and hub:harness the
      model, the effort it ran at and the tool that built it (D150: a run at another effort says its own); hub:dualsense
      what engine/modules/dualsense.js does here (97-rumble.js); theme-color is the light bar's ember orange, the glow of
      its cabinet on 52in1 (outside it the page sets its bar back to the game's black: 99-start.js) -->
@@ -6892,7 +6954,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.157.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.158.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -6984,7 +7046,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.157.0  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.158.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -7072,7 +7134,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.157.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.158.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -21255,7 +21317,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.157.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.158.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -21572,7 +21634,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.157.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.158.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -24120,7 +24182,7 @@ sprites: {
 
 </script>
 <script>
-/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 24-moves.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 29-codex-skills.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 53-scenes.js, 55-town-core.js, 56-town.js, 57-quarter.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 86-party.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 94-tips.js, 95-perf.js, 96-hero-clips.js, 97-rumble.js, 98-hub.js, 99-start.js) ---- */
+/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 24-moves.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 29-codex-skills.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 53-scenes.js, 55-town-core.js, 56-town.js, 57-quarter.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 85-join.js, 86-party.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 94-tips.js, 95-perf.js, 96-hero-clips.js, 97-rumble.js, 98-hub.js, 99-start.js) ---- */
 /* =============================================================================
  * EMBERDEEP  the signature game of my-3D2dge
  * A hack-and-slash that goes down forever. The hero from the stress test (teal tunic, red cape) climbs out of
@@ -24498,6 +24560,7 @@ knob('world', 'Together', 2, 'coopTokens', 'Attackers per friend', .5, 0, 3, .05
 knob('world', 'Together', 2, 'coopXp', 'Shared experience', 1, 0, 3, .05, 'x', 'The share of a kill’s experience that each hero of a party gets, whoever made it (1 = all of it, for everyone).', '30-monsters-core.js (foeDie)');
 knob('world', 'Together', 2, 'coopRaise', 'Raising a friend', 1.5, .2, 10, .1, 's', 'Seconds you hold the use key beside a fallen friend to raise him. Letting go, or a hit on you, starts it over.', '86-party.js (PTY_raiseStart)');
 knob('world', 'Together', 2, 'coopRaiseLife', 'Life when raised', .5, .05, 1, .05, 'x', 'Share of his maximum life a fallen friend gets up with.', '86-party.js (PTY_raise)');
+knob('world', 'Together', 2, 'coopBehind', 'Friend’s level behind', 2, 0, 30, 1, '', 'A friend whose hero is more levels under yours than this as he joins is raised to that many under you, with gear to match (2 = level 18 beside your 20). 0 brings him level with you.', '85-join.js (JOIN_catchUp)');
 
 /* ---------- the values: shipped defaults, plus what this browser saved ---------- */
 const TUNE = Object.assign({}, TUNE_DEFAULT);
@@ -25335,8 +25398,9 @@ const CHAR = {
   set selected(id) { this.chosen = characterId(id); }
 };
 const characterOf = h => CHARACTERS[characterId(h && h.character)];
-const characterSaveKey = (id = CHAR.selected) => { const C = CHARACTERS[characterId(id)]; return C.saveKey || 'ed:save:' + C.id; };
-const characterSave = (id = CHAR.selected) => E.store.get(characterSaveKey(id), null);
+// (seat: 0 player 1's, whose saves are his alone; 1 to 3 the players beside him, a save each and a character: 'ed:save:p2', 'ed:save:codex:p3')
+const characterSaveKey = (id = CHAR.selected, seat = 0) => { const C = CHARACTERS[characterId(id)]; return (C.saveKey || 'ed:save:' + C.id) + (seat ? ':p' + (seat + 1) : ''); };
+const characterSave = (id = CHAR.selected, seat = 0) => E.store.get(characterSaveKey(id, seat), null);
 const skillAvailable = (h, S) => !!S && (!S.character || S.character === characterOf(h).id);
 statSource((h, add) => { const C = characterOf(h); if (C.stats) C.stats(h, add); });
 /** a hero's body (the hero himself, his Echo, the bag's paper doll): the character's own rig, or a Humanoid dressed from
@@ -25478,17 +25542,19 @@ function checkRig(make, o = {}) {
  * draws on Math.random or rnd: one player alone plays exactly as before. tools/ed-party-sim.mjs pins how many literal
  * uses of player 1's accessor and of player 1's input each file keeps (its CENSUS): a new one fails there until it is
  * filed on purpose, under a helper or a row of the table.
- * A seat after the first is a bot's for now (__ed.party, 99-start.js: the tests' parties; Settings, Tools, Add a bot
- * companion); players join in Part H-2. The party's own rules (falls and raising, the camera that holds everyone, the
- * plates, the rings) are 86-party.js's; what a core file asks of them is here. No words.
+ * A seat after the first is another player's (85-join.js: PLAY TOGETHER, a pad's Options in play) or a bot's (__ed.party,
+ * 99-start.js: the tests' parties; Settings, Tools, Add a bot companion). The party's own rules (falls and raising, the
+ * camera that holds everyone, the plates, the rings) are 86-party.js's; what a core file asks of them is here, and so are
+ * the keyboard's halves, which 61-controls.js asks for at its load. No words.
  * Function declarations (a later file may call them at its load); the load-time code uses only 00-18.
  * ============================================================================= */
 /** the party's state. mode: null alone, 'coop' with a seat taken. view: 'same', one screen for all ('split': Part I).
  *  frame, zoom: what the camera keeps in view and how far out and in it may go (86-party.js; the engine reads both as they
  *  stand). apart: seconds a hero has been off the screen. plates: where the last frame drew them ({ h, x, y, hh, over }). actor: the hero a versus blow is credited to (Part H-3; always
- *  null until then). step: the world steps run (ambientHero's turn). stats.branches: every helper call that took its party
+ *  null until then). half: the player on the keyboard's right half (his input), null while player 1 has the whole of it.
+ *  step: the world steps run (ambientHero's turn). stats.branches: every helper call that took its party
  *  branch (two heroes or more): 0 for as long as one player plays alone */
-const PTY = { mode: null, view: 'same', frame: [], zoom: [.75, 1.25], apart: 0, plates: [], actor: null, vs: null, step: 0, stats: { branches: 0 } };
+const PTY = { mode: null, view: 'same', frame: [], zoom: [.75, 1.25], apart: 0, plates: [], actor: null, vs: null, half: null, step: 0, stats: { branches: 0 } };
 /** an input that presses nothing: what drives a seat with no player and no autopilot */
 const PTY_NONE = Object.freeze({ aimSource: null, aimAt: null, worldMove: Object.freeze([0, 0]), padAim: null, lastDevice: null, assist: false,
   move: () => [0, 0], buffered: () => false, consume() {}, consumeAll() {}, pressed: () => false, released: () => false, down: () => false, repeat: () => false, press() {}, clear() {}, rumble() {} });
@@ -25603,7 +25669,41 @@ function PTY_flow(L0) {
   if (H.length < 2) { const h = H[0]; if (h && h.alive) { const g = MOV_ground(h); L0.flow.update(g[0], g[1]); } return; }
   PTY.stats.branches++; const S = standing(); if (S.length) L0.flow.update(S.map(MOV_ground));
 }
-/* ---------- seats (the tests' parties: __ed.party in 99-start.js; players join in Part H-2) ---------- */
+/* ---------- two players on one keyboard (the engine's Input.halfKeys: E.Input, section 10j) ----------
+ * Player 1 takes the left half, the other the right. Every action of INPUT is named in both, or halfKeys would hand it the
+ * half's next spare key; [] is none (the camera's, the sound's and the HUD's keys stay player 1's). The right half is fixed
+ * (its player changes it on the Controls screen: 85-join.js); the left is player 1's own keys (Settings, Controls) less
+ * every code of the right's, with a key under his left hand for each action that loses its last: X the skills, Y the
+ * passives. No code is in both, and no two things done in play share a key in either. Digit 2, which joins, stays his
+ * third skill. Both keep player 1's pad buttons (halfKeys adds them) */
+const PTY_RIGHT = {
+  up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], menuUp: ['ArrowUp'], menuDown: ['ArrowDown'], menuLeft: ['ArrowLeft'], menuRight: ['ArrowRight'],
+  s0: ['Period', 'Numpad1'], s1: ['Slash', 'Numpad2'], s2: ['Comma', 'Numpad3'], s3: ['KeyL', 'Numpad4'], s4: ['Semicolon', 'Numpad5'], s5: ['Quote', 'Numpad6'],
+  dodge: ['ShiftRight', 'Numpad0'], potion: ['KeyK', 'Numpad7'], interact: ['Enter', 'NumpadEnter'], portal: ['KeyJ', 'Numpad8'],
+  bag: ['KeyP', 'Numpad9'], skills: ['KeyO'], tree: ['KeyI'], map: ['KeyU', 'NumpadDecimal'], labels: ['KeyM'],
+  start: ['Enter', 'NumpadEnter'], pause: ['Backspace'], confirm: ['Enter', 'NumpadEnter', 'Period'], cancel: ['Backspace', 'Slash'],
+  alt: ['Delete', 'Comma'], pagePrev: ['BracketLeft'], pageNext: ['BracketRight'], panelPrev: [], panelNext: [], totals: ['KeyU'],
+  centre: ['KeyJ', 'Home'], zoomIn: ['Equal', 'NumpadAdd', 'PageUp'], zoomOut: ['Minus', 'NumpadSubtract', 'PageDown'],
+  click: [], rclick: [], camView: [], camIn: [], camOut: [], camLeft: [], camRight: [], camReset: [], mute: [], hud: []
+};
+/** the left half's keys beside player 1's own: an action's when he has no key left for it (a mouse button is none: two at
+ *  one keyboard may have no mouse), and the menus' F and G in any case; where that one is taken, the game's own key for the
+ *  action, then the spare keys in turn */
+const PTY_LEFT = { s0: 'KeyF', s1: 'KeyG', skills: 'KeyX', tree: 'KeyY', alt: 'KeyV', start: 'Space', confirm: 'KeyF', cancel: 'KeyG' }, PTY_SPARE = ['KeyF', 'KeyG', 'KeyX', 'KeyY', 'KeyN', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9'];
+/** the halves of player 1's map: map.halves (applyControls, 61-controls.js) */
+function PTY_halves(map) {
+  const right = new Set(Object.values(PTY_RIGHT).flat()), left = {}, play = CONTROL_ACTIONS.map(a => a[0]);
+  if (PTY.half) for (const a in PTY.half.map) for (const c of PTY.half.map[a]) right.add(c);   // (the keys its player chose: Controls, Player 2)
+  for (const a in map) if (Array.isArray(map[a])) left[a] = map[a].filter(c => !c.startsWith('Pad') && !right.has(c));
+  const free = c => c && !right.has(c) && !play.some(a => left[a] && left[a].includes(c));
+  for (const a in left) {
+    const acts = play.includes(a), own = PTY_LEFT[a], menu = a === 'confirm' || a === 'cancel';
+    if ((left[a].some(c => !c.startsWith('Mouse')) && !menu) || (!acts && !own)) continue;
+    const c = !acts ? (right.has(own) ? null : own) : [own].concat((INPUT[a] || []).filter(c => /^(Key|Digit|Space|Tab)/.test(c)), PTY_SPARE).find(free); if (c && !left[a].includes(c)) left[a].push(c);
+  }
+  return { left, right: PTY_RIGHT };
+}
+/* ---------- seats (a player's: 85-join.js; a bot's: __ed.party in 99-start.js) ---------- */
 /** fn() with a seat's own numbers: Math.random a stream of the label and the combat rolls (rnd) started from it, so a
  *  seat is built the same whatever came before (Math.random put back after), as 91-attract.js's SCN_seeded */
 function PTY_seeded(label, fn) {
@@ -25626,9 +25726,10 @@ function PTY_kit(h, o = {}) {
 /** a party may sit here: only where the world plays (a depth, the town, the Proving Grounds), never on the title or in
  *  the gallery, never in a 52in1 session (a round is one hero a copy) nor while a scene plays (a clip, a moment) */
 function PTY_can() { const md = ED.mode; return !HUB.active && !ED.staged && !ED.demo && (md === 'level' || md === 'town' || md === 'proving'); }
-/** the party is over (the title, the gallery, a scene): the seats leave, player 1 stays */
-function PTY_end() { while (ED.heroes.length > 1) PTY_unseat(ED.heroes[ED.heroes.length - 1]); }
-game.hook('enter', name => { if (ED.heroes.length > 1 && (name === 'title' || name === 'gallery' || name === 'scene' || HUB.active || ED.staged)) PTY_end(); });   // (before a scene borrows player 1's hero: 91-attract.js)
+/** the party is over (the title, the gallery, a scene): the seats leave, each player's hero saved (85-join.js), the door shut
+ *  behind them; player 1 stays */
+function PTY_end() { while (ED.heroes.length > 1) { const h = ED.heroes[ED.heroes.length - 1]; if (JOIN_player(h)) JOIN_leave(h, true); else PTY_unseat(h); } JOIN_shut(); }
+game.hook('enter', name => { if ((ED.heroes.length > 1 || JOIN.at) && (name === 'title' || name === 'gallery' || name === 'scene' || HUB.active || ED.staged)) PTY_end(); });   // (before a scene borrows player 1's hero: 91-attract.js)
 /** a bot's seat (the tests: __ed.party.add({ character }); Settings, Tools, Add a bot companion): a new hero of that
  *  character, raised to player 1's level with a kit of his deepest depth's items, the autopilot driving him; built the same
  *  every time (PTY_seeded) */
@@ -25906,8 +26007,8 @@ function heroAim(h, dt = 1 / 60) {
   let aimA = null, tgt = null;
   if (inp.aimSource === 'bot' && inp.aimAt) { tgt = inp.aimAt; aimA = Math.atan2(tgt[1] - h.y, tgt[0] - h.x); }
   else if (inp.aimSource === 'mouse') { const m = game.mouseGround(); if (m) { tgt = m; if (Math.hypot(m[0] - h.x, m[1] - h.y) > 3) aimA = Math.atan2(m[1] - h.y, m[0] - h.x); } }
-  else if (inp.aimSource === 'pad' && inp.padAim) { const a = h.bot ? inp.padAim : DS_aim(dt, inp.padAim), d = view.screenDirToGround(a[0], a[1]); aimA = Math.atan2(d[1], d[0]); }
-  if (!h.bot && !(inp.aimSource === 'pad' && inp.padAim)) DS_aim(0, null);   // (the gyro's fine-tune starts over with the next push of the stick)
+  else if (inp.aimSource === 'pad' && inp.padAim) { const a = h.bot || heroSeat(h) ? inp.padAim : DS_aim(dt, inp.padAim), d = view.screenDirToGround(a[0], a[1]); aimA = Math.atan2(d[1], d[0]); }
+  if (!h.bot && !heroSeat(h) && !(inp.aimSource === 'pad' && inp.padAim)) DS_aim(0, null);   // (the gyro's fine-tune starts over with the next push of the stick; it is player 1's alone)
   if (aimA === null && mlen > .1) {
     let dx = md[0], dy = md[1];
     if (touch && inp.assist) [dx, dy] = E.assist.aim(h.x, h.y, dx, dy, ED.foes.filter(m => m.alive && !m.untargetable && !(m.spawnT > 0)), { cone: .6, range: 160 });   // (touch assist: running at a foe aims at it)
@@ -27876,7 +27977,7 @@ function DAN_broodHud(h, r) {
   r.overlay(g => {
     const f = HUD_in(g, r, h);
     try {
-      const x = f.W - 92, y = f.H - 45;
+      const half = HUD_heroes(r).length > 1, x = f.W - (half ? 40 : 92), y = f.H - (half ? 54 : 45);   // (half a screen: over the ember orb, where the points' line doesn't reach)
       for (let i = 0; i < DAN_SACS; i++) { const lit = i < h.brood, cx = x + i * 7; px.ell(g, cx, y, 2.5, 3.2, lit ? DAN_COL.ripe : '#3a2c46'); px.dot(g, cx - 1, y - 1, lit ? DAN_COL.glow : '#5a4a66'); }
       const bf = UI_tf({ align: 'center' }); E.font.text(g, CAPS(TX('dan.hud.brood')), x + 17, y + (bf.font ? 6 : 5), DAN_COL.glow, bf);   // (the normal font on a TV)
     } finally { HUD_out(g); }
@@ -33551,8 +33652,9 @@ function cxPagesHud(h, r) {
 	r.overlay((g) => {
 		const f = HUD_in(g, r, h);
 		try {
-		const x = f.W - 89,
-			y = f.H - 45;
+		const half = HUD_heroes(r).length > 1, // (half a screen: over the ember orb, where the points' line doesn't reach)
+			x = f.W - (half ? 35 : 89),
+			y = f.H - (half ? 54 : 45);
 		for (let i = 0; i < 3; i++) {
 			const c = i < h.manuscript ? CX.gold : "#40384d";
 			px.poly(
@@ -39109,8 +39211,8 @@ function lootToGround(d, map) {
   if (best) { d.x = (best[0] + .3 + Math.random() * .4) * T16; d.y = (best[1] + .3 + Math.random() * .4) * T16; }
 }
 /** the loot filter: 0 shows everything, 1 hides commons, 2 shows rares and better (labels held shows all: Z, Alt, d-pad ←).
- *  I: whose labels key (a hero's player's: heroKeys; none, a bot's seat); the screen's labels are player 1's */
-const labelShown = (d, I = game.input) => d.kind !== 'item' || d.item.rarity >= OPT.labels || !!(I && I.down('labels'));
+ *  I: whose labels key (a hero's player's: heroKeys; null, a bot's seat); not named, the screen's labels: any player's key shows them to everyone */
+const labelShown = (d, I) => d.kind !== 'item' || d.item.rarity >= OPT.labels || (I === undefined ? playerKeys().some(K => K.down('labels')) : !!I && I.down('labels'));
 function drawDrops(r) {
   const labels = [];
   for (const d of ED.drops) {
@@ -39978,7 +40080,8 @@ BUS.on('hurt', e => {
  * o: { alpha, anim: false (no twinkle on legendaries and uniques) }. The core's drawItemIcon stays for the ground.
  * ============================================================================= */
 const LOT_ICONS = new Map();
-const LOT_iconKey = (it, s) => { const c = (it.look && it.look.colors) || {}; return it.uid + ':' + s + ':' + it.rarity + ':' + (it.el || '') + ':' + (it.gem || '') + ':' + (c.metal || '') + (c.cloth || '') + (c.orb || '') + (c.cape || '') + (c.glove || '') + (c.boot || '') + (c.pants || ''); };
+// (a cached picture is an item's by its uid and its base: two heroes' saves, made on different days, may hold the same uids)
+const LOT_iconKey = (it, s) => { const c = (it.look && it.look.colors) || {}; return it.uid + ':' + it.base + ':' + s + ':' + it.rarity + ':' + (it.el || '') + ':' + (it.gem || '') + ':' + (c.metal || '') + (c.cloth || '') + (c.orb || '') + (c.cape || '') + (c.glove || '') + (c.boot || '') + (c.pants || ''); };
 function drawItemIconEx(g, it, x, y, s = 1, o = {}) {
   if (!it) return;
   const key = LOT_iconKey(it, s); let cv = LOT_ICONS.get(key);
@@ -40206,7 +40309,7 @@ function LOT_slotFor(h, it) {
 const LOT_CMP = new Map();
 /** the comparison: { slot, other, up (+1 / 0 / -1), head: [{ t, c }], lines: [{ t, c }] } (cached per item and gear) */
 function LOT_compare(h, it) {
-  const key = it.uid + '#' + LOT_gearSig(h); let c = LOT_CMP.get(key); if (c) return c;
+  const key = it.uid + ':' + it.base + '#' + LOT_gearSig(h); let c = LOT_CMP.get(key); if (c) return c;
   if (LOT_CMP.size > 300) LOT_CMP.clear();
   const slot = LOT_slotFor(h, it), other = h.gear[slot] || null, f0 = LOT_sim(h, slot, other), f1 = LOT_sim(h, slot, it);
   const G = '#8aff8a', Rd = '#ff7a6a', head = [], lines = [], sg = v => (v > 0 ? '+' : ''), sgf = v => sg(v) + fmt(v), p0 = LOT_power(f0), p1 = LOT_power(f1);
@@ -50194,6 +50297,7 @@ const UI = {
      top reach (the minimap, the boss bar and the notices go under them). HUD_layout in 61-controls sets them */
   frame: { l: 0, t: 0, r: 0, b: 0, barB: 0, barL: 0, actL: 0, actR: 0, actT: 0 }, hotO: null,
   who: null,   // the hero whose panel is open, null for player 1's (UI_openFor; cleared as the last panel closes: UI_hero, UI_in)
+  by: null,    // the input of a player who has the panel open before he has a hero (he chooses one: 85-join.js), else null
   def(id, spec) { spec.id = id; this.panels[id] = spec; return spec; },
   top() { return this.stack.length ? this.panels[this.stack[this.stack.length - 1].id] : null; },
   isOpen(id) { return this.stack.some(s => s.id === id); },
@@ -50205,9 +50309,10 @@ const UI = {
   data(id) { const s = this.stack.find(q => q.id === id); return s && s.data; }
 };
 /** the hero whose panel is open (its owner: UI.who, else player 1's), and his player's keys: a panel reads them for its
- *  rows, its tabs and its pages; the pointer and touch stay player 1's (DESIGN.md, Several heroes) */
+ *  rows, its tabs and its pages, and its words name them (keyLabel's default, 61-controls.js); the pointer and touch stay
+ *  player 1's (DESIGN.md, Several heroes). An owner whose controller is gone lends his panel to another player (JOIN_hand) */
 function UI_hero() { return UI.who || ED.hero; }
-function UI_in() { return heroKeys(UI_hero()) || game.input; }
+function UI_in() { const K = UI.by || heroKeys(UI_hero()) || game.input; return UI.stack.length && ED.heroes.length > 1 && JOIN_lost(K) ? JOIN_hand(K) : K; }
 /** open a panel for hero h: he owns it while it is open (with none open; a refused open leaves no owner). Player 1's is
  *  UI.open */
 function UI_openFor(h, id, data) {
@@ -50388,9 +50493,10 @@ function updateUI(dt) {
   // panel hotkeys (toggle); L2 R2 step between the bag, the skills and the passives while one of them is open (how a
   // controller reaches Skills and Passives without the menu)
   if (ED.mode === 'level' || ED.mode === 'town' || ED.mode === 'proving') {
-    for (const [act, id] of [['bag', 'inventory'], ['skills', 'skills'], ['tree', 'tree']]) if (K.pressed(act) && UI.panels[id] && !(P0 && P0.captureKeys)) { if (UI.isOpen(id)) UI.close(id); else { if (P0 && P0.modal !== false && !P0.hotkeyPanel) UI.closeAll(); UI.open(id); } }
+    for (const [act, id] of [['bag', 'inventory'], ['skills', 'skills'], ['tree', 'tree']]) if (K.pressed(act) && UI.panels[id] && !(P0 && P0.captureKeys)) { if (UI.isOpen(id)) UI.close(id); else { const who = UI_hero(); if (P0 && P0.modal !== false && !P0.hotkeyPanel) UI.closeAll(); UI_openFor(who, id); } }   // (who: a guest's panel gives way to another of his)
     const top = UI.top(), ring = ['inventory', 'skills', 'tree'], k = top ? ring.indexOf(top.id) : -1, d = k < 0 ? 0 : K.pressed('panelNext') ? 1 : K.pressed('panelPrev') ? -1 : 0;
-    if (d && top === P0) { UI.close(); UI.open(ring[(k + d + 3) % 3]); UI.keyNav = true; }
+    if (d && top === P0) { const who = UI_hero(); UI.close(); UI_openFor(who, ring[(k + d + 3) % 3]); UI.keyNav = true; }
+    if (!UI.top() && ED.heroes.length > 1) JOIN_panelKeys();   // (the other players' own keys for their own panels: 85-join.js)
   }
   if (UI.mouse.wheel && P0 && P0.wheel) P0.wheel(UI.mouse.wheel);
   UI.mouse.wheel = 0;
@@ -50551,7 +50657,8 @@ function HUD_under() { const F = UI.frame; return F.barB > 0 ? Math.max(0, Math.
  *  for a bot's seat), whether they are a finger's (touch), the slots' keys and how they stand, the skill bar's top (by),
  *  the line over it and its points (over), how far the place names reach (leftW), and the ends of the elements' and the
  *  buffs' rows (mx, bxx, their y byy). half: he has half the screen: the bar moves right where it would sit on his potions
- *  (mid: its middle), his level goes under them and his gold over his life orb */
+ *  (mid: its middle), his level goes under them and his gold over his life orb (goldR, goldY: its right end and its top,
+ *  which his prompt keeps clear of) */
 function HUD_of(r, h, half = false) {
     // on a TV the labels a player reads (the orbs' numbers, the potion key, LV, the gold, the points, the timer, the
     // exit's distance, a cooldown, the slots' keys) are in the normal font (UI_tf); ty lifts each by a pixel so it keeps
@@ -50642,7 +50749,7 @@ function HUD_vitals(g, r, h, c) {
     UI.overBar = by - 26 - UI.chipLift - UI_up(UI_tf()) - UI_up();   // the line over all that: the interaction prompt, then the quick notices over it (each row's growth where the letters are taller)
     if (chipTop !== null) UI.overBar = Math.min(UI.overBar, chipTop - 10);   // (on touch, over the chip's finger-tall target too; a flick that sweeps a notice away from its edge never opens Skills: the chip acts on a tap, UI.tap)
     c.over = UI.overBar;
-    if (half) { px.ell(g, 8, H - 46, 2.5, 2.5, '#b88a1a'); px.ell(g, 8, H - 46, 1.6, 1.8, '#ffd23a'); E.font.text(g, fmt(h.gold), 13, H - 48 - ty - UI_up(UI_tf()), GOLD, UI_tf({ outline: '#0c0818' })); }   // (a coin and the count, over his life orb: no room for the word)
+    if (half) { const y = c.goldY = H - 48 - ty - UI_up(UI_tf()); c.goldR = 13 + E.font.width(fmt(h.gold), UI_tf()); px.ell(g, 8, H - 46, 2.5, 2.5, '#b88a1a'); px.ell(g, 8, H - 46, 1.6, 1.8, '#ffd23a'); E.font.text(g, fmt(h.gold), 13, y, GOLD, UI_tf({ outline: '#0c0818' })); }   // (a coin and the count, over his life orb: no room for the word)
     else E.font.text(g, TXCAPS('hud.gold', null, { gold: fmt(h.gold) }), W - 44, H - 9 - ty - UI_up(UI_tf()), GOLD, UI_tf({ align: 'right', outline: '#0c0818' }));
 }
 /** the skill and passive points h can still put somewhere: [skill, passive] (PRG_canSpend, 28-progression, asked again
@@ -50723,8 +50830,9 @@ function HUD_world(g, r, h, c) {
 function HUD_prompt(g, r, h, c) {
     const down = h.dead && ED.heroes.length > 1 && !PTY_down(), line = down ? TX('party.wait') : promptOf(h), show = !!line && !!c.I && !UI.modal && !(typeof talk !== 'undefined' && talk.open);
     UI.promptShown = show || (heroSeat(h) > 0 && UI.promptShown);   // (the quick notices keep over it: either half's)
-    const s = show ? promptText(line, c.I) : '', w = E.font.width(s);
-    if (show) E.font.text(g, s, PTY_clearOf(c, w), c.over, down ? '#ff9a8a' : '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' });   // ('[E] Talk to Bram', '[L3] ...'; on touch the Use button says it)
+    const s = show ? promptText(line, c.I) : '', w = E.font.width(s); let x = PTY_clearOf(c, w);
+    if (show && c.half) { const L0 = c.goldR + 4 + w / 2, R0 = c.W - 3 - w / 2; if (L0 <= R0) x = Math.max(x, L0); else { x = clamp(x, w / 2 + 3, Math.max(w / 2 + 3, R0)); UI.overBar = c.over = Math.min(c.over, c.goldY - UI_lh(10)); } }   // (a half's gold stands at the line's left: beside it, or over it where the half is too narrow for both)
+    if (show) E.font.text(g, s, x, c.over, down ? '#ff9a8a' : '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' });   // ('[E] Talk to Bram', '[L3] ...'; on touch the Use button says it)
 }
 /** the level card: name, depth, the new element (not under a panel: over one the notices' band shows everything) */
 function HUD_card(g, r, h, c) { if (UI.card && UI.cardT > 0 && !UI.modal) drawLevelCard(g, c.W, c.H, c.cx, UI.card); }
@@ -50863,15 +50971,15 @@ function drawNoticeFeed(g, W, H, rect, hud) {
   NT.drawAt = now;
   if (UI.isOpen('death')) return;
   const cx = Math.round(W / 2), line = (s, x, y, c, a) => px.blend(g, a, 'normal', () => E.font.text(g, s, x, y, c, { align: 'center', shadow: '#05040a', outline: '#0c0818' }));
-  const label = n => keyText(n.text) + (n.n > 1 ? '  x' + NUM(n.n) : '');   // ({key:action} filled now, for the device in use now)
+  const label = n => keyText(n.text, game.input) + (n.n > 1 ? '  x' + NUM(n.n) : '');   // ({key:action} filled now, for the device in use now: player 1's, whoever has a panel open)
   NT.rect = NT.qRect = null;
   if (rect) {   // over a panel: whole notices in a band above it, the newest last; where the newest won't fit there, it
     // alone over the panel's foot where it has a hint line there (a shop's, the bag's, the passive tree's: the title says
     // where he is) and no finger's chosen item has its actions there (LOT_popped), else over its title strip; the band as
-    // wide as the line or the strip, so no piece of either shows round it
+    // wide as the line or the strip (less the name on a guest's panel: JOIN_tag), so no piece of either shows round it
     const list = NT.top.concat(NT.quick).filter(n => NT_alpha(n) > 0).sort((a, b) => b.t - a.t);   // oldest first: the newest is last
     if (!list.length) return;
-    const full = rect[1] <= 1 && rect[3] >= H - 2, ft = full || (typeof LOT_UI !== 'undefined' && LOT_UI.P === UI.top() && LOT_UI.footTop != null && !LOT_popped()), st = UI_lh(11), top = TOUCH.el ? Math.max(3, (UI.frame.barB || 0) + 1) : 3, room = Math.floor((rect[1] - top) / st), sw = full ? W : ft ? rect[2] - 4 : rect[2] - 34;   // (top: under the touch buttons, where they show)
+    const full = rect[1] <= 1 && rect[3] >= H - 2, ft = full || (typeof LOT_UI !== 'undefined' && LOT_UI.P === UI.top() && LOT_UI.footTop != null && !LOT_popped()), st = UI_lh(11), top = TOUCH.el ? Math.max(3, (UI.frame.barB || 0) + 1) : 3, room = Math.floor((rect[1] - top) / st), sw = full ? W : ft ? rect[2] - 4 : rect[2] - (UI.who ? 56 : 34);   // (top: under the touch buttons, where they show)
     const rowsOf = (n, w) => E.font.wrap(label(n), w).map(s => ({ s, n }));
     let keep = [];
     if (room >= 1) for (let i = list.length - 1; i >= 0; i--) { const R = rowsOf(list[i], Math.min(W - 16, 320)); if (keep.length + R.length > room) break; keep = R.concat(keep); }
@@ -50953,7 +51061,7 @@ function skillTip(h, id) {
 /** the minimap: explored floor, walls, the exit, monsters nearby, the hero. It is drawn through the camera's own
  *  projection (flattened to the ground), so it turns and tilts with the view like Diablo's automap */
 function drawMinimap(g, r, L0, who, h = who) {   // (who: whose map key; h: who stands in its middle)
-  const big = (heroKeys(who) || PTY_NONE).down('map') && !UI.modal, W0 = big ? r.W - 60 : 74, H0 = big ? r.H - 50 - HUD_under() : 54;   // (d-pad ↑ walks a panel's list: not the map then)
+  const big = (ED.heroes.length > 1 ? playerKeys().some(K => K.down('map')) : (heroKeys(who) || PTY_NONE).down('map')) && !UI.modal, W0 = big ? r.W - 60 : 74, H0 = big ? r.H - 50 - HUD_under() : 54;   // (d-pad ↑ walks a panel's list: not the map then)
   const x0 = big ? 30 : r.W - W0 - 4, y0 = (big ? 25 : 4) + HUD_under(), v = r.view, k = (big ? 3.2 : 1.3) / (T16 * v.scale / (v.zoom || 1)) * T16 / T16;
   const hp0 = v.p(h.x, h.y, 0), cxm = x0 + W0 / 2, cym = y0 + H0 / 2;
   const M = (wx, wy) => { const q = v.p(wx, wy, 0); return [cxm + (q[0] - hp0[0]) * k, cym + (q[1] - hp0[1]) * k]; };
@@ -51022,6 +51130,7 @@ function drawPanels(r) {
         if (P0.box !== false) panelBox(g, x, y, w, h, P0.title);
         P0.draw(g, x, y, w, h, s.data);
         if (P0.box !== false && !TOUCH.el) button(g, x + w - 14, y + 3, 11, 11, 'x', () => UI.close(s.id), { color: '#4a2a3a' });   // (touch buttons showing: their Back closes it, and a flick)
+        if (top && UI.who) JOIN_tag(g, x, y);   // (whose it is)
       } finally { UI.underPass = false; }
     }
     // the notices: over the panels (never on their bodies) and under every tooltip, which draws after them (an
@@ -51038,6 +51147,7 @@ function showCard(title, sub, mech, dur = 5) { UI.card = { title, sub, mech, dur
 
 /* ---------- panels: pause, death, waystone (Settings, the window for everything, is 64-menu.js) ---------- */
 function pauseItems() {
+  if (heroSeat(UI_hero())) return JOIN_pauseItems(UI_hero());   // (another player's: his own panels, and the way out)
   return [[CAPS(TX('pause.resume')), () => UI.close('pause')], [CAPS(TX('pause.inventory')), () => UI.open('inventory')], [CAPS(TX('pause.skills')), () => UI.open('skills')], [CAPS(TX('pause.passives')), () => UI.open('tree')],
     [CAPS(TX('pause.settings')), () => UI.open('settings')], [CAPS(TX('pause.tools')), () => UI.open('settings', { tab: 'tools' })], FS.can() ? [CAPS(FS.on() ? TX('pause.fullscreen_off') : TX('pause.fullscreen')), () => FS.toggle()] : null,
     ED.mode === 'level' ? [CAPS(TX('pause.portal')), () => { const h = UI_hero(); UI.closeAll(); openTownPortal(h); }] : null,
@@ -51053,6 +51163,7 @@ const PAUSE_gap = () => E.lang.big ? 1 : 2;   // (between the rows: a pixel less
 const PAUSE_rows = (n, H = game.H) => { const side = !!TOUCH.el && !UI_tall(), rh = side ? UI_bh(clamp(UI_finger(), 16, 60)) : UI_rowH(); return [rh, side && 36 + n * (rh + PAUSE_gap()) > H - 8 ? Math.ceil(n / 2) : n]; };
 UI.def('pause', { title: CAPS(TX('pause.title')), w: (W, H) => UI_tall() ? Math.min(W - 8, 260) : PAUSE_rows(pauseItems().length, H)[1] < pauseItems().length ? Math.min(W - 8, 300) : 180, h: (W, H) => { const [rh, k] = PAUSE_rows(pauseItems().length, H); return Math.min(H - 8, 36 + k * (rh + PAUSE_gap())); }, draw(g, x, y, w) {
   const items = pauseItems(), [rh, k] = PAUSE_rows(items.length), cw = k < items.length ? Math.floor((w - 30) / 2) : w - 24;   // (two columns: 6 px between them)
+  if (ED.heroes.length > 1) JOIN_padNote(g, x + w / 2, y + 34 + k * (rh + PAUSE_gap()));
   items.forEach(([label, fn], i) => { if (button(g, x + 12 + (i >= k ? cw + 6 : 0), y + 20 + (i % k) * (rh + PAUSE_gap()), cw, rh, label, fn, { focus: UI.keyNav && UI.focus === i }) && !UI.keyNav) UI.focus = i; });   // (the mouse moves the focus: the keys and a pad go on from the row it rests on)
 }, update() {
   const items = pauseItems(), n = items.length, k = PAUSE_rows(n)[1], inp = UI_in();
@@ -51345,8 +51456,9 @@ CONTROL.opacity = clamp(CONTROL.opacity, 0.3, 1);
  * shows), each label isolated in a right-to-left language (ISO). A tag in brackets, ({key:a}) or full-width （{key:a}）,
  * leaves with its brackets where there is nothing to show (on touch, or unbound); a segment of a notice ('  •  ' between
  * them) whose bare tag has nothing leaves whole; one that starts {mouse}, {pad} or {touch} shows on that device only (a
- * hover hint is the mouse's). I: whose keys they name (a hero's player's input: heroKeys); player 1's by default */
-const ctlDevice = (I = game.input) => {
+ * hover hint is the mouse's). I: whose keys they name (a hero's player's input: heroKeys); by default the owner's of the
+ * open panel (UI_in, 60-ui-core.js), player 1's with none open or his own */
+const ctlDevice = (I = UI_in()) => {
 	const d = I.lastDevice;
 	return d === "keyboard" ? "mouse" : d;
 };
@@ -51360,7 +51472,7 @@ function touchName(a) {
 		S = id && REG.skills[id];
 	return S ? CAPS(S.name) : "";
 }
-function keyLabel(a, short = false, dev, I = game.input) {
+function keyLabel(a, short = false, dev, I = UI_in()) {
 	if (dev === undefined) dev = ctlDevice(I);
 	if (!I.map || !I.map[a]) return "";
 	if (dev === "touch") return touchName(a);
@@ -51420,9 +51532,12 @@ const codeLabel = (code) => game.input.codeLabel(code);
 function applyControls(save = true) {
 	const map = { ...INPUT };
 	for (const [a] of CONTROL_ACTIONS) map[a] = actionCodes(a);
-	game.input.use(map);
-	game.input.deadzone = CONTROL.deadzone;
-	game.input.invertAimY = CONTROL.invertAimY;
+	map.halves = PTY_halves(map);   // (what each of two players at one keyboard has of it: 19-heroes.js)
+	game.input.use(PTY.half ? E.Input.halfKeys(map, "left") : map);
+	for (const q of playerKeys()) {   // (the sticks' settings are everyone's; each took them as he joined)
+		q.deadzone = CONTROL.deadzone;
+		q.invertAimY = CONTROL.invertAimY;
+	}
 	game.input.stickSide = CONTROL.handed === "right" ? "left" : "right";
 	game.input.stickRadius = CONTROL.size * 0.82;
 	if (save) E.store.set("ed:controls", CONTROL);
@@ -51544,8 +51659,9 @@ function cancelBinding() {
 	formStatus(TX("controls.bind.cancelled"));
 	game.input.clear();
 }
-function beginBinding(a, kind) {
-	FORM.capture = { a, kind, prev: game.input.padPrev.slice() };
+/** wait for action a's new key or button. q: the player beside player 1 whose it is (JOIN_controls, 85-join.js) */
+function beginBinding(a, kind, q) {
+	FORM.capture = { a, kind, q, prev: (q || game.input).padPrev.slice() };
 	const action = CONTROL_ACTIONS.find((x) => x[0] === a)[1];
 	formStatus((kind === "pad" ? TX("controls.bind.press_pad", { action }) : TX("controls.bind.press_key", { action })) + " " + TX("controls.bind.cancel", { keys: cancelKeys() }));
 }
@@ -51554,6 +51670,7 @@ const cancelKeys = () => E.lang.list([game.input.codeLabel("Escape"), keyLabel("
 function setBinding(code) {
 	const c = FORM.capture;
 	if (!c) return;
+	if (c.q) return JOIN_bind(c, code);
 	if (!bindingCode(code) || RESERVED_KEYS.has(code)) {
 		formStatus(TX("controls.bind.reserved", { keys: cancelKeys() }));
 		return;
@@ -51622,9 +51739,9 @@ function updateForm() {
 			})
 			: TX("controls.pad.none");
 	if (FORM.capture) {
-		const c = FORM.capture;
-		const i = inp.padPrev.findIndex((v, i) => v && !c.prev[i] && i !== 16);   // (PS is the hub's)
-		c.prev = inp.padPrev.slice();
+		const c = FORM.capture, pad = (c.q || inp).padPrev;
+		const i = pad.findIndex((v, i) => v && !c.prev[i] && i !== 16);   // (PS is the hub's)
+		c.prev = pad.slice();
 		if (i === 9) cancelBinding();
 		else if (i >= 0 && c.kind === "pad") setBinding("Pad" + i);
 		return;
@@ -51670,18 +51787,20 @@ function updateForm() {
 /** Settings > Controls, a page for each way to play, the one in use first: Keyboard & mouse (each action's keys),
  *  Controller (each action's buttons, Button symbols, the sticks, vibration, the aim assist, the DualSense's extras) and
  *  Touch (the buttons, their side and size, Touch assists). A binding is changed by choosing it and pressing the new key
- *  or button; changes save at once */
+ *  or button; changes save at once. While others play beside player 1 each has a page of his own (JOIN_pages), and while one
+ *  of them has the keyboard's right half the first page shows player 1's left one, to read */
 const CTL_PAGES = [
 	["keys", TX("controls.page.keys")],
 	["pad", TX("controls.page.pad")],
 	["touch", TX("controls.page.touch")],
 ];
 function controlsPage(el) {
-	const I = game.input;
-	if (!CTL_PAGES.some((p) => p[0] === FORM.ctl))
+	const I = game.input,
+		pages = CTL_PAGES.concat(JOIN_pages());
+	if (!pages.some((p) => p[0] === FORM.ctl))
 		FORM.ctl = I.lastDevice === "gamepad" ? "pad" : I.lastDevice === "touch" ? "touch" : "keys";
 	const tabs = formElement("div", "", el, { class: "ed-seg ed-seg-wrap ed-ctl-tabs", role: "tablist", "aria-label": TX("controls.pages") });
-	for (const [id, name] of CTL_PAGES) {
+	for (const [id, name] of pages) {
 		const b = formButton(tabs, name, () => {
 			FORM.ctl = id;
 			menuRender();
@@ -51691,8 +51810,11 @@ function controlsPage(el) {
 		b.setAttribute("role", "tab");
 		b.setAttribute("aria-selected", String(FORM.ctl === id));
 	}
+	const other = pages.find((p) => p[0] === FORM.ctl)[2];
+	if (other) return JOIN_controls(el, other);
 	const page = FORM.ctl,
-		pad = page === "pad";
+		pad = page === "pad",
+		shared = page === "keys" && !!PTY.half;
 	const L = (a) => keyLabel(a, false, pad ? "gamepad" : "mouse") || "—";
 	if (page !== "touch") {
 		const keys = { confirm: L("confirm"), cancel: L("cancel"), alt: L("alt"), page_prev: L("pagePrev"), page_next: L("pageNext"), panel_prev: L("panelPrev"), panel_next: L("panelNext"), pause: L("pause"), shift: codeLabel("ShiftLeft") };   // (the keys of this page's device, whichever is in use)
@@ -51700,7 +51822,7 @@ function controlsPage(el) {
 			"p",
 			pad
 				? TX("controls.intro.pad", keys) + " " + TX("controls.intro.pad_menu", keys)
-				: TX("controls.intro.mouse") + " " + TX("controls.intro.keys", keys) + " " + TX("controls.intro.rebind"),
+				: TX("controls.intro.mouse") + " " + TX("controls.intro.keys", keys) + " " + (shared ? TX("join.controls.shared") : TX("controls.intro.rebind")),
 			el,
 			{ class: "ed-dev-intro" },
 		);
@@ -51713,7 +51835,7 @@ function controlsPage(el) {
 			const row = formElement("div", "", table, { class: "ed-binding" });
 			formElement("strong", label, row);
 			const group = formElement("div", "", row);
-			const codes = actionCodes(a).filter((c) => c.startsWith("Pad") === pad);
+			const codes = (shared ? I.map[a].filter((c) => !c.startsWith("Act:")) : actionCodes(a)).filter((c) => c.startsWith("Pad") === pad);
 			const b = formButton(group, codes.map(codeLabel).join(" / ") || TX("controls.unbound"), () => beginBinding(a, kind));
 			b.setAttribute("aria-label", pad ? TX("controls.bind.aria_pad", { action: label }) : TX("controls.bind.aria_keys", { action: label }));
 			b.dataset.bind = a + ":" + kind;
@@ -51723,6 +51845,8 @@ function controlsPage(el) {
 				menuRender();
 			});
 			clear.setAttribute("aria-label", pad ? TX("controls.clear.aria_pad", { action: label }) : TX("controls.clear.aria_key", { action: label }));
+			b.disabled = clear.disabled = shared;
+			if (shared) group.style.opacity = ".55";
 		}
 	}
 	if (pad) {
@@ -52815,8 +52939,8 @@ function devToolsPage(el) {
 	world(formButton(party, "Add a bot companion", () => devCompanion()));
 	world(
 		formButton(party, "Send the companions away", () => {
-			PTY_end();
-			formStatus("You are alone again.");
+			for (const h of ED.heroes.slice(1)) if (!JOIN_player(h)) PTY_unseat(h);   // (the players beside you stay)
+			formStatus(ED.heroes.length > 1 ? "Only players beside you now." : "You are alone again.");
 		}),
 	);
 	formElement("h4", "Build experiments", el);
@@ -53403,6 +53527,313 @@ def('songs', 'title', { bpm: 70, steps: 4, tracks: [
 function playSong(id) { const s = REG.songs[id]; A.music(s || (E.songs[id] ? id : 'dungeon')); }
 
 /* =============================================================================
+ * JOINING: two to four players on one device (DESIGN.md, Several heroes; docs/CONTROLS.md; docs/HANDOFF-52IN1.md, Part H)
+ * The engine's section 10j has the players (game.players, each an input of its own) and the way in (game.allowJoin: Options
+ * on a pad no one holds, 2 on the keyboard); 19-heroes.js the list of heroes and the keyboard's halves; 86-party.js the
+ * party's rules. Here is how a player gets a hero and how he goes:
+ *   the lobby   PLAY TOGETHER on the title: a card for each player, who turns his heroes with left and right and says he is
+ *               ready; player 1 starts (a panel of the title's, join). Its rows of choices (JOIN_CHOICES: how to play,
+ *               how to see it) show once one has two options
+ *   the door    JOIN.at: 'lobby' lets in pads and the keyboard's right half; 'play', from START to the title, pads alone
+ *               (2 is player 1's third skill), each choosing his hero in a panel of his own (join-pick) and dropping in
+ *   his hero    a save of his own (characterSaveKey(id, seat)), raised by JOIN_catchUp where he is far behind player 1
+ *   his panels  opened with his own keys, his alone while open (UI.who; JOIN_tag names him on it); his pause has his way out
+ *   his pad     lost, it opens his pause, which the others may then work (JOIN_hand), until it is back or another takes over
+ *   his keys    Settings, Controls, Player 2 to 4 (kept beside player 1's: ed:controls:p2)
+ * Never in a 52in1 session nor while a scene plays. Private names start with JOIN_; its words are lines (85-join.lines.json:
+ * join.*), but the engine's own for how to join (game.joinPrompt) and a lost pad. Alone, nothing here runs.
+ * ============================================================================= */
+/** at: who may join, 'lobby', 'play' or null (shut). picks: each player in the lobby, his input -> { id: his character,
+ *  ready }. queue: those who joined in play and have no hero yet, the first of them asked (asked; level: where, ED.L).
+ *  lost: players whose pad went and whose pause is due. own: the pad player 1 opened the lobby with, null when it was the
+ *  keyboard, the mouse or a finger. swap: a pad just taken up by a player whose own is gone ([the engine's new player, him]).
+ *  hush: a card says who joined, the engine's note need not. tell: heroes just in, whose keys are told once they stand in play. chosen: the rows' choices. looks: the cards' heroes */
+const JOIN = { at: null, picks: new Map(), queue: [], asked: null, level: null, lost: [], own: null, swap: null, hush: false, tell: [], chosen: { mode: 'coop', view: 'same' }, looks: new Map(), going: false };
+/** the lobby's rows of choices, each shown once it has two options (versus: Part H-3, the split screen: Part I, push
+ *  theirs): what is chosen is JOIN.chosen[id], which START puts in PTY (mode, view) */
+const JOIN_CHOICES = [{ id: 'mode', line: 'join.mode', options: [['coop', TX('join.mode.coop')]] }, { id: 'view', line: 'join.view', options: [['same', TX('join.view.same')]] }];
+/** is h a player's hero beside player 1 (not a bot's) */
+const JOIN_player = h => !!h && !!h.input && game.players.indexOf(h.input) > 0;
+/** is the controller this player plays on gone (unplugged, out of power) */
+const JOIN_lost = K => K.padIndex === null && (K.device || K.lastDevice) === 'gamepad';
+/** whoever can work a panel whose owner's controller is gone: player 1, else the next player with one */
+const JOIN_hand = K => game.players.find(q => q !== K && !JOIN_lost(q)) || K;
+
+/* ---------- the door ---------- */
+/** open it: 'lobby' or 'play'. keys: may another player take half the keyboard: not twice, and never on a phone or a tablet (a
+ *  touch screen with a mouse is a laptop's) */
+const JOIN_keys = () => !PTY.half && (!TOUCH.el || matchMedia('(any-pointer: fine)').matches);
+function JOIN_door(at) { JOIN.at = at; game.allowJoin({ max: 4, keys: at === 'lobby' && JOIN_keys(), onJoin: JOIN_in }); JOIN_spare(); }
+/** shut it: every player but the first goes (their heroes have gone before: PTY_end) */
+function JOIN_shut() {
+  if (!JOIN.at) return; JOIN.at = null; JOIN.asked = null;
+  for (let k = game.players.length - 1; k > 0; k--) JOIN_out(game.players[k]);
+  JOIN.queue.length = JOIN.lost.length = JOIN.tell.length = 0; JOIN.swap = null; JOIN.picks.clear(); PTY.view = 'same'; game.allowJoin(false); JOIN_spare();
+}
+/** a pad is player 1's own only where he came on one: while the door is open and he is at the keyboard he reads none, or a
+ *  controller picked up off the sofa would turn his hero and walk him about, and its Options open his menu, before its
+ *  player has joined */
+function JOIN_spare() { game.input.pad = JOIN.at && JOIN.own === null ? null : 'any'; }
+/** a player is in (q: his input, the engine's) */
+function JOIN_in(q) {
+  q.screen = game.screen;   // (the engine gives him a screen with no canvas, where input.rumble takes it that there are no pads)
+  if (q.pad !== null && q.pad === JOIN.own) { JOIN.own = null; JOIN_spare(); }   // (player 1 went over to the keyboard, and this was his pad)
+  q.bindings = JOIN_kept(q);
+  if (q.device === 'keyboard') { PTY.half = q; applyControls(false); }
+  if (JOIN.at === 'lobby') { JOIN.picks.set(q, { id: JOIN_first(q), ready: false }); JOIN.hush = true; if (PTY.half === q) JOIN_door('lobby'); return; }   // (the door again: the keyboard is taken)
+  JOIN.queue.push(q); const gone = game.players.find(p => p !== q && JOIN_lost(p) && ED.heroes.some(h => h.input === p)); if (gone) JOIN.swap = [q, gone];
+}
+/** a player goes: his input, his half of the keyboard and whatever waited for him */
+function JOIN_out(q) {
+  const half = PTY.half === q, drop = l => { const i = l.indexOf(q); if (i >= 0) l.splice(i, 1); };
+  if (JOIN.asked === q) { JOIN.asked = null; UI.close('join-pick'); }
+  game.removePlayer(q); drop(JOIN.queue); drop(JOIN.lost); JOIN.picks.delete(q);
+  if (half) { PTY.half = null; applyControls(false); if (JOIN.at === 'lobby') JOIN_door('lobby'); }
+}
+/** the character a new player starts on: the one he had last time in this seat, else the first nobody has */
+function JOIN_first(q) {
+  const ids = Object.keys(CHARACTERS), last = (E.store.get('ed:join', null) || {})[q.player], taken = [CHAR.selected].concat([...JOIN.picks.values()].map(p => p.id), ED.mode === 'title' ? [] : ED.heroes.map(h => h.character));
+  return ids.includes(last) ? last : ids.find(id => !taken.includes(id)) || ids[0];
+}
+function JOIN_remember(q, id) { E.store.set('ed:join', Object.assign({}, E.store.get('ed:join', null), { [q.player]: id })); }
+/* every step, the door open: player 1's own Options, pads gone and back, and who is next to choose a hero */
+game.hook('input', () => {
+  if (!JOIN.at) return; const I = game.input, P = game.players;
+  if (JOIN.at === 'lobby') {
+    if (JOIN.hush) { JOIN.hush = false; game.shownNote = null; }
+    if (I.pressed('pause') && I.held.has('Pad9')) { I.suppress('pause'); JOIN_start(); }   // (under "Press Options on a controller" player 1's own is START, never the way out)
+  }
+  for (const q of P.slice(1)) if (q.padLost) { if (ED.heroes.some(h => h.input === q)) JOIN.lost.push(q); else { JOIN_out(q); sfx('cancel', { vol: .5 }); } }
+  if (JOIN.at !== 'play') return;
+  if (I.padLost && ED.heroes.length > 1) JOIN.lost.push(I);
+  if (JOIN.asked) JOIN.asked.suppress('pause');   // (the Options that joined, pressed again, is no way out)
+  if (JOIN.swap) { const [q, gone] = JOIN.swap, pad = q.pad; JOIN.swap = null; JOIN_out(q); gone.pad = pad; JOIN_door('play'); game.note(CAPS(TX('join.back', { name: gone.name })), 2); }   // (Options on a pad nobody held while one player's was gone: he has picked up another)
+  if (JOIN.asked && !UI.isOpen('join-pick')) { const q = JOIN.asked; JOIN.asked = null; if (ED.L === JOIN.level) JOIN_out(q); }   // (player 1 closed it: he is sent away; a change of place closed it: he is asked again there)
+  if (UI.stack.length || talk.open || !PTY_can()) return;
+  if (JOIN.tell.length && !(UI.cardT > 0)) { const h = JOIN.tell.shift(); if (ED.heroes.includes(h)) JOIN_keysTip(h); }
+  while (JOIN.lost.length) { const q = JOIN.lost.shift(), h = ED.heroes.find(h => heroKeys(h) === q); if (h && JOIN_lost(q)) { UI_openFor(h, 'pause'); game.shownNote = null; return; } }   // (the panel says it: JOIN_padNote)
+  if (JOIN.queue.length) JOIN_ask(JOIN.queue[0]);
+});
+
+/* ---------- a player's hero ---------- */
+/** whose save of character id player q plays, 1 to 3: his own seat's, or where a hero in play holds that one (the engine numbers
+ *  the players again when one leaves, and a hero keeps the save he came with) the first that is free */
+const JOIN_seat = (id, q) => [q.player - 1, 1, 2, 3].find(k => !ED.heroes.some(h => h.saveKey === characterSaveKey(id, k)));
+/** the hero of character id for player q: his save, or a new one, caught up with player 1's. The save's key is his for as long
+ *  as he plays */
+function JOIN_hero(id, q) {
+  const seat = JOIN_seat(id, q), h = loadHeroOrNew(id, seat); h.saveKey = characterSaveKey(id, seat); h.input = q; JOIN_catchUp(h, seat); return h;
+}
+/** a friend more than TUNE.coopBehind levels under player 1 would only fall at his depth: he is raised to that many under,
+ *  each slot empty or under that depth's items given one (what he wore goes to his bag; with no room there he keeps it on),
+ *  the levels' points spent as the autopilot spends them; his own points stay his to spend, his bag and his skills' places
+ *  as he left them. The same every time (PTY_seeded) */
+function JOIN_catchUp(h, seat) {
+  const lead = ED.hero, level = lead.level - TUNE.coopBehind; if (h.level >= level) return false;
+  const bag = h.bag, worn = Object.assign({}, h.gear), own = h.pts; h.bag = []; h.pts = { skill: 0, passive: 0 };
+  PTY_seeded('seat:' + seat + ':' + h.character + ':' + level, () => PTY_kit(h, { level, ilvl: Math.max(1, (lead.maxDepth || 1) - TUNE.coopBehind), rarity: [1, 2], R: RNG('seat:' + h.character + ':' + level) }));
+  h.pts.skill += own.skill; h.pts.passive += own.passive; h.bag = bag; h.xp = 0;
+  let on = false; for (const slot of PTY_SLOTS) if (worn[slot] && h.gear[slot] !== worn[slot]) { if (bag.length < BAG_MAX) bag.push(worn[slot]); else { h.gear[slot] = worn[slot]; on = true; } }
+  if (on) { refreshPowers(h); dressHero(h); computeStats(h); h.hp = h.maxHp; h.ember = h.maxEmber; }
+  return true;
+}
+/** player q, his character chosen, drops in beside the first hero who stands. A bot gives up its place: players sit in the
+ *  engine's order, each in his colour */
+function JOIN_sit(q, id) {
+  for (const b of ED.heroes.slice(1)) if (!JOIN_player(b)) PTY_unseat(b);
+  const h = JOIN_hero(id, q); if (!PTY_seat(h, { drop: true })) return false;
+  JOIN_remember(q, id); saveHero(h, h.saveKey); JOIN.tell.push(h); return true;
+}
+/** what a newcomer's keys or buttons do, in his colour: his plate has no room for them. Once for a hero and a device (h.tips,
+ *  saved with him), as a tip is told once */
+function JOIN_keysTip(h) {
+  const q = h.input, id = 'join:keys:' + q.device, k = (a, short) => q.label(a, q.device, { short: !!short }); h.tips = h.tips || []; if (h.tips.includes(id)) return;
+  h.tips.push(id); notify(TXCAPS('join.keys', { name: q.name }, { skills: SLOT_ACTS.map(a => k(a, true)).join(' '), dodge: k('dodge'), potion: k('potion'), use: k('interact'), menu: k('pause') }), seatColor(h), 9);
+}
+/** h's player leaves: his hero is saved and gone. quiet: the party ends (PTY_end), nobody is left to tell */
+function JOIN_leave(h, quiet) {
+  const q = h.input, name = seatName(h), c = seatColor(h); if (h.saveKey) saveHero(h, h.saveKey);   // (a hero with no save of his own never writes player 1's)
+  if (!quiet) { P.ring(h.x, h.y, 3, 24, c, .45); P.glints(h.x, h.y, 14, 12, '#bff6ff', 16); sfx('warp', { vol: .5 }); }
+  PTY_unseat(h); JOIN_out(q); if (!quiet) notify(CAPS(TX('join.left', { name })), c, 3);
+}
+
+/* ---------- his panels ---------- */
+/** no panel is open: another player's pause, bag, skills or passives key opens his (updateUI, 60-ui-core.js) */
+function JOIN_panelKeys() {
+  for (const h of ED.heroes.slice(1)) { const K = heroKeys(h); if (K) for (const [act, id] of [['pause', 'pause'], ['bag', 'inventory'], ['skills', 'skills'], ['tree', 'tree']]) if (K.pressed(act)) { UI_openFor(h, id); return; } }
+}
+/** his pause menu: his own panels, the portal and the way out. Settings and QUIT are player 1's */
+function JOIN_pauseItems(h) {
+  return [[CAPS(TX('pause.resume')), () => UI.close('pause')], [CAPS(TX('pause.inventory')), () => UI.open('inventory')], [CAPS(TX('pause.skills')), () => UI.open('skills')], [CAPS(TX('pause.passives')), () => UI.open('tree')],
+    ED.mode === 'level' ? [CAPS(TX('pause.portal')), () => { UI.closeAll(); openTownPortal(h); }] : null,
+    JOIN_player(h) ? [CAPS(TX('join.leave')), () => JOIN_leave(h)] : null].filter(Boolean);
+}
+/** whose panel it is, in its top left corner (x, y): his name in his colour */
+function JOIN_tag(g, x, y) {
+  const name = seatName(UI.who), c = seatColor(UI.who), bh = UI_bh(11);
+  E.ui.box(g, x + 4, y + 3, E.font.width(name) + 7, bh, { bg: '#0c0818', border: c, shadow: false, gradient: false }); E.font.text(g, name, x + 8, UI_ty(y + 3, bh), c, { outline: false });
+}
+/** his pause opened by itself: why, at the panel's foot (the middle of it at cx, the foot at y) */
+function JOIN_padNote(g, cx, y) { const K = UI.who && heroKeys(UI.who); if (K && JOIN_lost(K)) E.font.text(g, E.t('engine.note.pad_lost'), cx, y - 11 - UI_up(), '#ff9a7a', { align: 'center', outline: false, shadow: '#05040a' }); }
+
+/* ---------- a card: a player, his hero, what his keys do ---------- */
+/** the hero a card shows: that character as he is in that seat's save (cached while the lobby or a choice is open) */
+function JOIN_look(id, seat) { const k = id + ':' + seat; let h = JOIN.looks.get(k); if (!h) JOIN.looks.set(k, h = loadHeroOrNew(id, seat)); return h; }
+const JOIN_VIEW = new E.View('join', 'Join' /* not words: a view's name, never shown */, 0, 18, 1);
+/** what he plays on, 11 x 7: a controller, a keyboard, a finger's screen */
+const JOIN_ICONS = { gamepad: ['..##...##..', '.#########.', '##.#####o##', '#...###o#o#', '##.#####o##', '###.....###', '.#.......#.'], keyboard: ['###########', '#.#.#.#.#.#', '###########', '#.#.#.#.#.#', '###########', '#.#.....#.#', '###########'], touch: ['..#######..', '..#.....#..', '..#.....#..', '..#.....#..', '..#.....#..', '..#######..', '..###.###..'] };
+function JOIN_icon(g, id, x, y, c) { JOIN_ICONS[id].forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') px.rect(g, x + i, y + j, 1, 1, row[i] === 'o' ? '#0c0818' : c); }); }
+/** an arrow either side of a hero's name (d: -1 the left one), bright where it can be pressed */
+const JOIN_arrow = (g, x, y, d, c) => px.poly(g, [[x + d * 3, y], [x - d * 2, y - 4], [x - d * 2, y + 4]], c);
+/** a card at (x, y), w x h: seat k's (0 player 1's), S his choice ({ id, ready }) or null where nobody sits yet. q: his
+ *  input. step(d): player 1's mouse or finger turns his own hero (his card alone takes a press) */
+function JOIN_card(g, x, y, w, h, k, S, q, step) {
+  const c = E.PLAYER_COLORS[k], cx = x + Math.round(w / 2), f = UI_tf({ outline: false }), lh = UI_lh(10);
+  E.ui.box(g, x, y, w, h, { bg: S ? ['#2a2444', '#15101f'] : ['#16121f', '#100c18'], border: S ? (S.ready ? '#fff6d8' : c) : '#3a3050', shadow: false });
+  px.rect(g, x + 2, y + 2, w - 4, 2, S ? c : '#2a2440');
+  const named = () => E.font.text(g, 'P' + (k + 1), x + 5, y + 7, S ? c : '#4a4260', { outline: '#0c0818' });   // (the engine's own name for a player, as everywhere else on the screen)
+  if (!S) { named(); px.rect(g, cx - 5, y + Math.round(h / 2) - 1, 11, 3, '#4a4260'); px.rect(g, cx - 1, y + Math.round(h / 2) - 5, 3, 11, '#4a4260'); return; }
+  const dev = k ? q.device : q.lastDevice === 'mouse' ? 'keyboard' : q.lastDevice; JOIN_icon(g, dev, x + w - 16, y + 7, '#c8c0d8');
+  if (dev === 'keyboard' && PTY.half) E.font.text(g, q.moveLabel('keyboard'), x + w - 19, y + 7 + (f.font ? 1 : 0), '#9a90b0', Object.assign({ align: 'right' }, f));   // (whose half)
+  // from the foot: what his keys do, his save, his name; the hero in what is left
+  const C = CHARACTERS[S.id], rows = k ? (S.ready ? ['', promptText('{key:cancel} ' + TX('join.change'), q)] : [promptText('{key:confirm} ' + TX('join.ready.do'), q), promptText('{key:cancel} ' + TX('join.leave.do'), q)]) : ['', JOIN_set() && dev !== 'touch' ? promptText('{key:confirm} ' + TX('join.start'), q) : ''];   // (player 1's own key for START: not Enter once the keyboard is shared)
+  const seat = k ? JOIN_seat(S.id, q) : 0, fy = y + h - 5 - 2 * lh, save = characterSave(S.id, seat), yn = fy - lh - UI_lh(11), hero = JOIN_look(S.id, seat);
+  const top = y + 18, foot = yn - 8, sc = clamp((foot - top - 4) / (C.dollHeight || 31), 1, 2.6);
+  px.ell(g, cx, foot, Math.round(9 * sc), Math.round(2.6 * sc), '#0c0818'); px.ell(g, cx, foot, Math.round(8 * sc), Math.round(2 * sc), E.shade(c, -.55));
+  JOIN_VIEW.set(0, 18, sc); hero.rig.draw(g, cx, foot, JOIN_VIEW); named();   // (over a raised sword)
+  rows.forEach((s, i) => { if (s) E.font.text(g, s, cx, fy + i * lh, '#c8c0d8', { align: 'center', outline: false, font: E.font.width(s) > w - 6 ? 'tiny' : undefined }); });
+  if (S.ready && k) E.font.text(g, CAPS(TX('join.ready')), cx, fy - 1, '#8affc8', { align: 'center', outline: '#0c0818' });
+  const sv = CAPS(save ? TX('join.level', { level: NUM(save.level) }) : TX('join.new')); E.font.text(g, sv, cx, fy - lh - 2, save ? '#c8b0ff' : '#8fe3ff', Object.assign({ align: 'center' }, f));
+  const name = CAPS(C.name), nf = E.font.width(name) <= w - 24 ? {} : { font: 'tiny' }; E.font.text(g, name, cx, yn + (nf.font ? 1 : 0), C.color, Object.assign({ align: 'center', outline: '#0c0818' }, nf));
+  if (!S.ready || !k) { const lit = S.turned > 0 ? S.dir : 0; JOIN_arrow(g, x + 8, yn + 4, -1, lit < 0 ? '#fff6d8' : GOLD); JOIN_arrow(g, x + w - 8, yn + 4, 1, lit > 0 ? '#fff6d8' : GOLD); }
+  if (step) for (const d of [-1, 1]) hot(d < 0 ? x : cx, y, Math.ceil(w / 2), h, { label: d < 0 ? 'HERO BEFORE' /* not words */ : 'HERO AFTER' /* not words: the tests' handles, never shown */, click: () => step(d) });
+}
+/** the cards' heroes breathe, and cheer as their players are ready (q: whose, null player 1) */
+function JOIN_pose(dt, S, q) {
+  const r = JOIN_look(S.id, q ? JOIN_seat(S.id, q) : 0).rig; S.t = (S.t || 0) + dt; if (S.turned > 0) S.turned -= dt; if (S.cheer > 0) S.cheer -= dt;
+  r.update(dt, { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: Math.PI / 2 - .25 + Math.sin(S.t * .6) * .35, pose: S.cheer > 0 ? 'cheer' : null, expr: S.cheer > 0 ? 'shout' : null });
+}
+/** player's choice S turned by d: the next character, round */
+function JOIN_turn(S, d) { const ids = Object.keys(CHARACTERS); S.id = ids[(ids.indexOf(S.id) + d + ids.length) % ids.length]; S.dir = d; S.turned = .15; sfx('select', { vol: .4 }); }
+
+/* ---------- the lobby ---------- */
+const JOIN_titleItem = () => HUB.active || ED.staged ? null : [CAPS(TX('join.menu')), () => UI.open('join')];
+/** player 1's choice is the title's own character (its CHARACTER): turned here, it is chosen there */
+const JOIN_one = { get id() { return CHAR.selected; }, set id(id) { selectCharacter(id); }, ready: true };
+/** who has yet to say he is ready */
+const JOIN_wait = () => game.players.slice(1).filter(q => !(JOIN.picks.get(q) || {}).ready);
+const JOIN_set = () => game.players.length > 1 && !JOIN_wait().length;
+/** player 1's rows: the choices with two options or more, START and BACK: [label, what it does, can it] */
+function JOIN_rows() {
+  return JOIN_CHOICES.filter(C => C.options.length > 1).map(C => [CAPS(TX(C.line, { value: C.options.find(o => o[0] === JOIN.chosen[C.id])[1] })), () => { const i = C.options.findIndex(o => o[0] === JOIN.chosen[C.id]); JOIN.chosen[C.id] = C.options[(i + 1) % C.options.length][0]; sfx('select', { vol: .4 }); }, true])
+    .concat([[CAPS(TX('join.start')), JOIN_start, JOIN_set()], [CAPS(TX('join.close')), () => UI.close('join'), true]]);
+}
+/** its lines under the cards: how to join, then whom START waits for */
+function JOIN_lines(w) {
+  const n = game.players.length, wait = JOIN_wait(), out = []; if (n < 4) out.push([game.joinPrompt(), '#bff6ff']);
+  if (wait.length) out.push([TX('join.waiting', { names: E.lang.list(wait.map(q => q.name)) }), '#c8c0d8']); else if (n < 2 && !JOIN_keys()) out.push([TX('join.touch'), '#c8c0d8']);
+  return out.flatMap(([s, c]) => E.font.wrap(s, w).map(t => [t, c]));
+}
+/** its measures: rows a finger's height by touch, in two columns on a phone held on its side; the cards take what is left */
+function JOIN_lay(W, H) {
+  const n = JOIN_rows().length, side = !!TOUCH.el && !UI_tall(), rh = side ? UI_bh(clamp(UI_finger(), 16, 60)) : UI_rowH(), cols = side ? 2 : 1, w = Math.min(W - 8, UI_tall() ? 400 : 460), foot = Math.ceil(n / cols) * (rh + 2), lines = 2 * UI_lh(10) + (w < 330 ? UI_lh(10) : 0), room = H - 8 - (TOUCH.el ? UI.frame.barB : 0);
+  const card = clamp(room - 21 - 6 - lines - foot - 8, 80, 176); return { w, rh, cols, n, card, lines, h: Math.min(H - 8, 21 + card + 6 + lines + foot + 8) };
+}
+/** START: player 1's hero as CONTINUE or NEW GAME has him, the others' beside him, and into Emberhold */
+function JOIN_start() {
+  if (!UI.isOpen('join') || !JOIN_set()) { sfx('cancel', { vol: .4 }); return; }
+  const Q = game.players.slice(1), I = game.input; if (I.lastDevice === 'gamepad') JOIN.own = I.padIndex;
+  sfx('confirm'); startGame(!characterSave());
+  for (const q of Q) { const id = JOIN.picks.get(q).id, h = JOIN_hero(id, q); ED.heroes.push(h); JOIN_remember(q, id); JOIN.tell.push(h); BUS.emit('partyJoin', { h }); }
+  PTY.mode = JOIN.chosen.mode; PTY.view = JOIN.chosen.view; JOIN.going = true; JOIN_door('play'); UI.closeAll();
+}
+UI.def('join', { title: CAPS(TX('join.title')), w: (W, H) => JOIN_lay(W, H).w, h: (W, H) => JOIN_lay(W, H).h,
+  open() { const I = game.input; JOIN.looks.clear(); JOIN.picks.clear(); JOIN.going = false; JOIN.own = I.lastDevice === 'gamepad' ? I.padIndex : null; JOIN_door('lobby'); UI.focus = JOIN_rows().length - 2; },   // (on START, under the choices)
+  close() {
+    JOIN.looks.clear(); if (!JOIN.going) JOIN_shut(); JOIN.going = false;
+    const h = ED.hero, t = ED.titleHero; if (ED.mode === 'title' && h && t && h !== t) { h.x = t.x; h.y = t.y; h.facing = h.aim = t.facing; ED.titleHero = h; }   // (the hero he turned to here stands on the title)
+  },
+  update(dt) {
+    const I = game.input, rows = JOIN_rows(); JOIN_pose(dt, JOIN_one, null);
+    if (I.repeat('menuLeft')) JOIN_turn(JOIN_one, -1); else if (I.repeat('menuRight')) JOIN_turn(JOIN_one, 1);
+    for (const q of game.players.slice(1)) {
+      const S = JOIN.picks.get(q); if (!S) continue; JOIN_pose(dt, S, q);
+      if (!S.ready && q.repeat('menuLeft')) JOIN_turn(S, -1); else if (!S.ready && q.repeat('menuRight')) JOIN_turn(S, 1);
+      else if (!S.ready && (q.pressed('confirm') || q.pressed('start'))) { S.ready = true; S.cheer = 1; sfx('confirm'); }
+      else if (q.pressed('cancel')) { sfx('cancel', { vol: .5 }); if (S.ready) S.ready = false; else JOIN_out(q); }
+    }
+    if (!UI.isOpen('join')) return; UI.keyNav = UI.keyNav || I.pressed('confirm');   // (Enter starts at once, though the mouse opened this)
+    menuKeys(rows.length, i => rows[i][1]());
+  },
+  draw(g, x, y, w, h) {
+    const L = JOIN_lay(game.W, game.H), gap = 5, cw = Math.floor((w - 12 - 3 * gap) / 4), x0 = x + Math.floor((w - 4 * cw - 3 * gap) / 2), P0 = game.players, rows = JOIN_rows();
+    for (let k = 0; k < 4; k++) JOIN_card(g, x0 + k * (cw + gap), y + 20, cw, L.card, k, k ? JOIN.picks.get(P0[k]) || null : JOIN_one, P0[k], k ? null : d => JOIN_turn(JOIN_one, d));
+    let ty = y + 20 + L.card + 6; for (const [s, c] of JOIN_lines(w - 16)) { E.font.text(g, s, x + w / 2, ty, c, { align: 'center', outline: false, shadow: '#05040a' }); ty += UI_lh(10); }
+    const bw = L.cols > 1 ? Math.floor((w - 30) / 2) : Math.min(w - 24, 200), by = y + h - 6 - Math.ceil(L.n / L.cols) * (L.rh + 2);
+    rows.forEach(([label, fn, can], i) => { const bx = L.cols > 1 ? x + 12 + (i % 2) * (bw + 6) : x + Math.round((w - bw) / 2); if (button(g, bx, by + Math.floor(i / L.cols) * (L.rh + 2), bw, L.rh, label, fn, { focus: UI.focus === i, disabled: !can }) && !UI.keyNav) UI.focus = i; });
+  }
+});
+
+/* ---------- joining in play: the choice of a hero, a panel of his own ---------- */
+function JOIN_ask(q) {
+  JOIN.asked = q; JOIN.level = ED.L; JOIN.looks.clear(); JOIN.picks.set(q, { id: JOIN_first(q), ready: false }); UI.by = q;
+  UI.open('join-pick'); if (UI.isOpen('join-pick')) game.shownNote = null; else { UI.by = null; JOIN.asked = null; }   // (the panel names him)
+}
+UI.def('join-pick', { get title() { return CAPS(TX('join.pick', { name: JOIN.asked ? JOIN.asked.name : '' })); }, w: W => Math.min(W - 8, 190), h: (W, H) => Math.min(H - 8, 178),
+  close() { UI.by = null; JOIN.looks.clear(); },
+  back() { if (JOIN.asked) JOIN_out(JOIN.asked); return true; },   // (○: he thinks better of it; JOIN_out closes this)
+  update(dt) {
+    const q = JOIN.asked, S = q && JOIN.picks.get(q); if (!S) return; JOIN_pose(dt, S, q);
+    if (q.repeat('menuLeft')) JOIN_turn(S, -1); else if (q.repeat('menuRight')) JOIN_turn(S, 1);
+    else if (q.pressed('confirm')) { q.consumeAll(); JOIN.asked = null; JOIN.queue.shift(); JOIN.picks.delete(q); UI.close('join-pick'); sfx('confirm'); if (!JOIN_sit(q, S.id)) JOIN_out(q); }
+  },
+  draw(g, x, y, w, h) { const q = JOIN.asked, S = q && JOIN.picks.get(q); if (S) JOIN_card(g, x + 6, y + 20, w - 12, h - 26, q.player - 1, S, q, null); }
+});
+
+/* ---------- Settings, Controls: a page for each player beside player 1 (controlsPage, 61-controls.js) ---------- */
+/** their pages: [its id, its name, his input] */
+const JOIN_pages = () => JOIN.at === 'play' ? game.players.slice(1).map(q => ['p' + q.player, TX('join.controls.player', { n: NUM(q.player) }), q]) : [];
+/** the keys of the keyboard's right half's player: those a menu, the browser or player 1's hand needs are never offered */
+const JOIN_KEY = /^(Key[A-Z]|Digit\d|Numpad(\d|Decimal|Add|Subtract|Multiply|Divide)|Shift(Left|Right)|AltRight|Space|Comma|Period|Slash|Semicolon|Quote|Backquote|Backslash|Minus|Equal|Bracket(Left|Right)|Home|End|PageUp|PageDown|Insert|Delete)$/;
+/** the codes of his action a on his own device, as they stand */
+const JOIN_codes = (q, a) => (q.map[a] || []).filter(c => !/^(Act:|PadAxis)/.test(c) && c.startsWith('Pad') === (q.device === 'gamepad'));
+/** may this code be one of his ({ keys }: the right half's; { pad }: any button a binding takes) */
+const JOIN_can = { keys: c => JOIN_KEY.test(c), pad: c => bindingCode(c) && c.startsWith('Pad') && !RESERVED_KEYS.has(c) };
+/** his bindings ({ action: { keys, pad } }, the engine's input.bindings), kept under his number, and read again as he joins
+ *  (a store's word is checked: only codes he could have chosen). Kept here, not by his input's own rebind: the engine's
+ *  playerBindings setting drops them (its check reads a list of players as a list of actions) */
+const JOIN_store = q => 'ed:controls:p' + q.player;
+function JOIN_keep(q, b) { q.bindings = b; E.store.set(JOIN_store(q), b); if (PTY.half === q) applyControls(false); }
+function JOIN_kept(q) {
+  const was = E.store.get(JOIN_store(q), null), out = {}; if (!was || typeof was !== 'object') return out;
+  for (const [a] of CONTROL_ACTIONS) for (const k of ['keys', 'pad']) { const l = was[a] && was[a][k]; if (Array.isArray(l) && l.length <= 4 && l.every(c => typeof c === 'string' && JOIN_can[k](c))) (out[a] = out[a] || {})[k] = l; }
+  return out;
+}
+const JOIN_rebind = (q, a, codes) => JOIN_keep(q, Object.assign({}, q.bindings, { [a]: Object.assign({}, q.bindings[a], { [q.device === 'gamepad' ? 'pad' : 'keys']: codes }) }));
+/** the key or button pressed for c ({ a, q }: setBinding's capture): his, unless it is kept back, does another thing of his, or is
+ *  on player 1's half */
+function JOIN_bind(c, code) {
+  const { a, q } = c, pad = q.device === 'gamepad', name = k => CONTROL_ACTIONS.find(x => x[0] === k)[1];
+  if (!JOIN_can[pad ? 'pad' : 'keys'](code)) return formStatus(TX('controls.bind.reserved', { keys: cancelKeys() }));
+  if (!pad && Object.values(game.input.map).some(l => l.includes(code))) return formStatus(TX('join.controls.taken', { input: codeLabel(code) }));
+  const other = CONTROL_ACTIONS.find(([b]) => b !== a && q.map[b].includes(code)); if (other) return formStatus(TX('controls.bind.conflict', { input: q.codeLabel(code), action: other[1] }));
+  const had = JOIN_codes(q, a).filter(k => k !== 'Pad17'); if (code === 'Pad17' && !had.length) return formStatus(TX('controls.bind.touchpad', { action: name(a) }));
+  FORM.capture = null; JOIN_rebind(q, a, code === 'Pad17' ? had.concat(code) : [code]); menuRender(); formStatus(TX('controls.bind.saved', { input: q.codeLabel(code) }));
+}
+function JOIN_controls(el, q) {
+  const pad = q.device === 'gamepad'; formElement('p', (pad ? TX('join.controls.pad') : TX('join.controls.keys')) + ' ' + TX('controls.intro.rebind'), el, { class: 'ed-dev-intro' });
+  const table = formElement('div', '', el, { class: 'ed-bindings' });
+  for (const [a, label] of CONTROL_ACTIONS) {
+    const codes = JOIN_codes(q, a); if (pad && MOVE_ACTS.includes(a) && !codes.length) continue;   // (the stick moves)
+    const row = formElement('div', '', table, { class: 'ed-binding' }); formElement('strong', label, row);
+    const group = formElement('div', '', row), b = formButton(group, codes.map(c => q.codeLabel(c)).join(' / ') || TX('controls.unbound'), () => beginBinding(a, pad ? 'pad' : 'key', q));
+    b.setAttribute('aria-label', pad ? TX('controls.bind.aria_pad', { action: label }) : TX('controls.bind.aria_keys', { action: label })); b.dataset.bind = a + ':' + q.name;
+    const clear = formButton(group, TX('controls.clear'), () => { JOIN_rebind(q, a, []); menuRender(); }); clear.setAttribute('aria-label', pad ? TX('controls.clear.aria_pad', { action: label }) : TX('controls.clear.aria_key', { action: label }));
+  }
+  formButton(el, TX('join.controls.reset'), () => { JOIN_keep(q, {}); menuRender(); });
+}
+
+/* =============================================================================
  * THE PARTY: two to four heroes playing one world on one screen (DESIGN.md, Several heroes; docs/HANDOFF-52IN1.md, Part H)
  * 19-heroes.js has the list and the helpers; here are the rules only a party has, each doing nothing with one hero:
  *   falls     a fallen hero lies where he fell; a friend beside him holds interact (TUNE.coopRaise) and he gets up with
@@ -53643,8 +54074,9 @@ function setupGPU(map) {
 /* ---------- save / load ---------- */
 const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips'];
 function saveGame() { const h = ED.hero; if (!h || ED.demo || ED.mode === 'gallery' || HUB.active) return;   // (a 52in1 round saves nothing: its storage is the hub's, empty)
-  const o = {}; for (const k of SAVE_KEYS) if (h[k] !== undefined) o[k] = h[k]; o.v = 1; E.store.set(characterSaveKey(h.character), o); }
-function loadSave(identity = CHAR.selected) { const s = characterSave(identity); if (!s || !s.v) return null; let mx = 0; const scan = it => { if (it && it.uid > mx) mx = it.uid; }; Object.values(s.gear || {}).forEach(scan); (s.bag || []).forEach(scan); const st = s.stash; (st && Array.isArray(st.tabs) ? st.tabs.flat() : Array.isArray(st) ? st : []).forEach(scan); itemUid = Math.max(itemUid, mx + 1); return s; }
+  saveHero(h); for (const q of ED.heroes) if (q !== h && q.saveKey) saveHero(q, q.saveKey); }   // (each player's hero under his own key, kept from his joining: 85-join.js; a bot's has none)
+function saveHero(h, key = characterSaveKey(h.character)) { const o = {}; for (const k of SAVE_KEYS) if (h[k] !== undefined) o[k] = h[k]; o.v = 1; E.store.set(key, o); }
+function loadSave(identity = CHAR.selected, seat = 0) { const s = characterSave(identity, seat); if (!s || !s.v) return null; let mx = 0; const scan = it => { if (it && it.uid > mx) mx = it.uid; }; Object.values(s.gear || {}).forEach(scan); (s.bag || []).forEach(scan); const st = s.stash; (st && Array.isArray(st.tabs) ? st.tabs.flat() : Array.isArray(st) ? st : []).forEach(scan); itemUid = Math.max(itemUid, mx + 1); return s; }
 function newHero(identity = CHAR.selected) {
   const h = makeHero(null, identity);
   // a starting kit: the classic look, plain gear
@@ -53781,7 +54213,7 @@ function titleItems() {
   const M = id => CAPS(TX(id));   // (the menu's items, in capitals)
   return [save ? [M('title.menu.continue'), () => startGame(false)] : null, [M('title.menu.new_game'), () => { if (save && !TITLE.confirmNew) { TITLE.confirmNew = true; notify(CAPS(TX('title.restart', { name: CHARACTERS[CHAR.selected].name })), '#ff9a7a', 3); return; } startGame(true); }],
     play ? [M('title.menu.every_page'), () => location.assign(TOWN.everyPage())] : null, left ? [CAPS(TX('title.menu.to_check', { count: left })), () => { ED.hero = loadHeroOrNew(); ED.savedLevel = null; goTown(TOWN.route('check')); }] : null,
-    [M('title.menu.character'), () => UI.open('characters')], [M('title.menu.proving'), () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('proving'); }], [M('title.menu.gallery'), () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('gallery'); }], [M('title.menu.settings'), () => UI.open('settings')],
+    [M('title.menu.character'), () => UI.open('characters')], [M('title.menu.proving'), () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('proving'); }], JOIN_titleItem(), [M('title.menu.gallery'), () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('gallery'); }], [M('title.menu.settings'), () => UI.open('settings')],
     E.lang.offer() ? [M('title.menu.language'), () => UI.open('languages')] : null,   // (the page has two languages or more, and the address names none)
     TOUCH.el && FS.can() && !FS.on() ? [M('title.menu.full_screen'), () => FS.toggle()] : null].filter(Boolean);   // on a touch screen that can
 }
@@ -53806,7 +54238,7 @@ function chooseLanguage(code) {
   E.lang.choose(code);
 }
 UI.def('languages', { dom: true, captureKeys: true, open: renderLanguages, close: closeForm, update: updateForm });
-function loadHeroOrNew(identity = CHAR.selected) { const s = loadSave(identity); if (s) { const h = makeHero(s, identity); refreshPowers(h); computeStats(h); h.hp = h.maxHp; dressHero(h); return h; } return newHero(identity); }
+function loadHeroOrNew(identity = CHAR.selected, seat = 0) { const s = loadSave(identity, seat); if (s) { const h = makeHero(s, identity); refreshPowers(h); computeStats(h); h.hp = h.maxHp; dressHero(h); return h; } return newHero(identity); }
 function startGame(fresh) { if (fresh) { E.store.remove(characterSaveKey()); ED.hero = newHero(); ED.hero.visits = {}; saveGame(); } else ED.hero = loadHeroOrNew(); ED.savedLevel = null; goTown({ arrive: fresh ? 'intro' : 'waystone' }); }
 /** The title menu grows upward from the key legend; shorter windows use tighter rows, a phone held upright taller ones
  *  (a finger's target: about 44 CSS pixels). With the touch buttons on a screen held on its side the rows are a finger
@@ -56956,7 +57388,11 @@ window.__ed = { TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR, CH
     target: m => AI.target(m), mark: m => AI.mark(m), standing, nearestHero, heroInput, heroKeys, isHero, heroOf, promptOf, UI_hero, UI_in, stats: PTY.stats,
     // the party's rules (86-party.js): raise seat k (by the first who stands), what its HUD and camera work out
     raise: k => PTY_raise(ED.heroes[k], standing()[0]), down: PTY_down, box: () => PTY_box(standing().map(h => [h.x, h.y])), room: PTY_room, huds: () => HUD_heroes(game.r).length, plates: () => PTY.plates.map(p => ({ x: p.x, y: p.y, color: seatColor(p.h), faded: p.over })), seatName, seatColor, makeInput: makeBotInput, dropFor,
-    chest: (x, y) => BOS_chestDrop(x, y, {}), leave: retry => RUN_leave(retry) } };
+    chest: (x, y) => BOS_chestDrop(x, y, {}), leave: retry => RUN_leave(retry),
+    // players joining (85-join.js; tools/ed-party-test.mjs): the door and the lobby, the keyboard's halves
+    JOIN, choices: JOIN_CHOICES, halves: PTY_halves, right: PTY_RIGHT, hero: (id, q) => JOIN_hero(id, q), seat: (id, q) => JOIN_seat(id, q), catchUp: (h, seat) => JOIN_catchUp(h, seat), saveHero, lines: () => JOIN_lines(400).map(l => l[0]), says: h => { const s = promptOf(h), K = heroKeys(h); return s && K ? promptText(s, K) : ''; },
+    // the autopilot's mind without its hands: what it would do for h now (an input of its shape), which a test does with a real pad or real keys
+    mind: h => { botOn(h, true); const B = h.bot; h.bot = null; B.think = Infinity; return B; }, think(h, B, dt) { h.bot = B; try { botThink(h, dt); } finally { h.bot = null; } return B.input; } } };
 /* the attract mode's clips (attr-10s-v3: a filming tool calls them one at a time): every scene with a clip, in the
    registry's order (91-reel.js), and play(name), which starts one from its first frame whatever is on screen and resolves
    when it ends (91-attract.js attractPlay). The page's source names window.attract, as the tool looks for */

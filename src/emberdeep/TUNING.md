@@ -267,6 +267,10 @@ Codex alone never ended (seed 4, depth 5: the same in the game before this).
 So 0.75 holds the bar (within 15%), and the pair's edge is the tries it does not lose: where one hero falls his friend
 raises him. Above 0.9 the pairs begin to fall. With one hero every factor is exactly 1.
 
+`coopBehind` (2) is not measured: how many levels under player 1 a friend's hero may be as he joins. Further behind, he is
+raised to that many under, with gear for player 1's deepest depth less as many (`85-join.js`, `JOIN_catchUp`): near enough to
+fight at that depth, far enough that the hero who has been there stays ahead.
+
 ## Clips
 
 The attract mode's clips (`src/emberdeep/91-reel.js`, `91-attract.js`; DESIGN.md, "Scenes and the attract mode") are

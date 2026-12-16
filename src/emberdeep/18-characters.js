@@ -87,8 +87,9 @@ const CHAR = {
   set selected(id) { this.chosen = characterId(id); }
 };
 const characterOf = h => CHARACTERS[characterId(h && h.character)];
-const characterSaveKey = (id = CHAR.selected) => { const C = CHARACTERS[characterId(id)]; return C.saveKey || 'ed:save:' + C.id; };
-const characterSave = (id = CHAR.selected) => E.store.get(characterSaveKey(id), null);
+// (seat: 0 player 1's, whose saves are his alone; 1 to 3 the players beside him, a save each and a character: 'ed:save:p2', 'ed:save:codex:p3')
+const characterSaveKey = (id = CHAR.selected, seat = 0) => { const C = CHARACTERS[characterId(id)]; return (C.saveKey || 'ed:save:' + C.id) + (seat ? ':p' + (seat + 1) : ''); };
+const characterSave = (id = CHAR.selected, seat = 0) => E.store.get(characterSaveKey(id, seat), null);
 const skillAvailable = (h, S) => !!S && (!S.character || S.character === characterOf(h).id);
 statSource((h, add) => { const C = characterOf(h); if (C.stats) C.stats(h, add); });
 /** a hero's body (the hero himself, his Echo, the bag's paper doll): the character's own rig, or a Humanoid dressed from

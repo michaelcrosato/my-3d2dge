@@ -106,6 +106,30 @@ the kit.
 | 3D action, platformer, horror, crawler | WASD or arrows; action: J or left click attack, Shift or K dash, Space jump, E, L or right click the bolt (toward the pointer), Q, Tab or middle click lock on, C the camera; platformer: Space jump, Shift or K dash, C the camera; a click takes the mouse to look (platformer; action: in the chase camera and first person); horror: E, F, J or Space check (fire while aiming), right click or K aim, Shift run, Q swap, I or Tab the items; a grid crawler (Grimrock's): Q E turn, A D sidestep, J or Space act, K bolt, H heal, 1-4 each one's act, M or Tab map, the mouse clicks the view and the party | left stick move; action, platformer: the right stick turns the camera; action: ✕ jump, □ or R2 attack, ○ dash, △ or R1 the bolt, L2 (or L1) lock-on, R3 the camera; platformer: ✕ jump, R1 or ○ dash; horror: L2 (or L1) aim, R2 or ✕ fire, ✕ check, ○ run, △ swap, □ or the touchpad the items; crawler: the stick steps and turns, L1 R1 step aside, ✕ act, □ bolt, △ heal, L2 R2 two more of the party's acts, the touchpad or Create map | action: a swing at a foe in reach, the bolt aimed onto one; platformer: none (jumps are the game); horror: the stick at its rim runs, the aim's height follows the lock; crawler: in real time, the front rank strikes by itself at a foe ahead |
 | 3D shooter, flight, racing | shooter: WASD, the mouse looks (a click takes it), left click or J fire, right click or K aim, R reload, Space jump, C crouch, Shift sprint, E use, G grenade, Q or the wheel swap; flight: WASD or the mouse steer (the ship heads for the pointer), J, Space or left click fire, Q E roll, Shift boost, X brake; racing: W or ↑ gas, S or ↓ brake, A D steer, Space or Shift drift, E or J item, C the camera | shooter: L2 aim, R2 fire, ✕ jump, ○ crouch, L3 sprint, □ reload, △ swap, L1 grenade, gyro aim; flight: ✕ fire, L1 R1 roll, R2 boost and L2 brake (analog), gyro aim steers; racing: R2 gas and L2 brake (analog; ✕ and □ too), R1 drift, L1 item, R3 the camera; the triggers push back | shooter: fire by itself at a foe under the sights, the aim drawn onto one, a sprint at the stick's rim; flight: fire by itself at one in its cone; racing: the throttle held by itself, the item used when a CPU driver would use it |
 
+## Two to four players on one machine (Emberdeep)
+
+PLAY TOGETHER on Emberdeep's title: a controller each (all of the pad row above, each its own prompts and vibration), or two
+at one keyboard, a half each. Options on a controller joins, in the lobby or at any time in play; 2 on the keyboard joins
+in the lobby. Player 1 plays on whatever opened the lobby; a phone's other players need a controller. Every action
+has its place in both halves (`PTY_halves` and `PTY_RIGHT`, `src/emberdeep/19-heroes.js`; `tools/ed-party-sim.mjs`, halves,
+holds no key in both and none doing two things in play):
+
+| Action | Player 1, the left half | The other, the right half |
+|---|---|---|
+| move, and through menus | WASD | the arrows |
+| the mouse | aims; left and right click the first two skills | none: he aims where he walks, onto the nearest foe |
+| skills 1 and 2 | F, G | `.` or Num 1, `/` or Num 2 |
+| skills 3 to 6 | 1 2 3 4 | `,` L `;` `'` or Num 3 to 6 |
+| dodge, potion, use, portal | Space or Shift, Q, E, T | right Shift or Num 0, K or Num 7, Enter, J or Num 8 |
+| bag, skills, passives, map, labels | B or C, **X**, **Y**, Tab, Z or Alt | P or Num 9, O, I, U or Num `.`, M |
+| menu; choose, back | Esc; Space or F, Esc or G | Backspace; Enter or `.`, Backspace or `/` |
+| in a panel: the second action, tabs, totals, centre, zoom | V; Tab; Tab; R; E Q | Delete or `,`; `[` `]`; U; J or Home; `=` `-` |
+| the camera, the sound, the HUD | V (view), 0 (reset), H | none |
+
+The left half is player 1's own keys (Settings, Controls) less the right's, with a key under his left hand for each action
+that loses its last; while two share the keyboard he can read it there, not change it. The others' keys and buttons are on
+Controls' Player 2 to 4 pages. Many keyboards drop some keys pressed together: controllers are the better way to play.
+
 ## Checks
 
 - `tools/contract-test.mjs` and `tools/standard-test.mjs`: the glyphs, `label()` on each device, the Shell's tabs, hover

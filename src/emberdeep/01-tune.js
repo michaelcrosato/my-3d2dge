@@ -130,6 +130,7 @@ knob('world', 'Together', 2, 'coopTokens', 'Attackers per friend', .5, 0, 3, .05
 knob('world', 'Together', 2, 'coopXp', 'Shared experience', 1, 0, 3, .05, 'x', 'The share of a kill’s experience that each hero of a party gets, whoever made it (1 = all of it, for everyone).', '30-monsters-core.js (foeDie)');
 knob('world', 'Together', 2, 'coopRaise', 'Raising a friend', 1.5, .2, 10, .1, 's', 'Seconds you hold the use key beside a fallen friend to raise him. Letting go, or a hit on you, starts it over.', '86-party.js (PTY_raiseStart)');
 knob('world', 'Together', 2, 'coopRaiseLife', 'Life when raised', .5, .05, 1, .05, 'x', 'Share of his maximum life a fallen friend gets up with.', '86-party.js (PTY_raise)');
+knob('world', 'Together', 2, 'coopBehind', 'Friend’s level behind', 2, 0, 30, 1, '', 'A friend whose hero is more levels under yours than this as he joins is raised to that many under you, with gear to match (2 = level 18 beside your 20). 0 brings him level with you.', '85-join.js (JOIN_catchUp)');
 
 /* ---------- the values: shipped defaults, plus what this browser saved ---------- */
 const TUNE = Object.assign({}, TUNE_DEFAULT);

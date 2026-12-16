@@ -16,6 +16,7 @@ const UI = {
      top reach (the minimap, the boss bar and the notices go under them). HUD_layout in 61-controls sets them */
   frame: { l: 0, t: 0, r: 0, b: 0, barB: 0, barL: 0, actL: 0, actR: 0, actT: 0 }, hotO: null,
   who: null,   // the hero whose panel is open, null for player 1's (UI_openFor; cleared as the last panel closes: UI_hero, UI_in)
+  by: null,    // the input of a player who has the panel open before he has a hero (he chooses one: 85-join.js), else null
   def(id, spec) { spec.id = id; this.panels[id] = spec; return spec; },
   top() { return this.stack.length ? this.panels[this.stack[this.stack.length - 1].id] : null; },
   isOpen(id) { return this.stack.some(s => s.id === id); },
@@ -27,9 +28,10 @@ const UI = {
   data(id) { const s = this.stack.find(q => q.id === id); return s && s.data; }
 };
 /** the hero whose panel is open (its owner: UI.who, else player 1's), and his player's keys: a panel reads them for its
- *  rows, its tabs and its pages; the pointer and touch stay player 1's (DESIGN.md, Several heroes) */
+ *  rows, its tabs and its pages, and its words name them (keyLabel's default, 61-controls.js); the pointer and touch stay
+ *  player 1's (DESIGN.md, Several heroes). An owner whose controller is gone lends his panel to another player (JOIN_hand) */
 function UI_hero() { return UI.who || ED.hero; }
-function UI_in() { return heroKeys(UI_hero()) || game.input; }
+function UI_in() { const K = UI.by || heroKeys(UI_hero()) || game.input; return UI.stack.length && ED.heroes.length > 1 && JOIN_lost(K) ? JOIN_hand(K) : K; }
 /** open a panel for hero h: he owns it while it is open (with none open; a refused open leaves no owner). Player 1's is
  *  UI.open */
 function UI_openFor(h, id, data) {
@@ -210,9 +212,10 @@ function updateUI(dt) {
   // panel hotkeys (toggle); L2 R2 step between the bag, the skills and the passives while one of them is open (how a
   // controller reaches Skills and Passives without the menu)
   if (ED.mode === 'level' || ED.mode === 'town' || ED.mode === 'proving') {
-    for (const [act, id] of [['bag', 'inventory'], ['skills', 'skills'], ['tree', 'tree']]) if (K.pressed(act) && UI.panels[id] && !(P0 && P0.captureKeys)) { if (UI.isOpen(id)) UI.close(id); else { if (P0 && P0.modal !== false && !P0.hotkeyPanel) UI.closeAll(); UI.open(id); } }
+    for (const [act, id] of [['bag', 'inventory'], ['skills', 'skills'], ['tree', 'tree']]) if (K.pressed(act) && UI.panels[id] && !(P0 && P0.captureKeys)) { if (UI.isOpen(id)) UI.close(id); else { const who = UI_hero(); if (P0 && P0.modal !== false && !P0.hotkeyPanel) UI.closeAll(); UI_openFor(who, id); } }   // (who: a guest's panel gives way to another of his)
     const top = UI.top(), ring = ['inventory', 'skills', 'tree'], k = top ? ring.indexOf(top.id) : -1, d = k < 0 ? 0 : K.pressed('panelNext') ? 1 : K.pressed('panelPrev') ? -1 : 0;
-    if (d && top === P0) { UI.close(); UI.open(ring[(k + d + 3) % 3]); UI.keyNav = true; }
+    if (d && top === P0) { const who = UI_hero(); UI.close(); UI_openFor(who, ring[(k + d + 3) % 3]); UI.keyNav = true; }
+    if (!UI.top() && ED.heroes.length > 1) JOIN_panelKeys();   // (the other players' own keys for their own panels: 85-join.js)
   }
   if (UI.mouse.wheel && P0 && P0.wheel) P0.wheel(UI.mouse.wheel);
   UI.mouse.wheel = 0;
@@ -373,7 +376,8 @@ function HUD_under() { const F = UI.frame; return F.barB > 0 ? Math.max(0, Math.
  *  for a bot's seat), whether they are a finger's (touch), the slots' keys and how they stand, the skill bar's top (by),
  *  the line over it and its points (over), how far the place names reach (leftW), and the ends of the elements' and the
  *  buffs' rows (mx, bxx, their y byy). half: he has half the screen: the bar moves right where it would sit on his potions
- *  (mid: its middle), his level goes under them and his gold over his life orb */
+ *  (mid: its middle), his level goes under them and his gold over his life orb (goldR, goldY: its right end and its top,
+ *  which his prompt keeps clear of) */
 function HUD_of(r, h, half = false) {
     // on a TV the labels a player reads (the orbs' numbers, the potion key, LV, the gold, the points, the timer, the
     // exit's distance, a cooldown, the slots' keys) are in the normal font (UI_tf); ty lifts each by a pixel so it keeps
@@ -464,7 +468,7 @@ function HUD_vitals(g, r, h, c) {
     UI.overBar = by - 26 - UI.chipLift - UI_up(UI_tf()) - UI_up();   // the line over all that: the interaction prompt, then the quick notices over it (each row's growth where the letters are taller)
     if (chipTop !== null) UI.overBar = Math.min(UI.overBar, chipTop - 10);   // (on touch, over the chip's finger-tall target too; a flick that sweeps a notice away from its edge never opens Skills: the chip acts on a tap, UI.tap)
     c.over = UI.overBar;
-    if (half) { px.ell(g, 8, H - 46, 2.5, 2.5, '#b88a1a'); px.ell(g, 8, H - 46, 1.6, 1.8, '#ffd23a'); E.font.text(g, fmt(h.gold), 13, H - 48 - ty - UI_up(UI_tf()), GOLD, UI_tf({ outline: '#0c0818' })); }   // (a coin and the count, over his life orb: no room for the word)
+    if (half) { const y = c.goldY = H - 48 - ty - UI_up(UI_tf()); c.goldR = 13 + E.font.width(fmt(h.gold), UI_tf()); px.ell(g, 8, H - 46, 2.5, 2.5, '#b88a1a'); px.ell(g, 8, H - 46, 1.6, 1.8, '#ffd23a'); E.font.text(g, fmt(h.gold), 13, y, GOLD, UI_tf({ outline: '#0c0818' })); }   // (a coin and the count, over his life orb: no room for the word)
     else E.font.text(g, TXCAPS('hud.gold', null, { gold: fmt(h.gold) }), W - 44, H - 9 - ty - UI_up(UI_tf()), GOLD, UI_tf({ align: 'right', outline: '#0c0818' }));
 }
 /** the skill and passive points h can still put somewhere: [skill, passive] (PRG_canSpend, 28-progression, asked again
@@ -545,8 +549,9 @@ function HUD_world(g, r, h, c) {
 function HUD_prompt(g, r, h, c) {
     const down = h.dead && ED.heroes.length > 1 && !PTY_down(), line = down ? TX('party.wait') : promptOf(h), show = !!line && !!c.I && !UI.modal && !(typeof talk !== 'undefined' && talk.open);
     UI.promptShown = show || (heroSeat(h) > 0 && UI.promptShown);   // (the quick notices keep over it: either half's)
-    const s = show ? promptText(line, c.I) : '', w = E.font.width(s);
-    if (show) E.font.text(g, s, PTY_clearOf(c, w), c.over, down ? '#ff9a8a' : '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' });   // ('[E] Talk to Bram', '[L3] ...'; on touch the Use button says it)
+    const s = show ? promptText(line, c.I) : '', w = E.font.width(s); let x = PTY_clearOf(c, w);
+    if (show && c.half) { const L0 = c.goldR + 4 + w / 2, R0 = c.W - 3 - w / 2; if (L0 <= R0) x = Math.max(x, L0); else { x = clamp(x, w / 2 + 3, Math.max(w / 2 + 3, R0)); UI.overBar = c.over = Math.min(c.over, c.goldY - UI_lh(10)); } }   // (a half's gold stands at the line's left: beside it, or over it where the half is too narrow for both)
+    if (show) E.font.text(g, s, x, c.over, down ? '#ff9a8a' : '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' });   // ('[E] Talk to Bram', '[L3] ...'; on touch the Use button says it)
 }
 /** the level card: name, depth, the new element (not under a panel: over one the notices' band shows everything) */
 function HUD_card(g, r, h, c) { if (UI.card && UI.cardT > 0 && !UI.modal) drawLevelCard(g, c.W, c.H, c.cx, UI.card); }
@@ -685,15 +690,15 @@ function drawNoticeFeed(g, W, H, rect, hud) {
   NT.drawAt = now;
   if (UI.isOpen('death')) return;
   const cx = Math.round(W / 2), line = (s, x, y, c, a) => px.blend(g, a, 'normal', () => E.font.text(g, s, x, y, c, { align: 'center', shadow: '#05040a', outline: '#0c0818' }));
-  const label = n => keyText(n.text) + (n.n > 1 ? '  x' + NUM(n.n) : '');   // ({key:action} filled now, for the device in use now)
+  const label = n => keyText(n.text, game.input) + (n.n > 1 ? '  x' + NUM(n.n) : '');   // ({key:action} filled now, for the device in use now: player 1's, whoever has a panel open)
   NT.rect = NT.qRect = null;
   if (rect) {   // over a panel: whole notices in a band above it, the newest last; where the newest won't fit there, it
     // alone over the panel's foot where it has a hint line there (a shop's, the bag's, the passive tree's: the title says
     // where he is) and no finger's chosen item has its actions there (LOT_popped), else over its title strip; the band as
-    // wide as the line or the strip, so no piece of either shows round it
+    // wide as the line or the strip (less the name on a guest's panel: JOIN_tag), so no piece of either shows round it
     const list = NT.top.concat(NT.quick).filter(n => NT_alpha(n) > 0).sort((a, b) => b.t - a.t);   // oldest first: the newest is last
     if (!list.length) return;
-    const full = rect[1] <= 1 && rect[3] >= H - 2, ft = full || (typeof LOT_UI !== 'undefined' && LOT_UI.P === UI.top() && LOT_UI.footTop != null && !LOT_popped()), st = UI_lh(11), top = TOUCH.el ? Math.max(3, (UI.frame.barB || 0) + 1) : 3, room = Math.floor((rect[1] - top) / st), sw = full ? W : ft ? rect[2] - 4 : rect[2] - 34;   // (top: under the touch buttons, where they show)
+    const full = rect[1] <= 1 && rect[3] >= H - 2, ft = full || (typeof LOT_UI !== 'undefined' && LOT_UI.P === UI.top() && LOT_UI.footTop != null && !LOT_popped()), st = UI_lh(11), top = TOUCH.el ? Math.max(3, (UI.frame.barB || 0) + 1) : 3, room = Math.floor((rect[1] - top) / st), sw = full ? W : ft ? rect[2] - 4 : rect[2] - (UI.who ? 56 : 34);   // (top: under the touch buttons, where they show)
     const rowsOf = (n, w) => E.font.wrap(label(n), w).map(s => ({ s, n }));
     let keep = [];
     if (room >= 1) for (let i = list.length - 1; i >= 0; i--) { const R = rowsOf(list[i], Math.min(W - 16, 320)); if (keep.length + R.length > room) break; keep = R.concat(keep); }
@@ -775,7 +780,7 @@ function skillTip(h, id) {
 /** the minimap: explored floor, walls, the exit, monsters nearby, the hero. It is drawn through the camera's own
  *  projection (flattened to the ground), so it turns and tilts with the view like Diablo's automap */
 function drawMinimap(g, r, L0, who, h = who) {   // (who: whose map key; h: who stands in its middle)
-  const big = (heroKeys(who) || PTY_NONE).down('map') && !UI.modal, W0 = big ? r.W - 60 : 74, H0 = big ? r.H - 50 - HUD_under() : 54;   // (d-pad ↑ walks a panel's list: not the map then)
+  const big = (ED.heroes.length > 1 ? playerKeys().some(K => K.down('map')) : (heroKeys(who) || PTY_NONE).down('map')) && !UI.modal, W0 = big ? r.W - 60 : 74, H0 = big ? r.H - 50 - HUD_under() : 54;   // (d-pad ↑ walks a panel's list: not the map then)
   const x0 = big ? 30 : r.W - W0 - 4, y0 = (big ? 25 : 4) + HUD_under(), v = r.view, k = (big ? 3.2 : 1.3) / (T16 * v.scale / (v.zoom || 1)) * T16 / T16;
   const hp0 = v.p(h.x, h.y, 0), cxm = x0 + W0 / 2, cym = y0 + H0 / 2;
   const M = (wx, wy) => { const q = v.p(wx, wy, 0); return [cxm + (q[0] - hp0[0]) * k, cym + (q[1] - hp0[1]) * k]; };
@@ -844,6 +849,7 @@ function drawPanels(r) {
         if (P0.box !== false) panelBox(g, x, y, w, h, P0.title);
         P0.draw(g, x, y, w, h, s.data);
         if (P0.box !== false && !TOUCH.el) button(g, x + w - 14, y + 3, 11, 11, 'x', () => UI.close(s.id), { color: '#4a2a3a' });   // (touch buttons showing: their Back closes it, and a flick)
+        if (top && UI.who) JOIN_tag(g, x, y);   // (whose it is)
       } finally { UI.underPass = false; }
     }
     // the notices: over the panels (never on their bodies) and under every tooltip, which draws after them (an
@@ -860,6 +866,7 @@ function showCard(title, sub, mech, dur = 5) { UI.card = { title, sub, mech, dur
 
 /* ---------- panels: pause, death, waystone (Settings, the window for everything, is 64-menu.js) ---------- */
 function pauseItems() {
+  if (heroSeat(UI_hero())) return JOIN_pauseItems(UI_hero());   // (another player's: his own panels, and the way out)
   return [[CAPS(TX('pause.resume')), () => UI.close('pause')], [CAPS(TX('pause.inventory')), () => UI.open('inventory')], [CAPS(TX('pause.skills')), () => UI.open('skills')], [CAPS(TX('pause.passives')), () => UI.open('tree')],
     [CAPS(TX('pause.settings')), () => UI.open('settings')], [CAPS(TX('pause.tools')), () => UI.open('settings', { tab: 'tools' })], FS.can() ? [CAPS(FS.on() ? TX('pause.fullscreen_off') : TX('pause.fullscreen')), () => FS.toggle()] : null,
     ED.mode === 'level' ? [CAPS(TX('pause.portal')), () => { const h = UI_hero(); UI.closeAll(); openTownPortal(h); }] : null,
@@ -875,6 +882,7 @@ const PAUSE_gap = () => E.lang.big ? 1 : 2;   // (between the rows: a pixel less
 const PAUSE_rows = (n, H = game.H) => { const side = !!TOUCH.el && !UI_tall(), rh = side ? UI_bh(clamp(UI_finger(), 16, 60)) : UI_rowH(); return [rh, side && 36 + n * (rh + PAUSE_gap()) > H - 8 ? Math.ceil(n / 2) : n]; };
 UI.def('pause', { title: CAPS(TX('pause.title')), w: (W, H) => UI_tall() ? Math.min(W - 8, 260) : PAUSE_rows(pauseItems().length, H)[1] < pauseItems().length ? Math.min(W - 8, 300) : 180, h: (W, H) => { const [rh, k] = PAUSE_rows(pauseItems().length, H); return Math.min(H - 8, 36 + k * (rh + PAUSE_gap())); }, draw(g, x, y, w) {
   const items = pauseItems(), [rh, k] = PAUSE_rows(items.length), cw = k < items.length ? Math.floor((w - 30) / 2) : w - 24;   // (two columns: 6 px between them)
+  if (ED.heroes.length > 1) JOIN_padNote(g, x + w / 2, y + 34 + k * (rh + PAUSE_gap()));
   items.forEach(([label, fn], i) => { if (button(g, x + 12 + (i >= k ? cw + 6 : 0), y + 20 + (i % k) * (rh + PAUSE_gap()), cw, rh, label, fn, { focus: UI.keyNav && UI.focus === i }) && !UI.keyNav) UI.focus = i; });   // (the mouse moves the focus: the keys and a pad go on from the row it rests on)
 }, update() {
   const items = pauseItems(), n = items.length, k = PAUSE_rows(n)[1], inp = UI_in();

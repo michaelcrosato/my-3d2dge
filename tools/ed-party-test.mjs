@@ -4,6 +4,14 @@
 //   1. alone    one player and nothing of a party: Digit2 on the title and in a depth seats nobody; 600 steps of the
 //               autopilot at each of depths 1, 5, 11 and 14 take no helper's party branch (PTY.stats.branches 0), with no
 //               camera frame and no plate; a clip and a 52in1 round refuse a seat
+//   2. pads     player 1 on the keyboard, Options on two pads seats P2 and P3 in the lobby (a stick picks, ✕ readies, ○ goes
+//               back), Enter starts; in a depth each pad's stick, buttons, prompts and rumble are its own hero's, player 1's
+//               keys his. Then two players with a pad each, from the title to the end of depth 1 by their pads alone
+//      lobby    the title and the lobby with one to four players on a laptop, a TV and a phone either way up (pictures): it
+//               fits, two may have one hero, its rows are a finger tall by touch
+//   3. halves   2 in the lobby seats P2 on the keyboard's right half: each key its own hero's, player 1's X his skills, P2's
+//               prompts name his keys, Backspace his pause, his bag and his way out, after which the arrows are player 1's
+//               again; both at once. Then the two halves from the title to the end of depth 1 by their keys alone
 //   4. rules    a bot party and player 1's real keys: a friend falls, his plate says so, the prompt
 //               names the key, E let go half way raises nobody and held it raises him; player 1 down reads that a friend can
 //               raise him; the waystone waits for P2; the Developer's button seats a companion and sends him away
@@ -11,10 +19,18 @@
 //               HUD is whole (two halves where a half is 240 game pixels wide and no touch buttons show, else plates), each
 //               half's life orb and each plate's stripe painted where it should be in its colour, every hero on the screen
 //               clear of its margins as they walk apart to the leash, in the town and at a boss too
-// The numbers are the design's (docs/HANDOFF-52IN1-HI.md, 9.2): 2, 3, 7 and 8, players joining on pads and half keyboards,
-// come with Part H-2, versus (5) with H-3, split screen (6) with I. Pictures: check-output/ed-party/.
+//      coming   a pad drops in mid-depth (his choice of hero, the drop-in), two at once, one who thinks better of it, one the
+//               depth's end asks again; a save of his own under :p2, player 1's untouched, his level raised; a pad lost (his
+//               pause, which player 1 may work), back, or another picked up in its place; player 1's own lost; leaving with a
+//               panel open and while he is raised; a guest's shop; the title, a reload and a browser that keeps nothing
+//   7. touch    a phone: the lobby asks for controllers, 2 on a keyboard seats nobody, a pad does; a finger turns player 1's
+//               hero and starts
+//   8. session  under ?hubtest=round Options on a pad seats nobody; a clip started in the middle of a party ends it
+// The numbers are the design's (docs/HANDOFF-52IN1-HI.md, 9.2); versus (5) comes with Part H-3, split screen (6) with I.
+// Pads are stand-ins (window.testPads, as tools/players-test.mjs's), keys Playwright's. Who plays a depth by them is the
+// autopilot's mind (__ed.party.think: what it would do), turned into sticks, buttons and keys. Pictures: check-output/ed-party/.
 // Page errors and engine warnings (my-3D2dge: / EMBERDEEP:) fail it.
-// Usage: node tools/ed-party-test.mjs [--page examples/emberdeep.html] [--only alone|rules|screen]   (node tools/build.mjs first)
+// Usage: node tools/ed-party-test.mjs [--page examples/emberdeep.html] [--only alone|pads|lobby|halves|rules|screen|coming|touch|session]   (node tools/build.mjs first)
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -27,18 +43,19 @@ let failed = 0;
 const check = (name, ok, why = '') => { if (ok) console.log('  ok', name); else { failed++; console.log('  FAIL', name + (why ? ': ' + why : '')); } };
 
 /** a page on the test's clock (__step: n steps, the last drawn), a party's helpers in it */
-async function open(hash, { width = 1280, height = 720, phone = false, query = '', seed = 1 } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: phone ? 3 : 1, hasTouch: phone, isMobile: phone }), page = await ctx.newPage(), log = [];
+async function open(hash, { width = 1280, height = 720, phone = false, query = '', seed = 1, ctx = null, before = null } = {}) {
+  ctx = ctx || await browser.newContext({ viewport: { width, height }, deviceScaleFactor: phone ? 3 : 1, hasTouch: phone, isMobile: phone }); const page = await ctx.newPage(), log = [];
   page.on('pageerror', e => log.push(e.message));
   page.on('console', m => { const t = m.text(); if (m.type() === 'error' || (m.type() === 'warning' && /^(my-3D2dge|EMBERDEEP)/.test(t) && !/GPU lighting unavailable|sound is off/.test(t))) log.push(t); });   // (no GPU here, and the test turned the sound off)
   await page.addInitScript(seed => {
     window.requestAnimationFrame = f => { const g = window.My3D2dge && My3D2dge.current; if (g && g._booting) setTimeout(() => f(performance.now()), 0); return 0; };
     let vt = 1000; Object.defineProperty(performance, 'now', { value: () => vt, configurable: true }); Date.now = () => 1.7e12 + vt;
     window.AudioContext = window.webkitAudioContext = undefined;   // (sound runs on its own clock)
-    Object.defineProperty(navigator, 'getGamepads', { value: () => [], configurable: true });
+    window.testPads = []; window.rumbles = []; Object.defineProperty(navigator, 'getGamepads', { value: () => window.testPads, configurable: true });   // (stand-in controllers: T.pad)
     let r = seed >>> 0; Math.random = () => { r = (r + 0x6D2B79F5) >>> 0; let t = r; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     window.__step = (n = 1, each) => { const g = __ed.game; for (let i = 0; i < n; i++) { vt += 1000 / 60; g.advance(1 / 60, i === n - 1 ? { draw: true } : undefined); if (each && each(i) === false) { g.advance(1 / 60, { draw: true }); return i; } } return n; };
   }, seed);
+  if (before) await page.addInitScript(before);
   await page.goto(url + '?test=party' + query + (hash ? '#' + hash : '')); await page.waitForFunction(() => window.__ed);
   await page.evaluate(() => Promise.resolve(__ed.game.booted).then(() => { const b = document.getElementById('e3-boot'); if (b) b.remove(); }));   // (the boot screen fades on the browser's own clock)
   await page.evaluate(() => {
@@ -52,10 +69,43 @@ async function open(hash, { width = 1280, height = 720, phone = false, query = '
       // the middle of the widest open floor
       open: () => { const L = ED.L, S = 16; let best = null, bn = -1; for (let cy = 3; cy < L.h - 3; cy++) for (let cx = 3; cx < L.w - 3; cx++) { let n = 0; for (let r = 0; r < 7; r++) { let ok = true; for (let a = 0; a < 16 && ok; a++) ok = X.botWalkable(L, (cx + .5) * S + Math.cos(a * Math.PI / 8) * r * S, (cy + .5) * S + Math.sin(a * Math.PI / 8) * r * S); if (!ok) break; n++; } if (n > bn) { bn = n; best = [(cx + .5) * S, (cy + .5) * S]; } } return best; },
       // each hero's feet on the screen, in game pixels
-      feet: () => ED.heroes.map(h => { const q = X.game.view.p(h.x, h.y, 0); return [Math.round(q[0] - X.game.cam.x), Math.round(q[1] - X.game.cam.y)]; })
+      feet: () => ED.heroes.map(h => { const q = X.game.view.p(h.x, h.y, 0); return [Math.round(q[0] - X.game.cam.x), Math.round(q[1] - X.game.cam.y)]; }),
+      // a stand-in controller i: its buttons held (indices) and its sticks; null: unplugged. rumbles: [i, strength] as each shakes
+      pad: (i, buttons = [], axes = []) => { testPads[i] = buttons === null ? null : { index: i, id: 'test pad ' + i, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 1, 2, 3].map(k => axes[k] || 0), buttons: Array.from({ length: 17 }, (_, k) => ({ pressed: buttons.includes(k), value: buttons.includes(k) ? 1 : 0 })),
+        vibrationActuator: { playEffect: (t, o) => { rumbles.push([i, o.strongMagnitude]); return Promise.resolve(); }, reset: () => Promise.resolve() } }; },
+      tap: (i, ...b) => { for (const k of b) { T.pad(i, [k]); __step(2); T.pad(i); __step(2); } },
+      at: () => ED.heroes.map(h => [h.x, h.y]), moved: (a, b) => a.map((p, i) => Math.hypot(b[i][0] - p[0], b[i][1] - p[1]) > 3),
+      // who is who: the players, the heroes, what is open and whose
+      who: () => ({ mode: ED.mode, depth: ED.depth, players: X.game.players.map(q => q.name + ':' + (q.device || 'own') + (q.pad === null || q.pad === 'any' ? '' : q.pad)).join(' '), heroes: ED.heroes.map(h => h.character).join(' '), open: X.UI.stack.map(s => s.id).join(' '), owner: X.UI.who ? Y.seatName(X.UI.who) : null, door: Y.JOIN.at }),
+      // the autopilot's mind for seat k, turned to the screen: { move, aim: directions on it, hold, press: actions }
+      minds: new Map(),
+      think: (k, dt) => {
+        const h = ED.heroes[k], v = X.game.view; if (!h || !h.alive || !ED.L.map) return { move: [0, 0], aim: null, hold: [], press: [] };
+        let B = T.minds.get(h); if (!B) T.minds.set(h, B = Y.mind(h)); const I = Y.think(h, B, dt), to = (x, y) => { const q = v.p(x, y, 0), l = Math.hypot(q[0], q[1]); return l > .01 ? [q[0] / l, q[1] / l] : [0, 0]; };
+        return { move: to(I.worldMove[0] * 20, I.worldMove[1] * 20), aim: I.aimAt ? to(I.aimAt[0] - h.x, I.aimAt[1] - h.y) : null, hold: Object.keys(I._d).filter(a => I._d[a]), press: Object.keys(I._p).filter(a => I._p[a] && !I._d[a]) };
+      },
+      // seats played by their pads ({ seat: pad }) for n steps: the sticks and the buttons the mind would use, ten times a second
+      play: (pads, n, until) => {
+        const CODE = { s0: 2, s1: 3, s2: 1, s3: 4, s4: 5, s5: 7, dodge: 0, potion: 6, interact: 10 }, was = {};
+        for (let i = 0; i < n; i += 6) {
+          for (const k in pads) { const m = T.think(+k, .1), on = m.hold.concat(m.press.filter(a => !(was[k] || []).includes(a))); was[k] = on; T.pad(pads[k], on.map(a => CODE[a]).filter(b => b !== undefined), m.move.concat(m.aim || [0, 0])); }
+          __step(6); if (until()) return i;
+        }
+        return n;
+      }
     };
   });
-  return { page, log, run: (f, a) => page.evaluate(f, a), shot: name => page.screenshot({ path: OUT + '/' + name + '.png' }), close: () => ctx.close() };
+  const run = (f, a) => page.evaluate(f, a);
+  return { page, ctx, log, run, shot: name => page.screenshot({ path: OUT + '/' + name + '.png' }), close: () => ctx.close(),
+    step: n => run(n => { __step(n); }, n), who: () => run(() => T.who()),
+    /** keys pressed one after another, each down for two steps */
+    key: async (...codes) => { for (const c of codes) { await page.keyboard.down(c); await run(() => { __step(2); }); await page.keyboard.up(c); await run(() => { __step(2); }); } },
+    /** the title's PLAY TOGETHER, by player 1's keys or his pad 0 */
+    async lobby(pad = false) {
+      const n = await run(() => { __step(30); const T0 = T.X.UI.hot.map(h => h.label).filter(Boolean); return T0.indexOf('PLAY TOGETHER'); });
+      for (let i = 0; i < n; i++) if (pad) await run(() => { T.tap(0, 13); }); else await this.key('ArrowDown');
+      if (pad) await run(() => { T.tap(0, 0); }); else await this.key('Enter'); await run(() => { __step(6); }); return run(() => T.X.UI.isOpen('join'));
+    } };
 }
 const clean = (P, what) => check(what + ': no page error and no engine warning', !P.log.length, P.log.slice(0, 3).join(' | '));
 
@@ -75,6 +125,202 @@ async function alone() {
   P = await open('', { query: '&hubtest=round' }); const h = await P.run(() => { __step(120); return [T.X.HUB.active, T.Y.add({ character: 'codex' }), T.ED.heroes.length]; });
   check('a 52in1 round refuses a seat', h[0] && h[1] === null && h[2] <= 1, JSON.stringify(h)); await P.close();
 }
+
+/* ---------- 2. pads ---------- */
+/** from Emberhold's square to depth 1: player 1's own use of the waystone (tap, choose) */
+async function down(P, walk, use, choose) {
+  await P.step(200); for (let i = 0; i < 40 && !/waystone|Travel/.test(await P.run(() => T.Y.says(T.ED.hero))); i++) await walk(await P.run(() => { const W = T.ED.L.waystone, h = T.ED.hero, q = T.X.game.view.p(W.x - h.x, W.y - h.y, 0), l = Math.hypot(q[0], q[1]) || 1; return [q[0] / l, q[1] / l]; }));
+  await P.step(20); for (let i = 0; i < 4 && !(await P.run(() => T.X.UI.isOpen('waystone'))); i++) { await use(); await P.step(6); }
+  const open = await P.run(() => T.X.UI.isOpen('waystone')); await choose(); await P.run(() => { __step(120, () => T.ED.mode === 'level' ? false : undefined); __step(150); }); return open;
+}
+const PARTY_SECS = 420;   // (game seconds a played depth may take)
+async function pads() {
+  console.log('pads: players 2 and 3 on controllers, player 1 at the keyboard');
+  let P = await open('', { width: 1600, height: 900 }); check('PLAY TOGETHER opens the lobby', await P.lobby());
+  const a = await P.run(() => { T.pad(0); __step(2); T.tap(0, 9); return T.who(); });
+  check('Options on a pad seats P2, and the lobby stays', a.players === 'P1:own P2:gamepad0' && a.open === 'join', JSON.stringify(a));
+  const pick = await P.run(() => { const S = () => [...T.Y.JOIN.picks.values()].map(p => p.id + (p.ready ? '!' : '')).join(' '), out = [S()]; T.pad(0, [], [1, 0]); __step(2); T.pad(0); __step(2); out.push(S()); T.tap(0, 14); out.push(S()); T.tap(0, 0); out.push(S()); T.tap(0, 15); out.push(S()); T.tap(0, 1); out.push(S()); return out; });
+  check('his stick and d-pad turn his heroes, ✕ readies (and holds his choice), ○ takes it back', pick.join(', ') === 'codex, dan, codex, codex!, codex!, codex', pick.join(', '));
+  await P.key('Enter'); const early = await P.who(); check('START waits for him', early.mode === 'title' && early.open === 'join', JSON.stringify(early));
+  const b = await P.run(() => { T.tap(0, 0); T.pad(1); __step(2); T.pad(1, [], [-.9, 0]); __step(4); T.pad(1); __step(4); T.tap(1, 9); __step(2); T.tap(1, 0); return [T.who(), [...T.Y.JOIN.picks.values()].map(p => p.id + (p.ready ? '!' : '')).join(' ')]; });
+  check('a pad whose stick wakes first turns nobody\'s hero: its Options seats P3', b[0].players === 'P1:own P2:gamepad0 P3:gamepad1' && b[0].open === 'join' && b[1] === 'codex! dan!', JSON.stringify(b)); await P.shot('lobby-3');
+  await P.key('Enter'); const t = await P.run(() => { __step(120); return T.who(); }); check('player 1\'s Enter starts: three heroes in Emberhold', t.mode === 'town' && t.heroes === 'wanderer codex dan' && t.door === 'play', JSON.stringify(t));
+  await P.run(() => { T.X.descend(1); __step(240); T.calm(); const [x, y] = T.open(); for (let k = 0; k < 3; k++) T.put(k, x + 20 * (k - 1), y); __step(4); });
+  const m = await P.run(() => { const out = []; for (const i of [0, 1]) { const p = T.at(); T.pad(i, [], [.8, .5]); __step(20); T.pad(i); __step(20); out.push(T.moved(p, T.at())); } return out; });
+  await P.page.keyboard.down('KeyD'); m.push(await P.run(() => { const p = T.at(); __step(20); return T.moved(p, T.at()); })); await P.page.keyboard.up('KeyD');
+  check('each pad\'s stick moves its own hero, player 1\'s D his', JSON.stringify(m) === '[[false,true,false],[false,false,true],[true,false,false]]', JSON.stringify(m));
+  const s = await P.run(() => { __step(30); T.calm(); const by = []; const f = e => by.push(T.ED.heroes.indexOf(e.h)); T.X.BUS.on('skill', f); T.tap(0, 2); __step(40); const one = by.splice(0); T.tap(1, 2); __step(40); T.X.BUS.off('skill', f); return [one, by]; });
+  check('□ on each pad is his own first skill', s[0].length > 0 && s[0].every(k => k === 1) && s[1].length > 0 && s[1].every(k => k === 2), JSON.stringify(s));
+  const r = await P.run(() => { T.calm(); T.X.OPT.shake = false; rumbles.length = 0; const hit = k => { const h = T.ED.heroes[k]; h.inv = 0; T.X.dealDamage(h, { amount: 20, el: 'phys', crit: false, var: 0, kb: 0, src: { x: h.x + 10, y: h.y, team: 'foe' } }); h.hp = h.maxHp; return [...new Set(rumbles.splice(0).map(q => q[0]))].join(); }; return [hit(1), hit(2), hit(0)]; });
+  check('a blow shakes the pad of the hero it lands on, and no other (the screen\'s own shakes are everyone\'s)', r.join('|') === '0|1|', JSON.stringify(r));
+  const w = await P.run(() => { T.X.OPT.shake = true; __step(60); T.calm(); const k = T.ED.L.things.find(t => t.kind === 'keg' && !t.dead), h = T.ED.heroes[1]; k.x = h.x + h.r + k.r + 3; k.y = h.y; __step(6); return [T.Y.says(h), T.Y.says(T.ED.heroes[0])]; });
+  check('P2\'s prompt names his own button', /^\[L3\] Lift the keg/.test(w[0]), JSON.stringify(w)); await P.shot('pads-1600');
+  await P.page.setViewportSize({ width: 960, height: 540 }); await P.step(2); await P.page.waitForTimeout(300); const small = await P.run(() => { __step(10); return [T.Y.huds(), T.Y.plates().length, T.X.game.W, T.X.game.H]; }); await P.shot('pads-960'); check(`a small window: player 1's HUD and two plates (${small[2]} x ${small[3]})`, small[0] === 1 && small[1] === 2, JSON.stringify(small)); clean(P, 'three players'); await P.close();
+
+  console.log('pads: two players, a pad each, from the title to the end of depth 1');
+  P = await open('', { seed: 3 }); await P.run(() => { T.pad(0); __step(4); }); const lob = await P.lobby(true);
+  await P.run(() => { T.pad(1); __step(2); T.tap(1, 9, 0); T.tap(0, 0); __step(90); }); const z = await P.who();
+  check('the title, the lobby and START by two pads', lob && z.players === 'P1:own P2:gamepad1' && z.heroes === 'wanderer codex' && z.mode === 'town', JSON.stringify([lob, z]));
+  const way = await down(P, d => P.run(d => { T.pad(0, [], d); __step(8); T.pad(0); }, d), () => P.run(() => { T.tap(0, 10); }), () => P.run(() => { T.tap(0, 0); })); const d1 = await P.who(); check('the waystone by player 1\'s pad: depth 1', way && d1.mode === 'level' && d1.depth === 1, JSON.stringify([way, d1]));
+  const end = await P.run(secs => { const H = T.ED.heroes.slice(), p0 = T.at(), falls = []; T.X.BUS.on('heroDie', e => falls.push(T.ED.heroes.indexOf(e.h))); let panel = 0; const n = T.play({ 0: 0, 1: 1 }, secs * 60, () => { if (T.X.UI.isOpen('death')) panel++; return T.ED.depth !== 1 || panel; }); T.pad(0); T.pad(1); __step(60);
+    return { secs: Math.round(n / 60), depth: T.ED.depth, panel, falls: falls.length, kills: H.map(h => h.kills), bots: H.filter(h => h.bot).length, both: T.ED.heroes.length === 2 && T.ED.heroes.every((h, k) => h === H[k]), far: T.X.game.input.lastDevice }; }, PARTY_SECS);
+  check(`two pads play depth 1 to its end (${end.secs} s of play, ${end.kills.join(' and ')} kills, ${end.falls} falls)`, end.depth === 2 && !end.panel && end.both && end.bots === 0 && end.kills.every(k => k > 0), JSON.stringify(end)); await P.shot('pads-depth-2'); clean(P, 'two pads'); await P.close();
+}
+
+/* ---------- 2. the lobby, as it looks ---------- */
+async function lobby() {
+  console.log('lobby: the title and one to four players, on a laptop, a TV and a phone');
+  for (const [name, o] of [['laptop', { width: 1280, height: 720 }], ['tv', { width: 1920, height: 1080 }], ['phone-upright', { width: 390, height: 844, phone: true }], ['phone-side', { width: 844, height: 390, phone: true }]]) {
+    const P = await open('', o), lay = () => P.run(() => { const g = T.X.game, D = T.X.UI.panels.join, w = D.w(g.W, g.H), h = D.h(g.W, g.H), L = T.X.UI.hot.filter(q => ['START', 'BACK', 'HERO BEFORE'].includes(q.label)), y0 = Math.round((g.H - h) / 2); return { W: g.W, H: g.H, w, h, n: g.players.length, fits: w <= g.W && h <= g.H && L.length === 3 && L.every(q => q.x >= 0 && q.y >= 0 && q.x + q.w <= g.W && q.y + q.h <= g.H), finger: Math.min(...L.map(q => q.h)) * g.screen.S / g.screen.dpr }; });
+    await P.step(30); await P.shot(`title-${name}`); await P.run(() => { T.X.UI.open('join'); __step(10); }); const one = await lay(); await P.shot(`lobby-${name}-1`);
+    // a pad joins and chooses; then the keyboard's right half (a phone: another pad), ready; then two of one hero, everyone ready
+    await P.run(() => { T.pad(0); __step(2); T.tap(0, 9, 15); __step(12); }); await P.shot(`lobby-${name}-2`);
+    if (o.phone) await P.run(() => { T.pad(1); __step(2); T.tap(1, 9, 0); }); else await P.key('Digit2', 'Enter'); await P.step(20); await P.shot(`lobby-${name}-3`);
+    const four = await P.run(() => { T.tap(0, 0); T.pad(3); __step(2); T.tap(3, 9); const S = [...T.Y.JOIN.picks.values()], q = S[S.length - 1]; for (let i = 0; i < 3 && q.id !== S[0].id; i++) T.tap(3, 15); T.tap(3, 0); __step(20); return S.map(s => s.id + (s.ready ? '!' : '')); }); await P.shot(`lobby-${name}-4`); const all = await lay();
+    check(`${name}: the lobby fits (${all.w} x ${all.h} of ${all.W} x ${all.H}), four sit, two of one hero, ready${o.phone ? ', its rows a finger tall' : ''}`, one.fits && all.fits && all.n === 4 && four.length === 3 && four.every(s => s.endsWith('!')) && four[0] === four[2] && (!o.phone || all.finger >= 43.9), JSON.stringify([one, all, four]));
+    clean(P, name); await P.close();
+  }
+}
+
+/* ---------- 3. the keyboard's halves ---------- */
+const HALF = [{ up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', s0: 'KeyF', s1: 'KeyG', s2: 'Digit1', s3: 'Digit2', s4: 'Digit3', s5: 'Digit4', dodge: 'Space', potion: 'KeyQ', interact: 'KeyE' },
+  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', s0: 'Period', s1: 'Slash', s2: 'Comma', s3: 'KeyL', s4: 'Semicolon', s5: 'Quote', dodge: 'ShiftRight', potion: 'KeyK', interact: 'Enter' }];
+/** two seats played by their halves' keys, Playwright's, ten times a second: the keys the mind would hold, until stop() */
+async function playKeys(P, n, stop) {
+  const held = new Set(), was = [[], []]; let i = 0;
+  for (; i < n; i += 6) {
+    const M = await P.run(() => [T.think(0, .1), T.think(1, .1)]), want = new Set();
+    M.forEach((m, k) => { const K = HALF[k], [x, y] = m.move, on = m.hold.concat(m.press.filter(a => !was[k].includes(a))); was[k] = on; for (const a of on) if (K[a]) want.add(K[a]); if (x > .38) want.add(K.right); if (x < -.38) want.add(K.left); if (y > .38) want.add(K.down); if (y < -.38) want.add(K.up); });
+    for (const c of [...held]) if (!want.has(c)) { await P.page.keyboard.up(c); held.delete(c); }
+    for (const c of want) if (!held.has(c)) { await P.page.keyboard.down(c); held.add(c); }
+    if (await P.run(f => { __step(6); return new Function('return ' + f)(); }, stop)) break;
+  }
+  for (const c of held) await P.page.keyboard.up(c); return i;
+}
+async function halves() {
+  console.log('halves: two players at one keyboard');
+  let P = await open('', { width: 1600, height: 900 }); await P.lobby(); await P.key('Digit2'); const j = await P.run(() => [T.who(), T.X.game.players.map(q => [q.label('interact', 'keyboard'), q.label('s0', 'keyboard'), q.label('skills', 'keyboard'), q.moveLabel('keyboard')])]);
+  check('2 seats P2 on the right half, each prompt his own key', j[0].players === 'P1:own P2:keyboard' && JSON.stringify(j[1]) === '[["E","F","X","WASD"],["Enter",".","O","↑↓←→"]]', JSON.stringify(j));
+  const S = () => P.run(() => [T.X.CHAR.selected, [...T.Y.JOIN.picks.values()].map(p => p.id + (p.ready ? '!' : '')).join()]); const s0 = await S(); await P.key('ArrowRight'); const s1 = await S(); await P.key('KeyD'); const s2 = await S();
+  await P.page.keyboard.down('KeyA'); await P.page.keyboard.down('ArrowLeft'); await P.step(2); await P.page.keyboard.up('KeyA'); await P.page.keyboard.up('ArrowLeft'); await P.step(2); const s3 = await S();
+  check('→ turns P2\'s hero, D player 1\'s, A and ← at once both', JSON.stringify([s0, s1, s2, s3]) === '[["wanderer","codex"],["wanderer","dan"],["codex","dan"],["wanderer","codex"]]', JSON.stringify([s0, s1, s2, s3])); await P.shot('lobby-halves');
+  await P.key('Enter'); const rd = await S(); await P.key('Backspace'); const un = await S(); await P.key('Enter', 'Space'); await P.step(120); const t = await P.who();
+  await P.step(330); const told = await P.run(() => [T.ED.heroes[1].tips, T.ED.hero.tips]); await P.shot('keys-told'); check('in town P2 is told his keys, once for his hero and his device', (told[0] || []).join() === 'join:keys:keyboard' && !(told[1] || []).includes('join:keys:keyboard'), JSON.stringify(told));
+  check('Enter readies P2, Backspace takes it back, player 1\'s Space starts', rd[1] === 'codex!' && un[1] === 'codex' && t.mode === 'town' && t.heroes === 'wanderer codex', JSON.stringify([rd, un, t]));
+  await P.run(() => { T.X.descend(1); __step(240); T.calm(); const [x, y] = T.open(); T.put(0, x - 12, y); T.put(1, x + 12, y); __step(30); });
+  const hold = async (...c) => { for (const k of c) await P.page.keyboard.down(k); const m = await P.run(() => { const p = T.at(); __step(16); return T.moved(p, T.at()); }); for (const k of c) await P.page.keyboard.up(k); await P.step(16); return m.map(Number).join(''); };
+  const mv = [await hold('ArrowLeft'), await hold('KeyA'), await hold('ArrowRight', 'KeyD')]; check('← moves P2 alone, A player 1 alone, → and D both', mv.join() === '01,10,11', mv.join());
+  await P.run(() => { T.calm(); T.cast = []; T.X.BUS.on('skill', e => T.cast.push(T.ED.heroes.indexOf(e.h))); }); const cast = async f => { await f(); await P.step(45); return P.run(() => [...new Set(T.cast.splice(0))].join('')); }, box = await P.page.evaluate(() => [innerWidth / 2, innerHeight / 2]);
+  const c = [await cast(() => P.key('Period')), await cast(() => P.key('Numpad1')), await cast(() => P.key('KeyF')), await cast(async () => { await P.page.mouse.move(...box); await P.page.mouse.down(); await P.step(2); await P.page.mouse.up(); })];
+  check('. and the numpad\'s 1 are P2\'s first skill, F and the left button player 1\'s', c.join() === '1,1,0,0', c.join());
+  await P.page.keyboard.down('Digit1'); const d1 = await P.run(() => { __step(1); return T.X.game.players.map(q => q.down('s2')); }); await P.page.keyboard.up('Digit1'); await P.step(4); check('1 is still player 1\'s third slot', d1[0] && !d1[1], JSON.stringify(d1));
+  const op = []; for (const k of ['KeyK', 'KeyX', 'KeyO', 'KeyP', 'KeyB', 'KeyY', 'KeyI']) { await P.key(k); const w = await P.who(); op.push(k + ':' + (w.open ? w.open + '/' + (w.owner || 'P1') : '-')); await P.run(() => { T.X.UI.closeAll(); __step(2); }); }
+  check('each half\'s keys open its own player\'s panels', op.join(' ') === 'KeyK:- KeyX:skills/P1 KeyO:skills/P2 KeyP:inventory/P2 KeyB:inventory/P1 KeyY:tree/P1 KeyI:tree/P2', op.join(' '));
+  await P.key('KeyP'); await P.key('KeyO'); const ring = await P.who(); check('one of his panels gives way to another of his', ring.open === 'skills' && ring.owner === 'P2', JSON.stringify(ring)); await P.shot('guest-skills'); await P.run(() => { T.X.UI.closeAll(); __step(2); });
+  await P.key('Backspace'); const p = await P.who(); await P.shot('guest-pause'); await P.key('Escape'); const p2 = await P.who(); await P.key('ArrowDown', 'Enter'); const bag = await P.run(() => [T.who(), T.Y.UI_hero() === T.ED.heroes[1]]); await P.step(4); await P.shot('guest-bag'); await P.key('Backspace', 'Backspace'); const p3 = await P.who();
+  check('Backspace opens P2\'s pause, player 1\'s Esc leaves it be; his bag is his; Backspace backs out of each', p.open === 'pause' && p.owner === 'P2' && p2.open === 'pause' && bag[0].open === 'pause inventory' && bag[1] && p3.open === '', JSON.stringify([p, p2, bag, p3]));
+  await P.key('Escape'); const e1 = await P.who(); await P.key('Escape'); check('Esc is player 1\'s own pause, and closes it', e1.open === 'pause' && e1.owner === null && (await P.who()).open === '', JSON.stringify(e1));
+  await P.run(() => { T.X.UI.open('settings', { tab: 'controls' }); __step(2); }); await P.shot('controls-player-1'); await P.run(() => { [...document.querySelectorAll('.ed-ctl-tabs button')].find(b => b.textContent === 'Player 2').click(); __step(2); }); await P.shot('controls-player-2');
+  const ctl = await P.run(() => { const rows = [...document.querySelectorAll('.ed-binding')].map(r => r.querySelector('strong').textContent + ': ' + r.querySelector('button').textContent); T.X.UI.closeAll(); __step(2); return rows; }); check('Controls: a page for Player 2, his half on it', ctl.some(r => /: Enter/.test(r)) && ctl.includes('Move up: ↑'), JSON.stringify(ctl.slice(0, 14)));
+  await P.key('Backspace'); for (let i = 0; i < 5; i++) await P.key('ArrowDown'); await P.key('Enter'); await P.step(10); const gone = await P.run(() => [T.who(), !!T.Y.PTY.half, T.X.game.input.map.skills.join()]);
+  check('LEAVE THE PARTY: one player, one hero, the whole keyboard his', gone[0].players === 'P1:own' && gone[0].heroes === 'wanderer' && !gone[1] && /KeyK/.test(gone[2]) && gone[0].open === '', JSON.stringify(gone)); await P.shot('guest-left');
+  const back = await hold('ArrowLeft'); check('the arrows move player 1 again', back === '1', back); clean(P, 'the halves'); await P.close();
+
+  console.log('halves: two players at one keyboard, from the title to the end of depth 1');
+  P = await open('', { seed: 5 }); const lob = await P.lobby(); await P.key('Digit2', 'Enter', 'Space'); await P.step(90); const z = await P.who(); check('the title, the lobby and START by the keys', lob && z.players === 'P1:own P2:keyboard' && z.mode === 'town', JSON.stringify([lob, z]));
+  const way = await down(P, async ([x, y]) => { const K = [x > .38 && 'KeyD', x < -.38 && 'KeyA', y > .38 && 'KeyS', y < -.38 && 'KeyW'].filter(Boolean); for (const k of K) await P.page.keyboard.down(k); await P.step(8); for (const k of K) await P.page.keyboard.up(k); }, () => P.key('KeyE'), () => P.key('KeyF')); const at = await P.who(); check('the waystone by player 1\'s E and F: depth 1', way && at.mode === 'level' && at.depth === 1, JSON.stringify([way, at]));
+  await P.run(() => { T.falls = 0; T.X.BUS.on('heroDie', () => { T.falls++; }); T.H = T.ED.heroes.slice(); }); const n = await playKeys(P, PARTY_SECS * 60, 'T.ED.depth !== 1 || T.X.UI.isOpen("death")'); await P.step(60);
+  const end = await P.run(() => ({ depth: T.ED.depth, panel: T.X.UI.isOpen('death'), falls: T.falls, kills: T.H.map(h => h.kills), bots: T.H.filter(h => h.bot).length, both: T.ED.heroes.length === 2 }));
+  check(`two halves play depth 1 to its end (${Math.round(n / 60)} s of play, ${end.kills.join(' and ')} kills, ${end.falls} falls)`, end.depth === 2 && !end.panel && end.both && end.bots === 0 && end.kills.every(k => k > 0), JSON.stringify(end)); await P.shot('halves-depth-2'); clean(P, 'two halves'); await P.close();
+}
+
+/* ---------- 4. who comes and goes ---------- */
+async function coming() {
+  console.log('coming: joining in play, a save of his own, a pad lost, leaving');
+  let P = await open(''); const ctx = P.ctx;
+  // player 1's save: level 20, depth 12; a friend's Codex from before: level 5, an item in his bag, points kept, his places
+  const was = await P.run(() => { const X = T.X, a = X.newHero('wanderer'); a.level = 20; a.maxDepth = 12; a.gold = 500; T.Y.saveHero(a, 'ed:save'); const b = X.newHero('codex'); b.level = 5; b.pts = { skill: 3, passive: 2 }; b.slots[3] = b.slots[1]; b.slots[1] = null; b.bag.push(X.makeItem({ slot: 'ring', ilvl: 3, rarity: 2, R: X.RNG('t') })); T.Y.saveHero(b, 'ed:save:codex:p2'); return { p1: localStorage['my3d2dge:ed:save'], slots: b.slots.join(), worn: b.gear.weapon.uid }; });
+  await P.lobby(); await P.run(() => { T.pad(0); __step(2); T.tap(0, 9); __step(10); }); await P.shot('lobby-saves'); await P.run(() => { T.tap(0, 0); }); const same = await P.run(() => localStorage['my3d2dge:ed:save']); check('the lobby changes no save of player 1\'s', same === was.p1);
+  await P.key('Enter'); const h = await P.run(() => { __step(90); const q = T.ED.heroes[1]; return { who: T.who(), key: q.saveKey, level: q.level, ilvl: ['weapon', 'helm', 'chest', 'gloves', 'boots', 'cloak', 'legs'].map(s => q.gear[s] ? q.gear[s].ilvl : 0), pts: q.pts, slots: q.slots.join(), bag: q.bag.map(i => i.uid), rings: q.bag.filter(i => i.slot === 'ring').length, gold: q.gold, dup: new Set(T.ED.heroes.flatMap(h => Object.values(h.gear).concat(h.bag)).filter(Boolean).map(i => i.uid)).size === T.ED.heroes.flatMap(h => Object.values(h.gear).concat(h.bag)).filter(Boolean).length }; });
+  check('a friend far behind is raised to two levels under player 1, with gear for his depth', h.level === 18 && h.ilvl.every(i => i >= 10) && h.key === 'ed:save:codex:p2', JSON.stringify(h));
+  check('what he wore goes to his bag, his ring, his points and his skills\' places stay', h.bag.includes(was.worn) && h.rings === 1 && h.pts.skill === 3 && h.pts.passive === 2 && was.slots.split(',').every((id, i) => !id || h.slots.split(',')[i] === id) && h.dup, JSON.stringify([h, was.slots]));
+  const sv = await P.run(() => { T.ED.heroes[1].gold = 77; T.ED.hero.gold = 501; T.X.saveGame(); const g = k => JSON.parse(localStorage['my3d2dge:' + k]); return [g('ed:save').gold, g('ed:save').character, g('ed:save:codex:p2').gold, g('ed:save:codex:p2').character, 'my3d2dge:ed:save:codex' in localStorage]; });
+  check('each hero under his own key', JSON.stringify(sv) === '[501,"wanderer",77,"codex",false]', JSON.stringify(sv));
+  // in a depth: a pad drops in, fought beside at once; its Options again is no way out
+  await P.run(() => { T.X.descend(2); __step(240); T.calm(); const [x, y] = T.open(); T.put(0, x, y); T.put(1, x + 20, y); __step(4); });
+  const ask = await P.run(() => { T.pad(1); __step(2); T.tap(1, 9); __step(6); const a = T.who(); T.tap(1, 9); __step(4); const t0 = T.X.game.time, z0 = T.ED.t; __step(30); return [a, T.who(), T.ED.t - z0]; }); await P.shot('pick');
+  check('Options in play: P3 is asked for his hero, the world waits, Options again closes nothing', /P3:gamepad1/.test(ask[0].players) && ask[0].open === 'join-pick' && ask[1].open === 'join-pick' && ask[0].heroes === 'wanderer codex' && ask[2] === 0, JSON.stringify(ask));
+  await P.key('Escape'); const esc = await P.who(); const inn = await P.run(() => { T.tap(1, 0); __step(4); const q = T.ED.heroes[2], a = [T.who(), q && q.act && q.act.name, q && q.z > 20, q && Math.hypot(q.x - T.ED.hero.x, q.y - T.ED.hero.y) < 60, q && q.saveKey, q && q.level]; return a; }); await P.shot('drop-in');
+  check('player 1\'s Esc does not send him away; ✕ and he drops in beside them with a save of his own', esc.open === 'join-pick' && inn[0].heroes === 'wanderer codex dan' && inn[0].open === '' && !!inn[1] && inn[2] && inn[3] && inn[4] === 'ed:save:dan:p3' && inn[5] === 18, JSON.stringify([esc, inn]));
+  const two = await P.run(() => { __step(120); T.X.UI.open('inventory'); __step(2); T.pad(2); __step(2); T.tap(2, 9); __step(10); const a = T.who(); T.X.UI.closeAll(); __step(4); const b = T.who(); T.tap(2, 1); __step(6); return [a, b, T.who()]; });
+  check('one who joins while a panel is open is asked once it closes; ○ and he is gone', two[0].open === 'inventory' && two[1].open === 'join-pick' && /P4/.test(two[1].players) && !/P4/.test(two[2].players) && two[2].open === '' && two[2].heroes === 'wanderer codex dan', JSON.stringify(two));
+  const moved = await P.run(() => { T.tap(2, 9); __step(6); const a = T.who(); T.X.descend(3); __step(60, () => T.ED.depth === 3 ? false : undefined); __step(10); const b = T.who(); T.tap(2, 0); __step(160); return [a, b, T.who()]; });
+  check('the depth ends while he is asked: asked again in the next, and in', moved[0].open === 'join-pick' && moved[1].depth === 3 && moved[1].open === 'join-pick' && moved[2].heroes.split(' ').length === 4, JSON.stringify(moved)); await P.shot('four');
+  const full = await P.run(() => { T.pad(3); __step(2); T.tap(3, 9); __step(4); T.pad(3, null); __step(2); return T.who(); }); check('four play: a fifth pad seats nobody', full.players.split(' ').length === 4, JSON.stringify(full));
+  // P3 leaves: P4 is P3 now, in his colour, his save his own; who joins next takes the save that is free
+  const left = await P.run(() => { T.calm(); __step(4); const D = T.ED.heroes[3], k = D.saveKey; T.tap(1, 9); const a = T.who(); for (let i = 0; i < 5; i++) T.tap(1, 13); T.tap(1, 0); __step(6); return [a, T.who(), T.ED.heroes[2] === D, T.Y.seatName(D), D.saveKey === k, k, 'my3d2dge:ed:save:dan:p3' in localStorage]; });
+  check('P3 leaves by his own pause: the fourth is P3 now and keeps his save', left[0].owner === 'P3' && left[1].players === 'P1:own P2:gamepad0 P3:gamepad2' && left[2] && left[3] === 'P3' && left[4] && left[6], JSON.stringify(left));
+  const again = await P.run(() => { T.tap(1, 9); __step(6); const ids = Object.keys(T.X.CHARACTERS), q = T.Y.JOIN.asked, S = T.Y.JOIN.picks.get(q), want = T.ED.heroes[2].character; for (let i = 0; i < 4 && S.id !== want; i++) T.tap(1, 15); const seen = T.Y.seat(want, q); T.tap(1, 0); __step(120); return [...T.ED.heroes.map(h => h.saveKey), T.X.characterSaveKey(want, seen)]; });
+  check('two of one character never share a save, and his card showed the one he got', new Set(again.slice(0, 4)).size === 4 && again.length === 5 && again[3] === again[4], JSON.stringify(again));
+  // a pad lost: his pause, worked by player 1; back; another picked up
+  const lost = await P.run(() => { T.calm(); __step(4); T.pad(0, null); __step(4); return T.who(); }); await P.shot('pad-lost'); await P.key('Escape'); const shut = await P.who(); const idle = await P.run(() => { const p = T.at(); __step(60); return [T.who().open, T.moved(p, T.at())[1]]; });
+  check('a pad lost opens its player\'s pause; player 1 may close it, and the hero stands idle', lost.open === 'pause' && lost.owner === 'P2' && shut.open === '' && idle[0] === '' && !idle[1], JSON.stringify([lost, shut, idle]));
+  const wait = await P.run(() => { T.tap(2, 9); for (let i = 0; i < 5; i++) T.tap(2, 13); T.tap(2, 0); __step(6); T.X.UI.open('inventory'); __step(2); T.pad(6); __step(2); T.pad(0); __step(4); T.tap(6, 9); T.pad(0, null); __step(4); const a = T.who(); T.X.UI.closeAll(); __step(4); const b = T.who(); T.X.UI.closeAll(); __step(4); const c = T.who(); T.tap(6, 1); __step(4); T.pad(6, null); __step(2); return [a, b, c, T.who()]; });
+  check('one waiting to choose keeps his pad when another\'s goes: first that pause, then his choice', /P4:gamepad6/.test(wait[0].players) && wait[1].open === 'pause' && wait[1].owner === 'P2' && wait[2].open === 'join-pick' && /P2:gamepad0/.test(wait[2].players) && !/gamepad6/.test(wait[3].players), JSON.stringify(wait));
+  const bk = await P.run(() => { T.pad(0); __step(4); const p = T.at(); T.pad(0, [], [1, 0]); __step(20); T.pad(0); __step(4); return [T.moved(p, T.at()), T.who().players]; }); check('back, it drives him again', bk[0][1] && /P2:gamepad0/.test(bk[1]), JSON.stringify(bk));
+  const other = await P.run(() => { const n = T.who().players; T.pad(0, null); __step(4); const a = T.who(); T.pad(5); __step(2); T.tap(5, 9); __step(4); const b = T.who(); const p = T.at(); T.pad(5, [], [1, 0]); __step(20); T.pad(5); __step(4); return [n, a, b, T.moved(p, T.at())[1]]; });
+  check('Options on another pad while his is gone: it is his, and nobody new joins', other[1].owner === 'P2' && /P2:gamepad5/.test(other[2].players) && other[2].players.split(' ').length === other[0].split(' ').length && other[3], JSON.stringify(other));
+  // he falls, player 1 raises him, and he leaves in the middle of it; a panel of his open as he goes
+  await P.run(() => { T.calm(); const [x, y] = T.open(); T.put(0, x, y); T.put(1, x + 10, y); T.Y.kill(1); __step(60); }); await P.page.keyboard.down('KeyE'); const mid = await P.run(() => { __step(30); const a = T.ED.hero.act && T.ED.hero.act.name; T.tap(5, 9); const o = T.who(); for (let i = 0; i < 5; i++) T.tap(5, 13); T.tap(5, 0); __step(6); return [a, o.owner, T.ED.hero.act && T.ED.hero.act.name, T.who()]; }); await P.page.keyboard.up('KeyE');
+  check('he leaves as player 1 raises him: the raise ends, his panel with him', mid[0] === 'PTY_raise' && mid[1] === 'P2' && mid[2] !== 'PTY_raise' && mid[3].open === '' && !/gamepad5/.test(mid[3].players), JSON.stringify(mid));
+  // the town: a guest's shop and bag; then QUIT and the title, everyone's hero saved
+  const shop = await P.run(() => { T.X.goTown({ arrive: 'waystone' }); __step(200); const n = T.ED.L.npcs.find(q => q.S.service === 'smith'), q = T.ED.heroes[1], i = T.ED.heroes[1].input.pad; T.ED.heroes.forEach(h => { h.act = null; }); T.put(1, n.x + 4, n.y + 14); q.gold = 777; __step(4); const s = T.Y.says(q); T.tap(i, 10); __step(10); return [s, T.who()]; }); await P.shot('guest-shop');
+  check('a guest\'s shop by his own pad, his name on it', /^\[L3\] .*Craft/.test(shop[0]) && shop[1].open === 'smith' && shop[1].owner === 'P2', JSON.stringify(shop));
+  const q = await P.run(() => { const keys = T.ED.heroes.slice(1).map(h => h.saveKey); T.X.UI.closeAll(); __step(2); T.ED.heroes[1].gold = 4242; return keys; }); await P.key('Escape'); const n = await P.run(() => T.X.UI.hot.map(h => h.label).filter(Boolean).filter(l => l !== 'x').findIndex(l => /QUIT/.test(l))); for (let i = 0; i < n; i++) await P.key('ArrowDown'); await P.key('Enter'); await P.step(120);
+  const ttl = await P.run(k => [T.who(), JSON.parse(localStorage['my3d2dge:' + k]).gold, T.X.game.input.pad, T.X.game.input.map.skills.join()], q[0]); check('player 1 quits: the title, one player, the guests\' heroes saved, the door shut', ttl[0].mode === 'title' && ttl[0].players === 'P1:own' && ttl[0].heroes === 'wanderer' && ttl[0].door === null && ttl[1] === 4242 && ttl[2] === 'any', JSON.stringify([n, ttl]));
+  const opt = await P.run(() => { T.tap(1, 9); __step(6); return T.who(); }); check('Options on the title seats nobody', opt.players === 'P1:own' && opt.mode === 'title', JSON.stringify(opt)); clean(P, 'coming and going');
+  // a reload: the title, and the lobby knows them
+  await P.page.close(); P = await open('', { ctx }); await P.lobby(); const re = await P.run(() => { T.pad(0); __step(2); T.tap(0, 9); __step(6); const w = T.who(); T.pad(0, null); __step(4); return [w, [T.X.loadHeroOrNew('wanderer').level], T.who()]; });
+  check('reloaded, the lobby seats him again; his pad gone, so is he', /P2:gamepad0/.test(re[0].players) && re[1][0] === 20 && re[2].players === 'P1:own' && re[2].open === 'join', JSON.stringify(re));
+  // the rows Parts H-3 and I add to: a choice with a second option shows, player 1's keys turn it
+  const row = await P.run(() => { const C = T.Y.choices[0], n = () => T.X.UI.hot.map(h => h.label).filter(Boolean).slice(-4).join(' | '); __step(2); const a = n(); C.options.push(['versus', 'Versus']); __step(2); return [a, n()]; }); await P.key('ArrowUp', 'ArrowDown', 'Enter'); await P.shot('lobby-choice'); const turned = await P.run(() => { const v = T.Y.JOIN.chosen.mode, l = T.X.UI.hot.map(h => h.label).filter(Boolean).join(' | '); T.Y.choices[0].options.pop(); T.Y.JOIN.chosen.mode = 'coop'; __step(2); return [v, l]; });
+  check('a row of choices shows once it has two, and Enter turns it', !/MODE/.test(row[0]) && /MODE: CO-OP \| START \| BACK/.test(row[1]) && turned[0] === 'versus' && /MODE: VERSUS/.test(turned[1]), JSON.stringify([row, turned]));
+  await P.key('Escape'); const es = await P.who(); check('Esc leaves the lobby, the door shut', es.open === '' && es.door === null && es.mode === 'title', JSON.stringify(es)); clean(P, 'a reload'); await P.close();
+
+  // player 1 on a pad beside another: his pad lost, the other may close his pause
+  P = await open('depth-2'); await P.run(() => { T.X.game.go('title'); __step(60); T.pad(0); __step(2); }); await P.lobby(true); await P.run(() => { T.pad(1); __step(2); T.tap(1, 9, 0); T.tap(0, 0); __step(200); });
+  const mine = await P.run(() => { T.pad(0, null); __step(4); const a = T.who(), p = T.at(); T.pad(1, [], [1, 0]); __step(10); T.pad(1); const still = !T.moved(p, T.at())[1]; T.tap(1, 0); __step(4); const b = T.who(); T.pad(0); __step(4); const p2 = T.at(); T.pad(0, [], [1, 0]); __step(20); T.pad(0); return [a, b, T.moved(p2, T.at()), still]; });
+  check('player 1\'s pad lost opens his pause; P2\'s ✕ resumes; back, it is player 1\'s', mine[0].open === 'pause' && mine[0].owner === null && mine[1].open === '' && mine[2][0] && !mine[2][1] && mine[3], JSON.stringify(mine));
+  const opts = await P.run(() => { T.tap(0, 9); const a = T.who(); T.tap(0, 9); return [a, T.who().open]; }); check('player 1\'s Options is his pause, as ever', opts[0].open === 'pause' && opts[0].owner === null && opts[1] === '' && opts[0].players === 'P1:own P2:gamepad1', JSON.stringify(opts)); clean(P, 'two pads, one lost'); await P.close();
+
+  // a browser that keeps nothing: the heroes last for the visit
+  P = await open('', { before: () => { for (const k of ['getItem', 'setItem', 'removeItem']) Storage.prototype[k] = () => { throw new Error('refused'); }; } }); await P.lobby(); await P.run(() => { T.pad(0); __step(2); T.tap(0, 9, 0); }); await P.key('Enter');
+  const no = await P.run(() => { __step(120); T.ED.heroes[1].gold = 99; T.tap(0, 9); for (let i = 0; i < 4; i++) T.tap(0, 13); T.tap(0, 0); __step(6); const a = T.who(); T.tap(0, 9); __step(6); T.tap(0, 0); __step(60); return [a, T.who(), T.ED.heroes[1] && T.ED.heroes[1].gold]; });
+  check('storage refused: he leaves and comes back as he was', no[0].heroes === 'wanderer' && no[1].heroes === 'wanderer codex' && no[2] === 99, JSON.stringify(no));
+  const bot = await P.run(() => { T.Y.add({ character: 'wanderer' }); const a = T.who().heroes; T.pad(1); __step(2); T.tap(1, 9); __step(6); T.tap(1, 0); __step(6); return [a, T.who(), T.ED.heroes.filter(h => h.bot).length]; });
+  check('a companion gives his place to a player', bot[0] === 'wanderer codex wanderer' && bot[1].heroes === 'wanderer codex dan' && /P3:gamepad1/.test(bot[1].players) && bot[2] === 0, JSON.stringify(bot)); clean(P, 'no storage'); await P.close();
+}
+
+/* ---------- 7. touch ---------- */
+async function touch() {
+  console.log('touch: a phone, player 1 on the glass');
+  const P = await open('', { width: 390, height: 844, phone: true }), tap = async label => { const at = await P.run(label => { __step(2); const h = T.X.UI.hot.find(h => h.label === label), sc = T.X.game.screen, rc = sc.canvas.getBoundingClientRect(); return h && [rc.left + ((h.x + h.w / 2) * sc.S + sc.OX) / sc.dpr, rc.top + ((h.y + h.h / 2) * sc.S + sc.OY) / sc.dpr]; }, label); if (!at) return false; await P.page.touchscreen.tap(...at); await P.step(6); return true; };
+  await P.step(30); const on = await tap('PLAY TOGETHER'), l = await P.run(() => [T.who(), T.Y.lines()]); await P.shot('lobby-phone'); check('a tap opens the lobby, which asks for controllers', on && l[0].open === 'join' && l[1].join(' | ') === 'Press Options on a controller | Each other player needs a controller', JSON.stringify(l));
+  await P.key('Digit2', 'Digit2'); const k = await P.who(); check('2 on a keyboard seats nobody', k.players === 'P1:own', JSON.stringify(k));
+  const a0 = await P.run(() => T.X.CHAR.selected); await tap('HERO AFTER'); const a1 = await P.run(() => T.X.CHAR.selected); await tap('HERO BEFORE'); const a2 = await P.run(() => T.X.CHAR.selected); check('a finger on his card turns his hero', a0 === 'wanderer' && a1 === 'codex' && a2 === 'wanderer', [a0, a1, a2].join());
+  await P.run(() => { T.pad(0); __step(2); T.tap(0, 9, 0); __step(4); }); await P.shot('lobby-phone-2'); const s = await P.who(); await tap('START'); await P.step(120); const t = await P.who(); await P.shot('phone-town'); check('a pad seats P2, a tap on START plays', /P2:gamepad0/.test(s.players) && t.mode === 'town' && t.heroes === 'wanderer codex', JSON.stringify([s, t]));
+  clean(P, 'the phone'); await P.close();
+}
+
+/* ---------- 8. sessions ---------- */
+async function session() {
+  console.log('session: a 52in1 round');
+  const P = await open('', { query: '&hubtest=round' }), r = await P.run(() => { __step(120); T.pad(0); __step(2); T.tap(0, 9); __step(10); return [T.X.HUB.active, T.who(), T.Y.PTY.mode]; });
+  check('Options on a pad seats nobody in a round', r[0] && r[1].players === 'P1:own' && r[1].open === '' && r[2] === null && r[1].door === null, JSON.stringify(r)); clean(P, 'a round'); await P.close();
+  const Q = await open(''); await Q.lobby(); await Q.key('Digit2', 'Enter', 'Space'); await Q.step(120); const a = await Q.who(); await Q.run(() => { window.attract.play('molten-throne'); }); await Q.step(30); const c = [a, ...await Q.run(() => { T.pad(0); __step(2); T.tap(0, 9); __step(2); return [T.who(), !!T.Y.PTY.half]; })];
+  check('a clip sends everyone home first, and seats nobody', c[0].heroes === 'wanderer codex' && c[1].players === 'P1:own' && c[1].heroes.split(' ').length === 1 && c[1].door === null && !c[2], JSON.stringify(c)); clean(Q, 'a clip'); await Q.close();
+}
+
 
 /* ---------- 4. the rules, with real keys ---------- */
 async function rules() {
@@ -134,8 +380,14 @@ async function screen() {
 }
 
 if (!only || only === 'alone') await alone();
+if (!only || only === 'pads') await pads();
+if (!only || only === 'lobby') await lobby();
+if (!only || only === 'halves') await halves();
 if (!only || only === 'rules') await rules();
 if (!only || only === 'screen') await screen();
+if (!only || only === 'coming') await coming();
+if (!only || only === 'touch') await touch();
+if (!only || only === 'session') await session();
 await browser.close();
 console.log(failed ? `ed-party-test: ${failed} failed` : 'ed-party-test: ok');
 process.exit(failed ? 1 : 0);
