@@ -5,6 +5,12 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.156.1 (2026-12-16)
+
+- **Tools**: the play file carries Emberdeep's own script without its comments and indentation (`slim` in `tools/play.mjs`, by
+  terser, nothing renamed or reordered): 14.1 MB where it was 15.2, 1.3 KB under its limit, so the parts still to come fit.
+  Emberdeep's own page and the sources are as they were (D187).
+
 ## 0.156.0 (2026-12-16)
 
 - **Emberdeep**: several heroes in one world, under the hood (`docs/HANDOFF-52IN1.md`, Part H-1a; `src/emberdeep/19-heroes.js`;
