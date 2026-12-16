@@ -14,14 +14,17 @@
  * draws on Math.random or rnd: one player alone plays exactly as before. tools/ed-party-sim.mjs pins how many literal
  * uses of player 1's accessor and of player 1's input each file keeps (its CENSUS): a new one fails there until it is
  * filed on purpose, under a helper or a row of the table.
- * A seat after the first is a bot's for now (__ed.party, 99-start.js: the tests' parties); players join in Part H-2,
- * the party's own rules (its camera, plates, falls and raising, personal loot) come with H-1b. No words.
+ * A seat after the first is a bot's for now (__ed.party, 99-start.js: the tests' parties; Settings, Tools, Add a bot
+ * companion); players join in Part H-2. The party's own rules (falls and raising, the camera that holds everyone, the
+ * plates, the rings) are 86-party.js's; what a core file asks of them is here. No words.
  * Function declarations (a later file may call them at its load); the load-time code uses only 00-18.
  * ============================================================================= */
-/** the party's state. mode: null alone, 'coop' with a seat taken. actor: the hero a versus blow is credited to (Part H-3;
- *  always null until then). step: the world steps run (ambientHero's turn). stats.branches: every helper call that took
- *  its party branch (two heroes or more): 0 for as long as one player plays alone */
-const PTY = { mode: null, actor: null, vs: null, step: 0, stats: { branches: 0 } };
+/** the party's state. mode: null alone, 'coop' with a seat taken. view: 'same', one screen for all ('split': Part I).
+ *  frame, zoom: what the camera keeps in view and how far out and in it may go (86-party.js; the engine reads both as they
+ *  stand). apart: seconds a hero has been off the screen. plates: where the last frame drew them ({ h, x, y, hh, over }). actor: the hero a versus blow is credited to (Part H-3; always
+ *  null until then). step: the world steps run (ambientHero's turn). stats.branches: every helper call that took its party
+ *  branch (two heroes or more): 0 for as long as one player plays alone */
+const PTY = { mode: null, view: 'same', frame: [], zoom: [.75, 1.25], apart: 0, plates: [], actor: null, vs: null, step: 0, stats: { branches: 0 } };
 /** an input that presses nothing: what drives a seat with no player and no autopilot */
 const PTY_NONE = Object.freeze({ aimSource: null, aimAt: null, worldMove: Object.freeze([0, 0]), padAim: null, lastDevice: null, assist: false,
   move: () => [0, 0], buffered: () => false, consume() {}, consumeAll() {}, pressed: () => false, released: () => false, down: () => false, repeat: () => false, press() {}, clear() {}, rumble() {} });
@@ -90,6 +93,27 @@ function lootHeroes() {
   const H = ED.heroes; if (H.length < 2) return [H[0] || null];
   PTY.stats.branches++; return standing();
 }
+/** what a party makes of a number (a monster's life, the limit on attackers): 1, and per more for each hero past the
+ *  first. Alone, 1 */
+function partyK(per) { const n = ED.heroes.length; if (n < 2) return 1; PTY.stats.branches++; return 1 + per * (n - 1); }
+/** may h take drop d: one rolled for a hero of the party is his alone; nobody's (a drop laid down, a cocoon's), or one whose
+ *  hero has left, is anyone's. Alone, always */
+function dropFor(d, h) { return !d.owner || d.owner === h || !ED.heroes.includes(d.owner); }
+/** a slow motion that is one hero's (a perfect dodge, a finisher, an execution) slows nobody while several play; a boss's
+ *  fall and the last hero's still slow the world. Alone, never quiet */
+function PTY_quiet(id) { if (ED.heroes.length < 2 || (id !== 'perfect' && id !== 'finisher' && id !== 'execute')) return false; PTY.stats.branches++; return true; }
+/** is h the last to fall: no other hero stands. Alone, true */
+function PTY_lastDown(h) { for (const q of ED.heroes) if (q !== h && q.alive && !q.dead) return false; return true; }
+/** nobody stands: the hero who fell last (the death panel waits for him), else null. Alone, him once he has fallen */
+function PTY_down() {
+  const H = ED.heroes; if (H.length < 2) return H[0] && H[0].dead ? H[0] : null;
+  PTY.stats.branches++; let last = null;
+  for (const h of H) { if (h.alive && !h.dead) return null; if (!last || (h.deadAt || 0) > (last.deadAt || 0)) last = h; }
+  return last;
+}
+/** a seat's colour (the engine's players': blue, red, green, yellow) and its name on the screen ('P2': the engine's own) */
+function seatColor(h) { return E.PLAYER_COLORS[heroSeat(h) % 4]; }
+function seatName(h) { const K = heroKeys(h); return (K && K.name) || 'P' + (heroSeat(h) + 1); }
 /** set h's interact prompt: player 1's is UI's (the HUD's bar, the touch Use button: UI.prompt, promptVerb, promptFn),
  *  a seat's his own (h.prompt) */
 function heroPrompt(h, text, verb, fn) {
@@ -99,6 +123,9 @@ function heroPrompt(h, text, verb, fn) {
 /** every player's own input, for what each of them feels (a shake, a boss's fall, an alarm: a rumble). Alone, player
  *  1's (the engine's game.players is read only with a party seated) */
 function playerKeys() { return ED.heroes.length > 1 ? game.players : [game.input]; }
+/** a short notice about one hero alone (no ember, no potions, his bag is full, what he picked up): player 1's in the feed;
+ *  a seat's over his own head, where his player looks */
+function heroNote(h, text, color, dur) { if (heroSeat(h)) P.text(h.x, h.y, (h.z || 0) + (h.head || 26) + 12, text, color); else notify(text, color, dur); }
 /** the line of h's prompt now (empty: none) */
 function promptOf(h) { return heroSeat(h) ? (h.prompt && h.prompt.text) || null : UI.prompt; }
 /** what interact does for h now (null: nothing, or the source handles its own press) */
@@ -138,43 +165,58 @@ function PTY_can() { const md = ED.mode; return !HUB.active && !ED.staged && !ED
 /** the party is over (the title, the gallery, a scene): the seats leave, player 1 stays */
 function PTY_end() { while (ED.heroes.length > 1) PTY_unseat(ED.heroes[ED.heroes.length - 1]); }
 game.hook('enter', name => { if (ED.heroes.length > 1 && (name === 'title' || name === 'gallery' || name === 'scene' || HUB.active || ED.staged)) PTY_end(); });   // (before a scene borrows player 1's hero: 91-attract.js)
-/** a bot's seat (the tests: __ed.party.add({ character })): a new hero of that character, raised to player 1's level
- *  with a kit of his deepest depth's items, the autopilot driving him; built the same every time (PTY_seeded) */
+/** a bot's seat (the tests: __ed.party.add({ character }); Settings, Tools, Add a bot companion): a new hero of that
+ *  character, raised to player 1's level with a kit of his deepest depth's items, the autopilot driving him; built the same
+ *  every time (PTY_seeded) */
 function PTY_botSeat(o = {}) {
   const lead = ED.hero; if (!lead || !PTY_can() || ED.heroes.length >= 4) return null;
   const seat = ED.heroes.length, ch = characterId(o.character || 'wanderer');
   const h = PTY_seeded('seat:' + seat, () => PTY_kit(newHero(ch), { level: o.level || lead.level, ilvl: o.ilvl || lead.maxDepth || 1, rarity: [1, 2], R: RNG('seat:' + ch) }));
-  botOn(h, true); return PTY_seat(h);
+  botOn(h, true); return PTY_seat(h, { drop: o.drop });
 }
-/** seat h as the next hero of the world (it takes the next seat number), standing beside player 1; every seat, a bot's
- *  or a player's, only where a party may sit (PTY_can) */
-function PTY_seat(h) {
+/** seat h as the next hero of the world (it takes the next seat number), beside the first hero who stands; every seat, a
+ *  bot's or a player's, only where a party may sit (PTY_can). o.drop: he drops in from above (a companion, a friend who
+ *  joins mid-play); else he just stands there */
+function PTY_seat(h, o = {}) {
   if (!ED.hero || !h || ED.heroes.includes(h) || !PTY_can()) return null;
-  for (let k = 1; k < ED.heroes.length; k++) if (ED.heroes[k].act) endAction(ED.heroes[k]);   // (the ring moves the seats already here: what each was doing ends as it should, the keg in his hands set down)
+  const at = standing()[0] || ED.hero;
   ED.heroes.push(h); PTY.mode = 'coop'; h.prompt = null;
-  PTY_place(ED.hero); BUS.emit('partyJoin', { h });
+  PTY_stand(h, at, ED.heroes.length - 1); if (o.drop) dropIn(h, 120);
+  PTY_camera(true); BUS.emit('partyJoin', { h });
   return h;
 }
-/** a seat leaves: what he was doing ends (a keg in his hands is set down, a victim let go), the seats after it move up
- *  one; with player 1 alone again the party is over */
+/** a seat leaves: what he was doing ends (a keg in his hands is set down, a victim let go, a friend he was raising lies
+ *  back) and his open panel closes; the seats after it move up one; with player 1 alone again the party is over */
 function PTY_unseat(h) {
   const i = ED.heroes.indexOf(h); if (i < 1) return false;
+  if (UI.who === h) UI.closeAll();
   if (h.act) endAction(h);
   ED.heroes.splice(i, 1); for (const m of ED.foes) if (m.tgt === h) m.tgt = null;
   if (ED.heroes.length < 2) PTY.mode = null;
-  BUS.emit('partyLeave', { h }); return true;
+  PTY_camera(true); BUS.emit('partyLeave', { h }); return true;
 }
-/** the seats stand round player 1's hero where he stands (each enter calls it after placing him): seat k on the first
- *  open floor of a ring of 24 round him (angles k * 2pi / n, then outward), the same every time; alone, nothing.
- *  (H-1a's plain placement, for the tests' parties; H-1b gives each his drop-in) */
-function PTY_place(lead) {
-  const H = ED.heroes, L0 = ED.L; if (H.length < 2 || !lead || !L0 || !L0.map) return;
+/** each place that stands player 1 somewhere (an enter, the portal's return) stands the seats round him there; from: how
+ *  high each drops in from, where he does (the same drop as his, one after another). Alone, nothing */
+function PTY_place(lead, from = 0) {
+  const H = ED.heroes; if (H.length < 2 || !lead || !ED.L || !ED.L.map) return;
   PTY.stats.branches++;
-  for (let k = 1; k < H.length; k++) {
-    const h = H[k], a = k * TAU / H.length; let x = lead.x, y = lead.y;
-    for (let d = 24; d <= 24 + 12 * 8; d += 12) { const px2 = lead.x + Math.cos(a) * d, py2 = lead.y + Math.sin(a) * d; if (PTY_open(L0, px2, py2)) { x = px2; y = py2; break; } }
-    h.x = x; h.y = y; h.z = 0; h.vx = h.vy = h.vz = 0; h.act = null; h.facing = h.aim = lead.facing;
+  for (let k = 1; k < H.length; k++) PTY_stand(H[k], lead, k);
+  if (from) for (let k = 1; k < H.length; k++) dropIn(H[k], from + 14 * k);
+  PTY_look();
+}
+/** seat k's hero on the first open floor round `at`, facing as he does: 24 away at the seat's angle (k * 2pi / n), then
+ *  the angles beside it, then nearer and farther, the same every time. Never through a wall from him, on a solid thing,
+ *  on a hero already stood there, nor on a portal or the waystone down; with nowhere open, where he stands himself */
+function PTY_stand(h, at, k) {
+  const L0 = ED.L, n = ED.heroes.length, off = [L0.portal, L0.portalSpot, L0.exit].filter(Boolean); let x = at.x, y = at.y;
+  find: for (const d of [24, 18, 32, 40, 12]) for (const da of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) {
+    const a = k * TAU / n + da, qx = at.x + Math.cos(a) * d, qy = at.y + Math.sin(a) * d;
+    if (!PTY_open(L0, qx, qy) || (L0.map.los && !L0.map.los(at.x, at.y, qx, qy)) || MOV_solidAt(L0, qx, qy, h.r || 5)) continue;
+    if (off.some(q => Math.hypot(q.x - qx, q.y - qy) < 16) || ED.heroes.some((q, j) => j < k && q !== h && Math.hypot(q.x - qx, q.y - qy) < 10)) continue;
+    x = qx; y = qy; break find;
   }
+  h.act = null;   // (dropped, as each enter drops player 1's: its end() was the last place's; a hero moved inside a level has it ended first)
+  h.x = h.PTY_x = x; h.y = h.PTY_y = y; h.z = 0; h.vx = h.vy = h.vz = 0; h.dodgeT = 0; h.facing = h.aim = at.facing;
 }
 /** open floor at (x, y): inside the map, no wall, no pit, lava or deep water */
 function PTY_open(L0, x, y) {

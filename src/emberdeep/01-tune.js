@@ -125,6 +125,12 @@ knob('world', 'Light & camera', 2, 'camSmooth', 'Camera smoothing', .18, 0, 1, .
 knob('world', 'Light & camera', 2, 'reveal', 'Map reveal radius', 1, .3, 5, .05, 'x', 'How much of the map around you is uncovered as you explore (9 tiles).', '60-ui-core.js (reveal)');
 knob('world', 'Light & camera', 2, 'camLead', 'Camera look-ahead', 1, 0, 4, .05, 'x', 'How far the camera leans toward where you aim.', '90-scenes.js (worldStep)');
 
+knob('world', 'Together', 2, 'coopLife', 'Monster life per friend', .75, 0, 3, .05, 'x', 'How much more life monsters and bosses have for each hero past the first in the world when they appear (0.75 = +75% with two heroes, +150% with three). Alone it changes nothing.', '30-monsters-core.js (spawnMonster)');
+knob('world', 'Together', 2, 'coopTokens', 'Attackers per friend', .5, 0, 3, .05, 'x', 'How much the limit on monsters attacking at the same moment grows for each hero past the first (0.5 = half as many again with two heroes).', '30-monsters-core.js (AI.maxAttackers)');
+knob('world', 'Together', 2, 'coopXp', 'Shared experience', 1, 0, 3, .05, 'x', 'The share of a kill’s experience that each hero of a party gets, whoever made it (1 = all of it, for everyone).', '30-monsters-core.js (foeDie)');
+knob('world', 'Together', 2, 'coopRaise', 'Raising a friend', 1.5, .2, 10, .1, 's', 'Seconds you hold the use key beside a fallen friend to raise him. Letting go, or a hit on you, starts it over.', '86-party.js (PTY_raiseStart)');
+knob('world', 'Together', 2, 'coopRaiseLife', 'Life when raised', .5, .05, 1, .05, 'x', 'Share of his maximum life a fallen friend gets up with.', '86-party.js (PTY_raise)');
+
 /* ---------- the values: shipped defaults, plus what this browser saved ---------- */
 const TUNE = Object.assign({}, TUNE_DEFAULT);
 { const saved = E.store.get('ed:tune', {}); if (saved && typeof saved === 'object') for (const k in saved) if (k in TUNE_DEFAULT && Number.isFinite(saved[k])) TUNE[k] = saved[k]; }

@@ -45,8 +45,8 @@ def('archetypes', 'warden', { name: TX('monster.warden.name'), tags: ['undead', 
     const W = m.ai.wd; if (m.noLoot || (W && W.rung)) return;
     const d = m.level || ED.depth || 1;
     for (const h of lootHeroes()) {   // (a roll for each hero)
-      dropLoot('item', m.x, m.y, { item: makeItem({ ilvl: d + 1, rarity: Math.max(1, rollRarity(d, rnd, ((h && h.stats.magicFind) || 0) + TUNE.rarityBoost, .25)) }) });
-      for (let i = 0; i < 2; i++) dropLoot('gold', m.x, m.y, { n: Math.max(1, Math.round((5 + rnd() * 8) * TUNE.goldDrop * SCALE.gold(d))) });
+      dropLoot('item', m.x, m.y, { item: makeItem({ ilvl: d + 1, rarity: Math.max(1, rollRarity(d, rnd, ((h && h.stats.magicFind) || 0) + TUNE.rarityBoost, .25)) }) }, h);
+      for (let i = 0; i < 2; i++) dropLoot('gold', m.x, m.y, { n: Math.max(1, Math.round((5 + rnd() * 8) * TUNE.goldDrop * SCALE.gold(d))) }, h);
     }
     notify(CAPS(TX('warden.tithe')), '#ffd36a', 2);
   } });

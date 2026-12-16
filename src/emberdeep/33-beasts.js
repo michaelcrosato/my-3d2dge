@@ -310,10 +310,11 @@ BUS.on('step', () => {
   for (const m of ED.foes) {
     if (!m.bstPounce || !m.alive) continue;
     if (m.z <= 0 && !m.air) { m.bstPounce = false; continue; }
-    for (const h of ED.heroes) if (!m.bstHit && h.alive && m.z < 16 && Math.hypot(h.x - m.x, h.y - m.y) < m.r + h.r + 3) {   // (the first hero it lands on)
-      m.bstHit = true; const ang = Math.atan2(h.y - m.y, h.x - m.x);
-      if (dealDamage(h, { src: m, amount: m.dmg * (m.arch.pounceDmg || 1.4), el: m.el, kb: 120, ang })) { onFoeHit(m, h); P.impact(lerp(m.x, h.x, .5), lerp(m.y, h.y, .5), 10, 7, '#ffb08a'); sfx('bst_bite', { vol: .7 }); m.vx *= -.35; m.vy *= -.35; }
-    }
+    if (m.bstHit || m.z >= 16) continue;
+    let bit = false; if (AI.strike(h => Math.hypot(h.x - m.x, h.y - m.y) < m.r + h.r + 3, h => {   // (every hero it lands on)
+      if (dealDamage(h, { src: m, amount: m.dmg * (m.arch.pounceDmg || 1.4), el: m.el, kb: 120, ang: angTo(m, h) })) { bit = true; onFoeHit(m, h); P.impact(lerp(m.x, h.x, .5), lerp(m.y, h.y, .5), 10, 7, '#ffb08a'); sfx('bst_bite', { vol: .7 }); }
+    })) m.bstHit = true;
+    if (bit) { m.vx *= -.35; m.vy *= -.35; }
   }
 });
 
@@ -346,7 +347,7 @@ function BST_crawlerAI(m, dt) {
   } else if (a.state === 'pounce') { a.state = 'recover'; a.t = .5; m.tok = false; m.cool = 1.3 + Math.random() * 1.2; AI.move(m, [0, 0], dt); }
   else if (a.state === 'bite') {   // fangs spread, then a lunging snap
     AI.face(m, toH, dt, 12); AI.move(m, [0, 0], dt); p.fang = a.t > .12 ? 1 : .1; p.lunge = a.t <= .14 && a.t > -.05 ? 1 : 0;
-    if (a.t <= .14 && !a.bit) { a.bit = true; sfx('bst_bite', { vol: .5 }); if (d < m.r + h.r + 9 && Math.abs(E.angDiff(m.facing, toH)) < 1) { if (dealDamage(h, { src: m, amount: m.dmg, el: m.el, kb: 70, ang: toH })) { onFoeHit(m, h); P.impact(lerp(m.x, h.x, .6), lerp(m.y, h.y, .6), 8, 5, '#ffb08a'); } } }
+    if (a.t <= .14 && !a.bit) { a.bit = true; sfx('bst_bite', { vol: .5 }); AI.strike(q => Math.hypot(q.x - m.x, q.y - m.y) < m.r + q.r + 9 && Math.abs(E.angDiff(m.facing, angTo(m, q))) < 1, q => { if (dealDamage(q, { src: m, amount: m.dmg, el: m.el, kb: 70, ang: angTo(m, q) })) { onFoeHit(m, q); P.impact(lerp(m.x, q.x, .6), lerp(m.y, q.y, .6), 8, 5, '#ffb08a'); } }); }
     if (a.t <= -.12) { a.state = 'recover'; a.t = .35; m.tok = false; m.cool = .9 + Math.random(); }
   } else {   // recover: back off a step, then flank again
     AI.move(m, [-dx / d, -dy / d], dt, .55); AI.face(m, toH, dt, 8);
@@ -551,7 +552,7 @@ function BST_spinnerAI(m, dt) {
   if (a.state === 'bite') {   // cornered: a quick snap, then away
     p.fang = 1; p.lunge = 1; AI.face(m, toH, dt, 12);
     if (!a.bit) { a.bit = true; a.bt = .25; }
-    if ((a.bt -= dt) <= 0) { a.state = null; a.bit = false; m.tok = false; m.cool = 1.4; if (d < m.r + h.r + 9 && dealDamage(h, { src: m, amount: m.dmg * .8, el: m.el, kb: 60, ang: toH })) { onFoeHit(m, h); sfx('bst_bite', { vol: .5 }); } }
+    if ((a.bt -= dt) <= 0) { a.state = null; a.bit = false; m.tok = false; m.cool = 1.4; AI.strike(q => Math.hypot(q.x - m.x, q.y - m.y) < m.r + q.r + 9, q => { if (dealDamage(q, { src: m, amount: m.dmg * .8, el: m.el, kb: 60, ang: angTo(m, q) })) { onFoeHit(m, q); sfx('bst_bite', { vol: .5 }); } }); }
     AI.move(m, [0, 0], dt); return;
   }
   // keep the range, circle, move in dashes
@@ -581,7 +582,7 @@ function BST_broodAI(m, dt) {
   a.burst = (a.burst || 0) - dt; if (a.burst <= 0) { a.go = !a.go; a.burst = a.go ? BST_rnd(.25, .5) : BST_rnd(.04, .15); a.wob = (Math.random() - .5) * 1.4; }
   const ang = toH + (d > 20 ? a.wob : 0); AI.move(m, a.go || d < 20 ? (d > m.r + h.r + 2 ? [Math.cos(ang), Math.sin(ang)] : [0, 0]) : [0, 0], dt, 1.1);
   AI.face(m, ang, dt, 14); p.fang = d < 24 ? .5 + .5 * Math.sin(game.time * 20 + m.ph) : 0;
-  if (d < m.r + h.r + 5 && m.cool <= 0) { m.cool = 1 + Math.random() * .6; p.lunge = 1; if (dealDamage(h, { src: m, amount: m.dmg, el: m.el, kb: 20, ang: toH })) { onFoeHit(m, h); sfx('bst_bite', { vol: .25, pitch: 1.6 }); } }
+  if (d < m.r + h.r + 5 && m.cool <= 0) { m.cool = 1 + Math.random() * .6; p.lunge = 1; AI.strike(q => Math.hypot(q.x - m.x, q.y - m.y) < m.r + q.r + 5, q => { if (dealDamage(q, { src: m, amount: m.dmg, el: m.el, kb: 20, ang: angTo(m, q) })) { onFoeHit(m, q); sfx('bst_bite', { vol: .25, pitch: 1.6 }); } }); }
 }
 def('archetypes', 'broodling', { name: TX('monster.broodling.name'), tags: ['beast', 'spider', 'swarm'], minDepth: 1, weight: 0, noPack: true,
   hp: 5, dmg: 3, speed: 66, r: 2.6, xp: 2, head: 8, mass: .35, el: 'venom', corpseT: 1.4,
@@ -832,13 +833,13 @@ function BST_burrowAI(m, dt) {
     case 'burst': {   // straight up out of the ground, jaws wide: everything in the circle is bitten and thrown
       a.u = Math.min(1, a.u + dt / .3); m.hz = lerp(-D, Hup, E.ease.outCubic(a.u)); m.bstJaw = 1; m.bstSway = sway(0, a.u); AI.move(m, [0, 0], dt); AI.face(m, toH, dt, 6);
       if (!a.hit && m.hz > 0) { a.hit = true; shake(3); P.bits(m.x, m.y, 2, 14, ['#6a5a4a', '#8a7a64', '#4a3a2a']); P.dust(m.x, m.y, 0, 10, { speed: 60, color: '#8a7a64' });
-        if (h.alive && Math.hypot(h.x - a.bx, h.y - a.by) < 14 * (m.scale || 1) + h.r) { if (dealDamage(h, { src: m, amount: m.dmg * 1.5, el: m.el, kb: 150, ang: toH })) { onFoeHit(m, h); P.impact(h.x, h.y, 14, 8, '#ffb08a'); sfx('bst_bite'); } } }
+        AI.strike(q => Math.hypot(q.x - a.bx, q.y - a.by) < 14 * (m.scale || 1) + q.r, q => { if (dealDamage(q, { src: m, amount: m.dmg * 1.5, el: m.el, kb: 150, ang: angTo(m, q) })) { onFoeHit(m, q); P.impact(q.x, q.y, 14, 8, '#ffb08a'); sfx('bst_bite'); } }); }
       if (a.u >= 1) { a.state = 'up'; a.t = 1.4 + Math.random() * .5; m.tok = false; m.cool = 1.8 + Math.random(); a.snap = 0; }
       break; }
     case 'up': {   // out of the ground: sways, hisses, snaps at a hero in reach (the moment to hit it)
       AI.move(m, [0, 0], dt); AI.face(m, toH, dt, 4); m.hz = approach(m.hz, Hup, dt * 40); m.bstSway = sway(.7); m.bstJaw = .3 + .2 * Math.sin(T0 * 4);
       if (a.snap > 0) { a.snap -= dt; const u = 1 - a.snap / .45; m.bstJaw = u < .6 ? 1 : .2; const lg = Math.sin(Math.min(1, u) * Math.PI) * (u < .35 ? -.5 : 1), c0 = sway(0); m.bstSway = [c0[0] + Math.cos(toH) * R0 * 2.8 * lg, c0[1] + Math.sin(toH) * R0 * 2.8 * lg, c0[2] - R0 * 1.4 * Math.max(0, lg)];
-        if (u > .55 && !a.snapped) { a.snapped = true; sfx('bst_bite', { vol: .5 }); if (d < 26 && dealDamage(h, { src: m, amount: m.dmg, el: m.el, kb: 90, ang: toH })) onFoeHit(m, h); } }
+        if (u > .55 && !a.snapped) { a.snapped = true; sfx('bst_bite', { vol: .5 }); AI.strike(q => Math.hypot(q.x - m.x, q.y - m.y) < 26 && (q === h || Math.abs(E.angDiff(toH, angTo(m, q))) < .8), q => { if (dealDamage(q, { src: m, amount: m.dmg, el: m.el, kb: 90, ang: angTo(m, q) })) onFoeHit(m, q); }); } }
       else if (d < 24 && m.cool < 1 && Math.random() < dt * 3) { a.snap = .45; a.snapped = false; FX.telegraph({ shape: 'arc', x: m.x, y: m.y, r: 26, ang: toH, half: .5, dur: .25, owner: m }); }
       if (a.t <= 0 && !(a.snap > 0)) { a.state = 'dive'; a.dir = toH + (Math.random() < .5 ? 1 : -1) * (1 + Math.random()); sfx('bst_hiss', { vol: .3, pitch: .8 }); }
       break; }
@@ -1123,13 +1124,13 @@ def('patterns', 'webspray', { name: TX('pattern.webspray.name'), role: 'zone', r
 def('patterns', 'scuttle', { name: TX('pattern.scuttle.name'), role: 'close', range: [28, 280], start(b) {   // (from close in too: bosses stalk to 40, so a far-only charge was almost never picked)
   const h = AI.target(b), ang = angTo(b, h), len = BST_ray(b.x, b.y, ang, Math.min(250, Math.hypot(h.x - b.x, h.y - b.y) + 80)), sp = 320;
   FX.telegraph({ shape: 'line', x: b.x, y: b.y, ang, len, w: 12 + 10 * Math.sqrt(b.scale || 1), dur: .75, owner: b }); sfx('bst_hiss', { vol: .5 });
-  return { t: 0, rig: {}, update(dt) {
+  return { t: 0, hit: new Set(), rig: {}, update(dt) {
     this.t += dt; b.facing = ang; const T0 = len / sp;
     if (this.t < .75) { this.rig = { pose: 'crouch', expr: 'angry', bst: { crouch: .8, fang: .7 } }; b.vx = b.vy = 0; if (b.body) b.body.kick((Math.random() - .5) * 1.5); if (Math.random() < dt * 20) P.dust(b.x, b.y, 0, 1); return true; }
     if (this.t < .75 + T0 && !this.crash) {
       const a = ang + Math.sin((this.t - .75) * 16) * .3; b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; this.rig = { dash: true, expr: 'shout', bst: { fang: 1 } };
       if (Math.random() < dt * 30) P.dust(b.x, b.y, 0, 1, { speed: 40 }); if (Math.random() < dt * 12) sfx('bst_skitter', { vol: .6, pitch: .6 });
-      if (!this.hit && Math.hypot(h.x - b.x, h.y - b.y) < b.r + h.r + 6) { this.hit = true; if (dealDamage(h, { src: b, amount: b.dmg * 1.4, el: b.el, kb: 260, ang, knockdown: true })) { shake(5); sfx('bst_bite'); P.impact(h.x, h.y, 14, 10); } }
+      AI.strike(q => Math.hypot(q.x - b.x, q.y - b.y) < b.r + q.r + 6, q => { if (dealDamage(q, { src: b, amount: b.dmg * 1.4, el: b.el, kb: 260, ang, knockdown: true })) { shake(5); sfx('bst_bite'); P.impact(q.x, q.y, 14, 10); } }, this.hit);   // (each hero in her lane once)
       if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 6), b.y + Math.sin(ang) * (b.r + 6))) { this.crash = this.t; b.vx = b.vy = 0; shake(7); sfx('boom'); P.dust(b.x + Math.cos(ang) * b.r, b.y + Math.sin(ang) * b.r, 10, 14, { speed: 70 }); P.text(b.x, b.y, 40, CAPS(TX('beast.dazed')), '#fff2c4'); }
       return true;
     }
@@ -1224,7 +1225,7 @@ def('patterns', 'wyrmdive', { name: TX('pattern.wyrmdive.name'), unique: true, r
   const h = AI.target(b), R0 = BST_R0(b), D = R0 * 1.9, A0 = R0 * 4.2, lam = 118, sp = 255;
   const line = (fx, fy) => { const a0 = Math.random() * TAU; for (let k = 0; k < 12; k++) { const a = a0 + k * .53, x = h.x + Math.cos(a) * 95, y = h.y + Math.sin(a) * 95; if (ED.L.map.walkable(Math.floor(x / BST_T), Math.floor(y / BST_T)) && ED.L.map.los(x, y, h.x, h.y)) return [x, y]; } return [fx, fy]; };
   const S0 = line(b.x, b.y);
-  return { t: 0, hz: b.hz, jaw: 0, stage: 'go', S: S0, runs: b.phase >= 2 ? 2 : 1, update(dt) {
+  return { t: 0, hit: new Set(), hz: b.hz, jaw: 0, stage: 'go', S: S0, runs: b.phase >= 2 ? 2 : 1, update(dt) {
     this.t += dt; const [sx, sy] = this.S;
     if (this.stage === 'go') {   // underground, fast, to the start of the lane
       this.hz = approach(this.hz, -D, dt * 90); const dx = sx - b.x, dy = sy - b.y, d = Math.hypot(dx, dy);
@@ -1234,13 +1235,15 @@ def('patterns', 'wyrmdive', { name: TX('pattern.wyrmdive.name'), unique: true, r
       FX.telegraph({ shape: 'line', x: sx, y: sy, ang: this.ang, len: this.len, w: 30, dur: this.runs > 1 && this.done ? .6 : .95, owner: b }); sfx('bst_rumble', { vol: .6, pitch: 1.3 });
       this.stage = 'tele'; this.tt = 0; this.dur = this.runs > 1 && this.done ? .6 : .95; return true;
     }
-    if (this.stage === 'tele') { this.tt += dt; b.vx = b.vy = 0; if (Math.random() < dt * 25) P.dust(sx + (Math.random() - .5) * 16, sy + (Math.random() - .5) * 16, 0, 1, { speed: 25, color: '#8a7a64' }); if (this.tt >= this.dur) { this.stage = 'run'; this.s = 0; this.hit = false; sfx('bst_burst', { vol: .7 }); } return true; }
+    if (this.stage === 'tele') { this.tt += dt; b.vx = b.vy = 0; if (Math.random() < dt * 25) P.dust(sx + (Math.random() - .5) * 16, sy + (Math.random() - .5) * 16, 0, 1, { speed: 25, color: '#8a7a64' }); if (this.tt >= this.dur) { this.stage = 'run'; this.s = 0; this.hit.clear(); sfx('bst_burst', { vol: .7 }); } return true; }
     if (this.stage === 'run') {   // the breaching run: the head porpoises in and out of the floor along the lane
       this.s += sp * dt; const s = this.s, wasUp = this.hz > 0;
       b.vx = Math.cos(this.ang) * sp; b.vy = Math.sin(this.ang) * sp; b.facing = this.ang;
       this.hz = -D + (A0 + D) * (1 - Math.cos(s / lam * TAU)) / 2; this.jaw = this.hz > 0 ? 1 : .2;
       if ((this.hz > 0) !== wasUp) { shake(3); FX.nova({ team: 'foe', src: b, x: b.x, y: b.y, r0: 4, r1: R0 * 2, dur: .2, el: 'phys', hit: { amount: b.dmg * .8, kb: 160 } }); P.bits(b.x, b.y, 2, 12, ['#6a5a4a', '#8a7a64', '#4a3a2a']); }
-      if (!this.hit && h.alive) { const rig = b.body && b.body.rig; if (rig && rig.seg) for (const q of rig.seg) if (!q.gone && q.z > -q.r * .5 && q.z < q.r + 20 && Math.hypot(q.x - h.x, q.y - h.y) < q.r + h.r + 2) { this.hit = true; const side = Math.sign(-(h.x - b.x) * Math.sin(this.ang) + (h.y - b.y) * Math.cos(this.ang)) || 1; if (dealDamage(h, { src: b, amount: b.dmg * 1.5, el: b.el, kb: 230, ang: this.ang + side * 1.2, knockdown: true })) { shake(5); P.impact(h.x, h.y, 14, 10); } break; } }
+      const rig = b.body && b.body.rig; if (rig && rig.seg) AI.strike(u => rig.seg.some(q => !q.gone && q.z > -q.r * .5 && q.z < q.r + 20 && Math.hypot(q.x - u.x, q.y - u.y) < q.r + u.r + 2), u => {   // (each hero its body runs through, once a run)
+        const side = Math.sign(-(u.x - b.x) * Math.sin(this.ang) + (u.y - b.y) * Math.cos(this.ang)) || 1; if (dealDamage(u, { src: b, amount: b.dmg * 1.5, el: b.el, kb: 230, ang: this.ang + side * 1.2, knockdown: true })) { shake(5); P.impact(u.x, u.y, 14, 10); }
+      }, this.hit);
       if (s >= this.len) { b.vx = b.vy = 0; this.runs--; this.done = true; if (this.runs > 0) { this.S = [b.x, b.y]; this.stage = 'go'; this.t = 1.3; } else { this.stage = 'end'; this.te = 0; } }
       return true;
     }
@@ -1277,7 +1280,7 @@ def('patterns', 'wyrmburst', { name: TX('pattern.wyrmburst.name'), unique: true,
 // tail sweep: it surfaces beside the hero, rears, and swings its whole body round like a scythe (standing by the head is safest)
 def('patterns', 'tailsweep', { name: TX('pattern.tailsweep.name'), unique: true, range: [0, 170], start(b) {
   const h = AI.target(b), R0 = BST_R0(b), rig = BST_isWorm(b) ? b.body.rig : null, dir0 = Math.random() < .5 ? 1 : -1;   // (a body with no coils only rears and lingers)
-  return { t: 0, hz: b.hz, jaw: .3, stage: 'rise', update(dt) {
+  return { t: 0, hit: new Set(), hz: b.hz, jaw: .3, stage: 'rise', update(dt) {
     this.t += dt; const t = this.t;
     if (this.stage === 'rise') {   // out of the ground, slithering round the hero along the surface
       const dx = b.x - h.x, dy = b.y - h.y, d = Math.hypot(dx, dy) || 1, tang = [-dy / d * dir0, dx / d * dir0], rad = (48 - d) * 3;
@@ -1294,7 +1297,7 @@ def('patterns', 'tailsweep', { name: TX('pattern.tailsweep.name'), unique: true,
         this.tel = FX.telegraph({ shape: 'arc', x: b.x, y: b.y, r: rig.len * .85, ang: bodyA + this.total / 2, half: Math.abs(this.total) / 2 + .25, dur: .75, owner: b }); sfx('bst_roar', { vol: .6, pitch: 1.2 });
       }
       if (!rig && this.tt > .6) { this.stage = 'hold'; this.tt = .6; return true; }
-      if (this.tel && this.tt > 1.05) { this.stage = 'sweep'; this.tt = 0; this.done = 0; this.hit = false; sfx('whoosh', { vol: .9, pitch: .5 }); }
+      if (this.tel && this.tt > 1.05) { this.stage = 'sweep'; this.tt = 0; this.done = 0; this.hit.clear(); sfx('whoosh', { vol: .9, pitch: .5 }); }
       else if (this.tel && rig) { const k = -this.dir * .05 * dt / .75; rig.rotatePath(b.x, b.y, k); }   // anticipation: it coils back a little
       return true;
     }
@@ -1302,7 +1305,9 @@ def('patterns', 'tailsweep', { name: TX('pattern.tailsweep.name'), unique: true,
       this.tt += dt; const u = Math.min(1, this.tt / .55), e = E.ease.inOut(u), da = (e - this.done) * this.total; this.done = e;
       if (rig) { rig.rotatePath(b.x, b.y, da); this.writhe = 0; }
       if (Math.random() < dt * 40 && rig) { const q = rig.seg[Math.floor(Math.random() * rig.o.n)]; P.dust(q.x, q.y, 0, 1, { speed: 60, color: '#8a7a64' }); }
-      if (!this.hit && h.alive && rig) for (let k = 2; k < rig.o.n; k++) { const q = rig.seg[k]; if (q.z < q.r * 3 && Math.hypot(q.x - h.x, q.y - h.y) < q.r + h.r + 2) { this.hit = true; if (dealDamage(h, { src: b, amount: b.dmg * 1.7, el: 'phys', kb: 290, ang: angTo(b, h) + this.dir * 1.3, knockdown: true })) { shake(7); game.freeze(.06); P.impact(h.x, h.y, 14, 12); sfx('kick'); } break; } }
+      if (rig) AI.strike(u => { for (let k = 2; k < rig.o.n; k++) { const q = rig.seg[k]; if (q.z < q.r * 3 && Math.hypot(q.x - u.x, q.y - u.y) < q.r + u.r + 2) return true; } return false; }, u => {   // (each hero it sweeps through, once)
+        if (dealDamage(u, { src: b, amount: b.dmg * 1.7, el: 'phys', kb: 290, ang: angTo(b, u) + this.dir * 1.3, knockdown: true })) { shake(7); game.freeze(.06); P.impact(u.x, u.y, 14, 12); sfx('kick'); }
+      }, this.hit);
       if (u >= 1) { this.stage = 'hold'; this.tt = 0; }
       return true;
     }

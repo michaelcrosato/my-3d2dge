@@ -644,7 +644,7 @@ function MOV_swim(h) {
       this.t += dt;
       if (h.slotQ || h.dodgeQ > 0) {
         h.slotQ = null; h.dodgeQ = 0;
-        if (!h.bot && game.time - MOV_noT >= 1) { MOV_noT = game.time; MOV.refused++; notify(CAPS(TX('move.swim.refused')), '#8fe3ff', 1.4); }
+        if (!h.bot && game.time - MOV_noT >= 1) { MOV_noT = game.time; MOV.refused++; heroNote(h, CAPS(TX('move.swim.refused')), '#8fe3ff', 1.4); }
       }
       if (MOV.off || !MOV_deep(ED.L, h.x, h.y)) return false;
       h.speedK = (h.speedK === undefined ? 1 : h.speedK) * TUNE.swimSpeed; h.traction = Math.min(h.traction === undefined ? 1 : h.traction, .35);   // (updateHero clears both every step)

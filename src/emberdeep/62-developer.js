@@ -92,6 +92,13 @@ function devSpawn(boss = false) {
 		"Spawned " + (boss ? "boss" : count + " enemies") + ". Back to resume.",
 	);
 }
+/** a bot's seat in the world (19-heroes.js): a character nobody plays yet, else the first; he drops in beside you */
+function devCompanion() {
+	if (!devInWorld() || !PTY_can()) return formStatus("No companions here: a round and a scene are played alone.");
+	const ids = Object.keys(REG.characters), taken = ED.heroes.map((h) => h.character);
+	const h = PTY_botSeat({ character: ids.find((id) => !taken.includes(id)) || ids[0], drop: true });
+	formStatus(h ? seatName(h) + ", " + characterOf(h).name + ", joins you. Back to resume." : "The party is full: four heroes at most.");
+}
 /* =============================================================================
  * THE TUNING PAGES: the game's rule numbers (01-tune.js), section by section, in Settings (64-menu.js)
  * Simple shows the few settings that change the game the most; Advanced shows every one. Each setting says what it
@@ -732,6 +739,16 @@ function devToolsPage(el) {
 			ED.L.seen.fill(1);
 			ED.L.seenV = (ED.L.seenV || 0) + 1;
 			formStatus("Map revealed.");
+		}),
+	);
+	formElement("h4", "Party", el);
+	formElement("p", "Heroes the autopilot plays beside you, at your level, with gear for your deepest depth: the game as two to four play it on one screen. They leave when you go back to the title.", el, { class: "ed-about" });
+	const party = formElement("div", "", el, { class: "ed-row" });
+	world(formButton(party, "Add a bot companion", () => devCompanion()));
+	world(
+		formButton(party, "Send the companions away", () => {
+			PTY_end();
+			formStatus("You are alone again.");
 		}),
 	);
 	formElement("h4", "Build experiments", el);

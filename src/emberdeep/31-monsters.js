@@ -116,7 +116,7 @@ function MON_fight(m, dt, o = {}) {
       }
       if (began === 'recover' && at.leap) { m.vx *= .25; m.vy *= .25; }
       const reach = Math.max(at.leap ? m.r + h.r + 9 : 0, stand - h.r + 1 + (at.extraReach || 0));
-      A.hits([h], t => E.inArc(m, m.facing, t, reach, at.half || 1.1), () => MON_land(m, h, at, A, toH));
+      A.hits(standing(), t => E.inArc(m, m.facing, t, reach, at.half || 1.1), t => MON_land(m, t, at, A, t === h ? toH : angTo(m, t)));   // (every hero in its arc)
       if (m.plan && m.plan.length && !h.dead && A.phase === 'recover' && A.u >= (at.flow === undefined ? .3 : at.flow)) MON_startAtk(m, m.plan.shift(), true);
       else if (!A.busy) { m.atk = null; m.plan = null; m.cool = (at.cool || .8) + Math.random(); }
     } else if (!h.dead) {
@@ -438,7 +438,7 @@ function MON_charge(m, h) {
   const ang = angTo(m, h), len = Math.min(210, Math.hypot(h.x - m.x, h.y - m.y) + 50), AIM = .8, SPD = 240 * clamp(m.speed / 24, .9, 1.3);
   FX.telegraph({ shape: 'line', x: m.x, y: m.y, ang, len, w: 18 * m.scale, dur: AIM, owner: m });
   sfx('monSnort', { vol: .6, pitch: .8 });
-  let t = 0, t0 = 0, st = 'aim', hit = false, dist = 0, daze = 0; const bowled = new Set();
+  let t = 0, t0 = 0, st = 'aim', dist = 0, daze = 0; const bowled = new Set(), hit = new Set();
   return { kind: 'charge', update(dt) {
     t += dt; m.facing = ang;
     if (st === 'aim') {   // head down, pawing the floor
@@ -453,10 +453,9 @@ function MON_charge(m, h) {
       // monsters in the lane are bowled aside; kegs and other things take the hit
       eachEnemy('hero', m.x, m.y, m.r + 6, u => { if (u === m || bowled.has(u) || u.boss) return; bowled.add(u); const side = E.angDiff(ang, angTo(m, u)) > 0 ? 1 : -1; knock(u, ang + side * 1.1, 190, 80); u.kbT = .3; u.stunT = Math.max(u.stunT || 0, .45); P.impact(u.x, u.y, 12, 6, '#fff2c4'); sfx('punch', { vol: .4 }); });
       eachThing(m.x, m.y, m.r + 4, th => { if (!bowled.has(th)) { bowled.add(th); hitThing(th, { src: m, amount: m.dmg, el: 'phys', kb: 200, ang, tags: ['blast'] }); } });
-      if (!hit && h.alive && Math.hypot(h.x - m.x, h.y - m.y) < m.r + h.r + 5) {
-        hit = true;
-        if (dealDamage(h, { src: m, amount: m.dmg * 1.6, el: m.el, kb: 280, ang, knockdown: true })) { onFoeHit(m, h); P.impact(h.x, h.y, 14, 10, '#fff2c4'); shake(5); game.freeze(.06); sfx('kick'); }
-      }
+      AI.strike(q => Math.hypot(q.x - m.x, q.y - m.y) < m.r + q.r + 5, q => {   // (each hero in the lane once)
+        if (dealDamage(q, { src: m, amount: m.dmg * 1.6, el: m.el, kb: 280, ang, knockdown: true })) { onFoeHit(m, q); P.impact(q.x, q.y, 14, 10, '#fff2c4'); shake(5); game.freeze(.06); sfx('kick'); }
+      }, hit);
       const fx = m.x + Math.cos(ang) * (m.r + 5), fy = m.y + Math.sin(ang) * (m.r + 5);
       if (ED.L && ED.L.map && ED.L.map.solidAt(fx, fy)) {   // into a wall: a crash and a daze
         st = 'daze'; daze = 1.4; m.vx = -Math.cos(ang) * 60; m.vy = -Math.sin(ang) * 60;
@@ -759,7 +758,7 @@ def('ai', 'bat', { update(m, dt) {
     a.st += dt * k; m.vx *= .9; m.vy *= .9; m.z = approach(m.z, 27, 45 * dt); m.blobState = { flap: 1, squash: -.28, look: [dx, dy] };
     if (a.st > .42) {
       const an = Math.atan2(a.ty - m.y, a.tx - m.x), dd = Math.hypot(a.tx - m.x, a.ty - m.y);
-      Object.assign(a, { s: 'dive', st: 0, sx: m.x, sy: m.y, sz: m.z, ex: a.tx + Math.cos(an) * 34, ey: a.ty + Math.sin(an) * 34, T: clamp((dd + 34) / 190, .45, .9), hit: false }); sfx('whoosh', { vol: .4, pitch: 1.8 });
+      Object.assign(a, { s: 'dive', st: 0, sx: m.x, sy: m.y, sz: m.z, ex: a.tx + Math.cos(an) * 34, ey: a.ty + Math.sin(an) * 34, T: clamp((dd + 34) / 190, .45, .9), hit: new Set() }); sfx('whoosh', { vol: .4, pitch: 1.8 });
     }
     return;
   }
@@ -769,10 +768,9 @@ def('ai', 'bat', { update(m, dt) {
     m.vx = (nx - m.x) / Math.max(dt, 1e-3); m.vy = (ny - m.y) / Math.max(dt, 1e-3); m.facing = Math.atan2(m.vy, m.vx);
     m.z = a.sz - (a.sz - 6) * Math.sin(u * Math.PI);
     m.blobState = { flap: .25, squash: .24, look: [m.vx, m.vy] };   // wings tucked, stretched long
-    if (!a.hit && h.alive && m.z < 13 && Math.hypot(h.x - m.x, h.y - m.y) < m.r + h.r + 3) {
-      a.hit = true;
-      if (dealDamage(h, { src: m, amount: m.dmg, el: m.el, kb: 70, ang: m.facing, status: 'bleed', statusChance: .3 })) { onFoeHit(m, h); P.impact(h.x, h.y, 13, 6, '#ffb08a'); sfx('hit', { vol: .4, pitch: 1.5 }); }
-    }
+    if (m.z < 13) AI.strike(q => Math.hypot(q.x - m.x, q.y - m.y) < m.r + q.r + 3, q => {   // (each hero it flies through once)
+      if (dealDamage(q, { src: m, amount: m.dmg, el: m.el, kb: 70, ang: m.facing, status: 'bleed', statusChance: .3 })) { onFoeHit(m, q); P.impact(q.x, q.y, 13, 6, '#ffb08a'); sfx('hit', { vol: .4, pitch: 1.5 }); }
+    }, a.hit);
     if (u >= 1) { a.s = 'fly'; a.cd = 1.5 + Math.random() * 1.8; m.tok = false; m.vx *= .3; m.vy *= .3; }
   }
 } });

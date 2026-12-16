@@ -119,7 +119,8 @@ const reg = (kind, id) => REG[kind][id] || null;
 // Events: hit {src, tgt, hit, dmg}, kill {src, tgt, hit}, hurt {tgt: hero, hit, dmg}, skill {id, slot, h}, dodge {h},
 // perfectDodge {h}, pickup {item, h}, gold {n, h}, levelStart {L}, levelEnd {L}, levelClear {L, h, t} (its waystone taken), bossDown {m},
 // heroLevel {lvl, h}, spawn {m}, thingHit {thing, hit}, step {dt} (every update while a level runs), draw {r}, partyJoin {h},
-// partyLeave {h} (a seat taken or left: 19-heroes.js). An event about a hero names him (h, tgt, src): never take player 1's hero for it
+// partyLeave {h} (a seat taken or left: 19-heroes.js), heroFall {h, hit} (a hero down while a friend still stands; heroDie {h, hit} fires at
+// every fall), heroRaise {h, by} (raised by a friend: 86-party.js). An event about a hero names him (h, tgt, src): never take player 1's hero for it
 const BUS = {
   L: {},
   on(ev, fn, scope = 'global') { (this.L[ev] || (this.L[ev] = [])).push({ fn, scope }); return fn; },
@@ -210,6 +211,7 @@ const shake = n => { if (OPT.shake) game.shake(n); };
 const SLOW = { base: 1, list: [], live: false };
 const wallClock = () => performance.now() / 1000;
 function slowMo(k, dur, id) {
+  if (PTY_quiet(id)) return;   // (with several heroes one's perfect dodge, finisher or execution slows nobody: 19-heroes.js)
   const o = id && SLOW.list.find(q => q.id === id), now = wallClock();
   if (o) { o.k = k; o.until = now + dur; } else SLOW.list.push({ k, until: now + dur, id });
   slowMoStep();

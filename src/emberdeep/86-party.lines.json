@@ -1,0 +1,24 @@
+{
+  "lines": {
+    "party.fallen": "{name} has fallen",
+    "party.raise": "Raise {name}",
+    "party.verb.raise": "Raise",
+    "party.raised": "{name} is up again",
+    "party.down": "Down",
+    "party.wait": "You are down: a friend can raise you",
+    "party.stairs.waiting": "Waiting for {names}"
+  },
+  "notes": {
+    "party.fallen": "A notice, in capitals in that player's colour, when one hero of a party of two to four loses all his life while others still fight: he lies on the floor until a friend helps him up. {name} is his short name on the screen (P2: player 2).",
+    "party.raise": "A prompt over the hero's head or the screen's bottom, after the key or button that does it ([E] Raise P2): hold it beside a fallen friend to help him back on his feet. {name} is his short name (P2: player 2). An order.",
+    "party.verb.raise": "The touch screen's Use button beside a fallen friend (party.raise): hold it to help him back on his feet. A short order, on a small round button.",
+    "party.raised": "A notice, in capitals, when a fallen hero has been helped back on his feet. {name} is his short name on the screen (P2: player 2).",
+    "party.down": "One word beside a small skull, in capitals on the small plate that shows another player's hero, while he lies fallen (he has no life left and waits for help). Not the direction.",
+    "party.wait": "Over the skill bar of a player whose own hero lies fallen while his friends still fight: he can do nothing until one of them helps him up.",
+    "party.stairs.waiting": "Shown to a hero who stands on the waystone that leads to the next depth, while others of his party are still on their way: it takes everyone down together. {names} are the short names of those it waits for (P2, or P2 and P3)."
+  },
+  "max": {
+    "party.verb.raise": 10,
+    "party.down": 10
+  }
+}

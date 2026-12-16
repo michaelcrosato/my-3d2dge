@@ -115,11 +115,11 @@ function botThink(h, dt) {
     I.worldMove = [Math.cos(a), Math.sin(a)]; I.press('dodge'); I.aimAt = [h.x + Math.cos(a) * 30, h.y + Math.sin(a) * 30]; dodge = true;
   }
   if (dodge) return;
-  // the target: the nearest foe by PATH (the level's flow field leads to player 1's hero, so its distances are his; a seat's
-  // bot keeps a field of its own toward itself, B.me: the level's leads to whichever hero is nearest); a foe across a
+  // the target: the nearest foe by PATH (alone the level's flow field leads to him, so its distances are his; in a party it
+  // leads to whichever hero is nearest, so each bot keeps a field of its own toward itself, B.me); a foe across a
   // chasm or inside a wall only counts within a sword's reach; foes we could not hurt for a while are ignored for a bit
   let F = L0.flow; const MW = L0.map.w, MH = L0.map.h;
-  if (F && heroSeat(h)) { if (!B.me || B.me.map !== L0.map) B.me = new E.FlowField(L0.map); B.me.update(h.x, h.y); F = B.me; }
+  if (F && ED.heroes.length > 1) { if (!B.me || B.me.map !== L0.map) B.me = new E.FlowField(L0.map); B.me.update(h.x, h.y); F = B.me; }
   const pathD = m => { if (!F || !F.d) return null; const cx = Math.floor(m.x / T16), cy = Math.floor(m.y / T16); return cx < 0 || cy < 0 || cx >= MW || cy >= MH ? 1e9 : F.d[cy * MW + cx]; };
   let foe = null, fp = 1e9, alive = 0;
   for (const m of ED.foes) {
@@ -132,13 +132,23 @@ function botThink(h, dt) {
   if (foe !== B.tgt) { B.tgt = foe; B.tgtT = 0; B.stuckSum = 0; } else B.tgtT += dt;
   if (foe && B.tgtT > 9 && B.t - B.lastHit > 7) { B.ignore.set(foe, B.t + 25); B.tgt = null; }   // chased it for 9 s without landing a blow: something is in the way
   const fd = foe ? Math.hypot(foe.x - h.x, foe.y - h.y) : 1e9;
+  // a fallen friend, and no foe within 70 to walk to: to his side, and hold interact until he is up (86-party.js)
+  const down = fp > 70 ? PTY_fallen(h, 1e9) : null, friend = down && !((B.ignore.get(down) || 0) > B.t) ? down : null;
   // done here? once most of the depth is down (or it has taken long enough), the waystone; only what blocks the way is fought
   const exitOpen = L0.exit && L0.exit.open, leave = exitOpen && (B.leave || alive <= B.total * .4 || (L0.t || 0) > 150 || !foe);   // (B.leave: a scene sends him straight there, 91-attract.js)
-  const near = foe && fp < (leave ? 50 : 170);
+  // in a party held to one screen (86-party.js): a friend held at its edge a second has a way to go that leads off from
+  // here, so to his side, then on together; where both are held the later seat gives way
+  if (ED.heroes.length > 1) { const q = ED.heroes.find(q => q !== h && q.alive && !q.dead && q.PTY_held > 1 && !(h.PTY_held > 1 && heroSeat(h) < heroSeat(q))); if (q) { B.come = q; B.comeT = 6; } }
+  if (B.come && ((B.comeT -= dt) <= 0 || B.come.dead || !ED.heroes.includes(B.come) || Math.hypot(B.come.x - h.x, B.come.y - h.y) < 40)) B.come = null;
+  const near = !friend && foe && fp < (leave || B.come ? 50 : 170);
   let goal = null, obj = null;
-  if (near) { goal = [foe.x, foe.y]; obj = foe; }
+  if (friend) {
+    goal = [friend.x, friend.y]; obj = friend;
+    if (Math.hypot(friend.x - h.x, friend.y - h.y) < PTY_REACH - 4) { I._d.interact = true; I.aimAt = goal; B.gT = 0; B.stuck = 0; B.lx = h.x; B.ly = h.y; return; }
+  } else if (near) { goal = [foe.x, foe.y]; obj = foe; }
+  else if (B.come) { goal = [B.come.x, B.come.y]; obj = B.come; }
   else if (!leave) {   // loot on safe ground nearby (an item on lava or in a wall is not worth a life, or an afternoon)
-    const d0 = ED.drops.filter(d => d.kind === 'item' && d.rest && labelShown(d, heroKeys(h)) && !((B.ignore.get(d) || 0) > B.t) && botWalkable(L0, d.x, d.y)).sort((a, b) => dist2(a, h) - dist2(b, h))[0];
+    const d0 = ED.drops.filter(d => d.kind === 'item' && d.rest && dropFor(d, h) && labelShown(d, heroKeys(h)) && !((B.ignore.get(d) || 0) > B.t) && botWalkable(L0, d.x, d.y)).sort((a, b) => dist2(a, h) - dist2(b, h))[0];
     if (d0 && Math.hypot(d0.x - h.x, d0.y - h.y) < 120 && h.bag.length < BAG_MAX) { goal = [d0.x, d0.y]; obj = d0; }
   }
   if (!goal) { goal = leave ? [L0.exit.x, L0.exit.y] : foe ? [foe.x, foe.y] : L0.exit ? [L0.exit.x, L0.exit.y] : [L0.start.x, L0.start.y]; obj = leave || !foe ? 'exit' : foe; }

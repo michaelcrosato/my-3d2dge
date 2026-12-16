@@ -3,7 +3,7 @@
 > **Status (2026-12-15, at v0.155.0):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1), C (the module
 > C-1, v0.145.0; Emberdeep's parallel round C-2, v0.147.0), D (the ghost race, v0.148.0), E (scenes, the attract mode
 > as clips, ?noui: v0.149.0), F (moments: v0.150.0) and G (the hero's moves: G-1, his idle poses, v0.151.0; G-2, knocks
-> and kegs, v0.152.0; G-3, swimming, v0.154.0; G-4, the void, v0.155.0) are done; H is under way (H-1a, several heroes under the hood: v0.156.0), then I to L in order, the language
+> and kegs, v0.152.0; G-3, swimming, v0.154.0; G-4, the void, v0.155.0) are done; H is under way (H-1a, several heroes under the hood: v0.156.0; H-1b, a party of heroes: v0.157.0), then I to L in order, the language
 > fixes last. **Handed
 > off:** [Handoff](#handoff-2026-12-14-at-v01512) says where every part stands, on main or on a branch, and the designs
 > and notes of the parts left are `docs/HANDOFF-52IN1-G.md`, `-HI.md`, `-J.md`, `-KL.md` and `-NOTES.md`. Written at
@@ -36,7 +36,7 @@ and each part built but not landed is a branch of its own on origin, one WIP com
 (D176). Run the full `npm test` on main first; fix forward in a version of its own whatever it finds (or revert G-2
 where the fix is not quick).
 
-**On main:** Parts A to G and H-1a (the rows of [Progress](#progress)); and three fixes found along the way: v0.148.1
+**On main:** Parts A to G, H-1a and H-1b (the rows of [Progress](#progress)); and three fixes found along the way: v0.148.1
 (a signed number reads the right way round right to left; `ed-words --ids` holds every line to it), v0.148.2 (the bag's
 powers list keeps clear of its buttons; the language suite's bag the same every run) and v0.151.1 (the suites'
 wall-clock checks hold on a busy machine).
@@ -46,7 +46,7 @@ wall-clock checks hold on a busy machine).
 | Part | Where it is | Its brief |
 | --- | --- | --- |
 | G-4, the void (ledges, ropes, zip lines, landing rolls) | landed as v0.155.0: Part G is done | [HANDOFF-52IN1-G.md](HANDOFF-52IN1-G.md); what it changed of the design: D179 to D181 |
-| H-1b, the party's rules; H-2, joining; H-3, versus; I, split screen | not started | [HANDOFF-52IN1-HI.md](HANDOFF-52IN1-HI.md), section 10 |
+| H-2, joining; H-3, versus; I, split screen | not started (H-1b, the party's rules, landed: they seat players in place of its bots) | [HANDOFF-52IN1-HI.md](HANDOFF-52IN1-HI.md), section 10; `src/emberdeep/DESIGN.md`, Several heroes |
 | J, the shared world (a module, co-op, versus) | not started | [HANDOFF-52IN1-J.md](HANDOFF-52IN1-J.md) |
 | K-1 and K-2, Emberdeep's own card | branch `claude/52in1-part-k` (`036ca9d2`): built, reviewed (14 findings, 13 fixed, 1 in part) | [HANDOFF-52IN1-KL.md](HANDOFF-52IN1-KL.md); its notes |
 | L-1, the package tool | branch `claude/52in1-part-l` (`8953e343`): built, reviewed (20 findings); it rewrites Part M | [HANDOFF-52IN1-KL.md](HANDOFF-52IN1-KL.md); its notes |
@@ -82,6 +82,10 @@ wall-clock checks hold on a busy machine).
 - Done: the engine's boot screen keeps a failure's message (v0.153.1); an execution's cut is heard (v0.153.2); loot
   names dim under a depth's card (v0.153.3); a ghost's name keeps off the hero (v0.153.4); the autopilot stops on an icy
   waystone, where Codex's balance runs stalled at depth 6 (v0.153.5).
+
+- Found with H-1b, older than it, left as they are: a slime's pounce never lands on a hero who stands still (the push-out
+  holds it a unit outside the contact it tests), which changes the game, so it is the owner's; and the autopilot alone as
+  Codex at seed 4 never finishes depth 5.
 
 **The owner's calls, open:** D165 (a panel open on the title stops the attract mode's count: a deviation from
 attr-10s-v3's letter, one line undoes it); D174 (the Wanderer's Ember Bolt cast the instant after a calm pose leaves up to
@@ -591,7 +595,8 @@ swimming, G-4 the void (ledges, ropes, zip lines, landing rolls).
 ## Part H. Heroes together on one device: same-screen co-op and versus
 
 - **H1. A world of several heroes.** The groundwork every later part shares: a list of heroes where there is one
-  `ED.hero`. Monsters choose among them (as they choose among `ED.allies`), the camera frames them all
+  `ED.hero`. Monsters choose among them (the nearest who stands, kept a while: an ally they strike only in passing), the
+  camera frames them all
   (`cam.frame(targets)`, zoomed out to a limit, then holding each hero inside the view), loot, doors and the stairs
   work for each, the HUD shows each hero's life and skills, a fallen hero is raised by another or at the next depth.
   One player alone plays exactly as now.
@@ -612,7 +617,16 @@ swimming, G-4 the void (ledges, ropes, zip lines, landing rolls).
   the moves of `24-moves.js` each hero's (his prompts, his keg, its ring); bot seats for the tests
   (`__ed.party`), and no party in a session or a scene (D185). Nothing shows: one player alone plays exactly as before
   (the balance runs to the byte, filmstrips pixel for pixel). What stays player 1's until H-1b and H-2 is D186; the
-  core-file exception D183. H-1b corrects H1's "as they choose among ED.allies" (they never did).
+  core-file exception D183.
+- **As it landed, H-1b (v0.157.0), a party of heroes:** the rules of two to four heroes on one screen, played by bots until
+  H-2 seats players (Settings, Tools, Add a bot companion). `86-party.js` and a line each where the thing is (D188): a
+  monster's life, the attackers at once and the experience for the party (D195, measured); every blow on every hero in its
+  reach (D189); loot rolled for each and his alone, the boss's chest its opener's (D190); a fall that stops nothing while a
+  friend stands, raising him, the wipe (D191); the waystone waiting for all, the portal, the doors and the boss for any
+  (D192); the camera's frame out to .75, the leash, the gathering after a launch pad (D193); the HUD in sections, half a
+  screen each for two where there is room, plates for the rest, rings, prompts over heads (D194). One player alone plays
+  exactly as before, proved as H-1a was. `tools/ed-party-sim.mjs` grew a group of rules by hand; `tools/ed-party-test.mjs`
+  is new (Chromium). Left for H-2, as designed: joining, the lobby, the keyboard's halves, seat saves, a guest's pause.
 
 ## Part I. Split screen co-op
 
@@ -697,7 +711,8 @@ their lines and pushes. Until then the package waits with its checks passed, and
 | E. Scenes, attract clips, ?noui | v0.149.0 (`f9af7458`) | E-1 and E-2 as one version: `def('scene')` and its runner (`91-attract.js`), twelve clips (`91-reel.js`), the attract mode after 10 s idle, `window.attract`, `?noui`, `#scene/<id>`; `tools/ed-reel-test.mjs`, `tools/ed-attract-test.mjs`; D161 to D168 |
 | F. Moments | v0.150.0 (`36815fd2`) | eight moments (`91-reel.js`; DESIGN.md, Sessions (52in1)), each the same every round but for the hero's stand (one of six vetted, by the round's seed), its hero measured (TUNING.md, Moments: the autopilot as a player clears each in 11 or 12 seeds of 12, a hero left alone fails every one but those to survive); the head's eight `hub:moment` tags, `moments 1-4`; `?moment=ID`; 52in1's harness passes moments at 1 and 2 and the host leaving, every moment played; D169 to D171 |
 | G. The hero's new moves | G-1 v0.151.0 (`e2b86def`), G-2 v0.152.0 (`bd714010`), G-3 v0.154.0 (`2e209281`), G-4 v0.155.0 (`047ed8b7`) | G-1, lively, poses (`src/emberdeep/24-moves.js`): teeter, balance, pant, the head's look, the idling and sitting in town, for the Wanderer, Codex and Dan, the body's poses only when calm; `checkRig` holds every body to the moves; a ghost wears them; `?moves=off`; `tools/ed-moves-test.mjs`; the balance runs the same to the last byte, a cast from a pose in a fight the same; the Wanderer's cast the moment after a calm pose is D174 (the owner's call); D172 to D174. G-2, knocked off his feet and kegs in hand: the hop and the mercy, a keg lifted, carried and thrown, the Powder Vaults' clip's throw, the `keg-toss` moment; D175. G-3, swimming: deep water open to him alone, no skills or rolls afloat, the foes at the bank he left, the three bodies afloat, the `drowned-aqueduct` clip and moment; D178. G-4, the void: a lip caught, hung from and climbed, ropes over the gaps, zip lines between the spires, the roll out of a long landing, the `leaping-spires` clip and the `spire-lines` moment; D179 to D181 |
-| H. Same screen | H-1a v0.156.0 | H-1a, several heroes under the hood: `ED.heroes` (D182), the census (`tools/ed-party-sim.mjs`: player 1's literal `ED.hero` and `game.input` line by line, and the hero events' listeners), `19-heroes.js`'s helpers and `AI.target` (D184), per-hero state, bot seats for the tests (`__ed.party`; none in a session or a scene, D185); one player alone the same to the byte; bot parties of 2 to 4 through depths 1 to 3, and each mechanic with a seat taken mid-depth; D182 to D186. H-1b, H-2, H-3 to come |
+| H. Same screen | H-1a v0.156.0 (`c8c49b3d`) | H-1a, several heroes under the hood: `ED.heroes` (D182), the census (`tools/ed-party-sim.mjs`: player 1's literal `ED.hero` and `game.input` line by line, and the hero events' listeners), `19-heroes.js`'s helpers and `AI.target` (D184), per-hero state, bot seats for the tests (`__ed.party`; none in a session or a scene, D185); one player alone the same to the byte; bot parties of 2 to 4 through depths 1 to 3, and each mechanic with a seat taken mid-depth; D182 to D186 |
+| | H-1b v0.157.0 | H-1b, a party of heroes: `86-party.js` (D188 to D195): party factors, every blow on every hero in reach, loot each his own, falls and raising, the waystone for all, the frame, the leash and the gathering, the HUD's halves and plates, a bot companion in Settings' Tools; one player alone the same to the byte; `tools/ed-party-test.mjs`. H-2, H-3 to come |
 | I. Split screen | | |
 | J. Shared world | | |
 | K. Its own card | | |

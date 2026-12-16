@@ -52,13 +52,13 @@ function drawPortal(pt, r, home) {
 
 /* ---------- the shared world step ---------- */
 function worldStep(dt, o = {}) {
-  const h = ED.hero, L0 = ED.L, H = ED.heroes;   // (h: player 1's, whom the camera follows; H: every hero, each in turn, in seat order)
+  const h = ED.hero, L0 = ED.L, H = ED.heroes;   // (h: player 1's, whom the camera follows alone; H: every hero, each in turn, in seat order)
   tuneStep(); devBeforeWorld();
   ED.t += dt; L0.t = (L0.t || 0) + dt; slowMoStep(); PTY.step++;
   UI.prompt = null; UI.promptVerb = null; UI.promptFn = null;   // (each source sets all three: the line, the touch Use button's word, what interact does)
   for (let k = 1; k < H.length; k++) H[k].prompt = null;   // (a seat's own prompt: heroPrompt)
   for (const q of H) floorEffects(q, dt); for (const m of ED.foes) if (m.alive && m.spawnT <= 0) floorEffects(m, dt);
-  for (const q of H) updateHero(q, dt, o);
+  PTY_mark(); for (const q of H) updateHero(q, dt, o);   // (PTY_mark, PTY_leash below: a party keeps to one screen, 86-party.js; alone both do nothing)
   if (!DEV.freezeFoes) updateFoes(dt); else GRID.build(ED.foes);
   updateCorpses(dt); updateFx(dt); updateThings(L0, dt); updateDrops(dt);
   for (let i = ED.allies.length - 1; i >= 0; i--) { const a = ED.allies[i]; if (a.update && a.update(dt) === false) ED.allies.splice(i, 1); }
@@ -66,6 +66,7 @@ function worldStep(dt, o = {}) {
   for (const b of L0.torches) b.t += dt;
   if (L0.theme && L0.theme.ambience) L0.theme.ambience(L0, dt);
   BUS.emit('step', { dt, L: L0 });
+  PTY_leash(dt);
   for (const q of H) if (!promptOf(q) && !o.gallery) pickupPrompt(q);   // (an execution's prompt, set in 'step', comes first)
   for (const q of H) reveal(L0, q, Math.round(9 * TUNE.reveal));
   PTY_flow(L0);   // the level's paths lead to the heroes (cached per cell: 19-heroes.js)
@@ -85,7 +86,7 @@ function pickName(s) {
 function pickupPrompt(h) {
   if (!h || !h.alive || h.dead || h.bot) return;
   let best = null, bd = Math.max(22, pickupR(h) * 2);
-  for (const d of ED.drops) { if (d.kind !== 'item' || !d.rest || (labelShown(d, heroKeys(h)) && !d.noAuto)) continue; const dd = Math.hypot(d.x - h.x, d.y - h.y); if (dd < bd) { bd = dd; best = d; } }
+  for (const d of ED.drops) { if (d.kind !== 'item' || !d.rest || !dropFor(d, h) || (labelShown(d, heroKeys(h)) && !d.noAuto)) continue; const dd = Math.hypot(d.x - h.x, d.y - h.y); if (dd < bd) { bd = dd; best = d; } }
   if (!best) return;
   heroPrompt(h, '{key:interact} ' + TX('scene.use.pick_up', { item: pickName(best.item.name) }), TX('scene.verb.pick_up'), () => LOT_pickup(best, h));
 }
@@ -302,11 +303,11 @@ const townScene = {
     L0.mechs = []; enterWorld(L0);
     const h = ED.hero; ED.heroes.forEach(reviveIfDead);   // (every hero up again; player 1 is placed, the seats round him)
     const at = o.arrive === 'portal' && L0.portalSpot ? { x: L0.portalSpot.x, y: L0.portalSpot.y + 22 } : L0.start;   // step off the portal, not onto it
-    h.x = at.x; h.y = at.y; h.vx = h.vy = 0; h.act = null; h.potions = h.maxPotions; h.hp = h.maxHp;
+    h.x = at.x; h.y = at.y; h.vx = h.vy = 0; h.act = null; for (const q of ED.heroes) { q.potions = q.maxPotions; q.hp = q.maxHp; }
     if (at.facing !== undefined) h.facing = h.aim = at.facing;   // (a house's door: facing in, and out again)
-    PTY_place(h);
+    const from = o.arrive === 'intro' ? 180 : o.arrive === 'waystone' ? 90 : 0; PTY_place(h, from);   // (from: the height he drops in from, and the seats after him)
     if (ED.savedLevel && L0.waystone) L0.portal = Object.assign({}, L0.portalSpot || { x: L0.waystone.x + 30, y: L0.waystone.y + 10 }, { t: 0 });   // (the portal home waits in Emberhold, not in a house)
-    if (o.arrive === 'intro' || o.arrive === 'waystone') dropIn(h, o.arrive === 'intro' ? 180 : 90);
+    if (from) dropIn(h, from);
     if (o.arrive === 'portal') { h.facing = h.aim = Math.PI / 2; h.inv = 1; P.ring(at.x, at.y - 22, 3, 22, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); P.glints(h.x, h.y, 12, 10, '#bff6ff', 16); }   // he steps out of the portal
     game.cam.snap = true; playSong(L0.music || 'town'); if (L0.mix) L0.mix(); saveGame();   // (mix: the town's song as heard here, muffled in a house)
     if (o.arrive === 'intro') { showCard(TX('scene.intro.title'), CAPS(TX('scene.intro.sub')), null, 4); game.after(4.5, () => { notify(CAPS(TX('scene.intro.waystone')), '#bff6ff', 5); notify(CAPS(TX('scene.intro.quarter')), '#ffd27a', 5); }); }
@@ -335,7 +336,10 @@ const townScene = {
     else if (T.use && (T.t += dt) > .35) { T.use.hold(); T.use = null; }
     else if (use && use.hold && inp.lastDevice === 'gamepad' && inp.pressed('interact')) { inp.consume('interact'); T.use = use; T.t = 0; }
     else if (!T.use) promptUse(h);
-    if (L0.portal && ED.savedLevel && Math.hypot(L0.portal.x - h.x, L0.portal.y - h.y) < 10) returnThroughPortal();
+    for (let k = 1; k < ED.heroes.length && !UI.modal; k++) {   // (another player's use: the shops, the waystone and the place's own things; the chats are player 1's)
+      const q = ED.heroes[k], u = heroKeys(q) && townUse(L0, q); if (u) { heroPrompt(q, u.label, u.verb, u.fn); promptUse(q); }
+    }
+    if (L0.portal && ED.savedLevel && nearHero(L0.portal.x, L0.portal.y, 10)) returnThroughPortal();   // (any hero walking in takes the party)
   },
   draw(r) { worldDraw(r); }   // (worldDraw draws the talk: under a modal panel, else over the panels)
 };
@@ -348,12 +352,12 @@ const TOWN_HOLD = { use: null, t: 0 };
  *  any other service is a visit */
 const TOWN_VERB = { vendor: 'scene.use.trade', smith: 'scene.use.craft', mystic: 'scene.use.consult', waystone: 'scene.use.travel' }, TOWN_WORD = { vendor: 'scene.verb.trade', smith: 'scene.verb.craft', mystic: 'scene.verb.consult', waystone: 'scene.verb.travel' };
 function townUse(L0, h) {
-  if (L0.waystone && Math.hypot(L0.waystone.x - h.x, L0.waystone.y - h.y) < 22) return { label: '{key:interact} ' + TX('scene.use.waystone'), verb: TX('scene.verb.travel'), fn: () => { UI.open('waystone'); UI.keyNav = true; } };   // opened by key: Enter picks the highlighted depth
-  let best = null, bd = 1e9;
+  if (L0.waystone && Math.hypot(L0.waystone.x - h.x, L0.waystone.y - h.y) < 22) return { label: '{key:interact} ' + TX('scene.use.waystone'), verb: TX('scene.verb.travel'), fn: () => { UI_openFor(h, 'waystone'); UI.keyNav = true; } };   // opened by key: Enter picks the highlighted depth
+  let best = null, bd = 1e9; const guest = heroSeat(h) > 0;   // (a talk is player 1's: another player's use passes the townsfolk who only talk)
   for (const n of L0.npcs) {
-    const d = Math.hypot(n.x - h.x, n.y - h.y), svc = n.S.service && UI.panels[n.S.service] ? n.S.service : null; if (d >= (n.S.talkR || 26) || d >= bd) continue;
+    const d = Math.hypot(n.x - h.x, n.y - h.y), svc = n.S.service && UI.panels[n.S.service] ? n.S.service : null; if (d >= (n.S.talkR || 26) || d >= bd || (guest && !svc)) continue;
     // a shopkeeper's E opens the shop; a chat is a click on them (the mouse), or a hold of the button (a controller)
-    bd = d; best = svc ? { label: '{key:interact} ' + TXS([TOWN_VERB[svc] || 'scene.use.visit', { name: n.S.name }], 'scene.use.chat.mouse', 'scene.use.chat.pad'), verb: TX(TOWN_WORD[svc] || 'scene.verb.visit'), fn: () => serveNPC(n, h), hold: () => talkTo(n) } : { label: '{key:interact} ' + TX('scene.use.talk_to', { name: n.S.name }), verb: TX('scene.verb.talk'), fn: () => talkTo(n) };
+    bd = d; best = svc ? { label: '{key:interact} ' + TXS(...[[TOWN_VERB[svc] || 'scene.use.visit', { name: n.S.name }]].concat(guest ? [] : ['scene.use.chat.mouse', 'scene.use.chat.pad'])), verb: TX(TOWN_WORD[svc] || 'scene.verb.visit'), fn: () => serveNPC(n, h), hold: () => talkTo(n) } : { label: '{key:interact} ' + TX('scene.use.talk_to', { name: n.S.name }), verb: TX('scene.verb.talk'), fn: () => talkTo(n) };
   }
   for (const u of L0.uses || []) { const d = Math.hypot(u.x - h.x, u.y - h.y); if (d < u.r && d < bd) { bd = d; best = { label: u.label, verb: u.verb || TX('scene.verb.use'), fn: () => u.use(h) }; } }
   return best;
@@ -400,10 +404,11 @@ function townLife(dt) {
   const n = talk.open && L0.npcs.find(q => q.talking);
   if (n) h.facing = E.approachAng(h.facing, angTo(h, n), dt * 8);   // the hero turns to whoever he talks to
   h.rig.update(dt, { x: h.x, y: h.y, facing: h.facing, pose: UI.modal ? null : 'hips' });
+  for (const q of ED.heroes) if (q !== h) q.rig.update(dt, { x: q.x, y: q.y, facing: q.facing });   // (his friends stand by)
   if (n) {   // frame the two of them above the dialog box: look at their midpoint, slid toward the camera by ~34 px
     const v = game.view, fl = Math.hypot(v.fx || 0, v.fy === undefined ? 1 : v.fy) || 1, fx = (v.fx || 0) / fl, fy = (v.fy === undefined ? 1 : v.fy) / fl, mx = (h.x + n.x) / 2, my = (h.y + n.y) / 2;
     const a = v.p(mx, my, 0), b = v.p(mx + fx * 10, my + fy * 10, 0), s = (b[1] - a[1]) / 10, k = Math.abs(s) > .05 ? clamp(34 / s, -80, 80) : 0;
-    game.focus(mx + fx * k, my + fy * k, 8);
+    game.focus(mx + fx * k, my + fy * k, 8); PTY_lookAt(mx + fx * k, my + fy * k, 8);
   }
 }
 function reviveIfDead(h) { if (h.dead || !h.alive) reviveHero(h); }
@@ -429,7 +434,7 @@ const levelScene = {
     if (o.resume) {   // back through the portal: the level exactly as it was
       const S = o.resume; ED.savedLevel = null;
       enterWorld(S.L); ED.depth = S.L.depth; ED.foes.push(...S.foes); ED.drops.push(...S.drops); ED.boss = S.boss;
-      h.x = S.L.portal.x; h.y = S.L.portal.y + 8; h.inv = 1; P.ring(S.L.portal.x, S.L.portal.y, 3, 20, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); S.L.portal = null; PTY_place(h);
+      h.x = S.L.portal.x; h.y = S.L.portal.y + 8; h.inv = 1; P.ring(S.L.portal.x, S.L.portal.y, 3, 20, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); S.L.portal = null; PTY_place(h); for (const q of ED.heroes) if (q !== h) q.inv = 1;
       for (const id of S.L.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(S.L); }
       playSong(S.L.theme.music || 'deep'); game.cam.snap = true; return;
     }
@@ -438,13 +443,13 @@ const levelScene = {
     const rec = recipe(depth, visit), L0 = buildLevel(rec);
     enterWorld(L0); populate(L0);
     for (const id of L0.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(L0); }
-    h.x = L0.start.x; h.y = L0.start.y; h.vx = h.vy = 0; h.act = null; h.facing = h.aim = Math.PI / 4; PTY_place(h);
+    h.x = L0.start.x; h.y = L0.start.y; h.vx = h.vy = 0; h.act = null; h.facing = h.aim = Math.PI / 4; PTY_place(h, o.round ? 0 : 150);
     if (!o.round) dropIn(h);   // (a 52in1 round's first depth: he stands on the rune circle for the 3-2-1)
     const M = rec.newMech && REG.mechanics[rec.newMech];
     const first = M && !(h.seenMech || []).includes(M.id + (depth > PLANNED ? ':' + rec.mechs.join('+') : ''));
     const C = levelCardInfo(L0); showCard(C.title, C.sub, C.mech, first ? 6 : 4);   // (a combination card lists each element's rule and how they combine)
     if (M) { h.seenMech = h.seenMech || []; h.seenMech.push(M.id + (depth > PLANNED ? ':' + rec.mechs.join('+') : '')); }
-    if (depth > h.maxDepth) h.maxDepth = depth;
+    for (const q of ED.heroes) if (depth > q.maxDepth) q.maxDepth = depth;
     playSong(L0.theme.music || 'deep'); game.cam.snap = true; saveGame();
     BUS.emit('levelStart', { L: L0 });
   },
@@ -452,22 +457,29 @@ const levelScene = {
   update(dt) {
     if (talkStep(dt)) return;
     if (updateUI(dt)) return;
-    const L0 = ED.L, h = ED.hero;   // (player 1's: the stairs, the portal home, the boss's waking and the death panel until Part H-1b)
+    const L0 = ED.L;
     worldStep(dt); for (const q of ED.heroes) promptUse(q);
-    if (h.dead) { if (deathPanelDue(h) && !UI.isOpen('death')) UI.open('death'); return; }
+    const fell = PTY_down(); if (fell) { if (deathPanelDue(fell) && !UI.isOpen('death')) UI.open('death'); return; }   // (nobody stands: the last to fall)
     for (const q of ED.heroes) { const K = heroKeys(q); if (K && K.pressed('portal')) openTownPortal(q); }   // (each player's own portal key)
     if ((L0.saveT = (L0.saveT || 0) + dt) > 30) { L0.saveT = 0; saveGame(); }   // autosave: a closed tab loses half a minute at most
     // wake the boss when the hero reaches its arena; open the exit when it falls
     const B = ED.boss;
-    if (B && B.dormant && Math.hypot(B.x - h.x, B.y - h.y) < 130) wakeBoss(B);
+    if (B && B.dormant && nearHero(B.x, B.y, 130)) wakeBoss(B);
     if (L0.exit && !L0.exit.open && (!B || !B.alive)) { L0.exit.open = true; notify(CAPS(TX('scene.waystone_wakes')), '#6fd6cc', 3); sfx('chime'); }
-    // the exit: stand on it for a moment and it takes you down
-    if (L0.exit && L0.exit.open && Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) < 12 && h.alive) {
-      L0.exitT = (L0.exitT || 0) + dt; UI.prompt = CAPS(TX('scene.descending')); UI.promptVerb = UI.promptFn = null;
-      if (L0.exitT > .7 && !L0.leaving) { L0.leaving = true; sfx('portal'); levelCleared(h, L0); startAction(h, { name: 'ascend', cancel: false, moveK: 0, rig: { pose: 'cheer' }, update(dt2) { this.t += dt2; P.glints(h.x, h.y, 10 + this.t * 30, 1, '#bff6ff', 14); return this.t < .8; } }); game.after(.7, () => descend(ED.depth + 1)); }
-    } else if (L0.exit) L0.exitT = 0;
-    // the town portal: walk in to go home (the level is kept until you come back or go down elsewhere)
-    if (L0.portal && L0.portal.t > .6 && Math.hypot(L0.portal.x - h.x, L0.portal.y - h.y) < 9) {
+    // the exit: stand on it for a moment and it takes you down. With several heroes it waits for every one who stands (a
+    // fallen one comes along), and says whom it waits for
+    const S = standing(), on = L0.exit && L0.exit.open ? S.filter(q => Math.hypot(L0.exit.x - q.x, L0.exit.y - q.y) < 12) : [];
+    if (on.length && on.length === S.length) {
+      L0.exitT = (L0.exitT || 0) + dt; for (const q of on) heroPrompt(q, CAPS(TX('scene.descending')), null, null);
+      if (L0.exitT > .7 && !L0.leaving) {
+        L0.leaving = true; sfx('portal'); levelCleared(on[0], L0);
+        for (const h of on) startAction(h, { name: 'ascend', cancel: false, moveK: 0, rig: { pose: 'cheer' }, update(dt2) { this.t += dt2; P.glints(h.x, h.y, 10 + this.t * 30, 1, '#bff6ff', 14); return this.t < .8; } });
+        game.after(.7, () => descend(ED.depth + 1));
+      }
+    } else if (L0.exit) { L0.exitT = 0; if (on.length && !L0.leaving) PTY_waiting(on, S); }
+    // the town portal: walk in to go home (the level is kept until you come back or go down elsewhere); any hero walking in
+    // takes the party
+    if (L0.portal && L0.portal.t > .6 && nearHero(L0.portal.x, L0.portal.y, 9)) {
       ED.savedLevel = { L: L0, foes: ED.foes.slice(), drops: ED.drops.slice(), boss: ED.boss };
       sfx('portal'); goTown({ arrive: 'portal' });
     }
@@ -479,7 +491,7 @@ const levelScene = {
 const clockTime = v => NUM(Math.floor(v / 60)) + ':' + E.lang.num(Math.floor(v % 60), { minimumIntegerDigits: 2, useGrouping: false });
 /** a depth is done: record the time (best times per depth for speedrunners) and say how it went */
 function levelCleared(h, L0) {
-  const tm = L0.t || 0; h.best = h.best || {}; const pb = !ED.round && (!h.best[L0.depth] || tm < h.best[L0.depth]);   // (a 52in1 round's hero is new: its depths' bests would say nothing)
+  const tm = L0.t || 0; h.best = h.best || {}; const pb = !ED.round && ED.heroes.length < 2 && (!h.best[L0.depth] || tm < h.best[L0.depth]);   // (a 52in1 round's hero is new: its depths' bests would say nothing; a party's time is no one hero's)
   if (pb && !ED.demo) h.best[L0.depth] = +tm.toFixed(2);
   notify(CAPS(TX('scene.cleared', { depth: NUM(L0.depth), time: clockTime(tm) }) + (pb ? '  ' + TX('scene.cleared.best') : '') + '  •  ' + TX('scene.cleared.kills', { count: ED.stats.kills })), pb ? '#8fe3ff' : '#c8c0d8', 4);
   BUS.emit('levelClear', { L: L0, h, t: tm });
@@ -505,15 +517,14 @@ const provingScene = {
     for (let ty = 4; ty < hh - 3; ty += 6) for (let tx = 4; tx < w - 3; tx += 7) { if (Math.hypot(tx - w / 2, ty - hh / 2) < 5 || R() < .5 || cells[ty * w + tx]) continue; L0.torches.push({ x: (tx + .5) * T16, y: (ty + .5) * T16, t: R() * 9, kind: 'brazier', color: '#ff9a4a', r: 4.5, solid: true }); }
     L0.start = { x: w * 8, y: hh * 8 + 40 };
     enterWorld(L0);
-    const h = ED.hero; ED.heroes.forEach(reviveIfDead); h.x = L0.start.x; h.y = L0.start.y; h.act = null; PTY_place(h); dropIn(h, 100);
+    const h = ED.hero; ED.heroes.forEach(reviveIfDead); h.x = L0.start.x; h.y = L0.start.y; h.act = null; PTY_place(h, 100); dropIn(h, 100);
     PROVE.wave = 0; PROVE.next = 2; playSong('deep2');
     showCard(rec.name, CAPS(TX('scene.proving.sub')), { name: TX('scene.proving.card'), tip: TX('scene.proving.tip'), color: '#ff9a3a' }, 5);
   },
   update(dt) {
     if (updateUI(dt)) return;
-    const h = ED.hero;   // (player 1's: the death panel until Part H-1b)
     worldStep(dt); for (const q of ED.heroes) promptUse(q);
-    if (h.dead) { if (deathPanelDue(h) && !UI.isOpen('death')) UI.open('death'); return; }
+    const fell = PTY_down(); if (fell) { if (deathPanelDue(fell) && !UI.isOpen('death')) UI.open('death'); return; }   // (nobody stands: the last to fall)
     if (!ED.foes.length && (PROVE.next -= dt) <= 0) {
       PROVE.wave++; PROVE.next = 2.5; const w = PROVE.wave, n = Math.round((12 + w * 10) * DIFF.density), boss = w % 10 === 0;
       // the horde grows and widens: the stress test's five, then one more kind of monster each wave (the whole bestiary by

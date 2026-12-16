@@ -62,9 +62,10 @@ def('ai', 'boss', { update(m, dt) {
     m.pat = REG.patterns[id].start(m, ph) || null; m.lastPat = id;
   }
 } });
-/** defeats per depth at the hands of its (awake) boss this session: see spawnBoss; a win there clears them */
+/** defeats per depth at the hands of its (awake) boss this session: see spawnBoss; a win there clears them (a party is
+ *  beaten when its last hero falls) */
 const BOSS_SCARS = {};
-BUS.on('heroDie', e => { if (heroSeat(e && e.h)) return; const b = ED.boss; if (b && b.alive && b.woke && !b.dormant && ED.mode === 'level') BOSS_SCARS[b.level] = (BOSS_SCARS[b.level] || 0) + 1; }, 'global');
+BUS.on('heroDie', e => { if (!PTY_lastDown(e && e.h)) return; const b = ED.boss; if (b && b.alive && b.woke && !b.dormant && ED.mode === 'level') BOSS_SCARS[b.level] = (BOSS_SCARS[b.level] || 0) + 1; }, 'global');
 BUS.on('kill', e => {
   const m = e.tgt; if (!m.boss) return;
   if (m.level) delete BOSS_SCARS[m.level];
@@ -94,11 +95,11 @@ def('patterns', 'slam', { name: TX('pattern.slam.name'), role: 'close', range: [
 def('patterns', 'charge', { name: TX('pattern.charge.name'), role: 'close', range: [50, 260], start(b) {
   const h = AI.target(b), ang = angTo(b, h), len = Math.min(220, Math.hypot(h.x - b.x, h.y - b.y) + 60);
   FX.telegraph({ shape: 'line', x: b.x, y: b.y, ang, len, w: 20 * (b.scale || 1), dur: .8, owner: b });
-  return { t: 0, hitDone: false, rig: {}, update(dt) {
+  return { t: 0, hit: new Set(), rig: {}, update(dt) {
     this.t += dt; b.facing = ang;
     if (this.t < .8) { this.rig = { pose: 'crouch', expr: 'angry' }; b.vx = b.vy = 0; return true; }
     if (this.t < .8 + len / 320) { b.vx = Math.cos(ang) * 320; b.vy = Math.sin(ang) * 320; this.rig = { dash: true, expr: 'shout' }; if (Math.random() < .5) P.dust(b.x, b.y, 0, 2);
-      if (!this.hitDone && Math.hypot(h.x - b.x, h.y - b.y) < b.r + h.r + 6) { this.hitDone = true; dealDamage(h, { src: b, amount: b.dmg * 1.4, el: b.el, kb: 260, ang, knockdown: true }); }
+      AI.strike(q => Math.hypot(q.x - b.x, q.y - b.y) < b.r + q.r + 6, q => dealDamage(q, { src: b, amount: b.dmg * 1.4, el: b.el, kb: 260, ang, knockdown: true }), this.hit);   // (each hero in the lane once)
       if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 4), b.y + Math.sin(ang) * (b.r + 4))) { shake(5); sfx('boom'); b.stunT = 1; P.dust(b.x, b.y, 10, 10); return false; }
       return true; }
     b.vx *= .8; b.vy *= .8; this.rig = {}; return this.t < 1.3 + len / 320;

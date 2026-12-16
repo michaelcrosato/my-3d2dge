@@ -1,0 +1,227 @@
+/* =============================================================================
+ * THE PARTY: two to four heroes playing one world on one screen (DESIGN.md, Several heroes; docs/HANDOFF-52IN1.md, Part H)
+ * 19-heroes.js has the list and the helpers; here are the rules only a party has, each doing nothing with one hero:
+ *   falls     a fallen hero lies where he fell; a friend beside him holds interact (TUNE.coopRaise) and he gets up with
+ *             TUNE.coopRaiseLife of his life. The next depth, the town and the portal raise everyone (90-scenes.js); the
+ *             last one's fall is the wipe (PTY_down)
+ *   the way   the waystone down waits for every hero who stands, and says whom it waits for
+ *   the view  the camera frames everyone (game.cam.frame: PTY.frame, PTY.zoom), out to .75; past that the leash: a step
+ *             that would take a hero off the screen goes as far as the screen holds, or along its edge, or not at all.
+ *             Whom a launch pad threw out of it is gathered to player 1 after a moment
+ *   the HUD   a plate for each hero without a HUD of his own (60-ui-core.js HUD_heroes), a ring under each in his seat's
+ *             colour and under the loot that is his, his name over him where two look alike, a guest's prompt over his head
+ * Private names start with PTY_. Its words are lines (86-party.lines.json: party.*).
+ * ============================================================================= */
+/** how near a friend must stand to raise him; the screen's margin round the party (game pixels); how long a hero may be off
+ *  the screen before he is gathered (seconds) */
+const PTY_REACH = 18, PTY_MARGIN = 40, PTY_STRAY = 2.5;
+
+/* ---------- falls: raising a friend ---------- */
+BUS.on('heroFall', ({ h }) => { notify(CAPS(TX('party.fallen', { name: seatName(h) })), seatColor(h), 3); }, 'global');
+/** the nearest fallen hero of the party within d of h, else null */
+function PTY_fallen(h, d = PTY_REACH) {
+  let best = null; for (const f of ED.heroes) { if (f === h || !f.dead) continue; const q = Math.hypot(f.x - h.x, f.y - h.y); if (q < d) { d = q; best = f; } }
+  return best;
+}
+/** h kneels by fallen f and holds interact: f is up when the time is out. Letting go, a hit (below), a roll, a skill, f
+ *  raised by another or gone, ends it, and it starts over */
+function PTY_raiseStart(h, f) {
+  return startAction(h, { name: 'PTY_raise' /* not words */, f, moveK: 0, cancel: true, face: angTo(h, f), rig: { pose: 'kneel', expr: null }, update(dt) {
+    if (!f.dead || !ED.heroes.includes(f) || Math.hypot(f.x - h.x, f.y - h.y) > PTY_REACH + 6 || !heroInput(h).down('interact')) return false;
+    this.t += dt; if (Math.random() < dt * 14) P.glints(f.x, f.y, 4 + Math.random() * 8, 1, seatColor(f), 10);
+    if (this.t < TUNE.coopRaise) return true;
+    PTY_raise(f, h); return false;
+  } });
+}
+/** f gets up, by's doing: TUNE.coopRaiseLife of his life, the potions he had, untouchable for two seconds; on open floor
+ *  (where he fell in a pit or deep water: beside whoever raised him) */
+function PTY_raise(f, by) {
+  if (!f || !f.dead) return false;
+  const potions = f.potions; reviveHero(f); f.potions = potions; f.hp = Math.max(1, f.maxHp * TUNE.coopRaiseLife);
+  if (by && !PTY_open(ED.L, f.x, f.y)) PTY_stand(f, by, heroSeat(f));
+  f.z = f.vx = f.vy = f.vz = 0; f.inv = 2; f.blinkUntil = game.time + 2;
+  const up = new E.Action('getUp', { body: f, speed: 1.6 });   // (as a knockdown ends: he sits up, comes to a knee and stands)
+  startAction(f, { name: 'PTY_up' /* not words */, cancel: true, moveK: 0, rig: { down: 1 }, update(dt) { const on = up.update(dt); this.rig = up.rigState(); return on; } });
+  P.ring(f.x, f.y, 3, 34, seatColor(f), .45); P.glints(f.x, f.y, 14, 14, '#fff6d0', 16); sfx('powerup', { vol: .6 }); sfx('chime', { vol: .4 });
+  notify(CAPS(TX('party.raised', { name: seatName(f) })), seatColor(f), 2.5);
+  BUS.emit('heroRaise', { h: f, by }); return true;
+}
+BUS.on('hurt', e => { const a = e.tgt && e.tgt.act; if (a && a.name === 'PTY_raise') endAction(e.tgt); }, 'global');   // (any hit on who raises breaks it)
+BUS.on('step', () => {
+  if (ED.heroes.length < 2 || UI.modal) return;
+  for (const h of standing()) {
+    const on = h.act && h.act.name === 'PTY_raise', f = on ? h.act.f : heroFree(h) && !h.exeCur ? PTY_fallen(h) : null; if (!f) continue;   // (an execution in reach comes first, as it comes before every other use)
+    heroPrompt(h, '{key:interact} ' + TX('party.raise', { name: seatName(f) }), TX('party.verb.raise'), null);   // (no fn: it is held, not pressed)
+    if (!on && heroInput(h).down('interact')) PTY_raiseStart(h, f);
+  }
+}, 'global');
+/** on the waystone, waiting: each who stands there reads whom it waits for (S: the standing heroes) */
+function PTY_waiting(on, S) {
+  const line = TX('party.stairs.waiting', { names: E.lang.list(S.filter(q => !on.includes(q)).map(seatName)) });
+  for (const h of on) if (heroKeys(h)) heroPrompt(h, line, null, null);
+}
+
+/* ---------- the view: the frame and the leash ---------- */
+/** the touch buttons' and the phone's share of the screen, as the camera alone keeps the hero clear of them (HUD_layout,
+ *  61-controls.js): [left, top, right, bottom], game pixels */
+function PTY_inset() { const F = UI.frame; return [F.l, Math.max(F.t, TOUCH.el && game.H > game.W ? F.barB : 0), F.r, F.b]; }
+/** points ([x, y] on the ground) as the farthest zoom out would show them: the screen box they fill [width, height] */
+function PTY_box(list) {
+  const s = PTY.zoom[0] / (game.zoom || 1), v = game.view; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y] of list) { const q = v.p(x, y, 0); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+  return [(x1 - x0) * s, (y1 - y0) * s];
+}
+/** the widest that box may be: the screen less its margins and insets (and a hero's height at the top, as the engine's frame
+ *  leaves it) */
+function PTY_room() { const [l, t, r, b] = PTY_inset(); return [Math.max(60, game.W - 2 * PTY_MARGIN - l - r), Math.max(60, game.H - 2 * PTY_MARGIN - 16 - t - b)]; }
+/** the camera's frame put on (a place entered, a seat taken or left) or, alone again, taken off. glide: the camera slides
+ *  there from where it is */
+function PTY_camera(glide) {
+  const snap = game.cam.snap;
+  if (ED.heroes.length > 1 && PTY.view === 'same') { PTY_look(); game.cam.frame(PTY.frame, { margin: PTY_MARGIN, zoom: PTY.zoom }); }
+  else { PTY.frame.length = 0; game.cam.frame(null); game.setZoom(OPT.zoom || 1.25); }
+  if (glide) game.cam.snap = snap;   // (frame() snaps; a scene being entered snaps all the same)
+}
+/** whom the camera holds now, the list written over in place (the engine reads it every step): each standing hero, a
+ *  fallen one while his body still fits; with nobody standing, everyone. Points of their own, so a hero in the air lifts
+ *  the view as he does alone and one in a pit never sinks it, and two more where part of the screen is not theirs */
+function PTY_look() {
+  const F = PTY.frame, v = game.view, S = standing(), at = []; PTY.zoom[1] = Math.max(PTY.zoom[0], OPT.zoom || 1.25);
+  if (S.length) { at.push(...S); const R = PTY_room(); for (const f of ED.heroes) if (f.dead) { const b = PTY_box(at.concat(f).map(q => [q.x, q.y])); if (b[0] <= R[0] && b[1] <= R[1]) at.push(f); } } else at.push(...ED.heroes);
+  let n = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const put = (x, y, z) => { const q = F[n] || (F[n] = { x: 0, y: 0, z: 0 }); q.x = x; q.y = y; q.z = z; n++; };
+  for (const h of at) { const z = Math.max(0, h.z || 0) * .7, q = v.p(h.x, h.y, z); put(h.x, h.y, z); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+  const [l, t, r, b] = PTY_inset(); if ((l || t || r || b) && v.inv) for (const q of [[x0 - l, y0 - t], [x1 + r, y1 + b]]) { const g = v.toGround(q[0], q[1]); put(g[0], g[1], 0); }
+  F.length = n;
+}
+/** the camera looks at one point (a talk: the two of them above its box), as game.focus does alone */
+function PTY_lookAt(x, y, z) { const F = PTY.frame; if (ED.heroes.length < 2 || !F.length) return; F.length = 1; F[0].x = x; F[0].y = y; F[0].z = z; }
+/** each hero's place before the step moves him (worldStep) */
+function PTY_mark() { if (ED.heroes.length > 1) for (const h of ED.heroes) { h.PTY_x = h.x; h.PTY_y = h.y; } }
+const PTY_WAYS = [[.75, .75], [.5, .5], [.25, .25], [0, 1], [1, 0]];   // (the shares of a step, across and down the screen, the leash tries when the whole doesn't fit)
+const PTY_RIDES = new Set(['MKB_launch' /* not words */, 'dropin']);
+/** on a way of his own, which the leash leaves alone: thrown by a launch pad, dropping in, held by an action that owns his
+ *  place (collide: false) */
+const PTY_rides = h => !!h.act && (h.act.collide === false || PTY_RIDES.has(h.act.name));
+/** after the step's last mover (worldStep): the party stays on one screen. Where everyone's step together would spread them
+ *  past what the farthest zoom holds (or farther than they already are, once a pad has thrown one out), each goes back
+ *  to his mark and then as far as fits: his whole step, a part of a long one, what of it runs along the screen's edge, or
+ *  nothing. His mark is a place he could stand, and any other is asked about; where it is not (he is put back on the edge of
+ *  a pit he fell in, he blinks through a wall) he is let go. h.PTY_held: seconds he has been held, running down once he is
+ *  not (an autopilot beside him comes to him: 93-autopilot.js). Then the frame, and the gathering */
+function PTY_leash(dt) {
+  if (ED.heroes.length < 2 || PTY.view !== 'same' || !ED.L || !ED.L.map) return;
+  const M = ED.L.map, S = standing().filter(h => !PTY_rides(h) && M.floorAt(h.PTY_x, h.PTY_y) !== 'pit' && !M.solidAt(h.PTY_x, h.PTY_y)), R = PTY_room(), v = game.view;
+  if (S.length > 1) {
+    const at = S.map(h => [h.PTY_x, h.PTY_y]), to = S.map(h => [h.x, h.y]), was = PTY_box(at), max = [Math.max(R[0], was[0]) + 1e-6, Math.max(R[1], was[1]) + 1e-6], fits = l => { const b = PTY_box(l); return b[0] <= max[0] && b[1] <= max[1]; };
+    if (!fits(to)) {
+      const cur = at.slice(), left = new Set(S.keys());
+      for (let moved = true; moved && left.size;) { moved = false; for (const i of left) { cur[i] = to[i]; if (fits(cur)) { left.delete(i); moved = true; } else cur[i] = at[i]; } }   // (who follows goes first, whoever leads after him)
+      for (const i of left) {
+        const h = S[i]; h.PTY_held = Math.min(3, (h.PTY_held || 0) + 2 * dt); const [ax, ay] = at[i], d = v.p(to[i][0] - ax, to[i][1] - ay, 0), L0 = ED.L, long = Math.hypot(d[0], d[1]) > 8; let way = null;
+        for (const [kx, ky] of long ? PTY_WAYS : PTY_WAYS.slice(3)) {   // (a blink goes part of its way; a walk along the edge, up and down the screen or across it)
+          const g = v.toGround(d[0] * kx, d[1] * ky); if (!g) break;
+          const x = ax + g[0], y = ay + g[1]; cur[i] = [x, y];
+          if (fits(cur) && (!long || PTY_open(L0, x, y)) && !M.solidAt(x + Math.sign(g[0]) * h.r, y) && !M.solidAt(x, y + Math.sign(g[1]) * h.r) && !MOV_solidAt(L0, x, y, h.r)) { way = [kx, ky]; break; }
+          cur[i] = at[i];
+        }
+        [h.x, h.y] = cur[i];
+        const s = way && way[0] !== way[1] ? v.p(h.vx, h.vy, 0) : null, g = s ? v.toGround(s[0] * way[0], s[1] * way[1]) : [0, 0]; h.vx = g[0]; h.vy = g[1];   // (the speed that pushed outward goes)
+      }
+    }
+  }
+  // one a launch pad threw off the screen (or who landed out of it any other way) is gathered after a moment: to player 1's
+  // side, or while he lies fallen to the first who stands
+  const b = PTY_box(S.map(h => [h.x, h.y])), far = S.length > 1 && (b[0] > R[0] + 8 || b[1] > R[1] + 8);
+  PTY.apart = far ? PTY.apart + dt : 0;
+  if (PTY.apart > PTY_STRAY && !ED.L.leaving) {
+    PTY.apart = 0; const lead = S[0];
+    for (const h of S.slice(1)) {
+      const q = PTY_box([[lead.x, lead.y], [h.x, h.y]]); if (q[0] <= R[0] + 8 && q[1] <= R[1] + 8) continue;
+      P.ring(h.x, h.y, 3, 22, seatColor(h), .4); P.glints(h.x, h.y, 12, 8, '#bff6ff', 14); if (h.act) endAction(h);
+      PTY_stand(h, lead, heroSeat(h)); h.inv = Math.max(h.inv, 1); dropIn(h, 60); sfx('warp', { vol: .5 });
+    }
+  }
+  for (const h of ED.heroes) if (h.PTY_held > 0) h.PTY_held -= dt;
+  PTY_look();
+}
+game.hook('enter', name => { PTY.apart = 0; if (ED.heroes.length > 1 && (name === 'town' || name === 'level' || name === 'proving')) PTY_camera(); });   // (the engine drops the frame as a scene begins, before this; 19-heroes.js has ended a party elsewhere)
+
+/* ---------- on the floor and over their heads ---------- */
+BUS.on('draw', ({ r }) => {
+  const H = ED.heroes; if (H.length < 2 || UI_bare()) return;
+  for (const h of H) {
+    const c = seatColor(h); if (!r.visible(h.x, h.y, 0, 30, 30, 40)) { if (!UI.hideHud) r.marker(h.x, h.y, 14, { color: h.dead ? '#ff6a5a' : c, label: seatName(h), font: UI_tv() ? 'normal' : 'tiny' }); continue; }   // (off the screen: an arrow at its edge)
+    r.decal(() => { r.groundRing(h.x, h.y, 7.5, c, h.dead ? .5 : .95); r.groundRing(h.x, h.y, 6.7, c, h.dead ? .25 : .5); }, { emissive: .45 });
+    if (h.act && h.act.name === 'PTY_raise') { const f = h.act.f, u = clamp(h.act.t / TUNE.coopRaise, 0, 1); r.decal(() => { r.groundArc(f.x, f.y, 11, 14.5, -Math.PI / 2, -Math.PI / 2 + TAU * u, '#fff2c4', .95); r.groundRing(f.x, f.y, 15, seatColor(f), .8); }, { emissive: .7 }); }   // (how far it has come)
+  }
+  for (const d of ED.drops) if (d.rest && d.owner && H.includes(d.owner) && (d.kind !== 'item' || labelShown(d)) && r.visible(d.x, d.y, 0, 12, 12, 12)) r.decal(() => r.groundRing(d.x, d.y, 5, seatColor(d.owner), .85), { emissive: .4 });   // (whose it is)
+  if (UI.hideHud) return;
+  const twin = h => H.some(q => q !== h && q.character === h.character), own = HUD_heroes(r), quiet = UI.modal || talk.open;
+  r.overlay(g => {
+    for (const h of H) {
+      if (!r.visible(h.x, h.y, h.z || 0, 20, 20, 40)) continue;
+      const [x, y] = r.w(h.x, h.y, (h.z || 0) + (h.dead ? 10 : (h.head || 26) + 5)), f = UI_tf({ align: 'center', outline: '#0c0818' }); let top = Math.round(y) - (f.font ? 6 : 8) - UI_up(f);
+      if (h.dead) { UI_glyph(g, 'skull', Math.round(x) - 4, top - 2 - (game.reduceMotion ? 0 : Math.round(Math.sin(game.real * 3))), seatColor(h));
+        const by = H.find(q => q.act && q.act.name === 'PTY_raise' && q.act.f === h); if (by) { px.rect(g, Math.round(x) - 9, top + 8, 18, 4, '#0c0818'); px.rect(g, Math.round(x) - 8, top + 9, Math.round(16 * clamp(by.act.t / TUNE.coopRaise, 0, 1)), 2, '#fff2c4'); }   // (and over him, where a body or a pillar hides the ring)
+        top -= 4; }
+      else if (twin(h)) { E.font.text(g, seatName(h), x, top, seatColor(h), f); top -= f.font ? 2 : 1; }
+      const line = !quiet && !own.includes(h) && heroKeys(h) && promptOf(h); if (!line) continue;   // (a guest without a HUD of his own)
+      const s = promptText(line, heroKeys(h)), w = E.font.width(s); E.font.text(g, s, clamp(Math.round(x), w / 2 + 3, r.W - w / 2 - 3), Math.max(x - w / 2 < (UI.hudLeftW || 0) + 8 ? 23 + UI_up() * 2 : 3, top - UI_lh(10)), '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' });
+    }
+  });
+}, 'global');
+// the others on the minimap, each in his colour (mid: the hero in its middle, drawMinimap)
+BUS.on('minimap', ({ g, at, inside, mid }) => {
+  if (ED.heroes.length > 1) for (const h of ED.heroes) { const q = at(h.x, h.y); if (h !== mid && inside(q)) { px.rect(g, q[0] - 1, q[1] - 1, 3, 3, h.dead ? '#3a2030' : '#ffffff'); px.dot(g, q[0], q[1], seatColor(h)); } }
+}, 'global');
+
+/* ---------- the plates: every hero without a HUD of his own ---------- */
+/** the plates, one over another up the left edge from over player 1's life orb, in the HUD's frame (past a left hand's grid
+ *  of touch buttons) */
+function PTY_plates(r) {
+  const own = HUD_heroes(r), list = ED.heroes.filter(h => !own.includes(h)); PTY.plates.length = 0; if (!list.length) return;
+  r.overlay(g => {
+    UI.hudPass = true; const f = HUD_in(g, r);
+    try {
+      const F = UI.frame, x = TOUCH.el && F.actT > 0 && F.actL - F.l <= f.W / 2 ? F.actR - F.l + 4 : 4, hh = PTY_plateH(); let y = f.H - 48 - hh - 4;
+      for (const h of list) {   // (a hero standing behind one shows through it)
+        const over = ED.heroes.some(q => { const [a, b] = f.w(q.x, q.y, (q.z || 0) + 14); return a > x - 8 && a < x + PTY_plateW + 8 && b > y - 14 && b < y + hh + 16; });
+        px.blend(g, over ? .4 : 1, 'normal', () => PTY_plate(g, x, y, hh, h)); PTY.plates.push({ h, x: x + F.l, y: y + F.t, hh, over }); y -= hh + 4;
+      }
+    } finally { HUD_out(g); UI.hudPass = false; }
+  });
+}
+/** a plate's width and height (game pixels): its rows are the normal font's on a TV */
+const PTY_plateW = 106;
+const PTY_plateH = () => (UI_tv() ? 29 : 26) + UI_up(UI_tf());
+/** where the highest plate begins in the HUD's frame f (its foot, with none): what stands at the left over them keeps clear */
+function PTY_platesTop(f) { const n = ED.heroes.length - 1; return n > 0 ? f.H - 48 - n * (PTY_plateH() + 4) : f.H; }
+/** where a line w wide over the skill bar is centred: the bar's middle, or right of the plates where it would run into them
+ *  (c: HUD_of's). Alone, or in a half, the bar's middle */
+function PTY_clearOf(c, w) {
+  if (c.half || ED.heroes.length < 2 || c.over > c.H - 52) return c.mid;   // (in the pixel font's HUD it stands under them)
+  return Math.max(c.mid, Math.min(PTY_plateW + 8 + w / 2, c.W - 3 - w / 2));
+}
+/** h's plate at (x, y), hh tall: his stripe, name and level, his six skills with their cooldowns (fallen: a skull and the
+ *  word), life and ember, his potions, a mark while points wait, his pages or his brood, and his buffs beside it */
+function PTY_plate(g, x, y, hh, h) {
+  const c = seatColor(h), f = UI_tf({ outline: false }), up = UI_up(f), name = seatName(h), lv = CAPS(TX('hud.lv', { level: NUM(h.level) })), tv = !f.font;
+  const col = Math.max(E.font.width(name) + 5, E.font.width(lv, f)) + 5, w = Math.max(PTY_plateW, col + 78), ix = x + col + 4, by = y + hh - 9, down = h.dead || !h.alive;
+  px.blend(g, .82, 'normal', () => px.rect(g, x, y, w, hh, '#0c0818')); px.rect(g, x, y, 2, hh, c); px.rect(g, x + 2, y, w - 2, 1, '#3a3050');
+  E.font.text(g, name, x + 5, y + (tv ? 2 : 3), c, { outline: false });
+  const [sk, pa] = HUD_points(h); if (sk + pa > 0) E.font.text(g, '+', x + 5 + E.font.width(name) + 2, y + (tv ? 2 : 3), Math.floor(game.real * 2) % 2 ? GOLD : '#e0a040', { outline: false });   // (points wait)
+  E.font.text(g, lv, x + 5, y + 11, '#c8b0ff', f);
+  if (down) { UI_glyph(g, 'skull', ix, y + 4, '#ff8a7a'); E.font.text(g, CAPS(TX('party.down')), ix + 12, y + (tv ? 4 : 5), '#ff8a7a', f); }
+  else for (let i = 0; i < 6; i++) {
+    const id = h.slots[i], S = id && REG.skills[id], sx = ix + i * 12, sy = y + 3; px.rect(g, sx, sy, 11, 11, '#1c1830'); if (!S) continue;
+    drawSkillIcon(g, id, sx, sy, .67); const cd = h.cds[id], full = S.cd ? skillCd(h, S) : 0;
+    if (cd > 0 && full) px.blend(g, .7, 'normal', () => px.rect(g, sx, sy, 11, Math.max(1, Math.round(11 * Math.min(1, cd / full))), '#05040a')); else if (h.ember < skillCost(h, S)) px.blend(g, .5, 'normal', () => px.rect(g, sx, sy, 11, 11, '#101848'));
+  }
+  const bar = (yy, t, u, a, b) => { px.rect(g, x + 5, yy, w - 44, t, '#2a1420'); const q = Math.round((w - 44) * clamp(u, 0, 1)); if (q > 0) { px.rect(g, x + 5, yy, q, t, a); px.rect(g, x + 5, yy, q, 1, b); } };
+  bar(by, 4, down ? 0 : h.hp / h.maxHp, h.st.poison ? '#6ac03a' : '#d8303a', h.st.poison ? '#a8e070' : '#ff8a8a'); bar(by + 5, 2, down ? 0 : h.ember / h.maxEmber, '#e07a2a', '#ffb070');
+  for (let i = 0; i < Math.min(6, h.maxPotions); i++) px.rect(g, x + w - 36 + i * 4, by + 1, 3, 3, i < h.potions ? '#e03a4a' : '#3a2838');
+  const own = h.character === 'codex' ? [h.manuscript || 0, CX.gold] : h.character === 'dan' ? [h.brood || 0, DAN_COL.glow] : null;   // (the Codex's pages, Dan's brood: a count)
+  if (own) E.font.text(g, NUM(own[0]), x + w - 3, by - (tv ? 1 : 0) - up, own[0] ? own[1] : '#5a5068', Object.assign({ align: 'right' }, f));
+  hot(x, y, w, hh, { tip: () => [{ t: name + '  •  ' + characterOf(h).name, c }, { t: TX('hud.level', { level: NUM(h.level) }), c: '#c8b0ff' }, { t: TX('hud.life', { now: fmt(Math.ceil(h.hp)), max: fmt(h.maxHp) }), c: '#ff8a8a' }, { t: TX('hud.ember', { now: NUM(Math.floor(h.ember)), max: NUM(h.maxEmber) }), c: '#ffb070' }] });
+  let bx = x + w + 2; for (const b of h.buffs.slice(0, 4)) { drawTimedIcon(g, bx, y, b.color || '#8affc8', '#141020', b, b.n, () => buffPaint(g, b, bx, y)); bx += 16; }
+}

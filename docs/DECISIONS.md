@@ -4089,3 +4089,125 @@ An entry:
   its own file as `prepare` writes it.
 - **Answered:** a reversible call (a revert undoes it)
 - **Landed in:** v0.156.1
+
+## D188 · 2026-12-15 · H-1b: the party's rules, where they live, and the core files they touch
+
+- **Principle:** the Part H design (sections 2.5 to 2.12 and 11); `src/emberdeep/DESIGN.md`, Files and load order ("The
+  core files, which you must NOT edit"); D183
+- **Call:** what only a party has is `86-party.js` (falls and raising, the waystone's wait, the camera's frame and the
+  leash, the plates, the rings), each rule a line where the thing is. Core files edited, every edit inert with one hero:
+  `00-core.js` (`slowMo` asks `PTY_quiet`; the BUS comment's `heroFall`, `heroRaise`), `01-tune.js` (the five knobs of
+  Together), `19-heroes.js` (`partyK`, `dropFor`, `PTY_quiet`, `PTY_lastDown`, `PTY_down`, `seatColor`, `seatName`,
+  `heroNote`; `PTY_stand` and `PTY_place`), `20-hero.js` (`heroDie`'s rule, whose notices), `25-skills-core.js` (the no
+  ember notice), `30-monsters-core.js` (the factors, `AI.strike`, two strikes), `35-bosses-core.js` (the charge, the
+  scars), `40-loot-core.js` (a drop's owner), `60-ui-core.js` (the HUD in sections, the halves, the report of the last
+  fall, the minimap's middle), `61-controls.js` (`slotKey` takes an input), `90-scenes.js` (`PTY_mark` and `PTY_leash` in
+  `worldStep`, the waystone, the portal, the boss's waking, the death panel, the drop-ins, a guest's use in town) and
+  `99-start.js` (`__ed.party`). Where it differs from the design: the leash and the frame are a call in `worldStep` after
+  the step's BUS event, not a BUS listener, because a level's own mechanics add listeners later than any file's and the
+  leash must see where the last of them left a hero.
+- **Why:** the rules are read in the core's own functions (the HUD, the hero's death, a drop's pick-up); no registry or
+  event reaches them.
+- **Answered:** the Part H design; reversible
+- **Landed in:** v0.157.0
+
+## D189 · 2026-12-15 · A monster's blow lands on every hero in its reach
+
+- **Principle:** the Part H design, section 2.5; D184, which left each blow to its mark alone
+- **Call:** every kind of blow that tested the monster's mark alone tests every standing hero: the melee swing (two AIs,
+  `A.hits(standing(), ...)`), and by `AI.strike(test, fn, done)` the slime's pounce, the brute's, the boss's and the brood
+  mother's charge, the bat's dive, the crawler's pounce and bite, the spinner's and the broodling's bite, the burrower's
+  eruption and snap, the wyrm's run and its tail. `done` is a Set, so a lane or a sweep strikes each hero once. The blow
+  pushes the mark along the line it always did and any other hero away from the monster. Where the monster stands, what it
+  aims at and when it strikes are its mark's, as before.
+- **Why:** two heroes side by side in one arc are both hit by it: anything else reads as a miss. A test in
+  `tools/ed-party-sim.mjs` (rules) puts two heroes in the reach of each kind.
+- **Answered:** the Part H design; reversible
+- **Landed in:** v0.157.0
+
+## D190 · 2026-12-15 · Loot and experience in a party
+
+- **Principle:** the Part H design, section 2.6 (its decision 4)
+- **Call:** a drop rolled for a hero is his (`d.owner`): only his walk, his prompt and (player 1's) his click take it, his gold
+  and potions fly to him alone, a ring in his seat's colour lies under it, and his potions on the ground are all that count
+  against his own cap. It waits while he lies fallen. A seat that leaves leaves his to anyone; what a hero lays down has no
+  owner, which is how one gives a friend an item; a thing no hero rolled (a cocoon's gold) has none. The boss's chest is
+  the one's who struck it open, its spill toward him. Each hero gets `TUNE.coopXp` (all) of a kill's experience. No best
+  time is kept for a depth a party cleared. A seat's own news (what he picked up, his legendary, his level, no ember, a
+  full bag) rises over his own head (`heroNote`), not in the feed, which would read as player 1's.
+- **Why:** nobody races a friend for loot on a couch; a shared feed of four heroes' finds says nothing to anyone.
+- **Answered:** the Part H design; the notices this part's; reversible
+- **Landed in:** v0.157.0
+
+## D191 · 2026-12-15 · Falls, raising a friend, and whose slow motion slows the world
+
+- **Principle:** the Part H design, section 2.7 (its decisions 5 and 6)
+- **Call:** a fall with a friend standing stops nothing: the cry, a notice in his colour, his plate's skull, the music
+  plays on. A friend within 18 holds interact for 1.5 s (`TUNE.coopRaise`): an action of his (he kneels, and cannot walk),
+  so a hit, a roll, a skill, letting go, or leaving the party ends it whole and it starts over. The fallen one gets up with
+  half his life and the potions he had, untouchable two seconds, where he fell, or beside his friend where that is a pit or
+  deep water. The next depth, the town and the portal raise everyone. The last one's fall is the wipe: the old drama
+  without the camera's push-in (the frame owns the zoom), then player 1's death panel, whose report tells that fall and the
+  blows before it and keeps player 1's finds; each hero pays his tenth. A perfect dodge, a finisher and an execution slow
+  nobody while several play, and a perfect dodge's flash is not the others' either; a boss's fall and the last hero's slow
+  the world. The boss's scars count a wipe, not a fall.
+- **Why:** one hero's drama must not stop the others in the middle of a fight.
+- **Answered:** the Part H design; reversible
+- **Landed in:** v0.157.0
+
+## D192 · 2026-12-15 · The way down and home take the party; a guest's use in town
+
+- **Principle:** the Part H design, section 2.6 (its decision 7)
+- **Call:** the waystone down waits until every standing hero is on it and tells those who are whom it waits for; the fallen
+  come along. Any hero's portal key opens the way home, any hero walking into it (or out of one of the quarter's houses)
+  takes everyone, any hero within 130 wakes a boss. In town another player's interact offers the shops, the waystone and
+  the place's own uses, his panel his; the townsfolk's chats stay player 1's. A hero who joins stands beside the first who
+  stands and nobody else is moved (H-1a moved every seat and ended what each was doing).
+- **Why:** the party stays together without anyone waiting at a door; a friend who drops in must not throw the others about.
+- **Answered:** the Part H design; the last point this part's; reversible
+- **Landed in:** v0.157.0
+
+## D193 · 2026-12-15 · The camera for a party: the frame, the leash, the gathering
+
+- **Principle:** the Part H design, section 2.8 (its decision 8)
+- **Call:** `game.cam.frame` holds every standing hero from the player's own zoom out to .75, clear of a phone's touch buttons
+  (two more points in the frame's list stand for the part of the screen they take: the engine's frame ignores
+  `cam.offset`). Past .75 the leash. The design put a hero whose step widened the box back where he stood; here each step
+  goes as far as the screen holds (a blink lands part of the way, a walk against the edge slides along it), because put
+  back whole he sticks to the edge of the screen while he pushes along it. A hero an action carries (a launch pad's flight,
+  a drop-in, any action with `collide: false`) is let be: held mid-flight he would fall in the gap. A launch pad throws
+  up to 660 units, three screens, so one it lands off the screen is gathered to player 1's side after 2.5 s (an arrow at the
+  screen's edge points at him until then); player 1 on the pad takes the others after him the same way.
+- **Why:** couch co-op on one screen must never lose a hero off it, and never hold one against a wall of glass.
+- **Answered:** the Part H design; the slide, the gathering and the insets this part's; reversible
+- **Landed in:** v0.157.0
+
+## D194 · 2026-12-15 · The HUD for a party: halves, plates, rings
+
+- **Principle:** the Part H design, section 2.9
+- **Call:** the HUD's one function became six sections (a hero's: vitals, buffs, prompt; the world's: place, world, card);
+  alone they run in the old order and draw the old pixels. Two heroes have half the screen each where a half is at least
+  240 game pixels wide (1920 x 1080, ultra-wide; not 1600 x 900, whose picture is 400 wide) and, beyond the design, only
+  where no touch buttons show: they are player 1's and stand over the right half. In a half the skill bar moves right of
+  the potions, the level goes under them and the gold, a coin and a count, over the life orb: the old places overlap at
+  240. The second's buffs stand over his life orb, for the top of his half is the boss's and the notices'. Every other
+  hero has a plate at the left, 26 pixels tall (29 on a TV, its letters the normal font), that turns translucent while a hero stands
+  behind it. A fallen player reads that a friend can raise him; the minimap centres on a friend while player 1 lies fallen.
+- **Why:** the design's plan, fitted to the widths the game really has (`BASE`, 00-core.js: whole-number scales).
+- **Answered:** the Part H design; reversible
+- **Landed in:** v0.157.0
+
+## D195 · 2026-12-15 · The party's factors, measured, and what the autopilot learned to play in one
+
+- **Principle:** the Part H design, sections 2.5 and 2.11 (its decision 3); section 10's bar for H-1b: two bots clear depths 1
+  to 5 within 15% of one bot's time
+- **Call:** the design's numbers stand: `coopLife` .75, `coopTokens` .5, `coopXp` 1, `coopRaise` 1.5 s, `coopRaiseLife` .5.
+  Two bots took 0.86 of one bot's time over four seeds and every pair of the three characters (0.97 with the runs where the
+  lone bot lost a try to a boss left out); at .9 the same, at 1.1 slower and falling (`src/emberdeep/TUNING.md`,
+  Together). The autopilot got the design's rule (no foe near, it goes to a fallen friend and raises him) and one the
+  design did not foresee: a bot waiting at the waystone and one whose way there first led off the screen stood so for
+  ever, held apart by the leash, so a bot goes to a friend held at the screen's edge for a second, and they go on together.
+- **Why:** measured, not guessed. People will meet the same standoff and see its reason: the edge holds the one, "Waiting
+  for P2" tells the other.
+- **Answered:** the Part H design; the bot's second rule this part's; reversible
+- **Landed in:** v0.157.0

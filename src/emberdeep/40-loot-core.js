@@ -574,12 +574,15 @@ const BAG_MAX = 40;
 
 
 /* ---------- drops on the ground ---------- */
-// ED.drops: { kind: 'item' | 'gold' | 'potion', item, n, x, y, z, vx, vy, vz, t, rest }
-function dropLoot(kind, x, y, o = {}) {
+// ED.drops: { kind: 'item' | 'gold' | 'potion', item, n, x, y, z, vx, vy, vz, t, rest, owner }
+/** a drop thrown out at (x, y). own: the hero it was rolled for: with several in the world it is his alone (owner: dropFor,
+ *  19-heroes.js); alone, or left out, it is whoever's takes it */
+function dropLoot(kind, x, y, o = {}, own = null) {
   const a = Math.random() * TAU, sp = 20 + Math.random() * 40;
   const d = Object.assign({ kind, x, y, z: 8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 110 + Math.random() * 50, t: 0, rest: false, bounces: 0 }, o);
+  if (own && ED.heroes.length > 1) d.owner = own;
   ED.drops.push(d);
-  if (kind === 'item' && d.item.rarity >= 3) { sfx(d.item.rarity === 4 ? 'secret' : 'powerup', { vol: .7 }); notify(TXCAPS('loot.dropped', { rarity: RARITY[d.item.rarity].name }, { name: d.item.name }), RARITY[d.item.rarity].color, 3); }
+  if (kind === 'item' && d.item.rarity >= 3) { sfx(d.item.rarity === 4 ? 'secret' : 'powerup', { vol: .7 }); if (d.owner && heroSeat(d.owner)) P.text(x, y, 26, d.item.name, RARITY[d.item.rarity].color); else notify(TXCAPS('loot.dropped', { rarity: RARITY[d.item.rarity].name }, { name: d.item.name }), RARITY[d.item.rarity].color, 3); }   // (a seat's: its name where it fell, over his ring)
   else if (kind === 'item' && d.item.rarity === 2) sfx('key', { vol: .4 });
   return d;
 }
@@ -591,9 +594,9 @@ BUS.on('kill', e => {
 function LOOT_roll(m, h) {
   const mf = ((h && h.stats.magicFind) || 0) + TUNE.rarityBoost, gf = (h && h.stats.goldFind) || 0, depth = m.level || ED.depth || 1, lk = DIFF.loot * TUNE.dropChance;   // (TUNE: Tuning's Loot)
   const nItems = m.elite ? Math.round((m.boss ? 5 + rnd.int(0, 3) : m.elite === 2 ? 2 + rnd.int(0, 1) : rnd.chance(.6) ? 1 : 0) * TUNE.eliteLoot) : rnd.chance(.1 * lk) ? 1 : 0;
-  for (let i = 0; i < nItems; i++) dropLoot('item', m.x, m.y, { item: makeItem({ ilvl: depth + (m.elite ? 1 : 0), el: m.el, rarity: m.boss && i === 0 ? 3 : rollRarity(depth, rnd, mf, m.boss ? .6 : m.elite === 2 ? .35 : m.elite ? .15 : 0) }) });   // (el: deep loot leans to its killer's element)
-  if (rnd.chance(m.elite ? .9 : .32 * lk)) { const n = Math.max(1, Math.round((3 + rnd() * 7) * TUNE.goldDrop * SCALE.gold(depth) * (1 + gf / 100) * (m.elite ? 3 : 1) * (m.boss ? 8 : 1))); const piles = m.boss ? 6 : m.elite ? 3 : 1; for (let i = 0; i < piles; i++) dropLoot('gold', m.x, m.y, { n: Math.ceil(n / piles) }); }
-  if (h && rnd.chance((m.elite ? .35 : .035) * TUNE.potionDrop) && h.potions + ED.drops.filter(d => d.kind === 'potion').length < h.maxPotions) dropLoot('potion', m.x, m.y);
+  for (let i = 0; i < nItems; i++) dropLoot('item', m.x, m.y, { item: makeItem({ ilvl: depth + (m.elite ? 1 : 0), el: m.el, rarity: m.boss && i === 0 ? 3 : rollRarity(depth, rnd, mf, m.boss ? .6 : m.elite === 2 ? .35 : m.elite ? .15 : 0) }) }, h);   // (el: deep loot leans to its killer's element)
+  if (rnd.chance(m.elite ? .9 : .32 * lk)) { const n = Math.max(1, Math.round((3 + rnd() * 7) * TUNE.goldDrop * SCALE.gold(depth) * (1 + gf / 100) * (m.elite ? 3 : 1) * (m.boss ? 8 : 1))); const piles = m.boss ? 6 : m.elite ? 3 : 1; for (let i = 0; i < piles; i++) dropLoot('gold', m.x, m.y, { n: Math.ceil(n / piles) }, h); }
+  if (h && rnd.chance((m.elite ? .35 : .035) * TUNE.potionDrop) && h.potions + ED.drops.filter(d => d.kind === 'potion' && dropFor(d, h)).length < h.maxPotions) dropLoot('potion', m.x, m.y, {}, h);
 }
 const pickupR = h => 12 * TUNE.pickupRadius * (1 + ((h && h.stats.pickup) || 0) / 100);
 function updateDrops(dt) {
@@ -605,7 +608,7 @@ function updateDrops(dt) {
       if (map && map.solidAt(nx, ny)) { d.vx *= -.5; d.vy *= -.5; } else { d.x = nx; d.y = ny; }
       if (d.z <= 0) { d.z = 0; if (d.bounces++ < 2 && d.vz < -40) { d.vz = -d.vz * .35; d.vx *= .5; d.vy *= .5; if (d.kind === 'gold') sfx('coin', { vol: .15, pitch: 1.5 }); } else { d.rest = true; d.vx = d.vy = d.vz = 0; if (map) lootToGround(d, map); } }
     }
-    const h = nearestHero(d.x, d.y); if (!h || !h.alive) continue;   // (the hero nearest it takes it)
+    const h = d.owner && ED.heroes.includes(d.owner) ? d.owner : nearestHero(d.x, d.y); if (!h || !h.alive) continue;   // (its own hero takes it, once he is up; nobody's, the hero nearest it)
     const dd = Math.hypot(h.x - d.x, h.y - d.y);
     if (d.kind === 'gold' || d.kind === 'potion') {
       if (d.t > .4 && dd < pickupR(h) * 3) { const k = Math.min(1, dt * 10); d.x = lerp(d.x, h.x, k); d.y = lerp(d.y, h.y, k); }   // gold and potions fly to him
@@ -615,9 +618,9 @@ function updateDrops(dt) {
         ED.drops.splice(i, 1);
       }
     } else if (d.rest && dd < pickupR(h) && labelShown(d, heroKeys(h)) && !d.noAuto) {
-      if (h.bag.length >= BAG_MAX) { if (!d.fullWarn) { d.fullWarn = true; notify(CAPS(TX('loot.bag_full')), '#ff8a7a', 1.5); } continue; }
+      if (h.bag.length >= BAG_MAX) { if (!d.fullWarn) { d.fullWarn = true; heroNote(h, CAPS(TX('loot.bag_full')), '#ff8a7a', 1.5); } continue; }
       h.bag.push(d.item); ED.drops.splice(i, 1); padSfx('pickup', { vol: .6 }); BUS.emit('pickup', { item: d.item, h });   // (from a DualSense's speaker where it is on)
-      if (d.item.rarity >= 1) notify(d.item.name, RARITY[d.item.rarity].color, 2.2);
+      if (d.item.rarity >= 1) heroNote(h, d.item.name, RARITY[d.item.rarity].color, 2.2);
     }
   }
 }

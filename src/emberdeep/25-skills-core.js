@@ -41,7 +41,7 @@ function useSlot(h, i, held) {
   if (h.act && !(h.act.free || h.act.cancel === 'skill')) return false;
   if (h.cds[id] > 0) return h.act || held ? false : (h.cdWarn = { slot: i, t: .3 }, true);
   const cost = skillCost(h, S);
-  if (h.ember < cost) { if (!h.act && !held) { notify(CAPS(TX('slot.no_ember')), '#ff9a7a', 1); sfx('cancel', { vol: .5 }); } return !h.act && !held; }
+  if (h.ember < cost) { if (!h.act && !held) { heroNote(h, CAPS(TX('slot.no_ember')), '#ff9a7a', 1); sfx('cancel', { vol: .5 }); } return !h.act && !held; }
   const act = S.cast(h, ctx);
   if (!act) return false;
   h.ember -= cost; if (S.cd) h.cds[id] = skillCd(h, S);

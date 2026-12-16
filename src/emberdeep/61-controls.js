@@ -112,7 +112,7 @@ function keyLabel(a, short = false, dev, I = game.input) {
 	return I.label(a, pad ? "gamepad" : "mouse", short ? { short: true } : undefined);
 }
 /** a skill slot's badge: its key or button (LMB, □, 1), or its number where there is none */
-const slotKey = (i, short = true) => (ctlDevice() !== "touch" && keyLabel(SLOT_ACTS[i], short)) || String(i + 1);   // (on touch its number: the buttons name the skills)
+const slotKey = (i, short = true, I) => (ctlDevice(I) !== "touch" && keyLabel(SLOT_ACTS[i], short, undefined, I)) || String(i + 1);   // (on touch its number: the buttons name the skills. I: whose keys, as keyLabel's)
 function keyText(s, I) {
 	s = String(s);
 	if (s.indexOf("{") < 0) return s;

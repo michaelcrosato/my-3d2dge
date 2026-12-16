@@ -81,7 +81,7 @@ function gainXp(h, n) {
  * The column is three faint additive shafts (never a solid bar: he must stay visible inside it), sized by the zoom.
  */
 function levelUpFx(h, up = 1) {
-  sfx('powerup'); notify(levelUpText(h.level, up, up), '#ffe070', 3, { lv: { lvl: h.level, sk: up, pa: up } });   // (lv: the feed folds level-ups from it)
+  sfx('powerup'); if (!heroSeat(h)) notify(levelUpText(h.level, up, up), '#ffe070', 3, { lv: { lvl: h.level, sk: up, pa: up } });   // (lv: the feed folds level-ups from it; a seat's level pops beside him and his plate marks his points)
   h.cheerT = .75; P.glints(h.x, h.y, 16, 10, '#ffe070', 18); P.ring(h.x, h.y, 4, 34, '#ffe070', .4);
   const sd = game.view.screenDirToGround(1, 0), sl = Math.hypot(sd[0], sd[1]) || 1;   // the ground direction that reads as screen-right
   P.text(h.x + sd[0] / sl * 20, h.y + sd[1] / sl * 20, (h.head || 26) * .7, CAPS(TX('hero.level', { level: NUM(h.level) })), '#ffe070', { bounce: true });
@@ -145,18 +145,22 @@ function knockDown(h, t = .45) {
 }
 /** the killing blow has weight: a long hard stop, a red flash, a heavy shake, then the world crawls (slow motion for a
  *  second) while the camera pushes in on him as he staggers, his knees give and he topples. The body stays in view
- *  (drawHero no longer fades it) under the YOU DIED panel */
+ *  (drawHero no longer fades it) under the YOU DIED panel. In a party only the last hero's fall stops the world (and the
+ *  camera, which holds everyone, never pushes in): DESIGN.md, Several heroes */
 function heroDie(hit) {
   const h = this;
   if (h.act) endAction(h); h.dead = true; h.deadT = 0; h.deadAt = wallClock(); h.act = null; h.vz = Math.min(0, h.vz || 0); h.dodgeT = 0; h.slotQ = null;   // killed in the air (a leap, a roll): he falls from there
   P.bits(h.x, h.y, 8, 20, [h.look.colors.cloth, h.look.colors.cape, h.look.colors.skin]);
   P.sparks(h.x, h.y, 14, 18, h.hitA !== undefined ? h.hitA + Math.PI : null, { color: '#ff6a5a', hot: '#fff0d0' }); P.ring(h.x, h.y, 3, 30, '#ff6a5a', .45);
-  sfx('die'); sfx('thud', { vol: .7, pitch: .6 }); A.music(null);
+  sfx('die'); sfx('thud', { vol: .7, pitch: .6 });
   h.deathZ = 0;
-  if (!ED.demo) {
+  const last = PTY_lastDown(h), party = ED.heroes.length > 1;   // (with friends still standing the music and the world go on: he can be raised, 86-party.js)
+  if (last) A.music(null);
+  if (!ED.demo && last) {
     HITSTOP.hard(.07); shake(7); game.flash('#ff3a2a', .22, .55); slowMo(.3, 1.4, 'death');   // (the stop is game time: under the slow motion it holds ~0.25 s)
-    h.deathZ = game.zoom;   // the push-in starts from wherever the player had the camera
+    if (!party) h.deathZ = game.zoom;   // the push-in starts from wherever the player had the camera (a party's frame keeps the zoom)
   }
+  if (!last) BUS.emit('heroFall', { h, hit });
   BUS.emit('heroDie', { h, hit });
 }
 /** evasion: a chance to sidestep a hit entirely */
@@ -168,8 +172,8 @@ function heroBeforeHit(hit, amt) {
 function heroDodgedHit(hit) {
   const h = this;
   if (h.dodgeT > 0 && h.dodgeT > .1 && !h.perfectT && hit.src && hit.src.team === 'foe') {   // dodged right through a strike: time slows for everyone else
-    h.perfectT = 1.1 * TUNE.perfectSlow; if (TUNE.perfectSlow > 0) slowMo(.35, 1.1 * TUNE.perfectSlow, 'perfect'); sfx('warp', { vol: .6 }); notify(CAPS(TX('hero.perfect_dodge')), '#8fe3ff', 1.5);
-    P.ring(h.x, h.y, 4, 40, '#8fe3ff', .4); game.flash('#8fe3ff', .15, .5);
+    h.perfectT = 1.1 * TUNE.perfectSlow; if (TUNE.perfectSlow > 0) slowMo(.35, 1.1 * TUNE.perfectSlow, 'perfect'); sfx('warp', { vol: .6 }); heroNote(h, CAPS(TX('hero.perfect_dodge')), '#8fe3ff', 1.5);
+    P.ring(h.x, h.y, 4, 40, '#8fe3ff', .4); if (!PTY_quiet('perfect')) game.flash('#8fe3ff', .15, .5);   // (a flash is the whole screen's: a party sees his ring)
     BUS.emit('perfectDodge', { h, hit });
   }
 }
@@ -403,7 +407,7 @@ function drawFlask(h, g, ox, oy, view) {
   px.rect(g, x - 1 * z, y - (4 + tilt) * z, 2 * z, 2 * z, '#c8b890'); px.disc(g, x, y - 1 * z, 2.4 * z, '#6a1a2a'); px.disc(g, x, y - 1 * z, 1.8 * z, '#e03a4a'); px.dot(g, x - 1, y - 2 * z, '#ffc0c8');
 }
 function drinkPotion(h) {
-  if (h.potions <= 0 || h.potionT > 0 || h.dead) { if (h.potions <= 0) notify(CAPS(TX('hero.no_potions')), '#ff8a7a', 1.2); return; }
+  if (h.potions <= 0 || h.potionT > 0 || h.dead) { if (h.potions <= 0) heroNote(h, CAPS(TX('hero.no_potions')), '#ff8a7a', 1.2); return; }
   h.potions--; h.potionT = .8;
   const heal = h.maxHp * TUNE.potionHeal * (1 + (h.stats.potionHeal || 0) / 100);
   h.hp = Math.min(h.maxHp, h.hp + heal * .35); h.healT = 1.5; h.healRate = heal * .65 / 1.5;

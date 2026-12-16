@@ -360,8 +360,8 @@ def('powers', 'frenzy', { name: TX('item.power.frenzy.name'), slots: ['helm', 'a
 def('powers', 'hoarder', { name: TX('item.power.hoarder.name'), slots: ['helm', 'ring', 'amulet'], stats: { magicFind: 15 }, desc: TX('item.power.hoarder.desc'),
   install() { LOT_on('hoarder', 'kill', (e, h) => {
     const m = e.tgt; if (m.team !== 'foe' || !m.elite || m.noLoot) return; const d = m.level || ED.depth || 1;
-    dropLoot('item', m.x, m.y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d, rnd, (h.stats.magicFind || 0) + 150, .6) }) });
-    const n = Math.max(1, Math.round(6 * SCALE.gold(d) * (1 + (h.stats.goldFind || 0) / 100))); for (let i = 0; i < 5; i++) dropLoot('gold', m.x, m.y, { n: Math.ceil(n / 2) });
+    dropLoot('item', m.x, m.y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d, rnd, (h.stats.magicFind || 0) + 150, .6) }) }, h);
+    const n = Math.max(1, Math.round(6 * SCALE.gold(d) * (1 + (h.stats.goldFind || 0) / 100))); for (let i = 0; i < 5; i++) dropLoot('gold', m.x, m.y, { n: Math.ceil(n / 2) }, h);
     P.glints(m.x, m.y, 16, 14, '#ffd23a', 26); sfx('coin', { vol: .6, pitch: .8 });
   }); } });
 def('powers', 'rimeguard', { name: TX('item.power.rimeguard.name'), slots: ['chest', 'amulet', 'cloak'], desc: TX('item.power.rimeguard.desc'),
@@ -378,7 +378,7 @@ def('powers', 'rimeguard', { name: TX('item.power.rimeguard.name'), slots: ['che
       }, { emissive: true, bias: .8 });
       L.add(h.x, h.y, 16, 60, .7 * a, { color: '#9fe8ff' });
     });
-    notify(CAPS(TX('item.power.rimeguard.name')), '#9fe8ff', 1.5);
+    heroNote(h, CAPS(TX('item.power.rimeguard.name')), '#9fe8ff', 1.5);
   }); } });
 def('powers', 'soulfire', { name: TX('item.power.soulfire.name'), slots: ['helm', 'weapon', 'amulet'], desc: TX('item.power.soulfire.desc'),
   install() { LOT_on('soulfire', 'kill', (e, h) => {
@@ -1071,11 +1071,11 @@ function LOT_tipRoll(key, over) {
  * ============================================================================= */
 const LOT_PICK_R = 44;
 function LOT_pickup(d, h = ED.hero) {   // (h: who takes it: a label's click is player 1's, a prompt its hero's)
-  if (!h || !h.alive || !ED.drops.includes(d) || d.kind !== 'item') return;
-  if (Math.hypot(h.x - d.x, h.y - d.y) > LOT_PICK_R) { notify(CAPS(TX('pickup.too_far')), '#9a90b0', 1); sfx('cancel', { vol: .3 }); return; }
-  if (h.bag.length >= BAG_MAX) { notify(CAPS(TX('pickup.bag_full')), '#ff8a7a', 1.5); sfx('cancel', { vol: .4 }); return; }
+  if (!h || !h.alive || !ED.drops.includes(d) || d.kind !== 'item' || !dropFor(d, h)) return;
+  if (Math.hypot(h.x - d.x, h.y - d.y) > LOT_PICK_R) { heroNote(h, CAPS(TX('pickup.too_far')), '#9a90b0', 1); sfx('cancel', { vol: .3 }); return; }
+  if (h.bag.length >= BAG_MAX) { heroNote(h, CAPS(TX('pickup.bag_full')), '#ff8a7a', 1.5); sfx('cancel', { vol: .4 }); return; }
   ED.drops.splice(ED.drops.indexOf(d), 1); h.bag.push(d.item); d.item._new = true;
-  padSfx('pickup', { vol: .6 }); BUS.emit('pickup', { item: d.item, h }); if (d.item.rarity >= 1) notify(d.item.name, RARITY[d.item.rarity].color, 2.2);
+  padSfx('pickup', { vol: .6 }); BUS.emit('pickup', { item: d.item, h }); if (d.item.rarity >= 1) heroNote(h, d.item.name, RARITY[d.item.rarity].color, 2.2);
   const it = d.item, sx = d.x, sy = d.y, sz = d.z;   // it flies into his hands
   FX.visual(.28, (r, u) => { const k = E.ease.inQuad(u), x = lerp(sx, h.x, k), y = lerp(sy, h.y, k), z = lerp(sz, h.z + 14, k) + Math.sin(u * Math.PI) * 16; r.queue(x, y, z, g => { const [X, Y] = r.w(x, y, z); drawItemIconEx(g, it, X - 8, Y - 8, 1, { anim: false }); }, { bias: .5 }); });
   P.glints(sx, sy, 6, 4, RARITY[it.rarity].color, 8);
@@ -1098,10 +1098,10 @@ BUS.on('draw', e => {
     // where the stick began), its hint how a finger takes it: walking over it, or the touch bar's Pick up (USE) for one
     // he dropped (pickupPrompt)
     const fing = ctlDevice() === 'touch';
-    if (!fing) for (const d of ED.drops) if (d.kind === 'item' && d.lab) { const [x, y, w, hh] = d.lab; hot(x, y, w, hh, { click: () => LOT_pickup(d) }); }
+    if (!fing) for (const d of ED.drops) if (d.kind === 'item' && d.lab && dropFor(d, ED.hero)) { const [x, y, w, hh] = d.lab; hot(x, y, w, hh, { click: () => LOT_pickup(d) }); }
     const d = UI.hotItem;
     if (d && d.item && !(fing && game.input.stickOn)) r.overlay(g => { const near = Math.hypot(ED.hero.x - d.x, ED.hero.y - d.y) <= LOT_PICK_R;
-      LOT_drawTip(g, d.item, UI.mouse.x, UI.mouse.y, { anchor: d.lab, hint: [{ t: CAPS(TX(fing ? (d.noAuto ? 'pickup.ground.tap' : 'pickup.ground.walk') : near ? 'pickup.ground.click' : 'pickup.ground.closer')), c: '#c8c0d8' }] }); });
+      LOT_drawTip(g, d.item, UI.mouse.x, UI.mouse.y, { anchor: d.lab, hint: !dropFor(d, ED.hero) ? [] : [{ t: CAPS(TX(fing ? (d.noAuto ? 'pickup.ground.tap' : 'pickup.ground.walk') : near ? 'pickup.ground.click' : 'pickup.ground.closer')), c: '#c8c0d8' }] }); });
   });
 });
 

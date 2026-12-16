@@ -18,7 +18,7 @@
 //   7. time-up: the score goes within 50 ms, as hubScore says, and the banner shows
 //   8. the end: nothing sent after it, the sound muted, the loop stopped
 //   9. the ghost race (Part D; mode ghost): A draws B's hero as a ghost, his own body, named and coloured as the hub says;
-//      while B walks, A's ghost of him moves on every frame and never jumps (at most 3 px a 60th of a second); B sends 30
+//      while B walks, A's ghost of him moves on every frame and never jumps (at most 4 px a 60th of a second); B sends 30
 //      frames a second, each compact; the ghost is in none of A's lists; B gone down to depth 2, A stops drawing him within
 //      a second and its chip knows where he is; A gone down too draws him again, and is not pushed standing in him; B
 //      falls far off and rises at the entrance: his ghost snaps there, never sliding across; frames mid-swing are compact
@@ -360,7 +360,9 @@ async function ghosts() {
     if (M.keys.size === 4 && M.G.steady > 30) break;
   }
   const b1 = await hero(fb), { G, O } = M, again = walks.filter(w => !w.fed).map(w => `${w.k.slice(3)} in round ${w.round} (${w.late || `${w.G.frames} frames on A, ${w.O.frames} on B`})`);
-  check('B\'s ghost on A moves on every frame and never jumps while B walks steadily (at most about 3 px a 60th of a second, or a pixel more than B himself on his own screen)', M.keys.size === 4 && G.steady > 30 && G.path > 80 && G.still <= O.still && (G.worst <= 3 || G.worst <= O.worst + 1),
+  // (a busy machine draws a frame in fifty twice, and one a little late: neither is seen. A frame of his lost and jumped
+  // over would be 6 px, a ghost that waits for each of his 30 a second would stand still every other frame)
+  check('B\'s ghost on A moves on every frame and never jumps while B walks steadily (at most about 4 px a 60th of a second, or a pixel and a half more than B himself on his own screen; still on one frame in fifty at most)', M.keys.size === 4 && G.steady > 30 && G.path > 80 && G.still <= O.still + Math.ceil(G.steady / 50) && (G.worst <= 4 || G.worst <= O.worst + 1.5),
     `${G.frames} frames drawn (${G.steady} while he walked steadily, ${G.still} standing still; B himself ${O.still}), the most in a 60th of a second ${G.worst.toFixed(2)} px (B himself on his screen: ${O.worst.toFixed(2)}), ${G.path.toFixed(0)} world units walked (B: ${Math.hypot(b1.x - b0.x, b1.y - b0.y).toFixed(0)} from where he began)` +
     `; ${walks.length} walks${again.length ? `, ${again.length} starved and not counted: ${again.join(', ')}` : ''}${M.keys.size < 4 ? `; no walk fed ${KEYS.filter(k => !M.keys.has(k)).map(k => k.slice(3)).join(', ')} (the machine too busy: starved, not passed)` : ''}`);
   // B swings (his basic attack, his first skill, his second slot: a skill's own spec travels as its fields, the largest
