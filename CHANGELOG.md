@@ -5,6 +5,23 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.166.3 (2026-12-16)
+
+- **Emberdeep**: playing together and 52in1's rounds hold their words in the three test languages: the PLAY TOGETHER lobby, a party's and versus' HUD for
+  two to four on one screen and split, a guest's panels, the round's clock, seats, count and banner, a ghost race's names, the moments,
+  a shared world, and the round's own card, which keeps its controls and its heroes' size on a 667 x 375 phone in taller letters too.
+- **Emberdeep**: a split screen's level card stands once over every view where a view has no room for its rules (`SPL_cardOver`; D247): taller letters
+  in low or narrow views, and any language on a phone on its side split in three or four, where the rules ran under the touch buttons.
+- **Emberdeep**: English faults found with them and fixed: on a phone on its side the 3-2-1 and GO stood half behind the level card's
+  rules; a split's words, prompts, level card and rivals' arrows stood under the touch buttons, and a friend's plate and name under the card;
+  a place's names stood under the card in the quarter view beneath the buttons at the top, on a phone held upright; on a TV two
+  players' points' lines ran off the screen and over each other's half, and "You are down" ran under Codex's SCRIPT; a notice of two rows or more
+  covered the pause menu's title and first button where no room was left over the panel (it now stands under the panel, or at its left).
+- **Tools**: `tools/ed-lang-test.mjs` reads 66 more screens at each size (playing together and the rounds) on pages that keep their own clock, so a run is the same each
+  time; 1,347 screens in all, 12 to 16 minutes (two parts side by side: the walk and the new pages; --size and --screens take less).
+- **Tools**: `tools/phone-test.mjs`: a finger's flick that a busy machine stretched into a drag goes again (the kart's results menu).
+- **Docs**: DESIGN.md (the plates, the split's card, a round's HUD, what a screen owes); D247.
+
 ## 0.166.2 (2026-12-16)
 
 - **Emberdeep**: every panel holds its words in the three test languages. The CHARACTER sheet's rows are as tall as their words, what a

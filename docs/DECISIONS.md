@@ -4982,3 +4982,17 @@ An entry:
   present and to come, and `tools/ed-lang-test.mjs` holds each screen to it.
 - **Answered:** made while fitting the test languages; reversible
 - **Landed in:** v0.166.2
+
+## D247 · 2026-12-16 · A split screen's level card once over every view, where a view has no room for its rules
+
+- **Principle:** the standard (AI Hub Languages: every screen holds its words)
+- **Call:** each view of a split draws the level card with its own player's keys (D212). Where a view is too low for its rules
+  in taller letters or on a touch screen, or narrow in taller letters (a quarter of a phone held upright, half of one on its
+  side beside the touch buttons), the card is drawn once over all the views, its `{key:}` tags player 1's (`SPL_cardOver`,
+  88-split.js). While it stands there, and versus' card too, the words of the views' own HUDs, the place's names and the
+  plates that it would cover wait until it has gone (`SPL_once`): D246's rule, words and not pictures. In English the first
+  is a phone on its side split in three or four, where the rules ran under the touch buttons or were left out; the second
+  also versus split in four on a laptop and a TV, where the card's band lay over the top views' numbers.
+- **Why:** a rule of the depth is never cut or dropped (DESIGN.md, the level card), and such a view has four rows at most.
+- **Answered:** made while fitting the test languages; reversible
+- **Landed in:** v0.166.3

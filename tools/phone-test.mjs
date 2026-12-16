@@ -1507,9 +1507,14 @@ if (want('stick')) {
     await ev(page, () => window.__game.game.input.tap('confirm')); await page.waitForFunction(() => window.__game.scenes.kart.race(), null, { timeout: 10000 });
     await ev(page, () => { for (const R of window.__game.scenes.kart.race().racers) R.finished = true; });   // (every kart over the line: its results come up)
     await page.waitForFunction(() => (window.__game.scenes.kart.state() || {}).mode === 'results', null, { timeout: 15000 }); await wait(700);
-    await drag(cdp, line([vp.width * .12, vp.height * .7], [vp.width * .42, vp.height * .7], 4), 24); await wait(600);
-    const mode = await ev(page, () => window.__game.scenes.kart.race() ? window.__game.scenes.kart.state().mode : 'menu');
-    check(`kart ${label}: its results menu backs out to its menu on a finger's sideways flick that begins on the stick's half`, mode === 'menu' && !errors.length, `then ${mode}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
+    // (a flick is a quarter of a second's work by the game's clock; a busy machine can stretch the finger's past .35 s, a drag to the game, as
+    // it should be: then no flick was read and the finger goes again, three times at most)
+    await watch(page); let mode, read = [], tries = 0;
+    do {
+      await drag(cdp, line([vp.width * .12, vp.height * .7], [vp.width * .42, vp.height * .7], 4), 24); await wait(600); tries++;
+      mode = await ev(page, () => window.__game.scenes.kart.race() ? window.__game.scenes.kart.state().mode : 'menu'); read = read.concat(await ev(page, () => window.__sw.splice(0)));
+    } while (mode !== 'menu' && !read.length && tries < 3);
+    check(`kart ${label}: its results menu backs out to its menu on a finger's sideways flick that begins on the stick's half`, mode === 'menu' && !errors.length, `then ${mode}; read ${read.join(', ') || 'no flick'} in ${tries}${errors.length ? '; errors: ' + errors.join(' | ') : ''}`);
     await ctx.close();
   }
 }

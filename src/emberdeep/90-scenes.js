@@ -268,7 +268,7 @@ function legendRows() {
 }
 function legend(g, cx, Hb) {
   const [R, lh, bh] = legendRows(), f = UI_tf({ align: 'center', outline: false });
-  R.forEach((l, i) => E.font.text(g, l, cx, Hb - bh + 4 + i * lh, '#b8b0d0', f));
+  R.forEach((l, i) => UI_say(g, l, cx, Hb - bh + 4 + i * lh, '#b8b0d0', f));
 }
 /** the title hero's kata, a 12 s loop: he looks round, flows through slash, backslash, spin and thrust, holds a guard, cheers */
 const KATA = ['slash', 'backslash', 'spin', 'thrust'];
@@ -337,12 +337,12 @@ const titleScene = {
       const items = titleItems(), M = titleMenu(items), bw = M.bw, hd = M.hd;   // laid out up from the key legend, so every item shows (the head as the menu keeps clear of it)
       px.blend(g, .55 * a, 'normal', () => { for (let y = 0; y < Math.max(64 + top, hd.foot + 3); y++) px.rect(g, 0, y, W, 1, '#05040a'); });   // (the dark band behind the head, as deep as it is)
       E.font.title(g, hd.logo, cx, hd.ly, { scale: hd.sc, colors: ['#fff6c8', '#ffd36a', '#ff8a3a', '#b83a1a'], depth: 3, align: 'center' });
-      E.font.text(g, hd.sub, cx, hd.sy, characterOf(h).color, hd.sf);
+      UI_say(g, hd.sub, cx, hd.sy, characterOf(h).color, hd.sf);
       items.forEach(([label, fn], i) => { if (button(g, cx + M.dx(i), M.top(i), bw, M.rowH, label, () => { TITLE.menu = i; FS.auto(); fn(); }, { focus: TITLE.menu === i }) && !UI.keyNav) TITLE.menu = i; });   // (the mouse moves the one highlight; keys and a pad go on from it)
-      const h2 = ED.titleHero; if (characterSave()) E.font.text(g, CAPS(TX('title.save.level', { level: NUM(h2.level) }) + '  •  ' + TX('title.save.deepest', { depth: NUM(h2.maxDepth) })), cx, M.base + 1, '#c8c0d8', UI_tf({ align: 'center', outline: '#05040a' }));
+      const h2 = ED.titleHero; if (characterSave()) UI_say(g, CAPS(TX('title.save.level', { level: NUM(h2.level) }) + '  •  ' + TX('title.save.deepest', { depth: NUM(h2.maxDepth) })), cx, M.base + 1, '#c8c0d8', UI_tf({ align: 'center', outline: '#05040a' }));
       const lb = legendRows()[2]; px.blend(g, .7, 'normal', () => px.rect(g, 0, Hb - lb, W, lb + F.b, '#05040a'));   // (the band: taller on a TV, its rows in the normal font)
       legend(g, cx, Hb);
-      E.font.text(g, ('v' + E.version + ' • ' + E.build).toUpperCase(), W - F.r - 4, Hb - lb - (UI_tv() ? 10 : 8) - UI_up(UI_tf()), '#6f6788', UI_tf({ align: 'right', outline: false }));   // which release and build this is
+      UI_say(g, ('v' + E.version + ' • ' + E.build).toUpperCase(), W - F.r - 4, Hb - lb - (UI_tv() ? 10 : 8) - UI_up(UI_tf()), '#6f6788', UI_tf({ align: 'right', outline: false }));   // which release and build this is
     });
     drawPanels(r);
   }
@@ -609,7 +609,13 @@ const provingScene = {
   draw(r) { worldDraw(r); if (!r.viewport) PROVE_line(r); }   // (a split draws it once, over every view: SPL_hud)
 };
 /** the wave, and how many of it are left, at the top (y). H hides it with the HUD, and so does ?noui; versus' panels stand over it */
-function PROVE_line(r, y = 4) { if (UI.hideHud || (PTY.vs && (UI.modal || (y === 4 && VS_boss())))) return; r.overlay(g => E.font.text(g, CAPS(TX('scene.wave', { wave: NUM(PROVE.wave) }) + ' • ' + TX('scene.wave.left', { count: ED.foes.length })), r.W / 2, y, '#ff9a3a', { align: 'center', shadow: '#05040a', outline: false })); }
+function PROVE_line(r, y = 4) {
+  if (UI.hideHud || (PTY.vs && (UI.modal || (y === 4 && VS_boss())))) return;
+  // (clear of the touch buttons at the top: left of them, or under them where the place's names leave it no room there)
+  const s = CAPS(TX('scene.wave', { wave: NUM(PROVE.wave) }) + ' • ' + TX('scene.wave.left', { count: ED.foes.length })), w = E.font.width(s), F = UI.frame, bar = TOUCH.el && y === 4 && F.barB > y && F.barL < r.W / 2 + w / 2 + 2; let x = r.W / 2;
+  if (bar) { const x1 = F.barL - 4 - w / 2; if (x1 - w / 2 >= F.l + (PTY.vs ? 3 : 11 + (UI.hudLeftW || 0))) x = x1; else y = F.barB + 3; }
+  r.overlay(g => UI_say(g, s, x, y, '#ff9a3a', { align: 'center', shadow: '#05040a', outline: false }));
+}
 
 /* ---------- the camera, the view, mute, hide HUD: fixed keys (INPUT camView, camIn...), a pinch, the wheel ---------- */
 const ZOOMS = [.75, 1, 1.25, 1.5, 2, 2.5];

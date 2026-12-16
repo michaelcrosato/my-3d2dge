@@ -506,35 +506,35 @@ function hubMarks() {
  *  pass room (a moment's goal goes under it, clear of the skill bar) a little higher, then smaller; narrower than the
  *  screen. Returns the bottom of where it is drawn (what is under it goes there, drawn or not) */
 function hubCount(g, r, room = Infinity) {
-  const now = HUB.now, W = r.W, cx = Math.round(W / 2), y0 = Math.round(r.H * .56);
+  const now = HUB.now, W = r.W, cx = Math.round(W / 2), y1 = Math.round(r.H * .56), B = UI.card && UI.cardT > 0 && !UI.hideHud && UI.cardBox, low = !!B && (E.lang.big || B.y1 > y1), y0 = low ? Math.max(y1, B.y1 + 3) : y1;   // (under the depth's card, where its rules reach that far)
   const cd = HUB.phase === 'countdown' && now < 0 && now > -3.5, go = !cd && now >= 0 && now < .8, s = go ? CAPS(TX('round.go')) : NUM(cd ? Math.ceil(-now) : 3);
-  const tall = k => (E.font.covers(s) ? 9 * k : E.font.height(1, { scale: k })) + Math.ceil(k / 2) + 3;   // (the pixel font's digits keep their English height in a language of taller letters)
+  const tall = k => HUD_numH(s, k);
   let k = 6, y = y0; while (k > 2 && E.font.width(s, { scale: k }) > W - 16) k--;
-  if (y + tall(k) > room) y = Math.max(y0 - 16, Math.round(room - tall(k)));
+  if (y + tall(k) > room) y = Math.max(y0 - (low ? 0 : 16), Math.round(room - tall(k)));
   while (k > 2 && y + tall(k) > room) k--;
-  if (cd || go) E.font.title(g, s, cx, y, { scale: k, colors: go ? ['#e8fff0', '#8fe3a0', '#2a9a5a'] : ['#fff6c8', '#ffd36a', '#e07a2a'], outline: '#1a0c10', depth: Math.ceil(k / 2), depthColor: go ? '#14402a' : '#6a2a1a', align: 'center' });
+  if (cd || go) E.font.title(g, s, cx, y - UI_nm(s, { scale: k }), { scale: k, colors: go ? ['#e8fff0', '#8fe3a0', '#2a9a5a'] : ['#fff6c8', '#ffd36a', '#e07a2a'], outline: '#1a0c10', depth: Math.ceil(k / 2), depthColor: go ? '#14402a' : '#6a2a1a', align: 'center' });
   return y + tall(k);
 }
 /** the round's HUD over the world: the clock, the 3-2-1 and GO, a rise's count, the seats' chips, the banner once this
  *  copy is done (in the HUD's frame, under the panels); a moment's own (momentHud) in a round of moments */
-function hubDraw(r) { r.overlay(g => { const f = HUD_in(g, r); try { hubHud(g, f); } finally { HUD_out(g); } }); }
+function hubDraw(r) { HUD_pass(r, null, hubHud); }
 function hubHud(g, r) {
   const R0 = ED.round, h = ED.hero, now = HUB.now, W = r.W, H = r.H, cx = Math.round(W / 2), B = ED.boss, O = { align: 'center', shadow: '#05040a', outline: '#0c0818' };
   if (R0.moment) return momentHud(g, r);
   if (PTY.vs) return hubVersusHud(g, r);
   const top = 8 + HUD_under() + (B && B.alive && !B.dormant ? 20 : 0);
-  hubCount(g, r);
+  hubCount(g, r, E.lang.big && UI.barTop ? UI.barTop - 3 : undefined);   // (GO in taller letters clear of the skill bar)
   // the clock: the round's time (frozen once done), in the last minute the time left ("0:59.3 left"), amber
   if (now >= 0) {
     const left = HUB.limit - now, last = HUB.limit > 0 && left <= 60 && !R0.done;
-    E.font.text(g, last ? CAPS(TX('round.left', { time: hubClock(left) })) : hubClock(R0.done ? R0.stop : now), cx, top, last ? '#ffb347' : '#fff2c4', O);
+    UI_say(g, last ? CAPS(TX('round.left', { time: hubClock(left) })) : hubClock(R0.done ? R0.stop : now), cx, top, last ? '#ffb347' : '#fff2c4', O);
   }
   // one chip a seat (with others in the round): its colour, its name from the hub (text, never HTML), greyed once gone;
   // in a ghost race the depth each is on (▼3: this copy's own, the others' from their newest frame), a ✓ once its result
   // is in; in the gap the boss bar keeps, between the place's name (top left: UI.hudLeftW) and the minimap. A row that
   // does not fit takes the tiny font, then shorter names, then two rows (a ghost race, whose depths take room: two rows
   // before a name is cut)
-  const P = HUB.players; let band = top + (now >= 0 ? E.font.lineHeight() : 0);
+  const P = HUB.players, up = UI_up(); let band = top + (now >= 0 ? E.font.lineHeight() : 0);   // (up: the clock's row taller, in a language of taller letters: the seats' stand lower by it)
   if (P.length > 1) {
     const lx = 5 + (UI.hudLeftW || 0) + 6, rx = W - 84, room = rx - lx, ghost = HUB.mode === 'ghost';
     const deep = hubMarks();
@@ -544,20 +544,20 @@ function hubHud(g, r) {
     if (!fits(chips)) { font = { font: 'tiny' }; for ([cut, two] of ghost ? [[12, false], [12, true], [8, true], [6, true]] : [[12, false], [8, false], [6, false], [6, true]]) if (fits(chips = lay(font, cut), two)) break; }
     const rows = two ? [chips.slice(0, half), chips.slice(half)] : [chips], tiny = !!font.font, lh = E.font.lineHeight(font) + 1;
     rows.forEach((row, i) => {
-      let x = Math.round(clamp(cx - wide(row) / 2, lx, Math.max(lx, rx - wide(row)))); const y = top + 11 + i * lh;
+      let x = Math.round(clamp(cx - wide(row) / 2, lx, Math.max(lx, rx - wide(row)))); const y = top + 11 + up + i * lh;
       for (const { p, s, d, nw, w } of row) {
         const gone = !!p.left, tf = Object.assign({ shadow: '#05040a', outline: false }, font);
-        px.rect(g, x, y + (tiny ? 1 : 2), 4, 4, gone ? '#4a4558' : p.color || '#c8c0d8');
-        E.font.text(g, s, x + 6, y, gone ? '#6a6478' : p.id === HUB.me ? '#ffffff' : '#c8c0d8', tf);
-        if (d) E.font.text(g, d, x + 9 + nw, y, d === '✓' ? '#8fe3a0' : '#ffd36a', tf);
+        px.rect(g, x, y + (tiny ? 1 : 2) + (E.font.covers(s, tf) ? 0 : UI_px(tf)), 4, 4, gone ? '#4a4558' : p.color || '#c8c0d8');
+        UI_say(g, s, x + 6, y - UI_nm(s, tf), gone ? '#6a6478' : p.id === HUB.me ? '#ffffff' : '#c8c0d8', tf);
+        if (d) UI_say(g, d, x + 9 + nw, y - UI_nm(d, tf), d === '✓' ? '#8fe3a0' : '#ffd36a', tf);
         x += w;
       }
     });
-    band = top + 11 + rows.length * lh;
+    band = top + 11 + up + rows.length * lh;
   }
   HUB_G.band = (UI.frame.t || 0) + band + 1;   // (the ghosts' names keep below it: hubGhostNames, the next frame)
   // a fall: the count to the rise
-  if (h && h.dead && !R0.done && !h.net) { const n = Math.ceil(ROUND_RISE - (wallClock() - (h.deadAt || 0))); if (n > 0) E.font.text(g, CAPS(TX('round.rising', { count: n })), cx, Math.round(H * .3), '#ffd36a', O); }
+  if (h && h.dead && !R0.done && !h.net) { const n = Math.ceil(ROUND_RISE - (wallClock() - (h.deadAt || 0))); if (n > 0) UI_say(g, CAPS(TX('round.rising', { count: n })), cx, Math.max(Math.round(H * .3), E.lang.big ? 32 + UI_up() + HUD_under() + 2 * UI_lh(10) : 0), '#ffd36a', O); }   // (under the notices' first two rows, where they are taller)
   // this copy is done: how it ended, the time, and that the others still play
   if (R0.done) {
     const parts = R0.timeUp ? [CAPS(TX('round.time')), CAPS(TX('round.depth', { depth: NUM(ED.depth) }))]
@@ -565,11 +565,12 @@ function hubHud(g, r) {
     hubBanner(g, r, parts);
   }
 }
-/** the band across the screen once this copy is done: its parts on one line, or a line each */
+/** the band across the screen once this copy is done: its parts on one line, or a line each (clear of the minimap, where it
+ *  stands beside it) */
 function hubBanner(g, r, parts, color = '#ffd36a') {
-  const one = parts.join('  •  '), rows = E.font.width(one) <= r.W - 12 ? [one] : parts, y = Math.round(r.H * .3), lh = E.font.lineHeight();
+  const y = Math.round(r.H * .3), one = parts.join('  •  '), rows = E.font.width(one) <= r.W - (y < HUD_under() + 62 ? 168 : 12) ? [one] : parts, lh = E.font.lineHeight();
   px.blend(g, .7, 'normal', () => px.rect(g, 0, y - 4, r.W, rows.length * lh + 7, '#05040a'));
-  rows.forEach((s, i) => E.font.text(g, s, Math.round(r.W / 2), y + i * lh, color, { align: 'center', shadow: '#05040a', outline: '#0c0818' }));
+  rows.forEach((s, i) => UI_say(g, s, Math.round(r.W / 2), y + i * lh, color, { align: 'center', shadow: '#05040a', outline: '#0c0818' }));
 }
 /** a shared world's versus (87-versus.js draws its own clock and scores): the 3-2-1 and GO, and once it is over who has won */
 function hubVersusHud(g, r) {
@@ -630,12 +631,12 @@ function momentHud(g, r) {
   let y = top;
   if (now >= 0 || HUB.phase === 'countdown') {
     const left = R0.done ? Math.max(0, HUB.limit - R0.stop) : momentLeft(), last = !R0.done && now >= 0 && left <= 5;
-    E.font.text(g, hubClock(left), cx, y, last ? '#ffb347' : '#fff2c4', O); y += lh;
+    UI_say(g, hubClock(left), cx, y, last ? '#ffb347' : '#fff2c4', O); y += lh;
   }
   // a count's progress: foes blown up
   const win = String((M && M.win) || '');
   const tossed = win.startsWith('tosses:');
-  if (M && (win.startsWith('blasts:') || tossed) && now >= 0) { const N = +win.slice(7), k = Math.min((tossed ? MOV.tossKills : c.blasts) || 0, N); E.font.text(g, CAPS(TX(tossed ? 'moment.keg_toss.progress' : 'moment.powder_vaults.progress', { count: k, goal: NUM(N) })), cx, y, k >= N ? '#8fe3a0' : '#ffd36a', O); y += lh; }   // (one keg's blast may slay more than he still needs: the count stops at its goal)
+  if (M && (win.startsWith('blasts:') || tossed) && now >= 0) { const N = +win.slice(7), k = Math.min((tossed ? MOV.tossKills : c.blasts) || 0, N); UI_say(g, CAPS(TX(tossed ? 'moment.keg_toss.progress' : 'moment.powder_vaults.progress', { count: k, goal: NUM(N) })), cx, y, k >= N ? '#8fe3a0' : '#ffd36a', O); y += lh; }   // (one keg's blast may slay more than he still needs: the count stops at its goal)
   HUB_G.band = (UI.frame.t || 0) + y + 1;
   // this copy is done: CLEARED or FAILED, and that the others still play
   if (R0.done) {
@@ -644,7 +645,7 @@ function momentHud(g, r) {
     let by = Math.round(Math.min(H * .64, (UI.overBar !== undefined ? UI.overBar : H - 50) - rows.length * bh - 8));   // (under him, over the skill bar's notices; a boss's name card shown high holds the top)
     if (low) by = Math.min(by, C.top - 4 - rows.length * bh);   // (and over one shown low)
     px.blend(g, .7, 'normal', () => px.rect(g, 0, by - 4, W, rows.length * bh + 7, '#05040a'));
-    rows.forEach((s, i) => E.font.text(g, s, cx, by + i * bh, R0.won ? '#8fe3a0' : '#ff8a6a', O));
+    rows.forEach((s, i) => UI_say(g, s, cx, by + i * bh, R0.won ? '#8fe3a0' : '#ff8a6a', O));
   }
 }
 

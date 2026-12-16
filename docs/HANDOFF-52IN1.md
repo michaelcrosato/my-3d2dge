@@ -5,7 +5,7 @@
 > as clips, ?noui: v0.149.0), F (moments: v0.150.0) and G (the hero's moves: G-1, his idle poses, v0.151.0; G-2, knocks
 > and kegs, v0.152.0; G-3, swimming, v0.154.0; G-4, the void, v0.155.0) are done; H is done (H-1a, several heroes under the hood: v0.156.0; H-1b, a party of heroes: v0.157.0; H-2, play together on one screen: v0.158.0; H-3, versus in the Proving Grounds: v0.159.0) and so are I (split screen, co-op and versus: v0.160.0), J (the
 > shared world: its module, v0.161.0; co-op, v0.162.0; versus, v0.163.0), K (its own card: v0.164.0 and v0.165.0) and L-1 (the package
-> tool: v0.166.0). The language fixes come next, then L-2, the package checked on main, then Part M, the owner's. [Handoff](#handoff-2026-12-14-at-v01512)
+> tool: v0.166.0), and the language fixes (three versions, the last v0.166.3). L-2 comes next, the package checked on main, then Part M, the owner's. [Handoff](#handoff-2026-12-14-at-v01512)
 > says what is left; the designs the parts were built from are `docs/HANDOFF-52IN1-G.md`, `-HI.md`, `-J.md` and `-KL.md`. Written at
 > v0.143.0 (`79b7e33c`) from 52in1's three standards as published that day (AI Hub Session Protocol v1, client 1.4.0;
 > AI Hub Catalogue v1; AI Hub Languages v1), my-game-matrix's attract mode `attr-10s-v3` and multiplayer `mp-hub-v6`, a run of 52in1's catalogue
@@ -45,15 +45,14 @@ wall-clock checks hold on a busy machine).
 
 | Part | Where it is | Its brief |
 | --- | --- | --- |
-| The language fixes (last, below) | the title's room (v0.166.1), the HUD and the panels (v0.166.2) are done; playing together and 52in1's rounds are left | the list below |
 | L-2, the package on main and every check; then the Part M ask | not started | [HANDOFF-52IN1-KL.md](HANDOFF-52IN1-KL.md), section 5 |
 
 **Rules learned on the way:**
 
 - **Translation work comes last** (the owner, 2026-12-14). New words are still lines from the start (B6), but fitting
-  the test languages (zh-XC's taller letters, ar-XB's right to left) waits: the language fixes land together, after
-  every other part and before L-2, whose checks include the three test languages. A part whose change makes
-  `tools/ed-lang-test.mjs` fail writes it down for that pass instead of fixing it.
+  the test languages (zh-XC's taller letters, ar-XB's right to left) waited: the language fixes landed together, after
+  every other part and before L-2, whose checks include the three test languages. From here a change that makes
+  `tools/ed-lang-test.mjs` fail is fixed with it, and a new screen goes into its list.
 - **This machine runs out of memory** (30 GB, shared with other work): it did twice with four parts' suites running at
   once. Two heavy jobs at a time at most, each part's suites one after another, never several browsers or balance runs
   in parallel.
@@ -66,14 +65,13 @@ wall-clock checks hold on a busy machine).
 
 **Fixes found along the way, still to do** (each a version of its own):
 
-- Language (last): the round's HUD (`98-hub.js`, its clock, chips, rising line and finish banner) uses none of B5's room
-  helpers (`UI_up`, `UI_lh`, `UI_bh`, `UI_ty`, `UI_rtl`), so a round in zh-XC or ar-XB may overlap or run left to right;
-  nor were a party's screens and versus ever fitted (add them all to `ed-lang-test`).
 - Done: the engine's boot screen keeps a failure's message (v0.153.1); an execution's cut is heard (v0.153.2); loot
   names dim under a depth's card (v0.153.3); a ghost's name keeps off the hero (v0.153.4); the autopilot stops on an icy
   waystone, where Codex's balance runs stalled at depth 6 (v0.153.5); the title's menu keeps clear of its head in the
   languages of taller letters, the play file's too (v0.166.1); the CHARACTER sheet, the readout, the shops with an item on their counters, the bag held
-  upright, the tooltips and the HUD under a panel hold their words in the three test languages (v0.166.2).
+  upright, the tooltips and the HUD under a panel hold their words in the three test languages (v0.166.2); so do playing together
+  (the lobby, a party and versus, on one screen and split) and 52in1's rounds (the HUD of each mode, the moments, the
+  card), all read by `tools/ed-lang-test.mjs` (v0.166.3).
 
 - Found with H-1b, older than it, left as they are: a slime's pounce never lands on a hero who stands still (the push-out
   holds it a unit outside the contact it tests), which changes the game, so it is the owner's.
@@ -805,12 +803,9 @@ stamp is the commit and the commit's date, so a commit's games are the same byte
   which the build writes) dropping `?lang=`: fixed in the list's template. Its `ed-lang-test` failed one screen of 324
   (en-XA, upright, the bag's tooltip: a legendary power's name under the chosen item's buttons), which the
   repository's page failed too: fixed on main in v0.148.2.
-  **Before L-2, a version of its own (Emberdeep):** the play file's title in zh-XC at 1280 x 720 runs its subtitle
-  under NEW GAME, the hero and his rune circle pushed up behind the logo: its seven entries climb from a key line that
-  wraps to three rows (`titleMenu`, `src/emberdeep/90-scenes.js`; Emberdeep's own five fit). `tools/ed-lang-test.mjs`
-  now reads a control its own overlay draws after a text as covering it (it read only a panel's), so the play file's
-  title fails `--check` until the menu keeps clear of the subtitle (tighter rows, or no subtitle where the menu would
-  reach it). L-2's run on main is the one that counts.
+  Found there too, and fixed before L-2 (v0.166.1): the play file's title in zh-XC at 1280 x 720 ran its subtitle under NEW
+  GAME, the hero and his rune circle pushed up behind the logo. `tools/ed-lang-test.mjs` reads a control its own overlay
+  draws after a text as covering it, and holds both titles to it. L-2's run on main is the one that counts.
 
 ## Part M. The hand-in (the owner's)
 

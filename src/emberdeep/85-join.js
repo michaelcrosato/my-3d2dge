@@ -157,7 +157,8 @@ function JOIN_tag(g, x, y) {
   E.ui.box(g, x + 4, y + 3, E.font.width(name) + 7, bh, { bg: '#0c0818', border: c, shadow: false, gradient: false }); E.font.text(g, name, x + 8, UI_ty(y + 3, bh), c, { outline: false });
 }
 /** his pause opened by itself: why, at the panel's foot (the middle of it at cx, the foot at y) */
-function JOIN_padNote(g, cx, y) { const K = UI.who && heroKeys(UI.who); if (K && JOIN_lost(K)) E.font.text(g, E.t('engine.note.pad_lost'), cx, y - 11 - UI_up(), '#ff9a7a', { align: 'center', outline: false, shadow: '#05040a' }); }
+const JOIN_padGone = () => { const K = UI.who && heroKeys(UI.who); return !!K && JOIN_lost(K); };
+function JOIN_padNote(g, cx, y) { if (JOIN_padGone()) E.font.text(g, E.t('engine.note.pad_lost'), cx, y - 11 - UI_up(), '#ff9a7a', { align: 'center', outline: false, shadow: '#05040a' }); }
 
 /* ---------- a card: a player, his hero, what his keys do ---------- */
 /** the hero a card shows: that character as he is in that seat's save, or the trial hero versus has for him (cached while the
@@ -218,10 +219,12 @@ function JOIN_lines(w) {
   if (wait.length) out.push([TX('join.waiting', { names: E.lang.list(wait.map(q => q.name)) }), '#c8c0d8']); else if (n < 2 && !JOIN_keys()) out.push([TX('join.touch'), '#c8c0d8']);
   return out.flatMap(([s, c]) => E.font.wrap(s, w).map(t => [t, c]));
 }
-/** its measures: rows a finger's height by touch, side by side on a phone held on its side; the cards take what is left */
+/** its measures: rows a finger's height by touch, side by side on a phone held on its side (each as wide as its
+ *  words need where they are too long for equal ones: ws; two to a row where even that won't do), and two to a row on any
+ *  other wide screen where the letters are taller, so the heroes have room to stand; the cards take what is left */
 function JOIN_lay(W, H) {
-  const n = JOIN_rows().length, side = !!TOUCH.el && !UI_tall(), rh = side ? UI_bh(clamp(UI_finger(), 16, 60)) : UI_rowH(), cols = side ? n : 1, w = Math.min(W - 8, UI_tall() ? 400 : 460), foot = Math.ceil(n / cols) * (rh + 2), lines = 2 * UI_lh(10) + (w < 330 ? UI_lh(10) : 0), room = H - 8 - (TOUCH.el ? UI.frame.barB : 0);
-  const card = clamp(room - 21 - 6 - lines - foot - 8, 80, 176); return { w, rh, cols, n, card, lines, h: Math.min(H - 8, 21 + card + 6 + lines + foot + 8) };
+  const n = JOIN_rows().length, side = !!TOUCH.el && !UI_tall(), rh = side ? UI_bh(clamp(UI_finger(), 16, 60)) : UI_rowH(), w = Math.min(W - 8, UI_tall() ? 400 : 460), need = JOIN_rows().map(q => Math.max(30, E.font.width(q[0]) + 8)), left = w - 24 - 6 * (n - 1) - need.reduce((a, b) => a + b, 0), even = Math.floor((w - 24 - 6 * (n - 1)) / n) >= Math.max(...need) - 2, cols = side ? (even || left >= 0 ? n : 2) : E.lang.big && !UI_tall() ? 2 : 1, ws = side && !even && left >= 0 ? need.map(q => q + Math.floor(left / n)) : null, foot = Math.ceil(n / cols) * (rh + 2), lines = 2 * UI_lh(10) + (w < 330 ? UI_lh(10) : 0), room = H - 8 - (TOUCH.el ? UI.frame.barB : 0);
+  const card = clamp(room - 21 - 6 - lines - foot - 8, 80, 176); return { w, rh, cols, ws, n, card, lines, h: Math.min(H - 8, 21 + card + 6 + lines + foot + 8) };
 }
 /** START: player 1's hero as CONTINUE or NEW GAME has him, the others' beside him, and into Emberhold; versus goes its own way */
 function JOIN_start() {
@@ -256,7 +259,8 @@ UI.def('join', { title: CAPS(TX('join.title')), w: (W, H) => JOIN_lay(W, H).w, h
     for (let k = 0; k < 4; k++) JOIN_card(g, x0 + k * (cw + gap), y + 20, cw, L.card, k, k ? JOIN.picks.get(P0[k]) || null : JOIN_one, P0[k], k ? null : d => JOIN_turn(JOIN_one, d));
     let ty = y + 20 + L.card + 6; for (const [s, c] of JOIN_lines(w - 16)) { E.font.text(g, s, x + w / 2, ty, c, { align: 'center', outline: false, shadow: '#05040a' }); ty += UI_lh(10); }
     const bw = L.cols > 1 ? Math.floor((w - 24 - 6 * (L.cols - 1)) / L.cols) : Math.min(w - 24, 200), by = y + h - 6 - Math.ceil(L.n / L.cols) * (L.rh + 2);
-    rows.forEach(([label, fn, can], i) => { const bx = L.cols > 1 ? x + 12 + (i % L.cols) * (bw + 6) : x + Math.round((w - bw) / 2); if (button(g, bx, by + Math.floor(i / L.cols) * (L.rh + 2), bw, L.rh, label, fn, { focus: UI.focus === i, disabled: !can }) && !UI.keyNav) UI.focus = i; });
+    const at = i => { const d = L.ws.slice(0, i).reduce((a, b) => a + b + 6, 12); return E.lang.dir === 'rtl' ? x + w - d - L.ws[i] : x + d; };   // (rows each as wide as its words)
+    rows.forEach(([label, fn, can], i) => { const bx = L.ws ? at(i) : L.cols > 1 ? x + 12 + UI_col(i % L.cols, L.cols) * (bw + 6) : x + Math.round((w - bw) / 2); if (button(g, bx, by + Math.floor(i / L.cols) * (L.rh + 2), L.ws ? L.ws[i] : bw, L.rh, label, fn, { focus: UI.focus === i, disabled: !can }) && !UI.keyNav) UI.focus = i; });
   }
 });
 
