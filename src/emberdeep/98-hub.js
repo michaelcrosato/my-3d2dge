@@ -658,6 +658,17 @@ function hubBuilt(L0) {
   R0.fps[L0.depth] = hubFingerprint(false);
   if (!R0.fp) { R0.fp = hubFingerprint(true); HUB.ready(); }
 }
+/** the start of play, told to 52in1 once a page: its catalogue's optional signal (the head's hub:play-start; D248), which times a game's start
+ *  on the wall for a player who allows it, and nobody hears elsewhere. It is the first step in which a player's own hero is free to act: landed
+ *  from his arrival, no panel open, versus' 3-2-1 over. Never the title or the gallery, a clip or ?noui (pictures), the autopilot's play, nor a
+ *  session, whose start is HUB.ready()'s */
+let hubPlayed = false;
+function hubPlaying() {
+  if (hubPlayed || HUB.active || ED.demo || ED.staged || UI.modal || UI_bare() || !['town', 'level', 'proving'].includes(ED.mode) || (PTY.vs && PTY.vs.ready > 0)) return;
+  if (!ED.heroes.some(h => !h.bot && h.alive && !h.act)) return;
+  hubPlayed = true; if (typeof window.dispatchEvent === 'function' && typeof Event === 'function') window.dispatchEvent(new Event('52in1:playing'));
+}
+BUS.on('step', hubPlaying);
 // the round's listeners (scope 'global': BUS.clear('level') runs at every depth's enter)
 BUS.on('levelStart', e => hubBuilt(e.L));
 BUS.on('kill', e => { if (ED.round && e.tgt && e.tgt.team === 'foe') ED.round.kills++; });

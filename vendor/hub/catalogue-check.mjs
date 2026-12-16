@@ -64,7 +64,7 @@ export const STRIP = Object.freeze({
 });
 
 /** The hub:* tags a game may carry: this page's, then the session protocol's. checkPage flags any other; scan.mjs reads only these and the four the README adds (hub:collection, hub:engine, hub:goal, hub:howto). */
-export const CATALOGUE_TAGS = ['hub:catalogue', 'hub:type', 'hub:genre', 'hub:tags', 'hub:controls', 'hub:model', 'hub:effort', 'hub:harness', 'hub:session', 'hub:source', 'hub:series', 'hub:players', 'hub:multiplayer', 'hub:webgpu', 'hub:dualsense', 'hub:name', 'hub:tagline'];
+export const CATALOGUE_TAGS = ['hub:catalogue', 'hub:type', 'hub:genre', 'hub:tags', 'hub:controls', 'hub:model', 'hub:effort', 'hub:harness', 'hub:session', 'hub:source', 'hub:series', 'hub:players', 'hub:multiplayer', 'hub:webgpu', 'hub:play-start', 'hub:dualsense', 'hub:name', 'hub:tagline'];
 export const SESSION_TAGS = ['hub:session-players', 'hub:session-mode', 'hub:session-goal', 'hub:session-howto', 'hub:session-minutes', 'hub:moment'];
 /** The card's text for one online mode of several: hub:session-goal-versus. WORD is the mode's own, or a shared world's play. */
 export const MODE_TEXT = /^hub:session-(goal|howto|minutes)-(parallel|ghost|moments|co-op|versus|other)$/;
@@ -804,6 +804,7 @@ export function checkPage(html, { folder = null, parse = true, where = 'the page
     }
   }
   if (tags.has('hub:webgpu')) check(one('hub:webgpu') === 'required', () => error('hub:webgpu is "required", or left out'));
+  if (tags.has('hub:play-start')) check(one('hub:play-start') === '1', () => error('hub:play-start is "1", or left out'));
 
   // A DualSense's extras: named from the list, each once, on a game that plays fully on any controller, and reached through AIHubSettings.
   if (tags.has('hub:dualsense')) {

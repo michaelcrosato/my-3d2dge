@@ -99,6 +99,14 @@ is its `scripts/hub-check.mjs`.
 | Attract mode | my-game-matrix `matrix.config.json`, `dimensions.attractMode`, `attr-10s-v3` (quoted in Part E) | my-ai-marketing `tools/footage/capture.mjs` films it |
 | Play together | my-game-matrix `mp-hub-v6` (below) | the session harness, in each online mode |
 
+**What changed in them since the plan was written** (read again on 2026-12-16; `vendor/hub/` re-pinned that day, v0.167.0):
+- Sessions: the client, the harness, the bridge and the round are the same files; its page now sends a one-file upload to a guide of its own.
+- Catalogue: a new optional tag, `hub:play-start`, with the signal `52in1:playing` (Emberdeep has it: D248), which the checker reads
+  (`catalogue-check.mjs`, the one file that changed); `0.jpg` is the only screenshot a wall card shows; some filters have
+  other names; anyone signed in may upload a game. Nothing of ours is asked to change by these.
+- Languages: an uploaded game brings its own translations, since 52in1's automatic step is for the games in its repository (which the
+  package goes into: Part M).
+
 `mp-hub-v6`, word for word: "Support 52in1 sessions: follow https://52in1.com/lib/hub/README.md and pass the harness
 check in each online mode. Parallel is required, and ghost too when the game allows it. Also add these when the game
 can support them. Online: shared-world co-op and versus. On one device: same-screen co-op and versus, and split-screen
