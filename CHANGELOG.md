@@ -5,6 +5,13 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.167.1 (2026-12-16)
+
+- **Docs**: the 52in1 plan (`docs/HANDOFF-52IN1.md`) is closed but for Part M, the hand-in, which is the owner's: every part's version and
+  commit, what 52in1's checker says online and why each note stands, what a person should still play, and the open calls. The four
+  designs the parts were built from are folded away (`git show 744d00c1:docs/HANDOFF-52IN1-G.md`, `-HI`, `-J`, `-KL`), and the files that
+  named them say so.
+
 ## 0.167.0 (2026-12-16)
 
 - **Emberdeep**: it tells 52in1 when play starts, as its catalogue now asks of a game that can (`hub:play-start`, the signal `52in1:playing`): once a

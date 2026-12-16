@@ -1,12 +1,9 @@
 # Handoff: Emberdeep on 52in1
 
-> **Status (2026-12-16, at v0.166.0):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1), C (the module
-> C-1, v0.145.0; Emberdeep's parallel round C-2, v0.147.0), D (the ghost race, v0.148.0), E (scenes, the attract mode
-> as clips, ?noui: v0.149.0), F (moments: v0.150.0) and G (the hero's moves: G-1, his idle poses, v0.151.0; G-2, knocks
-> and kegs, v0.152.0; G-3, swimming, v0.154.0; G-4, the void, v0.155.0) are done; H is done (H-1a, several heroes under the hood: v0.156.0; H-1b, a party of heroes: v0.157.0; H-2, play together on one screen: v0.158.0; H-3, versus in the Proving Grounds: v0.159.0) and so are I (split screen, co-op and versus: v0.160.0), J (the
-> shared world: its module, v0.161.0; co-op, v0.162.0; versus, v0.163.0), K (its own card: v0.164.0 and v0.165.0) and L-1 (the package
-> tool: v0.166.0), and the language fixes (three versions, the last v0.166.3). L-2 comes next, the package checked on main, then Part M, the owner's. [Handoff](#handoff-2026-12-14-at-v01512)
-> says what is left; the designs the parts were built from are `docs/HANDOFF-52IN1-G.md`, `-HI.md`, `-J.md` and `-KL.md`. Written at
+> **Status (2026-12-16, at v0.167.1): Parts A to L are done; what is left is Part M, the hand-in, the owner's.** Each part's version and
+> commit are in [Progress](#progress); the package of this version waits in `examples/PACKAGE` with every check passed (Part L). [Where it
+> stands](#where-it-stands-2026-12-16) says what a person should still play, and the owner's open calls. The designs the parts were built from
+> are folded away, their text in the commit of v0.166.0: `git show 744d00c1:docs/HANDOFF-52IN1-G.md`, and the same for `-HI`, `-J` and `-KL`. Written at
 > v0.143.0 (`79b7e33c`) from 52in1's three standards as published that day (AI Hub Session Protocol v1, client 1.4.0;
 > AI Hub Catalogue v1; AI Hub Languages v1), my-game-matrix's attract mode `attr-10s-v3` and multiplayer `mp-hub-v6`, a run of 52in1's catalogue
 > checker on Emberdeep's page and the play file, and an audit of Emberdeep's code. Parts A to L land in order, each as
@@ -27,63 +24,32 @@ parallel before ghost (a ghost race is a parallel round with company); the scene
 them, Part G adding the clips and moments that show its moves; several heroes in one world (H) before split screen
 and the shared world, which both stand on it.
 
-## Handoff (2026-12-14, at v0.151.2)
+## Where it stands (2026-12-16)
 
-The work stopped here to be picked up by another session. Everything it built is on GitHub: what landed is on main,
-and each part built but not landed is a branch of its own on origin, one WIP commit holding the part's whole work.
+**Done:** Parts A to L, and the fixes found along the way, each a version of its own: a signed number right to left (v0.148.1), the bag's
+powers list (v0.148.2), the suites' wall-clock checks (v0.151.1), a failed boot's message, an execution's sound, loot names under
+a depth's card, a ghost's name and the autopilot on an icy waystone (v0.153.1 to v0.153.5), the play file's size (v0.156.1) and the
+page's (v0.162.1), a joined player's rumble and keys (v0.158.1), the camera through a round's 3-2-1 (v0.159.1), and the layouts in the
+three test languages (v0.166.1 to v0.166.3).
 
-**First, before anything else:** G-2 (v0.152.0) was merged before its pre-push suites finished, at the owner's word
-(D176). Run the full `npm test` on main first; fix forward in a version of its own whatever it finds (or revert G-2
-where the fix is not quick).
+**Left:** Part M, the owner's. A package is written anew after any change to the games: `node tools/package.mjs --check` on a clean main.
 
-**On main:** Parts A to K and L-1 (the rows of [Progress](#progress)); and three fixes found along the way: v0.148.1
-(a signed number reads the right way round right to left; `ed-words --ids` holds every line to it), v0.148.2 (the bag's
-powers list keeps clear of its buttons; the language suite's bag the same every run) and v0.151.1 (the suites'
-wall-clock checks hold on a busy machine).
+**What no check here can say** (everything was played by autopilots, stand-in controllers and scripted keys; a person should play it):
+- online with people and their own connections: whether a rival who runs can be caught (no lag compensation: D231), and the host's edge on a near
+  connection (32 rounds of 48 between equal autopilots; about even on a poor one: D229);
+- a split screen on a real phone or TV: the head says two views, judged by shares of a frame on this machine (D215);
+- the party's leash and gathering, versus' balance between characters beyond the autopilot's (D208), and real controllers.
 
-**What is left, in order** (each lands as its own version by "Every part" below, rebased on what landed first):
+**The owner's calls, open:**
+- Part M, and its question about `drive-emberdeep-foundry`.
+- D165: a panel open on the title stops the attract mode's count, a deviation from attr-10s-v3's letter; one line undoes it.
+- D174: the Wanderer's Ember Bolt, cast the instant after a calm pose, leaves up to 8 units off, because the engine's Humanoid eases its own
+  move weights out; the fix is a small public engine way to empty them, in both editions.
+- A slime's pounce never lands on a hero who stands still (the push-out holds it a unit outside the contact it tests): older than the plan, and
+  mending it changes the game.
 
-| Part | Where it is | Its brief |
-| --- | --- | --- |
-| L-2, the package on main and every check; then the Part M ask | not started | [HANDOFF-52IN1-KL.md](HANDOFF-52IN1-KL.md), section 5 |
-
-**Rules learned on the way:**
-
-- **Translation work comes last** (the owner, 2026-12-14). New words are still lines from the start (B6), but fitting
-  the test languages (zh-XC's taller letters, ar-XB's right to left) waited: the language fixes landed together, after
-  every other part and before L-2, whose checks include the three test languages. From here a change that makes
-  `tools/ed-lang-test.mjs` fail is fixed with it, and a new screen goes into its list.
-- **This machine runs out of memory** (30 GB, shared with other work): it did twice with four parts' suites running at
-  once. Two heavy jobs at a time at most, each part's suites one after another, never several browsers or balance runs
-  in parallel.
-- **A check that fails only on a busy machine:** run it again alone before believing it, then make the test hold (as
-  v0.151.1 did for four), never the game.
-- **A branch built on an older WIP commit** rebases with `git rebase --onto origin/main <the commit it was built on>`;
-  the version conflicts are settled as AGENTS.md, "When main has moved", says. Every branch's decisions were numbered
-  from its own tree (G-2 D175; L-1 D169 to D173): renumber each from the next free
-  number at its rebase (`rg -n "D17[0-9]" src tools docs` on the branch lists where its own are cited).
-
-**Fixes found along the way, still to do** (each a version of its own):
-
-- Done: the engine's boot screen keeps a failure's message (v0.153.1); an execution's cut is heard (v0.153.2); loot
-  names dim under a depth's card (v0.153.3); a ghost's name keeps off the hero (v0.153.4); the autopilot stops on an icy
-  waystone, where Codex's balance runs stalled at depth 6 (v0.153.5); the title's menu keeps clear of its head in the
-  languages of taller letters, the play file's too (v0.166.1); the CHARACTER sheet, the readout, the shops with an item on their counters, the bag held
-  upright, the tooltips and the HUD under a panel hold their words in the three test languages (v0.166.2); so do playing together
-  (the lobby, a party and versus, on one screen and split) and 52in1's rounds (the HUD of each mode, the moments, the
-  card), all read by `tools/ed-lang-test.mjs` (v0.166.3).
-
-- Found with H-1b, older than it, left as they are: a slime's pounce never lands on a hero who stands still (the push-out
-  holds it a unit outside the contact it tests), which changes the game, so it is the owner's.
-- Found with H-2, the engine's (section 10j; D202), done in v0.158.1: a joined player's controller never rumbled, and the keys
-  he rebound were dropped.
-
-**The owner's calls, open:** D165 (a panel open on the title stops the attract mode's count: a deviation from
-attr-10s-v3's letter, one line undoes it); D174 (the Wanderer's Ember Bolt cast the instant after a calm pose leaves up to
-8 units off, the engine's Humanoid easing its own move weights out: the fix is a small public engine way to empty them,
-in both editions); and Part M (L-1's branch rewrites it): the wall's `drive-emberdeep-foundry` is an early build of
-this Emberdeep, to be replaced by the new one (keeping its slug, plays and ratings) or kept beside it; and the hand-in
-itself.
+**For whoever changes a part:** a new screen or word goes into `tools/ed-lang-test.mjs`' list with it (DESIGN.md, "What a screen owes the three
+test languages"); a check that fails only on a busy machine is run alone before it is believed, then the test is mended, never the game.
 
 ## The standards
 
@@ -701,7 +667,7 @@ shared world, co-op and versus, in 52in1's own round at 20, 60 and 144 Hz: anoth
 same time, its own within 5 px, at the 95th percentile; 11 to 14 KB a second from the host, 2 from a client) and
 `tools/hub-test.mjs` (52in1's harness on the fixture, co-op and versus at 2, 3 and 4, the host leaving at 3 and a server at 2,
 on both editions). Emberdeep is untouched: J-2 and J-3 stand on it once several heroes share a world.
-[HANDOFF-52IN1-J.md](HANDOFF-52IN1-J.md) says at its top where the module as built differs from its design.
+Its header and doc comments are its manual.
 
 **As it landed: J-2, Emberdeep's co-op (v0.162.0, D222 to D226).** The Descent as one world for two to four players, each on
 their own device (`src/emberdeep/98-net.js`; DESIGN.md, "A shared world (52in1)"; TUNING.md, A shared world). The host's copy, or a server
@@ -815,6 +781,15 @@ stamp is the commit and the commit's date, so a commit's games are the same byte
   GAME, the hero and his rune circle pushed up behind the logo. `tools/ed-lang-test.mjs` reads a control its own overlay
   draws after a text as covering it, and holds both titles to it. L-2's run on main is the one that counts.
 
+*At L-2 (2026-12-16, v0.167.0; 3,525 games on the wall):* every check of L3 passes, the harness in all five online modes the head names. 52in1 had
+published a new checker that morning, so the pin was renewed first (v0.167.0). What the checker says beyond a pass, each note
+known and kept (`ACCEPTED`, `tools/catalogue-test.mjs`):
+- both games: ! "the page opens a controller itself (navigator.hid)": the DualSense module, which does so only outside the hub;
+- Emberdeep: ! "the wall already shows a game called "Emberdeep" (drive-emberdeep-foundry): this one would show as "Emberdeep (Opus 5.5 xhigh)", and
+  a "nameTag" in data/overrides.json can choose other words": the question of Part M;
+- the play file: ! two lines that "show a browser dialog": the kits' own helper `prompt(action, words)`, which names the player's key
+  and opens nothing; · "my-3d2dge is on the wall as my-3D2dge: this is its build": it replaces the build there (Part M).
+
 ## Part M. The hand-in (the owner's)
 
 Publishing reaches outside this repository, so it waits for the owner's word (CLAUDE.md: a call that is hard to
@@ -872,7 +847,7 @@ its checks passed, and this file's status says so.
 | | H-2 v0.158.0 (`474298e5`) | H-2, play together on one screen: `85-join.js` (D196 to D202): the lobby, joining by pad or half the keyboard, drop-ins, a save and a catch-up for each friend, one owner a panel, a guest's pause, a lost pad, Controls' Player tabs; `same-screen co-op 2-4` in the head; one player alone the same to the byte but for the title's new item; depth 1 played to its end by two pads and by two keyboard halves in `tools/ed-party-test.mjs` |
 | | H-3 v0.159.0 (`5858e117`) | H-3, versus in the Proving Grounds: `87-versus.js` (D203 to D209): trial heroes, whose doing each blow is (`asHero`), lives, knock-outs, the clock, the result and the rematch, the lobby's MODE row; `same-screen versus 2-4` in the head; one player alone and a co-op party the same step by step; a round played to its end and again by two pads and by two keyboard halves; fifty bot rounds a pair of characters (TUNING.md, Versus) |
 | I. Split screen | v0.160.0 (`2e1e2116`) | split screen, co-op and versus: `88-split.js` (D210 to D216): VIEW in the lobby, a view, a camera, a HUD, a map and a level card each, at every window's shape, the notices and the panels once over them, the spare corner's map and plates, the mouse through player 1's view, shakes and flashes where they happen; versus' clock, scores, 3-2-1 and result once; the same world however many views draw it; one player alone, a party and a versus round on one screen as before; depth 1 played to its end split by two pads and by two keyboard halves, a versus round by two pads; the cost measured (TUNING.md), `split-screen co-op 2, split-screen versus 2` in the head |
-| J. Shared world | J-1 v0.161.0 (`6cd865ee`), J-2 v0.162.0 (`f0ffefeb`), J-3 v0.163.0 | J-1, the module `E.HubWorld` (`engine/modules/hub-world.js`) with the fixture's shared world, co-op and versus, on it: 52in1's harness passes both at 2, 3 and 4 players, with the host leaving and with a server, on the poor network and both editions; D217 to D221. J-2 v0.162.0, Emberdeep's co-op at 2 to 4 (`src/emberdeep/98-net.js`): 52in1's harness passes it at 2, 3 and 4, with the host leaving at 3 and hosted by a server at 2, on the poor network; D222 to D226. J-3 v0.163.0, versus at 2 to 4 in the Proving Grounds, the same harness runs on it; D228 to D234. Part J is done |
-| K. Its own card | K-1 v0.164.0, K-2 v0.165.0 | K-1, the module: E.Hub's local round plays a card on its own clock, a server answers nothing, the fixtures' card (`hub.html?card=1` passes 52in1's "its own card: Enter answers Ready"), contract test 22 on both editions; D235, D236. K-2, Emberdeep's own card (`98-hub-card.js`): the seats lined up as their heroes (a shared world's each its player's), ready and more time by key, pad and tap, in three test languages; 52in1's harness passes every mode of the head with the card check; `tools/ed-hub-test.mjs` 11 and `--card-shots`; D237 to D240 |
-| L. The package | L-1 v0.166.0 | `tools/package.mjs` (the package, its covers, `--test` the suite `package`, `--check` every L3 check, the hand-in moved to `examples/PACKAGE` once all pass), `tools/filmstrip.mjs` exporting its clock (one copy), `tools/stamp.mjs`'s stamp exported, `tools/catalogue-test.mjs --package`, the finish on any Emberdeep (`tools/hub-test.mjs`), `tools/ed-attract-test.mjs --page`, `tools/ed-lang-test.mjs` reading a control over a text outside a panel; D241 to D245. Before L-2: the play file's title in zh-XC (its own version); then L-2, main's package checked and waiting for the owner |
+| J. Shared world | J-1 v0.161.0 (`6cd865ee`), J-2 v0.162.0 (`f0ffefeb`), J-3 v0.163.0 (`be256894`) | J-1, the module `E.HubWorld` (`engine/modules/hub-world.js`) with the fixture's shared world, co-op and versus, on it: 52in1's harness passes both at 2, 3 and 4 players, with the host leaving and with a server, on the poor network and both editions; D217 to D221. J-2 v0.162.0, Emberdeep's co-op at 2 to 4 (`src/emberdeep/98-net.js`): 52in1's harness passes it at 2, 3 and 4, with the host leaving at 3 and hosted by a server at 2, on the poor network; D222 to D226. J-3 v0.163.0, versus at 2 to 4 in the Proving Grounds, the same harness runs on it; D228 to D234. Part J is done |
+| K. Its own card | K-1 v0.164.0 (`e0076670`), K-2 v0.165.0 (`60317c2c`) | K-1, the module: E.Hub's local round plays a card on its own clock, a server answers nothing, the fixtures' card (`hub.html?card=1` passes 52in1's "its own card: Enter answers Ready"), contract test 22 on both editions; D235, D236. K-2, Emberdeep's own card (`98-hub-card.js`): the seats lined up as their heroes (a shared world's each its player's), ready and more time by key, pad and tap, in three test languages; 52in1's harness passes every mode of the head with the card check; `tools/ed-hub-test.mjs` 11 and `--card-shots`; D237 to D240 |
+| L. The package | L-1 v0.166.0 (`744d00c1`), the language fixes v0.166.1 (`222d83f0`), v0.166.2 (`470bd2da`) and v0.166.3 (`c867c5bd`), L-2 v0.167.1 | `tools/package.mjs` (the package, its covers, `--test` the suite `package`, `--check` every L3 check, the hand-in moved to `examples/PACKAGE` once all pass), `tools/filmstrip.mjs` exporting its clock (one copy), `tools/stamp.mjs`'s stamp exported, `tools/catalogue-test.mjs --package`, the finish on any Emberdeep (`tools/hub-test.mjs`), `tools/ed-attract-test.mjs --page`, `tools/ed-lang-test.mjs` reading a control over a text outside a panel; D241 to D245. The language fixes: the title's room, the HUD and the panels, playing together and 52in1's rounds. L-2: the package written from main, every check passed, the checker's notes below Part L |
 | M. The hand-in | | the owner's |
