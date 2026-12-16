@@ -40,12 +40,40 @@
 //   clock: a machine busy with other work (other suites, other worktrees) runs the pages' frames late and few, and the
 //   same checks hold. A measure such a machine starved (a walk of B's whose frames reached A too late to draw him by; his
 //   descent, A hearing him late) is taken again and says so, and is never a pass
-//   --ghost: only 9; --moments: only 10
+//  11. the card (Part K; 98-hub-card.js): its goal lines the head's tags word for word (a shared world's for each play
+//      the head names); nothing before the first card
+//      event (an Enter answers nothing; the HUD and the touch buttons hidden from ready, so none flashes before it, for
+//      about a second: no card come, both back); the first brings it up on each copy within half a second of the send,
+//      measured in the pages (the HUD and the touch buttons hidden again, the title's song); Enter, T (twice), a pad's
+//      Cross and Triangle each one answer the hub takes, one post each (E.Hub's); a tap on READY and on MORE TIME, a left
+//      click on READY (the game's), never a drag nor a press made before the card; each state as sent (seats ready;
+//      paused: the bar held, how many asked where more than this player; starting: both buttons off; asked: Take it
+//      back); nothing pressed on it (every key, the pads, the wheel, a pinch) moves the hero or
+//      changes the zoom, the settings, the storage or the depth (both copies' fingerprints equal); a frame of it draws on
+//      no Math.random and adds no particle, its bodies built afresh too; at start it goes, the HUD back and the depth's
+//      card in the 3-2-1; on a phone the touch buttons hide with the HUD while a copy is held before its first card, and
+//      come back with it; a round voided on it puts the HUD back; moments: the first moment's card, its goal the
+//      moment's, and only it: moment 2's HUD back within about a second of its ready; a shared world (co-op, 3 seats and a
+//      server): each seat lines up as the hero its player plays, the same on every copy, the co-op goal and E to raise a
+//      friend; a seat left on the card stays in the line; the server's copy shows none and answers nothing; a copy whose
+//      card showed and one that had none start the same round;
+//      the local round (?hubtest=round,card&hubplayers=3): the stand-ins ready at 3 and 5 s, the start after the starting
+//      card with the depth's song; ?moment=ID&hubtest=card and ?hubtest=round,world,card open theirs; no client warning,
+//      no error
+//   --ghost: only 9; --moments: only 10; --card: only 11
+//   --card-shots: the card read by eye, from the local round: check-output/ed-hub/card/<n>p-<shape>-<lang>.png at 1 to 4
+//      seats (1: asking for more time, paused; 3: this player ready; 2 and 4: seat 1 ready), in English at 960 x 600,
+//      640 x 360, 1600 x 900 (keyboard), 390 x 844, 844 x 390 and 667 x 375 (a phone at 3x, touch), with a pad at
+//      960 x 600; en-XA, zh-XC and ar-XB at 1, 2 and 4 seats on a laptop and the three phones; zh-XC and ar-XB at 4 on a
+//      1366 x 768 laptop and a 1920 x 1080 TV with a pad; a moment's at 2 and a shared world's at 2 to 4 (a character a
+//      seat); each with nothing run under its buttons (its layout's over); and the scripted hub's grids of 2 and 4 (its
+//      names), host-2p.png and host-4p.png, and co-op's, host-coop-4p.png
 //   --measure: the round's length with the autopilot (TUNING.md, The round): ?hubtest=round,bot&seed=S offline, on a
 //      virtual clock (performance.now, Date.now and the frames move only as the test steps them, Math.random seeded, no
 //      sound: the same seed plays the same run), each seed to the King's fall; the median against hub:session-minutes.
 //      --rush: an autopilot that takes each waystone as soon as it is open (the race's other way: farm, or rush)
-//   node tools/ed-hub-test.mjs [--ghost] [--measure [--seeds 1,2,3,4,5] [--cap 1500] [--rush]] [-v]   (run node tools/build.mjs first)
+//   node tools/ed-hub-test.mjs [--ghost | --moments | --card | --card-shots [--only <pattern>]] [--measure [--seeds 1,2,3,4,5] [--cap 1500] [--rush]] [-v]
+//   (run node tools/build.mjs first)
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
@@ -53,7 +81,7 @@ import { join, extname } from 'node:path';
 import { root } from './engine-lib.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
-const MEASURE = args.includes('--measure'), GHOST = args.includes('--ghost'), MOMENTS = args.includes('--moments'), VERBOSE = args.includes('-v'), PAGE = '/examples/emberdeep.html';
+const MEASURE = args.includes('--measure'), GHOST = args.includes('--ghost'), MOMENTS = args.includes('--moments'), CARD = args.includes('--card'), SHOTS = args.includes('--card-shots'), ONLY = opt('only'), VERBOSE = args.includes('-v'), PAGE = '/examples/emberdeep.html';
 if (!existsSync(join(root, 'examples/emberdeep.html'))) { console.error('examples/emberdeep.html is not built: node tools/build.mjs'); process.exit(2); }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const server = createServer((req, res) => {
@@ -99,12 +127,12 @@ function watchBoot() {
     .observe(document, { childList: true, subtree: true });
 }
 /** a round in the scripted hub: { tab, frames, close } once every copy is ready (nothing released) */
-async function host(seed, n, game = PAGE, mode = 'parallel', more = '') {
-  const context = await browser.newContext({ viewport: { width: n > 1 ? 1280 : 960, height: n > 2 ? 860 : 600 } });
-  await context.addInitScript(watchBoot);
+async function host(seed, n, game = PAGE, mode = 'parallel', o = {}) {
+  const context = await browser.newContext({ viewport: o.viewport || { width: n > 1 ? 1280 : 960, height: n > 2 ? 860 : 600 } });
+  await context.addInitScript(watchBoot); if (o.init) await context.addInitScript(o.init);
   const tab = await context.newPage(), warnings = [], errors = [];
   tab.on('console', m => { if (m.text().startsWith('[AIHub]')) warnings.push(m.text()); }); tab.on('pageerror', e => errors.push(e.message));
-  await tab.goto(`${BASE}/tools/fixtures/hub-host.html?game=${encodeURIComponent(game)}&players=${n}&mode=${mode}&seed=${seed}${more}`);
+  await tab.goto(`${BASE}/tools/fixtures/hub-host.html?game=${encodeURIComponent(game)}&players=${n}&mode=${mode}&seed=${seed}${o.query || ''}`);
   const ready = await until(() => tab.evaluate(() => window.host && host.ready && host.ready()), 40000, 100);
   const frames = await Promise.all((await tab.$$('iframe')).map(h => h.contentFrame()));
   return { tab, frames, ready: !!ready, warnings, errors, close: () => context.close(),
@@ -507,7 +535,7 @@ const f0Shot = (f, name) => f.page().screenshot({ path: join(root, `check-output
 async function moments() {
   const IDS = ['molten-throne', 'brood-warrens', 'sundered-bridges'];
   console.log('10. moments (seed 5, 2 copies: ' + IDS.join(', ') + ')');
-  const A = await host(5, 2, PAGE, 'moments', '&moment=' + IDS.join(','));
+  const A = await host(5, 2, PAGE, 'moments', { query: '&moment=' + IDS.join(',') });
   check('the scripted hub readies both copies of the first moment', A.ready);
   const frames = async () => Promise.all((await A.tab.$$('iframe')).map(h => h.contentFrame()));
   const shot = (f, name) => A.tab.screenshot({ path: join(root, `check-output/${name}.png`) }).catch(() => {});   // (the hub's page: both copies side by side)
@@ -583,6 +611,290 @@ async function moments() {
   await A.close();
 }
 
+// ---------- 11. the card (Part K; 98-hub-card.js): through the scripted hub, the local round ----------
+// (pads from window.__pads: a test fills it, as E's attract test does; a synthetic pointer is no active pointer, so the
+// engine's setPointerCapture on its press would throw where a finger's never does: let go of that alone)
+function padStub() {
+  window.__pads = []; Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => window.__pads });
+  for (const k of ['setPointerCapture', 'releasePointerCapture']) { const f = Element.prototype[k]; Element.prototype[k] = function (id) { try { return f.call(this, id); } catch (e) { if (!e || e.name !== 'NotFoundError') throw e; } }; }
+}
+/** a phone's coarse pointer (the touch buttons on from the start, as Emberdeep's 'auto' has them), and each frame while
+ *  the card or its hold is on: whether the copy is held, the card up, the touch buttons shown, the HUD hidden */
+function holdWatch() {
+  const mm = window.matchMedia.bind(window), off = () => {};
+  window.matchMedia = q => /any-pointer:\s*coarse/.test(q) ? { matches: true, media: q, onchange: null, addEventListener: off, removeEventListener: off, addListener: off, removeListener: off, dispatchEvent: () => false } : mm(q);
+  window.__holdLog = [];
+  const step = () => { try { const e = window.__ed; if (e && e.hub && e.hub.card && e.HUB.phase === 'card') { const c = e.hub.card(); if (c.shown.hold !== null) window.__holdLog.push({ held: c.held, up: c.up, touch: !!document.querySelector('.ed-touch'), hide: e.UI.hideHud }); } } catch (err) { /* not booted yet */ }
+    if (window.__holdLog.length < 2000) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+const CARD0 = { left: 10000, paused: false, starting: false, ready: [], asking: 0, asked: false };
+const cardOf = f => ed(f, () => __ed.hub.card());
+const answersOf = (A, i) => A.tab.evaluate(i => ({ took: host.cells[i].answers.map(a => a.what), sent: host.cells[i].posts.filter(m => m.type === 'answer').map(m => m.answer) }), i);
+/** a key held 150 ms (E.Hub reads a key's edge as the game steps, as a player's press is: the harness's poke holds 120 ms) */
+const hold = async (f, code, ms = 150) => { await key(f, code, 'keydown'); await sleep(ms); await key(f, code, 'keyup'); await sleep(100); };
+/** a pad's button held 150 ms */
+const padHold = async (f, b, ms = 150) => {
+  const set = b => ed(f, b => { const B = Array.from({ length: 17 }, (_, i) => ({ pressed: i === b, value: i === b ? 1 : 0, touched: i === b })); window.__pads = [{ index: 0, id: 'test pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: B, timestamp: performance.now() }]; }, b);
+  await set(b); await sleep(ms); await set(-1); await sleep(100);
+};
+/** a pointer event on the canvas (client CSS px) */
+const ptr = (f, type, o) => ed(f, ([type, o]) => { const c = document.getElementById('screen'); c.dispatchEvent(new PointerEvent(type, Object.assign({ bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true }, o))); }, [type, o]);
+const tapAt = async (f, at, id, type = 'touch', to = null) => {
+  await ptr(f, 'pointerdown', { pointerId: id, pointerType: type, clientX: at[0], clientY: at[1] }); await sleep(60);
+  if (to) { await ptr(f, 'pointermove', { pointerId: id, pointerType: type, clientX: to[0], clientY: to[1] }); await sleep(40); }
+  await ptr(f, 'pointerup', { pointerId: id, pointerType: type, clientX: (to || at)[0], clientY: (to || at)[1] }); await sleep(250);
+};
+const buttonAt = (st, answer) => { const b = st.buttons.find(b => b.answer === answer); return b && [b.cx, b.cy]; };
+/** what the card may not change: the hero's place, the zoom and view, the settings, the storage, the depth's start */
+const roundSnap = f => ed(f, () => { const h = __ed.ED.hero, ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls[k] = localStorage.getItem(k); }
+  return { x: +h.x.toFixed(3), y: +h.y.toFixed(3), z: +(h.z || 0).toFixed(3), zoom: __ed.game.zoom, view: __ed.game.baseView.id, yaw: __ed.game.yaw || 0, opt: JSON.stringify(__ed.OPT), ls: JSON.stringify(ls), fp: __ed.hub.fingerprint(), stack: __ed.UI.stack.length }; });
+
+async function card() {
+  console.log('11. the card (seed 13, 2 copies in parallel)');
+  // how to win: each of the card's goal lines is its head tag, word for word, where the head has the tag (the card and the wall never drift)
+  const linesOf = f => JSON.parse(readFileSync(join(root, 'src/emberdeep/' + f), 'utf8')).lines, LN = Object.assign(linesOf('98-hub-card.lines.json'), linesOf('98-net.lines.json')), HEAD = readFileSync(join(root, 'examples/emberdeep.html'), 'utf8').slice(0, 600000);
+  const tag = k => (new RegExp('<meta name="' + k + '" content="([^"]*)">').exec(HEAD) || [])[1], plays = [...new Set((tag('hub:multiplayer') || '').split(',').map(m => (/^\s*shared-world ([a-z-]+)/.exec(m) || [])[1]).filter(Boolean))];
+  const goals = [['lineup.goal.descent', 'hub:session-goal'], ['lineup.goal.moments', 'hub:session-goal-moments'], ...plays.map(w => ['net.goal.' + w.replace(/-/g, '_'), 'hub:session-goal-' + w])];
+  check(`the card's goal lines are the head's tags word for word (${goals.map(g => g[1]).join(', ')}), and it names each way a shared world is played`, plays.length >= 1 && goals.every(([id, k]) => LN[id] && LN[id] === tag(k)) && plays.every(w => LN['lineup.mode.' + w.replace(/-/g, '_')]), JSON.stringify(goals.map(([id, k]) => [id, LN[id], tag(k)])));
+  const A = await host(13, 2, PAGE, 'parallel', { init: padStub }), [f0, f1] = A.frames;
+  check('the scripted hub readies both copies (the hello says card: true)', A.ready && (await A.tab.evaluate(() => host.round.seats().every(s => s.caps && s.caps.card === true))));
+  // (a) before any card event: nothing up; each copy held from its ready (the HUD and the touch buttons hidden, the world
+  // dimmed: none flashes before the card) a second at most, then, no card come, as before (the HUD and the touch buttons
+  // back: a round that gets none, a moment after the first, an older hub); an Enter answers nothing. Both copies on touch,
+  // the touch buttons on (headless Chromium has no coarse pointer), so their buttons are laid out alike
+  const a0 = await Promise.all(A.frames.map(f => ed(f, () => { __ed.CONTROL.touch = 'on'; __ed.applyControls(false); __ed.game.input.lastDevice = 'touch'; return { st: __ed.hub.card(), touch: !!document.querySelector('.ed-touch'), hide: __ed.UI.hideHud }; })));
+  await hold(f0, 'Enter'); await sleep(200);
+  const pre = await answersOf(A, 0);
+  await until(async () => (await Promise.all(A.frames.map(cardOf))).every(s => s.shown.holdOff !== null), 5000, 50); await sleep(200);
+  const a1 = await Promise.all(A.frames.map(f => ed(f, () => ({ st: __ed.hub.card(), touch: !!document.querySelector('.ed-touch'), hide: __ed.UI.hideHud }))));
+  const heldFor = a1.map(c => c.st.shown.holdOff === null || c.st.shown.hold === null ? null : +(c.st.shown.holdOff - c.st.shown.hold).toFixed(2)), touch0 = a1[1].touch;
+  check(`(a) before the first card event: no card on either copy; each held from its ready (the HUD hidden, the world dimmed${a0.some(c => c.st.held) ? ', the touch buttons hidden' : ''}) for about a second (${heldFor.join(', ')} s), then the HUD and the touch buttons back; an Enter answers nothing`,
+    a0.every(c => !c.st.up && c.st.shown.cards === 0 && (!c.st.held || (c.hide && !c.touch))) && a1.every(c => !c.st.up && !c.st.held && c.st.shown.holdFrames > 0 && c.hide === false && c.touch) && heldFor.every(d => d !== null && d >= 1 && d < 2) && !pre.took.length && !pre.sent.length,
+    JSON.stringify({ a0: a0.map(c => ({ held: c.st.held, hide: c.hide, touch: c.touch })), a1: a1.map(c => ({ held: c.st.held, hide: c.hide, touch: c.touch, holdFrames: c.st.shown.holdFrames })), heldFor, pre }));
+  // the first card to copy 0; a finger lands on copy 1 where READY will be, before its card
+  const sent0 = await A.tab.evaluate(s => host.card(0, s), CARD0);
+  const up0 = await until(async () => { const s = await cardOf(f0); return s.up && s.buttons.length === 2 && s; }, 3000, 30);
+  const R = up0 && buttonAt(up0, 'ready');
+  if (R) await ptr(f1, 'pointerdown', { pointerId: 21, pointerType: 'touch', clientX: R[0], clientY: R[1] });
+  // (the time from the send to the card's event on copy 1, both read in the pages: the same clock, no polling in it)
+  const sent1 = await A.tab.evaluate(s => { const at = performance.timeOrigin + performance.now(); return { at, n: host.cardAll(s) }; }, CARD0), n1 = sent1.n;
+  const up1 = await until(async () => { const s = await cardOf(f1); return s.up && s; }, 3000, 20);
+  const within = up1 ? Math.round(await ed(f1, () => performance.timeOrigin + __ed.hub.card().shown.first * 1000) - sent1.at) : null;
+  await sleep(150);
+  const b = await Promise.all(A.frames.map(f => ed(f, () => ({ st: __ed.hub.card(), hide: __ed.UI.hideHud, touch: !!document.querySelector('.ed-touch'), song: !!(__ed.game.audio.song && __ed.game.audio.song.src === __ed.REG.songs.title) }))));
+  check(`(b) the first card event brings the card up on each copy (copy 1 ${within} ms after the send, at most 500): the HUD and the touch buttons hidden again, the title's song`, sent0 && n1 === 2 && !!up1 && within !== null && within <= 500 && touch0 && b.every(c => c.st.up && c.hide && !c.touch && c.st.shown.frames > 0 && c.song),
+    JSON.stringify({ sent0, n1, within, touch0, copies: b.map(c => ({ up: c.st.up, hide: c.hide, touch: c.touch, frames: c.st.shown.frames, song: c.song })) }));
+  if (R) await ptr(f1, 'pointerup', { pointerId: 21, pointerType: 'touch', clientX: R[0], clientY: R[1] }); await sleep(300);
+  const early = await answersOf(A, 1);
+  check('(d) a press made before the card and lifted on READY after it answers nothing', !!R && !early.took.length && !early.sent.length, JSON.stringify({ R, early }));
+  // (c) the keys and the pads, copy 0: Enter, T, T again, Cross, Triangle (E.Hub's: one answer each, one post each)
+  for (const k of ['Enter', 'KeyT', 'KeyT']) await hold(f0, k);
+  await padHold(f0, 0); await padHold(f0, 3); await sleep(300);
+  const c0 = await answersOf(A, 0);
+  check('(c) Enter, T, T again, a pad\'s Cross and Triangle: ready, more, more, ready, more, one post each', c0.took.join() === 'ready,more,more,ready,more' && c0.sent.join() === c0.took.join(), JSON.stringify(c0));
+  // (d) taps (copy 1, touch): READY, MORE TIME; a 20 px drag on READY nothing; a left click on READY
+  const s1 = await cardOf(f1), RR = buttonAt(s1, 'ready'), MM = buttonAt(s1, 'more');
+  await tapAt(f1, RR, 22); await tapAt(f1, MM, 23); await tapAt(f1, RR, 24, 'touch', [RR[0] + 20, RR[1]]);
+  const mid = await answersOf(A, 1);
+  await tapAt(f1, RR, 1, 'mouse');
+  const d1 = await answersOf(A, 1), taps = (await cardOf(f1)).taps;
+  check('(d) taps on copy 1: READY gives ready, MORE TIME more, a 20 px drag nothing, a left click on READY ready; one post each', mid.took.join() === 'ready,more' && d1.took.join() === 'ready,more,ready' && d1.sent.join() === d1.took.join() && taps === 3,
+    JSON.stringify({ mid, d1, taps, buttons: s1.buttons }));
+  // (e) each state as sent
+  // (read once every copy has heard the event and drawn three frames of it, however long a busy machine takes)
+  const show = async st => {
+    const was = (await Promise.all(A.frames.map(cardOf))).map(c => c.shown.cards); await A.tab.evaluate(s => host.cardAll(s), st);
+    const at = await until(async () => { const C = await Promise.all(A.frames.map(cardOf)); return C.every((c, i) => c.shown.cards > was[i]) && C.map(c => c.shown.frames); }, 10000, 20);
+    await until(async () => (await Promise.all(A.frames.map(cardOf))).every((c, i) => !at || c.shown.frames >= at[i] + 3), 10000, 20); await sleep(150); return Promise.all(A.frames.map(cardOf));
+  };
+  const e1 = await show(Object.assign({}, CARD0, { left: 9000, ready: [0, 1] })), e2 = await show(Object.assign({}, CARD0, { left: null, paused: true, asking: 2, asked: true }));
+  const e2b = await show(Object.assign({}, CARD0, { left: null, paused: true, asking: 1, asked: true })), e3 = await show(Object.assign({}, CARD0, { left: null, starting: true }));
+  const e4 = await show(Object.assign({}, CARD0, { left: 8000, asking: 2, asked: true }));
+  check('(e) each state shows as sent: both seats ready (READY dimmed: You\'re ready); paused (the bar held where it stood; under it how many asked, none where only this player did); starting (both buttons off); asked (Take it back, You asked)',
+    e1.every(s => s.seats.every(q => q.ready) && s.says.ready === 'lineup.button.readied' && s.says.time === 'lineup.starts_in') && e2.every(s => s.paused && s.left === null && s.says.time === 'lineup.paused' && s.says.ask === 'lineup.asking' && s.layout.bar < .95)
+    && e2b.every(s => s.says.time === 'lineup.paused' && !s.says.ask) && e3.every(s => s.starting && s.says.time === 'lineup.starting' && s.seats.every(q => q.pose === 'ready') && s.buttons.length === 2 && s.buttons.every(q => q.off))
+    && e4.every(s => s.asked && s.says.more === 'lineup.button.take_back' && s.says.ask === 'lineup.asked' && s.buttons.some(q => q.answer === 'more' && !q.off)),
+    JSON.stringify([e1, e2, e2b, e3, e4].map(E => E.map(s => ({ says: s.says, bar: s.layout && s.layout.bar, off: s.buttons.map(q => q.off), ready: s.seats.map(q => q.ready + ':' + q.pose) })))));
+  await A.tab.evaluate(s => host.cardAll(s), CARD0); await sleep(200);
+  await f0.page().screenshot({ path: join(root, 'check-output/ed-hub-card.png') }).catch(() => {});
+  // (f) nothing pressed on the card changes the round: every key, the pads, the wheel, a pinch (copy 0)
+  const before = await Promise.all(A.frames.map(roundSnap));
+  for (const k of ['Enter', 'KeyT', 'Space', 'KeyW', 'KeyD', 'KeyJ', 'Digit1', 'KeyQ', 'KeyE', 'KeyI', 'KeyK', 'KeyM', 'KeyH', 'KeyV', 'Equal', 'Minus', 'BracketLeft', 'Digit0', 'Tab', 'Escape']) await hold(f0, k, 130);
+  for (const p of [0, 3, 1, 2, 9]) await padHold(f0, p, 130);
+  for (const dy of [-100, -100, 100]) { await ed(f0, dy => document.getElementById('screen').dispatchEvent(new WheelEvent('wheel', { deltaY: dy, bubbles: true, cancelable: true })), dy); await sleep(200); }
+  const pinch = (t, id, x) => ed(f0, ([t, id, x]) => { const c = document.getElementById('screen'), r = c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: id === 11, button: 0, buttons: t === 'pointerup' ? 0 : 1, clientX: r.x + r.width / 2 + x, clientY: r.y + r.height * .4 })); }, [t, id, x]);
+  await pinch('pointerdown', 11, -20); await pinch('pointerdown', 12, 20);
+  for (let k = 1; k <= 10; k++) { await pinch('pointermove', 11, -20 - 9 * k); await pinch('pointermove', 12, 20 + 9 * k); await sleep(40); }
+  await pinch('pointerup', 11, -110); await pinch('pointerup', 12, 110); await sleep(500);
+  const after = await Promise.all(A.frames.map(roundSnap)), same = (a, b) => ['x', 'y', 'z', 'zoom', 'view', 'yaw', 'opt', 'ls', 'fp', 'stack'].filter(k => a[k] !== b[k]);
+  const changed = after.map((a, i) => same(before[i], a)), stillUp = (await cardOf(f0)).up;
+  check('(f) nothing pressed on the card changes the round: every key, the pads, the wheel and a pinch leave the hero, the zoom, the view, the settings, the storage and the depth as they were (both copies\' fingerprints equal)',
+    changed.every(c => !c.length) && after[0].fp === after[1].fp && stillUp, JSON.stringify({ changed, fp: after.map(a => a.fp), zoom: after.map(a => a.zoom), stillUp }));
+  // (g) a frame of the card draws on no Math.random and adds no particle, its bodies built afresh too
+  const g = await ed(f0, () => {
+    const was = Math.random, add = __ed.game.particles.add, E = My3D2dge, cv = E.ctx2d(E.mkCanvas(320, 180)); let err = null;
+    Math.random = () => { throw new Error('Math.random on the card'); }; __ed.game.particles.add = () => { throw new Error('a particle on the card'); };
+    try { for (let i = 0; i < 120; i++) __ed.hub.cardFrame(cv, 320, 180, { fresh: i === 0 }); } catch (e) { err = e.message; } finally { Math.random = was; __ed.game.particles.add = add; }
+    return { err, faults: __ed.hub.card().faults };
+  });
+  check('(g) 120 frames of the card (its bodies built afresh in the first) draw on no Math.random and add no particle', !g.err && !g.faults, JSON.stringify(g));
+  // (h) the start: the card goes, the HUD as it was, the touch buttons back, the depth's card in the 3-2-1
+  await A.tab.evaluate(() => host.release());
+  const h = await until(() => ed(f0, () => __ed.HUB.phase === 'countdown' && __ed.HUB.now < -1.5 && { st: __ed.hub.card(), hide: __ed.UI.hideHud, card: __ed.UI.card && __ed.UI.card.title, cardT: __ed.UI.cardT, dur: __ed.UI.card && __ed.UI.card.dur, now: __ed.HUB.now }), 6000, 30);
+  const h1 = await until(() => ed(f1, () => __ed.HUB.phase !== 'card' && { up: __ed.hub.card().up, hide: __ed.UI.hideHud, touch: !!document.querySelector('.ed-touch') }), 6000, 30);
+  check('(h) at start the card goes: the HUD as it was, the touch buttons back, the depth\'s card shown whole in the 3-2-1', !!h && !h.st.up && h.hide === false && !!h.card && h.cardT > h.dur - .34 - (3 + h.now) - .5 && h.st.shown.start !== null && !!h1 && !h1.up && h1.hide === false && h1.touch,
+    JSON.stringify({ h, h1 }));
+  const fA = await until(() => ed(f0, () => __ed.HUB.now > .3), 6000);
+  check('the card round heard no client warning and no error, and the hub no protocol problem; no card fault', !!fA && !A.warnings.length && !A.errors.length && !(await A.tab.evaluate(() => host.issues())).length && !(await cardOf(f0)).faults && !(await cardOf(f1)).faults,
+    [...A.warnings, ...A.errors].slice(0, 3).join(' | ') + JSON.stringify(await A.tab.evaluate(() => host.issues())));
+  await A.close();
+
+  // (a') on a phone (the touch buttons on from the start): while each copy is held before its first card, its touch
+  // buttons hide with the HUD (from the step after the one the hold began on), and come back with it after its second
+  const V = await host(17, 2, PAGE, 'parallel', { init: holdWatch }), [v0] = V.frames;
+  await until(async () => (await Promise.all(V.frames.map(cardOf))).every(s => s.shown.holdOff !== null), 5000, 50); await sleep(300);
+  const logs = await Promise.all(V.frames.map(f => ed(f, () => window.__holdLog.slice()))), held = logs.map(L => L.filter(q => q.held && !q.up));
+  const back = await Promise.all(V.frames.map(f => ed(f, () => ({ touch: !!document.querySelector('.ed-touch'), hide: __ed.UI.hideHud }))));
+  check(`(a') on a phone, each copy held before its first card (${held.map(h => h.length).join(', ')} frames) hides its touch buttons with the HUD, and both are back after`,
+    held.every(h => h.some(q => !q.touch && q.hide) && h.slice(1).every(q => !q.touch && q.hide)) && back.every(a => a.touch && a.hide === false),
+    JSON.stringify({ held: held.map(h => h.slice(0, 4).concat(h.length > 4 ? ['...'] : [])), back }));
+  // (h') a round voided on the card: the HUD put back
+  await V.tab.evaluate(s => host.cardAll(s), CARD0); await until(() => ed(v0, () => __ed.hub.card().up), 3000, 30);
+  await V.tab.evaluate(() => host.leave(1)); await sleep(300); await V.tab.evaluate(() => host.round.abort('skipped'));
+  const vd = await until(() => ed(v0, () => __ed.HUB.phase === 'over' && { up: __ed.hub.card().up, hide: __ed.UI.hideHud, ended: __ed.HUB.ended }), 4000, 30);
+  check('(h\') a round voided on the card (the other copy gone, the round ended): the card goes and the HUD is put back', !!vd && !vd.up && vd.hide === false && !V.errors.length, JSON.stringify(vd));
+  await V.close();
+
+  // (i) moments: the first moment's card, its goal the moment's own (its count filled); moment 2 has none (the hub's cue is over it)
+  {
+    const M = await host(19, 2, PAGE, 'moments', { query: '&moment=powder-vaults,brood-warrens,sundered-bridges', init: holdWatch });
+    await M.tab.evaluate(s => host.cardAll(s), CARD0);
+    const m1 = await until(async () => { const C = await Promise.all(M.frames.map(cardOf)); return C.every(c => c.up && c.says.time) && C; }, 4000, 30);
+    const g1 = await ed(M.frames[0], () => [__ed.hub.momentGoal('powder-vaults'), __ed.HUB.moment, __ed.UI.hideHud, __ed.game.sceneName]); await sleep(300); await f0Shot(M.frames[0], 'ed-hub-card-moment');
+    check('(i) moments: moment 1\'s card on both copies: the round\'s goal and the moment\'s own under it, its count filled', !!m1 && m1.every(c => c.says.goal === 2 && c.says.goals[1].includes(g1[0]) && /6/.test(g1[0]) && (c.says.kind === undefined || c.says.kind === 'lineup.mode.moments') && !c.faults) && g1[1] === 'powder-vaults' && g1[2] === true, JSON.stringify({ m1: m1 && m1.map(c => c.says), g1 }));
+    await M.tab.evaluate(() => host.release());
+    await until(() => M.tab.evaluate(() => host.status && host.status.phase === 'playing'), 15000, 100);
+    await until(() => ed(M.frames[0], () => __ed.HUB.now > .2), 8000); const hud1 = await ed(M.frames[0], () => __ed.UI.hideHud);
+    await M.tab.evaluate(() => host.timeUpMoment());
+    const step = await until(() => M.tab.evaluate(() => host.status && host.status.step === 1 && host.ready()), 30000, 100);
+    const F2 = await Promise.all((await M.tab.$$('iframe')).map(x => x.contentFrame()));
+    await M.tab.evaluate(() => host.release());
+    let seen = false; for (let k = 0; k < 60; k++) { const u = await Promise.all(F2.map(f => ed(f, () => __ed.hub.card().up).catch(() => false))); seen = seen || u.some(Boolean); if (await ed(F2[0], () => __ed.HUB.now > 0).catch(() => false)) break; await sleep(150); }
+    // (its hold, the HUD hidden from its ready, let go within about a second of frames with no card, or at the start: the HUD under the hub's cue as before)
+    const h2 = await Promise.all(F2.map(f => ed(f, () => ({ shown: __ed.hub.card().shown, hide: __ed.UI.hideHud, touch: !!document.querySelector('.ed-touch') })).catch(() => null))), heldFor2 = h2.map(h => h && h.shown.hold !== null && h.shown.holdOff !== null ? +(h.shown.holdOff - h.shown.hold).toFixed(2) : null);
+    check(`(i) moment 2 has no card through its cue and 3-2-1 (the hub sends none after the first), its HUD and touch buttons back within about a second of its ready (${heldFor2.join(', ')} s)`, hud1 === false && !!step && !seen && h2.every(h => h && h.shown.cards === 0 && h.shown.frames === 0 && h.hide === false && h.touch) && heldFor2.every(d => d !== null && d < 2) && !M.errors.length && !M.warnings.length, JSON.stringify({ hud1, step, seen, h2, errors: M.errors.slice(0, 2) }));
+    await M.close();
+  }
+  // (j) a shared world, co-op: each seat lines up as the hero its player plays, the same on every copy; the co-op goal and E
+  // to raise a friend; a seat left on the card keeps its place and its hero; a server's copy draws no card and answers nothing.
+  // Copy 2 gets no card (as an older hub): it starts the same world as the two that had theirs
+  {
+    const S = await host(23, 3, PAGE, 'shared-world', { query: '&how=co-op&scenario=server', viewport: { width: 1280, height: 1290 } }), fs = S.frames[3];
+    const sent = await S.tab.evaluate(s => [0, 1, 3].map(i => host.card(i, s)), CARD0);
+    const ups = await until(async () => { const C = await Promise.all(S.frames.slice(0, 2).map(cardOf)); return C.every(c => c.up && c.seats.every(q => q.pose)) && C; }, 4000, 30); await sleep(300); await f0Shot(S.frames[0], 'ed-hub-card-coop');
+    const who = await Promise.all(S.frames.map(f => ed(f, () => __ed.ED.heroes.map(h => [h.pid, h.character]).sort((a, b) => a[0] - b[0]).map(q => q.join(':')).join())));
+    check(`(j) co-op: each seat on the card is the hero its player plays, the same on every copy and the host's (${who[0]}); its goal and E to raise a friend`, !!ups && new Set(who).size === 1 && ups.every((c, i) => c.seats.map(q => q.id + ':' + q.character).join() === who[0] && new Set(c.seats.map(q => q.character)).size === 3 && c.seats.filter(q => q.me).map(q => q.id).join() === String(i) && c.says.howto === 'net.howto.co_op' && c.says.goals[0] === tag('hub:session-goal-co-op') && !c.faults),
+      JSON.stringify({ ups: ups && ups.map(c => ({ says: c.says, seats: c.seats.map(q => [q.id, q.character, q.me]) })), who }));
+    await hold(fs, 'Enter'); await hold(fs, 'KeyT'); await sleep(200);
+    const sv = await ed(fs, () => ({ st: __ed.hub.card(), hide: __ed.UI.hideHud })), ans = await answersOf(S, 3);
+    check('(j) its server: its card event draws nothing, Enter and T answer nothing, the HUD untouched', sent.every(Boolean) && sv.st.server && sv.st.shown.frames === 0 && sv.st.shown.holdFrames === 0 && !sv.st.up && !sv.hide && !ans.sent.length, JSON.stringify({ sent, sv, ans }));
+    await S.tab.evaluate(() => host.leave(1)); await sleep(700);
+    const gone = await cardOf(S.frames[0]), q1 = gone.seats.find(q => q.id === 1) || {};
+    check('(j) a player who leaves on the card: his seat keeps its place and its hero, kneeling, the others as they were', gone.up && gone.seats.length === 3 && q1.left && q1.pose === 'kneel' && q1.character === (who[0].split(',')[1] || '').slice(2) && !gone.faults, JSON.stringify(gone.seats));
+    await S.tab.evaluate(() => host.release());
+    const left = [S.frames[0], S.frames[2], fs], go = await until(async () => { const R = await Promise.all(left.map(f => ed(f, () => __ed.HUB.now > .3 && { print: __ed.net.X.place && __ed.net.X.place.print, hide: __ed.UI.hideHud, up: __ed.hub.card().up, n: __ed.ED.heroes.length, epoch: __ed.net.epoch }))); return R.every(Boolean) && R; }, 12000, 60);
+    check('(j) at start the card is gone, and the copy that had a card, the one that had none and the server play one world', !!go && go.every(g => !g.up && !g.hide && g.n === 2 && g.epoch === 1) && new Set(go.map(g => g.print)).size === 1 && !S.errors.length && !S.warnings.length && !(await S.tab.evaluate(() => host.issues())).filter(i => i.key !== 'p1').length, JSON.stringify({ go, errors: S.errors.slice(0, 2), warnings: S.warnings.slice(0, 2), issues: await S.tab.evaluate(() => host.issues()) }));
+    await S.close();
+  }
+
+  // (j') a shared world, versus: every seat the trial Wanderer, its goal, "E use" as in the race; the start's 3-2-1 the hub's
+  {
+    const S = await host(24, 2, PAGE, 'shared-world', { query: '&how=versus', viewport: { width: 1280, height: 860 } });
+    await S.tab.evaluate(s => [0, 1].map(i => host.card(i, s)), CARD0);
+    const ups = await until(async () => { const C = await Promise.all(S.frames.map(cardOf)); return C.every(c => c.up && c.seats.every(q => q.pose)) && C; }, 4000, 30); await sleep(300); await f0Shot(S.frames[0], 'ed-hub-card-versus');
+    const at = await Promise.all(S.frames.map(f => ed(f, () => ({ mode: __ed.ED.mode, hide: __ed.UI.hideHud, song: __ed.hub.card().shown.hold !== null }))));
+    check('(j) versus: every seat on the card the trial Wanderer, its goal, no line of its own for the use key; the Proving Grounds held and bare behind it', !!ups && ups.every((c, i) => c.seats.length === 2 && c.seats.every(q => q.character === 'wanderer') && c.seats.filter(q => q.me).map(q => q.id).join() === String(i) && c.says.goals[0] === tag('hub:session-goal-versus') && c.says.howto !== 'net.howto.co_op' && !c.faults) && at.every(a => a.mode === 'proving' && a.hide && a.song),
+      JSON.stringify({ ups: ups && ups.map(c => ({ says: c.says, seats: c.seats.map(q => [q.id, q.character, q.me]) })), at }));
+    await S.tab.evaluate(() => host.release());
+    const go = await until(async () => { const C = await Promise.all(S.frames.map(f => ed(f, () => __ed.HUB.now > .5 && { hide: __ed.UI.hideHud, up: __ed.hub.card().up, vs: !!(__ed.party && __ed.party.PTY.vs) }))); return C.every(Boolean) && C; }, 9000, 50);
+    check('(j) versus: at GO the card is gone and the HUD back on both copies', !!go && go.every(c => !c.hide && !c.up && c.vs) && !S.errors.length && !S.warnings.length, JSON.stringify({ go, errors: S.errors.slice(0, 2), warnings: S.warnings.slice(0, 2) }));
+    await S.close();
+  }
+  // (k) the local round: ?hubtest=round,card&hubplayers=3, served directly
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 600 } }), pg = await ctx.newPage(), perr = [], warn = [];
+  pg.on('pageerror', e => perr.push(e.message)); pg.on('console', m => { if (m.text().startsWith('[AIHub]') || /98-hub-card/.test(m.text())) warn.push(m.text()); });
+  await pg.goto(`${BASE}${PAGE}?hubtest=round,card&hubplayers=3&seed=1`);
+  await until(() => pg.evaluate(() => window.__ed && __ed.hub.card().up), 40000, 50);
+  const seen = []; let last = '';
+  for (let k = 0; k < 90; k++) {
+    const s = await pg.evaluate(() => { const c = __ed.hub.card(); return { t: +(performance.now() / 1000 - c.shown.first).toFixed(2), ready: c.ready.join(), starting: c.starting }; });
+    if (s.ready !== last) { seen.push(s); last = s.ready; }
+    if (s.ready === '1,2') break; await sleep(80);
+  }
+  await pg.keyboard.down('Enter'); await sleep(150); await pg.keyboard.up('Enter');
+  const go = await until(() => pg.evaluate(() => __ed.HUB.phase === 'countdown' && { up: __ed.hub.card().up, hide: __ed.UI.hideHud, song: (() => { const A = __ed.game.audio, m = __ed.ED.L.theme.music || 'deep', want = __ed.REG.songs[m] || My3D2dge.songs[m]; return !!(A.song && A.song.src === want); })() }), 4000, 30);
+  const one = seen.find(s => s.ready === '1'), two = seen.find(s => s.ready === '1,2');
+  check('(k) the local round: the stand-ins ready at 3 s and 5 s; Enter, then the start, the card gone and the depth\'s song', !!one && Math.abs(one.t - 3) <= .35 && !!two && Math.abs(two.t - 5) <= .35 && !!go && !go.up && go.hide === false && go.song,
+    JSON.stringify({ seen, go }));
+  for (const [q, want] of [['?moment=sundered-bridges&hubtest=round,card&hubplayers=2&seed=2', { mode: 'moments', chars: 'wanderer,wanderer', goal: 2 }], ['?hubtest=round,world,card&hubplayers=4&seed=3', { mode: 'shared-world', chars: 'wanderer,codex,dan,wanderer', goal: 1 }]]) {
+    await pg.goto(`${BASE}${PAGE}${q}`);
+    const c = await until(() => pg.evaluate(() => { const c = window.__ed && __ed.hub.card(); return c && c.up && c.ready.includes(1) && c; }), 40000, 50), own = c && await pg.evaluate(() => __ed.ED.hero.character);
+    await pg.keyboard.down('Enter'); await sleep(150); await pg.keyboard.up('Enter');
+    const g = await until(() => pg.evaluate(() => __ed.HUB.phase === 'play' && { up: __ed.hub.card().up, hide: __ed.UI.hideHud }), 12000, 30);
+    check(`(k) ${q}: its card offline, a seat's hero each, then its start`, !!c && c.mode === want.mode && c.seats.map(s => s.character || own).join() === want.chars && c.says.goal === want.goal && !c.faults && !!g && !g.up && g.hide === false, JSON.stringify({ seats: c && c.seats, says: c && c.says, g }));
+  }
+  check('(l) no client warning, no card warning and no page error in the local rounds', !perr.length && !warn.length, [...perr, ...warn].slice(0, 3).join(' | '));
+  await ctx.close();
+}
+
+// ---------- --card-shots: the card to read by eye ----------
+async function cardShots() {
+  const out = join(root, 'check-output/ed-hub/card'); mkdirSync(out, { recursive: true });
+  const SH = { '960x600': { viewport: { width: 960, height: 600 } }, '640x360': { viewport: { width: 640, height: 360 } }, '1600x900': { viewport: { width: 1600, height: 900 } },
+    '390x844': { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, '844x390': { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+    '667x375': { viewport: { width: 667, height: 375 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, '1920x1080': { viewport: { width: 1920, height: 1080 } }, '1366x768': { viewport: { width: 1366, height: 768 } } };
+  const runs = [], WORLD = '?hubtest=round,world,card', MOMENT = '?moment=powder-vaults&hubtest=round,card';
+  for (const n of [1, 2, 3, 4]) for (const sh of ['960x600', '640x360', '1600x900', '390x844', '844x390', '667x375']) runs.push({ lang: 'en', n, sh });
+  for (const n of [2, 4]) runs.push({ lang: 'en', n, sh: '960x600', pad: true });
+  for (const lang of ['en-XA', 'zh-XC', 'ar-XB']) for (const n of [1, 2, 4]) for (const sh of ['960x600', '390x844', '844x390', '667x375']) runs.push({ lang, n, sh });
+  for (const lang of ['zh-XC', 'ar-XB']) runs.push({ lang, n: 4, sh: '960x600', pad: true }, { lang, n: 4, sh: '1366x768' }, { lang, n: 4, sh: '1920x1080', pad: true });
+  for (const sh of ['960x600', '390x844', '844x390', '667x375']) runs.push({ lang: 'en', n: 2, sh, q: MOMENT, kind: 'moment' });
+  for (const n of [2, 3, 4]) for (const sh of ['960x600', '640x360', '390x844', '844x390', '667x375', '1920x1080']) runs.push({ lang: 'en', n, sh, q: WORLD, kind: 'coop' });
+  runs.push({ lang: 'en', n: 4, sh: '960x600', q: WORLD, kind: 'coop', pad: true }); for (const lang of ['en-XA', 'zh-XC', 'ar-XB']) for (const sh of ['960x600', '390x844', '667x375']) runs.push({ lang, n: 4, sh, q: WORLD, kind: 'coop' });
+  for (const [n, sh] of [[2, '960x600'], [4, '960x600'], [4, '390x844'], [4, '844x390'], [4, '667x375'], [4, '1920x1080']]) runs.push({ lang: 'en', n, sh, q: WORLD + '&hubplay=versus', kind: 'versus' });
+  console.log(`--card-shots: ${runs.length} from the local round, and the scripted hub's grids, into ${out}`);
+  for (const R of runs) {
+    const ctx = await browser.newContext(SH[R.sh]), pg = await ctx.newPage(), errs = [];
+    pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' || /98-hub-card|\[AIHub\]/.test(m.text())) errs.push(m.text()); });
+    const name = `${R.kind ? R.kind + '-' : ''}${R.n}p-${R.sh}-${R.lang}${R.pad ? '-pad' : ''}.png`; if (ONLY && !new RegExp(ONLY).test(name)) { await ctx.close(); continue; }
+    try {
+      await pg.goto(`${BASE}${PAGE}${R.q || '?hubtest=round,card'}&hubplayers=${R.n}&seed=1${R.lang === 'en' ? '' : '&lang=' + R.lang}`);
+      await until(() => pg.evaluate(() => window.__ed && __ed.hub.card().up), 40000, 50);
+      if (R.pad) await pg.evaluate(() => { __ed.game.input.lastDevice = 'gamepad'; });
+      if (R.n === 1) { await sleep(700); await pg.keyboard.down('KeyT'); await sleep(150); await pg.keyboard.up('KeyT'); }   // (asking for more time: paused, the hero sits)
+      if (R.n === 3) { await sleep(700); await pg.keyboard.down('Enter'); await sleep(150); await pg.keyboard.up('Enter'); }   // (this player ready)
+      if (R.pad || R.n === 1 || R.n === 3) await pg.evaluate(dev => { if (dev) __ed.game.input.lastDevice = dev; }, R.pad ? 'gamepad' : SH[R.sh].hasTouch ? 'touch' : null);
+      await until(() => pg.evaluate(() => { const c = __ed.hub.card(); return performance.now() / 1000 - c.shown.first >= 3.7; }), 8000, 40);
+      const st = await pg.evaluate(() => __ed.hub.card());
+      await pg.screenshot({ path: join(out, name) });
+      const ok = st.up && !st.faults && !errs.length && !!st.layout && st.layout.over === 0, Ly = st.layout || {};
+      check(`${name}: ${st.says.time}, ready [${st.ready.join(', ')}], poses ${st.seats.map(s => s.pose).join(' ')}, heroes ${Ly.sc}x (step ${Ly.step}), legend rows ${st.says.legend} of ${Ly.legendAll}, nothing under the buttons, buttons ${st.says.ready} / ${st.says.more}`, ok, [...errs.slice(0, 2), JSON.stringify(Ly)].join(' | '));
+    } catch (e) { check(`${name}: could not be taken`, false, String(e.message || e).split('\n')[0]); }
+    await ctx.close();
+  }
+  // the scripted hub's grids of 2 and 4, its names (Red Fox, Blue Otter, Green Heron, Gold Lynx), seat 1 ready
+  for (const [n, mode, name] of [[2, 'parallel', 'host-2p'], [4, 'parallel', 'host-4p'], [4, 'shared-world', 'host-coop-4p']]) {
+    if (ONLY && !new RegExp(ONLY).test(name)) continue;
+    const A = await host(29, n, PAGE, mode, { viewport: { width: 1280, height: 860 }, query: mode === 'shared-world' ? '&how=co-op' : '' });
+    await A.tab.evaluate(s => host.cardAll(s), Object.assign({}, CARD0, { left: 20000, ready: [1] })); await sleep(2500);
+    await A.tab.screenshot({ path: join(out, name + '.png') });
+    const st = await Promise.all(A.frames.map(cardOf));
+    check(`${name}.png: every copy's card up, the hub's names (${st[0].seats.map(s => s.name).join(', ')})`, st.every(s => s.up && !s.faults) && !A.errors.length && !A.warnings.length, [...A.errors, ...A.warnings].slice(0, 2).join(' | '));
+    await A.close();
+  }
+}
+
 // ---------- --measure: the round's length with the autopilot, a virtual clock, seed by seed ----------
 // (filmstrip's repeatable clock: time moves only as the test steps it, Math.random seeded, no sound, no controller, no GPU)
 const repeatable = seed => {
@@ -631,7 +943,7 @@ async function measure() {
   check(`the slowest run fits the hub's limit (${Math.min(15, minutes * 1.5)} min)`, times.length && times.at(-1) <= Math.min(15, minutes * 1.5) * 60);
 }
 
-try { if (MEASURE) await measure(); else { if (!GHOST && !MOMENTS) await controlled(); if (!MOMENTS) await ghosts(); if (!GHOST) await moments(); } }
+try { if (MEASURE) await measure(); else if (SHOTS) await cardShots(); else { const only = GHOST || MOMENTS || CARD; if (!only) await controlled(); if (!only || GHOST) await ghosts(); if (!only || MOMENTS) await moments(); if (!only || CARD) await card(); } }
 catch (e) { problems.push('the test stopped: ' + (e.stack || e.message)); console.log('  FAIL the test stopped: ' + (e.stack || e.message).split('\n').slice(0, 4).join('\n')); }
 finally { await browser.close(); server.close(); }
 console.log(problems.length ? `\ned-hub-test: ${problems.length} FAILED in ${((Date.now() - t0) / 1000).toFixed(0)} s:\n  ` + problems.join('\n  ') : `\ned-hub-test: all checks passed in ${((Date.now() - t0) / 1000).toFixed(0)} s`);

@@ -31,7 +31,7 @@
  * place, so its world follows from the seed and what it was sent (tools/hub-sim.mjs --replay); a client's is its own.
  * Test flags: ?hubtest=round,world[,bot]&hubplayers=N&hubplay=co-op (or versus): a host's world offline with stand-in seats, the autopilot
  * in each with bot; netlog keeps what the host applied, step by step (__ed.net.log). Its words are lines (98-net.lines.json:
- * net.*). Private names start with net or NET_. tools/ed-net-test.mjs, tools/hub-sim.mjs --page.
+ * net.*; net.goal.<play> and net.howto.<play> are its card's, 98-hub-card.js). Private names start with net or NET_. tools/ed-net-test.mjs, tools/hub-sim.mjs --page.
  * ============================================================================= */
 const NET_CHARS = ['wanderer', 'codex', 'dan'];   // (co-op: a character for each seat in turn)
 const NET_ACTS = SLOT_ACTS.concat(['dodge', 'potion', 'interact', 'labels']);   // (the presses a player's copy sends)
@@ -588,7 +588,7 @@ function netEnter(S0, o, at) {
   for (const h of H) { if (h.act) endAction(h); h.exeCur = null; h.prompt = null; h.NET_a = null; } if (UI.stack.length) UI.closeAll();
   NET_X.dead.clear(); NET_X.grace.length = 0; NET_X.level = null;
   if (o.visit) (lead.visits || (lead.visits = {}))[d] = o.visit - 1;
-  ED.heroes = by; try { netMake(() => S0.enter(o)); if (prove) hubBuilt(ED.L); } finally { ED.heroes = H; }   // (what the building makes, every copy makes: nothing of it is told)
+  ED.heroes = by; try { netMake(() => S0.enter(o)); if (prove) { hubCardReady(); hubBuilt(ED.L); } } finally { ED.heroes = H; }   // (what the building makes, every copy makes: nothing of it is told)
   const pl = NET_X.place = { label: prove ? at : 'depth:' + d, depth: d, visit: prove ? 0 : (lead.visits || {})[d], seats: by.map(h => h.pid), print: netPrint() };
   if (ED.net === 'host') {
     NET.declare(pl.label, { go: { at, depth: d, round: !!o.round }, visit: pl.visit, seats: pl.seats, print: pl.print });

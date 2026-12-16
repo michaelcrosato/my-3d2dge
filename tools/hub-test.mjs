@@ -10,7 +10,9 @@
 // moments, of each moment: the harness allows 20), and in a ghost race on a copy of a page that counts its ghosts
 // (Emberdeep's __ed.hub.ghostStats) that never drew the n - 1 others at once, and in a shared world run by E.HubWorld
 // (the fixture's, or a page's __ed.net) on a client that took no record or no birth of the host's world, or any copy
-// that counted a fault or a malformed message. Per page: its client is exactly one copy, 52in1's 1.4.0 byte for byte
+// that counted a fault or a malformed message, and on a page that draws its own card and says so (Emberdeep's
+// __ed.hub.card) on a player's copy that never drew it once its first card event came, or a server's copy that drew one
+// (not in moments: the frames read at the end are the last moment's). Per page: its client is exactly one copy, 52in1's 1.4.0 byte for byte
 // (pasted, or loaded from vendor/hub/session.js); and the page on its own, as hub-check opens it (Enter and Space
 // pressed: no error, AIHub there and inactive, Math.random not seeded, something drawn). With the fixture, one round
 // more in the scripted hub (tools/fixtures/hub-host.html): ghost at 2, driven step by step. A page's own moments
@@ -147,7 +149,9 @@ async function harness(page, { mode, n, scenario, moment }, o = {}) {
   const report = (await tab.evaluate(() => window.__hubCheck).catch(() => null)) || { pass: false, checks: [], log: [] };
   if (!finished) report.checks.push({ name: `the harness finished within ${waitMs / 1000} s`, pass: false, detail: 'stopped after: ' + ((report.checks.at(-1) || {}).name || 'nothing') });
   // every frame still there: what its E.Hub refused, and how it saw the round
-  const frames = await Promise.all(tab.frames().filter(f => f !== tab.mainFrame()).map(f => f.evaluate(() => { const H = window.My3D2dge && My3D2dge.Hub, S = H && H.session, G = window.__ed && __ed.hub && __ed.hub.ghostStats, W = (window.__ed && __ed.net) || (window.__hubFixture && __hubFixture.W); return S ? { mode: S.mode, me: S.me, phase: S.phase, ended: S.ended, stats: S.stats, outcome: S.outcome, ghosts: G ? G() : null, world: S.mode === 'shared-world' && W ? { host: S.isHost, epoch: W.epoch, ...W.stats } : null, real: window.__ed ? __ed.game.real : null } : null; }).catch(() => null)));
+  // (card: a page that draws its own card and says so, Emberdeep's __ed.hub.card; read with window.__ed, so a page with none,
+  // the fixture, gives null rather than a ReferenceError that would drop its whole record)
+  const frames = await Promise.all(tab.frames().filter(f => f !== tab.mainFrame()).map(f => f.evaluate(() => { const H = window.My3D2dge && My3D2dge.Hub, S = H && H.session, G = window.__ed && __ed.hub && __ed.hub.ghostStats, W = (window.__ed && __ed.net) || (window.__hubFixture && __hubFixture.W), C = window.__ed && window.__ed.hub && window.__ed.hub.card ? window.__ed.hub.card() : null; return S ? { mode: S.mode, me: S.me, phase: S.phase, ended: S.ended, stats: S.stats, outcome: S.outcome, ghosts: G ? G() : null, world: S.mode === 'shared-world' && W ? { host: S.isHost, epoch: W.epoch, ...W.stats } : null, card: C && { shown: C.shown, server: C.server, faults: C.faults }, real: window.__ed ? __ed.game.real : null } : null; }).catch(() => null)));
   const seen = frames.filter(Boolean), refused = seen.filter(s => s.stats.refused);
   const extra = [
     { name: 'no client warnings (oversized or too many sends, misuse)', pass: !warnings.length, detail: [...new Set(warnings)].slice(0, 4).join('; ') },
@@ -157,6 +161,11 @@ async function harness(page, { mode, n, scenario, moment }, o = {}) {
   const drew = seen.filter(s => s.ghosts);   // (a page that draws its ghosts and says so: Emberdeep's __ed.hub.ghostStats)
   if (mode.where === 'ghost' && drew.length) extra.push({ name: 'every copy drew the others as ghosts on its depth, all at once', pass: drew.length === seen.length && drew.every(s => s.ghosts.most >= n - 1 && s.ghosts.draws > 0),
     detail: drew.map(s => `p${s.me}: ${s.ghosts.most} at once, ${s.ghosts.draws} frames drawn with ghosts`).join('; ') });
+  // a page that draws its own card (Emberdeep's): every player's copy drew it once its first card event came, the server's
+  // none (not in moments: the frames read at the end are the last moment's, which has no card)
+  const carded = seen.filter(s => s.card);
+  if (carded.length && mode.where !== 'moments') extra.push({ name: 'every player\'s copy drew its own card once its first card event came, a server\'s none', pass: carded.length === seen.length && carded.every(s => s.card.server ? s.card.shown.frames === 0 : s.card.shown.cards > 0 && s.card.shown.frames > 0 && !s.card.faults),
+    detail: carded.map(s => `p${s.me}${s.card.server ? ' (server)' : ''}: ${s.card.shown.cards} card events, ${s.card.shown.frames} frames drawn${s.card.faults ? ', ' + s.card.faults + ' faults' : ''}`).join('; ') });
   const worlds = seen.filter(s => s.world);
   if (worlds.length) extra.push({ name: 'every copy is in the host\'s world: each client took its records and births, no fault, nothing malformed', pass: worlds.length === seen.length && worlds.every(({ world: w }) => !w.faults && !w.bad && (w.host || (w.frames > 60 && w.records > 100 && (w.births > 0 || !worlds.some(({ world: q }) => q.host && q.births > 0))))),   // (what no copy made, none can have taken: Emberdeep's heroes' own skills are each copy's to make)
     detail: worlds.map(({ me, world: w }) => `p${me}${w.host ? ' (host)' : ''}: place ${w.epoch}, ${w.frames} frames, ${w.records} records, ${w.births} births, ${w.deaths} deaths${w.host ? '' : `, ${w.corrections} corrections, ${w.snaps} snaps`}, ${w.faults} faults, ${w.bad} bad`).join('; ') });

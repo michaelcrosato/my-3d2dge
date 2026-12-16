@@ -47,7 +47,6 @@ wall-clock checks hold on a busy machine).
 | --- | --- | --- |
 | G-4, the void (ledges, ropes, zip lines, landing rolls) | landed as v0.155.0: Part G is done | [HANDOFF-52IN1-G.md](HANDOFF-52IN1-G.md); what it changed of the design: D179 to D181 |
 | J-3, Emberdeep's shared-world versus | landed as v0.163.0: Part J is done | [HANDOFF-52IN1-J.md](HANDOFF-52IN1-J.md), "Versus as built"; what it changed of the design: D228 to D234 |
-| K-1 and K-2, Emberdeep's own card | branch `claude/52in1-part-k` (`036ca9d2`): built, reviewed (14 findings, 13 fixed, 1 in part) | [HANDOFF-52IN1-KL.md](HANDOFF-52IN1-KL.md); its notes |
 | L-1, the package tool | branch `claude/52in1-part-l` (`8953e343`): built, reviewed (20 findings); it rewrites Part M | [HANDOFF-52IN1-KL.md](HANDOFF-52IN1-KL.md); its notes |
 | The language fixes (last, below) | the title's room on branch `claude/title-room` (`016e9351`), done and parked; the rest not started | the list below |
 | L-2, the package on main and every check; then the Part M ask | not started | [HANDOFF-52IN1-KL.md](HANDOFF-52IN1-KL.md), section 5 |
@@ -65,7 +64,7 @@ wall-clock checks hold on a busy machine).
   v0.151.1 did for four), never the game.
 - **A branch built on an older WIP commit** rebases with `git rebase --onto origin/main <the commit it was built on>`;
   the version conflicts are settled as AGENTS.md, "When main has moved", says. Every branch's decisions were numbered
-  from its own tree (G-2 D175; K D169 to D174; L-1 D169 to D173): renumber each from the next free
+  from its own tree (G-2 D175; L-1 D169 to D173): renumber each from the next free
   number at its rebase (`rg -n "D17[0-9]" src tools docs` on the branch lists where its own are cited).
 
 **Fixes found along the way, still to do** (each a version of its own):
@@ -734,6 +733,22 @@ E.Hub's answer keys ("its own card: Enter answers Ready"), and `tools/fixtures/h
 (`host.card(i, state)`, `host.cardAll(state)`, only to a copy that shows one) and keeps what the hub took
 (`cells[i].answers`); contract test 22 on both editions.
 
+**As it landed: K-2, Emberdeep's card (v0.165.0, D237 to D240).** `src/emberdeep/98-hub-card.js`, its words `lineup.*`
+(DESIGN.md, Sessions (52in1), "The card"): over the place the round begins in, held and dimmed, from the first card event
+until start: the title and the round's kind, the seats lined up as their heroes in their seats' colours (idling, cheering
+as they ready, this player's sitting while asking for more time), who is ready, how to win, this player's controls for the
+device in use, the time left, READY and MORE TIME (Enter or Cross, T or Triangle: E.Hub's; a tap or a click: the card's),
+laid out so nothing runs under the buttons at any size (the heroes as large as they fit; the kind, a size of the title and
+the controls' rows give way in that order). In a round of moments the first moment's goal stands under the round's; in a
+shared world each seat's hero is the one its player will play, with co-op's own goal and E to raise a friend
+(`net.goal.co_op`, `net.howto.co_op`), and a server's copy draws none. The HUD and the touch buttons hide from the ready,
+so none flashes before the first card event (the design's risk 7), for a second at most: a round that gets no card (a
+moment after the first, an older hub) has them back after it. The wheel and the pinch are held. `card` in `?hubtest=` and
+`?hubplayers=N` play each offline. 52in1's harness passes "its own card: Enter answers Ready" in every mode the head
+names. A shared world played another way (J-3's versus) needs `net.goal.versus`, the head's `hub:session-goal-versus` word
+for word, and a `net.howto.versus` only if its use key does something new; `tools/ed-hub-test.mjs` 11 fails until each play
+the head names has its goal line.
+
 ## Part L. The package
 
 - **L1. `node tools/package.mjs`** (after the build) writes `examples/PACKAGE/`, git-ignored (and left out of the
@@ -787,6 +802,6 @@ their lines and pushes. Until then the package waits with its checks passed, and
 | | H-3 v0.159.0 (`5858e117`) | H-3, versus in the Proving Grounds: `87-versus.js` (D203 to D209): trial heroes, whose doing each blow is (`asHero`), lives, knock-outs, the clock, the result and the rematch, the lobby's MODE row; `same-screen versus 2-4` in the head; one player alone and a co-op party the same step by step; a round played to its end and again by two pads and by two keyboard halves; fifty bot rounds a pair of characters (TUNING.md, Versus) |
 | I. Split screen | v0.160.0 (`2e1e2116`) | split screen, co-op and versus: `88-split.js` (D210 to D216): VIEW in the lobby, a view, a camera, a HUD, a map and a level card each, at every window's shape, the notices and the panels once over them, the spare corner's map and plates, the mouse through player 1's view, shakes and flashes where they happen; versus' clock, scores, 3-2-1 and result once; the same world however many views draw it; one player alone, a party and a versus round on one screen as before; depth 1 played to its end split by two pads and by two keyboard halves, a versus round by two pads; the cost measured (TUNING.md), `split-screen co-op 2, split-screen versus 2` in the head |
 | J. Shared world | J-1 v0.161.0 (`6cd865ee`), J-2 v0.162.0 (`f0ffefeb`), J-3 v0.163.0 | J-1, the module `E.HubWorld` (`engine/modules/hub-world.js`) with the fixture's shared world, co-op and versus, on it: 52in1's harness passes both at 2, 3 and 4 players, with the host leaving and with a server, on the poor network and both editions; D217 to D221. J-2 v0.162.0, Emberdeep's co-op at 2 to 4 (`src/emberdeep/98-net.js`): 52in1's harness passes it at 2, 3 and 4, with the host leaving at 3 and hosted by a server at 2, on the poor network; D222 to D226. J-3 v0.163.0, versus at 2 to 4 in the Proving Grounds, the same harness runs on it; D228 to D234. Part J is done |
-| K. Its own card | K-1 v0.164.0 | K-1, the module: E.Hub's local round plays a card on its own clock, a server answers nothing, the fixtures' card (`hub.html?card=1` passes 52in1's "its own card: Enter answers Ready"), contract test 22 on both editions; D235, D236 |
+| K. Its own card | K-1 v0.164.0, K-2 v0.165.0 | K-1, the module: E.Hub's local round plays a card on its own clock, a server answers nothing, the fixtures' card (`hub.html?card=1` passes 52in1's "its own card: Enter answers Ready"), contract test 22 on both editions; D235, D236. K-2, Emberdeep's own card (`98-hub-card.js`): the seats lined up as their heroes (a shared world's each its player's), ready and more time by key, pad and tap, in three test languages; 52in1's harness passes every mode of the head with the card check; `tools/ed-hub-test.mjs` 11 and `--card-shots`; D237 to D240 |
 | L. The package | | |
 | M. The hand-in | | the owner's |
