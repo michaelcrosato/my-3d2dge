@@ -1,0 +1,11 @@
+{
+  "lines": {
+    "split.view": "Split screen"
+  },
+  "notes": {
+    "split.view": "A choice on the row View of the screen where players join (the other choice, One screen, is one picture that shows every hero): each player has a part of the screen of his own, which follows his hero. In capitals there."
+  },
+  "max": {
+    "split.view": 16
+  }
+}

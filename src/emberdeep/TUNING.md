@@ -291,6 +291,33 @@ raises him. Above 0.9 the pairs begin to fall. With one hero every factor is exa
 raised to that many under, with gear for player 1's deepest depth less as many (`85-join.js`, `JOIN_catchUp`): near enough to
 fight at that depth, far enough that the hero who has been there stays ahead.
 
+What a split screen costs (DESIGN.md, "The split screen"; `node tools/ed-party-test.mjs --perf`, v0.158.1's tree with Part I,
+15 s each): a phone on its side (844 x 390 at three pixels to one, 507 x 234 game pixels), its canvas drawn by a desktop's
+graphics card, its processor slowed, every hero the autopilot's, the automatic quality on. Update and draw of a frame, the
+middle one, and its share of one hero's alone; the machine was at other work, so read the shares, not the milliseconds:
+
+| Where, and the processor | One hero | 2 views | 3 views | 4 views | 4 on one screen (zoom .75) |
+|---|---|---|---|---|---|
+| The boss of depth 5, as it is | 13.1 ms, 60 fps | 15.7 ms, 1.20, 57 fps | 20.2 ms, 1.54, 49 fps | 27.7 ms, 2.11, 36 fps | 16.5 ms, 1.26, 58 fps |
+| Slowed 4 times | 47.1 ms, 21 fps | 68.1 ms, 1.45, 14 fps | 89.5 ms, 1.90, 11 fps | 118.1 ms, 2.51, 8 fps | 68.0 ms, 1.44, 14 fps |
+| Slowed 6 times | 71.8 ms, 13 fps | 107.3 ms, 1.49, 9 fps | 139.1 ms, 1.94, 7 fps | 189.5 ms, 2.64, 5 fps | 109.9 ms, 1.53, 9 fps |
+| The Proving Grounds' eighth wave (about 100 foes), as it is | 17.7 ms, 51 fps | 18.0 ms, 1.02, 55 fps | 20.3 ms, 1.15, 48 fps | 27.2 ms, 1.54, 36 fps | 19.4 ms, 1.10, 51 fps |
+| Slowed 4 times | 79.8 ms, 12 fps | 91.5 ms, 1.15, 11 fps | 110.1 ms, 1.38, 9 fps | 119.0 ms, 1.49, 8 fps | 93.3 ms, 1.17, 11 fps |
+| Slowed 6 times | 119.0 ms, 8 fps | 146.1 ms, 1.23, 7 fps | 185.8 ms, 1.56, 5 fps | 221.3 ms, 1.86, 4 fps | 146.0 ms, 1.23, 7 fps |
+
+Versus the same way (12 s of a round between bots from its first wave, v0.159.0's tree with Part I), as a share of two rivals on
+one screen:
+
+| The processor | 2 on one screen | 2 views | 3 views | 4 views | 4 on one screen |
+|---|---|---|---|---|---|
+| As it is | 9.5 ms, 60 fps | 11.6 ms, 1.22, 59 fps | 14.2 ms, 1.49, 60 fps | 16.5 ms, 1.74, 58 fps | 13.1 ms, 1.38, 60 fps |
+| Slowed 4 times | 41.8 ms, 23 fps | 56.5 ms, 1.35, 17 fps | 67.2 ms, 1.61, 15 fps | 104.4 ms, 2.50, 9 fps | 59.5 ms, 1.42, 17 fps |
+| Slowed 6 times | 66.3 ms, 15 fps | 74.3 ms, 1.12, 13 fps | 91.3 ms, 1.38, 11 fps | 134.7 ms, 2.03, 7 fps | 86.5 ms, 1.30, 11 fps |
+
+So two views cost what four heroes on one screen do, three and four up to two and two and a half frames for one, and on a
+phone their views are too small for a HUD: `split-screen co-op 2, split-screen versus 2` in the page's head (D215). On a laptop (1600 x 900, the
+boss of depth 5, stepped by hand) a frame's draw took 10 ms for one hero, 18 for two views, 26 for three, 43 for four.
+
 ## Versus
 
 What the heroes do to each other in the Proving Grounds (Physics & world, Versus; `87-versus.js`; DESIGN.md, Several heroes).

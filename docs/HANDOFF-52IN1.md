@@ -3,7 +3,7 @@
 > **Status (2026-12-15, at v0.155.0):** Parts A (v0.144.0), B (v0.146.0, its browser test B5 v0.147.1), C (the module
 > C-1, v0.145.0; Emberdeep's parallel round C-2, v0.147.0), D (the ghost race, v0.148.0), E (scenes, the attract mode
 > as clips, ?noui: v0.149.0), F (moments: v0.150.0) and G (the hero's moves: G-1, his idle poses, v0.151.0; G-2, knocks
-> and kegs, v0.152.0; G-3, swimming, v0.154.0; G-4, the void, v0.155.0) are done; H is done (H-1a, several heroes under the hood: v0.156.0; H-1b, a party of heroes: v0.157.0; H-2, play together on one screen: v0.158.0; H-3, versus in the Proving Grounds: v0.159.0), then I to L in order, the language
+> and kegs, v0.152.0; G-3, swimming, v0.154.0; G-4, the void, v0.155.0) are done; H is done (H-1a, several heroes under the hood: v0.156.0; H-1b, a party of heroes: v0.157.0; H-2, play together on one screen: v0.158.0; H-3, versus in the Proving Grounds: v0.159.0) and so is I (split screen, co-op and versus: v0.160.0), then J to L in order, the language
 > fixes last. **Handed
 > off:** [Handoff](#handoff-2026-12-14-at-v01512) says where every part stands, on main or on a branch, and the designs
 > and notes of the parts left are `docs/HANDOFF-52IN1-G.md`, `-HI.md`, `-J.md`, `-KL.md` and `-NOTES.md`. Written at
@@ -36,7 +36,7 @@ and each part built but not landed is a branch of its own on origin, one WIP com
 (D176). Run the full `npm test` on main first; fix forward in a version of its own whatever it finds (or revert G-2
 where the fix is not quick).
 
-**On main:** Parts A to H (the rows of [Progress](#progress)); and three fixes found along the way: v0.148.1
+**On main:** Parts A to I (the rows of [Progress](#progress)); and three fixes found along the way: v0.148.1
 (a signed number reads the right way round right to left; `ed-words --ids` holds every line to it), v0.148.2 (the bag's
 powers list keeps clear of its buttons; the language suite's bag the same every run) and v0.151.1 (the suites'
 wall-clock checks hold on a busy machine).
@@ -46,7 +46,6 @@ wall-clock checks hold on a busy machine).
 | Part | Where it is | Its brief |
 | --- | --- | --- |
 | G-4, the void (ledges, ropes, zip lines, landing rolls) | landed as v0.155.0: Part G is done | [HANDOFF-52IN1-G.md](HANDOFF-52IN1-G.md); what it changed of the design: D179 to D181 |
-| I, split screen | not started (H-2 and H-3 landed: the lobby's VIEW row is `JOIN_CHOICES[1]` in `src/emberdeep/85-join.js`; versus plays in any view: `PTY.view`) | [HANDOFF-52IN1-HI.md](HANDOFF-52IN1-HI.md), section 10; `src/emberdeep/DESIGN.md`, Several heroes |
 | J, the shared world (a module, co-op, versus) | not started | [HANDOFF-52IN1-J.md](HANDOFF-52IN1-J.md) |
 | K-1 and K-2, Emberdeep's own card | branch `claude/52in1-part-k` (`036ca9d2`): built, reviewed (14 findings, 13 fixed, 1 in part) | [HANDOFF-52IN1-KL.md](HANDOFF-52IN1-KL.md); its notes |
 | L-1, the package tool | branch `claude/52in1-part-l` (`8953e343`): built, reviewed (20 findings); it rewrites Part M | [HANDOFF-52IN1-KL.md](HANDOFF-52IN1-KL.md); its notes |
@@ -655,6 +654,22 @@ swimming, G-4 the void (ledges, ropes, zip lines, landing rolls).
   while split: check that lava, the dark and embers still read.
 - **I2. The head:** `split-screen co-op 2-4` (2 if four views run too slow on a phone: measure). Split-screen versus
   in the Proving Grounds too, if it costs little once H3 and I1 are in.
+- **As it landed (v0.160.0), split-screen co-op:** the lobby's VIEW row offers Split screen (`88-split.js`, D210 to D216).
+  Each of two to four heroes has a view with a camera, a HUD, a minimap and a level card of his own: side by side,
+  stacked on a tall screen, a grid for three and four, on smaller game pixels where a view would not hold a HUD (D211).
+  The notices, a boss's name, the talk and the panels are drawn once over every view, and three views' spare corner has
+  the map and everyone's plate (D212). No leash: everyone goes his own way, an arrow at the edge of each view to the
+  friends out of it. A draw moves nothing in the world: the same seeds in two, three and four views and in one picture
+  play the same (`tools/ed-party-sim.mjs`, split; D213). Lava, the dark and embers read as on one screen, the canvas's
+  light worked out view by view. `tools/ed-party-test.mjs` (split) plays depth 1 from the title to its end split, by two
+  stand-in pads and again by the keyboard's two halves. One player alone, and a party on one screen, play exactly as
+  before. **The head:** `split-screen co-op 2`: three and four play split too, but cost a phone up to two and two and a
+  half frames for one (D215, measured: TUNING.md, Together).
+- **As it landed, split-screen versus** (the same version, D216): MODE and VIEW together in the lobby. Each view has its
+  hero's HUD and lives; the wave's line, the clock and the scores, the card, the 3-2-1 and the result are drawn once
+  over them. The same seeds play the same round in two, three and four views and in one picture;
+  `tools/ed-party-test.mjs` (split) plays one from the title to its result by two pads, and its rematch. The head:
+  `split-screen versus 2`, for the same cost.
 
 ## Part J. Shared world: co-op, then versus
 
@@ -734,8 +749,8 @@ their lines and pushes. Until then the package waits with its checks passed, and
 | H. Same screen | H-1a v0.156.0 (`c8c49b3d`) | H-1a, several heroes under the hood: `ED.heroes` (D182), the census (`tools/ed-party-sim.mjs`: player 1's literal `ED.hero` and `game.input` line by line, and the hero events' listeners), `19-heroes.js`'s helpers and `AI.target` (D184), per-hero state, bot seats for the tests (`__ed.party`; none in a session or a scene, D185); one player alone the same to the byte; bot parties of 2 to 4 through depths 1 to 3, and each mechanic with a seat taken mid-depth; D182 to D186 |
 | | H-1b v0.157.0 (`16e8b811`) | H-1b, a party of heroes: `86-party.js` (D188 to D195): party factors, every blow on every hero in reach, loot each his own, falls and raising, the waystone for all, the frame, the leash and the gathering, the HUD's halves and plates, a bot companion in Settings' Tools; one player alone the same to the byte; `tools/ed-party-test.mjs` |
 | | H-2 v0.158.0 (`474298e5`) | H-2, play together on one screen: `85-join.js` (D196 to D202): the lobby, joining by pad or half the keyboard, drop-ins, a save and a catch-up for each friend, one owner a panel, a guest's pause, a lost pad, Controls' Player tabs; `same-screen co-op 2-4` in the head; one player alone the same to the byte but for the title's new item; depth 1 played to its end by two pads and by two keyboard halves in `tools/ed-party-test.mjs` |
-| | H-3 v0.159.0 | H-3, versus in the Proving Grounds: `87-versus.js` (D203 to D209): trial heroes, whose doing each blow is (`asHero`), lives, knock-outs, the clock, the result and the rematch, the lobby's MODE row; `same-screen versus 2-4` in the head; one player alone and a co-op party the same step by step; a round played to its end and again by two pads and by two keyboard halves; fifty bot rounds a pair of characters (TUNING.md, Versus) |
-| I. Split screen | | |
+| | H-3 v0.159.0 (`5858e117`) | H-3, versus in the Proving Grounds: `87-versus.js` (D203 to D209): trial heroes, whose doing each blow is (`asHero`), lives, knock-outs, the clock, the result and the rematch, the lobby's MODE row; `same-screen versus 2-4` in the head; one player alone and a co-op party the same step by step; a round played to its end and again by two pads and by two keyboard halves; fifty bot rounds a pair of characters (TUNING.md, Versus) |
+| I. Split screen | v0.160.0 | split screen, co-op and versus: `88-split.js` (D210 to D216): VIEW in the lobby, a view, a camera, a HUD, a map and a level card each, at every window's shape, the notices and the panels once over them, the spare corner's map and plates, the mouse through player 1's view, shakes and flashes where they happen; versus' clock, scores, 3-2-1 and result once; the same world however many views draw it; one player alone, a party and a versus round on one screen as before; depth 1 played to its end split by two pads and by two keyboard halves, a versus round by two pads; the cost measured (TUNING.md), `split-screen co-op 2, split-screen versus 2` in the head |
 | J. Shared world | | |
 | K. Its own card | | |
 | L. The package | | |

@@ -40,9 +40,10 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
   ['ed-attract', 'node tools/ed-attract-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-attract-test.mjs']],
   // several heroes in one world (src/emberdeep/19-heroes.js, 86-party.js, Part H): the census of player 1's literal ED.hero
   // and game.input, one hero alone as before, bot parties of 2 to 4 through depths 1 to 3, the party's rules by hand, one
-  // character twice, each mechanic; then what needs a screen (the HUD's halves and plates, the camera's frame, real keys)
-  ['ed-party-sim', 'node tools/ed-party-sim.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-party-sim.mjs', 'tools/page.mjs']],   // (no browser: Emberdeep in tools/page.mjs; about 30 minutes)
-  ['ed-party', 'node tools/ed-party-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-party-test.mjs']],   // (a minute or two)
+  // character twice, each mechanic, a split screen's world; then what needs a screen (the HUD's halves and plates, the
+  // camera's frame, real keys and pads, the split screen's views)
+  ['ed-party-sim', 'node tools/ed-party-sim.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-party-sim.mjs', 'tools/page.mjs']],   // (no browser: Emberdeep in tools/page.mjs; 30 to 45 minutes)
+  ['ed-party', 'node tools/ed-party-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-party-test.mjs']],   // (five to eight minutes)
   ['bench', 'node tools/agent-bench.mjs --selftest', ['tools/agent-bench']],
   ['standard', 'node tools/standard-test.mjs', ['tools/standard-test.mjs', 'src/starter/', 'src/starter.template.html', 'src/handoff/']],
   ['phone', 'node tools/phone-test.mjs', ['src/starter/', 'tools/phone-test.mjs', 'tools/build.mjs', 'tools/diet.mjs', 'engine/modules/strategy.js', 'tools/fixtures/army.html', 'tools/fixtures/touchless.html']],

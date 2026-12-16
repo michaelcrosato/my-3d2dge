@@ -1100,9 +1100,9 @@ BUS.on('draw', e => {
     // he dropped (pickupPrompt)
     const fing = ctlDevice() === 'touch';
     if (!fing) for (const d of ED.drops) if (d.kind === 'item' && d.lab && dropFor(d, ED.hero)) { const [x, y, w, hh] = d.lab; hot(x, y, w, hh, { click: () => LOT_pickup(d) }); }
-    const d = UI.hotItem;
-    if (d && d.item && !(fing && game.input.stickOn)) r.overlay(g => { const near = Math.hypot(ED.hero.x - d.x, ED.hero.y - d.y) <= LOT_PICK_R;
-      LOT_drawTip(g, d.item, UI.mouse.x, UI.mouse.y, { anchor: d.lab, hint: !dropFor(d, ED.hero) ? [] : [{ t: CAPS(TX(fing ? (d.noAuto ? 'pickup.ground.tap' : 'pickup.ground.walk') : near ? 'pickup.ground.click' : 'pickup.ground.closer')), c: '#c8c0d8' }] }); });
+    const d = UI.hotItem, lab = d && d.lab;
+    if (d && d.item && !(fing && game.input.stickOn)) SPL_late(r, g => { const near = Math.hypot(ED.hero.x - d.x, ED.hero.y - d.y) <= LOT_PICK_R;
+      LOT_drawTip(g, d.item, UI.mouse.x, UI.mouse.y, { anchor: lab, hint: !dropFor(d, ED.hero) ? [] : [{ t: CAPS(TX(fing ? (d.noAuto ? 'pickup.ground.tap' : 'pickup.ground.walk') : near ? 'pickup.ground.click' : 'pickup.ground.closer')), c: '#c8c0d8' }] }); });
   });
 });
 

@@ -5,6 +5,27 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.160.0 (2026-12-16)
+
+- **Emberdeep**: split screen (`docs/HANDOFF-52IN1.md`, Part I; `src/emberdeep/88-split.js`; DESIGN.md, Several heroes; D210 to
+  D216). PLAY TOGETHER's lobby has a VIEW, for co-op and versus: one screen, as before, or Split screen, where each of two to four heroes has a
+  view, a camera, a HUD, a minimap and a level card of his own: side by side, stacked on a tall screen, a grid for three and
+  four. Nobody is held to one screen: everyone goes his own way, with an arrow at his view's edge to each friend out of it.
+  Notices, a boss's name, talks and panels are drawn once over every view; three views' spare corner has the map and
+  everyone's life and skills. Player 1's mouse aims through his own view; what shakes or flashes does so in the views near it. A
+  player who joins or leaves, a window resized and a phone turned lay the views out again. In versus each view has its hero's lives and
+  arrows to his rivals; the wave, the clock and the scores, the 3-2-1 and the result stand once over them all. The world plays the same however
+  many views draw it. One player alone, a party and a versus round on one screen play exactly as before.
+- **Emberdeep**: the page's head says `split-screen co-op 2, split-screen versus 2`: three and four play split too, but cost a phone too much (measured:
+  TUNING.md, Together).
+- **Tools**: `tools/ed-party-sim.mjs`: a new group, split (the same seeds in two, three and four views and in one picture play the
+  same world, its random numbers too, versus' rounds among them; whose view is whose, the cameras, seats that come and go). `tools/ed-party-test.mjs`: a
+  new group, split (two to four views at eight sizes of screen, aim, tooltips, shakes, panels, the portal, a fall and a raise, a
+  player who comes and goes; depth 1 from the title to its end split, by two pads and by the keyboard's two halves; a versus round split, by two pads, to its result and a rematch), and
+  `--perf`, what one to four views cost on a phone.
+- **Docs**: `src/emberdeep/DESIGN.md` (the split screen: what a draw must not do, whose picture it is in), `src/emberdeep/TUNING.md`
+  (what a split costs), `docs/CONTROLS.md`, `AGENTS.md`, the plan's Part I; D210 to D216.
+
 ## 0.159.1 (2026-12-16)
 
 - **Emberdeep**: a round in 52in1 opens on the hero. Through the hub's card and the 3-2-1 the camera stood on the depth's corner

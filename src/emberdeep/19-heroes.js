@@ -20,7 +20,7 @@
  * the keyboard's halves, which 61-controls.js asks for at its load. No words.
  * Function declarations (a later file may call them at its load); the load-time code uses only 00-18.
  * ============================================================================= */
-/** the party's state. mode: null alone, 'coop' with a seat taken, 'versus' (87-versus.js). view: 'same', one screen for all ('split': Part I).
+/** the party's state. mode: null alone, 'coop' with a seat taken, 'versus' (87-versus.js). view: 'same', one screen for all, or 'split', a view each (88-split.js).
  *  frame, zoom: what the camera keeps in view and how far out and in it may go (86-party.js; the engine reads both as they
  *  stand). apart: seconds a hero has been off the screen. plates: where the last frame drew them ({ h, x, y, hh, over }).
  *  vs: the round of a versus game (87-versus.js), null in any other; saved: player 1's own hero, set aside for it. actor: in versus, the hero whose doing this is (asHero);
@@ -28,6 +28,12 @@
  *  step: the world steps run (ambientHero's turn). stats.branches: every helper call that took its party
  *  branch (two heroes or more): 0 for as long as one player plays alone */
 const PTY = { mode: null, view: 'same', frame: [], zoom: [.75, 1.25], apart: 0, plates: [], actor: null, vs: null, saved: null, half: null, step: 0, stats: { branches: 0 } };
+/** the split screen's state (88-split.js; here, as 61-controls.js asks it at its load). on, n: is the screen split, in how many
+ *  views; layout: how. at: whose step is running (a unit, an effect, a thing), null for the level's own: a shake is felt near
+ *  it. quake, flash: each view's shake and flash now. who: whose camera each view was last step. late: what a view draws over
+ *  every view (a tooltip). rand: the world's Math.random while a frame draws, else null; loose: the draws' own. frame: the
+ *  frames drawn split */
+const SPL = { on: false, n: 0, layout: null, at: null, quake: [0, 0, 0, 0], flash: [null, null, null, null], who: [], late: [], rand: null, loose: E.rng(0x5917), frame: 0 };
 /** an input that presses nothing: what drives a seat with no player and no autopilot */
 const PTY_NONE = Object.freeze({ aimSource: null, aimAt: null, worldMove: Object.freeze([0, 0]), padAim: null, lastDevice: null, assist: false,
   move: () => [0, 0], buffered: () => false, consume() {}, consumeAll() {}, pressed: () => false, released: () => false, down: () => false, repeat: () => false, press() {}, clear() {}, rumble() {} });
@@ -92,12 +98,13 @@ function ambientHero() {
   const H = ED.heroes; if (H.length < 2) return H[0] || null;
   PTY.stats.branches++; return H[PTY.step % H.length];
 }
-/** the heroes a view draws near: on one screen every hero (a split's view its own hero: Part I). With one hero, him
- *  (a list of one, null in it while there is no hero: as the lines read him) */
+/** the heroes a view draws near: on one screen every hero, in a split each view's own (r.viewport: 88-split.js). With one
+ *  hero, him (a list of one, null in it while there is no hero: as the lines read him) */
 const PTY_ONE = [null];
 function viewHeroes(r) {
   const H = ED.heroes; if (H.length < 2) { PTY_ONE[0] = H[0] || null; return PTY_ONE; }
-  PTY.stats.branches++; return H;
+  PTY.stats.branches++; if (!r.viewport) return H;
+  PTY_ONE[0] = SPL_heroAt(r.viewport.i); return PTY_ONE;
 }
 /** the heroes a BUS event is about, for a power's listener (41-loot.js LOT_on, 40-loot-core.js cxRun): the hurt one
  *  (hurt: e.tgt), the one behind a hit or a kill (heroOf(e.src)), the event's own (e.h: skill, dodge, perfectDodge,
@@ -223,7 +230,7 @@ function PTY_kit(h, o = {}) {
 function PTY_can() { const md = ED.mode; return !HUB.active && !ED.staged && !ED.demo && (md === 'level' || md === 'town' || md === 'proving'); }
 /** the party is over (the title, the gallery, a scene): the seats leave, each player's hero saved (85-join.js), the door shut
  *  behind them; player 1 stays */
-function PTY_end() { while (ED.heroes.length > 1) { const h = ED.heroes[ED.heroes.length - 1]; if (JOIN_player(h)) JOIN_leave(h, true); else PTY_unseat(h); } JOIN_shut(); }
+function PTY_end() { PTY.view = 'same'; while (ED.heroes.length > 1) { const h = ED.heroes[ED.heroes.length - 1]; if (JOIN_player(h)) JOIN_leave(h, true); else PTY_unseat(h); } JOIN_shut(); }
 game.hook('enter', name => { if ((ED.heroes.length > 1 || JOIN.at) && (name === 'title' || name === 'gallery' || name === 'scene' || HUB.active || ED.staged)) PTY_end(); });   // (before a scene borrows player 1's hero: 91-attract.js)
 /** a bot's seat (the tests: __ed.party.add({ character }); Settings, Tools, Add a bot companion): a new hero of that
  *  character, raised to player 1's level with a kit of his deepest depth's items, the autopilot driving him; built the same
@@ -262,7 +269,7 @@ function PTY_place(lead, from = 0) {
   PTY.stats.branches++;
   for (let k = 1; k < H.length; k++) PTY_stand(H[k], lead, k);
   if (from) for (let k = 1; k < H.length; k++) dropIn(H[k], from + 14 * k);
-  PTY_look();
+  if (SPL.on) SPL_cams(true); else PTY_look();
 }
 /** seat k's hero on the first open floor round `at`, facing as he does: 24 away at the seat's angle (k * 2pi / n), then
  *  the angles beside it, then nearer and farther, the same every time. Never through a wall from him, on a solid thing,

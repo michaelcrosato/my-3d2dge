@@ -294,7 +294,7 @@ function updateFoes(dt) {
   for (const m of list) {
     // the monster's clock (foeClock): a mechanic may slow it (time wells), the Monster speed slider runs every monster
     // faster or slower: its walk, wind-ups, swings, cooldowns and boss patterns. Its statuses and flashes keep world time
-    const tk = m.timeK === undefined ? 1 : m.timeK; dt = dt0 * foeClock(m);
+    const tk = m.timeK === undefined ? 1 : m.timeK; dt = dt0 * foeClock(m); SPL.at = m;
     m.flash -= dt0; m.rimT = (m.rimT || 0) - dt0; m.stunT -= dt; m.kbT -= dt;
     if (m.spawnT > 0) { m.spawnT -= dt; continue; }
     tickStatus(m, dt0 * tk); if (!m.alive) continue;
@@ -341,7 +341,7 @@ function animFoe(m, dt) {
   } else if (m.blob) m.blob.update(dt, m.blobState || { squash: m.air ? .2 : 0, look: (h => [h.x - m.x, h.y - m.y])(AI.target(m)), flap: 1 });
   else if (m.body && m.body.update) m.body.update(dt, m);
 }
-const isVisible = m => { const s = game.view.p(m.x, m.y, 0), vx = s[0] - game.cam.x, vy = s[1] - game.cam.y; return vx > -80 && vx < game.screen.W + 80 && vy > -60 && vy < game.screen.H + 140; };
+const isVisible = m => { if (SPL.on) return SPL_sees(m); const s = game.view.p(m.x, m.y, 0), vx = s[0] - game.cam.x, vy = s[1] - game.cam.y; return vx > -80 && vx < game.screen.W + 80 && vy > -60 && vy < game.screen.H + 140; };
 function separate(list) {
   const G = GRID;
   for (const e of list) {

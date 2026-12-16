@@ -7,7 +7,7 @@
  * light bar, the adaptive triggers, gyro aim, the speaker) follow at the end: DS, DSX, DS_aim, padSfx.
  * ============================================================================= */
 const RMB_ = { hitT: new WeakMap() };   // (hitT: each input's last crit tick)
-{ const s0 = game.shake.bind(game); game.shake = n => { s0(n); if (n >= 1.5) for (const K of playerKeys()) K.rumble(Math.min(1, n / 8), Math.min(.4, .06 + n * .02)); }; }   // (after 01-tune.js's own wrap)
+{ const s0 = game.shake.bind(game); game.shake = n => { s0(n); if (n >= 1.5) for (const K of SPL_shaken()) K.rumble(Math.min(1, n / 8), Math.min(.4, .06 + n * .02)); }; }   // (after 01-tune.js's own wrap)
 BUS.on('hurt', e => { const h = e.tgt, K = isHero(h) && heroKeys(h); if (K && e.dmg > 0) K.rumble(.25 + .75 * Math.min(1, e.dmg / (h.maxHp * .25)), .12); });
 BUS.on('hit', e => { const K = isHero(e.src) && heroKeys(e.src); if (e.hit && e.hit.crit && K && game.time - (RMB_.hitT.get(K) || 0) > .1) { RMB_.hitT.set(K, game.time); K.rumble(.18, .05); } });   // a crit ticks (ten a second at most, each player's own)
 BUS.on('perfectDodge', e => { const K = heroKeys(e && e.h); if (K) K.rumble(.35, .1); });

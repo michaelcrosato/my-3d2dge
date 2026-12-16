@@ -686,7 +686,7 @@ function cxPagesHud(h, r) {
 	r.overlay((g) => {
 		const f = HUD_in(g, r, h);
 		try {
-		const half = HUD_heroes(r).length > 1, // (half a screen: over the ember orb, where the points' line doesn't reach)
+		const half = HUD_tight(r), // (half a screen: over the ember orb, where the points' line doesn't reach)
 			x = f.W - (half ? 35 : 89),
 			y = f.H - (half ? 54 : 45);
 		for (let i = 0; i < 3; i++) {

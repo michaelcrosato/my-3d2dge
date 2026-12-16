@@ -43,6 +43,7 @@ The **core** files, which you must NOT edit, are:
 85-join.js          players joining on one device: PLAY TOGETHER's lobby, drop-ins, a save each, a guest's pause, a lost pad, Controls' Player tabs (Several heroes)
 86-party.js         two to four heroes on one screen: falls and raising, the waystone's wait, the camera's frame and the leash, plates and rings (Several heroes)
 87-versus.js        versus in the Proving Grounds: trial heroes, the blows between them, lives and knock-outs, the clock, the result (Several heroes)
+88-split.js         the split screen: a view, a camera and a HUD for each hero, what is drawn once over them (Several heroes)
 90-scenes.js        scenes: title, town, level, proving; worldStep/worldDraw; save/load; portals; camera keys
 98-hub.js           the 52in1 round (HUB, 00-core.js's E.Hub session): its rules, hubSeeded, hubLevel, its HUD, the ghosts, the moments' rules and HUD (Sessions (52in1))
 99-start.js         starts the game; window.__ed debug handle
@@ -274,7 +275,7 @@ Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for
 The world holds every hero, in seat order, in `ED.heroes` (00-core.js); `ED.hero` is an accessor for `heroes[0]`,
 player 1's hero, and means only him: his save, the title, the developer, the gallery, the round, a scene's borrowed hero.
 Part H of `docs/HANDOFF-52IN1.md` builds on it (H-1a: the list, the helpers and every line filed; H-1b: the party's rules,
-H-2: players joining, and H-3: versus, all below; I split screen). With one hero every helper gives that hero and every loop runs once in
+H-2: players joining, and H-3: versus, all below) and Part I the split screen (below). With one hero every helper gives that hero and every loop runs once in
 the order it always did, so one player alone plays exactly as before (the balance runs and the filmstrips, to the byte).
 
 - **The helpers** (19-heroes.js, 30-monsters-core.js, 60-ui-core.js). A line that read player 1's hero asks the one that
@@ -287,7 +288,7 @@ the order it always did, so one player alone plays exactly as before (the balanc
   | I | is this a hero; whose hit, kill, echo or event is it | `isHero(u)`, `heroOf(u)`, the event's own `h` |
   | N | a hero near a place (ambience, waking, a sound's ear, townsfolk) | `nearestHero(x, y)`, `nearHero(x, y, d)`, `ambientHero()` |
   | U | the hero whose panel is open | `UI_hero()`; its keys `UI_in()`; open one for a hero: `UI_openFor(h, id, data)` |
-  | V | the heroes a view or a HUD frame shows | `viewHeroes(r)`, `HUD_heroes(r)`, `HUD_in(g, r, h)` |
+  | V | the heroes a view or a HUD frame shows | `viewHeroes(r)`, `HUD_heroes(r)`, `HUD_in(g, r, h)`; how large the picture is, `viewBox(r)` |
   | R | player 1's own | `ED.hero` |
 
   What drives a hero is `heroInput(h)` (the autopilot's `h.bot.input`, else his player's), his player's own presses
@@ -416,6 +417,39 @@ the Proving Grounds. `PTY.vs` is the round (`VS_round`), null in every other gam
   it as it is (Part J). `PTY_down()` and `PTY_lastDown(h)` are no one's in versus, so no fall stops the world.
 - **In a round** nobody new joins (`JOIN_max`), a pad that goes opens its player's pause as ever, one who leaves takes his seat, his
   summons and his fires with him, and anywhere but the Proving Grounds ends it and gives player 1 his own hero back.
+
+The split screen (Part I; `88-split.js`, prefix `SPL_`, over the engine's `game.splitScreen`; D210 to D216): while `PTY.view`
+is `'split'` (the lobby's VIEW) and two heroes or more are in the world, each has a view, a camera and a HUD of his own. On
+one screen its helpers give what the one screen had, and nothing else in it runs:
+
+- **A frame draws the world once for each view** (`r.viewport` says which; null on one screen and in what is drawn once), then
+  `SPL_hud(r)`, the scenes' `hud(r)`, over all of them. So **a draw never moves the world**: a draw that counts frames counts in
+  the first view (`if (viewFirst(r)) t++`), a body that leaves a point of a trail leaves it once (`viewOnce(r, this)`), what
+  a step reads of the last frame is every view's together (the dark's lights, `MKB_gather`), and while a split's frame draws
+  `Math.random` is not the world's (`SPL_begin`, `SPL_calm`; `rnd` is: never in a draw). `tools/ed-party-sim.mjs` (split)
+  plays the same seeds in two, three and four views and in one picture, versus' rounds too: the same world, its random
+  numbers too.
+- **A draw that asks how large the picture is** asks `viewBox(r)` ([x, y, w, h]), never `r.W` or `game.W` (the whole screen's); a
+  marker that stands at the picture's edge is `viewR(r).marker(...)`; words on the HUD for a hero go through `HUD_in(g, r, h)`,
+  the view's own frame, and lay out narrow where `HUD_narrow(r)`; whose keys a picture follows is `viewKeys(r)`. What must not
+  end at a view's edge (a tooltip) is `SPL_late(r, fn)`; what is everyone's (a boss's name, the wave) is skipped where
+  `r.viewport` is set and drawn by `SPL_hud`. A place out of the view is not drawn: `r.visible` knows the view.
+- **The views** (`SPL_fit`, put on with each place entered, seat taken or left, window resized): two side by side, or stacked
+  on a tall screen; three or four in a grid, in a row past 2.4 to 1. The game's pixels are made smaller, never under two CSS
+  pixels, until a view holds a whole HUD, and for two the minimap (`SPL_pixels`); one still too small (a phone's four) has
+  its hero's plate (`SPL_size`). The zoom is player 1's for all, a step further out for three and four. No frame and no
+  leash: everyone goes his own way. On a touch screen player 1's view is the one under his buttons.
+- **A view** (`SPL_drawHUD`) has its hero's HUD in the one screen's sections, his minimap, his boss's bar, the level card naming
+  his keys, an arrow to each friend out of it, and the shakes and flashes of what happens near him (`SPL.at`: the unit, the
+  effect or the thing whose step is running). **Once, over every view:** the notices, the boss's name, the talk, the panels;
+  with three in a grid the fourth corner has the place's map and everyone's plate. Player 1's quick lines stand in his view.
+- **Versus split** (D216): each view has its hero's HUD, his lives in it, his rivals' arrows, KO and BACK IN over the fallen. What is
+  everyone's is drawn once: the wave's line, the clock and the scores in the column between the views' tops (`SPL_top`, the
+  notices under it: `SPL_feed`; in a stack the one screen's places), the round's card, the 3-2-1 (`VS_over`), the result. A scene
+  that wraps a split one keeps its `hud` (99-start.js sets it on the scenes as they are played). A hero back after a fall
+  asks only for room from his rivals (`VS_spot`): no screen has to hold them.
+- **The mouse** is player 1's: it aims through his own view's camera wherever it points (`SPL_mouseGround`); over another's view
+  it reads tooltips and presses nothing.
 
 ## Sessions (52in1)
 

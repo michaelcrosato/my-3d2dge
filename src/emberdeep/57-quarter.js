@@ -250,7 +250,7 @@ function QTR_room(id, B, o = {}) {
   // the camera's bounds padded to the screen where the room is smaller: it holds the room in the middle (a low view
   // would set a small map on the screen's foot, under a phone's touch buttons); where it is bigger, it follows him
   const fit = map.bounds.bind(map);
-  map.bounds = v => { const b = fit(v), W = game.screen.W, H = game.screen.H, dw = W - (b.x1 - b.x0), dh = H - (b.y1 - b.y0); if (dw > 0) { b.x0 -= dw / 2; b.x1 += dw / 2; } if (dh > 0) { b.y0 -= dh / 2; b.y1 += dh / 2; } return b; };
+  map.bounds = v => { const b = fit(v); if (SPL.on) return b; const W = game.screen.W, H = game.screen.H, dw = W - (b.x1 - b.x0), dh = H - (b.y1 - b.y0); if (dw > 0) { b.x0 -= dw / 2; b.x1 += dw / 2; } if (dh > 0) { b.y0 -= dh / 2; b.y1 += dh / 2; } return b; };
   const L0 = { kind: 'town', name: B.name, where: B.where, inside: id, depth: 0, w, h, cells, tags: new Array(w * h).fill(null), map, flow: new E.FlowField(map), things: [], props: [], torches: [], npcs: [], mechs: [], hue: 0, t: 0,
     runes: [], rooms: [{ x: 1, y: 1, w: w - 2, h: h - 2, cx: w / 2, cy: h / 2 }], seen: new Uint8Array(w * h).fill(1), ambient: B.ambient, music: 'town', sky: null };
   const dx = (B.door + .5) * U, yW = (h - 1) * U;   // the doorway's middle, and the line of the front wall's inner face

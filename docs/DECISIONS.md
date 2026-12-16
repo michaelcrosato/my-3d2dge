@@ -4408,3 +4408,107 @@ An entry:
   nothing. `hub:multiplayer` gains `same-screen versus 2-4`.
 - **Answered:** the Part H design; reversible
 - **Landed in:** v0.159.0
+
+## D210 · 2026-12-16 · The split screen has a file of its own, and the core files it touches
+
+- **Principle:** process (DESIGN.md's core files, as D196)
+- **Call:** `88-split.js` (prefix `SPL_`) has the views, their cameras, each view's HUD and what is drawn once over them, on the
+  engine's `game.splitScreen` (section 10j), which is unchanged. Its state, `SPL`, is in `19-heroes.js`, because
+  `61-controls.js` lays the HUD out as it loads. Lines in core files: `10-combat.js`, `30-monsters-core.js`,
+  `45-mechanics-core.js` and `20-hero.js` (whose step is running, `SPL.at`; player 1's mouse through his own view; an
+  afterimage left once), `40-loot-core.js` (whose labels key, the hover), `50-levels-core.js` (a flame's clock once a frame),
+  `55-town-core.js` (a bubble kept in its view), `60-ui-core.js` (whose HUD, its frame, the map's part, the card's keys, the
+  notices' column), `90-scenes.js` (`worldDraw`'s once-drawn part as `worldOver`, the portal's clock, the zoom's step),
+  `99-start.js` (the scenes' `hud`). Each is inert on one screen.
+- **Why:** no registry or event reaches these lines. A step asks nothing of the views: the same seeds in two, three and four
+  views and in one picture play the same world (`tools/ed-party-sim.mjs`, split).
+- **Answered:** the Part I design (`docs/HANDOFF-52IN1-HI.md`, section 5); reversible
+- **Landed in:** v0.160.0
+
+## D211 · 2026-12-16 · Where the split screen's views stand, and the smaller pixels that let each hold a HUD
+
+- **Principle:** the Part I design, section 5 (its thresholds kept, its pixels not)
+- **Call:** two views side by side, stacked on a screen taller than wide; three and four in a grid, or in one row (or column) past
+  2.4 to 1. While the screen is split the game's pixels are made smaller, by whole steps and never under two CSS pixels,
+  until each view has 260 x 180 of them (a whole HUD and the minimap), or 240 x 150 (a whole HUD) for three and four. The
+  design kept the one screen's pixels, which gives a 1600 x 900 window two views 200 wide: a plate each and no map. A view
+  still too small (a phone's three or four) has its hero's plate, as designed. The zoom is player 1's for every view, a step
+  further out for three and four; a seat that comes or goes, a window resized or a phone turned re-fits them at once. On a
+  touch screen the seats run the other way round, so that player 1's view is the one under his buttons.
+- **Why:** pictures at eight sizes (`check-output/ed-split/views-*`): with the pixels left as they were, the two commonest laptop
+  windows had no HUD in either half. Three and four ask for less because their frames cost the most (D215).
+- **Answered:** the Part I design; the pixels and the touch screen's order no: made without a response, to review; reversible
+- **Landed in:** v0.160.0
+
+## D212 · 2026-12-16 · What each view has of its own, and what is drawn once over them
+
+- **Principle:** the Part I design, sections 2.9 and 5
+- **Call:** as designed: the HUD in the one screen's sections, the minimap, the way out, the boss's bar in each view; the notices,
+  the talk, the panels with their dim and the developer's lines once; three views' spare quarter the place's map and the
+  plates. This part's own: the level card is each view's (the design drew it once), naming that player's keys, smaller and
+  higher in a low view so the hero shows under it; player 1's quick lines (NOT ENOUGH EMBER) stand in his view, over his bar;
+  an arrow at a view's edge to each friend out of it; the player's short name before the place's; a fallen hero's map and
+  camera stay on him; a boss's name stands where the upper views meet the lower. Player 1's mouse aims through his own view's
+  camera wherever on the screen it is; over another's view it shows tooltips and presses nothing.
+- **Why:** a card drawn once over a grid covers the two upper heroes and neither lower one; a click meant for a monster on the
+  right must not open a friend's skills.
+- **Answered:** the Part I design; the rest this part's; reversible
+- **Landed in:** v0.160.0
+
+## D213 · 2026-12-16 · A split's draws never move the world
+
+- **Principle:** DOCTRINE.md, the same inputs give the same run; the Part I design, "Draw-time state"
+- **Call:** a frame's first view counts what a draw counts (the dark's frames, a brazier's flame), a trail takes one point a frame
+  however many views show it, the dark measures its monsters by every view's lights together, and while a split's frame draws,
+  `Math.random` is a stream of the draws' own. The portal's opening is counted by the step in a split, in the player's own
+  seconds; on one screen its draw still counts it.
+- **Why:** the design moves the portal's clock into the step for everyone; that shifts its opening by up to a step for one
+  player alone, who plays exactly as before here. Moving it for good is a line (`drawPortal`, `SPL_step`) for whoever next
+  changes what one player sees.
+- **Answered:** the Part I design; the portal's two clocks no: made without a response, to review; reversible
+- **Landed in:** v0.160.0
+
+## D214 · 2026-12-16 · A view shakes and flashes by what happens near its hero
+
+- **Principle:** process (the design says nothing of it: the engine shakes every view alike)
+- **Call:** while the screen is split `game.shake` and `game.flash` are Emberdeep's own: each view takes its share by how near its
+  hero is to whatever is acting (`SPL.at`, the unit, effect or thing whose step is running; whole within 80 units, none past
+  280), and what has no place (the level's own, a timer's) is everyone's. The vibration of a shake follows. The player's
+  settings for both, and less motion, hold as they do in the engine.
+- **Why:** with no leash two heroes may fight at either end of a depth; one's slam shook the other's picture.
+- **Answered:** no: made without a response, to review; reversible
+- **Landed in:** v0.160.0
+
+## D215 · 2026-12-16 · What a split costs, and the head's split-screen co-op 2 and versus 2
+
+- **Principle:** the Part I design, section 9.4 (its bar: 50 frames a second in median with the processor slowed four times, 40 at
+  six, 95% of them under 33 ms)
+- **Call:** `hub:multiplayer` says `split-screen co-op 2, split-screen versus 2`. Three and four play split too, on any
+  device whose player 1 asks for it. The frame's work for two views is 1.0 to 1.5 of one hero's alone, for three 1.2 to
+  1.9, for four 1.5 to 2.6; in versus two views take 1.1 to 1.35 of the same round on one screen (`node
+  tools/ed-party-test.mjs --perf`; TUNING.md, Together). The bar itself cannot be read here: one hero alone does not
+  reach it on this machine (21 frames a second at four times), so N is the most views whose frame stays within half as
+  much again as one hero's, and whose picture on a phone still holds a whole HUD, which three and four do not. The game
+  spares what the engine draws for nothing in a view (what is outside it, the map's walls, the light of the whole
+  picture) by wrapping `r.visible`, `r.queue` and `lights.render`, public functions each, while a view is drawn: leaving
+  the walls out alone took a fifth off four views' frame, and each view's light is worked out for its own part of the
+  picture, not the whole of it once a view.
+- **Why:** the three belong in the engine's section 10j, where the kits that split would gain too; another part was being written
+  beside this one and an engine change runs every suite, so they wait for a version of the engine's own.
+- **Answered:** no: made without a response, to review; reversible
+- **Landed in:** v0.160.0
+
+## D216 · 2026-12-16 · Versus on a split screen: what is everyone's stands between the views
+
+- **Principle:** the plan's I2 ("split-screen versus in the Proving Grounds too, if it costs little"); the Part I design, section 5
+- **Call:** the lobby's MODE and VIEW turn apart, so versus is played split too. Drawn once, in the scenes' `hud`: the wave's line,
+  the clock between the scores, the round's card, the 3-2-1, the result. Side by side they stand in a column in the middle
+  under the maps at the views' tops, or at the very top where the views have none; in a stack where one screen has them. The
+  card is once here, though each view has its own in co-op: it names no keys and says the same to everyone. Over views one
+  above another the 3-2-1 stands in the head of the lower ones, clear of the upper ones' skill bars. Each view keeps its hero's
+  HUD with his lives, arrows to his rivals (moved clear of that column), and the seconds over a fallen hero; KO is in the
+  world. No leash, and a hero back after a fall asks only to be clear of his rivals, not for a screen that holds them all.
+- **Why:** the scores are read by everyone and are the same for all; drawn in each of four views they would cover a third of it. The
+  arrows tell each player where his rivals are, as one screen does by showing them.
+- **Answered:** the plan's I2; the places this part's; reversible
+- **Landed in:** v0.160.0

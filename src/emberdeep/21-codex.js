@@ -1192,15 +1192,17 @@ class CodexRig {
 			this.trail.length = 0;
 			return;
 		}
-		const p = this.tip();
-		if (
-			this.trail.length &&
-			Math.hypot(p[0] - this.trail[0][0], p[1] - this.trail[0][1]) > 40
-		)
-			this.trail.length = 0;
-		this.trail.unshift(p);
-		// the seal's ring stays written in the air until the quill stabs it
-		this.trail.length = Math.min(this.cast === "seal" ? 16 : 7, this.trail.length);
+		if (viewOnce(r, this)) { // (a point a frame, not one a split's view)
+			const p = this.tip();
+			if (
+				this.trail.length &&
+				Math.hypot(p[0] - this.trail[0][0], p[1] - this.trail[0][1]) > 40
+			)
+				this.trail.length = 0;
+			this.trail.unshift(p);
+			// the seal's ring stays written in the air until the quill stabs it
+			this.trail.length = Math.min(this.cast === "seal" ? 16 : 7, this.trail.length);
+		}
 		for (let i = 1; i < this.trail.length; i++) {
 			const a = this.trail[i - 1],
 				b = this.trail[i];

@@ -472,7 +472,7 @@ function drawBrazierFlame(g, r, b) {
 function drawTorches(L0, r) {
   let heats = 0;
   for (const b of L0.torches) {
-    b.t += 1 / 60;
+    if (viewFirst(r)) b.t += 1 / 60;
     if (b.kind === 'brazier') { if (r.visible(b.x, b.y, 0)) { r.queue(b.x, b.y, 0, g => drawBrazierBase(g, r, b)); r.queue(b.x, b.y, 11, g => drawBrazierFlame(g, r, b), { emissive: true, bias: .002 }); if (heats++ < 6) L.heat(b.x, b.y, 17, 7, 1.1); } }
     else r.prop(b.kind, b.x, b.y, 0, { size: b.size || 1.2, halo: true });
     if (r.visible(b.x, b.y, 0, 200, 200, 200)) L.add(b.x, b.y, 16, b.radius || 124, (b.i || 1.25) * flicker(b.t), { color: b.color, shadow: true });

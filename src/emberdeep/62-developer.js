@@ -823,12 +823,13 @@ function devBeforeWorld() {
 	if (DEV.cooldowns && h) h.cds = {};
 }
 /** what the screen says about a game that is not as shipped: TUNED (the tuning), the switches in force, and the
- *  overlays Settings > Graphics turns on (the collision circles, the frame rate and timings) */
+ *  overlays Settings > Graphics turns on (the collision circles, in each view of a split; the frame rate and timings, once) */
 function devDraw(r) {
 	if (ED.mode === "title" || ED.demo || UI_bare()) return;
 	if (OPT.hitboxes)
 		for (const u of [ED.hero, ...ED.foes])
 			if (u && u.alive) r.decal(() => r.groundRing(u.x, u.y, u.r, u === ED.hero ? "#8fe3ff" : "#ff8a6a", 0.9), { emissive: true });
+	if (r.viewport) return;
 	const tuned = Object.keys(TUNE_OVR).length || TUNE_KNOBS.some((K) => tuneChanged(K.id)),
 		on = [DEV.god && "INVULNERABLE", DEV.resources && "UNLIMITED", DEV.cooldowns && "NO COOLDOWNS", DEV.freezeFoes && "AI FROZEN", DEV.paused && "PAUSED", DEV.speed !== 1 && DEV.speed + "X"].filter(Boolean);
 	if (!tuned && !on.length && !OPT.perfOverlay) return;
