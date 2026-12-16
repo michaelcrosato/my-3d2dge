@@ -11,11 +11,13 @@
 //   5. the bag open on a client: both worlds go on and his hero stands; what he puts on is on him on the other copy; an item
 //      that fell for him reaches his bag
 //   6. a host with no player: a plate for every hero, no sound, its keys play nobody
+//   7. versus: two copies side by side at its start, in a fight, at a knock-out, as he comes back and at the end: the same lives, knock-outs and clock, the winner's name on both, the
+//      hub's record the host's table; a wave's composed boss the same on both; four players; a host with no player; the shapes of a phone's screen
 //   8. a hidden host: its world goes on and its frames come
 //   9. every kind of monster beside the heroes, on both
 //  10. a client's hero lifts a keg, throws it, and swings on a rope: both copies have him do it, and he jumps nowhere
 //  11. eight moments of a client's fight, a tenth of a second apart (a filmstrip to look at)
-//   (7, versus, is Part J-3's.) Pictures: check-output/ed-net/*.png, to be looked at.
+//   Pictures: check-output/ed-net/*.png, to be looked at.
 //   A wait that means the game's time runs on a copy's own clock, never the test's: a busy machine runs the same checks late.
 //   node tools/ed-net-test.mjs [--only 1,3] [--page examples/emberdeep.html] [-v]   (run node tools/build.mjs first)
 import { chromium } from 'playwright';
@@ -55,10 +57,11 @@ function tools() {   // (in every copy, before its page's scripts)
   window.__seen = () => { const X = __ed, W = X.net.W, at = {}; for (const m of X.ED.foes) { const id = W.idOf(m); if (id !== null && m.alive && !m.exeBy) at[id] = [m.x, m.y, m.kind]; } return { e: W.epoch, t: W.now, at }; };
 }
 /** a shared world in the scripted hub, playing: { tab, frames, H (the host's frame), done() } */
-async function world(n, { search = '', scenario = 'standard', w = 1500, h = 0 } = {}) {
+async function world(n, { search = '', scenario = 'standard', w = 1500, h = 0, how = 'co-op', count = '' } = {}) {
   const copies = n + (scenario === 'server' ? 1 : 0), context = await browser.newContext({ viewport: { width: w, height: h || (copies > 2 ? 1000 : 520) } }); await context.addInitScript(tools);
   const tab = await context.newPage(), warnings = [], errors = []; tab.on('console', m => { if (/^\[AIHub\]/.test(m.text())) warnings.push(m.text()); }); tab.on('pageerror', e => errors.push(e.message));
-  await tab.goto(`${BASE}/tools/fixtures/hub-host.html?game=${encodeURIComponent(PAGE + '?hubtest=round' + search)}&players=${n}&mode=shared-world&how=co-op&latency=150&jitter=50&loss=5&release=auto&seed=7${scenario === 'server' ? '&scenario=server' : ''}`);
+  await tab.goto(`${BASE}/tools/fixtures/hub-host.html?game=${encodeURIComponent(PAGE + '?hubtest=round' + search)}&players=${n}&mode=shared-world&how=${how}&latency=150&jitter=50&loss=5&release=auto&seed=7${scenario === 'server' ? '&scenario=server' : ''}`);
+  if (count) { await until(() => tab.evaluate(() => host.status && host.status.phase === 'countdown'), 90000, 50); await sleep(1300); await tab.screenshot({ path: join(OUT, count + '.png') }); }   // (count: a picture of the 3-2-1)
   const up = await until(() => tab.evaluate(() => host.status && host.status.phase === 'playing'), 90000, 100), frames = await Promise.all((await tab.$$('iframe')).map(h => h.contentFrame())), H = scenario === 'server' ? frames[n] : frames[0];
   if (!up) throw new Error('the round did not start: ' + JSON.stringify(await tab.evaluate(() => host.status)));
   await until(async () => (await Promise.all(frames.map(f => ed(f, () => __ed.net.epoch)))).every(e => e === 1), 10000); await ed(H, () => window.__keep());
@@ -92,7 +95,8 @@ const GROUPS = {
       const r = await apart(H, C); check(`depth ${d}: ${r.n} monsters, each where the host had it`, r.missing <= 1 && r.near <= 8, JSON.stringify(r)); await A.shot('depth-' + d);
     }
     const woke = await until(() => ed(H, () => __ed.ED.boss && !__ed.ED.boss.dormant && !(__ed.ED.boss.introT > 0) && __ed.ED.boss.hp < __ed.ED.boss.maxHp * .97), 60000, 200); check('the King is fought', !!woke); await played(C, 3);
-    for (let k = 0; k < 3; k++) { const r = await apart(H, C), b = await Promise.all([H, C].map(f => ed(f, () => { const b = __ed.ED.boss; return b && [b.hp / b.maxHp, !!b.dormant, b.phase || 0, b.name]; }))); check(`the King's fight, look ${k + 1}: one place, one life`, r.near <= 8 && !!b[0] && !!b[1] && Math.abs(b[0][0] - b[1][0]) < .08 && b[0][3] === b[1][3], JSON.stringify([r, b])); await A.shot('king-' + (k + 1)); await played(C, 2.5); }
+    for (let k = 0; k < 3; k++) { const r = await apart(H, C), b = await Promise.all([H, C].map(f => ed(f, () => { const b = __ed.ED.boss; return b && [b.hp / b.maxHp, !!b.dormant, b.phase || 0, b.name]; }))); const fell = k > 0 && !b[0] && !b[1];   // (on a slow machine the two may have slain him between two looks: then on both copies)
+      check(`the King's fight, look ${k + 1}: ${fell ? 'he has fallen, on both' : 'one place, one life'}`, r.near <= 8 && (fell || (!!b[0] && !!b[1] && Math.abs(b[0][0] - b[1][0]) < .08 && b[0][3] === b[1][3])), JSON.stringify([r, b])); await A.shot('king-' + (k + 1)); await played(C, 2.5); }
     await A.done('depths 1 to 5');
   },
   async 2() {
@@ -152,6 +156,38 @@ const GROUPS = {
     const s = await ed(S, () => ({ server: __ed.net.W.server, net: __ed.ED.net, heroes: __ed.ED.heroes.map(h => [h.label, !!h.net]), me: __ed.HUB.me })); check('it runs the world and plays nobody', s.server && s.net === 'host' && s.heroes.length === 2 && s.heroes.every(h => h[1]), JSON.stringify(s)); await A.shot('server');
     for (const f of A.frames.slice(0, 2)) await ed(f, () => __ed.bot(false)); await played(C, 1.5); const at = () => ed(S, () => __ed.ED.heroes.map(h => [Math.round(h.x), Math.round(h.y)])), a = await at(); await key(S, 'KeyD', 'keydown'); await key(S, 'KeyI'); await played(S, 1); const b = await at(); await key(S, 'KeyD', 'keyup');
     check('its keys move nobody and open nothing', JSON.stringify(a) === JSON.stringify(b) && await ed(S, () => __ed.UI.stack.length === 0), JSON.stringify([a, b])); await A.done('a server');
+  },
+  async 7() {
+    console.log('7. versus');
+    const vs = f => ed(f, () => { const V = __ed.party.PTY.vs; return { t: +V.t.toFixed(1), wave: __ed.PROVE.wave, over: V.over && V.over.won && V.over.won.label, why: V.over && V.over.why, H: __ed.ED.heroes.map(h => [h.pid, h.label, h.vs.lives, h.vs.ko, h.vs.falls, !!h.dead, Math.round(h.x), Math.round(h.y), h.level]).sort((a, b) => a[0] - b[0]) }; });
+    const alike = async (A, what) => { const [a, b] = await Promise.all(A.frames.slice(0, 2).map(vs)), q = s => JSON.stringify(s.H.map(h => h.slice(0, 6))); return check(`${what}: the same lives, knock-outs and falls on both, one clock`, q(a) === q(b) && Math.abs(a.t - b.t) < .5, JSON.stringify([a, b])); };
+    const bots = (A, on = true) => Promise.all(A.frames.map(f => ed(f, on => { if (!__ed.net.W.server) __ed.bot(on); }, on)));
+    {
+      const A = await world(2, { how: 'versus', count: 'versus-ready' }), [H, C] = A.frames; check('both are in the Proving Grounds, each a trial hero at his corner', (await Promise.all(A.frames.map(vs))).every(s => s.H.length === 2 && s.H.every(h => h[2] === 3 && h[8] === 20) && Math.hypot(s.H[0][6] - s.H[1][6], s.H[0][7] - s.H[1][7]) > 80), JSON.stringify(await vs(C)));
+      await bots(A); await played(C, 7); const r = await apart(H, C); check(`wave 1: ${r.n} monsters, each where the host had it`, r.n > 0 && r.missing <= 1 && r.near <= 8, JSON.stringify(r)); await alike(A, 'the fight'); await A.shot('versus-fight');
+      // a knock-out: the client's hero, by a blow of the host's
+      await bots(A, false); await ed(H, () => { const E0 = __ed.ED, [a, b] = E0.heroes; for (const m of E0.foes) m.x += 9000; a.x = b.x - 30; a.y = b.y; b.inv = 0; b.hp = 1; __ed.dealDamage(b, { src: a, amount: 400, el: 'phys', kb: 60, ang: 0 }); });
+      check('his fall is his rival\'s knock-out, on both', !!await until(async () => (await Promise.all(A.frames.map(vs))).every(s => s.H[1][5] && s.H[1][2] === 2 && s.H[0][3] === 1), 5000), JSON.stringify(await Promise.all(A.frames.map(vs)))); await played(C, .5); await A.shot('versus-ko');
+      check('he is back, in one place on both', !!await until(async () => { const [a, b] = await Promise.all(A.frames.map(vs)); return !a.H[1][5] && !b.H[1][5] && Math.hypot(a.H[1][6] - b.H[1][6], a.H[1][7] - b.H[1][7]) < 8; }, 9000), JSON.stringify(await Promise.all(A.frames.map(vs)))); await A.shot('versus-back'); await alike(A, 'after it');
+      // a kit his player's copy claims: what the trial hero was given, however worn, and no more
+      const kit = await ed(H, () => { const b = __ed.ED.heroes[1], K = () => JSON.parse(JSON.stringify({ gear: b.gear, skills: b.skills, slots: b.slots, tree: b.tree, pts: b.pts })), F = f => { const k = K(); f(k); return __ed.net.fair(b, k); }, s = b.slots[0];
+        return [F(() => {}), F(k => { delete k.gear.helm; k.slots.reverse(); }), F(k => { k.gear.weapon = JSON.parse(JSON.stringify(__ed.makeItem({ slot: 'weapon', ilvl: 60, rarity: 3 }))); }), F(k => { k.skills[s].rank += 1; }), F(k => { k.tree.push('x'); })]; });
+      check('the host takes the kit he was given, whatever of it he wears, and no better one', JSON.stringify(kit) === '[true,true,false,false,false]', JSON.stringify(kit));
+      // a blow he has rolled from on his own copy when it falls on the host's does not touch him
+      await played(C, 2.2); const life = await ed(C, () => __ed.ED.heroes[0].hp); await key(C, 'Space'); await sleep(60); await ed(H, () => { const [a, b] = __ed.ED.heroes; if (!(b.dodgeT > 0)) { b.inv = 0; __ed.dealDamage(b, { src: a, amount: 400, el: 'phys', kb: 60, ang: 0 }); } }); await played(C, 1); const g = await ed(H, () => __ed.net.X.graces); check('a roll already pressed as a rival\'s blow falls saves him', g > 0 && await ed(C, l => __ed.ED.heroes[0].hp >= l - 1, life), JSON.stringify([g, life, await ed(C, () => __ed.ED.heroes[0].hp)]));
+      // a tenth wave's boss, composed on each copy
+      await ed(H, () => { __ed.PROVE.wave = 9; __ed.PROVE.next = 0; for (const m of __ed.ED.foes.slice()) __ed.dealDamage(m, { amount: 1e9, src: null }); for (const h of __ed.ED.heroes) h.inv = 1e9; }); const boss = f => ed(f, () => { const B = __ed.ED.boss; return B && B.alive ? [B.name, B.kind, B.el, Math.round(B.maxHp), B.bossDef.phases[0].patterns.join()] : null; });
+      check('the tenth wave\'s boss is one and the same', !!await until(async () => { const [a, b] = await Promise.all([boss(H), boss(C)]); return a && JSON.stringify(a) === JSON.stringify(b); }, 12000), JSON.stringify([await boss(H), await boss(C)])); await bots(A); await played(C, 4); const q = await apart(H, C); check('and where the host has it', q.near <= 8 && q.missing <= 2, JSON.stringify(q)); await A.shot('versus-boss');
+      // the last life
+      await bots(A, false); await ed(H, () => { const E0 = __ed.ED, [a, b] = E0.heroes; for (const m of E0.foes) m.x += 9000; a.inv = b.inv = 0; b.vs.lives = 1; a.x = b.x - 34; a.y = b.y; b.hp = 1; __ed.dealDamage(b, { src: a, amount: 400, el: 'phys', kb: 60, ang: 0 }); });
+      check('the last hero with lives has won: both say so with his name', !!await until(async () => (await Promise.all(A.frames.map(vs))).every(s => s.over === 'Red Fox' && s.why === 'last'), 5000, 30), JSON.stringify(await Promise.all(A.frames.map(vs)))); await A.shot('versus-end');
+      const rec = await until(() => A.tab.evaluate(() => host.record), 8000); check('the hub has the host\'s table', !!rec && rec.status === 'played' && JSON.stringify(rec.standings) === '[[0],[1]]' && rec.scores[0] === 2 && rec.scores[1] === 0 && rec.awards.length >= 1 && rec.stats[1] && Object.keys(rec.stats[1]).length === 3, JSON.stringify(rec).slice(0, 500)); check('no window opens over it', (await Promise.all(A.frames.map(f => ed(f, () => __ed.UI.stack.length)))).every(n => n === 0)); await A.done('versus at 2');
+    }
+    { const A = await world(4, { how: 'versus', search: ',bot', count: 'versus-four-ready' }); await played(A.frames[1], 9); const s = await Promise.all(A.frames.map(vs)); check('four players: four heroes on every copy', s.every(q => q.H.length === 4) && new Set(s.map(q => JSON.stringify(q.H.map(h => h[1])))).size === 1, JSON.stringify(s[1])); await A.shot('versus-four');
+      await ed(A.H, () => { const b = __ed.ED.heroes.find(h => h.pid === 1); b.vs.lives = 1; __ed.party.kill(__ed.ED.heroes.indexOf(b)); }); const on = () => ed(A.frames[1], () => { const g = __ed.game.cam, E0 = __ed.ED, h = E0.heroes[0]; return { out: h.dead && h.vs.lives === 0, near: Math.min(...E0.heroes.slice(1).filter(q => !q.dead).map(q => Math.hypot(q.x - g.tx, q.y - g.ty))) }; });
+      check('one who is out looks on: his camera goes with one who still fights', !!await until(async () => { const r = await on(); return r.out && r.near < 2; }, 6000), JSON.stringify(await on())); await played(A.frames[1], 2); await A.shot('versus-out'); await A.done('versus at 4'); }
+    { const A = await world(2, { how: 'versus', search: ',bot', scenario: 'server' }), S = A.frames[2]; await played(A.frames[0], 8); const s = await ed(S, () => ({ server: __ed.net.W.server, plates: __ed.party.PTY.plates.length, net: __ed.ED.heroes.every(h => !!h.net), wave: __ed.PROVE.wave })); check('a host with no player plays it too: a plate for every hero', s.server && s.plates === 2 && s.net && s.wave >= 1, JSON.stringify(s)); await A.shot('versus-server'); await A.done('versus, a server'); }
+    for (const [name, n, w, h] of [['upright', 4, 800, 1600], ['side', 2, 1600, 370]]) { const A = await world(n, { how: 'versus', search: ',bot', w, h, count: 'versus-' + name + '-ready' }); await played(A.frames[1], 7); await A.shot('versus-' + name); await ed(A.H, () => { const [a, b] = __ed.ED.heroes; b.inv = 0; b.hp = 1; __ed.dealDamage(b, { src: a, amount: 400, el: 'phys', kb: 60, ang: 0 }); }); await until(() => ed(A.frames[1], () => __ed.ED.heroes[0].dead), 4000); await played(A.frames[1], .6); await A.shot('versus-' + name + '-ko'); await A.done('versus, ' + name); }
   },
   async 8() {
     console.log('8. a hidden host');

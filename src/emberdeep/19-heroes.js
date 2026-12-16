@@ -24,10 +24,11 @@
  *  frame, zoom: what the camera keeps in view and how far out and in it may go (86-party.js; the engine reads both as they
  *  stand). apart: seconds a hero has been off the screen. plates: where the last frame drew them ({ h, x, y, hh, over }).
  *  vs: the round of a versus game (87-versus.js), null in any other; saved: player 1's own hero, set aside for it. actor: in versus, the hero whose doing this is (asHero);
- *  null otherwise. half: the player on the keyboard's right half (his input), null while player 1 has the whole of it.
+ *  null otherwise. all: online, every hero, while a client steps its own with ED.heroes him alone (98-net.js netClient): who is a hero, and whose rival, asks it; null otherwise.
+ *  half: the player on the keyboard's right half (his input), null while player 1 has the whole of it.
  *  step: the world steps run (ambientHero's turn). stats.branches: every helper call that took its party
  *  branch (two heroes or more): 0 for as long as one player plays alone */
-const PTY = { mode: null, view: 'same', frame: [], zoom: [.75, 1.25], apart: 0, plates: [], actor: null, vs: null, saved: null, half: null, step: 0, stats: { branches: 0 } };
+const PTY = { mode: null, view: 'same', frame: [], zoom: [.75, 1.25], apart: 0, plates: [], actor: null, all: null, vs: null, saved: null, half: null, step: 0, stats: { branches: 0 } };
 /** the split screen's state (88-split.js; here, as 61-controls.js asks it at its load). on, n: is the screen split, in how many
  *  views; layout: how. at: whose step is running (a unit, an effect, a thing), null for the level's own: a shake is felt near
  *  it. quake, flash: each view's shake and flash now. who: whose camera each view was last step. late: what a view draws over
@@ -50,7 +51,7 @@ function heroInput(h) { return PTY.vs && PTY.vs.ready > 0 ? PTY_NONE : h.bot ? h
 function heroKeys(h) { return h.net || (heroSeat(h) ? h.input || null : game.input); }
 /** is u one of the world's heroes */
 function isHero(u) {
-  const H = ED.heroes; if (H.length < 2) return !!u && u === H[0];
+  const H = PTY.all || ED.heroes; if (H.length < 2) return !!u && u === H[0];
   PTY.stats.branches++; return !!u && H.includes(u);
 }
 /** the hero behind u: u itself, else the hero who owns it (an echo, Dan's brood, an effect: u.owner, u.src), else null */
@@ -70,7 +71,7 @@ function asHero(h, fn) {
 }
 /** the heroes h may strike: in versus each other one who stands, else nobody (one who has left strikes none either) */
 const PTY_NOBODY = Object.freeze([]);
-function rivalsOf(h) { return PTY.vs && isHero(h) ? ED.heroes.filter(q => q !== h && q.alive && !q.dead) : PTY_NOBODY; }
+function rivalsOf(h) { return PTY.vs && isHero(h) ? (PTY.all || ED.heroes).filter(q => q !== h && q.alive && !q.dead) : PTY_NOBODY; }
 /** the hero whose effect or summons f is, whose blows strike his rivals as it runs: who made it (src, owner), else whose
  *  doing it was when it began (doer: addFx), else the one it goes round (h: a halo, an aura) */
 function heroBehind(f) { return heroOf(f) || f.doer || (isHero(f.h) ? f.h : null); }

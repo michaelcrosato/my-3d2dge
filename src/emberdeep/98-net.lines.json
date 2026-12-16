@@ -1,10 +1,24 @@
 {
   "lines": {
     "net.wait": "Waiting for the host",
-    "net.left": "{name} left"
+    "net.left": "{name} left",
+    "net.stat.lives": "Lives left",
+    "net.award.champion": "Champion",
+    "net.award.champion.detail": "Won the Proving Grounds",
+    "net.award.unbroken.detail": "Won without a single fall"
   },
   "notes": {
-    "net.wait": "In an online co-op round on 52in1 (two to four players, each on their own device, in one world run by one player's copy, the host): a notice in capitals while this player's screen waits for the host's word of where everyone is.",
-    "net.left": "In an online co-op round: a notice in capitals, in the colour of the player it names, when that player has left the round (closed the page, or lost the connection); the others play on. {name} is the player's name on 52in1, kept as they wrote it."
+    "net.wait": "In an online round on 52in1 where two to four players, each on their own device, share one world run by one player's copy, the host (friends going down together, or rivals fighting each other): a notice in capitals while this player's screen waits for the host's word of where everyone is.",
+    "net.left": "In such an online round: a notice in capitals, in the colour of the player it names, when that player has left the round (closed the page, or lost the connection); the others play on. {name} is the player's name on 52in1, kept as they wrote it.",
+    "net.stat.lives": "The name of a number shown with a player's result on 52in1's results screen after an online match where the players' heroes fight each other: how many of their three lives they had left at its end (0 for one who was knocked out for good).",
+    "net.award.champion": "An award's title on 52in1's results screen after an online match, given to the player who won it: the last hero standing, or the most knock-outs when the time ran out. A short title, like a medal's name.",
+    "net.award.champion.detail": "The line under net.award.champion on the results screen: what the award was given for. The Proving Grounds are the arena the match is fought in (scene.proving.name).",
+    "net.award.unbroken.detail": "On the results screen after an online match, the line under round.award.unbroken (Unbroken), given to a player who won the match without their hero falling once: what the award was given for."
+  },
+  "max": {
+    "net.stat.lives": 16,
+    "net.award.champion": 24,
+    "net.award.champion.detail": 40,
+    "net.award.unbroken.detail": 40
   }
 }

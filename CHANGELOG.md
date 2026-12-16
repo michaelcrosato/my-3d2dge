@@ -5,6 +5,26 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.163.0 (2026-12-16)
+
+- **Emberdeep**: fight each other online: in 52in1's shared world (versus) two to four players, each on their own device, meet in the
+  Proving Grounds (`docs/HANDOFF-52IN1.md`, Part J-3; `src/emberdeep/98-net.js`; DESIGN.md, A shared world; D228 to D234). Every hero is
+  the same trial Wanderer, three lives each and three minutes, the waves at everyone; a rival who falls within five seconds of your blow is
+  your knock-out, whatever felled him, and the last hero standing has won, or the most knock-outs when the time is out. You strike, roll and
+  are struck at once on your own screen; a roll pressed before a rival's blow falls saves you, whatever your connection; who is out for good
+  looks on.
+- **Emberdeep**: online, co-op too: a blow shoves you as it makes you wince, not a quarter second after; another player's broodlings no longer
+  vanish on your screen; a slime's halves slide apart, where they jumped; a rise drops you in level with the host's copy. In every 52in1 round the map shows where you stand from the 3-2-1 on.
+- **Emberdeep**: the page's head says `shared-world versus 2-4`, with its goal, its controls and its length.
+- **Engine**: `E.HubWorld`: `W.moved(dx, dy, age)`, a shove the host says it gave the player's own thing: made as its word comes, drawn slowing
+  down, and measured as no error. A thing born goes from where it was born to its first record, however late that comes, where it stood and
+  then jumped.
+- **Tools**: `node tools/hub-sim.mjs --page examples/emberdeep.html` plays versus too (`--play`), in every check it has, and `--fair N` plays
+  rounds between heroes alike: what the host's player has over the others; `tools/ed-net-test.mjs` has versus and its pictures (7); 52in1's
+  harness runs it as it runs co-op.
+- **Docs**: `src/emberdeep/DESIGN.md` (A shared world: versus), `src/emberdeep/TUNING.md` (Versus online: its length, what it sends, how near
+  the copies are, how even it is), the plan's Part J; D228 to D234.
+
 ## 0.162.1 (2026-12-16)
 
 - **Tools**: Emberdeep's page carries its own script without its comments and spacing (`tools/slim.mjs`, used by the build; it was the

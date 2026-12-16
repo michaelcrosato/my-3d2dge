@@ -98,14 +98,16 @@ function hubJoined(info) {
 HUB.joined.then(hubJoined).catch(e => { HUB.fail(String((e && e.message) || e)); game.fail('98-hub.js hubJoined', e); });   // (a copy that cannot start its round: the hub skips it)
 /** the dark wait for the welcome: nothing drawn, nothing drawn from Math.random */
 const hubScene = { enter() { ED.mode = 'hub'; }, update() {}, draw() {} };
-/** the level scene in a round (S0 is levelScene): each depth's start built under hubSeeded, the world held until GO,
- *  no town portal, a fall that rises; once this copy is done, the presses that act in the world dropped */
-function hubLevel(S0) {
+/** the level scene in a round (S0 is levelScene; a shared world's versus: the Proving Grounds', whose label is its name): each
+ *  depth's start built under hubSeeded, the world held until GO, no town portal, a fall that rises; once this copy is done, the
+ *  presses that act in the world dropped */
+function hubLevel(S0, name = null) {
   return Object.assign({}, S0, {
     enter(o = {}) {
       if (!ED.round) return S0.enter(o);
       if (ED.round.moment) S0.enter(o);   // (a moment's depth is built from its own seed: 91-attract.js SCN_seeded)
-      else hubSeeded('depth:' + (o.depth || 1), () => S0.enter(o));
+      else hubSeeded(name || 'depth:' + (o.depth || 1), () => S0.enter(o));
+      if (!ED.round.moment && !ED.net) hubLook(ED.hero);   // (a moment looks at its stand, 91-attract.js; a shared world's copy at its own hero, 98-net.js netEnter)
       if (o.round && (HUB.phase === 'card' || HUB.phase === 'joining')) A.stopMusic(0);   // (the hub's card is quiet: the song comes with the 3-2-1)
     },
     update(dt) {
@@ -121,6 +123,8 @@ function hubLevel(S0) {
     }
   });
 }
+/** the camera and the map on hero h as a place begins: the world waits for GO, and its step, which aims them, with it */
+function hubLook(h) { if (!h || !ED.L || !ED.L.map) return; lookAfter(h); game.cam.snap = true; reveal(ED.L, h, Math.round(9 * TUNE.reveal)); }
 /** true while the world waits: the hub's card and the 3-2-1 (HUB.now < 0), and after the end. The hero breathes, the
  *  notices run on, the depth's card waits whole until the 3-2-1 (the hub's card lasts as long as it does), each second
  *  of the 3-2-1 ticks (E.Hub drops every press meanwhile). In a moment the depth's card is gone by GO (its goal says
@@ -131,7 +135,7 @@ function hubGate(dt) {
   updateUI(dt);
   if ((HUB.phase === 'card' || HUB.phase === 'joining') && UI.card) UI.cardT = Math.max(UI.cardT, UI.card.dur - .34);   // (shown whole: its fade-in is the first third of a second)
   else if (S && S.moment && !S.moment.card && HUB.phase === 'countdown' && UI.card) UI.cardT = Math.min(UI.cardT, -HUB.now);   // (fading out in the 3-2-1's last second)
-  if (h && h.rig) h.rig.update(dt, h.rigState = { x: h.x, y: h.y, z: h.z, facing: h.facing });
+  for (const q of ED.net ? ED.heroes : h ? [h] : []) if (q.rig && !q.dead) q.rig.update(dt, q.rigState = Object.assign({ x: q.x, y: q.y, z: q.z, facing: q.facing }, PTY.vs && !HUB.ended ? { stance: 'ready' } : null));   // (versus: each at guard)
   if (h && HUB.now < 0) lookAfter(h);   // (the world's step, which aims the camera, has not run yet: without this the card and the 3-2-1 show the map's corner)
   if (HUB.phase === 'countdown' && n <= 3 && n !== R0.cd) { R0.cd = n; sfx('blip'); }
   return true;
@@ -514,6 +518,7 @@ function hubDraw(r) { r.overlay(g => { const f = HUD_in(g, r); try { hubHud(g, f
 function hubHud(g, r) {
   const R0 = ED.round, h = ED.hero, now = HUB.now, W = r.W, H = r.H, cx = Math.round(W / 2), B = ED.boss, O = { align: 'center', shadow: '#05040a', outline: '#0c0818' };
   if (R0.moment) return momentHud(g, r);
+  if (PTY.vs) return hubVersusHud(g, r);
   const top = 8 + HUD_under() + (B && B.alive && !B.dormant ? 20 : 0);
   hubCount(g, r);
   // the clock: the round's time (frozen once done), in the last minute the time left ("0:59.3 left"), amber
@@ -554,10 +559,20 @@ function hubHud(g, r) {
   if (R0.done) {
     const parts = R0.timeUp ? [CAPS(TX('round.time')), CAPS(TX('round.depth', { depth: NUM(ED.depth) }))]
       : [CAPS(R0.boss ? TX('round.finished') : TX('round.finished_depth', { depth: NUM(ED.depth) })), hubClock(R0.at)].concat(P.filter(p => !p.left).length > 1 && !HUB.ended && !ED.net ? [CAPS(TX('round.waiting'))] : []);   // (a shared world is done for everyone at once)
-    const one = parts.join('  •  '), rows = E.font.width(one) <= W - 12 ? [one] : parts, y = Math.round(H * .3), lh = E.font.lineHeight();
-    px.blend(g, .7, 'normal', () => px.rect(g, 0, y - 4, W, rows.length * lh + 7, '#05040a'));
-    rows.forEach((s, i) => E.font.text(g, s, cx, y + i * lh, '#ffd36a', O));
+    hubBanner(g, r, parts);
   }
+}
+/** the band across the screen once this copy is done: its parts on one line, or a line each */
+function hubBanner(g, r, parts, color = '#ffd36a') {
+  const one = parts.join('  •  '), rows = E.font.width(one) <= r.W - 12 ? [one] : parts, y = Math.round(r.H * .3), lh = E.font.lineHeight();
+  px.blend(g, .7, 'normal', () => px.rect(g, 0, y - 4, r.W, rows.length * lh + 7, '#05040a'));
+  rows.forEach((s, i) => E.font.text(g, s, Math.round(r.W / 2), y + i * lh, color, { align: 'center', shadow: '#05040a', outline: '#0c0818' }));
+}
+/** a shared world's versus (87-versus.js draws its own clock and scores): the 3-2-1 and GO, and once it is over who has won */
+function hubVersusHud(g, r) {
+  hubCount(g, r); const o = PTY.vs.over; if (!ED.round.done || !o) return;
+  const who = CAPS(o.won ? TX('versus.result.winner', { name: seatName(o.won) }) : TX('versus.result.draw'));
+  hubBanner(g, r, o.why === 'time' ? [CAPS(TX('round.time')), who] : [who], o.won ? seatColor(o.won) : undefined);
 }
 /* ---------- a moment (Part F): its rules each step, its end, its HUD ---------- */
 /** a moment each step (91-attract.js sceneScene.update, after the world's): nothing before GO or once this copy's result
@@ -630,16 +645,20 @@ function momentHud(g, r) {
   }
 }
 
-// the round's listeners (scope 'global': BUS.clear('level') runs at every depth's enter)
-BUS.on('levelStart', e => {
+/** a place of the round is built (a depth, by 'levelStart'; the Proving Grounds, which say nothing: 98-net.js netEnter): its start as a number, and
+ *  after the first the hub hears ready, with no key (the boot and the scenes run on the page's frames, so a page hidden from its load readies
+ *  once it is first shown) */
+function hubBuilt(L0) {
   const R0 = ED.round; if (!R0 || R0.moment) return;   // (a moment readies once its hero stands: 91-attract.js)
   R0.foes0 = Math.max(1, ED.foes.filter(m => m.alive && m.team === 'foe').length);
-  R0.fps[e.L.depth] = hubFingerprint(false);
-  if (!R0.fp) { R0.fp = hubFingerprint(true); HUB.ready(); }   // the first depth is built: ready, with no key (the boot and the scenes run on the page's frames, so a page hidden from its load readies once it is first shown)
-});
+  R0.fps[L0.depth] = hubFingerprint(false);
+  if (!R0.fp) { R0.fp = hubFingerprint(true); HUB.ready(); }
+}
+// the round's listeners (scope 'global': BUS.clear('level') runs at every depth's enter)
+BUS.on('levelStart', e => hubBuilt(e.L));
 BUS.on('kill', e => { if (ED.round && e.tgt && e.tgt.team === 'foe') ED.round.kills++; });
 BUS.on('bossDown', e => {
-  const R0 = ED.round, c = ED.staged, h = ED.hero; if (!R0 || R0.done) return;
+  const R0 = ED.round, c = ED.staged, h = ED.hero; if (!R0 || R0.done || PTY.vs) return;   // (a wave's boss ends no versus)
   if (!R0.moment) { if (ED.depth === HUB_GOAL) hubFinish(); return; }
   if (c && c.moment && c.S.moment.win === 'boss' && e.m === c.boss && HUB.playing && h && h.alive && !h.dead) momentEnd(true);   // (as he falls, before the depth wakes its waystone with a word: momentStep is the net)
 });
@@ -649,7 +668,7 @@ BUS.on('minimap', e => {   // the others on this depth on the minimap: a dot in 
   if (!ED.round && !HUB_ECHO) return;
   for (const G of HUB_G.ghosts.values()) { if (!G.shown || !G.rig || !(G.fade > 0)) continue; const q = e.at(G.rig.x, G.rig.y); if (e.inside(q)) px.rect(e.g, Math.round(q[0]) - 1, Math.round(q[1]) - 1, 2, 2, G.color); }
 });
-HUB.on('start', () => { if (ED.mode === 'level' && ED.L) playSong(ED.L.theme.music || 'deep'); });
+HUB.on('start', () => { if ((ED.mode === 'level' || ED.mode === 'proving') && ED.L) playSong(PTY.vs ? 'deep2' : ED.L.theme.music || 'deep'); });
 HUB.on('play', () => {
   const R0 = ED.round, h = ED.hero; if (!R0) return; sfx('chime');
   if (HUB_TEST.has('bot') && ED.net && HUB.local) for (const q of ED.heroes) botOn(q, true);   // (a shared world offline: every seat's)
@@ -659,4 +678,5 @@ HUB.on('time-up', () => {
   const R0 = ED.round, h = ED.hero; if (!R0 || R0.done) return;
   if (R0.moment) { const S = REG.scene[R0.moment]; R0.timeUp = true; momentEnd(!!(S && S.moment && S.moment.verb === 'survive' && h && h.alive && !h.dead)); return; }   // (in the same task as the hub's time-up)
   R0.done = true; R0.timeUp = true; R0.stop = Math.min(HUB.now, HUB.limit || HUB.now); if (h) h.inv = 1e9;
+  if (PTY.vs && !PTY.vs.over) VS_finish('time');   // (its own clock had not run out: a host too slow to play it all. Every copy has the table)
 });

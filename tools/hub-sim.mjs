@@ -29,17 +29,20 @@
 //   node tools/hub-sim.mjs [--edition full|agent] [--hz 60] [--mode ghost] [--players 3] [--seed 7] [-v]
 // With --page, a built page of ours in the same round instead: Emberdeep, each copy the whole game played by its autopilot
 // (tools/hub-page.mjs, which holds these checks; the page must be built: node tools/build.mjs):
-//   --page examples/emberdeep.html [--quick] [--seed 7]   its shared world (co-op to depth 2): every copy builds each place
+//   --page examples/emberdeep.html [--quick] [--play co-op|versus] [--seed 7]   its shared world (co-op to depth 2; versus to its end: both, unless one is asked for): every copy builds each place
 //                     alike and goes there; a client's monsters within 6 px of the host's (p95) at the same time of the
-//                     hub's clock, none moved further in a frame than it had; its own hero within 24 px (p99) of the
+//                     hub's clock, none moved further in a frame than it had; its own hero within 40 px (p99) of the
 //                     host's but for the second after a blow; no error, no fault, nothing refused, the finish everyone's.
-//                     At 2 (--quick: that alone, half a minute), 3, a server at 2, 30 and 144 Hz, the host leaving at 3, twice
-//                     the same
+//                     At 2 (--quick: that alone, a minute for both), 3, a server at 2, 30 and 144 Hz, the host leaving at 3, twice
+//                     the same. Versus at 4 too, the hub's time running out, another leaving at 3 and at 2;
+//                     and at its end the hub's record, the host's table and every client's one and the same
 //   --page ... --census [--secs 10]   every effect, kind of thing and mechanic the world makes at depths 1 to 15 and from each monster
 //                     is filed for the other copies (98-net.js: NET_MAKERS, NET_THING, NET_MECH), or said to show on the host's alone
 //   --page ... --purity    what a client's own step changes of the host's world that the host's word never writes
-//   --page ... --replay [--players 2] [--goal 2]   a round as its host kept it (?hubtest=netlog) plays again to the same world
-//   --page ... --measure [--players 4] [--goal 5]   whole rounds at 2, 3 and 4: how long, what is sent, how near
+//   --page ... --replay [--play versus] [--players 2] [--goal 2]   a round as its host kept it (?hubtest=netlog) plays again to the same world
+//   --page ... --measure [--play versus] [--players 4] [--goal 5] [--rounds 1]   whole rounds at 2, 3 and 4: how long, what is sent, how near (rounds: of versus)
+//   --page ... --fair 10 [--players 2] [--react .25] [--net 150,50,.05]   that many rounds of versus between heroes alike: who wins, the host's own player or the others. react: how long
+//                     the autopilot must have seen a rival wind up before it rolls from it (a person's eye; 0, at once, only the host's own sees in time); net: the way's delay, its jitter (ms) and the share lost
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
