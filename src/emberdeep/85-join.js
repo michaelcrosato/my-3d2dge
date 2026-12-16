@@ -48,7 +48,6 @@ function JOIN_shut() {
 function JOIN_spare() { game.input.pad = JOIN.at && JOIN.own === null ? null : 'any'; }
 /** a player is in (q: his input, the engine's) */
 function JOIN_in(q) {
-  q.screen = game.screen;   // (the engine gives him a screen with no canvas, where input.rumble takes it that there are no pads)
   if (q.pad !== null && q.pad === JOIN.own) { JOIN.own = null; JOIN_spare(); }   // (player 1 went over to the keyboard, and this was his pad)
   q.bindings = JOIN_kept(q);
   if (q.device === 'keyboard') { PTY.half = q; applyControls(false); }
@@ -272,8 +271,8 @@ const JOIN_codes = (q, a) => (q.map[a] || []).filter(c => !/^(Act:|PadAxis)/.tes
 /** may this code be one of his ({ keys }: the right half's; { pad }: any button a binding takes) */
 const JOIN_can = { keys: c => JOIN_KEY.test(c), pad: c => bindingCode(c) && c.startsWith('Pad') && !RESERVED_KEYS.has(c) };
 /** his bindings ({ action: { keys, pad } }, the engine's input.bindings), kept under his number, and read again as he joins
- *  (a store's word is checked: only codes he could have chosen). Kept here, not by his input's own rebind: the engine's
- *  playerBindings setting drops them (its check reads a list of players as a list of actions) */
+ *  (a store's word is checked: only codes he could have chosen). Kept here, beside player 1's, not by his input's own
+ *  rebind (the engine's playerBindings setting): Emberdeep's Controls page has rules of its own, the halves' among them */
 const JOIN_store = q => 'ed:controls:p' + q.player;
 function JOIN_keep(q, b) { q.bindings = b; E.store.set(JOIN_store(q), b); if (PTY.half === q) applyControls(false); }
 function JOIN_kept(q) {

@@ -5,6 +5,17 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.158.1 (2026-12-16)
+
+- **Engine**: a player who joins (section 10j, `addPlayer`) has his controller's rumble and keeps the keys and buttons he
+  rebinds. His stand-in screen has no canvas, which `input.rumble` took for a game with no pads; and `settings.playerBindings`
+  was checked as one player's bindings, so every key in it was dropped (it has a type of its own now, `'players'`: players 2 to
+  4, each checked as `bindings` is). A pause stops every player's rumble, not player 1's alone. The kits that seat two had
+  both faults (D202).
+- **Emberdeep**: a friend's controller rumbles by the engine's own hand now, the workround gone.
+- **Tools**: `tools/players-test.mjs` holds both: the rumble his alone and stopped by a pause; what he rebinds held, saved, and his
+  again when he joins after a reload; nonsense in the saved setting left out.
+
 ## 0.158.0 (2026-12-16)
 
 - **Emberdeep**: play together on one screen (`docs/HANDOFF-52IN1.md`, Part H-2; `src/emberdeep/85-join.js`; DESIGN.md, Several

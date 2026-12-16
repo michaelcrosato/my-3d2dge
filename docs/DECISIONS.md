@@ -4310,5 +4310,7 @@ An entry:
 - **Why:** nothing here waits for it, and both workrounds stay right once the engine is fixed. The kits that seat two (kart,
   fighting, special) have both faults still: a second player's pad does not shake, and what he rebinds on the engine's
   Controls screen does nothing.
+- **Then:** the engine has both since v0.158.1 (a setting type `'players'`; `rumble` asks a joined player's screen for its pads,
+  and a pause stops everyone's), so Emberdeep's stand-in screen is gone; his bindings stay where its Controls page keeps them.
 - **Answered:** no: made without a response, to review
 - **Landed in:** v0.158.0
