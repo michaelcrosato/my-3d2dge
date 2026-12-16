@@ -131,6 +131,24 @@ knob('world', 'Together', 2, 'coopXp', 'Shared experience', 1, 0, 3, .05, 'x', '
 knob('world', 'Together', 2, 'coopRaise', 'Raising a friend', 1.5, .2, 10, .1, 's', 'Seconds you hold the use key beside a fallen friend to raise him. Letting go, or a hit on you, starts it over.', '86-party.js (PTY_raiseStart)');
 knob('world', 'Together', 2, 'coopRaiseLife', 'Life when raised', .5, .05, 1, .05, 'x', 'Share of his maximum life a fallen friend gets up with.', '86-party.js (PTY_raise)');
 knob('world', 'Together', 2, 'coopBehind', 'Friend’s level behind', 2, 0, 30, 1, '', 'A friend whose hero is more levels under yours than this as he joins is raised to that many under you, with gear to match (2 = level 18 beside your 20). 0 brings him level with you.', '85-join.js (JOIN_catchUp)');
+knob('world', 'Versus', 2, 'vsLevel', 'Hero level', 20, 1, 60, 1, '', 'Play together, Versus: the level of every player’s hero. Each is built for the match, the same every time; nobody’s own hero is used.', '87-versus.js (VS_hero)');
+knob('world', 'Versus', 2, 'vsIlvl', 'Item level', 10, 1, 60, 1, '', 'The item level of those heroes’ gear.', '87-versus.js (VS_hero)');
+knob('world', 'Versus', 2, 'vsDepth', 'Waves from depth', 10, 1, 20, 1, '', 'How deep the monsters that come at everyone in versus are from.', '87-versus.js (VS_hero)');
+knob('world', 'Versus', 2, 'vsGap', 'Between waves', 8, 0, 60, .5, 's', 'Seconds between one wave’s last monster and the next wave in versus: time for the heroes alone.', '90-scenes.js (provingScene)');
+knob('world', 'Versus', 2, 'vsWaves', 'Waves', .25, .05, 2, .05, 'x', 'How many monsters a wave brings in versus, as a share of the Proving Grounds’ own (a pack of eight at least).', '90-scenes.js (provingScene)');
+knob('world', 'Versus', 2, 'vsPvp', 'Hero against hero', .7, .05, 3, .01, 'x', 'The share of its damage that a hero’s blow does to another player’s hero.', '10-combat.js (dealDamage)');
+knob('world', 'Versus', 2, 'vsWanderer', 'The Wanderer’s blows', 1, .2, 3, .01, 'x', 'How hard the Wanderer strikes the other heroes, beside the share above: what makes the three characters a fair match.', '87-versus.js (VS_might)');
+knob('world', 'Versus', 2, 'vsCodex', 'Codex’s blows', .9, .2, 3, .01, 'x', 'The same for Codex.', '87-versus.js (VS_might)');
+knob('world', 'Versus', 2, 'vsDan', 'Dan’s blows', 1.3, .2, 3, .01, 'x', 'The same for Dan.', '87-versus.js (VS_might)');
+knob('world', 'Versus', 2, 'vsCap', 'Biggest blow', .25, .05, 1, .01, 'x', 'The most of a hero’s life that one blow of another hero can take (0.25 = a quarter: four blows at least).', '10-combat.js (dealDamage)');
+knob('world', 'Versus', 2, 'vsKb', 'Shove between heroes', 140, 0, 400, 5, '', 'The hardest one hero’s blow can shove another (he is never knocked flat by it).', '87-versus.js (VS_blow)');
+knob('world', 'Versus', 2, 'vsHold', 'Longest hold', .5, 0, 3, .05, 's', 'The longest a hero can be stunned or frozen at a stretch in versus.', '87-versus.js (VS_holds)');
+knob('world', 'Versus', 2, 'vsFree', 'Free after a hold', 2, 0, 10, .1, 's', 'How long after a hold nothing can stun or freeze him again.', '87-versus.js (VS_holds)');
+knob('world', 'Versus', 2, 'vsStocks', 'Lives', 3, 1, 9, 1, '', 'How often a hero may fall in a versus match: at the last he is out.', '87-versus.js');
+knob('world', 'Versus', 2, 'vsTime', 'Match length', 180, 30, 900, 10, 's', 'The longest a versus match lasts: then the most knock-outs win, then the fewest falls, then the most life left.', '87-versus.js (VS_step)');
+knob('world', 'Versus', 2, 'vsRespawn', 'Back after', 3, 0, 15, .5, 's', 'Seconds a fallen hero waits before he drops in again.', '87-versus.js (VS_step)');
+knob('world', 'Versus', 2, 'vsCredit', 'Knock-out window', 5, 0, 30, .5, 's', 'A fall is a knock-out for the last rival who struck him, if that was no longer ago than this, whatever felled him.', '87-versus.js');
+knob('world', 'Versus', 2, 'vsSafe', 'Clear of rivals', 120, 0, 400, 10, '', 'How far from every rival a hero comes back (world units; 16 = one tile).', '87-versus.js (VS_spot)');
 
 /* ---------- the values: shipped defaults, plus what this browser saved ---------- */
 const TUNE = Object.assign({}, TUNE_DEFAULT);

@@ -17,10 +17,10 @@
 const PTY_REACH = 18, PTY_MARGIN = 40, PTY_STRAY = 2.5;
 
 /* ---------- falls: raising a friend ---------- */
-BUS.on('heroFall', ({ h }) => { notify(CAPS(TX('party.fallen', { name: seatName(h) })), seatColor(h), 3); }, 'global');
-/** the nearest fallen hero of the party within d of h, else null */
+BUS.on('heroFall', ({ h }) => { if (!PTY.vs) notify(CAPS(TX('party.fallen', { name: seatName(h) })), seatColor(h), 3); }, 'global');
+/** the nearest fallen hero of the party within d of h, else null (in versus none: a rival is nobody's to raise) */
 function PTY_fallen(h, d = PTY_REACH) {
-  let best = null; for (const f of ED.heroes) { if (f === h || !f.dead) continue; const q = Math.hypot(f.x - h.x, f.y - h.y); if (q < d) { d = q; best = f; } }
+  let best = null; if (PTY.vs) return best; for (const f of ED.heroes) { if (f === h || !f.dead) continue; const q = Math.hypot(f.x - h.x, f.y - h.y); if (q < d) { d = q; best = f; } }
   return best;
 }
 /** h kneels by fallen f and holds interact: f is up when the time is out. Letting go, a hit (below), a roll, a skill, f
@@ -210,8 +210,8 @@ function PTY_plate(g, x, y, hh, h) {
   px.blend(g, .82, 'normal', () => px.rect(g, x, y, w, hh, '#0c0818')); px.rect(g, x, y, 2, hh, c); px.rect(g, x + 2, y, w - 2, 1, '#3a3050');
   E.font.text(g, name, x + 5, y + (tv ? 2 : 3), c, { outline: false });
   const [sk, pa] = HUD_points(h); if (sk + pa > 0) E.font.text(g, '+', x + 5 + E.font.width(name) + 2, y + (tv ? 2 : 3), Math.floor(game.real * 2) % 2 ? GOLD : '#e0a040', { outline: false });   // (points wait)
-  E.font.text(g, lv, x + 5, y + 11, '#c8b0ff', f);
-  if (down) { UI_glyph(g, 'skull', ix, y + 4, '#ff8a7a'); E.font.text(g, CAPS(TX('party.down')), ix + 12, y + (tv ? 4 : 5), '#ff8a7a', f); }
+  if (PTY.vs) VS_pips(g, x + 5, y + 11 + (tv ? 1 : 0), h); else E.font.text(g, lv, x + 5, y + 11, '#c8b0ff', f);   // (versus: everyone's level is the same, his lives are not)
+  if (down) { UI_glyph(g, 'skull', ix, y + 4, '#ff8a7a'); E.font.text(g, PTY.vs ? VS_says(h) : CAPS(TX('party.down')), ix + 12, y + (tv ? 4 : 5), '#ff8a7a', f); }
   else for (let i = 0; i < 6; i++) {
     const id = h.slots[i], S = id && REG.skills[id], sx = ix + i * 12, sy = y + 3; px.rect(g, sx, sy, 11, 11, '#1c1830'); if (!S) continue;
     drawSkillIcon(g, id, sx, sy, .67); const cd = h.cds[id], full = S.cd ? skillCd(h, S) : 0;

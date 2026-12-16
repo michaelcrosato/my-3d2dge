@@ -62,6 +62,7 @@ Changes take effect at once and are saved in this browser (`ed:tune` for the set
 | How hits feel (freeze, shake, knockback) | Physics & world → Feel, Combat → Knockback | `10-combat.js` |
 | Light, darkness and the camera | Physics & world → Light & camera | `90-scenes.js` |
 | How hard the game is for two to four heroes, how a fallen friend is raised | Physics & world → Together | `30-monsters-core.js`, `86-party.js` |
+| A versus match: its heroes, how hard they hit each other, its lives and clock | Physics & world → Versus | `87-versus.js` |
 | A level's layout, theme or mechanic | *Code:* ask Claude | `50-levels-core.js`, `51-themes.js`, `52-layouts.js`, `45`–`47-mechanics-*.js` |
 
 Some things are behavior rather than numbers, such as a new attack, a different way to move, or a new item power. For those, describe what you want and name the part. The table shows the file where each part lives.
@@ -203,6 +204,25 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **Shared experience** (Together) | Advanced | 1× (0× to 3×) | The share of a kill’s experience that each hero of a party gets, whoever made it (1 = all of it, for everyone). |
 | **Raising a friend** (Together) | Advanced | 1.5 s (0.2 s to 10 s) | Seconds you hold the use key beside a fallen friend to raise him. Letting go, or a hit on you, starts it over. |
 | **Life when raised** (Together) | Advanced | 0.5× (0.05× to 1×) | Share of his maximum life a fallen friend gets up with. |
+| **Friend’s level behind** (Together) | Advanced | 2 (0 to 30) | A friend whose hero is more levels under yours than this as he joins is raised to that many under you, with gear to match (2 = level 18 beside your 20). 0 brings him level with you. |
+| **Hero level** (Versus) | Advanced | 20 (1 to 60) | Play together, Versus: the level of every player’s hero. Each is built for the match, the same every time; nobody’s own hero is used. |
+| **Item level** (Versus) | Advanced | 10 (1 to 60) | The item level of those heroes’ gear. |
+| **Waves from depth** (Versus) | Advanced | 10 (1 to 20) | How deep the monsters that come at everyone in versus are from. |
+| **Between waves** (Versus) | Advanced | 8 s (0 s to 60 s) | Seconds between one wave’s last monster and the next wave in versus: time for the heroes alone. |
+| **Waves** (Versus) | Advanced | 0.25× (0.05× to 2×) | How many monsters a wave brings in versus, as a share of the Proving Grounds’ own (a pack of eight at least). |
+| **Hero against hero** (Versus) | Advanced | 0.7× (0.05× to 3×) | The share of its damage that a hero’s blow does to another player’s hero. |
+| **The Wanderer’s blows** (Versus) | Advanced | 1× (0.2× to 3×) | How hard the Wanderer strikes the other heroes, beside the share above: what makes the three characters a fair match. |
+| **Codex’s blows** (Versus) | Advanced | 0.92× (0.2× to 3×) | The same for Codex. |
+| **Dan’s blows** (Versus) | Advanced | 1.3× (0.2× to 3×) | The same for Dan. |
+| **Biggest blow** (Versus) | Advanced | 0.25× (0.05× to 1×) | The most of a hero’s life that one blow of another hero can take (0.25 = a quarter: four blows at least). |
+| **Shove between heroes** (Versus) | Advanced | 140 (0 to 400) | The hardest one hero’s blow can shove another (he is never knocked flat by it). |
+| **Longest hold** (Versus) | Advanced | 0.5 s (0 s to 3 s) | The longest a hero can be stunned or frozen at a stretch in versus. |
+| **Free after a hold** (Versus) | Advanced | 2 s (0 s to 10 s) | How long after a hold nothing can stun or freeze him again. |
+| **Lives** (Versus) | Advanced | 3 (1 to 9) | How often a hero may fall in a versus match: at the last he is out. |
+| **Match length** (Versus) | Advanced | 180 s (30 s to 900 s) | The longest a versus match lasts: then the most knock-outs win, then the fewest falls, then the most life left. |
+| **Back after** (Versus) | Advanced | 3 s (0 s to 15 s) | Seconds a fallen hero waits before he drops in again. |
+| **Knock-out window** (Versus) | Advanced | 5 s (0 s to 30 s) | A fall is a knock-out for the last rival who struck him, if that was no longer ago than this, whatever felled him. |
+| **Clear of rivals** (Versus) | Advanced | 120 (0 to 400) | How far from every rival a hero comes back (world units; 16 = one tile). |
 
 ### Skills
 
@@ -270,6 +290,37 @@ raises him. Above 0.9 the pairs begin to fall. With one hero every factor is exa
 `coopBehind` (2) is not measured: how many levels under player 1 a friend's hero may be as he joins. Further behind, he is
 raised to that many under, with gear for player 1's deepest depth less as many (`85-join.js`, `JOIN_catchUp`): near enough to
 fight at that depth, far enough that the hero who has been there stays ahead.
+
+## Versus
+
+What the heroes do to each other in the Proving Grounds (Physics & world, Versus; `87-versus.js`; DESIGN.md, Several heroes).
+The bar: a round of two ends before its three minutes more often than not, its falls are the rivals' doing and not the monsters', and
+of any two characters neither wins two rounds of three.
+
+Measured with the autopilot playing both (a rival is a target nearer than a monster as far, his wind-ups and shots rolled from
+as a monster's), 50 rounds for each pair, the seats changed round every other one:
+`node tools/ed-party-sim.mjs --fair 50` (about fifty minutes; `--pair`, `--tune vsPvp=.8,vsDan=1.2` to try others):
+
+| Pair | Won | To the last life, on time | Median | Knock-outs, falls a round | Lives a round to monsters |
+|---|---|---|---|---|---|
+| the Wanderer, Codex | 27 : 23 | 46, 4 | 138 s | 4.2, 4.2 | 0.36 |
+| the Wanderer, Dan | 23 : 27 | 47, 3 | 112 s | 4.5, 4.5 | 0.21 |
+| Codex, Dan | 23 : 27 | 33, 17 | 157 s | 4.0, 4.0 | 0.42 |
+
+So no pair is worse than 54 to 46 (fifty rounds tell within seven in a hundred). On the way there:
+
+- `vsPvp` at the design's .3: no knock-out in three minutes, a hero heals faster than he is hurt. At .5 a round of the Wanderer and Codex
+  took 155 s and more, some ran out of time; at .8, 95 to 170 s. `vsCap` (a quarter) keeps the finishers and the slow spells from
+  settling a fight alone.
+- The characters' own knobs (what each one's blows do to rivals; the rest of the game never reads them), at `vsPvp` .7: with all three at 1 the
+  Wanderer lost 5 : 11 to Codex and beat Dan 13 : 3, Codex beat Dan 13 : 3. Codex strikes from afar, and Dan has to get there. `vsDan`
+  1.3 evened him with the Wanderer at once; `vsCodex` at .85 lost 5 : 15 to the Wanderer, at .88 16 : 34, at .92 it won 13 : 5 against Dan, at .9 it is
+  even with both.
+- `vsWaves` and `vsGap`: with the Proving Grounds' own waves, 2.5 s apart, two bots were among 78 monsters by the ninth wave and fought
+  those; a quarter of them with 8 s between leaves the heroes to each other, and a wave still comes every fifteen seconds or so.
+- A person rolls more than the autopilot, so his rounds run longer: by two controllers in `tools/ed-party-test.mjs` (ten decisions a second) a
+  round is often decided on time.
+- A new character's blows count 1 until he has a knob of his own (`vs` and his name): `docs/CHARACTERS.md`, Done.
 
 ## Clips
 

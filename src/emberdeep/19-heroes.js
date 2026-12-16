@@ -20,13 +20,14 @@
  * the keyboard's halves, which 61-controls.js asks for at its load. No words.
  * Function declarations (a later file may call them at its load); the load-time code uses only 00-18.
  * ============================================================================= */
-/** the party's state. mode: null alone, 'coop' with a seat taken. view: 'same', one screen for all ('split': Part I).
+/** the party's state. mode: null alone, 'coop' with a seat taken, 'versus' (87-versus.js). view: 'same', one screen for all ('split': Part I).
  *  frame, zoom: what the camera keeps in view and how far out and in it may go (86-party.js; the engine reads both as they
- *  stand). apart: seconds a hero has been off the screen. plates: where the last frame drew them ({ h, x, y, hh, over }). actor: the hero a versus blow is credited to (Part H-3; always
- *  null until then). half: the player on the keyboard's right half (his input), null while player 1 has the whole of it.
+ *  stand). apart: seconds a hero has been off the screen. plates: where the last frame drew them ({ h, x, y, hh, over }).
+ *  vs: the round of a versus game (87-versus.js), null in any other; saved: player 1's own hero, set aside for it. actor: in versus, the hero whose doing this is (asHero);
+ *  null otherwise. half: the player on the keyboard's right half (his input), null while player 1 has the whole of it.
  *  step: the world steps run (ambientHero's turn). stats.branches: every helper call that took its party
  *  branch (two heroes or more): 0 for as long as one player plays alone */
-const PTY = { mode: null, view: 'same', frame: [], zoom: [.75, 1.25], apart: 0, plates: [], actor: null, vs: null, half: null, step: 0, stats: { branches: 0 } };
+const PTY = { mode: null, view: 'same', frame: [], zoom: [.75, 1.25], apart: 0, plates: [], actor: null, vs: null, saved: null, half: null, step: 0, stats: { branches: 0 } };
 /** an input that presses nothing: what drives a seat with no player and no autopilot */
 const PTY_NONE = Object.freeze({ aimSource: null, aimAt: null, worldMove: Object.freeze([0, 0]), padAim: null, lastDevice: null, assist: false,
   move: () => [0, 0], buffered: () => false, consume() {}, consumeAll() {}, pressed: () => false, released: () => false, down: () => false, repeat: () => false, press() {}, clear() {}, rumble() {} });
@@ -35,8 +36,9 @@ function heroSeat(h) {
   const H = ED.heroes; if (H.length < 2 || h === H[0]) return 0;
   PTY.stats.branches++; return Math.max(0, H.indexOf(h));
 }
-/** what drives h: the autopilot's input (h.bot), else his player's own (heroKeys), else nothing */
-function heroInput(h) { return h.bot ? h.bot.input : heroKeys(h) || PTY_NONE; }
+/** what drives h: the autopilot's input (h.bot), else his player's own (heroKeys), else nothing; nobody before GO (a versus
+ *  round's 3-2-1) */
+function heroInput(h) { return PTY.vs && PTY.vs.ready > 0 ? PTY_NONE : h.bot ? h.bot.input : heroKeys(h) || PTY_NONE; }
 /** h's player's own input, never the autopilot's: player 1's is the game's; a seat's his own (h.input), null for a
  *  bot's seat (no prompt, rumble or panel of its own) */
 function heroKeys(h) { return heroSeat(h) ? h.input || null : game.input; }
@@ -50,6 +52,24 @@ function heroOf(u) {
   if (!u) return null; if (isHero(u)) return u;
   const o = u.owner || u.src; return o && o !== u && isHero(o) ? o : null;
 }
+/* ---------- who strikes whom in versus (87-versus.js; DESIGN.md, Several heroes) ----------
+ * The hero side's blows find their targets with eachEnemy('hero', ...) (10-combat.js), which names no striker. In versus the
+ * world step says whose doing each part of it is (asHero: a hero's own step, an effect's, an echo's or a broodling's, a
+ * power's listener, a timer he set), and eachEnemy adds his rivals to the monsters. In any other game asHero only calls fn,
+ * there is no actor and nobody has a rival */
+/** fn(), done by hero h (null: by nobody, a hazard's own pass, which strikes no hero) */
+function asHero(h, fn) {
+  if (!PTY.vs) return fn();
+  const was = PTY.actor; PTY.actor = h; try { return fn(); } finally { PTY.actor = was; }
+}
+/** the heroes h may strike: in versus each other one who stands, else nobody (one who has left strikes none either) */
+const PTY_NOBODY = Object.freeze([]);
+function rivalsOf(h) { return PTY.vs && isHero(h) ? ED.heroes.filter(q => q !== h && q.alive && !q.dead) : PTY_NOBODY; }
+/** the hero whose effect or summons f is, whose blows strike his rivals as it runs: who made it (src, owner), else whose
+ *  doing it was when it began (doer: addFx), else the one it goes round (h: a halo, an aura) */
+function heroBehind(f) { return heroOf(f) || f.doer || (isHero(f.h) ? f.h : null); }
+/* a timer set in a hero's doing runs as his doing (a rift that implodes, a burst that follows) */
+for (const k of ['after', 'every']) { const set = game[k].bind(game); game[k] = (s, fn, ...o) => { const h = PTY.vs && PTY.actor; return set(s, h ? () => asHero(h, fn) : fn, ...o); }; }
 /** the heroes alive and on their feet (a fallen one lies where he fell) */
 function standing() { const out = []; for (const h of ED.heroes) if (h.alive && !h.dead) out.push(h); return out; }
 /** the nearest standing hero to (x, y) (any: the fallen too), ties to the lower seat; none standing, the nearest of any.
@@ -90,24 +110,27 @@ function eventHeroes(ev, e) {
   return isHero(h) ? [h] : H;
 }
 /** whom a drop is rolled for: each standing hero (a fallen one gets none). With one hero, him (null included: the
- *  rolls ask him for his magic find as they did) */
+ *  rolls ask him for his magic find as they did). In versus nobody (its monsters leave potions alone: VS_loot) */
 function lootHeroes() {
+  if (PTY.vs) return PTY_NOBODY;
   const H = ED.heroes; if (H.length < 2) return [H[0] || null];
   PTY.stats.branches++; return standing();
 }
 /** what a party makes of a number (a monster's life, the limit on attackers): 1, and per more for each hero past the
- *  first. Alone, 1 */
-function partyK(per) { const n = ED.heroes.length; if (n < 2) return 1; PTY.stats.branches++; return 1 + per * (n - 1); }
+ *  first. Alone, 1; in versus too (the waves are a hazard, not the fight) */
+function partyK(per) { const n = ED.heroes.length; if (n < 2 || PTY.vs) return 1; PTY.stats.branches++; return 1 + per * (n - 1); }
 /** may h take drop d: one rolled for a hero of the party is his alone; nobody's (a drop laid down, a cocoon's), or one whose
  *  hero has left, is anyone's. Alone, always */
 function dropFor(d, h) { return !d.owner || d.owner === h || !ED.heroes.includes(d.owner); }
 /** a slow motion that is one hero's (a perfect dodge, a finisher, an execution) slows nobody while several play; a boss's
  *  fall and the last hero's still slow the world. Alone, never quiet */
 function PTY_quiet(id) { if (ED.heroes.length < 2 || (id !== 'perfect' && id !== 'finisher' && id !== 'execute')) return false; PTY.stats.branches++; return true; }
-/** is h the last to fall: no other hero stands. Alone, true */
-function PTY_lastDown(h) { for (const q of ED.heroes) if (q !== h && q.alive && !q.dead) return false; return true; }
-/** nobody stands: the hero who fell last (the death panel waits for him), else null. Alone, him once he has fallen */
+/** is h the last to fall: no other hero stands. Alone, true; in versus never (no fall ends the run) */
+function PTY_lastDown(h) { if (PTY.vs) return false; for (const q of ED.heroes) if (q !== h && q.alive && !q.dead) return false; return true; }
+/** nobody stands: the hero who fell last (the death panel waits for him), else null. Alone, him once he has fallen; in
+ *  versus null (each rises by himself, or the round ends: 87-versus.js) */
 function PTY_down() {
+  if (PTY.vs) return null;
   const H = ED.heroes; if (H.length < 2) return H[0] && H[0].dead ? H[0] : null;
   PTY.stats.branches++; let last = null;
   for (const h of H) { if (h.alive && !h.dead) return null; if (!last || (h.deadAt || 0) > (last.deadAt || 0)) last = h; }
@@ -215,7 +238,7 @@ function PTY_botSeat(o = {}) {
  *  bot's or a player's, only where a party may sit (PTY_can). o.drop: he drops in from above (a companion, a friend who
  *  joins mid-play); else he just stands there */
 function PTY_seat(h, o = {}) {
-  if (!ED.hero || !h || ED.heroes.includes(h) || !PTY_can()) return null;
+  if (!ED.hero || !h || ED.heroes.includes(h) || !PTY_can() || PTY.vs) return null;   // (a versus round is closed)
   const at = standing()[0] || ED.hero;
   ED.heroes.push(h); PTY.mode = 'coop'; h.prompt = null;
   PTY_stand(h, at, ED.heroes.length - 1); if (o.drop) dropIn(h, 120);

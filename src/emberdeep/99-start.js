@@ -5,7 +5,7 @@
 if (!window.AIHubSettings && typeof document !== 'undefined' && typeof document.querySelector === 'function') { const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#05040a'); }
 installPowers();
 // in a 52in1 round (98-hub.js) the page waits in the hub scene for the welcome, then plays the round's level scene
-const scenes = { title: titleScene, town: townScene, level: HUB.active ? hubLevel(levelScene) : levelScene, proving: provingScene, gallery: galleryScene, hub: hubScene, scene: sceneScene };   // (scene: a clip or a moment, run over one of the others: 91-attract.js)
+const scenes = { title: titleScene, town: townScene, level: HUB.active ? hubLevel(levelScene) : levelScene, proving: VS_scene(provingScene), gallery: galleryScene, hub: hubScene, scene: sceneScene };   // (scene: a clip or a moment, run over one of the others: 91-attract.js)
 game.views = VIEW_IDS.slice();
 // the Waystone Hall's addresses (the play file's home until v0.121.0, D139), so a bookmark keeps working: its hall the
 // town, its Gate Emberdeep's exhibit, its Board and a note on it the Notice Board's inbox and that note, its wings the house
@@ -55,6 +55,8 @@ window.__ed = { TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR, CH
     chest: (x, y) => BOS_chestDrop(x, y, {}), leave: retry => RUN_leave(retry),
     // players joining (85-join.js; tools/ed-party-test.mjs): the door and the lobby, the keyboard's halves
     JOIN, choices: JOIN_CHOICES, halves: PTY_halves, right: PTY_RIGHT, hero: (id, q) => JOIN_hero(id, q), seat: (id, q) => JOIN_seat(id, q), catchUp: (h, seat) => JOIN_catchUp(h, seat), saveHero, lines: () => JOIN_lines(400).map(l => l[0]), says: h => { const s = promptOf(h), K = heroKeys(h); return s && K ? promptText(s, K) : ''; },
+    // versus (87-versus.js; tools/ed-party-sim.mjs): a round for these seats ([{ id, input, bot }]), the trial heroes, the rules' own questions
+    versus: { start: VS_start, hero: VS_hero, spot: VS_spot, rank: VS_rank, finish: VS_finish, rivals: rivalsOf, as: asHero, eachEnemy, addFx, MOV_burst, makeKeg },
     // the autopilot's mind without its hands: what it would do for h now (an input of its shape), which a test does with a real pad or real keys
     mind: h => { botOn(h, true); const B = h.bot; h.bot = null; B.think = Infinity; return B; }, think(h, B, dt) { h.bot = B; try { botThink(h, dt); } finally { h.bot = null; } return B.input; } } };
 /* the attract mode's clips (attr-10s-v3: a filming tool calls them one at a time): every scene with a clip, in the

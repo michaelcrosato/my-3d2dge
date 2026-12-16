@@ -79,7 +79,7 @@ function swingAction(h, atk, o) {
         // slides the gap shut: a push v carries v^2 / 2000), so a combo keeps connecting on a staggered, backing foe
         this.stepSpec = st.spec;
         const range = typeof o.range === 'function' ? o.range(st.spec) : o.range, fx = Math.cos(h.facing), fy = Math.sin(h.facing), tg = nearestEnemy('hero', h.x + fx * range * .7, h.y + fy * range * .7, range * .7 + 24);
-        if (tg && tg.team === 'foe' && !tg.boss && !(tg.arch && (tg.arch.tags || []).includes('object'))) {
+        if (tg && (tg.team === 'foe' || PTY.vs) && !tg.boss && !(tg.arch && (tg.arch.tags || []).includes('object'))) {
           const dx = tg.x - h.x, dy = tg.y - h.y, gap = Math.hypot(dx, dy) - tg.r - range * .55;
           if (gap > 0 && (dx * fx + dy * fy) > 0) { const v = Math.min(220, Math.sqrt(2000 * Math.min(gap, 24))); h.vx += fx * v; h.vy += fy * v; }
         }

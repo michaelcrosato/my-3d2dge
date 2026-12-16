@@ -240,7 +240,7 @@ def('skills', 'whirlwind', {
             hitCircle('hero', h.x, h.y, R, u => { const a = angTo(h, u) - (vortex ? 1.35 : .85); n++; P.sparks(u.x, u.y, (u.z || 0) + 10, 3, a, glacial ? { color: '#bfefff', hot: '#ffffff' } : undefined); if (glacial) elBurst(u.x, u.y, 10, 'frost', 3); return SKM_hit(ctx, u, .42, { kb: vortex ? 30 : 45, ang: a, el, statusChance: glacial ? .55 : undefined, lift: false }); }, new Set());   // light shoves: the pack stays in the blade (at kb 75 one cut threw a husk out of reach)
             if (n) { game.freeze(.018); shake(1.2); sfx('hit', { vol: .35, pitch: 1.1 + Math.random() * .2 }); }
           }
-          if (vortex) eachEnemy('hero', h.x, h.y, R * 2.4, u => { if (u.boss || SKM_air(u)) return; const d = Math.hypot(h.x - u.x, h.y - u.y); if (d < R * .55) return; const a = angTo(u, h), k = 95 * dt * Math.min(1, d / 24) / (u.mass || 1); u.x += Math.cos(a) * k + Math.cos(a + 1.57) * k * .5; u.y += Math.sin(a) * k + Math.sin(a + 1.57) * k * .5; });
+          if (vortex) eachEnemy('hero', h.x, h.y, R * 2.4, u => { if (u.boss || SKM_air(u) || VS_still(u)) return; const d = Math.hypot(h.x - u.x, h.y - u.y); if (d < R * .55) return; const a = angTo(u, h), k = 95 * dt * Math.min(1, d / 24) / (u.mass || 1); u.x += Math.cos(a) * k + Math.cos(a + 1.57) * k * .5; u.y += Math.sin(a) * k + Math.sin(a + 1.57) * k * .5; });
           // the gale: dust (or frost) whipped around the blade's circle
           const k0 = -turns * TAU;
           if (Math.random() < dt * 40) { const a = h.facing + k0 + 1.35 - Math.random() * .8, d = R * (.6 + Math.random() * .4), v = 170 + Math.random() * 80;   // wind streaks thrown off the blade's edge
@@ -585,7 +585,7 @@ const SKM_AXE_HIT = { r: 21, half: .8, dmg: 1.15, kb: 40, snd: 'kick', p: 2, pus
  *  storm nova. An airborne foe under it is spiked into the floor */
 function SKM_skyBolt(h, ctx, u) {
   const x = u.x, y = u.y; let t = 0;
-  if (SKM_air(u) && !u.boss && !u.canFly) { u.vz = -420; u.air = true; }   // the spike: a juggled foe is driven into the floor
+  if (SKM_air(u) && u.team === 'foe' && !u.boss && !u.canFly) { u.vz = -420; u.air = true; }   // the spike: a juggled foe is driven into the floor
   addFx({ kind: 'skmSkyBolt', update(dt) { t += dt; if (t > .16) return false; return true; }, draw(r) {
     const z = (u.z || 0) + 10;
     r.queue(x, y, z, g => { const [x0, y0] = r.w(x, y, z + 150), [x1, y1] = r.w(x, y, z), zm = r.view.zoom || 1; px.glow(g, 1); zig(g, x0, y0, x1, y1, '#ffe45a', 3, 6, x | 0); zig(g, x0, y0, x1, y1, '#ffffff', 1, 6, x | 0); r.glowDisc(g, x1, y1, 9 * zm, '#fff0a0', .6); }, { emissive: true, bias: .5 });
@@ -668,7 +668,7 @@ function SKM_blade(h, ctx, o) {
         if (u >= 1 && b.phase === 'out') { b.phase = o.reap ? 'hang' : 'back'; b.t = 0; if (!b.phantom) P.glints(b.x, b.y, b.z, 3, '#ffffff', 6); }
       } else if (b.phase === 'hang') {   // Reaping Orbit: it hangs spinning, dragging enemies into its edge
         const R = 46 * ctx.area;
-        eachEnemy('hero', b.x, b.y, R, u2 => { if (u2.boss || SKM_air(u2)) return; const d = Math.hypot(b.x - u2.x, b.y - u2.y); if (d < 6) return; const a = Math.atan2(b.y - u2.y, b.x - u2.x), k = 110 * dt * Math.min(1, d / 18) / (u2.mass || 1); u2.x += Math.cos(a) * k; u2.y += Math.sin(a) * k; });
+        eachEnemy('hero', b.x, b.y, R, u2 => { if (u2.boss || SKM_air(u2) || VS_still(u2)) return; const d = Math.hypot(b.x - u2.x, b.y - u2.y); if (d < 6) return; const a = Math.atan2(b.y - u2.y, b.x - u2.x), k = 110 * dt * Math.min(1, d / 18) / (u2.mass || 1); u2.x += Math.cos(a) * k; u2.y += Math.sin(a) * k; });
         if ((b.tick -= dt) <= 0) { b.tick = .14; hitCircle('hero', b.x, b.y, hitR * 1.3, u2 => { P.sparks(u2.x, u2.y, 10, 3, Math.random() * TAU); sfx('slash2', { vol: .35 }); return SKM_hit(ctx, u2, .32, { kb: 20, el, lift: false }); }, new Set()); }
         if (Math.random() < .5) { const a = Math.random() * TAU, d = R * (.4 + Math.random() * .6); P.add({ kind: 'spark', x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d, z: 3 + Math.random() * 8, vx: -Math.cos(a) * 90 + Math.cos(a + 1.57) * 120, vy: -Math.sin(a) * 90 + Math.sin(a + 1.57) * 120, vz: 0, g: 0, drag: 4, max: .18, color: '#e8e0f0', hot: '#ffffff' }); }   // the air spiralling in
         if (b.t > .8) { b.phase = 'back'; b.t = 0; }

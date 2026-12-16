@@ -5,6 +5,24 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.159.0 (2026-12-16)
+
+- **Emberdeep**: versus (`docs/HANDOFF-52IN1.md`, Part H-3; `src/emberdeep/87-versus.js`; DESIGN.md, Several heroes; D203 to
+  D209). PLAY TOGETHER's lobby has a MODE row: turned to versus, two to four players fight each other in the Proving Grounds
+  while the waves keep coming at everyone. Each plays a trial hero, the same every time for his character, so nobody's own
+  hero or save is touched. After 3-2-1 every blow, spell, summons and keg finds a rival as it finds a monster: a share of it
+  lands, a quarter of a life at most, no stun holds longer than half a second. Three lives each and three minutes: a fall is a knock-out
+  for the last rival who struck within five seconds, whatever felled him, and he drops in again clear of them; the last who stands
+  has won, or the most knock-outs when the time is out. The clock and everyone's lives and knock-outs stand at the top; the result has a
+  rematch. One player alone and a party in co-op play exactly as before.
+- **Emberdeep**: the page's head says `same-screen versus 2-4`; on a phone held on its side the lobby's rows stand side by side.
+- **Tools**: `tools/ed-party-sim.mjs`: a new group, versus (the rules by hand, every skill with every rune on a rival, bots playing
+  rounds), and `--fair <n>`, the win rates between characters (TUNING.md, Versus). `tools/ed-party-test.mjs`: a round of versus played to its end
+  and again by two stand-in controllers, and by the keyboard's two halves; who joins, leaves and loses a controller in one; pictures
+  of it on a laptop, a TV and a phone.
+- **Docs**: `src/emberdeep/DESIGN.md` (versus: whose doing a blow is, what a new skill or hazard owes it), `src/emberdeep/TUNING.md`
+  (the Versus knobs, the win rates), `docs/CONTROLS.md`, `docs/CHARACTERS.md` (a fair match), the plan's Part H; D203 to D209.
+
 ## 0.158.1 (2026-12-16)
 
 - **Engine**: a player who joins (section 10j, `addPlayer`) has his controller's rumble and keeps the keys and buttons he

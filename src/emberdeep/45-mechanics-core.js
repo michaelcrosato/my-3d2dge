@@ -21,11 +21,12 @@
 function addThing(L0, t) { t.dead = false; (L0 || ED.L).things.push(t); return t; }
 function updateThings(L0, dt) { const T = L0.things; for (let i = T.length - 1; i >= 0; i--) { const t = T[i]; if (t.update) t.update(dt, L0); if (t.dead && !t.keep) T.splice(i, 1); } }
 function drawThings(L0, r) { for (const t of L0.things) if (t.draw && !t.hidden) t.draw(r); }
-/** an explosion that hurts everyone: monsters fully, the hero for a share, and sets off other things */
+/** an explosion that hurts everyone: monsters fully, the hero for a share, and sets off other things. Nobody's doing as it
+ *  goes off (asHero: in versus it hurts each hero once, by his own line), by: who lit it, for the credit of a fall */
 function blast(x, y, rad, amount, o = {}) {
   const src = o.src || null, el = o.el || 'fire';
-  hitCircle('hero', x, y, rad, u => ({ src, amount, el, kb: o.kb || 200, up: o.up === undefined ? 110 : o.up, ang: Math.atan2(u.y - y, u.x - x), statusChance: .6, tags: ['aoe', 'blast'] }));
-  for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - x, h.y - y) < rad + h.r && o.hurtHero !== false) dealDamage(h, { src: null, amount: amount * (o.heroShare || .12) + 4 * (ED.depth || 1), el, kb: 180, ang: angTo({ x, y }, h) });
+  asHero(null, () => hitCircle('hero', x, y, rad, u => ({ src, amount, el, kb: o.kb || 200, up: o.up === undefined ? 110 : o.up, ang: Math.atan2(u.y - y, u.x - x), statusChance: .6, tags: ['aoe', 'blast'] })));
+  for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - x, h.y - y) < rad + h.r && o.hurtHero !== false) dealDamage(h, { src: null, by: src, amount: amount * (o.heroShare || .12) + 4 * (ED.depth || 1), el, kb: 180, ang: angTo({ x, y }, h) });
   if (el === 'fire') P.explosion(x, y, 6, rad / 30, { flash: rad > 40 }); else { elBurst(x, y, 6, el, 20); sfx('explode'); }
   P.ring(x, y, 4, rad + 6, EL(el).light, .4); FX.scorch(x, y, rad * .6);
 }

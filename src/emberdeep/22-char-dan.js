@@ -577,7 +577,7 @@ def('skills', 'dan_whirl', {
           tick = DAN_WHIRL.active / 4; n++;
           hitCircle('hero', h.x, h.y, R, u => { DAN_cutFx(h, u, false); return ctx.hit(.6, { kb: 70, extra: { ang: angTo(h, u) + .9 } }); });
           sfx('whoosh', { vol: .45, pitch: 1 + n * .08 });
-          if (ctx.rune === 'vortex') eachEnemy('hero', h.x, h.y, R * 2.2, u => { if (u.boss) return; const a2 = angTo(u, h), d = Math.hypot(h.x - u.x, h.y - u.y); if (d > R * .5) { u.x += Math.cos(a2) * 6; u.y += Math.sin(a2) * 6; } });
+          if (ctx.rune === 'vortex') eachEnemy('hero', h.x, h.y, R * 2.2, u => { if (u.boss || VS_still(u)) return; const a2 = angTo(u, h), d = Math.hypot(h.x - u.x, h.y - u.y); if (d > R * .5) { u.x += Math.cos(a2) * 6; u.y += Math.sin(a2) * 6; } });
         }
         this.free = !st || st.phase === 'recover';
         return atk.busy;

@@ -514,7 +514,7 @@
 <meta name="hub:session-minutes" content="10">
 <meta name="hub:session-goal-moments" content="Three trials from the depths: clear each in time">
 <meta name="hub:session-minutes-moments" content="4">
-<meta name="hub:multiplayer" content="parallel 1-4, ghost 2-4, moments 1-4, same-screen co-op 2-4">
+<meta name="hub:multiplayer" content="parallel 1-4, ghost 2-4, moments 1-4, same-screen co-op 2-4, same-screen versus 2-4">
 <meta name="hub:moment" content="powder-vaults destroy 30 Blow up 6 foes with the powder kegs">
 <meta name="hub:moment" content="sundered-bridges reach 30 Cross the broken bridges to the waystone">
 <meta name="hub:moment" content="molten-throne defeat 60 Defeat the Cinder King">
@@ -3460,6 +3460,25 @@
     "party.down": "Down",
     "party.wait": "You are down: a friend can raise you",
     "party.stairs.waiting": "Waiting for {names}",
+    "versus.mode": "Versus",
+    "versus.title": "Versus",
+    "versus.card.lives": {"one":"{count} life each","other":"{count} lives each"},
+    "versus.card.goal": "Knock out your rivals",
+    "versus.card.rule": "A rival who falls within {secs} seconds of your blow is your knock-out, whatever felled them.",
+    "versus.go": "Go",
+    "versus.ko": "KO",
+    "versus.knocked": "{name} knocked out {rival}",
+    "versus.fell": "{name} fell",
+    "versus.is_out": "{name} is out",
+    "versus.back_in": {"one":"Back in {count}","other":"Back in {count}"},
+    "versus.out": "Out",
+    "versus.time_up": "Time's up",
+    "versus.result.winner": "{name} wins",
+    "versus.result.draw": "A draw",
+    "versus.result.falls": "Falls",
+    "versus.result.lives": "Lives",
+    "versus.result.rematch": "Rematch",
+    "versus.result.home": "Back to the title",
     "title.menu.continue": "Continue",
     "title.menu.new_game": "New game",
     "title.menu.every_page": "Every page",
@@ -6324,6 +6343,25 @@
     "party.down": "One word beside a small skull, in capitals on the small plate that shows another player's hero, while he lies fallen (he has no life left and waits for help). Not the direction.",
     "party.wait": "Over the skill bar of a player whose own hero lies fallen while his friends still fight: he can do nothing until one of them helps him up.",
     "party.stairs.waiting": "Shown to a hero who stands on the waystone that leads to the next depth, while others of his party are still on their way: it takes everyone down together. {names} are the short names of those it waits for (P2, or P2 and P3).",
+    "versus.mode": "The screen where friends on one device join, the row that says which game they play (join.mode: 'Mode: Versus'), in capitals: the players' heroes fight each other. The other choice is join.mode.coop (Co-op).",
+    "versus.title": "The title of the card shown as a match between the players begins: their heroes fight each other while monsters attack everyone.",
+    "versus.card.lives": "Under that title, in capitals: how often each player's hero may fall before they are out. {count} is usually 3. The match's longest time (3:00) follows.",
+    "versus.card.goal": "On the same card: what to do, a heading. An order to each player.",
+    "versus.card.rule": "On the same card, under that heading: the rule in a sentence. Your blow: the player's; whatever felled them: a monster too. {secs} is a number (5). A knock-out counts as a point.",
+    "versus.go": "Shown huge in capitals after 3, 2, 1, as the match begins and the heroes may move. A starter's order.",
+    "versus.ko": "Short for knock-out, in capitals: pops up over a hero another player has just felled, and heads the column of knock-outs each player made in the table at the end. Very little room.",
+    "versus.knocked": "A notice in capitals: a player's hero has felled another's. {name} and {rival} are the players' short names (P1, P2).",
+    "versus.fell": "A notice in capitals: a player's hero has fallen to the monsters alone, so it is no other player's knock-out. {name} is the player's short name (P2).",
+    "versus.is_out": "A notice in capitals: this player's hero has fallen for the last time and has no lives left. {name} is the player's short name (P2).",
+    "versus.back_in": "Over a fallen hero and on that player's part of the screen, in capitals: the seconds until the hero comes back by itself; {count} is 3, 2, 1. Little room.",
+    "versus.out": "In the same places, in capitals: this hero has no lives left and stays down until the match ends. As in: out of the game. Little room.",
+    "versus.time_up": "A notice in capitals as the match's time has run out: the one with the most knock-outs wins. A referee's call.",
+    "versus.result.winner": "The title, in capitals, of the window after a match: who won it. {name} is the player's short name (P1).",
+    "versus.result.draw": "The same title where the first two are exactly equal: nobody won.",
+    "versus.result.falls": "That window's table, a column's heading in capitals: how many times each player's hero fell. Little room.",
+    "versus.result.lives": "That window's table, a column's heading in capitals: the lives each player had left, drawn as hearts. Little room.",
+    "versus.result.rematch": "That window's first button, in capitals: the same players play the same match again.",
+    "versus.result.home": "That window's second button, in capitals: leave the match for the title menu.",
     "title.menu.continue": "A button of the title screen's menu, shown in capitals: carry on with the saved hero.",
     "title.menu.new_game": "A button of the title screen's menu, shown in capitals: start the chosen character over from the beginning (its save is replaced).",
     "title.menu.every_page": "A button of the title screen's menu, shown in capitals, in the my-3D2dge play file only: opens the list of every page (game, demo and lab) the file carries.",
@@ -6837,6 +6875,11 @@
     "join.leave.do": 10,
     "party.verb.raise": 10,
     "party.down": 10,
+    "versus.ko": 4,
+    "versus.back_in": 14,
+    "versus.out": 12,
+    "versus.result.falls": 8,
+    "versus.result.lives": 8,
     "title.menu.continue": 20,
     "title.menu.new_game": 20,
     "title.menu.every_page": 20,
@@ -6905,7 +6948,7 @@
      short scenes a round, one hub:moment each (ID VERB SECONDS GOAL) in the order 91-reel.js defines them, each GOAL its
      line moment.<id>.goal word for word (src/emberdeep/91-reel.js; their card's goal and length their own: TUNING.md,
      Moments; D169); same-screen co-op 2-4 is PLAY TOGETHER on the title, outside a session (src/emberdeep/85-join.js,
-     86-party.js); hub:players 1-4, the most a ghost race or a couch seats (52in1's checker asks for it once ghost is
+     86-party.js), and same-screen versus 2-4 its MODE row turned to versus, in the Proving Grounds (87-versus.js); hub:players 1-4, the most a ghost race or a couch seats (52in1's checker asks for it once ghost is
      named). Its controls are the keys first, as the Couch draws them (INPUT in 00-core.js), within the 160 characters the
      tag takes: player 2 is the one at the keyboard's right half (PTY_RIGHT, 19-heroes.js), and the right click (the second
      skill), Q (the potion) and the rest of both halves are in docs/CONTROLS.md; hub:model, hub:effort and hub:harness the
@@ -6954,7 +6997,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.158.1</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.159.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -7046,7 +7089,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.158.1  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.159.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -7134,7 +7177,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.158.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.159.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -21322,7 +21365,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.158.1: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.159.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -21639,7 +21682,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.158.1: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.159.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -24187,7 +24230,7 @@ sprites: {
 
 </script>
 <script>
-/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 24-moves.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 29-codex-skills.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 53-scenes.js, 55-town-core.js, 56-town.js, 57-quarter.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 85-join.js, 86-party.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 94-tips.js, 95-perf.js, 96-hero-clips.js, 97-rumble.js, 98-hub.js, 99-start.js) ---- */
+/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 24-moves.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 29-codex-skills.js, 30-monsters-core.js, 31-monsters.js, 32-wardens.js, 33-beasts.js, 35-bosses-core.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 53-scenes.js, 55-town-core.js, 56-town.js, 57-quarter.js, 60-ui-core.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 85-join.js, 86-party.js, 87-versus.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 94-tips.js, 95-perf.js, 96-hero-clips.js, 97-rumble.js, 98-hub.js, 99-start.js) ---- */
 /* =============================================================================
  * EMBERDEEP  the signature game of my-3D2dge
  * A hack-and-slash that goes down forever. The hero from the stress test (teal tunic, red cape) climbs out of
@@ -24566,6 +24609,24 @@ knob('world', 'Together', 2, 'coopXp', 'Shared experience', 1, 0, 3, .05, 'x', '
 knob('world', 'Together', 2, 'coopRaise', 'Raising a friend', 1.5, .2, 10, .1, 's', 'Seconds you hold the use key beside a fallen friend to raise him. Letting go, or a hit on you, starts it over.', '86-party.js (PTY_raiseStart)');
 knob('world', 'Together', 2, 'coopRaiseLife', 'Life when raised', .5, .05, 1, .05, 'x', 'Share of his maximum life a fallen friend gets up with.', '86-party.js (PTY_raise)');
 knob('world', 'Together', 2, 'coopBehind', 'Friend’s level behind', 2, 0, 30, 1, '', 'A friend whose hero is more levels under yours than this as he joins is raised to that many under you, with gear to match (2 = level 18 beside your 20). 0 brings him level with you.', '85-join.js (JOIN_catchUp)');
+knob('world', 'Versus', 2, 'vsLevel', 'Hero level', 20, 1, 60, 1, '', 'Play together, Versus: the level of every player’s hero. Each is built for the match, the same every time; nobody’s own hero is used.', '87-versus.js (VS_hero)');
+knob('world', 'Versus', 2, 'vsIlvl', 'Item level', 10, 1, 60, 1, '', 'The item level of those heroes’ gear.', '87-versus.js (VS_hero)');
+knob('world', 'Versus', 2, 'vsDepth', 'Waves from depth', 10, 1, 20, 1, '', 'How deep the monsters that come at everyone in versus are from.', '87-versus.js (VS_hero)');
+knob('world', 'Versus', 2, 'vsGap', 'Between waves', 8, 0, 60, .5, 's', 'Seconds between one wave’s last monster and the next wave in versus: time for the heroes alone.', '90-scenes.js (provingScene)');
+knob('world', 'Versus', 2, 'vsWaves', 'Waves', .25, .05, 2, .05, 'x', 'How many monsters a wave brings in versus, as a share of the Proving Grounds’ own (a pack of eight at least).', '90-scenes.js (provingScene)');
+knob('world', 'Versus', 2, 'vsPvp', 'Hero against hero', .7, .05, 3, .01, 'x', 'The share of its damage that a hero’s blow does to another player’s hero.', '10-combat.js (dealDamage)');
+knob('world', 'Versus', 2, 'vsWanderer', 'The Wanderer’s blows', 1, .2, 3, .01, 'x', 'How hard the Wanderer strikes the other heroes, beside the share above: what makes the three characters a fair match.', '87-versus.js (VS_might)');
+knob('world', 'Versus', 2, 'vsCodex', 'Codex’s blows', .9, .2, 3, .01, 'x', 'The same for Codex.', '87-versus.js (VS_might)');
+knob('world', 'Versus', 2, 'vsDan', 'Dan’s blows', 1.3, .2, 3, .01, 'x', 'The same for Dan.', '87-versus.js (VS_might)');
+knob('world', 'Versus', 2, 'vsCap', 'Biggest blow', .25, .05, 1, .01, 'x', 'The most of a hero’s life that one blow of another hero can take (0.25 = a quarter: four blows at least).', '10-combat.js (dealDamage)');
+knob('world', 'Versus', 2, 'vsKb', 'Shove between heroes', 140, 0, 400, 5, '', 'The hardest one hero’s blow can shove another (he is never knocked flat by it).', '87-versus.js (VS_blow)');
+knob('world', 'Versus', 2, 'vsHold', 'Longest hold', .5, 0, 3, .05, 's', 'The longest a hero can be stunned or frozen at a stretch in versus.', '87-versus.js (VS_holds)');
+knob('world', 'Versus', 2, 'vsFree', 'Free after a hold', 2, 0, 10, .1, 's', 'How long after a hold nothing can stun or freeze him again.', '87-versus.js (VS_holds)');
+knob('world', 'Versus', 2, 'vsStocks', 'Lives', 3, 1, 9, 1, '', 'How often a hero may fall in a versus match: at the last he is out.', '87-versus.js');
+knob('world', 'Versus', 2, 'vsTime', 'Match length', 180, 30, 900, 10, 's', 'The longest a versus match lasts: then the most knock-outs win, then the fewest falls, then the most life left.', '87-versus.js (VS_step)');
+knob('world', 'Versus', 2, 'vsRespawn', 'Back after', 3, 0, 15, .5, 's', 'Seconds a fallen hero waits before he drops in again.', '87-versus.js (VS_step)');
+knob('world', 'Versus', 2, 'vsCredit', 'Knock-out window', 5, 0, 30, .5, 's', 'A fall is a knock-out for the last rival who struck him, if that was no longer ago than this, whatever felled him.', '87-versus.js');
+knob('world', 'Versus', 2, 'vsSafe', 'Clear of rivals', 120, 0, 400, 10, '', 'How far from every rival a hero comes back (world units; 16 = one tile).', '87-versus.js (VS_spot)');
 
 /* ---------- the values: shipped defaults, plus what this browser saved ---------- */
 const TUNE = Object.assign({}, TUNE_DEFAULT);
@@ -24662,7 +24723,7 @@ def('statuses', 'vuln', { name: TX('status.vuln.name'), color: '#ff6a8a', dur: 4
 function dot(u, amount, el, s) {
   if (!u.alive || amount <= 0) return;
   const res = u.team === 'foe' ? 0 : (u.res && u.res[el] || 0);
-  const k = u.team === 'foe' ? DIFF.heroDmg : DIFF.foeDmg;
+  const k = u.team === 'foe' ? DIFF.heroDmg : PTY.vs && heroOf(s.src) ? 1 : DIFF.foeDmg;   // (a rival's, in versus: no monster's)
   u.hp -= amount * (1 - res) * k;
   s.acc = (s.acc || 0) + amount; s.nt = (s.nt || 0) - 1 / 120;
   if (s.nt <= 0 && OPT.numbers && u.team === 'foe' && s.acc >= 1) { s.nt = .5; P.text(u.x + (Math.random() - .5) * 8, u.y, (u.z || 0) + (u.head || 20), fmt(s.acc), EL(el).color); s.acc = 0; }
@@ -24732,10 +24793,12 @@ const GRID = {
   },
   near(x, y, rad) { const out = []; this.each(x, y, rad, u => out.push(u)); return out; }
 };
-/** every enemy of `team` within rad of (x, y): fn(u). Monsters come from the grid, the hero side from its short list */
+/** every enemy of `team` within rad of (x, y): fn(u). Monsters come from the grid, the hero side from its short list; in
+ *  versus the rivals of the hero whose doing this is come after the monsters (PTY.actor: asHero, 19-heroes.js) */
 function eachEnemy(team, x, y, rad, fn) {
-  if (team === 'hero') return GRID.each(x, y, rad, u => { if (u.spawnT > 0 || u.untargetable) return; fn(u); });
-  let n = 0; for (const u of heroSide()) { const R = rad + u.r; if (d2(u.x, u.y, x, y) <= R * R) { n++; fn(u); } } return n;
+  let n = 0;
+  if (team === 'hero') { n = GRID.each(x, y, rad, u => { if (u.spawnT > 0 || u.untargetable) return; fn(u); }); if (PTY.actor) for (const u of rivalsOf(PTY.actor)) { const R = rad + u.r; if (u.alive && d2(u.x, u.y, x, y) <= R * R) { n++; fn(u); } } return n; }
+  for (const u of heroSide()) { const R = rad + u.r; if (d2(u.x, u.y, x, y) <= R * R) { n++; fn(u); } } return n;
 }
 /** nearest enemy of team to (x, y) within rad, skipping a set */
 function nearestEnemy(team, x, y, rad, skip) {
@@ -24813,6 +24876,7 @@ function dealDamage(tgt, hit) {
   if (!tgt || !tgt.alive || tgt.spawnT > 0) return 0;
   if (DEV.god && tgt === ED.hero) return 0;
   if (tgt.team === 'hero' && (tgt.inv > 0 || tgt.ghost)) { if (tgt.onDodgedHit) tgt.onDodgedHit(hit); return 0; }
+  const rival = PTY.vs ? VS_rival(tgt, hit) : null, hp0 = tgt.hp; if (rival) hit = VS_blow(hit);   // (versus: a hero's blow on another, 87-versus.js)
   const src = hit.src || null, el = hit.el || 'phys';
   let amt = hit.amount * (hit.var === 0 ? 1 : 1 + (Math.random() * 2 - 1) * (hit.var || TUNE.dmgVariance));
   let crit = hit.crit;
@@ -24824,7 +24888,8 @@ function dealDamage(tgt, hit) {
   if (tgt.st.shock) amt *= 1.15; if (tgt.st.vuln) amt *= 1.25; if (tgt.st.freeze && el === 'phys') amt *= 1.3;
   if (src && src.st && src.st.curse) amt *= .8;
   if (tgt.dmgTaken) amt *= tgt.dmgTaken;
-  amt *= tgt.team === 'foe' ? DIFF.heroDmg : DIFF.foeDmg;
+  amt *= tgt.team === 'foe' ? DIFF.heroDmg : rival ? TUNE.vsPvp * VS_might(rival) : DIFF.foeDmg;   // (the difficulty is between heroes and monsters)
+  if (rival) amt = Math.min(amt, tgt.maxHp * TUNE.vsCap);
   if (tgt.onBeforeHit) { amt = tgt.onBeforeHit(hit, amt); if (amt <= 0) return 0; }
   amt = Math.max(1, amt);
   tgt.hp -= amt; hit.dmg = amt; hit.crit = crit; tgt.lastHit = game.time; tgt.hitBy = src;
@@ -24836,13 +24901,14 @@ function dealDamage(tgt, hit) {
   if (!hit.noNumber) damageNumber(tgt, amt, crit, el);
   if (crit && tgt.team === 'foe') P.impact(tgt.x, tgt.y, (tgt.z || 0) + (tgt.head || 20) * .55, 9, '#ffd23a');
   BUS.emit('hit', { src, tgt, hit, dmg: amt });
+  if (rival) tgt.hp = Math.max(tgt.hp, hp0 - tgt.maxHp * TUNE.vsCap);   // (what a listener adds to the blow, a mastery's share, is in the cap too)
   if (tgt.hp <= 0 && tgt.alive) killUnit(tgt, hit);
   return amt;
 }
 function killUnit(u, hit) {
   if (!u.alive) return;
   const st = u.st; u.alive = false; u.hp = 0; u.deadT = 0; u.st = {};
-  if (u.onDie) u.onDie(hit || {});
+  if (u.onDie) asHero(null, () => u.onDie(hit || {}));   // (what its death does is nobody's doing: in versus it strikes each hero once, by its own line: 19-heroes.js)
   BUS.emit('kill', { src: hit && hit.src, tgt: u, hit: hit || {}, st });   // st: what it was afflicted with when it died
   // the last of a pack falls: a heartbeat of slow motion (a finisher)
   if (u.pack && u.team === 'foe' && !SLOW.live && !ED.demo && ED.mode === 'level' && !ED.foes.some(o => o.alive && o.pack === u.pack)) {
@@ -24892,7 +24958,7 @@ function elBurst(x, y, z, el, n = 8, ang = null) {
  * Every FX takes team ('hero' | 'foe'), src (the unit), el (element) and hit (a template: amount, kb, status...).
  * ============================================================================= */
 const FX = {};
-function addFx(f) { ED.fx.push(f); return f; }
+function addFx(f) { if (PTY.actor && f.team !== 'foe') f.doer = PTY.actor; ED.fx.push(f); return f; }   // (doer: in versus, the hero whose doing it is: heroBehind, 19-heroes.js)
 function mkHit(o, extra) { return Object.assign({ src: o.src || null, amount: 1, el: o.el || 'phys' }, o.hit || {}, extra || {}); }
 /** a jagged lightning polyline between two screen points (for chains, strikes, pylons) */
 function zig(g, x0, y0, x1, y1, color, w = 1, jag = 4, seed = 0) {
@@ -25181,7 +25247,7 @@ FX.pull = o => {
   const f = addFx(Object.assign({ kind: 'pull', team: 'hero', x: 0, y: 0, r: 60, force: 220, dur: 1.2, t: 0, el: 'void' }, o));
   f.update = dt => {
     f.t += dt;
-    eachEnemy(f.team, f.x, f.y, f.r, u => { if (u.boss) return; const a = Math.atan2(f.y - u.y, f.x - u.x), d = Math.hypot(f.x - u.x, f.y - u.y); if (d > 4) { const k = f.force * dt * Math.min(1, d / 20) / (u.mass || 1); u.x += Math.cos(a) * k * .35; u.y += Math.sin(a) * k * .35; u.vx *= .9; u.vy *= .9; } });
+    eachEnemy(f.team, f.x, f.y, f.r, u => { if (u.boss || VS_still(u)) return; const a = Math.atan2(f.y - u.y, f.x - u.x), d = Math.hypot(f.x - u.x, f.y - u.y); if (d > 4) { const k = f.force * dt * Math.min(1, d / 20) / (u.mass || 1); u.x += Math.cos(a) * k * .35; u.y += Math.sin(a) * k * .35; u.vx *= .9; u.vy *= .9; } });
     if (Math.random() < .6) { const a = Math.random() * TAU, d = f.r * (.6 + Math.random() * .4); P.add({ kind: 'ember', x: f.x + Math.cos(a) * d, y: f.y + Math.sin(a) * d, z: 2 + Math.random() * 10, vx: -Math.cos(a) * d * 1.6 + Math.cos(a + 1.5) * 40, vy: -Math.sin(a) * d * 1.6 + Math.sin(a + 1.5) * 40, drag: 1, max: .5, color: EL(f.el).color }); }
     if (f.onTick) f.onTick(f, dt);
     return f.t < f.dur;
@@ -25203,7 +25269,7 @@ FX.scorch = (x, y, r0, color = '#1a1016', dur = 4) => {
 /* ---- simple timed visual: FX.visual(dur, draw(r, u)) for one-off flourishes ---- */
 FX.visual = (dur, drawFn, upd) => { const f = addFx({ kind: 'visual', t: 0, update: dt => { f.t += dt; if (upd) upd(f, dt); return f.t < dur; }, draw: r => drawFn(r, f.t / dur, f) }); return f; };
 
-function updateFx(dt) { const L0 = ED.fx; for (let i = L0.length - 1; i >= 0; i--) { let keep = false; try { keep = L0[i].update(dt); } catch (e) { game.fail('fx ' + L0[i].kind, e); } if (!keep) L0.splice(i, 1); } }
+function updateFx(dt) { const L0 = ED.fx; for (let i = L0.length - 1; i >= 0; i--) { const f = L0[i]; let keep = false; try { keep = PTY.vs ? asHero(heroBehind(f), () => f.update(dt)) : f.update(dt); } catch (e) { game.fail('fx ' + f.kind, e); } if (!keep) L0.splice(i, 1); } }
 function drawFx(r) { for (const f of ED.fx) if (f.draw) f.draw(r); }
 
 /* =============================================================================
@@ -25553,13 +25619,14 @@ function checkRig(make, o = {}) {
  * the keyboard's halves, which 61-controls.js asks for at its load. No words.
  * Function declarations (a later file may call them at its load); the load-time code uses only 00-18.
  * ============================================================================= */
-/** the party's state. mode: null alone, 'coop' with a seat taken. view: 'same', one screen for all ('split': Part I).
+/** the party's state. mode: null alone, 'coop' with a seat taken, 'versus' (87-versus.js). view: 'same', one screen for all ('split': Part I).
  *  frame, zoom: what the camera keeps in view and how far out and in it may go (86-party.js; the engine reads both as they
- *  stand). apart: seconds a hero has been off the screen. plates: where the last frame drew them ({ h, x, y, hh, over }). actor: the hero a versus blow is credited to (Part H-3; always
- *  null until then). half: the player on the keyboard's right half (his input), null while player 1 has the whole of it.
+ *  stand). apart: seconds a hero has been off the screen. plates: where the last frame drew them ({ h, x, y, hh, over }).
+ *  vs: the round of a versus game (87-versus.js), null in any other; saved: player 1's own hero, set aside for it. actor: in versus, the hero whose doing this is (asHero);
+ *  null otherwise. half: the player on the keyboard's right half (his input), null while player 1 has the whole of it.
  *  step: the world steps run (ambientHero's turn). stats.branches: every helper call that took its party
  *  branch (two heroes or more): 0 for as long as one player plays alone */
-const PTY = { mode: null, view: 'same', frame: [], zoom: [.75, 1.25], apart: 0, plates: [], actor: null, vs: null, half: null, step: 0, stats: { branches: 0 } };
+const PTY = { mode: null, view: 'same', frame: [], zoom: [.75, 1.25], apart: 0, plates: [], actor: null, vs: null, saved: null, half: null, step: 0, stats: { branches: 0 } };
 /** an input that presses nothing: what drives a seat with no player and no autopilot */
 const PTY_NONE = Object.freeze({ aimSource: null, aimAt: null, worldMove: Object.freeze([0, 0]), padAim: null, lastDevice: null, assist: false,
   move: () => [0, 0], buffered: () => false, consume() {}, consumeAll() {}, pressed: () => false, released: () => false, down: () => false, repeat: () => false, press() {}, clear() {}, rumble() {} });
@@ -25568,8 +25635,9 @@ function heroSeat(h) {
   const H = ED.heroes; if (H.length < 2 || h === H[0]) return 0;
   PTY.stats.branches++; return Math.max(0, H.indexOf(h));
 }
-/** what drives h: the autopilot's input (h.bot), else his player's own (heroKeys), else nothing */
-function heroInput(h) { return h.bot ? h.bot.input : heroKeys(h) || PTY_NONE; }
+/** what drives h: the autopilot's input (h.bot), else his player's own (heroKeys), else nothing; nobody before GO (a versus
+ *  round's 3-2-1) */
+function heroInput(h) { return PTY.vs && PTY.vs.ready > 0 ? PTY_NONE : h.bot ? h.bot.input : heroKeys(h) || PTY_NONE; }
 /** h's player's own input, never the autopilot's: player 1's is the game's; a seat's his own (h.input), null for a
  *  bot's seat (no prompt, rumble or panel of its own) */
 function heroKeys(h) { return heroSeat(h) ? h.input || null : game.input; }
@@ -25583,6 +25651,24 @@ function heroOf(u) {
   if (!u) return null; if (isHero(u)) return u;
   const o = u.owner || u.src; return o && o !== u && isHero(o) ? o : null;
 }
+/* ---------- who strikes whom in versus (87-versus.js; DESIGN.md, Several heroes) ----------
+ * The hero side's blows find their targets with eachEnemy('hero', ...) (10-combat.js), which names no striker. In versus the
+ * world step says whose doing each part of it is (asHero: a hero's own step, an effect's, an echo's or a broodling's, a
+ * power's listener, a timer he set), and eachEnemy adds his rivals to the monsters. In any other game asHero only calls fn,
+ * there is no actor and nobody has a rival */
+/** fn(), done by hero h (null: by nobody, a hazard's own pass, which strikes no hero) */
+function asHero(h, fn) {
+  if (!PTY.vs) return fn();
+  const was = PTY.actor; PTY.actor = h; try { return fn(); } finally { PTY.actor = was; }
+}
+/** the heroes h may strike: in versus each other one who stands, else nobody (one who has left strikes none either) */
+const PTY_NOBODY = Object.freeze([]);
+function rivalsOf(h) { return PTY.vs && isHero(h) ? ED.heroes.filter(q => q !== h && q.alive && !q.dead) : PTY_NOBODY; }
+/** the hero whose effect or summons f is, whose blows strike his rivals as it runs: who made it (src, owner), else whose
+ *  doing it was when it began (doer: addFx), else the one it goes round (h: a halo, an aura) */
+function heroBehind(f) { return heroOf(f) || f.doer || (isHero(f.h) ? f.h : null); }
+/* a timer set in a hero's doing runs as his doing (a rift that implodes, a burst that follows) */
+for (const k of ['after', 'every']) { const set = game[k].bind(game); game[k] = (s, fn, ...o) => { const h = PTY.vs && PTY.actor; return set(s, h ? () => asHero(h, fn) : fn, ...o); }; }
 /** the heroes alive and on their feet (a fallen one lies where he fell) */
 function standing() { const out = []; for (const h of ED.heroes) if (h.alive && !h.dead) out.push(h); return out; }
 /** the nearest standing hero to (x, y) (any: the fallen too), ties to the lower seat; none standing, the nearest of any.
@@ -25623,24 +25709,27 @@ function eventHeroes(ev, e) {
   return isHero(h) ? [h] : H;
 }
 /** whom a drop is rolled for: each standing hero (a fallen one gets none). With one hero, him (null included: the
- *  rolls ask him for his magic find as they did) */
+ *  rolls ask him for his magic find as they did). In versus nobody (its monsters leave potions alone: VS_loot) */
 function lootHeroes() {
+  if (PTY.vs) return PTY_NOBODY;
   const H = ED.heroes; if (H.length < 2) return [H[0] || null];
   PTY.stats.branches++; return standing();
 }
 /** what a party makes of a number (a monster's life, the limit on attackers): 1, and per more for each hero past the
- *  first. Alone, 1 */
-function partyK(per) { const n = ED.heroes.length; if (n < 2) return 1; PTY.stats.branches++; return 1 + per * (n - 1); }
+ *  first. Alone, 1; in versus too (the waves are a hazard, not the fight) */
+function partyK(per) { const n = ED.heroes.length; if (n < 2 || PTY.vs) return 1; PTY.stats.branches++; return 1 + per * (n - 1); }
 /** may h take drop d: one rolled for a hero of the party is his alone; nobody's (a drop laid down, a cocoon's), or one whose
  *  hero has left, is anyone's. Alone, always */
 function dropFor(d, h) { return !d.owner || d.owner === h || !ED.heroes.includes(d.owner); }
 /** a slow motion that is one hero's (a perfect dodge, a finisher, an execution) slows nobody while several play; a boss's
  *  fall and the last hero's still slow the world. Alone, never quiet */
 function PTY_quiet(id) { if (ED.heroes.length < 2 || (id !== 'perfect' && id !== 'finisher' && id !== 'execute')) return false; PTY.stats.branches++; return true; }
-/** is h the last to fall: no other hero stands. Alone, true */
-function PTY_lastDown(h) { for (const q of ED.heroes) if (q !== h && q.alive && !q.dead) return false; return true; }
-/** nobody stands: the hero who fell last (the death panel waits for him), else null. Alone, him once he has fallen */
+/** is h the last to fall: no other hero stands. Alone, true; in versus never (no fall ends the run) */
+function PTY_lastDown(h) { if (PTY.vs) return false; for (const q of ED.heroes) if (q !== h && q.alive && !q.dead) return false; return true; }
+/** nobody stands: the hero who fell last (the death panel waits for him), else null. Alone, him once he has fallen; in
+ *  versus null (each rises by himself, or the round ends: 87-versus.js) */
 function PTY_down() {
+  if (PTY.vs) return null;
   const H = ED.heroes; if (H.length < 2) return H[0] && H[0].dead ? H[0] : null;
   PTY.stats.branches++; let last = null;
   for (const h of H) { if (h.alive && !h.dead) return null; if (!last || (h.deadAt || 0) > (last.deadAt || 0)) last = h; }
@@ -25748,7 +25837,7 @@ function PTY_botSeat(o = {}) {
  *  bot's or a player's, only where a party may sit (PTY_can). o.drop: he drops in from above (a companion, a friend who
  *  joins mid-play); else he just stands there */
 function PTY_seat(h, o = {}) {
-  if (!ED.hero || !h || ED.heroes.includes(h) || !PTY_can()) return null;
+  if (!ED.hero || !h || ED.heroes.includes(h) || !PTY_can() || PTY.vs) return null;   // (a versus round is closed)
   const at = standing()[0] || ED.hero;
   ED.heroes.push(h); PTY.mode = 'coop'; h.prompt = null;
   PTY_stand(h, at, ED.heroes.length - 1); if (o.drop) dropIn(h, 120);
@@ -26016,7 +26105,7 @@ function heroAim(h, dt = 1 / 60) {
   if (!h.bot && !heroSeat(h) && !(inp.aimSource === 'pad' && inp.padAim)) DS_aim(0, null);   // (the gyro's fine-tune starts over with the next push of the stick; it is player 1's alone)
   if (aimA === null && mlen > .1) {
     let dx = md[0], dy = md[1];
-    if (touch && inp.assist) [dx, dy] = E.assist.aim(h.x, h.y, dx, dy, ED.foes.filter(m => m.alive && !m.untargetable && !(m.spawnT > 0)), { cone: .6, range: 160 });   // (touch assist: running at a foe aims at it)
+    if (touch && inp.assist) [dx, dy] = E.assist.aim(h.x, h.y, dx, dy, ED.foes.filter(m => m.alive && !m.untargetable && !(m.spawnT > 0)).concat(rivalsOf(h)), { cone: .6, range: 160 });   // (touch assist: running at a foe aims at it)
     aimA = Math.atan2(dy, dx);
   }
   if (aimA !== null) h.aim = aimA;
@@ -26034,10 +26123,10 @@ function heroAim(h, dt = 1 / 60) {
 function heroAutoBasic(h, md, mlen) {
   const i = h.slots.findIndex(id => id && REG.skills[id] && REG.skills[id].kind === 'basic' && !REG.skills[id].cost); if (i < 0) return;
   const id = h.slots[i], S = REG.skills[id], reach = (S.tags || []).includes('proj') ? (S.range || 140) : 22;
-  const m = nearestEnemy('hero', h.x, h.y, reach + 30); if (!m || m.team !== 'foe' || Math.hypot(m.x - h.x, m.y - h.y) - (m.r || 0) > reach) return;
+  const m = nearestEnemy('hero', h.x, h.y, reach + 30); if (!m || (m.team !== 'foe' && !PTY.vs) || Math.hypot(m.x - h.x, m.y - h.y) - (m.r || 0) > reach) return;
   if (mlen > .1 && md[0] * (m.x - h.x) + md[1] * (m.y - h.y) <= 0) return;
   if (h.act && !h.act.free && h.act.skill !== id) return;
-  const k = exeKind(h, m); if ((m.arch && m.arch.takedown && !m.alarmed) || (k && Math.hypot(m.x - h.x, m.y - h.y) <= EXE.range[k] + (m.r || 0))) return;   // (one unaware of him, or reeling within USE's reach: a takedown or an execution is the player's)
+  const k = m.arch ? exeKind(h, m) : null; if ((m.arch && m.arch.takedown && !m.alarmed) || (k && Math.hypot(m.x - h.x, m.y - h.y) <= EXE.range[k] + (m.r || 0))) return;   // (one unaware of him, or reeling within USE's reach: a takedown or an execution is the player's)
   h.aim = angTo(h, m); useSlot(h, i, true);
 }
 function updateHero(h, dt, o = {}) {
@@ -28133,7 +28222,7 @@ def('skills', 'dan_whirl', {
           tick = DAN_WHIRL.active / 4; n++;
           hitCircle('hero', h.x, h.y, R, u => { DAN_cutFx(h, u, false); return ctx.hit(.6, { kb: 70, extra: { ang: angTo(h, u) + .9 } }); });
           sfx('whoosh', { vol: .45, pitch: 1 + n * .08 });
-          if (ctx.rune === 'vortex') eachEnemy('hero', h.x, h.y, R * 2.2, u => { if (u.boss) return; const a2 = angTo(u, h), d = Math.hypot(h.x - u.x, h.y - u.y); if (d > R * .5) { u.x += Math.cos(a2) * 6; u.y += Math.sin(a2) * 6; } });
+          if (ctx.rune === 'vortex') eachEnemy('hero', h.x, h.y, R * 2.2, u => { if (u.boss || VS_still(u)) return; const a2 = angTo(u, h), d = Math.hypot(h.x - u.x, h.y - u.y); if (d > R * .5) { u.x += Math.cos(a2) * 6; u.y += Math.sin(a2) * 6; } });
         }
         this.free = !st || st.phase === 'recover';
         return atk.busy;
@@ -28372,7 +28461,7 @@ function EXE_step(h) {
   const t = h.exeCur = exeTarget(h); if (!t) return;
   if (h.bot && !h.bot.manual) { exeStart(h, t.m, t.kind); h.exeCur = null; return; }   // the autopilot takes every one it can
   const silent = t.kind === 'silent', named = t.m.elite === 2;   // (a rare elite's name is its own: no article before it)
-  if (!EXE.told[t.kind]) { EXE.told[t.kind] = true; tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }
+  if (!EXE.told[t.kind] && !PTY.vs) { EXE.told[t.kind] = true; tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }
   heroPrompt(h, '{key:interact} ' + TX(silent ? (named ? 'execution.prompt.silent_named' : 'execution.prompt.silent') : named ? 'execution.prompt.finish_named' : 'execution.prompt.finish', { monster: t.m.name }),
     TX(silent ? 'execution.verb.silent' : 'execution.verb.finish'), null);   // (the touch Use button says it; no promptFn: the press is handled here)
   const inp = heroKeys(h);
@@ -28922,7 +29011,7 @@ function MOV_flights(dt) {
     f.lx = f.x; f.ly = f.y; f.x = lerp(f.x0, f.x1, u); f.y = lerp(f.y0, f.y1, u); f.z = lerp(f.z0, 0, u) + 48 * u * (1 - u); k.x = f.x; k.y = f.y;
     let at = null; const far = !f.h || Math.hypot(f.x - f.h.x, f.y - f.h.y) >= MOV_KEG.near + (f.h.r || 4.5);   // (inside its own blast's reach on him it flies over a foe: a throw in melee lands past it, MOV_landAt)
     if (L0.map.heightAt(f.x, f.y) > f.z) at = [f.lx, f.ly];   // (a wall: where it last flew free)
-    else if (far) for (const m of ED.foes) if (m.alive && !m.untargetable && !(m.spawnT > 0) && Math.hypot(m.x - f.x, m.y - f.y) < (m.r || 5) + 5 && f.z < (m.z || 0) + (m.head || 20) * (m.scale || 1)) { at = [f.x, f.y]; break; }
+    else if (far) { const met = m => m.alive && !m.untargetable && !(m.spawnT > 0) && Math.hypot(m.x - f.x, m.y - f.y) < (m.r || 5) + 5 && f.z < (m.z || 0) + (m.head || 20) * (m.scale || 1); if (ED.foes.some(met) || rivalsOf(f.h).some(met)) at = [f.x, f.y]; }   // (in versus a rival too: its blast is the keg's own, once, his knock-out its thrower's)
     if (!at && u >= 1) {
       if (MOV_pit(L0, f.x, f.y)) { k.dead = true; F.splice(i, 1); P.dust(f.x, f.y, 0, 4, { speed: 20 }); continue; }   // (over the void: it falls)
       if (MOV_deep(L0, f.x, f.y)) { k.dead = true; F.splice(i, 1); P.ring(f.x, f.y, 2, 14, '#8fd8ff', .4); sfx('bloop'); continue; }   // (in deep water: put out)
@@ -29710,7 +29799,7 @@ function swingAction(h, atk, o) {
         // slides the gap shut: a push v carries v^2 / 2000), so a combo keeps connecting on a staggered, backing foe
         this.stepSpec = st.spec;
         const range = typeof o.range === 'function' ? o.range(st.spec) : o.range, fx = Math.cos(h.facing), fy = Math.sin(h.facing), tg = nearestEnemy('hero', h.x + fx * range * .7, h.y + fy * range * .7, range * .7 + 24);
-        if (tg && tg.team === 'foe' && !tg.boss && !(tg.arch && (tg.arch.tags || []).includes('object'))) {
+        if (tg && (tg.team === 'foe' || PTY.vs) && !tg.boss && !(tg.arch && (tg.arch.tags || []).includes('object'))) {
           const dx = tg.x - h.x, dy = tg.y - h.y, gap = Math.hypot(dx, dy) - tg.r - range * .55;
           if (gap > 0 && (dx * fx + dy * fy) > 0) { const v = Math.min(220, Math.sqrt(2000 * Math.min(gap, 24))); h.vx += fx * v; h.vy += fy * v; }
         }
@@ -30071,7 +30160,7 @@ def('skills', 'whirlwind', {
             hitCircle('hero', h.x, h.y, R, u => { const a = angTo(h, u) - (vortex ? 1.35 : .85); n++; P.sparks(u.x, u.y, (u.z || 0) + 10, 3, a, glacial ? { color: '#bfefff', hot: '#ffffff' } : undefined); if (glacial) elBurst(u.x, u.y, 10, 'frost', 3); return SKM_hit(ctx, u, .42, { kb: vortex ? 30 : 45, ang: a, el, statusChance: glacial ? .55 : undefined, lift: false }); }, new Set());   // light shoves: the pack stays in the blade (at kb 75 one cut threw a husk out of reach)
             if (n) { game.freeze(.018); shake(1.2); sfx('hit', { vol: .35, pitch: 1.1 + Math.random() * .2 }); }
           }
-          if (vortex) eachEnemy('hero', h.x, h.y, R * 2.4, u => { if (u.boss || SKM_air(u)) return; const d = Math.hypot(h.x - u.x, h.y - u.y); if (d < R * .55) return; const a = angTo(u, h), k = 95 * dt * Math.min(1, d / 24) / (u.mass || 1); u.x += Math.cos(a) * k + Math.cos(a + 1.57) * k * .5; u.y += Math.sin(a) * k + Math.sin(a + 1.57) * k * .5; });
+          if (vortex) eachEnemy('hero', h.x, h.y, R * 2.4, u => { if (u.boss || SKM_air(u) || VS_still(u)) return; const d = Math.hypot(h.x - u.x, h.y - u.y); if (d < R * .55) return; const a = angTo(u, h), k = 95 * dt * Math.min(1, d / 24) / (u.mass || 1); u.x += Math.cos(a) * k + Math.cos(a + 1.57) * k * .5; u.y += Math.sin(a) * k + Math.sin(a + 1.57) * k * .5; });
           // the gale: dust (or frost) whipped around the blade's circle
           const k0 = -turns * TAU;
           if (Math.random() < dt * 40) { const a = h.facing + k0 + 1.35 - Math.random() * .8, d = R * (.6 + Math.random() * .4), v = 170 + Math.random() * 80;   // wind streaks thrown off the blade's edge
@@ -30416,7 +30505,7 @@ const SKM_AXE_HIT = { r: 21, half: .8, dmg: 1.15, kb: 40, snd: 'kick', p: 2, pus
  *  storm nova. An airborne foe under it is spiked into the floor */
 function SKM_skyBolt(h, ctx, u) {
   const x = u.x, y = u.y; let t = 0;
-  if (SKM_air(u) && !u.boss && !u.canFly) { u.vz = -420; u.air = true; }   // the spike: a juggled foe is driven into the floor
+  if (SKM_air(u) && u.team === 'foe' && !u.boss && !u.canFly) { u.vz = -420; u.air = true; }   // the spike: a juggled foe is driven into the floor
   addFx({ kind: 'skmSkyBolt', update(dt) { t += dt; if (t > .16) return false; return true; }, draw(r) {
     const z = (u.z || 0) + 10;
     r.queue(x, y, z, g => { const [x0, y0] = r.w(x, y, z + 150), [x1, y1] = r.w(x, y, z), zm = r.view.zoom || 1; px.glow(g, 1); zig(g, x0, y0, x1, y1, '#ffe45a', 3, 6, x | 0); zig(g, x0, y0, x1, y1, '#ffffff', 1, 6, x | 0); r.glowDisc(g, x1, y1, 9 * zm, '#fff0a0', .6); }, { emissive: true, bias: .5 });
@@ -30499,7 +30588,7 @@ function SKM_blade(h, ctx, o) {
         if (u >= 1 && b.phase === 'out') { b.phase = o.reap ? 'hang' : 'back'; b.t = 0; if (!b.phantom) P.glints(b.x, b.y, b.z, 3, '#ffffff', 6); }
       } else if (b.phase === 'hang') {   // Reaping Orbit: it hangs spinning, dragging enemies into its edge
         const R = 46 * ctx.area;
-        eachEnemy('hero', b.x, b.y, R, u2 => { if (u2.boss || SKM_air(u2)) return; const d = Math.hypot(b.x - u2.x, b.y - u2.y); if (d < 6) return; const a = Math.atan2(b.y - u2.y, b.x - u2.x), k = 110 * dt * Math.min(1, d / 18) / (u2.mass || 1); u2.x += Math.cos(a) * k; u2.y += Math.sin(a) * k; });
+        eachEnemy('hero', b.x, b.y, R, u2 => { if (u2.boss || SKM_air(u2) || VS_still(u2)) return; const d = Math.hypot(b.x - u2.x, b.y - u2.y); if (d < 6) return; const a = Math.atan2(b.y - u2.y, b.x - u2.x), k = 110 * dt * Math.min(1, d / 18) / (u2.mass || 1); u2.x += Math.cos(a) * k; u2.y += Math.sin(a) * k; });
         if ((b.tick -= dt) <= 0) { b.tick = .14; hitCircle('hero', b.x, b.y, hitR * 1.3, u2 => { P.sparks(u2.x, u2.y, 10, 3, Math.random() * TAU); sfx('slash2', { vol: .35 }); return SKM_hit(ctx, u2, .32, { kb: 20, el, lift: false }); }, new Set()); }
         if (Math.random() < .5) { const a = Math.random() * TAU, d = R * (.4 + Math.random() * .6); P.add({ kind: 'spark', x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d, z: 3 + Math.random() * 8, vx: -Math.cos(a) * 90 + Math.cos(a + 1.57) * 120, vy: -Math.sin(a) * 90 + Math.sin(a + 1.57) * 120, vz: 0, g: 0, drag: 4, max: .18, color: '#e8e0f0', hot: '#ffffff' }); }   // the air spiralling in
         if (b.t > .8) { b.phase = 'back'; b.t = 0; }
@@ -30738,6 +30827,7 @@ function SKS_ice(m) {
 /* ---------- afraid: the monster turns and runs, and a little skull shivers over its head ---------- */
 // (the core flee step points away from the hero but AI.move flips feared speed again, so the velocity is set here too)
 function SKS_fear(m, t, src) {   // (src: the hero who frightened it, whom it runs from)
+  if (isHero(m)) { applyStatus(m, 'slow', 0, src); return; }   // (versus: a rival never runs for anyone, the cry only slows him)
   if (!m || !m.alive || m.boss || !m.st || (m.arch && (m.arch.tags || []).includes('object'))) return;   // things (training dummies) know no fear
   applyStatus(m, 'fear', 0, src); if (!m.st.fear) return;
   m.st.fear.t = Math.max(m.st.fear.t, t); m.atk = null; m.tok = false; if (m.ai && m.ai.state === 'wind') { m.ai.state = 'idle'; m.ai.t = .3; }
@@ -33629,7 +33719,7 @@ BUS.on("hit", (e) => {
 		h.character !== "codex" ||
 		e.hit.skill !== "cx_quill" ||
 		e.hit.proc ||
-		e.tgt.team !== "foe"
+		(e.tgt.team !== "foe" && !PTY.vs) // (in versus a rival fills a page as a monster does)
 	)
 		return;
 	const was = h.manuscript || 0;
@@ -33825,7 +33915,7 @@ function foeDie(hit) {
   for (const id of m.affixes) { const a = REG.affixes[id]; if (a && a.onDie) a.onDie(m, hit); }
   if (m.arch.onDie) m.arch.onDie(m, hit);
   ED.stats.kills++;
-  for (const q of ED.heroes) gainXp(q, ED.heroes.length > 1 ? m.xp * TUNE.coopXp : m.xp);   // (every hero shares a kill's XP; gainXp passes the fallen by)
+  if (!PTY.vs) for (const q of ED.heroes) gainXp(q, ED.heroes.length > 1 ? m.xp * TUNE.coopXp : m.xp);   // (every hero shares a kill's XP; gainXp passes the fallen by; none in versus)
   const kh = heroOf(hit && hit.src) || ED.hero; if (kh) kh.kills = (kh.kills || 0) + 1;   // (the kill counts for the hero who made it; with no hero behind the blow, player 1's)
   if (m.elite) { sfx('explode', { vol: .4 }); P.glints(m.x, m.y, 16, 10, m.elite === 2 ? '#ffd36a' : '#6a9aff'); }
 }
@@ -35074,7 +35164,7 @@ function MON_burst(m, src) {
   if (m.MON_popped) return; m.MON_popped = true; m.gone = true;
   const x = m.x, y = m.y, el = m.MON_bel || 'venom', R = MON_BURST_R * (m.scale || 1), e = EL(el), c = m.blob ? m.blob.C : { base: e.color, lt: e.light, dk: e.dark };
   hitCircle('hero', x, y, R, u => u === m ? null : ({ src, amount: m.dmg * 3, el, kb: 200, up: 90, ang: Math.atan2(u.y - y, u.x - x), statusChance: .8, tags: ['aoe', 'blast'] }));
-  for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - x, h.y - y) < R + h.r) dealDamage(h, { src: m, amount: m.dmg * 2, el, kb: 190, ang: Math.atan2(h.y - y, h.x - x), statusChance: .7 });
+  for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - x, h.y - y) < R + h.r) dealDamage(h, { src: m, by: src, amount: m.dmg * 2, el, kb: 190, ang: Math.atan2(h.y - y, h.x - x), statusChance: .7 });
   elBurst(x, y, 8, el, 24); P.bits(x, y, 6, 22, [c.base, c.lt, c.dk]); P.ring(x, y, 4, R + 6, e.light, .4);
   P.smoke(x, y, 4, 8, el === 'venom' ? { size: 6, color: '#6a8a3a', dark: '#2a3a1a', light: '#a8c878' } : { size: 6 });
   if (el === 'fire') P.explosion(x, y, 6, 1.3, { flash: false, sound: false });
@@ -38089,7 +38179,7 @@ BUS.on('bossDown', ({ m }) => {
   if (m.bosOwnDeath || (m.bossDef && m.bossDef.arena === false)) return;
   BOS_column(m.x, m.y, { h: 110, w: 11, dur: 1.6, el: m.el, sparks: 50 }); BOS_burstRings(m.x, m.y, m.el, 2, { r0: m.r + 8 });
   const h = nearestHero(m.x, m.y), a = h ? angTo(m, h) : 0, x = m.x + Math.cos(a) * 26, y = m.y + Math.sin(a) * 26, depth = m.level || ED.depth || 1;
-  if (!m.noLoot) game.after(1.2, () => BOS_chestDrop(x, y, { depth }));   // (a boss that drops nothing, like the Gallery's, gets no chest)
+  if (!m.noLoot && !PTY.vs) game.after(1.2, () => BOS_chestDrop(x, y, { depth }));   // (a boss that drops nothing, like the Gallery's, gets no chest; none in versus)
 });
 BUS.on('kill', e => { const m = e.tgt; if (m && m.bosBurning) { P.fire(m.x, m.y, 10, 6, { size: 3.5 }); P.smoke(m.x, m.y, 14, 3, { size: 3 }); } });
 BUS.on('levelStart', () => { BOS_card = null; });
@@ -39173,7 +39263,7 @@ function dropLoot(kind, x, y, o = {}, own = null) {
 /** what a dead monster leaves: gold, potions, items (champions, rares and bosses much more) */
 BUS.on('kill', e => {
   const m = e.tgt; if (m.team !== 'foe' || m.noLoot) return;
-  for (const h of lootHeroes()) LOOT_roll(m, h);   // (a roll for each hero, with his own magic and gold find)
+  if (PTY.vs) VS_loot(m); else for (const h of lootHeroes()) LOOT_roll(m, h);   // (a roll for each hero, with his own magic and gold find)
 });
 function LOOT_roll(m, h) {
   const mf = ((h && h.stats.magicFind) || 0) + TUNE.rarityBoost, gf = (h && h.stats.goldFind) || 0, depth = m.level || ED.depth || 1, lk = DIFF.loot * TUNE.dropChance;   // (TUNE: Tuning's Loot)
@@ -39344,7 +39434,7 @@ function cxRoll(slot, il, R, el) {
   const X = R.weighted(Object.values(CX_E), x => x.w || 1), e = el && R() < .5 ? el : R.pick(ELEMENT_IDS);
   return ['cx', T.id, X.id, e, cxRankFor(il)].join('.');
 }
-function cxRun(ev, e) { for (const h of eventHeroes(ev, e)) cxRunFor(ev, e, h); }   // (the heroes the event is about: 19-heroes.js)
+function cxRun(ev, e) { for (const h of eventHeroes(ev, e)) asHero(h, () => cxRunFor(ev, e, h)); }   // (the heroes the event is about: 19-heroes.js)
 function cxRunFor(ev, e, h) {
   if (!h || !h.alive || !h._cx || !h._cx.length || (ED.L && ED.L.kind === 'town')) return;
   for (const c of h._cx) {
@@ -39491,7 +39581,7 @@ def('itemBases', 'agesband', { slot: 'ring', name: TX('item.base.agesband.name')
 /** a hit that came from a proc, a chain, thorns, a dot or a composed power: procs never trigger procs (no feedback loops) */
 const LOT_isProc = isProcHit;
 /** listen to a BUS event only while the hero wears power id: fn(e, h), for each hero the event is about (eventHeroes) */
-const LOT_on = (id, ev, fn) => BUS.on(ev, e => { for (const h of eventHeroes(ev, e)) if (h && h.alive && hasPower(h, id)) fn(e, h); });
+const LOT_on = (id, ev, fn) => BUS.on(ev, e => { for (const h of eventHeroes(ev, e)) if (h && h.alive && hasPower(h, id)) asHero(h, () => fn(e, h)); });
 /** a per-hero cooldown: true (and restarts it) when key is ready */
 const LOT_ready = (h, k, cd) => { const c = h._lotCd || (h._lotCd = {}); if (c[k] > game.time) return false; c[k] = game.time + cd; return true; };
 /** a hero hit marked as a proc */
@@ -39523,7 +39613,7 @@ const LOT_strike = (id, fn) => LOT_STRIKE.push({ id, fn });
 /** per-step and per-draw hooks for a power (fn(h, dt) / fn(h, r)) */
 const LOT_tick = (id, fn) => LOT_TICK.push({ id, fn }), LOT_drawFx = (id, fn) => LOT_DRAW.push({ id, fn });
 const LOT_isMelee = act => { const S = act && act.skill && REG.skills[act.skill]; return !!(S && S.tags && S.tags.includes('melee')); };
-BUS.on('step', e => { for (const h of ED.heroes) LOT_step(h, e); });
+BUS.on('step', e => { for (const h of ED.heroes) asHero(h, () => LOT_step(h, e)); });
 function LOT_step(h, e) {
   if (!h.rig) return;
   for (const s of LOT_TICK) if (hasPower(h, s.id)) s.fn(h, e.dt);
@@ -42352,11 +42442,12 @@ Object.assign(window.__edLoot, { ui: LOT_UI, shop: LOT_SHOP, smith: LOT_SMITH, m
 function addThing(L0, t) { t.dead = false; (L0 || ED.L).things.push(t); return t; }
 function updateThings(L0, dt) { const T = L0.things; for (let i = T.length - 1; i >= 0; i--) { const t = T[i]; if (t.update) t.update(dt, L0); if (t.dead && !t.keep) T.splice(i, 1); } }
 function drawThings(L0, r) { for (const t of L0.things) if (t.draw && !t.hidden) t.draw(r); }
-/** an explosion that hurts everyone: monsters fully, the hero for a share, and sets off other things */
+/** an explosion that hurts everyone: monsters fully, the hero for a share, and sets off other things. Nobody's doing as it
+ *  goes off (asHero: in versus it hurts each hero once, by his own line), by: who lit it, for the credit of a fall */
 function blast(x, y, rad, amount, o = {}) {
   const src = o.src || null, el = o.el || 'fire';
-  hitCircle('hero', x, y, rad, u => ({ src, amount, el, kb: o.kb || 200, up: o.up === undefined ? 110 : o.up, ang: Math.atan2(u.y - y, u.x - x), statusChance: .6, tags: ['aoe', 'blast'] }));
-  for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - x, h.y - y) < rad + h.r && o.hurtHero !== false) dealDamage(h, { src: null, amount: amount * (o.heroShare || .12) + 4 * (ED.depth || 1), el, kb: 180, ang: angTo({ x, y }, h) });
+  asHero(null, () => hitCircle('hero', x, y, rad, u => ({ src, amount, el, kb: o.kb || 200, up: o.up === undefined ? 110 : o.up, ang: Math.atan2(u.y - y, u.x - x), statusChance: .6, tags: ['aoe', 'blast'] })));
+  for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - x, h.y - y) < rad + h.r && o.hurtHero !== false) dealDamage(h, { src: null, by: src, amount: amount * (o.heroShare || .12) + 4 * (ED.depth || 1), el, kb: 180, ang: angTo({ x, y }, h) });
   if (el === 'fire') P.explosion(x, y, 6, rad / 30, { flash: rad > 40 }); else { elBurst(x, y, 6, el, 20); sfx('explode'); }
   P.ring(x, y, 4, rad + 6, EL(el).light, .4); FX.scorch(x, y, rad * .6);
 }
@@ -50656,8 +50747,9 @@ function HUD_in(g, r, h) {
   return f;
 }
 function HUD_out(g) { if (UI.hotO) { g.restore(); UI.hotO = null; } }
-/** how far the touch buttons at the top reach into the frame: the minimap, the boss bar and the notices start below */
-function HUD_under() { const F = UI.frame; return F.barB > 0 ? Math.max(0, Math.ceil(F.barB - F.t) + 1) : 0; }
+/** how far the touch buttons at the top reach into the frame (and versus' scores under them, where those take rows of their
+ *  own: UI.vsDown): the minimap, the boss bar and the notices start below */
+function HUD_under() { const F = UI.frame; return F.barB > 0 ? Math.max(0, Math.ceil(F.barB - F.t) + 1) + (PTY.vs ? UI.vsDown || 0 : 0) : 0; }
 /** what a hero's HUD sections share, in his frame r: its size (W, H, cx its middle), tv and ty (below), his keys (I: none
  *  for a bot's seat), whether they are a finger's (touch), the slots' keys and how they stand, the skill bar's top (by),
  *  the line over it and its points (over), how far the place names reach (leftW), and the ends of the elements' and the
@@ -50731,7 +50823,8 @@ function HUD_vitals(g, r, h, c) {
     for (let q = 1; q < 4; q++) px.dot(g, bx + 1 + Math.round((xw - 2) * q / 4), H - 2, '#0c0818');
     if (!touch) hot(bx, H - 5, xw, 5, { tip: () => [{ t: TX('hud.level', { level: NUM(h.level) }), c: GOLD }, { t: TX('hud.xp', { now: fmt(h.xp), need: fmt(need) }), c: '#c8b0ff' }] });
     const lv = CAPS(TX('hud.lv', { level: NUM(h.level) })), lf = half ? UI_tfit(lv, bx - 56, { outline: '#0c0818' }) : UI_tf({ align: 'right', outline: '#0c0818' });
-    E.font.text(g, lv, half ? 44 : bx - 4, H - 8 - (lf.font ? 0 : ty) - UI_up(UI_tf()), '#c8b0ff', lf);   // (a half's under the potions)
+    if (PTY.vs) VS_pips(g, half ? 44 : bx - 4 - VS_pipsW(h), H - 8, h);   // (in versus his lives, in his level's place: everyone's is the same)
+    else E.font.text(g, lv, half ? 44 : bx - 4, H - 8 - (lf.font ? 0 : ty) - UI_up(UI_tf()), '#c8b0ff', lf);   // (a half's under the potions)
     // the reminder only names a pool that can still buy something (every skill at max rank, or the whole tree taken,
     // and the points just wait): PRG_canSpend (28-progression) answers, asked again when the points or the level change
     const [skN, paN] = HUD_points(h);
@@ -50769,7 +50862,7 @@ function HUD_points(h) {
 /** top left: where they are, the depth's clock and best time (player 1's), the level's elements */
 function HUD_place(g, r, h, c) {
     const L0 = ED.L; let leftW = 0;   // how far the place names reach (the boss bar keeps clear of them)
-    if (L0) {
+    if (L0 && !PTY.vs) {   // (versus has its scores there: 87-versus.js)
       const dl = CAPS(L0.kind === 'town' ? TX('hud.town') : TX('hud.depth', { depth: NUM(L0.depth) })), nm = (L0.kind === 'town' ? L0.where : L0.name) || '';   // (where: the town's own words, or a house of the quarter's)
       E.font.text(g, dl, 5, 4, GOLD, { shadow: '#05040a', outline: false });
       E.font.text(g, nm, 5, 13 + UI_up(), '#c8c0d8', { shadow: '#05040a', outline: false });
@@ -50831,9 +50924,9 @@ function HUD_world(g, r, h, c) {
     UI.hudDrawn = true;
 }
 /** his interaction prompt, over his skill bar (not under a panel or a conversation: '[E] Talk to ILSA' while Ilsa is
- *  talking reads as a bug), named with his own keys; a fallen hero's says a friend can raise him */
+ *  talking reads as a bug), named with his own keys; a fallen hero's says a friend can raise him, or in versus when he is back */
 function HUD_prompt(g, r, h, c) {
-    const down = h.dead && ED.heroes.length > 1 && !PTY_down(), line = down ? TX('party.wait') : promptOf(h), show = !!line && !!c.I && !UI.modal && !(typeof talk !== 'undefined' && talk.open);
+    const down = h.dead && ED.heroes.length > 1 && !PTY_down(), line = down ? (PTY.vs ? VS_says(h) : TX('party.wait')) : promptOf(h), show = !!line && !!c.I && !UI.modal && !(typeof talk !== 'undefined' && talk.open);
     UI.promptShown = show || (heroSeat(h) > 0 && UI.promptShown);   // (the quick notices keep over it: either half's)
     const s = show ? promptText(line, c.I) : '', w = E.font.width(s); let x = PTY_clearOf(c, w);
     if (show && c.half) { const L0 = c.goldR + 4 + w / 2, R0 = c.W - 3 - w / 2; if (L0 <= R0) x = Math.max(x, L0); else { x = clamp(x, w / 2 + 3, Math.max(w / 2 + 3, R0)); UI.overBar = c.over = Math.min(c.over, c.goldY - UI_lh(10)); } }   // (a half's gold stands at the line's left: beside it, or over it where the half is too narrow for both)
@@ -50899,7 +50992,7 @@ function drawLevelCard(g, W, H, cx, c) {
     if (rows.length) px.blend(g, .5, 'normal', () => px.rect(g, cx - ww / 2 - 8, y + 30 + d2, ww + 16, rows.length * rh + 3, '#05030c'));   // a dark band: the rules read over any floor
     // the heading, led by the elements' icons (all of a combination's)
     const mn = String(M.name || '');
-    let hd = CAPS(M.combo ? TX('card.new_combo', { name: mn }) : TX('card.new', { name: mn })); if (E.font.width(hd) > Wc - 40) hd = CAPS(mn);
+    let hd = CAPS(M.plain ? mn : M.combo ? TX('card.new_combo', { name: mn }) : TX('card.new', { name: mn })); if (E.font.width(hd) > Wc - 40) hd = CAPS(mn);
     const ids = (M.ids || (M.combo && ED.L && ED.L.mechs) || [M.id]).filter(id => REG.mechanics[id] && REG.mechanics[id].icon), iw = ids.length ? ids.length * 14 + 2 : 0, hw = E.font.width(hd, E.font.width(hd) > Wc - 40 - iw ? { font: 'tiny' } : undefined), x0 = Math.round(cx - (hw + iw) / 2);
     const iy = y + 18 + d1 + UI_mid();
     ids.forEach((id, i) => { const Q = REG.mechanics[id]; E.ui.box(g, x0 + i * 14, iy, 13, 13, { bg: '#1a1428', border: Q.color || PANEL_BORDER, shadow: false, gradient: false }); Q.icon(g, x0 + i * 14 + 1, iy + 1, .7); });
@@ -52123,7 +52216,7 @@ function touchLook() {
 		} else if (a === "potion") {
 			text = TX("controls.button.potions", { n: NUM(h.potions) });
 			dim = h.potions <= 0;
-		} else if (a === "portal" && b.parentElement.classList.contains("ed-touch-bar")) gone = ED.mode !== "level" && ED.mode !== "proving";
+		} else if (a === "portal" && b.parentElement.classList.contains("ed-touch-bar")) gone = (ED.mode !== "level" && ED.mode !== "proving") || !!PTY.vs; // (versus: no way home)
 		const k = [text, hide, gone, dim].join("|");
 		if (was[a] === k) continue;
 		was[a] = k;
@@ -53548,12 +53641,12 @@ function playSong(id) { const s = REG.songs[id]; A.music(s || (E.songs[id] ? id 
  * Never in a 52in1 session nor while a scene plays. Private names start with JOIN_; its words are lines (85-join.lines.json:
  * join.*), but the engine's own for how to join (game.joinPrompt) and a lost pad. Alone, nothing here runs.
  * ============================================================================= */
-/** at: who may join, 'lobby', 'play' or null (shut). picks: each player in the lobby, his input -> { id: his character,
+/** at: who may join, 'lobby', 'play' or null (shut); max: how many may play (JOIN_max). picks: each player in the lobby, his input -> { id: his character,
  *  ready }. queue: those who joined in play and have no hero yet, the first of them asked (asked; level: where, ED.L).
  *  lost: players whose pad went and whose pause is due. own: the pad player 1 opened the lobby with, null when it was the
  *  keyboard, the mouse or a finger. swap: a pad just taken up by a player whose own is gone ([the engine's new player, him]).
- *  hush: a card says who joined, the engine's note need not. tell: heroes just in, whose keys are told once they stand in play. chosen: the rows' choices. looks: the cards' heroes */
-const JOIN = { at: null, picks: new Map(), queue: [], asked: null, level: null, lost: [], own: null, swap: null, hush: false, tell: [], chosen: { mode: 'coop', view: 'same' }, looks: new Map(), going: false };
+ *  hush: a card says who joined, the engine's note need not. tell: heroes just in, whose keys are told once they stand in play (told: the sets of buttons versus has told this visit). chosen: the rows' choices. looks: the cards' heroes */
+const JOIN = { at: null, max: 4, picks: new Map(), queue: [], asked: null, level: null, lost: [], own: null, swap: null, hush: false, tell: [], told: new Set(), chosen: { mode: 'coop', view: 'same' }, looks: new Map(), going: false };
 /** the lobby's rows of choices, each shown once it has two options (versus: Part H-3, the split screen: Part I, push
  *  theirs): what is chosen is JOIN.chosen[id], which START puts in PTY (mode, view) */
 const JOIN_CHOICES = [{ id: 'mode', line: 'join.mode', options: [['coop', TX('join.mode.coop')]] }, { id: 'view', line: 'join.view', options: [['same', TX('join.view.same')]] }];
@@ -53568,7 +53661,10 @@ const JOIN_hand = K => game.players.find(q => q !== K && !JOIN_lost(q)) || K;
 /** open it: 'lobby' or 'play'. keys: may another player take half the keyboard: not twice, and never on a phone or a tablet (a
  *  touch screen with a mouse is a laptop's) */
 const JOIN_keys = () => !PTY.half && (!TOUCH.el || matchMedia('(any-pointer: fine)').matches);
-function JOIN_door(at) { JOIN.at = at; game.allowJoin({ max: 4, keys: at === 'lobby' && JOIN_keys(), onJoin: JOIN_in }); JOIN_spare(); }
+/** how many may play: four; in a versus round those who began it, and one more pad only for a player whose own is gone
+ *  (JOIN.swap gives it to him) */
+const JOIN_max = () => PTY.vs ? game.players.length + (game.players.slice(1).some(JOIN_lost) ? 1 : 0) : 4;
+function JOIN_door(at) { JOIN.at = at; JOIN.max = JOIN_max(); game.allowJoin({ max: JOIN.max, keys: at === 'lobby' && JOIN_keys(), onJoin: JOIN_in }); JOIN_spare(); }
 /** shut it: every player but the first goes (their heroes have gone before: PTY_end) */
 function JOIN_shut() {
   if (!JOIN.at) return; JOIN.at = null; JOIN.asked = null;
@@ -53609,14 +53705,15 @@ game.hook('input', () => {
   }
   for (const q of P.slice(1)) if (q.padLost) { if (ED.heroes.some(h => h.input === q)) JOIN.lost.push(q); else { JOIN_out(q); sfx('cancel', { vol: .5 }); } }
   if (JOIN.at !== 'play') return;
+  if (JOIN.max !== JOIN_max()) JOIN_door('play');
   if (I.padLost && ED.heroes.length > 1) JOIN.lost.push(I);
   if (JOIN.asked) JOIN.asked.suppress('pause');   // (the Options that joined, pressed again, is no way out)
   if (JOIN.swap) { const [q, gone] = JOIN.swap, pad = q.pad; JOIN.swap = null; JOIN_out(q); gone.pad = pad; JOIN_door('play'); game.note(CAPS(TX('join.back', { name: gone.name })), 2); }   // (Options on a pad nobody held while one player's was gone: he has picked up another)
   if (JOIN.asked && !UI.isOpen('join-pick')) { const q = JOIN.asked; JOIN.asked = null; if (ED.L === JOIN.level) JOIN_out(q); }   // (player 1 closed it: he is sent away; a change of place closed it: he is asked again there)
   if (UI.stack.length || talk.open || !PTY_can()) return;
-  if (JOIN.tell.length && !(UI.cardT > 0)) { const h = JOIN.tell.shift(); if (ED.heroes.includes(h)) JOIN_keysTip(h); }
+  if (JOIN.tell.length && !(UI.cardT > 0)) { const h = JOIN.tell.shift(); if (PTY.vs) { JOIN.tell.length = 0; JOIN_tellRound(); } else if (ED.heroes.includes(h)) JOIN_keysTip(h); }
   while (JOIN.lost.length) { const q = JOIN.lost.shift(), h = ED.heroes.find(h => heroKeys(h) === q); if (h && JOIN_lost(q)) { UI_openFor(h, 'pause'); game.shownNote = null; return; } }   // (the panel says it: JOIN_padNote)
-  if (JOIN.queue.length) JOIN_ask(JOIN.queue[0]);
+  if (JOIN.queue.length) { if (PTY.vs) JOIN_out(JOIN.queue[0]); else JOIN_ask(JOIN.queue[0]); }   // (a versus round seats nobody new)
 });
 
 /* ---------- a player's hero ---------- */
@@ -53651,8 +53748,16 @@ function JOIN_sit(q, id) {
 /** what a newcomer's keys or buttons do, in his colour: his plate has no room for them. Once for a hero and a device (h.tips,
  *  saved with him), as a tip is told once */
 function JOIN_keysTip(h) {
-  const q = h.input, id = 'join:keys:' + q.device, k = (a, short) => q.label(a, q.device, { short: !!short }); h.tips = h.tips || []; if (h.tips.includes(id)) return;
-  h.tips.push(id); notify(TXCAPS('join.keys', { name: q.name }, { skills: SLOT_ACTS.map(a => k(a, true)).join(' '), dodge: k('dodge'), potion: k('potion'), use: k('interact'), menu: k('pause') }), seatColor(h), 9);
+  const q = h.input, id = 'join:keys:' + q.device; h.tips = h.tips || []; if (h.tips.includes(id)) return;
+  h.tips.push(id); JOIN_tellKeys(q.name, JOIN_keysOf(q), seatColor(h));
+}
+const JOIN_keysOf = q => { const k = (a, short) => q.label(a, q.device, { short: !!short }); return { skills: SLOT_ACTS.map(a => k(a, true)).join(' '), dodge: k('dodge'), potion: k('potion'), use: k('interact'), menu: k('pause') }; };
+const JOIN_tellKeys = (name, keys, color) => notify(TXCAPS('join.keys', { name }, keys), color, 9);
+/** versus' heroes are new every round and their players in a fight: each set of buttons is told once a visit, for all who
+ *  have it ('P2 and P3: ...'), the first of them in his colour */
+function JOIN_tellRound() {
+  const by = new Map(); for (const h of ED.heroes.slice(1)) if (JOIN_player(h)) { const K = JOIN_keysOf(h.input), id = JSON.stringify(K); if (!by.has(id)) by.set(id, { K, names: [], c: seatColor(h) }); by.get(id).names.push(h.input.name); }
+  for (const [id, o] of by) if (!JOIN.told.has(id)) { JOIN.told.add(id); JOIN_tellKeys(E.lang.list(o.names), o.K, o.c); }
 }
 /** h's player leaves: his hero is saved and gone. quiet: the party ends (PTY_end), nobody is left to tell */
 function JOIN_leave(h, quiet) {
@@ -53681,8 +53786,9 @@ function JOIN_tag(g, x, y) {
 function JOIN_padNote(g, cx, y) { const K = UI.who && heroKeys(UI.who); if (K && JOIN_lost(K)) E.font.text(g, E.t('engine.note.pad_lost'), cx, y - 11 - UI_up(), '#ff9a7a', { align: 'center', outline: false, shadow: '#05040a' }); }
 
 /* ---------- a card: a player, his hero, what his keys do ---------- */
-/** the hero a card shows: that character as he is in that seat's save (cached while the lobby or a choice is open) */
-function JOIN_look(id, seat) { const k = id + ':' + seat; let h = JOIN.looks.get(k); if (!h) JOIN.looks.set(k, h = loadHeroOrNew(id, seat)); return h; }
+/** the hero a card shows: that character as he is in that seat's save, or the trial hero versus has for him (cached while the
+ *  lobby or a choice is open) */
+function JOIN_look(id, seat) { const vs = JOIN.at === 'lobby' && JOIN.chosen.mode === 'versus', k = id + ':' + seat + (vs ? ':vs' : ''); let h = JOIN.looks.get(k); if (!h) JOIN.looks.set(k, h = vs ? VS_hero(id) : loadHeroOrNew(id, seat)); return h; }
 const JOIN_VIEW = new E.View('join', 'Join' /* not words: a view's name, never shown */, 0, 18, 1);
 /** what he plays on, 11 x 7: a controller, a keyboard, a finger's screen */
 const JOIN_ICONS = { gamepad: ['..##...##..', '.#########.', '##.#####o##', '#...###o#o#', '##.#####o##', '###.....###', '.#.......#.'], keyboard: ['###########', '#.#.#.#.#.#', '###########', '#.#.#.#.#.#', '###########', '#.#.....#.#', '###########'], touch: ['..#######..', '..#.....#..', '..#.....#..', '..#.....#..', '..#.....#..', '..#######..', '..###.###..'] };
@@ -53707,7 +53813,7 @@ function JOIN_card(g, x, y, w, h, k, S, q, step) {
   JOIN_VIEW.set(0, 18, sc); hero.rig.draw(g, cx, foot, JOIN_VIEW); named();   // (over a raised sword)
   rows.forEach((s, i) => { if (s) E.font.text(g, s, cx, fy + i * lh, '#c8c0d8', { align: 'center', outline: false, font: E.font.width(s) > w - 6 ? 'tiny' : undefined }); });
   if (S.ready && k) E.font.text(g, CAPS(TX('join.ready')), cx, fy - 1, '#8affc8', { align: 'center', outline: '#0c0818' });
-  const sv = CAPS(save ? TX('join.level', { level: NUM(save.level) }) : TX('join.new')); E.font.text(g, sv, cx, fy - lh - 2, save ? '#c8b0ff' : '#8fe3ff', Object.assign({ align: 'center' }, f));
+  const lv = hero.level, kept = save || (JOIN.at === 'lobby' && JOIN.chosen.mode === 'versus'), sv = CAPS(kept ? TX('join.level', { level: NUM(lv) }) : TX('join.new')); E.font.text(g, sv, cx, fy - lh - 2, kept ? '#c8b0ff' : '#8fe3ff', Object.assign({ align: 'center' }, f));
   const name = CAPS(C.name), nf = E.font.width(name) <= w - 24 ? {} : { font: 'tiny' }; E.font.text(g, name, cx, yn + (nf.font ? 1 : 0), C.color, Object.assign({ align: 'center', outline: '#0c0818' }, nf));
   if (!S.ready || !k) { const lit = S.turned > 0 ? S.dir : 0; JOIN_arrow(g, x + 8, yn + 4, -1, lit < 0 ? '#fff6d8' : GOLD); JOIN_arrow(g, x + w - 8, yn + 4, 1, lit > 0 ? '#fff6d8' : GOLD); }
   if (step) for (const d of [-1, 1]) hot(d < 0 ? x : cx, y, Math.ceil(w / 2), h, { label: d < 0 ? 'HERO BEFORE' /* not words */ : 'HERO AFTER' /* not words: the tests' handles, never shown */, click: () => step(d) });
@@ -53738,17 +53844,19 @@ function JOIN_lines(w) {
   if (wait.length) out.push([TX('join.waiting', { names: E.lang.list(wait.map(q => q.name)) }), '#c8c0d8']); else if (n < 2 && !JOIN_keys()) out.push([TX('join.touch'), '#c8c0d8']);
   return out.flatMap(([s, c]) => E.font.wrap(s, w).map(t => [t, c]));
 }
-/** its measures: rows a finger's height by touch, in two columns on a phone held on its side; the cards take what is left */
+/** its measures: rows a finger's height by touch, side by side on a phone held on its side; the cards take what is left */
 function JOIN_lay(W, H) {
-  const n = JOIN_rows().length, side = !!TOUCH.el && !UI_tall(), rh = side ? UI_bh(clamp(UI_finger(), 16, 60)) : UI_rowH(), cols = side ? 2 : 1, w = Math.min(W - 8, UI_tall() ? 400 : 460), foot = Math.ceil(n / cols) * (rh + 2), lines = 2 * UI_lh(10) + (w < 330 ? UI_lh(10) : 0), room = H - 8 - (TOUCH.el ? UI.frame.barB : 0);
+  const n = JOIN_rows().length, side = !!TOUCH.el && !UI_tall(), rh = side ? UI_bh(clamp(UI_finger(), 16, 60)) : UI_rowH(), cols = side ? n : 1, w = Math.min(W - 8, UI_tall() ? 400 : 460), foot = Math.ceil(n / cols) * (rh + 2), lines = 2 * UI_lh(10) + (w < 330 ? UI_lh(10) : 0), room = H - 8 - (TOUCH.el ? UI.frame.barB : 0);
   const card = clamp(room - 21 - 6 - lines - foot - 8, 80, 176); return { w, rh, cols, n, card, lines, h: Math.min(H - 8, 21 + card + 6 + lines + foot + 8) };
 }
-/** START: player 1's hero as CONTINUE or NEW GAME has him, the others' beside him, and into Emberhold */
+/** START: player 1's hero as CONTINUE or NEW GAME has him, the others' beside him, and into Emberhold; versus goes its own way */
 function JOIN_start() {
   if (!UI.isOpen('join') || !JOIN_set()) { sfx('cancel', { vol: .4 }); return; }
   const Q = game.players.slice(1), I = game.input; if (I.lastDevice === 'gamepad') JOIN.own = I.padIndex;
-  sfx('confirm'); startGame(!characterSave());
-  for (const q of Q) { const id = JOIN.picks.get(q).id, h = JOIN_hero(id, q); ED.heroes.push(h); JOIN_remember(q, id); JOIN.tell.push(h); BUS.emit('partyJoin', { h }); }
+  const ids = Q.map(q => JOIN.picks.get(q).id); sfx('confirm'); Q.forEach((q, k) => JOIN_remember(q, ids[k]));
+  if (JOIN.chosen.mode === 'versus') VS_start([{ id: CHAR.selected }].concat(Q.map((q, k) => ({ id: ids[k], input: q }))));   // (trial heroes, in the Proving Grounds: 87-versus.js)
+  else { startGame(!characterSave()); Q.forEach((q, k) => { const h = JOIN_hero(ids[k], q); ED.heroes.push(h); BUS.emit('partyJoin', { h }); }); }
+  JOIN.tell.push(...ED.heroes.slice(1));
   PTY.mode = JOIN.chosen.mode; PTY.view = JOIN.chosen.view; JOIN.going = true; JOIN_door('play'); UI.closeAll();
 }
 UI.def('join', { title: CAPS(TX('join.title')), w: (W, H) => JOIN_lay(W, H).w, h: (W, H) => JOIN_lay(W, H).h,
@@ -53773,8 +53881,8 @@ UI.def('join', { title: CAPS(TX('join.title')), w: (W, H) => JOIN_lay(W, H).w, h
     const L = JOIN_lay(game.W, game.H), gap = 5, cw = Math.floor((w - 12 - 3 * gap) / 4), x0 = x + Math.floor((w - 4 * cw - 3 * gap) / 2), P0 = game.players, rows = JOIN_rows();
     for (let k = 0; k < 4; k++) JOIN_card(g, x0 + k * (cw + gap), y + 20, cw, L.card, k, k ? JOIN.picks.get(P0[k]) || null : JOIN_one, P0[k], k ? null : d => JOIN_turn(JOIN_one, d));
     let ty = y + 20 + L.card + 6; for (const [s, c] of JOIN_lines(w - 16)) { E.font.text(g, s, x + w / 2, ty, c, { align: 'center', outline: false, shadow: '#05040a' }); ty += UI_lh(10); }
-    const bw = L.cols > 1 ? Math.floor((w - 30) / 2) : Math.min(w - 24, 200), by = y + h - 6 - Math.ceil(L.n / L.cols) * (L.rh + 2);
-    rows.forEach(([label, fn, can], i) => { const bx = L.cols > 1 ? x + 12 + (i % 2) * (bw + 6) : x + Math.round((w - bw) / 2); if (button(g, bx, by + Math.floor(i / L.cols) * (L.rh + 2), bw, L.rh, label, fn, { focus: UI.focus === i, disabled: !can }) && !UI.keyNav) UI.focus = i; });
+    const bw = L.cols > 1 ? Math.floor((w - 24 - 6 * (L.cols - 1)) / L.cols) : Math.min(w - 24, 200), by = y + h - 6 - Math.ceil(L.n / L.cols) * (L.rh + 2);
+    rows.forEach(([label, fn, can], i) => { const bx = L.cols > 1 ? x + 12 + (i % L.cols) * (bw + 6) : x + Math.round((w - bw) / 2); if (button(g, bx, by + Math.floor(i / L.cols) * (L.rh + 2), bw, L.rh, label, fn, { focus: UI.focus === i, disabled: !can }) && !UI.keyNav) UI.focus = i; });
   }
 });
 
@@ -53856,10 +53964,10 @@ function JOIN_controls(el, q) {
 const PTY_REACH = 18, PTY_MARGIN = 40, PTY_STRAY = 2.5;
 
 /* ---------- falls: raising a friend ---------- */
-BUS.on('heroFall', ({ h }) => { notify(CAPS(TX('party.fallen', { name: seatName(h) })), seatColor(h), 3); }, 'global');
-/** the nearest fallen hero of the party within d of h, else null */
+BUS.on('heroFall', ({ h }) => { if (!PTY.vs) notify(CAPS(TX('party.fallen', { name: seatName(h) })), seatColor(h), 3); }, 'global');
+/** the nearest fallen hero of the party within d of h, else null (in versus none: a rival is nobody's to raise) */
 function PTY_fallen(h, d = PTY_REACH) {
-  let best = null; for (const f of ED.heroes) { if (f === h || !f.dead) continue; const q = Math.hypot(f.x - h.x, f.y - h.y); if (q < d) { d = q; best = f; } }
+  let best = null; if (PTY.vs) return best; for (const f of ED.heroes) { if (f === h || !f.dead) continue; const q = Math.hypot(f.x - h.x, f.y - h.y); if (q < d) { d = q; best = f; } }
   return best;
 }
 /** h kneels by fallen f and holds interact: f is up when the time is out. Letting go, a hit (below), a roll, a skill, f
@@ -54049,8 +54157,8 @@ function PTY_plate(g, x, y, hh, h) {
   px.blend(g, .82, 'normal', () => px.rect(g, x, y, w, hh, '#0c0818')); px.rect(g, x, y, 2, hh, c); px.rect(g, x + 2, y, w - 2, 1, '#3a3050');
   E.font.text(g, name, x + 5, y + (tv ? 2 : 3), c, { outline: false });
   const [sk, pa] = HUD_points(h); if (sk + pa > 0) E.font.text(g, '+', x + 5 + E.font.width(name) + 2, y + (tv ? 2 : 3), Math.floor(game.real * 2) % 2 ? GOLD : '#e0a040', { outline: false });   // (points wait)
-  E.font.text(g, lv, x + 5, y + 11, '#c8b0ff', f);
-  if (down) { UI_glyph(g, 'skull', ix, y + 4, '#ff8a7a'); E.font.text(g, CAPS(TX('party.down')), ix + 12, y + (tv ? 4 : 5), '#ff8a7a', f); }
+  if (PTY.vs) VS_pips(g, x + 5, y + 11 + (tv ? 1 : 0), h); else E.font.text(g, lv, x + 5, y + 11, '#c8b0ff', f);   // (versus: everyone's level is the same, his lives are not)
+  if (down) { UI_glyph(g, 'skull', ix, y + 4, '#ff8a7a'); E.font.text(g, PTY.vs ? VS_says(h) : CAPS(TX('party.down')), ix + 12, y + (tv ? 4 : 5), '#ff8a7a', f); }
   else for (let i = 0; i < 6; i++) {
     const id = h.slots[i], S = id && REG.skills[id], sx = ix + i * 12, sy = y + 3; px.rect(g, sx, sy, 11, 11, '#1c1830'); if (!S) continue;
     drawSkillIcon(g, id, sx, sy, .67); const cd = h.cds[id], full = S.cd ? skillCd(h, S) : 0;
@@ -54066,6 +54174,243 @@ function PTY_plate(g, x, y, hh, h) {
 }
 
 /* =============================================================================
+ * VERSUS: two to four heroes on one device turned on each other in the Proving Grounds, the waves still coming
+ * (DESIGN.md, Several heroes; docs/HANDOFF-52IN1.md, Part H). The lobby's MODE row starts it (85-join.js); its numbers are
+ * knobs (01-tune.js, Versus). PTY.vs is the round (VS_round), null in any other game; each hero's own tally is h.vs.
+ *   the heroes   nobody's own: a trial hero each (VS_hero), built the same every time from his character alone, his level,
+ *                gear and skills. Player 1's own waits in PTY.saved and comes back as they leave; nothing is saved meanwhile
+ *   the blows    whose doing each part of the world's step is (asHero, 19-heroes.js) makes his rivals the targets of every
+ *                blow that finds its targets itself (eachEnemy): a share of it lands (vsPvp), at most vsCap of a life, the
+ *                shove held to vsKb, nobody knocked flat (VS_blow, dealDamage), no hold longer than vsHold (VS_holds). A hazard
+ *                (a keg, a bloater's burst) hurts each hero once, whoever lit it
+ *   the count    a fall costs a life; it is a knock-out for the last rival who struck him within vsCredit seconds, whatever
+ *                felled him. He drops in again after vsRespawn, clear of his rivals; out of lives he lies there and looks on
+ *   the end      one hero left with lives, or vsTime run out (VS_rank): then the result, and a rematch
+ * The rules need no screen: VS_step on the world's clock, the falls from the BUS, the end in VS_finish (a shared world's host
+ * runs them: Part J). What shows them is at the end: the clock and the scores, 3-2-1, the result panel.
+ * Private names start with VS_. Its words are lines (87-versus.lines.json: versus.*).
+ * ============================================================================= */
+/** the 3-2-1 before anybody may act, and the moment between the end and its panel (seconds) */
+const VS_READY = 3, VS_BEAT = 1.6;
+/** a hero's corner of the rune circle, by seat: the first two face each other across the screen, then the top and the foot */
+const VS_CORNERS = [.75, -.25, -.75, .25].map(k => k * Math.PI);
+
+/* ---------- the round and its heroes ---------- */
+/** a round about to begin. seats: who plays it, in seat order ({ id: his character, input: his player's, none for player 1's;
+ *  bot: the tests'}). ready: seconds of the 3-2-1 left; t: its clock; n: how many have come back (each gets a place of his
+ *  own); over: null, then how it ended ({ why: 'last' | 'time', rank: VS_rank's, t: seconds since }) */
+const VS_round = (seats = []) => ({ seats, ready: VS_READY, t: 0, n: 0, over: null });
+/** a hero's tally. rise: seconds until he is back (0: he stands, or is out); by: the last rival who struck him ({ h, t });
+ *  held, free: VS_holds' */
+const VS_tally = seat => ({ seat, lives: TUNE.vsStocks, ko: 0, falls: 0, rise: 0, by: null, held: 0, free: 0 });
+/** the trial hero of a character: the same every time, whoever plays him and whatever came before */
+function VS_hero(id) {
+  const ch = characterId(id), h = PTY_seeded('versus:' + ch, () => PTY_kit(newHero(ch), { level: TUNE.vsLevel, ilvl: TUNE.vsIlvl, rarity: [2, 2], R: RNG('versus:' + ch) }));
+  h.maxDepth = TUNE.vsDepth; return h;   // (the Proving Grounds take their monsters' depth from player 1's)
+}
+/** a round for these seats, from its first second (a rematch: the same again, in new heroes) */
+function VS_start(seats) {
+  if (!PTY.vs) PTY.saved = ED.hero;
+  PTY.vs = VS_round(seats); PTY.mode = 'versus'; ED.heroes.length = 0;
+  for (const s of seats) { const h = VS_hero(s.id); if (s.input) h.input = s.input; if (s.bot) botOn(h); h.vs = VS_tally(s); ED.heroes.push(h); }
+  game.go('proving');
+}
+/* anywhere but the Proving Grounds it is over: everyone goes, and player 1 has his own hero back */
+game.hook('enter', name => {
+  if (!PTY.vs || name === 'proving') return;
+  PTY_end(); const own = PTY.saved; PTY.vs = PTY.saved = PTY.mode = null; ED.hero = own || (name === 'title' ? null : loadHeroOrNew());
+});
+/** the Proving Grounds, with versus in them where a round is on; the plain scene otherwise */
+function VS_scene(S) {
+  return Object.assign({}, S, {
+    enter(o) { S.enter(o); if (PTY.vs) VS_enter(); },
+    update(dt) { const R = PTY.vs; if (R && R.over && R.over.t > VS_BEAT && !UI.stack.length) UI.open('versus'); S.update(dt); }
+  });
+}
+/** each to his corner of the rune circle, all dropping in together, held until GO */
+function VS_enter() {
+  const R = PTY.vs, rule = TOUCH.el && !UI_tall() ? null : { name: TX('versus.card.goal'), tip: TX('versus.card.rule', { secs: NUM(TUNE.vsCredit) }), color: '#ff9a3a', plain: true };   // (on a phone held on its side the rule would stand over the 3-2-1)
+  ED.heroes.forEach((h, k) => { h.vs = h.vs || VS_tally(null); const [x, y] = VS_corner(k); VS_put(h, x, y); });
+  PROVE.next = R.ready + 2; PTY_look();
+  showCard(TX('versus.title'), CAPS(TX('versus.card.lives', { count: TUNE.vsStocks }) + '  •  ' + UI_time(TUNE.vsTime)), rule, R.ready + 2.5);
+}
+function VS_corner(k) { const c = ED.L.runes[0], a = VS_CORNERS[k % 4]; return [c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r]; }
+/** h drops in at (x, y), facing the circle's middle */
+function VS_put(h, x, y) {
+  const c = ED.L.runes[0]; h.act = null; h.x = h.PTY_x = x; h.y = h.PTY_y = y; h.z = h.vx = h.vy = h.vz = 0; h.dodgeT = 0; h.facing = h.aim = Math.atan2(c.y - y, c.x - x); dropIn(h, 100);
+}
+
+/* ---------- a hero's blow on another ---------- */
+/** the hero behind a hit on tgt, where that is a rival's; null for a monster's, a hazard's, his own */
+function VS_rival(tgt, hit) { if (tgt.team !== 'hero') return null; const s = heroOf(hit.src); return s && s !== tgt ? s : null; }
+/** how hard a character strikes a rival (01-tune.js: vsWanderer ...; one without a knob, 1): what makes them a fair match */
+const VS_might = h => { const k = TUNE['vs' + capId(h.character)]; return k === undefined ? 1 : k; };
+/** such a hit as it lands: never harder a shove than vsKb, nobody flat on his back or in the air; a burn, a poison or a wound
+ *  named by its own power has the share of it a blow has */
+function VS_blow(hit) {
+  const o = Object.assign({}, hit, { up: 0, knockdown: false }); if (o.kb > TUNE.vsKb) o.kb = TUNE.vsKb;
+  if (o.statusPower && ['burn', 'poison', 'bleed'].includes(o.status || EL(o.el || 'phys').status)) o.statusPower *= TUNE.vsPvp;
+  return o;
+}
+/** does a pull leave unit u where it is: a hero on a way of his own (dropping in, on a rope, hanging from a lip) */
+const VS_still = u => u.team === 'hero' && PTY_rides(u);
+/** no hero is held for long: a stun or ice lasts vsHold at most, and for vsFree after it none takes him (a fighter's blows
+ *  come four a second, each with a stun of its own) */
+function VS_holds(h, dt) {
+  const V = h.vs, st = h.st, on = !!(st.stun || st.freeze);
+  if (V.free > 0) { V.free -= dt; if (on) { delete st.stun; delete st.freeze; } return; }
+  if (!on && !V.held) return;
+  V.held += dt; if (on && V.held < TUNE.vsHold) return;
+  delete st.stun; delete st.freeze; V.held = 0; V.free = TUNE.vsFree;
+}
+/** what a monster leaves in versus: a potion now and then, for whoever comes first */
+function VS_loot(m) {
+  const S = standing(); if (rnd.chance((m.elite ? .35 : .035) * TUNE.potionDrop) && S.some(h => h.potions < h.maxPotions) && ED.drops.length < S.length) dropLoot('potion', m.x, m.y);
+}
+
+/* ---------- lives, knock-outs, the clock ---------- */
+BUS.on('hit', e => {   // (a rival's blow, or a blast he lit: the next fall is his doing)
+  const R = PTY.vs, h = e.tgt; if (!R || !h.vs || !isHero(h)) return; const by = heroOf(e.src) || heroOf(e.hit.by); if (by && by !== h) h.vs.by = { h: by, t: R.t };
+}, 'global');
+BUS.on('heroDie', ({ h, hit }) => {
+  const R = PTY.vs, V = h.vs; if (!R || !V || R.over) return;
+  const s = heroOf(hit && hit.src), last = V.by && R.t - V.by.t <= TUNE.vsCredit ? V.by.h : null, by = s && s !== h ? s : isHero(last) ? last : null, name = seatName(h);
+  V.lives--; V.falls++; V.by = null; V.held = V.free = 0; V.rise = V.lives > 0 ? TUNE.vsRespawn : 0;
+  if (by) { by.vs.ko++; notify(CAPS(TX('versus.knocked', { name: seatName(by), rival: name })), seatColor(by), 3); P.text(h.x, h.y, (h.head || 26) + 12, CAPS(TX('versus.ko')), seatColor(by), { bounce: true, scale: 2 }); }
+  else notify(CAPS(TX('versus.fell', { name })), seatColor(h), 3);
+  if (!V.lives) notify(CAPS(TX('versus.is_out', { name })), seatColor(h), 3);
+}, 'global');
+/** one who leaves takes his seat, his summons and what he left burning with him; what he did counts for nobody */
+BUS.on('partyLeave', ({ h }) => {
+  const R = PTY.vs; if (!R || !h.vs) return; R.seats = R.seats.filter(s => s !== h.vs.seat);
+  for (const l of [ED.fx, ED.allies]) for (let i = l.length - 1; i >= 0; i--) if ((l[i].owner || l[i].src || l[i].doer || l[i].h) === h) l.splice(i, 1);
+}, 'global');
+/** the round's step, after the world's: the 3-2-1, who is back, whether it is over */
+function VS_step(dt) {
+  const R = PTY.vs; if (!R || ED.mode !== 'proving') return;
+  if (R.ready > 0) {
+    const n = Math.ceil(R.ready); R.ready -= dt; if (Math.ceil(R.ready) < n) sfx(R.ready > 0 ? 'blip' : 'confirm', { vol: .6 });
+    for (const h of ED.heroes) { h.inv = Math.max(h.inv, .2); if (R.ready > 0 && !h.act) startAction(h, { name: 'VS_ready' /* not words */, moveK: 0, rig: { stance: 'ready' }, update: () => R.ready > 0 }); }   // (down, he stands at guard: heroInput gives nobody his keys yet)
+    return;
+  }
+  if (R.over) { R.over.t += dt; return; }
+  const t0 = TUNE.vsTime - R.t; R.t += dt; const t1 = TUNE.vsTime - R.t; if (t1 < 10 && Math.ceil(t1) < Math.ceil(t0) && t1 > 0) sfx('blip', { vol: .5 });
+  for (const h of ED.heroes) { VS_holds(h, dt); if (h.vs.rise > 0 && (h.vs.rise -= dt) <= 0) VS_rise(h); }
+  if (ED.heroes.filter(h => h.vs.lives > 0).length < 2) VS_finish('last'); else if (t1 <= 0) VS_finish('time');
+}
+BUS.on('step', ({ dt }) => VS_step(dt), 'global');
+/** h is back: whole, as he began, untouchable for two seconds */
+function VS_rise(h) {
+  const [x, y] = VS_spot(h); h.vs.rise = 0; reviveHero(h); h.cds = {}; h.dodges = h.maxDodge; VS_put(h, x, y); h.inv = 2; h.blinkUntil = game.time + 2; P.ring(x, y, 3, 30, seatColor(h), .5); sfx('warp', { vol: .5 });
+}
+/** where he comes back: his corner while no rival is within vsSafe of it and the screen holds it beside them, else the first
+ *  floor that is as clear of them all (the same in the same round), else the clearest of those asked about */
+function VS_spot(h) {
+  const S = standing().filter(q => q !== h), clear = (x, y) => Math.min(1e9, ...S.map(q => Math.hypot(q.x - x, q.y - y))), room = PTY_room();
+  const held = (x, y) => { if (PTY.view !== 'same' || !S.length) return true; const b = PTY_box(S.map(q => [q.x, q.y]).concat([[x, y]])); return b[0] <= room[0] * .85 && b[1] <= room[1] * .85; };   // (room to step apart, so nobody is gathered back: PTY_leash)
+  const own = VS_corner(heroSeat(h)), R = RNG('vs:respawn:' + PTY.vs.n++); let best = null, bd = -1;
+  if (clear(...own) >= TUNE.vsSafe && held(...own)) return own;
+  for (let i = 0; i < 80; i++) { const [x, y] = randomFloor(ED.L, R, {}); if (!PTY_open(ED.L, x, y) || !held(x, y)) continue; const d = clear(x, y); if (d >= TUNE.vsSafe) return [x, y]; if (d > bd) { bd = d; best = [x, y]; } }
+  return best || own;
+}
+/** the table, the best first: [{ h, name, color (his player's, as they are now), place (equals share one), ko, falls, lives,
+ *  life: the share of it left }]. Whoever is the last left with lives has won (why 'last'); otherwise the most knock-outs, then
+ *  the fewest falls, then the most life */
+function VS_rank(why) {
+  const L0 = ED.heroes.map(h => ({ h, name: seatName(h), color: seatColor(h), place: 0, ko: h.vs.ko, falls: h.vs.falls, lives: h.vs.lives, life: h.alive && !h.dead ? clamp(h.hp / h.maxHp, 0, 1) : 0 }));
+  const left = q => why === 'last' && q.lives > 0 ? 1 : 0, by = (a, b) => left(b) - left(a) || b.ko - a.ko || a.falls - b.falls || b.life - a.life;
+  L0.sort(by); L0.forEach((q, i) => { q.place = i && !by(L0[i - 1], q) ? L0[i - 1].place : i + 1; }); return L0;
+}
+/** it is over: the table as it stands, whatever still falls; the world goes on for a moment, then the panel */
+function VS_finish(why) {
+  const R = PTY.vs, rank = VS_rank(why), won = rank.length && !(rank[1] && rank[1].place === 1) ? rank[0].h : null; R.over = { why, rank, won, t: 0 };
+  for (const h of ED.heroes) { h.vs.rise = 0; h.inv = Math.max(h.inv, VS_BEAT + 1); }
+  if (won) { won.cheerT = 1.2; P.glints(won.x, won.y, 20, 14, '#ffe070', 20); P.ring(won.x, won.y, 4, 40, seatColor(won), .5); }
+  if (why === 'time') notify(CAPS(TX('versus.time_up')), '#fff2c4', 2); slowMo(.45, 1, 'versus'); A.music('victory');
+}
+
+/* ---------- on the screen ---------- */
+/** a fallen hero's line: when he is back, that he is out, or nothing (he had a life left as it ended) */
+const VS_says = h => !h.vs || (h.vs.lives > 0 && !(h.vs.rise > 0)) ? '' : CAPS(h.vs.lives > 0 ? TX('versus.back_in', { count: Math.ceil(h.vs.rise) }) : TX('versus.out'));
+/** his lives: a heart each (five and more: one and their number), w wide, 5 tall, at (x, y) */
+const VS_HEART = ['.#.#.', '#####', '#####', '.###.', '..#..'], VS_heart = (g, x, y, c) => VS_HEART.forEach((row, j) => { for (let i = 0; i < 5; i++) if (row[i] === '#') px.rect(g, x + i, y + j, 1, 1, c); });
+const VS_pipsW = h => TUNE.vsStocks > 4 ? 7 + E.font.width(NUM(h.vs.lives), UI_tf()) : 6 * TUNE.vsStocks - 1;
+function VS_pips(g, x, y, h) {
+  if (!h.vs) return; x = Math.round(x); const n = TUNE.vsStocks, on = '#ff5a6a', off = '#3a2838';
+  if (n > 4) { VS_heart(g, x, y, h.vs.lives ? on : off); E.font.text(g, NUM(h.vs.lives), x + 7, y - (UI_tv() ? 1 : 0) - UI_mid(UI_tf()), '#ffffff', UI_tf({ outline: '#0c0818' })); return; }
+  for (let i = 0; i < n; i++) VS_heart(g, x + i * 6, y, i < h.vs.lives ? on : off);
+}
+/* the clock between the scores, under the wave's line; over each fallen hero when he is back; the 3-2-1 and GO */
+BUS.on('draw', ({ r }) => {
+  const R = PTY.vs; if (!R || ED.mode !== 'proving' || UI.hideHud || UI_bare()) return;
+  r.overlay(g => {
+    for (const h of ED.heroes) if (h.dead && h.vs && r.visible(h.x, h.y, 0, 20, 20, 40)) { const [x, y] = r.w(h.x, h.y, 10); E.font.text(g, VS_says(h), x, Math.round(y) - 22 - UI_up(UI_tf()), h.vs.lives > 0 ? '#ffffff' : '#c8c0d8', UI_tf({ align: 'center', outline: '#0c0818' })); }
+    const f = HUD_in(g, r); try { VS_scores(g, f, R); VS_count(g, f, R); } finally { HUD_out(g); }
+  });
+}, 'global');
+/** a chip for each hero (his name, his lives, a sword and his knock-outs), half of them either side of the clock; where the
+ *  place's name and the minimap leave them no room, in rows under it */
+function VS_scores(g, r, R) {
+  const f = UI_tf(), tf = UI_tf({ shadow: '#05040a', outline: '#0c0818' }), up = UI_up(f), lh = Math.max(9, UI_lh(9)), B = ED.boss, under = HUD_under() - (HUD_under() ? UI.vsDown || 0 : 0), y0 = (under ? under + 3 : 15 + UI_up()) + (B && B.alive && !B.dormant ? 20 : 0);
+  const left = Math.max(0, TUNE.vsTime - R.t), late = left < 10 && !R.over, clock = UI_time(Math.ceil(left)), cw = E.font.width(clock) + 10, gap = 7;
+  const chips = ED.heroes.map(h => { const n = seatName(h), k = NUM(h.vs.ko), nw = E.font.width(n, f), pw = VS_pipsW(h); return { h, n, k, nw, pw, w: nw + 3 + pw + 3 + 9 + E.font.width(k, f) }; }), wide = l => l.reduce((a, c) => a + c.w + gap, -gap);
+  const lx = 5 + (UI.hudLeftW || 0) + 5, rx = r.W - 82, half = Math.ceil(chips.length / 2), cx = Math.round(r.W / 2), A0 = chips.slice(0, half), B0 = chips.slice(half), one = cx - cw / 2 - wide(A0) >= lx && cx + cw / 2 + wide(B0) <= rx;
+  const draw = (c, x, y) => {
+    px.blend(g, c.h.vs.lives > 0 ? 1 : .45, 'normal', () => { E.font.text(g, c.n, x, y + (f.font ? 1 : 0) - up, seatColor(c.h), tf); VS_pips(g, x + c.nw + 3, y + 1, c.h); UI_glyph(g, 'sword', x + c.nw + c.pw + 6, y - 1, '#d8dcf0'); E.font.text(g, c.k, x + c.nw + c.pw + 15, y + (f.font ? 1 : 0) - up, '#ffffff', tf); });
+  };
+  E.font.text(g, clock, cx, y0 - UI_mid(), late && Math.floor(game.real * 4) % 2 ? '#ffffff' : late ? '#ff7a5a' : '#fff2c4', { align: 'center', shadow: '#05040a', outline: '#0c0818' });
+  UI.vsDown = one ? 0 : 11 + UI_up() + (wide(chips) <= r.W - 8 ? 0 : lh);   // (what stands below the touch buttons stands below these too: HUD_under)
+  if (one) { let x = Math.round(cx - cw / 2 - wide(A0)); for (const c of A0) { draw(c, x, y0); x += c.w + gap; } x = Math.round(cx + cw / 2); for (const c of B0) { draw(c, x, y0); x += c.w + gap; } return; }
+  const rows = wide(chips) <= r.W - 8 ? [chips] : [A0, B0]; rows.forEach((l, i) => { let x = Math.round(cx - wide(l) / 2); for (const c of l) { draw(c, x, y0 + 11 + UI_up() + i * lh); x += c.w + gap; } });
+}
+function VS_count(g, r, R) {
+  const go = R.ready <= 0 && R.t < .8, cx = Math.round(r.W / 2); if (!(R.ready > 0) && !go || UI.modal) return;
+  const s = go ? CAPS(TX('versus.go')) : NUM(Math.ceil(R.ready)); let k = 6; while (k > 2 && E.font.width(s, { scale: k }) > r.W - 16) k--;
+  E.font.title(g, s, cx, Math.round(r.H * .56), { scale: k, colors: go ? ['#e8fff0', '#8fe3a0', '#2a9a5a'] : ['#fff6c8', '#ffd36a', '#e07a2a'], outline: '#1a0c10', depth: Math.ceil(k / 2), depthColor: go ? '#14402a' : '#6a2a1a', align: 'center' });
+}
+
+/* ---------- the result: who won, the table, again or the title (player 1's panel) ---------- */
+const VS_RES = { t: 0, figs: [], focus: 0 }, VS_FIG = 56;
+/** its measures: a row a hero, the choices a finger tall by touch, one under the other on a screen held upright */
+function VS_lay() { const n = PTY.vs && PTY.vs.over ? PTY.vs.over.rank.length : 0, rh = DTH_rh(), k = UI_tall() ? 2 : 1, row = UI_lh(12), head = UI_lh(9, UI_tf()); return { n, rh, k, row, head, h: 20 + VS_FIG + head + 2 + n * row + 8 + k * (rh + 4) + 4 }; }
+UI.def('versus', { get title() { const o = PTY.vs && PTY.vs.over; return !o ? '' : CAPS(o.won ? TX('versus.result.winner', { name: o.rank[0].name }) : TX('versus.result.draw')); },
+  w: W => Math.min(W - 8, UI_tall() ? 300 : 270), h: (W, H) => Math.min(H - 8, VS_lay().h),
+  open() { VS_RES.t = 0; VS_RES.focus = 0; VS_RES.figs = PTY.vs.over.rank.map(q => VS_hero(q.h.character)); NT.top.length = NT.quick.length = 0; },   // (what was said of the last blow would stand over the title) (figures of their own: the world behind keeps its heroes as they stand)
+  close() { VS_RES.figs = []; }, back: () => true,   // (as a fall's panel: it asks for a choice)
+  update(dt) {
+    const K = UI_in(), V = VS_RES, o = PTY.vs.over; V.t += dt;
+    V.figs.forEach((h, i) => { const top = o.rank[i] && o.won === o.rank[i].h; h.rig.update(dt, { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: Math.PI / 2 - .2 + Math.sin(V.t * .7 + i) * .25, pose: top && V.t % 3 < 1.8 ? 'cheer' : null, expr: top ? 'shout' : null }); });
+    if (V.t < .7) { K.consumeAll(); return; }   // (a blow pressed as it ended is no answer)
+    if (['menuLeft', 'menuRight', 'menuUp', 'menuDown'].some(a => K.repeat(a))) { V.focus = 1 - V.focus; UI.keyNav = true; sfx('select', { vol: .4 }); }
+    if (K.pressed('confirm')) { K.consumeAll(); VS_choices()[V.focus][1](); }
+  },
+  draw(g, x, y, w) {
+    const o = PTY.vs && PTY.vs.over, L0 = VS_lay(), f = UI_tf({ outline: false }), cx = x + w / 2; if (!o) return;
+    const N = o.rank.length, step = Math.min(64, (w - 20) / Math.max(1, N)), foot = y + 20 + VS_FIG - 6;
+    o.rank.forEach((q, i) => {
+      const fx = Math.round(cx + (i - (N - 1) / 2) * step), top = q.place === 1, sc = (top ? 46 : 36) / (characterOf(q.h).dollHeight || 31), c = q.color, fig = VS_RES.figs[i]; if (!fig) return;
+      px.ell(g, fx, foot, Math.round(9 * sc), Math.round(2.6 * sc), '#0c0818'); px.ell(g, fx, foot, Math.round(8 * sc), Math.round(2 * sc), E.shade(c, top ? -.25 : -.55)); JOIN_VIEW.set(0, 18, sc); fig.rig.draw(g, fx, foot, JOIN_VIEW);
+    });
+    const ty = y + 20 + VS_FIG, cols = [x + w - 106, x + w - 61, x + w - 12 - VS_pipsW(o.rank[0].h) / 2], hd = (s, hx) => E.font.text(g, CAPS(s), hx, ty, '#8a80a8', Object.assign({ align: 'center' }, f));
+    hd(TX('versus.ko'), cols[0]); hd(TX('versus.result.falls'), cols[1]); hd(TX('versus.result.lives'), cols[2]);
+    o.rank.forEach((q, i) => {
+      const ry = ty + L0.head + 2 + i * L0.row, c = q.color, top = q.place === 1, name = q.name, nw = E.font.width(name), who = CAPS(characterOf(q.h).name), O = { outline: false, shadow: '#05040a' };
+      px.blend(g, top ? .5 : .3, 'normal', () => px.rect(g, x + 6, ry - 2, w - 12, L0.row - 1, top ? '#4a3a60' : '#2a2440')); px.rect(g, x + 6, ry - 2, 2, L0.row - 1, c);
+      E.font.text(g, NUM(q.place), x + 16, ry, top ? GOLD : '#9a90b0', Object.assign({ align: 'center' }, O)); E.font.text(g, name, x + 24, ry, c, O); const room = cols[0] - 12 - (x + 28 + nw), wf = E.font.width(who) <= room ? O : Object.assign({ font: 'tiny' }, O);
+      E.font.text(g, UI_fit(who, room, wf), x + 28 + nw, ry + (wf.font ? 1 : 0), characterOf(q.h).color, wf);
+      E.font.text(g, NUM(q.ko), cols[0], ry, '#fff6d8', Object.assign({ align: 'center' }, O)); E.font.text(g, NUM(q.falls), cols[1], ry, '#c8c0d8', Object.assign({ align: 'center' }, O)); VS_pips(g, x + w - 12 - VS_pipsW(q.h), ry + 1 + UI_mid(), q.h);
+    });
+    const C = VS_choices(), by = ty + L0.head + 2 + L0.n * L0.row + 6, bw = L0.k > 1 ? w - 20 : Math.floor((w - 26) / 2);
+    C.forEach(([label, fn, can], i) => { if (button(g, x + 10 + (L0.k > 1 ? 0 : i * (bw + 6)), by + (L0.k > 1 ? i * (L0.rh + 4) : 0), bw, L0.rh, label, fn, { focus: VS_RES.focus === i, disabled: !can }) && !UI.keyNav) VS_RES.focus = i; });
+  } });
+/** [label, what it does, can it]: the same heroes again (two players at least), or home */
+function VS_choices() {
+  const R = PTY.vs, can = R.seats.length > 1;
+  return [[CAPS(TX('versus.result.rematch')), () => { if (!can) { sfx('cancel', { vol: .4 }); return; } UI.closeAll(); VS_start(R.seats); }, can], [CAPS(TX('versus.result.home')), () => { UI.closeAll(); game.go('title'); }, true]];
+}
+JOIN_CHOICES[0].options.push(['versus', TX('versus.mode')]);
+
+/* =============================================================================
  * SCENES: title, Emberhold (town), a depth (level), the Proving Grounds (the stress test's endless horde)
  * The world step and the world draw are shared: every scene with a hero runs worldStep / worldDraw.
  * Its words are lines (90-scenes.lines.json: title.* on the title, scene.* in play; DESIGN.md, Words).
@@ -54077,7 +54422,7 @@ function setupGPU(map) {
 }
 /* ---------- save / load ---------- */
 const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips'];
-function saveGame() { const h = ED.hero; if (!h || ED.demo || ED.mode === 'gallery' || HUB.active) return;   // (a 52in1 round saves nothing: its storage is the hub's, empty)
+function saveGame() { const h = ED.hero; if (!h || ED.demo || ED.mode === 'gallery' || HUB.active || PTY.vs) return;   // (a 52in1 round saves nothing: its storage is the hub's, empty; nor do versus' trial heroes)
   saveHero(h); for (const q of ED.heroes) if (q !== h && q.saveKey) saveHero(q, q.saveKey); }   // (each player's hero under his own key, kept from his joining: 85-join.js; a bot's has none)
 function saveHero(h, key = characterSaveKey(h.character)) { const o = {}; for (const k of SAVE_KEYS) if (h[k] !== undefined) o[k] = h[k]; o.v = 1; E.store.set(key, o); }
 function loadSave(identity = CHAR.selected, seat = 0) { const s = characterSave(identity, seat); if (!s || !s.v) return null; let mx = 0; const scan = it => { if (it && it.uid > mx) mx = it.uid; }; Object.values(s.gear || {}).forEach(scan); (s.bag || []).forEach(scan); const st = s.stash; (st && Array.isArray(st.tabs) ? st.tabs.flat() : Array.isArray(st) ? st : []).forEach(scan); itemUid = Math.max(itemUid, mx + 1); return s; }
@@ -54126,10 +54471,10 @@ function worldStep(dt, o = {}) {
   UI.prompt = null; UI.promptVerb = null; UI.promptFn = null;   // (each source sets all three: the line, the touch Use button's word, what interact does)
   for (let k = 1; k < H.length; k++) H[k].prompt = null;   // (a seat's own prompt: heroPrompt)
   for (const q of H) floorEffects(q, dt); for (const m of ED.foes) if (m.alive && m.spawnT <= 0) floorEffects(m, dt);
-  PTY_mark(); for (const q of H) updateHero(q, dt, o);   // (PTY_mark, PTY_leash below: a party keeps to one screen, 86-party.js; alone both do nothing)
+  PTY_mark(); for (const q of H) if (PTY.vs) asHero(q, () => updateHero(q, dt, o)); else updateHero(q, dt, o);   // (PTY_mark, PTY_leash below: a party keeps to one screen, 86-party.js; alone both do nothing)
   if (!DEV.freezeFoes) updateFoes(dt); else GRID.build(ED.foes);
   updateCorpses(dt); updateFx(dt); updateThings(L0, dt); updateDrops(dt);
-  for (let i = ED.allies.length - 1; i >= 0; i--) { const a = ED.allies[i]; if (a.update && a.update(dt) === false) ED.allies.splice(i, 1); }
+  for (let i = ED.allies.length - 1; i >= 0; i--) { const a = ED.allies[i]; if (a.update && (PTY.vs ? asHero(heroBehind(a), () => a.update(dt)) : a.update(dt)) === false) ED.allies.splice(i, 1); }
   for (const id of L0.mechs || []) { const M = REG.mechanics[id]; if (M && M.update) M.update(L0, dt); }
   for (const b of L0.torches) b.t += dt;
   if (L0.theme && L0.theme.ambience) L0.theme.ambience(L0, dt);
@@ -54594,7 +54939,7 @@ const provingScene = {
     worldStep(dt); for (const q of ED.heroes) promptUse(q);
     const fell = PTY_down(); if (fell) { if (deathPanelDue(fell) && !UI.isOpen('death')) UI.open('death'); return; }   // (nobody stands: the last to fall)
     if (!ED.foes.length && (PROVE.next -= dt) <= 0) {
-      PROVE.wave++; PROVE.next = 2.5; const w = PROVE.wave, n = Math.round((12 + w * 10) * DIFF.density), boss = w % 10 === 0;
+      PROVE.wave++; PROVE.next = PTY.vs ? TUNE.vsGap : 2.5; const w = PROVE.wave, n = Math.round((12 + w * 10) * DIFF.density * (PTY.vs ? TUNE.vsWaves : 1)), boss = w % 10 === 0;
       // the horde grows and widens: the stress test's five, then one more kind of monster each wave (the whole bestiary by
       // wave ~17), a composed boss every tenth wave. Packs never land on top of the hero (a spot too close is re-rolled)
       const extras = proveExtras(), kinds = PROVE_CORE.concat(extras.slice(0, Math.max(0, w - 2))), fresh = w > 2 && w - 2 <= extras.length ? extras[w - 3] : null;
@@ -54608,9 +54953,9 @@ const provingScene = {
       if (boss) for (let k = 0; k < 40; k++) { const [x, y] = randomFloor(ED.L, R, {}); if (ED.heroes.some(q => Math.hypot(x - q.x, y - q.y) < 140)) continue; const m = spawnBoss(composeBoss(100 + w, RNG(w * 97)), x, y, { level: ED.depth }); if (m) { ED.boss = m; wakeBoss(m); } break; }
       playSong('deep2');   // (a fallen boss played its victory tune)
     }
-    if (ED.heroes.some(q => { const K = heroKeys(q); return K && K.pressed('portal'); })) goTown();   // (any player's portal key: home)
+    if (!PTY.vs && ED.heroes.some(q => { const K = heroKeys(q); return K && K.pressed('portal'); })) goTown();   // (any player's portal key: home; in versus nobody walks out on the others)
   },
-  draw(r) { worldDraw(r); if (!UI.hideHud) r.overlay(g => E.font.text(g, CAPS(TX('scene.wave', { wave: NUM(PROVE.wave) }) + ' • ' + TX('scene.wave.left', { count: ED.foes.length })), r.W / 2, 4, '#ff9a3a', { align: 'center', shadow: '#05040a', outline: false })); }   // (H hides the wave line with the HUD, and so does ?noui)
+  draw(r) { worldDraw(r); if (!UI.hideHud && !(PTY.vs && UI.modal)) r.overlay(g => E.font.text(g, CAPS(TX('scene.wave', { wave: NUM(PROVE.wave) }) + ' • ' + TX('scene.wave.left', { count: ED.foes.length })), r.W / 2, 4, '#ff9a3a', { align: 'center', shadow: '#05040a', outline: false })); }   // (H hides the wave line with the HUD, and so does ?noui)
 };
 
 /* ---------- the camera, the view, mute, hide HUD: fixed keys (INPUT camView, camIn...), a pinch, the wheel ---------- */
@@ -56164,23 +56509,28 @@ function botLavaOut(h, goalA) {
 function botFissure(h, a) { const L0 = ED.L, c = Math.cos(a), s = Math.sin(a); if (L0.map.floorAt(h.x + c * 9, h.y + s * 9) !== 'lava') return false; for (let d = 14; d <= 34; d += 4) if (botWalkable(L0, h.x + c * d, h.y + s * d)) return true; return false; }
 /** is something about to land on the hero? { from: [x, y], kind: 'tele' | 'swing' | 'shot' | 'ground', perfect } or null */
 function botDanger(h) {
+  const ill = f => f.team === 'foe' || (!!PTY.vs && f.team === 'hero' && heroBehind(f) !== h);   // (in versus a rival's shots and ground as a monster's)
   for (const f of ED.fx) {
     if (f.kind === 'tele' && !f.cancelled && f.t > f.dur * .25) {
       if (f.shape === 'circle' && Math.hypot(h.x - f.x, h.y - f.y) < f.r + h.r + 2) return { from: [f.x, f.y], kind: 'tele' };
       if (f.shape === 'arc' && E.inArc(f, f.ang, h, f.r, f.half)) return { from: [f.x, f.y], kind: 'tele' };
       if (f.shape === 'line') { const ca = Math.cos(f.ang), sa = Math.sin(f.ang), dx = h.x - f.x, dy = h.y - f.y, al = dx * ca + dy * sa, sd = -dx * sa + dy * ca; if (al > 0 && al < f.len && Math.abs(sd) < f.w / 2 + h.r + 2) return { from: [h.x - sa * Math.sign(sd || 1) * 10, h.y + ca * Math.sign(sd || 1) * 10], kind: 'tele' }; }
-    } else if (f.kind === 'bolt' && f.team === 'foe') {   // a shot on course: along its path, closing, near its line
+    } else if (f.kind === 'bolt' && ill(f)) {   // a shot on course: along its path, closing, near its line
       const ca = Math.cos(f.ang), sa = Math.sin(f.ang), dx = h.x - f.x, dy = h.y - f.y, al = dx * ca + dy * sa, sd = Math.abs(-dx * sa + dy * ca);
       if (al > 0 && al < 46 && sd < h.r + (f.r || 3) + 3) {   // decided once per shot: most are tanked (a player swings through chip damage), more when hurt
         if (f._bot === undefined) f._bot = Math.random() < (h.hp < h.maxHp * .5 ? .75 : .3);
         if (f._bot) return { from: [f.x, f.y], kind: 'shot', perfect: al < 18 };
       }
-    } else if (f.kind === 'area' && f.team === 'foe' && Math.hypot(h.x - f.x, h.y - f.y) < (f.r || 20) + h.r) return { from: [f.x, f.y], kind: 'ground' };
+    } else if (f.kind === 'area' && ill(f) && Math.hypot(h.x - f.x, h.y - f.y) < (f.r || 20) + h.r) return { from: [f.x, f.y], kind: 'ground' };
   }
   for (const m of ED.foes) if (m.alive && m.atk && m.atk.phase === 'wind' && Math.hypot(m.x - h.x, m.y - h.y) < 30 + (m.r || 5)) {
     const A0 = m.atk, r = Math.random();   // decided once per swing: roll late THROUGH it (a perfect dodge), early out of it, or trade blows (trash, healthy)
     if (A0._bot === undefined) A0._bot = r < .3 ? 'perfect' : r < .75 || m.elite || m.boss || h.hp < h.maxHp * .5 ? 'early' : 'tank';
     if (A0._bot === 'perfect' ? A0.u > .8 : A0._bot === 'early' ? A0.u > .45 : false) return { from: [m.x, m.y], kind: 'swing', perfect: A0._bot === 'perfect' };
+  }
+  for (const q of rivalsOf(h)) {   // (versus: a rival winding up in reach, decided once an action: rolled away from, or traded with)
+    const a = q.act, st = a && a.rig && a.rig.attack; if (!st || st.phase !== 'wind' || Math.hypot(q.x - h.x, q.y - h.y) > 34 + q.r) continue;
+    if (a._bot === undefined) a._bot = Math.random() < (h.hp < h.maxHp * .5 ? .5 : .25); if (a._bot && st.u > .45) return { from: [q.x, q.y], kind: 'swing' };
   }
   if (ED.L && ED.L.map && ED.L.map.floorAt(h.x, h.y) === 'lava') return { from: [h.x, h.y], kind: 'ground', lava: true };
   return null;
@@ -56204,8 +56554,9 @@ function botManage(h) {
   if (h.pts.passive > 0 && typeof autoAllocatePassives === 'function') autoAllocatePassives(h);
   computeStats(h);
 }
-/** foes within r of a point, and their centre (AoE skills aim at the thick of a pack, not at its edge) */
-function botCrowd(x, y, r) { let n = 0, sx = 0, sy = 0; for (const m of ED.foes) if (m.alive && !m.untargetable && Math.hypot(m.x - x, m.y - y) < r) { n++; sx += m.x; sy += m.y; } return { n, x: n ? sx / n : x, y: n ? sy / n : y }; }
+/** foes within r of a point, and their centre (AoE skills aim at the thick of a pack, not at its edge). h: in versus his
+ *  rivals count too */
+function botCrowd(x, y, r, h) { let n = 0, sx = 0, sy = 0; for (const m of ED.foes) if (m.alive && !m.untargetable && Math.hypot(m.x - x, m.y - y) < r) { n++; sx += m.x; sy += m.y; } for (const m of rivalsOf(h)) if (Math.hypot(m.x - x, m.y - y) < r) { n++; sx += m.x; sy += m.y; } return { n, x: n ? sx / n : x, y: n ? sy / n : y }; }
 /** one bot decision per step: returns nothing, fills h.bot.input */
 function botThink(h, dt) {
   const B = h.bot, I = B.input, L0 = ED.L; I.clear(); I._d = {};
@@ -56240,11 +56591,11 @@ function botThink(h, dt) {
   if (F && ED.heroes.length > 1) { if (!B.me || B.me.map !== L0.map) B.me = new E.FlowField(L0.map); B.me.update(h.x, h.y); F = B.me; }
   const pathD = m => { if (!F || !F.d) return null; const cx = Math.floor(m.x / T16), cy = Math.floor(m.y / T16); return cx < 0 || cy < 0 || cx >= MW || cy >= MH ? 1e9 : F.d[cy * MW + cx]; };
   let foe = null, fp = 1e9, alive = 0;
-  for (const m of ED.foes) {
+  for (const m of PTY.vs ? ED.foes.concat(rivalsOf(h)) : ED.foes) {   // (versus: his rivals among them, and sooner than a monster as near)
     if (!m.alive) continue; alive++;
     const e = Math.hypot(m.x - h.x, m.y - h.y);
     if (m.spawnT > 0 || m.untargetable || (m.fade !== undefined && m.fade < .2 && !m.boss && e > 30) || (B.ignore.get(m) || 0) > B.t) continue;   // unseen in the dark, unless it is at arm's length
-    const p = pathD(m), d = p === null ? e : p < 1e9 ? Math.max(e, p * T16 * .85) : e < 32 + (m.r || 5) ? e : m.boss ? e * 1.5 + 200 : 1e9;
+    const p = pathD(m), d = (p === null ? e : p < 1e9 ? Math.max(e, p * T16 * .85) : e < 32 + (m.r || 5) ? e : m.boss ? e * 1.5 + 200 : 1e9) * (m.team === 'hero' ? .6 : 1);
     if (d < fp) { fp = d; foe = m; }
   }
   if (foe !== B.tgt) { B.tgt = foe; B.tgtT = 0; B.stuckSum = 0; } else B.tgtT += dt;
@@ -56321,12 +56672,12 @@ function botThink(h, dt) {
   if (B.stuckSum > 5 && B.tgt) { B.ignore.set(B.tgt, B.t + 20); B.tgt = null; B.stuckSum = 0; }
   I.worldMove = mv; I.aimAt = near ? [foe.x, foe.y] : [h.x + mv[0] * 30 + .01, h.y + mv[1] * 30];
   // a held channel (Whirlwind) keeps spinning while there is something to cut
-  if (h.act && h.act.hold && h.act.slot !== undefined) { B.holdT -= dt; if (B.holdT > 0 && botCrowd(h.x, h.y, 44).n >= 1) I._d[SLOT_ACTS[h.act.slot]] = true; }
+  if (h.act && h.act.hold && h.act.slot !== undefined) { B.holdT -= dt; if (B.holdT > 0 && botCrowd(h.x, h.y, 44, h).n >= 1) I._d[SLOT_ACTS[h.act.slot]] = true; }
   if (!near) return;
   // fight: AoE on crowds, mobility to close gaps, ultimates on elites and big packs, spenders otherwise; the basic attack in reach
   // (B.show, a clip of the attract mode: 91-attract.js) a show of all he has: smaller crowds call the AoE and the ultimate,
   // and of the slots wanted now, the basic attack in reach among them, the one cast longest ago goes alone (B.cast)
-  const big = foe.elite || foe.boss, here = botCrowd(h.x, h.y, 50), show = !!B.show;
+  const big = foe.elite || foe.boss || foe.team === 'hero', here = botCrowd(h.x, h.y, 50, h), show = !!B.show;
   let pick = null;
   for (let i = 5; i >= 1; i--) {
     const id = h.slots[i]; if (!id) continue; const S = REG.skills[id]; if (!skillAvailable(h, S) || h.cds[id] > 0 || h.ember < skillCost(h, S)) continue;
@@ -56335,8 +56686,8 @@ function botThink(h, dt) {
     const tags = S.tags || [], melee = tags.includes('melee'), mob = S.kind === 'mobility' || tags.includes('movement'), ult = S.kind === 'ultimate', aoe = tags.includes('aoe') || tags.includes('channel'), range = S.range || (melee ? 40 : 150);
     let want, at = [foe.x, foe.y];
     if (mob) want = fd > 55 && fd < 150 && (pathD(foe) === null || pathD(foe) < 1e9);                 // close the gap (never leap at what cannot be reached)
-    else if (ult) { const c = botCrowd(foe.x, foe.y, 45); want = big || c.n >= (show ? 3 : 5) || here.n >= (show ? 4 : 6); at = [c.x, c.y]; }
-    else if (aoe) { const c = S.range ? botCrowd(h.x, h.y, S.range) : botCrowd(foe.x, foe.y, 40); want = c.n >= (show ? 2 : 3) || (big && fd < range); if (!S.range) at = [c.x, c.y]; }
+    else if (ult) { const c = botCrowd(foe.x, foe.y, 45, h); want = big || c.n >= (show ? 3 : 5) || here.n >= (show ? 4 : 6); at = [c.x, c.y]; }
+    else if (aoe) { const c = S.range ? botCrowd(h.x, h.y, S.range, h) : botCrowd(foe.x, foe.y, 40, h); want = c.n >= (show ? 2 : 3) || (big && fd < range); if (!S.range) at = [c.x, c.y]; }
     else want = big || here.n <= 2 || h.ember > h.maxEmber * .6;                                           // single-target spenders: bosses, stragglers, spare ember
     if (B.retreat > 0 && (melee || mob)) want = false;
     if (!want || !(mob || fd < range)) continue;
@@ -56403,7 +56754,7 @@ BUS.on('heroDie', e => { if (!BOT_RUN.on || heroSeat(e && e.h)) return; BOT_RUN.
 let TIP_hold = 0;   // game.real until which tips wait (a boss's roar and name card, a boss's fall)
 /** tip id (its save key) shows text once per save: a string, or a function that makes it (made only when it shows) */
 function tip(id, text, color = '#bff6ff', dur = 5) {
-  const h = ED.hero; if (!h || ED.demo || HUB.active || (h.bot && !ED.demo && BOT_RUN.on) || !h.alive || h.dead) return;   // (a tip put off is not spent: it can come later; none in a 52in1 round)
+  const h = ED.hero; if (!h || ED.demo || HUB.active || PTY.vs || (h.bot && !ED.demo && BOT_RUN.on) || !h.alive || h.dead) return;   // (a tip put off is not spent: it can come later; none in a 52in1 round, nor in versus)
   h.tips = h.tips || []; if (h.tips.includes(id)) return;
   // a boss that just fell holds them too: its kill hands out the level-ups (and their tip) before 'bossDown' is heard
   const B = ED.boss, fell = B && !B.alive ? 3 - (game.real - (B._tipFellAt || (B._tipFellAt = game.real))) : 0;
@@ -57345,7 +57696,7 @@ HUB.on('time-up', () => {
 if (!window.AIHubSettings && typeof document !== 'undefined' && typeof document.querySelector === 'function') { const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#05040a'); }
 installPowers();
 // in a 52in1 round (98-hub.js) the page waits in the hub scene for the welcome, then plays the round's level scene
-const scenes = { title: titleScene, town: townScene, level: HUB.active ? hubLevel(levelScene) : levelScene, proving: provingScene, gallery: galleryScene, hub: hubScene, scene: sceneScene };   // (scene: a clip or a moment, run over one of the others: 91-attract.js)
+const scenes = { title: titleScene, town: townScene, level: HUB.active ? hubLevel(levelScene) : levelScene, proving: VS_scene(provingScene), gallery: galleryScene, hub: hubScene, scene: sceneScene };   // (scene: a clip or a moment, run over one of the others: 91-attract.js)
 game.views = VIEW_IDS.slice();
 // the Waystone Hall's addresses (the play file's home until v0.121.0, D139), so a bookmark keeps working: its hall the
 // town, its Gate Emberdeep's exhibit, its Board and a note on it the Notice Board's inbox and that note, its wings the house
@@ -57395,6 +57746,8 @@ window.__ed = { TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR, CH
     chest: (x, y) => BOS_chestDrop(x, y, {}), leave: retry => RUN_leave(retry),
     // players joining (85-join.js; tools/ed-party-test.mjs): the door and the lobby, the keyboard's halves
     JOIN, choices: JOIN_CHOICES, halves: PTY_halves, right: PTY_RIGHT, hero: (id, q) => JOIN_hero(id, q), seat: (id, q) => JOIN_seat(id, q), catchUp: (h, seat) => JOIN_catchUp(h, seat), saveHero, lines: () => JOIN_lines(400).map(l => l[0]), says: h => { const s = promptOf(h), K = heroKeys(h); return s && K ? promptText(s, K) : ''; },
+    // versus (87-versus.js; tools/ed-party-sim.mjs): a round for these seats ([{ id, input, bot }]), the trial heroes, the rules' own questions
+    versus: { start: VS_start, hero: VS_hero, spot: VS_spot, rank: VS_rank, finish: VS_finish, rivals: rivalsOf, as: asHero, eachEnemy, addFx, MOV_burst, makeKeg },
     // the autopilot's mind without its hands: what it would do for h now (an input of its shape), which a test does with a real pad or real keys
     mind: h => { botOn(h, true); const B = h.bot; h.bot = null; B.think = Infinity; return B; }, think(h, B, dt) { h.bot = B; try { botThink(h, dt); } finally { h.bot = null; } return B.input; } } };
 /* the attract mode's clips (attr-10s-v3: a filming tool calls them one at a time): every scene with a clip, in the

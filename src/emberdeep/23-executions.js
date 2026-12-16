@@ -104,7 +104,7 @@ function EXE_step(h) {
   const t = h.exeCur = exeTarget(h); if (!t) return;
   if (h.bot && !h.bot.manual) { exeStart(h, t.m, t.kind); h.exeCur = null; return; }   // the autopilot takes every one it can
   const silent = t.kind === 'silent', named = t.m.elite === 2;   // (a rare elite's name is its own: no article before it)
-  if (!EXE.told[t.kind]) { EXE.told[t.kind] = true; tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }
+  if (!EXE.told[t.kind] && !PTY.vs) { EXE.told[t.kind] = true; tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }
   heroPrompt(h, '{key:interact} ' + TX(silent ? (named ? 'execution.prompt.silent_named' : 'execution.prompt.silent') : named ? 'execution.prompt.finish_named' : 'execution.prompt.finish', { monster: t.m.name }),
     TX(silent ? 'execution.verb.silent' : 'execution.verb.finish'), null);   // (the touch Use button says it; no promptFn: the press is handled here)
   const inp = heroKeys(h);

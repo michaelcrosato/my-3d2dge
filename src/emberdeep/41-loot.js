@@ -64,7 +64,7 @@ def('itemBases', 'agesband', { slot: 'ring', name: TX('item.base.agesband.name')
 /** a hit that came from a proc, a chain, thorns, a dot or a composed power: procs never trigger procs (no feedback loops) */
 const LOT_isProc = isProcHit;
 /** listen to a BUS event only while the hero wears power id: fn(e, h), for each hero the event is about (eventHeroes) */
-const LOT_on = (id, ev, fn) => BUS.on(ev, e => { for (const h of eventHeroes(ev, e)) if (h && h.alive && hasPower(h, id)) fn(e, h); });
+const LOT_on = (id, ev, fn) => BUS.on(ev, e => { for (const h of eventHeroes(ev, e)) if (h && h.alive && hasPower(h, id)) asHero(h, () => fn(e, h)); });
 /** a per-hero cooldown: true (and restarts it) when key is ready */
 const LOT_ready = (h, k, cd) => { const c = h._lotCd || (h._lotCd = {}); if (c[k] > game.time) return false; c[k] = game.time + cd; return true; };
 /** a hero hit marked as a proc */
@@ -96,7 +96,7 @@ const LOT_strike = (id, fn) => LOT_STRIKE.push({ id, fn });
 /** per-step and per-draw hooks for a power (fn(h, dt) / fn(h, r)) */
 const LOT_tick = (id, fn) => LOT_TICK.push({ id, fn }), LOT_drawFx = (id, fn) => LOT_DRAW.push({ id, fn });
 const LOT_isMelee = act => { const S = act && act.skill && REG.skills[act.skill]; return !!(S && S.tags && S.tags.includes('melee')); };
-BUS.on('step', e => { for (const h of ED.heroes) LOT_step(h, e); });
+BUS.on('step', e => { for (const h of ED.heroes) asHero(h, () => LOT_step(h, e)); });
 function LOT_step(h, e) {
   if (!h.rig) return;
   for (const s of LOT_TICK) if (hasPower(h, s.id)) s.fn(h, e.dt);

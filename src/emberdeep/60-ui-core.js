@@ -370,8 +370,9 @@ function HUD_in(g, r, h) {
   return f;
 }
 function HUD_out(g) { if (UI.hotO) { g.restore(); UI.hotO = null; } }
-/** how far the touch buttons at the top reach into the frame: the minimap, the boss bar and the notices start below */
-function HUD_under() { const F = UI.frame; return F.barB > 0 ? Math.max(0, Math.ceil(F.barB - F.t) + 1) : 0; }
+/** how far the touch buttons at the top reach into the frame (and versus' scores under them, where those take rows of their
+ *  own: UI.vsDown): the minimap, the boss bar and the notices start below */
+function HUD_under() { const F = UI.frame; return F.barB > 0 ? Math.max(0, Math.ceil(F.barB - F.t) + 1) + (PTY.vs ? UI.vsDown || 0 : 0) : 0; }
 /** what a hero's HUD sections share, in his frame r: its size (W, H, cx its middle), tv and ty (below), his keys (I: none
  *  for a bot's seat), whether they are a finger's (touch), the slots' keys and how they stand, the skill bar's top (by),
  *  the line over it and its points (over), how far the place names reach (leftW), and the ends of the elements' and the
@@ -445,7 +446,8 @@ function HUD_vitals(g, r, h, c) {
     for (let q = 1; q < 4; q++) px.dot(g, bx + 1 + Math.round((xw - 2) * q / 4), H - 2, '#0c0818');
     if (!touch) hot(bx, H - 5, xw, 5, { tip: () => [{ t: TX('hud.level', { level: NUM(h.level) }), c: GOLD }, { t: TX('hud.xp', { now: fmt(h.xp), need: fmt(need) }), c: '#c8b0ff' }] });
     const lv = CAPS(TX('hud.lv', { level: NUM(h.level) })), lf = half ? UI_tfit(lv, bx - 56, { outline: '#0c0818' }) : UI_tf({ align: 'right', outline: '#0c0818' });
-    E.font.text(g, lv, half ? 44 : bx - 4, H - 8 - (lf.font ? 0 : ty) - UI_up(UI_tf()), '#c8b0ff', lf);   // (a half's under the potions)
+    if (PTY.vs) VS_pips(g, half ? 44 : bx - 4 - VS_pipsW(h), H - 8, h);   // (in versus his lives, in his level's place: everyone's is the same)
+    else E.font.text(g, lv, half ? 44 : bx - 4, H - 8 - (lf.font ? 0 : ty) - UI_up(UI_tf()), '#c8b0ff', lf);   // (a half's under the potions)
     // the reminder only names a pool that can still buy something (every skill at max rank, or the whole tree taken,
     // and the points just wait): PRG_canSpend (28-progression) answers, asked again when the points or the level change
     const [skN, paN] = HUD_points(h);
@@ -483,7 +485,7 @@ function HUD_points(h) {
 /** top left: where they are, the depth's clock and best time (player 1's), the level's elements */
 function HUD_place(g, r, h, c) {
     const L0 = ED.L; let leftW = 0;   // how far the place names reach (the boss bar keeps clear of them)
-    if (L0) {
+    if (L0 && !PTY.vs) {   // (versus has its scores there: 87-versus.js)
       const dl = CAPS(L0.kind === 'town' ? TX('hud.town') : TX('hud.depth', { depth: NUM(L0.depth) })), nm = (L0.kind === 'town' ? L0.where : L0.name) || '';   // (where: the town's own words, or a house of the quarter's)
       E.font.text(g, dl, 5, 4, GOLD, { shadow: '#05040a', outline: false });
       E.font.text(g, nm, 5, 13 + UI_up(), '#c8c0d8', { shadow: '#05040a', outline: false });
@@ -545,9 +547,9 @@ function HUD_world(g, r, h, c) {
     UI.hudDrawn = true;
 }
 /** his interaction prompt, over his skill bar (not under a panel or a conversation: '[E] Talk to ILSA' while Ilsa is
- *  talking reads as a bug), named with his own keys; a fallen hero's says a friend can raise him */
+ *  talking reads as a bug), named with his own keys; a fallen hero's says a friend can raise him, or in versus when he is back */
 function HUD_prompt(g, r, h, c) {
-    const down = h.dead && ED.heroes.length > 1 && !PTY_down(), line = down ? TX('party.wait') : promptOf(h), show = !!line && !!c.I && !UI.modal && !(typeof talk !== 'undefined' && talk.open);
+    const down = h.dead && ED.heroes.length > 1 && !PTY_down(), line = down ? (PTY.vs ? VS_says(h) : TX('party.wait')) : promptOf(h), show = !!line && !!c.I && !UI.modal && !(typeof talk !== 'undefined' && talk.open);
     UI.promptShown = show || (heroSeat(h) > 0 && UI.promptShown);   // (the quick notices keep over it: either half's)
     const s = show ? promptText(line, c.I) : '', w = E.font.width(s); let x = PTY_clearOf(c, w);
     if (show && c.half) { const L0 = c.goldR + 4 + w / 2, R0 = c.W - 3 - w / 2; if (L0 <= R0) x = Math.max(x, L0); else { x = clamp(x, w / 2 + 3, Math.max(w / 2 + 3, R0)); UI.overBar = c.over = Math.min(c.over, c.goldY - UI_lh(10)); } }   // (a half's gold stands at the line's left: beside it, or over it where the half is too narrow for both)
@@ -613,7 +615,7 @@ function drawLevelCard(g, W, H, cx, c) {
     if (rows.length) px.blend(g, .5, 'normal', () => px.rect(g, cx - ww / 2 - 8, y + 30 + d2, ww + 16, rows.length * rh + 3, '#05030c'));   // a dark band: the rules read over any floor
     // the heading, led by the elements' icons (all of a combination's)
     const mn = String(M.name || '');
-    let hd = CAPS(M.combo ? TX('card.new_combo', { name: mn }) : TX('card.new', { name: mn })); if (E.font.width(hd) > Wc - 40) hd = CAPS(mn);
+    let hd = CAPS(M.plain ? mn : M.combo ? TX('card.new_combo', { name: mn }) : TX('card.new', { name: mn })); if (E.font.width(hd) > Wc - 40) hd = CAPS(mn);
     const ids = (M.ids || (M.combo && ED.L && ED.L.mechs) || [M.id]).filter(id => REG.mechanics[id] && REG.mechanics[id].icon), iw = ids.length ? ids.length * 14 + 2 : 0, hw = E.font.width(hd, E.font.width(hd) > Wc - 40 - iw ? { font: 'tiny' } : undefined), x0 = Math.round(cx - (hw + iw) / 2);
     const iy = y + 18 + d1 + UI_mid();
     ids.forEach((id, i) => { const Q = REG.mechanics[id]; E.ui.box(g, x0 + i * 14, iy, 13, 13, { bg: '#1a1428', border: Q.color || PANEL_BORDER, shadow: false, gradient: false }); Q.icon(g, x0 + i * 14 + 1, iy + 1, .7); });

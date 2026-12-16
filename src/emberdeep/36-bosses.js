@@ -901,7 +901,7 @@ BUS.on('bossDown', ({ m }) => {
   if (m.bosOwnDeath || (m.bossDef && m.bossDef.arena === false)) return;
   BOS_column(m.x, m.y, { h: 110, w: 11, dur: 1.6, el: m.el, sparks: 50 }); BOS_burstRings(m.x, m.y, m.el, 2, { r0: m.r + 8 });
   const h = nearestHero(m.x, m.y), a = h ? angTo(m, h) : 0, x = m.x + Math.cos(a) * 26, y = m.y + Math.sin(a) * 26, depth = m.level || ED.depth || 1;
-  if (!m.noLoot) game.after(1.2, () => BOS_chestDrop(x, y, { depth }));   // (a boss that drops nothing, like the Gallery's, gets no chest)
+  if (!m.noLoot && !PTY.vs) game.after(1.2, () => BOS_chestDrop(x, y, { depth }));   // (a boss that drops nothing, like the Gallery's, gets no chest; none in versus)
 });
 BUS.on('kill', e => { const m = e.tgt; if (m && m.bosBurning) { P.fire(m.x, m.y, 10, 6, { size: 3.5 }); P.smoke(m.x, m.y, 14, 3, { size: 3 }); } });
 BUS.on('levelStart', () => { BOS_card = null; });

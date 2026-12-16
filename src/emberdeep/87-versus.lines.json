@@ -1,0 +1,51 @@
+{
+  "lines": {
+    "versus.mode": "Versus",
+    "versus.title": "Versus",
+    "versus.card.lives": { "one": "{count} life each", "other": "{count} lives each" },
+    "versus.card.goal": "Knock out your rivals",
+    "versus.card.rule": "A rival who falls within {secs} seconds of your blow is your knock-out, whatever felled them.",
+    "versus.go": "Go",
+    "versus.ko": "KO",
+    "versus.knocked": "{name} knocked out {rival}",
+    "versus.fell": "{name} fell",
+    "versus.is_out": "{name} is out",
+    "versus.back_in": { "one": "Back in {count}", "other": "Back in {count}" },
+    "versus.out": "Out",
+    "versus.time_up": "Time's up",
+    "versus.result.winner": "{name} wins",
+    "versus.result.draw": "A draw",
+    "versus.result.falls": "Falls",
+    "versus.result.lives": "Lives",
+    "versus.result.rematch": "Rematch",
+    "versus.result.home": "Back to the title"
+  },
+  "notes": {
+    "versus.mode": "The screen where friends on one device join, the row that says which game they play (join.mode: 'Mode: Versus'), in capitals: the players' heroes fight each other. The other choice is join.mode.coop (Co-op).",
+    "versus.title": "The title of the card shown as a match between the players begins: their heroes fight each other while monsters attack everyone.",
+    "versus.card.lives": "Under that title, in capitals: how often each player's hero may fall before they are out. {count} is usually 3. The match's longest time (3:00) follows.",
+    "versus.card.goal": "On the same card: what to do, a heading. An order to each player.",
+    "versus.card.rule": "On the same card, under that heading: the rule in a sentence. Your blow: the player's; whatever felled them: a monster too. {secs} is a number (5). A knock-out counts as a point.",
+    "versus.go": "Shown huge in capitals after 3, 2, 1, as the match begins and the heroes may move. A starter's order.",
+    "versus.ko": "Short for knock-out, in capitals: pops up over a hero another player has just felled, and heads the column of knock-outs each player made in the table at the end. Very little room.",
+    "versus.knocked": "A notice in capitals: a player's hero has felled another's. {name} and {rival} are the players' short names (P1, P2).",
+    "versus.fell": "A notice in capitals: a player's hero has fallen to the monsters alone, so it is no other player's knock-out. {name} is the player's short name (P2).",
+    "versus.is_out": "A notice in capitals: this player's hero has fallen for the last time and has no lives left. {name} is the player's short name (P2).",
+    "versus.back_in": "Over a fallen hero and on that player's part of the screen, in capitals: the seconds until the hero comes back by itself; {count} is 3, 2, 1. Little room.",
+    "versus.out": "In the same places, in capitals: this hero has no lives left and stays down until the match ends. As in: out of the game. Little room.",
+    "versus.time_up": "A notice in capitals as the match's time has run out: the one with the most knock-outs wins. A referee's call.",
+    "versus.result.winner": "The title, in capitals, of the window after a match: who won it. {name} is the player's short name (P1).",
+    "versus.result.draw": "The same title where the first two are exactly equal: nobody won.",
+    "versus.result.falls": "That window's table, a column's heading in capitals: how many times each player's hero fell. Little room.",
+    "versus.result.lives": "That window's table, a column's heading in capitals: the lives each player had left, drawn as hearts. Little room.",
+    "versus.result.rematch": "That window's first button, in capitals: the same players play the same match again.",
+    "versus.result.home": "That window's second button, in capitals: leave the match for the title menu."
+  },
+  "max": {
+    "versus.ko": 4,
+    "versus.back_in": 14,
+    "versus.out": 12,
+    "versus.result.falls": 8,
+    "versus.result.lives": 8
+  }
+}

@@ -142,7 +142,7 @@ function foeDie(hit) {
   for (const id of m.affixes) { const a = REG.affixes[id]; if (a && a.onDie) a.onDie(m, hit); }
   if (m.arch.onDie) m.arch.onDie(m, hit);
   ED.stats.kills++;
-  for (const q of ED.heroes) gainXp(q, ED.heroes.length > 1 ? m.xp * TUNE.coopXp : m.xp);   // (every hero shares a kill's XP; gainXp passes the fallen by)
+  if (!PTY.vs) for (const q of ED.heroes) gainXp(q, ED.heroes.length > 1 ? m.xp * TUNE.coopXp : m.xp);   // (every hero shares a kill's XP; gainXp passes the fallen by; none in versus)
   const kh = heroOf(hit && hit.src) || ED.hero; if (kh) kh.kills = (kh.kills || 0) + 1;   // (the kill counts for the hero who made it; with no hero behind the blow, player 1's)
   if (m.elite) { sfx('explode', { vol: .4 }); P.glints(m.x, m.y, 16, 10, m.elite === 2 ? '#ffd36a' : '#6a9aff'); }
 }
