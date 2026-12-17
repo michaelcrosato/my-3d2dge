@@ -5,6 +5,43 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.169.0 (2026-12-17)
+
+- **Engine**: the roaming hero runs with weight, on request (`new E.Mover({ analog: true })`, section 17q; a 3D
+  platformer's hero in a ground view). The stick's push is its speed, from a creep to `run`, and the sprint
+  trigger's travel takes it on to `sprintSpeed` (`sprintK`; an input action named `walk`, held, is half a stick on
+  a keyboard). It gathers speed and brakes (`analogAccel`, `analogBrake`), turns on the spot from a stand and in a
+  banked arc at a run (`analogTurn`), skids out of a run thrown the other way (`analogSkid`, `skidding`), comes out
+  of a roll running, and jumps onto a knee-high step at full speed. It swims, shimmies and pushes as fast as the
+  stick is pushed. With `staminaMax`, the end of its breath shows (`tired`), and out of it, it drops to a jog.
+- **Engine**: what a game may ask of that body: `lock`, a thing it keeps its face to as it moves round it
+  (`lockSpeed`, `lockStance`); `limp`, hurt in a leg, up to 45% slower; `wade: true`, shallow water on open floor
+  tagged `'shallows'`, up to 40% slower (`wading`, `wadeDepth`).
+- **Engine**: of any `E.Mover`: `crawl: true`, hands and knees when it moves crouched (`crawling`, `crawlSpeed`), and
+  `notice`, the things a lively body's head turns to as it comes by (`noticed`, `noticeRange`). Of any `E.Body`:
+  `stepDown`, how deep a step it walks down with no fall.
+- **Animation**: a natural walk and run, on request (`gait: true` in a Humanoid's state or options, or
+  `E.style.gait = true` for a whole game; an analog body asks for it): opposite arm and leg, feet that stay where
+  they are planted at any speed, a run with both feet off the ground, hips and shoulders that turn against each
+  other, and a jump that throws up a knee and reaches for the landing. With it, from the state: a stop that ends on
+  both feet (`halt`), `tired`, `limp`, `wade` (drawn cut at the surface, rings spreading: `colors.ripple`) and
+  `sheathe` (its blade at its hip for a talk or a chest). With any walk: `lean`, `bank`, and `ground`, each foot on
+  its own step and the hips riding smoothly.
+- **Engine**: what changes for a game made on 0.168.4: nothing, unless it asks. Every kit's title and play, and three
+  of Emberdeep's scenes, filmed beside 0.168.4's, are the same pixels. The agent edition has none of it.
+- **Engine**: text takes `outline: true` for the dark outline it has by itself, as a figure and a sprite do, in both
+  editions. It had drawn the outline in whatever color came before it.
+- **Animation**: the Moves playground's yard (`examples/moves.html#yard`, a Temporary lab) plays all of it, with
+  Emberdeep's Wanderer and things to do: a chest, a herb, a lever, a villager to talk to, a bench, a tree to chop
+  down, a rod to fish with, a bow, a charged spin, shallows and stone steps. Twenty captured clips
+  (`src/moves.clips.js`: Quaternius's and Mesh2Motion's libraries, public domain, and one wave from CMU's). On a phone
+  its buttons stand in two columns under the right thumb, with SPRINT and LOCK among them, and say what they do where
+  he stands: USE, GRAB, CAST, REEL, BOW.
+- **Tools**: `npm run test:mover-analog` (`tools/mover-analog-test.mjs`, no browser): its speed, weight, turns, skid,
+  lock, limp, wading and crawl; the feet that don't slide and the limbs that don't stretch; stairs; what it notices;
+  its drawing in every view; random runs. The kit diet takes the analog body out of a kit that never asks for it.
+- **Docs**: the card, the guide and the lab's entry say all of it.
+
 ## 0.168.4 (2026-12-17)
 
 - **Emberdeep**: its head names every tag of 52in1's that fits it, fifteen, where it had five: co-op, versus, race, loot, boss fights, fantasy and

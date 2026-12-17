@@ -1,5 +1,5 @@
 /*!
-my-3D2dge AGENT EDITION v0.168.4: the essential engine in one file, for AI coding agents
+my-3D2dge AGENT EDITION v0.169.0: the essential engine in one file, for AI coding agents
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 Retro-modern 2D games drawn entirely by code: no image or sound files, no dependencies, no network.
@@ -388,7 +388,7 @@ only what the game needs; never read one whole. Its home page, index.html, opens
 (function (root) {
 'use strict';
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
-const E = { version: '0.168.4', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
+const E = { version: '0.169.0', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
 // tools/play.mjs), where every page it carries shares the path, the page it plays (?play=<id>) too. href: a recorded
@@ -995,7 +995,7 @@ E.font = {
   // opts: an outline color, false, or { outline, shadow, gradient: [top, bottom], scale, align: 'left' | 'center' | 'right', wrap: maxWidthPx, lineGap }
   text(g, s, x, y, color = '#ffffff', o = '#0b0814') {
     if (o === null || o === false || typeof o === 'string') o = { outline: o };
-    const sc = fsc(o), outline = o.outline === undefined ? '#0b0814' : o.outline, m = fm(o, sc), lh = m.step, grad = o.gradient && o.gradient.length ? o.gradient : null;
+    const sc = fsc(o), outline = o.outline === undefined || o.outline === true ? '#0b0814' : o.outline, m = fm(o, sc), lh = m.step, grad = o.gradient && o.gradient.length ? o.gradient : null;
     const lines = o.wrap ? this.wrap(s, o.wrap, o) : String(s).split('\n'), top = m.asc - F.h * sc, ds = LANG_DEV.size(F.h + F.desc, sc);
     x = Math.round(x); y = Math.round(y);
     let w = 0;
@@ -1029,7 +1029,7 @@ E.font = {
   },
   // big logo text: title(g, 'NAME', x, y, { scale: 3, colors: [top .. bottom], outline, depth, depthColor, align, shine })
   title(g, s, x, y, o = {}) {
-    const sc = Math.max(1, Math.round(o.scale || 3)), colors = o.colors || ['#fff6c8', '#ffe08a', '#ffb347', '#e0662a'], outline = o.outline === undefined ? '#1a0c10' : o.outline;
+    const sc = Math.max(1, Math.round(o.scale || 3)), colors = o.colors || ['#fff6c8', '#ffe08a', '#ffb347', '#e0662a'], outline = o.outline === undefined || o.outline === true ? '#1a0c10' : o.outline;
     const depth = o.depth === undefined ? Math.max(1, sc - 1) : o.depth, dc = o.depthColor || shade(colors[colors.length - 1], -.55);
     const base = Object.assign({}, o, { scale: sc, outline: false, shadow: false, gradient: null });
     for (let d = depth; d >= 1; d--) this.text(g, s, x + d, y + d, dc, base);
