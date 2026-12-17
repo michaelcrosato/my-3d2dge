@@ -256,7 +256,8 @@ def('ai', 'pouncer', { update(m, dt) {
   }
   if (m.z > 0 || m.vz > 0) { m.vz -= SLIME_G * TUNE.gravity * dt; m.z += m.vz * dt; if (m.z <= 0) { m.z = 0; m.vz = 0; const rest = a.state === 'pounce' ? 1.1 : .45; a.state = 'idle'; a.t = rest + Math.random() * .6; m.blob.kick(-5); m.tok = false; } }
   dx = h.x - m.x; dy = h.y - m.y; d = Math.hypot(dx, dy) || 1;
-  if (m.z < 6 && a.state === 'pounce' && AI.strike(q => Math.hypot(q.x - m.x, q.y - m.y) < m.r + q.r + 1, q => { if (dealDamage(q, { src: m, amount: m.dmg, el: m.el, kb: 90, ang: angTo(m, q) })) onFoeHit(m, q); })) { a.state = 'air'; m.vx *= -.7; m.vy *= -.7; m.vz = Math.max(m.vz, 90); }
+  // (its touch reaches a unit past where a hero's body holds it off, updateFoes: nearer than that it never gets)
+  if (m.z < 6 && a.state === 'pounce' && AI.strike(q => Math.hypot(q.x - m.x, q.y - m.y) < m.r + q.r + 3, q => { if (dealDamage(q, { src: m, amount: m.dmg, el: m.el, kb: 90, ang: angTo(m, q) })) onFoeHit(m, q); })) { a.state = 'air'; m.vx *= -.7; m.vy *= -.7; m.vz = Math.max(m.vz, 90); }
   a.flap = approach(a.flap || 0, m.z > 0 ? 1 : 0, dt * 5);
   const low = a.state === 'crouch' || a.state === 'wind';
   m.blobState = { squash: a.state === 'wind' ? -.42 : low ? -.32 : m.z > 0 ? clamp(m.vz / 600, -.2, .28) : 0, look: [dx, dy], squint: low, flap: a.flap };

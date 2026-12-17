@@ -42,7 +42,8 @@
 //                   text a filled box drawn after it hides, the HUD under a panel, is not seen and overlaps nothing); nor two headings
 //                   side by side less than 2 pixels apart (the gap the game keeps between two keys' names: UI_keyFonts). No
 //                   word of the HUD half under an open panel (UI_say leaves it out whole), or under a party's plate, or
-//                   cut at the edge of its view of a split screen. On the title (both pages'): the
+//                   cut at the edge of its view of a split screen; nor, in a race's round, under 52in1's own scores over the
+//                   corner (their stand-in, ?hubtest=round,panel: 98-hub.js hubPanel). On the title (both pages'): the
 //                   logo's letters and their depth clear of the line under it, and on a touch screen every button at least
 //                   44 CSS px each way (docs/CONTROLS-TOUCH.md rule 9)
 //   en-XA  every word a line: bracketed, or a row of one (accented), but for B5's exemptions (the logo EMBERDEEP and the
@@ -259,7 +260,7 @@ function instrument() {
     const missing = [...letters].filter(ch => L.missing(ch));
     // the touch buttons over the canvas, in the canvas's pixels (the game's screen: clientToScreen, less its inset)
     const sc = E.current && E.current.screen, toG = (cx, cy) => { const p = sc.clientToScreen(cx, cy); return [p[0] - sc.ix, p[1] - sc.iy]; };
-    const touch = sc ? [...document.querySelectorAll('.ed-touch button')].filter(vis).map(el => { const r = el.getBoundingClientRect(), [x0, y0] = toG(r.left, r.top), [x1, y1] = toG(r.right, r.bottom); return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, s: el.textContent.trim() }; }).filter(r => r.w > 0 && r.h > 0) : [];
+    const touch = sc ? [...document.querySelectorAll('.ed-touch button, #hub-panel')].filter(vis).map(el => { const r = el.getBoundingClientRect(), [x0, y0] = toG(r.left, r.top), [x1, y1] = toG(r.right, r.bottom); return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, s: el.textContent.trim() }; }).filter(r => r.w > 0 && r.h > 0) : [];
     const G = E.current, UI = window.__ed && window.__ed.UI, cd = UI && UI.card && UI.cardT > 0 && !UI.modal && !UI.hideHud && UI.card.mech ? [UI.card, UI.card.once, ...(UI.card.views || [])].filter(c => c && c._rows).map(c => ({ title: c.title, rows: c._rows.length })).sort((a, b) => a.rows - b.rows)[0] || null : null;   // (a level card drawn with a rule to show, in a split the one of any view with the fewest rows: it hides with the HUD, under a 52in1 round's own card too)
     // (what takes a press in the last frame drawn: a button, a cell, a finger's pop-up)
     const ctl = UI && UI.hot ? UI.hot.filter(r => r.click || r.drag || r.rclick).map(r => ({ x: r.x, y: r.y, w: r.w, h: r.h })) : [];
@@ -660,8 +661,8 @@ const TOGETHER = [
     ['join-hero', act(() => { T.X.UI.closeAll(); T.tick(4); T.tap(1, 9); T.until(60, () => T.X.UI.isOpen('join-pick')); T.tick(30); })], ['pad-lost', act(() => { T.X.UI.closeAll(); T.tick(10); window.testPads[0] = null; T.until(120, () => T.X.UI.isOpen('pause')); T.tick(40); })]]],
   // 52in1's rounds offline (?hubtest): the race of four (the 3-2-1 over the depth's card; its clock and chips; a fall; the
   // last minute; the finish), raced against ghosts, a world shared by three in co-op and by four in versus, two moments
-  ['&hubtest=round&hubplayers=4', named('round', [...ROUND, ['late', act(() => { T.tick(260); T.X.HUB.limit = T.X.HUB.now + 30; T.ED.hero.inv = 9; T.tick(2); })], ['finish', act(() => { T.X.HUB.limit = 600; T.X.descend(5); T.tick(420); const B = T.ED.boss; B.spawnT = 0; T.X.dealDamage(B, { amount: 1e12, var: 0, crit: false, statusChance: 0, src: T.ED.hero }); T.until(400, () => T.ED.round.done); T.tick(30); })]])],
-  ['&hubtest=round,echo&hubplayers=4', named('ghosts', [['', async page => { await begun(page); await ev(page, () => {   // (as a hub's race: names of twelve letters, each with its depth or its ✓)
+  ['&hubtest=round,panel&hubplayers=4', named('round', [...ROUND, ['late', act(() => { T.tick(260); T.X.HUB.limit = T.X.HUB.now + 30; T.ED.hero.inv = 9; T.tick(2); })], ['finish', act(() => { T.X.HUB.limit = 600; T.X.descend(5); T.tick(420); const B = T.ED.boss; B.spawnT = 0; T.X.dealDamage(B, { amount: 1e12, var: 0, crit: false, statusChance: 0, src: T.ED.hero }); T.until(400, () => T.ED.round.done); T.tick(30); })]])],
+  ['&hubtest=round,echo,panel&hubplayers=4', named('ghosts', [['', async page => { await begun(page); await ev(page, () => {   // (as a hub's race: names of twelve letters, each with its depth or its ✓)
     const H = T.X.HUB; H.mode = 'ghost'; H.players.forEach((p, i) => { p.name = ['Maximiliana', 'Wolfgang_99', 'Sir Reginald', 'Anneliese K.'][i]; }); H.track = id => ({ last: { s: { a: String(id + 1), ok: id === 2 ? 1 : 0 } }, heard: H.now, view: () => null });
     T.play(6); const h = T.ED.hero, way = h.x > T.ED.L.w * 8 ? -1 : 1; for (const m of T.ED.foes) m.alive = false; T.ED.foes.length = 0; for (let i = 0; i < 70; i++) { h.x += 1.1 * way; T.tick(3); } }); }]])],
   ['&hubtest=round,world&hubplayers=3&hubplay=co-op', named('world', [...ROUND, ['waits', act(() => { T.tick(300); const e = T.ED.L.exit, H = T.ED.heroes; e.open = true; for (const m of T.ED.foes) m.alive = false; T.ED.foes.length = 0; T.put(0, e.x, e.y); for (let k = 1; k < H.length; k++) T.put(k, e.x + 60, e.y + 20 * k); T.tick(160); })]])],
