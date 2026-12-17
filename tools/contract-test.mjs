@@ -389,7 +389,8 @@ function matrixFixes(E, ed) {
   const want = [...labels].join('') + '✓·…–—°€◀▶▲▼éèàçñüöäßÉÜÑ¿¡';
   const miss = [...new Set(want)].filter(c => c.trim() && draw(c) === q && c !== '?');
   check(`${ed}: the font draws every symbol label() returns, the marks and the accents (not '?')`, !miss.length, 'drawn as ?: ' + miss.join(' '));
-  if (ed === 'full') { const t = E.font._f('tiny'); check(`${ed}: the 3x5 font draws the face buttons`, ['✕', '○', '□', '△'].every(c => t.glyphs[c])); }
+  if (ed === 'full') { const t = E.font._f({ font: 'tiny' }); check(`${ed}: the 3x5 font draws the face buttons`, ['✕', '○', '□', '△'].every(c => t.glyphs[c]));
+    check(`${ed}: its accented capitals keep the letter whole, five rows, the accent over the line and Ç's tail under it`, [...'ÀÁÂÃÄÅÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝ'].every(c => { const R = t.glyphs[c].runs; return R.some(r => r[1] < 0) && [0, 1, 2, 3, 4].every(y => R.some(r => r[1] === y)); }) && t.glyphs['Ç'].runs.some(r => r[1] === 5) && !t.glyphs['C'].runs.some(r => r[1] > 4)); }
   // the fonts as rows of digits (HANDOFF-MATRIX 0.1: a glyph spelled in # and . cost every kit about 25 tokens): the full
   // engine's 5x7 table is the agent edition's, and every glyph of both fonts draws the pixels it drew at v0.86.0
   const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); };

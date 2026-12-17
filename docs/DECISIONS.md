@@ -5151,3 +5151,15 @@ still leave theirs out.
 - **Answered:** yes, the owner; how is this log's
 - **Landed in:** v0.168.2
 
+## D257 · 2026-12-17 · The 3x5 font's accented capitals: the letter whole, its accent over the line
+
+- **Principle:** 8 (quality under the hood); AI Hub Languages v1 (every language's words can be read)
+- **Call:** the 26 accented capitals of the 3 x 5 font were a four-row letter under a one-row accent, inside the five rows of a line, and read as
+  other letters: É as 2, Ñ as R (MARANA). Each is now its plain letter, five rows, with the accent in the two rows over the line,
+  which are the gap between two lines; Ç's tail is in the row under it. A line's height, its step and what it measures are as they
+  were, so no layout moves; the accent overhangs. (The agent edition has no 3 x 5 font.)
+- **Why:** a letter one can't read is no letter, and the gap was empty. Where two lines stand seven pixels apart an accent can touch the line over
+  it, which shows only in the test language that accents every vowel. What would change it: a layout that clips its text to the line.
+- **Answered:** yes, the owner asked for it to be fixed; how is this log's
+- **Landed in:** v0.168.3
+

@@ -5,6 +5,14 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.168.3 (2026-12-17)
+
+- **Rendering**: the 3x5 font's accented capitals read as themselves: the letter whole with its accent over the line, where É read as 2 and Ñ as
+  R (D257). French, Spanish and Portuguese small labels; no layout moves.
+- **Tools**: `tools/font.mjs` shows and encodes them. The contract test asks for the 3x5 font itself (it had been given the 5x7, so what it
+  held of the small one was never checked).
+- **Docs**: D257.
+
 ## 0.168.2 (2026-12-17)
 
 - **Emberdeep**: a slime's pounce reaches you. It was tested a unit short of where a hero's body holds a monster off, so it never landed on
