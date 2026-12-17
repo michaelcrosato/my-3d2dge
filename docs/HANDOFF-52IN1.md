@@ -1,8 +1,10 @@
 # Handoff: Emberdeep on 52in1
 
-> **Status (2026-12-16, at v0.167.3): Parts A to L are done; what is left is Part M, the hand-in, the owner's.** Each part's version and
-> commit are in [Progress](#progress); the package of this version waits in `examples/PACKAGE` with every check passed (Part L). [Where it
-> stands](#where-it-stands-2026-12-16) says what a person should still play, and the owner's open calls. The designs the parts were built from
+> **Status (2026-12-17, at v0.168.0): Parts A to L are done, and Part M is under way: the owner gave the word.** Everything goes into the one
+> game 52in1 has of this repository, `my-3d2dge`, the play file, one of its Top 52 (D250); `drive-emberdeep-foundry` stays for now. The
+> play file of v0.167.3 is on the wall since 2026-12-17 (52in1 `7a253e2a`); v0.168.0 gives it Emberdeep's online rounds and follows once its
+> checks pass ([Part M](#part-m-the-hand-in-the-owners)). Each part's version and commit are in [Progress](#progress). [Where it
+> stands](#where-it-stands-2026-12-17) says what a person should still play, and the owner's open calls. The designs the parts were built from
 > are folded away, their text in the commit of v0.166.0: `git show 744d00c1:docs/HANDOFF-52IN1-G.md`, and the same for `-HI`, `-J` and `-KL`. Written at
 > v0.143.0 (`79b7e33c`) from 52in1's three standards as published that day (AI Hub Session Protocol v1, client 1.4.0;
 > AI Hub Catalogue v1; AI Hub Languages v1), my-game-matrix's attract mode `attr-10s-v3` and multiplayer `mp-hub-v6`, a run of 52in1's catalogue
@@ -11,7 +13,7 @@
 > package is handed in, this file goes. Where a standard has changed since, follow the standard and write down here
 > what changed.
 
-**In short.** 52in1 shows the play file (`index.html`) as `my-3d2dge`, a Tech demo with no sessions, at v0.140.0.
+**In short** (as written at v0.143.0). 52in1 shows the play file (`index.html`) as `my-3d2dge`, a Tech demo with no sessions, at v0.140.0.
 Emberdeep is not on the wall as a game of its own. This plan makes it one: a page with the catalogue's head, ready for
 translation, an attract mode built of clips a filming tool can call, and play together in every mode the standards
 name: online parallel, ghost, moments, and a shared world played co-op and versus; on one device same-screen co-op and
@@ -24,7 +26,7 @@ parallel before ghost (a ghost race is a parallel round with company); the scene
 them, Part G adding the clips and moments that show its moves; several heroes in one world (H) before split screen
 and the shared world, which both stand on it.
 
-## Where it stands (2026-12-16)
+## Where it stands (2026-12-17)
 
 **Done:** Parts A to L, and the fixes found along the way, each a version of its own: a signed number right to left (v0.148.1), the bag's
 powers list (v0.148.2), the suites' wall-clock checks (v0.151.1), a failed boot's message, an execution's sound, loot names under
@@ -34,7 +36,8 @@ three test languages (v0.166.1 to v0.166.3), and the suites' browser, which a co
 version from v0.153.0 on has had the whole `npm test` at its own commit (2026-12-16 and 17); what failed there passed when run alone, or was the
 suites' own fault, mended in v0.167.3.
 
-**Left:** Part M, the owner's. A package is written anew after any change to the games: `node tools/package.mjs --check` on a clean main.
+**Left:** Part M's second half, v0.168.0 on the wall. A package is written anew after any change to the games: `node tools/package.mjs --check` on
+a clean main.
 
 **What no check here can say** (everything was played by autopilots, stand-in controllers and scripted keys; a person should play it):
 - online with people and their own connections: whether a rival who runs can be caught (no lag compensation: D231), and the host's edge on a near
@@ -43,7 +46,11 @@ suites' own fault, mended in v0.167.3.
 - the party's leash and gathering, versus' balance between characters beyond the autopilot's (D208), and real controllers.
 
 **The owner's calls, open:**
-- Part M, and its question about `drive-emberdeep-foundry`.
+- `drive-emberdeep-foundry`: it stays for now, and the owner may take it down later (2026-12-17).
+- The translation pass, the owner's own (gpt-6.2-sol at max). 52in1's translator reads the lines in a page's head, and the play file's head has
+  the Lantern Quarter's, the list's and the engine's (667 lines); 3,217 of Emberdeep's 3,568 are only in the page packed inside, out of its
+  reach, since D145 left them to Emberdeep's own page. They go to the play file's head before that pass, or it translates next to nothing new;
+  from then until the pass is in, 52in1 lists the game in English only (it counts a language from nine lines in ten).
 - D165: a panel open on the title stops the attract mode's count, a deviation from attr-10s-v3's letter; one line undoes it.
 - D174: the Wanderer's Ember Bolt, cast the instant after a calm pose, leaves up to 8 units off, because the engine's Humanoid eases its own
   move weights out; the fix is a small public engine way to empty them, in both editions.
@@ -148,6 +155,7 @@ Each is logged in `docs/DECISIONS.md` when its part lands (D145 was the next fre
    `examples/emberdeep.html`, the page the play file already carries as its home. 52in1's `my-3d2dge` (the play file,
    Tech demo, `hub:session` 0) is refreshed in the same package, so the wall never shows two Emberdeeps of different
    builds.
+   *Changed by the owner, 2026-12-17 (D250):* one game, the play file, which plays everything Emberdeep plays, its rounds too.
 2. **The name.** Another game on the wall is called Emberdeep, so ours shows its tagline beside its name: the title is
    `Emberdeep — TAGLINE`, a tagline that stands on its own (at most 60 characters). Its file is
    `emberdeep-vX.Y.Z.html`, slug `emberdeep` (free on 2026-12-13).
@@ -794,35 +802,29 @@ known and kept (`ACCEPTED`, `tools/catalogue-test.mjs`):
 
 ## Part M. The hand-in (the owner's)
 
-Publishing reaches outside this repository, so it waits for the owner's word (CLAUDE.md: a call that is hard to
-undo), and with it one question: **does this Emberdeep replace `drive-emberdeep-foundry`?** That game is an early
-build of this one (its page "Emberdeep · my-3D2dge", engine v0.6.0, the depths beneath Emberhold): replaced, the new
-build keeps its slug, plays and ratings (the nightly's rule for a new build of the same game); kept, both stay on the
-wall, told apart as "Emberdeep (Opus 5.5)" and "Emberdeep (Opus 5.5 xhigh)", their plays and ratings apart (D244).
+Publishing reaches outside this repository, so it waited for the owner's word (CLAUDE.md: a call that is hard to undo), and with it one
+question: does this Emberdeep replace `drive-emberdeep-foundry`, an early build of it (engine v0.6.0, the depths beneath Emberhold)? **The
+owner's answer, 2026-12-17:** "everything should go into replacing the version on 52in1 (its the one in the top52) and drive-emberdeep-foundry
+we will leave now, I may remove it later". So one game goes in, the play file, in the place of the `my-3d2dge` that is there; Emberdeep gets no
+tile of its own (D250).
 
-With the word, a session in 52in1's repository (its README, Adding a game; its docs/nightly-import.md, "A new build of
-a game on the wall"), from a package `--check` has just written on main:
-1. **The play file replaces `my-3d2dge-v0.140.0`.** `pnpm ingest` never adds a build to a game on the wall: its
-   free-name rule would put `my-3d2dge-vX.Y.Z.html` in as `my-3d2dge-vX.Y.Z-2.html`, a game of its own, and keep the
-   strip already in `covers/my-3d2dge/`. So, as the nightly does and as every earlier "my-3D2dge vX replaces vY" commit
-   did by hand: take `games/my-3d2dge-v0.140.0.html` and `covers/my-3d2dge/` out first, and its lines out of
-   `data/added.json` and `data/source-dates.json`, keeping its `data/added.json` date for the new build (its place in
-   Newest). If the owner chose to replace `drive-emberdeep-foundry`, its folder and `covers/drive-emberdeep-foundry/`
-   go the same way, and the new Emberdeep takes that game's place under a name that keeps its slug (the nightly's
-   "Its name keeps it the same game"; a game in a folder is the session's to place by hand).
-2. `pnpm ingest <this repository>/examples/PACKAGE --dry-run`, which should show both games landing as named
-   (`games/emberdeep-vX.Y.Z.html`, `games/my-3d2dge-vX.Y.Z.html`: no `-2`, no other name), their covers placed under
-   `covers/emberdeep/` (or the foundry's slug) and `covers/my-3d2dge/`, and no "already has a strip, which stays". Then
-   `pnpm ingest <this repository>/examples/PACKAGE`.
-3. What ingest leaves to the session: the languages (`node scripts/translate.mjs --games` on the two pages for their
-   lines, `--catalogue` on the new Emberdeep's slug for its description, controls and session text), the old build's
-   `data/added.json` date given to the new one, the big strips sent up (`pnpm strips:upload`: ingest keeps the 1920 x
-   1440 frames in `.cache/strips/<slug>/<version>/` and puts the wall's 640 x 480 copies in `covers/`), 52in1's tests,
-   its PATCH-NOTES.md line, then the commit and the push.
+1. **v0.167.3, on the wall since 2026-12-17** (52in1 `7a253e2a`, live with its deploy, the page served the one committed byte for byte): every
+   part that plays on one device (the moves, the party, versus, the split screen, the attract mode). It kept the slug, the votes, its place in
+   Newest and the nine translations (all 639 lines the old build had are the new one's, word for word; the 28 new ones show in English).
+2. **v0.168.0, next:** the same file with Emberdeep's online rounds and an earlier first paint (D250, D251), once its checks pass on main.
 
-Every later build of either game goes in the same way, the build there and its covers taken out first, so each
-build's covers (its version line and TO CHECK count on the title) come with it. Until the word, the package waits with
-its checks passed, and this file's status says so.
+**How a build goes in** (52in1's docs/nightly-import.md, "A new build of a game on the wall", by hand, since `pnpm ingest` never adds a build to a
+game it finds on the wall: its free-name rule would make it `my-3d2dge-vX.Y.Z-2.html`, a game of its own, and keep the old covers), from a
+package `--check` has just written on main, in a checkout of 52in1 of its own at `origin/main`:
+- the build there comes out: its page, `covers/my-3d2dge/`, and its lines in `data/added.json` and `data/source-dates.json`
+  (`scripts/lib/nightly-files.mjs`, `takeOut`);
+- `pnpm ingest <this repository>/examples/PACKAGE --dry-run`, which should name `games/my-3d2dge-vX.Y.Z.html` and its covers with no other
+  name and no "already has a strip, which stays"; then the same without `--dry-run`;
+- the old build's translations of the lines whose English has not changed go into the new page (`scripts/lib/languages.mjs`, `gameBlocks` and
+  `withTranslations`); its first date goes back, the day it changed kept (`scripts/lib/dates.mjs`, `recordReplacement`); each detail of its
+  `data/overrides.json` entry that the new page changes leaves the entry, so the page's own shows;
+- 52in1's tests, its PATCH-NOTES.md line, the commit, the push (it deploys in about fifteen minutes), `pnpm strips:upload`, and the live
+  `/data/games.json` and page read.
 
 ## Every part
 
@@ -852,4 +854,4 @@ its checks passed, and this file's status says so.
 | J. Shared world | J-1 v0.161.0 (`6cd865ee`), J-2 v0.162.0 (`f0ffefeb`), J-3 v0.163.0 (`be256894`) | J-1, the module `E.HubWorld` (`engine/modules/hub-world.js`) with the fixture's shared world, co-op and versus, on it: 52in1's harness passes both at 2, 3 and 4 players, with the host leaving and with a server, on the poor network and both editions; D217 to D221. J-2 v0.162.0, Emberdeep's co-op at 2 to 4 (`src/emberdeep/98-net.js`): 52in1's harness passes it at 2, 3 and 4, with the host leaving at 3 and hosted by a server at 2, on the poor network; D222 to D226. J-3 v0.163.0, versus at 2 to 4 in the Proving Grounds, the same harness runs on it; D228 to D234. Part J is done |
 | K. Its own card | K-1 v0.164.0 (`e0076670`), K-2 v0.165.0 (`60317c2c`) | K-1, the module: E.Hub's local round plays a card on its own clock, a server answers nothing, the fixtures' card (`hub.html?card=1` passes 52in1's "its own card: Enter answers Ready"), contract test 22 on both editions; D235, D236. K-2, Emberdeep's own card (`98-hub-card.js`): the seats lined up as their heroes (a shared world's each its player's), ready and more time by key, pad and tap, in three test languages; 52in1's harness passes every mode of the head with the card check; `tools/ed-hub-test.mjs` 11 and `--card-shots`; D237 to D240 |
 | L. The package | L-1 v0.166.0 (`744d00c1`), the language fixes v0.166.1 (`222d83f0`), v0.166.2 (`470bd2da`) and v0.166.3 (`c867c5bd`), L-2 v0.167.1 (`c2ea2b51`) | `tools/package.mjs` (the package, its covers, `--test` the suite `package`, `--check` every L3 check, the hand-in moved to `examples/PACKAGE` once all pass), `tools/filmstrip.mjs` exporting its clock (one copy), `tools/stamp.mjs`'s stamp exported, `tools/catalogue-test.mjs --package`, the finish on any Emberdeep (`tools/hub-test.mjs`), `tools/ed-attract-test.mjs --page`, `tools/ed-lang-test.mjs` reading a control over a text outside a panel; D241 to D245. The language fixes: the title's room, the HUD and the panels, playing together and 52in1's rounds. L-2: the package written from main, every check passed, the checker's notes below Part L |
-| M. The hand-in | | the owner's |
+| M. The hand-in | v0.167.3 on the wall 2026-12-17 (52in1 `7a253e2a`) | the owner's word: one game, the play file, in the place of `my-3d2dge`; D250, D251. v0.168.0, with the online rounds, next |

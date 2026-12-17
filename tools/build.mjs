@@ -34,8 +34,8 @@
 // THE SESSION CLIENT (AI Hub Session Protocol v1; D159): <!-- @hub-client --> in a template's <head>, right after its
 // <meta charset>, becomes 52in1's client exactly as vendor/hub/session.js holds it, in a <script> of its own with nothing
 // else inside (52in1's checker finds it by its banner and hashes it to its last line), the page's first script. The
-// build checks the file against vendor/hub/VERSION.json first and stops on a difference. The play file leaves it out of
-// the pages it carries (tools/play.mjs prepare): it plays no sessions.
+// build checks the file against vendor/hub/VERSION.json first and stops on a difference. The play file has one copy, its
+// own first script (<!-- @play-client -->), and leaves it out of the pages it carries (tools/play.mjs prepare; D250).
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
@@ -43,7 +43,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { modules as allModules, resolve as resolveModules, sliceModules } from './engine-lib.mjs';
 import { gameLines, partLines, blockHTML, labsLines, LABS_BRIEF, slug } from './lines.mjs';
-import { pack, LIMITS, HEAD_ADVICE } from './play.mjs';
+import { pack, LIMITS, HEAD_ADVICE, headBytes } from './play.mjs';
 import { slim } from './slim.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -138,18 +138,17 @@ const kit3d = (id, mods = []) => ({ EDITION: '3D ' + id + ' kit', GAMES: 'one 3D
 const sliceMods = file => sliceModules(readFileSync(join(root, file), 'utf8'));
 const dirMods = dir => [...new Set(readdirSync(join(root, dir)).filter(f => /^[1-8]\d-.+\.js$/.test(f)).flatMap(f => sliceMods(join(dir, f))))];
 const MODS = allModules();
-// THE PLAY FILE ON 52in1 (AI Hub Catalogue v1, https://52in1.com/lib/hub/catalogue.md; D145): the engine's Tech demo,
-// with no sessions (Emberdeep, which it carries as its home, is the Game, with a head of its own in its template). Its
-// catalogue's tags in the catalogue's order, before any script: its title (TITLE below), the description, theme-color
-// (the template's), the icon and the hub:* tags, written at <!-- @play-head description|tags --> in the play file only
-// (the Labs page, the same template, has none). Its words are the wall's entry's (my-3d2dge); its controls the keys
-// first, as 52in1's Couch draws them; hub:effort the run's (D150); hub:dualsense what Emberdeep does with one
+// THE PLAY FILE ON 52in1 (AI Hub Catalogue v1, https://52in1.com/lib/hub/catalogue.md; D250): the one game of this
+// repository on the wall, my-3d2dge, one of its Top 52: everything in one file, its home Emberdeep. So its head says what
+// Emberdeep's says, read from its template here (a Game, an RPG, its controls, its ways to play together, its rounds and
+// its moments: what the home plays is what the file plays, never written twice), but for the words that are the file's
+// own: its title (TITLE below), its description, its icon and its tags (own). In the catalogue's order, before any script
+// but 52in1's client: the description, theme-color (the template's), the icon and the hub:* tags, written at
+// <!-- @play-head description|tags --> in the play file only (the Labs page, the same template, has none)
+const hubTags = file => [...readFileSync(join(root, file), 'utf8').matchAll(/^<meta name="(hub:[\w-]+)" content="([^"]*)">$/gm)].map(m => [m[1], m[2].replace(/&quot;/g, '"').replace(/&amp;/g, '&')]);
 const PLAY_HUB = {
   description: 'The my-3D2dge engine in one file: its games (Emberdeep, an isometric action RPG, among them), labs, kits and tools, in 2D and 3D.',
-  icon: 'src/labs.icon.svg',
-  tags: { 'hub:catalogue': '1', 'hub:type': 'Tech demo', 'hub:genre': 'Tech Demo', 'hub:tags': 'pixel art, procedural, action-rpg, gamepad, touch',
-    'hub:controls': 'click / tap to open a page; WASD / left stick to move; mouse / right stick to aim; click / Square to attack; 1–4 for skills; Space / Cross to dodge',
-    'hub:model': 'Claude Opus 5.5', 'hub:effort': 'xhigh', 'hub:harness': 'Claude Code', 'hub:session': '0', 'hub:dualsense': 'light bar, adaptive triggers, motion, touchpad, speaker' }
+  icon: 'src/labs.icon.svg', home: 'src/emberdeep.template.html', own: { 'hub:tags': 'pixel art, procedural, action-rpg, gamepad, touch' }
 };
 const builds = [
   // one arena page for every view: iso by default, arena.html#threequarter (or keys 1-4, V) for the others
@@ -374,14 +373,19 @@ const iconLink = file => {
 /** an attribute's value: its & and " written as entities */
 const attr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 /** the catalogue's tags for a page's head (o: PLAY_HUB), in two parts around the template's theme-color: 'description',
- *  then 'tags' (its icon, then each hub:* tag, one a line) */
-const hubHead = (o, part) => part === 'description' ? `<meta name="description" content="${attr(o.description)}">`
-  : [iconLink(o.icon), ...Object.entries(o.tags).map(([k, v]) => `<meta name="${k}" content="${attr(v)}">`)].join('\n');
+ *  then 'tags' (its icon, then each hub:* tag of its home's template in that order, its own words in place: one a line) */
+const hubHead = (o, part) => {
+  if (part === 'description') return `<meta name="description" content="${attr(o.description)}">`;
+  const tags = hubTags(o.home), lacks = Object.keys(o.own).filter(k => !tags.some(([n]) => n === k));
+  if (!tags.some(([n, v]) => n === 'hub:catalogue' && v === '1') || lacks.length) throw new Error(`${o.home}: its head has no ${lacks.join(', ') || 'hub:catalogue 1'} for the play file's to stand in for`);
+  return [iconLink(o.icon), ...tags.map(([k, v]) => `<meta name="${k}" content="${attr(o.own[k] ?? v)}">`)].join('\n');
+};
 // THE PLAY FILE (index.html: tools/play.mjs; D124, D125, D139): its directives run last, after every other, so none of
 // those searches the pages it carries. A build that is not the play file's (the Labs page) removes each with its line, and
 // empties <!-- @play-boot <home> --> and <!-- @play-data --> in place, so examples/labs.html is the list as it always was
-//   <!-- @play-head description|tags --> the catalogue's tags (head, before any script, around the template's theme-color:
-//                                       PLAY_HUB), 52in1's card for the file
+//   <!-- @play-client -->                52in1's session client, the file's first script (its home's too: D250)
+//   <!-- @play-head description|tags --> the catalogue's tags (head, before any other script, around the template's
+//                                       theme-color: PLAY_HUB), 52in1's card for the file
 //   <!-- @play-boot emberdeep|list -->  the bootstrap (head): the home it opens, Emberdeep's page (D139) or the Labs list
 //   <!-- @play-lines <dir> <part>... --> the game-lines block (head), where 52in1's translator reads it: the lines files
 //                                       of the home's parts it names (57-quarter: the Lantern Quarter's, call 8 of
@@ -389,7 +393,7 @@ const hubHead = (o, part) => part === 'description' ? `<meta name="description" 
 //                                       the names of the dir's every part, labs.json's prose (labsLines), the engine core's
 //   <!-- @play-splash Title -->         the boot screen's splash, as @boot makes it (the home's, while the file is read)
 //   <!-- @play-data -->                 the pages, the shared parts and the libraries
-const PLAY_LINE = /^[ \t]*<!-- @play-(lines|splash|head)\b.*? -->\n?/gm;
+const PLAY_LINE = /^[ \t]*<!-- @play-(lines|splash|head|client)\b.*? -->\n?/gm;
 const kb = n => n.toLocaleString('en-US');
 function playStep(b, html) {
   if (!/<!-- @play-/.test(html)) return html;
@@ -398,6 +402,8 @@ function playStep(b, html) {
   const home = (/<!-- @play-boot (\w+) -->/.exec(html) || [])[1] || 'list';
   if (!['list', 'emberdeep'].includes(home)) throw new Error(b.template + ': @play-boot ' + home + ': the home is emberdeep or list');
   const p = pack(root, { lists: ['list', ...LABS.sections.map(S => S.id)], home });
+  if (!/<meta charset="[\w-]+">\s*<!-- @play-client -->/.test(html)) throw new Error(b.template + ': <!-- @play-client --> comes right after the charset (52in1\'s client is a page\'s first script)');
+  html = html.replace('<!-- @play-client -->', () => hubClientScript());
   html = html.replace(/<!-- @play-head (description|tags) -->/g, (_, part) => { if (!b.hub) throw new Error(b.template + ': @play-head, and the play build names no hub tags (PLAY_HUB)'); return hubHead(b.hub, part); });
   if (/<!-- @play-head/.test(html)) throw new Error(b.template + ': <!-- @play-head --> takes description or tags');
   // the words 52in1 translates (D126): the lines files of the home's parts it names (the quarter's: the head's budget), the
@@ -412,8 +418,8 @@ function playStep(b, html) {
   html = html.replace(/<!-- @play-splash ?(.*?) -->/g, (_, t) => bootSplash(t.trim()));
   html = html.replace(/<!-- @play-boot(?: \w+)? -->/, () => p.boot).replace('<!-- @play-data -->', () => p.body);
   // the budgets (LIMITS in tools/play.mjs): the head, where 52in1's translator reads the lines; the file
-  const head = Buffer.byteLength(html.slice(0, html.indexOf('</head>'))), size = Buffer.byteLength(html);
-  if (head > LIMITS.head) throw new Error(`${b.out}: its head is ${kb(head)} B, past its limit of ${kb(LIMITS.head)} (52in1 refuses a head over 128 KB): ${HEAD_ADVICE}`);
+  const head = headBytes(html), size = Buffer.byteLength(html);
+  if (head > LIMITS.head) throw new Error(`${b.out}: its head is ${kb(head)} B, 52in1's client left out, past its limit of ${kb(LIMITS.head)}: ${HEAD_ADVICE}`);
   if (head > LIMITS.headWarn) console.warn(`  warning: ${b.out}'s head is ${kb(head)} B, past ${kb(LIMITS.headWarn)}: ${kb(LIMITS.head - head)} B left of its limit; ${HEAD_ADVICE}`);
   if (size > LIMITS.file) throw new Error(`${b.out} is ${kb(size)} B, past its limit of ${kb(LIMITS.file)} (14.5 MiB; 52in1 takes 15 MiB): trim before raising it`);
   const parts = (html.match(/<script type="text\/plain" data-part="/g) || []).length;

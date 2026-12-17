@@ -13,6 +13,10 @@
 //     is in; its <link>s to the web stay out (Scarfrunner's web font: its own fallback, Trebuchet MS, shows instead)
 //   a script body two pages share (the engine, in every lab) is kept once; every page, part and library sits in a
 //     <script type="text/plain">, with each '<' that could end it or open a comment there written as U+E000
+//   the home comes first, after the shared parts it refers to, and opens as soon as it is in, about a third of the file;
+//     every other page opens once the whole file is (D251)
+//   52in1's session client is the file's first script (<!-- @play-client -->), so 52in1 can open it for a round: its home
+//     plays it (D250)
 //   a 3D page's libraries (vendor/: three.js, Rapier) become modules made on the device (blob: addresses), named in its
 //     import map, each library's imports of the others pointed at theirs: nothing is loaded from anywhere
 // Used by tools/build.mjs (pack, LIMITS), tools/labs-test.mjs (prepare; and window.__play.page(id) at ?list, a page as
@@ -22,9 +26,9 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 
 const ESC = '\uE000', MARK = '\uE001', SHARE = 20000;   // the escape for '<'; a shared part's mark; a part's least size
-/** the play file's budgets, in bytes (the build fails past each; quarter-test checks them): its head (what comes before
- *  </head>, where 52in1's translator reads the lines block: 52in1 refuses one over 128 KB), a warning past headWarn; the
- *  whole file (52in1 takes 15 MiB). Past one, trim first: a raise is a call of its own */
+/** the play file's budgets, in bytes (the build fails past each; quarter-test checks them): the head of its own (headBytes:
+ *  what comes before </head>, where 52in1's translator reads the lines block, less 52in1's client), a warning past
+ *  headWarn; the whole file (52in1 takes 15 MiB). Past one, trim first: a raise is a call of its own */
 export const LIMITS = { head: 120000, headWarn: 112000, file: 15204352 };
 export const HEAD_ADVICE = 'retire To check notes the owner has tried (about 1.3 KB of lines each); the block stays in the head for 52in1\'s translator (src/emberdeep/DESIGN.md, the quarter\'s words)';
 const read = (root, f) => {
@@ -36,6 +40,12 @@ const read = (root, f) => {
 const hash = s => createHash('sha1').update(s).digest('hex').slice(0, 12);
 /** a page's top-level script elements, read in order past its comments: fn(startTag, body, endTag) returns the element */
 const scripts = (html, fn) => html.replace(/<!--[\s\S]*?-->|(<script\b[^>]*>)([\s\S]*?)(<\/script\s*>)/gi, (m, a, b, c) => a ? fn(a, b, c) : m);
+// 52in1's session client, pasted as a session page's first script (Emberdeep's: tools/build.mjs @hub-client; the play
+// file's own: @play-client): its banner, written in two parts so this file never holds it whole (52in1's tools find a
+// client by it)
+const CLIENT = new RegExp('^\\s*/\\*! aihub' + '-session ');
+/** the bytes of a page's head that are its own: what comes before </head>, less 52in1's session client pasted in it (D250) */
+export const headBytes = html => Buffer.byteLength(scripts(html.slice(0, html.indexOf('</head>')), (a, b, c) => a === '<script>' && CLIENT.test(b) ? '' : a + b + c));
 /** a page's markup outside its comments and scripts, through fn(text) */
 const outside = (html, fn) => {
   let out = '', at = 0;
@@ -53,13 +63,11 @@ export function pages(root) {
 /** the file a route plays: pageFile(root, '3d') is 'dist/my-3d2dge-3d.html' (null: none) */
 export const pageFile = (root, id) => (pages(root).find(p => p[0] === id) || [])[1] || null;
 
-// 52in1's session client, pasted as a session page's first script (Emberdeep's: tools/build.mjs @hub-client): its banner,
-// written in two parts so this file never holds it whole (52in1's tools find a client by it)
-const CLIENT = new RegExp('^\\s*/\\*! aihub' + '-session ');
 /** a page as the play file carries it: its links to the others are routes, its way home '?#<self>' (self, the page's own
  *  id: its place in the home; '?' with none), its modules inert, its import map's libraries play:/vendor/... (the
- *  bootstrap swaps each for the module it makes), its <link>s to the web gone, and a session client left out (the play
- *  file plays no sessions, hub:session 0, and 52in1's tools would find and rewrite a copy inside it: D159) */
+ *  bootstrap swaps each for the module it makes), its <link>s to the web gone, and its session client left out: the file
+ *  has one copy, its own first script (D250), whose window.AIHub is the home's too (document.write keeps the window), so
+ *  52in1's tools find that one and bring it up to date, never a second packed inside (D159) */
 export function prepare(html, ids, self = '') {
   html = outside(html, t => t.replace(/<link\b[^>]*\bhref=["']https?:\/\/[^>]*>\n?/gi, ''));
   const link = html.replace(/(["'])((?:\.\.\/)?(?:examples\/|dist\/(?:kits\/)?)?([\w-]+)\.html)([?#][^"'\s]*)?\1/g, (m, q, path, base, tail = '') => {
@@ -85,7 +93,9 @@ export function prepare(html, ids, self = '') {
  *  as the file carries them). A home that doesn't start falls back to the list (D124's runner, pointed at Emberdeep):
  *  no Emberdeep once written, a step of its boot that fails, a boot that doesn't end in 30 s of the page's visible time,
  *  or no step of its game in 3 s after it, and the root reloads as the list (?list, at the section the address named);
- *  asleep in a recorded or replayed session */
+ *  asleep in a recorded or replayed session. Opened by 52in1 for a round (its client, the file's first script, says so),
+ *  the file is its home whatever the address says, and never the list: a home that didn't start tells the hub, which
+ *  skips the copy; how long a copy may take to load is the hub's to say (D250) */
 function boot(ESC, MARK, LISTS, HOME) {
   const $ = sel => document.querySelector(sel), un = s => s.split(ESC).join('<');
   const page = id => {   // a page whole: its text, each shared part put back
@@ -93,10 +103,12 @@ function boot(ESC, MARK, LISTS, HOME) {
     return el ? un(el.textContent).replace(new RegExp(MARK + '(\\w+)' + MARK, 'g'), (m, h) => un($('script[data-part="' + h + '"]').textContent)) : null;
   };
   const q = new URLSearchParams(location.search), hash = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return location.hash.slice(1); } };
-  const listView = q.has('list') || LISTS.includes(hash()), home = !q.get('play') && HOME === 'emberdeep' && !listView, id = q.get('play') || (home ? 'emberdeep' : null);
+  const round = HOME === 'emberdeep' && !!(window.AIHub && window.AIHub.active);   // (52in1 opened it for a round)
+  const listView = !round && (q.has('list') || LISTS.includes(hash())), home = round || (!q.get('play') && HOME === 'emberdeep' && !listView), id = home ? 'emberdeep' : q.get('play');
   /** the list, for good: at the section the address names (a note's, a road's, a lab's), the home's game gone */
   const toList = why => {
     const P = window.__play; if (P.failed) return; P.failed = true;
+    if (round) { console.warn('my-3D2dge: the play file could not play the round: ' + why); window.AIHub.fail('my-3D2dge: ' + why); return; }
     const h = hash(), m = /^(?:at\/)?([\w-]+)(?:\/|$)/.exec(h), sec = /^board(\/|$)/.test(h) ? 'check' : h === 'gate' ? 'line' : m && LISTS.includes(m[1]) ? m[1] : null;
     console.warn('my-3D2dge: the play file\'s home fell back to the list: ' + why);
     location.replace('?list' + (sec ? '#' + sec : ''));
@@ -109,7 +121,11 @@ function boot(ESC, MARK, LISTS, HOME) {
   hide.textContent = home ? 'html{background:#05040a}body>:not(#e3-boot){display:none!important}' : 'html{background:#000}body{display:none}';
   if (home) document.documentElement.classList.add('play-home');   // (the root's splash shows while the file is read: the template's CSS)
   document.head.appendChild(hide);
-  addEventListener('DOMContentLoaded', () => {
+  let opened = false;
+  /** the page over the root, once: the home as soon as its own part of the file is in (come, which a script right after it
+   *  calls, the rest still on its way: D251), any other once the whole file is */
+  const open = () => {
+    if (opened) return; opened = true;
     let html = page(id);
     if (html === null && home) return toList('the file has no Emberdeep');
     if (html === null) { hide.remove(); const sp = $('#e3-boot'); if (sp) sp.remove(); document.body.insertAdjacentHTML('afterbegin', '<p class="missing">This file has no page called <b></b>. Here is everything it has.</p>'); $('.missing b').textContent = id; return; }
@@ -147,7 +163,9 @@ function boot(ESC, MARK, LISTS, HOME) {
       const s = document.createElement('script'); s.type = 'module'; s.async = false; s.textContent = old.textContent; old.replaceWith(s);
     }
     if (home) watch();
-  });
+  };
+  if (home) window.__play.come = () => setTimeout(open, 0);   // (out of the parser, which lets no script it runs open the document)
+  addEventListener('DOMContentLoaded', open);
   /** the home's watchdog: Emberdeep there once written (its handle, window.__ed); its boot's steps run on its own
    *  screen, one a frame, as long as they take (game.booted: up to 30 s of the page's visible time; a step that fails,
    *  game.bootError, at once), then a step of its game within 3 s. Visible time: a tick counts only when the page was
@@ -157,6 +175,7 @@ function boot(ESC, MARK, LISTS, HOME) {
     const S = window.My3D2dge && window.My3D2dge.session;
     if (S && (S.recording || S.replaying)) return;
     if (!window.__ed || !window.__ed.game) return toList('Emberdeep did not start');
+    if (round) return;   // (Emberdeep tells the hub of a boot that fails: 99-start.js)
     const g = window.__ed.game, vis = () => document.visibilityState === 'visible';
     let booted = false, t0 = g.time, seen = 0, t = performance.now(), was = vis();
     Promise.resolve(g.booted).then(() => { if (g.bootError) return toList('Emberdeep\'s boot failed: ' + g.bootError); booted = true; t0 = g.time; seen = 0; });
@@ -200,11 +219,15 @@ export function pack(root, { lists = ['list'], home = 'list' } = {}) {
   const part = p => `<script type="text/plain" data-part="${p.hash}" data-file="${p.file}"${p.late ? ' data-late' : ''}>${esc(p.body)}</script>\n`;
   let body = '';
   for (const p of own) body += part(p);
-  for (const [h, v] of shared) body += `<script type="text/plain" data-part="${h}">${esc(v.body)}</script>\n`;
-  for (const [id, s] of texts) {
-    const marked = scripts(s, (a, b, c) => { const h = hash(b); return a + ((b.length >= SHARE && shared.has(h)) || forced.has(h) ? MARK + h + MARK : b) + c; });
-    body += `<script type="text/plain" data-page="${id}">${esc(marked)}</script>\n`;
-  }
+  const marked = new Map(texts.map(([id, s]) => [id, scripts(s, (a, b, c) => { const h = hash(b); return a + ((b.length >= SHARE && shared.has(h)) || forced.has(h) ? MARK + h + MARK : b) + c; })]));
+  const shares = only => { for (const [h, v] of shared) if (only(h)) body += `<script type="text/plain" data-part="${h}">${esc(v.body)}</script>\n`; };
+  const paged = id => { body += `<script type="text/plain" data-page="${id}">${esc(marked.get(id))}</script>\n`; };
+  // the home first, after the shared parts it refers to and no others, and a word to the bootstrap that it is all here:
+  // a player who came for it waits for a third of the file, not the whole (D251)
+  const first = home === 'emberdeep' && marked.has(home) ? new Set(marked.get(home).match(new RegExp('(?<=' + MARK + ')\\w+(?=' + MARK + ')', 'g'))) : null;
+  if (first) { shares(h => first.has(h)); paged(home); body += '<script>window.__play && __play.come && __play.come();</script>\n'; }
+  shares(h => !first || !first.has(h));
+  for (const id of marked.keys()) if (!first || id !== home) paged(id);
   // the libraries the 3D pages' import maps name, and what each imports of the others ("./three.core.min.js"), those first
   const libs = [], add = p => {
     if (libs.some(l => l.path === p)) return;

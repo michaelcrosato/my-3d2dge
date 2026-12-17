@@ -95,20 +95,20 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
   ['catalogue', 'node tools/catalogue-test.mjs', ['src/', 'engine/modules/', 'engine/my-3d2dge-3d.js', 'API.md', 'vendor/', 'tools/play.mjs', 'tools/lines.mjs', 'tools/catalogue-test.mjs', 'tools/vendor-hub.mjs']],   // (no browser: seconds)
   // 52in1 sessions (E.Hub and E.HubWorld, engine/modules/hub.js and hub-world.js): 52in1's own round, bridges and
   // client with the modules and their fixture, headless; then 52in1's harness in Chromium on the fixture, both
-  // editions, and on Emberdeep's round (the quick tier; the whole of hub-check's plan and Emberdeep's finish when the
-  // hub's files change, and in npm test); Emberdeep's round driven step by step in the scripted hub (ed-hub)
+  // editions, and on the play file and Emberdeep's page (the quick tier; the whole of hub-check's plan on the play file,
+  // which 52in1 has, and Emberdeep's finish when the hub's files change, and in npm test); Emberdeep's round driven step by step in the scripted hub (ed-hub)
   ['hub-sim', 'node tools/hub-sim.mjs', ['engine/modules/hub.js', 'engine/modules/hub-world.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/fixtures/hub.html']],   // (no browser: seconds)
-  ['hub', 'node tools/hub-test.mjs --quick', ['engine/modules/hub.js', 'engine/modules/hub-world.js', 'src/emberdeep/', 'src/emberdeep.template.html', 'tools/hub-test.mjs', 'tools/fixtures/hub.html', 'tools/fixtures/hub-host.html', 'tools/play.mjs']],
+  ['hub', 'node tools/hub-test.mjs --quick', ['engine/modules/hub.js', 'engine/modules/hub-world.js', 'src/emberdeep/', 'src/emberdeep.template.html', 'src/labs.template.html', 'tools/hub-test.mjs', 'tools/fixtures/hub.html', 'tools/fixtures/hub-host.html', 'tools/play.mjs']],
   ['ed-hub', 'node tools/ed-hub-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub.js', 'tools/ed-hub-test.mjs', 'tools/fixtures/hub-host.html', 'tools/play.mjs']],
   // Emberdeep's shared world (98-net.js): the built page four times over in 52in1's round, headless, each copy played by its
   // autopilot, against the host's (and everything its world makes filed for the other copies); then in Chromium, in the scripted hub
   ['ed-net-sim', 'node tools/hub-sim.mjs --page examples/emberdeep.html --quick', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub-world.js', 'engine/modules/hub.js', 'tools/hub-sim.mjs', 'tools/hub-page.mjs', 'tools/page.mjs']],   // (no browser: a minute)
   ['ed-net-census', 'node tools/hub-sim.mjs --page examples/emberdeep.html --census', ['src/emberdeep/', 'tools/hub-page.mjs']],   // (no browser: three minutes)
   ['ed-net', 'node tools/ed-net-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub-world.js', 'tools/ed-net-test.mjs', 'tools/fixtures/hub-host.html']],
-  ['hub-full', 'node tools/hub-test.mjs', ['vendor/hub/']],   // (every mode at every count: about ten minutes)
+  ['hub-full', 'node tools/hub-test.mjs', ['vendor/hub/']],   // (every mode at every count: about twenty-five minutes)
   // the package for 52in1 (tools/package.mjs, Part L of docs/HANDOFF-52IN1.md): written under check-output/ (stamped
-  // -dirty before a commit), each game held to its page by 52in1's checker on the package (offline), and its six covers
-  // taken and checked (Chromium, about two minutes): what makes it (its clock is filmstrip's), and what its covers show
+  // -dirty before a commit), its game held to the play file by 52in1's checker on the package (offline), and its three covers
+  // taken and checked (Chromium, about a minute): what makes it (its clock is filmstrip's), and what its covers show
   // (the title, the staged scenes, the deep link #scene/ and the play file passing it on, the Hall of the Road's route)
   ['package', 'node tools/package.mjs --out check-output/package --test', ['tools/package.mjs', 'tools/stamp.mjs', 'tools/filmstrip.mjs', 'tools/catalogue-test.mjs', 'tools/vendor-hub.mjs', 'vendor/hub/', 'src/emberdeep/91-reel.js', 'src/emberdeep/91-attract.js', 'src/emberdeep/90-scenes.js', 'src/emberdeep/99-start.js', 'src/emberdeep/56-town.js', 'src/emberdeep/57-quarter.js', 'src/emberdeep.template.html', 'src/labs.template.html', 'tools/play.mjs']],
   ['kit3d', 'node tools/kit3d-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter3d', 'vendor/three-', 'vendor/rapier', 'tools/routes.json', 'API.md', 'tools/kit3d-test.mjs', 'tools/vendor-3d.mjs', 'tools/diet.mjs', 'src/handoff/', 'tools/check.mjs']]

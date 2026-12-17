@@ -2,11 +2,11 @@
 // screenshots"): after a build, the folder 52in1's importer takes in (pnpm ingest, the owner's to run: Part M), laid out
 // as the hub is:
 //   examples/PACKAGE/
-//     games/emberdeep-vX.Y.Z.html    examples/emberdeep.html, stamped (tools/stamp.mjs) and marked as standing alone:
-//                                    <meta name="my3d2dge:standalone" content="1"> before its </head> (A5, D148)
-//     covers/emberdeep/0.jpg 1.jpg 2.jpg
-//     games/my-3d2dge-vX.Y.Z.html    index.html (the play file), stamped
+//     games/my-3d2dge-vX.Y.Z.html    index.html (the play file), stamped (tools/stamp.mjs)
 //     covers/my-3d2dge/0.jpg 1.jpg 2.jpg
+// One game: the owner's word is that everything goes into the one 52in1 has, my-3d2dge, one of its Top 52 (D250). It opens
+// on Emberdeep, plays Emberdeep's rounds, and holds the labs and the kits. Emberdeep's own page (examples/emberdeep.html)
+// is the same game for anyone who wants it alone; it is not handed in.
 // X.Y.Z is package.json's version (a name ending in a version makes a build of the game named without it, its slug; but
 // 52in1's importer never adds a build to a game already on the wall: the plan's Part M says how a build there is replaced).
 // The stamp is '<commit> <the commit's date>', so one commit packaged on any day gives the same games byte for byte.
@@ -17,10 +17,9 @@
 // scene under ?noui (only the picture: src/emberdeep/91-attract.js), opened by its deep link #scene/<id> and taken at
 // the second GAMES names (at: read off the frames around the clip's own shot, REG.scene[id].shot, where the subject
 // stands clear, not behind a pillar or in a flash), or a place of the Lantern Quarter by its route (#museum) with the
-// HUD hidden by the player's own key (H), 2 s after the boot. Emberdeep: the Cinder King's throne and the Proving
-// Grounds; the play file (whose home is Emberdeep: it passes #scene/ and #museum on): the Hall of the Road (the museum of
-// the games that led to Emberdeep, the engine's own place) and the Codex at depth 9. When a clip changes, read its
-// frames again and choose its second anew.
+// HUD hidden by the player's own key (H), 2 s after the boot: the Hall of the Road (the museum of the games that led to
+// Emberdeep, the engine's own place) and the Codex at depth 9 (the play file passes #scene/ and #museum on to its home).
+// When a clip changes, read its frames again and choose its second anew.
 // Each is taken once the boot screen is gone, its boot settled with no error, and no error in the console; then each
 // strip is held to 52in1's checker (stripProblems: 1920 x 1440, baseline, quality 90 exactly, three different, and
 // 54,000 B or more: its "very little in it" fails here too) and to two of its own: each frame decoded in the page to a
@@ -40,7 +39,7 @@
 //   - the built pages are current: each page's engine version (const E = { version: ...) is package.json's, and each
 //     still carries the build's placeholder (a repository stamped by npm run stamp is not packaged);
 //   - for the hand-in (--check, examples/PACKAGE), a clean tree: git status shows no change under engine/, src/,
-//     tools/, vendor/, package.json, examples/emberdeep.html or index.html, so the pages are the committed build of
+//     tools/, vendor/, package.json or index.html, so the page is the committed build of
 //     committed sources; --force packages anyway, stamped '<commit>-dirty'. A trial under check-output/ never refuses:
 //     a dirty tree is stamped '<commit>-dirty'.
 // Then, with
@@ -53,23 +52,21 @@
 //               re-pin with node tools/vendor-hub.mjs --update in a version of its own, read what changed, start again)
 //            2. the checker against the wall: node tools/catalogue-test.mjs --package <out> --online (--library
 //               <games.json>: a copy of it), every note written down; and the checker's own list, as 52in1 prints it
-//            3. the harness: node tools/hub-test.mjs <the package's Emberdeep> --no-fixture: every online mode its head
+//            3. the harness: node tools/hub-test.mjs <the package's copy> --no-fixture: every online mode its head
 //               names at hub-check's counts on the poor network, the host leaving, a server, its client pristine, the
-//               page on its own, and the finish (two autopilots to depth 1's waystone)
-//            4. a browser: each game fills the window at 1600 x 900, 2100 x 900 and 1200 x 900 (and follows a resize
+//               page on its own, a home that cannot start, and the finish (two autopilots to depth 1's waystone)
+//            4. a browser: the game fills the window at 1600 x 900, 2100 x 900 and 1200 x 900 (and follows a resize
 //               between them), at 390 x 844 and 844 x 390 on a phone (device scale 3, touch): the canvas the whole
 //               viewport (to half a pixel), the picture's offset OX and OY 0 or less (the picture may overfill by a
-//               pixel: W = ceil(width / S)); the three test languages: Emberdeep by node tools/ed-lang-test.mjs <its copy>,
-//               the play file's title, #quarter and ?list in ?lang=en-XA, zh-XC and ar-XB (the language shown, E.lang.code
-//               and <html lang>; E.lang.dir right to left in ar-XB, as the game draws it: the page's own dir stays, for
-//               52in1's languages standard sets it only in a layout built to mirror; the list, which is English, keeping
-//               ?lang= on every link), and its title read by node tools/ed-lang-test.mjs <its copy> --screens title
-//               (Emberdeep's title with its seven entries, at the three sizes); no console error anywhere. Screenshots in
-//               check-output/package-check/ (fill/, lang/, ed-lang/, play-lang/), to be read
-//            5. the attract mode: node tools/ed-attract-test.mjs --page <the package's Emberdeep>
-//            6. the size: 25 MiB a file (the checker), Emberdeep with 79 translations within it and the play file within
-//               tools/play.mjs LIMITS (catalogue-test, in 2)
-//            Each check's output is in check-output/package-check/<check>.log; a summary at the end. About 25 minutes.
+//               pixel: W = ceil(width / S)); the three test languages: every screen of its home by node
+//               tools/ed-lang-test.mjs <its copy>, and its title, #quarter and ?list in ?lang=en-XA, zh-XC and ar-XB (the
+//               language shown, E.lang.code and <html lang>; E.lang.dir right to left in ar-XB, as the game draws it: the
+//               page's own dir stays, for 52in1's languages standard sets it only in a layout built to mirror; the list,
+//               which is English, keeping ?lang= on every link); no console error anywhere. Screenshots in
+//               check-output/package-check/ (fill/, lang/, ed-lang/), to be read
+//            5. the attract mode: node tools/ed-attract-test.mjs --page <the package's copy>
+//            6. the size: 25 MiB a file (the checker), and the play file within tools/play.mjs LIMITS (catalogue-test, in 2)
+//            Each check's output is in check-output/package-check/<check>.log; a summary at the end. About 45 minutes.
 // Usage: node tools/package.mjs [--out <dir>] [--test | --check [--library <games.json>]] [--no-covers] [--force]
 //   (run node tools/build.mjs first; --out defaults to check-output/package, and with --check to examples/PACKAGE; a
 //   --check with --out under check-output/ is a trial of every check). The hand-in, from a clean main:
@@ -96,14 +93,10 @@ const VERSION = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).ver
 const stop = m => { console.error('package: ' + m); process.exit(1); };
 const MiB = 1024 * 1024, KB = n => (n / 1024).toFixed(1) + ' KB';
 
-/** the games: each one's slug, the built page it is made from, whether its copy stands alone, and its covers: 0 the title
- *  as it opens; then a staged scene under ?noui (a clip of src/emberdeep/91-reel.js) at its second, at (else the clip's
+/** the games (one: D250): the slug, the built page it is made from, and its covers: 0 the title as it opens; then a staged scene under ?noui (a clip of src/emberdeep/91-reel.js) at its second, at (else the clip's
  *  own shot), or a house of the Lantern Quarter by its route (#museum), the HUD hidden by the player's key (H) */
 const GAMES = [
-  { slug: 'emberdeep', from: 'examples/emberdeep.html', standalone: true, shots: [{ title: true },
-    { scene: 'molten-throne', at: 20 },     // (the King whole, his flaming sweep at the hero, the throne behind: at 14 he stands see-through, the hero behind him)
-    { scene: 'proving-grounds', at: 15 }] },   // (the Frost Nova round the hero in the pack: at 16 he stands idle between waves)
-  { slug: 'my-3d2dge', from: 'index.html', standalone: false, shots: [{ title: true },
+  { slug: 'my-3d2dge', from: 'index.html', shots: [{ title: true },
     { route: 'museum', hide: 'KeyH' },      // (the Hall of the Road: its exhibits and Wren, the curator; the place that is the engine's own)
     { scene: 'codex', at: 5 }] }            // (the Codex in flight over a fight: at 12 the frame's lower half is an empty floor)
 ].map(G => ({ ...G, file: `${G.slug}-v${VERSION}.html` }));
@@ -124,7 +117,7 @@ for (const G of GAMES) {
 }
 const git = (...a) => { try { return execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch (e) { return null; } };
 const commit = git('rev-parse', 'HEAD') || 'unknown', date = git('show', '-s', '--format=%cs', 'HEAD') || new Date().toISOString().slice(0, 10);
-const changed = git('status', '--porcelain', '--', 'engine', 'src', 'tools', 'vendor', 'package.json', 'examples/emberdeep.html', 'index.html');
+const changed = git('status', '--porcelain', '--', 'engine', 'src', 'tools', 'vendor', 'package.json', 'index.html');
 const dirty = changed === null || changed !== '';
 if (dirty && DEST === HANDIN && !FORCE)
   stop(`the tree is not committed (${changed === null ? 'not a git checkout' : changed.split('\n').slice(0, 5).map(l => l.trim()).join(', ') + (changed.split('\n').length > 5 ? ', ...' : '')}): a package to hand in is the committed build of committed sources. Commit, rebuild and run again; or --force (stamped ${commit.slice(0, 7)}-dirty); or a trial: --out check-output/package`);
@@ -142,12 +135,10 @@ const results = [], ok = (what, pass, detail) => { results.push({ what, pass, de
 console.log(`package: ${rel(OUT)}${DEST === HANDIN ? ' (the hand-in: moved to examples/PACKAGE once every check has passed)' : ''}, v${VERSION}, stamped ${stamp}${dirty ? ' (the tree is not committed)' : ''}`);
 for (const G of GAMES) {
   let { text, n } = stampText(readFileSync(join(root, G.from), 'utf8'), stamp);
-  const head = text.indexOf('</head>');
-  if (head < 0) stop(`${G.from} has no </head>`);
-  if (G.standalone) text = text.slice(0, head) + '<meta name="my3d2dge:standalone" content="1">\n' + text.slice(head);   // (A5's flag, D148: 57-quarter.js reads it)
+  if (!text.includes('</head>')) stop(`${G.from} has no </head>`);
   writeFileSync(join(OUT, 'games', G.file), text);
   const { slug, version } = slugOf(G.file.replace(/\.html$/, ''));
-  console.log(`  games/${G.file}: ${(Buffer.byteLength(text) / MiB).toFixed(2)} MiB, from ${G.from}, ${n} placeholder${n === 1 ? '' : 's'} stamped${G.standalone ? ', marked as standing alone' : ''}; on the wall ${slug}, build ${version}`);
+  console.log(`  games/${G.file}: ${(Buffer.byteLength(text) / MiB).toFixed(2)} MiB, from ${G.from}, ${n} placeholder${n === 1 ? '' : 's'} stamped; on the wall ${slug}, build ${version}`);
   if (slug !== G.slug || version !== VERSION) stop(`games/${G.file} would be ${slug} ${version} on the wall, not ${G.slug} ${VERSION}`);
 }
 
@@ -273,7 +264,7 @@ function run(log, cmd, a) {
     p.on('close', code => { out.end(); done(code); });
   });
 }
-const node = process.execPath, ember = rel(join(OUT, 'games', GAMES[0].file)), play = rel(join(OUT, 'games', GAMES[1].file)), offline = TEST || !CHECK;
+const node = process.execPath, play = rel(join(OUT, 'games', GAMES[0].file)), offline = TEST || !CHECK;
 if (TEST || CHECK) {
   if (CHECK) {   // 1. the pin is current (read, never written)
     const differ = [];
@@ -289,7 +280,7 @@ if (TEST || CHECK) {
   await run('checker', node, ['vendor/hub/catalogue-check.mjs', rel(OUT), ...(offline ? ['--offline'] : LIBRARY ? ['--library', LIBRARY] : [])]);   // (its verdict is catalogue-test's to judge: printed to be read and pasted)
 }
 if (CHECK) {
-  // 4. a browser: the window filled at every shape, the play file's test languages (Emberdeep's: ed-lang-test, below)
+  // 4. a browser: the window filled at every shape, the play file's own places in the test languages (every screen of its home: ed-lang-test, below)
   const { server, base } = await serve(OUT);
   mkdirSync(join(CHECKS, 'fill'), { recursive: true }); mkdirSync(join(CHECKS, 'lang'), { recursive: true });
   const boot = async page => {   // (the boot settled, its screen gone; then a moment of play)
@@ -316,7 +307,7 @@ if (CHECK) {
         await page.ctx.close();
       }
     }
-    const P = GAMES[1];
+    const P = GAMES[0];
     for (const code of ['en-XA', 'zh-XC', 'ar-XB']) for (const [route, search, hash] of [['title', `?lang=${code}`, ''], ['quarter', `?lang=${code}`, '#quarter'], ['list', `?list&lang=${code}`, '']]) {
       const page = await open({ viewport: { width: 1280, height: 720 } });
       let r = null;
@@ -334,11 +325,10 @@ if (CHECK) {
     }
   } finally { server.close(); }
   if (browser) { await browser.close(); browser = null; }
-  ok(`node tools/ed-lang-test.mjs ${ember} (Emberdeep in the three test languages)`, await run('ed-lang', node, ['tools/ed-lang-test.mjs', ember, '--out', rel(join(CHECKS, 'ed-lang'))]) === 0);
-  ok(`node tools/ed-lang-test.mjs ${play} --screens title (the play file's title, its seven entries, in the three test languages)`, await run('play-lang', node, ['tools/ed-lang-test.mjs', play, '--screens', 'title', '--out', rel(join(CHECKS, 'play-lang'))]) === 0);
+  ok(`node tools/ed-lang-test.mjs ${play} (every screen of its home in the three test languages)`, await run('ed-lang', node, ['tools/ed-lang-test.mjs', play, '--out', rel(join(CHECKS, 'ed-lang'))]) === 0);
   // 5. the attract mode; 3. the harness, last (the longest)
-  ok(`node tools/ed-attract-test.mjs --page ${ember}`, await run('ed-attract', node, ['tools/ed-attract-test.mjs', '--page', ember]) === 0);
-  ok(`node tools/hub-test.mjs ${ember} --no-fixture (every mode its head names, the finish)`, await run('hub', node, ['tools/hub-test.mjs', ember, '--no-fixture']) === 0);
+  ok(`node tools/ed-attract-test.mjs --page ${play}`, await run('ed-attract', node, ['tools/ed-attract-test.mjs', '--page', play]) === 0);
+  ok(`node tools/hub-test.mjs ${play} --no-fixture (every mode its head names, the finish)`, await run('hub', node, ['tools/hub-test.mjs', play, '--no-fixture']) === 0);
 }
 if (browser) await browser.close();
 

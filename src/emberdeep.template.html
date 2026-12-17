@@ -48,9 +48,10 @@
 <!-- @lines -->
 <!-- THE HEAD (D145, D146): first the catalogue's tags (AI Hub Catalogue v1, https://52in1.com/lib/hub/catalogue.md; 52in1
      reads them before any script or style), then the game-lines block, its words for translation (AI Hub Languages v1:
-     src/emberdeep/*.lines.json and the engine's, tools/lines.mjs). Emberdeep is a game of its own on 52in1, under its
-     tagline (the wall has another Emberdeep); the play file (index.html) is the engine's Tech demo. 52in1's session client
-     is the page's first script, right after the charset (the build pastes vendor/hub/session.js there: @hub-client, D159),
+     src/emberdeep/*.lines.json and the engine's, tools/lines.mjs). On 52in1 Emberdeep is the home of the play file
+     (index.html: my-3d2dge, one of its Top 52), and the play file's head takes its hub:* tags from here, so a round is said
+     once (tools/build.mjs, PLAY_HUB; D250); this page is the same game alone. 52in1's session client is the page's first
+     script, right after the charset (the build pastes vendor/hub/session.js there: @hub-client, D159),
      and hub:session 1 with its hub:session-* tags and hub:multiplayer say what a round is: the Descent, raced in parallel
      by 1 to 4 or as a ghost race by 2 to 4, each seeing the others as ghosts (src/emberdeep/98-hub.js; hub:session-minutes
      measured: TUNING.md, The round; the ghost race's goal, length and controls are parallel's, so it has no card lines of
