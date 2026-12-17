@@ -184,7 +184,7 @@ function SPL_drawHUD(r) {
     try {
       const c = Object.assign(HUD_of(f, h, HUD_narrow(r)), { view: S, dy: SPL_down(S), clear: SPL_clear(S) });
       if (SPL_underCard(S.x + 5, S.y + c.dy + 4, SPL.nameW, 22 + 2 * UI_up())) c.leftW = SPL.nameW;   // (the card names the depth and the place itself)
-      else { if (c.dy) { g.save(); g.translate(0, c.dy); UI.hotO[1] += c.dy; } HUD_place(g, f, h, c); if (c.dy) { g.restore(); px.reset(g); UI.hotO[1] -= c.dy; } SPL.nameW = c.leftW; }
+      else { HUD_down(g, c.dy, () => HUD_place(g, f, h, c)); SPL.nameW = c.leftW; }
       if (S.hud) { HUD_vitals(g, f, h, c); HUD_buffs(g, f, h, c); } else { const hh = PTY_plateH(), y = f.H - hh - 4; if (!SPL_underCard(S.x + 4, S.y + y, PTY_right() - 4, hh)) { PTY_plate(g, 4, y, hh, h); PTY.plates.push({ h, x: S.x + 4, y: S.y + y, hh, over: false }); } UI.barTop = y; UI.overBar = c.over = y - 12; UI.promptShown = false; c.byy = 26 + UI_up(); }
       HUD_world(g, f, h, c); SPL_friends(g, f, h, S); if (S.hud) HUD_prompt(g, f, h, c);
       if (!heroSeat(h) && !UI.modal) NT_drawQuick(g, c.clear ? Math.round((c.clear[0] + c.clear[1]) / 2) : c.cx, f.H);

@@ -5,6 +5,17 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.168.2 (2026-12-17)
+
+- **Emberdeep**: a slime's pounce reaches you. It was tested a unit short of where a hero's body holds a monster off, so it never landed on
+  anyone, standing or walking: none of 24 in 80 seconds, now 20 of 22. Its numbers are as they were.
+- **Emberdeep**: in a race on 52in1 (parallel, ghost) the hub's own scores no longer lie over Bag, Map and Back on a phone, where they took the
+  taps, nor over the small map at any size: the buttons stand beside them, or under them on a phone held upright, and the map below (D256).
+- **Emberdeep**: a touch button keeps a long word of its skill's name whole, in smaller letters: Lightning, where it read Lightni-ng.
+- **Tools**: `node tools/ed-hub-test.mjs --corner` holds the buttons and the small map clear of the hub's scores at nine sizes, and opens and
+  closes the bag with a finger there; `tools/ed-lang-test.mjs` reads a race's screens with their stand-in (`?hubtest=round,panel`).
+- **Docs**: D256; DESIGN.md, the corner under 52in1's scores.
+
 ## 0.168.1 (2026-12-17)
 
 - **Tools**: the suites run several at a time (`tools/test-run.mjs`, `--jobs`): as many as the machine has room for, the longest first, the

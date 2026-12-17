@@ -7100,7 +7100,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 </style>
 </head>
 <body>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.168.1</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.168.2</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -7192,7 +7192,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.168.1  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.168.2  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -7280,7 +7280,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.168.1', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.168.2', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -21468,7 +21468,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.168.1: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.168.2: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine only. Needs: no other module.
 
@@ -21785,7 +21785,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.168.1: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.168.2: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: no other module.
 
@@ -22402,7 +22402,7 @@ E.Hub = Hub;
 <script>
 /* ---- inlined from engine/modules/hub-world.js ---- */
 /*!
-my-3D2dge module HUB-WORLD v0.168.1: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+my-3D2dge module HUB-WORLD v0.168.2: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after: the full engine or the agent edition. Needs: hub.
 
@@ -31742,7 +31742,7 @@ m.blob.kick(-5)
 m.tok=false}}dx=h.x-m.x
 dy=h.y-m.y
 d=Math.hypot(dx,dy)||1
-if(m.z<6&&a.state==="pounce"&&AI.strike(q=>Math.hypot(q.x-m.x,q.y-m.y)<m.r+q.r+1,q=>{if(dealDamage(q,{src:m,amount:m.dmg,el:m.el,kb:90,ang:angTo(m,q)}))onFoeHit(m,q)})){a.state="air"
+if(m.z<6&&a.state==="pounce"&&AI.strike(q=>Math.hypot(q.x-m.x,q.y-m.y)<m.r+q.r+3,q=>{if(dealDamage(q,{src:m,amount:m.dmg,el:m.el,kb:90,ang:angTo(m,q)}))onFoeHit(m,q)})){a.state="air"
 m.vx*=-.7
 m.vy*=-.7
 m.vz=Math.max(m.vz,90)}a.flap=approach(a.flap||0,m.z>0?1:0,dt*5)
@@ -40570,7 +40570,7 @@ px.glow(g,1)
 r.glowDisc(g,bx,by,(6+1.5*Math.sin(t*5+a.ph)+12*pu)*zm,"#ff2030",.2+.3*pu)},{emissive:true,bias:.02})}function MKB_rushHud(r,L0){const S=L0.MKB_rush
 if(!S||S.n<1&&S.t<=0&&S.endT<=0||UI.hideHud)return
 r.overlay(g=>{const f=HUD_in(g,r)
-try{const x=f.W-8,y=64+HUD_under(),sh=S.shake*S.shake,jx=Math.round((Math.random()*2-1)*sh*3),jy=Math.round((Math.random()*2-1)*sh*2)
+try{const x=f.W-8,y=HUD_map(f.W)[1]+60,sh=S.shake*S.shake,jx=Math.round((Math.random()*2-1)*sh*3),jy=Math.round((Math.random()*2-1)*sh*2)
 if(S.n>=1||S.t>0){const sc=(S.n>=50?4:3)+(S.pop>0?1:0),hot=S.pop>0,cols=hot?["#ffffff","#ffffff","#ffd0d0","#ff6a7a"]:S.mul>=MKB_BR.cap?["#fff6d0","#ffd36a","#ff5a2a","#8a1010"]:["#fff0f0","#ff8a8a","#e0202e","#7a0614"]
 const sf=UI_tf({align:"right",outline:"#1a0008"}),sy=sf.font?0:2
 E.font.text(g,CAPS(TX("mech.bloodrush.hud")),x,y-sy,"#ff8a8a",sf)
@@ -44830,7 +44830,7 @@ return X?{inside:X.room,at:X.key,open:true}:null}const left=E.store.get("ed:quar
 const X=mine||all.find(p=>!p.note&&!p.folded&&p.entry.pid===link)||all.find(p=>p.entry.pid===link)
 if(X&&mine&&left.lang&&!QTR_lang()&&!(E.session&&E.session.replaying)){try{window.history.replaceState(window.history.state,"",QTR_withLang(location.pathname+location.search+location.hash,left.lang))}catch(e){}}return X?{inside:X.room,at:X.key}:null}
 TOWN.quarter={panel:QTR_PANEL,buttons:X=>QTR_buttons(X).map(b=>b.label),places:QTR_places,museum:QTR_museum,workshop:QTR_workshop,fill:QTR_fill,lens:QTR_LENS,href:QTR_href,withLang:QTR_withLang,fit:QTR_fit,hash:QTR_hash,tried:QTR_tried,mark:QTR_mark,inbox:QTR_INBOX,copy:QTR_COPY}
-const UI={mouse:{x:-99,y:-99,cx:0,cy:0,down:false,active:false,wheel:0,finger:false,id:null,x0:0,y0:0,far:Infinity,up:null},panels:{},stack:[],hot:[],nextHot:[],tip:null,drag:null,tap:null,hotItem:null,focus:0,keyNav:false,keyT:-1e9,cardT:0,card:null,hudLeftW:0,barTop:undefined,frame:{l:0,t:0,r:0,b:0,barB:0,barL:0,actL:0,actR:0,actT:0},hotO:null,who:null,by:null,def(id,spec){spec.id=id
+const UI={mouse:{x:-99,y:-99,cx:0,cy:0,down:false,active:false,wheel:0,finger:false,id:null,x0:0,y0:0,far:Infinity,up:null},panels:{},stack:[],hot:[],nextHot:[],tip:null,drag:null,tap:null,hotItem:null,focus:0,keyNav:false,keyT:-1e9,cardT:0,card:null,hudLeftW:0,barTop:undefined,frame:{l:0,t:0,r:0,b:0,barB:0,barL:0,actL:0,actR:0,actT:0,pan:null,midB:0,barT:0},hotO:null,who:null,by:null,def(id,spec){spec.id=id
 this.panels[id]=spec
 return spec},top(){return this.stack.length?this.panels[this.stack[this.stack.length-1].id]:null},isOpen(id){return this.stack.some(s=>s.id===id)},get modal(){return this.stack.some(s=>this.panels[s.id]&&this.panels[s.id].modal!==false)},open(id,data){if(HUB.active&&(id==="pause"||id==="death"||id==="settings"))return
 const P0=this.panels[id]
@@ -45076,9 +45076,10 @@ if(k>0)px.blend(g,.62,"normal",()=>px.rect(g,x+1,y+1,S-2,k,"#05040a"))}if(stacks
 UI_say(g,NUM(stacks),x+S,y+S-(f.font?5:7),"#ffffff",f)}}function drawHUD(r){if(r.viewport)return SPL_drawHUD(r)
 const H=HUD_heroes(r),pass=(h,fn)=>HUD_pass(r,h,fn)
 if(H.length<2){const h=H[0]
-if(h)pass(null,(g,f)=>{const c=HUD_of(f,h)
+if(h)pass(null,(g,f)=>{const c=HUD_of(f,h),P=HUD_pan()
+c.dy=P&&P.l<=0?P.b:0
 HUD_vitals(g,f,h,c)
-HUD_place(g,f,h,c)
+HUD_down(g,c.dy,()=>HUD_place(g,f,h,c))
 HUD_buffs(g,f,h,c)
 HUD_world(g,f,h,c)
 HUD_prompt(g,f,h,c)
@@ -45124,7 +45125,11 @@ UI.hudPass=SPL.inView=false}})}function HUD_out(g){if(UI.hotO){g.restore()
 if(SPL.on)px.reset(g)
 UI.hotO=null}}function HUD_under(){const F=UI.frame,v=SPL.on&&game.r.viewport
 if(v&&(v.y>0||v.x+v.w<=F.barL))return 0
-return F.barB>0?Math.max(0,Math.ceil(F.barB-F.t)+1)+(PTY.vs&&(!SPL.on||SPL.layout==="rows")?UI.vsDown||0:0):0}function HUD_of(r,h,half=false){const W=r.W,H=r.H,cx=Math.round(W/2),tv=UI_tv(),ty=tv?1:0,I=heroKeys(h),touch=!!I&&ctlDevice(I)==="touch",keys=touch||!I?[]:SLOT_ACTS.map((a,i)=>slotKey(i,true,I))
+return F.barB>0?Math.max(0,Math.ceil(F.midB||F.barB-F.t)+1)+(PTY.vs&&(!SPL.on||SPL.layout==="rows")?UI.vsDown||0:0):0}const HUD_pan=()=>UI.frame.pan&&!(UI.card&&UI.cardT>0)?UI.frame.pan:null
+function HUD_map(W){const F=UI.frame,P=HUD_pan(),u=F.midB?Math.ceil(F.barB-F.t)+1:HUD_under(),y=4+(P&&P.r>=W-1?Math.max(u,P.b):u),gl=F.actL-F.l
+const beside=P&&y>4+u&&F.actT>0&&gl>W/2&&y+55>F.actT-F.t,none=beside&&gl-78<W/2+50
+return none?[W-78,y,0,0]:[beside?gl-78:W-78,y,74,54]}function HUD_gap(W,y,l=4,map=true,h=12){const F=UI.frame,P=HUD_pan(),M=map?HUD_map(W):null,at=P&&y<P.b+2,right=at&&P.r>=W-1,names=P&&P.l<=0&&y+h>P.b&&y<P.b+42+UI_up()
+return[Math.max(l,at&&!right?P.r+4:0,names?11+(UI.hudLeftW||0):0),Math.min(W-4,M&&M[2]&&y<M[1]+M[3]+4&&y+h>M[1]?M[0]-6:W,right?P.l-4:W,F.midB&&y<F.barB-F.t+2&&y+h>F.barT-F.t?F.barL-F.l-4:W)]}function HUD_of(r,h,half=false){const W=r.W,H=r.H,cx=Math.round(W/2),tv=UI_tv(),ty=tv?1:0,I=heroKeys(h),touch=!!I&&ctlDevice(I)==="touch",keys=touch||!I?[]:SLOT_ACTS.map((a,i)=>slotKey(i,true,I))
 const SW=18,cbf=tv&&keys.every(k=>E.font.width(k)+3<=SW-4)?{}:{font:"tiny"},corner=!E.lang.big&&keys.every(k=>E.font.width(k,cbf)+3<=SW-4)
 const kb=keys.length>0&&(tv&&W>=356||!corner),gap=kb?4:2,n=6,bw=n*SW+(n-1)*gap+4,bx=half?clamp(cx-Math.round(bw/2),76,W-43-bw):cx-Math.round(bw/2),mid=half?bx+Math.round(bw/2):cx
 const km=i=>bx+i*(SW+gap)+(i>=2?4:0)+SW/2,kf=!kb?[]:tv?UI_keyFonts(keys,km,bx-3,bx+bw+3):keys.map(()=>({font:"tiny"})),krow=[],ends=[]
@@ -45203,7 +45208,14 @@ function HUD_points(h){if(typeof PRG_canSpend!=="function")return[h.pts.skill,h.
 const ck=h.pts.skill+":"+h.pts.passive+":"+h.level
 let q=HUD_cs.get(h)
 if(!q||q.ck!==ck||game.real-q.t>=2)HUD_cs.set(h,q={ck:ck,t:game.real,cs:PRG_canSpend(h)})
-return[q.cs&&!q.cs.skill?0:h.pts.skill,q.cs&&!q.cs.passive?0:h.pts.passive]}function HUD_place(g,r,h,c){const L0=ED.L
+return[q.cs&&!q.cs.skill?0:h.pts.skill,q.cs&&!q.cs.passive?0:h.pts.passive]}function HUD_down(g,dy,fn){if(!dy)return fn()
+const O=UI.hotO
+g.save()
+g.translate(0,dy)
+UI.hotO=[O?O[0]:0,(O?O[1]:0)+dy]
+try{fn()}finally{g.restore()
+px.reset(g)
+UI.hotO=O}}function HUD_place(g,r,h,c){const L0=ED.L
 let leftW=0
 const x0=c.view?10+E.font.width(seatName(h)):5
 if(c.view)UI_say(g,seatName(h),5,4,seatColor(h),{shadow:"#05040a",outline:false})
@@ -45235,12 +45247,12 @@ bxx+=16}c.bxx=bxx}function HUD_world(g,r,h,c){const L0=ED.L,{W:W,H:H,cx:cx,tv:tv
 if(L0){const py=byy+(bxx>5?19:2),pw=own&&NT_drawPicks(g,6,py,tv?150:110,!c.view&&ED.heroes.length>2?Math.floor((PTY_platesTop(r)-py)/UI_lh(9)):5)
 UI.feedL=Math.max(mx,bxx,pw?pw+10:0,118)
 if(map||!UI.modal&&(heroKeys(h)||PTY_NONE).down("map"))drawMinimap(g,r,L0,h,h.dead&&ED.heroes.length>1&&!c.view?standing()[0]||h:h)}if(L0&&L0.exit&&L0.kind==="level"&&L0.seen[Math.floor(L0.exit.y/T16)*L0.w+Math.floor(L0.exit.x/T16)]){const[ex,ey]=r.w(L0.exit.x,L0.exit.y,10),m=14
-if(ex<m||ex>W-m||ey<m||ey>H-m){const big=tv||E.lang.big,mb=big?44+kbH:m,mt=big?62+HUD_under():m,dx=ex-cx,dy=ey-H/2,k=Math.min((W/2-m)/Math.abs(dx||.001),(H/2-(dy>0?mb:mt))/Math.abs(dy||.001)),ax=cx+dx*k,ay=H/2+dy*k,a=Math.atan2(dy,dx),c=L0.exit.open?"#6fd6cc":"#8a7a9a"
+if(ex<m||ex>W-m||ey<m||ey>H-m){const big=tv||E.lang.big,mb=big?44+kbH:m,mt=big?HUD_map(W)[1]+58:m,dx=ex-cx,dy=ey-H/2,k=Math.min((W/2-m)/Math.abs(dx||.001),(H/2-(dy>0?mb:mt))/Math.abs(dy||.001)),ax=cx+dx*k,P=HUD_pan(),ay0=H/2+dy*k,ay=P&&ay0<P.b+8&&ax>P.l-8&&ax<P.r+8?P.b+10:ay0,a=Math.atan2(dy,dx),c=L0.exit.open?"#6fd6cc":"#8a7a9a"
 px.poly(g,[[ax+Math.cos(a)*6,ay+Math.sin(a)*6],[ax+Math.cos(a+2.4)*5,ay+Math.sin(a+2.4)*5],[ax+Math.cos(a-2.4)*5,ay+Math.sin(a-2.4)*5]],c)
 const near=!c.view&&nearestHero(L0.exit.x,L0.exit.y)||h,dd=Math.round(Math.hypot(L0.exit.x-near.x,L0.exit.y-near.y)/T16),ad=big?13:9
 UI_say(g,TX("hud.exit",{dist:NUM(dd)}),ax-Math.cos(a)*ad,ay-Math.sin(a)*ad-2-ty-UI_mid(UI_tf()),c,UI_tf({align:"center",outline:"#0c0818"}))}}UI.hudLeftW=leftW
 const B=ED.boss
-if(B&&B.alive&&!B.dormant){const lx=L0?5+leftW+6:4,rx=L0&&map?W-84:W-4,w=Math.max(60,Math.min(220,rx-lx)),x=Math.round(clamp(cx-w/2,lx,Math.max(lx,rx-w))),y=8+HUD_under(),mid=x+w/2
+if(B&&B.alive&&!B.dormant){const y=8+HUD_under(),[lx,rx]=HUD_gap(W,y,L0?5+leftW+6:4,!!L0&&map,18),w=Math.max(60,Math.min(220,rx-lx)),x=Math.round(clamp(cx-w/2,lx,Math.max(lx,rx-w))),mid=x+w/2
 let nm=CAPS(B.title?TX("hud.boss",{name:B.name,title:B.title}):B.name),tiny=false
 if(E.font.width(nm)>w+20)nm=CAPS(B.name)
 if(E.font.width(nm)>w+20)tiny=true
@@ -45399,8 +45411,8 @@ px.blend(g,Math.max(...keep.map(r0=>NT_alpha(r0.n))),"normal",()=>px.rect(g,Math
 keep.forEach((r0,i)=>line(r0.s,bx,y0+i*st,r0.n.color,NT_alpha(r0.n)))
 return}if(!hud){let y=Math.round(H*.3)
 for(const n of NT.top.slice(0,NT_TOP).concat(NT.quick))for(const s of E.font.wrap(label(n),W-20)){line(s,cx,y,n.color,NT_alpha(n))
-y+=UI_lh(10)}return}if(!NT_held()){const F=UI.frame,grid=TOUCH.el&&F.actT>0&&F.actT<28+UI_up()+HUD_under()+5*UI_lh(10)+8,gr=grid&&F.actL-F.l>W/2
-const L0=Math.max(UI.feedL||118,grid&&!gr?F.actR-F.l+4:0),R0=Math.max(82,gr?W-(F.actL-F.l)+4:0),SF=SPL.on?SPL_feed(W):null,ww=SF?SF.w:clamp(W-L0-R0-8,110,300),fx=SF?SF.x:Math.round(clamp((L0+W-R0)/2,ww/2+4,W-ww/2-4)),m=UI.mouse,rows=[]
+y+=UI_lh(10)}return}if(!NT_held()){const F=UI.frame,grid=TOUCH.el&&F.actT>0&&F.actT<28+UI_up()+HUD_under()+5*UI_lh(10)+8,gr=grid&&F.actL-F.l>W/2,[gl,gg]=HUD_gap(W,28+UI_up()+HUD_under(),4,true,5*UI_lh(10))
+const L0=Math.max(UI.feedL||118,gl,grid&&!gr?F.actR-F.l+4:0),R0=Math.max(W-gg-2,gr?W-(F.actL-F.l)+4:0),SF=SPL.on?SPL_feed(W):null,ww=SF?SF.w:clamp(W-L0-R0-8,110,300),fx=SF?SF.x:Math.round(clamp((L0+W-R0)/2,ww/2+4,W-ww/2-4)),m=UI.mouse,rows=[]
 let shown=0
 for(const n of NT.top.slice(0,NT_TOP)){const L=E.font.wrap(label(n),ww)
 if(shown&&rows.length+L.length>5)break
@@ -45448,8 +45460,9 @@ if(S.cd)out.push({t:TX("hud.skill.cd",{time:TX("hud.secs",{secs:UI_dec(skillCd(h
 out.push({t:typeof S.desc==="function"?S.desc(rank,k.rune):S.desc||"",c:"#e8e0f8"})
 if(rune)out.push({t:TX("hud.skill.rune",{rune:rune.name,desc:rune.desc}),c:"#ff9a4a"})
 if(typeof PRG_skillExtra==="function")out.push(...PRG_skillExtra(h,id))
-return out}function drawMinimap(g,r,L0,who,h=who,part=null){const big=!part&&(ED.heroes.length>1&&!r.viewport?playerKeys().some(K=>K.down("map")):(heroKeys(who)||PTY_NONE).down("map"))&&!UI.modal,W0=part?part[2]:big?r.W-(r.viewport?16:60):74,H0=part?part[3]:big?r.H-50-HUD_under():54
-const x0=part?part[0]:big?r.viewport?8:30:r.W-W0-4,y0=part?part[1]:(big?25:4)+HUD_under(),v=r.view,k=(big||part?3.2:1.3)/(T16*v.scale/(v.zoom||1))*T16/T16
+return out}function drawMinimap(g,r,L0,who,h=who,part=null){const big=!part&&(ED.heroes.length>1&&!r.viewport?playerKeys().some(K=>K.down("map")):(heroKeys(who)||PTY_NONE).down("map"))&&!UI.modal,yb=Math.max(25+HUD_under(),HUD_pan()?HUD_pan().b+4:0)
+if(!part&&!big&&!HUD_map(r.W)[2])return
+const[x0,y0,W0,H0]=part||(big?[r.viewport?8:30,yb,r.W-(r.viewport?16:60),r.H-25-yb]:HUD_map(r.W)),v=r.view,k=(big||part?3.2:1.3)/(T16*v.scale/(v.zoom||1))*T16/T16
 const hp0=v.p(h.x,h.y,0),cxm=x0+W0/2,cym=y0+H0/2
 const M=(wx,wy)=>{const q=v.p(wx,wy,0)
 return[cxm+(q[0]-hp0[0])*k,cym+(q[1]-hp0[1])*k]}
@@ -45974,7 +45987,11 @@ if(!(ED.mode==="title"&&!UI.modal))for(const[a,label]of ED.mode==="gallery"&&!UI
 game.input.bindButtons(root)
 TOUCH.look={}
 touchLook()
-HUD_layout()}function touchLook(){const root=TOUCH.el,h=ED.hero,was=TOUCH.look||(TOUCH.look={})
+HUD_layout()}let TOUCH_g=null
+function touchFit(b){TOUCH_g=TOUCH_g||document.createElement("canvas").getContext("2d")
+TOUCH_g.font="600 10px system-ui,sans-serif"
+const w=Math.max(1,...b.textContent.split(/[\s-]+/).map(t=>TOUCH_g.measureText(t).width)),room=(b.clientWidth||46)-5
+b.style.fontSize=w>room?Math.max(7,Math.floor(20*room/w)/2)+"px":""}function touchLook(){const root=TOUCH.el,h=ED.hero,was=TOUCH.look||(TOUCH.look={})
 if(!root||!h)return
 for(const b of root.querySelectorAll("[data-act]")){const a=b.dataset.act,i=SLOT_ACTS.indexOf(a)
 let text=null,hide=false,gone=false,dim=false
@@ -45987,8 +46004,8 @@ dim=h.potions<=0}else if(a==="portal"&&b.parentElement.classList.contains("ed-to
 const k=[text,hide,gone,dim].join("|")
 if(was[a]===k)continue
 was[a]=k
-if(text!==null&&b.textContent!==text)b.textContent=text
-b.style.visibility=hide?"hidden":""
+if(text!==null&&b.textContent!==text){b.textContent=text
+if(b.parentElement.classList.contains("ed-touch-actions"))touchFit(b)}b.style.visibility=hide?"hidden":""
 b.style.display=gone?"none":""
 b.classList.toggle("dim",dim)
 if((hide||gone)&&b.classList.contains("on")){b.classList.remove("on")
@@ -46002,13 +46019,20 @@ F.r=Math.max(0,Math.ceil(sc.W-sx(rc.right-pad(cs.paddingRight))))
 F.t=Math.max(0,Math.ceil(sy(rc.top+pad(cs.paddingTop))))
 F.b=Math.max(0,Math.ceil(sc.H-sy(rc.bottom-pad(cs.paddingBottom))))
 const acts=TOUCH.el&&TOUCH.el.querySelector(".ed-touch-actions"),bar=TOUCH.el&&TOUCH.el.querySelector(".ed-touch-bar"),tall=rc.height>rc.width
+const P=hubPanel(),left=P&&E.lang.dir==="rtl",W=sc.W-F.l-F.r
+if(bar){bar.style.right=P&&!left&&!tall?P.w+8+"px":""
+bar.style.top=P&&!left&&tall?P.h+8+"px":""}F.pan=P?{l:left?0:Math.floor(sx(rc.right-P.w))-F.l,r:left?Math.ceil(sx(rc.left+P.w))-F.l:W,b:Math.ceil(sy(rc.top+P.h))-F.t}:null
+F.midB=P&&tall&&bar&&bar.childElementCount?F.pan.b:0
+F.barT=F.midB?Math.floor(sy(bar.getBoundingClientRect().top)):0
 F.barB=bar&&bar.childElementCount?Math.max(0,Math.ceil(sy(bar.getBoundingClientRect().bottom))):0
 F.barL=bar&&bar.childElementCount?Math.floor(sx(bar.getBoundingClientRect().left)):0
+F.actL=F.actR=F.actT=0
 if(acts){acts.style.removeProperty("--touch-size")
 if(tall){acts.style.bottom="max(10px, env(safe-area-inset-bottom, 0px))"
 F.b=Math.max(F.b,Math.ceil(sc.H-sy(acts.getBoundingClientRect().top)+3))}else{acts.style.bottom=Math.max(8,Math.ceil(rc.bottom-py(sc.H-F.b-42)))+"px"
-const a=acts.getBoundingClientRect(),mapB=py(F.t+HUD_under()+4+54)+4
-if(CONTROL.handed!=="left"&&a.top<mapB)acts.style.setProperty("--touch-size",Math.max(44,Math.floor((a.bottom-mapB-10)/3))+"px")}}const ag=acts&&!tall&&acts.childElementCount?acts.getBoundingClientRect():null
+const a=acts.getBoundingClientRect(),map=HUD_map(W),mapB=py(F.t+map[1]+map[3])+4
+if(CONTROL.handed!=="left"&&a.top<mapB)acts.style.setProperty("--touch-size",Math.max(44,Math.floor((a.bottom-mapB-10)/3))+"px")}}if(acts)for(const b of acts.children)touchFit(b)
+const ag=acts&&!tall&&acts.childElementCount?acts.getBoundingClientRect():null
 F.actL=ag?Math.floor(sx(ag.left)):0
 F.actR=ag?Math.ceil(sx(ag.right)):0
 F.actT=ag?Math.floor(sy(ag.top)):0
@@ -47389,12 +47413,8 @@ r.overlay(g=>{UI.hudPass=SPL.inView=true
 const f=HUD_in(g,r)
 try{const c=Object.assign(HUD_of(f,h,HUD_narrow(r)),{view:S,dy:SPL_down(S),clear:SPL_clear(S)})
 if(SPL_underCard(S.x+5,S.y+c.dy+4,SPL.nameW,22+2*UI_up()))c.leftW=SPL.nameW
-else{if(c.dy){g.save()
-g.translate(0,c.dy)
-UI.hotO[1]+=c.dy}HUD_place(g,f,h,c)
-if(c.dy){g.restore()
-px.reset(g)
-UI.hotO[1]-=c.dy}SPL.nameW=c.leftW}if(S.hud){HUD_vitals(g,f,h,c)
+else{HUD_down(g,c.dy,()=>HUD_place(g,f,h,c))
+SPL.nameW=c.leftW}if(S.hud){HUD_vitals(g,f,h,c)
 HUD_buffs(g,f,h,c)}else{const hh=PTY_plateH(),y=f.H-hh-4
 if(!SPL_underCard(S.x+4,S.y+y,PTY_right()-4,hh)){PTY_plate(g,4,y,hh,h)
 PTY.plates.push({h:h,x:S.x+4,y:S.y+y,hh:hh,over:false})}UI.barTop=y
@@ -49831,7 +49851,14 @@ return{id:p.id,name:p.name,color:p.color,me:p.id===HUB.me,ready:(c.ready||[]).in
 const ROUND_DONE_ACTS=SLOT_ACTS.concat(["dodge","potion","interact"])
 const HUB_TEST=new Set((qs.get("hubtest")||"").split(",").filter(Boolean)),HUB_GOAL=(+qs.get("hubgoal")|0)>0?+qs.get("hubgoal")|0:ROUND_TO
 const HUB_WAIT=HUB.active
-function hubLocal(){const mo=qs.get("moment"),T=(qs.get("hubtest")||"").split(","),card=T.includes("card")?30:0,seats=n=>clamp(+qs.get("hubplayers")|0||n,1,4)
+function hubPanel(){if(!HUB.active||HUB.mode!=="parallel"&&HUB.mode!=="ghost"||HUB.local&&!hubPanelShown())return null
+return{w:Math.round(Math.max(176,Math.min(288,innerWidth*.45))),h:Math.round(29+23.2*Math.max(1,HUB.players.length))}}function hubPanelShown(){return(qs.get("hubtest")||"").split(",").includes("panel")}function hubPanelStand(){const P=HUB.local&&hubPanel()
+let el=document.getElementById("hub-panel")
+if(!P){if(el)el.remove()
+return}if(!el){el=document.createElement("div")
+el.id="hub-panel"
+el.setAttribute("aria-hidden","true")
+document.body.append(el)}el.style.cssText=`display:${HUB.now>=0?"block":"none"};position:fixed;top:0;${E.lang.dir==="rtl"?"left":"right"}:0;width:${P.w}px;height:${P.h}px;z-index:9;background:rgba(12,9,16,.62)`}function hubLocal(){const mo=qs.get("moment"),T=(qs.get("hubtest")||"").split(","),card=T.includes("card")?30:0,seats=n=>clamp(+qs.get("hubplayers")|0||n,1,4)
 if(mo){let lim=+qs.get("limit")
 if(!(lim>0)&&typeof document!=="undefined"&&typeof document.querySelectorAll==="function")for(const el of document.querySelectorAll('meta[name="hub:moment"]')){const w=String(el.getAttribute("content")||"").trim().split(/\s+/)
 if(w[0]===mo)lim=+w[2]}return{seed:(+qs.get("seed")||1)>>>0,mode:"moments",moment:mo,limit:lim>0?lim:30,card:card,players:seats(1)}}if(!T.includes("round"))return null
@@ -49850,6 +49877,7 @@ h.ember=h.maxEmber
 h.potions=h.maxPotions
 return h}function hubRoundState(){return{seed:HUB.seed,done:false,timeUp:false,at:0,stop:0,game:0,falls:0,kills:0,foes0:1,best:0,cd:0,fp:null,fps:{},boss:!!(PLAN[HUB_GOAL]&&PLAN[HUB_GOAL].boss),moment:null,won:null}}function hubJoined(info){if(!info){if(HUB_WAIT)game.go("title")
 return}ED.round=hubRoundState()
+HUD_layout()
 if(HUB.mode==="moments"){const id=String(info.moment||""),S=Object.hasOwn(REG.scene,id)?REG.scene[id]:null
 ED.round.moment=id
 ED.seedTag=""
@@ -50104,7 +50132,8 @@ return cv}function hubGhostNames(r,on){const h=ED.hero,nf=UI_tf({align:"center",
 const meets=(b,q)=>!!q&&b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]
 let hb=null
 if(h&&h.rig){const[fx,fy]=r.w(h.x,h.y,h.z||0),[,ty]=r.w(h.x,h.y,(h.z||0)+(characterOf(h).head||26)*(h.rig.o&&h.rig.o.size||1))
-hb=[fx-9*zm,Math.min(ty,fy)-2,fx+9*zm,fy+2]}const fw=r.W-(F.l||0)-(F.r||0),mt=(F.t||0)+4+HUD_under(),mm=ED.L&&!game.input.down("map")?[(F.l||0)+fw-79,mt-1,(F.l||0)+fw-3,mt+55]:null
+hb=[fx-9*zm,Math.min(ty,fy)-2,fx+9*zm,fy+2]}const fw=r.W-(F.l||0)-(F.r||0),M=HUD_map(fw),fl=F.l||0,ft=F.t||0,mm=ED.L&&M[2]&&!game.input.down("map")?[fl+M[0]-1,ft+M[1]-1,fl+M[0]+M[2]+1,ft+M[1]+M[3]+1]:null
+const P=HUD_pan(),pn=P?[fl+P.l,0,fl+P.r,ft+P.b]:null
 const lo=ED.round?HUB_G.band:0,names=[]
 for(const G of on){const R=G.rig,gz=R.z||0
 if(!G.name||!r.visible(R.x,R.y,gz,20,40,40))continue
@@ -50114,12 +50143,12 @@ const[sx,sy]=r.w(R.x,R.y,gz+(G.C.head||26)*(R.o&&R.o.size||1)+6),w=E.font.width(
 names.push({s:G.name,c:E.shade(G.color,.35),al:al,x:Math.round(sx),y:Math.round(sy)-8,x0:x0,x1:x0+w+2,foot:r.w(R.x,R.y,gz)[1]})}names.sort((a,b)=>b.foot-a.foot)
 const placed=[]
 for(const N of names){let y0=Math.max(N.y,lo)
-if(meets([N.x0,y0,N.x1,y0+lh],mm))y0=mm[3]+1
+for(const q of[pn,mm])if(meets([N.x0,y0,N.x1,y0+lh],q))y0=q[3]+1
 const under=Math.round(N.foot)+3
 if(meets([N.x0,y0,N.x1,y0+lh],hb)&&under>=lo&&![hb,mm].some(q=>meets([N.x0,under,N.x1,under+lh],q)))y0=under
 N.y=y0
 for(const k of[0,-1,1,-2,2,3]){const t=y0+k*lh,b=[N.x0,t,N.x1,t+lh]
-if(t>=lo&&!meets(b,mm)&&!placed.some(q=>meets(b,q))){N.y=t
+if(t>=lo&&!meets(b,mm)&&!meets(b,pn)&&!placed.some(q=>meets(b,q))){N.y=t
 break}}placed.push(N.box=[N.x0,N.y,N.x1,N.y+lh])}if(names.length)r.overlay(g=>{const clip=out=>{g.save()
 g.beginPath()
 if(out)g.rect(-8,-8,r.W+16,r.H+16)
@@ -50155,12 +50184,13 @@ if(cd||go)E.font.title(g,s,cx,y-UI_nm(s,{scale:k}),{scale:k,colors:go?["#e8fff0"
 return y+tall(k)}function hubDraw(r){HUD_pass(r,null,hubHud)}function hubHud(g,r){const R0=ED.round,h=ED.hero,now=HUB.now,W=r.W,H=r.H,cx=Math.round(W/2),B=ED.boss,O={align:"center",shadow:"#05040a",outline:"#0c0818"}
 if(R0.moment)return momentHud(g,r)
 if(PTY.vs)return hubVersusHud(g,r)
+if(HUB.local&&hubPanelShown())hubPanelStand()
 const top=8+HUD_under()+(B&&B.alive&&!B.dormant?20:0)
 hubCount(g,r,E.lang.big&&UI.barTop?UI.barTop-3:undefined)
 if(now>=0){const left=HUB.limit-now,last=HUB.limit>0&&left<=60&&!R0.done
 UI_say(g,last?CAPS(TX("round.left",{time:hubClock(left)})):hubClock(R0.done?R0.stop:now),cx,top,last?"#ffb347":"#fff2c4",O)}const P=HUB.players,up=UI_up()
 let band=top+(now>=0?E.font.lineHeight():0)
-if(P.length>1){const lx=5+(UI.hudLeftW||0)+6,rx=W-84,room=rx-lx,ghost=HUB.mode==="ghost"
+if(P.length>1){const[lx,rx]=HUD_gap(W,top+11,5+(UI.hudLeftW||0)+6),room=rx-lx,ghost=HUB.mode==="ghost"
 const deep=hubMarks()
 const lay=(font,cut)=>P.map((p,i)=>{const s=[...String(p.name)].slice(0,cut).join(""),d=deep[i],nw=E.font.width(s,font)
 return{p:p,s:s,d:d,nw:nw,w:9+nw+(d?3+E.font.width(d,font):0)}}),wide=row=>row.reduce((a,c)=>a+c.w,-3)
@@ -50178,7 +50208,7 @@ x+=w}})
 band=top+11+up+rows.length*lh}HUB_G.band=(UI.frame.t||0)+band+1
 if(h&&h.dead&&!R0.done&&!h.net){const n=Math.ceil(ROUND_RISE-(wallClock()-(h.deadAt||0)))
 if(n>0)UI_say(g,CAPS(TX("round.rising",{count:n})),cx,Math.max(Math.round(H*.3),E.lang.big?32+UI_up()+HUD_under()+2*UI_lh(10):0),"#ffd36a",O)}if(R0.done){const parts=R0.timeUp?[CAPS(TX("round.time")),CAPS(TX("round.depth",{depth:NUM(ED.depth)}))]:[CAPS(R0.boss?TX("round.finished"):TX("round.finished_depth",{depth:NUM(ED.depth)})),hubClock(R0.at)].concat(P.filter(p=>!p.left).length>1&&!HUB.ended&&!ED.net?[CAPS(TX("round.waiting"))]:[])
-hubBanner(g,r,parts)}}function hubBanner(g,r,parts,color="#ffd36a"){const y=Math.round(r.H*.3),one=parts.join("  •  "),rows=E.font.width(one)<=r.W-(y<HUD_under()+62?168:12)?[one]:parts,lh=E.font.lineHeight()
+hubBanner(g,r,parts)}}function hubBanner(g,r,parts,color="#ffd36a"){const y=Math.round(r.H*.3),one=parts.join("  •  "),lh=E.font.lineHeight(),[gl,gr]=HUD_gap(r.W,y,6),rows=E.font.width(one)<=Math.min(r.W-12,2*Math.min(r.W/2-gl,gr-r.W/2))?[one]:parts
 px.blend(g,.7,"normal",()=>px.rect(g,0,y-4,r.W,rows.length*lh+7,"#05040a"))
 rows.forEach((s,i)=>UI_say(g,s,Math.round(r.W/2),y+i*lh,color,{align:"center",shadow:"#05040a",outline:"#0c0818"}))}function hubVersusHud(g,r){hubCount(g,r)
 const o=PTY.vs.over
@@ -51509,7 +51539,7 @@ h.x=x
 h.y=y
 h.vx=h.vy=0
 game.cam.snap=true}}
-window.__ed={TUNE:TUNE,TUNE_OVR:TUNE_OVR,TUNE_KNOBS:TUNE_KNOBS,tuneSet:tuneSet,tuneReset:tuneReset,ovrSet:ovrSet,CHAR:CHAR,CHARACTERS:CHARACTERS,CodexRig:CodexRig,charRig:charRig,checkRig:checkRig,CHAR_STATES:CHAR_STATES,CHAR_VIEWS:CHAR_VIEWS,LOT_dollRig:LOT_dollRig,characterSaveKey:characterSaveKey,characterOf:characterOf,selectCharacter:selectCharacter,useSlot:useSlot,skillCtx:skillCtx,skillRank:skillRank,startGame:startGame,loadHeroOrNew:loadHeroOrNew,dressHero:dressHero,reviveHero:reviveHero,game:game,ED:ED,REG:REG,UI:UI,DIFF:DIFF,OPT:OPT,CONTROL:CONTROL,DEV:DEV,actionLabel:actionLabel,applyControls:applyControls,devTravel:devTravel,devStep:devStep,devSpawn:devSpawn,menuGo:menuGo,chooseView:chooseView,resetCamera:resetCamera,applyPixels:applyPixels,BUS:BUS,FX:FX,SLOW:SLOW,slowMo:slowMo,levelCardInfo:levelCardInfo,comboAt:comboAt,spawnMonster:spawnMonster,spawnPack:spawnPack,spawnBoss:spawnBoss,makeItem:makeItem,equip:equip,recipe:recipe,buildLevel:buildLevel,descend:descend,goTown:goTown,TOWN:TOWN,saveGame:saveGame,newHero:newHero,computeStats:computeStats,gainXp:gainXp,dealDamage:dealDamage,heroHit:heroHit,RNG:RNG,GAL:GAL,galItems:galItems,galOpen:galOpen,galReset:galReset,talk:talk,bot:on=>botOn(ED.hero,on!==false),botRun:botRun,BOT_RUN:BOT_RUN,HUB:HUB,hub:{fingerprint:hubFingerprint,frame:hubFrame,score:hubScore,stats:hubStats,seeded:hubSeeded,ghosts:hubGhostList,ghostStats:hubGhostStats,marks:hubMarks,momentGoal:momentGoal,card:hubCardState,cardFrame:hubCardFrame},net:netTools,SCN:SCN,ATT:ATT,sceneStart:sceneStart,attractNext:attractNext,SCN_fingerprint:SCN_fingerprint,ovrSlot:ovrSlot,BOSS_SCARS:BOSS_SCARS,SAVE_KEYS:SAVE_KEYS,PROVE:PROVE,botWalkable:botWalkable,MOV:MOV,party:{PTY:PTY,AI:AI,blast:blast,add:o=>PTY_botSeat(o),remove:k=>PTY_unseat(ED.heroes[k]),kill:k=>{const h=ED.heroes[k]
+window.__ed={TUNE:TUNE,TUNE_OVR:TUNE_OVR,TUNE_KNOBS:TUNE_KNOBS,tuneSet:tuneSet,tuneReset:tuneReset,ovrSet:ovrSet,CHAR:CHAR,CHARACTERS:CHARACTERS,CodexRig:CodexRig,charRig:charRig,checkRig:checkRig,CHAR_STATES:CHAR_STATES,CHAR_VIEWS:CHAR_VIEWS,LOT_dollRig:LOT_dollRig,characterSaveKey:characterSaveKey,characterOf:characterOf,selectCharacter:selectCharacter,useSlot:useSlot,skillCtx:skillCtx,skillRank:skillRank,startGame:startGame,loadHeroOrNew:loadHeroOrNew,dressHero:dressHero,reviveHero:reviveHero,game:game,ED:ED,REG:REG,UI:UI,DIFF:DIFF,OPT:OPT,CONTROL:CONTROL,DEV:DEV,actionLabel:actionLabel,applyControls:applyControls,devTravel:devTravel,devStep:devStep,devSpawn:devSpawn,menuGo:menuGo,chooseView:chooseView,resetCamera:resetCamera,applyPixels:applyPixels,BUS:BUS,FX:FX,SLOW:SLOW,slowMo:slowMo,levelCardInfo:levelCardInfo,comboAt:comboAt,spawnMonster:spawnMonster,spawnPack:spawnPack,spawnBoss:spawnBoss,makeItem:makeItem,equip:equip,recipe:recipe,buildLevel:buildLevel,descend:descend,goTown:goTown,TOWN:TOWN,saveGame:saveGame,newHero:newHero,computeStats:computeStats,gainXp:gainXp,dealDamage:dealDamage,heroHit:heroHit,RNG:RNG,GAL:GAL,galItems:galItems,galOpen:galOpen,galReset:galReset,talk:talk,bot:on=>botOn(ED.hero,on!==false),botRun:botRun,BOT_RUN:BOT_RUN,HUB:HUB,hub:{fingerprint:hubFingerprint,frame:hubFrame,score:hubScore,stats:hubStats,seeded:hubSeeded,ghosts:hubGhostList,ghostStats:hubGhostStats,marks:hubMarks,momentGoal:momentGoal,card:hubCardState,cardFrame:hubCardFrame,panel:hubPanel,map:()=>HUD_map(game.W-UI.frame.l-UI.frame.r)},net:netTools,SCN:SCN,ATT:ATT,sceneStart:sceneStart,attractNext:attractNext,SCN_fingerprint:SCN_fingerprint,ovrSlot:ovrSlot,BOSS_SCARS:BOSS_SCARS,SAVE_KEYS:SAVE_KEYS,PROVE:PROVE,botWalkable:botWalkable,MOV:MOV,party:{PTY:PTY,AI:AI,blast:blast,add:o=>PTY_botSeat(o),remove:k=>PTY_unseat(ED.heroes[k]),kill:k=>{const h=ED.heroes[k]
 if(h&&h.alive)killUnit(h,{src:null,amount:h.hp,el:"phys",tags:["test"]})
 return!!h},go:depth=>descend(depth),end:()=>PTY_end(),list:()=>ED.heroes.map((h,k)=>({seat:k,character:h.character,bot:!!h.bot,alive:!!h.alive,dead:!!h.dead,hp:Math.round(h.hp),maxHp:Math.round(h.maxHp),level:h.level,x:Math.round(h.x),y:Math.round(h.y),kills:h.kills||0,gold:h.gold,bag:h.bag.length})),target:m=>AI.target(m),mark:m=>AI.mark(m),standing:standing,nearestHero:nearestHero,heroInput:heroInput,heroKeys:heroKeys,isHero:isHero,heroOf:heroOf,promptOf:promptOf,UI_hero:UI_hero,UI_in:UI_in,stats:PTY.stats,raise:k=>PTY_raise(ED.heroes[k],standing()[0]),down:PTY_down,box:()=>PTY_box(standing().map(h=>[h.x,h.y])),room:PTY_room,huds:()=>HUD_heroes(game.r).length,plates:()=>PTY.plates.map(p=>({x:p.x,y:p.y,color:seatColor(p.h),faded:p.over})),seatName:seatName,seatColor:seatColor,makeInput:makeBotInput,dropFor:dropFor,chest:(x,y)=>BOS_chestDrop(x,y,{}),leave:retry=>RUN_leave(retry),split:on=>{PTY.view=on===false?"same":"split"
 PTY_camera()

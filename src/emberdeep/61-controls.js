@@ -727,6 +727,15 @@ function syncTouchControls(force = false) {
 	touchLook();
 	HUD_layout();
 }
+/** the letters of a touch button as large as its longest word can stand in one piece: 10 CSS px, down to 7 (Lightning on a
+ *  44 px button); a longer word still breaks (the template's overflow-wrap) */
+let TOUCH_g = null;
+function touchFit(b) {
+	TOUCH_g = TOUCH_g || document.createElement("canvas").getContext("2d");
+	TOUCH_g.font = "600 10px system-ui,sans-serif";
+	const w = Math.max(1, ...b.textContent.split(/[\s-]+/).map((t) => TOUCH_g.measureText(t).width)), room = (b.clientWidth || 46) - 5;   // (its padding, and a pixel)
+	b.style.fontSize = w > room ? Math.max(7, Math.floor((20 * room) / w) / 2) + "px" : "";
+}
 /** the touch buttons as the moment changes (each step; a button is touched only when what it shows changes): a skill
  *  button names the skill in its slot (an empty slot's stays hidden, holding its place), dims while it cools or Ember is
  *  short; Use pops up only where there is something to use, saying what (TRADE, TALK, TRAVEL, EXECUTE, PICK UP: UI.promptVerb);
@@ -755,7 +764,10 @@ function touchLook() {
 		const k = [text, hide, gone, dim].join("|");
 		if (was[a] === k) continue;
 		was[a] = k;
-		if (text !== null && b.textContent !== text) b.textContent = text;
+		if (text !== null && b.textContent !== text) {
+			b.textContent = text;
+			if (b.parentElement.classList.contains("ed-touch-actions")) touchFit(b);
+		}
 		b.style.visibility = hide ? "hidden" : "";
 		b.style.display = gone ? "none" : "";
 		b.classList.toggle("dim", dim);
@@ -791,8 +803,19 @@ function HUD_layout() {
 	const acts = TOUCH.el && TOUCH.el.querySelector(".ed-touch-actions"),
 		bar = TOUCH.el && TOUCH.el.querySelector(".ed-touch-bar"),
 		tall = rc.height > rc.width;
+	// 52in1's scores over a race's top right corner (its top left in a right-to-left language) take the taps there: the
+	// buttons at the top stand beside them, or under them on a screen held upright (hubPanel, 98-hub.js)
+	const P = hubPanel(), left = P && E.lang.dir === "rtl", W = sc.W - F.l - F.r;
+	if (bar) {
+		bar.style.right = P && !left && !tall ? P.w + 8 + "px" : "";
+		bar.style.top = P && !left && tall ? P.h + 8 + "px" : "";
+	}
+	F.pan = P ? { l: left ? 0 : Math.floor(sx(rc.right - P.w)) - F.l, r: left ? Math.ceil(sx(rc.left + P.w)) - F.l : W, b: Math.ceil(sy(rc.top + P.h)) - F.t } : null;
+	F.midB = P && tall && bar && bar.childElementCount ? F.pan.b : 0;
+	F.barT = F.midB ? Math.floor(sy(bar.getBoundingClientRect().top)) : 0;
 	F.barB = bar && bar.childElementCount ? Math.max(0, Math.ceil(sy(bar.getBoundingClientRect().bottom))) : 0;
 	F.barL = bar && bar.childElementCount ? Math.floor(sx(bar.getBoundingClientRect().left)) : 0;   // (where they begin: a full-screen panel's top row ends before it)
+	F.actL = F.actR = F.actT = 0;   // (measured below: until then the small map stands in its corner, HUD_map)
 	if (acts) {
 		acts.style.removeProperty("--touch-size");
 		if (tall) {
@@ -805,11 +828,13 @@ function HUD_layout() {
 			// the grid fits between the minimap and the HUD bar (the menu buttons and the minimap stay on the right for
 			// either hand; a left hand's grid has the left side to itself)
 			const a = acts.getBoundingClientRect(),
-				mapB = py(F.t + HUD_under() + 4 + 54) + 4;
+				map = HUD_map(W),
+				mapB = py(F.t + map[1] + map[3]) + 4;
 			if (CONTROL.handed !== "left" && a.top < mapB)
 				acts.style.setProperty("--touch-size", Math.max(44, Math.floor((a.bottom - mapB - 10) / 3)) + "px");
 		}
 	}
+	if (acts) for (const b of acts.children) touchFit(b);   // (the buttons have their size now)
 	// (on its side, where the grid of skill buttons stands: the notices' column keeps clear of it, drawNoticeFeed)
 	const ag = acts && !tall && acts.childElementCount ? acts.getBoundingClientRect() : null;
 	F.actL = ag ? Math.floor(sx(ag.left)) : 0;

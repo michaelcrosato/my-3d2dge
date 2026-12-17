@@ -14,7 +14,7 @@ const UI = {
   /* the HUD's frame on a phone (screen pixels): l t r b keep it out of the notch, the status bar and the home bar, and
      b lifts the HUD bar over the touch buttons on a screen held upright; barB is how far down the touch buttons at the
      top reach (the minimap, the boss bar and the notices go under them). HUD_layout in 61-controls sets them */
-  frame: { l: 0, t: 0, r: 0, b: 0, barB: 0, barL: 0, actL: 0, actR: 0, actT: 0 }, hotO: null,
+  frame: { l: 0, t: 0, r: 0, b: 0, barB: 0, barL: 0, actL: 0, actR: 0, actT: 0, pan: null, midB: 0, barT: 0 }, hotO: null,   // (pan: 52in1's scores over a corner of a race's round, { l, r, b } in the frame; midB: where the middle starts under them on a screen held upright; barT: the top of the buttons there)
   who: null,   // the hero whose panel is open, null for player 1's (UI_openFor; cleared as the last panel closes: UI_hero, UI_in)
   by: null,    // the input of a player who has the panel open before he has a hero (he chooses one: 85-join.js), else null
   def(id, spec) { spec.id = id; this.panels[id] = spec; return spec; },
@@ -388,7 +388,7 @@ function drawTimedIcon(g, x, y, c, bg, o, stacks, paint) {
 function drawHUD(r) {
   if (r.viewport) return SPL_drawHUD(r);
   const H = HUD_heroes(r), pass = (h, fn) => HUD_pass(r, h, fn);
-  if (H.length < 2) { const h = H[0]; if (h) pass(null, (g, f) => { const c = HUD_of(f, h); HUD_vitals(g, f, h, c); HUD_place(g, f, h, c); HUD_buffs(g, f, h, c); HUD_world(g, f, h, c); HUD_prompt(g, f, h, c); HUD_card(g, f, h, c); }); }
+  if (H.length < 2) { const h = H[0]; if (h) pass(null, (g, f) => { const c = HUD_of(f, h), P = HUD_pan(); c.dy = P && P.l <= 0 ? P.b : 0; HUD_vitals(g, f, h, c); HUD_down(g, c.dy, () => HUD_place(g, f, h, c)); HUD_buffs(g, f, h, c); HUD_world(g, f, h, c); HUD_prompt(g, f, h, c); HUD_card(g, f, h, c); }); }
   else {
     let c0 = null; UI.promptShown = false;
     H.forEach((h, k) => pass(h, (g, f) => { const c = HUD_of(f, h, true); HUD_vitals(g, f, h, c); if (!k) { HUD_place(g, f, h, c); c0 = c; } HUD_buffs(g, f, h, c); HUD_prompt(g, f, h, c); UI.overBar = Math.min(UI.overBar, c0.over); UI.barTop = Math.min(UI.barTop, c0.by); }));   // (what stands over the bars keeps over the higher of the two)
@@ -440,10 +440,29 @@ function HUD_pass(r, h, fn) { r.overlay(g => { UI.hudPass = true; SPL.inView = !
 function HUD_out(g) { if (UI.hotO) { g.restore(); if (SPL.on) px.reset(g); UI.hotO = null; } }   // (a split's frame has many: the colour the canvas kept is the one it had before)
 /** how far the touch buttons at the top reach into the frame (and versus' scores under them, where those take rows of their
  *  own: UI.vsDown): the minimap, the boss bar and the notices start below. In a split, of the view they stand over (the scores
- *  only of a stack's top one: side by side they stand under the maps, SPL_top) */
+ *  only of a stack's top one: side by side they stand under the maps, SPL_top). On a screen held upright with 52in1's
+ *  scores over a corner (F.midB), what is in the middle starts under the scores, wherever the buttons are */
 function HUD_under() {
   const F = UI.frame, v = SPL.on && game.r.viewport; if (v && (v.y > 0 || v.x + v.w <= F.barL)) return 0;
-  return F.barB > 0 ? Math.max(0, Math.ceil(F.barB - F.t) + 1) + (PTY.vs && (!SPL.on || SPL.layout === 'rows') ? UI.vsDown || 0 : 0) : 0;
+  return F.barB > 0 ? Math.max(0, Math.ceil(F.midB || F.barB - F.t) + 1) + (PTY.vs && (!SPL.on || SPL.layout === 'rows') ? UI.vsDown || 0 : 0) : 0;
+}
+/** 52in1's scores over a corner of a race's round ({ l, r, b } in the frame: hubPanel, 98-hub.js), or null: none, or a depth's
+ *  card is up (it says the place itself and wants the room; the hub's scores come a second after GO) */
+const HUD_pan = () => UI.frame.pan && !(UI.card && UI.cardT > 0) ? UI.frame.pan : null;
+/** where the small map stands in a frame W wide: [x, y, w, h], in its top right corner, under the touch buttons at the top and
+ *  52in1's scores (HUD_pan); where that would reach down to the grid of skill buttons, beside the grid, or on a screen so small
+ *  that it would stand at the hero's side, nowhere (w and h 0: the Map button shows the large one) */
+function HUD_map(W) {
+  const F = UI.frame, P = HUD_pan(), u = F.midB ? Math.ceil(F.barB - F.t) + 1 : HUD_under(), y = 4 + (P && P.r >= W - 1 ? Math.max(u, P.b) : u), gl = F.actL - F.l;
+  const beside = P && y > 4 + u && F.actT > 0 && gl > W / 2 && y + 55 > F.actT - F.t, none = beside && gl - 78 < W / 2 + 50;
+  return none ? [W - 78, y, 0, 0] : [beside ? gl - 78 : W - 78, y, 74, 54];
+}
+/** [left, right]: how far what stands in the middle of the screen's top, h tall at height y, may reach: between l (the place's
+ *  names) and the small map (map: false where none is drawn), beside 52in1's scores at either corner, the buttons under them
+ *  (F.midB) and the names pushed down by them (a right-to-left language) */
+function HUD_gap(W, y, l = 4, map = true, h = 12) {
+  const F = UI.frame, P = HUD_pan(), M = map ? HUD_map(W) : null, at = P && y < P.b + 2, right = at && P.r >= W - 1, names = P && P.l <= 0 && y + h > P.b && y < P.b + 42 + UI_up();
+  return [Math.max(l, at && !right ? P.r + 4 : 0, names ? 11 + (UI.hudLeftW || 0) : 0), Math.min(W - 4, M && M[2] && y < M[1] + M[3] + 4 && y + h > M[1] ? M[0] - 6 : W, right ? P.l - 4 : W, F.midB && y < F.barB - F.t + 2 && y + h > F.barT - F.t ? F.barL - F.l - 4 : W)];
 }
 /** what a hero's HUD sections share, in his frame r: its size (W, H, cx its middle), tv and ty (below), his keys (I: none
  *  for a bot's seat), whether they are a finger's (touch), the slots' keys and how they stand, the skill bar's top (by),
@@ -560,6 +579,12 @@ function HUD_points(h) {
   if (!q || q.ck !== ck || game.real - q.t >= 2) HUD_cs.set(h, q = { ck, t: game.real, cs: PRG_canSpend(h) });
   return [q.cs && !q.cs.skill ? 0 : h.pts.skill, q.cs && !q.cs.passive ? 0 : h.pts.passive];
 }
+/** fn drawn dy lower, its hot spots with it */
+function HUD_down(g, dy, fn) {
+  if (!dy) return fn();
+  const O = UI.hotO; g.save(); g.translate(0, dy); UI.hotO = [O ? O[0] : 0, (O ? O[1] : 0) + dy];
+  try { fn(); } finally { g.restore(); px.reset(g); UI.hotO = O; }
+}
 /** top left: where they are, the depth's clock and best time (player 1's), the level's elements */
 function HUD_place(g, r, h, c) {
     const L0 = ED.L; let leftW = 0;   // how far the place names reach (the boss bar keeps clear of them)
@@ -605,7 +630,7 @@ function HUD_world(g, r, h, c) {
         // (on a TV the arrow and its larger label keep clear of what always sits in the corners: above the HUD bar and the
         // orbs, below the place names and the minimap)
         // (and where the letters are taller, its label as tall as theirs)
-        const big = tv || E.lang.big, mb = big ? 44 + kbH : m, mt = big ? 62 + HUD_under() : m, dx = ex - cx, dy = ey - H / 2, k = Math.min((W / 2 - m) / Math.abs(dx || 1e-3), (H / 2 - (dy > 0 ? mb : mt)) / Math.abs(dy || 1e-3)), ax = cx + dx * k, ay = H / 2 + dy * k, a = Math.atan2(dy, dx), c = L0.exit.open ? '#6fd6cc' : '#8a7a9a';
+        const big = tv || E.lang.big, mb = big ? 44 + kbH : m, mt = big ? HUD_map(W)[1] + 58 : m, dx = ex - cx, dy = ey - H / 2, k = Math.min((W / 2 - m) / Math.abs(dx || 1e-3), (H / 2 - (dy > 0 ? mb : mt)) / Math.abs(dy || 1e-3)), ax = cx + dx * k, P = HUD_pan(), ay0 = H / 2 + dy * k, ay = P && ay0 < P.b + 8 && ax > P.l - 8 && ax < P.r + 8 ? P.b + 10 : ay0, a = Math.atan2(dy, dx), c = L0.exit.open ? '#6fd6cc' : '#8a7a9a';
         px.poly(g, [[ax + Math.cos(a) * 6, ay + Math.sin(a) * 6], [ax + Math.cos(a + 2.4) * 5, ay + Math.sin(a + 2.4) * 5], [ax + Math.cos(a - 2.4) * 5, ay + Math.sin(a - 2.4) * 5]], c);
         const near = (!c.view && nearestHero(L0.exit.x, L0.exit.y)) || h, dd = Math.round(Math.hypot(L0.exit.x - near.x, L0.exit.y - near.y) / T16), ad = big ? 13 : 9;   // (the wider normal-font label sits further back from the arrow)
         UI_say(g, TX('hud.exit', { dist: NUM(dd) }), ax - Math.cos(a) * ad, ay - Math.sin(a) * ad - 2 - ty - UI_mid(UI_tf()), c, UI_tf({ align: 'center', outline: '#0c0818' }));
@@ -615,7 +640,7 @@ function HUD_world(g, r, h, c) {
     // boss bar: in the gap between the place names (top left) and the minimap (top right), centered when it can be
     const B = ED.boss;
     if (B && B.alive && !B.dormant) {
-      const lx = L0 ? 5 + leftW + 6 : 4, rx = L0 && map ? W - 84 : W - 4, w = Math.max(60, Math.min(220, rx - lx)), x = Math.round(clamp(cx - w / 2, lx, Math.max(lx, rx - w))), y = 8 + HUD_under(), mid = x + w / 2;
+      const y = 8 + HUD_under(), [lx, rx] = HUD_gap(W, y, L0 ? 5 + leftW + 6 : 4, !!L0 && map, 18), w = Math.max(60, Math.min(220, rx - lx)), x = Math.round(clamp(cx - w / 2, lx, Math.max(lx, rx - w))), mid = x + w / 2;
       let nm = CAPS(B.title ? TX('hud.boss', { name: B.name, title: B.title }) : B.name), tiny = false;
       if (E.font.width(nm) > w + 20) nm = CAPS(B.name); if (E.font.width(nm) > w + 20) tiny = true;
       UI_say(g, nm, mid, tiny ? y + 2 : y, '#ff9a6a', { align: 'center', shadow: '#05040a', outline: false, font: tiny ? 'tiny' : undefined });
@@ -835,8 +860,8 @@ function drawNoticeFeed(g, W, H, rect, hud) {
   if (!NT_held()) {
     // (L0 R0: the left column's end and the minimap's width; on a phone on its side the grid of skill buttons too, on
     // the hand's side, where it reaches up beside the column: UI.frame.actL, actR, actT, HUD_layout)
-    const F = UI.frame, grid = TOUCH.el && F.actT > 0 && F.actT < 28 + UI_up() + HUD_under() + 5 * UI_lh(10) + 8, gr = grid && F.actL - F.l > W / 2;
-    const L0 = Math.max(UI.feedL || 118, grid && !gr ? F.actR - F.l + 4 : 0), R0 = Math.max(82, gr ? W - (F.actL - F.l) + 4 : 0), SF = SPL.on ? SPL_feed(W) : null, ww = SF ? SF.w : clamp(W - L0 - R0 - 8, 110, 300), fx = SF ? SF.x : Math.round(clamp((L0 + W - R0) / 2, ww / 2 + 4, W - ww / 2 - 4)), m = UI.mouse, rows = [];
+    const F = UI.frame, grid = TOUCH.el && F.actT > 0 && F.actT < 28 + UI_up() + HUD_under() + 5 * UI_lh(10) + 8, gr = grid && F.actL - F.l > W / 2, [gl, gg] = HUD_gap(W, 28 + UI_up() + HUD_under(), 4, true, 5 * UI_lh(10));
+    const L0 = Math.max(UI.feedL || 118, gl, grid && !gr ? F.actR - F.l + 4 : 0), R0 = Math.max(W - gg - 2, gr ? W - (F.actL - F.l) + 4 : 0), SF = SPL.on ? SPL_feed(W) : null, ww = SF ? SF.w : clamp(W - L0 - R0 - 8, 110, 300), fx = SF ? SF.x : Math.round(clamp((L0 + W - R0) / 2, ww / 2 + 4, W - ww / 2 - 4)), m = UI.mouse, rows = [];
     let shown = 0;   // whole lines from the oldest, at most five rows (the first always shows); the rest wait their turn
     for (const n of NT.top.slice(0, NT_TOP)) { const L = E.font.wrap(label(n), ww); if (shown && rows.length + L.length > 5) break; shown++; const a = NT_alpha(n); for (const s of L) rows.push({ s, n, a }); }
     NT.shown = shown;
@@ -899,8 +924,9 @@ function skillTip(h, id) {
 /** the minimap: explored floor, walls, the exit, monsters nearby, the hero. It is drawn through the camera's own
  *  projection (flattened to the ground), so it turns and tilts with the view like Diablo's automap */
 function drawMinimap(g, r, L0, who, h = who, part = null) {   // (who: whose map key; h: who stands in its middle; part: [x, y, w, h], the part of the screen it fills, with nobody's own middle: a split's spare corner)
-  const big = !part && (ED.heroes.length > 1 && !r.viewport ? playerKeys().some(K => K.down('map')) : (heroKeys(who) || PTY_NONE).down('map')) && !UI.modal, W0 = part ? part[2] : big ? r.W - (r.viewport ? 16 : 60) : 74, H0 = part ? part[3] : big ? r.H - 50 - HUD_under() : 54;   // (d-pad ↑ walks a panel's list: not the map then)
-  const x0 = part ? part[0] : big ? (r.viewport ? 8 : 30) : r.W - W0 - 4, y0 = part ? part[1] : (big ? 25 : 4) + HUD_under(), v = r.view, k = (big || part ? 3.2 : 1.3) / (T16 * v.scale / (v.zoom || 1)) * T16 / T16;
+  const big = !part && (ED.heroes.length > 1 && !r.viewport ? playerKeys().some(K => K.down('map')) : (heroKeys(who) || PTY_NONE).down('map')) && !UI.modal, yb = Math.max(25 + HUD_under(), HUD_pan() ? HUD_pan().b + 4 : 0);   // (d-pad ↑ walks a panel's list: not the map then)
+  if (!part && !big && !HUD_map(r.W)[2]) return;
+  const [x0, y0, W0, H0] = part || (big ? [r.viewport ? 8 : 30, yb, r.W - (r.viewport ? 16 : 60), r.H - 25 - yb] : HUD_map(r.W)), v = r.view, k = (big || part ? 3.2 : 1.3) / (T16 * v.scale / (v.zoom || 1)) * T16 / T16;
   const hp0 = v.p(h.x, h.y, 0), cxm = x0 + W0 / 2, cym = y0 + H0 / 2;
   const M = (wx, wy) => { const q = v.p(wx, wy, 0); return [cxm + (q[0] - hp0[0]) * k, cym + (q[1] - hp0[1]) * k]; };
   const inside = ([sx, sy]) => sx >= x0 && sy >= y0 && sx < x0 + W0 - 1 && sy < y0 + H0 - 1;

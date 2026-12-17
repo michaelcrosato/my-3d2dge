@@ -5137,3 +5137,17 @@ still leave theirs out.
   the tree.
 - **Answered:** yes, the owner asked for the tests to be made faster (2026-12-17); how is this log's
 - **Landed in:** v0.168.1
+
+## D256 · 2026-12-17 · In a race on 52in1 nothing a player needs stands under the hub's own scores
+
+- **Principle:** the owner's word to fix what was found at the hand-in (2026-12-17); docs/CONTROLS-TOUCH.md (a button is where a finger can press it)
+- **Call:** 52in1 draws its scores over the top right corner of a round whose copies send progress (parallel, ghost), and the panel takes the taps
+  under it: on a phone Bag and Map, and Back over an open bag, could not be pressed until the player folded the scores. The page can't see
+  the panel, so Emberdeep keeps the place it takes free: as wide and as high as 52in1's stylesheet makes it for that many players
+  (`hubPanel`, `src/emberdeep/98-hub.js`; DESIGN.md, Sessions). The small map gives way on the smallest phones with three or four players: the Map
+  button shows the large one.
+- **Why:** 52in1's harness has no such panel, so every check passed; a session on 52in1's own page showed it. The panel is the hub's, over every
+  game it plays, so it is the game that makes room. What would change it: a hub that says where its scores stand, or takes no taps there.
+- **Answered:** yes, the owner; how is this log's
+- **Landed in:** v0.168.2
+

@@ -33,6 +33,23 @@ const ROUND_TO = 5, ROUND_RISE = 3, ROUND_HERO = { character: 'wanderer', level:
 const ROUND_DONE_ACTS = SLOT_ACTS.concat(['dodge', 'potion', 'interact']);   // the presses dropped once this copy is done (those that act in the world)
 const HUB_TEST = new Set((qs.get('hubtest') || '').split(',').filter(Boolean)), HUB_GOAL = (+qs.get('hubgoal') | 0) > 0 ? +qs.get('hubgoal') | 0 : ROUND_TO;
 const HUB_WAIT = HUB.active;   // the page opened in a session: it waits in the hub scene for the welcome
+/** 52in1's own scores over a round whose copies send progress (a race: parallel, ghost), in page pixels: { w, h }, from the
+ *  top right corner (the top left in a right-to-left language), as its stylesheet makes it (52in1's session.css, .session-board:
+ *  11 to 18 rem wide, at most 45% of the page; a line for its button, then one a player), or null. It takes the taps under it,
+ *  and the page can't see it or whether the player folded it, so nothing a player needs stands there: HUD_layout
+ *  (61-controls.js) keeps the touch buttons clear, HUD_map and HUD_gap (60-ui-core.js) the rest. ?hubtest=round,panel shows a stand-in.
+ *  (a function declaration: HUD_layout asks as the page loads, before this file's consts) */
+function hubPanel() {
+  if (!HUB.active || (HUB.mode !== 'parallel' && HUB.mode !== 'ghost') || (HUB.local && !hubPanelShown())) return null;
+  return { w: Math.round(Math.max(176, Math.min(288, innerWidth * .45))), h: Math.round(29 + 23.2 * Math.max(1, HUB.players.length)) };
+}
+function hubPanelShown() { return (qs.get('hubtest') || '').split(',').includes('panel'); }
+/** ?hubtest=round,panel: the panel's stand-in, so a test and an eye see what it covers */
+function hubPanelStand() {
+  const P = HUB.local && hubPanel(); let el = document.getElementById('hub-panel'); if (!P) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'hub-panel'; el.setAttribute('aria-hidden', 'true'); document.body.append(el); }
+  el.style.cssText = `display:${HUB.now >= 0 ? 'block' : 'none'};position:fixed;top:0;${E.lang.dir === 'rtl' ? 'left' : 'right'}:0;width:${P.w}px;height:${P.h}px;z-index:9;background:rgba(12,9,16,.62)`;
+}
 /** ?hubtest=round&seed=S: a round played offline (E.Hub's local round: the welcome at once, the start .5 s after ready,
  *  the limit the hub would give, 1.5 x hub:session-minutes); ?moment=ID[&seed=S][&limit=L]: one moment offline, in
  *  moments mode (its seconds &limit, else its hub:moment tag's, else 30; seed 1 unless named); else null. With card in
@@ -79,7 +96,7 @@ function hubRoundState() { return { seed: HUB.seed, done: false, timeUp: false, 
  *  (the client stood alone after 10 s): Emberdeep as on its own, from its title */
 function hubJoined(info) {
   if (!info) { if (HUB_WAIT) game.go('title'); return; }
-  ED.round = hubRoundState();
+  ED.round = hubRoundState(); HUD_layout();   // (a race's: 52in1's scores over its top corner)
   if (HUB.mode === 'moments') {   // a moment (Part F): its scene, its stand chosen by the round's numbers (91-attract.js sceneScene, 91-reel.js)
     const id = String(info.moment || ''), S = Object.hasOwn(REG.scene, id) ? REG.scene[id] : null;
     ED.round.moment = id; ED.seedTag = '';
@@ -447,7 +464,8 @@ function hubGhostNames(r, on) {
   const meets = (b, q) => !!q && b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1];
   let hb = null;
   if (h && h.rig) { const [fx, fy] = r.w(h.x, h.y, h.z || 0), [, ty] = r.w(h.x, h.y, (h.z || 0) + (characterOf(h).head || 26) * ((h.rig.o && h.rig.o.size) || 1)); hb = [fx - 9 * zm, Math.min(ty, fy) - 2, fx + 9 * zm, fy + 2]; }
-  const fw = r.W - (F.l || 0) - (F.r || 0), mt = (F.t || 0) + 4 + HUD_under(), mm = ED.L && !game.input.down('map') ? [(F.l || 0) + fw - 79, mt - 1, (F.l || 0) + fw - 3, mt + 55] : null;
+  const fw = r.W - (F.l || 0) - (F.r || 0), M = HUD_map(fw), fl = F.l || 0, ft = F.t || 0, mm = ED.L && M[2] && !game.input.down('map') ? [fl + M[0] - 1, ft + M[1] - 1, fl + M[0] + M[2] + 1, ft + M[1] + M[3] + 1] : null;
+  const P = HUD_pan(), pn = P ? [fl + P.l, 0, fl + P.r, ft + P.b] : null;   // (52in1's scores)
   const lo = ED.round ? HUB_G.band : 0, names = [];
   for (const G of on) {
     const R = G.rig, gz = R.z || 0; if (!G.name || !r.visible(R.x, R.y, gz, 20, 40, 40)) continue;
@@ -460,12 +478,12 @@ function hubGhostNames(r, on) {
   const placed = [];
   for (const N of names) {
     let y0 = Math.max(N.y, lo);
-    if (meets([N.x0, y0, N.x1, y0 + lh], mm)) y0 = mm[3] + 1;
+    for (const q of [pn, mm]) if (meets([N.x0, y0, N.x1, y0 + lh], q)) y0 = q[3] + 1;
     // a ghost standing just in front of the hero: its name would lie across his legs, so it goes under its feet
     const under = Math.round(N.foot) + 3;
     if (meets([N.x0, y0, N.x1, y0 + lh], hb) && under >= lo && ![hb, mm].some(q => meets([N.x0, under, N.x1, under + lh], q))) y0 = under;
     N.y = y0;
-    for (const k of [0, -1, 1, -2, 2, 3]) { const t = y0 + k * lh, b = [N.x0, t, N.x1, t + lh]; if (t >= lo && !meets(b, mm) && !placed.some(q => meets(b, q))) { N.y = t; break; } }
+    for (const k of [0, -1, 1, -2, 2, 3]) { const t = y0 + k * lh, b = [N.x0, t, N.x1, t + lh]; if (t >= lo && !meets(b, mm) && !meets(b, pn) && !placed.some(q => meets(b, q))) { N.y = t; break; } }
     placed.push(N.box = [N.x0, N.y, N.x1, N.y + lh]);
   }
   if (names.length) r.overlay(g => {
@@ -522,6 +540,7 @@ function hubHud(g, r) {
   const R0 = ED.round, h = ED.hero, now = HUB.now, W = r.W, H = r.H, cx = Math.round(W / 2), B = ED.boss, O = { align: 'center', shadow: '#05040a', outline: '#0c0818' };
   if (R0.moment) return momentHud(g, r);
   if (PTY.vs) return hubVersusHud(g, r);
+  if (HUB.local && hubPanelShown()) hubPanelStand();
   const top = 8 + HUD_under() + (B && B.alive && !B.dormant ? 20 : 0);
   hubCount(g, r, E.lang.big && UI.barTop ? UI.barTop - 3 : undefined);   // (GO in taller letters clear of the skill bar)
   // the clock: the round's time (frozen once done), in the last minute the time left ("0:59.3 left"), amber
@@ -536,7 +555,7 @@ function hubHud(g, r) {
   // before a name is cut)
   const P = HUB.players, up = UI_up(); let band = top + (now >= 0 ? E.font.lineHeight() : 0);   // (up: the clock's row taller, in a language of taller letters: the seats' stand lower by it)
   if (P.length > 1) {
-    const lx = 5 + (UI.hudLeftW || 0) + 6, rx = W - 84, room = rx - lx, ghost = HUB.mode === 'ghost';
+    const [lx, rx] = HUD_gap(W, top + 11, 5 + (UI.hudLeftW || 0) + 6), room = rx - lx, ghost = HUB.mode === 'ghost';
     const deep = hubMarks();
     const lay = (font, cut) => P.map((p, i) => { const s = [...String(p.name)].slice(0, cut).join(''), d = deep[i], nw = E.font.width(s, font); return { p, s, d, nw, w: 9 + nw + (d ? 3 + E.font.width(d, font) : 0) }; }), wide = row => row.reduce((a, c) => a + c.w, -3);
     const half = Math.ceil(P.length / 2), fits = (cs, two) => two ? Math.max(wide(cs.slice(0, half)), wide(cs.slice(half))) <= room : wide(cs) <= room;
@@ -568,7 +587,7 @@ function hubHud(g, r) {
 /** the band across the screen once this copy is done: its parts on one line, or a line each (clear of the minimap, where it
  *  stands beside it) */
 function hubBanner(g, r, parts, color = '#ffd36a') {
-  const y = Math.round(r.H * .3), one = parts.join('  •  '), rows = E.font.width(one) <= r.W - (y < HUD_under() + 62 ? 168 : 12) ? [one] : parts, lh = E.font.lineHeight();
+  const y = Math.round(r.H * .3), one = parts.join('  •  '), lh = E.font.lineHeight(), [gl, gr] = HUD_gap(r.W, y, 6), rows = E.font.width(one) <= Math.min(r.W - 12, 2 * Math.min(r.W / 2 - gl, gr - r.W / 2)) ? [one] : parts;
   px.blend(g, .7, 'normal', () => px.rect(g, 0, y - 4, r.W, rows.length * lh + 7, '#05040a'));
   rows.forEach((s, i) => UI_say(g, s, Math.round(r.W / 2), y + i * lh, color, { align: 'center', shadow: '#05040a', outline: '#0c0818' }));
 }
