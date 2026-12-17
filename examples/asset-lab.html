@@ -78,7 +78,7 @@ Pick one to see it drawn by the engine beside the hero, turn it, edit its text a
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.168.4  (My "3D" 2D Game Engine)
+ * my-3D2dge v0.169.0  (My "3D" 2D Game Engine)
  * Procedural pixel-puppet engine for every 2D perspective.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
@@ -166,7 +166,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.168.4', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.169.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
@@ -505,6 +505,7 @@ px.poly = (g, pts, c) => { px.col(g, c); scan(pts, (a, b, y) => g.fillRect(a, y,
 /**
  * Translucency style. 'alpha' (default, PS1 / N64 / SNES color math): real transparency in 1/8 steps, plus blend modes.
  * 'dither' (NES, Game Boy, Genesis look): ordered-dither patterns. Set E.style.trans = 'dither' for the older look.
+ * gait: true gives every E.Humanoid of the game the natural walk and run (its state's gait: section 11).
  */
 E.style = { trans: 'alpha' };
 const qa = a => Math.round(clamp(a, 0, 1) * 8) / 8;
@@ -1797,10 +1798,11 @@ E.font = {
     return out;
   },
   /** draw text at (x, y) (its top-left; align: 'center' or 'right' moves it) in color. o: an outline color, or {
-   *  outline, shadow, gradient, scale, align, wrap, font }; returns { w, h } */
+   *  outline (a color; false: none; left out or true: dark), shadow, gradient, scale, align, wrap, font }; returns
+   *  { w, h } */
   text(g, s, x, y, color = '#ffffff', o = '#0b0814') {
     if (o === null || o === false || typeof o === 'string') o = { outline: o };
-    const f = this._f(o), sc = Math.max(1, Math.round(o.scale || 1)), outline = o.outline === undefined ? '#0b0814' : o.outline, m = this._m(f, o, sc), lh = m.step;
+    const f = this._f(o), sc = Math.max(1, Math.round(o.scale || 1)), outline = o.outline === undefined || o.outline === true ? '#0b0814' : o.outline, m = this._m(f, o, sc), lh = m.step;
     const lines = o.wrap ? this.wrap(s, o.wrap, o) : String(s).split('\n');
     const grad = o.gradient && o.gradient.length ? o.gradient : null, top = m.asc - f.h * sc, has = this._has(f), ds = LANG_DEV.size(f.h + f.desc, sc);
     x = Math.round(x); y = Math.round(y);
@@ -1846,7 +1848,7 @@ E.font = {
    * title(g, 'CASTLE OF NIGHT', x, y, { scale: 3, colors: ['#fff6c8', '#ffd36a', '#e07a2a'], outline: '#1a0c10', depth: 3, depthColor: '#6a2a1a', align: 'center' })
    */
   title(g, s, x, y, o = {}) {
-    const sc = Math.max(1, Math.round(o.scale || 3)), colors = o.colors || ['#fff6c8', '#ffe08a', '#ffb347', '#e0662a'], outline = o.outline === undefined ? '#1a0c10' : o.outline;
+    const sc = Math.max(1, Math.round(o.scale || 3)), colors = o.colors || ['#fff6c8', '#ffe08a', '#ffb347', '#e0662a'], outline = o.outline === undefined || o.outline === true ? '#1a0c10' : o.outline;
     const depth = o.depth === undefined ? Math.max(1, sc - 1) : o.depth, dc = o.depthColor || shade(colors[colors.length - 1], -.55), f = this._f(o);
     const base = Object.assign({}, o, { scale: sc, outline: false, shadow: false, gradient: null });
     for (let d = depth; d >= 1; d--) this.text(g, s, x + d, y + d, dc, base);
@@ -4828,6 +4830,7 @@ const BUILDS = {
   // bones: rib cage, skull with glowing sockets and a jaw (colors.bone to tint; outfit, cape, hat and weapons still work)
   skeleton: { legUpper: 7, legLower: 7, hipZ: 13.4, torso: 9, shoulderHalf: 3.2, headR: 3.1, neck: 1.6, armUpper: 5.3, armLower: 5.2, hipHalf: 1.5, limbW: .6, torsoW: 2.6, stride: 7, hunch: .2, skeleton: true, hair: 'bald', sleeves: 'none', eyeGlow: '#ff5a40' }
 };
+const _WADE = { fillStyle: '', m: new Map(), fillRect(x, y, w, h) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.m.set((y + j + 8192) * 16384 + x + i + 8192, this.fillStyle); } };   // (a wading rig's parts under the water are drawn here first: each pixel once, however many parts cross it)
 class Humanoid {
   /** new E.Humanoid({ size: 1.3, build, weapon, outfit, hair, hat, sleeves, armor, hood, cape, colors, ... }): a
    *  character rig posed from math every step (API.md, "Characters", lists the options); update(dt, state) each
@@ -4933,6 +4936,22 @@ class Humanoid {
    *   expr: 'smile' | 'shout' | 'angry' | 'wince', run: 0..1 (run in place),
    *   lookAt: what its head turns to look at (a thing, a world point [x, y, z], a ground direction [dx, dy] or
    *   { yaw, pitch }: section 11b)
+   *   gait: true walks and runs the natural way (opposite arm and leg, planted feet, a run with both feet off the
+   *   ground, bent arms that pump, hips and shoulders that turn against each other; in the air, with the state's vz, a
+   *   knee and an arm thrown up as it rises, a tuck at the top, the legs reaching down as it falls): the analog Mover's
+   *   rigState carries it (section 17q); a rig made with the option gait: true has it in every state, and
+   *   E.style.gait = true gives it to every rig of a game; without it the walk is today's. lean (radians: its weight thrown forward as it
+   *   speeds up, back as it brakes) and bank (radians: leant into a turn, + toward its right hand) tip the body from
+   *   the feet up and leave the feet where they are. halt: true (with the natural gait): braking to a stand, it
+   *   times its last footfall to the moment it stops and stands on both feet. ground: (x, y) => the height of the
+   *   ground at a world point (say (x, y) => map.heightAt(x, y)): on steps and broken ground each foot stands on what
+   *   is under it and its hips ride over the lower foot, rising and sinking smoothly where its own z steps (ground
+   *   further than about half a leg above or below its z is a wall or a drop, and does not count). tired (0..1, with the natural gait): out of breath on the
+   *   move, it slumps as it goes, its head down and its arms hanging. limp (0..1, with the natural gait): hurt in its
+   *   left leg, it steps off that foot quickly and short, drops onto it, and holds the thigh; standing, it rests that leg. wade (world units, with the natural gait): it stands that deep in shallow
+   *   water: drawn in the HD style that much lower and cut at the surface, its legs showing faintly through the water and rings
+   *   spreading from them (colors.ripple); on the move it lifts its knees high and holds its arms out. sheathe: true (with the natural gait) puts a blade in its hand away at
+   *   its hip and frees the hand, for a talk, a handshake or any move the game plays with both hands
    */
   update(dt, s = {}) {
     const o = this.o;
@@ -4940,6 +4959,7 @@ class Humanoid {
     if (this.t > 0 && Math.hypot((s.x || 0) - this.x, (s.y || 0) - this.y, (s.z || 0) - this.z) > 24 * o.size) { this.capeL = null; this._hairPts = null; this.trail.length = 0; }   // teleported: cloth and hair start fresh
     /** expr: the face shown ('smile', 'shout', 'angry', 'wince'), or null */
     this.t += dt; this.x = s.x || 0; this.y = s.y || 0; this.z = s.z || 0; this.facing = s.facing || 0; this.expr = s.expr || null;   // (a state with no place, a figure in a menu: the origin, so its cape and hair have somewhere to hang)
+    if (typeof s.ground === 'function') this._ground(dt, s); else this._gf = undefined;   // (uneven ground under its feet)
     const speed = s.run ? s.run * o.speedRef : Math.hypot(s.vx || 0, s.vy || 0);   // run: 0..1 runs in place (an RPG 'run away', a treadmill)
     // traversal: hang from a ledge (hangZ: its top above the feet), a sneaking crouch while moving, a sprint's lean, and a
     // heavy landing from land(); a roll (flip) turns the whole body after posing
@@ -4949,6 +4969,7 @@ class Humanoid {
     if (this._landT !== undefined) {
       const k = this._landK, lt = this._landT += dt, dur = .22 + .3 * Math.min(1, k);
       this._landW = lt < .05 ? lt / .05 * k : lt < dur ? k * (1 - ease.inOut((lt - .05) / (dur - .05))) : 0;
+      if (this._gaitW > 0 && k < 1) this._landW *= 1 - .7 * this._gaitW * Math.min(1, this._gq || 0);   // (with the natural gait a light landing at a run is run through, not sat into)
       if (lt >= dur) this._landT = undefined;
     }
     this._spW = approach(this._spW, clamp(speed / o.speedRef, 0, 1.25), dt * 7);
@@ -4956,11 +4977,45 @@ class Humanoid {
       const c = Math.cos(this.facing), sn = Math.sin(this.facing), k = Math.min(1, dt * 10), vx = +s.vx || 0, vy = +s.vy || 0;   // (vx alone, or a NaN, is no move on that axis: never a NaN gait)
       this._mv[0] = lerp(this._mv[0], (vx * c + vy * sn) / speed, k); this._mv[1] = lerp(this._mv[1], (-vx * sn + vy * c) / speed, k);
     }
-    this.phase += dt * speed / (o.stride * o.size * this._strideK() * Math.max(.4, Math.min(1, this._spW)));
+    const gOn = !!(s.gait !== undefined ? s.gait : o.gait !== undefined ? o.gait : E.style.gait), gw = this._gaitW = approach(this._gaitW || 0, gOn ? 1 : 0, dt * 6);   // (the natural gait: the state's gait, else the rig's own option, else E.style.gait; 0 is today's walk, untouched)
+    this._leanS = lerp(this._leanS || 0, clamp(+s.lean || 0, -.7, .7), Math.min(1, dt * 12)); this._bankS = lerp(this._bankS || 0, clamp(+s.bank || 0, -.7, .7), Math.min(1, dt * 12));
+    if (gw > 0) {   // its cadence comes from the length of its step: short quick steps at a creep, long ones at a run
+      const q = this._gq = approach(this._gq || 0, speed / (o.speedRef * o.size), dt * (s.halt ? 9 : 5)), L = this._gaitL(q) * o.size;   // (braking to a stand, its steps shorten as fast as it slows)
+      const dq = clamp((q - .3) / .33, 0, 1); this._gdT = approach(this._gdT === undefined ? .6 : this._gdT, lerp(.6, .3, dq * dq * (3 - 2 * dq) * (1 - (this._limpW || 0)) * (1 - (this._wadeG || 0))), dt * 1.5);   // (it breaks into a run well before its legs run out of reach, as people do: past about half of speedRef its feet stay down a shorter share of each step; the change takes a few steps, not one)
+      this._gmv = approach(this._gmv || 0, clamp(q / .12, 0, 1), dt * 7);   // (and its arms and hips settle over a few frames when it stops, where they were let go in one)
+      let adv = speed > 1 && L > .01 ? Math.PI * speed / L : 0;
+      if (s.halt && !s.air && dt > 0) {   // braking to a stand, or come to one some other way, say landed from a jump (state halt), it does not slide to rest with a foot in the air: it times its last footfall to the moment it stops (a foot lands when the phase is PI * (k - duty)), and stands on both feet
+        const d = this._gDuty || .6, ph = this.phase, cad = Math.max(this._gcad || 0, 3), dec = this._gvP === undefined ? 0 : (this._gvP - speed) / dt, tl = dec > 1 ? speed / dec : 0;
+        if (this._gTo === undefined && (dec > 1 || speed < 1)) {   // (which footfall: the next one, unless that foot is all but down already and the one after can still be made in the time it has)
+          const k1 = Math.ceil(ph / Math.PI + d - 1e-6), d1 = Math.PI * (k1 - d) - ph;
+          const c = ph / TAU + d / 2, fr = x => x - Math.floor(x);
+          this._gTo = tl > 0 ? (d1 / tl < .6 * cad && (d1 + Math.PI) / tl <= 1.3 * cad ? k1 + 1 : k1) : fr(c) < d && fr(c - .5) < d ? ph / Math.PI + d : k1; this._gFin = 0;   // (already at a stand: on both feet it stays as it is, and a foot that is up comes down)
+        }
+        if (this._gTo !== undefined) {
+          const left = Math.PI * (this._gTo - d) - ph;
+          if (left > 0 && tl <= 0 && !this._gFin) this._gFin = Math.max(1.3 * cad, left / .12);   // (stopped with that foot still up: it comes down in a moment)
+          if (left > 0) adv = Math.min(left / dt, tl > 0 ? clamp(left / tl, .6 * cad, 1.3 * cad) : this._gFin);
+          else if (speed < 20) adv = Math.max(left / dt, -cad);   // (down: it stands there, and stays on that footfall as its stance settles; carried along by something else, its feet go with it)
+        }
+      } else { if (!s.halt) this._gcad = adv; this._gTo = undefined; }
+      this._gvP = speed;
+      this.phase += dt * lerp(speed / (o.stride * o.size * this._strideK() * Math.max(.4, Math.min(1, this._spW))), adv, gw);
+    } else { this._gq = 0; this._gdT = .6; this._gmv = 0; this.phase += dt * speed / (o.stride * o.size * this._strideK() * Math.max(.4, Math.min(1, this._spW))); }
+    if (gw > 0 && dt > 0) {   // turned on the spot it steps round, a foot at a time (the natural gait's: _gait lifts them)
+      const r = this._pf === undefined ? 0 : Math.abs(angDiff(this._pf, this.facing)) / dt, to = s.air ? 0 : clamp((r - 1.2) / 2.5, 0, 1) * (1 - clamp(this._gq / .12, 0, 1));
+      this._trnW = approach(this._trnW || 0, to, dt * (to > (this._trnW || 0) ? 24 : 8)); this._trnPh = (this._trnPh || 0) + dt * (9 + Math.min(r, 24) * 1.5);
+    } else this._trnW = 0;
+    this._pf = this.facing;
+    this._tirW = approach(this._tirW || 0, gOn ? clamp(+s.tired || 0, 0, 1) : 0, dt * 5);   // (out of breath on the move: the state's tired)
+    this._limpW = approach(this._limpW || 0, gOn ? clamp(+s.limp || 0, 0, 1) : 0, dt * 4);   // (hurt in a leg: the state's limp)
+    this._wadeD = approach(this._wadeD || 0, gOn ? clamp(+s.wade || 0, 0, o.hipZ * .7) : 0, dt * 60);   // (standing in shallow water that deep: the state's wade)
+    this._wadeG = approach(this._wadeG || 0, s.air || s.flip !== undefined ? 0 : Math.min(1, this._wadeD / 4), dt * 8);   // (and how far its walk is a wade: not in the air, nor in a roll)
     this._dashW = approach(this._dashW, s.dash ? 1 : 0, dt * (s.dash ? 24 : 8));
-    this.hurtW = approach(this.hurtW, s.hurt ? 1 : 0, dt * 14);
+    this.hurtW = approach(this.hurtW, s.hurt ? 1 : 0, dt * (!s.hurt && gw > .5 ? 6 : 14));   // (the flinch comes on sharp; on the natural gait it lets go slower, so the arms come down from it and don't snap)
     this._atkW = approach(this._atkW, s.attack ? 1 : 0, dt * (s.attack ? 30 : 7));
     this._airW = approach(this._airW, s.air ? 1 : 0, dt * (s.air ? 10 : 18));
+    this._airA = gOn ? approach(this._airA || 0, s.air ? 1 : 0, dt * (s.air ? 10 : 7)) : 0;   // (the natural gait's: its arms come down from a jump more slowly than its feet take the ground)
+    this._jv = s.air && gOn && typeof s.vz === 'number' ? lerp(this._jv === undefined ? 1 : this._jv, clamp(s.vz / 170, -1, 1), Math.min(1, dt * 13)) : s.air || (gOn && this._airA > .02) ? this._jv : undefined;   // (the natural gait's jump: how fast it rises (+) or falls, -1..1)
     // held poses: 'cheer' (item get, victory), 'cast' (both hands forward), 'guard' (fists up), 'kneel', 'crouch', 'wave', 'hips'
     // (hands on hips), and down: 0..1 (knocked flat). stance: 'guard' (fists up while moving) | 'ready' (weapon held forward)
     const pk = this.poseW || (this.poseW = { cheer: 0, cast: 0, guard: 0, kneel: 0, crouch: 0, wave: 0, hips: 0, block: 0 });
@@ -5037,6 +5092,15 @@ class Humanoid {
     if (s.flip && s.flip > -1 && s.flip < 1) this._roll(Math.abs(s.flip), s.flip < 0 ? -1 : 1, s.tuck === undefined ? 1 : clamp(+s.tuck || 0, 0, 1), !!s.aerial);
     const OW = this._ownW || (this._ownW = {});   // a game's own held poses (E.Humanoid.pose), eased in and out as state.pose names them, over the solve
     for (const id in HUMANOID_POSES) { const w = OW[id] = approach(OW[id] || 0, s.pose === id ? 1 : 0, dt * 9); if (w > 0) HUMANOID_POSES[id](this.J, w, this); }
+    if (this._gaitW > 0) this._bones(this._gaitW);   // (the natural gait's: no pose or blend of poses may stretch a limb)
+    if (this._gaitW > .5 && this.J.bladeDir) {   // (and a blade in a hand that is busy points out to its side, not down across its face: a little up when it hangs from a ledge, a rail, a rope or a pole, climbs or carries, low when it pushes or pulls)
+      const A = this._acW, k = Math.max(this._hangW || 0, this._climbW || 0, this._swingW || 0, this._poW || 0, A ? A.hold : 0), k2 = A ? Math.max(A.push, A.pull) : 0, k3 = A ? A.wall : 0;
+      if (k > 0) this.J.bladeDir = V3.norm(V3.lerp(this.J.bladeDir, [.1, .97, .22], k));
+      if (k3 > 0) this.J.bladeDir = V3.norm(V3.lerp(this.J.bladeDir, [-.18, .12, .98], k3));   // (sliding down a wall, hand flat on it: the blade stands up along the wall, clear of its face)
+      if (k2 > 0) this.J.bladeDir = V3.norm(V3.lerp(this.J.bladeDir, [-.25, .8, -.55], k2));
+    }
+    this._shS = approach(this._shS || 0, s.sheathe ? 1 : 0, dt * (s.sheathe ? 6 : 12));   // (a game's own word to put the blade away: the state's sheathe)
+    this._sheW = this._gaitW > .5 ? clamp(Math.max(this._shS, this._acW ? Math.max(this._acW.hold, this._acW.toss, this._acW.push, this._acW.pull, this._acW.stretch, this._acW.sit, this._acW.doze, this._acW.pant, this._hangW || 0, this._climbW || 0, this._swingW || 0, this._poW || 0, this._swimW || 0, this._kneesW || 0) : 0), 0, 1) : 0;   // (and with both hands busy, on a load, a crate, a ledge, a rope, a pole, the ground or in the water, stretching, sitting down or bent over out of breath, the blade is put away at its hip: see _weaponDraw)
     const tl = s.tilt || 0, rl = s.roll || 0;   // the whole body tilted forward (a dive, a fall) and rolled sideways (a cartwheel's lean), radians, about the feet
     if (tl || rl) { const ct = Math.cos(tl), st = Math.sin(tl), cr = Math.cos(rl), sr = Math.sin(rl); for (const k in this.J) { const q = this.J[k]; if (!q) continue; const f = q[0] * ct + q[2] * st, z0 = -q[0] * st + q[2] * ct; this.J[k] = [f, q[1] * cr + z0 * sr, -q[1] * sr + z0 * cr]; } }
     if (HOOKS.head) HOOKS.head.call(this, dt, s);   // (the head turned to look at something, state lookAt: section 11b)
@@ -5054,6 +5118,17 @@ class Humanoid {
       if (last && Math.hypot(this.x + wt[0] - last.t[0], this.y + wt[1] - last.t[1], this.z + wt[2] - last.t[2]) > 14 * o.size) T.length = 0;   // a jump (teleport, respawn): start a new ribbon
       T.push({ b: [this.x + wb[0], this.y + wb[1], this.z + wb[2]], t: [this.x + wt[0], this.y + wt[1], this.z + wt[2]], o: [this.x, this.y, this.z], age: 0, w: sword ? 1 : .6 });
       if (T.length > 12) T.shift();
+    }
+  }
+  /** every arm and leg brought back to its own length, by weight w (0..1): the hand or foot stays where the pose put it (drawn in when it is out of reach),
+   *  and the elbow or knee is set again on the side it already bends to. The natural gait runs it after every pose (state gait: section 11) */
+  _bones(w) {
+    const J = this.J, o = this.o;
+    for (const [a, b, c, L1, L2, hint] of [['shL', 'elbowL', 'handL', o.armUpper, o.armLower, [-.4, -1, -.8]], ['shR', 'elbowR', 'handR', o.armUpper, o.armLower, [-.4, 1, -.8]],
+      ['hipL', 'kneeL', 'footL', o.legUpper, o.legLower, [1, -.3, .35]], ['hipR', 'kneeR', 'footR', o.legUpper, o.legLower, [1, .3, .35]]]) {
+      const A = J[a], B = J[b], C = J[c]; if (!A || !B || !C) continue;
+      const d = V3.sub(C, A), n = V3.norm(d), off = V3.sub(V3.sub(B, A), V3.mul(n, V3.dot(V3.sub(B, A), n))), [mid, end] = ik3(A, C, L1, L2, V3.len(off) > .15 ? off : hint);
+      J[b] = V3.lerp(B, mid, w); J[c] = V3.lerp(C, end, w);
     }
   }
   /** long hair and ponytails: a verlet strand that trails behind the head */
@@ -5074,23 +5149,96 @@ class Humanoid {
       if (B.z > headTop) B.z = headTop;   // no plume over the head on attacks and knockbacks
     }
   }
+  /** uneven ground (state ground): the height each foot stands on and the height its hips ride over, eased. A foot
+   *  looks for its ground while it is lifted or the figure is still, and keeps it while it stands and the body passes over */
+  _ground(dt, s) {
+    const o = this.o, z = this.z, sz = o.size || 1, lim = (o.legUpper + o.legLower) * .45 * sz, up = this._gfUp;
+    let g = this._gf;
+    if (!g || s.air || !(dt > 0)) { this._gf = g || { L: z, R: z, B: z, tL: z, tR: z }; if (g && s.air) g.L = g.R = g.B = g.tL = g.tR = z; return; }   // (in the air its feet follow it; they find the ground again as it lands)
+    const still = Math.hypot(s.vx || 0, s.vy || 0) < 12;
+    for (let i = 0; i < 2; i++) {
+      const k = i ? 'R' : 'L', f = this.J['foot' + k];
+      if (f && (still || !up || up[i] > .3)) {   // (a lifted foot clears what is under it and what it is coming to, a tenth of a second on)
+        const w = this._w(f), at = (x, y) => { const h = +s.ground(x, y); return Math.abs(h - z) <= lim ? h : z; }, px = this.x + w[0], py = this.y + w[1];
+        g['t' + k] = still ? at(px, py) : Math.max(at(px, py), at(px + (s.vx || 0) * .1, py + (s.vy || 0) * .1));
+      }
+      else if (!(Math.abs(g['t' + k] - z) <= lim)) g['t' + k] = z;
+      g[k] = approach(g[k], g['t' + k], dt * 60 * sz);
+    }
+    const lo = Math.min(g.tL, g.tR), tB = lo + .1 * Math.abs(g.tL - g.tR);
+    g.B += (tB - g.B) * (1 - Math.exp(-dt / (tB > g.B ? .09 : .06)));
+    g.B = clamp(g.B, Math.max(g.L, g.R) - lim, Math.min(g.L, g.R) + .8 * sz);   // (never higher than its lower leg can reach down from)
+  }
+  // the natural gait (state gait): the length of one step at q, its speed as a share of speedRef, in the rig's own units.
+  // Short at a creep and long at a run, so its feet keep pace with the ground from a tiptoe to a sprint
+  _gaitL(q) { return this.o.stride * (2.5 * q + .55 * (1 - Math.exp(-q / .12))) * (1 + .12 * (this._sneakW || 0)) * (1 - .3 * (this._limpW || 0)) * (1 - .25 * (this._wadeG || 0)); }   // (limping or wading, its steps are shorter and quicker)
+  // the natural gait this step (solvePose's): each foot's place along its path and its height ({ L, R }: [along, up]),
+  // the hips' rise and fall (bob), their turn and the shoulders' against it (twH, twS), the lean of a run, each hand's
+  // place from its shoulder (hand(side)). A foot on the ground goes back as fast as the ground does, so it does not
+  // slide; the share of a cycle it stays there (duty) shrinks as the step grows, and under a half both feet are off
+  // the ground between steps: a run (rn: 0 a walk .. 1 a run)
+  _gait() {
+    const o = this.o, q = this._gq || 0, ph = this.phase, spr = (this._sprintW || 0) * Math.min(1, q), L = this._gaitL(q), leg = o.legUpper + o.legLower, snk = this._sneakW || 0, hz = (o.hipZ - .6) * (1 - .3 * snk);
+    const reach = 1.35 * Math.sqrt(Math.max(1, leg * leg * .99 - hz * hz));   // (how far ahead of its hip and behind it a foot can stand)
+    const duty = clamp(Math.min(reach / Math.max(L, .01), this._gdT === undefined ? .6 : this._gdT), .15, .6), half = Math.min(duty * L, reach), rn = clamp((.5 - duty) / .16, 0, 1), mv = this._gmv === undefined ? clamp(q / .12, 0, 1) : this._gmv, c1 = Math.abs(Math.cos(ph));
+    const lw = this._limpW || 0, duty0 = duty, half0 = half, ww = this._wadeG || 0, lf = this._gTo !== undefined ? 1 : mv; this._gDuty = duty;   // (lf: standing, with no last step to time (the state's halt), a foot that was up comes down)
+      // (update's halt reads it)   // (a limp: the hurt foot, its left, stands a shorter time over a shorter step and hardly lifts; the other takes the weight longer. Both still go back as fast as the ground does)
+    const foot = s => {
+      const kd = lw > 0 ? (s < 0 ? 1 - .42 * lw : 1 + .12 * lw) : 1, duty = duty0 * kd, half = half0 * kd;
+      const c = (ph - (s > 0 ? 0 : Math.PI)) / TAU + duty / 2, k = c - Math.floor(c);
+      if (k < duty) { const u = k / duty, t = clamp((u - .75) / .25, 0, 1); return [half * (1 - 2 * u), rn * 1.2 * t * t]; }   // on the ground (its heel comes up as it pushes off)
+      const u = (k - duty) / (1 - duty), u2 = u * u, u3 = u2 * u, m = -Math.min(1.1, .6 * (1 - duty) / duty) * half;   // in the air: it trails back a moment, lifts, and comes through
+      const up = lerp((1.3 + 2.4 * Math.min(q, .6)) * (1 + 1.1 * snk) * Math.pow(Math.sin(Math.PI * u), 1.2), (4.4 + 1.5 * spr + 1.4 * clamp(q - 1, 0, .6)) * Math.sin(Math.PI * Math.pow(u, .62)), rn);
+      return [(2 * u3 - 3 * u2 + 1) * -half + (u3 - 2 * u2 + u) * m + (-2 * u3 + 3 * u2) * half + (u3 - u2) * m, (up + rn * 1.2 * (1 - u) * (1 - u) * (1 - u)) * (s < 0 ? 1 - .55 * lw : 1) * (1 + .7 * ww) * lf + 1.6 * ww * Math.sin(Math.PI * u) * lf];   // (wading: each foot is lifted high, out of the water)
+    };
+    const tw = this._trnW || 0, ts = Math.sin(this._trnPh || 0), step = s => { const f = foot(s); if (tw > 0) f[1] += 1.9 * tw * Math.max(0, s * ts); return f; };   // (stepping round on the spot)
+    return {
+      L: step(-1), R: step(1), mv, rn, spread: 1 - .4 * rn + .35 * tw,
+      bob: lerp((c1 - .62) * (.45 + 1.3 * Math.min(q, .6)), (.42 - Math.pow(c1, 1.5)) * (1.5 + .9 * spr), rn) * mv - .5 * rn * mv - tw * (.85 + .35 * Math.abs(ts)) - lw * mv * (.3 + 1.1 * Math.pow(Math.max(0, -Math.cos(ph)), 1.5)), limp: lw * mv, limpS: lw * (1 - mv),   // (a walk is highest over the foot it stands on, a run lowest; stepping round on the spot it sits into its knees, its feet a little apart)
+      twH: (.1 + .12 * rn) * Math.sin(ph) * mv, twS: -(.12 + .2 * rn) * Math.sin(ph - .2) * mv,
+      lean: .03 * mv + .15 * Math.min(q, 1) + .12 * clamp(q - 1, 0, .6) + .08 * ww * mv,
+      hand: s => {   // (the arm opposite a leg swings with it: the upper arm's swing and the elbow's bend, a hanging arm at a walk, a bent one that pumps at a run)
+        const sw = s * Math.sin(ph - .25), fw = Math.max(0, sw), cy = s > 0 && o.weapon ? 1 : 0;   // (cy: the hand that carries a weapon swings less and stays lower, the blade kept clear of its legs)
+        const th = lerp(.02, -.2 + .12 * cy, rn) + lerp(.14 + .5 * Math.min(q, .7), .62 + .14 * spr, rn) * (1 - .5 * cy) * sw * mv, be = lerp(.5, lerp(.25 + .25 * fw, 1.6 - .6 * cy + (.55 - .3 * cy) * sw, rn), mv);
+        return [o.armUpper * Math.sin(th) + o.armLower * Math.sin(th + be), s * (.9 + (.6 + .5 * cy) * rn * mv) - s * rn * .8 * (1 - cy) * fw * mv + s * (1 - .4 * cy) * ww * mv, -(o.armUpper * Math.cos(th) + o.armLower * Math.cos(th + be)) + 1.1 * (1 - .4 * cy) * ww * mv];   // (wading: its arms held out from its sides and up, for balance)
+      }
+    };
+  }
   /** set the joints J from the rig's state this step (update and setPose call it); a clip player may wrap it on one rig:
    *  const base = rig.solvePose; rig.solvePose = function () { base.call(this); ...move J... } */
   solvePose() {
     const o = this.o, J = this.J, sp = Math.min(1, this._spW), mf = this._mv[0], mr = this._mv[1], ph = this.phase, dash = this._dashW, hurt = this.hurtW, rz = V3.rz, add = V3.add;
     const breathe = Math.sin(this.t * 2.3) * (1 - sp);
-    const bob = (.5 - Math.abs(Math.cos(ph)) * 1.3) * sp;
+    const gw = this._gaitW || 0, G = gw > 0 ? this._gait() : null, ls = this._leanS || 0, bk = this._bankS || 0;   // (the natural gait, and the lean and bank of the state)
+    const bob = G ? lerp((.5 - Math.abs(Math.cos(ph)) * 1.3) * sp, G.bob, gw) : (.5 - Math.abs(Math.cos(ph)) * 1.3) * sp;
     const PW = this.poseW || { cheer: 0, cast: 0, guard: 0, kneel: 0 }, kn = PW.kneel, lg = this.lunge || 0, cw = this._climbW || 0;
     const hw = this._hangW || 0, snk = this._sneakW || 0, spr = (this._sprintW || 0) * sp, ld = this._landW || 0, sk = this._strideK();
     const cr = Math.max(PW.crouch || 0, this._crouchA || 0, Math.sin(clamp(this.downW || 0, 0, 1) * Math.PI) * .85);   // falling (and getting up) buckles the knees
     const sway = Math.sin(this.t * 1.15) * .3 * (1 - sp) * (1 - this._atkW);   // idle weight shift from foot to foot
     const hipC = [mf * .4 * sp - .4 * hurt + lg * .55, mr * .3 * sp + sway, o.hipZ + bob + breathe * .3 - dash * 2.2 - hurt * .6 - kn * o.hipZ * .42 - PW.guard * .9 - cr * o.hipZ * .32 - snk * o.hipZ * .3 - ld * o.hipZ * .42 + (this.hop || 0)];
-    J.hipL = add(hipC, rz([0, -o.hipHalf, 0], this._twist * .4)); J.hipR = add(hipC, rz([0, o.hipHalf, 0], this._twist * .4));
+    if (ls || bk) { hipC[0] += o.hipZ * Math.sin(ls) * .55; hipC[1] += o.hipZ * Math.sin(bk) * .7; hipC[2] -= o.hipZ * ((1 - Math.cos(Math.max(Math.abs(ls), Math.abs(bk)))) * .6 + Math.max(0, -Math.sin(ls)) * .6); }   // (tipped from the feet: the hips go with it, and leant back it sits down into its knees to brake)
+    const ti = (this._tirW || 0) * gw * (1 - this._airW) * (1 - dash);   // (tired: it slumps as it goes)
+    if (ti > 0) hipC[2] -= ti * (.5 + .3 * Math.abs(Math.cos(ph)) * sp);
+    const lk = G ? gw * (1 - this._airW) * (1 - dash) : 0, lp = G ? G.limp * lk : 0, lq = G ? G.limpS * lk : 0;   // (a limp: its weight kept over the good leg; lq: standing, it rests the hurt one)
+    if (lp > 0) hipC[1] += lp * (.5 - .5 * Math.max(0, -Math.cos(ph)));
+    if (lq > 0) { hipC[1] += .8 * lq; hipC[2] -= .3 * lq; }
+    const gf = this._gf, gk = gf ? (1 - this._airW) / (o.size || 1) : 0;   // (uneven ground, state ground: its hips over the lower foot, each foot on its own ground)
+    if (gk) hipC[2] += (gf.B - this.z) * gk;
+    const twH = this._twist * .4 + (G ? G.twH * gw : 0);
+    J.hipL = add(hipC, rz([0, -o.hipHalf, 0], twH)); J.hipR = add(hipC, rz([0, o.hipHalf, 0], twH));
     for (const s of [-1, 1]) {
       const p = ph + (s > 0 ? Math.PI : 0), along = Math.sin(p) * o.stride * sp * sk;
       let foot = [mf * along + (s > 0 ? .8 : -.6) * (1 - sp), s * o.footSpread + mr * along, Math.max(0, Math.cos(p)) * o.lift * sp];
+      if (G) { const F = s > 0 ? G.R : G.L; foot = V3.lerp(foot, [mf * F[0] + (s > 0 ? .8 : -.6) * (1 - G.mv), s * o.footSpread * G.spread + mr * F[0], F[1]], gw); if (lq > 0 && s < 0) foot = add(foot, [1.9 * lq, -.3 * lq, .45 * lq]); }   // (standing hurt: the bad leg set a little forward, its heel off the ground)
       foot = V3.lerp(foot, [s > 0 ? 4 : -5, s * 2.2, s > 0 ? 1.5 : .3], dash);
-      if (this._airW > 0) foot = V3.lerp(foot, [s > 0 ? 3.2 : -2.6, s * 1.9, s > 0 ? 6 : 3.6], this._airW);
+      if (this._airW > 0) {
+        let af = [s > 0 ? 3.2 : -2.6, s * 1.9, s > 0 ? 6 : 3.6];
+        if (gw > 0 && this._jv !== undefined) {   // the natural jump: a knee driven up as it rises, a tuck at the top, the legs reaching down for the ground as it falls
+          const u = this._jv, up = Math.max(0, u), dn = Math.max(0, -u), top = 1 - up - dn, lz = o.legUpper + o.legLower;
+          af = V3.lerp(af, [(s > 0 ? 4 : -3) * up + (s > 0 ? 2.4 : -1.5) * top + (s > 0 ? 2.1 : -1.9) * dn, s * (1.7 + .5 * dn), lz * ((s > 0 ? .5 : .04) * up + (s > 0 ? .46 : .36) * top + (s > 0 ? .17 : .08) * dn)], gw);
+        }
+        foot = V3.lerp(foot, af, this._airW);
+      }
       if (kn > 0) foot = V3.lerp(foot, [s > 0 ? 3.4 : -4.2, s * 2, s > 0 ? 0 : 0], kn);
       if (PW.guard > 0) foot = V3.lerp(foot, [s > 0 ? 2.6 : -2.8, s * 2.6, 0], PW.guard * (1 - sp));
       if (cr > 0) foot = V3.lerp(foot, [s > 0 ? 1.6 : -1.4, s * (o.footSpread + .7), foot[2] * (1 - cr)], cr * (1 - sp * .5));
@@ -5101,16 +5249,19 @@ class Humanoid {
       if (ld > 0) foot = V3.lerp(foot, [s > 0 ? 2.6 : -2.4, s * (o.footSpread + 1), 0], Math.min(1, ld));      // planted wide
       if (hw > 0) foot = V3.lerp(foot, [1.3, s * 1.3, o.hipZ * .08 + (s > 0 ? .8 : 0)], hw);                   // dangling against the wall
       if (s > 0 && this._kicking && this._atkW > 0) foot = V3.lerp(foot, [Math.cos(this._theta) * (this.reach + 3), Math.sin(this._theta) * (this.reach + 3), (this._atkRel ? this.atkZ * o.hipZ : this.atkZ) + (this.hop || 0)], this._armW || 0);
+      if (gf) { (this._gfUp || (this._gfUp = [0, 0]))[s > 0 ? 1 : 0] = foot[2] - (this.hop || 0); if (gk) foot[2] += (gf[s > 0 ? 'R' : 'L'] - this.z) * gk; }
       const hip = s > 0 ? J.hipR : J.hipL;
       const [knee, f2] = ik3(hip, foot, o.legUpper, o.legLower, [1, s * .15, .1]);
       J[s > 0 ? 'kneeR' : 'kneeL'] = knee; J[s > 0 ? 'footR' : 'footL'] = f2;
     }
-    const leanF = (o.lean + .16 * sp * mf + .45 * dash + this._atkLean - .35 * hurt + cr * .22 + snk * .34 + spr * .3 + ld * .42) * (1 - hw) + hw * .06, leanR = .1 * sp * mr;
+    const leanF = (o.lean + .16 * sp * mf + .45 * dash + this._atkLean - .35 * hurt + cr * .22 + snk * .34 + spr * .3 + ld * .42 + (G ? (G.lean * mf - .16 * sp * mf - spr * .16) * gw : 0) + ls + .2 * ti + .12 * lp + .1 * lq) * (1 - hw) + hw * .06, leanR = .1 * sp * mr + bk;
     const dir = V3.norm([Math.sin(leanF), Math.sin(leanR), Math.cos(leanF)]);
     const shC = add(hipC, V3.mul(dir, o.torso));
     J.hipC = hipC; J.shC = shC;
-    J.shL = add(shC, rz([0, -o.shoulderHalf, 0], this._twist)); J.shR = add(shC, rz([0, o.shoulderHalf, 0], this._twist));
-    J.head = add(shC, V3.mul(V3.norm([dir[0] + o.hunch * .9, dir[1], dir[2]]), o.neck + o.headR));
+    const twS = this._twist + (G ? G.twS * gw : 0), hk = G ? gw : ls || bk ? 1 : 0, hd = hk ? V3.norm(V3.lerp(dir, [0, 0, 1], .45 * hk)) : dir;   // (its head stays nearer upright than its back)
+    J.shL = add(shC, rz([0, -o.shoulderHalf, 0], twS)); J.shR = add(shC, rz([0, o.shoulderHalf, 0], twS));
+    J.head = add(shC, V3.mul(V3.norm([hd[0] + o.hunch * .9 + .55 * ti, hd[1], hd[2]]), o.neck + o.headR));
+    if (ti > 0) { J.head[2] -= .5 * ti; for (const k of ['shL', 'shR']) J[k] = add(J[k], [.45 * ti, 0, -.4 * ti]); }   // (its head hangs and its shoulders come forward)
     const armLen = o.armUpper + o.armLower, aw = this._armW || 0, sA = this._atkHand === 'L' ? -1 : 1, two = this._atkHand === 'both', fists = !o.weapon || this._stW > .5;
     // where the striking hand goes, and the weapon's direction, for the current attack angle
     const aT = this._sidePlane ? add(shC, [Math.cos(this._theta) * this.reach, sA * .8, Math.sin(this._theta) * this.reach]) : add(shC, [Math.cos(this._theta) * this.reach, Math.sin(this._theta) * this.reach, this._atkRel ? this.atkZ : this.atkZ - shC[2]]);
@@ -5118,9 +5269,17 @@ class Humanoid {
     for (const s of [-1, 1]) {
       const sh = s > 0 ? J.shR : J.shL, q = ph + (s > 0 ? 0 : Math.PI), along = -Math.sin(q) * o.swing * sp * (1 + .6 * spr) * (1 - .4 * snk);
       let hand = add(sh, [mf * along + .5 * (1 - sp) + o.hunch * 3, s * .9 + mr * along, -armLen * .86 + Math.abs(Math.sin(q)) * 1.2 * sp]);
+      if (G) { const H = G.hand(s); hand = V3.lerp(hand, add(sh, [mf * H[0] + o.hunch * 3, H[1] + mr * H[0], H[2]]), gw * (1 - .5 * snk)); if (ti > 0) hand = V3.lerp(hand, add(sh, [mf * H[0] * .35 + .9, s * 1.1, -armLen * .95]), ti * .75); if (lp + lq > 0 && s < 0) hand = V3.lerp(hand, add(J.hipL, [1.1, -1, -1.7]), (lp + lq) * .9); }   // (tired, its arms hang and hardly swing; limping, a hand holds the hurt thigh)
       hand = V3.lerp(hand, add(sh, [-4.5, s * 1.6, -5]), dash);
       hand = V3.lerp(hand, add(sh, s > 0 ? [1.4, -.6, .6] : [-1.6, s * 2.2, -3.2]), hurt);   // a flinch: one arm up to shield the face, the other flung back
-      if (this._airW > 0) hand = V3.lerp(hand, add(sh, [1.2, s * 2.6, -1.2]), this._airW * .7);
+      if (this._airW > 0 || this._airA > 0) {
+        if (gw > 0 && this._jv !== undefined) {   // (its arms: the free one thrown up as it rises, both out at the top, up and wide as it falls)
+          const u = this._jv, up = Math.max(0, u), dn = Math.max(0, -u), top = 1 - up - dn, fl = Math.sin(this.t * 17 + s) * .5 * dn, A = armLen;
+          const ah = s > 0 ? [-.12 * A * up + .12 * A * top + .08 * A * dn, s * (.24 * A * up + .3 * A * top + .38 * A * dn), -.34 * A * up - .12 * A * top + (.26 * A + fl) * dn]
+            : [.26 * A * up + .14 * A * top + .08 * A * dn, s * (.16 * A * up + .3 * A * top + .38 * A * dn), .42 * A * up - .08 * A * top + (.26 * A + fl) * dn];
+          hand = V3.lerp(hand, add(sh, V3.lerp([1.2, s * 2.6, -1.2], ah, gw)), lerp(this._airW, this._airA || 0, gw) * lerp(.7, .95, gw));
+        } else hand = V3.lerp(hand, add(sh, [1.2, s * 2.6, -1.2]), this._airW * .7);
+      }
       if (s > 0 && this._pointW > 0) { const aa = this._aimA || 0; hand = V3.lerp(hand, add(sh, [armLen * .92 * Math.cos(aa), -.6, armLen * .92 * Math.sin(aa) - .4]), this._pointW); }
       if (PW.cheer > 0) hand = V3.lerp(hand, add(sh, [.6, s * 1.4, armLen * (.74 + .12 * Math.sin(this.t * 9 + (s > 0 ? 0 : .7)))]), PW.cheer);   // fists pump
       if (PW.cast > 0) hand = V3.lerp(hand, add(shC, [armLen * .82, s * 1.3, -1.2]), PW.cast);
@@ -5142,10 +5301,15 @@ class Humanoid {
         else { const offT = fists ? guardAt : add(shC, [1.6, s * 1.6, -1.6]); hand = V3.lerp(hand, from ? V3.lerp(from, offT, wk) : offT, from ? aw : aw * .85); }   // the other hand guards the chin (fists) or pulls back
       }
       if (this._kicking && aw > 0) hand = V3.lerp(hand, add(shC, [1.8, s * 2.2, .6 - (s > 0 ? 1.5 : 0)]), aw * .85);   // arms up for balance during a kick
-      const [elbow, h2] = ik3(sh, hand, o.armUpper, o.armLower, [-1, s * .7, -.2]);
+      let eh = [-1, s * .7, -.2];   // (the elbow bends back and out)
+      if (gw > 0) {   // the natural gait's: a hand held along that line (up by its face in a flinch) has no back and out to bend to, and its elbow whips about; there it bends out and down
+        const n = V3.norm(V3.sub(hand, sh)), k = gw * (1 - clamp(V3.len(V3.sub(eh, V3.mul(n, V3.dot(eh, n)))) / .7, 0, 1));
+        if (k > 0) eh = [eh[0], eh[1] + s * 1.5 * k, eh[2] - .9 * k];
+      }
+      const [elbow, h2] = ik3(sh, hand, o.armUpper, o.armLower, eh);
       J[s > 0 ? 'elbowR' : 'elbowL'] = elbow; J[s > 0 ? 'handR' : 'handL'] = h2;
     }
-    const wp = o.weapon, rest = V3.norm((HUMANOID_WEAPONS[wp] || HUMANOID_WEAPONS.sword).rest), atk = aDir;
+    const wp = o.weapon, wk = Math.min(1, (this._wadeD || 0) / 3) * gw, rest0 = V3.norm((HUMANOID_WEAPONS[wp] || HUMANOID_WEAPONS.sword).rest), rest = wk > 0 ? V3.norm(V3.lerp(rest0, [.5, .82, .28], wk)) : rest0, atk = aDir;   // (wading, a blade at rest in its hand is carried level, out to its side, clear of the water)
     let bd = V3.lerp(rest, atk, this._kicking || sA < 0 ? 0 : aw);
     if (this._from && this._windK < 1 && !this._kicking && sA > 0) bd = V3.lerp(this._from.bd, bd, this._windK);   // the weapon turns from where it was
     if (PW.cheer > 0) bd = V3.lerp(bd, [.15, .05, 1], PW.cheer);   // raised in triumph, point up
@@ -5272,7 +5436,8 @@ class Humanoid {
     ops.length = 0;
     const an = this.facing + this.spin + this._cheat, ca = Math.cos(an), sa = Math.sin(an), k = (1 - this.sq * .4) * sz, kz = (1 + this.sq) * sz;
     const vax = view.ax, vay = view.ay, vbx = view.bx, vby = view.by, vbz = view.bz, vdx = view.dx, vdy = view.dy, vdz = view.dz;
-    const S = (f, r, z) => { const wx = (f * ca - r * sa) * k, wy = (f * sa + r * ca) * k, wz = z * kz; return [ox + vax * wx + vay * wy, oy + vbx * wx + vby * wy + vbz * wz, vdx * wx + vdy * wy + vdz * wz, wz]; };   // (and its height over the rig's feet)
+    const wd = (this._wadeD || 0) * sz, wet = this._wetP || (this._wetP = []); wet.length = 0; if (wd > 0) oy -= vbz * wd;   // (wading: it stands that deep in the water, drawn that much lower; wet: where its limbs come out of it)
+    const S = (f, r, z) => { const wx = (f * ca - r * sa) * k, wy = (f * sa + r * ca) * k, wz = z * kz; return [ox + vax * wx + vay * wy, oy + vbx * wx + vby * wy + vbz * wz, vdx * wx + vdy * wy + vdz * wz, wz - wd]; };   // (and its height over the rig's feet, or over the water it wades in)
     const Sp = this._offsets(S);   // details around a joint (face, hair, belt, toes) turn with the body
     const Q = {};
     for (const key of JOINT_KEYS) Q[key] = Sp(J[key]);
@@ -5286,9 +5451,10 @@ class Humanoid {
       px.disc(G, ax, ay, Math.max(0, ra - .35), col); px.disc(G, bx, by, Math.max(0, rb - .35), col);
     };
     // shaded capsule: dark silhouette, base shifted toward the light, highlight along the lit edge
-    const limb = (A, B, ra, rb, c, far, bias = 0) => {
+    const limb = (A, B, ra, rb, c, far, bias = 0, uw) => {
+      if (wd > 0 && uw === undefined && A[3] * B[3] < 0) { const t = A[3] / (A[3] - B[3]), M = lq(A, B, t), rm = ra + (rb - ra) * t; wet.push(M); limb(A, M, ra, rm, c, far, bias, A[3] < 0); limb(M, B, rm, rb, c, far, bias, B[3] < 0); return; }   // (wading: a limb that crosses the surface is cut there, the part under it drawn as a swimmer's is)
       const t = tones(c), dk = far ? t.deep : t.sh, base = far ? t.sh : t.base, lt = far ? t.base : t.lt;
-      ops.push({ d: (A[2] + B[2]) * .5 + bias, u: A[3] < 0 && B[3] < 0, f: (G = g) => {   // (u: wholly under the rig's feet; G: another surface to draw on. Both for a swimmer, section 17i)
+      ops.push({ d: (A[2] + B[2]) * .5 + bias, u: uw !== undefined ? uw : A[3] < 0 && B[3] < 0, f: (G = g) => {   // (u: wholly under the rig's feet; G: another surface to draw on. Both for a swimmer, section 17i)
         cap(A, B, ra, rb, dk, 0, 0, G);
         cap(A, B, Math.max(.45, ra - .7), Math.max(.45, rb - .7), base, -.6, -.6, G);
         if (ra > 1.5 && !far) { const vx = B[0] - A[0], vy = B[1] - A[1], L = Math.hypot(vx, vy) || 1; let nx = -vy / L, ny = vx / L; if (nx * -.6 + ny * -.8 < 0) { nx = -nx; ny = -ny; } const off = ra - 1.1; px.line(G, A[0] + vx * .2 + nx * off, A[1] + vy * .2 + ny * off, A[0] + vx * .75 + nx * off, A[1] + vy * .75 + ny * off, lt); }
@@ -5456,7 +5622,30 @@ class Humanoid {
     if (o.draw) this._drawHooks(g, Q, ops);
     ops.sort((a, b) => a.d - b.d);
     if (this._afl && this._swimW > .5 && HOOKS.afloat) HOOKS.afloat(this, g, ops, S);   // (afloat: drawn in the water, section 17i)
+    else if (wd > 0) this._drawWade(g, ops, wet, view);
     else for (const op of ops) op.f();
+  }
+  // a rig wading, drawn (the HD style's; ops: its parts, far to near; wet: where its limbs come out of the water, on
+  // screen): what is under the surface shows faintly through the water, under all that is above it, and a broken
+  // ring spreads from each limb at the surface, with its steps on the move and slowly at a stand
+  _drawWade(g, ops, wet, view) {
+    const a0 = g.globalAlpha, plain = !g._info && !g._cover, dith = E.style.trans === 'dither', m = _WADE.m, mk = this._gmv || 0, ph = mk > .3 ? this.phase / TAU : this.t * .45, col = this.C.ripple || '#dceeff';
+    const rings = near => {
+      for (let i = 0; plain && i < wet.length; i++) {
+        const c = wet[i], u = (ph + i * .37) % 1, R = (1.5 + 4.5 * u) * this.o.size; g.globalAlpha = a0 * (dith ? 1 : (.5 + .4 * mk) * (1 - u));
+        for (let t = 0; t < 12; t++) { if (t % 4 === 3 || dith && u > .5 && t % 2) continue; const a = t / 12 * TAU + i, dx = Math.cos(a) * R, dy = Math.sin(a) * R; if ((view.dx * dx + view.dy * dy > 0) === near) px.dot(g, c[0] + view.ax * dx + view.ay * dy, c[1] + view.bx * dx + view.by * dy, col); }
+      }
+      g.globalAlpha = a0;
+    };
+    if (plain) {
+      px.reset(_WADE); for (const op of ops) if (op.u) op.f(_WADE);
+      g.globalAlpha = a0 * (dith ? 1 : .3);
+      for (const [k, c] of m) { const x = k % 16384 - 8192, y = (k - x - 8192) / 16384 - 8192; if (!dith || !((x + y) & 1)) px.dot(g, x, y, c); }
+      m.clear(); g.globalAlpha = a0;
+    }
+    rings(false);
+    for (const op of ops) if (!op.u || !plain) op.f();
+    rings(true);
   }
   /** classic style: thin stick limbs (cheapest; good for huge crowds) */
   _drawClassic(g, ox, oy, view) {
@@ -5529,7 +5718,15 @@ class Humanoid {
   // t units along it from the hand, nudged), hand (Q.handR), push(depth, fn) (drawn in depth order with the body), cap
   // (the HD style's capsule), and the raw hd (J.handR), bd (its direction), ops
   _weaponDraw(style, g, Q, Sp, u, ops, cap) {
-    const J = this.J, hd = J.handR, bd = J.bladeDir;
+    let J = this.J; const sw = this._sheW || 0;
+    if (sw > 0 && J.hipL && J.hipC) {   // (the natural gait's: a weapon put away while both hands carry a load hangs at the left hip, pointing back and down; it goes there and comes back over a few frames)
+      const e = sw * sw * (3 - 2 * sw), up = V3.norm(V3.sub(J.shC, J.hipC)), hp = [J.hipL[0] + up[2] * 1.2 + up[0] * .8, J.hipL[1] - 1.3, J.hipL[2] - up[0] * 1.2 + up[2] * .8], at = V3.lerp(J.handR, hp, e);   // (it hangs along the body, however the body lies: down its leg and a little behind)
+      const bk = .15 + .4 * Math.abs(up[2]);   // (how far it stands off behind: more upright, less when the body lies level, crawling or swimming, where it lies along the leg)
+      const sd = V3.norm([-up[0] * .8 - up[2] * bk, -.12, -up[2] * .8 + up[0] * bk]), W = HUMANOID_WEAPONS[this.o.weapon], wl = W ? W.length : this.o.bladeLen, Lw = (typeof wl === 'function' ? wl(this) : wl) || 10;
+      if (hp[2] + sd[2] * Lw < .5) { const dz = clamp((.5 - hp[2]) / Lw, -1, 1), h = Math.sqrt(Math.max(0, 1 - dz * dz - sd[1] * sd[1])); sd[0] = sd[0] > 0 ? h : -h; sd[2] = dz; }   // (its point is kept off the ground when it sits or kneels: the blade lies back flatter)
+      J = Object.assign({}, J, { handR: at, bladeDir: V3.norm(V3.lerp(J.bladeDir, sd, e)) }); Q = Object.assign({}, Q, { handR: Sp(at) });
+    }
+    const hd = J.handR, bd = J.bladeDir;
     return { style, g, rig: this, o: this.o, C: this.C, J, Q, Sp, u, ops, cap, hd, bd, hand: Q.handR, at: (t, dx = 0, dy = 0, dz = 0) => Sp(hd, bd[0] * t + dx, bd[1] * t + dy, bd[2] * t + dz), push: (d, f) => ops.push({ d, f }) };
   }
   // o.draw: { under(g, Q, rig), over(g, Q, rig) }: the game's own drawing before and after the body (Q: the joints on screen)
@@ -5889,10 +6086,11 @@ HOOKS.head = function (dt, s) {
   this.headYaw = a[0]; this._hdVy = a[1]; this.headPitch = b[0]; this._hdVp = b[1];
 };
 // where a lively body left to itself looks: the reaction 'head' of the Platformer (section 16c) and the Mover (17g).
+// seen: a thing near its way to look at, when it has nothing nearer its mind (a Mover's notice), or null.
 // b: the body; st: the rig state its reactions made (what it is doing), or null; own: the body's own answer (down a
 // drop, up where the player looks), which wins; lead: how far its head leads a turn, radians. It returns st, with a
 // lookAt where the head has somewhere to look
-HOOKS.gaze = (b, st, own, lead = 0) => {
+HOOKS.gaze = (b, st, own, lead = 0, seen = null) => {
   let L = own || null; st = st || {};
   if (!L && !st.doze && !st.pant) {
     const F = b.fidget, u = b._lvU || 0, i = b.idle || 0;
@@ -5902,6 +6100,7 @@ HOOKS.gaze = (b, st, own, lead = 0) => {
     else if (F === 'tap') L = 'camera';   // tapping its foot, at whoever keeps it waiting
     else if (F === 'glance') L = { yaw: .4 * Math.cos(u * TAU) * Math.sin(Math.min(1, u) * Math.PI) };   // the head goes first, the body after it
     else if (!b.onGround) L = { yaw: lead, pitch: clamp(b.vz / (b.jumpSpeed || b.jump || 300), -1, 1) * (b.vz > 0 ? .45 : .55) };   // up as it rises, down at its landing as it falls
+    else if (seen && Math.abs(lead) < .35) L = seen;   // (something by its way that is worth a look: a Mover's notice. A sharp turn's lead comes first)
     else if (lead) L = { yaw: lead };
     else if (i > 1.7) {   // left alone it looks about: every 1.7 seconds somewhere else, or ahead again (the same looks at the same moments, run after run); its longer looks go the camera's way, since the other way shows the back of its head
       const h = Math.sin(Math.floor(i / 1.7) * 91.7) * 9301.3, r = h - Math.floor(h), q = r * 37 % 1;
@@ -8289,7 +8488,7 @@ Object.assign(Platformer.prototype, {
   }
 });
 // the rig's poses for the moves (Humanoid.update calls it after the pose is solved): crawl (prone, elbows and knees
-// working), swim (level in the water, arms stroking, legs fluttering; afloat: at the surface, sunk into it; room:
+// working; crawl: 'knees': up on its hands and knees, each put down and carried back under it at the speed it goes), swim (level in the water, arms stroking, legs fluttering; afloat: at the surface, sunk into it; room:
 // [ahead, behind], how near a wall is to its middle each way, and it lies clear of it), swing (hands up on the rope or bar, the body
 // hanging along it at angle swing: radians, + toward its front; swingMove: hand over hand along bars, and a number is
 // the speed it goes at: each hand holds the bar as the body passes under it, then reaches ahead), and the acrobatic
@@ -8303,16 +8502,17 @@ Object.assign(Platformer.prototype, {
 // hands on the knees), shimmy (with hang: along the lip, 1 to its right, -1 to its left: hand over hand), spring (0..1:
 // springing up off what it stomped, the knees snatched up and the arms flung out wide)
 function _movePose(dt, s) {
-  const crawl = !!s.crawl, swim = !!s.swim, swing = s.swing !== undefined && s.swing !== null, dive = s.dive !== undefined && s.dive !== null && s.dive !== false;
+  const knees = s.crawl === 'knees', crawl = !!s.crawl && !knees, swim = !!s.swim, swing = s.swing !== undefined && s.swing !== null, dive = s.dive !== undefined && s.dive !== null && s.dive !== false;
   if (swim) this._afl = !!s.afloat;
-  this._crawlW = approach(this._crawlW || 0, crawl ? 1 : 0, dt * 8); this._swimW = approach(this._swimW || 0, swim ? 1 : 0, dt * 6); this._swingW = approach(this._swingW || 0, swing ? 1 : 0, dt * 14);
+  this._crawlW = approach(this._crawlW || 0, crawl ? 1 : 0, dt * 8); this._kneesW = approach(this._kneesW || 0, knees ? 1 : 0, dt * (knees ? 5 : 6.5)); this._swimW = approach(this._swimW || 0, swim ? 1 : 0, dt * 6); this._swingW = approach(this._swingW || 0, swing ? 1 : 0, dt * 14);
   const A = this._acW || (this._acW = { dive: 0, slide: 0, slam: 0, leap: 0, reach: 0, skid: 0, tuck: 0, push: 0, wall: 0, teeter: 0, look: 0, stretch: 0, tap: 0, sit: 0, doze: 0, flail: 0, hold: 0, toss: 0, balance: 0, pant: 0, shimmy: 0, spring: 0, pull: 0 }); let aw = 0;
   if (s.teeter) this._lvT = Math.sign(s.teeter); if (s.push || s.wallslide || s.pull) { this._lvD = typeof (s.push || s.wallslide || s.pull) === 'number' ? s.push || s.wallslide || s.pull : 4.5; this._lvG = s.gripZ === undefined ? undefined : s.gripZ / (this.o.size || 1); }
   for (const [k, on, rate] of [['dive', dive, 12], ['slide', s.slide, 10], ['slam', s.slam, 16], ['leap', s.leap, 9], ['reach', s.reach, 9], ['skid', s.skid, 14], ['tuck', s.flip && s.aerial ? Math.min(1, Math.sin(Math.abs(s.flip) * Math.PI) * 1.6) * (s.tuck === undefined ? 1 : s.tuck) : 0, 24],
     ['push', !!s.push, 10], ['pull', !!s.pull, 10], ['wall', !!s.wallslide, 14], ['teeter', !!s.teeter, 8], ['look', s.look, 8], ['stretch', s.stretch, 12], ['tap', s.tap, 8], ['sit', s.sit, 4], ['doze', s.doze, 1.5], ['flail', s.flail, 8], ['hold', !!(s.hold && s.hold.length), 16], ['toss', !!s.toss, 18], ['balance', !!s.balance, 7], ['pant', !!s.pant, 5], ['shimmy', !!s.shimmy, 10], ['spring', s.spring, 22]]) aw += A[k] = approach(A[k], +on || 0, dt * rate);
   if (!s.flail && !s.air) A.flail = 0;   // (landed: the flailing stops at once)
   const cw = this._crawlW, sw = this._swimW, gw = this._swingW; if (!(sw > 0)) this._swBk = 0;
-  if (!(cw > 0 || sw > 0 || gw > 0 || aw > 0)) return;
+  const kw = this._kneesW;
+  if (!(cw > 0 || sw > 0 || gw > 0 || aw > 0 || kw > 0)) return;
   const o = this.o, J = this.J, armL = o.armUpper + o.armLower, legL = o.legUpper + o.legLower, sp = Math.min(1, Math.hypot(s.vx || 0, s.vy || 0) / (o.speedRef || 50));
   this._travPh = (this._travPh || 0) + dt * (swim ? 3.2 + (s.stroke || 0) * 6 : crawl ? 2 + sp * 5 : 4);
   const ph = this._travPh, mix = (k, p, w) => { J[k] = V3.lerp(J[k], p, w); }, turns = [];   // (turns: what moved the joints, done to the hair and cape too)
@@ -8340,6 +8540,35 @@ function _movePose(dt, s) {
     }
     turn(a, pz, kind === 'crawl' ? (lift - low) * w : (this._afl ? -pz - 3 : o.hipZ * .35 - (pz - low) * .15) * w, fwd);   // (afloat: the surface is at its feet's height, and it lies in it)
   }
+  // on hands and knees (crawl: 'knees'): the body turned level over its knees, then each hand and knee put down on the
+  // ground and carried back under it at the speed it goes, a hand and the other side's knee together
+  if (kw > 0) {
+    const e = kw * kw * (3 - 2 * kw), hz = J.hipC ? J.hipC[2] : o.hipZ, v = Math.hypot(s.vx || 0, s.vy || 0) / (o.size || 1), A = o.legUpper * .52, duty = .62;
+    const mv = this._knM = approach(this._knM || 0, v > 2 ? 1 : 0, dt * 5), P = this._knP = ((this._knP || 0) + dt * v * duty / (2 * A)) % 1, hipH = .9 + o.legUpper * .94;
+    turn(-1.34 * e, hz, (hipH - hz) * e, -o.torso * .46 * e);
+    const sway = Math.sin(P * Math.PI * 2) * mv * e, bob = Math.abs(Math.cos(P * Math.PI * 2)) * .35 * mv * e;
+    for (const k of ['hipC', 'hipL', 'hipR']) if (J[k]) J[k] = [J[k][0], J[k][1] - sway * .55, J[k][2] - bob * .5];
+    for (const k of ['shC', 'shL', 'shR', 'head']) if (J[k]) J[k] = [J[k][0] + (k === 'head' ? -o.headR * .35 * e : 0), J[k][1] + sway * (k === 'head' ? .25 : .5), J[k][2] - bob + (k === 'head' ? o.headR * .95 * e : 0)];
+    if (J.shL && J.shR) { J.shL = [J.shL[0] - sway * .7, J.shL[1], J.shL[2]]; J.shR = [J.shR[0] + sway * .7, J.shR[1], J.shR[2]]; }
+    const cyc = u => { u = ((u % 1) + 1) % 1; if (u < duty) return [A * (1 - 2 * u / duty), 0]; const t = (u - duty) / (1 - duty), q = t * t * (3 - 2 * t); return [A * (2 * q - 1), Math.sin(Math.PI * t)]; };
+    // uneven ground (state ground): each hand and knee on its own ground, its shoulders over its hands and its hips over its knees
+    const sz = o.size || 1, bz = this.z, gl = (o.legUpper + o.legLower) * .45 * sz, gc = typeof s.ground === 'function' && !s.air && dt > 0 ? this._gc || (this._gc = { hL: bz, hR: bz, kL: bz, kR: bz }) : (this._gc = null);
+    const gat = (k, p) => { const w = this._w(p), h = +s.ground(this.x + w[0], this.y + w[1]); gc[k] = clamp(approach(gc[k], Math.abs(h - bz) <= gl ? h : bz, dt * 40 * sz), bz - gl, bz + gl); return (gc[k] - bz) / sz * e; };
+    if (gc) { const dS = ((gc.hL + gc.hR) / 2 - bz) / sz * e, dH = ((gc.kL + gc.kR) / 2 - bz) / sz * e;
+      for (const k of ['shC', 'shL', 'shR', 'head']) if (J[k]) J[k] = [J[k][0], J[k][1], J[k][2] + dS];
+      for (const k of ['hipC', 'hipL', 'hipR']) if (J[k]) J[k] = [J[k][0], J[k][1], J[k][2] + dH]; }
+    for (const side of [-1, 1]) {
+      const S = side > 0 ? 'R' : 'L', sh = J['sh' + S], hip = J['hip' + S]; if (!sh || !hip) continue;
+      const [hx, hl] = cyc(P + (side > 0 ? .5 : 0)), [kx, kl] = cyc(P + (side > 0 ? 0 : .5) + .06);
+      const hand = [sh[0] + .8 + hx * mv, side * (o.shoulderHalf + .5), .55 + hl * 1.9 * mv]; if (gc) hand[2] += gat('h' + S, hand);
+      const el = ik3(sh, hand, o.armUpper, o.armLower, [-1, side * .7, .25])[0];
+      mix('hand' + S, hand, e); mix('elbow' + S, el, e);
+      const knee = [hip[0] + .3 + kx * mv, side * (o.hipHalf + .8), .9 + kl * .5 * mv], foot = [knee[0] - o.legLower * .96, side * (o.hipHalf + 1), .6 + kl * 1.1 * mv];
+      if (gc) { const d = gat('k' + S, knee); knee[2] += d; foot[2] += d; }
+      mix('knee' + S, knee, e); mix('foot' + S, foot, e);
+    }
+    if (J.bladeDir) { const d = V3.lerp(J.bladeDir, [.82, .56, .08], e), l = Math.hypot(d[0], d[1], d[2]) || 1; J.bladeDir = [d[0] / l, d[1] / l, d[2] / l]; }   // (a blade in its hand lies along the ground, ahead and out)
+  } else if (this._gc) this._gc = null;
   // a swing: hands up together over the head, the body hanging below them, turned about them by the swing's angle
   if (gw > 0) {
     const top = (J.head ? J.head[2] : o.hipZ + o.torso) + o.headR + armL * .55, move = !!s.swingMove, pace = typeof s.swingMove === 'number', R = armL * .5;
@@ -8384,12 +8613,25 @@ function _movePose(dt, s) {
       for (const side of [-1, 1]) limb(side > 0 ? 'R' : 'L', pw, [1.6, side * 2.2, top + armL * .93], [.9, side * (sh * .9), top + armL * .45], [.4, side * 1.4, hz - U], [-1, side * 1.3, hz - (U + L) * .97]);
       const sl = A.slide / (A.dive + A.slide), a = -lerp(clamp(Math.PI / 2 - (this._diveA || 0), .95, 2.1), 1.44, sl) * pw;
       turn(a, hz, (.7 - low(a)) * sl * pw - o.hipZ * .35 * (1 - sl) * pw);
+      if (J.bladeDir && J.handR && J.elbowR && this._gaitW > .5) J.bladeDir = V3.norm(V3.lerp(J.bladeDir, V3.norm(V3.sub(J.handR, J.elbowR)), pw));   // (with the natural gait a blade in its hand points along its arm, not at the ground)
     }
     // a skid: the body thrown forward against its slide, the feet braking out ahead of it (behind its facing), arms wide
-    if (A.skid > 0) {
+    if (A.skid > 0 && !(this._gaitW > .5)) {
       const w = A.skid; turn(-.42 * w, 0);
       limb('L', w, [armL * .55, -sh - 2.4, top - 2.5], [armL * .2, -sh - 1.8, top - 3.2], [-1.2, -hh, U * .82], [-5.6, -hh - .2, 0]);
       limb('R', w, [-armL * .5, sh + 2.6, top - 3.5], [-armL * .2, sh + 2, top - 3.4], [1.6, hh, U * .8], [-1.4, hh + .2, 0]);
+    }
+    // with the natural gait (state gait: section 11) the skid is lower: the body dropped as well as thrown forward, one
+    // foot dug in out behind it (ahead in its slide, the leg near straight), the other knee bent under it, its feet
+    // shuddering, one arm out ahead and one low behind
+    if (A.skid > 0 && this._gaitW > .5) {
+      const w = A.skid, sd = Math.sin((this.t || 0) * 47) * .22; turn(-.36 * w, 0, -o.hipZ * .2 * w);
+      for (const side of [-1, 1]) {
+        const S = side > 0 ? 'R' : 'L', hp = J['hip' + S], sq = J['sh' + S]; if (!hp || !sq) continue;
+        const foot = side > 0 ? [hp[0] - legL * .2 + sd, hh + .7, 0] : [hp[0] - legL * .7 - sd, -hh - .5, 0], kn = ik3(hp, foot, U, L, [1, side * .3, .35])[0];
+        const hand = side > 0 ? [sq[0] - armL * .34, sq[1] + armL * .4, sq[2] - armL * .56] : [sq[0] + armL * .5, sq[1] - armL * .34, sq[2] - armL * .34];
+        limb(S, w, hand, ik3(sq, hand, o.armUpper, o.armLower, [-.7, side, -.4])[0], kn, foot);
+      }
     }
     // the lively reactions: the body leant and moved first, then the limbs set where they end up
     const d = this._lvD === undefined ? 4.5 : this._lvD;
@@ -8430,7 +8672,8 @@ function _movePose(dt, s) {
     // looking up: leant back, a hand shading the eyes
     if (A.look > 0 && J.head) {
       const w = A.look, R = o.headR; turn(.07 * w, 0); const hd = J.head;
-      mix('head', [hd[0] - .9, hd[1], hd[2] + .3], w); limb('R', w, [hd[0] + R + .4, 1.2, hd[2] + R * .95], [hd[0] + 1.2, sh + 3.6, hd[2] + R * .5]);
+      mix('head', [hd[0] - .9, hd[1], hd[2] + .3], w); const lh = o.weapon && (this._gaitW || 0) > 0 ? -1 : 1;   // (the natural gait's: with a weapon in its right hand the left one shades its eyes, and the blade stays off its face)
+      limb(lh > 0 ? 'R' : 'L', w, [hd[0] + R + .4, lh * 1.2, hd[2] + R * .95], [hd[0] + 1.2, lh * (sh + 3.6), hd[2] + R * .5]);
     }
     // a stretch: leant back, the arms reaching overhead
     if (A.stretch > 0) {
@@ -8456,7 +8699,7 @@ function _movePose(dt, s) {
       for (const side of [-1, 1]) limb(side > 0 ? 'R' : 'L', w, [.6, side * (sh + armL * .93), top - .8 + side * k * armL], [.3, side * (sh + armL * .48), top - .5 + side * k * armL * .5]);
     }
     // along the lip it hangs from: each hand holds, then reaches on (the leading one first), the legs swinging after
-    if (s.shimmy) { this._shD = Math.sign(s.shimmy); this._shP = (this._shP || 0) + dt * 12; }
+    if (s.shimmy) { this._shD = Math.sign(s.shimmy); this._shP = (this._shP || 0) + dt * 12 * Math.min(1, Math.abs(s.shimmy)); }
     if (A.shimmy > 0) {
       const w = A.shimmy, d = this._shD || 1, p = this._shP || 0, sway = Math.sin(p);
       for (const side of [-1, 1]) {
@@ -8779,7 +9022,8 @@ class Body {
    *  second; r: its radius; h: its height (32, a standing actor's: it spans z to z + h, so it passes under a solid shape
    *  above that and walks into one in that span); gravity: pulls z down (world units per second squared); friction: slows vx and vy per
    *  second (0 = none); bounce: 0..1, how much speed it keeps off walls and the floor; step: the height it walks up
-   *  without jumping (E.HEIGHTS.step); onGround: standing; groundZ: the height of what is under it; hitWall: it
+   *  without jumping (E.HEIGHTS.step); stepDown: the drop it walks down without falling (unset: any drop is a fall;
+   *  give it step's height for stairs); onGround: standing; groundZ: the height of what is under it; hitWall: it
    *  touched a wall this step; landed: it landed this step; heldBy: the mover carrying it (an E.Mover with grab: it rides in
    *  those hands and its own update leaves it there); thrown: the mover that threw it, while it flies; crashed: that
    *  mover, the one step its flight ends on the ground or at a wall; riding: the solid shape under its feet (map.solid's),
@@ -8807,7 +9051,7 @@ class Body {
       }
     }
     const ground = map && map.groundAt ? map.groundAt(this.x, this.y, this.r, this.z, this.step) : 0;
-    if (this.onGround && this.z > ground + .5) this.onGround = false;   // walked off a ledge
+    if (this.onGround && this.z > ground + Math.max(.5, this.stepDown || 0)) this.onGround = false;   // walked off a ledge (a drop of stepDown or less is a step down: it stays on its feet)
     if (this.onGround) { this.z = ground; this.vz = 0; }
     else {
       this.vz -= this.gravity * dt; this.z += this.vz * dt;
@@ -9087,6 +9331,11 @@ E.Action = Action;
  *    RAILS (rails: [{ x, y, z, x2, y2, z2 }]): a jump up into a rail overhead takes hold of it (onRail): it goes hand
  *    over hand under it, swings off at a run and drops: monkey bars, a rope between two posts; a rail with slide:
  *    true is a line it slides down, a zip line: section 17p.
+ *    ANALOG (analog: true): its speed follows the stick's push from a creep to a run and the sprint trigger's travel
+ *    on to a sprint; it gathers speed and brakes with weight, turns in an arc at a run, leans into its turns and
+ *    its starts, and skids out of a run thrown the other way; its rig walks and runs the natural gait: section 17q.
+ *    CRAWLING (crawl: true): crouched, it goes on hands and knees (crawling) at crawlSpeed; crouched and still it
+ *    stays down. Without it a crouch sneaks, as ever.
  * ============================================================================= */
 const MOVER_TIRE = { climb: 9, climbJump: 14, glide: 6, sprint: 7 };   // stamina a Mover spends: a second climbing, gliding, sprinting; a climb jump
 class Mover extends Body {
@@ -9151,13 +9400,31 @@ class Mover extends Body {
      *  (z2: z), slide: true for a line it slides down, or that line's own top speed }], or null: section 17p);
      *  onRail: the rail it hangs from, or null (caught: true on the step it takes hold); railSpeed: its speed under a
      *  rail (34); railSlide: its top speed down a line (150); tire.rail: stamina a second under a rail costs (0:
-     *  none) */
+     *  none); analog: its speed follows the stick and the trigger, with weight (true: section 17q); analogAccel,
+     *  analogBrake: how fast an analog body gathers speed and how fast it stops with the stick let go (340, 420);
+     *  analogTurn: how fast it turns at a run, radians a second (7: from a stand it turns at turn and more);
+     *  analogSkid: how fast its feet brake a run thrown the other way (330); analogCurve: the stick's curve (1:
+     *  above 1 gives the slow end of the stick more room); sprintK: how far the sprint is pressed now, 0..1 (an
+     *  analog body's speed between run and sprintSpeed; 0 or 1 without analog); lean, bank: how far an analog body
+     *  leans forward (+) or back and into a turn (+ toward its right hand) now, radians; tired: how out of breath
+     *  an analog body with stamina shows on the move now, 0..1 (section 17q); limp: how badly an analog body is hurt
+     *  in a leg, 0..1, the game's to set (from its health, say): it limps, slower, and past a half cannot sprint; wade: an analog body wades in shallow water
+     *  (true: open floor tagged 'shallows', or 'tag' or [tags]: these); wadeDepth: how deep it stands there, world units (4.5:
+     *  to the knee); wading: how far in it is now, 0..1 (section 17q); crawl: crouched, it crawls
+     *  on hands and knees (true); crawlSpeed: its speed crawling (sneak * .6); crawling: crawling now; lock: the
+     *  thing an analog body keeps its face to as it moves ({ x, y } or [x, y], or null: none); lockSpeed: its share
+     *  of its speed then (.72); lockStance: its rig's stance then ('ready', or null: none);
+     *  notice: the things a lively body's head turns to as it comes by them (an array of things { x, y, z, h }, or a
+     *  function (body) that gives one; null: none): the nearest within reach and in front of it, one that stays
+     *  put for a couple of seconds and then no more until the body has been away, one that moves for as long as it
+     *  is near; noticeRange: how near, world units (56); noticed: the thing its head is turned to now, or null */
     Object.assign(this, { walk: 50, run: 85, sprintSpeed: 125, sneak: 32, accel: 700, airAccel: 260, jumpSpeed: 220, coyote: .1, buffer: .12, climb: true, climbMax: 82,
       vault: 14, gapAssist: true, hopMax: 48, rollAt: 26, hurtAt: 72, turn: 14, facing: 0, crouch: false, sprinting: false, action: null, fell: 0, hurt: false,
       inHazard: false, lastSafe: null, climbAny: false, climbSpeed: 34, wall: null, glide: false, glideMin: 24, glideSink: 26, glideSpeed: 72, lift: 0, gliding: false,
       staminaMax: 0, staminaRegen: 35, tire: Object.assign({}, MOVER_TIRE), exhausted: false, acrobatics: false, trick: null, jumpN: 0, skidding: false, slammed: false, bonked: false,
       grab: false, holding: null, lifting: false, threw: false, lively: false, pushing: null, teetering: null, balancing: false, panting: false, fidget: null, idle: 0,
-      falling: 0, stun: 0, downed: false, mercy: 0, swim: false, swimming: false, splash: 0, ledge: false, hanging: null, caught: false, shimmySpeed: 22, stomped: false, stompN: 0, twirled: false, shove: false, shoving: null, pulling: false, shoveStep: 0, swinging: null, poles: null, onPole: null, rails: null, onRail: null }, o);
+      falling: 0, stun: 0, downed: false, mercy: 0, swim: false, swimming: false, splash: 0, ledge: false, hanging: null, caught: false, shimmySpeed: 22, stomped: false, stompN: 0, twirled: false, shove: false, shoving: null, pulling: false, shoveStep: 0, swinging: null, poles: null, onPole: null, rails: null, onRail: null,
+      analog: false, analogAccel: 340, analogBrake: 420, analogTurn: 7, analogSkid: 330, analogCurve: 1, sprintK: 0, lean: 0, bank: 0, tired: 0, limp: 0, wade: false, wadeDepth: 4.5, wading: 0, crawl: false, crawling: false, lock: null, lockSpeed: .72, lockStance: 'ready', notice: null, noticeRange: 56, noticed: null }, o);
     if (this.stamina === undefined) this.stamina = this.staminaMax;   // stamina: what is left (full to start)
     this._coy = 0; this._jb = 0; this._peak = this.z; this._land = 0; this._leap = false;
   }
@@ -9234,7 +9501,9 @@ class Mover extends Body {
     const sw = this._swMap && !this._gbIn ? this._swMap(map) : null, v0 = this.vz, ls = this.lastSafe;   // (a swimmer's map, its deep water open to it: section 17i)
     if (sw) map = sw;
     if ((this.riding || this._rdV) && map && map._carry && !this._gbIn) { map._carry(this, dt); this._rdS = 1; }   // (the solid it stands on has moved: section 21g)
+    const an0 = this.analog && this._anPost ? [this.vx, this.vy, this.facing] : null;   // (what the step starts from: an analog body's lean and bank, section 17q)
     this._step(dt, map, ctl, view);
+    if (an0) this._anPost(dt, an0, map);
     if (this._rdS) { this._rdS = 0; if (this.action && !this.action.done && map && map._stood) map._stood(this); else this.riding = null; }   // (a step that was not the Body's own: on a wall, a lip or in someone's hands it rides nothing; an action it plays on a solid goes with the solid)
     if (sw) this._swPost(map);
     if (map && map.solids && !this._gbIn) this._lsOn(ls);   // (a last safe spot on a solid that then moves: section 21g)
@@ -9261,13 +9530,14 @@ class Mover extends Body {
     if (this.stomped || this.stompN || this._smT > 0) this._smNew(dt);   // (after a stomp: section 17k)
     if (this.heldBy) { this.hanging = this.swinging = this.onPole = this.onRail = null; return this; }   // carried: its carrier places it (and it has let go of any lip, rope, pole or rail)
     if (!this.lastSafe && map && this.onGround && !this.action && map.standable(this.x, this.y, this.z, this.r) && !(map.solids && map._under && (map._under(this) || 0).moved)) this.lastSafe = { x: this.x, y: this.y, z: this.z };   // (where it starts, before a jump on its first step; not on a solid that moves: section 21g)
-    let mx = 0, my = 0, sprint = false, jumpPressed = false, crouchPressed = false, raw = [0, 0];
+    let mx = 0, my = 0, sprint = false, jumpPressed = false, crouchPressed = false, raw = [0, 0], spK = 0;
     const v = view || (E.current && E.current.view);
     if (ctl && typeof ctl.move === 'function') {
       const m = ctl.move(), g = v ? v.screenDirToGround(m[0], m[1]) : m, has = a => !!ctl.map[a];
       mx = g[0]; my = g[1]; raw = m; sprint = has('sprint') && ctl.down('sprint'); jumpPressed = has('jump') && ctl.pressed('jump');
       crouchPressed = has('crouch') && ctl.pressed('crouch'); if (crouchPressed && !this.wall && !this.hanging) this.crouch = !this.crouch;
-    } else if (ctl) { const m = ctl.move || [0, 0]; mx = m[0]; my = m[1]; raw = [m[0], m[1], true]; sprint = !!ctl.sprint; jumpPressed = !!ctl.jumpPressed; crouchPressed = !!ctl.crouch; if (ctl.crouch !== undefined && !this.wall && !this.hanging) this.crouch = !!ctl.crouch; }
+      if (this.analog) { spK = has('sprint') && typeof ctl.value === 'function' ? ctl.value('sprint') : sprint ? 1 : 0; sprint = spK > .12; if (has('walk') && ctl.down('walk')) { mx *= .45; my *= .45; } }   // (the trigger's travel; a keyboard's walk key is half a stick: section 17q)
+    } else if (ctl) { const m = ctl.move || [0, 0]; mx = m[0]; my = m[1]; raw = [m[0], m[1], true]; sprint = !!ctl.sprint; jumpPressed = !!ctl.jumpPressed; crouchPressed = !!ctl.crouch; if (ctl.crouch !== undefined && !this.wall && !this.hanging) this.crouch = !!ctl.crouch; if (this.analog) spK = typeof ctl.sprint === 'number' ? clamp(ctl.sprint, 0, 1) : sprint ? 1 : 0; }
     this._jb = jumpPressed ? this.buffer : Math.max(0, this._jb - dt); if (this._lgCD > 0) this._lgCD -= dt;
     this._lvX = mx; this._lvY = my; this._lvB = sprint || jumpPressed || crouchPressed;
     if (this.onPole && this._plStep && this._plStep(dt, map, raw, v, mx, my, jumpPressed, crouchPressed)) return this;   // (on a pole: section 17o)
@@ -9279,13 +9549,14 @@ class Mover extends Body {
     if (this.action) {
       if (map && this.action.name === 'roll' && this.action.o.map === undefined) this.action.o.map = map;   // (a roll played with no map, or a dodge called before its first step, stops at this map's walls; { map: null } rolls through them)
       if (this.action.canCancel && this.action.name === 'climbUp' && this.crouch) { this.action.cancel(); this.crouch = false; this.onGround = false; if (this.ledge) this._lgCD = .35; }   // let go of the ledge (and it is not caught again at once: section 17j)
+      else if (this.analog && this._anOut && this._anOut(mx, my)) this.action.cancel();   // (an analog body comes up out of a roll running: section 17q)
       else if (this.action.update(dt)) return this;
       this.action = null; this._peak = this.z;
       if (!this.onGround) return this;
     }
     if (this.wall) { this._climbStep(dt, map, raw, v, jumpPressed, crouchPressed); return this; }
     if (this.hanging && this._lgStep) { this._lgStep(dt, map, mx, my, jumpPressed, crouchPressed); return this; }   // (hanging from a ledge: section 17j)
-    if (this.swimming && this._swStep && this._swStep(dt, map, mx, my, sprint)) return this;   // (afloat: section 17i)
+    if (this.swimming && this._swStep && this._swStep(dt, map, mx, my, sprint, spK)) return this;   // (afloat: section 17i)
     if (this.shove && this._shStep && this._shStep(dt, map, mx, my, ctl, jumpPressed)) return this;   // (its hands on a block: section 17m)
     if (this._smT > 0 && this._jb > 0 && !this.onGround) this._smJump(mx, my, ac);   // (a jump pressed as it comes down on a head: section 17k)
     if (ac && map && this._acro(dt, map, mx, my, ctl)) return this;   // (a trick took the step)
@@ -9293,10 +9564,11 @@ class Mover extends Body {
     if (this.gliding && (this.onGround || this._jb > 0 || !this._tire('glide', dt))) { this.gliding = false; if (!this.onGround) this._jb = 0; }   // a press closes it
     else if (this.glide && !this.gliding && this._jb > 0 && !this.onGround && this._coy <= 0 && map && this.z - map.groundAt(this.x, this.y, this.r, this.z) >= this.glideMin && !this.exhausted) { this.gliding = true; this._jb = 0; if (ac) this._acEnd(); }
     if (this.gliding && this.climbAny && map && this._latch(map, (this.r || 5) + 2)) { this.gliding = false; return this; }   // flown into a wall: take hold
-    const len = Math.min(1, Math.hypot(mx, my)), moving = len > .08;
-    if (moving) this.facing = approachAng(this.facing, Math.atan2(my, mx), this.turn * dt);
-    this.sprinting = sprint && moving && !this.crouch && !this.exhausted && this.onGround;
-    if (this.sprinting) this._tire('sprint', dt);
+    const len = Math.min(1, Math.hypot(mx, my)), moving = len > .08, an = !!this.analog && !!this._anFace;   // (an: the analog run, section 17q)
+    if (an) this._anFace(dt, mx, my, moving); else if (moving) this.facing = approachAng(this.facing, Math.atan2(my, mx), this.turn * dt);
+    this.sprinting = sprint && moving && !this.crouch && !this.exhausted && this.onGround && !(an && (this.limp > .5 || this.wading > .5));
+    this.sprintK = this.sprinting ? (an ? spK : 1) : 0; this.crawling = !!this.crawl && this.crouch && this.onGround; this._crT = this.crawling && Math.hypot(this.vx, this.vy) > 4 ? .7 : Math.max(0, (this._crT || 0) - dt);
+    if (this.sprinting) this._tire('sprint', an ? dt * spK : dt);
     else if (this.staminaMax && this.onGround) { this.stamina = Math.min(this.staminaMax, this.stamina + this.staminaRegen * dt); if (this.stamina >= this.staminaMax / 3) this.exhausted = false; }
     // coyote time and a buffered jump: parkour first (a ledge, a wall to vault, a gap), else an ordinary jump
     this._coy = this.onGround ? this.coyote : Math.max(0, this._coy - dt);
@@ -9307,9 +9579,12 @@ class Mover extends Body {
       if (ac) this._acJump(mx, my, moving);   // (which jump of the family it is: a chain's, a long jump, a flip)
     }
     if (!this._leap && !(this._sgFl && this._sgFling && this._sgFling(dt, mx, my)) && !(this._plFl && this._plFling && this._plFling(dt, mx, my)) && !(this._rlFl && this._rlFling && this._rlFling(dt, mx, my))) {   // (flung from a rope, kicked off a pole or swung off a rail, it keeps its speed: sections 17n, 17o, 17p)
-      const top = !moving ? 0 : this.gliding ? this.glideSpeed * len : this.crouch ? this.sneak : this.sprinting ? this.sprintSpeed : len < .55 ? this.walk : this.run, a = (this.onGround ? this.accel : this.airAccel) * dt;
-      const tx = moving ? mx / Math.hypot(mx, my) * top : 0, ty = moving ? my / Math.hypot(mx, my) * top : 0, dx = tx - this.vx, dy = ty - this.vy, dl = Math.hypot(dx, dy);
-      if (dl <= a) { this.vx = tx; this.vy = ty; } else { this.vx += dx / dl * a; this.vy += dy / dl * a; }
+      if (an && this.onGround && !this.gliding) this._anRun(dt, mx, my, len, moving);   // (on the ground an analog body runs its own way: section 17q)
+      else {
+        const top = !moving ? 0 : this.gliding ? this.glideSpeed * len : an ? this._anTop(len) : this.crouch ? (this.crawl ? this.crawlSpeed || this.sneak * .6 : this.sneak) : this.sprinting ? this.sprintSpeed : len < .55 ? this.walk : this.run, a = (this.onGround ? this.accel : this.airAccel) * dt;
+        const tx = moving ? mx / Math.hypot(mx, my) * top : 0, ty = moving ? my / Math.hypot(mx, my) * top : 0, dx = tx - this.vx, dy = ty - this.vy, dl = Math.hypot(dx, dy);
+        if (dl <= a) { this.vx = tx; this.vy = ty; } else { this.vx += dx / dl * a; this.vy += dy / dl * a; }
+      }
     }
     return this._fall(dt, map);
   }
@@ -9332,7 +9607,7 @@ class Mover extends Body {
       this._leap = false;
       if (fall >= this.hurtAt) { this.hurt = true; this._land = 1.2; }
       else if (!soft && !this.inHazard && fall >= this.rollAt && Math.hypot(this.vx, this.vy) > 30) this.play('roll', { dir: Math.atan2(this.vy, this.vx), dist: Math.min(40, Math.hypot(this.vx, this.vy) * .35), map });
-      else if (fall >= this.rollAt) this._land = 1;
+      else if (fall >= this.rollAt) this._land = this.analog && soft && !this.holding && !(this.stun > 0) && !this.downed ? .4 : 1;   // (an analog body lands its own jump lightly: section 17q)
       else if (fall > 6) this._land = .4;
       this._peak = this.z;
     }
@@ -9347,7 +9622,7 @@ class Mover extends Body {
       const L = map.ledge(this, a, { rise: this.climbMax });
       if (L) {
         if (L.rise <= this.vault && moving) { const over = this._beyond(map, L); if (over) { this.play('vault', { to: over, top: L.z, map }); return true; } }
-        this.play('climbUp', { to: L, map }); return true;
+        if (!(this.analog && moving && L.rise <= this.jumpSpeed * this.jumpSpeed / this.gravity * .28)) { this.play('climbUp', { to: L, map }); return true; }   // (an analog body on the move jumps onto a step well under its jump, as it runs: section 17q)
       }
     }
     if (moving) {
@@ -9359,7 +9634,7 @@ class Mover extends Body {
           this.vx = (land.x - this.x) / d * d / t; this.vy = (land.y - this.y) / d * d / t; this.vz = vz; this.onGround = false; this._leap = true; this._peak = this.z;
           return true;
         }
-        if (dr.fall <= this.hopMax) {   // a hop down, onto the spot the map lets it stand on there: clear of the ledge's own wall when it leaves at a slant, and not into deep water or a taller wall
+        if (dr.fall <= this.hopMax && !(this.analog && dr.fall + this.jumpSpeed * this.jumpSpeed / (2 * this.gravity) < this.hurtAt)) {   // (an analog body jumps off a drop its jump lands unhurt, as it runs: section 17q) a hop down, onto the spot the map lets it stand on there: clear of the ledge's own wall when it leaves at a slant, and not into deep water or a taller wall
           const q = { x: dr.x, y: dr.y, z: dr.z, r: this.r, step: this.step }; map.collide(q);
           if (Math.hypot(q.x - dr.x, q.y - dr.y) <= this.r && map.standable(q.x, q.y, dr.z, this.r)) { const gz = map.groundAt(q.x, q.y, this.r, dr.z, this.step); this.play('hopDown', { to: { x: q.x, y: q.y, z: gz, fall: this.z - gz }, map }); return true; }
         }
@@ -9440,6 +9715,7 @@ class Mover extends Body {
    *  action's pose; extra is merged over it */
   rigState(extra) {
     if (this._twF > 0 && !this._twNo()) extra = Object.assign({ spin: this._twO }, extra);   // (a twirl's last turn: section 17l)
+    if (this.analog) extra = Object.assign(this.wading > .02 ? { gait: true, wade: this.wading * this.wadeDepth * (this.crawling || this.downed ? .3 : 1) } : { gait: true }, extra);   // (an analog body keeps the natural gait's figure through every pose, knocked, hung or afloat: section 17q)
     if (this.action) return this.action.rigState(extra);
     if (this.swimming && this._swRig) return this._swRig(extra);   // (afloat: section 17i)
     if ((this.stun > 0 || this.downed) && this._knRig) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, land: this._land }, this._knRig(), extra);   // (knocked: section 17h)
@@ -9450,7 +9726,7 @@ class Mover extends Body {
     if (this.wall) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, climb: true }, extra);
     if (this.gliding) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: 0, facing: this.facing, hang: true, hangZ: 36 }, extra);   // under the sail
     if (this._twT > 0 && !this._twNo()) return this._twRig(extra);   // (twirling: section 17l)
-    return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, crouch: this.crouch, sprint: this.sprinting, land: this._land }, this.lively && this._lvRig ? this._lvRig(extra) : null, this.shoving && this._shRig ? this._shRig() : null, this._acRig && this._acRig(), this._gbRig && this._gbRig(), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, extra);   // (the reactions' poses: section 17g; its hands on a block: 17m; the acrobatic moves': 17e; a held thing and a throw: 17f; springing off a stomp: 17k)
+    return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, crouch: this.crouch, sprint: this.sprinting, land: this._land }, this.crawling ? (this._crT > 0 ? { crawl: 'knees', crouch: false } : { pose: 'crouch', crouch: false }) : null, this.analog && this._anRig ? this._anRig() : null, this.lively && this._lvRig ? this._lvRig(extra) : null, this.shoving && this._shRig ? this._shRig() : null, this._acRig && this._acRig(), this._gbRig && this._gbRig(), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, extra);   // (the reactions' poses: section 17g; its hands on a block: 17m; the acrobatic moves': 17e; a held thing and a throw: 17f; springing off a stomp: 17k)
   }
 }
 E.Mover = Mover;
@@ -9545,7 +9821,7 @@ Object.assign(Mover.prototype, {
     if (g) {
       this._acZ0 = this.z; this._acW = (this._acW || 0) + dt; if (!t) this._acDv = false;
       if (this._acN && this._acW > (this.chainTime || .22)) { this._acN = 0; this.jumpN = 0; }
-      if (moving && sp > run * .5 && (mx * this.vx + my * this.vy) / (ml * sp) < -.5) { this._acSk = .2; this._acSkD = [mx / ml, my / ml]; } else this._acSk = (this._acSk || 0) - dt;   // the stick against its run
+      if (moving && sp > run * .5 && (mx * this.vx + my * this.vy) / (ml * sp) < -.5 && !(this.analog && this.lock)) { this._acSk = .2; this._acSkD = [mx / ml, my / ml]; } else this._acSk = (this._acSk || 0) - dt;   // the stick against its run (not locked onto a thing: section 17q)
       this.skidding = this._acSk > 0 && moving && !this.crouch && !t && (mx * this._acSkD[0] + my * this._acSkD[1]) / ml > .5;
     } else { this.skidding = false; this._acSk = 0; }
     if (down && g && !t && sp > run * .7) { this._acC = .3; this._acV = [this.vx, this.vy]; } else this._acC = (this._acC || 0) - dt;   // crouch pressed at a run: for a moment a jump is the long jump
@@ -9786,12 +10062,33 @@ Object.assign(Mover.prototype, {
       const f = this.facing, ax = this.x + Math.cos(f) * (this.r + 7), ay = this.y + Math.sin(f) * (this.r + 7);
       const sit = !!map && t >= 17 && map.standable(ax, ay, this.z, this.r) && !low(ax, ay) && map.groundAt(this.x, this.y, this.r, this.z + HEIGHTS.step) >= this.z - HEIGHTS.step, u = sit ? t : t % 17;   // (room for its legs ahead, on its own level)
       fd = sit ? (t >= 30 ? 'doze' : 'sit') : u < 1.8 ? 'glance' : u >= 5 && u < 7.6 ? 'stretch' : u >= 10 && u < 13.5 ? 'tap' : null;
+      if (this.analog && this.limp > .5 && (fd === 'stretch' || fd === 'tap')) fd = null;   // (badly hurt it does not stretch or tap a foot: it rests the leg, looks about, and in time sits down)
       this._lvU = fd === 'glance' ? u / 1.8 : fd === 'stretch' ? (u - 5) / 2.6 : 0;
     }
     this.fidget = fd;
     /** falling: seconds it has been falling free (past half a second it flails) (section 17g: lively) */
     this.falling = free && !g && this.vz < 0 && this._lvOn('fall') ? (this.falling || 0) + dt : 0;
     this._lvF = this.facing;   // (the way its own step left it facing: a game that turns it itself gets no lead of the head)
+    if (this.notice) this._lvNote(dt); else this.noticed = null;
+  },
+  // what a lively body's head turns to as it comes by (notice): the nearest thing within reach and in front of it. One
+  // that stays put is looked at for a while and then let be, until the body has been well away from it; one that moves
+  // is watched for as long as it is near. The thing it looks at already holds its eye a little longer than a new one
+  _lvNote(dt) {
+    const L = typeof this.notice === 'function' ? this.notice(this) : this.notice, R = this.noticeRange, cur = this.noticed, M = this._lvSeen || (this._lvSeen = new WeakMap());
+    let best = null, bd = Infinity;
+    if (L && this.onGround && !this.action && !this.swimming && !this.crawling && !this.downed) for (const t of L) {
+      if (!t || typeof t !== 'object' || t === this || !isFinite(t.x + t.y)) continue;
+      const dx = t.x - this.x, dy = t.y - this.y, d = Math.hypot(dx, dy);
+      let m = M.get(t);
+      if (d > R * 1.5) { if (m) M.delete(t); continue; }   // (well away: forgotten, so it is new again when the body comes back)
+      if (!m) M.set(t, m = { t: 0, x: t.x, y: t.y });
+      const mv = Math.hypot(t.x - m.x, t.y - m.y) > 6 * dt; m.x = t.x; m.y = t.y;
+      const on = d < R * (t === cur ? 1.2 : 1) && Math.abs(angDiff(this.facing, Math.atan2(dy, dx))) < (t === cur ? 2 : 1.45);
+      if (mv) m.t = Math.min(m.t, 1.2); else if (on || m.t > 0) m.t += dt;
+      if (on && m.t < 2.4) { const k = d * (t === cur ? .75 : 1) * (mv ? .7 : 1); if (k < bd) { bd = k; best = t; } }
+    }
+    this.noticed = best;
   },
   // the rig's state for the reactions: how it stands, and where its head looks (the reaction 'head': section 11b)
   _lvRig(extra) {
@@ -9800,7 +10097,7 @@ Object.assign(Mover.prototype, {
     const f = this.facing, T = this.teetering, mx = this._lvX || 0, my = this._lvY || 0;
     let lead = 0;   // steered another way than it faces, its head is turned there first
     if (f === this._lvF && Math.hypot(mx, my) > .08 && !this.pushing) { const d = angDiff(f, Math.atan2(my, mx)); lead = clamp(d * .85, -1.1, 1.1) * clamp(Math.abs(d) / (this.turn * .3), 0, 1); if (Math.abs(lead) < .1) lead = 0; }   // (less of it as the body's own turn nears its end: a quick body's head does not swing past the way it is going)
-    return HOOKS.gaze(this, st, T ? [this.x + T[0] * 16, this.y + T[1] * 16, this.z - 14] : this.balancing ? { yaw: lead, pitch: -.32 } : null, lead);
+    return HOOKS.gaze(this, st, T ? [this.x + T[0] * 16, this.y + T[1] * 16, this.z - 14] : this.balancing ? { yaw: lead, pitch: -.32 } : null, lead, this.noticed);
   },
   // (extra: the game's own, which wakes it)
   _lvPose(extra) {
@@ -9956,7 +10253,7 @@ Object.assign(Mover.prototype, {
     if (this.holding && this._gbLet) this._gbLet(this.holding, Math.cos(f) * 30 + this.vx * .4, Math.sin(f) * 30 + this.vy * .4, 40);   // (its hands are wanted)
   },
   // one step afloat (the step's): true, it took the step
-  _swStep(dt, map, mx, my, sprint) {
+  _swStep(dt, map, mx, my, sprint, spK) {
     const ml = Math.min(1, Math.hypot(mx, my)), moving = ml > .08, slow = this.swimSpeed === undefined ? this.walk * .85 : this.swimSpeed, quick = this.swimFast === undefined ? slow * 1.5 : this.swimFast;
     this.crouch = this.gliding = this._leap = false; this._coy = 0;
     if (moving) this.facing = approachAng(this.facing, Math.atan2(my, mx), this.turn * .4 * dt);
@@ -9966,11 +10263,12 @@ Object.assign(Mover.prototype, {
       if (L || (this.climbAny && this._latch(map))) { this.swimming = this.sprinting = false; this.splash = .5; if (L) this.play('climbUp', { to: L, map }); return true; }
       this.vz = this.jumpSpeed * .5; this.onGround = false; this._peak = this.z; this.splash = .5;
     }
-    const fast = this.sprinting = sprint && moving && !this.exhausted;
-    if (fast) this._tire('sprint', dt);
+    const an = !!this.analog, hk = an ? clamp(spK || 0, 0, 1) * clamp((ml - .4) / .4, 0, 1) : 1;   // (an analog body: the stick's push is its stroke, the trigger's travel its hurry, as on the ground: section 17q)
+    const fast = this.sprinting = sprint && moving && !this.exhausted && hk > 0;
+    if (fast) this._tire('sprint', dt * hk);
     if (this.tire.swim > 0) { if (!this._tire('swim', dt)) this.inHazard = true; }   // (out of breath: it goes under)
     else if (!fast && this.staminaMax) { this.stamina = Math.min(this.staminaMax, this.stamina + this.staminaRegen * dt); if (this.stamina >= this.staminaMax / 3) this.exhausted = false; }
-    const top = moving ? (fast ? quick : slow) * (ml < .55 ? .55 : 1) / Math.hypot(mx, my) : 0, a = (moving ? 260 : 120) * dt, dx = mx * top - this.vx, dy = my * top - this.vy, dl = Math.hypot(dx, dy);
+    const top = moving ? (an ? lerp(slow * Math.max(.3, ml), quick, fast ? hk : 0) : (fast ? quick : slow) * (ml < .55 ? .55 : 1)) / Math.hypot(mx, my) : 0, a = (moving ? 260 : 120) * dt, dx = mx * top - this.vx, dy = my * top - this.vy, dl = Math.hypot(dx, dy);
     if (dl <= a) { this.vx = mx * top; this.vy = my * top; } else { this.vx += dx / dl * a; this.vy += dy / dl * a; }
     this._swS = Math.hypot(this.vx, this.vy) / quick;
     this._fall(dt, map);
@@ -10095,12 +10393,12 @@ Object.assign(Mover.prototype, {
     }
     if (!side) return;
     // along the lip: an inner corner (a face beside it), the lip going on, an outer corner (round onto the side face)
-    const sp = this.shimmySpeed, k = r * .8, nx = this.x + tx * side * sp * dt, ny = this.y + ty * side * sp * dt, u = ml > .3 ? [mx / ml, my / ml] : K || [0, 0];
+    const sf = this.analog ? .35 + .65 * clamp(((free ? Math.abs(al) : ml) - .3) / .6, 0, 1) : 1, sp = this.shimmySpeed * sf, k = r * .8, nx = this.x + tx * side * sp * dt, ny = this.y + ty * side * sp * dt, u = ml > .3 ? [mx / ml, my / ml] : K || [0, 0];
     const turn = (F, x, y, way) => { const to = F && F.top < 1e8 && Math.abs(F.top - H.top) <= st && this._lgAt(map, F, x, y); if (to) this._lgHold(to, .18, false, [u[0], u[1], Math.sign(way[0] * to[2].ny - way[1] * to[2].nx) || 1]); };
     const I = map.wall({ x: this.x, y: this.y, z: this.z, r }, [tx * side, ty * side], { reach: r + 1.5 });
     if (I) { turn(I, this.x, this.y, [H.nx, H.ny]); return; }   // (a face of another height, or the map's edge: it stops there)
     const on = this._lgAt(map, H, nx, ny);
-    if (on) { this.x = on[0]; this.y = on[1]; this.hanging = on[2]; this.z = this._peak = on[2].top - LEDGE_DROP; this._lgS = side; this.vx = tx * side * sp; this.vy = ty * side * sp; return; }
+    if (on) { this.x = on[0]; this.y = on[1]; this.hanging = on[2]; this.z = this._peak = on[2].top - LEDGE_DROP; this._lgS = side * sf; this.vx = tx * side * sp; this.vy = ty * side * sp; return; }
     const cx = nx - H.nx * (k + 4) + tx * side * k, cy = ny - H.ny * (k + 4) + ty * side * k;
     turn(map.wall({ x: cx, y: cy, z: this.z, r }, [-tx * side, -ty * side], { reach: r + 4 }), cx, cy, [-H.nx, -H.ny]);   // (no lip there: it stays where it is)
   },
@@ -10312,7 +10610,7 @@ Object.assign(Mover.prototype, {
     else { if (this.shoving !== s && k < .5 && Math.cos(angDiff(this.facing, fa)) < .5) return this._shEnd(); go = ml < .3 ? 0 : k > .5 ? 1 : k < -.5 ? -1 : 0; }   // (it takes hold of the one it faces)
     if (this.shoving !== s) this._shT = 0;
     this.shoving = s; this._shR = 1; this._shT = (this._shT || 0) + dt;
-    const v = (this.shoveSpeed || 30) * (typeof s.pushable === 'number' ? s.pushable : 1), ax = -nx * go, ay = -ny * go, grid = this.shove && this.shove.grid > 0 ? this.shove.grid : 0;
+    const v = (this.shoveSpeed || 30) * (typeof s.pushable === 'number' ? s.pushable : 1) * (this.analog ? .4 + .6 * clamp((ml - .3) / .6, 0, 1) : 1), ax = -nx * go, ay = -ny * go, grid = this.shove && this.shove.grid > 0 ? this.shove.grid : 0;
     const wait = !grip && this._shT < (this.shoveDelay === undefined ? .25 : this.shoveDelay);
     let d = 0;
     if (go && !wait && v > 0) {
@@ -10801,6 +11099,142 @@ Object.assign(Mover.prototype, {
   _rlRig(extra) {
     const R = this.onRail, L = this._rlOf(R), v = Math.abs(this._rlV || 0), sl = this._rlSl(R);
     return Object.assign({ x: this.x, y: this.y, z: this.z, vx: 0, vy: 0, vz: 0, facing: this.facing, air: false, swing: L ? ((this._rlS || 0) - (sl > 0 ? .25 * (this._rlG || 0) / sl : 0)) * (Math.cos(this.facing) * L[1] + Math.sin(this.facing) * L[2]) : 0, swingMove: !sl && v > 1 ? v : false }, extra);
+  }
+});
+
+/* =============================================================================
+ * 17q. MOVER ANALOG  the ground views' body runs by the stick's push and the trigger's travel, with weight, as a
+ *    3D platformer's hero does. new E.Mover({ analog: true }) has it; without it the Mover walks and runs as ever.
+ *      speed     the stick's push sets it, from a creep through a walk and a jog to run (analogCurve shapes it; walk
+ *                is not read); the sprint action's travel (a trigger half pressed: input.value, section 10l) takes
+ *                it on toward sprintSpeed (sprintK). An intent's move is its stick, its sprint true or 0..1. An input
+ *                action named walk, held, is half a stick for a keyboard
+ *      weight    it gathers speed quickly at first and more slowly near its top (analogAccel), and stops over a few
+ *                steps when the stick is let go (analogBrake), leaning into the start and back against the stop
+ *      turns     from a stand it turns on the spot; at a run it turns at analogTurn and its path bends in an arc,
+ *                banked into the turn (bank); it slows a little through a tight one
+ *      skid      the stick thrown against a run: its feet brake along its slide (analogSkid, skidding) before it
+ *                runs back the other way; with acrobatics a jump then is the turn flip
+ *      gait      its rigState() asks the rig for the natural gait (state gait: section 11) and carries lean and bank
+ *      lock      mover.lock = a thing ({ x, y } or [x, y]; null lets go): it keeps its face to it, and the stick walks
+ *                it any way round it (sideways, backward, in a circle about it) at lockSpeed of its speed, with no
+ *                skid; its rig holds stance 'ready' (lockStance; null: none). The game picks the thing (E.targets)
+ *      rolls     out of a roll (a dodge, a landing's) with the stick still pushed the way it rolled, it comes up
+ *                running in place of standing up first
+ *      steps     a jump press on the move at a step well under its jump (knee high) is a jump onto it or over it,
+ *                its speed kept, not the climb; from a stand, or at a taller ledge, it climbs as ever. At a drop
+ *                its jump lands unhurt it jumps off, its speed kept, not the hop down; a deeper one it hops down
+ *      afloat    it swims as fast as the stick is pushed, from a slow stroke to swimSpeed, and the trigger's travel
+ *                takes it on toward swimFast (its sprint stamina spent by as much)
+ *      hands     along a ledge it goes hand over hand as fast as the stick is pushed (to shimmySpeed), and a block
+ *                it shoves or pulls goes as fast as the stick is pushed (to shoveSpeed; a grid's step is as ever)
+ *      breath    with stamina (staminaMax): the last third of it shows in a sprint, its head down and its arms heavy
+ *                (tired, 0..1: its rigState carries it); out of it (exhausted) it drops to a heavy jog, slower than
+ *                its run, until most of its breath is back
+ *      hurt      limp (0..1), the game's to set: it limps on its left leg (its rigState carries it), at up to 45%
+ *                less than its run, and past a half it cannot sprint
+ *      wading    wade: true (or its floor tags): on open floor tagged 'shallows' it stands in the water to wadeDepth
+ *                and wades (wading, 0..1), its knees lifted high and its arms out, at up to 40% less than its run and
+ *                with no sprint. Its rigState carries the depth (wade): the rig is drawn cut at the surface
+ *    In the air it steers as ever (airAccel), at the stick's speed. Sneaking and crawling follow the stick too.
+ * ============================================================================= */
+Object.assign(Mover.prototype, {
+  // a roll (a dodge, a landing's) come to its last beat, the rise, with the stick still pushed the way it rolled (the
+  // step's; true: the roll ends here): it comes up running, at most of the speed the stick asks for
+  _anOut(mx, my) {
+    const A = this.action, len = Math.min(1, Math.hypot(mx, my));
+    if (!A || A.name !== 'roll' || !A.canCancel || len < .3 || this.crouch || this.inHazard || Math.abs(angDiff(A.facing, Math.atan2(my, mx))) > 1.1) return false;
+    const sp = Math.min(this._anTop(len), this.run) * .65;
+    this.vx = Math.cos(A.facing) * sp; this.vy = Math.sin(A.facing) * sp; this.vz = 0; this.onGround = true; this.groundZ = this.z;
+    return true;
+  },
+  // the speed the stick asks for (len: its push, 0..1): crouched its sneak or crawl, else a creep up to run, and on
+  // toward sprintSpeed by the trigger's travel
+  _anTop(len) {
+    const k = clamp((len - .08) / .92, 0, 1);
+    if (this.crouch) return (this.crawl ? this.crawlSpeed || this.sneak * .6 : this.sneak) * lerp(.45, 1, k);
+    return lerp(this.run * Math.max(.1, Math.pow(k, this.analogCurve || 1)) * (1 - .3 * (this._anWd || 0)) * (1 - .45 * clamp(this.limp || 0, 0, 1)) * (1 - .4 * (this.wading || 0)), this.sprintSpeed, this.sprintK * clamp((k - .4) / .4, 0, 1));   // (out of breath it jogs: _anPost)
+  },
+  // its facing this step: quick from a stand, slower at a run (so a run turns in an arc), as ever in the air; and
+  // whether the stick has been thrown against its run (a skid begins)
+  _anFace(dt, mx, my, moving) {
+    const sp = Math.hypot(this.vx, this.vy), g = this.onGround, ml = Math.hypot(mx, my);
+    const K = this.lock; this._anLk = 0;
+    if (K) {   // its face kept to what it is locked onto, on the ground and in the air, moving or not
+      const lx = (K.x !== undefined ? K.x : K[0]) - this.x, ly = (K.y !== undefined ? K.y : K[1]) - this.y; this._anSk = false;
+      if (lx * lx + ly * ly > 1) this.facing = approachAng(this.facing, Math.atan2(ly, lx), this.turn * 1.2 * dt);
+      return;
+    }
+    if (!g || !moving || this.crouch) this._anSk = false;
+    else if (!this._anSk && sp > this.run * .5 && (mx * this.vx + my * this.vy) / (ml * sp) < -.5) this._anSk = true;
+    if (!moving) return;
+    const k = clamp(sp / this.run, 0, 1), fast = clamp((sp - this.run) / Math.max(1, this.sprintSpeed - this.run), 0, 1);
+    const rate = !g ? this.turn : this._anSk ? this.turn * 1.3 : lerp(this.turn * 1.6, this.analogTurn * (1 - .25 * fast), k * k * (3 - 2 * k));
+    this.facing = approachAng(this.facing, Math.atan2(my, mx), rate * dt);
+    if (g && !this._anSk) this._anLk = angDiff(this.facing, Math.atan2(my, mx));   // (the turn still to come: its head goes there first, _anRig)
+  },
+  // its speed along the ground this step, on its feet: toward the way it faces (not the way the stick points: its
+  // facing comes round first), gathering speed with weight, braking when the stick is let go, skidding out of a run
+  // thrown the other way
+  _anRun(dt, mx, my, len, moving) {
+    let sp = Math.hypot(this.vx, this.vy);
+    if (this._anSk) {   // its feet brake it along its slide: no steering until it has stopped
+      const a = this.analogSkid * dt;
+      if (sp > a && (mx * this.vx + my * this.vy) < 0) { this.vx -= this.vx / sp * a; this.vy -= this.vy / sp * a; return; }
+      this._anSk = false;   // (stopped: it runs off the other way)
+    }
+    this._anHalt = !moving && !this._anSk;
+    if (!moving) { const a = this.analogBrake * dt; if (sp <= a) this.vx = this.vy = 0; else { this.vx -= this.vx / sp * a; this.vy -= this.vy / sp * a; } return; }   // the stick let go: it brakes the way it goes
+    if (this.lock) {   // locked onto a thing: it goes the way the stick points whichever way it faces, slower going backward
+      const ml = Math.hypot(mx, my) || 1, back = Math.max(0, -(mx * Math.cos(this.facing) + my * Math.sin(this.facing)) / ml);
+      const t = this._anTop(len) * (this.lockSpeed === undefined ? .72 : this.lockSpeed) * (1 - .22 * back), ax = mx / ml * t - this.vx, ay = my / ml * t - this.vy, al = Math.hypot(ax, ay), a = this.analogAccel * 1.5 * dt;
+      if (al <= a) { this.vx += ax; this.vy += ay; } else { this.vx += ax / al * a; this.vy += ay / al * a; }
+      return;
+    }
+    const top = this._anTop(len), rem = Math.abs(angDiff(this.facing, Math.atan2(my, mx)));
+    const want = top * lerp(Math.max(0, Math.cos(rem)), 1 - .3 * Math.min(1, rem / 1.5), clamp(sp / (this.walk * .6), 0, 1));   // (from a stand it turns before it goes; at a run a tight turn costs it some speed)
+    const h = sp > 4 ? lerpAng(Math.atan2(this.vy, this.vx), this.facing, Math.min(1, dt * 16)) : this.facing;   // its feet grip: the way it goes comes round with the way it faces, a moment behind
+    sp = want >= sp ? Math.min(want, sp + this.analogAccel * (1.15 - .75 * Math.min(1, sp / Math.max(top, 1))) * dt) : Math.max(want, sp - this.analogBrake * .7 * dt);
+    this.vx = Math.cos(h) * sp; this.vy = Math.sin(h) * sp;
+  },
+  // after the step (update's; from: [vx, vy, facing] before it): how it leans. Forward as it gathers speed, back as
+  // it brakes, into a turn by how fast it turns and runs; upright in the air, in an action, on a wall, afloat
+  _anPost(dt, from, map) {
+    const free = this.onGround && !this.action && !this.wall && !this.hanging && !this.swimming && !this.swinging && !this.onPole && !this.onRail && !this.heldBy && !(this.stun > 0) && !this.downed && !this.trick && !this.crawling;
+    let tl = 0, tb = 0;
+    if (free && dt > 0) {
+      const c = Math.cos(this.facing), s = Math.sin(this.facing), sp = Math.hypot(this.vx, this.vy);
+      if (!this._anSk && !this.skidding) tl = clamp(((this.vx - from[0]) * c + (this.vy - from[1]) * s) / dt / 1700, -.3, .24);
+      tb = this.lock ? clamp((this.vy * c - this.vx * s) / this.run * .16, -.16, .16) : clamp(angDiff(from[2], this.facing) / dt * sp / 2400, -.34, .34);   // (locked on: into its sidestep)
+    }
+    if (this.staminaMax > 0) {   // its breath: winded from the moment it runs out until most of it is back; the last third of it shows in a sprint
+      if (this.exhausted) this._anWn = true; else if (this.stamina >= this.staminaMax * .6) this._anWn = false;
+      const on = free && !this.crouch && !this.panting && !this.holding && !this.lock;
+      this._anWd = approach(this._anWd || 0, this._anWn && on && !this.sprinting ? 1 : 0, dt * 2.2);
+      this.tired = approach(this.tired, on ? Math.max(this._anWn && !this.sprinting ? 1 : 0, this.sprinting ? .6 * clamp(1 - this.stamina / (this.staminaMax * .33), 0, 1) : 0) : 0, dt * 2.6);
+    } else this.tired = this._anWd = 0;
+    if (this.wade) {   // on open floor of shallow water, on its feet: it stands in it
+      const tg = map && map.floorAt && this.onGround && !this.riding && !this.swimming && this.z < 1 ? map.floorAt(this.x, this.y) : null, on = tg != null && (this.wade === true ? tg === 'shallows' : [].concat(this.wade).includes(tg));
+      this.wading = approach(this.wading, on ? 1 : 0, dt * (on ? 9 : 6));
+    } else this.wading = 0;
+    if (!this.acrobatics) this.skidding = !!this._anSk;   // (with acrobatics its own rule says so: section 17e)
+    this.lean = lerp(this.lean, tl, Math.min(1, dt * 10)); this.bank = lerp(this.bank, tb, Math.min(1, dt * 10));
+  },
+  // the rig's state for the analog run (rigState's): the natural gait, its lean and bank, and the skid; and its head,
+  // turned into a turn ahead of its body, up as it rises in a jump and down to the ground as it falls (a game's own
+  // lookAt, given to rigState, goes over it)
+  _anRig() {
+    const st = { gait: true, lean: this.lean, bank: this.bank, sprint: this.sprintK > .5 };
+    if (HOOKS.head && !this.lock && !this.action && !this.wall && !this.hanging && !this.swimming && !this.trick && !this.crawling && !(this.stun > 0)) {
+      const yaw = this.onGround ? (this._anLk || 0) * .7 : 0, pitch = this.onGround ? 0 : clamp(this.vz / 420, -.4, .22);
+      if (Math.abs(yaw) > .06 || Math.abs(pitch) > .06) st.lookAt = { yaw, pitch };
+    }
+    if (this._anSk && this.onGround) st.skid = true;
+    if (this._anHalt && this.onGround && !this.crouch && !this.crawling && !this.lock && !this.action && !(this.stun > 0)) st.halt = true;   // (the stick let go: it brakes, and its rig times its last step to the stop)
+    if (this.tired > .02) st.tired = this.tired;
+    if (this.limp > .02 && !this.crouch && !this.lock) st.limp = this.limp;
+    if (this.lock && this.lockStance && this.onGround && !this.crouch) st.stance = this.lockStance;
+    return st;
   }
 });
 

@@ -6,7 +6,7 @@
 <title>Moves Playground · my-3D2dge</title>
 <!--
   Built with the my-3D2dge engine: https://github.com/michaelcrosato/my-3d2dge (standalone file: engine + game inlined)
-  A Temporary lab (src/labs.json): every move the heroes learned in v0.122.0 to v0.143.0, switched on and yours to play.
+  A Temporary lab (src/labs.json): every move the heroes learned in v0.122.0 to v0.143.0, and the yard's analog run and everyday moves of v0.169.0, switched on and yours to play.
 -->
 <style>
 html,body{margin:0;height:100%;background:#0b0a12;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -16,6 +16,10 @@ html,body{margin:0;height:100%;background:#0b0a12;overflow:hidden;touch-action:n
 <body>
 <canvas id="screen" role="img" aria-label="Moves playground: a side-view course and a top-down yard to try every move of the hero"></canvas>
 <!-- @inline engine/my-3d2dge.js -->
+<!-- the captured moves the yard plays (a jump down from high, a cheer, a lever, a bite): the readable format, the clip player, then the few clips cut for this page (tools/anim-set.mjs) -->
+<!-- @inline src/mocap/readable.js -->
+<!-- @inline src/mocap/mocap.js -->
+<!-- @inline src/moves.clips.js -->
 <!-- @inline src/moves.game.js -->
 </body>
 </html>

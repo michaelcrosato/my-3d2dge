@@ -80,6 +80,7 @@ const SUITES = [
   ['mover-knock', 'node tools/mover-knock-test.mjs', ['tools/mover-knock-test.mjs']],   // (no browser: the engine in Node)
   ['mover-swim', 'node tools/mover-swim-test.mjs', ['tools/mover-swim-test.mjs']],   // (no browser: the engine in Node)
   ['mover-ledge', 'node tools/mover-ledge-test.mjs', ['tools/mover-ledge-test.mjs']],   // (no browser: the engine in Node)
+  ['mover-analog', 'node tools/mover-analog-test.mjs', ['tools/mover-analog-test.mjs']],   // (no browser: the engine in Node)
   ['stomp', 'node tools/stomp-test.mjs', ['tools/stomp-test.mjs']],   // (no browser: the engine in Node)
   ['twirl', 'node tools/twirl-test.mjs', ['tools/twirl-test.mjs']],   // (no browser: the engine in Node)
   ['ride', 'node tools/ride-test.mjs', ['tools/ride-test.mjs']],   // (no browser: the engine in Node)
