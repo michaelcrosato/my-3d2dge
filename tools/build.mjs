@@ -141,14 +141,14 @@ const MODS = allModules();
 // THE PLAY FILE ON 52in1 (AI Hub Catalogue v1, https://52in1.com/lib/hub/catalogue.md; D250): the one game of this
 // repository on the wall, my-3d2dge, one of its Top 52: everything in one file, its home Emberdeep. So its head says what
 // Emberdeep's says, read from its template here (a Game, an RPG, its controls, its ways to play together, its rounds and
-// its moments: what the home plays is what the file plays, never written twice), but for the words that are the file's
-// own: its title (TITLE below), its description, its icon and its tags (own). In the catalogue's order, before any script
+// its moments, its tags: what the home plays is what the file plays, never written twice), but for the words that are the
+// file's own: its title (TITLE below), its description and its icon. In the catalogue's order, before any script
 // but 52in1's client: the description, theme-color (the template's), the icon and the hub:* tags, written at
 // <!-- @play-head description|tags --> in the play file only (the Labs page, the same template, has none)
 const hubTags = file => [...readFileSync(join(root, file), 'utf8').matchAll(/^<meta name="(hub:[\w-]+)" content="([^"]*)">$/gm)].map(m => [m[1], m[2].replace(/&quot;/g, '"').replace(/&amp;/g, '&')]);
 const PLAY_HUB = {
   description: 'The my-3D2dge engine in one file: its games (Emberdeep, an isometric action RPG, among them), labs, kits and tools, in 2D and 3D.',
-  icon: 'src/labs.icon.svg', home: 'src/emberdeep.template.html', own: { 'hub:tags': 'pixel art, procedural, action-rpg, gamepad, touch' }
+  icon: 'src/labs.icon.svg', home: 'src/emberdeep.template.html'
 };
 const builds = [
   // one arena page for every view: iso by default, arena.html#threequarter (or keys 1-4, V) for the others
@@ -371,12 +371,12 @@ const iconLink = file => {
 /** an attribute's value: its & and " written as entities */
 const attr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 /** the catalogue's tags for a page's head (o: PLAY_HUB), in two parts around the template's theme-color: 'description',
- *  then 'tags' (its icon, then each hub:* tag of its home's template in that order, its own words in place: one a line) */
+ *  then 'tags' (its icon, then each hub:* tag of its home's template in that order: one a line) */
 const hubHead = (o, part) => {
   if (part === 'description') return `<meta name="description" content="${attr(o.description)}">`;
-  const tags = hubTags(o.home), lacks = Object.keys(o.own).filter(k => !tags.some(([n]) => n === k));
-  if (!tags.some(([n, v]) => n === 'hub:catalogue' && v === '1') || lacks.length) throw new Error(`${o.home}: its head has no ${lacks.join(', ') || 'hub:catalogue 1'} for the play file's to stand in for`);
-  return [iconLink(o.icon), ...tags.map(([k, v]) => `<meta name="${k}" content="${attr(o.own[k] ?? v)}">`)].join('\n');
+  const tags = hubTags(o.home);
+  if (!tags.some(([n, v]) => n === 'hub:catalogue' && v === '1')) throw new Error(`${o.home}: its head has no hub:catalogue 1 for the play file's to take`);
+  return [iconLink(o.icon), ...tags.map(([k, v]) => `<meta name="${k}" content="${attr(v)}">`)].join('\n');
 };
 // THE PLAY FILE (index.html: tools/play.mjs; D124, D125, D139): its directives run last, after every other, so none of
 // those searches the pages it carries. A build that is not the play file's (the Labs page) removes each with its line, and

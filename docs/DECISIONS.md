@@ -5163,3 +5163,16 @@ still leave theirs out.
 - **Answered:** yes, the owner asked for it to be fixed; how is this log's
 - **Landed in:** v0.168.3
 
+## D258 · 2026-12-17 · Every tag that fits, and one list for both pages
+
+- **Principle:** the standard (AI Hub Catalogue v1, as 52in1 changed it on 2026-12-17 at the owner's word: "every tag from the lists that fits, at least
+  2", where it was two to five); docs/HANDOFF-52IN1.md (where a standard has changed since, follow it)
+- **Call:** Emberdeep's head names fifteen tags: what it looks like (`pixel art`, `2d`, `isometric`), what one does in it (`combat`, `boss fights`,
+  `action-rpg`, `dungeon crawler`, `loot`, `procedural`), where (`fantasy`), together (`co-op`, `versus`, `race`, its ghost race) and with what
+  (`touch`, `gamepad`). The play file takes them like the rest of Emberdeep's tags: its own five (D250) are gone, and with them the one
+  exception in `PLAY_HUB`. Left out because they would be a stretch: `2.5d`, `retro`, `physics`, `exploration`, `story`, `arcade`.
+- **Why:** 52in1's filters and the games a phone is dealt go by the tags, and five could not say that it plays co-op, versus and as a race. What would
+  change it: a tag the game stops doing.
+- **Answered:** without an answer, flagged in the pull request; reversible
+- **Landed in:** v0.168.4
+

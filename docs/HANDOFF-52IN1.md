@@ -79,6 +79,9 @@ is its `scripts/hub-check.mjs`.
 - Catalogue: a new optional tag, `hub:play-start`, with the signal `52in1:playing` (Emberdeep has it: D248), which the checker reads
   (`catalogue-check.mjs`, the one file that changed); `0.jpg` is the only screenshot a wall card shows; some filters have
   other names; anyone signed in may upload a game. Nothing of ours is asked to change by these.
+- Catalogue, again on 2026-12-17 (52in1 `f58066af`, the owner's word there): `hub:tags` is every tag of the list that fits, at least two, where it was
+  two to five, and phones are dealt only games tagged `touch`. Emberdeep's head names its fifteen and the play file takes them
+  (D258); the checker was re-pinned (v0.168.4).
 - Languages: a game brings its own translations; 52in1 makes none (D253).
 
 `mp-hub-v6`, word for word: "Support 52in1 sessions: follow https://52in1.com/lib/hub/README.md and pass the harness
@@ -189,7 +192,7 @@ Each is logged in `docs/DECISIONS.md` when its part lands (D145 was the next fre
   lang="en">`, `<meta charset="utf-8">`, the session client (from Part C), the viewport, `<title>Emberdeep —
   TAGLINE</title>`, `description` (one or two plain sentences, at most 200 characters), `theme-color`, `<link
   rel="icon">` (a square emblem drawn for it, as an SVG `data:` URI, at most 32 KB), `hub:catalogue` 1, `hub:type`
-  Game, `hub:genre` RPG, `hub:tags` (2 to 5 from the lists; `isometric`, `action-rpg`, `dungeon crawler`, `gamepad`,
+  Game, `hub:genre` RPG, `hub:tags` (2 to 5 from the lists, since 2026-12-17 every one that fits; `isometric`, `action-rpg`, `dungeon crawler`, `gamepad`,
   `touch` is a fair set: `gamepad` and `touch` only while it plays fully on each), `hub:controls` (keys first in the
   catalogue's keycap words, `Square`, `Cross`, `left stick`, at most 160 characters, from `INPUT` in 00-core.js),
   `hub:model`, `hub:effort` and `hub:harness` (the model and tool that build this part: `Claude Opus 5.5`, `Claude
