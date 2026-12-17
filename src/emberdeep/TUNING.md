@@ -1,5 +1,8 @@
 # Tuning Emberdeep: Settings' tuning pages
 
+**Balance is the players'** (D254): they set the game to themselves here, and nothing is tuned for fairness or difficulty from this repository unless the
+owner asks. What was measured below (Together, Versus, A shared world, Moments) is a record, not a goal to hold.
+
 Open **Settings** from the title or the pause menu (Esc). It is one window for everything the game can change, its pages listed down the side:
 
 - **Game**: Graphics (the view, the camera's zoom and turn, pixel size, frame rate, full screen, lighting, outlines, particles, screen shake, the automatic quality, the overlays), Sound, Interface (damage numbers, health bars, loot labels, the HUD, the tips), Controls.

@@ -46,11 +46,6 @@ export const LOCAL = ['same-screen', 'split-screen', 'hot-seat'];
 export const PLAYS = ['co-op', 'versus', 'other'];
 /** The most players: online, the four seats of a session; on one device, eight. */
 export const MOST = Object.freeze({ online: 4, local: 8 });
-/** AI Hub Languages v1, *Languages*: the three sets, in its order. */
-export const LANGUAGES = ['en', 'zh-Hans', 'hi', 'es-419', 'ar', 'fr', 'bn', 'pt-BR', 'ru', 'id', 'ja', 'de', 'ko', 'zh-Hant', 'ur', 'fa', 'ta', 'te', 'tr', 'uk', 'vi', 'th', 'fil', 'sw', 'ha', 'am', 'yo',
-  'mr', 'gu', 'kn', 'ml', 'or', 'pa', 'as', 'sd', 'ne', 'si', 'ms', 'my', 'km', 'lo', 'kk', 'uz', 'ky', 'tg', 'tk', 'ug', 'he', 'ku', 'ckb', 'az', 'ps',
-  'ig', 'om', 'so', 'zu', 'sn', 'ny', 'rw', 'rn', 'mg', 'ak', 'ff', 'ht', 'qu', 'gn', 'it', 'pl', 'ro', 'nl', 'el', 'cs', 'hu', 'sv', 'sr', 'bg', 'da', 'fi', 'nb', 'sk'];
-
 export const LIMITS = Object.freeze({
   name: 40, tagline: 60, description: 200, controls: 160, source: 60, series: 60, model: 40, harness: 40,
   sessionGoal: 60, sessionHowto: 80, icon: 32 * 1024, charset: 1024,
@@ -453,103 +448,6 @@ export function importMapProblems(json, where) {
     .map((url) => ({ level: 'error', text: `${where}: the import map loads ${url} from another site (${SHELF_NOTE})` }));
 }
 
-/* --- the line list (AI Hub Languages v1) ----------------------------------- */
-
-const LINE_ID = /^[a-z0-9_]+(\.[a-z0-9_]+)*$/;
-const PLURAL_FORMS = ['zero', 'one', 'two', 'few', 'many', 'other'];
-
-function blockOf(page, id) {
-  const found = page.scripts.filter((s) => s.attrs.id === id);
-  return found.length ? found : null;
-}
-
-/** Problems with a game-lines block's text. Returns { problems, block } with the parsed block when it parses. */
-export function linesProblems(raw, { lang } = {}) {
-  const problems = [];
-  const error = (text) => problems.push({ level: 'error', text: `game-lines: ${text}` });
-  if (raw.includes('<')) error('write every < as \\u003c, so no line can end the block early');
-  let block;
-  try {
-    block = JSON.parse(raw);
-  } catch (e) {
-    error(`not valid JSON (${e.message})`);
-    return { problems, block: null };
-  }
-  if (!block || typeof block !== 'object' || Array.isArray(block)) {
-    error('not a JSON object');
-    return { problems, block: null };
-  }
-  if (block.version !== 1) error('"version" is 1');
-  if (!LANGUAGES.includes(block.language)) error(`"language" is one of the codes: ${list(LANGUAGES)}`);
-  else if (lang && lang.toLowerCase() !== block.language.toLowerCase()) problems.push({ level: 'warning', text: `game-lines: "language" is ${block.language} and <html lang> is ${lang}` });
-  const lines = block.lines;
-  if (!lines || typeof lines !== 'object' || Array.isArray(lines) || !Object.keys(lines).length) {
-    error('"lines" holds the words players read, each under its id');
-    return { problems, block };
-  }
-  const bad = [];
-  for (const [id, line] of Object.entries(lines)) {
-    if (!LINE_ID.test(id)) bad.push(`${id}: not a valid id (lowercase words joined by dots)`);
-    const texts = typeof line === 'string' ? [line] : line && typeof line === 'object' && !Array.isArray(line) ? Object.values(line) : null;
-    if (!texts) {
-      bad.push(`${id}: a line is text, or plural forms of text`);
-      continue;
-    }
-    if (typeof line === 'string' && !line.trim()) bad.push(`${id}: empty`);
-    if (typeof line === 'object') {
-      const forms = Object.keys(line);
-      if (forms.some((f) => !PLURAL_FORMS.includes(f))) bad.push(`${id}: plural forms are ${list(PLURAL_FORMS)}`);
-      if (!line.other || (block.language === 'en' && !line.one)) bad.push(`${id}: plural forms need ${block.language === 'en' ? 'one and other' : 'other'}`);
-      if (texts.some((s) => typeof s !== 'string')) bad.push(`${id}: a plural form isn't text`);
-    }
-    for (const s of texts) {
-      if (typeof s !== 'string') continue;
-      if (s.split('{').length !== s.split('}').length) bad.push(`${id}: unbalanced { }`);
-      if (/<[a-z/!]/i.test(s)) bad.push(`${id}: a line is plain text, without HTML`);
-    }
-  }
-  for (const key of ['notes', 'max']) {
-    const value = block[key];
-    if (value === undefined) continue;
-    if (!value || typeof value !== 'object' || Array.isArray(value)) {
-      bad.push(`"${key}" is an object, by line id`);
-      continue;
-    }
-    for (const [id, v] of Object.entries(value)) {
-      if (!(id in lines)) bad.push(`${key}.${id}: no such line`);
-      if (key === 'max' && !(Number.isInteger(v) && v > 0)) bad.push(`max.${id}: a width in letters`);
-      if (key === 'notes' && typeof v !== 'string') bad.push(`notes.${id}: a note is text`);
-    }
-  }
-  for (const text of bad.slice(0, 8)) error(text);
-  if (bad.length > 8) error(`… and ${bad.length - 8} more like these`);
-  if (!Array.isArray(block.names) || block.names.some((n) => typeof n !== 'string')) error('"names" is the list of proper names, as written (an empty list when there are none)');
-  if (typeof block.brief !== 'string' || !block.brief.trim()) error('"brief" is the translator\'s brief');
-  if (block.wordPlay !== undefined && typeof block.wordPlay !== 'boolean') error('"wordPlay" is true or false');
-  return { problems, block };
-}
-
-function translationsProblems(raw, source) {
-  const problems = [];
-  const error = (text) => problems.push({ level: 'error', text: `game-translations: ${text}` });
-  if (raw.includes('<')) error('write every < as \\u003c');
-  let block;
-  try {
-    block = JSON.parse(raw);
-  } catch (e) {
-    error(`not valid JSON (${e.message})`);
-    return problems;
-  }
-  if (!block || typeof block !== 'object' || Array.isArray(block)) return (error('an object, one entry per language code'), problems);
-  for (const [code, entry] of Object.entries(block)) {
-    if (!LANGUAGES.includes(code)) error(`${code} is not one of the codes: ${list(LANGUAGES)}`);
-    else if (code === source?.language) error(`${code} is the game's own language`);
-    if (!entry || typeof entry !== 'object') error(`${code}: an entry has "by" and "lines"`);
-    else if (typeof entry.by !== 'string' || !entry.lines || typeof entry.lines !== 'object') error(`${code}: an entry has "by" and "lines"`);
-  }
-  return problems;
-}
-
 /* --- one page -------------------------------------------------------------- */
 
 /**
@@ -686,7 +584,7 @@ export function checkPage(html, { folder = null, parse = true, where = 'the page
 
   // Before anything else in the head: the scan reads the first 512 KB and takes the first of each tag.
   const client = sessionClient(page);
-  check(page.lang, () => error('<html> has no lang: give the game\'s own language code, as in its game-lines block'));
+  check(page.lang, () => error('<html> has no lang: give the game\'s own language code'));
   if (check(page.charset, () => error('no <meta charset="utf-8">'))) {
     check(page.charset.value === 'utf-8', () => error(`<meta charset> is ${page.charset.value}: use utf-8`));
     check(Buffer.byteLength(page.text.slice(0, page.charset.end)) <= LIMITS.charset, () => error('<meta charset> sits in the first 1,024 bytes of the page'));
@@ -916,25 +814,6 @@ export function checkPage(html, { folder = null, parse = true, where = 'the page
     if (client && session === '0') warning('the session client is only for hub:session 1');
   }
 
-  // Languages: the line list.
-  const linesBlocks = blockOf(page, 'game-lines');
-  let lines = null;
-  if (check(linesBlocks, () => error('no game-lines block: AI Hub Languages v1, *The line list*'))) {
-    check(linesBlocks.length === 1, () => error('game-lines is given twice'));
-    const block = linesBlocks[0];
-    check(block.start < page.headEnd, () => error('the game-lines block goes in <head>'));
-    check((block.attrs.type || '').toLowerCase() === 'application/json', () => error('the game-lines block is <script type="application/json" id="game-lines">'));
-    const result = linesProblems(block.body, { lang: page.lang });
-    problems.push(...result.problems);
-    lines = result.block;
-    checks++;
-  }
-  const translations = blockOf(page, 'game-translations');
-  if (translations) {
-    problems.push(...translationsProblems(translations[0].body, lines));
-    check(!linesBlocks || translations[0].start > linesBlocks[0].start, () => error('the game-translations block comes after game-lines'));
-  }
-
   // The page's code.
   const json = page.scripts.filter((s) => (s.attrs.type || '').toLowerCase() === 'application/json').map((s) => [s.bodyStart, s.bodyEnd]);
   const skip = [...json, ...(client ? [[client.bodyStart, client.bodyEnd]] : [])];
@@ -956,7 +835,7 @@ export function checkPage(html, { folder = null, parse = true, where = 'the page
 
   const fields = {
     name, tagline, description, themeColor: theme, type, genre, tags: tagList, controls, model, effort, harness, source, series,
-    players: playersText, multiplayer: multiplayerText, session, sessionMode: mode, sessionPlayers: one('hub:session-players'), lang: page.lang, client: client?.version ?? null, language: lines?.language ?? null,
+    players: playersText, multiplayer: multiplayerText, session, sessionMode: mode, sessionPlayers: one('hub:session-players'), lang: page.lang, client: client?.version ?? null,
   };
   return { fields, problems, checks };
 }

@@ -18,6 +18,7 @@ const opt = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 &
 const url = pathToFileURL(resolve(opt('page', 'examples/emberdeep.html'))).href, quick = process.argv.includes('--quick');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const VIEWS = ['iso', 'threequarter', 'topdown', 'brawler'];
+const WAIT = 60000;   // (how long a moment may take on a busy machine: the wait ends as it comes, and only what never comes waits it out)
 
 /** a page that records page errors, console errors and engine warnings (my-3D2dge: / EMBERDEEP:) */
 async function open(ctx, address) {
@@ -31,7 +32,7 @@ async function open(ctx, address) {
 const key = async (p, code, ms = 90) => { await p.keyboard.down(code); await p.waitForTimeout(ms); await p.keyboard.up(code); await p.waitForTimeout(90); };
 /** click (or tap) a canvas button by its label (the title menu, the pause menu) */
 async function button(p, label, touch = false) {
-  await p.waitForFunction(label => __ed.UI.hot.some(h => h.label === label), label, { timeout: 8000 });
+  await p.waitForFunction(label => __ed.UI.hot.some(h => h.label === label), label, { timeout: WAIT });
   const xy = await p.evaluate(label => {
     const { game, UI } = __ed, sc = game.screen, h = UI.hot.find(h => h.label === label), r = sc.canvas.getBoundingClientRect();
     return [r.left + ((h.x + h.w / 2) * sc.S + sc.OX - Math.round(sc.fx * sc.S)) / sc.dpr, r.top + ((h.y + h.h / 2) * sc.S + sc.OY - Math.round(sc.fy * sc.S)) / sc.dpr];
@@ -44,12 +45,12 @@ async function choose(p, C, touch = false) {
   await button(p, 'CHARACTER', touch);
   const pick = p.getByRole('button', { name: C.name, exact: true }), play = p.getByRole('button', { name: 'PLAY AS ' + C.name.toUpperCase(), exact: true });
   if (touch) { await pick.tap(); await play.tap(); } else { await pick.click(); await play.click(); }
-  await p.waitForFunction(() => __ed.ED.mode === 'town', null, { timeout: 8000 });
+  await p.waitForFunction(() => __ed.ED.mode === 'town', null, { timeout: WAIT });
   await settle(p, 1);
 }
 /** wait for s seconds of game time: a loaded machine draws fewer frames, each worth at most 50 ms of game, so a wait on
  *  the wall clock can end before the game has run (the hero still arriving in town, a tap not yet taken) */
-async function settle(p, s) { const t0 = await p.evaluate(() => __ed.game.time); await p.waitForFunction(([t0, s]) => __ed.game.time >= t0 + s, [t0, s], { timeout: 30000 }); }
+async function settle(p, s) { const t0 = await p.evaluate(() => __ed.game.time); await p.waitForFunction(([t0, s]) => __ed.game.time >= t0 + s, [t0, s], { timeout: WAIT }); }
 /** run the game by hand for s seconds (the update, and a drawn frame every few steps): fast and the same every time */
 const run = (p, s) => p.evaluate(s => { const g = __ed.game; for (let i = 0; i < Math.ceil(s * 60); i++) { g.hitstop = 0; g._step(1 / 60); if (i % 6 === 0) g._frame(); } }, s);
 const finiteRig = p => p.evaluate(() => { const J = __ed.ED.hero.rig.J; return Object.keys(J).filter(k => J[k] && !J[k].every(Number.isFinite)); });
@@ -190,10 +191,10 @@ for (const C of list) {
 
     await check('arrives in a depth, drinks, is knocked down, dies and is revived', async () => {
       await page.evaluate(() => __ed.descend(1));
-      await page.waitForFunction(() => __ed.ED.mode === 'level', null, { timeout: 10000 });
+      await page.waitForFunction(() => __ed.ED.mode === 'level', null, { timeout: WAIT });
       const a = await page.evaluate(() => ({ act: __ed.ED.hero.act && __ed.ED.hero.act.name, z: __ed.ED.hero.z }));
       must(a.act === 'dropin', 'it did not drop in (its action is ' + a.act + ')');
-      await page.waitForFunction(() => !__ed.ED.hero.act && __ed.ED.hero.z === 0, null, { timeout: 4000 }).catch(() => { throw new Error('it never landed from the drop-in'); });
+      await page.waitForFunction(() => !__ed.ED.hero.act && __ed.ED.hero.z === 0, null, { timeout: WAIT }).catch(() => { throw new Error('it never landed from the drop-in'); });
       await page.evaluate(() => { __ed.ED.foes.length = 0; const h = __ed.ED.hero; h.hp = h.maxHp * .4; h.potions = Math.max(1, h.potions); });
       const hp0 = await page.evaluate(() => __ed.ED.hero.hp);
       await key(page, 'KeyQ');
@@ -203,9 +204,9 @@ for (const C of list) {
       await page.evaluate(() => { const h = __ed.ED.hero; __ed.ED.foes.length = 0; h.inv = 0; __ed.dealDamage(h, { amount: 1, el: 'phys', var: 0, knockdown: true, src: { x: h.x + 10, y: h.y, team: 'foe' } }); });
       must(await page.evaluate(() => __ed.ED.hero.act && __ed.ED.hero.act.name === 'down'), 'a crushing blow did not knock it down');
       await page.screenshot({ path: out + '/knocked-down.png' });
-      await page.waitForFunction(() => !__ed.ED.hero.act, null, { timeout: 4000 }).catch(() => { throw new Error('it never got up after a knockdown'); });
+      await page.waitForFunction(() => !__ed.ED.hero.act, null, { timeout: WAIT }).catch(() => { throw new Error('it never got up after a knockdown'); });
       await page.evaluate(() => { const h = __ed.ED.hero; __ed.ED.foes.length = 0; h.inv = 0; __ed.dealDamage(h, { amount: 99999, el: 'void', var: 0 }); });
-      await page.waitForFunction(() => __ed.ED.hero.dead, null, { timeout: 4000 });
+      await page.waitForFunction(() => __ed.ED.hero.dead, null, { timeout: WAIT });
       // the fall, stepped by hand: the camera's push-in re-bakes the floor every frame, which crawls in a headless browser
       const fell = await page.evaluate(() => { const g = __ed.game; for (let i = 0; i < 12 * 60; i++) { if (__ed.UI.top() && __ed.UI.top().id === 'death') return true; g._step(1 / 60); } return false; });
       must(fell, 'the death panel never opened (12 s after the killing blow)');
@@ -213,14 +214,14 @@ for (const C of list) {
       await page.screenshot({ path: out + '/death.png' });
       must(!(await finiteRig(page)).length, 'its joints are not numbers in death');
       await key(page, 'Enter');
-      await page.waitForFunction(() => __ed.ED.mode === 'town' && __ed.ED.hero.alive, null, { timeout: 10000 }).catch(() => { throw new Error('it was not revived in town'); });
+      await page.waitForFunction(() => __ed.ED.mode === 'town' && __ed.ED.hero.alive, null, { timeout: WAIT }).catch(() => { throw new Error('it was not revived in town'); });
     });
 
     // the hero's moves (src/emberdeep/24-moves.js; G-2, G-3): MOV.stage at depth 1, then the swim at depth 14, its body
     // finite all through, no error
     await check('takes the moves: knocked off its feet, a keg lifted, carried and thrown, a canal swum', async () => {
       await page.evaluate(() => __ed.descend(1));
-      await page.waitForFunction(() => __ed.ED.mode === 'level' && __ed.ED.hero && !__ed.ED.hero.act && __ed.ED.hero.z === 0, null, { timeout: 10000 });
+      await page.waitForFunction(() => __ed.ED.mode === 'level' && __ed.ED.hero && !__ed.ED.hero.act && __ed.ED.hero.z === 0, null, { timeout: WAIT });
       const r = await page.evaluate(() => {
         const X = __ed, h = X.ED.hero, g = X.game, out = {}, bad = () => Object.keys(h.rig.J).filter(k => h.rig.J[k] && !h.rig.J[k].every(Number.isFinite));
         const run = (s, each) => { for (let i = 0; i < Math.ceil(s * 60); i++) { g.hitstop = 0; g._step(1 / 60); if (i % 6 === 0) g._frame(); if (each) each(); } };
@@ -238,7 +239,7 @@ for (const C of list) {
       must(!r.bad.length, 'its joints are not numbers in the moves: ' + r.bad.join(', '));
       must(!r.errors.length, 'the game threw: ' + r.errors.join('; '));
       await page.evaluate(() => __ed.descend(14));
-      await page.waitForFunction(() => __ed.ED.mode === 'level' && __ed.ED.depth === 14 && __ed.ED.hero && !__ed.ED.hero.act && __ed.ED.hero.z === 0, null, { timeout: 10000 });
+      await page.waitForFunction(() => __ed.ED.mode === 'level' && __ed.ED.depth === 14 && __ed.ED.hero && !__ed.ED.hero.act && __ed.ED.hero.z === 0, null, { timeout: WAIT });
       const w = await page.evaluate(() => {
         const X = __ed, h = X.ED.hero, g = X.game, out = {}, bad = new Set(), hips = () => h.rig.worldOffset(h.rig.J.hipC)[2];
         const run = (s, each) => { for (let i = 0; i < Math.ceil(s * 60); i++) { g.hitstop = 0; g._step(1 / 60); if (i % 6 === 0) g._frame(); for (const k in h.rig.J) if (h.rig.J[k] && !h.rig.J[k].every(Number.isFinite)) bad.add(k); if (each && each()) return; } };
@@ -258,7 +259,7 @@ for (const C of list) {
     await check('takes the void: a lip caught and climbed, one let go of, a rope swung, a zip line ridden, a landing rolled', async () => {
       for (const [d, moves] of [[3, ['teeter', 'ledge', 'letgo', 'rope']], [13, ['cable', 'roll']]]) {
         await page.evaluate(d => __ed.descend(d), d);
-        await page.waitForFunction(d => __ed.ED.mode === 'level' && __ed.ED.depth === d && __ed.ED.hero && !__ed.ED.hero.act && __ed.ED.hero.z === 0, d, { timeout: 10000 });
+        await page.waitForFunction(d => __ed.ED.mode === 'level' && __ed.ED.depth === d && __ed.ED.hero && !__ed.ED.hero.act && __ed.ED.hero.z === 0, d, { timeout: WAIT });
         const v = await page.evaluate(moves => {
           const X = __ed, h = X.ED.hero, g = X.game, bad = new Set(), out = {}, act = { ledge: 'MOV_hang', letgo: 'MOV_hang', rope: 'MOV_rope', cable: 'MOV_cable', roll: 'MOV_roll' };
           const run = (s, each) => { for (let i = 0; i < Math.ceil(s * 60); i++) { g.hitstop = 0; g._step(1 / 60); if (i % 6 === 0) g._frame(); for (const k in h.rig.J) if (h.rig.J[k] && !h.rig.J[k].every(Number.isFinite)) bad.add(k); if (each) each(i); } };
@@ -276,7 +277,7 @@ for (const C of list) {
         must(!v.bad.length && !v.errors.length, 'over the void, its joints or the game: ' + JSON.stringify([v.bad, v.errors]));
       }
       await page.evaluate(() => __ed.goTown());
-      await page.waitForFunction(() => __ed.ED.mode === 'town', null, { timeout: 10000 });
+      await page.waitForFunction(() => __ed.ED.mode === 'town', null, { timeout: WAIT });
     });
 
     await check('plays in every view', async () => {
@@ -298,7 +299,7 @@ for (const C of list) {
       await page.screenshot({ path: out + '/title.png' });
       must(!(await finiteRig(page)).length, 'its joints are not numbers in its title loop');
       await page.evaluate(() => __ed.game.go('gallery', { reel: 'skills' }));
-      await page.waitForFunction(() => __ed.ED.mode === 'gallery', null, { timeout: 8000 });
+      await page.waitForFunction(() => __ed.ED.mode === 'gallery', null, { timeout: WAIT });
       await page.waitForTimeout(400);
       const items = await page.evaluate(() => __ed.galItems());
       const missing = C.skills.filter(id => !items.includes(id)); must(!missing.length, 'the gallery\'s skills reel lacks ' + missing.join(', '));
@@ -314,7 +315,7 @@ for (const C of list) {
       await choose(p, C, true);
       must(await p.locator('[data-act="s0"]').count() > 0, 'no touch buttons');
       await p.locator('[data-act="s0"]').tap();   // (waits for the game to take the tap: a loaded machine runs its steps late)
-      const used = await p.waitForFunction(id => { const h = __ed.ED.hero; return !!(h.act && h.act.skill === id) || id in h.cds || __ed.ED.fx.some(f => f.hit && f.hit.skill === id); }, C.skills[0], { timeout: 5000 }).then(() => true, () => false);
+      const used = await p.waitForFunction(id => { const h = __ed.ED.hero; return !!(h.act && h.act.skill === id) || id in h.cds || __ed.ED.fx.some(f => f.hit && f.hit.skill === id); }, C.skills[0], { timeout: WAIT }).then(() => true, () => false);
       await p.screenshot({ path: out + '/phone.png' });
       const errs = mlog.errors.concat(await p.evaluate(() => __ed.game.errors));
       await mob.close();
