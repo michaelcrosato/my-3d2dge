@@ -1,6 +1,6 @@
 # Handoff: Emberdeep on 52in1
 
-> **Status (2026-12-16, at v0.167.2): Parts A to L are done; what is left is Part M, the hand-in, the owner's.** Each part's version and
+> **Status (2026-12-16, at v0.167.3): Parts A to L are done; what is left is Part M, the hand-in, the owner's.** Each part's version and
 > commit are in [Progress](#progress); the package of this version waits in `examples/PACKAGE` with every check passed (Part L). [Where it
 > stands](#where-it-stands-2026-12-16) says what a person should still play, and the owner's open calls. The designs the parts were built from
 > are folded away, their text in the commit of v0.166.0: `git show 744d00c1:docs/HANDOFF-52IN1-G.md`, and the same for `-HI`, `-J` and `-KL`. Written at
@@ -29,8 +29,10 @@ and the shared world, which both stand on it.
 **Done:** Parts A to L, and the fixes found along the way, each a version of its own: a signed number right to left (v0.148.1), the bag's
 powers list (v0.148.2), the suites' wall-clock checks (v0.151.1), a failed boot's message, an execution's sound, loot names under
 a depth's card, a ghost's name and the autopilot on an icy waystone (v0.153.1 to v0.153.5), the play file's size (v0.156.1) and the
-page's (v0.162.1), a joined player's rumble and keys (v0.158.1), the camera through a round's 3-2-1 (v0.159.1), and the layouts in the
-three test languages (v0.166.1 to v0.166.3).
+page's (v0.162.1), a joined player's rumble and keys (v0.158.1), the camera through a round's 3-2-1 (v0.159.1), the layouts in the
+three test languages (v0.166.1 to v0.166.3), and the suites' browser, which a controller in use on the machine could steer (v0.167.3). Every
+version from v0.153.0 on has had the whole `npm test` at its own commit (2026-12-16 and 17); what failed there passed when run alone, or was the
+suites' own fault, mended in v0.167.3.
 
 **Left:** Part M, the owner's. A package is written anew after any change to the games: `node tools/package.mjs --check` on a clean main.
 

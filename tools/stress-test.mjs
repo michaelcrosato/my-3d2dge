@@ -8,7 +8,7 @@
 //   5. the Shapes slider draws the engine's core shapes through the hall (more draw items, no error)
 // Pictures in check-output/stress/. Usage: node tools/stress-test.mjs   (run node tools/build.mjs first; CHROMIUM_PATH
 // picks a browser). Exit code 1 on failure.
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { resolve, join, extname } from 'node:path';

@@ -4,7 +4,7 @@
 // plays after. my-game-audio is not part of this repository: give its file with MGA_DIST (default: a my-game-audio
 // checkout beside this one); without it the test says so and passes.
 // Usage: MGA_DIST=../my-game-audio/dist/my-game-audio.js node tools/mga-test.mjs
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, join, resolve } from 'node:path';

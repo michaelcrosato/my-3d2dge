@@ -68,7 +68,7 @@
 //          [--depths 1-15] [--heroes wanderer,codex,dan] [-v]   (run node tools/build.mjs first)
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : d; };
 const url = pathToFileURL(resolve(opt('page', 'examples/emberdeep.html'))).href, only = opt('only', null), VERBOSE = args.includes('-v');

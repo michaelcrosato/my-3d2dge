@@ -47,7 +47,7 @@
 //      prompt, no card, six lines, upright 320 wide and on its side 568 and 640 wide: the toast on the screen and off every
 //      button, the prompt on the screen or under the toast (D121)
 // Usage: node tools/kit3d-test.mjs   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on failure.
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';

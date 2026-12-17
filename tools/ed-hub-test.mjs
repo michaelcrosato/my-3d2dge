@@ -74,7 +74,7 @@
 //      --rush: an autopilot that takes each waystone as soon as it is open (the race's other way: farm, or rush)
 //   node tools/ed-hub-test.mjs [--ghost | --moments | --card | --card-shots [--only <pattern>]] [--measure [--seeds 1,2,3,4,5] [--cap 1500] [--rush]] [-v]
 //   (run node tools/build.mjs first)
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { join, extname } from 'node:path';

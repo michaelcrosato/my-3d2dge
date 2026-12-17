@@ -28,7 +28,7 @@
 //      USE, its focus moved, closed by Escape, a walk past the other exhibits while Wren tours and the dioramas run
 // Usage: node tools/replay-test.mjs   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on failure.
 // Sessions and pictures in check-output/replay-test/.
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';

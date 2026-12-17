@@ -35,7 +35,7 @@
 // (alone): the whole Descent at 1 player (&play=1300000&limit=900), its time printed beside hub:session-minutes. Both
 // play the Emberdeep named (examples/emberdeep.html, or a package's games/emberdeep-vX.Y.Z.html: tools/package.mjs
 // --check), else examples/emberdeep.html.
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, statSync } from 'node:fs';
@@ -171,7 +171,7 @@ async function harness(page, { mode, n, scenario, moment }, o = {}) {
   if (carded.length && mode.where !== 'moments') extra.push({ name: 'every player\'s copy drew its own card once its first card event came, a server\'s none', pass: carded.length === seen.length && carded.every(s => s.card.server ? s.card.shown.frames === 0 : s.card.shown.cards > 0 && s.card.shown.frames > 0 && !s.card.faults),
     detail: carded.map(s => `p${s.me}${s.card.server ? ' (server)' : ''}: ${s.card.shown.cards} card events, ${s.card.shown.frames} frames drawn${s.card.faults ? ', ' + s.card.faults + ' faults' : ''}`).join('; ') });
   const worlds = seen.filter(s => s.world);
-  if (worlds.length) extra.push({ name: 'every copy is in the host\'s world: each client took its records and births, no fault, nothing malformed', pass: worlds.length === seen.length && worlds.every(({ world: w }) => !w.faults && !w.bad && (w.host || (w.frames > 60 && w.records > 100 && (w.births > 0 || !worlds.some(({ world: q }) => q.host && q.births > 0))))),   // (what no copy made, none can have taken: Emberdeep's heroes' own skills are each copy's to make)
+  if (worlds.length) extra.push({ name: 'every copy is in the host\'s world: each client took its records and births, no fault, nothing malformed', pass: worlds.length === seen.length && worlds.every(({ world: w }) => !w.faults && !w.bad && (w.host || (w.frames > 60 && w.records > 100 && (w.births > 0 || !worlds.some(({ world: q }) => q.host && q.births > 3))))),   // (a client draws .3 s behind, so one or two made as the round ends are still on their way; and what no copy made, none can have taken: Emberdeep's heroes' own skills are each copy's to make)
     detail: worlds.map(({ me, world: w }) => `p${me}${w.host ? ' (host)' : ''}: place ${w.epoch}, ${w.frames} frames, ${w.records} records, ${w.births} births, ${w.deaths} deaths${w.host ? '' : `, ${w.corrections} corrections, ${w.snaps} snaps`}, ${w.faults} faults, ${w.bad} bad`).join('; ') });
   if (n === 4) {   // ready within 12 s of the round at 4 players, from the harness's log; in a round of moments, of each moment's start (the page loads afresh for each: the harness logs "moment 2 of 3" as the next begins)
     const at = l => Number((/^\s*([\d.]+)\s/.exec(l) || [])[1]), log = report.log || [], round = log.find(l => / round \d+: /.test(l)), ready = log.filter(l => /→ hub: ready$/.test(l));

@@ -22,7 +22,7 @@
 //   9. the games' cut sets (emberdeep and every kit's): every entry the code names is in the set its
 //      page loads, and every entry of the set is named
 // Usage: node tools/assets-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

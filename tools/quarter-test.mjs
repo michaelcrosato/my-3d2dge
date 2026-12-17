@@ -44,7 +44,7 @@
 //      the inbox, Copy a note's box), the signs and plates, the uses' prompts and Wren's is a line
 // Usage: node tools/quarter-test.mjs [page.html]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser).
 // Exit code 1 on a failure.
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { resolve, join } from 'node:path';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';

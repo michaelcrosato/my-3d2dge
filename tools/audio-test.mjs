@@ -18,7 +18,7 @@
 //      the voice) its Sound effects volume, on top of the game's own, again when its change event says they moved
 // Usage: node tools/audio-test.mjs [--seconds 180]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser).
 // Exit code 1 on failure.
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 

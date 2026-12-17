@@ -5,7 +5,7 @@
 // water, ...). The contract tests (tools/contract-test.mjs) hold what each move does in numbers.
 // Usage: node tools/traversal-test.mjs [move ...]   (run node tools/build.mjs first; exit code 1 on a failure;
 // CHROMIUM_PATH picks a browser)
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';

@@ -12,7 +12,7 @@
 // chunked and whole, the same pixels from every camera tried.
 // Usage: node tools/views-test.mjs [view ...]   (run node tools/build.mjs first; exit code 1 on a failure; CHROMIUM_PATH
 // picks a browser)
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';

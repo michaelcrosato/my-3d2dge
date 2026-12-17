@@ -24,7 +24,7 @@
 // Run after node tools/build.mjs. node tools/ed-attract-test.mjs [--page <emberdeep.html>] [--only <clip>] [--shots <dir>]
 // [--skip 2,6]. --page plays another copy of the page (the package's, tools/package.mjs --check); examples/emberdeep.html
 // when none is named.
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';

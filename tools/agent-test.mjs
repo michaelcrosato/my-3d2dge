@@ -10,7 +10,7 @@
 //   6. its size, in bytes and tokens (cl100k when the optional gpt-tokenizer package is installed, otherwise an estimate)
 // Usage: node tools/agent-test.mjs [--out check-output/agent] [--only quickstart | --only modules]    (exit code 1 on any failure)
 // Setup: npm install (Playwright). Set CHROMIUM_PATH to use an already installed Chromium.
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
