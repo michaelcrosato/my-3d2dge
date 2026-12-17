@@ -34,8 +34,8 @@
 //   6. the play file's home (M4, D139): the root boots Emberdeep, its title the first paint (from the file and served),
 //      its EVERY PAGE the list and TO CHECK the Notice Board's inbox, neither in Emberdeep's own page; the list at ?list,
 //      #list and a section's #id (no engine); a broken boot (Emberdeep throwing, or never stepping once its boot ends:
-//      the boot's own steps take as long as they take) back to the list, at the section its address named; the budgets
-//      (the head, where 52in1 reads the lines, and the file); the head's lines (every word of the list's prose a labs.*
+//      the boot's own steps take as long as they take) back to the list, at the section its address named; the home
+//      opened before the rest of the file has come (D251); the head's lines (every word of the list's prose a labs.*
 //      line); every carried page's way home ?#<id> at its place, nothing open; PLAY's #at/<key> (the browser's Back to
 //      the panel) and its ?lang= there and back, and EVERY PAGE's and the list's links' ?lang=; the hall's old addresses
 //      (#hall, #gate, #board, #board/<slug>, #wing/road, #wing/forge)
@@ -578,7 +578,7 @@ for (const [name, vp, ctx] of [['390x844 with touch', { width: 390, height: 844 
 
 /* ---------- 6. the play file's home (M4) ---------- */
 console.log('6. the play file\'s home');
-const ROOT = pathToFileURL(resolve('index.html')).href, { pages: playPages, LIMITS, headBytes } = await import('./play.mjs');
+const ROOT = pathToFileURL(resolve('index.html')).href, { pages: playPages } = await import('./play.mjs');
 /** a fresh page at an address of the play file (from the file), its errors collected; o.init: a script before it loads */
 async function rootPage(address, o = {}) {
   const ctx = await browser.newContext({ viewport: o.viewport || { width: 1280, height: 720 } }), page = await ctx.newPage(), errors = [];
@@ -661,10 +661,9 @@ for (const [what, init, address, sec] of [['Emberdeep throwing as it starts', `O
   check(L.h1 === 'my-3D2dge' && L.search === '?list' && L.hash === (sec ? '#' + sec : ''), `a broken boot (${what}): back to the list${sec ? ', at #' + sec : ''}`, `a broken boot (${what}): ` + JSON.stringify(L));
   await ctx.close();
 }
-// the budgets, and the head's lines (every word of the list's prose a labs.* line, where 52in1 reads it)
+// the head's lines (every word of the list's prose a labs.* line)
 {
-  const html = readFileSync('index.html', 'utf8'), head = headBytes(html), size = Buffer.byteLength(html);
-  check(head <= LIMITS.head && size <= LIMITS.file, `the budgets: the head ${head.toLocaleString('en-US')} B of ${LIMITS.head.toLocaleString('en-US')}, the file ${size.toLocaleString('en-US')} B of ${LIMITS.file.toLocaleString('en-US')}`, `the budgets: head ${head}, file ${size}`);
+  const html = readFileSync('index.html', 'utf8');
   const m = /<script type="application\/json" id="game-lines">\n([\s\S]*?)\n<\/script>/.exec(html.slice(0, html.indexOf('</head>'))), block = m && JSON.parse(m[1]);
   const prose = LABS.sections.flatMap(S => [S.title, S.about].concat(S.entries.flatMap(L => [L.title, L.what, L.look, L.made].filter(Boolean))));
   const vals = new Set(block ? Object.values(block.lines) : []), missing = prose.filter(t => !vals.has(t));

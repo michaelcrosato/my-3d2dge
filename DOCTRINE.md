@@ -40,8 +40,8 @@ rewrite to add later.
 
 ## Principles
 
-1. **Agent-readable.** An agent builds a game from the manual alone, without reading the engine's source. The manual has
-   a measured token budget. The engine's own code is written for the agents who build it: small files, each with a
+1. **Agent-readable.** An agent builds a game from the manual alone, without reading the engine's source. The manual's
+   size is measured and said, never capped (D252). The engine's own code is written for the agents who build it: small files, each with a
    header saying what it holds, and names that are easy to grep.
 
 2. **Agent-operable.** Every capability has a machine interface: a console handle, URL parameters, scripted input. A GUI
@@ -119,7 +119,7 @@ rewrite to add later.
 ## Checks
 
 Each thing the engine promises has a check. The checks run on every engine change, chosen by what changed:
-- the manual's examples run, and its size is measured against its budget (a soft one since D98: past it, trimmed later);
+- the manual's examples run, and its size is measured and said (never a limit: D252);
 - the API boundary holds;
 - no banned APIs are used;
 - vendored versions and checksums match;
@@ -183,7 +183,7 @@ D16). `doctrine-check` holds the manuals to it.
 
 | Principle | Here | Grandfathered or open | Checked by |
 |---|---|---|---|
-| 1 Agent-readable | The agent edition's header is the whole manual for coding agents: a complete game and the API, with a budget of 10,600 tokens (8,952 at adoption; D83). The API card, embedded in every single-file edition, has a budget of 22,000 (12,217 at adoption; D20, D50, D83). The API index (`API-INDEX.md`, written from the engine by `tools/api-index.mjs`) lists every public name with its signature and description, with a budget of 64,000 (27,270 when it began; D17, D18, D22, D28, D50, D82; counted exactly), answering the lookups agents went to the source for (D38 to D42). The agent edition's sections start with greppable `// ---- N. NAME` banners, the full engine's with `/* ====` headers. A module (`engine/modules/`) is a small file of its own whose header is its manual, with a budget of 1,500 (D50). The budgets are soft (D98): `doctrine-check` holds the numbers and says which manual is past its own. The agents who change the repository have a map, `AGENTS.md`: what is where, what the shorthand means, and searches and diffs that leave out what the build writes (`.ignore`, `.gitattributes`). | | `doctrine-check` (budgets; every public name described in the index, and its lookups answered), `agent-test` (the header's games run on both engines), `contract-test` (the cards' and the index's examples run), `map-check` (the map, the rules and the README name only what exists; every doc is on the map) |
+| 1 Agent-readable | The agent edition's header is the whole manual for coding agents: a complete game and the API (10,298 tokens; 8,952 at adoption). The API card is embedded in every single-file edition (27,620; 12,217 at adoption). The API index (`API-INDEX.md`, written from the engine by `tools/api-index.mjs`) lists every public name with its signature and description (72,563; 27,270 when it began, D17), answering the lookups agents went to the source for (D38 to D42). The agent edition's sections start with greppable `// ---- N. NAME` banners, the full engine's with `/* ====` headers. A module (`engine/modules/`) is a small file of its own whose header is its manual, about 1,500 (D50). These sizes are known, not limits (D252): `doctrine-check` counts them each time. The agents who change the repository have a map, `AGENTS.md`: what is where, what the shorthand means, and searches and diffs that leave out what the build writes (`.ignore`, `.gitattributes`). | | `doctrine-check` (the sizes; every public name described in the index, and its lookups answered), `agent-test` (the header's games run on both engines), `contract-test` (the cards' and the index's examples run), `map-check` (the map, the rules and the README name only what exists; every doc is on the map) |
 | 2 Agent-operable | Emberdeep: `window.__ed`, deep links (`#depth-7`, `#gallery/...`), Settings' tuning pages over the `TUNE` knobs. The stress test: `window.__game`, `?cam=` links. `tools/ed-play.mjs` scripts input. | Any moment of a recorded session is reachable: `tools/replay.mjs --to <frame>` (v0.17.0). **Open:** live tuning of a game's numbers is Emberdeep's own (its `TUNE` knobs); move it into the engine when a second game needs it. | the suites drive every page through these handles |
 | 3 Headless | Every suite runs in headless Chromium, and a game runs in Node with no screen at all (`new E.Game({ headless: true })`, `game.advance`, `input.tap`; v0.19.0). `tools/check.mjs` plays a page and notes cheap-looking frames; `tools/filmstrip.mjs` records frame strips and `--compare` marks every pixel a change touched. Humans judge from the built pages: every one two taps from the first paint of the home (`index.html`, Emberdeep's title since v0.121.0, D139: its **EVERY PAGE**, then the page), the notes to check (**TO CHECK**) and the list one tap, and `?list` the plain list with no engine (D132). | | `npm test` |
 | 4 Assets | Stricter than the doctrine: no image, sound or font files; fonts are drawn by code. Motion capture is stored as readable key poses with its provenance. | Approved (D7): the pictures our tools draw for the docs (`docs/assets/`). | `doctrine-check` (assets) |
@@ -250,7 +250,7 @@ to copy for each genre, and the 3D engine for survival horror, and the package c
 
 ### The checks here
 
-- `node tools/doctrine-check.mjs`: assets, the manuals' and the kits' budgets, soft since D98 (counted and reported, never a failure; the index's too), the API boundary, the logs that are never cleaned up (decisions and feedback), and the API index (current, every public name described, its lookups answered), and a builder's copy (the manuals a builder reads say the engine is theirs to change, D76). Quick, no
+- `node tools/doctrine-check.mjs`: assets, the manuals' and the kits' sizes (counted and said, never a limit: D252), the API boundary, the logs that are never cleaned up (decisions and feedback), and the API index (current, every public name described, its lookups answered), and a builder's copy (the manuals a builder reads say the engine is theirs to change, D76). Quick, no
   browser; `npm run test:changed` and `npm test` always run it, beside the version and syntax checks.
 - `node tools/map-check.mjs`: the files an agent opens first (`AGENTS.md`, the map; `CLAUDE.md`, the rules; `README.md`, the
   tour) name only paths and npm scripts that exist, and every doc in `docs/` is on the map. Quick, no browser, no

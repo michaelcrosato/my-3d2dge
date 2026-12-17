@@ -16,7 +16,7 @@
 const INSIDE = TOWN.inside = {};
 /* the quarter's words (D140): its own are lines (57-quarter.lines.json: quarter.*), the list's prose the list's lines
  * (labs.*: tools/lines.mjs labsLines), each read with its English as the fallback, so no id ever shows; the play file
- * carries them in its head's block, where 52in1 translates them (tools/play.mjs puts that block in Emberdeep's page) */
+ * carries them in its head's block, which tools/play.mjs puts in Emberdeep's page */
 const QW = (id, v, en) => E.t('quarter.' + id, v, en);
 /** an entry's words in the player's language: its field (title, what, look, question, made) as the list's line says it
  *  (the Waystone Hall's exhibit, which the list doesn't name, its quarter.hall.* lines); the entry itself stays English

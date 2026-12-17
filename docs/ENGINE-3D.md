@@ -9,7 +9,7 @@ the code below them.
 | What | Where |
 | --- | --- |
 | The 3D engine (an ES module) | `engine/my-3d2dge-3d.js`; built copy `dist/my-3d2dge-3d.js` |
-| Its manual | its header (the `/*! ... */` comment), with a complete quick-start game; a budget of 8,000 tokens (D27, D60) |
+| Its manual | its header (the `/*! ... */` comment), with a complete quick-start game; about 7,200 tokens |
 | The 3D starter: a title stage and every 3D slice | `src/starter3d/` and `src/starter3d.template.html`, built into `dist/my-3d2dge-3d.html` |
 | The 3D kits, one slice each | `dist/kits/my-3d2dge-3d-action.html`, `dist/kits/my-3d2dge-3d-platformer.html`, `dist/kits/my-3d2dge-3d-shooter.html`, `dist/kits/my-3d2dge-3d-horror.html`, `dist/kits/my-3d2dge-3d-racing.html`, `dist/kits/my-3d2dge-3d-flight.html`, `dist/kits/my-3d2dge-3d-crawler.html` |
 | For an agent, in the handoff package | `my-3d2dge-3d.js`, `vendor/`, each 3D kit's game readable (`kits/3d-<id>.js`, with the page that plays it, `kits/3d-<id>.html`) and a 3D template game (`game3d/`, the quick start), with `tools/check.mjs` to serve and play them (D85) |
@@ -179,8 +179,8 @@ flight and split screen on both backends (top speed, a boost pad, a wall, the gr
 cushion, a banked bend, E.Race racing two AI vehicles a lap, rails, a barrel roll, bounds, `seek`; twice the same and
 the same on each; two viewports drawn); every core shape built and drawn on both backends,
 solid where it stands (a hero stops at a crate, lands on a table), and a sheet of each beside its 2D picture; every kit on an upright phone (the 3D picture lies exactly under
-the game's, the touch buttons are there). `tools/kits-test.mjs` plays each 3D slice's bot (the horror wing to its end, a race of six karts and a split race, the flight to the flagship's end, the vaults to the Warden and out). Pictures in `check-output/kit3d/`. `tools/doctrine-check.mjs` holds the manual
-to its budget; `tools/version.mjs` keeps its version line with the rest.
+the game's, the touch buttons are there). `tools/kits-test.mjs` plays each 3D slice's bot (the horror wing to its end, a race of six karts and a split race, the flight to the flagship's end, the vaults to the Warden and out). Pictures in `check-output/kit3d/`. `tools/doctrine-check.mjs` counts the manual;
+`tools/version.mjs` keeps its version line with the rest.
 
 ## Things to know
 

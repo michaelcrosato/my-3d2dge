@@ -5,7 +5,7 @@
 // (the shell's SLICES, tools/build.mjs). Then the repository's own tools run there, and:
 //   build     the fixture's kit carries the module (minified, its manual kept) and no other kit does; dist/my-3d2dge.js,
 //             the reference editions and dist/handoff/ (my-3d2dge.js, modules/fixture.js) carry it
-//   doctrine  doctrine-check passes, counting the fixture's manual against its budget
+//   doctrine  doctrine-check passes, counting the fixture's manual among the sizes it prints
 //   index     API-INDEX.md has the module's section with its names
 //   contract  contract-test (Node) runs the manual's example on both editions
 //   agent     agent-test runs the example in a page, after the agent edition
@@ -61,8 +61,8 @@ check('the reference editions carry it', ['dist/my-3d2dge.html', 'dist/my-3d2dge
 check('the handoff package carries it: in my-3d2dge.js and as modules/fixture.js, listed', read('dist/handoff/my-3d2dge.js').includes('my-3D2dge module FIXTURE') && read('dist/handoff/modules/fixture.js') === read('engine/modules/fixture.js') && read('dist/handoff/index.html').includes('modules/fixture.js'));
 
 console.log('doctrine and the index');
-const d = node(['tools/doctrine-check.mjs']), counted = /module fixture's manual (\d+) of 1500/.exec(d.out);
-check('doctrine-check passes, counting the manual against its budget' + (counted ? ' (' + counted[1] + ' of 1500)' : ''), d.ok && !!counted, tail(d.out));
+const d = node(['tools/doctrine-check.mjs']), counted = /module fixture's manual (\d+)\b/.exec(d.out);
+check('doctrine-check passes, counting the manual' + (counted ? ' (' + counted[1] + ' tokens)' : ''), d.ok && !!counted, tail(d.out));
 const idx = read('API-INDEX.md');
 check('API-INDEX.md has the module\'s section and names', /^## Module fixture: proves the path every module takes/m.test(idx) && /`new E\.Tally\(o = \{\}\) → tally`: a counter/.test(idx) && /`tally\.add\(n = 1\)`/.test(idx) && /`E\.echo\(x\)`/.test(idx));
 check('the index marks them as the agent edition\'s too (the module loads after it)', !/`new E\.Tally[^\n]*†/.test(idx) && !/`E\.echo\(x\)` †/.test(idx));

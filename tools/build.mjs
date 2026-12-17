@@ -43,7 +43,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { modules as allModules, resolve as resolveModules, sliceModules } from './engine-lib.mjs';
 import { gameLines, partLines, blockHTML, labsLines, LABS_BRIEF, slug } from './lines.mjs';
-import { pack, LIMITS, HEAD_ADVICE, headBytes } from './play.mjs';
+import { pack } from './play.mjs';
 import { slim } from './slim.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -363,12 +363,10 @@ function labsData() {
 const labsBlock = html => html.replace('<!-- @labs-data -->', () => labsData());
 // <!-- @icon <file.svg> --> becomes the page's icon (the catalogue's square emblem, which 52in1 shows on its cabinet's
 // screen): a <link rel="icon"> with the drawing as a data: address, its comments and runs of spaces gone and the rest
-// URL-encoded, so the one file carries it (52in1's cap: 32 KB)
+// URL-encoded, so the one file carries it (52in1 takes one of up to 32 KB: its checker says when it is more)
 const iconLink = file => {
   const svg = readFileSync(join(root, file), 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').replace(/> </g, '><').trim();
-  const href = 'data:image/svg+xml,' + encodeURIComponent(svg);
-  if (href.length > 32768) throw new Error(file + ': the icon is ' + href.length + ' characters as a data: address, past 52in1\'s 32 KB');
-  return `<link rel="icon" href="${href}">`;
+  return `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(svg)}">`;
 };
 /** an attribute's value: its & and " written as entities */
 const attr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
@@ -387,7 +385,7 @@ const hubHead = (o, part) => {
 //   <!-- @play-head description|tags --> the catalogue's tags (head, before any other script, around the template's
 //                                       theme-color: PLAY_HUB), 52in1's card for the file
 //   <!-- @play-boot emberdeep|list -->  the bootstrap (head): the home it opens, Emberdeep's page (D139) or the Labs list
-//   <!-- @play-lines <dir> <part>... --> the game-lines block (head), where 52in1's translator reads it: the lines files
+//   <!-- @play-lines <dir> <part>... --> the game-lines block (head), which the bootstrap merges into the home's: the lines files
 //                                       of the home's parts it names (57-quarter: the Lantern Quarter's, call 8 of
 //                                       docs/HANDOFF-52IN1.md; Emberdeep's page carries the rest in a block of its own),
 //                                       the names of the dir's every part, labs.json's prose (labsLines), the engine core's
@@ -406,8 +404,8 @@ function playStep(b, html) {
   html = html.replace('<!-- @play-client -->', () => hubClientScript());
   html = html.replace(/<!-- @play-head (description|tags) -->/g, (_, part) => { if (!b.hub) throw new Error(b.template + ': @play-head, and the play build names no hub tags (PLAY_HUB)'); return hubHead(b.hub, part); });
   if (/<!-- @play-head/.test(html)) throw new Error(b.template + ': <!-- @play-head --> takes description or tags');
-  // the words 52in1 translates (D126): the lines files of the home's parts it names (the quarter's: the head's budget), the
-  // names of all of them, the list's prose as labs.* lines, the engine core's (no modules)
+  // the root's own words (D126): the lines files of the home's parts it names (the quarter's; the rest are in the home's own
+  // page), the names of all of them, the list's prose as labs.* lines, the engine core's (no modules)
   html = html.replace(/<!-- @play-lines (\S+)((?: [\w-]+)+) -->/g, (_, dir, only) => {
     const all = readdirSync(join(root, dir)).filter(f => f.endsWith('.js')).sort(), want = only.trim().split(' ');
     for (const w of want) if (!all.includes(w + '.js')) throw new Error(b.template + ': @play-lines ' + dir + ' names ' + w + ', not a part of it');
@@ -417,13 +415,9 @@ function playStep(b, html) {
   if (/<!-- @play-lines/.test(html)) throw new Error(b.template + ': <!-- @play-lines <dir> <part>... --> names the parts whose lines the play file\'s head carries');
   html = html.replace(/<!-- @play-splash ?(.*?) -->/g, (_, t) => bootSplash(t.trim()));
   html = html.replace(/<!-- @play-boot(?: \w+)? -->/, () => p.boot).replace('<!-- @play-data -->', () => p.body);
-  // the budgets (LIMITS in tools/play.mjs): the head, where 52in1's translator reads the lines; the file
-  const head = headBytes(html), size = Buffer.byteLength(html);
-  if (head > LIMITS.head) throw new Error(`${b.out}: its head is ${kb(head)} B, 52in1's client left out, past its limit of ${kb(LIMITS.head)}: ${HEAD_ADVICE}`);
-  if (head > LIMITS.headWarn) console.warn(`  warning: ${b.out}'s head is ${kb(head)} B, past ${kb(LIMITS.headWarn)}: ${kb(LIMITS.head - head)} B left of its limit; ${HEAD_ADVICE}`);
-  if (size > LIMITS.file) throw new Error(`${b.out} is ${kb(size)} B, past its limit of ${kb(LIMITS.file)} (14.5 MiB; 52in1 takes 15 MiB): trim before raising it`);
+  const head = Buffer.byteLength(html.slice(0, html.indexOf('</head>'))), size = Buffer.byteLength(html);   // (its sizes, said and never a limit: D252)
   const parts = (html.match(/<script type="text\/plain" data-part="/g) || []).length;
-  console.log(`  (the play file: ${p.pages.length} pages, ${parts} data-part elements, ${p.libs} 3D libraries, its home ${home === 'emberdeep' ? 'Emberdeep' : 'the Labs list'}; its head ${kb(head)} B of ${kb(LIMITS.head)}, the file ${kb(size)} B of ${kb(LIMITS.file)})`);
+  console.log(`  (the play file: ${p.pages.length} pages, ${parts} data-part elements, ${p.libs} 3D libraries, its home ${home === 'emberdeep' ? 'Emberdeep' : 'the Labs list'}; its head ${kb(head)} B, the file ${kb(size)} B)`);
   return html;
 }
 for (const b of builds) {

@@ -8,10 +8,10 @@
 // 1. assets (principle 4): no binary file in the repository outside the approved list: fonts anywhere, and the pictures
 //    our own tools draw for the docs (docs/assets/, written by tools/ed-codex-showcase.mjs). A binary is a file with a zero
 //    byte in its first 8 KB, or a picture, sound, model or archive by its extension.
-// 2. the manuals' budgets (principle 1; soft since D98: counted and reported, past one a note, never a failure): the agent edition's header, the API card, the API index, the 3D engine's
-//    header (its manual) and each module's (engine/modules/: 1,500, or its line in MODULE_BUDGETS), in cl100k tokens (exact with gpt-tokenizer, a dev dependency since D28; without it
-//    estimated from each manual's own characters a token, measured and rounded down so the estimate errs high: the header
-//    2.97, the API card 3.15, the index 3.29, the 3D manual's estimate at 2.9).
+// 2. the manuals' sizes (principle 1), said and never held to anything (D252; they were budgets, soft since D98): the agent
+//    edition's header, the API card, the API index, the 3D engine's header (its manual), the asset card and each module's
+//    (engine/modules/), in cl100k tokens (exact with gpt-tokenizer, a dev dependency since D28; without it estimated from
+//    each manual's own characters a token)
 // 3. the API boundary (principle 8): engine-private members (names starting with _ that engine/my-3d2dge.js defines) used
 //    outside engine/, or by a module (engine/modules/: a module uses only the core's public API). The uses that were there when the doctrine was adopted are grandfathered by area (GRANDFATHERED);
 //    a new one in the engine tier fails. A prototype (a Temporary lab in src/labs.json) may reach past the API: its uses
@@ -22,11 +22,9 @@
 // 5. the API index (principle 1): API-INDEX.md is what tools/api-index.mjs makes of the engine today (node tools/build.mjs
 //    writes it), every public name in it has a description, and it answers the lookups of tools/api-index-lookups.json
 //    (D39).
-// 6. the kits' budgets (principle 1; D51; soft since D98: counted and reported, past one a note, never a failure): each kit
-//    is a whole engine, card and game for a chat model's context, so every 2D kit (dist/kits/my-3d2dge-<id>.html) aims at
-//    216,000 cl100k tokens (D83) and a 3D kit at its own budget (the kit
-//    diet, tools/build.mjs). Counted exactly, with gpt-tokenizer only (an estimate of minified code is too rough here).
-//    Ten 2D kits keep budgets of their own (KIT2D: D69, D92 to D97); the 3D kits are back at their budgets from before D63 (D70).
+// 6. the kits' sizes (principle 1), said and never held to anything (D252): each kit is a whole engine, card and game for a
+//    chat model's context (dist/kits/; the kit diet, tools/build.mjs, keeps out what its game never calls). Counted with
+//    gpt-tokenizer only (an estimate of minified code is too rough)
 // 7. a builder's copy (D76): the manuals a builder reads (the API card, the guide, the handoff package's README, the single
 //    files' headers, the agent edition's and the 3D engine's manuals) say the engine is theirs to change ("yours to
 //    change"), and none says not to (never edit the engine, do not change it unless asked, keep everything outside GAME
@@ -65,28 +63,17 @@ const APPROVED = [f => FONTS.includes(extname(f).toLowerCase()), f => f.startsWi
   console.log(`1. assets: ${approved.length} approved binary file(s)${approved.length ? ' (' + approved.join(', ') + ')' : ''}${found.length > approved.length ? ', ' + (found.length - approved.length) + ' not approved' : ''}`);
 }
 
-/* 2. the manuals' budgets */
+/* 2. the manuals' sizes */
 {
   let tok = null;
   try { const { encode } = await import('gpt-tokenizer/encoding/cl100k_base'); tok = s => encode(s).length; } catch (e) { /* optional */ }
-  const agent = read('engine/my-3d2dge-agent.js');
-  // a module's manual: 1,500 tokens, or its line here (the modules the genre plan gave 2,500; D50)
-  const MODULE_BUDGET = 1500, MODULE_BUDGETS = { grid: 2500, fight: 2500, strategy: 2500, physics: 2500 };
-  const MANUALS = [   // [name, text, budget in tokens, characters a token for the estimate]
-    ['the agent edition\'s header', agent.slice(0, agent.indexOf('*/') + 2), 10600, 2.95],   // (D83: languages)
-    ['the API card (API.md)', read('API.md'), 22000, 3.1],   // (D8, D20, D50, D54, D58, D59, D77, D81: until the owner's review pass; D83: languages)
-    ['the API index (API-INDEX.md)', existsSync(join(root, 'API-INDEX.md')) ? read('API-INDEX.md') : '', 64000, 3.25],   // (D17, D18, D22, D28, D50, D57; D82: 64,000, the owner's word)
-    ['the 3D engine\'s manual', (s => s.slice(0, s.indexOf('*/') + 2))(read('engine/my-3d2dge-3d.js')), 8000, 2.9],   // (D27; 8,000 for the genre plan's M13 and M14: D60)
-    ['the asset card (docs/ASSETS.md)', read('docs/ASSETS.md'), 4000, 3.1],   // (D30)
-    ...[...allModules().values()].map(m => [`module ${m.name}'s manual`, m.manual, MODULE_BUDGETS[m.name] || MODULE_BUDGET, 2.9])
+  const header = f => { const s = read(f); return s.slice(0, s.indexOf('*/') + 2); };
+  const MANUALS = [   // [name, text, characters a token for the estimate]
+    ['the agent edition\'s header', header('engine/my-3d2dge-agent.js'), 2.95], ['the API card (API.md)', read('API.md'), 3.1],
+    ['the API index (API-INDEX.md)', existsSync(join(root, 'API-INDEX.md')) ? read('API-INDEX.md') : '', 3.25], ['the 3D engine\'s manual', header('engine/my-3d2dge-3d.js'), 2.9],
+    ['the asset card (docs/ASSETS.md)', read('docs/ASSETS.md'), 3.1], ...[...allModules().values()].map(m => [`module ${m.name}'s manual`, m.manual, 2.9])
   ];
-  const line = []; let over = 0;
-  for (const [name, text, budget, ratio] of MANUALS) {   // (soft budgets, D98: counted and reported, never a failure; trimmed later)
-    const n = tok ? tok(text) : Math.ceil(text.length / ratio);
-    if (n > budget) { over++; notes.push(`budget: ${name} is ${n} tokens${tok ? '' : ' (estimated)'}, past its soft budget of ${budget} (D98: trim it later)`); }
-    line.push(`${name} ${n} of ${budget}`);
-  }
-  console.log(`2. budgets, soft (${tok ? 'cl100k' : 'estimated'} tokens${over ? ', ' + over + ' past theirs' : ''}): ${line.join(', ')}`);
+  console.log(`2. the manuals, in ${tok ? 'cl100k' : 'estimated'} tokens: ${MANUALS.map(([name, text, ratio]) => `${name} ${tok ? tok(text) : Math.ceil(text.length / ratio)}`).join(', ')}`);
 }
 
 /* 3. the API boundary */
@@ -180,24 +167,13 @@ if (opt('baseline')) {
   console.log(`5. the API index: ${names(r)} public names, ${r.missing.length ? r.missing.length + ' without a description' : 'every one described'}${have === want ? '' : ', out of date'}; ${lk.line}`);
 }
 
-/* 6. the kits' budgets */
+/* 6. the kits' sizes */
 {
   let count = null;
   try { const { countTokens } = await import('gpt-tokenizer/encoding/cl100k_base'); count = countTokens; } catch (e) { /* optional */ }
-  const KIT = 216000, KIT2D = { rpg: 264000, shooter: 242000, adventure: 228000, sim: 229000, rts: 227000, brawler: 225000, zero: 225000, special: 229000, kart: 218000, blaster: 221000 };   // (D83: languages, each kit's lines in its head)   // (D69; D80, D81: the matrix plan's engine, past Part 0's room)   // (a 2D kit; the six that can't get there without losing what they play: D69; ZERO's models: D92, D97; SPECIAL's five stages: D93, D96; KART's: D94; BLASTER's five: D95)
-  const KIT3D = { action: 250000, platformer: 244500, shooter: 322000, horror: 268000, racing: 257000, flight: 258000, crawler: 262000 };   // (D83)   // (a 3D kit: D51, the horror kit's D61, the racing and flight kits' D64; back from D63 by the 3D diet: D70; the crawler's D72)
   const dir = join(root, 'dist/kits'), kits = existsSync(dir) ? readdirSync(dir).filter(f => /^my-3d2dge-.+\.html$/.test(f)).sort() : [];
-  if (!count) notes.push('kits: not counted (npm install for gpt-tokenizer: an estimate of minified code is too rough for these budgets)');
-  else {
-    const line = [];   // (soft budgets, D98: counted and reported, never a failure; trimmed later)
-    for (const f of kits) {
-      const id = f.replace(/^my-3d2dge-|\.html$/g, ''), three = id.startsWith('3d-'), budget = three ? KIT3D[id.slice(3)] : KIT2D[id] || KIT, n = count(readFileSync(join(dir, f), 'utf8'));
-      if (!budget) { line.push(`${id} ${Math.round(n / 1000)}k`); continue; }
-      if (n > budget) notes.push(`kits: ${f} is ${n} tokens, past its soft budget of ${budget} (D98: trim it later: the kit diet in tools/build.mjs, or the API card's detail moved to the index)`);
-      line.push(`${id} ${Math.round(n / 1000)}k`);
-    }
-    console.log(`6. the kits, soft budgets (cl100k tokens; 2D about ${KIT / 1000}k, ${Object.keys(KIT2D).length} of their own, 3D each its own): ${line.join(', ')}`);
-  }
+  console.log(count ? `6. the kits, in thousands of cl100k tokens: ${kits.map(f => `${f.replace(/^my-3d2dge-|\.html$/g, '')} ${Math.round(count(readFileSync(join(dir, f), 'utf8')) / 1000)}`).join(', ')}`
+    : '6. the kits: not counted (npm install for gpt-tokenizer)');
 }
 
 /* 7. a builder's copy (D76) */

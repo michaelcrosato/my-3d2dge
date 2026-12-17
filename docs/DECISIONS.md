@@ -1750,6 +1750,8 @@ An entry:
 
 ## D98 · 2026-11-16 · Token budgets are soft: counted and reported, never a failure
 
+**Superseded by D252** (2026-12-17): no budgets at all, soft ones included; the sizes are said.
+
 - **Principle:** 1 (agent-readable: a measured token budget for each manual, the API card, the index and each kit)
 - **Call:** the owner's word (2026-11-16): the token budgets are soft limits; they, API limits and the like should not
   steer the work being done now, and can be optimized and trimmed later. `tools/doctrine-check.mjs` still counts every
@@ -2414,6 +2416,8 @@ An entry:
 - **Landed in:** v0.109.0
 
 ## D125 · 2026-12-09 · The play step runs last in the build, and a Labs page build strips it
+
+**Superseded by D252** (2026-12-17) in the play file's three budgets: there are none.
 
 - **Principle:** 7 (the build's directives, D5)
 - **Call:**
@@ -3152,6 +3156,8 @@ head is made, and the lines each carries, stand.
 - **Landed in:** v0.145.0
 
 ## D154 · 2026-12-14 · Emberdeep's page: what 52in1 weighs of its head, and its file with every translation
+
+**Superseded by D252** (2026-12-17): neither page is held to a size, with translations or without; and 52in1 translates nothing (D253).
 
 - **Principle:** the catalogue (52in1's own limits, read from its code); the plan's B2, whose open question this is
 - **Call:**
@@ -5068,3 +5074,66 @@ still leave theirs out.
   `tools/quarter-test.mjs` holds the rest back until the title shows, then lets it come.
 - **Answered:** without an answer, flagged in the pull request; reversible
 - **Landed in:** v0.168.0
+
+## D252 · 2026-12-17 · Sizes are known, never a limit
+
+- **Principle:** 1 (agent-readable: "a measured token budget"), changed by the owner's word (2026-12-17): "there should be no file size cap,
+  remove any caps or budgets, or at least make them soft caps/budgets where we are aware of it, and deal with it or increase the budget, it
+  shouldn't a be a consideration during the development"
+- **Call:**
+  - No file, page, manual or kit has a cap or a budget. The play file's three limits (`LIMITS`, `tools/play.mjs`: the build failed past them),
+    the checks of them in the catalogue, quarter and package tests, the icon's 32 KB in the build, and the manuals' and the kits' token
+    budgets, soft since D98, are gone.
+  - The sizes are said where they are made or read: the build prints the play file's and its head's, `doctrine-check` the manuals' and every
+    kit's in cl100k tokens, the catalogue test each page's. Nothing compares them with anything.
+  - Principle 1 says so (`DOCTRINE.md`), and so do `CLAUDE.md`, `docs/KITS.md` and the rest of what an agent reads first.
+- **Why:** the numbers never changed a decision: each budget was raised when something needed the room (D18 to D97), then made soft (D98), and
+  by now every kit but four was past its own, thirty notes at every check that nobody would act on. What others can't take stays theirs to say:
+  52in1's checker its 25 MiB a file and an icon's 32 KB, GitHub its 100 MB a file; the play file is 14 MB.
+- **Answered:** yes, the owner
+- **Landed in:** v0.168.1
+
+## D253 · 2026-12-17 · Translations are made by hand; 52in1 translates nothing
+
+- **Principle:** the owner's word (2026-12-17): "52in1 should not be doing any translation, 52in1 used to assist with translation, that has since
+  been removed, and translation is handled manually, I will do a translation pass using gpt-6.2-sol max"
+- **Call:** nothing in this repository waits for 52in1 to translate, or is laid out for a translator of its: what was said of one (which lines the
+  play file's head carries and why) says what is so instead. A pass over the lines is the owner's, by hand. Its result is a `game-translations`
+  block beside a page's `game-lines`; in the play file's head it reaches every line of Emberdeep's, listed in that head or only in the page
+  packed inside, since the bootstrap puts the block in the home's page (tried: eight lines of the title's menu, none of them in the head's list,
+  shown in a made-up French).
+- **Why:** it is how the owner works, and it needs no change here: a check of mine had called the 3,217 lines outside the play file's head "out of
+  reach", which holds only for 52in1's old tool.
+- **Answered:** yes, the owner
+- **Landed in:** v0.168.1
+
+## D254 · 2026-12-17 · Balance is the players'
+
+- **Principle:** the owner's word (2026-12-17): "balance will be handled by human players, balance unless specifically directed shouldn't be done
+  because it is too difficult to balance a game that isn't very mechanical or turn based, too many variables [...] in general don't try to
+  balance the game, we have tools built into the game to allow players balance"
+- **Call:** no number of Emberdeep's is tuned for fairness or difficulty, no bot's win rate is measured as a goal, and no change waits for a balance
+  run, unless the owner asks. The tools that measure stay for who wants them (`tools/ed-balance.mjs`, `tools/ed-party-sim.mjs --fair`,
+  `tools/hub-sim.mjs --fair`), and what they measured stays in TUNING.md as a record; a new hero's checklist no longer asks for them
+  (`docs/CHARACTERS.md`). What is open in D208, D229 and D231 (who wins versus, the host's edge) is closed as it is, until people who played say
+  otherwise. A thing that can't do what it was made to do is a bug, not balance: it is mended, and the numbers around it are left as they are.
+- **Why:** an action game has too many variables to settle from here, and players can set the game to themselves (Settings: Difficulty, Tuning).
+- **Answered:** yes, the owner
+- **Landed in:** v0.168.1
+
+## D255 · 2026-12-17 · The suites run several at a time, and never twice on one tree
+
+- **Principle:** North Star (ideas found per unit of time); CLAUDE.md's Checks
+- **Call:**
+  - `tools/test-run.mjs` runs as many suites side by side as the machine has room for (`--jobs`: one for every five threads and every 2.5 GB
+    free, six at most, one after another on a small machine), the longest first by how long each took here the last time. The suite that took
+    forty minutes runs in parts (`ed-party-sim`, by its groups). Two that time real sound and frames run last, alone.
+  - What fails beside others runs once more by itself, and only that counts; the summary names it, for its test to be mended.
+  - A pass is remembered by the hash of the tree it was made on (the sources and what was built from them, in git's own folder, shared by the
+    worktrees, with Node's version). `npm test` after a merge runs what that tree has not passed yet: nothing, when the change ran every suite
+    and `main` had not moved. `--again` runs everything.
+- **Why:** a full run was 172 to 190 minutes, and a change to the engine took two: one before the merge and one after it, on the same bytes.
+  What would change it: suites that fail beside others often (fewer at a time, or `alone` in the table), or a check that reads something outside
+  the tree.
+- **Answered:** yes, the owner asked for the tests to be made faster (2026-12-17); how is this log's
+- **Landed in:** v0.168.1

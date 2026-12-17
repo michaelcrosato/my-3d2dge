@@ -19,18 +19,13 @@
 //     plays it (D250)
 //   a 3D page's libraries (vendor/: three.js, Rapier) become modules made on the device (blob: addresses), named in its
 //     import map, each library's imports of the others pointed at theirs: nothing is loaded from anywhere
-// Used by tools/build.mjs (pack, LIMITS), tools/labs-test.mjs (prepare; and window.__play.page(id) at ?list, a page as
-// the file carries it), tools/quarter-test.mjs (LIMITS) and tools/replay.mjs (pageFile).
+// Used by tools/build.mjs (pack), tools/labs-test.mjs (prepare; and window.__play.page(id) at ?list, a page as
+// the file carries it), tools/quarter-test.mjs (pages) and tools/replay.mjs (pageFile).
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 
 const ESC = '\uE000', MARK = '\uE001', SHARE = 20000;   // the escape for '<'; a shared part's mark; a part's least size
-/** the play file's budgets, in bytes (the build fails past each; quarter-test checks them): the head of its own (headBytes:
- *  what comes before </head>, where 52in1's translator reads the lines block, less 52in1's client), a warning past
- *  headWarn; the whole file (52in1 takes 15 MiB). Past one, trim first: a raise is a call of its own */
-export const LIMITS = { head: 120000, headWarn: 112000, file: 15204352 };
-export const HEAD_ADVICE = 'retire To check notes the owner has tried (about 1.3 KB of lines each); the block stays in the head for 52in1\'s translator (src/emberdeep/DESIGN.md, the quarter\'s words)';
 const read = (root, f) => {
   if (!existsSync(join(root, f))) throw new Error(`index.html carries ${f}, and it isn't built (node tools/build.mjs builds it; the 3D starter needs the dev dependencies: npm install)`);
   const s = readFileSync(join(root, f), 'utf8');
@@ -44,8 +39,6 @@ const scripts = (html, fn) => html.replace(/<!--[\s\S]*?-->|(<script\b[^>]*>)([\
 // file's own: @play-client): its banner, written in two parts so this file never holds it whole (52in1's tools find a
 // client by it)
 const CLIENT = new RegExp('^\\s*/\\*! aihub' + '-session ');
-/** the bytes of a page's head that are its own: what comes before </head>, less 52in1's session client pasted in it (D250) */
-export const headBytes = html => Buffer.byteLength(scripts(html.slice(0, html.indexOf('</head>')), (a, b, c) => a === '<script>' && CLIENT.test(b) ? '' : a + b + c));
 /** a page's markup outside its comments and scripts, through fn(text) */
 const outside = (html, fn) => {
   let out = '', at = 0;
@@ -139,7 +132,7 @@ function boot(ESC, MARK, LISTS, HOME) {
       html = html.replace(/"play:(\/vendor\/[^"]+)"/g, (m, p) => JSON.stringify(made[p] || p));
     }
     // the home's words (D140): the root's lines block (the quarter's lines, the list's, the engine's) and the translations
-    // 52in1 adds beside it go into Emberdeep's page, so E.t reads them there: the root's lines merged into the page's own
+    // put beside it go into Emberdeep's page, so E.t reads them there: the root's lines merged into the page's own
     // block (its head's, D145: E.t reads the first; the page's own lines win a clash), else that block put in, and the
     // translations just before its head's closing tag (its only one). This code never spells that tag (it is in the root's
     // head, which 52in1 reads up to the first one), nor a script's closing tag in full (the head's script would end there)
