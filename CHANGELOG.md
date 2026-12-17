@@ -5,6 +5,15 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.169.1 (2026-12-17)
+
+- **Docs**: the 52in1 plan is done, Part M too: where each thing found at the hand-in went, and how the next build goes in. Emberdeep's TUNING.md
+  says whose the balance is (D254).
+- **Tools**: 52in1's checker as the day left it: it no longer reads a page's lines and translations, which are the game's own (52in1's hourly import
+  stopped translating games the same day, the owner's word). `tools/lines.mjs --check` still holds ours to the standard.
+- **Tools**: `tools/ed-character-test.mjs` waits as long as a busy machine needs (up to a minute) for each moment it watches for; the gallery had
+  once taken more than its eight seconds beside eight other suites.
+
 ## 0.169.0 (2026-12-17)
 
 - **Engine**: the roaming hero runs with weight, on request (`new E.Mover({ analog: true })`, section 17q; a 3D

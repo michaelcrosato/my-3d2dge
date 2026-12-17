@@ -24,7 +24,7 @@ export const HUB = {
     'harness.html': 'c38eab5685837a59dd89bdaf8209864a7d209a78574b69b5924ee4eb2fc897c7',
     'bridge.js': 'ca5836ffe3b5f38c8af3dd76aa7c158df0d3a8a627d21fb599f7c273adbd25de',
     'round.js': 'c94ec4c58b70584a634b90b8d2b8cb7afe71b5022dfda2a0ef331189ab92d39d',
-    'catalogue-check.mjs': '380b098320823a775741fcc88d4250e77256bff5e56159142e93a1f4ec080c78',
+    'catalogue-check.mjs': 'cf8e37c8b5dec4c099fe625336f86eaf55dcc6008827c6a768de89676a648f3a',
     LICENSE: '8cef5e5cd1e7e5310ae7ed27b245d5abc3f8e8e4bc05e1731dcfa710d58d2d53'
   }
 };
