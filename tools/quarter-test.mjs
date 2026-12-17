@@ -46,6 +46,7 @@
 // Exit code 1 on a failure.
 import { chromium } from './browser.mjs';
 import { resolve, join } from 'node:path';
+import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -577,7 +578,7 @@ for (const [name, vp, ctx] of [['390x844 with touch', { width: 390, height: 844 
 
 /* ---------- 6. the play file's home (M4) ---------- */
 console.log('6. the play file\'s home');
-const ROOT = pathToFileURL(resolve('index.html')).href, { pages: playPages, LIMITS } = await import('./play.mjs');
+const ROOT = pathToFileURL(resolve('index.html')).href, { pages: playPages, LIMITS, headBytes } = await import('./play.mjs');
 /** a fresh page at an address of the play file (from the file), its errors collected; o.init: a script before it loads */
 async function rootPage(address, o = {}) {
   const ctx = await browser.newContext({ viewport: o.viewport || { width: 1280, height: 720 } }), page = await ctx.newPage(), errors = [];
@@ -621,6 +622,26 @@ const listUp = page => page.waitForFunction(() => document.querySelector('h1') &
   check(!w2.includes('EVERY PAGE') && !w2.some(w => /^TO CHECK/.test(w)), 'Emberdeep\'s own page: neither item on its title', 'Emberdeep\'s own title drew ' + JSON.stringify(w2.filter(w => /PAGE|CHECK/.test(w))));
   await own.close('Emberdeep\'s own title');
 }
+{
+  // the home opens as soon as its own part of the file is in (D251): over a server that sends the file up to the word
+  // after the home's page and then holds the rest until the title shows; the rest, arriving, leaves the page alone
+  const html = readFileSync('index.html', 'utf8'), word = '<script>window.__play && __play.come && __play.come();</script>', at = html.indexOf(word), cut = at + word.length;
+  const before = [...html.slice(0, at).matchAll(/<script type="text\/plain" data-(part|page|vendor)="([^"]+)"/g)].map(m => m[1] + ' ' + m[2]), uses = new Set(html.slice(html.indexOf('data-page="emberdeep"'), at).match(/(?<=\uE001)\w+(?=\uE001)/g));
+  check(at > 0 && html.indexOf(word, cut) < 0 && before.at(-1) === 'page emberdeep' && before.slice(0, -1).every(b => uses.has(b.slice(5))) && before.length === uses.size + 1,
+    `the file's first ${(Buffer.byteLength(html.slice(0, cut)) / 2 ** 20).toFixed(1)} MiB of ${(Buffer.byteLength(html) / 2 ** 20).toFixed(1)} are its home: Emberdeep's page after the ${uses.size} shared parts it refers to, and no others`, 'before the home opens: ' + JSON.stringify(before));
+  let more = null; const go = new Promise(r => { more = r; });
+  const server = createServer(async (q, r) => { if (!/^\/(\?|$)/.test(q.url)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.write(html.slice(0, cut)); await go; r.end(html.slice(cut)); });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), page = await ctx.newPage(), errors = [];
+  page.on('pageerror', e => errors.push('page error: ' + (e && e.message || e)));
+  page.goto(`http://127.0.0.1:${server.address().port}/`).catch(() => {});
+  const early = await emberdeepUp(page).then(() => true, () => false);
+  const look = () => page.evaluate(() => ({ scene: __ed.game.sceneName, t: __ed.game.time, data: document.querySelectorAll('script[data-part],script[data-page],script[data-vendor]').length, kids: document.body.children.length, failed: __play.failed }));
+  const a = early ? await look() : null; more(); await page.waitForTimeout(2500); const b = early ? await look() : null;
+  check(early && a.scene === 'title', 'its title is up and playing with the rest of the file still to come', 'with the rest held back: ' + JSON.stringify(a));
+  check(early && b.scene === 'title' && b.t > a.t + 1 && !a.data && !b.data && b.kids === a.kids && !b.failed && !errors.length, 'the rest, arriving, adds nothing to the page and stops nothing', 'once the rest came: ' + JSON.stringify({ a, b, errors: errors.slice(0, 2) }));
+  await ctx.close(); server.close(); server.closeAllConnections();
+}
 // the list forms: ?list, #list, a section's #id
 for (const address of ['?list', '#list', '#kits', '#check']) {
   const { page, ctx } = await rootPage(address);
@@ -642,7 +663,7 @@ for (const [what, init, address, sec] of [['Emberdeep throwing as it starts', `O
 }
 // the budgets, and the head's lines (every word of the list's prose a labs.* line, where 52in1 reads it)
 {
-  const html = readFileSync('index.html', 'utf8'), head = Buffer.byteLength(html.slice(0, html.indexOf('</head>'))), size = Buffer.byteLength(html);
+  const html = readFileSync('index.html', 'utf8'), head = headBytes(html), size = Buffer.byteLength(html);
   check(head <= LIMITS.head && size <= LIMITS.file, `the budgets: the head ${head.toLocaleString('en-US')} B of ${LIMITS.head.toLocaleString('en-US')}, the file ${size.toLocaleString('en-US')} B of ${LIMITS.file.toLocaleString('en-US')}`, `the budgets: head ${head}, file ${size}`);
   const m = /<script type="application\/json" id="game-lines">\n([\s\S]*?)\n<\/script>/.exec(html.slice(0, html.indexOf('</head>'))), block = m && JSON.parse(m[1]);
   const prose = LABS.sections.flatMap(S => [S.title, S.about].concat(S.entries.flatMap(L => [L.title, L.what, L.look, L.made].filter(Boolean))));

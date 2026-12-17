@@ -22,19 +22,22 @@
 // harness checks "its own card: Enter answers Ready" (--quick: parallel at 2).
 //   node tools/hub-test.mjs [page ...] [--quick] [--players 2,3] [--mode ghost] [--no-fixture] [--finish] [--long] [-v]
 // First the fixture (tools/fixtures/hub.html, a dot in every mode) on the full engine and on the agent edition, and with
-// its own card, then the pages named (a path from the repository's root, its query kept), Emberdeep
-// (examples/emberdeep.html) when none is.
+// its own card, then the pages named (a path from the repository's root, its query kept); when none is, the play file
+// (index.html, whose home is Emberdeep: the game 52in1 has, D250), and the short plan of --quick on Emberdeep's own page
+// (examples/emberdeep.html), which is the same game in a page of its own.
 // --quick: the fixture's parallel at 1, ghost at 2 and co-op at 2 (the agent edition's ghost and versus at 2), another
-// page's parallel at 1 and 2, ghost at 2 and moments at 1 (the harness's draw): about four minutes with Emberdeep; with
-// no flag the whole plan, and Emberdeep's finish: about twenty minutes. CHROMIUM_PATH picks a browser.
+// page's parallel at 1 and 2, ghost at 2 and moments at 1 (the harness's draw): about six minutes with both pages; with
+// no flag the whole plan, and Emberdeep's finish: about twenty-five minutes. CHROMIUM_PATH picks a browser.
+// The play file once more, in the scripted hub: a home that cannot start tells the hub, which skips the copy, and never
+// falls back to its list as it does on its own (tools/play.mjs, the bootstrap).
 // Emberdeep's finish (--finish, or the whole plan): a round of 2 on the poor network with the autopilot on at GO and the
 // Descent ending at depth 1 (?hubtest=bot&hubgoal=1), long enough for the bot however busy the machine (&play=960000&
 // limit=600: with auto=1 the harness calls time-up after 1.5 s + play/2, whatever the limit; the round ends once both
 // copies finish, in one to three minutes on a quiet machine, but the autopilot plays on its game's own clock, which a
 // busy one slows), played with a timed result from each copy (each copy's own seconds stepped in the detail). --long
 // (alone): the whole Descent at 1 player (&play=1300000&limit=900), its time printed beside hub:session-minutes. Both
-// play the Emberdeep named (examples/emberdeep.html, or a package's games/emberdeep-vX.Y.Z.html: tools/package.mjs
-// --check), else examples/emberdeep.html.
+// play the Emberdeep named (index.html, examples/emberdeep.html, or a package's games/my-3d2dge-vX.Y.Z.html:
+// tools/package.mjs --check), else index.html.
 import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
@@ -45,10 +48,11 @@ import { root } from './engine-lib.mjs';
 
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : null; };
 const QUICK = args.includes('--quick'), VERBOSE = args.includes('-v'), ASKED = opt('players'), ONLY = opt('mode'), LONG = args.includes('--long');
-const FIXTURE = '/tools/fixtures/hub.html', EMBERDEEP = '/examples/emberdeep.html', NAMED = args.filter((a, i) => !a.startsWith('-') && !['--players', '--mode'].includes(args[i - 1])).map(p => p.startsWith('/') ? p : '/' + p);
-const PAGES = LONG ? [] : [...(args.includes('--no-fixture') ? [] : [FIXTURE, FIXTURE + '?edition=agent', FIXTURE + '?card=1']), ...(NAMED.length ? NAMED : [EMBERDEEP])];   // (the module's own proof first, then the pages named, else Emberdeep)
-// the Emberdeep the finish plays: the one named (the repository's page, or a package's copy), else the repository's
-const isEmberdeep = page => /^\/(?:examples\/emberdeep|.+\/games\/emberdeep-v[\d.]+)\.html$/.test(page.split(/[?#]/)[0]), ED_PAGE = NAMED.find(isEmberdeep) || EMBERDEEP;
+const FIXTURE = '/tools/fixtures/hub.html', PLAY = '/index.html', EMBERDEEP = '/examples/emberdeep.html', NAMED = args.filter((a, i) => !a.startsWith('-') && !['--players', '--mode'].includes(args[i - 1])).map(p => p.startsWith('/') ? p : '/' + p);
+const PAGES = LONG ? [] : [...(args.includes('--no-fixture') ? [] : [FIXTURE, FIXTURE + '?edition=agent', FIXTURE + '?card=1']), ...(NAMED.length ? NAMED : [PLAY, EMBERDEEP])];   // (the module's own proof first, then the pages named, else the play file and Emberdeep's page)
+// the Emberdeep the finish plays: the one named (the repository's pages, or a package's copy), else the play file
+const isPlay = page => /^\/(?:index|.+\/games\/my-3d2dge-v[\d.]+)\.html$/.test(page.split(/[?#]/)[0]), isEmberdeep = page => isPlay(page) || page.split(/[?#]/)[0] === EMBERDEEP, ED_PAGE = NAMED.find(isEmberdeep) || PLAY;
+const short = page => QUICK || (!NAMED.length && page === EMBERDEEP);   // (the play file has the whole plan of the two)
 const FINISH = !LONG && PAGES.includes(ED_PAGE) && !ONLY && !ASKED && (args.includes('--finish') || !QUICK);
 const PAGE_MS = 300000, READY_AT_4 = 12;
 // 52in1's released clients, banner to last line with LF endings (52in1's scripts/lib/hub-client.mjs RELEASES; the one
@@ -105,7 +109,7 @@ function planOf(page) {
   // the fixture with its own card: the card in each kind of round (a shared world's server shows none), not every count again
   const card = r => (r.scenario === 'standard' && ((r.mode.where === 'parallel' && r.n === 2) || (!QUICK && ((r.mode.where === 'ghost' && r.n === 4) || (r.mode.where === 'moments' && r.n === 2))))) || (!QUICK && r.scenario === 'server' && r.mode.play === 'co-op');
   if (page.startsWith(FIXTURE) && /[?&]card=1\b/.test(page)) return plan.filter(card);
-  return QUICK ? plan.filter(quick) : plan;
+  return short(page) ? plan.filter(quick) : plan;
 }
 
 // hub-check's watch(), run in every frame before its own scripts: a session's page is watched for dialogs and sockets
@@ -232,6 +236,24 @@ async function scripted() {
   ];
 }
 
+/** the play file in the scripted hub, two copies whose home cannot start: each tells the hub once (a fatal error: the hub
+ *  skips the copy), and neither goes to the list, which is no round's (D250) */
+async function broken(page) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  await context.addInitScript(() => { if (/[?&]aihub=/.test(location.search)) Object.defineProperty(window, '__ed', { configurable: true, set() { throw new Error('a broken Emberdeep (the test)'); }, get() { return undefined; } }); });
+  const tab = await context.newPage();
+  await tab.goto(`${BASE}/tools/fixtures/hub-host.html?game=${encodeURIComponent(page)}&players=2&mode=parallel&latency=0&jitter=0`);
+  const told = await tab.waitForFunction(() => window.host && host.cells.every(c => c.posts.some(m => m.type === 'error')), null, { timeout: 30000, polling: 100 }).then(() => true, () => false);
+  await tab.waitForTimeout(1500);   // (long enough for a page that goes to its list to have gone)
+  const out = await tab.evaluate(() => ({ errors: host.cells.map(c => c.posts.filter(m => m.type === 'error').map(m => ({ message: m.message, fatal: m.fatal }))), seats: host.status && host.status.players.map(p => p.out) }));
+  const at = await Promise.all(tab.frames().filter(f => f !== tab.mainFrame()).map(f => f.evaluate(() => location.search + ' ' + !!document.querySelector('#line article')).catch(e => String(e.message || e))));
+  await context.close();
+  return [
+    { name: 'each copy tells the hub its home did not start, once, as a failure it cannot play on from', pass: told && out.errors.every(E => E.filter(m => m.fatal && /Emberdeep did not start/.test(m.message)).length === 1), detail: JSON.stringify(out.errors) },
+    { name: 'the hub has both out of the round, and neither went to the list', pass: !!out.seats && out.seats.every(Boolean) && at.length === 2 && at.every(s => /aihub=1/.test(s) && !/[?&]list\b/.test(s) && / false$/.test(s)), detail: JSON.stringify({ seats: out.seats, at }) }
+  ];
+}
+
 try {
   for (const page of PAGES) {
     const client = clientCheck(page); say(client.pass, `${page}  its client`, [client]);
@@ -240,6 +262,7 @@ try {
       say(r.pass, `${page}  ${run.mode.key}  ${run.n} player${run.n > 1 ? 's' : ''}  ${run.scenario}${run.moment ? '  ' + run.moment : ''}  (${r.secs.toFixed(0)} s)`, r.checks);
     }
     const a = await alone(page); say(a.every(c => c.pass), `${page}  on its own`, a);
+    if (isPlay(page) && !ONLY) { const b = await broken(page); say(b.every(c => c.pass), `${page}  in the scripted hub, its home broken`, b); }
   }
   if (FINISH || LONG) {   // Emberdeep's Descent played to its end by the autopilot (D158: ?hubtest=bot, ?hubgoal=N)
     const mode = planOf(ED_PAGE).map(r => r.mode).find(m => m.where === 'parallel'), q = ED_PAGE.includes('?') ? '&' : '?';

@@ -2939,6 +2939,9 @@ An entry:
 
 ## D145 · 2026-12-13 · Emberdeep is a game of its own on 52in1; the play file stays the engine's Tech demo
 
+**Superseded by D250** (2026-12-17) in what 52in1 has: one game, the play file, its home Emberdeep, its head Emberdeep's tags. How each page's
+head is made, and the lines each carries, stand.
+
 - **Principle:** the hub's standards (AI Hub Catalogue v1 and Languages v1), the plan's call 1 (`docs/HANDOFF-52IN1.md`)
 - **Call:**
   - `examples/emberdeep.html` is a Game on 52in1: its head opens with the catalogue's tags in the catalogue's order
@@ -3289,6 +3292,9 @@ An entry:
 - **Landed in:** v0.147.0
 
 ## D159 · 2026-12-14 · The build pastes 52in1's client into Emberdeep's page; the play file leaves it out
+
+**Superseded by D250** (2026-12-17) in the play file's part: it has one copy of the client, its own first script. The pages it carries
+still leave theirs out.
 
 - **Principle:** no network and the standard's own client (D147, D151); the play file plays no sessions (D145)
 - **Call:**
@@ -4937,6 +4943,8 @@ An entry:
 
 ## D244 · 2026-12-14 · The checker's online notes accepted, "emberdeep is on the wall" made a failure, and what the wall's own games mean for the hand-in
 
+**Superseded by D250** (2026-12-17) in the hand-in: the package is the play file alone, and the owner keeps `drive-emberdeep-foundry` for now.
+
 - **Principle:** the standard (the catalogue's Checks: every ! looked at)
 - **Call:** `tools/catalogue-test.mjs --package <dir>` runs 52in1's checker once on the package (offline, or against the
   wall with `--online` or `--library <games.json>`) and holds each game to its page by slug, the covers counting (no
@@ -4999,6 +5007,8 @@ An entry:
 
 ## D248 · 2026-12-16 · Emberdeep tells 52in1 when play starts
 
+**Superseded by D250** (2026-12-17) in its last sentence: the play file's head has the tag, as it has all of Emberdeep's.
+
 - **Principle:** the plan's rule (where a 52in1 standard has changed, follow it); AI Hub Catalogue v1 as it stands since 2026-12-16
   ("Reporting the start of play")
 - **Call:** Emberdeep's head says `hub:play-start` `1`, and the page sends `52in1:playing` once, with no details, on the first step in which a
@@ -5021,3 +5031,40 @@ An entry:
   four runs failed within five minutes, each of which passed alone. The sessions the replay test records hold each reading, with the controller's name.
 - **Answered:** without an answer, flagged in the pull request; reversible
 - **Landed in:** v0.167.3
+
+## D250 · 2026-12-17 · Everything goes into the one game 52in1 has: the play file plays Emberdeep's rounds
+
+- **Principle:** the owner's word (2026-12-17), in answer to Part M's question of `docs/HANDOFF-52IN1.md`: "everything should go into
+  replacing the version on 52in1 (its the one in the top52) and drive-emberdeep-foundry we will leave now, I may remove it later"
+- **Call:**
+  - 52in1 has one game of this repository, `my-3d2dge`, the play file, one of its Top 52. Emberdeep is not handed in as a game of its
+    own (D145's call), and the package (`tools/package.mjs`) is the play file and its three covers. `drive-emberdeep-foundry`, an early
+    build of Emberdeep, stays on the wall until the owner says.
+  - So the play file plays what Emberdeep plays. 52in1's session client is its first script (`<!-- @play-client -->`), the only copy in
+    the file: `document.write` keeps the window, so the home finds `window.AIHub` there (D159's reason for leaving it out of the pages
+    it carries stands). Its `hub:*` tags are read from Emberdeep's template as the file is built (`PLAY_HUB`, `tools/build.mjs`), all but
+    `hub:tags`: a Game, an RPG, its controls, its ways to play together, its rounds and moments, `hub:play-start` (D248's last sentence).
+  - Opened for a round, the root is its home whatever the address says. A home that cannot start tells the hub (`AIHub.fail`), which skips
+    the copy; the list it falls back to on its own is no round's. How long a copy may take to load is the hub's to say, so the home's
+    watchdog sleeps in a round.
+  - The head's budget (D125) counts the head less the client, which is not ours to trim (`headBytes`, `tools/play.mjs`).
+  - What is tested is what 52in1 serves: the whole of hub-check's plan plays the play file, the short plan Emberdeep's own page, and
+    `--check` walks the play file's home in the three test languages.
+- **Why:** with the play file as it was, the game in the Top 52 would have had none of the online rounds. The other way, a second tile for
+  Emberdeep beside it, is what the owner's word rules out. A player who opens a round gets the same game from either page.
+- **Answered:** yes, the owner
+- **Landed in:** v0.168.0
+
+## D251 · 2026-12-17 · The play file opens its home as soon as the home's part of it is in
+
+- **Principle:** the standard (AI Hub Session Protocol v1: a round waits for its slowest copy, and only so long); North Star
+- **Call:** `tools/play.mjs` puts the home first: the shared parts Emberdeep's page refers to, the page, then a one-line script that tells the
+  bootstrap so (`__play.come`). The bootstrap opens the home from a timer, out of the parser (`document.open` does nothing while the parser
+  runs a script), with the rest of the file still on its way. Any other page (`?play=`) waits for the whole file, as before.
+- **Why:** the file is 4.2 MB as 52in1 sends it, Emberdeep's part of it 1.4. Measured to the first step of the title, Chromium, a processor four
+  times slower: 5.5 s before and 2.7 after at 9 Mbps, 13.0 and 5.2 at 3 Mbps (Emberdeep's own page 2.5 and 4.8). Chromium and
+  WebKit go on to fetch the rest (Chromium keeps it, so the next open is from its cache); Firefox stops there and fetches the start again.
+  In each of the three the page is clean after, with no error. What would change it: a browser that let the rest of the file into the opened page;
+  `tools/quarter-test.mjs` holds the rest back until the title shows, then lets it come.
+- **Answered:** without an answer, flagged in the pull request; reversible
+- **Landed in:** v0.168.0

@@ -5,7 +5,7 @@
 //      the composing of the deep out; the hero's skill point is spent (slot 1 holds a skill)
 //   2. the same start: two copies of seed 7 build the same depth 1 (hero included), seed 8 another; ?hubtest=round&seed=7
 //      offline builds seed 7's; outside a session the depth's seed is as before ('emberdeep:1:1') and the play file's
-//      Emberdeep has no client; depth 2 the same on both copies after one of them fought (its combat rolls drawn)
+//      Emberdeep finds the file's own client, inactive; depth 2 the same on both copies after one of them fought (its combat rolls drawn)
 //   3. the countdown: keys and clicks on the card and in the 3-2-1 leave the hero where he was; a key held through it
 //      moves him at GO; the depth's card waits whole through the hub's card, for the 3-2-1
 //   4. a fall: no death panel; 3 s (the wall clock) later he stands at the depth's entrance, alive, one fall counted, with
@@ -282,8 +282,8 @@ async function controlled() {
   await at('#gallery', () => window.__ed && __ed.ED.mode === 'gallery'); await sleep(800); none.push((await plays()).length);
   check('and never in a clip, a round or the gallery', none.join() === '0,0,0', none.join());
   await pg.goto(`${BASE}/index.html`);
-  const pf = await until(() => pg.evaluate(() => window.__ed && __ed.game.sceneName === 'title' && { client: typeof window.AIHub, hub: __ed.HUB.active, banner: document.documentElement.outerHTML.includes('aihub' + '-session ') }), 60000);
-  check('the play file\'s Emberdeep has no client (and E.Hub is inert there)', !!pf && pf.client === 'undefined' && !pf.hub && !pf.banner, JSON.stringify(pf));
+  const pf = await until(() => pg.evaluate(() => window.__ed && __ed.game.sceneName === 'title' && { client: typeof window.AIHub, active: !!window.AIHub && AIHub.active, hub: __ed.HUB.active, banner: document.documentElement.outerHTML.includes('aihub' + '-session ') }), 60000);
+  check('the play file\'s Emberdeep finds the file\'s own client, inactive outside a round (E.Hub inert), and no second copy in its page (D250)', !!pf && pf.client === 'object' && !pf.active && !pf.hub && !pf.banner, JSON.stringify(pf));
   check('no page error outside the round', !perr.length, perr.slice(0, 3).join(' | '));
   await ctx.close();
 

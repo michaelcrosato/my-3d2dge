@@ -5,6 +5,22 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.168.0 (2026-12-17)
+
+- **Emberdeep**: the one file plays 52in1's online rounds. `index.html`, 52in1's my-3d2dge, opens on Emberdeep, and now joins a round as
+  Emberdeep's own page does: the race and the ghost race, moments, one world together or against each other. Its head says what
+  Emberdeep's says, read from its template as the file is built, so the two never differ (D250).
+- **Emberdeep**: the one file opens its title once Emberdeep's part of it has arrived, about a third, not the whole: on a phone 2.7 s in place
+  of 5.5 on good 4G, 5.2 in place of 13 on slow (D251).
+- **Emberdeep**: opened for a round, the one file is Emberdeep whatever its address says, and a copy that cannot start tells 52in1, which
+  plays on without it, where on its own it falls back to the list.
+- **Tools**: the package for 52in1 is one game, the play file and its three covers (`tools/package.mjs`), and `--check` walks and plays that file:
+  every screen in the three test languages, the attract mode, every online mode.
+- **Tools**: `tools/hub-test.mjs` plays the whole of hub-check's plan on the play file, the short one on Emberdeep's page, and a play file whose home
+  is broken in the scripted hub; `tools/quarter-test.mjs` holds back the rest of the file until the title shows;
+  `tools/catalogue-test.mjs` holds the play file's tags to Emberdeep's.
+- **Docs**: D250 and D251 (D145, D159, D244 and D248 marked); the 52in1 plan's Part M, what the owner answered and how a build goes in.
+
 ## 0.167.3 (2026-12-17)
 
 - **Tools**: the suites can't be steered by a controller plugged into the machine they run on (`tools/browser.mjs`, through which every one of
