@@ -11,18 +11,12 @@
 //        hub:players 1-4, and since Part F moments for 1 to 4, its eleven hub:moment tags (Part G's keg toss, drowned aqueduct and spire lines the last) read as the checker reads them
 //        and as many as the plan says), and the play file's tags are Emberdeep's, but for its own words (OWN);
 //      - its lines blocks pass tools/lines.mjs --check (the hub's own checks of a block);
-//      - the play file's head is within its budget (tools/play.mjs LIMITS.head, D125, 52in1's client left out: it
-//        carries the quarter's lines only); Emberdeep's, which carries every line and will carry 52in1's translations, is held to what 52in1 weighs
-//        of a head, its catalogue entry (its tags, the icon apart: 52in1's lib/hub/upload.mjs, entryBytes, within
-//        ENTRY_BYTES, 128 KiB), and its file, with a translation in each of 52in1's 79 other languages, to the
-//        catalogue's 25 MiB for a game in one file (D154): each language repeats every id and takes about 2 KB for
-//        every 1,000 characters of English (AI Hub Languages v1, The block);
 //      - it is not marked as standing alone (a copy someone publishes without the pages beside it is: D148)
 //   With --package <dir> (Part L: a package tools/package.mjs wrote, games/ and covers/), the checker runs once on the
 //   folder, as 52in1 runs it on a package, and its one game, my-3d2dge, is held to the play file above, the screenshots
 //   counting: no ✗ at all, every note one written down (the covers' "very little in it" among the ones that fail), and
 //   the package's own notes too; and the copy is the package's: named <slug>-v<version> (package.json's), stamped (no
-//   dev-build left: tools/stamp.mjs), within its budgets (tools/play.mjs LIMITS: its head, and the file). --online
+//   dev-build left: tools/stamp.mjs). --online
 //   compares with the wall (52in1's data/games.json, read over the network: its notes are written down below too),
 //   --library <games.json> with a copy of it.
 // Usage: node tools/catalogue-test.mjs [--package <dir> [--online | --library <games.json>]]   (run node tools/build.mjs
@@ -33,8 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { checkHub } from './vendor-hub.mjs';
 import { readMoments } from '../vendor/hub/catalogue-check.mjs';
-import { check as linesCheck, readBlock } from './lines.mjs';
-import { LIMITS, headBytes } from './play.mjs';
+import { check as linesCheck } from './lines.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : null; };
@@ -63,24 +56,14 @@ const ACCEPTED = [
 ];
 
 const PAGES = [
-  { id: 'emberdeep', slug: 'emberdeep', file: 'examples/emberdeep.html', name: 'Emberdeep', type: 'Game', translated: true, session: { session: '1', client: '1.4.0', sessionMode: 'parallel', sessionPlayers: '1-4', multiplayer: 'parallel 1-4, ghost 2-4, moments 1-4, shared-world co-op 2-4, shared-world versus 2-4, same-screen co-op 2-4, same-screen versus 2-4, split-screen co-op 2, split-screen versus 2', players: '1-4' }, moments: 11 },
+  { id: 'emberdeep', slug: 'emberdeep', file: 'examples/emberdeep.html', name: 'Emberdeep', type: 'Game', session: { session: '1', client: '1.4.0', sessionMode: 'parallel', sessionPlayers: '1-4', multiplayer: 'parallel 1-4, ghost 2-4, moments 1-4, shared-world co-op 2-4, shared-world versus 2-4, same-screen co-op 2-4, same-screen versus 2-4, split-screen co-op 2, split-screen versus 2', players: '1-4' }, moments: 11 },
   { id: 'play', slug: 'my-3d2dge', file: 'index.html', name: 'my-3D2dge' }
 ];
 Object.assign(PAGES[1], { type: PAGES[0].type, session: PAGES[0].session, moments: PAGES[0].moments });   // (its home is Emberdeep: it plays what that plays, D250)
 const OWN = ['hub:tags'];   // (the play file's own words among its tags: tools/build.mjs PLAY_HUB)
 /** a head's hub:* tags, in order: ['hub:type Game', ...], those named in but left out */
 const tagsIn = (html, but = []) => [...html.slice(0, html.indexOf('</head>')).matchAll(/<meta name="(hub:[\w-]+)" content="([^"]*)">/g)].filter(m => !but.includes(m[1])).map(m => m[1] + ' ' + m[2]);
-const MiB = 1024 * 1024, ENTRY_BYTES = 128 * 1024, PAGE_BYTES = 25 * MiB, LANGUAGES = 79;   // (52in1's upload.mjs, its catalogue's page, its languages but English)
-/** a translation's bytes in one language, as 52in1 writes it (compact JSON, UTF-8): each id and its quotes, a plural
- *  line's form names, and 2 bytes a character of English (AI Hub Languages v1: about 2 KB for every 1,000) */
-function perLanguage(lines) {
-  let n = 0;
-  for (const [id, v] of Object.entries(lines)) {
-    n += Buffer.byteLength(JSON.stringify(id)) + 2;
-    for (const [k, t] of typeof v === 'string' ? [[null, v]] : Object.entries(v)) n += (k ? k.length + 4 : 0) + 2 * [...t].length;
-  }
-  return n;
-}
+const MiB = 1024 * 1024;
 
 console.log('1. vendor/hub/: 52in1\'s files as pinned');
 {
@@ -121,16 +104,7 @@ function hold(P, where, html, game, others, pkg) {
   }
   const L = linesCheck(html);
   check(`${where}: its lines blocks pass tools/lines.mjs --check`, !L.errors.length, L.errors.slice(0, 3).join(' | '));
-  const head = P.translated ? Buffer.byteLength(html.slice(0, html.indexOf('</head>'))) : headBytes(html), file = Buffer.byteLength(html);
-  if (!P.translated) {
-    check(`${where}: its head is ${head.toLocaleString('en-US')} B, 52in1's client left out, within ${LIMITS.head.toLocaleString('en-US')} (D125)`, head <= LIMITS.head);
-    if (pkg) check(`${where}: ${file.toLocaleString('en-US')} B, within ${LIMITS.file.toLocaleString('en-US')} (tools/play.mjs LIMITS.file)`, file <= LIMITS.file);
-  } else {   // (D154: 52in1 weighs a head's catalogue entry, not its lines; the translations go in the head too)
-    const entry = Buffer.byteLength(JSON.stringify(Object.assign({}, f, { icon: undefined }))), B = readBlock(html) || { lines: {} };
-    const one = perLanguage(B.lines), all = file + LANGUAGES * one, M = n => (n / MiB).toFixed(1) + ' MiB';
-    check(`${where}: its catalogue entry is ${entry.toLocaleString('en-US')} B, within ${ENTRY_BYTES.toLocaleString('en-US')} (what 52in1 weighs of a head; its head is ${head.toLocaleString('en-US')} B: D154)`, entry <= ENTRY_BYTES);
-    check(`${where}: ${M(file)}, and with ${LANGUAGES} translations of about ${Math.round(one / 1024)} KB each ${M(all)}, within ${M(PAGE_BYTES)} (a game in one file: D154)`, all <= PAGE_BYTES);
-  }
+  console.log(`       ${where}: ${(Buffer.byteLength(html) / MiB).toFixed(1)} MiB, its head ${Math.round(Buffer.byteLength(html.slice(0, html.indexOf('</head>'))) / 1024)} KB (said, never held to anything: D252)`);
   const standalone = /<meta name="my3d2dge:standalone" content="1">/.test(html.slice(0, html.indexOf('</head>')));
   check(`${where}: not marked as standing alone (D148)`, !standalone);
   if (pkg) {

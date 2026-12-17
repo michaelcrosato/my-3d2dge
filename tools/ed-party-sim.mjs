@@ -48,7 +48,7 @@
 // --fair <n> plays n rounds between bots for each pair of characters and prints who won (TUNING.md, Versus): no check
 // What needs pixels (the HUD, the plates, the frame on a real screen) or real keys and pads (who joins, plays and leaves) is
 // tools/ed-party-test.mjs.
-// Usage: node tools/ed-party-sim.mjs [--only census|alone|parties|rules|twins|mechs|halves|versus|split] [--mechs dark,launch] [--pins]
+// Usage: node tools/ed-party-sim.mjs [--only census,alone,parties,rules,twins,mechs,halves,versus,split] (parties:3: that party alone) [--mechs dark,launch] [--pins]
 //        node tools/ed-party-sim.mjs --fair 50 [--pair codex,dan] [--tune vsPvp=.8,vsDan=1.2]
 //          [--file examples/emberdeep.html] [-v]
 //   (exit code 1 on a failure)
@@ -60,7 +60,7 @@ import { open } from './page.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : null; };
-const FILE = resolve(root, opt('file') || 'examples/emberdeep.html'), ONLY = opt('only'), VERBOSE = args.includes('-v');
+const FILE = resolve(root, opt('file') || 'examples/emberdeep.html'), ONLY = opt('only') ? opt('only').split(',') : null, VERBOSE = args.includes('-v');
 const STEP = 1 / 120;
 let fails = 0;
 const ok = (c, msg) => { if (c) { if (VERBOSE) console.log('  ok   ' + msg); } else { fails++; console.log('  FAIL ' + msg); } return c; };
@@ -817,14 +817,14 @@ async function split() {
 const t0 = Date.now();
 if (args.includes('--pins')) { pins(); process.exit(0); }
 if (opt('fair')) { console.log(`fair: ${opt('fair')} rounds a pair of characters${opt('tune') ? ' (' + opt('tune') + ')' : ''}`); await fair(+opt('fair')); process.exit(fails ? 1 : 0); }
-if (!ONLY || ONLY === 'census') census();
-if (!ONLY || ONLY === 'alone') await alone();
-if (!ONLY || ONLY === 'parties') for (const n of [2, 3, 4]) await party(n);
-if (!ONLY || ONLY === 'rules') await rules();
-if (!ONLY || ONLY === 'twins') await twins();
-if (!ONLY || ONLY === 'mechs') await mechs();
-if (!ONLY || ONLY === 'halves') await halves();
-if (!ONLY || ONLY === 'versus') await versus();
-if (!ONLY || ONLY === 'split') await split();
+if (!ONLY || ONLY.includes('census')) census();
+if (!ONLY || ONLY.includes('alone')) await alone();
+for (const n of [2, 3, 4]) if (!ONLY || ONLY.includes('parties') || ONLY.includes('parties:' + n)) await party(n);   // (one at a time: tools/test-run.mjs runs the suite in parts, side by side)
+if (!ONLY || ONLY.includes('rules')) await rules();
+if (!ONLY || ONLY.includes('twins')) await twins();
+if (!ONLY || ONLY.includes('mechs')) await mechs();
+if (!ONLY || ONLY.includes('halves')) await halves();
+if (!ONLY || ONLY.includes('versus')) await versus();
+if (!ONLY || ONLY.includes('split')) await split();
 console.log(fails ? `ed-party-sim: ${fails} failed (${((Date.now() - t0) / 1000).toFixed(0)} s)` : `ed-party-sim: ok (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 process.exit(fails ? 1 : 0);

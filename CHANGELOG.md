@@ -5,6 +5,20 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.168.1 (2026-12-17)
+
+- **Tools**: the suites run several at a time (`tools/test-run.mjs`, `--jobs`): as many as the machine has room for, the longest first, the
+  longest of all in six parts. What fails beside others runs once more alone before it counts, and is named for its test to be
+  mended (D255).
+- **Tools**: a suite that has passed on the very tree at hand isn't run again (`--again` runs it): `npm test` after a merge runs only
+  what the change's own run did not.
+- **Tools**: nothing is held to a size any more (D252): the play file's three limits, which failed the build, and the manuals' and kits'
+  token budgets are gone. The build and `npm run doctrine:check` say how large things are.
+- **Docs**: balance is the players' (D254): nothing in Emberdeep is tuned or measured for fairness unless the owner asks, and a new hero's
+  checklist no longer says to. A thing that can't do what it was made to do is a bug, and is mended.
+- **Docs**: translations are made by hand, and 52in1 makes none (D253): what spoke of its translator says what is so. A translation put in the
+  play file's head shows in all of Emberdeep.
+
 ## 0.168.0 (2026-12-17)
 
 - **Emberdeep**: the one file plays 52in1's online rounds. `index.html`, 52in1's my-3d2dge, opens on Emberdeep, and now joins a round as

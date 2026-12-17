@@ -65,7 +65,7 @@
 //               which is English, keeping ?lang= on every link); no console error anywhere. Screenshots in
 //               check-output/package-check/ (fill/, lang/, ed-lang/), to be read
 //            5. the attract mode: node tools/ed-attract-test.mjs --page <the package's copy>
-//            6. the size: 25 MiB a file (the checker), and the play file within tools/play.mjs LIMITS (catalogue-test, in 2)
+//            Its size is said and never a check (D252).
 //            Each check's output is in check-output/package-check/<check>.log; a summary at the end. About 45 minutes.
 // Usage: node tools/package.mjs [--out <dir>] [--test | --check [--library <games.json>]] [--no-covers] [--force]
 //   (run node tools/build.mjs first; --out defaults to check-output/package, and with --check to examples/PACKAGE; a

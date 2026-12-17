@@ -40,17 +40,17 @@ suites' own fault, mended in v0.167.3.
 a clean main.
 
 **What no check here can say** (everything was played by autopilots, stand-in controllers and scripted keys; a person should play it):
-- online with people and their own connections: whether a rival who runs can be caught (no lag compensation: D231), and the host's edge on a near
-  connection (32 rounds of 48 between equal autopilots; about even on a poor one: D229);
+- online with people and their own connections: how versus feels, where a rival who runs is struck where the host has him and not where you saw
+  him (D231);
 - a split screen on a real phone or TV: the head says two views, judged by shares of a frame on this machine (D215);
-- the party's leash and gathering, versus' balance between characters beyond the autopilot's (D208), and real controllers.
+- the party's leash and gathering, and real controllers.
+
+Who wins is not on this list: balance is the players' (D254), and what people who played say is what changes a number.
 
 **The owner's calls, open:**
 - `drive-emberdeep-foundry`: it stays for now, and the owner may take it down later (2026-12-17).
-- The translation pass, the owner's own (gpt-6.2-sol at max). 52in1's translator reads the lines in a page's head, and the play file's head has
-  the Lantern Quarter's, the list's and the engine's (667 lines); 3,217 of Emberdeep's 3,568 are only in the page packed inside, out of its
-  reach, since D145 left them to Emberdeep's own page. They go to the play file's head before that pass, or it translates next to nothing new;
-  from then until the pass is in, 52in1 lists the game in English only (it counts a language from nine lines in ten).
+- Translations are the owner's own pass, by hand (gpt-6.2-sol at max); 52in1 translates nothing (D253). A `game-translations` block in the play
+  file's head reaches every line of Emberdeep's, whether that head lists it or not (tried on 2026-12-17).
 - D165: a panel open on the title stops the attract mode's count, a deviation from attr-10s-v3's letter; one line undoes it.
 - D174: the Wanderer's Ember Bolt, cast the instant after a calm pose, leaves up to 8 units off, because the engine's Humanoid eases its own
   move weights out; the fix is a small public engine way to empty them, in both editions.
@@ -79,8 +79,7 @@ is its `scripts/hub-check.mjs`.
 - Catalogue: a new optional tag, `hub:play-start`, with the signal `52in1:playing` (Emberdeep has it: D248), which the checker reads
   (`catalogue-check.mjs`, the one file that changed); `0.jpg` is the only screenshot a wall card shows; some filters have
   other names; anyone signed in may upload a game. Nothing of ours is asked to change by these.
-- Languages: an uploaded game brings its own translations, since 52in1's automatic step is for the games in its repository (which the
-  package goes into: Part M).
+- Languages: a game brings its own translations; 52in1 makes none (D253).
 
 `mp-hub-v6`, word for word: "Support 52in1 sessions: follow https://52in1.com/lib/hub/README.md and pass the harness
 check in each online mode. Parallel is required, and ghost too when the game allows it. Also add these when the game
@@ -182,6 +181,7 @@ Each is logged in `docs/DECISIONS.md` when its part lands (D145 was the next fre
    carries the Lantern Quarter's lines as now; the standalone Emberdeep carries all of them, and is the translated one
    on 52in1. (Raising the play file's head budget instead is the owner's call: the 128 KB limit binds uploads, and the
    play file goes in by `pnpm ingest`.)
+   *Changed by the owner, 2026-12-17 (D252):* no file has a budget.
 
 ## Part A. The head and the hub's house rules
 

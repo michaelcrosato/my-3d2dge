@@ -69,7 +69,7 @@ loads after, how the builds and the tools take it (`tools/engine-lib.mjs`), its 
 `contract`, `agent`, `modules`, `kits` and the phone test of the kits that carry it). A kit carries the modules its
 slice names (`@modules grid gen` in its header). The index gets a section per module, the API card one line.
 
-## The kit diet and the budgets
+## The kit diet
 
 - A kit leaves out the core's sections its slice never calls; each becomes a stub that warns once (a constructor throws,
   naming the section and the file that has it). `DIET` in `tools/build.mjs` names the parts that may go and the methods
@@ -91,11 +91,9 @@ slice names (`@modules grid gen` in its header). The index gets a section per mo
   films each kit beside a build from before.
 - A core addition that not every game calls goes in a section of its own (a `/* ====` banner) with a line in `DIET`; a
   part that only some kits reach goes in one too, even inside another (21g, the solid shapes, out of 21e's shapes).
-- **Budgets**, soft since D98 (`doctrine-check` counts and reports them; past one is a note, never a failure, trimmed
-  later, not a reason to hold back a feature): a 2D kit 216,000 cl100k tokens (D83), ten of their own (`KIT2D`: RPG,
-  SHOOTER, ADVENTURE, SIM, RTS and BRAWLER, D69; ZERO, D92; SPECIAL, D93; KART, D94; BLASTER, D95; SPECIAL raised, D96; ZERO raised, D97); each 3D kit its own (D51, D61, D64, D70); the API card 22,000 (D83), the index
-  64,000 (D82), the 3D engine's manual 8,000 (D60), a module's manual 1,500 (or its line), the agent header 10,600 (D83).
-  `tools/doctrine-check.mjs` holds the numbers: where a doc and the check differ, the check is right.
+- **Sizes are known, never a limit** (D252): `doctrine-check` prints every kit's, in thousands of cl100k tokens, and the manuals'. A 2D kit is
+  some 203,000 to 286,000 today, a 3D one 262,000 to 341,000. The diet keeps out what a kit's game never calls, by itself; nothing is held
+  back or trimmed to fit a number.
 - **What every 2D kit carries for its title:** the shell's title draws six HD heroes on a platform map's ledge before a
   backdrop, so every 2D kit keeps the Humanoid, the platform map and the backdrops whatever its slice calls.
 
@@ -122,8 +120,7 @@ slice names (`@modules grid gen` in its header). The index gets a section per mo
   the game never uses their names, characters, logos or music.
 - **Registered where kits are:** the shell's `SLICES`, `tools/build.mjs` (`SLICES` or `SLICES3D`: a line on what it
   plays, which the kit's header and the handoff package's table of kits show), `tools/routes.json`'s kit routes,
-  `src/labs.json` (Starter kits, and a To check card), README's tables, the API card's playbook, `doctrine-check`'s
-  budget for a 3D kit. Its deep links are named in its slice's header (`#<id>/<part>`: the build reads them there), and
+  `src/labs.json` (Starter kits, and a To check card), README's tables, the API card's playbook. Its deep links are named in its slice's header (`#<id>/<part>`: the build reads them there), and
   the handoff package carries each kit's game by itself (`kits/<id>.js`, a 3D kit's `kits/3d-<id>.js`: D73, D85). A slice's number keeps families together (`25-metroidvania` beside
   `20-platformer`).
 
@@ -138,9 +135,6 @@ slice names (`@modules grid gen` in its header). The index gets a section per mo
   A* and Dijkstra, symmetric shadowcasting, numpad notation for fighting moves, SCUMM's verbs, arcade car physics with
   lateral grip. A system agents may know under another engine's name (Phaser's tweens, Unity's coroutines, Godot's
   `AStarGrid2D`) says so in its manual.
-- **Budgets reported** in every pull request: the API card, the index, each manual it touched, each kit's tokens, and the
-  size of a deployment (each kit adds a few hundred KB; D49 keeps the bill down). Past a budget needs no raise (D98): say
-  so in the pull request, and trim later.
 - **Decisions** (a deviation) go in `docs/DECISIONS.md`, in a commit of their own, flagged in the pull
   request.
 
@@ -156,7 +150,7 @@ slice names (`@modules grid gen` in its header). The index gets a section per mo
   per module and write it in its manual.
 - **Per-pixel loops** (Mode 7, the road, fog, terrain): measure them on the phone test's emulated phone, at the PS1
   resolution.
-- **The manuals.** Past its soft budget: write what the work needs now (D98); move detail to the index when trimming later.
+- **The manuals.** Write what the work needs; a detail few games use goes to the index, which is searched, not read whole.
 - **Timing checks on a slow machine.** The phone suite's timing checks fail in a slow container, `main` alike: run one on
   `main` in the same container before reading it as a change's, and run browser work beside `npm test` only when its
   timing checks don't matter. A check that excuses the machine's hiccups one cause at a time fails on the next cause:

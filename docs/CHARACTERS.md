@@ -7,7 +7,6 @@ A playable character is one file. It registers with `def('characters', id, spec)
 ```
 npm run new:character -- <id> [--body humanoid|custom] [--name "Ranger"] [--title "The Far-Sighted"]
 npm run character:check -- <id> [--quick]     # after every change: syntax, build, the character test, the sheet
-node tools/ed-balance.mjs --character <id> --to 5   # once its skills are real: the autopilot against the Wanderer
 npm test                                      # before you push: every hero, the templates, everything else
 ```
 
@@ -129,13 +128,11 @@ A skill is `def('skills', id, spec)`; the spec is documented at the top of `25-s
 | few colors | Shade each material with `E.tones` (3 to 5 tones) |
 | only n% of it stands out on a floor | Lighten or darken a big area, or add a light trim or glow; the renderer's dark outline does not help on dark floors |
 
-**The balance run** (`tools/ed-balance.mjs`) is a rough guide: the autopilot plays every hero the same way, so a hero that needs a human's timing will look weaker than it is.
+**Balance is the players'** (D254): give the hero numbers that feel right in the gallery and a depth, and leave it there. Nobody measures him against the others or tunes him to them unless the owner asks; players set the game to themselves in Settings (Difficulty, Tuning), and people who played him say what should change.
 
 ## 7. Done
 
 - [ ] The brief is in the file and in `desc` and `style`.
 - [ ] `npm run character:check -- <id>` passes and the sheet has nothing left to look at that you did not choose.
 - [ ] It looks right in all four views and plays well in the gallery and a depth.
-- [ ] The balance run is within reach of the Wanderer's.
-- [ ] Versus is a fair match: `node tools/ed-party-sim.mjs --fair 20 --pair <id>,wanderer` (and against the others), then a knob `vs<Id>` beside `vsCodex` (01-tune.js, Versus) where one wins two rounds of three; without one his blows on rivals count 1.
 - [ ] `npm test` passes; the version is bumped and `CHANGELOG.md` says what was added.
