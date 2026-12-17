@@ -17,14 +17,14 @@ import { createHash } from 'node:crypto';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** where the files come from, the day they were last read there, the client's version, and each file's pin */
 export const HUB = {
-  dir: 'vendor/hub', source: 'https://52in1.com/lib/hub/', fetched: '2026-12-16', client: '1.4.0', license: 'MIT',
+  dir: 'vendor/hub', source: 'https://52in1.com/lib/hub/', fetched: '2026-12-17', client: '1.4.0', license: 'MIT',
   note: 'AI Hub Session Protocol v1 (client 1.4.0), AI Hub Catalogue v1 and its checker, as 52in1 published them. session.js is pasted unmodified as the first script of a page that plays sessions (hub:session 1); harness.html loads bridge.js and round.js beside it; catalogue-check.mjs runs with node (no dependencies).',
   PINS: {
     'session.js': '6ab6be43898e2db069bc21a94757d77d9c3f2a0cb76f01186490d3bd88d8717a',
     'harness.html': 'c38eab5685837a59dd89bdaf8209864a7d209a78574b69b5924ee4eb2fc897c7',
     'bridge.js': 'ca5836ffe3b5f38c8af3dd76aa7c158df0d3a8a627d21fb599f7c273adbd25de',
     'round.js': 'c94ec4c58b70584a634b90b8d2b8cb7afe71b5022dfda2a0ef331189ab92d39d',
-    'catalogue-check.mjs': '07d042356ea83f29985c4d249305316adcf13c4f912016fcef47871cf8b50aba',
+    'catalogue-check.mjs': '380b098320823a775741fcc88d4250e77256bff5e56159142e93a1f4ec080c78',
     LICENSE: '8cef5e5cd1e7e5310ae7ed27b245d5abc3f8e8e4bc05e1731dcfa710d58d2d53'
   }
 };

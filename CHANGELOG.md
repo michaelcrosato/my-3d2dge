@@ -5,6 +5,14 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.168.4 (2026-12-17)
+
+- **Emberdeep**: its head names every tag of 52in1's that fits it, fifteen, where it had five: co-op, versus, race, loot, boss fights, fantasy and
+  the rest, so the wall's filters find it by them. The play file takes the same list; its own five are gone (D258).
+- **Tools**: 52in1's checker as of 2026-12-17 (`vendor/hub/catalogue-check.mjs`): any number of tags from two up. The session client, the harness and
+  its round are the same files.
+- **Docs**: D258; the 52in1 plan says what the standard changed.
+
 ## 0.168.3 (2026-12-17)
 
 - **Rendering**: the 3x5 font's accented capitals read as themselves: the letter whole with its accent over the line, where É read as 2 and Ñ as

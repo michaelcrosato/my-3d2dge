@@ -754,11 +754,11 @@ export function checkPage(html, { folder = null, parse = true, where = 'the page
   check(genres.includes(genre), () => error(genre ? `hub:genre is ${quoted(genre)}: for ${type === 'Game' || !type ? 'a game' : 'a tech demo or tool'}, one of ${list(genres)}` : `no hub:genre: one of ${list(genres)}`));
 
   const tagList = tags.has('hub:tags') ? one('hub:tags').split(',').map((t) => t.trim()).filter(Boolean) : [];
-  if (check(tags.has('hub:tags'), () => error('no hub:tags: 2 to 5 tags from the list, comma-separated'))) {
+  if (check(tags.has('hub:tags'), () => error('no hub:tags: every tag from the list that fits, at least 2, comma-separated'))) {
     const unknown = tagList.filter((t) => !TAGS.includes(t));
     check(!unknown.length, () => error(`hub:tags has ${list(unknown.map(quoted))}, not in the list${unknown.map(near).filter(Boolean).map((s) => ` (${s})`).join('')}`));
     check(new Set(tagList).size === tagList.length, () => error('hub:tags names a tag twice'));
-    check(tagList.length >= 2 && tagList.length <= 5, () => error(`hub:tags has ${tagList.length}: 2 to 5`));
+    check(tagList.length >= 2, () => error(`hub:tags has ${tagList.length}: at least 2`));
   }
 
   const controls = one('hub:controls');

@@ -60,9 +60,8 @@ const PAGES = [
   { id: 'play', slug: 'my-3d2dge', file: 'index.html', name: 'my-3D2dge' }
 ];
 Object.assign(PAGES[1], { type: PAGES[0].type, session: PAGES[0].session, moments: PAGES[0].moments });   // (its home is Emberdeep: it plays what that plays, D250)
-const OWN = ['hub:tags'];   // (the play file's own words among its tags: tools/build.mjs PLAY_HUB)
-/** a head's hub:* tags, in order: ['hub:type Game', ...], those named in but left out */
-const tagsIn = (html, but = []) => [...html.slice(0, html.indexOf('</head>')).matchAll(/<meta name="(hub:[\w-]+)" content="([^"]*)">/g)].filter(m => !but.includes(m[1])).map(m => m[1] + ' ' + m[2]);
+/** a head's hub:* tags, in order: ['hub:type Game', ...] */
+const tagsIn = html => [...html.slice(0, html.indexOf('</head>')).matchAll(/<meta name="(hub:[\w-]+)" content="([^"]*)">/g)].map(m => m[1] + ' ' + m[2]);
 const MiB = 1024 * 1024;
 
 console.log('1. vendor/hub/: 52in1\'s files as pinned');
@@ -99,8 +98,8 @@ function hold(P, where, html, game, others, pkg) {
     check(`${P.file}: ${read.moments.length} hub:moment tags read (${read.moments.map(m => m.id).join(', ')}), ${P.moments} as the plan says`, read.moments.length === P.moments && !read.problems.length, read.problems.join('; '));
   }
   if (P.id === 'play') {
-    const its = tagsIn(html, OWN), home = tagsIn(readFileSync(join(root, PAGES[0].file), 'utf8'), OWN), odd = its.filter(t => !home.includes(t)).concat(home.filter(t => !its.includes(t)));
-    check(`${where}: its ${its.length} hub tags are Emberdeep's, in their order (its own: ${OWN.join(', ')})`, its.length > 20 && its.join('\n') === home.join('\n'), odd.slice(0, 4).join(' | '));
+    const its = tagsIn(html), home = tagsIn(readFileSync(join(root, PAGES[0].file), 'utf8')), odd = its.filter(t => !home.includes(t)).concat(home.filter(t => !its.includes(t)));
+    check(`${where}: its ${its.length} hub tags are Emberdeep's, in their order (tools/build.mjs PLAY_HUB)`, its.length > 20 && its.join('\n') === home.join('\n'), odd.slice(0, 4).join(' | '));
   }
   const L = linesCheck(html);
   check(`${where}: its lines blocks pass tools/lines.mjs --check`, !L.errors.length, L.errors.slice(0, 3).join(' | '));
