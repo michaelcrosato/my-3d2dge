@@ -4,7 +4,7 @@
 // and packs are those a fresh build of the same seed makes), and the town's details stand.
 // Usage: node tools/ed-scenes-test.mjs [page.html]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser).
 // Exit code 1 on a failure.
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 

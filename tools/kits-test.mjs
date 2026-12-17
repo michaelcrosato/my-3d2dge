@@ -19,7 +19,7 @@
 //                    another build: the ones before a change) and fail on any pixel that differs (tools/filmstrip.mjs
 //                    --compare --expect-same): how the diet proves it changes nothing, and any change that must not show
 // Usage: node tools/kits-test.mjs [--compare <dir>] [kit ...]   (exit code 1 on a failure; CHROMIUM_PATH picks a browser)
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, readdirSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';

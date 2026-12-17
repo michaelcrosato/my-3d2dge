@@ -67,7 +67,7 @@
 //        Twelve to sixteen minutes for all (a size or a language alone, its share).
 // The page is served from the repository on a local port, a fresh browser context for each language and size (its own
 // storage: a new hero). Exit code 1 on a failure; each FAIL line names its screenshot.
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { join, dirname, extname, resolve, relative } from 'node:path';

@@ -117,7 +117,7 @@ const SUITES = [   // [name, command, paths it covers (a prefix, or a whole path
 // the dependencies (package.json: installs keep no lockfile, and a bump that changes only its version counts as
 // unchanged; or a lockfile if one comes); not the 3D engine (only the 3D starter and kits load it: kit3d covers it) and
 // not a module (only the reference editions and the kits that name it carry it: MODULE below)
-const EVERYTHING = ['engine/', 'tools/build.mjs', 'tools/slim.mjs', 'tools/engine-lib.mjs', 'package.json', 'package-lock.json'], NOT_EVERYTHING = ['engine/my-3d2dge-3d.js', 'engine/modules/'];
+const EVERYTHING = ['engine/', 'tools/build.mjs', 'tools/slim.mjs', 'tools/engine-lib.mjs', 'tools/browser.mjs', 'package.json', 'package-lock.json'], NOT_EVERYTHING = ['engine/my-3d2dge-3d.js', 'engine/modules/'];
 // a module's file (engine/modules/<name>.js) and the kits that carry it: the slices that name it, or a module that needs it
 const MODULE = /^engine\/modules\/([a-z0-9-]+)\.js$/;
 function carriers(names) {

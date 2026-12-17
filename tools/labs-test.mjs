@@ -11,7 +11,7 @@
 // but the file and the modules it makes. A page's All labs link comes back to its place in Emberdeep's quarter, and the
 // game's Every page to the list. It fails (exit code 1) on any of these.
 // Usage: node tools/labs-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { resolve, join, extname } from 'node:path';

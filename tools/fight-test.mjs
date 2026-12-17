@@ -8,7 +8,7 @@
 //   5. training: the frame data of a jab, the dummy's modes (and a picture of the boxes)
 // Usage: node tools/fight-test.mjs   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on
 // failure; pictures in check-output/fight/.
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { mkdirSync } from 'node:fs';

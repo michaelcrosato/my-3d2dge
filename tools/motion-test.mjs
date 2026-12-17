@@ -10,7 +10,7 @@
 // The contract tests (tools/contract-test.mjs) hold the rest of M1: tweens, scripts, paths, frames, turns, wrap-around,
 // sequences and the camera.
 // Usage: node tools/motion-test.mjs   (exit code 1 on a failure; CHROMIUM_PATH picks a browser)
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';

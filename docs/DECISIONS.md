@@ -5009,3 +5009,15 @@ An entry:
   says how long a player waits before playing.
 - **Answered:** without an answer, flagged in the pull request; reversible
 - **Landed in:** v0.167.0
+
+## D249 · 2026-12-16 · The suites' browser can't see the machine's controllers
+
+- **Principle:** 5 (the same seed and inputs give the same game), 3 (a test says what the game does, not what is plugged in)
+- **Call:** every suite opens its browser through `tools/browser.mjs`: Playwright's Chromium, whose pages and frames find no controller and
+  hear of none plugged in or pulled out, unless the test puts a stand-in there. The tools a builder is handed (check,
+  filmstrip, replay) keep Playwright's own, since each travels alone; filmstrip's repeatable clock hides controllers already.
+- **Why:** someone played with a real controller on this machine while `npm test` ran. The headless pages read it: its stick moved the
+  title's highlight, so Enter opened the gallery; it took part in the brawler; the kits laid themselves out for a pad. Six suites in
+  four runs failed within five minutes, each of which passed alone. The sessions the replay test records hold each reading, with the controller's name.
+- **Answered:** without an answer, flagged in the pull request; reversible
+- **Landed in:** v0.167.3

@@ -166,7 +166,7 @@ async function serve(dir) {
 }
 let chromium = null, browser = null;
 const launch = async () => {
-  if (!browser) { ({ chromium } = await import('playwright')); browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--autoplay-policy=no-user-gesture-required'] }); }
+  if (!browser) { ({ chromium } = await import('./browser.mjs')); browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--autoplay-policy=no-user-gesture-required'] }); }
   return browser;
 };
 /** a fresh context and page (no storage) with every console error and page error collected in page.errors */

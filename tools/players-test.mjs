@@ -12,7 +12,7 @@
 //      half), and a filmstrip of them; then rows and a grid of four
 // Usage: node tools/players-test.mjs   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1 on
 // failure; pictures in check-output/players/.
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { mkdirSync } from 'node:fs';
@@ -34,6 +34,13 @@ const hold = async (p, code, ms = 300) => { await p.keyboard.down(code); await w
 const pos = p => p.evaluate(() => window.__fx.heroes.map(h => [Math.round(h.x), Math.round(h.y), h.presses]));
 // a stand-in gamepad: buttons pressed (indices) and the left stick (axes) at index i
 const pad = (p, i, buttons = [], axes = [0, 0]) => p.evaluate(([i, buttons, axes]) => { const P = window.testPads; P[i] = { index: i, id: 'test pad ' + i, connected: true, mapping: 'standard', axes: axes.concat([0, 0]), buttons: Array.from({ length: 17 }, (_, k) => ({ pressed: buttons.includes(k), value: buttons.includes(k) ? 1 : 0 })), timestamp: performance.now() }; }, [i, buttons, axes]);
+
+console.log('0. the machine\'s own controllers are out of sight (tools/browser.mjs)');
+{
+  const page = await browser.newPage(); await page.setContent('<iframe srcdoc="a frame"></iframe>'); await page.waitForTimeout(200);
+  const see = await Promise.all(page.frames().map(f => f.evaluate(() => navigator.getGamepads().every(p => p === null) && !/native code/.test(String(navigator.getGamepads)))));
+  check('a page and a frame in it find no controller but a test\'s own', see.length === 2 && see.every(Boolean), see.join()); await page.close();
+}
 
 console.log('1. one player');
 {

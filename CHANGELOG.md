@@ -5,6 +5,16 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.167.3 (2026-12-17)
+
+- **Tools**: the suites can't be steered by a controller plugged into the machine they run on (`tools/browser.mjs`, through which every one of
+  them opens its browser; D249): someone's thumbstick had moved the title's highlight and joined the brawler while `npm test` ran.
+- **Tools**: `tools/hub-test.mjs` no longer asks that a client has taken a thing the host made as the round ended, which is still on
+  its way. `tools/players-test.mjs` checks that a page finds no controller but a test's own.
+- **Tools**: `tools/ed-net-test.mjs`: the blows that should fell a player online are not left to the trial hero's 5% chance to
+  evade, nor to a roll pressed just before one, either of which failed it once in a dozen runs.
+- **Docs**: D249.
+
 ## 0.167.2 (2026-12-16)
 
 - **Docs**: the 52in1 plan names the commit of its last part.

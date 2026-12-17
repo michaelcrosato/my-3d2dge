@@ -13,7 +13,7 @@
 //   play      the fixture's kit plays in Chromium: the module is there, its slice's proof gives the same number twice; a
 //             kit that doesn't name it hasn't got it
 // Usage: node tools/modules-test.mjs [--keep]   (--keep leaves the copy for a look; exit code 1 on a failure)
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, cpSync, symlinkSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';

@@ -82,7 +82,7 @@
 //                  registries keep what a game adds and the calls warn (the suite in depth: tools/assets-test.mjs)
 // Usage: node tools/contract-test.mjs [--node]   (exit code 1 on a failure; --node runs only the part without a browser). What runs without a screen runs in Node; the game loop
 // runs in headless Chromium on a virtual clock (CHROMIUM_PATH picks a browser).
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import vm from 'node:vm';

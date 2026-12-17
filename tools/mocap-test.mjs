@@ -11,7 +11,7 @@
 // side view keeps a travelling clip's two figures apart, and the sword can be put away. The CMU library (?set=library)
 // has every take of the ledger, each subject's file is there, and takes of several subjects load and play.
 // Usage: node tools/mocap-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { resolve } from 'node:path';
 import { readFileSync, existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';

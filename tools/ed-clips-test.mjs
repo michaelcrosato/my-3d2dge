@@ -6,7 +6,7 @@
 // blow each play their own fall, and the YOU DIED panel waits until he is down; revived in town, he gets up off the
 // ground. The gallery plays each one. Every joint stays a number, and no page error or engine warning may appear.
 // Usage: node tools/ed-clips-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 

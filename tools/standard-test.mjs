@@ -36,7 +36,7 @@
 //                storage keeping them for the visit; the pause menu's Save (while canSave) and Load (menu: { saves }),
 //                the save screen's slots, Save here, and Erase asking first
 // Usage: node tools/standard-test.mjs [--node]   (exit code 1 on a failure; CHROMIUM_PATH picks a browser)
-import { chromium } from 'playwright';
+import { chromium } from './browser.mjs';
 import { load as loadEngine, engineSource } from './engine-lib.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
