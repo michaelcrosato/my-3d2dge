@@ -591,7 +591,11 @@ const SCREENS = [
   ['gallery-playground', async page => { await ev(page, () => { window.__ed.galOpen('playground'); window.__ed.galReset(); }); await advance(page, .4); }],
   ['gallery-clips', async page => { await ev(page, () => { window.__ed.galOpen('clips', 'yard:victory'); window.__ed.galReset(); }); await advance(page, .4); }],
   ['playground', async page => { await ev(page, () => window.__ed.game.go('playground', { place: 'yard', version: 'new' })); await scene(page, 'playground'); await advance(page, .8); }],
-  ['playground-game', async page => { await ev(page, () => window.__ed.PG.version('game')); await advance(page, .8); }],
+  ['playground-chest', async page => { await ev(page, () => { const Y = window.__ed.PG.inYard, c = Y.chest; Object.assign(Y.mover, { x: c.x, y: c.y + (c.hy || 5) + 9, z: 0, vx: 0, vy: 0, facing: -Math.PI / 2 }); }); await advance(page, .5); }],
+  ['playground-station', async page => { await ev(page, () => Object.assign(window.__ed.PG.inYard.mover, { x: 23 * 16 + 8, y: 22 * 16 + 30, z: 0, vx: 0, vy: 0 })); await advance(page, .5); }],
+  ['playground-menu', async page => { await ev(page, () => window.__ed.UI.open('pause')); await advance(page, .3); }],
+  ['playground-help', async page => { await ev(page, () => window.__ed.UI.open('settings', { tab: 'help' })); await advance(page, .5); }],
+  ['playground-game', async page => { await closeAll(page); await ev(page, () => window.__ed.PG.version('game')); await advance(page, .8); }],
   ['playground-side', async page => { await ev(page, () => window.__ed.game.go('playside', { place: 'side' })); await scene(page, 'playside'); await advance(page, .8); }],
   // a 52in1 round's own card (98-hub-card.js), last: the page again as a local round of four with its card (the init script
   // puts __LT back), its card up, seat 1 ready and done cheering; then a shared world's, co-op
@@ -686,7 +690,7 @@ const TOGETHER = [
 // what a screen stands on: the screens walked through before it (a place, the bag's items and the hero's level, the skills
 // panel open, Pip's box closed before a shop)
 const TOWN = ['talk', 'vendor', 'vendor-gamble', 'smith', 'mystic', 'smith-item', 'mystic-item', 'mystic-powers', 'stash', 'waystone', 'town'], ON = { 'town-arrival': ['title'], 'depth-1': ['town-arrival'], notices: ['depth-1'], bag: ['notices'], 'bag-tooltip': ['bag'], sheet: ['notices'], skills: ['notices'], 'skills-end': ['skills'], tree: ['notices'], pause: ['notices'],
-  'depth-3': ['notices'], 'depth-5': ['notices'], boss: ['depth-5'], death: ['boss'], gallery: ['town-arrival'], 'gallery-bosses': ['gallery'], 'gallery-objects': ['gallery'], 'gallery-playground': ['gallery'], 'gallery-clips': ['gallery'], playground: ['gallery'], 'playground-game': ['playground'], 'playground-side': ['gallery'] };
+  'depth-3': ['notices'], 'depth-5': ['notices'], boss: ['depth-5'], death: ['boss'], gallery: ['town-arrival'], 'gallery-bosses': ['gallery'], 'gallery-objects': ['gallery'], 'gallery-playground': ['gallery'], 'gallery-clips': ['gallery'], playground: ['gallery'], 'playground-chest': ['playground'], 'playground-station': ['playground'], 'playground-menu': ['playground'], 'playground-help': ['playground'], 'playground-game': ['playground'], 'playground-side': ['gallery'] };
 for (const q of TOWN) ON[q] = ['town-arrival'];
 /** every screen of list, and those they stand on */
 const walked = list => { const out = new Set(), add = q => { if (!out.has(q)) { out.add(q); (ON[q] || []).forEach(add); } }; list.forEach(add); return out; };

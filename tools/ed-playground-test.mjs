@@ -7,12 +7,13 @@
 //      training dummies; G turns it back, and the body comes in where the game's hero stood
 //   3. N takes each hero in turn, in both versions: the Wanderer, Codex and Dan in their own bodies, each moving and
 //      striking, every joint a number
-//   4. Esc goes back to the Gallery's Playground reel, the page's own hero and keys given back
+//   4. Esc opens the game's pause menu with the playground's rows (the world stopped; HERO takes the next; Esc closes
+//      it); BACK TO THE GALLERY leaves for the Gallery's Playground reel, the page's own hero and keys given back
 //   5. the side course: the platformer's jump with each hero, and no game version there (a notice)
 //   6. the Clips reel: each clip of the page's sets plays on the hero, a hero without a person's body has the Wanderer
 //      stand in, and its last entry is the Mocap Lab
 //   7. the addresses: #playground/yard/<hero>/<version>, #playground/side, #gallery/playground/side, #gallery/clips/<set:clip>
-//   8. on a phone: the new version's buttons and the bar (BACK, HERO, GAME / NEW, VIEW), its taps, and the game's own
+//   8. on a phone: the new version's buttons and the bar (MENU, HERO, GAME / NEW, VIEW), its taps, and the game's own
 //      buttons in the game version
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
@@ -74,7 +75,9 @@ check(await until(() => !!__ed.PG.inYard.blade.state, null, 'a cut'), 'J cuts wi
 // E (a pad's Y) is use: the chest in front of him opens; J by it is the sword still
 await until(() => !__ed.PG.inYard.blade.state, null, 'the cut ending');
 await ev(() => { const Y = __ed.PG.inYard, c = Y.chest; Object.assign(Y.mover, { x: c.x, y: c.y + (c.hy || 5) + 9, z: 0, vx: 0, vy: 0, facing: -Math.PI / 2 }); });
-await page.waitForTimeout(150); await page.keyboard.press('KeyE');
+await page.waitForTimeout(150);
+check(await ev(() => __ed.PG.prompt) === 'open', 'the prompt by the chest is its own ("Open the chest")');
+await page.keyboard.press('KeyE');
 check(await until(() => __ed.PG.inYard.chest.shape === 'pgChestOpen', null, 'the chest opening'), 'E uses: the chest in front of him opens');
 // a quick full turn of the stick twirls: the twirl has no face button of its own (the keyboard's eight ways, gone round)
 await until(() => !__ed.PG.inYard.find, null, 'the chest done');
@@ -87,6 +90,8 @@ for (const keys of [['KeyW'], ['KeyW', 'KeyD'], ['KeyD'], ['KeyD', 'KeyS'], ['Ke
 for (const k of held) await page.keyboard.up(k);
 check(await until(() => !!__ed.PG.inYard.mover.twirling, null, 'a twirl'), 'a quick turn of the stick twirls, with no button of its own');
 await until(() => !__ed.PG.inYard.mover.twirling, null, 'the twirl ending');
+await ev(() => Object.assign(__ed.PG.inYard.mover, { x: 23 * 16 + 8, y: 22 * 16 + 30, z: 0, vx: 0, vy: 0, facing: 0 })); await page.waitForTimeout(250);
+check(await ev(() => __ed.PG.station) === 'crates', 'by the crates, their how-to (the station held)');
 await ev(() => Object.assign(__ed.PG.inYard.mover, { x: 16 * 16 + 8, y: 13 * 16 + 8, z: 0, vx: 0, vy: 0, facing: 0 }));   // (back on open ground, clear of the chest)
 await page.waitForTimeout(200);
 await shot('1-new'); s = await state(); check(s.finite, 'every joint a number');
@@ -136,10 +141,24 @@ for (const version of ['new', 'game']) {
 }
 await ev(() => __ed.PG.version('new'));
 
-// ---- 4. back to the Gallery ----
-console.log('\n4. back to the Gallery');
+// ---- 4. the menu, and back to the Gallery ----
+console.log('\n4. the menu (Esc), and back to the Gallery');
+const menuOpen = () => until(() => __ed.UI.isOpen('pause'), null, 'the menu');
 await page.keyboard.press('Escape');
-check(await until(() => __ed.game.sceneName === 'gallery', null, 'the Gallery'), 'Esc goes back to the Gallery');
+check(await menuOpen() && await ev(() => __ed.game.sceneName === 'playground'), 'Esc opens the menu, and stays in the yard');
+let rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
+check(rows.length >= 8 && /HERO/.test(rows[1]) && rows[2] === await ev(() => window.My3D2dge.t('playground.version.game').toUpperCase()) && /GALLERY/.test(rows[rows.length - 1]), `the menu's rows are the playground's, its version row the other version (${rows.join(' | ')})`);
+const mx0 = await ev(() => __ed.PG.inYard.mover.x); await hold('KeyD', 400);
+check(await ev(x => __ed.PG.inYard.mover.x === x, mx0), 'the world stops while it is open');
+await shot('4-menu');
+await page.keyboard.press('ArrowDown'); await page.waitForTimeout(80); await page.keyboard.press('Enter');
+check(await until(() => __ed.ED.hero.character === 'codex', null, 'the next hero from the menu') && await ev(() => __ed.UI.isOpen('pause')), 'its HERO row takes the next hero, the menu staying open');
+await page.keyboard.press('Escape');
+check(await until(() => !__ed.UI.isOpen('pause'), null, 'the menu closing'), 'Esc closes it again');
+await page.keyboard.press('Escape'); await menuOpen();
+for (let i = 0; i < rows.length - 1; i++) { await page.keyboard.press('ArrowDown'); await page.waitForTimeout(40); }
+await page.keyboard.press('Enter');
+check(await until(() => __ed.game.sceneName === 'gallery', null, 'the Gallery'), 'its last row, BACK TO THE GALLERY, leaves for the Gallery');
 s = await ev(() => ({ reel: __ed.ED.mode === 'gallery' && __ed.galItems().join(','), hero: __ed.ED.hero && __ed.ED.hero.character, jump: !!__ed.game.input.map.jump, s0: !!__ed.game.input.map.s0 }));
 check(s.reel === 'yard,side' && s.hero === 'wanderer' && !s.jump && s.s0, `at its Playground reel, the page's hero and keys given back (${s.reel}, ${s.hero})`);
 const saves = () => ev(() => JSON.stringify(Object.keys(localStorage).filter(k => /^ed:save/.test(k)).map(k => [k, localStorage.getItem(k)])));
@@ -159,7 +178,11 @@ for (const id of ['wanderer', 'codex', 'dan']) {
 }
 await page.keyboard.press('KeyG'); await page.waitForTimeout(300);
 check(await ev(() => __ed.PG.state().version) !== 'game', 'G there brings no game version (a notice says why)');
-await shot('5-side'); await page.keyboard.press('Escape');
+await shot('5-side'); await page.keyboard.press('Escape'); await menuOpen();
+rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
+check(rows.length === 8 && /YARD/.test(rows[2]), `the side course's menu has no version row, and goes to the yard (${rows.join(' | ')})`);
+for (let i = 0; i < rows.length - 1; i++) { await page.keyboard.press('ArrowDown'); await page.waitForTimeout(40); }
+await page.keyboard.press('Enter');
 await until(() => __ed.game.sceneName === 'gallery', null, 'the Gallery again');
 
 // ---- 6. the Clips reel ----
@@ -200,7 +223,7 @@ await tapAct('pgVersion'); check(await until(() => __ed.PG.state().version === '
 await page.waitForTimeout(300); b = await buttons();
 check(b.includes('s0') && b.includes('dodge') && !b.includes('jump'), `and there the game's own buttons (${b.join(' ')})`);
 await shot('8-phone');
-await tapAct('pause'); check(await until(() => __ed.game.sceneName === 'gallery', null, 'the Gallery by a tap'), 'BACK goes back to the Gallery');
+await tapAct('pause'); check(await until(() => __ed.UI.isOpen('pause'), null, 'the menu by a tap') && await ev(() => __ed.game.sceneName === 'playground'), 'MENU opens the menu');
 
 await browser.close();
 console.log(problems.length ? `\n${problems.length} PROBLEMS:\n  ` + problems.join('\n  ') : `\nall ${seen.length} checks passed`);

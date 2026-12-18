@@ -5250,3 +5250,28 @@ still leave theirs out.
 - **Answered:** yes, the owner; the reading of "translation stuff" as the layouts in the test languages (1, 3 and 4) is this entry's, flagged in
   the pull request; reversible
 - **Landed in:** v0.170.4
+
+## D262 · 2026-12-18 · The playground's screen is Emberdeep's own, and Esc opens a menu
+
+- **Principle:** the owner's word (2026-12-17): make the playground's screen read like a game, standard layout, players
+  knowing what each button does; Esc or Start a menu with what matters there, exit among it (they left at once); use as
+  much of Emberdeep's own UI system and style as possible. A plan was written, audited by four models (Grok 4.7,
+  MetaMuse 1.3, GPT 6.3 Astra high, Gemini Carbon 4 high), and each point taken only where it made the screen better.
+- **Call:** the band, the twenty floating signs and the six-line key dump go. In their place, Emberdeep's parts: the
+  place label (the place in gold; the hero and the version in grey, the switches' keys in brackets only where the foot
+  has no legend), the level card on the way into a place, the notice feed for N and G, the title legend's band at the
+  foot (MOVE, JUMP, USE, SWORD, ROLL, CROUCH, SPRINT / HERO, VERSION, VIEW, MENU from the live bindings of the device in
+  use, in slots that keep their places; a word changes only while a state lasts, to what the button then does), the
+  game's interaction prompt over it, in its sentence case ("[E] Open the chest"), or how to do the move of the station
+  the hero is at ("Crates: walk into one to push it; hold [F] to pull it"), the stations' signs as the Lantern
+  Quarter's wooden plates in the world, fading with distance; Esc and Start the game's pause panel with nine rows
+  (RESUME, HERO, the other version, the other place, START OVER, CONTROLS, SETTINGS, FULL SCREEN, BACK TO THE GALLERY);
+  Settings' Keys & help the playground's controls first, for its place and version. Not taken from the audit: dropping
+  HERO and GAME / NEW from the touch bar (quick switching is the playground's point), merging CONTROLS into SETTINGS,
+  arrows on the rows (left and right cross a short screen's two columns), renaming START OVER, re-keying the side
+  course to the yard's keys (it keeps the side-on body's standard), a menu row to hide the HUD (H does).
+- **Why:** players read a game's screen the way its other screens taught them; the playground is in Emberdeep, so its
+  parts are the ones a player of Emberdeep already knows, tested in the three test languages and on phones. What would
+  change it: the owner's eye on 52in1.
+- **Answered:** the owner's word; the audit's points taken or not as above, each checked against the code; reversible
+- **Landed in:** v0.171.0

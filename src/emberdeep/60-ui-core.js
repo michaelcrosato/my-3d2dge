@@ -1009,6 +1009,7 @@ function showCard(title, sub, mech, dur = 5) { UI.card = { title, sub, mech, dur
 
 /* ---------- panels: pause, death, waystone (Settings, the window for everything, is 64-menu.js) ---------- */
 function pauseItems() {
+  if (ED.mode === 'playground') return PG.pauseRows();   // (the playground's own rows: 93-playground.js)
   if (heroSeat(UI_hero())) return JOIN_pauseItems(UI_hero());   // (another player's: his own panels, and the way out)
   return [[CAPS(TX('pause.resume')), () => UI.close('pause')], [CAPS(TX('pause.inventory')), () => UI.open('inventory')], [CAPS(TX('pause.skills')), () => UI.open('skills')], [CAPS(TX('pause.passives')), () => UI.open('tree')],
     [CAPS(TX('pause.settings')), () => UI.open('settings')], [CAPS(TX('pause.tools')), () => UI.open('settings', { tab: 'tools' })], FS.can() ? [CAPS(FS.on() ? TX('pause.fullscreen_off') : TX('pause.fullscreen')), () => FS.toggle()] : null,
