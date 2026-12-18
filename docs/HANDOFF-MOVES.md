@@ -1,7 +1,7 @@
 # Handoff: the hero's moves
 
-> **Status (2026-12-18, at v0.171.6): a plan, with Part 0 done but for the cape (v0.171.4: the seven faults that
-> stood under it, 0.1 to 0.7; v0.171.2: what looked off from above, 0.8 to 0.19) and its first piece in the
+> **Status (2026-12-18, at v0.171.9): a plan, with Part 0 done (v0.171.9: the cape, 0.20; v0.171.4: the seven faults
+> that stood under it, 0.1 to 0.7; v0.171.2: what looked off from above, 0.8 to 0.19) and its first piece in the
 > playground (v0.170.2: the use button, and the twirl by a turn of the stick);
 > nothing else of it built yet. Audited on 2026-12-18 against the code at v0.170.2**
 > (the engine, the playground, the suites, the controls standard, the 52in1 plan): what it said of the engine
@@ -9,7 +9,7 @@
 > [What every part stands on](#what-every-part-stands-on), [Part 0](#part-0-mend-first) and
 > [The owner's calls, open](#the-owners-calls-open); D260 lists the calls the audit made without the owner. **Filmed
 > from above on 2026-12-18 at v0.171.0** (every move of the yard, from Isometric and from Top-down): what looked off,
-> and why, is in [Part 0](#part-0-mend-first), 0.8 to 0.20; all of it but the cape mended in v0.171.2 (D263).
+> and why, is in [Part 0](#part-0-mend-first), 0.8 to 0.20: mended in v0.171.2 (D263) and the cape in v0.171.9.
 > **Who can work on what at the same time, and when**, is in
 > [Working on it side by side](#working-on-it-side-by-side) (2026-12-18, the owner's word).
 > Written 2026-12-17 at v0.170.1. The owner's goal: one core character that fits almost any game made on the engine (a
@@ -360,8 +360,14 @@ from a ledge's lip, the world's, his figure is drawn down (`MOV_drawZ` with `h.h
 carries or sends flying is on his scale until it lands, what is in his hands goes through his figure's view, and the
 yard's own props are drawn as a shape is. The zip line is left as it was (drawn tall it would start far above the tower,
 and it shows little). The engine's two (0.14, 0.15) are mended in sections 17e and 17g, each with its case in the rail,
-swing, pole and reactions suites; the yard's, with section 9 of `tools/ed-playground-test.mjs`. Left: 0.20, the cape,
-for a pass of its own (the engine's cloth, on every figure that wears one).
+swing, pole and reactions suites; the yard's, with section 9 of `tools/ed-playground-test.mjs`. **0.20, the cape,
+mended in v0.171.9**, in the engine's cloth (on every figure that wears one, both editions): its swing about the
+shoulders that hold it now dies away (its own damping, beside the air's drag), and it lies on the back, turning with
+it but for a little it lags. A walk's start lifts it 30 degrees where it was 59 and a run's 60 where it was 95, a run
+still trailing it at about 50; after a twirl, a turn about or the chest's turn to the camera it is behind him, not out at
+his side edge-on (a twirl still flares it). Its cases in the contract suite, both editions. It went ahead of B1, which
+the lanes had it wait for (the cloth is one of B1's layers, secondary motion): B1 takes the cloth into that layer as it
+stands, its cases with it.
 
 **What the view does, and is not a fault.** Running east or west is seen from above in profile, where the head is a
 round of hair with a sliver of face and the stride looks shorter in the leg than in Isometric; the pose is the same and
@@ -992,7 +998,7 @@ both, the rule can merge first, behind its switch, with today's pose.
 | Opens | Items |
 |---|---|
 | **now** | B1 (P). D1 (T). C5, C6's rule, C3's air control, C2's curve, C4's rule (M). F1, F2, F3, F4, F6 (I). A9, B12's first tools (Y) |
-| **when B1 has merged** | B2 (P); B12's drawing of the layers and their weights (Y); Part 0's 0.20, the cape (P: the cloth is one of B1's layers, secondary motion) |
+| **when B1 has merged** | B2 (P); B12's drawing of the layers and their weights (Y) |
 | **when B2 has merged** | B3, B4, B5, B9 and B6 with C1, in P's order; the pose of C2, C3, C4, C6, E2, E5, E6; E3's rule and pose; G7; D174 is settled here |
 | **when B3 has merged** (masks) | F10, F11, F12, F13 (with F1 and F4), G6, H1 to H5, H7, H8 |
 | **when B4 has merged** (added reactions) | C8, G2, G3, G4, G5, G8, and G1 with C2's roll or stumble |
@@ -1030,7 +1036,7 @@ not the table's, since the six shares run from 18 to 48 minutes today and the sl
 
 | Part | What | Version | State | Lane, and when it opens |
 |---|---|---|---|---|
-| 0 | mend first: twenty faults that stood under this plan (seven from reviews of the code, thirteen from the yard filmed from above) | v0.171.2 (0.8 to 0.19), v0.171.4 (0.1 to 0.7) | done, but 0.20 (the cape) | done |
+| 0 | mend first: twenty faults that stood under this plan (seven from reviews of the code, thirteen from the yard filmed from above) | v0.171.2 (0.8 to 0.19), v0.171.4 (0.1 to 0.7), v0.171.9 (0.20) | done | done |
 | A | what the engine has, in the playground | | not started | Y: taken |
 | B | the animation system's foundations | | not started | P: B1 now, one agent |
 | C | the feel: the courtyard test | | not started | M: its rules now; P: its poses after B2 |

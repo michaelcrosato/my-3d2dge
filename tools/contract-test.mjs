@@ -41,6 +41,9 @@
 //                  Its headless tests (Part 2): a menu clicked with no draw, draw: true's stand-in and its errors, a
 //                  timer before the first scene, a boot step's go, the visit's store, a scene's fields of the wrong
 //                  type, timeScale across a scene change
+//   the cape       E.Humanoid's cloth on both editions: a walk's start lifts it no higher than 40 degrees and a run's no
+//                  higher than 80, though a run still trails it; half a turn on the spot leaves it out at his side no
+//                  longer than a twentieth of a second (it would show edge-on, a stick at his hip)
 //   picking        map.pick on a map of heights in every ready-made view, turned four ways and zoomed: the cell and face
 //                  the line of sight meets first, against a test of every cell's box; the camera's offset; off the map;
 //                  in Chromium, r.pick on a body drawn from its kept image (r.actor's every) the box it has redrawn
@@ -149,6 +152,7 @@ for (const [ed, file] of EDITIONS) {
   hitStops(E, ed);
   if (ed === 'full') matrixInput2(E, ed);   // (additions of the full engine's)
   matrixRig(E, ed);
+  capeCloth(E, ed);
 }
 
 // the matrix run's input (docs/HANDOFF-MATRIX.md, Part 1): the host's Create + Options, a world that steps under the
@@ -346,6 +350,23 @@ function matrixInput2(E, ed) {
   pads[0].axes = [.9, -.9, 0, 0]; mg.advance(1 / 120); const mv = mg.input.move(); pads[0].axes = [0, 0, 0, 0];
   const sp = mg.settings.spec('invertMoveX');
   check(`${ed}: invertMoveX and invertMoveY (Controller settings) turn the move stick round`, !!sp && sp.group === 'Controller' && mv[0] < -.5 && mv[1] > .5 && mg.input.down('left') && mg.input.down('down'), JSON.stringify({ mv, sp: sp && sp.group }));
+}
+
+// the cape's cloth (E.Humanoid, both editions): its swing about the shoulders that hold it dies away, and it lies on the
+// back, turning with it, so a walk's start does not fling it out flat and a quick turn does not leave it out at the side,
+// edge-on; and a run still trails it, flying (the playground's audit from above, the moves plan's 0.20)
+function capeCloth(E, ed) {
+  const DT = 1 / 120, deg = r => r * 180 / Math.PI;
+  const measure = rig => {   // (lift: its foot from hanging straight down, 0, to flat out, 90; side: from straight behind him, 0, round to his side, 90)
+    const L = rig.capeL, R = rig.capeR, n = L.length - 1, bx = (L[n].x + R[n].x - L[0].x - R[0].x) / 2, by = (L[n].y + R[n].y - L[0].y - R[0].y) / 2, bz = (L[n].z + R[n].z - L[0].z - R[0].z) / 2, h = Math.hypot(bx, by), a = Math.atan2(by, bx) - rig.facing - Math.PI;
+    return { lift: deg(Math.atan2(h, -bz)), side: h > 1 ? deg(Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))) : 0, finite: [...L, ...R].every(p => Number.isFinite(p.x + p.y + p.z)) };
+  };
+  const still = () => { const rig = new E.Humanoid({ cape: { len: 6 } }); for (let i = 0; i < 240; i++) rig.update(DT, { x: 0, y: 0, facing: 0 }); return rig; };
+  const go = top => { const r = still(); let x = 0, v = 0, peak = 0, last = 0, fin = true; for (let i = 0; i < 240; i++) { v = Math.min(top, v + top / .2 * DT); x += v * DT; r.update(DT, { x, y: 0, vx: v, facing: 0 }); const m = measure(r); peak = Math.max(peak, m.lift); last = m.lift; fin = fin && m.finite; } return { peak, last, fin };   };   // (up to speed in a fifth of a second, as a body comes up to it)
+  const turn = secs => { const r = still(); let out = 0; for (let i = 0; i < 120 * (secs + 1); i++) { const k = Math.min(1, i / (secs * 120)); r.update(DT, { x: 0, y: 0, facing: Math.PI * k }); const m = measure(r); if (k >= 1 && m.lift > 35 && m.side > 50 && m.side < 130) out++; } return out / 120; };   // (half round on the spot, then still)
+  const W = go(34), Rn = go(85), T3 = turn(.3), T1 = turn(.15);
+  check(`${ed}: a cape: a walk's start lifts it no higher than 40 degrees, and a run's no higher than 80, though a run still trails it (35 or more)`, W.fin && Rn.fin && W.peak <= 40 && Rn.peak <= 80 && Rn.last >= 35, JSON.stringify({ walk: Math.round(W.peak), run: Math.round(Rn.peak), runs: Math.round(Rn.last) }));
+  check(`${ed}: a cape: half a turn on the spot, quick or quicker, leaves it out at his side no longer than a twentieth of a second`, T3 <= .05 && T1 <= .05, JSON.stringify({ turn: T3.toFixed(2), quicker: T1.toFixed(2) }));
 }
 
 // the matrix run's Humanoid (docs/HANDOFF-MATRIX.md, Part 4): weapons, hats and held poses of a game's own on the rig's
