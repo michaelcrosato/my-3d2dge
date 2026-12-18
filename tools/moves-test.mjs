@@ -1,0 +1,36 @@
+// The moves suite: the engine's bodies move by move, each case scripted with no browser at the engine's own 120 steps a
+// second. Each move's suite is a file of its own in tools/moves/, its header its manual (what it holds and how):
+//   E.Platformer, the side views (section 16): acrobatics, grab, knock, lively
+//   E.Mover, the ground views (section 17): mover-acrobatics, mover-analog, mover-grab, mover-knock, mover-ledge,
+//     mover-lively, mover-roll, mover-sweep, mover-swim, pole, rail, shove, swing
+//   both bodies: stomp, twirl; what a body rides (21g): ride; the Humanoid's head (11b): lookat, lively-head
+// This runs them in turn in one process (they once were 22 suites of the runner, each a process of its own): each loads
+// the engine as it does alone (tools/engine-lib.mjs: a context of its own, its own console for the engine's warnings), its
+// checks printed under its name, then a line for each with how long it took. A suite dropped into the folder runs with
+// the others. node tools/moves/<name>.mjs runs one alone, as before.
+// Usage: node tools/moves-test.mjs [name ...]   (needs no build and no browser; every one named runs; exit code 1 when one
+// fails, 2 for a name that is no suite)
+import { readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const dir = join(dirname(fileURLToPath(import.meta.url)), 'moves'), all = readdirSync(dir).filter(f => f.endsWith('.mjs')).map(f => f.slice(0, -4)).sort();
+const names = process.argv.slice(2).length ? process.argv.slice(2) : all, unknown = names.filter(n => !all.includes(n));
+if (unknown.length) { console.error(`moves: no suite ${unknown.join(', ')} in tools/moves/ (${all.join(', ')})`); process.exit(2); }
+
+// a suite ends with process.exit(code) (or simply ends, passed): here that ends its turn, not the run
+const exit = process.exit, t0 = Date.now(), done = [];
+class Ended { constructor(code) { this.code = code; } }
+for (const name of names) {
+  console.log(`\n▶ ${name} (tools/moves/${name}.mjs)`);
+  const t = Date.now(); let code = 0;
+  process.exit = c => { throw new Ended(c || 0); };
+  try { await import(pathToFileURL(join(dir, name + '.mjs')).href); }
+  catch (e) { if (e instanceof Ended) code = e.code; else { code = 1; console.log(`  FAIL ${name} threw: ${e && e.stack || e}`); } }
+  finally { process.exit = exit; }
+  done.push({ name, ok: code === 0, s: (Date.now() - t) / 1000 });
+}
+const failed = done.filter(d => !d.ok);
+console.log('\n' + done.map(d => `${d.ok ? 'ok  ' : 'FAIL'} ${d.name.padEnd(17)} ${d.s.toFixed(1)} s`).join('\n'));
+console.log(failed.length ? `\nmoves: FAILED ${failed.map(d => d.name).join(', ')} (${failed.length} of ${done.length})` : `\nmoves: all ${done.length} passed in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+exit(failed.length ? 1 : 0);

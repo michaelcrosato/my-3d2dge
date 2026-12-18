@@ -26,8 +26,8 @@
 //  13. a game with no shove goes as it did: a body with shove among solids not marked, and one without among marked ones
 //  14. random input among blocks, walls and water with every option on: no error, no number that isn't one, no block
 //      ever in a wall, in another or over a drop; the same seed gives the same run
-// Usage: node tools/shove-test.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from './engine-lib.mjs';
+// Usage: node tools/moves/shove.mjs   (needs no build and no browser). Exit code 1 on failure.
+import { load } from '../engine-lib.mjs';
 
 const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };

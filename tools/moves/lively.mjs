@@ -11,8 +11,8 @@
 //   8. walls: a body with wallJump slides with a hand on the wall, and its jump off it kicks instead of flinching
 //   9. the figure: every joint a number, nothing under the ground, the hands on the wall, the seat on the floor
 //  10. random input with every move on, on a map with everything in it: no error, and every reaction comes up
-// Usage: node tools/lively-test.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from './engine-lib.mjs';
+// Usage: node tools/moves/lively.mjs   (needs no build and no browser). Exit code 1 on failure.
+import { load } from '../engine-lib.mjs';
 
 const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };

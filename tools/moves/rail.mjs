@@ -25,8 +25,8 @@
 //   8. a game with no rails goes as it did: the same run with the part left out
 //   9. random input among rails, lines, poles, walls, a plateau and water with every option on: no error, no number
 //      that isn't one, never in a wall, never off its rail; the same seed gives the same run
-// Usage: node tools/rail-test.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from './engine-lib.mjs';
+// Usage: node tools/moves/rail.mjs   (needs no build and no browser). Exit code 1 on failure.
+import { load } from '../engine-lib.mjs';
 
 const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };

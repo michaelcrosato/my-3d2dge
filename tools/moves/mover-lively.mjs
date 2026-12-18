@@ -16,8 +16,8 @@
 //      acrobatic moves, with climbing, gliding and stamina, with its hands)
 //  11. random input on a map with heights, walls, beams and deep water: no error, no number that isn't one, what it
 //      shows always fits where it is; the same seed gives the same run
-// Usage: node tools/mover-lively-test.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from './engine-lib.mjs';
+// Usage: node tools/moves/mover-lively.mjs   (needs no build and no browser). Exit code 1 on failure.
+import { load } from '../engine-lib.mjs';
 
 const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };

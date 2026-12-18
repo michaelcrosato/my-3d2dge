@@ -15,8 +15,8 @@
 //   9. the figure: every joint a number, nothing far under the floor
 //  10. random input on a map with heights, walls, a shaft and deep water: no error, no number that isn't one, never
 //      under the ground or out of the map, never stuck in a move; the same seed gives the same run
-// Usage: node tools/mover-acrobatics-test.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from './engine-lib.mjs';
+// Usage: node tools/moves/mover-acrobatics.mjs   (needs no build and no browser). Exit code 1 on failure.
+import { load } from '../engine-lib.mjs';
 
 const warns = [], E = load('full', { modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };

@@ -5,6 +5,19 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.181.0 (2026-12-18)
+
+- **Tools**: a change runs the suites it can break (D276, `docs/HANDOFF-LEAN2.md` stage 4): a doc selects only the suites
+  that read it (an edit to Emberdeep's `DESIGN.md` now runs the four quick checks, not 33 jobs); an asset set only the
+  kits that inline it; `package.json`'s scripts alone only the quick checks. On `test:changed` the slowest suites run a
+  quick form (the hub, `hub-full` merged into it; the party simulation 44 minutes to 12; the attract mode 16 to 5),
+  whole in `npm test`, on main and when their own files change. An engine edit's run goes from about 31 minutes to 21,
+  an Emberdeep code edit's from 22 to 15.
+- **Tools**: the 22 move suites are one, `moves` (`tools/moves/`, `npm run test:moves`); `--list` says how long a choice
+  takes, on the measured minutes. Nothing is removed: every suite still guards something that stays.
+- **Docs**: the plan's The suites: each suite's minutes, what it guards, what changed, and the kits' share, marked to go
+  with them. The lean repo's second pass is done but for the owner's list (For the owner).
+
 ## 0.180.0 (2026-12-18)
 
 - **Engine**: one page a kit (D275, `docs/HANDOFF-LEAN2.md` stage 3): the combined pages `dist/my-3d2dge.html` and
