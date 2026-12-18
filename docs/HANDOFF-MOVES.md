@@ -1,8 +1,10 @@
 # Handoff: the hero's moves
 
-> **Status (2026-12-18, at v0.171.9): a plan, with Part 0 done (v0.171.9: the cape, 0.20; v0.171.4: the seven faults
-> that stood under it, 0.1 to 0.7; v0.171.2: what looked off from above, 0.8 to 0.19) and its first piece in the
-> playground (v0.170.2: the use button, and the twirl by a turn of the stick);
+> **Status (2026-12-18, at v0.173.0): a plan, with Part 0 done (v0.171.9: the cape, 0.20; v0.171.4: the seven faults
+> that stood under it, 0.1 to 0.7; v0.171.2: what looked off from above, 0.8 to 0.19), its first piece in the
+> playground (v0.170.2: the use button, and the twirl by a turn of the stick) and seven of Part A's stations in the
+> yard and eight on the side course (v0.173.0: A1, A2, A4 to A8, and A9's side-course items, each at an address of
+> its own);
 > nothing else of it built yet. Audited on 2026-12-18 against the code at v0.170.2**
 > (the engine, the playground, the suites, the controls standard, the 52in1 plan): what it said of the engine
 > that the code does not bear out is corrected where it stood, and what it left out is in
@@ -378,7 +380,7 @@ Codex's body or Dan's is fine, the owner has said (2026-12-17).
 
 ## Part A. What the engine has and the playground doesn't show
 
-**Side by side:** lane Y, the yard: taken. A1, A2 and A4 to A8 are being built in it (2026-12-18), A9 follows them, and A3 waits for C9. ([Working on it side by side](#working-on-it-side-by-side))
+**Side by side:** lane Y, the yard: taken. A1, A2 and A4 to A8 are built, and A9's side-course items with them (v0.173.0); A9's yard items follow in the same lane, and A3 waits for C9. ([Working on it side by side](#working-on-it-side-by-side))
 
 No new engine code, but for A3: the playground's yard turns on what the Mover already does, and each gets its station
 and sign. (Under each item, what its station needs, from the code and from headless runs of the yard's own numbers on
@@ -394,11 +396,50 @@ and sign. (Under each item, what its station needs, from the code and from headl
   refuses, so the cliff stands higher than `climbMax` (82). And the breath never runs out on a tower: a climb spends
   9 a second at 34 of wall a second, so the yard's 100 of stamina lasts some 378 units, nearly four towers. The
   station gives the cliff a stamina of its own. The tired slip is not there (out of breath it lets go and falls): E3.
+  *Built, v0.173.0 (D270):* a cliff of rock east of the tower and the terrace, its top level with
+  the roof (100: cells 34 to 42 of rows 2 and 3, and cells 38 to 42 of rows 4 to 6), so the roof is reached by it too
+  (and from the terrace, 46 high, by the ledge climb: 54 is within `climbMax`, so only from the ground is free
+  climbing the one way up it). The face he climbs is its south one, five cells wide at y 112, with open ground before
+  it: it looks at the camera in all four views. (First built as a bay behind a spur: filmed, the spur hid the whole
+  climb in the isometric view, the yard's own, and he was a silhouette on the rock until he stood on top.)
+  `climbAny` is on by place (`CLIFF`: the rock and a margin round it) and while he holds a
+  wall, so he goes on wherever the face takes him; everywhere else it is off. The stamina is the yard's one breath of
+  100, and the cliff's own is what a climb costs: `tire.climb` 36 a second and `tire.climbJump` 30 where the engine's
+  are 9 and 14, on the yard's body (he climbs nowhere else). A sign, two how-to lines, the words CLIMBING (on any wall
+  he holds) and LOST GRIP, the legend's CLIMB and DROP while he is on it, and the address `.../cliff` (its reset point 32
+  units south of the face, facing it). Measured in the yard itself: a jump within reach of the face takes hold; the stick up
+  climbs 77.9 of it in 2.3 s and he pulls himself up and stands on top, 17 of his breath left (the same on the face
+  as it stands now); out of breath on the rock he lets go and falls, and out of breath a jump at it takes no hold;
+  lowered over its lip from the top, the stick held away takes hold of the face below (measured on the first
+  building, as was a climb along it and round its corners: 95 units at its foot before the breath ran out); and at the tower's south wall, outside the
+  place, the same two presses are a jump and a wall kick. What the measure did not bear out: a second plain climb
+  straight after the first does not run out, since on the ground the breath comes back at 35 a second (95 of the 100
+  by the time he is down and back at the wall); it runs out on a climb that takes longer. A slower breath at the
+  cliff, or one kept apart from the sprint's, is the owner's to ask for. And where this item says free climbing
+  starts only where the ledge climb refuses: that holds from the ground (the ledge climb is tried first); in the air
+  a climber's jump press takes hold of any wall whose top is more than `vault` over his feet, a ledge's too.
 - **A2. Gliding on updrafts** (`glide`): a jump in the air opens it, it sinks slowly, steers, rides an updraft. A launch
   ledge on the tower and a fan below it. *Grok, Astra and Carbon put it later, Muse would skip it: here as an option, for
   the same reason.* The station: an updraft is the Mover's `lift` (a speed, or a function of the mover), so the fan is
   the page setting `lift` where he flies over it; and the engine draws no sail (the rig hangs by its hands), so the
   page draws one, as the handoff package's game does.
+  *Built, v0.173.0 (D270):* the launch ledge is the cliff's top (A1), level with the tower's roof
+  and reached from it or by the climb, over the face he climbs; the fan is in the ground 64 units south of its edge.
+  `glide` is on by place too, east of the terrace (`GLIDE_X`: the cliff's top over the climbed face and the field
+  under it): with it on everywhere a
+  jump press in the air a little early for a wall kick, or after letting go of the rope, a pole or the bars, would
+  open the sail in the rest of the yard; open, it flies on wherever he steers. The updraft is the body's `lift`, a
+  function: 64 a second up within 26 units of the fan, fading out over the last 40 under 170 (`FAN`). The page draws
+  the sail over his hands as the handoff package's game does (`src/handoff/game/game.js`), and the fan: a grate, its
+  blades turning, streaks of air rising. Two signs (the ledge, the fan), three how-to lines, the words GLIDING and
+  RISING ON THE UPDRAFT, the legend's LET GO, and the address `.../glide` (its reset point on the cliff's top, 56
+  units back from its south edge, facing it). Measured in the yard itself: a jump off the edge and a jump press in the air
+  opens it 132 up; it sinks at 26 a second and flies at 72, his rig hanging by its hands; over the fan he goes in
+  126 up and comes out 154 up, rising at 64; the stick steers it; he comes down 7.1 s after it opened with no fall,
+  unhurt, 42 of his breath spent (6 a second); held over the fan he rises to 170 and stays; a press closes the sail,
+  and from there it is a fall like any other (170: hurt); and at the yard's start a jump press in the air opens
+  nothing. A straight flight south from the fan clears the yard's south wall (64) and ends on its top: the field is
+  as long as the yard, and a glide from 100 up goes 277 units before the fan adds to it.
 - **A3. The swing let go into the dive**: the rope's release already keeps its speed (`release()`, and `swingHop` on a
   jump press; `swingPump` is how hard the stick pumps); its pose becomes the dive's, the chest facing where the arc
   goes (all four: the Spider-Man swing). *Engine code after all:* a flung body is in the plain jump's pose today and
@@ -410,22 +451,146 @@ and sign. (Under each item, what its station needs, from the code and from headl
   the yard is level, and `swimReach` is 26, so the bank stands 26 or less over the water. (In the headless runs a
   swimmer also got out at a lip of 36 and 44, by a hop and the ledge catch, and not at 27 to 33: measure it again when
   the bank is built, and build no bank in that gap.)
+  *Built, v0.173.0 (D270):* **the roof**: the tower's east edge, over the terrace of A7: a sign on
+  the roof, three how-to lines (the third names the walk key, so a pad is not shown it) and the address `.../roof` (its
+  reset point 24 units in from the edge, facing it). Measured in the yard itself: at a walk (34 a second) off the edge
+  he lowers himself to hang, his feet at 70 under the lip at 100; crouch lets go and he comes down 24 onto the terrace,
+  unhurt; at a run he goes off without a hang and falls the 54, unhurt too. Over the ground the lowering is what
+  makes the drop safe: off the roof's south edge, lowered and let go is a fall of 70, unhurt (`hurtAt` 72), and run
+  off it a fall of 94 onto the steps, hurt. **The bank**: six cells of the pond's north shore, 20 high (cells 4 to 9
+  of row 1): a sign, a how-to, the words CLIMBED OUT, and the address `.../bank` (its reset point on the sand at its
+  west end). Measured: from there he walks into the pond, swims along and up to the bank, and a jump press is the
+  climb out onto it. And measured again as this item asks, a swimmer before a lip of each height (the bank's height
+  changed for the measure): the climb out from 4 to 26; not out at 28, 30 and 32; a hop off the surface, the lip
+  caught and a pull up at 34 to 44; not out from 46. The gap is the engine's own: `swimReach` is 26, and a lip is
+  caught only over a drop of 34 or more (`LEDGE_DROP` and 4). No bank stands in it.
 - **A5. The bonk**: a dive met by a wall at speed knocks the body back (`bonked`), in its flight only: a dive that has
   landed and slides into the wall just stops. So the wall stands where the dive is still in the air, and the yard's
   roll button, which dives in the air only today, dives from a run on the ground too, as the engine's `dive()` does
   (and see C6).
+  *Built, v0.173.0 (D270):* a buttress against the yard's north wall in its new north-east corner
+  (cells 43 and 44 of row 1, 84 high), at the end of a clear run north; and the roll button: in the air a dive as
+  before, and on the ground at a run (over eight tenths of `run`, 68 a second) a dive too, the way the stick is
+  pushed, by the engine's own `dive()`; slower, and locked onto a slime at any speed, it is the roll it was. A sign,
+  two how-to lines, the word BONK with a thud and a shake, the help's line for the dive, and the address `.../bonk`
+  (its reset point 51 units from where he meets the wall, facing it). The buttress is 84 because a lower wall's top
+  is caught after the bonk: a lip is caught within 36 of his feet, and a jump and a dive take them up to 38 up, the
+  bonk's own toss some 5 more (measured with the buttress's height changed: at 52 and at the yard wall's own 64 he
+  ends hanging from its top in several of twenty timings of the jump and the dive, at 72 and more in none). Measured
+  in the yard itself (the dive off the ground goes up at 92 a second and along at 136, some 36 units of flight, so it
+  is pressed nearer the wall than that): on the ground at 85 a second the button pressed 30 units
+  from the wall is a dive, and the wall meets it in the air: bonked 2.4 up, thrown back at 45 a second and up at 80,
+  down on his feet; from further back, pressed 58 from the wall, the dive has landed before it and slides in: no
+  bonk, he just stops, as this item says; a jump and the button in the air is the dive and the bonk it was; at a
+  walk and from a stand the button rolls. (`ed-playground` has a hook for the word that has risen, `PG.said`.)
 - **A6. Sneaking**: the Mover sneaks in a crouch only without `crawl`, and the yard's body crawls. A place where the
   crouch sneaks (long grass by the village corner, the page switching `crawl` there), or the call that the crawl
   takes its place and "sneaking" leaves the list above.
+  *Built, v0.173.0 (D270):* a patch of long grass four cells square (cells 35 to 38 of rows 11 to
+  14: x 560 to 624, y 176 to 240), south of the terrace and east of the villager and his bench, on the yard's new
+  ground. Its cells carry a floor tag of their own (`tall`), and each step the page sets the body's `crawl` by the
+  floor under his feet: off on `tall`, on everywhere else. The floor there is a darker grass and the page draws its
+  tufts (three to a cell, 8 to 12 high, to his thighs, swaying, each sorted with what stands in it; in Top-down as tall
+  beside him as in the other views, `MOV_tall`). A sign, a
+  how-to, the band's word SNEAKING (it rises as he starts, as CRAWLING does), and the address `.../grass` (south of
+  the patch, facing it). Measured in the yard itself, crouched and walking north from the reset point: on the yard's
+  grass he crawls at 19.2 a second on hands and knees (`crawlSpeed`, `sneak` * .6); from the patch's edge the same
+  crouch is a sneak on his feet at 32 (`sneak`), the rig's sneaking crouch; out of its far side he crawls again; the
+  patch's 64 units take 2.0 s (a crawl would take 3.3). On his feet he runs through it at 85 as anywhere, and a crouch
+  taken inside it sneaks from its first step. The game version's hero walks over it as over any grass (the game
+  knows no such tag).
 - **A7. The hop down**: an analog body hops down only from a drop its own jump would land hurt from and no deeper than
   `hopMax`: 38 to 48 at the yard's numbers (gravity 700, a jump of 220, `hurtAt` 72, `hopMax` 48). The yard's tops are
   3, 6, 9, 16, 24, 52, 64 and 100. A terrace in that window.
+  *Built, v0.173.0 (D270):* a terrace 46 high against the tower's east side (cells 34 to 37 by 4 to
+  7: four cells square), on ground the yard gained: it is ten columns wider to the east (46 by 28 cells), everything
+  it had where it was, its east wall moved out. A sign, a how-to, the word HOP DOWN, and the address
+  `.../terrace` (its reset point on the terrace's north side, facing its south edge). Measured in the yard itself: a
+  jump pressed 7.5 units short of the edge, at a run (85 a second) or at a walk (34), is the hop down, on the ground
+  .35 s later, unhurt; the same jump pressed 34 short of the edge is his own jump and lands hurt (a fall of 79.7); and
+  with the terrace's height changed for the measure he hops down from 38, 40, 42, 44, 46 and 48, jumps unhurt from 36
+  and less, and jumps and lands hurt from 50 and more: the window is the one this item says. The press has to come
+  within 10 units of the edge (`_parkour` looks that far for the drop), or within the coyote time after it. (Seen on
+  the way: `E.ACTIONS.hopDown` says its beat lasts longer the deeper the drop and works out a scale for it, which
+  nothing reads: every hop down is .34 s. The engine's, for Part C.)
 - **A8. The vault**: the knee-high blocks "to vault" are 16 high and the Mover vaults a wall up to `vault`, 14: a
   running jump at them climbs or clears them. Blocks of 14 or less, or `vault: 16` on the yard's body.
+  *Built, v0.173.0 (D270):* `vault: 16` on the yard's body, the blocks left at 16. Of the two it is
+  the one that changes nothing else: `vault` is read in two places only (the running jump at a low wall, and what a
+  climber takes for a kerb), and the yard has no other top between 14 and 16, where lower blocks would be other blocks
+  to every move that meets them. A sign over the blocks by the poles, a how-to, the word VAULT as it begins, and the
+  address `#playground/yard/<hero>/<version>/vault` (its reset point 32 units south of the block, facing it). Measured
+  in the yard itself (no browser: the built page in `tools/page.mjs`): a jump pressed 15.5 units from the block's face
+  at 83 units a second vaults it (highest 21, down beyond it at once); with `vault: 14` the same press is a plain jump
+  (highest 33.7, neither a vault nor a climb: an analog body on the move jumps a step under 19.4 as it runs); from a
+  stand a jump at the block climbs onto it, as before.
 - **A9. What else the bodies have and no station shows**: on the side course a ladder, a slope with `momentum`, ice
   and a conveyor (a tile's `friction` and `carry`), a one-way platform, and the Platformer's `dash`, `airJumps` and
   `wallCling`, all off there; in the yard a takedown and the climb down (section 17b), the rope reeled in and paid out
   (`swingReel`), a block pushed in whole steps (`shove: { grid }`), a gap the jump is helped across (`gapAssist`).
+  *Built, the side course's items, v0.173.0 (D271; the yard's four are still to come):* eight
+  stations on 87 new columns east of the wall jump's shaft (the course is 221 by 22 cells, everything it had where it
+  was, its east wall moved out), each with a sign, its how-to, its words and an address
+  (`#playground/side/<hero>/<station>`: `ladder`, `hill`, `dip`, `ice`, `belt`, `airjump`, `dash`, `cling`; its reset
+  point a row of `SIDE_SPOTS`). `momentum`, `airJumps`, `dash` and `wallCling` are each one switch on the whole body,
+  and on for the whole course each takes a move from its older stations (measured with all four on: down and jump is a
+  charge or a roll, the backflip and the long jump gone; the dash button in the air dashes, the dive moved to down and
+  dash; in the wall jump's shaft he clings where he slid). So the page turns each on by place, set each step, as the
+  yard's are (`sideSwitches`, `SIDE_ON`), and the older stations give the same numbers as before (19 runs of them in
+  Node, the body, the crates and the slimes sampled every fourth step, on the page before and after).
+  **The ladder and the planks** (`ladder`): a ladder up the shaft's east face to its top (column 131, 256 units: the
+  way down from the wall jump, and back up) and five planks beside it, one-way tiles 48 apart (columns 132 to 135,
+  their tops 112 to 304). Up takes hold in its middle and climbs at 67 a second, 3.8 s to the top, where he stands on
+  it; a jump with the stick lets go; a jump goes up through a plank and lands on it (a jump rises 56); down and jump
+  from a stand drops through one (at a run it is the long jump, as on the ground). **The hill** (`hill`) and **the
+  dip** (`dip`): two cells to a row up four rows, a top, down again to a dip six cells wide, and a ramp up three rows
+  to a plateau the rest of the course stands on (112 up); momentum on from the hill's foot to the ramp's top. A run
+  east off the top with the stick held reaches 220 a second on the slope (his run 100, momentum's top 220) and is back
+  at 100 on the plateau; down at a run rolls, half his height, to 220, and the roll is spent on the ramp and ends on
+  his feet 26 up it, 1.0 to 1.6 s after it began; in the dip down held from a stand and jump pressed charges in place
+  (the engine's .3 a press, less .4 a second while it is held: one press read .25, three .74), and down let go is off
+  rolling at 179 to 220. **Ice** (`ice`, a tile's `friction` .15, eight cells):
+  a run let go slides 29.9 units in .6 s (4.1 on the ground), a run takes .7 s and 37.5 units to start, a turn .5 s.
+  **The belt** (`belt`, a tile's `carry`, eight cells, its marks drawn by the page): it carries him 64 a second as he
+  stands; against it his run covers 36 a second, with it 164. **The air jump** (`airjump`, `airJumps: 1` round a gap
+  six cells wide): one jump comes down 18.8 short of its far edge; a second press at the first's top is a second jump
+  (169 up to 216) and lands 17 past it; pressed from "rising at 100" to "falling at 300" it crosses. **The dash**
+  (`dash`, 260 a second for the engine's .22 s, round a gap three cells wide under a roof two rows up, its far side a
+  row lower): the dash button at a run, anywhere from the edge to 64 short of it, flies level over the gap and lands
+  beyond it; a jump there meets the roof and comes down in the gap. **The wall cling** (`cling`, before the course's
+  east wall): a jump at it with the stick held to it takes hold at the jump's top (56 over the floor) and holds;
+  a jump press leaps off (away at 108, up at 278); down or the stick away lets go. The leap says its own word (LEAP
+  OFF THE WALL), over the one the leap's moment of stun raises.
+  Three calls the engine's own behaviour made, each shown on the page with the call taken back. A switch stays on
+  while what it started lasts: momentum while he rolls or charges (the engine ends a roll only in its momentum step:
+  by place alone a roll that left the hill never ended, half his height ten seconds on and for good), the dash while it
+  lasts (by place alone a dash that left its place hung still in the air for 18 of its 26 steps); the cling needs
+  none (it does not read its switch once it holds) and has it all the same. The dash's gap has its far side a row
+  lower. And his crouch is off while his feet are on a ladder's top.
+  What the measures found in the engine (not mended here: the body's rules are lane M's): (1) with `crouch` on, down
+  on a ladder's top crouches and never climbs down, the crouch taking the step before the ladder's code is reached
+  (two seconds of down: crouched, still on top); (2) with `momentum` a body at rest on a slope cannot start up it:
+  the slope's push makes its speed the other way, which the stick's own way takes for a turn and brakes to nothing,
+  every step (the stick held up the slope for two seconds: 0 units; down it, or after a jump, he goes). The page
+  leaves momentum off for the step in which he stands on a slope, slower than 8 a second, with the stick held up it;
+  (3) a tile's `carry`: on the step his own speed is exactly the belt's against it, the engine takes the sum, nothing,
+  for a wall's stop and leaves his speed at nothing. His speed grows 7.5 a step, so on a belt of 60 he never got past
+  52.5 against it from a stand and was carried 79 units the wrong way in three seconds; the belt is 64; (4) a dash off
+  a ledge sinks .08 in its first step in the air (gravity is taken off a dash in the air, and that step began on the
+  ground), so over a gap it meets a far edge of its own height .08 too low, stops at it and slides down to a hang
+  (four presses of four); (5) a slope of one cell to a row stops a body 9 wide dead at each cell's edge on the way up
+  (in 12 runs of 12): its edge meets the next cell's block 4.5 under its top, more by what it moved that step, and a
+  step up is 5 (`stepUp`); the hill is two cells to a row. And on the older course, two word faults the measures showed, mended with
+  these stations: the JUMPS station's how-to and the help's row said "again in the air" of the double jump, which this
+  body makes as it lands (the chain), and with a true air jump on the course the two would have read alike: they say
+  "again the moment a jump lands"; and each wall jump in the shaft raised KNOCKED BACK (seven of seven): a wall jump
+  sets the body's `stun` for .12 s to keep the stick from steering him back, and the page's word for a knock read
+  `stun` alone. On the course it now reads a hit's stun (the body's `invulnerable`), so a wall jump and the leap off the
+  east wall raise none and a knock still does. A third the pictures showed: a sign's plate is left out while it
+  would be drawn over him, and the course looked for him where the yard's hero was last drawn, so a plate crossed his
+  figure as he jumped by it; it is given his own feet now (`PG.platesOverHim`, for the case). One more is F2's, not mended here: on a pad the d-pad's right and down
+  both move him and are the playground's hero and version buttons, and these stations use down for the roll, the
+  charge and the drop through a plank; by the stick they are as written.
 
 ## Part B. The animation system's foundations
 
@@ -853,7 +1018,7 @@ A), never the default.
 
 ## The bigger playground
 
-The yard grows (two or three times its 36 x 28 cells) into a place that exercises the whole body and is fun to be in,
+The yard grows (two or three times the 36 x 28 cells it had; 46 x 28 since Part A's stations) into a place that exercises the whole body and is fun to be in,
 each part adding its stations as it lands. One circuit runs through it with no menu, no load and no forced stop
 (Astra, Grok, Carbon): **yard, hill, moat, tower, roof, hillside, yard**:
 
@@ -870,6 +1035,20 @@ each part's changelog says what it added to the page (a size is known, never a l
 address (`#playground/yard/<hero>/<version>/<station>`): the reset point beside it, what a filmstrip and
 `tools/check.mjs` open, and what `ed-playground` walks. And each station's lines, keys and counts are pinned
 ([What every part stands on](#what-every-part-stands-on), 6).
+
+*Built with Part A's stations:* the address has its fourth part (`99-start.js` reads it; the version stays optional
+before it, the hero does not: the first name after the place is the hero's. A name that is no station opens the yard
+at its start; before, an address of four parts matched nothing and opened the title). A station's reset
+point is a row of `YARD_SPOTS` in `93-playground.js` (`[x, y, z, the way he faces]`: he stands there at rest, facing the
+station; in the game version the game's hero stands on the open ground nearest it), `PG.spots` gives them to a tool and
+`PG.spot(id)` puts the new version's body back at one, whole and on his feet whatever he was doing. The stations that have one so far are Part A's; the yard's
+older stations have signs and no address yet.
+
+*And with A9's on the side course:* a station of the course has an address too, `#playground/side/<hero>/<station>`
+(the course has one version, so the station follows the hero; `99-start.js` read it already, and the course did
+nothing with it). Its reset point is a row of `SIDE_SPOTS`, the same shape (`[x, 0, z, the way he faces]`: 1 east, -1
+west). `PG.spots` gives a tool the stations of the place he is in and `PG.spot(id)` puts him at one of them: no name
+is a station of both places, so a name says which. The course's older stations have signs and no address yet.
 
 The stations beside it (most of the four answers' lists agree):
 
@@ -963,10 +1142,13 @@ that finds an item needs more than its row says corrects the row in its own pull
 
 1. **Merges come one at a time, whoever writes.** Every merge bumps the version and rebuilds the pages, so the second
    of two branches never merges as it stands: it fetches, rebases, takes the next version and decision number,
-   rebuilds and lets its suites run again (`CLAUDE.md`, "When main has moved"). For a change to the engine that is
+   rebuilds and lets its suites run again (`AGENTS.md`, "When main has moved"). For a change to the engine that is
    every suite, 30 to 50 minutes on GitHub's machines (D264); for the playground's files alone, fewer than half of
    them; for a doc, four quick checks. So the writing goes side by side and the merging is a queue. A branch that
-   waited costs a rebuild, not a rewrite, as long as its lane kept to its own files.
+   waited costs a rebuild, not a rewrite, as long as its lane kept to its own files. And since D272 it runs again
+   only the suites that read what the merge ahead of it changed, the rest standing on the run it has: with three
+   agents merging 20 to 45 minutes apart and a run of 36, a branch that ran everything again after each never
+   landed (Part A's stations passed twice and were re-fitted three times on 2026-12-18).
 2. **Three places where everything meets.** `engine/my-3d2dge.js`, one file: two agents in one of its sections at
    once rewrite each other, and two in different sections merge as text. The playground (`93-playground.js`, its
    lines file, `tools/ed-playground-test.mjs`): every item's station lands there. And the logs every merge adds to
@@ -1037,7 +1219,7 @@ not the table's, since the six shares run from 18 to 48 minutes today and the sl
 | Part | What | Version | State | Lane, and when it opens |
 |---|---|---|---|---|
 | 0 | mend first: twenty faults that stood under this plan (seven from reviews of the code, thirteen from the yard filmed from above) | v0.171.2 (0.8 to 0.19), v0.171.4 (0.1 to 0.7), v0.171.9 (0.20) | done | done |
-| A | what the engine has, in the playground | | not started | Y: taken |
+| A | what the engine has, in the playground | v0.173.0 (A1, A2, A4 to A8: seven stations of the yard, and an address for each); A9's side-course items: eight stations of the side course, and an address for each (D271) | started: A9's yard items next, A3 with C9 | Y: taken |
 | B | the animation system's foundations | | not started | P: B1 now, one agent |
 | C | the feel: the courtyard test | | not started | M: its rules now; P: its poses after B2 |
 | D | ground that is not flat | | not started | T: D1 now |
@@ -1045,4 +1227,4 @@ not the table's, since the six shares run from 18 to 48 minutes today and the sl
 | F | the controller, and everyday things | v0.170.2 (F5: in the playground, Y the use button) | started | I: F1 to F4 and F6 now; the rest after B3 and B8 |
 | G | reactions | | not started | after B4 |
 | H | social and everyday life | | not started | after B3 |
-| | the bigger playground: each part's stations as it lands | | not started | Y |
+| | the bigger playground: each part's stations as it lands | v0.173.0 (ten columns east of the tower, 87 east of the side course's shaft; a station's address and reset point in both) | started | Y |

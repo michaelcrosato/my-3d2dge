@@ -24,8 +24,8 @@
 // itself this way, to prove the same steps give the same pixels.
 // Example: node tools/filmstrip.mjs dist/my-3d2dge.html#brawler --steps "wait:1500 press:Enter wait:800 rec:16:2 press:KeyJ wait:120 press:KeyJ" --out jab.png
 import { chromium } from 'playwright';
-import { writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 // The repeatable clock (--seed), installed before the page's own scripts; tools/ed-attract-test.mjs and tools/package.mjs
@@ -158,6 +158,7 @@ if (resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
     }
     return { url: c.toDataURL('image/png'), diffs };
   }, [a.frames, b && b.frames, cols, scale]);
+  mkdirSync(dirname(out), { recursive: true });   // (a folder that is not there yet is made: on a fresh machine check-output/ has nothing in it)
   writeFileSync(out, Buffer.from(sheet.url.split(',')[1], 'base64'));
   console.log('wrote', out, a.frames.length, 'frames', seed !== null ? '(repeatable, seed ' + seed + ')' : '');
   if (b) {

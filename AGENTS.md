@@ -49,7 +49,7 @@ Most of the repository is what the build writes: about 130 of its 150 MB. The so
 | the package for 52in1 (the play file and its three covers, as the hub's importer takes them in), and its checks | `node tools/package.mjs` after a build: a trial under `check-output/` (`--test`, the suite's), `--check` every check before the hand-in (the checker against the wall, the harness, a browser, the attract test), the package moved into place for it only when all of them pass; its header says what it writes and why. The stamp is `tools/stamp.mjs`'s, the covers run on filmstrip's repeatable clock (`tools/filmstrip.mjs` exports it). Handing it in is the owner's: the plan's Part M |
 | the Mode 7 kit (SKY) | `src/starter/64-sky.js` (its header says what it plays) and the module it rides, `engine/modules/mode7.js`; the Mode 7 family's six kits, five since removed (D268): `git show c90d6af:docs/MODE7.md` |
 | objects and materials as data; the asset store | `docs/ASSETS.md`, `docs/ASSET-IMPORT.md`, `src/assets/` |
-| what a body can do: every move and the captured clips, seen and tried before you write a line (start here when you build a game) | Emberdeep's playground, under its Gallery: `examples/emberdeep.html#playground` (the top-down yard: every hero, N the next, G the hero as the game plays him or with the new moves), `#playground/side` (the side course) and `#gallery/clips` (each clip the page carries, played by name, with its line); a tool sees it too: `node tools/check.mjs "examples/emberdeep.html#playground/yard/codex/new"`. Its source and manual `src/emberdeep/93-playground.js`, its test `npm run test:playground`, its contract `src/emberdeep/DESIGN.md` ("The playground"), the moves still to come `docs/HANDOFF-MOVES.md`; every clip of the libraries: the Mocap Lab (`examples/mocap-lab.html`) and `docs/CLIPS.md` |
+| what a body can do: every move and the captured clips, seen and tried before you write a line (start here when you build a game) | Emberdeep's playground, under its Gallery: `examples/emberdeep.html#playground` (the top-down yard: every hero, N the next, G the hero as the game plays him or with the new moves), `#playground/side` (the side course) and `#gallery/clips` (each clip the page carries, played by name, with its line); a tool sees it too: `node tools/check.mjs "examples/emberdeep.html#playground/yard/codex/new"`, and a station by its own address (the yard's `.../yard/wanderer/new/cliff`, the side course's `#playground/side/wanderer/hill`: its reset point, for a check or a filmstrip). Its source and manual `src/emberdeep/93-playground.js`, its test `npm run test:playground`, its contract `src/emberdeep/DESIGN.md` ("The playground"), the moves still to come `docs/HANDOFF-MOVES.md`; every clip of the libraries: the Mocap Lab (`examples/mocap-lab.html`) and `docs/CLIPS.md` |
 | a captured move played on a rig by name (`rig.clips.play`): finding, seeing, cutting, playing a clip | `docs/CLIPS.md` (the clip card), `src/mocap/mocap.js` (the player), `tools/anim-find.mjs`, `tools/anim-strip.mjs`, `tools/anim-set.mjs`, the package's example `src/handoff/clips/`, `npm run test:clips` |
 | motion capture as readable key poses: importing a library, the format, retargeting | `docs/MOCAP.md`, `src/mocap/` |
 | which suites cover the files you changed | `npm run test:which` (the `SUITES` table of `tools/test-run.mjs`). For files you have not changed yet: `node tools/test-run.mjs --list --files engine/modules/grid.js,src/starter/45-roguelike.js` (commas, no spaces) |
@@ -122,6 +122,16 @@ git add -A && git commit --amend -m "vX.Y.Z: what it does"
 
 A branch that was pushed before the rebase needs `git push --force-with-lease`; where a forced push is refused, push
 it under a new branch name and open its pull request there.
+
+**Which suites run again** (D272). A branch whose suites had passed, and under which main then moved, runs again only
+what the merges under it could have changed. `node tools/test-run.mjs --list --files <the files those merges changed,
+comma-separated, the ones that only carry the version left out>` names the suites they call for; those of them your own
+change also calls for must pass again on the rebuilt branch, with the four quick checks, and the rest stand on the run
+you have, as long as each built page your suites open is the same on both trees byte for byte, its version's number
+aside (`git show <commit>:examples/<page>.html | sed 's/<its version>/V/g' | sha256sum`, once for the tree that
+passed and once for the rebuilt one). Say in the pull request which run each stands on. Without this, three agents
+merging 20 to 45 minutes apart send each other back to a run of 36 minutes for good, as they did on 2026-12-18. Every
+suite still runs on main after each merge, and a failure there is fixed forward at once.
 
 ## Checks that need no browser
 
