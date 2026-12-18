@@ -1,5 +1,5 @@
 // The audio suite (M12: the music clock, engine section 20), in Chromium with its sound on (no tap needed):
-//   1. the sound follows the game's clock: a song plays three minutes (the songbook's 'stepup', looped), and every
+//   1. the sound follows the game's clock: a song plays three minutes (the fixture's 'stepup' (once the songbook's), looped), and every
 //      frame what is heard (the audio's output time) is read against the game's clock (game.audio.drift; the sound's
 //      notes move to meet it past 4 ms, at once past 10 two frames running), after the first second: within 10 ms but
 //      for short stretches. A slip of the sound device itself (what it outputs moving against the page's clock by more
@@ -33,7 +33,7 @@ const ev = (f, a) => page.evaluate(f, a), wait = ms => new Promise(r => setTimeo
 
 // 1. three minutes of music, held to the game's clock
 console.log(`the sound against the game's clock, ${secs} s`);
-await ev(() => { const g = window.__fx.game; g.audio.music(Object.assign({}, My3D2dge.Songbook.get('stepup'), { loop: true })); window.__fx.frames.length = 0; });
+await ev(() => { const g = window.__fx.game; g.audio.music(Object.assign({}, window.__songs['stepup'], { loop: true })); window.__fx.frames.length = 0; });
 await wait(secs * 1000);
 const r1 = await ev(() => {
   const F = window.__fx.frames, s0 = F[0][0], late = F.filter(f => f[0] - s0 > 1000 && f[3] === 'running'), A = window.__fx.game.audio;
@@ -53,7 +53,7 @@ check(`the sound stays within 10 ms of the game's clock for ${secs} s, but for s
 console.log('a synced song and the pause');
 const r2 = await ev(async () => {
   const g = window.__fx.game, A = g.audio, w = ms => new Promise(r => setTimeout(r, ms));
-  A.music(My3D2dge.Songbook.get('town'), { sync: true }); await w(800); const a = A.pos.step; g.paused = true; await w(700); const b = A.pos.step; g.paused = false; await w(700); const c = A.pos.step;
+  A.music(window.__songs['town'], { sync: true }); await w(800); const a = A.pos.step; g.paused = true; await w(700); const b = A.pos.step; g.paused = false; await w(700); const c = A.pos.step;
   return { a, b, c };
 });
 check('a synced song holds its place while the game is paused, and goes on after', r2.a > 4 && Math.abs(r2.b - r2.a) < .6 && r2.c > r2.b + 4, `step ${r2.a.toFixed(2)}, paused ${r2.b.toFixed(2)}, after ${r2.c.toFixed(2)}`);
@@ -73,9 +73,9 @@ check('taps 40 ms after each click find an offset of 40 ms (within 9)', Math.abs
 // 4. a crossfade, a stinger and a layer
 console.log('a crossfade, a stinger, a layer');
 const r4 = await ev(async () => {
-  const g = window.__fx.game, A = g.audio, w = ms => new Promise(r => setTimeout(r, ms)), S = My3D2dge.Songbook;
-  A.music(S.get('shadows')); await w(600); A.layer('chase', 1, .4); A.layer('alarm', 1, .4); await w(600); A.sting(S.get('oneup'), { at: 'bar' }); await w(900);
-  A.music(S.get('pursuit'), { fade: 1 }); await w(1200); A.tempo(190); await w(500);
+  const g = window.__fx.game, A = g.audio, w = ms => new Promise(r => setTimeout(r, ms)), S = window.__songs;
+  A.music(S['shadows']); await w(600); A.layer('chase', 1, .4); A.layer('alarm', 1, .4); await w(600); A.sting(S['oneup'], { at: 'bar' }); await w(900);
+  A.music(S['pursuit'], { fade: 1 }); await w(1200); A.tempo(190); await w(500);
   return { title: A.song.src.title, bpm: A.pos.bpm, fading: A.song && A.pos.playing };
 });
 check('a layer, a stinger on the next bar, a crossfade and a tempo change play without an error', r4.title === 'Over the Wall' && r4.bpm === 190 && r4.fading && !errors.length, JSON.stringify(r4) + (errors.length ? '; errors: ' + errors.join(' | ') : ''));
@@ -84,9 +84,9 @@ check('a layer, a stinger on the next bar, a crossfade and a tempo change play w
 //    further ahead, and none falls in the past and is skipped (counted by the oscillators the notes make, offset 0 against 250)
 console.log('an audio offset of 250 ms');
 const r5 = await ev(async () => {
-  const g = window.__fx.game, A = g.audio, w = ms => new Promise(r => setTimeout(r, ms)), S = My3D2dge.Songbook, c = A.ctx, made = { n: 0 }, osc = c.createOscillator.bind(c);
+  const g = window.__fx.game, A = g.audio, w = ms => new Promise(r => setTimeout(r, ms)), S = window.__songs, c = A.ctx, made = { n: 0 }, osc = c.createOscillator.bind(c);
   c.createOscillator = () => { made.n++; return osc(); };
-  const count = async off => { A.offset = off; A.music(null); A.music(Object.assign({}, S.get('stepup'), { loop: true })); await w(300); made.n = 0; await w(1500); return made.n; };
+  const count = async off => { A.offset = off; A.music(null); A.music(Object.assign({}, S['stepup'], { loop: true })); await w(300); made.n = 0; await w(1500); return made.n; };
   const at0 = await count(0), at250 = await count(.25); A.offset = 0; A.music(null); c.createOscillator = osc;
   return { at0, at250 };
 });
@@ -98,10 +98,10 @@ check('with a 250 ms audio offset the music still sounds its notes', r5.at0 > 0 
 //     machine whose sound device lags, 408 ms in WSL's). The lag is forced here, 0 then 400 ms, whatever the machine's own
 console.log('a device 400 ms behind');
 const r5b = await ev(async () => {
-  const g = window.__fx.game, A = g.audio, w = ms => new Promise(r => setTimeout(r, ms)), S = My3D2dge.Songbook, c = A.ctx, made = { n: 0 }, osc = c.createOscillator.bind(c);
+  const g = window.__fx.game, A = g.audio, w = ms => new Promise(r => setTimeout(r, ms)), S = window.__songs, c = A.ctx, made = { n: 0 }, osc = c.createOscillator.bind(c);
   if (!c.getOutputTimestamp) return { missing: true };
   const ts = c.getOutputTimestamp.bind(c); c.createOscillator = () => { made.n++; return osc(); };
-  const count = async lag => { c.getOutputTimestamp = () => ({ contextTime: c.currentTime - lag, performanceTime: performance.now() }); A.music(null); A.music(Object.assign({}, S.get('stepup'), { loop: true })); await w(300); made.n = 0; await w(1500); return made.n; };
+  const count = async lag => { c.getOutputTimestamp = () => ({ contextTime: c.currentTime - lag, performanceTime: performance.now() }); A.music(null); A.music(Object.assign({}, S['stepup'], { loop: true })); await w(300); made.n = 0; await w(1500); return made.n; };
   const at0 = await count(0), at400 = await count(.4); A.music(null); c.createOscillator = osc; c.getOutputTimestamp = ts;
   return { at0, at400 };
 });

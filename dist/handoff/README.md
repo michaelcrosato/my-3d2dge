@@ -1,4 +1,4 @@
-# my-3D2dge handoff package (v0.173.0)
+# my-3D2dge handoff package (v0.174.0)
 
 Everything a coding agent needs to build, run, test and check a game on my-3D2dge, in one folder of text files: the 2D
 engine, the 3D engine with the libraries it loads, their manuals, a complete game in every genre (2D and 3D), two
@@ -19,7 +19,7 @@ changed and why helps: it shows what the engine lacks.
 | a game in real 3D: a perspective camera (first person, a 3D platformer, karts on banked roads, flight, fixed cameras by room, a dungeon crawled in 3D) | the 3D engine, `my-3d2dge-3d.js`, whose header is the 3D manual (read it whole too); your genre's 3D kit, `kits/3d-<id>.js`, or the template, `game3d/` |
 | which kit is which | `kits/README.md`: the 2D and the 3D tables (the card's Genre playbook names a kit for every genre) |
 | a name in the 2D engine | `grep -n "ledge\|landing" API-INDEX.md`: every public name, one line each (search it, don't read it whole) |
-| a name in the 3D engine (`E.World3D`, `world.hero`, `world.camera`, `world.track`) | `grep -n "camera.lock" my-3d2dge-3d.js`: its header, the 3D manual, names them all |
+| a name in the 3D engine (`E.World3D`, `world.hero`, `world.camera`) | `grep -n "camera.lock" my-3d2dge-3d.js`: its header, the 3D manual, names them all |
 | a module (grids and turns, races, fights, an RPG's rules, songs ...) | `modules/<name>.js`, whose header is its manual (`my-3d2dge.js` carries every module) |
 | a genre's recipe, the look to aim for, heights, recorded sessions | `AI_GUIDE.md` (search it) |
 | objects without drawing code (a barrel, a table, a tree) | `docs/ASSETS.md`, then `node tools/asset-find.mjs "market stall"` |

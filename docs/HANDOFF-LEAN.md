@@ -67,6 +67,15 @@ Emberdeep's `CRAWLER` rig (`src/emberdeep/33-beasts.js`), the Hall of the Road's
 
 ### Stage 2: the orphaned engine code (a minor version)
 
+**Where it stands (v0.174.0, PR #346):** the eight
+modules and `tools/mga-test.mjs` gone; the audio suite plays five songs kept in its fixture (`tools/fixtures/audio.html`);
+the views suite without the road's view; `contract-test.mjs` without the rooms, drive, click, road and rewind checks (the
+story's log, auto and skip and a dialog's tap kept in `storyLog`); the 3D engine without section 8b (its manual's section
+now "The behind camera, a tipped pen, split screen"); the build without the 3D diet; `kit3d-test.mjs` without its
+vehicles page; the words (API.md, AI_GUIDE.md, README, KITS.md, ENGINE-3D.md with the four removed 3D kits' entries,
+CONTROLS.md, the package's README, the index's note, the mesh module's header). Coverage that went with it: the 3D split
+screen's check stood on the vehicles page (the split screen itself stays, and Emberdeep's split screen has its own suite).
+
 - `engine/modules/` click, rooms, drive, road, rewind, songs, rhythm, mga (`tools/engine-lib.mjs` finds modules by
   file, so deleting one removes it from every build); their tests: `tools/mga-test.mjs`, their cases in
   `contract-test.mjs` (both editions) and `modules-test.mjs`, `audio-test.mjs` (songs, rhythm) with
@@ -114,8 +123,12 @@ HANDOFF-FRONT.md, the 3D engine and ENGINE-3D.md, HANDOFF-FINISH.md, the shells'
 
 ## For the owner
 
-General core features that nothing in the repository uses once the kits are gone (they stay; say if one should go):
-filled in by stage 2.
+General core features that nothing in the repository names once the kits are gone (they stay; say if one should go).
+Of the core's 122 names on `My3D2dge`, 14 appear nowhere in the kept code (the kits, Emberdeep, the labs, the handoff
+package, the modules, the mocap and asset stores, the 3D engine): `wrapDiff`, `smoothDamp`, `toHex`, `sameLevel`,
+`rotSprite`, `parseLevel`, `shapeInfo`; and seven that back what the games do call (`Tween` and `Script` behind
+`game.tween` and `game.script`, `WEATHER` behind `game.weather`, `Saves` behind `game.saves`, `PATTERNS` behind
+`E.pattern`, `showError`, `bootSplash`). The first seven are a builder's helpers; none was a removed kit's alone.
 
 Coverage that went with a kit (stage 1): the phone test's bands cases on the Stealth kit (the Shell's toast beside its
 minimap, a toast taller than a line on its side, all of the HUD at once, its fight's parry toast, a laptop's touch
@@ -128,7 +141,7 @@ and an objective could carry those cases again (`tools/fixtures/`), if the owner
 | --- | --- | --- | --- | --- |
 | 0 | this plan, D268 | v0.171.8 | `c90d6af` | merged |
 | 1 | the sixteen kits | v0.172.0 | (this merge) | merged (PR #345) |
-| 2 | the orphaned engine code | | | |
+| 2 | the orphaned engine code | v0.174.0 | | open (PR #346) |
 | 3 | the handoffs | | | |
 | 4 | the CMU library, the finished plans | | | |
 

@@ -101,11 +101,6 @@ const DIET = [
   { part: 'spans', sections: ['9b'], entries: ['queueSpan'] },   // r.queueSpan
   { part: 'input2', sections: ['10l'], entries: ['value', 'hook'], names: ['never'] }   // input.value, game.hook, and touch: 'never''s notice
 ];
-// THE 3D DIET: the 3D engine's sections a 3D kit's game never calls, left out as the kit diet leaves out the core's
-// (tools/diet.mjs, reading the 3D engine as the ES module it is): what the kit calls is its shell, slice and modules
-const DIET3D = [
-  { part: 'vehicles', sections: ['8b'], entries: ['vehicle', 'track', 'flyer'] }   // world.vehicle, world.track, world.flyer
-];
 // the parts a slice's deep link can jump into (#arcade/maze): each slice's own header names them ("#arcade/maze"), for its
 // kit's header, the reference editions' and the handoff package's table of kits
 const partsOf = dir => Object.fromEntries(readdirSync(join(root, dir)).filter(f => /^[1-8]\d-.+\.js$/.test(f)).map(f => {
@@ -212,17 +207,6 @@ async function kitEngine(b) {
   if (!dieted.has(d.src)) { let code = false; try { const { minify } = await import('terser'); code = (await minify(d.src, { compress: true, mangle: true, format: { comments: /^!/ } })).code; } catch (e) { /* no terser */ } dieted.set(d.src, code); }
   return { diet: d, min: dieted.get(d.src) };
 }
-const dieted3d = new Map();
-/** a 3D kit's 3D engine on the 3D diet, minified as a module (its manual kept): { diet, min }; null without acorn or terser */
-async function kitEngine3d(b) {
-  let D; try { D = await import('./diet.mjs'); } catch (e) { return null; }
-  const src = readFileSync(join(root, ENGINE3D), 'utf8'), codes = kitCodes(b).filter(c => c.text !== src);
-  const d = D.diet(src, DIET3D, D.uses(codes), {}, { module: true, warn: 'E.warn', full: 'dist/my-3d2dge-3d.js; dist/my-3d2dge-3d.html for every 3D slice' });
-  // a kit that leaves out the vehicles keeps one line of its manual's section on them
-  const out = d.left.some(l => l.part === 'vehicles') ? d.src.replace(/^## Vehicles, tracks, flight.*\n[\s\S]*?(?=^## )/m, '## Vehicles, tracks, flight: left out of this kit (the 3D diet); dist/my-3d2dge-3d.html has them\n\n') : d.src;
-  if (!dieted3d.has(out)) { let code = false; try { const { minify } = await import('terser'); code = (await minify(out, { module: true, compress: true, mangle: true, format: { comments: /^!/ } })).code; } catch (e) { /* no terser */ } dieted3d.set(out, code); }
-  return { diet: d, min: dieted3d.get(out) };
-}
 /** a kit's API card: the whole card, but its genre playbook keeps the rows of the kit's own slice and its list of modules
  *  the kit's own (the card diet: every row and every module are in API.md, in the repo and in the reference editions); its
  *  pieces on a part its engine leaves out go, a line in their place naming them (CARD_PARTS); and where its quick start
@@ -277,12 +261,6 @@ const dietLine = (d, is3d) => {
   const items = d.left.flatMap(l => l.sections.map(([id, t]) => id + ' ' + t));
   return '\n       ' + wrapHead('It leaves out what its game never calls (the kit diet): ' + items.join('; ') + '. Calling one of them warns, naming its section (a class throws). ' +
     (is3d ? 'dist/my-3d2dge-3d.html has both engines whole.' : 'A game of several genres starts from the full engine: dist/my-3d2dge.html (every slice and section, readable) or dist/my-3d2dge-compact.html.'), 7);
-};
-/** a 3D kit's header line on what its 3D engine leaves out (the 3D diet) */
-const dietLine3d = d => {
-  if (!d.left.length) return '';
-  const items = d.left.flatMap(l => l.sections.map(([id, t]) => id + ' ' + t));
-  return '\n       Its 3D engine leaves out what its game never calls (the 3D diet): ' + items.join(', ') + '.\n       Calling one warns, naming its section; dist/my-3d2dge-3d.html has the whole 3D engine.';
 };
 const minMods = new Map();
 /** a module minified, its manual (the /*! header) kept; false without terser */
@@ -424,8 +402,7 @@ for (const b of builds) {
   const ke = b.kit ? await kitEngine(b) : null, min = b.compact ? (ke ? ke.min : b.kit ? null : await engineMin()) : null;
   if (b.compact && !min) continue;
   let html = readFileSync(join(root, b.template), 'utf8');
-  const ke3 = b.kit && /@inline-esm engine\/my-3d2dge-3d\.js/.test(html) ? await kitEngine3d(b) : null;
-  const vars = Object.assign({}, GLOBAL, b.vars); if (ke) vars.ENGINE += dietLine(ke.diet, !!ke3 || b.template === 'src/starter3d.template.html'); if (ke3) vars.ENGINE += dietLine3d(ke3.diet);
+  const vars = Object.assign({}, GLOBAL, b.vars); if (ke) vars.ENGINE += dietLine(ke.diet, b.template === 'src/starter3d.template.html');
   for (const [k, v] of Object.entries(vars)) html = html.replaceAll(`{{${k}}}`, v);
   html = labsBlock(boot(html)).replace(/<!-- @icon (\S+) -->/g, (_, f) => iconLink(f));
   // the page's game-lines block: the lines of the parts it inlines, then the engine's (its modules', the 3D engine's)
@@ -443,10 +420,10 @@ for (const b of builds) {
     return `<script>\n${dir === 'src/emberdeep' ? slim(js) : js}\n</script>`;   // (Emberdeep's without its comments: its page has 25 MiB to keep, every translation in it: D154, D227)
   });
   // one ES module file as a <script type="module"> (the 3D engine; minified, its manual kept, in a compact build)
-  const min3d = b.compact ? (ke3 && ke3.min ? ke3.min : await engine3dMin()) : null;
+  const min3d = b.compact ? await engine3dMin() : null;
   html = html.replace(/<!-- @inline-esm (\S+) -->/g, (_, file) => {
     const src = file === ENGINE3D && min3d ? min3d.replaceAll('</script', '<\\/script') : read(file);
-    const how = file !== ENGINE3D || !min3d ? '' : ke3 && ke3.diet.left.length ? ' (minified, less the sections its game never calls: the header above lists them; the readable engine is in the repo)' : ' (minified; the readable engine is in the repo)';
+    const how = file !== ENGINE3D || !min3d ? '' : ' (minified; the readable engine is in the repo)';
     return `<script type="module">\n/* ---- inlined from ${file}${how} ---- */\n${src}\n</script>`;
   });
   // a folder of module parts joined in name order into one <script type="module"> (they share one scope; imports go first)

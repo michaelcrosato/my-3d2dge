@@ -17,11 +17,7 @@
 //                  every ground view (a box, a click, a double click, a right click's move in formation and attack,
 //                  control groups), gathering, training, building, an AI's build order and wave, fog; a rally point; an
 //                  AI that makes its losses again and mines nearest home; the day clock and needs
-//   clicks         the click module (full engine): paths round a walk area's holes from random points, the shortest (a
-//                  fine grid's Dijkstra never beats them) and inside; a walk the same at 60, 90, 120 and 144 Hz; a click
-//                  walks, a click on a hotspot does its verb (two buttons), a right click looks, Sierra's cursor turns;
-//                  rules (an item on an item either way round, an item used on someone given), exits after the fade,
-//                  state and restore; the story's log, auto and skip; a tap on a dialog's choice picks it
+//   story log      the story's log, auto and skip; a tap on a dialog's choice picks it (once the click module's part)
 //   physics toys   the physics module on both editions: a ball at twice its top speed never passes through a wall, a
 //                  thin segment or a flipper (from every direction, flippers swinging); a table's world the same at 60,
 //                  90, 120 and 144 Hz; bounces, friction, a stack that sleeps upright, layers, sensors, a kicker, a
@@ -135,13 +131,11 @@ for (const [ed, file] of EDITIONS) {
   if (ed === 'full') traversal(E, ed);   // (and M5's moves)
   grids(E, ed);   // (the grid and gen modules load after either edition)
   arcades(E, ed);   // (and the arcade module)
-  rooms(E, ed);   // (and the rooms module)
-  views(E, ed);   // (and the mode7 and road modules)
+  views(E, ed);   // (and the mode7 module)
   meshes(E, ed);   // (the mesh module)
-  drive(E, ed);   // (and the drive module: its races on the full engine, which has E.Path)
   dialogs(E, ed);
   if (ed === 'full') strategies(E, ed);   // (the gestures, the free camera and the strategy module are the full engine's)
-  if (ed === 'full') clicks(E, ed);   // (and the click module)
+  if (ed === 'full') storyLog(E, ed);   // (the story's backlog, auto and skip; a dialog's choice by a tap)
   stories(E, ed);   // (the story and rpg modules load after either edition)
   physicsToys(E, ed);   // (and the physics and terrain modules)
   rpgs(E, ed);
@@ -906,48 +900,6 @@ function motion(E, ed) {
 // the grid and gen modules (M2): paths, reaches and fields of view against known answers, square and hex; turns; a mover's
 // buffered turn; the same rows from the same seed, every floor joined
 // the arcade module: extra lives, two players taking turns, the continue, initials into a table, the attract mode's phases
-// the rooms module (M5): from room to room on the grid (sideways keeping speed, down a hole, up into the room above), an
-// edge with no room past it a wall, a gate shut until given, the explored cells, a save that loads back, the map's cells,
-// a top view's world drawn as its TileMap's floor and walls
-function rooms(E, ed) {
-  if (!E.World) return check(`${ed}: rooms: E.World is there`, false, 'missing');
-  const was = Object.assign({}, E.store), mem = new Map();   // (Node has no storage: E.store held in memory for the test)
-  Object.assign(E.store, { get: (k, f = null) => mem.has(k) ? JSON.parse(mem.get(k)) : f, set: (k, v) => (mem.set(k, JSON.stringify(v)), true), remove: k => { mem.delete(k); } });
-  try {
-    const g = new E.Game({ headless: true }), T = 16;
-    const R = { a: { at: [0, 0], rows: ['########', '#.......', '#.......', '#.......', '#.......', '########'] },
-      b: { at: [1, 0], rows: ['########', '.......G', '.......G', '.......G', '.......G', '########', '#......#', '#......#', '#......#', '#......#', '#......#', '###..###'] },
-      c: { at: [1, 2], rows: ['###..###', '.......#', '.......#', '.......#', '.......#', '########'] },
-      d: { at: [2, 0], kind: 'save', rows: ['########', '.......#', '.......#', '.......#', '.......#', '########'] } };
-    const mk = () => new E.World(g, { id: 'contract-rooms', screen: [8, 6], legend: { '#': 1, G: 2 }, types: { 1: {}, 2: { gate: 'key' } }, rooms: R, start: 'a', transition: 'none' });
-    const w = mk(), h = new E.Platformer({ x: 3 * T, z: T, w: 10, h: 28 });
-    const go = (secs, c) => { let n = 0; for (let i = 0; i < secs * 120; i++) { h.update(1 / 120, w.map, typeof c === 'function' ? c(i) : c); if (w.update(1 / 120, h) === 'enter') n++; } return n; };
-    let n = 0, at = null; for (let i = 0; i < 240 && !n; i++) { h.update(1 / 120, w.map, { x: 1 }); if (w.update(1 / 120, h) === 'enter') { n++; at = [w.room.id, h.x, h.vx]; } }
-    check(`${ed}: rooms: walking off an open edge enters the room past it, the hero just inside and still running`, n === 1 && at[0] === 'b' && at[1] < T && at[2] > 50 && !!g.cam.bounds, JSON.stringify(at));
-    go(1.5, { x: 1 });
-    check(`${ed}: rooms: a gate's tiles are a wall until it is given`, w.room.id === 'b' && h.x < 8 * T - 4 && w.map.kind(7, 9) === 'solid', [w.room.id, Math.round(h.x)].join());
-    w.give('key'); n = go(1, { x: 1 });
-    check(`${ed}: rooms: given, its tiles go (in every room) and the hero walks on into the next`, w.has('key') && n === 1 && w.room.id === 'd' && w.room.def.kind === 'save', [n, w.room.id].join());
-    w.save(h, { n: 7 });
-    w.enter('b'); h.x = 3.5 * T; h.z = 3 * T; h.vx = h.vz = 0; at = null;   // (b's lower half: down its hole)
-    for (let i = 0; i < 240 && !at; i++) { h.update(1 / 120, w.map, {}); if (w.update(1 / 120, h) === 'enter') at = [w.room.id, h.z, h.vz]; }
-    check(`${ed}: rooms: falling through a hole in the floor enters the room below, near its top, still falling`, at && at[0] === 'c' && at[1] > 3 * T && at[2] < -50, JSON.stringify(at));
-    go(1, {}); h.vz = 420; n = go(.5, {});
-    check(`${ed}: rooms: rising through a hole in the ceiling enters the room above at its bottom`, w.room.id === 'b' && n === 1, [w.room.id, n, Math.round(h.z)].join());
-    h.x = 3.5 * T; go(2, {}); go(2, { x: -1 });
-    check(`${ed}: rooms: an open edge with no room past it is a wall`, w.room.id === 'c' && h.x >= h.w / 2 - .01 && h.x < T, [w.room.id, Math.round(h.x)].join());
-    const seen = ['0,0', '1,0', '1,1', '1,2', '2,0'].every(k => w.seen.has(k));
-    check(`${ed}: rooms: the cells walked through are seen; cells() lists the grid's five, the map draws and the shell's map marks the save room`, seen && w.cells().length === 5 && w.grid.w === 3 && w.grid.h === 3 && w.shellMap().markers.length === 1 && (w.drawMap(E.ctx2d(E.mkCanvas(64, 64)), 0, 0, 6), true), [[...w.seen].join(' '), w.cells().length, JSON.stringify(w.grid)].join(' | '));
-    const w2 = mk(), d = w2.load();
-    check(`${ed}: rooms: a save loads back: the room, the hero's place, what was got (its gates open) and seen, the extra`, d && d.room === 'd' && w2.room.id === 'd' && w2.has('key') && w2.rooms.b.map.kind(7, 9) !== 'solid' && w2.seen.has('1,0') && d.extra.n === 7 && d.x > 0, JSON.stringify(d && { room: d.room, got: d.got, extra: d.extra }));
-    w2.clear(); check(`${ed}: rooms: clear() forgets it`, mk().load() === null);
-    // a top view's rooms are TileMaps, which have no draw of their own: world.draw is the room's floor, then its walls
-    const wt = new E.World(g, { id: 'contract-rooms-top', view: 'top', screen: [8, 6], legend: { '#': 1 }, types: { 1: { h: 16 } }, rooms: { a: R.a }, start: 'a', transition: 'none' }), drew = [];
-    wt.map.drawFloor = () => drew.push('floor'); wt.map.queueWalls = () => drew.push('walls'); wt.draw({});
-    check(`${ed}: rooms: in a top view, world.draw draws the room's TileMap (its floor, then its walls)`, wt.map instanceof E.TileMap && drew.join() === 'floor,walls', drew.join());
-  } finally { Object.assign(E.store, was); }
-}
-
 // the mesh module: faces turned away are culled, mirrored parts keep their sides out, the turns (yaw, pitch, roll) put a
 // point where the engine's angles say, named colors fill per draw, far faces paint first
 function meshes(E, ed) {
@@ -968,11 +920,10 @@ function meshes(E, ed) {
   check(`${ed}: mesh: named colors fill per draw, and far faces paint before near ones`, firstNear > -1 && lastFar > -1 && lastFar < firstNear && !drawn.includes('#ff00ff'), JSON.stringify({ firstNear, lastFar, n: drawn.length }));
 }
 
-// the mode7 and road modules (M6a): a floor point projected and back at any heading and pitch, nearer is lower and
-// larger, the horizon, the chase camera, a rig's view from the camera's side; the road's lap, wrap, eased curves and
-// hills, what it hits, the player's place ahead
+// the mode7 module (M6a): a floor point projected and back at any heading and pitch, nearer is lower and larger, the
+// horizon, the chase camera, a rig's view from the camera's side
 function views(E, ed) {
-  if (!E.Mode7 || !E.Road) return check(`${ed}: views: E.Mode7 and E.Road are there`, false, 'missing');
+  if (!E.Mode7) return check(`${ed}: views: E.Mode7 is there`, false, 'missing');
   const m7 = new E.Mode7({ floor: () => [0, 0, 0], size: [64, 64] }); let worst = 0;
   for (const angle of [0, .7, Math.PI / 2, 2.5, -Math.PI / 2, -2]) for (const pitch of [6, 12, 30]) {
     m7.cam = { x: 100, y: 200, h: 40, angle, pitch, fov: 70 }; m7.begin({ W: 320, H: 180 });
@@ -1055,49 +1006,6 @@ function views(E, ed) {
     E.px.poly = (g, pts, c) => { fl.push(c); return fill(g, pts, c); };
     try { fg.start({ update() {}, draw(r) { fl.length = 0; fm.quad([[118, 250, 0], [138, 250, 0], [138, 20, 0], [118, 20, 0]], '#123456'); fm.add(128, 60, 0, () => fl.push('car'), null, true); fm.draw(r, { x: 128, y: 230, h: 20, angle: -Math.PI / 2, pitch: 6, fov: 70 }); } }); fg.advance(.05); } finally { E.px.poly = fill; }
     check(`${ed}: views: mode7: a flat quad sorts by its far edge (what stands on it draws over it); one crossing the camera's near plane is cut there, not dropped`, fl.join() === '#123456,car', fl.join());
-  }
-  // the road
-  const road = new E.Road({ segment: 200 }); road.add(30).add(60, { curve: 4, hill: 3000 }).add(30, { tunnel: true });
-  road.place(1000, -1.5, { w: 400, draw() {} }); road.place(1000, 1.5, { w: 400, draw() {} }); road.place(2000, 0, { w: 4800, pass: true, draw() {} });   // (a gate over the road: ROAD's arches)
-  const L = 200, jumps = []; for (let k = 1; k < road.segs.length; k++) jumps.push(Math.abs(road.yAt(k * L - 1e-6) - road.yAt(k * L)));
-  check(`${ed}: views: road: its lap; distance wraps; a curve eases in to its strength and out; a hill climbs smoothly to its height`, road.length === 120 * L && road.seg(-1) === road.segs[119] && road.seg(road.length + 5) === road.segs[0] && road.curveAt(30 * L) === 0 && road.curveAt(60 * L) === 4 && road.curveAt(89 * L) < 1 && Math.abs(road.segs[89].y1 - 3000) < 1e-9 && Math.max(...jumps) < 1e-3, [road.curveAt(30 * L), road.curveAt(60 * L), road.curveAt(89 * L).toFixed(2), Math.max(...jumps).toFixed(5)].join());
-  check(`${ed}: views: road: a body touches the scenery beside it, not across the road, nor a gate over it (pass); nothing is projected before a draw`, road.hits(1100, -1.4, .1).length === 1 && road.hits(1100, 0, .1).length === 0 && road.hits(2100, 0, .1).length === 0 && road.hits(2100, 1.1, .1).length === 0 && road.hits(3000, -1.4, .1).length === 0 && road.project(1000, 0) === null && road.ahead(1000) === 1000 * road.depth && road.segs[95].tunnel);
-  if (ed === 'full') {   // a lap's racer: its distance keeps growing past road.length while the camera's wraps (ROAD's circuit; the road draws in the full edition's overlay)
-    const wr = new E.Road({ segment: 200 }); wr.add(60).add(40, { curve: 3 }); const N = wr.length, wg = new E.Game({ headless: true, draw: true, res: [320, 180] });
-    wg.start({ update() {}, draw(r) { wr.draw(r, { z: N + 600, x: 0 }); } }); wg.advance(.05);
-    const a = wr.project(N + 3000, .3), b = wr.project(3000, .3), c = wr.project(2 * N + 3000, .3);
-    // a short loop drawn whole (its draw distance past half the lap): a car in its far half keeps its faces; a corner of a
-    // car just ahead that pokes behind the camera loses its own (Codex's case on #225)
-    const sr = new E.Road({ segment: 200 }); sr.add(100); const sg = new E.Game({ headless: true, draw: true, res: [320, 180] }), got = {};
-    const probe = (k, z, dx) => sr.mesh({ bounds: 10, draw(g, near) { got[k] = near(z + dx, 0, 0); } }, z, 0);
-    sg.start({ update() {}, draw(r) { sr.draw(r, { z: 0, x: 0, cars: [probe('far', 15000, 0), probe('near', 600, -500), probe('lap', 19900, 101)] }); } }); sg.advance(.05);
-    const one = sr.project(19900, 0, 0);   // (a car about to come round to the camera's place: a corner past the lap's end stays a lap's length away, Codex's case on #228)
-    check(`${ed}: views: road: road.mesh on a short loop drawn whole: a car past half the lap ahead is drawn, a corner behind the camera is left out, a corner across the lap's end keeps its car's distance`, !!got.far && got.near === null && !!got.lap && !!one && got.lap[2] <= one[2] && Math.abs(got.lap[1]) < 1e4, JSON.stringify({ got, one }));
-    check(`${ed}: views: road: a distance a lap or more on projects where that place on the road is, the camera wrapped`, !!a && !!b && !!c && Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[2] - b[2]) < 1e-9 && Math.abs(c[1] - b[1]) < 1e-6, JSON.stringify({ a, b, c }));
-  }
-  // forks (the ROAD kit): a split eases one road into two, a branch bends away; a model on the road
-  const fk = new E.Road({ segment: 200 }); fk.add(20).add(40, { split: 2 }).add(30, { branch: 4 });
-  const c0 = fk.centers(10 * 200), c1 = fk.centers(21 * 200), c2 = fk.centers(59 * 200), b0 = fk.centers(60 * 200), b1 = fk.centers(89 * 200);
-  check(`${ed}: views: road: a split eases one road into two (a gap of 2 half roads at its end); a branch starts beside and bends away`, c0.length === 1 && c1.length === 2 && Math.abs(c1[1]) < .1 && Math.abs(c2[1] - 2) < 1e-9 && Math.abs(c2[0] + 2) < 1e-9 && b0[0] === 0 && b0[1] > 4 && b1[1] > b0[1] + 10, JSON.stringify({ c0, c1, c2, b0, b1 }));
-  const fk2 = new E.Road({ segment: 200 }).add(10).add(20, { split: 3 }).add(20, { split: 3 }), g1 = fk2.centers(29 * 200 + 10), g2 = fk2.centers(30 * 200 + 10), g3 = fk2.centers(49 * 200 + 10);   // (the ROAD kit's fork: more of the same past its end)
-  check(`${ed}: views: road: a split after a split goes on from its gap (it doesn't ease the two roads back into one)`, [g1, g2, g3].every(c => Math.abs(c[1] - 2.5) < 1e-9 && Math.abs(c[0] + 2.5) < 1e-9), JSON.stringify([g1, g2, g3]));
-  const car = fk.mesh({ bounds: 10, draw() { return 1; } }, 3000, .5, { scale: 2 });
-  check(`${ed}: views: road: road.mesh gives a car for draw (its place, its width from the model's size)`, car.z === 3000 && car.x === .5 && car.w === 40 && typeof car.draw === 'function', JSON.stringify(car));
-  if (E.Rewind) {   // the rewind module: kept a snapshot at a time, walked back to the oldest, play going on from there
-    const rw = new E.Rewind({ seconds: 1, every: .25 }); let v = 0; for (let i = 0; i < 12; i++) { v++; rw.keep(1 / 8, () => ({ v })); }
-    const kept = rw.ring.map(q => q.v).join(), a = rw.back(.5).v, b = rw.back(10).v; for (let i = 0; i < 4; i++) { v = b + i + 1; rw.keep(.25, () => ({ v })); }
-    check(`${ed}: rewind: a snapshot each quarter second (the last second kept); back walks to the oldest and no further; play goes on from it`, kept === '6,8,10,12' && a === 8 && b === 6 && rw.ring.map(q => q.v).join() === '7,8,9,10' && Math.abs(rw.seconds - 1) < 1e-9, JSON.stringify({ kept, a, b, after: rw.ring.map(q => q.v) }));
-  } else check(`${ed}: rewind: E.Rewind is there`, false, 'missing');
-  if (ed === 'full') {   // square: true: one focal length, so a unit across is a unit up on screens of any shape (HANDOFF-MATRIX 3.7)
-    const ratio = (o, res) => { const rg = new E.Game({ headless: true, draw: true, res }), rd = new E.Road(Object.assign({ segment: 200 }, o)); rd.add(40); let q = null;
-      rg.start({ update() {}, draw(r) { rd.draw(r, { z: 0, x: 0, h: 1000 }); } }); rg.advance(.05);   // (the road draws in an overlay: projected once the frame is done)
-      const a = rd.project(2000, 0, 0), b = rd.project(2000, .5, 0), c = rd.project(2000, 0, 1000); q = a && b && c ? (b[0] - a[0]) / (a[1] - c[1]) : null; return q; };
-    const sq = [ratio({ square: true }, [427, 240]), ratio({ square: true }, [240, 427])], old = ratio({}, [427, 240]);
-    check(`${ed}: views: road: square: true draws a unit across as a unit up, wide or upright (the default: the screen's shape)`, sq.every(q => q && Math.abs(q - 1) < .02) && Math.abs(old - 427 / 240) < .05, JSON.stringify({ sq, old }));
-    const foot = res => { const fg = new E.Game({ headless: true, draw: true, res }), rd = new E.Road({ segment: 200, square: true }); rd.add(40); let a = 0;
-      fg.start({ update() {}, draw(r) { a = rd.ahead(1000, r); rd.draw(r, { z: 3000 - a, x: 0, h: 1000 }); } }); fg.advance(.05); const p = rd.project(3000, 0, 0); return p && p[1] / res[1]; };
-    const feet = [foot([427, 240]), foot([240, 427])];
-    check(`${ed}: views: road: square, the camera road.ahead(h, r) behind a point draws it at the screen's foot, wide or upright`, feet.every(f => f && Math.abs(f - 1) < .01), JSON.stringify(feet));
   }
 }
 
@@ -1182,62 +1090,6 @@ function rpgs(E, ed) {
   check(`${ed}: rpgs: encounters: one every 10 to 20 cells walked, from the zone's troops; none where there is no zone`, n >= 99 && n <= 201 && kinds.size === 2 && enc.walk('town', 1e6) === null && enc.walk('nowhere', 1e6) === null, n + ' in 2000 cells');
   const back = R.restore(JSON.parse(JSON.stringify(party.state())));
   check(`${ed}: rpgs: a party saved and restored: members, levels, gear, the bag, the gold`, back.members[0].level === hero.level && back.members[0].stat('atk') === hero.stat('atk') && back.inv.count('potion') === party.inv.count('potion') && back.gold === party.gold && back.members[1].name === 'Bo', JSON.stringify(back.state()).slice(0, 200));
-}
-
-// the drive module (M6b): a car's speed, grip and slide, a kart's drift and its boost, the ground that slows it, walls and
-// cars it bounces off; a race's laps through its checkpoints (a shortcut counts nothing), the wrong way, the places, and
-// drivers that finish three laps round an oval without sticking
-function drive(E, ed) {
-  if (!E.Car || !E.Race) return check(`${ed}: drive: E.Car and E.Race are there`, false, 'missing');
-  const run = (car, map, secs, it) => { for (let i = 0; i < secs * 120; i++) car.update(1 / 120, map, typeof it === 'function' ? it(i) : it); return car; };
-  const open = new E.TileMap({ w: 120, h: 120 }), top = 200;
-  const a = run(new E.Car({ x: 100, y: 1000, angle: 0, top }), open, 4, { gas: 1 });
-  check(`${ed}: drive: a car reaches its top speed along its heading, no slide`, Math.abs(a.speed - top) < 2 && Math.abs(a.y - 1000) < .01 && Math.abs(a.slide) < .01, [a.speed.toFixed(1), a.y.toFixed(2)].join());
-  let worst = 0; run(a, open, 2, i => (worst = Math.max(worst, Math.abs(a.slide) / Math.max(1, a.speed)), { gas: 1, steer: 1 }));
-  const turned = a.angle;
-  check(`${ed}: drive: steering at speed it turns, grip keeping its slide small`, turned > 2 && worst < .25, [turned.toFixed(2), worst.toFixed(3)].join());
-  const k = run(new E.Car({ x: 100, y: 1000, angle: 0, top, kart: true }), open, 3, { gas: 1 }); let drifted = 0, slide = 0;
-  run(k, open, 1.2, i => { if (k.drifting) drifted++; slide = Math.max(slide, Math.abs(k.slide)); return { gas: 1, steer: 1, drift: true }; });
-  const charge = k.charge, held = k.drifting, kv = k.speed; run(k, open, 1 / 60, { gas: 1, steer: 1 });
-  check(`${ed}: drive: a kart hops into a drift, slides wide keeping its speed, and letting go of a charged drift boosts it`, drifted > 100 && held === 1 && slide > 25 && kv > top * .5 && charge >= 1 && k.boostT > 0 && !k.drifting, [drifted, slide.toFixed(1), kv.toFixed(1), charge.toFixed(2), k.boostT.toFixed(2)].join());
-  const grass = new E.TileMap({ w: 120, h: 120, floor: new Array(120 * 120).fill('grass') }), g = run(new E.Car({ x: 100, y: 1000, angle: 0, top }), grass, 4, { gas: 1 });
-  check(`${ed}: drive: grass holds it to half its top speed (off-road)`, g.offroad && g.surface === 'grass' && Math.abs(g.speed - top * .5) < 2, [g.surface, g.speed.toFixed(1)].join());
-  const walled = new E.TileMap({ rows: ['##########', '#........#', '#........#', '##########'], legend: { '#': 1 }, types: { 1: { h: 30 } } }), w = run(new E.Car({ x: 40, y: 32, angle: 0, top }), walled, 3, { gas: 1 });
-  check(`${ed}: drive: a wall stops it (bumped, kept out)`, w.x < 9 * 16 - w.r + .5 && Math.abs(w.speed) < 40, [w.x.toFixed(1), w.speed.toFixed(1)].join());
-  const c1 = new E.Car({ x: 100, y: 100 }), c2 = new E.Car({ x: 108, y: 100 }); c1.vx = 50; E.Car.collide([c1, c2]);
-  check(`${ed}: drive: two cars that touch are bumped apart, the speed shared`, c2.x - c1.x >= c1.r + c2.r - .01 && c2.vx > 0 && c1.vx < 50 && c1.bumped && c2.bumped, [c1.x.toFixed(1), c2.x.toFixed(1), c1.vx.toFixed(1), c2.vx.toFixed(1)].join());
-  if (!E.Path) return;   // (the races: the full engine, which has E.Path)
-  const pts = []; for (let i = 0; i < 16; i++) { const t = i / 16 * Math.PI * 2; pts.push([480 + Math.cos(t) * 360, 480 + Math.sin(t) * 240]); }
-  const path = new E.Path(pts, { closed: true, smooth: 'catmull' }), N = 60, T = 16, cells = [];
-  for (let cy = 0; cy < N; cy++) for (let cx = 0; cx < N; cx++) { const x = (cx + .5) * T, y = (cy + .5) * T, p = path.at(path.nearest(x, y)); cells.push(Math.hypot(p.x - x, p.y - y) > 80 ? 1 : 0); }
-  const oval = new E.TileMap({ w: N, h: N, cells, types: { 1: { h: 30 } } }), L = path.length;
-  // a lap by hand: placed round the line in order counts; jumped across from a quarter to the end counts nothing
-  const lapRace = new E.Race({ path, laps: 2, countdown: 0 }), hand = lapRace.add(new E.Car(lapRace.grid(1)[0]), { input: { move: () => [0, 0], down: () => false, pressed: () => false } });
-  const put = d => { const p = path.at(d); Object.assign(hand.car, { x: p.x, y: p.y, angle: p.angle, vx: 0, vy: 0 }); lapRace.update(1 / 120, oval); };
-  for (let d = 0; d <= L + 30; d += 20) put(d);
-  const one = hand.lap; put(L + L * .25); put(L * 2 - 10); put(L * 2 + 5);
-  check(`${ed}: drive: race: a lap round the line through every checkpoint counts; a shortcut across counts nothing`, one === 1 && hand.lap === 1 && hand.times.length === 1, [one, hand.lap].join());
-  const back = lapRace.add(new E.Car({ x: path.at(L / 2).x, y: path.at(L / 2).y, angle: path.at(L / 2).angle + Math.PI }), { input: { move: () => [0, 0], down: a2 => a2 === 'gas', pressed: () => false } });
-  for (let i = 0; i < 160; i++) lapRace.update(1 / 120, oval);
-  check(`${ed}: drive: race: driving against the line says WRONG WAY`, back.wrong && !hand.wrong);
-  // the countdown holds the grid at the line (its brake once backed every car up before GO)
-  const wait = new E.Race({ path, laps: 1 }), hc = wait.add(new E.Car(wait.grid(1)[0]), { input: { move: () => [0, 0], down: () => false, pressed: () => false } }).car, hx = hc.x, hy = hc.y;
-  for (let i = 0; i < 240; i++) wait.update(1 / 120, oval);
-  check(`${ed}: drive: race: through the countdown every car waits at the line`, !wait.go && Math.hypot(hc.x - hx, hc.y - hy) < .01, Math.hypot(hc.x - hx, hc.y - hy).toFixed(2));
-  // a track that passes over itself (ZERO's ribbon): with heights, a car's place is the nearest point in 3D, the upper
-  // pass or the lower; without, the plan can't tell them apart
-  const fig = []; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; fig.push([400 + 300 * Math.sin(a), 400 + 150 * Math.sin(2 * a), 100 + 80 * Math.cos(a)]); }
-  const rib = new E.Path(fig, { closed: true, smooth: 'catmull' }), RL = rib.length, at3 = z => new E.Race({ path: rib, heights: true }).add(Object.assign(new E.Car({ x: 400, y: 400, angle: 0 }), { z }))._d;
-  const up = at3(180), down = at3(20), near = (d, to) => Math.min(Math.abs(d - to), RL - Math.abs(d - to));
-  check(`${ed}: drive: race: heights: where the track passes over itself, a car up on the upper pass is placed on it, a car below on the lower`, near(up, 0) < 30 && near(down, RL / 2) < 30, [up, down, RL].map(Math.round).join());
-  // six drivers, three laps
-  const race = new E.Race({ path, laps: 3 }), was = Math.random; Math.random = E.rng(3);
-  try {
-    race.grid(6).forEach((p, i) => race.add(new E.Car(Object.assign({ kart: true, top: 200 + i * 4, r: 8 }, p)), { name: 'K' + i }));
-    let t = 0, stuck = 0; while (!race.over && t < 200) { race.update(1 / 120, oval); t += 1 / 120; for (const R of race.racers) stuck = Math.max(stuck, R._stuck); }
-    const places = race.racers.map(R => R.place).sort().join();
-    check(`${ed}: drive: race: six drivers finish three laps round an oval, none stuck, every place given once`, race.over && race.results.length === 6 && race.racers.every(R => R.lap === 3 && R.times.length === 3) && stuck < 1.2 && places === '1,2,3,4,5,6' && race.results[0].place === 1, [t.toFixed(1), stuck.toFixed(2), places].join(' | '));
-  } finally { Math.random = was; }
 }
 
 // the Platformer's further moves (section 16c), each on a small map of its own, driven by intents step by step
@@ -1395,54 +1247,11 @@ function physicsToys(E, ed) {
     g.dispose(); }
 }
 
-// M10: the click module: walk areas with holes (paths round them, the shortest), walking at any rate, the pointer's
-// interfaces, rules, exits, saves; the story's backlog, auto and skip; a dialog's choice by a tap
-function clicks(E, ed) {
-  // paths round holes: random points, every path inside and crossing no edge, never longer than a fine grid's way
-  const wb = new E.Walkbox([[0, 100], [320, 100], [340, 160], [300, 200], [0, 200]], [[[60, 110], [100, 110], [100, 170], [60, 170]], [[150, 130], [200, 120], [210, 190], [160, 180]], [[240, 104], [270, 104], [270, 150], [240, 150]]]);
-  const G2 = 2, gw = 172, gh = 102, ok = new Uint8Array(gw * gh); for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) ok[j * gw + i] = wb.inside(i * G2, 98 + j * G2) ? 1 : 0;
-  const gridD = (a, b) => {   // Dijkstra on a 2-pixel grid, eight ways (a little longer than the true way, never shorter)
-    const cell = p => Math.round(p[0] / G2) + Math.round((p[1] - 98) / G2) * gw, d = new Float64Array(gw * gh).fill(Infinity), s = cell(a), t = cell(b), open = [[0, s]]; d[s] = 0;
-    while (open.length) { open.sort((x, y) => y[0] - x[0]); const [dc, c] = open.pop(); if (c === t) return dc; if (dc > d[c]) continue; const cx = c % gw, cy = (c / gw) | 0;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const x = cx + dx, y = cy + dy, n = y * gw + x; if (x < 0 || y < 0 || x >= gw || y >= gh || !ok[n] || (dx && dy && (!ok[cy * gw + x] || !ok[y * gw + cx]))) continue; const nd = dc + Math.hypot(dx, dy) * G2; if (nd < d[n]) { d[n] = nd; open.push([nd, n]); } } }
-    return Infinity; };
-  const rnd = E.rng(10), pts = []; while (pts.length < 60) { const p = [Math.round(rnd() * 330), Math.round(100 + rnd() * 100)]; if (wb.inside(...p) && ok[Math.round(p[0] / G2) + Math.round((p[1] - 98) / G2) * gw]) pts.push(p); }
-  let outside = 0, longer = 0, worst = 0, turns = 0;
-  for (let i = 0; i < 30; i++) {
-    const a = pts[i * 2], b = pts[i * 2 + 1], P = wb.path(a, b), L = P.slice(1).reduce((s, q, k) => s + Math.hypot(q[0] - P[k][0], q[1] - P[k][1]), 0), gd = gridD(a, b);
-    for (let k = 1; k < P.length; k++) for (let u = .05; u < 1; u += .1) if (!wb.inside(P[k - 1][0] + (P[k][0] - P[k - 1][0]) * u, P[k - 1][1] + (P[k][1] - P[k - 1][1]) * u)) outside++;
-    if (L > gd + 3) longer++; worst = Math.max(worst, L - gd); turns += P.length - 2;
-  }
-  check(`${ed}: E.Walkbox's paths go round its holes (30 random pairs): inside all the way, never longer than a fine grid's way`, !outside && !longer && turns > 10, `${outside} points outside, ${longer} longer than the grid's (worst ${worst.toFixed(1)} px), ${turns} turns`);
-  check(`${ed}: E.Walkbox: nearest() puts a point outside on the edge; inside() is false in a hole`, !wb.inside(80, 140) && wb.inside(...wb.nearest(80, 140)) && wb.inside(...wb.nearest(150, 40)) && Math.abs(wb.nearest(150, 40)[1] - 100) <= 3);
-  // a game of one room: a key, a box, a door to a second room; the hero walks the same at every refresh rate
-  const make = (o = {}) => {
-    const g = new E.Game({ headless: true, input: { ...E.Input.DEFAULT, look: ['Mouse2'] } });
-    const story = new E.Story(g, { nodes: { hi: [{ say: 'Hello.' }, { say: 'And again.' }] } });
-    const pc = new E.Click(g, Object.assign({ story, rooms: {
-      yard: { w: 340, h: 200, walk: wb, depth: [100, .8, 200, 1.2], hotspots: [{ id: 'key', name: 'KEY', rect: [300, 140, 10, 10], at: [290, 150], if: '!gotKey', pickup: { give: 'key', set: 'gotKey', say: 'Got it.' } },
-        { id: 'box', name: 'BOX', rect: [20, 120, 20, 20], at: [30, 145], look: 'A box.', open: { give: 'gem' } }, { id: 'door', name: 'DOOR', rect: [0, 100, 10, 60], at: [12, 130], exit: 'hall', enter: [50, 50] }] },
-      hall: { w: 100, h: 100, walk: [[[0, 0], [100, 0], [100, 100], [0, 100]]] } },
-      items: { key: { name: 'KEY' }, gem: { name: 'GEM' }, rope: { name: 'ROPE' }, hook: { name: 'HOOK' }, grapple: { name: 'GRAPPLE' } }, room: 'yard', at: [20, 150],
-      rules: [{ item: 'rope', on: 'hook', take: ['rope', 'hook'], give: 'grapple' }, { verb: 'give', item: 'gem', on: 'key', say: 'Thanks!' }] }, o));
-    g.start({ update(dt) { pc.update(dt); }, draw(r) { pc.draw(r); } });
-    return { g, pc, story };
-  };
-  const at = []; for (const hz of [60, 90, 120, 144]) { const { g, pc } = make(); pc.walkTo(330, 150); for (let t = 0; t < 2.5 - 1e-9; t += 1 / hz) g.advance(1 / hz); at.push(pc.hero.x.toFixed(3) + ',' + pc.hero.y.toFixed(3)); g.dispose(); }
-  check(`${ed}: E.Click: a walk round the holes is the same at 60, 90, 120 and 144 Hz`, new Set(at).size === 1, at.join(' / '));
-  { const { g, pc } = make({ ui: 'two' }), I = g.input, click = (q, o) => { I.feed('down', ...q, o); g.advance(1 / 60); I.feed('up', ...q, o); g.advance(1 / 60); }, idle = () => { for (let i = 0; i < 1200 && pc.busy; i++) { if (pc.line) I.tap('confirm'); g.advance(1 / 60); } };
-    click(pc.screen(150, 115)); idle(); const walked = Math.hypot(pc.hero.x - 150, pc.hero.y - 115) < 1;
-    click(pc.where('key')); idle(); const took = pc.has('key') && !pc.where('key');
-    I.feed('move', ...pc.where('box')); I.press('Mouse2'); g.advance(1 / 60); I.release('Mouse2'); for (let i = 0; i < 600 && pc.busy && !pc.line; i++) g.advance(1 / 60); const looked = pc.line && pc.line.lines[0] === 'A box.'; idle();   // (he walks to it, then looks)
-    check(`${ed}: E.Click (two buttons): a click walks there; a click on a hotspot does its verb (the key picked up, then hidden by its if); a right click looks`, walked && took && looked, `walked ${walked}, took ${took}, looked ${looked}`);
-    pc.give('rope'); pc.give('hook'); pc.act('use', 'rope', 'hook'); const combined = pc.has('grapple') && !pc.has('rope'); pc.give('gem'); pc.act('use', 'key', 'gem'); idle();
-    check(`${ed}: E.Click rules: an item on an item either way round (hook on rope makes the grapple); an item used on a hotspot falls back to a give rule`, combined, `inventory ${pc.inv}`);
-    pc.act('walk', 'door'); idle(); const s = pc.state(); pc.restore({ room: 'yard', x: 40, y: 150, inv: ['gem'] });
-    check(`${ed}: E.Click: an exit takes the hero to its room after the fade; state() and restore() keep the room, the place and the inventory`, s.room === 'hall' && s.x === 50 && s.y === 50 && pc.room === 'yard' && pc.hero.x === 40 && pc.inv.join() === 'gem', JSON.stringify(s));
-    g.dispose(); }
-  { const { g, pc } = make({ ui: 'icons' }), I = g.input; I.feed('move', ...pc.screen(150, 115)); const seen = []; for (let i = 0; i < 4; i++) { I.press('Mouse2'); g.advance(1 / 60); I.release('Mouse2'); g.advance(1 / 60); seen.push(pc.verb); }
-    check(`${ed}: E.Click (Sierra's icons): a right click turns the cursor: walk, look, hand, talk`, seen.join() === 'look,hand,talk,walk', seen.join()); g.dispose(); }
-  // the story's backlog, auto and skip; a dialog's choice by a tap on it
+// the story's backlog, auto and skip; a dialog's choice by a tap (in the click module's test until that module went:
+// docs/HANDOFF-LEAN.md)
+function storyLog(E, ed) {
+  const make = () => { const g = new E.Game({ headless: true }), story = new E.Story(g, { nodes: { hi: [{ say: 'Hello.' }, { say: 'And again.' }] } });
+    g.start({ update(dt) { story.update(dt); }, draw(r) { story.draw(r); } }); return { g, story }; };
   { const { g, story } = make(); story.auto = .5; story.run('hi'); for (let i = 0; i < 200 && story.running; i++) g.advance(1 / 60); const autoT = g.time;
     story.skip = true; story.run('hi'); for (let i = 0; i < 200 && story.running; i++) g.advance(1 / 60); const skipT = g.time - autoT;
     check(`${ed}: E.Story's log keeps what was said; auto turns the pages by itself; skip turns them at once`, story.log.length === 4 && story.log[3].text === 'And again.' && autoT > 1 && autoT < 3 && skipT < .5, `log ${story.log.length}, auto ${autoT.toFixed(2)} s, skip ${skipT.toFixed(2)} s`);

@@ -43,22 +43,19 @@ in the core.
 | scores, tables, lives, attract mode | module `arcade` | arcade, shooters, puzzles, pinball, brawlers |
 | two to four players, split screen | core | fighting, co-op, versus puzzles, racing, artillery, sports |
 | fighters and matches | module `fight` | fighting, brawlers' bosses |
-| side-view traversal; worlds of rooms | the core's Platformer, module `rooms` | platformers, Metroidvanias, cinematic platformers |
-| Mode 7, the road | modules `mode7`, `road` | racing, rail shooters, world maps, flying |
+| side-view traversal | the core's Platformer | platformers, cinematic platformers |
+| Mode 7 | module `mode7` | world maps, flying |
 | low-poly models drawn through any camera | module `mesh` | racing's cars, flight's craft, rail shooters' ships |
-| time run backwards | module `rewind` | racing (Slipstream), puzzles, platformers (Braid, Prince of Persia) |
-| vehicles and races | module `drive`; the 3D engine's `world.vehicle` | racing in 2D and 3D, top-down driving |
 | dialogue, flags, quests; items, inventories, stats, shops, encounters | modules `story`, `rpg` | JRPGs, adventures, point-and-click, visual novels, horror, sims |
 | save slots, dialog markup, big ground maps | core | every long game |
 | picking under the cursor | core | tactics, strategy, point-and-click, board games |
 | a free camera; selection and orders; agents with needs | core and module `strategy` | RTS, builders, sims, tactics |
-| walkable areas, hotspots, verbs | module `click` | point-and-click, visual novels |
 | 2D rigid bodies; destructible terrain | modules `physics`, `terrain` | pinball, Breakout, artillery, Lemmings, Asteroids |
-| a music clock, layers; a songbook; charts and judgments; scored songs (my-game-audio) | core audio, modules `songs`, `rhythm`, `mga` | rhythm, stealth and chases, every genre's music |
+| a music clock, layers | core audio | every genre's music |
 | the controls standard: prompts by device, swipes, touch layouts and assists, the pad's cursor; a DualSense's light bar, adaptive triggers, gyro, touchpad, speaker and mic | core input and Shell, module `dualsense` | every genre (`docs/CONTROLS.md`) |
 | play together online on 52in1: parallel, ghost, moments, a shared world | module `hub` | any game with a score, a time or a finish |
 | one world for every player of a 52in1 session, co-op or versus | module `hub-world` (needs `hub`) | a game whose players share a world |
-| lock-on, camera zones, tank controls; vehicles, tracks, flight | the 3D engine | 3D action, horror, racing, flight, rails, first-person dungeons |
+| lock-on, camera zones, tank controls | the 3D engine | 3D action, horror, shooters |
 
 ## Modules
 
@@ -81,8 +78,6 @@ slice names (`@modules grid gen` in its header). The index gets a section per mo
   class keeps its own) and `with` (a part that extends another goes with it: the solids with the tile map). What the core
   adds to a part as it loads goes with it: the core library's shapes go with the shapes, and its materials stay (a tile's
   `roof: 'cobble'`).
-- **The 3D diet:** `DIET3D` does the same for the 3D engine (read as the ES module it is): a 3D kit that never calls
-  `world.vehicle`, `world.track` or `world.flyer` leaves out its section 8b (D70).
 - **The card in a kit:** a kit's API card keeps its genre playbook's rows for the kit's own slice and its list of modules
   for the kit's own; `API.md`, the reference editions and the handoff package carry the whole card (D71). It says once
   that the kit's engine is on the diet, and where the kit's engine leaves out a name the card's quick start uses, the
@@ -148,7 +143,7 @@ slice names (`@modules grid gen` in its header). The index gets a section per mo
   presets keep each player's keys apart, and pads are best for four.
 - **Touch and the pointer.** A drag that pans and a drag that selects; a tap that walks and a tap that acts. Decide once
   per module and write it in its manual.
-- **Per-pixel loops** (Mode 7, the road, fog, terrain): measure them on the phone test's emulated phone, at the PS1
+- **Per-pixel loops** (Mode 7, fog, terrain): measure them on the phone test's emulated phone, at the PS1
   resolution.
 - **The manuals.** Write what the work needs; a detail few games use goes to the index, which is searched, not read whole.
 - **Timing checks on a slow machine.** The phone suite's timing checks fail in a slow container, `main` alike: run one on

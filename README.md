@@ -83,9 +83,7 @@ keeps the pause menu, settings, touch buttons, boot screen and sound. `new E.Wor
 written as text (walls, raised floors, stairs, platforms in the air, pits, pillars, braziers), heroes walked by Rapier's
 character controller and mobs that are physics bodies, the 2D engine's rigs as cards or 3D puppets, pickups and set
 dressing drawn by code, moving platforms, a camera with the 2D views in real 3D plus chase, first person and fly, fixed
-cameras by room (camera zones, cut with hysteresis), lock-on, tank controls, doors between rooms, vehicles on tracks
-(karts, cars and hovercraft with arcade handling, banked roads with walls and boost pads, raced by the drive module's
-`E.Race`), flight (free within bounds or on rails, barrel rolls, lock-on), split screen, torches, a sun, a sky, a
+cameras by room (camera zones, cut with hysteresis), lock-on, tank controls, doors between rooms, split screen, torches, a sun, a sky, a
 flashlight, the game's particles in 3D, and filters (Comic cel, Pixel). The same inputs give the same `world.hash()` on
 WebGPU and WebGL 2. Its header is the whole manual (about 7,200 tokens, with a complete game). The handoff package
 carries all of it for an agent: `my-3d2dge-3d.js`, `vendor/`, each 3D kit's game readable (`kits/3d-<id>.js`) and a 3D
@@ -357,7 +355,7 @@ npm run test:kits -- --compare <dir>   # also film every 2D kit beside the same 
 npm run test:kits-node            # the 2D kits with no browser, each in a stand-in page: its title, its proof twice, its bot played to its end, nothing the kit diet left out called
 npm run test:motion               # game.go's transitions and the weather, filmed (check-output/motion/); the screen filter on the canvas only
 npm run test:modules              # the path every engine module takes, proven with a fixture module in a copy of the repository
-npm run test:views                # the mode7 and road modules' views, filmed twice (the same pixels), and a frame of each within a phone's budget
+npm run test:views                # the mode7 module's views, filmed twice (the same pixels), and a frame of each within a phone's budget
 node tools/replay.mjs session.json --shots 600   # replay a recorded session (a bug report) headless, with pictures
 node tools/font.mjs Aé✕ [--tiny]  # the pixel fonts' glyphs as rows of # and . (the engine holds a digit a row); --encode <char> <rows> for a new one
 npm run bench -- --brief assassins-creed --dry-run   # the North Star's measures: a fresh agent, a brief, the handoff package (a real run spends money: ask first)
@@ -383,7 +381,7 @@ The checker presses start and plays the game (move, jump, attack, fire), then cy
 
 ## Versions
 
-One version number covers the engine, its agent edition, the docs and the games: `My3D2dge.version`, now **0.173.0**. Every change merged to `main` bumps it, except one confined to a prototype (a Temporary lab, `DOCTRINE.md`) (`node tools/version.mjs 0.8.0` writes it everywhere) and adds its lines to `CHANGELOG.md`; `npm test` fails while any place disagrees. The repository's pages say `dev-build`; `tools/stamp.mjs`, run on a copy made to share, stamps each page with the commit it was built from, so the Emberdeep title, its Settings (Keys & help), the Labs page, the home page and the Mocap Lab say exactly which build they are (`v0.7.0 · a1b2c3d 2026-10-07`).
+One version number covers the engine, its agent edition, the docs and the games: `My3D2dge.version`, now **0.174.0**. Every change merged to `main` bumps it, except one confined to a prototype (a Temporary lab, `DOCTRINE.md`) (`node tools/version.mjs 0.8.0` writes it everywhere) and adds its lines to `CHANGELOG.md`; `npm test` fails while any place disagrees. The repository's pages say `dev-build`; `tools/stamp.mjs`, run on a copy made to share, stamps each page with the commit it was built from, so the Emberdeep title, its Settings (Keys & help), the Labs page, the home page and the Mocap Lab say exactly which build they are (`v0.7.0 · a1b2c3d 2026-10-07`).
 
 ## Docs
 
