@@ -33,13 +33,13 @@ export function engine3dLines() {
   const f = ['engine/my-3d2dge-3d.js', 'my-3d2dge-3d.js'].map(p => join(root, p)).find(p => existsSync(p)); if (!f) return {};   // (the repository's, or the handoff package's)
   const src = readFileSync(f, 'utf8'), out = {};
   const grab = (start, end) => { const i = src.indexOf(start); if (i < 0) return null; const j = src.indexOf(end, i); return vm.runInNewContext('(' + src.slice(i + start.length - 1, j + end.length - 1) + ')'); };
-  const specs = [...(grab('World3D.SETTINGS = [', '\n];') || []), grab('World3D.CONTROLS = {', '};')].filter(Boolean);
+  const specs = grab('World3D.SETTINGS = [', '\n];') || [];
   for (const sp of specs) { const id = 'engine.setting.' + sp.key; out[id] = sp.label; if (sp.help) out[id + '.help'] = sp.help; for (const o of sp.options || []) out[id + '.' + o[0]] = o[1]; }
   return out;
 }
 /** the engine's lines a page needs: the core's, the modules' it carries (ids engine.<module>.*), the 3D engine's on a 3D page */
 export function engineLines({ modules = [], threeD = false } = {}) {
-  const all = engineAll(), mods = new Set(modules === 'all' ? null : modules), named = /^engine\.([a-z0-9]+)\./, MOD = new Set(['arcade', 'click', 'drive', 'fight', 'gen', 'grid', 'mode7', 'physics', 'rhythm', 'road', 'rooms', 'rpg', 'songs', 'story', 'strategy', 'terrain']);
+  const all = engineAll(), mods = new Set(modules === 'all' ? null : modules), named = /^engine\.([a-z0-9]+)\./, MOD = new Set(['arcade', 'mode7']);
   const out = {};
   for (const [k, v] of Object.entries(all)) { const m = named.exec(k); if (m && MOD.has(m[1]) && modules !== 'all' && !mods.has(m[1])) continue; out[k] = v; }
   return threeD ? Object.assign(out, engine3dLines()) : out;

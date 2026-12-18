@@ -1,4 +1,4 @@
-# my-3D2dge API index (v0.178.0)
+# my-3D2dge API index (v0.179.0)
 
 Every public name in `engine/my-3d2dge.js` and its modules (`engine/modules/`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: `new E.Game({ expand })`). Written by `node tools/api-index.mjs` from the engine itself; `doctrine-check` fails when a public name has no description here. Search it for a name; `API.md` and the agent edition's header are the overviews. † marks a name the agent edition (`my-3d2dge-agent.js`) doesn't have.
 
@@ -50,61 +50,52 @@ if (!up || up.z !== 40) throw new Error('a ledge to climb onto the roof');
 
 The line each section starts on, and the name its classes' instances go by: `E.Attack: slash` lists its members as `slash.start`.
 
-- 109 The engine object (E = My3D2dge)
-- 120 Math
-- 192 Pixel primitives
-- 211 Sprite frames, turns and swaps
-- 216 Views (projections); E.View: view
-- 243 Screen; game.screen
-- 265 Input; E.Input: input
-- 371 Pixel fonts
-- 383 Languages
-- 417 Lighting; game.lights
-- 436 Particles; E.Particles: game.particles
-- 457 Renderer; r
-- 507 Game; E.Game: game
-- 623 Standard features; settings, fullscreen
-- 640 10c. Boot
-- 645 10d. Tweens and scripts; E.Script: script, E.Tween: tween
-- 662 10e. Paths; E.Path: path
-- 672 10g. Weather
-- 676 10k. Save slots; E.Saves: saves
-- 699 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 780 Blob rig; E.Blob: blob
-- 800 Tile map; E.TileMap: map
-- 866 Materials
-- 887 Flow field; E.FlowField: flow
-- 905 Texture helpers for floortex functions
-- 916 Platform map; E.PlatformMap: level
-- 950 Platformer; E.Platformer: hero
-- 1006 Body; E.Body: body
-- 1029 Actions; E.Action: action
-- 1051 17c. Mover; E.Mover: mover
-- 1157 17d. Perception; E.Suspicion: suspicion
-- 1174 Bullets; E.Bullets: shots
-- 1194 Spatial hash; E.SpatialHash: grid
-- 1204 Audio; game.audio
-- 1238 Backdrops; E.Backdrop: backdrop
-- 1246 21c. Props
-- 1251 21e. Shapes
-- 1263 Ui; E.Dialog: talk, E.Menu: menu
-- 1325 21d. Shell; E.Shell: shell
-- 1354 Gpu lighting (webgpu); game.gpu
-- 1375 Sessions
-- 1385 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 1420 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 1426 Module fight: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training (engine/modules/fight.js); E.FightAI: fightai, E.FightSelect: fightselect, E.FightStage: fightstage, E.Fighter: fighter, E.Match: match
-- 1507 Module gen: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed (engine/modules/gen.js)
-- 1518 Module grid: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns (engine/modules/grid.js); E.Fog: fog, E.Grid: grid, E.GridMover: gridmover, E.Turns: turns
-- 1577 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 1586 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
-- 1620 Module mesh: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection (engine/modules/mesh.js); E.Mesh: mesh
-- 1630 Module mode7: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance (engine/modules/mode7.js); E.Mode7: mode7
-- 1656 Module physics: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through (engine/modules/physics.js); E.Physics: physics
-- 1685 Module rpg: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters (engine/modules/rpg.js); E.RPG: rpg
-- 1704 Module story: dialogue as data, flags and values, a quest log and emote balloons (engine/modules/story.js); E.Story: story
-- 1733 Module strategy: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays (engine/modules/strategy.js); E.Clock: clock, E.Strategy: strategy
-- 1780 Module terrain: destructible ground in the side plane: carved and added, walked on, drawn in chunks (engine/modules/terrain.js); E.Terrain: terrain
+- 100 The engine object (E = My3D2dge)
+- 111 Math
+- 183 Pixel primitives
+- 202 Sprite frames, turns and swaps
+- 207 Views (projections); E.View: view
+- 234 Screen; game.screen
+- 256 Input; E.Input: input
+- 362 Pixel fonts
+- 374 Languages
+- 408 Lighting; game.lights
+- 427 Particles; E.Particles: game.particles
+- 448 Renderer; r
+- 498 Game; E.Game: game
+- 614 Standard features; settings, fullscreen
+- 631 10c. Boot
+- 636 10d. Tweens and scripts; E.Script: script, E.Tween: tween
+- 653 10e. Paths; E.Path: path
+- 663 10g. Weather
+- 667 10k. Save slots; E.Saves: saves
+- 690 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 771 Blob rig; E.Blob: blob
+- 791 Tile map; E.TileMap: map
+- 857 Materials
+- 878 Flow field; E.FlowField: flow
+- 896 Texture helpers for floortex functions
+- 907 Platform map; E.PlatformMap: level
+- 941 Platformer; E.Platformer: hero
+- 997 Body; E.Body: body
+- 1020 Actions; E.Action: action
+- 1042 17c. Mover; E.Mover: mover
+- 1148 17d. Perception; E.Suspicion: suspicion
+- 1165 Bullets; E.Bullets: shots
+- 1185 Spatial hash; E.SpatialHash: grid
+- 1195 Audio; game.audio
+- 1229 Backdrops; E.Backdrop: backdrop
+- 1237 21c. Props
+- 1242 21e. Shapes
+- 1254 Ui; E.Dialog: talk, E.Menu: menu
+- 1316 21d. Shell; E.Shell: shell
+- 1345 Gpu lighting (webgpu); game.gpu
+- 1366 Sessions
+- 1376 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 1411 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 1417 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 1426 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1460 Module mode7: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance (engine/modules/mode7.js); E.Mode7: mode7
 
 ## The engine object (E = My3D2dge)
 
@@ -113,7 +104,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.build: "dev-build"`: the commit this copy was built from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07')
 - `E.current: null`: the latest game made (My3D2dge.current, for tools and tests)
 - `E.name: "my-3D2dge"`: the engine's name, 'my-3D2dge'
-- `E.version: "0.178.0"`: the release (package.json, written everywhere by node tools/version.mjs)
+- `E.version: "0.179.0"`: the release (package.json, written everywhere by node tools/version.mjs)
 - `E.versionLabel()`: 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports
 - `E.warn(key, msg)`: one console warning per distinct problem, prefixed so tools (and people) can spot engine advice: warn(key, message)
 
@@ -1339,7 +1330,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `shell.hud({ bars, counts })` †: bars: [{ label, value, max, kind: 'bar' | 'pips', color }] (health, stamina, a meter); counts: [[label, value]]
 - `shell.hud({ prompt })` †: { key: 'E' (or act: 'interact': its key on the player's device), label, hint, progress: 0..1 }
 - `shell.hud({ keys, buttons })` †: keys: [['WASD', 'Move'], [{ act: 'jump' }, 'Jump'], ...] (an act: its key or button on the device in use, as a chip; hidden on touch screens); buttons: [[label, fn or action]] (top right: pause and map where there is no Escape key)
-- `shell.hud({ minimap })` †: { map, at (with facing), markers: [{ x, y, kind: 'dot' | 'diamond' | 'ring' | 'cross', color }], onClick(x, y) (the world point clicked), fog (an E.Fog: unseen cells black, seen ones dim), camera: true (the ground the screen shows) }
+- `shell.hud({ minimap })` †: { map, at (with facing), markers: [{ x, y, kind: 'dot' | 'diamond' | 'ring' | 'cross', color }], onClick(x, y) (the world point clicked), fog (any { visible([cx, cy]), seen([cx, cy]) }: cells never seen black, seen ones out of sight dim), camera: true (the ground the screen shows) }
 - `shell.screen` †: the name of the open screen ('pause', 'settings', 'controls', ...), or null while the game plays
 - `shell.settings` †: the player's settings: game.settings (the standard ones and the game's own, by key)
 - `shell.show(name, spec = {})` †: open a screen: 'title' | 'pause' | 'settings' | 'help' | 'results' | 'map' or a name of your own, from spec over o.screens[name]. A spec: { kicker, title, text (strings or functions), actions: [[label, fn] or { label, fn, act, primary, disabled }], back (fn for cancel; shell.back() in it closes the screen), rows: ['glyphs', 'invertY', '#A heading'] (settings' rows, changed as on the settings screen) }. From another screen it stacks (back() returns); shown again, it updates in place (the new spec over the old; the focus stays). 'settings' takes its items
@@ -1423,157 +1414,6 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.DualSense.attach(game, o = {})` †: the extras a game uses: one DualSense object per game, its rows in the settings (the manual above)
 - `E.DualSense.effect(e)` †: a trigger effect's 11 bytes (null, { resist }, { weapon }, { pulse }), as the output report carries it: for a tool or a test
 
-## Module fight: one-on-one fighting: fighters with frame data, guards, throws, specials, a meter; rounds; a CPU; training (engine/modules/fight.js)
-
-- `E.FIGHT_KEYS: up, down, left, right, lp, hp, lk, hk, start, pause, confirm, cancel` †: the fighting preset (a scene's input): the moves and menu keys of E.Input.DEFAULT, light and heavy punch (U, I; a pad's X, Y), light and heavy kick (J, K; A, B)
-- `new E.FightAI(o = {}) → fightai` †: new E.FightAI({ level: 1..8 (4), seed }): a CPU for a fighter
-- `fightai.intent(f, foe, dt)` †: what it does this step: an intent for fighter f.update(dt, intent) ({ x, y: -1..1 on screen, press, do })
-- `fightai.level` †: how well it fights (1 to 8)
-- `fightai.react` †: seconds before it sees what its foe does
-- `fightai.rng` †: its own randomness (the seed's: the same match each time)
-- `new E.FightSelect(game, o = {}) → fightselect` †: new E.FightSelect(game, { roster: [{ id, name, rig, about }], inputs: [p1, p2 or null], cpu: [false, true], seed, onDone: ids => {}, onBack }): a character select (onBack: on a sideways swipe)
-- `fightselect.draw(r)` †: draw the roster, the cursors and each side's fighter large
-- `fightselect.update(dt)` †: move the cursors, take the picks; onDone(ids) once both have one
-- `fightselect.at` †: each side's cursor
-- `fightselect.cpu` †: which sides the CPU picks for
-- `fightselect.game` †: the game it runs in
-- `fightselect.inputs` †: each side's E.Input
-- `fightselect.o` †: its options
-- `fightselect.picks = [null, null]` †: each side's id once chosen
-- `fightselect.rects = null` †: where each portrait was drawn ([x, y, w, h] in screen pixels: a tap there picks it)
-- `fightselect.rigs` †: each fighter's portrait rig
-- `fightselect.roster` †: the fighters to pick from
-- `new E.FightStage(x0 = 0, x1 = 520) → fightstage` †: new E.FightStage(x0, x1): a flat floor at z 0
-- `fightstage.cellsTouching()` †: no cells either
-- `fightstage.move(b, dt)` †: move a body one step: the floor and the walls stop it
-- `fightstage.touching()` †: no ladders on a stage
-- `fightstage.x0` †: its left wall
-- `fightstage.x1` †: its right wall
-- `new E.Fighter(game, o = {}) → fighter` †: new E.Fighter(game, { name, x, side: 1 (faces right), rig: Humanoid options (or a Humanoid), life: 1000, walk: 75, back: 60, jump: 390, jumpX: 90, moves, throwBtn: 'hp', throwRange, throwDmg: 120, input })
-- `E.Fighter.exchange(a, b)` †: settle one step between two fighters (E.Match calls it after both update): hits (both may land: a trade), shots against each other and against the fighters, push boxes apart
-- `fighter.draw(r)` †: draw it (and its shots) in the scene: r.actor with its rig
-- `fighter.drawBoxes(r)` †: the boxes drawn (training): hurt green, hit red, push blue
-- `fighter.free` †: true while it can act: on the ground, not stunned, down, thrown or out
-- `fighter.reset(x, side = this.facing)` †: back to the start of a round: at x, facing side (1 right), full life (the meter stays)
-- `fighter.update(dt, ctl = this.input)` †: move one step (once a step, 120 times a second): ctl is its E.Input (this.input by default) or a CPU's intent
-- `fighter.x` †: x and z: the body's feet
-- `fighter.z` †: its feet's height
-- `fighter.act = null` †: the move playing ({ m, hit: it connected, blocked }), or null
-- `fighter.air = false` †: flying from a hit
-- `fighter.blocking = false` †: guarding (holding back as an attack comes, or in block-stun)
-- `fighter.body` †: its E.Platformer (x, z: its feet; w, h: its push box)
-- `fighter.boxes` †: this step's boxes ({ hurt: [head, body, legs], hit: the striking fist or foot's, or null, push }: each { x, z, w, h }, x its left, z its bottom)
-- `fighter.combo = 0` †: the hits it has taken in a row
-- `fighter.crouch = false` †: crouching
-- `fighter.down = 0` †: seconds lying down
-- `fighter.facing` †: 1 right, -1 left
-- `fighter.foe = null` †: the other fighter (E.Match sets it)
-- `fighter.game` †: the game it fights in
-- `fighter.input` †: its E.Input, or null (a CPU passes its intent to update)
-- `fighter.inv = 0` †: seconds invulnerable
-- `fighter.juggle = 0` †: hits taken in the air
-- `fighter.kind = null` †: 'hit' | 'block' (which stun)
-- `fighter.ko = false` †: knocked out
-- `fighter.last = null` †: the frame data of its last move to connect ({ id, startup, active, recovery, adv, on: 'hit' | 'block' })
-- `fighter.life` †: what it has left (o.life at the start)
-- `fighter.meter` †: 0 to 100 a bar (bars: o.bars, 1), kept between rounds
-- `fighter.moves` †: { id: spec }, each spec with its E.Attack (atk) and its frame data (frames: [startup, active, recovery])
-- `fighter.name` †: its name on the HUD
-- `fighter.o` †: its options, with the defaults filled in
-- `fighter.rig` †: its E.Humanoid (drawn and posed from its state every step)
-- `fighter.rise = 0` †: seconds getting up
-- `fighter.shots` †: its projectiles (E.Bullets, the side plane)
-- `fighter.stun = 0` †: seconds of hit- or block-stun left
-- `fighter.thrown = null` †: a throw holding it ({ by, t, dur, dir, dmg }), or null
-- `fighter.win = false` †: in its win pose
-- `new E.Match(game, o = {}) → match` †: new E.Match(game, { fighters: [a, b], ai: [null, null] (E.FightAI each, or null for its input), inputs: [game. input, null], rounds: 2 (wins needed), time: 99, x0: 0, x1: 520, span: 250 (how far apart they may be), camera: true (the game's camera follows them), training: false | { dummy }, onEnd: winner => {} })
-- `match.draw(r)` †: draw the fighters, their shots and the HUD; in training the boxes, the frame data and player 1's inputs
-- `match.startRound()` †: the next round: both back at the middle, full life
-- `match.update(dt)` †: one step: the fighters, their exchange, the clock, the calls and the rounds
-- `match.x` †: the stage's middle
-- `match.ai` †: each one's CPU (E.FightAI), or null
-- `match.call` †: the words on the screen (ROUND 1, FIGHT!, K.O., TIME, PERFECT), or null
-- `match.clock` †: the round's seconds left
-- `match.f` †: the two fighters
-- `match.game` †: the game it runs in
-- `match.inputs` †: each one's E.Input when no CPU plays it
-- `match.o` †: its options, with the defaults filled in
-- `match.phase` †: 'intro' | 'fight' | 'ko' | 'win' | 'over'
-- `match.round = 0` †: the round's number
-- `match.stage` †: the floor and walls they stand in (E.FightStage)
-- `match.winner = null` †: 0 or 1 once known (a round's, then the match's), or null
-- `match.wins = [0, 0]` †: the rounds each has won
-
-## Module gen: generated maps: rooms and corridors, BSP, caves, mazes and scatter, from a seed (engine/modules/gen.js)
-
-- `E.gen`: the map generators (each from a seed: the same rows every time)
-- `E.gen.bsp(w, h, o = {})`: binary space partition: halves split again down to o.min (7) cells, a room in each leaf, sisters joined
-- `E.gen.cave(w, h, o = {})`: caves by cellular automata: o.fill (.45) of the cells rock, o.steps (4) rounds of the 4-5 rule, then the biggest open region alone
-- `E.gen.mark(level, ch, n, o = {})`: put character ch on n floor cells of a level (from a generator), at least o.far (4) steps from its start and o.near steps from each other (0), from o.seed; returns the cells and adds them to level.marks
-- `E.gen.maze(w, h, o = {})`: a maze on the odd cells: o.algo 'backtrack' (long halls) or 'prim' (short branches); o.braid 0..1 opens that share of dead ends into loops
-- `E.gen.open(rows)`: every floor cell ('.') of rows, as [x, y]
-- `E.gen.rooms(w, h, o = {})`: rooms placed apart and joined in order by bent corridors: { rows, rooms, start, end, marks }. o: { seed, rooms: 9, min: 4, max: 9 (a room's side, cells) }
-- `E.gen.scatter(w, h, o = {})`: Poisson disc points at least o.r (3) apart within w x h, o.k (30) tries each, where o.ok(x, y) allows (Bridson's): [[x, y], ...] in cells, not whole numbers
-
-## Module grid: square and hex grids: paths, ranges, lines, fields of view, fog, groups, movers and turns (engine/modules/grid.js)
-
-- `new E.Fog(grid) → fog`: new E.Fog(grid): every cell unseen; update() with the viewers each turn
-- `fog.draw(r, T = 16, o = {})`: draw it over the world: unseen cells black, seen ones dimmed (o.dim: .55, o.color), walls' faces covered too; call after the world and before the HUD. T: world units a cell; o.height(cx, cy): a cell's top (a TileMap's height)
-- `fog.seen(c)`: has [cx, cy] been seen (now or before)?
-- `fog.update(viewers)`: what the viewers see now ([{ cx, cy, r }]: each one's field of view) becomes visible; what was visible stays seen
-- `fog.visible(c)`: is [cx, cy] in sight now?
-- `fog.grid`: what it covers
-- `fog.state`: per cell 0 unseen, 1 seen before, 2 visible now (row by row)
-- `new E.Grid(w, h, o = {}) → grid`: new E.Grid(w, h, { hex: false | 'pointy' | 'flat', walkable(cx, cy), cost(cx, cy), height(cx, cy), opaque(cx, cy), diagonal }): w x h cells, every one walkable at cost 1 and height 0 unless the functions say otherwise
-- `E.Grid.from(map, o = {})`: a grid from a TileMap: its walkable cells (o.tops: true stands on the walls' tops at their heights, for tactics)
-- `grid.center(c, T = 16)`: a cell's centre in world units, T a cell across (square: T wide; hex: T across its flats)
-- `grid.cost(c)`: what entering [cx, cy] costs (1 by default)
-- `grid.dist(a, b)`: steps from a to b: Manhattan, Chebyshev (diagonal) or hex steps
-- `grid.face(a, b)`: the way from a looks to b, one of four [dx, dy] (the longer axis; x when they tie): a unit turning to its target
-- `grid.flood(c, same)`: the cells joined to c through neighbours for which same(cx, cy) is true (c's too): a flood fill
-- `grid.fov(c, radius = 8)`: what c sees within radius: a Set of 'cx,cy' (symmetric shadowcasting, Albert Ford's: a sees b exactly when b sees a; walls at the edge of what it sees are in it; hex grids: a line to each cell)
-- `grid.groups(key)`: the groups of neighbouring cells with the same key(cx, cy) (null or undefined: none): matches, Puyo chains, regions. [[cells]], biggest first
-- `grid.height(c)`: a cell's height (0 by default; E.Grid.from(map, { tops: true }): the wall's top)
-- `grid.inside(c)`: is [cx, cy] on the grid?
-- `grid.line(a, b)`: the cells on a line from a to b, both ends included (Bresenham; hex: one step at a time)
-- `grid.neighbours(c)`: the cells next to c on the grid: 4, 8 (diagonal) or 6 (hex), walkable or not
-- `grid.opaque(c)`: does [cx, cy] block sight? (not walkable, by default)
-- `grid.path(a, b, o = {})`: the cheapest way from a to b, [a, ..., b], or [] (A*; ties broken the same way every time). o: { blocked(cx, cy): cells taken (other units), climb, drop (the most a step rises and falls), ends: b may be unwalkable (a target), max: give up past this cost }
-- `grid.reach(a, budget, o = {})`: every cell within budget of a: { cells: [[cx, cy, cost]], has(c), cost(c) (or Infinity), path(c) } (Dijkstra: move ranges). o: { blocked, climb, drop } as path's, and pass(cx, cy): cells it may cross but not stop on (allies)
-- `grid.sees(a, b)`: can a see b: no opaque cell on the line between them (the ends themselves may be)
-- `grid.shape(c, kind = 'diamond', n = 1, dir = [1, 0])`: the cells a shape of effect covers round c (square grids; on the grid only): 'cross' (n each way), 'diamond' (n steps: dist), 'square' (n each way, corners too), 'ring' (exactly n steps), 'line' (n cells from c along dir [dx, dy], not c), 'cone' (n rows along dir, each a cell wider each side)
-- `grid.side(at, facing, from)`: where a blow from cell from lands on a unit at cell at facing [dx, dy]: 'front', 'side' or 'back' (within 45 degrees of its facing, of behind it, or between: a diagonal is a side)
-- `grid.threat(units, o = {})`: what a side can strike on its next turn: units ([{ cx, cy, move, range: [min, max] or n (1), climb, drop }]) each moving within its reach (o.blocked: cells it can't enter) and striking within range of where it stops. { cells: [[cx, cy, n]], count(c), by(c) -> [units] }: a threat map, for an AI's safe cells and a player's warning tint
-- `grid.toCell(x, y, T = 16)`: the cell under world point (x, y), T a cell across (center's inverse)
-- `grid.walk(c)`: can [cx, cy] be walked (on the grid, and walkable)?
-- `grid.diagonal`: square moves of 8 directions
-- `grid.h`, `grid.w`: its size in cells
-- `grid.hex`: false, 'pointy' (offset rows) or 'flat' (offset columns)
-- `new E.GridMover(o = {}) → gridmover`: new E.GridMover({ cx, cy, speed: 6 (cells a second) })
-- `gridmover.place(cx, cy)`: put it on a cell at once, still
-- `gridmover.update(dt, grid, want, o = {})`: a step of dt: want ([dx, dy] or null) is kept until it can be taken. o: { blocked(cx, cy): true where it can't go, push(cx, cy, dx, dy): true when what is in the way moved (a crate), keep: true goes on in the same direction (a maze) }. Returns true when it reached a cell this step
-- `gridmover.arrived = false`: true the step it reaches a cell
-- `gridmover.cx`, `gridmover.cy`: the cell it is in (or leaving)
-- `gridmover.dir = [0, 0]`: [dx, dy] it is moving (or last moved)
-- `gridmover.moving = false`: between cells
-- `gridmover.speed`: cells a second
-- `gridmover.x`, `gridmover.y`: its smooth position in cells (draw it there)
-- `new E.Turns(actors = [], o = {}) → turns`: new E.Turns(actors, { mode: 'speed' | 'ct' | 'phase' | 'atb', sides: ['hero', 'foe'] (phase), fill: 1 (atb: gauge per second at speed 100) }). An actor is any object with speed (100: normal) and, in phase mode, side
-- `turns.add(a)`: add an actor (it starts with an empty gauge)
-- `turns.done(a, cost = 100)`: after an actor acted (ct: cost 100 for a move and an action, 80 or 60 for less; atb: its gauge empties)
-- `turns.gauge(a)`: an actor's gauge 0..1 (atb and ct: how full; speed: its energy)
-- `turns.next()`: the actor whose turn it is (speed: its energy spent; ct: call done(actor, cost) after it acts; phase: each of the side once, then the next side's)
-- `turns.order(n = 5)`: who acts next, n of them, without changing anything (speed and ct: the order ahead; phase: the rest of this side)
-- `turns.ready()`: atb: the actors whose gauges are full, in the order they were added
-- `turns.remove(a)`: take an actor out (it died, it left)
-- `turns.update(dt)`: atb: fill the gauges on game time (dt seconds)
-- `turns.actors`: in the order they were added (ties go to the earlier)
-- `turns.fill`: an atb gauge's fill a second at speed 100
-- `turns.mode`: 'speed', 'ct', 'phase' or 'atb'
-- `turns.phase = null`: the side acting now (phase mode)
-- `turns.sides`: the sides in their order (phase; null: as the actors have them)
-- `E.tint(r, cells, color, alpha = .4, T = 16, height = null)`: tints on cells' tops: E.tint(r, cells ([[cx, cy], ...]), color, alpha = .4, T = 16, height(cx, cy) = 0): a move range, a path, an attack's reach, drawn on the floor (decals) where height is 0; on a raised top (a TileMap wall's) it sorts with the map: over that top, under whoever stands on it, behind what is in front
-
 ## Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
 
 - `E.Hub`: 52in1 sessions (the manual above): join(o), rng(label, seed), seedOf(label, seed), Pace, Track; active (a getter: the hub's client is in a session now, false again once it stood alone) and session (the page's Session, or null before join)
@@ -1617,16 +1457,6 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `W.o`: join's options
 - `W.stats`: what it counted: frames (world frames, made or taken), records (sent or taken), births, deaths, events, messages; acks, error (the avatar's last one measured, px), corrections and snaps; wait (the longest a record waited for room, s); bad (what came that was no such message) and faults (the game's callbacks that threw)
 
-## Module mesh: low-poly models of flat-shaded polygons, drawn crisp through any camera's projection (engine/modules/mesh.js)
-
-- `new E.Mesh(parts = []) → mesh`: new E.Mesh(parts): a model of flat-shaded faces (the manual above)
-- `E.Mesh.shade()`: the shading draw uses: E.shade's step, cached (a color lightened or darkened by a, -1..1)
-- `mesh.at(lx, ly, lz, o = {})`: a point of the model (its own units) in the world, for the place and turn draw is given (o: x, y, z, yaw, pitch, roll, scale)
-- `mesh.draw(g, project, o = {})`: draw it through project(x, y, z) -> [sx, sy, k] (or null: that face is left out) for o (the manual above); returns how many faces it drew
-- `mesh.part(q)`: add a part ([kind, ...]: 'box', 'tube', 'ball', 'face'; the manual above); returns the model
-- `mesh.bounds = 0`: its radius from its origin
-- `mesh.faces = []`: [{ p: [[x, y, z], ...], c (a color or a name), both, n (its normal) }]
-
 ## Module mode7: a perspective floor drawn a row at a time, a sky that turns with it, everything on it scaled by its distance (engine/modules/mode7.js)
 
 - `new E.Mode7(o = {}) → mode7`: new E.Mode7({ floor, size, texel, outside, wrap, sky, fog, far, curve }): a Mode 7 view (the manual above)
@@ -1637,7 +1467,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mode7.drawFloor(g, vp)`: draw the floor below the horizon in the rectangle ({ x, y, w, h }), a row at a time, and the fog over it
 - `mode7.drawSky(g, r, vp)`: the sky above the horizon: a Backdrop turned with the heading, or a gradient of two colors
 - `mode7.fullRes(game, on)`: draw at the screen's own pixels (on, called each step: sharper, slower) or the game's again (off); returns the pixel size the game had (1 when it had no other)
-- `mode7.mesh(model, x, y, z = 0, o = {})`: gather a model (the mesh module's E.Mesh, or any { draw(g, project, o) }) at (x, y, z), drawn through this camera: o as its draw takes (yaw, pitch, roll, scale, colors), o.target (m7.pick finds it by the box it was drawn in)
+- `mode7.mesh(model, x, y, z = 0, o = {})`: gather a model (any { draw(g, project, o) }: project(x, y, z) -> [sx, sy, k] or null through this camera, o with x, y, z and fog's mix: ['#hex', t]) at (x, y, z), o as its draw takes, o.target (m7.pick finds it by the box it was drawn in)
 - `mode7.pick(sx, sy, list)`: what was drawn under a screen point (sx, sy) in the view last drawn, nearest first: { target, k }, or null; with a list ([{ x, y, z, w, h, target }]: boxes w x h world units over those feet), those boxes through the camera begun, nothing drawn (gameplay that replays: m7.begin(rect, cam) in update first)
 - `mode7.project(x, y, z = 0)`: a world point -> [screen x, screen y, screen pixels per unit there], or null at or behind the camera (or past a globe's edge)
 - `mode7.quad(pts, color, target = null, layer = 0)`: gather a flat polygon in the world ([[x, y, z], ...]: a wall, a fence, a sign), sorted with the billboards by its middle's depth (one lying flat, a floor or a track, by its far edge: what stands on it draws over it); target: m7.pick finds it (null: it only blocks what is behind it); layer -1: drawn before the rest (a pillar under a raised track, which no sort by depth keeps behind it)
@@ -1652,152 +1482,3 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mode7.horizon = 0`: the screen row of the horizon in the last drawing
 - `mode7.items = []`: the billboards gathered for the next draw
 - `mode7.o`: its options
-
-## Module physics: 2D rigid bodies: circles, boxes, polygons, segments; fast balls that never pass through (engine/modules/physics.js)
-
-- `new E.Physics(o = {}) → physics`: new E.Physics({ gravity, substeps, iterations, sleep, on, cell }): a world of bodies (see the manual)
-- `physics.add(d)`: a body from its definition (see the manual)
-- `physics.arc(x, y, r, a0, a1, o = {})`: a curved rail: a chain round (x, y) at radius r from angle a0 to a1 (radians; o.n segments)
-- `physics.box(x, y, w, h, o)`: a box w x h about its middle (dynamic unless o.type says)
-- `physics.bumper(x, y, r, o = {})`: a bumper: a static round post that kicks a ball away (kick: pixels a second)
-- `physics.chain(points, o = {})`: static segments through the points (o.closed: back to the first); returns them
-- `physics.circle(x, y, r, o)`: a circle (dynamic unless o.type says)
-- `physics.draw(g, to = (x, y) => [x, y], color = '#7cf2a0')`: outline every body into g (to(x, y) -> [sx, sy]: the plane on the screen; its identity by default)
-- `physics.flipper(x, y, o = {})`: a flipper: a kinematic tapered bar from its pivot (x, y); flip(on) swings it up or back (see the manual)
-- `physics.hash()`: a number for the world now: every body's place, angle and speed (a proof's hash)
-- `physics.kicker(x, y, o = {})`: a kicker: a sensor that catches a ball, holds it, then fires it (a saucer, a kickback); k.catch.armed
-- `physics.poly(x, y, points, o)`: a convex polygon, its points round x, y (dynamic unless o.type says)
-- `physics.query(x, y)`: the bodies over a point
-- `physics.ray(a, b, mask = 0xffff)`: the nearest body along the line from a to b (sensors aside; mask: the layers it sees): { body, x, y, t } or null
-- `physics.remove(b)`: take a body out
-- `physics.segment(a, b, o)`: a static segment from a to b (o.r: its thickness's half)
-- `physics.slingshot(a, b, o = {})`: a slingshot: a static segment that kicks a ball off it
-- `physics.step(dt)`: advance by dt seconds (from the game's fixed step), in substeps
-- `physics.wake()`: wake every body (after a change to gravity, say)
-- `physics.bodies = []`: every body in the order added
-- `physics.contacts = []`: the last substep's ({ a, b, nx, ny, pts, fresh })
-- `physics.gravity`: [gx, gy], pixels a second a second
-- `physics.iterations`: the solver's passes
-- `physics.on`: its events
-- `physics.sleep`: bodies at rest sleep
-- `physics.substeps`: steps per step(dt)
-
-## Module rpg: items, inventories, equipment, shops, a party's stats and levels, status, damage, encounters (engine/modules/rpg.js)
-
-- `new E.RPG(o = {}) → rpg`: new E.RPG({ items, monsters, status, curve }): the rules of a role-playing game (the manual above)
-- `rpg.card(g, x, y, m, o = {})`: a member's card: o.portrait (a Humanoid) beside its name, level, HP and MP bars, its stats and effects; o.big: the ten-foot card (a Status page: 176 x 92, the labels and stats in the normal font, two stats a row); → { w, h }
-- `rpg.damage(a, b, o = {})`: a hit: { hp, crit } (a's attack, or its magic with kind 'mag', less half b's defense or magic; a tenth either way; a critical hit, physical only, ignores armor; guard halves it)
-- `rpg.encounters(zones, o)`: random encounters by zone: { zone: { every: [min, max], troops: [[weight, ids]] } }
-- `rpg.icon(id)`: item id's icon: its own sprite, or one for its kind (a flask red for HP, blue for MP)
-- `rpg.inventory(o)`: a bag: { slots: 32 } or { grid: [8, 5] }
-- `rpg.item(id)`: item id's definition, or null
-- `rpg.list(g, x, y, w, rows, o = {})`: a window of rows ({ label, note, icon, off }) with a cursor; o: { cursor, title, top (the first row shown), show (rows shown: 8), bg, rowH }. → { x, y, w, h, row(px, py) }: the row index at a screen point, or -1
-- `rpg.member(o)`: a party member: { name, level, stats, growth, equip, data }
-- `rpg.party(members, o)`: a party: its members and { gold, inv }
-- `rpg.restore(s)`: the party a save held (party.state())
-- `rpg.shop(ids, o)`: a shop selling these item ids ({ sell: .5 }: what it pays back)
-- `rpg.curve`: curve(lv): the experience level lv needs in all (15 x (lv - 1) ^ 2.4 by default)
-- `rpg.items`: the items by id
-- `rpg.monsters`: the monsters by id
-- `rpg.status`: the status effects by name (the defaults and yours)
-
-## Module story: dialogue as data, flags and values, a quest log and emote balloons (engine/modules/story.js)
-
-- `new E.Story(game, o = {}) → story`: new E.Story(game, { people, nodes, vars, on, dialog }): the talk of a game (the manual above)
-- `story.done(id)`: finish a quest (taken now if it wasn't)
-- `story.draw(r)`: draw the balloons over their targets and the box (anywhere in draw: both go to the overlay)
-- `story.emote(target, kind = '!', seconds = 1.5)`: a balloon over target (x, y, z; h: its height) for seconds: '!', '?', 'heart', 'dots', 'note'
-- `story.get(key)`: a flag or value (key may be a dotted path into vars)
-- `story.quest(id, title = id, text = '')`: take a quest (or change its title and text): it joins the log
-- `story.restore(s)`: put back what state() gave (a load)
-- `story.resume()`: after an event with wait: true, go on (to the choice's goto, or the next step)
-- `story.run(id, o = {})`: start node id (stopping any other); o.onDone(story) when it ends
-- `story.set(key, value = true)`: set a flag (value true) or a value
-- `story.state()`: its vars and quests, as JSON (for a save)
-- `story.stop()`: stop the node running (its box closes; onDone isn't called)
-- `story.test(c)`: does a condition hold? (the manual's conditions)
-- `story.update(dt)`: run the talk and the balloons; true while a node runs (play waits)
-- `story.auto = 0`: seconds a page shows before it turns by itself (0: it waits for the player)
-- `story.game`: its game
-- `story.log = []`: what was said and chosen, oldest first ({ who, name, text }, the last 200: a visual novel's backlog)
-- `story.node = null`: its id
-- `story.nodes`: the conversations by id (lists of steps)
-- `story.on`: the game's event handlers by name
-- `story.people`: who speaks, by id ({ name, portrait, at })
-- `story.quests = []`: the quest log, in the order taken ({ id, title, text, done })
-- `story.running = false`: a node runs
-- `story.skip = false`: pages type at once and turn at once (choices still wait)
-- `story.talk`: the E.Dialog it speaks through
-- `story.vars`: every flag and value (a line's {$name} reads them)
-
-## Module strategy: real-time strategy and simulation: selection, orders, armies, production, resources, placement, fog, AI; a day clock, needs, overlays (engine/modules/strategy.js)
-
-- `new E.Clock(o = {}) → clock` †: new E.Clock({ day: 240 (real seconds of game time a day), hour: 8 (to start at) })
-- `clock.hour` †: the hour (0..23)
-- `clock.label()` †: 'DAY 2 14:30' (the line engine.strategy.clock)
-- `clock.light()` †: the light by the hour: { ambient (.12 at night .. 1 at noon), color (the sky's tint: blue night, warm dawn and dusk) }
-- `clock.minute` †: the minute (0..59)
-- `clock.night` †: true from 20:00 to 6:00
-- `clock.update(dt)` †: run it by dt seconds of game time
-- `clock.day = 1` †: the day (1, 2, ...)
-- `clock.length` †: seconds a day
-- `clock.t` †: hours since the first midnight
-- `new E.Strategy(game, o = {}) → strategy` †: new E.Strategy(game, { map, kinds, sides, player, fog, on }): see the manual above
-- `strategy.afford(side, cost)` †: can side pay cost ({ gold: 50 })?
-- `strategy.ai(side, plan)` †: run side by plan ({ build: [[kind, n]], waves: { first, every, min }, script }): see the manual
-- `strategy.canPlace(kind, cx, cy, by = null)` †: can a building of kind stand on cells cx, cy (its corner)? On the map, walkable, no unit there (but by, its builder), seen by the player (when it is theirs)
-- `strategy.cancel(b)` †: take back the last in building's queue (refunded)
-- `strategy.draw(r)` †: after the world: a ring under each selected unit (a dashed one under the hovered: green the player's, red a foe's, gold a resource's), health bars over the selected and the hurt, the box being drawn
-- `strategy.ghost(r, kind, cx, cy)` †: the placement ghost: kind's cells at cx, cy, green where it fits, red where it doesn't
-- `strategy.input(o = {})` †: the player's pointer and keys, each step (see the manual): selection, groups, orders. o.order: the action that orders (Mouse2 by default where it is bound); o.kind: the action that takes every one of the kind under the pointer on the screen ('kind' where it is bound: a pad's double click); o.at(sx, sy) -> the world point under a screen point (map.pick's, by default)
-- `strategy.minimap(colors = {})` †: E.Shell's minimap spec: the map, the fog, the camera's view, the units seen as dots by side, a click moving the camera
-- `strategy.of(side, kind)` †: the side's standing units of a kind (or all of them, without kind)
-- `strategy.order(units, kind, target, o = {})` †: give units an order: kind 'move' | 'attack' | 'amove' | 'gather' | 'build' | 'patrol' | 'stop', target ({ x, y }, a unit, or { kind, cx, cy } to build), o.queue: after the orders they have
-- `strategy.remove(u)` †: take u off the map (it died, a mine ran out)
-- `strategy.side(id)` †: a side by id: { id, res: { gold: 300 }, ... }
-- `strategy.smart(units, x, y, target, o = {})` †: the right click: attack a foe at the point, gather a resource, else move (o.queue as order's); a building that makes units takes the point as its rally
-- `strategy.spawn(kind, side, x, y, o = {})` †: make a unit, building or resource of kind for side at world x, y (o.built: false leaves a building to be built)
-- `strategy.state()` †: what a proof hashes: every unit's kind, side, cell and HP, each side's resources
-- `strategy.train(b, kind)` †: queue kind at building (paid now): it comes out after its time, toward building.rally. False when it can't
-- `strategy.update(dt)` †: run the orders, production, fights, the fog and the AIs by dt seconds
-- `strategy.visible(u)` †: can the player see u? (the fog: any of its cells in sight; theirs always)
-- `strategy.fog` †: an E.Fog of the player's sight (walls block it, buildings don't), or null with fog: false
-- `strategy.game` †: the game it runs in
-- `strategy.groups` †: control groups: groups[1..9], kept with Ctrl and a digit
-- `strategy.hover = null` †: the unit under the pointer (a mouse's or a pad's cursor, not a finger's), or null: draw() rings it, dashed
-- `strategy.kinds` †: the kinds by id (units, buildings, resources: see the manual)
-- `strategy.map` †: the TileMap it stands on (a building blocks its cells)
-- `strategy.on` †: its events: { attack, death, made, built, gathered, ordered }
-- `strategy.player` †: the side the player commands (its fog, selection, input)
-- `strategy.selected = []` †: the player's selection
-- `strategy.time = 0` †: seconds run (rts.update's dt summed)
-- `strategy.units = []` †: everything spawned (units, buildings, resources) that still stands
-- `E.choose(agent, options)` †: the option that best meets an agent's needs ({ gives: { hunger: -.6 }, x, y, cost }): each need it lowers, weighted by that need squared (the urgent first), less the walk (a cell's worth per 400 units) and cost against agent.money; null when none helps
-- `E.needs(agent, rates, dt)` †: raise an agent's needs (agent.needs: { hunger: .2, fun: .5 }, each 0..1) by rates ({ hunger: .01 }) a second
-- `E.overlay(r, map, value, colors = ['#2050c0', '#e0e040', '#e02020'], alpha = .45)` †: tint each cell by value(cx, cy) (0..1, or null for none) along colors (cold to hot): land value, crowding, mood
-- `E.tooltip(r, x, y, lines)` †: a box of lines (text, or [text, color]) beside a screen point (the pointer), kept on the screen
-
-## Module terrain: destructible ground in the side plane: carved and added, walked on, drawn in chunks (engine/modules/terrain.js)
-
-- `new E.Terrain(o = {}) → terrain`: new E.Terrain({ w, h, x, y, materials, chunk }): see the manual
-- `terrain.add(x, y, r, id)`: fill a circle with a material
-- `terrain.addPoly(points, id)`: a material inside a polygon of world points
-- `terrain.carve(x, y, r, o = {})`: a crater: air within r of (x, y) but for hard materials; o.particles: bits of what it took fly out; returns { id: cells taken }
-- `terrain.carvePoly(points)`: air inside a polygon of world points (hard materials stay)
-- `terrain.collider()`: a field for the physics module: world.add(land.collider())
-- `terrain.draw(r)`: draw it as decals under the bodies, in the side view (its y is the engine's z); only changed chunks are redrawn
-- `terrain.fill(fn)`: set every cell from fn(x, y) (the world point at the cell's middle) -> a material id or 0
-- `terrain.get(x, y)`: the material at a world point (0: air, and outside)
-- `terrain.ground(x, y)`: the top of the first solid ground at or below (x, y) (a world y), or null when there is none
-- `terrain.hit(x, y, r)`: a circle in the ground: [nx, ny, depth] (out along the normal by depth clears it), or null
-- `terrain.normal(x, y, r = 4)`: the ground's normal near (x, y): [nx, ny], pointing away from the solid within r
-- `terrain.ray(x0, y0, x1, y1)`: the first solid cell on the line from (x0, y0) to (x1, y1): [x, y] (the last air before it), or null
-- `terrain.set(x, y, id)`: set the cell at a world point
-- `terrain.solid(x, y)`: is the point in the ground?
-- `terrain.walk(b, dt, o = {})`: a walker's step: up and down slopes of up to climb, stopped by walls, falling and landing (see the manual)
-- `terrain.cells`: the mask, row by row from the top (0: air)
-- `terrain.chunk`: the drawn squares' size
-- `terrain.drawn = 0`: how many chunks the last draw painted again
-- `terrain.h`, `terrain.w`: its size in cells (world units)
-- `terrain.materials`: their looks (a material's id is its index + 1)
-- `terrain.x`, `terrain.y`: its bottom left corner

@@ -10,21 +10,11 @@
 //   flow fields    a FlowField follows map.block() and map.set() at its next update
 //   heights        E.HEIGHTS, map.ray/sight/standable/ledge/landing/drop/arcClear, E.inArc's dz, E.targets
 //                  and FlowField over heights, on small maps (a roof edge, a kerb, a gap, a planter, a guard above)
-//   tactics        the grid module's reach over heights past allies, shapes of effect, facing and blows from behind, threat maps
-//   strategy       the pointer's gestures (a box, a long press and a box, a double tap, a pan, a zoom's point); the free
-//                  camera in every ground view and turn (a drag keeps the world under the finger, a zoom keeps it under
-//                  the pointer, bounds, keys); the strategy module's selection and orders by scripted pointer input in
-//                  every ground view (a box, a click, a double click, a right click's move in formation and attack,
-//                  control groups), gathering, training, building, an AI's build order and wave, fog; a rally point; an
-//                  AI that makes its losses again and mines nearest home; the day clock and needs
-//   story log      the story's log, auto and skip; a tap on a dialog's choice picks it (once the click module's part)
-//   physics toys   the physics module on both editions: a ball at twice its top speed never passes through a wall, a
-//                  thin segment or a flipper (from every direction, flippers swinging); a table's world the same at 60,
-//                  90, 120 and 144 Hz; bounces, friction, a stack that sleeps upright, layers, sensors, a kicker, a
-//                  bumper's kick, a kinematic paddle, ray and query. The terrain module: carving (hard ground stays),
-//                  adding, polygons, the ground below, normals, a circle's hit, a ray, a walker on slopes, steps and
-//                  walls, falling and landing, a physics ball resting on it; in Chromium only the chunks a change
-//                  touched are drawn again
+//   the pointer    the full engine's: its gestures (a box, a long press and a box, a double tap, a pan, a zoom's point);
+//                  the free camera in every ground view and turn (a drag keeps the world under the finger, a zoom keeps
+//                  it under the pointer, bounds, keys); touch zones (a finger holds its zone's act until it lifts, two
+//                  fingers two zones, two in one zone until both lift); a tap on a dialog's choice picks it (these lived
+//                  in the strategy, physics and story modules' tests until those modules went, D274)
 //   the matrix     what 96 builders patched into the engine (cc-matrix, v0.85.2; docs/HANDOFF-MATRIX.md): the font draws
 //                  every symbol input.label() returns and the accented letters, from the agent edition's table of digit
 //                  rows, every glyph of both fonts as at v0.86.0; a rig moved with vx alone keeps finite
@@ -55,13 +45,6 @@
 //   dialogs        E.Dialog's markup on both editions: the letters alone are wrapped and typed, a run's speed and a pause
 //                  take their time, a value comes from say's vars over the box's, braces that aren't markup stay, confirm
 //                  finishes the page past its pauses; a map of more than 128 x 128 cells bakes its floor in chunks
-//   stories        the story module's dialogue graphs on both editions: conditions (flags, comparisons, quests, lists,
-//                  functions), choices filtered by theirs and picked with the keys, gotos, set and add, quests taken and
-//                  done, events after the line and a choice's event holding the story till resume(), balloons, state and
-//                  restore, a missing node refused
-//   rpgs           the rpg module on both editions: stacks and slots (nothing added when it won't fit), a grid's places,
-//                  levels and their gains, gear worn and compared, status effects, items used, rewards shared by the
-//                  living, shops, damage's bounds, encounters by zone, a party saved and restored
 //   modules        every module's manual (engine/modules/): its fenced examples run on each edition it loads after
 //   52in1 sessions the hub module (E.Hub) on both editions over 52in1's own client (vendor/hub/session.js, run first in a
 //                  context of its own as a page pastes it) and a hub scripted on a virtual clock: inert with no client or
@@ -129,16 +112,10 @@ for (const [ed, file] of EDITIONS) {
   if (ed === 'full') thirdPerson(E, ed);   // (the rest of the kit is the full engine's)
   if (ed === 'full') motion(E, ed);   // (M1's sections are the full engine's)
   if (ed === 'full') traversal(E, ed);   // (and M5's moves)
-  grids(E, ed);   // (the grid and gen modules load after either edition)
-  arcades(E, ed);   // (and the arcade module)
+  arcades(E, ed);   // (the arcade module loads after either edition)
   views(E, ed);   // (and the mode7 module)
-  meshes(E, ed);   // (the mesh module)
   dialogs(E, ed);
-  if (ed === 'full') strategies(E, ed);   // (the gestures, the free camera and the strategy module are the full engine's)
-  if (ed === 'full') storyLog(E, ed);   // (the story's backlog, auto and skip; a dialog's choice by a tap)
-  stories(E, ed);   // (the story and rpg modules load after either edition)
-  physicsToys(E, ed);   // (and the physics and terrain modules)
-  rpgs(E, ed);
+  if (ed === 'full') pointer(E, ed);   // (the gestures, the free camera, touch zones and a dialog's tap are the full engine's)
   shellHeadless(E, ed);
   matrixFixes(E, ed);
   matrixInput(E, ed);
@@ -895,29 +872,6 @@ function motion(E, ed) {
   check(`${ed}: game.go with a transition's name goes there in its seconds; the weather ends with the scene`, g5.sceneName === 'b' && g5.weather === null, g5.sceneName + ' ' + JSON.stringify(g5.weather));
 }
 
-// the grid and gen modules (M2): paths, reaches and fields of view against known answers, square and hex; turns; a mover's
-// buffered turn; the same rows from the same seed, every floor joined
-// the arcade module: extra lives, two players taking turns, the continue, initials into a table, the attract mode's phases
-// the mesh module: faces turned away are culled, mirrored parts keep their sides out, the turns (yaw, pitch, roll) put a
-// point where the engine's angles say, named colors fill per draw, far faces paint first
-function meshes(E, ed) {
-  if (!E.Mesh) return check(`${ed}: mesh: E.Mesh is there`, false, 'missing');
-  const box = new E.Mesh([['box', [0, 0, 5], [5, 5, 5], 'body']]), drawn = [], g = { fillStyle: '', fillRect() { drawn.push(this.fillStyle); }, set _c(v) {}, get _c() { return null; } };
-  const from = (ex, ey, ez) => { const l = Math.hypot(ex, ey, ez), fx = -ex / l, fy = -ey / l, fz = -ez / l, rx = -fy, ry = fx, rl = Math.hypot(rx, ry) || 1, R = [rx / rl, ry / rl, 0], U = [fy * R[2] - fz * R[1], fz * R[0] - fx * R[2], fx * R[1] - fy * R[0]];
-    return (x, y, z) => { const dx = x - ex, dy = y - ey, dz = z - ez, d = dx * fx + dy * fy + dz * fz; if (d < 1) return null; return [100 + (dx * R[0] + dy * R[1] + dz * R[2]) * 200 / d, 100 - (dx * U[0] + dy * U[1] + dz * U[2]) * 200 / d, 200 / d]; }; };
-  const n1 = box.draw(g, from(60, 0, 5), { colors: { body: '#808080' } }), n3 = box.draw(g, from(40, 40, 40), { colors: { body: '#808080' } }), nb = box.draw(g, from(-60, 0, 5), { colors: { body: '#808080' } });
-  check(`${ed}: mesh: a box seen face on shows one face, from a corner three, from behind one (the rest turned away)`, n1 === 1 && n3 === 3 && nb === 1, JSON.stringify([n1, n3, nb]));
-  const wing = new E.Mesh([['box', [0, 6, 1], [4, 3, 1], '#a0a0a0', { mirror: true }]]), n2 = wing.draw(g, from(1, 0, 60), {});
-  check(`${ed}: mesh: a mirrored part is a copy on the other side, its faces still out (seen from above: both tops and both inner sides)`, wing.faces.length === 12 && n2 === 4 && wing.faces.some(f => f.p.every(v => v[1] < 0)), JSON.stringify([wing.faces.length, n2]));
-  const m = new E.Mesh([['tube', [0, 0, 0], 1, 1, '#fff', { n: 6, end: 0 }]]), at = (o, p) => m.at(p[0], p[1], p[2], o).map(v => Math.round(v * 1e6) / 1e6);
-  check(`${ed}: mesh: at: yaw turns forward (PI / 2: south), pitch lifts the nose, roll drops the right side; scale and the place add`,
-    JSON.stringify(at({ yaw: Math.PI / 2 }, [10, 0, 0])) === '[0,10,0]' && JSON.stringify(at({ pitch: Math.PI / 2 }, [10, 0, 0])) === '[0,0,10]' && JSON.stringify(at({ roll: Math.PI / 2 }, [0, 10, 0])) === '[0,0,-10]' && JSON.stringify(at({ x: 5, y: 6, z: 7, scale: 2 }, [1, 1, 1])) === '[7,8,9]' && m.faces.length === 7,
-    JSON.stringify([at({ yaw: Math.PI / 2 }, [10, 0, 0]), at({ pitch: Math.PI / 2 }, [10, 0, 0]), at({ roll: Math.PI / 2 }, [0, 10, 0]), m.faces.length]));
-  drawn.length = 0; const two = new E.Mesh([['box', [-20, 0, 2], [2, 2, 2], 'far'], ['box', [0, 0, 2], [2, 2, 2], 'near']]); two.draw(g, from(60, 0, 2), { colors: { far: '#ff0000', near: '#00ff00' }, flat: true });
-  const firstNear = drawn.findIndex(c => c === '#00ff00'), lastFar = drawn.lastIndexOf('#ff0000');
-  check(`${ed}: mesh: named colors fill per draw, and far faces paint before near ones`, firstNear > -1 && lastFar > -1 && lastFar < firstNear && !drawn.includes('#ff00ff'), JSON.stringify({ firstNear, lastFar, n: drawn.length }));
-}
-
 // the mode7 module (M6a): a floor point projected and back at any heading and pitch, nearer is lower and larger, the
 // horizon, the chase camera, a rig's view from the camera's side
 function views(E, ed) {
@@ -983,7 +937,12 @@ function views(E, ed) {
       return [roll, bad, hits]; };
     const ag = [0, 30, 90, -40].map(agree);
     check(`${ed}: views: mode7: pick(sx, sy, boxes) in update agrees with the pick of the frame drawn, the camera rolled or not`, ag.every(([, bad, hits]) => bad <= 2 && hits > 20), JSON.stringify(ag));
-    const tower = new E.Mesh([['box', [0, 0, 30], [24, 24, 60], '#c0a080']]), tg = new E.Game({ headless: true, draw: true, res: [320, 240] }), tm = new E.Mode7({ floor: () => [40, 90, 40], size: [4096, 4096], wrap: true, curve: 2200, sky: ['#000', '#fff'], fog: { color: '#a0c0e0', near: 100, far: 3000 } }), tfill = E.px.poly; let polys = 0, floorAlpha = null; const tdf = tm.drawFloor; tm.drawFloor = function (g, vp) { floorAlpha = g.globalAlpha; return tdf.call(this, g, vp); };   // (SKY's beacons over a globe's edge: the floor and the sky draw no polygons, so each is one of its faces)
+    // (a model is any { draw(g, project, o) }: here a box 48 across, from 30 under o's place to 90 over it, each face whose
+    // corners all project filled)
+    const tower = { draw(g, project, o) { const C = [[-24, -24], [24, -24], [24, 24], [-24, 24]], at = (c, z) => project(o.x + c[0], o.y + c[1], o.z + z);
+      let n = 0; for (const q of [C.map(c => at(c, 90)), ...C.map((c, i) => [at(c, -30), at(C[(i + 1) % 4], -30), at(C[(i + 1) % 4], 90), at(c, 90)])]) if (q.every(Boolean)) { E.px.poly(g, q.map(p => [p[0], p[1]]), '#c0a080'); n++; }
+      return n; } };
+    const tg = new E.Game({ headless: true, draw: true, res: [320, 240] }), tm = new E.Mode7({ floor: () => [40, 90, 40], size: [4096, 4096], wrap: true, curve: 2200, sky: ['#000', '#fff'], fog: { color: '#a0c0e0', near: 100, far: 3000 } }), tfill = E.px.poly; let polys = 0, floorAlpha = null; const tdf = tm.drawFloor; tm.drawFloor = function (g, vp) { floorAlpha = g.globalAlpha; return tdf.call(this, g, vp); };   // (SKY's beacons over a globe's edge: the floor and the sky draw no polygons, so each is one of its faces)
     E.px.poly = (g, pts, c) => { polys++; return tfill(g, pts, c); };
     try { tg.start({ update() {}, draw(r) { polys = 0; tm.mesh(tower, 2000, 850, 0); tm.draw(r, { x: 2000, y: 2000, h: 250, angle: -Math.PI / 2, pitch: 17.9, fov: 64 }); } }); tg.advance(.02); } finally { E.px.poly = tfill; }
     tm.begin({ W: 320, H: 240 }, { x: 2000, y: 2000, h: 250, angle: -Math.PI / 2, pitch: 17.9, fov: 64 }); const foot = tm.project(2000, 850, 0), top = tm.project(2000, 850, 60);
@@ -1026,68 +985,6 @@ function dialogs(E, ed) {
   const all = talk.pages.map(p => p.join(' ')).join(' ');
   check(`${ed}: dialogs: marked text wraps by its letters alone`, !/[{}]/.test(all) && all.includes('long red sentence that wraps onto'), all);
   check(`${ed}: dialogs: a map of more than 128 x 128 cells bakes its floor in chunks, a smaller one whole, either on request`, ed !== 'full' || (new E.TileMap({ w: 129, h: 128 }).chunks && !new E.TileMap({ w: 128, h: 128 }).chunks && new E.TileMap({ w: 8, h: 8, chunks: true }).chunks && typeof new E.TileMap({ w: 8, h: 8 }).floorBytes === 'function'));
-}
-
-// the story module (M7b): a conversation as data, walked by confirm presses in a headless game
-function stories(E, ed) {
-  if (!E.Story) return check(`${ed}: stories: E.Story is there`, false, 'missing');
-  const game = new E.Game({ headless: true }), seen = [];
-  const story = new E.Story(game, { vars: { gold: 40 }, people: { elder: { name: 'ELDER', at: { x: 10, y: 10, z: 0 } } }, on: { gift: (st, step) => seen.push('gift'), shop: () => seen.push('shop') }, nodes: {
-    start: [{ if: 'met', goto: 'again' }, { set: 'met', add: { gold: 10 } }, { who: 'elder', emote: '!', say: 'Gold: {$gold}.', choices: [{ text: 'Rich', if: 'gold >= 100', goto: 'rich' }, { text: 'Help', quest: ['q', 'A task', 'Do it'], event: 'shop', wait: true, goto: 'after' }, { text: 'Bye', goto: 'bye' }] }],
-    after: [{ say: 'Thanks.', event: 'gift' }, { if: ['quest:q', '!done:q', s => s.get('gold') === 50], done: 'q' }, { end: true }, { set: 'never' }],
-    again: [{ say: 'Again?' }], rich: [{ say: 'Rich!' }], bye: [{ say: 'Bye.' }] } });
-  game.start({ update(dt) { story.update(dt); }, draw() {} });
-  const press = (n, a = 'confirm') => { for (let i = 0; i < n; i++) { game.input.tap(a); game.advance(.3); } };
-  story.run('start'); press(1);
-  check(`${ed}: stories: set and add run before the line; a choice whose condition fails is left out; the balloon floats`, story.get('met') === true && story.talk.pages[0][0] === 'Gold: 50.' && story.talk.choices.join() === 'Help,Bye' && story._balloons.length === 1, JSON.stringify([story.talk.pages, story.talk.choices]));
-  press(1);   // the first choice (Help): its quest, then its event holds the story
-  check(`${ed}: stories: a picked choice takes its quest and calls its event, which holds the story till resume()`, story.running && seen.join() === 'shop' && story.quests[0].id === 'q' && !story.talk.open, JSON.stringify([story.running, seen, story.quests]));
-  story.resume(); press(3);
-  check(`${ed}: stories: resume() goes on to the choice's goto; a line's event runs after it; a list of conditions; end stops the node`, !story.running && seen.join() === 'shop,gift' && story.quests[0].done && story.get('never') === undefined && story.test('done:q'), JSON.stringify([story.running, seen, story.quests]));
-  story.run('start'); press(2);
-  check(`${ed}: stories: a flag set the first time sends the next talk elsewhere`, story.talk.pages[0][0] === 'Again?' || !story.running, story.talk.pages[0][0]);
-  story.set('met', false); story.run('start'); press(1); press(1, 'down'); press(1);
-  check(`${ed}: stories: the keys move the choice (down: Bye)`, story.node === 'bye' || seen.length === 2 && !story.quests[1], story.node);
-  press(2);
-  const saved = story.state(), other = new E.Story(game, { nodes: {} }); other.restore(JSON.parse(JSON.stringify(saved)));
-  check(`${ed}: stories: state() and restore() keep the vars and the quests`, other.get('gold') === 60 && other.get('met') === true && other.test('done:q') && other.talk.vars === other.vars, JSON.stringify(other.state()));
-  check(`${ed}: stories: conditions: comparisons, not, quests, words`, story.test('gold > 59') && story.test('gold != 3') && !story.test('gold < 10') && story.test('!never') && story.test('quest:q') && !story.test('quest:x') && (story.set('town', 'Brightwater'), story.test('town == Brightwater')));
-  const n0 = story.running; story.run('nowhere');
-  check(`${ed}: stories: a node that isn't there is refused (a warning), nothing runs`, !story.running && !n0);
-}
-
-// the rpg module (M7b): items, bags, members, parties, shops, damage, encounters
-function rpgs(E, ed) {
-  if (!E.RPG) return check(`${ed}: rpgs: E.RPG is there`, false, 'missing');
-  const R = new E.RPG({ items: { potion: { name: 'Potion', kind: 'use', heal: 30, price: 10 }, ether: { name: 'Ether', kind: 'use', mp: 10, price: 30 }, anti: { name: 'Antidote', kind: 'use', cure: ['poison'] }, down: { name: 'Down', kind: 'use', revive: .5 },
-    sword: { name: 'Sword', kind: 'weapon', stats: { atk: 5 }, price: 50 }, axe: { name: 'Axe', kind: 'weapon', stats: { atk: 8, spd: -1 }, price: 90 }, key: { name: 'Key', kind: 'key', price: 99 }, box: { name: 'Box', kind: 'use', size: [2, 2], stack: 1 }, gem: { name: 'Gem', kind: 'use', stack: 1 } },
-    monsters: { rat: { name: 'Rat', hp: 8, atk: 4, def: 0, exp: 30, gold: 5, drops: [[1, 'potion'], [0, 'ether']] } } });
-  const inv = R.inventory({ slots: 2 });
-  check(`${ed}: rpgs: stacks of 99, then a new stack; a full bag adds nothing (false)`, inv.add('potion', 150) && inv.list().map(e => e.n).join() === '99,51' && !inv.add('ether') && inv.count('ether') === 0 && inv.add('potion', 48) && inv.count('potion') === 198, JSON.stringify(inv.list().map(e => [e.id, e.n])));
-  check(`${ed}: rpgs: remove takes from the last stacks; more than there is is refused`, inv.remove('potion', 100) && inv.count('potion') === 98 && inv.list().length === 1 && !inv.remove('potion', 99) && inv.count('potion') === 98);
-  const grid = R.inventory({ grid: [3, 2] });
-  check(`${ed}: rpgs: a grid places by size, refuses overlaps, finds what covers a cell`, grid.add('box') && grid.fits('gem', 2, 0) && !grid.fits('gem', 1, 1) && grid.place('gem', 2, 1) && grid.at(1, 1).id === 'box' && !grid.add('box') && grid.add('gem') && grid.at(2, 0).id === 'gem' && !grid.add('gem'), JSON.stringify(grid.list().map(e => [e.id, e.x, e.y])));
-  const hero = R.member({ name: 'Ann', stats: { hp: 40, mp: 10, atk: 10, def: 4, spd: 8 }, growth: { hp: 10, atk: 2 } }), party = R.party([hero, R.member({ name: 'Bo', stats: { hp: 30 } })], { gold: 200 });
-  const ups = hero.gain(R.curve(4));
-  check(`${ed}: rpgs: experience past several levels gives each level and its gains; hp grows with them`, hero.level === 4 && ups.length === 3 && ups[0].up.hp === 10 && hero.max('hp') === 70 && hero.hp === 70 && hero.next === R.curve(5) - R.curve(4), JSON.stringify(ups));
-  const shop = R.shop(['sword', 'axe']); shop.buy(party, 'sword'); shop.buy(party, 'axe', 1);
-  check(`${ed}: rpgs: a shop sells while the gold lasts; gear compared, worn (the old piece back in the bag) and taken off`, party.gold === 60 && !shop.buy(party, 'axe') && hero.compare('sword').atk === 5 && hero.equip('sword', party.inv) && hero.stat('atk') === 21 && JSON.stringify(hero.compare('axe')) === '{"atk":3,"spd":-1}' && hero.equip('axe', party.inv) && party.inv.has('sword') && hero.unequip('weapon', party.inv) && party.inv.has('axe') && hero.stat('atk') === 16, JSON.stringify([party.gold, hero.equipped, party.inv.list().map(e => e.id)]));
-  hero.afflict('poison'); hero.afflict('haste', 2); const t1 = hero.tick(), t2 = hero.tick();
-  check(`${ed}: rpgs: poison hurts each tick till cured; haste lifts spd and runs out`, t1.some(([k, d]) => k === 'poison' && d === -Math.round(70 / 16)) && hero.has('poison') && !hero.has('haste') && t2.some(([k, d]) => k === 'haste' && d === 'ends'), JSON.stringify([t1, t2]));
-  hero.afflict('sleep'); const asleep = !hero.acts(); party.inv.add('anti'); party.inv.add('potion', 2); party.inv.add('down');
-  check(`${ed}: rpgs: sleep keeps a member from acting; items heal, cure and revive (used up), and do nothing (kept) when there's nothing to do`, asleep && party.use('anti', hero) && !hero.has('poison') && party.use('potion', hero) && hero.hp === Math.min(70, 70 - 2 * Math.round(70 / 16) + 30) && !party.use('down', hero) && party.inv.has('down') && (party.members[1].hp = 0, party.use('down', party.members[1])) && party.members[1].hp === 15, JSON.stringify([hero.hp, party.members[1].hp]));
-  party.members[1].hp = 0; const lv = party.members[1].level, won = party.reward(['rat', 'rat']);
-  check(`${ed}: rpgs: a reward: the troop's exp to the living alone, its gold, the drops that came (chance 1, not 0)`, won.exp === 60 && won.gold === 10 && won.items.join() === 'potion,potion' && party.members[1].level === lv && hero.exp >= R.curve(4) + 60, JSON.stringify(won));
-  party.rest(); check(`${ed}: rpgs: rest brings every member back, effects gone`, party.members.every(m => m.hp === m.max('hp') && m.mp === m.max('mp') && !Object.keys(m.effects).length));
-  const g0 = party.gold; check(`${ed}: rpgs: a key item doesn't sell; others sell for half`, party.inv.add('key') && !shop.sell(party, 'key') && shop.worth('axe') === 45 && shop.sell(party, 'axe') && party.gold === g0 + 45);
-  let lo = 1e9, hi = 0, crit = 0; for (let i = 0; i < 400; i++) { const d = R.damage({ atk: 20 }, { def: 10 }, { crit: .2 }); if (d.crit) crit++; else { lo = Math.min(lo, d.hp); hi = Math.max(hi, d.hp); } }
-  const g = R.damage({ atk: 20 }, { def: 10 }, { crit: 0, guard: true }).hp, m = R.damage({ mag: 30, atk: 1 }, { mag: 10, def: 99 }, { kind: 'mag' }).hp;
-  check(`${ed}: rpgs: damage: attack less half the defense, a tenth either way; crits; guard halves; magic against magic`, lo >= 13 && hi <= 17 && crit > 40 && crit < 130 && g >= 6 && g <= 9 && m >= 22 && m <= 28, JSON.stringify({ lo, hi, crit, g, m }));
-  const enc = R.encounters({ field: { every: [10, 20], troops: [[1, ['rat']], [1, ['rat', 'rat']]] }, town: null }); let n = 0, kinds = new Set();
-  for (let i = 0; i < 2000 * 16; i++) { const t = enc.walk('field', 1); if (t) { n++; kinds.add(t.length); } }
-  check(`${ed}: rpgs: encounters: one every 10 to 20 cells walked, from the zone's troops; none where there is no zone`, n >= 99 && n <= 201 && kinds.size === 2 && enc.walk('town', 1e6) === null && enc.walk('nowhere', 1e6) === null, n + ' in 2000 cells');
-  const back = R.restore(JSON.parse(JSON.stringify(party.state())));
-  check(`${ed}: rpgs: a party saved and restored: members, levels, gear, the bag, the gold`, back.members[0].level === hero.level && back.members[0].stat('atk') === hero.stat('atk') && back.inv.count('potion') === party.inv.count('potion') && back.gold === party.gold && back.members[1].name === 'Bo', JSON.stringify(back.state()).slice(0, 200));
 }
 
 // the Platformer's further moves (section 16c), each on a small map of its own, driven by intents step by step
@@ -1158,109 +1055,9 @@ function traversal(E, ed) {
     check(`${ed}: traversal: the rig crawls prone, swims level and hangs at a swing's angle`, crawl.head[2] < stand.head[2] * .45 && Math.abs(swim.head[2] - swim.hip[2]) < 6 && swim.head[0] > 6 && swing.hand[2] > swing.head[2] && Math.abs(swing.foot[0] - swing.hand[0]) > 6, [crawl.head[2].toFixed(1), stand.head[2].toFixed(1), (swim.head[2] - swim.hip[2]).toFixed(1), swim.head[0].toFixed(1), (swing.foot[0] - swing.hand[0]).toFixed(1)].join()); }
 }
 
-// the grid's tactics helpers (M8): reach over heights (climb, drop) past allies (pass), shapes of effect, facing and where a
-// blow lands, a side's threat map
-function tactics(E, ed) {
-  const H = { '2,0': 8, '3,0': 24, '2,1': 8 }, g = new E.Grid(6, 4, { height: (x, y) => H[x + ',' + y] || 0 });
-  const climb = g.reach([0, 0], 4, { climb: 8, drop: 16 }), low = g.reach([0, 0], 4, { climb: 0, drop: 0 });
-  check(`${ed}: E.Grid.reach over heights: a step of 8 climbed, 24 not; with no climb, every raised cell left out`, climb.has([2, 0]) && !climb.has([3, 0]) && climb.has([3, 1]) && !low.has([2, 0]) && !low.has([2, 1]) && low.has([1, 2]), climb.cells.length + ' ' + low.cells.length);
-  const pass = g.reach([0, 3], 3, { pass: (x, y) => x === 1 && y === 3, climb: 8 }), wall = g.reach([0, 3], 3, { blocked: (x, y) => x === 1 && y === 3, climb: 8 });
-  check(`${ed}: E.Grid.reach pass: an ally's cell crossed (the cells past it reached, its path through it) but not stopped on`, !pass.has([1, 3]) && pass.has([3, 3]) && pass.path([2, 3]).length === 3 && !wall.has([3, 3]));
-  const q = new E.Grid(9, 9), shp = (k, n, d) => q.shape([4, 4], k, n, d).map(c => c.join()).sort().join(' ');
-  check(`${ed}: E.Grid.shape: a cross, a diamond, a square, a ring, a line and a cone, kept on the grid`, q.shape([4, 4], 'cross', 2).length === 9 && q.shape([4, 4], 'diamond', 2).length === 13 && q.shape([4, 4], 'square', 1).length === 9 && q.shape([4, 4], 'ring', 2).length === 8 && shp('line', 3, [0, -1]) === '4,1 4,2 4,3' && shp('cone', 2, [1, 0]) === '5,4 6,3 6,4 6,5' && q.shape([0, 0], 'diamond', 1).length === 3, shp('cone', 2, [1, 0]));
-  check(`${ed}: E.Grid.face and side: a unit turns to its target; a blow from behind, the side, a diagonal and the front`, q.face([0, 0], [3, 1]).join() === '1,0' && q.face([0, 0], [1, -3]).join() === '0,-1' && q.side([4, 4], [1, 0], [3, 4]) === 'back' && q.side([4, 4], [1, 0], [4, 6]) === 'side' && q.side([4, 4], [1, 0], [5, 5]) === 'side' && q.side([4, 4], [1, 0], [6, 4]) === 'front');
-  const t = q.threat([{ cx: 0, cy: 0, move: 2, range: 1 }, { cx: 8, cy: 8, move: 1, range: [2, 3] }], { blocked: (x, y) => x === 1 && y === 0 });
-  check(`${ed}: E.Grid.threat: each unit's move then its range (a bow's least range kept), blocked cells walked round, who threatens a cell`, t.count([0, 3]) === 1 && t.count([2, 1]) === 1 && t.count([4, 0]) === 0 && t.count([8, 8]) === 0 && t.count([6, 8]) === 1 && t.by([5, 8])[0].cx === 8, [t.count([0, 3]), t.count([2, 1]), t.count([4, 0]), t.count([8, 8]), t.count([6, 8])].join());
-}
-
-// M11a: the physics module (no tunnelling at twice a ball's top speed, the same world at any rate, its parts) and the
-// terrain module (carving, the ground, walkers)
-function physicsToys(E, ed) {
-  // a box split by a wall down its middle; flippers swinging in the left half, bumpers; balls fired from the left half at
-  // twice the table's top speed (1,600 px/s) in 48 directions: none ever leaves the left half
-  const TOP = 1600; let escaped = 0, shots = 0;
-  for (let k = 0; k < 48; k++) {
-    const w = new E.Physics({ gravity: [0, 300] }); w.chain([[0, 0], [200, 0], [200, 200], [0, 200]], { closed: true }); w.segment([100, 0], [100, 200]);
-    const L = w.flipper(20, 150, { side: 'left', len: 30 }), R = w.flipper(80, 150, { side: 'right', len: 30 }); w.bumper(50, 60, 8);
-    const a = k / 48 * Math.PI * 2, b = w.circle(50, 110, 4, { bullet: true, bounce: .6, vx: Math.cos(a) * TOP * 2, vy: Math.sin(a) * TOP * 2 });
-    for (let i = 0; i < 120; i++) { if (i % 10 === 0) { L.flip(i % 20 === 0); R.flip(i % 20 !== 0); } w.step(1 / 120); shots++; if (b.x < -1 || b.x > 101 || b.y < -1 || b.y > 201) { escaped++; break; } }
-  }
-  check(`${ed}: physics: a ball at twice its top speed (3,200 px/s) never passes through a wall, a thin segment or a swinging flipper (48 directions, a second each)`, !escaped, `${escaped} of 48 escaped`);
-  { let through = 0; for (let k = 0; k < 24; k++) { const w = new E.Physics(), F = w.flipper(40, 100, { side: 'left', len: 40, rest: 0, up: 0 }), x = 44 + k % 6 * 6, a = (k / 24 - .5) * 1.2, b = w.circle(x - Math.sin(a) * 80, 20, 4, { bullet: true, vx: Math.sin(a) * TOP * 2, vy: Math.cos(a) * TOP * 2 }); for (let i = 0; i < 24; i++) w.step(1 / 120); if (b.y > 100) through++; }
-    check(`${ed}: physics: a ball at twice its top speed thrown at a flipper's face from 24 angles bounces off it, never through`, !through, `${through} went through`); }
-  // a table's world at 60, 90, 120 and 144 Hz: flippers on the game clock, bumpers, a kicker, three balls
-  const table = hz => {
-    const g = new E.Game({ headless: true }), w = new E.Physics({ gravity: [0, 500] });
-    w.chain([[0, 0], [160, 0], [160, 240], [0, 240]], { closed: true, r: 1 }); w.arc(80, 60, 70, Math.PI, Math.PI * 2);
-    const L = w.flipper(45, 210, { side: 'left' }), R = w.flipper(115, 210, { side: 'right' }); w.bumper(60, 90, 9); w.bumper(100, 90, 9); w.kicker(140, 150, { dir: [-.4, -1], power: 600 });
-    const balls = [30, 80, 130].map(x => w.circle(x, 40, 5, { bullet: true, bounce: .4 }));
-    g.start({ update(dt) { const t = g.time; L.flip(t % 1 < .25); R.flip((t + .5) % 1 < .25); w.step(dt); }, draw() {} });
-    for (let t = 0; t < 3 - 1e-9; t += 1 / hz) g.advance(1 / hz);
-    return w.hash() + ' ' + balls.map(b => Math.round(b.x) + ',' + Math.round(b.y)).join(' ');
-  };
-  const H = [60, 90, 120, 144].map(table);
-  check(`${ed}: physics: the same table (flippers, bumpers, a kicker, three balls) gives the same world at 60, 90, 120 and 144 Hz`, new Set(H).size === 1, H.join(' / '));
-  // bounces, friction, a stack, layers, sensors, a kicker, a bumper's kick, a kinematic paddle, ray and query
-  { const w = new E.Physics({ gravity: [0, 600] }); w.segment([0, 300], [400, 300]); const b = w.circle(100, 100, 5, { bounce: 1, bullet: true }); let hit = false, top = 1e9; for (let i = 0; i < 400; i++) { w.step(1 / 120); if (b.vy < 0) hit = true; if (hit) top = Math.min(top, b.y); }
-    const f = new E.Physics({ gravity: [0, 600] }); f.segment([0, 300], [900, 300]); const s1 = f.box(50, 290, 20, 20, { vx: 300, friction: .5 }), s0 = f.box(50, 250, 20, 20, { vx: 300, friction: 0 }); f.segment([0, 260], [900, 260], { layer: 2 }); s0.mask = 0xffff; for (let i = 0; i < 240; i++) f.step(1 / 120);
-    check(`${ed}: physics: a bounce of 1 rebounds to its height; friction stops a sliding box, none lets one slide on`, top < 103 && s1.vx < 1 && s0.vx > 250, `rebound to ${top.toFixed(1)} of 100; boxes ${s1.vx.toFixed(1)}, ${s0.vx.toFixed(1)} px/s`); }
-  { const w = new E.Physics({ gravity: [0, 500] }); w.segment([0, 300], [400, 300]); const bs = [0, 1, 2].map(i => w.box(200 + i * 2, 280 - i * 22, 30, 20)); for (let i = 0; i < 600; i++) w.step(1 / 120);
-    check(`${ed}: physics: a stack of three boxes settles upright and sleeps`, bs.every(b => b.sleeping && Math.abs(b.angle) < .05) && Math.abs(bs[2].y - 250) < 2, bs.map(b => [b.y.toFixed(1), b.angle.toFixed(3), b.sleeping]).join(' ')); }
-  { const w = new E.Physics({ gravity: [0, 400] }), ev = []; w.on = { enter: (s, b) => ev.push('in'), exit: (s, b) => ev.push('out') }; w.segment([0, 100], [200, 100], { layer: 2 }); w.segment([0, 300], [200, 300]); w.circle(100, 200, 20, { type: 'static', sensor: true });
-    const a = w.circle(60, 50, 5, { mask: 1 }), b = w.circle(140, 50, 5); for (let i = 0; i < 240; i++) w.step(1 / 120);
-    check(`${ed}: physics: layers (a ball whose mask leaves out layer 2 falls through its floor, another stands on it); a sensor reports in and out`, a.y > 290 && b.y < 100 && ev.length === 0, `${a.y.toFixed(0)}, ${b.y.toFixed(0)}; ${ev}`);
-    const c = w.circle(100, 150, 5, { vx: 0 }); for (let i = 0; i < 240; i++) w.step(1 / 120);
-    check(`${ed}: physics: a ball falling through a sensor sets off enter, then exit`, ev.join() === 'in,out', ev.join()); }
-  { const w = new E.Physics({ gravity: [0, 400] }), caught = []; w.on = { catch: (k, b) => caught.push(b.id) }; const k = w.kicker(100, 150, { hold: .5, dir: [0, -1], power: 500 }); const b = w.circle(100, 100, 4); let held = 0, up = 0;
-    for (let i = 0; i < 120; i++) { w.step(1 / 120); if (b.held) held++; if (b.vy < -400) up++; }
-    const w2 = new E.Physics(), bm = w2.bumper(100, 100, 10, { kick: 300 }), ball = w2.circle(100, 40, 4, { vy: 200, bounce: .5 }); for (let i = 0; i < 60; i++) w2.step(1 / 120);
-    check(`${ed}: physics: a kicker catches a ball, holds it half a second and fires it; a bumper sends a ball (at 200 px/s) off at its kick (300)`, caught.length === 1 && held >= 58 && held <= 62 && up > 0 && Math.abs(-ball.vy - 300) < 2, `held ${held} steps, fired ${up > 0}; bumper ${ball.vy.toFixed(0)} px/s`); }
-  { const w = new E.Physics(), p = w.box(100, 200, 40, 8, { type: 'kinematic' }), b = w.circle(160, 200, 5, { friction: 0 }); p.moveTo(180, 200, 0, 200); for (let i = 0; i < 120; i++) w.step(1 / 120);
-    const hit = w.ray([0, 200], [400, 200]), q = w.query(p.x, p.y);
-    check(`${ed}: physics: a kinematic paddle reaches its goal and pushes a ball ahead of it; ray finds the nearest, query what is there`, Math.abs(p.x - 180) < .01 && b.x > 190 && hit && hit.body === p && q[0] === p, `paddle ${p.x.toFixed(2)}, ball ${b.x.toFixed(1)}, ray ${hit && hit.body.id}, query ${q.map(o => o.id)}`); }
-  // the terrain: carving, adding, polygons, the ground, normals, hits, a ray, walkers, a physics ball on it
-  const land = new E.Terrain({ w: 300, h: 120, materials: [{ color: '#8a5a34' }, { color: '#606070', hard: true }] });
-  land.fill((x, y) => y < 50 ? (y < 10 ? 2 : 1) : 0);
-  const before = land.cells.reduce((a, c) => a + (c ? 1 : 0), 0), took = land.carve(150, 50, 20), after = land.cells.reduce((a, c) => a + (c ? 1 : 0), 0);
-  check(`${ed}: terrain: a carve takes the cells within its radius and no others`, before - after === took[1] && took[1] > 600 && took[1] < 640 && !land.solid(150, 40) && land.solid(150, 25) && land.solid(125, 45), `${before - after} cells (half a disc of 20: ~628)`);
-  land.carve(150, 10, 15); land.add(40, 70, 6, 1); land.addPoly([[200, 50], [240, 50], [240, 80]], 1); land.carvePoly([[260, 0], [280, 0], [280, 50], [260, 50]]);
-  check(`${ed}: terrain: hard ground stays when carved; add and addPoly fill, carvePoly empties`, land.solid(150, 5) && land.solid(40, 70) && land.solid(235, 70) && !land.solid(205, 70) && !land.solid(270, 30) && land.solid(270, 5), '');
-  const n0 = land.normal(80, 50), slope = new E.Terrain({ w: 100, h: 100 }); slope.fill((x, y) => y < x ? 1 : 0); const n1 = slope.normal(50, 50, 6), g0 = land.ground(80, 90), h0 = land.hit(80, 52, 4), r0 = land.ray(80, 100, 80, 0);
-  check(`${ed}: terrain: the ground below a point, the normal on flat ground and on a slope, a circle's hit, a ray's first solid`, g0 === 50 && Math.abs(n0[1] - 1) < .01 && Math.abs(n1[0] + .707) < .08 && Math.abs(n1[1] - .707) < .08 && h0 && h0[1] > .9 && h0[2] >= 1 && h0[2] <= 3 && r0 && Math.round(r0[1]) === 50, JSON.stringify({ g0, n0, n1, h0, r0 }));
-  { const t = new E.Terrain({ w: 200, h: 100 }); t.fill((x, y) => y < 20 || (x > 60 && x < 70 && y < 24) || (x > 120 && x < 125 && y < 40) ? 1 : 0); t.carve(160, 20, 12);
-    const wk = { x: 10, y: 20, vx: 40, vy: 0, ground: true }; let up = 0; for (let i = 0; i < 480; i++) { t.walk(wk, 1 / 120); up = Math.max(up, wk.y); } const stoppedAt = wk.x;
-    const wf = { x: 150, y: 20, vx: 40, vy: 0, ground: true }; let fell = 0, at = 0; for (let i = 0; i < 120 && !fell; i++) { fell = t.walk(wf, 1 / 120); at = wf.y; }
-    check(`${ed}: terrain: a walker steps up a 4-unit step and down again, stops at a 20-unit wall, falls into a crater and lands (its landing speed for damage)`, up === 24 && stoppedAt > 115 && stoppedAt < 121 && wk.ground && Math.abs(wk.y - 20) < .01 && fell > 50 && at < 15, `up to ${up}; stopped at ${stoppedAt.toFixed(1)}; landed at ${fell.toFixed(0)} px/s, at ${at}`); }
-  { const w = new E.Physics({ gravity: [0, -400] }); w.add(land.collider()); const b = w.circle(60, 90, 3, { bounce: .4, bullet: true }); let bounced = false; for (let i = 0; i < 600; i++) { w.step(1 / 120); if (b.vy > 20) bounced = true; }
-    check(`${ed}: terrain: a physics ball bounces on it (land.collider()) and comes to rest on the ground`, bounced && b.sleeping && Math.abs(b.y - 53) < 1.5, `y ${b.y.toFixed(2)}, bounced ${bounced}, asleep ${b.sleeping}`); }
-  // touch zones (M11b, the full engine's touch): a finger in a zone holds its act until it lifts, two fingers two zones,
-  // two in one zone hold it until both lift; no stick, no tap; with no zones a finger is a gesture again
-  if (ed === 'full') { const g = new E.Game({ headless: true, view: 'overhead', input: Object.assign({}, E.Input.DEFAULT, { flipL: ['KeyZ'], flipR: ['KeyM'] }) }), I = g.input, W = g.screen.W, H = g.screen.H, seen = [];
-    g.start({ update() { seen.push((I.down('flipL') ? 'L' : '-') + (I.down('flipR') ? 'R' : '-') + (I.clicked() ? 'c' : '')); }, draw() {} });
-    const step = () => g.advance(1 / 120), f = (t, x, id) => { I.feed(t, x, H / 2, { touch: true, id }); step(); };
-    I.zones = [{ x0: 0, y0: 0, x1: .5, y1: 1, act: 'flipL' }, { x0: .5, y0: 0, x1: 1, y1: 1, act: 'flipR' }];
-    f('down', W * .25, 1); f('down', W * .75, 2); f('up', W * .25, 1); f('up', W * .75, 2); f('down', W * .1, 3); f('down', W * .3, 4); f('up', W * .1, 3); f('up', W * .3, 4);
-    I.zones = null; f('down', W * .25, 5); f('up', W * .25, 5); step();
-    check(`${ed}: input zones: a finger holds its zone's act until it lifts, two fingers two zones, two in one zone until both lift; none: a tap`, seen.join(' ') === 'L- LR -R -- L- L- L- -- -- --c --', seen.join(' '));
-    g.dispose(); }
-}
-
-// the story's backlog, auto and skip; a dialog's choice by a tap (in the click module's test until that module went,
-// D268)
-function storyLog(E, ed) {
-  const make = () => { const g = new E.Game({ headless: true }), story = new E.Story(g, { nodes: { hi: [{ say: 'Hello.' }, { say: 'And again.' }] } });
-    g.start({ update(dt) { story.update(dt); }, draw(r) { story.draw(r); } }); return { g, story }; };
-  { const { g, story } = make(); story.auto = .5; story.run('hi'); for (let i = 0; i < 200 && story.running; i++) g.advance(1 / 60); const autoT = g.time;
-    story.skip = true; story.run('hi'); for (let i = 0; i < 200 && story.running; i++) g.advance(1 / 60); const skipT = g.time - autoT;
-    check(`${ed}: E.Story's log keeps what was said; auto turns the pages by itself; skip turns them at once`, story.log.length === 4 && story.log[3].text === 'And again.' && autoT > 1 && autoT < 3 && skipT < .5, `log ${story.log.length}, auto ${autoT.toFixed(2)} s, skip ${skipT.toFixed(2)} s`);
-    const D = new E.Dialog(g); let picked = -1; D.say('Which?', { choices: ['ONE', 'TWO', 'THREE'], onChoice: i => { picked = i; } }); g.start({ update(dt) { D.update(dt); }, draw() {} });
-    for (let i = 0; i < 60 && D.typing; i++) g.advance(1 / 60); const q = D.choiceAt(2); g.input.feed('down', ...q, { touch: true }); g.advance(1 / 60); g.input.feed('up', ...q, { touch: true }); g.advance(1 / 60);
-    check(`${ed}: E.Dialog: a tap on a choice picks it (choiceAt gives where)`, picked === 2 && !D.open, `picked ${picked} at ${q}`); g.dispose(); }
-}
-
-// M9a: the pointer's gestures, the free camera, the strategy module (selection and orders by scripted pointer input in
-// every ground view, its economy, an AI), the day clock and needs
-function strategies(E, ed) {
+// the pointer (the full engine's input): its gestures, the free camera in every ground view and turn, touch zones, a tap
+// on a dialog's choice. They lived in the strategy, physics and story modules' tests until those modules went (D274)
+function pointer(E, ed) {
   // gestures, fed as a browser would give them
   { const g = new E.Game({ headless: true, view: 'topdown' }), I = g.input, seen = []; g.start({ update() { for (const [k, v] of [['box', I.box()], ['long', I.longPress()], ['tap2', I.doubleTap()], ['pan', I.pan()]]) if (v) seen.push(k + (k === 'box' ? (v.done ? '!' : '') : '')); }, draw() {} });
     const step = () => g.advance(1 / 120);
@@ -1290,67 +1087,23 @@ function strategies(E, ed) {
     I.hold('left'); g.advance(20); I.hold('left', false);
     check(`${ed}: the free camera: a drag keeps the world under the finger and a zoom keeps it under the pointer, in four views turned three ways; the keys pan it; bounds hold it`, !bad.length && Math.hypot(b[0] - a[0], b[1] - a[1]) > 40 && g.cam.tx >= 0 && g.cam.ty <= 300 && (g.cam.tx === 0 || g.cam.ty === 300), bad.slice(0, 3).join('; ') + ` keys moved ${Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(0)}, bounded at ${g.cam.tx.toFixed(0)}, ${g.cam.ty.toFixed(0)}`);
     g.dispose(); }
-  // the strategy module: selection and orders by the pointer in every ground view
-  const kinds = { soldier: { hp: 30, speed: 50, atk: 6, range: 10, rate: .6, sight: 6 }, hall: { building: true, w: 2, h: 2, hp: 300, depot: true, makes: ['worker', 'soldier'] },
-    barracks: { building: true, w: 2, h: 2, hp: 200, makes: ['soldier'], cost: { gold: 100 }, time: 3 }, mine: { resource: 'gold', amount: 2000 },
-    worker: { hp: 20, speed: 45, atk: 2, range: 8, rate: 1, sight: 5, gather: 10, cost: { gold: 50 }, time: 2 } };
-  bad = [];
-  for (const view of ['iso', 'threequarter', 'topdown', 'overhead']) for (const turn of [0, 90, 180]) {
-    const g = new E.Game({ headless: true, view, input: { ...E.Input.DEFAULT, order: ['Mouse2'] } }), I = g.input, map = new E.TileMap({ w: 40, h: 30 });
-    const rts = new E.Strategy(g, { map, kinds, sides: { blue: {}, red: {} }, player: 'blue', fog: false });
-    g.start({ update(dt) { rts.input(); rts.update(dt); }, draw() {} }); g.rotateView(turn);
-    const army = [0, 1, 2, 3, 4, 5].map(i => rts.spawn('soldier', 'blue', 280 + (i % 3) * 14, 240 + Math.floor(i / 3) * 14)), foe = rts.spawn('soldier', 'red', 300, 120);
-    g.focus(290, 230); g.cam.snap = true; g.advance(.05);
-    const scr = u => rts._screen(u), P = army.map(scr), x0 = Math.min(...P.map(p => p[0])) - 8, y0 = Math.min(...P.map(p => p[1])) - 8, x1 = Math.max(...P.map(p => p[0])) + 8, y1 = Math.max(...P.map(p => p[1])) + 8;
-    I.feed('down', x0, y0); g.advance(1 / 120); I.feed('move', (x0 + x1) / 2, (y0 + y1) / 2); g.advance(1 / 120); I.feed('move', x1, y1); g.advance(1 / 120); I.feed('up', x1, y1); g.advance(1 / 120);
-    const boxed = rts.selected.length;
-    const one = scr(army[4]); I.feed('down', ...one); I.feed('up', ...one); g.advance(1 / 120); const clicked = rts.selected.length === 1 && rts.selected[0] === army[4];
-    g.advance(.1); I.feed('down', ...one); I.feed('up', ...one); g.advance(1 / 120); const doubled = rts.selected.length;
-    I.press('ControlLeft'); I.press('Digit1'); g.advance(1 / 120); I.release('Digit1'); I.release('ControlLeft'); g.advance(1 / 120);
-    const empty = [5, 5]; I.feed('down', ...empty); I.feed('up', ...empty); g.advance(.4); const cleared = rts.selected.length === 0;
-    I.press('Digit1'); g.advance(1 / 120); I.release('Digit1'); g.advance(1 / 120); const recalled = rts.selected.length;
-    // a right click on the ground: a move in formation; then on the foe: an attack
-    const dest = g.view.p(330, 330), D = [dest[0] - Math.floor(g.cam.x), dest[1] - Math.floor(g.cam.y)];
-    I.feed('down', ...D, { button: 2 }); g.advance(1 / 120); I.feed('up', ...D, { button: 2 }); g.advance(6);
-    const near = army.every(u => Math.hypot(u.x - 330, u.y - 330) < 46), apart = army.every(a => army.every(b => a === b || Math.hypot(a.x - b.x, a.y - b.y) > 6));
-    const F = rts._screen(foe); I.feed('down', ...F, { button: 2 }); g.advance(1 / 120); I.feed('up', ...F, { button: 2 }); g.advance(12);
-    if (boxed !== 6 || !clicked || doubled !== 6 || !cleared || recalled !== 6 || !near || !apart || !foe.dead) bad.push(`${view}+${turn}: box ${boxed}, click ${clicked}, double ${doubled}, cleared ${cleared}, group ${recalled}, moved ${near}, apart ${apart}, foe ${foe.dead ? 'down' : foe.hp}`);
-    g.dispose();
-  }
-  check(`${ed}: E.Strategy by the pointer in four views turned three ways: a box selects six, a click one, a double click the kind, a group kept and called, a right click moves them in formation (kept apart) and attacks`, !bad.length, bad.slice(0, 3).join('; '));
-  // the economy and an AI: gathering, training, building; red's build order and its wave; fog
-  { const g = new E.Game({ headless: true, view: 'topdown' }), map = new E.TileMap({ w: 48, h: 36 }); const ev = { made: 0, built: 0, waves: 0 };
-    const rts = new E.Strategy(g, { map, kinds, sides: { blue: { res: { gold: 200 } }, red: { res: { gold: 600 } } }, player: 'blue', on: { made: () => ev.made++, built: () => ev.built++, wave: () => ev.waves++ } });
-    g.start({ update(dt) { rts.update(dt); }, draw() {} });
-    const hall = rts.spawn('hall', 'blue', 96, 96), m1 = rts.spawn('mine', null, 248, 96), w1 = rts.spawn('worker', 'blue', 120, 140);
-    const rhall = rts.spawn('hall', 'red', 640, 480); rts.spawn('mine', null, 560, 520); for (let i = 0; i < 3; i++) rts.spawn('worker', 'red', 600 + i * 12, 440);
-    rts.order([w1], 'gather', m1); const before = rts.side('blue').res.gold; rts.train(hall, 'worker'); const paid = rts.side('blue').res.gold;
-    rts.ai('red', { build: [['barracks'], ['soldier', 4]], waves: { first: 40, every: 60, min: 3 } });
-    const w2 = rts.spawn('worker', 'blue', 130, 150), placed = rts.order([w2], 'build', { kind: 'barracks', cx: 10, cy: 3 });
-    g.advance(20); const gold = rts.side('blue').res.gold, barracks = rts.of('blue', 'barracks')[0]; // before red's wave comes for it
-    g.advance(40); const rb = rts.of('red', 'barracks')[0], rs = rts.of('red', 'soldier').length;
-    check(`${ed}: E.Strategy's economy: trips to the depot pay, training costs and makes a unit, a worker builds a barracks; red's AI builds its order and sends a wave`, paid === before - 50 && gold > paid - 100 && ev.made >= 1 && placed && barracks && barracks.progress === 1 && rb && rb.progress === 1 && rs >= 3 && ev.waves >= 1 && !!rhall,
-      `gold ${before} -> ${paid} -> ${gold}, made ${ev.made}, barracks ${barracks ? barracks.progress : 'none'}, red's ${rb ? rb.progress : 'none'} and ${rs} soldiers, waves ${ev.waves}`);
-    check(`${ed}: E.Strategy's fog: the player sees round its units and remembers buildings seen; a foe far off is hidden`, rts.fog.visible([7, 9]) && !rts.visible(rts.of('red', 'worker')[0] || rhall), JSON.stringify(rts.fog.visible([7, 9])));
+  // touch zones (M11b): a finger in a zone holds its act until it lifts, two fingers two zones, two in one zone hold it
+  // until both lift; no stick, no tap; with no zones a finger is a gesture again
+  { const g = new E.Game({ headless: true, view: 'overhead', input: Object.assign({}, E.Input.DEFAULT, { flipL: ['KeyZ'], flipR: ['KeyM'] }) }), I = g.input, W = g.screen.W, H = g.screen.H, seen = [];
+    g.start({ update() { seen.push((I.down('flipL') ? 'L' : '-') + (I.down('flipR') ? 'R' : '-') + (I.clicked() ? 'c' : '')); }, draw() {} });
+    const step = () => g.advance(1 / 120), f = (t, x, id) => { I.feed(t, x, H / 2, { touch: true, id }); step(); };
+    I.zones = [{ x0: 0, y0: 0, x1: .5, y1: 1, act: 'flipL' }, { x0: .5, y0: 0, x1: 1, y1: 1, act: 'flipR' }];
+    f('down', W * .25, 1); f('down', W * .75, 2); f('up', W * .25, 1); f('up', W * .75, 2); f('down', W * .1, 3); f('down', W * .3, 4); f('up', W * .1, 3); f('up', W * .3, 4);
+    I.zones = null; f('down', W * .25, 5); f('up', W * .25, 5); step();
+    check(`${ed}: input zones: a finger holds its zone's act until it lifts, two fingers two zones, two in one zone until both lift; none: a tap`, seen.join(' ') === 'L- LR -R -- L- L- L- -- -- --c --', seen.join(' '));
     g.dispose(); }
-  // a building's rally point (a right click with it selected); an AI that makes its losses again and mines nearest home
-  { const g = new E.Game({ headless: true, view: 'topdown' }), map = new E.TileMap({ w: 48, h: 36 });
-    const rts = new E.Strategy(g, { map, kinds, sides: { blue: { res: { gold: 900 } }, red: { res: { gold: 900 } } }, player: 'blue' });
-    g.start({ update(dt) { rts.update(dt); }, draw() {} });
-    const hall = rts.spawn('hall', 'blue', 96, 96); rts.smart([hall], 300, 120); rts.train(hall, 'worker'); g.advance(3); const made = rts.of('blue', 'worker')[0], walks = made && made.orders[0] && made.orders[0].kind === 'move' && made.orders[0].x === 300;
-    const rh = rts.spawn('hall', 'red', 600, 450), far = rts.spawn('mine', null, 120, 300), near = rts.spawn('mine', null, 660, 520); for (let i = 0; i < 2; i++) rts.spawn('worker', 'red', 560 + i * 14, 430);
-    rts.ai('red', { build: [['worker', 2], ['soldier', 2]] }); g.advance(1); const mining = rts.of('red', 'worker').every(w => w.orders[0] && w.orders[0].target === near);
-    g.advance(20); const before = rts.of('red', 'soldier').length; rts.remove(rts.of('red', 'soldier')[0]); g.advance(20); const after = rts.of('red', 'soldier').length;
-    check(`${ed}: E.Strategy: a right click with a building selected sets its rally point (what it makes walks there); the AI makes its losses again and mines nearest its depot, not nearest each worker`,
-      hall.rally && hall.rally.x === 300 && walks && mining && before === 2 && after === 2 && !!rh && !!far, `rally ${JSON.stringify(hall.rally)}, made and walking there ${walks}; mining near ${mining}; soldiers ${before} -> one lost -> ${after}`);
-    g.dispose(); }
-  // the day clock and needs
-  const c = new E.Clock({ day: 240, hour: 8 }); const noon = (c.update(40), c.light().ambient); c.update(80); const night = c.night, label = c.label(), dark = c.light().ambient;
-  const agent = { x: 0, y: 0, money: 10, needs: {} }; E.needs(agent, { hunger: .02, fun: .005 }, 30);
-  const pick = E.choose(agent, [{ id: 'ride', gives: { fun: -.8 }, x: 10, y: 0, cost: 5 }, { id: 'food', gives: { hunger: -.7 }, x: 60, y: 0, cost: 3 }, { id: 'gift', gives: { fun: -.5 }, cost: 50 }]);
-  check(`${ed}: E.Clock (hours, night, the label, the light) and needs (the urgent need wins, a price too high is skipped)`, noon > .9 && night && label === 'DAY 1  20:00' && dark < .3 && pick && pick.id === 'food' && Math.abs(agent.needs.hunger - .6) < 1e-9, `${noon.toFixed(2)} ${night} ${label} ${dark.toFixed(2)} ${pick && pick.id}`);
+  // a tap on a dialog's choice picks it (choiceAt gives where)
+  { const g = new E.Game({ headless: true }), D = new E.Dialog(g); let picked = -1; D.say('Which?', { choices: ['ONE', 'TWO', 'THREE'], onChoice: i => { picked = i; } }); g.start({ update(dt) { D.update(dt); }, draw() {} });
+    for (let i = 0; i < 60 && D.typing; i++) g.advance(1 / 60); const q = D.choiceAt(2); g.input.feed('down', ...q, { touch: true }); g.advance(1 / 60); g.input.feed('up', ...q, { touch: true }); g.advance(1 / 60);
+    check(`${ed}: E.Dialog: a tap on a choice picks it (choiceAt gives where)`, picked === 2 && !D.open, `picked ${picked} at ${q}`); g.dispose(); }
 }
 
+// the arcade module: extra lives, two players taking turns, the continue, initials into a table, the attract mode's phases
 function arcades(E, ed) {
   const game = new E.Game({ headless: true }), I = game.input, step = (n = 1) => { for (let i = 0; i < n; i++) game.advance(1 / 60); };
   const a = new E.Arcade(game, { id: 'ct-every-' + ed, lives: 2, every: 1000 }); a.start(1); a.add(2500);
@@ -1369,47 +1122,6 @@ function arcades(E, ed) {
   const f = new E.Arcade(game, { id: 'ct-attract-' + ed, idle: 1, demo: 2, scores: 1 }), ph = [f.attract(.6), f.attract(.6), f.attract(2.1), f.attract(1.1)];
   f.attract(1.2); f.endDemo(); const ended = f.phase; f.wake();
   check(`${ed}: E.Arcade.attract: the title, a demo after the idle time, the scores, the title again; endDemo shows the scores`, ph.join() === 'title,demo,scores,title' && ended === 'scores' && f.phase === 'title', ph.join() + ' ' + ended);
-}
-function grids(E, ed) {
-  const g = new E.Grid(8, 6, { walkable: (x, y) => !(x === 3 && y < 4) }), p = g.path([0, 0], [7, 0]), r = g.reach([0, 0], 3);
-  check(`${ed}: E.Grid: A* round a wall (16 cells, ends included), Dijkstra's reach (9 cells within 3, the wall's left out)`, p.length === 16 && p[15].join() === '7,0' && r.cells.length === 9 && !r.has([3, 0]) && r.cost([1, 2]) === 3 && r.path([2, 1]).length === 4, p.length + ' ' + r.cells.length);
-  tactics(E, ed);
-  const same = g.path([0, 5], [7, 5]).map(c => c.join()).join(' ') === g.path([0, 5], [7, 5]).map(c => c.join()).join(' ');
-  check(`${ed}: E.Grid.path: the same answer every time (its ties broken one way)`, same && g.path([0, 0], [3, 0]).length === 0 && g.path([0, 0], [3, 0], { ends: true }).length > 0);
-  const d8 = new E.Grid(6, 6, { diagonal: true });
-  check(`${ed}: E.Grid diagonal: Chebyshev, a straight diagonal path`, d8.dist([0, 0], [4, 3]) === 4 && d8.path([0, 0], [4, 4]).length === 5 && d8.neighbours([2, 2]).length === 8);
-  const hx = new E.Grid(7, 7, { hex: 'pointy' }), fl = new E.Grid(7, 7, { hex: 'flat' });
-  check(`${ed}: E.Grid hex: six neighbours (odd rows shifted), steps, paths, lines`, hx.neighbours([2, 2]).map(c => c.join()).join(' ') === '3,2 2,3 1,3 1,2 1,1 2,1' && hx.neighbours([2, 3]).length === 6 && hx.dist([0, 0], [3, 3]) === 5 && hx.path([0, 0], [3, 3]).length === 6 && hx.line([0, 0], [3, 3]).length === 6 && fl.dist([0, 0], [3, 3]) === 5 && fl.neighbours([3, 3]).length === 6, hx.neighbours([2, 2]).map(c => c.join()).join(' '));
-  check(`${ed}: E.Grid hex: centre and toCell are each other's inverse`, [[0, 0], [3, 4], [6, 5]].every(c => hx.toCell(...hx.center(c, 16), 16).join() === c.join() && fl.toCell(...fl.center(c, 16), 16).join() === c.join()));
-  const room = new E.Grid(11, 11, { walkable: (x, y) => !(x === 6 && y === 5) }), fov = room.fov([5, 5], 4);
-  check(`${ed}: E.Grid.fov: a pillar's shadow, the pillar seen, the radius kept`, fov.has('6,5') && !fov.has('8,5') && fov.has('8,7') && fov.has('5,1') && !fov.has('5,0') && !fov.has('0,0'), [...fov].length + ' cells');
-  const R = E.rng(5), walls = new Set(); for (let i = 0; i < 60; i++) walls.add(Math.floor(R() * 20) + ',' + Math.floor(R() * 20));
-  const big = new E.Grid(20, 20, { walkable: (x, y) => !walls.has(x + ',' + y) }); let asym = 0;
-  for (let i = 0; i < 120; i++) { const a = [Math.floor(R() * 20), Math.floor(R() * 20)], b = [Math.floor(R() * 20), Math.floor(R() * 20)]; if (walls.has(a.join()) || walls.has(b.join())) continue; if (big.fov(a, 30).has(b.join()) !== big.fov(b, 30).has(a.join())) asym++; }
-  check(`${ed}: E.Grid.fov is symmetric (what a sees sees a), on a scattered map`, asym === 0, asym + ' one-way pairs');
-  const hill = new E.Grid(6, 1, { height: x => x * 4 });
-  check(`${ed}: E.Grid.reach: climb and drop limit a step`, hill.reach([0, 0], 9, { climb: 4 }).cells.length === 6 && hill.reach([0, 0], 9, { climb: 3 }).cells.length === 1 && hill.reach([5, 0], 9, { drop: 3 }).cells.length === 1);
-  const groups = new E.Grid(4, 2).groups((x, y) => 'aabbaaab'[y * 4 + x]);
-  check(`${ed}: E.Grid.groups and flood: neighbours of one key, biggest first`, groups.map(x => x.length).join() === '5,3' && new E.Grid(4, 2).flood([3, 1], (x, y) => 'aabbaaab'[y * 4 + x] === 'b').length === 3);
-  const fog = new E.Fog(room); fog.update([{ cx: 5, cy: 5, r: 3 }]); const seen1 = fog.visible([5, 2]); fog.update([{ cx: 1, cy: 1, r: 1 }]);
-  check(`${ed}: E.Fog: visible from the viewers now, seen stays after`, seen1 && !fog.visible([5, 2]) && fog.seen([5, 2]) && !fog.seen([10, 10]));
-  const t = new E.Turns([{ id: 'hero', speed: 100 }, { id: 'bat', speed: 200 }, { id: 'slime', speed: 50 }], { mode: 'speed' });
-  const ct = new E.Turns([{ id: 'a', speed: 100 }, { id: 'b', speed: 150 }], { mode: 'ct' }), ahead = ct.order(4).map(a => a.id).join();
-  const ph = new E.Turns([{ id: 'a', side: 'hero' }, { id: 'b', side: 'foe' }, { id: 'c', side: 'hero' }], { mode: 'phase' });
-  const atb = new E.Turns([{ id: 'x', speed: 100 }, { id: 'y', speed: 200 }], { mode: 'atb' }); atb.update(.6);
-  check(`${ed}: E.Turns: by speed (a bat twice, a slime half), charge time's order ahead, phases, ATB gauges`, [0, 1, 2, 3, 4, 5, 6].map(() => t.next().id).join() === 'bat,hero,bat,bat,hero,bat,slime' && ahead === 'b,a,b,a' && [0, 1, 2].map(() => ph.next().id).join() === 'a,c,b' && atb.ready().map(a => a.id).join() === 'y', ahead);
-  const maze = new E.Grid(5, 3, { walkable: (x, y) => y === 1 || x === 3 }), m = new E.GridMover({ cx: 0, cy: 1, speed: 10 });
-  m.update(.05, maze, [1, 0], { keep: true }); m.update(.05, maze, [0, -1], { keep: true }); for (let i = 0; i < 6; i++) m.update(.05, maze, null, { keep: true });
-  check(`${ed}: E.GridMover: a turn asked early is taken at the first opening (Pac-Man)`, m.cx === 3 && m.cy === 0, m.cx + ',' + m.cy);
-  // gen: the same rows for a seed, floors joined, marks on floor
-  const joined = L => { const rows = L.rows, open = E.gen.open(rows), seen = new Set([L.start.join()]), q = [L.start]; while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + ',' + (y + dy); if (!seen.has(k) && rows[y + dy] && rows[y + dy][x + dx] !== '#') { seen.add(k); q.push([x + dx, y + dy]); } } } return open.every(c => seen.has(c.join())); };
-  const kinds = [['rooms', o => E.gen.rooms(40, 24, o)], ['bsp', o => E.gen.bsp(40, 24, o)], ['cave', o => E.gen.cave(40, 24, o)], ['maze', o => E.gen.maze(31, 21, o)], ['maze prim', o => E.gen.maze(31, 21, Object.assign({ algo: 'prim', braid: .5 }, o))]];
-  for (const [name, make] of kinds) {
-    const a = make({ seed: 7 }), b = make({ seed: 7 }), c = make({ seed: 8 });
-    check(`${ed}: E.gen.${name}: the same rows for the same seed, others for another, every floor joined, walled round`, a.rows.join() === b.rows.join() && a.rows.join() !== c.rows.join() && joined(a) && a.rows[0].replace(/#/g, '') === '' && a.rows.every(r => r[0] === '#'), name);
-  }
-  const lv = E.gen.rooms(40, 24, { seed: 2 }), got = E.gen.mark(lv, 'g', 6, { seed: 3, far: 5 }), pts = E.gen.scatter(30, 20, { seed: 4, r: 3 });
-  check(`${ed}: E.gen.mark puts n marks on floor away from the start; scatter keeps its distance`, got.length === 6 && got.every(([x, y]) => lv.rows[y][x] === 'g' && Math.abs(x - lv.start[0]) + Math.abs(y - lv.start[1]) >= 5) && pts.length > 20 && pts.every((p, i) => pts.every((q, j) => i === j || Math.hypot(p[0] - q[0], p[1] - q[1]) >= 3 - 1e-9)));
 }
 
 // E.Shell in a headless game: no DOM, but its screens' names, the pause it follows and back() still work; the agent
@@ -2373,18 +2085,6 @@ const SHELL = () => {
   game.dispose(); out.gone = !q('.esh') && game.shell === null;
   return out;
 };
-// docs/ASSETS.md's examples in a game: the surfaces (on a small map), the stool, the worked entries (as card-<id>), and
-// the use block in draw (its shape, its solid and its sprite); what is drawn with and without it, and every warning
-// the terrain drawn in the side view: chunks painted once, then only where a carve touched; its pixels on screen
-const TERRAIN_DRAW = () => {
-  const E = My3D2dge, game = new E.Game({ canvas: 'screen', res: 'snes', view: 'side', loop: false }), land = new E.Terrain({ w: 400, h: 200, chunk: 32, materials: [{ color: '#8a5a34', top: '#5aa040' }] }), out = {};
-  land.fill((x, y) => y < 60 ? 1 : 0); game.view.scale = 1;
-  game.start({ update() {}, draw(r) { r.sky(['#000', '#000']); land.draw(r); } }); game.focus(128, 0, 60);
-  game.advance(1 / 60, { draw: true }); out.first = land.drawn; game.advance(1 / 60, { draw: true }); out.again = land.drawn;
-  land.carve(130, 60, 10); game.advance(1 / 60, { draw: true }); out.carved = land.drawn;
-  const d = game.screen.buf.getContext('2d').getImageData(0, 0, game.screen.W, game.screen.H).data; let lit = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 1] > 120 && d[i] < 140) lit++; out.lit = lit;
-  return out;
-};
 // r.pick on a body drawn from its kept image (r.actor's every): the same box as on the frames it is redrawn, so where two
 // bodies' boxes meet the answer holds from frame to frame. Its box is scanned through r.pick on a line across its middle
 // and one down it, on the frame it is drawn and on the two its image is kept
@@ -2402,6 +2102,8 @@ const PICK_KEPT = () => {
   }
   return out;
 };
+// docs/ASSETS.md's examples in a game: the surfaces (on a small map), the stool, the worked entries (as card-<id>), and
+// the use block in draw (its shape, its solid and its sprite); what is drawn with and without it, and every warning
 const CARD = ([use, surf, entry, worked]) => {
   const E = My3D2dge, out = { warns: [] }, warn = console.warn; console.warn = (...a) => { out.warns.push(a.join(' ')); warn(...a); };
   const rows = ['#####', '#.~..', '#....', '#....'], legend = { '#': 1, '~': { floor: 'water' } };
@@ -2508,8 +2210,6 @@ for (const [ed, file] of EDITIONS) {
     const PK = await run(PICK_KEPT);
     check(`${ed}: r.pick gives a body drawn from its kept image (every: 3) the same box as on the frames it is redrawn`, PK.length === 6 && PK.every(b => b === PK[0]) && !/undefined/.test(PK[0]), PK.join(' | '));
   }
-  const TD = await run(TERRAIN_DRAW);
-  check(`${ed}: terrain: the first draw paints the chunks on screen, the next none, a carve only the chunks it touched; it shows on screen`, TD.first > 4 && TD.again === 0 && TD.carved >= 1 && TD.carved <= 4 && TD.lit > 100, JSON.stringify(TD));
   const CODE = FENCED('docs/ASSETS.md').map(x => x.code), K = await run(CARD, CODE);
   console.log('  the asset card:', JSON.stringify(Object.assign({}, K, { warns: K.warns.length })));
   check(`${ed}: docs/ASSETS.md has its four examples (use, surfaces, an entry, worked entries)`, CODE.length === 4 && K.cards.length >= 6, CODE.length + ' blocks, ' + K.cards.length + ' worked entries');

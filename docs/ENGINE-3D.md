@@ -9,7 +9,7 @@ the code below them.
 | What | Where |
 | --- | --- |
 | The 3D engine (an ES module) | `engine/my-3d2dge-3d.js`; built copy `dist/my-3d2dge-3d.js` |
-| Its manual | its header (the `/*! ... */` comment), with a complete quick-start game; about 7,200 tokens |
+| Its manual | its header (the `/*! ... */` comment), with a complete quick-start game; about 6,300 tokens |
 | The 3D starter: a title stage and every 3D slice | `src/starter3d/` and `src/starter3d.template.html`, built into `dist/my-3d2dge-3d.html` |
 | The 3D kits, one slice each | `dist/kits/my-3d2dge-3d-action.html`, `dist/kits/my-3d2dge-3d-shooter.html` |
 | For an agent, in the handoff package | `my-3d2dge-3d.js`, `vendor/`, each 3D kit's game readable (`kits/3d-<id>.js`, with the page that plays it, `kits/3d-<id>.html`) and a 3D template game (`game3d/`, the quick start), with `tools/check.mjs` to serve and play them (D85) |
@@ -45,20 +45,15 @@ screen, sound. The 3D engine adds `E.World3D` (and `E.THREE`, `E.TSL`, `E.RAPIER
   pinch and Settings work as in 2D), a chase camera that swings round behind the hero, first person, fly and fixed (in those a click captures the mouse to
   turn the camera; not while a session is recorded, whose record has no pointer lock). Its
   pose is worked out in the fixed steps, so the controls that read it replay the same.
-- **Camera zones, lock-on, tank controls** (v0.79.0): `camera.zones` and the `'zones'` mode give each region of a level
-  its own camera (fixed, one that turns after the target, one that slides on a rail), Resident Evil's: the cut waits
-  until the target is `margin` units into the next region, so a border never flicks back and forth, and across a cut
-  `camera.ground` keeps the old camera's way while the stick is held the same way. `camera.lock(hero, mobs)` locks on
-  (Zelda's targeting): the one in sight (a clear line, in range) nearest where the hero faces; `cycle` goes round to the
-  next; the chase and first cameras swing behind the hero to frame both and `ground()` strafes round the target; a
-  reticle marks it; it lets go of a target that dies, leaves or gets too far. Whom it picks reads only the world, never
-  the camera, so it replays the same. `camera.steer` is camera-relative or tank controls, by the player's setting
-  (`E.World3D.CONTROLS`).
-- **Doors between rooms** (v0.79.0): a door thing swings on hinges (`swing: true`) or rises, takes a key
-  (`locked: 'iron'`, `world.unlock(door, inv)`), and `world.through(door, hero)` plays Resident Evil's door opening:
-  the camera cuts to the door, it swings open as the camera goes through, the hero comes out beyond it, while the rest
-  of the world holds still (`world.passing`). `world.reach(hero)` is the thing in front within reach: what a check
-  button acts on. `trunk` (an item box) and `typewriter` (a save point, with the 2D engine's `game.saves`) are things.
+- **Lock-on** (v0.79.0): `camera.lock(hero, mobs)` locks on (Zelda's targeting): the one in sight (a clear line, in
+  range) nearest where the hero faces; `cycle` goes round to the next; the chase and first cameras swing behind the hero
+  to frame both and `ground()` strafes round the target; a reticle marks it; it lets go of a target that dies, leaves or
+  gets too far. Whom it picks reads only the world, never the camera, so it replays the same. (Camera zones and tank
+  controls went with 3D Horror, the `'behind'` camera with the karts and ships before it: D274, D268.)
+- **Doors and reach** (v0.79.0): a door thing swings on hinges (`swing: true`) or rises, and shows a lock while `locked`
+  holds a key's id; `world.reach(hero)` is the thing in front within reach: what a check button acts on. `trunk` (an
+  item box) and `typewriter` (a save point, with the 2D engine's `game.saves`) are things. (`world.unlock` and
+  `world.through`, Resident Evil's door between rooms, went with 3D Horror, D274.)
 - **Split screen** (v0.80.0): with the 2D engine's `game.splitScreen(n)`, viewport i draws through `world.cameras[i]`
   (`world.addCamera(o)`) in its own part of the one 3D canvas (a scissor each; the first clears), the HUD drawn per
   viewport as in 2D; filters are off while split.
@@ -121,8 +116,8 @@ self-contained file: it loads the two vendored libraries through its import map,
 materials only, no compute or storage buffers, nothing read back from the GPU, vendored imports); the manual's quick start
 run as the manual hosts it; every 3D page on WebGL 2 and WebGPU (SwiftShader, through the stand-in canvas the 3D labs'
 tests use): the title draws, each slice starts, its proof gives the same hash twice and on both backends, a few seconds
-of scripted play move the hero and build no GPU pipeline mid-game; the camera's contracts (lock-on, zones and their
-cuts, the stick across a cut, tank steering, the door between rooms) at four refresh rates' steps; every core shape built and drawn on both backends,
+of scripted play move the hero and build no GPU pipeline mid-game; the camera's lock-on and `world.reach` at four
+refresh rates' steps; every core shape built and drawn on both backends,
 solid where it stands (a hero stops at a crate, lands on a table), and a sheet of each beside its 2D picture; every kit on an upright phone (the 3D picture lies exactly under
 the game's, the touch buttons are there). Pictures in `check-output/kit3d/`. `tools/doctrine-check.mjs` counts the manual;
 `tools/version.mjs` keeps its version line with the rest.

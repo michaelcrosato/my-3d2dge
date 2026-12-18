@@ -125,7 +125,7 @@ export function diet(src, parts, used, kinds, o = {}) {
   const label = sec => sec.id + '. ' + sec.title;
   // the parts the kit calls: one of their E names, or a method they add or the table names as their way in (entries:
   // fields it reads; names: strings and option names it writes, game.go's 'iris')
-  // (a part's via: the names its methods count on, r for the renderer's, so the grid module's grid.shape is not r.shape;
+  // (a part's via: the names its methods count on, r for the renderer's, so Mode 7's m7.shape is not r.shape;
   // its proto: false, methods that wrap the class's own, which reach it only through its entries)
   const on = (p, m) => !p.via || !used.on || [...(used.on.get(m) || [])].some(w => w === '?' || p.via.includes(w));
   const calls = p => S.some(s => s.part === p && (s.E.some(n => used.E.has(n)) || (p.proto !== false && s.proto.some(([, m]) => used.props.has(m) && on(p, m))))) || (p.entries || []).some(m => used.props.has(m)) || (p.names || []).some(m => used.strings && used.strings.has(m));

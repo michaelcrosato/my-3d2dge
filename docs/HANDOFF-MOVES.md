@@ -157,8 +157,7 @@ What the first writing did not say, found by reading the code on 2026-12-18. Eac
    playground's new version turns each on, and each default changed afterwards is a decision of the owner's. The same
    holds for the Mover: a tap that hops (C5), air control by commitment (rule 5) and a bonk off a sprint (C6) change
    every scripted jump in the suites and every game on the Mover unless they are options.
-2. **A pose is not only a picture.** The fighting module makes its hurt and hit boxes from the rig's joints
-   (`engine/modules/fight.js`, `_boxes`); shots, bolts and strikes leave from `rig.hand()` and `rig.tip()` (Emberdeep's
+2. **A pose is not only a picture.** Shots, bolts and strikes leave from `rig.hand()` and `rig.tip()` (Emberdeep's
    skills and monsters, and the 3D action kit's strikes); every humanoid monster's reach is measured on a
    spare rig with `rig.update(1, ...)` (`30-monsters-core.js`, and the 3D action kit the same way); `checkRig` fails a
    body whose hand or tip moves more than .01 with a look, "so a look would move a shot". So an added breath, a

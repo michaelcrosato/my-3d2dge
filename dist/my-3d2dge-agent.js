@@ -1,5 +1,5 @@
 /*!
-my-3D2dge AGENT EDITION v0.178.0: the essential engine in one file, for AI coding agents
+my-3D2dge AGENT EDITION v0.179.0: the essential engine in one file, for AI coding agents
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 Retro-modern 2D games drawn entirely by code: no image or sound files, no dependencies, no network.
@@ -354,7 +354,7 @@ game.start({
 - Puzzle (Tetris): view 'overhead', res 'nes', a 2D array drawn with E.px.rect in r.overlay,
   input.repeat('left', .17, .05) for auto-shift, game.every(speed, fall) for gravity.
 - Third-person stealth (Assassin's Creed): the full engine's kit (E.Mover climbs and leaps, E.Suspicion, r.sightCone);
-  here, Body + map.ledge to climb, E.sees for guards, FlowField({ climb, drop }) to chase. Kit: dist/kits/...-stealth.html.
+  here, Body + map.ledge to climb, E.sees for guards, FlowField({ climb, drop }) to chase.
 
 ## Rules
 1. World units and dt everywhere. Feel numbers (units per second, tile = 16): walk 70-90, run 95-140, jump 250-320
@@ -389,7 +389,7 @@ only what the game needs; never read one whole. Its home page, index.html, opens
 (function (root) {
 'use strict';
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
-const E = { version: '0.178.0', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
+const E = { version: '0.179.0', build: 'dev-build', edition: 'agent', name: 'my-3D2dge', TAU, DEG, current: null };   // build: the commit, stamped in a shared copy
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings, save slots and language): its path, and in the play file (index.html,
 // tools/play.mjs), where every page it carries shares the path, the page it plays (?play=<id>) too. href: a recorded

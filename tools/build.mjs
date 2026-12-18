@@ -29,7 +29,7 @@
 // template's <head> becomes its icon, the drawing as a data: address (Emberdeep's tags are in its template); the play
 // file's tags come at <!-- @play-head description|tags --> (PLAY_HUB, below). node tools/catalogue-test.mjs checks both pages.
 // MODULES (engine/modules/<name>.js, engine/modules/README.md): each loads after the core, in a <script> of its own. The
-// reference editions carry every module; a kit carries the ones its slice names in its header (@modules grid gen) and
+// reference editions carry every module; a kit carries the ones its slice names in its header (@modules arcade dualsense) and
 // the ones those need; an examples page the ones its entry names (Emberdeep: dualsense, hub).
 // THE SESSION CLIENT (AI Hub Session Protocol v1; D159): <!-- @hub-client --> in a template's <head>, right after its
 // <meta charset>, becomes 52in1's client exactly as vendor/hub/session.js holds it, in a <script> of its own with nothing
@@ -69,7 +69,7 @@ const DIET = [
   { part: 'platformertwirl', sections: ['16f'], entries: ['twirl', 'twirlHit', 'twirling', 'twirled'], names: ['twirl', 'twirlPressed'], with: 'platformer' },   // the Platformer's twirl (twirl(), twirlHit(thing): a whirl that hits what it touches, and lifts it once in the air): only for a kit that twirls
   { part: 'headturn', sections: ['11b'], entries: ['headYaw', 'headPitch', 'lively'], names: ['lookAt', 'lively'] },   // a Humanoid's head turned to look at something: only for a kit that writes the rig state's lookAt as an option ({ lookAt: thing }), reads rig.headYaw / rig.headPitch, or writes or reads lively (a lively body's head moves by itself: the reaction 'head') (lookAt is not an entry: the 3D engine's camera has a lookAt of its own)
   { part: 'body', sections: ['17'] },                         // E.Body
-  { part: 'shapes', sections: ['21e'], via: ['r'] },          // E.SHAPES, r.shape (on the renderer: the grid's grid.shape is not it); the core library's shapes go with it, its materials stay (a roof: 'cobble')
+  { part: 'shapes', sections: ['21e'], via: ['r'] },          // E.SHAPES, r.shape (on the renderer: Mode 7's m7.shape is not it); the core library's shapes go with it, its materials stay (a roof: 'cobble')
   { part: 'solids', sections: ['21g'], entries: ['solid', 'solids', 'moveSolid', 'solidFits'], with: 'tilemap', proto: false },   // map.solid, map.moveSolid and map.solidFits; its collide, groundAt and heightAt wrap the map's own
   { part: 'thirdperson', sections: ['17b', '17c', '17d'] },   // E.ACTIONS, E.Action, E.Mover, E.sees, E.hears, E.Suspicion
   { part: 'moveracro', sections: ['17e'], entries: ['acrobatics'], names: ['acrobatics'], with: 'thirdperson' },   // the Mover's acrobatic moves: only for a kit that writes or reads acrobatics

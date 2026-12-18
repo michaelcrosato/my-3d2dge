@@ -1,7 +1,7 @@
 # Handoff: the lean repo, second pass (fourteen kits out, nine modules with them)
 
-> **Status (2026-12-18, at v0.178.0): stages 0 and 1 merged (this plan, D274; the fourteen kits); stage 2, the
-> modules, next.** Stages 1 to 4
+> **Status (2026-12-18, at v0.179.0): stages 0 to 2 merged (this plan, D274; the fourteen kits; the nine modules);
+> stage 3, the kit frame and the owner's list, next.** Stages 1 to 4
 > follow, one pull request each, in order. Two outside reviews checked it before it landed ([What the reviews
 > found](#what-the-reviews-found)): what held up in the code is in the stages; four calls wait on the owner. [Progress](#progress) says what has landed; [Resume](#resume) says how to
 > pick it up. The owner's word is D274. Baseline: v0.177.0, tracked files about 80.6 MB (58.2 of it built), 17 kits,
@@ -155,8 +155,8 @@ own code, not the kits'), the genre names a recipe or the controls standard keep
 | Stage | What | Version | Commit | Status |
 | --- | --- | --- | --- | --- |
 | 0 | this plan, D274 | v0.177.1 | `288ef7a` | merged (#352) |
-| 1 | the fourteen kits | v0.178.0 | | in its pull request |
-| 2 | the nine modules | | | |
+| 1 | the fourteen kits | v0.178.0 | `9b6767c` | merged (#353) |
+| 2 | the nine modules | v0.179.0 | | in its pull request |
 | 3 | what is left to slim, the owner's list | | | |
 | 4 | the suites: what runs when, the audit, done | | | |
 

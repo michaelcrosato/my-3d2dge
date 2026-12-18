@@ -5,6 +5,26 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.179.0 (2026-12-18)
+
+- **Engine**: the nine modules only the removed kits loaded go, the owner's word (D274, `docs/HANDOFF-LEAN2.md` stage 2):
+  fight, gen, grid, mesh, physics, rpg, story, strategy and terrain, with every name they put on `E` (`E.FightStage`,
+  `Fighter`, `FightAI`, `FIGHT_KEYS`, `Match`, `FightSelect`, `gen`, `Grid`, `Fog`, `GridMover`, `tint`, `Turns`,
+  `Mesh`, `Physics`, `RPG`, `Story`, `Strategy`, `Clock`, `needs`, `choose`, `overlay`, `tooltip`, `Terrain`). Five
+  modules are left: arcade, mode7, dualsense, hub and hub-world. Mode 7's `m7.mesh` draws any `{ draw(g, project, o) }`
+  and the minimap's `fog` reads any `{ visible, seen }`.
+- **Engine**: the 3D engine drops what only 3D Horror and the first pass's 3D kits used: the camera's zones and their
+  cuts, the behind camera, tank steering and `World3D.CONTROLS`, `world.unlock`, `world.through` and `world.passing`.
+  Lock-on and the fixed camera, which the kept kits use, stay.
+- **Tools**: the core checks that lived inside the modules' tests (input gestures, the free camera, input zones, a
+  dialog's tap on a choice) run in a section of their own; the modules' checks went with them, and the phone test's
+  army case with `tools/fixtures/army.html`. Not rebuilt (D273's way): 200 rigs drawn in 30 ms on a phone, `r.pick`
+  front to back over a crowd, and selecting, ordering, boxing and panning on real touch.
+- **Docs**: API.md, AI_GUIDE.md and README: every genre recipe and playbook row stands on the core now (Pinball and
+  Lemmings, which cannot without a physics or terrain system, went); the module lists name the five left, dualsense
+  among them. KITS.md, ENGINE-3D.md, AGENTS.md, the handoff README and `engine/modules/README.md` follow; the 3D
+  manual's size, about 6,300 tokens, is corrected in CLAUDE.md, README and ENGINE-3D.md.
+
 ## 0.178.0 (2026-12-18)
 
 - **Engine**: fourteen kits go, the owner's word (D274, `docs/HANDOFF-LEAN2.md` stage 1): Adventure, Platformer, Pinball,
