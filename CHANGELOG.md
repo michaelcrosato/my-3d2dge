@@ -5,6 +5,46 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.173.0 (2026-12-18)
+
+- **Emberdeep**: the playground's yard has seven new stations, east of the tower on ten new columns of ground (the
+  moves plan's Part A, D270): each shows a move the engine had and the yard did not. A cliff to climb on his breath
+  (jump at it to take hold; the stick climbs up, down and along; out of breath he lets go). A glider (a jump off the
+  cliff's top, then jump again in the air: a sail opens, sinks slowly and steers) and a fan whose updraft lifts it.
+  The tower's roof to lower from (a slow walk off its edge hangs him from it) onto a terrace below, and that terrace
+  to hop down from (jump at its very edge). A low bank on the pond's north shore that a swimmer climbs out onto. A
+  wall to dive into (the bonk: met in the air, a dive is knocked back). Long grass where a crouch sneaks, on his
+  feet, where everywhere else it crawls. And the knee-high blocks are vaulted by a running jump at their long side.
+- **Emberdeep**: in the yard's new version the roll button dives from a run on the ground, as it did in the air; at a
+  walk, locked on or carrying, it rolls as before.
+- **Emberdeep**: a station of the yard has an address: `#playground/yard/<hero>/<game or new>/<station>` (`vault`,
+  `terrace`, `roof`, `bank`, `cliff`, `glide`, `bonk`, `grass`) opens the yard with the hero at that station's reset
+  point, facing it. `__ed.PG.spots` lists them and `__ed.PG.spot(id)` puts him back at one, for a test or a filmstrip.
+- **Emberdeep**: the playground's side course has eight new stations, east of the wall jump's shaft on 87 new columns
+  (the moves plan's A9, D271): a ladder up the shaft's east face with planks beside it (a jump goes up through a plank;
+  down and jump drops through it); a hill where a run gathers speed past a run's, and down at a run rolls; a dip where
+  down held and jump tapped charges a dash; a strip of ice; a belt that carries what stands on it; a gap an air jump
+  crosses; a low gap under a roof that a dash crosses; and the east wall to cling to and leap off. Each of the body's
+  four switches (`momentum`, `airJumps`, `dash`, `wallCling`) is on only over its own station, so every older station of
+  the course is as it was.
+- **Emberdeep**: a station of the side course has an address: `#playground/side/<hero>/<station>` (`ladder`, `hill`,
+  `dip`, `ice`, `belt`, `airjump`, `dash`, `cling`). `__ed.PG.spots` and `__ed.PG.spot(id)` are those of the place he is
+  in.
+- **Emberdeep**: on the side course a wall jump no longer raises KNOCKED BACK (the band read the moment a wall jump
+  takes the stick from him as a hit); the double jump's how-to and its row in Keys & help say when it is made (again the
+  moment a jump lands, not in the air); and a sign's plate is no longer drawn across him as he jumps by it.
+- **Tools**: `tools/ed-playground-test.mjs`, section 10: each station opened at its address and its move made from
+  there, its word read, and from above the figure's place on the rock. A press and the action it starts are read in
+  the page's own frames.
+- **Tools**: `tools/ed-playground-test.mjs`, section 11: each station of the side course opened at its address and its
+  move made from there, its word read; a wall jump's word and a knock's; a sign's plate left out over him.
+- **Tools**: `tools/filmstrip.mjs` makes the folder of its `--out` when it is not there (on a fresh machine it stopped
+  with no picture written).
+- **Docs**: the moves plan's Part A says what was built at each station of the yard and of the side course and the
+  numbers measured there, where its account of the engine was off (a climber's hold in the air, the vault's reach, the
+  hop's window), and what the side course's measures found in the engine (five things, left for lane M); `DESIGN.md`
+  and `AGENTS.md` name the stations' addresses.
+
 ## 0.172.0 (2026-12-18)
 
 - **Engine**: sixteen kits out, the owner's word (D268, `docs/HANDOFF-LEAN.md` stage 1): Kart, Road, Zero, Special, Arcade, Metroidvania, Blaster, Puzzle, Rhythm, Point-and-click, Stealth and Sports, and in 3D Platformer, Racing, Flight and Crawler, with their slices, words, bots, routes, the asset sets `stealth.js` and `platformer3d.js`, their Labs cards (Starter kits and To check) and their pages in `dist/kits/` and the handoff package. The 2D starter keeps thirteen slices and the animation lab, the 3D starter three (action, shooter, horror); the families no kit is left in go from the title menus.

@@ -22,6 +22,21 @@
 //   9. from above (Top-down, where figures are drawn taller than the world): on the monkey bars his figure takes their
 //      scale, and a crouch lets go of them with no slam; hanging from a ledge it is drawn down from the lip; talking, he
 //      stands beside the villager, not between him and the camera; the rope is taken once a flight
+//   10. the stations that have an address (#playground/yard/<hero>/<version>/<station>: docs/HANDOFF-MOVES.md, Part A):
+//      each opens with him at its reset point, facing it, its how-to at the foot, and its move is made from there (A8:
+//      a running jump at a knee-high block vaults it; A7: a jump at the terrace's edge is a hop down; A4: a walk off
+//      the roof's edge lowers him to hang from it, and a swimmer climbs out onto the low bank; A1: a jump at the cliff
+//      takes hold of it and the stick climbs it on his breath, and at the tower's wall it is the wall kick still; A2:
+//      a jump press in the air off the ledge opens the glide, which sinks slowly and rises over the fan; A5: at a run
+//      the roll button dives, and the wall meets the dive in the air: a bonk; A6: a crouch crawls up to the long grass
+//      and sneaks through it)
+//   11. the side course's stations that have an address (#playground/side/<hero>/<station>: Part A's A9, what the
+//      Platformer has and the older course did not show): each opens with him at its reset point, facing it, its
+//      how-to at the foot, and its move is made from there (the ladder climbed to its top and down again, a plank
+//      jumped up through and dropped through; the hill run down faster than a run, a roll spent on the ramp, and from
+//      a stand on the slope the stick starts him up it; a charged dash in the dip; the ice slid on; the belt's carry;
+//      the air jump over its gap; the dash over the low gap; the cling at the east wall), and each of these moves is
+//      its own station's: away from it the same presses are the older course's (a backflip, one jump, a dive, a slide)
 //   and nothing done here is saved: the hero's save is the same after as before. No page error or engine warning.
 // Usage: node tools/ed-playground-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
@@ -275,6 +290,345 @@ await page.waitForTimeout(500); await hold('Space', 60);
 await until(() => { const M = __ed.PG.inYard.mover; return M.onGround || M.swimming; }, null, 'down from the rope');
 const ropes = await ev(() => { window.__w.on = false; return window.__w.ropes; });
 check(ropes === 1, `let go with a hop, he comes down without taking the rope again (${ropes} catch${ropes === 1 ? '' : 'es'})`);
+
+// ---- 10. the stations that have an address ----
+console.log('\n10. the stations: each at its address, at its reset point, and its move');
+await fresh();   // (a page of its own: the view the section before chose is not this one's)
+// a station's move is driven in the top-down view, where W is north and D east: the keys held as a person holds them, and
+// a press that has to come at a place (a jump within reach of a block) tapped in the page on the frame he is there
+let down = [];
+const keys = async want => { for (const k of want) if (!down.includes(k)) await page.keyboard.down(k); for (const k of down) if (!want.includes(k)) await page.keyboard.up(k); down = want; };
+// tapWhen(cond, action, then): the press comes on the frame cond is true; with then, an action's name, the same loop goes on
+// until the body is in that action, and answers with the word risen over him then ('' when none: PG.said), or false when it
+// never came. Read in the page, frame by frame: a hop down is over in a third of a second, which a look from here could miss
+const tapWhen = (cond, action, then) => ev(([c, a, n]) => new Promise(done => { const f = new Function('return (' + c + ')()'), t0 = performance.now(); let tapped = 0;
+  (function look() { const now = performance.now();
+    if (!tapped) { if (f()) { __ed.game.input.tap(a); tapped = now; if (!n) return done(true); } else if (now - t0 > 20000) return done(false); }
+    else { const A = __ed.PG.inYard.mover.action; if (A && A.name === n) return done({ said: __ed.PG.said }); if (now - tapped > 3000) return done(false); }
+    requestAnimationFrame(look); })(); }), [cond.toString(), action, then || null]);
+const word = id => ev(id => window.My3D2dge.t('playground.' + id).toUpperCase(), id);   // (a word as it rises over him: PG.said)
+const body = () => ev(() => { const m = __ed.PG.inYard.mover; return { x: m.x, y: m.y, z: m.z, at: [m.x, m.y, m.z].map(Math.round).join(', ') }; });
+async function station(id, hero = 'wanderer') {
+  await open(`playground/yard/${hero}/new/${id}`);
+  const q = await ev(id => { const m = __ed.PG.inYard.mover, p = __ed.PG.spots[id]; return { ok: !!p && Math.hypot(m.x - p[0], m.y - p[1]) < 2 && Math.abs(m.z - p[2]) < 1 && Math.abs(m.facing - p[3]) < .05, at: [m.x, m.y, m.z].map(Math.round).join(', '), sign: __ed.PG.station, hero: __ed.PG.state().hero }; }, id);
+  check(q.ok && q.sign === id && q.hero === hero, `#playground/yard/${hero}/new/${id}: he stands at its reset point, facing it, its how-to at the foot (${q.hero} at ${q.at}; station ${q.sign})`);
+  await ev(() => __ed.game.setView('topdown'));
+}
+const standing = () => until(() => { const m = __ed.PG.inYard.mover; return m.onGround && !m.action; }, null, 'standing again');
+const hardLanding = () => ev(() => { const c = __ed.ED.hero.rig.clips; return !!c && c.is('Land_Three_Point'); });   // (a landing that hurt: the Wanderer's captured three-point landing plays)
+// A8, the vault: from its reset point north at the knee-high block (its south face is at y 288)
+await station('vault');
+await keys(['KeyW']);
+let did = await tapWhen(() => __ed.PG.inYard.mover.y - 288 < 16, 'jump', 'vault');
+check(!!did, 'A8: a running jump at a knee-high block vaults it');
+check(did && did.said === await word('say.vault'), `and its word rises over him (${did && did.said})`);
+await keys([]); await standing(); s = await body();
+check(s.y < 272 && s.z < 1, `and lands him beyond it (${s.at})`);
+await station('vault', 'codex');   // (another hero's address stands him there too)
+// A7, the hop down: from its reset point south along the terrace (46 high; its south edge is at y 128), at a walk. The
+// press has to come within 10 of the edge: the engine steps a frame at most 50 ms long, so he is never past it unseen
+await station('terrace');
+await keys(['KeyS', 'KeyQ']);
+did = await tapWhen(() => __ed.PG.inYard.mover.y > 120, 'jump', 'hopDown');
+check(!!did, 'A7: a jump at the terrace\'s edge is a hop down');
+check(did && did.said === await word('say.hop_down'), `and its word rises over him (${did && did.said})`);
+await keys([]); await standing(); s = await body();
+check(s.z < 1 && s.y > 128 && !await hardLanding(), `and he lands on his feet below it, unhurt (${s.at})`);
+// A4, the roof: from its reset point east at a walk off the roof's east edge (x 544), over the terrace: he lowers himself
+// to hang from the lip, his feet 30 under it, and let go comes down onto the terrace
+await station('roof');
+await keys(['KeyD', 'KeyQ']);
+check(await until(() => !!__ed.PG.inYard.mover.hanging, null, 'hanging from the roof'), 'A4: a walk off the roof\'s edge lowers him to hang from it');
+await keys([]);
+check(await until(() => { const m = __ed.PG.inYard.mover; return !!m.hanging && Math.abs(m.z - 70) < 1; }, null, 'hung under the lip'), 'his feet 30 under the lip (at 70)');
+await page.waitForTimeout(500); await page.keyboard.press('KeyC');   // (once he has swung in under the lip: a press before that is not read)
+check(await until(() => { const m = __ed.PG.inYard.mover; return m.onGround && Math.abs(m.z - 46) < 1; }, null, 'the drop to the terrace') && !await hardLanding(), 'C lets go, and he comes down onto the terrace, unhurt');
+// A4, the bank: from its reset point into the pond (south), along it (east) and up to the bank (north); a jump press
+// there is the climb out
+await station('bank');
+await keys(['KeyS']); await until(() => { const m = __ed.PG.inYard.mover; return m.swimming && m.y > 46; }, null, 'afloat in the pond');
+await keys(['KeyD']); await until(() => __ed.PG.inYard.mover.x > 104, null, 'along the bank');
+await keys(['KeyW']); await until(() => { const m = __ed.PG.inYard.mover; return m.swimming && m.y < 38.5; }, null, 'up to the bank');
+await page.waitForTimeout(300);
+did = await tapWhen(() => true, 'jump', 'climbUp');
+check(!!did, 'A4: a swimmer\'s jump press at the low bank is the climb out');
+check(did && did.said === await word('say.climbed_out'), `and its word rises over him (${did && did.said})`);
+await keys([]); await standing(); s = await body();
+check(Math.abs(s.z - 20) < 1 && s.y < 32 && !await ev(() => __ed.PG.inYard.mover.swimming), `and he stands on the bank (${s.at})`);
+// A1, the cliff: from its reset point north at the rock (its south face is at y 112): a jump within reach takes hold of it where
+// a wall kick would be, the stick climbs it on his breath, and at the top he pulls himself up
+await station('cliff');
+await keys(['KeyW']);
+await tapWhen(() => __ed.PG.inYard.mover.y < 124, 'jump');
+check(await until(() => !!__ed.PG.inYard.mover.wall, null, 'a hold on the cliff'), 'A1: a jump at the cliff takes hold of it');
+check(await until(() => { const m = __ed.PG.inYard.mover, h = __ed.ED.hero; if (!(m.wall && m.z > 20 && m.stamina < 70)) return false; window.__hold = [h.holdK, h.holdZ, m.z, m.wall.top]; return true; }, null, 'climbing on his breath'), 'the stick climbs it, and the climb spends his breath');
+const hd = await ev(() => window.__hold || null);
+check(hd && hd[0] > .9 && Math.abs(hd[1] - Math.min(hd[2] + 30, hd[3])) < 1.5, `from above his figure is drawn down from his hands on the rock (a hold ${hd && Math.round(hd[1])} up, his feet at ${hd && Math.round(hd[2])})`);
+check(await until(() => { const m = __ed.PG.inYard.mover, h = __ed.ED.hero; if (m.action && m.action.name === 'climbUp' && h.holdZ === 100 && h.holdK > .9) window.__lip = true; return m.onGround && !m.action && Math.abs(m.z - 100) < 1; }, null, 'the top of the cliff'), 'and at the top he pulls himself up and stands on it');
+check(await ev(() => window.__lip === true), 'pulled up from the cliff\'s lip, as from a ledge\'s');
+await keys([]);
+// out of breath on the rock he lets go of it (his breath is taken here, to spare the wait: a climb spends 36 a second)
+await ev(() => { __ed.PG.spot('cliff'); }); await page.waitForTimeout(200); await keys(['KeyW']);
+await tapWhen(() => __ed.PG.inYard.mover.y < 124, 'jump');
+await until(() => { const m = __ed.PG.inYard.mover; return !!m.wall && m.z > 12; }, null, 'a hold on the cliff again');
+await ev(() => { __ed.PG.inYard.mover.stamina = 3; });
+check(await until(w => !__ed.PG.inYard.mover.wall && __ed.PG.said === w, await word('say.lost_grip'), 'his grip lost'), 'out of breath on the rock he lets go of it, and the word says so');
+await keys([]); await until(() => __ed.PG.inYard.mover.onGround, null, 'down from the rock');
+// and away from the cliff a jump at a wall is the yard's wall kick still: at the tower's south face (y 112), a jump at a
+// run and a second press in the air at the wall
+await ev(() => { __ed.PG.spot('cliff'); Object.assign(__ed.PG.inYard.mover, { x: 28 * 16 + 8, y: 112 + 34 }); });
+await page.waitForTimeout(200); await keys(['KeyW']);
+await tapWhen(() => { const m = __ed.PG.inYard.mover; return m.onGround && m.y < 142; }, 'jump');
+await tapWhen(() => { const m = __ed.PG.inYard.mover; return !m.onGround && m.y < 120; }, 'jump');
+check(await until(() => __ed.PG.inYard.mover.trick === 'wallkick', null, 'a wall kick') && !await ev(() => !!__ed.PG.inYard.mover.wall), 'at the tower\'s wall the same two presses are a jump and a wall kick: he climbs at the cliff alone');
+await keys([]); await until(() => __ed.PG.inYard.mover.onGround, null, 'landing');
+// A2, the glide: from its reset point south over the cliff's top (its south edge is at y 112): a jump off its end, a jump press in the
+// air to open the sail, on over the fan (26 round 664, 176) and then the stick let go. The flight is driven and read in
+// the page, frame by frame, since the fan is crossed in under a second
+await station('glide');
+const fl = await ev(UP => new Promise(done => {
+  const I = __ed.game.input, t0 = performance.now(), R = { jumped: false, again: false, glided: false, sink: false, up: 0, zIn: null, zOut: 0, words: [], early: false };
+  I.hold('down', true);   // (the stick down the screen: south, in the top-down view)
+  (function look() {
+    const m = __ed.PG.inYard.mover, over = Math.hypot(m.x - 664, m.y - 176) < 26;
+    if (!R.jumped && m.y > 104) { I.tap('jump'); R.jumped = true; }
+    else if (R.jumped && !R.again && !m.onGround && m.y > 120) { if (!m.gliding) I.tap('jump'); R.again = true; }   // (a first press that came late, in the air, has opened it already)
+    const w = __ed.PG.said; if (w && R.words[R.words.length - 1] !== w) { R.words.push(w); if (m.gliding && !over && w === UP) R.early = true; }
+    if (m.gliding) {
+      R.glided = true; if (Math.abs(m.vz + 26) < 2) R.sink = true;
+      if (over) { if (R.zIn === null) R.zIn = m.z; R.zOut = Math.max(R.zOut, m.z); R.up = Math.max(R.up, m.vz); } else if (R.zIn !== null) I.hold('down', false);
+    }
+    if ((R.glided && m.onGround) || performance.now() - t0 > 20000) { I.hold('down', false); R.x = m.x; R.y = m.y; R.z = m.z; done(R); } else requestAnimationFrame(look);
+  })();
+}), await word('now.updraft'));
+check(fl.glided, 'A2: a jump off the ledge and a jump press in the air opens the glide');
+check(fl.sink, 'it sinks slowly (26 a second)');
+check(fl.zIn !== null && fl.up > 30 && fl.zOut > fl.zIn + 15, `over the fan he rises (in at ${Math.round(fl.zIn)} up, out at ${Math.round(fl.zOut)}, rising at up to ${Math.round(fl.up)} a second)`);
+check(fl.z < 1 && !await hardLanding(), `and he comes down in the field without a fall (${[fl.x, fl.y, fl.z].map(Math.round).join(', ')})`);
+check(fl.words.includes(await word('now.gliding')) && fl.words.includes(await word('now.updraft')) && !fl.early, `its words rise, the updraft's over the fan alone (${fl.words.join(', ')})`);
+check(await ev(() => __ed.PG.inYard.mover.glide === true), 'where he came down the sail is his to open');
+// and the sail is the east field's: at the vault's blocks a jump and a second press in the air open nothing
+await ev(() => { __ed.PG.spot('vault'); });
+const noSail = await ev(() => new Promise(done => { const I = __ed.game.input, t0 = performance.now(); let st = 0, sail = false;
+  (function look() { const m = __ed.PG.inYard.mover; if (st === 0 && m.onGround && performance.now() - t0 > 300) { I.tap('jump'); st = 1; } else if (st === 1 && !m.onGround && m.vz < 60) { I.tap('jump'); st = 2; } else if (st === 2 && m.onGround) st = 3;
+    if (m.gliding) sail = true;
+    if (st === 3 || performance.now() - t0 > 8000) done(st === 3 && !sail && m.glide === false); else requestAnimationFrame(look); })(); }));
+check(noSail, 'at the vault\'s blocks a second press in the air opens no sail');
+// A5, the bonk: from its reset point north at the buttress (he meets it at y 37): at a run the roll button dives, off
+// the ground, and the wall meets the dive in the air; from a stand the button is the roll it was
+await station('bonk');
+await keys(['KeyW']);
+await tapWhen(() => { const m = __ed.PG.inYard.mover; return m.y < 37 + 22 && Math.hypot(m.vx, m.vy) > 75; }, 'dodge');   // (22 from the wall: the dive flies 36, so the wall meets it near its top, a frame or two late or not)
+check(await until(w => __ed.PG.said === w, await word('say.bonk'), 'a bonk'), 'A5: at a run the roll button dives, and the wall meets the dive in the air: a bonk');
+await keys([]); await standing();
+check(await ev(() => { const m = __ed.PG.inYard.mover; return m.y > 40 && m.z < 1 && !m.hanging; }), 'thrown back from the wall, he lands on his feet');
+check(!!await tapWhen(() => true, 'dodge', 'roll'), 'and from a stand the roll button rolls, as it did');
+await standing();
+// A6, the long grass (its patch is y 176 to 240): from its reset point north, crouched: he crawls up to it, sneaks
+// through it on his feet, and crawls on out of its far side
+await station('grass');
+await page.keyboard.press('KeyC'); await keys(['KeyW']);
+check(await until(() => { const m = __ed.PG.inYard.mover; return m.y > 241 && m.crawling && m.crawl; }, null, 'a crawl'), 'outside the long grass a crouch crawls');
+check(await until(w => { const m = __ed.PG.inYard.mover; return m.y < 236 && m.y > 180 && m.crouch && !m.crawl && !m.crawling && Math.hypot(m.vx, m.vy) > 28 && __ed.PG.said === w; }, await word('now.sneaking'), 'a sneak'),
+  'A6: in the long grass the crouch sneaks, on his feet and faster than a crawl');
+check(await until(() => { const m = __ed.PG.inYard.mover; return m.y < 172 && m.crawling && m.crawl; }, null, 'a crawl again'), 'and out of its far side he crawls again');
+await keys([]); await page.keyboard.press('KeyC');
+
+// ---- 11. the side course's stations that have an address ----
+console.log('\n11. the side course\'s stations: each at its address, at its reset point, and its move');
+await fresh();   // (a page of its own)
+// drive(f, arg): a station's move made in the page, frame by frame. f(h, I, S, arg, PG) is called once a frame with his
+// body, the input, a bag S that lasts the drive (S.now: the game's clock, in seconds, so a wait is the same on a fast screen
+// and a busy machine; S.words: each word as it rises over him) and arg. It holds and taps the actions as a person would
+// (I.hold('right', true), I.tap('jump')) and answers undefined to go on, or what it found, which ends the drive (every
+// action let go). false: it never answered, in 20 s. A press and what it starts are read in the same frames: a dash is
+// over in a fifth of a second, which a look from here could miss
+const drive = (f, arg) => ev(([src, a]) => new Promise(done => { const step = new Function('return (' + src + ')')(), I = __ed.game.input, S = { words: [] }, t0 = performance.now();
+  const end = r => { for (const k of ['left', 'right', 'up', 'down', 'jump', 'dash']) I.hold(k, false); done(r); };
+  (function look() { const w = __ed.PG.said; if (w && S.words[S.words.length - 1] !== w) S.words.push(w);
+    S.now = __ed.game.time; if (S.t0 === undefined) S.t0 = S.now;
+    let r; try { r = step(__ed.PG.onSide.hero, I, S, a, __ed.PG); } catch (e) { r = { thrown: String(e) }; }
+    if (r !== undefined) end(r); else if (performance.now() - t0 > 20000) end(false); else requestAnimationFrame(look); })(); }), [f.toString(), arg === undefined ? null : arg]);
+async function sideStation(id, hero = 'wanderer') {
+  await open(`playground/side/${hero}/${id}`);
+  const q = await ev(id => { const h = __ed.PG.onSide.hero, p = __ed.PG.spots[id]; return { ok: !!p && Math.abs(h.x - p[0]) < 2 && Math.abs(h.z - p[2]) < 1 && h.facing === p[3] && h.onGround, at: [h.x, h.z].map(Math.round).join(', '), sign: __ed.PG.station, hero: __ed.PG.state().hero, scene: __ed.game.sceneName }; }, id);
+  check(q.ok && q.sign === id && q.hero === hero && q.scene === 'playside', `#playground/side/${hero}/${id}: he stands at its reset point, facing it, its how-to at the foot (${q.hero} at ${q.at}; station ${q.sign})`);
+}
+const r0 = v => Math.round(v);
+// the ladder (its middle at x 2104, its top 320: the top of the wall jump's east wall) and the planks beside it (their tops
+// 112, 160, 208, 256 and 304, from x 2112): west to it, up it to its top, down from the top, a jump off it onto the plank
+// at 256, a jump up through the one above, and down and jump through that again
+await sideStation('ladder');
+const W11 = {}; for (const id of ['now.on_ladder', 'say.up_through', 'say.drop_through', 'now.past_a_run', 'now.rolling', 'now.charging', 'say.charged_dash', 'now.on_ice', 'now.on_belt', 'say.air_jump', 'say.dash', 'now.clinging', 'say.wall_leap', 'now.knocked_back', 'trick.dive', 'trick.slide']) W11[id] = await word(id);   // (the words as they rise over him, read once the page is open)
+let m = await drive((h, I, S) => {
+  if (!S.st) { S.st = 'to'; I.hold('left', true); }
+  if (S.st === 'to' && h.x < 2109) { I.hold('left', false); I.hold('up', true); S.st = 'grab'; }
+  if (S.st === 'grab' && h.climbing) { S.st = 'up'; S.x = h.x; }
+  if (S.st === 'up' && !h.climbing && h.onGround) { I.hold('up', false); S.top = h.z; S.t = S.now; S.st = 'rest'; }
+  if (S.st === 'rest' && S.now > S.t + .3) { S.crouch = h.crouch; I.hold('down', true); S.st = 'down'; }
+  if (S.st === 'down') { if (h.crouching) S.ducked = true; if (h.climbing && h.z < 262) { I.hold('down', false); I.hold('right', true); I.tap('jump'); S.st = 'off'; } }
+  if (S.st === 'off' && h.onGround && !h.climbing) return { x: S.x, top: S.top, crouch: S.crouch, ducked: !!S.ducked, z: h.z, plank: !!h.onOneWay, at: h.x, words: S.words };
+});
+check(m && m.x === 2104 && m.words.includes(W11['now.on_ladder']), `A9, the ladder: up at it takes hold of it, in its middle, and its word rises (${m && m.words.join(', ')})`);
+check(m && m.top === 320, `the stick up climbs it to its top, and he stands on that (${m && m.top}: the wall's top, the way down from the wall jump)`);
+check(m && m.crouch === false && !m.ducked, 'on a ladder\'s top his crouch is off, and down there climbs down it (with the crouch on, down would crouch and never climb)');
+check(m && m.z === 256 && m.plank && !m.words.includes(W11['say.up_through']), `a jump off the ladder with the stick lands him on a plank (at ${m && r0(m.at)}, ${m && m.z})`);
+m = await drive((h, I, S) => {
+  if (!S.st) { S.st = 'jump'; S.t = S.now; }
+  if (S.st === 'jump' && S.now > S.t + .2) { I.hold('jump', true); S.st = 'rise'; }
+  if (S.st === 'rise' && !h.onGround && h.vz <= 0) { I.hold('jump', false); S.st = 'fall'; }
+  if (S.st === 'fall' && h.onGround) { S.up = h.z; S.plank = !!h.onOneWay; S.t = S.now; S.st = 'duck'; }
+  if (S.st === 'duck' && S.now > S.t + .35) { I.hold('down', true); S.t = S.now; S.st = 'press'; }
+  if (S.st === 'press' && S.now > S.t + .15) { I.tap('jump'); S.st = 'drop'; }
+  if (S.st === 'drop' && h.drop > 0) { I.hold('down', false); S.st = 'land'; }
+  if (S.st === 'land' && h.onGround && h.drop <= 0) return { up: S.up, plank: S.plank, z: h.z, words: S.words };
+});
+check(m && m.up === 304 && m.plank && m.words.includes(W11['say.up_through']), `a plank: a jump from the one below goes up through it and lands on it (${m && m.up}; ${m && m.words.join(', ')})`);
+check(m && m.z === 256 && m.words.includes(W11['say.drop_through']), `and down and jump, from a stand, drops through it to the one below (${m && m.z})`);
+// the hill (its top 128, its east slope down to the dip from x 2432 to 2560, the ramp up to the plateau from 2656 to 2752):
+// east off its top at a run, down on the slope for a roll, and the stick let go: the roll runs through the dip and is
+// spent on the ramp, where he stands up; and from that stand on the slope the stick starts him up it
+await sideStation('hill');
+m = await drive((h, I, S) => {
+  if (!S.st) { S.st = 'run'; S.fast = 0; I.hold('right', true); S.mom = h.momentum; }
+  if (S.st === 'run') { if (h.onGround) S.fast = Math.max(S.fast, h.vx); if (h.x > 2500) { S.was = h.vx; I.hold('down', true); S.st = 'roll'; } }
+  if (S.st === 'roll' && h.rolling) { I.hold('down', false); I.hold('right', false); S.low = h.h; S.top = 0; S.st = 'rolling'; }
+  if (S.st === 'rolling') { S.top = Math.max(S.top, Math.abs(h.vx)); if (!h.rolling) { S.end = [h.x, h.z, h.h]; S.t = S.now; S.st = 'stood'; } }
+  if (S.st === 'stood' && S.now > S.t + .5) { S.rest = h.x; I.hold('right', true); S.t = S.now; S.st = 'up'; }
+  if (S.st === 'up' && S.now >= S.t + 1) return { mom: S.mom, fast: S.fast, was: S.was, low: S.low, top: S.top, end: S.end, rest: S.rest, x: h.x, vx: h.vx, words: S.words };
+});
+check(m && m.mom === true && m.fast > 150 && m.words.includes(W11['now.past_a_run']), `A9, the hill: with momentum the run downhill passes his run speed (${m && r0(m.fast)} a second on the slope, his run 100)`);
+check(m && m.low === 14 && m.top >= m.was && m.words.includes(W11['now.rolling']), `down at a run rolls, half his height, and the roll keeps its speed (in at ${m && r0(m.was)}, up to ${m && r0(m.top)})`);
+check(m && m.end && m.end[0] > 2656 && m.end[0] < 2752 && m.end[2] === 28, `the roll is spent on the ramp beyond the dip, and there he stands up (at ${m && m.end && r0(m.end[0])}, ${m && m.end && r0(m.end[1])} up)`);
+check(m && Math.abs(m.rest - m.end[0]) < 2 && m.x > m.rest + 30, `stood on the slope he stays, and the stick starts him up it (${m && r0(m.x - m.rest)} units in a second; the engine's momentum alone would hold him there)`);
+// the dip: down held from a stand, three presses of jump, and down let go: a charged dash, off rolling
+await sideStation('dip');
+m = await drive((h, I, S) => {
+  if (!S.st) { S.st = 'duck'; I.hold('down', true); S.x = h.x; S.next = S.now + .15; S.taps = 0; S.charge = 0; }
+  if (S.st === 'duck' && h.crouching) { S.charge = Math.max(S.charge, h.charge || 0); if (S.now >= S.next) { if (S.taps < 3) { I.tap('jump'); S.taps++; S.next = S.now + .13; } else { S.moved = Math.abs(h.x - S.x); I.hold('down', false); S.st = 'go'; } } }
+  if (S.st === 'go' && h.rolling) { S.vx = Math.abs(h.vx); S.st = 'rolling'; }
+  if (h.trick) S.trick = h.trick;
+  if (S.st === 'rolling' && !h.rolling) return { charge: S.charge, moved: S.moved, vx: S.vx, x: h.x, tall: h.h, trick: S.trick || null, words: S.words };
+});
+check(m && m.charge > .5 && m.moved < 1 && m.words.includes(W11['now.charging']), `A9, the dip: down held from a stand and jump pressed charges, where he stands (a charge of ${m && m.charge.toFixed(2)}; no jump, no backflip)`);
+check(m && m.vx > 180 && m.words.includes(W11['say.charged_dash']) && m.tall === 28 && !m.trick, `and down let go is the charged dash: off rolling at ${m && r0(m.vx)} a second, until the slope has spent it`);
+// and momentum is the hill's: at the ladder the same down and jump from a stand is the older course's backflip
+check(await ev(() => __ed.PG.spot('ladder') === true && __ed.PG.spot('cliff') === false), 'PG.spot puts him at a station of the course (and a station of the yard\'s is none here)');
+m = await drive((h, I, S) => {
+  if (!S.st && S.now > S.t0 + .35) { S.mom = h.momentum; I.hold('down', true); S.st = 'duck'; S.t = S.now; }
+  if (S.st === 'duck' && S.now > S.t + .15) { I.tap('jump'); S.st = 'flip'; }
+  if (S.st === 'flip' && h.trick) return { mom: S.mom, trick: h.trick, charge: h.charge || 0, words: S.words };
+});
+check(m && m.mom === false && m.trick === 'backflip' && !m.charge, `away from the hill there is no momentum, and down and jump from a stand is the backflip still (${m && m.trick})`);
+// the ice (from x 2800 to 2928): onto it at a run and the stick let go: he slides on; and from a stand on it a run is slow to start
+await sideStation('ice');
+m = await drive((h, I, S) => {
+  if (!S.st) { S.st = 'run'; I.hold('right', true); }
+  if (S.st === 'run' && h.x > 2830) { I.hold('right', false); S.x = h.x; S.vx = h.vx; S.t = S.now; S.st = 'slide'; }
+  if (S.st === 'slide' && Math.abs(h.vx) < 2) { S.slid = h.x - S.x; S.secs = S.now - S.t; S.t = S.now; I.hold('right', true); S.st = 'start'; }
+  if (S.st === 'start' && (h.vx > 90 || h.x > 2920)) return { vx: S.vx, slid: S.slid, secs: S.secs, start: S.now - S.t, words: S.words };
+});
+check(m && m.vx > 95 && m.slid > 20 && m.words.includes(W11['now.on_ice']), `A9, the ice: a run let go on it slides on (${m && m.slid.toFixed(1)} units from ${m && r0(m.vx)} a second, in ${m && m.secs.toFixed(2)} s; on the ground it is under 6)`);
+check(m && m.start > .45, `and from a stand on it a run is slow to start (${m && m.start.toFixed(2)} s to 90 a second; on the ground a tenth)`);
+// the belt (from x 2960 to 3088, carrying east at 64 a second): onto it and the stick let go: it carries him, standing;
+// then the stick against it: a run over the ground at his speed less the belt's
+await sideStation('belt');
+m = await drive((h, I, S) => {
+  if (!S.st) { S.st = 'on'; I.hold('right', true); }
+  if (S.st === 'on' && h.x > 2975) { I.hold('right', false); S.t = S.now; S.st = 'settle'; }
+  if (S.st === 'settle' && S.now > S.t + .35) { S.x = h.x; S.own = h.vx; S.t = S.now; S.st = 'ride'; }
+  if (S.st === 'ride' && S.now >= S.t + .8) { S.rode = (h.x - S.x) / (S.now - S.t); I.hold('left', true); S.t = S.now; S.st = 'turn'; }
+  if (S.st === 'turn' && S.now > S.t + .4) { S.x = h.x; S.t = S.now; S.st = 'against'; }
+  if (S.st === 'against' && S.now >= S.t + .6) return { own: S.own, rode: S.rode, back: (S.x - h.x) / (S.now - S.t), vx: h.vx, words: S.words };
+});
+check(m && Math.abs(m.own) < 1 && Math.abs(m.rode - 64) < 6 && m.words.includes(W11['now.on_belt']), `A9, the belt: it carries him as he stands (${m && m.rode.toFixed(1)} units a second, his own speed ${m && r0(m.own)})`);
+check(m && Math.abs(m.vx + 100) < 2 && Math.abs(m.back - 36) < 6, `and against it his run covers less ground (${m && m.back.toFixed(1)} units a second at his full run of 100)`);
+// and the air jump is its gap's: here, west of it, a second press at a jump's top is no jump
+m = await drive((h, I, S) => {
+  if (!S.st && S.now > S.t0 + .1) { S.aj = h.airJumps; I.hold('jump', true); S.st = 'rise'; }
+  if (S.st === 'rise' && !h.onGround && h.vz <= 0) { I.hold('jump', false); S.top = h.z; S.t = S.now; S.st = 'let'; }
+  if (S.st === 'let' && S.now > S.t + .03) { I.hold('jump', true); S.high = 0; S.st = 'again'; }
+  if (S.st === 'again') { S.high = Math.max(S.high, h.z); if (h.onGround) return { aj: S.aj, top: S.top, high: S.high, words: S.words }; }
+});
+check(m && m.aj === 0 && m.high <= m.top + .5 && !m.words.includes(W11['say.air_jump']), `away from its gap a second press in the air is no jump (a jump's top ${m && r0(m.top)}, no higher after it)`);
+// the air jump's gap (from x 3152 to 3248, the plateau 112 up). First, the dash is the low gap's: here the dash button in the
+// air is the older course's dive, and its slide (west from the reset point, away from the gap)
+await sideStation('airjump');
+m = await drive((h, I, S) => {
+  if (!S.st && S.now > S.t0 + .15) { S.d = h.dash; I.hold('left', true); I.hold('jump', true); S.st = 'rise'; }
+  if (S.st === 'rise' && !h.onGround && h.vz < 60) { I.hold('jump', false); I.tap('dash'); S.st = 'dive'; }
+  if (S.st === 'dive') { if (h.trick === 'dive') S.dove = true; if (h.dashing > 0) S.dashed = true; if (h.trick === 'slide') { I.hold('left', false); S.st = 'slide'; } }
+  if (S.st === 'slide' && !h.trick) return { d: S.d, dove: !!S.dove, dashed: !!S.dashed, words: S.words };
+});
+check(m && m.d === 0 && m.dove && !m.dashed && m.words.includes(W11['trick.dive']) && m.words.includes(W11['trick.slide']), `away from the low gap the dash button in the air is the dive, and its slide (${m && m.words.join(', ')})`);
+// then a jump at the gap's edge, a second at the first's top, and he is across
+await ev(() => { __ed.PG.spot('airjump'); }); await page.waitForTimeout(300);
+m = await drive((h, I, S) => {
+  if (!S.st) { S.st = 'run'; I.hold('right', true); S.aj = h.airJumps; }
+  if (S.st === 'run' && h.x > 3144) { I.hold('jump', true); S.st = 'rise'; }
+  if (S.st === 'rise' && !h.onGround && h.vz <= 0) { I.hold('jump', false); S.top = h.z; S.at = h.x; S.t = S.now; S.st = 'let'; }
+  if (S.st === 'let' && S.now > S.t + .03) { I.hold('jump', true); S.high = 0; S.st = 'again'; }
+  if (S.st === 'again') { if (h.vz > 100) S.rose = true; S.high = Math.max(S.high, h.z); if (h.hanging) S.hung = true; if (h.onGround) return { aj: S.aj, top: S.top, at: S.at, rose: !!S.rose, high: S.high, hung: !!S.hung, x: h.x, z: h.z, words: S.words }; }
+});
+check(m && m.aj === 1 && m.rose && m.high > m.top + 20 && m.words.includes(W11['say.air_jump']), `A9, the air jump: at its gap a second press at a jump's top is a second jump (the first's top ${m && r0(m.top)}, the second's ${m && r0(m.high)})`);
+check(m && m.x > 3248 && m.z === 112 && !m.hung, `and it takes him over the gap, which one jump does not cross (down at ${m && r0(m.x)}, the far edge 3248)`);
+// the dash's gap (from x 3344 to 3392 under a roof, its far side 96 up): at a run the dash button, short of the edge, and he
+// flies level over it and comes down on the far side
+await sideStation('dash');
+m = await drive((h, I, S) => {
+  if (!S.st) { S.st = 'run'; I.hold('right', true); S.d = h.dash; }
+  if (S.st === 'run' && h.x > 3324) { I.tap('dash'); S.st = 'dash'; S.low = 1e9; }
+  if (S.st === 'dash') { if (h.dashing > 0) { S.dashed = true; S.fast = Math.max(S.fast || 0, h.vx); if (!h.onGround) S.low = Math.min(S.low, h.z); S.far = h.x; } if (h.trick) S.trick = h.trick; if (h.hanging) S.hung = true; if (S.dashed && h.onGround && h.dashing <= 0 && h.x > 3392) return { d: S.d, fast: S.fast, low: S.low, far: S.far, x: h.x, z: h.z, hung: !!S.hung, trick: S.trick || null, words: S.words }; }
+});
+check(m && m.d === 260 && m.fast === 260 && !m.trick && m.words.includes(W11['say.dash']), `A9, the dash: at its gap the dash button is a dash, not the dive (${m && r0(m.fast)} a second)`);
+check(m && m.low > 111 && m.far > 3370 && m.x > 3392 && m.z === 96 && !m.hung, `it flies level over the gap (no lower than ${m && m.low.toFixed(1)} while it lasts, to x ${m && r0(m.far)}), and he comes down on its far side (${m && r0(m.x)}, ${m && m.z})`);
+// the wall (the course's east end, its face at x 3520): a jump at it with the stick held to it: he clings, and stays; a jump
+// press leaps off it
+await sideStation('cling');
+m = await drive((h, I, S) => {
+  if (!S.st) { S.st = 'run'; I.hold('right', true); S.wc = h.wallCling; }
+  if (S.st === 'run' && h.x > 3490) { I.hold('jump', true); S.st = 'jump'; }
+  if (S.st === 'jump' && h.clinging) { I.hold('jump', false); S.z = h.z; S.t = S.now; S.st = 'cling'; }
+  if (S.st === 'cling' && S.now >= S.t + 1) { S.held = h.clinging && Math.abs(h.z - S.z) < .01 && h.vz === 0; S.slid = !!h.wallSliding; I.hold('jump', true); S.st = 'leap'; }
+  if (S.st === 'leap' && !h.clinging) { S.vx = h.vx; S.vz = h.vz; I.hold('right', false); S.t = S.now; S.st = 'down'; }
+  if (S.st === 'down' && S.now > S.t + .2) I.hold('jump', false);
+  if (S.st === 'down' && h.onGround) return { wc: S.wc, z: S.z, held: S.held, slid: S.slid, vx: S.vx, vz: S.vz, x: h.x, words: S.words };
+});
+check(m && m.wc === true && m.z > 100 && m.held && !m.slid && m.words.includes(W11['now.clinging']), `A9, the wall cling: a jump at the east wall with the stick held to it takes hold, and a second on he is where he took hold (${m && r0(m.z)} up, no slide)`);
+check(m && m.vx < -60 && m.vz > 150 && m.words.includes(W11['say.wall_leap']), `and a jump press leaps off it (away at ${m && r0(-m.vx)} a second, up at ${m && r0(m.vz)}; ${m && m.words.join(', ')})`);
+// the older shaft, and the band's word for a knock: a wall jump there (and the leap off the east wall above) takes the
+// stick from him for a moment by the stun a knock uses, and until this change the band said KNOCKED BACK at every one.
+// A knock still says it (a hit from his east side)
+m = await drive((h, I, S) => {
+  if (!S.st) { h.x = 2040; h.z = 64; h.vx = h.vz = 0; S.st = 'stand'; S.t = S.now; }
+  if (S.st === 'stand' && S.now > S.t + .3 && h.onGround) { I.hold('right', true); I.hold('jump', true); S.st = 'jump'; }
+  if (S.st === 'jump' && !h.onGround && h.hitWall) { I.hold('jump', false); S.t = S.now; S.st = 'at'; }
+  else if (S.st === 'at' && S.now > S.t + .06) { I.tap('jump'); S.t = S.now; S.st = 'kick'; }
+  else if (S.st === 'kick' && !h.onGround && h.vx < -50) { S.stun = h.stun; S.vx = h.vx; I.hold('right', false); S.t = S.now; S.st = 'fly'; }
+  else if (S.st === 'kick' && S.now > S.t + 3) return { missed: true, words: S.words };
+  else if (S.st === 'fly' && S.now > S.t + .4) { S.before = S.words.slice(); h.knock({ x: h.x + 10 }, {}); S.t = S.now; S.st = 'hit'; }
+  if (S.st === 'hit' && S.now > S.t + .3) return { stun: S.stun, vx: S.vx, before: S.before, words: S.words };
+});
+check(m && !m.missed && m.stun > 0 && m.vx < 0 && !m.before.includes(W11['now.knocked_back']), `a wall jump in the shaft raises no KNOCKED BACK (off the east wall at ${m && r0(-m.vx)} a second, the stick taken for ${m && m.stun && m.stun.toFixed(2)} s; ${m && (m.before || m.words).join(', ')})`);
+check(m && m.words.includes(W11['now.knocked_back']), 'and a knock still does');
+// a sign's plate is left out while it would be drawn over him, on the course as in the yard (until this change the course
+// looked for him where the yard's hero was last drawn, so a plate crossed his figure as he jumped by it). The cling's
+// sign is 51 over its floor: standing under it he is clear of it, and a jump (56) puts his feet through it
+await ev(() => __ed.PG.spot('cling'));
+m = await drive((h, I, S, a, PG) => {
+  if (!S.st) { S.st = 'walk'; I.hold('right', true); S.seen = false; }
+  if (S.st === 'walk' && h.x > 3484) { I.hold('right', false); S.t = S.now; S.st = 'stand'; }
+  if (S.st === 'stand' && S.now > S.t + .4) { S.stood = PG.platesOverHim.includes('cling'); S.x = h.x; I.hold('jump', true); S.st = 'jump'; }
+  if (S.st === 'jump') { if (PG.platesOverHim.includes('cling')) S.seen = true; if (!h.onGround && h.vz < 0) I.hold('jump', false); if (h.onGround && S.now > S.t + 1) return { stood: S.stood, seen: S.seen, x: S.x, clung: !!h.clinging }; }
+});
+check(m && m.stood === false && m.seen === true, `a sign's plate is not drawn over him on the course: under the cling's sign (at ${m && r0(m.x)}) it shows, and is left out as a jump takes him up through it`);
+// the addresses: another hero's stands him there too; a name that is no station of the course opens it at its start; and
+// the course's eight names are what PG.spots holds here
+await sideStation('dip', 'codex');
+await open('playground/side/wanderer/cliff');
+s = await ev(() => { const h = __ed.PG.onSide.hero; return { x: h.x, z: h.z, names: Object.keys(__ed.PG.spots).join(' '), hero: __ed.PG.state().hero }; });
+check(Math.abs(s.x - 64) < 2 && s.z === 64 && s.hero === 'wanderer', `a name that is no station of the course (cliff, the yard's) opens it at its start (${r0(s.x)}, ${s.z})`);
+check(s.names === 'ladder hill dip ice belt airjump dash cling', `PG.spots holds the course's stations on the course (${s.names})`);
 
 // ---- 8. on a phone ----
 console.log('\n8. on a phone');

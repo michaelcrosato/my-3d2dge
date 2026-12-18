@@ -5417,3 +5417,74 @@ still leave theirs out.
   those four, or a docs merge that touches code too (here none did, line by line).
 - **Answered:** reversible, and for this merge only: the queue's rule stays D267's until the owner or the next writer makes this one
 - **Landed in:** v0.171.9
+
+## D270 · 2026-12-18 · Part A's stations in the yard: the calls made in them
+
+- **Principle:** the owner's word (2026-12-18): "start on the first part of the plan", and "make sure to do what we can to make sure the work is
+  good". `docs/HANDOFF-MOVES.md`, Part A: what the engine has and the playground does not show, each at a station, with no new engine code.
+  CLAUDE.md: a reversible call is made at once and logged; look at what you changed.
+- **Call:** seven stations (A1, A2, A4 to A8) on a yard ten columns wider, each with a sign, its how-to, an address
+  (`#playground/yard/<hero>/<version>/<station>`) and a reset point. Where the plan left a choice, or the yard's own numbers made one:
+  1. the body's switches by place, set each step by the page: `climbAny` round the cliff (and while he holds a wall), `glide` over the east
+     field, `crawl` off in the long grass. Each is one switch on the whole body, and on everywhere it would take a move away from the rest of
+     the yard (the wall kick, a press after the rope, the crawl);
+  2. A1: the cliff's breath is a cost on the yard's one stamina (`tire.climb` 36, `tire.climbJump` 30), since the engine has one pool. One climb
+     takes most of it; a second straight after does not run out, the breath being back in three seconds on the ground;
+  3. A1, after the pictures: the cliff is one block whose climbed face looks south, at the camera in all four views. Built first as a bay
+     behind a spur, it hid the whole climb in the isometric view. No suite could have said so;
+  4. from above (D263's rule, for what these stations add): on a wall his hands are the hold, his figure drawn down from them and from the lip
+     as he pulls up; the glider's sail goes through his figure's view; the grass is as tall beside him as in the other views;
+  5. A5: the roll button dives from a run on the ground (over eight tenths of `run`), as the engine's `dive()` does, and rolls when slower,
+     locked on or carrying. The legend still says ROLL (a word there changes for a state that lasts, never for a moment); a dive at a low
+     thing is the engine's bonk and then its scramble onto it;
+  6. A8: `vault: 16` on the yard's body, the blocks left as they are. It vaults across a pair's short side only (the engine looks 30 beyond);
+  7. A2's launch is the cliff's top, not the tower's roof: the fan's field is east of both; A6's grass stands five cells east of the villager,
+     on the new ground; A4's bank is 20 high, in the measured reach (4 to 26; no way out at 28 to 32);
+  8. the address's last part names a station; the hero before it is not optional (the first name after the place is the hero's), and a name
+     that is no station opens the yard at its start;
+  9. the new how-to lines have no "he": a line names the move, as the older ones do.
+- **Why:** each is the smallest thing that shows the engine's move in the yard and leaves every other station as it was (the older stations
+  gave the same numbers before and after, in 17 runs in Node). Proved without a browser first (the built yard in `tools/page.mjs`), read cold
+  by a second session, which found six faults (mended, each with its case), then filmed on GitHub's machines from two views (D266), which
+  found the seventh, the hidden climb, and an eighth, the bonk's sign with its first letter behind the cliff's top from above. What would change it: the owner's eye on any of the nine.
+- **Answered:** the owner's word for the part; the nine calls are this entry's, flagged in the pull request; reversible
+- **Landed in:** v0.173.0
+
+## D271 · 2026-12-18 · Part A's stations on the side course (A9): the calls made in them
+
+- **Principle:** the owner's word (2026-12-18): "keep grinding at it until it's done", "whenever you finish a part, commit, push, and merge", and
+  "make sure to do what we can to make sure the work is good". `docs/HANDOFF-MOVES.md`, A9: what the side-view body has and no station
+  shows, with no new engine code. D270: the body's switches by place.
+- **Call:** eight stations on 87 new columns east of the wall jump's shaft (`ladder`, `hill`, `dip`, `ice`, `belt`, `airjump`, `dash`,
+  `cling`), each with a sign, its how-to, its words, an address (`#playground/side/<hero>/<station>`) and a reset point. Where the plan
+  left a choice, or the engine's numbers made one:
+  1. `momentum`, `airJumps`, `dash` and `wallCling` are each on only over its own ground, set each step by the page (`sideSwitches`,
+     `SIDE_ON`): on for the whole course each takes a move from the older stations (the long jump and the backflip, the dive on the dash
+     button, the slide in the shaft). A switch stays on while what it started lasts (a roll or a charge, a dash): by place alone a roll
+     that left the hill never ended, and a dash that left its ground hung still in the air;
+  2. two stations for momentum: the hill for the run and the roll, the dip for the charge, and a ramp beyond them that spends any roll
+     before the plateau;
+  3. the hill rises two cells to a row: a slope of one cell to a row stops this body (9 wide, a step up of 5) at every cell;
+  4. the ladder stands on the shaft's east face, so it is the way over that wall and the way down from the wall jump;
+  5. the dash's gap has its far side a row lower (a dash off a ledge sinks .08 in its first step in the air, and would stop at a far
+     edge of its own height), under a roof that a jump meets;
+  6. the belt carries at 64, not 60: on the step his own speed against it is exactly the belt's, the engine takes him for stopped by a
+     wall;
+  7. two things the page does for the engine's behaviour, the engine's to mend in lane M: momentum is off for the step in which he
+     stands on a slope with the stick held up it (with it a body at rest never starts uphill), and his crouch is off on a ladder's top
+     (with it, down there crouches and never climbs down);
+  8. `PG.spots` and `PG.spot(id)` are the stations of the place he is in; no name is in both places, and a name that is no station of
+     the place opens it at its start;
+  9. the legend follows the place (the dash button reads Dash where the dash is on, down reads roll where momentum is, jump reads let
+     go on the ladder), and Keys & help has seven more rows on the course;
+  10. three older faults the work showed are mended with it: a wall jump raised KNOCKED BACK (the band's word read the stun a wall
+      jump borrows; on the course it reads a hit's stun); the double jump's how-to said "again in the air" of a jump made as he lands,
+      which a true air jump on the course would have made wrong; and a sign's plate was drawn across him on the course (it looked for
+      him where the yard's hero was last drawn).
+- **Why:** each is the smallest thing that shows the engine's move and leaves the older stations as they were (19 runs of them in Node
+  gave the same numbers on the page before and after). Each keep-on and each number was shown on the page with the call taken back.
+  Proved without a browser first (section 11 of the playground's test in `tools/page.mjs`), then filmed on GitHub's machines (D266),
+  eight strips read; the pictures showed the plate drawn across him. What would change it: the owner's eye on any of the ten, and lane
+  M mending what the measures found in the engine (the plan's note on A9 lists it), after which calls 5, 6 and 7 can go.
+- **Answered:** the owner's word for the part; the ten calls are this entry's, flagged in the pull request; reversible
+- **Landed in:** v0.173.0
