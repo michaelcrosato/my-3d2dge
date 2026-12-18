@@ -5383,3 +5383,21 @@ still leave theirs out.
   wide or too narrow (it corrects the table in its own pull request), or the yard's stations made data, which would open lane Y to more than one.
 - **Answered:** the owner's word for the labels; the lanes, their order and the claim's rule are this entry's, reversible
 - **Landed in:** v0.171.6
+
+## D268 · 2026-12-18 · The lean repo: sixteen kits go, with the engine code only they used; two handoffs; the CMU library out of git; finished plans folded
+
+- **Principle:** the owner's word (2026-12-18): "these kits are low quality. When they were first made, they were somewhat useful because
+  models like Grok 4.7 or older GPT models could benefit slightly from them... Updating the kits will also be very expensive and
+  time-consuming. It will be better and much easier to let the new models work with the core of the engine and build what they need."
+  "We can probably look at having just a bare-bones .js handoff and an all-encompassing .js handoff." His answers the same day: the
+  orphaned modules and the 3D engine's vehicles go too; the agent edition is the bare-bones file and `dist/my-3d2dge.js` the
+  all-encompassing one; `examples/cmu-lib` leaves git; the finished plans fold away; each stage merges when its suites pass.
+- **Call:** `docs/HANDOFF-LEAN.md`, in five stages: the plan; the sixteen kits (Kart, Road, Zero, Special, Arcade, Metroidvania,
+  Blaster, Puzzle, Rhythm, Point-and-click, Stealth, Sports, and in 3D Platformer, Racing, Flight, Crawler); the orphaned engine code
+  (the modules click, rooms, drive, road, rewind, songs, rhythm and mga, the 3D engine's vehicles, tracks and flight); the handoffs
+  (the compact edition and `dist/my-3d2dge.min.js` retire); the CMU library and the six finished plans with `docs/LAB-3D.md`. The kept
+  kits, Emberdeep and the history (CHANGELOG's old sections, this file, `docs/FEEDBACK-LOG.md`) stay as they are.
+- **Why:** every kit is overhead on every engine change, and the builders whose games turned out well used Emberdeep's code, 3D Action
+  or 3D Shooter; the repository's weight is what an agent searches and a clone carries.
+- **Answered:** the owner's word
+- **Landed in:** v0.171.8 (the plan); each stage's version in its Progress
