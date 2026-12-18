@@ -11,7 +11,8 @@
 //         JSON of { lines, notes, max, names, brief, wordPlay }; every id ^[a-z0-9_]+(\.[a-z0-9_]+)*$, in one file only,
 //         not engine.* (the engine's) or labs.* (the Labs list's); a line text or plural forms (zero one two few many
 //         other, one and other always: 52in1's checker asks both of English); a note or a max for a line of its file, a max no narrower than the English;
-//         {key:action} an action of INPUT (00-core.js); nothing turned round right to left (lines.mjs rtlFlips, the rule of
+//         {key:action} an action of INPUT (00-core.js) or of a part's own key map (an object a constant named ..._INPUT
+//         or ..._KEYS holds: the playground's, 93-playground.js); nothing turned round right to left (lines.mjs rtlFlips, the rule of
 //         ed-lang-test's flips: each line as E.t draws it in ar-XB, and no sign before a blank or a digit in a line: a signed
 //         value is one blank, its sign in the value the code passes, '{armor} Armor' with '+' + NUM(n))
 //       the code: every id it shows (TX, TXS, TXCAPS, E.t, E.lang.t, E.lang.has, and any helper that prefixes one, as the
@@ -190,6 +191,11 @@ function ids() {
     const d = up.map(u => u[0]).reverse().find(x => x.type === 'VariableDeclarator' && x.id.name === 'INPUT');
     if (d) { actions = new Set(d.init.properties.map(keyName)); break; }
   }
+  // and the actions of a part's own key maps (a constant named ..._INPUT or ..._KEYS: every object literal its value holds)
+  if (actions) for (const { up } of strings) for (const [x] of up) if (x.type === 'VariableDeclarator' && x.id && /_(INPUT|KEYS)$/.test(x.id.name || '') && x.init) {
+    const walkObj = n => { if (!n || typeof n !== 'object') return; if (n.type === 'ObjectExpression') for (const p of n.properties) if (p.key) actions.add(keyName(p)); for (const k in n) if (k !== 'type' && n[k] && typeof n[k] === 'object') walkObj(n[k]); };
+    walkObj(x.init);
+  }
   const lineFiles = readdirSync(dir).filter(f => f.endsWith('.lines.json')).sort();
   for (const lf of lineFiles) {
     const part = lf.replace(/\.lines\.json$/, '.js'), w = shown(lf);
@@ -203,7 +209,7 @@ function ids() {
       if (lines.has(id)) say(w, id + ': also in ' + lines.get(id).file + ' (an id lives in one file)');
       const ok = typeof v === 'string' ? v !== '' : v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length && Object.keys(v).every(k => PLURAL.includes(k)) && 'one' in v && 'other' in v && Object.values(v).every(s => typeof s === 'string' && s !== '');
       if (!ok) say(w, id + ': a line is text, or plural forms ({ "one": "...", "other": "..." }: ' + PLURAL.join(' ') + ', one and other always, as 52in1\'s checker asks of English)');
-      for (const s of typeof v === 'string' ? [v] : Object.values(v || {})) for (const [, a] of String(s).matchAll(/\{key:(\w+)\}/g)) if (actions && !actions.has(a)) say(w, id + ': {key:' + a + '} is no action of INPUT (00-core.js)');
+      for (const s of typeof v === 'string' ? [v] : Object.values(v || {})) for (const [, a] of String(s).matchAll(/\{key:(\w+)\}/g)) if (actions && !actions.has(a)) say(w, id + ': {key:' + a + '} is no action of INPUT (00-core.js), nor of a part\'s own key map (..._INPUT, ..._KEYS)');
       lines.set(id, { file: lf, v });
     }
     for (const k of ['notes', 'max']) for (const [id, v] of Object.entries(L[k] || {})) {

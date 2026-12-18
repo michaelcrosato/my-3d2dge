@@ -659,9 +659,12 @@ function syncTouchControls(force = false) {
 			(CONTROL.touch === "auto" &&
 				matchMedia("(any-pointer: coarse)").matches));
 	const panel = UI.modal || ED.mode === "title" || ED.mode === "gallery";
+	const pg = ED.mode === "playground" ? PG.touch() : null;   // (the playground's: its version's buttons, or the game's own, and its bar: 93-playground.js)
 	const key = [
 		show,
 		panel,
+		pg ? pg.key : "",
+		ED.mode === "gallery" && GAL.reels[GAL.reel] === "playground",   // (the Gallery's PLAYGROUND reel: PLAY in place of REPLAY)
 		UI_bare(),   // (bareness comes and goes with the scenes during the page's life)
 		ED.mode,
 		CONTROL.size,
@@ -693,7 +696,7 @@ function syncTouchControls(force = false) {
 	root.style.setProperty("--touch-opacity", CONTROL.opacity);
 	if (!panel) {
 		const actions = formElement("div", "", root, { class: "ed-touch-actions" });
-		for (const [a, label] of [
+		for (const [a, label] of pg && pg.acts ? pg.acts : [
 			...SLOT_ACTS.map((a) => [a, TX("action." + a)]),   // (a skill's button names its skill once the slot has one: touchLook)
 			["dodge", TX("controls.button.dodge")],
 			["potion", TX("controls.button.potion")],
@@ -709,11 +712,13 @@ function syncTouchControls(force = false) {
 				["menuLeft", TX("controls.button.previous")],
 				["menuRight", TX("controls.button.next")],
 				["menuDown", TX("controls.button.reel")],
-				["confirm", TX("controls.button.replay")],
+				["confirm", TX(GAL.reels[GAL.reel] === "playground" ? "controls.button.play" : "controls.button.replay")],
 				["labels", TX("controls.button.slow")],
 				["pause", TX("controls.button.back")],
 			]
-		: panel
+		: pg && !UI.modal
+			? pg.bar
+			: panel
 			? [["pause", TX("controls.button.back")]]
 			: [
 					["pause", TX("controls.button.menu")],

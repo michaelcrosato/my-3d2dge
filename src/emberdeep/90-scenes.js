@@ -10,7 +10,7 @@ function setupGPU(map) {
 }
 /* ---------- save / load ---------- */
 const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips'];
-function saveGame() { const h = ED.hero; if (!h || ED.demo || ED.mode === 'gallery' || HUB.active || PTY.vs) return;   // (a 52in1 round saves nothing: its storage is the hub's, empty; nor do versus' trial heroes)
+function saveGame() { const h = ED.hero; if (!h || ED.demo || ED.mode === 'gallery' || ED.mode === 'playground' || HUB.active || PTY.vs) return;   // (a 52in1 round saves nothing: its storage is the hub's, empty; nor do versus' trial heroes, nor the Gallery's and the playground's copies)
   saveHero(h); for (const q of ED.heroes) if (q !== h && q.saveKey) saveHero(q, q.saveKey); }   // (each player's hero under his own key, kept from his joining: 85-join.js; a bot's has none)
 function saveHero(h, key = characterSaveKey(h.character)) { const o = {}; for (const k of SAVE_KEYS) if (h[k] !== undefined) o[k] = h[k]; o.v = 1; E.store.set(key, o); }
 function loadSave(identity = CHAR.selected, seat = 0) { const s = characterSave(identity, seat); if (!s || !s.v) return null; let mx = 0; const scan = it => { if (it && it.uid > mx) mx = it.uid; }; Object.values(s.gear || {}).forEach(scan); (s.bag || []).forEach(scan); const st = s.stash; (st && Array.isArray(st.tabs) ? st.tabs.flat() : Array.isArray(st) ? st : []).forEach(scan); itemUid = Math.max(itemUid, mx + 1); return s; }
@@ -119,7 +119,7 @@ function worldDraw(r) {
   for (const id of L0.mechs || []) { const M = REG.mechanics[id]; if (M && M.draw) M.draw(L0, r); }
   if (L0.drawOver) L0.drawOver(r);
   BUS.emit('draw', { r, L: L0 });
-  if (!UI.hideHud) { drawFoeBars(r); drawHUD(r); }
+  if (!UI.hideHud && !L0.noHud) { drawFoeBars(r); drawHUD(r); }   // (noHud: a world whose own band is its HUD, the playground's new version)
   if (r.viewport) { devDraw(r); SPL_end(r); } else worldOver(r);   // (a split: once over every view, SPL_hud)
 }
 /** over the world and its HUD, once a frame: the developer's lines, the talk, the panels, the notices and the tooltip */
@@ -153,11 +153,12 @@ function dropIn(h, from = 150) {
 const TITLE = { menu: 0, t: 0 };
 function titleItems() {
   const save = characterSave();
-  const play = TOWN.playFile && TOWN.playFile(), left = play && TOWN.notesLeft ? TOWN.notesLeft() : 0;   // (the play file's home, D139: every page and the notes waiting, a tap from the first paint)
+  const play = TOWN.playFile && TOWN.playFile(), left = play && TOWN.notesLeft ? TOWN.notesLeft() : 0;   // (the play file's home, D139: the notes waiting, a tap from the first paint; the list of every page is Settings' Keys & help's, and the town's, not the title's: D259)
   const M = id => CAPS(TX(id));   // (the menu's items, in capitals)
   return [save ? [M('title.menu.continue'), () => startGame(false)] : null, [M('title.menu.new_game'), () => { if (save && !TITLE.confirmNew) { TITLE.confirmNew = true; notify(CAPS(TX('title.restart', { name: CHARACTERS[CHAR.selected].name })), '#ff9a7a', 3); return; } startGame(true); }],
-    play ? [M('title.menu.every_page'), () => location.assign(TOWN.everyPage())] : null, left ? [CAPS(TX('title.menu.to_check', { count: left })), () => { ED.hero = loadHeroOrNew(); ED.savedLevel = null; goTown(TOWN.route('check')); }] : null,
-    [M('title.menu.character'), () => UI.open('characters')], [M('title.menu.proving'), () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('proving'); }], JOIN_titleItem(), [M('title.menu.gallery'), () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('gallery'); }], [M('title.menu.settings'), () => UI.open('settings')],
+    [M('title.menu.character'), () => UI.open('characters')], [M('title.menu.proving'), () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('proving'); }], JOIN_titleItem(), [M('title.menu.gallery'), () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('gallery'); }], 
+    left ? [CAPS(TX('title.menu.to_check', { count: left })), () => { ED.hero = loadHeroOrNew(); ED.savedLevel = null; goTown(TOWN.route('check')); }] : null,   // (what waits for the owner to try, below the Gallery: the owner's word, 2026-12-17)
+    [M('title.menu.settings'), () => UI.open('settings')],
     E.lang.offer() ? [M('title.menu.language'), () => UI.open('languages')] : null,   // (the page has two languages or more, and the address names none)
     TOUCH.el && FS.can() && !FS.on() ? [M('title.menu.full_screen'), () => FS.toggle()] : null].filter(Boolean);   // on a touch screen that can
 }
@@ -633,7 +634,7 @@ game.hook('input', () => {
   else if (inp.pressed('mute')) A.mute();
   else if (inp.pressed('hud')) UI.hideHud = !UI.hideHud;
   // a pinch in play steps the zoom each time it has grown (or shrunk) by a sixth
-  if (z !== 1 && ['town', 'level', 'proving'].includes(ED.mode)) { PINCH.k *= z; if (PINCH.k > 1.15 || PINCH.k < .87) { zoomStep(PINCH.k > 1 ? 1 : -1); PINCH.k = 1; } }
+  if (z !== 1 && ['town', 'level', 'proving', 'playground'].includes(ED.mode)) { PINCH.k *= z; if (PINCH.k > 1.15 || PINCH.k < .87) { zoomStep(PINCH.k > 1 ? 1 : -1); PINCH.k = 1; } }
 });
 let wheelT = 0;
 canvas.addEventListener('wheel', e => { if (UI.modal || ED.mode === 'gallery' || hubCardHeld()) return;   // (the Gallery's wheel steps its reel; a round's own card, and its hold, hold it)

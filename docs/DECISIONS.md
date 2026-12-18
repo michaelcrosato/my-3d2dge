@@ -5176,3 +5176,28 @@ still leave theirs out.
 - **Answered:** without an answer, flagged in the pull request; reversible
 - **Landed in:** v0.168.4
 
+
+## D259 · 2026-12-17 · The moves playground is Emberdeep's, under its Gallery, for good
+
+- **Principle:** the owner's word (2026-12-17): the playground is no longer temporary but a permanent tool, in the section under the Gallery,
+  with every hero and each hero's versions switched quickly, so that a new animation is judged beside the one the game plays ("I like the
+  new run, but I don't think we should use the new swing"), and the place a builder is sent to see what a character can do and what
+  animation there is; the checklist below the Gallery; every page off the main menu. CLAUDE.md, The doctrine: a Temporary lab graduates by leaving Temporary, and is then
+  held to the engine tier.
+- **Call:** the Moves Playground lab (`src/moves.game.js`, its page `examples/moves.html`) becomes a part of Emberdeep,
+  `src/emberdeep/93-playground.js`, opened from the Gallery's new PLAYGROUND reel (`#playground`, `#playground/side`): its words are lines
+  (`93-playground.lines.json`), its keys and touch buttons Emberdeep's, its test a suite (`ed-playground`), its screens in the three test
+  languages. Its yard holds Emberdeep's own heroes, each in two versions that G switches where he stands: as in the game (the game's own
+  hero code and keys) and the new moves (E.Mover's analog body, the natural gait, every move the engine has, the yard's captured clips);
+  N takes the next hero. The side course is the new moves only (Emberdeep is not played from the side). Its clips are a set of the store,
+  `src/mocap/sets/yard.js` (`MOCAP.YARD`), and the Gallery's CLIPS reel plays every clip the page carries, by name. Nothing done there is
+  saved. On the title, Every page is gone (the list stays in Settings, Keys & help, and in town: D139's first paint keeps To check alone)
+  and To check stands below the Gallery. The play file sends the lab's old addresses there (`?play=moves`, `#yard`, `#side`). One reading
+  of the owner's words, taken without an answer: the libraries (QUATERNIUS, MESH2MOTION, CMU: about 2 MB) stay out of Emberdeep's page:
+  the CLIPS reel's last entry opens the Mocap Lab, which plays them all.
+- **Why:** one place to try a move in the hands, with the heroes a player knows, as the game plays them and as a new animation would.
+  The libraries: the play file opens its home once every part the home needs is in (D251), so 2 MB more would hold Emberdeep's title back
+  on 52in1 for a reel few open. What would change it: the owner asking for the libraries in the Gallery (loaded when the reel opens, or
+  carried whole).
+- **Answered:** the owner's word for the playground and the menu; the libraries without an answer, flagged in the pull request; reversible
+- **Landed in:** v0.170.0

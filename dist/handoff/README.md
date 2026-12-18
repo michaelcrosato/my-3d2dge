@@ -1,4 +1,4 @@
-# my-3D2dge handoff package (v0.169.1)
+# my-3D2dge handoff package (v0.170.0)
 
 Everything a coding agent needs to build, run, test and check a game on my-3D2dge, in one folder of text files: the 2D
 engine, the 3D engine with the libraries it loads, their manuals, a complete game in every genre (2D and 3D), two
@@ -23,6 +23,7 @@ changed and why helps: it shows what the engine lacks.
 | a module (grids and turns, races, fights, an RPG's rules, songs ...) | `modules/<name>.js`, whose header is its manual (`my-3d2dge.js` carries every module) |
 | a genre's recipe, the look to aim for, heights, recorded sessions | `AI_GUIDE.md` (search it) |
 | objects without drawing code (a barrel, a table, a tree) | `docs/ASSETS.md`, then `node tools/asset-find.mjs "market stall"` |
+| what a body can do, every move and clip, seen before you write a line | the playground in Emberdeep, the engine's own game: in the play file (my-3d2dge on 52in1, or the repository's `index.html`), the title's GALLERY, then PLAYGROUND (every move a hero can make, in the hands) and CLIPS (each clip played by name, with its line). Here, with no browser: `docs/CLIPS.md` and `tools/anim-strip.mjs` |
 | a captured move on a rig (a cheer, sitting down, a fall, a roll, a dance) | `docs/CLIPS.md`, then `node tools/anim-find.mjs "sit down"`; `clips/` is a small game that plays six by name |
 | the player's own language | `docs/LANGUAGES.md` |
 | to see the game play, film it, replay a session | `tools/check.mjs`, `tools/filmstrip.mjs`, `tools/replay.mjs` |

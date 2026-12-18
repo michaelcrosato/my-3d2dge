@@ -589,7 +589,7 @@ function HUD_down(g, dy, fn) {
 function HUD_place(g, r, h, c) {
     const L0 = ED.L; let leftW = 0;   // how far the place names reach (the boss bar keeps clear of them)
     const x0 = c.view ? 10 + E.font.width(seatName(h)) : 5; if (c.view) UI_say(g, seatName(h), 5, 4, seatColor(h), { shadow: '#05040a', outline: false });   // (a split's view: whose it is)
-    if (L0 && !PTY.vs) {   // (versus has its scores there: 87-versus.js)
+    if (L0 && !PTY.vs && L0.kind !== 'playground') {   // (versus has its scores there: 87-versus.js; the playground its band, 93-playground.js)
       const dl = CAPS(L0.kind === 'town' ? TX('hud.town') : TX('hud.depth', { depth: NUM(L0.depth) })), nm = (L0.kind === 'town' ? L0.where : L0.name) || '';   // (where: the town's own words, or a house of the quarter's)
       UI_say(g, dl, x0, 4, GOLD, { shadow: '#05040a', outline: false });
       UI_say(g, nm, 5, 13 + UI_up(), '#c8c0d8', { shadow: '#05040a', outline: false });
@@ -621,7 +621,7 @@ function HUD_world(g, r, h, c) {
       // the pickup log under the buffs' row; the notice column keeps clear of all of it (and of the minimap)
       const py = byy + (bxx > 5 ? 19 : 2), pw = own && NT_drawPicks(g, 6, py, tv ? 150 : 110, !c.view && ED.heroes.length > 2 ? Math.floor((PTY_platesTop(r) - py) / UI_lh(9)) : 5);   // (a TV's normal-font names take a wider column; three plates or two leave the log what is over them)
       UI.feedL = Math.max(mx, bxx, pw ? pw + 10 : 0, 118);
-      if (map || (!UI.modal && (heroKeys(h) || PTY_NONE).down('map'))) drawMinimap(g, r, L0, h, h.dead && ED.heroes.length > 1 && !c.view ? standing()[0] || h : h);   // (a fallen player 1's shows where his friends are; a view stays on its own hero)
+      if (L0.kind !== 'playground' && (map || (!UI.modal && (heroKeys(h) || PTY_NONE).down('map')))) drawMinimap(g, r, L0, h, h.dead && ED.heroes.length > 1 && !c.view ? standing()[0] || h : h);   // (a fallen player 1's shows where his friends are; a view stays on its own hero)
     }
     // an arrow at the screen edge toward the exit once it has been seen (and is off screen)
     if (L0 && L0.exit && L0.kind === 'level' && L0.seen[Math.floor(L0.exit.y / T16) * L0.w + Math.floor(L0.exit.x / T16)]) {

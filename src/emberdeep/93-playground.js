@@ -1,74 +1,49 @@
-/* =====================================================================================
- * MOVES PLAYGROUND, a Temporary lab (src/labs.json): every move the heroes learned in v0.122.0 to v0.143.0, switched
- * on at once and yours to play. No kit or game turns them on yet; this page is where to feel them in the hands.
- *   SIDE COURSE (E.Platformer, the side view): the acrobatics (a chain of jumps, a long jump, a backflip, a turn flip,
- *   a ground pound, a dive), the lively reactions (leaning on a wall, teetering, looking up, fidgeting, flailing in a
- *   long fall, a wall slide, the head), hands (pick up, carry, throw), stomps and twirls on slimes that knock you
- *   back, a ledge, a crumbling bridge, a pool, a rope, monkey bars, a swing hook and a shaft to wall-jump up.
- *   TOP-DOWN YARD (E.Mover, iso, three-quarter or overhead): the same jump family and a dive, hands, the lively
- *   reactions (a beam to balance on, a wall to lean on, running out of breath), swimming, a ledge to hang from and
- *   shimmy round, stomps and twirls, a raft and a lift that carry it, crates to push and pull, a rope to swing from,
- *   poles to climb and perch on, monkey bars and a zip line.
- * KEYS, side: arrows or WASD move, Z (or Space) jumps, X grabs and throws, Shift dives, E twirls; down crouches (in the
- *   air: a ground pound; at a run, then jump: a long jump; standing, then jump: a backflip); up at the hook swings.
- * KEYS, yard: WASD or arrows move, Space jumps, C crouches (in the air: a ground pound), J grabs and throws, L rolls
- *   (in the air: a dive), E twirls, F held pulls a crate, Shift sprints, V changes the view, [ and ] turn it.
- *   The yard's hero is analog (Mover analog: true, crawl: true): a pad's stick sets his speed from a creep to a run, the
- *   right trigger's travel his sprint; on keys Q or left Alt held walks. Crouched and moving he crawls on hands and knees.
- *   R (a pad's left trigger) held locks him onto the nearest slime: he keeps his face to it, sword ready, and the
- *   stick sidesteps, backs away or circles it (mover.lock).
- *   J away from a pot is his sword (three cuts), or at the chest and the herb his hands: he kneels in and opens the
- *   lid, holds up what was inside, picks the herb off the ground (the page's own poses, 'reach' and 'aloft'). F held
- *   away from a crate is a block. A slime that catches him from behind throws him onto his back, and he gets up.
- *   He has three hearts in the yard: a slime's knock takes one, and on the last he limps (mover.limp), favouring his
- *   left leg with a hand to the thigh, slower, and cannot sprint. Hit on the last he is out: he sags, falls flat on
- *   his back, lies there and gets up mended (a jump press gets him up sooner). Picking the herb mends him.
- *   J at the lever on the pond's east shore: a hand out to it at chest height, and it stops the raft or starts it.
- *   The pond's east edge is shallow (floor 'shallows', the Mover's wade): he wades in knee deep, his knees lifted high
- *   and his arms out, slower and with no sprint, his legs showing through the water; further out he swims.
- *   J at the villager by the tower's lift is a talk: the villager waves as he comes near, turns to him and has a line
- *   to say; he listens and nods. Near the villager his sword hangs at his hip (the rig state's sheathe).
- *   J in front of the bench by the villager is a rest: he walks to the plank on his own feet, turns, sits down and
- *   stays sitting, sword at his hip, until the stick, a jump, a cut or a dodge gets him up again.
- *   J held on after a cut winds him up for a spin cut: he sinks into his knees and draws the sword back behind him,
- *   further the longer it is held, a light running up the blade to its tip (the page's own pose, 'coil'). Letting go
- *   spins him round with the blade out, as wide as he was wound: fully wound it fells every slime it reaches, less
- *   than that it knocks them dizzy, hardly wound it is nothing. Wound up he walks (yard.coil).
- *   R held and Shift (a pad's two triggers) is his bow: the lock held, a touch of the right trigger brings the bow up
- *   with an arrow on the string, and how far the trigger is squeezed is how far the string is drawn (on keys Shift
- *   is a full draw). Letting the trigger go looses the arrow, harder the further it was drawn; letting the lock go
- *   lets the bow down with nothing shot. Aiming he steps slowly and cannot sprint (yard.bow, yard.arrows).
- *   Captured moves (yrig.clips, when the page loads the clip player and src/moves.clips.js after the engine): a fall
- *   from the tower ends on one knee with a hand to the ground, the throw onto his back and the get-up are captured
- *   movement, three slimes beaten without a hit are cheered with a leap, sword in the air, and the reach to the
- *   lever is captured too, and so are the villager's folded arms, wave and talk, his own listening and nod and the
- *   sitting down, sitting and getting up, and the bow's draw (held at the trigger's place in it, not played) and
- *   release. Without them he plays the engine's own landing, fall, get-up and cheer and the page's own reach
- *   ('touch'), seat ('seat') and draw ('bow'), and the villager the engine's 'wave' and 'hips'.
- * Esc (a pad's Options) opens the menu: the other place, or back to the title. Deep links: #side, #yard. Every action
- * has a pad button and a touch button. By touch the stick's push is his speed, LOCK is a tap on and a tap off (so the same
- * thumb can hold SPRINT to draw the bow), and the buttons say what they do where he stands: USE by the chest, CAST with
- * the rod. The words on screen say what the hero just did, so a move can be checked.
- * ===================================================================================== */
-(() => {
-'use strict';
-const E = My3D2dge, T = 16;
-const game = new E.Game({ canvas: 'screen', res: 'snes', expand: true, view: 'side', bg: '#0b0a12',
-  menu: { items: [['Side course', () => game.go('side')], ['Top-down yard', () => game.go('yard')], ['Title', () => game.go('title')]] } });
-const sfx = name => game.audio.sfx(name);
-// two sounds of the yard's own: something heavy coming down (a felled tree, a lid, a landing from the tower), and the lever's iron
-game.audio.define('thud', [{ wave: 'noise', freq: 320, to: 60, dur: .26, vol: .5, filter: 'lowpass' }, { wave: 'sine', freq: 92, to: 40, dur: .22, vol: .5 }]);
-game.audio.define('clang', [{ wave: 'triangle', freq: 1180, to: 1140, dur: .28, vol: .2 }, { wave: 'square', freq: 466, to: 440, dur: .12, vol: .12 }]);
-// the hero: Emberdeep's Wanderer in his classic look (src/emberdeep/20-hero.js's HERO_LOOK, copied: a lab stands alone)
-const RIG = { size: 1, outfit: 'tunic', hair: 'short', sleeves: 'short', weapon: 'swordbow', bladeLen: 11, cape: { len: 6, width: 5, seg: 2.5 },
-  colors: { skin: '#f1c7a0', hair: '#2e2230', cloth: '#2f8f86', pants: '#3b3552', boot: '#6a4128', belt: '#e0a84a', cape: '#c8452f', capeIn: '#7a2622', metal: '#dce8f1', metalDk: '#7f93ab', hilt: '#e8b04e', glove: null, trim: null } };
-// the captured moves the yard plays, when the page loads them after the engine (src/mocap/readable.js, src/mocap/mocap.js and
-// src/moves.clips.js: twenty clips cut with tools/anim-set.mjs). Without them he plays the page's own poses and the engine's
-const CLIPS = globalThis.Mocap && globalThis.MOCAP && globalThis.MOCAP.YARD || null;
+/* =============================================================================
+ * THE PLAYGROUND (Gallery > PLAYGROUND, or #playground): every move a hero can make, with Emberdeep's own heroes in it,
+ * to try in the hands. It answers two questions. For Emberdeep: does a new animation beat the one the game plays now?
+ * The same hero is here as the game plays him and as the new moves would. For a builder of another game on the engine:
+ * what can a character do, and what captured movement is there to play? (The Gallery's CLIPS reel plays every clip.)
+ *   TWO PLACES   the top-down yard (scene 'playground': 36 x 28 cells, an Emberdeep world, enterWorld) and the side
+ *                course (scene 'playside': E.Platformer on a PlatformMap). #playground, #playground/side; a hero and a
+ *                version after the place: #playground/yard/codex/game. In code: game.go('playground', { place, hero,
+ *                version }).
+ *   THE HEROES   every playable character (18-characters.js), in his own body as the game builds it from his save (a
+ *                copy: nothing done here is saved). N (d-pad right, the touch bar's HERO) takes the next.
+ *   TWO VERSIONS G (d-pad down, the touch bar's GAME / NEW), in the yard:
+ *     game       the game's own hero code: updateHero and worldStep (20-hero.js, 90-scenes.js), with the game's keys,
+ *                skills, dodge, potion and swimming, and training dummies by the slime pen to swing at. What the game
+ *                does not do (a jump, a climb, a crate, the yard's things) he does not do here either
+ *     new        the same body moved by E.Mover's analog body (engine section 17q) with the natural gait (section 11):
+ *                his speed by the stick, weight, every move the engine has (the jumps and their tricks, ledges, poles,
+ *                rails, a rope, swimming, wading, crawling, crates, a lock), and the yard's things to use (a chest, a
+ *                herb, a lever, a villager, a bench, a tree, a rod, a bow, a spin cut), some of them captured
+ *                (src/mocap/sets/yard.js). The side course is the new version only: Emberdeep is not played from the side.
+ *   A BODY THAT LACKS A MOVE   Codex's and Dan's bodies keep the rig states every body keeps (the BODY CONTRACT,
+ *                18-characters.js) and pass over the rest. What the yard asks of a person's hands (the things to use,
+ *                the bow, the captured clips) is the Wanderer's alone: with the others the use button is the sword.
+ *   KEYS         the version's own: the game's in game (Settings > Controls), the engine's third-person ones in new
+ *                (WASD or the stick, Space jump, C crouch, J the sword or use, L roll, E twirl, F pull or block, Shift
+ *                sprint, Q or Alt walk, R lock, V view); Esc or Options back to the Gallery. A touch screen has the
+ *                version's buttons, and a bar: BACK, HERO, GAME / NEW.
+ * Its words are lines (93-playground.lines.json: playground.*, DESIGN.md, Words). What the hero did rises as a word, and
+ * what he is doing stands under the title, so a move can be checked on a filmstrip. window.__ed.PG is its handle for a
+ * test or a console: PG.state(), PG.hero(id), PG.version(v), and in the yard PG.yard.mover, PG.yard.rig.
+ * ============================================================================= */
+const PG = (() => {
+const T = 16;
+/** a word of the playground's (93-playground.lines.json: playground.<id>), in the pixel font's capitals */
+const W = (id, v) => CAPS(TX('playground.' + id, v));
+// the captured moves the yard plays (src/mocap/sets/yard.js: twenty clips cut with tools/anim-set.mjs, inlined before
+// Emberdeep's parts). A person's body is driven with them in the new version (RC: its clip player, null for a body
+// without them); the villager is driven with them always
+const CLIPS = typeof Mocap !== 'undefined' && window.MOCAP && window.MOCAP.YARD || null;
+let RC = null;
+// the engine's fidgets that have a word (fidget.<id>)
+const FIDGETS = ['glance', 'stretch', 'tap', 'sit', 'doze'];
 // someone to talk to: a villager with no sword, who stands with his arms folded, waves as the hero comes near, and has a line to say
 const VRIG = { size: 1, outfit: 'shirt', hair: 'short', sleeves: 'long', weapon: null, hat: { style: 'cap', color: '#3f6a4a' },
   colors: { skin: '#e8b890', hair: '#8a6a3a', cloth: '#b06a3a', pants: '#4a4a36', boot: '#5a3a24', belt: '#3a2a20' } };
-const VILL_LINES = ['THE LEVER STOPS THE RAFT', 'THE CHEST HOLDS A GEM', 'KEEP THE SLIMES IN FRONT OF YOU'];
+const VILL_LINES = ['line_1', 'line_2', 'line_3'];   // (what he has to say: villager.<id>, one after another)
 const SLIME = { R: 7, mouth: true, colors: { dk: '#26703a', base: '#52c46a', lt: '#c8ffd0' } };
 // two held poses of this page's own (E.Humanoid.pose), for using things: 'reach', a half kneel with the free hand out to
 // a lid, a lever or a latch (rig.reachLow 0..1 takes the hand down to the ground, to pick something up), and 'aloft',
@@ -235,62 +210,171 @@ const feed = { word: '', t: 0, now: [], last: {} };
 const say = w => { feed.word = w; feed.t = 1.3; };
 const splash = (x, y, n) => { rod.rings.push({ x, y, t: 0 });           // the float into the water, or out of it: a ring and a few drops
   for (let i = 0; i < n; i++) game.particles.add({ kind: 'bit', x, y, z: 1, vx: (Math.random() - .5) * 26, vy: (Math.random() - .5) * 26, vz: 30 + Math.random() * 40, g: 300, drag: 1, max: .3 + Math.random() * .25, size: 1, color: i % 2 ? '#d8f6ff' : '#ffffff' }); };
-const label = a => game.input.label(a);
 // a state that turns on says its word once, and is listed while it lasts
 const flag = (on, key, word) => { if (on && !feed.last[key]) say(word); feed.last[key] = !!on; if (on) feed.now.push(word); };
-const TRICKS = { double: 'DOUBLE JUMP', triple: 'TRIPLE JUMP', long: 'LONG JUMP', backflip: 'BACKFLIP', turnflip: 'TURN FLIP', slam: 'GROUND POUND',
-  dive: 'DIVE', slide: 'BELLY SLIDE', rollout: 'ROLL OUT', wallkick: 'WALL KICK' };
+const TRICKS = ['double', 'triple', 'long', 'backflip', 'turnflip', 'slam', 'dive', 'slide', 'rollout', 'wallkick'];   // (the engine's tricks that have a word: trick.<id>)
 // the moves every hero has, read from its state each step (the side's Platformer and the yard's Mover share the names)
 function watchCommon(h) {
-  if (h.trick && h.trick !== feed.last.trick) say(TRICKS[h.trick] || h.trick.toUpperCase());
+  if (h.trick && h.trick !== feed.last.trick && TRICKS.includes(h.trick)) say(W('trick.' + h.trick));
   feed.last.trick = h.trick;
-  if (h.stomped) say(h.stompN > 1 ? 'STOMP x' + h.stompN : h.stomped === 'slam' ? 'POUND STOMP' : 'STOMP');
-  if (h.twirled) say(h.twirled === 'jump' ? 'SPIN JUMP' : h.twirled === 'lift' ? 'TWIRL (LIFT)' : 'TWIRL');
-  if (h.threw) say('THROW');
-  flag(h.holding, 'holding', 'CARRYING');
-  flag(h.hanging, 'hanging', 'HANGING FROM A LEDGE');
-  flag(h.swimming, 'swimming', 'SWIMMING');
-  flag(h.wading > .5, 'wading', 'WADING');
-  flag(h.swinging, 'swinging', 'SWINGING');
-  flag(h.teetering, 'teetering', 'TEETERING');
-  flag(h.pushing, 'pushing', 'LEANING ON THE WALL');
-  flag(h.falling > .5, 'falling', 'FLAILING');
-  flag(h.downed || h.stun > 0, 'hurt', 'KNOCKED BACK');
-  if (h.fidget && h.fidget !== feed.last.fidget) say(h.fidget.toUpperCase());
-  feed.last.fidget = h.fidget; if (h.fidget) feed.now.push(h.fidget.toUpperCase());
+  if (h.stomped) say(h.stompN > 1 ? W('say.stomps', { count: NUM(h.stompN) }) : h.stomped === 'slam' ? W('say.pound_stomp') : W('say.stomp'));
+  if (h.twirled) say(h.twirled === 'jump' ? W('say.spin_jump') : h.twirled === 'lift' ? W('say.twirl_lift') : W('say.twirl'));
+  if (h.threw) say(W('say.throw'));
+  flag(h.holding, 'holding', W('now.carrying'));
+  flag(h.hanging, 'hanging', W('now.hanging'));
+  flag(h.swimming, 'swimming', W('now.swimming'));
+  flag(h.wading > .5, 'wading', W('now.wading'));
+  flag(h.swinging, 'swinging', W('now.swinging'));
+  flag(h.teetering, 'teetering', W('now.teetering'));
+  flag(h.pushing, 'pushing', W('now.leaning'));
+  flag(h.falling > .5, 'falling', W('now.flailing'));
+  flag(h.downed || h.stun > 0, 'hurt', W('now.knocked_back'));
+  const fw = FIDGETS.includes(h.fidget) ? W('fidget.' + h.fidget) : null;   // (a fidget of the engine's with no word: none shown)
+  if (fw && h.fidget !== feed.last.fidget) say(fw);
+  feed.last.fidget = h.fidget; if (fw) feed.now.push(fw);
 }
-// the place's name, what the hero does now, the word for what it just did, and the controls, flowed into rows that fit
-// the screen (an upright phone is narrow); by touch the buttons name themselves, so the rows are left out
-// where the top right corner ends: left of the menu button while it stays there in play (a touch screen), else the edge
-const cornerX = () => { const c = game.cornerArea({ pinned: true }); return c && c.y0 < 40 ? Math.floor(c.x0) - 4 : game.W; };
-function hud(r, title, controls) {
-  r.text(title, 4, 4, '#ffd27a', { outline: true });
-  if (feed.now.length) r.text(E.font.wrap(feed.now.join(' · '), r.W - 8)[0], 4, 14, '#bfe2ff', { outline: true });
-  if (feed.t > 0) r.text(feed.word, r.W / 2, Math.round(30 - (1.3 - feed.t) * 8), '#ffffff', { align: 'center', scale: feed.word.length * 12 > r.W ? 1 : 2, outline: true });
-  if (/touch/.test(game.input.lastDevice || '')) return;
-  const rows = [''];
-  for (const c of controls) { const row = rows[rows.length - 1], next = row ? row + '   ' + c : c; if (row && E.font.width(next) > r.W - 8) rows.push(c); else rows[rows.length - 1] = next; }
-  rows.forEach((l, i) => r.text(l, 4, r.H - 10 * (rows.length - i) - 2, '#d8d0e8', { outline: true }));
-}
-const signs = (r, list) => { for (const [x, y, z, s] of list) r.textAt(x, y, z, s, '#ffe6a8'); };
-
-/* =====================================================================================
- * TITLE
- * ===================================================================================== */
-let menu = null;
-const title = {
-  view: 'side', res: 'snes', input: 'PLATFORMER',
-  enter() { menu = new E.Menu(game, ['SIDE COURSE', 'TOP-DOWN YARD'], { x: 'center', y: 112, onPick: i => game.go(i ? 'yard' : 'side') }); },
-  update(dt) { menu.update(dt); },
-  draw(r) {
-    r.sky(['#151a36', '#2c2652', '#553260']);
-    r.text('MOVES PLAYGROUND', r.W / 2, 34, '#ffd27a', { align: 'center', scale: E.font.width('MOVES PLAYGROUND') * 2 > r.W - 8 ? 1 : 2, outline: true });
-    E.font.wrap('Every move the heroes learned, switched on and yours to play.', r.W - 16)
-      .forEach((l, i) => r.text(l, r.W / 2, 60 + 12 * i, '#e8e0f4', { align: 'center', outline: true }));
-    menu.draw(r);
-    r.text(E.versionLabel(), r.W / 2, r.H - 12, '#9a90b0', { align: 'center' });
+/* ---- the hero, the version and the place: the playground's choice (kept while the page is open) ---- */
+const PS = { id: null, version: 'new', place: 'yard', real: null, hud: [] };   // (hud: the screen the band and the keys took last frame, [x0, y0, x1, y1]: the signs keep clear of it)   // (real: the hero the page had when it came in, given back as it leaves)
+let PGH = null;   // the hero here, ED.hero while the playground is open: a copy of his save
+/** is a body a person's (E.Humanoid)? The yard's poses, its captured clips and its bow, axe and rod are a person's */
+const person = b => b instanceof E.Humanoid;
+/** the hero for the playground: the character's own, from his save (a copy: nothing done here is saved). In the new
+ *  version a person's sword hand can also hold a bow, an axe and a rod (the 'swordbow' weapon draws them), and he plays
+ *  the yard's captured clips */
+function heroFor(id) {
+  const h = loadHeroOrNew(id), b = h.rig;
+  if ((PS.version === 'new' || PS.place === 'side') && person(b)) {
+    if (b.o.weapon === 'sword') b.o.weapon = 'swordbow';
+    if (CLIPS && characterOf(h).clips !== false) Mocap.drive(b, CLIPS);
   }
-};
+  return h;
+}
+/** the hero id in the playground, where the last one stood, and his body for the place's code (rig on the side course,
+ *  yrig in the yard) and its clip player (RC) */
+function setHero(id) {
+  const was = PGH, h = heroFor(CHARACTERS[id] ? id : CHAR.selected);
+  if (was) { h.x = was.x; h.y = was.y; h.z = was.z || 0; h.facing = h.aim = was.facing; }
+  PS.id = h.character; PGH = ED.hero = h;
+  RC = (PS.version === 'new' || PS.place === 'side') && person(h.rig) && CLIPS && characterOf(h).clips !== false ? h.rig.clips : null;
+  if (PS.place === 'side') rig = h.rig;
+  else { yrig = h.rig; yrig.bow = bow; yrig.coilK = 0; find = null; }
+}
+/** the next hero (the playable characters in their order) */
+function nextHero() { const ids = Object.keys(CHARACTERS), i = ids.indexOf(PS.id); setHero(ids[(i + 1) % ids.length]); sfx('select'); say(CAPS(PGH.name || CHARACTERS[PS.id].name)); }
+/** the yard's other version, from where he stands: the game's hero code on open ground (he climbs nothing), with the
+ *  training dummies, or a fresh E.Mover where the game's hero was. The side course has the new version only */
+function setVersion(v) {
+  if (PS.place !== 'yard') { notify(W('version.side_note'), '#bfe2ff', 2.5); return; }
+  if (v === PS.version) return;
+  for (const t of [...pots, ...slimes]) if (t.heldBy) { t.heldBy = null; t.thrown = null; }   // (what he held is let go where it is)
+  const at = v === 'game' ? groundNear(mover.x, mover.y) : [PGH.x, PGH.y], f = v === 'game' ? mover.facing : PGH.facing;
+  PS.version = v; PGH.x = at[0]; PGH.y = at[1]; PGH.z = 0; PGH.facing = f;
+  find = null; lockOn = false; guard = false; Object.assign(bow, { st: null, up: 0, k: 0, pk: 0, p: 0, fp: 0, nock: false }); arrows = []; coil.on = coil.armed = false; hardT = 0;
+  setHero(PS.id);
+  mover = makeMover(at[0], at[1], f);
+  ED.foes.length = 0; ED.corpses.length = 0; if (v === 'game') dummies();
+  game.input.use(v === 'game' ? GAME_INPUT : NEW_INPUT); syncTouchControls(true);
+  say(W('version.' + v)); sfx('confirm');
+}
+/** a place's way in (the yard's and the side course's enter): the mode, the hero the address or the last visit names,
+ *  the version, the keys and the touch bar */
+function playEnter(place, data = {}) {
+  PS.place = place; ED.mode = 'playground'; UI.closeAll(); BUS.clear('level');
+  PS.real = ED.hero || null; PGH = null;
+  if (data.version === 'game' || data.version === 'new') PS.version = data.version;
+  setHero(data.hero && CHARACTERS[data.hero] ? data.hero : PS.id || CHAR.selected);
+  game.input.use(place === 'side' ? SIDE_INPUT : PS.version === 'game' ? GAME_INPUT : NEW_INPUT); syncTouchControls(true);
+}
+/** and its way out: the game's own keys again, and the hero the page had */
+function playExit() { game.input.use(INPUT); ED.hero = PS.real; PS.real = null; PGH = null; RC = null; syncTouchControls(true); }
+/** the playground's own keys, in either place and version: back to the Gallery (Esc, Options, the bar's BACK), the next
+ *  hero, the other version. -> true when the scene was left */
+function playKeys() {
+  const I = game.input;
+  if (I.pressed('pause')) { game.go('gallery', { reel: 'playground', item: PS.place }); return true; }
+  if (I.pressed('pgHero')) nextHero();
+  if (I.pressed('pgVersion')) setVersion(PS.version === 'new' ? 'game' : 'new');
+  return false;
+}
+// the keys. Each version's are its own, and the playground's two are in every one: N or d-pad right the next hero, G or
+// d-pad down the other version (in the game version d-pad down is also the portal and right the use: neither does
+// anything here). Emberdeep reads its camera, sound and HUD keys in every scene (90-scenes.js), so the new version and
+// the side course keep those of them that fit (the side course turns no view)
+const PG_KEYS = { pgHero: ['KeyN', 'Pad15'], pgVersion: ['KeyG', 'Pad13'] };
+const keep = ids => Object.fromEntries(ids.map(a => [a, INPUT[a]]));
+const MENU_KEYS = ['menuUp', 'menuDown', 'menuLeft', 'menuRight', 'click', 'rclick', 'alt', 'pagePrev', 'pageNext', 'panelPrev', 'panelNext', 'camIn', 'camOut', 'camReset', 'mute', 'hud'];
+/** the game version's: the game's own (00-core.js INPUT) and the playground's two */
+const GAME_INPUT = Object.assign({}, INPUT, PG_KEYS);
+/** the new version's: the engine's third-person ones (less the use, the map and the block, which the yard does its own
+ *  way), the yard's twirl, pull, walk and lock, the game's menus, camera, sound and HUD keys (V and the pad's Create
+ *  change the view), and the playground's two. Esc or Options goes back: ○ is a move here */
+const NEW_INPUT = (({ interact, use, map: m, block, ...k }) => Object.assign(keep(MENU_KEYS), k, { jump: k.jump, crouch: k.crouch, attack: k.attack, dodge: k.dodge, sprint: k.sprint, twirl: ['KeyE', 'Mouse2', 'Pad3'], pull: ['KeyF', 'KeyK', 'Pad4'],
+  walk: ['AltLeft', 'KeyQ'], lock: ['KeyR', 'Pad6'], camView: ['KeyV', 'Pad8'], camLeft: INPUT.camLeft, camRight: INPUT.camRight, pause: ['Escape', 'Pad9'], cancel: ['Escape'] }, PG_KEYS))(E.Input.THIRDPERSON);
+/** the side course's: the engine's platformer ones and the twirl (V too: there is no view to change from the side) */
+const SIDE_INPUT = (({ skill, ...k }) => Object.assign(keep(MENU_KEYS), k, { jump: k.jump, attack: k.attack, dash: k.dash, camView: [], camLeft: [], camRight: [], twirl: ['KeyE', 'KeyV', 'Mouse2', 'Pad3'], pause: ['Escape', 'Pad9'], cancel: ['Escape'] }, PG_KEYS))(E.Input.PLATFORMER);
+/** what the touch layer (61-controls.js syncTouchControls) shows here: the version's buttons (null: the game's own)
+ *  and the bar (BACK, HERO, GAME / NEW, and the view in the yard), and a key that changes with them */
+function touchSet() {
+  const bar = [['pause', TX('controls.button.back')], ['pgHero', TX('playground.button.hero')]];
+  if (PS.place === 'yard') bar.push(['pgVersion', TX('playground.button.' + (PS.version === 'new' ? 'game' : 'new'))], ['camView', TX('playground.button.view')]);
+  const acts = PS.place === 'side' ? [['jump', 'jump'], ['attack', 'grab'], ['dash', 'dive'], ['twirl', 'twirl']]
+    : PS.version === 'game' ? null : [['pull', 'block'], ['lock', 'lock'], ['twirl', 'twirl'], ['crouch', 'crouch'], ['dodge', 'roll'], ['sprint', 'sprint'], ['attack', 'sword'], ['jump', 'jump']];
+  return { acts: acts && acts.map(([a, id]) => [a, TX('playground.button.' + id)]), bar, key: PS.place + ':' + PS.version };
+}
+/** a touch button's word where he stands (the new version's: the use button says what it does, the sprint button what
+ *  the trigger does with the rod or the bow, the pull button whether it blocks); the layer keeps its place */
+function touchWord(a, id) {
+  const b = TOUCH.el && TOUCH.el.querySelector('[data-act="' + a + '"]');
+  if (b && b.dataset.pgw !== id) { b.dataset.pgw = id; b.textContent = TX('playground.button.' + id); touchFit(b); }
+}
+
+/* ---- the band over the world, in both places: its title and the place's, the hero and the version, what he is doing
+ * now, the word for what he just did, his hearts and breath in the new version, and at the foot the version's keys (by
+ * touch the buttons name themselves; the game version's keys are the game's, and its own HUD stands at the foot) ---- */
+const YARD_KEYS = ['keys.walk', 'keys.sprint', 'keys.jump', 'keys.crouch', 'keys.use', 'keys.spin', 'keys.roll', 'keys.twirl', 'keys.pull', 'keys.lock', 'keys.bow', 'keys.hero', 'keys.version', 'keys.back'];
+const GAME_KEYS = ['keys.game', 'keys.hero', 'keys.version', 'keys.back'];
+const SIDE_KEYS = ['keys.side.jump', 'keys.side.grab', 'keys.side.dive', 'keys.side.twirl', 'keys.side.crouch', 'keys.side.hook', 'keys.hero', 'keys.back'];
+function pgHud(r, keys, hp0) {
+  r.overlay(g => { const f = HUD_in(g, r); try {
+    const W0 = f.W, H = f.H, cx = W0 / 2, T0 = HUD_under(), C = CHARACTERS[PS.id], dev = ctlDevice(), K = a => keyLabel(a, true, dev), KF = s => s.replace(/\{key:(\w+)\}/g, (t, a) => ISO(K(a)));
+    const ver = PS.place === 'side' ? W('version.side') : W('version.' + PS.version), lines = [W('title') + '  •  ' + W('place.' + PS.place), (C ? CAPS(C.name) : '') + '  •  ' + ver];
+    if (feed.now.length) lines.push(feed.now.join('  •  '));
+    const tf = UI_tf({ align: 'center', outline: '#0c0818' }), lh = UI_lh(10, tf), top = T0 + 3, rows = lines.flatMap((l, i) => E.font.wrap(l, W0 - (hp0 ? 80 : 16), tf).map(t => [t, i]));
+    if (keys === GAME_KEYS && dev !== 'touch') for (const l of UI_hintRows(keys.map(k => KF(TX('playground.' + k))), W0 - 16, tf, '   ')) rows.push([l, 3]);   // (the game version's keys in the band: its own HUD has the foot)
+    const band = top + rows.length * lh + 3;
+    if (UI.hideHud) { PS.hud = []; return; }   // (H hides the band and the keys, as it hides the game's HUD)
+    const F = UI.frame, at = (x0, y0, x1, y1) => [x0 + (f === r ? 0 : F.l), y0 + (f === r ? 0 : F.t), x1 + (f === r ? 0 : F.l), y1 + (f === r ? 0 : F.t)];
+    PS.hud = [at(0, -F.t, W0, band + 2)];
+    px.blend(g, .55, 'normal', () => px.rect(g, 0, -UI.frame.t, W0, band + UI.frame.t, '#05040a'));
+    rows.forEach(([l, i], k) => E.font.text(g, l, cx, top + k * lh, i ? i === 1 ? '#bfe2ff' : i === 3 ? '#a89ec8' : '#e8e0f8' : GOLD, tf));
+    if (hp0) {   // his hearts and his breath, at the band's right (the new version: the yard's own)
+      const x0 = W0 - 60, y0 = top + 1;
+      for (let i = 0; i < 3; i++) { const x = x0 + i * 9, c = i < hp0.n ? (hp0.t > 0 && Math.sin(hp0.t * 40) > 0 ? '#ffffff' : '#e8485a') : '#4a3a48'; px.rect(g, x, y0, 2, 2, c); px.rect(g, x + 3, y0, 2, 2, c); px.rect(g, x, y0 + 1, 5, 2, c); px.rect(g, x + 1, y0 + 3, 3, 1, c); px.rect(g, x + 2, y0 + 4, 1, 1, c); }
+      if (mover && mover.stamina < mover.staminaMax) E.ui.bar(g, x0, y0 + 7, 26, 3, mover.stamina / mover.staminaMax, mover.panting ? '#e05a4a' : '#7ad870');
+    }
+    if (feed.t > 0 && !UI.hideHud) { const big = E.font.width(feed.word) * 2 <= W0 - 16, wy = band + 6 - Math.round((1.3 - feed.t) * 8), ww = E.font.width(feed.word) * (big ? 2 : 1); E.font.text(g, feed.word, cx, wy, '#ffffff', { align: 'center', scale: big ? 2 : 1, outline: '#0c0818' }); PS.hud.push(at(cx - ww / 2 - 2, wy - 2, cx + ww / 2 + 2, wy + E.font.lineHeight({ scale: big ? 2 : 1 }) + 2)); }
+    if (dev === 'touch' || !keys || keys === GAME_KEYS || UI.hideHud) return;
+    const ff = UI_tf({ align: 'center', outline: false }), parts = keys.map(k => KF(TX('playground.' + k))), fl = ff.font ? UI_hintRows(parts, W0 - 12, ff, '   ') : E.font.wrap(parts.join('   '), W0 - 12);
+    const kl = UI_lh(9, ff), y1 = H - (ff.font ? 6 : 10) - UI_up(ff) - (fl.length - 1) * kl;
+    px.blend(g, .55, 'normal', () => px.rect(g, 0, y1 - 3, W0, H - y1 + 3 + UI.frame.b, '#05040a')); PS.hud.push(at(0, y1 - 4, W0, H + F.b));
+    fl.forEach((l, i) => E.font.text(g, l, cx, y1 + i * kl, '#c8c0e0', Object.assign({}, ff, { shadow: '#05040a' })));
+  } finally { HUD_out(g); } });
+}
+/** the signs over the yard and the course (a sign's words: sign.<id>), each whole on the screen and clear of the band,
+ *  the keys, the touch buttons and one another, the nearest to the hero first: one with no room this frame waits for
+ *  the camera to give it some (a longer language's signs are longer, and two may meet) */
+function signs(r, list, at) {
+  r.overlay(g => {
+    const F = UI.frame, taken = PS.hud.slice(), lh = E.font.lineHeight(), cut = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    if (F.barB > 0) taken.push([F.barL - 2, 0, r.W, F.barB + 2]);
+    if (F.actT > 0) taken.push([F.actL - 2, F.actT - 2, F.actR + 2, r.H]);
+    for (const [x, y, z, id] of list.slice().sort((a, b) => Math.hypot(a[0] - at.x, a[1] - at.y) - Math.hypot(b[0] - at.x, b[1] - at.y))) {
+      const t = W('sign.' + id), [sx, sy] = r.w(x, y, z), w = E.font.width(t), box = [sx - w / 2 - 2, sy - 2, sx + w / 2 + 2, sy + lh + 1];
+      if (box[0] < F.l + 1 || box[2] > r.W - F.r - 1 || box[1] < F.t || box[3] > r.H - F.b || taken.some(b => cut(b, box))) continue;
+      taken.push(box); E.font.text(g, t, sx, sy, '#ffe6a8', { align: 'center' });
+    }
+  });
+}
 
 /* =====================================================================================
  * SIDE COURSE: E.Platformer with every move on. The course is painted on a grid (column, row from the bottom) and
@@ -321,24 +405,26 @@ function sideRows() {
   return g.reverse().map(row => row.join(''));
 }
 // (signs a little over the ground: the side view draws 1.5 pixels a unit, so a tall one would sit off the screen)
-const SIDE_SIGNS = [[12 * T, 0, 112, 'JUMPS'], [30 * T, 0, 112, 'LEDGE'], [46 * T, 0, 160, 'POUND IT'], [64 * T, 0, 112, 'CARRY · STOMP · TWIRL'],
-  [81 * T, 0, 104, 'SWIM'], [96 * T, 0, 112, 'ROPE · BARS'], [112 * T, 0, 112, 'SWING (UP)'], [126 * T + 8, 0, 112, 'WALL JUMP']];
+const SIDE_SIGNS = [[12 * T, 0, 112, 'jumps'], [30 * T, 0, 112, 'ledge'], [46 * T, 0, 160, 'pound_it'], [64 * T, 0, 112, 'carry'],
+  [81 * T, 0, 104, 'swim'], [96 * T, 0, 112, 'rope_bars'], [112 * T, 0, 112, 'swing_up'], [126 * T + 8, 0, 112, 'wall_jump']];
 let level, hero, rig, crates, goons, hook, swingCool = 0;
 const side = {
-  view: 'side', res: 'snes', pausable: true, touch: { buttons: ['jump', 'attack', 'dash', 'twirl'], labels: { attack: 'GRAB', dash: 'DIVE' } },
-  input: (({ skill, ...k }) => Object.assign(k, { twirl: ['KeyE', 'KeyV', 'Mouse2', 'Pad3'] }))(E.Input.PLATFORMER),
-  enter() {
+  view: 'side',
+  enter(data) {
     level = new E.PlatformMap({ rows: sideRows(), legend: SIDE_LEGEND, types: SIDE_TYPES });
     hero = new E.Platformer({ x: 4 * T, z: GZ, w: 9, h: 28, run: 100, jump: 300, crouch: true, ledge: true, wallJump: true, acrobatics: true, lively: true, grab: true });
-    rig = new E.Humanoid(RIG);
+    playEnter('side', data);   // (his body: rig, the hero's own; the keys, the touch bar)
     crates = [58, 61].map(c => ({ x: c * T + 8, z: GZ, w: 12, h: 12, vx: 0, vz: 0 }));
     goons = [[1040, 26], [1120, -32]].map(([x, vx]) => ({ x, z: GZ, w: 14, h: 12, vx, x0: 63 * T, x1: 73 * T, home: x, dead: 0, spin: 0, kick: 0, blob: new E.Blob(SLIME) }));
     hook = { x: 115 * T + 8, z: 12 * T + 8 };
-    game.cam.bounds = v => level.bounds(v); game.follow(hero, { z: 24, lead: 20 });
-    feed.last = {}; say('SIDE COURSE');
+    game.cam.bounds = v => level.bounds(v); game.follow(hero, { z: 24, lead: 20 }); game.setZoom(1);
+    L.enabled = false; if (gpu) gpu.enabled = false;   // (a course by day: Emberdeep's lights are its depths')
+    feed.last = {}; say(W('place.side'));
   },
-  exit() { game.cam.bounds = null; },
+  exit() { game.cam.bounds = null; L.enabled = !OPT.fullLight; playExit(); },
   update(dt) {
+    if (updateUI(dt) || ED.mode !== 'playground') return;   // (a panel up, or the scene left)
+    if (playKeys()) return;
     const I = game.input; feed.t = Math.max(0, feed.t - dt); feed.now = [];
     level.update(dt);                                                    // crumbling tiles, and their return
     for (const g of goons) {                                             // the slimes walk their beat
@@ -367,22 +453,22 @@ const side = {
     }
     rig.update(dt, hero.rigState({ gait: true }));                       // (the natural walk and run here too, as in the yard)
     watchCommon(hero);
-    flag(hero.onRope, 'onRope', 'ON THE ROPE'); flag(hero.onBars, 'onBars', 'MONKEY BARS'); flag(hero.wallSliding, 'wallSliding', 'WALL SLIDE');
-    flag(hero.crouching, 'crouching', 'CROUCHING'); flag(hero.looking, 'looking', 'LOOKING UP');
-    if (hero.landedHard) say('HARD LANDING');
+    flag(hero.onRope, 'onRope', W('now.on_rope')); flag(hero.onBars, 'onBars', W('now.monkey_bars')); flag(hero.wallSliding, 'wallSliding', W('now.wall_slide'));
+    flag(hero.crouching, 'crouching', W('now.crouching')); flag(hero.looking, 'looking', W('now.looking_up'));
+    if (hero.landedHard) say(W('say.hard_landing'));
   },
   draw(r) {
     r.sky(['#151a36', '#2c2652', '#553260']);
     level.draw(r);
-    signs(r, SIDE_SIGNS);
+    signs(r, SIDE_SIGNS, { x: hero.x, y: 0 });
     r.queue(hook.x, 0, hook.z, g => { const [x, y] = r.w(hook.x, 0, hook.z); E.px.disc(g, x, y, 3, '#e8e8f0'); E.px.disc(g, x, y, 1.5, '#5a5a70'); });
     if (hero.swinging) { const S = hero.swinging; r.overlay(g => { const a = r.w(S.x, 0, S.z), b = r.w(hero.x, 0, hero.z + hero.h); E.px.line(g, a[0], a[1], b[0], b[1], '#e8d8a0'); }); }
     for (const c of crates) r.queue(c.x, 0, c.z, g => crateSide(r, g, c));
     for (const gn of goons) if (gn.dead <= 0) r.actor(gn.x, 0, gn.z, (g, ox, oy) => gn.blob.draw(g, ox, oy, r.view));
     r.actor(hero.x, 0, hero.z, (g, ox, oy) => rig.draw(g, ox, oy, r.view), { alpha: hero.invulnerable && !hero.downed ? .6 : 1 });
     level.drawWater(r);
-    hud(r, 'SIDE COURSE', [label('jump') + ' jump', label('attack') + ' grab/throw', label('dash') + ' dive', label('twirl') + ' twirl',
-      label('down') + ' crouch (air: pound)', label('up') + ' at the hook: swing', label('pause') + ' menu']);
+    pgHud(r, SIDE_KEYS, null);
+    drawPanels(r);
   }
 };
 const squash = g => { g.dead = 2; sfx('stomp'); };
@@ -407,7 +493,7 @@ const YARD_TYPES = {
   5: { h: 24, top: '#a08060', side: '#705030', face: 'timber' },                   // a beam one cell wide
   6: { h: 3, top: '#9a8c74', side: '#6e6250', face: 'stone' }, 7: { h: 6, top: '#9a8c74', side: '#6e6250', face: 'stone' },
   8: { h: 9, top: '#a4967c', side: '#6e6250', face: 'stone' } };   // (6 to 8: broad stone steps, a quarter of his leg high each: lower than the raft's deck, so nothing else in the yard becomes a step)
-const YARD_LEGEND = { '#': 1, k: 2, L: 3, H: 4, b: 5, 1: 6, 2: 7, 3: 8, '~': { floor: 'water', block: true }, '-': { floor: 'shallows' }, ',': { floor: 'sand' }, '@': 'hero' };
+const YARD_LEGEND = { '#': 1, k: 2, L: 3, H: 4, b: 5, 1: 6, 2: 7, 3: 8, '~': { floor: 'deep', block: true }, '-': { floor: 'water' }, ',': { floor: 'sand' }, '@': 'hero' };
 function yardRows() {
   const g = Array.from({ length: YH }, () => Array(YW).fill('.'));
   const fill = (c0, r0, c1, r1, ch) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (r >= 0 && r < YH && c >= 0 && c < YW) g[r][c] = ch; };
@@ -433,22 +519,22 @@ const POLES = [{ x: C(18), y: C(15), z: 0, h: 48, r: 2 }, { x: C(21), y: C(15), 
 const RAILS = [{ x: C(14), y: C(6), z: 50, x2: C(1), y2: C(6), z2: 50 },                   // monkey bars over the pond
   { x: C(30), y: C(5), z: 150, x2: C(30), y2: C(25), z2: 34, slide: true }];               // the zip line off the tower
 const PIV = { x: C(8), y: C(15), z: 140 };   // the rope's top, over the channel
-const YARD_SIGNS = [[C(7), C(6), 76, 'MONKEY BARS'], [C(7), C(9), 18, 'RAFT'], [C(8), C(15), 156, 'ROPE SWING'], [C(19), C(6), 64, 'LEDGE: RUN AND JUMP'],
-  [C(25), C(7), 28, 'LIFT'], [C(30), C(12), 134, 'ZIP LINE'], [C(21), C(16), 96, 'POLES'], [C(18), C(21), 36, 'BEAM'],
-  [C(23), C(22), 34, 'CRATES: PUSH, PULL'], [C(7), C(21), 30, 'SLIMES · POTS'], [C(15), C(16), 46, 'CHEST'], [C(19), C(17), 38, 'HERB'], [C(15), C(8), 36, 'LEVER'], [C(13), C(1), 30, 'SHALLOWS'], [C(27), C(11), 44, 'TALK'], [C(30), C(13), 32, 'BENCH'], [TREE.x, TREE.y, 64, 'TREE: CHOP'], [ROD.x + 6, ROD.y, 44, 'ROD: FISH'], [C(30.5), C(9.5), 46, 'STEPS']];
-E.SHAPES.raft = { parts: [['box', 'oak', [0, 0, 0], [40, 30, 4]]] };
-E.SHAPES.benchBack = { parts: [['box', 'oak', [0, 0, 0], [26, 3.5, 5]]] };   // a bench: what is solid of it is its back half (he sits with his legs over the front)
-E.SHAPES.bench = { parts: [['box', 'oak', [0, 1.75, 3.6], [26, 7, 1.4]], ['mirror', 'x', ['box', 'granite', [9.5, 1.75, 0], [3, 6, 3.6]]]] };   // (and what is drawn of it: a plank on two stones)
+const YARD_SIGNS = [[C(7), C(6), 76, 'monkey_bars'], [C(7), C(9), 18, 'raft'], [C(8), C(15), 156, 'rope_swing'], [C(19), C(6), 64, 'ledge_jump'],
+  [C(25), C(7), 28, 'lift'], [C(30), C(12), 134, 'zip_line'], [C(21), C(16), 96, 'poles'], [C(18), C(21), 36, 'beam'],
+  [C(23), C(22), 34, 'crates'], [C(7), C(21), 30, 'slimes'], [C(15), C(16), 46, 'chest'], [C(19), C(17), 38, 'herb'], [C(15), C(8), 36, 'lever'], [C(13), C(1), 30, 'shallows'], [C(27), C(11), 44, 'talk'], [C(30), C(13), 32, 'bench'], [TREE.x, TREE.y, 64, 'tree'], [ROD.x + 6, ROD.y, 44, 'rod'], [C(30.5), C(9.5), 46, 'steps']];
+E.SHAPES.pgRaft = { parts: [['box', 'oak', [0, 0, 0], [40, 30, 4]]] };
+E.SHAPES.pgBenchBack = { parts: [['box', 'oak', [0, 0, 0], [26, 3.5, 5]]] };   // a bench: what is solid of it is its back half (he sits with his legs over the front)
+E.SHAPES.pgBench = { parts: [['box', 'oak', [0, 1.75, 3.6], [26, 7, 1.4]], ['mirror', 'x', ['box', 'granite', [9.5, 1.75, 0], [3, 6, 3.6]]]] };   // (and what is drawn of it: a plank on two stones)
 // a tree to chop down: what is solid of it is its trunk (treeTrunk), and felled, its stump; what is drawn is the tree
 // (yardTree) and, as it goes over, the tree tipped about the cut (treeFall: tip degrees over, toward dir degrees)
 const TREE_PARTS = z => [['cyl', 'bark', [0, 0, z], 3.4, 9, { r2: 3.25 }], ['use', 'tree', [0, 0, z + 8], { h: 46, seed: 3 }]];   // (the engine's tree on a longer trunk: its crown clear of where the axe bites)
-E.SHAPES.treeTrunk = { parts: [['cyl', 'bark', [0, 0, 0], 3.2, 36]] };
-E.SHAPES.yardTree = { parts: TREE_PARTS(0) };
-E.SHAPES.stump = { parts: [['cyl', 'bark', [0, 0, 0], 3.5, 5, { r2: 3.1 }], ['cyl', 'oak', [0, 0, 5], 2.6, .3]] };
-E.SHAPES.treeFall = { params: { tip: 0, dir: 0 }, make: ({ tip, dir }) => [['group', [0, 0, 5], [0, tip, dir], [['group', [0, 0, 0], -dir, TREE_PARTS(-5)]]]] };
-E.SHAPES.leverBase = { parts: [['box', 'granite', [0, 0, 0], [6, 6, 8]], ['box', 'iron', [0, 0, 8], [3, 3, 1]]] };
-E.SHAPES.lift = { parts: [['box', 'iron', [0, 0, 0], [30, 30, 6]]] };
-E.SHAPES.chestOpen = { parts: [['box', 'oak', [0, 0, 0], [16, 10, 8]], ['mirror', 'x', ['box', 'iron', [5.5, 0, 0], [1.5, 11, 8.5]]], ['box', 'gold', [0, .5, 7.4], [11, 7, 1.2]],   // the engine's chest with its lid thrown back
+E.SHAPES.pgTrunk = { parts: [['cyl', 'bark', [0, 0, 0], 3.2, 36]] };
+E.SHAPES.pgTree = { parts: TREE_PARTS(0) };
+E.SHAPES.pgStump = { parts: [['cyl', 'bark', [0, 0, 0], 3.5, 5, { r2: 3.1 }], ['cyl', 'oak', [0, 0, 5], 2.6, .3]] };
+E.SHAPES.pgTreeFall = { params: { tip: 0, dir: 0 }, make: ({ tip, dir }) => [['group', [0, 0, 5], [0, tip, dir], [['group', [0, 0, 0], -dir, TREE_PARTS(-5)]]]] };
+E.SHAPES.pgLever = { parts: [['box', 'granite', [0, 0, 0], [6, 6, 8]], ['box', 'iron', [0, 0, 8], [3, 3, 1]]] };
+E.SHAPES.pgLift = { parts: [['box', 'iron', [0, 0, 0], [30, 30, 6]]] };
+E.SHAPES.pgChestOpen = { parts: [['box', 'oak', [0, 0, 0], [16, 10, 8]], ['mirror', 'x', ['box', 'iron', [5.5, 0, 0], [1.5, 11, 8.5]]], ['box', 'gold', [0, .5, 7.4], [11, 7, 1.2]],   // the engine's chest with its lid thrown back
   ['box', 'oak', [0, -6, 7], [16, 2.5, 9]], ['mirror', 'x', ['box', 'iron', [5.5, -6, 7], [1.5, 3.2, 9.4]]]] };
 const FALLEN = { x: 0, y: 0 };   // (what he is 'using' while he is out of hearts: the fall, the lying there and the getting up)
 const yardGround = (x, y) => { const h = map.heightAt(x, y); return Math.abs(h - mover.z) <= mover.step + .01 ? h : mover.z; };   // (what his feet stand on: he steps up and down the yard's steps a foot at a time; a foot never reaches for ground the body itself would not step onto, like the bench's back beside him)
@@ -471,55 +557,119 @@ const bladeFree = () => !(mover.holding || mover.lifting || mover.hanging || mov
 const inReach = () => {
   const use = (T, R = 15) => { const hx = T.hx || 0, hy = T.hy || 0, d = Math.hypot(E.clamp(mover.x, T.x - hx, T.x + hx) - mover.x, E.clamp(mover.y, T.y - hy, T.y + hy) - mover.y);
     return d < R + .16 * Math.hypot(mover.vx, mover.vy) && Math.abs(E.angDiff(mover.facing, Math.atan2(T.y - mover.y, T.x - mover.x))) < 1.4; };
-  return mover.holding || !mover.onGround || !bladeFree() || blade.busy ? null : chest.shape === 'chest' && use(chest) ? chest : herb.gone <= 0 && use(herb) ? herb : use(lever) ? lever : use(vill, 26) ? vill : mover.y > bench.seatY + 1 && use(bench, 17) ? bench : tree.up && tree.grow >= 1 && use(tree, 24) ? tree : use(ROD, 17) ? ROD : null;
+  return mover.holding || !mover.onGround || !bladeFree() || blade.busy || !person(yrig) ? null : chest.shape === 'chest' && use(chest) ? chest : herb.gone <= 0 && use(herb) ? herb : use(lever) ? lever : use(vill, 26) ? vill : mover.y > bench.seatY + 1 && use(bench, 17) ? bench : tree.up && tree.grow >= 1 && use(tree, 24) ? tree : use(ROD, 17) ? ROD : null;
 };
 // what his hands can pick up: the pots and the slimes knocked dizzy
 const loose = () => [...pots.filter(p => !p.gone), ...slimes.filter(s => s.dead <= 0 && s.dizzy > 0)];
-// by touch a button says what it does where he stands
+// by touch a button says what it does where he stands (the new version's: touchWord)
 const byTouch = () => /touch/.test(game.input.lastDevice || '');
 const touchWords = () => {
-  if (!byTouch()) return;
-  const I = game.input, fishing = find && find.what === ROD && find.ph === 1, pick = !mover.holding && loose().some(t => Math.hypot(t.x - mover.x, t.y - mover.y) < t.r + mover.r + 8);
-  I.touchSet('attack', mover.holding ? 'THROW' : fishing ? 'PULL' : find ? null : inReach() ? 'USE' : pick ? 'GRAB' : null);
-  I.touchSet('sprint', fishing ? (find.s === 'out' ? 'REEL' : 'CAST') : lockOn ? 'BOW' : null);
-  I.touchSet('lock', lockOn ? 'UNLOCK' : null);
-  I.touchSet('pull', mover.shoving || mover.pulling || boxes.some(b => Math.abs(b.px - mover.x) < b.hx + mover.r + 4 && Math.abs(b.py - mover.y) < b.hy + mover.r + 4) ? null : 'BLOCK');
+  if (!byTouch() || !TOUCH.el) return;
+  const fishing = find && find.what === ROD && find.ph === 1, pick = !mover.holding && loose().some(t => Math.hypot(t.x - mover.x, t.y - mover.y) < t.r + mover.r + 8);
+  touchWord('attack', mover.holding ? 'throw' : fishing ? 'pull' : find ? 'sword' : inReach() ? 'use' : pick ? 'grab' : 'sword');
+  touchWord('sprint', fishing ? (find.s === 'out' ? 'reel' : 'cast') : lockOn && person(yrig) ? 'bow' : 'sprint');
+  touchWord('lock', lockOn ? 'unlock' : 'lock');
+  touchWord('pull', mover.shoving || mover.pulling || boxes.some(b => Math.abs(b.px - mover.x) < b.hx + mover.r + 4 && Math.abs(b.py - mover.y) < b.hy + mover.r + 4) ? 'pull' : 'block');
 };
+/** the villager: his eyes follow the hero, he turns to him and waves as he comes near, and talks when spoken to */
+function villStep(dt) {      const dv = Math.hypot(mover.x - vill.x, mover.y - vill.y), talking = !!find && find.what === vill;
+      if (vill.home === null) vill.home = vill.facing = toCamera() + .5;
+      if (dv < 7.5 && dv > .01) { const k = (7.5 - dv) / dv; mover.x += (mover.x - vill.x) * k; mover.y += (mover.y - vill.y) * k; }   // (he stands his ground)
+      if (dv > 76) vill.met = false;
+      vill.near = talking || (dv < 34 && !mover.lock && !guard && !blade.state);   // (close to him the sword is put away at his hip: no blade pointed at someone he talks to)
+      if (!vill.met && dv < 40 && mover.onGround) { vill.met = true; vill.waveT = 1.5; if (CLIPS) vill.rig.clips.play('Wave_Hello', { speed: 1.5, fade: .2, out: .3 }); }   // (not words: captured clips' names)
+      vill.waveT = Math.max(0, vill.waveT - dt);
+      vill.facing = E.approachAng(vill.facing, dv < 60 || talking ? Math.atan2(mover.y - vill.y, mover.x - vill.x) : vill.home, dt * (talking ? 8 : 4));
+      vill.rig.update(dt, Object.assign({ x: vill.x, y: vill.y, z: 0, vx: 0, vy: 0, facing: vill.facing, gait: true, lookAt: dv < 90 ? mover : null },
+        CLIPS ? { clip: talking && find.t < 2.6 ? ['Idle_Talking', { fade: .25, out: .3 }] : ['Idle_FoldArms_Loop', { fade: .35, out: .3 }] } : { pose: vill.waveT > 0 || (talking && find.t < .9) ? 'wave' : 'hips' }));
+    }
+/* ---- the yard's two versions on one map: the new version's body, open ground for the game's hero, his dummies, and
+ * the yard as Emberdeep's world ---- */
+/** the new version's body: E.Mover's analog body with every move, the yard's poles and rails, and what it notices. A
+ *  fresh one for each visit and each switch: a version comes in from where the other stood */
+function makeMover(x, y, f) {
+  const m = new E.Mover({ x, y, r: 5, acrobatics: true, grab: true, lively: true, swim: ['deep'], ledge: true, shove: true, staminaMax: 100, poles: POLES, rails: RAILS, analog: true, crawl: true, wade: ['water'] });
+  m.facing = f || 0;
+  m.step = m.stepDown = 3;   // (he walks up one of the stone steps, and down one without falling; the engine's own step is 2)
+  m.notice = () => { const N = [vill, lever, bench]; if (tree.up) N.push(tree); if (rod.k <= 0) N.push(ROD); if (chest.shape === 'chest') N.push(chest); if (herb.gone <= 0) N.push(herb); for (const s of slimes) if (s.dead <= 0) N.push(s); for (const p of pots) if (p.gone <= 0 && p !== m.holding) N.push(p); return N; };   // what he gives a look as he comes by: his head turns to the nearest of these in front
+  return m;
+}
+/** the open floor nearest (x, y) at the ground's level, clear of the yard's things: where the game's hero can stand. He
+ *  climbs nothing (deep water is his to swim; the steps, the ledges and the beam are walls to him) */
+function groundNear(x, y) {
+  const free = (px, py) => {
+    const cx = Math.floor(px / T), cy = Math.floor(py / T); if (cx < 1 || cy < 1 || cx >= map.w - 1 || cy >= map.h - 1) return false;
+    const i = cy * map.w + cx; if (map.cells[i] !== 0 || map.blocked[i] || map.floorTags[i] === 'deep') return false;
+    return !map.solids.some(s => Math.abs(s.px - px) < (s.hx || 6) + 7 && Math.abs(s.py - py) < (s.hy || 6) + 7);
+  };
+  if (free(x, y)) return [x, y];
+  for (let r = 4; r < 420; r += 4) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (free(px, py)) return [px, py]; }
+  return [C(16), C(18)];
+}
+/** the game version's training dummies (92-gallery.js's), where the new version's slimes hop: something for his skills
+ *  to strike, that never strikes back */
+function dummies() {
+  for (const [cx, cy] of [[5, 22], [8, 24], [10, 21]]) { const m = spawnMonster('dummy', C(cx), C(cy), { instant: true }); if (m) { m.homeX = m.x; m.homeY = m.y; m.noLoot = true; m.facing = -Math.PI / 2; } }
+}
+/** the yard as Emberdeep's world (enterWorld): the game's hero code and the new version's E.Mover stand on one map, the
+ *  yard's things drawn over it (yardDraw), in daylight */
+function yardStage(at) {
+  const w = map.w, h = map.h;
+  const L0 = { kind: 'playground', rec: { depth: 1, seed: 1, pool: [] }, depth: 1, name: TX('playground.title'), theme: null, hue: 0, w, h, cells: Array.from(map.cells), tags: Array.from(map.floorTags),
+    rooms: [{ x: 1, y: 1, w: w - 2, h: h - 2, cx: w / 2, cy: h / 2 }], things: [], props: [], torches: [], runes: [], mechs: [], seen: new Uint8Array(w * h).fill(1), t: 0, ambient: .92,
+    start: { x: at.x, y: at.y }, pal: CRYPT, map, drawOver: r => yardDraw(r), noHud: false };
+  L0.flow = new E.FlowField(map); L0.randomFloor = (R, o) => randomFloor(L0, R, o);
+  return L0;
+}
+/** the game version's step: the game's own hero code moves him on the yard (worldStep: his keys, his skills, the dodge,
+ *  the potion, swimming); the villager greets him as he does the other, and the new version takes up where he stands */
+function gameStep(dt) {
+  worldStep(dt, { canAct: true });
+  const h = ED.hero; if (!h) return;
+  mover.x = h.x; mover.y = h.y; mover.facing = h.facing;
+  villStep(dt);
+}
+/** the bench is long and sorts by its middle: beside it, he is put in front of it or behind it by which side he is on
+ *  (drawHero's bias: h.drawBias) */
+function benchBias(r) {
+  if (!(Math.abs(mover.x - bench.x) < 20 && Math.abs(mover.y - bench.seatY) < 14 && mover.z < 8)) return 0;
+  const own = r.view.order(mover.x + sitO[0], mover.y + sitO[1], mover.z), bo = r.view.order(bench.px, bench.py, bench.z);
+  return mover.y > bench.y ? Math.max(0, bo + .004 - own) : Math.min(0, bo - .004 - own);
+}
 const yard = {
-  view: 'iso', views: ['iso', 'threequarter', 'overhead'], res: 'ps1', pausable: true, camera: { zoom: [.75, 2], rotate: true, tall: 1.4 },
-  touch: { buttons: ['pull', 'lock', 'twirl', 'crouch', 'dodge', 'sprint', 'attack', 'jump'], layout: 'grid', labels: { attack: 'SWORD', dodge: 'ROLL' } },   // two columns under the right thumb, the screen held either way; the last row nearest it
-  input: (({ interact, use, map: m, block, ...k }) => Object.assign(k, { twirl: ['KeyE', 'Mouse2', 'Pad3'], pull: ['KeyF', 'KeyK', 'Pad4'], view: ['KeyV', 'Pad8'],
-    turnl: ['BracketLeft'], turnr: ['BracketRight'], walk: ['AltLeft', 'KeyQ'], lock: ['KeyR', 'Pad6'] }))(E.Input.THIRDPERSON),   // (walk: a key's half push of the stick; lock: held, it faces the nearest slime)
-  enter() {
+  enter(data) {
     map = new E.TileMap({ rows: yardRows(), legend: YARD_LEGEND, types: YARD_TYPES,
-      floorTex: (x, y, tag) => tag === 'water' ? E.tex.water(x, y) : tag === 'shallows' ? E.tex.water(x, y, SHALLOW) : tag === 'sand' ? E.tex.dirt(x, y) : E.tex.grass(x, y) });
+      floorTex: (x, y, tag) => tag === 'deep' ? E.tex.water(x, y) : tag === 'water' ? E.tex.water(x, y, SHALLOW) : tag === 'sand' ? E.tex.dirt(x, y) : E.tex.grass(x, y) });
     const at = map.find('hero');
-    mover = new E.Mover({ x: at.x, y: at.y, r: 5, acrobatics: true, grab: true, lively: true, swim: true, ledge: true, shove: true, staminaMax: 100, poles: POLES, rails: RAILS, analog: true, crawl: true, wade: true });
-    mover.step = mover.stepDown = 3;   // (he walks up one of the stone steps, and down one without falling; the engine's own step is 2)
-    mover.notice = () => { const L = [vill, lever, bench]; if (tree.up) L.push(tree); if (rod.k <= 0) L.push(ROD); if (chest.shape === 'chest') L.push(chest); if (herb.gone <= 0) L.push(herb); for (const s of slimes) if (s.dead <= 0) L.push(s); for (const p of pots) if (p.gone <= 0 && p !== mover.holding) L.push(p); return L; };   // what he gives a look as he comes by: his head turns to the nearest of these in front of him
-    yrig = new E.Humanoid(RIG); if (CLIPS) Mocap.drive(yrig, CLIPS);   // (yrig.clips plays the captured moves by name)
+    mover = makeMover(at.x, at.y, 0);
     blade = new E.Combo(['slash', new E.Attack('backslash', { a1: 2.2, z1: -3 }), new E.Attack('spin', { z0: -12, z1: -12 }), new E.Attack('spin', { z0: -9, z1: -9, reach: 11, wind: .07, active: .36, recover: .3 })], { window: .32 });   // the Wanderer's own three cuts (Emberdeep's), and a fourth that is never chained into: the wound-up spin cut
-    raft = map.solid('raft', C(7), C(9), 0); lift = map.solid('lift', C(26) - 8, C(4), 0);
+    raft = map.solid('pgRaft', C(7), C(9), 0); lift = map.solid('pgLift', C(26) - 8, C(4), 0);
     chest = map.solid('chest', C(15), C(16), 0); chest.shutT = 0; herb = { x: C(19), y: C(17), gone: 0 }; find = null; hp = { n: 3, t: 0 };
-    map.solid('leverBase', C(15), C(8), 0); lever = { x: C(15), y: C(8), h: 16, on: true, k: 1 }; raftT = 0; raftV = 1;
-    bench = map.solid('benchBack', C(30), C(13) - 1.75, 0); bench.shape = 'bench'; bench.seatY = C(13); sitO = [0, 0];   // a bench to sit on (seatY: the middle of its plank)   // a lever on the pond's shore: it stops the raft and starts it
-    tree = Object.assign(map.solid('treeTrunk', TREE.x, TREE.y, 0), { up: true, hits: 0, shake: 0, fall: null, grow: 1, back: 0, h: 34 }); axe = { k: 0, stump: 0 }; rod = { k: 0, lag: null, tip: null, w: 0, pk: 0, fl: null, rings: [], n: 0 };   // a tree to chop (hits: blows taken; fall: on its way over; grow: 0..1 as it comes back) and its axe (k: 0..1 in his hand; stump: 0..1 stuck in the stump, not the trunk)
+    map.solid('pgLever', C(15), C(8), 0); lever = { x: C(15), y: C(8), h: 16, on: true, k: 1 }; raftT = 0; raftV = 1;
+    bench = map.solid('pgBenchBack', C(30), C(13) - 1.75, 0); bench.shape = 'pgBench'; bench.seatY = C(13); sitO = [0, 0];   // a bench to sit on (seatY: the middle of its plank)   // a lever on the pond's shore: it stops the raft and starts it
+    tree = Object.assign(map.solid('pgTrunk', TREE.x, TREE.y, 0), { up: true, hits: 0, shake: 0, fall: null, grow: 1, back: 0, h: 34 }); axe = { k: 0, stump: 0 }; rod = { k: 0, lag: null, tip: null, w: 0, pk: 0, fl: null, rings: [], n: 0 };   // a tree to chop (hits: blows taken; fall: on its way over; grow: 0..1 as it comes back) and its axe (k: 0..1 in his hand; stump: 0..1 stuck in the stump, not the trunk)
     vill = { x: C(27), y: C(11), z: 0, h: 26, facing: null, home: null, rig: new E.Humanoid(VRIG), met: false, waveT: 0, line: -1 }; if (CLIPS) Mocap.drive(vill.rig, CLIPS);
     boxes = [[20, 23], [23, 22], [26, 24]].map(([cx, cy]) => Object.assign(map.solid('crate', C(cx), C(cy), 0, { scale: 1.6 }), { pushable: true }));
     pots = [[3, 24], [6, 25], [10, 25]].map(([cx, cy]) => Object.assign(new E.Body({ x: C(cx), y: C(cy), r: 5, gravity: 700, friction: 6 }), { h: 10, home: [C(cx), C(cy)], gone: 0 }));
     slimes = [[4, 21], [8, 23], [11, 21]].map(([cx, cy]) => Object.assign(new E.Body({ x: C(cx), y: C(cy), r: 6, gravity: 700, friction: 5 }),
       { h: 12, home: [C(cx), C(cy)], hop: Math.random(), dead: 0, dizzy: 0, blob: new E.Blob(SLIME) }));
-    yt = 0; guard = false; guardT = 0; lockOn = false; hardT = 0; wasDown = false; beaten = 0; cheerT = cheerP = 0; game.follow(mover, { z: 16 });
-    bow = yrig.bow = { st: null, up: 0, k: 0, pk: 0, p: 0, fp: 0, a: -.45, t: 0, cool: 0, nock: false, rf: 0 }; arrows = []; coil = { on: false, armed: false, t: 0, k: 0, pw: 0, ring: 0, rx: 0, ry: 0, rr: 0 }; yrig.coilK = 0;   // the bow (st: 'draw', 'loose' or 'down'; p: hands up and an arrow nocked, 0...3; k: the draw; pk: the draw he had as his fingers opened)
-    feed.last = {}; say('TOP-DOWN YARD');
+    yt = 0; guard = false; guardT = 0; lockOn = false; hardT = 0; wasDown = false; beaten = 0; cheerT = cheerP = 0;
+    bow = { st: null, up: 0, k: 0, pk: 0, p: 0, fp: 0, a: -.45, t: 0, cool: 0, nock: false, rf: 0 }; arrows = []; coil = { on: false, armed: false, t: 0, k: 0, pw: 0, ring: 0, rx: 0, ry: 0, rr: 0 };   // the bow (st: 'draw', 'loose' or 'down'; p: hands up and an arrow nocked, 0...3; k: the draw; pk: the draw he had as his fingers opened)
+    enterWorld(yardStage(at));   // the yard as Emberdeep's world: the game's hero code and the new version's E.Mover on one map
+    playEnter('yard', data);   // (his body: yrig, the hero's own; the version, the keys, the touch bar)
+    if (PS.version === 'game') { const g = groundNear(at.x, at.y); PGH.x = g[0]; PGH.y = g[1]; dummies(); } else { PGH.x = at.x; PGH.y = at.y; }
+    PGH.facing = PGH.aim = 0;
+    feed.last = {}; say(W('place.yard'));
   },
+  exit() { ED.foes.length = 0; playExit(); },
   update(dt) {
+    if (updateUI(dt) || ED.mode !== 'playground') return;   // (a panel up, or the scene left)
+    if (playKeys()) return;
     const I = game.input; yt += dt; feed.t = Math.max(0, feed.t - dt); feed.now = [];
-    if (I.pressed('view')) game.nextView();
-    if (I.pressed('turnl')) game.rotateView(-45); if (I.pressed('turnr')) game.rotateView(45);
     raftV = E.approach(raftV, lever.on ? 1 : 0, dt * 1.5); raftT += dt * raftV; lever.k = E.approach(lever.k, lever.on ? 1 : -1, dt * 9);   // (the raft slows to a stop and gets going again, as the lever says)
     map.moveSolid(raft, C(7) + 56 * Math.sin(raftT * .45), raft.py, 0);   // before the bodies: what stands on them goes with them
     map.moveSolid(lift, lift.px, lift.py, liftZ(yt));
+    if (PS.version === 'game') { gameStep(dt); return; }   // the game's own hero code: the rest is the new version's
     for (const s of slimes) {                                           // the slimes hop about their pen
       if (s.dead > 0) { s.dead -= dt; if (s.dead <= 0) Object.assign(s, { x: s.home[0], y: s.home[1], z: 0, vx: 0, vy: 0, vz: 0, dizzy: 0 }); continue; }
       if (s.heldBy) { s.blob.update(dt, { squash: .2, squint: true }); continue; }
@@ -543,7 +693,7 @@ const yard = {
           for (let i = 0; i < 14; i++) game.particles.add({ kind: 'bit', x: cx + (Math.random() - .5) * 26, y: cy + (Math.random() - .5) * 26, z: 6 + Math.random() * 12, vx: (Math.random() - .5) * 50, vy: (Math.random() - .5) * 50, vz: 30 + Math.random() * 50, g: 150, drag: 2, max: .7 + Math.random() * .6, size: 1, color: ['#3f8a45', '#57a85a', '#2f6e38'][i % 3] }); } } }
       else if ((f.rest += dt) > 1.75) { tree.fall = null; tree.back = 8; }
     }
-    else if (!tree.up && !find && (tree.back -= dt) <= 0 && Math.hypot(mover.x - TREE.x, mover.y - TREE.y) > 150) { tree.up = true; tree.hits = 0; tree.grow = .25; tree.shape = 'treeTrunk'; map.moveSolid(tree); map.version++; }   // (and it grows back while he is away)
+    else if (!tree.up && !find && (tree.back -= dt) <= 0 && Math.hypot(mover.x - TREE.x, mover.y - TREE.y) > 150) { tree.up = true; tree.hits = 0; tree.grow = .25; tree.shape = 'pgTrunk'; map.moveSolid(tree); map.version++; }   // (and it grows back while he is away)
     if (tree.up && tree.grow < 1) tree.grow = Math.min(1, tree.grow + dt * .7);
     axe.k = E.approach(axe.k, find && find.what === tree && find.ph === 1 ? 1 : 0, dt * 5); axe.stump = tree.up ? 1 - tree.grow : 1;
     rod.k = E.approach(rod.k, find && find.what === ROD && find.ph === 1 ? 1 : 0, dt * 5);   // the rod: his while he fishes
@@ -554,42 +704,42 @@ const yard = {
       if (fl.st === 'fly' || fl.st === 'back') {
         const u = Math.min(1, fl.t / fl.T), e = fl.st === 'back' ? (rod.bob || [fl.x0, fl.y0, 20]) : [fl.x1, fl.y1, .6];
         fl.x = fl.x0 + (e[0] - fl.x0) * u; fl.y = fl.y0 + (e[1] - fl.y0) * u; fl.z = fl.z0 + (e[2] - fl.z0) * u + fl.h * 4 * u * (1 - u);
-        if (u >= 1) { if (fl.st === 'fly') { fl.st = 'water'; fl.t = 0; fl.wait = 1.6 + Math.random() * 2.6; fl.bite = 0; splash(fl.x, fl.y, 4); sfx('bump'); } else { fl.st = 'hang'; if (fl.fish) { say('A FISH'); sfx('powerup'); } } }
+        if (u >= 1) { if (fl.st === 'fly') { fl.st = 'water'; fl.t = 0; fl.wait = 1.6 + Math.random() * 2.6; fl.bite = 0; splash(fl.x, fl.y, 4); sfx('bump'); } else { fl.st = 'hang'; if (fl.fish) { say(W('say.a_fish')); sfx('powerup'); } } }
       } else if (fl.st === 'water') { fl.z = .6 + Math.sin(fl.t * 5) * .25 - (fl.bite > 0 ? 1.5 + Math.sin(fl.t * 24) * .4 : 0); if (fl.bite > 0 && Math.floor(fl.t * 5) !== Math.floor((fl.t - dt) * 5)) rod.rings.push({ x: fl.x, y: fl.y, t: 0 }); }
     }
     if (find) {                                                         // using something: at the chest he kneels in to the lid and lifts it, then turns to the camera with what was inside held high; at the herb he goes down on a knee and picks it
       const F = find, t0 = F.t, low = F.what === herb, lev = F.what === lever, tk = F.what === vill, T = F.what, hx = T.hx || 0, hy = T.hy || 0; F.t += dt;
       if (F.what === FALLEN) {                                          // out of hearts: the blow throws him back, he sags, falls flat on his back and lies there; then he gets up, mended (a jump press gets him up sooner)
-        const K = CLIPS && yrig.clips; mover.idle = 0; mover.fidget = null; mover.mercy = Math.max(mover.mercy, .3); F.walk = null;
+        const K = RC; mover.idle = 0; mover.fidget = null; mover.mercy = Math.max(mover.mercy, .3); F.walk = null;
         if (mover.swimming) { find = null; hp.n = 3; hp.t = .8; if (K && K.playing) K.stop(.15); }   // (knocked into deep water: it wakes him)
-        else if (!K) { if (F.t > .5 && !mover.downed) { find = null; hp.n = 3; hp.t = .8; say('UP AGAIN'); sfx('powerup'); mover.mercy = 1.2; } }   // (the page without the captured moves: the engine's own fall onto his back, a longer lie and its get-up)
-        else if (F.ph === 0) { if (F.t > .2 && mover.onGround && !(mover.stun > 0)) { F.ph = 1; F.t = 0; say('DOWN'); K.play('Death01', { at: .25, fade: .12, hold: true }); } }
-        else if (F.ph === 1) { if (F.t >= 3.5 || (F.t > 1.7 && I.pressed('jump'))) { F.ph = 2; F.t = 0; hp.n = 3; hp.t = .8; say('UP AGAIN'); sfx('powerup'); K.play('LayToIdle', { speed: 1.2, fade: .24, out: .16 }); } }
-        else if (F.t >= 1.17 || !K.is('LayToIdle')) { find = null; mover.mercy = 1.2; }
+        else if (!K) { if (F.t > .5 && !mover.downed) { find = null; hp.n = 3; hp.t = .8; say(W('say.up_again')); sfx('powerup'); mover.mercy = 1.2; } }   // (the page without the captured moves: the engine's own fall onto his back, a longer lie and its get-up)
+        else if (F.ph === 0) { if (F.t > .2 && mover.onGround && !(mover.stun > 0)) { F.ph = 1; F.t = 0; say(W('say.down')); K.play('Death01', { at: .25, fade: .12, hold: true }); } }   // (not words: captured clips' names)
+        else if (F.ph === 1) { if (F.t >= 3.5 || (F.t > 1.7 && I.pressed('jump'))) { F.ph = 2; F.t = 0; hp.n = 3; hp.t = .8; say(W('say.up_again')); sfx('powerup'); K.play('LayToIdle', { speed: 1.2, fade: .24, out: .16 }); } }   // (not words: captured clips' names)
+        else if (F.t >= 1.17 || !K.is('LayToIdle')) { find = null; mover.mercy = 1.2; }   // (not words: captured clips' names)
       }
       else if (mover.stun > 0 || mover.downed || !mover.onGround || mover.action) find = null;   // (knocked out of it)
       else if (F.what === bench) {                                      // the bench: he walks to his place in front of it, turns his back to it and sits down, and sits until the stick or a button gets him up
-        const K = CLIPS && yrig.clips, m = I.move(), px = F.sx, py = bench.seatY + 5.3, dx = px - mover.x, dy = py - mover.y, d = Math.hypot(dx, dy), FRONT = Math.PI / 2;
+        const K = RC, m = I.move(), px = F.sx, py = bench.seatY + 5.3, dx = px - mover.x, dy = py - mover.y, d = Math.hypot(dx, dy), FRONT = Math.PI / 2;
         mover.idle = 0; mover.fidget = null; F.walk = null;
         if (F.ph === 0) {
           if (d > 1.2 && !F.there) { const k = E.clamp(d / 16, .2, .55) / d; F.walk = [dx * k, dy * k]; }   // (on his own feet, slower as he comes to it)
           else {                                                        // there: the last of the way and his back to it
             F.there = true; mover.vx = mover.vy = 0; if (d > .02) { const k = Math.min(d, 14 * dt) / d; mover.x += dx * k; mover.y += dy * k; }
             mover.facing = E.approachAng(mover.facing, FRONT, dt * 9);
-            if (d < .3 && Math.abs(E.angDiff(mover.facing, FRONT)) < .1) { F.ph = 1; F.t = 0; say('SITTING'); if (K) K.play('Sitting_Enter', { fade: .15, hold: true }); }
+            if (d < .3 && Math.abs(E.angDiff(mover.facing, FRONT)) < .1) { F.ph = 1; F.t = 0; say(W('say.sitting')); if (K) K.play('Sitting_Enter', { fade: .15, hold: true }); }   // (not words: captured clips' names)
           }
           if (F.ph === 0 && F.t > 2.5) find = null;                     // (something in his way)
         }
         else if (F.ph === 1) {                                          // down onto it, and at rest
           mover.vx = mover.vy = 0; mover.facing = FRONT;
-          if (K && K.is('Sitting_Enter') && K.done) K.play('Sitting_Idle_Loop', { fade: .25 });
-          if (F.t > .9 && (Math.hypot(m[0], m[1]) > .5 || I.pressed('jump') || I.pressed('attack') || I.pressed('dodge'))) { F.ph = 2; F.t = 0; say('UP'); if (K) K.play('Sitting_Exit', { fade: .15, out: .25 }); }
+          if (K && K.is('Sitting_Enter') && K.done) K.play('Sitting_Idle_Loop', { fade: .25 });   // (not words: captured clips' names)
+          if (F.t > .9 && (Math.hypot(m[0], m[1]) > .5 || I.pressed('jump') || I.pressed('attack') || I.pressed('dodge'))) { F.ph = 2; F.t = 0; say(W('say.up')); if (K) K.play('Sitting_Exit', { fade: .15, out: .25 }); }   // (not words: captured clips' names)
         }
         else { mover.vx = mover.vy = 0; mover.facing = FRONT; if (F.t >= (K ? .98 : .5)) find = null; }   // and up again
         yrig.seatK = F.ph === 1 ? ease(E.clamp(F.t / .55, 0, 1)) : F.ph === 2 ? 1 - ease(E.clamp(F.t / .45, 0, 1)) : 0;
       }
       else if (F.what === tree) {                                       // the tree: he goes round to where the axe is stuck in it, pulls it out and chops; four blows and it comes down. The stick stops him
-        const K = CLIPS && yrig.clips, m = I.move(), dx = CHOP.x - mover.x, dy = CHOP.y - mover.y, d = Math.hypot(dx, dy);
+        const K = RC, m = I.move(), dx = CHOP.x - mover.x, dy = CHOP.y - mover.y, d = Math.hypot(dx, dy);
         mover.idle = 0; mover.fidget = null; F.walk = null;
         if (F.ph === 0) {
           if (d > 1.2 && !F.there) {                                    // (on his own feet, and round the trunk if he is on its other side)
@@ -598,8 +748,8 @@ const yard = {
           } else {                                                      // there: the last of the way, and square to it
             F.there = true; mover.vx = mover.vy = 0; if (d > .02) { const k = Math.min(d, 14 * dt) / d; mover.x += dx * k; mover.y += dy * k; }
             mover.facing = E.approachAng(mover.facing, CHOP.face, dt * 9);
-            if (d < .3 && Math.abs(E.angDiff(mover.facing, CHOP.face)) < .08) { F.ph = 1; F.t = 0; F.c = .26; F.hit = false; say('CHOPPING');
-              if (K) K.play('TreeChopping_Loop', { at: .26, speed: 1.12, fade: .18, out: .3, cues: [[.16, () => { if (find && find.what === tree) find.hit = true; }]] }); }   // (from the end of a blow: his hand goes to the axe where it is stuck, and up it comes)
+            if (d < .3 && Math.abs(E.angDiff(mover.facing, CHOP.face)) < .08) { F.ph = 1; F.t = 0; F.c = .26; F.hit = false; say(W('say.chopping'));
+              if (K) K.play('TreeChopping_Loop', { at: .26, speed: 1.12, fade: .18, out: .3, cues: [[.16, () => { if (find && find.what === tree) find.hit = true; }]] }); }   // (from the end of a blow: his hand goes to the axe where it is stuck, and up it comes) (not words: captured clips' names)
           }
           if (F.ph === 0 && F.t > 4) find = null;                       // (something in his way)
         }
@@ -611,22 +761,22 @@ const yard = {
             F.hit = false; tree.hits++; tree.shake = .26; sfx('bump'); game.shake(1); const cx = TREE.x + Math.cos(CHOP.side) * 3.2, cy = TREE.y + Math.sin(CHOP.side) * 3.2;
             for (let i = 0; i < 5; i++) game.particles.add({ kind: 'bit', x: cx, y: cy, z: 15 + Math.random() * 3, vx: Math.cos(CHOP.side) * (15 + Math.random() * 45) + (Math.random() - .5) * 40, vy: Math.sin(CHOP.side) * (15 + Math.random() * 45) + (Math.random() - .5) * 40, vz: 20 + Math.random() * 60, g: 420, bounce: .3, drag: 1, max: .45 + Math.random() * .3, size: 1, color: i % 2 ? '#e8cf9a' : '#c9a66b' });
             for (let i = 0; i < 4; i++) game.particles.add({ kind: 'bit', x: TREE.x + (Math.random() - .5) * 28, y: TREE.y + (Math.random() - .5) * 28, z: 32 + Math.random() * 14, vx: (Math.random() - .5) * 14, vy: (Math.random() - .5) * 14, vz: -4, g: 34, drag: 1.5, max: 1 + Math.random() * .6, size: 1, color: i % 2 ? '#3f8a45' : '#57a85a' });
-            if (tree.hits >= 4) { tree.up = false; tree.fall = { a: 3, w: 16, t: 0, landed: 0, rest: 0 }; tree.shape = 'stump'; map.moveSolid(tree); map.version++; say('TIMBER'); F.ph = 2; F.t = 0; if (K) K.stop(.34); }
+            if (tree.hits >= 4) { tree.up = false; tree.fall = { a: 3, w: 16, t: 0, landed: 0, rest: 0 }; tree.shape = 'pgStump'; map.moveSolid(tree); map.version++; say(W('say.timber')); F.ph = 2; F.t = 0; if (K) K.stop(.34); }
           }
           if (F.ph === 1 && F.t > .5 && (Math.hypot(m[0], m[1]) > .5 || I.pressed('jump') || I.pressed('dodge'))) { F.ph = 2; F.t = 0; if (K) K.stop(.22); }
         }
         else { mover.vx = mover.vy = 0; if (!K) yrig.chopK = 1 - ease(E.clamp(F.t / .25, 0, 1)); if (F.t >= .3) find = null; }   // (and the axe is left where it belongs: in the trunk, or in the stump)
       }
       else if (F.what === ROD) {                                        // the rod: he steps to his place on the shore and takes it. The trigger draws it back over his shoulder, as far as it is squeezed; let go and he casts, as far as it was drawn. With the float out the trigger reels it in, as fast as it is squeezed, and the use button pulls it out: with a fish on, if the float was down
-        const K = CLIPS && yrig.clips, m = I.move(), dx = FISH.x - mover.x, dy = FISH.y - mover.y, d = Math.hypot(dx, dy), v = I.value('sprint'), sm = u => { u = E.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
-        const hold = () => { if (K) K.play('Fishing_Cast', { at: 1.66, speed: 0, hold: true, fade: .28, out: .3 }); F.ct = 1.66; };   // (the rod held out in front of him: the end of the captured cast, held)
+        const K = RC, m = I.move(), dx = FISH.x - mover.x, dy = FISH.y - mover.y, d = Math.hypot(dx, dy), v = I.value('sprint'), sm = u => { u = E.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+        const hold = () => { if (K) K.play('Fishing_Cast', { at: 1.66, speed: 0, hold: true, fade: .28, out: .3 }); F.ct = 1.66; };   // (the rod held out in front of him: the end of the captured cast, held) (not words: captured clips' names)
         mover.idle = 0; mover.fidget = null; F.walk = null;
         if (F.ph === 0) {
           if (d > 1.2 && !F.there) { const k = E.clamp(d / 16, .2, .55) / d; F.walk = [dx * k, dy * k]; }
           else {
             F.there = true; mover.vx = mover.vy = 0; if (d > .02) { const k = Math.min(d, 14 * dt) / d; mover.x += dx * k; mover.y += dy * k; }
             mover.facing = E.approachAng(mover.facing, FISH.face, dt * 9);
-            if (d < .3 && Math.abs(E.angDiff(mover.facing, FISH.face)) < .08) { F.ph = 1; F.t = 0; F.s = 'ready'; F.reel = 0; F.ra = 0; F.jt = 0; rod.w = rod.pk = 0; rod.fl = null; say('FISHING'); hold(); }
+            if (d < .3 && Math.abs(E.angDiff(mover.facing, FISH.face)) < .08) { F.ph = 1; F.t = 0; F.s = 'ready'; F.reel = 0; F.ra = 0; F.jt = 0; rod.w = rod.pk = 0; rod.fl = null; say(W('say.fishing')); hold(); }
           }
           if (F.ph === 0 && F.t > 4) find = null;                       // (something in his way)
         }
@@ -640,31 +790,31 @@ const yard = {
           else if (F.s === 'cast') {                                    // forward it goes, and the float leaves the tip as the rod comes over: further the further it was drawn
             F.ct = Math.min(1.72, F.ct + dt * 1.3);
             if (!F.thrown && F.ct >= 1.43) { F.thrown = true; const a = rod.bob || rod.tip || [mover.x + 20, mover.y, 30], pw = F.pw;
-              rod.fl = { st: 'fly', x0: a[0], y0: a[1], z0: a[2], x1: FISH.x + 30 + 44 * pw, y1: FISH.y + (Math.random() - .5) * 6, x: a[0], y: a[1], z: a[2], t: 0, T: .42 + .3 * pw, h: 7 + 11 * pw, wait: 0, bite: 0, fish: false }; say(pw > .9 ? 'A LONG CAST' : 'CAST'); }
+              rod.fl = { st: 'fly', x0: a[0], y0: a[1], z0: a[2], x1: FISH.x + 30 + 44 * pw, y1: FISH.y + (Math.random() - .5) * 6, x: a[0], y: a[1], z: a[2], t: 0, T: .42 + .3 * pw, h: 7 + 11 * pw, wait: 0, bite: 0, fish: false }; say(pw > .9 ? W('say.long_cast') : W('say.cast')); }
             if (F.ct >= 1.72 && F.thrown) F.s = 'out';
           }
           else if (F.s === 'out') {
             const reel = !!fl && fl.st === 'water' && v > .1; F.reel = E.approach(F.reel, reel ? 1 : 0, dt * 5);
             if (reel) {                                                 // the trigger reels in: the float comes back across the water as fast as it is squeezed
               F.ra += dt * (4 + 14 * v); fl.x -= (10 + 46 * v) * dt; fl.bite = 0;
-              if (K && !K.is('Fishing_Reel')) K.play('Fishing_Reel', { fade: .22, out: .25 }); if (K && K.is('Fishing_Reel')) K.speed = .5 + 1.6 * v;
+              if (K && !K.is('Fishing_Reel')) K.play('Fishing_Reel', { fade: .22, out: .25 }); if (K && K.is('Fishing_Reel')) K.speed = .5 + 1.6 * v;   // (not words: captured clips' names)
               if (fl.x <= FISH.x + 15) { rod.fl = { st: 'back', x0: fl.x, y0: fl.y, z0: fl.z, x: fl.x, y: fl.y, z: fl.z, t: 0, T: .3, h: 3, fish: false }; splash(fl.x, fl.y, 2); F.s = 'ready'; F.slack = true; hold(); }
             } else {
-              if (K && K.is('Fishing_Reel')) hold(); F.ct = 1.72;
+              if (K && K.is('Fishing_Reel')) hold(); F.ct = 1.72;   // (not words: captured clips' names)
               if (fl && fl.st === 'water') {                            // (left alone, sooner or later the float goes down: a bite, for about a second)
                 if (fl.bite > 0) { if ((fl.bite -= dt) <= 0) { fl.bite = 0; fl.wait = 2 + Math.random() * 2.5; } }
-                else if ((fl.wait -= dt) <= 0) { fl.bite = .95; say('A BITE'); sfx('pickup'); splash(fl.x, fl.y, 2); }
+                else if ((fl.wait -= dt) <= 0) { fl.bite = .95; say(W('say.bite')); sfx('pickup'); splash(fl.x, fl.y, 2); }
               }
             }
             if (F.s === 'out' && fl && fl.st === 'water' && I.pressed('attack')) {   // the use button: he pulls the rod up and back, and out comes the float
-              F.s = 'catch'; F.jt = .3; F.got = fl.bite > 0; F.lifted = false; sfx('whoosh'); if (K) K.play('Fishing_Catch', { at: .3, speed: 0, hold: true, fade: .1, out: .3 }); }
+              F.s = 'catch'; F.jt = .3; F.got = fl.bite > 0; F.lifted = false; sfx('whoosh'); if (K) K.play('Fishing_Catch', { at: .3, speed: 0, hold: true, fade: .1, out: .3 }); }   // (not words: captured clips' names)
           }
           else if (F.s === 'catch') {
             F.jt += dt * 1.15;
-            if (!F.lifted && F.jt >= .58 && fl) { F.lifted = true; splash(fl.x, fl.y, F.got ? 7 : 3); rod.fl = { st: 'back', x0: fl.x, y0: fl.y, z0: fl.z, x: fl.x, y: fl.y, z: fl.z, t: 0, T: .5, h: 12, fish: F.got }; if (!F.got) say('NOTHING ON IT'); }
-            if (F.jt >= 2.02) { if (F.got) { rod.n++; say(rod.n > 1 ? rod.n + ' FISH' : 'ONE FISH'); sfx('pickup'); } rod.fl = null; F.s = 'ready'; hold(); }   // (into his bag it goes, and the rod is ready again)
+            if (!F.lifted && F.jt >= .58 && fl) { F.lifted = true; splash(fl.x, fl.y, F.got ? 7 : 3); rod.fl = { st: 'back', x0: fl.x, y0: fl.y, z0: fl.z, x: fl.x, y: fl.y, z: fl.z, t: 0, T: .5, h: 12, fish: F.got }; if (!F.got) say(W('say.nothing')); }
+            if (F.jt >= 2.02) { if (F.got) { rod.n++; say(W('say.fish', { count: rod.n })); sfx('pickup'); } rod.fl = null; F.s = 'ready'; hold(); }   // (into his bag it goes, and the rod is ready again)
           }
-          if (K && dt > 0) { if (K.is('Fishing_Cast')) K.speed = (F.ct - K.time) / dt; else if (K.is('Fishing_Catch')) K.speed = (Math.min(F.jt, K.dur - .01) - K.time) / dt; }   // (the captured cast and catch are not played but held at their place: the trigger's, or this count's)
+          if (K && dt > 0) { if (K.is('Fishing_Cast')) K.speed = (F.ct - K.time) / dt; else if (K.is('Fishing_Catch')) K.speed = (Math.min(F.jt, K.dur - .01) - K.time) / dt; }   // (the captured cast and catch are not played but held at their place: the trigger's, or this count's) (not words: captured clips' names)
           if (F.s !== 'out') F.reel = E.approach(F.reel, 0, dt * 5);   // (his reeling hand comes off the reel, it does not jump off)
           const j = F.jt; yrig.fishS = F.s === 'catch' ? .9 * (j < .42 ? 0 : j < .8 ? sm((j - .42) / .38) : j < 1.25 ? 1 : 1 - sm((j - 1.25) / .43)) : 1 - sm((F.ct - 1.25) / .38);   // (the page without the captured moves: its own arms, on the same counts)
           yrig.rodSway = (F.s === 'ready' || F.s === 'out' ? .05 * Math.sin(F.t * 1.9) * (1 - rod.w) : 0) - (fl && fl.st === 'water' && fl.bite > 0 ? .13 + .05 * Math.sin(F.t * 40) : 0);   // (the rod is never quite still in his hands, and at a bite its tip dips and trembles)
@@ -681,24 +831,24 @@ const yard = {
         mover.vx = mover.vy = 0; mover.facing = E.approachAng(mover.facing, low || lev || tk || F.t < .62 ? Math.atan2(T.y - mover.y, T.x - mover.x) + (lev ? .4 : 0) : toCamera(), dt * 11);   // (at the lever a little side on, so that it is his free hand that comes to it)
         if (tk) {                                                       // talking: he stands and listens, nods at the end; the stick walks him out of it
           const m = I.move(); mover.idle = 0; mover.fidget = null;
-          if (t0 < 2.5 && F.t >= 2.5 && CLIPS) yrig.clips.play('Head Nod', { fade: .2, out: .3 });
+          if (t0 < 2.5 && F.t >= 2.5 && RC) RC.play('Head Nod', { fade: .2, out: .3 });   // (not words: captured clips' names)
           if (F.t >= 3.4 || (F.t > .6 && Math.hypot(m[0], m[1]) > .5)) find = null;
         }
         else if (lev) {                                                 // the lever: a hand out to it at chest height, and over it goes
-          if (t0 < .42 && F.t >= .42) { lever.on = !lever.on; say(lever.on ? 'RAFT: GO' : 'RAFT: STOP'); sfx('clang'); }
+          if (t0 < .42 && F.t >= .42) { lever.on = !lever.on; say(lever.on ? W('say.raft_go') : W('say.raft_stop')); sfx('clang'); }
           yrig.touchK = ease(E.clamp(Math.min(F.t / .3, (1.05 - F.t) / .3), 0, 1));
           if (F.t >= 1.05) find = null;
         }
-        else if (t0 < .34 && F.t >= .34) { if (low) { herb.gone = 7; say(hp.n < 3 ? 'MENDED' : 'PICKED A HERB'); hp.n = 3; hp.t = .8; sfx('pickup'); } else { chest.shape = 'chestOpen'; chest.shutT = 9; sfx('thud'); } }
-        if (!low && !lev && !tk && t0 < .62 && F.t >= .62) { say('FOUND A GEM'); sfx('powerup'); }
+        else if (t0 < .34 && F.t >= .34) { if (low) { herb.gone = 7; say(hp.n < 3 ? W('say.mended') : W('say.herb')); hp.n = 3; hp.t = .8; sfx('pickup'); } else { chest.shape = 'pgChestOpen'; chest.shutT = 9; sfx('thud'); } }
+        if (!low && !lev && !tk && t0 < .62 && F.t >= .62) { say(W('say.gem')); sfx('powerup'); }
         if (!lev && !tk) yrig.reachLow = low ? 1 : 0; yrig.reachK = ease(E.clamp(low ? Math.min(F.t / .26, (.74 - F.t) / .2) : F.t / .26, 0, 1)); yrig.aloftK = ease(E.clamp(Math.min((F.t - .62) / .3, (1.8 - F.t) / .16), 0, 1));
         if (!lev && !tk && F.t >= (low ? .74 : 1.8)) find = null;
       }
     }
     else if (I.pressed('attack')) {                                     // hands: open the chest or pick the herb in front of it, throw what it holds, or take the nearest pot or dizzy slime
       const what = inReach();
-      if (what === vill) { vill.line = (vill.line + 1) % VILL_LINES.length; say('TALKING'); if (CLIPS) yrig.clips.play('Idle Listening', { fade: .3, out: .3 }); }   // (he listens: captured, where the page has it)
-      if (what === lever && CLIPS) yrig.clips.play('Interact', { speed: 1.5, fade: .1, out: .22 });   // (the captured reach, where the page has it)
+      if (what === vill) { vill.line = (vill.line + 1) % VILL_LINES.length; say(W('say.talking')); if (RC) RC.play('Idle Listening', { fade: .3, out: .3 }); }   // (he listens: captured, where the page has it) (not words: captured clips' names)
+      if (what === lever && RC) RC.play('Interact', { speed: 1.5, fade: .1, out: .22 });   // (the captured reach, where the page has it) (not words: captured clips' names)
       if (what) find = { t: 0, what, sp: E.clamp(Math.hypot(mover.vx, mover.vy), 50, 95), ph: 0, sx: E.clamp(mover.x, bench.x - 8, bench.x + 8) };   // (ph, sx: the bench's, how far into sitting he is and his place on it)
       else if (mover.holding) { mover.toss(); sfx('whoosh'); }
       else {
@@ -727,9 +877,9 @@ const yard = {
       if (byTouch() && !mover.lock) lockOn = false;                     // (no slime near to face: the tap lets go by itself)
     }
     {                                                                   // the bow: with lock held, the sprint trigger's travel is the draw (a key draws all the way); let go and the arrow flies
-      const B = bow, K = CLIPS && yrig.clips, can = lockOn && !find && hardT <= 0 && mover.onGround && bladeFree() && !blade.busy && !guard && !mover.shoving && !mover.pulling && !mover.hurt && !(cheerP > 0) && !coil.on;
+      const B = bow, K = RC, can = lockOn && person(yrig) && !find && hardT <= 0 && mover.onGround && bladeFree() && !blade.busy && !guard && !mover.shoving && !mover.pulling && !mover.hurt && !(cheerP > 0) && !coil.on;
       const v = can ? I.value('sprint') : 0;
-      if (B.st && K && !K.is('Bow Pull Back') && !K.is('Bow Release')) { B.st = null; B.k = B.p = 0; }   // (another captured move has the body: a hard landing, a fall)
+      if (B.st && K && !K.is('Bow Pull Back') && !K.is('Bow Release')) { B.st = null; B.k = B.p = 0; }   // (another captured move has the body: a hard landing, a fall) (not words: captured clips' names)
       if (B.st === 'draw' && !can) B.st = 'down';                         // (lock let go, or his hands are wanted elsewhere: the bow comes down and nothing flies)
       else if (B.st === 'draw' && v < .08) {
         if (B.pk < .25) B.st = 'down';                                    // (hardly drawn: let down)
@@ -738,12 +888,12 @@ const yard = {
           const T = mover.lock, sp = 170 + 230 * pw, th = T ? Math.atan2(T.y - y, T.x - x) : mover.facing, far = T ? Math.max(1, Math.hypot(T.x - x, T.y - y)) : 0, tt = far / sp;
           arrows.push({ x, y, z, vx: Math.cos(th) * sp, vy: Math.sin(th) * sp, vz: T ? ((T.z || 0) + 5 - z) / tt + 80 * tt : 14 - 20 * (1 - pw), pw, life: 1.5, stuck: 0, d: [Math.cos(th), Math.sin(th), 0] });
           B.st = 'loose'; B.t = 0; B.nock = false; B.cool = .3; B.k = 0;
-          if (K) K.play('Bow Release', { mask: 'upper', speed: 1.3, fade: .04, out: .25 });
-          sfx('whoosh'); say(pw > .9 ? 'FULL DRAW' : 'ARROW');
+          if (K) K.play('Bow Release', { mask: 'upper', speed: 1.3, fade: .04, out: .25 });   // (not words: captured clips' names)
+          sfx('whoosh'); say(pw > .9 ? W('say.full_draw') : W('say.arrow'));
         }
       }
       if ((!B.st || B.st === 'down') && can && v > .1 && B.cool <= 0) {   // the trigger touched: the bow comes up and an arrow goes on the string
-        if (!B.st) { B.k = B.pk = 0; B.p = B.t < .8 && B.up > .5 ? .12 : 0; if (K) K.play('Bow Pull Back', { speed: 0, hold: true, mask: 'upper', fade: .12, out: .18 }); }
+        if (!B.st) { B.k = B.pk = 0; B.p = B.t < .8 && B.up > .5 ? .12 : 0; if (K) K.play('Bow Pull Back', { speed: 0, hold: true, mask: 'upper', fade: .12, out: .18 }); }   // (not words: captured clips' names)
         B.st = 'draw'; B.nock = true;
       }
       if (B.st === 'draw') {
@@ -751,10 +901,10 @@ const yard = {
         const want = E.clamp((v - .1) / .85, 0, 1); B.k = B.p < .3 ? 0 : E.approach(B.k, want, dt * (want > B.k ? 1.7 : 3)); B.pk = Math.max(B.k, B.pk - dt * 1.5);
       } else if (B.st === 'down') {
         B.k = E.approach(B.k, 0, dt * 4); if (B.k <= 0) B.p = E.approach(B.p, 0, dt * 2.2);
-        if (B.p <= .02) { B.st = null; B.nock = false; if (K && K.is('Bow Pull Back')) K.stop(.15); }
+        if (B.p <= .02) { B.st = null; B.nock = false; if (K && K.is('Bow Pull Back')) K.stop(.15); }   // (not words: captured clips' names)
       } else if (B.st === 'loose' && B.t > .4) B.st = null;
       B.t += dt; B.cool = Math.max(0, B.cool - dt); B.up = E.approach(B.up, B.st ? 1 : 0, dt * (B.st ? 9 : 5)); if (B.up <= 0) B.nock = false;
-      if (K && K.is('Bow Pull Back') && dt > 0) K.speed = ((B.p + .7 * B.k) * (K.dur - .01) - K.time) / dt;   // (the captured draw is not played but held at the trigger's place in it)
+      if (K && K.is('Bow Pull Back') && dt > 0) K.speed = ((B.p + .7 * B.k) * (K.dur - .01) - K.time) / dt;   // (the captured draw is not played but held at the trigger's place in it) (not words: captured clips' names)
       B.fp = B.st === 'loose' ? B.fp : E.approach(B.fp, B.p + .7 * B.k, dt * (B.st ? 6 : 3.5)); yrig.bowP = B.fp; yrig.bowW = B.up;   // (without the captured draw his arms follow the same count, eased: after the shot the string hand stays by his face a moment, then both come down)
       const J = yrig.J, far = J.handL && J.handR ? Math.hypot(J.handL[0] - J.handR[0], J.handL[1] - J.handR[1]) : 0;   // which way the bow points, in his own frame: from the string hand to the bow hand once they are apart
       if (B.st === 'draw' && far > 4) B.a = E.approachAng(B.a, Math.atan2(J.handL[1] - J.handR[1], J.handL[0] - J.handR[0]), dt * 2.5);
@@ -773,42 +923,31 @@ const yard = {
     hardT = Math.max(0, hardT - dt);
     { const aim = bow.st === 'draw' || bow.st === 'loose', m = aim && I.move(), gd = aim && game.view.screenDirToGround(m[0], m[1]), f = 1 - .45 * bow.k;   // (aiming he steps, slower the further the string is back, and the trigger is the bow's, not a sprint)
       mover.update(dt, map, find || hardT > 0 ? { move: find && find.walk || [0, 0], jumpPressed: !!find && find.what === FALLEN && mover.downed && find.t > 2 && I.pressed('jump') } : aim ? { move: [gd[0] * f, gd[1] * f], sprint: 0, jumpPressed: I.pressed('jump') } : I); }    // (his hands are in the chest, or he has just come down hard: the stick waits)
-    if (CLIPS) {                                                        // the captured moves (yrig.clips plays them over his own animation)
-      const K = yrig.clips;
+    if (RC) {                                                           // the captured moves (RC: his body's clip player plays them over its own animation)
+      const K = RC;
       if (mover.hurt && !mover.downed && !mover.swimming && !mover.action && !mover.trick && !mover.holding && !(mover.stun > 0)) {            // down from high (the tower): he lands on one knee with a hand to the ground, takes the weight, and gets up
-        K.play('Land_Three_Point', { at: .55, fade: .05, out: .3 }); hardT = .38; mover.vx *= .3; mover.vy *= .3; game.shake(2); sfx('thud');
-      } else if (K.is('Land_Three_Point') && (!mover.onGround || mover.stun > 0 || mover.action || mover.trick || (hardT <= 0 && Math.hypot(mover.vx, mover.vy) > 14))) K.stop(.16);   // (the stick again: up and off)
-      else if (K.is('Land_Three_Point') && K.time > 1.02 && K.w >= 1) K.stop(.32);   // (the weight taken: he gets up)
+        K.play('Land_Three_Point', { at: .55, fade: .05, out: .3 }); hardT = .38; mover.vx *= .3; mover.vy *= .3; game.shake(2); sfx('thud');   // (not words: captured clips' names)
+      } else if (K.is('Land_Three_Point') && (!mover.onGround || mover.stun > 0 || mover.action || mover.trick || (hardT <= 0 && Math.hypot(mover.vx, mover.vy) > 14))) K.stop(.16);   // (the stick again: up and off) (not words: captured clips' names)
+      else if (K.is('Land_Three_Point') && K.time > 1.02 && K.w >= 1) K.stop(.32);   // (the weight taken: he gets up) (not words: captured clips' names)
       const up = mover.downed && mover.action && mover.action.name === 'getUp';
-      if (mover.downed && !wasDown) K.play('Death_B', { at: .4, speed: 1.4, fade: .07, hold: true });   // thrown down: off his feet, through the air and flat onto his back
-      else if (up && !K.is('LayToIdle')) K.play('LayToIdle', { speed: 1.5 * (mover.action.o.speed || 1), fade: .24, out: .16 });   // and up again, in the time the body takes to stand
-      else if (!mover.downed && (K.is('Death_B') || (K.is('LayToIdle') && (!mover.onGround || mover.stun > 0)))) K.stop(.14);   // (into the water, or hit again)
-      if (K.is('Interact') && !(find && find.what === lever)) K.stop(.15);
-      if (K.is('TreeChopping_Loop') && !(find && find.what === tree && find.ph === 1)) K.stop(.2);
-      if ((K.is('Fishing_Cast') || K.is('Fishing_Reel') || K.is('Fishing_Catch')) && !(find && find.what === ROD && find.ph === 1)) K.stop(.22);
-      if ((K.is('Idle Listening') || K.is('Head Nod')) && !(find && find.what === vill)) K.stop(.25);
-      if ((K.is('Sitting_Enter') || K.is('Sitting_Idle_Loop') || K.is('Sitting_Exit')) && !(find && find.what === bench)) K.stop(.2);
+      if (mover.downed && !wasDown) K.play('Death_B', { at: .4, speed: 1.4, fade: .07, hold: true });   // thrown down: off his feet, through the air and flat onto his back (not words: captured clips' names)
+      else if (up && !K.is('LayToIdle')) K.play('LayToIdle', { speed: 1.5 * (mover.action.o.speed || 1), fade: .24, out: .16 });   // and up again, in the time the body takes to stand (not words: captured clips' names)
+      else if (!mover.downed && (K.is('Death_B') || (K.is('LayToIdle') && (!mover.onGround || mover.stun > 0)))) K.stop(.14);   // (into the water, or hit again) (not words: captured clips' names)
+      if (K.is('Interact') && !(find && find.what === lever)) K.stop(.15);   // (not words: captured clips' names)
+      if (K.is('TreeChopping_Loop') && !(find && find.what === tree && find.ph === 1)) K.stop(.2);   // (not words: captured clips' names)
+      if ((K.is('Fishing_Cast') || K.is('Fishing_Reel') || K.is('Fishing_Catch')) && !(find && find.what === ROD && find.ph === 1)) K.stop(.22);   // (not words: captured clips' names)
+      if ((K.is('Idle Listening') || K.is('Head Nod')) && !(find && find.what === vill)) K.stop(.25);   // (not words: captured clips' names)
+      if ((K.is('Sitting_Enter') || K.is('Sitting_Idle_Loop') || K.is('Sitting_Exit')) && !(find && find.what === bench)) K.stop(.2);   // (not words: captured clips' names)
       if (K.playing) { mover.idle = 0; mover.fidget = null; }           // (a captured move is something to do: he does not start to stretch or look about in the middle of it)
-      if (K.is('Victory') && (!mover.onGround || mover.stun > 0 || mover.downed || mover.action || blade.busy || guard || find)) K.stop(.1);
+      if (K.is('Victory') && (!mover.onGround || mover.stun > 0 || mover.downed || mover.action || blade.busy || guard || find)) K.stop(.1);   // (not words: captured clips' names)
     }
     wasDown = mover.downed;
-    {                                                                   // the villager: his eyes follow the hero, he turns to him and waves as he comes near, and talks when spoken to
-      const dv = Math.hypot(mover.x - vill.x, mover.y - vill.y), talking = !!find && find.what === vill;
-      if (vill.home === null) vill.home = vill.facing = toCamera() + .5;
-      if (dv < 7.5 && dv > .01) { const k = (7.5 - dv) / dv; mover.x += (mover.x - vill.x) * k; mover.y += (mover.y - vill.y) * k; }   // (he stands his ground)
-      if (dv > 76) vill.met = false;
-      vill.near = talking || (dv < 34 && !mover.lock && !guard && !blade.state);   // (close to him the sword is put away at his hip: no blade pointed at someone he talks to)
-      if (!vill.met && dv < 40 && mover.onGround) { vill.met = true; vill.waveT = 1.5; if (CLIPS) vill.rig.clips.play('Wave_Hello', { speed: 1.5, fade: .2, out: .3 }); }
-      vill.waveT = Math.max(0, vill.waveT - dt);
-      vill.facing = E.approachAng(vill.facing, dv < 60 || talking ? Math.atan2(mover.y - vill.y, mover.x - vill.x) : vill.home, dt * (talking ? 8 : 4));
-      vill.rig.update(dt, Object.assign({ x: vill.x, y: vill.y, z: 0, vx: 0, vy: 0, facing: vill.facing, gait: true, lookAt: dv < 90 ? mover : null },
-        CLIPS ? { clip: talking && find.t < 2.6 ? ['Idle_Talking', { fade: .25, out: .3 }] : ['Idle_FoldArms_Loop', { fade: .35, out: .3 }] } : { pose: vill.waveT > 0 || (talking && find.t < .9) ? 'wave' : 'hips' }));
-    }
+    villStep(dt);
     for (const s of slimes) { if (s.dead > 0 && !s.out) beaten++; s.out = s.dead > 0; }   // three slimes beaten without taking a hit: a cheer
     if (beaten >= 3) { beaten = 0; cheerT = .35; }
     if (cheerT > 0 && (cheerT -= dt) <= 0 && mover.onGround && !find && !blade.busy && bladeFree()) {
-      say('THREE IN A ROW'); sfx('powerup');
-      if (CLIPS) yrig.clips.play('Victory', { until: 'move', blade: true, cues: [[.53, () => sfx('jump')], [1.18, () => sfx('land')]] });   // (up off his feet with his sword in the air; the stick takes him out of it)
+      say(W('say.three')); sfx('powerup');
+      if (RC) RC.play('Victory', { until: 'move', blade: true, cues: [[.53, () => sfx('jump')], [1.18, () => sfx('land')]] });   // (up off his feet with his sword in the air; the stick takes him out of it) (not words: captured clips' names)
       else cheerP = 1.1;
     }
     cheerP = Math.hypot(mover.vx, mover.vy) > 14 || !mover.onGround || mover.stun > 0 || blade.busy || find ? 0 : Math.max(0, cheerP - dt);
@@ -819,10 +958,10 @@ const yard = {
       if (!I.down('attack') || !ok) {
         if (Cc.on && ok && Cc.k >= .3 && !blade.busy) {                 // let go: the spin, as wide as he was wound (a full wind-up fells what it reaches)
           Cc.pw = Cc.k; blade.step = 3; blade.idle = 0; blade.current.spec.reach = 8 + 3.5 * Cc.k; blade.current.start(); Cc.ring = .3; Cc.rx = mover.x; Cc.ry = mover.y; Cc.rr = 24 + 14 * Cc.k;
-          say(Cc.k >= 1 ? 'GREAT SPIN' : 'SPIN CUT');
+          say(Cc.k >= 1 ? W('say.great_spin') : W('say.spin_cut'));
         }
         Cc.on = Cc.armed = false; Cc.t = 0;
-      } else if (Cc.armed && !blade.busy) { if (!Cc.on) { Cc.on = true; Cc.t = 0; } Cc.t += dt; if (Cc.k < 1 && Cc.t >= .95) { say('WOUND UP'); sfx('pickup'); } }
+      } else if (Cc.armed && !blade.busy) { if (!Cc.on) { Cc.on = true; Cc.t = 0; } Cc.t += dt; if (Cc.k < 1 && Cc.t >= .95) { say(W('say.wound_up')); sfx('pickup'); } }
       Cc.k = Cc.on ? E.clamp((Cc.t - .1) / .85, 0, 1) : 0; Cc.ring = Math.max(0, Cc.ring - dt);
       yrig.coilK = E.approach(yrig.coilK || 0, Cc.on ? .35 + .65 * Cc.k : 0, dt * (Cc.on ? 2.6 : 7));
       if (Cc.on) { const sp = Math.hypot(mover.vx, mover.vy); if (sp > 38) { mover.vx *= 38 / sp; mover.vy *= 38 / sp; } }   // (wound up he walks)
@@ -853,13 +992,13 @@ const yard = {
         const a = Math.atan2(s.y - mover.y, s.x - mover.x);
         if (guard && Math.abs(E.angDiff(mover.facing, a)) < 1.25) {      // met on his guard from the front: it bounces off, and off a block raised just in time it is left dizzy
           s.vx = Math.cos(a) * 80; s.vy = Math.sin(a) * 80; s.jump(110); mover.vx -= Math.cos(a) * 30; mover.vy -= Math.sin(a) * 30;
-          if (guardT < .3) { s.dizzy = 3; say('PARRY'); sfx('hit'); } else { say('BLOCKED'); sfx('bump'); }
-        } else if (hp.n <= 1) { mover.knock(s, CLIPS ? undefined : { down: true, lie: 1.8 }); beaten = 0; hp.n = 0; hp.t = .8; sfx('hurt'); game.shake(3); find = { what: FALLEN, t: 0, ph: 0 }; }   // (hit on his last heart: he is out, and comes round mended)
+          if (guardT < .3) { s.dizzy = 3; say(W('say.parry')); sfx('hit'); } else { say(W('say.blocked')); sfx('bump'); }
+        } else if (hp.n <= 1) { mover.knock(s, RC ? undefined : { down: true, lie: 1.8 }); beaten = 0; hp.n = 0; hp.t = .8; sfx('hurt'); game.shake(3); find = { what: FALLEN, t: 0, ph: 0 }; }   // (hit on his last heart: he is out, and comes round mended)
         else { mover.knock(s, Math.abs(E.angDiff(mover.facing, a)) > 2 ? { down: true } : undefined); beaten = 0; hp.n = Math.max(1, hp.n - 1); hp.t = .8; sfx('hurt'); }   // (caught from behind he is thrown onto his back, and gets up)
       }
     }
     touchWords();
-    yrig.update(dt, mover.rigState(Object.assign(mover.riding ? {} : { ground: yardGround }, find && find.what === vill ? { lookAt: vill } : mover.lock ? { lookAt: mover.lock } : {}, blade.state ? { attack: blade.state } : null, guard ? { pose: 'block' } : null, coil.on && !blade.state ? { pose: 'coil' } : null, find ? (find.what === vill || find.what === FALLEN ? null : find.what === tree ? (CLIPS || !find.ph ? null : { pose: 'chop' }) : find.what === ROD ? (CLIPS || !find.ph ? null : { pose: 'fish' }) : find.what === bench ? (CLIPS || !find.ph ? null : { pose: 'seat' }) : find.what === lever ? (CLIPS ? null : { pose: 'touch' }) : { pose: find.what === herb || find.t < .62 ? 'reach' : 'aloft' }) : null, cheerP > 0 ? { pose: 'cheer' } : null, bow.up > 0 ? (CLIPS ? { facing: bow.rf } : { pose: 'bow', facing: bow.rf }) : null, (vill.near && !blade.state && !guard) || (find && (find.what === bench || find.what === tree || find.what === ROD) && find.ph) || axe.k > .02 || rod.k > .02 || bow.up > .05 ? { sheathe: true } : null, mover.wading > .02 && yrig.downW > 0 ? { wade: mover.wading * mover.wadeDepth * (1 - .7 * Math.min(1, yrig.downW)) } : null, sitO[1] ? { x: mover.x + sitO[0], y: mover.y + sitO[1] } : null)));   // (flat on his back in the shallows he lies on the bottom, not under it: he is drawn only a little way into the water)
+    const st = mover.rigState(Object.assign(mover.riding ? {} : { ground: yardGround }, find && find.what === vill ? { lookAt: vill } : mover.lock ? { lookAt: mover.lock } : {}, blade.state ? { attack: blade.state } : null, guard ? { pose: 'block' } : null, coil.on && !blade.state ? { pose: 'coil' } : null, find ? (find.what === vill || find.what === FALLEN ? null : find.what === tree ? (RC || !find.ph ? null : { pose: 'chop' }) : find.what === ROD ? (RC || !find.ph ? null : { pose: 'fish' }) : find.what === bench ? (RC || !find.ph ? null : { pose: 'seat' }) : find.what === lever ? (RC ? null : { pose: 'touch' }) : { pose: find.what === herb || find.t < .62 ? 'reach' : 'aloft' }) : null, cheerP > 0 ? { pose: 'cheer' } : null, bow.up > 0 ? (RC ? { facing: bow.rf } : { pose: 'bow', facing: bow.rf }) : null, (vill.near && !blade.state && !guard) || (find && (find.what === bench || find.what === tree || find.what === ROD) && find.ph) || axe.k > .02 || rod.k > .02 || bow.up > .05 ? { sheathe: true } : null, mover.wading > .02 && yrig.downW > 0 ? { wade: mover.wading * mover.wadeDepth * (1 - .7 * Math.min(1, yrig.downW)) } : null, sitO[1] ? { x: mover.x + sitO[0], y: mover.y + sitO[1] } : null)); yrig.update(dt, st);   // (flat on his back in the shallows he lies on the bottom, not under it: he is drawn only a little way into the water)
     if (rod.k > 0 && yrig.J && yrig.J.handL) { const G = yrig.J.handL, a = rodAngle(G) + (yrig.rodSway || 0); rod.lag = rod.lag === null ? a : rod.lag + (a - rod.lag) * Math.min(1, dt * 12);   // the rod's tip trails its butt (it bends in the cast), and the float flies from where the tip is
       const o = yrig.worldOffset(rodPoint(G, a, rod.lag, 1)); rod.tip = [yrig.x + o[0], yrig.y + o[1], yrig.z + o[2]];
       const T = rod.tip, len = rod.fl && rod.fl.fish && (rod.fl.st === 'hang' || rod.fl.st === 'back') ? 13 : 6; let b = rod.bob;   // and what hangs from the tip swings on its line: it trails as the rod goes back, and a fish dangles in to him
@@ -869,22 +1008,32 @@ const yard = {
         if (d > len) { const q = len / d, n = [T[0] + dx * q, T[1] + dy * q, T[2] + dz * q]; for (let i = 0; i < 3; i++) { b[3 + i] = E.clamp(b[3 + i] + (n[i] - b[i]) / dt, -220, 220); b[i] = n[i]; } } }
     } else { rod.lag = null; rod.tip = null; rod.bob = null; yrig.rodSway = 0; }
     { const hz = yrig.J.hipC ? yrig.J.hipC[2] : yrig.o.hipZ, k = find && find.what === bench && find.ph ? E.clamp((yrig.o.hipZ - .3 - hz) / (yrig.o.hipZ - 7.2), 0, 1) : 0; sitO = [0, k * (bench.seatY + 3.5 - mover.y)]; }   // (as his hips go down he is drawn that much further back, onto the plank: his body stays in front of what is solid of it)   // (locked on, his eyes are on it too; a cut of the sword is the page's)
+    { const h = PGH; h.x = mover.x + sitO[0]; h.y = mover.y + sitO[1]; h.z = mover.z; h.vx = mover.vx; h.vy = mover.vy; h.facing = h.aim = mover.facing; h.rigState = st;   // the hero the world draws (drawHero), where the new version's body is
+      h.fade = mover.invulnerable && !mover.downed && !(find && find.what === FALLEN) ? .6 : undefined; }
+    game.focus(mover.x, mover.y, 16 + Math.max(0, mover.z) * .6);
     watchCommon(mover);
     const m = mover;
-    flag(m.onPole && !m.perched, 'onPole', 'CLIMBING A POLE'); flag(m.perched, 'perched', 'PERCHED');
-    flag(m.onRail && !m.onRail.slide, 'onRail', 'MONKEY BARS'); flag(m.onRail && m.onRail.slide, 'onLine', 'ZIP LINE');
-    flag(m.riding === raft, 'raft', 'ON THE RAFT'); flag(m.riding === lift, 'lift', 'ON THE LIFT');
-    flag(m.shoving && !m.pulling, 'shoving', 'PUSHING A CRATE'); flag(m.pulling, 'pulling', 'PULLING A CRATE');
-    flag(m.balancing, 'balancing', 'BALANCING'); flag(m.panting, 'panting', 'OUT OF BREATH'); flag(hp.n === 1, 'limping', 'HURT: LIMPING'); flag(hp.n <= 0, 'out', 'OUT COLD'); flag(!!find && find.what === tree && find.ph === 1, 'chopping', 'CHOPPING'); flag(!!find && find.what === ROD && find.ph === 1, 'fishing', 'FISHING');
-    flag(m.crawling && Math.hypot(m.vx, m.vy) > 4, 'crawling', 'CRAWLING'); flag(m.sprintK > .5 && m.onGround, 'sprinting', 'SPRINTING'); flag(!!m.lock, 'locked', 'LOCKED ON'); flag(bow.st === 'draw' && bow.p >= .3, 'aiming', 'BOW'); flag(coil.on && coil.k > .15, 'coiling', 'WINDING UP');
+    flag(m.onPole && !m.perched, 'onPole', W('now.climbing_pole')); flag(m.perched, 'perched', W('now.perched'));
+    flag(m.onRail && !m.onRail.slide, 'onRail', W('now.monkey_bars')); flag(m.onRail && m.onRail.slide, 'onLine', W('now.zip_line'));
+    flag(m.riding === raft, 'raft', W('now.on_raft')); flag(m.riding === lift, 'lift', W('now.on_lift'));
+    flag(m.shoving && !m.pulling, 'shoving', W('now.pushing_crate')); flag(m.pulling, 'pulling', W('now.pulling_crate'));
+    flag(m.balancing, 'balancing', W('now.balancing')); flag(m.panting, 'panting', W('now.out_of_breath')); flag(hp.n === 1, 'limping', W('now.limping')); flag(hp.n <= 0, 'out', W('now.out_cold')); flag(!!find && find.what === tree && find.ph === 1, 'chopping', W('now.chopping')); flag(!!find && find.what === ROD && find.ph === 1, 'fishing', W('now.fishing'));
+    flag(m.crawling && Math.hypot(m.vx, m.vy) > 4, 'crawling', W('now.crawling')); flag(m.sprintK > .5 && m.onGround, 'sprinting', W('now.sprinting')); flag(!!m.lock, 'locked', W('now.locked_on')); flag(bow.st === 'draw' && bow.p >= .3, 'aiming', W('now.bow')); flag(coil.on && coil.k > .15, 'coiling', W('now.winding_up'));
   },
   draw(r) {
-    map.drawFloor(r); map.queueWalls(r);
+    ED.L.noHud = PS.version === 'new';   // (the new version's band is its HUD; the game version keeps the game's)
+    if (PS.version === 'new') PGH.drawBias = benchBias(r);
+    worldDraw(r);
+    pgHud(r, PS.version === 'game' ? GAME_KEYS : YARD_KEYS, PS.version === 'new' ? hp : null);
+  }
+};
+/** the yard's things, over Emberdeep's world (its drawOver): what stands in the yard, and what he holds or sends off */
+function yardDraw(r) {
     for (const s of map.solids) if (s !== tree || !tree.up) r.shape(s.shape, s.px, s.py, s.z, s.o);
     {                                                                   // the tree: standing (it shudders at a blow, and shows the cut), growing back, or on its way over; and its axe, stuck in it
       const sk = tree.shake > 0 ? Math.sin(tree.shake * 52) * 1.3 * tree.shake / .26 : 0, ux = Math.cos(CHOP.side), uy = Math.sin(CHOP.side);
-      if (tree.up) r.shape('yardTree', TREE.x - ux * sk, TREE.y - uy * sk, 0, tree.grow < 1 ? { scale: Math.round(tree.grow * 16) / 16 } : undefined);
-      else if (tree.fall && (tree.fall.rest < 1.3 || Math.floor(tree.fall.rest * 22) % 2)) r.shape('treeFall', TREE.x, TREE.y, 0, { params: { tip: Math.round(tree.fall.a / 2) * 2, dir: Math.round(CHOP.fall * 180 / Math.PI) } });
+      if (tree.up) r.shape('pgTree', TREE.x - ux * sk, TREE.y - uy * sk, 0, tree.grow < 1 ? { scale: Math.round(tree.grow * 16) / 16 } : undefined);
+      else if (tree.fall && (tree.fall.rest < 1.3 || Math.floor(tree.fall.rest * 22) % 2)) r.shape('pgTreeFall', TREE.x, TREE.y, 0, { params: { tip: Math.round(tree.fall.a / 2) * 2, dir: Math.round(CHOP.fall * 180 / Math.PI) } });
       if (tree.up && tree.hits > 0) r.queue(TREE.x + ux * 3.4, TREE.y + uy * 3.4, 14, g => { const h = tree.hits, q = (k, z) => { const p = r.w(TREE.x + ux * k - ux * sk, TREE.y + uy * k - uy * sk, z); return [p[0], p[1]]; };   // the cut: a pale wedge in the trunk, deeper with each blow
         E.px.poly(g, [q(3.3, 16.2 + .5 * h), q(3.3, 13.4 - .3 * h), q(2.6 - .75 * h, 14.2)], '#e8cf9a'); const a = q(3.3, 13.4 - .3 * h), b = q(2.6 - .75 * h, 14.2); E.px.line(g, a[0], a[1], b[0], b[1], '#b8925a'); }, { bias: .03 });
       if (axe.k < 1) { const A = CHOP.axeTrunk, B = CHOP.axeStump, V = E.V3, k = axe.stump, G = V.lerp(A.G, B.G, k), d = V.norm(V.lerp(A.d, B.d, k)), e = V.norm(V.lerp(A.e, B.e, k));
@@ -915,16 +1064,9 @@ const yard = {
       r.queue(coil.rx, coil.ry, z, g => { for (let i = 0; i < n; i++) { if (u > .5 && i % 2) continue; const a = i / n * Math.PI * 2, q = r.w(coil.rx + Math.cos(a) * R, coil.ry + Math.sin(a) * R, z); E.px.dot(g, q[0], q[1], u < .6 ? '#ffffff' : '#fff3a8'); if (u < .5) E.px.dot(g, q[0] + 1, q[1], '#fff3a8'); } }, { bias: -.02 }); }
     for (const a of arrows) r.queue(a.x, a.y, a.z, g => { const p0 = r.w(a.x - a.d[0] * 11, a.y - a.d[1] * 11, a.z - a.d[2] * 11), p1 = r.w(a.x, a.y, a.z), p2 = r.w(a.x - a.d[0] * 9.6, a.y - a.d[1] * 9.6, a.z - a.d[2] * 9.6);   // arrows, in the air and stuck where they landed
       E.px.line(g, p0[0], p0[1], p1[0], p1[1], '#e6d6a8'); E.px.line(g, p0[0], p0[1], p2[0], p2[1], '#c8453a'); E.px.dot(g, p1[0], p1[1], '#ffffff'); });
-    for (const s of slimes) if (s.dead <= 0) r.actor(s.x, s.y, s.z, (g, ox, oy) => s.blob.draw(g, ox, oy, r.view));
+    if (PS.version === 'new') for (const s of slimes) if (s.dead <= 0) r.actor(s.x, s.y, s.z, (g, ox, oy) => s.blob.draw(g, ox, oy, r.view));
     r.actor(vill.x, vill.y, 0, (g, ox, oy) => vill.rig.draw(g, ox, oy, r.view));
-    if (find && find.what === vill && find.t > .25 && find.t < 2.9) r.textAt(vill.x, vill.y, 44, VILL_LINES[vill.line], '#ffffff');   // (what he says, where his sign was)
-    // the bench is long and sorts by its middle: beside it, he is put in front of it or behind it by which side he is on
-    let benchBias = 0;
-    if (Math.abs(mover.x - bench.x) < 20 && Math.abs(mover.y - bench.seatY) < 14 && mover.z < 8) {
-      const own = r.view.order(mover.x + sitO[0], mover.y + sitO[1], mover.z), bo = r.view.order(bench.px, bench.py, bench.z);
-      if (mover.y > bench.y) benchBias = Math.max(0, bo + .004 - own); else benchBias = Math.min(0, bo - .004 - own);
-    }
-    r.actor(mover.x + sitO[0], mover.y + sitO[1], mover.z, (g, ox, oy) => yrig.draw(g, ox, oy, r.view), { xray: { actors: true }, alpha: mover.invulnerable && !mover.downed && !(find && find.what === FALLEN) ? .6 : 1, bias: benchBias });
+    if (find && find.what === vill && find.t > .25 && find.t < 2.9) r.textAt(vill.x, vill.y, 44, W('villager.' + VILL_LINES[vill.line]), '#ffffff');   // (what he says, where his sign was)
     if (mover.swinging) {                                               // the rope, from its top to the hand
       const S = mover.swinging, h = yrig.hand('R'), H = h ? (Array.isArray(h) ? h : [h.x, h.y, h.z]) : [mover.x, mover.y, mover.z + 33];
       r.overlay(g => { const a = r.w(S.x, S.y, S.z), b = r.w(H[0], H[1], H[2]); E.px.line(g, a[0], a[1], b[0], b[1], '#e8d8a0'); });
@@ -948,14 +1090,8 @@ const yard = {
       }, { bias: .02 });
     }
     if (mover.lock) r.marker(mover.lock.x, mover.lock.y, (mover.lock.z || 0) + 18);                 // what it is locked onto
-    signs(r, find && find.what === vill && find.t > .25 && find.t < 2.9 ? YARD_SIGNS.filter(s => s[3] !== 'TALK') : YARD_SIGNS);   // (his line takes his sign's place while he says it)
-    hud(r, 'TOP-DOWN YARD', ['stick: creep to run', label('walk') + ' hold: walk', label('sprint') + ' sprint (trigger: how hard)', label('jump') + ' jump', label('crouch') + ' crouch, crawl (air: pound)', label('attack') + ' grab/throw, use, or the sword (x3)', label('attack') + ' held on: wind up, let go: spin cut',
-      label('dodge') + ' roll/dive', label('twirl') + ' twirl', label('pull') + ' hold: pull a crate, else block', label('lock') + ' hold: face a slime', label('lock') + ' + ' + label('sprint') + ': bow (squeeze: draw, let go: shoot)', label('view') + ' view', label('pause') + ' menu']);
-    const cx = cornerX();
-    r.overlay(g => { for (let i = 0; i < 3; i++) { const x = cx - 54 + i * 9, y = 13, c = i < hp.n ? (hp.t > 0 && Math.sin(hp.t * 40) > 0 ? '#ffffff' : '#e8485a') : '#4a3a48'; E.px.rect(g, x, y, 2, 2, c); E.px.rect(g, x + 3, y, 2, 2, c); E.px.rect(g, x, y + 1, 5, 2, c); E.px.rect(g, x + 1, y + 3, 3, 1, c); E.px.rect(g, x + 2, y + 4, 1, 1, c); } });   // his hearts
-    if (mover.stamina < mover.staminaMax) r.overlay(g => E.ui.bar(g, cx - 54, 6, 48, 4, mover.stamina / mover.staminaMax, mover.panting ? '#e05a4a' : '#7ad870'));
-  }
-};
+    if (PS.version !== 'game') signs(r, find && find.what === vill && find.t > .25 && find.t < 2.9 ? YARD_SIGNS.filter(s => s[3] !== 'talk') : YARD_SIGNS, mover);   // (his line takes his sign's place while he says it; as in the game, no signs: they name what the game's hero does not do)
+}
 const post = (r, x, y, z0, z1) => r.queue(x, y, z0, g => r.box(g, x - 2, y - 2, z0, x + 2, y + 2, z1, '#8a7a68', '#5a4a3a'));
 // a rail or a line: in short pieces, each sorted where it is; bars are two rails and their rungs, a zip line one cable
 function drawRail(r, R) {
@@ -979,11 +1115,14 @@ function drawFrame(r) {
   if (!mover.swinging) r.queue(PIV.x, y, z - 60, g => { const a = r.w(PIV.x, y, z), b = r.w(PIV.x, y, z - 70); E.px.line(g, a[0], a[1], b[0], b[1], '#e8d8a0'); E.px.disc(g, b[0], b[1] + 2, 2, '#e8c860'); });
 }
 
-// the deep links: #side and #yard, at the start and when the address changes (there is no location in Node, headless)
-const placeOf = hash => /^#yard/.test(hash) ? 'yard' : /^#side/.test(hash) ? 'side' : null;
-game.start({ scene: (globalThis.location && placeOf(globalThis.location.hash)) || 'title', scenes: { title, side, yard } });
-if (globalThis.addEventListener && globalThis.location) addEventListener('hashchange', () => { const p = placeOf(location.hash); if (p) game.go(p); });
-// for a test or a console: the game and what each place holds (__moves.side.hero, __moves.yard.mover); a test steps it
-// with game.advance(1 / 120) and drives it with game.input.hold and tap, as the browser check of this page did
-globalThis.__moves = { game, get side() { return { hero, level, crates, goons, hook }; }, get yard() { return { mover, rig: yrig, map, raft, lift, pots, slimes, blade, guard, chest, herb, lever, vill, bench, tree, axe, CHOP, rod, FISH, ROD, find, bow, arrows, coil, hp, FALLEN }; } };
+/* ---- for a test or a console (window.__ed.PG): the state, the hero and the version by hand, each place's own ---- */
+return {
+  yard, side,
+  state: () => ({ place: PS.place, hero: PS.id, version: PS.version }),
+  hero: id => { if (ED.mode === 'playground') setHero(id); },
+  version: v => { if (ED.mode === 'playground') setVersion(v); },
+  touch: touchSet,
+  get inYard() { return { mover, rig: yrig, map, raft, lift, pots, slimes, blade, guard, chest, herb, lever, vill, bench, tree, axe, CHOP, rod, FISH, ROD, find, bow, arrows, coil, hp, FALLEN }; },
+  get onSide() { return { hero, rig, level, crates, goons, hook }; }
+};
 })();

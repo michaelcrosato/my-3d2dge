@@ -97,6 +97,10 @@ function boot(ESC, MARK, LISTS, HOME) {
   };
   const q = new URLSearchParams(location.search), hash = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return location.hash.slice(1); } };
   const round = HOME === 'emberdeep' && !!(window.AIHub && window.AIHub.active);   // (52in1 opened it for a round)
+  // a page that became a place of Emberdeep's (D259): its old address opens Emberdeep there, the rest of its query kept
+  // (the Moves playground's ?play=moves, #yard and #side: the playground, under the Gallery)
+  const MOVED = new Map([['moves', h => /^yard/.test(h) ? 'playground/yard' : /^side/.test(h) ? 'playground/side' : 'gallery/playground']]), was = q.get('play');
+  if (!round && MOVED.has(was)) { if (HOME === 'emberdeep') q.delete('play'); else q.set('play', 'emberdeep'); const rest = q.toString(); location.replace(location.pathname + (rest ? '?' + rest : '') + '#' + MOVED.get(was)(hash())); return; }
   const listView = !round && (q.has('list') || LISTS.includes(hash())), home = round || (!q.get('play') && HOME === 'emberdeep' && !listView), id = home ? 'emberdeep' : q.get('play');
   /** the list, for good: at the section the address names (a note's, a road's, a lab's), the home's game gone */
   const toList = why => {

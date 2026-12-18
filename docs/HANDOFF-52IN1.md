@@ -497,7 +497,7 @@ set-up and runs.
 ## Part G. The hero's new moves
 
 The engine's roaming hero (`E.Mover`) gained them in v0.125.0 to v0.143.0 (the side view's `E.Platformer` some in
-v0.122.0 to v0.124.0); the Moves Playground lab (`examples/moves.html#yard`) shows each one. Bring in what a depth can
+v0.122.0 to v0.124.0); the Moves Playground lab showed each one (since v0.170.0 Emberdeep's own playground, under its Gallery: `examples/emberdeep.html#playground`, D259). Bring in what a depth can
 use, as poses the hero's rigs draw and the behaviour that needs them:
 
 | Move | Where in Emberdeep | What it adds |
