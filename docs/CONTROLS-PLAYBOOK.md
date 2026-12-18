@@ -2,7 +2,7 @@
 
 What bringing every kit and Emberdeep to `docs/CONTROLS.md` taught (v0.107.0 and v0.108.0, 2026-11-16 to 11-18), for
 an agent doing the same to another game, on this engine or not. The standard itself is `docs/CONTROLS.md`; the calls
-and why are D100 to D118 in `docs/DECISIONS.md`. Three companion pages hold the lessons by device:
+and why are D100 to D118, in git (`CLAUDE.md`, Finding things). Three companion pages hold the lessons by device:
 
 - `docs/CONTROLS-TOUCH.md`: phones, upright and on their side. Most of the defects were here.
 - `docs/CONTROLS-PAD.md`: the pad, the PlayStation layout, a DualSense's extras and their permissions, the gyro.

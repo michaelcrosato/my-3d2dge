@@ -1,4 +1,4 @@
-# my-3D2dge API card (v0.181.1)
+# my-3D2dge API card (v0.181.0)
 
 my-3D2dge ("My 3D 2D Game Engine") is a general-purpose retro-modern 2D game engine built for AI models. Use it to port, remaster, reimagine and remix games from the 8-bit to 64-bit eras (NES, SNES, Genesis, N64, PS1), or to make spiritual successors to them. Everything is drawn by code: no image or sound files. Characters are 3D skeletons drawn as pixel art, and the camera can be any classic 2D view.
 
@@ -88,6 +88,9 @@ World units: one tile = 16. **z is always up.** Game logic never stores screen p
 - Colours are `'#rrggbb'`, `rgb()`, `hsl()` or a basic name ('orange'); any other draws magenta.
 - `mouseGround()` is `[x, y]`; `settings.reset(group)` resets a group ('Sound'; none: all), not a key; `particles.explosion()` adds a hit-stop and a shake (`{ freeze: false, shake: 0 }`); `E.font.text` outlines unless `outline: false`.
 - A frame past 50 ms gives up its time (no catch-up): a test in a slow browser waits on the game's state, not the clock.
+- `game.start({ boot: false })` leaves the game booting, so every later `game.go()` waits: let a game that changes scenes boot (the default).
+- Hand `r.groundRing` (and anything drawn with `px.col`) a CSS colour: a floor colour's array `[r, g, b, glow]` reads there as `#rrggbbaa`, its glow as the alpha, and can draw nothing.
+- `input.move()` marks the stick as steered, which the flick rule reads: call it where the hero moves, not to ask whether a direction is held.
 
 ## Game
 `new E.Game({ canvas: 'screen', view, views, res, expand, input, bg })`

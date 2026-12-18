@@ -8,8 +8,7 @@
 |---|---|
 | play it | [`index.html`](index.html), the play file |
 | build a game on it | the [handoff package](dist/handoff/) for a coding agent, or one of the files under [Share it with an AI model](#share-it-with-an-ai-model) for a chat model |
-| change this repository | [`AGENTS.md`](AGENTS.md), the map (what is where, what to open for a task, what D76 or section 10j means), then [`CLAUDE.md`](CLAUDE.md), the rules for every change |
-| know why it is built this way | [`DOCTRINE.md`](DOCTRINE.md) |
+| change this repository | [`CLAUDE.md`](CLAUDE.md): the rules for every change, then the map (what is where, what to open for a task, what D76 or section 10j means). [`AGENTS.md`](AGENTS.md) is a link to it |
 
 **On this page:** [North star](#north-star) · [How it works](#how-it-works) · [Share it with an AI model](#share-it-with-an-ai-model) · [Try it](#try-it) · [Emberdeep](#emberdeep-the-signature-game) · [What's in the engine](#whats-in-the-engine) · [Genre coverage](#genre-coverage) · [Build and check](#build-and-check) · [Versions](#versions) · [Docs](#docs)
 
@@ -290,96 +289,30 @@ The source is `src/emberdeep/*.js`, joined into one script. `src/emberdeep/DESIG
 | Survival horror (Resident Evil, Alone in the Dark, Silent Hill) | the 3D engine's fixed cameras | a fixed camera set by room, lock-on aiming high and low, doors with a lock on them, a flashlight that flickers, fog, an item box, saves at a typewriter |
 | Everything else of the era, by recipe (`AI_GUIDE.md`, Genre recipes) | as each says | twin-stick shooters (Robotron, Smash TV), Bomberman, Gauntlet, Frogger, Breakout, Asteroids, Scorched Earth, Sokoban, Sonic without the loops, the cinematic platformer (Prince of Persia, Flashback), visual novels, light guns, the indoor corridor shooter (Doom, GoldenEye) on the 3D engine: each a recipe on the engine's systems, and the kit closest to it where there is one |
 
-How the engine grows by genre (which system goes where, what every kit has, the traps): `docs/KITS.md`. What the genre plan left for the owner's review (the To check cards and the Vehicle Lab, since deleted: D134, and the calls made without the owner): `git show c90d6af:docs/HANDOFF-REVIEW.md`. What 96 builders patched, hit and asked for (the cc-matrix run on v0.85.2) was checked against the code and landed in v0.86.0 to v0.89.1 (its prototypes the Labs' Temporary Gallery Lab (answered in v0.95.0, D89), Track Lab and Fork Lab (answered in v0.97.0, D90); what wasn't taken, F8 in `docs/FEEDBACK-LOG.md`; the plan's text: `git show 5f44010:docs/HANDOFF-MATRIX.md`).
 
 ## Build and check
 
-The source of truth is `engine/my-3d2dge.js` plus the game scripts and templates in `src/`. To regenerate `examples/` and `dist/`, run:
-
 ```
-npm install                  # once: Playwright (checker) and terser (compact build)
-node tools/build.mjs
-```
-
-This writes:
-- the `examples/`;
-- the genre kits in `dist/kits/`, each the whole core minified, the API card and one slice (the 2D shooter, 3D action, the 3D shooter): the play file's and the Labs page's pages of the kits too;
-- the engine alone as `dist/my-3d2dge.js` (the all-encompassing handoff), for multi-file projects;
-- the agent edition as `dist/my-3d2dge-agent.js` (copied from `engine/my-3d2dge-agent.js`);
-- the 3D engine as `dist/my-3d2dge-3d.js` (copied from `engine/my-3d2dge-3d.js`).
-- `index.html`, the play file: every page inside one file (`tools/play.mjs`), its home Emberdeep (D139), with the Labs list at `#list` and `?list`.
-
-To test any game file in a headless browser, run the checker:
-
-```
-npx playwright install chromium   # once
-node tools/check.mjs dist/kits/my-3d2dge-shooter.html#shooter
-npm test                         # every suite, several at a time (--jobs N), but those that have passed on this very tree (--again: those too)
-npm run test:changed              # before a push: the suites that cover what you changed against main (npm run test:which lists them, and about how long)
-npm run test:smoke -- --secs 2    # title, town, gallery, proving, depths 1–20
-npm run test:smoke -- --character codex --secs 2 --out check-output/codex-smoke
-npm run test:codex                # character, spells, progression, saves and device checks
-npm run test:agent                # agent edition: header examples and a coverage scene on both engines, API subset
-npm run test:mocap                # both animation sets on the mannequin and the hero in every view, and the hero's captured moments in Emberdeep
-npm run test:clips                # no browser: the clip player (rig.clips), its errors, the search and strip tools, the package's clips example
-npm run doctrine:check            # the doctrine's quick checks: binary files, the manuals' and kits' sizes (said, no limits), the API boundary, the decisions log
-node tools/map-check.mjs          # the map: every path and npm script AGENTS.md, CLAUDE.md and this file name exists, and every doc is on the map
-npm run test:determinism          # a fight in Emberdeep and in a starter game, played twice under the harness: the same pixels
-npm run test:replay               # sessions recorded in real time (desk, phone touch, a starter) replay to the same state
-npm run test:quarter              # Emberhold's Lantern Quarter and the play file's home: the town, the houses, the museum, the Workshop, the routes, the root's boot of Emberdeep and its fallback to the list
-npm run test:kit3d                # the 3D engine and kits: their rules, the manual's quick start, every 3D kit on WebGL 2 and WebGPU (the same proof hash), a phone
-npm run test:phone                # the starter kits on an emulated phone, upright and on its side (about a minute and a half): first tap, steering, reach, frame time, thumb-sized buttons
-npm run test:kits                 # every kit: its title, its slice's proof twice (the same hash), its bot, its words in the test languages
-npm run test:kits -- --compare <dir>   # also film every 2D kit beside the same kit in <dir> (another build): the same pixels, or it fails
-npm run test:kits-node            # the 2D kits with no browser, each in a stand-in page: its title, its proof twice, its bot played to its end
-npm run test:motion               # game.go's transitions and the weather, filmed (check-output/motion/); the screen filter on the canvas only
-npm run test:modules              # the path every engine module takes, proven with a fixture module in a copy of the repository
-npm run test:views                # the mode7 module's views, filmed twice (the same pixels), and a frame of each within a phone's budget
-npm run test:moves                # no browser: the engine's bodies move by move (tools/moves/, a suite a move: E.Platformer's, E.Mover's, the Humanoid's head)
-node tools/replay.mjs session.json --shots 600   # replay a recorded session (a bug report) headless, with pictures
-node tools/font.mjs Aé✕ [--tiny]  # the pixel fonts' glyphs as rows of # and . (the engine holds a digit a row); --encode <char> <rows> for a new one
-npm run bench -- --brief assassins-creed --dry-run   # the North Star's measures: a fresh agent, a brief, the handoff package (a real run spends money: ask first)
-npm run character:check -- codex   # one playable character: the character test and its character sheet (check-output/sheet-codex.png)
+npm install --no-package-lock     # once: Playwright, terser, acorn, gpt-tokenizer
+node tools/build.mjs              # writes examples/, dist/ (the kits, the engine files) and index.html, the play file
+npm run test:changed              # the suites a change can break (npm run test:which lists them; npm test runs them all)
+node tools/check.mjs dist/kits/my-3d2dge-shooter.html#shooter   # plays a page headless: errors, frame times, cheap-looking frames
+node tools/filmstrip.mjs "examples/emberdeep.html#gallery/skills/whirlwind" --seed 1   # a repeatable contact sheet of a motion
+node tools/replay.mjs session.json --shots 600                  # replays a recorded session (a bug report) headless
 ```
 
-Every browser tool accepts `CHROMIUM_PATH` to use an already installed Chromium instead of Playwright's download. In Claude Code cloud sessions, `.claude/hooks/session-start.sh` runs `npm install` and sets it where the image has a Chromium (it says so where it has none).
-
-To check an animation frame by frame, record a contact sheet:
-
-```
-node tools/filmstrip.mjs "examples/emberdeep.html#gallery/skills/whirlwind" --steps "wait:200 rec:16:2"
-```
-
-`--seed 1` makes the strip repeatable: time is virtual and randomness seeded, so the same command gives the same frames, pixel for pixel. `--compare other.html` records the same steps from a second build and marks every pixel that differs, to check that a change did only what it should:
-
-```
-node tools/filmstrip.mjs "examples/emberdeep.html?view=threequarter#gallery/bestiary/husk" --seed 1 --steps "wait:200 rec:16:36" --compare before.html
-```
-
-The checker presses start and plays the game (move, jump, attack, fire), then cycles the game's views. It reports errors, engine warnings, frame times, how much of each screenshot is filled, and look notes that flag cheap-looking frames (a thin palette, large flat areas, checkerboard dithering, low contrast). It fails (exit code 1) on any error, or when gameplay leaves the screen blank.
+The rules for changing the repository are in `CLAUDE.md` (which `AGENTS.md` links to); each tool's header says what it does and how to call it.
 
 ## Versions
 
-One version number covers the engine, its agent edition, the docs and the games: `My3D2dge.version`, now **0.181.1**. Every change merged to `main` bumps it, except one confined to a prototype (a Temporary lab, `DOCTRINE.md`) (`node tools/version.mjs 0.8.0` writes it everywhere) and adds its lines to `CHANGELOG.md`; `npm test` fails while any place disagrees. The repository's pages say `dev-build`; `tools/stamp.mjs`, run on a copy made to share, stamps each page with the commit it was built from, so the Emberdeep title, its Settings (Keys & help), the Labs page, the home page and the Mocap Lab say exactly which build they are (`v0.7.0 · a1b2c3d 2026-10-07`).
+One version number covers the engine, its agent edition, the docs and the games: `My3D2dge.version`. It changes at a release (a hand-in to 52in1, or when the owner asks): `node tools/version.mjs X.Y.Z` writes it everywhere and opens its section in `CHANGELOG.md`.
 
 ## Docs
 
-- `AGENTS.md`: the map for whoever changes the repository, an agent or a person: what is where, what to open for a task (every doc in `docs/` has a row), how to search without reading the built files, and what the shorthand means (D76, F7.1, section 10j). Coding agents load it when they open the repository; `node tools/map-check.mjs` keeps it, `CLAUDE.md` and this file true.
-- `DOCTRINE.md`: what the engine optimizes (good ideas found per unit of time and tokens) and its ten principles for an engine built for AI coding agents, then how each applies here, what was grandfathered when it was adopted, and which check holds it. `docs/DECISIONS.md` logs every deviation, exception and call made without an answer, and is never cleaned up.
-- `docs/FEEDBACK-LOG.md`: the points from builders' feedback that we did not act on, counted by theme so patterns show. What we act on goes into a plan (`docs/HANDOFF-*.md`), then the changelog.
-- `API.md`: the API card, some 26,000 tokens (`npm run doctrine:check` counts it). Every kit carries it.
-- `engine/modules/README.md`: engine modules, general systems in files of their own that load after the core (a kit carries the ones its slice names): how one is written, its manual, and how it is tested.
-- The header of `dist/my-3d2dge-agent.js`: the agent edition's manual, about 9,000 tokens, with three complete example games.
-- `API-INDEX.md`: every public name in the engine, one line each (signature, units, defaults, what it does), with the height rules at the top. Written by `tools/api-index.mjs` from the engine; search it.
-- `AI_GUIDE.md`: the full guide for models and people. It covers frame order, every system, genre recipes, the remake workflow and a pre-handoff checklist.
-- `docs/CONTROLS.md`: the controls standard (the owner's words, then how the engine and each genre meet them): controller first on a TV, keyboard and mouse native, prompts that follow the device, the DualSense's extras, touch with swipes and assists.
-- `docs/KITS.md`: how the engine grows by genre: what converts well, which system goes where (core, a module or the 3D engine), what a kit carries, what every new kit has, the rules of every addition, the traps.
-- `docs/ENGINE-3D.md`: the 3D engine (`engine/my-3d2dge-3d.js`) and the 3D kits: how they sit on the 2D engine, what they hold, how they are checked, and what three.js and Rapier taught.
-- `docs/CHARACTERS.md`: adding a playable character to Emberdeep, from a brief to a checked hero: the scaffold, the body contract, the character test and the character sheet.
-- `CHANGELOG.md`: what each version changed, by part (rendering, animation, art, mocap, Emberdeep, characters, tools, docs). `CLAUDE.md`: the rules every change follows (versioning, building, testing).
-- `docs/ASSETS.md`: the asset card: still objects and materials as data (`r.shape`, `E.MATERIALS`), the core library, writing an object and checking it with `tools/asset-sheet.mjs`. `docs/ASSET-IMPORT.md`: how the asset store is made from CC0 libraries (`tools/asset-fetch.mjs`, `asset-import.mjs`, `asset-set.mjs`, `asset-find.mjs`), adding a library step by step, provenance and fit.
-- `docs/CLIPS.md`: the clip card, for a game that plays captured moves: `Mocap.drive(rig, set)` once and `rig.clips.play(name)` (crossfades, loops, holds, the upper body alone, cues, travel), finding a clip by words (`tools/anim-find.mjs`), seeing one with no browser (`tools/anim-strip.mjs`), cutting a small set (`tools/anim-set.mjs`), and the package's example (`src/handoff/clips/`).
-- `docs/MOCAP.md`: importing ready-made skeletal animation into the readable key-pose format: a step-by-step guide to adding a library (`tools/to-glb.py` converts Blender, FBX and BVH files, `tools/anim-import.mjs` imports, `tools/anim-sheet.mjs` draws contact sheets for the catalog, `tools/anim-set.mjs` picks a game's clips), where to get more animation and what it costs, retargeting onto the engine's rigs, and the hero's captured moments.
+- `CLAUDE.md`: the rules for changing the repository, and where things are.
+- `API.md` (the API card, every kit carries it), `API-INDEX.md` (every public name, one line each: search it) and `AI_GUIDE.md` (the full guide): the manuals a builder reads. The headers of `engine/my-3d2dge-agent.js` and `engine/my-3d2dge-3d.js` are the agent edition's and the 3D engine's manuals; `engine/modules/README.md` says how a module is written.
+- `docs/`: the controls standard (`docs/CONTROLS.md`), what every game gets (`docs/STANDARD-FEATURES.md`), languages, assets, clips and motion capture, a new hero (`docs/CHARACTERS.md`), the 3D engine, and the plans in flight (`docs/HANDOFF-*.md`).
+- `CHANGELOG.md`: what each release changed.
 
 ## License
 

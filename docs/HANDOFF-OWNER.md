@@ -13,12 +13,6 @@
   horizontal stage and 3D action's lock-on, beside the two on the controls standard; each asks what to look for
   (`git show c90d6af:docs/HANDOFF-REVIEW.md`, 1). The others went with their kits (D274).
 
-## Read the calls made without you (each reversible: a revert undoes it)
-
-- The genre plan's review (`git show c90d6af:docs/HANDOFF-REVIEW.md`, 6), the controls standard's
-  (`git show c90d6af:docs/HANDOFF-CONTROLS.md`, 2) and the finishing plan's (`git show c90d6af:docs/HANDOFF-FINISH.md`, B2).
-  Every one is also an entry of `docs/DECISIONS.md`.
-
 ## Questions whose defaults stand until you answer
 
 - **The Lantern Quarter:** its names, a curator in the museum, Emberdeep's title first on the home, a song for the houses

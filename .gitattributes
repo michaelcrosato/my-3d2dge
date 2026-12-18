@@ -1,4 +1,4 @@
-# What the build writes (node tools/build.mjs; CLAUDE.md, "Sources and built files") and what is vendored, marked so
+# What the build writes (node tools/build.mjs; CLAUDE.md, Rules) and what is vendored, marked so
 # that a diff reads the sources:
 #   -diff               git diff, git show and git log -p say "Binary files differ" for these instead of megabytes of
 #                       minified lines, and git grep says "Binary file matches" (git diff --text <file> and

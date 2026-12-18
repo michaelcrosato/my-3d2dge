@@ -79,6 +79,7 @@
 //      sound: the same seed plays the same run), each seed to the King's fall; the median against hub:session-minutes.
 //      --rush: an autopilot that takes each waystone as soon as it is open (the race's other way: farm, or rush)
 //   node tools/ed-hub-test.mjs [--ghost | --moments | --card | --corner | --card-shots [--only <pattern>]] [--measure [--seeds 1,2,3,4,5] [--cap 1500] [--rush]] [-v]
+//   --languages   also the right-to-left phone layout (ar-XB): off until the owner starts the translation work
 //   (run node tools/build.mjs first)
 import { chromium } from './browser.mjs';
 import { createServer } from 'node:http';
@@ -87,7 +88,7 @@ import { join, extname } from 'node:path';
 import { root } from './engine-lib.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
-const MEASURE = args.includes('--measure'), GHOST = args.includes('--ghost'), MOMENTS = args.includes('--moments'), CARD = args.includes('--card'), SHOTS = args.includes('--card-shots'), CORNER = args.includes('--corner'), ONLY = opt('only'), VERBOSE = args.includes('-v'), PAGE = '/examples/emberdeep.html';
+const LANGUAGES = args.includes('--languages'), MEASURE = args.includes('--measure'), GHOST = args.includes('--ghost'), MOMENTS = args.includes('--moments'), CARD = args.includes('--card'), SHOTS = args.includes('--card-shots'), CORNER = args.includes('--corner'), ONLY = opt('only'), VERBOSE = args.includes('-v'), PAGE = '/examples/emberdeep.html';
 if (!existsSync(join(root, 'examples/emberdeep.html'))) { console.error('examples/emberdeep.html is not built: node tools/build.mjs'); process.exit(2); }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const server = createServer((req, res) => {
@@ -159,7 +160,7 @@ async function corner() {
   const size = (n, iw) => [Math.round(Math.max(176, Math.min(288, iw * .45))), Math.round(29 + 23.2 * n)];   // (.session-board: 11 to 18 rem, 45vw at most; its button's line and one a player)
   check('a race knows of 52in1\'s scores and how large they are; a shared world and moments have none', told.every(([m, n, p]) => p && (m === 'parallel' || m === 'ghost' ? p.panel && p.pan && [p.panel.w, p.panel.h].join() === size(n, p.iw).join() : !p.panel && !p.pan)), JSON.stringify(told));
   const phone = (w, h) => ({ viewport: { width: w, height: h }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), laptop = (w, h) => ({ viewport: { width: w, height: h } }), bad = [], seen = [];
-  for (const [name, S, n, lang] of [['a phone on its side', phone(844, 390), 2], ['the same', phone(844, 390), 4], ['a small one', phone(667, 375), 4], ['a low one', phone(640, 360), 3], ['a phone held upright', phone(390, 844), 2], ['the same', phone(390, 844), 4], ['a laptop', laptop(1000, 640), 2], ['a TV', laptop(1600, 900), 4], ['a phone, right to left', phone(844, 390), 3, 'ar-XB']]) {
+  for (const [name, S, n, lang] of [['a phone on its side', phone(844, 390), 2], ['the same', phone(844, 390), 4], ['a small one', phone(667, 375), 4], ['a low one', phone(640, 360), 3], ['a phone held upright', phone(390, 844), 2], ['the same', phone(390, 844), 4], ['a laptop', laptop(1000, 640), 2], ['a TV', laptop(1600, 900), 4], ...(LANGUAGES ? [['a phone, right to left', phone(844, 390), 3, 'ar-XB']] : [])]) {   // (a layout in a test language: only with --languages, until the owner starts that work)
     const context = await browser.newContext(S), pg = await context.newPage(), errors = []; pg.on('pageerror', e => errors.push(e.message));
     await pg.goto(`${BASE}${PAGE}?hubtest=round,panel&seed=7&hubplayers=${n}${lang ? '&lang=' + lang : ''}`);
     await until(() => pg.evaluate(() => window.__ed && __ed.HUB.playing && !!__ed.ED.hero), 40000);
