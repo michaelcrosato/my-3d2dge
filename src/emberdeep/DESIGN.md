@@ -19,7 +19,7 @@ Emberdeep is my-3D2dge's signature game: a fast hack-and-slash (Diablo IV / Path
 - They must not collide. Prefix private helpers with your module's short name (e.g. `mechGale_`), or wrap private state in a block `{ ... }` or an IIFE.
 - Code that runs at load time may only use things from files that sort before yours. Code inside functions may use anything.
 
-The **core** files, which you must NOT edit, are:
+The **core** files are:
 
 ```
 00-core.js          setup, input, ED state, DIFF/OPT, REG registries, def(), BUS events, RNG, helpers, words (TX TXS CAPS TXCAPS NUM fmt pct: Words), SCALE curves
@@ -51,7 +51,7 @@ The **core** files, which you must NOT edit, are:
 99-start.js         starts the game; window.__ed debug handle
 ```
 
-If you need a core change, don't edit the file. Work around it through the registries, hooks and BUS events below. If you truly cannot, describe the smallest core change in your final report.
+New content goes through the registries, hooks and BUS events below; when a change belongs in a core file, change it there.
 
 ## Tuning numbers
 
@@ -618,8 +618,8 @@ Every feature the player or a playtester can reach, and where. A new feature tak
 
 ## Testing (every module MUST be tested before you report done)
 
-1. `node tools/ed-build.mjs --out <scratch>/mine.html --mine <your files, comma separated>` builds the core plus your files only. Other agents are editing their own files at the same time, so don't use `--all` until the end.
-2. `node tools/ed-play.mjs <scratch>/mine.html --hash depth-N --god --out <scratch>/shots --steps "wait:3000 | eval:<js> | aimfoe | click | ... | shot:name | log:<js>"`.
+1. `node tools/build.mjs` builds every page; Emberdeep's is `examples/emberdeep.html`.
+2. `node tools/ed-play.mjs examples/emberdeep.html --hash depth-N --god --out <scratch>/shots --steps "wait:3000 | eval:<js> | aimfoe | click | ... | shot:name | log:<js>"`.
    - `window.__ed` gives you ED, REG, spawnMonster, spawnPack, spawnBoss, makeItem, equip, UI, FX, dealDamage, heroHit and more.
    - Deep links: `#depth-7`, `#town`, `#proving`, and one gallery entry: `#gallery/bestiary/<monster id>`, `#gallery/skills/<skill id>`, `#gallery/bosses/<boss id>`, `#gallery/poses/<pose name>`, `#gallery/clips/<set>:<clip>`, and the playground: `#playground/yard/<hero>/<game or new>`, with a station of the yard after it to stand at its reset point (`.../new/cliff`: `vault`, `terrace`, `roof`, `bank`, `cliff`, `glide`, `bonk`, `grass`; `YARD_SPOTS`), `#playground/side`, with a hero and a station of the course after it (`#playground/side/wanderer/hill`: `ladder`, `hill`, `dip`, `ice`, `belt`, `airjump`, `dash`, `cling`; `SIDE_SPOTS`) (add `?view=topdown` or `?character=codex` before the `#`). A wrong name warns with the list of right ones.
    - Steps separated by ` | ` may contain spaces.

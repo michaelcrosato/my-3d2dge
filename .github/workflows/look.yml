@@ -1,7 +1,7 @@
 # Pictures from a real browser for a session whose machine has none: by hand (Actions, Look, Run workflow) or by the
 # API, on any branch that holds this file. It builds, runs the commands it is given (each `node tools/<tool>.mjs ...`,
 # with no shell: tools/look.mjs) and prints every picture they wrote under check-output/ into its log, where
-# `node tools/look.mjs --read <the saved log>` writes them out again. CLAUDE.md, Checks.
+# `node tools/look.mjs --read <the saved log>` writes them out again. CLAUDE.md, Before pushing.
 # A pull request that changes the tool or this file runs it once on the playground's yard, so the way itself is proved
 # end to end before it merges.
 name: Look

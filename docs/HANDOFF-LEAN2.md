@@ -304,6 +304,6 @@ own code, not the kits'), the genre names a recipe or the controls standard keep
 
 ## Resume
 
-Work on a branch from main, one stage per pull request. Before each stage: `git fetch origin main`, rebase (AGENTS.md,
-"When main has moved"), read this plan's Progress, run the sweep to see what is left. Push a stage's work as it goes, so
+Work on a branch from main, one stage per pull request. Before each stage: `git fetch origin main`, merge it in (CLAUDE.md,
+a conflict with main), read this plan's Progress, run the sweep to see what is left. Push a stage's work as it goes, so
 a session that stops loses little. When a stage merges, fill in its row here in the next stage's first commit.

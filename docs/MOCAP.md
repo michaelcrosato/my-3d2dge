@@ -154,7 +154,7 @@ npm run mocap:sheet -- src/mocap/sets/quaternius.js --uncataloged src/mocap/cata
 
 **8. Add it to the lab.** Add one line to `src/mocap.template.html`, next to the other sets: `<!-- @inline src/mocap/sets/mesh2motion.js -->`. The lab makes a button for every set it carries, and `tools/mocap-test.mjs` checks every one. Then run `npm run build` and look through the clips.
 
-**9. Test and commit.** Run `npm test`. Commit the set and the catalog, never the source files, and add the source and its license to the table below.
+**9. Test and commit.** Run `npm run test:changed`. Commit the set and the catalog, never the source files, and add the source and its license to the table below.
 
 **10. Use it in a game.** A game ships only the clips it plays: `npm run mocap:set` picks them into a small set (as the hero's), and the game inlines that set. The picked clips keep their `src` and `orig`, and the set keeps their libraries' records.
 

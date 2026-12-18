@@ -7,17 +7,13 @@
 //   node tools/test-run.mjs --list --files a,b              what a change to those files would run (package.json counts as its dependencies)
 //   --jobs N    so many suites at a time (by default what the machine has room for: one for every five threads and every
 //               2.5 GB free, six at most; 1 runs them one after another, on the screen)
-//   --again     every suite chosen, though it has passed on this very tree already
 //   --shard i/n one share of the chosen jobs, for machines that run side by side (GitHub's: .github/workflows/tests.yml); with --list it
 //               says the share and runs nothing
 //   --waiting   the suites that rest for the owner's word too (WAITING, below): neither --all nor --changed chooses one without it
 // Beside others, a suite writes to check-output/test-run/<suite>.log and its line comes as it ends; the ones that time
 // real sound or frames (alone, below) run last, by themselves; and what failed beside others runs once more alone, on the
-// screen: only that counts, and the summary names it, for its test to be mended. A pass is remembered for the tree it was
-// made on (in git's own folder), so npm test on main just after a merge runs only what its branch did not: nothing, when
-// the change ran every suite and main had not moved.
-// What counts as changed: source files, not what the build writes (examples/, dist/, index.html) and not the changelog; a file whose
-// only changes are version numbers (the bump touches the engine, the docs and the kits) counts as unchanged. A change to
+// screen: only that counts, and the summary names it, for its test to be mended.
+// What counts as changed: source files, not what the build writes (examples/, dist/, index.html) and not the changelog. A change to
 // the engine, the build, the engine's loader or the dependencies runs everything (package.json's scripts are none: a change to
 // them alone runs the quick checks); a change to a module (engine/modules/) runs contract, agent and modules, and the kits,
 // kits-node and phone tests (kit3d, in 3D) of the kits that carry it; an asset set (src/assets/sets/) the kits and kits-node
@@ -27,7 +23,7 @@
 // syntax, doctrine, map) always run.
 // Exit code 1 when a suite fails (all chosen suites run; the failures are listed at the end).
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { closeSync, copyFileSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { cpus, freemem } from 'node:os';
 import { join, resolve } from 'node:path';
 import { modules as allModules, resolve as resolveModules, sliceModules } from './engine-lib.mjs';
@@ -41,7 +37,7 @@ const SUITES = [
   ['version', 'node tools/version.mjs --check', ['*']],
   ['syntax', 'node tools/ed-syntax.mjs --all', ['*']],   // (Emberdeep's parts)
   ['doctrine', 'node tools/doctrine-check.mjs', ['*']],
-  ['map', 'node tools/map-check.mjs', ['*']],   // (every path and npm script AGENTS.md, CLAUDE.md and README.md name exists)
+  ['map', 'node tools/map-check.mjs', ['*']],   // (every path and npm script CLAUDE.md and README.md name exists; AGENTS.md links to CLAUDE.md)
   ['look', 'node tools/look.mjs --selftest', ['tools/look.mjs', '.github/workflows/look.yml']],   // (no browser: seconds; a picture printed into a log and read back out of it)
   ['ed-words', 'node tools/ed-words.mjs --ids', ['src/emberdeep/', 'src/labs.json', 'tools/ed-words.mjs', 'tools/lines.mjs']],   // (no browser: seconds; Emberdeep's lines files and its code agree, DESIGN.md Words)
   ['ed-controls', 'node tools/ed-controls-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-controls-test.mjs', 'engine/modules/dualsense.js'], { mins: 3, alone: true }],
@@ -178,7 +174,6 @@ function changedFiles() {
   const out = [];
   for (const f of files) {
     if (IGNORE.some(p => f.startsWith(p))) continue;
-    if (versionOnly(mb, f)) continue;
     out.push(f);
   }
   return { base: mb.slice(0, 7), files: out.sort(), scripts: out.includes('package.json') && scriptsOnly(mb) };
@@ -187,19 +182,6 @@ function changedFiles() {
 function scriptsOnly(base) {
   const rest = text => { const p = JSON.parse(text); delete p.scripts; delete p.version; return JSON.stringify(p); };
   try { return rest(git('show', base + ':package.json')) === rest(readFileSync('package.json', 'utf8')); } catch (e) { return false; }
-}
-/** true when every changed line of a tracked file differs only in its version numbers */
-function versionOnly(base, f) {
-  let d; try { d = git('diff', '-U0', base, '--', f); } catch (e) { return false; }
-  if (!d) return false;   // (untracked: new)
-  const norm = l => l.slice(1).replace(/\d+\.\d+\.\d+/g, 'V'), minus = [], plus = [];
-  for (const l of d.split('\n')) {
-    if (l.startsWith('---') || l.startsWith('+++')) continue;
-    // (package.json: only its own version line; a dependency's new version is a dependency change)
-    if (f === 'package.json' && /^[-+]/.test(l) && !/^\s*"version":/.test(l.slice(1))) return false;
-    if (l.startsWith('-')) minus.push(norm(l)); else if (l.startsWith('+')) plus.push(norm(l));
-  }
-  return minus.length === plus.length && minus.sort().join('\n') === plus.sort().join('\n');
 }
 const covers = (paths, f) => paths.some(p => p === '*' || f === p || (f.startsWith(p) && !DOC.test(f))) && !(paths === EVERYTHING && NOT_EVERYTHING.some(p => f === p || f.startsWith(p)));
 
@@ -272,30 +254,17 @@ const t0 = Date.now(), fmt = s => s >= 60 ? Math.floor(s / 60) + ' min ' + Math.
   if (spawnSync('node tools/build.mjs', { shell: true, stdio: 'inherit' }).status !== 0) { console.error('the build failed'); process.exit(1); }
   console.log(`ok   build ${fmt((Date.now() - t) / 1000)}`);
 }
-/* ---- what has passed on this very tree already (--again runs it anyway) ----
-   Kept by the tree's hash, as git would commit it now (the sources and what the build wrote from them), in the folder git
-   shares between its worktrees, never in the repository: a change whose tests ran every suite before its merge has nothing
-   left to run on main after it, when main is that tree; when main had moved, its tree is another and they all run. Only a
-   pass is kept, by the suite's whole command, with Node's version */
+/* ---- each suite's last time here, to deal the longest first (in the folder git shares between its worktrees) ---- */
 const LOGS = join('check-output', 'test-run'), KEEP = (() => { try { return join(resolve(git('rev-parse', '--git-common-dir')), 'test-run'); } catch (e) { return null; } })();
 const readJson = f => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch (e) { return {}; } };
-/** the hash of the working tree as git would commit it (null: not a git checkout), through an index of its own */
-function treeNow() {
-  try {
-    const index = join(KEEP, 'index-' + process.pid); mkdirSync(KEEP, { recursive: true }); copyFileSync(join(resolve(git('rev-parse', '--git-dir')), 'index'), index);
-    const env = { ...process.env, GIT_INDEX_FILE: index };
-    try { execFileSync('git', ['add', '-A'], { env, stdio: 'ignore' }); return execFileSync('git', ['write-tree'], { env, encoding: 'utf8' }).trim(); } finally { rmSync(index, { force: true }); }
-  } catch (e) { return null; }
-}
-const TREE = KEEP && treeNow(), PASSES = TREE && join(KEEP, `${TREE}-${process.version}.json`), passed = PASSES && !opt('again') ? readJson(PASSES) : {}, TIMES = KEEP && join(KEEP, 'times.json'), took = TIMES ? readJson(TIMES) : {};
+const TIMES = KEEP && join(KEEP, 'times.json'), took = TIMES ? readJson(TIMES) : {};
 /** kept beside what another run may have written meanwhile */
-const keep = (file, key, value) => { if (!file) return; const all = readJson(file); all[key] = value; writeFileSync(file + '.' + process.pid, JSON.stringify(all, null, 1)); renameSync(file + '.' + process.pid, file); };
+const keep = (file, key, value) => { if (!file) return; mkdirSync(KEEP, { recursive: true }); const all = readJson(file); all[key] = value; writeFileSync(file + '.' + process.pid, JSON.stringify(all, null, 1)); renameSync(file + '.' + process.pid, file); };
 
 // the jobs: a suite, or each part of one that is run in parts, longest first (by its last time here, else by the table's)
 const jobs = jobsOf(chosen).filter(j => !mine || mine.has(j.id));
-for (const j of jobs) { j.s = took[j.cmd] || j.mins * 60; j.kept = passed[j.cmd]; }
-const left = jobs.filter(j => !j.kept);
-if (left.length < jobs.length) console.log(`\npassed on this very tree already: ${[...new Set(jobs.filter(j => j.kept).map(j => j.name))].join(', ')} (--again runs them again)`);
+for (const j of jobs) j.s = took[j.cmd] || j.mins * 60;
+const left = jobs;
 if (left.length) console.log(`\n${left.length} to run, ${N === 1 ? 'one after another' : `${N} at a time (--jobs), each into ${LOGS}/`}${left.some(j => j.alone) && N > 1 ? '; ' + left.filter(j => j.alone).map(j => j.id).join(' and ') + ' alone, last' : ''}`);
 mkdirSync(LOGS, { recursive: true });
 const live = new Set(), logOf = j => join(LOGS, j.id.replace(/[ /]/g, '-') + '.log');
@@ -309,7 +278,7 @@ const run = (j, shown) => new Promise(done => {
   p.on('exit', code => {
     live.delete(p); if (fd !== null) closeSync(fd);
     j.ok = code === 0; j.took = (Date.now() - t) / 1000;
-    if (j.ok) { keep(PASSES, j.cmd, { s: Math.round(j.took), at: new Date().toISOString() }); keep(TIMES, j.cmd, Math.round(j.took)); }
+    if (j.ok) keep(TIMES, j.cmd, Math.round(j.took));
     if (!shown) console.log(`${j.ok ? 'ok  ' : 'FAIL'} ${j.id.padEnd(17)} ${fmt(j.took)}${j.ok ? '' : `, beside others: ${logOf(j)}`}`);
     done();
   });
@@ -321,10 +290,10 @@ else {
   for (const j of left.filter(j => j.alone)) await run(j);
   // what failed beside others is run once more with the machine to itself, on the screen: only that counts (a check that
   // fails only on a busy machine is the test's to mend, never the game's)
-  for (const j of left.filter(j => !j.ok)) { const log = logOf(j); await run(j, true); if (j.ok) j.beside = log; }
+  for (const j of left.filter(j => !j.ok && !j.alone)) { const log = logOf(j); await run(j, true); if (j.ok) j.beside = log; }
 }
 const failed = left.filter(j => !j.ok), beside = left.filter(j => j.beside);
-console.log('\n' + jobs.map(j => j.kept ? `ok   ${j.id.padEnd(17)} (passed on this tree ${j.kept.at.slice(0, 16).replace('T', ' ')} UTC)` : `${j.ok ? 'ok  ' : 'FAIL'} ${j.id.padEnd(17)} ${fmt(j.took)}${j.beside ? ', alone' : ''}`).join('\n'));
+console.log('\n' + jobs.map(j => `${j.ok ? 'ok  ' : 'FAIL'} ${j.id.padEnd(17)} ${fmt(j.took)}${j.beside ? ', alone' : ''}`).join('\n'));
 if (beside.length) console.log(`failed beside others, passed alone (the test's to mend): ${beside.map(j => `${j.id} (${j.beside})`).join(', ')}`);
 console.log(`${failed.length ? 'FAILED: ' + failed.map(j => j.id).join(', ') : 'all passed'} in ${fmt((Date.now() - t0) / 1000)}${opt('all') ? '' : ' (' + chosen.length + ' of ' + SUITES.length + ' suites)'}`);
 process.exit(failed.length ? 1 : 0);

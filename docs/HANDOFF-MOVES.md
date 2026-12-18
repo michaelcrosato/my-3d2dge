@@ -97,9 +97,8 @@ version they share (the gait's clock with the rise into stride, B6 and C1; a slo
    16f) and its pose (`E.Humanoid`, section 11), for any body size, in every view, through Part B's frame (an action
    with its mask, its contacts, its events). A captured clip only where a motion is too human to fake (a hand on a
    handle, food to the mouth), and then through the same action slot, with its hands and feet placed by the contacts.
-   **Behind a switch, always**, which is the repository's rule for every addition to the engine (`docs/KITS.md`: a new
-   option on an existing class defaults to today's behavior, and every kit, lab and Emberdeep plays exactly as
-   before): a move by an option of the body, as `climbAny`, `glide`, `acrobatics` and `analog` are; a change to how the
+   **Behind a switch, always**, so that a new option on an existing class defaults to today's behavior and every kit, lab
+   and Emberdeep plays exactly as before: a move by an option of the body, as `climbAny`, `glide`, `acrobatics` and `analog` are; a change to how the
    figure itself moves by a state key, a rig's option or `E.style`, as `gait` is. Which of them later become the
    default is the owner's, a decision each ([What every part stands on](#what-every-part-stands-on), 1). A reaction that
    only shows comes with `lively`, whose own contract is that it never changes how the body moves (sections 16c, 17g);
@@ -136,7 +135,7 @@ version they share (the gait's clock with the rise into stride, B6 and C1; a slo
    Gallery's playground (v0.170.0). So what is judged there is a hand-in: a part, or a few moves, at a time. Until one
    goes in, a move is judged from its filmstrips and from its page in the repository. A move goes into Emberdeep's
    game ("as in the game") only at the owner's word, one at a time ("I like the new run, but not the new swing"), each
-   such word a decision in `docs/DECISIONS.md`; what that costs is a list of its own
+   such word noted in this plan's Progress; what that costs is a list of its own
    ([What every part stands on](#what-every-part-stands-on), 8).
 
 **What it costs.** The parts hold 82 items (71 as first written, Part 0's seven and four the audit added to Part A). At
@@ -1140,19 +1139,15 @@ that finds an item needs more than its row says corrects the row in its own pull
 
 **What sets the limits.**
 
-1. **Merges come one at a time, whoever writes.** Every merge bumps the version and rebuilds the pages, so the second
-   of two branches never merges as it stands: it fetches, rebases, takes the next version and decision number,
-   rebuilds and lets its suites run again (`AGENTS.md`, "When main has moved"). For a change to the engine that is
-   every suite, 30 to 50 minutes on GitHub's machines (D264); for the playground's files alone, fewer than half of
-   them; for a doc, four quick checks. So the writing goes side by side and the merging is a queue. A branch that
-   waited costs a rebuild, not a rewrite, as long as its lane kept to its own files. And since D272 it runs again
-   only the suites that read what the merge ahead of it changed, the rest standing on the run it has: with three
-   agents merging 20 to 45 minutes apart and a run of 36, a branch that ran everything again after each never
-   landed (Part A's stations passed twice and were re-fitted three times on 2026-12-18).
+1. **Merges come one at a time, whoever writes.** Every merge rebuilds the pages, so the second of two branches
+   merges main in, rebuilds and lets its suites run again (`CLAUDE.md`, a conflict with main). For a change to the
+   engine that is every suite; for the playground's files alone, fewer than half of them; for a doc, four quick
+   checks. So the writing goes side by side and the merging is a queue. A branch that waited costs a rebuild, not a
+   rewrite, as long as its lane kept to its own files.
 2. **Three places where everything meets.** `engine/my-3d2dge.js`, one file: two agents in one of its sections at
    once rewrite each other, and two in different sections merge as text. The playground (`93-playground.js`, its
-   lines file, `tools/ed-playground-test.mjs`): every item's station lands there. And the logs every merge adds to
-   (this file's Progress, `CHANGELOG.md`, `docs/DECISIONS.md`): written last, on the day of the merge.
+   lines file, `tools/ed-playground-test.mjs`): every item's station lands there. And this file's Progress: written last,
+   on the day of the merge.
 3. **The frame comes before the poses.** B1 splits today's poser into its layers with the same pixels, and B2 gives
    every move one way to be an action. A pose, a mask, a contact or a reaction written before those two is written
    twice. What can go ahead of them is whatever is not a pose: the controller's rules behind their switches, the
@@ -1171,7 +1166,7 @@ that finds an item needs more than its row says corrects the row in its own pull
 **Who may run beside whom.** P, T, I and Y touch different sections: any of them beside any other. M beside P: yes,
 M writes a rule and the state key it publishes, P reads it. M beside T: with care, both reach into 17c (the body's
 step): each names the functions it changes in its pull request, and whoever merges second reads the other's diff
-before it rebases. Never beside themselves: two agents in P before B2 has merged; two of T's three pieces; two
+before it merges main in. Never beside themselves: two agents in P before B2 has merged; two of T's three pieces; two
 agents adding stations to the yard in the same week without the rule below.
 
 **When each item opens.** "Rule" is the controller's half (lane M), "pose" the figure's (lane P): where an item has
@@ -1201,13 +1196,13 @@ both, the rule can merge first, behind its switch, with today's pose.
    block: its rows at the end of each list (`YARD_SIGNS`, `YARD_SPOTS`, `HOWTO.yard`, the map's fills), its ground in
    the area the bigger playground gives its part, its cases as a new section at the end of
    `tools/ed-playground-test.mjs` before the phone's, its lines at the end of their group. Two such blocks merge as
-   text. An engine change may merge before its station, the station following in a version of lane Y's.
+   text. An engine change may merge before its station, the station following in a change of lane Y's.
 4. **No machine with a browser is needed.** A pull request's suites run on GitHub's machines (D264), and the
-   workflow Look takes its pictures there (D266): `CLAUDE.md`, Checks. Read both before you merge.
+   workflow Look takes its pictures there (D266): `CLAUDE.md`, Before pushing. Read both before you merge.
 5. **Merge as soon as you are green; then tell the queue.** After your merge every open draft of this plan is behind:
-   its owner rebases as rule 1 of the limits says. Nobody rebases another's branch.
-6. **The rules of this repository hold for each agent alone**: every engine addition behind a switch, a decision
-   entry for every call, no translation work (D261), and nothing goes to 52in1 but by hand.
+   its owner merges main in, as rule 1 of the limits says. Nobody changes another's branch.
+6. **The rules of this repository hold for each agent alone**: every engine addition behind a switch, no
+   translation work until the owner asks, and nothing goes to 52in1 but by the owner's hand (`CLAUDE.md`).
 
 **What would let more run at once.** Two changes, neither made yet, each its own item for lane Y: the yard's stations
 as data (one object a station: its cells, sign, reset point, how-to and test's driver), so that a station is a file's
