@@ -8,6 +8,7 @@
 //   --jobs N    so many suites at a time (by default what the machine has room for: one for every five threads and every
 //               2.5 GB free, six at most; 1 runs them one after another, on the screen)
 //   --again     every suite chosen, though it has passed on this very tree already
+//   --waiting   the suites that rest for the owner's word too (WAITING, below): neither --all nor --changed chooses one without it
 // Beside others, a suite writes to check-output/test-run/<suite>.log and its line comes as it ends; the ones that time
 // real sound or frames (alone, below) run last, by themselves; and what failed beside others runs once more alone, on the
 // screen: only that counts, and the summary names it, for its test to be mended. A pass is remembered for the tree it was
@@ -135,6 +136,10 @@ const SUITES = [
 // the dependencies (package.json: installs keep no lockfile, and a bump that changes only its version counts as
 // unchanged; or a lockfile if one comes); not the 3D engine (only the 3D starter and kits load it: kit3d covers it) and
 // not a module (only the reference editions and the kits that name it carry it: MODULE below)
+// Suites that rest until the owner says otherwise: never chosen, by --changed or by --all, and each run says so (--waiting runs them all the
+// same). D261, the owner's word (2026-12-18): no translation work until he starts it himself. So the suite that lays every screen of
+// Emberdeep out in the three test languages rests, and what it would find is nobody's to mend yet. When he starts: take its line out.
+const WAITING = { 'ed-lang': 'no translation work until the owner starts it (D261)' };
 const EVERYTHING = ['engine/', 'tools/build.mjs', 'tools/slim.mjs', 'tools/engine-lib.mjs', 'tools/browser.mjs', 'package.json', 'package-lock.json'], NOT_EVERYTHING = ['engine/my-3d2dge-3d.js', 'engine/modules/'];
 // a module's file (engine/modules/<name>.js) and the kits that carry it: the slices that name it, or a module that needs it
 const MODULE = /^engine\/modules\/([a-z0-9-]+)\.js$/;
@@ -184,7 +189,8 @@ function versionOnly(base, f) {
 const covers = (paths, f) => paths.some(p => p === '*' || f === p || f.startsWith(p)) && !(paths === EVERYTHING && NOT_EVERYTHING.some(p => f === p || f.startsWith(p)));
 
 let chosen, why = {};
-if (opt('all')) chosen = SUITES;
+const rests = name => !opt('waiting') && WAITING[name], resting = () => SUITES.filter(s => rests(s[0])).map(s => `  resting: ${s[0]}, ${WAITING[s[0]]}; --waiting runs it`).join('\n');
+if (opt('all')) { chosen = SUITES.filter(s => !rests(s[0])); if (resting()) console.log(resting()); }
 else {
   const { base, files } = changedFiles(), all = files.some(f => covers(EVERYTHING, f));
   console.log(`changed since ${base}: ${files.length ? files.join(', ') : 'nothing but version numbers, the build\'s output or the changelog'}`);
@@ -202,9 +208,11 @@ else {
     chosen.push(suite); why[name] = 'the kits that carry ' + mods.join(', ') + ': ' + ids.join(', ');
   }
   chosen.sort((a, b) => SUITES.findIndex(s => s[0] === a[0]) - SUITES.findIndex(s => s[0] === b[0]));
+  chosen = chosen.filter(s => !rests(s[0]));
   for (const [name] of chosen) console.log(`  ${name.padEnd(13)} ${why[name]}`);
-  const skipped = SUITES.filter(s => !chosen.some(c => c[0] === s[0])).map(s => s[0]);
+  const skipped = SUITES.filter(s => !chosen.some(c => c[0] === s[0]) && !rests(s[0])).map(s => s[0]);
   if (skipped.length) console.log(`  skipped: ${skipped.join(', ')}`);
+  if (resting()) console.log(resting());
 }
 if (opt('list')) process.exit(0);
 

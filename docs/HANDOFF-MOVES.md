@@ -100,7 +100,8 @@ version they share (the gait's clock with the rise into stride, B6 and C1; a slo
    not carry it and the figure works with it left out. A doc comment for every name, its section's header for its
    options.
 2. **In the playground**: a station, a sign over it and its words (three lines a station today: `playground.sign.*`,
-   `playground.say.*` and `playground.now.*` in `93-playground.lines.json`, each read in the three test languages), on
+   `playground.say.*` and `playground.now.*` in `93-playground.lines.json`; lines, and no more than lines: nothing is
+   laid out for another language until the owner starts translations, D261), on
    every hero, at an address a tool can open ([The bigger playground](#the-bigger-playground): there is none for a
    station today). A body that cannot do a move skips it (the BODY CONTRACT of `18-characters.js`: B11); mass is the
    only thing that changes a shared move's timing.
@@ -109,8 +110,9 @@ version they share (the gait's clock with the rise into stride, B6 and C1; a slo
    `ed-playground` hold these sections: the Mover's other suites (`stomp`, `twirl`, `shove`, `swing`, `pole`, `rail`,
    `ride`), the Platformer's (`acrobatics`, `lively`, `grab`, `knock`, `traversal`), the rig's (`lookat`,
    `lively-head`, `clips`, `mocap`, and `contract` and `agent` on both editions), Emberdeep's (`ed-moves`,
-   `ed-character`, `ed-codex`, `ed-reel`, `ed-party-sim`, `ed-lang`) and every kit's. Beside them the move's own test,
-   with the case each of those suites has (off by default: its rig state has no new key, and nothing else changes);
+   `ed-character`, `ed-codex`, `ed-reel`, `ed-party-sim`; `ed-lang` rests, D261) and every kit's. Beside them the
+   move's own test, with the case each of those suites has (off by default: its rig state has no new key, and
+   nothing else changes);
    Part B's checks that need no pixels (a locked foot's drift, a hand's distance from its target, the limbs' lengths,
    the time from a press to the first shift of weight); a filmstrip at real size (`--scale 1`) in each of the yard's
    four views (`?view=iso`, `threequarter`, `topdown`, `brawler`: a strip is one view, so four runs; the side course
@@ -182,7 +184,8 @@ What the first writing did not say, found by reading the code on 2026-12-18. Eac
 6. **What the playground's file pins.** `tools/ed-party-sim.mjs` counts the literal `ED.hero` and `game.input` in
    `93-playground.js` (5 and 7 today, comments included), `tools/ed-words.mjs` wants a key line's action to be a key
    of a `..._INPUT` or `..._KEYS` literal, `ed-lang` reads four of its screens in three test languages at four
-   sizes, and `ed-playground` presses its keys by name. A station, a key or a tool's overlay changes each.
+   sizes (resting since D261: it is not run, and not kept up, until the owner starts translations), and
+   `ed-playground` presses its keys by name. A station, a key or a tool's overlay changes each.
 7. **Online, and replays.** Each copy of a shared world derives a hero's animation from the rig state that is sent
    (`hubFrame`, `98-hub.js`: his place, facing and speed, and each scalar key of his rig state; arrays and objects
    are dropped; a move travels as one numbered code): a new scalar key travels by itself, a contact (a point and a
@@ -550,7 +553,8 @@ roll, sprint, sword, jump), three to a row; the twirl there is the stick's turn 
   8): nothing bound here goes into the game with a move.
 - **What a change to these maps touches.** In the playground: its maps, legends and touch set (`PG_KEYS`, `NEW_INPUT`,
   `SIDE_INPUT`, `touchSet`, the `..._KEYS` legends), its lines (`playground.keys.*`, `playground.button.*`),
-  `ed-playground`'s presses and its phone's list, the census's count, `ed-lang`'s legend. In the engine: the presets
+  `ed-playground`'s presses and its phone's list, the census's count (`ed-lang`'s legend too, once translations
+  start: D261). In the engine: the presets
   (and, by hand, the agent edition's), the actions' names for the Controls screen (the engine names 22; `twirl`,
   `pull`, `walk`, `lock`, a slot or a wheel show under a fallback until they are named), `API.md`, `AI_GUIDE.md`,
   `docs/STANDARD-FEATURES.md` and the table by genre in `docs/CONTROLS.md`.
