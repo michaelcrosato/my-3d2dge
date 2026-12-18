@@ -5,6 +5,12 @@ One version number covers the engine, its agent edition, the docs and the games 
 - `node tools/version.mjs 0.8.0` writes a new number everywhere it lives and opens a section here; `npm test` fails while any place disagrees or this file has no section for it.
 - Each built page carries its build: `My3D2dge.build` and `My3D2dge.versionLabel()` (`v0.7.0 · a1b2c3d 2026-10-07`), shown on the Emberdeep title, in its Settings (Keys & help), on the Labs page, the home page and in the Mocap Lab. The repository's copies say `dev-build`; `tools/stamp.mjs` fills in the commit in a copy made to share.
 
+## 0.175.0 (2026-12-18)
+
+- **Engine**: two engine files are the handoffs, the owner's word (D268, `docs/HANDOFF-LEAN.md` stage 3): the bare-bones `dist/my-3d2dge-agent.js` and the all-encompassing `dist/my-3d2dge.js` (with `dist/my-3d2dge-3d.js` beside it), both in the handoff package with the kept kits. `dist/my-3d2dge-compact.html` and `dist/my-3d2dge.min.js` retire; `dist/my-3d2dge.html` and `dist/my-3d2dge-3d.html` stay as the play file's and the Labs page's pages, not handoffs.
+- **Tools**: the build's outputs, a kit's header and card notes point at the engines and the package; the modules suite without the min.js and compact checks.
+- **Docs**: README's "Share it with an AI model" (the two engines), AI_GUIDE.md, the package's index.
+
 ## 0.174.0 (2026-12-18)
 
 - **Engine**: the modules only the removed kits used are gone, the owner's word (D268, `docs/HANDOFF-LEAN.md` stage 2): click, rooms, drive, road, rewind, songs, rhythm and mga (`E.Click`, `E.Walkbox`, `E.World`, `E.Car`, `E.Race`, `E.Road`, `E.Rewind`, `E.Songbook`, `E.Rhythm`, `E.MGA`); `dist/my-3d2dge.js` carries the core and fourteen modules. The 3D engine without its vehicles, tracks and flyers (section 8b: `world.vehicle`, `world.track`, `world.flyer`); its manual's section is now the behind camera, a tipped pen and split screen. The build without the 3D diet (`DIET3D`), which had nothing left to leave out.

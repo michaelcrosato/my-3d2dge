@@ -112,7 +112,7 @@ const PLAY = '{{HOME}}' === 'play';
 const LOCAL = location.protocol === 'file:' || /\/examples\/[^/]*$/.test(location.pathname);
 const url = p => p.startsWith('dist/') ? (LOCAL ? '../' : '/') + p : LOCAL ? p + '.html' : '/' + p;
 const play = (page, add) => {   // (a file of dist/ is the entry's page, a kit's tile, or what a link adds, a check's)
-  const k = /^dist\/(?:kits\/my-3d2dge-(3d-)?([\w-]+)|my-3d2dge(-3d|-compact)?)\.html(.*)$/.exec(add.startsWith('dist/') ? add : page + add);
+  const k = /^dist\/(?:kits\/my-3d2dge-(3d-)?([\w-]+)|my-3d2dge(-3d)?)\.html(.*)$/.exec(add.startsWith('dist/') ? add : page + add);
   if (!k) return '?play=' + page + (add.startsWith('?') ? '&' + add.slice(1) : add);
   return '?play=' + ((k[2] ? k[1] : k[3] === '-3d') ? '3d' : '2d') + (k[4] || (k[2] ? '#' + k[2] : ''));
 };
